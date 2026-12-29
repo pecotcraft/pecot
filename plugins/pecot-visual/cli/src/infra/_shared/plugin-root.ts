@@ -19,8 +19,8 @@ export function resolvePluginRoot(): string {
 }
 
 /**
-テーマの宣言の書き方の文書（THEME.md）の絶対パス。宣言の誤りの文言が案内する
+テーマの宣言の書き方の文書の絶対パス。宣言の誤りの文言が案内する
 */
 export function themeGuidePath(): string {
-  return path.join(resolvePluginRoot(), 'assets', 'slidev', 'THEME.md')
+  return path.join(resolvePluginRoot(), 'skills', 'v-slidev', 'references', 'theme-declaration.md')
 }

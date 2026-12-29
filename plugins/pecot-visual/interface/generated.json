@@ -546,7 +546,7 @@
             "type": "string"
           },
           "out_path": {
-            "description": "Absolute path of the xlsx to write. If omitted, evidence.xlsx in the same directory as input_path. Windows-style paths (C:\\... / \\\\wsl.localhost\\<distro>\\...) are accepted and converted to an absolute path under /mnt/<drive>/ or inside WSL.",
+            "description": "Absolute path of the xlsx to write. If omitted, evidence.xlsx in the same directory as input_path. Missing parent directories are created. Windows-style paths (C:\\... / \\\\wsl.localhost\\<distro>\\...) are accepted and converted to an absolute path under /mnt/<drive>/ or inside WSL.",
             "type": "string"
           }
         },

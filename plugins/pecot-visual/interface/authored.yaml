@@ -244,7 +244,7 @@ entries:
       out_path: '書き出す xlsx の絶対パスです。Windows 形式のパスも、`input_path` と同じように渡せます。'
     constraints: []
     details:
-      - EvidenceSpec の JSON を読み、スクリーンショットを書いた順で並べた xlsx を 1 つ作ります。注釈は、スクリーンショットの上に重なります。
+      - EvidenceSpec の JSON を読み、スクリーンショットを書いた順で並べた xlsx を 1 つ作ります。吹き出しの注釈は、スクリーンショットの右の余白に配置します。赤枠と矢印は、スクリーンショットの上に重ねます。
       - 項目にログのファイルがあれば、その全行を文字列で別のシートに記載し、項目の見出しとリンクします。CSV と TSV は表に、ほかのファイルは行番号と行の内容にします。
     stdin: none
     output:
@@ -281,14 +281,14 @@ entries:
         when: 'xlsx を書き込めませんでした。書き込みの途中でログのファイルが変わったときも、このエラーになります。書きかけの xlsx は残りません。'
       - kind: unknown
         when: '上のどのエラーにも当てはまらない理由で失敗しました。'
-    on_error: EvidenceSpec の確認か文面の規則の確認で失敗したときは、ファイルを 1 つも書きません。
+    on_error: EvidenceSpec の確認か文面の規則の確認で失敗したときは、ファイルとディレクトリを作成しません。xlsx を書き込めなかったときは、作成した出力先のディレクトリが残ります。
     effects:
       - target: file
         kind: read
         what: '`input_path` のファイルと、EvidenceSpec に書かれた画像とログのファイルを読みます。'
       - target: file
         kind: destructive
-        what: 'xlsx を `out_path` に書きます。同じパスにファイルがあれば、置き換えます。'
+        what: 'xlsx を `out_path` に書きます。出力先のディレクトリが無ければ、作成します。同じパスにファイルがあれば、置き換えます。'
     prerequisites: []
     idempotent: true
     examples:

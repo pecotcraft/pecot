@@ -2,7 +2,7 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- path は CLI 引数由来で信頼境界外を受理する */
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- yazl ZipFile は mutable */
 import { createWriteStream } from 'node:fs'
-import { readFile, rm, stat } from 'node:fs/promises'
+import { mkdir, readFile, rm, stat } from 'node:fs/promises'
 import path from 'node:path'
 import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
@@ -176,6 +176,7 @@ export async function writeEvidenceWorkbook(
   }
 
   try {
+    await mkdir(path.dirname(outPath), { recursive: true })
     await finishZip(zip, outPath, stopSignal)
   }
   catch (error: unknown) {

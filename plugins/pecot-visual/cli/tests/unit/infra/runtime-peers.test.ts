@@ -17,7 +17,7 @@ const RUNTIME_MANIFEST = path.join(PLUGIN_ROOT, 'assets', 'slidev', 'runtime', '
 const DEPENDENCY_ROOT = path.join(REPO_ROOT, 'node_modules')
 
 /**
-テーマが peerDependencies として要求する 11 件。THEME.md の契約で、manifest が完全一致の版で持つ。
+テーマが peerDependencies として要求する 11 件。theme-declaration.md の決まりで、manifest が完全一致の版で持つ。
 */
 const PEER_NAMES: readonly string[] = [
   '@shikijs/langs',

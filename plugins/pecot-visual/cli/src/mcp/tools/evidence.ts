@@ -27,7 +27,7 @@ import {
 const evidenceCreateInput = z.object({
   input_path: z.string().describe('Absolute path of the EvidenceSpec JSON. ' + WINDOWS_PATH_NOTE),
   out_path: z.string().optional().describe(
-    'Absolute path of the xlsx to write. If omitted, evidence.xlsx in the same directory as input_path. ' + WINDOWS_PATH_NOTE,
+    'Absolute path of the xlsx to write. If omitted, evidence.xlsx in the same directory as input_path. Missing parent directories are created. ' + WINDOWS_PATH_NOTE,
   ),
 })
 

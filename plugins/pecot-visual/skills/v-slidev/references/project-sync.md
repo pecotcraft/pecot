@@ -1,6 +1,6 @@
 # Slidev のプロジェクトの同期
 
-既存の Slidev のプロジェクトのテーマの指定、テーマのバージョンの変更、`node_modules` の張り直しをするときに読むページ。SKILL.md の Step 1〜5 は進めない。
+既存の Slidev のプロジェクトのテーマの指定、テーマのバージョンの変更、`node_modules` の張り直しをするときに読むページ。SKILL.md の Step は、ファイルを変更したときの Step 4 の検査だけを実行する。
 
 `<Slidev のプロジェクト>/node_modules` は、`slide_create` のときに項目ごとの symlink を持つ実ディレクトリとして作られる。
 
@@ -16,7 +16,8 @@
 
 1. `package.json` の依存の `#<tag>` を、利用者が指定したバージョンのタグに書き換える
 2. `slide_sync` を使う
-3. 起動中の `slide_dev` のサーバは古いバージョンのままなので、`stop: true` で止めて起動し直す
+3. SKILL.md の Step 4 のとおりに検査する
+4. 起動中の `slide_dev` のサーバは古いバージョンのままなので、`stop: true` で止めて起動し直す
 
 ### テーマの指定
 
@@ -31,7 +32,8 @@
    - 前のテーマの依存があれば、書いたテーマの依存に置き換える
 2. `slides.md` の frontmatter の `theme:` に、1 で書いたテーマの名前を書く
 3. `slide_sync` を使う
-4. 起動中の `slide_dev` のサーバは、`stop: true` で止めて起動し直す
+4. SKILL.md の Step 4 のとおりに検査する
+5. 起動中の `slide_dev` のサーバは、`stop: true` で止めて起動し直す
 
 `slides.md` の本文・`pages/`・`public/`・`layouts/`・`components/` は、利用者のファイルとして残す。
 `layouts/` にテーマと同じ名前のレイアウトがあれば、Slidev のプロジェクトのレイアウトが優先される。そのレイアウトの名前を利用者に伝える。
