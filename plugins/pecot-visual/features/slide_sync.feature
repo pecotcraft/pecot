@@ -18,7 +18,7 @@ Feature: slide_sync
       And `/work/talk` のファイルは、呼び出しの前と同じ内容になる
 
   @req-slide_sync-002
-  Rule: slide_sync は、package.json に指定したバージョンのテーマを取得し、Slidev のプロジェクトで使用できるようにする。node_modules は作成し直し、利用者の作成したファイルは変更しない
+  Rule: slide_sync は、package.json に指定したバージョンのテーマを、Slidev のプロジェクトで使用できるようにする
 
     @system-integration
     Scenario: テーマのタグを新しいバージョンに変更すると、新しいバージョンのテーマで表示できる
@@ -41,6 +41,25 @@ Feature: slide_sync
         """
       Then 結果はエラーにならず、`theme` に、`package.json` に指定したテーマの名前とバージョンが記載される
       And `/work/talk/node_modules` から、そのテーマを読み取れる
+
+    @system
+    Scenario: package.json のタグを v1.0.0 から v2.0.0 に変更すると、node_modules のテーマを 2.0.0 にする
+      Given テーマのリポジトリに、タグ `v1.0.0` と `v2.0.0` がある
+      And Slidev のプロジェクト `/work/talk` は `v1.0.0` のテーマで作成されている
+      And 利用者が `/work/talk/package.json` のテーマのタグを `v2.0.0` に変更した
+      When エージェントが `slide_sync` を次の入力で呼び出す
+        """
+        {"dir": "/work/talk"}
+        """
+      Then 結果はエラーにならない
+      And 結果の `theme` の `spec` が `git+<リポジトリの URL>#v2.0.0` になる
+      And `/work/talk/node_modules` のテーマのバージョンが 2.0.0 になる
+
+  @req-slide_sync-007
+  Rule: slide_sync は、Slidev のプロジェクトの node_modules を作成し直す
+
+  @req-slide_sync-008
+  Rule: slide_sync は、利用者の作成したファイルを変更しない
 
   @req-slide_sync-003
   Rule: slide_sync は、vite.config.ts と start.mjs をプラグインの現在の内容に更新し、更新したファイルの名前を警告で返す
@@ -85,7 +104,7 @@ Feature: slide_sync
       And `/work/old` のファイルは、呼び出しの前と同じ内容になる
 
   @req-slide_sync-006
-  Rule: slide_sync は、dir か package.json のテーマの指定に問題があると、ファイルを変更せずに、問題ごとの対処の方法をエラーで返す
+  Rule: slide_sync は、もし dir か package.json のテーマの指定に問題があるなら、ファイルを変更せずに、問題ごとの対処の方法をエラーで返す
 
     @component-integration
     Scenario: テーマのバージョンを npm のレジストリの形式で指定していると、node_modules を変更せずに、指定の形式を案内する
@@ -141,3 +160,15 @@ Feature: slide_sync
         """
       Then 結果の `isError` が `true`、`kind` が `dir-not-found` になる
       And 結果の `detail` に、`slide_create` で作成したディレクトリを指定することが記載される
+
+    @system
+    Scenario: package.json のタグを、リポジトリに存在しない v1.0.1 に変更すると、theme-tag のエラーを返す
+      Given テーマのリポジトリに、タグ `v1.0.0` だけがある
+      And Slidev のプロジェクト `/work/talk` は `v1.0.0` のテーマで作成されている
+      And 利用者が `/work/talk/package.json` のテーマのタグを `v1.0.1` に変更した
+      When エージェントが `slide_sync` を次の入力で呼び出す
+        """
+        {"dir": "/work/talk"}
+        """
+      Then 結果の `isError` が `true`、`kind` が `theme-tag` になる
+      And `/work/talk` のファイルは、呼び出しの前と同じ内容になる

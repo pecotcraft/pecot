@@ -26,6 +26,18 @@ Feature: slide_create
       Then 結果はエラーにならず、`/work/talk` が作成される
       And `/work/talk` が参照するテーマは、`/work/theme` を複製したものではなく、`/work/theme` そのものになる
 
+    @system
+    Scenario: git のテーマのタグ v2.0.0 を指定すると、v2.0.0 のテーマを参照する Slidev のプロジェクトを作成する
+      Given テーマのリポジトリのタグ `v2.0.0` に、`cover` と `end` のレイアウトの見本がある
+      When エージェントが `slide_create` を次の入力で呼び出す
+        """
+        {"project_dir": "/work/talk", "theme": "git+<リポジトリの URL>#v2.0.0"}
+        """
+      Then 結果はエラーにならない
+      And 結果の `projectDir` が `/work/talk` になる
+      And `/work/talk/slides.md` が `cover` と `end` のページをこの順に参照する
+      And `/work/talk/node_modules` のテーマのバージョンが 2.0.0 になる
+
   @req-slide_create-002
   Rule: slide_create は、git のテーマを、指定したタグの版で Slidev のプロジェクトごとに使用する
 
@@ -39,6 +51,17 @@ Feature: slide_create
       Then `/work/second` を Slidev でビルドすると、`v1.0.1` のレイアウトで出力される
       And `/work/first` を Slidev でビルドすると、`v1.0.0` のレイアウトで出力される
 
+    @system
+    Scenario: v1.0.0 の /work/first がある環境で v2.0.0 を指定すると、/work/first のテーマは v1.0.0 のままになる
+      Given テーマのリポジトリに、タグ `v1.0.0` と `v2.0.0` がある
+      And `/work/first` は `v1.0.0` のテーマで作成されている
+      When エージェントが `slide_create` を次の入力で呼び出す
+        """
+        {"project_dir": "/work/second", "theme": "git+<リポジトリの URL>#v2.0.0"}
+        """
+      Then `/work/second/node_modules` のテーマのバージョンが 2.0.0 になる
+      And `/work/first/node_modules` のテーマのバージョンが 1.0.0 のままになる
+
   @req-slide_create-003
   Rule: slide_create は、取得済みの版のテーマを、テーマのリポジトリに接続できなくても使用する
 
@@ -50,6 +73,17 @@ Feature: slide_create
         {"project_dir": "/work/second", "theme": "git+<リポジトリの URL>#v1.0.0"}
         """
       Then 結果はエラーにならず、`/work/second` が作成される
+
+    @system
+    Scenario: 取得済みの v2.0.0 を指定すると、リポジトリのホストの名前を解決できなくても /work/second を作成する
+      Given `/work/first` は `v2.0.0` のテーマで作成されている
+      And テーマのリポジトリのホストの名前を、解決できなくなっている
+      When エージェントが `slide_create` を次の入力で呼び出す
+        """
+        {"project_dir": "/work/second", "theme": "git+<リポジトリの URL>#v2.0.0"}
+        """
+      Then 結果はエラーにならない
+      And `/work/second` が作成される
 
   @req-slide_create-004
   Rule: slide_create は、テーマの提示カテゴリと、選択できるレイアウトの一覧を、提示カテゴリの順で返す
@@ -112,17 +146,6 @@ Feature: slide_create
         """
       Then 結果はエラーにならず、`/work/talk` にはテーマの見本から作成したページだけがある
 
-    @system-integration
-    Scenario: force に true を指定しても、作成に失敗すると、既存の Slidev のプロジェクトを変更しない
-      Given `/work/talk` に、利用者が編集したページのある Slidev のプロジェクトがある
-      And テーマのリポジトリに接続できない
-      When エージェントが `slide_create` を次の入力で呼び出す
-        """
-        {"project_dir": "/work/talk", "theme": "git+<リポジトリの URL>#v1.0.0", "force": true}
-        """
-      Then 結果の `isError` が `true`、`kind` が `theme-connection` になる
-      And `/work/talk` のファイルは、呼び出しの前と同じ内容になる
-
     @component-integration
     Scenario: 指定したテーマが既存の project_dir の中にあると、force に true を指定しても、何も削除せずにエラーを返す
       Given `/work/talk` に Slidev のプロジェクトがあり、その中の `/work/talk/theme` にテーマがある
@@ -135,7 +158,18 @@ Feature: slide_create
       And `/work/talk` のファイルは、`/work/talk/theme` のテーマも含めて、呼び出しの前と同じ内容になる
 
   @req-slide_create-007
-  Rule: slide_create は、テーマか project_dir に問題があると、Slidev のプロジェクトを作成せずに、問題ごとの対処の方法をエラーで返す
+  Rule: slide_create は、もしテーマか project_dir に問題があるなら、Slidev のプロジェクトを作成せずに、問題ごとの対処の方法をエラーで返す
+
+    @system-integration
+    Scenario: force に true を指定しても、作成に失敗すると、既存の Slidev のプロジェクトを変更しない
+      Given `/work/talk` に、利用者が編集したページのある Slidev のプロジェクトがある
+      And テーマのリポジトリに接続できない
+      When エージェントが `slide_create` を次の入力で呼び出す
+        """
+        {"project_dir": "/work/talk", "theme": "git+<リポジトリの URL>#v1.0.0", "force": true}
+        """
+      Then 結果の `isError` が `true`、`kind` が `theme-connection` になる
+      And `/work/talk` のファイルは、呼び出しの前と同じ内容になる
 
     @component-integration
     Scenario: git の URL にタグを指定しないと、タグの追加を案内する
@@ -186,3 +220,58 @@ Feature: slide_create
         """
       Then 結果の `isError` が `true`、`kind` が `copy-failed` になる
       And 結果の `detail` に、書き込みの権限があるディレクトリの中の `project_dir` を指定することが記載される
+
+    @system
+    Scenario: リポジトリに存在しないタグ v1.0.1 を指定すると、theme-tag のエラーを返す
+      Given テーマのリポジトリに、タグ `v1.0.0` だけがある
+      When エージェントが `slide_create` を次の入力で呼び出す
+        """
+        {"project_dir": "/work/talk", "theme": "git+<リポジトリの URL>#v1.0.1"}
+        """
+      Then 結果の `isError` が `true`、`kind` が `theme-tag` になる
+      And 結果の `detail` に、タグの名前の確認が記載される
+      And `/work/talk` は作成されない
+
+    @system
+    Scenario: テーマの依存のインストールが失敗すると、theme-install のエラーを返す
+      Given テーマのリポジトリのタグ `v1.0.0` のテーマに、npm のレジストリに無いパッケージへの依存がある
+      When エージェントが `slide_create` を次の入力で呼び出す
+        """
+        {"project_dir": "/work/talk", "theme": "git+<リポジトリの URL>#v1.0.0"}
+        """
+      Then 結果の `isError` が `true`、`kind` が `theme-install` になる
+      And 結果の `detail` に、テーマの `package.json` の `dependencies` の確認が記載される
+      And `/work/talk` は作成されない
+
+    @system
+    Scenario: 接続を拒否するリポジトリを force で指定すると、既存の Slidev のプロジェクトを変更せずに theme-connection のエラーを返す
+      Given `/work/talk` に、利用者が編集したページのある Slidev のプロジェクトがある
+      And テーマのリポジトリが接続を拒否する
+      When エージェントが `slide_create` を次の入力で呼び出す
+        """
+        {"project_dir": "/work/talk", "theme": "git+<リポジトリの URL>#v1.0.0", "force": true}
+        """
+      Then 結果の `isError` が `true`、`kind` が `theme-connection` になる
+      And `/work/talk` のファイルは、呼び出しの前と同じ内容になる
+
+    @system
+    Scenario: git の認証情報を設定せずに、認証の必要なリポジトリを指定すると、theme-auth のエラーを返し、認証の設定を案内する
+      Given テーマのリポジトリが認証を要求する
+      And 利用者の環境に、そのリポジトリの git の認証情報が無い
+      When エージェントが `slide_create` を次の入力で呼び出す
+        """
+        {"project_dir": "/work/talk", "theme": "git+<リポジトリの URL>#v1.0.0"}
+        """
+      Then 結果の `isError` が `true`、`kind` が `theme-auth` になる
+      And 結果の `detail` に、git の認証情報の設定が記載される
+      And `/work/talk` は作成されない
+
+    @system-integration
+    Scenario: HTTPS のリポジトリが 401 を返すと、theme-auth のエラーを返す
+      Given テーマのリポジトリの HTTPS のサーバが、認証情報の無い要求に 401 を返す
+      And 利用者の環境に、そのリポジトリの git の認証情報が無い
+      When エージェントが `slide_create` を次の入力で呼び出す
+        """
+        {"project_dir": "/work/talk", "theme": "git+<リポジトリの URL>#v1.0.0"}
+        """
+      Then 結果の `isError` が `true`、`kind` が `theme-auth` になる
