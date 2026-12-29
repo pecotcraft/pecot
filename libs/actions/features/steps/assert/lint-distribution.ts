@@ -91,10 +91,10 @@ function distributionOf(action: string): string {
 function installGit(bin: string, files: DistributionFiles): void {
   const distributions = [...files.committed].filter(([file]) => file.startsWith('actions/'))
   const changed = distributions.filter(([file, content]) => files.built.get(file) !== content)
-    .map(([file]) => `${files.built.has(file) ? 'M' : 'D'} ${file}\n`)
+    .map(([file]) => `${files.built.has(file) ? 'M' : 'D'}\t${file}\n`)
   const untracked = [...files.built].filter(([file]) => !files.committed.has(file)).map(([file]) => `${file}\n`)
   installFakeResponses(bin, 'git', [
-    { pattern: `'diff --exit-code '*${shellQuote(` -- ${DISTRIBUTIONS}`)}`, body: `printf '%s' ${shellQuote(changed.join(''))}; exit ${changed.length > 0 ? '1' : '0'}` },
+    { pattern: shellQuote(`diff --exit-code --name-status -- ${DISTRIBUTIONS}`), body: `printf '%s' ${shellQuote(changed.join(''))}; exit ${changed.length > 0 ? '1' : '0'}` },
     { pattern: shellQuote(`ls-files --others --exclude-standard -- ${DISTRIBUTIONS}`), body: `printf '%s' ${shellQuote(untracked.join(''))}` },
   ])
 }
