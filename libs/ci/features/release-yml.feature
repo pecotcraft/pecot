@@ -120,6 +120,18 @@ Feature: release.yml
       And GitHub のエラーが表示される
       And 一時ブランチを削除する push が、再実行されない
 
+    @system-integration @github
+    Scenario: 読み取りの権限だけのトークンで main に push すると、GitHub の 403 のエラーを表示し、push を再試行しない
+      Given GitHub のリポジトリに、リリースのコミットの一時ブランチがある
+      And `release.yml` のトークンの権限が、リポジトリの読み取りだけになっている
+      When `release.yml` が、リリースのコミットを main に反映する
+        """
+        libs/ci/bin/release-land.sh $BASE release/run-1-1
+        """
+      Then GitHub の 403 のエラーが表示される
+      And push を再試行せずに、終了コード 1 で終了する
+      And GitHub の main が変わらず、一時ブランチが残る
+
   @req-release-yml-004
   Rule: release.yml の dry-run は、再実行の残った @eval のシナリオを単位ごとに分けて job summary へ出し、リリースは止めない
 

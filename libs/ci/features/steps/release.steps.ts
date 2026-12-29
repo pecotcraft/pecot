@@ -5,6 +5,7 @@ import path from 'node:path'
 
 import { Given, Then, When } from '@cucumber/cucumber'
 
+import { branchHead, cloneSandbox, deleteBranchLater, limitedToken, requireTemporaryRepository } from './sandbox-github.ts'
 import type { CiWorld, GitResponse } from './world.ts'
 import { commandPath, commitFile, DOUBLES, git, doesGitSucceed, gitCalls, literal, PEELED, record, REPOSITORY, respondGit, text, workflowStep, writeExecutable, writeFile } from './world.ts'
 
@@ -301,6 +302,21 @@ Given('拒否の後に、origin の main に commit が 1 件追加される', f
   })
 })
 
+Given('GitHub のリポジトリに、リリースのコミットの一時ブランチがある', function (this: CiWorld) {
+  requireTemporaryRepository()
+  const { work } = scene(this)
+  cloneSandbox(work)
+  this.values.set('BASE', git(work, ['rev-parse', 'HEAD']))
+  git(work, ['switch', '-q', '-c', BRANCH])
+  this.values.set('RELEASE', commitFile(work, 'version.txt', '1.0.0\n', 'chore(release): publish'))
+  deleteBranchLater(this, BRANCH)
+  git(work, ['push', '-q', 'origin', BRANCH])
+})
+
+Given('`release.yml` のトークンの権限が、リポジトリの読み取りだけになっている', function (this: CiWorld) {
+  this.environment['GH_TOKEN'] = limitedToken({ contents: 'read' })
+})
+
 When('`release.yml` が、リリースのコミットを main に反映する', function (this: CiWorld, command: string) {
   const [script = '', ...arguments_] = this.fill(command).trim().split(' ')
   this.run('bash', [path.join(REPOSITORY, script), ...arguments_], scene(this).work)
@@ -454,6 +470,14 @@ Then('push が 1 回だけ実行され、終了コード 1 で終了する', fun
 
 Then('GitHub のエラーが表示される', function (this: CiWorld) {
   assert.ok(this.last.stderr.includes(FORBIDDEN), this.last.stderr)
+})
+
+Then('GitHub の 403 のエラーが表示される', function (this: CiWorld) {
+  assert.match(this.last.stderr, /^\s*fatal: unable to access '.+': The requested URL returned error: 403$/mv)
+})
+
+Then('GitHub の main が変わらず、一時ブランチが残る', function (this: CiWorld) {
+  assert.deepEqual({ main: branchHead('main'), branch: branchHead(BRANCH) }, { main: this.value('BASE'), branch: this.value('RELEASE') })
 })
 
 Then('一時ブランチを削除する push が、再実行されない', function (this: CiWorld) {
