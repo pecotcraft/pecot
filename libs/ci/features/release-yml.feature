@@ -58,7 +58,7 @@ Feature: release.yml
       And origin の main が変わらず、一時ブランチも作成されない
 
   @req-release-yml-003
-  Rule: リリースが途中で失敗すると、失敗として終了し、push 済みのリリースのコミットを削除しない
+  Rule: release.yml は、もしリリースが途中で失敗したなら、push 済みのリリースのコミットを削除せずに、失敗として終了する
 
     @system-integration
     Scenario: main の変更とリリースのコミットがコンフリクトすると、エラーで終了する
