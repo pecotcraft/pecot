@@ -73,11 +73,11 @@ Feature: drawio_create
       And 結果の `warnings` が、PNG の作成に失敗した理由の 1 件だけになる
 
   @req-drawio_create-006
-  Rule: drawio_create は、.drawio ファイルのラベルが文章規則に違反していると、ファイルを作成せずに、違反をすべて返す
+  Rule: drawio_create は、もし図を作成する前の textlint の検査でラベルに違反があるなら、ファイルを作成せずに、違反をすべて返す
 
     @component-integration
-    Scenario: 4 つのラベルのうち 3 つが文章規則に違反していると、3 件の違反を返し、ファイルを作成しない
-      Given `/work/flow.drawio` の図に、文章規則の 1 つだけに違反するラベルが 3 つと、違反しないラベルが 1 つある
+    Scenario: 4 つのラベルのうち 3 つがtextlint の規則に違反していると、3 件の違反を返し、ファイルを作成しない
+      Given `/work/flow.drawio` の図に、textlint の規則の 1 つだけに違反するラベルが 3 つと、違反しないラベルが 1 つある
       When エージェントが `drawio_create` を次の入力で呼び出す
         """
         {"input_path": "/work/flow.drawio", "out_path": "/work/flow.drawio.html"}

@@ -120,7 +120,7 @@ Given(/^`\/work\/flow\.drawio` に、`(icon:\/\/[^`]+)` を参照する図が保
   useInProcess(this)
 })
 
-Given(/^`\/work\/flow\.drawio` の図に、文章規則の 1 つだけに違反するラベルが 3 つと、違反しないラベルが 1 つある$/, function (this: AssertWorld) {
+Given(/^`\/work\/flow\.drawio` の図に、textlint の規則の 1 つだけに違反するラベルが 3 つと、違反しないラベルが 1 つある$/, function (this: AssertWorld) {
   saveDiagram(this, [...VIOLATING_LABELS, CLEAN_LABEL].map((label, index) => cell(`n${String(index + 1)}`, label, 40 + index * 100)))
   useInProcess(this)
 })
