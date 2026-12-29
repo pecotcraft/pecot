@@ -273,10 +273,6 @@ Then('3 件の違反の `item` は、`title`・`items[0].caption`・`items[0].an
   )
 })
 
-Then(/^`(\/work\/[^`]+\.xlsx)` が作成される$/, function (this: AssertWorld, file: string) {
-  assert.ok(existsSync(inWork(this, file)), JSON.stringify(resultOf(this)))
-})
-
 Then(/^応答の `outPath` が `(\/work\/[^`]+\.xlsx)` になる$/, function (this: AssertWorld, file: string) {
   assert.equal(structuredOf(this)['outPath'], inWork(this, file))
 })
