@@ -558,6 +558,9 @@ def test_out_of_lane_input_reruns_only_consumer_lane(
             "actions/github-ops/dist/index.mjs",
             {"pecot-actions:test-features-github", "pecot-workflow:test-features-github"},
         ),
+        # ci のシナリオは、GitHub に書き込むリリースと公開サイトの処理を読む。
+        ("libs/ci/bin/release-land.sh", {"ci:test-features-github"}),
+        ("libs/ci/src/pages_site/previews.py", {"ci:test-features-github"}),
         ("plugins/pecot-tools/cli/src/main.ts", {"pecot-tools:test-features-aws"}),
         # MCP サーバのソースは、ツールを呼び出す Scenario が読む。
         ("plugins/pecot-workflow/cli/src/main.ts", {"pecot-workflow:test-features-github"}),
@@ -565,6 +568,7 @@ def test_out_of_lane_input_reruns_only_consumer_lane(
         (
             "libs/scenario-runs/src/test-features.ts",
             {
+                "ci:test-features-github",
                 "pecot-actions:test-features-github",
                 "pecot-tools:test-features-aws",
                 "pecot-workflow:test-features-github",
@@ -955,6 +959,7 @@ _PECOTV_TEST_LANES = {
             (
                 "libs/ci/bin/sandbox-workflows-sync.sh",
                 {
+                    "ci:test-features-github",
                     "ci:test-lib",
                     "ci:test-features",
                     "pecot-workflow:test-features-github",
@@ -964,6 +969,7 @@ _PECOTV_TEST_LANES = {
             (
                 "libs/ci/src/sandbox-ops.yml",
                 {
+                    "ci:test-features-github",
                     "ci:test-lib",
                     "ci:test-features",
                     "pecot-workflow:test-features-github",
@@ -974,6 +980,7 @@ _PECOTV_TEST_LANES = {
             (
                 "libs/ci/bin/sandbox-repo.sh",
                 {
+                    "ci:test-features-github",
                     "ci:test-features",
                     "ci:test-lib",
                     "pecot-workflow:test-features-github",
@@ -983,6 +990,7 @@ _PECOTV_TEST_LANES = {
             (
                 "libs/ci/src/sandbox-repo/README.md",
                 {
+                    "ci:test-features-github",
                     "ci:test-lib",
                     "pecot-workflow:test-features-github",
                     "pecot-actions:test-features-github",
@@ -991,6 +999,7 @@ _PECOTV_TEST_LANES = {
             (
                 "libs/ci/src/sandbox-repo-ruleset.json",
                 {
+                    "ci:test-features-github",
                     "ci:test-lib",
                     "pecot-workflow:test-features-github",
                     "pecot-actions:test-features-github",
@@ -1238,6 +1247,7 @@ _PECOTV_TEST_LANES = {
             (
                 "libs/ci/bin/attach-mcp-tgz.sh",
                 {
+                    "ci:test-features-github",
                     "ci:test-features",
                     "pecot-visual:test-features",
                     "pecot-tools:test-release",
@@ -1249,6 +1259,7 @@ _PECOTV_TEST_LANES = {
             (
                 "libs/ci/src/mcp-publish-common.sh",
                 {
+                    "ci:test-features-github",
                     "ci:test-features",
                     "pecot-visual:test-features",
                     "pecot-tools:test-release",

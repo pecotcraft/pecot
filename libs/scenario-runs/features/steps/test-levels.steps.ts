@@ -1,10 +1,12 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- パスはリポの外の実行のディレクトリ */
 import { spawnSync } from 'node:child_process'
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { Given, Then, When } from '@cucumber/cucumber'
 
+import { installFakeExecutable } from '../../../workflow-core/tests/_helpers/fake-executables.js'
+import { createFeatureRun } from './feature-run.js'
 import { REPO_ROOT, runCommand, writeFixture } from './world.js'
 import type { FeatureRunWorld } from './world.js'
 
@@ -142,14 +144,19 @@ function executedLog(world: FeatureRunWorld): string {
 
 Given('ci に、`@github` のある `@system-integration` の Scenario と、`@github` の無い `@system-integration` の Scenario がある', function (this: FeatureRunWorld) {
   // `@github` の共通の hook は、作業ブランチの名前を読み、テスト環境のリポを clone する
-  installGit(this, [
-    { pattern: '\'branch --show-current\'', body: 'echo feat/sample/1' },
-    { pattern: '\'clone --quiet \'*', body: 'exit 0' },
-    { pattern: '*\' config \'*', body: 'exit 0' },
-  ])
+  mkdirSync(this.fakeBin, { recursive: true })
+  installFakeExecutable(this.fakeBin, 'git', [
+    'case "$*" in',
+    '  "rev-parse --show-toplevel") pwd -P ;;',
+    '  "branch --show-current") echo feat/sample/1 ;;',
+    '  "clone --quiet "* | *" config "*) ;;',
+    '  *) echo "git の呼び出しが想定と違います: $*" >&2; exit 97 ;;',
+    'esac',
+    '',
+  ].join('\n'))
   const record = (name: string): string => `echo '${name}' >> '${executedLog(this)}'`
   // --project の target は、リポのルートからの features のパスで .feature を読む
-  writeFixture({ ...this, fixture: path.join(this.runDirectory, CI_FEATURES) }, [
+  writeFixture(createFeatureRun(path.join(this.runDirectory, 'libs/ci')), [
     scenario('@system-integration @github', WITH_GITHUB, record(WITH_GITHUB)),
     scenario('@system-integration', WITHOUT_GITHUB, record(WITHOUT_GITHUB)),
   ])

@@ -1,15 +1,15 @@
 import { randomUUID } from 'node:crypto'
 import process from 'node:process'
 
-const USAGE = 'system-pickles.mjs hash <features のディレクトリ> | changed <base> <head> <target>... | scenarios <target>...'
+const USAGE = 'system-pickles.mjs hash <features のディレクトリ> [<タグ>] | changed <base> <head> <target>... | scenarios <target>...'
 const [command, ...rest] = process.argv.slice(2)
 
-if (command === 'hash' && rest.length === 1) {
+if (command === 'hash' && (rest.length === 1 || rest.length === 2)) {
   // nx は runtime の入力のコマンドが失敗しても止まらないので、失敗したら毎回違う値を出力し、前の結果を再利用させない。
   // 依存を読み込めない失敗も同じ扱いにするため、try の中で読み込む
   try {
     const { hashOf } = await import('../src/system-pickles.mjs')
-    process.stdout.write(`${hashOf(rest[0])}\n`)
+    process.stdout.write(`${hashOf(...rest)}\n`)
   }
   catch (error) {
     process.stderr.write(`system-pickles: ${error instanceof Error ? error.message : String(error)}\n`)
@@ -18,19 +18,19 @@ if (command === 'hash' && rest.length === 1) {
 }
 else if (command === 'changed' && rest.length >= 3) {
   // 値は、変わった Scenario のキーの配列。読めない .feature があるテストスイートは null で、全件を実行する
-  const { changedScenarios, laneDirectories, repositoryRoot } = await import('../src/system-pickles.mjs')
+  const { changedScenarios, laneFeatures, repositoryRoot } = await import('../src/system-pickles.mjs')
   const [base, head, ...targets] = rest
   const root = repositoryRoot(process.cwd())
-  const lanes = [...laneDirectories(root, targets)]
+  const lanes = [...laneFeatures(root, targets)]
   // eslint-disable-next-line unicorn/no-null -- JSON に全件の印として出力する
-  const changed = Object.fromEntries(lanes.map(([lane, directory]) => [lane, changedScenarios(root, base, head, directory) ?? null]))
+  const changed = Object.fromEntries(lanes.map(([lane, features]) => [lane, changedScenarios(root, base, head, features) ?? null]))
   process.stdout.write(`${JSON.stringify(changed)}\n`)
 }
 else if (command === 'scenarios' && rest.length > 0) {
-  const { laneDirectories, repositoryRoot, scenarioKeys } = await import('../src/system-pickles.mjs')
+  const { laneFeatures, repositoryRoot, scenarioKeys } = await import('../src/system-pickles.mjs')
   const root = repositoryRoot(process.cwd())
-  const lanes = [...laneDirectories(root, rest)]
-  const keys = Object.fromEntries(lanes.map(([lane, directory]) => [lane, scenarioKeys(root, directory)]))
+  const lanes = [...laneFeatures(root, rest)]
+  const keys = Object.fromEntries(lanes.map(([lane, features]) => [lane, scenarioKeys(root, features)]))
   process.stdout.write(`${JSON.stringify(keys)}\n`)
 }
 else {

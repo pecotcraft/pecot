@@ -249,17 +249,20 @@ def test_system_tests_skip_sandbox_when_previous_result_is_used() -> None:
 
 
 @allure.title(
-    "system-tests の 2 つの job は、一時的なリポの連番を分け、ボードは pecot-actions の job だけが閉じる"
+    "system-tests の 3 つの job は、一時的なリポの連番を分け、ボードは pecot-actions の job だけが閉じる"
 )
 def test_system_tests_jobs_do_not_share_sandbox() -> None:
-    """同じ run で `pecot-workflow` と `pecot-actions` の `test-features-github` が同時に動くときのテストです。`pecot-actions` の job だけが連番を 2 つずらすことと、ほかの job が片付けに `--keep-boards` を渡すことを確認します。"""
+    """同じ run で `pecot-workflow`・`pecot-actions`・`ci` の `test-features-github` が同時に動くときのテストです。連番の起点が 0・2・4 に分かれることと、ほかの job が片付けに `--keep-boards` を渡すことを確認します。"""
     with given_step("ci.yml の system-tests の job がある"):
         pass
     with when_step("job の env と片付けの step を読む"):
         base = _job("system-tests")["env"]["SANDBOX_INDEX_BASE"]
         sweep = _step("system-tests", "Clean up sandbox")["run"]
     with then_step("連番の起点は lane で決まり、pecot-actions のほかは --keep-boards を渡す"):
-        assert base == "${{ matrix.lane == 'pecot-actions:test-features-github' && 2 || 0 }}"
+        assert base == (
+            "${{ matrix.lane == 'pecot-actions:test-features-github' && 2"
+            " || matrix.lane == 'ci:test-features-github' && 4 || 0 }}"
+        )
         assert 'if [ "$CHECKS_LANE" != pecot-actions:test-features-github ]; then' in sweep
         assert "args+=(--keep-boards)" in sweep
         assert 'sandbox-sweep.sh "${args[@]}"' in sweep
@@ -323,6 +326,7 @@ def test_split_test_lanes_moves_outside_lanes_to_system(tmp_path: Path) -> None:
             {"lane": name, "slug": name.replace(":", "-")}
             for name in (
                 "ci:test-lib",
+                "ci:test-features-github",
                 "pecot-actions:test-features",
                 "pecot-actions:test-features-github",
                 "pecot-tools:test-features-aws",
@@ -332,10 +336,10 @@ def test_split_test_lanes_moves_outside_lanes_to_system(tmp_path: Path) -> None:
         ]
     with when_step("一覧を分ける step を実行する"):
         out = _split(tmp_path, lanes)
-    with then_step("外の鍵を読む 3 つだけが system の一覧に入る"):
-        assert json.loads(out["system_lanes"]) == [lanes[2], lanes[3], lanes[5]]
-        assert out["system_count"] == "3"
-        assert json.loads(out["test_lanes"]) == [lanes[0], lanes[1], lanes[4]]
+    with then_step("外の鍵を読む 4 つだけが system の一覧に入る"):
+        assert json.loads(out["system_lanes"]) == [lanes[1], lanes[3], lanes[4], lanes[6]]
+        assert out["system_count"] == "4"
+        assert json.loads(out["test_lanes"]) == [lanes[0], lanes[2], lanes[5]]
         assert out["test_count"] == "3"
 
 

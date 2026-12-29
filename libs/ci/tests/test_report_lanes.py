@@ -29,6 +29,7 @@ _TARGETS = _REPO / "libs/docs-site/targets.json"
 
 _INCLUDED = [
     "ci:test-features",
+    "ci:test-features-github",
     "ci:test-lib",
     "ci:test-nx-affected",
     "ci:test-nx-cache",
