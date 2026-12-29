@@ -3,14 +3,27 @@
 
 import type { BundledSkill } from '../../infra/skills/catalog.js'
 import type { ToolDefinition } from '../server.js'
-import { drawioCreateTool, drawioExportTool } from './drawio.js'
-import { evidenceCreateTool } from './evidence.js'
-import { fileBriefTool, fileLintTool, fileValidateTool } from './file.js'
+import { drawioCreateTool } from './drawio-create.js'
+import { drawioExportTool } from './drawio-export.js'
+import { evidenceCreateTool } from './evidence-create.js'
+import { fileBriefTool } from './file-brief.js'
+import { fileLintTool } from './file-lint.js'
+import { fileValidateTool } from './file-validate.js'
 import { skillReadTool } from './skill-read.js'
-import { slideTools } from './slide.js'
+import { slideConvertTool } from './slide-convert.js'
+import { slideCreateTool } from './slide-create.js'
 import { slideDevTool } from './slide-dev.js'
+import { slideLintTool } from './slide-lint.js'
 import { slidePageTool } from './slide-page.js'
+import { slideSyncTool } from './slide-sync.js'
 import { slideThemeTool } from './slide-theme.js'
+
+/**
+slide_create・slide_convert・slide_sync・slide_lint を、既定 deps ファクトリで組み立てる。
+*/
+export function slideTools(): readonly ToolDefinition[] {
+  return [slideCreateTool(), slideConvertTool(), slideSyncTool(), slideLintTool()]
+}
 
 /**
 tools/list に公開するツール。並びはそのまま tools/list の並びになる。skill_read は、スキルを読み込んだときだけ公開する。

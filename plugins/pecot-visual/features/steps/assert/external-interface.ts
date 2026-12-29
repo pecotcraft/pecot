@@ -17,7 +17,7 @@ import { slideCreateDefaultDependencies } from '../../../cli/src/commands/slidev
 import type { ToolDefinition } from '../../../cli/src/mcp/server.js'
 import { loadBundledSkills } from '../../../cli/src/infra/skills/catalog.js'
 import { allTools } from '../../../cli/src/mcp/tools/index.js'
-import { slideCreateTool } from '../../../cli/src/mcp/tools/slide.js'
+import { slideCreateTool } from '../../../cli/src/mcp/tools/slide-create.js'
 import { toolRunning } from '../../../cli/tests/_helpers/in-process-server.js'
 import { CLI_DIST, CLI_ROOT, drainStderr, makeTransport, serverEnvironment } from '../../../cli/tests/_helpers/mcp-stdio.js'
 import { rejectionOf } from '../../../cli/tests/_helpers/rejection.js'

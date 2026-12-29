@@ -122,7 +122,7 @@ def _hook_files_pattern(script_dir: Path, hook_id: str) -> re.Pattern[str]:
         "plugins/pecot-visual/cli/vitest.config.ts",
         "plugins/pecot-visual/cli/vitest.e2e.config.ts",
         "plugins/pecot-visual/cli/src/infra/drawio/pdf.ts",
-        "plugins/pecot-visual/cli/tests/e2e/mcp-tools.test.ts",
+        "plugins/pecot-visual/cli/tests/e2e/drawio-export.test.ts",
         "plugins/pecot-visual/cli/bin/catalog.mjs",
         "plugins/pecot-visual/cli/tests/ci/text-violation-guidance.bats",
         "plugins/pecot-workflow/cli/src/cli.ts",
