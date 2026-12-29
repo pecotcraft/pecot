@@ -54,9 +54,14 @@ export interface ResponseSpec {
   readonly disconnect?: boolean | undefined
 }
 
+/**
+受けた要求から応答を作る関数。requests は、今の要求までの全部を受けた順に持つ
+*/
+export type ResponseFactory = (requests: readonly RecordedRequest[]) => ResponseSpec
+
 export interface ResponseRule {
   readonly match: ResponseMatch
-  readonly respond: ResponseSpec
+  readonly respond: ResponseSpec | ResponseFactory
   /**
   この応答を返せる回数。既定は 1
   */
@@ -252,7 +257,8 @@ async function launchFakeGithub(rules: readonly ResponseRule[], options: StartOp
     })
     if (state === undefined) return undefined
     state.used += 1
-    return state.rule.respond
+    const { respond: answer } = state.rule
+    return typeof answer === 'function' ? answer(recorded) : answer
   }
 
   const server: Server = createServer((request, response) => {

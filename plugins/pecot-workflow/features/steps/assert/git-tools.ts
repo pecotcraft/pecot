@@ -1,16 +1,23 @@
+import assert from 'node:assert/strict'
+import { mkdirSync } from 'node:fs'
 import { isDeepStrictEqual } from 'node:util'
 import path from 'node:path'
 
 import { type DataTable, Given, Then, When, type World } from '@cucumber/cucumber'
 import { z } from 'zod'
 
+import { repositoryReads } from '../../../../../libs/workflow-core/tests/_helpers/fake-git.js'
 import type { Sandbox } from '../../../cli/tests/parity/setup.js'
 
+import { doublesOf, hasDoubles } from './doubles.js'
 import { BRANCH, callTool, connect, createRepository, git, mergedReads, writeProjectConfig } from './git-tools-sandbox.js'
 import type { RepositorySetup, Result } from './git-tools-sandbox.js'
 
+const STRINGS = z.array(z.string())
 const INPUT = z.record(z.string(), z.unknown())
 const PROBLEMS = z.array(z.looseObject({ field: z.string(), code: z.string(), message: z.string() }))
+
+const DELETE_BRANCH = `branch -D ${BRANCH}`
 
 interface State {
   sandbox: Sandbox | undefined
@@ -62,14 +69,45 @@ function currentBranchOf(world: World): string {
   return git(sandboxOf(world), ['rev-parse', '--abbrev-ref', 'HEAD'], worktreeOf(world))
 }
 
+// git のテストダブルでは、終了コード 0 で応答する branch -D の記録を、削除とみなす
 function hasHeadBranch(world: World): boolean {
-  return git(sandboxOf(world), ['branch', '--list', BRANCH]) !== ''
+  return hasDoubles(world)
+    ? doublesOf(world).git.calls().every(call => call.arguments.join(' ') !== DELETE_BRANCH)
+    : git(sandboxOf(world), ['branch', '--list', BRANCH]) !== ''
 }
 
 // session_finish
 
 Given('メインの worktree で、マージ済みの PR `acme\\/demo#21` のブランチ `feat\\/demo\\/12` をチェックアウトしている', function (this: World) {
   createWithBranch(this, { branch: BRANCH })
+  if (!hasDoubles(this)) return
+  const { repositoryDirectory } = sandboxOf(this)
+  const { git: double } = doublesOf(this)
+  double.respond(repositoryDirectory, { 'rev-parse --abbrev-ref HEAD': { stdout: `${BRANCH}\n`, isOptional: true }, 'checkout main': {}, 'pull origin main': {}, [DELETE_BRANCH]: {} })
+})
+
+Given('remote に接続できない', function (this: World) {
+  doublesOf(this).git.respond(sandboxOf(this).repositoryDirectory, { 'pull origin main': { stderr: 'fatal: Could not read from remote repository.\n', status: 1 } })
+})
+
+Given('`.claude\\/worktrees\\/bold-oak` の worktree で、ブランチ `worktree-bold-oak` をチェックアウトしている', function (this: World) {
+  const sandbox = createWithBranch(this)
+  writeProjectConfig(sandbox)
+  const directory = path.join(sandbox.repositoryDirectory, '.claude', 'worktrees', 'bold-oak')
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- 一時ディレクトリの作業リポの下
+  mkdirSync(directory, { recursive: true })
+  const commonDirectory = path.join(sandbox.repositoryDirectory, '.git')
+  doublesOf(this).git.respond(directory, {
+    ...repositoryReads(directory, { branch: 'worktree-bold-oak', remotes: { origin: 'git@github.com:acme/demo.git' }, gitDirectory: path.join(commonDirectory, 'worktrees', 'bold-oak'), commonDirectory }),
+    'show-ref --verify --quiet refs/heads/worktree-bold-oak': { isOptional: true },
+    'pull origin main': {},
+  })
+  stateOf(this).worktree = directory
+})
+
+Given('別の worktree で、マージ済みの PR `acme\\/demo#21` のブランチ `feat\\/demo\\/12` をチェックアウトしている', function (this: World) {
+  const used = path.join(sandboxOf(this).root, 'elsewhere')
+  doublesOf(this).git.respond(worktreeOf(this), { [DELETE_BRANCH]: { stderr: `error: cannot delete branch '${BRANCH}' used by worktree at '${used}'\n`, status: 1 } })
 })
 
 Given('プロジェクトの設定の開発ブランチが `main` になっている', function (this: World) {
@@ -97,7 +135,7 @@ Given('`.claude\\/worktrees` の外に、マージ済みの PR `acme\\/demo#21` 
   stateOf(this).worktree = directory
 })
 
-When(/^MCP のクライアントが(?:その worktree で)? ?`session_finish` を、`pr_ref` が `acme\/demo\/21` で、`reads` に PR の読み取りの結果を指定した入力で呼び出す$/u, async function (this: World, input: string) {
+When(/^MCP のクライアントが ?(?:(?:その worktree|`bold-oak`) で )?`session_finish` を、`pr_ref` が `acme\/demo\/21` で、`reads` に PR の読み取りの結果を指定した入力で呼び出す$/u, async function (this: World, input: string) {
   const directory = worktreeOf(this)
   const { client } = await connect(this, sandboxOf(this), directory)
   stateOf(this).result = await callTool(this, client, 'session_finish', { ...INPUT.parse(JSON.parse(input)), reads: mergedReads() })
@@ -111,6 +149,19 @@ Then(/^結果の currentBranch が `([\w/-]+)` になり、worktree のブラン
 Then(/^worktree のブランチが `([\w/-]+)` になる$/u, function (this: World, expected: string) {
   const actual = currentBranchOf(this)
   if (actual !== expected) throw new Error(`worktree のブランチが ${expected} でない: ${actual}`)
+})
+
+Then(/^結果の currentBranch が `([\w/-]+)` になる$/u, function (this: World, expected: string) {
+  assert.equal(structuredOf(this)['currentBranch'], expected)
+})
+
+Then('結果の deletedBranches が空になる', function (this: World) {
+  assert.deepEqual(structuredOf(this)['deletedBranches'], [])
+})
+
+Then(/^warnings に、`([^`]+)` で始まる文がある$/u, function (this: World, prefix: string) {
+  const warnings = STRINGS.parse(structuredOf(this)['warnings'])
+  assert.ok(warnings.some(warning => warning.startsWith(prefix)), JSON.stringify(warnings))
 })
 
 Then('ローカルのブランチ `feat\\/demo\\/12` が削除される', function (this: World) {

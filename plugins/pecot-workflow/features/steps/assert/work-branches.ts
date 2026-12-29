@@ -5,9 +5,12 @@ import path from 'node:path'
 
 import { Given, type World } from '@cucumber/cucumber'
 
+import { repositoryReads } from '../../../../../libs/workflow-core/tests/_helpers/fake-git.js'
+import type { GitResponse } from '../../../../../libs/workflow-core/tests/_helpers/fake-git.js'
 import { baseEnvironment } from '../../../cli/tests/parity/setup.js'
 import type { Sandbox } from '../../../cli/tests/parity/setup.js'
 
+import { doublesOf, hasDoubles } from './doubles.js'
 import { configFiles, git, sandboxOf, stateOf, writeTree } from './common-tools-world.js'
 
 const RECORD = '.pecot/state/.pecot-base'
@@ -33,6 +36,28 @@ function commitFile(world: World, file: string): void {
   write(world, file, `${file}\n`)
   run(world, 'add', file)
   run(world, 'commit', '-q', '-m', `change ${file}`)
+}
+
+const ORIGIN = 'git@ghes.example.com:acme/demo.git'
+const HEAD_SHA = '3'.repeat(40)
+const PUSHED_SHA = '2'.repeat(40)
+
+// pr_check が読む、ブランチの先頭と、remote のブランチとの差と、作業ツリーの状態。pushed は、push 済みの remote の名前
+function respondToCheck(world: World, branch: string, remotes: Readonly<Record<string, string>>, pushed: string, unpushedCount: number): void {
+  const { git: double } = doublesOf(world)
+  const repository = stateOf(world).project
+  const isOptional = true
+  const missing = Object.keys(remotes).map((name): [string, GitResponse] => [`rev-parse --verify ${name}/${branch}`, { stderr: 'fatal: Needed a single revision\n', status: 128, isOptional }])
+  double.respond(repository, {
+    ...repositoryReads(repository, { branch, remotes }),
+    ...Object.fromEntries(missing),
+    [`rev-parse --verify ${pushed}/${branch}`]: { stdout: `${PUSHED_SHA}\n`, isOptional },
+    [`rev-parse --verify --quiet refs/heads/${branch}`]: { stdout: `${HEAD_SHA}\n`, isOptional },
+    [`rev-list --count ${pushed}/${branch}..${branch}`]: { stdout: `${String(unpushedCount)}\n` },
+    [`rev-list --count ${branch}..${pushed}/${branch}`]: { stdout: '0\n' },
+    status: { stdout: `On branch ${branch}\nnothing to commit, working tree clean\n` },
+  })
+  useBuiltServer(world)
 }
 
 function pushNewBranch(world: World, branch: string): void {
@@ -64,9 +89,28 @@ Given(/^`acme\/demo` の `#(\d+)` が Task で、ブランチ `([\w/-]+)` を pu
 })
 
 Given(/^ブランチ `([\w/-]+)` に、push していない commit が 1 件ある$/u, function (this: World, branch: string) {
+  if (hasDoubles(this)) {
+    respondToCheck(this, branch, { origin: ORIGIN }, 'origin', 1)
+    return
+  }
   pushNewBranch(this, branch)
   commitFile(this, 'unpushed.txt')
   useBuiltServer(this)
+})
+
+Given('作業ツリーに、commit していないファイルがある', function (this: World) {
+  const status = 'On branch feat/demo/12\n\nUntracked files:\n\tuncommitted.txt\n\nnothing added to commit but untracked files present\n'
+  doublesOf(this).git.respond(stateOf(this).project, { status: { stdout: status } })
+})
+
+const REMOTES = new WeakMap<World, Readonly<Record<string, string>>>()
+
+Given(/^Git リポジトリに、`acme\/demo` を指す remote `origin` と、`octocat\/demo` を指す remote `fork` がある$/u, function (this: World) {
+  REMOTES.set(this, { fork: 'git@ghes.example.com:octocat/demo.git', origin: ORIGIN })
+})
+
+Given(/^ブランチ `([\w/-]+)` が、`(\w+)` だけに push されている$/u, function (this: World, branch: string, pushed: string) {
+  respondToCheck(this, branch, REMOTES.get(this) ?? {}, pushed, 0)
 })
 
 Given(/^ブランチ `([\w/-]+)` を push してあり、作業ツリーに commit していないファイルがある$/u, function (this: World, branch: string) {

@@ -1,7 +1,7 @@
 Feature: データ
 
   @req-pecot-workflow-data-001
-  Rule: SessionStart のフックは、.pecot/.gitignore を作成し、プロジェクトの設定ファイルだけを git の管理の対象にする
+  Rule: SessionStart のフックは、プロジェクトの設定ファイルだけを git の管理の対象にする .pecot/.gitignore を作成する
 
     @system-integration
     Scenario: .pecot の下のファイルのうち、config/projects の JSON だけが git の管理の対象になる
@@ -64,3 +64,12 @@ Feature: データ
         """
       Then `.pecot/.gitignore` の内容が `stale` の 1 行のままになる
       Then `git status` が変更を表示しない
+
+    @system
+    Scenario: コンパクションの後の SessionStart でも、git が追跡している .pecot/.gitignore は、変更しない
+      Given Git リポジトリに、内容が `stale` の 1 行で、git が追跡している `.pecot/.gitignore` がある
+      When Claude Code が入力の source を `compact` にして SessionStart のフックを起動する
+        """
+        {"hook_event_name": "SessionStart", "source": "compact", "cwd": "<リポジトリ>"}
+        """
+      Then `.pecot/.gitignore` の内容が `stale` の 1 行のままになる

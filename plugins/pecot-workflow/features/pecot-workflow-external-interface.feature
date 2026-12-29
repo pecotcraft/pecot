@@ -71,24 +71,18 @@ Feature: 外部インタフェース
         """
       Then 2 回目の結果の projects が 1 件で、name が `github.com_acme_1` になる
 
-  @req-pecot-workflow-external-interface-003
-  Rule: ツールは、対象の Git リポジトリを決定できないと、ほかのリポジトリを対象にせず何も実行せずに、決定できない理由を返す。セッションのディレクトリから決定できないときは、directory を指定する方法も返す
-
-    @system-integration
-    Scenario: セッションのディレクトリが Git リポジトリでないと、ツールは、直下のリポジトリの候補を返す
-      Given セッションのディレクトリが Git リポジトリの外にある
-      And セッションのディレクトリの直下に、remote が `acme/alpha` の `alpha` と、remote が `acme/beta` の `beta` がある
-      When MCP のクライアントが `project_list` を `{}` で呼び出す
+    @system
+    Scenario: CLAUDE_PROJECT_DIR がリポジトリのサブディレクトリだと、リポジトリのルートの設定を返す
+      Given `CLAUDE_PROJECT_DIR` が、Git リポジトリのサブディレクトリを指している
+      And そのリポジトリのルートに、プロジェクトの設定 `github.com_acme_1` がある
+      When MCP のクライアントがプラグインのディレクトリでサーバを起動し、`project_list` を `{}` で呼び出す
         """
         {"name": "project_list", "arguments": {}}
         """
-      Then isError が true で、kind が session-directory-unresolved になる
-      And detail が次の 3 行になる
-        """
-        cannot determine the target repository: the session directory <セッションのディレクトリ> is not in a Git repository
-          Git repositories directly under <セッションのディレクトリ>: <alpha のパス> (acme/alpha), <beta のパス> (acme/beta)
-          call project_list with directory: <path of the target Git repository>
-        """
+      Then 結果の projects が 1 件で、name が `github.com_acme_1` になる
+
+  @req-pecot-workflow-external-interface-003
+  Rule: ツールは、もし対象の Git リポジトリを決定できないなら、ほかのリポジトリを対象にせず何も実行せずに、決定できない理由を返す
 
     @system-integration
     Scenario: プラグインのディレクトリで起動し、CLAUDE_PROJECT_DIR が無いと、プラグインのリポジトリを対象にせず失敗を返す
@@ -103,20 +97,6 @@ Feature: 外部インタフェース
         """
         cannot determine the target repository: the server was started in the plugin directory
         start the server in the target repository, or pass directory to the tool
-        """
-
-    @system-integration
-    Scenario: CLAUDE_PROJECT_DIR のディレクトリが存在しないと、絶対パスの directory を指定する案内を返す
-      Given `CLAUDE_PROJECT_DIR` が存在しないディレクトリを指している
-      When MCP のクライアントがプラグインのディレクトリでサーバを起動し、`session_show` を `{"directory": "."}` で呼び出す
-        """
-        {"name": "session_show", "arguments": {"directory": "."}}
-        """
-      Then isError が true で、kind が session-directory-unresolved になる
-      And detail が次の 2 行になる
-        """
-        cannot determine the target repository: CLAUDE_PROJECT_DIR is not a usable directory: <CLAUDE_PROJECT_DIR の値>
-          call session_show with directory: <absolute path of the target Git repository>
         """
 
     @system-integration
@@ -139,6 +119,62 @@ Feature: 外部インタフェース
         """
       Then isError が true で、kind が git-unresolved になる
       And detail が `directory <指定したパス> is not in a Git repository` になる
+
+    @system
+    Scenario: セッションのディレクトリが Git リポジトリでも、directory に指定したディレクトリが Git リポジトリでないと、git-unresolved の失敗を返す
+      Given セッションのディレクトリが、プロジェクトの設定のある Git リポジトリになっている
+      And Git リポジトリの外に、ディレクトリがある
+      When MCP のクライアントが `project_list` を、`directory` にそのディレクトリを指定して呼び出す
+        """
+        {"name": "project_list", "arguments": {"directory": "<指定したパス>"}}
+        """
+      Then isError が true で、kind が git-unresolved になる
+      And detail が `directory <指定したパス> is not in a Git repository` になる
+
+  @req-pecot-workflow-external-interface-023
+  Rule: ツールは、もしセッションのディレクトリから対象の Git リポジトリを決定できないなら、directory を指定する方法を返す
+
+    @system-integration
+    Scenario: セッションのディレクトリが Git リポジトリでないと、ツールは、直下のリポジトリの候補を返す
+      Given セッションのディレクトリが Git リポジトリの外にある
+      And セッションのディレクトリの直下に、remote が `acme/alpha` の `alpha` と、remote が `acme/beta` の `beta` がある
+      When MCP のクライアントが `project_list` を `{}` で呼び出す
+        """
+        {"name": "project_list", "arguments": {}}
+        """
+      Then isError が true で、kind が session-directory-unresolved になる
+      And detail が次の 3 行になる
+        """
+        cannot determine the target repository: the session directory <セッションのディレクトリ> is not in a Git repository
+          Git repositories directly under <セッションのディレクトリ>: <alpha のパス> (acme/alpha), <beta のパス> (acme/beta)
+          call project_list with directory: <path of the target Git repository>
+        """
+
+    @system-integration
+    Scenario: CLAUDE_PROJECT_DIR のディレクトリが存在しないと、絶対パスの directory を指定する案内を返す
+      Given `CLAUDE_PROJECT_DIR` が存在しないディレクトリを指している
+      When MCP のクライアントがプラグインのディレクトリでサーバを起動し、`session_show` を `{"directory": "."}` で呼び出す
+        """
+        {"name": "session_show", "arguments": {"directory": "."}}
+        """
+      Then isError が true で、kind が session-directory-unresolved になる
+      And detail が次の 2 行になる
+        """
+        cannot determine the target repository: CLAUDE_PROJECT_DIR is not a usable directory: <CLAUDE_PROJECT_DIR の値>
+          call session_show with directory: <absolute path of the target Git repository>
+        """
+
+    @system
+    Scenario: 直下のリポジトリに remote が無いと、候補をパスだけで返す
+      Given セッションのディレクトリが Git リポジトリの外にある
+      And セッションのディレクトリの直下に、remote の無い Git リポジトリ `alpha` がある
+      When MCP のクライアントが `project_list` を `{}` で呼び出す
+        """
+        {"name": "project_list", "arguments": {}}
+        """
+      Then isError が true で、kind が session-directory-unresolved になる
+      And detail の候補の行が `Git repositories directly under <セッションのディレクトリ>: <alpha のパス>` になる
+      And detail に、`call project_list with directory: <path of the target Git repository>` の案内がある
 
   @req-pecot-workflow-external-interface-017
   Rule: サーバは、セッションのディレクトリが Git リポジトリでないと、instructions に、directory の候補のリポジトリを記載する
@@ -591,8 +627,18 @@ Feature: 外部インタフェース
       Then 入力の cwd のリポジトリに `.pecot/.gitignore` が作成される
       Then 別のリポジトリには `.pecot/.gitignore` が作成されない
 
+    @system
+    Scenario: 入力の cwd のディレクトリが存在しないと、CLAUDE_PROJECT_DIR のリポジトリを対象にする
+      Given `CLAUDE_PROJECT_DIR` がセッションのリポジトリを指している
+      Given セッションのリポジトリのルートに `.pecot` のディレクトリがあり、`.pecot/.gitignore` が無い
+      When Claude Code が入力の cwd を削除済みのディレクトリにして SessionStart のフックを起動する
+        """
+        {"hook_event_name": "SessionStart", "source": "startup", "cwd": "<削除済みのディレクトリ>"}
+        """
+      Then セッションのリポジトリのルートに `.pecot/.gitignore` が作成される
+
   @req-pecot-workflow-external-interface-013
-  Rule: SessionStart のフックは、git-sync を有効にしたリポジトリで git pull を実行する
+  Rule: SessionStart のフックは、git-sync が有効なら、git pull を実行する
 
     @system-integration
     Scenario: 未コミットの変更が存在しないと、git pull を実行し、同期したブランチ名を Claude Code に返す
@@ -646,6 +692,28 @@ Feature: 外部インタフェース
         {"hook_event_name": "SessionStart", "source": "compact", "cwd": "<リポジトリ>"}
         """
       Then ローカルの `main` の先頭のコミットが変化しない
+
+    @system
+    Scenario: 作業中のブランチ feat/demo/12 で起動すると、git pull を 1 回実行し、そのブランチ名を Claude Code に返す
+      Given リポジトリの hooks の設定で、`git-sync` が true に設定されている
+      Given ブランチ `feat/demo/12` をチェックアウトしていて、未コミットの変更が無い
+      When Claude Code がセッションの開始で SessionStart のフックを起動する
+        """
+        {"hook_event_name": "SessionStart", "source": "startup", "cwd": "<リポジトリ>"}
+        """
+      Then `git pull` が 1 回実行される
+      Then フックの出力の additionalContext が `synced the branch with the remote (branch: feat/demo/12)` を含む
+
+    @system
+    Scenario: ステージした変更だけがあると、git pull を実行しない
+      Given リポジトリの hooks の設定で、`git-sync` が true に設定されている
+      Given ステージした変更があり、ステージしていない変更は無い
+      When Claude Code がセッションの開始で SessionStart のフックを起動する
+        """
+        {"hook_event_name": "SessionStart", "source": "startup", "cwd": "<リポジトリ>"}
+        """
+      Then `git pull` が実行されない
+      Then フックの出力が `synced the branch with the remote` を含まない
 
   @req-pecot-workflow-external-interface-014
   Rule: ツールは、GitHub の情報を、GitHub の API に接続せず、reads で指定された公式の MCP の読み取りの結果から読み取る

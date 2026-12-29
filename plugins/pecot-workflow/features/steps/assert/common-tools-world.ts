@@ -1,7 +1,8 @@
 // 共通の振る舞いの Scenario の状態と、サーバへのつなぎ
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのは mkdtemp で作った一時ディレクトリ配下のみ */
+import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 
@@ -11,11 +12,15 @@ import { StdioClientTransport } from '@modelcontextprotocol/client/stdio'
 import { serveStdio } from '@modelcontextprotocol/server/stdio'
 import { z } from 'zod'
 
+import { installFakeGit, repositoryReads } from '../../../../../libs/workflow-core/tests/_helpers/fake-git.js'
+import type { FakeGit } from '../../../../../libs/workflow-core/tests/_helpers/fake-git.js'
 import { TOOLS } from '../../../cli/src/commands/registry.js'
 import { createMcpServer } from '../../../cli/src/mcp/server.js'
 import type { Scenario } from '../../../cli/tests/parity/scenario.js'
 import { baseEnvironment, createSandbox, destroySandbox } from '../../../cli/tests/parity/setup.js'
 import type { Sandbox } from '../../../cli/tests/parity/setup.js'
+
+import { createDoubleSandbox, doublesOf, hasDoubles } from './doubles.js'
 
 const BUILT_SERVER = path.resolve(import.meta.dirname, '../../../cli/dist/main.js')
 export const PROJECTS = '.pecot/config/projects'
@@ -59,6 +64,10 @@ export interface CommonState {
   variants: (() => void)[]
   afterCall: (() => void) | undefined
   readonly saved: string[]
+  /**
+  後片付けの後に、応答の無い呼び出しが無いことを確かめる git のテストダブル
+  */
+  readonly fakeGits: FakeGit[]
 }
 
 // World は scenario-runs の AssertWorld を共有するので、この step の状態は World ごとの WeakMap で持つ
@@ -67,7 +76,7 @@ const STATES = new WeakMap<World, CommonState>()
 export function stateOf(world: World): CommonState {
   const found = STATES.get(world)
   if (found !== undefined) return found
-  const created: CommonState = { names: new Map(), results: [], closers: [], server: undefined, project: '', callDirectory: undefined, client: undefined, variants: [], afterCall: undefined, saved: [] }
+  const created: CommonState = { names: new Map(), results: [], closers: [], server: undefined, project: '', callDirectory: undefined, client: undefined, variants: [], afterCall: undefined, saved: [], fakeGits: [] }
   STATES.set(world, created)
   return created
 }
@@ -75,8 +84,10 @@ export function stateOf(world: World): CommonState {
 After(async function (this: World) {
   const state = STATES.get(this)
   if (state === undefined) return
+  const problems = state.fakeGits.flatMap(git => git.problems())
   for (const close of state.closers.toReversed()) await close()
   STATES.delete(this)
+  assert.deepEqual(problems, [])
 })
 
 export function temporaryDirectory(world: World): string {
@@ -151,8 +162,13 @@ export function git(cwd: string, arguments_: readonly string[], environment: Rea
 /**
 remote を持つ、コミットが 1 つの git リポを作る
 */
-export function createRepository(directory: string, remotes: Readonly<Record<string, string>> = {}): string {
+export function createRepository(world: World, directory: string, remotes: Readonly<Record<string, string>> = {}): string {
   mkdirSync(directory, { recursive: true })
+  if (hasDoubles(world)) {
+    mkdirSync(path.join(directory, '.git'))
+    doublesOf(world).git.respond(directory, repositoryReads(directory, { remotes }))
+    return directory
+  }
   git(directory, ['init', '-q', '-b', 'main'])
   git(directory, ['-c', 'user.name=Test', '-c', 'user.email=test@example.com', 'commit', '-q', '--allow-empty', '-m', 'init'])
   for (const [name, url] of Object.entries(remotes)) git(directory, ['remote', 'add', name, url])
@@ -163,6 +179,11 @@ export function createRepository(directory: string, remotes: Readonly<Record<str
 origin を bare リポにつないだ作業リポを作り、そのリポで動く子プロセスのサーバを使う
 */
 export function sandboxOf(world: World, host: string, branches: Scenario['setup']['repo']['branches'] = []): Sandbox {
+  if (hasDoubles(world)) {
+    const double = createDoubleSandbox(world, host)
+    stateOf(world).server = { cwd: double.repositoryDirectory, environment: baseEnvironment(double) }
+    return double
+  }
   const sandbox = createSandbox({
     id: 'common',
     tool: '',
@@ -178,24 +199,20 @@ export function sandboxOf(world: World, host: string, branches: Scenario['setup'
 }
 
 /**
-git の実物を使わず、決まった出力を返すコマンドを PATH の先頭に置く
+git の実物を使わず、決まった出力を返すコマンドを置いたディレクトリを作る。PATH の先頭に足して使う
 */
 export function fakeGit(world: World, repository: string, slug = 'acme/demo'): string {
   const bin = temporaryDirectory(world)
-  const script = String.raw`#!/bin/sh
-case "$*" in
-  "rev-parse --show-toplevel") printf '%s\n' '${repository}' ;;
-  "rev-parse --is-inside-work-tree") echo true ;;
-  "rev-parse --abbrev-ref HEAD") echo main ;;
-  "rev-parse --git-dir"|"rev-parse --git-common-dir") echo .git ;;
-  "remote") echo origin ;;
-  "remote get-url origin") echo git@ghes.example.com:${slug}.git ;;
-  "worktree list") printf '%s  0123456 [main]\n' '${repository}' ;;
-  *) exit 1 ;;
-esac
-`
-  writeFileSync(path.join(bin, 'git'), script)
-  chmodSync(path.join(bin, 'git'), 0o755)
+  const git = installFakeGit(bin)
+  const reads = repositoryReads(repository, { remotes: { origin: `git@ghes.example.com:${slug}.git` } })
+  // 同じプロセスのサーバは cwd を移せないので、cwd でも作業リポの応答を返す
+  git.respond(process.cwd(), reads)
+  git.respond(repository, {
+    ...reads,
+    'worktree list': { stdout: `${repository}  0123456 [main]\n`, isOptional: true },
+    'rev-parse --verify origin/main': { stdout: `${'1'.repeat(40)}\n`, isOptional: true },
+  })
+  stateOf(world).fakeGits.push(git)
   return bin
 }
 
