@@ -84,14 +84,14 @@ export interface FakeRequirement {
 
 setWorldConstructor(RequirementsWorld)
 
-// 起動されたディレクトリの下のすべてのファイルを、追跡しているファイルとして答える
+// 起動されたディレクトリの下のすべてのファイルを、追跡しているファイルとして答える。git と同じに、パスの順に 1 回ずつ出力する
 const LIST_FILES = `shift 3
 for spec; do
   case "$spec" in
     *'*'*) find . -type f -name "\${spec##*/}" -printf '%P\\0' ;;
     *) [ ! -e "$spec" ] || find "$spec" -type f -print0 ;;
   esac
-done`
+done | LC_ALL=C sort -zu`
 
 Before({ tags: '@system' }, function (this: RequirementsWorld) {
   this.fakeBin = temporaryDirectory()
