@@ -1,7 +1,7 @@
 Feature: test-features
 
   @req-test-features-001
-  Rule: テスト環境につなぐ target は、eval でないシステムテストとシステム統合テストのシナリオを実行する。eval のシナリオは実行しない
+  Rule: テスト環境につなぐ target は、同じ project の `test-features` の対象外のシステムテストとシステム統合テストのシナリオを、eval を除いてすべて実行する
 
     @component
     Scenario: 記録の無い @eval があっても、test-features-github は claude plugin eval を呼ばない
@@ -32,9 +32,27 @@ Feature: test-features
       Then 2 つの Scenario が実行され、パスする
 
     @component-integration
-    Scenario: テスト環境につなぐ target を持つ project の test-features は @system の Scenario を実行しない
+    Scenario: ci に `@github` のある Scenario と無い Scenario があると、`ci:test-features-github` は `@github` のある Scenario だけを実行する
+      Given ci に、`@github` のある `@system-integration` の Scenario と、`@github` の無い `@system-integration` の Scenario がある
+      When 開発者が、次のコマンドの target を、.feature と設定のファイルだけ試しのものに替えて実行する
+        """
+        pnpm exec nx run ci:test-features-github
+        """
+      Then `@github` のある Scenario だけが実行される
+
+    @component-integration
+    Scenario: ci に `@github` のある Scenario と無い Scenario があると、`ci:test-features` は `@github` の無い Scenario だけを実行する
+      Given ci に、`@github` のある `@system-integration` の Scenario と、`@github` の無い `@system-integration` の Scenario がある
+      When 開発者が、次のコマンドの target を、.feature と設定のファイルだけ試しのものに替えて実行する
+        """
+        pnpm exec nx run ci:test-features
+        """
+      Then `@github` の無い Scenario だけが実行される
+
+    @component-integration
+    Scenario: ci 以外の project がテスト環境につなぐ target を持つと、その `test-features` は `@system` の Scenario を実行しない
       Given タグ @component-integration の Scenario と、失敗する @system の Scenario が 1 つずつある
-      When 開発者が、次の target のどれかを持つ各 project で、test-features のコマンドを設定のファイルだけ試しのものに替えて実行する
+      When 開発者が、次の target のどれかを持つ、ci 以外の各 project で、test-features のコマンドを設定のファイルだけ試しのものに替えて実行する
         """
         test-features-github
         test-features-aws
@@ -42,9 +60,9 @@ Feature: test-features
       Then どの project でも、1 つの Scenario だけが実行され、パスする
 
     @component-integration
-    Scenario: テスト環境につなぐ target を持つ project の test-features は @system-integration の Scenario を実行しない
+    Scenario: ci 以外の project がテスト環境につなぐ target を持つと、その `test-features` は `@system-integration` の Scenario を実行しない
       Given タグ @component-integration の Scenario と、失敗する @system-integration の Scenario が 1 つずつある
-      When 開発者が、次の target のどれかを持つ各 project で、test-features のコマンドを設定のファイルだけ試しのものに替えて実行する
+      When 開発者が、次の target のどれかを持つ、ci 以外の各 project で、test-features のコマンドを設定のファイルだけ試しのものに替えて実行する
         """
         test-features-github
         test-features-aws

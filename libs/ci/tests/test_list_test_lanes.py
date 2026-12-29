@@ -682,6 +682,31 @@ def test_unexecuted_change_does_not_add_outside_lane(outside: _Env, case: str, t
 
 
 @allure.title(
+    "@github だけを実行する target は、{level} の Scenario の step を変更すると、テストスイートを {count} 件出力する"
+)
+@pytest.mark.parametrize(
+    ("level", "count"), [("@system-integration @github", "1"), ("@system-integration", "0")]
+)
+def test_tagged_outside_lane_follows_only_its_scenarios(
+    outside: _Env, level: str, count: str
+) -> None:
+    """runtime の入力に `@github` を指定した target のテストです。`@github` のある Scenario を変更した場合だけ、変更した Scenario を実行する job を出力することを確認します。"""
+    with given_step(f"target が @github の Scenario だけを実行し、{level} の Scenario がある"):
+        project = outside.repo / "plugins" / "w" / "project.json"
+        project.write_text(project.read_text().replace(_FEATURES, f"{_FEATURES} @github"))
+        outside.git(outside.repo, "add", "plugins/w/project.json")
+        base = _commit_feature(outside, "a.feature", _feature("a の Rule", "結果が出る", level))
+    with given_step("base の後に、その Scenario の step を変更している"):
+        head = _commit_feature(outside, "a.feature", _feature("a の Rule", "別の結果が出る", level))
+    with when_step("テストスイートの一覧を作る"):
+        r = outside.run(base=base, head=head)
+    with then_step(f"テスト環境につなぐテストスイートが {count} 件になる"):
+        assert r.returncode == 0, r.stderr
+        lanes = [_job(_OUTSIDE_LANE, [f"{_FEATURES}/a.feature#例"])] if count == "1" else []
+        assert _parse(r.stdout) == (lanes, count)
+
+
+@allure.title(
     "積モードで PR と main が {main_file} の Scenario を変更すると、テスト環境につなぐテストスイートは {count} 件になる"
 )
 @pytest.mark.parametrize(("main_file", "count"), [("a.feature", "1"), ("b.feature", "0")])

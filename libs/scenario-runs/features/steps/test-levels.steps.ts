@@ -1,6 +1,6 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- パスはリポの外の実行のディレクトリ */
 import { spawnSync } from 'node:child_process'
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { Given, Then, When } from '@cucumber/cucumber'
@@ -70,8 +70,10 @@ interface TargetCommand {
 }
 
 const FEATURES_TARGET = 'test-features'
+// GitHub につながない @system の Scenario も test-features で実行する project
+const CI = 'ci'
 
-// リポの project.json のうち、sandboxTargets のどれかと test-features を持つものの、test-features の command と cwd を集める
+// ci 以外の project.json のうち、sandboxTargets のどれかを持つものから、test-features の command と cwd を集める
 function featuresCommands(sandboxTargets: readonly string[]): readonly TargetCommand[] {
   const listed = spawnSync('git', ['ls-files', '*project.json'], { cwd: REPO_ROOT, encoding: 'utf8' })
   const found: TargetCommand[] = []
@@ -79,6 +81,7 @@ function featuresCommands(sandboxTargets: readonly string[]): readonly TargetCom
     if (file === '') continue
     // eslint-disable-next-line no-restricted-syntax -- nx の project.json の形を仮定する
     const json = JSON.parse(readFileSync(path.join(REPO_ROOT, file), 'utf8')) as { name?: string, targets?: Record<string, { options?: { command?: string, cwd?: string } } | undefined> }
+    if (json.name === CI) continue
     const targets = Object.entries(json.targets ?? {})
     if (targets.every(([name]) => !sandboxTargets.includes(name))) continue
     const options = targets.find(([name]) => name === FEATURES_TARGET)?.[1]?.options
@@ -88,7 +91,7 @@ function featuresCommands(sandboxTargets: readonly string[]): readonly TargetCom
 }
 
 // target の command のうち cucumber-js を起動する部分を取り出し、--config だけを試しの設定に替える
-function withFixtureConfig(world: FeatureRunWorld, target: TargetCommand): string {
+function withFixtureConfig(world: { readonly fixture: string }, target: TargetCommand): string {
   const cucumber = target.command.split('&&').find(part => part.includes('cucumber-js'))
   if (cucumber === undefined) throw new Error(`${target.project} の command に cucumber-js がありません: ${target.command}`)
   if (!/--config\s+\S+/u.test(cucumber)) throw new Error(`${target.project} の command に --config がありません: ${cucumber}`)
@@ -96,7 +99,7 @@ function withFixtureConfig(world: FeatureRunWorld, target: TargetCommand): strin
   return cucumber.replace(/--config\s+\S+/u, () => `--config '${config}'`).trim()
 }
 
-When('開発者が、次の target のどれかを持つ各 project で、test-features のコマンドを設定のファイルだけ試しのものに替えて実行する', function (this: FeatureRunWorld, names: string) {
+When('開発者が、次の target のどれかを持つ、ci 以外の各 project で、test-features のコマンドを設定のファイルだけ試しのものに替えて実行する', function (this: FeatureRunWorld, names: string) {
   const sandboxTargets = names.split('\n').map(name => name.trim()).filter(name => name !== '')
   const targets = featuresCommands(sandboxTargets)
   if (targets.length === 0) throw new Error(`${sandboxTargets.join('・')} のどれかと ${FEATURES_TARGET} を持つ project がありません`)
@@ -126,4 +129,57 @@ Then('Allure の結果の layer のラベルが system になる', function (thi
   const result = JSON.parse(readFileSync(path.join(this.results, files[0]), 'utf8')) as { readonly labels: readonly AllureLabel[] }
   const layers = result.labels.filter(label => label.name === 'layer').map(label => label.value)
   if (layers.join(',') !== 'system') throw new Error(`layer のラベルが system ではありません: ${layers.join(', ')}`)
+})
+
+const CI_FEATURES = 'libs/ci/features'
+const WITH_GITHUB = '@github のある Scenario'
+const WITHOUT_GITHUB = '@github の無い Scenario'
+
+// 試しの Scenario が、自分の名前を記録するファイル
+function executedLog(world: FeatureRunWorld): string {
+  return path.join(world.runDirectory, 'executed.txt')
+}
+
+Given('ci に、`@github` のある `@system-integration` の Scenario と、`@github` の無い `@system-integration` の Scenario がある', function (this: FeatureRunWorld) {
+  // `@github` の共通の hook は、作業ブランチの名前を読み、テスト環境のリポを clone する
+  installGit(this, [
+    { pattern: '\'branch --show-current\'', body: 'echo feat/sample/1' },
+    { pattern: '\'clone --quiet \'*', body: 'exit 0' },
+    { pattern: '*\' config \'*', body: 'exit 0' },
+  ])
+  const record = (name: string): string => `echo '${name}' >> '${executedLog(this)}'`
+  // --project の target は、リポのルートからの features のパスで .feature を読む
+  writeFixture({ ...this, fixture: path.join(this.runDirectory, CI_FEATURES) }, [
+    scenario('@system-integration @github', WITH_GITHUB, record(WITH_GITHUB)),
+    scenario('@system-integration', WITHOUT_GITHUB, record(WITHOUT_GITHUB)),
+  ])
+})
+
+When('開発者が、次のコマンドの target を、.feature と設定のファイルだけ試しのものに替えて実行する', function (this: FeatureRunWorld, block: string) {
+  const target = /^pnpm exec nx run ci:([\w-]+)$/u.exec(block.trim())?.[1]
+  // eslint-disable-next-line no-restricted-syntax -- nx の project.json の形を仮定する
+  const json = JSON.parse(readFileSync(path.join(REPO_ROOT, 'libs/ci/project.json'), 'utf8')) as { targets: Record<string, { options?: { command?: string, cwd?: string } } | undefined> }
+  const options = Object.entries(json.targets).find(([name]) => name === target)?.[1]?.options
+  if (options?.command === undefined) throw new Error(`ci に target がありません: ${block}`)
+  const cwd = path.join(REPO_ROOT, options.cwd ?? '.')
+  const run = options.command.includes('cucumber-js')
+    ? runCommand(this, withFixtureConfig({ fixture: path.join(this.runDirectory, CI_FEATURES) }, { project: CI, command: options.command, cwd }), cwd)
+    : runCommand(this, options.command.replace('node libs/', () => `node ${REPO_ROOT}/libs/`), this.runDirectory)
+  this.output = run.output
+  this.exitCode = run.exitCode
+  this.attach(run.output, { mediaType: 'text/plain', fileName: 'コマンドの出力' })
+})
+
+function requireExecuted(world: FeatureRunWorld, expected: string): void {
+  if (world.exitCode !== 0) throw new Error(`コマンドが失敗しました。出力:\n${world.output}`)
+  const executed = existsSync(executedLog(world)) ? readFileSync(executedLog(world), 'utf8').trim() : ''
+  if (executed !== expected) throw new Error(`実行された Scenario が違います: ${executed.replaceAll('\n', '・')}`)
+}
+
+Then('`@github` のある Scenario だけが実行される', function (this: FeatureRunWorld) {
+  requireExecuted(this, WITH_GITHUB)
+})
+
+Then('`@github` の無い Scenario だけが実行される', function (this: FeatureRunWorld) {
+  requireExecuted(this, WITHOUT_GITHUB)
 })

@@ -174,6 +174,23 @@ describe('testFeatures --project', () => {
   })
 })
 
+describe('testFeatures --project ci', () => {
+  it('@github の無い Scenario を行で指定すると、cucumber-js を起動せず、ci:test-features を案内する', async () => {
+    await explains('GitHub につなぐ Scenario だけを実行する project の、行の指定のテストです。`@github` の無い Scenario を指定した場合に、cucumber-js を起動せず、実行する target を含むエラーを投げることを確認します。')
+    const repository = givenStepSync('ci に @github の無い Scenario がある', () => {
+      const created = repositoryWith({})
+      created.write('libs/ci/features/a.feature', GHERKIN)
+      return created
+    })
+    const runner = givenStepSync('cucumber-js の代わりがある', () => fakeRunner())
+    const thrown = whenStepSync('その Scenario を指定して実行する', () => thrownMessage(() => testFeatures(['--project', 'ci', 'libs/ci/features/a.feature:4'], repository.root, runner.run)))
+    thenStepSync('ci:test-features を案内するエラーを投げ、起動しない', () => {
+      expect(thrown).toContain('ほかの Scenario は ci:test-features で実行します')
+      expect(runner.runs).toEqual([])
+    })
+  })
+})
+
 describe('testFeatures --features', () => {
   it('ディレクトリの cucumber.mjs を default の profile で、--eval では eval の profile で実行する', async () => {
     await explains('シナリオの実行のテストです。`--features` を指定した場合に、そのディレクトリの `cucumber.mjs` を default の profile に渡すことを確認します。paths は profile のすべてを渡し、`--eval` を付けると eval の profile だけに渡します。')
