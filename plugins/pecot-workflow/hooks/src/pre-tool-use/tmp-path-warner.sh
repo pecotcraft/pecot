@@ -1,11 +1,5 @@
 #!/bin/bash
-# /tmp/ 使用警告（非ブロック）。
-#
-# 入力は、hook-input.sh が export 済みの PECOT_HOOK_* で、stdin の JSON は読まない。
-# tool_name == "Bash" の command 引数に `/tmp/<word>` パターンが含まれていた場合は、リマインダーを返す。
-# リマインダーは additionalContext で、`.pecot/work/<word>` への置き換えを促す。
-# system 調査用途 (`find /tmp` `ls /tmp` 等) は、false positive を避けるため除外する。
-# exit 0、ブロックはしない。
+# Bash のコマンドに `/tmp/<X>` のパスがあれば、`.pecot/work/` への保存を additionalContext で案内する。コマンドは止めない。
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 source "${SCRIPT_DIR%/*}/core/config-dispatcher.sh"
@@ -18,28 +12,29 @@ pecot_hook_command_reload
 COMMAND="${PECOT_HOOK_COMMAND:-}"
 [ -z "$COMMAND" ] && exit 0
 
-# `/tmp/<word>` パターン検出（単語境界つき）。`/tmpfs/...` `/tmp.bak` 等は無視。
-# 境界文字: 行頭 / 空白 / `"` / `'` / `=`（`'"'"'` は single-quote 内で `'` を表す bash 慣用形）。
-echo "$COMMAND" | grep -qE '(^|[[:space:]"'"'"'=])/tmp/[A-Za-z0-9._-]' || exit 0
+# Claude Code の一時フォルダ（/tmp/claude-<uid>/）の下は、Claude Code が指定した保存先なので案内しない
+SCRATCHPAD_ROOT=""
+if [[ "${PECOT_HOOK_SCRATCHPAD_DIR:-}" =~ ^/tmp/claude-[^/]+/ ]]; then
+    SCRATCHPAD_ROOT="${BASH_REMATCH[0]}"
+fi
 
-# system 調査 whitelist: `find /tmp` `ls /tmp` `du /tmp` `df /tmp` などで始まるコマンド、
-# および /tmp の存在/権限確認系は警告しない。
-# command-prefix (`sudo` `env` `time` `nice` `nohup`) は次のトークンを判定対象にする。
+# `/tmp/<X>` のパスは、行頭・空白・引用符・`=` の後にあるものだけにする（`/tmpfs/…` や `/data/tmp/…` を除く）
+FOUND=false
+while IFS= read -r path; do
+    path="/tmp/${path#*/tmp/}"
+    [ -n "$SCRATCHPAD_ROOT" ] && [[ "$path" == "$SCRATCHPAD_ROOT"* ]] && continue
+    FOUND=true
+    break
+done < <(grep -oE '(^|[[:space:]"'"'"'=])/tmp/[A-Za-z0-9._-][^[:space:]"'"'"']*' <<< "$COMMAND")
+[ "$FOUND" = true ] || exit 0
+
+# 調査のコマンドは案内しない。前置きのコマンドは、次の語で判定する
 read -r FIRST_TOKEN SECOND_TOKEN _ <<< "$COMMAND"
 case "$FIRST_TOKEN" in
-    sudo|env|time|nice|nohup)
-        # 修飾子は読み飛ばし、第二トークンを判定対象とする。
-        EFFECTIVE_TOKEN="$SECOND_TOKEN"
-        ;;
-    *)
-        EFFECTIVE_TOKEN="$FIRST_TOKEN"
-        ;;
+    sudo|env|time|nice|nohup) FIRST_TOKEN="$SECOND_TOKEN" ;;
 esac
-case "$EFFECTIVE_TOKEN" in
-    find|ls|du|df|stat|file|readlink|realpath)
-        # コマンド先頭が read-only inspection なら抑制。
-        exit 0
-        ;;
+case "$FIRST_TOKEN" in
+    find|ls|du|df|stat|file|readlink|realpath) exit 0 ;;
 esac
 
 MESSAGE=$(hook_message warning 'the Bash command contains `/tmp/<X>`.

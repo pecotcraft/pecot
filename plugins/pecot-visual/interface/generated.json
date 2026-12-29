@@ -400,6 +400,142 @@
     },
     {
       "deprecated": false,
+      "description": "Searches the current AWS and Azure shapes of draw.io and the bundled line icons by name. Use it for every cloud service, boundary and icon in a diagram instead of writing the style from memory: copy style into the mxCell, or put the icon:// reference in an image style. If nothing matches, search again with another English name of the same thing.",
+      "hidden": false,
+      "id": "PV-DRAWIO-SEARCH",
+      "input": {
+        "properties": {
+          "library": {
+            "description": "What to search: aws (AWS shapes of draw.io), azure (Azure shapes of draw.io) or icon (line icons bundled with this server). If omitted, all of them are searched",
+            "enum": [
+              "aws",
+              "azure",
+              "icon"
+            ],
+            "type": "string"
+          },
+          "limit": {
+            "default": 10,
+            "description": "Maximum number of shapes to return",
+            "maximum": 50,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "query": {
+            "description": "English name of a service, a boundary or an object, e.g. bedrock, private subnet, server. Abbreviations such as sqs also match. Shape names are in English, so words in other languages match nothing",
+            "pattern": "\\S",
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "type": "object"
+      },
+      "mcp": {
+        "annotations": {
+          "openWorldHint": false,
+          "readOnlyHint": true
+        },
+        "output": {
+          "additionalProperties": false,
+          "anyOf": [
+            {
+              "required": [
+                "shapes",
+                "total"
+              ]
+            },
+            {
+              "required": [
+                "kind",
+                "detail"
+              ]
+            }
+          ],
+          "properties": {
+            "detail": {
+              "description": "Full text of the failure and how to recover (failure only)",
+              "type": "string"
+            },
+            "kind": {
+              "description": "Failure kind (failure only)",
+              "type": "string"
+            },
+            "log": {
+              "description": "Raw output of the command or child process (failure only). Over 64KB, the end is kept and the first line notes the truncation",
+              "type": "string"
+            },
+            "shapes": {
+              "description": "Matching shapes, best match first; empty if nothing matches (success only)",
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "height": {
+                    "description": "Default height (aws and azure only)",
+                    "type": "number"
+                  },
+                  "icon": {
+                    "description": "icon:// reference that drawio_create and drawio_export replace with the image (icon only)",
+                    "type": "string"
+                  },
+                  "library": {
+                    "description": "Where the shape comes from",
+                    "enum": [
+                      "aws",
+                      "azure",
+                      "icon"
+                    ],
+                    "type": "string"
+                  },
+                  "style": {
+                    "description": "Value for the style attribute of mxCell (aws and azure only)",
+                    "type": "string"
+                  },
+                  "title": {
+                    "description": "Name of the shape",
+                    "type": "string"
+                  },
+                  "width": {
+                    "description": "Default width (aws and azure only)",
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "library",
+                  "title"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "total": {
+              "description": "Number of matching shapes, including those beyond limit (success only)",
+              "maximum": 9007199254740991,
+              "minimum": -9007199254740991,
+              "type": "integer"
+            },
+            "warnings": {
+              "description": "Warnings raised during the run (omitted when there are none). Beyond 100 warnings or 64KB, the last item tells how many were omitted",
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "type": "object"
+        },
+        "title": "Search draw.io shapes"
+      },
+      "name": "drawio_search",
+      "surfaces": {
+        "mcp": {
+          "tool": "drawio_search"
+        }
+      }
+    },
+    {
+      "deprecated": false,
       "description": "Generates a work-evidence xlsx with screenshots pasted in, from an EvidenceSpec JSON. Places the images listed in the spec in order and adds annotations. Writes the full contents of the log files listed in the spec to separate sheets, as strings. Before generating, it checks the title, captions and annotations against the text rules and generates nothing if there is a violation.",
       "hidden": false,
       "id": "PV-EVIDENCE-CREATE",
@@ -2738,6 +2874,10 @@
         {
           "meaning": "write a diagram out as SVG and PDF",
           "word": "export"
+        },
+        {
+          "meaning": "find items by name",
+          "word": "search"
         },
         {
           "meaning": "convert a deck to PPTX",

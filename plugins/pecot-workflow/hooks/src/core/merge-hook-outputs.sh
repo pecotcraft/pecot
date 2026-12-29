@@ -10,8 +10,6 @@ MERGED_DECISION=""        # allow/deny
 MERGED_REASON=""
 # Claude Code は additionalContext に hookEventName を求める。初期値は入力の hook_event_name
 MERGED_HOOK_EVENT_NAME="${PECOT_HOOK_EVENT:-}"
-# SessionStart / UserPromptSubmit のセッション名（Claude Code）
-MERGED_SESSION_TITLE=""
 
 # decision 優先順位: deny(2) > allow(1)。
 decision_priority() {
@@ -57,10 +55,6 @@ ${AC}"
                 MERGED_REASON="$RSN"
             fi
         fi
-
-        # sessionTitle: 最後のものを採用。
-        ST=$(echo "$RESULT" | jq -r '.hookSpecificOutput.sessionTitle // empty')
-        [ -n "$ST" ] && MERGED_SESSION_TITLE="$ST"
     else
         # JSON 以外 → 素テキストとして additionalContext に追加。
         if [ -n "$MERGED_ADDITIONAL_CONTEXT" ]; then
@@ -73,14 +67,11 @@ ${RESULT}"
 done
 
 # マージ結果がなければ何も出力しない。
-if [ -z "$MERGED_ADDITIONAL_CONTEXT" ] && [ -z "$MERGED_DECISION" ] \
-   && [ -z "$MERGED_SESSION_TITLE" ]; then
+if [ -z "$MERGED_ADDITIONAL_CONTEXT" ] && [ -z "$MERGED_DECISION" ]; then
     exit 0
 fi
 
-# hookSpecificOutput を構築する。
-# hookEventName 以外の実フィールドを先に積む。
-# 対象は、additionalContext / permissionDecision / reason / sessionTitle。
+# hookEventName 以外のフィールドを先に積む。
 HSO=$(jq -n '{}')
 [ -n "$MERGED_ADDITIONAL_CONTEXT" ] && \
     HSO=$(echo "$HSO" | jq --arg v "$MERGED_ADDITIONAL_CONTEXT" '.additionalContext = $v')
@@ -88,8 +79,6 @@ HSO=$(jq -n '{}')
     HSO=$(echo "$HSO" | jq --arg v "$MERGED_DECISION" '.permissionDecision = $v')
 [ -n "$MERGED_REASON" ] && \
     HSO=$(echo "$HSO" | jq --arg v "$MERGED_REASON" '.permissionDecisionReason = $v')
-[ -n "$MERGED_SESSION_TITLE" ] && \
-    HSO=$(echo "$HSO" | jq --arg v "$MERGED_SESSION_TITLE" '.sessionTitle = $v')
 # hookEventName は、ほかのフィールドがあるときだけ付ける（hookEventName だけの HSO を作らない）。
 if [ -n "$MERGED_HOOK_EVENT_NAME" ] && [ "$(echo "$HSO" | jq 'length')" -gt 0 ]; then
     HSO=$(echo "$HSO" | jq --arg v "$MERGED_HOOK_EVENT_NAME" '.hookEventName = $v')

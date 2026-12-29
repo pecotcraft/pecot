@@ -1,8 +1,8 @@
 ---
 name: c-patrol
 description: |
-  claude.ai のプロジェクトの coordinator として、巡回の通知が届いたときと PR のマージを知ったときに、Issue の作業をするスレッドのヘルスチェックを行い、停止したスレッドとコンフリクトした PR を担当のスレッドに直させます。マージした PR のスレッドの resolve と、マージの後に利用者が行う作業の案内も行います。巡回の設定・時刻の変更・停止も行います。
-  Use each time the scheduled patrol notification arrives in the coordinator conversation of a claude.ai project that runs the pecot workflow, each time a thread reply or the user says that a pull request was merged, and when the user asks to start, change or stop the patrol — checking the health of the threads that work on Issues, having the owning thread resume or fix its PR, resolving the thread of the merged pull request and telling the user the work its Risks leave to them.
+  claude.ai のプロジェクトの coordinator として、巡回の通知が届いたときと PR のマージを知ったときに、Issue の作業をするスレッドのヘルスチェックを行い、停止したスレッドとコンフリクトした PR を担当のスレッドに直させます。マージした PR のスレッドの resolve、マージの後に利用者が行う作業の案内、Issue の番号が名前に無いスレッドの名前の変更も行います。巡回の設定・時刻の変更・停止も行います。
+  Use each time the scheduled patrol notification arrives in the coordinator conversation of a claude.ai project that runs the pecot workflow, each time a thread reply or the user says that a pull request was merged, and when the user asks to start, change or stop the patrol — checking the health of the threads that work on Issues, having the owning thread resume or fix its PR, resolving the thread of the merged pull request, telling the user the work its Risks leave to them and putting the Issue number in the names of threads that lack it.
   Do NOT use inside a thread that works on one Issue (use the pecot-w skills such as w-active, w-ready and w-pr).
 when_to_use: "巡回の通知が届いた、PR がマージされた、停止したスレッドを再開させたい、巡回を設定・停止したい、巡回の時刻を変えたい"
 ---
@@ -53,7 +53,10 @@ Issue の番号の無いブランチの PR（dependabot の PR など）は、`l
 
 ### Step 5: マージの後の片付けと案内
 
-Step 1 で PR のマージを確かめたときに、マージした PR ごとに次のことを行う。
+Step 1 で PR のマージを確かめたときに、次のことを行う。1 と 2 は、マージした PR ごとに行う。
 
 1. 担当のスレッドの状態が `done` でも `working` でもなければ、`set_thread_resolved`（`resolved: true`）で resolve する。状態は Step 2 の `list_threads` で読む
 2. PR の本文の `## Risks` の節に、マージの後の利用者の作業があれば、その作業と PR のリンクをチャットに投稿して利用者に案内する。`read_project_chat` で読んだチャットに、同じ PR のリンクを持つ案内の投稿が無いときだけ投稿する
+3. 利用者がスレッドの一覧で Issue を見分けられるよう、題に `#<番号>` が無いスレッドの題を変更する。対象は、Issue の作業をしていて、状態が `done` でないスレッドにする
+   - Issue の番号は、`read_thread` で読んだ最初の指示か、担当の PR のブランチの名前から読み取る
+   - `rename_thread` に `thread_id` を指定し、題を `#<Issue の番号> <スレッドの作業の目的>` にする。例: `ログインの修正` は `#24 ログインの修正` にする

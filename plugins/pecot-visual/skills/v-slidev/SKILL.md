@@ -78,8 +78,8 @@ scaffold 直後の初期ページはテーマの参照（`references/`）の exa
 
 [スライド実装ガイド](references/implementation-guide.md) に従う。
 
-1. アウトライン表で図の枠を持つレイアウトを選んだ枚の図を、表の描画内容から `v-diagram-creator` で先に作る（最大 5 並列）。
-   図の作成は XML とスタイルの DESIGN.md を大量に読み書きし、返すのはファイルのパスだけなので、サブエージェントに任せる
+1. アウトライン表で図の枠を持つレイアウトを選んだ枚の図を、表の描画内容から v-drawio スキルの手順で 1 つずつ先に作る。
+   v-drawio スキルに渡す内容は、[スライド実装ガイド](references/implementation-guide.md) の「図の作成」にある
 2. `slides.md` に全ページの `src:` エントリを登録する（ファイル本体は未作成でよい）
 3. `slides.md` の root frontmatter に `description:` を指定する（全スライドのヘッダーに伝播する）
 4. 各スライドを、自分で 1 枚ずつ順に作る。サブエージェントには任せない。

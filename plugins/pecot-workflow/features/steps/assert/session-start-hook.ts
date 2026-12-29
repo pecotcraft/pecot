@@ -1,150 +1,15 @@
-/* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- World と step の状態は書き換える */
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのは Scenario の一時のディレクトリとフックの中 */
-import { spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
-import { devNull, tmpdir } from 'node:os'
+import { existsSync, mkdirSync, readFileSync, symlinkSync } from 'node:fs'
 import path from 'node:path'
-import process from 'node:process'
 
-import { After, Given, Then, When, type World } from '@cucumber/cucumber'
+import { Given, Then, When, type World } from '@cucumber/cucumber'
 import { z } from 'zod'
 
-const PLUGIN = path.resolve(import.meta.dirname, '../../..')
-const SESSION_START_HOOK = path.join(PLUGIN, 'hooks/session-start.sh')
+import { assertExists, directoryAt, git, ignoreFileOf, isIgnored, localHead, pecotDirectory, placeOf, pushCommitToRemote, remoteOf, repositoryIn, repositoryOf, runHook, sessionRepository, stateOf, writeAt, writeHooksConfig } from './hook-world.js'
+
 const HOOK_OUTPUT = z.looseObject({ hookSpecificOutput: z.looseObject({ additionalContext: z.string() }) })
-const INHERITED = /^(?:GIT_|CLAUDE_|PECOT_|PLUGIN_|XDG_CONFIG_HOME$)/u
 const SYMLINK_NOTE = '（別のディレクトリへのシンボリックリンク）'
 const SYNCED = 'synced the branch with the remote'
-
-interface SessionStartState {
-  root: string
-  // doc string の <名前> が指すディレクトリ
-  places: Map<string, string>
-  projectDirectory: string | undefined
-  processDirectory: string
-  environment: Record<string, string>
-  status: number | undefined
-  stdout: string
-  stderr: string
-  headBefore: string
-}
-
-const STATES = new WeakMap<World, SessionStartState>()
-
-function stateOf(world: World): SessionStartState {
-  const found = STATES.get(world)
-  if (found !== undefined) return found
-  const prefix = path.join(tmpdir(), 'session-start-')
-  const root = realpathSync(mkdtempSync(prefix))
-  mkdirSync(path.join(root, 'home'))
-  const created: SessionStartState = { root, places: new Map(), projectDirectory: undefined, processDirectory: root, environment: {}, status: undefined, stdout: '', stderr: '', headBefore: '' }
-  STATES.set(world, created)
-  return created
-}
-
-// 手元の git の設定とセッションの環境変数を、フックと準備の git に引き継がない
-function environmentOf(state: SessionStartState): NodeJS.ProcessEnv {
-  const inherited = Object.fromEntries(Object.entries(process.env).filter(([name]) => !INHERITED.test(name)))
-  return {
-    ...inherited,
-    HOME: path.join(state.root, 'home'),
-    TMPDIR: state.root,
-    GIT_CONFIG_GLOBAL: devNull,
-    GIT_CONFIG_NOSYSTEM: '1',
-    GIT_AUTHOR_NAME: 'pecot',
-    GIT_AUTHOR_EMAIL: 'pecot@example.com',
-    GIT_COMMITTER_NAME: 'pecot',
-    GIT_COMMITTER_EMAIL: 'pecot@example.com',
-  }
-}
-
-function git(state: SessionStartState, directory: string, ...arguments_: string[]): string {
-  const result = spawnSync('git', ['-C', directory, ...arguments_], { env: environmentOf(state), encoding: 'utf8' })
-  if (result.status !== 0) throw new Error(`git ${arguments_.join(' ')} が失敗した: ${result.stderr}`)
-  return result.stdout.trim()
-}
-
-function directoryAt(state: SessionStartState, ...segments: string[]): string {
-  const directory = path.join(state.root, ...segments)
-  mkdirSync(directory, { recursive: true })
-  return directory
-}
-
-function writeAt(file: string, content: string): void {
-  mkdirSync(path.dirname(file), { recursive: true })
-  writeFileSync(file, content)
-}
-
-function placeOf(state: SessionStartState, name: string): string {
-  const found = state.places.get(name)
-  if (found === undefined) throw new Error(`Given で用意していないディレクトリ: <${name}>`)
-  return found
-}
-
-// 名前のリポジトリを、無ければ 1 件目のコミットを持つ main で作る
-function repositoryOf(state: SessionStartState, name = 'リポジトリ'): string {
-  const found = state.places.get(name)
-  if (found !== undefined) return found
-  const repository = directoryAt(state, `repository-${String(state.places.size + 1)}`)
-  git(state, repository, 'init', '--quiet', '--initial-branch=main')
-  writeAt(path.join(repository, 'tracked.txt'), 'first\n')
-  git(state, repository, 'add', 'tracked.txt')
-  git(state, repository, 'commit', '--quiet', '-m', 'first')
-  state.places.set(name, repository)
-  return repository
-}
-
-function pecotDirectory(repository: string): string {
-  const directory = path.join(repository, '.pecot')
-  mkdirSync(directory, { recursive: true })
-  return directory
-}
-
-function ignoreFileOf(directory: string): string {
-  return path.join(directory, '.pecot', '.gitignore')
-}
-
-// Claude Code がセッションを開くリポジトリ。origin は bare のリポジトリにして、main の上流にする
-function sessionRepository(state: SessionStartState): string {
-  if (state.places.has('remote')) return placeOf(state, 'リポジトリ')
-  const repository = repositoryOf(state)
-  const remote = path.join(state.root, 'remote.git')
-  git(state, state.root, 'clone', '--quiet', '--bare', repository, remote)
-  git(state, repository, 'remote', 'add', 'origin', remote)
-  git(state, repository, 'fetch', '--quiet', 'origin')
-  git(state, repository, 'branch', '--quiet', '--set-upstream-to=origin/main', 'main')
-  state.places.set('remote', remote)
-  state.projectDirectory = repository
-  return repository
-}
-
-function pushCommitToRemote(state: SessionStartState): void {
-  sessionRepository(state)
-  const other = path.join(state.root, 'pusher')
-  git(state, state.root, 'clone', '--quiet', placeOf(state, 'remote'), other)
-  writeAt(path.join(other, 'remote.txt'), 'second\n')
-  git(state, other, 'add', 'remote.txt')
-  git(state, other, 'commit', '--quiet', '-m', 'second')
-  git(state, other, 'push', '--quiet', 'origin', 'main')
-}
-
-function localHead(state: SessionStartState): string {
-  return git(state, placeOf(state, 'リポジトリ'), 'rev-parse', 'main')
-}
-
-function repositoryIn(world: World): string {
-  return placeOf(stateOf(world), 'リポジトリ')
-}
-
-function isIgnored(state: SessionStartState, repository: string, file: string): boolean {
-  const result = spawnSync('git', ['-C', repository, 'check-ignore', '--quiet', file], { env: environmentOf(state), encoding: 'utf8' })
-  if (result.status !== 0 && result.status !== 1) throw new Error(`git check-ignore が失敗した: ${result.stderr}`)
-  return result.status === 0
-}
-
-function assertExists(file: string, isExpected: boolean): void {
-  if (existsSync(file) !== isExpected) throw new Error(`${file} が${isExpected ? '作成されていない' : '作成された'}`)
-}
 
 Given('`CLAUDE_PROJECT_DIR` がセッションのリポジトリを指している', function (this: World) {
   const state = stateOf(this)
@@ -189,16 +54,17 @@ Given('入力の cwd とカレントディレクトリが Git リポジトリの
   state.places.set('入力の cwd', input)
 })
 
-Given('入力の cwd とカレントディレクトリが Git リポジトリの外にある', function (this: World) {
+Given('入力の cwd・`CLAUDE_PROJECT_DIR`・カレントディレクトリが、Git リポジトリの外にある', function (this: World) {
   const state = stateOf(this)
   state.places.set('入力の cwd', directoryAt(state, 'input-cwd'))
+  state.projectDirectory = directoryAt(state, 'project-directory')
   state.processDirectory = directoryAt(state, 'process-cwd')
 })
 
-Given('`CLAUDE_PROJECT_DIR` が Git リポジトリでなく、`.pecot` のディレクトリのあるディレクトリを指している', function (this: World) {
-  const state = stateOf(this)
-  state.projectDirectory = directoryAt(state, 'project-directory')
-  pecotDirectory(state.projectDirectory)
+Given('`CLAUDE_PROJECT_DIR` のディレクトリの直下に、Git リポジトリが無く、`.pecot` のディレクトリがある', function (this: World) {
+  const { projectDirectory } = stateOf(this)
+  if (projectDirectory === undefined) throw new Error('CLAUDE_PROJECT_DIR が設定されていない')
+  pecotDirectory(projectDirectory)
 })
 
 Given('環境変数 `GIT_DIR` と `GIT_WORK_TREE` が別のリポジトリを指している', function (this: World) {
@@ -214,8 +80,7 @@ Given(/^入力の cwd のリポジトリと別のリポジトリのルートに 
 })
 
 Given('リポジトリの hooks の設定で、`git-sync` が true に設定されている', function (this: World) {
-  const repository = sessionRepository(stateOf(this))
-  writeAt(path.join(repository, '.pecot', 'config', 'hooks-config.json'), JSON.stringify({ 'git-sync': true }))
+  writeHooksConfig(sessionRepository(stateOf(this)), JSON.stringify({ 'git-sync': true }))
 })
 
 Given('リポジトリに、hooks の設定ファイルが無い', function (this: World) {
@@ -223,11 +88,14 @@ Given('リポジトリに、hooks の設定ファイルが無い', function (thi
 })
 
 Given(/^(?:リポジトリのブランチ `main` に未コミットの変更が無く、)?remote の `main` に新しいコミットがある$/u, function (this: World) {
-  pushCommitToRemote(stateOf(this))
+  const state = stateOf(this)
+  sessionRepository(state)
+  pushCommitToRemote(state)
 })
 
 Given('remote の `main` に新しいコミットがあり、git が追跡しているファイルに未コミットの変更がある', function (this: World) {
   const state = stateOf(this)
+  sessionRepository(state)
   pushCommitToRemote(state)
   writeAt(path.join(placeOf(state, 'リポジトリ'), 'tracked.txt'), 'uncommitted\n')
 })
@@ -264,7 +132,6 @@ Given(/^Git リポジトリに、内容が `stale` の 1 行で、git が追跡�
   git(state, state.projectDirectory, 'commit', '--quiet', '-m', 'track')
 })
 
-// doc string は、Claude Code がフックの標準入力に渡す JSON。<名前> は Given で用意したディレクトリ
 When(/^Claude Code が(.*)SessionStart のフックを起動する$/u, function (this: World, condition: string, payload: string) {
   const state = stateOf(this)
   if (condition.startsWith('リポジトリのサブディレクトリをカレントディレクトリにして')) {
@@ -272,32 +139,19 @@ When(/^Claude Code が(.*)SessionStart のフックを起動する$/u, function 
     mkdirSync(state.processDirectory)
   }
   state.places.set('Git リポジトリの外のディレクトリ', directoryAt(state, 'outside'))
-  const input = payload.replaceAll(/<([^<>]+)>/gu, (_, name: string) => placeOf(state, name))
-  if (state.places.has('remote')) state.headBefore = localHead(state)
-  const result = spawnSync('bash', [SESSION_START_HOOK], {
-    cwd: state.processDirectory,
-    input,
-    encoding: 'utf8',
-    timeout: 60_000,
-    env: {
-      ...environmentOf(state),
-      CLAUDE_PLUGIN_ROOT: PLUGIN,
-      ...(state.projectDirectory !== undefined && { CLAUDE_PROJECT_DIR: state.projectDirectory }),
-      ...state.environment,
-    },
-  })
-  state.status = result.status ?? undefined
-  state.stdout = result.stdout
-  state.stderr = result.stderr
-  this.attach(`exit: ${String(result.status)}\nstdout:\n${result.stdout}\nstderr:\n${result.stderr}`, { mediaType: 'text/plain', fileName: 'hook-output' })
-  if (result.status !== 0) throw new Error(`フックが終了コード ${String(result.status)} で終わった: ${result.stderr}`)
+  runHook(this, 'session-start.sh', payload)
 })
 
-Then(/^(別のリポジトリのルート|セッションのリポジトリのルート|リポジトリのルート|入力の cwd のリポジトリ|`CLAUDE_PROJECT_DIR` のディレクトリ)に `\.pecot\/\.gitignore` が作成される$/u, function (this: World, place: string) {
+Then(/^(別のリポジトリのルート|セッションのリポジトリのルート|リポジトリのルート|入力の cwd のリポジトリ)に `\.pecot\/\.gitignore` が作成される$/u, function (this: World, place: string) {
   const state = stateOf(this)
-  const directory = place === '`CLAUDE_PROJECT_DIR` のディレクトリ' ? state.projectDirectory : placeOf(state, place.replace(/のルート$/u, ''))
-  if (directory === undefined) throw new Error('CLAUDE_PROJECT_DIR が設定されていない')
+  const directory = placeOf(state, place.replace(/のルート$/u, ''))
   assertExists(ignoreFileOf(directory), true)
+})
+
+Then(/^`CLAUDE_PROJECT_DIR` のディレクトリに `\.pecot\/\.gitignore` が作成されない$/u, function (this: World) {
+  const { projectDirectory } = stateOf(this)
+  if (projectDirectory === undefined) throw new Error('CLAUDE_PROJECT_DIR が設定されていない')
+  assertExists(ignoreFileOf(projectDirectory), false)
 })
 
 Then(/^(セッションのリポジトリ|別のリポジトリ)には `\.pecot\/\.gitignore` が作成されない$/u, function (this: World, place: string) {
@@ -318,7 +172,7 @@ Then(/^どちらのディレクトリにも `\.pecot\/\.gitignore` が作成さ�
 
 Then('ローカルの `main` の先頭が remote の `main` の先頭のコミットになる', function (this: World) {
   const state = stateOf(this)
-  const remote = git(state, placeOf(state, 'remote'), 'rev-parse', 'main')
+  const remote = git(state, remoteOf(state), 'rev-parse', 'main')
   const local = localHead(state)
   if (local !== remote) throw new Error(`ローカルの main が ${local}、remote の main が ${remote}`)
 })
@@ -331,7 +185,8 @@ Then('フックの出力の additionalContext が `synced the branch with the re
 Then('ローカルの `main` の先頭のコミットが変化しない', function (this: World) {
   const state = stateOf(this)
   const local = localHead(state)
-  if (local !== state.headBefore) throw new Error(`ローカルの main が ${state.headBefore} から ${local} に変化した`)
+  const before = state.headsBefore.get('リポジトリ')
+  if (local !== before) throw new Error(`ローカルの main が ${String(before)} から ${local} に変化した`)
 })
 
 Then('フックの出力が `synced the branch with the remote` を含まない', function (this: World) {
@@ -388,9 +243,4 @@ Then('`git status` が変更を表示しない', function (this: World) {
   const state = stateOf(this)
   const status = git(state, placeOf(state, 'リポジトリ'), 'status', '--porcelain')
   if (status !== '') throw new Error(`git status:\n${status}`)
-})
-
-After(function (this: World) {
-  const state = STATES.get(this)
-  if (state !== undefined) rmSync(state.root, { recursive: true, force: true })
 })

@@ -109,39 +109,6 @@ describe('pre-tool-use-bash.sh の応答形式', () => {
   })
 
   // deny（禁止操作）は hookSpecificOutput.permissionDecision で出す。
-  it('git-no-verify-check を有効にして git commit に --no-verify が付くとき、deny を返す', async () => {
-    await explains(`Bash の PreToolUse フック（\`pre-tool-use-bash.sh\`）の応答のテストです。\`git-no-verify-check\` を有効にして \`git commit --no-verify\` を実行しようとした場合に、\`deny\`（拒否）の判定を返すことを確認します。`)
-    const { hookCase, project } = givenStepSync('git-no-verify-check を有効にしたプロジェクトがある', () => {
-      const hookCase = createHookCase()
-      const project = setUpProject(hookCase)
-      hooksConfig(hookCase).write({ 'git-no-verify-check': true })
-      return { hookCase, project }
-    })
-    const result = whenStepSync('pre-tool-use-bash.sh を動かす', () => {
-      return runBashEntry(hookCase, 'git commit --no-verify -m x', project)
-    })
-    thenStepSync('deny を返す', () => {
-      expect(result.exitCode).toBe(0)
-      assertDecision(result, 'deny', 'git-no-verify-check')
-    })
-  })
-
-  it('git-no-verify-check が初期値のまま git commit に --no-verify が付くとき、何も返さない', async () => {
-    await explains(`Bash の PreToolUse フック（\`pre-tool-use-bash.sh\`）の応答のテストです。\`git-no-verify-check\` を初期値のまま \`git commit --no-verify\` を実行しようとした場合に、標準出力に何も出力しないことを確認します。`)
-    const { hookCase, project } = givenStepSync('feat ブランチのプロジェクトがある', () => {
-      const hookCase = createHookCase()
-      const project = setUpProject(hookCase)
-      return { hookCase, project }
-    })
-    const result = whenStepSync('pre-tool-use-bash.sh を動かす', () => {
-      return runBashEntry(hookCase, 'git commit --no-verify -m x', project)
-    })
-    thenStepSync('何も返さない', () => {
-      expect(result.exitCode).toBe(0)
-      expect(result.stdout.trim()).toBe('')
-    })
-  })
-
   it.for([
     { label: 'gh pr create --title t', marker: 'gh-pr-create-check' },
     { label: 'gh issue create --title t', marker: 'gh-issue-create-check' },
@@ -201,11 +168,10 @@ describe('pre-tool-use-bash.sh の応答形式', () => {
 
   it('リマインダーと deny が同時に当たるとき、deny を落とさず両方を載せる', async () => {
     await explains(`Bash の PreToolUse フック（\`pre-tool-use-bash.sh\`）の応答のテストです。\`/tmp/\` を使う警告と \`deny\`（拒否）の判定が同時に当たる場合に、判定を落とさず、警告も \`additionalContext\` に載せることを確認します。`)
-    const { hookCase, project, command } = givenStepSync('git-no-verify-check を有効にしたプロジェクトがある', () => {
+    const { hookCase, project, command } = givenStepSync('feat ブランチのプロジェクトがある', () => {
       const hookCase = createHookCase()
       const project = setUpProject(hookCase)
-      hooksConfig(hookCase).write({ 'git-no-verify-check': true })
-      const command = 'git switch feat/other; git commit --no-verify -F /tmp/note-1229'
+      const command = 'git switch feat/other; gh pr create --body-file /tmp/note-1229'
       return { hookCase, project, command }
     })
     const result = whenStepSync('pre-tool-use-bash.sh を動かす', () => {
@@ -213,7 +179,7 @@ describe('pre-tool-use-bash.sh の応答形式', () => {
     })
     thenStepSync('deny を落とさず両方を載せる', () => {
       expect(result.exitCode).toBe(0)
-      assertReminders(assertDecision(result, 'deny', 'git-no-verify-check'))
+      assertReminders(assertDecision(result, 'deny', 'gh-pr-create-check'))
     })
   })
 

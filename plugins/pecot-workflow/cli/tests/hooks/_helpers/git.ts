@@ -40,14 +40,6 @@ export function gitRepository(hookCase: HookCase, name?: string): string {
   })
 }
 
-const WORK_REMOTE_URL = 'https://github.com/owner/repo.git'
-
-// 作業中の Issue をブランチ名と remote で表す。remoteUrl を false にすると remote を足さない。
-export function checkoutWorkBranch(hookCase: HookCase, repository: string, branch: string, remoteUrl: string | false = WORK_REMOTE_URL): void {
-  if (remoteUrl !== false) gitOrThrow(hookCase, repository, ['remote', 'add', 'origin', remoteUrl])
-  gitOrThrow(hookCase, repository, ['checkout', '-q', '-B', branch])
-}
-
 // 引数を記録してから本物の git へ exec する。\t・\n はシェルの printf が解釈する。
 const GIT_SHIM_BODY = [
   '#!/bin/bash',

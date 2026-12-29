@@ -100,6 +100,7 @@ mcp_publish_make_dist
 # working tree の生成物を混ぜないよう HEAD を起点にし、--strip-components=2 でプラグインツリーと同じ深さにする。
 git -C "$REPO_ROOT" archive HEAD \
     plugins/pecot-visual/assets/drawio-icons \
+    plugins/pecot-visual/assets/drawio-shapes \
     plugins/pecot-visual/assets/slidev/runtime \
     plugins/pecot-visual/assets/slidev/package.json \
     plugins/pecot-visual/assets/slidev/deck-lint.config.js \

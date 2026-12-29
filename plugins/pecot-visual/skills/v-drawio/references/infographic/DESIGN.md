@@ -1,7 +1,7 @@
 ---
 version: alpha
-name: Presentation Infographic (English)
-description: スライドに縮小なしで載せる、英語ラベルの draw.io 図の体裁の定義。書体はテーマの宣言に従い、色と文字サイズはこの定義の値を使う。
+name: Presentation Infographic
+description: スライドに縮小なしで載せる draw.io 図の体裁の定義。書体はテーマの宣言に従い、色と文字サイズはこの定義の値を使う。
 colors:
   primary: "#4f46e5"
   on-primary: "#ffffff"
@@ -102,7 +102,7 @@ components:
     backgroundColor: "{colors.hairline}"
   edge-label:
     textColor: "{colors.body}"
-    typography: "{typography.body-sm}"
+    typography: "{typography.body}"
   tag:
     backgroundColor: "{colors.info-soft}"
     textColor: "{colors.info}"
@@ -136,17 +136,19 @@ $extensions:
 
 <!-- markdownlint-disable MD013 -->
 
+# Presentation Infographic
+
 ## Overview
 
 At scale 1, a diagram sits on a slide. It sits next to the slide's own text and should read as part of the slide. That means one indigo accent, one ink color, and one body gray. It uses the same two faces at the same five sizes. Everything else is removed: no shadows, no gradients, no decorative icons.
 
-The diagram has one quiet layer and two loud ones. White nodes with a gray hairline carry most of the content. One indigo node marks where the argument converges. Orange marks harm or impact; blue marks the fixed or safe state. A diagram that uses all three loud colors on many nodes has lost its point.
+The diagram has one quiet layer and two loud ones. White nodes with a gray hairline carry most of the content. When the request names a main point, one indigo node marks it. Orange marks harm or impact; blue marks the fixed or safe state. A diagram that uses all three loud colors on many nodes has lost its point.
 
 **Key Characteristics:**
 
 - Faces come from the theme declaration. Colors and sizes are the values in this file.
 - Flat: `shadow=0` everywhere; depth comes from fill, not elevation.
-- At most one `node-focus` per diagram.
+- At most one `node-focus` per diagram. Use it only when the request or its source names the main point.
 
 ## Colors
 
@@ -170,8 +172,8 @@ The theme declaration names the faces. `fonts.body` is for Latin letters and dig
 |---|---|---|---|
 | `{typography.heading}` | 16px | 700 | A heading over the whole diagram, when the slide has none. |
 | `{typography.heading-sm}` | 13px | 600 | Node titles. |
-| `{typography.body}` | 12px | 400 | Node details and table cells. |
-| `{typography.body-sm}` | 10px | 400 | Edge labels, group labels, table headers. |
+| `{typography.body}` | 12px | 400 | Node details, edge labels, and table cells. |
+| `{typography.body-sm}` | 10px | 400 | Group labels, table headers. |
 | `{typography.label}` | 9px | 400 | Tags. |
 
 Weight is written per token. `fontStyle=1` is 700 (heading). `fontStyle=0` is 400 (body, body-sm, label). A node title is 600, which `fontStyle` cannot express. Set `html=1` and wrap the title in `<span style="font-weight:600">` inside the value. Keep `fontStyle=0` on the cell.
@@ -180,6 +182,7 @@ Weight is written per token. `fontStyle=1` is 700 (heading). `fontStyle=0` is 40
 
 - Base unit: 4 px. Gaps between nodes run from `{spacing.md}` 16 px to `{spacing.lg}` 24 px. Padding inside a node is `{spacing.xs}` 8 px by `{spacing.sm}` 12 px.
 - Alignment: nodes in a row share a height. Nodes in a column share a width.
+- Widen a node until its longest line clears the padding on both sides. A gap that holds an edge label is as wide as the label plus `{spacing.lg}`. Where the line bends inside the gap, double that width, because the label gets only half of it.
 
 ## Elevation & Depth
 
@@ -200,12 +203,12 @@ Arrows are 1.5 px orthogonal connectors with a block end arrow.
 ## Components
 
 - `node` — White fill and a `{colors.hairline-strong}` 1 px border. The title is in `{typography.heading-sm}` `{colors.ink}`. A second line, when needed, is `node-detail`.
-- `node-detail` — The detail line inside a node: `{typography.body}` in `{colors.body}`.
-- `node-focus` — Primary fill, white title, no border, no detail line. The one element the argument converges on.
+- `node-detail` — The detail line inside a node: `{typography.body}` in `{colors.body}`. Add it only for a fact the title does not already say.
+- `node-focus` — Primary fill, white title, no border, no detail line. It marks the main point. A plain sequence has none: a colored step reads as a claim.
 - `node-info` / `node-alert` — Soft fill with a 1 px border in the full tone. The title is in the full or deep tone.
 - `group` — Soft fill and hairline border around related nodes. Its label sits at the top left in `{typography.body-sm}` `{colors.mute}`.
 - **`edge`** / **`edge-info`** / **`edge-alert`** — The connector. An arrow entering a `node-info` or `node-alert` takes that node's full tone; every other arrow is `edge`.
-- `edge-label` — Sits beside the line, not on it, in `{typography.body-sm}` `{colors.body}`.
+- `edge-label` — Sits beside the line, not on it, in `{typography.body}` `{colors.body}`. On a horizontal line, the edge also takes `verticalAlign=bottom;labelBackgroundColor=none;`. The label then sits above it.
 - `divider` — The 1 px hairline around groups and between table cells.
 - `tag` — A pill in `{typography.label}` for a short status word on a node.
 - **`table-header`** / **`table-cell`** — A grid of hairline-bordered cells when the content is a matrix.

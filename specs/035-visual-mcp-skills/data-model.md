@@ -21,6 +21,7 @@ SDK の `SkillCatalog` をそのまま使用し、同じ役割の型を定義し
 | 項目 | 内容 |
 |---|---|
 | `drawioVersion` | 作成に使用した draw.io のバージョン |
+| `drawioCommit` | 図形を取得した draw.io の commit |
 | `shapes[].library` | `aws` か `azure` |
 | `shapes[].title` | 図形の名前。例は `Bedrock` |
 | `shapes[].style` | draw.io の図形の style の文字列。変更せずに保存する |

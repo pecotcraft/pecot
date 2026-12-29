@@ -20,12 +20,9 @@ const VARIABLES = [
   'PECOT_HOOK_TOOL_NAME',
   'PECOT_HOOK_COMMAND',
   'PECOT_HOOK_CWD',
-  'PECOT_HOOK_SESSION_ID',
-  'PECOT_HOOK_TRANSCRIPT_PATH',
-  'PECOT_HOOK_PLAN_PATH',
   'PECOT_HOOK_SKILL_NAME',
   'PECOT_HOOK_SOURCE',
-  'PECOT_HOOK_SESSION_TITLE',
+  'PECOT_HOOK_SCRATCHPAD_DIR',
   'PECOT_HOOK_COMMAND_OVERSIZE',
 ]
 
@@ -53,8 +50,7 @@ describe('hook-input.sh', () => {
       tool_name: 'Bash',
       tool_input: { command: 'git status' },
       cwd: '/work/repo',
-      session_id: 's-1',
-      transcript_path: '/t/s-1.jsonl',
+      scratchpad_dir: '/tmp/claude-0/p/s-1/scratchpad',
     }))
     const got = whenStepSync('Bash の入力を読み込む', () => load(hookCase, payload))
     thenStepSync('PECOT_HOOK_* に入力の値が設定されている', () => {
@@ -62,23 +58,22 @@ describe('hook-input.sh', () => {
       expect(got.get('PECOT_HOOK_TOOL_NAME')).toBe('Bash')
       expect(got.get('PECOT_HOOK_COMMAND')).toBe('git status')
       expect(got.get('PECOT_HOOK_CWD')).toBe('/work/repo')
-      expect(got.get('PECOT_HOOK_SESSION_ID')).toBe('s-1')
-      expect(got.get('PECOT_HOOK_TRANSCRIPT_PATH')).toBe('/t/s-1.jsonl')
+      expect(got.get('PECOT_HOOK_SCRATCHPAD_DIR')).toBe('/tmp/claude-0/p/s-1/scratchpad')
     })
   })
 
-  it('skill の名前と plan のパスを読む', async () => {
-    await explains('`hook-input.sh` のテストです。`skill` の入力と `ExitPlanMode` の入力を読み込んだ場合に、スキル名とプランのパスが `PECOT_HOOK_*` に設定されることを確認します。')
+  it('スキルの名前と、セッションを開始した理由を読む', async () => {
+    await explains('`hook-input.sh` のテストです。Skill の入力と SessionStart の入力を読み込んだ場合に、スキル名と `source` が `PECOT_HOOK_*` に設定されることを確認します。')
     const hookCase = givenStepSync('フックのテスト環境がある', () => createHookCase())
-    const payloads = givenStepSync('skill の入力と ExitPlanMode の入力がある', () => ({
+    const payloads = givenStepSync('Skill の入力と SessionStart の入力がある', () => ({
       skill: jsonDumps({ tool_name: 'Skill', tool_input: { skill: 'w-pr' } }),
-      plan: jsonDumps({ tool_name: 'ExitPlanMode', tool_input: { plan: 'p', planFilePath: '/p/x.md' } }),
+      start: jsonDumps({ hook_event_name: 'SessionStart', source: 'resume' }),
     }))
-    const skill = whenStepSync('skill の入力を読み込む', () => load(hookCase, payloads.skill))
-    const plan = whenStepSync('ExitPlanMode の入力を読み込む', () => load(hookCase, payloads.plan))
-    thenStepSync('スキル名とプランのパスが設定されている', () => {
+    const skill = whenStepSync('Skill の入力を読み込む', () => load(hookCase, payloads.skill))
+    const start = whenStepSync('SessionStart の入力を読み込む', () => load(hookCase, payloads.start))
+    thenStepSync('スキル名と source が設定されている', () => {
       expect(skill.get('PECOT_HOOK_SKILL_NAME')).toBe('w-pr')
-      expect(plan.get('PECOT_HOOK_PLAN_PATH')).toBe('/p/x.md')
+      expect(start.get('PECOT_HOOK_SOURCE')).toBe('resume')
     })
   })
 
@@ -94,22 +89,6 @@ describe('hook-input.sh', () => {
     })
   })
 
-  it.for([
-    { label: '名前あり', extra: { session_title: '#1 a' }, title: '#1 a' },
-    // eslint-disable-next-line unicorn/no-null -- session_title が null の入力を確かめる
-    { label: 'null', extra: { session_title: null }, title: '' },
-    { label: 'キーなし', extra: {}, title: '' },
-  ])('session_title が $label のとき、source を読み、セッション名は $title になる', async (row) => {
-    await explains(`\`hook-input.sh\` のテストです。\`session_title\` が ${row.label} の場合に、\`source\` を読み込み、\`PECOT_HOOK_SESSION_TITLE\` が期待する値になることを確認します。`)
-    const hookCase = givenStepSync('フックのテスト環境がある', () => createHookCase())
-    const payload = givenStepSync('SessionStart の入力がある', () => jsonDumps({ hook_event_name: 'SessionStart', source: 'resume', ...row.extra }))
-    const got = whenStepSync('SessionStart の入力を読み込む', () => load(hookCase, payload))
-    thenStepSync('source と期待のセッション名が設定されている', () => {
-      expect(got.get('PECOT_HOOK_SOURCE')).toBe('resume')
-      expect(got.get('PECOT_HOOK_SESSION_TITLE')).toBe(row.title)
-    })
-  })
-
   it('2 回目の読み込みは、前の値を残さない', async () => {
     await explains('`hook-input.sh` のテストです。続けて 2 回読み込んだ場合に、1 回目の値が残らず、2 回目の入力にない項目が空文字になることを確認します。')
     const hookCase = givenStepSync('フックのテスト環境がある', () => createHookCase())
@@ -118,9 +97,8 @@ describe('hook-input.sh', () => {
         tool_name: 'Bash',
         tool_input: { command: 'ls' },
         cwd: '/a',
-        session_id: 'old',
         source: 'startup',
-        session_title: 'old title',
+        scratchpad_dir: '/tmp/claude-0/old',
       }),
       second: jsonDumps({ tool_name: 'Read', tool_input: { path: '/x' } }),
     }))
@@ -129,9 +107,8 @@ describe('hook-input.sh', () => {
       expect(got.get('PECOT_HOOK_TOOL_NAME')).toBe('Read')
       expect(got.get('PECOT_HOOK_COMMAND')).toBe('')
       expect(got.get('PECOT_HOOK_CWD')).toBe('')
-      expect(got.get('PECOT_HOOK_SESSION_ID')).toBe('')
       expect(got.get('PECOT_HOOK_SOURCE')).toBe('')
-      expect(got.get('PECOT_HOOK_SESSION_TITLE')).toBe('')
+      expect(got.get('PECOT_HOOK_SCRATCHPAD_DIR')).toBe('')
     })
   })
 
