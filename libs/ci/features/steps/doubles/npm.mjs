@@ -77,7 +77,8 @@ function locate(name, from) {
   return realpathSync(found)
 }
 
-// 間接の依存も node_modules の直下に写す。registry.json の latest があるパッケージは、そのバージョンにする
+// 間接の依存も node_modules の直下に写す。registry.json に latest があるパッケージは、package.json のバージョンだけを latest に書き換える。
+// npm の実物とは異なり、ほかのファイルの内容は写した依存のバージョンのままになる
 function install(source) {
   const manifest = JSON.parse(readFileSync('package.json', 'utf8'))
   const registry = existsSync(registryFile) ? readRegistry() : new Map()
