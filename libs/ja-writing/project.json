@@ -85,6 +85,7 @@
         "default",
         "{workspaceRoot}/libs/scenario-runs/src/cucumber/tsx-register.mjs",
         "{workspaceRoot}/libs/scenario-runs/src/cucumber/layer-label.ts",
+        "{workspaceRoot}/libs/workflow-core/tests/_helpers/fake-executables.ts",
         "runtime",
         "env"
       ],
@@ -95,7 +96,7 @@
         "install"
       ],
       "metadata": {
-        "description": "features/ の Scenario を、システム統合テストも含めて Cucumber.js で実行する。項目名の一覧は、参照する文書の代わりの、一時ディレクトリのファイルと Git リポジトリから作成する。"
+        "description": "features/ の Scenario を、システム統合テストも含めて Cucumber.js で実行する。項目名の一覧は、参照する文書の代わりの、一時ディレクトリのファイルと Git リポジトリから作成する。@system の Scenario は、git・curl・pdftotext をテストダブルに置き換える。fake-executables.ts が step の名前を付けるために読み込む libs/living-docs の補助は、判定に影響しないので inputs に含めない。"
       },
       "options": {
         "command": "rm -rf test-results/test-features/allure-results && pnpm exec cucumber-js --config features/cucumber.mjs",

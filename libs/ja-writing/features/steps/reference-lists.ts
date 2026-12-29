@@ -2,17 +2,25 @@
 // 項目名の確認に使用する一覧（項目名の一覧と本文の一覧）の作成を確認する step
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
+import type { SpawnSyncReturns } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
-import process from 'node:process'
 import { pathToFileURL } from 'node:url'
 
 import { Given, Then, When } from '@cucumber/cucumber'
 
+import { installFakeResponses, shellQuote } from '../../../workflow-core/tests/_helpers/fake-executables.ts'
+
+import { respondToCurl } from './fake-curl.ts'
 import type { JaWritingWorld } from './world.ts'
 
 const PROJECT = path.resolve(import.meta.dirname, '../..')
+const GUIDE_PDF = path.resolve(import.meta.dirname, '../fixtures/guide.pdf')
+// システムテストの、文書のリポジトリの URL とコミット。git のテストダブルが応答する
+const REPOSITORY_URL = 'https://example.com/docs.git'
+const COMMIT = '1234567890abcdef1234567890abcdef12345678'
+const DOCUMENTS = '/docs/ja/'
 
 // 題・見出し・HTML の見出し・箇条書きの先頭の太字
 const MARKDOWN_ITEM_NAMES = [
@@ -84,6 +92,18 @@ function createRepository(world: JaWritingWorld, files: Readonly<Record<string, 
   world.commit = commitAll(world.repository, 'docs')
 }
 
+// 定義のコミットを取得すると、文書のファイルを取得先のディレクトリに複製する
+function respondToGit(world: JaWritingWorld): void {
+  const inDirectory = (rest: string): string => `'-C '*${shellQuote(` ${rest}`)}`
+  installFakeResponses(world.fakeBin, 'git', [
+    { pattern: inDirectory('init -q'), body: ':' },
+    { pattern: inDirectory(`remote add origin ${REPOSITORY_URL}`), body: ':' },
+    { pattern: inDirectory(`sparse-checkout set --no-cone ${DOCUMENTS}`), body: ':' },
+    { pattern: inDirectory(`fetch -q --depth 1 --filter=blob:none origin ${COMMIT}`), body: ':' },
+    { pattern: inDirectory('-c advice.detachedHead=false checkout -q FETCH_HEAD'), body: `cp -R ${shellQuote(`${world.repository}/.`)} "$2"` },
+  ])
+}
+
 function linesOf(world: JaWritingWorld, name: string): readonly string[] {
   return readFileSync(path.join(world.terms, name), 'utf8').split('\n').filter(line => line !== '')
 }
@@ -107,26 +127,27 @@ Given('定義のコミットの後に、`docs\\/ja\\/` の文書に行を追加�
 
 Given('定義に、テキストのファイルの URL と、ファイルの内容と違う sha256 を記載している', function (this: JaWritingWorld) {
   this.file = writeIn(this.directory, 'source/guide.txt', '取消処理\n')
+  respondToCurl(this.fakeBin, this.file)
   this.sources.push({ name: 'guide', files: [{ url: pathToFileURL(this.file).href, sha256: '0'.repeat(64) }], license: 'test' })
 })
 
 Given('Git リポジトリの Markdown の文書に、題「クラスターの管理」、見出し「1.2 ノードの追加」、HTML の見出し「イベントの一覧」、箇条書きの先頭の太字「ポッド」がある', function (this: JaWritingWorld) {
-  createRepository(this, { 'docs/ja/a.md': MARKDOWN_ITEM_NAMES })
+  this.repository = path.join(this.directory, 'origin')
+  writeIn(this.repository, 'docs/ja/a.md', MARKDOWN_ITEM_NAMES)
 })
 
 Given('同じ文書に、表のセル「`kubectl` の設定」と「長い説明の文です。」、本文の行「クラスターを 復元する。」、コードブロックの行「# コードの中のコメント」がある', function (this: JaWritingWorld) {
   writeIn(this.repository, 'docs/ja/a.md', `${MARKDOWN_ITEM_NAMES}${MARKDOWN_TEXT}`)
-  this.commit = commitAll(this.repository, 'table, code block and text')
 })
 
 Given('PO の文書に訳文「状態」と「失敗したすべてのテストを表示する。」が、JSON の文書に文字列「保存」と「ファイルを開きます。」がある', function (this: JaWritingWorld) {
   writeIn(this.repository, 'docs/ja/b.po', PO)
   writeIn(this.repository, 'docs/ja/c.json', JSON_TEXT)
-  this.commit = commitAll(this.repository, 'po and json')
 })
 
 Given('定義に、そのリポジトリのコミットと、文書のパスを記載している', function (this: JaWritingWorld) {
-  this.sources.push({ name: 'docs', repository: `file://${this.repository}`, commit: this.commit, paths: ['/docs/ja/'], license: 'MIT' })
+  respondToGit(this)
+  this.sources.push({ name: 'docs', repository: REPOSITORY_URL, commit: COMMIT, paths: [DOCUMENTS], license: 'MIT' })
 })
 
 Given('「取消処理」の行と、「帳票の出力項目を、発注者と開発者が合意する。」の行がある、テキストのファイルがある', function (this: JaWritingWorld) {
@@ -138,15 +159,28 @@ Given('定義に、文書の名前 `guide` と、そのファイルの URL と s
 })
 
 // 導入のスクリプトを一時ディレクトリに複製し、定義を Scenario の定義に差し替えて実行する。導入先は一時ディレクトリにする
-When('開発者が次のコマンドを実行する', function (this: JaWritingWorld, command: string) {
-  const root = path.join(this.directory, 'repository')
+function runSetup(world: JaWritingWorld, command: string): SpawnSyncReturns<string> {
+  const root = path.join(world.directory, 'repository')
   const project = path.join(root, 'libs', 'ja-writing')
   cpSync(path.join(PROJECT, 'bin'), path.join(project, 'bin'), { recursive: true })
   cpSync(path.join(PROJECT, 'src', 'resources'), path.join(project, 'src', 'resources'), { recursive: true })
-  writeFileSync(path.join(project, 'src', 'resources', 'heading-terms-sources.json'), JSON.stringify({ sources: this.sources }))
+  writeFileSync(path.join(project, 'src', 'resources', 'heading-terms-sources.json'), JSON.stringify({ sources: world.sources }))
   const [program, ...rest] = command.trim().split(' ')
   assert.ok(program !== undefined, command)
-  this.run = spawnSync(program, rest, { cwd: root, encoding: 'utf8', env: { ...process.env, XDG_CACHE_HOME: this.cache } })
+  return spawnSync(program, rest, { cwd: root, encoding: 'utf8', env: world.environment })
+}
+
+Given('項目名と比べる文書の定義に、「取消処理」の行がある PDF のファイルがある', function (this: JaWritingWorld) {
+  this.sources.push({ name: 'guide', files: [{ url: pathToFileURL(GUIDE_PDF).href, sha256: sha256Of(GUIDE_PDF) }], license: 'test' })
+})
+
+Given('開発者が `{}` を実行した', function (this: JaWritingWorld, command: string) {
+  const run = runSetup(this, command)
+  assert.equal(run.status, 0, run.stderr)
+})
+
+When('開発者が次のコマンドを実行する', function (this: JaWritingWorld, command: string) {
+  this.run = runSetup(this, command)
 })
 
 Then('導入先の本文の一覧に、定義のコミットの `docs\\/ja\\/` の文書の行がある', function (this: JaWritingWorld) {
