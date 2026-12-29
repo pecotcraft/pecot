@@ -7,7 +7,7 @@
 /* eslint-disable @typescript-eslint/no-unnecessary-condition */
 /* eslint-disable unicorn/dom-node-dataset -- 走査対象は dataset を持たない Element */
 import { writeFile } from 'node:fs/promises'
-import { dirname, join } from 'node:path'
+import { join } from 'node:path'
 
 import type { Page } from 'playwright'
 
@@ -71,8 +71,8 @@ slides.md の frontmatter から title を読み取る。取得できない場�
 ファイル読取 + title 抽出は、共通ヘルパー readSlidesTitleFromFile に委譲する。
 ここでは、読取失敗時の warn と自契約 (undefined → null 写像) のみを担う。
 */
-export async function readSlidesTitle(distDir: string, logger: Logger): Promise<string | null> {
-  const slidesPath = join(dirname(distDir), 'slides.md')
+export async function readSlidesTitle(presDir: string, logger: Logger): Promise<string | null> {
+  const slidesPath = join(presDir, 'slides.md')
   const title = await readSlidesTitleFromFile(slidesPath, (error) => {
     logger.warn(`skipped reading slides.md: ${slidesPath}: ${errorMessage(error)}`)
   })

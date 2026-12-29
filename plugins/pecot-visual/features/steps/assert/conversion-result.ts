@@ -39,6 +39,10 @@ Then(/^`(\/work\/[^`]+\.pptx)` が作成され、結果の `output` がそのパ
   assert.deepEqual({ output: structuredOf(this)['output'], isCreated: existsSync(expected) }, { output: expected, isCreated: true })
 })
 
+Then(/^`(\/work\/[^`]+\.pptx)` が作成される$/, function (this: AssertWorld, file: string) {
+  assert.ok(existsSync(inWork(this, file)), JSON.stringify(resultOf(this)))
+})
+
 Then(/^結果の `cache` で、(?:再利用したスライドの数 )?`hits` が (\d+)、(?:変換したスライドの数 )?`misses` が (\d+) になる$/, function (this: AssertWorld, hits: number, misses: number) {
   assert.deepEqual(cacheOf(this), { hits, misses })
 })

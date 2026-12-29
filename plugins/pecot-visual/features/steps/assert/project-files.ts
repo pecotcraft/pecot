@@ -63,3 +63,13 @@ Then(/^`\/work\/talk` の `slides\.md`・`package\.json`・`pages\/`・`layouts\
   const after = snapshot(inWork(this, '/work/talk'))
   assert.deepEqual(userFiles(after), userFiles(snapshotBeforeCall(this, '/work/talk')))
 })
+
+Then(/^`\/work\/talk\/index\.html` の内容が呼び出しの前と同じになる$/, function (this: AssertWorld) {
+  const before = snapshotBeforeCall(this, '/work/talk').get('index.html')
+  assert.notEqual(before, undefined)
+  assert.equal(snapshot(inWork(this, '/work/talk')).get('index.html'), before)
+})
+
+Then(/^`\/work\/talk\/dist` のファイルが `keep\.txt` だけになる$/, function (this: AssertWorld) {
+  assert.deepEqual(snapshot(inWork(this, '/work/talk/dist')).keys().toArray(), ['keep.txt'])
+})

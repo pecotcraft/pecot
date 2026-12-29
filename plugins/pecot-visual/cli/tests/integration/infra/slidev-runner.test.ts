@@ -52,6 +52,21 @@ describe('ChildProcessSlidevRunner', () => {
     })
   })
 
+  it('出力先を指定すると、slidev の --out に渡す', async () => {
+    await explains('`ChildProcessSlidevRunner` の出力先のテストです。`outputDirectory` に `pptx/dist` を指定した場合に、slidev のテストダブルへの引数は `build --out pptx/dist` であることを確認します。')
+    const projectDirectory = temporaryRoot('proj')
+    const binPath = givenStepSync('slidev のテストダブルとプロジェクトがある', () => {
+      mkdirSync(projectDirectory, { recursive: true })
+      return installFakeSlidevBin('FAKE-SLIDEV-BUILD', 0)
+    })
+
+    const result = await whenStep('出力先を指定してビルドを実行する', async () => await new ChildProcessSlidevRunner(() => binPath).build(projectDirectory, { timeoutMs: 10_000, outputDirectory: 'pptx/dist' }))
+
+    thenStepSync('引数が build --out pptx/dist になる', () => {
+      expect(result.stdout.split('\n')).toContain('args=build --out pptx/dist')
+    })
+  })
+
   it('失敗した場合は、そのときの終了コードを返す', async () => {
     await explains('`ChildProcessSlidevRunner` のビルドのテストです。終了コード 7 で終わる slidev のテストダブルを実行した場合に、結果の終了コードが 7 になることを確認します。')
     const projectDirectory = temporaryRoot('proj')
