@@ -61,9 +61,8 @@ const FORCE_FAIL_ENV: Readonly<Record<EmbedExportFormat, string>> = {
 }
 
 /**
-viewer で `xmlString` を描いて `outputPath` に PNG を書く。
-fonts は読み込む書体名（テーマの宣言の本文の書体と和文の書体）。総称の書体だけなら Web フォントを読み込まない。
-読み込めず、代わりの書体で描画した書体名を返す。
+viewer で描画した図を `outputPath` に PNG で書き、読み込めずに代わりの書体で描画した書体名を返す。
+fonts は読み込む書体名（テーマの宣言の本文の書体と和文の書体）。
 */
 export async function capturePng(
   xmlString: string,

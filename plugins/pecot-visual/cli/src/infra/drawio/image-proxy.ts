@@ -15,8 +15,7 @@ interface FetchedImage {
 }
 
 /**
-context のページが送る /proxy への要求を受信し、画像の内容で応答する。
-画像を取得できないと SVG に /proxy の URL が残るので、その URL を元の URL へ戻す関数を返す。
+画像を取得できないと SVG に /proxy の URL が残るので、元の URL へ戻す関数を返す。
 */
 // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- Playwright の型は可変
 export async function answerImageProxy(browser: Readonly<Browser>, context: BrowserContext): Promise<(svg: string) => string> {
