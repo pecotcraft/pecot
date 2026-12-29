@@ -81,14 +81,19 @@ const FORCE_FAIL_ENV: Readonly<Record<EmbedExportFormat, string>> = {
 viewer で `xmlString` を描いて `outputPath` に PNG を書く。
 fonts は読み込む書体名（テーマの宣言の本文の書体と和文の書体）。総称の書体だけなら Web フォントを読み込まない。
 */
-export async function capturePng(xmlString: string, outputPath: string, fonts: readonly string[]): Promise<void> {
+export async function capturePng(
+  xmlString: string,
+  outputPath: string,
+  fonts: readonly string[],
+  launch: () => Promise<Browser> = launchChromium,
+): Promise<void> {
   // interface-env: PECOTV_FORCE_PNG_FAIL PECOTV_FORCE_SVG_FAIL
   if (process.env[FORCE_FAIL_ENV.xmlpng] === '1') {
     throw new Error(`forced XMLPNG failure (${FORCE_FAIL_ENV.xmlpng}=1)`)
   }
   // mkdir は描画成功後に置く。失敗パスで先にディレクトリを掘ると、PNG の無い
   // 空ディレクトリが残る。
-  const rendered = await renderWithThemeFonts(xmlString, webFontsFor(fonts))
+  const rendered = await renderWithThemeFonts(xmlString, webFontsFor(fonts), launch)
   await mkdir(path.dirname(outputPath), { recursive: true })
   await writeFile(outputPath, embedXmlChunk(rendered, xmlString))
 }
@@ -103,10 +108,10 @@ const DEVICE_SCALE_FACTOR = 2
 viewer で `xmlString` を描き、図の範囲を撮った PNG のバイト列を返す。
 描く前に、渡された Web フォントを読み込む。読み込む書体が無ければ @import を作らない。
 */
-async function renderWithThemeFonts(xmlString: string, fonts: Readonly<WebFonts>): Promise<Buffer> {
+async function renderWithThemeFonts(xmlString: string, fonts: Readonly<WebFonts>, launch: () => Promise<Browser>): Promise<Buffer> {
   // url('...') の引用符を壊さないよう、URL の ' は %27 にしてある（webFontsFor）。
   const fontCss = fonts.stylesheetUrl === undefined ? '' : `@import url('${fonts.stylesheetUrl}');`
-  const browser = await launchChromium()
+  const browser = await launch()
   try {
     const page = await browser.newPage({ viewport: VIEWPORT, deviceScaleFactor: DEVICE_SCALE_FACTOR })
     await page.setContent(

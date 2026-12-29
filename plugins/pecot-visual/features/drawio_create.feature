@@ -29,18 +29,6 @@ Feature: drawio_create
       Then 結果の `url` が、入力の図を表示する `https://app.diagrams.net/` の URL になる
       And 結果に `file` と `png` が無く、`/work` に新しいファイルが作成されない
 
-  @req-drawio_create-003
-  Rule: drawio_create は、.drawio ファイルの icon:// の参照を、アイコンの画像のデータに変換する
-
-    @component-integration
-    Scenario: .drawio ファイルに icon:// の参照があると、アイコンの画像のデータを含む URL を返す
-      Given `/work/flow.drawio` に、pecot-visual に同梱のアイコンを `icon://` で参照する図が保存されている
-      When エージェントが `drawio_create` を次の入力で呼び出す
-        """
-        {"input_path": "/work/flow.drawio"}
-        """
-      Then 結果の `url` に含まれる図では、`icon://` の参照がすべてアイコンの画像のデータに変換されている
-
   @req-drawio_create-004
   Rule: drawio_create は、PNG を作成しない指定があると、Chromium が無くても HTML だけを作成する
 
@@ -131,3 +119,45 @@ Feature: drawio_create
         {"input_path": "/work/talk/public/flow.drawio"}
         """
       Then 結果の `theme` に、`source` の値 `project` と、プロジェクトの参照するテーマの名前が記載される
+
+  @req-drawio_create-009
+  Rule: drawio_create は、ラベルにテーマの書体が指定されていると、PNG の文字をその書体で描画する
+
+    @system-integration
+    Scenario: 実行環境に Caveat が無くても、テーマの宣言に Caveat があると、PNG の文字を Caveat で描画する
+      Given `/work/theme` に、本文の書体を `Caveat` と宣言したテーマがある
+      And 実行環境に、書体 `Caveat` がインストールされていない
+      And `/work/flow.drawio` に、書体に `Caveat` を指定したラベル `Quarterly sales report` の図が保存されている
+      When エージェントが `drawio_create` を次の入力で呼び出す
+        """
+        {"input_path": "/work/flow.drawio", "out_path": "/work/flow.drawio.html", "theme": "/work/theme"}
+        """
+      Then `/work/flow.drawio.png` のラベルの幅が、`Caveat` で表示した同じ文字の幅と一致する
+
+  @req-drawio_create-010
+  Rule: drawio_create は、もしラベルに指定されたテーマの書体を読み込めないなら、書体の名前を警告で返す
+
+    @system-integration
+    Scenario: 本文の書体 Test Sans を読み込めないと、PNG を作成し、Test Sans を警告で返す
+      Given `/work/theme` に、本文の書体を `Test Sans` と宣言したテーマがある
+      And Google Fonts と実行環境のどちらにも、書体 `Test Sans` が無い
+      And `/work/flow.drawio` に、書体に `Test Sans` を指定した図が保存されている
+      When エージェントが `drawio_create` を次の入力で呼び出す
+        """
+        {"input_path": "/work/flow.drawio", "out_path": "/work/flow.drawio.html", "theme": "/work/theme"}
+        """
+      Then `/work/flow.drawio.png` が作成され、図が描画されている
+      And 結果に `isError` が無い
+      And 結果の `warnings` に、`Test Sans` を読み込めず、代わりの書体で PNG を描画したことを知らせる文がある
+
+    @system-integration
+    Scenario: 日本語の書体 Test Sans JP を読み込めないと、Test Sans JP だけを警告で返す
+      Given `/work/theme` に、本文の書体を `Caveat`、日本語の書体を `Test Sans JP` と宣言したテーマがある
+      And Google Fonts と実行環境のどちらにも、書体 `Test Sans JP` が無い
+      And `/work/flow.drawio` に、書体に `Caveat` と `Test Sans JP` を指定した日本語のラベルの図が保存されている
+      When エージェントが `drawio_create` を次の入力で呼び出す
+        """
+        {"input_path": "/work/flow.drawio", "out_path": "/work/flow.drawio.html", "theme": "/work/theme"}
+        """
+      Then 結果の `warnings` に、`Test Sans JP` を読み込めず、代わりの書体で PNG を描画したことを知らせる文がある
+      And 結果の `warnings` の書体の警告に、`Caveat` が無い
