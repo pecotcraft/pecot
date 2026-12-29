@@ -20,7 +20,7 @@ import { slideDevTool } from '../../../cli/src/mcp/tools/slide-dev.js'
 import type { EnsureThemeLinked } from '../../../cli/src/mcp/tools/slide-dev.js'
 import { drainStderr, makeTransport } from '../../../cli/tests/_helpers/mcp-stdio.js'
 import { copyFixtureTheme } from '../../../cli/tests/_helpers/theme-fixtures.js'
-import { startRawServer } from './external-interface.js'
+import { listedToolsOf, startRawServer } from './external-interface.js'
 import type { RawServer } from './external-interface.js'
 import { connectInProcess, inWork, localizeInput } from './in-process-server.js'
 import { isRecord, resultOf, structuredOf, useCaller } from './tool-call.js'
@@ -68,7 +68,7 @@ async function localPort(world: AssertWorld, featurePort: number): Promise<numbe
   return port
 }
 
-function expectedPort(world: AssertWorld, featurePort: string): number {
+export function expectedPort(world: AssertWorld, featurePort: string): number {
   const port = Number(featurePort)
   return portsOf(world).get(port) ?? port
 }
@@ -123,7 +123,7 @@ interface FakeSlidev {
 const systemScenarios = new WeakSet<AssertWorld>()
 const fakes = new WeakMap<AssertWorld, FakeSlidev>()
 
-Before({ tags: '@system', name: 'build した MCP サーバを使用する Scenario を記録する' }, function (this: AssertWorld) {
+Before({ tags: '@system or @system-integration', name: 'build した MCP サーバを使用する Scenario を記録する' }, function (this: AssertWorld) {
   systemScenarios.add(this)
 })
 
@@ -204,7 +204,7 @@ async function placeProject(world: AssertWorld): Promise<Client> {
   return await useSlideDev(world)
 }
 
-async function startPreview(world: AssertWorld, featurePort: number): Promise<void> {
+export async function startPreview(world: AssertWorld, featurePort: number): Promise<void> {
   const client = await placeProject(world)
   const port = await localPort(world, featurePort)
   const started = await client.callTool({ name: 'slide_dev', arguments: { dir: inWork(world, '/work/talk'), port } }, { timeout: CALL_TIMEOUT_MS })
@@ -377,4 +377,18 @@ Then('起動の途中のプレビューは停止する', function (this: AssertW
 
 Then(/^結果の `detail` に、`setup\/` の設定を確認してから `slide_dev` を呼び出すことが記載される$/, function (this: AssertWorld) {
   assert.match(String(structuredOf(this)['detail']), /check the settings in setup\/ .*then call `slide_dev` again/)
+})
+
+// ---- ツールの説明 ----
+
+function descriptionOf(world: AssertWorld): string {
+  return String(listedToolsOf(world).find(tool => tool['name'] === 'slide_dev')?.['description'])
+}
+
+Then(/^`slide_dev` の説明に、ほかの端末から `http:\/\/<IP アドレス>:<port>` で開けることの記載がある$/, function (this: AssertWorld) {
+  assert.match(descriptionOf(this), /other devices .*http:\/\/<IPv4 address>:<port>/)
+})
+
+Then('`slide_dev` の説明に、パスワード無しで、発表者用の画面を開けることと、スライドのファイルを変更できることの記載がある', function (this: AssertWorld) {
+  assert.match(descriptionOf(this), /no password.*presenter view.*edit the slide files/)
 })
