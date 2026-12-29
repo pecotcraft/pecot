@@ -458,7 +458,7 @@ function attachFailedSteps(world: AssertWorld, runs: readonly WorkflowRun[]): st
   const { repo } = sandboxOf(world)
   const failed = runs.flatMap(run => failedStepLogs(gh, repo, run.id))
   if (failed.length === 0) return ''
-  const text = failed.map(entry => `${entry.title}のログ\n${entry.text}`).join('\n\n')
+  const text = failed.map(entry => `${entry.title} のログ\n${entry.text}`).join('\n\n')
   world.attach(withoutRunnerCommands(text, `pecot-${randomBytes(8).toString('hex')}`), { mediaType: 'text/plain', fileName: '失敗した step のログ' })
   return `。失敗した箇所: ${failed.map(entry => entry.title).join('、')}`
 }
