@@ -21,10 +21,19 @@ GitHub の REST API を、App の JWT で呼ぶ口。body があれば POST で�
 */
 export type AppApi = (path: string, jwt: string, body?: unknown) => unknown
 
-export interface SandboxTokenOptions {
+/**
+トークンの権限。省略すると、App に許可された権限のすべてになる
+*/
+export type TokenPermissions = Readonly<Record<string, 'read' | 'write'>>
+
+export interface AppTokenOptions {
   readonly api?: AppApi
   readonly now?: () => number
+}
+
+export interface SandboxTokenOptions extends AppTokenOptions {
   readonly repositoryName?: string
+  readonly permissions?: TokenPermissions | undefined
 }
 
 function base64url(value: unknown): string {
@@ -66,16 +75,30 @@ function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
-function installationToken(key: SandboxAppKey, api: AppApi, nowMs: number, repositoryName: string): { readonly token: string, readonly expiresAt: number } {
+interface InstallationToken {
+  readonly token: string
+  readonly expiresAt: number
+}
+
+// target は App を入れた先（repos/<owner>/<名前> か orgs/<owner>）、scope はトークンを限定するリポと権限
+function installationToken(key: SandboxAppKey, api: AppApi, nowMs: number, target: string, scope: Readonly<Record<string, unknown>>): InstallationToken {
   const jwt = appJwt(key, nowMs)
-  const installation = api(`repos/${OWNER}/${repositoryName}/installation`, jwt)
+  const installation = api(`${target}/installation`, jwt)
   const id = isRecord(installation) ? installation['id'] : undefined
-  if (typeof id !== 'number') throw new TypeError(`GitHub App が ${OWNER}/${repositoryName} に入っていません: ${JSON.stringify(installation)}`)
-  const created = api(`app/installations/${String(id)}/access_tokens`, jwt, { repositories: [repositoryName] })
+  if (typeof id !== 'number') throw new TypeError(`GitHub App が ${target.slice(target.indexOf('/') + 1)} に入っていません: ${JSON.stringify(installation)}`)
+  const created = api(`app/installations/${String(id)}/access_tokens`, jwt, scope)
   const token = isRecord(created) ? created['token'] : undefined
   const expiresAt = isRecord(created) && typeof created['expires_at'] === 'string' ? Date.parse(created['expires_at']) : NaN
   if (typeof token !== 'string' || Number.isNaN(expiresAt)) throw new TypeError('installation access token の応答に token と expires_at がありません')
   return { token, expiresAt }
+}
+
+/**
+リポを作成する installation access token を作る。まだ存在しないリポには限定できないので、権限だけを限定する
+*/
+export function organizationToken(key: SandboxAppKey, permissions: TokenPermissions, options: AppTokenOptions = {}): string {
+  const { api = ghAppApi(), now = Date.now } = options
+  return installationToken(key, api, now(), `orgs/${OWNER}`, { permissions }).token
 }
 
 /**
@@ -87,11 +110,12 @@ export function sandboxTokenSource(key: { readonly clientId?: string | undefined
   const api = options.api ?? ghAppApi()
   const now = options.now ?? Date.now
   const repositoryName = options.repositoryName ?? sandboxRepositoryName()
-  let current: { readonly token: string, readonly expiresAt: number } | undefined
+  const scope = { repositories: [repositoryName], ...options.permissions !== undefined && { permissions: options.permissions } }
+  let current: InstallationToken | undefined
   return () => {
     if (clientId === '' || privateKey === '') return
     const nowMs = now()
-    if (current === undefined || current.expiresAt - nowMs < REUSE_MARGIN_MS) current = installationToken({ clientId, privateKey }, api, nowMs, repositoryName)
+    if (current === undefined || current.expiresAt - nowMs < REUSE_MARGIN_MS) current = installationToken({ clientId, privateKey }, api, nowMs, `repos/${OWNER}/${repositoryName}`, scope)
     return current.token
   }
 }
