@@ -18,13 +18,14 @@ const CHECK_TOOL_FILES = readdirSync(path.join(CLI_SRC, 'commands'))
   .map(name => path.join(CLI_SRC, 'commands', name))
 
 // GitHub に読み書きしてよいツール。.claude/rules/pecot-workflow-tools.md の例外の 4 つ。起点にも、辿る先にもしない
-const GITHUB_IO_TOOL_FILES: ReadonlySet<string> = new Set(['commands/app-create.ts', 'commands/pr-wait.ts', 'commands/pr-attachment.ts'].map(file => path.join(CLI_SRC, file)))
+const GITHUB_IO_TOOL_FILES: ReadonlySet<string> = new Set(['commands/app-create.ts', 'commands/pr-wait.ts', 'commands/pr-attachment-render.ts', 'commands/pr-attachment-create.ts'].map(file => path.join(CLI_SRC, file)))
 
-// ツールを defineTool() で定義するファイルと、ツールを呼ぶ MCP のサーバ
+// ツールを defineTool() で定義するファイルと、それを読み込む registry.ts と、ツールを呼ぶ MCP のサーバ
 const TOOL_ENTRY_FILES = [
   ...readdirSync(path.join(CLI_SRC, 'commands'))
     .filter(name => name.endsWith('.ts') && readFileSync(path.join(CLI_SRC, 'commands', name), 'utf8').includes('defineTool('))
     .map(name => path.join(CLI_SRC, 'commands', name)),
+  path.join(CLI_SRC, 'commands/registry.ts'),
   path.join(CLI_SRC, 'mcp/server.ts'),
 ].filter(file => !GITHUB_IO_TOOL_FILES.has(file))
 
@@ -114,11 +115,11 @@ function forbiddenImports(entry: string): string[] {
 }
 
 describe('SC-005: MCP のツールは GitHub に読み書きしない', () => {
-  it('ツールの定義のファイルが、registry.ts のグループのファイルを含む', async () => {
-    await explains('このテストの起点のテストです。`defineTool()` を含むファイルとして、`registry.ts` と、チェックのツールのファイルが起点に含まれることを確認します。')
-    const files = givenStepSync('defineTool() を含むファイルと MCP のサーバの一覧がある', () => TOOL_ENTRY_FILES)
+  it('起点に、registry.ts と MCP のサーバと、チェックのツールのファイルを含む', async () => {
+    await explains('このテストの起点のテストです。`registry.ts` と MCP のサーバと、チェックのツールのファイルが起点に含まれることを確認します。')
+    const files = givenStepSync('起点のファイルの一覧がある', () => TOOL_ENTRY_FILES)
     const entries = whenStepSync('起点のファイルを集める', () => files.map(file => path.relative(CLI_SRC, file)))
-    thenStepSync('registry.ts とチェックのツールのファイルが含まれる', () => {
+    thenStepSync('registry.ts と MCP のサーバと、チェックのツールのファイルが含まれる', () => {
       expect(entries).toEqual(expect.arrayContaining(['commands/registry.ts', 'mcp/server.ts', ...CHECK_TOOL_FILES.map(file => path.relative(CLI_SRC, file))]))
     })
   })

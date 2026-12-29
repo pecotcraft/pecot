@@ -1,6 +1,5 @@
-// project_check。projects_write の create_project と、github-ops の project-fields に渡す前の引数を確認する。
-// create_project は、題が未使用であること。
-// project-fields は、変更の後のボードに pecot-status・Status の Needs Attention・pecot-lane の値があること。
+// project_check。projects_write の create_project に渡す題が、未使用であることを確認する。
+// github-ops の project-fields では、変更の後のボードに、必要な欄と pecot-lane の値があることを確認する。
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- 入力は zod の出力の型。BoardField は changes を当てる間に書き換える */
 import { z } from 'zod'
 
@@ -202,7 +201,9 @@ function fieldsCheck(output: Readonly<Output>, input: Readonly<ProjectCheckInput
   }
 }
 
-const PROJECT_CHECK = defineTool({
+export const order = 20
+
+export const tool = defineTool({
   name: 'project_check',
   title: 'Check project board',
   description: 'Check the arguments for projects_write create_project (the title is free for the owner), or the changes for the project-fields operation of github-ops against the pecot field rules: after the changes, the board has pecot-status, the Needs Attention option of Status and the pecot-lane values. Reads and writes nothing on GitHub; pass the results of the official reads in reads.',
@@ -220,5 +221,3 @@ const PROJECT_CHECK = defineTool({
     return Promise.resolve(0)
   },
 })
-
-export { PROJECT_CHECK }

@@ -12,7 +12,6 @@ import { describeReadiness, describeUnknown } from '@pecot/workflow-core/domain/
 import { issueReferenceKey } from '@pecot/workflow-core/domain/reference-parser.js'
 import { ISSUE_JUDGE_OUTPUT } from '@pecot/workflow-core/commands-shared/issue-judge-output.js'
 import { defineTool } from '@pecot/workflow-core/commands-shared/command-definition.js'
-import type { ToolDefinition } from '@pecot/workflow-core/commands-shared/command-definition.js'
 import { requireActiveConfig, stopWith } from '@pecot/workflow-core/commands-shared/command-stop.js'
 import { USAGE_EXIT_CODE } from '@pecot/workflow-core/commands-shared/usage-error.js'
 import { readinessJson } from '@pecot/workflow-core/commands-shared/readiness-json.js'
@@ -174,7 +173,9 @@ function judge(output: Readonly<Output<IssueJudgeData>>, input: Readonly<JudgeIn
   output.data(['## Board status', '', formatBoardOutput(items, judgments.texts), ...lanesSection(lanes)].join('\n'))
 }
 
-const issueJudgeCommand = defineTool({
+export const order = 60
+
+export const tool = defineTool({
   name: 'issue_judge',
   title: 'Judge Issue readiness',
   description: 'Judge whether work can start on the Ready and Blocked Issues whose prerequisites were read, and list the open items of the project board by column with the Issues per pecot-lane value. Reads and writes nothing on GitHub; pass the results of the official reads in reads.',
@@ -187,5 +188,3 @@ const issueJudgeCommand = defineTool({
     return Promise.resolve(0)
   },
 })
-
-export const ISSUE_JUDGE_TOOLS: readonly ToolDefinition[] = [issueJudgeCommand]

@@ -20,7 +20,6 @@ import { createRepositoryReference, splitOwnerRepository } from '@pecot/workflow
 import type { RepositoryReference } from '@pecot/workflow-core/domain/repository-resolver.js'
 import { loadActiveConfig, loadNamedConfig } from '@pecot/workflow-core/infra/config-store.js'
 import { defineTool } from '@pecot/workflow-core/commands-shared/command-definition.js'
-import type { ToolDefinition } from '@pecot/workflow-core/commands-shared/command-definition.js'
 import { PROJECT_INPUT } from '@pecot/workflow-core/commands-shared/command-stop.js'
 import { createOutput } from '@pecot/workflow-core/commands-shared/output.js'
 import type { Output } from '@pecot/workflow-core/commands-shared/output.js'
@@ -659,7 +658,9 @@ function checkIssues(output: Readonly<Output>, input: Readonly<CheckInput>): Che
   }
 }
 
-const ISSUE_CHECK = defineTool({
+export const order = 50
+
+export const tool = defineTool({
   name: 'issue_check',
   title: 'Check Issue',
   description: 'Check the arguments for issue_write with method create (and the board fields and blocked-by written after it) against the pecot rules before writing: the title prefix and order, the column to place the Issue in, pecot-lane, and the prerequisites. A batch gives the order numbers and how each Issue proceeds. Reads and writes nothing on GitHub; pass the results of the official reads in reads.',
@@ -681,5 +682,3 @@ const ISSUE_CHECK = defineTool({
     return Promise.resolve(0)
   },
 })
-
-export const ISSUE_CHECK_TOOLS: readonly ToolDefinition[] = [ISSUE_CHECK]

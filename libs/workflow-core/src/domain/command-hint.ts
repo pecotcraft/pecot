@@ -1,5 +1,5 @@
 // 出力の文に添える、次に呼ぶツールの案内。案内はツールの path と入力のデータで持ち、ツール名と入力の呼び方（`call x with a: "b"`）に描く。
-// ツールの形（入力名）は commands/registry.ts と hint-catalog.ts が registerHintCommands で登録する。
+// ツールの形（入力名）は cli の registry.ts と、hint-catalog.ts と tool-hints/ のファイルが登録する。
 
 /**
 利用者が埋める値。`<NAME>` と出す

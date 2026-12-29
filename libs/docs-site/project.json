@@ -74,6 +74,7 @@
         "{workspaceRoot}/plugins/pecot-workflow/cli/src/mcp/*.ts",
         "{workspaceRoot}/libs/workflow-core/src/commands-shared/*.ts",
         "{workspaceRoot}/libs/workflow-core/src/domain/*.ts",
+        "{workspaceRoot}/libs/workflow-core/src/domain/tool-hints/*.ts",
         "{workspaceRoot}/libs/workflow-core/src/infra/*.ts",
         "{workspaceRoot}/libs/workflow-core/src/infra/github/*.ts",
         "{workspaceRoot}/libs/workflow-core/src/infra/github/errors.ts",

@@ -255,9 +255,8 @@ describe('createLoginRegistry', () => {
 
   it('自動入力用の URL を出力しないログインは、pending の状態でも verificationUrlComplete を持たない', async () => {
     await explains('SSO ログインの開始（`start`）のテストです。出力に自動入力用の URL の行がない場合は、状態が `pending` になり、`verificationUrlComplete` は含まれないことを確認します。')
-    // promptData（mcp/tools/sso.ts）は未確定のキーを data から落とす。
-    // autofill 行は URL・コードより後の chunk で届くことがある。
-    // そのため、揃う前の pending 応答にこのキーが無いのは正しい。
+    // promptData（mcp/tools/_sso-shared.ts）は未確定のキーを data から落とす。autofill の行は URL・コードより後に届くことがあり、
+    // 揃う前の pending の応答にこのキーが無いのは正しい。
     const registry = givenStepSync('自動入力用の URL を出力しない awscli のテストダブルと、SSO ログインのレジストリがある', () => {
       const generatedFixtures = makeFixtureDirectory('pecot-tools-sso-no-autofill-')
       writeFileSync(

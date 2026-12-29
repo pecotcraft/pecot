@@ -9,7 +9,8 @@ import { extractClosingIssueNumbers, FORCE_PUSH_COMMAND, pickLowerPullRequest } 
 import { createIssueReference } from '@pecot/workflow-core/domain/reference-parser.js'
 import type { IssueReference } from '@pecot/workflow-core/domain/reference-parser.js'
 import type { RepositoryReference } from '@pecot/workflow-core/domain/repository-resolver.js'
-import { describeGone, RESTACK_PATH } from '@pecot/workflow-core/domain/restack.js'
+import { describeGone } from '@pecot/workflow-core/domain/restack.js'
+import { PR_RESTACK_PATH } from '@pecot/workflow-core/domain/tool-hints/pr-restack.js'
 import type { RestackDecision } from '@pecot/workflow-core/domain/restack.js'
 import { FLAG_PECOT_RESTACK, formatRestackProgress, interpretRestackProgress } from '@pecot/workflow-core/domain/state.js'
 import type { BaseReading, BaseRecord, RestackProgress } from '@pecot/workflow-core/domain/state.js'
@@ -35,7 +36,7 @@ import type { PushResult, RebaseInProgress } from '@pecot/workflow-core/infra/gi
 import { findConfigFor } from '@pecot/workflow-core/infra/config-store.js'
 import { readBaseRecord, readFlag, removeFlag, writeBaseRecord, writeFlag } from '../infra/state-store.js'
 import { defineTool } from '@pecot/workflow-core/commands-shared/command-definition.js'
-import type { ToolDefinition, CommandIo } from '@pecot/workflow-core/commands-shared/command-definition.js'
+import type { CommandIo } from '@pecot/workflow-core/commands-shared/command-definition.js'
 import { commandHint, hinted, RUN_COLON, runAgain } from '@pecot/workflow-core/commands-shared/command-hint.js'
 import type { HintedText } from '@pecot/workflow-core/commands-shared/command-hint.js'
 import { gitFailureText } from '@pecot/workflow-core/domain/git-output.js'
@@ -90,8 +91,8 @@ function stopOnConflict(out: RestackOutput, cwd: string, progress: Readonly<Rest
   out.result({ branch: progress.branch, base: progress.ontoBranch, outcome: 'conflict', conflicts: [...conflicts] })
   // 衝突したファイルが無いのに止まるのは、解いた結果が空のコミットになったとき
   const message = conflicts.length === 0
-    ? hinted`the rebase stopped without conflicted files (a commit may have become empty)\nskip the commit with: ${SKIP_COMMAND}, then ${RUN_COLON}${commandHint(RESTACK_PATH, { continue: true })}\nor go back to the position before the restack: ${commandHint(RESTACK_PATH, { abort: true })}`
-    : hinted`conflict in ${conflicts.join(', ')}\nresolve the conflicts and git add the files, then ${RUN_COLON}${commandHint(RESTACK_PATH, { continue: true })}\nor go back to the position before the restack: ${commandHint(RESTACK_PATH, { abort: true })}`
+    ? hinted`the rebase stopped without conflicted files (a commit may have become empty)\nskip the commit with: ${SKIP_COMMAND}, then ${RUN_COLON}${commandHint(PR_RESTACK_PATH, { continue: true })}\nor go back to the position before the restack: ${commandHint(PR_RESTACK_PATH, { abort: true })}`
+    : hinted`conflict in ${conflicts.join(', ')}\nresolve the conflicts and git add the files, then ${RUN_COLON}${commandHint(PR_RESTACK_PATH, { continue: true })}\nor go back to the position before the restack: ${commandHint(PR_RESTACK_PATH, { abort: true })}`
   return stopWith(out, message, 'git-conflict', CONFLICT_EXIT_CODE)
 }
 
@@ -118,10 +119,10 @@ function describePushFailure(push: Readonly<Extract<PushResult, { pushed: false 
   const unchanged = `${branch} is restacked locally and the base record is unchanged`
   switch (push.reason) {
     case 'timed-out': {
-      return hinted`push timed out after ${String(PUSH_TIMEOUT_MILLISECONDS / MILLISECONDS_PER_SECOND)} seconds\n${unchanged}\npush the branch yourself: ${FORCE_PUSH_COMMAND} ${remote} ${branch}\nthen ${RUN_COLON}${commandHint(RESTACK_PATH)}`
+      return hinted`push timed out after ${String(PUSH_TIMEOUT_MILLISECONDS / MILLISECONDS_PER_SECOND)} seconds\n${unchanged}\npush the branch yourself: ${FORCE_PUSH_COMMAND} ${remote} ${branch}\nthen ${RUN_COLON}${commandHint(PR_RESTACK_PATH)}`
     }
     case 'rejected': {
-      return hinted`push was rejected: ${push.stderr.trim()}\n${unchanged}\n${runAgain(commandHint(RESTACK_PATH))}`
+      return hinted`push was rejected: ${push.stderr.trim()}\n${unchanged}\n${runAgain(commandHint(PR_RESTACK_PATH))}`
     }
   }
 }
@@ -133,7 +134,7 @@ async function finishRestack(out: RestackOutput, cwd: string, progress: Readonly
   if (leaseSha !== undefined && remoteOnlyCommits(cwd, progress, remoteBranch).length > 0) {
     resetHardTo(cwd, progress.originalSha)
     removeFlag(FLAG_PECOT_RESTACK)
-    stopWith(out, hinted`${remoteBranch} has commits that are not in ${branch}\n${branch} is back at the position before the restack\nrebase or merge them into ${branch} first, then ${runAgain(commandHint(RESTACK_PATH))}`, 'git-unresolved')
+    stopWith(out, hinted`${remoteBranch} has commits that are not in ${branch}\n${branch} is back at the position before the restack\nrebase or merge them into ${branch} first, then ${runAgain(commandHint(PR_RESTACK_PATH))}`, 'git-unresolved')
   }
   const isSynced = isSyncedWithRemote(cwd, progress)
   if (isSynced) resetHardTo(cwd, remoteBranch)
@@ -196,7 +197,7 @@ function isOwnRebase(rebasing: Readonly<RebaseInProgress>, progress: Readonly<Re
 }
 
 function stopOnForeignRebase(out: RestackOutput): never {
-  return stopWith(out, hinted`a rebase that pr_restack did not start is in progress\nfinish it with: ${CONTINUE_COMMAND}\nor go back to the position before it: ${ABORT_COMMAND}\nthen ${RUN_COLON}${commandHint(RESTACK_PATH)}`, 'invalid-input', USAGE_EXIT_CODE)
+  return stopWith(out, hinted`a rebase that pr_restack did not start is in progress\nfinish it with: ${CONTINUE_COMMAND}\nor go back to the position before it: ${ABORT_COMMAND}\nthen ${RUN_COLON}${commandHint(PR_RESTACK_PATH)}`, 'invalid-input', USAGE_EXIT_CODE)
 }
 
 // continue と abort。途中の記録の rebase だけを続行・中止する。利用者が開始した rebase は変更せずに停止する
@@ -214,7 +215,7 @@ async function resumeRestack(out: RestackOutput, cwd: string, mode: 'continue' |
     && currentBranch(cwd) === reading.progress.branch && mergeBase(cwd, 'HEAD', reading.progress.ontoSha) === reading.progress.ontoSha
   if (reading.kind === 'none' || (!isRebasing && !isRebased)) {
     removeFlag(FLAG_PECOT_RESTACK)
-    return stopWith(out, hinted`no restack in progress\nto restack the branch, ${RUN_COLON}${commandHint(RESTACK_PATH)}`, 'invalid-input', USAGE_EXIT_CODE)
+    return stopWith(out, hinted`no restack in progress\nto restack the branch, ${RUN_COLON}${commandHint(PR_RESTACK_PATH)}`, 'invalid-input', USAGE_EXIT_CODE)
   }
   const { progress } = reading
   if (mode === 'abort') {
@@ -300,9 +301,9 @@ async function runRestack(input: Readonly<RestackInput>, io: Readonly<CommandIo>
   if (rebasing !== undefined) {
     const stopped = interpretRestackProgress(readFlag(FLAG_PECOT_RESTACK))
     if (stopped.kind !== 'progress' || !isOwnRebase(rebasing, stopped.progress)) stopOnForeignRebase(out)
-    stopWith(out, hinted`a rebase is in progress\ncontinue the restack: ${commandHint(RESTACK_PATH, { continue: true })}\nor abort it: ${commandHint(RESTACK_PATH, { abort: true })}`, 'invalid-input', USAGE_EXIT_CODE)
+    stopWith(out, hinted`a rebase is in progress\ncontinue the restack: ${commandHint(PR_RESTACK_PATH, { continue: true })}\nor abort it: ${commandHint(PR_RESTACK_PATH, { abort: true })}`, 'invalid-input', USAGE_EXIT_CODE)
   }
-  const config = requireConfigFor(out, location, input.project, RESTACK_PATH).config
+  const config = requireConfigFor(out, location, input.project, PR_RESTACK_PATH).config
   const reading = readBaseRecord()
   stopOnMalformedRecord(reading, out)
   const developBranch = getDevelopBranch(config, location.owner, location.repository)
@@ -346,7 +347,9 @@ async function runRestack(input: Readonly<RestackInput>, io: Readonly<CommandIo>
   reportRelink(out, relinkTarget, progress, input.reads?.pull_request)
 }
 
-const prRestack = defineTool({
+export const order = 110
+
+export const tool = defineTool({
   name: 'pr_restack',
   title: 'Restack branch',
   writes: { destructive: true, idempotent: true },
@@ -358,8 +361,3 @@ const prRestack = defineTool({
     return 0
   },
 })
-
-/**
-pr restack。pr のグループの最後に並ぶ
-*/
-export const PR_RESTACK_TOOLS: readonly ToolDefinition[] = [prRestack]

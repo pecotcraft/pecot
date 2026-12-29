@@ -6,7 +6,7 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
 
-import { ACTION_HINT_COMMANDS, TOOL_HINT_COMMANDS } from '@pecot/workflow-core/commands-shared/hint-catalog.js'
+import { ACTION_HINT_COMMANDS } from '@pecot/workflow-core/commands-shared/hint-catalog.js'
 
 import { explains } from './_helpers/explains.js'
 import { givenStep, thenStep, whenStep } from './_helpers/step.js'
@@ -28,15 +28,6 @@ describe('ACTION_HINT_COMMANDS', () => {
     const actionSideInputs = await whenStep('action.yml から token 以外の inputs を snake_case で読み出す', () => actionInputs(row.name))
     await thenStep('形の inputs が action.yml の inputs と同じになる', () => {
       expect(shapeInputs).toEqual(actionSideInputs)
-    })
-  })
-
-  it('ツールの形と同じ name を持たない', async () => {
-    await explains('操作の案内に使う `ACTION_HINT_COMMANDS` のテストです。action の形の `name` に、ツールの形の一覧 `TOOL_HINT_COMMANDS` と同じものが存在しないことを確認します。')
-    const toolNames = await givenStep('ツールの形の name の一覧がある', () => new Set(TOOL_HINT_COMMANDS.map(shape => shape.name)))
-    const shared = await whenStep('action の形の name のうち、ツールの形にもあるものを抽出する', () => ACTION_HINT_COMMANDS.map(shape => shape.name).filter(name => toolNames.has(name)))
-    await thenStep('共通の name が 1 つも無い', () => {
-      expect(shared).toEqual([])
     })
   })
 })

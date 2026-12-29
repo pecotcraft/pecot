@@ -132,6 +132,13 @@ export default defineConfig(
       'unicorn/name-replacements': 'off',
     },
   },
+  {
+    // ファイル名は、ツール名の `_` を `-` に置き換えて付ける。
+    files: ['src/mcp/tools/aws-*.ts', 'src/mcp/tests/input-cases/aws-*.ts'],
+    rules: {
+      'unicorn/name-replacements': ['error', { checkFilenames: false }],
+    },
+  },
   // tests/interface/ のいちばん外の describe の題が、定義書の name にあるかを確かめる。
   // 規則は libs/living-docs/src/eslint/describe-title.ts にある。
   describeTitleConfig([path.resolve(import.meta.dirname, '../interface/generated.json')]),

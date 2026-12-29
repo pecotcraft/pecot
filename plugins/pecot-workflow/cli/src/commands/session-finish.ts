@@ -14,7 +14,7 @@ import { createIssueReference, issueReferenceKey } from '@pecot/workflow-core/do
 import type { IssueReference } from '@pecot/workflow-core/domain/reference-parser.js'
 import { isSameRepository } from '@pecot/workflow-core/domain/repository-resolver.js'
 import type { RepositoryReference } from '@pecot/workflow-core/domain/repository-resolver.js'
-import { RESTACK_PATH } from '@pecot/workflow-core/domain/restack.js'
+import { PR_RESTACK_PATH } from '@pecot/workflow-core/domain/tool-hints/pr-restack.js'
 import { FLAG_PECOT_BASE, FLAG_PECOT_SESSION_TITLE } from '@pecot/workflow-core/domain/state.js'
 import { GIT_TIMED_OUT, gitCurrentBranch, GitCommandError, gitRemoteUrl, NON_INTERACTIVE_GIT, primaryRemoteName, REMOTE_TIMEOUT_MILLISECONDS, runGit, runGitAsync } from '@pecot/workflow-core/infra/git.js'
 import { isFileNotFound } from '@pecot/workflow-core/infra/os-error.js'
@@ -25,7 +25,7 @@ import { PROJECT_INPUT, requireConfigFor, stopWith } from '@pecot/workflow-core/
 import { createOutput, settle } from '@pecot/workflow-core/commands-shared/output.js'
 import type { Operation, Output } from '@pecot/workflow-core/commands-shared/output.js'
 import { defineTool } from '@pecot/workflow-core/commands-shared/command-definition.js'
-import type { ToolDefinition, CommandIo, GlobalInput } from '@pecot/workflow-core/commands-shared/command-definition.js'
+import type { CommandIo, GlobalInput } from '@pecot/workflow-core/commands-shared/command-definition.js'
 import { isPositive, parseReference, PR_REFERENCE_DESCRIPTION } from '@pecot/workflow-core/commands-shared/pr-reference.js'
 import { USAGE_EXIT_CODE } from '@pecot/workflow-core/commands-shared/usage-error.js'
 import { boardShapeOf, developmentBranchOf, parseReads, READ_BLOCKED_BY, READ_ISSUES, READ_PROJECT_FIELDS, READ_PROJECT_ITEMS, READ_PULL_REQUESTS } from './check-reads.js'
@@ -322,7 +322,7 @@ function judgeAfterMerge(context: Readonly<FinishContext>, input: FinishInput, c
   recordChildren(context, input.reads.children, merged.pullRequest, home)
   if (record.readinessChanges.length > 0) out.data(['Readiness changed:', ...record.readinessChanges.map(change => `- ${change.issue} ${change.from} -> ${change.to}`)].join('\n'))
   for (const target of record.restack) {
-    out.warning(hinted`${target.issue} is stacked on ${merged.pullRequest.headRefName}; ${RUN} ${commandHint(RESTACK_PATH)} in the working directory of ${target.branch ?? 'its branch'}`)
+    out.warning(hinted`${target.issue} is stacked on ${merged.pullRequest.headRefName}; ${RUN} ${commandHint(PR_RESTACK_PATH)} in the working directory of ${target.branch ?? 'its branch'}`)
   }
 }
 
@@ -351,7 +351,9 @@ async function runFinish(input: FinishInput, io: Readonly<CommandIo>): Promise<v
   }
 }
 
-const sessionFinishCommand = defineTool({
+export const order = 90
+
+export const tool = defineTool({
   name: 'session_finish',
   title: 'Clean up after merge',
   writes: { destructive: true, idempotent: true },
@@ -363,5 +365,3 @@ const sessionFinishCommand = defineTool({
     return 0
   },
 })
-
-export const SESSION_FINISH_TOOLS: readonly ToolDefinition[] = [sessionFinishCommand]

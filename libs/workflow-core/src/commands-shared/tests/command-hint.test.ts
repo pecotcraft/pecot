@@ -1,11 +1,23 @@
-// 案内のデータを MCP のツールの呼び方にする。ツールの形は registry.ts の登録を使う
+// 案内のデータを MCP のツールの呼び方にする。ツールの形は、このファイルで登録したテスト用の形を使う
 import { describe, expect, it } from 'vitest'
 import { givenStepSync, outcomeOf, replay, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 import { explains } from '../../../tests/_helpers/explains.js'
 
-import { formatHint, formatHinted, hintedTextOf } from '../../domain/command-hint.js'
+import { formatHint, formatHinted, hintedTextOf, registerHintCommands } from '../../domain/command-hint.js'
 import { commandHint, globalRepositoryHint, hinted, inputHint, inputNameHint, joinHinted, placeholder, RUN, RUN_COLON, runAgain } from '../command-hint.js'
-import '../../../tests/_helpers/hint-commands.js'
+
+registerHintCommands([
+  { name: 'project_list', inputs: [] },
+  { name: 'project_check', inputs: ['lanes'] },
+  { name: 'project_activate', inputs: ['project'] },
+  { name: 'project_get', inputs: ['key'] },
+  { name: 'issue_check', inputs: ['issues'] },
+  { name: 'issue_judge', inputs: ['reads'] },
+  { name: 'session_start', inputs: ['repo', 'base'] },
+  { name: 'session_finish', inputs: ['repo', 'pr_ref'] },
+  { name: 'pr_check', inputs: ['owner', 'repo', 'pullNumber', 'body'] },
+  { name: 'pr_restack', inputs: ['continue'] },
+])
 
 describe('formatHint のツール', () => {
   it.for([

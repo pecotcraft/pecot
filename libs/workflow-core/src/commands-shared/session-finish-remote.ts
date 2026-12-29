@@ -12,7 +12,7 @@ import { createIssueReference } from '../domain/reference-parser.js'
 import type { IssueReference } from '../domain/reference-parser.js'
 import { isSameRepository } from '../domain/repository-resolver.js'
 import type { RepositoryReference } from '../domain/repository-resolver.js'
-import { RESTACK_PATH } from '../domain/restack.js'
+import { PR_RESTACK_PATH } from '../domain/tool-hints/pr-restack.js'
 import type { GitHubClient } from '../infra/github/index.js'
 import { GitHubAPIError, GitHubNotFoundError, isClosedByAnotherRequest } from '../infra/github/errors.js'
 import type { PullRequestForFinish } from '../infra/github/pulls.js'
@@ -246,7 +246,7 @@ async function updateWaitingIssues(context: Readonly<RemoteFinishContext>, sourc
     const lower = heads.filter(head => prerequisiteOf(result, head)?.wait === 'stack').map(head => displayReference(head, home)).join(', ')
     const [branch] = result.target.branches
     record.restack.push({ issue: name, ...branch !== undefined && { branch } })
-    out.warning(hinted`${name} is stacked on ${lower}; ${RUN} ${commandHint(RESTACK_PATH)} in the working directory of ${branch ?? 'its branch'}`)
+    out.warning(hinted`${name} is stacked on ${lower}; ${RUN} ${commandHint(PR_RESTACK_PATH)} in the working directory of ${branch ?? 'its branch'}`)
   }
 }
 
