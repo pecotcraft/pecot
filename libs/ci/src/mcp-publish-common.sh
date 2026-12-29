@@ -195,9 +195,8 @@ mcp_publish_read_audit_record() {
     fi
 }
 
-# 依存を配布ツリーの node_modules に入れて監査記録の指紋と照合し、package.json に bundleDependencies を足して同梱する。
-# 依存解決は使い捨てキャッシュに閉じ、opt-in があるときだけ prefer-offline で永続キャッシュを使う。
-# 設定は環境変数でなく CLI フラグで渡す（フラグは環境の NPM_CONFIG_* に勝つ）。
+# 依存を配布ツリーに同梱し、監査記録の指紋と照合する。永続キャッシュは、opt-in があるときだけ使う。
+# npm の設定は、環境の NPM_CONFIG_* に上書きされないように、CLI フラグで渡す。
 mcp_publish_bundle_dependencies() {
     local dist="$1" npm_cache dist_fp platform_bound
     local npm_flags=()
