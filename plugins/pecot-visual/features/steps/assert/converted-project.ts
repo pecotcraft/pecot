@@ -77,10 +77,13 @@ function writeSlides(project: Project, slides: readonly Slide[]): void {
 
 // build した MCP サーバを、呼び出しごとに起動する
 function useBuiltServer(world: AssertWorld): void {
-  useCaller(world, async (name, input) => await withServer(
-    world,
-    async client => await client.callTool({ name, arguments: localizeInput(world, input) }, { timeout: CALL_TIMEOUT_MS * 3 }),
-  ))
+  useCaller(world, async (name, input) => {
+    recordProjectFiles(world)
+    return await withServer(
+      world,
+      async client => await client.callTool({ name, arguments: localizeInput(world, input) }, { timeout: CALL_TIMEOUT_MS * 3 }),
+    )
+  })
 }
 
 // slide_create で Slidev のプロジェクトを作成し、build した MCP サーバで変換できるようにする
@@ -244,6 +247,34 @@ Given('`slide_convert` で 1 回変換した後に、テーマのレイアウト
   await convertOnce(this)
   const layout = inWork(this, '/work/theme/layouts/plain.vue')
   writeFileSync(layout, `${readFileSync(layout, 'utf8')}\n<style scoped>\nh1 { color: rgb(255, 0, 255) !important; }\n</style>\n`)
+})
+
+function writeIndexHtml(project: Project, [red, green, blue]: readonly [number, number, number]): void {
+  writeFileSync(path.join(project.directory, 'index.html'), `<head>\n<style>\nh1 { color: rgb(${String(red)}, ${String(green)}, ${String(blue)}) !important; }\n</style>\n</head>\n`)
+}
+
+Given(/^Slidev のプロジェクト `\/work\/talk` に、(?:利用者の|見出しの文字の色を赤に指定した) `index\.html` がある$/, async function (this: AssertWorld) {
+  await createProject(this, [{ layout: 'plain', heading: HEADINGS[0] }])
+  writeIndexHtml(projectOf(this), RED)
+})
+
+Given(/^`\/work\/talk\/dist` に、`keep\.txt` だけがある$/, function (this: AssertWorld) {
+  const directory = path.join(projectOf(this).directory, 'dist')
+  mkdirSync(directory)
+  writeFileSync(path.join(directory, 'keep.txt'), '利用者のファイル\n')
+})
+
+// 存在しないファイルの import は、slidev build が失敗する
+Given(/^`\/work\/talk` の 1 枚目のスライドに、ビルドに失敗する記述がある$/, function (this: AssertWorld) {
+  writeSlides(projectOf(this), [{ layout: 'plain', heading: HEADINGS[0], body: '<script setup>\nimport \'./missing.js\'\n</script>' }])
+})
+
+Given(/^エージェントが `slide_convert` で `\/work\/talk` を 1 回変換した$/, async function (this: AssertWorld) {
+  await convertOnce(this)
+})
+
+Given('利用者が `index.html` の見出しの文字の色を青に変更した', function (this: AssertWorld) {
+  writeIndexHtml(projectOf(this), BLUE)
 })
 
 function slidesWithTotal(): readonly Slide[] {

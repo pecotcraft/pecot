@@ -17329,6 +17329,25 @@ function resolveApiUrlOverride() {
     }
     return trimTrailingSlashes(raw);
 }
+function urlsOfHost(host) {
+    if (host === 'github.com')
+        return { apiUrl: 'https://api.github.com', graphqlUrl: 'https://api.github.com/graphql' };
+    // /api/v3 と /api/graphql は GitHub Enterprise Server だけの形
+    if (host.endsWith('.ghe.com'))
+        return { apiUrl: `https://api.${host}`, graphqlUrl: `https://api.${host}/graphql` };
+    return { apiUrl: `https://${host}/api/v3`, graphqlUrl: `https://${host}/api/graphql` };
+}
+/**
+host の API の URL。GitHub Actions の runner の環境変数は、別の GitHub にトークンを送信しないように、host が GITHUB_SERVER_URL と同じときだけ使う
+*/
+function resolveApiUrls(host) {
+    const fromHost = urlsOfHost(host);
+    if (URL.parse(process.env['GITHUB_SERVER_URL'] ?? '')?.hostname !== host)
+        return fromHost;
+    const apiUrl = trimTrailingSlashes(process.env['GITHUB_API_URL'] ?? '');
+    const graphqlUrl = trimTrailingSlashes(process.env['GITHUB_GRAPHQL_URL'] ?? '');
+    return { apiUrl: apiUrl === '' ? fromHost.apiUrl : apiUrl, graphqlUrl: graphqlUrl === '' ? fromHost.graphqlUrl : graphqlUrl };
+}
 const DEFAULT_API_VERSION = '2022-11-28';
 /**
 送信の失敗（接続できない・時間切れ）。Python の httpx の例外に当たり、PecotError ではない
@@ -17530,7 +17549,7 @@ const DEFAULT_TIMEOUT_MILLISECONDS = 30_000;
 // OS のキーチェーンの解錠待ちを見込んで 10 秒にする。それ以上かかるなら、無応答として認証エラーに倒す
 const DEFAULT_GH_TIMEOUT_MILLISECONDS = 10_000;
 /**
-GitHub API クライアント（REST と GraphQL）。github.com と GHES に対応する。
+GitHub API クライアント（REST と GraphQL）。github.com・GHE.com・GHES に対応する。
 
 トークンの優先順位は、token の指定、config/.env、ルート .env、gh auth token の順。
 issues・pulls・projects・repos の操作は、次のメソッドを使って作る。
@@ -17558,18 +17577,9 @@ class GitHubClientBase {
         this.token = options.token === undefined || options.token === '' ? this.tokenFromEnvironment(this.host) ?? '' : options.token;
         this.timeoutMilliseconds = options.timeoutMilliseconds ?? DEFAULT_TIMEOUT_MILLISECONDS;
         const override = resolveApiUrlOverride();
-        if (override !== undefined) {
-            this.apiUrl = override;
-            this.graphqlUrl = `${override}/graphql`;
-        }
-        else if (this.host === 'github.com') {
-            this.apiUrl = 'https://api.github.com';
-            this.graphqlUrl = 'https://api.github.com/graphql';
-        }
-        else {
-            this.apiUrl = `https://${this.host}/api/v3`;
-            this.graphqlUrl = `https://${this.host}/api/graphql`;
-        }
+        const urls = override === undefined ? resolveApiUrls(this.host.toLowerCase()) : { apiUrl: override, graphqlUrl: `${override}/graphql` };
+        this.apiUrl = urls.apiUrl;
+        this.graphqlUrl = urls.graphqlUrl;
     }
     failAuthentication(host) {
         throw new GitHubAuthError(this.authErrorMessage(host));
@@ -20182,6 +20192,14 @@ function parseReference(reference, globalRepository, out) {
     }
 }
 
+// ワークフローの動く GitHub のホスト。起動のファイル（entry.ts）と commands の両方が使うので、ここに置く。
+/**
+ワークフローの動く GitHub（GITHUB_SERVER_URL）のホスト。無いか URL でなければ github.com
+*/
+function serverHost() {
+    return URL.parse(process$1.env['GITHUB_SERVER_URL'] ?? '')?.hostname ?? 'github.com';
+}
+
 // claude-code-action の execution_file の読み取り。review-finish が使う。
 /**
 前後の空白を除いた値。空なら undefined
@@ -20321,10 +20339,10 @@ function renderBody(decision, location, run) {
     });
     return body;
 }
-// プロジェクトの設定を読まない。ホストは既定の github.com
+// プロジェクトの設定を読まない。ホストはワークフローの動く GitHub
 function makeDefaultClient(out) {
     try {
-        return createGitHubClient(out, undefined);
+        return createGitHubClient(out, serverHost());
     }
     catch (error) {
         if (!(error instanceof GitHubAPIError))
@@ -49126,14 +49144,6 @@ actions/ の形を、案内の描き方に登録する。actions/ の処理は�
 */
 function registerHintCatalog() {
     registerHintCommands(ACTION_HINT_COMMANDS);
-}
-
-// ワークフローの動く GitHub のホスト。起動のファイル（entry.ts）と commands の両方が使うので、ここに置く。
-/**
-ワークフローの動く GitHub（GITHUB_SERVER_URL）のホスト。無いか URL でなければ github.com
-*/
-function serverHost() {
-    return URL.parse(process$1.env['GITHUB_SERVER_URL'] ?? '')?.hostname ?? 'github.com';
 }
 
 // action の起動の共通部分。案内の形を登録し、inputs を読み、token を渡し、終了コードを step の成否にする。

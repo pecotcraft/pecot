@@ -29,12 +29,11 @@ function defaultTargets(): string[] {
     .map((e) => relative(root, join(e.parentPath, e.name)).split(sep).join('/'));
 }
 
-/** 配布する定義の既知の 6 パス。走査と同じ実装に頼らず、走査側の取りこぼしを検出する */
+/** 配布する定義の既知の 5 パス。走査と同じ実装に頼らず、走査側の取りこぼしを検出する */
 const KNOWN_TARGETS = [
   '../../skills/v-drawio/references/architecture/aws/DESIGN.md',
   '../../skills/v-drawio/references/architecture/azure/DESIGN.md',
-  '../../skills/v-drawio/references/infographic/en/DESIGN.md',
-  '../../skills/v-drawio/references/infographic/ja/DESIGN.md',
+  '../../skills/v-drawio/references/infographic/DESIGN.md',
   '../../skills/v-drawio/references/poster/general/DESIGN.md',
   '../../skills/v-drawio/references/poster/swimlane-flow/DESIGN.md',
 ];

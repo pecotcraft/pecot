@@ -24,9 +24,14 @@ export const GITHUB_TOKEN = 'github-token-of-the-run'
 type Values = Readonly<Record<string, string>>
 
 /**
-pecot の action でない action のテストダブル。渡された with を受け、step の outputs を返す
+pecot の action でない action のテストダブル。渡された with を受け、step の結果と outputs を返す
 */
-export type ActionDouble = (inputs: Values, directories: RunDirectories) => Values
+export type ActionDouble = (inputs: Values, directories: RunDirectories) => ActionResult
+
+export interface ActionResult {
+  readonly isSuccess: boolean
+  readonly outputs: Values
+}
 
 export interface RunDirectories {
   readonly workspace: string
@@ -76,9 +81,13 @@ export interface RunRequest {
   */
   readonly bin: string
   /**
-  GitHub サーバのテストダブルの URL
+  リポジトリのある GitHub の URL
   */
-  readonly githubUrl: string
+  readonly serverUrl: string
+  /**
+  GitHub への要求を、テストダブルに届ける環境変数
+  */
+  readonly githubEnvironment: Values
   /**
   作業ディレクトリと RUNNER_TEMP を作成するディレクトリ
   */
@@ -126,7 +135,7 @@ function githubContext(request: RunRequest): Readonly<Record<string, unknown>> {
     repository_owner: request.repository.split('/', 1)[0],
     run_attempt: '1',
     run_id: '1',
-    server_url: 'https://github.com',
+    server_url: request.serverUrl,
     token: GITHUB_TOKEN,
   }
 }
@@ -148,12 +157,12 @@ function runnerEnvironment(request: RunRequest, directories: RunDirectories): Va
     GITHUB_REPOSITORY: request.repository,
     GITHUB_RUN_ATTEMPT: '1',
     GITHUB_RUN_ID: '1',
-    GITHUB_SERVER_URL: 'https://github.com',
+    GITHUB_SERVER_URL: request.serverUrl,
     GITHUB_WORKSPACE: directories.workspace,
     HOME: directories.temporary,
     PATH: `${request.bin}${path.delimiter}${process.env['PATH'] ?? ''}`,
-    PECOT_GITHUB_API_URL: request.githubUrl,
     RUNNER_TEMP: directories.temporary,
+    ...request.githubEnvironment,
   }
 }
 
@@ -229,7 +238,7 @@ async function runStep(step: WorkflowStep, scope: JobScope): Promise<Outcome> {
   if (pecotAction !== undefined) return await runPecotAction(pecotAction, inputs, scope, environment)
   const double = scope.request.actions.get(uses.split('@', 1)[0] ?? '')
   if (double === undefined) throw new Error(`テストダブルの無い action です: ${uses}`)
-  return { isSuccess: true, outputs: double(inputs, scope.directories), inputs, log: '' }
+  return { ...double(inputs, scope.directories), inputs, log: '' }
 }
 
 function conclusionOf(step: WorkflowStep, outcome: JobStatus): JobStatus {

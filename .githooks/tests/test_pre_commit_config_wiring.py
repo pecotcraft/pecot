@@ -181,7 +181,7 @@ def test_nx_env_inputs_skips_unrelated_paths(script_dir: Path, changed_path: str
         "plugins/pecot-tools/.mcp.json",
         "plugins/pecot-workflow/skills/w-pr/SKILL.md",
         "plugins/pecot-visual/skills/v-drawio/SKILL.md",
-        "plugins/pecot-visual/agents/v-diagram-creator.md",
+        "plugins/pecot-workflow/agents/w-plan-reviewer.md",
     ],
 )
 def test_plugin_validate_runs_when_definitions_change(script_dir: Path, changed_path: str) -> None:

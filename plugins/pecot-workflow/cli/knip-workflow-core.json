@@ -7,6 +7,10 @@
       "ignoreDependencies": ["typescript7", "allure-cucumberjs"],
       "includeEntryExports": true
     },
+    "plugins/pecot-workflow": {
+      "entry": ["features/steps/**/*.ts"],
+      "project": ["features/**/*.ts"]
+    },
     "plugins/pecot-workflow/cli": {
       "entry": [
         "src/{index,cli,main}.ts",

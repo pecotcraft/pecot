@@ -130,7 +130,8 @@ export function buildDistManifest(rawPecotvRoot, version, rawRepoRoot) {
     version,
     type: 'module',
     description: 'pecotv MCP server (standalone distribution)',
-    license: 'MIT',
+    // Apache-2.0 は assets/drawio-shapes、ISC は assets/drawio-icons の分
+    license: '(MIT AND Apache-2.0 AND ISC)',
     repository: { type: 'git', url: 'git+https://github.com/pecotcraft/pecot.git', directory: 'plugins/pecot-visual' },
     bin,
     engines: { node: engineNode },

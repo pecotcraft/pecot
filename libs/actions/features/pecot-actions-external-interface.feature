@@ -174,3 +174,44 @@ Feature: 外部インタフェース
       Then `error: usage: pnpm run sync-template-pins --write` と表示される
       And コマンドが終了コード 2 で終了する
       And `actions/workflows/pecot-review.yml` は変更されない
+
+  @req-pecot-actions-external-interface-005
+  Rule: pecot の action は、ワークフローを実行している GitHub への要求を、環境変数 `GITHUB_API_URL` と `GITHUB_GRAPHQL_URL` の URL に送信する
+
+    @system
+    Scenario: GHE.com のリポジトリで link-branch を起動すると、`https://api.octocorp.ghe.com` に要求を送信し、ブランチを作成する
+      Given GHE.com（`https://octocorp.ghe.com`）のリポジトリに、`pecot-github-ops.yml` と、紐づくブランチの無い Issue がある
+      And runner の環境変数 `GITHUB_API_URL` に `https://api.octocorp.ghe.com` が設定されている
+      And runner の環境変数 `GITHUB_GRAPHQL_URL` に `https://api.octocorp.ghe.com/graphql` が設定されている
+      When スキルが、Issue の番号とブランチの名前を指定して、`pecot-github-ops.yml` の link-branch を起動する
+        """
+        {"event_name": "workflow_dispatch", "actor": "maintainer", "event": {"repository": {"default_branch": "main", "name": "demo"}, "inputs": {"operation": "link-branch", "request_id": "r1", "params": "{\"issue\": 12, \"branch\": \"feature/12\"}"}}}
+        """
+      Then 指定した名前のブランチが作成される
+      And 作成されたブランチが、Issue に紐づく
+      And github-ops の action の REST API の要求が、すべて `https://api.octocorp.ghe.com` に届く
+      And github-ops の action の GraphQL API の要求が、すべて `https://api.octocorp.ghe.com/graphql` に届く
+
+    @system
+    Scenario: GHE.com のリポジトリで自動レビューが失敗すると、review-finish の action は、GHE.com の PR に `Review stopped` のコメントを投稿する
+      Given GHE.com（`https://octocorp.ghe.com`）のリポジトリのワークフローが、自動レビューの step の後に review-finish の action を実行する
+      And runner の環境変数 `GITHUB_API_URL` に `https://api.octocorp.ghe.com` が設定されている
+      And モデルの認証の設定が無く、自動レビューの step が失敗する
+      When 開発者が PR を作成する
+        """
+        {"event_name": "pull_request", "actor": "maintainer", "event": {"action": "opened", "pull_request": {"number": 21}}}
+        """
+      Then 見出しが `Review stopped` で始まるコメントが、GHE.com の PR に投稿される
+      And review-finish の action の要求が、すべて `https://api.octocorp.ghe.com` に届く
+
+    @system
+    Scenario: GHE.com のリポジトリでボードを同期すると、`https://api.octocorp.ghe.com` に要求を送信する
+      Given GHE.com のリポジトリに、`pecot-board-sync.yml` と、ホストが `octocorp.ghe.com` のプロジェクトの設定がある
+      And runner の環境変数 `GITHUB_API_URL` に `https://api.octocorp.ghe.com` が設定されている
+      And runner の環境変数 `GITHUB_GRAPHQL_URL` に `https://api.octocorp.ghe.com/graphql` が設定されている
+      When 利用者が、`pecot-board-sync.yml` を手動で起動する
+        """
+        {"event_name": "workflow_dispatch", "actor": "maintainer", "event": {"repository": {"default_branch": "main", "name": "demo"}}}
+        """
+      Then board-sync の action の REST API の要求が、すべて `https://api.octocorp.ghe.com` に届く
+      And board-sync の action の GraphQL API の要求が、すべて `https://api.octocorp.ghe.com/graphql` に届く

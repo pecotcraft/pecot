@@ -23,18 +23,20 @@ export const HEAD_SHA = 'c'.repeat(40)
 export const RENDERED_SHA = 'e'.repeat(40)
 export const REPOSITORY_SETTINGS = { default_branch: 'main', delete_branch_on_merge: true, owner: { type: 'Organization' } }
 
-const BOARD_URL = 'https://github.com/orgs/acme/projects/1'
 export const FIELDS = {
   workflow: { id: 'PVTSSF_workflow', options: { backlog: 'o1', blocked: 'ob', pending: 'o2', ready: READY_OPTION, active: 'o4', in_review: 'o5', archived: 'o6' } },
   status: { id: 'PVTSSF_status', options: { todo: 'st1', in_progress: 'st2', done: 'st3', needs_attention: NEEDS_ATTENTION_OPTION } },
 }
 
 /**
-checkout のテストダブルが作業ディレクトリに書く、ボードの設定のファイル
+checkout のテストダブルが作業ディレクトリに書く、host の GitHub にあるボードの設定のファイル
 */
-export const PROJECT_CONFIG = {
-  path: '.pecot/config/projects/github.com_acme_board_acme.json',
-  content: `${JSON.stringify({ host: 'github.com', owner: 'acme', project: { number: 1, id: 'PVT_1', board_url: BOARD_URL, fields: FIELDS }, repositories: [{ owner: 'acme', name: 'demo', develop_branch: 'main' }] }, undefined, 2)}\n`,
+export function projectConfig(host: string): { readonly path: string, readonly content: string } {
+  const project = { number: 1, id: 'PVT_1', board_url: `https://${host}/orgs/acme/projects/1`, fields: FIELDS }
+  return {
+    path: `.pecot/config/projects/${host}_acme_board_acme.json`,
+    content: `${JSON.stringify({ host, owner: 'acme', project, repositories: [{ owner: 'acme', name: 'demo', develop_branch: 'main' }] }, undefined, 2)}\n`,
+  }
 }
 
 const MERGED_BY_PULL_REQUEST: IssueSpec = { number: ISSUE, state: 'CLOSED', branch: TASK_BRANCH, pullRequests: [{ number: PULL_REQUEST, head: TASK_BRANCH, state: 'MERGED' }] }
@@ -152,6 +154,19 @@ export function boardForNewField(name: string, options: readonly string[]): read
 
 export function imageBranch(): readonly ResponseRule[] {
   return [...opsBranches([[ATTACH_BRANCH, HEAD_SHA]], []), treeOf(HEAD_SHA, [file('shot.png', 'b1')]), blob('b1', 'PNG'), deleted(ATTACH_BRANCH)]
+}
+
+/**
+レビューの停止を知らせるコメントの無い、開いている PR への、review-finish の action への応答
+*/
+export function pullRequestWithoutStoppedComment(): readonly ResponseRule[] {
+  const comments = `${OPS_REPO}/issues/${String(PULL_REQUEST)}/comments`
+  return [
+    restRule('GET', `${OPS_REPO}/pulls/${String(PULL_REQUEST)}`, 200, { number: PULL_REQUEST, state: 'open' }),
+    restRule('GET', `${OPS_REPO}/collaborators/maintainer/permission`, 200, { permission: 'write' }),
+    restRule('GET', comments, 200, []),
+    restRule('POST', comments, 201, { id: 701 }),
+  ]
 }
 
 export function repositorySettings(): ResponseRule {

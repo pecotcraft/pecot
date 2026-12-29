@@ -321,8 +321,8 @@ function createSuccessRunner(): FakeSlidevRunner {
     calls,
     build(projectDirectory) {
       calls.push({ projectDirectory })
-      // dist/ ディレクトリが必要な後段のために空 dir を作る
-      mkdirSync(path.join(projectDirectory, 'dist'), { recursive: true })
+      // ビルドの出力先が必要な後段のために空 dir を作る
+      mkdirSync(path.join(projectDirectory, 'pptx', 'dist'), { recursive: true })
       return Promise.resolve(spawnSuccess())
     },
   }
@@ -1650,7 +1650,7 @@ describe('runSlideConvert (fake DI 経由 / 全分岐)', () => {
       const slidevRunner: SlidevRunner = {
         build: (projectDirectoryIn, options) => {
           buildOptions = options
-          mkdirSync(path.join(projectDirectoryIn, 'dist'), { recursive: true })
+          mkdirSync(path.join(projectDirectoryIn, 'pptx', 'dist'), { recursive: true })
           return Promise.resolve(spawnSuccess())
         },
       }
@@ -1751,7 +1751,7 @@ function buildFakeDependencies(
   return {
     slidevRunner: {
       build: (projectDirectory) => {
-        mkdirSync(path.join(projectDirectory, 'dist'), { recursive: true })
+        mkdirSync(path.join(projectDirectory, 'pptx', 'dist'), { recursive: true })
         return Promise.resolve(spawnSuccess())
       },
     },
@@ -2850,7 +2850,7 @@ function cacheDependencies(
   return {
     slidevRunner: {
       build: (projectDirectory) => {
-        mkdirSync(path.join(projectDirectory, 'dist'), { recursive: true })
+        mkdirSync(path.join(projectDirectory, 'pptx', 'dist'), { recursive: true })
         return Promise.resolve(spawnSuccess())
       },
     },
@@ -2918,7 +2918,7 @@ function clicksCacheDependencies(
   return {
     slidevRunner: {
       build: (projectDirectory) => {
-        mkdirSync(path.join(projectDirectory, 'dist'), { recursive: true })
+        mkdirSync(path.join(projectDirectory, 'pptx', 'dist'), { recursive: true })
         return Promise.resolve(spawnSuccess())
       },
     },
@@ -2999,7 +2999,7 @@ function cachePrerenderDependencies(
   return {
     slidevRunner: {
       build: (projectDirectory) => {
-        mkdirSync(path.join(projectDirectory, 'dist'), { recursive: true })
+        mkdirSync(path.join(projectDirectory, 'pptx', 'dist'), { recursive: true })
         return Promise.resolve(spawnSuccess())
       },
     },
@@ -3393,7 +3393,7 @@ function buildPipelineDependencies(
   return {
     slidevRunner: {
       build: (projectDirectory) => {
-        mkdirSync(path.join(projectDirectory, 'dist'), { recursive: true })
+        mkdirSync(path.join(projectDirectory, 'pptx', 'dist'), { recursive: true })
         return Promise.resolve(spawnSuccess())
       },
     },
@@ -4040,14 +4040,12 @@ describe('runSlideConvert のキャンセル (#1228)', () => {
     })
   })
 
-  it('abort 済みの signal で呼び出した場合は、前処理（dist と index.html の削除）も行わず、cancelled で失敗する', async () => {
+  it('abort 済みの signal で呼び出した場合は、前処理（前回のビルドの出力の削除）も行わず、cancelled で失敗する', async () => {
     await explains('開始前のキャンセルのテストです。`abort` 済みの `signal` を渡した場合に、`reason` が `cancelled` で、`build` が呼ばれず、出力先は作成されません。')
-    const { projectDirectory, staleDistribution, staleIndex, out, controller, build, dependencies } = givenStepSync('古い dist と index.html が置かれ、abort 済みの signal がある', () => {
+    const { projectDirectory, staleBuildOutput, out, controller, build, dependencies } = givenStepSync('前回のビルドの出力があり、abort 済みの signal がある', () => {
       const projectDirectory = makeProjectDirectory(temporaryRoot())
-      const staleDistribution = path.join(projectDirectory, 'dist')
-      const staleIndex = path.join(projectDirectory, 'index.html')
-      mkdirSync(staleDistribution)
-      writeFileSync(staleIndex, '<html></html>')
+      const staleBuildOutput = path.join(projectDirectory, 'pptx', 'dist')
+      mkdirSync(staleBuildOutput, { recursive: true })
       const out = temporaryRoot('out', 'cancel-before-start.pptx')
       const controller = new AbortController()
       controller.abort()
@@ -4056,14 +4054,13 @@ describe('runSlideConvert のキャンセル (#1228)', () => {
         ...buildFakeDependencies(makeStream(), makeStream()),
         slidevRunner: { build },
       }
-      return { projectDirectory, staleDistribution, staleIndex, out, controller, build, dependencies }
+      return { projectDirectory, staleBuildOutput, out, controller, build, dependencies }
     })
     const error = await whenStep('runSlideConvert のキャンセルを受け取る', () => rejectionOf(runSlideConvert(projectDirectory, { out }, { ...dependencies, signal: controller.signal })))
     thenStepSync('reason・build の呼び出し・前処理が動かない', () => {
       expect(error).toMatchObject({ reason: 'cancelled' })
       expect(build).not.toHaveBeenCalled()
-      expect(existsSync(staleDistribution)).toBe(true)
-      expect(existsSync(staleIndex)).toBe(true)
+      expect(existsSync(staleBuildOutput)).toBe(true)
       expect(existsSync(path.dirname(out))).toBe(false)
     })
   })
@@ -4455,7 +4452,7 @@ function contentCacheDependenciesWithScanUrls(
   return {
     slidevRunner: {
       build: (projectDirectory) => {
-        mkdirSync(path.join(projectDirectory, 'dist'), { recursive: true })
+        mkdirSync(path.join(projectDirectory, 'pptx', 'dist'), { recursive: true })
         return Promise.resolve(spawnSuccess())
       },
     },

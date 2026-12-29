@@ -165,6 +165,20 @@ const TABLES: readonly ToolTable[] = [
     ],
   },
   {
+    tool: 'drawio_search',
+    minimal: { query: 'bedrock' },
+    delivered: { query: 'bedrock', limit: 10 },
+    full: { query: 'bedrock', library: 'aws', limit: 50 },
+    rejects: [
+      ['必須の query が無い', {}],
+      ['query が空の文字列', { query: '' }],
+      ['library が選択肢に無い', { query: 'bedrock', library: 'gcp' }],
+      ['limit が 0', { query: 'bedrock', limit: 0 }],
+      ['limit が上限の 50 を超える', { query: 'bedrock', limit: 51 }],
+      ['limit が小数', { query: 'bedrock', limit: 1.5 }],
+    ],
+  },
+  {
     tool: 'evidence_create',
     minimal: { input_path: '/work/spec.json' },
     delivered: { input_path: '/work/spec.json' },
