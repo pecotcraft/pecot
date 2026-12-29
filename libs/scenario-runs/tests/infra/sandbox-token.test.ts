@@ -2,7 +2,7 @@ import { createPublicKey, generateKeyPairSync, verify } from 'node:crypto'
 
 import { describe, expect, it } from 'vitest'
 
-import { appJwt, ghAppApi, sandboxTokenSource } from '../../src/infra/sandbox-token.js'
+import { appJwt, ghAppApi, organizationToken, sandboxTokenSource } from '../../src/infra/sandbox-token.js'
 import type { AppApi, GhRunner } from '../../src/infra/sandbox-token.js'
 import { explains } from '../_helpers/explains.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
@@ -82,6 +82,15 @@ describe('sandboxTokenSource', () => {
     })
   })
 
+  it('permissions を渡すと、その権限だけに限定したトークンを作る', async () => {
+    await explains('検証用のリポのトークンを作る関数のテストです。読み取りの権限を指定した場合に、トークンを作る要求に、その権限だけを記載することを確認します。')
+    const fake = givenStepSync('GitHub の API のテストダブルがある', () => fakeApi(60 * MINUTE, INSTALLATION))
+    whenStepSync('permissions に contents の read を渡して作った関数を呼び出す', () => sandboxTokenSource(KEY, { api: fake.api, now: () => NOW, permissions: { contents: 'read' } })())
+    thenStepSync('検証用のリポと contents の read だけを指定してトークンを作る', () => {
+      expect(fake.calls.at(-1)?.body).toEqual({ repositories: ['pecot-sandbox'], permissions: { contents: 'read' } })
+    })
+  })
+
   it.each([
     { remaining: '31 分', result: '前のトークンを使い回す', elapsedMs: 29 * MINUTE, expected: 'ghs_2', calls: 2 },
     { remaining: '29 分', result: 'トークンを作り直す', elapsedMs: 31 * MINUTE, expected: 'ghs_4', calls: 4 },
@@ -124,6 +133,32 @@ describe('sandboxTokenSource', () => {
     const message = whenStepSync('作った関数を呼び出す', () => thrownMessage(() => source()))
     thenStepSync('理由の例外を送出する', () => {
       expect(message).toBe(expected)
+    })
+  })
+})
+
+describe('organizationToken', () => {
+  it('組織の installation を引き、リポを限定せずに、渡した権限だけのトークンを作る', async () => {
+    await explains('リポを作成するトークンを作る関数のテストです。まだ存在しないリポは指定できないので、組織の installation の id で、リポを限定せずに、渡した権限だけのトークンを作ることを確認します。')
+    const fake = givenStepSync('GitHub の API のテストダブルがある', () => fakeApi(60 * MINUTE, INSTALLATION))
+    const token = whenStepSync('administration の write を渡して呼び出す', () => organizationToken(KEY, { administration: 'write' }, { api: fake.api, now: () => NOW }))
+    thenStepSync('作ったトークンを返す', () => {
+      expect(token).toBe('ghs_2')
+    })
+    thenStepSync('組織の installation を引いてから、権限だけを指定してトークンを作る', () => {
+      expect(fake.calls.map(call => [call.path, call.body])).toEqual([
+        ['orgs/pecotcraft/installation', undefined],
+        ['app/installations/77/access_tokens', { permissions: { administration: 'write' } }],
+      ])
+    })
+  })
+
+  it('App が組織に入っていないと、例外を投げる', async () => {
+    await explains('リポを作成するトークンを作る関数のテストです。installation の id を応答から読めない場合に、理由の例外を送出することを確認します。')
+    const fake = givenStepSync('App が組織に入っていないと返す API のテストダブルがある', () => fakeApi(60 * MINUTE, { message: 'Not Found' }))
+    const message = whenStepSync('関数を呼び出す', () => thrownMessage(() => organizationToken(KEY, { administration: 'write' }, { api: fake.api, now: () => NOW })))
+    thenStepSync('理由の例外を送出する', () => {
+      expect(message).toBe('GitHub App が pecotcraft に入っていません: {"message":"Not Found"}')
     })
   })
 })
