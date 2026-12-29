@@ -127,7 +127,7 @@ export const handleDrawioCreate = async (
         // ブラウザを準備できないときも、PNG の失敗として警告にし、表示用 HTML は書く。
         capturePng: async (...pngArguments) => {
           await ensureChromium('drawio_create PNG output', dependencies.chromium, { signal: call.signal, reportProgress: context?.reportProgress })
-          await dependencies.url.capturePng(...pngArguments)
+          return await dependencies.url.capturePng(...pngArguments)
         },
       },
     )

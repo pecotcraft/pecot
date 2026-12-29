@@ -7,6 +7,7 @@ import {
   forceLightColorScheme,
   readSvgPixelSize,
   resolveIconsForExport,
+  restoreProxiedImageUrls,
   siblingPath,
 } from '../export.js'
 import type { IconResolver } from '../types.js'
@@ -121,6 +122,28 @@ describe('resolveIconsForExport', () => {
     const { unresolved } = whenStepSync('参照を解決して置き換える', () => resolveIconsForExport(xml, resolveAll))
     thenStepSync('未解決の参照が空になる', () => {
       expect(unresolved).toEqual([])
+    })
+  })
+})
+
+describe('restoreProxiedImageUrls', () => {
+  it('embed.diagrams.net の proxy の URL があると、画像の元の URL に置き換える', async () => {
+    await explains('SVG に残った `embed.diagrams.net/proxy` の URL を置き換える `restoreProxiedImageUrls` のテストです。`&` を含む画像の URL の場合に、XML の属性として読める形で元の URL に置き換え、埋め込み済みの画像を変更しないことを確認します。')
+    const svg = givenStepSync('proxy の URL の画像と、埋め込み済みの画像がある SVG', () => (
+      '<svg><image xlink:href="https://embed.diagrams.net/proxy?url=https%3A%2F%2Fintranet.example.com%2Fa.png%3Fx%3D1%26y%3D2"/><image xlink:href="data:image/png;base64,AAAA"/></svg>'
+    ))
+    const result = whenStepSync('proxy の URL を置き換える', () => restoreProxiedImageUrls(svg))
+    thenStepSync('画像の元の URL になり、埋め込み済みの画像は変わらない', () => {
+      expect(result).toBe('<svg><image xlink:href="https://intranet.example.com/a.png?x=1&amp;y=2"/><image xlink:href="data:image/png;base64,AAAA"/></svg>')
+    })
+  })
+
+  it('proxy の URL を復号できないときは、SVG を変更しない', async () => {
+    await explains('SVG に残った `embed.diagrams.net/proxy` の URL を置き換える `restoreProxiedImageUrls` のテストです。画像の URL の `%` の表記が不正な場合に、例外を発生させず、SVG をそのまま返すことを確認します。')
+    const svg = givenStepSync('% の表記が不正な proxy の URL がある SVG', () => '<svg><image xlink:href="https://embed.diagrams.net/proxy?url=%E3%81"/></svg>')
+    const result = whenStepSync('proxy の URL を置き換える', () => restoreProxiedImageUrls(svg))
+    thenStepSync('SVG が変わらない', () => {
+      expect(result).toBe(svg)
     })
   })
 })

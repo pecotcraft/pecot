@@ -108,7 +108,7 @@ entries:
         what: '表示用の HTML を `out_path` に書きます。PNG の書き出し先は、拡張子を `.png` に替えたパスです。同じパスにファイルがあれば、置き換えます。'
       - target: process
         kind: write
-        what: 'PNG を描くために Chromium を起動します。Chromium は、ネットワークから viewer.diagrams.net と Web フォントを読みます。'
+        what: 'PNG を描くために Chromium を起動します。Chromium は、ネットワークから viewer.diagrams.net のスクリプトと図形の画像、Google Fonts のテーマの書体、図に URL で指定した外部の画像を読みます。図のテキストと外部の画像の URL は、diagrams.net に送信しません。'
       - target: process
         kind: write
         what: '`theme` が、まだ取得していない git URL のときは、git と pnpm を動かしてテーマを取得します。'
@@ -183,7 +183,7 @@ entries:
         what: 'SVG を `out_path` に書きます。PDF の書き出し先は、拡張子を `.pdf` に替えたパスです。同じパスにファイルがあれば、置き換えます。'
       - target: process
         kind: write
-        what: 'Chromium を起動し、SVG を書き出して PDF を印刷します。Chromium は、ネットワークから embed.diagrams.net と Web フォントを読みます。'
+        what: 'Chromium を起動し、SVG を書き出して PDF を印刷します。Chromium は、ネットワークから embed.diagrams.net のスクリプトと図形の画像、図に URL で指定した外部の画像を読みます。図のテキストと外部の画像の URL は、diagrams.net に送信しません。'
     prerequisites:
       - 'ブラウザが要ります。Chrome、Edge、Playwright の Chromium の順に、起動できるものを使います。どれも無ければ、Playwright の Chromium をダウンロードします。'
       - '図は、先に `drawio_create` を通しておきます。このツールは、図の文面を確かめません。'
