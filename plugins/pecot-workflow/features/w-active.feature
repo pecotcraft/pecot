@@ -1,6 +1,8 @@
 @system @eval
 Feature: w-active
 
+  Issue の計画を作成し、承認された計画を実装するスキルです。Ready の Issue の作業を始めるときに使用します。
+
   @req-w-active-001
   Rule: 利用者がカードで答えた内容に従った計画を Issue に投稿し、承認を得てから実装を始める
 

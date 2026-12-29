@@ -1,6 +1,8 @@
 @system @eval
 Feature: w-backlog
 
+  複数の作業をまとめる Epic を起票するスキルです。まとまった機能の開発を、ボードの Backlog へ登録するときに使用します。
+
   @req-w-backlog-001
   Rule: w-backlog は、利用者の依頼から Epic の題と本文を作成して返信に記載する。利用者が決定のカードで「起票する」を選ぶと、w-backlog はその題と本文で Epic を起票し、ボードの Backlog の列に配置する
 

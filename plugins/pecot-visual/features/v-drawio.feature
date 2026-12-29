@@ -1,6 +1,8 @@
 @system @eval
 Feature: v-drawio
 
+  構成図や処理の流れの図を、draw.io の形式で作成するスキルです。構成や手順を図で説明するときに使用します。
+
   @req-v-drawio-001
   Rule: v-drawio は、利用者が Claude Code に依頼した内容を draw.io の図として作成する。図は、ブラウザで開くと draw.io で図を表示する HTML ファイル、図の画像の PNG・SVG・PDF のファイルに書き出す
 

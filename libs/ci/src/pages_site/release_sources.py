@@ -1,6 +1,6 @@
 """リリース版の材料（ReleaseSources）を、リリース版の単位ごとの最新のタグから決める。
 
-単位は libs/docs-site/targets.json の plugins の各キーで、タグの形は nx.json の同じ名前のグループから読む。
+単位は libs/docs-site/targets.json の plugins の各キーと、スキルのあるプラグインで、タグの形は nx.json の同じ名前のグループから読む。
 標準出力に tags・commits・skeleton の JSON を出す。--record に release-sources.json を書く。
 --report release のときは、リリース版のテストレポートの材料（ReportSources）と matrix を出す。
 タグのコミットの表で ci_only が true のテストスイート（以前の版の表にある）は、レポートに含めない。
@@ -153,7 +153,7 @@ def _unit(name: str, entry: object, groups: dict[str, object]) -> Unit:
         raise ReleaseSourcesError(f"{TARGETS} の plugins.{name}.root が文字列ではありません")
     if name not in groups:
         raise ReleaseSourcesError(
-            f"{NX_JSON} に、{TARGETS} の {name} と同じ名前のリリースのグループがありません"
+            f"{NX_JSON} に、{name} と同じ名前のリリースのグループがありません"
         )
     group = _object(groups[name], f"{NX_JSON} の release.groups.{name}")
     if group.get("projects") != [name]:
@@ -179,13 +179,16 @@ def _unit(name: str, entry: object, groups: dict[str, object]) -> Unit:
 
 
 def units(root: Path) -> dict[str, Unit]:
-    """リリース版の単位を、targets.json の plugins の各キーと nx.json の同じ名前のグループから決める。"""
+    """リリース版の単位を、targets.json の plugins とスキルのあるプラグイン、nx.json の同じ名前のグループから決める。"""
     plugins = _object(_read_object(root / TARGETS).get("plugins"), f"{TARGETS} の plugins")
     release = _object(_read_object(root / NX_JSON).get("release"), f"{NX_JSON} の release")
     groups = _object(release.get("groups"), f"{NX_JSON} の release.groups")
     if not plugins:
         raise ReleaseSourcesError(f"{TARGETS} の plugins が空です")
-    return {name: _unit(name, plugins[name], groups) for name in sorted(plugins)}
+    skilled = {p.parents[2].name for p in (root / "plugins").glob("*/skills/*/SKILL.md")}
+    return {
+        name: _unit(name, plugins.get(name, {}), groups) for name in sorted({*plugins, *skilled})
+    }
 
 
 def latest_tags(tag_names: Iterable[str], units: Iterable[Unit]) -> dict[str, str]:

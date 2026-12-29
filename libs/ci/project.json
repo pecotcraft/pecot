@@ -138,6 +138,7 @@
         "{projectRoot}/src/pages_site/**/*",
         "{projectRoot}/src/test_report/**/*",
         "{workspaceRoot}/libs/docs-site/targets.json",
+        "{workspaceRoot}/plugins/*/skills/*/SKILL.md",
         "{workspaceRoot}/plugins/*/project.json",
         "{workspaceRoot}/libs/*/project.json",
         "{workspaceRoot}/libs/nx-release/project.json",

@@ -1,6 +1,8 @@
 @system @eval
 Feature: w-review
 
+  PR の変更をレビューし、指摘をコメントするスキルです。PR を開いたときに、GitHub Actions のワークフローが使用します。
+
   @req-w-review-001
   Rule: w-review は、自動レビューのワークフローから PR の番号を受け取ると、PR の diff をレビューして指摘を PR に投稿する。diff の行を特定できる指摘はその行のインラインコメントに、行を特定できない指摘は `## Findings` のコメントの General 節に記載する
 

@@ -25,7 +25,11 @@ _REPO = Path(__file__).resolve().parents[3]
 _REPORT_LANES = _REPO / "libs/ci/src/test_report/report-lanes.json"
 _LANES = _REPO / "libs/ci/src/test_report/lanes.py"
 _LIST_TEST_LANES = _REPO / "libs/ci/bin/list-test-lanes.sh"
-_TARGETS = _REPO / "libs/docs-site/targets.json"
+_PAGES_SITE = _REPO / "libs/ci/src/pages_site"
+if str(_PAGES_SITE) not in sys.path:
+    sys.path.insert(0, str(_PAGES_SITE))
+
+from release_sources import units as release_units  # noqa: E402
 
 _INCLUDED = [
     "ci:test-features",
@@ -290,11 +294,11 @@ def test_results_path_shape(entry: dict[str, Any]) -> None:
 )
 @pytest.mark.parametrize("entry", _entries(), ids=_entry_ids())
 def test_plugin_only_for_release_units(entry: dict[str, Any]) -> None:
-    """`report-lanes.json` の各項目の `plugin` のテストです。リリース版の単位（`targets.json` の `plugins` のキー）の project では `plugin` が project 名と一致することを確認します。ほかの project では `plugin` が存在しないことを確認します。"""
+    """`report-lanes.json` の各項目の `plugin` のテストです。リリース版の単位（`targets.json` のプラグインと、スキルのあるプラグイン）の project では `plugin` が project 名と一致することを確認します。ほかの project では `plugin` が存在しないことを確認します。"""
     with given_step("report-lanes.json の項目と、リリース版の単位の一覧がある"):
         pass
     with when_step("リリース版の単位の名前を読む"):
-        units = set(json.loads(_TARGETS.read_text(encoding="utf-8"))["plugins"])
+        units = set(release_units(_REPO))
     with then_step("plugin の項目は、リリース版の単位の project にだけある"):
         if entry["project"] in units:
             assert entry.get("plugin") == entry["project"]
@@ -304,11 +308,11 @@ def test_plugin_only_for_release_units(entry: dict[str, Any]) -> None:
 
 @allure.title("リリース版の単位は、どれも report-lanes.json に、results を持つテストスイートがある")
 def test_every_release_unit_has_a_lane_in_the_report() -> None:
-    """`targets.json` の `plugins` のキー（リリース版の単位）のテストです。どの単位も、`plugin` が単位の名前で `results` を持つテストスイートを、`report-lanes.json` に 1 つ以上持つことを確認します。"""
+    """リリース版の単位（`targets.json` のプラグインと、スキルのあるプラグイン）のテストです。どの単位も、`plugin` が単位の名前で `results` を持つテストスイートを、`report-lanes.json` に 1 つ以上持つことを確認します。"""
     with given_step("リリース版の単位の一覧と、report-lanes.json がある"):
         pass
     with when_step("リリース版の単位と、レポートに載るテストスイートの plugin を読む"):
-        units = set(json.loads(_TARGETS.read_text(encoding="utf-8"))["plugins"])
+        units = set(release_units(_REPO))
         owners = {e["plugin"] for e in _entries() if "results" in e and "plugin" in e}
     with then_step("どの単位にも、results を持つテストスイートがある"):
         assert sorted(units - owners) == []

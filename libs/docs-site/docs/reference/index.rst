@@ -11,4 +11,5 @@
    tools/pecot-workflow
    tools/pecot-tools
    tools/pecot-visual
+   tools/pecot-coordinator
    tools/pecot-actions
