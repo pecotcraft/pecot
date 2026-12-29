@@ -50,6 +50,31 @@ Feature: session_finish
       And warnings に、`deleting local branch feat/demo/12 failed: ` で始まる文がある
 
     @system-integration
+    Scenario: remote に接続できないと、開発ブランチの pull の失敗を警告し、マージ済みのブランチを削除する
+      Given メインの worktree で、マージ済みの PR `acme/demo#21` のブランチ `feat/demo/12` をチェックアウトしている
+      And プロジェクトの設定の開発ブランチが `main` になっている
+      And remote に接続できない
+      When MCP のクライアントが `session_finish` を、`pr_ref` が `acme/demo/21` で、`reads` に PR の読み取りの結果を指定した入力で呼び出す
+        """
+        {"pr_ref": "acme/demo/21"}
+        """
+      Then 結果の currentBranch が `main` になり、worktree のブランチが `main` になる
+      And warnings に、`pulling main failed: ` で始まる文がある
+      And ローカルのブランチ `feat/demo/12` が削除される
+
+    @system-integration
+    Scenario: 別の worktree がマージ済みのブランチを使用していると、ブランチを削除せずに、警告メッセージを返す
+      Given `.claude/worktrees/bold-oak` の worktree で、ブランチ `worktree-bold-oak` をチェックアウトしている
+      And 別の worktree で、マージ済みの PR `acme/demo#21` のブランチ `feat/demo/12` をチェックアウトしている
+      When MCP のクライアントが `bold-oak` で `session_finish` を、`pr_ref` が `acme/demo/21` で、`reads` に PR の読み取りの結果を指定した入力で呼び出す
+        """
+        {"pr_ref": "acme/demo/21"}
+        """
+      Then 結果の deletedBranches が空になる
+      And warnings に、`deleting local branch feat/demo/12 failed: ` で始まる文がある
+      And ローカルのブランチ `feat/demo/12` が削除されない
+
+    @system-integration
     Scenario: worktree のフォルダ名の + は、ブランチ名の / として読み取る
       Given `.claude/worktrees/team+task` の worktree がブランチ `worktree-team/task` で作成されている
       And その worktree で、マージ済みの PR `acme/demo#21` のブランチ `feat/demo/12` をチェックアウトしている

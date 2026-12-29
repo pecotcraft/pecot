@@ -101,6 +101,14 @@ Given('remote の `main` に新しいコミットがあり、git が追跡して
   writeAt(path.join(placeOf(state, 'リポジトリ'), 'tracked.txt'), 'uncommitted\n')
 })
 
+Given('remote の `main` に新しいコミットがあり、git が追跡しているファイルに、ステージした変更だけがある', function (this: World) {
+  const state = stateOf(this)
+  const repository = sessionRepository(state)
+  pushCommitToRemote(state)
+  writeAt(path.join(repository, 'tracked.txt'), 'staged\n')
+  git(state, repository, 'add', 'tracked.txt')
+})
+
 Given(/^ブランチ `([\w/-]+)` をチェックアウトしていて、未コミットの変更が無い$/u, function (this: World, branch: string) {
   const repository = sessionRepository(stateOf(this))
   doublesOf(this).git.respond(repository, {

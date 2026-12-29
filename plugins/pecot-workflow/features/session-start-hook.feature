@@ -26,6 +26,17 @@ Feature: session-start-hook
       Then フックの出力が `synced the branch with the remote` を含まない
 
     @system-integration
+    Scenario: ステージした変更だけが存在するときも、git pull を実行しない
+      Given リポジトリの hooks の設定で、`git-sync` が true に設定されている
+      Given remote の `main` に新しいコミットがあり、git が追跡しているファイルに、ステージした変更だけがある
+      When Claude Code がセッションの開始で SessionStart のフックを起動する
+        """
+        {"hook_event_name": "SessionStart", "source": "startup", "cwd": "<リポジトリ>"}
+        """
+      Then ローカルの `main` の先頭のコミットが変化しない
+      Then フックの出力が `synced the branch with the remote` を含まない
+
+    @system-integration
     Scenario: remote に接続できないと、失敗の理由を標準エラーに出力し、終了コード 0 で終了する
       Given リポジトリの hooks の設定で、`git-sync` が true に設定されている
       Given `origin` の URL が存在しないリポジトリを指している

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, renameSync } from 'node:fs'
 import { isDeepStrictEqual } from 'node:util'
 import path from 'node:path'
 
@@ -88,11 +88,21 @@ Given('メインの worktree で、マージ済みの PR `acme\\/demo#21` のブ
 })
 
 Given('remote に接続できない', function (this: World) {
+  if (!hasDoubles(this)) {
+    const bare = path.join(sandboxOf(this).root, 'remotes', 'acme', 'demo.git')
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- 一時ディレクトリの remote
+    renameSync(bare, `${bare}.moved`)
+    return
+  }
   const stderr = 'fatal: \'acme/demo.git\' does not appear to be a git repository\nfatal: Could not read from remote repository.\n\nPlease make sure you have the correct access rights\nand the repository exists.\n'
   doublesOf(this).git.respond(sandboxOf(this).repositoryDirectory, { 'pull origin main': { stderr, status: 1 } })
 })
 
 Given('`.claude\\/worktrees\\/bold-oak` の worktree で、ブランチ `worktree-bold-oak` をチェックアウトしている', function (this: World) {
+  if (!hasDoubles(this)) {
+    addClaudeWorktree(this, 'bold-oak', 'worktree-bold-oak')
+    return
+  }
   const sandbox = createWithBranch(this)
   writeProjectConfig(sandbox)
   const directory = path.join(sandbox.repositoryDirectory, '.claude', 'worktrees', 'bold-oak')
@@ -109,6 +119,10 @@ Given('`.claude\\/worktrees\\/bold-oak` の worktree で、ブランチ `worktre
 
 Given('別の worktree で、マージ済みの PR `acme\\/demo#21` のブランチ `feat\\/demo\\/12` をチェックアウトしている', function (this: World) {
   const used = path.join(sandboxOf(this).root, 'elsewhere')
+  if (!hasDoubles(this)) {
+    git(sandboxOf(this), ['worktree', 'add', '-q', used, BRANCH])
+    return
+  }
   doublesOf(this).git.respond(worktreeOf(this), { [DELETE_BRANCH]: { stderr: `error: cannot delete branch '${BRANCH}' used by worktree at '${used}'\n`, status: 1 } })
 })
 

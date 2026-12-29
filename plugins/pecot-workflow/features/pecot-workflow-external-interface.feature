@@ -164,6 +164,17 @@ Feature: 外部インタフェース
           call session_show with directory: <absolute path of the target Git repository>
         """
 
+    @system-integration
+    Scenario: 直下に remote の無いリポジトリがあると、そのリポジトリのパスを候補に含める
+      Given セッションのディレクトリが Git リポジトリの外にある
+      And セッションのディレクトリの直下に、remote の無い Git リポジトリ `alpha` がある
+      When MCP のクライアントが `project_list` を `{}` で呼び出す
+        """
+        {"name": "project_list", "arguments": {}}
+        """
+      Then isError が true で、kind が session-directory-unresolved になる
+      And detail の候補の行が `Git repositories directly under <セッションのディレクトリ>: <alpha のパス>` になる
+
     @system
     Scenario: 直下のリポジトリに remote が無いと、候補をパスだけで返す
       Given セッションのディレクトリが Git リポジトリの外にある
