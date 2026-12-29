@@ -4,7 +4,9 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import process from 'node:process'
 
-import { After, setDefaultTimeout, setWorldConstructor, World } from '@cucumber/cucumber'
+import { After, Before, setDefaultTimeout, setWorldConstructor, World } from '@cucumber/cucumber'
+
+import { installFakeResponses, unexpectedFakeCalls } from '../../../workflow-core/tests/_helpers/fake-executables.js'
 
 export const REPO_ROOT = path.resolve(import.meta.dirname, '../../../..')
 
@@ -20,6 +22,8 @@ export interface CommandResult {
 export class RequirementsWorld extends World {
   // 一時のリポ（requirements の --root）か、Sphinx の作業のディレクトリ
   directory = ''
+  // システムテストで、git のテストダブルを配置するディレクトリ。空なら実物の git を使用する
+  fakeBin = ''
   command: CommandResult | undefined
   // 要件の JSON を読む Sphinx の設定の値と、作成した HTML の置き場
   requirementsJson = ''
@@ -78,8 +82,26 @@ export interface FakeRequirement {
 
 setWorldConstructor(RequirementsWorld)
 
+// 起動されたディレクトリの下のすべてのファイルを、追跡しているファイルとして答える。git と同じに、パスの順に 1 回ずつ出力する
+const LIST_FILES = `shift 3
+for spec; do
+  case "$spec" in
+    *'*'*) find . -type f -name "\${spec##*/}" -printf '%P\\0' ;;
+    *) [ ! -e "$spec" ] || find "$spec" -type f -print0 ;;
+  esac
+done | LC_ALL=C sort -zu`
+
+Before({ tags: '@system' }, function (this: RequirementsWorld) {
+  this.fakeBin = temporaryDirectory()
+  installFakeResponses(this.fakeBin, 'git', [{ pattern: '\'ls-files -z -- \'*', body: LIST_FILES }])
+})
+
 After(function (this: RequirementsWorld) {
   if (this.directory !== '') rmSync(this.directory, { recursive: true, force: true })
+  if (this.fakeBin === '') return
+  const unexpected = unexpectedFakeCalls(this.fakeBin, 'git')
+  rmSync(this.fakeBin, { recursive: true, force: true })
+  if (unexpected.length > 0) throw new Error(`git の呼び出しが想定と違います: ${unexpected.join(', ')}`)
 })
 
 export function temporaryDirectory(): string {
@@ -92,9 +114,14 @@ export function writeText(root: string, relative: string, text: string): void {
   writeFileSync(target, text)
 }
 
-// doc string のコマンドを、シェルを通さずに起動する。`KEY=value` の前置きは環境変数にし、`$NAME` は置き換える
-export function runDocumentString(documentString: string, variables: Readonly<Record<string, string>>, workingDirectory = REPO_ROOT): CommandResult {
-  const tokens = (documentString.match(/"[^"]*"|\S+/g) ?? []).map(token => token.replaceAll(/^"|"$/g, ''))
+// pnpm は外部のシステムなので、`pnpm exec tsx` は、tsx の loader を読み込む node の起動に置き換える
+const TSX_PREFIX = 'pnpm exec tsx '
+const TSX_LOADER = import.meta.resolve('tsx')
+
+// doc string のコマンドを、シェルを通さずに起動する。`KEY=value` の前置きは環境変数にし、`$NAME` は置き換える。bin は PATH の先頭に追加する
+export function runDocumentString(documentString: string, variables: Readonly<Record<string, string>>, workingDirectory = REPO_ROOT, bin = ''): CommandResult {
+  const line = documentString.startsWith(TSX_PREFIX) ? `node --import ${TSX_LOADER} ${documentString.slice(TSX_PREFIX.length)}` : documentString
+  const tokens = (line.match(/"[^"]*"|\S+/g) ?? []).map(token => token.replaceAll(/^"|"$/g, ''))
   const replaced = tokens.map(token => token.replaceAll(/\$([A-Z]+)/g, (whole, name: string) => variables[name] ?? whole))
   const environment: Record<string, string> = {}
   while (replaced[0] !== undefined && /^[A-Z_]+=/.test(replaced[0])) {
@@ -104,7 +131,8 @@ export function runDocumentString(documentString: string, variables: Readonly<Re
   const [command = '', ...arguments_] = replaced
   // nx が設定する FORCE_COLOR を渡さない。NO_COLOR と両方があると、Node.js が標準エラーに警告を出力する
   const inherited = Object.fromEntries(Object.entries(process.env).filter(([key]) => key !== 'FORCE_COLOR'))
-  const run = spawnSync(command, arguments_, { cwd: workingDirectory, env: { ...inherited, ...environment }, encoding: 'utf8' })
+  const searchPath = [bin, process.env['PATH'] ?? ''].filter(directory => directory !== '').join(path.delimiter)
+  const run = spawnSync(command, arguments_, { cwd: workingDirectory, env: { ...inherited, PATH: searchPath, ...environment }, encoding: 'utf8' })
   return { status: run.status, stdout: run.stdout, stderr: run.stderr }
 }
 

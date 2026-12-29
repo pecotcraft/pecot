@@ -22,7 +22,7 @@ Feature: 外部インタフェース
         """
       Then 何も出力せず、終了コードが 0 になる
 
-    @system-integration
+    @system
     Scenario: ソースに `libs/` のファイルを指定すると、そのファイルの環境変数も検査する
       Given `targets.json` のプラグインのソースに、`../../libs/core/src/*.ts` を指定している
       And git が追跡している `libs/core/src/auth.ts` が、定義書に記載の無い環境変数を読み取っている
@@ -46,7 +46,7 @@ Feature: 外部インタフェース
   @req-docs-site-external-interface-002
   Rule: `interface-spec validate` と `interface-spec links` は、検査できない場合は、成功と指摘のどちらにもせず、エラーとして終了する
 
-    @system-integration
+    @system
     Scenario: ソースにリポジトリの外部のファイルを指定すると、終了コード 2 で終了する
       Given `targets.json` のプラグインのソースに、`../../../outside/*.ts` を指定している
       When 開発者が `interface-spec validate --root <リポジトリ>` を実行する

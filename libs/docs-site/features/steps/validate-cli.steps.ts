@@ -25,9 +25,14 @@ const UNDEFINED_ID = 'PW-UNLISTED-99'
 const pluginSchema = z.object({ sources: z.array(z.string()), tests: z.array(z.string()) }).loose()
 const targetsSchema = z.object({ plugins: z.record(z.string(), pluginSchema) }).loose()
 
-export function git(root: string, arguments_: readonly string[]): void {
+function git(root: string, arguments_: readonly string[]): void {
   const run = spawnSync('git', arguments_, { cwd: root, encoding: 'utf8' })
   assert.equal(run.status, 0, run.stderr)
+}
+
+// リポジトリのファイルを git に追跡させる。git のテストダブルは、すべてのファイルを追跡していると答える
+export function track(world: RequirementsWorld): void {
+  if (world.fakeBin === '') git(world.directory, ['add', '--all'])
 }
 
 // 指摘の無いリポジトリを一時のディレクトリに写す。isTracked が true なら、git に追跡させる
@@ -35,7 +40,7 @@ export function copyValid(world: RequirementsWorld, isTracked: boolean, source =
   world.directory = temporaryDirectory()
   cpSync(source, world.directory, { recursive: true })
   writeDescriptions(world.directory)
-  if (!isTracked) return
+  if (!isTracked || world.fakeBin !== '') return
   git(world.directory, ['-c', 'advice.defaultBranchName=false', 'init', '--quiet'])
   git(world.directory, ['add', '--all'])
 }
@@ -48,7 +53,7 @@ export function addSourceGlob(world: RequirementsWorld, glob: string): void {
   assert.ok(plugin, `targets.json に ${PLUGIN} が無い`)
   plugin.sources.push(glob)
   writeText(world.directory, TARGETS, `${JSON.stringify(targets, undefined, 2)}\n`)
-  git(world.directory, ['add', '--all'])
+  track(world)
 }
 
 // targets.json のプラグインのテストに、glob を追加する。isTracked が true なら、変更を git に追跡させる
@@ -59,7 +64,7 @@ export function addTestGlob(world: RequirementsWorld, isTracked: boolean, glob =
   assert.ok(plugin, `targets.json に ${PLUGIN} が無い`)
   plugin.tests.push(glob)
   writeText(world.directory, TARGETS, `${JSON.stringify(targets, undefined, 2)}\n`)
-  if (isTracked) git(world.directory, ['add', '--all'])
+  if (isTracked) track(world)
 }
 
 function stderr(world: RequirementsWorld): string {
@@ -89,7 +94,7 @@ Given(literal('`targets.json` のプラグインのソースに、`../../libs/co
 
 Given(literal('git が追跡している `libs/core/src/auth.ts` が、定義書に記載の無い環境変数を読み取っている'), function (this: RequirementsWorld) {
   writeText(this.directory, LIBRARY_SOURCE, `export const value = process.env.${UNLISTED}\n`)
-  git(this.directory, ['add', '--all'])
+  track(this)
 })
 
 Given(literal('`targets.json` のプラグインのソースに、`../../../outside/*.ts` を指定している'), function (this: RequirementsWorld) {
@@ -117,19 +122,19 @@ Given(literal('git のリポジトリでないディレクトリに、`targets.j
 })
 
 When(literal('開発者が `interface-spec links --root <リポジトリ>` を実行する'), function (this: RequirementsWorld, documentString: string) {
-  this.command = runDocumentString(documentString, { FIXTURE: this.directory })
+  this.command = runDocumentString(documentString, { FIXTURE: this.directory }, REPO_ROOT, this.fakeBin)
 })
 
 When(literal('開発者が `interface-spec links --root <ディレクトリ>` を実行する'), function (this: RequirementsWorld, documentString: string) {
-  this.command = runDocumentString(documentString, { FIXTURE: this.directory })
+  this.command = runDocumentString(documentString, { FIXTURE: this.directory }, REPO_ROOT, this.fakeBin)
 })
 
 When(literal('開発者が `interface-spec validate --root <リポジトリ>` を実行する'), function (this: RequirementsWorld, documentString: string) {
-  this.command = runDocumentString(documentString, { FIXTURE: this.directory })
+  this.command = runDocumentString(documentString, { FIXTURE: this.directory }, REPO_ROOT, this.fakeBin)
 })
 
 When(literal('開発者が `interface-spec validate --root <ディレクトリ>` を実行する'), function (this: RequirementsWorld, documentString: string) {
-  this.command = runDocumentString(documentString, { FIXTURE: this.directory })
+  this.command = runDocumentString(documentString, { FIXTURE: this.directory }, REPO_ROOT, this.fakeBin)
 })
 
 Then(literal('何も出力せず、終了コードが 0 になる'), function (this: RequirementsWorld) {

@@ -4,7 +4,7 @@ import path from 'node:path'
 
 import { Given, Then } from '@cucumber/cucumber'
 
-import { addSourceGlob, addTestGlob, copyValid, git } from './validate-cli.steps.js'
+import { addSourceGlob, addTestGlob, copyValid, track } from './validate-cli.steps.js'
 import { literal, REPO_ROOT, writeText } from './world.js'
 import type { RequirementsWorld } from './world.js'
 
@@ -70,14 +70,14 @@ Given(literal('`targets.json` が、製品の `entries` に `partial` を指定�
 Given(literal('製品のソースが、`authored.yaml` に記載の無い環境変数を読み取っている'), function (this: RequirementsWorld) {
   addSourceGlob(this, 'cli/**/*.py')
   writeText(this.directory, 'plugins/pecot-workflow/cli/core/unlisted.py', 'import os\nx = os.environ["UNLISTED"]\n')
-  git(this.directory, ['add', '--all'])
+  track(this)
 })
 
 Given(literal('pecot-workflow のテスト `cli/tests/c.txt` が、インタフェース定義書にある ID `PW-ISSUE-CREATE-01` を記載している'), function (this: RequirementsWorld) {
   copyValid(this, true)
   addTestGlob(this, true, 'cli/tests/*.txt')
   writeText(this.directory, 'plugins/pecot-workflow/cli/tests/c.txt', 'PW-ISSUE-CREATE-01\n')
-  git(this.directory, ['add', '--all'])
+  track(this)
   assert.ok(readFileSync(path.join(this.directory, `${WORKFLOW}/authored.yaml`), 'utf8').includes('id: PW-ISSUE-CREATE-01\n'))
 })
 
@@ -105,13 +105,13 @@ Given(literal('`generated.json` と `authored.yaml` に、ツール `issue_quick
 Given(literal('`issue_quick.feature` の `Feature:` の下に、説明文が無い'), function (this: RequirementsWorld) {
   rmSync(path.join(this.directory, 'plugins/pecot-workflow/features/issue-quick.feature'))
   writeText(this.directory, 'plugins/pecot-workflow/features/issue_quick.feature', 'Feature: issue_quick\n')
-  git(this.directory, ['add', '--all'])
+  track(this)
 })
 
 Given(literal('`actions/workflows/` に、`pecot-sample.yml` がある'), function (this: RequirementsWorld) {
   copyValid(this, true)
   writeText(this.directory, 'actions/workflows/pecot-sample.yml', 'name: pecot-sample\n')
-  git(this.directory, ['add', '--all'])
+  track(this)
 })
 
 Given(literal('Feature の名前が `pecot-sample` の `.feature` が無い'), function (this: RequirementsWorld) {

@@ -4,7 +4,7 @@ import { Given, Then, When } from '@cucumber/cucumber'
 import { z } from 'zod'
 
 import { copyInterface, copyProject, copySkill, copyTargets, featureText, trackAll } from './fixture.js'
-import { literal, runDocumentString, temporaryDirectory, writeText } from './world.js'
+import { literal, REPO_ROOT, runDocumentString, temporaryDirectory, writeText } from './world.js'
 import type { RequirementsWorld } from './world.js'
 
 // project のディレクトリと、その .feature の Feature の名前
@@ -52,7 +52,7 @@ Given(literal('各 project の `features/` に、識別子のある Rule と、�
       { rule: '識別子の無い Rule' },
     ]))
   }
-  trackAll(this.directory)
+  if (this.fakeBin === '') trackAll(this.directory)
 })
 
 Given(literal('一時のリポの plugins/ の 2 つの Rule に、同じ `@req-a-003` がある'), function (this: RequirementsWorld) {
@@ -64,7 +64,7 @@ Given(literal('一時のリポの plugins/ の 2 つの Rule に、同じ `@req-
   writeText(this.directory, first, featureText('pecot-workflow', [{ tag: '@req-a-003', rule: '1 つ目' }]))
   writeText(this.directory, second, featureText('pecot-visual', [{ tag: '@req-a-003', rule: '2 つ目' }], ['  行をずらす説明']))
   this.tagLocations = [`${first}:3`, `${second}:4`]
-  trackAll(this.directory)
+  if (this.fakeBin === '') trackAll(this.directory)
 })
 
 Given(literal('一時のリポに、`issue_check` という MCP のツールとスキルがある。Feature が `issue_check` の Rule に `@req-a-001` がある'), function (this: RequirementsWorld) {
@@ -73,11 +73,11 @@ Given(literal('一時のリポに、`issue_check` という MCP のツールと�
   copyInterface(this.directory, 'pecot-workflow', ['issue_check'])
   copySkill(this.directory, 'pecot-workflow', 'issue_check')
   writeText(this.directory, 'plugins/pecot-workflow/features/a.feature', featureText('issue_check', [{ tag: '@req-a-001', rule: 'Issue を確かめる' }]))
-  trackAll(this.directory)
+  if (this.fakeBin === '') trackAll(this.directory)
 })
 
 When(literal('開発者が `interface-spec requirements --root <一時のリポ>` を実行する'), function (this: RequirementsWorld, documentString: string) {
-  this.command = runDocumentString(documentString, { FIXTURE: this.directory })
+  this.command = runDocumentString(documentString, { FIXTURE: this.directory }, REPO_ROOT, this.fakeBin)
 })
 
 Then(literal('4 つの project の識別子のある Rule だけが、JSON の配列で出力される'), function (this: RequirementsWorld) {

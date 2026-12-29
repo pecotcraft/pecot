@@ -4,6 +4,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
 import type { ScenarioRecord } from '../../src/domain/record.js'
+import { recordPath } from '../../src/domain/projects.js'
 import { writeScenarioRecord } from '../../src/infra/files.js'
 
 export const WORKFLOW_FEATURES = 'plugins/pecot-workflow/features'
@@ -46,6 +47,23 @@ export function blobOf(repository: string, content: string): string {
 }
 
 /**
+w-pr の .feature と SKILL.md を書く
+*/
+export function writeSkillFiles(repository: string): void {
+  write(path.join(repository, PR_FEATURE), PR_FEATURE_TEXT)
+  write(path.join(repository, PR_SKILL), 'w-pr のスキル\n')
+}
+
+/**
+w-pr の @eval の記録のファイルを、git を実行せずに書く。書いたパスを返す
+*/
+export function placeRecord(repository: string, record: ScenarioRecord): string {
+  const file = recordPath(PR_FEATURE, PR_SCENARIO, record.executed_at, record.commit)
+  write(path.join(repository, file), `${JSON.stringify({ schema: 3, feature: PR_FEATURE, scenario: PR_SCENARIO, ...record })}\n`)
+  return file
+}
+
+/**
 w-pr の .feature と SKILL.md を commit した main を持つ、一時の git のリポを作る
 */
 export function createSkillRepository(repository: string): void {
@@ -54,8 +72,7 @@ export function createSkillRepository(repository: string): void {
   git(repository, 'config', 'user.name', 'test')
   git(repository, 'config', 'user.email', 'test@example.com')
   git(repository, 'config', 'commit.gpgsign', 'false')
-  write(path.join(repository, PR_FEATURE), PR_FEATURE_TEXT)
-  write(path.join(repository, PR_SKILL), 'w-pr のスキル\n')
+  writeSkillFiles(repository)
   commitAll(repository, 'initial')
 }
 

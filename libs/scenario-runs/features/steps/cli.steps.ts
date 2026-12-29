@@ -5,20 +5,28 @@ import path from 'node:path'
 
 import { After, Given, Then, When } from '@cucumber/cucumber'
 
-import { main } from '../../src/cli.js'
+import { printNul } from '../../../workflow-core/tests/_helpers/fake-executables.js'
 import type { ScenarioRecord } from '../../src/domain/record.js'
 import { readRunRecords, writeScenarioRecord } from '../../src/infra/files.js'
-import { AT_10, AT_11, blobOf, commitAll, commitRecord, createSkillRepository, evalRunRecord, git, PR_FEATURE, PR_SCENARIO, PR_SKILL, WORKFLOW_FEATURES, write } from './run-records.js'
+import { AT_10, AT_11, blobOf, commitAll, commitRecord, createSkillRepository, evalRunRecord, git, placeRecord, PR_FEATURE, PR_SCENARIO, PR_SKILL, WORKFLOW_FEATURES, write, writeSkillFiles } from './run-records.js'
+import { installGit, runDeveloperCommand } from './world.js'
 import type { FeatureRunWorld } from './world.js'
 
 const SKILL_TEXT = 'w-pr のスキル\n'
 const REMOVED_SCENARIO = '.feature から削除したシナリオ'
 const ASSERT_SCENARIO = 'eval でないシナリオ'
+const AFTER_MERGE = 'plugins/pecot-workflow/skills/w-pr/references/after-merge.md'
+// git のテストダブルが答える SHA
+const COMMIT = 'c'.repeat(40)
+const SKILL_BLOB = 'a'.repeat(40)
+const OTHER_BLOB = 'b'.repeat(40)
 
 interface CliState {
   repository: string
   outside?: string
   deleted: string[]
+  // 実行の時から、記録のファイルのパス
+  readonly placed: Map<number, string>
 }
 
 const states = new WeakMap<FeatureRunWorld, CliState>()
@@ -26,7 +34,7 @@ const states = new WeakMap<FeatureRunWorld, CliState>()
 function stateOf(world: FeatureRunWorld): CliState {
   const found = states.get(world)
   if (found !== undefined) return found
-  const created: CliState = { repository: path.join(world.runDirectory, 'cli-repository'), deleted: [] }
+  const created: CliState = { repository: path.join(world.runDirectory, 'cli-repository'), deleted: [], placed: new Map() }
   states.set(world, created)
   return created
 }
@@ -35,6 +43,15 @@ function stateOf(world: FeatureRunWorld): CliState {
 function skillRepository(world: FeatureRunWorld): string {
   const { repository } = stateOf(world)
   createSkillRepository(repository)
+  world.commandDirectory = repository
+  return repository
+}
+
+// w-pr の eval のシナリオと SKILL.md を持つディレクトリ。git はテストダブルに置き換える
+function skillDirectory(world: FeatureRunWorld, responses: Parameters<typeof installGit>[1] = []): string {
+  const { repository } = stateOf(world)
+  writeSkillFiles(repository)
+  installGit(world, responses)
   world.commandDirectory = repository
   return repository
 }
@@ -80,16 +97,16 @@ Given('開発者が、git のリポジトリの外のディレクトリにいる
 Given('開発者が、git のリポジトリの中のディレクトリにいる', function (this: FeatureRunWorld) {
   const { repository } = stateOf(this)
   mkdirSync(repository, { recursive: true })
-  git(repository, 'init', '--quiet', '--initial-branch=main')
+  installGit(this)
   this.commandDirectory = repository
 })
 
 Given('開発者が、eval のシナリオを 1 つ持つ git のリポジトリの中のディレクトリにいる', function (this: FeatureRunWorld) {
-  skillRepository(this)
+  skillDirectory(this)
 })
 
 Given('一時のリポジトリに、実行の記録の無い w-pr の eval のシナリオがある', function (this: FeatureRunWorld) {
-  skillRepository(this)
+  skillDirectory(this)
 })
 
 Given('一時のリポジトリの w-pr の eval に実行の記録があり、記録の後に、読み込まれた SKILL.md を変更している', function (this: FeatureRunWorld) {
@@ -100,8 +117,8 @@ Given('一時のリポジトリの w-pr の eval に実行の記録があり、�
 })
 
 Given('一時のリポジトリの w-pr の eval に、読み込まれたファイルを不明と記載した記録が 1 つある', function (this: FeatureRunWorld) {
-  const repository = skillRepository(this)
-  commitRecord(repository, { ...evalRunRecord({ commit: head(repository), executedAt: AT_10 }), read_files: { known: false, files: [] } })
+  const repository = skillDirectory(this)
+  placeRecord(repository, { ...evalRunRecord({ commit: COMMIT, executedAt: AT_10 }), read_files: { known: false, files: [] } })
 })
 
 Given('一時のリポジトリの w-pr の eval に記録が 2 つあり、10 時の記録は現在のファイルと一致し、11 時の記録は現在の SKILL.md と一致しない', function (this: FeatureRunWorld) {
@@ -111,15 +128,38 @@ Given('一時のリポジトリの w-pr の eval に記録が 2 つあり、10 �
 })
 
 Given('一時のリポジトリに、実行の記録の無い w-pr の eval のシナリオと、eval でない @system のシナリオがある', function (this: FeatureRunWorld) {
-  const repository = skillRepository(this)
+  const repository = skillDirectory(this)
   write(path.join(repository, WORKFLOW_FEATURES, 'w-help.feature'), ['Feature: w-help', '', '  @system', `  Scenario: ${ASSERT_SCENARIO}`, '    Given 前提がある', ''].join('\n'))
-  commitAll(repository, 'assert scenario')
 })
 
-Given(/^一時のリポジトリに、w-pr の eval の記録が 1 つと、`\.feature` から削除したシナリオの記録が 2 つある$/u, function (this: FeatureRunWorld) {
+Given('リポジトリに、SKILL.md と `references\\/after-merge.md` を読み込んだ w-pr の eval の記録がある', function (this: FeatureRunWorld) {
+  const repository = skillDirectory(this, [{ pattern: '\'hash-object --stdin-paths\'', body: `[ "$(cat)" = '${PR_SKILL}' ] || exit 1\necho ${SKILL_BLOB}` }])
+  write(path.join(repository, AFTER_MERGE), 'マージ後の手順\n')
+  placeRecord(repository, evalRunRecord({ commit: COMMIT, executedAt: AT_10, files: [{ path: PR_SKILL, blob: SKILL_BLOB }, { path: AFTER_MERGE, blob: OTHER_BLOB }] }))
+})
+
+Given('記録の後に、開発者が `references\\/after-merge.md` を削除した', function (this: FeatureRunWorld) {
+  rmSync(path.join(stateOf(this).repository, AFTER_MERGE))
+})
+
+Given(/^リポジトリに、コミットされた SKILL\.md と一致(する|しない)、w-pr の eval の (\d+) 時の記録がある$/u, function (this: FeatureRunWorld, match: string, hour: number) {
+  const state = stateOf(this)
+  if (state.placed.size === 0) {
+    const entries = [[PR_FEATURE, OTHER_BLOB], [PR_SKILL, SKILL_BLOB]].map(([file, blob]) => `100644 blob ${String(blob)}\t${String(file)}`)
+    skillDirectory(this, [{ pattern: '\'ls-tree -r -z HEAD\'', body: printNul(entries) }])
+  }
+  const executedAt = hour === 10 ? AT_10 : AT_11
+  state.placed.set(hour, placeRecord(state.repository, evalRunRecord({ commit: COMMIT, executedAt, files: [{ path: PR_SKILL, blob: match === 'する' ? SKILL_BLOB : OTHER_BLOB }] })))
+})
+
+Given(/^リポジトリに、`\.feature` にある w-pr の eval の記録が 1 つある$/u, function (this: FeatureRunWorld) {
   const repository = skillRepository(this)
   commitRecord(repository, skillRecord(repository, AT_10, SKILL_TEXT))
+})
+
+Given(/^リポジトリに、`\.feature` から削除したシナリオの記録が 2 つある$/u, function (this: FeatureRunWorld) {
   const state = stateOf(this)
+  const { repository } = state
   for (const executedAt of [AT_10, AT_11]) {
     state.deleted.push(writeScenarioRecord(repository, PR_FEATURE, REMOVED_SCENARIO, skillRecord(repository, executedAt, SKILL_TEXT)))
     commitAll(repository, `removed ${executedAt}`)
@@ -127,23 +167,9 @@ Given(/^一時のリポジトリに、w-pr の eval の記録が 1 つと、`\.f
 })
 
 When('開発者が次のコマンドを、一時のリポジトリで実行する', function (this: FeatureRunWorld, command: string) {
-  const [name, ...arguments_] = command.trim().split(/\s+/u)
-  if (name !== 'scenario-runs') throw new Error(`scenario-runs のコマンドではありません: ${command}`)
-  const stdout: string[] = []
-  const stderr: string[] = []
-  this.exitCode = main(arguments_, {
-    cwd: stateOf(this).repository,
-    stdout: (text) => {
-      stdout.push(text)
-    },
-    stderr: (text) => {
-      stderr.push(text)
-    },
-  })
-  this.stdout = stdout.join('')
-  this.stderr = stderr.join('')
-  this.output = `${this.stdout}${this.stderr}`
-  this.attach(this.output, { mediaType: 'text/plain', fileName: 'コマンドの出力' })
+  const line = command.trim()
+  if (!line.startsWith('scenario-runs ')) throw new Error(`scenario-runs のコマンドではありません: ${command}`)
+  runDeveloperCommand(this, line.replace('scenario-runs', 'node "$SCENARIO_RUNS"'), stateOf(this).repository)
 })
 
 Then('標準出力には何も出力されない', function (this: FeatureRunWorld) {
@@ -163,7 +189,8 @@ Then('標準出力は JSON として読み取れる', function (this: FeatureRun
   if (!Array.isArray(parsed) || parsed.length !== 1) throw new Error(`シナリオの 1 件の一覧ではありません:\n${this.stdout}`)
 })
 
-Then(/^出力に、w-pr の eval が理由 `([\w-]+)` で含まれる$/u, function (this: FeatureRunWorld, reason: string) {
+Then(/^(?:出力に、w-pr の eval が理由 `([\w-]+)` で含まれる|w-pr の eval が、理由 `([\w-]+)` とともに出力される)$/u, function (this: FeatureRunWorld, included: string | undefined, printed: string | undefined) {
+  const reason = included ?? printed ?? ''
   const found = selected(this)
   if (JSON.stringify(found.map(entry => [entry.name, entry.reason])) !== JSON.stringify([[PR_SCENARIO, reason]])) throw new Error(`出力が違います:\n${this.stdout}`)
 })
@@ -177,13 +204,20 @@ Then('出力に、eval でないシナリオは含まれない', function (this:
   if (JSON.stringify(names) !== JSON.stringify([PR_SCENARIO])) throw new Error(`出力が違います:\n${this.stdout}`)
 })
 
-Then(/^`\.feature` から削除したシナリオの記録の 2 つが削除される$/u, function (this: FeatureRunWorld) {
+Then(/^`\.feature` から削除したシナリオの記録が、2 つとも削除される$/u, function (this: FeatureRunWorld) {
   const state = stateOf(this)
   const remaining = state.deleted.filter(file => existsSync(path.join(state.repository, file)))
   if (this.exitCode !== 0 || state.deleted.length !== 2 || remaining.length > 0) throw new Error(`削除されていない記録があります: ${remaining.join(', ')}\n${this.output}`)
 })
 
-Then('w-pr の eval の記録は残る', function (this: FeatureRunWorld) {
+Then('w-pr の eval の記録が削除されない', function (this: FeatureRunWorld) {
   const names = readRunRecords(stateOf(this).repository, PR_FEATURE).map(found => found.record.scenario)
   if (JSON.stringify(names) !== JSON.stringify([PR_SCENARIO])) throw new Error(`残った記録が違います: ${JSON.stringify(names)}`)
+})
+
+Then(/^(\d+) 時の記録が削除され(る|ない)$/u, function (this: FeatureRunWorld, hour: number, expected: string) {
+  const { repository, placed } = stateOf(this)
+  const file = placed.get(hour)
+  if (file === undefined || this.exitCode !== 0) throw new Error(`コマンドが失敗したか、${String(hour)} 時の記録がありません:\n${this.output}`)
+  if ((expected === 'ない') !== existsSync(path.join(repository, file))) throw new Error(`${String(hour)} 時の記録が${expected === 'ない' ? '削除されました' : '残っています'}:\n${this.output}`)
 })

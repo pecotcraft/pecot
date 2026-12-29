@@ -94,10 +94,10 @@
         "build"
       ],
       "metadata": {
-        "description": "commit した actions/<処理>/dist が、source から build し直したものと同じかを確かめる。違えば build して commit し直す。build は dist を消してから作るので、古い dist も消えたファイルとして出る。"
+        "description": "commit した actions/<処理>/dist が、source から build し直したものと同じかを確かめる。違えば、違うファイルのパスをすべて出力して失敗する。build して commit し直す。build は dist を消してから作るので、古い dist も消えたファイルとして出る。"
       },
       "options": {
-        "command": "git diff --exit-code --stat -- ':(glob)actions/*/dist/**' && untracked=$(git ls-files --others --exclude-standard -- ':(glob)actions/*/dist/**') && { [ -z \"$untracked\" ] || { echo \"untracked: $untracked\"; exit 1; }; }",
+        "command": "changed=0; git diff --exit-code --name-status -- ':(glob)actions/*/dist/**' || changed=$?; untracked=$(git ls-files --others --exclude-standard -- ':(glob)actions/*/dist/**') || exit; [ -z \"$untracked\" ] || printf 'untracked:\\n%s\\n' \"$untracked\"; [ \"$changed\" -eq 0 ] && [ -z \"$untracked\" ]",
         "cwd": "{workspaceRoot}"
       }
     },
