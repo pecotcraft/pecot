@@ -319,17 +319,15 @@ describe('PreToolUse の matcher と PostToolUse', () => {
 })
 
 // 残すフックの一覧（spec 025 の research.md R1）。
-const REGISTERED_SCRIPTS = ['pre-tool-use-bash.sh', 'pre-tool-use-skill.sh', 'session-start.sh', 'user-prompt-submit-title.sh', 'user-prompt-submit.sh']
+const REGISTERED_SCRIPTS = ['pre-tool-use-bash.sh', 'pre-tool-use-skill.sh', 'session-start.sh', 'user-prompt-submit.sh']
 const CONFIG_KEYS = [
   'claude-bash-guards',
   'gh-issue-create-check',
   'gh-pr-create-check',
   'gh-stack-check',
-  'git-no-verify-check',
   'git-sync',
   'reviewer-clone-allow',
   'session-start-common',
-  'session-title',
   'tmp-path-warner',
 ]
 

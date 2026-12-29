@@ -1,7 +1,7 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのはケースの一時ディレクトリ配下のみ */
 // config-dispatcher.sh のテスト。pecot_hook_enabled の判定、hooks-config.json による無効化、PLUGIN_HOOKS 解決を検証する。
 // pecot_hook_enabled は source が要る関数なので、bash -c で source してから呼ぶ。
-import { chmodSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { describe, expect, it } from 'vitest'
@@ -22,6 +22,53 @@ function hookEnabled(hookCase: HookCase, defaultValue: string): RunResult {
 }
 
 describe('pecot_hook_enabled', () => {
+  it('対象のリポジトリが複数あるとき、有効なリポジトリだけを選ぶ', async () => {
+    await explains('`pecot_hook_enabled` の判定のテストです。対象のリポジトリが 3 つあり、設定の値が `true`・`false`・無しの場合に、有効と判定し、有効なリポジトリだけを `PECOT_HOOK_ENABLED_ROOTS` に入れることを確認します。')
+    const { hookCase, roots } = givenStepSync('設定の値が true・false・無しのリポジトリがある', () => {
+      const hookCase = createHookCase()
+      const contents = Object.entries({ on: '{"test-hook": true}', off: '{"test-hook": false}', none: '{}' })
+      const roots = contents.map(([name, content]) => {
+        const root = path.join(hookCase.temporaryPath, name)
+        mkdirSync(path.join(root, '.pecot', 'config'), { recursive: true })
+        writeFileSync(path.join(root, '.pecot', 'config', 'hooks-config.json'), content)
+        return root
+      })
+      return { hookCase, roots }
+    })
+    const results = whenStepSync('既定値を true と false にして pecot_hook_enabled を呼ぶ', () => ['true', 'false'].map(defaultValue => runShell(
+      hookCase,
+      'source "$1"; pecot_hook_enabled test-hook "$2" && printf "%s" "$PECOT_HOOK_ENABLED_ROOTS"',
+      [DISPATCHER, defaultValue],
+      { env: { PECOT_PROJECT_ROOTS: roots.join('\n'), PECOT_HOOKS_CONFIG_PATH: undefined } },
+    )))
+    thenStepSync('有効なリポジトリだけが選ばれている', () => {
+      expect(results.map(result => result.exitCode)).toEqual([0, 0])
+      expect(results.map(result => result.stdout.split('\n'))).toEqual([[roots[0], roots[2]], [roots[0]]])
+    })
+  })
+
+  it('対象のリポジトリのすべてで無効のとき、無効を返す', async () => {
+    await explains('`pecot_hook_enabled` の判定のテストです。対象の 2 つのリポジトリのどちらも設定の値が `false` の場合に、無効（終了コードが 0 以外）と判定することを確認します。')
+    const { hookCase, roots } = givenStepSync('設定の値が false のリポジトリが 2 つある', () => {
+      const hookCase = createHookCase()
+      const roots = ['a', 'b'].map(name => path.join(hookCase.temporaryPath, name))
+      for (const root of roots) {
+        mkdirSync(path.join(root, '.pecot', 'config'), { recursive: true })
+        writeFileSync(path.join(root, '.pecot', 'config', 'hooks-config.json'), '{"test-hook": false}')
+      }
+      return { hookCase, roots }
+    })
+    const result = whenStepSync('pecot_hook_enabled を呼ぶ', () => runShell(
+      hookCase,
+      'source "$1"; pecot_hook_enabled test-hook true',
+      [DISPATCHER],
+      { env: { PECOT_PROJECT_ROOTS: roots.join('\n'), PECOT_HOOKS_CONFIG_PATH: undefined } },
+    ))
+    thenStepSync('無効を返す', () => {
+      expect(result.exitCode).not.toBe(0)
+    })
+  })
+
   it('設定が false のとき、無効を返す', async () => {
     await explains('`pecot_hook_enabled` の判定のテストです。設定ファイルで対象のキーが `false` の場合に、無効（終了コードが 0 以外）と判定することを確認します。')
     const hookCase = givenStepSync('test-hook を false にした設定のファイルがある', () => {

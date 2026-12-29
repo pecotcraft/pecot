@@ -223,6 +223,27 @@
           "text"
         ]
       }
+    },
+    {
+      "name": "rename_thread",
+      "description": "Set a thread's title, which is the name the user sees in lists of all their threads.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "thread_id": {
+            "type": "string",
+            "description": "The thread's id (cmsg_...), from list_threads."
+          },
+          "title": {
+            "type": "string",
+            "description": "The thread's new title."
+          }
+        },
+        "required": [
+          "thread_id",
+          "title"
+        ]
+      }
     }
   ]
 }

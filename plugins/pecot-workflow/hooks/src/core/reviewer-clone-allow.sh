@@ -1,14 +1,7 @@
 #!/bin/bash
-# レビューの定型 clone の自動許可判定。
-#
-# HOOK_COMMAND が、次のコマンドに厳密一致する場合のみ exit 10 を返す。
-# 対象は「.pecot/work/<数字>/reviewer/<名前> を clone 先とする単一の git clone コマンド」。
-# exit 10 は allow 判定で、stdout に理由を出す。
-# それ以外は exit 0（判定なし。通常の許可フローに委ねる）。
-# HOOK_COMMAND が未設定・空文字の場合は exit 2 + stderr（他コアガードと同一契約）。
-#
-# 呼び出し元（adapters）は、既存 deny ガードをすべて通過した後でだけ、本判定を呼ぶ。
-# deny/ask が allow より常に優先される不変条件を維持するため。
+# 計画のレビュー用の git clone を自動で許可する。
+# HOOK_COMMAND が、対象のリポジトリの .pecot/work/<数字>/reviewer/<名前> に保存する単一の git clone なら、exit 10 と理由を返す。
+# ほかは exit 0（判定なし）にする
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/config-dispatcher.sh"
@@ -20,35 +13,12 @@ if [ -z "$CMD" ]; then
     exit 2
 fi
 
-# 連結・展開・リダイレクト・パス遡上のいずれかを含むコマンドは対象外。
+# 連結・展開・リダイレクト・パスの遡上を含むコマンドは対象外
 case "$CMD" in
-    *';'* | *'&'* | *'|'* | *'$'* | *'`'* | *'>'* | *'<'* | *'..'*) exit 0 ;;
-esac
-case "$CMD" in
-    *$'\n'*) exit 0 ;;
+    *';'* | *'&'* | *'|'* | *'$'* | *'`'* | *'>'* | *'<'* | *'..'* | *$'\n'*) exit 0 ;;
 esac
 
-# 許可 envelope は次のとおり。
-#   git clone [--オプション]... <URL> <DEST>。
-#
-# オプションは、既知安全オプションの明示 allowlist のみ許容する。
-# 未知オプションは allowlist 外になる。
-# 危険オプションの例は、--upload-pack / --template / --separate-git-dir / --recurse-submodules 等。
-# allowlist 外のコマンドは envelope 不一致となり、exit 0 へ進む。
-# 許容するオプションは次の 4 種。
-#   --depth=<数字> | --depth <数字>。
-#   --branch=<値> | --branch <値>。
-#   --filter=<値> | --filter <値>。
-#   --single-branch / --no-tags / --quiet（値なしフラグ）。
-#
-# URL は https:// または git@ 形式のみ。
-#
-# DEST は次のいずれかの形のみ許容する（末尾 / 可）。
-#   .pecot/work/<数字>/reviewer/<名前>（相対）。
-#   ./.pecot/work/<数字>/reviewer/<名前>（./ 前置）。
-#   <HOOK_WORKING_DIR>/.pecot/work/<数字>/reviewer/<名前>（プロジェクト内絶対パス）。
-# HOOK_WORKING_DIR はプレフィックス文字列比較（quoted変数）で剥がしてから、残りを相対パス regex で検証する。
-# 正規表現へパスを直接埋め込まない。
+# --upload-pack や --template などで任意のコマンドを実行できるので、許可するオプションだけを列挙する
 OPT_DEPTH='--depth(=[0-9]+|[[:space:]]+[0-9]+)'
 OPT_BRANCH='--branch(=[A-Za-z0-9._/-]+|[[:space:]]+[A-Za-z0-9._/-]+)'
 OPT_FILTER='--filter(=[A-Za-z0-9:._/-]+|[[:space:]]+[A-Za-z0-9:._/-]+)'
@@ -59,20 +29,22 @@ URL='(https://[A-Za-z0-9._/:%-]+|git@[A-Za-z0-9._-]+:[A-Za-z0-9._/-]+)'
 DEST_BODY='\.pecot/work/[0-9]+/reviewer/[A-Za-z0-9][A-Za-z0-9._-]*/?'
 
 PREFIX_RE="^[[:space:]]*git[[:space:]]+clone[[:space:]]+${OPT}${URL}[[:space:]]+"
-if [[ "$CMD" =~ $PREFIX_RE ]]; then
-    dest_raw="${CMD:${#BASH_REMATCH[0]}}"
+[[ "$CMD" =~ $PREFIX_RE ]] || exit 0
+DEST="${CMD:${#BASH_REMATCH[0]}}"
 
-    rel_dest="$dest_raw"
-    if [ -n "${HOOK_WORKING_DIR:-}" ] && [[ "$dest_raw" == "$HOOK_WORKING_DIR"/* ]]; then
-        rel_dest="${dest_raw#"$HOOK_WORKING_DIR"/}"
-    elif [[ "$dest_raw" == ./* ]]; then
-        rel_dest="${dest_raw#./}"
-    fi
+# 相対パスは、コマンドを実行するディレクトリを起点にする
+if [[ "$DEST" != /* ]]; then
+    WORKING_DIR=$(cd "${PECOT_HOOK_CWD:-$PWD}" 2>/dev/null && pwd -P) || exit 0
+    DEST="${WORKING_DIR}/${DEST#./}"
+fi
 
-    if [[ "$rel_dest" =~ ^${DEST_BODY}[[:space:]]*$ ]]; then
+# パスを正規表現に埋め込まないよう、対象のリポジトリのパスは文字列として比べる
+while IFS= read -r root; do
+    [ -n "$root" ] && [[ "$DEST" == "$root"/* ]] || continue
+    if [[ "${DEST#"$root"/}" =~ ^${DEST_BODY}[[:space:]]*$ ]]; then
         hook_message note "reviewer-clone-allow: allowed automatically because this is a standard git clone into .pecot/work/<Issue number>/reviewer/"
         exit 10
     fi
-fi
+done <<< "$PECOT_HOOK_ENABLED_ROOTS"
 
 exit 0

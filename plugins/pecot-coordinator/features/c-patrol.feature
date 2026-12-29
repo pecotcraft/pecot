@@ -72,3 +72,6 @@ Feature: c-patrol
 
   @req-c-patrol-005
   Rule: PR のマージを知らされると、c-patrol は次の巡回を待たずにヘルスチェックを行い、担当していたスレッドが作業中でも完了でもなければ resolve する
+
+  @req-c-patrol-006
+  Rule: c-patrol は、PR のマージを知らされると、Issue の番号が名前に無い作業中のスレッドの名前を `#<Issue の番号> <作業の目的>` に変更する

@@ -1,12 +1,6 @@
 #!/usr/bin/env bash
-# .pecot/.gitignore を生成する。中身の定義はこのスクリプトを単一の出所とする。
-#
-# 中身は許可の一覧で、`*` で全部を除外し、追跡する設定だけを `!` で戻す。
-# 追跡している .pecot/.gitignore は書き換えない（無関係のブランチに差が出るため）。
-# 書くのは、ファイルが無いか追跡していないときだけ。git 外・git 不在は追跡なしとして書く。
-#
-# 使い方: pecot-gitignore-ensure.sh [--print]
-#   --print  書かずに定義を標準出力へ出す（CLAUDE_PROJECT_DIR は不要）。
+# .pecot/.gitignore を作成する。git が追跡しているファイルは、無関係のブランチに差が出るので書き換えない。
+# 使い方: pecot-gitignore-ensure.sh [--print]。--print は、書かずに定義を標準出力に出力する
 set -euo pipefail
 
 _print_definition() {
@@ -15,6 +9,7 @@ _print_definition() {
 *
 !/config/
 /config/*
+!/config/hooks-config.json
 !/config/projects/
 /config/projects/*
 !/config/projects/*.json
