@@ -171,3 +171,56 @@ Feature: slide_dev
       Then 結果の `isError` が `true`、`kind` が `dev-server-timeout` になる
       And 起動の途中のプレビューは停止する
       And 結果の `detail` に、`setup/` の設定を確認してから `slide_dev` を呼び出すことが記載される
+
+  @req-slide_dev-006
+  Rule: slide_dev は、プレビューが起動している間、ほかの端末から IP アドレスで接続されると、スライドを表示する
+
+    @system-integration
+    Scenario: `http://192.0.2.10:4000/1` を開くと、見出し「発表タイトル」を表示する
+      Given IP アドレスが `192.0.2.10` の端末で、Slidev のプロジェクト `/work/talk` のプレビューがポート 4000 で起動している
+      And 1 枚目のスライドに、見出し「発表タイトル」がある
+      When 利用者がほかの端末のブラウザで次の URL を開く
+        """
+        http://192.0.2.10:4000/1
+        """
+      Then 見出し「発表タイトル」が表示される
+
+  @req-slide_dev-007
+  Rule: slide_dev は、プレビューが起動している間、ほかの端末から IP アドレスで発表者用の画面に接続されると、パスワードを要求せずに、発表者用の画面を表示する
+
+    @system-integration
+    Scenario: `http://192.0.2.10:4000/presenter/1` を開くと、見出し「発表タイトル」と「章の見出し」を表示する
+      Given IP アドレスが `192.0.2.10` の端末で、Slidev のプロジェクト `/work/talk` のプレビューがポート 4000 で起動している
+      And 1 枚目のスライドに見出し「発表タイトル」があり、2 枚目のスライドに見出し「章の見出し」がある
+      When 利用者がほかの端末のブラウザで次の URL を開く
+        """
+        http://192.0.2.10:4000/presenter/1
+        """
+      Then 1 枚目のスライドの見出し「発表タイトル」が表示される
+      And 次のスライドの見出し「章の見出し」が表示される
+
+  @req-slide_dev-008
+  Rule: slide_dev は、プレビューが起動している間、スライドのファイルが編集されると、編集の内容をプレビューに反映する
+
+    @system-integration
+    Scenario: 表紙の `heading` を「編集後の題名」に変更すると、開いているプレビューの見出しが「編集後の題名」になる
+      Given Slidev のプロジェクト `/work/talk` のプレビューがポート 4000 で起動している
+      And 利用者がブラウザで 1 枚目のスライドを開いている
+      When エージェントが `/work/talk/pages/cover.md` の `heading` を次の値に変更する
+        """
+        編集後の題名
+        """
+      Then 利用者が再読み込みの操作をしなくても、1 枚目のスライドの見出しが「編集後の題名」になる
+
+  @req-slide_dev-009
+  Rule: slide_dev の説明は、プレビューをほかの端末から開く方法と、ほかの端末から実行できる操作を記載する
+
+    @system
+    Scenario: ツールの一覧を取得すると、slide_dev の説明に、IP アドレスの URL と、パスワード無しで実行できる操作の記載がある
+      Given クライアントが pecot-visual の MCP サーバに接続している
+      When クライアントが `tools/list` を呼び出す
+        """
+        {"method": "tools/list"}
+        """
+      Then `slide_dev` の説明に、ほかの端末から `http://<IP アドレス>:<port>` で開けることの記載がある
+      And `slide_dev` の説明に、パスワード無しで、発表者用の画面を開けることと、スライドのファイルを変更できることの記載がある
