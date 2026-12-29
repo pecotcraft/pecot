@@ -242,7 +242,6 @@ function workingTreeTemplate(name: string, sha: string): string {
   const pinned = source.replaceAll(/(pecotcraft\/pecot\/actions\/[\w-]+)@pecot-actions\/v[\d.]+/g, (_match, action: string) => `${action}@${sha}`)
   // handoff は pecot の action を呼ばず、プラグインだけを作業ツリーから読む
   if (pinned === source && name !== 'pecot-handoff') throw new Error(`${name}.yml に、版の付いた pecot の action の行がありません`)
-  if (name === 'pecot-board-sync') return pinned.replace(/token: \$\{\{ steps\.app-token.*$/m, 'token: invalid')
   if (name === 'pecot-review') return useWorkingTreeMarketplace(pinned, 'Review', sha)
   if (name === 'pecot-handoff') return useWorkingTreeMarketplace(pinned, 'Hand off', sha)
   return pinned
