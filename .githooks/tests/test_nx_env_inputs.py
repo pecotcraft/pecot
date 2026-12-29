@@ -134,9 +134,7 @@ _EXEMPT: dict[str, str] = {
     "FAKE_PNPM_CALLS": "dev-install-lib.bats が export し、heredoc で書く pnpm のテストダブルが実行時に読む。外の値は読まれない",
     "FAKE_PNPM_CWD": "FAKE_PNPM_CALLS と同じ",
     "FAKE_PNPM_RC": "dev-install-lib.bats が失敗の @test でだけ export する pnpm のテストダブルの終了コード。外の値は読まれない",
-    "GH_STUB_DIR": "release テストが export し、heredoc で書く gh スタブが実行時に読む。外の値は読まれない",
     "GH_STUB_LOG": "release テストが export し、gh スタブが呼び出しを記録する先。外の値は読まれない",
-    "GH_STUB_NO_RELEASE": "release テストが env に渡す gh スタブの失敗注入。外の値は読まれない",
     "GH_VIEW_RC": "release テストが env に渡す gh スタブの終了コード。外の値は読まれない",
     # --- #1230 プラグインのデータ置き場 ---
     "GITHUB_RUN_ID": (

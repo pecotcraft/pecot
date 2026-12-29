@@ -1,14 +1,14 @@
 # npm の永続キャッシュ opt-in（PECOT_RELEASE_TEST_NPM_CACHE）の検証 (#352)。
-# publish が npm に渡す --cache と --prefer-offline を、npm スタブで記録して確かめる。
-# cli の dist が build 済みであることが前提。
+# publish が npm に渡す --cache と --prefer-offline を、npm のスタブで記録して確かめる。git と npm pack はテストダブルに替える。cli/dist の build が前提。
 # @test は並べて動く。各 @test が要る env を自分で置き、スタブのログは @test ごとの一時ディレクトリに置く。
 
 SCRIPT_DIR="$BATS_TEST_DIRNAME"
 RELEASE_DIR="$(cd "$SCRIPT_DIR/../../bin" && pwd)"
-REPO_ROOT="$(cd "$RELEASE_DIR/../../../.." && pwd)"
+REPO_ROOT="$(cd "$RELEASE_DIR/../../../.." && pwd -P)"
 WORKFLOW_ROOT="$REPO_ROOT/plugins/pecot-workflow"
 PUBLISH="$RELEASE_DIR/publish-mcp-dist.sh"
 . "$REPO_ROOT/libs/ci/tests/audit-record-helper.bash"
+. "$REPO_ROOT/libs/ci/tests/mcp-publish-doubles.bash"
 
 setup_file() {
     # git hook から起動されたときの GIT_DIR 等で、被テストスクリプトの `git -C` が呼び出し元リポを巻き込まないよう捨てる。
@@ -26,11 +26,11 @@ setup_file() {
     fi
 
     # npm スタブ。呼び出しごとに「<サブコマンド> cache=<> prefer_offline=<> offline=<> cwd=<>」を記録する。
-    # 値は CLI フラグから取り、無ければ unset と書く。
-    # pack は本物の npm（PATH を替える前の絶対パス）へそのまま渡す。
+    # 値は CLI フラグから取り、無ければ unset と書く。pack は npm のテストダブルへそのまま渡す。
+    use_mcp_publish_doubles "$BATS_FILE_TMPDIR/doubles" "$REPO_ROOT/libs/workflow-core"
+    respond_mcp_publish_git "$REPO_ROOT" https://github.com/acme-labs/example-repo.git "" "" plugins/pecot-workflow libs/workflow-core
+    export NPM_DOUBLE="$BATS_FILE_TMPDIR/doubles/bin/npm"
     mkdir -p "$BATS_FILE_TMPDIR/bin"
-    REAL_NPM="$(command -v npm)"
-    export REAL_NPM
     cat > "$BATS_FILE_TMPDIR/bin/npm" << 'STUB_NPM'
 #!/bin/bash
 cache=unset
@@ -52,7 +52,7 @@ case "$1" in
         printf '{"name":"stub","lockfileVersion":3,"requires":true,"packages":{"":{"name":"stub"}}}\n' > package-lock.json
         ;;
     pack)
-        exec "$REAL_NPM" "$@"
+        exec "$NPM_DOUBLE" "$@"
         ;;
 esac
 exit 0

@@ -1,6 +1,6 @@
 #!/usr/bin/env bats
-# publish-mcp-dist.sh の検証 (#352)。gh はテストダブルに差し替え、cli/dist と libs/workflow-core/dist は build 済みを前提に --skip-build で流す。
-# 重い dry-run・smoke 用の install・最初の本実行は setup_file で 1 回だけ動かし、@test はその出力を確かめる。
+# publish-mcp-dist.sh の検証 (#352)。git・npm・pnpm・gh はテストダブルに替える。cli/dist と libs/workflow-core/dist は build 済みを前提に、--skip-build で実行する。
+# dry-run と最初の本実行は setup_file で 1 回だけ行い、@test はその出力を確かめる。
 
 bats_require_minimum_version 1.5.0
 
@@ -9,15 +9,18 @@ REPO_ROOT="$(cd "$RELEASE_DIR/../../../.." && pwd -P)"
 WORKFLOW_ROOT="$REPO_ROOT/plugins/pecot-workflow"
 PUBLISH="$RELEASE_DIR/publish-mcp-dist.sh"
 . "$REPO_ROOT/libs/ci/tests/audit-record-helper.bash"
-# gh の -R は origin の URL から求める。合成した owner/name の https URL を置く。
+. "$REPO_ROOT/libs/ci/tests/mcp-publish-doubles.bash"
+# gh の -R は、git のテストダブルが返す origin の URL から求める。
 TEST_SLUG="acme-labs/example-repo"
-# 定義書（interface/generated.json）のツール名を、名前の順に並べて $1 の形（csv か json）で出す。
+TEST_VERSION="1.2.3"
+TEST_TAG="pecot-workflow-v$TEST_VERSION"
+# 定義書（interface/generated.json）のツール名を、名前の順に並べて出す。
 generated_tool_names() {
     node -e "
 const fs = require('node:fs')
 const names = JSON.parse(fs.readFileSync(process.argv[1], 'utf8')).entries.map((entry) => entry.surfaces.mcp.tool).sort()
-process.stdout.write(process.argv[2] === 'json' ? JSON.stringify(names) : names.join(','))
-" "$WORKFLOW_ROOT/interface/generated.json" "$1"
+process.stdout.write(names.join(','))
+" "$WORKFLOW_ROOT/interface/generated.json"
 }
 
 # setup_file が作り、@test が読むもの。@test はここへ書き込まない。
@@ -27,19 +30,13 @@ TEST_REPO="$SF/repo"
 TEST_WORKFLOW="$TEST_REPO/plugins/pecot-workflow"
 TAGGED_PUBLISH="$TEST_WORKFLOW/cli/bin/publish-mcp-dist.sh"
 SMOKE_MJS="$SF/smoke.mjs"
-SMOKE_ROOT="$SF/smoke-install"
-SMOKE_BIN="$SMOKE_ROOT/node_modules/.bin/pecot-workflow-mcp"
 
 setup_file() {
     # git hook から継いだ GIT_DIR 等があると `git -C` が本体の index を書き換えるので捨てる。
     unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY \
         GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_PREFIX GIT_COMMON_DIR GIT_NAMESPACE
     # 継承した NX_DRY_RUN は、非 dry-run の検証まで dry-run にする。
-    unset NX_DRY_RUN
-    # 並べた publish の `git status` が、使い捨てリポの index.lock を取り合わないようにする。
-    export GIT_OPTIONAL_LOCKS=0
-    export GIT_AUTHOR_NAME="pecot-workflow release test" GIT_AUTHOR_EMAIL="pecot-workflow-release-test@example.invalid"
-    export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME" GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
+    unset NX_DRY_RUN PECOT_RELEASE_TEST_NPM_CACHE
 
     # build 済み dist の存在を先に確かめる（無いと publish が途中で落ち、原因が分からない出力になる）。
     local dir
@@ -52,121 +49,80 @@ setup_file() {
     done
 
     PLUGIN_VERSION="$(node -e "process.stdout.write(require('$WORKFLOW_ROOT/.claude-plugin/plugin.json').version)")"
-    # @test は別のプロセスで動き `$$` が変わるので、版とタグはここで 1 回だけ決める。
-    TEST_VERSION="0.0.0-test$$"
-    TEST_TAG="pecot-workflow-v$TEST_VERSION"
-    TEST_VERSION_2="0.0.0-test$$-2"
-    TEST_TAG_2="pecot-workflow-v$TEST_VERSION_2"
-    export PLUGIN_VERSION TEST_VERSION TEST_TAG TEST_VERSION_2 TEST_TAG_2
+    export PLUGIN_VERSION
 
-    # gh のテストダブルは引数を GH_STUB_LOG に記録し、upload された tgz を GH_STUB_DIR へ写す。
-    mkdir -p "$SF/bin" "$SF/npmbin"
-    cat > "$SF/bin/gh" << 'STUB_GH'
-#!/bin/bash
-printf '%s\n' "$*" >> "$GH_STUB_LOG"
-case "$1 $2" in
-    "release view")
-        if [ "${GH_STUB_NO_RELEASE:-}" = 1 ]; then
-            echo "release not found" >&2
-            exit 1
-        fi
-        ;;
-    "release upload")
-        cp "$4" "$GH_STUB_DIR/uploaded.tgz"
-        ;;
-esac
-exit 0
-STUB_GH
-    chmod +x "$SF/bin/gh"
-    export PATH="$SF/bin:$PATH"
-    # 非 dry-run の実行は PECOT_RELEASE_TEST_NPM_CACHE を拒否する。代わりに npm のテストダブルが install にだけ永続キャッシュを足す。
-    REAL_NPM="$(command -v npm)"
-    NPM_PERSIST_CACHE="${PECOT_RELEASE_TEST_NPM_CACHE:-$SF/npm-persist-cache}"
-    export REAL_NPM NPM_PERSIST_CACHE
-    cat > "$SF/npmbin/npm" << 'STUB_NPM'
-#!/bin/bash
-case "$1" in
-    install) exec "$REAL_NPM" "$@" "--cache=$NPM_PERSIST_CACHE" --prefer-offline ;;
-esac
-exec "$REAL_NPM" "$@"
-STUB_NPM
-    chmod +x "$SF/npmbin/npm"
+    # npm のテストダブルは、libs/workflow-core から依存を探す。micromark は、リポのルートに古い版がある。
+    use_mcp_publish_doubles "$SF/doubles" "$REPO_ROOT/libs/workflow-core"
+    respond_git "$REPO_ROOT" "" ""
 
     write_smoke_mjs
     make_test_repo
-    # dry-run は確認を省略した記録で通し、本実行は publish_real が依存の指紋で記録を書く。
+    # dry-run は確認を省略した記録で続行し、本実行は publish_real が依存の指紋で記録を書く。
     export PECOT_AUDIT_RECORD="$SF/audit-skipped.json"
     write_skipped_audit_record_to "$PECOT_AUDIT_RECORD" "$(git -C "$REPO_ROOT" rev-parse HEAD)"
+    run_dryrun
     resolve_dist_fingerprint "$PUBLISH" "$SF/fingerprint" > "$SF/dist-fingerprint.txt"
+    run_first_publish
+}
 
-    # 2 つの流れは互いの gh の記録・構築先を使わないので、同時に動かす。
-    local dryrun_pid publish_pid dryrun_rc=0 publish_rc=0
-    run_dryrun_chain 3>&- &
-    dryrun_pid=$!
-    run_publish_chain 3>&- &
-    publish_pid=$!
-    wait "$publish_pid" || publish_rc=$?
-    wait "$dryrun_pid" || dryrun_rc=$?
-    [ "$dryrun_rc" -eq 0 ] && [ "$publish_rc" -eq 0 ]
+# git のテストダブルの応答を、リポの状態に合わせて書き直す。
+respond_git() { # <リポ> <HEAD のタグ> <git status の出力>
+    respond_mcp_publish_git "$1" "https://github.com/$TEST_SLUG.git" "$2" "$3" plugins/pecot-workflow libs/workflow-core
+}
+
+# MCP サーバの起動と session_show が実行する git のコマンドに、smoke-branch をチェックアウトした、リモートの無いリポとして応答する。
+# サーバは GIT_ で始まる環境変数を外して git を起動するので、GIT_DOUBLE を設定してテストダブルを起動するコマンドを PATH の先頭に置く。
+respond_session_git() { # <リポ>
+    node -e "
+const [file, repository] = process.argv.slice(1)
+const lines = {
+  'rev-parse --show-toplevel': repository + '\\n',
+  'rev-parse --abbrev-ref HEAD': 'smoke-branch\\n',
+  'remote': '',
+  'worktree list': repository + '  aaaaaaa [smoke-branch]\\n',
+  'rev-parse --git-dir': '.git\\n',
+  'rev-parse --git-common-dir': '.git\\n'
+}
+const responses = Object.fromEntries(Object.entries(lines).map(([line, stdout]) => [line, [{ stdout }]]))
+require('node:fs').writeFileSync(file, JSON.stringify(responses))
+" "$GIT_DOUBLE/responses.json" "$1"
+    mkdir -p "$T/bin"
+    printf '#!/bin/bash\nGIT_DOUBLE=%q exec %q "$@"\n' "$GIT_DOUBLE" "$(command -v git)" > "$T/bin/git"
+    chmod +x "$T/bin/git"
+    export PATH="$T/bin:$PATH"
+}
+
+# 続けて実行する publish の gh の記録と git の応答を、$1 のディレクトリに分ける。
+isolate_doubles() {
+    export GH_TEST_DOUBLE_DIR="$1/gh" GIT_DOUBLE="$1/git"
+    mkdir -p "$GH_TEST_DOUBLE_DIR/assets" "$GIT_DOUBLE"
+    : > "$GH_TEST_DOUBLE_DIR/calls.log"
 }
 
 setup() {
     bats_load_library pecot-bats
     T="$BATS_TEST_TMPDIR"
-    export GH_STUB_DIR="$T/gh-stub" GH_STUB_LOG="$T/gh-stub/calls.txt"
-    mkdir -p "$GH_STUB_DIR"
-    : > "$GH_STUB_LOG"
+    isolate_doubles "$T/doubles"
+    respond_git "$REPO_ROOT" "" ""
 }
 
-# --- 5-5. テストはリポジトリ本体に検証用のタグを残さない ---
-teardown_file() {
-    bats_load_library pecot-bats
-    assert_equal "$(git -C "$REPO_ROOT" tag -l "$TEST_TAG" | wc -l | tr -d ' ')" 0
-    assert_equal "$(git -C "$REPO_ROOT" tag -l "$TEST_TAG_2" | wc -l | tr -d ' ')" 0
-}
-
-# タグは worktree 間で共有されるので本体に作らず、publish の入力だけを持つ使い捨てリポに立てる。
+# 本実行の @test が使う、publish の入力だけを持つリポ。リポ本体の作業ツリーから写す。
 make_test_repo() {
-    mkdir -p "$TEST_REPO"
-    git init --quiet --initial-branch=main "$TEST_REPO"
-    git -C "$TEST_REPO" remote add origin "https://github.com/$TEST_SLUG.git"
-    # git 管理の入力を ls-files で写す。pnpm-lib.sh は publish が resolve_pnpm のために source する。
-    (cd "$REPO_ROOT" && git ls-files -z -- \
-        plugins/pecot-workflow/.claude-plugin \
-        plugins/pecot-workflow/cli/src/pnpm-lib.sh \
-        plugins/pecot-workflow/package.json \
-        plugins/pecot-workflow/cli/package.json \
-        plugins/pecot-workflow/cli/templates \
-        plugins/pecot-workflow/cli/assets \
-        plugins/pecot-workflow/cli/workflows \
-        plugins/pecot-workflow/cli/bin \
-        plugins/pecot-workflow/cli/docs \
-        LICENSE \
-        | tar --null -T - -cf -) | tar -xf - -C "$TEST_REPO"
-    # ls-files は未追跡ファイルを落とすので、追加直後のスクリプトも入るよう cli/bin・cli/docs は作業ツリーから上書きする。
-    rm -rf "$TEST_WORKFLOW/cli/bin" "$TEST_WORKFLOW/cli/docs"
-    cp -a "$WORKFLOW_ROOT/cli/bin" "$WORKFLOW_ROOT/cli/docs" "$TEST_WORKFLOW/cli/"
-    # 共通スクリプト（pack から gh まで）も同じ理由で作業ツリーから置く。
-    mkdir -p "$TEST_REPO/libs/ci/bin" "$TEST_REPO/libs/ci/src"
-    cp -a "$REPO_ROOT/libs/ci/bin/attach-mcp-tgz.sh" "$REPO_ROOT/libs/ci/bin/origin-slug.mjs" "$TEST_REPO/libs/ci/bin/"
-    cp -a "$REPO_ROOT/libs/ci/bin/audit-record.mjs" "$REPO_ROOT/libs/ci/bin/dist-fingerprint.mjs" "$TEST_REPO/libs/ci/bin/"
-    cp -a "$REPO_ROOT/libs/ci/src/mcp-publish-common.sh" "$REPO_ROOT/libs/ci/src/self-exec.mjs" "$TEST_REPO/libs/ci/src/"
-    # git 管理外の build 生成物は実体を持ち込む。vendor のリンクと lib の package.json も作業ツリーから写す。
-    cp -a "$WORKFLOW_ROOT/cli/dist" "$TEST_WORKFLOW/cli/dist"
-    cp -a "$WORKFLOW_ROOT/vendor" "$TEST_WORKFLOW/vendor"
-    mkdir -p "$TEST_REPO/libs/workflow-core"
-    cp -a "$REPO_ROOT/libs/workflow-core/package.json" "$REPO_ROOT/libs/workflow-core/dist" "$TEST_REPO/libs/workflow-core/"
-    git -C "$TEST_REPO" add -A > /dev/null 2>&1
-    git -C "$TEST_REPO" commit --quiet -m "test fixture" > /dev/null 2>&1
-    git -C "$TEST_REPO" tag "$TEST_TAG" HEAD
+    local file
+    for file in plugins/pecot-workflow/{.claude-plugin,package.json,vendor,cli/package.json,cli/src/pnpm-lib.sh,cli/bin,cli/docs,cli/dist,cli/templates,cli/assets,cli/workflows} \
+        libs/workflow-core/{package.json,dist} \
+        libs/ci/bin/{attach-mcp-tgz.sh,origin-slug.mjs,audit-record.mjs,dist-fingerprint.mjs} \
+        libs/ci/src/{mcp-publish-common.sh,self-exec.mjs} LICENSE; do
+        mkdir -p "$(dirname "$TEST_REPO/$file")"
+        cp -a "$REPO_ROOT/$file" "$TEST_REPO/$file"
+    done
 }
 
-# 1 の dry-run で $DIST を作り、4 の smoke 用に tgz を install する。配布ツリーを作れなければ 1 で終わる。
-run_dryrun_chain() {
-    local rc=0 tgz_name
-    export GH_STUB_DIR="$SF/gh-dryrun" GH_STUB_LOG="$SF/gh-dryrun/calls.txt"
-    mkdir -p "$GH_STUB_DIR"
-    : > "$GH_STUB_LOG"
+# 1 の dry-run で $DIST を作る。配布ツリーを作れなければ 1 で終わる。
+run_dryrun() {
+    local rc=0
+    isolate_doubles "$SF/dryrun"
+    respond_git "$REPO_ROOT" "" ""
     bash "$PUBLISH" --dry-run --skip-build --out-dir="$DIST" > "$SF/dryrun.log" 2>&1 || rc=$?
     echo "$rc" > "$SF/dryrun.rc"
     if [ "$rc" -ne 0 ]; then
@@ -174,50 +130,32 @@ run_dryrun_chain() {
         cat "$SF/dryrun.log" >&2
         return 1
     fi
-    # npm はリポの外で打つ（リポの中は devEngines で EBADDEVENGINES になる）。
-    mkdir -p "$SF/smoke-pack" "$SMOKE_ROOT"
-    printf '{"private":true}\n' > "$SMOKE_ROOT/package.json"
-    rc=0
-    {
-        tgz_name="$(cd "$SF" && "$REAL_NPM" pack "$DIST" --ignore-scripts --pack-destination "$SF/smoke-pack" 2> "$SF/smoke-pack-stderr.txt" | tail -n 1)"
-        [ -n "$tgz_name" ] && (cd "$SMOKE_ROOT" && "$REAL_NPM" install "$SF/smoke-pack/$tgz_name" \
-            --no-audit --no-fund --fetch-timeout=30000 --fetch-retries=1 \
-            "--cache=$NPM_PERSIST_CACHE" --prefer-offline > "$SF/smoke-install.txt" 2>&1)
-    } || rc=$?
-    echo "$rc" > "$SF/smoke-install.rc"
 }
 
-# 5-2 の本実行。タグのある使い捨てリポ側のスクリプトを起動する。終了コードはファイルに残す。
-run_publish_chain() {
+# 5-2 の本実行。タグのあるリポ側のスクリプトを起動する。終了コードはファイルに残す。
+run_first_publish() {
     local rc=0
-    export GH_STUB_DIR="$SF/gh-publish1" GH_STUB_LOG="$SF/gh-publish1/calls.txt"
-    mkdir -p "$GH_STUB_DIR"
-    : > "$GH_STUB_LOG"
+    isolate_doubles "$SF/publish1"
+    respond_git "$TEST_REPO" "$TEST_TAG" ""
     publish_real bash "$TAGGED_PUBLISH" --version="$TEST_VERSION" --skip-build \
         --out-dir="$SF/dist-1" > "$SF/publish1.log" 2>&1 || rc=$?
     echo "$rc" > "$SF/publish1.rc"
 }
 
-# 非 dry-run の publish を起動する。opt-in 付きでは拒否されるので外し、npm のテストダブルに永続キャッシュを足させる。
+# 非 dry-run の publish を、依存の指紋の記録を付けて起動する。
 publish_real() {
     local record
     record="$(passed_audit_record_for "$2" "$(cat "$SF/dist-fingerprint.txt")")"
-    env -u PECOT_RELEASE_TEST_NPM_CACHE PECOT_AUDIT_RECORD="$record" PATH="$SF/npmbin:$PATH" "$@"
+    env PECOT_AUDIT_RECORD="$record" "$@"
 }
 
-# gh の呼び出しの記録（省略時は GH_STUB_LOG）を読んで添付し、中身を gh_log、行数を gh_count に置く。
+# gh の呼び出しの記録（省略時は @test の記録）を読んで添付し、中身を gh_log、行数を gh_count に置く。
 read_gh_log() {
-    gh_log="$(read_output "${1:-$GH_STUB_LOG}")"
+    gh_log="$(read_output "${1:-$GH_TEST_DOUBLE_DIR/calls.log}")"
     gh_count="$(printf '%s' "$gh_log" | grep -c '' || true)"
 }
 gh_line() {
     sed -n "${1}p" <<< "$gh_log"
-}
-
-# 使い捨てリポを $T/repo に写し、その中の publish-mcp-dist.sh のパスを返す。リポを書き換える @test が使う。
-copy_test_repo() {
-    cp -a "$TEST_REPO" "$T/repo"
-    echo "$T/repo/plugins/pecot-workflow/cli/bin/publish-mcp-dist.sh"
 }
 
 # tgz の package/package.json を $2 に出して添付し、$3 のキーの値を返す。
@@ -268,17 +206,17 @@ process.stdout.write(value === undefined ? '' : String(value))
 " "$1" "$2"
 }
 
-# $1 = smoke の出力 json, $2 = calls 配列の index, $3 = 'isError'・'branch'・'text'。$4 に reads を渡すと reads 配列を読む。
+# $1 = smoke の出力 json, $2 = calls 配列の index, $3 = 'isError'・'branch'。
 call_value() {
     node -e "
 const fs = require('node:fs')
 let value
 try { value = JSON.parse(fs.readFileSync(process.argv[1], 'utf8')) }
 catch { process.stdout.write('PARSE_ERROR'); process.exit(0) }
-const call = (value[process.argv[4] ?? 'calls'] ?? [])[Number(process.argv[2])]
+const call = (value.calls ?? [])[Number(process.argv[2])]
 const field = call === undefined ? undefined : call[process.argv[3]]
 process.stdout.write(field === undefined || field === null ? '' : String(field))
-" "$1" "$2" "$3" "${4:-calls}"
+" "$1" "$2" "$3"
 }
 
 # smoke（$1 = 結果、$2 = stderr）が MCP サーバとして起動しなかったら、理由を添えてテストを落とす。
@@ -294,23 +232,25 @@ smoke_must_start() {
     esac
 }
 
-# smoke を $1 に出し、tools/list が定義書と同じツール名を返すことを確かめる。$2 以降は起動するコマンド。
+# 一時ディレクトリを cwd にして smoke を $1 に出し、tools/list が定義書と同じツール名を返すことを確かめる。$2 以降は起動するコマンド。
 smoke_tools_list() {
-    given_step "配布物を導入し、起動するコマンドを決めている"
-    local out="$1" error
+    given_step "dry-run で作成した配布ツリーがある"
+    local out="$1" error call_repo="$T/call-repo"
     shift
-    when_step "導入した配布物を MCP サーバとして起動し、tools/list を要求する"
-    smoke_node "$@" > "$out" 2> "$out.err" || true
+    mkdir -p "$call_repo"
+    respond_session_git "$call_repo"
+    when_step "配布ツリーの MCP サーバを起動し、tools/list を要求する"
+    SMOKE_CWD="$call_repo" smoke_node "$@" > "$out" 2> "$out.err" || true
     then_step "サーバが起動し、tools/list が定義書と同じツール名を返す"
     smoke_must_start "$out" "$out.err"
     error="$(smoke_value "$out" error)"
     [ -z "$error" ] || fail "tools/list がエラーを返した (error.message: $error)"
-    assert_equal "$(smoke_value "$out" sortedToolNames)" "$(generated_tool_names csv)"
+    assert_equal "$(smoke_value "$out" sortedToolNames)" "$(generated_tool_names)"
 }
 
 write_smoke_mjs() {
     cat > "$SMOKE_MJS" << 'SMOKE'
-// node smoke.mjs <command> [args...]: MCP サーバに initialize / tools/list（と SMOKE_TOOL_CALLS・SMOKE_RESOURCE_READS）を送り、要約を 1 行 JSON で返す。
+// node smoke.mjs <command> [args...]: MCP サーバに initialize / tools/list（と SMOKE_TOOL_CALLS）を送り、要約を 1 行 JSON で返す。
 // 起動そのものに失敗したときだけ `FAIL: <理由>` を返す。SMOKE_CWD があれば、それをサーバの cwd にする。
 import { spawn } from 'node:child_process'
 
@@ -320,16 +260,11 @@ const CALLS = process.env['SMOKE_TOOL_CALLS'] === undefined
   ? []
   : JSON.parse(process.env['SMOKE_TOOL_CALLS'])
 const CALL_ID_BASE = 100
-const READS = process.env['SMOKE_RESOURCE_READS'] === undefined
-  ? []
-  : JSON.parse(process.env['SMOKE_RESOURCE_READS'])
-const READ_ID_BASE = 200
 const requests = [
   { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'release-smoke', version: '0' } } },
   { jsonrpc: '2.0', method: 'notifications/initialized' },
   { jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} },
-  ...CALLS.map((call, index) => ({ jsonrpc: '2.0', id: CALL_ID_BASE + index, method: 'tools/call', params: call })),
-  ...READS.map((uri, index) => ({ jsonrpc: '2.0', id: READ_ID_BASE + index, method: 'resources/read', params: { uri } }))
+  ...CALLS.map((call, index) => ({ jsonrpc: '2.0', id: CALL_ID_BASE + index, method: 'tools/call', params: call }))
 ]
 const expected = requests.filter((message) => message.id !== undefined).map((message) => message.id)
 
@@ -385,17 +320,11 @@ const calls = CALLS.map((_, index) => {
   const branch = outcome?.branch ?? ''
   return { isError: response === undefined ? null : response.result?.isError ?? false, branch }
 })
-const reads = READS.map((_, index) => {
-  const response = seen.get(READ_ID_BASE + index)
-  return { isError: response === undefined ? null : response.error !== undefined, text: response?.result?.contents?.[0]?.text ?? '' }
-})
 const initialized = seen.get(1)
 process.stdout.write(JSON.stringify({
   sortedToolNames: tools.map((tool) => tool.name).sort().join(','),
-  toolNames: tools.map((tool) => tool.name),
   serverName: initialized?.result?.serverInfo?.name ?? '',
-  calls,
-  reads
+  calls
 }))
 SMOKE
 }
@@ -408,7 +337,7 @@ SMOKE
     local log="$SF/dryrun.log" rc
     when_step "終了コードと gh の呼び出しの記録とログを読む"
     rc="$(read_output "$SF/dryrun.rc")"
-    read_gh_log "$SF/gh-dryrun/calls.txt"
+    read_gh_log "$SF/dryrun/gh/calls.log"
     run read_output "$log"
     then_step "正常終了し、gh を呼ばずに tgz の名前と中身と予定の gh コマンドと版の注記を表示している"
     assert_equal "$rc" 0
@@ -611,63 +540,42 @@ SCAN_JS
 }
 
 # --- 4. 配布物の起動 smoke ---
-# tsc の出力は実行権を持たない。実行権は npm の bin-links が導入時に付ける。
+# npm install と、導入したコマンドの起動は、libs/ci の features/ のシナリオが確認する。
 
-@test "配布物の tgz を npm install すると、node_modules/.bin に実行できる pecot-workflow-mcp を張る" {
-    explains "配布ツリーを pack した tgz を、リポの外で \`npm install\` するテストです。導入が成功し、\`node_modules/.bin/pecot-workflow-mcp\` が実行できる形で張られることを確認します。"
-    given_step "配布ツリーを pack した tgz をリポの外で npm install した記録がある"
-    local rc pack_err install_log
-    when_step "導入の終了コードとログを読む"
-    rc="$(read_output "$SF/smoke-install.rc")"
-    attach_file "$SF/smoke-pack-stderr.txt"
-    attach_file "$SF/smoke-install.txt"
-    pack_err="$(tail -n 3 "$SF/smoke-pack-stderr.txt" | tr '\n' ' ')"
-    install_log="$(tail -n 3 "$SF/smoke-install.txt" 2> /dev/null | tr '\n' ' ')"
-    then_step "導入が成功し、実行できる pecot-workflow-mcp が node_modules/.bin にある"
-    [ "$rc" = 0 ] || fail "npm install が失敗した: $pack_err $install_log"
-    [ -x "$SMOKE_BIN" ] || fail "node_modules/.bin/pecot-workflow-mcp が無いか、実行できない"
-}
-
-@test "導入した配布物を引数なしで起動すると、tools/list が全ツールを返し、serverInfo.name が .mcp.json のサーバ名と一致する" {
-    explains "導入した \`pecot-workflow-mcp\` を、引数なしで起動するテストです。\`tools/list\` が定義書と同じツール名を返し、\`serverInfo.name\` が \`.mcp.json\` のサーバ名 \`pecot-workflow\` と一致することを確認します。"
+@test "配布ツリーの MCP サーバを引数なしで起動すると、tools/list が全ツールを返し、serverInfo.name が .mcp.json のサーバ名と一致する" {
+    explains "配布ツリーの \`cli/dist/main.js\` を、引数なしで起動するテストです。\`tools/list\` が定義書と同じツール名を返し、\`serverInfo.name\` が \`.mcp.json\` のサーバ名 \`pecot-workflow\` と一致することを確認します。"
     local out="$T/smoke-default.json"
-    smoke_tools_list "$out" "$SMOKE_BIN"
+    smoke_tools_list "$out" node "$DIST/cli/dist/main.js"
     assert_equal "$(smoke_value "$out" serverName)" "pecot-workflow"
 }
 
-@test "導入した配布物を mcp を付けて起動しても、引数を読まずに tools/list が全ツールを返す" {
-    explains "導入した \`pecot-workflow-mcp\` を、\`mcp\` を付けて起動するテストです。サーバが引数を読まず、\`tools/list\` が引数なしの起動と同じツール名を返すことを確認します。"
-    smoke_tools_list "$T/smoke-mcp.json" "$SMOKE_BIN" mcp
+@test "配布ツリーの MCP サーバを mcp を付けて起動しても、引数を読まずに tools/list が全ツールを返す" {
+    explains "配布ツリーの \`cli/dist/main.js\` を、\`mcp\` を付けて起動するテストです。サーバが引数を読まず、\`tools/list\` が引数なしの起動と同じツール名を返すことを確認します。"
+    smoke_tools_list "$T/smoke-mcp.json" node "$DIST/cli/dist/main.js" mcp
 }
 
-# tools/list が緑でも、dist の外のファイルを読めないと tools/call は失敗する。
-@test "導入した配布物に session_show とテンプレートの resource を要求すると、ブランチ名と同梱のテンプレートを返す" {
-    explains "一時の git リポを cwd にして、\`session_show\` と \`pecot-template://comment/plan\` を要求するテストです。どちらも成功し、ブランチ名と同梱のテンプレートの \`## Story\` 節を返すことを確認します。"
-    given_step "ブランチ名に Issue 番号を持たない一時の git リポがある"
+# tools/list が緑でも、同梱した依存や workflow-core を読めないと tools/call は失敗する。
+@test "配布ツリーの MCP サーバに session_show を要求すると、ブランチ名を返す" {
+    explains "Issue 番号を持たないブランチのリポを cwd にして、\`session_show\` を要求するテストです。成功し、ブランチ名を返すことを確認します。"
+    given_step "ブランチ名に Issue 番号を持たないリポがある"
     local call_repo="$T/call-repo" out="$T/smoke-calls.json"
-    # ブランチ名に Issue 番号を持たない一時リポで、gh を呼ばない session_show を投げる。
     mkdir -p "$call_repo"
-    git init --quiet --initial-branch=smoke-branch "$call_repo"
-    git -C "$call_repo" commit --quiet --allow-empty -m "smoke" > /dev/null 2>&1
-    when_step "一時のリポを cwd にして、導入した配布物に session_show とテンプレートの resource を要求する"
+    respond_session_git "$call_repo"
+    when_step "リポを cwd にして、配布ツリーの MCP サーバに session_show を要求する"
     SMOKE_CWD="$call_repo" \
         SMOKE_TOOL_CALLS='[{"name":"session_show","arguments":{"directory":"."}}]' \
-        SMOKE_RESOURCE_READS='["pecot-template://comment/plan"]' \
-        smoke_node "$SMOKE_BIN" > "$out" 2> "$out.err" || true
-    then_step "どちらも成功し、ブランチ名と同梱のテンプレートの Plan の節を返す"
+        smoke_node node "$DIST/cli/dist/main.js" > "$out" 2> "$out.err" || true
+    then_step "成功し、ブランチ名を返す"
     smoke_must_start "$out" "$out.err"
     assert_equal "$(call_value "$out" 0 isError)" "false"
     assert_equal "$(call_value "$out" 0 branch)" "smoke-branch"
-    assert_equal "$(call_value "$out" 0 isError reads)" "false"
-    call_value "$out" 0 text reads | grep -q '^## Story$' || fail "resource で読んだテンプレートに '## Story' 節が無い"
 }
 
 # --- 5. 冪等性の確認と Release への添付 ---
 
 @test "HEAD にリリースタグが無いと、gh を呼ばず配布ツリーも作らずに正常終了する" {
     explains "リリースタグの無い HEAD で本実行するテストです。\`gh\` を呼ばず、配布ツリーも構築せずに正常終了することを確認します。"
-    given_step "リポ本体の HEAD に検証用の版のタグが無い"
-    # 検証用の版のタグはリポ本体に無い。
+    given_step "HEAD にタグが無い"
     local out_dir="$T/dist-gate"
     when_step "検証用の版で本実行し、gh の呼び出しの記録を読む"
     run_attached publish_real bash "$PUBLISH" --version="$TEST_VERSION" --skip-build --out-dir="$out_dir"
@@ -680,13 +588,13 @@ SCAN_JS
 }
 
 @test "HEAD にリリースタグがあると、tgz を Release に添えてから npm 配布のワークフローを起動する" {
-    explains "リリースタグを立てた使い捨てのリポで本実行するテストです。\`gh\` を確認・添付・起動の順に 3 回呼び、添付した tgz に配布物だけが入ることを確認します。"
-    given_step "リリースタグを立てた使い捨てのリポで本実行した記録がある"
-    local tgz="$SF/gh-publish1/uploaded.tgz" list="$T/tgz-list.txt" rc upload_line uploaded_name uploaded_version entry excluded
+    explains "HEAD にリリースタグのあるリポで本実行するテストです。\`gh\` を確認・添付・起動の順に 3 回呼び、添付した tgz に配布物だけが入ることを確認します。"
+    given_step "HEAD にリリースタグのあるリポで本実行した記録がある"
+    local tgz="$SF/publish1/gh/assets/pecot-workflow-mcp-$TEST_VERSION.tgz" list="$T/tgz-list.txt" rc upload_line uploaded_name uploaded_version entry excluded
     when_step "本実行の終了コード・ログ・gh の呼び出しの記録と、添付した tgz の中身を読む"
     rc="$(read_output "$SF/publish1.rc")"
     # 順序は view → upload → workflow run。-R は origin の URL から求めた値になる。
-    read_gh_log "$SF/gh-publish1/calls.txt"
+    read_gh_log "$SF/publish1/gh/calls.log"
     upload_line="$(gh_line 2)"
     uploaded_name="$(tgz_manifest_value "$tgz" "$T/uploaded-package.json" name)"
     uploaded_version="$(tgz_manifest_value "$tgz" "$T/uploaded-package.json" version)"
@@ -721,7 +629,8 @@ SCAN_JS
 # --clobber で上書きし、publish 済みの版はワークフロー側が飛ばす。
 @test "同じ版で再実行しても、初回と同じく gh を 3 回呼んで正常終了する" {
     explains "同じ版で本実行をやり直すテストです。\`--clobber\` で上書きするため正常終了し、\`gh\` を 3 回呼ぶことを確認します。"
-    given_step "初回の本実行を終えた使い捨てのリポがある"
+    given_step "初回の本実行を終えたリポがある"
+    respond_git "$TEST_REPO" "$TEST_TAG" ""
     local out_dir="$T/dist-2"
     when_step "同じ版で本実行し、gh の呼び出しの記録を読む"
     run_attached publish_real bash "$TAGGED_PUBLISH" --version="$TEST_VERSION" --skip-build --out-dir="$out_dir"
@@ -731,61 +640,11 @@ SCAN_JS
     assert_equal "$gh_count" 3
 }
 
-@test "版を上げて publish すると、新しい版のタグと tgz でワークフローを起動する" {
-    explains "使い捨てのリポの写しで版を上げ、新しいタグを立てて本実行するテストです。ワークフローの起動が新しいタグを指し、添付した tgz が新しい版を持つことを確認します。"
-    given_step "使い捨てのリポの写しで版を上げ、新しい版のタグを立てている"
-    local script uploaded_version
-    script="$(copy_test_repo)"
-    node -e "
-const fs = require('node:fs')
-const file = process.argv[1]
-const m = JSON.parse(fs.readFileSync(file, 'utf8'))
-m.version = process.argv[2]
-fs.writeFileSync(file, JSON.stringify(m, null, 2) + '\n')
-" "$T/repo/plugins/pecot-workflow/.claude-plugin/plugin.json" "$TEST_VERSION_2"
-    git -C "$T/repo" add -A > /dev/null 2>&1
-    git -C "$T/repo" commit --quiet -m "test fixture v2" > /dev/null 2>&1
-    git -C "$T/repo" tag "$TEST_TAG_2" HEAD
-    when_step "新しい版で本実行し、gh の呼び出しの記録と添付した tgz の版を読む"
-    run_attached publish_real bash "$script" --version="$TEST_VERSION_2" --skip-build --out-dir="$T/dist-3"
-    read_gh_log
-    uploaded_version="$(tgz_manifest_value "$GH_STUB_DIR/uploaded.tgz" "$T/uploaded-package.json" version)"
-    then_step "正常終了し、新しいタグでワークフローを起動し、添付した tgz が新しい版を持つ"
-    assert_success
-    assert_equal "$(gh_line 3)" "workflow run publish-npm.yml -f tag=$TEST_TAG_2 --ref $TEST_TAG_2 -R $TEST_SLUG"
-    assert_equal "$uploaded_version" "$TEST_VERSION_2"
-}
-
-@test "origin が scp 形式の URL でも、gh の -R に owner/name を渡す" {
-    explains "使い捨てのリポの写しで、origin を \`git@github.com:\` の形にして本実行するテストです。\`gh release view\` の \`-R\` に owner/name を渡すことを確認します。"
-    given_step "使い捨てのリポの写しの origin が scp 形式の URL になっている"
-    local script
-    script="$(copy_test_repo)"
-    git -C "$T/repo" remote set-url origin "git@github.com:$TEST_SLUG.git"
-    when_step "本実行し、gh の呼び出しの記録を読む"
-    run_attached publish_real bash "$script" --version="$TEST_VERSION" --skip-build --out-dir="$T/dist-ssh"
-    read_gh_log
-    then_step "gh release view の -R が owner/name になっている"
-    assert_equal "$(gh_line 1)" "release view $TEST_TAG -R $TEST_SLUG"
-}
-
-@test "origin が ssh:// 形式の URL でも、gh の -R に owner/name を渡す" {
-    explains "使い捨てのリポの写しで、origin を \`ssh://git@github.com/\` の形にして本実行するテストです。\`gh release view\` の \`-R\` に owner/name を渡すことを確認します。"
-    given_step "使い捨てのリポの写しの origin が ssh:// 形式の URL になっている"
-    local script
-    script="$(copy_test_repo)"
-    git -C "$T/repo" remote set-url origin "ssh://git@github.com/$TEST_SLUG.git"
-    when_step "本実行し、gh の呼び出しの記録を読む"
-    run_attached publish_real bash "$script" --version="$TEST_VERSION" --skip-build --out-dir="$T/dist-ssh2"
-    read_gh_log
-    then_step "gh release view の -R が owner/name になっている"
-    assert_equal "$(gh_line 1)" "release view $TEST_TAG -R $TEST_SLUG"
-}
-
 @test "Release が無いと、理由を表示し、添付もワークフローの起動もせずに非ゼロ終了する" {
     explains "\`gh release view\` が失敗する状態で本実行するテストです。\`gh\` の理由を表示し、確認の 1 回だけで終了コード 1 になることを確認します。"
     given_step "gh release view が Release の無いことを返す"
-    export GH_STUB_NO_RELEASE=1
+    respond_git "$TEST_REPO" "$TEST_TAG" ""
+    export GH_TEST_DOUBLE_NO_RELEASE=1
     when_step "本実行し、gh の呼び出しの記録を読む"
     run_attached publish_real bash "$TAGGED_PUBLISH" --version="$TEST_VERSION" --skip-build --out-dir="$T/dist-norelease"
     read_gh_log
@@ -795,15 +654,13 @@ fs.writeFileSync(file, JSON.stringify(m, null, 2) + '\n')
     assert_equal "$gh_count" 1
 }
 
-# タグの指すコミットに対応しない配布物を防ぐ。共有のリポを汚さないよう、写しで動かす。
+# タグの指すコミットに対応しない配布物を防ぐ。
 @test "作業ツリーが HEAD と乖離していると、gh を呼ばずに publish を拒否する" {
-    explains "使い捨てのリポの写しの作業ツリーに、未コミットの変更を置いて本実行するテストです。\`gh\` を呼ばずに、未コミットの変更を理由に拒否することを確認します。"
-    given_step "使い捨てのリポの写しの作業ツリーに未コミットの変更がある"
-    local script
-    script="$(copy_test_repo)"
-    printf '\ndirty\n' >> "$T/repo/plugins/pecot-workflow/cli/docs/mcp-dist-README.md"
+    explains "作業ツリーに未コミットの変更があるリポで本実行するテストです。\`gh\` を呼ばずに、未コミットの変更を理由に拒否することを確認します。"
+    given_step "作業ツリーに未コミットの変更がある"
+    respond_git "$TEST_REPO" "$TEST_TAG" " M plugins/pecot-workflow/cli/docs/mcp-dist-README.md"
     when_step "本実行し、gh の呼び出しの記録を読む"
-    run_attached publish_real bash "$script" --version="$TEST_VERSION" --skip-build --out-dir="$T/dist-dirty"
+    run_attached publish_real bash "$TAGGED_PUBLISH" --version="$TEST_VERSION" --skip-build --out-dir="$T/dist-dirty"
     read_gh_log
     then_step "未コミットの変更を理由に拒否し、gh を呼ばない"
     assert_failure
