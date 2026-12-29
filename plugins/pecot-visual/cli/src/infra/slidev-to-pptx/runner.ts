@@ -26,11 +26,13 @@ export class ChildProcessSlidevRunner implements SlidevRunner {
       timeoutMs: number
       stdout?: NodeJS.WritableStream
       stderr?: NodeJS.WritableStream
+      outputDirectory?: string
       signal?: AbortSignal
     }>,
   ): Promise<SpawnResult> {
     const slidevBin = this.resolveBin()
     const arguments_: string[] = [slidevBin, 'build']
+    if (options.outputDirectory !== undefined) arguments_.push('--out', options.outputDirectory)
     const spawnOptions: {
       cwd: string
       env: NodeJS.ProcessEnv

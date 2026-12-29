@@ -71,5 +71,5 @@ Then(/^`\/work\/talk\/index\.html` の内容が呼び出しの前と同じにな
 })
 
 Then(/^`\/work\/talk\/dist` のファイルが `keep\.txt` だけになる$/, function (this: AssertWorld) {
-  assert.deepEqual([...snapshot(inWork(this, '/work/talk/dist')).keys()], ['keep.txt'])
+  assert.deepEqual(snapshot(inWork(this, '/work/talk/dist')).keys().toArray(), ['keep.txt'])
 })

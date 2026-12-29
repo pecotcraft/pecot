@@ -136,6 +136,10 @@ export interface SlidevRunner {
       stdout?: NodeJS.WritableStream
       stderr?: NodeJS.WritableStream
       /**
+      ビルドの出力先。projectDirectory からの相対パス。省略すると、Slidev の既定の `dist` になる。
+      */
+      outputDirectory?: string
+      /**
       abort すると子プロセスを止める（MCP のキャンセル）。
       */
       signal?: AbortSignal
