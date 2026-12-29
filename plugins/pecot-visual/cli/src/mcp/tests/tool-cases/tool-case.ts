@@ -29,7 +29,7 @@ export interface ToolContract {
   /**
   既定値を持つパラメータと、その値。ここに無いパラメータは default を持ってはならない。
   */
-  readonly defaults: Readonly<Record<string, string | boolean>>
+  readonly defaults: Readonly<Record<string, string | number | boolean>>
   /**
   readOnlyHint の値。書き込むツールは false を明示する。
   */

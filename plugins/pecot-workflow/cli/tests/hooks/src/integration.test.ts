@@ -50,37 +50,6 @@ describe('統合: エントリ', () => {
     })
   })
 
-  it('Claude Code のエントリで設定の無いまま --no-verify を送るとき、何も出力しない', async () => {
-    await explains('エントリ（`pre-tool-use-bash.sh`）を通した統合テストです。設定ファイルがない状態で Claude Code のエントリに `git commit --no-verify` を渡した場合に、標準出力に何も出力しないことを確認します。')
-    const { hookCase } = givenStepSync('空のプロジェクトがある', () => {
-      const hookCase = createHookCase()
-      setUpEmptyProject(hookCase)
-      return { hookCase }
-    })
-    const result = whenStepSync('pre-tool-use-bash.sh のエントリを動かす', () => runEntry(hookCase, { tool_input: { command: 'git commit --no-verify' } }))
-    thenStepSync('終了コードが 0 で、標準出力が空になっている', () => {
-      expect(result.exitCode).toBe(0)
-      expect(result.stdout).toBe('')
-    })
-  })
-
-  it('Claude Code のエントリで git-no-verify-check を有効にして --no-verify を送るとき、deny を返す', async () => {
-    await explains('エントリ（`pre-tool-use-bash.sh`）を通した統合テストです。`git-no-verify-check` を有効にして `git commit --no-verify` を渡した場合に、`deny` の判定と、`--no-verify` を含む理由を返すことを確認します。')
-    const { hookCase } = givenStepSync('git-no-verify-check を有効にした設定のファイルと空のプロジェクトがある', () => {
-      const hookCase = createHookCase()
-      setUpEmptyProject(hookCase)
-      hooksConfig(hookCase).write({ 'git-no-verify-check': true })
-      return { hookCase }
-    })
-    const result = whenStepSync('pre-tool-use-bash.sh のエントリを動かす', () => runEntry(hookCase, { tool_input: { command: 'git commit --no-verify' } }))
-    thenStepSync('終了コードが 0 で、deny と --no-verify を含む理由を返す', () => {
-      expect(result.exitCode).toBe(0)
-      expect(result.stdout).toContain('"permissionDecision": "deny"')
-      expect(result.stdout).not.toContain('"decision"')
-      expect(result.stdout).toContain('--no-verify')
-    })
-  })
-
   it('Claude Code のエントリで許可されるコマンドを送るとき、何も出力しない', async () => {
     await explains('エントリ（`pre-tool-use-bash.sh`）を通した統合テストです。Claude Code のエントリに許可されるコマンド（`git status`）を渡した場合に、標準出力に何も出力しないことを確認します。')
     const { hookCase } = givenStepSync('空のプロジェクトがある', () => {
@@ -232,11 +201,6 @@ function setUpLegacyRepository(hookCase: HookCase): string {
   return repository
 }
 
-// SessionStart はセッション名だけを返してよい。
-function allowedKeys(event: string): string[] {
-  return event === 'SessionStart' ? ['hookEventName', 'sessionTitle'] : []
-}
-
 describe('統合: 撤廃したリマインダーと自動 push', () => {
   it.for(HOOK_INPUTS)('$label を定義のエントリに流すとき、文脈を足さず、状態のファイルを作らない', async (row) => {
     await explains(`撤廃したリマインダーと自動 push のテストです。${row.label} の入力を、定義のエントリへ流した場合に、\`additionalContext\` を出力せず、状態のファイルを作成しないことを確認します。`)
@@ -260,11 +224,7 @@ describe('統合: 撤廃したリマインダーと自動 push', () => {
       for (const { definitionFile, results } of outputs) {
         for (const { entry, result } of results) {
           expect(result.exitCode, `${definitionFile} ${entry}`).toBe(0)
-          expect(result.stdout, `${definitionFile} ${entry}`).not.toContain('additionalContext')
-          if (result.stdout.trim() === '') continue
-          const output = toRecord(parseJson(result.stdout), entry)
-          expect(Object.keys(output), `${definitionFile} ${entry}`).toEqual(allowedKeys(row.event).length > 0 ? ['hookSpecificOutput'] : [])
-          expect(Object.keys(toRecord(output['hookSpecificOutput'], 'hookSpecificOutput'))).toEqual(allowedKeys(row.event))
+          expect(result.stdout, `${definitionFile} ${entry}`).toBe('')
         }
       }
       expect(readdirSync(state).filter(file => !before.has(file))).toEqual([])

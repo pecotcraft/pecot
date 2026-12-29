@@ -66,7 +66,7 @@ Step 3 と Step 4 で読む。プラグインのスキルとこのリポのス�
 - H1 の下の 1〜2 文で、どの Step で読むページかを書く
 - 節は `## <中身の名前>` にする。手順は番号付きのリスト、条件と値の組は表にする
 
-v-drawio の `DESIGN.md` の 6 ファイルは、[Google DESIGN.md 仕様](https://github.com/google-labs-code/design.md) の形式で書く。「長さ」の目次と、H1 の下の「どの Step で読むページか」の文は、この 6 ファイルを対象外にする。SKILL.md からは、ほかの references と同じくリンクで指す。
+v-drawio の `DESIGN.md` の 5 ファイルは、[Google DESIGN.md 仕様](https://github.com/google-labs-code/design.md) の形式で書く。「長さ」の目次と、H1 の下の「どの Step で読むページか」の文は、この 5 ファイルを対象外にする。SKILL.md からは、ほかの references と同じくリンクで指す。
 
 ## リンク
 

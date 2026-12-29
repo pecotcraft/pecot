@@ -29,8 +29,8 @@ const libraryScripts = globSync('src/**/*.sh', { cwd: hooksDirectory })
 const guardedScripts: readonly string[] = [...entryPoints, ...libraryScripts]
 
 // 列挙が空振りして全件通るのを防ぐ下限。
-const MIN_GUARDED_SCRIPTS = 25
-const MIN_RESOLVED_REFERENCES = 39
+const MIN_GUARDED_SCRIPTS = 20
+const MIN_RESOLVED_REFERENCES = 29
 
 const CONFIG_FILES: readonly string[] = ['hooks.json']
 const PLUGIN_ROOT_PREFIX = '${CLAUDE_PLUGIN_ROOT}/'
@@ -378,12 +378,12 @@ describe('hooks のスクリプトの参照先', () => {
 
     it('${VAR%/*} の親ディレクトリ剥がしは 1 段上を起点に解決する', async () => {
       await explains('抽出器の自己テストです。`SCRIPT_DIR` の末尾を `%/*` で取り除いた参照を渡した場合に、1 段上のディレクトリを起点にして解決することを確認します。')
-      const text = givenStepSync('SCRIPT_DIR の末尾を %/* で取り除いた参照がある', () => `${SYNTHETIC_LIBRARY_HEADER}source "\${SCRIPT_DIR%/*}/core/git-no-verify-check.sh"\n`)
+      const text = givenStepSync('SCRIPT_DIR の末尾を %/* で取り除いた参照がある', () => `${SYNTHETIC_LIBRARY_HEADER}source "\${SCRIPT_DIR%/*}/core/gh-command-check.sh"\n`)
       const references = whenStepSync('参照を抽出する', () => extractReferences(text, adaptersDirectory, pluginRoot))
       thenStepSync('1 段上のディレクトリを起点に解決され、すべて実在する', () => {
         expect(references.map(reference => reference.path)).toEqual([
           path.join(hooksDirectory, 'src', 'core', 'config-dispatcher.sh'),
-          path.join(hooksDirectory, 'src', 'core', 'git-no-verify-check.sh'),
+          path.join(hooksDirectory, 'src', 'core', 'gh-command-check.sh'),
         ])
         expect(missingReferencePaths(references)).toEqual([])
       })
@@ -391,7 +391,7 @@ describe('hooks のスクリプトの参照先', () => {
 
     it('%/* 以外の % 修飾は解決せずエラーにする', async () => {
       await explains('抽出器の自己テストです。`%/*` 以外の `%` による修飾を使った参照を渡した場合に、解決せずに例外が発生することを確認します。')
-      const text = givenStepSync('%/* 以外の % 修飾を使った参照がある', () => `${SYNTHETIC_LIBRARY_HEADER}source "\${SCRIPT_DIR%/src/*}/core/git-no-verify-check.sh"\n`)
+      const text = givenStepSync('%/* 以外の % 修飾を使った参照がある', () => `${SYNTHETIC_LIBRARY_HEADER}source "\${SCRIPT_DIR%/src/*}/core/gh-command-check.sh"\n`)
       const error = whenStepSync('参照を抽出する', () => captureError(() => extractReferences(text, adaptersDirectory, pluginRoot)))
       thenStepSync('修飾を含む例外になる', () => {
         expect(error).toBeInstanceOf(Error)
@@ -401,12 +401,12 @@ describe('hooks のスクリプトの参照先', () => {
 
     it('config-dispatcher.sh を source していれば ${PLUGIN_HOOKS} 起点を解決する', async () => {
       await explains('抽出器の自己テストです。`config-dispatcher.sh` を読み込むスクリプトでは、`PLUGIN_HOOKS` を起点とする参照が、`hooks` ディレクトリのパスに解決されることを確認します。')
-      const text = givenStepSync('config-dispatcher.sh を source して PLUGIN_HOOKS 起点の参照を持つコードがある', () => `${SYNTHETIC_LIBRARY_HEADER}CORE_DIR="\${PLUGIN_HOOKS}/src/core"\n"$CORE_DIR/git-no-verify-check.sh"\n`)
+      const text = givenStepSync('config-dispatcher.sh を source して PLUGIN_HOOKS 起点の参照を持つコードがある', () => `${SYNTHETIC_LIBRARY_HEADER}CORE_DIR="\${PLUGIN_HOOKS}/src/core"\n"$CORE_DIR/gh-command-check.sh"\n`)
       const references = whenStepSync('参照を抽出する', () => extractReferences(text, adaptersDirectory, pluginRoot))
       thenStepSync('hooks ディレクトリのパスに解決され、すべて実在する', () => {
         expect(references.map(reference => reference.path)).toEqual([
           path.join(hooksDirectory, 'src', 'core', 'config-dispatcher.sh'),
-          path.join(hooksDirectory, 'src', 'core', 'git-no-verify-check.sh'),
+          path.join(hooksDirectory, 'src', 'core', 'gh-command-check.sh'),
         ])
         expect(missingReferencePaths(references)).toEqual([])
       })
@@ -414,7 +414,7 @@ describe('hooks のスクリプトの参照先', () => {
 
     it('config-dispatcher.sh を source しないスクリプトの ${PLUGIN_HOOKS} は未解決にする', async () => {
       await explains('抽出器の自己テストです。`config-dispatcher.sh` を読み込まないスクリプトが `PLUGIN_HOOKS` を使った場合に、未解決として例外が発生することを確認します。')
-      const text = givenStepSync('config-dispatcher.sh を source せず PLUGIN_HOOKS 起点の参照を持つコードがある', () => `${SYNTHETIC_HEADER}"\${PLUGIN_HOOKS}/src/core/git-no-verify-check.sh"\n`)
+      const text = givenStepSync('config-dispatcher.sh を source せず PLUGIN_HOOKS 起点の参照を持つコードがある', () => `${SYNTHETIC_HEADER}"\${PLUGIN_HOOKS}/src/core/gh-command-check.sh"\n`)
       const error = whenStepSync('参照を抽出する', () => captureError(() => extractReferences(text, hooksDirectory, pluginRoot)))
       thenStepSync('PLUGIN_HOOKS を含む例外になる', () => {
         expect(error).toBeInstanceOf(Error)
@@ -427,7 +427,7 @@ describe('hooks のスクリプトの参照先', () => {
       const text = givenStepSync('末尾だけが config-dispatcher.sh と同じ別名のファイルを source するコードがある', () => '#!/bin/bash\n'
         + 'SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"\n'
         + 'source "${SCRIPT_DIR%/*}/core/my-config-dispatcher.sh"\n'
-        + '"${PLUGIN_HOOKS}/src/core/git-no-verify-check.sh"\n')
+        + '"${PLUGIN_HOOKS}/src/core/gh-command-check.sh"\n')
       const directoryVariables = whenStepSync('ディレクトリ変数を解決する', () => resolveDirectoryVariables(text, adaptersDirectory, pluginRoot))
       const error = whenStepSync('参照を抽出する', () => captureError(() => extractReferences(text, adaptersDirectory, pluginRoot)))
       thenStepSync('PLUGIN_HOOKS は seed されず、参照で例外になる', () => {

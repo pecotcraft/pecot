@@ -267,9 +267,9 @@ describe('validateSlideFontSizes', () => {
   describe('文字サイズの 5 段と DESIGN.md の同期 (F-15)', () => {
     const skillsRoot = fileURLToPath(new URL('../../../../../skills/v-drawio/references/infographic', import.meta.url))
 
-    it.each(['ja', 'en'])('本体の既定の fontSizes が、infographic の %s 版の DESIGN.md にある文字サイズと一致する', async (language) => {
-      await explains(`本体の既定の \`fontSizes\` と、\`infographic/${language}/DESIGN.md\` の \`typography\` を比較するテストです。両方の文字サイズが順序を除いて一致することを確認します。`)
-      const designPath = givenStepSync(`infographic の ${language} 版の DESIGN.md`, () => path.join(skillsRoot, language, 'DESIGN.md'))
+    it('本体の既定の fontSizes が、infographic の DESIGN.md にある文字サイズと一致する', async () => {
+      await explains('本体の既定の `fontSizes` と、`infographic/DESIGN.md` の `typography` を比較するテストです。両方の文字サイズが順序を除いて一致することを確認します。')
+      const designPath = givenStepSync('infographic の DESIGN.md', () => path.join(skillsRoot, 'DESIGN.md'))
 
       const designSizes = whenStepSync('DESIGN.md の typography の文字サイズを読み取る', () => {
         // eslint-disable-next-line security/detect-non-literal-fs-filename -- 固定ディレクトリ配下の DESIGN.md

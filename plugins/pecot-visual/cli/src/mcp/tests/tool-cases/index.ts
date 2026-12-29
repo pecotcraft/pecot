@@ -2,6 +2,7 @@
 
 import { drawioCreateCase } from './drawio-create.js'
 import { drawioExportCase } from './drawio-export.js'
+import { drawioSearchCase } from './drawio-search.js'
 import { evidenceCreateCase } from './evidence-create.js'
 import { fileBriefCase } from './file-brief.js'
 import { fileLintCase } from './file-lint.js'
@@ -26,6 +27,7 @@ export const TOOL_CASES: readonly ToolCase[] = [
   slideThemeCase,
   drawioCreateCase,
   drawioExportCase,
+  drawioSearchCase,
   evidenceCreateCase,
   fileLintCase,
   fileValidateCase,

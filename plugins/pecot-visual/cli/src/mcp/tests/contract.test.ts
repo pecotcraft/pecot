@@ -53,9 +53,9 @@ const RELATIVE_PATH = 'no-such-dir-980/probe'
 const ABSOLUTE_PATH = path.join(MISSING_DIRECTORY, 'probe')
 
 /**
-即失敗テーブルの対象外にするツール。`slide_theme` は出力を捕捉しない。
+即失敗テーブルの対象外にするツール。`slide_theme` は出力を捕捉しない。`drawio_search` は、入力エラーのほかに失敗しない。
 */
-const NO_FAST_FAILURE = new Set(['slide_theme'])
+const NO_FAST_FAILURE = new Set(['slide_theme', 'drawio_search'])
 
 const FAST_FAILURES = PUBLISHED_TOOL_CASES.flatMap(item => item.fastFailure === undefined ? [] : { name: item.name, arguments: item.fastFailure })
 
@@ -438,10 +438,10 @@ describe('MCP ツール (tools/list)', () => {
     })
   })
 
-  it('すぐに失敗するケースの表は、slide_theme 以外のすべてのツールを対象にしている', async () => {
-    await explains('すぐに失敗するケースの表のテストです。表の対象が、`slide_theme` を除くすべてのツールと一致することを確認します。')
+  it('すぐに失敗するケースの表は、slide_theme と drawio_search 以外のすべてのツールを対象にしている', async () => {
+    await explains('すぐに失敗するケースの表のテストです。表の対象が、`slide_theme` と `drawio_search` を除くすべてのツールと一致することを確認します。')
     givenStepSync('すぐに失敗するケースの表と、ツールの期待結果の表がある', () => FAST_FAILURES)
-    const [covered, expected] = whenStepSync('表のツール名と、slide_theme 以外のツール名を並べる', () => [
+    const [covered, expected] = whenStepSync('表のツール名と、対象外の 2 つを除いたツール名を並べる', () => [
       sorted(FAST_FAILURES.map(entry => entry.name)),
       sorted(TOOL_CONTRACTS
         .map(contract => contract.name)

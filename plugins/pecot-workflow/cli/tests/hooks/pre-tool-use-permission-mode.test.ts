@@ -5,7 +5,7 @@ import path from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
-import { createHookCase, hooksConfig } from './_helpers/environment.js'
+import { createHookCase } from './_helpers/environment.js'
 import { gitRepository } from './_helpers/git.js'
 import { hooksDirectory } from './_helpers/paths.js'
 import { run } from './_helpers/run.js'
@@ -19,11 +19,11 @@ const ENTRY = path.join(hooksDirectory, 'pre-tool-use-bash.sh')
 const NONE = { contains: [], absent: ['"permissionDecision"'] }
 const DENY = { contains: ['"permissionDecision": "deny"'], absent: ['"decision"'] }
 
-// 操作ごとに、発火するガードの期待判定を置く。deny になるのは --no-verify と gh pr create。gh pr merge と pecot の起動は判定を返さない。
+// 操作ごとに、発火するガードの期待判定を置く。deny になるのは gh issue create と gh pr create。gh pr merge と pecot の起動は判定を返さない。
 const OPERATIONS = [
   { command: 'pecot pr create x.md', expected: 'なし', decision: NONE },
   { command: 'gh pr merge 1', expected: 'なし', decision: NONE },
-  { command: 'git commit --no-verify -m x', expected: 'deny', decision: DENY },
+  { command: 'gh issue create', expected: 'deny', decision: DENY },
   { command: 'gh pr create', expected: 'deny', decision: DENY },
   { command: 'pecot issue quick -m x -r owner/repo', expected: 'なし', decision: NONE },
 ]
@@ -34,13 +34,12 @@ describe('pre-tool-use-bash.sh', () => {
   )('permission_mode が $mode のとき、$label に対するガードの判定は $expected になる', async (row) => {
     await explains(`\`pre-tool-use-bash.sh\` のテストです。\`permission_mode\` が \`${row.mode}\` の場合に、\`${row.label}\` に対するガードの判定が期待する内容と一致することを確認します。`)
     const hookCase = createHookCase()
-    const repository = givenStepSync('git-no-verify-check を有効にした feature ブランチの git リポジトリがある', () => {
+    const repository = givenStepSync('feature ブランチの git リポジトリがある', () => {
       const created = gitRepository(hookCase)
       const checkout = run(hookCase, 'git', ['-C', created, 'checkout', '-b', 'feat/regression/820', '--quiet'])
       expect(checkout.exitCode).toBe(0)
       mkdirSync(path.join(created, '.pecot', 'state'), { recursive: true })
       hookCase.setEnv('CLAUDE_PROJECT_DIR', created)
-      hooksConfig(hookCase).write({ 'git-no-verify-check': true })
       return created
     })
     const payload = givenStepSync(`permission_mode が ${row.mode} の Bash ツールの入力に ${row.command} がある`, () => jsonDumps({

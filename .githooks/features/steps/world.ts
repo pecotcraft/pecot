@@ -20,7 +20,7 @@ export class HookWorld extends World {
   path = ''
   // hook のファイルを読むリポジトリ。既定は、このリポ
   hooks = REPOSITORY
-  // Given が用意した、Then が表示を確認するパス
+  // Given が用意した、Then が表示を確認するパス。文の規則の違反では、パスの後に `:` と行の番号を付ける
   subject = ''
   status = -1
   output = ''
@@ -86,15 +86,28 @@ function gitlint(): string[] {
 // このリポの設定と libs を読む hook は、このリポで実行する
 const RUN_IN_REPOSITORY = new Set(['gitlint', '.githooks/commit-msg/check-commit-text.sh'])
 
-// doc string の hook を、git が渡す入力（引数と標準入力）で実行する
-export function runHook(world: HookWorld, command: string, input = ''): void {
+// doc string の hook を、git が渡す引数で実行する
+export function runHook(world: HookWorld, command: string): void {
   const [hook = '', ...rest] = command.trim().split(' ')
   const arguments_ = rest.map(argument => (argument === '.git/COMMIT_EDITMSG' ? path.join(world.repository, argument) : argument))
   const file = path.join(world.hooks, hook)
   const program = hook === 'gitlint' ? gitlint() : (hook.endsWith('.sh') ? ['bash', file] : [file])
   const [executable = '', ...leading] = program
   const cwd = RUN_IN_REPOSITORY.has(hook) ? REPOSITORY : world.repository
-  const run = spawnSync(executable, [...leading, ...arguments_], { cwd, encoding: 'utf8', env: environment(), input })
+  const run = spawnSync(executable, [...leading, ...arguments_], { cwd, encoding: 'utf8', env: environment() })
+  world.status = run.status ?? -1
+  world.output = run.stdout + run.stderr
+}
+
+// doc string の hook を pre-push に登録し、一時ディレクトリの bare リポジトリに push する。hook の入力は、git が渡す
+export function pushWithHook(world: HookWorld, command: string): void {
+  const remote = path.join(world.directory, 'remote.git')
+  git(world, ['init', '-q', '--bare', remote])
+  git(world, ['remote', 'add', 'origin', remote])
+  const hook = path.join(world.repository, '.git/hooks/pre-push')
+  mkdirSync(path.dirname(hook), { recursive: true })
+  writeFileSync(hook, `#!/usr/bin/env bash\nexec bash '${path.join(world.hooks, command.trim())}' "$@"\n`, { mode: 0o755 })
+  const run = spawnSync('git', ['push', 'origin', 'topic'], { cwd: world.repository, encoding: 'utf8', env: environment() })
   world.status = run.status ?? -1
   world.output = run.stdout + run.stderr
 }

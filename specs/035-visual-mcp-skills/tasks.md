@@ -72,37 +72,37 @@ User Story 3 は、変更するスキルごとに Phase 2 と Phase 3 に分割�
 
 ### Tests for Phase 2
 
-- [ ] T018 [P] [US5] `features/drawio_search.feature` に、Issue の計画で合意した `drawio_search` の Rule とシナリオを記載する。確認する値は contracts/drawio-search.md のとおりにする
-- [ ] T019 [P] [US3] `features/v-drawio.feature` と `features/v-slidev.feature` の、v-diagram-creator の起動と 4 つの案を定めた Rule とシナリオを、Issue の計画で合意した文に変更する。シナリオの数は増やさない
-- [ ] T020 [P] [US3] `cli/tests/ci/skill-resources.bats` に、v-drawio のファイルに `${CLAUDE_PLUGIN_ROOT}` が無いことと、参照する相対パスのファイルがスキルの中にあることを確認するテストケースを作成する。
+- [x] T018 [P] [US5] `features/drawio_search.feature` に、Issue の計画で合意した `drawio_search` の Rule とシナリオを記載する。確認する値は contracts/drawio-search.md のとおりにする
+- [x] T019 [P] [US3] `features/v-drawio.feature` と `features/v-slidev.feature` の、v-diagram-creator の起動と 4 つの案を定めた Rule とシナリオを、Issue の計画で合意した文に変更する。シナリオの数は増やさない
+- [x] T020 [P] [US3] `cli/tests/ci/skill-resources.bats` に、v-drawio のファイルに `${CLAUDE_PLUGIN_ROOT}` が無いことと、参照する相対パスのファイルがスキルの中にあることを確認するテストケースを作成する。
   既存の `references-path-existence.bats` が確認していない分だけを対象にする
-- [ ] T021 T018 と T020 のテストだけを実行し、不合格になることを確認する
+- [x] T021 T018 と T020 のテストだけを実行し、不合格になることを確認する
 
 ### Implementation for Phase 2
 
-- [ ] T022 [US5] `cli/bin/generate-drawio-shapes.ts` に、指定したバージョンの draw.io のソースコードから AWS と Azure の図形を取り出す処理を作成する。
+- [x] T022 [US5] `cli/bin/generate-drawio-shapes.ts` に、指定したバージョンの draw.io のソースコードから AWS と Azure の図形を取り出す処理を作成する。
   実行した結果を `assets/drawio-shapes/` に保存し、同じディレクトリの `LICENSE` に、draw.io のライセンスの文と使用の条件を記載する（research.md の R6）
-- [ ] T023 [US5] `cli/src/infra/drawio/shape-index.ts` に一覧の読み込みを、`cli/src/domain/drawio/shape-search.ts` に検索を作成する
-- [ ] T024 [US5] `cli/src/mcp/tool-names.ts` に `search` を追加し、`cli/src/mcp/tools/drawio-search.ts` に `drawio_search` を作成して、`cli/src/mcp/tools/index.ts` に登録する
-- [ ] T025 [US5] `interface/authored.yaml` に `drawio_search` の定義を追加し、`cli/bin/export-interface.ts` で `interface/generated.json` を更新する。
+- [x] T023 [US5] `cli/src/infra/drawio/shape-index.ts` に一覧の読み込みを、`cli/src/domain/drawio/shape-search.ts` に検索を作成する
+- [x] T024 [US5] `cli/src/mcp/tool-names.ts` に `search` を追加し、`cli/src/mcp/tools/drawio-search.ts` に `drawio_search` を作成して、`cli/src/mcp/tools/index.ts` に登録する
+- [x] T025 [US5] `interface/authored.yaml` に `drawio_search` の定義を追加し、`cli/bin/export-interface.ts` で `interface/generated.json` を更新する。
   `cli/bin/publish-mcp-dist.sh` の `git archive` の対象に `assets/drawio-shapes` を追加する
-- [ ] T026 [US5] `skills/v-drawio/references/architecture/aws/DESIGN.md` から、サービスの一覧と、サービスと枠の色を削除し、`drawio_search` の結果の style を使用する指示にする。
+- [x] T026 [US5] `skills/v-drawio/references/architecture/aws/DESIGN.md` から、サービスの一覧と、サービスと枠の色を削除し、`drawio_search` の結果の style を使用する指示にする。
   `architecture/azure/DESIGN.md` も同じ指示にし、`architecture/azure/ICONS.md` を削除する（research.md の R11）
-- [ ] T027 [US3] `skills/v-drawio/references/infographic/ja/DESIGN.md` と `en/DESIGN.md` を、`references/infographic/DESIGN.md` にまとめる。
+- [x] T027 [US3] `skills/v-drawio/references/infographic/ja/DESIGN.md` と `en/DESIGN.md` を、`references/infographic/DESIGN.md` にまとめる。
   パスを参照する `assets/slidev/scripts/design-lint/tests/lint-design.test.ts` も変更する
-- [ ] T028 [US3] `skills/v-drawio/SKILL.md` を、エージェント自身が図を 1 つ作成する手順に作り直す（research.md の R5・R12・R13）
+- [x] T028 [US3] `skills/v-drawio/SKILL.md` を、エージェント自身が図を 1 つ作成する手順に作り直す（research.md の R5・R12・R13）
   - `drawio_create` と `drawio_export` の引数・失敗への対応・書体は、`references/drawio-export.md` だけに記載する
   - 「利用者に聞く」の節と、PNG の 2 回目の確認を削除する
   - プロジェクトのディレクトリが無いときの出力先の決め方を追加する（contracts/skill-resources.md の「成果物の出力先」）
   - `references/poster/swimlane-flow/DESIGN.md` の `ls` の代わりに、サンプルのファイルの相対パスを記載する
-- [ ] T029 [US3] `skills/v-slidev/SKILL.md` と `skills/v-slidev/references/implementation-guide.md` の図の作成を、エージェント自身が v-drawio スキルの手順で 1 つずつ作成する手順に変更する。v-drawio のファイルは、スキルの名前とスキルの中の相対パスで参照する
-- [ ] T030 [US3] `agents/v-diagram-creator.md` を削除する。次のファイルの v-diagram-creator の記載も変更する
+- [x] T029 [US3] `skills/v-slidev/SKILL.md` と `skills/v-slidev/references/implementation-guide.md` の図の作成を、エージェント自身が v-drawio スキルの手順で 1 つずつ作成する手順に変更する。v-drawio のファイルは、スキルの名前とスキルの中の相対パスで参照する
+- [x] T030 [US3] `agents/v-diagram-creator.md` を削除する。次のファイルの v-diagram-creator の記載も変更する
   - `cli/src/domain/drawio/url.ts`、`assets/slidev/scripts/eslint/slidev-pages-lint/lib/rules/no-scaled-drawio.ts` の違反の案内
   - `cli/tests/ci/references-path-existence.bats`、`cli/tests/ci/text-violation-guidance.bats`
   - リポジトリのルートからのパスで、`plugins/pecot-workflow/cli/tests/hooks/src/agent-definitions.test.ts`、`libs/scenario-runs/src/domain/eval-case.ts`、
     `libs/ci/tests/representative-files.txt`、`libs/ci/tests/test_nx_affected_mapping.py`、`.githooks/tests/test_pre_commit_config_wiring.py`
-- [ ] T031 [US3] `.nx/version-plans/`（リポジトリのルートからのパス）に、pecot-visual の `major` の version plan を追加する。サブエージェント v-diagram-creator の削除と、4 つの案の廃止を記載する
-- [ ] T032 [US3] T018〜T020 のテストを実行し、合格することを確認する。quickstart の 3 の v-drawio の 2 つを実行し、コマンドと出力、作成した図の画像を PR に記載する。
+- [x] T031 [US3] `.nx/version-plans/`（リポジトリのルートからのパス）に、pecot-visual の `major` の version plan を追加する。サブエージェント v-diagram-creator の削除と、4 つの案の廃止を記載する
+- [x] T032 [US3] T018〜T020 のテストを実行し、合格することを確認する。quickstart の 3 の v-drawio の 2 つを実行し、コマンドと出力、作成した図の画像を PR に記載する。
   プラグインを導入した子の Claude Code でも、サブエージェントを起動せずに図を作成することを確認する
 
 **Checkpoint**: 公開すると、AWS Quick のデスクトップ版の利用者が、MCP サーバーだけで v-evidence と v-drawio を使用できる

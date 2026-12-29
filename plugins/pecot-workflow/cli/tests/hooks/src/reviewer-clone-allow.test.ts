@@ -1,10 +1,12 @@
+/* eslint-disable security/detect-non-literal-fs-filename -- 触るのはケースの一時ディレクトリ配下のみ */
 // reviewer-clone-allow コアスクリプトと claude-bash-guards 経由の自動許可のテスト。
 // レビューの定型 clone だけが、自動許可（core は exit 10、adapters は allow JSON）になる。
+import { mkdirSync } from 'node:fs'
 import path from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
-import { createHookCase, hooksConfig, claudeProjectDirectory } from '../_helpers/environment.js'
+import { createHookCase, hooksConfig } from '../_helpers/environment.js'
 import type { EnvironmentOverrides, HookCase } from '../_helpers/environment.js'
 import { adapterDirectory, coreDirectory } from '../_helpers/paths.js'
 import { run, runHookScript } from '../_helpers/run.js'
@@ -25,8 +27,9 @@ function runAdapter(hookCase: HookCase, stdin: string): RunResult {
   return runHookScript(hookCase, CLAUDE_BASH_GUARDS_SCRIPT, stdin)
 }
 
-// hooks-config を空の設定で用意する。
+// コマンドを実行するディレクトリを対象のリポジトリにし、hooks-config を空の設定で用意する。
 function setUpCore(hookCase: HookCase): void {
+  hookCase.setEnv('CLAUDE_PROJECT_DIR', hookCase.temporaryPath)
   hooksConfig(hookCase).write({})
 }
 
@@ -167,9 +170,25 @@ describe('reviewer-clone-allow.sh', () => {
         const command = 'git clone https://github.com/foo/bar /workspaces/proj/.pecot/work/788/reviewer/bar'
         return { hookCase, command }
       })
-      const result = whenStepSync('reviewer-clone-allow.sh を動かす', () => runCore(hookCase, command, { HOOK_WORKING_DIR: '/workspaces/proj' }))
+      const result = whenStepSync('reviewer-clone-allow.sh を動かす', () => runCore(hookCase, command, { CLAUDE_PROJECT_DIR: '/workspaces/proj' }))
       thenStepSync('exit 10 を返す', () => {
         expect(result.exitCode).toBe(10)
+      })
+    })
+
+    it('コマンドを実行するディレクトリがリポジトリの下のとき、相対パスの clone 先を許可せず何も出力しない', async () => {
+      await explains('`reviewer-clone-allow.sh` のテストです。リポジトリのサブディレクトリで、clone 先を相対パスにした場合は、許可せず、標準出力に何も出力しないことを確認します。保存先が、リポジトリの `.pecot` の外になるためです。')
+      const { hookCase, workingDirectory } = givenStepSync('空の設定のケースとサブディレクトリがある', () => {
+        const hookCase = createHookCase()
+        setUpCore(hookCase)
+        const workingDirectory = path.join(hookCase.temporaryPath, 'sub')
+        mkdirSync(workingDirectory)
+        return { hookCase, workingDirectory }
+      })
+      const result = whenStepSync('reviewer-clone-allow.sh を動かす', () => runCore(hookCase, ENVELOPE_CMD, { PECOT_HOOK_CWD: workingDirectory }))
+      thenStepSync('許可せず何も出力しない', () => {
+        expect(result.exitCode).toBe(0)
+        expect(result.stdout).toBe('')
       })
     })
 
@@ -181,7 +200,7 @@ describe('reviewer-clone-allow.sh', () => {
         const command = 'git clone https://github.com/foo/bar /tmp/.pecot/work/788/reviewer/bar'
         return { hookCase, command }
       })
-      const result = whenStepSync('reviewer-clone-allow.sh を動かす', () => runCore(hookCase, command, { HOOK_WORKING_DIR: '/workspaces/proj' }))
+      const result = whenStepSync('reviewer-clone-allow.sh を動かす', () => runCore(hookCase, command, { CLAUDE_PROJECT_DIR: '/workspaces/proj' }))
       thenStepSync('許可せず何も出力しない', () => {
         expect(result.exitCode).toBe(0)
         expect(result.stdout).toBe('')
@@ -279,7 +298,6 @@ describe('reviewer-clone-allow.sh', () => {
       await explains('`claude-bash-guards.sh` 経由の自動許可のテストです。レビューの定型の `git clone` を渡した場合に、`allow` の判定と `PreToolUse` のイベント名を出力することを確認します。')
       const { hookCase } = givenStepSync('hooks-config が空の設定のケースがある と定型の clone の入力がある', () => {
         const hookCase = createHookCase()
-        claudeProjectDirectory(hookCase)
         setUpCore(hookCase)
         return { hookCase }
       })
@@ -291,15 +309,14 @@ describe('reviewer-clone-allow.sh', () => {
       })
     })
 
-    it('git-no-verify-check を有効にして --no-verify つきの commit のとき、deny が優先され allow は出ない', async () => {
-      await explains('`claude-bash-guards.sh` 経由の自動許可のテストです。`git-no-verify-check` を有効にして `--no-verify` つきの `git commit` を渡した場合に、`deny` の判定を優先し、`allow` は出力しないことを確認します。')
-      const { hookCase } = givenStepSync('git-no-verify-check を有効にした設定のケースがある', () => {
+    it('gh pr create のとき、deny が優先され allow は出ない', async () => {
+      await explains('`claude-bash-guards.sh` 経由の自動許可のテストです。`gh pr create` を渡した場合に、`deny` の判定を優先し、`allow` は出力しないことを確認します。')
+      const { hookCase } = givenStepSync('hooks-config が空の設定のケースがある', () => {
         const hookCase = createHookCase()
-        claudeProjectDirectory(hookCase)
-        hooksConfig(hookCase).write({ 'git-no-verify-check': true })
+        setUpCore(hookCase)
         return { hookCase }
       })
-      const result = whenStepSync('claude-bash-guards.sh を動かす', () => runAdapter(hookCase, jsonDumps({ tool_input: { command: 'git commit --no-verify -m x' } })))
+      const result = whenStepSync('claude-bash-guards.sh を動かす', () => runAdapter(hookCase, jsonDumps({ tool_input: { command: 'gh pr create' } })))
       thenStepSync('deny が優先され allow は出ない', () => {
         expect(result.exitCode).toBe(0)
         expect(result.stdout).toContain('"permissionDecision": "deny"')
@@ -311,7 +328,6 @@ describe('reviewer-clone-allow.sh', () => {
       await explains('`claude-bash-guards.sh` 経由の自動許可のテストです。無害なコマンド（`ls -la`）を渡した場合に、標準出力に何も出力しないことを確認します。')
       const { hookCase } = givenStepSync('hooks-config が空の設定のケースがある と無害なコマンドの入力がある', () => {
         const hookCase = createHookCase()
-        claudeProjectDirectory(hookCase)
         setUpCore(hookCase)
         return { hookCase }
       })
@@ -326,7 +342,6 @@ describe('reviewer-clone-allow.sh', () => {
       await explains('`claude-bash-guards.sh` 経由の自動許可のテストです。定型の `git clone` に `&& rm -rf important` を連結した場合に、`allow` の判定を出力しないことを確認します。')
       const { hookCase } = givenStepSync('空の設定のケースと && を連結した定型の clone の入力がある', () => {
         const hookCase = createHookCase()
-        claudeProjectDirectory(hookCase)
         setUpCore(hookCase)
         return { hookCase }
       })

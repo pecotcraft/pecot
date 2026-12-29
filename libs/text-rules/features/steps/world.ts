@@ -9,7 +9,7 @@ import { After, Before, setDefaultTimeout, setWorldConstructor, World } from '@c
 import type { TextFinding } from '../../index.js'
 import type { Hit } from '../../tests/helpers/strings.js'
 
-// フックは textlint を起動するので、既定の 5 秒では足りない
+// コマンドは textlint を起動するので、既定の 5 秒では足りない
 setDefaultTimeout(2 * 60 * 1000)
 
 export interface CommandResult {
@@ -33,9 +33,6 @@ export class TextRulesWorld extends World {
   featureText = ''
   hits: readonly Hit[] = []
   error: unknown = undefined
-  repository = ''
-  hookOutput = ''
-  hookExitCode = 0
 
   get directory(): string {
     if (this.root === '') this.root = this.temporaryDirectory()
@@ -64,7 +61,6 @@ export class TextRulesWorld extends World {
     writeFileSync(target, text)
   }
 
-  // rmSync はシンボリックリンクをたどらないので、リンク先のこのリポの libs/text-rules と node_modules は残る
   removeTemporaryDirectories(): void {
     for (const directory of this.temporaryDirectories.splice(0)) rmSync(directory, { recursive: true, force: true })
   }

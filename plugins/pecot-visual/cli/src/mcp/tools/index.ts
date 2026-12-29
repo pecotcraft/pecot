@@ -5,6 +5,7 @@ import type { BundledSkill } from '../../infra/skills/catalog.js'
 import type { ToolDefinition } from '../server.js'
 import { drawioCreateTool } from './drawio-create.js'
 import { drawioExportTool } from './drawio-export.js'
+import { drawioSearchTool } from './drawio-search.js'
 import { evidenceCreateTool } from './evidence-create.js'
 import { fileBriefTool } from './file-brief.js'
 import { fileLintTool } from './file-lint.js'
@@ -36,6 +37,7 @@ export function allTools(skills?: readonly BundledSkill[]): readonly ToolDefinit
     slideThemeTool(),
     drawioCreateTool,
     drawioExportTool,
+    drawioSearchTool,
     evidenceCreateTool,
     fileLintTool,
     fileValidateTool,
