@@ -1,8 +1,9 @@
 # libs/ci/src/mcp-publish-common.sh（3 プラグインの publish-mcp-dist.sh が共有する関数）の検証。
-# 手順は mcp-publish-common-steps.sh に書き、子 bash で呼んで終了コードと出力を固定する。npm はスタブ、git は使い捨てリポで確かめる。
+# 手順は mcp-publish-common-steps.sh に書き、子 bash で呼んで終了コードと出力を固定する。npm と git はテストダブルに替える。
 
 CALL="$BATS_TEST_DIRNAME/call-bash-function.sh"
 STEPS="$BATS_TEST_DIRNAME/mcp-publish-common-steps.sh"
+. "$BATS_TEST_DIRNAME/mcp-publish-doubles.bash"
 
 setup_file() {
     unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY \
@@ -30,10 +31,9 @@ load_run() {
     output="${SAVED_OUTPUT[$1]}"
 }
 
-# 使い捨てリポ用の git の作者。
-use_git_author() {
-    export GIT_AUTHOR_NAME="mcp-publish-common test" GIT_AUTHOR_EMAIL="mcp-publish-common-test@example.invalid"
-    export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME" GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
+# リポの HEAD のタグと git status の出力を決める。
+respond_git() { # <リポ> <HEAD のタグ> <git status の出力>
+    respond_mcp_publish_git "$1" https://github.com/acme-labs/example-repo.git "$2" "$3" plugins/p
 }
 
 @test "sanitize_env が GIT_DIR と FORCE_COLOR を捨てる" {
@@ -196,37 +196,29 @@ use_git_author() {
 }
 
 @test "リリースの HEAD の確認が、タグと対象パスの差分に応じて、終える・続ける・止まる" {
-    explains "\`mcp_publish_require_release_head\` のテストです。タグが無い場合は終了し、タグと差分の有無に応じて続行または停止することを確認します。"
-    given_step "1 件コミットのある使い捨ての git リポを用意する"
-    use_git_author
-    local repo="$BATS_TEST_TMPDIR/git-repo"
-    mkdir -p "$repo/plugins/p"
-    git init --quiet --initial-branch=main "$repo"
-    echo a > "$repo/plugins/p/f"
-    git -C "$repo" add -A > /dev/null 2>&1
-    git -C "$repo" commit --quiet -m init > /dev/null 2>&1
+    explains "\`mcp_publish_require_release_head\` のテストです。タグが無い場合は終了し、タグと対象のパスの差分の有無に応じて、続行または停止することを確認します。"
+    given_step "タグと差分の状態を決められる git のテストダブルがある"
+    local repo="$BATS_TEST_TMPDIR/git-repo" git_calls
+    use_mcp_publish_doubles "$BATS_TEST_TMPDIR/doubles" "$repo"
+    respond_git "$repo" "" ""
 
     head_check() {
         run_lib step_require_release_head "$repo" "$1"
     }
-    when_step "タグと差分の状態を変えながら、リリースの HEAD の確認を 6 回実行して結果を保存する"
+    when_step "タグと差分の状態を変えながら、リリースの HEAD の確認を 5 回実行して結果を保存する"
     head_check false
     save_run no_tag
     head_check true
     save_run no_tag_dry_run
-    git -C "$repo" tag p-v1
+    respond_git "$repo" p-v1 ""
     head_check false
     save_run tagged
-    echo b >> "$repo/plugins/p/f"
+    respond_git "$repo" p-v1 " M plugins/p/f"
     head_check false
     save_run dirty
     head_check true
     save_run dirty_dry_run
-    git -C "$repo" checkout --quiet -- plugins/p/f
-    echo c > "$repo/unrelated"
-    head_check false
-    save_run unrelated_change
-    then_step "タグが無ければ終えて、タグがあれば続け、対象パスに差分があると止まる"
+    then_step "タグが無ければ終えて、タグがあれば続け、対象のパスに差分があると止まる。git status には、対象のパスだけを渡す"
     load_run no_tag
     assert_success
     assert_output --partial "スキップ: HEAD に p-v1 が無いため p のリリースではありません"
@@ -243,9 +235,8 @@ use_git_author() {
     load_run dirty_dry_run
     assert_success
     assert_output --partial "continued"
-    load_run unrelated_change
-    assert_success
-    assert_output --partial "continued"
+    git_calls="$(read_output "$GIT_DOUBLE/calls.log")"
+    assert_equal "$(grep ' status ' <<< "$git_calls" | sort -u)" "-C $repo status --porcelain -- plugins/p"
 }
 
 @test "make_dist が、out-dir を空にして DIST にし、指定が無ければ終了時に消し、終了コードを保つ" {
@@ -308,15 +299,13 @@ STUB_NPM
 @test "OS か CPU を限定する依存があると、依存を同梱せず、exit 1 で終了する" {
     explains "\`mcp_publish_bundle_dependencies\` のテストです。解決した依存に \`os\` か \`cpu\` を限定するパッケージがある場合に、パッケージの名前を表示して終了コード 1 で終了することを確認します。"
     local tmp="$BATS_TEST_TMPDIR"
-    given_step "os を限定する依存を package-lock.json に記録する npm のテストダブルがある"
-    mkdir -p "$tmp/bin" "$tmp/dist"
-    cat > "$tmp/bin/npm" << 'STUB_NPM'
-#!/bin/bash
-echo '{"lockfileVersion":3,"packages":{"":{"name":"x","version":"1.0.0"},"node_modules/native-only":{"version":"1.0.0","os":["linux"]}}}' > package-lock.json
-STUB_NPM
-    chmod +x "$tmp/bin/npm"
+    given_step "配布ツリーの package.json の依存が、os を限定している"
+    mkdir -p "$tmp/dist" "$tmp/source/node_modules/native-only"
+    echo '{"name":"native-only","version":"1.0.0","os":["linux"]}' > "$tmp/source/node_modules/native-only/package.json"
+    echo '{"name":"x","version":"1.0.0","bundleDependencies":true,"dependencies":{"native-only":"1.0.0"}}' > "$tmp/dist/package.json"
+    use_mcp_publish_doubles "$tmp/doubles" "$tmp/source"
     when_step "依存の同梱を実行する"
-    PATH="$tmp/bin:$PATH" run_lib step_bundle_dependencies "" "$tmp/dist"
+    run_lib step_bundle_dependencies "" "$tmp/dist"
     then_step "終了コード 1 で、限定する依存の名前を表示する"
     assert_failure 1
     assert_output --partial "ERROR: OS か CPU を限定する依存は同梱できません"
@@ -326,10 +315,9 @@ STUB_NPM
 @test "監査記録の状態に応じて、続ける・dry-run だけ続ける・止まる" {
     explains "\`mcp_publish_read_audit_record\` のテストです。記録が無い場合と、確認を省略した記録の本実行は終了コード 1 になり、確認を省略した記録の dry-run と、HEAD が一致する記録は続行することを確認します。"
     local tmp="$BATS_TEST_TMPDIR" head
-    given_step "コミットが 1 つの git のリポと、確認を省略した記録・HEAD が一致する記録がある"
-    use_git_author
-    git init --quiet --initial-branch=main "$tmp/repo"
-    git -C "$tmp/repo" commit --quiet --allow-empty -m base
+    given_step "HEAD の commit を返す git のテストダブルと、確認を省略した記録・HEAD が一致する記録がある"
+    use_mcp_publish_doubles "$tmp/doubles" "$tmp/repo"
+    respond_git "$tmp/repo" "" ""
     head="$(git -C "$tmp/repo" rev-parse HEAD)"
     mkdir -p "$tmp/repo/libs/ci"
     cp -a "$BATS_TEST_DIRNAME/../bin" "$tmp/repo/libs/ci/bin"

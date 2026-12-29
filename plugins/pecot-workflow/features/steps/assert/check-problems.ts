@@ -42,6 +42,10 @@ Then(/^結果の `problems` が、`code` が `([^`]+)` の 1 件になる$/u, fu
   assert.deepEqual(checkedOf(this).problems.map(problem => problem.code), [code])
 })
 
+Then(/^結果の `problems` が、`code` が `([^`]+)` と `([^`]+)` の 2 件になる$/u, function (this: World, first: string, second: string) {
+  assert.deepEqual(checkedOf(this).problems.map(problem => problem.code), [first, second])
+})
+
 Then(/^結果の `problems` が、`code` が `([^`]+)`、`candidates` が `([^`]+)` の 1 件になる$/u, function (this: World, code: string, candidates: string) {
   assert.deepEqual(checkedOf(this).problems.map(problem => [problem.code, problem.candidates]), [[code, JSON.parse(candidates)]])
 })

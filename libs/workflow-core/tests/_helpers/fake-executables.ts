@@ -29,8 +29,9 @@ export function installFakeExecutable(bin: string, name: string, body: string): 
   // テストの共通の操作なので、関数の中に step を持つ。name は gh・nx などの固定の名前で、実行ごとに変わらない
   return stepSync(`${name} のテストダブルを置く`, () => {
     const callsFile = path.join(bin, `${name}.calls`)
-    // 引数の JSON 化は sh だけで行い、node には依存しない。二重引用符とバックスラッシュはエスケープする
-    const record = `{ printf '['; first=1; for a in "$@"; do e=$(printf '%s' "$a" | sed -e 's/\\\\/\\\\\\\\/g' -e 's/"/\\\\"/g'); if [ $first = 1 ]; then first=0; else printf ','; fi; printf '"%s"' "$e"; done; printf ']\\n'; } >> ${shellQuote(callsFile)}\nprintf '%s\\n' "$GH_TOKEN" >> ${shellQuote(path.join(bin, `${name}.tokens`))}\n`
+    // 引数の JSON 化は sh だけで行う。末尾の改行が消えないよう、`.` を足して変換してから外す
+    const escape = String.raw`sed -e ':a' -e '$!{' -e 'N' -e 'ba' -e '}' -e 's/\\/\\\\/g' -e 's/"/\\"/g' -e 's/\n/\\n/g'`
+    const record = `( PATH="$PATH:/usr/bin:/bin"; printf '['; first=1; for a in "$@"; do e=$(printf '%s.' "$a" | ${escape}); if [ $first = 1 ]; then first=0; else printf ','; fi; printf '"%s"' "\${e%.}"; done; printf ']\\n' ) >> ${shellQuote(callsFile)}\nprintf '%s\\n' "$GH_TOKEN" >> ${shellQuote(path.join(bin, `${name}.tokens`))}\n`
     const target = path.join(bin, name)
     writeFileSync(target, `#!/bin/sh\n${record}${body}`)
     chmodSync(target, 0o755)

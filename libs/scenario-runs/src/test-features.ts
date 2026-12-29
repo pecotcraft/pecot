@@ -9,7 +9,7 @@ import { location } from './domain/select.js'
 import type { ScenarioEntry } from './domain/select.js'
 import { runProfile } from './infra/cucumber.js'
 import type { ProfileRun, RunProfile } from './infra/cucumber.js'
-import { featureScenarios, isSystemLevel, listScenarios } from './infra/files.js'
+import { featureScenarios, isOutsideScenario, listScenarios } from './infra/files.js'
 import { findRepositoryRoot } from './infra/git.js'
 
 // システムテストとシステム統合テストの Scenario だけを実行する。profile の tags と and で合わさる
@@ -28,7 +28,8 @@ function scenarioAt(argument: string, cwd: string, repositoryRoot: string, proje
   const line = Number(match[2])
   const found = featureScenarios(absolute, feature).find(entry => entry.line === line)
   if (found === undefined) throw new Error(`その行に Scenario がありません: ${argument}`)
-  if (!isSystemLevel(found.tags)) throw new Error(`@system か @system-integration の Scenario ではありません。ほかの Scenario は ${project.project}:test-features で実行します: ${argument}`)
+  const outside = project.outsideTag === undefined ? '' : `${project.outsideTag} のある `
+  if (!isOutsideScenario(found.tags, project)) throw new Error(`${outside}@system か @system-integration の Scenario ではありません。ほかの Scenario は ${project.project}:test-features で実行します: ${argument}`)
   return { feature: found.feature, name: found.name, line: found.line, kind: found.kind }
 }
 

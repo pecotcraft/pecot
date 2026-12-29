@@ -62,6 +62,27 @@ describe('REST', () => {
     })
   })
 
+  it('応答に関数を指定すると、それまでに受けた要求の本文から応答を作る', async () => {
+    await explains('GitHub サーバのテストダブルの応答を関数で作るテストです。先に受けた起動の要求の本文の値が、後の要求の応答に入ることを確認します。')
+    const server = await givenStep('起動の要求の本文の ID を、実行の一覧の名前に入れて返すサーバのテストダブルがある', async () => await start([
+      rule({ method: 'POST', path: '/dispatches' }, 204, {}),
+      {
+        match: { method: 'GET', path: '/runs' },
+        respond: requests => ({ status: 200, body: { names: requests.flatMap(request => request.type === 'rest' && request.method === 'POST' ? [request.body] : []) } }),
+        times: 1,
+      },
+    ]))
+    const body = await whenStep('起動の要求を送ってから、実行の一覧を読む', async () => {
+      await post(server, '/dispatches', { id: 'abc12345' })
+      const response = await get(server, '/runs')
+      const received: unknown = await response.json()
+      return received
+    })
+    thenStepSync('起動の要求の本文の ID が、応答に入っている', () => {
+      expect(body).toEqual({ names: [{ id: 'abc12345' }] })
+    })
+  })
+
   it('要求の Authorization ヘッダのトークンを要求の順に返し、ヘッダの無い要求は空文字列にする', async () => {
     await explains('GitHub サーバのテストダブルが受けたトークンの記録のテストです。`Authorization` ヘッダのある要求と無い要求を受けた場合に、`tokens` が要求の順にトークンと空文字列を返すことを確認します。')
     const server = await givenStep('2 つの要求に応じるサーバのテストダブルがある', async () => await start([

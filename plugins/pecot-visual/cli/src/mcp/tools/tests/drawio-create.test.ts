@@ -1,82 +1,27 @@
-// drawio 系 MCP ツールのハンドラのコンポーネント統合テスト。ハンドラは deps を内部で組み立てるため、DI ではなく実 fixture・一時ディレクトリ・失敗注入 env で分岐を作る。
-// tools/list を通した契約は src/mcp/tests/contract.test.ts が持ち、ここは応答の中身だけを見る。
+// drawio_create のハンドラのコンポーネント統合テスト。ハンドラは deps を内部で組み立てるため、実 fixture・一時ディレクトリ・失敗注入 env で分岐を作る。
+// tools/list を通した契約は src/mcp/tests/contract.test.ts が持つ。文面確認の lintText は実物（辞書同梱）を使う。
 
-/* eslint-disable security/detect-non-literal-fs-filename */
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+/* eslint-disable security/detect-non-literal-fs-filename -- 一時ディレクトリ配下のテスト生成物のみを触る */
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { CallToolResult } from '@modelcontextprotocol/server'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { ToolCallContext } from '../../server.js'
-import { isRecord } from '../../../../tests/_helpers/records.js'
-import { copyFixtureTheme } from '../../../../tests/_helpers/theme-fixtures.js'
-import { chromiumDefaultDependencies } from '../_shared.js'
-import { drawioCreateTool as drawioCreateDefinition, drawioExportTool as drawioExportDefinition, handleDrawioExport } from '../drawio.js'
-import { drawioExportDefaultDependencies } from '../../../commands/drawio/export.js'
-import { withOutputCheck } from './_output.js'
 import { compareStrings } from '../../../domain/_shared/compare-strings.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
 import { givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../../../tests/_helpers/step.js'
+import { copyFixtureTheme } from '../../../../tests/_helpers/theme-fixtures.js'
+import { closeMcp, connectMcp, type ConnectedMcp } from '../../tests/_client.js'
+import { drawioCreateTool as drawioCreateDefinition } from '../drawio-create.js'
+import { CALL, CANCELLED, dataOf, sentenceOf, structuredOf } from './_call.js'
+import { ICON_INCLUDED, MINIMAL, useDrawioDirectories } from './_drawio.js'
+import { withOutputCheck } from './_output.js'
+import { CLEAN, HYPE, HYPE_2, HYPE_3, HYPE_ID, PARITY_RULES, PARITY_TEXT, ruleIdsOf, VIOLATION_MESSAGE_1, VIOLATION_MESSAGE_3, violationsOf } from './_text-rules.js'
 
 const drawioCreateTool = withOutputCheck(drawioCreateDefinition)
-const drawioExportTool = withOutputCheck(drawioExportDefinition)
 
-// src/mcp/tools/tests → cli/
-const CLI_ROOT = path.resolve(import.meta.dirname, '..', '..', '..', '..')
-// cli/ → plugins/pecot-visual
-const PLUGIN_ROOT = path.resolve(CLI_ROOT, '..')
-const ICON_ROOT = path.join(PLUGIN_ROOT, 'assets', 'drawio-icons')
-const FIXTURES = path.join(CLI_ROOT, 'tests', 'fixtures', 'drawio')
-// 警告 0 件で URL を返す最小 fixture。
-const MINIMAL = path.join(FIXTURES, 'minimal.drawio')
-// icons root で解決できない icon:// を含む fixture (url では警告、export では失敗になる)。
-const ICON_INCLUDED = path.join(FIXTURES, 'icon-included.drawio')
-// icons root で全件解決できる fixture。
-const ICON_RESOLVABLE = path.join(FIXTURES, 'icon-resolvable.drawio')
-
-// ハンドラは呼び出し文脈を読まないが、ToolHandler の型が 2 引数を要求するため最小のテストダブルを渡す。
-const CALL: ToolCallContext = { signal: new AbortController().signal }
-
-function structuredOf(result: Readonly<Record<string, unknown>>): Record<string, unknown> {
-  const structured = result['structuredContent']
-  if (!isRecord(structured)) throw new Error('structuredContent が返っていません')
-  return structured
-}
-
-function dataOf(result: Readonly<Record<string, unknown>>): Record<string, unknown> {
-  return structuredOf(result)
-}
-
-function sentenceOf(result: { readonly content?: unknown }): string {
-  const content: unknown = result.content
-  const first: unknown = Array.isArray(content) ? content[0] : undefined
-  return isRecord(first) && typeof first['text'] === 'string' ? first['text'] : ''
-}
-
-const temporaryDirectories: string[] = []
-
-function makeTemporaryDirectory(): string {
-  const directory = mkdtempSync(path.join(tmpdir(), 'pecotv-test-drawio-'))
-  temporaryDirectories.push(directory)
-  return directory
-}
-
-// SVG の書き出しをテストダブルに替えて drawio_export を呼び、書き出しに渡った図の内容を控える。
-async function exportWithDoubles(toolArguments: Readonly<Record<string, unknown>>): Promise<{ readonly result: Readonly<Record<string, unknown>>, readonly exportedXml: readonly string[] }> {
-  const exportedXml: string[] = []
-  const result = await handleDrawioExport({ ...toolArguments, pdf: false }, CALL, undefined, {
-    chromium: chromiumDefaultDependencies(),
-    export: {
-      ...drawioExportDefaultDependencies(),
-      exportSvg: (xml) => {
-        exportedXml.push(xml)
-        return Promise.resolve('<svg xmlns="http://www.w3.org/2000/svg"/>')
-      },
-    },
-  })
-  return { result, exportedXml }
-}
+const makeTemporaryDirectory = useDrawioDirectories()
 
 // ブラウザの準備の処理の検証は chromium-guard.test.ts が持つ。
 vi.mock('playwright', async () => {
@@ -86,9 +31,6 @@ vi.mock('playwright', async () => {
 
 afterEach(() => {
   vi.unstubAllEnvs()
-  for (const directory of temporaryDirectories.splice(0)) {
-    rmSync(directory, { recursive: true, force: true })
-  }
 })
 
 // poster 相当: Inter の 52px。既定値では書体だけが外れ、テーマの宣言ではサイズも外れる。
@@ -282,107 +224,178 @@ describe('drawio_create', () => {
   })
 })
 
-describe('drawio_export', () => {
-  it('icons_dir が相対なら invalid-path で弾く', async () => {
-    await explains('`drawio_export` のアイコンのディレクトリの検証のテストです。`icons_dir` に相対パスを指定した場合に、`invalid-path` のエラーと、該当する指定の一覧を返すことを確認します。')
-    const toolArguments = givenStepSync('相対パスの icons_dir を指定した引数がある', () => ({ input_path: ICON_RESOLVABLE, icons_dir: 'assets/drawio-icons' }))
-    const result = await whenStep('相対パスの icons_dir で drawio_export を呼ぶ', async () => drawioExportTool.handler(
-      toolArguments,
-      CALL,
-    ))
+function diagram(cells: string): string {
+  return `<mxfile><diagram id="d" name="p"><mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/>${cells}</root></mxGraphModel></diagram></mxfile>`
+}
 
-    thenStepSync('invalid-path のエラーで、該当する icons_dir の指定が返り、detail が文と一致する', () => {
-      expect(result.isError).toBe(true)
-      expect(structuredOf(result)['kind']).toBe('invalid-path')
-      expect(dataOf(result)['invalidPaths']).toEqual(['icons_dir=assets/drawio-icons'])
-    })
+function placeDiagram(cells: string): { input: string, out: string } {
+  const directory = makeTemporaryDirectory()
+  const input = path.join(directory, 'd.drawio')
+  writeFileSync(input, diagram(cells), 'utf8')
+  return { input, out: path.join(directory, 'd.drawio.html') }
+}
+
+function callDrawio(input: string, out: string): Promise<CallToolResult> {
+  return drawioCreateTool.handler({ input_path: input, out_path: out, png: false }, CALL)
+}
+
+describe('drawio_create の文面確認', () => {
+  afterEach(() => {
+    vi.doUnmock('@pecot/text-rules')
+    vi.resetModules()
   })
 
-  it('icons_dir が空文字なら、invalid-path で弾き、missing-icons-root は返さない', async () => {
-    await explains('`drawio_export` のアイコンのディレクトリの検証のテストです。`icons_dir` が空文字の場合に、`invalid-path` のエラーを返し、`missing-icons-root` は返さないことを確認します。')
-    const toolArguments = givenStepSync('空文字の icons_dir を指定した引数がある', () => ({ input_path: ICON_RESOLVABLE, icons_dir: '' }))
-    const result = await whenStep('空文字の icons_dir で drawio_export を呼ぶ', async () => drawioExportTool.handler(toolArguments, CALL))
+  it('違反のあるラベルが 1 件の場合は、text-violation で失敗し、ファイルを書き出さない', async () => {
+    await explains('文章規則に違反するラベルが 1 件ある図を、`drawio_create` で変換する場合のテストです。`text-violation` の失敗になり、違反の項目、規則名、文が返され、出力のファイルが作成されないことを確認します。')
+    const { input, out } = givenStepSync('違反のあるラベルを 1 件持つ図を置いてある', () => placeDiagram(`<mxCell id="n1" value="${HYPE}" vertex="1" parent="1"/>`))
 
-    thenStepSync('invalid-path のエラーが返り、invalidPaths に空の icons_dir の指定が入り、detail が文と一致する', () => {
+    const result = await whenStep('drawio_create で違反のある図を変換する', async () => await callDrawio(input, out))
+
+    thenStepSync('text-violation の失敗になり、文面とイベントが返る', () => {
       const structured = structuredOf(result)
       expect(result.isError).toBe(true)
-      expect(structured['kind']).toBe('invalid-path')
-      expect(dataOf(result)['invalidPaths']).toEqual(['icons_dir='])
-      expect(structuredOf(result)['kind']).toBe('invalid-path')
-      expect(structuredOf(result)['detail']).toBe(sentenceOf(result))
+      expect(structured['kind']).toBe('text-violation')
+      expect(sentenceOf(result)).toContain(VIOLATION_MESSAGE_1)
+      expect(dataOf(result)['event']).toBe('drawio.url.error')
+      expect(structuredOf(result)['kind']).toBe('text-violation')
+    })
+    thenStepSync('違反の項目・規則名・文が 1 件だけ返る', () => {
+      const [violation, ...rest] = violationsOf(result)
+      expect(rest).toStrictEqual([])
+      expect(violation).toMatchObject({ item: 'mxCell id="n1"', ruleId: HYPE_ID, text: HYPE })
+      expect(typeof violation?.['message']).toBe('string')
+    })
+    thenStepSync('出力のファイルが作られない', () => {
+      expect(existsSync(out)).toBe(false)
     })
   })
 
-  it('icons_dir 省略時は plugin-root 同梱のカタログを既定に使う', async () => {
-    await explains('`drawio_export` のアイコンのディレクトリの既定値のテストです。`icons_dir` を省略した場合に、プラグインに同梱されたカタログが使われ、明示した場合と同じ図の内容が SVG の書き出しに渡ることを確認します。')
-    const exportArguments = givenStepSync('icons_dir を明示した引数と、省略した引数がある', () => ({
-      explicit: { input_path: ICON_RESOLVABLE, icons_dir: ICON_ROOT, out_path: path.join(makeTemporaryDirectory(), 'out.svg') },
-      omitted: { input_path: ICON_RESOLVABLE, out_path: path.join(makeTemporaryDirectory(), 'out.svg') },
-    }))
-    const explicit = await whenStep('icons_dir を明示して drawio_export を呼ぶ', async () => exportWithDoubles(exportArguments.explicit))
-    const omitted = await whenStep('icons_dir を省略して drawio_export を呼ぶ', async () => exportWithDoubles(exportArguments.omitted))
-
-    thenStepSync('省略時もエラーが無く、書き出しに渡る図の内容が明示時と同じになる', () => {
-      expect(structuredOf(omitted.result)).not.toHaveProperty('kind')
-      expect(omitted.exportedXml).toEqual([expect.stringContaining('data:image/svg+xml,')])
-      expect(omitted.exportedXml).toEqual(explicit.exportedXml)
-    })
-  })
-
-  it('icons_dir を明示すれば既定より優先される', async () => {
-    await explains('`drawio_export` のアイコンのディレクトリの優先順位のテストです。`icons_dir` に空のディレクトリを明示した場合に、既定のカタログは使われず、`icon-unresolved` のエラーになることを確認します。')
-    const exportArguments = givenStepSync('アイコンの無い空のディレクトリを icons_dir に指定した引数がある', () => ({
-      input_path: ICON_RESOLVABLE, icons_dir: makeTemporaryDirectory(), out_path: path.join(makeTemporaryDirectory(), 'out.svg'),
-    }))
-    const empty = await whenStep('空の icons_dir で drawio_export を呼ぶ', async () => exportWithDoubles(exportArguments))
-
-    thenStepSync('アイコンが解決されず、SVG の書き出しに進まない', () => {
-      expect(structuredOf(empty.result)).toMatchObject({ kind: 'icon-unresolved' })
-      expect(empty.exportedXml).toEqual([])
-    })
-  })
-
-  it('CLAUDE_PLUGIN_ROOT を別ルートへ向けても、既定の icons root は同梱のまま', async () => {
-    await explains('`drawio_export` の既定のアイコンのディレクトリのテストです。`CLAUDE_PLUGIN_ROOT` がカタログを持たない別のディレクトリを指す場合も、同梱のカタログが使われ、既定の場合と同じ図の内容が SVG の書き出しに渡ることを確認します。')
-    // npx で起動したサーバに渡る CLAUDE_PLUGIN_ROOT は、アセットを持たない入れたプラグインのディレクトリを指す。
-    const exportArguments = givenStepSync('icons_dir を省略した引数がある', () => ({ input_path: ICON_RESOLVABLE, out_path: path.join(makeTemporaryDirectory(), 'out.svg') }))
-    const bundled = await whenStep('CLAUDE_PLUGIN_ROOT を変えずに drawio_export を呼ぶ', async () => exportWithDoubles(exportArguments))
-    whenStepSync('CLAUDE_PLUGIN_ROOT をカタログの無いディレクトリへ向ける', () => {
-      vi.stubEnv('CLAUDE_PLUGIN_ROOT', makeTemporaryDirectory())
-    })
-    const fromFakeRoot = await whenStep('向け先を変えて drawio_export を呼ぶ', async () => exportWithDoubles(exportArguments))
-
-    thenStepSync('向け先を変えても、書き出しに渡る図の内容が同じになる', () => {
-      expect(structuredOf(fromFakeRoot.result)).not.toHaveProperty('kind')
-      expect(fromFakeRoot.exportedXml).toEqual(bundled.exportedXml)
-    })
-  })
-
-  it('解決できない icon:// があると、kind icon-unresolved で返す', async () => {
-    await explains('`drawio_export` のアイコンの検証のテストです。解決できない `icon://` を含む入力の場合に、`icon-unresolved` のエラーを返すことを確認します。')
-    const toolArguments = givenStepSync('解決できない icon:// を含む図の引数がある', () => ({ input_path: ICON_INCLUDED, icons_dir: ICON_ROOT, out_path: path.join(makeTemporaryDirectory(), 'out.svg') }))
-    const result = await whenStep('解決できない icon:// を含む図で drawio_export を呼ぶ', async () => drawioExportTool.handler(
-      toolArguments,
-      CALL,
+  it('違反のあるラベルが 3 件（value、object の label、html=1 の value）の場合は、すべてを返し、違反のないセルは含めない', async () => {
+    await explains('3 種類の書き方で違反のあるラベルと、違反のないラベルを含む図を、`drawio_create` で変換する場合のテストです。違反のある 3 件だけが返され、違反のないセルは含まれず、出力のファイルが作成されないことを確認します。')
+    const { input, out } = givenStepSync('3 種類の書き方の違反ラベルと違反の無いラベルを持つ図を置いてある', () => placeDiagram(
+      `<mxCell id="n1" value="${HYPE}" vertex="1" parent="1"/>`
+      + `<object id="n2" label="${HYPE_2}"><mxCell vertex="1" parent="1"/></object>`
+      + `<mxCell id="n3" value="&lt;b&gt;${HYPE_3}&lt;/b&gt;" style="html=1;" vertex="1" parent="1"/>`
+      + `<mxCell id="n4" value="${CLEAN}" vertex="1" parent="1"/>`,
     ))
 
-    thenStepSync('icon-unresolved のエラーが返る', () => {
-      expect(result.isError).toBe(true)
-      expect(structuredOf(result)).toMatchObject({ event: 'drawio.export.error', kind: 'icon-unresolved' })
+    const result = await whenStep('drawio_create で図を変換する', async () => await callDrawio(input, out))
+
+    thenStepSync('違反のある 3 件だけが返る', () => {
+      expect(sentenceOf(result)).toContain(VIOLATION_MESSAGE_3)
+      expect(violationsOf(result).map(v => [v['item'], v['ruleId'], v['text']])).toStrictEqual([
+        ['mxCell id="n1"', HYPE_ID, HYPE],
+        ['mxCell id="n2"', HYPE_ID, HYPE_2],
+        ['mxCell id="n3"', HYPE_ID, HYPE_3],
+      ])
+    })
+    thenStepSync('出力のファイルが作られない', () => {
+      expect(existsSync(out)).toBe(false)
     })
   })
 
-  it('入力ファイルが無いと、kind input-not-found で返す', async () => {
-    await explains('`drawio_export` の入力ファイルの検証のテストです。`input_path` で存在しないファイルを指定した場合に、`input-not-found` のエラーを返すことを確認します。')
-    const toolArguments = givenStepSync('存在しない input_path を指定した引数がある', () => ({ input_path: path.join(makeTemporaryDirectory(), 'missing.drawio'), icons_dir: ICON_ROOT }))
-    const result = await whenStep('存在しない input_path で drawio_export を呼ぶ', async () => drawioExportTool.handler(
-      toolArguments,
-      CALL,
-    ))
+  it('違反がない場合は、これまでどおり表示用の HTML を書き出す', async () => {
+    await explains('文章規則に違反するラベルがない図を、`drawio_create` で変換する場合のテストです。失敗の `kind` が含まれず、出力の HTML ファイルが作成されることを確認します。')
+    const { input, out } = givenStepSync('違反の無いラベルを持つ図を置いてある', () => placeDiagram(`<mxCell id="n1" value="${CLEAN}" vertex="1" parent="1"/>`))
 
-    thenStepSync('input-not-found のエラーが返る', () => {
-      expect(structuredOf(result)).toMatchObject({ event: 'drawio.export.error', kind: 'input-not-found' })
+    const result = await whenStep('drawio_create で違反の無い図を変換する', async () => await callDrawio(input, out))
+
+    thenStepSync('失敗の kind が無く、HTML が書き出される', () => {
+      expect(structuredOf(result)).not.toHaveProperty('kind')
+      expect(existsSync(out)).toBe(true)
+    })
+  })
+
+  it('文章規則の確認自体が失敗した場合は、text-lint-failed で失敗し、ファイルを書き出さない', async () => {
+    await explains('文章規則の確認が失敗する場合の、`drawio_create` のテストです。`text-lint-failed` の失敗になり、`detail` に失敗の原因が含まれ、`violations` を含まず、出力のファイルが作成されないことを確認します。')
+    givenStepSync('lintText が失敗する差し替えを用意してある', () => {
+      vi.doMock('@pecot/text-rules', () => ({
+        lintText: () => Promise.reject(new Error('辞書を読めません')),
+      }))
+    })
+    const { input, out } = givenStepSync('違反の無いラベルを持つ図を置いてある', () => placeDiagram(`<mxCell id="n1" value="${CLEAN}" vertex="1" parent="1"/>`))
+
+    const result = await whenStep('文面確認が失敗する状態で drawio_create を呼ぶ', async () => await callDrawio(input, out))
+
+    thenStepSync('text-lint-failed の失敗と原因と、violations が無い', () => {
+      expect(structuredOf(result)['kind']).toBe('text-lint-failed')
+      expect(String(dataOf(result)['detail'])).toContain('辞書を読めません')
+      expect(dataOf(result)['violations']).toBeUndefined()
+    })
+    thenStepSync('出力のファイルが作られない', () => {
+      expect(existsSync(out)).toBe(false)
     })
   })
 })
-/* eslint-enable security/detect-non-literal-fs-filename */
+
+describe('止める場所ごとの規則名の一致', () => {
+  it('drawio_create に禁止文を渡すと、ほかの止める場所と同じ 3 つの規則名を返す', async () => {
+    await explains('禁止された表現を含むラベルの図を、`drawio_create` に渡した場合のテストです。返された違反の規則名が、ほかの確認の場所と同じ 3 つになることを確認します。')
+    const { input, out } = givenStepSync('禁止された表現のラベルを持つ図を置いてある', () => placeDiagram(`<mxCell id="n1" value="${PARITY_TEXT}" vertex="1" parent="1"/>`))
+
+    const result = await whenStep('drawio_create で図を変換する', async () => await callDrawio(input, out))
+
+    thenStepSync('違反の規則名の集合が 3 つの規則名と一致する', () => {
+      expect(ruleIdsOf(violationsOf(result))).toStrictEqual(PARITY_RULES)
+    })
+  })
+})
+
+describe('取り消し済みの呼び出し', () => {
+  it('drawio_create の呼び出しが取り消されていると、ファイルを作成しない', async () => {
+    await explains('`drawio_create` の呼び出しの取り消しのテストです。取り消し済みの呼び出しを処理した場合に、結果のファイルを作成しないことを確認します。')
+    const output = givenStepSync('有効な入力と、まだ存在しない出力先がある', () => {
+      return path.join(makeTemporaryDirectory(), 'flow.drawio.html')
+    })
+
+    const result = await whenStep('取り消し済みの呼び出しとしてツールを実行する', async () => await drawioCreateDefinition.handler({ input_path: MINIMAL, out_path: output, png: false }, CANCELLED))
+
+    thenStepSync('取り消しのエラーになり、出力先にファイルが存在しない', () => {
+      expect(result.isError).toBe(true)
+      expect(JSON.stringify(result.structuredContent)).toContain('abort')
+      expect(existsSync(output)).toBe(false)
+    })
+  })
+})
+
+describe('MCP ツール (tools/list)', () => {
+  let connected: ConnectedMcp
+  let convertedPath = ''
+
+  beforeAll(async () => {
+    connected = await connectMcp([drawioCreateDefinition])
+  })
+
+  // 実行ホストが WSL でも `C:\` 実体へ書かないよう mount root を差し替える。
+  beforeEach(() => {
+    const mountRoot = makeTemporaryDirectory()
+    convertedPath = path.join(mountRoot, 'c', 'pecotv-1094', 'missing')
+    mkdirSync(convertedPath, { recursive: true })
+    vi.stubEnv('PECOTV_WSL_MOUNT_ROOT', mountRoot)
+  })
+
+  afterAll(async () => {
+    await closeMcp(connected)
+  })
+
+  it('drawio_create の out_path に Windows 形式のパスを指定すると、変換後のパスに出力し、file に変換後のパスを返す', async () => {
+    // Chromium が要らない設定 (png: false) で、out_path が下流で使われることまで見る。
+    await explains('`drawio_create` の出力先（`out_path`）に Windows 形式のパスを指定した場合のテストです。変換後のパスの配下に出力され、応答の `file` に変換後のパスが含まれることを確認します。')
+    const { inputPath, windowsOutPath, expectedOutPath } = givenStepSync('変換元の図と、Windows 形式の出力先と、変換後の出力先がある', () => ({
+      inputPath: MINIMAL,
+      windowsOutPath: String.raw`C:\pecotv-1094\missing\diagram.drawio.html`,
+      expectedOutPath: path.join(convertedPath, 'diagram.drawio.html'),
+    }))
+
+    const response = await whenStep('out_path に Windows 形式のパスを指定して drawio_create を呼ぶ', async () => connected.client.callTool({
+      name: 'drawio_create',
+      arguments: { input_path: inputPath, out_path: windowsOutPath, png: false },
+    }))
+    const structured = whenStepSync('応答から structuredContent を取り出す', () => structuredOf(response))
+
+    thenStepSync('失敗の kind が無く、file が変換後のパスになる', () => {
+      expect(structured).not.toHaveProperty('kind')
+      expect(structured['file']).toBe(expectedOutPath)
+    })
+  })
+})

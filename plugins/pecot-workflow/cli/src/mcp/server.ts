@@ -61,6 +61,10 @@ export interface McpServerOptions {
   */
   readonly repositoryCandidates?: readonly RepositoryCandidate[]
   /**
+  CLAUDE_PROJECT_DIR が Git リポジトリのサブディレクトリのとき、そのルート。directory の無い呼び出しの間だけ CLAUDE_PROJECT_DIR をこの値にする。入力の相対パスの起点は変えないので、作業ディレクトリは移さない
+  */
+  readonly sessionRoot?: string | undefined
+  /**
   directory の git の root へ移る先。省けば process
   */
   readonly host?: CallHost
@@ -153,7 +157,7 @@ const PROCESS_HOST: CallHost = {
 
 type Target
   = | { readonly kind: 'stay' }
-    | { readonly kind: 'move', readonly root: string }
+    | { readonly kind: 'move' | 'project', readonly root: string }
     | { readonly kind: 'unresolved', readonly reason: string, readonly failure: FailureKind }
 
 function withDirectoryHint(definition: Readonly<ToolDefinition>, reason: string, form: 'path' | 'absolute path'): string {
@@ -182,9 +186,8 @@ function targetOf(definition: Readonly<ToolDefinition>, directory: string | unde
     return root === undefined ? { kind: 'unresolved', reason: `directory ${directory} is not in a Git repository`, failure: 'git-unresolved' } : { kind: 'move', root }
   }
   const outside = options.sessionDirectoryOutsideGit
-  return outside === undefined
-    ? { kind: 'stay' }
-    : { kind: 'unresolved', reason: withDirectoryHint(definition, outsideGitReason(outside, options.repositoryCandidates ?? []), 'path'), failure: 'session-directory-unresolved' }
+  if (outside !== undefined) return { kind: 'unresolved', reason: withDirectoryHint(definition, outsideGitReason(outside, options.repositoryCandidates ?? []), 'path'), failure: 'session-directory-unresolved' }
+  return options.sessionRoot === undefined ? { kind: 'stay' } : { kind: 'project', root: options.sessionRoot }
 }
 
 interface Entered {
@@ -192,9 +195,10 @@ interface Entered {
   readonly environment: Readonly<Record<string, string | undefined>>
 }
 
-// root へ移り、CLAUDE_PROJECT_DIR を root にする。移れなければ理由を返す。環境変数は移らないときも写す（GitHubClient が .env を読み込むため）
+// move は root へ移り、CLAUDE_PROJECT_DIR を root にする。project は CLAUDE_PROJECT_DIR だけを変える。移れなければ理由を返す。環境変数は移らないときも写す（GitHubClient が .env を読み込むため）
 function enter(target: Target, host: CallHost): Entered | string {
   const environment = { ...host.environment }
+  if (target.kind === 'project') Reflect.set(host.environment, 'CLAUDE_PROJECT_DIR', target.root)
   if (target.kind !== 'move') return { original: undefined, environment }
   try {
     const original = host.cwd()

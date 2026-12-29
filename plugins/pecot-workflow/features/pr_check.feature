@@ -16,7 +16,7 @@ Feature: pr_check
       Then 結果の `problems` が、`code` が `missing-closes`、`candidates` が `["Closes #12"]` の 1 件になる
 
   @req-pr_check-004
-  Rule: PR に含める変更の commit と push を忘れていないかを確認する
+  Rule: pr_check は、もし commit か push の済んでいない変更があるなら、必要な操作を案内する
 
     @system-integration
     Scenario: push していない commit が残っていると、push するように案内する
@@ -37,6 +37,28 @@ Feature: pr_check
         {"name": "pr_check", "arguments": {"method": "create", "owner": "acme", "repo": "demo", "title": "feat(demo): #12 見本の変更", "head": "feat/demo/12", "base": "main", "body": "見本の変更です。\n\nCloses #12\n"}}
         """
       Then 結果の `problems` が、`code` が `uncommitted-changes` の 1 件になる
+
+    @system
+    Scenario: push していない commit と、commit していないファイルの両方があると、2 件の問題を返す
+      Given プロジェクトの設定に `acme/demo` があり、開発ブランチが `main` になっている
+      And ブランチ `feat/demo/12` に、push していない commit が 1 件ある
+      And 作業ツリーに、commit していないファイルがある
+      When エージェントが、`head` が `feat/demo/12`、`base` が `main` で、本文に `Closes #12` がある次の PR を指定して、`pr_check` を呼び出す
+        """
+        {"name": "pr_check", "arguments": {"method": "create", "owner": "acme", "repo": "demo", "title": "feat(demo): #12 見本の変更", "head": "feat/demo/12", "base": "main", "body": "見本の変更です。\n\nCloses #12\n"}}
+        """
+      Then 結果の `problems` が、`code` が `unpushed-commits` と `uncommitted-changes` の 2 件になる
+
+    @system
+    Scenario: fork の remote に push 済みのブランチを指定すると、origin に無くても、空の problems を返す
+      Given プロジェクトの設定に `acme/demo` があり、開発ブランチが `main` になっている
+      And Git リポジトリに、`acme/demo` を指す remote `origin` と、`octocat/demo` を指す remote `fork` がある
+      And ブランチ `feat/demo/12` が、`fork` だけに push されている
+      When エージェントが、`head` が `octocat:feat/demo/12`、`base` が `main` で、本文に `Closes #12` がある次の PR を指定して、`pr_check` を呼び出す
+        """
+        {"name": "pr_check", "arguments": {"method": "create", "owner": "acme", "repo": "demo", "title": "feat(demo): #12 見本の変更", "head": "octocat:feat/demo/12", "base": "main", "body": "見本の変更です。\n\nCloses #12\n"}}
+        """
+      Then 結果の `problems` が空になる
 
     @system-integration
     Scenario: stash が残っていても、commit と push が済んでいると、空の problems を返す

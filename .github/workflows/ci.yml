@@ -206,7 +206,7 @@ jobs:
         run: |
           set -euo pipefail
           jq -rn --argjson lanes "$LANES" '
-            ["pecot-workflow:test-features-github", "pecot-actions:test-features-github", "pecot-tools:test-features-aws"] as $outside
+            ["pecot-workflow:test-features-github", "pecot-actions:test-features-github", "ci:test-features-github", "pecot-tools:test-features-aws"] as $outside
             | ($lanes | map(select(.lane as $l | $outside | index($l)))) as $system
             | ($lanes - $system) as $tests
             | "test_lanes=\($tests | tojson)", "test_count=\($tests | length)",
@@ -470,8 +470,8 @@ jobs:
       PECOT_CI_NX_CACHE: /workspaces/base/pecot/.pecot/tmp/ci/nx-remote
       # 変更した Scenario のキーの配列。空なら、すべての Scenario を実行する。
       PECOT_TEST_FEATURES_SCENARIOS: ${{ matrix.scenarios }}
-      # 同じ run の 2 つの job が、一時的なリポの連番を重ねないようにする。
-      SANDBOX_INDEX_BASE: ${{ matrix.lane == 'pecot-actions:test-features-github' && 2 || 0 }}
+      # 同じ run の 3 つの job が、一時的なリポの連番を重ねないようにする。
+      SANDBOX_INDEX_BASE: ${{ matrix.lane == 'pecot-actions:test-features-github' && 2 || matrix.lane == 'ci:test-features-github' && 4 || 0 }}
       DEVCONTAINER_ENV: |
         CHECKS_LANE
         CHECKS_NAME

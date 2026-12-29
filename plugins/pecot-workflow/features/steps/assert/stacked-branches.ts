@@ -7,9 +7,11 @@ import path from 'node:path'
 import { Given, Then, When, type World } from '@cucumber/cucumber'
 import { z } from 'zod'
 
+import type { FakeGit, GitResponse } from '../../../../../libs/workflow-core/tests/_helpers/fake-git.js'
 import { baseEnvironment } from '../../../cli/tests/parity/setup.js'
 import type { Sandbox } from '../../../cli/tests/parity/setup.js'
 
+import { doublesOf, hasDoubles } from './doubles.js'
 import { callLines, configFiles, connect, git, sandboxOf, stateOf, writeTree } from './common-tools-world.js'
 import type { Result } from './common-tools-world.js'
 
@@ -18,8 +20,19 @@ const PROBLEMS = z.array(z.looseObject({ code: z.string(), message: z.string() }
 const BOTTOM = 'feat/demo/10'
 const LOWER = 'feat/demo/11'
 const UPPER = 'feat/demo/12'
+const INTEGRATION = 'integration/demo'
 const RECORD = '.pecot/state/.pecot-base'
 const SHORT_PUSH_TIMEOUT = path.resolve(import.meta.dirname, '../../preload/short-push-timeout.mjs')
+
+// git のテストダブルが返す commit
+const SHA = {
+  main: '0'.repeat(39) + '1',
+  lowerAtStack: '1'.repeat(40),
+  lowerRewritten: '2'.repeat(40),
+  upper: '3'.repeat(40),
+  integration: '4'.repeat(40),
+  upperRewritten: '5'.repeat(40),
+}
 
 interface Snapshot {
   readonly local: string | undefined
@@ -116,10 +129,51 @@ function setUpper(world: World, base: string, body: string): void {
   stateOf(world).names.set('<#21 の読み取りの結果>', pullRequest)
 }
 
+function respond(world: World, responses: Parameters<FakeGit['respond']>[1]): void {
+  doublesOf(world).git.respond(repositoryOf(world).sandbox.repositoryDirectory, responses)
+}
+
+const PEEL_TO_COMMIT = '^{commit}'
+
+function commitAt(reference: string, sha: string): Record<string, GitResponse> {
+  return { [`rev-parse --verify --quiet ${reference}${PEEL_TO_COMMIT}`]: { stdout: `${sha}\n`, isOptional: true } }
+}
+
+// どのスタックし直しでも、pr_restack が読み取る手元の状態
+function respondToRestack(world: World): void {
+  respond(world, {
+    'rev-parse --abbrev-ref HEAD': { stdout: `${UPPER}\n`, isOptional: true },
+    'rev-parse --git-path rebase-merge --git-path rebase-apply': { stdout: '.git/rebase-merge\n.git/rebase-apply\n', isOptional: true },
+    'status --porcelain --untracked-files=no': { isOptional: true },
+    'fetch origin': {},
+    ...commitAt('HEAD', SHA.upper),
+    ...commitAt(`origin/${UPPER}`, SHA.upper),
+    [`merge-base --is-ancestor ${SHA.lowerAtStack} HEAD`]: { isOptional: true },
+  })
+}
+
+// 子の commit を base の先頭 onto へ移動する rebase と、その前後に pr_restack が読み取る差
+function respondToRebase(world: World, base: string, onto: string, mergeBase: string): void {
+  respond(world, {
+    ...commitAt(`origin/${base}`, onto),
+    [`merge-base --is-ancestor ${onto} HEAD`]: { status: 1, isOptional: true },
+    [`rebase --no-update-refs --onto ${onto} ${SHA.lowerAtStack}`]: { stderr: `Rebasing (1/1)\r\r${' '.repeat(80)}\rSuccessfully rebased and updated refs/heads/${UPPER}.\n` },
+    [`rev-list --right-only --cherry-pick --no-merges ${SHA.upper}...origin/${UPPER} ^${onto} ^${SHA.lowerAtStack} --`]: { isOptional: true },
+    [`merge-base ${onto} origin/${UPPER}`]: { stdout: `${mergeBase}\n`, isOptional: true },
+    [`merge-base HEAD origin/${base}`]: { stdout: `${onto}\n`, isOptional: true },
+  })
+}
+
 // session_start がスタックしたブランチに書く記録と同じ内容を書く
 function stack(world: World, options: { readonly isPushed?: boolean, readonly isRecorded?: boolean, readonly from?: string } = {}): void {
   const current = repositoryOf(world)
   if (current.isStacked) return
+  if (hasDoubles(world)) {
+    respondToRestack(world)
+    writeTree(current.sandbox.repositoryDirectory, { [RECORD]: `${LOWER} ${SHA.lowerAtStack} acme/demo#11\n` })
+    current.isStacked = true
+    return
+  }
   run(world, 'checkout', '-q', '-b', LOWER, options.from ?? 'main')
   commitFile(world, 'lower.txt', '1\n', 'lower')
   run(world, 'push', '-q', '-u', 'origin', LOWER)
@@ -279,6 +333,26 @@ Given(/^`feat\/demo\/11` の PR `#20` が開いていて、remote の `feat\/dem
   if (change.startsWith('に')) advanceLower(this)
 })
 
+Given('`feat\\/demo\\/11` の PR `#20` が開いていて、remote の `feat\\/demo\\/11` が強制 push で別の commit に書き換えられている', function (this: World) {
+  setLower(this, 'open')
+  respondToRebase(this, LOWER, SHA.lowerRewritten, SHA.main)
+  respond(this, {
+    [`ls-remote --exit-code origin refs/heads/${LOWER}`]: { stdout: `${SHA.lowerRewritten}\trefs/heads/${LOWER}\n`, isOptional: true },
+    [`push --force-with-lease=${UPPER}:${SHA.upper} origin ${UPPER}`]: { stderr: `To github.com:acme/demo.git\n + ${SHA.upper.slice(0, 7)}...${SHA.upperRewritten.slice(0, 7)} ${UPPER} -> ${UPPER} (forced update)\n` },
+  })
+})
+
+Given('`feat\\/demo\\/11` の PR `#20` が `integration\\/demo` にマージされ、GitHub が `feat\\/demo\\/12` をその上に書き換えている', function (this: World) {
+  setLower(this, 'merged', INTEGRATION)
+  respondToRebase(this, INTEGRATION, SHA.integration, SHA.integration)
+  respond(this, {
+    [`ls-remote --exit-code origin refs/heads/${LOWER}`]: { status: 2, isOptional: true },
+    ...commitAt(`origin/${UPPER}`, SHA.upperRewritten),
+    [`diff --quiet HEAD origin/${UPPER} --`]: { isOptional: true },
+    [`reset --quiet --hard origin/${UPPER}`]: {},
+  })
+})
+
 Given('remote の `feat\\/demo\\/11` に commit が 1 件追加されている', function (this: World) {
   advanceLower(this)
 })
@@ -420,7 +494,7 @@ Given('`feat\\/demo\\/12` の PR `#21` が開いていて、本文に `Closes` �
 
 When(/^エージェントが、.*`pr_restack` を呼び出す$/u, async function (this: World, input: string) {
   const current = repositoryOf(this)
-  current.before = snapshot(this)
+  if (!hasDoubles(this)) current.before = snapshot(this)
   await callLines(this, input)
 })
 
@@ -589,7 +663,24 @@ Then(/^手元の `feat\/demo\/12` の先頭が、(?:スタックし直す前|呼
 })
 
 Then('手元の `feat\\/demo\\/12` の先頭が、remote の `feat\\/demo\\/12` の先頭と一致する', function (this: World) {
+  if (hasDoubles(this)) {
+    assert.deepEqual(changesOf(this).at(-1), ['reset', '--quiet', '--hard', `origin/${UPPER}`])
+    return
+  }
   assert.equal(localHead(this), remoteHead(this, UPPER))
+})
+
+// git のテストダブルの記録のうち、手元か remote のブランチを変更する呼び出し
+function changesOf(world: World): readonly (readonly string[])[] {
+  return doublesOf(world).git.calls().map(call => call.arguments).filter(([command = '']) => ['rebase', 'reset', 'push'].includes(command))
+}
+
+Then('ブランチをスタックしたときの `feat\\/demo\\/11` の先頭より後の commit だけが、`feat\\/demo\\/11` の新しい先頭に移動する', function (this: World) {
+  assert.deepEqual(changesOf(this)[0], ['rebase', '--no-update-refs', '--onto', SHA.lowerRewritten, SHA.lowerAtStack])
+})
+
+Then('`feat\\/demo\\/12` が push されない', function (this: World) {
+  assert.deepEqual(changesOf(this).filter(([command]) => command === 'push'), [])
 })
 
 Then('remote に `feat\\/demo\\/12` が作成されない', function (this: World) {
