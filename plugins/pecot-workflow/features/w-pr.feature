@@ -115,3 +115,9 @@ Feature: w-pr
 
   @req-w-pr-009
   Rule: w-pr は、PR の本文を、Summary、Changes、Risks、Verified の順に記載する
+
+  @req-w-pr-010
+  Rule: w-pr は、レビューの指摘を「対応不要」と判断すると、指摘の内容・対応しない理由・PR に残る問題を、指摘ごとに利用者へ報告する
+
+  @req-w-pr-011
+  Rule: w-pr は、対応不要の指摘の報告で、指摘・計画の Rule・リポジトリの決まりを、番号と名前だけでなく内容でも説明する
