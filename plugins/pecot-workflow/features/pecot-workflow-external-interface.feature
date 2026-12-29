@@ -743,7 +743,7 @@ Feature: 外部インタフェース
         develop_branch is not set for acme/demo: add "develop_branch" to the entry of acme/demo in repositories of <設定ファイルの絶対パス>
         """
 
-  @req-pecot-workflow-external-interface-023
+  @req-pecot-workflow-external-interface-024
   Rule: ツールは、GHE.com のリポジトリへの要求を、`https://api.<サブドメイン>.ghe.com` に送信する
 
     @system
