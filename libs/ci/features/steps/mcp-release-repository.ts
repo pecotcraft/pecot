@@ -44,6 +44,8 @@ interface ReleaseState {
   // Given が Release に添付したファイルの内容
   attachedBefore: Buffer | undefined
   result: CommandResult | undefined
+  // pnpm の実物を使用する Scenario で、コマンドに追加する環境変数
+  workspaceEnvironment: Readonly<Record<string, string>>
   // npm パッケージを install したディレクトリ
   installDirectory: string
   toolNames: readonly string[]
@@ -81,6 +83,7 @@ export function stateOf(world: World): ReleaseState {
     buildOutputs: ['cli/dist/main.js'],
     attachedBefore: undefined,
     result: undefined,
+    workspaceEnvironment: {},
     installDirectory: '',
     toolNames: [],
     registry: undefined,
@@ -312,18 +315,32 @@ function createPublishSources(world: World, plugin: Plugin, version: string | un
   if (version !== undefined) setPluginVersion(world, plugin, version)
 }
 
+// 作業ツリーのファイルのうち、git が無視しないものを、一時ディレクトリに写す
+function copySources(repository: string, paths: readonly string[]): readonly string[] {
+  const listed = execFileSync('git', ['-C', REPO_ROOT, 'ls-files', '-z', '--cached', '--others', '--exclude-standard', '--', ...paths], { env: baseEnvironment(), encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
+  const files = [...new Set(listed.split('\0'))].filter(file => file !== '' && existsSync(path.join(REPO_ROOT, file)))
+  for (const file of files) {
+    mkdirSync(path.dirname(path.join(repository, file)), { recursive: true })
+    cpSync(path.join(REPO_ROOT, file), path.join(repository, file), { recursive: true, verbatimSymlinks: true })
+  }
+  return files
+}
+
+function commitSources(world: World): void {
+  execFileSync('git', ['init', '--quiet', '--initial-branch=main', stateOf(world).repository], { env: baseEnvironment() })
+  git(world, 'remote', 'add', 'origin', `https://github.com/${ORIGIN_SLUG}.git`)
+  // 脆弱性の確認は、リリースのコミットの親で実行される
+  git(world, 'commit', '--quiet', '--allow-empty', '--message', 'リリースの前')
+  git(world, 'add', '--all', '--force')
+  git(world, 'commit', '--quiet', '--message', 'リリースの対象')
+}
+
 // 作業ツリーにあるリリースの処理のファイルを、一時ディレクトリの git のリポジトリに写してコミットする
 export function createRepository(world: World, plugins: readonly Plugin[], versions: Readonly<Partial<Record<Plugin, string>>> = {}): void {
   const state = stateOf(world)
   state.repository = path.join(state.root, 'repository')
   const sources = plugins.map(plugin => sourceOf(plugin))
-  const paths = [...COMMON_FILES, ...PLUGINS.flatMap(plugin => sourceOf(plugin).tracked.map(tracked => `${tracked}/project.json`)), ...sources.flatMap(source => source.tracked)]
-  const listed = execFileSync('git', ['-C', REPO_ROOT, 'ls-files', '-z', '--cached', '--others', '--exclude-standard', '--', ...paths], { env: baseEnvironment(), encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
-  const files = [...new Set(listed.split('\0'))].filter(file => file !== '' && existsSync(path.join(REPO_ROOT, file)))
-  for (const file of files) {
-    mkdirSync(path.dirname(path.join(state.repository, file)), { recursive: true })
-    cpSync(path.join(REPO_ROOT, file), path.join(state.repository, file), { recursive: true, verbatimSymlinks: true })
-  }
+  const files = copySources(state.repository, [...COMMON_FILES, ...PLUGINS.flatMap(plugin => sourceOf(plugin).tracked.map(tracked => `${tracked}/project.json`)), ...sources.flatMap(source => source.tracked)])
   for (const source of sources) {
     for (const directory of source.built) {
       if (!existsSync(path.join(REPO_ROOT, directory))) throw new Error(`${directory} が無い。先に ${source.build} を実行する`)
@@ -339,14 +356,41 @@ export function createRepository(world: World, plugins: readonly Plugin[], versi
     const version = new Map(Object.entries(versions)).get(plugin)
     if (version !== undefined) setPluginVersion(world, plugin, version)
   }
-  execFileSync('git', ['init', '--quiet', '--initial-branch=main', state.repository], { env: baseEnvironment() })
-  git(world, 'remote', 'add', 'origin', `https://github.com/${ORIGIN_SLUG}.git`)
-  // 脆弱性の確認は、リリースのコミットの親で実行される
-  git(world, 'commit', '--quiet', '--allow-empty', '--message', 'リリースの前')
-  git(world, 'add', '--all', '--force')
-  git(world, 'commit', '--quiet', '--message', 'リリースの対象')
-  // nx と、pnpm-workspace.yaml を読む yaml の解決元。コミットの後に置く
-  symlinkSync(path.join(REPO_ROOT, 'node_modules'), path.join(state.repository, 'node_modules'))
+  commitSources(world)
+  linkModules(state.repository)
+}
+
+// nx と、pnpm-workspace.yaml を読む yaml の解決元。コミットの後に置く
+function linkModules(repository: string): void {
+  symlinkSync(path.join(REPO_ROOT, 'node_modules'), path.join(repository, 'node_modules'))
+}
+
+// createRepository で作成したリポジトリを、最新の commit だけを取得した clone に置き換える。actions/checkout の既定の動作と同じ
+export function keepLatestCommit(world: World): void {
+  const state = stateOf(world)
+  const clone = path.join(state.root, 'shallow')
+  execFileSync('git', ['clone', '--quiet', '--depth', '1', `file://${state.repository}`, clone], { env: baseEnvironment() })
+  state.repository = clone
+  git(world, 'remote', 'set-url', 'origin', `https://github.com/${ORIGIN_SLUG}.git`)
+  linkModules(clone)
+}
+
+// pnpm の install が読む、ワークスペースのすべてのパッケージの定義
+const WORKSPACE_FILES = [':(glob)**/package.json', 'pnpm-lock.yaml', '.npmrc', '.gitignore']
+
+// pnpm の実物で依存のインストールと build を実行できるリポジトリを作成する。build の結果と node_modules は写さない
+export function createWorkspace(world: World, plugin: Plugin, version?: string): void {
+  const state = stateOf(world)
+  state.repository = path.join(state.root, 'repository')
+  copySources(state.repository, [...COMMON_FILES, ...WORKSPACE_FILES, ...sourceOf(plugin).tracked])
+  if (version !== undefined) setPluginVersion(world, plugin, version)
+  rmSync(path.join(state.root, 'bin/pnpm'))
+  state.workspaceEnvironment = {
+    // 一時ディレクトリのファイルシステムが異なっても、このリポジトリの install が取得したパッケージを使用する
+    pnpm_config_store_dir: path.dirname(execFileSync('pnpm', ['store', 'path'], { cwd: REPO_ROOT, encoding: 'utf8' }).trim()),
+    PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1',
+  }
+  commitSources(world)
 }
 
 // Scenario の間で共有する npm のキャッシュ。同じ依存の tarball の情報を、Scenario ごとに取得し直さない
@@ -369,6 +413,7 @@ export function commandEnvironment(world: World): NodeJS.ProcessEnv {
     PNPM_TEST_DOUBLE_BUILD: state.buildOutputs.join(' '),
     BUILT_ESLINT_DIR: path.join(REPO_ROOT, SLIDEV_ESLINT),
     NX_DAEMON: 'false',
+    ...state.workspaceEnvironment,
   }
 }
 

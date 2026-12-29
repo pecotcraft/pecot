@@ -10,8 +10,10 @@ import { Given, Then, When } from '@cucumber/cucumber'
 
 import type { World } from '@cucumber/cucumber'
 
-import { failureLog, assetPath, createRepository, git, isRecord, pluginVersion, readJson, recordPassedAudit, REPO_ROOT, resultOf, runShell, stateOf } from './mcp-release-repository.ts'
+import { failureLog, assetPath, createRepository, createWorkspace, git, isRecord, pluginVersion, readJson, recordPassedAudit, REPO_ROOT, resultOf, runShell, stateOf } from './mcp-release-repository.ts'
 import type { Plugin } from './mcp-release-repository.ts'
+import { runReleaseAudit } from './mcp-audit.steps.ts'
+import { literal } from './world.ts'
 import type { CiWorld } from './world.ts'
 
 const RESPONSE_TIMEOUT_MS = 120_000
@@ -32,8 +34,8 @@ function stringsOf(list: unknown, keys: readonly string[]): readonly string[] {
 
 type Request = Readonly<{ method: string, params: Readonly<Record<string, unknown>> }>
 
-// MCP サーバを起動し、initialize の後に requests を呼び出して、結果を requests の順に返す
-async function callServer(command: string, cwd: string, requests: readonly Request[]): Promise<readonly unknown[]> {
+// MCP サーバを起動し、initialize の後に requests を呼び出して、initialize の結果と、requests の順の結果を返す
+async function callServer(command: string, cwd: string, requests: readonly Request[]): Promise<readonly [initialized: unknown, ...results: unknown[]]> {
   const child = spawn(command, [], { cwd, stdio: ['pipe', 'pipe', 'pipe'] })
   const errorChunks: string[] = []
   child.stderr.setEncoding('utf8').on('data', (chunk: string) => {
@@ -44,9 +46,9 @@ async function callServer(command: string, cwd: string, requests: readonly Reque
     child.kill('SIGKILL')
   }, RESPONSE_TIMEOUT_MS)
   const messages = [
-    { jsonrpc: '2.0', id: 'initialize', method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'ci-features', version: '0' } } },
+    { jsonrpc: '2.0', id: 0, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'ci-features', version: '0' } } },
     { jsonrpc: '2.0', method: 'notifications/initialized' },
-    ...requests.map((request, id) => ({ jsonrpc: '2.0', id, ...request })),
+    ...requests.map((request, index) => ({ jsonrpc: '2.0', id: index + 1, ...request })),
   ]
   for (const message of messages) child.stdin.write(`${JSON.stringify(message)}\n`)
   const lines = createInterface({ input: child.stdout })
@@ -57,7 +59,7 @@ async function callServer(command: string, cwd: string, requests: readonly Reque
       const message: unknown = JSON.parse(line)
       if (!isRecord(message) || typeof message['id'] !== 'number') continue
       results.set(message['id'], message['result'])
-      if (results.size === requests.length) return requests.map((_request, id) => results.get(id))
+      if (results.size === requests.length + 1) return [results.get(0), ...requests.map((_request, index) => results.get(index + 1))]
     }
     throw new Error(`MCP サーバの応答が無い: ${errorChunks.join('')}`)
   }
@@ -68,7 +70,7 @@ async function callServer(command: string, cwd: string, requests: readonly Reque
 }
 
 async function listTools(command: string, cwd: string): Promise<readonly string[]> {
-  const [result] = await callServer(command, cwd, [{ method: 'tools/list', params: {} }])
+  const [, result] = await callServer(command, cwd, [{ method: 'tools/list', params: {} }])
   return stringsOf(isRecord(result) ? result['tools'] : undefined, ['name'])
 }
 
@@ -81,13 +83,24 @@ async function createPackage(world: CiWorld, plugin: Plugin): Promise<string> {
   createRepository(world, [plugin])
   git(world, 'tag', `${plugin}-v${pluginVersion(world, plugin)}`, 'HEAD')
   await recordPassedAudit(world, plugin, git(world, 'rev-parse', 'HEAD^').trim())
-  const published = await runShell(world, `bash plugins/${plugin}/cli/bin/publish-mcp-dist.sh --skip-build`, stateOf(world).repository)
+  return publishPackage(world, plugin, '--skip-build')
+}
+
+async function publishPackage(world: World, plugin: Plugin, options = ''): Promise<string> {
+  const published = await runShell(world, `bash plugins/${plugin}/cli/bin/publish-mcp-dist.sh ${options}`, stateOf(world).repository)
   assert.equal(published.status, 0, failureLog(published.output))
+  world.attach(published.output, 'text/plain')
   const state = stateOf(world)
   state.installDirectory = path.join(state.root, 'install')
   mkdirSync(state.installDirectory)
   writeFileSync(path.join(state.installDirectory, 'package.json'), '{"private":true}\n')
   return assetPath(world, tarballName(world, plugin))
+}
+
+async function installPackage(world: World, tarball: string): Promise<void> {
+  const installed = await runShell(world, `"$REAL_NPM" install "$PACKAGE" --no-audit --no-fund --fetch-timeout=30000 --fetch-retries=1 "--cache=$NPM_SHARED_CACHE" --prefer-offline`, stateOf(world).installDirectory, { PACKAGE: tarball })
+  assert.equal(installed.status, 0, failureLog(installed.output))
+  world.attach(installed.output, 'text/plain')
 }
 
 // npm パッケージが同梱する依存の、node_modules の中のパスとバージョン
@@ -146,10 +159,22 @@ async function startUpdatedRegistry(world: World): Promise<string> {
 }
 
 Given(new RegExp(`^リリースの処理で作成した ${PLUGIN} の npm パッケージが、空のディレクトリに \`npm install\` でインストールされている$`), async function (this: CiWorld, plugin: Plugin) {
-  const tarball = await createPackage(this, plugin)
-  const installed = await runShell(this, `"$REAL_NPM" install "$PACKAGE" --no-audit --no-fund --fetch-timeout=30000 --fetch-retries=1 "--cache=$NPM_SHARED_CACHE" --prefer-offline`, stateOf(this).installDirectory, { PACKAGE: tarball })
-  assert.equal(installed.status, 0, failureLog(installed.output))
-  this.attach(installed.output, 'text/plain')
+  await installPackage(this, await createPackage(this, plugin))
+})
+
+Given(literal('pecot-tools に、MCP サーバの build の出力先 `cli/dist` が存在しない'), function (this: World) {
+  createWorkspace(this, 'pecot-tools')
+  assert.equal(existsSync(path.join(stateOf(this).repository, 'plugins/pecot-tools/cli/dist')), false)
+})
+
+Given('リリースの処理が、その状態から pecot-tools の npm パッケージを作成した', async function (this: CiWorld) {
+  git(this, 'tag', `pecot-tools-v${pluginVersion(this, 'pecot-tools')}`, 'HEAD')
+  await runReleaseAudit(this, 'pecot-tools')
+  await publishPackage(this, 'pecot-tools')
+})
+
+Given(literal('その npm パッケージが、空のディレクトリに `npm install` でインストールされている'), async function (this: World) {
+  await installPackage(this, assetPath(this, tarballName(this, 'pecot-tools')))
 })
 
 Given('リリースの処理で作成した pecot-tools の npm パッケージがある', async function (this: CiWorld) {
@@ -174,6 +199,21 @@ When(new RegExp(`^クライアントが \`node_modules/\\.bin/${PLUGIN}-mcp\` �
   this.attach(JSON.stringify(state.toolNames, undefined, 2), 'application/json')
 })
 
+const initializeResults = new WeakMap<World, unknown>()
+
+When(literal('クライアントが `node_modules/.bin/pecot-tools-mcp` を起動し、`initialize` を呼び出す'), async function (this: World, commandLine: string) {
+  const { installDirectory } = stateOf(this)
+  const [initialized] = await callServer(path.join(installDirectory, commandLine.trim()), installDirectory, [])
+  initializeResults.set(this, initialized)
+  this.attach(JSON.stringify(initialized, undefined, 2), 'application/json')
+})
+
+Then(literal('`serverInfo` の `name` が `pecot-tools` の応答が返る'), function (this: World) {
+  const initialized = initializeResults.get(this)
+  assert.ok(isRecord(initialized) && isRecord(initialized['serverInfo']), JSON.stringify(initialized))
+  assert.equal(initialized['serverInfo']['name'], 'pecot-tools')
+})
+
 Then(new RegExp(`^${PLUGIN} のインタフェース定義書と同じ名前のツールが返る$`), function (this: World, plugin: string) {
   const definition = readJson(path.join(REPO_ROOT, 'plugins', plugin, 'interface/generated.json'))
   const expected = stringsOf(definition['entries'], ['surfaces', 'mcp', 'tool'])
@@ -194,7 +234,7 @@ const readSkills = new WeakMap<World, ReadonlyMap<string, unknown>>()
 When(/^クライアントが `node_modules\/\.bin\/pecot-visual-mcp` を起動し、スキルのすべてのファイルを `resources\/read` で読み出す$/, async function (this: World, commandLine: string) {
   const { installDirectory } = stateOf(this)
   const uris = committedSkills(this).keys().toArray()
-  const results = await callServer(path.join(installDirectory, commandLine.trim()), installDirectory, uris.map(uri => ({ method: 'resources/read', params: { uri } })))
+  const [, ...results] = await callServer(path.join(installDirectory, commandLine.trim()), installDirectory, uris.map(uri => ({ method: 'resources/read', params: { uri } })))
   readSkills.set(this, new Map(results.map((result, index) => [uris.at(index) ?? '', stringsOf(isRecord(result) ? result['contents'] : undefined, ['text'])[0]])))
 })
 

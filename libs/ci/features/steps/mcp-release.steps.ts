@@ -10,9 +10,9 @@ import type { World } from '@cucumber/cucumber'
 
 import type { CiWorld } from './world.ts'
 import { literal, respondGit } from './world.ts'
-import { assetPath, auditedCommit, auditRecordPath, createPublishRepository, ghCalls, git, isRecord, ORIGIN_SLUG, pluginManifestPath, pluginVersion, readJson, recordPassedAudit, REPO_ROOT, resultOf, runCommandLine, runPublish, runShell, setLatestVersion, stateOf, tagHead, writeJson } from './mcp-release-repository.ts'
+import { assetPath, auditedCommit, auditRecordPath, createPublishRepository, createWorkspace, ghCalls, git, isRecord, keepLatestCommit, ORIGIN_SLUG, pluginManifestPath, pluginVersion, readJson, recordPassedAudit, REPO_ROOT, resultOf, runCommandLine, runPublish, runShell, setLatestVersion, stateOf, tagHead, writeJson } from './mcp-release-repository.ts'
 import type { Plugin } from './mcp-release-repository.ts'
-import { useAdvisoryRegistry } from './mcp-audit.steps.ts'
+import { runReleaseAudit, useAdvisoryRegistry } from './mcp-audit.steps.ts'
 
 const INDENT = ' '.repeat(4)
 const PLUGIN = '(pecot-tools|pecot-workflow|pecot-visual)'
@@ -87,6 +87,34 @@ Given(/^(pecot-tools|pecot-workflow|pecot-visual) の(?:版|バージョン)が�
 Given(/^pecot-tools の版が ([\d.]+) で、HEAD にタグ `([^`]+)` がない$/, function (this: World, version: string, tag: string) {
   createPublishRepository(this, 'pecot-tools', version)
   assert.equal(git(this, 'tag', '--list', tag).trim(), '')
+})
+
+Given(literal('`publish-npm.yml` の checkout が、main の最新の commit 1 件だけを取得している'), function (this: World) {
+  createPublishRepository(this, 'pecot-tools')
+  keepLatestCommit(this)
+  assert.throws(() => git(this, 'rev-parse', '--verify', 'HEAD^'))
+})
+
+// pnpm-lock.yaml にも追加し、リリースの処理の `pnpm install --frozen-lockfile` を正常終了させる
+Given(/^pecot-tools の依存に `([^`]+)` ([\d.]+) があり、`[^`]+` が `[^`]+` に依存している$/, async function (this: World, name: string, version: string) {
+  createWorkspace(this, 'pecot-tools')
+  const added = await runShell(this, `pnpm --filter @pecot/pecot-tools-cli add ${name}@${version} --lockfile-only`, stateOf(this).repository)
+  assert.equal(added.status, 0, added.output)
+  // npm パッケージに入れる依存の名前は、dist-manifest.mjs の一覧が決める
+  const manifest = path.join(stateOf(this).repository, 'plugins/pecot-tools/cli/bin/dist-manifest.mjs')
+  const source = readFileSync(manifest, 'utf8')
+  const extended = source.replace("const RUNTIME_DEPS = [", `const RUNTIME_DEPS = ['${name}', `)
+  assert.notEqual(extended, source)
+  writeFileSync(manifest, extended)
+  git(this, 'commit', '--quiet', '--all', '--message', `${name} の追加`)
+})
+
+Given('HEAD に、pecot-tools のリリースのタグと、そのタグの Release がある', function (this: World) {
+  tagHead(this, `pecot-tools-v${pluginVersion(this, 'pecot-tools')}`)
+})
+
+Given(literal('pecot-tools のリリースの前の脆弱性の確認が、`audit-mcp-dist.sh` で正常終了している'), async function (this: World) {
+  await runReleaseAudit(this, 'pecot-tools')
 })
 
 Given('HEAD に pecot-tools のリリースのタグがない', function (this: World) {
@@ -227,6 +255,10 @@ Then(/^終了コードが (\d+) になる$/, function (this: World, status: stri
 
 Then(/^Release に npm パッケージが添付されず、`publish-npm\.yml` も起動されない$/, function (this: World) {
   assertNothingPublished(this)
+})
+
+Then(literal('「OS か CPU を限定する依存は同梱できません」と `node_modules/fsevents` が表示される'), function (this: World) {
+  assert.ok(resultOf(this).output.includes('ERROR: OS か CPU を限定する依存は同梱できません:\nnode_modules/fsevents\n'), resultOf(this).output)
 })
 
 Then('「npm pack が tgz を作りませんでした」が表示される', function (this: World) {
