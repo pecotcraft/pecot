@@ -384,3 +384,33 @@ Feature: test-features
         """
       Then 24 時間より前に更新したディレクトリが削除されている
       And 1 時間前に更新したディレクトリが残っている
+
+  @req-test-features-009
+  Rule: テスト環境につなぐ target は、もし GitHub Actions の実行が失敗し、結論がシナリオの期待と異なるなら、失敗した step のログを job と step の名前とともに出力する
+
+    @system
+    Scenario: 結論が success になるはずの pecot-board-sync.yml の実行が failure になると、「Sync the board」の step のログを出力する
+      Given シナリオに、`pecot-board-sync.yml` の実行の結論が success になることを確認する step がある
+      And テスト環境のリポの `pecot-board-sync.yml` が、`sync` の job の `Sync the board` の step で失敗する状態になっている
+      And `Sync the board` の step が「error: could not write 1 Issue to the board」を出力する
+      When 開発者が次のコマンドで、実行の結論を確認するシナリオを実行する
+        """
+        pnpm exec nx run pecot-actions:test-features-github
+        """
+      Then 失敗した job の名前 `sync` と、step の名前 `Sync the board` が出力される
+      And `Sync the board` の step のログの「error: could not write 1 Issue to the board」が出力される
+
+  @req-test-features-010
+  Rule: テスト環境につなぐ target は、もし失敗した step のログを GitHub から取得できないなら、ログを取得できない理由を出力する
+
+    @system
+    Scenario: ログの取得に GitHub が 404 を返すと、実行の結論と「HTTP 404」を出力する
+      Given シナリオに、`pecot-board-sync.yml` の実行の結論が success になることを確認する step がある
+      And テスト環境のリポの `pecot-board-sync.yml` が、`sync` の job の `Sync the board` の step で失敗する状態になっている
+      And GitHub が、`pecot-board-sync.yml` の実行の job のログの取得に 404 を返す
+      When 開発者が次のコマンドで、実行の結論を確認するシナリオを実行する
+        """
+        pnpm exec nx run pecot-actions:test-features-github
+        """
+      Then 実行の結論の failure が出力される
+      And ログを取得できない理由として「HTTP 404」が出力される
