@@ -5,12 +5,15 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { promisify } from 'node:util'
 import { describe, expect, it } from 'vitest'
+import { z } from 'zod'
 import { defaultRoot, run } from '../src/cli.js'
 import { materialize } from './helpers/repository.js'
 import { givenStep, givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../living-docs/src/vitest/step.js'
 import { explains } from '../../living-docs/src/vitest/explains.js'
 
 const exec = promisify(execFile)
+const subjectSchema = z.object({ kind: z.string() })
+const outputSchema = z.object({ requirements: z.array(z.object({ subject: subjectSchema })).min(1) })
 
 async function call(...argv: string[]): Promise<{ code: number, stdout: string, stderr: string }> {
   const stdout: string[] = []
@@ -44,7 +47,7 @@ describe('validate', () => {
       expect(result).toEqual({
         code: 1,
         stdout: '',
-        stderr: 'error: plugins/pecot-workflow/interface/authored.yaml: PW-ISSUE-CREATE: details[1]: contains Japanese text (write English)\n'
+        stderr: 'error: plugins/pecot-workflow/interface/authored.yaml: PW-ISSUE-CREATE: prerequisites[0]: contains Japanese text (write English)\n'
           + 'error: plugins/pecot-workflow/interface/authored.yaml: PW-ISSUE-CREATE-01: statement: has no Japanese text (write Japanese)\n',
       })
     })
@@ -96,9 +99,9 @@ describe('requirements', () => {
     const root = givenStepSync('このリポがある', () => defaultRoot())
     const result = await whenStep('リポジトリを指定して requirements を実行する', () => call('requirements', '--root', root))
     thenStepSync('標準エラーが空で、すべての要件が主題を持ち、終了コード 0 で終了する', () => {
-      const parsed: unknown = JSON.parse(result.stdout)
-      const kinds = Array.isArray(parsed) ? parsed.map((item: { subject?: { kind?: unknown } }) => item.subject?.kind) : []
-      expect({ code: result.code, stderr: result.stderr, unknown: kinds.filter(kind => !['product', 'item', 'skill', 'workflow', 'project'].includes(String(kind))) })
+      const { requirements } = outputSchema.parse(JSON.parse(result.stdout))
+      const kinds = requirements.map(item => item.subject.kind)
+      expect({ code: result.code, stderr: result.stderr, unknown: kinds.filter(kind => !['product', 'item', 'skill', 'workflow', 'project'].includes(kind)) })
         .toEqual({ code: 0, stderr: '', unknown: [] })
     })
   })

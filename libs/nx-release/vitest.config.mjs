@@ -8,7 +8,7 @@ export default defineConfig({
   test: {
     reporters: [
       ...configDefaults.reporters,
-      // interface-env: NX_TASK_TARGET_PROJECT NX_TASK_TARGET_TARGET PECOT_REPORT_SITE_URL
+      // interface-env: NX_TASK_TARGET_PROJECT NX_TASK_TARGET_TARGET
       ...allureReporter(import.meta.dirname),
     ],
     include: ["tests/*.test.mjs"],

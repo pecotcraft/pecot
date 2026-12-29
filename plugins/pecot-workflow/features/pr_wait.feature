@@ -1,5 +1,7 @@
 Feature: pr_wait
 
+  PR の CI の完了か、PR のマージを待つツールです。w-pr が、PR を作成・更新した後に使用します。
+
   @req-pr_wait-001
   Rule: pr_wait は、GitHub の REST API で PR を読み、CI の完了か PR の状態の変化を待って、結果を返す
 

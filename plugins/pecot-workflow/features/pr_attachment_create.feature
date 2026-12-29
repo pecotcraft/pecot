@@ -1,5 +1,7 @@
 Feature: pr_attachment_create
 
+  画像を PR の本文に添付するツールです。w-pr が、`gh` のコマンドで画像を添付できないときに使用します。
+
   @req-pr_attachment_create-001
   Rule: pr_attachment_create は、画像を github-ops の pr-attach で PR に添付する
 

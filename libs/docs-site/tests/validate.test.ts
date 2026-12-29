@@ -21,14 +21,14 @@ const CASES: readonly (readonly [string, readonly string[]])[] = [
   ['field-missing', [`error: ${PW}/authored.yaml: PW-ISSUE-CREATE: on_error: field is missing (write "default" if nothing remains)`]],
   ['field-null', [`error: ${PW}/authored.yaml: PW-ISSUE-CREATE: on_error: expected string but got null`]],
   ['field-empty', [
-    `error: ${PW}/authored.yaml: PW-ISSUE-CREATE: details[1]: is empty`,
     `error: ${PW}/authored.yaml: PW-ISSUE-CREATE: on_error: is empty (write "default" if nothing remains)`,
+    `error: ${PW}/authored.yaml: PW-ISSUE-CREATE: prerequisites[0]: is empty`,
     `error: ${PW}/authored.yaml: PW-ISSUE-CREATE-02: statement: is empty`,
   ]],
   ['unknown-field', [`error: ${PW}/authored.yaml: PW-ISSUE-CREATE: owner: unknown field`]],
   ['constraint-name', [`error: ${PW}/authored.yaml: PW-ISSUE-CREATE: constraints[0].conflicts: unknown input name "mesage"`]],
   ['language', [
-    `error: ${PW}/authored.yaml: PW-ISSUE-CREATE: details[1]: contains Japanese text (write English)`,
+    `error: ${PW}/authored.yaml: PW-ISSUE-CREATE: prerequisites[0]: contains Japanese text (write English)`,
     `error: ${PW}/authored.yaml: PW-ISSUE-CREATE-01: statement: has no Japanese text (write Japanese)`,
   ]],
   ['pattern-mismatch', [`error: ${PW}/authored.yaml: PW-ISSUE-CREATE-01: statement does not match pattern "unwanted"`]],
@@ -51,7 +51,7 @@ const CASES: readonly (readonly [string, readonly string[]])[] = [
   ['resource-extra', [`error: ${PW}/authored.yaml: pecot-template://issue/old: resource is not in generated.json (remove it)`]],
   ['resources-unlisted', [`error: ${PW}/authored.yaml: resources: is only for plugins with resources in generated.json (remove it)`]],
   ['resource-duplicate', [`error: ${PW}/generated.json: pecot-template://issue/task: uri: is defined more than once`]],
-  ['yaml-duplicate-key', [`error: ${PW}/authored.yaml:17: map keys must be unique`]],
+  ['yaml-duplicate-key', [`error: ${PW}/authored.yaml:14: map keys must be unique`]],
   ['invalid-json', [`error: ${PW}/generated.json:1: is not valid JSON`]],
   ['interface-missing', [`error: ${PW}: directory is missing (listed in libs/docs-site/targets.json)`]],
   ['targets-invalid', [
@@ -96,6 +96,26 @@ describe('validateRepository', () => {
     const result = await whenStep('リポジトリを検証する', () => validateRepository(root))
     thenStepSync('見本に応じた検証エラーの行を決まった順で返す', () => {
       expect(result).toEqual(expected)
+    })
+  })
+
+  const FEATURE = 'plugins/pecot-workflow/features/issue-create.feature'
+  const DESCRIPTION_CASES: readonly (readonly [string, string, string])[] = [
+    ['説明文が日本語', 'Feature: issue create\n\n  Issue を作成するツールです。\n', `error: ${FEATURE}: description: contains Japanese text (write English)`],
+    ['説明文が無い', 'Feature: issue create\n', `error: ${FEATURE}: Feature 'issue create' has no description`],
+    ['別の名前の Feature', 'Feature: issue\n\n  Creates an issue.\n', `error: ${FEATURE}: Feature 'issue create' has no description`],
+  ]
+
+  it.each(DESCRIPTION_CASES)('%s の `.feature` があると、その `.feature` のパスを含む検証エラーを返す', async (_name, text, expected) => {
+    await explains('リポジトリ全体の定義書を検証する `validateRepository` のテストです。英語の定義書で、項目の `.feature` の説明文が誤っていると、そのファイルの検証エラーを返すことを確認します。')
+    const root = await givenStep('誤った説明文の `.feature` を持つ定義書がある', async () => {
+      const created = await materialize('valid')
+      await writeFile(path.join(created, FEATURE), text)
+      return created
+    })
+    const result = await whenStep('リポジトリを検証する', () => validateRepository(root))
+    thenStepSync('その `.feature` の検証エラーを返す', () => {
+      expect(result).toEqual([expected])
     })
   })
 
@@ -257,7 +277,7 @@ describe('validateRepository', () => {
   describe('MCP の面の決まった値', () => {
     const FIXED_CASES: readonly (readonly [string, string, string, string])[] = [
       ['stdin', '    stdin: none\n', '    stdin: Reads a list of keys, one per line.\n', 'must be "none" for an entry with an MCP surface (a tool reads its input only from the arguments)'],
-      ['diagnostics', '    diagnostics: default\n', '    diagnostics: Prints a warning line for each skipped key.\n', 'must be "default" for an entry with an MCP surface (write warnings in details and failure text in exit_status)'],
+      ['diagnostics', '    diagnostics: default\n', '    diagnostics: Prints a warning line for each skipped key.\n', 'must be "default" for an entry with an MCP surface (write warnings in mcp_output and failure text in exit_status)'],
       ['output.format', '    output:\n      format: none\n', '    output:\n      format: text\n      description: One line per key.\n', 'must be "none" for an entry with an MCP surface (describe the result in mcp_output)'],
     ]
 

@@ -1,5 +1,7 @@
 Feature: pecot-handoff
 
+  マージされた PR の変更の内容を、Epic と後続の Issue にコメントするワークフローです。PR がマージされたときに実行されます。
+
   @req-pecot-handoff-001
   Rule: 利用者のリポジトリで、同じリポジトリのブランチの PR がマージされると、pecot-handoff.yml は w-handoff スキルを GitHub Actions で実行する。スキルには、マージされた PR を指定する
 

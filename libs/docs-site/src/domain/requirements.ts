@@ -15,6 +15,7 @@ interface RuleLike {
 }
 interface FeatureLike {
   readonly name: string
+  readonly description: string
   readonly tags: readonly TagLike[]
   readonly children: readonly { readonly rule?: RuleLike | undefined }[]
 }
@@ -66,8 +67,17 @@ export interface Requirement {
   readonly scenarios: readonly Scenario[]
 }
 
+// `Feature:` の下の説明文。段落の間は空行 1 つにする
+export interface FeatureDescription {
+  readonly name: string
+  readonly description: string
+  readonly subject: Pick<Subject, 'kind' | 'product' | 'name'>
+}
+
 export interface Requirements {
   readonly requirements: readonly Requirement[]
+  // 説明文のある Feature のうち、名前がサイトのページの主題と一致するもの
+  readonly features: readonly FeatureDescription[]
   // 識別子の重複と、載せるページの決まらない Feature の名前。1 件 1 行の `<ファイル>:<行>: ...`
   readonly problems: readonly string[]
 }
@@ -126,6 +136,26 @@ function ownerOf(filePath: string, subjects: readonly Subject[]): Subject | unde
   return nearest
 }
 
+// 英語の行の間の改行だけを空白にし、日本語の行はそのままつなぐ
+const ENGLISH_BREAK = /(?<=\p{ASCII})\n(?=\p{ASCII})/gu
+
+// `Feature:` の下の説明文を、行の字下げを除いた段落にする。説明文が無ければ空文字を返す
+export function descriptionOf(document: DocumentLike): string {
+  const text = (document.feature?.description ?? '').split('\n').map(line => line.trim()).join('\n').trim()
+  return text.split(/\n{2,}/u).map(paragraph => paragraph.replaceAll(ENGLISH_BREAK, ' ').replaceAll('\n', '')).join('\n\n')
+}
+
+function describedFeatures(files: readonly FeatureFile[], subjects: readonly Subject[]): FeatureDescription[] {
+  const features: FeatureDescription[] = []
+  for (const { document } of files) {
+    const description = descriptionOf(document)
+    const subject = subjects.find(candidate => candidate.kind !== 'project' && candidate.name === document.feature?.name)
+    if (description === '' || subject === undefined) continue
+    features.push({ name: subject.name, description, subject: { kind: subject.kind, product: subject.product, name: subject.name } })
+  }
+  return features
+}
+
 // 識別子の付与された Rule を集め、Feature の名前と `.feature` の場所から、載せるページの主題を決める
 export function buildRequirements(files: readonly FeatureFile[], subjects: readonly Subject[]): Requirements {
   const seen = new Map<string, { readonly file: string, readonly line: number }>()
@@ -159,5 +189,9 @@ export function buildRequirements(files: readonly FeatureFile[], subjects: reado
       })
     }
   }
-  return { requirements: requirements.toSorted((a, b) => a.id.localeCompare(b.id)), problems }
+  return {
+    requirements: requirements.toSorted((a, b) => a.id.localeCompare(b.id)),
+    features: describedFeatures(files, subjects),
+    problems,
+  }
 }

@@ -1,5 +1,7 @@
 Feature: drawio_search
 
+  draw.io の図に使用する図形とアイコンを、名前で検索するツールです。v-drawio が、図に配置する図形を選ぶときに使用します。
+
   @req-drawio_search-001
   Rule: drawio_search は、語を指定されると、語に一致する AWS と Azure の図形と線画のアイコンを返す
 

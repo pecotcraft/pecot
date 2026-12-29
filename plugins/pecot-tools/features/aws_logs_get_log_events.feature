@@ -1,5 +1,7 @@
 Feature: aws_logs_get_log_events
 
+  CloudWatch Logs のログストリームのログを返すツールです。エージェントが、1 つのログストリームを時刻順で読むときに使用します。
+
   @req-aws_logs_get_log_events-001
   Rule: aws_logs_get_log_events は、指定したログストリームのイベントを返す
 

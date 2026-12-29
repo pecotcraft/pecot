@@ -1,5 +1,7 @@
 Feature: aws_lambda_list_functions
 
+  Lambda の関数を一覧にするツールです。エージェントが、リージョンにある関数の名前や設定を調べるときに使用します。
+
   @req-aws_lambda_list_functions-001
   Rule: aws_lambda_list_functions は、リージョンの Lambda の関数の一覧を返す
 

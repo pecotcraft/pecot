@@ -19,11 +19,12 @@ function tag(name: string, line: number): { name: string, location: { line: numb
   return { name, location: { line } }
 }
 
-function document(feature: string, ruleTags: readonly string[]): DocumentLike {
+function document(feature: string, ruleTags: readonly string[], description = ''): DocumentLike {
   const scenarios = [{ scenario: { name: 'シナリオ', tags: [tag('@component', 6)] } }, {}]
   return {
     feature: {
       name: feature,
+      description,
       tags: [],
       children: [{ rule: { name: 'Rule', location: { line: 4 }, tags: ruleTags.map((name, index) => tag(name, 3 + index)), children: scenarios } }, {}],
     },
@@ -47,6 +48,23 @@ describe('buildRequirements', () => {
     })
   })
 
+  it('Feature の説明文を、字下げを除いた段落にして、ページの主題とともに返す', async () => {
+    await explains('`.feature` から要件と説明文を集める `buildRequirements` のテストです。説明文のある Feature だけを、段落の間に空行を 1 つ置いた文字列で返すことを確認します。Rule の無い Feature も対象になり、サイトにページの無い名前の Feature は対象になりません。')
+    const files = givenStepSync('2 段落の説明文がある Feature と、説明文の無い Feature と、主題の名前でない Feature がある', (): FeatureFile[] => [
+      { path: 'plugins/pecot-tools/features/aws_s3_ls.feature', document: document('aws_s3_ls', [], '  一覧を取得します。\n  調査で使用します。\n\n\n  Runs once.\n  Then stops.') },
+      { path: 'plugins/pecot-tools/features/pecot-tools.feature', document: document('pecot-tools', []) },
+      { path: 'libs/text-rules/features/a.feature', document: document('text-rules', [], '  規則です。') },
+    ])
+    const result = whenStepSync('要件と説明文を集める', () => buildRequirements(files, SUBJECTS))
+    thenStepSync('aws_s3_ls の説明文だけを返す', () => {
+      expect(result.features).toEqual([{
+        name: 'aws_s3_ls',
+        description: '一覧を取得します。調査で使用します。\n\nRuns once. Then stops.',
+        subject: { kind: 'item', product: 'pecot-tools', name: 'aws_s3_ls' },
+      }])
+    })
+  })
+
   it('形の違うタグと、Feature の無い文書は、要件にしない', async () => {
     await explains('`.feature` の Rule から要件を集める `buildRequirements` のテストです。`@req-7` のような形の違うタグだけの Rule と、Feature の無い文書から、要件を作らないことを確認します。')
     const files = givenStepSync('形の違うタグだけの Rule と、Feature の無い文書がある', () => [
@@ -55,7 +73,7 @@ describe('buildRequirements', () => {
     ])
     const result = whenStepSync('要件を集める', () => buildRequirements(files, SUBJECTS))
     thenStepSync('要件と問題のどちらも返さない', () => {
-      expect(result).toEqual({ requirements: [], problems: [] })
+      expect(result).toEqual({ requirements: [], features: [], problems: [] })
     })
   })
 
@@ -126,6 +144,7 @@ describe('buildRequirements', () => {
     thenStepSync('要件を返さず、場所と Feature の名前を含む問題を返す', () => {
       expect(result).toEqual({
         requirements: [],
+        features: [],
         problems: [
           'plugins/pecot-visual/features/a.feature:4: '
           + 'Feature \'スライドの変換\' of requirement \'@req-a-003\' '
@@ -145,6 +164,7 @@ describe('buildRequirements', () => {
     thenStepSync('要件を返さず、2 つの主題を並べた問題を返す', () => {
       expect(result).toEqual({
         requirements: [],
+        features: [],
         problems: ['plugins/pecot-workflow/features/b.feature:4: Feature \'issue_check\' of requirement \'@req-a-001\' names 2 subjects: MCP tool \'issue_check\' of pecot-workflow, skill \'issue_check\' of pecot-workflow'],
       })
     })
@@ -157,6 +177,7 @@ describe('buildRequirements', () => {
       document: {
         feature: {
           name: 'pecot-tools',
+          description: '',
           tags: [tag('@system', 1)],
           children: [{ rule: { name: 'Rule', location: { line: 4 }, tags: [tag('@req-a-005', 3), tag('@eval', 3)], children: [{ scenario: { name: 'S', tags: [] } }] } }],
         },
@@ -172,7 +193,7 @@ describe('buildRequirements', () => {
     await explains('`.feature` の Rule から要件を集める `buildRequirements` のテストです。Scenario・Rule・Feature のどれにもテストレベルのタグが無い場合に、テストレベルが空の文字列、eval が偽になることを確認します。')
     const files = givenStepSync('テストレベルのタグの無いシナリオがある', (): FeatureFile[] => [{
       path: 'libs/actions/features/a.feature',
-      document: { feature: { name: 'pecot-tools', tags: [], children: [{ rule: { name: 'Rule', location: { line: 2 }, tags: [tag('@req-a-001', 1)], children: [{ scenario: { name: 'S', tags: [] } }] } }] } },
+      document: { feature: { name: 'pecot-tools', description: '', tags: [], children: [{ rule: { name: 'Rule', location: { line: 2 }, tags: [tag('@req-a-001', 1)], children: [{ scenario: { name: 'S', tags: [] } }] } }] } },
     }])
     const result = whenStepSync('要件を集める', () => buildRequirements(files, SUBJECTS))
     thenStepSync('テストレベルが空の文字列で、eval が偽になる', () => {

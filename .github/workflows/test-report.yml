@@ -23,8 +23,6 @@ concurrency:
 
 env:
   PECOT_NX_CI: "1"
-  DEV_SITE_URL: https://pecotcraft.github.io/pecot/dev/
-  RELEASE_SITE_URL: https://pecotcraft.github.io/pecot/
 
 jobs:
   side:
@@ -36,7 +34,6 @@ jobs:
       actions: read
     outputs:
       side: ${{ steps.decide.outputs.side }}
-      site_url: ${{ steps.decide.outputs.site_url }}
       report: ${{ steps.sources.outputs.report }}
       run_tests: ${{ steps.sources.outputs.run_tests }}
       matrix: ${{ steps.sources.outputs.matrix }}
@@ -72,17 +69,13 @@ jobs:
           side=dev
           [ "$EVENT_NAME" != "workflow_dispatch" ] || side=$INPUT_SIDE
           case "$side" in
-            dev) site_url=$DEV_SITE_URL ;;
-            release) site_url=$RELEASE_SITE_URL ;;
+            dev | release) ;;
             *)
               echo "::error::side must be dev or release: $side"
               exit 1
               ;;
           esac
-          {
-            echo "side=$side"
-            echo "site_url=$site_url"
-          } >> "$GITHUB_OUTPUT"
+          echo "side=$side" >> "$GITHUB_OUTPUT"
 
       # 開発版の dev_sources.py は、list-test-lanes.sh で nx を動かす。
       - name: Set up Node.js
@@ -155,13 +148,11 @@ jobs:
       COMMIT: ${{ matrix.commit }}
       RESULTS: ${{ matrix.results }}
       CHECKS_LANE: ${{ matrix.lane }}
-      PECOT_REPORT_SITE_URL: ${{ needs.side.outputs.site_url }}
       # ci.yml の tests の job と同じ式。
       PECOT_CI_BROWSER: ${{ (startsWith(matrix.lane, 'pecot-visual:') || matrix.lane == 'docs-site:test-features') && '1' || '0' }}
       # 共通の名前は dev-container.sh が渡す。ここには job 固有の名前だけを書く。
       DEVCONTAINER_ENV: |
         CHECKS_LANE
-        PECOT_REPORT_SITE_URL
         PECOT_CI_BROWSER
     strategy:
       fail-fast: false
@@ -258,12 +249,10 @@ jobs:
       COMMIT: ${{ matrix.commit }}
       RESULTS: ${{ matrix.results }}
       CHECKS_LANE: ${{ matrix.lane }}
-      PECOT_REPORT_SITE_URL: ${{ needs.side.outputs.site_url }}
       # 同じ run の 3 つの job が、一時的なリポの連番を重ねないようにする。
       SANDBOX_INDEX_BASE: ${{ matrix.lane == 'pecot-actions:test-features-github' && 2 || matrix.lane == 'ci:test-features-github' && 4 || 0 }}
       DEVCONTAINER_ENV: |
         CHECKS_LANE
-        PECOT_REPORT_SITE_URL
         GH_TOKEN
         PECOT_CUJ_ISSUE
         PECOT_SANDBOX_REPOSITORY

@@ -16,8 +16,6 @@ env:
   PECOT_NX_CI: "1"
   PECOT_NX_PARALLEL: "2"
   PECOT_CI_SUMMARY: /workspaces/base/pecot/.pecot/tmp/ci/step-summary.md
-  # tms のリンクを開発版に向ける。PR の run と merge queue の run で nx のキャッシュの hash をそろえるため、どちらにも渡す。
-  PECOT_REPORT_SITE_URL: https://pecotcraft.github.io/pecot/dev/
 
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}
@@ -308,7 +306,6 @@ jobs:
         PECOT_TEST_SHARD
         PECOT_CI_NX_CACHE
         PECOT_CI_BROWSER
-        PECOT_REPORT_SITE_URL
     strategy:
       fail-fast: false
       matrix:
@@ -482,7 +479,6 @@ jobs:
         PECOT_CI_NX_CACHE
         PECOT_TEST_FEATURES_CACHE_ONLY
         PECOT_TEST_FEATURES_SCENARIOS
-        PECOT_REPORT_SITE_URL
         GH_TOKEN
         PECOT_CUJ_ISSUE
         PECOT_SANDBOX_REPOSITORY

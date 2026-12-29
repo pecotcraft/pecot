@@ -1,5 +1,7 @@
 Feature: file_lint
 
+  編集したファイルを検査し、規則の違反をエージェントに通知するツールです。エージェントがファイルを編集した後に、hook が使用します。
+
   @req-file_lint-001
   Rule: file_lint は、Slidev のプロジェクトの pages/ のページか slides.md を編集すると、テーマの規則で検査し、違反を返す
 

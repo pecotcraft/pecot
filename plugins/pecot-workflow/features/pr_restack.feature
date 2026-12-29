@@ -1,6 +1,8 @@
 @system-integration
 Feature: pr_restack
 
+  スタックしたブランチを、base の最新の位置に rebase して push するツールです。w-pr が、親の PR の更新かマージの後に使用します。
+
   @req-pr_restack-001
   Rule: pr_restack は、別の PR の上にスタックしたブランチを、親のブランチの新しい先頭へスタックし直して push し、PR の差分を子の変更だけに保つ
 

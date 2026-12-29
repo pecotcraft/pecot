@@ -3,8 +3,8 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSyn
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { LabelName, LinkType, Severity, Stage, Status } from 'allure-js-commons'
-import type { Label, Link, TestResult } from 'allure-js-commons'
+import { LabelName, Severity, Stage, Status } from 'allure-js-commons'
+import type { Label, TestResult } from 'allure-js-commons'
 import { getProjectRoot, stringifyEnvInfo } from 'allure-js-commons/sdk/reporter'
 import { afterAll, beforeAll, describe, expect, it, onTestFinished } from 'vitest'
 import { z } from 'zod'
@@ -30,7 +30,7 @@ const FILE = 'plugins/pecot-tools/cli/tests/integration/tools-reject.test.ts'
 
 // allure-vitest が書き出す直前の結果のうち、listener が読む欄だけを持つもの。
 function testResult(parentSuite: string | undefined, ids: readonly string[], labels: readonly Label[] = []): TestResult {
-  const links: Link[] = ids.map(id => ({ type: LinkType.TMS, name: id, url: `http://localhost:8000/permalink.html?id=${id}` }))
+  const tags = ids.map(id => ({ name: LabelName.TAG, value: id }))
   return {
     uuid: 'uuid',
     name: 'name',
@@ -42,8 +42,8 @@ function testResult(parentSuite: string | undefined, ids: readonly string[], lab
     steps: [],
     attachments: [],
     parameters: [],
-    labels: [...(parentSuite === undefined ? [] : [{ name: LabelName.PARENT_SUITE, value: parentSuite }]), ...labels],
-    links,
+    labels: [...(parentSuite === undefined ? [] : [{ name: LabelName.PARENT_SUITE, value: parentSuite }]), ...tags, ...labels],
+    links: [],
   }
 }
 
@@ -278,6 +278,17 @@ describe('reportLabelsListener', () => {
     })
     thenStepSync('段階を足さず、trivial だけを残す', () => {
       expect(severities(result.labels)).toEqual([Severity.TRIVIAL])
+    })
+  })
+
+  it('ID の形でない tag だけを持つ結果は、ID を持たない結果として扱う', async () => {
+    await explains('結果を書き出す直前にラベルを足す `reportLabelsListener` のテストです。要件の識別子と `eval` の `tag` を持つ結果の `feature` が、テストのファイルのディレクトリになることを確認します。')
+    const result = givenStepSync('要件の識別子と eval の tag を持つ結果がある', () => testResult(PARENT_SUITE, ['req-issue_check-001', 'eval']))
+    whenStepSync('結果を書き出す直前の処理を呼ぶ', () => {
+      reportLabelsListener().beforeTestResultWrite?.(result)
+    })
+    thenStepSync('feature にテストのファイルのディレクトリが入る', () => {
+      expect(result.labels.filter(label => label.name === 'feature')).toEqual([{ name: LabelName.FEATURE, value: path.posix.dirname(FILE) }])
     })
   })
 

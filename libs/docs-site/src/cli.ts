@@ -46,10 +46,10 @@ export async function run(argv: readonly string[], output: Output): Promise<numb
   }
   try {
     if (command === 'requirements') {
-      const { requirements, problems } = buildRequirements(await loadFeatures(parsed.root), await loadSubjects(parsed.root))
+      const { requirements, features, problems } = buildRequirements(await loadFeatures(parsed.root), await loadSubjects(parsed.root))
       for (const line of problems) output.stderr(`${line}\n`)
       if (problems.length > 0) return 1
-      output.stdout(`${JSON.stringify(requirements, undefined, 2)}\n`)
+      output.stdout(`${JSON.stringify({ requirements, features }, undefined, 2)}\n`)
       return 0
     }
     const lines = await check(command, parsed.root)
