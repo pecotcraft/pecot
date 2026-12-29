@@ -10,6 +10,7 @@ import type { StdioServerHandle } from '@modelcontextprotocol/server/stdio'
 
 import { setChildStdin } from '@pecot/workflow-core/infra/child-stdin.js'
 import { gitToplevel } from '@pecot/workflow-core/infra/git.js'
+import { resolveRealPath } from '@pecot/workflow-core/infra/paths.js'
 import { killRunningProcesses } from '@pecot/workflow-core/infra/process-run.js'
 import { createOutput } from '@pecot/workflow-core/commands-shared/output.js'
 import { UNDETERMINED_PREFIX, repositoryCandidates, resolveSessionDirectory, unusableReason } from './session-directory.js'
@@ -257,11 +258,13 @@ function isSet(value: string | undefined): value is string {
 }
 
 // directory の無い呼び出しが使うセッションのディレクトリ。projectRoot と同じく CLAUDE_PROJECT_DIR を先に見る
-function sessionOptions(target: SessionTarget, environment: Readonly<Record<string, string | undefined>>): Pick<McpServerOptions, 'unavailableReason' | 'sessionDirectoryOutsideGit' | 'repositoryCandidates'> {
+function sessionOptions(target: SessionTarget, environment: Readonly<Record<string, string | undefined>>): Pick<McpServerOptions, 'unavailableReason' | 'sessionDirectoryOutsideGit' | 'repositoryCandidates' | 'sessionRoot'> {
   if (target.kind === 'unavailable') return { unavailableReason: target.reason }
   const fromEnvironment = environment['CLAUDE_PROJECT_DIR']
   const session = isSet(fromEnvironment) ? fromEnvironment : target.directory
-  return gitToplevel({ cwd: session, stripGitEnvironment: true }) === undefined ? { sessionDirectoryOutsideGit: session, repositoryCandidates: repositoryCandidates(session) } : {}
+  const root = gitToplevel({ cwd: session, stripGitEnvironment: true })
+  if (root === undefined) return { sessionDirectoryOutsideGit: session, repositoryCandidates: repositoryCandidates(session) }
+  return isSet(fromEnvironment) && resolveRealPath(fromEnvironment) !== resolveRealPath(root) ? { sessionRoot: root } : {}
 }
 
 /**
