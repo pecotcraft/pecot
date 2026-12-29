@@ -1,5 +1,5 @@
 #!/usr/bin/env bats
-# publish-mcp-dist.sh（pecot-visual MCP サーバの tgz 作成と Release への添付）の検証 (#982)。gh はテストダブルに差し替え、GitHub と registry へ書き込まない。
+# publish-mcp-dist.sh（pecot-visual MCP サーバの tgz 作成と Release への添付）の検証 (#982)。git・npm・pnpm・gh はテストダブルに替える。
 # 前提は cli・eslint プラグイン・text-rules の build 済みの dist。重い dry-run と本実行は setup_file で 1 回だけ動かし、@test はその出力を確かめる。
 
 bats_require_minimum_version 1.5.0
@@ -16,7 +16,7 @@ ESLINT_PKGS="_shared slidev-pages-lint text-constraints validate-references"
 DECK_LINT_SOURCE="$PECOTV_ROOT/assets/slidev/deck-lint.env.config.js"
 TEXT_RULES_DIST="$REPO_ROOT/libs/text-rules/dist"
 PUBLISH="$RELEASE_DIR/publish-mcp-dist.sh"
-FINGERPRINT="$REPO_ROOT/libs/ci/bin/dist-fingerprint.mjs"
+. "$REPO_ROOT/libs/ci/tests/mcp-publish-doubles.bash"
 # 定義書（interface/generated.json）のツール名を、名前の順に並べて $1 の形（csv か json）で出す。
 generated_tool_names() {
     node -e "
@@ -43,6 +43,8 @@ DIST="$SF/dist"
 TEST_REPO="$SF/repo"
 TEST_PECOTV="$TEST_REPO/plugins/pecot-visual"
 TAGGED_PUBLISH="$TEST_PECOTV/cli/bin/publish-mcp-dist.sh"
+# リリースのタグがある HEAD として、$TEST_REPO への git のコマンドに返す応答。
+TAGGED_GIT="$SF/tagged-git.json"
 DIST_ESLINT="$DIST/assets/slidev/scripts/eslint"
 DIST_RUNTIME="$DIST/assets/slidev/runtime"
 FIXTURE_THEME="$SF/lint-theme/$FIXTURE_THEME_NAME"
@@ -60,11 +62,7 @@ setup_file() {
     # dry-run の有無は引数で作り分けるので、nx release --dry-run から継いだ値は捨てる。
     unset NX_DRY_RUN
     # 親の値を継ぐと、publish が渡さなくても 1-4 の env の確かめが通る。
-    unset PECOTV_SKIP_LIB_BUILD
-    # 並べた publish の `git status` が、使い捨てリポの index.lock を取り合わないようにする。
-    export GIT_OPTIONAL_LOCKS=0
-    export GIT_AUTHOR_NAME="pecotv release test" GIT_AUTHOR_EMAIL="pecotv-release-test@example.invalid"
-    export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME" GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
+    unset PECOTV_SKIP_LIB_BUILD PECOT_RELEASE_TEST_NPM_CACHE
 
     # build 済み dist の存在を先に確かめる（無いと publish が途中で、原因の分からない形で落ちる）。
     local dir pkg
@@ -77,7 +75,9 @@ setup_file() {
     done
 
     # 既定の置き場。@test は setup で自分の置き場に向け直す。置かないと publish が本体の記録を読む。
-    export PECOT_AUDIT_RECORD="$SF/audit-record.json" GH_CALLS="$SF/gh-calls.txt" GH_UPLOAD_COPY="$SF/uploaded.tgz"
+    export PECOT_AUDIT_RECORD="$SF/audit-record.json"
+    use_mcp_publish_doubles "$SF/doubles" "$PECOTV_ROOT/cli"
+    respond_git "$REPO_ROOT" "" ""
     REPO_HEAD="$(git -C "$REPO_ROOT" rev-parse HEAD)"
     PLUGIN_VERSION="$(node -e "process.stdout.write(require('$PECOTV_ROOT/.claude-plugin/plugin.json').version)")"
     TEST_VERSION="0.0.0-test$$"
@@ -87,47 +87,14 @@ process.stdout.write(path.join(path.dirname(require.resolve('eslint/package.json
 ")"
     export REPO_HEAD PLUGIN_VERSION TEST_VERSION ESLINT_BIN
 
-    # gh のテストダブルは引数を 1 行ずつ記録する。release view は GH_VIEW_RC で終わり、release upload は tgz を GH_UPLOAD_COPY へ写す。
-    mkdir -p "$SF/ghbin" "$SF/npmbin"
-    cat > "$SF/ghbin/gh" << 'FAKE_GH'
-#!/bin/bash
-printf '%s\n' "$*" >> "$GH_CALLS"
-case "$1 $2" in
-    "release view")
-        if [ "${GH_VIEW_RC:-0}" != 0 ]; then
-            echo "release not found" >&2
-        fi
-        exit "${GH_VIEW_RC:-0}"
-        ;;
-    "release upload") cp "$4" "$GH_UPLOAD_COPY" ;;
-esac
-exit 0
-FAKE_GH
-    chmod +x "$SF/ghbin/gh"
-    export PATH="$SF/ghbin:$PATH"
-    # 非 dry-run の実行は PECOT_RELEASE_TEST_NPM_CACHE を拒否する。代わりに npm のテストダブルが install にだけ永続キャッシュを足す。
-    # 無指定のときのキャッシュは、npm が同時の書き込みに耐える作りなので、並べた @test で共有する。
-    REAL_NPM="$(command -v npm)"
-    NPM_PERSIST_CACHE="${PECOT_RELEASE_TEST_NPM_CACHE:-$SF/npm-persist-cache}"
-    export REAL_NPM NPM_PERSIST_CACHE
-    cat > "$SF/npmbin/npm" << 'FAKE_NPM_PERSIST'
-#!/bin/bash
-case "$1" in
-    install) exec "$REAL_NPM" "$@" "--cache=$NPM_PERSIST_CACHE" --prefer-offline ;;
-esac
-exec "$REAL_NPM" "$@"
-FAKE_NPM_PERSIST
-    chmod +x "$SF/npmbin/npm"
-
     make_test_repo
-    TEST_HEAD="$(git -C "$TEST_REPO" rev-parse HEAD)"
-    TEST_PARENT="$(git -C "$TEST_REPO" rev-parse HEAD^)"
+    TEST_HEAD="$REPO_HEAD"
+    TEST_PARENT="$(git -C "$REPO_ROOT" rev-parse -q --verify HEAD^)"
     # 期待結果は HEAD の catalog.vite。被検証物と同じ出力を期待結果にしないよう、実装の resolveCatalog は使わない。
-    git -C "$TEST_REPO" show HEAD:pnpm-workspace.yaml > "$SF/head-pnpm-workspace.yaml"
     HEAD_VITE="$(node -e "
 const { readDefaultCatalog } = require(process.argv[2])
 process.stdout.write(readDefaultCatalog(require('node:fs').readFileSync(process.argv[3], 'utf8')).vite)
-" _ "$RELEASE_DIR/catalog.mjs" "$SF/head-pnpm-workspace.yaml")"
+" _ "$RELEASE_DIR/catalog.mjs" "$REPO_ROOT/pnpm-workspace.yaml")"
     export TEST_HEAD TEST_PARENT HEAD_VITE
     make_fixtures
 
@@ -145,11 +112,28 @@ process.stdout.write(readDefaultCatalog(require('node:fs').readFileSync(process.
     export DIST_FP TEST_FP
 }
 
+# git のテストダブルの応答を、リポの状態に合わせて書き直す。
+respond_git() { # <リポ> <HEAD のタグ> <git status の出力>
+    respond_mcp_publish_git "$1" "https://github.com/$TEST_OWNER_REPO.git" "$2" "$3" plugins/pecot-visual libs/text-rules
+}
+
+# 続けて実行する publish の gh の記録と git の応答を、$1 のディレクトリに分ける。git は、$2 があればその応答を返す。
+isolate_doubles() {
+    export GH_TEST_DOUBLE_DIR="$1/gh" GIT_DOUBLE="$1/git"
+    mkdir -p "$GH_TEST_DOUBLE_DIR/assets" "$GIT_DOUBLE"
+    : > "$GH_TEST_DOUBLE_DIR/calls.log"
+    if [ -n "${2:-}" ]; then
+        cp "$2" "$GIT_DOUBLE/responses.json"
+    else
+        respond_git "$REPO_ROOT" "" ""
+    fi
+}
+
 setup() {
     bats_load_library pecot-bats
     T="$BATS_TEST_TMPDIR"
-    export PECOT_AUDIT_RECORD="$T/audit-record.json" GH_CALLS="$T/gh-calls.txt" GH_UPLOAD_COPY="$T/uploaded.tgz"
-    : > "$GH_CALLS"
+    export PECOT_AUDIT_RECORD="$T/audit-record.json"
+    isolate_doubles "$T/doubles"
 }
 
 # --- 11. テストはリポジトリ本体の監査記録に触れない ---
@@ -240,13 +224,9 @@ fingerprint_from_log() {
     sed -n 's/^==> 配布ツリーの指紋: \([0-9a-f]\{64\}\)$/\1/p' "$1" | tail -1
 }
 
-# 非 dry-run の publish を起動する。PECOT_RELEASE_TEST_NPM_CACHE を拒否するので外し、npm のテストダブルに永続キャッシュを足させる。
-publish_real() {
-    env -u PECOT_RELEASE_TEST_NPM_CACHE PATH="$SF/npmbin:$PATH" "$@"
-}
-# gh の呼び出しの記録（省略時は GH_CALLS）を読んで添付し、中身を gh_log、行数を gh_count に置く。
+# gh の呼び出しの記録（省略時は @test の記録）を読んで添付し、中身を gh_log、行数を gh_count に置く。
 read_gh_log() {
-    gh_log="$(read_output "${1:-$GH_CALLS}")"
+    gh_log="$(read_output "${1:-$GH_TEST_DOUBLE_DIR/calls.log}")"
     gh_count="$(printf '%s' "$gh_log" | grep -c '' || true)"
 }
 
@@ -383,9 +363,8 @@ run_sync_smoke() {
 # 本実行の監査記録の確認で止まることを確かめる。$1 = 理由の文言、$2 = --out-dir。
 reject_record() {
     # 呼ぶたびに gh の記録を分け、どの拒否の記録も添付する。
-    GH_CALLS="$2-gh-calls.txt"
-    : > "$GH_CALLS"
-    run_attached publish_real bash "$TAGGED_PUBLISH" --version="$TEST_VERSION" --skip-build --out-dir="$2"
+    isolate_doubles "$2-doubles" "$TAGGED_GIT"
+    run_attached bash "$TAGGED_PUBLISH" --version="$TEST_VERSION" --skip-build --out-dir="$2"
     assert_failure
     assert_output --partial "$1"
     read_gh_log
@@ -399,67 +378,28 @@ reject_out_dir() {
     assert_output --partial "ERROR: --out-dir"
 }
 
-# タグは worktree 間で共有されるので本体に作らず、publish の入力だけを持つ使い捨てリポに立てる。
-# 中身は、未コミットの変更を漏らさないよう作業ツリーから取る。
+# 本実行の @test が使う、publish の入力だけを持つリポ。リポ本体の作業ツリーから写す。
 make_test_repo() {
-    local pkg
     mkdir -p "$TEST_REPO"
-    git init --quiet --initial-branch=main "$TEST_REPO"
-    # gh の -R は origin の URL から求める。https 形式の使い捨ての URL を置く。
-    git -C "$TEST_REPO" remote add origin "https://github.com/$TEST_OWNER_REPO.git"
-    # 監査記録の HEAD は HEAD かその親に一致すれば通る。親の場合を再現できるよう、ベース commit を 1 本置く。
-    git -C "$TEST_REPO" commit --quiet --allow-empty -m base > /dev/null 2>&1
-    # git 管理の入力を ls-files で写す。publish は pnpm を解決するため cli/src/pnpm-lib.sh を source する。
-    (cd "$REPO_ROOT" && git ls-files -z -- \
-        plugins/pecot-visual/assets/drawio-icons \
-        plugins/pecot-visual/assets/drawio-shapes \
-        plugins/pecot-visual/assets/slidev/runtime \
-        plugins/pecot-visual/assets/slidev/package.json \
-        plugins/pecot-visual/assets/slidev/deck-lint.config.js \
-        plugins/pecot-visual/assets/slidev/deck-lint.env.config.js \
-        plugins/pecot-visual/assets/slidev/scripts/eslint/_shared \
-        plugins/pecot-visual/assets/slidev/scripts/eslint/slidev-pages-lint \
-        plugins/pecot-visual/assets/slidev/scripts/eslint/text-constraints \
-        plugins/pecot-visual/assets/slidev/scripts/eslint/validate-references \
-        plugins/pecot-visual/.claude-plugin \
-        plugins/pecot-visual/skills \
-        plugins/pecot-visual/cli/src/pnpm-lib.sh \
-        plugins/pecot-visual/cli/package.json \
-        plugins/pecot-visual/cli/src/self-exec.mjs \
-        plugins/pecot-visual/cli/bin \
-        plugins/pecot-visual/cli/docs \
-        libs/text-rules/package.json \
-        LICENSE \
-        pnpm-workspace.yaml \
-        | tar --null -T - -cf -) | tar -xf - -C "$TEST_REPO"
-    # ls-files は未追跡ファイルを落とすので、追加直後のスクリプトも入るよう cli/bin・cli/docs と cli/src の監査のデータは作業ツリーから上書きする。
-    rm -rf "$TEST_PECOTV/cli/bin" "$TEST_PECOTV/cli/docs"
-    cp -a "$PECOTV_ROOT/cli/bin" "$PECOTV_ROOT/cli/docs" "$TEST_PECOTV/cli/"
-    cp -a "$PECOTV_ROOT/cli/src/self-exec.mjs" "$TEST_PECOTV/cli/src/"
-    # 共通スクリプト（pack から gh まで）と runtime の manifest も同じ理由で作業ツリーから置く。
-    mkdir -p "$TEST_REPO/libs/ci/bin" "$TEST_REPO/libs/ci/src"
-    cp -a "$REPO_ROOT/libs/ci/bin/attach-mcp-tgz.sh" "$REPO_ROOT/libs/ci/bin/origin-slug.mjs" "$TEST_REPO/libs/ci/bin/"
-    cp -a "$REPO_ROOT/libs/ci/bin/audit-record.mjs" "$REPO_ROOT/libs/ci/bin/dist-fingerprint.mjs" "$TEST_REPO/libs/ci/bin/"
-    cp -a "$REPO_ROOT/libs/ci/src/mcp-publish-common.sh" "$REPO_ROOT/libs/ci/src/self-exec.mjs" "$TEST_REPO/libs/ci/src/"
-    rm -rf "$TEST_PECOTV/assets/slidev/runtime"
-    mkdir -p "$TEST_PECOTV/assets/slidev"
-    cp -a "$RUNTIME_SOURCE" "$TEST_PECOTV/assets/slidev/runtime"
-    # git 管理外の build 生成物は実体を持ち込む。
-    cp -a "$PECOTV_ROOT/cli/dist" "$TEST_PECOTV/cli/dist"
-    for pkg in $ESLINT_PKGS; do
-        cp -a "$ESLINT_SOURCE/$pkg/dist" "$TEST_PECOTV/assets/slidev/scripts/eslint/$pkg/dist"
-    done
-    mkdir -p "$TEST_REPO/libs/text-rules"
-    cp -a "$TEXT_RULES_DIST" "$TEST_REPO/libs/text-rules/dist"
-    git -C "$TEST_REPO" add -A > /dev/null 2>&1
-    git -C "$TEST_REPO" commit --quiet -m "test fixture" > /dev/null 2>&1
-    git -C "$TEST_REPO" tag "pecot-visual-v$TEST_VERSION" HEAD
-    # catalog.mjs が使う yaml の解決元。commit の後に置き、fixture の内容に含めない。
+    tar -C "$REPO_ROOT" --exclude=node_modules -cf - \
+        plugins/pecot-visual/assets/{drawio-icons,drawio-shapes} \
+        plugins/pecot-visual/assets/slidev/{runtime,package.json,deck-lint.config.js,deck-lint.env.config.js} \
+        plugins/pecot-visual/assets/slidev/scripts/eslint/{_shared,slidev-pages-lint,text-constraints,validate-references} \
+        plugins/pecot-visual/{.claude-plugin,skills} \
+        plugins/pecot-visual/cli/{package.json,bin,docs,dist,src/pnpm-lib.sh,src/self-exec.mjs} \
+        libs/text-rules/{package.json,dist} \
+        libs/ci/bin/{attach-mcp-tgz.sh,origin-slug.mjs,audit-record.mjs,dist-fingerprint.mjs} \
+        libs/ci/src/{mcp-publish-common.sh,self-exec.mjs} \
+        LICENSE pnpm-workspace.yaml \
+        | tar -xf - -C "$TEST_REPO"
+    # catalog.mjs が使う yaml の解決元。
     ln -s "$REPO_ROOT/node_modules" "$TEST_REPO/node_modules"
-    # pnpm-workspace.yaml は publish の乖離判定の対象外なので、ほかの確かめに響かない。
+    respond_git "$TEST_REPO" "pecot-visual-v$TEST_VERSION" ""
+    mv "$GIT_DOUBLE/responses.json" "$TAGGED_GIT"
+    respond_git "$REPO_ROOT" "" ""
+    # HEAD の catalog は git の応答に保存済みなので、この書き換えは作業ツリーの catalog だけを変える。
     sed -i "s|^\(  vite: \).*|\1$WORKTREE_VITE|" "$TEST_REPO/pnpm-workspace.yaml"
-    if [ "$(git -C "$TEST_REPO" show HEAD:pnpm-workspace.yaml)" = "$(cat "$TEST_REPO/pnpm-workspace.yaml")" ] \
-        || ! grep -qF "vite: $WORKTREE_VITE" "$TEST_REPO/pnpm-workspace.yaml"; then
+    if ! grep -qF "vite: $WORKTREE_VITE" "$TEST_REPO/pnpm-workspace.yaml"; then
         echo "fixture の作業ツリーの catalog.vite を書き換えられません" >&2
         return 1
     fi
@@ -493,7 +433,6 @@ FIXTURE
     cp "$PECOTV_ROOT/cli/tests/fixtures/drawio/icon-resolvable.drawio" "$SMOKE_FIXTURE"
     cat > "$SMOKE_MJS" << 'SMOKE'
 // node smoke.mjs <requests.json> <script> [args...]: 要求を流し、id ごとの結果要約を 1 行 JSON で返す（起動の失敗だけ `FAIL: <理由>`）。
-// SMOKE_BIN があれば node の代わりにその実行ファイルを起動する（npx 経由の起動用）。
 import { spawn } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 
@@ -502,7 +441,7 @@ const requests = JSON.parse(readFileSync(requestsPath, 'utf8'))
 const expected = requests.filter((message) => message.id !== undefined).map((message) => message.id)
 const TIMEOUT_MS = 120_000
 
-const child = spawn(process.env.SMOKE_BIN ?? process.execPath, command, { stdio: ['pipe', 'pipe', 'pipe'] })
+const child = spawn(process.execPath, command, { stdio: ['pipe', 'pipe', 'pipe'] })
 const seen = new Map()
 let stderr = ''
 let buffer = ''
@@ -576,8 +515,8 @@ SMOKE
 
 # 1-2・1-3 の dry-run で $DIST を作り、5 の node_modules と 8 の smoke まで進める。配布ツリーを作れなければ 1 で終わる。
 run_dryrun_chain() {
-    export PECOT_AUDIT_RECORD="$SF/record-dryrun.json" GH_CALLS="$SF/gh-calls-dryrun.txt"
-    : > "$GH_CALLS"
+    export PECOT_AUDIT_RECORD="$SF/record-dryrun.json"
+    isolate_doubles "$SF/dryrun"
     write_skipped_audit_record "$REPO_HEAD"
     if ! bash "$PUBLISH" --dry-run --skip-build --out-dir="$SF/dist-skipped" > "$SF/dryrun-skipped.log" 2>&1; then
         echo "監査スキップの記録で dry-run が失敗しました" >&2
@@ -609,18 +548,17 @@ run_dryrun_chain() {
 # 9-3 の指紋の不一致で止まる本実行と、その指紋で記録を作り直した 9-4 の本実行。終了コードはファイルに残す。
 run_publish_chain() {
     local rc=0
-    export PECOT_AUDIT_RECORD="$SF/record-publish.json" GH_CALLS="$SF/gh-calls-mismatch.txt"
-    : > "$GH_CALLS"
+    export PECOT_AUDIT_RECORD="$SF/record-publish.json"
+    isolate_doubles "$SF/mismatch" "$TAGGED_GIT"
     write_audit_record "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff" "$TEST_HEAD" 0
-    publish_real bash "$TAGGED_PUBLISH" --version="$TEST_VERSION" --skip-build \
+    bash "$TAGGED_PUBLISH" --version="$TEST_VERSION" --skip-build \
         --out-dir="$SF/dist-mismatch" > "$SF/mismatch.log" 2>&1 || rc=$?
     echo "$rc" > "$SF/mismatch.rc"
     # 監査時 HEAD が現在の HEAD の親（nx が作る release commit の分）でも通ることを見る。
-    export GH_CALLS="$SF/gh-calls-publish.txt" GH_UPLOAD_COPY="$SF/uploaded.tgz"
-    : > "$GH_CALLS"
+    isolate_doubles "$SF/publish1" "$TAGGED_GIT"
     write_audit_record "$(fingerprint_from_log "$SF/mismatch.log")" "$TEST_PARENT" 0
     rc=0
-    publish_real bash "$TAGGED_PUBLISH" --version="$TEST_VERSION" --skip-build \
+    bash "$TAGGED_PUBLISH" --version="$TEST_VERSION" --skip-build \
         --out-dir="$SF/dist-1" > "$SF/publish1.log" 2>&1 || rc=$?
     echo "$rc" > "$SF/publish1.rc"
     # 9-4b が絶対パスの import への退行を拾えるよう、配布ツリーの構築先は消しておく。
@@ -686,7 +624,7 @@ run_publish_chain() {
     given_step "指紋の一致する監査記録がある"
     local log="$SF/dryrun.log"
     when_step "dry-run を実行する"
-    read_gh_log "$SF/gh-calls-dryrun.txt"
+    read_gh_log "$SF/dryrun/gh/calls.log"
     then_step "gh を呼ばず、予定の gh コマンドと tgz の中身を表示し、ソースマップと証明書を含めない"
     assert_equal "$gh_count" 0
     # dry-run の表示は、タグの版が nx の上げる前の値であることを添える。
@@ -887,7 +825,7 @@ process.stdout.write(['eslint', '@eslint/markdown'].filter((name) => dist[name] 
     assert_equal "$(grep -cE '__[A-Za-z0-9_]+__' "$readme" | tr -d ' ')" 0
     assert_equal "$(grep -c 'git+' "$readme" | tr -d ' ')" 0
     assert_equal "$(grep -cF 'https://pecotcraft.github.io/pecot/reference/tools/pecot-visual.html' "$readme" | tr -d ' ')" 1
-    assert_equal "$(cksum < "$DIST/LICENSE" 2> /dev/null || echo __NO_LICENSE__)" "$(git -C "$TEST_REPO" show HEAD:LICENSE | cksum)"
+    assert_equal "$(cksum < "$DIST/LICENSE" 2> /dev/null || echo __NO_LICENSE__)" "$(cksum < "$REPO_ROOT/LICENSE")"
 }
 
 # --- 3. .gitignore 除去と eslint プラグイン dist の同梱 ---
@@ -1163,7 +1101,7 @@ STUB_NPM
     # 記録は pecot 単独リリースの実態に合わせて skipped を置く。冪等性の確認は監査記録の確認より先に働く。
     write_skipped_audit_record "$REPO_HEAD"
     when_step "本実行する"
-    run_attached publish_real bash "$PUBLISH" --version="$TEST_VERSION" --skip-build --out-dir="$T/dist-gate"
+    run_attached bash "$PUBLISH" --version="$TEST_VERSION" --skip-build --out-dir="$T/dist-gate"
     then_step "正常終了して、gh を呼ばず、配布ツリーも構築しない"
     assert_success
     assert_output --partial "スキップ"
@@ -1202,19 +1140,22 @@ STUB_NPM
     local solo="$T/solo-repo"
     # publish は記録の確認で止まるので、起動に要る cli/bin・self-exec.mjs とリリースタグだけを置く。
     mkdir -p "$solo/plugins/pecot-visual/cli/src" "$solo/libs/ci/src"
-    git init --quiet --initial-branch=main "$solo"
     cp -a "$PECOTV_ROOT/cli/bin" "$solo/plugins/pecot-visual/cli/bin"
     cp -a "$PECOTV_ROOT/cli/src/self-exec.mjs" "$solo/plugins/pecot-visual/cli/src/"
     mkdir -p "$solo/libs/ci/bin"
     cp -a "$REPO_ROOT/libs/ci/bin/audit-record.mjs" "$solo/libs/ci/bin/"
     cp -a "$REPO_ROOT/libs/ci/src/mcp-publish-common.sh" "$REPO_ROOT/libs/ci/src/self-exec.mjs" "$solo/libs/ci/src/"
-    git -C "$solo" add -A > /dev/null 2>&1
-    git -C "$solo" commit --quiet -m "solo fixture" > /dev/null 2>&1
-    git -C "$solo" tag "pecot-visual-v$TEST_VERSION" HEAD
-    assert_equal "$(git -C "$solo" rev-parse -q --verify HEAD^ || true)" ""
+    respond_git "$solo" "pecot-visual-v$TEST_VERSION" ""
+    # 親 commit が無いと、git rev-parse は何も出力せずに終了コード 1 で終了する。
+    node -e '
+const fs = require("node:fs"), [file, repository] = process.argv.slice(1)
+const responses = JSON.parse(fs.readFileSync(file, "utf8"))
+responses[`-C ${repository} rev-parse -q --verify HEAD^`] = [{ status: 1 }]
+fs.writeFileSync(file, JSON.stringify(responses))
+' "$GIT_DOUBLE/responses.json" "$solo"
     write_audit_record "$DUMMY_FP" "$UNRELATED_SHA" 0
     when_step "本実行する"
-    run_attached publish_real bash "$solo/plugins/pecot-visual/cli/bin/publish-mcp-dist.sh" --version="$TEST_VERSION" \
+    run_attached bash "$solo/plugins/pecot-visual/cli/bin/publish-mcp-dist.sh" --version="$TEST_VERSION" \
         --skip-build --out-dir="$T/dist-solo"
     then_step "終了コード 1 で HEAD の不一致を示して拒否し、gh も配布ツリーの構築も行わない"
     assert_failure 1
@@ -1244,8 +1185,8 @@ STUB_NPM
 @test "監査時 HEAD が現在の HEAD の親でも publish が通り、gh で tgz を Release に添えてワークフローを起動する" {
     explains "監査時 HEAD を親 commit にした監査記録で本実行するテストです。突合を通り、\`gh\` を確認・添付・ワークフローの起動の順に 3 回呼び、添付した tgz に配布物が入ることを確認します。"
     given_step "リリースタグのある HEAD と、監査時 HEAD を親 commit にした監査記録がある"
-    local calls="$SF/gh-calls-publish.txt" tgz="$SF/uploaded.tgz" list="$T/uploaded-files.txt"
     local tag="pecot-visual-v$TEST_VERSION" tgz_name="pecot-visual-mcp-$TEST_VERSION.tgz" upload_line rc
+    local calls="$SF/publish1/gh/calls.log" tgz="$SF/publish1/gh/assets/$tgz_name" list="$T/uploaded-files.txt"
     local uploaded_manifest="$T/uploaded-package.json"
     when_step "版を指定して本実行する"
     rc="$(read_output "$SF/publish1.rc")"
@@ -1270,7 +1211,7 @@ STUB_NPM
     attach_file "$uploaded_manifest"
     assert_equal "$(node -e "process.stdout.write(JSON.parse(require('fs').readFileSync(0, 'utf8')).name)" < "$uploaded_manifest" 2> /dev/null)" "@pecot/visual-mcp"
     assert_equal "$(node -e "process.stdout.write(JSON.parse(require('fs').readFileSync(0, 'utf8')).version)" < "$uploaded_manifest" 2> /dev/null)" "$TEST_VERSION"
-    assert_equal "$(tar -xzOf "$tgz" package/LICENSE 2> /dev/null | cksum)" "$(git -C "$TEST_REPO" show HEAD:LICENSE | cksum)"
+    assert_equal "$(tar -xzOf "$tgz" package/LICENSE 2> /dev/null | cksum)" "$(cksum < "$REPO_ROOT/LICENSE")"
     assert_equal "$(grep -cx 'package/cli/dist/main.js' "$list" | tr -d ' ')" 1
     assert_equal "$(grep -cx 'package/node_modules/zod/package.json' "$list" | tr -d ' ')" 1
     assert_equal "$(grep -cx 'package/assets/slidev/scripts/eslint/_shared/dist/index.js' "$list" | tr -d ' ')" 1
@@ -1278,57 +1219,17 @@ STUB_NPM
     assert_equal "$(grep -E '(^|/)certs?/|\.(pem|crt|cer)$' "$list" | tr '\n' ' ')" ""
 }
 
-# --- 9-4b. 添付された tgz を npx で起動する ---
-
-@test "添付した tgz を npx で起動すると、初回と 2 回目のどちらでも同梱の text-rules で文面違反を返す" {
-    explains "添付した tgz を、\`npx --prefix=/\` で 2 回起動するテストです。初回と 2 回目のどちらでも、同梱の text-rules による \`slide_lint\` が文面違反を返すことを確認します。"
-    given_step "添付した tgz と、pnpm の devEngines を宣言した利用者のリポジトリがある"
-    # 依存は PECOT_RELEASE_TEST_NPM_CACHE があればそのキャッシュを優先し、無ければ使い捨てのキャッシュでレジストリから取る。
-    local npx_cache="${PECOT_RELEASE_TEST_NPM_CACHE:-$T/npx-cache}" home="$T/home-npx" kind json
-    local npx_flags=(--yes "--cache=$npx_cache")
-    if [ -n "${PECOT_RELEASE_TEST_NPM_CACHE:-}" ]; then
-        # 前回の中断で opt-in のキャッシュに _npx が残ると、cold が warm になる。
-        rm -rf "$npx_cache/_npx"
-        npx_flags+=(--prefer-offline)
-    fi
-    write_requests "$T/npx-requests.json" tools/call "$(call_params slide_lint "{\"dir\":\"$TEXT_DIR\"}")"
-    mkdir -p "$home"
-    # pnpm の devEngines を宣言した利用者のリポジトリを再現する。onFail は書かない（warn にすると退行を見逃す）。
-    printf '%s\n' '{"name":"devengines-repo","private":true,"devEngines":{"packageManager":{"name":"pnpm"}}}' > "$home/package.json"
-    cd "$home"
-    # --prefix=/ が無ければ、この cwd の npx は EBADDEVENGINES で止まる。止まらなければ --prefix=/ の要否を見直す。
-    run_attached env HOME="$home" npx --yes "--cache=$npx_cache" node -v
-    assert_failure
-    assert_output --partial EBADDEVENGINES
-    when_step "tgz を npx で初回と 2 回目に起動する"
-    then_step "どちらも同梱の text-rules による slide_lint が、文面違反を返す"
-    for kind in cold warm; do
-        json="$T/npx-$kind.json"
-        env -u CLAUDE_PLUGIN_DATA -u PLUGIN_DATA -u XDG_DATA_HOME -u CLAUDE_PLUGIN_ROOT HOME="$home" \
-            SMOKE_BIN="$(command -v npx)" PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 \
-            node "$SMOKE_MJS" "$T/npx-requests.json" "${npx_flags[@]}" --prefix=/ "file:$SF/uploaded.tgz" \
-            > "$json" 2> "$T/npx-$kind.err" || true
-        smoke_must_start "$json" "$T/npx-$kind.err"
-        assert_equal "$(smoke_value "$json" 1.ok)" "true"
-        assert_equal "$(smoke_value "$json" 2.call.ok) $(smoke_value "$json" 2.call.data | grep -o 'text-constraints/textlint' | sort -u)" \
-            "true text-constraints/textlint"
-    done
-    # opt-in のキャッシュに npx の作業ディレクトリを残さない。
-    if [ -n "${PECOT_RELEASE_TEST_NPM_CACHE:-}" ]; then
-        rm -rf "$npx_cache/_npx"
-    fi
-}
-
 # --- 9-5. 同版の再実行 ---
 
 @test "同じ版で再実行しても、初回と同じ gh の呼び出しで正常終了する" {
     explains "同じ版で本実行をやり直すテストです。正常終了し、初回と同じ Release の確認とワークフローの起動を含む 3 回の \`gh\` を呼ぶことを確認します。"
     given_step "初回の本実行と同じ版の監査記録がある"
-    local first="$SF/gh-calls-publish.txt" first_log
+    local first="$SF/publish1/gh/calls.log" first_log
     # --clobber で上書きし、publish 済みの版はワークフローが飛ばす。
+    isolate_doubles "$T/doubles" "$TAGGED_GIT"
     write_audit_record "$TEST_FP" "$TEST_HEAD" 0
     when_step "同じ版で本実行をやり直す"
-    run_attached publish_real bash "$TAGGED_PUBLISH" --version="$TEST_VERSION" --skip-build --out-dir="$T/dist-2"
+    run_attached bash "$TAGGED_PUBLISH" --version="$TEST_VERSION" --skip-build --out-dir="$T/dist-2"
     then_step "正常終了し、初回と同じ Release の確認とワークフローの起動を含む 3 回の gh を呼ぶ"
     assert_success
     read_gh_log "$first"
@@ -1337,7 +1238,6 @@ STUB_NPM
     assert_equal "$gh_count" 3
     assert_equal "$(sed -n '1p' <<< "$gh_log")" "$(sed -n '1p' <<< "$first_log")"
     assert_equal "$(sed -n '3p' <<< "$gh_log")" "$(sed -n '3p' <<< "$first_log")"
-    assert_equal "$(git -C "$REPO_ROOT" tag -l "pecot-visual-v$TEST_VERSION" | wc -l | tr -d ' ')" 0
 }
 
 # --- 9-5b. Release が無いとき ---
@@ -1345,10 +1245,11 @@ STUB_NPM
 @test "Release が無いと、添付もワークフローの起動もせずに非ゼロ終了する" {
     explains "\`gh release view\` が失敗する状態で本実行するテストです。理由と \`gh\` の標準エラーを表示し、確認の 1 回だけで非ゼロ終了することを確認します。"
     given_step "gh release view が失敗する状態と、監査記録がある"
+    isolate_doubles "$T/doubles" "$TAGGED_GIT"
     write_audit_record "$TEST_FP" "$TEST_HEAD" 0
-    export GH_VIEW_RC=1
+    export GH_TEST_DOUBLE_NO_RELEASE=1
     when_step "本実行する"
-    run_attached publish_real bash "$TAGGED_PUBLISH" --version="$TEST_VERSION" --skip-build --out-dir="$T/dist-norelease"
+    run_attached bash "$TAGGED_PUBLISH" --version="$TEST_VERSION" --skip-build --out-dir="$T/dist-norelease"
     then_step "終了コード 1 で理由を表示し、確認の 1 回だけで添付もワークフローの起動もしない"
     assert_failure 1
     assert_output --partial "Release pecot-visual-v$TEST_VERSION を確認できません"
@@ -1365,10 +1266,10 @@ STUB_NPM
     given_step "未コミットの変更がある使い捨てのリポと、監査記録がある"
     # タグの指すコミットに対応しない配布物を防ぐ。共有のリポを汚さないよう、写しで動かす。
     cp -a "$TEST_REPO" "$T/repo"
-    printf '\ndirty\n' >> "$T/repo/plugins/pecot-visual/cli/docs/mcp-dist-README.md"
+    respond_git "$T/repo" "pecot-visual-v$TEST_VERSION" " M plugins/pecot-visual/cli/docs/mcp-dist-README.md"
     write_audit_record "$TEST_FP" "$TEST_HEAD" 0
     when_step "本実行する"
-    run_attached publish_real bash "$T/repo/plugins/pecot-visual/cli/bin/publish-mcp-dist.sh" --version="$TEST_VERSION" \
+    run_attached bash "$T/repo/plugins/pecot-visual/cli/bin/publish-mcp-dist.sh" --version="$TEST_VERSION" \
         --skip-build --out-dir="$T/dist-dirty"
     then_step "未コミットの変更を理由に拒否し、gh を呼ばない"
     assert_failure

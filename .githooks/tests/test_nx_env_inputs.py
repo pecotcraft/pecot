@@ -112,7 +112,7 @@ _EXEMPT: dict[str, str] = {
         "テストが vi.stubEnv で上書きする。null 合体演算子で `process.env.NODE_EXTRA_CA_CERTS` を読む箇所は、テストが書く子プロセスのテストダブルの中にある"
     ),
     "PECOT_RELEASE_TEST_NPM_CACHE": (
-        "test-release の command が絶対パスで渡すか、テストが外してから設定する。テストスイートの外の値は読まれない"
+        "テストが外してから設定する。テストスイートの外の値は読まれない"
     ),
     "CLAUDE_CODE_PLUGIN_DIRS": (
         "run-claude.test.ts が vi.stubEnv で上書きし、claude のテストダブルが子の env に残っていないことを読む。外の値は読まれない"

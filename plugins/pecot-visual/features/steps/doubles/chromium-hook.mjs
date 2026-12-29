@@ -4,7 +4,8 @@ import { registerHooks } from 'node:module'
 
 const REPLACED = new Map([
   ['playwright', './playwright.mjs'],
-  ['playwright/package.json', './playwright/package.json'],
+  // 製品は、package.json と同じディレクトリにある cli.js を実行する
+  ['playwright/package.json', './playwright/cli.js'],
 ])
 
 registerHooks({

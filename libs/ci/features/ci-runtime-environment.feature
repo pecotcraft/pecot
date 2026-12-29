@@ -195,3 +195,27 @@ Feature: 情報システム稼働環境
         node_modules/.bin/pecot-workflow-mcp
         """
       Then npm パッケージを作成した commit の `plugins/pecot-workflow/cli/templates/comment/plan.md` と同じ内容が返る
+
+  @req-ci-runtime-environment-011
+  Rule: pecot-visual の npm パッケージは、利用者のリポジトリの devEngines に pnpm の指定がある間、プラグインに登録した npx で実行されると、MCP サーバを起動する
+
+    @system-integration
+    Scenario: devEngines に pnpm を指定したリポジトリで npx を初めて実行すると、MCP サーバが応答する
+      Given 利用者のリポジトリの `package.json` の `devEngines` に、`pnpm` が指定されている
+      And リリースの処理が pecot-visual の npm パッケージを作成した
+      When Claude Code がそのリポジトリで `npx --prefix=${CLAUDE_PLUGIN_DATA} -y @pecot/visual-mcp@<バージョン>` を実行して接続する
+        """
+        npx --prefix=${CLAUDE_PLUGIN_DATA} -y @pecot/visual-mcp@<バージョン>
+        """
+      Then `serverInfo` の `name` が `pecot-visual` の応答が返る
+
+    @system-integration
+    Scenario: devEngines に pnpm を指定したリポジトリで npx をもう一度実行すると、2 回目も MCP サーバが応答する
+      Given 利用者のリポジトリの `package.json` の `devEngines` に、`pnpm` が指定されている
+      And リリースの処理が pecot-visual の npm パッケージを作成した
+      And Claude Code がそのリポジトリで同じコマンドを 1 回実行した
+      When Claude Code がそのリポジトリで `npx --prefix=${CLAUDE_PLUGIN_DATA} -y @pecot/visual-mcp@<バージョン>` を実行して接続する
+        """
+        npx --prefix=${CLAUDE_PLUGIN_DATA} -y @pecot/visual-mcp@<バージョン>
+        """
+      Then `serverInfo` の `name` が `pecot-visual` の応答が返る

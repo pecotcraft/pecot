@@ -179,6 +179,13 @@ Given(literal('`libs/workflow-core` に、コミットしていない変更が�
   appendFileSync(path.join(state.repository, state.changedFile), '\n')
 })
 
+Given(literal('`libs/text-rules/src/rules.ts` に、コミットしていない変更がある'), function (this: World) {
+  const { repository, statusLines } = stateOf(this)
+  const file = 'libs/text-rules/src/rules.ts'
+  appendFileSync(path.join(repository, file), '\n')
+  statusLines.push(` M ${file}`)
+})
+
 Given(/^そのタグの Release に、`([^`]+)` が添付されている$/, async function (this: World, name: string) {
   const state = stateOf(this)
   state.attachedBefore = Buffer.from('前の実行で添付したファイル')
@@ -313,12 +320,14 @@ Then('「npm pack が tgz を作りませんでした」が表示される', fun
   assert.match(resultOf(this).output, /^ERROR: npm pack が tgz を作りませんでした: \S+pecot-tools-mcp-1\.2\.3\.tgz$/m)
 })
 
-Then(/^「(HEAD に pecot-tools-v1\.2\.3 が無いため|監査した依存ツリーと配布ツリーが一致しません)」が表示される$/, function (this: World, message: string) {
+Then(/^「(HEAD に pecot-tools-v1\.2\.3 が無いため|監査した依存ツリーと配布ツリーが一致しません|監査未実施のため中止)」が表示される$/, function (this: World, message: string) {
   assert.ok(resultOf(this).output.includes(message), resultOf(this).output)
 })
 
-Then(/^`(plugins\/[^`]+)` が表示される$/, function (this: World, file: string) {
-  assert.ok(resultOf(this).output.includes(`?? ${file}\n`), resultOf(this).output)
+Then(/^`((?:plugins|libs)\/[^`]+)` が表示される$/, function (this: World, file: string) {
+  const line = stateOf(this).statusLines.find(candidate => candidate.endsWith(` ${file}`))
+  assert.ok(line !== undefined)
+  assert.ok(resultOf(this).output.includes(`${line}\n`), resultOf(this).output)
 })
 
 Then(/^npm パッケージの中身の一覧に、`([^`]+)` が表示され(る|ない)$/, function (this: World, file: string, ending: string) {

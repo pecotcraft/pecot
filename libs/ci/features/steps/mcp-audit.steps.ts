@@ -9,7 +9,10 @@ import { Given, Then, When } from '@cucumber/cucumber'
 
 import type { World } from '@cucumber/cucumber'
 
-import { isRecord, readJson, REPO_ROOT, resultOf, runShell, stateOf, writeJson } from './mcp-release-repository.ts'
+import { createPublishRepository, isRecord, isSystem, readJson, REPO_ROOT, resultOf, runPublish, runShell, stateOf, writeJson } from './mcp-release-repository.ts'
+import type { CommandResult } from './mcp-release-repository.ts'
+import { literal } from './world.ts'
+import type { CiWorld } from './world.ts'
 
 const FIXTURES = path.join(REPO_ROOT, 'libs/ci/tests/fixtures')
 const EXCEPTIONS_FILE = path.join(REPO_ROOT, 'libs/ci/src/audit-exceptions.json')
@@ -22,9 +25,12 @@ const VULNERABLE_ADVISORY = 'GHSA-p6mc-m468-83gw'
 type Advisories = Readonly<Record<string, unknown>>
 
 // 脆弱性の確認は、既知の advisory を持つ minimist を先に問い合わせる。脆弱性の情報を提供するレジストリの応答には、この advisory を含める
-const CANARY: Advisories = { [CANARY_PACKAGE]: [{ id: 1_097_678, url: 'https://github.com/advisories/GHSA-xvch-5gv4-984h', title: 'Prototype Pollution in minimist', severity: 'critical', vulnerable_versions: '>=1.0.0 <1.2.6' }] }
+const MINIMIST_CRITICAL = { id: 1_097_678, url: 'https://github.com/advisories/GHSA-xvch-5gv4-984h', title: 'Prototype Pollution in minimist', severity: 'critical' }
+const CANARY: Advisories = { [CANARY_PACKAGE]: [{ ...MINIMIST_CRITICAL, vulnerable_versions: '>=1.0.0 <1.2.6' }] }
 const LODASH_HIGH = { id: 1523, url: `https://github.com/advisories/${VULNERABLE_ADVISORY}`, title: 'Prototype Pollution in lodash', severity: 'high', vulnerable_versions: '<4.17.19' }
 const LODASH_MODERATE = { id: 1065, url: 'https://github.com/advisories/GHSA-29mw-wpgm-hmr9', title: 'Regular Expression Denial of Service (ReDoS) in lodash', severity: 'moderate', vulnerable_versions: '<4.17.21' }
+const VITE_ADVISORY = 'GHSA-93m4-6634-74q7'
+const VITE_HIGH = { source: 1_108_000, url: `https://github.com/advisories/${VITE_ADVISORY}`, title: 'vite allows server.fs.deny bypass', severity: 'high' }
 const PICOMATCH = {
   version: '4.0.7',
   resolved: 'https://registry.npmjs.org/picomatch/-/picomatch-4.0.7.tgz',
@@ -135,9 +141,16 @@ function vulnerableFirst(world: World, severity: string): (names: readonly strin
   }
 }
 
+// npm のテストダブルの audit の応答。脆弱性の確認が先に問い合わせる minimist の advisory を、いつも含める
+function respondAudit(world: World, response: Readonly<{ failure: string } | { advisories: Advisories }>): void {
+  const answered = 'failure' in response ? response : { advisories: { [CANARY_PACKAGE]: MINIMIST_CRITICAL, ...response.advisories } }
+  writeJson(path.join(stateOf(world).npmDirectory, 'audit.json'), answered)
+}
+
 Given(/^`\.nx\/version-plans` に、pecot-visual の version plan がある$/, function (this: World) {
   const audit = auditOf(this)
-  audit.plansDirectory = path.join(stateOf(this).root, 'version-plans')
+  if (isSystem(this)) createPublishRepository(this, 'pecot-visual')
+  audit.plansDirectory = isSystem(this) ? path.join(stateOf(this).repository, '.nx/version-plans') : path.join(stateOf(this).root, 'version-plans')
   mkdirSync(audit.plansDirectory, { recursive: true })
   writeFileSync(path.join(audit.plansDirectory, 'release.md'), '---\npecot-visual: patch\n---\n\nシナリオの version plan。\n')
 })
@@ -176,6 +189,15 @@ Given(/^pecot-visual が実行時にインストールするパッケージの `
   audit.respond = () => ({ ...CANARY, picomatch: [picomatch] })
 })
 
+Given(literal('重大度が high の advisory が、pecot-visual が実行時にインストールする `vite` で公開されている'), function (this: World) {
+  respondAudit(this, { advisories: { vite: VITE_HIGH } })
+})
+
+// npm の実物が、接続を拒否されたときに出力するメッセージ
+Given(literal('npm のレジストリに接続できず、`npm audit` が `ECONNREFUSED` のエラーで終了する'), function (this: World) {
+  respondAudit(this, { failure: 'request to https://registry.npmjs.org/-/npm/v1/security/advisories/bulk failed, reason: connect ECONNREFUSED 127.0.0.1:443' })
+})
+
 Given('ほかに、重大度が high 以上の脆弱性がない', function (this: World) {
   const advised = Object.keys(auditOf(this).respond([]))
   assert.deepEqual(new Set(advised), new Set([CANARY_PACKAGE, 'picomatch']))
@@ -195,19 +217,26 @@ Given('脆弱性の情報を取得する npm のレジストリが、どのパ�
   auditOf(this).respond = () => ({})
 })
 
-When(/^`(?:release|publish-npm)\.yml` が `bash libs\/ci\/bin\/audit-mcp-dist\.sh --plugin=pecot-visual(?: --dev)?` を実行する$/, async function (this: World, commandLine: string) {
-  const audit = auditOf(this)
-  const state = stateOf(this)
-  const result = await runShell(this, commandLine, REPO_ROOT, {
+// 依存の定義の fixture とレジストリのテストダブルを指定して、このリポジトリの処理を、npm の実物で実行する
+async function runFixtureAudit(world: World, commandLine: string): Promise<CommandResult> {
+  const audit = auditOf(world)
+  const state = stateOf(world)
+  const result = await runShell(world, commandLine, REPO_ROOT, {
     DIST: audit.distribution,
     RUNTIME_DIST: audit.runtime,
     PLANS_DIR: audit.plansDirectory,
-    REGISTRY: await useAdvisoryRegistry(this),
+    REGISTRY: await useAdvisoryRegistry(world),
     // リポの記録を変更しない
     PECOT_AUDIT_RECORD: path.join(state.root, 'audit-record.json'),
   })
   state.result = result
-  this.attach(result.output, 'text/plain')
+  world.attach(result.output, 'text/plain')
+  return result
+}
+
+When(/^`(?:release|publish-npm)\.yml` が `bash libs\/ci\/bin\/audit-mcp-dist\.sh --plugin=pecot-visual(?: --dev)?` を実行する$/, async function (this: CiWorld, commandLine: string) {
+  const { status, output } = isSystem(this) ? await runPublish(this, 'pecot-visual', commandLine) : await runFixtureAudit(this, commandLine)
+  this.runs.push({ status, stdout: output, stderr: '' })
 })
 
 function assertExit(world: World, status: string): void {
@@ -221,6 +250,10 @@ function assertOutputIncludes(world: World, ...texts: readonly string[]): void {
 
 Then('脆弱性のあるパッケージの名前と、advisory の ID が表示される', function (this: World) {
   assertOutputIncludes(this, 'lodash (high)', VULNERABLE_ADVISORY)
+})
+
+Then(literal('`vite` と、advisory の ID が表示される'), function (this: World) {
+  assertOutputIncludes(this, 'vite (high)', VITE_ADVISORY)
 })
 
 Then('失敗として終了し、脆弱性のあるパッケージの名前と、advisory の ID がログに表示される', function (this: World) {
