@@ -16,20 +16,17 @@ environment:
     effect: 'サーバが awscli の実行ファイルを探す場所です。awscli が無いと、`awscli-missing` の失敗になります。'
 entries:
   PT-AWS-ATHENA-GET-QUERY-EXECUTION:
-    summary: Athena のクエリの実行 1 件の状態と統計を返します。
     arguments:
       profile: AWS のプロファイルの名前です。
       query_execution_id: '`aws_athena_start_query_execution` が返した ID です。'
       region: 'AWS のリージョンです（例: `ap-northeast-1`）。'
     constraints: []
-    details:
-      - 'クエリの実行 1 件の状態（`QUEUED`・`RUNNING`・`SUCCEEDED`・`FAILED`・`CANCELLED` のどれか）と統計を返します。'
     stdin: none
     output:
       format: none
     mcp_output:
       fields:
-        QueryExecution: 'クエリの実行の情報です。状態・統計・結果の置き場を持ちます。'
+        QueryExecution: 'クエリの実行の情報です。状態・統計・結果の置き場を持ちます。状態は `QUEUED`・`RUNNING`・`SUCCEEDED`・`FAILED`・`CANCELLED` のどれかです。'
         lines: '出力を 1 行ずつに分けた配列です。成功して、出力が JSON のオブジェクトでないときに入ります。空の出力と、警告だけの出力が当たります。'
         output: '秘匿化した出力の先頭です。成功して、出力が上限を超えたときだけ入ります。このとき、AWS の応答の項目は入りません。'
         truncated: '出力が上限を超えたときだけ、`true` で入ります。このとき `output` は出力の先頭だけを持ちます。'
@@ -78,18 +75,13 @@ entries:
       region: '省くと、`AWS_REGION`、`AWS_DEFAULT_REGION`、プロファイルの設定の順で決まります。'
     behaviors: []
   PT-AWS-ATHENA-GET-QUERY-RESULTS:
-    summary: 終わった Athena のクエリの結果の行を返します。
     arguments:
-      max_items: 1 回の応答で返す項目の数の上限です。
+      max_items: '1 回の応答で返す項目の数の上限です。省くと、すべての項目を返します。出力が 256 KiB を超えて `truncated` が入ったときは、この値で件数を制限します。'
       profile: AWS のプロファイルの名前です。
       query_execution_id: '`aws_athena_start_query_execution` が返した ID です。'
       region: 'AWS のリージョンです（例: `ap-northeast-1`）。'
       starting_token: '前の応答の `nextToken` です。渡すと、次のページを取得します。'
     constraints: []
-    details:
-      - '終わったクエリの結果の行を返します。`max_items` を省略すると、すべての行を返します。'
-      - '`max_items` を指定し、返していない行が残っているときだけ、`nextToken` を返します。'
-      - '出力が 256 KiB を超えると、出力の先頭だけを `output` で返します。このときは、`max_items` で件数を制限します。'
     stdin: none
     output:
       format: none
@@ -150,7 +142,6 @@ entries:
       region: '省くと、`AWS_REGION`、`AWS_DEFAULT_REGION`、プロファイルの設定の順で決まります。'
     behaviors: []
   PT-AWS-ATHENA-START-QUERY-EXECUTION:
-    summary: 参照専用の Athena のクエリを 1 つ始めます。
     arguments:
       catalog: 'データカタログの名前です。`database` と一緒に渡します。`catalog` だけでは渡せません。'
       database: 既定のデータベースの名前です。
@@ -163,10 +154,6 @@ entries:
       - requires:
           catalog:
             - database
-    details:
-      - '参照専用の Athena のクエリ（`SELECT`・`WITH`・`SHOW`・`DESCRIBE`・`EXPLAIN`）を 1 つ始め、クエリ実行 ID を返します。'
-      - データを変えるクエリと、複数の文を含む入力は、awscli を動かす前に拒否します。
-      - '終わったかどうかは、`aws_athena_get_query_execution` で確かめます。'
     stdin: none
     output:
       format: none
@@ -229,7 +216,6 @@ entries:
       work_group: 省くと、Athena のワークグループの決め方に従います。
     behaviors: []
   PT-AWS-CLOUDWATCH-GET-METRIC-STATISTICS:
-    summary: CloudWatch のメトリクス 1 つのデータポイントを返します。
     arguments:
       dimensions: 絞り込むディメンションです。メトリクスが持つ組み合わせと、ちょうど同じ組み合わせを渡します。
       end_time: '終了時刻です。タイムゾーンを付けた ISO 8601 の形式（`Z` か `+09:00` の形）で、`start_time` と同じように渡します。'
@@ -239,19 +225,15 @@ entries:
       profile: AWS のプロファイルの名前です。
       region: 'AWS のリージョンです（例: `ap-northeast-1`）。'
       start_time: '開始時刻です。タイムゾーンを付けた ISO 8601 の形式（`Z` か `+09:00` の形）で渡します。例は `2026-09-01T00:00:00Z` と `2026-09-01T09:00:00+09:00` です。'
-      statistics: 取得する統計です。1〜5 個を渡します。
+      statistics: '取得する統計です。1〜5 個を渡します。パーセンタイルは指定できません。'
       unit: 絞り込む単位です。データの単位と合わないと、結果は空になります。
     constraints: []
-    details:
-      - 'メトリクス 1 つの、ある時間の範囲のデータポイントを返します。データポイントは、求めた統計を `period` ごとに集計した値です。'
-      - 'データポイントは、時刻の順に並んでいるとは限りません。`Timestamp` で並べ替えます。'
-      - パーセンタイルの統計は公開していません。
     stdin: none
     output:
       format: none
     mcp_output:
       fields:
-        Datapoints: '統計の値の配列です。期間ごとに 1 要素です。'
+        Datapoints: '統計の値の配列です。期間ごとに 1 要素です。時刻の順に並んでいるとは限らないので、`Timestamp` で並べ替えます。'
         Label: 'メトリクスのラベルです。'
         lines: '出力を 1 行ずつに分けた配列です。成功して、出力が JSON のオブジェクトでないときに入ります。空の出力と、警告だけの出力が当たります。'
         output: '秘匿化した出力の先頭です。成功して、出力が上限を超えたときだけ入ります。このとき、AWS の応答の項目は入りません。'
@@ -310,7 +292,6 @@ entries:
       region: '省くと、`AWS_REGION`、`AWS_DEFAULT_REGION`、プロファイルの設定の順で決まります。'
     behaviors: []
   PT-AWS-EC2-DESCRIBE-INSTANCES:
-    summary: EC2 のインスタンスを一覧にします。
     arguments:
       filters: 絞り込みの条件です。複数渡すと、すべてに合うインスタンスだけを返します。
       instance_ids: '取得するインスタンスの ID です（`i-...` の形）。'
@@ -319,9 +300,6 @@ entries:
       region: 'AWS のリージョンです（例: `ap-northeast-1`）。'
       starting_token: '前の応答の `nextToken` です。渡すと、次のページを取得します。'
     constraints: []
-    details:
-      - EC2 のインスタンスを一覧にします。インスタンスの ID かフィルタで絞り込めます。
-      - 複数のフィルタを渡すと、すべてに合うインスタンスだけを返します。
     stdin: none
     output:
       format: none
@@ -381,7 +359,6 @@ entries:
       region: '省くと、`AWS_REGION`、`AWS_DEFAULT_REGION`、プロファイルの設定の順で決まります。'
     behaviors: []
   PT-AWS-ECR-DESCRIBE-IMAGES:
-    summary: ECR のリポジトリ 1 つのイメージを返します。
     arguments:
       image_ids: '取得するイメージです。各要素には、`image_tag` と `image_digest` の少なくとも一方が要ります。`starting_token` と一緒には渡せません。'
       max_items: 1 回の応答で返す項目の数の上限です。
@@ -395,16 +372,13 @@ entries:
       - conflicts:
           - image_ids
           - starting_token
-    details:
-      - ECR のリポジトリ 1 つのイメージを返します。イメージの ID かタグの状態で絞り込めます。
-      - '`ACTIVE` のイメージだけを返します。'
     stdin: none
     output:
       format: none
     mcp_output:
       fields:
         NextToken: 'awscli が足す続きのトークンです。`max_items` で結果が切れたときだけ入ります。値は `nextToken` と同じです。'
-        imageDetails: 'イメージの詳細の配列です。'
+        imageDetails: 'イメージの詳細の配列です。状態が `ACTIVE` のイメージだけを含みます。'
         lines: '出力を 1 行ずつに分けた配列です。成功して、出力が JSON のオブジェクトでないときに入ります。空の出力と、警告だけの出力が当たります。'
         nextToken: '`max_items` で結果が切れたときだけ入ります。続きを取るときは、この値を `starting_token` に渡します。'
         output: '秘匿化した出力の先頭です。成功して、出力が上限を超えたときだけ入ります。このとき、AWS の応答の項目は入りません。'
@@ -457,16 +431,12 @@ entries:
       registry_id: 省くと、呼び出すアカウントのレジストリです。
     behaviors: []
   PT-AWS-LAMBDA-GET-FUNCTION-CONFIGURATION:
-    summary: Lambda の関数 1 つの設定を返します。
     arguments:
       function_name: 関数の名前か、部分的な ARN か、完全な ARN です。
       profile: AWS のプロファイルの名前です。
       qualifier: バージョンの番号かエイリアスの名前です。
       region: 'AWS のリージョンです（例: `ap-northeast-1`）。'
     constraints: []
-    details:
-      - 'Lambda の関数 1 つの設定を返します。`qualifier` を渡すと、そのバージョンかエイリアスの設定を返します。'
-      - '環境変数は名前だけを返し、値を `[redacted]` に置き換えます。'
     stdin: none
     output:
       format: none
@@ -563,7 +533,6 @@ entries:
       region: '省くと、`AWS_REGION`、`AWS_DEFAULT_REGION`、プロファイルの設定の順で決まります。'
     behaviors: []
   PT-AWS-LAMBDA-LIST-EVENT-SOURCE-MAPPINGS:
-    summary: Lambda のイベントソースマッピングを一覧にします。
     arguments:
       event_source_arn: 'イベントソースの ARN です。`arn:` で始まります。'
       function_name: 関数の名前か、部分的な ARN か、完全な ARN です。
@@ -572,9 +541,6 @@ entries:
       region: 'AWS のリージョンです（例: `ap-northeast-1`）。'
       starting_token: '前の応答の `nextToken` です。渡すと、次のページを取得します。'
     constraints: []
-    details:
-      - Lambda の関数とイベントソース（SQS のキューなど）を結ぶ、イベントソースマッピングを一覧にします。
-      - '`event_source_arn` と `function_name` は、片方だけを渡すことも、両方を渡すこともできます。'
     stdin: none
     output:
       format: none
@@ -631,18 +597,12 @@ entries:
       region: '省くと、`AWS_REGION`、`AWS_DEFAULT_REGION`、プロファイルの設定の順で決まります。'
     behaviors: []
   PT-AWS-LAMBDA-LIST-FUNCTIONS:
-    summary: リージョンの Lambda の関数を一覧にします。
     arguments:
-      max_items: 1 回の応答で返す項目の数の上限です。
+      max_items: '1 回の応答で返す項目の数の上限です。省くと、すべての項目を返します。出力が 256 KiB を超えて `truncated` が入ったときは、この値で件数を制限します。'
       profile: AWS のプロファイルの名前です。
       region: 'AWS のリージョンです（例: `ap-northeast-1`）。'
       starting_token: '前の応答の `nextToken` です。渡すと、次のページを取得します。'
     constraints: []
-    details:
-      - 'リージョンの Lambda の関数を一覧にします。`max_items` を省略すると、すべての関数を返します。'
-      - '`max_items` を指定し、返していない関数が残っているときだけ、`nextToken` を返します。'
-      - '出力が 256 KiB を超えると、出力の先頭だけを `output` で返します。このときは、`max_items` で件数を制限します。'
-      - '環境変数は名前だけを返し、値を `[redacted]` に置き換えます。'
     stdin: none
     output:
       format: none
@@ -700,7 +660,6 @@ entries:
       region: '省くと、`AWS_REGION`、`AWS_DEFAULT_REGION`、プロファイルの設定の順で決まります。'
     behaviors: []
   PT-AWS-LOGS-DESCRIBE-LOG-GROUPS:
-    summary: CloudWatch Logs のロググループを一覧にします。
     arguments:
       log_group_name_prefix: ロググループの名前の接頭辞です。
       max_items: 1 回の応答で返す項目の数の上限です。
@@ -708,8 +667,6 @@ entries:
       region: 'AWS のリージョンです（例: `ap-northeast-1`）。'
       starting_token: '前の応答の `nextToken` です。渡すと、次のページを取得します。'
     constraints: []
-    details:
-      - CloudWatch Logs のロググループを一覧にします。名前の接頭辞で絞り込めます。
     stdin: none
     output:
       format: none
@@ -766,20 +723,16 @@ entries:
       region: '省くと、`AWS_REGION`、`AWS_DEFAULT_REGION`、プロファイルの設定の順で決まります。'
     behaviors: []
   PT-AWS-LOGS-DESCRIBE-LOG-STREAMS:
-    summary: ロググループ 1 つのログストリームを一覧にします。
     arguments:
       descending: '`true` にすると、降順で並べます。'
       log_group_name: 対象のロググループの名前です。
       log_stream_name_prefix: 'ログストリームの名前の接頭辞です。`order_by` の `LastEventTime` と同時に指定できません。'
       max_items: 1 回の応答で返す項目の数の上限です。
-      order_by: '並べ替えのキーです。`LastEventTime` は、`log_stream_name_prefix` と同時に指定できません。'
+      order_by: '並べ替えのキーです。`LastEventTime` は、`log_stream_name_prefix` と同時に指定できません。`LastEventTime` を指定し、`descending` を `true` にすると、最新のログストリームが先頭になります。'
       profile: AWS のプロファイルの名前です。
       region: 'AWS のリージョンです（例: `ap-northeast-1`）。'
       starting_token: '前の応答の `nextToken` です。渡すと、次のページを取得します。'
     constraints: []
-    details:
-      - ロググループ 1 つのログストリームを一覧にします。
-      - '`LastEventTime` の降順で並べると、最新のストリームが先頭になります。'
     stdin: none
     output:
       format: none
@@ -839,9 +792,8 @@ entries:
       region: '省くと、`AWS_REGION`、`AWS_DEFAULT_REGION`、プロファイルの設定の順で決まります。'
     behaviors: []
   PT-AWS-LOGS-FILTER-LOG-EVENTS:
-    summary: ロググループのイベントを、フィルタパターンで検索します。
     arguments:
-      end_time: 終了時刻です（UNIX エポックからのミリ秒）。
+      end_time: '終了時刻です（UNIX エポックからのミリ秒）。`start_time` と `end_time` の両方を省くと、期間で絞り込まずに検索します。'
       filter_pattern: CloudWatch Logs のフィルタパターンです。
       log_group_name: 対象のロググループの名前です。
       log_stream_name_prefix: '検索するログストリームの名前の接頭辞です。`log_stream_names` と一緒には渡せません。'
@@ -849,23 +801,19 @@ entries:
       max_items: 1 回の応答で返す項目の数の上限です。
       profile: AWS のプロファイルの名前です。
       region: 'AWS のリージョンです（例: `ap-northeast-1`）。'
-      start_time: 開始時刻です（UNIX エポックからのミリ秒）。
+      start_time: '開始時刻です（UNIX エポックからのミリ秒）。`start_time` と `end_time` の両方を省くと、期間で絞り込まずに検索します。'
       starting_token: '前の応答の `nextToken` です。渡すと、次のページを取得します。'
     constraints:
       - conflicts:
           - log_stream_names
           - log_stream_name_prefix
-    details:
-      - ロググループのイベントを、フィルタパターンで検索します。全部のストリームか、選んだストリームが対象です。
-      - '`start_time` と `end_time` を省略すると、期間で絞り込まずに検索します。期間を指定してください。'
-      - 'ログの本文は、秘密の値を含む場合があります。`[redacted]` に置き換えるのは、決まった形の AWS の資格情報だけです。'
     stdin: none
     output:
       format: none
     mcp_output:
       fields:
         NextToken: 'awscli が足す続きのトークンです。`max_items` で結果が切れたときだけ入ります。値は `nextToken` と同じです。'
-        events: '条件に合ったログイベントの配列です。'
+        events: '条件に合ったログイベントの配列です。ログの本文は、秘密の値を含む場合があります。`[redacted]` に置き換えるのは、決まった形の AWS の認証情報だけです。'
         lines: '出力を 1 行ずつに分けた配列です。成功して、出力が JSON のオブジェクトでないときに入ります。空の出力と、警告だけの出力が当たります。'
         nextToken: '`max_items` で結果が切れたときだけ入ります。続きを取るときは、この値を `starting_token` に渡します。'
         output: '秘匿化した出力の先頭です。成功して、出力が上限を超えたときだけ入ります。このとき、AWS の応答の項目は入りません。'
@@ -918,7 +866,6 @@ entries:
       region: '省くと、`AWS_REGION`、`AWS_DEFAULT_REGION`、プロファイルの設定の順で決まります。'
     behaviors: []
   PT-AWS-LOGS-GET-LOG-EVENTS:
-    summary: ログストリーム 1 つのイベントを返します。
     arguments:
       end_time: 終了時刻です（UNIX エポックからのミリ秒）。
       limit: 返すイベントの数の上限です（1〜10000）。
@@ -930,21 +877,15 @@ entries:
       start_from_head: '`true` にすると、古いイベントから先に返します。`next_token` に `nextForwardToken` を指定するときは、`true` にします。'
       start_time: 開始時刻です（UNIX エポックからのミリ秒）。
     constraints: []
-    details:
-      - 'ログストリーム 1 つのイベントを返します。API のページ送りのトークンは、結果の最上位に入ります。'
-      - '新しいイベントを取得するには、応答の `nextForwardToken` を `next_token` に指定し、`start_from_head` を `true` にします。'
-      - '古いイベントを取得するには、応答の `nextBackwardToken` を `next_token` に指定します。'
-      - '取得する向きのトークン（`nextForwardToken` か `nextBackwardToken`）が、指定した `next_token` と同じなら、その向きの続きのイベントはありません。`events` が空でも、続きのイベントが残っている場合があります。'
-      - 'ログの本文は、秘密の値を含む場合があります。`[redacted]` に置き換えるのは、決まった形の AWS の資格情報だけです。'
     stdin: none
     output:
       format: none
     mcp_output:
       fields:
-        events: 'ログイベントの配列です。'
+        events: 'ログイベントの配列です。ログの本文は、秘密の値を含む場合があります。`[redacted]` に置き換えるのは、決まった形の AWS の認証情報だけです。空の配列でも、続きのイベントは残っている場合があります。'
         lines: '出力を 1 行ずつに分けた配列です。成功して、出力が JSON のオブジェクトでないときに入ります。空の出力と、警告だけの出力が当たります。'
-        nextBackwardToken: '古い向きに続きを取るトークンです。古いイベントを取得するときは、この値を `next_token` に指定します。'
-        nextForwardToken: '新しい向きに続きを取るトークンです。新しいイベントを取得するときは、この値を `next_token` に指定し、`start_from_head` を `true` にします。'
+        nextBackwardToken: '古い向きに続きを取るトークンです。古いイベントを取得するときは、この値を `next_token` に指定します。指定した `next_token` と同じ値なら、これより古いイベントはありません。'
+        nextForwardToken: '新しい向きに続きを取るトークンです。新しいイベントを取得するときは、この値を `next_token` に指定し、`start_from_head` を `true` にします。指定した `next_token` と同じ値なら、これより新しいイベントはありません。'
         output: '秘匿化した出力の先頭です。成功して、出力が上限を超えたときだけ入ります。このとき、AWS の応答の項目は入りません。'
         truncated: '出力が上限を超えたときだけ、`true` で入ります。このとき `output` は出力の先頭だけを持ちます。'
     diagnostics: default
@@ -994,7 +935,6 @@ entries:
       region: '省くと、`AWS_REGION`、`AWS_DEFAULT_REGION`、プロファイルの設定の順で決まります。'
     behaviors: []
   PT-AWS-RDS-DESCRIBE-DB-CLUSTERS:
-    summary: RDS の DB クラスターを一覧にします。
     arguments:
       db_cluster_identifier: クラスターの識別子か ARN です。省くと、すべてのクラスターが対象です。
       max_items: 1 回の応答で返す項目の数の上限です。
@@ -1002,8 +942,6 @@ entries:
       region: 'AWS のリージョンです（例: `ap-northeast-1`）。'
       starting_token: '前の応答の `nextToken` です。渡すと、次のページを取得します。'
     constraints: []
-    details:
-      - 'RDS の DB クラスターを一覧にします。`db_cluster_identifier` を渡すと、そのクラスター 1 つを返します。'
     stdin: none
     output:
       format: none
@@ -1060,7 +998,6 @@ entries:
       region: '省くと、`AWS_REGION`、`AWS_DEFAULT_REGION`、プロファイルの設定の順で決まります。'
     behaviors: []
   PT-AWS-RDS-DESCRIBE-DB-INSTANCES:
-    summary: RDS の DB インスタンスを一覧にします。
     arguments:
       db_instance_identifier: インスタンスの識別子か ARN です。省くと、すべてのインスタンスが対象です。
       max_items: 1 回の応答で返す項目の数の上限です。
@@ -1068,8 +1005,6 @@ entries:
       region: 'AWS のリージョンです（例: `ap-northeast-1`）。'
       starting_token: '前の応答の `nextToken` です。渡すと、次のページを取得します。'
     constraints: []
-    details:
-      - 'RDS の DB インスタンスを一覧にします。`db_instance_identifier` を渡すと、そのインスタンス 1 つを返します。'
     stdin: none
     output:
       format: none
@@ -1126,7 +1061,6 @@ entries:
       region: '省くと、`AWS_REGION`、`AWS_DEFAULT_REGION`、プロファイルの設定の順で決まります。'
     behaviors: []
   PT-AWS-RDS-DESCRIBE-EVENTS:
-    summary: RDS のイベントを返します。
     arguments:
       duration: '今からさかのぼる分数です。`start_time`・`end_time` と一緒には渡せません。'
       end_time: '終了時刻です。タイムゾーンを付けた ISO 8601 の形式（`Z` か `+09:00` の形）で、`start_time` と同じように渡します。'
@@ -1145,9 +1079,6 @@ entries:
       - conflicts:
           - end_time
           - duration
-    details:
-      - DB インスタンスやクラスターといった RDS の発生元のイベント（停止やフェイルオーバーなど）を返します。
-      - '`duration` は、`start_time`・`end_time` のどちらとも一緒に渡せません。'
     stdin: none
     output:
       format: none
@@ -1206,15 +1137,11 @@ entries:
       region: '省くと、`AWS_REGION`、`AWS_DEFAULT_REGION`、プロファイルの設定の順で決まります。'
     behaviors: []
   PT-AWS-S3-LS:
-    summary: S3 のバケットかプレフィックスの直下を一覧にします。
     arguments:
       profile: AWS のプロファイルの名前です。
       region: 'AWS のリージョンです（例: `ap-northeast-1`）。'
       s3_uri: '一覧にする対象です（`s3://bucket` か `s3://bucket/prefix/`）。省くと、バケットを一覧にします。'
     constraints: []
-    details:
-      - 'S3 のバケットかプレフィックスの直下の項目を一覧にします。`s3_uri` を省くと、バケットを一覧にします。'
-      - 'このコマンドは JSON を出しません。出力は、1 行を 1 要素にして `lines` へ入れます。'
     stdin: none
     output:
       format: none
@@ -1268,15 +1195,12 @@ entries:
       region: '省くと、`AWS_REGION`、`AWS_DEFAULT_REGION`、プロファイルの設定の順で決まります。'
     behaviors: []
   PT-AWS-SCHEDULER-GET-SCHEDULE:
-    summary: EventBridge Scheduler のスケジュール 1 つの定義を返します。
     arguments:
       group_name: スケジュールグループの名前です。
       name: スケジュールの名前です。
       profile: AWS のプロファイルの名前です。
       region: 'AWS のリージョンです（例: `ap-northeast-1`）。'
     constraints: []
-    details:
-      - EventBridge Scheduler のスケジュール 1 つの定義を返します。
     stdin: none
     output:
       format: none
@@ -1347,7 +1271,6 @@ entries:
       region: '省くと、`AWS_REGION`、`AWS_DEFAULT_REGION`、プロファイルの設定の順で決まります。'
     behaviors: []
   PT-AWS-SCHEDULER-LIST-SCHEDULES:
-    summary: EventBridge Scheduler のスケジュールを一覧にします。
     arguments:
       group_name: 絞り込むスケジュールグループの名前です。
       max_items: 1 回の応答で返す項目の数の上限です。
@@ -1357,8 +1280,6 @@ entries:
       starting_token: '前の応答の `nextToken` です。渡すと、次のページを取得します。'
       state: 絞り込む状態です。
     constraints: []
-    details:
-      - EventBridge Scheduler のスケジュールを一覧にします。グループ・名前の接頭辞・状態で絞り込めます。
     stdin: none
     output:
       format: none
@@ -1416,16 +1337,12 @@ entries:
       region: '省くと、`AWS_REGION`、`AWS_DEFAULT_REGION`、プロファイルの設定の順で決まります。'
     behaviors: []
   PT-AWS-SQS-GET-QUEUE-ATTRIBUTES:
-    summary: SQS のキュー 1 つの属性を返します。
     arguments:
       attribute_names: 取得する属性の名前です。省くと、すべての属性を取得します。
       profile: AWS のプロファイルの名前です。
       queue_url: 'キューの URL です。`https://` で始まります。'
       region: 'AWS のリージョンです（例: `ap-northeast-1`）。`queue_url` と同じリージョンを指定します。'
     constraints: []
-    details:
-      - SQS のキュー 1 つの属性を返します。
-      - '`attribute_names` を省くと、すべての属性を返します。'
     stdin: none
     output:
       format: none
@@ -1480,7 +1397,6 @@ entries:
       region: '省くと、`AWS_REGION`、`AWS_DEFAULT_REGION`、プロファイルの設定の順で決まります。`queue_url` のリージョンと異なる場合があります。'
     behaviors: []
   PT-AWS-SQS-LIST-QUEUES:
-    summary: リージョンの SQS のキューの URL を一覧にします。
     arguments:
       max_items: 1 回の応答で返す項目の数の上限です。
       profile: AWS のプロファイルの名前です。
@@ -1488,8 +1404,6 @@ entries:
       region: 'AWS のリージョンです（例: `ap-northeast-1`）。'
       starting_token: '前の応答の `nextToken` です。渡すと、次のページを取得します。'
     constraints: []
-    details:
-      - リージョンの SQS のキューの URL を一覧にします。名前の接頭辞で絞り込めます。
     stdin: none
     output:
       format: none
@@ -1546,23 +1460,18 @@ entries:
       region: '省くと、`AWS_REGION`、`AWS_DEFAULT_REGION`、プロファイルの設定の順で決まります。'
     behaviors: []
   PT-AWS-SSO-LOGIN:
-    summary: AWS SSO のデバイス認可を始め、確認用の URL とユーザーコードを返します。
     arguments:
       profile: AWS のプロファイルの名前です。
     constraints: []
-    details:
-      - プロファイルの AWS SSO のデバイス認可を始めます。承認を待たずに、確認用の URL とユーザーコードを返します。
-      - 認可がまだ承認待ちのプロファイルでもう一度呼ぶと、同じ URL とコードを返します。
-      - '終わったかどうかは、`aws_sso_login_status` で確かめます。'
     stdin: none
     output:
       format: none
     mcp_output:
       fields:
         profile: '認可するプロファイルです。awscli の決め方に任せたときは空です。成功のときと、`failed`・`timed-out` の失敗のときに入ります。'
-        state: '認可の状態です。`pending`・`completed`・`failed`・`timed-out` のどれかです。成功のときと、`failed`・`timed-out` の失敗のときに入ります。'
+        state: '認可の状態です。`pending`・`completed`・`failed`・`timed-out` のどれかです。成功のときと、`failed`・`timed-out` の失敗のときに入ります。完了は `aws_sso_login_status` で確認します。'
         userCode: '`verificationUrl` の画面で入れるコードです。成功して、awscli がコードを出した後に入ります。'
-        verificationUrl: '承認のためにブラウザで開く URL です。成功して、awscli が URL を出した後に入ります。'
+        verificationUrl: '承認のためにブラウザで開く URL です。成功して、awscli が URL を出した後に入ります。承認を待つ間にもう一度呼ぶと、同じ URL とコードを返します。'
         verificationUrlComplete: 'コードを埋めた URL です。開くと、コードを入れずに承認できます。成功して、awscli が URL を出した後に入ります。'
     diagnostics: default
     environment: []
@@ -1611,21 +1520,16 @@ entries:
       profile: '省くと、awscli の決め方に従います。`AWS_PROFILE`、既定のプロファイルの順で決まります。'
     behaviors: []
   PT-AWS-SSO-LOGIN-STATUS:
-    summary: '`aws_sso_login` で始めた認可の状態を返します。'
     arguments:
       profile: AWS のプロファイルの名前です。
     constraints: []
-    details:
-      - 'そのプロファイルで `aws_sso_login` が始めた認可の状態（`pending`・`completed`・`failed`・`timed-out` のどれか）を返します。'
-      - awscli は起動しません。
-      - '`completed` は、認可が完了したことを示します。その後に、認証情報の有効期限が切れている場合があります。今も有効かどうかは、同じ `profile` を指定した `aws_sts_get_caller_identity` で確かめます。'
     stdin: none
     output:
       format: none
     mcp_output:
       fields:
         output: '`state` が `completed` のときの awscli の出力です。上限を超えると、先頭だけが残ります。'
-        state: '認可の状態です。`pending`・`completed`・`failed`・`timed-out` のどれかです。成功のときと、`failed`・`timed-out` の失敗のときに入ります。'
+        state: '認可の状態です。`pending`・`completed`・`failed`・`timed-out` のどれかです。成功のときと、`failed`・`timed-out` の失敗のときに入ります。`completed` の後に、認証情報の期限が切れている場合があります。今の認証情報が有効かは、`aws_sts_get_caller_identity` で確認します。'
         userCode: '`verificationUrl` の画面で入れるコードです。成功して、awscli がコードを出した後に入ります。'
         verificationUrl: '承認のためにブラウザで開く URL です。成功して、awscli が URL を出した後に入ります。'
         verificationUrlComplete: 'コードを埋めた URL です。開くと、コードを入れずに承認できます。成功して、awscli が URL を出した後に入ります。'
@@ -1670,13 +1574,10 @@ entries:
       profile: '省くと、awscli の決め方に従います。`AWS_PROFILE`、既定のプロファイルの順で決まります。'
     behaviors: []
   PT-AWS-STS-GET-CALLER-IDENTITY:
-    summary: プロファイルが指す ID のアカウント・ユーザー ID・ARN を返します。
     arguments:
       profile: AWS のプロファイルの名前です。
       region: 'AWS のリージョンです（例: `ap-northeast-1`）。'
     constraints: []
-    details:
-      - プロファイルから決まる ID の、アカウント・ユーザー ID・ARN を返します。
     stdin: none
     output:
       format: none

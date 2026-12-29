@@ -1,5 +1,7 @@
 Feature: aws_rds_describe_events
 
+  RDS のイベントの履歴を返すツールです。エージェントが、停止やフェイルオーバーの発生を調べるときに使用します。
+
   @req-aws_rds_describe_events-001
   Rule: aws_rds_describe_events は、RDS のイベントを返す
 

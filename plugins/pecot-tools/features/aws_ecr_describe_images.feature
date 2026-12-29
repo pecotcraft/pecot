@@ -1,5 +1,7 @@
 Feature: aws_ecr_describe_images
 
+  ECR のリポジトリにあるイメージを一覧にするツールです。エージェントが、イメージのタグや push の日時を調べるときに使用します。
+
   @req-aws_ecr_describe_images-001
   Rule: aws_ecr_describe_images は、指定した条件に一致するイメージの情報を返す
 

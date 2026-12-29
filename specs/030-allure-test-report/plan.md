@@ -6,7 +6,7 @@
 
 ## Summary
 
-vitest と pytest の全レーン（12 本）に、Allure の公式のアダプタ（`allure-vitest`・`allure-pytest`）を足し、テストのたびに Allure が読む結果を残す。`verifies` は、要件の ID を Allure の `tms` のリンクと tag としても渡す。
+vitest と pytest の全レーン（12 本）に、Allure の公式のアダプタ（`allure-vitest`・`allure-pytest`）を足し、テストのたびに Allure が読む結果を残す。`verifies` は、要件の ID を Allure の tag としても渡す（`tms` のリンクは #1220 で削除した）。
 2026-11-26 に、レポートのレーンを nx の `test-*` のすべてに広げた。`node --test` の 2 本は vitest に移し（#809）、bash の 9 本は #810 で入れる。
 
 テストを動かしてレポートを作る workflow `test-report.yml` を足す。リリース版は、本番のリリースのたびに全レーンを動かして、Allure 3 のレポートを 1 つ作る。

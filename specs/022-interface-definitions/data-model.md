@@ -43,11 +43,10 @@
 | 欄 | 型 | 言語 | 使わないときの値 | 決め |
 |---|---|---|---|---|
 | `constraints` | 配列 | — | `[]` | 引数どうしの排他（`conflicts`）と依存（`requires`）。引数の名前は `input` にあるものだけ |
-| `details` | 文字列の配列 | 英語 | 必ず書く | 外から観測できる結果を 1 文ずつ。内部の手順は書かない |
 | `stdin` | 文字列 | 英語 | `none` | MCP の面を持つ項目は `none` だけ。action の項目は、step が標準入力から読むものと、その形 |
 | `output` | 対象 | 英語 | `format: none` | MCP の面を持つ項目は `format: none` だけで、結果は `mcp_output` で説明する。action の項目は step の標準出力の形。`format` は `text`・`json`・`none`。`json` なら `schema` に JSON Schema を書く。実装の出力と比べる確認は置かない |
 | `mcp_output` | 対象 | `prose` に従う | 省く | MCP のツールの項目ごとの説明（`fields`）。`fields` のキーは `mcp.output` の最上位の項目（共通の 4 項目を除く）とそろえる。MCP の面のある項目だけに書く |
-| `diagnostics` | 文字列 | 英語 | `default` | MCP の面を持つ項目は `default` だけで、警告は `details`、失敗の文は `exit_status` に書く。action の項目は step が標準エラーに出すもの。`default` は、共通の関数の `error:`・`warning:` の行だけを指す |
+| `diagnostics` | 文字列 | 英語 | `default` | MCP の面を持つ項目は `default` だけで、警告は `mcp_output`、失敗の文は `exit_status` に書く。action の項目は step が標準エラーに出すもの。`default` は、共通の関数の `error:`・`warning:` の行だけを指す |
 | `environment` | 配列 | 英語 | `[]` | この項目だけが読む環境変数の名前と、変わる振る舞い。全項目に共通のものは、ファイルの先頭の `environment` に書く |
 | `exit_status` | 配列 | 英語 | 必ず書く | 失敗の種別（`kind`）と条件（`when`） |
 | `on_error` | 文字列 | 英語 | `default` | 失敗の後に残る状態。`default` は、何も作らず何も変えずに終わることを指す |

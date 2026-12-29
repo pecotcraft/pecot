@@ -1,5 +1,7 @@
 Feature: file_brief
 
+  編集したスライドのレイアウトの規約を、エージェントに通知するツールです。エージェントがファイルを編集した後に、hook が使用します。
+
   @req-file_brief-001
   Rule: file_brief は、Slidev のプロジェクトの pages/ のページを編集すると、ページの layout に対応する参照の YAML から、規約の節を原文のまま 3500 バイトまで返す
 

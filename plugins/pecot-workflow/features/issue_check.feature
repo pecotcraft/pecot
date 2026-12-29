@@ -1,6 +1,8 @@
 @component-integration
 Feature: issue_check
 
+  Issue を作成する前に、内容の誤りを確認するツールです。w-ready などのスキルが、Issue を起票するときに使用します。
+
   @req-issue_check-002
   Rule: 起票する Issue が、pecot-w の命名規則に沿っているかを確認する
 

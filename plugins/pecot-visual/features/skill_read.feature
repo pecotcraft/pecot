@@ -1,5 +1,7 @@
 Feature: skill_read
 
+  コネクタに同梱されたスキルのファイルを返すツールです。スキルを読み込めないクライアントで、エージェントが使用します。
+
   @req-skill_read-001
   Rule: skill_read は、指定された URI のファイルを MCP の Resources と同じ内容で返す。SKILL.md には、そのスキルのほかのファイルの URI も添える
 

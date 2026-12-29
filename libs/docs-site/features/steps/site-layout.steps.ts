@@ -112,14 +112,14 @@ export async function readContents(tab: Page): Promise<PageContents> {
     const menuLinks = isMenuShown ? [...(menu?.querySelectorAll('a') ?? [])].map(link => link.href) : []
     const notice = document.querySelector('.pecot-site')
     const title = document.querySelector('#content h1')
-    const paragraphs = [...(title?.parentElement?.querySelectorAll(':scope > p') ?? [])].filter(element => !element.classList.contains('iface-tool-name'))
+    const lead = [...(title?.parentElement?.querySelectorAll(':scope > p') ?? [])].find(element => !element.classList.contains('iface-tool-name'))
     return {
-      lead: paragraphs[0]?.textContent.trim() ?? '',
+      lead: lead?.textContent.trim() ?? '',
       descriptionRows: [...document.querySelectorAll('#content table')].flatMap((table) => {
-        const column = [...table.querySelectorAll('thead th')].findIndex(cell => cell.textContent.trim() === '説明')
+        const column = [...table.querySelectorAll(':scope thead th')].findIndex(cell => cell.textContent.trim() === '説明')
         if (column === -1) return []
-        return [...table.querySelectorAll('tbody tr')].map((row) => {
-          const cells = [...row.querySelectorAll('td')].map(cell => cell.textContent.trim())
+        return [...table.querySelectorAll(':scope tbody tr')].map((row) => {
+          const cells = [...row.querySelectorAll(':scope td')].map(cell => cell.textContent.trim())
           return { cells, description: cells[column] ?? '' }
         })
       }),

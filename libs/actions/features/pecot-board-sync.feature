@@ -1,5 +1,7 @@
 Feature: pecot-board-sync
 
+  Issue と PR の状態を、ボードに反映するワークフローです。Issue か PR の状態が変わったときに実行されます。PR がマージされたときは、その PR の Issue も閉じます。
+
   @req-pecot-board-sync-001
   Rule: pecot-board-sync.yml は、PR か Issue の状態が変わったときと、利用者が手動で起動したときに、board-sync の action を実行する。マージされた PR のブランチの名前の末尾が `/` と番号のときは、board-sync の action の前に session-finish の action を実行する
 

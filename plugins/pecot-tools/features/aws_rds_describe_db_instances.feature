@@ -1,5 +1,7 @@
 Feature: aws_rds_describe_db_instances
 
+  RDS の DB インスタンスを一覧にするツールです。エージェントが、DB インスタンスの状態や接続先を調べるときに使用します。
+
   @req-aws_rds_describe_db_instances-001
   Rule: aws_rds_describe_db_instances は、DB インスタンスの構成と状態を返す
 

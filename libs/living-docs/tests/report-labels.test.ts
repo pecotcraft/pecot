@@ -281,6 +281,17 @@ describe('reportLabelsListener', () => {
     })
   })
 
+  it('ID の形でない tag だけを持つ結果は、ID を持たない結果として扱う', async () => {
+    await explains('結果を書き出す直前にラベルを足す `reportLabelsListener` のテストです。要件の識別子と `eval` の `tag` を持つ結果の `feature` が、テストのファイルのディレクトリになることを確認します。')
+    const result = givenStepSync('要件の識別子と eval の tag を持つ結果がある', () => testResult(PARENT_SUITE, ['req-issue_check-001', 'eval']))
+    whenStepSync('結果を書き出す直前の処理を呼ぶ', () => {
+      reportLabelsListener().beforeTestResultWrite?.(result)
+    })
+    thenStepSync('feature にテストのファイルのディレクトリが入る', () => {
+      expect(result.labels.filter(label => label.name === 'feature')).toEqual([{ name: LabelName.FEATURE, value: path.posix.dirname(FILE) }])
+    })
+  })
+
   it('feature と story を持つ結果にも、severity は足す', async () => {
     await explains('結果を書き出す前に呼ぶ `reportLabelsListener` のテストです。`feature` と `story` を既に持つ結果の場合も、severity が 1 つ付き、機能の階層のラベルは変わらないことを確認します。')
     const given: Label[] = [{ name: LabelName.FEATURE, value: 'given' }, { name: LabelName.STORY, value: 'given' }]

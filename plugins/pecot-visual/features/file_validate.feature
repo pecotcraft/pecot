@@ -1,5 +1,7 @@
 Feature: file_validate
 
+  編集したレイアウトの仕様の YAML を検証し、誤りをエージェントに通知するツールです。エージェントがファイルを編集した後に、hook が使用します。
+
   @req-file_validate-001
   Rule: file_validate は、テーマか Slidev のプロジェクトの参照の YAML を編集すると、同じディレクトリのすべての参照の YAML をスキーマで検証し、違反を返す
 

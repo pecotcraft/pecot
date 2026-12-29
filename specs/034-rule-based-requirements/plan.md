@@ -14,7 +14,7 @@
 
 - 要件のページは、要件の識別子のタグ（`@req-<番号>`）を付与した Rule だけを sphinx-needs の need にし、テストレポートの `?tags=` の絞り込みへリンクする
 - 振る舞いの項目は、MCP ツールと Action ごとの Issue で Rule に変換し、変換の後に定義書と `verifies` から削除する。憲章 III は、この分解の PR で改正した
-- ツールと Action のページは、振る舞いの項目と、定義書の summary・details を表示しない。サイト用に記載した文章と、入力と出力の表を表示する
+- ツールと Action のページは、振る舞いの項目と、定義書の summary・details を表示しない。`.feature` の説明文と、入力と出力の表を表示する
 - スキルごとに紹介のページを作成し、そのスキルの eval のシナリオがある要件へリンクする
 
 技術の決定と根拠は [research.md](research.md) にある。
@@ -25,7 +25,7 @@
 
 **Primary Dependencies**: `@cucumber/gherkin` 42（`.feature` の解析）、Cucumber.js と `allure-cucumberjs` 3.15（シナリオの実行と結果）、Allure Report 3（`?tags=` の絞り込み）、Sphinx と sphinx-needs（サイト）
 
-**Storage**: リポのファイル（`.feature`・`test-levels.txt`・サイト用の文章のファイル）と、テストレポートの出力に含める、要件ごとの結果の JSON
+**Storage**: リポのファイル（`.feature`・`test-levels.txt`）と、テストレポートの出力に含める、要件ごとの結果の JSON
 
 **Testing**: vitest（`libs/interface-spec`・`.githooks`）、pytest（`libs/interface-spec/docs/tests`）、Cucumber.js（Rule のシナリオ）
 
@@ -91,11 +91,10 @@ libs/interface-spec/
 ├── src/cli.ts                        # requirements のコマンド
 └── docs/
     ├── _ext/iface_defs.py            # 振る舞いの項目と summary・details を描かない
-    ├── _ext/requirements.py          # 要件とスキルのページ
-    └── text/<plugin>/<name>.rst      # サイト用の文章（ツール・Action・スキル）
+    └── _ext/requirements.py          # 要件とスキルのページ
 plugins/*/interface/authored.yaml     # summary・details を削除する
 plugins/*/test-levels.txt、*/test-levels.txt   # テストレベルの再付与
-plugins/*/**/tests/features/*.feature、actions/**/*.feature   # 要件の識別子のタグ
+plugins/*/**/tests/features/*.feature、actions/**/*.feature   # 要件の識別子のタグと、機能の説明文
 plugins/pecot-workflow/
 ├── skills/w-help/references/plan-clarify.md  # テストレベルごとの決まり
 ├── skills/w-active/SKILL.md、skills/w-quick/SKILL.md  # 実装の途中の Rule の追加
@@ -103,7 +102,7 @@ plugins/pecot-workflow/
 └── cli/templates/comment/plan.md             # テストレベルの説明
 ```
 
-**Structure Decision**: 要件の収集は、定義書を扱う `libs/interface-spec` に足す。サイト用の文章はサイトの一部として `libs/interface-spec/docs/text/` に配置し、1 か所で管理する（FR-018）。
+**Structure Decision**: 要件の収集は、定義書を扱う `libs/interface-spec` に足す。機能の説明文は、その機能の `.feature` に記載し、1 か所で管理する（FR-018）。
 
 ## Complexity Tracking
 

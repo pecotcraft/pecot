@@ -1,5 +1,7 @@
 Feature: aws_cloudwatch_get_metric_statistics
 
+  CloudWatch のメトリクスの統計を返すツールです。エージェントが、負荷やエラーの件数の推移を調べるときに使用します。
+
   @req-aws_cloudwatch_get_metric_statistics-001
   Rule: aws_cloudwatch_get_metric_statistics は、指定したメトリクスの統計を返す
 

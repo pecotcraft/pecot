@@ -1,5 +1,7 @@
 Feature: slide_sync
 
+  Slidev のプロジェクトのテーマと、生成ファイルを更新するツールです。v-slidev が、テーマのバージョンを変更した後に使用します。
+
   @req-slide_sync-001
   Rule: slide_sync は、slides.md の YAML の誤りで theme を読み取れないと、ファイルを変更せずに slides.md の修正を案内する
 

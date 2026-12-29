@@ -113,11 +113,9 @@ export const exitKindSchema = z.strictObject({ kind: authoredText, when: authore
 const callExample = z.strictObject({ arguments: z.record(z.string(), z.unknown()), note: authoredText })
 
 export const authoredEntrySchema = z.strictObject({
-  // summary と arguments は、実装の description と引数の説明（英語）に当たる日本語の文。
-  summary: authoredText.optional(),
+  // arguments は、実装の引数の説明（英語）に当たる日本語の文。項目の説明文は .feature に記載する
   arguments: z.record(z.string(), authoredText).optional(),
   constraints: z.array(z.unknown()),
-  details: z.array(authoredText),
   stdin: authoredText,
   output,
   // MCP の structuredContent のツールごとの項目の説明。キーは mcp.output の最上位の properties から共通の 4 項目を除いたものとそろえる。

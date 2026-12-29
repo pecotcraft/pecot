@@ -65,6 +65,8 @@
 
 ## R4. 要件の ID を渡す
 
+> 2026-12-29 に #1220 で、`tms` のリンクと `PECOT_REPORT_SITE_URL` を削除した。サイトに振る舞いの項目を表示しなくなり、リンクの移動先が無くなったため。tag は残す。
+
 - **Decision**: vitest の `verifies(ctx, id)` を 1 か所（`libs/interface-spec/src/vitest/verifies.ts`）にまとめる。
   今の `ctx.annotate(id, 'verifies')` に加えて、次の 2 つを呼ぶ。各プラグインの `tests/_helpers/verifies.ts` は、これを re-export する
   - `tms(id, id)`: テストから定義書の項目へのリンク。URL は reporter の `links.tms.urlTemplate` が作る。名前は `nameTemplate` に頼らず `id` を渡す

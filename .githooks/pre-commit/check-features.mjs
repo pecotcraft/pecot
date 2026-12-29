@@ -178,7 +178,9 @@ const check = (path) => {
   const { feature } = parsed.document;
   if (!feature) return [[1, "no Feature"]];
   // シナリオのテストを作成しない Rule は、`Rule:` の行だけを書く（feature-files.md の「計画の Rule を写す」）。
-  if (parsed.pickles.length === 0 && !feature.children.some((child) => child.rule)) {
+  // 説明文だけの .feature も書ける。サイトのページに説明文を表示するため（test-features.md）。
+  const isDescribed = feature.description.trim() !== "";
+  if (parsed.pickles.length === 0 && !isDescribed && !feature.children.some((child) => child.rule)) {
     return [[feature.location.line, "found 0 scenarios; write a Scenario"]];
   }
   const steps = astSteps(feature);

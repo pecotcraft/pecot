@@ -51,7 +51,7 @@ const CASES: readonly (readonly [string, readonly string[]])[] = [
   ['resource-extra', [`error: ${PW}/authored.yaml: pecot-template://issue/old: resource is not in generated.json (remove it)`]],
   ['resources-unlisted', [`error: ${PW}/authored.yaml: resources: is only for plugins with resources in generated.json (remove it)`]],
   ['resource-duplicate', [`error: ${PW}/generated.json: pecot-template://issue/task: uri: is defined more than once`]],
-  ['yaml-duplicate-key', [`error: ${PW}/authored.yaml:17: map keys must be unique`]],
+  ['yaml-duplicate-key', [`error: ${PW}/authored.yaml:14: map keys must be unique`]],
   ['invalid-json', [`error: ${PW}/generated.json:1: is not valid JSON`]],
   ['interface-missing', [`error: ${PW}: directory is missing (listed in libs/docs-site/targets.json)`]],
   ['targets-invalid', [

@@ -1,5 +1,7 @@
 Feature: aws_athena_start_query_execution
 
+  データを変更しない Athena のクエリを実行するツールです。エージェントが、S3 にあるデータを SQL で調べるときに使用します。クエリの結果は、S3 に保存されます。
+
   @req-aws_athena_start_query_execution-001
   Rule: aws_athena_start_query_execution は、参照専用のクエリを開始し、クエリの ID を返す
 

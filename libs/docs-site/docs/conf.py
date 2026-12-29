@@ -73,13 +73,6 @@ needs_types = [
         "style": "node",
     },
     {
-        "directive": "behavior",
-        "title": "機能要件",
-        "prefix": "B_",
-        "color": "#FEDCD2",
-        "style": "node",
-    },
-    {
         "directive": "req",
         "title": "要件",
         "prefix": "R_",
@@ -88,7 +81,7 @@ needs_types = [
     },
 ]
 needs_links = {
-    "belongs": {"incoming": "behaviors", "outgoing": "belongs to"},
+    "belongs": {"incoming": "requirements", "outgoing": "belongs to"},
 }
 needs_build_json = True
 

@@ -153,37 +153,31 @@ Phase 7 は、Rule に変換・合意し直す振る舞いを、#1214 の下の 
 
 ## Phase 4: User Story 2・6 - 振る舞いの項目を外し、ツールと Action のページを人が読む文章にする (Priority: P1)
 
-**Goal**: ツールと Action のページから、振る舞いの項目・そのリンク・定義書の summary と details を外し、サイト用の文章と入力と出力の表を表示する（FR-005・FR-015・FR-016・FR-018）
+**Goal**: ツール・Action・ワークフローのページに、`.feature` の説明文を表示する。振る舞いの項目・そのリンク・定義書の summary と details は、ページから外す（FR-005・FR-015・FR-018）
 
-**Independent Test**: quickstart の 4 の 2 つ目。ツールのページを開き、冒頭の文章で何をするかといつ使うかが分かり、振る舞いの項目と作りの説明が無い
+**Independent Test**: quickstart の 4 の 2 つ目と 3 つ目。ツールのページを開き、冒頭の説明文で何をするかといつ使うかが分かり、振る舞いの項目と作りの説明が無い
+
+説明文の場所は、#1220 で `docs/text/` から `.feature` に変更した（research.md の R6）。次のタスクは、変更した後の内容で記載する。`libs/interface-spec` は、`libs/docs-site` と `libs/living-docs` に分かれている。
 
 ### Tests for User Story 2・6
 
-- [ ] T036 [P] [US2] libs/interface-spec/docs/tests/test_iface_defs.py の、振る舞いの項目の need とテストレポートへのリンクを描くテストを、描かないことを確かめるテストに直す。入力と出力の表の列が名前・型・必須・既定値だけになることを確かめるテストケースを足す。
-  libs/interface-spec/tests/allure-reporter.test.ts に、`verifies` のテストの結果に tms のリンクが無く、tag は残ることを確かめるテストケースを足す
-- [ ] T037 [P] [US6] libs/interface-spec/docs/tests/test_site_text.py を作成し、contracts/site-pages.md の「チェック」のうち pytest の 4 つ（文章のファイルの無いツール・Action・resource、対応するものの無い文章のファイル、
-      冒頭の段落が 3 文以上の文章、SKILL.md と MCP ツールの description の文をそのまま含む文章）を確かめるテストケースを書く
-- [ ] T038 [P] [US6] libs/interface-spec/tests/validate.test.ts に、定義書の項目と resource に `summary`・`details` の欄があるとエラーになるテストケースを足し、
-  2 つの欄の日本語の確かめのテストを削除する。
-  libs/interface-spec/tests/field-map.test.ts の `definedFields()` の期待結果から `summary`・`details` を外す
-- [ ] T039 [US2] T036〜T038 に絞ってテストを実行し、不合格になることを記録する
+- [x] T036 [P] [US2] libs/docs-site/docs/tests の pytest と libs/docs-site/features/site.feature に、説明文を題の直後と一覧に表示し、振る舞いの項目を表示しないことのテストを追加する。
+  libs/living-docs/tests のレポーターのテストに、`verifies` のテストの結果に tms のリンクが無く、tag は残ることのテストを追加する
+- [x] T037 [P] [US6] libs/docs-site の interface-spec のコマンドのテストに、説明文の無いツール・Action・ワークフローと、`prose` と異なる言語の説明文がエラーになることのテストを追加する
+- [x] T038 [P] [US6] libs/docs-site/tests/validate.test.ts に、定義書の項目に `summary`・`details` の欄があるとエラーになるテストケースを追加し、2 つの欄の日本語の確かめのテストを削除する
+- [x] T039 [US2] T036〜T038 に絞ってテストを実行し、不合格になることを記録する
 
 ### Implementation for User Story 2・6
 
-- [ ] T040 [US6] libs/interface-spec/docs/text/<plugin>/<名前>.rst に、MCP のツール・Action・resource ごとのサイト用の文章を作成する。contracts/site-pages.md の「サイト用の文章」に従い、冒頭の 2 文で何をするものかといつ使うものかを記載し、引数の意味のうち利用者に要るものを続ける。
-  今の summary・details の文は写さず、人が読む文章として書き直す。japanese-writing スキルに従い、textlint を通す
-- [ ] T041 [US2] libs/interface-spec/docs/_ext/iface_defs.py から、`behavior` の need・`report_href`・`report_cell`・`_behavior_table` など振る舞いの項目を描く処理と、summary・details を読む処理を削除する。
-      ページの冒頭に T040 の文章を取り込み、入力と出力の表から説明の列を削除する。
-  libs/interface-spec/docs/conf.py の `needs_types` から `behavior` を削除する。
-  libs/interface-spec/src/vitest/verifies.ts の `tms` と、libs/interface-spec/src/vitest/allure-reporter.ts の `links.tms` を削除する。tag は残す
-- [ ] T042 [US6] 次の 4 つの定義書のすべての項目と resource から `summary`・`details` を削除する。
-  plugins/pecot-workflow/interface/authored.yaml・plugins/pecot-visual/interface/authored.yaml・
-  plugins/pecot-tools/interface/authored.yaml・actions/interface/authored.yaml。
-  libs/interface-spec/src/domain/schema.ts と libs/interface-spec/src/domain/validate.ts から、2 つの欄の定義と日本語の確かめを削除し、欄があればエラーにする。
-  libs/interface-spec/src/domain/field-map.ts の対応表から 2 つの欄を外す
-- [ ] T043 [P] [US6] .claude/rules/pages-site.md に、サイト用の文章の場所と書き方（contracts/site-pages.md）を記載する。
-  同じファイルの、振る舞いの項目の「テスト」の列から `?tags=<ID>` へ移り、`permalink.html?id=<ID>` へ戻る説明を、「機能要件」の表の要件と `?tags=%40req-<番号>` の形に書き直す
-- [ ] T044 [US2] T036〜T038 のテストと `pnpm exec nx run interface-spec:lint-defs` を実行して合格を確かめ、quickstart の 4 を実行して、ツールと Action のページに振る舞いの項目・summary・details が無いことを PR の本文に記載する（SC-002）
+- [x] T040 [US6] MCP のツール・Action・pecot-actions のワークフローの `.feature` に、説明文を記載する。`.feature` の無いツールと Action には、説明文だけの `.feature` を作成する。文は japanese-writing スキルに従い、textlint を通す
+- [x] T041 [US2] libs/docs-site の `requirements` のコマンドの出力に説明文を追加し、docs/_ext/iface_defs.py が題の直後と一覧に表示する。
+  振る舞いの項目を描く処理と、summary・details を読む処理を削除する。docs/conf.py の `needs_types` から `behavior` を削除する。
+  libs/living-docs/src/vitest/verifies.ts の `tms` と、allure-reporter.ts の `links.tms` を削除する。tag は残す
+- [x] T042 [US6] 4 つの定義書のすべての項目から `summary`・`details` を削除し、必要な内容を引数・出力・エラーの説明と使用例に移動する。
+  libs/docs-site/src/domain の schema.ts と validate.ts から、2 つの欄の定義と日本語の確かめを削除し、欄があればエラーにする
+- [x] T043 [P] [US6] .claude/rules の pages-site.md と test-features.md に、説明文の場所と書き方を記載する。
+  pages-site.md の、振る舞いの項目の ID から `permalink.html?id=<ID>` へ戻る説明を削除する
+- [x] T044 [US2] T036〜T038 のテストと `pnpm exec nx run docs-site:lint-defs` を実行して合格を確かめ、quickstart の 4 の結果を PR の本文に記載する（SC-002）
 
 **Checkpoint**: サイトに振る舞いの項目が表示されず、ツールと Action のページが人が読む文章になる
 
@@ -198,13 +192,13 @@ Phase 7 は、Rule に変換・合意し直す振る舞いを、#1214 の下の 
 ### Tests for User Story 3
 
 - [ ] T045 [P] [US3] libs/interface-spec/docs/tests/test_requirements.py に、`@eval` のシナリオのある要件があるスキルの紹介のページに、その要件のテストレポートへのリンクを eval の結果として描くことと、無いスキルに eval が無いことを描くことを確かめるテストケースを足す（research.md の R7）
-- [ ] T046 [P] [US3] libs/interface-spec/docs/tests/test_site_text.py に、`plugins/*/skills/*/SKILL.md` のスキルごとに `libs/interface-spec/docs/text/<plugin>/<スキル>.rst` があることを確かめるテストケースを足す
+- [ ] T046 [P] [US3] libs/docs-site の interface-spec のコマンドのテストに、`plugins/*/skills/*/SKILL.md` のスキルごとに `.feature` の説明文があることと、説明文が SKILL.md の description の文をそのまま含まないこと（FR-016）を確かめるテストケースを足す
 - [ ] T047 [US3] T045・T046 に絞ってテストを実行し、不合格になることを記録する
 
 ### Implementation for User Story 3
 
-- [ ] T048 [US3] libs/interface-spec/docs/text/<plugin>/<スキル>.rst に、`plugins/*/skills/*/SKILL.md` のすべてのスキルの紹介の文章を作成する。SKILL.md の description と本文は写さず、そのスキルで何ができるかといつ使うかを、人が読む文章で記載する（spec の Assumptions）
-- [ ] T049 [US3] libs/interface-spec/docs/_ext/ に、スキルの一覧と紹介のページの作成を足す。ページには T048 の文章と、Feature の名前がスキルの名前と同じ `.feature` の要件へのリンクを表示し、`eval` が真のシナリオがある要件のリンクを eval の結果として表示する
+- [ ] T048 [US3] `plugins/*/skills/*/SKILL.md` のすべてのスキルの `.feature` の `Feature:` の下に、紹介の説明文を記載する。SKILL.md の description と本文は写さず、そのスキルで何ができるかといつ使うかを、人が読む文章で記載する（spec の Assumptions）
+- [ ] T049 [US3] libs/interface-spec/docs/_ext/ に、スキルの一覧と紹介のページの作成を足す。ページには T048 の説明文と、Feature の名前がスキルの名前と同じ `.feature` の要件へのリンクを表示し、`eval` が真のシナリオがある要件のリンクを eval の結果として表示する
 - [ ] T050 [US3] T045・T046 のテストを実行して合格を確かめ、quickstart の 4 ですべてのスキルの紹介のページを確かめた結果を PR の本文に記載する（SC-004）
 
 **Checkpoint**: スキルごとの紹介のページから、スキルの要件と eval の結果をたどれる
@@ -258,7 +252,7 @@ Phase 7 は、Rule に変換・合意し直す振る舞いを、#1214 の下の 
 |---|---|---|---|
 | 2 | 1 | スタック可 | テストレベルごとの決まりの表は、Phase 1 で直したテストレベルの定義を前提に書く。Phase 1 のブランチの上で文書を書ける |
 | 4 | 3 | スタック可 | 振る舞いの項目の need を削除すると、サイトの要件は Phase 3 の「機能要件」の表の要件だけになる。Phase 3 のブランチの上で、サイトを手元で作成して確かめられる |
-| 5 | 4 | スタック可 | スキルの紹介ページは、Phase 4 で作る `docs/text/` の文章のファイルと、その有無を確かめる pytest を使う。Phase 4 のブランチの上で作成できる |
+| 5 | 4 | スタック可 | スキルの紹介ページは、Phase 4 で作る、`.feature` の説明文を表示する処理と、その有無の確かめを使う。Phase 4 のブランチの上で作成できる |
 | 6 | 2 | スタック可 | w-active・w-quick の手順は、Phase 2 で plan-clarify.md に記載するテストレベルごとの表を参照する |
 | 6 | 3 | スタック可 | 合意した追加の Rule に、Phase 3 で決める要件の識別子を付与し、`check-features` で確かめる |
 | 7 | 1 | スタック不可 | 起票する Issue の範囲は、main のテストレベルで Rule の外のシステムテストとシステム統合テストを数えて決める。開発ブランチに入る前の値で起票すると、レビューで値が変わったときに Issue の範囲がずれる |
@@ -268,7 +262,7 @@ Phase 7 は、Rule に変換・合意し直す振る舞いを、#1214 の下の 
 
 - テストケースを先に作成し、不合格を確かめてから実装する
 - テストは変更したファイルに絞って実行する
-- サイト用の文章とスキルの紹介の文章は、japanese-writing スキルを読んでから書く
+- 機能の説明文は、japanese-writing スキルを読んでから書く
 
 ### Parallel Opportunities
 

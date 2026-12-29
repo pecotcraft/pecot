@@ -1,5 +1,7 @@
 Feature: slide_theme
 
+  Slidev のプロジェクトのテーマの設定と、レイアウトの一覧を返すツールです。v-slidev と v-drawio が、レイアウトや図の書式を決めるときに使用します。
+
   @req-slide_theme-001
   Rule: slide_theme は、Slidev のプロジェクトが参照するテーマの宣言と、選択できるレイアウトの一覧を返す。ファイルは変更しない
 

@@ -1,5 +1,7 @@
 Feature: pecot-review
 
+  PR をレビューし、指摘を PR に投稿するワークフローです。PR を開いたときに実行されます。
+
   @system-integration @github
   Scenario: pecot-review.yml を変える PR を作ると、レビューを飛ばし、Finish の step がコメント無しで成功する
     Given テスト環境のリポの main に、このブランチの pecot-review.yml をコミットする

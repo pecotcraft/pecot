@@ -177,6 +177,7 @@ describe('buildRequirements', () => {
       document: {
         feature: {
           name: 'pecot-tools',
+          description: '',
           tags: [tag('@system', 1)],
           children: [{ rule: { name: 'Rule', location: { line: 4 }, tags: [tag('@req-a-005', 3), tag('@eval', 3)], children: [{ scenario: { name: 'S', tags: [] } }] } }],
         },
@@ -192,7 +193,7 @@ describe('buildRequirements', () => {
     await explains('`.feature` の Rule から要件を集める `buildRequirements` のテストです。Scenario・Rule・Feature のどれにもテストレベルのタグが無い場合に、テストレベルが空の文字列、eval が偽になることを確認します。')
     const files = givenStepSync('テストレベルのタグの無いシナリオがある', (): FeatureFile[] => [{
       path: 'libs/actions/features/a.feature',
-      document: { feature: { name: 'pecot-tools', tags: [], children: [{ rule: { name: 'Rule', location: { line: 2 }, tags: [tag('@req-a-001', 1)], children: [{ scenario: { name: 'S', tags: [] } }] } }] } },
+      document: { feature: { name: 'pecot-tools', description: '', tags: [], children: [{ rule: { name: 'Rule', location: { line: 2 }, tags: [tag('@req-a-001', 1)], children: [{ scenario: { name: 'S', tags: [] } }] } }] } },
     }])
     const result = whenStepSync('要件を集める', () => buildRequirements(files, SUBJECTS))
     thenStepSync('テストレベルが空の文字列で、eval が偽になる', () => {

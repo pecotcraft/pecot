@@ -26,18 +26,13 @@ environment:
     effect: '`off` にすると、同梱のスキルを Resources・Skills Extension・`skill_read` のどれでも提供しません。プラグインの `.mcp.json` は `off` を指定します。手動で追加した MCP サーバをプラグインと併用するときも、`off` にすると、同じスキルが重複しません。'
 entries:
   PV-DRAWIO-CREATE:
-    summary: draw.io の図を、ブラウザで開ける HTML と PNG にします。
     arguments:
-      input_path: '入力の `.drawio` ファイルの絶対パスです。Windows 形式のパス（`C:\...` と `\\wsl.localhost\<distro>\...`）も渡せます。Windows 形式のパスは、`/mnt/<drive>/` の下か WSL の中の絶対パスに変換します。'
+      input_path: '入力の `.drawio` ファイルの絶対パスです。Windows 形式のパス（`C:\...` と `\\wsl.localhost\<distro>\...`）も渡せます。Windows 形式のパスは、`/mnt/<drive>/` の下か WSL の中の絶対パスに変換します。図の中の `icon://` の参照は、画像に置き換えて埋め込みます。'
       mode: 'URL の用途です。`view` と `edit` のどちらでも、作る URL は同じです。'
       out_path: '表示用の HTML を書き出す `.html` の絶対パスです。Windows 形式のパスも、`input_path` と同じように渡せます。'
       png: '`out_path` を渡したときに、PNG も書くかどうかです。PNG の書き出し先は、`out_path` の拡張子を `.png` に替えたパスです。'
       theme: 'フォントとフォントサイズを確かめるテーマです。`git+https://<host>/<owner>/<repo>.git#<tag>`、`file:<絶対パス>`、Slidev のプロジェクトかテーマのルートの絶対パスのどれかで渡します。スライドに使う図を Slidev のプロジェクトの外に置くときは、Slidev のプロジェクトの絶対パスを渡します。Windows 形式のパスも、`input_path` と同じように渡せます。'
     constraints: []
-    details:
-      - '`.drawio` ファイルを 1 つ読み、draw.io で開く URL を作ります。HTML を開くと、その URL へ移ります。'
-      - '図の中の `icon://` の参照は、データ URI にして埋め込みます。'
-      - '作る前に、ラベルの文面を文面の規則と照らし、フォントとフォントサイズをテーマの宣言と照らします。使ったテーマは `theme` に入ります。'
     stdin: none
     output:
       format: none
@@ -134,15 +129,12 @@ entries:
       theme: '省くと、図が Slidev のプロジェクトの `public/` の下にあれば、その Slidev のプロジェクトのテーマを使います。それ以外は、組み込みの既定（sans-serif）を使います。'
     behaviors: []
   PV-DRAWIO-EXPORT:
-    summary: draw.io の図を、SVG と PDF に書き出します。
     arguments:
       icons_dir: '`icon://` の参照を解決する起点のディレクトリの絶対パスです。プロジェクト独自のアイコンのカタログを使う図では、必ず渡します。省いてもエラーになりません。Windows 形式のパスも、`input_path` と同じように渡せます。'
       input_path: '入力の `.drawio` ファイルの絶対パスです。Windows 形式のパス（`C:\...` と `\\wsl.localhost\<distro>\...`）も渡せます。Windows 形式のパスは、`/mnt/<drive>/` の下か WSL の中の絶対パスに変換します。'
       out_path: '書き出す SVG の絶対パスです。拡張子は `.svg` にします。大文字と小文字は区別しません。PDF の書き出し先は、拡張子を `.pdf` に替えたパスです。Windows 形式のパスも、`input_path` と同じように渡せます。'
       pdf: 'SVG と一緒に PDF も書くかどうかです。'
     constraints: []
-    details:
-      - '`.drawio` ファイルを 1 つ読み、静的な SVG と、同じ名前の PDF を書きます。'
     stdin: none
     output:
       format: none
@@ -205,14 +197,10 @@ entries:
       out_path: '省くと、`input_path` に `.svg` を付けたパスに書きます。'
     behaviors: []
   PV-EVIDENCE-CREATE:
-    summary: スクリーンショットを貼った作業エビデンスの xlsx を作ります。
     arguments:
       input_path: 'EvidenceSpec を書いた JSON ファイルの絶対パスです。Windows 形式のパス（`C:\...` と `\\wsl.localhost\<distro>\...`）も渡せます。Windows 形式のパスは、`/mnt/<drive>/` の下か WSL の中の絶対パスに変換します。'
       out_path: '書き出す xlsx の絶対パスです。Windows 形式のパスも、`input_path` と同じように渡せます。'
     constraints: []
-    details:
-      - EvidenceSpec の JSON を読み、スクリーンショットを書いた順で並べた xlsx を 1 つ作ります。注釈は、スクリーンショットの上に重なります。
-      - 項目にログのファイルがあれば、その全行を文字列で別のシートに記載し、項目の見出しとリンクします。CSV と TSV は表に、ほかのファイルは行番号と行の内容にします。
     stdin: none
     output:
       format: none
@@ -220,9 +208,9 @@ entries:
       fields:
         event: '結果の種類です。成功なら `result`、失敗なら `evidence.create.error` です。パスの引数を拒否したときは入りません。'
         outPath: '書いた xlsx の絶対パスです。成功のときだけ入ります。'
-        items: '貼った画像の数です。成功のときだけ入ります。'
+        items: '貼った画像の数です。成功のときだけ入ります。画像の並びは、EvidenceSpec に書いた順です。'
         annotations: '足した注釈の数です。成功のときだけ入ります。'
-        logs: '別のシートに記載したログのファイルの数です。成功のときだけ入ります。'
+        logs: '別のシートに記載したログのファイルの数です。成功のときだけ入ります。CSV と TSV は表に、ほかのファイルは行番号と行の内容にします。'
         skipped: '飛ばした画像とログのファイルの配列です。要素は、spec に書いたパスの `path` と、理由の `reason` を持ちます。理由は `not-found`・`unsupported-format`・`unreadable`・`image-skipped` のどれかです。`image-skipped` は、画像を飛ばした項目のログです。飛ばしたファイルが無ければ空です。'
         violations: '`text-violation` のときの、文の規則の違反の全件の配列です。要素は `item`・`ruleId`・`message`・`text` を持ちます。'
         invalidPaths: '`invalid-path` のときの、拒否したパスの引数の配列です。要素は `<引数>=<値>` の形です。'
@@ -266,22 +254,16 @@ entries:
       out_path: '省くと、`input_path` と同じディレクトリの `evidence.xlsx` に書きます。'
     behaviors: []
   PV-FILE-BRIEF:
-    summary: 編集したページの layout に当たる参照の YAML から、規約の節を原文のまま返します。PostToolUse のフックが呼びます。
     arguments:
       cwd: 'セッションの作業ディレクトリです。`file_path` が相対パスのときの起点にもなります。'
-      file_path: '書いたか編集したファイルの絶対パスです。フックが `tool_input.file_path` を渡します。'
+      file_path: '書いたか編集したファイルの絶対パスです。フックが `tool_input.file_path` を渡します。対象は、Slidev のプロジェクトの `pages/` の下のページだけです。'
     constraints: []
-    details:
-      - 'Slidev のプロジェクトの `pages/` の下のページだけを見ます。ページの frontmatter の `layout` から参照の YAML を探し、`status`・`best_practices`・`anti_patterns` の節を写します。ページの良し悪しは判定しません。'
-      - '知らせることが無いときは `{}` を返します。知らせるときは、`hookSpecificOutput.additionalContext` に YAML のパスと節を載せます。3500 バイトを超えた分は省きます。'
-      - '失敗（`isError`）を返しません。テーマを読めないときも、知らせずに `{}` を返します。'
-      - 'ほかのツールの実行を待たずに動き、progress の通知を送りません。'
     stdin: none
     output:
       format: none
     mcp_output:
       fields:
-        hookSpecificOutput: 'フックがエージェントへ渡す知らせです。`hookEventName` は `PostToolUse` で、`additionalContext` に文が入ります。知らせることが無いときは入りません。'
+        hookSpecificOutput: 'フックがエージェントへ渡す知らせです。`hookEventName` は `PostToolUse` で、`additionalContext` に文が入ります。知らせることが無いときは入りません。3500 バイトを超えた分は省きます。'
     diagnostics: default
     environment: []
     exit_status: []
@@ -299,23 +281,16 @@ entries:
     default_notes: {}
     behaviors: []
   PV-FILE-LINT:
-    summary: 書いたか編集したファイルを lint し、違反か lint しなかったことを知らせます。PostToolUse のフックが呼びます。
     arguments:
       cwd: 'セッションの作業ディレクトリです。git のリポジトリの外のファイルは、ここで文章の規則を動かし、ここの `.textlintignore` を読みます。`file_path` が相対パスのときの起点にもなります。'
-      file_path: '書いたか編集したファイルの絶対パスです。フックが `tool_input.file_path` を渡します。'
+      file_path: '書いたか編集したファイルの絶対パスです。フックが `tool_input.file_path` を渡します。Slidev のプロジェクトの `pages/**/*.md` と `slides.md` には、テーマの規則を使います。ほかのファイルには、文章の規則を使います。'
     constraints: []
-    details:
-      - 'Slidev のプロジェクトの `pages/**/*.md` と `slides.md` は、テーマの規則で eslint を動かします。ファイルは直しません。'
-      - 'それ以外のファイルは、ファイルが属する git のリポジトリのルートで、文章の規則（pecot-text-lint）を動かします。リポジトリの外なら `cwd` で動かします。'
-      - '知らせることが無いときは `{}` を返します。違反と、lint しなかったことと理由は、`hookSpecificOutput.additionalContext` に載せます。eslint は 3500 バイト、文章の規則は 3000 バイトを超えた分を省き、省いた件数を最後の行に書きます。'
-      - 'eslint と pecot-text-lint を起動できない・時間切れ・異常終了のときも、失敗（`isError`）を返しません。'
-      - 'ほかのツールの実行を待たずに動き、progress の通知を送りません。'
     stdin: none
     output:
       format: none
     mcp_output:
       fields:
-        hookSpecificOutput: 'フックがエージェントへ渡す知らせです。`hookEventName` は `PostToolUse` で、`additionalContext` に違反か、lint しなかったことと理由が入ります。知らせることが無いときは入りません。'
+        hookSpecificOutput: 'フックがエージェントへ渡す知らせです。`hookEventName` は `PostToolUse` で、`additionalContext` に違反か、lint しなかったことと理由が入ります。知らせることが無いときは入りません。違反は、テーマの規則では 3500 バイト、文章の規則では 3000 バイトを超えた分を省きます。省いた件数は、最後の行に入ります。'
     diagnostics: default
     environment: []
     exit_status: []
@@ -340,23 +315,16 @@ entries:
     default_notes: {}
     behaviors: []
   PV-FILE-VALIDATE:
-    summary: 編集した参照の YAML がある dir を、参照のスキーマで検証します。PostToolUse のフックが呼びます。
     arguments:
       cwd: 'セッションの作業ディレクトリです。`file_path` が相対パスのときの起点にもなります。'
-      file_path: '書いたか編集したファイルの絶対パスです。フックが `tool_input.file_path` を渡します。'
+      file_path: '書いたか編集したファイルの絶対パスです。フックが `tool_input.file_path` を渡します。対象は、テーマの `lint.referencesDirectories` にあるディレクトリの YAML だけです。`_template.yaml` は検証しません。'
     constraints: []
-    details:
-      - 'テーマの `lint.referencesDirectories` にある dir の YAML だけを検証します。`_template.yaml` は検証しません。'
-      - 'validator は dir の直下の `*.yaml` 全体を検証します。結果は、編集したファイルの違反に限りません。'
-      - '知らせることが無いときは `{}` を返します。違反と、検証しなかったことと理由は、`hookSpecificOutput.additionalContext` に載せます。3000 バイトを超えた分は省きます。'
-      - 'validator を起動できない・時間切れ・異常終了のときも、失敗（`isError`）を返しません。'
-      - 'ほかのツールの実行を待たずに動き、progress の通知を送りません。'
     stdin: none
     output:
       format: none
     mcp_output:
       fields:
-        hookSpecificOutput: 'フックがエージェントへ渡す知らせです。`hookEventName` は `PostToolUse` で、`additionalContext` に違反か、検証しなかったことと理由が入ります。知らせることが無いときは入りません。'
+        hookSpecificOutput: 'フックがエージェントへ渡す知らせです。`hookEventName` は `PostToolUse` で、`additionalContext` に違反か、検証しなかったことと理由が入ります。知らせることが無いときは入りません。同じディレクトリのほかの YAML の違反も含みます。3000 バイトを超えた分は省きます。'
     diagnostics: default
     environment: []
     exit_status: []
@@ -377,21 +345,15 @@ entries:
     default_notes: {}
     behaviors: []
   PV-SKILL-READ:
-    summary: MCP サーバに同梱されたスキルのファイルを返します。MCP の Resources を読めないクライアントのエージェントが使います。
     arguments:
       uri: '読み出すファイルの URI です。`skill://<スキルの名前>/<スキルのディレクトリからの相対パス>` の形で渡します。'
     constraints: []
-    details:
-      - '`contents` は、同じ URI を `resources/read` で読み出した結果と同じです。'
-      - 'スキルの `SKILL.md` を読み出すと、結果の `content` に、そのスキルのほかのファイルの `resource_link` も入ります。'
-      - 'ツールの説明には、すべてのスキルの `SKILL.md` の URI と、`SKILL.md` の `description` が入ります。この定義書では、`description` の文を `<description in its SKILL.md>` と表記します。'
-      - '`PECOTV_SKILLS` が `off` のときは、このツールを公開しません。'
     stdin: none
     output:
       format: none
     mcp_output:
       fields:
-        contents: '読み出したファイルの配列です。要素は 1 つで、`uri`・`mimeType`・`text` を持ちます。成功のときだけ入ります。'
+        contents: '読み出したファイルの配列です。要素は 1 つで、`uri`・`mimeType`・`text` を持ちます。成功のときだけ入ります。スキルの `SKILL.md` を読むと、結果の `content` に、そのスキルのほかのファイルの `resource_link` も入ります。'
     diagnostics: default
     environment: []
     exit_status:
@@ -408,20 +370,14 @@ entries:
     default_notes: {}
     behaviors: []
   PV-SLIDE-CONVERT:
-    summary: Slidev のスライドを PPTX に変換します。
     arguments:
-      cache: '差分のキャッシュを読むかどうかです。`false` にしても、変換が終わるとキャッシュを作り直します。'
+      cache: '差分のキャッシュを読むかどうかです。`false` にしても、変換が終わるとキャッシュを作り直します。`true` のときは、変わったスライドだけを変換し直します。スライドの本文のほかのファイルかテーマが変わると、すべてのスライドを変換し直します。'
       morph_option: 'morph の切り替え効果の粒度です。`transition_type` が `morph` のときだけ使います。'
       out_path: '書き出す `.pptx` の絶対パスです。Windows 形式のパスも、`project_dir` と同じように渡せます。'
       project_dir: 'Slidev のプロジェクトの絶対パスです。Windows 形式のパス（`C:\...` と `\\wsl.localhost\<distro>\...`）も渡せます。Windows 形式のパスは、`/mnt/<drive>/` の下か WSL の中の絶対パスに変換します。'
       transition_duration_ms: 'スライドの切り替えにかける時間です。ミリ秒の正の整数で渡します。省くと 500 です。'
       transition_type: 'スライドの切り替え効果の種類です。省くと `fade` です。'
     constraints: []
-    details:
-      - 'Slidev のプロジェクトを 1 つ読み、PPTX を 1 つ書きます。'
-      - 'かかる時間は、スライドの枚数に比例します。55 枚で 30 秒弱です。'
-      - '`project_dir` の `pptx/cache/` にある差分のキャッシュを読み、変わったスライドだけを変換し直します。スライドの本文のほかのファイルか、テーマのファイルが変わると、すべてのスライドを変換し直します。'
-      - '変換の前に、`node_modules` のテーマのリンクを張り直し、Slidev のプロジェクトの生成ファイルをそろえます。古くなったテーマのリンクは、この呼び出しで直ります。'
     stdin: none
     output:
       format: none
@@ -524,17 +480,11 @@ entries:
       out_path: '省くと、`project_dir/pptx/` の下に書きます。ファイル名は、`slides.md` の title か、`project_dir` の最後の名前に `.pptx` を付けたものです。'
     behaviors: []
   PV-SLIDE-CREATE:
-    summary: テーマを参照する Slidev のプロジェクトを新しく作ります。
     arguments:
       force: '`project_dir` が既にあるときに、消して作り直すかどうかです。'
       project_dir: '作る Slidev のプロジェクトの絶対パスです。後で編集できるように、呼び出すエージェントが書き込める場所（作業ディレクトリの下など）を渡します。Windows 形式のパス（`C:\...` と `\\wsl.localhost\<distro>\...`）も渡せます。Windows 形式のパスは、`/mnt/<drive>/` の下か WSL の中の絶対パスに変換します。'
       theme: '参照するテーマです。tag 付きの git URL（`git+https://<host>/<owner>/<repo>.git#<tag>`）か、ローカルのパス（`file:<絶対パス>`）で渡します。tag の無い git URL は受け付けません。'
     constraints: []
-    details:
-      - '`project_dir` に、`theme` の Slidev のテーマを参照する Slidev のプロジェクトを作ります。'
-      - 'テーマの提示カテゴリを `categories` に、選べるレイアウトを `layouts` に返します。'
-      - '作った直後にデッキ全体を lint し、結果を `lint` に返します。違反があっても、作成は成功です。'
-      - '作られる `start.mjs` は、`SLIDEV_PORT` があれば、そのポートで dev サーバを起動します。'
     stdin: none
     output:
       format: none
@@ -545,7 +495,7 @@ entries:
         theme: 'Slidev のプロジェクトが参照するテーマです。`name` と `spec` を持ちます。成功のときだけ入ります。'
         categories: 'テーマが宣言する提示カテゴリの配列です。要素は `id`・`label`・`question` を持ちます。成功のときだけ入ります。'
         layouts: '選べるレイアウトの配列です。隠したレイアウトは入りません。成功のときだけ入ります。'
-        lint: '作った直後のデッキ全体の lint の結果です。成功のときだけ入ります。'
+        lint: '作った直後のデッキ全体の lint の結果です。成功のときだけ入ります。違反があっても、作成は成功です。'
         expectedAt: '実行時依存か Chromium が置かれるはずの場所です。`runtime-install-failed`・`chromium-install-failed`・`chromium-host-deps-missing` のときだけ入ります。'
         invalidPaths: '`invalid-path` のときの、拒否したパスの引数の配列です。要素は `<引数>=<値>` の形です。'
         convertedPaths: '`invalid-path` のときの、拒否の前に変換した Windows 形式のパスです。引数の名前をキーに、`from` と `to` を持ちます。変換が無ければ入りません。'
@@ -623,17 +573,11 @@ entries:
     default_notes: {}
     behaviors: []
   PV-SLIDE-DEV:
-    summary: Slidev のプロジェクトの Slidev の dev サーバを起動し、プレビューの URL を返します。
     arguments:
       dir: 'dev サーバを起動する Slidev のプロジェクトの絶対パスです。Windows 形式のパス（`C:\...` と `\\wsl.localhost\<distro>\...`）も渡せます。Windows 形式のパスは、`/mnt/<drive>/` の下か WSL の中の絶対パスに変換します。'
       port: '起動するポートです。使用中のときは、別のポートへ移らずに失敗します。起動中の Slidev のプロジェクトに別のポートを渡すと、そのポートで開き直します。'
       stop: '`true` にすると、その Slidev のプロジェクトの dev サーバを止めます。止めるときは、`dir` のほかの引数を無視します。'
     constraints: []
-    details:
-      - 'ブラウザで開ける URL を `url` に、ポートを `port` に返します。'
-      - '同じ Slidev のプロジェクトにもう一度呼ぶと、起動中のサーバをそのまま返します。`reused` が `true` になります。'
-      - 'サーバが動くのは、MCP サーバのプロセスが生きている間だけです。プレビューは、セッションと一緒に終わります。'
-      - '起動の前に、`node_modules` のテーマのリンクを張り直し、Slidev のプロジェクトの生成ファイルをそろえます。リンクか生成ファイルを変更したときに起動中のサーバがあれば、止めて起動し直します。`port` を省略すると、同じポートで起動し直します。'
     stdin: none
     output:
       format: none
@@ -641,7 +585,7 @@ entries:
       fields:
         event: '結果の種類です。成功なら `slide.dev.started`・`slide.dev.reused`・`slide.dev.stopped` のどれかです。失敗なら `slide.dev.error` か `runtime-dependencies.unavailable` です。パスの引数を拒否したときは入りません。'
         dir: 'Slidev のプロジェクトの絶対パスです。成功のときと `slide.dev.error` のときに入ります。'
-        url: 'プレビューをブラウザで開く URL です。起動したときと、起動中のサーバを使ったときに入ります。'
+        url: 'プレビューをブラウザで開く URL です。起動したときと、起動中のサーバを使ったときに入ります。サーバは、セッションが終わると停止します。'
         port: 'サーバが待ち受けるポートです。止めるときは、動いていたサーバがあったときだけ入ります。'
         reused: '起動中のサーバをそのまま返したかどうかです。起動したときと、起動中のサーバを使ったときに入ります。'
         pid: 'dev サーバのプロセス ID です。手で止めるときに使います。分かったときだけ入ります。'
@@ -718,15 +662,9 @@ entries:
       port: '起動中のサーバがあれば、そのポートを使います。無ければ、3030 から 3034 を小さい順に試し、最初に空いていたポートを使います。'
     behaviors: []
   PV-SLIDE-LINT:
-    summary: Slidev のプロジェクトのデッキ全体を lint し、違反の一覧を返します。
     arguments:
       dir: 'lint する Slidev のプロジェクトの絶対パスです。Windows 形式のパス（`C:\...` と `\\wsl.localhost\<distro>\...`）も渡せます。Windows 形式のパスは、`/mnt/<drive>/` の下か WSL の中の絶対パスに変換します。'
     constraints: []
-    details:
-      - 'Slidev のプロジェクトの全体（`pages/**/*.md` と `slides.md`）を、テーマの規則で lint します。ファイルは直しません。'
-      - '違反があっても、呼び出しは失敗（`isError`）になりません。違反は `violations` と `event` で読みます。'
-      - 'frontmatter に YAML の誤りがあると、テーマの宣言に関係なく、規則 `slidev-pages-lint/valid-frontmatter` の違反を返します。'
-      - '`pages/` の下のシンボリックリンクのディレクトリは調べません。飛ばしたディレクトリは、`skippedSymlinkDirectories` に入ります。'
     stdin: none
     output:
       format: none
@@ -738,7 +676,7 @@ entries:
         lintedFileCount: 'lint したファイルの数です。成功のときだけ入ります。'
         errorCount: 'エラーの数です。成功のときだけ入ります。'
         warningCount: '警告の数です。成功のときだけ入ります。'
-        violations: '見つけた違反の配列です。要素は `file`・`line`・`column`・`rule`・`message` を持ちます。違反があっても、結果は失敗（`isError`）になりません。'
+        violations: '見つけた違反の配列です。要素は `file`・`line`・`column`・`rule`・`message` を持ちます。違反があっても、結果は失敗（`isError`）になりません。frontmatter に YAML の誤りがあると、規則 `slidev-pages-lint/valid-frontmatter` の違反になります。'
         skippedSymlinkDirectories: '`pages/` の下で lint しなかったシンボリックリンクのディレクトリです。Slidev のプロジェクトからの相対パスで並びます。成功のときだけ入ります。'
         invalidPaths: '`invalid-path` のときの、拒否したパスの引数の配列です。要素は `<引数>=<値>` の形です。'
         convertedPaths: '`invalid-path` のときの、拒否の前に変換した Windows 形式のパスです。引数の名前をキーに、`from` と `to` を持ちます。変換が無ければ入りません。'
@@ -793,18 +731,12 @@ entries:
     default_notes: {}
     behaviors: []
   PV-SLIDE-PAGE:
-    summary: レイアウトを 1 つ選び、骨組みのページを Slidev のプロジェクトに作ります。
     arguments:
       dir: 'ページを作る Slidev のプロジェクトの絶対パスです。Windows 形式のパス（`C:\...` と `\\wsl.localhost\<distro>\...`）も渡せます。Windows 形式のパスは、`/mnt/<drive>/` の下か WSL の中の絶対パスに変換します。'
       file: '`pages/` の直下に作るファイルの名前です。`.md` は省けます。パスの区切りを含む名前と、数字で始まる名前は受け付けません。'
       force: '同じ名前のページが既にあるときに、上書きするかどうかです。'
       layout: 'レイアウトの名前です。`slide_create` か `slide_sync` の応答の `categories` で見せ方を決め、そのカテゴリの `layouts` にある名前から選びます。'
     constraints: []
-    details:
-      - 'レイアウト 1 つの骨組みのページを、Slidev のプロジェクトの `pages/<file>.md` に書きます。'
-      - 'レイアウトの仕様（props・文字数の制約・クリックの数・良い例と悪い例）を `reference` に、その仕様が取り込む共通の仕様を `includes` に返します。'
-      - '作ったページは、`slides.md` には登録しません。`src:` の行は、呼び出した側が足します。'
-      - 'テーマに無いレイアウトの名前を渡すと失敗し、`categories` と `layouts` を返します。そこから名前を選び直せます。'
     stdin: none
     output:
       format: none
@@ -814,9 +746,9 @@ entries:
         layout: '書いたページのレイアウトの名前です。成功のときだけ入ります。'
         category: 'レイアウトのカテゴリの ID です。成功のときだけ入ります。'
         deprecated: 'レイアウトが非推奨かどうかです。成功のときだけ入ります。'
-        path: '書いたページの絶対パスです。成功のときだけ入ります。'
+        path: '書いたページの絶対パスです。成功のときだけ入ります。ページは `slides.md` に登録されません。`src:` の行は、呼び出し元が追加します。'
         skeleton: 'ページに書いた frontmatter です。成功のときだけ入ります。'
-        reference: 'レイアウトの仕様の yaml の全文です。成功のときだけ入ります。'
+        reference: 'レイアウトの仕様の yaml の全文です。成功のときだけ入ります。props・文字数の制約・クリックの数・良い例と悪い例を含みます。'
         includes: '仕様が取り込む共通の yaml の全文です。名前をキーにします。成功のときだけ入り、無ければ空です。'
         categories: '`unknown-layout` のときの、テーマが宣言する提示カテゴリの配列です。'
         layouts: '`unknown-layout` のときの、選べるレイアウトの配列です。隠したレイアウトは入りません。'
@@ -889,17 +821,9 @@ entries:
     default_notes: {}
     behaviors: []
   PV-SLIDE-SYNC:
-    summary: 既にある Slidev のプロジェクトのテーマを取得し直し、`node_modules` と生成ファイルをプラグインの今の内容にそろえます。
     arguments:
-      dir: 'そろえる Slidev のプロジェクトの絶対パスです。Windows 形式のパス（`C:\...` と `\\wsl.localhost\<distro>\...`）も渡せます。Windows 形式のパスは、`/mnt/<drive>/` の下か WSL の中の絶対パスに変換します。'
+      dir: 'そろえる Slidev のプロジェクトの絶対パスです。Windows 形式のパス（`C:\...` と `\\wsl.localhost\<distro>\...`）も渡せます。Windows 形式のパスは、`/mnt/<drive>/` の下か WSL の中の絶対パスに変換します。テーマのバージョンを変更するときは、呼び出す前に `package.json` の依存の `#<tag>` を書き換えます。'
     constraints: []
-    details:
-      - 'Slidev のプロジェクトは、テーマを参照している必要があります。`package.json` の `dependencies` と、`slides.md` の `theme` に、同じテーマの名前を書きます。'
-      - 'テーマの指定は、`git+https://<host>/<owner>/<repo>.git#<tag>` か `file:<パス>` にします。'
-      - '`package.json` の依存に書かれた版でテーマを取得し、`node_modules` を張り直します。`vite.config.ts` と `start.mjs` は、プラグインの今の内容にそろえます。ほかのファイルは変えません。'
-      - 'テーマの版を上げるときは、呼ぶ前に、`package.json` の依存の `#<tag>` を書き換えます。'
-      - 'テーマの提示カテゴリ（`categories`）、選べるレイアウト（`layouts`）、そろえた後のデッキ全体の lint の結果を返します。'
-      - '起動中の `slide_dev` は、`stop` を `true` にして止めてから、起動し直します。'
     stdin: none
     output:
       format: none
@@ -980,13 +904,9 @@ entries:
     default_notes: {}
     behaviors: []
   PV-SLIDE-THEME:
-    summary: Slidev のプロジェクトが参照するテーマの宣言と、レイアウトの一覧を返します。
     arguments:
       dir: 'テーマを調べる Slidev のプロジェクトの絶対パスです。Windows 形式のパス（`C:\...` と `\\wsl.localhost\<distro>\...`）も渡せます。Windows 形式のパスは、`/mnt/<drive>/` の下か WSL の中の絶対パスに変換します。'
     constraints: []
-    details:
-      - 'テーマの宣言には、フォント・フォントサイズ・PPTX のフォント・リンクの色・lint の規則が入ります。'
-      - 'ファイルは書き換えず、テーマも取得しません。スキルが、テーマの値を読むために使います。'
     stdin: none
     output:
       format: none
@@ -994,7 +914,7 @@ entries:
       fields:
         event: '結果の種類です。成功なら `slide.theme.done`、失敗なら `slide.theme.error` です。パスの引数を拒否したときは入りません。'
         theme: 'Slidev のプロジェクトが参照するテーマです。`name`・`spec`・`declared`・`directory`・`linked` を持ちます。成功のときだけ入ります。'
-        declaration: 'テーマの宣言です。省いた項目には既定の値を入れます。成功のときだけ入ります。'
+        declaration: 'テーマの宣言です。省いた項目には既定の値を入れます。成功のときだけ入ります。フォント・フォントサイズ・PPTX のフォント・リンクの色・lint の規則を含みます。'
         categories: 'テーマが宣言する提示カテゴリの配列です。要素は `id`・`label`・`question` を持ちます。成功のときだけ入ります。'
         layouts: '選べるレイアウトの配列です。隠したレイアウトは入りません。成功のときだけ入ります。'
         invalidPaths: '`invalid-path` のときの、拒否したパスの引数の配列です。要素は `<引数>=<値>` の形です。'
