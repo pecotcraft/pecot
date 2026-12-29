@@ -260,7 +260,7 @@ entries:
       - kind: github-rate-limit
         when: 'GitHub の API が rate limit の超過を返しました。'
       - kind: github-api
-        when: '`pr-attach` の起動に失敗したか、実行が見つからないか、10 分で終わらないか、実行が `ok: false` を返しました。'
+        when: '`pr-attach` の起動に失敗したか、起動した実行を GitHub が開始しなかったか、実行が 10 分で終わらないか、実行が `ok: false` を返しました。1 分間 job が作成されない実行は、合計 3 回まで起動し直します。GitHub が後から実行を開始することもあります。GitHub Enterprise Server では起動し直さず、実行が見つからないときも含みます。'
       - kind: git-unresolved
         when: '`directory` が Git リポジトリの外か、一時ブランチの push か fetch に失敗しました。'
       - kind: other
@@ -325,7 +325,7 @@ entries:
       - kind: github-rate-limit
         when: 'GitHub の API が rate limit の超過を返しました。'
       - kind: github-api
-        when: '`markdown-render` の起動に失敗したか、実行が見つからないか、10 分で終わらないか、実行が `ok: false` を返しました。'
+        when: '`markdown-render` の起動に失敗したか、起動した実行を GitHub が開始しなかったか、実行が 10 分で終わらないか、実行が `ok: false` を返しました。1 分間 job が作成されない実行は、合計 3 回まで起動し直します。GitHub が後から実行を開始することもあります。GitHub Enterprise Server では起動し直さず、実行が見つからないときも含みます。'
       - kind: git-unresolved
         when: '`directory` が Git リポジトリの外か、一時ブランチの push か fetch に失敗しました。'
       - kind: other
