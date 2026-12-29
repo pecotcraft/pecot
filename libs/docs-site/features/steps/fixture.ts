@@ -9,6 +9,8 @@ import { z } from 'zod'
 import { REPO_ROOT, writeText } from './world.js'
 
 const TARGETS = 'libs/docs-site/targets.json'
+// Rule の下に配置するシナリオのタグ。none は、シナリオの無い Rule にする
+const SCENARIO_TAGS = { component: '@component', eval: '@system @eval', none: '' } as const
 const STEPS = ['    Given 前提がある', '    When 操作する', '      """', '      入力', '      """', '    Then 結果になる'].join('\n')
 
 const settingSchema = z.object({ root: z.string().optional() }).loose()
@@ -25,14 +27,16 @@ function readRepository(relative: string): string {
 export interface RuleSpec {
   readonly tag?: string
   readonly rule: string
+  readonly scenario?: keyof typeof SCENARIO_TAGS
 }
 
-// 1 つの Feature の .feature の本文。Rule ごとに Scenario を 1 つ置く
+// 1 つの Feature の .feature の本文。Rule ごとに、Scenario を 1 つまで置く
 export function featureText(feature: string, rules: readonly RuleSpec[], header: readonly string[] = []): string {
   const lines = [`Feature: ${feature}`, ...header, '']
-  for (const [index, { tag, rule }] of rules.entries()) {
+  for (const [index, { tag, rule, scenario = 'component' }] of rules.entries()) {
     if (tag !== undefined) lines.push(`  ${tag}`)
-    lines.push(`  Rule: ${rule}`, '', '    @component', `    Scenario: シナリオ ${String(index + 1)}`, STEPS, '')
+    lines.push(`  Rule: ${rule}`, '')
+    if (scenario !== 'none') lines.push(`    ${SCENARIO_TAGS[scenario]}`, `    Scenario: シナリオ ${String(index + 1)}`, STEPS, '')
   }
   return lines.join('\n')
 }

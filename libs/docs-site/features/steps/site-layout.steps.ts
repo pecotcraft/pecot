@@ -22,8 +22,8 @@ const SKIPPED_DIRECTORIES = new Set(['_static', '_sources', '.doctrees'])
 const REDIRECT_PAGE = 'permalink.html'
 // 50rem（800 px）に、測定の誤差の 1 px を加えた幅
 const TEXT_LIMIT = 801
-// ドキュメントサイトに載せる 4 つの製品
-const RELEASED = ['pecot-actions', 'pecot-tools', 'pecot-visual', 'pecot-workflow'] as const
+// ドキュメントサイトに載せる、プラグインと pecot-actions
+const RELEASED = ['pecot-actions', 'pecot-coordinator', 'pecot-tools', 'pecot-visual', 'pecot-workflow'] as const
 
 interface Site {
   readonly directory: string
@@ -245,6 +245,12 @@ When(literal('利用者が、action `board sync` のページを開く'), async 
 When(literal('利用者が、ワークフロー `pecot-review` のページを開く'), async function (this: RequirementsWorld, documentString: string) {
   await visit(this, [1440], documentString)
 })
+
+for (const page of ['スキル `w-active` のページ', 'pecot-workflow の「スキル」のページ', 'pecot-visual の「スキル」のページ', 'pecot-workflow のページ', 'pecot-coordinator のページ']) {
+  When(literal(`利用者が、${page}を開く`), async function (this: RequirementsWorld, documentString: string) {
+    await visit(this, [WIDE[0]], documentString)
+  })
+}
 
 When(literal('利用者が、pecot-workflow の「ツール」のページを開く'), async function (this: RequirementsWorld, documentString: string) {
   await visit(this, [1440], documentString)

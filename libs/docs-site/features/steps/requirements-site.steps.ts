@@ -20,7 +20,8 @@ const OPS_PAGE = '_generated/pecot-actions/github-ops.html'
 const TOOLS_COMMON = `${TOOLS}/pecot-tools-common.html`
 const ACTIONS_COMMON = `${TOOLS}/pecot-actions-common.html`
 const VISUAL_COMMON = `${TOOLS}/pecot-visual-common.html`
-const VISUAL_PAGES = ['pecot-visual', 'pecot-visual-common', 'pecot-visual-mcp', 'pecot-visual-tools', 'pecot-visual-file-formats', 'pecot-visual-evidence-spec']
+const VISUAL_PAGES = ['pecot-visual', 'pecot-visual-common', 'pecot-visual-mcp', 'pecot-visual-tools', 'pecot-visual-file-formats', 'pecot-visual-evidence-spec', 'pecot-visual-skills']
+const SKILLS_PAGE = `${TOOLS}/pecot-workflow-skills`
 const WORKFLOWS_INDEX = `${TOOLS}/pecot-actions-workflows.html`
 const WORKFLOWS = ['pecot-board-sync', 'pecot-github-ops', 'pecot-handoff', 'pecot-review']
 const REVIEW_RULE = 'PR をレビューする'
@@ -41,7 +42,7 @@ function config(world: RequirementsWorld): string {
     'from pathlib import Path',
     `_ns = runpy.run_path(${JSON.stringify(path.join(DOCS, 'conf.py'))})`,
     `globals().update({k: v for k, v in _ns.items() if not k.startswith('__')})`,
-    'from iface_defs import interface_plugins',
+    'from iface_defs import site_plugins',
     'from site_stamp import site_stamp',
     `iface_root = ${JSON.stringify(repository(world))}`,
     'iface_pages = True',
@@ -50,7 +51,7 @@ function config(world: RequirementsWorld): string {
     `html_static_path = [${JSON.stringify(path.join(DOCS, '_static'))}, ${JSON.stringify(assets)}]`,
     `html_favicon = ${JSON.stringify(path.join(assets, 'pecot-icon-light.svg'))}`,
     'html_theme_options = {**html_theme_options, "logo_light": html_favicon, "logo_dark": html_favicon}',
-    '_site = site_stamp(os.environ, interface_plugins(Path(iface_root))).context()',
+    '_site = site_stamp(os.environ, site_plugins(Path(iface_root))).context()',
     'html_context = {"site": _site}',
     'iface_report = {"url": _site["report_url"], "plugins": _site["report_plugins"]}',
     '',
@@ -65,6 +66,7 @@ function repository(world: RequirementsWorld): string {
 function addVisual(world: RequirementsWorld): void {
   const root = repository(world)
   copyInterface(root, 'pecot-visual', ['file_brief'])
+  copySkill(root, 'pecot-visual', 'v-drawio')
   trackAll(root)
   for (const name of VISUAL_PAGES) copyFile(world.directory, `libs/docs-site/docs/${TOOLS}/${name}.rst`, `src/${TOOLS}/${name}.rst`)
   appendFileSync(path.join(world.sourceDirectory, 'index.rst'), `   ${TOOLS}/pecot-visual\n`)
@@ -86,7 +88,6 @@ function site(world: RequirementsWorld, features: Readonly<Record<string, readon
   copyTargets(root)
   copyInterface(root, 'pecot-tools', ['aws_s3_ls'])
   copyInterface(root, 'pecot-actions', ['github ops'])
-  copySkill(root, 'pecot-workflow', 'w-ready')
   for (const name of world.workflows) writeText(root, `actions/workflows/${name}.yml`, `name: ${name}\n`)
   for (const [file, [feature, rules]] of Object.entries(features)) writeText(root, file, featureText(feature, rules))
   for (const directory of projects) copyProject(root, directory)
@@ -138,10 +139,6 @@ function succeeded(world: RequirementsWorld): void {
   assert.equal(world.command?.status, 0, buildReport(world))
 }
 
-function htmlFiles(directory: string): readonly string[] {
-  return readdirSync(directory, { recursive: true, encoding: 'utf8' }).filter(name => name.endsWith('.html'))
-}
-
 Given(literal('一時のリポの `a.feature` の Feature が `aws_s3_ls` で、その Rule に `@req-a-001` がある'), function (this: RequirementsWorld) {
   site(this, { 'plugins/pecot-tools/features/a.feature': ['aws_s3_ls', [{ tag: '@req-a-001', rule: RULE }]] })
 })
@@ -165,8 +162,43 @@ Given(literal('定義書に振る舞いの項目のある MCP のツールと製
   site(this, { 'plugins/pecot-tools/features/a.feature': ['aws_s3_ls', [{ rule: '識別子の無い Rule' }]] })
 })
 
-Given(literal('Feature が `w-ready` で、`plugins/pecot-workflow/skills/w-ready/SKILL.md` があり、その Rule に `@req-a-001` がある'), function (this: RequirementsWorld) {
-  site(this, { 'plugins/pecot-workflow/features/a.feature': ['w-ready', [{ tag: '@req-a-001', rule: RULE }]] })
+// 一時のリポにスキルを作成し、pecot-workflow の「スキル」のページだけをサイトの元へ写す
+function skillSite(world: RequirementsWorld, name: string, rules: readonly RuleSpec[]): void {
+  site(world, {})
+  copySkill(repository(world), 'pecot-workflow', name)
+  writeSkillFeature(world, name, rules)
+  copyFile(world.directory, `libs/docs-site/docs/${SKILLS_PAGE}.rst`, `src/${SKILLS_PAGE}.rst`)
+  appendFileSync(path.join(world.sourceDirectory, 'index.rst'), `   ${SKILLS_PAGE}\n`)
+}
+
+// Rule の識別子は、並びの順で `@req-<スキル>-001`・`@req-<スキル>-002` とする
+function writeSkillFeature(world: RequirementsWorld, name: string, rules: readonly RuleSpec[]): void {
+  const tagged = rules.map((rule, index) => ({ ...rule, tag: `@req-${name}-00${String(index + 1)}` }))
+  writeText(repository(world), `plugins/pecot-workflow/features/${name}.feature`, featureText(name, tagged))
+  trackAll(repository(world))
+}
+
+const EVAL_RULE: RuleSpec = { rule: RULE, scenario: 'eval' }
+const UNTESTED_RULE: RuleSpec = { rule: 'テストの無い Rule', scenario: 'none' }
+
+Given(literal('一時のリポの `w-active.feature` に、`REQ-001` と `REQ-002` の要件がある'), function (this: RequirementsWorld) {
+  skillSite(this, 'w-active', [EVAL_RULE, UNTESTED_RULE])
+})
+
+Given(literal('一時のリポの `w-active.feature` の `REQ-001` の要件に、eval のシナリオがある'), function (this: RequirementsWorld) {
+  skillSite(this, 'w-active', [EVAL_RULE])
+})
+
+Given(literal('一時のリポの `w-active.feature` の `REQ-002` の要件に、シナリオが無い'), function (this: RequirementsWorld) {
+  writeSkillFeature(this, 'w-active', [EVAL_RULE, UNTESTED_RULE])
+})
+
+Given(literal('一時のリポの `w-breakdown.feature` のすべての要件に、eval のシナリオが無い'), function (this: RequirementsWorld) {
+  skillSite(this, 'w-breakdown', [UNTESTED_RULE, UNTESTED_RULE])
+})
+
+Given(literal('PR 版のサイトに、テストレポートが無い'), function (this: RequirementsWorld) {
+  assert.equal(existsSync(path.join(this.outputDirectory, 'test-report')), false)
 })
 
 Given(literal('一時のリポの `plugins/pecot-tools/features/exception-handling.feature` の Feature の名前が、`例外処理` になっている'), function (this: RequirementsWorld) {
@@ -304,11 +336,6 @@ Then(literal('そのツールのページと製品の共通仕様のページに
     return { relative, heading: /<h2[^>]*>機能要件/u.test(html), table: requirementsTable(html) !== undefined }
   })
   assert.deepEqual(found, [S3_PAGE, TOOLS_COMMON].map(relative => ({ relative, heading: false, table: false })))
-})
-
-Then(literal('どのページの「機能要件」の表にも `req-a-001` は出ない'), function (this: RequirementsWorld) {
-  const shown = htmlFiles(this.outputDirectory).filter(name => requirementsTable(readFileSync(path.join(this.outputDirectory, name), 'utf8'))?.includes('req-a-001') === true)
-  assert.deepEqual(shown, [])
 })
 
 // ページの h2 の見出し kind の節の、見出し（h3）ごとの表。表が無い見出しは空文字にする
@@ -484,4 +511,47 @@ Then(literal('「機能要件」の見出しの下に、`信頼性` の見出し
 
 Then(literal('「機能要件」の見出しは無い'), function (this: RequirementsWorld) {
   assert.doesNotMatch(page(this, this.openedPage), /<h2[^>]*>機能要件/u)
+})
+
+for (const [name, opened] of [['w-active', 'ドキュメントサイト'], ['w-active', '開発版のドキュメントサイト'], ['w-active', 'PR 版のドキュメントサイト'], ['w-breakdown', 'ドキュメントサイト']] as const) {
+  When(literal(`利用者が、${opened}のスキル \`${name}\` のページを開く`), function (this: RequirementsWorld, documentString: string) {
+    build(this, documentString)
+    succeeded(this)
+    this.openedPage = `_generated/pecot-workflow-skills/${name}.html`
+  })
+}
+
+// 開いたページの「機能要件」の表の、要件の行ごとの、ID のリンクの先。リンクが無ければ undefined
+function openedLinks(world: RequirementsWorld): Readonly<Record<string, string | undefined>> {
+  const rows = table(world, world.openedPage).match(/<tr[^>]*id="req-[\s\S]*?<\/tr>/gu) ?? []
+  return Object.fromEntries(rows.map(row => [/>(REQ-\d+)</u.exec(row)?.[1] ?? '', /href="([^"]*)"/u.exec(row)?.[1]]))
+}
+
+// 開いたページの「機能要件」の見出しと表の間の文字
+function noteBeforeTable(world: RequirementsWorld): string {
+  const html = page(world, world.openedPage)
+  const note = /<h2[^>]*>機能要件[\s\S]*?<\/h2>([\s\S]*?)<table/u.exec(html)?.[1]
+  assert.ok(note !== undefined, '「機能要件」の見出しと表が無い')
+  return note.replaceAll(/<[^>]*>/gu, '').trim()
+}
+
+Then(literal('「機能要件」の表に、`REQ-001` の行と `REQ-002` の行が表示される'), function (this: RequirementsWorld) {
+  assert.deepEqual(rowIds(table(this, this.openedPage)), ['req-w-active-001', 'req-w-active-002'])
+})
+
+Then(literal('`REQ-001` がテストレポートにある `REQ-001` の結果へのリンクになっている'), function (this: RequirementsWorld) {
+  assert.equal(openedLinks(this)['REQ-001'], '../../test-report/index.html?tags=%40req-w-active-001')
+})
+
+Then(/^`(REQ-\d+)` がリンクの無い文字で表示される$/u, function (this: RequirementsWorld, label: string) {
+  const links = openedLinks(this)
+  assert.deepEqual({ shown: Object.hasOwn(links, label), href: links[label] }, { shown: true, href: undefined })
+})
+
+Then(/^「機能要件」の表の前に、「([^」]+)」が表示される$/u, function (this: RequirementsWorld, note: string) {
+  assert.equal(noteBeforeTable(this), note)
+})
+
+Then(literal('「機能要件」の表の前に、ID のリンクの説明が表示されない'), function (this: RequirementsWorld) {
+  assert.doesNotMatch(noteBeforeTable(this), /リンク/u)
 })
