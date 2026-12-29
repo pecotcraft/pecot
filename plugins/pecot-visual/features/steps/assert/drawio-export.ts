@@ -13,8 +13,8 @@ import { drawioExportDefaultDependencies } from '../../../cli/src/commands/drawi
 import { exportViaEmbed } from '../../../cli/src/infra/drawio/screenshot.js'
 import { launchChromium } from '../../../cli/src/infra/playwright/launch.js'
 import { chromiumDefaultDependencies } from '../../../cli/src/mcp/tools/_shared.js'
-import { handleDrawioExport } from '../../../cli/src/mcp/tools/drawio.js'
-import type { DrawioExportToolDependencies } from '../../../cli/src/mcp/tools/drawio.js'
+import { handleDrawioExport } from '../../../cli/src/mcp/tools/drawio-export.js'
+import type { DrawioExportToolDependencies } from '../../../cli/src/mcp/tools/drawio-export.js'
 import { parseInput, recordResult, resultOf, structuredOf } from './tool-call.js'
 import { CALL_TIMEOUT_MS, withServer } from './visual.js'
 

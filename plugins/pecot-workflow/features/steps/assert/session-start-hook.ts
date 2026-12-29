@@ -5,6 +5,7 @@ import path from 'node:path'
 import { Given, Then, When, type World } from '@cucumber/cucumber'
 import { z } from 'zod'
 
+import { doublesOf } from './doubles.js'
 import { assertExists, directoryAt, git, ignoreFileOf, isIgnored, localHead, pecotDirectory, placeOf, pushCommitToRemote, remoteOf, repositoryIn, repositoryOf, runHook, sessionRepository, stateOf, writeAt, writeHooksConfig } from './hook-world.js'
 
 const HOOK_OUTPUT = z.looseObject({ hookSpecificOutput: z.looseObject({ additionalContext: z.string() }) })
@@ -100,6 +101,29 @@ Given('remote の `main` に新しいコミットがあり、git が追跡して
   writeAt(path.join(placeOf(state, 'リポジトリ'), 'tracked.txt'), 'uncommitted\n')
 })
 
+Given('remote の `main` に新しいコミットがあり、git が追跡しているファイルに、ステージした変更だけがある', function (this: World) {
+  const state = stateOf(this)
+  const repository = sessionRepository(state)
+  pushCommitToRemote(state)
+  writeAt(path.join(repository, 'tracked.txt'), 'staged\n')
+  git(state, repository, 'add', 'tracked.txt')
+})
+
+Given(/^ブランチ `([\w/-]+)` をチェックアウトしていて、未コミットの変更が無い$/u, function (this: World, branch: string) {
+  const repository = sessionRepository(stateOf(this))
+  doublesOf(this).git.respond(repository, {
+    'branch --show-current': { stdout: `${branch}\n` },
+    'diff --quiet': {},
+    'diff --staged --quiet': {},
+    'pull': { stdout: 'Already up to date.\n' },
+  })
+})
+
+Given('ステージした変更があり、ステージしていない変更は無い', function (this: World) {
+  const repository = sessionRepository(stateOf(this))
+  doublesOf(this).git.respond(repository, { 'diff --quiet': {}, 'diff --staged --quiet': { status: 1 } })
+})
+
 Given('`origin` の URL が存在しないリポジトリを指している', function (this: World) {
   const state = stateOf(this)
   const missing = path.join(state.root, 'no-such-remote.git')
@@ -128,6 +152,10 @@ Given(/^Git リポジトリに、内容が `stale` の 1 行で、git が追跡�
   const state = stateOf(this)
   state.projectDirectory = repositoryOf(state)
   writeAt(ignoreFileOf(state.projectDirectory), 'stale\n')
+  if (state.doubles !== undefined) {
+    state.doubles.git.respond(state.projectDirectory, { 'ls-files --error-unmatch -- .pecot/.gitignore': { stdout: '.pecot/.gitignore\n' } })
+    return
+  }
   git(state, state.projectDirectory, 'add', '--force', '.pecot/.gitignore')
   git(state, state.projectDirectory, 'commit', '--quiet', '-m', 'track')
 })
@@ -139,6 +167,7 @@ When(/^Claude Code が(.*)SessionStart のフックを起動する$/u, function 
     mkdirSync(state.processDirectory)
   }
   state.places.set('Git リポジトリの外のディレクトリ', directoryAt(state, 'outside'))
+  state.places.set('削除済みのディレクトリ', path.join(state.root, 'removed'))
   runHook(this, 'session-start.sh', payload)
 })
 
@@ -177,9 +206,23 @@ Then('ローカルの `main` の先頭が remote の `main` の先頭のコミ�
   if (local !== remote) throw new Error(`ローカルの main が ${local}、remote の main が ${remote}`)
 })
 
-Then('フックの出力の additionalContext が `synced the branch with the remote \\(branch: main)` を含む', function (this: World) {
+Then(/^フックの出力の additionalContext が `synced the branch with the remote \(branch: ([\w/-]+)\)` を含む$/u, function (this: World, branch: string) {
   const { additionalContext } = HOOK_OUTPUT.parse(JSON.parse(stateOf(this).stdout)).hookSpecificOutput
-  if (!additionalContext.includes(`${SYNCED} (branch: main)`)) throw new Error(`additionalContext: ${additionalContext}`)
+  if (!additionalContext.includes(`${SYNCED} (branch: ${branch})`)) throw new Error(`additionalContext: ${additionalContext}`)
+})
+
+function pullCount(world: World): number {
+  return doublesOf(world).git.calls().filter(call => call.arguments[0] === 'pull').length
+}
+
+Then('`git pull` が 1 回実行される', function (this: World) {
+  const count = pullCount(this)
+  if (count !== 1) throw new Error(`git pull の回数: ${String(count)}`)
+})
+
+Then('`git pull` が実行されない', function (this: World) {
+  const count = pullCount(this)
+  if (count !== 0) throw new Error(`git pull の回数: ${String(count)}`)
 })
 
 Then('ローカルの `main` の先頭のコミットが変化しない', function (this: World) {

@@ -1,24 +1,20 @@
-// フックが呼ぶ file_lint・file_validate・file_brief の応答。#841 で消した hooks/tests/post-tool-use の bash のテストのケースを写した。
-// eslint・validator・pecot-text-lint は実物を動かす。時間切れ・異常終了・例外だけ spawnPromise で作る。
+// フックが呼ぶ file_lint の応答のテスト。eslint・pecot-text-lint は実物を動かし、時間切れ・異常終了・例外だけ spawnPromise で作る。
 
 /* eslint-disable security/detect-non-literal-fs-filename -- 一時ディレクトリの組み立てだけ */
-import { mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { mkdirSync, rmSync, symlinkSync } from 'node:fs'
 import path from 'node:path'
 
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { z } from 'zod'
+import { describe, expect, it, vi } from 'vitest'
 
 import type { SpawnResult } from '../../src/domain/_shared/spawn-result.js'
 import type * as Process from '../../src/infra/_shared/process.js'
-import { spawnPromise } from '../../src/infra/_shared/process.js'
-import { resetPluginRoot, stubPluginRoot } from '../_helpers/plugin-root-stub.js'
-import { assertTemplatePluginsBuilt, createProjectDirectory } from '../_helpers/project-directory.js'
-import { useTemporaryDirectory } from '../_helpers/temporary-directory.js'
+import { fileLintTool } from '../../src/mcp/tools/file-lint.js'
 import { explains } from '../_helpers/explains.js'
-import { givenStep, givenStepSync, step, stepSync, thenStepSync, whenStep } from '../_helpers/step.js'
-import type { ToolDefinition } from '../../src/mcp/server.js'
-import { fileBriefTool, fileLintTool, fileValidateTool } from '../../src/mcp/tools/file.js'
-import { closeMcp, connectMcp, type ConnectedMcp } from '../../src/mcp/tests/_client.js'
+import { RECOVERY_LINE, useFileTool, writeFile, writePage } from '../_helpers/file-tools.js'
+import { stubPluginRoot } from '../_helpers/plugin-root-stub.js'
+import { createProjectDirectory } from '../_helpers/project-directory.js'
+import { interceptSpawn, outsideGit, restoreSpawnAfterEach, spawnResult, TIMED_OUT } from '../_helpers/spawn-intercept.js'
+import { givenStep, givenStepSync, thenStepSync, whenStep } from '../_helpers/step.js'
 
 vi.mock('../../src/infra/_shared/plugin-root.js', async (importOriginal) => {
   const { pluginRootMock } = await import('../_helpers/plugin-root-stub.js')
@@ -30,107 +26,12 @@ vi.mock('../../src/infra/_shared/process.js', async (importOriginal) => {
   return { ...actual, spawnPromise: vi.fn(actual.spawnPromise) }
 })
 
-const { spawnPromise: realSpawn } = await vi.importActual<typeof Process>('../../src/infra/_shared/process.js')
+const { workDirectory, shared, callHook } = useFileTool(fileLintTool)
+restoreSpawnAfterEach()
 
-const THEME_PACKAGE = 'slidev-theme-pecotv-test-declared'
 const LONG_HEADING = 'これはとても長い見出しで二十文字を超えてしまう例です'
-// 違反文は literal で持たず、語を分けて組み立てる（text-violation.test.ts と同じ）。
+// 違反文は literal で持たず、語を分けて組み立てる（文章規則の lint が、このファイルを止めないようにする）。
 const HYPE = ['ゲーム', 'チェンジャー', 'となる基盤です。'].join('')
-const RECOVERY_LINE = 'To restore it, call `slide_create`, `slide_sync`, `slide_dev` or `slide_convert` again (they install the missing runtime dependencies).'
-
-const HookOutputSchema = z.strictObject({
-  hookSpecificOutput: z.strictObject({
-    hookEventName: z.literal('PostToolUse'),
-    additionalContext: z.string(),
-  }).optional(),
-})
-
-const FILE_TOOLS: readonly ToolDefinition[] = [fileLintTool, fileValidateTool, fileBriefTool]
-
-const workDirectory = useTemporaryDirectory('pecotv-test-file-tools-', { hook: 'all', resolveRealPath: true })
-
-interface Shared {
-  connected?: ConnectedMcp
-  // 多くのケースが共用する Slidev のプロジェクト
-  project: string
-}
-
-const shared: Shared = { project: '' }
-
-beforeAll(async () => {
-  assertTemplatePluginsBuilt()
-  shared.connected = await connectMcp(FILE_TOOLS)
-  shared.project = await createProjectDirectory(workDirectory(), 'talk')
-})
-
-afterEach(() => {
-  vi.mocked(spawnPromise).mockImplementation(realSpawn)
-  vi.unstubAllEnvs()
-  resetPluginRoot()
-})
-
-afterAll(async () => {
-  if (shared.connected !== undefined) await closeMcp(shared.connected)
-  rmSync(workDirectory(), { recursive: true, force: true })
-})
-
-/**
-ツールを呼び、応答の形を確かめてから additionalContext を返す。知らせが無ければ undefined。
-*/
-async function callHook(name: string, arguments_: Readonly<Record<string, unknown>>): Promise<string | undefined> {
-  if (shared.connected === undefined) throw new Error('サーバへ接続できていません')
-  const { client } = shared.connected
-  const result = await step(`${name} のフックの応答を受け取る`, () => client.callTool({ name, arguments: { ...arguments_ } }))
-  return stepSync(`${name} の応答が 1 件のテキストで、structuredContent と一致することを比べる`, () => {
-    expect(result.isError ?? false).toBe(false)
-    expect(result.content).toHaveLength(1)
-    const [block] = result.content
-    expect(block?.type).toBe('text')
-    expect(JSON.parse(block?.type === 'text' ? block.text : '')).toEqual(result.structuredContent)
-    return HookOutputSchema.parse(result.structuredContent).hookSpecificOutput?.additionalContext
-  })
-}
-
-function writePage(projectDirectory: string, name: string, frontmatter: readonly string[]): string {
-  const page = path.join(projectDirectory, 'pages', name)
-  mkdirSync(path.dirname(page), { recursive: true })
-  writeFileSync(page, ['---', ...frontmatter, '---', ''].join('\n'))
-  return page
-}
-
-function writeFile(file: string, text: string): string {
-  mkdirSync(path.dirname(file), { recursive: true })
-  writeFileSync(file, text)
-  return file
-}
-
-/**
-command の引数のどれかが suffix で終わる起動だけ answer に差し替える。ほかは前の差し替えか実物を使う。
-*/
-function interceptSpawn(suffix: string, answer: () => Promise<SpawnResult>): void {
-  const previous = vi.mocked(spawnPromise).getMockImplementation() ?? realSpawn
-  vi.mocked(spawnPromise).mockImplementation(async (command, arguments_, options) =>
-    arguments_.some(argument => argument.endsWith(suffix)) ? answer() : previous(command, arguments_, options))
-}
-
-/**
-git を起動せず、git のリポジトリの外で実行したときの結果を返す。
-*/
-function outsideGit(): void {
-  interceptSpawn('--show-toplevel', () => Promise.resolve(spawnResult({ exitCode: 128, stderr: 'fatal: not a git repository' })))
-}
-
-function spawnResult(fields: Partial<SpawnResult>): SpawnResult {
-  // eslint-disable-next-line unicorn/no-null -- SpawnResult の signal は、シグナルで終わらなければ null
-  return { exitCode: 0, signal: null, stdout: '', stderr: '', timedOut: false, ...fields }
-}
-
-// eslint-disable-next-line unicorn/no-null -- 時間切れの SpawnResult は exitCode が null
-const TIMED_OUT: Partial<SpawnResult> = { exitCode: null, signal: 'SIGTERM', timedOut: true }
-
-function referencesDirectory(projectDirectory: string): string {
-  return path.join(projectDirectory, 'node_modules', THEME_PACKAGE, 'references')
-}
 
 interface EslintEnding {
   readonly name: string
@@ -428,197 +329,6 @@ describe('file_lint', () => {
 
     thenStepSync('空の file_path の lint に通知が無い', () => {
       expect(notice).toBeUndefined()
-    })
-  })
-})
-
-describe('file_validate', () => {
-  it('category の無い yaml には、語彙の元と slide_sync の案内を添える', async () => {
-    await explains('フックが呼ぶ `file_validate` の、`category` が存在しない yaml のテストです。必須の項目が不足している違反とともに、`layout_categories` の参照元と `slide_sync` の案内を通知することを確認します。')
-    const noCategory = await givenStep('category を外す yaml を持つ Slidev のプロジェクトがある', () => createProjectDirectory(workDirectory('no-category'), 'talk'))
-    const yaml = path.join(referencesDirectory(noCategory), 'plain.yaml')
-    givenStepSync('plain.yaml から category の行が取り除かれている', () => {
-      writeFile(yaml, readFileSync(yaml, 'utf8').split('\n').filter(line => !line.startsWith('category:')).join('\n'))
-    })
-
-    const notice = await whenStep('category の無い yaml を file_validate に渡す', () => callHook('file_validate', { file_path: yaml }))
-
-    thenStepSync('通知が必須の項目の不足と語彙の参照元と slide_sync の案内を含む', () => {
-      expect(notice).toContain('required property \'category\'')
-      expect(notice).toContain('layout_categories')
-      expect(notice).toContain('relinking node_modules with slide_sync refreshes')
-    })
-  })
-
-  it.for([
-    { name: '_template.yaml', file: 'node_modules/slidev-theme-pecotv-test-declared/references/_template.yaml' },
-    { name: 'yaml でないファイル', file: 'node_modules/slidev-theme-pecotv-test-declared/references/notes.md' },
-  ])('$name を渡すと、検証せずに空のオブジェクトを返す', async ({ file }) => {
-    await explains('フックが呼ぶ `file_validate` の、検証の対象外のファイルのテストです。`_template.yaml` と、yaml でないファイルを渡した場合に、検証せず、通知を返さないことを確認します。')
-    const target = givenStepSync('検証の対象外のファイルが Slidev のプロジェクトに書かれている', () =>
-      writeFile(path.join(shared.project, file), '- title: x\n'))
-
-    const notice = await whenStep('検証の対象外のファイルを file_validate に渡す', () => callHook('file_validate', { file_path: target }))
-
-    thenStepSync('対象外のファイルに通知が無い', () => {
-      expect(notice).toBeUndefined()
-    })
-  })
-
-  it('テーマが node_modules に張られていなくても、名前に ref を含まないディレクトリの yaml では、空のオブジェクトを返す', async () => {
-    await explains('フックが呼ぶ `file_validate` の、テーマが未リンクの場合のテストです。参照の yaml と無関係な `public/` の yaml を渡した場合に、通知を返さないことを確認します。')
-    const unlinked = await givenStep('テーマのリンクを外す Slidev のプロジェクトがある', () => createProjectDirectory(workDirectory('validate-unlinked'), 'talk'))
-    const yaml = givenStepSync('テーマのリンクが外れ、public/ に yaml が書かれている', () => {
-      rmSync(path.join(unlinked, 'node_modules', THEME_PACKAGE), { force: true })
-      return writeFile(path.join(unlinked, 'public', 'data.yaml'), '- title: x\n')
-    })
-
-    const notice = await whenStep('public/ の yaml を file_validate に渡す', () => callHook('file_validate', { file_path: yaml }))
-
-    thenStepSync('参照の yaml でないファイルに通知が無い', () => {
-      expect(notice).toBeUndefined()
-    })
-  })
-
-  it('validator が無いと、検証しなかったことと 復旧の案内を返す', async () => {
-    await explains('フックが呼ぶ `file_validate` の、実行環境が不完全な場合のテストです。検証用のスクリプトが存在しないときに、検証しなかったことと 復旧の案内を通知することを確認します。')
-    const yaml = path.join(referencesDirectory(shared.project), 'plain.yaml')
-    givenStepSync('検証用のスクリプトを持たない空のプラグインルートに差し替えられている', () => {
-      stubPluginRoot(workDirectory('empty-root'))
-    })
-
-    const notice = await whenStep('検証環境が不完全なまま yaml を file_validate に渡す', () => callHook('file_validate', { file_path: yaml }))
-
-    thenStepSync('通知が不足の一覧と 復旧の案内を含む', () => {
-      expect(notice).toContain('The validation environment is incomplete (missing: assets/slidev/scripts/eslint/validate-references/dist/index.js')
-      expect(notice).toContain(RECOVERY_LINE)
-    })
-  })
-
-  it('validator が時間切れになると、30 秒を超えたことを返す', async () => {
-    await explains('フックが呼ぶ `file_validate` の、時間切れのテストです。検証が時間切れとなった場合に、30 秒を超えたことを通知することを確認します。')
-    const yaml = path.join(referencesDirectory(shared.project), 'plain.yaml')
-    givenStepSync('validator の起動が時間切れの結果に差し替えられている', () => {
-      interceptSpawn('index.js', () => Promise.resolve(spawnResult(TIMED_OUT)))
-    })
-
-    const notice = await whenStep('validator が時間切れになる状態で yaml を file_validate に渡す', () => callHook('file_validate', { file_path: yaml }))
-
-    thenStepSync('通知が 30 秒を超えた旨の行を含む', () => {
-      expect(notice?.split('\n')).toContain('  The validator timed out (over 30 seconds).')
-    })
-  })
-
-  it('空の file_path を渡すと、空のオブジェクトを返す', async () => {
-    await explains('フックが呼ぶ `file_validate` の、入力の検証のテストです。`file_path` に空の文字列を渡した場合に、通知を返さないことを確認します。')
-
-    const input = givenStepSync('callHook に渡す入力がある', () => ['file_validate', { file_path: '' }] satisfies Parameters<typeof callHook>)
-    const notice = await whenStep('空の file_path を file_validate に渡す', async () => await callHook(...input))
-
-    thenStepSync('空の file_path の検証に通知が無い', () => {
-      expect(notice).toBeUndefined()
-    })
-  })
-})
-
-// 規約を返す振る舞いは、features/file_brief.feature のシナリオが確かめる。
-describe('file_brief', () => {
-  it('パスを含む layout を渡すと、空のオブジェクトを返す', async () => {
-    await explains('フックが呼ぶ `file_brief` の、規約を通知しない場合のテストです。`layout` に `../plain` のようなパスを書いた場合に、通知を返さないことを確認します。')
-    const page = givenStepSync('layout がパスのページが Slidev のプロジェクトに書かれている', () =>
-      writePage(shared.project, 'path-layout.md', ['layout: ../plain']))
-
-    const notice = await whenStep('layout がパスのページを file_brief に渡す', () => callHook('file_brief', { file_path: page }))
-
-    thenStepSync('layout がパスのページに通知が無い', () => {
-      expect(notice).toBeUndefined()
-    })
-  })
-
-  it('Slidev のプロジェクトの README を渡すと、空のオブジェクトを返す', async () => {
-    await explains('フックが呼ぶ `file_brief` の、規約を通知しない場合のテストです。Slidev のプロジェクトの `README.md` を渡した場合に、通知を返さないことを確認します。')
-    const input = givenStepSync('callHook に渡す入力がある', () => ['file_brief', { file_path: path.join(shared.project, 'README.md') }] satisfies Parameters<typeof callHook>)
-
-    const notice = await whenStep('Slidev のプロジェクトの README を file_brief に渡す', async () => await callHook(...input))
-
-    thenStepSync('README に通知が無い', () => {
-      expect(notice).toBeUndefined()
-    })
-  })
-
-  it('空の file_path を渡すと、空のオブジェクトを返す', async () => {
-    await explains('フックが呼ぶ `file_brief` の、入力の検証のテストです。`file_path` に空の文字列を渡した場合に、通知を返さないことを確認します。')
-    const input = givenStepSync('callHook に渡す入力がある', () => ['file_brief', { file_path: '' }] satisfies Parameters<typeof callHook>)
-
-    const notice = await whenStep('空の file_path を file_brief に渡す', async () => await callHook(...input))
-
-    thenStepSync('空の file_path の規約に通知が無い', () => {
-      expect(notice).toBeUndefined()
-    })
-  })
-
-  it('参照の yaml を読み込めないと、yaml のパスと理由を返す', async () => {
-    await explains('フックが呼ぶ `file_brief` の、規約を取得できない場合のテストです。参照の yaml と同じ名前のディレクトリがあるときに、yaml のパスと読み込みに失敗した理由を通知することを確認します。')
-    const yaml = path.join(shared.project, 'references', 'unreadable.yaml')
-    const page = givenStepSync('Slidev のプロジェクトに、参照の yaml と同じ名前のディレクトリと、その layout のページがある', () => {
-      mkdirSync(yaml, { recursive: true })
-      return writePage(shared.project, 'unreadable.md', ['layout: unreadable'])
-    })
-
-    const notice = await whenStep('yaml を読み込めない layout のページを file_brief に渡す', () => callHook('file_brief', { file_path: page }))
-
-    thenStepSync('通知が、見出しと yaml のパスと EISDIR を含む', () => {
-      expect(notice?.split('\n', 1)[0]).toBe(`warning: layout conventions not provided: ${page}`)
-      expect(notice).toContain(`The reference yaml could not be read (${yaml}): EISDIR`)
-    })
-  })
-
-  it('参照の yaml がフロー形式だと、書き方の案内を返す', async () => {
-    await explains('フックが呼ぶ `file_brief` の、規約を取得できない場合のテストです。参照の yaml の全体が `{ }` のフロー形式で書かれているときに、1 行に 1 つのキーを書く案内を通知することを確認します。')
-    const page = givenStepSync('Slidev のプロジェクトに、フロー形式の参照の yaml と、その layout のページが書かれている', () => {
-      writeFile(path.join(shared.project, 'references', 'flow.yaml'), '{ layout: flow, best_practices: [項目] }\n')
-      return writePage(shared.project, 'flow.md', ['layout: flow'])
-    })
-
-    const notice = await whenStep('フロー形式の yaml の layout のページを file_brief に渡す', () => callHook('file_brief', { file_path: page }))
-
-    thenStepSync('通知が、書き方の案内を含む', () => {
-      expect(notice).toContain('write one key per line')
-    })
-  })
-
-  it('同梱の _shared が無いと、復旧の案内を返す', async () => {
-    await explains('フックが呼ぶ `file_brief` の、実行環境が不完全な場合のテストです。ページを解析する同梱のモジュールが無いときに、規約を取得できないことと復旧の案内を通知することを確認します。')
-    const page = givenStepSync('_shared を持たない空のプラグインルートに差し替えられ、ページが書かれている', () => {
-      stubPluginRoot(workDirectory('empty-root'))
-      return writePage(shared.project, 'cover.md', ['layout: plain'])
-    })
-
-    const notice = await whenStep('_shared が無い状態でページを file_brief に渡す', () => callHook('file_brief', { file_path: page }))
-
-    thenStepSync('通知が、見出しと復旧の案内を含む', () => {
-      expect(notice?.split('\n', 1)[0]).toBe(`warning: layout conventions not provided: ${page}`)
-      expect(notice).toContain(RECOVERY_LINE)
-    })
-  })
-
-  it.for([
-    { name: 'テーマの指定が無いとき', theme: undefined, frontmatter: ['layout: plain'], isNoticed: false },
-    { name: 'テーマが none のとき', theme: 'none', frontmatter: ['layout: plain'], isNoticed: false },
-    { name: 'テーマをパスで指定したとき', theme: './theme', frontmatter: ['layout: plain'], isNoticed: true },
-    { name: 'テーマをパスで指定し、ページに layout が無いとき', theme: './theme', frontmatter: ['heading: 見出し'], isNoticed: false },
-  ])('$name、規約を取得できない通知の有無は $isNoticed になる', async ({ theme, frontmatter, isNoticed }) => {
-    await explains('フックが呼ぶ `file_brief` の、テーマを使用できない場合のテストです。テーマの指定が無いページと `layout` の無いページでは通知を返さず、使用できない指定のときだけ理由を通知することを確認します。')
-    const page = givenStepSync('slides.md のテーマの指定だけが異なる Slidev のプロジェクトに、ページが書かれている', () => {
-      const project = workDirectory('theme-field', String(Math.random()).slice(2))
-      writeFile(path.join(project, 'slides.md'), ['---', ...(theme === undefined ? [] : [`theme: ${theme}`]), 'title: 資料', '---', ''].join('\n'))
-      return writePage(project, 'cover.md', frontmatter)
-    })
-
-    const notice = await whenStep('ページを file_brief に渡す', () => callHook('file_brief', { file_path: page }))
-
-    thenStepSync('通知の有無が、期待した値と一致する', () => {
-      expect({ isNoticed: notice !== undefined, hasReason: notice?.includes('(reason: theme-none)') ?? false }).toEqual({ isNoticed, hasReason: isNoticed })
     })
   })
 })

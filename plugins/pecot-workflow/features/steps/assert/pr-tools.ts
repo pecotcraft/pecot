@@ -1,7 +1,8 @@
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- World と SDK の型は mutable */
 /* eslint-disable security/detect-non-literal-fs-filename -- パスは Scenario が作った一時のディレクトリの中 */
+import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from 'node:fs'
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -17,23 +18,32 @@ import { z } from 'zod'
 import { getEnvironmentVariableName } from '../../../../../libs/workflow-core/src/infra/github/auth.js'
 import { createGheRelay, GHE_HOST, requireRequestsTo } from '../../../../../libs/workflow-core/tests/_helpers/fake-github/ghe-relay.js'
 import type { GheRelay } from '../../../../../libs/workflow-core/tests/_helpers/fake-github/ghe-relay.js'
-import { startFakeGithub } from '../../../../../libs/workflow-core/tests/_helpers/fake-github/server.js'
-import type { FakeGithub, ResponseRule } from '../../../../../libs/workflow-core/tests/_helpers/fake-github/server.js'
+import { API_PLACEHOLDER, startFakeGithub } from '../../../../../libs/workflow-core/tests/_helpers/fake-github/server.js'
+import type { FakeGithub, RecordedRequest, ResponseRule } from '../../../../../libs/workflow-core/tests/_helpers/fake-github/server.js'
 import { TOOLS } from '../../../cli/src/commands/registry.js'
+import { compareStrings } from '../../../../../libs/workflow-core/src/domain/python-format.js'
 import { createMcpServer } from '../../../cli/src/mcp/server.js'
+import { baseEnvironment } from '../../../cli/tests/parity/setup.js'
+import type { Sandbox } from '../../../cli/tests/parity/setup.js'
+
 import { fakeGit } from './common-tools-world.js'
+import { createDoubleSandbox, doublesOf } from './doubles.js'
 
 const MINUTE = 60 * 1000
 const HEAD_SHA = '1111111111111111111111111111111111111111'
 
 const ARGUMENTS = z.record(z.string(), z.unknown())
-const STRUCTURED = z.looseObject({ outcome: z.string().optional(), pages: z.array(z.string()).optional() })
+const STRUCTURED = z.looseObject({ outcome: z.string().optional(), pages: z.array(z.string()).optional(), attached: z.array(z.string()).optional(), run_url: z.string().optional() })
 const TEXT = z.looseObject({ text: z.string().optional() })
 const RESULT = z.looseObject({ isError: z.boolean().optional(), structuredContent: STRUCTURED.optional(), content: z.array(TEXT).optional() })
 
 type Result = z.infer<typeof RESULT>
 
 interface PrToolsState {
+  /**
+  git のテストダブルで用意した作業リポ。無ければ、実物の git を使う
+  */
+  sandbox: Sandbox | undefined
   rules: ResponseRule[]
   declaresTasks: boolean
   hidesGh: boolean
@@ -55,7 +65,7 @@ const STATES = new WeakMap<World, PrToolsState>()
 function stateOf(world: World): PrToolsState {
   const found = STATES.get(world)
   if (found !== undefined) return found
-  const created: PrToolsState = { rules: [], declaresTasks: false, hidesGh: false, isGhe: false, github: undefined, relay: undefined, result: undefined, outcome: undefined, tasks: undefined, clone: undefined, temporary: [], closers: [], restore: undefined }
+  const created: PrToolsState = { sandbox: undefined, rules: [], declaresTasks: false, hidesGh: false, isGhe: false, github: undefined, relay: undefined, result: undefined, outcome: undefined, tasks: undefined, clone: undefined, temporary: [], closers: [], restore: undefined }
   STATES.set(world, created)
   return created
 }
@@ -144,6 +154,14 @@ async function connectOnTerminal(world: World, client: Client): Promise<void> {
 // GitHub のテストダブルを使う Scenario は同じプロセスのサーバに、テスト環境に書き込む Scenario は build したサーバの子プロセスにつなぐ。
 // Cucumber の worker は process.chdir() を使えないので、directory を渡すツールは子プロセスで動かす
 async function connect(state: PrToolsState, client: Client, directory: string | undefined): Promise<void> {
+  if (state.sandbox !== undefined && state.github !== undefined) {
+    const environment = { ...baseEnvironment(state.sandbox), PECOT_GITHUB_API_URL: state.github.url, [getEnvironmentVariableName('github.com')]: 'ghs_faketoken' }
+    state.closers.push(async () => {
+      await client.close()
+    })
+    await client.connect(new StdioClientTransport({ command: process.execPath, args: [BUILT_SERVER], env: environment, cwd: state.sandbox.repositoryDirectory, stderr: 'inherit' }))
+    return
+  }
   if (directory === undefined || state.rules.length > 0) {
     const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair()
     const handle = serveStdio(() => createMcpServer(TOOLS), { transport: serverTransport })
@@ -162,7 +180,8 @@ async function connect(state: PrToolsState, client: Client, directory: string | 
 
 async function callTool(world: World, name: string, input: string): Promise<void> {
   const state = stateOf(world)
-  if (state.rules.length > 0 && !state.isGhe) await useFakeGithub(state)
+  if (state.sandbox !== undefined) state.github = await startFakeGithub(state.rules)
+  else if (state.rules.length > 0 && !state.isGhe) await useFakeGithub(state)
   const arguments_ = expand(input)
   const { directory } = arguments_
   if (typeof directory === 'string') state.clone = { directory, snapshot: snapshotOf(directory) }
@@ -215,6 +234,99 @@ Given('クライアントが MCP の tasks への対応を宣言している', f
   stateOf(this).declaresTasks = true
 })
 
+// git のテストダブルが返す commit と tree
+const TREE = '6'.repeat(40)
+const PUSHED = '7'.repeat(40)
+const RENDERED = '8'.repeat(40)
+const PARAMS = z.looseObject({ branch: z.string(), pr: z.number().optional() })
+const PARAMS_TEXT = z.string().transform((text): unknown => JSON.parse(text)).pipe(PARAMS)
+const DISPATCH = z.looseObject({ operation: z.string(), request_id: z.string(), params: PARAMS_TEXT })
+const DISPATCH_BODY = z.looseObject({ inputs: DISPATCH })
+const WORKFLOW = '/repos/acme/demo/actions/workflows/pecot-github-ops.yml'
+const RUN_URL = 'https://github.com/acme/demo/actions/runs/5'
+
+function dispatchesOf(requests: readonly RecordedRequest[]): readonly z.output<typeof DISPATCH>[] {
+  return requests.flatMap(request => request.type === 'rest' && request.path === `${WORKFLOW}/dispatches` ? [DISPATCH_BODY.parse(request.body).inputs] : [])
+}
+
+function sandboxOf(state: PrToolsState): Sandbox {
+  if (state.sandbox === undefined) throw new Error('作業リポジトリがありません')
+  return state.sandbox
+}
+
+// 最後に受けた起動の operation の結果を、github-ops が job のログに書く形で返す
+function resultLog(requests: readonly RecordedRequest[]): string {
+  const dispatch = dispatchesOf(requests).at(-1)
+  const branch = dispatch?.params.branch
+  const result = dispatch?.operation === 'pr-attach'
+    ? { pr: dispatch.params.pr, files: ['after.png', 'before.png'], deleted_branches: [branch] }
+    : { branch, sha: RENDERED, files: ['body', 'plan'].map(name => ({ markdown: `${name}.md`, html: `${name}.html` })), deleted_branches: [] }
+  return `2026-01-01T00:00:01.0000000Z PECOT_RESULT ${JSON.stringify({ operation: dispatch?.operation, request_id: dispatch?.request_id, ok: true, result })}\n`
+}
+
+// 最後に受けた起動と同じ operation と ID の名前の、完了した実行
+function completedRun(requests: readonly RecordedRequest[]): Record<string, unknown> {
+  const dispatch = dispatchesOf(requests).at(-1)
+  const name = `pecot github-ops ${String(dispatch?.operation)} ${String(dispatch?.request_id)}`
+  return { id: 5, name, display_title: name, status: 'completed', conclusion: 'success', html_url: RUN_URL }
+}
+
+Given('`acme\\/demo` の既定のブランチに、`pecot-github-ops.yml` がある', function (this: World) {
+  const state = stateOf(this)
+  state.sandbox = createDoubleSandbox(this, 'github.com')
+  state.rules.push(
+    get('/repos/acme/demo', { full_name: 'acme/demo', default_branch: 'main' }),
+    { match: { method: 'POST', path: `${WORKFLOW}/dispatches` }, respond: { status: 204 }, times: 100 },
+    { match: { method: 'GET', path: `${WORKFLOW}/runs` }, respond: requests => ({ status: 200, body: { workflow_runs: [completedRun(requests)] } }), times: 100 },
+    get('/repos/acme/demo/actions/runs/5/jobs', { jobs: [{ id: 9, conclusion: 'success' }, { id: 10, conclusion: 'skipped' }] }),
+    { match: { method: 'GET', path: '/repos/acme/demo/actions/jobs/9/logs' }, respond: { status: 302, text: '', headers: { location: `${API_PLACEHOLDER}/signed/9` } }, times: 100 },
+    { match: { method: 'GET', path: '/signed/9' }, respond: requests => ({ status: 200, text: resultLog(requests), headers: { 'content-type': 'text/plain' } }), times: 100 },
+  )
+})
+
+function blobOf(index: number): string {
+  return String(index + 1).repeat(40)
+}
+
+// 作業ツリーのファイルと、それだけを含む一時ブランチを push する git の応答
+function prepareFiles(world: World, operation: string, prefix: string, names: readonly string[]): void {
+  const { repositoryDirectory } = sandboxOf(stateOf(world))
+  const { git } = doublesOf(world)
+  git.respond(repositoryDirectory, {
+    'rev-parse --absolute-git-dir': { stdout: `${path.join(repositoryDirectory, '.git')}\n`, isOptional: true },
+    'write-tree': { stdout: `${TREE}\n` },
+    [`commit-tree ${TREE} -m ${operation} <ID> [skip ci]`]: { stdout: `${PUSHED}\n` },
+    [`push origin ${PUSHED}:refs/heads/${prefix}/<ID>`]: {},
+    [`update-ref -d refs/remotes/origin/${prefix}/<ID>`]: {},
+  })
+  for (const [index, name] of names.entries()) {
+    const file = path.join(repositoryDirectory, name)
+    writeFileSync(file, `${name}\n`)
+    git.respond(repositoryDirectory, {
+      [`hash-object -w --no-filters -- ${file}`]: { stdout: `${blobOf(index)}\n` },
+      [`update-index --add --cacheinfo 100644,${blobOf(index)},${name}`]: {},
+    })
+  }
+}
+
+Given('作業ツリーに、画像 `before.png` と `after.png` がある', function (this: World) {
+  prepareFiles(this, 'pr-attach', 'pecot-attach', ['before.png', 'after.png'])
+})
+
+const RENDERED_BODIES = new Map([['plan.html', '<h1>計画</h1>'], ['body.html', '<h1>本文</h1>']])
+
+Given('作業ツリーに、`plan.md` と `body.md` がある', function (this: World) {
+  prepareFiles(this, 'markdown-render', 'pecot-render', ['plan.md', 'body.md'])
+  const temporary = 'refs/pecot-tmp/pecot-render/<ID>'
+  doublesOf(this).git.respond(sandboxOf(stateOf(this)).repositoryDirectory, {
+    [`fetch --no-tags --refmap= origin +refs/heads/pecot-render/<ID>:${temporary}`]: {},
+    [`rev-parse ${temporary}`]: { stdout: `${RENDERED}\n` },
+    [`update-ref -d ${temporary}`]: {},
+    [`ls-tree --name-only -z ${RENDERED}`]: { stdout: 'body.html\0body.md\0plan.html\0plan.md\0' },
+    ...Object.fromEntries([...RENDERED_BODIES].map(([name, body]) => [`cat-file blob ${RENDERED}:${name}`, { stdout: `${body}\n` }])),
+  })
+})
+
 When(/^エージェントが `(pr_wait|pr_attachment_render|pr_attachment_create)` を次の入力で呼び出す$/u, { timeout: 25 * MINUTE }, async function (this: World, name: string, input: string) {
   await callTool(this, name, input)
 })
@@ -253,6 +365,53 @@ Then(/^チェックがすべて成功すると、task の結果の `outcome` が
   if (result?.structuredContent?.outcome !== expected) throw new Error(`task の結果の outcome が ${expected} でない: ${JSON.stringify(finished)}`)
 })
 
+Then('2 つの画像だけを含む一時ブランチが push される', function (this: World) {
+  const state = stateOf(this)
+  const branch = dispatchesOf(state.github?.requests() ?? []).at(0)?.params.branch ?? ''
+  const index = path.join(sandboxOf(state).repositoryDirectory, '.git', `${branch.replace('/', '-')}.index`)
+  const calls = doublesOf(this).git.calls().filter(call => ['update-index', 'write-tree', 'push'].includes(call.arguments[0] ?? ''))
+  assert.deepEqual(calls.map(call => [...call.arguments, call.indexFile]), [
+    ['update-index', '--add', '--cacheinfo', `100644,${blobOf(0)},before.png`, index],
+    ['update-index', '--add', '--cacheinfo', `100644,${blobOf(1)},after.png`, index],
+    ['write-tree', index],
+    ['push', 'origin', `${PUSHED}:refs/heads/${branch}`, ''],
+  ])
+})
+
+Then('`pr-attach` が 1 回起動される', function (this: World) {
+  const dispatches = dispatchesOf(stateOf(this).github?.requests() ?? [])
+  assert.deepEqual(dispatches.map(({ operation, params }) => ({ operation, pr: params.pr })), [{ operation: 'pr-attach', pr: 21 }])
+})
+
+Then('結果の attached が `before.png` と `after.png` になる', function (this: World) {
+  assert.deepEqual(resultOf(this).structuredContent?.attached, ['before.png', 'after.png'])
+})
+
+Then('結果の run_url が、`pr-attach` の実行の URL になる', function (this: World) {
+  assert.equal(resultOf(this).structuredContent?.run_url, RUN_URL)
+})
+
+function pagesDirectory(world: World): string {
+  return path.join(sandboxOf(stateOf(world)).repositoryDirectory, 'pages')
+}
+
+Then('保存先に `plan.html` と `body.html` が作成される', function (this: World) {
+  assert.deepEqual(readdirSync(pagesDirectory(this)).toSorted(compareStrings), ['body.html', 'plan.html'])
+})
+
+Then('どちらのページも、GitHub が描画した内容と github-markdown-css を含む', function (this: World) {
+  const css = readFileSync(MARKDOWN_CSS, 'utf8').trimEnd()
+  const missing = [...RENDERED_BODIES].filter(([name, body]) => {
+    const html = readFileSync(path.join(pagesDirectory(this), name), 'utf8')
+    return !html.includes(css) || !html.includes(body)
+  })
+  assert.deepEqual(missing, [])
+})
+
+Then('結果の pages が、2 つのページの絶対パスになる', function (this: World) {
+  assert.deepEqual(resultOf(this).structuredContent?.pages?.toSorted(compareStrings), ['body.html', 'plan.html'].map(name => path.join(pagesDirectory(this), name)))
+})
+
 Then(/^保存先に `([\w.-]+)` が保存され、結果の `pages` にそのパスがある$/u, function (this: World, name: string) {
   const pages = resultOf(this).structuredContent?.pages ?? []
   if (!pages.includes(savedPage(name)) || !existsSync(savedPage(name))) throw new Error(`${savedPage(name)} が保存されていないか、結果に無い: ${JSON.stringify(pages)}`)
@@ -275,5 +434,7 @@ After(async function (this: World) {
   for (const close of state.closers) await close()
   state.restore?.()
   await state.github?.close()
+  const problems = state.sandbox === undefined ? [] : state.github?.problems() ?? []
   for (const directory of state.temporary) rmSync(directory, { recursive: true, force: true })
+  assert.deepEqual(problems, [])
 })

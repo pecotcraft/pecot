@@ -15,7 +15,7 @@ import { hasSlidesMd, projectDirectoryExists } from '../../infra/slidev-project/
 import { parsePathArguments, toCallToolResult } from '../result.js'
 import type { ToolDefinition } from '../server.js'
 import { formatError, PATH_REJECTION_OUTPUT_SHAPE, toolOutputFields, WINDOWS_PATH_NOTE, withPresence } from './_shared.js'
-import { LAYOUT_CATALOG_OUTPUT_SHAPE } from './slide.js'
+import { LAYOUT_CATALOG_OUTPUT_SHAPE } from './_slide.js'
 
 const slideThemeInput = z.object({
   dir: z.string()

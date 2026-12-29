@@ -1,50 +1,24 @@
-// mcp/tools/evidence.ts の unit test。ハンドラを直接呼び、既定 deps (実 fs) で動く成功ルートとエラー分岐を pin する。
-// tools/list に載る形は src/mcp/tests/contract.test.ts が見る。
+// evidence_create のハンドラのコンポーネント統合テスト。既定 deps (実 fs) で動く成功ルートとエラー分岐を pin する。
+// tools/list に載る形は src/mcp/tests/contract.test.ts が見る。文面確認の lintText は実物（辞書同梱）を使う。
 
 /* eslint-disable security/detect-non-literal-fs-filename -- 一時ディレクトリ配下のテスト生成物のみを触る */
-import { existsSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { CallToolResult } from '@modelcontextprotocol/server'
 import { compareStrings } from '../../../domain/_shared/compare-strings.js'
 import { buildPng } from '../../../../tests/_helpers/image-fixture.js'
-import { isRecord } from '../../../../tests/_helpers/records.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
 import { givenStepSync, thenStepSync, whenStep } from '../../../../tests/_helpers/step.js'
-import type { ToolCallContext } from '../../server.js'
-import { evidenceCreateTool as evidenceCreateDefinition } from '../evidence.js'
+import { evidenceCreateTool as evidenceCreateDefinition } from '../evidence-create.js'
+import { CALL, CANCELLED, dataOf, sentenceOf, structuredOf } from './_call.js'
 import { withOutputCheck } from './_output.js'
+import { CLEAN, HYPE, HYPE_2, HYPE_3, HYPE_ID, PARITY_RULES, PARITY_TEXT, ruleIdsOf, VIOLATION_MESSAGE_1, VIOLATION_MESSAGE_3, violationsOf } from './_text-rules.js'
 import { useTemporaryDirectory } from '../../../../tests/_helpers/temporary-directory.js'
 
-/**
-ハンドラ直接呼び出し用の呼び出し文脈。
-本ツールは progress 通知とキャンセルを使わないため、最小限の実装で足りる。
-*/
-function toolCall(): ToolCallContext {
-  return { signal: new AbortController().signal }
-}
-
 function callEvidenceCreate(arguments_: Readonly<Record<string, unknown>>): Promise<CallToolResult> {
-  return withOutputCheck(evidenceCreateDefinition).handler(arguments_, toolCall())
-}
-
-// 引数を Record で受けるのは、CallToolResult が持つ配列メンバのせいで Readonly<CallToolResult> に narrowing できないため。
-// errors.test.ts と同じ扱い。
-function structuredOf(result: Readonly<Record<string, unknown>>): Record<string, unknown> {
-  const structured = result['structuredContent']
-  if (!isRecord(structured)) throw new Error('structuredContent が返っていません')
-  return structured
-}
-
-function dataOf(result: Readonly<Record<string, unknown>>): Record<string, unknown> {
-  return structuredOf(result)
-}
-
-function sentenceOf(result: Readonly<Record<string, unknown>>): string {
-  const content = result['content']
-  const first: unknown = Array.isArray(content) ? content[0] : undefined
-  return isRecord(first) && typeof first['text'] === 'string' ? first['text'] : ''
+  return withOutputCheck(evidenceCreateDefinition).handler(arguments_, CALL)
 }
 
 const workDirectory = useTemporaryDirectory('pecotv-test-evidence-')
@@ -240,6 +214,158 @@ describe('evidence_create ツール', () => {
 
     thenStepSync('結果の項目名が 6 つだけになる', () => {
       expect(Object.keys(structured).toSorted(compareStrings)).toEqual(['annotations', 'event', 'items', 'logs', 'outPath', 'skipped'])
+    })
+  })
+})
+
+function placeEvidence(spec: Readonly<Record<string, unknown>>): { input: string, out: string } {
+  return { input: placeSpec(spec), out: workDirectory('e.xlsx') }
+}
+
+function callEvidence(input: string, out: string): Promise<CallToolResult> {
+  return callEvidenceCreate({ input_path: input, out_path: out })
+}
+
+describe('evidence_create の文面確認', () => {
+  afterEach(() => {
+    vi.doUnmock('@pecot/text-rules')
+    vi.resetModules()
+  })
+
+  it('title に違反がある場合は、text-violation で失敗し、xlsx を書き出さない', async () => {
+    await explains('`title` が文章規則に違反する入力を、`evidence_create` に渡した場合のテストです。`text-violation` の失敗になり、違反の項目として `title` が返され、xlsx が作成されないことを確認します。')
+    const { input, out } = givenStepSync('title が違反する入力を置いてある', () => placeEvidence({
+      title: HYPE,
+      createdDate: '2026-10-28',
+      items: [{ imagePath: placePng('a.png'), caption: CLEAN }],
+    }))
+
+    const result = await whenStep('evidence_create で入力を変換する', async () => await callEvidence(input, out))
+
+    thenStepSync('text-violation の失敗になり、文面とイベントが返る', () => {
+      const structured = structuredOf(result)
+      expect(result.isError).toBe(true)
+      expect(structured['kind']).toBe('text-violation')
+      expect(sentenceOf(result)).toContain(VIOLATION_MESSAGE_1)
+      expect(dataOf(result)['event']).toBe('evidence.create.error')
+      expect(structuredOf(result)['kind']).toBe('text-violation')
+    })
+    thenStepSync('違反の項目が title だけになる', () => {
+      expect(violationsOf(result).map(v => [v['item'], v['ruleId'], v['text']])).toStrictEqual([
+        ['title', HYPE_ID, HYPE],
+      ])
+    })
+    thenStepSync('xlsx が作られない', () => {
+      expect(existsSync(out)).toBe(false)
+    })
+  })
+
+  it('title、caption、callout の 3 項目の違反を、すべて返す', async () => {
+    await explains('`title`、`caption`、注釈の `callout` のすべてが違反する入力を、`evidence_create` に渡した場合のテストです。3 項目の違反がすべて返され、xlsx が作成されないことを確認します。')
+    const { input, out } = givenStepSync('title・caption・callout が違反する入力を置いてある', () => placeEvidence({
+      title: HYPE,
+      createdDate: '2026-10-28',
+      items: [{
+        imagePath: placePng('a.png'),
+        caption: HYPE_2,
+        annotations: [
+          { type: 'highlight', box: { x: 0.1, y: 0.1, w: 0.2, h: 0.2 } },
+          { type: 'callout', text: HYPE_3, anchor: { x: 0.5, y: 0.5 } },
+        ],
+      }],
+    }))
+
+    const result = await whenStep('evidence_create で入力を変換する', async () => await callEvidence(input, out))
+
+    thenStepSync('3 項目の違反がすべて返る', () => {
+      expect(sentenceOf(result)).toContain(VIOLATION_MESSAGE_3)
+      expect(violationsOf(result).map(v => v['item'])).toStrictEqual([
+        'title',
+        'items[0].caption',
+        'items[0].annotations[1].text',
+      ])
+    })
+    thenStepSync('xlsx が作られない', () => {
+      expect(existsSync(out)).toBe(false)
+    })
+  })
+
+  it('入力の spec は書き換えない', async () => {
+    await explains('`title` に違反がある入力を、`evidence_create` に渡した場合のテストです。`text-violation` の失敗になり、入力の spec ファイルの内容が変更されないことを確認します。')
+    const { input, out } = givenStepSync('title が違反する入力を置いてある', () => placeEvidence({
+      title: HYPE,
+      createdDate: '2026-10-28',
+      items: [{ imagePath: placePng('a.png') }],
+    }))
+    const before = givenStepSync('変換の前の spec を読んである', () => readFileSync(input, 'utf8'))
+
+    const result = await whenStep('evidence_create で入力を変換する', async () => await callEvidence(input, out))
+
+    thenStepSync('text-violation の失敗になる', () => {
+      expect(structuredOf(result)['kind']).toBe('text-violation')
+    })
+    thenStepSync('spec の内容が変わらない', () => {
+      expect(readFileSync(input, 'utf8')).toBe(before)
+    })
+  })
+
+  it('文章規則の確認自体が失敗した場合は、text-lint-failed で失敗し、xlsx を書き出さない', async () => {
+    await explains('文章規則の確認が失敗する場合の、`evidence_create` のテストです。`text-lint-failed` の失敗になり、`detail` に失敗の原因が含まれ、xlsx が作成されないことを確認します。')
+    givenStepSync('lintText が失敗する差し替えを用意してある', () => {
+      vi.doMock('@pecot/text-rules', () => ({
+        lintText: () => Promise.reject(new Error('辞書を読めません')),
+      }))
+    })
+    const { input, out } = givenStepSync('違反の無い入力を置いてある', () => placeEvidence({
+      title: CLEAN,
+      createdDate: '2026-10-28',
+      items: [{ imagePath: placePng('a.png'), caption: CLEAN }],
+    }))
+
+    const result = await whenStep('文面確認が失敗する状態で evidence_create を呼ぶ', async () => await callEvidence(input, out))
+
+    thenStepSync('text-lint-failed の失敗になり、原因が返る', () => {
+      expect(structuredOf(result)['kind']).toBe('text-lint-failed')
+      expect(String(dataOf(result)['detail'])).toContain('辞書を読めません')
+    })
+    thenStepSync('xlsx が作られない', () => {
+      expect(existsSync(out)).toBe(false)
+    })
+  })
+})
+
+describe('止める場所ごとの規則名の一致', () => {
+  it('evidence_create に禁止文を渡すと、ほかの止める場所と同じ 3 つの規則名を返す', async () => {
+    await explains('禁止された表現を含む `title` を、`evidence_create` に渡した場合のテストです。返された違反の規則名が、ほかの確認の場所と同じ 3 つになることを確認します。')
+    const { input, out } = givenStepSync('禁止された表現の title を持つ入力を置いてある', () => placeEvidence({
+      title: PARITY_TEXT,
+      createdDate: '2026-10-28',
+      items: [{ imagePath: placePng('a.png') }],
+    }))
+
+    const result = await whenStep('evidence_create で入力を変換する', async () => await callEvidence(input, out))
+
+    thenStepSync('違反の規則名の集合が 3 つの規則名と一致する', () => {
+      expect(ruleIdsOf(violationsOf(result))).toStrictEqual(PARITY_RULES)
+    })
+  })
+})
+
+describe('取り消し済みの呼び出し', () => {
+  it('evidence_create の呼び出しが取り消されていると、ファイルを作成しない', async () => {
+    await explains('`evidence_create` の呼び出しの取り消しのテストです。取り消し済みの呼び出しを処理した場合に、結果のファイルを作成しないことを確認します。')
+    const { input, output } = givenStepSync('有効な入力と、まだ存在しない出力先がある', () => {
+      const imagePath = placePng('01-login.png')
+      const input = placeSpec({ title: 'ログイン', createdDate: '2026-12-24', items: [{ imagePath, caption: 'ログイン画面' }] })
+      return { input, output: workDirectory('login.xlsx') }
+    })
+
+    const result = await whenStep('取り消し済みの呼び出しとしてツールを実行する', async () => await evidenceCreateDefinition.handler({ input_path: input, out_path: output }, CANCELLED))
+
+    thenStepSync('取り消しのエラーになり、出力先にファイルが存在しない', () => {
+      expect(result.isError).toBe(true)
+      expect(JSON.stringify(result.structuredContent)).toContain('abort')
+      expect(existsSync(output)).toBe(false)
     })
   })
 })

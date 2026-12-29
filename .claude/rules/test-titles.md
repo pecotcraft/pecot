@@ -27,7 +27,7 @@ vitest・pytest・bats のすべてのテストが従います。
 
 - 新しく作る公開面のテストは、各 project の `tests/interface/` に置く。いちばん外の `describe` の題は、コマンド・ツールの名前（定義書の `name`）にする
   - 例: `describe('aws_s3_ls', …)`、`describe('board sync', …)`
-- 今の公開面のテストは、観点ごとのファイルのまま残し、`tests/interface/` に移さない
+- 今の公開面のテストは、`tests/interface/` に移さない
 - 定義書を持たない project の `tests/interface/` に `describe` を足すと、どの題も lint で止まる
   - text-rules・ja-writing・workflow-core・slidev・nx-release・pecot-coordinator が当たる
 - ほかのファイルの `describe` の題は、関数名のままでよい

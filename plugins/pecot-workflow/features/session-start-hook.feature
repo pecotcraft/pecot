@@ -26,6 +26,17 @@ Feature: session-start-hook
       Then フックの出力が `synced the branch with the remote` を含まない
 
     @system-integration
+    Scenario: ステージした変更だけが存在するときも、git pull を実行しない
+      Given リポジトリの hooks の設定で、`git-sync` が true に設定されている
+      Given remote の `main` に新しいコミットがあり、git が追跡しているファイルに、ステージした変更だけがある
+      When Claude Code がセッションの開始で SessionStart のフックを起動する
+        """
+        {"hook_event_name": "SessionStart", "source": "startup", "cwd": "<リポジトリ>"}
+        """
+      Then ローカルの `main` の先頭のコミットが変化しない
+      Then フックの出力が `synced the branch with the remote` を含まない
+
+    @system-integration
     Scenario: remote に接続できないと、失敗の理由を標準エラーに出力し、終了コード 0 で終了する
       Given リポジトリの hooks の設定で、`git-sync` が true に設定されている
       Given `origin` の URL が存在しないリポジトリを指している
@@ -68,6 +79,28 @@ Feature: session-start-hook
         """
       Then `app` の `main` の先頭が、remote の `main` の先頭のコミットになる
       Then `docs` の `main` の先頭のコミットが変化しない
+
+    @system
+    Scenario: 作業中のブランチ feat/demo/12 で起動すると、git pull を 1 回実行し、そのブランチ名を Claude Code に返す
+      Given リポジトリの hooks の設定で、`git-sync` が true に設定されている
+      Given ブランチ `feat/demo/12` をチェックアウトしていて、未コミットの変更が無い
+      When Claude Code がセッションの開始で SessionStart のフックを起動する
+        """
+        {"hook_event_name": "SessionStart", "source": "startup", "cwd": "<リポジトリ>"}
+        """
+      Then `git pull` が 1 回実行される
+      Then フックの出力の additionalContext が `synced the branch with the remote (branch: feat/demo/12)` を含む
+
+    @system
+    Scenario: ステージした変更だけがあると、git pull を実行しない
+      Given リポジトリの hooks の設定で、`git-sync` が true に設定されている
+      Given ステージした変更があり、ステージしていない変更は無い
+      When Claude Code がセッションの開始で SessionStart のフックを起動する
+        """
+        {"hook_event_name": "SessionStart", "source": "startup", "cwd": "<リポジトリ>"}
+        """
+      Then `git pull` が実行されない
+      Then フックの出力が `synced the branch with the remote` を含まない
 
   @req-session-start-hook-002
   Rule: SessionStart フックは、`session-start-common` が有効なら、`.pecot` の下のファイルのうち、プロジェクトとフックの設定だけを git の管理の対象にする
@@ -143,3 +176,12 @@ Feature: session-start-hook
         """
       Then `.pecot/.gitignore` の内容が `stale` の 1 行のままになる
       Then `git status` が変更を表示しない
+
+    @system
+    Scenario: コンパクションの後の SessionStart でも、git が追跡している .pecot/.gitignore は、変更しない
+      Given Git リポジトリに、内容が `stale` の 1 行で、git が追跡している `.pecot/.gitignore` がある
+      When Claude Code が入力の source を `compact` にして SessionStart のフックを起動する
+        """
+        {"hook_event_name": "SessionStart", "source": "compact", "cwd": "<リポジトリ>"}
+        """
+      Then `.pecot/.gitignore` の内容が `stale` の 1 行のままになる

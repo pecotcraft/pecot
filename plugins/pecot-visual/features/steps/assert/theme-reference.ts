@@ -8,7 +8,7 @@ import { Given, Then } from '@cucumber/cucumber'
 
 import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
 import { compareStrings } from '../../../cli/src/domain/_shared/compare-strings.js'
-import { slideSyncTool } from '../../../cli/src/mcp/tools/slide.js'
+import { slideSyncTool } from '../../../cli/src/mcp/tools/slide-sync.js'
 import { FIXTURE_THEME_NAME } from '../../../cli/tests/_helpers/theme-repository.js'
 import { connectInProcess, inWork, localizeInput } from './in-process-server.js'
 import { recordProjectFiles } from './project-files.js'

@@ -9,11 +9,18 @@ import process from 'node:process'
 
 import { After, type World } from '@cucumber/cucumber'
 
+import { repositoryReads } from '../../../../../libs/workflow-core/tests/_helpers/fake-git.js'
+
+import { doublesOf, hasDoubles } from './doubles.js'
+import type { Doubles } from './doubles.js'
+
 const PLUGIN = path.resolve(import.meta.dirname, '../../..')
 const INHERITED = /^(?:GIT_|CLAUDE_|PECOT_|PLUGIN_|XDG_CONFIG_HOME$)/u
 
 export interface HookState {
   root: string
+  // `@system` の Scenario だけが使うテストダブル
+  doubles: Doubles | undefined
   // doc string の <名前> が指すディレクトリ
   places: Map<string, string>
   projectDirectory: string | undefined
@@ -34,7 +41,7 @@ export function stateOf(world: World): HookState {
   const prefix = path.join(tmpdir(), 'claude-code-hooks-')
   const root = realpathSync(mkdtempSync(prefix))
   mkdirSync(path.join(root, 'home'))
-  const created: HookState = { root, places: new Map(), projectDirectory: undefined, processDirectory: root, environment: {}, status: undefined, stdout: '', stderr: '', headsBefore: new Map() }
+  const created: HookState = { root, doubles: hasDoubles(world) ? doublesOf(world) : undefined, places: new Map(), projectDirectory: undefined, processDirectory: root, environment: {}, status: undefined, stdout: '', stderr: '', headsBefore: new Map() }
   STATES.set(world, created)
   return created
 }
@@ -83,6 +90,12 @@ export function repositoryOf(state: HookState, name = 'リポジトリ', directo
   const found = state.places.get(name)
   if (found !== undefined) return found
   const repository = directoryAt(state, directory)
+  if (state.doubles !== undefined) {
+    mkdirSync(path.join(repository, '.git'))
+    state.doubles.git.respond(repository, repositoryReads(repository, { remotes: { origin: 'git@github.com:acme/demo.git' } }))
+    state.places.set(name, repository)
+    return repository
+  }
   git(state, repository, 'init', '--quiet', '--initial-branch=main')
   writeAt(path.join(repository, 'tracked.txt'), 'first\n')
   git(state, repository, 'add', 'tracked.txt')
@@ -119,7 +132,8 @@ function attachRemote(state: HookState, name: string): void {
 
 // Claude Code がセッションを開くリポジトリ
 export function sessionRepository(state: HookState): string {
-  attachRemote(state, 'リポジトリ')
+  if (state.doubles === undefined) attachRemote(state, 'リポジトリ')
+  else repositoryOf(state)
   state.projectDirectory = placeOf(state, 'リポジトリ')
   return state.projectDirectory
 }
@@ -182,6 +196,7 @@ export function runHook(world: World, script: string, payload: string): void {
     timeout: 60_000,
     env: {
       ...environmentOf(state),
+      ...(state.doubles !== undefined && { PATH: `${state.doubles.bin}${path.delimiter}${process.env['PATH'] ?? ''}` }),
       CLAUDE_PLUGIN_ROOT: PLUGIN,
       ...(state.projectDirectory !== undefined && { CLAUDE_PROJECT_DIR: state.projectDirectory }),
       ...state.environment,
