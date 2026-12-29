@@ -117,23 +117,23 @@ User Story 3 は、変更するスキルごとに Phase 2 と Phase 3 に分割�
 
 ### Tests for Phase 3
 
-- [ ] T033 [P] [US3] `cli/tests/ci/skill-resources.bats` の対象に、v-slidev と v-evidence のファイルを追加する
-- [ ] T034 [P] [US3] `features/evidence_create.feature` に、Issue の計画で合意した、出力先のディレクトリの作成の Rule とシナリオを記載する
-- [ ] T035 T033 と T034 のテストだけを実行し、不合格になることを確認する
+- [x] T033 [P] [US3] `cli/tests/ci/skill-resources.bats` の対象に、v-slidev と v-evidence のファイルを追加する
+- [x] T034 [P] [US3] `features/evidence_create.feature` に、Issue の計画で合意した、出力先のディレクトリの作成の Rule とシナリオを記載する
+- [x] T035 T033 と T034 のテストだけを実行し、不合格になることを確認する
 
 ### Implementation for Phase 3
 
-- [ ] T036 [US3] `assets/slidev/THEME.md` を `skills/v-slidev/references/theme-declaration.md` に移動し、`cli/src/infra/_shared/plugin-root.ts` の `themeGuidePath` を変更する。
+- [x] T036 [US3] `assets/slidev/THEME.md` を `skills/v-slidev/references/theme-declaration.md` に移動し、`cli/src/infra/_shared/plugin-root.ts` の `themeGuidePath` を変更する。
   `cli/src/domain/slidev-theme/declaration.ts` が返すテーマの宣言のエラーに、URI `skill://v-slidev/references/theme-declaration.md` も記載し、`THEME.md` と書いたコメントも変更する。
   `THEME.md` を参照する `project.json`・`cli/bin/publish-mcp-dist.sh`・`cli/bin/finalize-dist.mjs`・テスト・`libs/ci/tests/test_nx_task_cache.py`（リポジトリのルートからのパス）も変更する
-- [ ] T037 [US3] `skills/v-slidev/SKILL.md` と `skills/v-slidev/references/implementation-guide.md` を作り直す（research.md の R7・R8・R12・R13）
+- [x] T037 [US3] `skills/v-slidev/SKILL.md` と `skills/v-slidev/references/implementation-guide.md` を作り直す（research.md の R7・R8・R12・R13）
   - プレビューと PPTX 変換の手順は `SKILL.md` だけに記載する
   - プレビューの前に `slide_lint` を実行し、違反が無くなるまで修正する。`references/*.yaml` を編集したときは `file_validate` を実行する
   - 「利用者に聞く」の節を短くし、決定のカードを表示するツールが無いときは、同じ質問と選択肢をメッセージに記載して、答えを待つことを追加する
-- [ ] T038 [US3] `cli/src/mcp/tools/evidence.ts` の `evidence_create` が `out_path` の親のディレクトリを作成するように変更する。`interface/authored.yaml` の定義も更新する
-- [ ] T039 [US3] `skills/v-evidence/SKILL.md` から `mkdir -p` の手順を削除し、`skills/v-evidence/references/evidence-spec.md` から使用しない説明を削除する（research.md の R13）
-- [ ] T040 [US3] `.nx/version-plans/`（リポジトリのルートからのパス）に、pecot-visual の `minor` の version plan を追加する
-- [ ] T041 [US3] T033 と T034 のテストを実行し、合格することを確認する。quickstart の 3 の v-slidev と v-evidence を実行し、コマンドと出力、作成したスライドと xlsx の画像を PR に記載する
+- [x] T038 [US3] `cli/src/mcp/tools/evidence.ts` の `evidence_create` が `out_path` の親のディレクトリを作成するように変更する。`interface/authored.yaml` の定義も更新する
+- [x] T039 [US3] `skills/v-evidence/SKILL.md` から `mkdir -p` の手順を削除し、`skills/v-evidence/references/evidence-spec.md` から使用しない説明を削除する（research.md の R13）
+- [x] T040 [US3] `.nx/version-plans/`（リポジトリのルートからのパス）に、pecot-visual の `minor` の version plan を追加する
+- [x] T041 [US3] T033 と T034 のテストを実行し、合格することを確認する。quickstart の 3 の v-slidev と v-evidence を実行し、コマンドと出力、作成したスライドと xlsx の画像を PR に記載する
 
 **Checkpoint**: 公開すると、AWS Quick のデスクトップ版の利用者が、MCP サーバーだけで 3 つのスキルを使用できる
 

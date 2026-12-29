@@ -1,0 +1,281 @@
+/* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- World の型は mutable */
+/* eslint-disable security/detect-non-literal-fs-filename -- パスは Scenario が作った一時のディレクトリの中 */
+// pecot-github-ops.yml の実行を GitHub が開始しない状態の Scenario。git と GitHub をテストダブルに替え、時刻を進めて待ちを終わらせる
+import assert from 'node:assert/strict'
+import { writeFileSync } from 'node:fs'
+import path from 'node:path'
+import { mock } from 'node:test'
+
+import { Given, Then, type World } from '@cucumber/cucumber'
+import { Client, InMemoryTransport } from '@modelcontextprotocol/client'
+import { serveStdio } from '@modelcontextprotocol/server/stdio'
+import { z } from 'zod'
+
+import { getEnvironmentVariableName } from '../../../../../libs/workflow-core/src/infra/github/auth.js'
+import { installFakeResponses, prependToPath, shellQuote } from '../../../../../libs/workflow-core/tests/_helpers/fake-executables.js'
+import { startFakeGithub } from '../../../../../libs/workflow-core/tests/_helpers/fake-github/server.js'
+import type { FakeGithub, ResponseRule } from '../../../../../libs/workflow-core/tests/_helpers/fake-github/server.js'
+import { TOOLS } from '../../../cli/src/commands/registry.js'
+import { createMcpServer } from '../../../cli/src/mcp/server.js'
+import { RESULT, stateOf as commonStateOf, temporaryDirectory } from './common-tools-world.js'
+
+const MINUTE = 60 * 1000
+const SECOND = 1000
+// 時間を進めても、クライアントの要求の期限を過ぎないようにする
+const REQUEST_TIMEOUT = 24 * 60 * MINUTE
+const POLL_LIMIT = 5 * SECOND
+const REPOSITORY = '/repos/acme/app'
+const WORKFLOW = `${REPOSITORY}/actions/workflows/pecot-github-ops.yml`
+const FIRST_RUN = 101
+const MAX_RUNS = 3
+const COMMIT = '1111111111111111111111111111111111111111'
+const TOKEN_NAME = getEnvironmentVariableName('github.com')
+
+const ARGUMENTS = z.record(z.string(), z.unknown())
+const DISPATCHED = z.looseObject({ inputs: z.looseObject({ operation: z.string() }) })
+
+interface OpsRunsState {
+  readonly files: string[]
+  readonly rules: ResponseRule[]
+  // 起動ごとの、最初の起動からの経過時間（ミリ秒）
+  readonly dispatchedAt: number[]
+  github: FakeGithub | undefined
+}
+
+const STATES = new WeakMap<World, OpsRunsState>()
+
+function stateOf(world: World): OpsRunsState {
+  const found = STATES.get(world)
+  if (found !== undefined) return found
+  const created: OpsRunsState = { files: [], rules: [], dispatchedAt: [], github: undefined }
+  STATES.set(world, created)
+  return created
+}
+
+function get(path_: string, body: unknown): ResponseRule {
+  return { match: { method: 'GET', path: path_ }, respond: typeof body === 'string' ? { status: 200, text: body } : { status: 200, body }, times: 1000 }
+}
+
+function runUrl(id: number): string {
+  return `https://github.com/acme/app/actions/runs/${String(id)}`
+}
+
+function runRules(id: number, run: Readonly<Record<string, unknown>>, jobs: readonly unknown[]): readonly ResponseRule[] {
+  return [
+    get(`${REPOSITORY}/actions/runs/${String(id)}`, { id, html_url: runUrl(id), ...run }),
+    get(`${REPOSITORY}/actions/runs/${String(id)}/jobs`, { total_count: jobs.length, jobs }),
+  ]
+}
+
+// GitHub が開始しない実行は、名前が run-name の評価の前のままになる
+const UNSTARTED = { name: 'pecot github-ops', display_title: 'pecot github-ops', status: 'queued', conclusion: undefined }
+
+function unstartedRun(id: number): readonly ResponseRule[] {
+  return runRules(id, UNSTARTED, [])
+}
+
+function succeededRun(id: number, operation: string): readonly ResponseRule[] {
+  const job = id * 10
+  return [
+    ...runRules(id, { name: `pecot github-ops ${operation}`, status: 'completed', conclusion: 'success' }, [{ id: job, status: 'completed', conclusion: 'success' }]),
+    get(`${REPOSITORY}/actions/jobs/${String(job)}/logs`, 'PECOT_RESULT {"ok":true,"result":{}}\n'),
+  ]
+}
+
+// 起動の応答は、版 2026-03-10 では実行の ID、ほかの版では本文の無い 204 になる
+function dispatchRules(): readonly ResponseRule[] {
+  const match = { method: 'POST', path: `${WORKFLOW}/dispatches` }
+  return [
+    ...Array.from({ length: MAX_RUNS }, (_, index): ResponseRule => {
+      const id = FIRST_RUN + index
+      return { match: { ...match, apiVersion: '2026-03-10' }, respond: { status: 200, body: { workflow_run_id: id, run_url: `https://api.github.com${REPOSITORY}/actions/runs/${String(id)}`, html_url: runUrl(id) } }, times: 1 }
+    }),
+    { match: { ...match, apiVersion: '2022-11-28' }, respond: { status: 204 }, times: 1 },
+    get(`${WORKFLOW}/runs`, { workflow_runs: [{ id: FIRST_RUN, html_url: runUrl(FIRST_RUN), ...UNSTARTED }] }),
+  ]
+}
+
+function installFakeGit(world: World, directory: string): void {
+  const bin = temporaryDirectory(world)
+  const output = (text: string): string => String.raw`printf '%s\n' ${shellQuote(text)}`
+  installFakeResponses(bin, 'git', [
+    { pattern: shellQuote('rev-parse --show-toplevel'), body: output(directory) },
+    { pattern: shellQuote('rev-parse --abbrev-ref HEAD'), body: output('feat/7') },
+    { pattern: shellQuote('rev-parse --absolute-git-dir'), body: output(path.join(directory, '.git')) },
+    { pattern: 'remote', body: output('origin') },
+    { pattern: shellQuote('remote get-url origin'), body: output('git@github.com:acme/app.git') },
+    { pattern: `${shellQuote('hash-object -w ')}*`, body: output(COMMIT) },
+    { pattern: `${shellQuote('update-index --add ')}*`, body: ':' },
+    { pattern: 'write-tree', body: output(COMMIT) },
+    { pattern: `${shellQuote('commit-tree ')}*`, body: output(COMMIT) },
+    { pattern: `${shellQuote('push origin ')}*`, body: ':' },
+    { pattern: `${shellQuote('update-ref -d ')}*`, body: ':' },
+  ])
+  prependToPath(bin)
+}
+
+// Cucumber の worker は process.chdir() を使えないので、process.cwd() の値だけを対象のリポにする
+async function openRepository(world: World): Promise<FakeGithub> {
+  const state = stateOf(world)
+  const { closers } = commonStateOf(world)
+  const directory = temporaryDirectory(world)
+  for (const file of state.files) writeFileSync(path.join(directory, file), file)
+  const github = await startFakeGithub([get(REPOSITORY, { full_name: 'acme/app', default_branch: 'main' }), ...dispatchRules(), ...state.rules])
+  state.github = github
+  const names = ['PATH', 'PECOT_GITHUB_API_URL', TOKEN_NAME]
+  const saved = new Map<string, unknown>(names.map(name => [name, Reflect.get(process.env, name)]))
+  const moved = mock.method(process, 'cwd', () => directory)
+  closers.push(async () => {
+    moved.mock.restore()
+    for (const [name, value] of saved) {
+      if (value === undefined) Reflect.deleteProperty(process.env, name)
+      else Reflect.set(process.env, name, value)
+    }
+    await github.close()
+  })
+  installFakeGit(world, directory)
+  Reflect.set(process.env, 'PECOT_GITHUB_API_URL', github.url)
+  Reflect.set(process.env, TOKEN_NAME, 'ghs_faketoken')
+  return github
+}
+
+function dispatchesOf(github: FakeGithub): readonly string[] {
+  return github.requests()
+    .filter(request => request.type === 'rest' && request.method === 'POST' && request.path === `${WORKFLOW}/dispatches`)
+    .map(request => DISPATCHED.parse(request.type === 'rest' ? request.body : undefined).inputs.operation)
+}
+
+// 時刻を止めた後も、実際の時間で通信を待つ
+const realSetTimeout = setTimeout
+
+// 要求が新しく届かなくなり、ツールが待ちに入るまで待つ
+async function settle(github: FakeGithub): Promise<void> {
+  let seen = -1
+  while (seen !== github.requests().length) {
+    seen = github.requests().length
+    await new Promise<void>((resolve) => {
+      realSetTimeout(resolve, 10)
+    })
+  }
+}
+
+// 最初の起動の後、ツールが結果を返すまで、1 秒ずつ時刻を進める
+async function advanceUntilDone(state: OpsRunsState, github: FakeGithub, call: Promise<unknown>): Promise<void> {
+  const progress: { isDone: boolean, startedAt: number | undefined } = { isDone: false, startedAt: undefined }
+  const finish = async (): Promise<void> => {
+    try {
+      await call
+    }
+    finally {
+      progress.isDone = true
+    }
+  }
+  const advance = async (): Promise<void> => {
+    while (!progress.isDone) {
+      await settle(github)
+      const count = dispatchesOf(github).length
+      if (count === 0) continue
+      progress.startedAt ??= Date.now()
+      while (state.dispatchedAt.length < count) state.dispatchedAt.push(Date.now() - progress.startedAt)
+      mock.timers.tick(SECOND)
+    }
+  }
+  await Promise.all([finish(), advance()])
+}
+
+/**
+この Scenario が、github-ops の実行の状態を Given で決めているか
+*/
+export function hasOpsRuns(world: World): boolean {
+  return STATES.has(world)
+}
+
+/**
+git と GitHub のテストダブルにつないだサーバのツールを呼び出し、結果が返るまで時刻を進める
+*/
+export async function callWithOpsRuns(world: World, name: string, input: string): Promise<void> {
+  const github = await openRepository(world)
+  const client = new Client({ name: 'test-client', version: '0.0.0' }, { versionNegotiation: { mode: { pin: '2026-07-28' } } })
+  const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair()
+  const handle = serveStdio(() => createMcpServer(TOOLS), { transport: serverTransport })
+  await client.connect(clientTransport)
+  mock.timers.enable({ apis: ['setTimeout', 'Date'], now: Date.now() })
+  try {
+    const call = client.callTool({ name, arguments: ARGUMENTS.parse(JSON.parse(input)) }, { timeout: REQUEST_TIMEOUT })
+    await advanceUntilDone(stateOf(world), github, call)
+    const raw = await call
+    world.attach(JSON.stringify(raw, undefined, 2), { mediaType: 'application/json', fileName: `${name} の結果` })
+    commonStateOf(world).results.push(RESULT.parse(raw))
+  }
+  finally {
+    mock.timers.reset()
+    await client.close()
+    await handle.close()
+  }
+}
+
+function structuredOf(world: World): Readonly<Record<string, unknown>> {
+  const [result] = commonStateOf(world).results
+  assert.ok(result, 'ツールの結果がありません')
+  return result.structuredContent
+}
+
+function requireDispatches(world: World, expected: readonly string[]): void {
+  const { github } = stateOf(world)
+  assert.ok(github, 'ツールをまだ呼び出していません')
+  assert.deepEqual(dispatchesOf(github), expected, `起動の回数が違う: ${JSON.stringify(structuredOf(world))}`)
+}
+
+Given(/^PR `acme\/app#7` の本文に、画像の参照 `\.\/([\w.-]+)` がある$/u, function (this: World, name: string) {
+  const state = stateOf(this)
+  state.files.push(name)
+  state.rules.push(get(`${REPOSITORY}/pulls/7`, { number: 7, state: 'open', body: `<img src="./${name}">` }))
+})
+
+Given(/^対象のリポジトリに、Markdown のファイル `([\w.-]+)` がある$/u, function (this: World, name: string) {
+  stateOf(this).files.push(name)
+})
+
+Given('1 回目に起動された `pr-attach` の実行が、job の無い `queued` のまま変化しない状態になっている', function (this: World) {
+  stateOf(this).rules.push(...unstartedRun(FIRST_RUN))
+})
+
+Given('2 回目に起動された `pr-attach` の実行が、開始されて成功する状態になっている', function (this: World) {
+  stateOf(this).rules.push(...succeededRun(FIRST_RUN + 1, 'pr-attach'))
+})
+
+Given('起動された `markdown-render` の実行が、すべて job の無い `queued` のまま変化しない状態になっている', function (this: World) {
+  stateOf(this).rules.push(...Array.from({ length: MAX_RUNS }, (_, index) => unstartedRun(FIRST_RUN + index)).flat())
+})
+
+Then('1 回目の起動の 1 分後に、`pr-attach` がもう一度起動される', function (this: World) {
+  requireDispatches(this, ['pr-attach', 'pr-attach'])
+  const [, second = 0] = stateOf(this).dispatchedAt
+  assert.ok(second >= MINUTE && second <= MINUTE + POLL_LIMIT, `2 回目の起動が 1 分後でない: ${String(second)} ミリ秒`)
+})
+
+Then(/^`(markdown-render)` が 3 回起動される$/u, function (this: World, operation: string) {
+  requireDispatches(this, Array.from({ length: MAX_RUNS }, () => operation))
+})
+
+Then(/^結果の `attached` が `(\[[^`]+\])` になる$/u, function (this: World, expected: string) {
+  const structured = structuredOf(this)
+  assert.deepEqual(structured['attached'], JSON.parse(expected), `ツールの結果が違う: ${JSON.stringify(structured)}`)
+})
+
+Then('結果の `run_url` が、2 回目の実行の URL になる', function (this: World) {
+  assert.equal(structuredOf(this)['run_url'], runUrl(FIRST_RUN + 1))
+})
+
+Then(/^kind が `([a-z-]+)` になる$/u, function (this: World, kind: string) {
+  assert.equal(structuredOf(this)['kind'], kind)
+})
+
+Then(/^detail に `([^`]+)` が記載される$/u, function (this: World, expected: string) {
+  assert.ok(String(structuredOf(this)['detail']).includes(expected), JSON.stringify(structuredOf(this)))
+})
+
+Then('detail に、3 件の実行の URL が記載される', function (this: World) {
+  const detail = String(structuredOf(this)['detail'])
+  for (let index = 0; index < MAX_RUNS; index += 1) assert.ok(detail.includes(runUrl(FIRST_RUN + index)), detail)
+})

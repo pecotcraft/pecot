@@ -15,6 +15,8 @@
 import { mkdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 
+import type { Browser } from 'playwright'
+
 import { readSvgPixelSize } from '../../domain/drawio/export.js'
 import { launchChromium } from '../playwright/launch.js'
 
@@ -30,13 +32,17 @@ const PRINT_STYLE = '@page{margin:0}'
 `svg` を 1 ページの PDF にして `outputPath` へ書き出す。
 出力ディレクトリの作成と書き込みは印刷の成功後に行い、失敗パスで空ディレクトリを残さない。
 */
-export async function exportPdf(svg: string, outputPath: string): Promise<void> {
+export async function exportPdf(
+  svg: string,
+  outputPath: string,
+  launch: () => Promise<Browser> = launchChromium,
+): Promise<void> {
   if (process.env['PECOTV_FORCE_PDF_FAIL'] === '1') {
     throw new Error('forced PDF failure (PECOTV_FORCE_PDF_FAIL=1)')
   }
   const size = readSvgPixelSize(svg)
 
-  const browser = await launchChromium()
+  const browser = await launch()
   let pdf: Buffer
   try {
     const page = await browser.newPage()

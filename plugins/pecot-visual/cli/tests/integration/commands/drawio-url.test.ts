@@ -77,7 +77,7 @@ function asStream(captured: CapturedStream): NodeJS.WritableStream {
 function buildDependencies(overrides: Partial<{
   readonly readFile: (filePath: string) => Promise<string>
   readonly writeFile: (filePath: string, content: string) => Promise<void>
-  readonly capturePng: (xmlString: string, outputPath: string, fonts: readonly string[]) => Promise<void>
+  readonly capturePng: (xmlString: string, outputPath: string, fonts: readonly string[]) => Promise<readonly string[]>
   readonly lintText: LintText
   readonly stdout: NodeJS.WritableStream
   readonly stderr: NodeJS.WritableStream
@@ -89,7 +89,7 @@ function buildDependencies(overrides: Partial<{
     stderr: overrides.stderr ?? asStream(makeStream()),
     readFile: overrides.readFile ?? ((filePath: string) => Promise.resolve(readFileSync(filePath, 'utf8'))),
     writeFile: overrides.writeFile ?? ((filePath: string, content: string) => fsWriteFile(filePath, content, 'utf8')),
-    capturePng: overrides.capturePng ?? (() => Promise.resolve()),
+    capturePng: overrides.capturePng ?? (() => Promise.resolve([])),
     lintText: overrides.lintText ?? defaultLintText,
     now: () => 0,
   }
@@ -226,9 +226,9 @@ function violatingDrawio(): string {
   return `<mxfile><diagram id="d" name="p"><mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/><mxCell id="n1" value="${HYPE}" vertex="1" parent="1"/></root></mxGraphModel></diagram></mxfile>`
 }
 
-type CapturePng = (xmlString: string, outputPath: string, fonts: readonly string[]) => Promise<void>
+type CapturePng = (xmlString: string, outputPath: string, fonts: readonly string[]) => Promise<readonly string[]>
 
-function pngSpy(implementation: CapturePng = () => Promise.resolve()): ReturnType<typeof vi.fn<CapturePng>> {
+function pngSpy(implementation: CapturePng = () => Promise.resolve([])): ReturnType<typeof vi.fn<CapturePng>> {
   return vi.fn<CapturePng>(implementation)
 }
 

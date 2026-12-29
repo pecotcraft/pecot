@@ -13,9 +13,12 @@ import type { ThemeFiles } from './ports.js'
 export const THEME_DECLARATION_FILE_NAME = 'pecot-theme.json'
 export const SUPPORTED_SCHEMA = 1
 
-// 誤りの文言に添える、宣言の書き方の文書（THEME.md）の節の案内。
+// プラグインを導入していないクライアントは、パスの代わりに、MCP サーバが配信するこの URI を読む。
+const THEME_GUIDE_URI = 'skill://v-slidev/references/theme-declaration.md'
+
+// 誤りの文言に添える、宣言の書き方の文書の節の案内。
 function shapeSection(guide: string): string {
-  return `the \`${THEME_DECLARATION_FILE_NAME}\` section of ${guide}`
+  return `the \`${THEME_DECLARATION_FILE_NAME}\` section of ${guide}, also served as ${THEME_GUIDE_URI}`
 }
 
 export type LintSeverity = 'error' | 'warn' | 'off'
