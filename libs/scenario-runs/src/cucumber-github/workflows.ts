@@ -470,8 +470,8 @@ function requestIndex(run: WorkflowRun): number {
 }
 
 function pecotResult(repository: string, run: WorkflowRun): Json {
-  // 動かなかった job にはログが無い
-  const jobs = jobsOfRun(gh, repository, run.id).filter(job => job.conclusion !== 'skipped')
+  // 開始しなかった job（skipped と、開始の前の cancelled）には step とログが無い
+  const jobs = jobsOfRun(gh, repository, run.id).filter(job => job.steps.length > 0)
   const log = jobs.map(job => jobLog(gh, repository, job.id)).join('\n')
   const lines = log.split('\n').map(line => /PECOT_RESULT (\{.*\})\s*$/.exec(line)?.[1]).filter(line => line !== undefined)
   const last = lines.at(-1)
