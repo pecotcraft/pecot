@@ -55,8 +55,6 @@ const MANIFEST_FILENAME = 'manifest.json'
 const EXCLUDED_PROJECT_DIRECTORY_NAMES: ReadonlySet<string> = new Set(['node_modules', 'dist', 'pptx'])
 // テーマは build 済みの部品を `dist` で配ることがあるため、`dist` を材料に含める。
 const EXCLUDED_THEME_DIRECTORY_NAMES: ReadonlySet<string> = new Set(['node_modules'])
-// `slidev build` が Slidev のプロジェクトの直下に生成するファイル
-const GENERATED_ENTRY_FILE = 'index.html'
 // スライドの本文の Markdown を置くディレクトリ（slide_page の生成先）
 const PAGES_DIRECTORY = 'pages'
 
@@ -340,7 +338,6 @@ async function collectSharedClosure(
   const project = await digestsUnder(root, '', {
     excludedDirectoryNames: EXCLUDED_PROJECT_DIRECTORY_NAMES,
     isExcluded: absolutePath => slideMarkdownPaths.has(absolutePath)
-      || absolutePath === path.join(root, GENERATED_ENTRY_FILE)
       || absolutePath.endsWith('.pptx')
       || (absolutePath.endsWith('.md') && absolutePath.startsWith(path.join(root, PAGES_DIRECTORY, path.sep))),
   })

@@ -18,6 +18,7 @@ import { createGitHubClient } from '@pecot/workflow-core/commands-shared/github-
 import { createOutput } from '@pecot/workflow-core/commands-shared/output.js'
 import type { Operation, Output } from '@pecot/workflow-core/commands-shared/output.js'
 import { parseReference } from '@pecot/workflow-core/commands-shared/pr-reference.js'
+import { serverHost } from '../infra/server-host.js'
 import { nonEmpty, readExecutionFile } from './execution-file.js'
 import REVIEW_STOPPED_TEMPLATE from '../templates/review-stopped.md?raw'
 
@@ -142,10 +143,10 @@ function renderBody(decision: Extract<FinishDecision, { action: 'write' }>, loca
   return body
 }
 
-// プロジェクトの設定を読まない。ホストは既定の github.com
+// プロジェクトの設定を読まない。ホストはワークフローの動く GitHub
 function makeDefaultClient(out: FinishOutput): GitHubClient {
   try {
-    return createGitHubClient(out, undefined)
+    return createGitHubClient(out, serverHost())
   }
   catch (error: unknown) {
     if (!(error instanceof GitHubAPIError)) throw error

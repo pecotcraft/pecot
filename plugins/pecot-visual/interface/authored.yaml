@@ -472,7 +472,7 @@ entries:
         when: '`dependencies` のテーマのキーが、テーマの名前と合っていません。'
       - kind: unknown
         when: '上のどのエラーにも当てはまらない理由で失敗しました。'
-    on_error: 'ビルドより後の手順で失敗したときは、`project_dir` の `dist` ディレクトリと `index.html` は消えたままで、PPTX は書きません。'
+    on_error: 'ビルドより後の手順で失敗したときは、ビルドの結果が `project_dir` の `pptx/dist` に残り、PPTX は書きません。'
     effects:
       - target: file
         kind: read
@@ -482,7 +482,7 @@ entries:
         what: 'PPTX を `out_path` に、差分のキャッシュを `project_dir` の `pptx/cache/` に書きます。`project_dir` の `node_modules` を張り直し、`vite.config.ts` と `start.mjs` がプラグインのものと違えば書き直します。'
       - target: file
         kind: destructive
-        what: 'ビルドの前に、`project_dir` の `dist` ディレクトリと `index.html` を消します。`out_path` に PPTX があれば、置き換えます。'
+        what: 'ビルドの前に、`project_dir` の `pptx/dist` を消し、ビルドの結果を書きます。`out_path` に PPTX があれば、置き換えます。'
       - target: process
         kind: write
         what: '`slidev build` を動かし、スライドを描くために Chromium を起動します。'

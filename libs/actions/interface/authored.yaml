@@ -4,6 +4,10 @@ prose: ja
 environment:
   - name: GITHUB_SERVER_URL
     effect: 'ワークフローが動く GitHub の URL です。`token` の input は、このホストのトークンとして使います。値が無いか URL として読めないときは、`github.com` とみなします。'
+  - name: GITHUB_API_URL
+    effect: 'GitHub の REST API の URL です。要求の送信先のホストが `GITHUB_SERVER_URL` のホストと同じときに使います。値が無いか空のときは、ホストの名前から URL を決めます。'
+  - name: GITHUB_GRAPHQL_URL
+    effect: 'GitHub の GraphQL API の URL です。使う条件と、値が無いときの扱いは、`GITHUB_API_URL` と同じです。'
   - name: GITHUB_REPOSITORY
     effect: 'ワークフローが動くリポジトリです（`owner/repo`）。番号だけの参照（`N`）は、このリポジトリの Issue か PR とみなします。'
   - name: GITHUB_RUN_ID
@@ -267,6 +271,8 @@ entries:
       format: none
     diagnostics: 'コメントを書いたときは、その URL を標準出力に出します。標準エラーに、書いたときは `created` の行を、書かなかったときは理由を添えた `skipped` の行を出します。権限を読めないときは `warning` の行を出して書きます。job が成功したときは書きません。PR のブランチでワークフローを変更したために、レビューが飛ばされたときも同じです。'
     environment:
+      - name: GITHUB_SERVER_URL
+        effect: 'PR を読み、コメントを書く GitHub のホストです。`token` も、このホストに渡します。無いか空なら `github.com` にします。'
       - name: GITHUB_RUN_ID
         effect: '目印に入れる実行の ID です。無いか空なら、目印を付けず、既にあるコメントも読みません。'
       - name: GITHUB_RUN_ATTEMPT
@@ -304,7 +310,7 @@ entries:
         kind: read
         what: '`execution-file` のファイルを読みます。'
     prerequisites:
-      - '`token` に、`github.com` の PR を読み、コメントを書けるトークンが要ります。'
+      - '`token` に、ワークフローが動く GitHub の PR を読み、コメントを書けるトークンが要ります。'
     idempotent: true
     examples:
       - arguments:

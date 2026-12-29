@@ -302,9 +302,24 @@ async function ensureProjectDirectory(projectDirectory: string): Promise<void> {
   }
 }
 
-async function cleanBuildArtifacts(projectDirectory: string): Promise<void> {
-  await rm(path.join(projectDirectory, 'dist'), { recursive: true, force: true })
-  await rm(path.join(projectDirectory, 'index.html'), { force: true })
+// Slidev のプロジェクトの直下の `dist` と `index.html` は利用者のファイルなので、ビルドの結果は中間ファイルのディレクトリに書く。
+const STAGING_DIRECTORY_NAME = 'pptx'
+const BUILD_OUTPUT_DIRECTORY = path.join(STAGING_DIRECTORY_NAME, 'dist')
+
+async function prepareStagingDirectory(projectDirectory: string): Promise<string> {
+  const stagingDirectory = path.join(projectDirectory, STAGING_DIRECTORY_NAME)
+  try {
+    await mkdir(stagingDirectory, { recursive: true })
+    await rm(path.join(projectDirectory, BUILD_OUTPUT_DIRECTORY), { recursive: true, force: true })
+  }
+  catch (error: unknown) {
+    throw new SlideConvertRuntimeError(
+      `cannot prepare the directory for intermediate files: ${stagingDirectory}: ${formatError(error)}`,
+      'merge-failed',
+      STAGING_REMEDY,
+    )
+  }
+  return stagingDirectory
 }
 
 function formatStderrTail(stderr: string): string {
@@ -379,7 +394,7 @@ export async function runSlideConvert(
   // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types
   dependencies: SlideConvertDependencies,
 ): Promise<SlideConvertResultSummary> {
-  // キャンセル済みなら、dist / index.html の削除などの前処理にも入らない。
+  // キャンセル済みなら、前回のビルドの出力の削除などの前処理にも入らない。
   throwIfCancelled(dependencies.signal)
 
   const projectAbs = path.resolve(projectDirectory)
@@ -404,7 +419,8 @@ export async function runSlideConvert(
 
   const start = dependencies.now()
 
-  await cleanBuildArtifacts(projectAbs)
+  // in-process pipeline は skipPostprocess 指定時、staging/slides/<prefix><N>.pptx だけを出力する。結合は本コマンドが行う。
+  const stagingDirectory = await prepareStagingDirectory(projectAbs)
   const cleanBuildMs = dependencies.now() - start
 
   // slidev build 子プロセスの stdout/stderr は、どちらも stderr へ中継する (stdout はデータだけ)。
@@ -413,8 +429,9 @@ export async function runSlideConvert(
     timeoutMs: number
     stdout?: NodeJS.WritableStream
     stderr?: NodeJS.WritableStream
+    outputDirectory: string
     signal?: AbortSignal
-  } = { timeoutMs: SLIDEV_BUILD_TIMEOUT_MS }
+  } = { timeoutMs: SLIDEV_BUILD_TIMEOUT_MS, outputDirectory: BUILD_OUTPUT_DIRECTORY }
   if (dependencies.signal !== undefined) buildOptions.signal = dependencies.signal
   buildOptions.stdout = dependencies.stderr
   buildOptions.stderr = dependencies.stderr
@@ -436,22 +453,6 @@ export async function runSlideConvert(
     )
   }
 
-  // in-process pipeline は skipPostprocess 指定時、staging/slides/<prefix><N>.pptx のみを出力する。
-  // Phase 2+3 は skip する。
-  // 本コマンドは TS 側で merge を行う。
-  // そのため staging ディレクトリを作って単スライド PPTX を受け取り、出力パスに書き出す。
-  const stagingDirectory = path.join(projectAbs, 'pptx')
-  try {
-    await mkdir(stagingDirectory, { recursive: true })
-  }
-  catch (error: unknown) {
-    throw new SlideConvertRuntimeError(
-      `cannot create the directory for intermediate files: ${stagingDirectory}: ${formatError(error)}`,
-      'merge-failed',
-      STAGING_REMEDY,
-    )
-  }
-
   const convertOptions: {
     presDirectory: string
     targetDirectory: string
@@ -468,7 +469,7 @@ export async function runSlideConvert(
     onStepProgress?: (completed: number, total: number) => void
   } = {
     presDirectory: projectAbs,
-    targetDirectory: path.join(projectAbs, 'dist'),
+    targetDirectory: path.join(projectAbs, BUILD_OUTPUT_DIRECTORY),
     outputDirectory: stagingDirectory,
     idleTimeoutMs: PPTX_CONVERT_IDLE_TIMEOUT_MS,
     skipPostprocess: true,
@@ -1037,9 +1038,8 @@ export function errorToReason(error: unknown): FailureReason {
   if (error instanceof SlideConvertRuntimeError) return error.reason
   // テーマの張り直しの失敗 (テーマの名前の不一致など) は、原因ごとの reason を持つ。
   if (error instanceof SlideCreateRuntimeError) return error.reason
-  // 結合と、出力先・中間ファイルのディレクトリの作成の生 Error は merge-failed へ wrap 済み。
-  // cleanBuildArtifacts の rm と、slidevRunner.build の spawn 失敗の生 Error は wrap されない。
-  // それらはここへ届き、従来どおり unknown になる。
+  // 結合と、出力先・中間ファイルのディレクトリの準備の生 Error は merge-failed へ wrap 済み。
+  // slidevRunner.build の spawn 失敗の生 Error は wrap されず、ここで unknown になる。
   // テーマの取得・宣言・指定・未参照の失敗は、theme-<reason> にする。
   return themeErrorReason(error) ?? 'unknown'
 }

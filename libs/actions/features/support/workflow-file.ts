@@ -109,7 +109,14 @@ actions/workflows/ のワークフローを、GitHub 公式の @actions/workflow
 */
 export async function readWorkflowFile(name: string): Promise<WorkflowFile> {
   // eslint-disable-next-line security/detect-non-literal-fs-filename -- actions/workflows/ の下のファイルだけを読む
-  const source: unknown = parse(readFileSync(path.join(WORKFLOWS, name), 'utf8'))
+  return await parseWorkflowFile(name, readFileSync(path.join(WORKFLOWS, name), 'utf8'))
+}
+
+/**
+ワークフローの YAML を、GitHub 公式の @actions/workflow-parser で読む
+*/
+export async function parseWorkflowFile(name: string, yaml: string): Promise<WorkflowFile> {
+  const source: unknown = parse(yaml)
   // parser は `>-` の式を畳み込む前の原文で読み、いつも真にするので、YAML を JSON の文字列に直してから渡す
   const { context, value } = parseWorkflow({ name, content: JSON.stringify(source) }, new NoOperationTraceWriter())
   const problems = context.errors.getErrors()

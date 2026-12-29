@@ -106,6 +106,29 @@ export function resolveApiUrlOverride(): string | undefined {
   return trimTrailingSlashes(raw)
 }
 
+interface ApiUrls {
+  readonly apiUrl: string
+  readonly graphqlUrl: string
+}
+
+function urlsOfHost(host: string): ApiUrls {
+  if (host === 'github.com') return { apiUrl: 'https://api.github.com', graphqlUrl: 'https://api.github.com/graphql' }
+  // /api/v3 と /api/graphql は GitHub Enterprise Server だけの形
+  if (host.endsWith('.ghe.com')) return { apiUrl: `https://api.${host}`, graphqlUrl: `https://api.${host}/graphql` }
+  return { apiUrl: `https://${host}/api/v3`, graphqlUrl: `https://${host}/api/graphql` }
+}
+
+/**
+host の API の URL。GitHub Actions の runner の環境変数は、別の GitHub にトークンを送信しないように、host が GITHUB_SERVER_URL と同じときだけ使う
+*/
+function resolveApiUrls(host: string): ApiUrls {
+  const fromHost = urlsOfHost(host)
+  if (URL.parse(process.env['GITHUB_SERVER_URL'] ?? '')?.hostname !== host) return fromHost
+  const apiUrl = trimTrailingSlashes(process.env['GITHUB_API_URL'] ?? '')
+  const graphqlUrl = trimTrailingSlashes(process.env['GITHUB_GRAPHQL_URL'] ?? '')
+  return { apiUrl: apiUrl === '' ? fromHost.apiUrl : apiUrl, graphqlUrl: graphqlUrl === '' ? fromHost.graphqlUrl : graphqlUrl }
+}
+
 export type HttpMethod = 'DELETE' | 'GET' | 'PATCH' | 'POST' | 'PUT'
 
 /**
@@ -399,7 +422,7 @@ const DEFAULT_TIMEOUT_MILLISECONDS = 30_000
 const DEFAULT_GH_TIMEOUT_MILLISECONDS = 10_000
 
 /**
-GitHub API クライアント（REST と GraphQL）。github.com と GHES に対応する。
+GitHub API クライアント（REST と GraphQL）。github.com・GHE.com・GHES に対応する。
 
 トークンの優先順位は、token の指定、config/.env、ルート .env、gh auth token の順。
 issues・pulls・projects・repos の操作は、次のメソッドを使って作る。
@@ -428,18 +451,9 @@ export class GitHubClientBase {
     this.token = options.token === undefined || options.token === '' ? this.tokenFromEnvironment(this.host) ?? '' : options.token
     this.timeoutMilliseconds = options.timeoutMilliseconds ?? DEFAULT_TIMEOUT_MILLISECONDS
     const override = resolveApiUrlOverride()
-    if (override !== undefined) {
-      this.apiUrl = override
-      this.graphqlUrl = `${override}/graphql`
-    }
-    else if (this.host === 'github.com') {
-      this.apiUrl = 'https://api.github.com'
-      this.graphqlUrl = 'https://api.github.com/graphql'
-    }
-    else {
-      this.apiUrl = `https://${this.host}/api/v3`
-      this.graphqlUrl = `https://${this.host}/api/graphql`
-    }
+    const urls = override === undefined ? resolveApiUrls(this.host.toLowerCase()) : { apiUrl: override, graphqlUrl: `${override}/graphql` }
+    this.apiUrl = urls.apiUrl
+    this.graphqlUrl = urls.graphqlUrl
   }
 
   private failAuthentication(host: string): never {

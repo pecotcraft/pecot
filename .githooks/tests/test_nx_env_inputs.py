@@ -143,6 +143,8 @@ _EXEMPT: dict[str, str] = {
     "PECOT_REVIEW_TRIGGER_PHRASE": "GITHUB_RUN_ID と同じ",
     "GITHUB_REPOSITORY": "GITHUB_RUN_ID と同じ",
     "GITHUB_SERVER_URL": "GITHUB_RUN_ID と同じ",
+    "GITHUB_API_URL": "GITHUB_RUN_ID と同じ",
+    "GITHUB_GRAPHQL_URL": "GITHUB_RUN_ID と同じ",
     "RUNNER_TEMP": "github-ops の action の pr-attach が読む。GITHUB_RUN_ID と同じく、useIsolatedEnvironment が外し、テストが自分で渡す",
     "GITHUB_WORKSPACE": "github-ops の action の workflow-doctor が読む。RUNNER_TEMP と同じく、useIsolatedEnvironment が外し、テストが自分で渡す",
     "PECOT_GITHUB_API_URL": (
