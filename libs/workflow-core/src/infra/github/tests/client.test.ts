@@ -283,6 +283,41 @@ describe('初期化の URL', () => {
     })
   })
 
+  it.each(['octocorp.ghe.com', 'OCTOCORP.GHE.COM'])('GHE.com の host（%s）は https://api.<サブドメイン>.ghe.com', async (host) => {
+    await explains('GitHub クライアントの URL のテストです。GHE.com の host の場合に、API と GraphQL の URL が、`https://api.<サブドメイン>.ghe.com` とその下の `/graphql` になることを確認します。')
+    const options = givenStepSync(`${host} の host を持つクライアントの指定がある`, (): GitHubClientOptions => ({ diagnostics: ignoredDiagnostics, host, token: 't' }))
+    const client = whenStepSync('クライアントを作る', () => new GitHubClientBase(options))
+    thenStepSync('API と GraphQL の URL が GHE.com のものになる', () => {
+      expect(client.apiUrl).toBe('https://api.octocorp.ghe.com')
+      expect(client.graphqlUrl).toBe('https://api.octocorp.ghe.com/graphql')
+    })
+  })
+
+  const RUNNER = { GITHUB_SERVER_URL: 'https://ghes.example.com', GITHUB_API_URL: 'https://runner.example.com/rest', GITHUB_GRAPHQL_URL: 'https://runner.example.com/gql' }
+  const FROM_RUNNER = { apiUrl: 'https://runner.example.com/rest', graphqlUrl: 'https://runner.example.com/gql' }
+  const FROM_HOST = { apiUrl: 'https://ghes.example.com/api/v3', graphqlUrl: 'https://ghes.example.com/api/graphql' }
+
+  it.each([
+    { name: '3 つの環境変数がある', environment: RUNNER, expected: FROM_RUNNER },
+    { name: 'URL の末尾に / がある', environment: { ...RUNNER, GITHUB_API_URL: 'https://runner.example.com/rest/', GITHUB_GRAPHQL_URL: 'https://runner.example.com/gql/' }, expected: FROM_RUNNER },
+    { name: 'GITHUB_SERVER_URL のホストが大文字になっている', environment: { ...RUNNER, GITHUB_SERVER_URL: 'https://GHES.EXAMPLE.COM' }, expected: FROM_RUNNER },
+    { name: 'GITHUB_GRAPHQL_URL が無い', environment: { ...RUNNER, GITHUB_GRAPHQL_URL: undefined }, expected: { ...FROM_RUNNER, graphqlUrl: FROM_HOST.graphqlUrl } },
+    { name: 'GITHUB_API_URL が空になっている', environment: { ...RUNNER, GITHUB_API_URL: '' }, expected: { ...FROM_RUNNER, apiUrl: FROM_HOST.apiUrl } },
+    { name: 'GITHUB_SERVER_URL が無い', environment: { ...RUNNER, GITHUB_SERVER_URL: undefined }, expected: FROM_HOST },
+    { name: 'GITHUB_SERVER_URL が URL でない', environment: { ...RUNNER, GITHUB_SERVER_URL: 'ghes.example.com' }, expected: FROM_HOST },
+    { name: 'GITHUB_SERVER_URL のホストが、クライアントの host と異なる', environment: { ...RUNNER, GITHUB_SERVER_URL: 'https://github.com' }, expected: FROM_HOST },
+  ])('runner の環境変数が次の状態の場合に、GITHUB_API_URL と GITHUB_GRAPHQL_URL を使うかを変数ごとに決める（$name）', async ({ name, environment, expected }) => {
+    await explains('GitHub クライアントの URL のテストです。`GITHUB_SERVER_URL` のホストが host と同じ場合だけ、`GITHUB_API_URL` と `GITHUB_GRAPHQL_URL` を使うことを確認します。無いか空の変数の URL は、host から作ります。')
+    const options = givenStepSync(`${name} runner で、ghes.example.com の host を持つクライアントの指定がある`, (): GitHubClientOptions => {
+      setEnvironment(environment)
+      return { diagnostics: ignoredDiagnostics, host: 'ghes.example.com', token: 't' }
+    })
+    const client = whenStepSync('クライアントを作る', () => new GitHubClientBase(options))
+    thenStepSync(`API の URL が ${expected.apiUrl}、GraphQL の URL が ${expected.graphqlUrl} になる`, () => {
+      expect({ apiUrl: client.apiUrl, graphqlUrl: client.graphqlUrl }).toEqual(expected)
+    })
+  })
+
   it.each(['127.0.0.1', 'localhost'])('PECOT_GITHUB_API_URL に %s を指定すると、host が GHE でも REST と GraphQL の URL を組み立てる', async (host) => {
     await explains('GitHub クライアントの URL のテストです。`PECOT_GITHUB_API_URL` に `localhost` などを指定した場合に、host の種類によらず、その URL が REST と GraphQL の基準になることを確認します。')
     const options = givenStepSync(`API の URL の上書きに ${host} がある状態で、GitHub Enterprise Server の host を持つクライアントの指定がある`, (): GitHubClientOptions => {

@@ -785,3 +785,17 @@ Feature: 外部インタフェース
         """
         develop_branch is not set for acme/demo: add "develop_branch" to the entry of acme/demo in repositories of <設定ファイルの絶対パス>
         """
+
+  @req-pecot-workflow-external-interface-023
+  Rule: ツールは、GHE.com のリポジトリへの要求を、`https://api.<サブドメイン>.ghe.com` に送信する
+
+    @system
+    Scenario: GHE.com の PR の URL を pr_wait に指定すると、`https://api.octocorp.ghe.com` から PR の状態を読み取る
+      Given 環境変数 `GITHUB_API_URL` の無い端末で、pecot-workflow の MCP サーバが起動している
+      And GHE.com に、CI の完了した PR `https://octocorp.ghe.com/acme/demo/pull/21` がある
+      When エージェントが、pr_wait に PR の URL を指定して呼び出す
+        """
+        {"mode": "ci", "pr_ref": "https://octocorp.ghe.com/acme/demo/pull/21", "limit_seconds": 10}
+        """
+      Then pr_wait の要求が、すべて `https://api.octocorp.ghe.com` に届く
+      And pr_wait が、CI の結果を返す

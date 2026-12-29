@@ -9,6 +9,8 @@ import { After, Given, Then, When, type World } from '@cucumber/cucumber'
 import { z } from 'zod'
 
 import { readFakeCalls, readFakeTokens } from '../../../../workflow-core/tests/_helpers/fake-executables.js'
+import { createGheRelay, requireRequestsTo } from '../../../../workflow-core/tests/_helpers/fake-github/ghe-relay.js'
+import type { GheRelay } from '../../../../workflow-core/tests/_helpers/fake-github/ghe-relay.js'
 import { startFakeGithub } from '../../../../workflow-core/tests/_helpers/fake-github/server.js'
 import type { FakeGithub, RecordedRequest, ResponseRule } from '../../../../workflow-core/tests/_helpers/fake-github/server.js'
 import { boardRules, configFiles, factsOf, findBoardScenario, recordBoardRun } from '../../support/board.js'
@@ -27,9 +29,10 @@ import {
   mergedPullRequest,
   NEEDS_ATTENTION_OPTION,
   PARENT_PULL_REQUEST,
-  PROJECT_CONFIG,
+  projectConfig,
   PULL_REQUEST,
   pullRequestsWithoutStack,
+  pullRequestWithoutStoppedComment,
   READY_OPTION,
   RENDER_BRANCH,
   RENDERED_SHA,
@@ -39,7 +42,7 @@ import {
   TASK_BRANCH,
   WAITING_ITEM,
 } from '../../support/repository-responses.js'
-import { readWorkflowFile } from '../../support/workflow-file.js'
+import { parseWorkflowFile, readWorkflowFile } from '../../support/workflow-file.js'
 import type { WorkflowFile } from '../../support/workflow-file.js'
 import { GITHUB_TOKEN, runWorkflow } from '../../support/workflow-runner.js'
 import type { ActionDouble, StepRun, WorkflowRun } from '../../support/workflow-runner.js'
@@ -54,6 +57,33 @@ const COMMIT_AFTER_COMMENT = '2026-01-01T02:00:00Z'
 const PERMISSIONS = { maintainer: 'write', reader: 'read' }
 
 const SYNC_STEP = 'Sync the board'
+
+// 自動レビューの step の後に review-finish の action を実行する、利用者のワークフロー
+const REVIEW_WORKFLOW = `
+on:
+  pull_request:
+    types: [opened]
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Review
+        id: claude
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: \${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+      - name: Finish
+        if: \${{ always() }}
+        uses: pecotcraft/pecot/actions/review-finish@main
+        with:
+          token: \${{ github.token }}
+          pr: \${{ github.event.pull_request.number }}
+          job-status: \${{ job.status }}
+          review-outcome: \${{ steps.claude.outcome }}
+          review-conclusion: \${{ steps.claude.outputs.conclusion }}
+          review-has-token: \${{ steps.claude.outputs.github_token != '' }}
+          execution-file: \${{ steps.claude.outputs.execution_file }}
+`
 
 const EVENT = z.object({ event_name: z.string(), actor: z.string(), event: z.record(z.string(), z.unknown()) })
 type Event = z.infer<typeof EVENT>
@@ -76,7 +106,10 @@ interface RunState {
   pullRequest: PullRequest
   hasBotFindings: boolean
   headCommitAt: string
+  serverUrl: string
+  runnerVariables: Record<string, string>
   github: FakeGithub | undefined
+  relay: GheRelay | undefined
   run: WorkflowRun | undefined
 }
 
@@ -101,7 +134,10 @@ function stateOf(world: World): RunState {
     pullRequest: { state: 'open', draft: false, head: REPOSITORY },
     hasBotFindings: false,
     headCommitAt: COMMIT_BEFORE_COMMENT,
+    serverUrl: 'https://github.com',
+    runnerVariables: {},
     github: undefined,
+    relay: undefined,
     run: undefined,
   }
   STATES.set(world, created)
@@ -149,6 +185,37 @@ Given(/^利用者のリポに、`([\w-]+\.yml)` と、(.+?) ?がある$/, async 
   prepare(state)
 })
 
+Given(/^GHE\.com（`(\S+)`）のリポジトリに、`([\w-]+\.yml)` と、(.+?) ?がある$/, async function (this: World, serverUrl: string, file: string, content: string) {
+  const state = stateOf(this)
+  state.serverUrl = serverUrl
+  state.workflow = await readWorkflowFile(file)
+  const prepare = REPOSITORY_CONTENTS.get(content)
+  if (prepare === undefined) throw new Error(`用意の仕方が決まっていない前提です: ${content}`)
+  prepare(state)
+})
+
+Given(/^GHE\.com のリポジトリに、`([\w-]+\.yml)` と、ホストが `(\S+)` のプロジェクトの設定がある$/, async function (this: World, file: string, host: string) {
+  const state = stateOf(this)
+  state.serverUrl = `https://${host}`
+  state.workflow = await readWorkflowFile(file)
+})
+
+Given(/^GHE\.com（`(\S+)`）のリポジトリのワークフローが、自動レビューの step の後に review-finish の action を実行する$/, async function (this: World, serverUrl: string) {
+  const state = stateOf(this)
+  state.serverUrl = serverUrl
+  state.workflow = await parseWorkflowFile('review.yml', REVIEW_WORKFLOW)
+  state.responses.push(...pullRequestWithoutStoppedComment())
+})
+
+Given(/^runner の環境変数 `(\w+)` に `(\S+)` が設定されている$/, function (this: World, name: string, value: string) {
+  const state = stateOf(this)
+  state.runnerVariables = { ...state.runnerVariables, [name]: value }
+})
+
+Given('モデルの認証の設定が無く、自動レビューの step が失敗する', function (this: World) {
+  removeModelAuthentication(stateOf(this), 'CLAUDE_CODE_OAUTH_TOKEN')
+})
+
 Given(/^利用者のリポに `([\w-]+\.yml)` があり、変数 `(\w+)` と `(\w+)` が無い$/, async function (this: World, file: string, first: string, second: string) {
   const state = stateOf(this)
   state.workflow = await readWorkflowFile(file)
@@ -167,10 +234,13 @@ Given(/^利用者のリポに `([\w-]+\.yml)` があり、secret の (\w+) に f
   state.secrets = { ...state.secrets, [secret]: ATTACH_TOKEN }
 })
 
-Given(/^secret `(\w+)` と変数 `PECOT_AGENT_ANTHROPIC_\*` は登録されていない$/, function (this: World, secret: string) {
-  const state = stateOf(this)
+function removeModelAuthentication(state: RunState, secret: string): void {
   state.secrets = Object.fromEntries(Object.entries(state.secrets).filter(([name]) => name !== secret))
   state.variables = Object.fromEntries(Object.entries(state.variables).filter(([name]) => !name.startsWith('PECOT_AGENT_ANTHROPIC_')))
+}
+
+Given(/^secret `(\w+)` と変数 `PECOT_AGENT_ANTHROPIC_\*` は登録されていない$/, function (this: World, secret: string) {
+  removeModelAuthentication(stateOf(this), secret)
 })
 
 Given('ボードに、開いている Issue と、その Issue を待つ Blocked の Issue がある', function (this: World) {
@@ -212,28 +282,33 @@ function checkoutWith(files: ReadonlyMap<string, string>): ActionDouble {
       mkdirSync(path.dirname(file), { recursive: true })
       writeFileSync(file, content)
     }
-    return {}
+    return { isSuccess: true, outputs: {} }
   }
 }
 
-const claudeCode: ActionDouble = (_inputs, { temporary }) => {
+const claudeCode: ActionDouble = (inputs, { temporary }) => {
+  const credentials = [inputs['claude_code_oauth_token'], inputs['anthropic_federation_rule_id']]
+  const isAuthenticated = credentials.some(value => value !== undefined && value !== '')
+  if (!isAuthenticated) return { isSuccess: false, outputs: { github_token: 'claude-app-token' } }
   const executionFile = path.join(temporary, 'execution.json')
   writeFileSync(executionFile, '[]\n')
-  return { conclusion: 'success', execution_file: executionFile, github_token: 'claude-app-token' }
+  return { isSuccess: true, outputs: { conclusion: 'success', execution_file: executionFile, github_token: 'claude-app-token' } }
 }
 
 const createAppToken: ActionDouble = (inputs) => {
   const isRegistered = inputs['client-id'] === APP_CLIENT_ID && inputs['private-key'] === APP_PRIVATE_KEY
   if (!isRegistered) throw new Error('create-github-app-token に、利用者の GitHub App の Client ID と秘密鍵が渡されていません')
-  return { token: APP_TOKEN }
+  return { isSuccess: true, outputs: { token: APP_TOKEN } }
 }
 
-const ACTIONS = new Map<string, ActionDouble>([
-  ['actions/checkout', checkoutWith(new Map([[PROJECT_CONFIG.path, PROJECT_CONFIG.content]]))],
-  ['actions/setup-node', () => ({})],
-  ['actions/create-github-app-token', createAppToken],
-  ['anthropics/claude-code-action', claudeCode],
-])
+function actionsWith(files: ReadonlyMap<string, string>): ReadonlyMap<string, ActionDouble> {
+  return new Map<string, ActionDouble>([
+    ['actions/checkout', checkoutWith(files)],
+    ['actions/setup-node', () => ({ isSuccess: true, outputs: {} })],
+    ['actions/create-github-app-token', createAppToken],
+    ['anthropics/claude-code-action', claudeCode],
+  ])
+}
 
 function installExecutables(state: RunState): void {
   const { pullRequest } = state
@@ -270,6 +345,13 @@ function withInputs(workflow: WorkflowFile, inputs: Readonly<Record<string, stri
   return { ...workflow, jobs }
 }
 
+// GHE.com のリポジトリの action は、製品が決めた URL に要求を送信する。その要求を、テストダブルに転送する
+function githubEnvironment(state: RunState, github: FakeGithub): Readonly<Record<string, string>> {
+  if (state.serverUrl === 'https://github.com') return { PECOT_GITHUB_API_URL: github.url }
+  state.relay = createGheRelay(github.url, state.root)
+  return { ...state.runnerVariables, NODE_OPTIONS: state.relay.nodeOptions }
+}
+
 async function execute(state: RunState, workflow: WorkflowFile, event: Event, responses: readonly ResponseRule[], actions: ReadonlyMap<string, ActionDouble>): Promise<FakeGithub> {
   const github = await startFakeGithub(responses)
   state.github = github
@@ -283,7 +365,8 @@ async function execute(state: RunState, workflow: WorkflowFile, event: Event, re
     secrets: state.secrets,
     actions,
     bin: state.bin,
-    githubUrl: github.url,
+    serverUrl: state.serverUrl,
+    githubEnvironment: githubEnvironment(state, github),
     root: state.root,
   })
   return github
@@ -291,8 +374,7 @@ async function execute(state: RunState, workflow: WorkflowFile, event: Event, re
 
 // Scenario のボードの状態から応答を作成して実行し、action の書き込みをボードの状態に反映する
 async function runOnBoard(state: RunState, board: BoardScenario, workflow: WorkflowFile, event: Event): Promise<void> {
-  const actions = new Map([...ACTIONS, ['actions/checkout', checkoutWith(configFiles(board))]])
-  const github = await execute(state, withInputs(workflow, board.with), event, boardRules(board), actions)
+  const github = await execute(state, withInputs(workflow, board.with), event, boardRules(board), actionsWith(configFiles(board)))
   const step = state.run?.jobs.flatMap(job => job.steps).find(each => each.name === SYNC_STEP)
   recordBoardRun(board, github.requests(), step?.outcome ?? 'skipped', step?.log ?? '')
 }
@@ -306,7 +388,8 @@ async function run(world: World, input: string): Promise<void> {
   const event = EVENT.parse(JSON.parse(input))
   installExecutables(state)
   if (board === undefined) {
-    await execute(state, workflow, event, [...state.responses, ...boardResponses(state, event)], ACTIONS)
+    const config = projectConfig(new URL(state.serverUrl).hostname)
+    await execute(state, workflow, event, [...state.responses, ...boardResponses(state, event)], actionsWith(new Map([[config.path, config.content]])))
   }
   else {
     for (let earlier = 0; earlier < board.earlierRuns; earlier += 1) {
@@ -323,6 +406,10 @@ async function run(world: World, input: string): Promise<void> {
 }
 
 When(/^(?:利用者|スキル|書き込みの権限を持つ人|読み取りの権限だけを持つ collaborator )が、.+(?<!た)$/, async function (this: World, input: string) {
+  await run(this, input)
+})
+
+When('開発者が PR を作成する', async function (this: World, input: string) {
   await run(this, input)
 })
 
@@ -441,6 +528,29 @@ Then('{word} の job だけが実行される', function (this: World, job: stri
 Then('渡した名前のブランチが作成され、Issue に紐づく', function (this: World) {
   requireSuccess(this)
   expectEqual('ブランチを作成する要求', mutations(this, 'CreateLinkedBranch'), [{ input: { issueId: 'I_12', oid: HEAD_SHA, name: TASK_BRANCH } }])
+})
+
+const SENT_LINK = z.object({ input: z.object({ issueId: z.string(), name: z.string() }) })
+
+Then('指定した名前のブランチが作成される', function (this: World) {
+  requireSuccess(this)
+  expectEqual('作成されたブランチの名前', mutations(this, 'CreateLinkedBranch').map(sent => SENT_LINK.parse(sent).input.name), [TASK_BRANCH])
+})
+
+Then('作成されたブランチが、Issue に紐づく', function (this: World) {
+  expectEqual('ブランチを紐づけた Issue', mutations(this, 'CreateLinkedBranch').map(sent => SENT_LINK.parse(sent).input.issueId), ['I_12'])
+})
+
+Then(/^見出しが `(.+)` で始まるコメントが、GHE\.com の PR に投稿される$/, function (this: World, heading: string) {
+  const sent = bodyOf(restRequest(this, 'POST', `/repos/${REPOSITORY}/issues/${String(PULL_REQUEST)}/comments`))
+  const { body } = z.object({ body: z.string() }).safeParse(sent).data ?? { body: '' }
+  if (!body.startsWith(`## ${heading}`)) throw new Error(`見出しが ${heading} で始まるコメントが投稿されていません: ${JSON.stringify(sent)} / ${stepLogs(this).join(' / ')}`)
+})
+
+Then(/^[\w-]+ の action の(?: (REST|GraphQL) API の)?要求が、すべて `(\S+)` に届く$/, function (this: World, api: string | null, url: string) {
+  const { relay } = stateOf(this)
+  if (relay === undefined) throw new Error('GHE.com のリポジトリのワークフローを、まだ実行していません')
+  requireRequestsTo(url, relay.urls(), api === 'REST' ? 'rest' : (api === 'GraphQL' ? 'graphql' : 'all'))
 })
 
 Then('結果の `ok` が true になり、作成されたブランチの名前が入る', function (this: World) {

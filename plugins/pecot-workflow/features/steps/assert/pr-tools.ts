@@ -15,10 +15,13 @@ import { serveStdio } from '@modelcontextprotocol/server/stdio'
 import { z } from 'zod'
 
 import { getEnvironmentVariableName } from '../../../../../libs/workflow-core/src/infra/github/auth.js'
+import { createGheRelay, GHE_HOST, requireRequestsTo } from '../../../../../libs/workflow-core/tests/_helpers/fake-github/ghe-relay.js'
+import type { GheRelay } from '../../../../../libs/workflow-core/tests/_helpers/fake-github/ghe-relay.js'
 import { startFakeGithub } from '../../../../../libs/workflow-core/tests/_helpers/fake-github/server.js'
 import type { FakeGithub, ResponseRule } from '../../../../../libs/workflow-core/tests/_helpers/fake-github/server.js'
 import { TOOLS } from '../../../cli/src/commands/registry.js'
 import { createMcpServer } from '../../../cli/src/mcp/server.js'
+import { fakeGit } from './common-tools-world.js'
 
 const MINUTE = 60 * 1000
 const HEAD_SHA = '1111111111111111111111111111111111111111'
@@ -34,7 +37,9 @@ interface PrToolsState {
   rules: ResponseRule[]
   declaresTasks: boolean
   hidesGh: boolean
+  isGhe: boolean
   github: FakeGithub | undefined
+  relay: GheRelay | undefined
   result: Result | undefined
   outcome: CallToolOutcome | undefined
   tasks: TasksClientExtension | undefined
@@ -50,7 +55,7 @@ const STATES = new WeakMap<World, PrToolsState>()
 function stateOf(world: World): PrToolsState {
   const found = STATES.get(world)
   if (found !== undefined) return found
-  const created: PrToolsState = { rules: [], declaresTasks: false, hidesGh: false, github: undefined, result: undefined, outcome: undefined, tasks: undefined, clone: undefined, temporary: [], closers: [], restore: undefined }
+  const created: PrToolsState = { rules: [], declaresTasks: false, hidesGh: false, isGhe: false, github: undefined, relay: undefined, result: undefined, outcome: undefined, tasks: undefined, clone: undefined, temporary: [], closers: [], restore: undefined }
   STATES.set(world, created)
   return created
 }
@@ -122,6 +127,20 @@ function definedEnvironment(): Record<string, string> {
   return Object.fromEntries(Object.entries(process.env).flatMap(([name, value]) => value === undefined ? [] : [[name, value]]))
 }
 
+// GITHUB_API_URL の無い端末のサーバ。GHE.com への要求を、GitHub のテストダブルに転送する
+async function connectOnTerminal(world: World, client: Client): Promise<void> {
+  const state = stateOf(world)
+  state.github = await startFakeGithub(state.rules)
+  const directory = temporaryDirectory(state, 'pecot-pr-tools-ghe-')
+  state.relay = createGheRelay(state.github.url, directory)
+  const inherited = Object.entries(definedEnvironment()).filter(([name]) => !['PECOT_GITHUB_API_URL', 'GITHUB_API_URL', 'GITHUB_GRAPHQL_URL', 'GITHUB_SERVER_URL'].includes(name))
+  const environment = { ...Object.fromEntries(inherited), [getEnvironmentVariableName(GHE_HOST)]: 'ghe_faketoken', PATH: fakeGit(world, directory), NODE_OPTIONS: state.relay.nodeOptions }
+  state.closers.push(async () => {
+    await client.close()
+  })
+  await client.connect(new StdioClientTransport({ command: process.execPath, args: [BUILT_SERVER], env: environment, cwd: directory, stderr: 'inherit' }))
+}
+
 // GitHub のテストダブルを使う Scenario は同じプロセスのサーバに、テスト環境に書き込む Scenario は build したサーバの子プロセスにつなぐ。
 // Cucumber の worker は process.chdir() を使えないので、directory を渡すツールは子プロセスで動かす
 async function connect(state: PrToolsState, client: Client, directory: string | undefined): Promise<void> {
@@ -143,13 +162,13 @@ async function connect(state: PrToolsState, client: Client, directory: string | 
 
 async function callTool(world: World, name: string, input: string): Promise<void> {
   const state = stateOf(world)
-  if (state.rules.length > 0) await useFakeGithub(state)
+  if (state.rules.length > 0 && !state.isGhe) await useFakeGithub(state)
   const arguments_ = expand(input)
   const { directory } = arguments_
   if (typeof directory === 'string') state.clone = { directory, snapshot: snapshotOf(directory) }
   const tasks = state.declaresTasks ? new TasksClientExtension() : undefined
   const client = new Client({ name: 'test-client', version: '0.0.0' }, { ...tasks !== undefined && { extensions: [tasks] }, versionNegotiation: { mode: { pin: '2026-07-28' } } })
-  await connect(state, client, typeof directory === 'string' ? directory : undefined)
+  await (state.isGhe ? connectOnTerminal(world, client) : connect(state, client, typeof directory === 'string' ? directory : undefined))
   if (tasks === undefined) {
     const raw = await client.callTool({ name, arguments: arguments_ }, { timeout: 20 * MINUTE })
     world.attach(JSON.stringify(raw, undefined, 2), { mediaType: 'application/json', fileName: `${name} の結果` })
@@ -184,12 +203,35 @@ Given('環境変数に GitHub のトークンがあり、gh が導入されて�
   stateOf(this).hidesGh = true
 })
 
+Given('環境変数 `GITHUB_API_URL` の無い端末で、pecot-workflow の MCP サーバが起動している', function (this: World) {
+  stateOf(this).isGhe = true
+})
+
+Given(/^GHE\.com に、CI の完了した PR `https:\/\/octocorp\.ghe\.com\/([\w.-]+\/[\w.-]+)\/pull\/(\d+)` がある$/u, function (this: World, repository: string, number: string) {
+  stateOf(this).rules.push(...pullRequestRules(`${repository}#${number}`, [PASSED]))
+})
+
 Given('クライアントが MCP の tasks への対応を宣言している', function (this: World) {
   stateOf(this).declaresTasks = true
 })
 
 When(/^エージェントが `(pr_wait|pr_attachment_render|pr_attachment_create)` を次の入力で呼び出す$/u, { timeout: 25 * MINUTE }, async function (this: World, name: string, input: string) {
   await callTool(this, name, input)
+})
+
+When('エージェントが、pr_wait に PR の URL を指定して呼び出す', { timeout: MINUTE }, async function (this: World, input: string) {
+  await callTool(this, 'pr_wait', input)
+})
+
+Then(/^pr_wait の要求が、すべて `(\S+)` に届く$/u, function (this: World, url: string) {
+  const { relay } = stateOf(this)
+  if (relay === undefined) throw new Error('pr_wait をまだ呼び出していません')
+  requireRequestsTo(url, relay.urls(), 'all')
+})
+
+Then('pr_wait が、CI の結果を返す', function (this: World) {
+  const outcome = resultOf(this).structuredContent?.outcome
+  if (outcome !== 'CI_PASSED') throw new Error(`CI の結果が返っていない: ${JSON.stringify(stateOf(this).result)}`)
 })
 
 Then(/^結果の `outcome` が `([A-Z_]+)` になる$/u, function (this: World, expected: string) {
