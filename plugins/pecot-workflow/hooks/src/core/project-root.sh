@@ -1,6 +1,5 @@
 #!/bin/bash
-# hooks の基準（CLAUDE_PROJECT_DIR）を、hook 入力の cwd の git toplevel に揃える。
-# Bash ツールで別の worktree に cd した後も、CLI と同じ `.pecot/state` を読むため。
+# hook 入力の cwd から、対象の Git リポジトリを決める。1 つに決まれば CLAUDE_PROJECT_DIR も、そのリポジトリのルートにする。
 # エントリは関数呼び出しを書けない（check-entry-point-logic.sh）ため、source 時に解決まで行う。Usage: source "$SCRIPT_DIR/src/core/project-root.sh" "$INPUT"
 
 _PECOT_PROJECT_ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -14,17 +13,32 @@ _pecot_git_toplevel() {
         git -C "$dir" rev-parse --show-toplevel 2>/dev/null
 }
 
-# 解決順は PECOT_HOOK_CWD → CLAUDE_PROJECT_DIR → pwd。どれも git 外なら CLAUDE_PROJECT_DIR を変えない。
+# 直下の Git リポジトリのルートを、名前の順に 1 行ずつ出力する。条件は cli/src/mcp/session-directory.ts の repositoryCandidates と同じ
+_pecot_child_repositories() {
+    local child toplevel
+    for child in "${1%/}"/*/; do
+        child="${child%/}"
+        [ -e "${child}/.git" ] && [ ! -L "$child" ] || continue
+        toplevel=$(_pecot_git_toplevel "$child") || continue
+        [ "$toplevel" = "$(cd "$child" && pwd -P)" ] && printf '%s\n' "$toplevel"
+    done
+}
+
+# 対象のリポジトリを、1 行に 1 つずつ PECOT_PROJECT_ROOTS に export する。対象が無ければ空にする
 pecot_export_project_root() {
     local candidate toplevel
     for candidate in "${PECOT_HOOK_CWD:-}" "${CLAUDE_PROJECT_DIR:-}" "$PWD"; do
         toplevel=$(_pecot_git_toplevel "$candidate") || continue
         if [ -n "$toplevel" ]; then
-            export CLAUDE_PROJECT_DIR="$toplevel"
+            export CLAUDE_PROJECT_DIR="$toplevel" PECOT_PROJECT_ROOTS="$toplevel"
             return 0
         fi
     done
-    return 0
+    for candidate in "${CLAUDE_PROJECT_DIR:-}" "${PECOT_HOOK_CWD:-}" "$PWD"; do
+        [ -z "$candidate" ] || break
+    done
+    PECOT_PROJECT_ROOTS=$(_pecot_child_repositories "$candidate")
+    export PECOT_PROJECT_ROOTS
 }
 
 pecot_hook_input_load "${1:-}"

@@ -14,7 +14,7 @@ import type { Sandbox } from '../../../cli/tests/parity/setup.js'
 
 const JQ = path.resolve(import.meta.dirname, '../doubles/jq.mjs')
 
-interface Doubles {
+export interface Doubles {
   readonly root: string
   readonly bin: string
   readonly git: FakeGit

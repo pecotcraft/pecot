@@ -22,11 +22,11 @@ import {
 } from '../state.js'
 
 describe('フラグ名', () => {
-  it('セッション名のフラグのファイル名は、hooks が読み書きする .pecot-session-title と一致する', async () => {
-    await explains('セッション名のフラグのファイル名のテストです。定数 `FLAG_PECOT_SESSION_TITLE` が、hooks の読み書きするファイル名 `.pecot-session-title` と一致することを確認します。')
-    const name = givenStepSync('hooks の読み書きするファイル名 .pecot-session-title がある', () => '.pecot-session-title')
+  it('セッション名のフラグのファイル名は、session start が書く .pecot-session-title になる', async () => {
+    await explains('セッション名のフラグのファイル名のテストです。定数 `FLAG_PECOT_SESSION_TITLE` が、`.pecot-session-title` であることを確認します。')
+    const name = givenStepSync('期待するファイル名 .pecot-session-title がある', () => '.pecot-session-title')
     const flag = whenStepSync('セッション名のフラグのファイル名を読む', () => FLAG_PECOT_SESSION_TITLE)
-    thenStepSync('hooks の読み書きするファイル名と一致する', () => {
+    thenStepSync('期待するファイル名と一致する', () => {
       expect([flag]).toEqual([name])
     })
   })

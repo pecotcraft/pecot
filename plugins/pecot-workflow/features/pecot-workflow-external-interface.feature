@@ -131,7 +131,7 @@ Feature: 外部インタフェース
       Then isError が true で、kind が git-unresolved になる
       And detail が `directory <指定したパス> is not in a Git repository` になる
 
-  @req-pecot-workflow-external-interface-023
+  @req-pecot-workflow-external-interface-024
   Rule: ツールは、もしセッションのディレクトリから対象の Git リポジトリを決定できないなら、directory を指定する方法を返す
 
     @system-integration
@@ -561,7 +561,7 @@ Feature: 外部インタフェース
         """
       Then 2 回の呼び出しが作成した設定ファイルの内容が一致する
   @req-pecot-workflow-external-interface-012
-  Rule: フックは、対象のリポジトリを、入力の cwd、CLAUDE_PROJECT_DIR、カレントディレクトリの順序で決定する
+  Rule: どのフックも、対象のリポジトリを、入力の cwd、CLAUDE_PROJECT_DIR、カレントディレクトリの順序で決定する
 
     @system-integration
     Scenario: 入力の cwd がリポジトリのサブディレクトリだと、リポジトリのルートを対象にする
@@ -607,14 +607,14 @@ Feature: 外部インタフェース
       Then どちらのディレクトリにも `.pecot/.gitignore` が作成されない
 
     @system-integration
-    Scenario: どのディレクトリも Git リポジトリでないと、CLAUDE_PROJECT_DIR のディレクトリを対象にする
-      Given 入力の cwd とカレントディレクトリが Git リポジトリの外にある
-      Given `CLAUDE_PROJECT_DIR` が Git リポジトリでなく、`.pecot` のディレクトリのあるディレクトリを指している
-      When Claude Code が SessionStart のフックを起動する
+    Scenario: どのディレクトリと直下にも Git リポジトリが無いと、CLAUDE_PROJECT_DIR のディレクトリに何も作成しない
+      Given 入力の cwd・`CLAUDE_PROJECT_DIR`・カレントディレクトリが、Git リポジトリの外にある
+      Given `CLAUDE_PROJECT_DIR` のディレクトリの直下に、Git リポジトリが無く、`.pecot` のディレクトリがある
+      When Claude Code がセッションを開始する
         """
         {"hook_event_name": "SessionStart", "source": "startup", "cwd": "<入力の cwd>"}
         """
-      Then `CLAUDE_PROJECT_DIR` のディレクトリに `.pecot/.gitignore` が作成される
+      Then `CLAUDE_PROJECT_DIR` のディレクトリに `.pecot/.gitignore` が作成されない
 
     @system-integration
     Scenario: GIT_DIR がほかのリポジトリを指していても、入力の cwd のリポジトリを対象にする
@@ -637,83 +637,18 @@ Feature: 外部インタフェース
         """
       Then セッションのリポジトリのルートに `.pecot/.gitignore` が作成される
 
-  @req-pecot-workflow-external-interface-013
-  Rule: SessionStart のフックは、git-sync が有効なら、git pull を実行する
+  @req-pecot-workflow-external-interface-023
+  Rule: どのフックも、もし対象のリポジトリを決定できないなら、セッションを開始したディレクトリの直下のすべての Git リポジトリを対象にする
 
     @system-integration
-    Scenario: 未コミットの変更が存在しないと、git pull を実行し、同期したブランチ名を Claude Code に返す
-      Given リポジトリの hooks の設定で、`git-sync` が true に設定されている
-      Given リポジトリのブランチ `main` に未コミットの変更が無く、remote の `main` に新しいコミットがある
-      When Claude Code がセッションの開始で SessionStart のフックを起動する
+    Scenario: 直下に 2 つのリポジトリがあるディレクトリで開始すると、両方のリポジトリに `.pecot/.gitignore` を作成する
+      Given ディレクトリ `/home/user` は Git リポジトリでなく、直下にリポジトリ `app` と `docs` がある
+      Given `app` と `docs` に `.pecot` のディレクトリがあり、`.pecot/.gitignore` が無い
+      When Claude Code が `/home/user` でセッションを開始する
         """
-        {"hook_event_name": "SessionStart", "source": "startup", "cwd": "<リポジトリ>"}
+        {"hook_event_name": "SessionStart", "source": "startup", "cwd": "/home/user"}
         """
-      Then ローカルの `main` の先頭が remote の `main` の先頭のコミットになる
-      Then フックの出力の additionalContext が `synced the branch with the remote (branch: main)` を含む
-
-    @system-integration
-    Scenario: 未コミットの変更が存在すると、git pull を実行しない
-      Given リポジトリの hooks の設定で、`git-sync` が true に設定されている
-      Given remote の `main` に新しいコミットがあり、git が追跡しているファイルに未コミットの変更がある
-      When Claude Code がセッションの開始で SessionStart のフックを起動する
-        """
-        {"hook_event_name": "SessionStart", "source": "startup", "cwd": "<リポジトリ>"}
-        """
-      Then ローカルの `main` の先頭のコミットが変化しない
-      Then フックの出力が `synced the branch with the remote` を含まない
-
-    @system-integration
-    Scenario: remote に接続できないと、失敗の理由を標準エラーに出力し、終了コード 0 で終了する
-      Given リポジトリの hooks の設定で、`git-sync` が true に設定されている
-      Given `origin` の URL が存在しないリポジトリを指している
-      When Claude Code がセッションの開始で SessionStart のフックを起動する
-        """
-        {"hook_event_name": "SessionStart", "source": "startup", "cwd": "<リポジトリ>"}
-        """
-      Then フックが git の失敗の理由を標準エラーに出力し、終了コード 0 で終了する
-      Then フックの出力が `synced the branch with the remote` を含まない
-
-    @system-integration
-    Scenario: git-sync を設定していないと、git pull を実行しない
-      Given リポジトリに、hooks の設定ファイルが無い
-      Given remote の `main` に新しいコミットがある
-      When Claude Code がセッションの開始で SessionStart のフックを起動する
-        """
-        {"hook_event_name": "SessionStart", "source": "startup", "cwd": "<リポジトリ>"}
-        """
-      Then ローカルの `main` の先頭のコミットが変化しない
-
-    @system-integration
-    Scenario: コンパクションの後の SessionStart では、git pull を実行しない
-      Given リポジトリの hooks の設定で、`git-sync` が true に設定されている
-      Given remote の `main` に新しいコミットがある
-      When Claude Code が入力の source を `compact` にして SessionStart のフックを起動する
-        """
-        {"hook_event_name": "SessionStart", "source": "compact", "cwd": "<リポジトリ>"}
-        """
-      Then ローカルの `main` の先頭のコミットが変化しない
-
-    @system
-    Scenario: 作業中のブランチ feat/demo/12 で起動すると、git pull を 1 回実行し、そのブランチ名を Claude Code に返す
-      Given リポジトリの hooks の設定で、`git-sync` が true に設定されている
-      Given ブランチ `feat/demo/12` をチェックアウトしていて、未コミットの変更が無い
-      When Claude Code がセッションの開始で SessionStart のフックを起動する
-        """
-        {"hook_event_name": "SessionStart", "source": "startup", "cwd": "<リポジトリ>"}
-        """
-      Then `git pull` が 1 回実行される
-      Then フックの出力の additionalContext が `synced the branch with the remote (branch: feat/demo/12)` を含む
-
-    @system
-    Scenario: ステージした変更だけがあると、git pull を実行しない
-      Given リポジトリの hooks の設定で、`git-sync` が true に設定されている
-      Given ステージした変更があり、ステージしていない変更は無い
-      When Claude Code がセッションの開始で SessionStart のフックを起動する
-        """
-        {"hook_event_name": "SessionStart", "source": "startup", "cwd": "<リポジトリ>"}
-        """
-      Then `git pull` が実行されない
-      Then フックの出力が `synced the branch with the remote` を含まない
+      Then `app` と `docs` に、`.pecot/.gitignore` が作成される
 
   @req-pecot-workflow-external-interface-014
   Rule: ツールは、GitHub の情報を、GitHub の API に接続せず、reads で指定された公式の MCP の読み取りの結果から読み取る

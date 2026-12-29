@@ -7,12 +7,9 @@ import process from 'node:process'
 const HOOK_INPUT = `def s: if type == "string" then . else "" end;
   (.tool_input | if type == "object" then . else {} end) as $ti
   | [ (.hook_event_name | s), (.tool_name | s), ($ti.command | s), (.cwd | s),
-      (.session_id | s), (.transcript_path | s),
-      ($ti.planFilePath | s), ($ti.skill | s),
-      (.source | s), (.session_title | s) ]
+      ($ti.skill | s), (.source | s), (.scratchpad_dir | s) ]
   | @sh`
 const HOOKS_CONFIG = 'if type == "object" then to_entries[] | [.key, (.value | if type == "string" then . else tojson end)] | @tsv else error("not an object") end'
-const SESSION_TITLE = '{ "hookSpecificOutput": { "hookEventName": $ev, "sessionTitle": $title } }'
 
 const VARIABLE_OPTIONS = new Set(['--arg', '--argjson'])
 const [problems = '', ...parameters] = process.argv.slice(2)
@@ -32,7 +29,7 @@ const field = (value, key) => new Map(Object.entries(value ?? {})).get(key)
 
 function hookInput(input) {
   const tool = input.tool_input ?? {}
-  const values = [input.hook_event_name, input.tool_name, tool.command, input.cwd, input.session_id, input.transcript_path, tool.planFilePath, tool.skill, input.source, input.session_title]
+  const values = [input.hook_event_name, input.tool_name, tool.command, input.cwd, tool.skill, input.source, input.scratchpad_dir]
   return values.map(value => shellQuote(text(value))).join(' ')
 }
 
@@ -52,7 +49,6 @@ function evaluate(filter, input) {
   if (filter === 'length') return [Object.keys(input).length]
   if (filter === oneLine(HOOK_INPUT)) return [hookInput(input)]
   if (filter === HOOKS_CONFIG) return Object.entries(input).map(([key, value]) => `${key}\t${typeof value === 'string' ? value : JSON.stringify(value)}`)
-  if (filter === SESSION_TITLE) return [{ hookSpecificOutput: { hookEventName: variables.get('ev'), sessionTitle: variables.get('title') } }]
   return
 }
 

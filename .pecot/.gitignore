@@ -2,6 +2,7 @@
 *
 !/config/
 /config/*
+!/config/hooks-config.json
 !/config/projects/
 /config/projects/*
 !/config/projects/*.json

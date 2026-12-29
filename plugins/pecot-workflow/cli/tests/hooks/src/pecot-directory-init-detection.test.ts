@@ -2,13 +2,14 @@
 // pecot-dir-init 起動の検知レイヤのテスト。
 // user-prompt-submit.sh と pre-tool-use-skill.sh が `/pecot:` プレフィックスを正しく検知するかを確かめる。
 // 判定は、.pecot ディレクトリを生成するか（= init 発火）で行う。どちらのエントリも、副作用は .pecot の生成だけなので実体を実行する。
-import { mkdirSync, readFileSync, statSync, existsSync } from 'node:fs'
+import { readFileSync, statSync, existsSync } from 'node:fs'
 import path from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
 import { createHookCase } from '../_helpers/environment.js'
 import type { HookCase } from '../_helpers/environment.js'
+import { gitRepository } from '../_helpers/git.js'
 import { hooksDirectory, pluginRoot } from '../_helpers/paths.js'
 import { runScript } from '../_helpers/run.js'
 import { extractReferences, resolveDirectoryVariables } from '../_helpers/script-references.js'
@@ -44,8 +45,7 @@ interface DetectionEnvironment {
 
 // CLAUDE_PROJECT_DIR / PLUGIN 環境変数を設定する。
 function setUpDetection(hookCase: HookCase): DetectionEnvironment {
-  const project = path.join(hookCase.temporaryPath, 'project')
-  mkdirSync(project, { recursive: true })
+  const project = gitRepository(hookCase, 'project')
   hookCase.setEnv('CLAUDE_PROJECT_DIR', project)
   hookCase.setEnv('CLAUDE_PLUGIN_ROOT', pluginRoot)
   hookCase.setEnv('PLUGIN_HOOKS', hooksDirectory)
