@@ -21,7 +21,8 @@ import { startFakeGithub } from '../../../../../libs/workflow-core/tests/_helper
 import type { FakeGithub, ResponseRule } from '../../../../../libs/workflow-core/tests/_helpers/fake-github/server.js'
 import { TOOLS } from '../../../cli/src/commands/registry.js'
 import { createMcpServer } from '../../../cli/src/mcp/server.js'
-import { fakeGit } from './common-tools-world.js'
+import { fakeGit, RESULT as COMMON_RESULT, stateOf as commonStateOf } from './common-tools-world.js'
+import { callWithOpsRuns, hasOpsRuns } from './ops-runs.js'
 
 const MINUTE = 60 * 1000
 const HEAD_SHA = '1111111111111111111111111111111111111111'
@@ -173,6 +174,7 @@ async function callTool(world: World, name: string, input: string): Promise<void
     const raw = await client.callTool({ name, arguments: arguments_ }, { timeout: 20 * MINUTE })
     world.attach(JSON.stringify(raw, undefined, 2), { mediaType: 'application/json', fileName: `${name} の結果` })
     state.result = RESULT.parse(raw)
+    commonStateOf(world).results.push(COMMON_RESULT.parse(raw))
     return
   }
   state.tasks = tasks
@@ -216,7 +218,7 @@ Given('クライアントが MCP の tasks への対応を宣言している', f
 })
 
 When(/^エージェントが `(pr_wait|pr_attachment_render|pr_attachment_create)` を次の入力で呼び出す$/u, { timeout: 25 * MINUTE }, async function (this: World, name: string, input: string) {
-  await callTool(this, name, input)
+  await (hasOpsRuns(this) ? callWithOpsRuns(this, name, input) : callTool(this, name, input))
 })
 
 When('エージェントが、pr_wait に PR の URL を指定して呼び出す', { timeout: MINUTE }, async function (this: World, input: string) {

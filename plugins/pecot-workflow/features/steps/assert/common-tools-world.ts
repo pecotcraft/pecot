@@ -24,7 +24,7 @@ export const CONFIG_FILE = `${PROJECTS}/${CONFIG_NAME}.json`
 
 const VALUES = z.record(z.string(), z.unknown())
 const TEXT = z.looseObject({ type: z.string(), text: z.string().optional() })
-const RESULT = z.looseObject({ isError: z.boolean().optional(), content: z.array(TEXT), structuredContent: VALUES })
+export const RESULT = z.looseObject({ isError: z.boolean().optional(), content: z.array(TEXT), structuredContent: VALUES })
 
 export type Result = z.infer<typeof RESULT>
 
