@@ -6,7 +6,7 @@ import path from 'node:path'
 import { Given, Then, When } from '@cucumber/cucumber'
 
 import type { HookWorld } from './world.ts'
-import { createRepository, git, REPOSITORY, runHook, stage, write } from './world.ts'
+import { createRepository, git, pushWithHook, REPOSITORY, runHook, stage, write } from './world.ts'
 
 Given(/^開発者が、ルート直下に `([^`]+)` を追加している$/, function (this: HookWorld, file: string) {
   stage(this, file, '#!/bin/sh\n')
@@ -74,9 +74,7 @@ for (const step of COMMITS) {
 }
 
 When('開発者が `git push` を実行する', function (this: HookWorld, command: string) {
-  // git が pre-push の hook の標準入力に渡す、push する ref の行
-  const head = git(this, ['rev-parse', 'HEAD'])
-  runHook(this, command, `refs/heads/topic ${head} refs/heads/topic ${'0'.repeat(40)}\n`)
+  pushWithHook(this, command)
 })
 
 for (const step of ['commit が中止される', 'push が中止される']) {

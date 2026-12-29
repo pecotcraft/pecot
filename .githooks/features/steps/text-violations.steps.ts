@@ -40,6 +40,20 @@ Given(literal('`docs/guide.md` に、助詞「も」を 2 回使用した文が�
   this.subject = `${file}:3`
 })
 
+// ファイルの 2 行目に、違反の文を記載する
+const PLACES = new Map([
+  ['コメント', `export {}\n// ${DOUBLED}\n`],
+  ['値', `name: sample\ndescription: ${DOUBLED}\n`],
+])
+
+Given(/^`([^`]+)` の(コメント|値)に、助詞「も」を 2 回使用した文がある$/, function (this: HookWorld, file: string, place: string) {
+  const isCommitted = git(this, ['ls-tree', '--name-only', 'HEAD', file]) !== ''
+  stage(this, file, PLACES.get(place) ?? '')
+  if (isCommitted) git(this, ['commit', '-q', '--amend', '--no-edit'])
+  linkTextRules(this)
+  this.subject = `${file}:2`
+})
+
 Then('違反の行の番号と桁の番号と、規則の名前 `no-doubled-joshi` が表示される', function (this: HookWorld) {
   const place = /^(\S+:\d+):\d+ no-doubled-joshi /m.exec(this.output)?.[1] ?? ''
   assert.ok(this.subject !== '' && place.endsWith(this.subject), this.output)
