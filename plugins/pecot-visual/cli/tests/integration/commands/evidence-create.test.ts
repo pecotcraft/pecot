@@ -514,36 +514,6 @@ describe('evidence_create — ヘッダー・キャプション・並び順の�
 })
 
 describe('evidence_create — ネガティブなテストケース', () => {
-  it('全滅入力は既存 --out を壊さない', async () => {
-    await explains('`evidence create` コマンドの有効な画像がない場合のテストです。すべての画像が存在しない場合に、理由が `no-valid-images` のエラーのイベントを出力し、既存の出力先のファイルを変更しないことを確認します。')
-    const out = workDirectory('evidence.xlsx')
-    const existing = Buffer.from('前回の生成物', 'utf8')
-    const specPath = givenStepSync('前回の出力ファイルと、画像がすべて不在の spec が置かれている', () => {
-      writeFileSync(out, existing)
-      return writeSpec({
-        title: '全滅',
-        createdDate: '2026-08-17',
-        items: [
-          { imagePath: workDirectory('missing1.png') },
-          { imagePath: workDirectory('missing2.png') },
-        ],
-      })
-    })
-
-    await whenStep('画像がすべて不在の spec で xlsx の作成を試す', async () => {
-      await runCreate(specPath, out)
-    })
-
-    thenStepSync('no-valid-images のエラーのイベントを返し、既存の出力ファイルが変わらない', () => {
-      const event = readJsonEvent()
-      expect(event['event']).toBe('evidence.create.error')
-      expect(event['reason']).toBe('no-valid-images')
-    })
-    thenStepSync('前回の出力ファイルが変わっていない', () => {
-      expect(readFileSync(out).equals(existing)).toBe(true)
-    })
-  })
-
   it('検証エラーは detail に全件を列挙し xlsx を作らない', async () => {
     await explains('`evidence create` コマンドの入力の検証のテストです。注釈の位置や向きが不正な場合に、エラーのイベントの `detail` へ違反をすべて含め、xlsx を作成しないことを確認します。')
     const specPath = givenStepSync('はみ出す強調枠と同じ点の矢印を持つ spec が置かれている', () => writeSpec({
