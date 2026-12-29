@@ -96,7 +96,7 @@ Feature: slide_convert
       Then `/work/talk/pptx/四半期_報告.pptx` が作成され、結果の `output` がそのパスになる
 
   @req-slide_convert-005
-  Rule: slide_convert は、前回から変更していないスライドの変換の結果を再利用し、スライドの本文・画像・テーマの変更を PPTX に反映する
+  Rule: slide_convert は、前回から変更していないスライドの変換の結果を再利用する
 
     @system-integration
     Scenario: 1 枚の本文を変更すると、変更したスライドだけを変換し、ほかのスライドは前回の結果を再利用する
@@ -108,6 +108,9 @@ Feature: slide_convert
         """
       Then 結果の `cache` で、再利用したスライドの数 `hits` が 2、変換したスライドの数 `misses` が 1 になる
       And PPTX の内容は前回の結果を再利用せずに変換した PPTX と一致する
+
+  @req-slide_convert-011
+  Rule: slide_convert は、前回の変換の後にスライドの本文・画像・テーマ・index.html が変更されると、変更を PPTX に反映する
 
     @system-integration
     Scenario: public/ の画像ファイルを置き換えると、新しい画像を PPTX に含める
@@ -128,6 +131,17 @@ Feature: slide_convert
         {"project_dir": "/work/talk", "out_path": "/work/talk.pptx"}
         """
       Then そのレイアウトを使用するスライドの見出しは、PPTX で変更後の色になる
+
+    @system-integration
+    Scenario: index.html の文字の色を赤から青に変更すると、PPTX の文字の色が青になる
+      Given Slidev のプロジェクト `/work/talk` に、見出しの文字の色を赤に指定した `index.html` がある
+      And エージェントが `slide_convert` で `/work/talk` を 1 回変換した
+      And 利用者が `index.html` の見出しの文字の色を青に変更した
+      When エージェントが `slide_convert` を次の入力で呼び出す
+        """
+        {"project_dir": "/work/talk", "out_path": "/work/talk.pptx"}
+        """
+      Then PPTX の見出しの文字の色が青になる
 
   @req-slide_convert-006
   Rule: slide_convert は、cache に false を指定すると、前回の変換の結果を再利用せずに、すべてのスライドを変換する
@@ -251,3 +265,31 @@ Feature: slide_convert
         {"project_dir": "/work/talk", "out_path": "/work/talk.pptx"}
         """
       Then PPTX の 1 枚目のノートは `[click] **内訳**を説明する` になる
+
+  @req-slide_convert-010
+  Rule: slide_convert は、Slidev のプロジェクトの index.html と dist を変更しない
+
+    @system-integration
+    Scenario: index.html と dist/keep.txt があると、どちらも変更せずに PPTX を作成する
+      Given Slidev のプロジェクト `/work/talk` に、利用者の `index.html` がある
+      And `/work/talk/dist` に、`keep.txt` だけがある
+      When エージェントが `slide_convert` を次の入力で呼び出す
+        """
+        {"project_dir": "/work/talk", "out_path": "/work/talk.pptx"}
+        """
+      Then `/work/talk.pptx` が作成される
+      And `/work/talk/index.html` の内容が呼び出しの前と同じになる
+      And `/work/talk/dist` のファイルが `keep.txt` だけになる
+
+    @system-integration
+    Scenario: スライドのビルドに失敗しても、index.html と dist/keep.txt を変更しない
+      Given Slidev のプロジェクト `/work/talk` に、利用者の `index.html` がある
+      And `/work/talk/dist` に、`keep.txt` だけがある
+      And `/work/talk` の 1 枚目のスライドに、ビルドに失敗する記述がある
+      When エージェントが `slide_convert` を次の入力で呼び出す
+        """
+        {"project_dir": "/work/talk", "out_path": "/work/talk.pptx"}
+        """
+      Then 結果の `isError` が `true`、`kind` が `slidev-build-failed` になる
+      And `/work/talk/index.html` の内容が呼び出しの前と同じになる
+      And `/work/talk/dist` のファイルが `keep.txt` だけになる

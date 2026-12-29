@@ -42,7 +42,7 @@ interface ToolContract {
   /**
   既定値を持つパラメータと、その値。ここに無いパラメータは default を持ってはならない。
   */
-  readonly defaults: Readonly<Record<string, string | boolean>>
+  readonly defaults: Readonly<Record<string, string | number | boolean>>
   /**
   readOnlyHint の値。書き込むツールは false を明示する。
   */
@@ -225,6 +225,18 @@ const TOOL_CONTRACTS: readonly ToolContract[] = [
     openWorld: true,
   },
   {
+    name: 'drawio_search',
+    parameters: { query: 'string', library: 'string', limit: 'integer' },
+    required: ['query'],
+    pathParameters: [],
+    enums: { library: ['aws', 'azure', 'icon'] },
+    defaults: { limit: 10 },
+    readOnly: true,
+    destructive: false,
+    idempotent: undefined,
+    openWorld: false,
+  },
+  {
     name: 'evidence_create',
     parameters: {
       input_path: 'string',
@@ -288,9 +300,9 @@ const TAGGED_THEME = 'git+https://example.invalid/org/theme.git#v1.0.0'
 const ABSOLUTE_PATH = path.join(MISSING_DIRECTORY, 'probe')
 
 /**
-即失敗テーブルの対象外にするツール。`slide_theme` は出力を捕捉しない。
+即失敗テーブルの対象外にするツール。`slide_theme` は出力を捕捉しない。`drawio_search` は、入力エラーのほかに失敗しない。
 */
-const NO_FAST_FAILURE = new Set(['slide_theme'])
+const NO_FAST_FAILURE = new Set(['slide_theme', 'drawio_search'])
 
 /**
 実処理に入って即座に失敗する引数。失敗の結果の形を一律で見るために使う。
@@ -767,10 +779,10 @@ describe('MCP ツール (tools/list)', () => {
     })
   })
 
-  it('すぐに失敗するケースの表は、slide_theme 以外のすべてのツールを対象にしている', async () => {
-    await explains('すぐに失敗するケースの表のテストです。表の対象が、`slide_theme` を除くすべてのツールと一致することを確認します。')
+  it('すぐに失敗するケースの表は、slide_theme と drawio_search 以外のすべてのツールを対象にしている', async () => {
+    await explains('すぐに失敗するケースの表のテストです。表の対象が、`slide_theme` と `drawio_search` を除くすべてのツールと一致することを確認します。')
     givenStepSync('すぐに失敗するケースの表と、ツールの期待結果の表がある', () => FAST_FAILURES)
-    const [covered, expected] = whenStepSync('表のツール名と、slide_theme 以外のツール名を並べる', () => [
+    const [covered, expected] = whenStepSync('表のツール名と、対象外の 2 つを除いたツール名を並べる', () => [
       sorted(FAST_FAILURES.map(entry => entry.name)),
       sorted(TOOL_CONTRACTS
         .map(contract => contract.name)

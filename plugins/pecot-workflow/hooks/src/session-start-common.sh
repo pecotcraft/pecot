@@ -1,37 +1,22 @@
 #!/bin/bash
-# セッション開始共通処理（ディスパッチャ）。
+# セッションの開始の処理。.pecot があるリポジトリの .pecot/.gitignore を補い、その後に git-sync を実行する
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 source "${SCRIPT_DIR}/core/config-dispatcher.sh"
 pecot_hook_enabled "session-start-common" true || exit 0
+export PECOT_PROJECT_ROOTS="$PECOT_HOOK_ENABLED_ROOTS"
 
-# .pecot/ の新規作成は利用検知側（pecot-dir-init.sh）に一本化する（#662）。
-# session-start では .pecot が既に存在するリポに限り、.gitignore の ensure を呼ぶ（書くかは ensure が決める）。
-# CLAUDE_PROJECT_DIR は、エントリポイント（session-start-*.sh）が project-root.sh で揃えたもの。
-# 値は hook 入力の cwd の git toplevel で、git 外では未設定のまま。
-PROJECT_DIR="${CLAUDE_PROJECT_DIR:-}"
-# 末尾スラッシュを除去（F-07）
-PROJECT_DIR="${PROJECT_DIR%/}"
-PECOT_DIR="${PROJECT_DIR}/.pecot"
-
-# 多重実行防止（flock があるときのみ）。
-# 複数 matcher の定義が並行して動く場合への備えで、今の SessionStart の定義は 1 本（session-start.sh）にまとまっている。
-# 標準の macOS には flock(1) と md5sum が無いため、識別子は POSIX の cksum で作る。
-# flock が無ければ、ロックを掛けずに実行する。
-# mkdir 等の代替ロックは使わない。
-# hook が SIGKILL されるとロックが残り、以後の SessionStart がずっとスキップされるため。
-# lock ファイルは、.pecot に依存しない TMPDIR 配下へ置く（.pecot 不在リポでも対称に多重実行を防ぐ）。
-# PROJECT_DIR のパスから識別子を生成し、プロジェクト間の lock 衝突を避ける。
+# 同時に起動したほかのプロセスが実行中なら終了する。標準の macOS に flock は無いので、無ければロックを掛けない。
+# mkdir などのロックは、フックが SIGKILL されると残り、以後の実行を止めるので使わない
 if command -v flock >/dev/null 2>&1; then
-    _LOCK_ID="$(printf '%s' "${PROJECT_DIR}" | cksum | cut -d' ' -f1)"
-    LOCK_FILE="${TMPDIR:-/tmp}/.session-start-common-${_LOCK_ID}.lock"
-    exec 9>"$LOCK_FILE"
-    # ロック取得失敗 = 別プロセスが実行中 → スキップ
-flock -n 9 || exit 0
+    _LOCK_ID="$(printf '%s' "$PECOT_PROJECT_ROOTS" | cksum | cut -d' ' -f1)"
+    exec 9>"${TMPDIR:-/tmp}/.session-start-common-${_LOCK_ID}.lock"
+    flock -n 9 || exit 0
 fi
 
-if [ -n "$PROJECT_DIR" ] && [ -d "$PECOT_DIR" ]; then
-    # 書く条件（無い・未追跡）は ensure に任せる。
-    "${SCRIPT_DIR}/core/pecot-gitignore-ensure.sh" || true
-fi
+while IFS= read -r root; do
+    if [ -n "$root" ] && [ -d "${root%/}/.pecot" ]; then
+        CLAUDE_PROJECT_DIR="$root" "${SCRIPT_DIR}/core/pecot-gitignore-ensure.sh" || true
+    fi
+done <<< "$PECOT_PROJECT_ROOTS"
 
 "$SCRIPT_DIR/session-start/git-sync.sh"

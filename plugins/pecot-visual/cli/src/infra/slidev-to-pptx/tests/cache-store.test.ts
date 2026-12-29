@@ -295,6 +295,7 @@ describe('computeDeckCacheKeys', () => {
     ['public/ の画像の差し替え', 'public/images/chart.png', 'blue'],
     ['画像の相対パスの参照先の変更', 'pages/chart.svg', '<svg><circle /></svg>\n'],
     ['snippets/ の変更', 'snippets/sample.ts', 'export const sample = 2\n'],
+    ['index.html の追加', 'index.html', '<head><style>h1 { color: red }</style></head>\n'],
     ['global-top.vue の追加', 'global-top.vue', '<template><header /></template>\n'],
     ['patches の変更', 'patches/hy-vue-gantt.patch', 'diff --git c d\n'],
     ['package.json の変更', 'package.json', '{"name":"deck","version":"0.0.1"}\n'],
@@ -313,11 +314,10 @@ describe('computeDeckCacheKeys', () => {
     })
   })
 
-  it('slidev build の生成物・変換した PPTX・名前が . で始まるファイルを追加しても、envHash は変わらない', async () => {
-    await explains('変換のたびに書き換わるファイルを追加するテストです。対象は、直下の `index.html`、`.pptx` のファイル、名前が `.` で始まるものです。追加した場合も、環境ハッシュ `envHash` が追加前と同じ値になることを確認します。')
+  it('変換した PPTX・名前が . で始まるファイルを追加しても、envHash は変わらない', async () => {
+    await explains('変換のたびに書き換わるファイルを追加するテストです。対象は、`.pptx` のファイルと、名前が `.` で始まるものです。追加した場合も、環境ハッシュ `envHash` が追加前と同じ値になることを確認します。')
     const before = await givenStep('追加前の envHash を算出する', async () => await envHashOf())
     await whenStep('変換のたびに書き換わるファイルを追加する', async () => {
-      await writeInto(deckDirectory, 'index.html', '<html></html>\n')
       await writeInto(deckDirectory, 'output/talk.pptx', 'pptx')
       await writeInto(deckDirectory, '.slidev/state.json', '{}\n')
       await writeInto(deckDirectory, '.DS_Store', 'x')

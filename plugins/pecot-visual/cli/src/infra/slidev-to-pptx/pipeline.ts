@@ -1017,7 +1017,7 @@ export async function convertToPptx(
     throwIfAborted(deps.signal)
     const phase2Start = performance.now()
     // title は log には残す (debug 目的)
-    const title = await readSlidesTitle(distDir, logger)
+    const title = await readSlidesTitle(presDir, logger)
     if (title) {
       logger.verbose(`Phase 2 candidate output name (debug; not used by the cli-side merge): ${sanitizeFilename(title)}.pptx`)
     }

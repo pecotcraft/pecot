@@ -238,8 +238,8 @@ function countingEslint(): { readonly runner: EslintRunner, readonly calls: () =
 function fakeSlidevRunner(): SlidevRunner {
   return {
     build: (projectDirectory) => {
-      // 後段が dist/ の存在を前提にするため空 dir を作る。
-      mkdirSync(path.join(projectDirectory, 'dist'), { recursive: true })
+      // 後段がビルドの出力先の存在を前提にするため空 dir を作る。
+      mkdirSync(path.join(projectDirectory, 'pptx', 'dist'), { recursive: true })
       return Promise.resolve({ exitCode: 0, signal: null, stdout: '', stderr: '', timedOut: false })
     },
   }

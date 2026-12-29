@@ -126,6 +126,7 @@ const SPY_DATA: ReadonlyMap<string, Readonly<Record<string, unknown>>> = new Map
   skill_read: { contents: [] },
   drawio_create: { event: 'spy', theme: { source: 'default', fonts: { body: [] } } },
   drawio_export: { event: 'spy', file: '/spy.svg', icons: 0 },
+  drawio_search: { shapes: [], total: 0 },
   evidence_create: { event: 'spy', outPath: '/spy.xlsx', items: 0, annotations: 0, logs: 0, skipped: [] },
   slide_convert: { event: 'spy', input: '/spy', output: '/spy.pptx', durationMs: 0, errors: [], animationTimingRemovedSlides: 0 },
   slide_create: { event: 'spy', projectDir: '/spy', theme: { name: 'spy', spec: 'spy' }, categories: [], layouts: [], lint: SPY_SKIPPED_LINT },

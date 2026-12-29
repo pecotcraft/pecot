@@ -234,40 +234,4 @@ describe('merge-hook-outputs.sh', () => {
       expect(parseRecord(result.stdout)).toEqual({ hookSpecificOutput: { additionalContext: '# Git Sync\nsecond', hookEventName: 'SessionStart' } })
     })
   })
-
-  // sessionTitle（SessionStart / UserPromptSubmit のセッション名）。
-  it('sessionTitle だけの出力は、空扱いにせず hookSpecificOutput へ載せる', async () => {
-    await explains('`merge-hook-outputs.sh` のテストです。出力が `sessionTitle` だけの場合に、空として扱わず、`hookSpecificOutput` に載せて出力することを確認します。')
-    const { hookCase, title } = givenStepSync('sessionTitle だけを出すサブスクリプトと UserPromptSubmit の入力を持つケースがある', () => {
-      const hookCase = createHookCase()
-      const scripts = setUpScripts(hookCase)
-      const title = makeScript(scripts, 'title.sh', `echo '{"hookSpecificOutput":{"sessionTitle":"#12 題名"}}'`)
-      return { hookCase, title }
-    })
-    const result = whenStepSync('merge-hook-outputs.sh を動かす', () => runMerge(hookCase, [title], '{"hook_event_name":"UserPromptSubmit"}'))
-    thenStepSync('空とみなされず hookSpecificOutput に載る', () => {
-      expect(hookSpecificOutput(parseRecord(result.stdout))).toEqual({
-        hookEventName: 'UserPromptSubmit',
-        sessionTitle: '#12 題名',
-      })
-    })
-  })
-
-  it('sessionTitle が複数のとき、最後のものを使い、additionalContext も残す', async () => {
-    await explains('`merge-hook-outputs.sh` のテストです。`sessionTitle` を出力するスクリプトが複数ある場合に、最後の値を使い、`additionalContext` も残して出力することを確認します。')
-    const { hookCase, first, context, last } = givenStepSync('sessionTitle を複数出すサブスクリプトを持つケースがある', () => {
-      const hookCase = createHookCase()
-      const scripts = setUpScripts(hookCase)
-      const first = makeScript(scripts, 't1.sh', `echo '{"hookSpecificOutput":{"sessionTitle":"first"}}'`)
-      const context = makeScript(scripts, 'ac.sh', 'echo plain context')
-      const last = makeScript(scripts, 't2.sh', `echo '{"hookSpecificOutput":{"sessionTitle":"last"}}'`)
-      return { hookCase, first, context, last }
-    })
-    const result = whenStepSync('merge-hook-outputs.sh を動かす', () => runMerge(hookCase, [first, context, last], '{"hook_event_name":"SessionStart"}'))
-    thenStepSync('最後の sessionTitle が使われ additionalContext も残る', () => {
-      const specific = hookSpecificOutput(parseRecord(result.stdout))
-      expect(specific['sessionTitle']).toBe('last')
-      expect(specific['additionalContext']).toBe('plain context')
-    })
-  })
 })

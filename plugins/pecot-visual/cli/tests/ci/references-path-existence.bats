@@ -1,9 +1,8 @@
 # v-drawio の配布ドキュメントに出る `references/...` が実在することを確かめる (#1043)。
-# 対象は SKILL.md・v-diagram-creator.md・references/**/DESIGN.md。基準は v-drawio スキルディレクトリ。
+# 対象は SKILL.md・references/**/DESIGN.md。基準は v-drawio スキルディレクトリ。
 
 PECOTV_ROOT="$BATS_TEST_DIRNAME/../../.."
 SKILL_ROOT="$PECOTV_ROOT/skills/v-drawio"
-AGENT_DOC="$PECOTV_ROOT/agents/v-diagram-creator.md"
 
 setup() {
     bats_load_library pecot-bats
@@ -31,10 +30,10 @@ collect_missing() {
     done
 }
 
-# 走査対象（SKILL.md・エージェント文書・DESIGN.md）を TARGETS と DESIGN_DOCS に集める。
+# 走査対象（SKILL.md・DESIGN.md）を TARGETS と DESIGN_DOCS に集める。
 collect_targets() {
     mapfile -t DESIGN_DOCS < <(find "$SKILL_ROOT/references" -name 'DESIGN.md' | LC_ALL=C sort)
-    TARGETS=("$SKILL_ROOT/SKILL.md" "$AGENT_DOC" "${DESIGN_DOCS[@]}")
+    TARGETS=("$SKILL_ROOT/SKILL.md" "${DESIGN_DOCS[@]}")
 }
 
 @test "走査対象のファイルは、すべて実在する" {
@@ -59,8 +58,8 @@ collect_targets() {
     [ "${#DESIGN_DOCS[@]}" -ge 1 ] || fail "DESIGN.md が 1 件も無い (find の起点 or 命名規約の破損)"
 }
 
-@test "配布文書から references のパスを 10 件以上抽出する" {
-    explains "走査対象の文書から references のパスを抽出するテストです。10 件以上取れ、正規表現が空振りしていないことを確認します。"
+@test "配布文書から references のパスを 5 件以上抽出する" {
+    explains "走査対象の文書から references のパスを抽出するテストです。5 件以上取れ、正規表現が空振りしていないことを確認します。"
     given_step "v-drawio の配布文書がある"
     when_step "走査対象のファイルを集め、references のパスを抽出する"
     collect_targets
@@ -70,8 +69,8 @@ collect_targets() {
         n=$(extract_paths "$f" | grep -c . || true)
         total_paths=$((total_paths + n))
     done
-    then_step "references のパスを 10 件以上抽出している"
-    [ "$total_paths" -ge 10 ] || fail "$total_paths 件しかない (正規表現の空振りの疑い)"
+    then_step "references のパスを 5 件以上抽出している"
+    [ "$total_paths" -ge 5 ] || fail "$total_paths 件しかない (正規表現の空振りの疑い)"
 }
 
 @test "配布文書の references のパスは、すべて実在する" {

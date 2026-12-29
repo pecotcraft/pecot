@@ -6,7 +6,7 @@ import path from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
-import { createHookCase, hooksConfig } from '../_helpers/environment.js'
+import { createHookCase } from '../_helpers/environment.js'
 import type { HookCase } from '../_helpers/environment.js'
 import { gitOrThrow, gitRepository, installGitCallLog } from '../_helpers/git.js'
 import { runHookEntry } from '../_helpers/run.js'
@@ -91,13 +91,10 @@ function bigCommand(head: string): string {
 
 describe('上限を超えるコマンド', () => {
   it('上限を超えるコマンドは、PreToolUse でガードを通さずに素通しし、何も返さない', async () => {
-    await explains('サイズの上限を超えるコマンド（約 130KiB）を、Bash の PreToolUse フックに渡した場合のテストです。`git commit --no-verify` を含んでいても、ガードを通さず、標準出力に何も出力しないことを確認します。')
+    await explains('サイズの上限を超えるコマンド（約 130KiB）を、Bash の PreToolUse フックに渡した場合のテストです。`gh pr create` を含んでいても、ガードを通さず、標準出力に何も出力しないことを確認します。')
     const hookCase = givenStepSync('フックのテスト環境がある', () => createHookCase())
     const repository = givenStepSync('active な Issue の feat ブランチのリポがある', () => setUpRepository(hookCase))
-    givenStepSync('git-no-verify-check が有効になっている', () => {
-      hooksConfig(hookCase).write({ 'git-no-verify-check': true })
-    })
-    const result = whenStepSync('上限を超えるコマンドを PreToolUse フックへ渡す', () => runHookEntry(hookCase, 'pre-tool-use-bash.sh', pre(bigCommand('git commit --no-verify -m x'), repository)))
+    const result = whenStepSync('上限を超えるコマンドを PreToolUse フックへ渡す', () => runHookEntry(hookCase, 'pre-tool-use-bash.sh', pre(bigCommand('gh pr create --title x'), repository)))
     thenStepSync('素通しで何も返さない', () => {
       expect(result).toMatchObject({ exitCode: 0 })
       expect(result.stderr).not.toContain('Argument list too long')
@@ -118,13 +115,10 @@ describe('上限を超えるコマンド', () => {
   })
 
   it('上限ぎりぎりのコマンドは、コアのガードが止める', async () => {
-    await explains('上限ぎりぎりのサイズ（約 50KB）のコマンドを、Bash の PreToolUse フックに渡した場合のテストです。`git commit --no-verify` を含む場合に、コアのガードが `deny`（拒否）の判定を返すことを確認します。')
+    await explains('上限ぎりぎりのサイズ（約 50KB）のコマンドを、Bash の PreToolUse フックに渡した場合のテストです。`gh pr create` を含む場合に、コアのガードが `deny`（拒否）の判定を返すことを確認します。')
     const hookCase = givenStepSync('フックのテスト環境がある', () => createHookCase())
     const repository = givenStepSync('active な Issue の feat ブランチのリポがある', () => setUpRepository(hookCase))
-    givenStepSync('git-no-verify-check が有効になっている', () => {
-      hooksConfig(hookCase).write({ 'git-no-verify-check': true })
-    })
-    const command = givenStepSync('上限ぎりぎりのコマンドがある', () => `# ${'x'.repeat(50_000)}\ngit commit --no-verify -m x`)
+    const command = givenStepSync('上限ぎりぎりのコマンドがある', () => `# ${'x'.repeat(50_000)}\ngh pr create --title x`)
     const result = whenStepSync('上限ぎりぎりのコマンドを PreToolUse フックへ渡す', () => runHookEntry(hookCase, 'pre-tool-use-bash.sh', pre(command, repository)))
     thenStepSync('deny の判定を返す', () => {
       expect(hookSpecificOutput(result)).toMatchObject({ permissionDecision: 'deny' })
@@ -133,13 +127,10 @@ describe('上限を超えるコマンド', () => {
 
   // トークンごとに残りを複製すると、長さの 2 乗で遅くなり PreToolUse の 10 秒を超える。
   it('上限未満で単語の多いコマンドも、コアのガードが数秒以内に止める', async () => {
-    await explains('上限未満で単語の多いコマンド（約 10,000 語）を、Bash の PreToolUse フックに渡した場合のテストです。`git commit --no-verify` を含む場合に、5 秒以内に `deny`（拒否）の判定を返すことを確認します。')
+    await explains('上限未満で単語の多いコマンド（約 10,000 語）を、Bash の PreToolUse フックに渡した場合のテストです。`gh pr create` を含む場合に、5 秒以内に `deny`（拒否）の判定を返すことを確認します。')
     const hookCase = givenStepSync('フックのテスト環境がある', () => createHookCase())
     const repository = givenStepSync('active な Issue の feat ブランチのリポがある', () => setUpRepository(hookCase))
-    givenStepSync('git-no-verify-check が有効になっている', () => {
-      hooksConfig(hookCase).write({ 'git-no-verify-check': true })
-    })
-    const command = givenStepSync('上限未満で単語の多いコマンドがある', () => `cat <<'EOF' > .pecot/work/1229/words.txt\n${'word '.repeat(10_000)}\nEOF\ngit commit --no-verify -m x`)
+    const command = givenStepSync('上限未満で単語の多いコマンドがある', () => `cat <<'EOF' > .pecot/work/1229/words.txt\n${'word '.repeat(10_000)}\nEOF\ngh pr create --title x`)
     const { result, elapsed } = whenStepSync('単語の多いコマンドを PreToolUse フックへ渡す', () => {
       const started = performance.now()
       const result = runHookEntry(hookCase, 'pre-tool-use-bash.sh', pre(command, repository))

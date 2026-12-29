@@ -412,6 +412,7 @@ make_test_repo() {
     # git 管理の入力を ls-files で写す。publish は pnpm を解決するため cli/src/pnpm-lib.sh を source する。
     (cd "$REPO_ROOT" && git ls-files -z -- \
         plugins/pecot-visual/assets/drawio-icons \
+        plugins/pecot-visual/assets/drawio-shapes \
         plugins/pecot-visual/assets/slidev/runtime \
         plugins/pecot-visual/assets/slidev/package.json \
         plugins/pecot-visual/assets/slidev/deck-lint.config.js \
@@ -827,7 +828,7 @@ else if (q === 'deps') process.stdout.write(Object.keys(m.dependencies).sort().j
     assert_equal "$(read_manifest version)" "$PLUGIN_VERSION"
     assert_equal "$(read_manifest name)" "@pecot/visual-mcp"
     assert_equal "$(read_manifest bin)" '{"pecot-visual-mcp":"cli/dist/main.js"}'
-    assert_equal "$(read_manifest license)" "MIT"
+    assert_equal "$(read_manifest license)" "(MIT AND Apache-2.0 AND ISC)"
     assert_equal "$(read_manifest repository)" \
         '{"type":"git","url":"git+https://github.com/pecotcraft/pecot.git","directory":"plugins/pecot-visual"}'
     assert_equal "$(read_manifest engines)" "node"
@@ -926,6 +927,7 @@ process.stdout.write(JSON.stringify(source) === JSON.stringify(dist) ? 'same' : 
     # npm の配布物にソースマップを入れない（spec 018 US4）。
     assert_equal "$(find "$DIST" -path "$DIST/node_modules" -prune -o -name '*.map' -type f -print | head -n 3)" ""
     [ -f "$DIST/assets/drawio-icons/LICENSE" ] || fail "assets/drawio-icons/LICENSE が配布ツリーに無い"
+    [ -f "$DIST/assets/drawio-shapes/LICENSE" ] || fail "assets/drawio-shapes/LICENSE が配布ツリーに無い"
     [ -f "$DIST/assets/slidev/THEME.md" ] || fail "assets/slidev/THEME.md が配布ツリーに無い"
 }
 

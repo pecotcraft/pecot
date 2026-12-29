@@ -31,8 +31,7 @@ expect_markers() {
     done
 }
 
-bats_test_function --description "v-drawio の SKILL.md に、文面の違反の直し方の目印がある" -- expect_markers skills/v-drawio/SKILL.md "${DRAWIO_MARKERS[@]}"
-bats_test_function --description "v-diagram-creator.md に、文面の違反の直し方の目印がある" -- expect_markers agents/v-diagram-creator.md "${DRAWIO_MARKERS[@]}"
+bats_test_function --description "drawio-export.md に、文面の違反の直し方の目印がある" -- expect_markers skills/v-drawio/references/drawio-export.md "${DRAWIO_MARKERS[@]}"
 bats_test_function --description "v-evidence の SKILL.md に、文面の違反の直し方の目印がある" -- expect_markers skills/v-evidence/SKILL.md "${EVIDENCE_MARKERS[@]}"
 bats_test_function --description "evidence-spec.md に、文面の違反の直し方の目印がある" -- expect_markers skills/v-evidence/references/evidence-spec.md "${EVIDENCE_MARKERS[@]}"
 bats_test_function --description "v-slidev の SKILL.md に、文面の違反の直し方の目印がある" -- expect_markers skills/v-slidev/SKILL.md "${SLIDEV_MARKERS[@]}"
