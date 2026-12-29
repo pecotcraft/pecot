@@ -363,7 +363,7 @@ Then('origin の main の先頭がマージのコミットになる', function (
   const { origin } = scene(this)
   const [merged = ''] = MERGES
   const isDouble = !existsSync(origin)
-  const main = isDouble ? pushCalls(this).at(-1) : git(origin, ['log', '-1', '--format=%P', 'main']).split(' ').at(1)
+  const main = isDouble ? pushCalls(this).at(-1) : git(origin, ['rev-parse', 'main^2'])
   assert.deepEqual({ status: this.last.status, main }, { status: 0, main: isDouble ? pushLine(merged) : this.value('RELEASE') })
 })
 
@@ -374,7 +374,8 @@ Then('マージのコミットの親に、追加された commit が含まれる
     return
   }
   const calls = gitCalls(this)
-  assert.equal(calls.at(calls.indexOf(mergeLine(this)) - 1), `checkout --quiet --detach ${this.value('ADDED')}`)
+  const merge = calls.indexOf(mergeLine(this))
+  assert.equal(calls.at(merge - 1), `checkout --quiet --detach ${this.value('ADDED')}`)
 })
 
 Then('リリースのコミットを作成しなかったことが表示される', function (this: CiWorld) {

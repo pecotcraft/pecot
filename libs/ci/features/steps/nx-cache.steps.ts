@@ -242,7 +242,7 @@ Given('すべてのテストスイートが、aws コマンドの無い環境で
 Given('その後、環境に aws コマンドがインストールされている', function (this: CiWorld) {
   Reflect.deleteProperty(this.environment, 'PATH')
   // nx.json の入力は、出力の 1 語目を aws コマンドのバージョンとして読む
-  assert.match(execFileSync('aws', ['--version'], { encoding: 'utf8' }), /^aws-cli\/\d+(?:\.\d+)+ /u)
+  assert.match(execFileSync('aws', ['--version'], { encoding: 'utf8' }), /^aws-cli\/\d+\.\d+\.\d+ /u)
 })
 
 Given('テストスイートが、前回の CI の実行で成功している', function (this: CiWorld) {
