@@ -40,9 +40,11 @@ interface ReleaseState {
   isGithubReal: boolean
   // npm のテストダブルの pack の動作。空なら npm の実物を実行する
   packMode: '' | 'create' | 'missing'
-  // git と npm の実物を使用しない Scenario で、git のテストダブルが応答する HEAD のタグと、git に追加していないファイル
+  // git と npm の実物を使用しない Scenario で、git のテストダブルが応答する HEAD のタグと、git status の行
   readonly headTags: string[]
-  readonly untrackedFiles: string[]
+  readonly statusLines: string[]
+  // Given が、コミットせずに変更したファイル
+  changedFile: string
   // pnpm のテストダブルの build が、プラグインのディレクトリに作成するファイル
   buildOutputs: readonly string[]
   // Given が Release に添付したファイルの内容
@@ -85,7 +87,8 @@ export function stateOf(world: World): ReleaseState {
     isGithubReal: false,
     packMode: '',
     headTags: [],
-    untrackedFiles: [],
+    statusLines: [],
+    changedFile: '',
     buildOutputs: ['cli/dist/main.js'],
     attachedBefore: undefined,
     result: undefined,
@@ -156,6 +159,10 @@ interface Source {
   // git が追跡しない build の結果。リリースの処理は、build 済みのディレクトリを npm パッケージに入れる
   readonly built: readonly string[]
   readonly build: string
+  // @system の Scenario が写す、このプラグインの npm パッケージの作成だけが読むファイル
+  readonly published: readonly string[]
+  // npm のテストダブルの install が、依存を探し始めるディレクトリ
+  readonly installFrom: string
 }
 
 const SOURCES: ReadonlyMap<string, Source> = new Map(Object.entries({
@@ -163,11 +170,16 @@ const SOURCES: ReadonlyMap<string, Source> = new Map(Object.entries({
     tracked: ['plugins/pecot-tools'],
     built: ['plugins/pecot-tools/cli/dist'],
     build: 'pnpm exec nx run pecot-tools:build-cli',
+    published: [],
+    installFrom: 'plugins/pecot-tools/cli',
   },
   'pecot-workflow': {
     tracked: ['plugins/pecot-workflow', 'libs/workflow-core'],
     built: ['plugins/pecot-workflow/cli/dist', 'libs/workflow-core/dist'],
     build: 'pnpm exec nx run pecot-workflow:build-cli',
+    published: ['plugins/pecot-workflow/cli/templates', 'plugins/pecot-workflow/cli/workflows', 'plugins/pecot-workflow/cli/assets', 'plugins/pecot-workflow/vendor', 'libs/workflow-core/package.json'],
+    // micromark は、リポジトリのルートに古いバージョンがあるので、workflow-core から探す
+    installFrom: 'libs/workflow-core',
   },
   'pecot-visual': {
     tracked: ['plugins/pecot-visual', 'libs/text-rules'],
@@ -177,6 +189,8 @@ const SOURCES: ReadonlyMap<string, Source> = new Map(Object.entries({
       'libs/text-rules/dist',
     ],
     build: 'pnpm exec nx run-many -t build-cli build-slidev -p pecot-visual',
+    published: [],
+    installFrom: 'plugins/pecot-visual/cli',
   },
 }))
 
@@ -206,6 +220,7 @@ const COMMON_FILES = [
 // プラグインと一緒に写す、ライブラリの release group
 const LIBRARY_GROUPS: ReadonlyMap<string, string> = new Map([['pecot-workflow', 'workflow-core'], ['pecot-visual', 'text-rules']])
 
+// pecot-workflow の MCP サーバの build は、workflow-core の build の結果が無いと、実物と同じく終了コード 1 で失敗する
 const PNPM_TEST_DOUBLE = `#!/bin/bash
 case "$*" in
     *"@pecot/slidev-assets-dev run build"*)
@@ -220,6 +235,18 @@ case "$*" in
             mkdir -p "$(dirname "$output")"
             echo '// build' > "$output"
         done
+        ;;
+    *"@pecot/workflow-core-src run build"*)
+        mkdir -p libs/workflow-core/dist
+        echo '// workflow-core build' > libs/workflow-core/dist/index.js
+        ;;
+    *"@pecot/pecot-workflow-cli run build"*)
+        if [ ! -e ../../libs/workflow-core/dist/index.js ]; then
+            echo "error TS2307: Cannot find module '@pecot/workflow-core/domain/app-manifest.js' or its corresponding type declarations."
+            exit 1
+        fi
+        mkdir -p cli/dist
+        echo '// pecot-workflow build' > cli/dist/main.js
         ;;
 esac
 exit 0
@@ -259,13 +286,13 @@ function findCommand(name: string): string {
 
 // npm パッケージの作成のスクリプトが実行する git のコマンドに、state の内容で応答する
 function respondPublishGit(world: CiWorld, plugin: Plugin): void {
-  const { repository, originSlug, headTags, untrackedFiles } = stateOf(world)
+  const { repository, originSlug, headTags, statusLines } = stateOf(world)
   respondGit(world, publishGitResponses({
     repository,
     originUrl: `https://github.com/${originSlug}.git`,
     tags: headTags.map(tag => `${tag}\n`).join(''),
-    status: untrackedFiles.map(file => `?? ${file}\n`).join(''),
-    statusPaths: [`plugins/${plugin}`],
+    status: statusLines.map(line => `${line}\n`).join(''),
+    statusPaths: sourceOf(plugin).tracked,
   }))
 }
 
@@ -315,8 +342,8 @@ function createPublishSources(world: World, plugin: Plugin, version: string | un
   state.repository = path.join(state.root, 'repository')
   state.packMode = 'create'
   const files = ['.claude-plugin', 'package.json', 'cli/package.json', 'cli/bin', 'cli/docs', 'cli/src/pnpm-lib.sh'].map(file => `plugins/${plugin}/${file}`)
-  for (const file of [...files, 'libs/ci/bin', 'libs/ci/src/mcp-publish-common.sh', 'libs/ci/src/self-exec.mjs', 'LICENSE']) {
-    cpSync(path.join(REPO_ROOT, file), path.join(state.repository, file), { recursive: true })
+  for (const file of [...files, ...sourceOf(plugin).published, 'libs/ci/bin', 'libs/ci/src/mcp-publish-common.sh', 'libs/ci/src/self-exec.mjs', 'LICENSE']) {
+    cpSync(path.join(REPO_ROOT, file), path.join(state.repository, file), { recursive: true, verbatimSymlinks: true })
   }
   if (version !== undefined) setPluginVersion(world, plugin, version)
 }
@@ -465,7 +492,7 @@ function publishEnvironment(world: CiWorld, plugin: Plugin): Readonly<Record<str
     GIT_DOUBLE,
     PATH: `${path.join(stateOf(world).root, 'bin')}${path.delimiter}${PATH}`,
     REAL_NPM: '',
-    NPM_TEST_DOUBLE_INSTALL: path.join(REPO_ROOT, 'plugins', plugin, 'cli'),
+    NPM_TEST_DOUBLE_INSTALL: path.join(REPO_ROOT, sourceOf(plugin).installFrom),
   }
 }
 

@@ -156,9 +156,9 @@ Given(/^HEAD に、タグ `([^`]+)` だけがある$/, function (this: World, ta
 
 Given(/^`plugins\/pecot-tools` に、git に追加していないファイル `([^`]+)` がある$/, function (this: World, name: string) {
   const file = path.posix.join('plugins/pecot-tools', name)
-  const { repository, untrackedFiles } = stateOf(this)
+  const { repository, statusLines } = stateOf(this)
   writeFileSync(path.join(repository, file), '')
-  untrackedFiles.push(file)
+  statusLines.push(`?? ${file}`)
 })
 
 Given(/^pecot-tools の build が、`([^`]+)` と `([^`]+)` を出力する$/, function (this: World, script: string, sourceMap: string) {
@@ -167,7 +167,16 @@ Given(/^pecot-tools の build が、`([^`]+)` と `([^`]+)` を出力する$/, f
 })
 
 Given(/^`plugins\/pecot-tools` に、コミットしていない変更がある$/, function (this: World) {
-  appendFileSync(path.join(stateOf(this).repository, CHANGED_FILE), '\nコミットしていない変更\n')
+  const state = stateOf(this)
+  state.changedFile = CHANGED_FILE
+  appendFileSync(path.join(state.repository, CHANGED_FILE), '\nコミットしていない変更\n')
+})
+
+Given(literal('`libs/workflow-core` に、コミットしていない変更がある'), function (this: World) {
+  const state = stateOf(this)
+  state.changedFile = 'libs/workflow-core/package.json'
+  state.statusLines.push(` M ${state.changedFile}`)
+  appendFileSync(path.join(state.repository, state.changedFile), '\n')
 })
 
 Given(/^そのタグの Release に、`([^`]+)` が添付されている$/, async function (this: World, name: string) {
@@ -262,11 +271,19 @@ Then(/^Release に `([^`]+)` が添付される$/, function (this: World, name: 
   }
   const upload = ghCalls(this).find(call => call.startsWith('release upload'))
   const [tag, file, ...options] = (upload ?? '').split(' ').slice(2)
-  assert.equal(tag, `pecot-tools-v${pluginVersion(this, 'pecot-tools')}`)
+  const plugin = name.replace(/-mcp-.*$/, '')
+  assert.equal(tag, `${plugin}-v${pluginVersion(this, plugin)}`)
   assert.ok(file !== undefined && path.isAbsolute(file) && path.basename(file) === name, upload)
   assert.deepEqual(options, ['--clobber', '-R', stateOf(this).originSlug])
   const files = filesOf(readFileSync(assetPath(this, name)))
   assert.ok(files.includes('package/package.json'), files.join('\n'))
+})
+
+Then('添付された npm パッケージに、ビルドした MCP サーバと workflow-core が含まれる', function (this: World) {
+  const tarball = assetPath(this, `pecot-workflow-mcp-${pluginVersion(this, 'pecot-workflow')}.tgz`)
+  const read = (file: string): string => execFileSync('tar', ['-xzOf', tarball, `package/${file}`], { encoding: 'utf8' })
+  assert.equal(read('cli/dist/main.js'), '// pecot-workflow build\n')
+  assert.equal(read('vendor/workflow-core/dist/index.js'), '// workflow-core build\n')
 })
 
 Then(/^タグ `([^`]+)` を指定して、`publish-npm\.yml` が起動される$/, async function (this: World, tag: string) {
@@ -339,7 +356,7 @@ Then(/^`gh release upload` と `gh workflow run publish-npm\.yml` のコマン�
 
 Then(/^終了コードが (\d+) になり、変更したファイルのパスが表示される$/, function (this: World, status: string) {
   assert.equal(resultOf(this).status, Number(status), resultOf(this).output)
-  assert.ok(resultOf(this).output.includes(` M ${CHANGED_FILE}\n`), resultOf(this).output)
+  assert.ok(resultOf(this).output.includes(` M ${stateOf(this).changedFile}\n`), resultOf(this).output)
 })
 
 Then(/^終了コードが (\d+) になり、Release の `([^`]+)` が置き換えられる$/, function (this: World, status: string, name: string) {

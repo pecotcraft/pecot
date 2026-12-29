@@ -80,10 +80,20 @@ function tarballName(world: World, plugin: string): string {
 
 // 一時ディレクトリのリポジトリで、リリースのタグを作成し、リリースの処理で npm パッケージを作成する
 async function createPackage(world: CiWorld, plugin: Plugin): Promise<string> {
+  // pecot-workflow は、2 つのパッケージを順に build する。その処理も実物の pnpm で確認する
+  if (plugin === 'pecot-workflow') return buildAndCreatePackage(world, plugin)
   createRepository(world, [plugin])
   git(world, 'tag', `${plugin}-v${pluginVersion(world, plugin)}`, 'HEAD')
   await recordPassedAudit(world, plugin, git(world, 'rev-parse', 'HEAD^').trim())
   return publishPackage(world, plugin, '--skip-build')
+}
+
+// build の結果が存在しない状態から、npm パッケージを作成する
+async function buildAndCreatePackage(world: CiWorld, plugin: Plugin): Promise<string> {
+  createWorkspace(world, plugin)
+  git(world, 'tag', `${plugin}-v${pluginVersion(world, plugin)}`, 'HEAD')
+  await runReleaseAudit(world, plugin)
+  return publishPackage(world, plugin)
 }
 
 async function publishPackage(world: World, plugin: Plugin, options = ''): Promise<string> {
@@ -234,7 +244,7 @@ function committedSkills(world: World): ReadonlyMap<string, unknown> {
 
 const readSkills = new WeakMap<World, ReadonlyMap<string, unknown>>()
 
-When(/^クライアントが `node_modules\/\.bin\/pecot-visual-mcp` を起動し、スキルのすべてのファイルを `resources\/read` で読み出す$/, async function (this: World, commandLine: string) {
+When(/^クライアントが `node_modules\/\.bin\/pecot-visual-mcp` を起動し、スキルのすべてのファイルを `resources\/read` で読む$/, async function (this: World, commandLine: string) {
   const { installDirectory } = stateOf(this)
   const uris = committedSkills(this).keys().toArray()
   const [, ...results] = await callServer(path.join(installDirectory, commandLine.trim()), installDirectory, uris.map(uri => ({ method: 'resources/read', params: { uri } })))
@@ -245,6 +255,20 @@ Then(/^どのファイルの内容も、npm パッケージを作成した commi
   const committed = committedSkills(this)
   assert.ok(committed.size > 0)
   assert.deepEqual(readSkills.get(this), committed)
+})
+
+const readTemplates = new WeakMap<World, string | undefined>()
+
+When(/^クライアントが `node_modules\/\.bin\/pecot-workflow-mcp` を起動し、`(pecot-template:[^`]+)` を `resources\/read` で読む$/, async function (this: World, uri: string, commandLine: string) {
+  const { installDirectory } = stateOf(this)
+  const [, result] = await callServer(path.join(installDirectory, commandLine.trim()), installDirectory, [{ method: 'resources/read', params: { uri } }])
+  readTemplates.set(this, stringsOf(isRecord(result) ? result['contents'] : undefined, ['text'])[0])
+})
+
+Then(/^npm パッケージを作成した commit の `(plugins\/pecot-workflow\/[^`]+)` と同じ内容が返る$/, function (this: World, file: string) {
+  const committed = git(this, 'show', `pecot-workflow-v${pluginVersion(this, 'pecot-workflow')}:${file}`)
+  assert.ok(committed.length > 0)
+  assert.equal(readTemplates.get(this), committed)
 })
 
 Then('インストールされた依存のバージョンが、公開の時点で解決したバージョンと同じになる', function (this: World) {
