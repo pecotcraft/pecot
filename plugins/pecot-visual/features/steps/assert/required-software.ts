@@ -137,7 +137,10 @@ function toolsWith(world: AssertWorld, software: Software): readonly ToolDefinit
       ...drawioCreateTool,
       handler: (input, call, context) => handleDrawioCreate(input, call, context, {
         chromium,
-        url: { ...drawioUrlDefaultDependencies(), capturePng: (_xml, outputPath) => draw(software, outputPath, 'png') },
+        url: { ...drawioUrlDefaultDependencies(), capturePng: async (_xml, outputPath) => {
+          await draw(software, outputPath, 'png')
+          return []
+        } },
       }),
     },
     {

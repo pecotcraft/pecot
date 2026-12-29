@@ -1,5 +1,5 @@
 // テーマの宣言の書体から、PNG 撮影のページが読み込む Web フォントを組む純粋関数。
-// Google Fonts の css2 の URL と、描く前に読み込みを済ませる書体（preload）の並びを返す。
+// Google Fonts の css2 の URL と、描く前に読み込みを済ませる書体の並びを返す。
 // 総称の書体（sans-serif など）は Web フォントではないので除く。
 
 const WEIGHTS: readonly number[] = [400, 500, 600, 700]
@@ -20,15 +20,20 @@ const GENERIC_FAMILIES: ReadonlySet<string> = new Set([
 ])
 const CSS2_BASE_URL = 'https://fonts.googleapis.com/css2?'
 
+export interface WebFontFamily {
+  readonly name: string
+  readonly specifiers: readonly string[]
+}
+
 export interface WebFonts {
   /**
   読み込む css2 の URL。読み込む書体が残らなければ undefined。
   */
   readonly stylesheetUrl: string | undefined
   /**
-  `document.fonts.load` に渡す指定。書体ごとに、太さの順で並べる。
+  読み込む書体。specifiers は `document.fonts.load` に渡す指定で、太さの順に並べる。
   */
-  readonly preload: readonly string[]
+  readonly families: readonly WebFontFamily[]
 }
 
 /**
@@ -64,20 +69,20 @@ function familyParameter(name: string): string {
 }
 
 /**
-preload の指定に書く書体名。CSS の引用符付き文字列として `"` と `\` を escape する。
+読み込みの指定に書く書体名。CSS の引用符付き文字列として `"` と `\` を escape する。
 */
 function quotedFamily(name: string): string {
   return `"${name.replaceAll('\\', String.raw`\\`).replaceAll('"', String.raw`\"`)}"`
 }
 
 /**
-宣言の書体名の並びから、Web フォントの URL と preload を組む。
+宣言の書体名の並びから、Web フォントの URL と、読み込みの指定を組む。
 */
 export function webFontsFor(names: readonly string[]): WebFonts {
   const families = loadableFamilies(names)
-  if (families.length === 0) return { stylesheetUrl: undefined, preload: [] }
+  if (families.length === 0) return { stylesheetUrl: undefined, families: [] }
   return {
     stylesheetUrl: `${CSS2_BASE_URL}${families.map(name => familyParameter(name)).join('&')}&display=swap`,
-    preload: families.flatMap(name => WEIGHTS.map(weight => `${String(weight)} 16px ${quotedFamily(name)}`)),
+    families: families.map(name => ({ name, specifiers: WEIGHTS.map(weight => `${String(weight)} 16px ${quotedFamily(name)}`) })),
   }
 }

@@ -16,7 +16,7 @@ import type { LintText, TextViolation } from '../../domain/_shared/text-check.js
 import { siblingPath } from '../../domain/drawio/export.js'
 import { labelTexts } from '../../domain/drawio/label-text.js'
 import type { DrawioFinding } from '../../domain/drawio/url.js'
-import { generateDrawioUrl, generateDrawioViewerUrl, prepareDrawioXml, renderRedirectHtml, validateHtml, validateSlideFonts, validateSlideFontSizes, validateWhitespaceWrap } from '../../domain/drawio/url.js'
+import { generateDrawioUrl, generateDrawioViewerUrl, prepareDrawioXml, renderRedirectHtml, themeFontsInUse, validateHtml, validateSlideFonts, validateSlideFontSizes, validateWhitespaceWrap } from '../../domain/drawio/url.js'
 import { themeErrorReason } from '../../domain/slidev-theme/error-reason.js'
 import type { ThemeFiles } from '../../domain/slidev-theme/ports.js'
 import { pluginDependencyRoot } from '../../infra/_shared/dependency-root.js'
@@ -53,9 +53,9 @@ export interface DrawioUrlDependencies {
   readonly readFile: (filePath: string) => Promise<string>
   readonly writeFile: (filePath: string, content: string) => Promise<void>
   /**
-  fonts は PNG のページが読み込む書体名（テーマの宣言の本文の書体と和文の書体）。
+  fonts は PNG のページが読み込む書体名（テーマの宣言の本文の書体と和文の書体）。読み込めなかった書体名を返す。
   */
-  readonly capturePng: (xmlString: string, outputPath: string, fonts: readonly string[]) => Promise<void>
+  readonly capturePng: (xmlString: string, outputPath: string, fonts: readonly string[]) => Promise<readonly string[]>
   readonly lintText: LintText
   readonly now: () => number
   /**
@@ -289,8 +289,17 @@ export async function executeDrawioUrl(
       const pngPath = siblingPath(outputFile, '.png')
       let isPngFailed = false
       try {
-        await dependencies.capturePng(summary.resolvedXml, pngPath, themeFontNames(summary.theme))
+        const unavailable = await dependencies.capturePng(summary.resolvedXml, pngPath, themeFontNames(summary.theme))
+        const unavailableFonts = new Set(unavailable.map(font => normalizedFontName(font)))
         artifacts.push(pngPath)
+        for (const font of themeFontsInUse(summary.resolvedXml, summary.theme.fonts)) {
+          if (!unavailableFonts.has(normalizedFontName(font))) continue
+          diagnostics.warning(
+            `cannot load the theme font "${font}" from Google Fonts or this machine; the PNG was drawn with a fallback font, `
+            + 'so text widths may differ from the slide (fix: do not edit the cells; tell the user the font name)',
+          )
+          warningCount += 1
+        }
       }
       catch (error: unknown) {
         diagnostics.warning(`PNG export failed: ${formatError(error)}`)
@@ -316,6 +325,10 @@ export async function executeDrawioUrl(
     url: summary.url,
     outputFile,
   }
+}
+
+function normalizedFontName(name: string): string {
+  return name.trim().toLowerCase()
 }
 
 /* c8 ignore start -- 非 Error 例外 (string throw 等) は本実装範囲では未発生、防御網のみ */

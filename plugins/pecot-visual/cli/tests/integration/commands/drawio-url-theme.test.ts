@@ -119,7 +119,7 @@ function dependencies(overrides: Partial<DrawioUrlDependencies> = {}): DrawioUrl
       writeFileSync(file, content)
       return Promise.resolve()
     },
-    capturePng: () => Promise.resolve(),
+    capturePng: () => Promise.resolve([]),
     lintText: defaultLintText,
     now: () => 0,
     themeStoreRoot: () => path.join(state.root, 'store'),
@@ -399,7 +399,7 @@ describe('テーマを参照していない Slidev のプロジェクトと、�
     const pngs: string[] = []
     const capturePng = vi.fn<CapturePng>().mockImplementation((_xml, png) => {
       pngs.push(png)
-      return Promise.resolve()
+      return Promise.resolve([])
     })
     const written = await whenStep('出力と PNG を書いて図の URL を求める', async () => await executeDrawioUrl(input, { mode: 'view', png: true, output }, dependencies({ capturePng })))
     thenStepSync('出力と PNG が作られ、警告が 0 件になる', () => {
@@ -418,7 +418,7 @@ describe('テーマを参照していない Slidev のプロジェクトと、�
     })
     const input = diagramIn(project)
     const output = path.join(path.dirname(input), 'check.html')
-    const capturePng = vi.fn<CapturePng>().mockResolvedValue()
+    const capturePng = vi.fn<CapturePng>().mockResolvedValue([])
 
     const error = await whenStep('出力と PNG を指定して図の URL を求め、拒否された理由を受け取る', async () => await rejectionOf(executeDrawioUrl(input, { mode: 'view', png: true, output }, dependencies({ capturePng }))))
     thenStepSync('ThemeResolveError が theme-unlinked の理由で投げられ、HTML が作られない', () => {
@@ -526,7 +526,7 @@ describe('PNG の書体', () => {
     await explains('`drawio url` の PNG の撮影のテストです。Slidev のプロジェクトの図で PNG を撮影する場合に、`capturePng` を 1 回呼び、宣言した本文の書体と東アジア文字の書体を渡すことを確認します。')
     const project = givenStepSync('Test Sans を宣言したテーマの Slidev のプロジェクトがある', () => makeProject('talk-test', makeTheme('test-sans')))
     const input = diagramIn(project)
-    const capturePng = vi.fn<CapturePng>().mockResolvedValue()
+    const capturePng = vi.fn<CapturePng>().mockResolvedValue([])
     await whenStep('PNG ありで図の URL を求める', async () => {
       await executeDrawioUrl(input, { mode: 'view', png: true, output: path.join(path.dirname(input), 'check.html') }, dependencies({ capturePng }))
     })
@@ -536,10 +536,25 @@ describe('PNG の書体', () => {
     })
   })
 
+  it('図で使用しているテーマの書体を読み込めないと、その書体の名前だけを警告し、PNG の作成は成功にする', async () => {
+    await explains('`drawio url` の PNG の撮影のテストです。`capturePng` が、図で使用していない書体も含めて読み込みの失敗を返す場合の動作を確認します。使用している `Test Sans` だけを警告し、`pngFailed` を `false` にすることを確認します。')
+    const project = givenStepSync('Test Sans を宣言したテーマの Slidev のプロジェクトがある', () => makeProject('talk-test', makeTheme('test-sans')))
+    const input = diagramIn(project, diagram(cell('a', 'Alpha', 14, 'html=1;whiteSpace=wrap;fontFamily=Test Sans, sans-serif;')))
+    const capturePng = vi.fn<CapturePng>().mockResolvedValue(['Test Sans', 'Test Sans JP'])
+    const execution = await whenStep('PNG ありで図の URL を求める', async () => await executeDrawioUrl(input, { mode: 'view', png: true, output: path.join(path.dirname(input), 'check.html') }, dependencies({ capturePng })))
+    thenStepSync('Test Sans の警告が 1 件だけあり、PNG の作成は成功になる', () => {
+      const warnings = warnLines(state.stderr.chunks.join(''))
+      expect(warnings).toHaveLength(1)
+      expect(warnings[0]).toContain('cannot load the theme font "Test Sans"')
+      expect(execution.warningCount).toBe(1)
+      expect(execution.data['pngFailed']).toBe(false)
+    })
+  })
+
   it('Slidev のプロジェクトの外で theme 無しなら既定の書体を渡す', async () => {
     await explains('`drawio url` の PNG の撮影のテストです。Slidev のプロジェクトの外でテーマを指定しない場合に、`capturePng` へ既定の書体 `sans-serif` を渡すことを確認します。')
     const input = givenStepSync('Slidev のプロジェクトの外に図が置かれている', () => writeDiagram(path.join(state.root, 'outside')))
-    const capturePng = vi.fn<CapturePng>().mockResolvedValue()
+    const capturePng = vi.fn<CapturePng>().mockResolvedValue([])
     await whenStep('theme を指定せず PNG ありで図の URL を求める', async () => {
       await executeDrawioUrl(input, { mode: 'view', png: true, output: path.join(state.root, 'outside', 'check.html') }, dependencies({ capturePng }))
     })

@@ -25,6 +25,26 @@ const COLOR_SCHEME_REGEX = /color-scheme\s*:[^;"]*/
 const WIDTH_ATTRIBUTE_REGEX = /\swidth="(?<value>[^"]*)"/
 const HEIGHT_ATTRIBUTE_REGEX = /\sheight="(?<value>[^"]*)"/
 const PIXEL_LENGTH_REGEX = /^(?<number>[\d.]+)(?:px)?$/
+const PROXIED_IMAGE_URL_REGEX = /https:\/\/embed\.diagrams\.net\/proxy\?url=(?<url>[^"'&<>\s]+)/g
+
+/**
+SVG に残った embed.diagrams.net の `/proxy` の URL を、画像の元の URL に置き換える。
+残したままでは、SVG を開いた環境が画像の URL を diagrams.net に送信する。
+*/
+export function restoreProxiedImageUrls(svg: string): string {
+  return svg.replaceAll(PROXIED_IMAGE_URL_REGEX, (proxied: string, encoded: string) => {
+    try {
+      return escapeAttribute(decodeURIComponent(encoded))
+    }
+    catch {
+      return proxied
+    }
+  })
+}
+
+function escapeAttribute(value: string): string {
+  return value.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;')
+}
 
 /**
 XML の style 属性値に現れる `icon://` 参照を出現順で返す（重複も保持する）。
