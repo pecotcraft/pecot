@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
 import { pathToFileURL } from 'node:url'
@@ -10,6 +10,7 @@ import { pathToFileURL } from 'node:url'
 import { Given, Then, When } from '@cucumber/cucumber'
 
 import { buildAnalyzers } from './analyzers.ts'
+import { respondToCurl } from './fake-curl.ts'
 import type { JaWritingWorld, Report } from './world.ts'
 
 const BUILDER = path.resolve(import.meta.dirname, '../../src/resources/heading-terms.mjs')
@@ -17,6 +18,9 @@ const BUILDER = path.resolve(import.meta.dirname, '../../src/resources/heading-t
 const GUIDE = path.resolve(import.meta.dirname, '../fixtures/guide.txt')
 // textlint は、リポのルートの .textlintrc.json を読む
 const REPOSITORY = path.resolve(import.meta.dirname, '../../../..')
+// pnpm は外部のシステムなので、システムテストでは textlint を node で起動する
+const PNPM_TEXTLINT = 'pnpm exec textlint '
+const TEXTLINT = path.join(REPOSITORY, 'node_modules/textlint/bin/textlint.js')
 const RULE = '@pecot/ja-writing/heading-terms'
 const OMITTED = '@pecot/ja-writing/no-omitted-argument'
 const POLYSEMOUS = '@pecot/ja-writing/no-polysemous-verb'
@@ -25,15 +29,15 @@ const SETUP = 'bash libs/ja-writing/bin/setup-resources.sh'
 const INSTALLED = [['KNP', 'knp'], ['Japanese WordNet', 'wordnet'], ['The reference list for item names', 'heading-terms']] satisfies readonly (readonly [string, string])[]
 
 // 項目名の一覧と本文の一覧を、ガイドの本文の代わりのファイルから、資源の導入先に作成する
-function buildTerms(directory: string, cache: string): void {
+function buildTerms(world: JaWritingWorld): void {
+  if (world.fakeBin !== '') respondToCurl(world.fakeBin, GUIDE)
   const sha256 = createHash('sha256').update(readFileSync(GUIDE)).digest('hex')
   const sources = { sources: [{ name: 'guide', files: [{ url: pathToFileURL(GUIDE).href, sha256 }], license: 'test' }] }
-  const sourcesFile = path.join(directory, 'sources.json')
+  const sourcesFile = path.join(world.directory, 'sources.json')
   writeFileSync(sourcesFile, JSON.stringify(sources))
-  const out = path.join(cache, 'pecot', 'ja-writing', 'heading-terms')
-  const run = spawnSync(process.execPath, [BUILDER, sourcesFile, path.join(directory, 'work'), out], { encoding: 'utf8' })
+  const run = spawnSync(process.execPath, [BUILDER, sourcesFile, path.join(world.directory, 'work'), world.terms], { encoding: 'utf8', env: world.environment })
   assert.equal(run.status, 0, run.stderr)
-  writeFileSync(path.join(out, '.version'), 'test\n')
+  writeFileSync(path.join(world.terms, '.version'), 'test\n')
 }
 
 function isReport(value: unknown): value is Report {
@@ -58,15 +62,15 @@ Given('文書に、見出しの「取消処理」と「帳票」がある', func
 })
 
 When('利用者が次のコマンドを実行する', function (this: JaWritingWorld, command: string) {
-  const cache = this.cache
   if (this.installTerms) {
-    buildTerms(this.directory, cache)
-    buildAnalyzers(path.join(cache, 'pecot', 'ja-writing'))
+    if (!existsSync(this.terms)) buildTerms(this)
+    buildAnalyzers(path.dirname(this.terms))
   }
-  const [program, ...rest] = command.trim().split(' ')
+  const line = this.fakeBin === '' ? command.trim() : command.trim().replace(PNPM_TEXTLINT, () => `node ${TEXTLINT} `)
+  const [program, ...rest] = line.split(' ')
   assert.ok(program !== undefined, command)
-  const commandArguments = [...rest.map(argument => (argument === '<文書>' ? this.document : argument)), '--format', 'json']
-  const run = spawnSync(program, commandArguments, { cwd: REPOSITORY, encoding: 'utf8', env: { ...process.env, XDG_CACHE_HOME: cache } })
+  const commandArguments = [...rest.map(argument => (argument === '<文書>' || argument === path.basename(this.document) ? this.document : argument)), '--format', 'json']
+  const run = spawnSync(program, commandArguments, { cwd: REPOSITORY, encoding: 'utf8', env: this.environment })
   assert.ok(run.status === 0 || run.status === 1, run.stderr)
   this.reports = parseReports(run.stdout)
 })
@@ -190,4 +194,17 @@ Given('解析のプログラムが、文書の 1 つの文の結果を出力し�
 Then('その文の位置に、節の確認の依頼と、動詞の確認の依頼が報告される', function (this: JaWritingWorld) {
   assert.deepEqual(reportsAt(this, OMITTED, 2).map(report => report.message), ['KNP could not parse this sentence. Check its noun-modifying clauses yourself.'], describe(this))
   assert.deepEqual(reportsAt(this, POLYSEMOUS, 2).map(report => report.message), ['KNP could not parse this sentence. Check its verbs yourself.'], describe(this))
+})
+
+Given('`guide.md` に、見出し「取消処理」と「落ちたケース」がある', function (this: JaWritingWorld) {
+  this.document = path.join(this.directory, 'guide.md')
+  writeFileSync(this.document, '# 取消処理\n\n本文です。\n\n## 落ちたケース\n\n本文です。\n')
+})
+
+Then('見出し「落ちたケース」が報告される', function (this: JaWritingWorld) {
+  assert.equal(reportsAt(this, RULE, 5).length, 1, describe(this))
+})
+
+Then('見出し「取消処理」が報告されない', function (this: JaWritingWorld) {
+  assert.deepEqual(reportsAt(this, RULE, 1), [])
 })

@@ -112,7 +112,7 @@ Feature: 外部インタフェース
       And 標準エラー出力に、`scenario-runs:` で始まる 1 行だけが出力される
       And 終了コードは 1 になる
 
-    @system-integration
+    @system
     Scenario: 存在しないコマンドを指定すると、使い方を 1 行で出力し、終了コード 1 で終了する
       Given 開発者が、git のリポジトリの中のディレクトリにいる
       When 開発者が次のコマンドを実行する
@@ -123,7 +123,7 @@ Feature: 外部インタフェース
       And 標準エラー出力に、`scenario-runs:` で始まる 1 行だけが出力される
       And 終了コードは 1 になる
 
-    @system-integration
+    @system
     Scenario: list は、シナリオの一覧を JSON で標準出力に出力する
       Given 開発者が、eval のシナリオを 1 つ持つ git のリポジトリの中のディレクトリにいる
       When 開発者が次のコマンドを実行する

@@ -7,7 +7,7 @@ import { Given, Then, When } from '@cucumber/cucumber'
 
 import { installFakeExecutable } from '../../../workflow-core/tests/_helpers/fake-executables.js'
 import { createFeatureRun } from './feature-run.js'
-import { REPO_ROOT, runCommand, writeFixture } from './world.js'
+import { installGit, REPO_ROOT, runCommand, writeFixture } from './world.js'
 import type { FeatureRunWorld } from './world.js'
 
 // 実行する Scenario。共通の step 定義の When だけを持つ
@@ -24,6 +24,7 @@ function scenario(tags: string, name: string, command: string): string {
 }
 
 Given('タグ @system の Scenario と、失敗する @component-integration の Scenario が 1 つずつある', function (this: FeatureRunWorld) {
+  installGit(this)
   writeFixture(this, [
     scenario('@system', 'システムテストの例', 'echo ok'),
     scenario('@component-integration', '失敗するコンポーネント統合テストの例', 'exit 1'),
@@ -45,6 +46,7 @@ Given('タグ @component-integration の Scenario と、失敗する @system-int
 })
 
 Given('タグ @system の Scenario と、タグ @system-integration の Scenario が 1 つずつある', function (this: FeatureRunWorld) {
+  installGit(this)
   writeFixture(this, [
     scenario('@system', 'システムテストの例', 'echo ok'),
     scenario('@system-integration', 'システム統合テストの例', 'echo ok'),

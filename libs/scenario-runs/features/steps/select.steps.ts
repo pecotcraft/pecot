@@ -1,14 +1,17 @@
+/* eslint-disable security/detect-non-literal-fs-filename -- パスはリポの外の実行のディレクトリ */
+import { cpSync, existsSync, readFileSync, rmSync, symlinkSync } from 'node:fs'
 import path from 'node:path'
 
-import { Given, Then, When } from '@cucumber/cucumber'
+import { After, Given, Then, When } from '@cucumber/cucumber'
 
-import { selectEvalCommand } from '../../src/commands.js'
+import { installFakeExecutable, printNul, readFakeCalls } from '../../../workflow-core/tests/_helpers/fake-executables.js'
 import { featuresDirectory, recordPath, scenarioProject } from '../../src/domain/projects.js'
 import { selectEvalScenarios } from '../../src/domain/select.js'
 import type { ScenarioEntry } from '../../src/domain/select.js'
 import type { ProfileRun } from '../../src/infra/cucumber.js'
 import { chooseScenarios, profileRuns } from '../../src/test-features.js'
-import { AT_10, AT_11, commitAll, commitRecord, createSkillRepository, evalRunRecord, git, mergeTakingTheirs, PR_SKILL, write } from './run-records.js'
+import { AT_10, AT_11, commitAll, commitRecord, createSkillRepository, evalRunRecord, git, mergeTakingTheirs, PR_SKILL, write, writeSkillFiles } from './run-records.js'
+import { installGit, REPO_ROOT, runDeveloperCommand } from './world.js'
 import type { FeatureRunWorld } from './world.js'
 
 const FEATURES = 'plugins/pecot-workflow/features'
@@ -22,7 +25,7 @@ interface SelectState {
   // main との分岐点の記録のファイルのパス
   readonly baseRecordFiles: Set<string>
   changedFiles: readonly string[]
-  // 実物の git で記録を読むシナリオの、一時のリポ
+  // コマンドを起動するシナリオの、一時のリポ
   repository?: string
   chosen: readonly ScenarioEntry[]
   runs: readonly ProfileRun[]
@@ -38,6 +41,10 @@ function stateOf(world: FeatureRunWorld): SelectState {
   states.set(world, created)
   return created
 }
+
+After(function (this: FeatureRunWorld) {
+  if (states.get(this)?.repository !== undefined) rmSync(this.runDirectory, { recursive: true, force: true })
+})
 
 function addScenario(world: FeatureRunWorld, skill: string, kind: ScenarioEntry['kind']): ScenarioEntry {
   const state = stateOf(world)
@@ -61,18 +68,64 @@ function words(block: string): string[] {
   return block.trim().split(/\s+/u)
 }
 
-function chosenNames(state: SelectState): string {
-  return JSON.stringify(state.chosen.map(entry => entry.name))
+function chosenFeatures(state: SelectState): string {
+  return JSON.stringify(state.chosen.map(entry => entry.feature))
+}
+
+const ACTIVE_FEATURE = `${FEATURES}/w-active.feature`
+const ACTIVE_SKILL = 'plugins/pecot-workflow/skills/w-active/SKILL.md'
+
+// w-active の eval のシナリオとスキルを書く
+function writeActiveFiles(repository: string): void {
+  write(path.join(repository, ACTIVE_FEATURE), ['Feature: w-active', '', '  @system @eval', '  Scenario: 計画を承認すると、実装を始める', '    Given 計画がある', ''].join('\n'))
+  write(path.join(repository, ACTIVE_SKILL), 'w-active のスキル\n')
+}
+
+const MAIN_BASE = 'd'.repeat(40)
+
+// w-pr と w-active の eval のシナリオを持ち、main から changedFiles だけを変更したブランチのディレクトリ。git はテストダブルに置き換える
+function branchDirectory(world: FeatureRunWorld, changedFiles: readonly string[]): void {
+  const repository = path.join(world.runDirectory, 'select-repository')
+  writeSkillFiles(repository)
+  writeActiveFiles(repository)
+  for (const file of changedFiles) write(path.join(repository, file), '変更したファイル\n')
+  installGit(world, [
+    { pattern: '\'rev-parse --verify --quiet origin/main^0\'', body: `echo ${MAIN_BASE}` },
+    { pattern: '\'merge-base origin/main HEAD\'', body: `echo ${MAIN_BASE}` },
+    { pattern: `'diff --name-only -z ${MAIN_BASE}'`, body: printNul(changedFiles) },
+    { pattern: '\'ls-files -z --others --exclude-standard\'', body: ':' },
+    { pattern: `'ls-tree -r -z --name-only ${MAIN_BASE} -- ${FEATURES}/runs/w-active ${FEATURES}/runs/w-pr'`, body: ':' },
+  ])
+  installFakeExecutable(world.fakeBin, 'claude', 'exit 0\n')
+  stateOf(world).repository = repository
+}
+
+// 一時のリポの features/ に配置する、cucumber.mjs と step 定義
+const RUNNER = path.join(REPO_ROOT, 'libs/scenario-runs/tests/fixtures/eval-runner')
+const EVAL_TARGET = /^node (libs\/scenario-runs\/bin\/test-features\.mjs --project [\w-]+ --eval)$/u
+
+// project.json の test-features-eval のコマンドを、一時のリポで起動する
+function runEvalTarget(world: FeatureRunWorld, project: string, repository: string, extra: readonly string[]): ScenarioEntry[] {
+  const file = path.join(REPO_ROOT, scenarioProject(project).root, 'project.json')
+  // eslint-disable-next-line no-restricted-syntax -- nx の project.json の形を仮定する
+  const { targets } = JSON.parse(readFileSync(file, 'utf8')) as { readonly targets: Readonly<Record<string, { readonly options?: { readonly command?: string } }>> }
+  const command = EVAL_TARGET.exec(targets['test-features-eval']?.options?.command ?? '')?.[1]
+  if (command === undefined) throw new Error(`test-features-eval のコマンドが、test-features.mjs の --eval の実行ではありません: ${file}`)
+  cpSync(RUNNER, path.join(repository, FEATURES), { recursive: true })
+  symlinkSync(path.join(REPO_ROOT, 'node_modules'), path.join(world.runDirectory, 'node_modules'))
+  runDeveloperCommand(world, ['node', path.join(REPO_ROOT, command), ...extra].join(' '), repository)
+  if (world.exitCode !== 0) throw new Error(`コマンドが失敗しました:\n${world.output}`)
+  const executed = path.join(repository, FEATURES, 'executed.txt')
+  const features = existsSync(executed) ? readFileSync(executed, 'utf8').trim().split('\n') : []
+  return features.map(feature => ({ feature, name: feature, line: 0, kind: 'eval' }))
 }
 
 Given('main から `libs\\/workflow-core` と `cli\\/templates` のファイルだけを変更したブランチがある', function (this: FeatureRunWorld) {
-  addSkillScenarios(this)
-  stateOf(this).changedFiles = ['libs/workflow-core/src/domain/template-violations.ts', 'plugins/pecot-workflow/cli/templates/comment/plan.md']
+  branchDirectory(this, ['libs/workflow-core/src/domain/template-violations.ts', 'plugins/pecot-workflow/cli/templates/comment/plan.md'])
 })
 
 Given('main から `plugins\\/pecot-workflow\\/skills\\/w-pr\\/` の下のファイルだけを変更したブランチがある', function (this: FeatureRunWorld) {
-  addSkillScenarios(this)
-  stateOf(this).changedFiles = ['plugins/pecot-workflow/skills/w-pr/references/pr-attachments.md']
+  branchDirectory(this, ['plugins/pecot-workflow/skills/w-pr/references/pr-attachments.md'])
 })
 
 // main で書いた記録の上に、ブランチで書いた記録を重ねる。記録の commit は、記録を書いたときの HEAD
@@ -125,14 +178,11 @@ Given('別の PR がこのブランチの記録より後に実行した w-pr の
   mergeTakingTheirs(repository, 'main')
 })
 
-const ACTIVE_SKILL = 'plugins/pecot-workflow/skills/w-active/SKILL.md'
-
 // w-pr と w-active の eval のシナリオとスキルを持つ main から、ブランチを作成する
 function branchRepository(world: FeatureRunWorld): string {
   const repository = path.join(world.runDirectory, 'select-repository')
   createSkillRepository(repository)
-  write(path.join(repository, FEATURES, 'w-active.feature'), ['Feature: w-active', '', '  @system @eval', '  Scenario: 計画を承認すると、実装を始める', '    Given 計画がある', ''].join('\n'))
-  write(path.join(repository, ACTIVE_SKILL), 'w-active のスキル\n')
+  writeActiveFiles(repository)
   commitAll(repository, 'w-active')
   git(repository, 'switch', '--quiet', '--create', 'feature')
   stateOf(world).repository = repository
@@ -176,6 +226,10 @@ When('開発者が eval のコマンドを実行する', function (this: Feature
   const project = scenarioProject(match[1])
   const arguments_ = words(rest)
   const state = stateOf(this)
+  if (state.repository !== undefined) {
+    state.chosen = runEvalTarget(this, project.project, state.repository, arguments_)
+    return
+  }
   const positionals = arguments_.filter(argument => argument !== '' && !argument.startsWith('--'))
   state.chosen = chooseScenarios({ mode: 'eval', positionals, all: false }, {
     at: (argument) => {
@@ -184,16 +238,14 @@ When('開発者が eval のコマンドを実行する', function (this: Feature
       return found
     },
     list: () => state.scenarios,
-    selectEval: () => state.repository === undefined
-      ? selectEvalScenarios({
-          scenarios: state.scenarios,
-          project,
-          changedFiles: state.changedFiles,
-          recordFilesOf: feature => state.records.get(feature) ?? [],
-          baseRecordFiles: state.baseRecordFiles,
-          rerun: arguments_.includes('--rerun'),
-        })
-      : selectEvalCommand(state.repository, project, arguments_.includes('--rerun')),
+    selectEval: () => selectEvalScenarios({
+      scenarios: state.scenarios,
+      project,
+      changedFiles: state.changedFiles,
+      recordFilesOf: feature => state.records.get(feature) ?? [],
+      baseRecordFiles: state.baseRecordFiles,
+      rerun: arguments_.includes('--rerun'),
+    }),
   })
   state.runs = profileRuns(state.chosen, `${featuresDirectory(project)}/cucumber.mjs`, '/repository')
 })
@@ -214,23 +266,24 @@ When('開発者が次のコマンドでシナリオを実行する', function (t
 
 Then('選ばれる @eval は 0 本になる', function (this: FeatureRunWorld) {
   const state = stateOf(this)
-  if (state.chosen.length > 0) throw new Error(`@eval が選ばれました: ${chosenNames(state)}`)
+  if (state.chosen.length > 0) throw new Error(`@eval が選ばれました: ${chosenFeatures(state)}`)
 })
 
 Then('`claude plugin eval` は呼ばれない', function (this: FeatureRunWorld) {
   const evalRuns = stateOf(this).runs.filter(run => run.profile === 'eval')
   if (evalRuns.length > 0) throw new Error(`eval の profile の実行があります: ${JSON.stringify(evalRuns)}`)
+  const calls = readFakeCalls(this.fakeBin, 'claude')
+  if (calls.length > 0) throw new Error(`claude が起動されました: ${JSON.stringify(calls)}`)
 })
 
 Then('w-pr の @eval の 1 本だけが選ばれる', function (this: FeatureRunWorld) {
   const state = stateOf(this)
-  if (chosenNames(state) !== JSON.stringify(['w-pr の Scenario'])) throw new Error(`選ばれた @eval が違います: ${chosenNames(state)}`)
+  if (chosenFeatures(state) !== JSON.stringify([W_PR_FEATURE])) throw new Error(`選ばれた @eval が違います: ${chosenFeatures(state)}`)
 })
 
 Then('選ばれる eval は、w-pr の 1 本だけになる', function (this: FeatureRunWorld) {
   const state = stateOf(this)
-  const chosen = JSON.stringify(state.chosen.map(entry => entry.feature))
-  if (chosen !== JSON.stringify([W_PR_FEATURE])) throw new Error(`選ばれた eval が違います: ${chosen}`)
+  if (chosenFeatures(state) !== JSON.stringify([W_PR_FEATURE])) throw new Error(`選ばれた eval が違います: ${chosenFeatures(state)}`)
 })
 
 Then('@eval の無い Scenario だけが実行される', function (this: FeatureRunWorld) {

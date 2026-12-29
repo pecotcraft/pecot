@@ -1,20 +1,29 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのは一時のリポの中とこのリポの project.json だけ */
 import { execFileSync, spawnSync } from 'node:child_process'
+import type { SpawnSyncReturns } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
-import { After, Given, Then, When, type World } from '@cucumber/cucumber'
+import { After, Before, Given, Then, When, type World } from '@cucumber/cucumber'
 import { z } from 'zod'
 
 import { cleanDistribution } from '../../../bin/clean-distribution.js'
+import { installFakeResponses, shellQuote, unexpectedFakeCalls } from '../../../../workflow-core/tests/_helpers/fake-executables.js'
 
 const PROJECT = path.resolve(import.meta.dirname, '../../../project.json')
 const TARGET = z.looseObject({ options: z.looseObject({ command: z.string().optional() }).optional() })
 const TARGETS = z.looseObject({ targets: z.record(z.string(), TARGET) })
 const SOURCE = 'libs/actions/src/session-finish.ts'
+const DISTRIBUTIONS = ':(glob)actions/*/dist/**'
 const COMMITTED = 'export const a = 1\n'
 const CHANGED = 'export const a = 2\n'
+
+interface DistributionFiles {
+  readonly committed: ReadonlyMap<string, string>
+  readonly sourceChanges: ReadonlyMap<string, string>
+  readonly built: ReadonlyMap<string, string>
+}
 
 interface DistributionState {
   // リポにコミットするファイル
@@ -24,6 +33,8 @@ interface DistributionState {
   // ビルドが出力するファイル
   readonly built: Map<string, string>
   readonly directories: string[]
+  // システムテストでは、git をテストダブルに置き換える
+  isGitReplaced: boolean
   result: { readonly status: number | null, readonly output: string } | undefined
 }
 
@@ -33,7 +44,7 @@ const STATES = new WeakMap<World, DistributionState>()
 function stateOf(world: World): DistributionState {
   const found = STATES.get(world)
   if (found !== undefined) return found
-  const created: DistributionState = { committed: new Map([[SOURCE, COMMITTED]]), sourceChanges: new Map(), built: new Map(), directories: [], result: undefined }
+  const created: DistributionState = { committed: new Map([[SOURCE, COMMITTED]]), sourceChanges: new Map(), built: new Map(), directories: [], isGitReplaced: false, result: undefined }
   STATES.set(world, created)
   return created
 }
@@ -72,11 +83,52 @@ function writeFiles(repository: string, files: ReadonlyMap<string, string>): voi
   }
 }
 
+function distributionOf(action: string): string {
+  return `actions/${action}/dist/index.mjs`
+}
+
+// git diff と git ls-files のテストダブル。ビルドの結果とコミットされた dist の違いを、git と同じ終了コードで返す
+function installGit(bin: string, files: DistributionFiles): void {
+  const distributions = [...files.committed].filter(([file]) => file.startsWith('actions/'))
+  const changed = distributions.filter(([file, content]) => files.built.get(file) !== content)
+    .map(([file]) => `${files.built.has(file) ? 'M' : 'D'}\t${file}\n`)
+  const untracked = [...files.built].filter(([file]) => !files.committed.has(file)).map(([file]) => `${file}\n`)
+  installFakeResponses(bin, 'git', [
+    { pattern: shellQuote(`diff --exit-code --name-status -- ${DISTRIBUTIONS}`), body: `printf '%s' ${shellQuote(changed.join(''))}; exit ${changed.length > 0 ? '1' : '0'}` },
+    { pattern: shellQuote(`ls-files --others --exclude-standard -- ${DISTRIBUTIONS}`), body: `printf '%s' ${shellQuote(untracked.join(''))}` },
+  ])
+}
+
+function runWithRealGit(repository: string, command: string, files: DistributionFiles): SpawnSyncReturns<string> {
+  mkdirSync(path.join(repository, 'actions'))
+  writeFiles(repository, files.committed)
+  git(repository, 'init', '-q', '-b', 'main')
+  git(repository, 'add', '-A')
+  git(repository, 'commit', '-q', '-m', 'init')
+  writeFiles(repository, files.sourceChanges)
+  // lint-dist が依存する build の代わり。build と同じに、dist を消してから出力する
+  cleanDistribution(path.join(repository, 'actions'))
+  writeFiles(repository, files.built)
+  return spawnSync('sh', ['-c', command], { cwd: repository, env: gitEnvironment(), encoding: 'utf8' })
+}
+
+function runWithFakeGit(directory: string, command: string, files: DistributionFiles): SpawnSyncReturns<string> {
+  installGit(directory, files)
+  const run = spawnSync('sh', ['-c', command], { cwd: directory, env: { ...process.env, PATH: `${directory}${path.delimiter}${process.env['PATH'] ?? ''}` }, encoding: 'utf8' })
+  const unexpected = unexpectedFakeCalls(directory, 'git')
+  if (unexpected.length > 0) throw new Error(`git の呼び出しが想定と違います: ${unexpected.join(', ')}`)
+  return run
+}
+
 function resultOf(world: World): NonNullable<DistributionState['result']> {
   const { result } = stateOf(world)
   if (result === undefined) throw new Error('lint-dist をまだ実行していません')
   return result
 }
+
+Before({ tags: '@system and not @eval' }, function (this: World) {
+  stateOf(this).isGitReplaced = true
+})
 
 Given(/^コミットされた `(\S+)` と(異なる|同じ)内容を、ビルドが出力する$/, function (this: World, file: string, difference: string) {
   const state = stateOf(this)
@@ -102,21 +154,32 @@ Given('ソースに、コミットしていない変更が無い', function (thi
   stateOf(this).sourceChanges.clear()
 })
 
+Given(/^開発者が、action `([\w-]+)` のソースを(変更|追加)した$/, function (this: World, action: string, change: string) {
+  const state = stateOf(this)
+  const file = distributionOf(action)
+  if (change === '変更') state.committed.set(file, COMMITTED)
+  state.built.set(file, change === '変更' ? CHANGED : COMMITTED)
+})
+
+function requireUncommitted(world: World, file: string): void {
+  const state = stateOf(world)
+  if (!state.built.has(file) || state.built.get(file) === state.committed.get(file)) throw new Error(`ビルドが出力した ${file} は、コミットした内容と同じです`)
+}
+
+Given(/^`(actions\/\S+)` が、コミットされていない$/, function (this: World, file: string) {
+  requireUncommitted(this, file)
+})
+
+Given(/^`([\w-]+)` と `([\w-]+)` の dist の変更が、コミットされていない$/, function (this: World, first: string, second: string) {
+  for (const action of [first, second]) requireUncommitted(this, distributionOf(action))
+})
+
 When(/^開発者が `pnpm exec nx run pecot-actions:lint-dist` を実行する$/, function (this: World, line: string) {
   const state = stateOf(this)
   const command = commandOf(line)
-  const repository = mkdtempSync(path.join(os.tmpdir(), 'lint-dist-'))
-  state.directories.push(repository)
-  mkdirSync(path.join(repository, 'actions'))
-  writeFiles(repository, state.committed)
-  git(repository, 'init', '-q', '-b', 'main')
-  git(repository, 'add', '-A')
-  git(repository, 'commit', '-q', '-m', 'init')
-  writeFiles(repository, state.sourceChanges)
-  // lint-dist が依存する build の代わり。build と同じに、dist を消してから出力する
-  cleanDistribution(path.join(repository, 'actions'))
-  writeFiles(repository, state.built)
-  const run = spawnSync('sh', ['-c', command], { cwd: repository, env: gitEnvironment(), encoding: 'utf8' })
+  const directory = mkdtempSync(path.join(os.tmpdir(), 'lint-dist-'))
+  state.directories.push(directory)
+  const run = state.isGitReplaced ? runWithFakeGit(directory, command, state) : runWithRealGit(directory, command, state)
   state.result = { status: run.status, output: `${run.stdout}${run.stderr}` }
   this.attach(state.result.output, { mediaType: 'text/plain', fileName: 'lint-dist の出力' })
 })
@@ -131,7 +194,7 @@ Then('`lint-dist` が成功する', function (this: World) {
   if (status !== 0) throw new Error(`lint-dist が終了コード ${String(status)} で終了しました: ${output}`)
 })
 
-Then(/^`lint-dist` が `(\S+)` のパスを表示する$/, function (this: World, file: string) {
+Then(/^`(actions\/\S+)` のパスが表示される$/, function (this: World, file: string) {
   const { output } = resultOf(this)
   if (!output.includes(file)) throw new Error(`lint-dist の出力に ${file} がありません: ${output}`)
 })
