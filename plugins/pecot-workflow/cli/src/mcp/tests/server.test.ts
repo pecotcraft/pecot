@@ -792,6 +792,20 @@ describe('入力 directory', () => {
     })
   })
 
+  it('セッションのディレクトリがサブディレクトリなら、directory の無い呼び出しは CLAUDE_PROJECT_DIR だけを git の root にする', async () => {
+    await explains('入力 `directory` のテストです。`sessionRoot` がある場合に、`directory` の無い呼び出しは `CLAUDE_PROJECT_DIR` を `sessionRoot` にし、終わったら戻すことを確認します。入力の相対パスの起点になる cwd は変えません。')
+    const before = process.cwd()
+    givenStepSync('CLAUDE_PROJECT_DIR がサブディレクトリを指している', () => {
+      setEnvironment({ CLAUDE_PROJECT_DIR: '/home/user/demo/sub' })
+    })
+    const { client } = await givenStep('sessionRoot を指定してサーバを開く', async () => await open(WHERE_TOOLS, { sessionRoot: '/home/user/demo' }))
+    await whenStep('directory を渡さずに where ツールを呼ぶ', async () => await client.callTool({ name: 'where', arguments: {} }))
+    thenStepSync('CLAUDE_PROJECT_DIR だけを root にして動き、終わったら戻す', () => {
+      expect(seen).toEqual([{ cwd: before, project: '/home/user/demo', loaded: undefined }])
+      expect(process.env['CLAUDE_PROJECT_DIR']).toBe('/home/user/demo/sub')
+    })
+  })
+
   it('起動のときに決められなかった理由があっても、directory に絶対パスを渡せば動く', async () => {
     await explains('入力 `directory` のテストです。起動のときに対象のリポジトリを決められなかった理由がある場合でも、`directory` に絶対パスを渡した呼び出しは理由より先にそのリポジトリを使い、コマンドを実行することを確認します。')
     const repository = givenStepSync('git のリポがある', () => createGitRepository())

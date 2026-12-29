@@ -139,6 +139,23 @@ describe('実行ファイルのテストダブル', () => {
     })
   })
 
+  it('改行を含む引数も、1 回の呼び出しを 1 行の JSON で記録する', async () => {
+    await explains('実行ファイルのテストダブルの呼び出しの記録のテストです。途中と末尾に改行を含む引数が、`readFakeCalls` でそのまま読み取れることを確認します。')
+    const bin = givenStepSync('一時ディレクトリがある', () => makeTemporaryDirectory())
+    givenStepSync('何もしない実行ファイルのテストダブルを置いて、PATH の先頭に足している', () => {
+      installFakeExecutable(bin, 'tool', 'exit 0\n')
+      prependToPath(bin)
+    })
+    whenStepSync('改行を含む引数で動かし、続けて引数 1 つで動かす', () => {
+      run('tool', ['title\n\nsay "hi"\n', ''])
+      run('tool', ['next'])
+    })
+    const calls = whenStepSync('呼び出しの記録を読む', () => readFakeCalls(bin, 'tool'))
+    thenStepSync('改行を含む引数がそのまま記録されている', () => {
+      expect(calls).toEqual([['title\n\nsay "hi"\n', ''], ['next']])
+    })
+  })
+
   it('呼び出しごとの GH_TOKEN を呼び出しの順に記録し、環境変数が無い呼び出しは空文字列にする', async () => {
     await explains('実行ファイルのテストダブルが受け取ったトークンの記録のテストです。`GH_TOKEN` がある呼び出しと無い呼び出しが、`readFakeTokens` で呼び出しの順に読み取れることを確認します。')
     const bin = givenStepSync('一時ディレクトリがある', () => makeTemporaryDirectory())

@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- SDK の型は mutable */
-import { realpathSync } from 'node:fs'
+import { mkdirSync, realpathSync } from 'node:fs'
 import path from 'node:path'
 import { PassThrough, Writable } from 'node:stream'
 
@@ -601,6 +601,40 @@ describe('executeMcpServe のセッションのディレクトリ', () => {
     thenStepSync('git の外のときだけ、そのディレクトリをサーバに渡す', () => {
       expect(code).toBe(0)
       expect(received).toEqual([project === undefined && inGit ? undefined : session])
+    })
+  })
+
+  it.for([
+    { label: 'サブディレクトリ', isInside: true },
+    { label: 'ルート', isInside: false },
+  ])('CLAUDE_PROJECT_DIR が git のルートと違うときだけ、ルートをサーバに渡す（$label）', async ({ isInside }) => {
+    await explains('セッションのディレクトリを扱う `executeMcpServe` のテストです。`CLAUDE_PROJECT_DIR` が Git リポジトリのサブディレクトリなら、そのルートを `sessionRoot` としてサーバに渡すことを確認します。')
+    const { clientTransport, dependencies, received, repository } = givenStepSync('CLAUDE_PROJECT_DIR が Git リポジトリの中にある依存がある', () => {
+      const root = createGitRepository()
+      const subdirectory = path.join(root, 'sub')
+      // eslint-disable-next-line security/detect-non-literal-fs-filename -- 一時ディレクトリのリポの下
+      mkdirSync(subdirectory)
+      const calls: (string | undefined)[] = []
+      const [transport, serverTransport] = InMemoryTransport.createLinkedPair()
+      const built: McpServeDependencies = {
+        ...dependenciesOver(new PassThrough(), fakeTarget(), serverTransport),
+        environment: { CLAUDE_PROJECT_DIR: isInside ? subdirectory : root },
+        cwd: () => root,
+        createServer: (options) => {
+          calls.push(options.sessionRoot)
+          return createMcpServer(TOOLS, options)
+        },
+      }
+      return { clientTransport: transport, dependencies: built, received: calls, repository: root }
+    })
+    const code = await whenStep('サーバを起動し、クライアントを接続する', async () => {
+      const started0 = executeMcpServe(() => dependencies)
+      await new AttachingClient({ name: 'test-client', version: '0.0.0' }).connect(clientTransport)
+      return started0
+    })
+    thenStepSync('サブディレクトリのときだけ、ルートをサーバに渡す', () => {
+      expect(code).toBe(0)
+      expect(received).toEqual([isInside ? repository : undefined])
     })
   })
 
