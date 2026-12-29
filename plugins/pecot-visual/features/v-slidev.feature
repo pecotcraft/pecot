@@ -83,7 +83,7 @@ Feature: v-slidev
         """
 
   @req-v-slidev-002
-  Rule: 利用者がテーマを指定せずにスライドの作成を依頼すると、v-slidev は Slidev のプロジェクトを作成する前に、参照するテーマを決定のカードで利用者に尋ねる
+  Rule: v-slidev は、もしテーマが指定されていないなら、Slidev のプロジェクトを作成する前に、参照するテーマを利用者に質問する
 
   @req-v-slidev-003
   Rule: v-slidev は、利用者がアウトライン表を承認するまで、スライドのページを作成しない
@@ -92,7 +92,7 @@ Feature: v-slidev
   Rule: v-slidev は、利用者が指示していないページに showpiece の分類のレイアウトを選ばず、テーマが `status: deprecated` と宣言したレイアウトはどのページにも選ばない
 
   @req-v-slidev-005
-  Rule: v-slidev は、ページを作成し終えると、Slidev のプレビューを起動し、表示の確認を決定のカードで利用者に依頼する
+  Rule: v-slidev は、スライドを作成するか変更すると、検査の違反をすべて修正してからプレビューを起動し、表示の確認を利用者に依頼する
 
   @req-v-slidev-006
   Rule: 利用者が PPTX への変換を依頼すると、v-slidev は Slidev のプロジェクトの `pptx/` に、`slides.md` の title をファイル名にした PPTX のファイルを出力する
@@ -102,3 +102,6 @@ Feature: v-slidev
 
   @req-v-slidev-008
   Rule: 利用者が Slidev のプロジェクトの同期を依頼すると、v-slidev は Slidev のプロジェクトが参照するテーマとその版を、利用者が指定したものに変更する。`slides.md` の本文・`pages/`・`public/slides/` は残す
+
+  @req-v-slidev-009
+  Rule: v-slidev は、もし決定のカードを表示できないなら、質問と選択肢をメッセージに記載して利用者の答えを待つ

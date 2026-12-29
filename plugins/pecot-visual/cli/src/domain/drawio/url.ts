@@ -581,6 +581,26 @@ export function validateSlideFonts(xml: string, fonts: Readonly<ThemeFonts>, the
 }
 
 /**
+テーマの書体のうち、図の文字に指定された書体の名前を返す。
+対象は `fonts.body` の先頭と、日本語を含む文字列に指定された `eastAsian`。`fonts.body` の 2 番目以降は、代わりに使う書体なので含めない。
+*/
+export function themeFontsInUse(xml: string, fonts: Readonly<ThemeFonts>): readonly string[] {
+  const document = parseDrawioXml(xml)
+  if (document === undefined) return []
+  const runs = textCells(document).flatMap(cell => walkText(cell.text, initialState(cell.style)).runs)
+  const isSpecified = (name: string, targets: readonly TextRun[]): boolean => {
+    const family = parseFontList(name)[0]
+    return family !== undefined && targets.some(run => run.font?.includes(family) ?? false)
+  }
+  const [body] = fonts.body
+  const { eastAsian } = fonts
+  return [...new Set([
+    ...(body !== undefined && isSpecified(body, runs) ? [body] : []),
+    ...(eastAsian !== undefined && isSpecified(eastAsian, runs.filter(run => JAPANESE_REGEX.test(run.text))) ? [eastAsian] : []),
+  ])]
+}
+
+/**
 規定外の文字サイズを、サイズの表示ラベルごとに最初の 1 件ずつ返す。
 */
 function offSlideSizes(runs: readonly TextRun[], steps: ReadonlySet<number>): readonly (readonly [label: string, run: TextRun])[] {

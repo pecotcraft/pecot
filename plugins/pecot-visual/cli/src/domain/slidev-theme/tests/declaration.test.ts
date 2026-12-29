@@ -12,7 +12,7 @@ import { givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../../..
 const THEMES = path.resolve(import.meta.dirname, '..', '..', '..', '..', 'tests', 'fixtures', 'themes')
 const WITH_DECLARATION = path.join(THEMES, 'with-declaration')
 const WITHOUT_DECLARATION = path.join(THEMES, 'without-declaration')
-const GUIDE = '/plugin/assets/slidev/THEME.md'
+const GUIDE = '/plugin/skills/v-slidev/references/theme-declaration.md'
 
 function filesReturning(text: string | undefined): ThemeFiles {
   return {
@@ -86,14 +86,14 @@ describe('readThemeDeclaration', () => {
   })
 
   it('JSON として解析できない宣言は、理由 invalid-shape のエラーで処理を止める', async () => {
-    await explains('テーマの宣言ファイルを読み込む `readThemeDeclaration` のテストです。`{ not json` を渡した場合に、理由 `invalid-shape` のエラーが発生し、メッセージに `/plugin/assets/slidev/THEME.md` が含まれることを確認します。')
+    await explains('テーマの宣言ファイルを読み込む `readThemeDeclaration` のテストです。`{ not json` を渡した場合に、理由 `invalid-shape` のエラーが発生することを確認します。エラーのメッセージには、文書のパス `/plugin/skills/v-slidev/references/theme-declaration.md` が含まれます。')
     const files = givenStepSync('JSON として解析できない宣言ファイルがある', () => filesReturning('{ not json'))
     const error = await whenStep('テーマの宣言を読み込み、投げられたエラーを受け取る', () => thrownByAsync(() => readThemeDeclaration(files, '/theme', GUIDE)))
     thenStepSync('エラーの名前が ThemeDeclarationError で、理由が invalid-shape になる', () => {
       expect(error).toMatchObject({ name: 'ThemeDeclarationError', reason: 'invalid-shape' })
     })
     thenStepSync('メッセージに仕様の参照先が含まれる', () => {
-      expect(error.message).toContain('/plugin/assets/slidev/THEME.md')
+      expect(error.message).toContain('/plugin/skills/v-slidev/references/theme-declaration.md')
     })
   })
 
@@ -107,7 +107,7 @@ describe('readThemeDeclaration', () => {
     })
     thenStepSync('メッセージに項目名と仕様の参照先が含まれる', () => {
       expect(error.message).toContain('fontSizes.heading')
-      expect(error.message).toContain('the `pecot-theme.json` section of /plugin/assets/slidev/THEME.md')
+      expect(error.message).toContain('the `pecot-theme.json` section of /plugin/skills/v-slidev/references/theme-declaration.md')
     })
   })
 })
@@ -208,7 +208,7 @@ describe('parseThemeDeclaration', () => {
     ])
     thenStepSync('配列のエラーは、理由が invalid-shape で、メッセージに参照先が含まれる', () => {
       expect(fromArray.reason).toBe('invalid-shape')
-      expect(fromArray.message).toContain('/plugin/assets/slidev/THEME.md')
+      expect(fromArray.message).toContain('/plugin/skills/v-slidev/references/theme-declaration.md')
     })
     thenStepSync('文字列のエラーは、理由が invalid-shape になる', () => {
       expect(fromString.reason).toBe('invalid-shape')
@@ -227,7 +227,7 @@ describe('parseThemeDeclaration', () => {
     })
     thenStepSync('メッセージに規則名と参照先が含まれる', () => {
       expect(error.message).toContain('slidev-pages-lint/no-such-rule')
-      expect(error.message).toContain('the "lint.rules" part of the `pecot-theme.json` section of /plugin/assets/slidev/THEME.md')
+      expect(error.message).toContain('the "lint.rules" part of the `pecot-theme.json` section of /plugin/skills/v-slidev/references/theme-declaration.md')
     })
   })
 

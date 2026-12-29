@@ -12,6 +12,7 @@ Feature: pr_attachment_create
         """
         {"pr_ref": "$CUJ_REPO/$CUJ_PR", "files": ["$CUJ_WORK/cuj-shot.png"], "directory": "$CUJ_CLONE"}
         """
+      Then 結果の `attached` が `["cuj-shot.png"]` になる
       Then pecot-github-ops.yml が、検証用の PR の本文の画像の印を画像の URL に替える
       And テスト環境のリポの clone の作業ツリー・index・HEAD は変わらない
 

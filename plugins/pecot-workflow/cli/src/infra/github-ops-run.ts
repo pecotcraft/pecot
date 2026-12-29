@@ -4,6 +4,7 @@ import { randomInt } from 'node:crypto'
 import { jsonField, tryParseJsonText } from '@pecot/workflow-core/domain/json.js'
 import type { JsonObject } from '@pecot/workflow-core/domain/json.js'
 import type { JsonValue } from '@pecot/workflow-core/domain/python-format.js'
+import { GitHubNotFoundError } from '@pecot/workflow-core/infra/github/errors.js'
 import type { GitHubClient } from '@pecot/workflow-core/infra/github/index.js'
 import { asArray, asObject } from '@pecot/workflow-core/infra/github/payload.js'
 import { repositoryPath } from '@pecot/workflow-core/infra/github/rest-path.js'
@@ -15,6 +16,9 @@ const ID_ALPHABET = '0123456789abcdefghijklmnopqrstuvwxyz'
 const ID_LENGTH = 8
 const RUNS_PER_PAGE = 30
 const LOG_TIMEOUT_MILLISECONDS = 30_000
+// この版から、起動の応答が実行の ID を含む。GitHub Enterprise Server の 3.20 までは対応していない
+const RUN_ID_API_VERSION = '2026-03-10'
+const DISPATCH_LIMIT = 3
 
 export type OpsOperation = 'pr-attach' | 'markdown-render'
 
@@ -29,19 +33,23 @@ export interface OpsTiming {
   */
   readonly pollMilliseconds: number
   /**
-  起動から実行の完了までの上限
+  実行に job が作成されるまで待つ時間。過ぎると、GitHub が開始しない実行とみなして起動し直す
+  */
+  readonly startMilliseconds: number
+  /**
+  最初の起動から実行の完了までの上限
   */
   readonly limitMilliseconds: number
 }
 
-export const DEFAULT_OPS_TIMING: OpsTiming = { pollMilliseconds: 5000, limitMilliseconds: 10 * 60 * 1000 }
+export const DEFAULT_OPS_TIMING: OpsTiming = { pollMilliseconds: 5000, startMilliseconds: 60 * 1000, limitMilliseconds: 10 * 60 * 1000 }
 
 /**
 operation の結果。stopped は先へ進めない理由で、message は英語の文
 */
 export type OpsOutcome
   = | { readonly kind: 'ok', readonly result: JsonObject, readonly runUrl: string }
-    | { readonly kind: 'stopped', readonly code: 'workflow-missing' | 'operation-unknown' | 'run-not-found' | 'timeout' | 'operation-failed' | 'result-missing', readonly message: string, readonly runUrl?: string }
+    | { readonly kind: 'stopped', readonly code: 'workflow-missing' | 'operation-unknown' | 'run-not-found' | 'run-not-started' | 'timeout' | 'operation-failed' | 'result-missing', readonly message: string, readonly runUrl?: string }
 
 type Client = Readonly<GitHubClient>
 
@@ -134,34 +142,157 @@ function stoppedBy(result: JsonObject | undefined, runUrl: string): OpsOutcome {
   return { kind: 'stopped', code: 'operation-failed', message: `${textOf(error['kind']) || 'other'}: ${textOf(error['message']) || 'the operation failed'} (${runUrl})`, runUrl }
 }
 
+type Stopped = Extract<OpsOutcome, { readonly kind: 'stopped' }>
+
+interface Waiting {
+  readonly client: Client
+  readonly repository: Readonly<OpsRepository>
+  readonly dispatch: Readonly<Dispatch>
+  readonly timing: Readonly<OpsTiming>
+  readonly signal: Readonly<AbortSignal> | undefined
+  /**
+  起動するブランチ
+  */
+  readonly reference: string
+}
+
+function runPath(repository: Readonly<OpsRepository>, id: string): string {
+  return `${repositoryPath(repository.owner, repository.repository)}/actions/runs/${id}`
+}
+
+function timedOut(timing: Readonly<OpsTiming>, runUrl: string): Stopped {
+  return { kind: 'stopped', code: 'timeout', message: `the run did not finish within ${String(timing.limitMilliseconds / 1000)} seconds: ${runUrl}`, runUrl }
+}
+
+async function outcomeOf(waiting: Readonly<Waiting>, run: JsonObject): Promise<OpsOutcome> {
+  const runUrl = textOf(run['html_url'])
+  const result = await readResult(waiting.client, waiting.repository, run['id'], waiting.signal)
+  return result?.['ok'] === true ? { kind: 'ok', result: asObject(result['result']), runUrl } : stoppedBy(result, runUrl)
+}
+
+// 起動の応答の本文を返す。GitHub が起動を受け付けなければ、止まる理由を返す
+async function start(waiting: Readonly<Waiting>, apiVersion?: string): Promise<Stopped | { readonly kind: 'started', readonly text: string }> {
+  const { client, repository, dispatch } = waiting
+  const fullName = `${repository.owner}/${repository.repository}`
+  const inputs = { operation: dispatch.operation, request_id: dispatch.requestId, params: JSON.stringify(dispatch.params) }
+  const started = await client.restRequest('POST', `${workflowPath(repository)}/dispatches`, { json: { ref: waiting.reference, inputs }, apiVersion })
+  if (started.statusCode === 404) return { kind: 'stopped', code: 'workflow-missing', message: `${fullName} has no ${WORKFLOW_FILE} on its default branch` }
+  if (started.statusCode === 422) return { kind: 'stopped', code: 'operation-unknown', message: `the ${WORKFLOW_FILE} of ${fullName} did not accept the operation ${dispatch.operation} (${started.text.trim()})` }
+  if (!started.isSuccess) client.handleHttpError(started)
+  return { kind: 'started', text: started.text }
+}
+
+// 起動の応答が実行の ID を含まない GitHub Enterprise Server では、実行を名前で探す
+async function runByName(waiting: Readonly<Waiting>): Promise<OpsOutcome> {
+  const { client, repository, dispatch, timing } = waiting
+  const deadline = Date.now() + timing.limitMilliseconds
+  const started = await start(waiting)
+  if (started.kind === 'stopped') return started
+  const name = `pecot github-ops ${dispatch.operation} ${dispatch.requestId}`
+  let run: JsonObject | undefined
+  for (;;) {
+    run = run === undefined ? await findRun(client, repository, name) : await client.restObject('GET', runPath(repository, textOf(run['id'])))
+    if (run?.['status'] === 'completed') return await outcomeOf(waiting, run)
+    if (Date.now() >= deadline) {
+      return run === undefined
+        ? { kind: 'stopped', code: 'run-not-found', message: `no run named "${name}" appeared in ${repository.owner}/${repository.repository} within ${String(timing.limitMilliseconds / 1000)} seconds` }
+        : timedOut(timing, textOf(run['html_url']))
+    }
+    await sleep(timing.pollMilliseconds, waiting.signal)
+  }
+}
+
+interface DispatchedRun {
+  readonly id: string
+  readonly url: string
+  readonly dispatchedAt: number
+  hasStarted: boolean
+  failure: Stopped | undefined
+}
+
+async function hasJobs(waiting: Readonly<Waiting>, target: string): Promise<boolean> {
+  const listed = await waiting.client.restObject('GET', `${target}/jobs`, { params: { per_page: 1 } })
+  return asArray(listed['jobs']).length > 0
+}
+
+async function dispatchRun(waiting: Readonly<Waiting>): Promise<DispatchedRun | Stopped> {
+  const dispatchedAt = Date.now()
+  const started = await start(waiting, RUN_ID_API_VERSION)
+  if (started.kind === 'stopped') return started
+  const body = tryParseJsonText(started.text)
+  const id = body === undefined ? '' : textOf(jsonField(body, 'workflow_run_id'))
+  return id === ''
+    ? { kind: 'stopped', code: 'run-not-found', message: `GitHub accepted the ${waiting.dispatch.operation} operation but returned no run id` }
+    : { id, url: textOf(jsonField(body, 'html_url')), dispatchedAt, hasStarted: false, failure: undefined }
+}
+
+// 起動の直後は 404 になることがあるので、開始を確かめる前の 404 は、開始されていない実行として扱う。
+// eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- 開始を確かめた結果を書き込む
+async function readRun(waiting: Readonly<Waiting>, dispatched: DispatchedRun): Promise<JsonObject | undefined> {
+  const target = runPath(waiting.repository, dispatched.id)
+  try {
+    const run = await waiting.client.restObject('GET', target)
+    // runner を待つ実行も queued だが、job がある
+    dispatched.hasStarted ||= run['status'] !== 'queued' || await hasJobs(waiting, target)
+    return run
+  }
+  catch (error: unknown) {
+    if (error instanceof GitHubNotFoundError && !dispatched.hasStarted) return undefined
+    throw error
+  }
+}
+
+// 成功した実行があれば、その結果を返す。失敗した実行は failure に残す。
+// eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- 失敗した結果を書き込む
+async function firstSuccess(waiting: Readonly<Waiting>, runs: readonly DispatchedRun[]): Promise<OpsOutcome | undefined> {
+  for (const dispatched of runs) {
+    if (dispatched.failure !== undefined) continue
+    const run = await readRun(waiting, dispatched)
+    if (run?.['status'] !== 'completed') continue
+    const outcome = await outcomeOf(waiting, run)
+    if (outcome.kind === 'ok') return outcome
+    dispatched.failure = outcome
+  }
+  return undefined
+}
+
+function neverStarted(timing: Readonly<OpsTiming>, runs: readonly Readonly<DispatchedRun>[]): Stopped {
+  const reason = `GitHub did not start any of the ${String(runs.length)} runs of ${WORKFLOW_FILE}`
+  const waited = `no job appeared within ${String(timing.startMilliseconds / 1000)} seconds of each dispatch`
+  const urls = runs.map(run => run.url).join(', ')
+  return { kind: 'stopped', code: 'run-not-started', message: `${reason}: ${waited}. GitHub can still start them later: ${urls}` }
+}
+
+// GitHub は、作成した実行を長い時間開始しないことがある。開始されなければ起動し直し、起動したすべての実行を読む
+async function runById(waiting: Readonly<Waiting>): Promise<OpsOutcome> {
+  const { timing } = waiting
+  const deadline = Date.now() + timing.limitMilliseconds
+  const runs: DispatchedRun[] = []
+  for (;;) {
+    const success = await firstSuccess(waiting, runs)
+    if (success !== undefined) return success
+    const started = runs.filter(run => run.hasStarted)
+    const [failure] = started.map(run => run.failure)
+    if (failure !== undefined && started.every(run => run.failure !== undefined)) return failure
+    const isOverdue = Date.now() - (runs.at(-1)?.dispatchedAt ?? 0) >= timing.startMilliseconds
+    if (isOverdue && started.length === 0) {
+      if (runs.length === DISPATCH_LIMIT) return neverStarted(timing, runs)
+      const dispatched = await dispatchRun(waiting)
+      if ('kind' in dispatched) return dispatched
+      runs.push(dispatched)
+      continue
+    }
+    if (Date.now() >= deadline) return started[0] === undefined ? neverStarted(timing, runs) : timedOut(timing, started[0].url)
+    await sleep(timing.pollMilliseconds, waiting.signal)
+  }
+}
+
 /**
 operation を既定のブランチで起動し、完了を待って結果を返す。GitHub の失敗は handleHttpError の例外、取り消しは CancelledError
 */
 export async function runOpsOperation(client: Client, repository: Readonly<OpsRepository>, dispatch: Readonly<Dispatch>, timing: Readonly<OpsTiming>, signal?: Readonly<AbortSignal>): Promise<OpsOutcome> {
-  const fullName = `${repository.owner}/${repository.repository}`
   const described = await client.restObject('GET', repositoryPath(repository.owner, repository.repository))
   const reference = described['default_branch']
-  const inputs = { operation: dispatch.operation, request_id: dispatch.requestId, params: JSON.stringify(dispatch.params) }
-  const started = await client.restRequest('POST', `${workflowPath(repository)}/dispatches`, { json: { ref: typeof reference === 'string' ? reference : 'main', inputs } })
-  if (started.statusCode === 404) return { kind: 'stopped', code: 'workflow-missing', message: `${fullName} has no ${WORKFLOW_FILE} on its default branch` }
-  if (started.statusCode === 422) return { kind: 'stopped', code: 'operation-unknown', message: `the ${WORKFLOW_FILE} of ${fullName} did not accept the operation ${dispatch.operation} (${started.text.trim()})` }
-  if (!started.isSuccess) client.handleHttpError(started)
-
-  const name = `pecot github-ops ${dispatch.operation} ${dispatch.requestId}`
-  const deadline = Date.now() + timing.limitMilliseconds
-  let run: JsonObject | undefined
-  for (;;) {
-    run = run === undefined ? await findRun(client, repository, name) : await client.restObject('GET', `${repositoryPath(repository.owner, repository.repository)}/actions/runs/${textOf(run['id'])}`)
-    if (run?.['status'] === 'completed') break
-    if (Date.now() >= deadline) {
-      const runUrl = run === undefined ? undefined : textOf(run['html_url'])
-      return runUrl === undefined
-        ? { kind: 'stopped', code: 'run-not-found', message: `no run named "${name}" appeared in ${fullName} within ${String(timing.limitMilliseconds / 1000)} seconds` }
-        : { kind: 'stopped', code: 'timeout', message: `the run did not finish within ${String(timing.limitMilliseconds / 1000)} seconds: ${runUrl}`, runUrl }
-    }
-    await sleep(timing.pollMilliseconds, signal)
-  }
-  const runUrl = textOf(run['html_url'])
-  const result = await readResult(client, repository, run['id'], signal)
-  return result?.['ok'] === true ? { kind: 'ok', result: asObject(result['result']), runUrl } : stoppedBy(result, runUrl)
+  const waiting: Waiting = { client, repository, dispatch, timing, signal, reference: typeof reference === 'string' ? reference : 'main' }
+  return client.host === 'github.com' || client.host.endsWith('.ghe.com') ? await runById(waiting) : await runByName(waiting)
 }

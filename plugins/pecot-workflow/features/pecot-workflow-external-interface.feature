@@ -819,3 +819,36 @@ Feature: 外部インタフェース
         """
       Then pr_wait の要求が、すべて `https://api.octocorp.ghe.com` に届く
       And pr_wait が、CI の結果を返す
+
+  @req-pecot-workflow-external-interface-026
+  Rule: `pr_attachment_create` と `pr_attachment_render` は、もし `pecot-github-ops.yml` の実行が開始されないなら、合計 3 回まで起動する
+
+    @system
+    Scenario: 1 回目の実行に 1 分間 job が作成されないと、2 回目の実行の結果を返す
+      Given PR `acme/app#7` の本文に、画像の参照 `./shot.png` がある
+      Given 1 回目に起動された `pr-attach` の実行が、job の無い `queued` のまま変化しない状態になっている
+      Given 2 回目に起動された `pr-attach` の実行が、開始されて成功する状態になっている
+      When エージェントが `pr_attachment_create` を次の入力で呼び出す
+        """
+        {"pr_ref": "acme/app/7", "files": ["shot.png"]}
+        """
+      Then 1 回目の起動の 1 分後に、`pr-attach` がもう一度起動される
+      Then 結果の `attached` が `["shot.png"]` になる
+      Then 結果の `run_url` が、2 回目の実行の URL になる
+
+  @req-pecot-workflow-external-interface-027
+  Rule: `pr_attachment_create` と `pr_attachment_render` は、もし 3 回の実行がどれも開始されないなら、GitHub が実行を開始しなかったことを失敗の理由として返す
+
+    @system
+    Scenario: 3 回の実行のどれにも job が作成されないと、3 件の実行の URL を含む失敗を返す
+      Given 対象のリポジトリに、Markdown のファイル `body.md` がある
+      Given 起動された `markdown-render` の実行が、すべて job の無い `queued` のまま変化しない状態になっている
+      When エージェントが `pr_attachment_render` を次の入力で呼び出す
+        """
+        {"files": ["body.md"], "destination": "pages"}
+        """
+      Then `markdown-render` が 3 回起動される
+      Then isError が true になる
+      Then kind が `github-api` になる
+      Then detail に `GitHub did not start any of the 3 runs` が記載される
+      Then detail に、3 件の実行の URL が記載される

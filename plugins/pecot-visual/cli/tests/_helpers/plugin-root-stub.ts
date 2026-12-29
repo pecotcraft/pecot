@@ -9,7 +9,7 @@ export async function pluginRootMock(importOriginal: () => Promise<typeof Plugin
   const actual = await importOriginal()
   return {
     resolvePluginRoot: () => override.value ?? actual.resolvePluginRoot(),
-    themeGuidePath: () => override.value === undefined ? actual.themeGuidePath() : path.join(override.value, 'assets', 'slidev', 'THEME.md'),
+    themeGuidePath: () => override.value === undefined ? actual.themeGuidePath() : path.join(override.value, 'skills', 'v-slidev', 'references', 'theme-declaration.md'),
   }
 }
 

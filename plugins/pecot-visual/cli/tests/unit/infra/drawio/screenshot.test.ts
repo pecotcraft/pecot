@@ -27,6 +27,7 @@ function mockPlaywright(dataUri?: string) {
     () => Promise.resolve(),
   )
   const setContent = vi.fn<(html: string) => Promise<void>>(() => Promise.resolve())
+  const route = vi.fn<(isTarget: (url: Readonly<URL>) => boolean, answer: (route: unknown) => Promise<void>) => Promise<void>>(() => Promise.resolve())
   const evaluate = vi.fn<(function_: unknown, argument: unknown) => Promise<void>>(() => {
     // dataUri が undefined のときは export 応答が届かない（embed が応答しない）状況を作る。
     if (dataUri !== undefined) {
@@ -40,6 +41,7 @@ function mockPlaywright(dataUri?: string) {
     exposeFunction,
     setContent,
     evaluate,
+    context: () => ({ route }),
   }))
   const detach = vi.fn(() => Promise.resolve())
   const newBrowserCDPSession = vi.fn(() => Promise.resolve({
@@ -47,7 +49,7 @@ function mockPlaywright(dataUri?: string) {
     detach,
   }))
   const launch = vi.fn(() => Promise.resolve({ newPage, newBrowserCDPSession, close: vi.fn(() => Promise.resolve()) }))
-  return { launch, evaluate, newPage, detach, exposeFunction, setContent }
+  return { launch, evaluate, newPage, detach, exposeFunction, setContent, route }
 }
 
 // 返らない Promise
@@ -64,6 +66,7 @@ function mockHangingStage(stage: 'setContent' | 'evaluate') {
     exposeFunction: base.exposeFunction,
     setContent: stage === 'setContent' ? hang : base.setContent,
     evaluate: stage === 'evaluate' ? hang : base.evaluate,
+    context: () => ({ route: base.route }),
   }))
   const launch = vi.fn(() => Promise.resolve({
     newPage,
@@ -90,25 +93,32 @@ function tinyPng(): Buffer {
   return Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'), chunk('IHDR', ihdr), chunk('IEND', Buffer.alloc(0))])
 }
 
+// preloadFonts に渡した引数から、読み込みを指定した書体を太さごとに取り出す
+function requestedFonts(argument: unknown): readonly string[] {
+  const family = z.object({ specifiers: z.array(z.string()) })
+  return z.object({ families: z.array(family) }).parse(argument).families.flatMap(({ specifiers }) => specifiers)
+}
+
 // capturePng を viewer の mock で通し、ページの HTML と preload の書体を返す
-async function captureWithFonts(fonts: readonly string[]): Promise<{ readonly html: string, readonly preloaded: readonly string[] }> {
+async function captureWithFonts(fonts: readonly string[], unavailable: readonly string[] = []): Promise<{ readonly html: string, readonly preloaded: readonly string[], readonly returned: readonly string[] }> {
   let html = ''
   let preloaded: readonly string[] = []
   const setContent = vi.fn<(content: string) => Promise<void>>((content) => {
     html = content
     return Promise.resolve()
   })
-  const evaluate = vi.fn<(function_: Readonly<{ name: string }>, argument?: unknown) => Promise<void>>((function_, argument) => {
-    if (function_.name === 'preloadFonts') preloaded = z.array(z.string()).parse(argument)
-    return Promise.resolve()
+  const evaluate = vi.fn<(function_: Readonly<{ name: string }>, argument?: unknown) => Promise<unknown>>((function_, argument) => {
+    if (function_.name !== 'preloadFonts') return Promise.resolve()
+    preloaded = requestedFonts(argument)
+    return Promise.resolve(unavailable)
   })
   const diagram = { waitFor: vi.fn(() => Promise.resolve()), screenshot: vi.fn(() => Promise.resolve(tinyPng())) }
   const page = { setContent, evaluate, addScriptTag: vi.fn(() => Promise.resolve()), locator: vi.fn(() => ({ first: () => diagram })) }
   const launch = vi.fn(() => Promise.resolve({ newPage: vi.fn(() => Promise.resolve(page)), close: vi.fn(() => Promise.resolve()) }))
   vi.doMock('playwright', () => ({ chromium: { launch } }))
   const { capturePng } = await import('../../../../src/infra/drawio/screenshot.js')
-  await capturePng('<mxfile/>', path.join(tmpdir(), `pecotv-screenshot-fonts-${String(process.pid)}.png`), fonts)
-  return { html, preloaded }
+  const returned = await capturePng('<mxfile/>', path.join(tmpdir(), `pecotv-screenshot-fonts-${String(process.pid)}.png`), fonts)
+  return { html, preloaded, returned }
 }
 
 describe('capturePng / exportViaEmbed', () => {
@@ -187,6 +197,17 @@ describe('capturePng / exportViaEmbed', () => {
     })
   })
 
+  it('ページの中で読み込めなかった書体があると、その名前を返す', async () => {
+    await explains('draw.io の図を PNG にする `capturePng` のテストです。`Caveat` と `Test Sans` のうち `Test Sans` を読み込めなかった場合に、PNG を作成したうえで、戻り値が `Test Sans` だけになることを確認します。')
+    const fonts = await givenStep('Caveat と Test Sans の書体', () => ['Caveat', 'Test Sans'])
+
+    const { returned } = await whenStep('Test Sans を読み込めないページで描画する', () => captureWithFonts(fonts, ['Test Sans']))
+
+    thenStepSync('Test Sans だけを返す', () => {
+      expect(returned).toEqual(['Test Sans'])
+    })
+  })
+
   it('書体が総称の `sans-serif` だけの場合は、@import を作らず、事前に読み込む書体も空にする', async () => {
     await explains('draw.io の図を PNG にする `capturePng` のテストです。書体に `sans-serif` だけを渡した場合に、ページの HTML が `@import` と `fonts.googleapis.com` を含まず、事前に読み込む書体が空になることを確認します。')
     const fonts = await givenStep('総称の書体 sans-serif だけの書体', () => ['sans-serif'])
@@ -225,7 +246,7 @@ describe('capturePng / exportViaEmbed', () => {
       let preloaded: readonly string[] = []
       const evaluate = vi.fn<(function_: Readonly<{ name: string }>, argument?: unknown) => Promise<void>>((function_, argument) => {
         callOrder.push(`evaluate:${function_.name}`)
-        if (function_.name === 'preloadFonts') preloaded = z.array(z.string()).parse(argument)
+        if (function_.name === 'preloadFonts') preloaded = requestedFonts(argument)
         return Promise.resolve()
       })
       const addScriptTag = vi.fn<(options: Readonly<{ url: string }>) => Promise<void>>(() => {
@@ -379,7 +400,7 @@ describe('capturePng / exportViaEmbed', () => {
       expect(html).not.toMatch(/<iframe[^>]*\ssrc=/)
       // eslint-disable-next-line no-restricted-syntax -- mock 引数を読み取って object 形を pin する narrowing
       const payload = evaluate.mock.calls[0]?.[1] as Readonly<{ embedUrl: string }>
-      expect(payload.embedUrl).toBe('https://embed.diagrams.net/?embed=1&proto=json')
+      expect(payload.embedUrl).toBe('https://embed.diagrams.net/?embed=1&proto=json&stealth=1')
     })
   })
 
@@ -420,7 +441,7 @@ describe('capturePng / exportViaEmbed', () => {
     })
 
     thenStepSync('待ち受けを設定した後で、iframe の src が設定される', () => {
-      expect(order).toEqual(['listener', 'src=https://embed.diagrams.net/?embed=1&proto=json'])
+      expect(order).toEqual(['listener', 'src=https://embed.diagrams.net/?embed=1&proto=json&stealth=1'])
     })
   })
 

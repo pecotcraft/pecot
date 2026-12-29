@@ -26,8 +26,9 @@ import { createMcpServer } from '../../../cli/src/mcp/server.js'
 import { baseEnvironment } from '../../../cli/tests/parity/setup.js'
 import type { Sandbox } from '../../../cli/tests/parity/setup.js'
 
-import { fakeGit } from './common-tools-world.js'
+import { fakeGit, RESULT as COMMON_RESULT, stateOf as commonStateOf } from './common-tools-world.js'
 import { createDoubleSandbox, doublesOf } from './doubles.js'
+import { callWithOpsRuns, hasOpsRuns } from './ops-runs.js'
 
 const MINUTE = 60 * 1000
 const HEAD_SHA = '1111111111111111111111111111111111111111'
@@ -192,6 +193,7 @@ async function callTool(world: World, name: string, input: string): Promise<void
     const raw = await client.callTool({ name, arguments: arguments_ }, { timeout: 20 * MINUTE })
     world.attach(JSON.stringify(raw, undefined, 2), { mediaType: 'application/json', fileName: `${name} の結果` })
     state.result = RESULT.parse(raw)
+    commonStateOf(world).results.push(COMMON_RESULT.parse(raw))
     return
   }
   state.tasks = tasks
@@ -276,8 +278,8 @@ Given('`acme\\/demo` の既定のブランチに、`pecot-github-ops.yml` があ
   state.sandbox = createDoubleSandbox(this, 'github.com')
   state.rules.push(
     get('/repos/acme/demo', { full_name: 'acme/demo', default_branch: 'main' }),
-    { match: { method: 'POST', path: `${WORKFLOW}/dispatches` }, respond: { status: 204 }, times: 100 },
-    { match: { method: 'GET', path: `${WORKFLOW}/runs` }, respond: requests => ({ status: 200, body: { workflow_runs: [completedRun(requests)] } }), times: 100 },
+    { match: { method: 'POST', path: `${WORKFLOW}/dispatches`, apiVersion: '2026-03-10' }, respond: { status: 200, body: { workflow_run_id: 5, html_url: RUN_URL } }, times: 100 },
+    { match: { method: 'GET', path: '/repos/acme/demo/actions/runs/5' }, respond: requests => ({ status: 200, body: completedRun(requests) }), times: 100 },
     get('/repos/acme/demo/actions/runs/5/jobs', { jobs: [{ id: 9, conclusion: 'success' }, { id: 10, conclusion: 'skipped' }] }),
     { match: { method: 'GET', path: '/repos/acme/demo/actions/jobs/9/logs' }, respond: { status: 302, text: '', headers: { location: `${API_PLACEHOLDER}/signed/9` } }, times: 100 },
     { match: { method: 'GET', path: '/signed/9' }, respond: requests => ({ status: 200, text: resultLog(requests), headers: { 'content-type': 'text/plain' } }), times: 100 },
@@ -328,7 +330,7 @@ Given('作業ツリーに、`plan.md` と `body.md` がある', function (this: 
 })
 
 When(/^エージェントが `(pr_wait|pr_attachment_render|pr_attachment_create)` を次の入力で呼び出す$/u, { timeout: 25 * MINUTE }, async function (this: World, name: string, input: string) {
-  await callTool(this, name, input)
+  await (hasOpsRuns(this) ? callWithOpsRuns(this, name, input) : callTool(this, name, input))
 })
 
 When('エージェントが、pr_wait に PR の URL を指定して呼び出す', { timeout: MINUTE }, async function (this: World, input: string) {

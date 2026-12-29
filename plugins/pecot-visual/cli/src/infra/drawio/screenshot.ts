@@ -1,25 +1,5 @@
-// draw.io の図を画像にする I/O 層。PNG は commands/drawio/url.ts、SVG は commands/drawio/export.ts
-// から DI 経由で注入される。
-//
-// PNG（capturePng）は、スライドが図を描くのと同じ diagrams.net の viewer で描いて撮る。
-// 描くページには、テーマの宣言の書体（呼び出し側が渡す）を Google Fonts から読み込む。
-// 作図エージェントは PNG を見て崩れを直すので、PNG がスライドと違う書体で描かれると、
-// 収まっていない図を収まっていると判断してしまう。撮った PNG には XML を tEXt チャンク
-// `mxfile` として埋め込み、draw.io で開けば再編集できる形（draw.io 公式の XML 埋め込み PNG）にする。
-//
-// SVG（exportViaEmbed）は draw.io editor の post message embed API（`embed.diagrams.net`）に
-// 送って export させる。公式 post message protocol の event 名 `init` / `load` / `export` に
-// 依存しており、editor 側 API が変わると破損する。event 名は本ファイル内の文字列定数として grep test 対象。
-//
-// どちらも外部 CDN（viewer.diagrams.net / embed.diagrams.net / fonts.googleapis.com）へ、
-// XML か描画要求を送る。
-// 機密 XML を扱う場合は、--no-png オプションで PNG 生成を抑止できる。
-// PNG は tEXt チャンクに XML ソースをそのまま内包するため、PNG 単体の配布でもソースが漏れる。
-// ラスター画像のみを配布したい場合は、--no-png が必須。
-//
-// 環境変数 PECOTV_FORCE_PNG_FAIL=1 / PECOTV_FORCE_SVG_FAIL=1 を指定すると、
-// Playwright 起動より前に意図的に reject する。
-// chromium 未インストール環境でも失敗パスを検証できるようにするため。
+// draw.io の図を画像にする I/O 層。PNG は diagrams.net の viewer、SVG は embed.diagrams.net の editor をページに読み込んで描画する。
+// 図のテキストと外部の画像の URL は diagrams.net に送信しない。PNG には、再編集できるように図の XML を埋め込む。
 
 /* eslint-disable security/detect-non-literal-fs-filename -- outputPath は信頼境界内のパス */
 import { mkdir, writeFile } from 'node:fs/promises'
@@ -29,11 +9,14 @@ import { crc32 } from 'node:zlib'
 import type { Browser } from 'playwright'
 
 import { launchChromium } from '../playwright/launch.js'
+import { answerImageProxy } from './image-proxy.js'
 import { ignoreRejection } from '../../domain/_shared/ignore-rejection.js'
+import { labelTexts } from '../../domain/drawio/label-text.js'
 import { webFontsFor } from '../../domain/drawio/web-fonts.js'
 import type { WebFonts } from '../../domain/drawio/web-fonts.js'
 
-const EMBED_URL = 'https://embed.diagrams.net/?embed=1&proto=json'
+// stealth=1 は、外部のサービスを使用する機能を無効にする公式のパラメーター
+const EMBED_URL = 'https://embed.diagrams.net/?embed=1&proto=json&stealth=1'
 const EVENT_INIT = 'init'
 const EVENT_LOAD = 'load'
 const EVENT_EXPORT = 'export'
@@ -78,19 +61,25 @@ const FORCE_FAIL_ENV: Readonly<Record<EmbedExportFormat, string>> = {
 }
 
 /**
-viewer で `xmlString` を描いて `outputPath` に PNG を書く。
-fonts は読み込む書体名（テーマの宣言の本文の書体と和文の書体）。総称の書体だけなら Web フォントを読み込まない。
+viewer で描画した図を `outputPath` に PNG で書き、読み込めずに代わりの書体で描画した書体名を返す。
+fonts は読み込む書体名（テーマの宣言の本文の書体と和文の書体）。
 */
-export async function capturePng(xmlString: string, outputPath: string, fonts: readonly string[]): Promise<void> {
+export async function capturePng(
+  xmlString: string,
+  outputPath: string,
+  fonts: readonly string[],
+  launch: () => Promise<Browser> = launchChromium,
+): Promise<readonly string[]> {
   // interface-env: PECOTV_FORCE_PNG_FAIL PECOTV_FORCE_SVG_FAIL
   if (process.env[FORCE_FAIL_ENV.xmlpng] === '1') {
     throw new Error(`forced XMLPNG failure (${FORCE_FAIL_ENV.xmlpng}=1)`)
   }
   // mkdir は描画成功後に置く。失敗パスで先にディレクトリを掘ると、PNG の無い
   // 空ディレクトリが残る。
-  const rendered = await renderWithThemeFonts(xmlString, webFontsFor(fonts))
+  const { png, unavailableFonts } = await renderWithThemeFonts(xmlString, webFontsFor(fonts), launch)
   await mkdir(path.dirname(outputPath), { recursive: true })
-  await writeFile(outputPath, embedXmlChunk(rendered, xmlString))
+  await writeFile(outputPath, embedXmlChunk(png, xmlString))
+  return unavailableFonts
 }
 
 const VIEWER_ORIGIN = 'https://viewer.diagrams.net'
@@ -99,14 +88,19 @@ const IMAGE_TIMEOUT_MS = 15_000
 // 図の 1px を画像の 2px で描く。等倍では、小さい文字がぼやける。
 const DEVICE_SCALE_FACTOR = 2
 
+interface RenderedDiagram {
+  readonly png: Buffer
+  readonly unavailableFonts: readonly string[]
+}
+
 /**
-viewer で `xmlString` を描き、図の範囲を撮った PNG のバイト列を返す。
+viewer で `xmlString` を描き、図の範囲を撮った PNG のバイト列と、読み込めなかった書体名を返す。
 描く前に、渡された Web フォントを読み込む。読み込む書体が無ければ @import を作らない。
 */
-async function renderWithThemeFonts(xmlString: string, fonts: Readonly<WebFonts>): Promise<Buffer> {
+async function renderWithThemeFonts(xmlString: string, fonts: Readonly<WebFonts>, launch: () => Promise<Browser>): Promise<RenderedDiagram> {
   // url('...') の引用符を壊さないよう、URL の ' は %27 にしてある（webFontsFor）。
   const fontCss = fonts.stylesheetUrl === undefined ? '' : `@import url('${fonts.stylesheetUrl}');`
-  const browser = await launchChromium()
+  const browser = await launch()
   try {
     const page = await browser.newPage({ viewport: VIEWPORT, deviceScaleFactor: DEVICE_SCALE_FACTOR })
     await page.setContent(
@@ -114,7 +108,10 @@ async function renderWithThemeFonts(xmlString: string, fonts: Readonly<WebFonts>
       + '<body><div class="mxgraph" id="d"></div></body></html>',
       { waitUntil: 'load', timeout: EXPORT_TIMEOUT_MS },
     )
-    await page.evaluate(preloadFonts, [...fonts.preload])
+    const unavailableFonts = await page.evaluate(preloadFonts, {
+      families: fonts.families.map(({ name, specifiers }) => ({ name, specifiers: [...specifiers] })),
+      text: fontSampleText(xmlString),
+    })
     await page.evaluate(mountViewerConfig, { xml: xmlString, baseUrl: VIEWER_ORIGIN })
     await page.addScriptTag({ url: VIEWER_SCRIPT_URL })
     await page.evaluate(processViewerElements)
@@ -122,23 +119,49 @@ async function renderWithThemeFonts(xmlString: string, fonts: Readonly<WebFonts>
     await diagram.waitFor({ state: 'visible', timeout: EXPORT_TIMEOUT_MS })
     await page.evaluate(waitFontsReady)
     await page.evaluate(waitImagesReady, IMAGE_TIMEOUT_MS)
-    return await diagram.screenshot({ timeout: EXPORT_TIMEOUT_MS })
+    return { png: await diagram.screenshot({ timeout: EXPORT_TIMEOUT_MS }), unavailableFonts }
   }
   finally {
     await browser.close()
   }
 }
 
+// 和文の書体は文字の範囲ごとにファイルが分かれているので、ラベルの文字を渡して、使用するファイルを読み込ませる
+function fontSampleText(xmlString: string): string {
+  return ` ${labelTexts(xmlString).map(({ text }) => text).join('')}`
+}
+
+interface FontRequest {
+  readonly families: readonly { readonly name: string, readonly specifiers: readonly string[] }[]
+  readonly text: string
+}
+
 // ブラウザ context で実行される関数群。page.evaluate で注入される。
-async function preloadFonts(fonts: readonly string[]): Promise<void> {
-  await Promise.all(fonts.map(async (font) => {
-    try {
-      await document.fonts.load(font)
+// 読み込めない書体は代わりの書体で描画し、名前を返す。document.fonts.check() は実行環境に無い書体にも true を返すので使用しない
+async function preloadFonts({ families, text }: FontRequest): Promise<readonly string[]> {
+  const context = document.createElement('canvas').getContext('2d')
+  if (context === null) throw new Error('2d canvas is not available')
+  const unavailable = await Promise.all(families.map(async ({ name, specifiers }) => {
+    const isDeclared = [...document.fonts].some(face => face.family.replaceAll(/^["']|["']$/g, '').toLowerCase() === name.toLowerCase())
+    if (isDeclared) {
+      try {
+        await Promise.all(specifiers.map(specifier => document.fonts.load(specifier, text)))
+        return []
+      }
+      catch {
+        return [name]
+      }
     }
-    catch {
-      // 読めない書体は代替書体で描く。読み込みの失敗で PNG 全体を落とさない
-    }
+    // Web フォントに無い書体は、総称の書体と幅を比べて、実行環境にあるかを判断する
+    const isInstalled = ['monospace', 'serif', 'sans-serif'].some((generic) => {
+      context.font = `16px ${generic}`
+      const genericWidth = context.measureText('mmmmmmmmmmlliWWW@#').width
+      context.font = `${specifiers[0] ?? ''}, ${generic}`
+      return context.measureText('mmmmmmmmmmlliWWW@#').width !== genericWidth
+    })
+    return isInstalled ? [] : [name]
   }))
+  return unavailable.flat()
 }
 
 interface ViewerSetup {
@@ -223,6 +246,7 @@ export async function exportViaEmbed(
   try {
     const page = await browser.newPage({ userAgent: await headedUserAgent(browser) })
     await page.setViewportSize({ width: VIEWPORT.width, height: VIEWPORT.height })
+    const restoreImageUrls = await answerImageProxy(browser, page.context())
 
     // closure 経由で export の応答を外部から resolve できる形に分離。
     // exposeFunction を await することで listener install 完了を保証してから setContent に進む。
@@ -294,7 +318,8 @@ export async function exportViaEmbed(
       handshakeSeconds = elapsedSeconds()
 
       const dataUri = await withinDeadline(dataUriPromise)
-      return decodeExportDataUri(dataUri)
+      const exported = decodeExportDataUri(dataUri)
+      return options.format === 'svg' ? Buffer.from(restoreImageUrls(exported.toString('utf8'))) : exported
     }
     finally {
       clearTimeout(timer)

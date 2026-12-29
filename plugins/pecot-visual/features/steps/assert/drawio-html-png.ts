@@ -11,8 +11,10 @@ import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber
 import { decodeData } from '../../../cli/src/domain/drawio/url.js'
 import { launchChromium } from '../../../cli/src/infra/playwright/launch.js'
 import { drawioCreateTool, drawioCreateToolDefaultDependencies, handleDrawioCreate } from '../../../cli/src/mcp/tools/drawio-create.js'
+import { drawioExportTool } from '../../../cli/src/mcp/tools/drawio-export.js'
 import { connectInProcess, inWork, localizeInput, placeDiagram, useInProcess } from './in-process-server.js'
 import { isRecord, resultOf, structuredOf, useCaller } from './tool-call.js'
+import type { ToolCallResult } from './tool-call.js'
 import { CALL_TIMEOUT_MS, createProjectDirectory, withServer } from './visual.js'
 
 const THEME_PACKAGE = 'slidev-theme-pecotv-test-declared'
@@ -40,12 +42,21 @@ function iconCell(id: string, reference: string): string {
   return `<mxCell id="${id}" value="" style="shape=image;image=${reference};" vertex="1" parent="1"><mxGeometry x="40" y="40" width="64" height="64" as="geometry"/></mxCell>`
 }
 
-function saveDiagram(world: AssertWorld, cells: readonly string[]): void {
+export function saveDiagram(world: AssertWorld, cells: readonly string[], pageName = 'scenario'): void {
   mkdirSync(world.childCwd, { recursive: true })
   writeFileSync(
     inWork(world, DIAGRAM),
-    `<mxfile><diagram name="scenario"><mxGraphModel page="0" grid="0"><root><mxCell id="0"/><mxCell id="1" parent="0"/>${cells.join('')}</root></mxGraphModel></diagram></mxfile>`,
+    `<mxfile><diagram name="${pageName}"><mxGraphModel page="0" grid="0"><root><mxCell id="0"/><mxCell id="1" parent="0"/>${cells.join('')}</root></mxGraphModel></diagram></mxfile>`,
   )
+}
+
+// 実物の Chromium につなぐときは、build した MCP サーバを子プロセスで起動する
+async function callBuiltServer(world: AssertWorld, name: string, input: Readonly<Record<string, unknown>>): Promise<ToolCallResult> {
+  return await withServer(world, async client => await client.callTool({ name, arguments: localizeInput(world, input) }, { timeout: CALL_TIMEOUT_MS }))
+}
+
+export function useBuiltServer(world: AssertWorld): void {
+  useCaller(world, (name, input) => callBuiltServer(world, name, input))
 }
 
 function savedDiagram(world: AssertWorld): string {
@@ -87,8 +98,7 @@ async function serveWithDoubles(world: AssertWorld, { installed }: ToolCondition
 
 Given(/^`\/work\/flow\.drawio` に、日本語のラベルを含む図が保存されている$/, function (this: AssertWorld) {
   saveDiagram(this, [cell('title', '実描画の確認', 40), cell('box', '日本語テキストを含む図形', 160)])
-  // 実物の Chromium につなぐので、build した MCP サーバを子プロセスで起動する
-  useCaller(this, async (name, input) => await withServer(this, async client => await client.callTool({ name, arguments: localizeInput(this, input) }, { timeout: CALL_TIMEOUT_MS })))
+  useBuiltServer(this)
 })
 
 Given(/^`\/work\/flow\.drawio` に、フォントと折り返しの警告の対象にならない図が保存されている$/, function (this: AssertWorld) {
@@ -98,6 +108,15 @@ Given(/^`\/work\/flow\.drawio` に、フォントと折り返しの警告の対�
 
 Given(/^`\/work\/flow\.drawio` に、pecot-visual に同梱のアイコンを `icon:\/\/` で参照する図が保存されている$/, function (this: AssertWorld) {
   saveDiagram(this, [iconCell('ai', 'icon://science/brain-circuit#4f46e5'), iconCell('cloud', 'icon://weather/cloud')])
+  useCaller(this, async (name, input) => {
+    if (name === drawioExportTool.name) return await callBuiltServer(this, name, input)
+    const client = await connectInProcess(this)
+    return await client.callTool({ name, arguments: localizeInput(this, input) })
+  })
+})
+
+Given(/^`\/work\/flow\.drawio` に、`(icon:\/\/[^`]+)` を参照する図が保存されている$/, function (this: AssertWorld, reference: string) {
+  saveDiagram(this, [iconCell('missing', reference)])
   useInProcess(this)
 })
 
@@ -219,7 +238,13 @@ Then('結果はエラーにならず、`png` が `null`、`pngFailed` が `true`
   assert.deepEqual({ isError: resultOf(this)['isError'] === true, png, pngFailed }, { isError: false, png: null, pngFailed: true })
 })
 
-function warningsOf(world: AssertWorld): readonly unknown[] {
+Then(/^`(\/work\/[^`]+\.svg)` では、`icon:\/\/` の参照がすべてアイコンの画像のデータに変換されている$/, function (this: AssertWorld, file: string) {
+  const svg = readFileSync(inWork(this, file), 'utf8')
+  this.attach(svg, { mediaType: 'image/svg+xml', fileName: path.basename(file) })
+  assert.deepEqual({ references: svg.split('icon://').length - 1, images: svg.match(/<image\s[^>]*href="data:image\/svg\+xml/g)?.length ?? 0 }, { references: 0, images: 2 })
+})
+
+export function warningsOf(world: AssertWorld): readonly unknown[] {
   const warnings = structuredOf(world)['warnings']
   if (!Array.isArray(warnings)) throw new TypeError(`warnings がありません: ${JSON.stringify(structuredOf(world))}`)
   return warnings
@@ -234,6 +259,11 @@ function violationsOf(world: AssertWorld): readonly Readonly<Record<string, unkn
   if (!Array.isArray(violations)) throw new TypeError(`violations がありません: ${JSON.stringify(resultOf(world))}`)
   return violations.filter(violation => isRecord(violation))
 }
+
+Then(/^結果の `detail` に、`([^`]+)` がある$/, function (this: AssertWorld, text: string) {
+  const { detail } = structuredOf(this)
+  assert.ok(String(detail).includes(text), JSON.stringify(resultOf(this)))
+})
 
 Then('結果の `violations` が 3 件になり、それぞれに、違反するラベルの図形・規則の名前・違反の内容・ラベルの文がある', function (this: AssertWorld) {
   assert.deepEqual(

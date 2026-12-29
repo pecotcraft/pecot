@@ -153,7 +153,11 @@ Then('結果の `layouts` に `plain` が 1 個だけあり、その説明は利
 // ---- 対処の方法 ----
 
 Then('結果の `detail` に、`fontSizes.body` の誤りと、`pecot-theme.json` の記述の方法を説明する文書のパスが記載される', function (this: AssertWorld) {
-  assert.match(detailOf(this), /fontSizes\.body[\s\S]*\/THEME\.md/)
+  assert.match(detailOf(this), /fontSizes\.body[\s\S]*\/skills\/v-slidev\/references\/theme-declaration\.md/)
+})
+
+Then(/^結果の `detail` に、同じ文書の URI `(skill:\/\/[^`]+)` が記載される$/, function (this: AssertWorld, uri: string) {
+  assertExplained(this, [uri])
 })
 
 Then('結果の `detail` に、誤りのある行番号と、テーマの名前と、テーマの `references\\/sales.yaml` を修正する案内が記載される', function (this: AssertWorld) {
