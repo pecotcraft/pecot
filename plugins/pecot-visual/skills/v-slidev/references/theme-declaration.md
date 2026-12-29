@@ -1,6 +1,14 @@
 # テーマの pecot 用の宣言
 
-テーマの作り手は、この文書だけを見て宣言を書ける。
+テーマの `pecot-theme.json` の誤りがエラーで返ったときと、テーマの作り手が pecot 用の宣言を書くときに読むページ。
+
+## 目次
+
+- [テーマのパッケージの形](#テーマのパッケージの形)
+- [`pecot-theme.json`](#pecot-themejson)
+- [`references/<layout>.yaml`](#referenceslayoutyaml)
+- [Slidev のプロジェクトのローカルの宣言](#slidev-のプロジェクトのローカルの宣言)
+- [宣言の読み方](#宣言の読み方)
 
 ## テーマのパッケージの形
 
@@ -8,7 +16,7 @@
 <theme-root>/
 ├── package.json          # name、peerDependencies（vue・@slidev/*）、dependencies（テーマだけが使う依存）
 ├── pecot-theme.json       # pecot 用の宣言（下記）
-├── references/           # レイアウトごとの宣言（今の pages/_references/*.yaml と同じ形）
+├── references/           # レイアウトごとの宣言（下記）
 │   ├── _common.yaml
 │   └── <layout>.yaml
 ├── layouts/  components/  composables/  setup/  styles/  utils/
@@ -18,7 +26,7 @@
 
 - `package.json` に `prepare`・`build`・`prepack`・`install`・`postinstall` を置かない。取得時に何も動かさない
 - `vue` と `@slidev/*` は `peerDependencies` に書く。テーマの置き場には入れず、本体の依存を使う
-- peer の版は、本体の実行時依存の manifest（`assets/slidev/runtime/package.json`）の直接依存の版に合わせる。本体の依存を更新したら、テーマの peer も合わせて更新する
+- peer の版は、`slide_create` で作成した Slidev のプロジェクトの `node_modules/<パッケージ名>/package.json` の `version` に合わせる。pecot-visual の更新でこの版が変わったら、テーマの peer も合わせて更新する
 - `public/` の素材は `/theme/<path>` で参照する。`import.meta.env.BASE_URL` を前に付ける
 
 ## `pecot-theme.json`
@@ -54,9 +62,9 @@
 | `fonts.eastAsian` | 任意 | v-drawio | 日本語の書体 |
 | `fontSizes` | 任意 | v-drawio | 図の文字サイズの 5 段（px） |
 | `pptx.eastAsianFont` / `pptx.linkColor` | 任意 | PPTX 変換 | PPTX に書く東アジア書体とリンク色（6 桁の 16 進）。省いた項目は PPTX に書かない（下記） |
-| `lint.rules` | 任意 | deck lint | 有効にする規則と重さ。本体の `deck-lint.config.js` にある規則だけを書ける。知らない規則名は lint の設定の誤りとして止める。frontmatter の YAML の誤りの検査（`slidev-pages-lint/valid-frontmatter`）は、宣言に関係なく常に有効なので、ここでは指定できない |
+| `lint.rules` | 任意 | deck lint | 有効にする規則と重さ。書けるのは、`slide_lint` が持つ `slidev-pages-lint/` と `text-constraints/` の規則だけになる。ほかの名前を書くと、その名前を示すエラーで止まる。frontmatter の YAML の誤りの検査（`slidev-pages-lint/valid-frontmatter`）は、宣言に関係なく常に有効なので、ここでは指定できない |
 | `layouts.references` | 任意 | lint、レイアウトの一覧、`slide_page` | レイアウトの宣言のディレクトリ。既定は `references` |
-| `drawio.panels` | 任意 | no-scaled-drawio、drawio-model | 図の枠を持つレイアウトと、その枠の寸法 |
+| `drawio.panels` | 任意 | no-scaled-drawio | 図の枠を持つレイアウトと、その枠の寸法 |
 | `drawio.markerLayouts` | 任意 | no-missing-marker-cell | 図に印のセルを求めるレイアウト |
 
 省いた項目には本体の既定値を使う。ただし `pptx.*` には既定値が無い。省いた分は PPTX に書かない。
@@ -67,7 +75,7 @@
 
 ## `references/<layout>.yaml`
 
-今の `pages/_references/<layout>.yaml` と同じ形。最上位のキーは次のとおり。
+最上位のキーは次のとおり。
 
 - `layout`・`description`・`category`・`includes`・`status`
 - `props`（`type`・`required`・`items`・`same_length_as`）
@@ -85,5 +93,3 @@ Slidev のプロジェクトの `layouts/<name>.vue` は、テーマの同名レ
 1. Slidev のプロジェクトの `package.json` の `dependencies` から、`theme:` の名前に当たるパッケージを探す
 2. `node_modules/<name>/pecot-theme.json` を読む。無ければ警告し、既定値を使う
 3. `layouts.references` のディレクトリの yaml を読み、Slidev のプロジェクトの `references/` で上書きする
-
-読み取りは CLI の domain 層の 1 か所にまとめる。CLI・MCP・hooks・lint の規則は、この結果を受け取る。

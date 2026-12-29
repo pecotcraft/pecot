@@ -71,18 +71,12 @@ argument-hint: "[画像のパス] [ログのパス]"
 
 ### Step 3: 仕様 JSON の組み立てと xlsx の生成
 
-1. Step 1 で決めた出力先ディレクトリが無ければ、作成する。`evidence_create` は `out_path` の親ディレクトリを作らないので、無いまま呼ぶと `output-write-failed` で失敗する
-
-   ```bash
-   mkdir -p <出力先ディレクトリの絶対パス>
-   ```
-
-2. 仕様 JSON を、ファイルを書き込むツール（Claude Code では `Write`）で `<出力先ディレクトリ>/<name>-spec.json` に書き出す。スクリプトで書き出すと、コマンドの実行を許可されていない環境で失敗する
-3. 仕様 JSON の書き出しが成功したことを確認してから、`pecot-visual` サーバの `evidence_create` を呼ぶ
+1. 仕様 JSON を、ファイルを書き込むツール（Claude Code では `Write`）で `<出力先ディレクトリ>/<name>-spec.json` に書き出す。スクリプトで書き出すと、コマンドの実行を許可されていない環境で失敗する。出力先ディレクトリが無いために書き出せなければ、仕様 JSON だけを画像のあるフォルダーに書き出す
+2. 仕様 JSON の書き出しが成功したことを確認してから、`pecot-visual` サーバの `evidence_create` を呼ぶ。出力先ディレクトリが無ければ、`evidence_create` が作成する
    - `input_path`: 仕様 JSON の絶対パス
    - `out_path`: 出力 xlsx の絶対パス
 
-- 仕様 JSON と出力 xlsx はどちらも出力先ディレクトリの中の絶対パスにする
+- 出力 xlsx は、出力先ディレクトリの中の絶対パスにする
 - `imagePath`・`logs` の `path`・`input_path`・`out_path` は、すべて絶対パスで組み立てる。
   `input_path` と `out_path` の相対パスは実行前に拒否される。
   `imagePath` の相対パスは仕様 JSON の位置ではなくプロセスのカレントディレクトリを基準に解決されるので、画像が `not-found` になる

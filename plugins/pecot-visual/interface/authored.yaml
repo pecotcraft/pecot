@@ -263,14 +263,14 @@ entries:
         when: 'xlsx を書き込めませんでした。書き込みの途中でログのファイルが変わったときも、このエラーになります。書きかけの xlsx は残りません。'
       - kind: unknown
         when: '上のどのエラーにも当てはまらない理由で失敗しました。'
-    on_error: EvidenceSpec の確認か文面の規則の確認で失敗したときは、ファイルを 1 つも書きません。
+    on_error: EvidenceSpec の確認か文面の規則の確認で失敗したときは、ファイルとディレクトリを作成しません。xlsx を書き込めなかったときは、作成した出力先のディレクトリが残ります。
     effects:
       - target: file
         kind: read
         what: '`input_path` のファイルと、EvidenceSpec に書かれた画像とログのファイルを読みます。'
       - target: file
         kind: destructive
-        what: 'xlsx を `out_path` に書きます。同じパスにファイルがあれば、置き換えます。'
+        what: 'xlsx を `out_path` に書きます。出力先のディレクトリが無ければ、作成します。同じパスにファイルがあれば、置き換えます。'
     prerequisites: []
     idempotent: true
     examples:

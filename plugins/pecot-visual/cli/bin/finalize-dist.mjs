@@ -103,7 +103,7 @@ requireFile(path.join(SLIDEV_DIR, 'deck-lint.config.js'), 'publish-mcp-dist.sh �
 // cli と hook が --config で渡す側。環境変数 PECOTV_DECK_LINT を読んで deck-lint.config.js へ渡す。
 requireFile(path.join(SLIDEV_DIR, 'deck-lint.env.config.js'), 'publish-mcp-dist.sh の git archive 対象から外れた疑い')
 // テーマの宣言の誤りの文言が、この文書の絶対パスを案内する。
-requireFile(path.join(SLIDEV_DIR, 'THEME.md'), 'publish-mcp-dist.sh の git archive 対象から外れた疑い')
+requireFile(path.join(DIST_ROOT, 'skills/v-slidev/references/theme-declaration.md'), 'publish-mcp-dist.sh の git archive 対象から外れた疑い')
 for (const rel of PLUGIN_ENTRIES) {
   requireFile(path.join(SLIDEV_DIR, rel), 'eslint プラグインの build 未実行の疑い')
 }

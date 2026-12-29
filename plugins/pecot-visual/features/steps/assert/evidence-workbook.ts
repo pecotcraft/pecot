@@ -138,6 +138,16 @@ Given('仕様 JSON に、存在する画像と存在しない画像が 1 枚ず�
   useInProcessServer(this)
 })
 
+Given('仕様 JSON に、存在する画像が 1 枚記述されている', function (this: AssertWorld) {
+  const imagePath = placeShot(this, { name: 'exists.png', width: 80, height: 60, rgb: [40, 80, 200] })
+  placeSpec(this, { title: TITLE, createdDate: CREATED_DATE, items: [{ imagePath, caption: 'ログイン画面' }] })
+  useInProcessServer(this)
+})
+
+Given('`\\/work` に、`evidence` のディレクトリが存在しない', function (this: AssertWorld) {
+  assert.equal(existsSync(inWork(this, '/work/evidence')), false)
+})
+
 // 違反する文を完成形でソースに残さないように、語を分けて組み立てる
 const HYPE = ['ゲーム', 'チェンジャー', 'となる'].join('')
 
@@ -261,6 +271,14 @@ Then('3 件の違反の `item` は、`title`・`items[0].caption`・`items[0].an
     violationsOf(this).map(violation => (isRecord(violation) ? violation['item'] : undefined)),
     ['title', 'items[0].caption', 'items[0].annotations[1].text'],
   )
+})
+
+Then(/^`(\/work\/[^`]+\.xlsx)` が作成される$/, function (this: AssertWorld, file: string) {
+  assert.ok(existsSync(inWork(this, file)), JSON.stringify(resultOf(this)))
+})
+
+Then(/^応答の `outPath` が `(\/work\/[^`]+\.xlsx)` になる$/, function (this: AssertWorld, file: string) {
+  assert.equal(structuredOf(this)['outPath'], inWork(this, file))
 })
 
 Then('xlsx は作成されない', function (this: AssertWorld) {
