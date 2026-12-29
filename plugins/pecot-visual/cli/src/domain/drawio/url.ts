@@ -185,6 +185,7 @@ export function validateHtml(xml: string): readonly DrawioFinding[] {
 /**
 mxCell の style と value を確認し、警告メッセージ配列を返す。
 対象は、折り返し必須 (日本語/改行/<br>) なのに `whiteSpace=wrap` が style に無い、box 系 vertex。
+ラベルを図形の外に表示するセルは対象にしない。指定すると、ラベルが図形の幅で折り返される。
 エージェントが警告を読んで該当 mxCell に追記できる粒度で、id を入れる。
 */
 export function validateWhitespaceWrap(xml: string): readonly DrawioFinding[] {
@@ -200,7 +201,7 @@ export function validateWhitespaceWrap(xml: string): readonly DrawioFinding[] {
     const rawValue = attributeValue(cell, 'value') ?? ''
     if (rawValue === '' || !WRAP_REQUIRED_REGEX.test(rawValue)) continue
     const styleAttribute = attributeValue(cell, 'style') ?? ''
-    if (!isBoxShape(styleAttribute) || hasWhitespaceWrap(styleAttribute)) continue
+    if (!isBoxShape(styleAttribute) || hasWhitespaceWrap(styleAttribute) || hasOutsideLabel(styleAttribute)) continue
     const cellId = attributeValue(cell, 'id') ?? '?'
     // grapheme cluster 単位で 20 文字に切るため、Intl.Segmenter を使う。
     // surrogate pair の絵文字や合成文字は、途中で切らない。
@@ -640,6 +641,14 @@ function isBoxShape(style: string): boolean {
   // draw.io の rounded は boolean 値 (0/1) のみを取る。表記揺れ (rounded=true 等) は対象外。
   return ['', 'text', 'ellipse', 'swimlane'].includes(first)
     || segments.some(s => s.startsWith('shape=') || s === 'rounded=0' || s === 'rounded=1')
+}
+
+const OUTSIDE_LABEL_SEGMENTS: ReadonlySet<string> = new Set([
+  'verticalLabelPosition=top', 'verticalLabelPosition=bottom', 'labelPosition=left', 'labelPosition=right',
+])
+
+function hasOutsideLabel(style: string): boolean {
+  return style.split(';').some(s => OUTSIDE_LABEL_SEGMENTS.has(s.trim()))
 }
 
 function hasWhitespaceWrap(style: string): boolean {

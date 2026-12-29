@@ -70,6 +70,19 @@ describe('validateWhitespaceWrap', () => {
     })
   })
 
+  it.each(['verticalLabelPosition=bottom', 'verticalLabelPosition=top', 'labelPosition=left', 'labelPosition=right'])(
+    '和文のラベルを図形の外に表示するセル（%s）には、警告を返さない',
+    async (position) => {
+      await explains('図のセルの折り返し指定を判定する `validateWhitespaceWrap` のテストです。ラベルを図形の外に表示するアイコンのセルを渡した場合に、`whiteSpace=wrap` がなくても警告を返さないことを確認します。')
+      const xml = givenStepSync(`value が和文で、${position} を持つアイコンのセルの XML がある`, () => wrap(`vertex="1" style="${position};shape=mxgraph.aws4.resourceIcon;"`, 'Lambda 関数'))
+      const warnings = whenStepSync('折り返し指定を判定する', () => validateWhitespaceWrap(xml))
+
+      thenStepSync('警告を返さない', () => {
+        expect(warnings).toEqual([])
+      })
+    },
+  )
+
   it('和文を含み、shape が楕円で折り返し指定のないセルには、警告を 1 件返す', async () => {
     await explains('図のセルの折り返し指定を判定する `validateWhitespaceWrap` のテストです。`value` が和文で `shape=ellipse` のセルに、`whiteSpace=wrap` がない場合に、警告を 1 件だけ返すことを確認します。')
     const xml = givenStepSync('value が和文で、折り返し指定のない shape=ellipse のセルの XML がある', () => wrap('vertex="1" style="shape=ellipse;fillColor=#fff;"', '円のラベル'))

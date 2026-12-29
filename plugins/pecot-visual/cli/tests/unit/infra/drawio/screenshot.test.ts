@@ -213,7 +213,7 @@ describe('capturePng / exportViaEmbed', () => {
   })
 
   it('viewer で図を描き、渡した書体を読み込んでから撮影し、PNG に XML を埋め込む', async () => {
-    await explains('draw.io の図を PNG にする `capturePng` のテストです。書体に `Test Sans` と `Test Sans JP` を渡した場合に、その 2 つだけを読み込み、出力した PNG に XML が `mxfile` として埋め込まれることを確認します。')
+    await explains('draw.io の図を PNG にする `capturePng` のテストです。書体に `Test Sans` と `Test Sans JP` を渡した場合に、その 2 つだけを読み込み、出力した PNG に XML が `mxfile` として埋め込まれることを確認します。図の 1px を画像の 2px で描くことも確認します。')
     const run = await givenStep('呼び出しの順を記録する viewer のテストダブルと、Test Sans・Test Sans JP の書体', async () => {
       const callOrder: string[] = []
       let html = ''
@@ -249,6 +249,7 @@ describe('capturePng / exportViaEmbed', () => {
         capturePng,
         outPath,
         callOrder,
+        newPage,
         addScriptTag,
         close,
         page: () => ({ html, preloaded }),
@@ -268,6 +269,8 @@ describe('capturePng / exportViaEmbed', () => {
       expect(preloaded).toHaveLength(8)
       expect(preloaded.every(font => font.endsWith('"Test Sans"') || font.endsWith('"Test Sans JP"'))).toBe(true)
       expect(run.addScriptTag).toHaveBeenCalledWith({ url: 'https://viewer.diagrams.net/js/viewer-static.min.js' })
+      // 小さい文字がぼやけないよう、図の 1px を画像の 2px で描く
+      expect(run.newPage).toHaveBeenCalledWith(expect.objectContaining({ deviceScaleFactor: 2 }))
       // 書体の読み込み → viewer の設定 → viewer の読み込み → 描画 → 画像の読み込み → 撮影 の順
       expect(run.callOrder).toEqual([
         'setContent', 'evaluate:preloadFonts', 'evaluate:mountViewerConfig', 'addScriptTag',

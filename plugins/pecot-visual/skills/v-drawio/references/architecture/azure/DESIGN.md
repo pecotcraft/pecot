@@ -1,7 +1,7 @@
 ---
 version: alpha
 name: Azure Architecture
-description: draw.io の現在の Azure の図形で Azure インフラ構成図を描くスタイル。VNet / Subnet / Resource Group の入れ子とリソースアイコンを使う。
+description: draw.io の現在の Azure の図形で Azure インフラ構成図を描くスタイル。サービスのアイコンと境界を使い、構成の正確性を優先する。
 omitted:
   - section: rounded
     reason: 角丸は draw.io の rounded フラグ（0 / 1）と短辺比の arcSize で、px の尺度を持たない
@@ -14,10 +14,10 @@ $extensions:
     components:
       service-box:
         description: 図形が draw.io に無いサービスを表す四角形。`value` にサービスの名前を記述する。
-        styleTemplate: "rounded=0;whiteSpace=wrap;html=1;fillColor={colors.surface};strokeColor={colors.labelText};fontColor={colors.labelText};fontSize=12;fontFamily={typography.iconLabel.fontFamily};"
+        styleTemplate: "rounded=0;whiteSpace=wrap;html=1;fillColor={colors.surface};strokeColor={colors.labelText};fontColor={colors.labelText};fontSize=14;fontFamily={typography.iconLabel.fontFamily};"
       group-boundary:
         description: 角丸破線の矩形でグループ境界を表す。`fillColor` / `strokeColor` を Groups 表から指定する。
-        styleTemplate: "rounded=1;arcSize=5;whiteSpace=wrap;dashed=1;strokeWidth=2;fontSize=12;fontFamily={typography.groupLabel.fontFamily};fontStyle=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=5;fontColor={colors.labelText};fillColor=<fillColor>;strokeColor=<strokeColor>;"
+        styleTemplate: "rounded=1;arcSize=5;whiteSpace=wrap;dashed=1;strokeWidth=2;fontSize=14;fontFamily={typography.groupLabel.fontFamily};fontStyle=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=5;fontColor={colors.labelText};fillColor=<fillColor>;strokeColor=<strokeColor>;"
       edge-standard:
         description: 同期呼び出しなど通常の関係線。
         styleTemplate: "edgeStyle=orthogonalEdgeStyle;strokeColor={colors.edge};strokeWidth=2;rounded=1;"
@@ -25,8 +25,8 @@ $extensions:
         description: 非同期・オプショナル呼び出し。破線で区別する。
         styleTemplate: "edgeStyle=orthogonalEdgeStyle;strokeColor={colors.edge};strokeWidth=2;rounded=1;dashed=1;"
       edge-labeled:
-        description: ラベル付きエッジ。`value` 属性にテキストを置き `fontSize=9` を追加する。
-        styleTemplate: "edgeStyle=orthogonalEdgeStyle;strokeColor={colors.edge};strokeWidth=2;rounded=1;fontSize=9;fontFamily={typography.edgeLabel.fontFamily};"
+        description: ラベル付きエッジ。`value` にラベルを記述する。ラベルは水平な線の上側に表示される。
+        styleTemplate: "edgeStyle=orthogonalEdgeStyle;strokeColor={colors.edge};strokeWidth=2;rounded=1;verticalAlign=bottom;labelBackgroundColor=none;fontSize=12;fontFamily={typography.edgeLabel.fontFamily};"
 colors:
   azureBrand: "#0078D4"
   azureBrandBg: "#E7F1FA"
@@ -41,21 +41,21 @@ colors:
 typography:
   iconLabel:
     fontFamily: "sans-serif"
-    fontSize: 12px
+    fontSize: 14px
   groupLabel:
     fontFamily: "sans-serif"
-    fontSize: 12px
+    fontSize: 14px
     fontWeight: 700
   edgeLabel:
     fontFamily: "sans-serif"
-    fontSize: 9px
+    fontSize: 12px
 spacing:
-  iconHorizontal: 100px
-  iconVertical: 120px
-  groupPaddingTop: 50px
+  iconHorizontal: 120px
+  iconVertical: 80px
+  groupPaddingTop: 48px
   groupPaddingHorizontal: 40px
-  groupPaddingBottom: 40px
-  vnetOuterMargin: 60px
+  groupPaddingBottom: 56px
+  groupNested: 24px
 components:
   text-icon-label:
     typography: "{typography.iconLabel}"
@@ -65,13 +65,13 @@ components:
   text-edge-label:
     typography: "{typography.edgeLabel}"
   resource-icon:
-    size: 50px
+    size: 64px
   service-box:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.labelText}"
     typography: "{typography.iconLabel}"
-    width: 96px
-    height: 48px
+    width: 120px
+    height: 64px
   group-azure:
     backgroundColor: "{colors.azureBrand}"
   group-resource-group:
@@ -101,7 +101,8 @@ components:
 ## Overview
 
 - Azure リソースの実構成を、draw.io の現在の Azure の図形で正確に描くためのスタイル。
-- 構成図の正確性（VNet / Subnet / Resource Group の入れ子と接続関係）を優先し、装飾要素を持たない。
+- 構成図の正確性（境界と接続関係）を優先し、装飾要素を持たない。
+- 境界は、最も外側の Azure と、依頼に出てきたものだけを描く。依頼に無い Resource Group や VNet を描くと、読み手が実際の配置と受け取る。
 - 想定読者は Azure 上のインフラ・アプリ設計をレビューする技術メンバー。
 
 ### この定義の扱い
@@ -119,15 +120,15 @@ components:
 
 ## Typography
 
-- アイコンラベルとグループラベルは 12px、エッジラベルは 9px にする。
+- アイコンと境界のラベルは 14px、線のラベルは 12px にする。
 - グループラベルのみ太字（`fontStyle=1`）。
 
 ## Layout
 
-- アイコンの水平間隔 `{spacing.iconHorizontal}`、垂直間隔 `{spacing.iconVertical}`。
-- グループ内余白は、上が `{spacing.groupPaddingTop}`（ラベル分）、左右が `{spacing.groupPaddingHorizontal}`。下が `{spacing.groupPaddingBottom}`。
-- VNet 外マージン `{spacing.vnetOuterMargin}`。
-- 子要素の座標は親グループ内のローカル座標（親左上が原点）で指定する。
+- アイコンの水平間隔 `{spacing.iconHorizontal}`、垂直間隔 `{spacing.iconVertical}`。どちらも、アイコンの端から次のアイコンの端までの長さ。
+- 境界の内側の余白は、左右を `{spacing.groupPaddingHorizontal}` にする。上は、境界のラベルの分を含めて `{spacing.groupPaddingTop}` にする。下は、アイコンのラベルの分を含めて `{spacing.groupPaddingBottom}` にする。
+- 境界の中に別の境界を配置するときは、左右と下の余白を `{spacing.groupNested}` にする。
+- 境界は、中の要素と余白が収まる最小の大きさにする。
 
 ## Elevation & Depth
 
@@ -136,7 +137,7 @@ components:
 
 ## Shapes
 
-- サービスの図形は、`drawio_search` が返す `width` と `height` の比を保ち、長い辺を 50 にする。
+- サービスの図形は、`drawio_search` が返す `width` と `height` の比を保ち、長い辺を 64 にする。
 - グループは角丸破線の矩形（標準 `mxCell` style）。
 - 角丸はエッジ・グループに適用（`rounded=1`）、アイコンは適用しない。
 
@@ -173,9 +174,9 @@ Azure 全体・Resource Group・VNet・Subnet の境界は、検索せずに `gr
 
 - 標準: `edge-standard`。同期呼び出し・参照関係。
 - 非同期 / オプショナル: `edge-async`（破線）。Service Bus / Event Grid など疎結合な接続。
-- ラベル付き: `edge-labeled`。プロトコルや条件を 1〜2 単語で `value` に記述する。
+- ラベル付き: `edge-labeled`。依頼に出てきた通信の方式や条件を、1〜2 単語で `value` に記述する。
 
 ## Do's and Don'ts
 
 - Subnet を VNet の中に、VNet を Resource Group の中に入れ子で配置する。並列に配置すると境界の意味が崩れる。
-- サービスの図形の `style` は、`fontFamily` の追加と `fontSize` の置き換えだけを行う。
+- サービスの図形の `style` は、`fontFamily` と `labelBackgroundColor=none` の追加、`fontSize` の置き換えだけを行う。`labelBackgroundColor=none` を省くと、ラベルの背景に白い四角形が表示される。

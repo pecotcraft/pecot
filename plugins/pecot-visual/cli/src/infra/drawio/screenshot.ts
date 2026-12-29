@@ -96,6 +96,8 @@ export async function capturePng(xmlString: string, outputPath: string, fonts: r
 const VIEWER_ORIGIN = 'https://viewer.diagrams.net'
 const VIEWER_SCRIPT_URL = `${VIEWER_ORIGIN}/js/viewer-static.min.js`
 const IMAGE_TIMEOUT_MS = 15_000
+// 図の 1px を画像の 2px で描く。等倍では、小さい文字がぼやける。
+const DEVICE_SCALE_FACTOR = 2
 
 /**
 viewer で `xmlString` を描き、図の範囲を撮った PNG のバイト列を返す。
@@ -106,7 +108,7 @@ async function renderWithThemeFonts(xmlString: string, fonts: Readonly<WebFonts>
   const fontCss = fonts.stylesheetUrl === undefined ? '' : `@import url('${fonts.stylesheetUrl}');`
   const browser = await launchChromium()
   try {
-    const page = await browser.newPage({ viewport: VIEWPORT, deviceScaleFactor: 1 })
+    const page = await browser.newPage({ viewport: VIEWPORT, deviceScaleFactor: DEVICE_SCALE_FACTOR })
     await page.setContent(
       `<!doctype html><html><head><meta charset="utf-8"><style>${fontCss}body{margin:0;background:#FFFFFF}</style></head>`
       + '<body><div class="mxgraph" id="d"></div></body></html>',

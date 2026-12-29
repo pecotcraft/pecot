@@ -285,7 +285,7 @@ components:
 - 想定読者: 図 1 枚を渡されて単独で読む日本語話者の技術メンバー・意思決定者。口頭補足なしで手順を追えることを求める。
 - 思想ベース: [デジタル庁デザインシステム (DADS)](https://design.digital.go.jp/dads/foundations/typography/) の Typography 規範に準拠。宣言の書体を使い、weight は N(400) と B(700) の 2 階層。最小は 16px。行間は 1.5-1.7。letter-spacing は 0 または 0.02em。イタリックは禁止。サイズスケールは Major Third (1.25) で算出する。base 17px から 21 / 27 / 33 / 52 / 65 とし、14 / 16 も使う。
 - レイアウト固有のパラメータは、フロントマターの拡張の `composition` にまとめる。対象は、グリッドの取り方・レーン数と工程列数・レーン帯の塗り分け・主要な流れの規則。[google-labs-code/design.md](https://github.com/google-labs-code/design.md) 仕様に置き場が無いため、レイアウト別リファレンス共通の置き場とする。
-- 役割の区別が要らず順序だけを追う題材は、このレイアウトでは扱わない。スイムレーンに当てはまらない題材も同じ。どちらも、汎用の `references/poster/general/DESIGN.md` で組み立てる。
+- 依頼に役割の分担が無い題材は、このレイアウトでは扱わない。順序だけを追う流れは `references/infographic/DESIGN.md` で、ほかの一枚絵は `references/poster/general/DESIGN.md` で組み立てる。
 
 ### この定義の扱い
 
@@ -305,12 +305,12 @@ components:
 - 主役レーンを 1 本だけ外す。図の焦点になるレーン（処理の中核を担う役割）だけ `primaryFog`（`lane-band-lead`）に塗り、交互塗りの規則から外す。主役レーンの識別は **この塗りとレーンラベルの文字色 `primary`** で行い、帯の高さでは表さない。帯の高さは収容するノードの高さと余白で決まるため、レーンごとに異なってよい。
 - レーンラベルは左端の固定幅列に置く。幅 176px 前後の列を確保し、`body` Bold の役割名を縦中央に配置する。主役レーンのラベルだけ文字色を `primary` にする。ラベル列とノード領域は `lane-label-divider`（破線 hairline の縦線）1 本で区切る。
 - 工程列見出しはレーン帯の外に置く。各列の上に `text-caption-label`（14px Bold・textMuted）で配置する。「① 注文の受付」のように連番を付ける。見出し行とレーン帯の間に、hairline の水平罫線を全幅で通す。
-- ノードの幅を揃え、高さは 2 段に収める。幅は全ノード同一（240）。高さは **補足行 1 行 = 72（`stage-node`）/ 2 行 = 88（`stage-node-two-line`）の 2 段のみ** とする。工程名（`body` Bold）+ 補足行（`caption`、textMuted）2 行までに収める。この 2 段以外の高さを作らない。
+- ノードの幅を揃え、高さは 2 段に収める。幅は全ノード同一（240）。高さは **補足行 1 行 = 72（`stage-node`）/ 2 行 = 88（`stage-node-two-line`）の 2 段のみ** とする。工程名（`body` Bold）+ 補足行（`caption`、textMuted）2 行までに収める。補足行は、依頼に工程の説明があるときだけ記述し、無ければ工程名だけを高さ 72 のノードに記述する。この 2 段以外の高さを作らない。
 - 罫線色でレーンの主従を示す。主役レーンの中で図の要となる 1 ノードを、`stage-node-key`（accent 3px 罫線）にする。補足行は accent Bold にする（1 図 1 ノード）。主役レーン内の残りのノードは `stage-node-lead`（`primary` hairline 罫線）。主役レーン外のノードは `stage-node`（`borderHairline` hairline 罫線）を使う。
 - 主要な流れと工程送りを線種で分ける。レーンをまたぐ受け渡しを `arrow-emphasis`（accent 3px・classic）で引く。これを 1 系統の主要な流れとして、図を縦断させる。同一レーン内で右へ送る線は、`arrow-default`（textMuted 1px・open）に格下げする。主要な流れが複数系統になるなら、系統を 1 本に限定できるところまで題材を狭める。
 - エッジラベルは矢印に載せない。独立した text セルとして線の脇に配置する。主要な流れのラベルは 14px Bold の accent。工程送りのラベルは `text-caption-label`。
-- 空いた交点は注記に使う。ノードが無いレーン × 工程の空白は、注記テキスト（`body`・textMuted）の置き場として使ってよい。注記では、そのレーンで何が起きないか、誰が関与しないかを述べる。
-- ヘッダは 4 点セットで組む。eyebrow バッジ（`components.badge`）+ h1 のタイトル + `primary` 3px の全幅罫線 + リード文。リード文（`text-body`）は、レーン数と工程数を明示する。
+- 空いた交点は空白のまま残す。依頼に注記があるときだけ、注記テキスト（`body`・textMuted）を配置する。空白を埋める文を作成すると、読み手が依頼に無い内容を事実と受け取る。
+- ヘッダは 4 点セットで組む。eyebrow バッジ（`components.badge`）+ h1 のタイトル + `primary` 3px の全幅罫線 + リード文。リード文（`text-body`）は、依頼に出てきた語で図の内容を 1 文で述べる。
 - レーンは 3〜6、工程列は 3〜5。上限を超えるとノードが小さくなり、補足行が入らない。
 
 ## Colors
