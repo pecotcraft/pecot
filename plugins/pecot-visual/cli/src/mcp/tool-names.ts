@@ -28,6 +28,7 @@ export const TOOL_SUBJECTS: readonly ToolNameWord[] = [
 export const TOOL_VERBS: readonly ToolNameWord[] = [
   { word: 'create', meaning: 'generate a new file or directory' },
   { word: 'export', meaning: 'write a diagram out as SVG and PDF' },
+  { word: 'search', meaning: 'find items by name' },
   { word: 'convert', meaning: 'convert a deck to PPTX' },
   { word: 'dev', meaning: 'start the dev server' },
   { word: 'lint', meaning: 'list rule violations in a Slidev project or a file' },

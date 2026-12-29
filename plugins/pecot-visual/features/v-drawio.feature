@@ -12,15 +12,7 @@ Feature: v-drawio
         """
         docs/flow.md の処理の流れを図にして、docs/flow.drawio に保存して
         """
-      Then 図を描く v-diagram-creator のエージェントを起動する
-        """
-        ---
-        type: tool_used
-        tool: Agent
-        input_match: '"subagent_type"\s*:\s*"(?:[\w-]+:)?v-diagram-creator"'
-        ---
-        """
-      And 作業ディレクトリに .drawio.html のファイルが作成される
+      Then 作業ディレクトリに .drawio.html のファイルが作成される
         """
         ---
         type: file_exists
@@ -66,7 +58,19 @@ Feature: v-drawio
   Rule: v-drawio は、依頼の内容から図の用途を判断し、用途ごとに決めたスタイルで描画する
 
   @req-v-drawio-003
-  Rule: v-drawio は、スライドに添える図ではレイアウトの異なる 4 つの案を作成し、4 つの案のどれを使うかを利用者に選択させる
+  Rule: v-drawio は、図の作成を依頼されると、依頼された図ごとに案を 1 つだけ作成する
 
   @req-v-drawio-004
-  Rule: v-drawio は、図のファイルの出力先を利用者が指定したパスにし、指定が無ければ作業ディレクトリの `.pecotv/work/drawio/` にする
+  Rule: v-drawio は、図のファイルの出力先を、利用者が指定したパス、プロジェクトの `.pecotv/work/drawio/`、利用を許可されたフォルダーの順で決める
+
+  @req-v-drawio-005
+  Rule: v-drawio は、AWS か Azure の構成図を依頼されると、サービスを draw.io の図形と同じ形と色で描画する
+
+  @req-v-drawio-006
+  Rule: v-drawio は、もし依頼されたサービスの図形が draw.io に無いなら、サービスの名前を記載した四角形で描画する
+
+  @req-v-drawio-007
+  Rule: v-drawio は、もし依頼されたサービスの図形が draw.io に無いなら、そのサービスの名前を返信で利用者に伝える
+
+  @req-v-drawio-008
+  Rule: v-drawio は、もし図のファイルを作成できる場所を特定できないなら、図を作成せずに、図のファイルを保存するフォルダーを利用者に質問する

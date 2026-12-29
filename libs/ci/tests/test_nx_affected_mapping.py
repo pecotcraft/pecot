@@ -331,17 +331,6 @@ def _lanes_reading(lane_input_files: dict[str, set[str]], changed_file: str) -> 
     ("changed_file", "expected"),
     _lane_cases(
         [
-            # pecot-visual の agents/*.md を読むテストは 2 つある。
-            # 1 つは v-drawio の references の実在を確認するテストになる。
-            # もう 1 つは、スキルとエージェント定義の型を確認するテストで、pecot-workflow の test_agent_definitions (#1231) を指す。
-            (
-                "plugins/pecot-visual/agents/v-diagram-creator.md",
-                {
-                    "pecot-visual:test-skills",
-                    "pecot-visual:test-mcp",
-                    "pecot-workflow:test-hooks",
-                },
-            ),
             # w-plan-reviewer.md を読むテストは 2 つある。
             # 1 つは CUJ 定義の単一化を確かめるテストで、test-hooks が持つ (#1091)。
             # 1 つは本文のツール名と入力名を COMMANDS の定義と比べるテスト（cli/tests/skills/）で、test-skills が持つ (#1185, #350)。

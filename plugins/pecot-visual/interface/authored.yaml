@@ -204,6 +204,39 @@ entries:
       icons_dir: '省くと、プラグインに同梱のアイコンのカタログを使います。'
       out_path: '省くと、`input_path` に `.svg` を付けたパスに書きます。'
     behaviors: []
+  PV-DRAWIO-SEARCH:
+    summary: draw.io の図に使う図形とアイコンを、名前で検索します。
+    arguments:
+      query: '検索する語です。サービス・境界・物の英語の名前か、`sqs` のような略称を渡します。図形の名前は英語なので、日本語の語は一致しません。'
+      library: '検索の対象です。`aws` は draw.io の AWS の図形、`azure` は draw.io の Azure の図形、`icon` は同梱の線画のアイコンです。省くと、すべてを検索します。'
+      limit: '返す図形の最大の件数です。1〜50 の整数で渡します。省くと 10 です。'
+    constraints: []
+    details:
+      - '語が 2 つ以上あるときは、すべての語が一致する図形だけを返します。'
+      - '名前か略称が語と同じ図形、名前に語がある図形、名前の語の先頭が一致する図形、検索用の語が一致する図形の順に並べます。同じ順位では、名前の短い図形が先になります。'
+      - 'AWS と Azure の図形は、draw.io のソースコードから取り出して同梱しています。検索のときに、外部のサービスには接続しません。'
+      - '一致する図形が無いときは、エラーを返さず、`shapes` が空の配列になります。'
+    stdin: none
+    output:
+      format: none
+    mcp_output:
+      fields:
+        shapes: '一致した図形の配列です。どの要素も `library` と `title` を持ちます。`aws` と `azure` の要素は、`mxCell` の `style` に設定する `style` と、標準の大きさの `width`・`height` も持ちます。`icon` の要素は、`icon://<分類>/<名前>` の形の参照 `icon` も持ちます。成功のときだけ入ります。'
+        total: '一致した図形の件数です。`limit` を超えた分も含みます。成功のときだけ入ります。'
+    diagnostics: default
+    environment: []
+    exit_status: []
+    on_error: default
+    effects: []
+    prerequisites: []
+    idempotent: true
+    examples:
+      - arguments:
+          query: 'bedrock'
+          library: 'aws'
+        note: 'Bedrock の図形の `style` と大きさを受け取ります。'
+    default_notes: {}
+    behaviors: []
   PV-EVIDENCE-CREATE:
     summary: スクリーンショットを貼った作業エビデンスの xlsx を作ります。
     arguments:
