@@ -106,6 +106,7 @@
         "{workspaceRoot}/libs/ci/src/mcp-publish-common.sh",
         "{workspaceRoot}/libs/ci/bin/attach-mcp-tgz.sh",
         "{workspaceRoot}/libs/ci/bin/origin-slug.mjs",
+        "{workspaceRoot}/libs/ci/features/steps/doubles/git.mjs",
         "{workspaceRoot}/LICENSE",
         "{workspaceRoot}/pnpm-workspace.yaml",
         "{projectRoot}/features/**/*",

@@ -16,8 +16,9 @@ import { createThemeRepository, FIXTURE_THEME_NAME } from '../../../cli/tests/_h
 import { connectInProcess, inWork, localizeInput } from './in-process-server.js'
 import { recordProjectFiles } from './project-files.js'
 import { createSoftware, runtimeDoubles } from './required-software.js'
+import { isSystem } from './system-doubles.js'
 import { callTool, isRecord, resultOf, structuredOf, useCaller } from './tool-call.js'
-import { CALL_TIMEOUT_MS, copyTheme, withServer } from './visual.js'
+import { CALL_TIMEOUT_MS, copyTheme, serverSetupOf, withServer } from './visual.js'
 
 const PROJECT = '/work/talk'
 const THEME = '/work/theme'
@@ -44,11 +45,13 @@ function themeInput(world: AssertWorld, input: Readonly<Record<string, unknown>>
 
 // 実物の git と pnpm を使用する、build した MCP サーバ
 export function useBuiltServer(world: AssertWorld, environment: Readonly<Record<string, string>> = {}): void {
+  const setup = serverSetupOf(world)
   mkdirSync(world.childCwd, { recursive: true })
   useCaller(world, async (name, input) => await withServer(
     world,
     async client => await client.callTool({ name, arguments: themeInput(world, input) }, { timeout: CALL_TIMEOUT_MS * 3 }),
-    environment,
+    { ...setup?.environment, ...environment },
+    setup?.entry,
   ))
 }
 
@@ -170,6 +173,7 @@ Given(/^テーマのリポジトリにタグ `v1\.0\.0` があり、テーマに
 
 Given(/^`\/work\/theme` に、見本のあるテーマがある$/, function (this: AssertWorld) {
   placeLocalTheme(this)
+  if (isSystem(this)) useBuiltServer(this)
 })
 
 Given(/^テーマのリポジトリにタグ `v1\.0\.0` と `v1\.0\.1` があり、`(\/work\/[^`]+)` は `v1\.0\.0` のテーマで作成されている$/, async function (this: AssertWorld, directory: string) {

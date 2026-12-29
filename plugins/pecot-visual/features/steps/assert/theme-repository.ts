@@ -16,12 +16,11 @@ import { inWork } from './in-process-server.js'
 import { create, DIRECT_CONNECTION, edit, setThemeUrl, useBuiltServer } from './slidev-project.js'
 import { respondGit } from './system-doubles.js'
 import { isRecord, structuredOf } from './tool-call.js'
+import { setupServer } from './visual.js'
 
 const FIXTURE_THEME = path.join(CLI_ROOT, 'tests', 'fixtures', 'themes', 'with-declaration')
 const DOUBLED_URL = 'https://git.example.com/team/theme.git'
 const TAGS = ['v1.0.0', 'v1.0.1', 'v2.0.0']
-
-const environments = new WeakMap<AssertWorld, Readonly<Record<string, string>>>()
 
 function fetchOf(tag: string): string {
   return `-c advice.detachedHead=false fetch -q --depth 1 ${DOUBLED_URL} refs/tags/${tag}`
@@ -116,13 +115,13 @@ Given('テーマのリポジトリの HTTPS のサーバが、認証情報の無
   const address = server.address()
   if (address === null || typeof address === 'string') throw new Error('HTTPS のサーバのポートを取得できませんでした')
   setThemeUrl(this, `https://localhost:${String(address.port)}/team/theme.git`)
-  environments.set(this, { ...DIRECT_CONNECTION, GIT_SSL_CAINFO: certificate })
+  setupServer(this, { environment: { ...DIRECT_CONNECTION, GIT_SSL_CAINFO: certificate } })
 })
 
 Given('利用者の環境に、そのリポジトリの git の認証情報が無い', function (this: AssertWorld) {
   const home = path.join(this.runDirectory, 'home')
   mkdirSync(home)
-  useBuiltServer(this, { ...environments.get(this), HOME: home, GIT_CONFIG_NOSYSTEM: '1' })
+  useBuiltServer(this, { HOME: home, GIT_CONFIG_NOSYSTEM: '1' })
 })
 
 Then(/^`(\/work\/[^`]+)\/node_modules` のテーマのバージョンが (\d+\.\d+\.\d+) (?:に|のままに)なる$/, function (this: AssertWorld, project: string, version: string) {
