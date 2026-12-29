@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { attachOutput } from '../../../living-docs/src/vitest/attach.js'
 import { setEnvironment, useIsolatedEnvironment } from './environment.js'
-import { installFakeExecutable, installFakeGh, installFakeNx, prependToPath, readFakeCalls, readFakeTokens } from './fake-executables.js'
+import { installFakeExecutable, installFakeGh, installFakeNx, installFakeResponses, prependToPath, printNul, readFakeCalls, readFakeTokens, shellQuote, unexpectedFakeCalls } from './fake-executables.js'
 import { makeTemporaryDirectory } from './temporary.js'
 import { explains } from './explains.js'
 import { givenStepSync, thenStepSync, whenStepSync } from './step.js'
@@ -94,6 +94,29 @@ describe('実行ファイルのテストダブル', () => {
     const result = whenStepSync('nx show projects を動かす', () => run('nx', ['show', 'projects']))
     thenStepSync('指定した出力と終了コードを返す', () => {
       expect(result).toEqual({ stdout: '{"projects":[]}', stderr: 'warn', status: 3 })
+    })
+  })
+
+  it('決めた引数にだけ応答し、ほかの引数の呼び出しは終了コード 97 になり、記録される', async () => {
+    await explains('決めた引数にだけ応答する実行ファイルを `installFakeResponses` で用意するテストです。文字列が一致する引数と、パターンに一致する引数には応答し、ほかの引数の呼び出しは終了コード 97 になり、`unexpectedFakeCalls` で読み取れることを確認します。')
+    const bin = givenStepSync('一時ディレクトリがある', () => makeTemporaryDirectory())
+    givenStepSync('2 とおりの引数に応答する git のテストダブルを置いて、PATH の先頭に足している', () => {
+      installFakeResponses(bin, 'git', [
+        { pattern: shellQuote('ls-files -z -- *.md'), body: printNul(['a b.md', 'c.md']) },
+        { pattern: '\'diff \'*', body: 'exit 1' },
+      ])
+      prependToPath(bin)
+    })
+    const results = whenStepSync('応答を決めた 2 つの引数と、決めていない引数で動かす', () => ({
+      list: run('git', ['ls-files', '-z', '--', '*.md']),
+      diff: run('git', ['diff', '--exit-code']),
+      other: run('git', ['ls-files', '-z', '--', 'a.md']),
+    }))
+    thenStepSync('決めた呼び出しだけに応答し、決めていない呼び出しは終了コード 97 になって記録される', () => {
+      expect(results.list).toEqual({ stdout: 'a b.md\0c.md\0', stderr: '', status: 0 })
+      expect(results.diff.status).toBe(1)
+      expect(results.other.status).toBe(97)
+      expect(unexpectedFakeCalls(bin, 'git')).toEqual(['ls-files -z -- a.md'])
     })
   })
 

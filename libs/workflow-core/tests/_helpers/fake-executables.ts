@@ -6,6 +6,8 @@
 // - installFakeGh(bin, { token }) は、gh auth token が token を出すテストダブルを置く。token を省くと exit 1 になる。
 // - installFakeNx(bin, { stdout, stderr, exitCode }) は、指定した出力と終了コードで終わる nx を置く。
 // - installFakeExecutable(bin, name, body) は、任意の sh の本体を持つ実行ファイルを置く。
+// - installFakeResponses(bin, name, responses) は、決めた引数にだけ応答する実行ファイルを置く。ほかの引数の呼び出しは終了コード 97 になる。
+// - unexpectedFakeCalls(bin, name) は、installFakeResponses の応答に無かった呼び出しを返す。製品がエラーを読み捨てても、テストが気付くために使う。
 // - prependToPath(bin) は、process.env.PATH の先頭に bin を足す。
 // - 元へ戻すのは、useIsolatedEnvironment の afterEach。
 // - readFakeCalls(bin, name) は、呼ばれた引数の列を返す。1 呼び出しが 1 要素になる。
@@ -16,7 +18,7 @@ import path from 'node:path'
 
 import { stepSync } from './step.js'
 
-function shellQuote(value: string): string {
+export function shellQuote(value: string): string {
   return `'${value.replaceAll('\'', String.raw`'\''`)}'`
 }
 
@@ -34,6 +36,45 @@ export function installFakeExecutable(bin: string, name: string, body: string): 
     chmodSync(target, 0o755)
     return target
   })
+}
+
+/**
+pattern は、引数を空白でつないだ文字列と比べる sh の case のパターン。文字列そのものと比べるときは shellQuote で囲む。body は応答の sh の本体で、終了コードを決めなければ 0 になる
+*/
+export interface FakeResponse {
+  readonly pattern: string
+  readonly body: string
+}
+
+// git diff --exit-code や grep の「差分あり」「一致なし」の 1 と区別する
+const UNEXPECTED_CALL = 97
+
+function unexpectedFile(bin: string, name: string): string {
+  return path.join(bin, `${name}.unexpected`)
+}
+
+export function installFakeResponses(bin: string, name: string, responses: readonly FakeResponse[]): string {
+  return installFakeExecutable(bin, name, [
+    'case "$*" in',
+    ...responses.map(({ pattern, body }) => `${pattern})\n${body}\nexit 0 ;;`),
+    'esac',
+    `printf '%s\\n' "$*" >> ${shellQuote(unexpectedFile(bin, name))}`,
+    `echo "${name} のテストダブルに無い呼び出しです: $*" >&2`,
+    `exit ${String(UNEXPECTED_CALL)}`,
+    '',
+  ].join('\n'))
+}
+
+export function unexpectedFakeCalls(bin: string, name: string): readonly string[] {
+  const file = unexpectedFile(bin, name)
+  return existsSync(file) ? readFileSync(file, 'utf8').split('\n').slice(0, -1) : []
+}
+
+/**
+git の -z の出力のように、値ごとに NUL を付けて出力する sh の文
+*/
+export function printNul(values: readonly string[]): string {
+  return values.length === 0 ? ':' : `printf '%s\\0' ${values.map(value => shellQuote(value)).join(' ')}`
 }
 
 export function installFakeGh(bin: string, options: { readonly token?: string } = {}): string {

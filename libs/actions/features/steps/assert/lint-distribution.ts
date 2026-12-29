@@ -9,7 +9,7 @@ import { After, Before, Given, Then, When, type World } from '@cucumber/cucumber
 import { z } from 'zod'
 
 import { cleanDistribution } from '../../../bin/clean-distribution.js'
-import { installFakeExecutable, readFakeCalls } from '../../../../workflow-core/tests/_helpers/fake-executables.js'
+import { installFakeResponses, shellQuote, unexpectedFakeCalls } from '../../../../workflow-core/tests/_helpers/fake-executables.js'
 
 const PROJECT = path.resolve(import.meta.dirname, '../../../project.json')
 const TARGET = z.looseObject({ options: z.looseObject({ command: z.string().optional() }).optional() })
@@ -18,8 +18,6 @@ const SOURCE = 'libs/actions/src/session-finish.ts'
 const DISTRIBUTIONS = ':(glob)actions/*/dist/**'
 const COMMITTED = 'export const a = 1\n'
 const CHANGED = 'export const a = 2\n'
-// git diff --exit-code が差分のあるときに返す 1 と区別する
-const UNEXPECTED_CALL = 97
 
 interface DistributionFiles {
   readonly committed: ReadonlyMap<string, string>
@@ -89,27 +87,16 @@ function distributionOf(action: string): string {
   return `actions/${action}/dist/index.mjs`
 }
 
-function shellQuote(value: string): string {
-  return `'${value.replaceAll('\'', String.raw`'\''`)}'`
-}
-
 // git diff と git ls-files のテストダブル。ビルドの結果とコミットされた dist の違いを、git と同じ終了コードで返す
 function installGit(bin: string, files: DistributionFiles): void {
   const distributions = [...files.committed].filter(([file]) => file.startsWith('actions/'))
   const changed = distributions.filter(([file, content]) => files.built.get(file) !== content)
     .map(([file]) => `${files.built.has(file) ? 'M' : 'D'} ${file}\n`)
   const untracked = [...files.built].filter(([file]) => !files.committed.has(file)).map(([file]) => `${file}\n`)
-  const differences = `'diff --exit-code '*${shellQuote(` -- ${DISTRIBUTIONS}`)}`
-  const untrackedFiles = shellQuote(`ls-files --others --exclude-standard -- ${DISTRIBUTIONS}`)
-  installFakeExecutable(bin, 'git', [
-    'case "$*" in',
-    `${differences}) printf '%s' ${shellQuote(changed.join(''))}; exit ${changed.length > 0 ? '1' : '0'} ;;`,
-    `${untrackedFiles}) printf '%s' ${shellQuote(untracked.join(''))}; exit 0 ;;`,
-    'esac',
-    'echo "git のテストダブルに無い呼び出しです: $*" >&2',
-    `exit ${String(UNEXPECTED_CALL)}`,
-    '',
-  ].join('\n'))
+  installFakeResponses(bin, 'git', [
+    { pattern: `'diff --exit-code '*${shellQuote(` -- ${DISTRIBUTIONS}`)}`, body: `printf '%s' ${shellQuote(changed.join(''))}; exit ${changed.length > 0 ? '1' : '0'}` },
+    { pattern: shellQuote(`ls-files --others --exclude-standard -- ${DISTRIBUTIONS}`), body: `printf '%s' ${shellQuote(untracked.join(''))}` },
+  ])
 }
 
 function runWithRealGit(repository: string, command: string, files: DistributionFiles): SpawnSyncReturns<string> {
@@ -128,8 +115,8 @@ function runWithRealGit(repository: string, command: string, files: Distribution
 function runWithFakeGit(directory: string, command: string, files: DistributionFiles): SpawnSyncReturns<string> {
   installGit(directory, files)
   const run = spawnSync('sh', ['-c', command], { cwd: directory, env: { ...process.env, PATH: `${directory}${path.delimiter}${process.env['PATH'] ?? ''}` }, encoding: 'utf8' })
-  const unexpected = readFakeCalls(directory, 'git').filter(call => call[0] !== 'diff' && call[0] !== 'ls-files')
-  if (unexpected.length > 0 || run.stderr !== '') throw new Error(`git の呼び出しが想定と違います: ${JSON.stringify(unexpected)}\n${run.stderr}`)
+  const unexpected = unexpectedFakeCalls(directory, 'git')
+  if (unexpected.length > 0) throw new Error(`git の呼び出しが想定と違います: ${unexpected.join(', ')}`)
   return run
 }
 
