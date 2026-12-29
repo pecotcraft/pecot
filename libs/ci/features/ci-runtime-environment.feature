@@ -162,7 +162,7 @@ Feature: 情報システム稼働環境
     @system-integration
     Scenario: npm パッケージだけをインストールしたディレクトリで起動すると、同じ commit のスキルを返す
       Given リリースの処理で作成した pecot-visual の npm パッケージが、空のディレクトリに `npm install` でインストールされている
-      When クライアントが `node_modules/.bin/pecot-visual-mcp` を起動し、スキルのすべてのファイルを `resources/read` で読み出す
+      When クライアントが `node_modules/.bin/pecot-visual-mcp` を起動し、スキルのすべてのファイルを `resources/read` で読む
         """
         node_modules/.bin/pecot-visual-mcp
         """
@@ -183,3 +183,15 @@ Feature: 情報システム稼働環境
       Then 「OS か CPU を限定する依存は同梱できません」と `node_modules/fsevents` が表示される
       And 終了コードが 1 になる
       And Release に npm パッケージが添付されず、`publish-npm.yml` も起動されない
+
+  @req-ci-runtime-environment-010
+  Rule: pecot-workflow の npm パッケージは、バージョンが一致するプラグインのテンプレートを提供する
+
+    @system-integration
+    Scenario: pecot-workflow の npm パッケージだけをインストールしたディレクトリで起動すると、計画のコメントのテンプレートを返す
+      Given リリースの処理で作成した pecot-workflow の npm パッケージが、空のディレクトリに `npm install` でインストールされている
+      When クライアントが `node_modules/.bin/pecot-workflow-mcp` を起動し、`pecot-template://comment/plan` を `resources/read` で読む
+        """
+        node_modules/.bin/pecot-workflow-mcp
+        """
+      Then npm パッケージを作成した commit の `plugins/pecot-workflow/cli/templates/comment/plan.md` と同じ内容が返る

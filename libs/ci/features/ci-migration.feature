@@ -107,6 +107,19 @@ Feature: 移行
       And 「npm pack が tgz を作りませんでした」が表示される
       And Release に npm パッケージが添付されず、`publish-npm.yml` も起動されない
 
+    @system
+    Scenario: pecot-workflow のリリースのタグがあると、作成した npm パッケージを Release に添付し、publish-npm.yml を起動する
+      Given pecot-workflow の版が、1.2.3 になっている
+      And HEAD に、タグ `pecot-workflow-v1.2.3` と、そのタグの Release がある
+      And pecot-workflow のリリースの前の脆弱性の確認が正常終了している
+      When `release.yml` が `bash plugins/pecot-workflow/cli/bin/publish-mcp-dist.sh` を実行する
+        """
+        bash plugins/pecot-workflow/cli/bin/publish-mcp-dist.sh
+        """
+      Then Release に `pecot-workflow-mcp-1.2.3.tgz` が添付される
+      And 添付された npm パッケージに、ビルドした MCP サーバと workflow-core が含まれる
+      And タグ `pecot-workflow-v1.2.3` を指定して、`publish-npm.yml` が起動される
+
   @req-ci-migration-002
   Rule: リリースの処理は、git にコミットしていない変更を含む npm パッケージを公開しない
 
@@ -133,6 +146,18 @@ Feature: 移行
         """
       Then 終了コード 1 で終了する
       And `plugins/pecot-tools/cli/src/new.ts` が表示される
+      And Release に npm パッケージが添付されず、`publish-npm.yml` も起動されない
+
+    @system
+    Scenario: pecot-workflow が同梱する libs/workflow-core に、コミットしていない変更があると、失敗する
+      Given pecot-workflow の版が、1.2.3 になっている
+      And HEAD に、タグ `pecot-workflow-v1.2.3` がある
+      And `libs/workflow-core` に、コミットしていない変更がある
+      When `release.yml` が `bash plugins/pecot-workflow/cli/bin/publish-mcp-dist.sh` を実行する
+        """
+        bash plugins/pecot-workflow/cli/bin/publish-mcp-dist.sh
+        """
+      Then 終了コードが 1 になり、変更したファイルのパスが表示される
       And Release に npm パッケージが添付されず、`publish-npm.yml` も起動されない
 
   @req-ci-migration-003
