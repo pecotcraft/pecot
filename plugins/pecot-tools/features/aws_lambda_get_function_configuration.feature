@@ -1,5 +1,7 @@
 Feature: aws_lambda_get_function_configuration
 
+  Lambda の関数の設定を返すツールです。エージェントが、関数のランタイムやタイムアウトの値を調べるときに使用します。
+
   @req-aws_lambda_get_function_configuration-001
   Rule: aws_lambda_get_function_configuration は、指定した関数の設定を返す
 

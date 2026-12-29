@@ -41,8 +41,8 @@ ls .githooks/test-results/test-nx-cache/allure-results | head
 ## 2. 要件の ID のつながり（US2）
 
 ```bash
-# verifies が tms のリンクと tag を残すこと
-pnpm exec vitest run --root libs/interface-spec tests/verifies.test.ts
+# verifies が tag を残すこと
+pnpm exec vitest run --root libs/living-docs tests/verifies.test.ts
 
 # サイトを作り、項目のリンクを見る
 PECOT_SITE_SIDE=dev pnpm exec nx run interface-spec:docs
@@ -56,7 +56,7 @@ pnpm exec vitest run --root libs/interface-spec --config vitest.site.config.ts t
 
 - 開発版のサイトの振る舞いの項目に、`test-report/index.html?tags=<ID>` のリンクがある。合否の表示は無い
 - `PECOT_SITE_SIDE` を付けずに作ると、項目のリンクもフッターのリンクも無い
-- レポートのテストを開くと、要件の ID のリンクがあり、`permalink.html?id=<ID>` へ飛ぶ
+- レポートのテストを開くと、要件の ID の tag がある。サイトへのリンクは無い
 
 ## 3. 添付（US1 の 6）
 

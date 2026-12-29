@@ -1,6 +1,8 @@
 @component-integration
 Feature: issue_judge
 
+  Ready と Blocked の Issue に着手できるかを判定するツールです。w-active が、着手する Issue を選択するときに使用します。
+
   @req-issue_judge-001
   Rule: issue_judge は、ボードの Backlog・Pending・Blocked・Ready・Active・In Review の列にある、開いた Issue と PR だけを返す
 

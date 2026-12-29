@@ -121,3 +121,15 @@ Feature: check-features
         """
         @github is allowed only with @system-integration
         """
+
+  @req-check-features-004
+  Rule: check-features は、もし `.feature` に説明文があるなら、Rule と Scenario が無くても成功する
+
+    @component-integration
+    Scenario: `project_list.feature` に Rule が無くても、説明文があると、check-features が成功する
+      Given `project_list.feature` に、`Feature: project_list` と説明文だけがある
+      When 開発者が次のコマンドを実行する
+        """
+        node .githooks/pre-commit/check-features.mjs "$FIXTURE/project_list.feature"
+        """
+      Then 終了コードが 0 になる

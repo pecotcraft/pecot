@@ -35,6 +35,8 @@ paths:
 | ページ | 最初の文 | 次の文 |
 |---|---|---|
 | プラグイン | 〈名前〉は、〈何を〉〈どうする〉〈種類〉です。 | 〈何を〉〈どうする〉ことができます。 |
+| ツール・action | 〈何を〉〈どうする〉〈種類〉です。 | 〈誰が・いつ〉使用します。 |
+| pecot-actions のワークフロー | 〈何を〉〈どうする〉ワークフローです。 | 〈いつ〉実行されます。 |
 | ツール・リソースなどの一覧 | 〈何を〉〈どうする〉〈種類〉です。 | 〈誰が・いつ〉使用します。 |
 | リファレンスの先頭・開発者向け・ファイル形式 | 〈何〉の〈項目〉です。 | 〈どんな〉ときに参照します。 |
 | 共通仕様 | すべての〈種類〉に共通する〈項目〉です。 | 記載しない |
@@ -44,6 +46,9 @@ paths:
 - 題の言葉だけで説明しない（例: 「共通仕様」を「共通の仕様」と説明する）
 - 「このページは」「掲載しています」のように、ページ自体を説明しない
 - 紹介文の「MCP サーバ」は「コネクタ」と記載する
+- ツール・action・ワークフローの紹介文は、その機能の `.feature` の `Feature:` の下に記載する。サイトの側には記載しない
+  - GitHub やファイルを変更するツールでは、変更する対象も記載する
+  - 説明文の無い機能があると、`interface-spec validate` が終了コード 1 で終了する
 
 ## 起動とやり直し
 
@@ -117,7 +122,7 @@ paths:
 | リリース版 | `https://pecotcraft.github.io/pecot/test-report/` | 本番のリリースの land の後（release.yml が `side=release` で起こす） |
 | 開発版 | `https://pecotcraft.github.io/pecot/dev/test-report/` | main への push |
 
-- 定義書の振る舞いの項目は、サイトの表に出さない。レポートのテストの振る舞いの項目の ID は、その側の `permalink.html?id=<ID>` へ戻り、その項目の属するページを開く
+- 定義書の振る舞いの項目は、サイトに表示しない。レポートでは、項目の ID をテストの tag として記録し、サイトへのリンクは追加しない
 - 要件の表の列は「ID」と「要件」にする。ID の列には、`REQ-<番号>` を表示し、識別子のファイル名を省く。ID のリンクは `test-report/index.html?tags=%40req-<ファイル名>-<番号>` を開き、その要件のテストだけを表示する
 - 要件の表は、`.feature` の Rule に付けた `@req-<ファイル名>-<番号>` から作る。Feature の名前が製品・MCP のツール・Action・スキル・pecot-actions のワークフローの名前と同じ要件は、そのページに表示する
   - 製品の名前は `targets.json` のキーで、共通仕様のページに出す
@@ -127,7 +132,8 @@ paths:
   - ほかの Feature の要件は、`.feature` を配置した project のページに、Feature の名前の見出しの下の表に表示する。project は、`.feature` のパスに最も近い `project.json` で決める
     - `targets.json` に名前のある project は製品で、共通仕様のページに表示する
     - ほかの project の要件は、「開発者向け」にある project ごとのページに表示する。要件の無い project のページは作成しない
-  - `docs` target が `interface-spec requirements` を実行し、`docs/_generated/requirements.json` を書く。`docs/_ext/iface_defs.py` が、`iface_requirements` の設定の JSON を読み、表を作る
+  - `docs` target が `interface-spec requirements` を実行し、`docs/_generated/requirements.json` を書く。JSON には、要件（`requirements`）と、`.feature` の説明文（`features`）がある
+    - `docs/_ext/iface_defs.py` が、`iface_requirements` の設定の JSON を読み、要件の表とページの紹介文を表示する
   - `interface-spec requirements` は、重複した ID と、2 つ以上のページの名前と同じ Feature の名前で、終了コード 1 で終了する。`targets.json` に無いプラグインの `.feature` で、Feature の名前がどのページの名前でもないときも同じ。`lint-defs` も同じ確かめを行う
   - 共通仕様のページと、「開発者向け」にある project ごとのページでは、表を「機能要件」と「非機能要件」の見出しの下に分けて表示する。要件の無い種類の見出しは表示しない
     - 非機能要件は、Feature の名前が、w-active のスキルの `requirement-items.md` の「非機能要件」の 18 項目のどれかと同じ要件にする。ほかの要件は機能要件にする
@@ -242,7 +248,7 @@ pnpm exec allure open <作業ディレクトリ>
 ```
 
 - 結果の無いテストスイートは、名前を出して飛ばす。結果のあるテストスイートが 1 つも無ければ止まる
-- 履歴は読まず、書かない。要件の ID のリンクは `http://localhost:8000/` を指す
+- 履歴は読まず、書かない
 
 ### Allure の版を上げるとき
 

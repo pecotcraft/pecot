@@ -1,5 +1,7 @@
 Feature: slide_page
 
+  選択したレイアウトから、Slidev のページのファイルを作成するツールです。v-slidev が、スライドにページを追加するときに使用します。
+
   @req-slide_page-001
   Rule: slide_page は、指定したレイアウトの見本から、pages/ の直下にページを作成し、レイアウトの仕様を返す。slides.md は変更しない
 

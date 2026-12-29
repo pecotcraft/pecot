@@ -7,7 +7,7 @@ import type { IncomingMessage, Server, ServerResponse } from 'node:http'
 import path from 'node:path'
 
 import { AfterAll, Given, Then, When } from '@cucumber/cucumber'
-import { LinkType, Stage, Status } from 'allure-js-commons'
+import { Stage, Status } from 'allure-js-commons'
 import type { TestResult } from 'allure-js-commons'
 
 import { browser } from './browser.js'
@@ -51,7 +51,7 @@ function testName(tag: string): string {
   return `tag が ${tag} のテスト`
 }
 
-// シナリオのテストが残す結果と同じく、tag のラベルと tms のリンクを持つ結果
+// シナリオのテストが残す結果と同じく、tag のラベルを持つ結果
 function result(index: number, name: string, tag: string | undefined): TestResult {
   const start = 1_700_000_000_000 + index * 1000
   return {
@@ -77,7 +77,7 @@ function result(index: number, name: string, tag: string | undefined): TestResul
       { name: 'suite', value: 'sample.feature' },
       ...(tag === undefined ? [] : [{ name: 'tag', value: tag }]),
     ],
-    links: tag === undefined ? [] : [{ type: LinkType.TMS, name: tag, url: `http://localhost:8000/permalink.html?id=${tag.slice(1)}` }],
+    links: [],
   }
 }
 

@@ -1,5 +1,7 @@
 Feature: pr_check
 
+  PR を作成・更新する前に、本文と base の誤りを確認するツールです。w-pr が、PR を作成・更新するときに使用します。
+
   @req-pr_check-002
   Rule: PR をマージしたら Issue が閉じるように、本文に Closes を書き忘れていないかを確認する
 

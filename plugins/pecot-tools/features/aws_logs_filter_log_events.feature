@@ -1,5 +1,7 @@
 Feature: aws_logs_filter_log_events
 
+  CloudWatch Logs のロググループから、条件に合うログを検索するツールです。エージェントが、エラーなどのログを検索するときに使用します。
+
   @req-aws_logs_filter_log_events-001
   Rule: aws_logs_filter_log_events は、条件に合うログイベントを返す
 

@@ -1,5 +1,7 @@
 Feature: pecot-github-ops
 
+  公式の GitHub のコネクタではできない操作を、GitHub に行うワークフローです。pecot-workflow のスキルがブランチやボードを変更するときに実行されます。
+
   @system-integration @github
   Scenario: 同じ名前のブランチがあるときに link-branch を起動すると、github-api の失敗と既にあることを返す
     Given テスト環境のリポの新しいブランチに、このブランチの pecot-github-ops.yml をコミットする

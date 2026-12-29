@@ -94,11 +94,13 @@ def build(
     plugins: tuple[str, ...] = ("sample",),
     root: Path = FIXTURES / "repo",
     requirements: list[dict[str, Any]] | None = None,
+    descriptions: list[dict[str, Any]] | None = None,
 ) -> Built:
     src = tmp_path / "src"
     src.mkdir(exist_ok=True)
     requirements_json = tmp_path / "requirements.json"
-    requirements_json.write_text(json.dumps(requirements or []), encoding="utf-8")
+    output = {"requirements": requirements or [], "features": descriptions or []}
+    requirements_json.write_text(json.dumps(output), encoding="utf-8")
     (src / "index.rst").write_text(INDEX, encoding="utf-8")
     for name, text in (files or {}).items():
         (src / name).parent.mkdir(parents=True, exist_ok=True)
@@ -134,52 +136,30 @@ def build(
     return Built(out, code, text, captured.out, captured.err)
 
 
-@allure.title("定義書から、コマンドと振る舞いのすべての need の ID を作成する")
+@allure.title("need は、定義書のコマンドについてだけ作成し、振る舞いの項目については作成しない")
 def test_need_ids_from_definitions(tmp_path: Path, capfd: pytest.CaptureFixture[str]) -> None:
-    """小さなリポジトリの形の fixture を Sphinx でビルドした場合のテストです。`needs.json` に、コマンド・各コマンドの振る舞い・共通の振る舞い・一部だけ有効な項目の ID が、過不足なく含まれることを確認します。"""
+    """小さなリポジトリの形の fixture を Sphinx でビルドした場合のテストです。`needs.json` に、コマンドの ID だけが含まれ、振る舞いの項目の ID が含まれないことを確認します。"""
     with given_step("コマンドと振る舞いの定義書を持つリポジトリの fixture がある"):
         root = FIXTURES / "repo"
     with when_step("Sphinx でドキュメントをビルドする"):
         built = build(tmp_path, capfd, root=root)
-    with then_step("コマンドと振る舞いの need の ID が過不足なくそろう"):
+    with then_step("コマンドの need だけが作られる"):
         ids = {i for i in built.needs if i.startswith("SM-")}
-        assert ids == {
-            "SM-ONE",
-            "SM-ONE-01",
-            "SM-ONE-02",
-            "SM-ONE-03",
-            "SM-TWO",
-            "SM-TWO-01",
-            "SM-TWO-02",
-            "SM-TWO-03",
-            "SM-COMMON-01",
-            "SM-HALF",
-        }
+        assert ids == {"SM-ONE", "SM-TWO", "SM-HALF"}
 
 
-@allure.title("振る舞いは、所属するコマンドの need に紐づく")
-def test_behavior_belongs_to_its_command(tmp_path: Path, capfd: pytest.CaptureFixture[str]) -> None:
-    """fixture をビルドして `needs.json` を読んだ場合の、コマンドに属する振る舞いのテストです。各振る舞いの `belongs` に、所属するコマンドの ID が入ることを確認します。"""
-    with given_step("コマンドと振る舞いの定義書を持つリポジトリの fixture がある"):
-        root = FIXTURES / "repo"
-    with when_step("Sphinx でドキュメントをビルドする"):
-        built = build(tmp_path, capfd, root=root)
-    with then_step("振る舞いが所属するコマンドの need に紐づく"):
-        assert built.needs["SM-ONE-02"]["belongs"] == ["SM-ONE"]
-        assert built.needs["SM-TWO-03"]["belongs"] == ["SM-TWO"]
-
-
-@allure.title("共通の振る舞いは、どのコマンドの need にも紐づかない")
-def test_common_behavior_belongs_to_no_command(
+@allure.title("要件は、所属するコマンドの need に紐づく")
+def test_requirement_belongs_to_its_command(
     tmp_path: Path, capfd: pytest.CaptureFixture[str]
 ) -> None:
-    """fixture をビルドして `needs.json` を読んだ場合の、共通の振る舞いのテストです。共通の振る舞いの `belongs` が空になることを確認します。"""
-    with given_step("コマンドと振る舞いの定義書を持つリポジトリの fixture がある"):
-        root = FIXTURES / "repo"
+    """コマンドの要件と製品の要件を渡してビルドした場合のテストです。コマンドの要件の `belongs` にコマンドの ID が入り、製品の要件の `belongs` が空になることを確認します。"""
+    with given_step("コマンドの要件と製品の要件がある"):
+        requirements = REQUIREMENTS
     with when_step("Sphinx でドキュメントをビルドする"):
-        built = build(tmp_path, capfd, root=root)
-    with then_step("共通の振る舞いがどのコマンドの need にも紐づかない"):
-        assert built.needs["SM-COMMON-01"]["belongs"] == []
+        built = build(tmp_path, capfd, requirements=requirements)
+    with then_step("コマンドの要件だけが、コマンドの need に紐づく"):
+        assert built.needs["req-a-001"]["belongs"] == ["SM-ONE"]
+        assert built.needs["req-a-004"]["belongs"] == []
 
 
 @allure.title("コマンドの need の型は `cmd` になる")
@@ -193,31 +173,18 @@ def test_command_type(tmp_path: Path, capfd: pytest.CaptureFixture[str]) -> None
         assert built.needs["SM-ONE"]["type"] == "cmd"
 
 
-@allure.title("振る舞いの need の型は `behavior` になり、題は定義書の文になる")
-def test_behavior_type_and_title(tmp_path: Path, capfd: pytest.CaptureFixture[str]) -> None:
-    """fixture をビルドして `needs.json` を読んだ場合の、振る舞いの need のテストです。振る舞いの型が `behavior` で、題が定義書に書いた文と一致することを確認します。"""
-    with given_step("コマンドと振る舞いの定義書を持つリポジトリの fixture がある"):
-        root = FIXTURES / "repo"
-    with when_step("Sphinx でドキュメントをビルドする"):
-        built = build(tmp_path, capfd, root=root)
-    with then_step("振る舞いの need の型が `behavior` になり、題が定義書の文になる"):
-        assert built.needs["SM-ONE-01"]["type"] == "behavior"
-        assert built.needs["SM-COMMON-01"]["type"] == "behavior"
-        assert built.needs["SM-ONE-01"]["title"] == "target を渡して打つと、対象を 1 回動かす"
-
-
-@allure.title("need の本文は、ページの節の順に、説明・前提条件・エラーの順で並ぶ")
+@allure.title("need の本文は、ページの節の順に、前提条件・引数・エラーの順で並ぶ")
 def test_body_follows_page_section_order(tmp_path: Path, capfd: pytest.CaptureFixture[str]) -> None:
-    """コマンドの need の本文を読んだ場合のテストです。説明の文、前提条件の文、エラーの文が、この順で出現することを確認します。"""
+    """コマンドの need の本文を読んだ場合のテストです。前提条件の文、引数の文、エラーの文が、この順で出現することを確認します。"""
     with given_step("コマンドと振る舞いの定義書を持つリポジトリの fixture がある"):
         root = FIXTURES / "repo"
     with when_step("Sphinx でドキュメントをビルドする"):
         built = build(tmp_path, capfd, root=root)
-    with then_step("本文が説明・前提条件・エラーの順に並ぶ"):
+    with then_step("本文が前提条件・引数・エラーの順に並ぶ"):
         content: str = built.needs["SM-ONE"]["content"]
-        description = content.index("Stops at the first failure.")
+        prerequisite = content.index("Needs the sample runtime.")
         exit_status = content.index("The target is missing.")
-        assert description < content.index("Skip the check") < exit_status
+        assert prerequisite < content.index("Skip the check") < exit_status
 
 
 # 引数は MCP の項目、入力は action の項目の節。
@@ -256,20 +223,17 @@ def test_empty_sections_are_left_out(tmp_path: Path, capfd: pytest.CaptureFixtur
             assert _heading(title) not in body, title
 
 
-@allure.title("前提条件は、見出しを付けずに、説明の直後に表示する")
-def test_prerequisites_join_the_description(
+@allure.title("前提条件は、見出しを付けずに、使用例の前に表示する")
+def test_prerequisites_come_before_the_examples(
     tmp_path: Path, capfd: pytest.CaptureFixture[str]
 ) -> None:
-    """前提条件を持つコマンドの本文を読んだ場合のテストです。前提条件の文が説明の直後、使用例の前に表示され、前提条件の見出しが含まれないことを確認します。"""
+    """前提条件を持つコマンドの本文を読んだ場合のテストです。前提条件の文が使用例の前に表示され、前提条件の見出しが含まれないことを確認します。"""
     with given_step("コマンドと振る舞いの定義書を持つリポジトリの fixture がある"):
         root = FIXTURES / "repo"
     with when_step("Sphinx でドキュメントをビルドする"):
         built = build(tmp_path, capfd, root=root)
-    with then_step("前提条件の文が、見出しなしで説明と使用例の間に表示される"):
+    with then_step("前提条件の文が、見出しなしで使用例の前に表示される"):
         content: str = built.needs["SM-ONE"]["content"]
-        assert content.index("Stops at the first failure.") < content.index(
-            "Needs the sample runtime."
-        )
         assert content.index("Needs the sample runtime.") < content.index(_heading("使用例"))
         assert _heading("前提条件") not in content
 
@@ -379,16 +343,14 @@ def test_every_table_is_wrapped_in_a_scroll_region(
 def test_broken_entries_become_warnings_and_are_skipped(
     tmp_path: Path, capfd: pytest.CaptureFixture[str]
 ) -> None:
-    """定義書に不正な項目と、一部だけ不正な項目が含まれる場合のテストです。警告に該当する ID が表示され、`needs.json` にはそれらの項目が含まれず、ビルドの終了コードが 0 になることを確認します。"""
+    """定義書に不正な項目が含まれる場合のテストです。警告に該当する ID が表示され、`needs.json` にはその項目が含まれず、ビルドの終了コードが 0 になることを確認します。"""
     with given_step("コマンドと振る舞いの定義書を持つリポジトリの fixture がある"):
         root = FIXTURES / "repo"
     with when_step("Sphinx でドキュメントをビルドする"):
         built = build(tmp_path, capfd, root=root)
     with then_step("不正な項目が警告になって読み飛ばされ、ビルドが成功する"):
         assert "SM-BAD" in built.warnings
-        assert "SM-HALF-01" in built.warnings
         assert "SM-BAD" not in built.needs
-        assert "SM-HALF-01" not in built.needs
         assert built.code == 0
 
 
@@ -607,23 +569,89 @@ def test_pages_are_written_only_for_plugins_with_generated_json(
         assert sorted(p.name for p in (tmp_path / "src" / "_generated").iterdir()) == ["sample"]
 
 
-@allure.title("permalink は、各項目を、その項目のあるページに結びつける")
-def test_permalink_reaches_each_item_on_its_page(
+def _description(kind: str, name: str, text: str) -> dict[str, Any]:
+    subject = {"kind": kind, "product": "sample", "name": name}
+    return {"name": name, "description": text, "subject": subject}
+
+
+# interface-spec requirements の出力の `features`。段落は空行で区切る
+DESCRIPTIONS = [
+    _description("item", "one run", "対象を `a。b` で動かします。テストで使用します。"),
+    _description("item", "sample_two", "2 つを読みます。\n\n読むだけです。"),
+    _description("workflow", "with-text", "確認します。毎日実行されます。"),
+]
+
+
+def leads_of(page: str) -> list[str]:
+    return [text_of(p) for p in re.findall(r'<p class="iface-lead">(.*?)</p>', page, re.S)]
+
+
+@allure.title("項目のページの冒頭には、`.feature` の説明文を段落ごとに表示する")
+def test_page_shows_the_description_paragraphs(
     tmp_path: Path, capfd: pytest.CaptureFixture[str]
 ) -> None:
-    """ページを生成してビルドした場合のテストです。`permalink.html` が `needs.json` を読み込み、振る舞いの項目の `docname` が、その振る舞いの属する項目のページになることを確認します。"""
-    with given_step("定義書ごとのページを生成する索引のページがある"):
+    """1 段落と 2 段落の説明文と、説明文の無い項目がある状態でビルドした場合のテストです。ページの冒頭に説明文が段落ごとに表示され、説明文の無いページには段落が表示されないことを確認します。"""
+    with given_step("2 つの項目に説明文があり、1 つの項目に説明文が無い"):
         files = {"index.rst": PAGES_INDEX}
     with when_step("Sphinx でドキュメントをビルドする"):
-        built = build(tmp_path, capfd, files=files, pages=True)
-    with then_step("permalink が、各項目をその項目のあるページに結びつける"):
+        built = build(tmp_path, capfd, files=files, pages=True, descriptions=DESCRIPTIONS)
+    with then_step("説明文が段落ごとに表示され、説明文の無いページに段落が無い"):
         assert built.code == 0
-        # permalink.html は needs.json を読み、項目の docname の HTML へ移る。
-        assert "loadJSON('needs.json'" in built.html("permalink.html")
-        item = "SM-ONE-02"
-        docname = built.needs[item]["docname"]
-        assert docname == "_generated/sample/one-run"
-        assert 'id="SM-ONE"' in built.html(f"{docname}.html")
+        shown = {
+            page: leads_of(built.html(f"_generated/sample/{page}.html"))
+            for page in ("one-run", "sample_two", "half-entry")
+        }
+        assert shown == {
+            "one-run": ["対象を a。b で動かします。テストで使用します。"],
+            "sample_two": ["2 つを読みます。", "読むだけです。"],
+            "half-entry": [],
+        }
+
+
+def description_cells(page: str, column: int) -> list[str]:
+    body = re.findall(r"<tbody>(.*?)</tbody>", page, re.S)[0]
+    rows = re.findall(r"<tr[^>]*>(.*?)</tr>", body, re.S)
+    return [text_of(re.findall(r"<td>(.*?)</td>", row, re.S)[column]).strip() for row in rows]
+
+
+@allure.title("一覧の説明の列には、説明文の最初の文だけを表示する")
+def test_index_shows_the_first_sentence(tmp_path: Path, capfd: pytest.CaptureFixture[str]) -> None:
+    """2 つの文の説明文がある状態で `iface-index` を使ってビルドした場合のテストです。説明の列に最初の文だけが表示され、インラインコードの中の句点では文を区切らないことを確認します。"""
+    with given_step("インラインコードの中に句点のある説明文と、2 段落の説明文がある"):
+        files = {"index.rst": PAGES_INDEX}
+    with when_step("Sphinx でドキュメントをビルドする"):
+        built = build(tmp_path, capfd, files=files, pages=True, descriptions=DESCRIPTIONS)
+    with then_step("説明の列が最初の文だけになり、説明文の無い行は空になる"):
+        assert built.code == 0
+        assert description_cells(built.html(), 2) == [
+            "対象を a。b で動かします。",
+            "2 つを読みます。",
+            "",
+        ]
+
+
+@allure.title("ワークフローのページに説明文を、一覧に最初の文を表示する")
+def test_workflow_page_and_index_show_the_description(
+    tmp_path: Path, capfd: pytest.CaptureFixture[str]
+) -> None:
+    """説明文のあるワークフローと無いワークフローがある状態でビルドした場合のテストです。説明文がそのワークフローのページの冒頭に表示され、一覧の説明の列に最初の文だけが表示されることを確認します。"""
+    with given_step("説明文のあるワークフローと無いワークフローがある"):
+        root = tmp_path / "repo"
+        shutil.copytree(FIXTURES / "repo", root)
+        (root / "actions" / "workflows").mkdir(parents=True)
+        for name in ("with-text", "without-text"):
+            (root / "actions" / "workflows" / f"{name}.yml").write_text("", encoding="utf-8")
+        files = {"index.rst": WORKFLOWS_INDEX}
+    with when_step("Sphinx でドキュメントをビルドする"):
+        built = build(
+            tmp_path, capfd, files=files, pages=True, root=root, descriptions=DESCRIPTIONS
+        )
+    with then_step("説明文がページの冒頭に、最初の文が一覧に表示される"):
+        assert built.code == 0, built.warnings
+        pages = "_generated/pecot-actions-workflows"
+        assert leads_of(built.html(f"{pages}/with-text.html")) == ["確認します。毎日実行されます。"]
+        assert leads_of(built.html(f"{pages}/without-text.html")) == []
+        assert description_cells(built.html(), 2) == ["確認します。", ""]
 
 
 PAGE_ONLY = """\
@@ -643,37 +671,32 @@ def requirements_of(built: Built) -> set[str]:
     return {i for i, n in built.needs.items() if n["type"] == "req"}
 
 
-@allure.title("`iface-defs` に項目の ID を渡すと、その項目とその振る舞いだけをビルドする")
+@allure.title("`iface-defs` に項目の ID を渡すと、その項目とその要件だけをビルドする")
 def test_defs_with_item_builds_only_that_item(
     tmp_path: Path, capfd: pytest.CaptureFixture[str]
 ) -> None:
-    """`iface-defs:: sample SM-ONE` のように項目を指定した場合のテストです。`needs.json` に、その項目と所属する振る舞いの ID だけが含まれることを確認します。"""
+    """`iface-defs:: sample SM-ONE` のように項目を指定した場合のテストです。`needs.json` に、その項目と所属する要件の ID だけが含まれることを確認します。"""
     with given_step("`iface-defs` に項目の ID を渡すページがある"):
         files = page_files("SM-ONE")
     with when_step("Sphinx でドキュメントをビルドする"):
-        built = build(tmp_path, capfd, files=files)
-    with then_step("その項目と所属する振る舞いの need だけが作られる"):
+        built = build(tmp_path, capfd, files=files, requirements=REQUIREMENTS)
+    with then_step("その項目と所属する要件の need だけが作られる"):
         assert built.code == 0
-        assert {i for i in built.needs if i.startswith("SM-")} == {
-            "SM-ONE",
-            "SM-ONE-01",
-            "SM-ONE-02",
-            "SM-ONE-03",
-        }
+        assert set(built.needs) == {"SM-ONE", "req-a-001"}
 
 
-@allure.title("`iface-defs` に `common` を渡すと、共通の振る舞いだけをビルドする")
-def test_defs_common_builds_only_common_behaviors(
+@allure.title("`iface-defs` に `common` を渡すと、製品の要件だけをビルドする")
+def test_defs_common_builds_only_product_requirements(
     tmp_path: Path, capfd: pytest.CaptureFixture[str]
 ) -> None:
-    """`iface-defs:: sample common` を指定した場合のテストです。`needs.json` に、共通の振る舞いの ID だけが含まれることを確認します。"""
+    """`iface-defs:: sample common` を指定した場合のテストです。`needs.json` に、製品の要件の ID だけが含まれることを確認します。"""
     with given_step("`iface-defs` に `common` を渡すページがある"):
         files = page_files("common")
     with when_step("Sphinx でドキュメントをビルドする"):
-        built = build(tmp_path, capfd, files=files)
-    with then_step("共通の振る舞いの need だけが作られる"):
+        built = build(tmp_path, capfd, files=files, requirements=REQUIREMENTS)
+    with then_step("製品の要件の need だけが作られる"):
         assert built.code == 0
-        assert {i for i in built.needs if i.startswith("SM-")} == {"SM-COMMON-01"}
+        assert set(built.needs) == {"req-a-004"}
 
 
 @allure.title("`iface-defs` に存在しない ID を渡すと、警告を出し、項目をビルドしない")

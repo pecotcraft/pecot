@@ -1,5 +1,7 @@
 Feature: aws_scheduler_get_schedule
 
+  EventBridge Scheduler のスケジュールの設定を返すツールです。エージェントが、スケジュールの実行の日時や対象を調べるときに使用します。
+
   @req-aws_scheduler_get_schedule-001
   Rule: aws_scheduler_get_schedule は、指定した名前のスケジュールの定義を返す
 

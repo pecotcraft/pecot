@@ -1,11 +1,11 @@
 """定義書から sphinx-needs の need とページを作る拡張。
 
-- ``iface-defs <plugin> [<項目の ID> | common]``: コマンド・ツールを cmd、振る舞いを behavior、要件を req の need にする。
-  2 つ目を渡すと、その項目とその要件だけ（``common`` は製品の要件だけ）を出す。要件は iface_requirements の JSON から読む
+- ``iface-defs <plugin> [<項目の ID> | common]``: コマンド・ツールを cmd、要件を req の need にする。
+  2 つ目を渡すと、その項目とその要件だけ（``common`` は製品の要件だけ）を出す。説明文と要件は iface_requirements の JSON から読む
 - ``iface-index <plugin>``: コマンド・ツールの一覧を、各ページへのリンクの表にする
 - ``iface-common-output <plugin>``: すべての MCP ツールの実行結果に共通する項目の表を出す
 - ``iface-resources <plugin>``: MCP サーバが出す resource の表を出す
-- ``iface-workflow <名前>``: pecot-actions のワークフローの、ファイル名と「機能要件」の表を出す
+- ``iface-workflow <名前>``: pecot-actions のワークフローの、ファイル名・説明文・「機能要件」の表を出す
 - ``iface-workflow-index``: pecot-actions のワークフローの一覧を、各ページへのリンクの表にする
 - ``iface-project <project>``: 製品でない project の要件の表を、Feature ごとに出す
 
@@ -376,24 +376,22 @@ def _failures(entry: dict[str, Any]) -> tuple[str, list[str]]:
 def render_sections(entry: dict[str, Any]) -> list[tuple[str, list[str]]]:
     """項目のページの節。見出しは、いつも同じ順で返す。中身の無い節は出さない（Azure CLI・AWS CLI のリファレンスと同じ）。
 
-    前提条件は、冒頭の説明の後ろに文として足す。コマンドのリファレンスは、前提条件の節を持たないため。
+    前提条件は、冒頭の説明文の後ろに文として足す。コマンドのリファレンスは、前提条件の節を持たないため。
     定義書の environment は、使う人が設定するものではないので出さない。
 
     構文と引数の書き方は、Azure CLI のリファレンスに合わせる。
-    見出しが空の節は、冒頭の説明と構文で、見出しを付けずに出す。
+    見出しが空の節は、前提条件で、見出しを付けずに出す。
     """
-    texts = [
-        *(_esc(text, link=True) for text in cast("list[str]", entry.get("details", []))),
-        *(_esc(text) for text in cast("list[str]", entry.get("prerequisites", []))),
+    prerequisites = [
+        line for text in cast("list[str]", entry.get("prerequisites", [])) for line in _para(text)
     ]
-    details = [line for text in texts for line in (text, "")]
     constraints = cast("list[object]", entry.get("constraints", []))
     arguments = _parameters(entry)
     if arguments and constraints:
         arguments = [*(f"- {_esc(_constraint(c))}" for c in constraints), "", *arguments]
     failure_title, failures = _failures(entry)
     sections = [
-        ("", details),
+        ("", prerequisites),
         ("使用例", _examples(entry)),
         ("入力" if _is_action(entry) else "引数", arguments),
         ("出力", _output(entry)),
@@ -412,20 +410,11 @@ def render_body(sections: list[tuple[str, list[str]]]) -> list[str]:
 
 
 @dataclass(frozen=True)
-class Behavior:
-    id: str
-    pattern: str
-    statement: str
-    belongs: str | None
-
-
-@dataclass(frozen=True)
 class Command:
     id: str
     name: str
     tags: list[str]
     body: list[str]
-    description: str = ""
     deprecated: bool = False
     sections: list[tuple[str, list[str]]] = field(default_factory=lambda: [])
     # 表示名（MCP の Tool の title）と MCP のツール名。MCP の面の無い項目は name を使う。
@@ -445,26 +434,9 @@ class Command:
 @dataclass
 class Plan:
     commands: list[Command] = field(default_factory=lambda: [])
-    behaviors: list[Behavior] = field(default_factory=lambda: [])
     warnings: list[str] = field(default_factory=lambda: [])
     common_output: list[list[str]] = field(default_factory=lambda: [])
     resources: list[list[str]] = field(default_factory=lambda: [])
-
-
-def _behavior(raw: object, belongs: str | None) -> Behavior:
-    item = cast("dict[str, Any]", raw)
-    return Behavior(
-        id=str(item["id"]),
-        pattern=str(item["pattern"]),
-        statement=str(item["statement"]),
-        belongs=belongs,
-    )
-
-
-def _label(raw: object, default: str) -> str:
-    if isinstance(raw, dict):
-        return str(cast("dict[str, Any]", raw).get("id", default))
-    return default
 
 
 def build_plan(generated: dict[str, Any], authored: dict[str, Any]) -> Plan:
@@ -491,7 +463,6 @@ def build_plan(generated: dict[str, Any], authored: dict[str, Any]) -> Plan:
                 name=str(g["name"]),
                 tags=tags,
                 body=render_body(sections),
-                description=str(a.get("summary") or g.get("description", "")),
                 deprecated=bool(g.get("deprecated", False)),
                 sections=sections,
                 title=title if isinstance(title, str) else "",
@@ -501,18 +472,6 @@ def build_plan(generated: dict[str, Any], authored: dict[str, Any]) -> Plan:
             plan.warnings.append(f"{gid}: 欄 {error} が欠けているか形が違うため、飛ばしました")
             continue
         plan.commands.append(command)
-        for raw in cast("list[Any]", a.get("behaviors", [])):
-            try:
-                plan.behaviors.append(_behavior(raw, gid))
-            except (KeyError, TypeError) as error:
-                label = _label(raw, gid)
-                plan.warnings.append(f"{label}: 欄 {error} が欠けているため、飛ばしました")
-    for raw in cast("list[Any]", authored.get("common_behaviors", [])):
-        try:
-            plan.behaviors.append(_behavior(raw, None))
-        except (KeyError, TypeError) as error:
-            label = _label(raw, "common_behaviors")
-            plan.warnings.append(f"{label}: 欄 {error} が欠けているため、飛ばしました")
     return plan
 
 
@@ -585,11 +544,45 @@ class Requirement:
     category: str
 
 
+def _load_output(path: Path, key: str) -> list[dict[str, Any]]:
+    """``interface-spec requirements`` の JSON の一覧を読む。ファイルが無ければ空にする（docs の target の外のビルド）。"""
+    return cast("list[dict[str, Any]]", _load_json(path)[key]) if path.is_file() else []
+
+
+# 説明文を引くキー。主題の種類・製品・名前
+Subject = tuple[str, str, str]
+
+
+def load_descriptions(path: Path) -> dict[Subject, str]:
+    """`.feature` の ``Feature:`` の下の説明文。段落の間は空行 1 つ。"""
+    return {
+        (
+            str(item["subject"]["kind"]),
+            str(item["subject"]["product"]),
+            str(item["subject"]["name"]),
+        ): str(item["description"])
+        for item in _load_output(path, "features")
+    }
+
+
+def first_sentence(text: str) -> str:
+    """一覧に出す、説明文の最初の文。等幅の部分の「。」では区切らない。"""
+    match = re.match(r"(?:`[^`]*`|[^。`])*。", text)
+    return match.group() if match else text.split("\n\n", 1)[0]
+
+
+def _lead(description: str) -> list[str]:
+    """題の下の説明文。段落ごとに同じ class を付ける。"""
+    return [
+        line
+        for paragraph in description.split("\n\n")
+        if paragraph
+        for line in (".. rst-class:: iface-lead", "", _esc(paragraph, link=True), "")
+    ]
+
+
 def load_requirements(path: Path) -> list[Requirement]:
-    """``interface-spec requirements`` の JSON を読む。ファイルが無ければ空にする（docs の target の外のビルド）。"""
-    if not path.is_file():
-        return []
-    items = cast("list[dict[str, Any]]", json.loads(path.read_text(encoding="utf-8")))
+    """``interface-spec requirements`` の JSON から、要件を読む。"""
     return [
         Requirement(
             id=str(item["id"]),
@@ -600,7 +593,7 @@ def load_requirements(path: Path) -> list[Requirement]:
             feature=str(item["feature"]),
             category=str(item["category"]),
         )
-        for item in items
+        for item in _load_output(path, "requirements")
         if _REQUIREMENT_ID.fullmatch(str(item["id"]))
     ]
 
@@ -637,6 +630,19 @@ class _Base(SphinxDirective):
         self.env.note_dependency(str(authored))
         return build_plan(_load_json(generated), _load_yaml(authored))
 
+    def _output(self) -> Path:
+        """``interface-spec requirements`` の JSON の場所。変わったら、このページを作り直す。"""
+        path = Path(str(self.config.iface_requirements))
+        self.env.note_dependency(str(path))
+        return path
+
+    def _description(self, kind: str, name: str, product: str | None = None) -> str:
+        """説明文。無ければ空にする。ワークフローは名前だけで引く。"""
+        for (found, owner, subject), text in load_descriptions(self._output()).items():
+            if (found, subject) == (kind, name) and product in (None, owner):
+                return text
+        return ""
+
 
 class IfaceDefs(_Base):
     """``iface-defs <plugin> [<項目の ID> | common]``。2 つ目を省くと、プラグインの全項目を出す。"""
@@ -669,9 +675,6 @@ class IfaceDefs(_Base):
             out += self._need(
                 "cmd", command.name, command.id, {"tags": command.tags}, None, command.body, source
             )
-            for b in plan.behaviors:
-                if b.belongs == command.id:
-                    out += self._behavior(b, source)
             rows = [
                 r
                 for r in requirements
@@ -681,9 +684,6 @@ class IfaceDefs(_Base):
                 out += self._requirement(r, command.id, source)
             out += self._page(plugin, command, rows, single)
         if only in (None, COMMON):
-            for b in plan.behaviors:
-                if b.belongs is None:
-                    out += self._behavior(b, source)
             rows = [r for r in requirements if r.kind == "product" and r.product == plugin]
             for r in rows:
                 out += self._requirement(r, None, source)
@@ -737,12 +737,7 @@ class IfaceDefs(_Base):
         return out
 
     def _requirements(self) -> list[Requirement]:
-        configured = str(self.config.iface_requirements)
-        if not configured:
-            return []
-        path = Path(configured)
-        self.env.note_dependency(str(path))
-        return load_requirements(path)
+        return load_requirements(self._output())
 
     def _page(
         self, plugin: str, command: Command, rows: list[Requirement], single: bool
@@ -759,12 +754,7 @@ class IfaceDefs(_Base):
         if command.title:
             # 題は表示名なので、呼ぶときの名前を題の下に添える
             lines += [".. rst-class:: iface-tool-name", "", _lit(command.tool), ""]
-        lines += [
-            ".. rst-class:: iface-lead",
-            "",
-            _esc(command.description, link=True),
-            "",
-        ]
+        lines += _lead(self._description("item", command.name, plugin))
         if command.deprecated:
             lines += [".. warning::", "", "   このツールは非推奨です。", ""]
         for title, body in command.sections:
@@ -840,11 +830,6 @@ class IfaceDefs(_Base):
             row["ids"].append(requirement.id)
         return parsed
 
-    def _behavior(self, b: Behavior, source: NeedItemSource) -> list[nodes.Node]:
-        return self._need(
-            "behavior", b.statement, b.id, {"tags": [b.pattern]}, b.belongs, [], source
-        )
-
     def _requirement(
         self, r: Requirement, belongs: str | None, source: NeedItemSource
     ) -> list[nodes.Node]:
@@ -919,7 +904,7 @@ class IfaceIndex(_Base):
             [
                 f":doc:`{_esc(c.heading)} <{base}/{c.slug}>`",
                 _lit(c.tool),
-                _esc(c.description),
+                _esc(first_sentence(self._description("item", c.name, plugin))),
                 _esc("・".join(KINDS.get(t, t) for t in sorted(c.tags, key=_kind_order))),
             ]
             for c in plan.commands
@@ -959,7 +944,7 @@ class IfaceResources(_Base):
 
 
 class IfaceWorkflow(IfaceDefs):
-    """``iface-workflow <名前>``。pecot-actions のワークフローの、ファイル名と「機能要件」の表を出す。"""
+    """``iface-workflow <名前>``。pecot-actions のワークフローの、ファイル名・説明文・「機能要件」の表を出す。"""
 
     required_arguments = 1
     optional_arguments = 0
@@ -970,13 +955,14 @@ class IfaceWorkflow(IfaceDefs):
         source = NeedItemSource.from_directive(self)
         rows = [r for r in self._requirements() if (r.kind, r.name) == ("workflow", name)]
         lines = [".. rst-class:: iface-tool-name", "", _lit(f"{name}.yml"), ""]
+        lines += _lead(self._description("workflow", name))
         lines += self._requirement_section(rows, "-")
         parsed = self.parse_text_to_nodes("\n".join(lines), allow_section_headings=True)
         needs = [node for r in rows for node in self._requirement(r, None, source)]
         return [*needs, *self._anchored_nodes(parsed, rows)]
 
 
-class IfaceWorkflowIndex(SphinxDirective):
+class IfaceWorkflowIndex(_Base):
     """``iface-workflow-index``。pecot-actions のワークフローの一覧を、各ページへのリンクの表にする。"""
 
     def run(self) -> list[nodes.Node]:
@@ -986,10 +972,16 @@ class IfaceWorkflowIndex(SphinxDirective):
             "",
             "   * - ワークフロー",
             "     - ファイル名",
+            "     - 説明",
         ]
         for name in workflow_names(Path(self.config.iface_root)):
             target = f"/{PAGES_DIR.as_posix()}/{WORKFLOW_PAGES}/{name}"
-            lines += [f"   * - :doc:`{name} <{target}>`", f"     - {_lit(f'{name}.yml')}"]
+            description = _esc(first_sentence(self._description("workflow", name)))
+            lines += [
+                f"   * - :doc:`{name} <{target}>`",
+                f"     - {_lit(f'{name}.yml')}",
+                f"     - {description}",
+            ]
         return self.parse_text_to_nodes("\n".join(lines))
 
 

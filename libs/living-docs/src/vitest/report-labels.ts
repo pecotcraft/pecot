@@ -1,7 +1,7 @@
 // テストの結果の feature・story・layer・severity を、場所と verifies の ID で決める（test-report-labels.md・test-levels.md）。
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
-import { LabelName, LinkType, Severity } from 'allure-js-commons'
+import { LabelName, Severity } from 'allure-js-commons'
 import type { Label, TestResult } from 'allure-js-commons'
 import { getProjectRoot } from 'allure-js-commons/sdk/reporter'
 import type { LifecycleListener } from 'allure-js-commons/sdk/reporter'
@@ -19,6 +19,8 @@ export interface FeatureStory {
 }
 
 const ID_NUMBER = /-\d{2,}$/u
+// verifies が追加する tag。要件の識別子や eval などの tag と区別する
+const BEHAVIOR_ID = /^[A-Z][\dA-Z]*-[\dA-Z-]*-\d{2,}$/u
 const COMMON_ITEM = /^[^-]+-COMMON$/u
 
 // 要件の ID から末尾の -NN を除いた、項目の ID。
@@ -156,7 +158,7 @@ export function reportLabelsListener(
   return {
     // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- 渡された結果を書き換える
     beforeTestResultWrite: (result: TestResult) => {
-      const ids = result.links.filter(link => link.type === LinkType.TMS).map(link => link.name ?? link.url)
+      const ids = result.labels.filter(label => label.name === 'tag' && BEHAVIOR_ID.test(label.value)).map(label => label.value)
       if (result.labels.every(label => label.name !== 'severity')) {
         // project・lane は、ReporterRuntime が listener より先に足した globalLabels の値。
         const value = (name: string): string => result.labels.find(label => label.name === name)?.value ?? ''

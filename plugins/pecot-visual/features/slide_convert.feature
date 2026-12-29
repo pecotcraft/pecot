@@ -1,5 +1,7 @@
 Feature: slide_convert
 
+  Slidev のスライドを、PowerPoint のファイル（PPTX）に変換するツールです。v-slidev が、スライドを PPTX で出力するときに使用します。
+
   @req-slide_convert-002
   Rule: slide_convert は、スライドデッキを、文字の編集とリンクの表示ができ、使用したフォントを埋め込んだ PPTX に変換する
 

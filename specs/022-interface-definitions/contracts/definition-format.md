@@ -10,16 +10,16 @@
 
 | POSIX の節 | 定義書の欄 | 書き手 | MCP ツールでの読み替え |
 |---|---|---|---|
-| NAME | `id`・`name`・`description`・`summary`・`mcp.title` | 書き出し。`summary` は人 | Tool の `name`・`title`・`description` |
+| NAME | `id`・`name`・`description`・`mcp.title` | 書き出し | Tool の `name`・`title`・`description` |
 | SYNOPSIS | `constraints`・`surfaces.mcp.tool`・`surfaces.action.path` | 書き出し。`constraints` は人 | `surfaces.mcp.tool` |
-| DESCRIPTION | `details` | 人 | 同じ |
+| DESCRIPTION | 欄にしない。項目の名前と同じ名前の Feature の説明文（`.feature` の `Feature:` の下）に書く | 人 | 同じ |
 | OPTIONS・OPERANDS | `input`・`arguments`・`default_notes` | 書き出し。`arguments`・`default_notes` は人 | Tool の `inputSchema` |
 | STDIN | `stdin` | 人 | 常に `none` |
 | INPUT FILES・OUTPUT FILES | `effects` | 人 | 同じ |
 | ENVIRONMENT VARIABLES | `environment` | 人。ソースの文字列と比べる | 同じ |
 | ASYNCHRONOUS EVENTS | 欄にしない。全項目が既定の扱い | — | — |
 | STDOUT | `output`・`mcp.output`・`mcp_output.fields`・`action.outputs` | `output` は人。MCP ツールの形と action の `outputs` は書き出し、ツールの項目の説明は人 | Tool の `outputSchema` と結果の構造。`output` は常に `format: none` |
-| STDERR | `diagnostics` | 人 | 常に `default`。失敗の文は `exit_status`、警告は `details` に書く |
+| STDERR | `diagnostics` | 人 | 常に `default`。失敗の文は `exit_status`、警告は `mcp_output` に書く |
 | EXIT STATUS | `exit_status` | 人 | 失敗の種別 |
 | CONSEQUENCES OF ERRORS | `on_error` | 人 | 同じ |
 | EXAMPLES | `examples` | 人 | `tools/call` の `arguments` |
@@ -157,9 +157,6 @@ environment:
 entries:
   PW-ISSUE-CREATE:
     constraints: []
-    details:
-      - Creates one issue from the file and adds it to the project board.
-      - Returns the URL of the created issue.
     stdin: none
     output:
       format: none
@@ -232,7 +229,7 @@ MCP の面を持つ項目は、標準入出力を使わない。`stdin`・`diagn
 |---|---|---|
 | `stdin` | `none` | step が標準入力から読むものと、その形 |
 | `output` | `format: none`。結果は `mcp_output` で説明する | step の標準出力の形 |
-| `diagnostics` | `default`。警告は `details`、失敗の文は `exit_status` に書く | step が標準エラーに出すもの |
+| `diagnostics` | `default`。警告は `mcp_output`、失敗の文は `exit_status` に書く | step が標準エラーに出すもの |
 | `exit_status` | `kind` と `when` | 同じ |
 
 action の項目のページは、「出力」の節に step のログと `action.outputs` の表を出し、`stdin`・`diagnostics` が既定でなければ「標準入力」「標準エラー」を足す。MCP の項目のページは、標準入出力を出さない。
@@ -344,18 +341,19 @@ error: plugins/pecot-workflow/interface/authored.yaml: environment: PECOT_RESTAC
 |---|---|
 | 知らない欄 | `error: <file>: PW-ISSUE-CREATE: owner: unknown field` |
 | 欄が無い | `error: <file>: PW-ISSUE-CREATE: on_error: field is missing (write "default" if nothing remains)`。「使わないときの値」がある欄だけ括弧を付ける。欄が空のときも同じ括弧を付ける |
-| 欄が空（空白だけも含む） | `error: <file>: PW-ISSUE-CREATE: on_error: is empty (write "default" if nothing remains)`。括弧の付かない欄は `error: <file>: PW-ISSUE-CREATE: details[1]: is empty` |
+| 欄が空（空白だけも含む） | `error: <file>: PW-ISSUE-CREATE: on_error: is empty (write "default" if nothing remains)`。括弧の付かない欄は `error: <file>: PW-ISSUE-CREATE: prerequisites[1]: is empty` |
 | `statement` が空 | `error: <file>: PW-ISSUE-CREATE-02: statement: is empty`。日本語と `pattern` の確認は飛ばす |
 | 型が違う（YAML の `null` を含む） | `error: <file>: PW-ISSUE-CREATE: on_error: expected string but got null` |
 | 列挙の値が違う | `error: <file>: PW-ISSUE-CREATE: output.format: unknown value "bogus" (expected one of "text", "json", "none")` |
 | 知らない `format` | `error: <file>: format: unknown value 2 (expected 1)` |
-| 英語の欄に日本語 | `error: <file>: PW-ISSUE-CREATE: details[1]: contains Japanese text (write English)` |
+| 英語の欄に日本語 | `error: <file>: PW-ISSUE-CREATE: prerequisites[1]: contains Japanese text (write English)` |
 | `statement` に日本語が無い | `error: <file>: PW-ISSUE-CREATE-01: statement: has no Japanese text (write Japanese)` |
 | 振る舞いの項目の ID の形 | `error: <file>: PW-ISSUE-QUICK: behaviors[0].id: "PW-ISSUE-QUICK-1" must be "PW-ISSUE-QUICK-NN" (NN is 2 or more digits)`。共通の項目は `PT-COMMON-NN` |
 | ID が重なる（同じファイル） | `error: <file>: PW-ISSUE-CREATE-01: id: is defined more than once` |
 | ID が重なる（別のプラグイン） | `error: <file>: PW-COMMON-01: id: is also defined in <先に定義したファイル>` |
 | `generated.json` に無い項目 | `error: <file>: PW-ISSUE-OLD: entry is not in generated.json (remove it)` |
 | ファイルが無い | `error: <file>: file is missing` |
+| 項目かワークフローに、`.feature` の説明文が無い | `error: <.feature かワークフローのファイル>: Feature 'aws_s3_ls' has no description` |
 | `interface/` が無い | `error: plugins/<plugin>/interface: directory is missing (listed in libs/interface-spec/targets.json)` |
 | YAML の構文 | `error: <file>:17: map keys must be unique`。JSON の構文も、位置が分かるときは `error: <file>:3: is not valid JSON`（位置が無いときは行番号なし）。alias の展開で読めない YAML は行番号なしで止める |
 | `mcp_output.fields` のキーが足りない | `error: <file>: PW-SESSION-START: mcp_output.fields: is missing "branch" (present in mcp.output)` |
@@ -374,7 +372,7 @@ error: plugins/pecot-workflow/interface/authored.yaml: environment: PECOT_RESTAC
 | 書き込む項目の `destructiveHint`・`idempotentHint` の書き忘れ | `error: <file>: PT-AWS-S3-CP: effects has kind "write" but annotations.destructiveHint is missing`。`kind` は、項目が `write` を持てば `write`、持たなければ `destructive` |
 | `mcp.title` の書き忘れ | `error: <file>: PT-AWS-S3-LS: mcp.title: is missing (give the tool a display name in English)` |
 | MCP の面を持つ項目の `stdin` | `error: <file>: PT-AWS-S3-LS: stdin: must be "none" for an entry with an MCP surface (a tool reads its input only from the arguments)` |
-| MCP の面を持つ項目の `diagnostics` | `error: <file>: PT-AWS-S3-LS: diagnostics: must be "default" for an entry with an MCP surface (write warnings in details and failure text in exit_status)` |
+| MCP の面を持つ項目の `diagnostics` | `error: <file>: PT-AWS-S3-LS: diagnostics: must be "default" for an entry with an MCP surface (write warnings in mcp_output and failure text in exit_status)` |
 | MCP の面を持つ項目の `output.format` | `error: <file>: PT-AWS-S3-LS: output.format: must be "none" for an entry with an MCP surface (describe the result in mcp_output)` |
 | 使用例の引数の名前 | `error: <file>: PT-AWS-S3-LS: examples[0].arguments: unknown input name "pth"`、`error: <file>: PT-AWS-S3-LS: examples[0].arguments: is missing the required input "path"` |
 | 読み方が決まっていない zod の指摘 | `error: <file>: PW-ISSUE-CREATE: x: unknown validation issue (not_multiple_of): Invalid number: must be a multiple of 5` |
