@@ -8,7 +8,7 @@ DOCS = Path(__file__).resolve().parent
 ROOT = DOCS.parents[2]
 sys.path.insert(0, str(DOCS / "_ext"))
 
-from iface_defs import interface_plugins  # noqa: E402
+from iface_defs import site_plugins  # noqa: E402
 from site_stamp import site_stamp  # noqa: E402
 from sphinxawesome_theme.postprocess import Icons  # noqa: E402  # pyright: ignore[reportMissingTypeStubs]
 
@@ -89,7 +89,7 @@ needs_build_json = True
 iface_root = str(ROOT)
 
 # 側の知らせ（_templates/header.html）とテストレポートへのリンク。公開のサイトを作る run は PECOT_SITE_* を渡す。
-_site = site_stamp(os.environ, interface_plugins(ROOT)).context()
+_site = site_stamp(os.environ, site_plugins(ROOT)).context()
 html_context = {"site": _site}
 # 機能要件の表の「テスト」の列。url が None なら列を出さない。
 iface_report = {"url": _site["report_url"], "plugins": _site["report_plugins"]}

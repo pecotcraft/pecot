@@ -1,6 +1,8 @@
 @system @eval
 Feature: v-slidev
 
+  文書の内容から、Slidev のスライドを作成するスキルです。発表の資料を作成・編集するときに使用します。
+
   @req-v-slidev-001
   Rule: v-slidev は、利用者が指定した文書の内容から、Slidev のスライドを作成する。ページは利用者が承認したアウトライン表のとおりに作成し、図の枠のページには draw.io の図を描く
 

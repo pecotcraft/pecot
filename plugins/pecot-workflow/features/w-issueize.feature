@@ -1,6 +1,8 @@
 @system @eval
 Feature: w-issueize
 
+  実装計画のフェーズごとに、Issue を作成するスキルです。Epic の実装計画が完成した後に使用します。
+
   @req-w-issueize-001
   Rule: w-issueize は、tasks.md に記載された実装計画のフェーズごとに、サブタスクの Issue を親 Epic の下に作成する。利用者が GitHub のテンプレートの使用を指定しないとき、各 Issue の本文にそのフェーズのタスクを記載する。各 Issue のボードの列は、tasks.md の前提に従って Ready か Blocked に設定する
 

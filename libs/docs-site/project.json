@@ -122,6 +122,7 @@
         "{workspaceRoot}/plugins/pecot-workflow/cli/tests/interface-export/node-sample.json",
         "{workspaceRoot}/plugins/pecot-workflow/skills/w-active/references/requirement-items.md",
         "{workspaceRoot}/plugins/*/interface/generated.json",
+        "{workspaceRoot}/plugins/*/skills/*/SKILL.md",
         "{workspaceRoot}/libs/ci/src/test_report/step-gate.mjs",
         "{workspaceRoot}/libs/ci/src/test_report/step-gate.sh",
         "{workspaceRoot}/libs/ci/src/test_report/pytest/scenario.py",

@@ -29,6 +29,8 @@ from iface_defs import (  # noqa: E402
     render_sections,
     requirement_link,
     requirement_result,
+    site_plugins,
+    skill_names,
 )
 from site_stamp import SiteStamp, SiteStampError, site_stamp  # noqa: E402
 
@@ -540,6 +542,131 @@ def test_workflow_pages_show_requirements_only_when_present(
             for html in [built.html(f"_generated/pecot-actions-workflows/{name}.html")]
         }
         assert shown == {"with-rule": (True, True, True), "without-rule": (False, False, True)}
+
+
+SKILLS_INDEX = """
+Sample
+======
+
+.. iface-skill-index:: tool
+
+.. toctree::
+   :glob:
+
+   _generated/sample/*
+   _generated/tool-skills/*
+"""
+
+
+def _skill_root(tmp_path: Path, *names: str) -> Path:
+    root = tmp_path / "repo"
+    shutil.copytree(FIXTURES / "repo", root)
+    for name in names:
+        (root / "plugins" / "tool" / "skills" / name).mkdir(parents=True)
+        (root / "plugins" / "tool" / "skills" / name / "SKILL.md").write_text("", encoding="utf-8")
+    return root
+
+
+def _skill_requirement(req_id: str, name: str, *, has_eval: bool) -> dict[str, Any]:
+    requirement = _requirement(req_id, "スキルの要件", "skill", name)
+    requirement["subject"]["product"] = "tool"
+    requirement["scenarios"] = [{"name": "見本", "eval": has_eval}]
+    return requirement
+
+
+@allure.title(
+    "スキルを持つプラグインは、定義書が無くても、サイトにページのあるプラグインに含まれる"
+)
+def test_site_plugins_include_plugins_with_skills(tmp_path: Path) -> None:
+    """定義書の無いプラグインに 2 つのスキルがあるリポジトリで、スキルの一覧とサイトのプラグインを求めた場合のテストです。スキルの名前が名前の順に並び、定義書のあるプラグインとスキルのあるプラグインの両方が返ることを確認します。"""
+    with given_step("定義書の無いプラグインに 2 つのスキルがある"):
+        root = _skill_root(tmp_path, "t-two", "t-one")
+        (root / "plugins" / "tool" / "skills" / "not-a-skill").mkdir()
+    with when_step("スキルの一覧と、サイトにページのあるプラグインを求める"):
+        found, plugins = skill_names(root), site_plugins(root)
+    with then_step("スキルが名前の順に並び、両方のプラグインが返る"):
+        assert found == {"tool": ["t-one", "t-two"]}
+        assert plugins == ["sample", "tool"]
+
+
+@allure.title("スキルのページと一覧に説明文を表示し、削除されたスキルのページは削除する")
+def test_skill_page_and_index_show_the_description(
+    tmp_path: Path, capfd: pytest.CaptureFixture[str]
+) -> None:
+    """説明文のあるスキルと無いスキルと、削除されたスキルのページがある状態でビルドした場合のテストです。説明文がページの冒頭に、最初の文が一覧に表示され、要件の無いスキルに「機能要件」が表示されないことを確認します。"""
+    with given_step("説明文のあるスキルと無いスキルと、削除されたスキルのページがある"):
+        root = _skill_root(tmp_path, "t-one", "t-two")
+        pages = tmp_path / "src" / "_generated" / "tool-skills"
+        pages.mkdir(parents=True)
+        (pages / "gone.rst").write_text("Gone\n====\n", encoding="utf-8")
+        subject = {"kind": "skill", "product": "tool", "name": "t-one"}
+        text = "図を作成するスキルです。図を依頼するときに使用します。"
+        descriptions = [{"name": "t-one", "description": text, "subject": subject}]
+        files = {"index.rst": SKILLS_INDEX}
+    with when_step("Sphinx でドキュメントをビルドする"):
+        built = build(
+            tmp_path, capfd, files=files, pages=True, root=root, descriptions=descriptions
+        )
+    with then_step("説明文がページの冒頭に、最初の文が一覧に表示される"):
+        assert built.code == 0, built.warnings
+        assert {p.stem for p in pages.glob("*.rst")} == {"t-one", "t-two"}
+        one, two = (built.html(f"_generated/tool-skills/{n}.html") for n in ("t-one", "t-two"))
+        assert (leads_of(one), leads_of(two)) == ([text], [])
+        assert description_cells(built.html(), 0) == ["t-one", "t-two"]
+        assert description_cells(built.html(), 1) == ["図を作成するスキルです。", ""]
+        assert "機能要件" not in one + two
+
+
+NOTE_LINKED = "ID のリンクから、eval の結果を確認できます。リンクの無い要件に、eval はありません。"
+NOTE_NONE = "このスキルに eval はありません。"
+
+
+@allure.title(
+    "{param_id}、スキルのページのリンクと説明を、eval とテストレポートの有無に合わせて表示する"
+)
+@pytest.mark.parametrize(
+    ("side", "evals", "linked", "note"),
+    [
+        pytest.param("dev", (True, False), ["001"], NOTE_LINKED, id="片方の要件に eval があると"),
+        pytest.param("dev", (False, False), [], NOTE_NONE, id="どの要件にも eval が無いと"),
+        pytest.param("", (True, False), [], "", id="テストレポートが無いと"),
+    ],
+)
+def test_skill_requirements_link_only_to_evals(
+    tmp_path: Path,
+    capfd: pytest.CaptureFixture[str],
+    side: str,
+    evals: tuple[bool, bool],
+    linked: list[str],
+    note: str,
+) -> None:
+    """2 つの要件を持つスキルについて、eval とテストレポートの有無を変えてビルドした場合のテストです。eval のある要件の ID だけがテストレポートへのリンクになり、表の前の説明が場合ごとに変わることを確認します。"""
+    with given_step("2 つの要件を持つスキルがある"):
+        root = _skill_root(tmp_path, "t-one")
+        requirements = [
+            _skill_requirement(f"req-t-one-00{i}", "t-one", has_eval=e)
+            for i, e in enumerate(evals, 1)
+        ]
+        site = {"PECOT_SITE_SIDE": side} if side else {}
+    with when_step("Sphinx でドキュメントをビルドする"):
+        built = build(
+            tmp_path,
+            capfd,
+            files={"index.rst": SKILLS_INDEX},
+            pages=True,
+            root=root,
+            requirements=requirements,
+            site=site,
+            plugins=("sample", "tool"),
+        )
+    with then_step("eval のある要件だけがリンクになり、説明が場合に合う"):
+        assert built.code == 0, built.warnings
+        page = built.html("_generated/tool-skills/t-one.html")
+        assert re.findall(r"\?tags=%40req-t-one-(\d+)", page) == linked
+        assert re.findall(r'data-requirement-id="req-t-one-(\d+)"', page) == linked
+        assert [n for n in (NOTE_LINKED, NOTE_NONE) if n in page] == ([note] if note else [])
+        assert "自動テストで確かめています" not in page
+        assert page.count("REQ-00") == 2
 
 
 @allure.title("ページは、生成した JSON があるプラグインについてだけ書き出す")
@@ -1789,14 +1916,14 @@ def test_interface_plugins_are_the_plugins_in_targets_json() -> None:
 @allure.title(
     "`conf.py` は、サイトのレポートに含むプラグインとして、載せるプラグインのすべてを設定する"
 )
-def test_conf_lists_the_interface_plugins_on_the_site(monkeypatch: pytest.MonkeyPatch) -> None:
-    """開発版の環境変数を指定して `conf.py` を実行した場合のテストです。サイトの値の `report_plugins` が、`interface_plugins` の返り値と一致することを確認します。"""
+def test_conf_lists_the_plugins_on_the_site(monkeypatch: pytest.MonkeyPatch) -> None:
+    """開発版の環境変数を指定して `conf.py` を実行した場合のテストです。サイトの値の `report_plugins` が、`site_plugins` の返り値と一致することを確認します。"""
     with given_step("開発版の環境変数がある"):
         monkeypatch.setenv("PECOT_SITE_SIDE", "dev")
     with when_step("`conf.py` を実行する"):
         conf = runpy.run_path(str(DOCS / "conf.py"))
     with then_step("レポートに含むプラグインが、サイトに載せるプラグインのすべてになる"):
-        assert conf["_site"]["report_plugins"] == interface_plugins(REPO)
+        assert conf["_site"]["report_plugins"] == site_plugins(REPO)
 
 
 @allure.title("ツールのページの題は表示名にして、ツール名はその下に表示する")

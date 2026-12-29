@@ -1,6 +1,8 @@
 @system @eval
 Feature: c-start
 
+  Issue ごとにスレッドを作成し、作業を開始させるスキルです。Ready の Issue の作業を、プロジェクトで始めるときに使用します。
+
   @req-c-start-001
   Rule: c-start は、claude.ai のプロジェクトの coordinator として、ボードで Ready の Issue ごとに作業を始めるかを利用者に聞く。利用者が始めると答えた Issue の作業を、新しいスレッドで開始させる
 

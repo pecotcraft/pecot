@@ -191,13 +191,32 @@ def test_units_read_targets_and_release_groups(tmp_path: Path) -> None:
         }
 
 
+@allure.title("targets.json に無いプラグインも、スキルがあると単位になる")
+def test_units_include_plugins_with_skills(tmp_path: Path) -> None:
+    """`targets.json` に無い 2 つのプラグインのうち、1 つだけにスキルがある場合の `units` のテストです。スキルのあるプラグインだけが、`plugins/<名前>` を置き場所とする単位として追加されることを確認します。"""
+    with given_step("targets.json に無いプラグインが 2 つあり、その 1 つにスキルがある"):
+        groups = {name: _group(name) for name in ("p", "skilled", "bare")}
+        _write(
+            tmp_path,
+            {
+                **_unit_files({"p": {}}, groups),
+                "plugins/skilled/skills/s-start/SKILL.md": "",
+                "plugins/bare/project.json": "{}",
+            },
+        )
+    with when_step("単位を読む"):
+        found = units(tmp_path)
+    with then_step("スキルのあるプラグインだけが単位に追加される"):
+        assert found == {"p": _unit("p"), "skilled": _unit("skilled")}
+
+
 @allure.title("nx.json のグループが {param_id} の場合、単位の決定で理由を示す例外が発生する")
 @pytest.mark.parametrize(
     ("groups", "message"),
     [
         (
             {"q": _group("q")},
-            "nx.json に、libs/docs-site/targets.json の p と同じ名前のリリースのグループがありません",
+            "nx.json に、p と同じ名前のリリースのグループがありません",
         ),
         (
             {"p": {**_group("p"), "projects": ["p", "q"]}},
@@ -245,20 +264,21 @@ def test_units_fail_for_wrong_release_group(
 
 
 @allure.title(
-    "このリポの targets.json と nx.json から、4 つのリリース版の単位と、そのタグの形が決まる"
+    "このリポの targets.json と nx.json とスキルから、5 つのリリース版の単位と、そのタグの形が決まる"
 )
 def test_units_of_this_repo() -> None:
-    """このリポジトリの `targets.json` と `nx.json` で `units` を呼ぶ場合のテストです。サイトの名前とリリースのグループがそろい、`pecot-actions` の置き場所が `actions` で、タグの形が `pecot-actions/v{version}` であることを確認します。"""
+    """このリポジトリの `targets.json`・`nx.json`・スキルで `units` を呼ぶ場合のテストです。サイトの名前とリリースのグループがそろい、`pecot-actions` の置き場所が `actions` で、タグの形が `pecot-actions/v{version}` であることを確認します。"""
     with given_step("このリポジトリの targets.json と nx.json がある"):
         assert (_REPO / release_sources.TARGETS).is_file()
         assert (_REPO / release_sources.NX_JSON).is_file()
     with when_step("このリポの単位を読む"):
         found = units(_REPO)
-    with then_step("4 つの単位の置き場所とタグの形が決まる"):
+    with then_step("5 つの単位の置き場所とタグの形が決まる"):
         assert found == {
             "pecot-actions": Unit(
                 name="pecot-actions", root="libs/actions", tag="pecot-actions/v{version}"
             ),
+            "pecot-coordinator": _unit("pecot-coordinator"),
             "pecot-tools": _unit("pecot-tools"),
             "pecot-visual": _unit("pecot-visual"),
             "pecot-workflow": _unit("pecot-workflow"),
@@ -413,7 +433,7 @@ def test_cli_fails_when_unit_has_no_release_group(
         result = _run_cli(repo)
     with then_step("終了コード 1 で終わり、グループが無い旨を標準エラーに出力する"):
         assert result.returncode == 1
-        assert "の b と同じ名前のリリースのグループがありません" in result.stderr
+        assert "b と同じ名前のリリースのグループがありません" in result.stderr
 
 
 # --- ReportSources（report_release） ---
@@ -963,7 +983,7 @@ def test_build_stops_when_units_cannot_be_read(
         rc, _, _ = _main(tmp_path, workspace, runner)
     with then_step("終了コード 1 で終わり、グループが無い旨を出力し、外部のコマンドを実行しない"):
         assert rc == 1
-        assert "の b と同じ名前のリリースのグループがありません" in capsys.readouterr().err
+        assert "b と同じ名前のリリースのグループがありません" in capsys.readouterr().err
         assert runner.calls == []
 
 

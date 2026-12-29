@@ -135,7 +135,7 @@ Feature: interface-spec validate
       And 終了コードが 1 になる
 
   @req-interface-spec-validate-006
-  Rule: `interface-spec validate` は、もしツール・action・ワークフローの `.feature` に説明文が無いなら、その機能の名前を報告する
+  Rule: `interface-spec validate` は、もしツール・スキル・action・ワークフローの `.feature` に説明文が無いなら、その機能の名前を報告する
 
     @system
     Scenario: `issue_quick.feature` の `Feature:` の下に説明文が無いと、`issue_quick` を含む行を出力する
@@ -157,4 +157,29 @@ Feature: interface-spec validate
         pnpm exec tsx libs/docs-site/src/cli.ts validate --root "$FIXTURE"
         """
       Then `Feature 'pecot-sample' has no description` を含む行が出力される
+      And 終了コードが 1 になる
+
+    @system
+    Scenario: スキル `w-sample` の `.feature` に説明文が無いと、`w-sample` を含む行を出力する
+      Given `plugins/pecot-workflow/skills/w-sample/` に、`SKILL.md` がある
+      And `w-sample.feature` の `Feature:` の下に、説明文が無い
+      When 開発者が `interface-spec validate --root <リポジトリ>` を実行する
+        """
+        pnpm exec tsx libs/docs-site/src/cli.ts validate --root "$FIXTURE"
+        """
+      Then `Feature 'w-sample' has no description` を含む行が出力される
+      And 終了コードが 1 になる
+
+  @req-interface-spec-validate-007
+  Rule: `interface-spec validate` は、もしスキルの説明文に `SKILL.md` の `description` と同じ文があるなら、そのスキルの名前を報告する
+
+    @system
+    Scenario: `w-sample` の説明文と `description` に「Epic を作成します。」があると、`w-sample` を含む行を出力する
+      Given `w-sample` の `SKILL.md` の `description` に、「Epic を作成します。」がある
+      And `w-sample.feature` の説明文に、「Epic を作成します。」がある
+      When 開発者が `interface-spec validate --root <リポジトリ>` を実行する
+        """
+        pnpm exec tsx libs/docs-site/src/cli.ts validate --root "$FIXTURE"
+        """
+      Then `Feature 'w-sample' repeats a sentence of the SKILL.md description` を含む行が出力される
       And 終了コードが 1 になる
