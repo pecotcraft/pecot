@@ -21,7 +21,6 @@ const CURRENT_WORKFLOW = path.resolve(import.meta.dirname, '../../../../../actio
 const OPERATION = '          - markdown-render\n'
 // 「# テスト」の Shift_JIS のバイト列
 const SHIFT_JIS = Buffer.from('23208365835883670a', 'hex')
-const INSTALLATION_ATTEMPTS = 30
 const REGISTRATION_ATTEMPTS = 30
 const TWO_SECONDS = 2000
 const FIVE_MINUTES = 5 * 60_000
@@ -52,31 +51,18 @@ function newRepositoryName(): string {
   return `${prefix}${String(randomInt(1000, 1_000_000_000))}`
 }
 
-// GitHub が、作成したリポを App の対象に加えるまで、App の installation は 404 になる
-async function repositoryToken(source: () => string | undefined): Promise<string> {
-  for (let attempt = 1; ; attempt += 1) {
-    try {
-      return source() ?? ''
-    }
-    catch (error) {
-      if (attempt === INSTALLATION_ATTEMPTS || !String(error).includes('HTTP 404')) throw error
-    }
-    await sleep(TWO_SECONDS)
-  }
-}
-
 // README だけがあるリポを作成し、そのリポだけに書けるトークンで clone する
-async function createRepository(world: World): Promise<{ readonly fullName: string, readonly token: string }> {
+function createRepository(world: World): { readonly fullName: string, readonly token: string } {
   const key = { clientId: process.env['PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID'] ?? '', privateKey: process.env['PECOT_CI_SANDBOX_WRITER_APP_PRIVATE_KEY'] ?? '' }
   if (key.clientId === '' || key.privateKey === '') throw new Error('App pecot-ci-sandbox-writer の鍵がありません')
   const repositoryName = newRepositoryName()
   const fullName = `${OWNER}/${repositoryName}`
-  const creator = organizationToken(key, { administration: 'write', contents: 'write' })
+  const creator = organizationToken(key)
   gh(creator, ['-X', 'POST', `orgs/${OWNER}/repos`, '-f', `name=${repositoryName}`, '-f', 'visibility=public', '-F', 'auto_init=true'])
   stateOf(world).closers.push(() => {
     gh(creator, ['-X', 'DELETE', `repos/${fullName}`])
   })
-  const token = await repositoryToken(sandboxTokenSource(key, { repositoryName }))
+  const token = sandboxTokenSource(key, { repositoryName })() ?? ''
   const directory = path.join(temporaryDirectory(world), 'clone')
   const environment = definedEnvironment(token)
   const helper = 'credential.https://github.com.helper=!gh auth git-credential'
@@ -90,12 +76,12 @@ Given('リポジトリに、文字コードが Shift_JIS の `report.md` があ�
   useClone(this, this.childCwd)
 })
 
-Given('GitHub のリポジトリの既定のブランチに、`pecot-github-ops.yml` が無い', { timeout: FIVE_MINUTES }, async function (this: World) {
-  await createRepository(this)
+Given('GitHub のリポジトリの既定のブランチに、`pecot-github-ops.yml` が無い', { timeout: FIVE_MINUTES }, function (this: World) {
+  createRepository(this)
 })
 
 Given('GitHub のリポジトリの `pecot-github-ops.yml` が、`operation` の選択肢に `markdown-render` の無い古い内容になっている', { timeout: FIVE_MINUTES }, async function (this: World) {
-  const { fullName, token } = await createRepository(this)
+  const { fullName, token } = createRepository(this)
   const current = readFileSync(CURRENT_WORKFLOW, 'utf8')
   if (!current.includes(OPERATION)) throw new Error(`${WORKFLOW} の operation の選択肢に markdown-render がありません`)
   const content = Buffer.from(current.replace(OPERATION, '')).toString('base64')

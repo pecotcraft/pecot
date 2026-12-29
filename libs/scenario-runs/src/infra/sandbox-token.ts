@@ -94,11 +94,11 @@ function installationToken(key: SandboxAppKey, api: AppApi, nowMs: number, targe
 }
 
 /**
-リポを作成する installation access token を作る。まだ存在しないリポには限定できないので、権限だけを限定する
+リポを作成する installation access token を作る。権限を限定すると、作成したリポが App の対象に入らないので、どちらも限定しない
 */
-export function organizationToken(key: SandboxAppKey, permissions: TokenPermissions, options: AppTokenOptions = {}): string {
+export function organizationToken(key: SandboxAppKey, options: AppTokenOptions = {}): string {
   const { api = ghAppApi(), now = Date.now } = options
-  return installationToken(key, api, now(), `orgs/${OWNER}`, { permissions }).token
+  return installationToken(key, api, now(), `orgs/${OWNER}`, {}).token
 }
 
 /**

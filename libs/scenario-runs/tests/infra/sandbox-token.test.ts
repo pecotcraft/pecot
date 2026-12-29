@@ -138,17 +138,17 @@ describe('sandboxTokenSource', () => {
 })
 
 describe('organizationToken', () => {
-  it('組織の installation を引き、リポを限定せずに、渡した権限だけのトークンを作る', async () => {
-    await explains('リポを作成するトークンを作る関数のテストです。まだ存在しないリポは指定できないので、組織の installation の id で、リポを限定せずに、渡した権限だけのトークンを作ることを確認します。')
+  it('組織の installation を引き、リポと権限を限定しないトークンを作る', async () => {
+    await explains('リポを作成するトークンを作る関数のテストです。組織の installation の id で、リポと権限を限定しないトークンを作ることを確認します。')
     const fake = givenStepSync('GitHub の API のテストダブルがある', () => fakeApi(60 * MINUTE, INSTALLATION))
-    const token = whenStepSync('administration の write を渡して呼び出す', () => organizationToken(KEY, { administration: 'write' }, { api: fake.api, now: () => NOW }))
+    const token = whenStepSync('関数を呼び出す', () => organizationToken(KEY, { api: fake.api, now: () => NOW }))
     thenStepSync('作ったトークンを返す', () => {
       expect(token).toBe('ghs_2')
     })
-    thenStepSync('組織の installation を引いてから、権限だけを指定してトークンを作る', () => {
+    thenStepSync('組織の installation を引いてから、リポと権限を指定せずにトークンを作る', () => {
       expect(fake.calls.map(call => [call.path, call.body])).toEqual([
         ['orgs/pecotcraft/installation', undefined],
-        ['app/installations/77/access_tokens', { permissions: { administration: 'write' } }],
+        ['app/installations/77/access_tokens', {}],
       ])
     })
   })
@@ -156,7 +156,7 @@ describe('organizationToken', () => {
   it('App が組織に入っていないと、例外を投げる', async () => {
     await explains('リポを作成するトークンを作る関数のテストです。installation の id を応答から読めない場合に、理由の例外を送出することを確認します。')
     const fake = givenStepSync('App が組織に入っていないと返す API のテストダブルがある', () => fakeApi(60 * MINUTE, { message: 'Not Found' }))
-    const message = whenStepSync('関数を呼び出す', () => thrownMessage(() => organizationToken(KEY, { administration: 'write' }, { api: fake.api, now: () => NOW })))
+    const message = whenStepSync('関数を呼び出す', () => thrownMessage(() => organizationToken(KEY, { api: fake.api, now: () => NOW })))
     thenStepSync('理由の例外を送出する', () => {
       expect(message).toBe('GitHub App が pecotcraft に入っていません: {"message":"Not Found"}')
     })
