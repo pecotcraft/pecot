@@ -10,6 +10,8 @@ import { planConfigMove, planWorkflowField } from '../domain/migration.js'
 import type { WorkflowFieldPlan } from '../domain/migration.js'
 import { pythonRepr } from '../domain/python-format.js'
 import type { JsonValue } from '../domain/python-format.js'
+import { PROJECT_ACTIVATE_PATH } from '../domain/tool-hints/project-activate.js'
+import { PROJECT_CHECK_PATH } from '../domain/tool-hints/project-check.js'
 import { listProjectConfigEntries, loadConfig, projectsDirectory, removeConfig, saveConfig, setActiveConfig } from '../infra/config-store.js'
 import type { GitHubAPIError } from '../infra/github/errors.js'
 import { asArray, isTruthy, requireString } from '../infra/github/payload.js'
@@ -97,7 +99,7 @@ function findWorkflowField(fields: readonly JsonValue[]): JsonObject | undefined
 export function boardFieldsHint(board?: Readonly<{ owner: string, number: number }>): HintedText {
   const check = board === undefined ? { method: 'fields' } : { method: 'fields', owner: board.owner, project: board.number }
   const activate = board === undefined ? {} : { project: String(board.number), owner: board.owner }
-  return hinted`${commandHint(['project', 'check'], check)} and apply the changes it asks for with the project-fields operation of github-ops, then ${commandHint(['project', 'activate'], activate)} to read the board into the project config`
+  return hinted`${commandHint(PROJECT_CHECK_PATH, check)} and apply the changes it asks for with the project-fields operation of github-ops, then ${commandHint(PROJECT_ACTIVATE_PATH, activate)} to read the board into the project config`
 }
 
 /**
@@ -248,10 +250,8 @@ export interface SyncedProjectConfig {
 }
 
 /**
-読んだボードから設定ファイルを作るか更新し、アクティブにする。設定ファイルのパスと、行に出した扱いを返す。
-pecot-workflow に合うボードだけを扱う。リポジトリの一覧は既存の設定から引き継ぐ（公式の MCP はボードにリンクしたリポを読めない）。
-同じボードの旧い名前の設定ファイルは、新しい名前に移す。
-skipIfUnchanged は、設定ファイルの内容が同じなら書かない。activateIfUnchanged を足すと、そのときもアクティブにする。isDryRun は読むだけで、書く操作を planned で出す
+読んだボードから設定ファイルを作るか更新し、アクティブにする。リポジトリの一覧は既存の設定から引き継ぐ（公式の MCP はボードにリンクしたリポを読めない）。
+skipIfUnchanged は、内容が同じなら書かない。activateIfUnchanged を足すと、そのときもアクティブにする。isDryRun は書く操作を planned で出す
 */
 export function syncProjectConfig(
   out: Readonly<Output>,

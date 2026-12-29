@@ -10,7 +10,7 @@ import { setEnvironment, useIsolatedEnvironment } from '../../../../../libs/work
 import { gitForTest } from '../../../../../libs/workflow-core/tests/_helpers/git-repository.js'
 import { makeTemporaryDirectory } from '../../../../../libs/workflow-core/tests/_helpers/temporary.js'
 import { givenStepSync, thenStep, whenStep } from '../_helpers/step.js'
-import { SESSION_TOOLS } from '../../src/commands/session.js'
+import { tool } from '../../src/commands/session-show.js'
 import { callToolOnce } from '../_helpers/mcp-client.js'
 import type { ToolOutcome } from '../_helpers/mcp-client.js'
 import { containing } from '../hooks/_helpers/text.js'
@@ -76,7 +76,7 @@ function prepare(scene: Readonly<Scene> = {}): Prepared {
 }
 
 async function show(directory: string): Promise<ToolOutcome> {
-  return await callToolOnce(SESSION_TOOLS, 'session_show', { directory })
+  return await callToolOnce([tool], 'session_show', { directory })
 }
 
 describe('session_show', () => {

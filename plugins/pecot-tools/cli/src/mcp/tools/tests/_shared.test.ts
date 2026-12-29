@@ -1,6 +1,4 @@
-// awscli のテストダブルを PATH 先頭へ差し込み、executeAllowlisted の実行処理（成功 / 事前拒否 /
-// 失敗種別 / 時間切れ / 未導入 / 切り詰め）を検証する。
-//
+// awscli のテストダブルを PATH の先頭へ差し込み、executeAllowlisted の実行処理を検証する。
 // PATH を stub するため it.concurrent は使わない。ensureAwscli の memo は毎ケース捨てる。
 
 /* eslint-disable security/detect-non-literal-fs-filename -- 扱うのは mkdtemp の戻り値だけ */
@@ -13,7 +11,7 @@ import { setTimeout as delay } from 'node:timers/promises'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 
-import { LAMBDA_LIST_FUNCTIONS, type AllowlistEntry, type FailureKind } from '../../../domain/allowlist.js'
+import type { AllowlistEntry, FailureKind } from '../../../domain/allowlist.js'
 import { OUTPUT_LIMIT_BYTES, resetAwscliProbe } from '../../../infra/awscli.js'
 import { toCallToolResult, type ExecutionResult } from '../../result.js'
 import type { ToolDefinition } from '../../server.js'
@@ -30,6 +28,17 @@ import {
 import { type FakeAws, useFakeAws } from '../../../../tests/_helpers/fake-aws.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
 import { givenStep, givenStepSync, thenStep, thenStepSync, whenStep, whenStepSync } from '../../../../tests/_helpers/step.js'
+
+const LIST_FUNCTIONS_ENTRY: AllowlistEntry = {
+  toolName: 'aws_lambda_list_functions',
+  service: 'lambda',
+  subcommand: 'list-functions',
+  kind: 'read',
+  jsonOutput: true,
+  pagination: 'max-items',
+  inputs: [],
+  redactsEnvironmentValues: true,
+}
 
 const IDENTITY_ENTRY: AllowlistEntry = {
   toolName: 'aws_sts_get_caller_identity',
@@ -435,7 +444,7 @@ describe('executeAllowlisted', () => {
         fakeAws.install({ fixture: 'quoted', fixtureDir: directory })
       })
 
-      const result = await whenStep('関数の一覧のコマンドを実行する', async () => executeAllowlisted(LAMBDA_LIST_FUNCTIONS, {}, CONTEXT))
+      const result = await whenStep('関数の一覧のコマンドを実行する', async () => executeAllowlisted(LIST_FUNCTIONS_ENTRY, {}, CONTEXT))
 
       thenStepSync('環境変数の値が [redacted] に置き換わる', () => {
         expect(result.data).toEqual({ Functions: [{ Environment: { Variables: { CONNECTION: '[redacted]' } } }] })

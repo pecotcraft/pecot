@@ -24,6 +24,17 @@ Feature: 情報システム稼働環境
         """
       Then 終了コード 0 で終了し、`remote` の設定が追加されない
 
+    @system
+    Scenario: `pages-store` を取得の対象から除外していない clone で起動すると、除外する設定を追加し、追跡する ref を削除する
+      Given clone の `remote.origin.fetch` に、`pages-store` を除外する設定が無い
+      And clone に、`refs/remotes/origin/pages-store` がある
+      When 開発コンテナが起動する
+        """
+        .devcontainer/exclude-pages-store.sh
+        """
+      Then `remote.origin.fetch` に `^refs/heads/pages-store` が追加される
+      And `refs/remotes/origin/pages-store` が削除される
+
   @req-ci-runtime-environment-002
   Rule: MCP サーバの npm パッケージは、リポジトリのファイルを使用せずに、`npm install` だけで起動し、プラグインのすべてのツールを公開する
 

@@ -9,10 +9,9 @@ import path from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import type { FailureKind } from '../../src/domain/allowlist.js'
-import { ALLOWLIST } from '../../src/domain/allowlist.js'
 import { OUTPUT_LIMIT_BYTES } from '../../src/infra/awscli.js'
 import { outputSchemaIssues } from '../../src/mcp/tests/_client.js'
-import { allTools } from '../../src/mcp/tools/index.js'
+import { ALLOWLIST, allTools } from '../../src/mcp/tools/index.js'
 import { FAKE_AWS_FIXTURE_DIR } from '../_helpers/fake-aws.js'
 import { isRecord } from '../_helpers/records.js'
 import { useTemporaryDirectory } from '../_helpers/temporary-directory.js'
@@ -148,7 +147,7 @@ function sortedNames(names: readonly string[]): readonly string[] {
 
 const ALLOWLIST_NAMES = sortedNames(ALLOWLIST.map(entry => entry.toolName))
 
-describe('全 24 ツールのポジティブなテストケース', () => {
+describe('すべてのツールのポジティブなテストケース', () => {
   it.for(TOOL_COMMANDS)('$name が既定 fixture で成功し、引数と structuredContent が期待どおりになる', async (command, context) => {
     await explains(`awscli のテストダブルを使い、すべてのツールのポジティブなテストケースを MCP 経由で確認する統合のテストです。最小の引数で \`${command.name}\` を呼び出した場合に、エラーにならず、awscli に渡った引数と応答の内容が期待どおりであることを確認します。`)
     for (const id of happyPathIdsOf(command.name)) await verifies(context, id)

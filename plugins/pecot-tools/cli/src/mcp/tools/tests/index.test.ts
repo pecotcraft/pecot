@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { SSO_TOOL_NAMES } from '../../../../tests/_helpers/sso-tool-names.js'
-import { ALLOWLIST } from '../../../domain/allowlist.js'
-import { allTools } from '../index.js'
+import { ALLOWLIST, allTools } from '../index.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../../tests/_helpers/step.js'
 

@@ -9,7 +9,7 @@ import path from 'node:path'
 import { After, Given, Then, When } from '@cucumber/cucumber'
 
 import type { CiWorld, Run } from './world.ts'
-import { commandPath, commitFile, doesGitSucceed, DOUBLES, git, literal, record, REPOSITORY, text, workflowStep, writeFile } from './world.ts'
+import { commandPath, commitFile, doesGitSucceed, DOUBLES, git, literal, record, REPOSITORY, respondGit, text, workflowStep, writeFile } from './world.ts'
 
 const REPO = 'owner/repo'
 const RUN_ID = '7'
@@ -35,12 +35,14 @@ interface State {
   // ドキュメントサイトのテストダブルのプロセス
   server: ChildProcess | undefined
   redeploys: number
+  // git のテストダブルを使用するときの、main の commit。古い順に並べる
+  doubledMain: readonly string[] | undefined
 }
 
 const states = new WeakMap<CiWorld, State>()
 
 function state(world: CiWorld): State {
-  const found = states.get(world) ?? { openPulls: [], closedPulls: [], artifact: undefined, storeBefore: new Map(), deploys: 0, origin: {}, server: undefined, redeploys: 0 }
+  const found = states.get(world) ?? { openPulls: [], closedPulls: [], artifact: undefined, storeBefore: new Map(), deploys: 0, origin: {}, server: undefined, redeploys: 0, doubledMain: undefined }
   states.set(world, found)
   return found
 }
@@ -62,12 +64,48 @@ function createScene(world: CiWorld): Scene {
     world.values.set(name, git(history, ['rev-parse', 'HEAD']))
   }
   git(history, ['update-ref', 'refs/remotes/origin/main', 'main'])
-  symlinkSync(path.join(REPOSITORY, 'libs'), path.join(history, 'libs'))
+  placeCommands(world)
+  writeFile(path.join(world.directory, 'gitconfig'), `[url "${remote}"]\n\tinsteadOf = https://github.com/${REPO}.git\n`)
+  return { remote, history, gh }
+}
+
+// ワークフローの step が実行するスクリプトと、gh のテストダブルを配置する
+function placeCommands(world: CiWorld): void {
+  symlinkSync(path.join(REPOSITORY, 'libs'), path.join(scene(world).history, 'libs'))
   const bin = world.subdirectory('gh-bin')
   symlinkSync(path.join(DOUBLES, 'gh.mjs'), path.join(bin, 'gh'))
   world.prependPath(bin)
-  writeFile(path.join(world.directory, 'gitconfig'), `[url "${remote}"]\n\tinsteadOf = https://github.com/${REPO}.git\n`)
-  return { remote, history, gh }
+}
+
+// git_double.py の関数で、テストダブルの状態を作成するか読み出す
+function runGitDouble(expression: string, value: unknown): unknown {
+  const source = `import json, sys, git_double as double\nfrom pathlib import Path\nvalue = json.loads(sys.argv[1])\nprint(json.dumps(${expression}))`
+  return JSON.parse(execFileSync('python3', ['-B', '-c', source, JSON.stringify(value)], { cwd: path.join(REPOSITORY, 'libs/ci/tests'), encoding: 'utf8' }))
+}
+
+// git の実物の代わりに、保管用のブランチの状態を保存するテストダブルを使用する
+function createDoubledScene(world: CiWorld): void {
+  const { remote, history } = scene(world)
+  const main = ['C0', 'C1', 'C2'].map(name => name.toLowerCase().padEnd(40, '0'))
+  for (const [index, commit] of main.entries()) world.values.set(`C${String(index)}`, commit)
+  runGitDouble('[double.init_remote(Path(value["remote"])), double.init_history(Path(value["history"]), value["main"], [])]', { remote, history, main })
+  state(world).doubledMain = main
+  placeCommands(world)
+  const bin = world.subdirectory('git-double')
+  symlinkSync(path.join(REPOSITORY, 'libs/ci/tests/git_double.py'), path.join(bin, 'git'))
+  world.prependPath(bin)
+  const pending = path.join(world.directory, 'previews.json')
+  writeFile(pending, '[]')
+  Object.assign(world.environment, { GIT_DOUBLE_REMOTES: JSON.stringify({ [`https://github.com/${REPO}.git`]: remote }), GIT_DOUBLE_BEFORE_PUSH: pending })
+}
+
+// 次の push の直前に、別の保管が PR のプレビューを追加するようにする
+function storePreviewBeforePush(world: CiWorld, number: number): void {
+  const file = path.join(world.directory, 'previews.json')
+  const stored: unknown = JSON.parse(readFileSync(file, 'utf8'))
+  assert.ok(Array.isArray(stored))
+  const pending: readonly unknown[] = stored
+  writeFile(file, JSON.stringify([...pending, { [`pr/${String(number)}/index.html`]: `pr${String(number)}` }]))
 }
 
 function page(links: readonly string[]): string {
@@ -99,13 +137,20 @@ function tar(tree: string, file: string): void {
   rmSync(tree, { recursive: true })
 }
 
-function isAncestor(history: string, older: string, newer: string): boolean {
+function isAncestor(world: CiWorld, older: string, newer: string): boolean {
+  const { doubledMain } = state(world)
+  if (doubledMain !== undefined) return doubledMain.indexOf(older) <= doubledMain.indexOf(newer)
+  const { history } = scene(world)
   return doesGitSucceed(history, ['merge-base', '--is-ancestor', older, newer])
 }
 
 // 保管用のブランチのファイル。ブランチが無ければ空
 function storeFiles(world: CiWorld): Map<string, string> {
   const { remote } = scene(world)
+  if (state(world).doubledMain !== undefined) {
+    const stored = runGitDouble('double.remote_files(Path(value))', remote) ?? {}
+    return new Map(Object.entries(record(stored)).map(([file, content]) => [file, text(content)]))
+  }
   const files = new Map<string, string>()
   if (!doesGitSucceed(remote, ['rev-parse', '--verify', '-q', 'refs/heads/pages-store'])) return files
   for (const file of git(remote, ['ls-tree', '-r', '--name-only', 'pages-store']).split('\n')) {
@@ -118,16 +163,16 @@ function storeRecord(world: CiWorld): Record<string, unknown> {
   return record(JSON.parse(storeFiles(world).get('.pecot-store.json') ?? '{}'))
 }
 
-function compareStatus(history: string, base: string, head: string): string {
+function compareStatus(world: CiWorld, base: string, head: string): string {
   if (base === head) return 'identical'
-  if (isAncestor(history, base, head)) return 'ahead'
-  return isAncestor(history, head, base) ? 'behind' : 'diverged'
+  if (isAncestor(world, base, head)) return 'ahead'
+  return isAncestor(world, head, base) ? 'behind' : 'diverged'
 }
 
 // gh のテストダブルが返す、GitHub の REST の応答を作成する
 function writeResponses(world: CiWorld, run: Record<string, unknown>, artifact: string): void {
   const { history, gh } = scene(world)
-  const { openPulls, closedPulls } = state(world)
+  const { openPulls, closedPulls, doubledMain } = state(world)
   const head = text(run['head_sha'])
   const pull = typeof run['pull_request'] === 'number' ? run['pull_request'] : undefined
   const repository = { full_name: REPO }
@@ -143,7 +188,7 @@ function writeResponses(world: CiWorld, run: Record<string, unknown>, artifact: 
       conclusion: 'success',
       pull_requests: pull === undefined ? [] : [{ number: pull, head: { sha: head }, base: { repo: { url: `https://api.github.com/repos/${REPO}`, name: 'repo' } } }],
     },
-    [`repos/${REPO}/compare/${head}...main`]: { behind_by: Number(git(history, ['rev-list', '--count', `origin/main..${head}`])) },
+    [`repos/${REPO}/compare/${head}...main`]: { behind_by: doubledMain?.includes(head) === true ? 0 : Number(git(history, ['rev-list', '--count', `origin/main..${head}`])) },
     [`repos/${REPO}/actions/runs/${RUN_ID}/artifacts?per_page=100`]: { artifacts: [{ name: artifact }] },
     [`repos/${REPO}/pulls?state=open&per_page=100`]: openPulls.map(number => ({ number, base: { repo: repository } })),
   }
@@ -158,7 +203,7 @@ function writeResponses(world: CiWorld, run: Record<string, unknown>, artifact: 
     for (const side of [meta['dev'], reports['dev']]) {
       if (typeof side !== 'object' || side === null) continue
       const sha = text(record(side)['sha'])
-      responses[`repos/${REPO}/compare/${sha}...${head}`] = { status: compareStatus(history, sha, head) }
+      responses[`repos/${REPO}/compare/${sha}...${head}`] = { status: compareStatus(world, sha, head) }
     }
   }
   writeFile(path.join(gh, 'api.json'), JSON.stringify(responses))
@@ -282,6 +327,17 @@ Given('`pages-deploy.yml` が保管用のブランチを取得した後、push �
   this.prependPath(bin)
 })
 
+Given('`pages-deploy.yml` の 1 回目の push の直前に、PR #9 のプレビューが保管される', function (this: CiWorld) {
+  createDoubledScene(this)
+  state(this).openPulls = [9, 10]
+  seed(this, { path: BUILD, event: 'push', head_sha: this.value('C0') })
+  storePreviewBeforePush(this, 9)
+})
+
+Given('`pages-deploy.yml` の 2 回目の push の直前に、PR #10 のプレビューが保管される', function (this: CiWorld) {
+  storePreviewBeforePush(this, 10)
+})
+
 for (const step of ['保管用のブランチに、main の新しい commit の開発版が保管されている', '保管用のブランチに、main の commit の開発版が保管されている']) {
   Given(step, function (this: CiWorld) {
     createScene(this)
@@ -375,6 +431,15 @@ Then('保管用のブランチに、PR #9 のプレビューと新しい開発�
   assert.deepEqual(
     { status: this.last.status, preview: files.get('pr/9/index.html'), dev: record(storeRecord(this)['dev'])['sha'], second: this.last.stdout.includes('（2 回目の push）') },
     { status: 0, preview: 'pr9', dev: this.value('C1'), second: true },
+  )
+})
+
+Then('保管用のブランチに、PR #9 と PR #10 のプレビューと、新しい開発版がある', function (this: CiWorld) {
+  const files = storeFiles(this)
+  assert.deepEqual(
+    { status: this.last.status, previews: [files.get('pr/9/index.html'), files.get('pr/10/index.html')], dev: record(storeRecord(this)['dev'])['sha'], third: this.last.stdout.includes('（3 回目の push）') },
+    { status: 0, previews: ['pr9', 'pr10'], dev: this.value('C1'), third: true },
+    this.last.stderr,
   )
 })
 
@@ -507,11 +572,15 @@ function group(name: string, pattern = `${name}-v${VERSION}`): Record<string, un
   return { projects: [name], projectsRelationship: 'fixed', releaseTag: { pattern } }
 }
 
-// リリース版の単位を決める targets.json と nx.json を commit する
-function commitUnits(world: CiWorld, plugins: Record<string, Record<string, string>>, groups: Record<string, unknown>): string {
-  const directory = root(world)
+// リリース版の単位を決める targets.json と nx.json を作成する
+function writeUnits(directory: string, plugins: Record<string, Record<string, string>>, groups: Record<string, unknown>): void {
   writeFile(path.join(directory, 'libs/docs-site/targets.json'), JSON.stringify({ format: 1, plugins }))
   writeFile(path.join(directory, 'nx.json'), JSON.stringify({ release: { groups } }))
+}
+
+function commitUnits(world: CiWorld, plugins: Record<string, Record<string, string>>, groups: Record<string, unknown>): string {
+  const directory = root(world)
+  writeUnits(directory, plugins, groups)
   git(directory, ['add', '-A'])
   git(directory, ['commit', '-q', '-m', 'units'])
   return git(directory, ['rev-parse', 'HEAD'])
@@ -537,6 +606,22 @@ Given(literal('プラグイン `a` に、タグ `a-v1.9.0` と `a-v2.0.0-rc.1` �
   git(directory, ['tag', 'b-v0.1.0'])
   this.values.set('SECOND', commitFile(directory, 'plugins/b/x.txt', 'x', 'second'))
   git(directory, ['tag', 'a-v2.0.0-rc.1'])
+})
+
+Given(literal('プラグイン `a` に、タグ `a-v1.9.0` と `a-v1.10.0` がある'), function (this: CiWorld) {
+  const directory = this.subdirectory('repository')
+  this.values.set('ROOT', directory)
+  writeUnits(directory, { a: {} }, { a: group('a') })
+  const first = '1'.repeat(40)
+  const second = '2'.repeat(40)
+  this.values.set('SECOND', second)
+  respondGit(this, {
+    // git は、タグを名前の順に並べる
+    'tag -l': [{ stdout: 'a-v1.10.0\na-v1.9.0\n' }],
+    'rev-parse a-v1.9.0^{commit}': [{ stdout: `${first}\n` }],
+    'rev-parse a-v1.10.0^{commit}': [{ stdout: `${second}\n` }],
+    ...Object.fromEntries([first, second].flatMap(commit => ['main', commit].map(newer => [`merge-base --is-ancestor ${commit} ${newer}`, [{}]]))),
+  })
 })
 
 Given(literal('プラグイン `b` に、タグ `b-v0.1.0` と `b-v0.2.0` がある'), function (this: CiWorld) {
@@ -587,6 +672,10 @@ Then(literal('`a` は `a-v1.9.0`、`b` は `b-v0.2.0` の commit の内容にな
     commits: { a: this.value('FIRST'), b: this.value('SECOND') },
     skeleton: this.value('SECOND'),
   })
+})
+
+Then(literal('`a` は `a-v1.10.0` の commit の内容になる'), function (this: CiWorld) {
+  assert.deepEqual(output(this), { tags: { a: 'a-v1.10.0' }, commits: { a: this.value('SECOND') }, skeleton: this.value('SECOND') })
 })
 
 Then(literal('`acts` は `acts/v1.0.0` の commit の内容になる'), function (this: CiWorld) {

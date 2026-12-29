@@ -8,7 +8,6 @@ import { issuePath } from '@pecot/workflow-core/commands-shared/issue-shared.js'
 import { createOutput } from '@pecot/workflow-core/commands-shared/output.js'
 import type { Output } from '@pecot/workflow-core/commands-shared/output.js'
 import { defineTool } from '@pecot/workflow-core/commands-shared/command-definition.js'
-import type { ToolDefinition } from '@pecot/workflow-core/commands-shared/command-definition.js'
 import { stopWith } from '@pecot/workflow-core/commands-shared/command-stop.js'
 import { USAGE_EXIT_CODE } from '@pecot/workflow-core/commands-shared/usage-error.js'
 import { recordWorkTarget } from './work-target.js'
@@ -39,7 +38,9 @@ function parseReference(out: Readonly<Output>, value: string, field: string): Is
   }
 }
 
-const sessionStartCommand = defineTool({
+export const order = 70
+
+export const tool = defineTool({
   name: 'session_start',
   title: 'Record Issue branch',
   openWorld: false,
@@ -58,5 +59,3 @@ const sessionStartCommand = defineTool({
     return Promise.resolve(0)
   },
 })
-
-export const SESSION_START_TOOLS: readonly ToolDefinition[] = [sessionStartCommand]

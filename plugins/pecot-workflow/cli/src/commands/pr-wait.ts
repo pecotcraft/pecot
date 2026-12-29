@@ -6,7 +6,7 @@ import { GitHubAPIError } from '@pecot/workflow-core/infra/github/errors.js'
 import type { GitHubClient } from '@pecot/workflow-core/infra/github/index.js'
 import { cancelledBy } from '@pecot/workflow-core/infra/process-run.js'
 import { defineTool } from '@pecot/workflow-core/commands-shared/command-definition.js'
-import type { CommandIo, ToolDefinition } from '@pecot/workflow-core/commands-shared/command-definition.js'
+import type { CommandIo } from '@pecot/workflow-core/commands-shared/command-definition.js'
 import { stopWith } from '@pecot/workflow-core/commands-shared/command-stop.js'
 import { kindOfFailure } from '@pecot/workflow-core/commands-shared/failure.js'
 import { apiFailureMessage, createAuthenticatedGitHubClient } from '@pecot/workflow-core/commands-shared/github-client.js'
@@ -118,7 +118,9 @@ async function runWait(input: PrWaitInput & { readonly repo?: string | undefined
   }
 }
 
-const prWait = defineTool({
+export const order = 120
+
+export const tool = defineTool({
   name: 'pr_wait',
   title: 'Wait for PR',
   description: 'Wait until the checks of a pull request finish (mode ci) or the pull request is merged or closed (mode merge), and return what ended the wait. Reads the pull request, its timeline and the checks of its head commit with the GitHub REST API. '
@@ -127,8 +129,3 @@ const prWait = defineTool({
   output: PR_WAIT_OUTPUT,
   run: runWait,
 })
-
-/**
-pr wait。pr のグループの最後に並ぶ
-*/
-export const PR_WAIT_TOOLS: readonly ToolDefinition[] = [prWait]

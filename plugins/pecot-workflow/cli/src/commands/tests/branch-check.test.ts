@@ -1,7 +1,7 @@
 // branch_check が返す結果の文と、設定に開発ブランチが無いとき・リポジトリの名前が誤っているときの判定
 import { describe, expect, it } from 'vitest'
 
-import { registerHintCatalog } from '@pecot/workflow-core/commands-shared/hint-catalog.js'
+import { registerToolHints } from '@pecot/workflow-core/commands-shared/command-hint.js'
 
 import { useIsolatedEnvironment } from '../../../../../../libs/workflow-core/tests/_helpers/environment.js'
 import { installFakeExecutable, prependToPath } from '../../../../../../libs/workflow-core/tests/_helpers/fake-executables.js'
@@ -10,9 +10,9 @@ import { explains } from '../../../tests/_helpers/explains.js'
 import { setUpProject } from '../../../tests/_helpers/interface-case.js'
 import { runToolInProcess } from '../../../tests/_helpers/run-tool.js'
 import { givenStepSync, thenStepSync, whenStep } from '../../../tests/_helpers/step.js'
-import { BRANCH_CHECK_TOOLS } from '../branch-check.js'
+import { tool } from '../branch-check.js'
 
-registerHintCatalog()
+registerToolHints([tool])
 useIsolatedEnvironment()
 
 type Fields = Readonly<Record<string, unknown>>
@@ -60,7 +60,7 @@ function useProjectWithoutDevelopBranch(): void {
 }
 
 async function textOf(arguments_: Fields): Promise<string> {
-  const { stdout, stderr } = await runToolInProcess(BRANCH_CHECK_TOOLS, 'branch_check', { owner: 'acme', repo: 'demo', issue: 7, branch: 'feat/7', ...arguments_ })
+  const { stdout, stderr } = await runToolInProcess([tool], 'branch_check', { owner: 'acme', repo: 'demo', issue: 7, branch: 'feat/7', ...arguments_ })
   if (stderr !== '') throw new Error(stderr)
   return stdout.trimEnd()
 }

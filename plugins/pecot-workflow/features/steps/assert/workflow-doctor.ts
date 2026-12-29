@@ -8,7 +8,7 @@ import { Client, InMemoryTransport } from '@modelcontextprotocol/client'
 import { After, Given, Then, When, type World } from '@cucumber/cucumber'
 import { z } from 'zod'
 
-import { WORKFLOW_TOOLS } from '../../../cli/src/commands/workflow.js'
+import { tool } from '../../../cli/src/commands/workflow-doctor.js'
 import { createMcpServer } from '../../../cli/src/mcp/server.js'
 
 const WORKFLOWS = path.resolve(import.meta.dirname, '../../../cli/workflows')
@@ -121,7 +121,7 @@ When('エージェントが取得した一覧を reads.settings に指定し、�
   const state = stateOf(this)
   if (state.directory === undefined) throw new Error('リポをまだ用意していません')
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair()
-  const server = createMcpServer(WORKFLOW_TOOLS)
+  const server = createMcpServer([tool])
   const client = new Client({ name: 'workflow-doctor-settings', version: '0.0.0' })
   await server.connect(serverTransport)
   await client.connect(clientTransport)

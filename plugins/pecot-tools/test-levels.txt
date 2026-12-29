@@ -2,7 +2,8 @@
 component cli/src/
 component-integration cli/src/infra/
 component-integration cli/src/mcp/tools/tests/_shared.test.ts
-component-integration cli/src/mcp/tools/tests/sso.test.ts
+component-integration cli/src/mcp/tools/tests/aws-sso-login.test.ts
+component-integration cli/src/mcp/tools/tests/aws-sso-login-status.test.ts
 component cli/tests/
 component-integration cli/tests/integration/
 component-integration cli/tests/interface-export.test.ts

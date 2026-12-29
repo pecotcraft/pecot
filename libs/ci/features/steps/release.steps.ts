@@ -5,8 +5,8 @@ import path from 'node:path'
 
 import { Given, Then, When } from '@cucumber/cucumber'
 
-import type { CiWorld } from './world.ts'
-import { commandPath, commitFile, DOUBLES, git, doesGitSucceed, literal, record, REPOSITORY, text, workflowStep, writeExecutable, writeFile } from './world.ts'
+import type { CiWorld, GitResponse } from './world.ts'
+import { commandPath, commitFile, DOUBLES, git, doesGitSucceed, gitCalls, literal, PEELED, record, REPOSITORY, respondGit, text, workflowStep, writeExecutable, writeFile } from './world.ts'
 
 const BRANCH = 'release/run-1-1'
 const SHA_STEPS = ['Check sha input', 'Verify sha']
@@ -90,6 +90,57 @@ function advanceBeforePush(world: CiWorld, times: number): void {
 
 function pushes(world: CiWorld): number {
   return Number(readFileSync(path.join(world.directory, 'pushes'), 'utf8').trim())
+}
+
+// push が拒否されるたびに取得し直す main の先頭と、その先頭とのマージのコミット
+const ADVANCED_MAINS = ['c1', 'c2'].map(prefix => prefix.padEnd(40, '0'))
+const MERGES = ['d1', 'd2'].map(prefix => prefix.padEnd(40, '0'))
+const FORBIDDEN = 'fatal: unable to access \'https://github.com/acme-labs/example-repo.git/\': The requested URL returned error: 403\n'
+
+function pushLine(target: string): string {
+  return `push --porcelain --atomic origin ${target}:refs/heads/main :refs/heads/${BRANCH}`
+}
+
+function mergeLine(world: CiWorld): string {
+  return `merge --quiet --no-ff --no-verify -m chore(release): merge main into publish ${world.value('RELEASE')}`
+}
+
+// git push --porcelain --atomic が、main の更新を拒否されたときの出力
+function rejectedPush(target: string): GitResponse {
+  return {
+    status: 1,
+    stdout: `To https://github.com/acme-labs/example-repo.git\n!\t${target}:refs/heads/main\t[rejected] (fetch first)\n!\t:refs/heads/${BRANCH}\t[rejected] (atomic push failed)\nDone\n`,
+    stderr: 'error: failed to push some refs to \'https://github.com/acme-labs/example-repo.git\'\n',
+  }
+}
+
+// git のテストダブルに、リリースのコミットがある一時ブランチの応答を用意する。mains は、fetch のたびに取得する main の先頭
+function respondRelease(world: CiWorld, mains: readonly string[]): void {
+  mkdirSync(scene(world).work)
+  const base = 'a'.repeat(40)
+  const released = 'b'.repeat(40)
+  world.values.set('BASE', base)
+  world.values.set('RELEASE', released)
+  const targets = [released, ...MERGES]
+  respondGit(world, {
+    [`rev-parse refs/heads/${BRANCH}`]: [{ stdout: `${released}\n` }],
+    [`rev-parse ${base}${PEELED}`]: [{ stdout: `${base}\n` }],
+    [`log -1 --format=%s ${released}`]: [{ stdout: 'chore(release): publish\n' }],
+    'fetch --quiet origin +refs/heads/main:refs/remotes/origin/main': [{}],
+    'rev-parse refs/remotes/origin/main': [base, ...mains].map(main => ({ stdout: `${main}\n` })),
+    [`merge-base --is-ancestor ${base} ${released}`]: [{}],
+    [`checkout --quiet --detach ${released}`]: [{}],
+    'rev-parse HEAD': targets.map(target => ({ stdout: `${target}\n` })),
+    ...Object.fromEntries(mains.flatMap(main => [
+      [`merge-base --is-ancestor ${main} ${released}`, [{ status: 1 }]],
+      [`checkout --quiet --detach ${main}`, [{}]],
+    ])),
+    [mergeLine(world)]: [{}],
+  })
+}
+
+function pushCalls(world: CiWorld): readonly string[] {
+  return gitCalls(world).filter(line => line.startsWith('push '))
 }
 
 function doubleLog(world: CiWorld): string {
@@ -190,6 +241,27 @@ Given('origin の main に追加された commit とリリースのコミット�
 Given('origin のリポジトリが、main への push を拒否する', function (this: CiWorld) {
   release(this)
   writeExecutable(path.join(scene(this).origin, 'hooks/pre-receive'), '#!/bin/sh\necho \'denied: fetch first\' >&2\nexit 1\n')
+})
+
+Given('origin の main の先頭が、リリースの起点の commit のままになっている', function (this: CiWorld) {
+  respondRelease(this, [])
+  respondGit(this, { [pushLine(this.value('RELEASE'))]: [{ stdout: 'Done\n' }] })
+})
+
+Given('GitHub が、main への push を、権限の不足による 403 のエラーで拒否する', function (this: CiWorld) {
+  respondRelease(this, [])
+  respondGit(this, { [pushLine(this.value('RELEASE'))]: [{ status: 128, stderr: FORBIDDEN }] })
+})
+
+Given('main への 1 回目と 2 回目の push の直前に、origin の main に commit が 1 件ずつ追加され、push が「fetch first」で拒否される', function (this: CiWorld) {
+  respondRelease(this, ADVANCED_MAINS)
+  const [first = ''] = MERGES
+  respondGit(this, Object.fromEntries([this.value('RELEASE'), first].map(target => [pushLine(target), [rejectedPush(target)]])))
+})
+
+Given('3 回目の push の直前には、origin の main に commit が追加されない', function (this: CiWorld) {
+  const [, second = ''] = MERGES
+  respondGit(this, { [pushLine(second)]: [{ stdout: 'Done\n' }] })
 })
 
 When('`release.yml` が、リリースのコミットを main に反映する', function (this: CiWorld, command: string) {
@@ -307,4 +379,48 @@ Then('終了コード 3 で終了する', function (this: CiWorld) {
 
 Then(literal('終了コード 1 で終了し、origin の main が変わらない'), function (this: CiWorld) {
   assert.deepEqual({ status: this.last.status, main: originReference(this, 'refs/heads/main') }, { status: 1, main: this.value('BASE') })
+})
+
+Then('リリースのコミットが、マージのコミットを作成せずに main へ push される', function (this: CiWorld) {
+  assert.deepEqual(
+    { status: this.last.status, pushes: pushCalls(this), merges: gitCalls(this).filter(line => line.startsWith('merge ')) },
+    { status: 0, pushes: [pushLine(this.value('RELEASE'))], merges: [] },
+  )
+})
+
+Then('同じ push で、一時ブランチが削除される', function (this: CiWorld) {
+  assert.deepEqual(pushCalls(this).map(line => line.split(' ').includes(`:refs/heads/${BRANCH}`)), [true])
+})
+
+Then('反映した commit の SHA と `fast-forward` が表示される', function (this: CiWorld) {
+  assert.equal(this.last.stdout, `landed: ${this.value('RELEASE')} (fast-forward)\n`)
+})
+
+Then('push が 1 回だけ実行され、終了コード 1 で終了する', function (this: CiWorld) {
+  assert.deepEqual({ status: this.last.status, pushes: pushCalls(this) }, { status: 1, pushes: [pushLine(this.value('RELEASE'))] })
+})
+
+Then('GitHub のエラーが表示される', function (this: CiWorld) {
+  assert.ok(this.last.stderr.includes(FORBIDDEN), this.last.stderr)
+})
+
+Then('一時ブランチを削除する push が、再実行されない', function (this: CiWorld) {
+  assert.deepEqual(gitCalls(this).filter(line => line === `push origin :refs/heads/${BRANCH}`), [])
+})
+
+Then('push が拒否されるたびに、取得し直した main の先頭とリリースのコミットのマージのコミットが作成される', function (this: CiWorld) {
+  const calls = gitCalls(this)
+  const steps = calls.filter(line => ['fetch', 'checkout', 'merge', 'push'].includes(line.split(' ', 1)[0] ?? ''))
+  const fetched = 'fetch --quiet origin +refs/heads/main:refs/remotes/origin/main'
+  const attempts = ADVANCED_MAINS.flatMap((main, index) => [fetched, `checkout --quiet --detach ${main}`, mergeLine(this), pushLine(MERGES.at(index) ?? '')])
+  assert.deepEqual(steps, [fetched, `checkout --quiet --detach ${this.value('RELEASE')}`, pushLine(this.value('RELEASE')), ...attempts])
+})
+
+Then('3 回目の push で、マージのコミットが main に反映される', function (this: CiWorld) {
+  const [, main = ''] = ADVANCED_MAINS
+  const [, merged = ''] = MERGES
+  assert.deepEqual(
+    { status: this.last.status, pushes: pushCalls(this).length, output: this.last.stdout },
+    { status: 0, pushes: 3, output: `landed: ${merged} (merged ${main})\n` },
+  )
 })

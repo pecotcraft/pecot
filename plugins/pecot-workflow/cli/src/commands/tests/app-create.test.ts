@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { InputRequired } from '@pecot/workflow-core/commands-shared/command-definition.js'
 import type { CommandInputs, InputAnswer } from '@pecot/workflow-core/commands-shared/command-definition.js'
-import { registerHintCatalog } from '@pecot/workflow-core/commands-shared/hint-catalog.js'
+import { registerToolHints } from '@pecot/workflow-core/commands-shared/command-hint.js'
 import { AbortedError } from '@pecot/workflow-core/commands-shared/output.js'
 import { GitHubAPIError } from '@pecot/workflow-core/infra/github/errors.js'
 
@@ -11,7 +11,7 @@ import { explains } from '../../../tests/_helpers/explains.js'
 import { givenStep, givenStepSync, thenStepSync, whenStep } from '../../../tests/_helpers/step.js'
 import type { AppCallbackOutcome, AppCallbackServerOptions } from '../../infra/app-callback-server.js'
 import type { RegisteredEntry, RegistrationPlan, RegistrationResult } from '../../infra/repository-settings.js'
-import { APP_TOOLS } from '../app-create.js'
+import { tool } from '../app-create.js'
 import { capture } from './support.js'
 
 const doubles = vi.hoisted(() => ({
@@ -30,7 +30,7 @@ vi.mock('../../infra/repository-settings.js', () => ({
 vi.mock('../../infra/app-callback-server.js', () => ({ startAppCallbackServer: doubles.startAppCallbackServer }))
 vi.mock('../../infra/app-conversion.js', () => ({ convertManifestCode: doubles.convertManifestCode }))
 
-registerHintCatalog()
+registerToolHints([tool])
 
 type Fields = Readonly<Record<string, unknown>>
 
@@ -69,8 +69,6 @@ interface Round {
 }
 
 async function call(arguments_: Fields, round: Readonly<Round> | undefined): Promise<Observed> {
-  const [tool] = APP_TOOLS
-  if (tool === undefined) throw new Error('app_create が APP_TOOLS に無い')
   const kinds: string[] = []
   let data: Fields = {}
   const inputs: CommandInputs | undefined = round === undefined

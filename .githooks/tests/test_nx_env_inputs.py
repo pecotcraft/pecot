@@ -52,6 +52,22 @@ _EXEMPT: dict[str, str] = {
         "libs/ci/tests/git_double.py の git のテストダブルが読む。テストが必ず設定して渡す値で、"
         "外の値は結果を左右しない"
     ),
+    "GIT_DOUBLE": (
+        "libs/ci/features/ の git のテストダブルが読む。step 定義が設定して渡す値で、"
+        "外の値は結果を左右しない"
+    ),
+    "GIT_DOUBLE_REMOTES": (
+        "libs/ci/tests/git_double.py の git のテストダブルが読む。step 定義が設定して渡す値で、"
+        "外の値は結果を左右しない"
+    ),
+    "GIT_DOUBLE_BEFORE_PUSH": (
+        "libs/ci/tests/git_double.py の git のテストダブルが読む。step 定義が設定して渡す値で、"
+        "外の値は結果を左右しない"
+    ),
+    "NPM_TEST_DOUBLE_PACK": (
+        "libs/ci/features/ の npm のテストダブルが読む。step 定義が設定して渡す値で、"
+        "外の値は結果を左右しない"
+    ),
     "AWS_SESSION_TOKEN": (
         "pecot-tools:test-features-aws が読む。ロールの一時的な資格情報で実行ごとに変わり、入れるとキャッシュに当たらない。"
         "合否は資格情報の値で変わらない"

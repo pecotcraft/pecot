@@ -9,7 +9,7 @@ import { AjvJsonSchemaValidator } from '@modelcontextprotocol/client/validators/
 import { After, Given, Then, When } from '@cucumber/cucumber'
 
 import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
-import { ALLOWLIST } from '../../../cli/src/domain/allowlist.js'
+import { ALLOWLIST } from '../../../cli/src/mcp/tools/index.js'
 import { drainStderr, makeTransport } from '../../../cli/tests/_helpers/mcp-stdio.js'
 import { awsConfigPath, awsCredentialsPath, realAwscliEnvironment } from './awscli-environment.js'
 
@@ -359,7 +359,7 @@ When('build した pecot-tools のサーバのツールを、MCP のクライア
 })
 
 // 入力の行の順に呼ぶ。入力に profile は書かず、すべて pecot のプロファイルで呼ぶ
-When('利用者のエージェントが、MCP のクライアントから build した pecot-tools のサーバの 22 個のツールを、次の入力で 1 行ずつ呼ぶ', async function (this: AssertWorld, block: string) {
+When('利用者のエージェントが、MCP のクライアントから build した pecot-tools のサーバの awscli の操作を呼び出すすべてのツールを、次の入力で 1 行ずつ呼ぶ', async function (this: AssertWorld, block: string) {
   const values: Placeholders = { now: new Date() }
   const lines = requestLines(block)
   const listed = lines.map(line => parseRequest(line).tool).toSorted((a, b) => a.localeCompare(b))

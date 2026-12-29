@@ -35,6 +35,10 @@
     "zod": "^4.6.7"
   },
   "knip": {
+    "entry": [
+      "src/{index,cli,main}.ts",
+      "src/commands/*-{list,show,get,check,judge,doctor,wait,install,create,render,activate,start,finish,restack}.ts"
+    ],
     "project": [
       "src/**/*.ts",
       "tests/**/*.ts",

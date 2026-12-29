@@ -525,7 +525,7 @@ process.stdout.write(JSON.stringify({ missing: [...missing].sort(), matchCount }
     find "$DIST" -path "$DIST/node_modules" -prune -o -print | sed "s|^$DIST/||" | LC_ALL=C sort > "$T/dist-files.txt"
     attach_file "$T/dist-files.txt"
     then_step "起動に要る 4 つのファイルとルートと同じ LICENSE を持ち、.gitignore・ソースマップ・証明書を含まない"
-    for entry in main.js package.json infra/sso/login-registry.js mcp/tools/sso.js; do
+    for entry in main.js package.json infra/sso/login-registry.js mcp/tools/aws-sso-login.js; do
         [ -f "$DIST/cli/dist/$entry" ] || fail "cli/dist/$entry が配布ツリーに無い"
     done
     assert_equal "$(grep -c '\.gitignore$' "$T/dist-files.txt" || true)" 0

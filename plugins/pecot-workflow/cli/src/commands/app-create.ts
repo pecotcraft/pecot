@@ -11,7 +11,7 @@ import { GitHubAPIError } from '@pecot/workflow-core/infra/github/errors.js'
 import { GitHubClient } from '@pecot/workflow-core/infra/github/index.js'
 import { cancelledBy } from '@pecot/workflow-core/infra/process-run.js'
 import { defineTool, InputRequired } from '@pecot/workflow-core/commands-shared/command-definition.js'
-import type { CommandInputs, ToolDefinition } from '@pecot/workflow-core/commands-shared/command-definition.js'
+import type { CommandInputs } from '@pecot/workflow-core/commands-shared/command-definition.js'
 import { commandHint, runAgain } from '@pecot/workflow-core/commands-shared/command-hint.js'
 import { stopWith } from '@pecot/workflow-core/commands-shared/command-stop.js'
 import { AbortedError, createOutput } from '@pecot/workflow-core/commands-shared/output.js'
@@ -237,7 +237,9 @@ async function finish(out: AppCreateOut, pending: Readonly<PendingCreation>, inp
   return 0
 }
 
-const appCreateCommand = defineTool({
+export const order = 180
+
+export const tool = defineTool({
   name: 'app_create',
   title: 'Create GitHub App',
   writes: { destructive: false, idempotent: false },
@@ -264,5 +266,3 @@ const appCreateCommand = defineTool({
     }
   },
 })
-
-export const APP_TOOLS: readonly ToolDefinition[] = [appCreateCommand]

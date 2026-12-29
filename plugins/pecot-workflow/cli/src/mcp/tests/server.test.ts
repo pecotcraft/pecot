@@ -8,7 +8,7 @@ import { z } from 'zod'
 import { PecotError } from '@pecot/workflow-core/domain/errors.js'
 import { explains } from '../../../tests/_helpers/explains.js'
 import { givenStep, givenStepSync, thenStep, thenStepSync, whenStep } from '../../../tests/_helpers/step.js'
-import { SESSION_FINISH_TOOLS } from '../../commands/session-finish.js'
+import { tool as sessionFinish } from '../../commands/session-finish.js'
 import { abortUnconfirmed, createOutput } from '@pecot/workflow-core/commands-shared/output.js'
 import { defineTool } from '../../commands/registry.js'
 import type { ToolDefinition } from '../../commands/registry.js'
@@ -810,7 +810,7 @@ describe('失敗の原因の名前', () => {
     givenStepSync('プロジェクトを用意する', () => {
       prepareProject()
     })
-    const { client } = await givenStep('サーバを開く', async () => await open(SESSION_FINISH_TOOLS))
+    const { client } = await givenStep('サーバを開く', async () => await open([sessionFinish]))
     const pullRequest = { number: 7, state: 'open', draft: false, merged: false, html_url: 'https://github.com/acme/demo/pull/7', head: { ref: 'feat/7' }, base: { ref: 'main' } }
     const result = await whenStep('マージしていない PR の読み取りを付けて session_finish ツールを呼ぶ', async () => await client.callTool({ name: 'session_finish', arguments: { pr_ref: 'acme/demo/7', reads: { pull_request: pullRequest } } }))
     thenStepSync('kind を pr-state にする', () => {

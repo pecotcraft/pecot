@@ -2,6 +2,8 @@
 """git のテストダブル。`install` が PATH の先頭に配置し、テストは git の実物を使用しない。
 
 GIT_DOUBLE_RESPONSES の JSON に引数の行があれば、その応答を返す。無ければ、ディレクトリに保存した状態で動く。
+GIT_DOUBLE_REMOTES の JSON は、origin の URL ごとに、リモートの状態を保存したディレクトリを指定する。
+GIT_DOUBLE_BEFORE_PUSH の JSON の配列の要素（パスと内容）は、push の直前に 1 つずつ、別の保管としてリモートに追加する。
 """
 
 from __future__ import annotations
@@ -103,10 +105,37 @@ def _canned(args: list[str]) -> int | None:
 def _history(cwd: Path, args: list[str]) -> int:
     state = _load(cwd)
     older, newer = args[2], args[3]
-    tip = state["main"][-1] if newer == "main" else newer
+    tip = state["main"][-1] if newer in ("main", "origin/main") else newer
     if older in state["outside"] or tip in state["outside"]:
         return 1
     return 0 if state["main"].index(older) <= state["main"].index(tip) else 1
+
+
+def _remote_of(origin: str) -> Path:
+    return Path(json.loads(os.environ.get("GIT_DOUBLE_REMOTES", "{}")).get(origin, origin))
+
+
+def _store_before_push(shared: dict) -> None:
+    pending = Path(os.environ.get("GIT_DOUBLE_BEFORE_PUSH", os.devnull))
+    entries = json.loads(pending.read_text(encoding="utf-8") or "[]")
+    if not entries:
+        return
+    files = {**shared["trees"][shared["commits"][shared["head"]]["tree"]], **entries[0]}
+    commit = _commit(shared, _add_tree(shared, files), [shared["head"]], "other")
+    shared["head"] = commit
+    pending.write_text(json.dumps(entries[1:]), encoding="utf-8")
+
+
+def _add_tree(shared: dict, files: dict[str, str]) -> str:
+    tree = hashlib.sha1(json.dumps(files, sort_keys=True).encode()).hexdigest()
+    shared["trees"][tree] = files
+    return tree
+
+
+def _commit(shared: dict, tree: str, parents: list[str], author: str) -> str:
+    commit = uuid.uuid4().hex + uuid.uuid4().hex[:8]
+    shared["commits"][commit] = {"tree": tree, "parents": parents, "author": author}
+    return commit
 
 
 def _clone(cwd: Path, args: list[str]) -> int:
@@ -121,7 +150,7 @@ def _clone(cwd: Path, args: list[str]) -> int:
         state["origin"] = args[3]
         _save(local, state)
         return 0
-    remote = Path(state["origin"])
+    remote = _remote_of(state["origin"])
     shared = _load(remote)
     if command == "fetch":
         if not shared["head"]:
@@ -141,19 +170,17 @@ def _clone(cwd: Path, args: list[str]) -> int:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(text, encoding="utf-8")
     elif command == "write-tree":
-        files = _work_files(cwd)
-        tree = hashlib.sha1(json.dumps(files, sort_keys=True).encode()).hexdigest()
-        shared["trees"][tree] = files
+        tree = _add_tree(shared, _work_files(cwd))
         _save(remote, shared)
         print(tree)
     elif command == "commit-tree":
-        commit = uuid.uuid4().hex + uuid.uuid4().hex[:8]
         parents = [args[i + 1] for i, arg in enumerate(args) if arg == "-p"]
-        author = os.environ.get("GIT_DOUBLE_AUTHOR", "")
-        shared["commits"][commit] = {"tree": args[1], "parents": parents, "author": author}
+        commit = _commit(shared, args[1], parents, os.environ.get("GIT_DOUBLE_AUTHOR", ""))
         _save(remote, shared)
         print(commit)
     elif command == "push":
+        _store_before_push(shared)
+        _save(remote, shared)
         lease = next(arg for arg in args if arg.startswith("--force-with-lease=")).rsplit(":", 1)[1]
         if shared["head"] != lease:
             return _fail(1, " ! [rejected] pages-store (stale info)")

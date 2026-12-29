@@ -144,10 +144,10 @@ export default defineConfig(
   {
     // GitHub の REST API を呼ぶ例外のツール（.claude/rules/pecot-workflow-tools.md の表）と、そのテスト
     files: [
-      'src/commands/app-create.ts', 'src/commands/pr-wait.ts', 'src/commands/pr-attachment.ts',
+      'src/commands/app-create.ts', 'src/commands/pr-wait.ts', 'src/commands/pr-attachment-ops.ts', 'src/commands/pr-attachment-render.ts', 'src/commands/pr-attachment-create.ts',
       'src/commands/tests/app-create.test.ts',
       'src/infra/tests/app-conversion.test.ts', 'src/infra/tests/repository-settings.test.ts', 'src/infra/tests/pr-status.test.ts', 'src/infra/tests/github-ops-run.test.ts',
-      'tests/interface/pr-wait.test.ts', 'tests/interface/pr-attachment.test.ts', 'tests/interface/pr-attachment-run.test.ts',
+      'tests/_helpers/attachment-case.ts', 'tests/interface/pr-wait.test.ts', 'tests/interface/pr-attachment-render.test.ts', 'tests/interface/pr-attachment-create.test.ts',
     ],
     rules: { 'no-restricted-imports': 'off' },
   },

@@ -1,7 +1,7 @@
 Feature: 外部インタフェース
 
   @req-pecot-tools-external-interface-001
-  Rule: pecot-tools は、MCP のクライアントに 24 個のツールを公開する
+  Rule: pecot-tools は、SSO のサインインのツールと、許可した AWS の操作のツールを、MCP のクライアントに公開する
 
     @system
     Scenario: サーバに接続すると、serverInfo にサーバ名と plugin.json の version を返す
@@ -14,13 +14,13 @@ Feature: 外部インタフェース
       Then 接続のエラーが報告されない
 
     @system
-    Scenario: tools/list は、24 個のツールを、aws_sso_login、aws_sso_login_status、許可した操作の順序で返す
+    Scenario: tools/list は、ツールを、aws_sso_login、aws_sso_login_status、許可した操作の順序で返す
       Given MCP のクライアントが、pecot-tools のサーバに接続している
       When クライアントが `tools/list` を呼び出す
         """
         tools/list
         """
-      Then ツール名が、`aws_sso_login`・`aws_sso_login_status`、許可した操作の 22 個の順に並ぶ
+      Then ツール名が、`aws_sso_login`・`aws_sso_login_status`、許可した操作の順に並ぶ
 
     @system
     Scenario: node_modules/.bin のシンボリックリンクから、別のディレクトリで起動しても応答する
@@ -39,7 +39,7 @@ Feature: 外部インタフェース
         pecot-tools-mcp mcp
         tools/list
         """
-      Then 24 個のツール名を返す
+      Then 公開しているすべてのツールの名前を返す
 
   @req-pecot-tools-external-interface-002
   Rule: pecot-tools は、新旧 2 つの protocolVersion のクライアントに応答する
@@ -53,7 +53,7 @@ Feature: 外部インタフェース
         {"name": "aws_sts_get_caller_identity", "arguments": {"region": "ap-northeast-1"}}
         """
       Then ネゴシエーションした版が 2026-07-28 になり、serverInfo の名前が `pecot-tools` で、版が plugin.json の版と一致する
-      Then `tools/list` が 24 個のツール名を返す
+      Then `tools/list` が、公開しているすべてのツールの名前を返す
       Then `aws_sts_get_caller_identity` の結果に isError が無く、Account を含む
 
     @system
@@ -253,9 +253,9 @@ Feature: 外部インタフェース
       Then isError が無く、structuredContent の Account が `123456789012` になる
 
     @system-integration
-    Scenario: 22 個のツールを、任意の入力も指定して呼び出すと、どれも awscli の構文エラーにならない
+    Scenario: awscli の操作を呼び出すすべてのツールを、任意の入力も指定して呼び出すと、どれも awscli の構文エラーにならない
       Given AWS の設定ファイルと環境変数のどちらにも、資格情報が無い
-      When 利用者のエージェントが、MCP のクライアントから、22 個のツールを次の入力で 1 行ずつ呼び出す
+      When 利用者のエージェントが、MCP のクライアントから、awscli の操作を呼び出すすべてのツールを次の入力で 1 行ずつ呼び出す
         """
         {"name": "aws_sts_get_caller_identity", "arguments": {"region": "ap-northeast-1"}}
         {"name": "aws_lambda_list_functions", "arguments": {"max_items": 1, "starting_token": "token-1", "region": "ap-northeast-1"}}
@@ -449,7 +449,7 @@ Feature: 外部インタフェース
       And 結果の kind が auth-invalid になる
 
     @system-integration
-    Scenario: エラーの形式が json のプロファイルでも、4 つのツールの無効なアクセスキーの失敗は auth-invalid になる
+    Scenario: エラーの形式が json のプロファイルでも、無効なアクセスキーの失敗は auth-invalid になる
       Given invalid のプロファイルに、AWS に存在しないアクセスキーとシークレット、リージョン、`cli_error_format = json` が設定されている
       When 利用者のエージェントが、MCP のクライアントから次の入力でツールを 1 行ずつ呼び出す
         """
@@ -500,9 +500,9 @@ Feature: 外部インタフェース
   Rule: pecot-tools は、指定したプロファイルの資格情報で、許可した AWS の操作を呼び出し、その結果をツールの出力の形（outputSchema）に合わせて返す
 
     @system-integration
-    Scenario: awscli の操作を呼ぶ 22 個のツールは、どれもエラー無く、出力の形に合う結果を返す
+    Scenario: awscli の操作を呼び出すすべてのツールは、エラー無く、出力の形に合う結果を返す
       Given pecot のプロファイルに、テスト用アカウントのテストの資源だけを操作できるロールの資格情報がある
-      When 利用者のエージェントが、MCP のクライアントから build した pecot-tools のサーバの 22 個のツールを、次の入力で 1 行ずつ呼ぶ
+      When 利用者のエージェントが、MCP のクライアントから build した pecot-tools のサーバの awscli の操作を呼び出すすべてのツールを、次の入力で 1 行ずつ呼ぶ
         """
         {"name": "aws_sts_get_caller_identity", "arguments": {}}
         {"name": "aws_lambda_list_functions", "arguments": {"max_items": 10}}
@@ -533,7 +533,7 @@ Feature: 外部インタフェース
   Rule: pecot-tools は、max_items で件数を制限した結果の続きのトークンを nextToken で返す
 
     @component-integration
-    Scenario: 続きのページがあると、max_items を指定できる 13 個のツールは、nextToken を返す
+    Scenario: 続きのページがあると、max_items を指定できるツールは、nextToken を返す
       Given awscli が、`NextToken` が `eyJuZXh0IjogMX0=` の JSON を出力する
       When 利用者のエージェントが、MCP のクライアントから、次の入力でツールを 1 行ずつ呼び出す
         """

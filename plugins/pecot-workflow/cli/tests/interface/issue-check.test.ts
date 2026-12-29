@@ -4,7 +4,7 @@ import { z } from 'zod'
 
 import { useIsolatedEnvironment } from '../../../../../libs/workflow-core/tests/_helpers/environment.js'
 import { givenStepSync, thenStep, whenStep } from '../_helpers/step.js'
-import { ISSUE_CHECK_TOOLS } from '../../src/commands/issue-check.js'
+import { tool } from '../../src/commands/issue-check.js'
 import { explains } from '../_helpers/explains.js'
 import { setUpProject } from '../_helpers/interface-case.js'
 import { callToolOnce } from '../_helpers/mcp-client.js'
@@ -86,7 +86,7 @@ function useProject(config: Readonly<Record<string, unknown>> = CONFIG, files: R
 }
 
 async function check(arguments_: Readonly<Record<string, unknown>>): Promise<ToolOutcome> {
-  return await callToolOnce(ISSUE_CHECK_TOOLS, 'issue_check', arguments_)
+  return await callToolOnce([tool], 'issue_check', arguments_)
 }
 
 async function createOne(issue: Readonly<Record<string, unknown>>, reads: Readonly<Record<string, unknown>> = CHILD_READS): Promise<ToolOutcome> {
