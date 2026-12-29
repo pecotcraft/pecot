@@ -32,6 +32,29 @@ Feature: 外部インタフェース
         """
       Then 終了コード 1 で終了し、タグの名前と commit が表示される
 
+    @system-integration
+    Scenario: 1 つのテストスイートの結果の commit が main に無いと、開発版のテストレポートを作成せずに失敗する
+      Given テストスイート `a:test` の結果の commit が、main から分岐したブランチにだけある
+      And テストスイート `b:test` の結果の commit が、main にある
+      When `test-report.yml` が、開発版のテストレポートを作成する
+        """
+        python3 $GENERATE --sources $SOURCES --output $REPORT
+        """
+      Then 終了コード 1 で終了する
+      And `a:test` の名前と commit だけが表示される
+      And テストレポートが作成されない
+
+    @system
+    Scenario: 2 つのテストスイートの結果の commit が main に無いと、2 つの名前と commit を表示して失敗する
+      Given テストスイート `a:test` と `b:test` の結果の commit が、どちらも main に無い
+      When `test-report.yml` が、開発版のテストレポートを作成する
+        """
+        python3 $GENERATE --sources $SOURCES --output $REPORT
+        """
+      Then 終了コード 1 で終了する
+      And `a:test` と `b:test` の名前と commit が表示される
+      And テストレポートが作成されない
+
   @req-ci-external-interface-002
   Rule: リリースのコミットの main への反映とドキュメントサイトの更新は、同時に追加されたほかの変更を上書きしない
 
@@ -61,6 +84,27 @@ Feature: 外部インタフェース
         {"workflow_run": {"path": ".github/workflows/pages-build.yml", "event": "push", "head_sha": "$C1"}}
         """
       Then 保管用のブランチに、PR #9 のプレビューと新しい開発版の両方がある
+
+    @system
+    Scenario: main への push が 2 回連続して「fetch first」で拒否されると、main を取得し直して、3 回目の push で反映する
+      Given main への 1 回目と 2 回目の push の直前に、origin の main に commit が 1 件ずつ追加され、push が「fetch first」で拒否される
+      And 3 回目の push の直前には、origin の main に commit が追加されない
+      When `release.yml` が、リリースのコミットを main に反映する
+        """
+        libs/ci/bin/release-land.sh $BASE release/run-1-1
+        """
+      Then push が拒否されるたびに、取得し直した main の先頭とリリースのコミットのマージのコミットが作成される
+      And 3 回目の push で、マージのコミットが main に反映される
+
+    @system
+    Scenario: push の直前に PR のプレビューが 2 回連続して追加されても、開発版と 2 つのプレビューをすべて保管する
+      Given `pages-deploy.yml` の 1 回目の push の直前に、PR #9 のプレビューが保管される
+      And `pages-deploy.yml` の 2 回目の push の直前に、PR #10 のプレビューが保管される
+      When `pages-deploy.yml` が、開発版の定義書を保管する
+        """
+        {"workflow_run": {"path": ".github/workflows/pages-build.yml", "event": "push", "head_sha": "$C1"}}
+        """
+      Then 保管用のブランチに、PR #9 と PR #10 のプレビューと、新しい開発版がある
 
   @req-ci-external-interface-003
   Rule: リリース版の定義書とテストレポートは、プラグインと pecot-actions ごとに、正式版の最新のバージョンのタグの commit から作成する
@@ -95,6 +139,15 @@ Feature: 外部インタフェース
         """
       Then `a` のテストスイートが、タグの commit の `report-lanes.json` のとおりになる
       And `b` が、テストレポートに含めないプラグインとして出力される
+
+    @system
+    Scenario: バージョンが 1.9.0 と 1.10.0 のタグがあると、1.10.0 のタグを選択する
+      Given プラグイン `a` に、タグ `a-v1.9.0` と `a-v1.10.0` がある
+      When `pages-build.yml` が、リリース版の定義書の内容を決定する
+        """
+        python3 libs/ci/src/pages_site/release_sources.py --root $ROOT --main main
+        """
+      Then `a` は `a-v1.10.0` の commit の内容になる
 
   @req-ci-external-interface-004
   Rule: ボードを同期する Lambda は、GitHub の webhook を受信すると、Tracker を更新するワークフローを起動する。脆弱性の alert のイベントでは、`security-alerts.yml` を起動する。Dependabot の PR のイベントと、`dependabot/` のブランチのワークフローの実行の完了のイベントでは、`dependabot-prs.yml` を起動する

@@ -1,10 +1,12 @@
+/* eslint-disable security/detect-non-literal-fs-filename -- パスは一時ディレクトリ */
 import assert from 'node:assert/strict'
+import { existsSync } from 'node:fs'
 import path from 'node:path'
 
 import { Given, Then, When } from '@cucumber/cucumber'
 
 import type { CiWorld } from './world.ts'
-import { commitFile, git, installGh, literal, record, runScript, writeExecutable, writeFile } from './world.ts'
+import { commitFile, git, installGh, literal, record, REPOSITORY, respondGit, runScript, writeExecutable, writeFile } from './world.ts'
 
 const REPO = 'owner/repo'
 const LANE = 'pecot-tools:test-mcp'
@@ -75,4 +77,85 @@ Then(literal('`pecot-tools:test-mcp` は、実行するテストスイートに�
 Then(literal('`pecot-tools:test-mcp` が、実行するテストスイートに含まれる'), function (this: CiWorld) {
   const job = { lane: LANE, slug: 'pecot-tools-test-mcp', results: RESULTS, commit: this.value('HEAD') }
   assert.deepEqual(output(this)['matrix'], [job])
+})
+
+// --- generate.py ---
+
+const SUITES = ['a:test', 'b:test']
+
+function suiteResults(lane: string): string {
+  return `${lane.slice(0, 1)}/test-results/test/allure-results`
+}
+
+// 2 つのテストスイートの結果と、結果の commit を記載した材料を作成する。generate.py の main() には、一時ディレクトリをリポジトリとして渡す
+function writeSuites(world: CiWorld, commits: readonly string[]): void {
+  const directory = root(world)
+  const lanes = path.join(directory, 'report-lanes.json')
+  writeFile(lanes, JSON.stringify(SUITES.map(lane => ({ project: lane.slice(0, 1), target: 'test', results: suiteResults(lane) }))))
+  for (const [index, lane] of SUITES.entries()) {
+    const results = path.join(directory, suiteResults(lane))
+    writeFile(path.join(results, `${String(index)}-result.json`), '{}')
+    writeFile(path.join(path.dirname(results), 'source.json'), JSON.stringify({ lane, commit: commits.at(index) }))
+  }
+  const sources = path.join(world.directory, 'report-sources.json')
+  writeFile(sources, JSON.stringify({ side: 'dev', runs: SUITES.map((lane, index) => ({ commit: commits.at(index), lanes: [lane] })), missing: [], latest: [] }))
+  const wrapper = path.join(world.directory, 'generate.py')
+  writeFile(wrapper, [
+    'import runpy, sys',
+    'from pathlib import Path',
+    `main = runpy.run_path(${JSON.stringify(path.join(REPOSITORY, 'libs/ci/src/test_report/generate.py'))})["main"]`,
+    `sys.exit(main(sys.argv, root=Path(${JSON.stringify(directory)}), lanes_path=Path(${JSON.stringify(lanes)})))`,
+    '',
+  ].join('\n'))
+  world.values.set('GENERATE', wrapper).set('SOURCES', sources).set('REPORT', path.join(world.directory, 'site'))
+}
+
+function notAncestor(world: CiWorld, lane: string): string {
+  return `  ${lane}: コミット ${world.value(lane)} が HEAD の祖先ではありません`
+}
+
+function reportedSuites(world: CiWorld): readonly string[] {
+  return world.last.stderr.split('\n').filter(line => line.startsWith(' '))
+}
+
+Given('テストスイート `a:test` の結果の commit が、main から分岐したブランチにだけある', function (this: CiWorld) {
+  const directory = root(this)
+  git(this.directory, ['init', '-q', '-b', 'main', directory])
+  this.values.set('b:test', commitFile(directory, 'main.txt', 'main', 'main'))
+  git(directory, ['switch', '-q', '-c', 'topic'])
+  this.values.set('a:test', commitFile(directory, 'topic.txt', 'topic', 'topic'))
+  git(directory, ['switch', '-q', 'main'])
+})
+
+Given('テストスイート `b:test` の結果の commit が、main にある', function (this: CiWorld) {
+  assert.equal(git(root(this), ['rev-parse', 'main']), this.value('b:test'))
+  writeSuites(this, SUITES.map(lane => this.value(lane)))
+})
+
+Given('テストスイート `a:test` と `b:test` の結果の commit が、どちらも main に無い', function (this: CiWorld) {
+  const commits = SUITES.map(lane => lane.slice(0, 1).repeat(40))
+  for (const [index, lane] of SUITES.entries()) this.values.set(lane, commits.at(index) ?? '')
+  writeSuites(this, commits)
+  respondGit(this, Object.fromEntries(commits.map(commit => [`merge-base --is-ancestor ${commit} HEAD`, [{ status: 1 }]])))
+})
+
+When(literal('`test-report.yml` が、開発版のテストレポートを作成する'), function (this: CiWorld, command: string) {
+  const [program = '', ...arguments_] = this.fill(command).trim().split(' ')
+  this.run(program, arguments_, this.directory)
+})
+
+Then('終了コード 1 で終了する', function (this: CiWorld) {
+  assert.equal(this.last.status, 1, this.last.stdout + this.last.stderr)
+})
+
+Then('`a:test` の名前と commit だけが表示される', function (this: CiWorld) {
+  assert.deepEqual(reportedSuites(this), [notAncestor(this, 'a:test')])
+})
+
+Then('`a:test` と `b:test` の名前と commit が表示される', function (this: CiWorld) {
+  assert.deepEqual(reportedSuites(this), SUITES.map(lane => notAncestor(this, lane)))
+})
+
+Then('テストレポートが作成されない', function (this: CiWorld) {
+  assert.equal(existsSync(this.value('REPORT')), false)
 })

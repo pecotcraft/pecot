@@ -1,6 +1,6 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- パスは一時ディレクトリと、このリポの中の決まった場所 */
 import { execFileSync, spawnSync } from 'node:child_process'
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import process from 'node:process'
@@ -126,6 +126,37 @@ export function installGh(world: CiWorld, responses: Readonly<Record<string, unk
   world.environment['GH_TOKEN'] = 'token'
   writeFile(path.join(directory, 'api.json'), JSON.stringify(responses))
   return directory
+}
+
+// 参照を commit に解決する、git の引数の接尾辞
+export const PEELED = '^{commit}'
+
+export interface GitResponse {
+  readonly stdout?: string
+  readonly stderr?: string
+  readonly status?: number
+}
+
+// git のテストダブルを PATH の先頭に置き、引数の行ごとの応答を追加する。同じ引数の行には、呼び出しの回数の順に応答する
+export function respondGit(world: CiWorld, responses: Readonly<Record<string, readonly GitResponse[]>>): void {
+  const directory = world.subdirectory('git')
+  const bin = path.join(world.directory, 'git-bin')
+  const file = path.join(directory, 'responses.json')
+  if (!existsSync(bin)) {
+    mkdirSync(bin)
+    symlinkSync(path.join(DOUBLES, 'git.mjs'), path.join(bin, 'git'))
+    world.prependPath(bin)
+    world.environment['GIT_DOUBLE'] = directory
+    writeFile(file, '{}')
+    writeFile(path.join(directory, 'calls.log'), '')
+  }
+  const added = record(JSON.parse(readFileSync(file, 'utf8')))
+  writeFile(file, JSON.stringify({ ...added, ...responses }))
+}
+
+// git のテストダブルが受けた、引数の行の一覧
+export function gitCalls(world: CiWorld): readonly string[] {
+  return readFileSync(path.join(world.directory, 'git/calls.log'), 'utf8').split('\n').filter(line => line !== '')
 }
 
 // doc string のコマンドを、このリポのスクリプトのパスに直して実行する

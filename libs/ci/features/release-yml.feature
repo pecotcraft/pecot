@@ -33,6 +33,17 @@ Feature: release.yml
       Then リリースのコミットを作成しなかったことが表示される
       And origin の main が変わらず、一時ブランチが削除される
 
+    @system
+    Scenario: リリースの実行中に main へ commit が追加されていないと、マージのコミットを作成せずに、リリースのコミットを main に反映する
+      Given origin の main の先頭が、リリースの起点の commit のままになっている
+      When `release.yml` が、リリースのコミットを main に反映する
+        """
+        libs/ci/bin/release-land.sh $BASE release/run-1-1
+        """
+      Then リリースのコミットが、マージのコミットを作成せずに main へ push される
+      And 同じ push で、一時ブランチが削除される
+      And 反映した commit の SHA と `fast-forward` が表示される
+
   @req-release-yml-002
   Rule: release.yml の dry-run は、リリースの計画だけを作成し、main を変更しない
 
@@ -97,6 +108,17 @@ Feature: release.yml
         {"dry-run": false, "sha": "$BASE"}
         """
       Then 終了コード 1 で終了し、origin の main が変わらない
+
+    @system
+    Scenario: main への push の権限が不足していると、push を再試行せずに終了コード 1 で終了する
+      Given GitHub が、main への push を、権限の不足による 403 のエラーで拒否する
+      When `release.yml` が、リリースのコミットを main に反映する
+        """
+        libs/ci/bin/release-land.sh $BASE release/run-1-1
+        """
+      Then push が 1 回だけ実行され、終了コード 1 で終了する
+      And GitHub のエラーが表示される
+      And 一時ブランチを削除する push が、再実行されない
 
   @req-release-yml-004
   Rule: release.yml の dry-run は、再実行の残った @eval のシナリオを単位ごとに分けて job summary へ出し、リリースは止めない

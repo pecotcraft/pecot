@@ -33,3 +33,15 @@ Feature: plugin-validate
         """
       Then plugin-validate が 0 以外の終了コードで終了する
       And `claude` コマンドの無いことが表示される
+
+    @system
+    Scenario: 最初のプラグインとマーケットプレイスの検証が失敗すると、残りの対象も検証し、失敗した 2 つの検証の結果だけを表示して commit を中止する
+      Given `claude plugin validate --strict` が、`plugins/pecot-workflow` とマーケットプレイスの定義の検証で失敗する
+      And ほかの 3 つのプラグインの定義の検証は成功する
+      When 開発者が、プラグインの `SKILL.md` を変更して commit する
+        """
+        .githooks/pre-commit/plugin-validate.sh
+        """
+      Then 4 つのプラグインとマーケットプレイスの定義が、すべて検証される
+      And 失敗した 2 つの検証の結果だけが表示される
+      And plugin-validate が終了コード 1 で終了する

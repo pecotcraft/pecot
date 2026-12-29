@@ -7,7 +7,7 @@ import path from 'node:path'
 import { Given, Then, When } from '@cucumber/cucumber'
 
 import type { CiWorld } from './world.ts'
-import { commitFile, DOUBLES, git, doesGitSucceed, literal, record, REPOSITORY, runScript, text, workflowStep, writeExecutable, writeFile } from './world.ts'
+import { commitFile, DOUBLES, git, doesGitSucceed, gitCalls, literal, record, REPOSITORY, respondGit, runScript, text, workflowStep, writeExecutable, writeFile } from './world.ts'
 
 function source(world: CiWorld): string {
   return path.join(world.directory, 'source')
@@ -61,6 +61,26 @@ Given('リポジトリに、remote の `origin` が無い', function (this: CiWo
   placeScript(clone(this))
 })
 
+const EXCLUDE = '^refs/heads/pages-store'
+const TRACKING = 'refs/remotes/origin/pages-store'
+
+Given('clone の `remote.origin.fetch` に、`pages-store` を除外する設定が無い', function (this: CiWorld) {
+  const repository = clone(this)
+  placeScript(repository)
+  respondGit(this, {
+    [`-C ${repository} remote get-url origin`]: [{ stdout: 'https://github.com/acme-labs/example-repo.git\n' }],
+    [`-C ${repository} config --get --fixed-value remote.origin.fetch ${EXCLUDE}`]: [{ status: 1 }],
+    [`-C ${repository} config --add remote.origin.fetch ${EXCLUDE}`]: [{}],
+  })
+})
+
+Given(literal('clone に、`refs/remotes/origin/pages-store` がある'), function (this: CiWorld) {
+  respondGit(this, {
+    [`-C ${clone(this)} show-ref --verify --quiet ${TRACKING}`]: [{}],
+    [`-C ${clone(this)} update-ref -d ${TRACKING}`]: [{}],
+  })
+})
+
 When('開発コンテナが 2 回起動し、その後に開発者が `git fetch --prune` を実行する', function (this: CiWorld, commands: string) {
   start(this, commands)
 })
@@ -78,6 +98,14 @@ Then('`refs\\/remotes\\/origin\\/pages-store` が無い', function (this: CiWorl
 
 Then('`origin\\/main` が、origin の main の新しい commit になる', function (this: CiWorld) {
   assert.equal(git(clone(this), ['rev-parse', 'origin/main']), git(source(this), ['rev-parse', 'main']))
+})
+
+Then(literal('`remote.origin.fetch` に `^refs/heads/pages-store` が追加される'), function (this: CiWorld) {
+  assert.deepEqual(gitCalls(this).filter(line => line.includes(' config --add ')), [`-C ${clone(this)} config --add remote.origin.fetch ${EXCLUDE}`])
+})
+
+Then(literal('`refs/remotes/origin/pages-store` が削除される'), function (this: CiWorld) {
+  assert.deepEqual(gitCalls(this).filter(line => line.includes(' update-ref ')), [`-C ${clone(this)} update-ref -d ${TRACKING}`])
 })
 
 Then('終了コード 0 で終了し、`remote` の設定が追加されない', function (this: CiWorld) {

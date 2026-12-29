@@ -60,6 +60,29 @@ Feature: 移行
       Then 失敗として終了し、npm パッケージのバージョンがタグと異なることが表示される
       And npm に、`@pecot/tools-mcp` の 1.2.3 が公開されない
 
+    @system
+    Scenario: タグ `pecot-tools-v1.2.3` の Release があると、作成した npm パッケージを添付し、同じタグで `publish-npm.yml` を起動する
+      Given GitHub に、タグ `pecot-tools-v1.2.3` の Release がある
+      And `npm pack` が、`pecot-tools-mcp-1.2.3.tgz` を作成する
+      When `release.yml` が、pecot-tools の npm パッケージを Release に添付する
+        """
+        libs/ci/bin/attach-mcp-tgz.sh --dist=dist --tag=pecot-tools-v1.2.3 --package=@pecot/tools-mcp --version=1.2.3 --repo-root=.
+        """
+      Then Release に `pecot-tools-mcp-1.2.3.tgz` が添付される
+      And タグ `pecot-tools-v1.2.3` を指定して、`publish-npm.yml` が起動される
+
+    @system
+    Scenario: `npm pack` が npm パッケージのファイルを作成しないと、Release へ添付せずに失敗する
+      Given `npm pack` が正常終了する
+      And `pecot-tools-mcp-1.2.3.tgz` は作成されない
+      When `release.yml` が、pecot-tools の npm パッケージを Release に添付する
+        """
+        libs/ci/bin/attach-mcp-tgz.sh --dist=dist --tag=pecot-tools-v1.2.3 --package=@pecot/tools-mcp --version=1.2.3 --repo-root=.
+        """
+      Then 終了コード 1 で終了する
+      And 「npm pack が tgz を作りませんでした」が表示される
+      And Release に npm パッケージが添付されず、`publish-npm.yml` も起動されない
+
   @req-ci-migration-002
   Rule: リリースの処理は、git にコミットしていない変更を含む npm パッケージを公開しない
 
