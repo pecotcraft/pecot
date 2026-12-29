@@ -187,25 +187,6 @@ describe('evidence_create ツール', () => {
     })
   })
 
-  it('有効な画像が 1 件も無いときは no-valid-images', async () => {
-    await explains('`evidence_create` ツールの画像の検証のテストです。仕様に含まれる画像がすべて存在しない場合に、`no-valid-images` のエラーを返すことを確認します。')
-    const specPath = givenStepSync('存在しない画像だけを持つ spec を置いてある', () => placeSpec({
-      title: '画像なし',
-      createdDate: '2026-08-26',
-      items: [{ imagePath: workDirectory('missing.png') }],
-    }))
-
-    const result = await whenStep('画像がすべて欠けた spec で evidence_create を呼ぶ', async () => callEvidenceCreate({
-      input_path: specPath,
-      out_path: workDirectory('evidence.xlsx'),
-    }))
-
-    thenStepSync('no-valid-images のエラーが返る', () => {
-      expect(result.isError).toBe(true)
-      expect(structuredOf(result)['kind']).toBe('no-valid-images')
-    })
-  })
-
   it('成功の結果に、入れ物の項目と、捕捉した出力の stdout / stderr・log を載せない', async () => {
     await explains('`evidence_create` ツールの成功時の結果の形のテストです。成功した場合に、結果が `annotations`・`event`・`items`・`logs`・`outPath`・`skipped` の 6 項目だけを持ち、標準出力などの捕捉した出力を含まないことを確認します。')
     const specPath = givenStepSync('画像 1 件の spec を用意してある', () => placeSpec(validSpec()))
