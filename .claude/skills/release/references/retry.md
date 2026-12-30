@@ -31,10 +31,10 @@ push の前なので、タグと commit は残らない。原因で分ける。
 
 `pecot-visual`・`pecot-tools`・`pecot-workflow` のタグのうち、npm への公開が完了していないタグごとに、次の手順を実行する。npm に公開するプラグインは、この 3 つだけとする。
 
-1. タグの Release と、Release に添付されたファイルの名前を確認する
+1. タグの Release と、Release に添付された tgz の名前を確認する
 
    ```bash
-   gh api repos/pecotcraft/pecot/releases/tags/<tag> --jq '.assets[].name'
+   gh api repos/pecotcraft/pecot/releases/tags/<tag> --jq '.assets[].name | select(endswith(".tgz"))'
    ```
 
 2. 結果に応じて、次の表のとおりに対応する。ワークフローは、公式の MCP の `actions_run_trigger` の `run_workflow` で起動する
@@ -42,7 +42,7 @@ push の前なので、タグと commit は残らない。原因で分ける。
    | 結果 | 対応 |
    |:---|:---|
    | tgz の名前が表示される | `workflow_id: "publish-npm.yml"`・`ref: "<tag>"`・`inputs: {"tag": "<tag>"}` で起動する |
-   | tgz の名前が表示されない | `workflow_id: "attach-mcp-tgz.yml"`・`ref: "main"`・`inputs: {"tag": "<tag>"}` で起動する |
+   | 何も表示されない | `workflow_id: "attach-mcp-tgz.yml"`・`ref: "main"`・`inputs: {"tag": "<tag>"}` で起動する |
    | 404 で失敗する | 下の「Release を作ってもらう」に従う |
 
 3. ワークフローの run の完了を待つ。`attach-mcp-tgz.yml` の run が失敗したときは、下の「`attach-mcp-tgz.yml` の失敗」に従う
