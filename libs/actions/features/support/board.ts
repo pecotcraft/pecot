@@ -4,7 +4,7 @@
 import type { World } from '@cucumber/cucumber'
 import { z } from 'zod'
 
-import type { RecordedRequest, ResponseRule } from '../../../workflow-core/tests/_helpers/fake-github/server.js'
+import type { RecordedRequest, ResponseRule, ResponseSpec } from '../../../workflow-core/tests/_helpers/fake-github/server.js'
 import { prerequisitesRule } from '../../../workflow-core/tests/_helpers/prerequisites.js'
 import type { IssueSpec, PullRequestSpec } from '../../../workflow-core/tests/_helpers/prerequisites.js'
 import { graphqlRule, restRule } from '../../tests/_helpers/github-rules.js'
@@ -17,6 +17,7 @@ const PROJECTS = '.pecot/config/projects'
 const ANY_TIMES = Number.MAX_SAFE_INTEGER
 const COLUMNS = new Map([['Backlog', 'backlog'], ['Blocked', 'blocked'], ['Pending', 'pending'], ['Ready', 'ready'], ['Active', 'active'], ['In Review', 'in_review'], ['Archived', 'archived']])
 const STATUSES = new Map([['Todo', 'todo'], ['In Progress', 'in_progress'], ['Done', 'done'], ['Needs Attention', 'needs_attention']])
+const DELETION = 'DeleteProjectItem'
 const WRITE = z.object({ projectId: z.string(), itemId: z.string(), optionId: z.string().optional() })
 
 /**
@@ -31,7 +32,7 @@ export interface IssueFacts {
 export interface Card {
   readonly id: string
   readonly number: number
-  readonly repository: string
+  repository: string
   readonly kind: 'issue' | 'pull-request'
   readonly title: string
   readonly issueType: string
@@ -50,6 +51,27 @@ export interface Board {
   readonly projectId: string
   readonly number: number
   cards: Card[]
+}
+
+/**
+GitHub が返すエラー。disconnect は、応答せずに接続を切断する
+*/
+export type Failure = 'bad-gateway' | 'disconnect' | 'forbidden' | 'something-went-wrong'
+
+/**
+GitHub がエラーを返す要求
+*/
+export interface Rejection {
+  readonly operation: string
+  /**
+  カードの ID。無ければ、operation のすべての要求
+  */
+  readonly itemId?: string
+  readonly failure: Failure
+  /**
+  エラーを返す回数。無ければ、すべての要求にエラーを返す
+  */
+  readonly times?: number
 }
 
 /**
@@ -84,10 +106,11 @@ export interface BoardScenario {
   active: string | undefined
   repositories: { readonly name: string, developBranch: string | undefined }[]
   readonly facts: Map<number, IssueFacts>
+  readonly rejected: Rejection[]
   /**
-  GitHub がエラーを返す要求
+  board-sync の action がカードの一覧を取得した後に、別の同期が削除するカードの ID
   */
-  readonly rejected: { readonly operation: string, readonly itemId?: string }[]
+  deletedByOther: string | undefined
   /**
   利用者のワークフローで、board-sync の action に指定する with
   */
@@ -114,6 +137,7 @@ export function boardScenarioOf(world: World): BoardScenario {
     repositories: [{ name: 'demo', developBranch: 'main' }],
     facts: new Map(),
     rejected: [],
+    deletedByOther: undefined,
     with: {},
     earlierRuns: 0,
     run: undefined,
@@ -225,8 +249,22 @@ function listedItem(card: Card, state: string): unknown {
   }
 }
 
-function rejection(operation: string, variables: unknown): ResponseRule {
-  return { match: { operation, variables }, respond: { status: 500, body: { message: 'Server Error' } }, times: ANY_TIMES }
+const FAILURES: ReadonlyMap<Failure, ResponseSpec> = new Map<Failure, ResponseSpec>([
+  ['bad-gateway', { status: 502, text: '<html><body>502 Bad Gateway</body></html>', headers: { 'content-type': 'text/html' } }],
+  ['disconnect', { status: 0, disconnect: true }],
+  ['forbidden', { status: 200, body: { data: null, errors: [{ type: 'FORBIDDEN', message: 'Resource not accessible by integration' }] } }],
+  ['something-went-wrong', { status: 200, body: { data: null, errors: [{ message: 'Something went wrong while executing your query. Please include `0000:0000:0000` when reporting this issue.' }] } }],
+])
+
+// テスト環境のボードで、削除済みのカードを削除したときの応答と同じ形
+function notFound(itemId: string): ResponseSpec {
+  return { status: 200, body: { data: { deleteProjectV2Item: null }, errors: [{ type: 'NOT_FOUND', path: ['deleteProjectV2Item'], message: `Could not resolve to a node with the global id of '${itemId}'.` }] } }
+}
+
+function rejectionRules(scenario: BoardScenario): ResponseRule[] {
+  const { deletedByOther } = scenario
+  const rejections = scenario.rejected.map(({ operation, itemId, failure, times = ANY_TIMES }) => ({ match: { operation, variables: itemId === undefined ? {} : { itemId } }, respond: FAILURES.get(failure) ?? { status: 500 }, times }))
+  return deletedByOther === undefined ? rejections : [...rejections, { match: { operation: DELETION, variables: { itemId: deletedByOther } }, respond: notFound(deletedByOther), times: ANY_TIMES }]
 }
 
 function lenient(rule: ResponseRule): ResponseRule {
@@ -236,7 +274,7 @@ function lenient(rule: ResponseRule): ResponseRule {
 function cardRules(scenario: BoardScenario, board: Board, card: Card): ResponseRule[] {
   const { projectId } = board
   const write = graphqlRule('UpdateProjectItemField', { updateProjectV2ItemFieldValue: { projectV2Item: { id: card.id } } }, { projectId, itemId: card.id })
-  const deletion = graphqlRule('DeleteProjectItem', { deleteProjectV2Item: { deletedItemId: card.id } }, { projectId, itemId: card.id })
+  const deletion = graphqlRule(DELETION, { deleteProjectV2Item: { deletedItemId: card.id } }, { projectId, itemId: card.id })
   const blockedBy = card.blockedBy.map(number => issueSpec(scenario, number))
   const read = prerequisitesRule({ ...issueSpec(scenario, card.number, card.repository), title: card.title, issueType: card.issueType, subIssues: card.subIssues, ...(card.status !== undefined && { label: card.status }), blockedBy })
   return [write, deletion, read].map(rule => lenient(rule))
@@ -246,14 +284,13 @@ function cardRules(scenario: BoardScenario, board: Board, card: Card): ResponseR
 ボードの今の状態を返す、GitHub サーバのテストダブルの応答
 */
 export function boardRules(scenario: BoardScenario): readonly ResponseRule[] {
-  const rejections = scenario.rejected.map(({ operation, itemId }) => rejection(operation, itemId === undefined ? {} : { itemId }))
   const rateLimit = lenient(restRule('GET', '/rate_limit', 200, { resources: { graphql: { limit: 5000, used: 100, remaining: 4900, reset: 1_800_000_000 } } }))
   const boards = scenario.boards.flatMap((board) => {
     const nodes = board.cards.map(card => listedItem(card, factsOf(scenario, card.number).state))
     const list = graphqlRule('ListProjectItems', { node: { items: { nodes, pageInfo: { hasNextPage: false, endCursor: null } } } }, { projectId: board.projectId })
     return [lenient(list), ...board.cards.flatMap(card => cardRules(scenario, board, card))]
   })
-  return [...rejections, rateLimit, ...boards]
+  return [...rejectionRules(scenario), rateLimit, ...boards]
 }
 
 function nameOf(names: ReadonlyMap<string, string>, options: Readonly<Record<string, string>>, optionId: string): string | undefined {
@@ -261,14 +298,24 @@ function nameOf(names: ReadonlyMap<string, string>, options: Readonly<Record<str
   return [...names].find(([, each]) => each === key)?.[0]
 }
 
-function isRejected(scenario: BoardScenario, operation: string, itemId: string): boolean {
-  return scenario.rejected.some(each => each.operation === operation && (each.itemId === undefined || each.itemId === itemId))
+type RejectionJudge = (operation: string, itemId: string) => boolean
+
+// サーバのテストダブルと同じ順に回数を数え、受信した要求にエラーを返したかを判定する
+function createRejectionJudge(scenario: BoardScenario): RejectionJudge {
+  const remaining = scenario.rejected.map(each => ({ ...each, left: each.times ?? ANY_TIMES }))
+  return (operation, itemId) => {
+    if (operation === DELETION && itemId === scenario.deletedByOther) return true
+    const found = remaining.find(each => each.left > 0 && each.operation === operation && (each.itemId === undefined || each.itemId === itemId))
+    if (found === undefined) return false
+    found.left -= 1
+    return true
+  }
 }
 
-function changeOf(scenario: BoardScenario, request: RecordedRequest): BoardChange | undefined {
-  if (request.type !== 'graphql' || (request.operation !== 'UpdateProjectItemField' && request.operation !== 'DeleteProjectItem')) return undefined
+function changeOf(isRejected: RejectionJudge, request: RecordedRequest): BoardChange | undefined {
+  if (request.type !== 'graphql' || (request.operation !== 'UpdateProjectItemField' && request.operation !== DELETION)) return undefined
   const { projectId, itemId, optionId } = WRITE.parse(request.variables)
-  const target = { projectId, itemId, isRejected: isRejected(scenario, request.operation, itemId) }
+  const target = { projectId, itemId, isRejected: isRejected(request.operation, itemId) }
   if (optionId === undefined) return { ...target, value: undefined, kind: 'deletion' }
   const column = nameOf(COLUMNS, FIELDS.workflow.options, optionId)
   return column === undefined ? { ...target, value: nameOf(STATUSES, FIELDS.status.options, optionId), kind: 'status' } : { ...target, value: column, kind: 'column' }
@@ -296,14 +343,16 @@ function apply(scenario: BoardScenario, change: BoardChange): void {
 }
 
 function isOtherWrite(request: RecordedRequest): boolean {
-  return request.type === 'rest' ? request.method !== 'GET' : !['ListProjectItems', 'GetIssuePrerequisites', 'UpdateProjectItemField', 'DeleteProjectItem'].includes(request.operation)
+  return request.type === 'rest' ? request.method !== 'GET' : !['ListProjectItems', 'GetIssuePrerequisites', 'UpdateProjectItemField', DELETION].includes(request.operation)
 }
 
 /**
 1 回の実行の要求から、ボードの状態を更新し、Then が読む結果を記録する
 */
 export function recordBoardRun(scenario: BoardScenario, requests: readonly RecordedRequest[], outcome: string, log: string): void {
-  const changes = requests.flatMap(request => changeOf(scenario, request) ?? [])
+  const isRejected = createRejectionJudge(scenario)
+  const changes = requests.flatMap(request => changeOf(isRejected, request) ?? [])
+  for (const board of scenario.boards) board.cards = board.cards.filter(card => card.id !== scenario.deletedByOther)
   for (const change of changes) apply(scenario, change)
   scenario.run = { outcome, log, changes, others: requests.filter(request => isOtherWrite(request)) }
 }
