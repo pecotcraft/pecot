@@ -11,7 +11,7 @@ import { After, BeforeStep, Given, Then } from '@cucumber/cucumber'
 import { parse } from 'yaml'
 
 import type { AssertWorld } from '../cucumber/assert/world.js'
-import { unmetMergeConditions } from '../domain/merge-runs.js'
+import { unmetMergeConditions, unmetOpenConditions } from '../domain/merge-runs.js'
 import type { CreatedItem } from '../domain/stream.js'
 import { failedStepLogs, jobLog, jobsOfRun, withoutRunnerCommands } from '../infra/run-logs.js'
 import { closeCreated } from '../infra/sandbox-snapshot.js'
@@ -624,17 +624,31 @@ Given('テスト環境のリポに変数 {word} がある', function (this: Asse
   if (value === '') throw new Error(`テスト環境のリポの変数 ${name} が空です`)
 })
 
-Given('テスト環境のボードに前提の Issue と、それを待つ Blocked の Issue がある', async function (this: AssertWorld) {
-  const target = sandboxOf(this)
-  const prerequisite = await createIssue(this, '前提の Issue', 'シナリオのテストの前提の Issue です。')
-  const waiting = await createIssue(this, '前提を待つ Issue', `#${String(prerequisite)} を待つ、シナリオのテストの Issue です。`)
-  await callGithub(this, 'issue_dependency_write', { method: 'add', type: 'blocked_by', owner: target.owner, repo: repositoryName(target), issue_number: waiting, related_issue_number: prerequisite })
+// 前提の Issue と、前提を待つ Blocked の Issue を作成し、ボードに追加する。waitingBody は、待つ Issue の本文を前提の番号から作成する
+async function createWaitingIssues(world: AssertWorld, waitingBody: (prerequisite: number) => string): Promise<void> {
+  const target = sandboxOf(world)
+  const prerequisite = await createIssue(world, '前提の Issue', 'シナリオのテストの前提の Issue です。')
+  const waiting = await createIssue(world, '前提を待つ Issue', waitingBody(prerequisite))
+  await callGithub(world, 'issue_dependency_write', { method: 'add', type: 'blocked_by', owner: target.owner, repo: repositoryName(target), issue_number: waiting, related_issue_number: prerequisite })
   for (const number of [prerequisite, waiting]) {
-    await callGithub(this, 'projects_write', { method: 'add_project_item', owner: target.owner, owner_type: 'org', project_number: target.projectNumber, item_owner: target.owner, item_repo: repositoryName(target), item_type: 'issue', issue_number: number })
+    await callGithub(world, 'projects_write', { method: 'add_project_item', owner: target.owner, owner_type: 'org', project_number: target.projectNumber, item_owner: target.owner, item_repo: repositoryName(target), item_type: 'issue', issue_number: number })
   }
-  await callGithub(this, 'projects_write', { method: 'update_project_item', owner: target.owner, owner_type: 'org', project_number: target.projectNumber, item_owner: target.owner, item_repo: repositoryName(target), issue_number: waiting, updated_field: { name: 'pecot-status', value: 'Blocked' } })
-  remember(this, 'prerequisite', 'CUJ_PREREQUISITE', prerequisite)
-  remember(this, 'waiting', 'CUJ_WAITING', waiting)
+  await callGithub(world, 'projects_write', { method: 'update_project_item', owner: target.owner, owner_type: 'org', project_number: target.projectNumber, item_owner: target.owner, item_repo: repositoryName(target), issue_number: waiting, updated_field: { name: 'pecot-status', value: 'Blocked' } })
+  remember(world, 'prerequisite', 'CUJ_PREREQUISITE', prerequisite)
+  remember(world, 'waiting', 'CUJ_WAITING', waiting)
+}
+
+function waitingText(prerequisite: number): string {
+  return `#${String(prerequisite)} を待つ、シナリオのテストの Issue です。`
+}
+
+Given('テスト環境のボードに前提の Issue と、それを待つ Blocked の Issue がある', async function (this: AssertWorld) {
+  await createWaitingIssues(this, waitingText)
+})
+
+// 本文に `## Waits for merge` の節がある Issue は、前提の PR が開いている間は Ready に移動しない
+Given('テスト環境のボードに前提の Issue と、前提の PR のマージを待つ Blocked の Issue がある', async function (this: AssertWorld) {
+  await createWaitingIssues(this, prerequisite => `${waitingText(prerequisite)}\n\n## Waits for merge\n\n- #${String(prerequisite)}: シナリオのテストで、前提の PR のマージを待つため`)
 })
 
 async function createClosingPull(world: AssertWorld): Promise<number> {
@@ -647,29 +661,52 @@ async function createClosingPull(world: AssertWorld): Promise<number> {
   return pull
 }
 
-// 待っていた Issue は PR の作成の時点で Ready に移動するので、列の移動だけでは、マージで開始した実行の完了を確認できない。
-// 完了の前に手動で起動すると、同じ concurrency の group に後から加わる実行が、手動の実行を取り消す
-async function waitMergeRuns(world: AssertWorld, name: string, pull: number, deadline: number): Promise<void> {
+interface PullRunsWait {
+  readonly pull: number
+  readonly events: readonly string[]
+  readonly startedBy: string
+  readonly deadline: number
+  readonly unmet: (runs: readonly WorkflowRun[], mergedAt: string | undefined) => readonly string[]
+}
+
+// PR の作成以後の実行の一覧を、満たしていない条件が無くなるまで繰り返し取得する
+async function waitPullRuns(world: AssertWorld, name: string, wait: PullRunsWait): Promise<void> {
   const target = sandboxOf(world)
   for (;;) {
-    const found = ghJson(['api', `repos/${target.repo}/pulls/${String(pull)}`])
+    const found = ghJson(['api', `repos/${target.repo}/pulls/${String(wait.pull)}`])
     const mergedAt = valueAt(found, 'merged_at')
     const createdAt = Date.parse(textOf(valueAt(found, 'created_at')))
-    const runs = ['pull_request', 'issues'].flatMap(event => listRuns(target.repo, `${name}.yml`, event, createdAt)).filter(run => run.displayTitle.includes(target.titlePrefix))
-    const unmet = unmetMergeConditions(runs, typeof mergedAt === 'string' ? mergedAt : undefined)
+    const runs = wait.events.flatMap(event => listRuns(target.repo, `${name}.yml`, event, createdAt)).filter(run => run.displayTitle.includes(target.titlePrefix))
+    const unmet = wait.unmet(runs, typeof mergedAt === 'string' ? mergedAt : undefined)
     if (unmet.length === 0) {
-      world.attach(describeRuns(runs), { mediaType: 'text/plain', fileName: `PR の作成とマージで開始した ${name}.yml の実行` })
+      world.attach(describeRuns(runs), { mediaType: 'text/plain', fileName: `PR の${wait.startedBy}で開始した ${name}.yml の実行` })
       return
     }
-    if (Date.now() >= deadline) {
-      throw new Error(`PR #${String(pull)} のマージで開始した ${name}.yml の実行が、${String(RUN_MINUTES)} 分のうちに終わりません: ${unmet.join('、')}。実行: ${describeRuns(runs)}`)
+    if (Date.now() >= wait.deadline) {
+      throw new Error(`PR #${String(wait.pull)} の${wait.startedBy}で開始した ${name}.yml の実行が、${String(RUN_MINUTES)} 分のうちに終わりません: ${unmet.join('、')}。実行: ${describeRuns(runs)}`)
     }
     await sleep(POLL)
   }
 }
 
+// 待っていた Issue は PR の作成の時点で Ready に移動するので、列の移動だけでは、マージで開始した実行の完了を確認できない。
+// 完了の前に手動で起動すると、同じ concurrency の group に後から加わる実行が、手動の実行を取り消す
+async function waitMergeRuns(world: AssertWorld, name: string, pull: number, deadline: number): Promise<void> {
+  await waitPullRuns(world, name, { pull, events: ['pull_request', 'issues'], startedBy: '作成とマージ', deadline, unmet: unmetMergeConditions })
+}
+
 Given('前提の Issue を閉じる PR がある', async function (this: AssertWorld) {
   await createClosingPull(this)
+})
+
+Given('PR の作成で開始した {word}.yml の実行が完了している', { timeout: 60 * MINUTE }, async function (this: AssertWorld, name: string) {
+  await waitPullRuns(this, name, { pull: numberOf(this, 'pr'), events: ['pull_request'], startedBy: '作成', deadline: Date.now() + RUN_MINUTES * MINUTE, unmet: unmetOpenConditions })
+})
+
+Given('待っていた Issue が Blocked の列に残っている', async function (this: AssertWorld) {
+  const fields = await waitingFields(this, ['pecot-status'])
+  const status = fields.get('pecot-status') ?? ''
+  if (status !== 'Blocked') throw new Error(`待っていた Issue #${String(numberOf(this, 'waiting'))} が、PR のマージの前に Blocked の列にありません: ${status}`)
 })
 
 Given('前提の Issue を閉じる PR がマージされ、待っていた Issue が Ready の列に移動している', { timeout: 60 * MINUTE }, async function (this: AssertWorld) {

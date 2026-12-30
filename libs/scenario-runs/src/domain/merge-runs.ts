@@ -10,6 +10,19 @@ export interface TriggeredRun {
 
 const MERGE_EVENTS: readonly string[] = ['pull_request', 'issues']
 
+function unfinishedRuns(runs: readonly TriggeredRun[]): readonly string[] {
+  return runs.filter(run => run.status !== 'completed').map(run => `実行 ${String(run.id)} が完了していません`)
+}
+
+/**
+PR の作成で開始した実行がすべて完了するまでの、満たしていない条件。空なら待機を終了できる。
+runs には、PR の作成以後の実行を渡す
+*/
+export function unmetOpenConditions(runs: readonly TriggeredRun[]): readonly string[] {
+  const missing = runs.some(run => run.event === 'pull_request') ? [] : ['PR の作成以後の pull_request の実行がありません']
+  return [...missing, ...unfinishedRuns(runs)]
+}
+
 /**
 PR の作成とマージで開始した実行がすべて完了するまでの、満たしていない条件。空なら待機を終了できる。
 runs には、PR の作成以後の実行を渡す
@@ -18,9 +31,8 @@ export function unmetMergeConditions(runs: readonly TriggeredRun[], mergedAt: st
   if (mergedAt === undefined) return ['PR がマージされていません']
   const merged = Date.parse(mergedAt)
   const missing = MERGE_EVENTS.filter(event => runs.every(run => run.event !== event || Date.parse(run.createdAt) < merged))
-  const running = runs.filter(run => run.status !== 'completed')
   return [
     ...missing.map(event => `マージ以後の ${event} の実行がありません`),
-    ...running.map(run => `実行 ${String(run.id)} が完了していません`),
+    ...unfinishedRuns(runs),
   ]
 }
