@@ -20,3 +20,9 @@ Feature: release
 
   @req-release-007
   Rule: release スキルは、リリースが完了すると、発行したタグ・GitHub Release の URL・main への反映の結果を報告する
+
+  @req-release-008
+  Rule: release スキルは、npm への公開のやり直しを依頼されると、npm パッケージが無い Release のタグを指定して `attach-mcp-tgz.yml` を起動する
+
+  @req-release-009
+  Rule: release スキルは、もし `attach-mcp-tgz.yml` が脆弱性の確認で失敗したなら、脆弱性を修正した新しいバージョンのリリースを案内する
