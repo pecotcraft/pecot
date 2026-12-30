@@ -59,7 +59,7 @@ Feature: 情報セキュリティ
       And 保管用のブランチの内容が変わらない
 
   @req-ci-information-security-003
-  Rule: MCP サーバのリリースは、npm パッケージと一緒に利用者の環境へインストールされるパッケージが、重大度が high 以上の脆弱性を持つ場合に中止される。開発者が例外のリストに登録した脆弱性は、対象に含めない
+  Rule: MCP サーバのリリースは、もし npm パッケージと一緒に利用者の環境へインストールされるパッケージに、重大度が high 以上の脆弱性があるなら、中止される
 
     @system-integration
     Scenario: pecot-tools の npm パッケージと一緒にインストールされるパッケージが、重大度が high の脆弱性を持つと、リリースが失敗する
@@ -106,6 +106,30 @@ Feature: 情報セキュリティ
       And 脆弱性のあるパッケージの名前と、advisory の ID が表示される
 
     @system-integration
+    Scenario: pecot-visual の npm パッケージと一緒にインストールされるパッケージが、重大度が moderate の脆弱性だけを持つと、件数を表示して正常終了する
+      Given `.nx/version-plans` に、pecot-visual の version plan がある
+      And pecot-visual の npm パッケージと一緒にインストールされるパッケージが、重大度が moderate の脆弱性だけを持つ
+      When `release.yml` が `bash libs/ci/bin/audit-mcp-dist.sh --plugin=pecot-visual` を実行する
+        """
+        bash libs/ci/bin/audit-mcp-dist.sh --plugin=pecot-visual --dist="$DIST" --runtime-dist="$RUNTIME_DIST" --plans-dir="$PLANS_DIR" --registry="$REGISTRY"
+        """
+      Then 終了コードが 0 になり、moderate の脆弱性があるパッケージの件数が表示される
+
+    @system
+    Scenario: pecot-visual が実行時にインストールする vite で high の脆弱性が見つかると、vite と advisory の ID を表示して失敗する
+      Given `.nx/version-plans` に、pecot-visual の version plan がある
+      And 重大度が high の advisory が、pecot-visual が実行時にインストールする `vite` で公開されている
+      When `release.yml` が `bash libs/ci/bin/audit-mcp-dist.sh --plugin=pecot-visual` を実行する
+        """
+        bash libs/ci/bin/audit-mcp-dist.sh --plugin=pecot-visual
+        """
+      Then 終了コード 1 で終了する
+      And `vite` と、advisory の ID が表示される
+
+  @req-ci-information-security-012
+  Rule: MCP サーバのリリースは、開発者が例外のリストに登録した脆弱性を、中止の条件に含めない
+
+    @system-integration
     Scenario: 重大度が high の脆弱性が、例外として登録されていると、正常終了する
       Given `.nx/version-plans` に、pecot-visual の version plan がある
       And pecot-visual が実行時にインストールするパッケージの `picomatch` に、重大度が high の advisory `GHSA-fc5q-39xc-vjpf` がある
@@ -117,18 +141,8 @@ Feature: 情報セキュリティ
         """
       Then 終了コードが 0 になり、除外した advisory の ID とパッケージの名前が表示される
 
-    @system-integration
-    Scenario: pecot-visual の npm パッケージと一緒にインストールされるパッケージが、重大度が moderate の脆弱性だけを持つと、件数を表示して正常終了する
-      Given `.nx/version-plans` に、pecot-visual の version plan がある
-      And pecot-visual の npm パッケージと一緒にインストールされるパッケージが、重大度が moderate の脆弱性だけを持つ
-      When `release.yml` が `bash libs/ci/bin/audit-mcp-dist.sh --plugin=pecot-visual` を実行する
-        """
-        bash libs/ci/bin/audit-mcp-dist.sh --plugin=pecot-visual --dist="$DIST" --runtime-dist="$RUNTIME_DIST" --plans-dir="$PLANS_DIR" --registry="$REGISTRY"
-        """
-      Then 終了コードが 0 になり、moderate の脆弱性があるパッケージの件数が表示される
-
   @req-ci-information-security-004
-  Rule: MCP サーバのリリースは、npm パッケージと一緒にインストールされるパッケージの脆弱性の情報を、npm のレジストリから取得できないと中止される
+  Rule: MCP サーバのリリースは、もし npm パッケージと一緒にインストールされるパッケージの脆弱性の情報を npm のレジストリから取得できないなら、中止される
 
     @system-integration
     Scenario: pecot-tools のリリースで、脆弱性の情報を取得する npm のレジストリに接続できないと、リリースが失敗する
@@ -160,6 +174,17 @@ Feature: 情報セキュリティ
         bash libs/ci/bin/audit-mcp-dist.sh --plugin=pecot-visual --dist="$DIST" --runtime-dist="$RUNTIME_DIST" --plans-dir="$PLANS_DIR" --registry="$REGISTRY"
         """
       Then 終了コードが 1 になり、「監査未実施のため中止」と表示される
+
+    @system
+    Scenario: npm audit が接続のエラーで終了すると、エラーを表示して失敗する
+      Given `.nx/version-plans` に、pecot-visual の version plan がある
+      And npm のレジストリに接続できず、`npm audit` が `ECONNREFUSED` のエラーで終了する
+      When `release.yml` が `bash libs/ci/bin/audit-mcp-dist.sh --plugin=pecot-visual` を実行する
+        """
+        bash libs/ci/bin/audit-mcp-dist.sh --plugin=pecot-visual
+        """
+      Then 終了コード 1 で終了する
+      And 「監査未実施のため中止」が表示される
 
   @req-ci-information-security-005
   Rule: MCP サーバのリリースの処理は、もし npm パッケージと一緒にインストールされるパッケージのバージョンが脆弱性の確認の後で変わっているなら、npm パッケージを公開しない

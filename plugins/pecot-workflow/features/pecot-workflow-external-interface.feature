@@ -720,6 +720,12 @@ Feature: 外部インタフェース
         """
       Then isError が無く、結果の change が `create` になる
 
+  @req-pecot-workflow-external-interface-028
+  Rule: `w-active`・`w-breakdown`・`w-pr`・`w-backlog` は、もし `pecot-github-ops.yml` の実行が開始されないなら、合計 3 回まで起動する
+
+  @req-pecot-workflow-external-interface-029
+  Rule: `w-active`・`w-breakdown`・`w-pr`・`w-backlog` は、もし 3 回の実行がどれも開始されないなら、GitHub が実行を開始していないことを利用者に伝える
+
   @req-pecot-workflow-external-interface-019
   Rule: ツールは、手元のリポジトリと GitHub のどちらも変更しないときだけ、readOnlyHint を true で返す
 

@@ -16,8 +16,9 @@ import { createThemeRepository, FIXTURE_THEME_NAME } from '../../../cli/tests/_h
 import { connectInProcess, inWork, localizeInput } from './in-process-server.js'
 import { recordProjectFiles } from './project-files.js'
 import { createSoftware, runtimeDoubles } from './required-software.js'
+import { isSystem } from './system-doubles.js'
 import { callTool, isRecord, resultOf, structuredOf, useCaller } from './tool-call.js'
-import { CALL_TIMEOUT_MS, copyTheme, withServer } from './visual.js'
+import { CALL_TIMEOUT_MS, copyTheme, serverSetupOf, withServer } from './visual.js'
 
 const PROJECT = '/work/talk'
 const THEME = '/work/theme'
@@ -27,9 +28,13 @@ const EDITED_PAGE = '---\nlayout: cover\nheading: 利用者が編集した表紙
 const BUILD_TIMEOUT_MS = 300_000
 // 接続を受け付けないポート
 const UNREACHABLE_URL = 'https://127.0.0.1:1/team/theme.git'
-const DIRECT_CONNECTION = { HTTPS_PROXY: '', https_proxy: '', HTTP_PROXY: '', http_proxy: '' }
+export const DIRECT_CONNECTION = { HTTPS_PROXY: '', https_proxy: '', HTTP_PROXY: '', http_proxy: '' }
 
 const themeUrls = new WeakMap<AssertWorld, string>()
+
+export function setThemeUrl(world: AssertWorld, url: string): void {
+  themeUrls.set(world, url)
+}
 
 function themeInput(world: AssertWorld, input: Readonly<Record<string, unknown>>): Record<string, unknown> {
   recordProjectFiles(world)
@@ -40,11 +45,13 @@ function themeInput(world: AssertWorld, input: Readonly<Record<string, unknown>>
 
 // 実物の git と pnpm を使用する、build した MCP サーバ
 export function useBuiltServer(world: AssertWorld, environment: Readonly<Record<string, string>> = {}): void {
+  const setup = serverSetupOf(world)
   mkdirSync(world.childCwd, { recursive: true })
   useCaller(world, async (name, input) => await withServer(
     world,
     async client => await client.callTool({ name, arguments: themeInput(world, input) }, { timeout: CALL_TIMEOUT_MS * 3 }),
-    environment,
+    { ...setup?.environment, ...environment },
+    setup?.entry,
   ))
 }
 
@@ -166,6 +173,7 @@ Given(/^テーマのリポジトリにタグ `v1\.0\.0` があり、テーマに
 
 Given(/^`\/work\/theme` に、見本のあるテーマがある$/, function (this: AssertWorld) {
   placeLocalTheme(this)
+  if (isSystem(this)) useBuiltServer(this)
 })
 
 Given(/^テーマのリポジトリにタグ `v1\.0\.0` と `v1\.0\.1` があり、`(\/work\/[^`]+)` は `v1\.0\.0` のテーマで作成されている$/, async function (this: AssertWorld, directory: string) {
@@ -256,9 +264,21 @@ Then(/^結果はエラーにならず、`projectDir` が `(\/work\/[^`]+)` に�
   assert.equal(assertSucceeded(this)['projectDir'], inWork(this, directory))
 })
 
+Then(/^結果の `projectDir` が `(\/work\/[^`]+)` になる$/, function (this: AssertWorld, directory: string) {
+  assert.equal(structuredOf(this)['projectDir'], inWork(this, directory))
+})
+
+function sourcesOf(world: AssertWorld): readonly (string | undefined)[] {
+  const slides = readFileSync(inWork(world, `${PROJECT}/slides.md`), 'utf8')
+  return slides.matchAll(/^src: (.+)$/gm).map(match => match[1]).toArray()
+}
+
+Then(/^`\/work\/talk\/slides\.md` が `cover` と `end` のページをこの順に参照する$/, function (this: AssertWorld) {
+  assert.deepEqual(sourcesOf(this), ['./pages/cover.md', './pages/end.md'])
+})
+
 Then(/^`\/work\/talk\/slides\.md` は、`cover`・`section`・`end` のページをこの順に参照する$/, function (this: AssertWorld) {
-  const slides = readFileSync(inWork(this, `${PROJECT}/slides.md`), 'utf8')
-  assert.deepEqual(slides.matchAll(/^src: (.+)$/gm).map(match => match[1]).toArray(), INITIAL_PAGES.map(name => `./pages/${name}.md`))
+  assert.deepEqual(sourcesOf(this), INITIAL_PAGES.map(name => `./pages/${name}.md`))
 })
 
 Then(/^`\/work\/talk` を Slidev でビルドすると、テーマのレイアウトで 3 枚のページが出力される$/, async function (this: AssertWorld) {
@@ -343,6 +363,14 @@ Then(/^結果の `detail` に、テーマの `package\.json` の `dependencies` 
 
 Then(/^結果の `detail` に、`package\.json` のあるテーマのディレクトリの指定が記載され、`\/work\/talk` は作成されない$/, function (this: AssertWorld) {
   assertGuideWithoutProject(this, /\(fix: specify a theme directory that has a package\.json/)
+})
+
+Then('結果の `detail` に、テーマの `package.json` の `dependencies` の確認が記載される', function (this: AssertWorld) {
+  assertGuide(this, /\(fix: check dependencies in the package\.json of the theme/)
+})
+
+Then('結果の `detail` に、git の認証情報の設定が記載される', function (this: AssertWorld) {
+  assertGuide(this, /\(fix: set up git credentials/)
 })
 
 Then('結果の `detail` に、書き込みの権限があるディレクトリの中の `project_dir` を指定することが記載される', function (this: AssertWorld) {

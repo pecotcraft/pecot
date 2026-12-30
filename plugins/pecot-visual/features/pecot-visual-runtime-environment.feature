@@ -25,7 +25,7 @@ Feature: 情報システム稼働環境
       And WSL の `/mnt/c/work/evidence.xlsx` は作成されない
 
   @req-pecot-visual-runtime-environment-002
-  Rule: ツールは、必要な実行時依存かブラウザがインストールされていないと、別のツールの呼び出しを必要とせずに、インストールしてから処理を実行する
+  Rule: ツールは、もし必要な実行時依存かブラウザがインストールされていないなら、別のツールの呼び出しを必要とせずに、インストールしてから処理を実行する
 
     @system
     Scenario: ツールの一覧に、runtime_setup が含まれない
@@ -63,6 +63,53 @@ Feature: 情報システム稼働環境
         {"input_path": "/work/flow.drawio"}
         """
       Then 結果はエラーにならず、`/work/flow.drawio.svg` と `/work/flow.drawio.pdf` が作成される
+
+    @system
+    Scenario: 実行時依存がインストールされていないと、slide_create が npm でインストールしてから Slidev のプロジェクトを作成する
+      Given 利用者の環境に、実行時依存がインストールされていない
+      And `/work/theme` に、見本のあるテーマがある
+      When エージェントが `slide_create` を次の入力で呼び出す
+        """
+        {"project_dir": "/work/talk", "theme": "file:/work/theme"}
+        """
+      Then 実行時依存がプラグインのデータのディレクトリにインストールされる
+      And 結果はエラーにならない
+      And `/work/talk` が作成される
+
+    @system
+    Scenario: ブラウザがインストールされていないと、drawio_create が Chromium をダウンロードしてから PNG を作成する
+      Given 利用者の環境に、Chrome・Edge・Playwright の Chromium がインストールされていない
+      And `/work/flow.drawio` に図が保存されている
+      When エージェントが `drawio_create` を次の入力で呼び出す
+        """
+        {"input_path": "/work/flow.drawio", "out_path": "/work/flow.drawio.html"}
+        """
+      Then Playwright の Chromium がダウンロードされる
+      And 結果の `pngFailed` が `false` になる
+      And `/work/flow.drawio.png` が作成される
+
+    @system-integration
+    Scenario: 実行時依存がインストールされていないと、slide_sync が npm のレジストリからインストールする
+      Given 利用者の環境に、実行時依存がインストールされていない
+      And Slidev のプロジェクト `/work/talk` はローカルのテーマを参照している
+      When エージェントが `slide_sync` を次の入力で呼び出す
+        """
+        {"dir": "/work/talk"}
+        """
+      Then 実行時依存の `@slidev/cli` が `npm install` でインストールされる
+      And 結果はエラーにならない
+      And 結果の `theme` に、テーマの名前が記載される
+
+    @system-integration
+    Scenario: ブラウザがインストールされていないと、drawio_export が Playwright の配布元から Chromium をダウンロードする
+      Given 利用者の環境に、Chrome・Edge・Playwright の Chromium がインストールされていない
+      And `/work/flow.drawio` に図が保存されている
+      When エージェントが `drawio_export` を次の入力で呼び出す
+        """
+        {"input_path": "/work/flow.drawio"}
+        """
+      Then Playwright の Chromium がダウンロードされる
+      And `/work/flow.drawio.svg` に、図のラベルの文字が描画される
 
   @req-pecot-visual-runtime-environment-003
   Rule: ツールは、利用者の環境に Chrome か Edge があると、ブラウザをダウンロードせずに、Chrome か Edge で描画する

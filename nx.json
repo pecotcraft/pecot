@@ -329,7 +329,6 @@
         "conftest.py",
         "test-levels.txt",
         "vitest.config.ts",
-        "vitest.e2e.config.ts",
         ".gitignore",
         "plugins/*/cli/bin/check-pm-scripts.sh",
         "plugins/*/cli/bin/check-pm-guard.sh",

@@ -43,6 +43,9 @@ export const SHOTS: readonly Shot[] = [
   { name: '02-submit.png', width: 400, height: 300, rgb: [40, 160, 80] },
 ]
 
+// 1×1 px の WebP
+const WEBP_1PX = Buffer.from('UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD+JaQAA3AAAAAA', 'base64')
+
 const specs = new WeakMap<AssertWorld, EvidenceSpec>()
 
 /**
@@ -146,6 +149,32 @@ Given('仕様 JSON に、存在する画像が 1 枚記述されている', func
 
 Given('`\\/work` に、`evidence` のディレクトリが存在しない', function (this: AssertWorld) {
   assert.equal(existsSync(inWork(this, '/work/evidence')), false)
+})
+
+Given('仕様 JSON に、存在しない画像と WebP の画像が 1 枚ずつ記述されている', function (this: AssertWorld) {
+  mkdirSync(this.childCwd, { recursive: true })
+  const webpPath = path.join(this.childCwd, 'login.webp')
+  writeFileSync(webpPath, WEBP_1PX)
+  const items = [{ imagePath: path.join(this.childCwd, 'missing.png') }, { imagePath: webpPath }]
+  placeSpec(this, { title: TITLE, createdDate: CREATED_DATE, items })
+  useInProcessServer(this)
+})
+
+Given('`\\/work` に、`evidence.xlsx` が存在しない', function (this: AssertWorld) {
+  assert.equal(existsSync(workbookPath(this)), false)
+})
+
+const previousWorkbooks = new WeakMap<AssertWorld, Buffer>()
+
+// placeSpec を使うと、確認の対象の仕様 JSON を上書きする
+Given('`\\/work\\/evidence.xlsx` に、前回作成した xlsx がある', async function (this: AssertWorld) {
+  const imagePath = placeShot(this, { name: 'previous.png', width: 80, height: 60, rgb: [40, 80, 200] })
+  const specPath = inWork(this, '/work/previous-spec.json')
+  writeFileSync(specPath, JSON.stringify({ title: TITLE, createdDate: CREATED_DATE, items: [{ imagePath }] }))
+  const client = await connectInProcess(this)
+  const result = await client.callTool({ name: 'evidence_create', arguments: { input_path: specPath, out_path: workbookPath(this) } })
+  assert.ok(existsSync(workbookPath(this)), `前回の xlsx を作成できません: ${JSON.stringify(result)}`)
+  previousWorkbooks.set(this, readFileSync(workbookPath(this)))
 })
 
 // 違反する文を完成形でソースに残さないように、語を分けて組み立てる
@@ -273,16 +302,18 @@ Then('3 件の違反の `item` は、`title`・`items[0].caption`・`items[0].an
   )
 })
 
-Then(/^`(\/work\/[^`]+\.xlsx)` が作成される$/, function (this: AssertWorld, file: string) {
-  assert.ok(existsSync(inWork(this, file)), JSON.stringify(resultOf(this)))
-})
-
 Then(/^応答の `outPath` が `(\/work\/[^`]+\.xlsx)` になる$/, function (this: AssertWorld, file: string) {
   assert.equal(structuredOf(this)['outPath'], inWork(this, file))
 })
 
 Then('xlsx は作成されない', function (this: AssertWorld) {
   assert.equal(existsSync(workbookPath(this)), false)
+})
+
+Then('`\\/work\\/evidence.xlsx` の内容が、前回作成した xlsx と同じになる', function (this: AssertWorld) {
+  const previous = previousWorkbooks.get(this)
+  if (previous === undefined) throw new Error('先に Given で前回の xlsx を作成してください')
+  assert.ok(readFileSync(workbookPath(this)).equals(previous), '前回作成した xlsx の内容が変わりました')
 })
 
 Then(/^`(input-not-found|invalid-json)` のエラーになる$/, function (this: AssertWorld, kind: string) {

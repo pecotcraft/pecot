@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "license": "MIT",
-  "description": "commit と push のときに動く hook の、シナリオの step 定義が使う依存。配布しない。",
+  "description": "commit と push のときに動く hook と、シナリオの step 定義が使う依存。配布しない。",
   "type": "module",
   "engines": {
     "node": "^24.24.0 || >=26.15.1"

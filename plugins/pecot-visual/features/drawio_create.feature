@@ -3,7 +3,7 @@ Feature: drawio_create
   draw.io の図を、ブラウザで表示する HTML と PNG に変換するツールです。v-drawio が、図を作成した後に使用します。
 
   @req-drawio_create-001
-  Rule: drawio_create は、出力先のパスを指定すると、.drawio ファイルを、ブラウザで開くと draw.io で表示される HTML と PNG の画像に変換する
+  Rule: drawio_create は、出力先のパスを指定されると、.drawio ファイルを、ブラウザで開くと draw.io で表示される HTML と PNG の画像に変換する
 
     @system-integration
     Scenario: 日本語のラベルがある図と HTML の出力先を指定すると、HTML と、拡張子だけが異なる PNG を作成する
@@ -17,6 +17,20 @@ Feature: drawio_create
       And `/work/flow.drawio.png` が作成され、図が描画されている
       And `/work/flow.drawio.png` に図の元データが埋め込まれている
       And 結果の `file` が HTML のパス、`png` が PNG のパス、`pngFailed` が `false` になる
+
+    @system
+    Scenario: 出力先に /work/out/architecture.html を指定すると、同じディレクトリに architecture.png も作成する
+      Given `/work/flow.drawio` に図が保存されている
+      And ディレクトリ `/work/out` がある
+      When エージェントが `drawio_create` を次の入力で呼び出す
+        """
+        {"input_path": "/work/flow.drawio", "out_path": "/work/out/architecture.html"}
+        """
+      Then `/work/out/architecture.html` が作成される
+      And `/work/out/architecture.png` が作成される
+      And 結果の `file` が HTML のパスになる
+      And 結果の `png` が PNG のパスになる
+      And 結果の `pngFailed` が `false` になる
 
   @req-drawio_create-002
   Rule: drawio_create は、出力先のパスを省略すると、ファイルを作成せずに、図を表示する draw.io の URL を返す

@@ -258,7 +258,7 @@ entries:
       - kind: text-lint-failed
         when: '文面の規則を確かめる処理が動きませんでした。'
       - kind: no-valid-images
-        when: 'EvidenceSpec の画像を 1 枚も貼れませんでした。'
+        when: 'EvidenceSpec の画像を 1 枚も貼れませんでした。出力先のファイルは作成・変更しません。'
       - kind: output-write-failed
         when: 'xlsx を書き込めませんでした。書き込みの途中でログのファイルが変わったときも、このエラーになります。書きかけの xlsx は残りません。'
       - kind: unknown

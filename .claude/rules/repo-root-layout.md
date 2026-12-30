@@ -22,7 +22,15 @@
 ## project の中のディレクトリ
 
 コードとテストは、nx の project に配置します。
-次の決まりのうち、`.githooks/pre-commit/check-project-layout.sh` が確かめるのは 3 つです。`project.json` の場所、`scripts`・`lib` という名前のディレクトリ、プラグインの直下の `bin/` です。追跡しているファイルのパスが外れていると、終了コード 1 で終了します。ほかの決まりは、hook では確かめません。
+次の決まりのうち、`.githooks/pre-commit/check-project-layout.sh` が確かめるのは 3 つです。`project.json` の場所、`scripts`・`lib` という名前のディレクトリ、プラグインの直下の `bin/` です。追跡しているファイルのパスが外れていると、終了コード 1 で終了します。
+`.githooks/pre-commit/check-tool-files.mjs` は、MCP サーバのツールの決まりのうち、次の 2 つを確かめます。違反があると、終了コード 1 で終了します。
+
+- 1 つのファイルに、2 つ以上のツールの定義が無いこと
+- テストに、ツールの件数と 1 以上の数値の比較と、プラグインのツールの総数の記載が無いこと
+
+一部のツールの件数の記載、ツールの名前の一覧、文書は、`check-tool-files.mjs` の検査の対象外です。ほかの決まりも、hook では確かめません。
+
+ディレクトリとファイルの決まりは、次のとおりです。
 
 - `project.json` は、`plugins/<name>/` と `libs/<name>/` だけに配置する。hook の project の `.githooks/project.json` と、リポ専用のスキルの project の `.claude/skills/project.json` だけを例外にする
 - `.` で始まるディレクトリには、その名前のツールが読むファイルだけを配置する

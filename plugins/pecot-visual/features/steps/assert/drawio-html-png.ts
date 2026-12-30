@@ -285,3 +285,15 @@ Then('結果の `theme` に、`source` の値 `project` と、プロジェクト
   assert.ok(isRecord(theme), JSON.stringify(resultOf(this)))
   assert.deepEqual({ source: theme['source'], name: theme['name'] }, { source: 'project', name: THEME_PACKAGE })
 })
+
+Then('結果の `file` が HTML のパスになる', function (this: AssertWorld) {
+  assert.equal(structuredOf(this)['file'], inWork(this, '/work/out/architecture.html'))
+})
+
+Then('結果の `png` が PNG のパスになる', function (this: AssertWorld) {
+  assert.equal(structuredOf(this)['png'], inWork(this, '/work/out/architecture.png'))
+})
+
+Then('結果の `pngFailed` が `false` になる', function (this: AssertWorld) {
+  assert.equal(structuredOf(this)['pngFailed'], false)
+})

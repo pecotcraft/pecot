@@ -400,3 +400,28 @@ Feature: evidence_create
         """
       Then `/work/evidence/login/evidence.xlsx` が作成される
       And 応答の `outPath` が `/work/evidence/login/evidence.xlsx` になる
+
+  @req-evidence_create-015
+  Rule: evidence_create は、もし貼り付けられる画像が 0 枚なら、出力先のファイルを作成・変更せずにエラーを返す
+
+    @component-integration
+    Scenario: 存在しない画像と WebP の画像だけを指定すると、xlsx を作成せずに `no-valid-images` のエラーを返す
+      Given 仕様 JSON に、存在しない画像と WebP の画像が 1 枚ずつ記述されている
+      And `/work` に、`evidence.xlsx` が存在しない
+      When 利用者が `evidence_create` で xlsx を作成する
+        """
+        {"input_path": "/work/spec.json", "out_path": "/work/evidence.xlsx"}
+        """
+      Then 結果の `isError` が `true`、`kind` が `no-valid-images` になる
+      And xlsx は作成されない
+
+    @component-integration
+    Scenario: 存在しない画像と WebP の画像だけを指定し、出力先に前回の xlsx があると、前回の xlsx を変更せずに `no-valid-images` のエラーを返す
+      Given 仕様 JSON に、存在しない画像と WebP の画像が 1 枚ずつ記述されている
+      And `/work/evidence.xlsx` に、前回作成した xlsx がある
+      When 利用者が `evidence_create` で xlsx を作成する
+        """
+        {"input_path": "/work/spec.json", "out_path": "/work/evidence.xlsx"}
+        """
+      Then 結果の `isError` が `true`、`kind` が `no-valid-images` になる
+      And `/work/evidence.xlsx` の内容が、前回作成した xlsx と同じになる

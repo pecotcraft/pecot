@@ -1,7 +1,7 @@
 // infra/evidence-xlsx/workbook-writer.ts の integration test。mkdtemp へ書き出して yauzl で読み直し、エントリ構成・media の byte 一致・skip 分類・部分生成物を残さないことを見る。
 
 /* eslint-disable security/detect-non-literal-fs-filename -- 一時ディレクトリ配下のテスト生成物のみを触る */
-import { mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { mkdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 
 import { afterEach, describe, expect, it } from 'vitest'
 
@@ -68,8 +68,8 @@ function placedItem(name: string, bytes: Readonly<Buffer>, caption?: string): No
 /**
 workDirectory() 配下の存在しないファイルを指す item を返す。
 */
-function missingItem(name: string, caption?: string): NormalizedEvidenceItem {
-  return item(workDirectory(name), caption)
+function missingItem(caption?: string): NormalizedEvidenceItem {
+  return item(workDirectory('missing.png'), caption)
 }
 
 /**
@@ -344,7 +344,7 @@ describe('writeEvidenceWorkbook — skip 分類', () => {
   it('存在しないファイルは、除外理由 not-found として除外する', async () => {
     await explains('除外の分類のテストです。存在しない画像のパスを含めた場合に、`skipped` に理由 `not-found` でそのパスだけが含まれることを確認します。')
     const out = outPath()
-    const items = givenStepSync('有効な画像と存在しない画像がある', () => [placedItem('01.png', buildPng(100, 100)), missingItem('missing.png')])
+    const items = givenStepSync('有効な画像と存在しない画像がある', () => [placedItem('01.png', buildPng(100, 100)), missingItem()])
     const result = await whenStep('xlsx を書き出す', async () => await writeItems(items, out))
     thenStepSync('存在しない画像が not-found で除外された', () => {
       expect(result.skipped).toStrictEqual([
@@ -394,7 +394,7 @@ describe('writeEvidenceWorkbook — skip 分類', () => {
     const items = givenStepSync('存在しない画像・有効な画像・偽の PNG・ディレクトリが順にある', () => {
       mkdirSync(directoryPath)
       return [
-        missingItem('missing.png', '不在'),
+        missingItem('不在'),
         placedItem('valid.png', buildPng(320, 240), '有効な 1 枚'),
         placedItem('note.png', Buffer.from('text', 'utf8'), '偽 png'),
         item(directoryPath, 'ディレクトリ'),
@@ -427,31 +427,6 @@ describe('writeEvidenceWorkbook — skip 分類', () => {
 })
 
 describe('writeEvidenceWorkbook — 失敗ルート', () => {
-  it('有効な画像が 0 件の場合は、書き出さず、既存の出力先を残す', async () => {
-    await explains('有効な画像が 1 枚もない場合の、`writeEvidenceWorkbook` のテストです。存在しない画像だけを渡した場合に、理由 `no-valid-images` の `EvidenceWorkbookError` が発生し、既存の出力先のファイルが変更されないことを確認します。')
-    const out = outPath()
-    const existing = Buffer.from('既存の xlsx 相当のバイト列', 'utf8')
-    givenStepSync('出力先に既存のファイルが置かれている', () => {
-      writeFileSync(out, existing)
-    })
-
-    const rejected = await whenStep('writeItems を呼び、失敗の理由を受け取る', () => rejectionOf(writeItems([
-      missingItem('missing1.png'),
-      missingItem('missing2.png'),
-    ], out)))
-    thenStepSync('EvidenceWorkbookError になり、理由が no-valid-images になる', () => {
-      expect(rejected).toMatchObject({
-        name: 'EvidenceWorkbookError',
-        reason: 'no-valid-images',
-      })
-    })
-
-    thenStepSync('既存のファイルが変わっていない', () => {
-      // truncate されておらず、上書きもされていないこと。
-      expect(readFileSync(out).equals(existing)).toBe(true)
-    })
-  })
-
   it('書き込めない出力先を指定すると、output-write-failed のエラーになる', async () => {
     await explains('書き込めない出力先の、`writeEvidenceWorkbook` のテストです。ファイルの下を出力先とした場合に、理由 `output-write-failed` の `EvidenceWorkbookError` が発生することを確認します。')
     const out = workDirectory('not-a-directory', 'evidence.xlsx')

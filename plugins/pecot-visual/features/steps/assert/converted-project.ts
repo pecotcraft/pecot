@@ -24,8 +24,10 @@ import { CALL_TIMEOUT_MS, copyTheme, createProjectDirectory, withServer } from '
 const PROJECT = '/work/talk'
 const RED: readonly [number, number, number] = [220, 20, 20]
 const BLUE: readonly [number, number, number] = [20, 20, 220]
+export const REPLACED_IMAGE = buildPng(400, 200, BLUE)
 const HEADINGS: readonly [string, string, string] = ['売上の概要', '売上の内訳', '今後の予定']
 const TITLE = '売上の報告'
+export const CHANGED_BODY = '来月の予定を追加した。'
 const CLICK_BODY = '<div v-click>クリックで表示する項目</div>'
 
 interface Slide {
@@ -75,8 +77,7 @@ function writeSlides(project: Project, slides: readonly Slide[]): void {
   writeFileSync(path.join(project.directory, 'slides.md'), blocks.join('\n'))
 }
 
-// build した MCP サーバを、呼び出しごとに起動する
-function useBuiltServer(world: AssertWorld): void {
+function useConversionServer(world: AssertWorld): void {
   useCaller(world, async (name, input) => {
     recordProjectFiles(world)
     return await withServer(
@@ -94,7 +95,7 @@ async function createProject(world: AssertWorld, slides: readonly Slide[], optio
   const project = { directory, settings: [...settings, ...(options.settings ?? [])] }
   projects.set(world, project)
   writeSlides(project, slides)
-  useBuiltServer(world)
+  useConversionServer(world)
 }
 
 // slidev build と描画をテストダブルにした slide_convert。必要なソフトウェアが無いと、どちらも失敗する
@@ -218,9 +219,14 @@ Given(/^Slidev のプロジェクト `\/work\/talk` の `slides\.md` に、タ�
   await placeProject(this, title)
 })
 
-Given(/^3 枚のスライドがある Slidev のプロジェクト `\/work\/talk` を、`slide_convert` で 1 回変換している$/, async function (this: AssertWorld) {
+Given(/^3 枚のスライドがある Slidev のプロジェクト `\/work\/talk` を、(?:エージェントが )?`slide_convert` で 1 回変換(?:している|した)$/, async function (this: AssertWorld) {
   await createProject(this, threeSlides())
   await convertOnce(this)
+})
+
+Given('利用者が 3 枚目の本文を変更した', function (this: AssertWorld) {
+  const [first, second, third] = threeSlides()
+  writeSlides(projectOf(this), [first, second, { ...third, body: CHANGED_BODY }])
 })
 
 Given('その後に、2 枚目の見出しを変更している', function (this: AssertWorld) {
@@ -236,7 +242,19 @@ Given(/^Slidev のプロジェクト `\/work\/talk` に、`public\/photo\.png` �
 
 Given(/^`slide_convert` で 1 回変換した後に、`public\/photo\.png` を青い画像に差し替えている$/, async function (this: AssertWorld) {
   await convertOnce(this)
-  writeFileSync(path.join(projectOf(this).directory, 'public', 'photo.png'), buildPng(400, 200, BLUE))
+  writeFileSync(path.join(projectOf(this).directory, 'public', 'photo.png'), REPLACED_IMAGE)
+})
+
+// 画像を表示するスライドは、ほかのスライドと同じ plain のレイアウトにする
+Given(/^Slidev のプロジェクト `\/work\/talk` の 3 枚のうち、2 枚目だけが `public\/chart\.png` を表示している$/, async function (this: AssertWorld) {
+  const plain = HEADINGS.map(heading => ({ layout: 'plain', heading }))
+  await createProject(this, plain.map((slide, index) => (index === 1 ? { ...slide, body: '<img src="/chart.png" width="400" height="200">' } : slide)))
+  mkdirSync(path.join(projectOf(this).directory, 'public'), { recursive: true })
+  writeFileSync(path.join(projectOf(this).directory, 'public', 'chart.png'), buildPng(400, 200, RED))
+})
+
+Given('利用者が `public\\/chart.png` を別の画像に置き換えた', function (this: AssertWorld) {
+  writeFileSync(path.join(projectOf(this).directory, 'public', 'chart.png'), REPLACED_IMAGE)
 })
 
 Given(/^Slidev のプロジェクト `\/work\/talk` は、ローカルのパス `file:\/work\/theme` でテーマを参照している$/, async function (this: AssertWorld) {
@@ -291,10 +309,52 @@ Given('`slide_convert` で 1 回変換した後に、4 枚目のスライドを�
   writeSlides(projectOf(this), [...slidesWithTotal(), { layout: 'plain', heading: '付録' }])
 })
 
+Given(/^Slidev のプロジェクト `\/work\/talk` の `slides\.md` に、見出しが `([^`]+)` と `([^`]+)` の 2 枚のスライドがこの順にある$/, async function (this: AssertWorld, first: string, second: string) {
+  await createProject(this, [{ layout: 'plain', heading: first }, { layout: 'plain', heading: second }])
+})
+
+Given(/^Slidev のプロジェクト `\/work\/talk` の 1 枚目に、`data-pptx-animation="([^"]+)"` を指定した要素がある$/, async function (this: AssertWorld, animation: string) {
+  const [first, second] = threeSlides()
+  await createProject(this, [{ ...first, body: `<div data-pptx-animation="${animation}">段階的に表示する項目</div>` }, second])
+})
+
+Given(/^Slidev のプロジェクト `\/work\/talk` の 2 枚目に、CSS アニメーションのある要素がある$/, async function (this: AssertWorld) {
+  const [first, second] = threeSlides()
+  await createProject(this, [first, { ...second, body: '<div style="animation: fade-in 1s">装飾の要素</div>' }])
+})
+
+Given(/^`\/work\/talk` の 2 枚目に、`data-pptx-animation` の指定が無い$/, function (this: AssertWorld) {
+  const slides = readFileSync(path.join(projectOf(this).directory, 'slides.md'), 'utf8')
+  assert.doesNotMatch(slides, /data-pptx-animation/u)
+})
+
+Given(/^Slidev のプロジェクト `\/work\/talk` に、2 枚のスライドがある$/, async function (this: AssertWorld) {
+  const [first, second] = threeSlides()
+  await createProject(this, [first, second])
+})
+
+Given(/^2 枚目のスライドだけに、`([^`]+)` の発表者ノートを記載している$/, function (this: AssertWorld, note: string) {
+  const [first, second] = threeSlides()
+  writeSlides(projectOf(this), [first, withNote(second, [note])])
+})
+
+Given(/^Slidev のプロジェクト `\/work\/talk` の `dist` に、利用者が以前にビルドした `index\.html` がある$/, async function (this: AssertWorld) {
+  await createProject(this, threeSlides())
+  mkdirSync(path.join(projectOf(this).directory, 'dist'))
+  writeFileSync(path.join(projectOf(this).directory, 'dist', 'index.html'), '<!DOCTYPE html><title>以前のビルド</title>\n')
+})
+
 // 表示しない .point-number は、画像への変換で大きさを取得できずに失敗する
+const HIDDEN_ELEMENT = '<div class="point-number" style="display: none">2</div>'
+
+Given(/^Slidev のプロジェクト `\/work\/talk` の 1 枚目に、画像への変換に失敗する要素が 1 つある$/, async function (this: AssertWorld) {
+  const [first, second] = threeSlides()
+  await createProject(this, [{ ...first, body: HIDDEN_ELEMENT }, second])
+})
+
 Given(/^Slidev のプロジェクト `\/work\/talk` の 2 枚目に、画像への変換に失敗する要素が 1 つある$/, async function (this: AssertWorld) {
   const [first, second, third] = threeSlides()
-  await createProject(this, [first, { ...second, body: '<div class="point-number" style="display: none">2</div>' }, third])
+  await createProject(this, [first, { ...second, body: HIDDEN_ELEMENT }, third])
 })
 
 Given(/^3 枚のスライドがある Slidev のプロジェクト `\/work\/talk` を、`slide_convert` で 1 回変換し、警告は返っていない$/, async function (this: AssertWorld) {

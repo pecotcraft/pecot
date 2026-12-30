@@ -55,16 +55,34 @@ commit と push は、Issue に紐づくブランチで行う。push は、Step 
 `operation` は `link-branch` にする。`params` と結果の形は https://pecotcraft.github.io/pecot/reference/tools/pecot-actions-tools.html の github-ops にある。
 
 1. `actions_run_trigger`（`run_workflow`）で、`workflow_id` に `pecot-github-ops.yml`、`ref` に既定のブランチを指定して起動する。`inputs` は `operation`・`request_id`（起動ごとに一意の短い値）・`params`（JSON の文字列）
-2. `actions_list`（`list_workflow_runs`）で、名前が `pecot github-ops link-branch <request_id>` の実行を探す。`actions_get`（`get_workflow_run`）で、終わるまで読み直す
+2. `actions_list`（`list_workflow_runs`、`resource_id` は `pecot-github-ops.yml`）で、実行の一覧を読む。名前が `pecot github-ops link-branch <request_id>` の実行を探し、`actions_get`（`get_workflow_run`）で、完了するまで読み直す
+   - 実行が見つからなければ、[GitHub が開始しない実行](#github-が開始しない実行) の手順に進む
 3. `get_job_logs` で、`PECOT_RESULT` で始まる行の JSON を読む。`"ok": true` なら `result` を次の手順に渡す
 
 次のときは、実行の URL と `error` を利用者に示して止まる。
 
-- `"ok": false`。`invalid-input` は params を直して `branch_check` に通し、起動し直す。`github-auth` は、`pecot-github-ops.yml` の先頭のコメントにある App の鍵と権限を確かめるよう伝える
-- 起動から 10 分たっても終わらない
-- 実行が見つからない、または起動を 422 で断られた。`workflow_install` で `pecot-github-ops.yml` を配置し直すよう伝える
+- 開始された実行が、すべて `"ok": false` で完了した。`invalid-input` は params を直して `branch_check` に通し、起動し直す。`github-auth` は、`pecot-github-ops.yml` の先頭のコメントにある App の鍵と権限を確かめるよう伝える
+- 最初の起動から 10 分が経過しても、開始された実行が完了しない
+- 起動の要求が 404 か 422 で拒否された。`workflow_install` で `pecot-github-ops.yml` を配置し直すよう伝える
 
 `github-api` の 5xx では、書き込みが済んでいることがある。`list_branches` で確かめ、書けていなければ同じ params で起動し直す。
+
+### GitHub が開始しない実行
+
+GitHub は、起動の要求を受け付けて実行を作成した後、その実行をすぐに開始しないことがある。開始されていない実行は、名前が `pecot github-ops` だけで、`status` が `queued`、job が 0 件になる。
+
+1. 一覧から、名前が `pecot github-ops` だけで、`created_at` が起動の時刻に最も近い実行を探し、ID と URL を記録する
+2. `created_at` から 1 分が経過するまで待つ。`actions_get`（`get_workflow_run`）で `status` を、`actions_list`（`list_workflow_jobs`）で job の件数を読む。実行を特定できなければ、起動から 1 分が経過した後に、一覧をもう一度読む
+3. `queued` で job が 0 件のままか、実行を特定できないままなら、新しい `request_id` と同じ `params` で起動し、1 に戻る。起動は合計 3 回までにする
+4. 待つ間は、起動したすべての実行を読み直す。どれかに job が作成されたら、名前の `request_id` を読む
+   - 起動した `request_id` のどれかと一致すれば、次の起動をせずに、その実行の完了を待つ。最初に `"ok": true` で完了した実行の `result` を使用する
+   - どれとも一致しなければ、別の作業が起動した実行なので、記録から外す。一覧を読み直し、起動した `request_id` の名前の実行か、1 の実行を探す
+
+3 回目の実行も 1 分間開始されなければ、次の 3 つを利用者に示して止まる。
+
+- GitHub が実行を開始していないこと
+- 起動したすべての実行の URL。特定できない実行は、特定できなかったこと
+- 後から開始された実行が、`link-branch` の書き込みをする場合があること
 
 ## 公式の MCP をつなぐ
 

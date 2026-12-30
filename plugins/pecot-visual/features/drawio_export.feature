@@ -3,7 +3,7 @@ Feature: drawio_export
   draw.io の図を、SVG と PDF に変換するツールです。v-drawio が、図のファイルを書き出すときに使用します。
 
   @req-drawio_export-001
-  Rule: drawio_export は、draw.io の図を SVG と、SVG と同じ名前の PDF に書き出し、2 つのファイルのパスを返す
+  Rule: drawio_export は、draw.io の図を、SVG と、SVG と同じ名前の PDF に書き出す
 
     @system-integration
     Scenario: 日本語のラベルがある図から、SVG と、SVG と同じ大きさの 1 ページの PDF を作成する
@@ -36,6 +36,20 @@ Feature: drawio_export
         {"input_path": "<作業ディレクトリ>/diagram.drawio", "out_path": "<作業ディレクトリ>/diagram.drawio.svg"}
         """
       Then 30 秒以内に、`diagram.drawio.svg` と `diagram.drawio.pdf` が作成される
+
+    @system
+    Scenario: 出力先に /work/out/architecture.svg を指定すると、同じディレクトリに architecture.pdf も作成する
+      Given `/work/flow.drawio` に図が保存されている
+      And ディレクトリ `/work/out` がある
+      When エージェントが `drawio_export` を次の入力で呼び出す
+        """
+        {"input_path": "/work/flow.drawio", "out_path": "/work/out/architecture.svg"}
+        """
+      Then `/work/out/architecture.svg` が作成される
+      And `/work/out/architecture.pdf` が作成される
+
+  @req-drawio_export-007
+  Rule: drawio_export は、書き出した SVG と PDF のパスを返す
 
   @req-drawio_export-002
   Rule: drawio_export は、pdf に false を指定すると、SVG だけを書き出す

@@ -4,13 +4,14 @@ import { execFileSync, spawn } from 'node:child_process'
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
 import http from 'node:http'
 import path from 'node:path'
+import process from 'node:process'
 import { createInterface } from 'node:readline'
 
 import { Given, Then, When } from '@cucumber/cucumber'
 
 import type { World } from '@cucumber/cucumber'
 
-import { failureLog, assetPath, createRepository, createWorkspace, git, isRecord, pluginVersion, readJson, recordPassedAudit, REPO_ROOT, resultOf, runShell, stateOf } from './mcp-release-repository.ts'
+import { failureLog, assetPath, commandEnvironment, createRepository, createWorkspace, git, isRecord, pluginVersion, readJson, recordPassedAudit, REPO_ROOT, resultOf, runShell, stateOf } from './mcp-release-repository.ts'
 import type { Plugin } from './mcp-release-repository.ts'
 import { runReleaseAudit } from './mcp-audit.steps.ts'
 import { literal } from './world.ts'
@@ -32,11 +33,16 @@ function stringsOf(list: unknown, keys: readonly string[]): readonly string[] {
   return names
 }
 
+interface Launch {
+  readonly arguments?: readonly string[]
+  readonly environment?: NodeJS.ProcessEnv
+}
+
 type Request = Readonly<{ method: string, params: Readonly<Record<string, unknown>> }>
 
 // MCP サーバを起動し、initialize の後に requests を呼び出して、initialize の結果と、requests の順の結果を返す
-async function callServer(command: string, cwd: string, requests: readonly Request[]): Promise<readonly [initialized: unknown, ...results: unknown[]]> {
-  const child = spawn(command, [], { cwd, stdio: ['pipe', 'pipe', 'pipe'] })
+async function callServer(command: string, cwd: string, requests: readonly Request[], launch: Launch = {}): Promise<readonly [initialized: unknown, ...results: unknown[]]> {
+  const child = spawn(command, launch.arguments ?? [], { cwd, env: launch.environment ?? process.env, stdio: ['pipe', 'pipe', 'pipe'] })
   const errorChunks: string[] = []
   child.stderr.setEncoding('utf8').on('data', (chunk: string) => {
     errorChunks.push(chunk)
@@ -221,10 +227,63 @@ When(literal('クライアントが `node_modules/.bin/pecot-tools-mcp` を起�
   this.attach(JSON.stringify(initialized, undefined, 2), 'application/json')
 })
 
-Then(literal('`serverInfo` の `name` が `pecot-tools` の応答が返る'), function (this: World) {
+Then(/^`serverInfo` の `name` が `(pecot-tools|pecot-visual)` の応答が返る$/, function (this: World, name: string) {
   const initialized = initializeResults.get(this)
   assert.ok(isRecord(initialized) && isRecord(initialized['serverInfo']), JSON.stringify(initialized))
-  assert.equal(initialized['serverInfo']['name'], 'pecot-tools')
+  assert.equal(initialized['serverInfo']['name'], name)
+})
+
+const DEV_ENGINES = { packageManager: { name: 'pnpm' } }
+const PUBLISHED_VISUAL = /^@pecot\/visual-mcp@.+$/
+
+function userRepository(world: World): string {
+  return path.join(stateOf(world).root, 'user-repository')
+}
+
+// npx のキャッシュは Scenario ごとに作成し、1 回目の実行を、npm パッケージのインストールから始める
+function npxEnvironment(world: World): NodeJS.ProcessEnv {
+  return { ...commandEnvironment(world), npm_config_cache: path.join(stateOf(world).root, 'npx-cache') }
+}
+
+// プラグインの .mcp.json に登録したコマンドを実行する。公開する前なので、npm パッケージの名前の代わりに、作成したファイルを指定する
+async function startWithNpx(world: World): Promise<void> {
+  const { root } = stateOf(world)
+  const data = path.join(root, 'plugin-data')
+  mkdirSync(data, { recursive: true })
+  const servers = readJson(path.join(REPO_ROOT, 'plugins/pecot-visual/.mcp.json'))['mcpServers']
+  assert.ok(isRecord(servers) && isRecord(servers['pecot-visual']))
+  const { command, args: registered } = servers['pecot-visual']
+  assert.ok(typeof command === 'string' && Array.isArray(registered))
+  const tarball = `file:${assetPath(world, tarballName(world, 'pecot-visual'))}`
+  const launched = registered.map(argument => PUBLISHED_VISUAL.test(String(argument)) ? tarball : String(argument).replaceAll('${CLAUDE_PLUGIN_DATA}', () => data))
+  assert.ok(launched.includes(tarball), launched.join(' '))
+  const [initialized] = await callServer(command, userRepository(world), [], { arguments: launched, environment: npxEnvironment(world) })
+  initializeResults.set(world, initialized)
+  world.attach(JSON.stringify(initialized, undefined, 2), 'application/json')
+}
+
+Given('リリースの処理が pecot-visual の npm パッケージを作成した', async function (this: CiWorld) {
+  await createPackage(this, 'pecot-visual')
+})
+
+// --prefix を指定しない npx が失敗することを確認し、devEngines が npx に影響するリポジトリであることを保証する
+Given(literal('利用者のリポジトリの `package.json` の `devEngines` に、`pnpm` が指定されている'), async function (this: World) {
+  const directory = userRepository(this)
+  mkdirSync(directory)
+  writeFileSync(path.join(directory, 'package.json'), `${JSON.stringify({ name: 'user-repository', private: true, devEngines: DEV_ENGINES })}\n`)
+  const refused = await runShell(this, 'npx --yes node --version', directory, { npm_config_cache: path.join(stateOf(this).root, 'refused-cache') })
+  assert.notEqual(refused.status, 0, refused.output)
+  assert.match(refused.output, /EBADDEVENGINES/)
+})
+
+Given('Claude Code がそのリポジトリで同じコマンドを 1 回実行した', async function (this: World) {
+  await startWithNpx(this)
+  initializeResults.delete(this)
+})
+
+When(literal('Claude Code がそのリポジトリで `npx --prefix=${CLAUDE_PLUGIN_DATA} -y @pecot/visual-mcp@<バージョン>` を実行して接続する'), async function (this: World, commandLine: string) {
+  assert.equal(commandLine.trim(), 'npx --prefix=${CLAUDE_PLUGIN_DATA} -y @pecot/visual-mcp@<バージョン>')
+  await startWithNpx(this)
 })
 
 Then(new RegExp(`^${PLUGIN} のインタフェース定義書と同じ名前のツールが返る$`), function (this: World, plugin: string) {

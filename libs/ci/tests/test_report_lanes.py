@@ -210,7 +210,7 @@ def test_entry_has_either_results_or_excluded(entry: dict[str, Any]) -> None:
     with then_step(
         "使える項目名の範囲に収まり、results と excluded のどちらか一方だけが空でない文字列で存在する"
     ):
-        assert keys <= {"project", "target", "plugin", "results", "excluded", "shards"}
+        assert keys <= {"project", "target", "plugin", "results", "excluded"}
         assert len(kinds) == 1, f"results と excluded のどちらか一方だけが要ります: {kinds}"
         assert isinstance(entry[kinds[0]], str) and entry[kinds[0]]
 
@@ -358,22 +358,6 @@ def test_real_lanes_make_one_job_per_lane_on_one_line() -> None:
         assert {job["slug"] for job in matrix} == set(_js_slug(_INCLUDED))
 
 
-@allure.title("shards を持つテストスイートも、lanes.py は 1 つの job として出力する")
-def test_sharded_lane_stays_one_job(tmp_path: Path) -> None:
-    """`shards` を持つ項目を含む `report-lanes.json` から、`lanes.py` が matrix を作る場合のテストです。テストレポートのワークフローは job を分けないので、そのテストスイートが 1 つの job として出力されることを確認します。"""
-    with given_step("shards が 3 の項目を持つ report-lanes.json がある"):
-        path = tmp_path / "report-lanes.json"
-        path.write_text(
-            json.dumps([{"project": "p", "target": "test", "results": "a", "shards": 3}]),
-            encoding="utf-8",
-        )
-    with when_step("その report-lanes.json で lanes.py を実行する"):
-        result = _run(str(path))
-    with then_step("そのテストスイートの job が 1 つだけ出力される"):
-        assert result.returncode == 0, result.stderr
-        assert json.loads(result.stdout) == [{"lane": "p:test", "slug": "p-test", "results": "a"}]
-
-
 @allure.title("テストスイート名から作る slug は、ci.yml の matrix の式と一致する")
 def test_slug_matches_ci_matrix(tmp_path: Path) -> None:
     """記号や空白を含むテストスイート名を持つ `report-lanes.json` から、`lanes.py` が slug を作る場合のテストです。`list-test-lanes.sh` の JavaScript の式と同じ slug になり、除外したテストスイートは出力に含まれないことを確認します。"""
@@ -416,8 +400,6 @@ def test_slug_matches_ci_matrix(tmp_path: Path) -> None:
         ([{"project": "p", "target": "test-a", "results": "a", "excluded": "x"}], "#1"),
         ([{"project": "p", "target": "test-a"}], "#1"),
         ([{"project": "p", "target": "test-a", "results": "a", "ci_only": "yes"}], "ci_only"),
-        ([{"project": "p", "target": "test-a", "results": "a", "shards": 1}], "shards"),
-        ([{"project": "p", "target": "test-a", "results": "a", "shards": "3"}], "shards"),
         ({"project": "p"}, "配列"),
     ],
     ids=[
@@ -426,8 +408,6 @@ def test_slug_matches_ci_matrix(tmp_path: Path) -> None:
         "both-kinds",
         "no-kind",
         "ci-only-not-bool",
-        "shards-below-two",
-        "shards-not-int",
         "not-a-list",
     ],
 )

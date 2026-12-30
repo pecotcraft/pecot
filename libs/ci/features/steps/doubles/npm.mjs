@@ -3,6 +3,7 @@
 // npm のテストダブル。view と publish は NPM_TEST_DOUBLE_DIR の registry.json で応答し、ほかのコマンドは npm の実物に渡す。
 // NPM_TEST_DOUBLE_PACK があれば、pack にも応答する。missing のときは、正常終了して tgz を作成しない
 // NPM_TEST_DOUBLE_INSTALL があれば、install にも応答する。そのディレクトリから解決した依存を写し、package-lock.json を作成する
+// NPM_TEST_DOUBLE_DIR に audit.json があれば、audit にも応答する
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { appendFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from 'node:fs'
@@ -78,16 +79,16 @@ function pack(arguments_) {
   return spawnSync('tar', ['-czf', target, '--transform', 's,^,package/,', ...files], { stdio: 'inherit' }).status ?? 1
 }
 
-// from のディレクトリから、Node.js のモジュールの解決の順に、パッケージのディレクトリを探す
+// from のディレクトリから、Node.js のモジュールの解決の順に、パッケージのディレクトリを探す。
+// 組み込みモジュールと同じ名前のパッケージでは resolve.paths が探す場所を返さないので、別の名前で調べる
 function locate(name, from) {
-  const directories = createRequire(path.join(from, 'package.json')).resolve.paths(name) ?? []
+  const directories = createRequire(path.join(from, 'package.json')).resolve.paths('any-package') ?? []
   const found = directories.map(directory => path.join(directory, name)).find(directory => existsSync(path.join(directory, 'package.json')))
-  if (found === undefined) throw new Error(`npm のテストダブルに依存が無い: ${name}（${from}）`)
-  return realpathSync(found)
+  return found === undefined ? undefined : realpathSync(found)
 }
 
 // npm の実物が、package.json から package-lock.json に写す項目
-const LOCKED_FIELDS = new Set(['version', 'dependencies', 'peerDependencies', 'peerDependenciesMeta', 'funding', 'engines', 'os', 'cpu', 'libc', 'license', 'bin'])
+const LOCKED_FIELDS = new Set(['version', 'dependencies', 'optionalDependencies', 'peerDependencies', 'peerDependenciesMeta', 'funding', 'engines', 'os', 'cpu', 'libc', 'license', 'bin'])
 
 // コマンドの名前ごとのファイル。npm の実物は、パスの先頭の ./ を除いて記録する
 function binsOf({ name, bin = {} }) {
@@ -111,66 +112,114 @@ function lockedFields(manifest) {
   return Object.fromEntries(fields)
 }
 
-// 応答できない依存があれば、実物と異なる結果を返さずに失敗する
-function assertSupported({ name, optionalDependencies = {}, peerDependencies = {}, peerDependenciesMeta = {} }) {
-  const required = Object.keys(peerDependencies).filter(peer => !new Map(Object.entries(peerDependenciesMeta)).get(peer)?.optional)
-  if (Object.keys(optionalDependencies).length > 0 || required.length > 0) {
-    throw new Error(`npm のテストダブルの install は、optionalDependencies と必須の peerDependencies に対応しない: ${name}`)
+// 依存の種類ごとの名前。npm の実物は、optional でない peerDependencies もインストールする
+function edgesOf({ dependencies = {}, optionalDependencies = {}, peerDependencies = {}, peerDependenciesMeta = {} }, from, parent) {
+  const optional = new Set(Object.keys(optionalDependencies))
+  const meta = new Map(Object.entries(peerDependenciesMeta))
+  return [
+    ...Object.keys(dependencies).filter(name => !optional.has(name)).map(name => ({ name, from, parent, kind: 'required' })),
+    ...Object.entries(optionalDependencies).map(([name, range]) => ({ name, from, parent, kind: 'optional', range })),
+    ...Object.keys(peerDependencies).filter(name => !meta.get(name)?.optional).map(name => ({ name, from, parent, kind: 'peer' })),
+  ]
+}
+
+// parent から Node.js のモジュールの解決の順に探して、最初に見つかった依存の、node_modules の中のパス
+function installedPath(packages, name, parent) {
+  for (let directory = parent; ; directory = directory.slice(0, Math.max(0, directory.lastIndexOf('/node_modules/')))) {
+    const target = path.posix.join(directory, 'node_modules', name)
+    if (packages.has(target)) return target
+    if (directory === '') return
   }
 }
 
+// 実行ファイルのリンクは、パッケージを写した node_modules の .bin に作成する
 function linkBins(manifest, target) {
   const commands = Object.entries(binsOf(manifest))
+  const bin = `${target.slice(0, target.lastIndexOf('node_modules/'))}node_modules/.bin`
   for (const [command, file] of commands) {
-    mkdirSync('node_modules/.bin', { recursive: true })
-    symlinkSync(path.relative('node_modules/.bin', path.join(target, file)), path.join('node_modules/.bin', command))
+    mkdirSync(bin, { recursive: true })
+    symlinkSync(path.relative(bin, path.join(target, file)), path.join(bin, command))
   }
 }
 
-// 間接の依存も node_modules の直下に写す。registry.json に latest があるパッケージは、package.json のバージョンだけを latest に書き換える。
-// npm の実物とは、次の 2 つが異なる
+function lockedEntry(name, version, manifest) {
+  return {
+    ...(manifest.name !== undefined && manifest.name !== name && { name: manifest.name }),
+    ...lockedFields({ ...manifest, version }),
+    resolved: `https://registry.npmjs.org/${name}/-/${name.split('/').at(-1)}-${version}.tgz`,
+    integrity: `sha512-${createHash('sha512').update(`${name}@${version}`).digest('base64')}`,
+  }
+}
+
+// 間接の依存も node_modules の直下に写す。直下に別のバージョンがあれば、依存元の node_modules に写す。
+// registry.json に latest があるパッケージは、package.json のバージョンだけを latest に書き換える。npm の実物とは、次の 3 つが異なる
 // - 依存のバージョンは、レジストリの最新ではなく、source から解決したバージョンになる。ほかのファイルの内容も、そのバージョンのままになる
 // - integrity は、tgz のハッシュではなく、名前とバージョンから計算した値になる
-function install(source) {
+// - この OS で使用しない optional の依存は source に無いので、package-lock.json の os は、この OS を除外する値にする
+function install(source, isLockOnly) {
   const manifest = JSON.parse(readFileSync('package.json', 'utf8'))
-  assertSupported(manifest)
   const registry = existsSync(registryFile) ? readRegistry() : new Map()
   const names = Object.keys(manifest.dependencies ?? {})
   const isBundled = manifest.bundleDependencies === true
   const packages = new Map()
-  const pending = names.map(name => ({ name, from: source }))
+  const pending = edgesOf(manifest, source, '')
   while (pending.length > 0) {
-    const { name, from } = pending.shift()
-    const target = `node_modules/${name}`
+    const { name, from, parent, kind, range } = pending.shift()
     const directory = locate(name, from)
-    const stored = JSON.parse(readFileSync(path.join(directory, 'package.json'), 'utf8'))
-    const version = registry.get(name)?.tags.latest ?? stored.version
-    const installed = packages.get(target)
-    if (installed !== undefined) {
-      if (installed.version !== version) throw new Error(`npm のテストダブルは、同じ依存の 2 つのバージョンを配置できない: ${name}`)
-      continue
+    if (directory === undefined && kind !== 'optional') throw new Error(`npm のテストダブルに依存が無い: ${name}（${from}）`)
+    const stored = directory === undefined ? { optional: true, os: [`!${process.platform}`] } : JSON.parse(readFileSync(path.join(directory, 'package.json'), 'utf8'))
+    const version = registry.get(name)?.tags.latest ?? stored.version ?? range
+    const installed = installedPath(packages, name, parent)
+    if (installed !== undefined && (kind === 'peer' || packages.get(installed).version === version)) continue
+    const target = path.posix.join(installed === undefined ? '' : parent, 'node_modules', name)
+    packages.set(target, { ...lockedEntry(name, version, stored), ...(isBundled && { inBundle: true }) })
+    if (directory === undefined) continue
+    if (!isLockOnly) {
+      cpSync(directory, target, { recursive: true, filter: file => file === directory || path.basename(file) !== 'node_modules' })
+      writeFileSync(path.join(target, 'package.json'), `${JSON.stringify({ ...stored, version }, undefined, 2)}\n`)
+      linkBins(stored, target)
     }
-    assertSupported(stored)
-    cpSync(directory, target, { recursive: true, filter: file => file === directory || path.basename(file) !== 'node_modules' })
-    writeFileSync(path.join(target, 'package.json'), `${JSON.stringify({ ...stored, version }, undefined, 2)}\n`)
-    linkBins(stored, target)
-    packages.set(target, {
-      ...lockedFields({ ...stored, version }),
-      resolved: `https://registry.npmjs.org/${name}/-/${name.split('/').at(-1)}-${version}.tgz`,
-      integrity: `sha512-${createHash('sha512').update(`${name}@${version}`).digest('base64')}`,
-      ...(isBundled && { inBundle: true }),
-    })
-    pending.push(...Object.keys(stored.dependencies ?? {}).map(dependency => ({ name: dependency, from: directory })))
+    pending.push(...edgesOf(stored, directory, target))
   }
   const rootEntry = { name: manifest.name, ...lockedFields(manifest), ...(isBundled && names.length > 0 && { bundleDependencies: names }) }
   const lock = { name: manifest.name, version: manifest.version, lockfileVersion: 3, requires: true }
   const entries = Object.fromEntries(packages)
   writeFileSync('package-lock.json', `${JSON.stringify({ ...lock, packages: { '': rootEntry, ...entries } }, undefined, 2)}\n`)
-  mkdirSync('node_modules', { recursive: true })
-  writeFileSync('node_modules/.package-lock.json', `${JSON.stringify({ ...lock, packages: entries }, undefined, 2)}\n`)
+  if (!isLockOnly) {
+    mkdirSync('node_modules', { recursive: true })
+    writeFileSync('node_modules/.package-lock.json', `${JSON.stringify({ ...lock, packages: entries }, undefined, 2)}\n`)
+  }
   process.stdout.write(`\nadded ${packages.size} packages in 1s\n`)
   return 0
 }
+
+// audit.json の advisories は、パッケージの名前ごとに、すべてのバージョンに当たる advisory を持つ。failure があれば、そのエラーで終了する。
+// npm の実物と異なり、脆弱性のあるパッケージに依存するパッケージは、件数に含めない
+function audit(auditFile) {
+  const { failure, advisories = {} } = JSON.parse(readFileSync(auditFile, 'utf8'))
+  if (failure !== undefined) {
+    process.stderr.write('npm error audit endpoint returned an error\n')
+    process.stdout.write(`${JSON.stringify({ message: failure, error: { summary: '', detail: '' } }, undefined, 2)}\n`)
+    return 1
+  }
+  const { packages } = JSON.parse(readFileSync('package-lock.json', 'utf8'))
+  const nodes = Object.keys(packages).filter(location => location !== '')
+  const vulnerabilities = new Map()
+  const counts = { info: 0, low: 0, moderate: 0, high: 0, critical: 0, total: 0 }
+  for (const [name, advisory] of Object.entries(advisories)) {
+    const affected = nodes.filter(location => location.endsWith(`node_modules/${name}`))
+    if (affected.length === 0) continue
+    const via = [{ name, dependency: name, range: '*', ...advisory }]
+    vulnerabilities.set(name, { name, severity: advisory.severity, isDirect: affected.includes(`node_modules/${name}`), via, effects: [], range: '*', nodes: affected, fixAvailable: false })
+    counts[advisory.severity] += 1
+    counts.total += 1
+  }
+  const dependencies = { prod: nodes.length + 1, dev: 0, optional: 0, peer: 0, peerOptional: 0, total: nodes.length }
+  process.stdout.write(`${JSON.stringify({ auditReportVersion: 2, vulnerabilities: Object.fromEntries(vulnerabilities), metadata: { vulnerabilities: counts, dependencies } }, undefined, 2)}\n`)
+  return 0
+}
+
+const auditFile = path.join(root, 'audit.json')
 
 if (command === 'view') {
   process.exitCode = view(rest.filter(argument => !argument.startsWith('--')))
@@ -182,7 +231,10 @@ else if (command === 'pack' && (process.env.NPM_TEST_DOUBLE_PACK ?? '') !== '') 
   process.exitCode = pack(rest)
 }
 else if (command === 'install' && (process.env.NPM_TEST_DOUBLE_INSTALL ?? '') !== '') {
-  process.exitCode = install(process.env.NPM_TEST_DOUBLE_INSTALL)
+  process.exitCode = install(process.env.NPM_TEST_DOUBLE_INSTALL, rest.includes('--package-lock-only'))
+}
+else if (command === 'audit' && existsSync(auditFile)) {
+  process.exitCode = audit(auditFile)
 }
 else {
   // install のときだけ、Scenario の間で共有するキャッシュを指定する。依存の解決は実物のレジストリで行う

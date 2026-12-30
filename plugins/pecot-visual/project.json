@@ -59,7 +59,7 @@
       "cache": false,
       "dependsOn": ["install", "build-cli"],
       "metadata": {
-        "description": "Chromium を使うテストスイート (test-mcp) の前提を本実行の前に 1 回だけ確かめる (#1217)。headless Chromium の起動を 1 回試し、OS のライブラリが足りなければ入れ、入れられない・起動できないならテストスイートを始めずに落とす。cache: false は install と同じ理由（結果が OS の状態に依存し outputs を宣言できない）。"
+        "description": "Chromium を使うテストスイート (test-features) の前提を本実行の前に 1 回だけ確かめる (#1217)。headless Chromium の起動を 1 回試し、OS のライブラリが足りなければ入れ、入れられない・起動できないならテストスイートを始めずに落とす。cache: false は install と同じ理由（結果が OS の状態に依存し outputs を宣言できない）。"
       },
       "options": {
         "command": "bash cli/bin/chromium-preflight.sh",
@@ -106,6 +106,7 @@
         "{workspaceRoot}/libs/ci/src/mcp-publish-common.sh",
         "{workspaceRoot}/libs/ci/bin/attach-mcp-tgz.sh",
         "{workspaceRoot}/libs/ci/bin/origin-slug.mjs",
+        "{workspaceRoot}/libs/ci/features/steps/doubles/git.mjs",
         "{workspaceRoot}/LICENSE",
         "{workspaceRoot}/pnpm-workspace.yaml",
         "{projectRoot}/features/**/*",
@@ -129,9 +130,9 @@
         "pecotvPluginEnv"
       ],
       "outputs": ["{projectRoot}/test-results/test-features/allure-results"],
-      "dependsOn": ["install", "build-cli", "build-slidev"],
+      "dependsOn": ["install", "chromium-preflight", "build-cli", "build-slidev"],
       "metadata": {
-        "description": "features/ の Scenario のうち、@eval の無いものをすべて Cucumber.js で実行する。@system の Scenario は build した MCP サーバを起動するので、build-cli の後に実行する。ほかの Scenario の step 定義は cli/src を直に読む。drawio_create の Scenario が同梱のアイコンを使うので、assets/drawio-icons/ を inputs に入れる。drawio_search の Scenario が図形の一覧を検索するので、assets/drawio-shapes/ も inputs に入れる。file_lint の Scenario は、hooks.json のフックの入力でツールを呼び出す。検査には、assets/slidev の eslint の設定・規則と、libs/text-rules の文章の規則を使用する。規則の dist は build-slidev が作成する。cli/tests/fixtures/themes/ のテーマは、Slidev のプロジェクトを作成する材料で、確認の対象ではないので、inputs に入れない。情報セキュリティの Scenario は、cli/bin の audit-mcp-dist.sh と publish-mcp-dist.sh を実行する。そのため、リリースの処理のファイルも inputs に入れる。脆弱性の情報は、Scenario が起動するレジストリから取得する。publish-mcp-dist.sh は npm の実物で依存を解決するので、npm のレジストリに接続する。"
+        "description": "features/ の Scenario のうち、@eval の無いものをすべて Cucumber.js で実行する。@system の Scenario は build した MCP サーバを起動するので、build-cli の後に実行する。ほかの Scenario の step 定義は cli/src を直に読む。drawio_create の Scenario が同梱のアイコンを使うので、assets/drawio-icons/ を inputs に入れる。drawio_search の Scenario が図形の一覧を検索するので、assets/drawio-shapes/ も inputs に入れる。file_lint の Scenario は、hooks.json のフックの入力でツールを呼び出す。検査には、assets/slidev の eslint の設定・規則と、libs/text-rules の文章の規則を使用する。規則の dist は build-slidev が作成する。cli/tests/fixtures/themes/ のテーマは、Slidev のプロジェクトを作成する材料で、確認の対象ではないので、inputs に入れない。ソフトウェアのインストールの Scenario は、npm パッケージと同じ配置の MCP サーバを、cli/bin の catalog.mjs と finalize-dist.mjs で作成する。そのため、リリースの処理のファイルも inputs に入れる。@system の Scenario は、Chromium・LibreOffice・git・npm・pnpm をテストダブルに替える (#1407)。@system-integration の Scenario には、npm のレジストリと Playwright の配布元に接続するものがある。"
       },
       "options": {
         "command": "rm -rf test-results/test-features/allure-results && pnpm exec cucumber-js --config features/cucumber.mjs --format-options '{\"resultsDir\":\"test-results/test-features/allure-results\"}'",
@@ -198,7 +199,6 @@
         "{workspaceRoot}/libs/docs-site/package.json",
         "sharedGlobals",
         "pecotvPluginTestGlobals",
-        { "env": "PECOT_TEST_SHARD" },
         "{projectRoot}/.claude-plugin/plugin.json",
         "{projectRoot}/.mcp.json",
         "{projectRoot}/assets/drawio-icons/**",
@@ -218,12 +218,11 @@
       "dependsOn": [
         "install",
         "check-pm-guard",
-        "chromium-preflight",
         "build-slidev",
         "build-cli"
       ],
       "metadata": {
-        "description": "cli の build / test / test:e2e。install と cli/dist の build は、dependsOn 経由で実行ごとに 1 回だけ実行する (#1080)。run-tests.sh には PECOTV_SKIP_INSTALL=1 を渡し、同じ処理の二重実行を止める。cli/ 以外の inputs は、strace で棚卸しした実際の読み込みに従う (#1225)。manifest は plugin-manifests.test.ts が確かめる。assets は、drawio の E2E が読むアイコンと証明書になる。skills は、MCP サーバが起動時に読む。references は drawio の E2E も読む。pecot-tools の 3 ファイルと drift の確認は、node-runtime の同期テストが読む。assets/slidev から inputs に入れるのは 3 つだけとする。deck-lint.config.js、deck-lint.env.config.js、scripts/eslint/**（テスト以外）。slide lint 系のテスト（slide-lint.test.ts）が、子プロセスで起動するファイルを指す。plugin-root.test.ts は、宣言の誤りが案内する文書として、skills の theme-declaration.md を読む。eslint plugin の dist は build-slidev が作るので、dependsOn へ載せる。これでソースを変えた変更では、古い dist の成功が残らない。実行時依存の manifest は assets/slidev/runtime/package.json にある。runtime-install.test.ts と runtime-peers.test.ts が読む。pecotvPluginTestGlobals の **/package.json が拾うので、個別には入れない。上の 4 つ以外の assets/slidev（lint の補助スクリプトとそのテスト等）は、E2E が読まないので入れない。入れると、それらを変えるたびに本 target が実行される（.claude/rules/nx-inputs.md）。step の関数と、最後に打つ step の gate（step-gate.mjs・step-gate.sh・run-pnpm.sh）は、変えたときにキャッシュを外すために入れる。"
+        "description": "cli の build / test。install と cli/dist の build は、dependsOn 経由で実行ごとに 1 回だけ実行する (#1080)。run-tests.sh には PECOTV_SKIP_INSTALL=1 を渡し、同じ処理の二重実行を止める。cli/ 以外の inputs は、strace で棚卸しした実際の読み込みに従う (#1225)。manifest は plugin-manifests.test.ts が確かめる。assets のアイコンと図形の一覧は、drawio のテストが読む。skills は、MCP サーバが起動時に読む。pecot-tools の 3 ファイルと drift の確認は、node-runtime の同期テストが読む。assets/slidev から inputs に入れるのは 3 つだけとする。deck-lint.config.js、deck-lint.env.config.js、scripts/eslint/**（テスト以外）。slide lint 系のテスト（slide-lint.test.ts）が、子プロセスで起動するファイルを指す。plugin-root.test.ts は、宣言の誤りが案内する文書として、skills の theme-declaration.md を読む。eslint plugin の dist は build-slidev が作るので、dependsOn へ載せる。これでソースを変えた変更では、古い dist の成功が残らない。実行時依存の manifest は assets/slidev/runtime/package.json にある。runtime-install.test.ts と runtime-peers.test.ts が読む。pecotvPluginTestGlobals の **/package.json が拾うので、個別には入れない。上の 4 つ以外の assets/slidev（lint の補助スクリプトとそのテスト等）は、テストが読まないので入れない。入れると、それらを変えるたびに本 target が実行される（.claude/rules/nx-inputs.md）。step の関数と、最後に打つ step の gate（step-gate.mjs・step-gate.sh・run-pnpm.sh）は、変えたときにキャッシュを外すために入れる。"
       },
       "options": {
         "command": "rm -rf test-results/test-mcp/allure-results && PECOTV_SKIP_INSTALL=1 bash cli/bin/run-tests.sh --scope=mcp && bash ../../libs/ci/src/test_report/step-gate.sh test-results/test-mcp/allure-results",
@@ -341,13 +340,12 @@
         "build-slidev",
         { "projects": ["text-rules"], "target": "build" }
       ],
-      "//command-reason": "PECOT_RELEASE_TEST_NPM_CACHE は絶対パスで渡すため、cwd からの $PWD で組む (#1225)。",
       "outputs": ["{projectRoot}/test-results/test-release/allure-results"],
       "metadata": {
-        "description": "MCP 単体配布の publish スクリプトの検証。cache: true (#1225)。publish のテストは、npm の依存解決で外部レジストリの状態を読む。その状態は入力ハッシュに表せない。それでもキャッシュするのは、cli/src や SKILL.md を 1 行直すたびに本テストスイートを実行しないためとなる。レジストリ側の変化は、リリース時の dry-run と監査で拾う。依存解決の npm キャッシュは PECOT_RELEASE_TEST_NPM_CACHE で永続化し、実行時にも 2 回目以降はレジストリへアクセスしない。audit のテストは常に使い捨てのキャッシュを使い、この永続キャッシュは使わない。skills は配布ツリーに同梱するが、inputs に入れない。中身は test-mcp と test-features が確認する。同梱の漏れは、publish-mcp-dist.sh を変えたときに起動のテストが検出する。掃除は .pecot/tmp/release-npm-cache/pecot-visual を消す。packument の分だけ増え続ける。"
+        "description": "MCP 単体配布の publish スクリプトの確認。cache: true (#1225)。git・npm・pnpm・gh はテストダブルに替え、npm のレジストリに接続しない (#1407)。npm の実物での依存の解決と pack は、ci の test-features のシナリオで確認する。skills は配布ツリーに同梱するが、inputs に入れない。中身は test-mcp と test-features が確認する。同梱の漏れは、publish-mcp-dist.sh を変えたときに起動のテストが検出する。"
       },
       "options": {
-        "command": "rm -rf test-results/test-release/allure-results && PECOTV_SKIP_INSTALL=1 PECOT_RELEASE_TEST_NPM_CACHE=\"$PWD/../../.pecot/tmp/release-npm-cache/pecot-visual\" bash cli/bin/run-tests.sh --scope=release",
+        "command": "rm -rf test-results/test-release/allure-results && PECOTV_SKIP_INSTALL=1 bash cli/bin/run-tests.sh --scope=release",
         "cwd": "plugins/pecot-visual"
       }
     },
