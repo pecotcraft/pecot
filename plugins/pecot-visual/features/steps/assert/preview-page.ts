@@ -1,15 +1,17 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- パスはリポの外の実行のディレクトリ */
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- World は可変のクラスで、step が状態を書く */
 import assert from 'node:assert/strict'
-import { readFileSync, writeFileSync } from 'node:fs'
-import { networkInterfaces } from 'node:os'
+import { once } from 'node:events'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { createServer } from 'node:http'
 
 import { Given, Then, When } from '@cucumber/cucumber'
 
 import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
 import { launchChromium, type launchHeadless } from '../../../cli/src/infra/playwright/launch.js'
 import { inWork } from './in-process-server.js'
-import { expectedPort, startPreview } from './slide-dev.js'
+import { localUrl, recordResponse } from './preview-request.js'
+import { expectedPort, localPort, restartPreview, startPreview } from './slide-dev.js'
 
 type Page = Awaited<ReturnType<Awaited<ReturnType<typeof launchHeadless>>['newPage']>>
 
@@ -28,14 +30,7 @@ function pageOf(world: AssertWorld): Page {
   return page
 }
 
-// ほかの端末からの接続と同じ経路になるよう、ループバックではないアドレスを使用する
-function externalAddress(): string {
-  const address = Object.values(networkInterfaces()).flat().find(entry => entry !== undefined && !entry.internal && entry.family === 'IPv4')?.address
-  if (address === undefined) throw new Error('ループバックではない IPv4 アドレスがありません')
-  return address
-}
-
-async function openPage(world: AssertWorld, url: string): Promise<void> {
+async function openPage(world: AssertWorld, url: string): Promise<Page> {
   const browser = await launchChromium()
   world.afterScenario.push(async () => {
     await browser.close()
@@ -45,6 +40,7 @@ async function openPage(world: AssertWorld, url: string): Promise<void> {
   const page = await context.newPage()
   pages.set(world, page)
   await page.goto(url, { waitUntil: 'domcontentloaded' })
+  return page
 }
 
 async function isDisplayed(world: AssertWorld, area: string, heading: string): Promise<boolean> {
@@ -66,7 +62,7 @@ function requireHeading(world: AssertWorld, file: string, heading: string): void
   if (!source.includes(`heading: ${heading}\n`)) throw new Error(`${file} の見出しが「${heading}」ではありません: ${source}`)
 }
 
-Given(/^IP アドレスが `192\.0\.2\.10` の端末で、Slidev のプロジェクト `\/work\/talk` のプレビューがポート (\d+) で起動している$/, async function (this: AssertWorld, port: string) {
+Given(/^IP アドレスが `192\.0\.2\.10` の(?:端末| PC )で、Slidev のプロジェクト `\/work\/talk` のプレビューがポート (\d+) で起動している$/, async function (this: AssertWorld, port: string) {
   await startPreview(this, Number(port))
 })
 
@@ -86,10 +82,7 @@ Given('利用者がブラウザで 1 枚目のスライドを開いている', a
 })
 
 When('利用者がほかの端末のブラウザで次の URL を開く', async function (this: AssertWorld, block: string) {
-  const url = new URL(block)
-  url.hostname = externalAddress()
-  url.port = String(expectedPort(this, url.port))
-  await openPage(this, url.href)
+  await openPage(this, localUrl(this, block))
 })
 
 When(/^エージェントが `(\/work\/talk\/pages\/cover\.md)` の `heading` を次の値に変更する$/, function (this: AssertWorld, file: string, heading: string) {
@@ -111,4 +104,110 @@ Then(/^次のスライドの見出し「([^」]+)」が表示される$/, async 
 
 Then(/^利用者が再読み込みの操作をしなくても、1 枚目のスライドの見出しが「([^」]+)」になる$/, async function (this: AssertWorld, heading: string) {
   assert.equal(await isDisplayed(this, SLIDES, heading), true)
+})
+
+// ---- 起動した PC とスマートフォンの画面 ----
+
+const LINE = 'svg.absolute.top-0 > *'
+const SYNC_WAIT_MS = 3000
+
+const localPages = new WeakMap<AssertWorld, Page>()
+
+Given(/^起動した PC のブラウザが、`(http:\/\/localhost:\d+\/1)` を開いている$/, async function (this: AssertWorld, url: string) {
+  localPages.set(this, await openPage(this, localUrl(this, url)))
+  if (!await isDisplayed(this, SLIDES, '発表タイトル')) throw new Error('1 枚目のスライドが表示されませんでした')
+})
+
+Given(/^スマートフォンのブラウザが、`(http:\/\/192\.0\.2\.10:\d+\/presenter\/1)` を開いている$/, async function (this: AssertWorld, url: string) {
+  await openPage(this, localUrl(this, url))
+  if (!await isDisplayed(this, CURRENT_SLIDE, '発表タイトル')) throw new Error('発表者用の画面が表示されませんでした')
+})
+
+Given(/^`(\/work\/talk\/slides\.md)` で、描き込みを保存する設定（`drawings\.persist: true`）が有効になっている$/, async function (this: AssertWorld, file: string) {
+  const target = inWork(this, file)
+  writeFileSync(target, readFileSync(target, 'utf8').replace(/^---\n/u, '---\ndrawings:\n  persist: true\n'))
+  await restartPreview(this, FEATURE_PORT)
+})
+
+When('利用者がスマートフォンの画面で、1 枚目のスライドに線を描く', async function (this: AssertWorld, _block: string) {
+  const page = pageOf(this)
+  const slide = page.locator(CURRENT_SLIDE)
+  const box = await slide.boundingBox()
+  if (box === null) throw new Error('1 枚目のスライドの位置を特定できませんでした')
+  await page.getByRole('button', { name: 'Show drawing toolbar' }).click()
+  const sent = page.waitForResponse(response => response.request().method() === 'POST' && response.url().includes('drawings'))
+  await page.mouse.move(box.x + box.width * 0.3, box.y + box.height * 0.5)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width * 0.7, box.y + box.height * 0.5, { steps: 10 })
+  await page.mouse.up()
+  await sent
+  await slide.locator(LINE).first().waitFor({ state: 'attached', timeout: DISPLAY_TIMEOUT_MS })
+  this.attach(await page.screenshot(), { mediaType: 'image/png', fileName: 'スマートフォンの画面' })
+})
+
+Then('起動した PC のブラウザの 1 枚目のスライドに、線が表示されない', async function (this: AssertWorld) {
+  const page = localPages.get(this)
+  if (page === undefined) throw new Error('先に Given で起動した PC のブラウザを開いてください')
+  await page.waitForTimeout(SYNC_WAIT_MS)
+  this.attach(await page.screenshot(), { mediaType: 'image/png', fileName: '起動した PC の画面' })
+  assert.equal(await page.locator(SLIDES).locator(LINE).count(), 0)
+})
+
+// ---- コードの編集欄 ----
+
+const EDITOR = '.monaco-editor'
+const SAVE_WAIT_MS = 2000
+
+Given(/^1 枚目のスライドに、`(\/work\/talk\/snippets\/sample\.ts)` を保存できるコードの編集欄（`\{monaco-write\}`）がある$/, async function (this: AssertWorld, file: string) {
+  mkdirSync(inWork(this, '/work/talk/snippets'), { recursive: true })
+  writeFileSync(inWork(this, file), 'export const a = 1\n')
+  const slide = inWork(this, '/work/talk/pages/cover.md')
+  writeFileSync(slide, readFileSync(slide, 'utf8').replace(/^(---\n[\s\S]*?\n---\n)/u, '$1\n<<< @/snippets/sample.ts ts {monaco-write}\n'))
+  await restartPreview(this, FEATURE_PORT)
+})
+
+Given(/^別の PC のブラウザが `(http:\/\/192\.0\.2\.10:\d+\/1)` を開き、編集欄のコードが `([^`]+)` に変更されている$/, async function (this: AssertWorld, url: string, code: string) {
+  const page = await openPage(this, localUrl(this, url))
+  const editor = page.locator(EDITOR).first()
+  await editor.waitFor({ state: 'visible', timeout: DISPLAY_TIMEOUT_MS })
+  await editor.click()
+  await page.keyboard.press('ControlOrMeta+a')
+  await page.keyboard.insertText(code)
+  await page.locator('.view-lines').getByText(code).first().waitFor({ state: 'visible', timeout: DISPLAY_TIMEOUT_MS })
+})
+
+When('利用者が別の PC のブラウザで、編集欄の保存のキーを押す', async function (this: AssertWorld, key: string) {
+  const page = pageOf(this)
+  await page.keyboard.press(key.replace('Ctrl', 'ControlOrMeta').replace(/\+S$/u, '+s'))
+  await page.waitForTimeout(SAVE_WAIT_MS)
+  this.attach(await page.screenshot(), { mediaType: 'image/png', fileName: '別の PC の画面' })
+})
+
+// ---- ほかのサイトのページ ----
+
+Given(/^起動した PC のブラウザが、ほかのサイトのページ `http:\/\/localhost:(\d+)` を開いている$/, async function (this: AssertWorld, featurePort: string) {
+  const port = await localPort(this, Number(featurePort))
+  const server = createServer((_request, response) => {
+    response.setHeader('Content-Type', 'text/html')
+    response.end('<!doctype html><title>other site</title>')
+  })
+  server.listen(port, '127.0.0.1')
+  await once(server, 'listening')
+  this.afterScenario.push(async () => {
+    server.close()
+    server.closeAllConnections()
+    await once(server, 'close')
+  })
+  await openPage(this, `http://localhost:${String(port)}/`)
+})
+
+When(/^`http:\/\/localhost:\d+` のページが、次の内容を `(\/__slidev\/slides\/1\.json)` に POST で送信する$/, async function (this: AssertWorld, route: string, body: string) {
+  const page = pageOf(this)
+  const target = `http://localhost:${String(expectedPort(this, String(FEATURE_PORT)))}${route}`
+  const received = page.waitForResponse(target)
+  await page.evaluate(async ({ url, content }) => {
+    await fetch(url, { method: 'POST', mode: 'no-cors', body: content })
+  }, { url: target, content: body })
+  const response = await received
+  recordResponse(this, { status: response.status(), body: '' })
 })

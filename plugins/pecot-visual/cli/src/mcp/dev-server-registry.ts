@@ -95,6 +95,10 @@ export interface DevServerSpawnOptions {
   `--port` へ渡すポート。
   */
   readonly port: number
+  /**
+  起動した PC の `localhost` だけで待ち受けるか。
+  */
+  readonly localOnly?: boolean | undefined
 }
 
 /**
@@ -130,6 +134,10 @@ export interface DevServerStartOptions {
   起動するポート。省略時は既定のポートを小さい順に試す。
   */
   readonly port?: number | undefined
+  /**
+  起動した PC の `localhost` だけで待ち受けるか。省略時はすべてのインタフェースで待ち受ける。
+  */
+  readonly localOnly?: boolean | undefined
   readonly signal?: AbortSignal | undefined
 }
 
@@ -345,11 +353,11 @@ export function createDevServerRegistry(
     port: number,
     // AbortSignal は EventTarget で readonly 化できない。
     // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types
-    signal?: AbortSignal,
+    { localOnly, signal }: DevServerStartOptions,
   ): Promise<AttemptOutcome> => {
     let handle: DevServerHandle
     try {
-      handle = trackChild(dependencies.spawn({ directory, port }), port, dependencies.killEscalationMs)
+      handle = trackChild(dependencies.spawn({ directory, port, localOnly }), port, dependencies.killEscalationMs)
     }
     catch (error: unknown) {
       const detail = error instanceof Error ? error.message : String(error)
@@ -422,7 +430,7 @@ export function createDevServerRegistry(
       // attemptStart (中断を見る場所) に一度も到達せず、中断を無視したまま dev-server-port-in-use を返してしまう。
       if (signal?.aborted === true) return cancelledFailure()
       if (!(await dependencies.isPortFree(candidate))) continue
-      const outcome = await attemptStart(key, candidate, signal)
+      const outcome = await attemptStart(key, candidate, options)
       if (outcome.ok) {
         running.set(key, outcome.handle)
         return {
@@ -573,7 +581,7 @@ export function devServerDefaultDependencies(): DevServerDependencies {
       // devcontainer 外のブラウザからも到達できない (start.mjs も同じ理由で付けている)。
       return spawn(
         process.execPath,
-        [resolveSlidevBin(), '--remote', '--port', String(options.port)],
+        [resolveSlidevBin(), '--remote', ...options.localOnly === true ? ['--bind', '127.0.0.1'] : [], '--port', String(options.port)],
         spawnOptions,
       )
     },

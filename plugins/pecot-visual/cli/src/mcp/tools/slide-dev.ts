@@ -18,6 +18,7 @@ import {
   type ThemeLinkContext,
 } from '../../commands/slidev-project/linked-theme.js'
 import { failureKindOf, type FailureReason } from '../../domain/_shared/failure-kind.js'
+import { isFetchedThemeSpec } from '../../domain/slidev-theme/theme-spec.js'
 import { pluginDependencyRoot } from '../../infra/_shared/dependency-root.js'
 import { devServerRegistry, type DevServerRegistry, type DevServerStartFailure } from '../dev-server-registry.js'
 import { parsePathArguments, toCallToolResult } from '../result.js'
@@ -256,7 +257,12 @@ export function slideDevTool(
     const stopped = ensured.relinked || ensured.regenerated ? await buildRegistry().stopAndWait(input.dir) : undefined
 
     // 利用者がブラウザで開いている URL を変えないよう、止めたサーバのポートで起動し直す。
-    const started = await buildRegistry().start(input.dir, { port: input.port ?? stopped?.port, signal: call.signal })
+    // pecotv が vite.config.ts を生成しないプロジェクトでは、ファイルの変更を拒否する処理が無いので、localhost だけで待ち受ける。
+    const started = await buildRegistry().start(input.dir, {
+      port: input.port ?? stopped?.port,
+      localOnly: !isFetchedThemeSpec(ensured.theme.spec),
+      signal: call.signal,
+    })
     if (!started.ok) return toCallToolResult(startFailure(started, input.dir, warnings))
 
     return toCallToolResult({
@@ -285,8 +291,10 @@ export function slideDevTool(
         + 'The port can be set with port; if omitted, a running preview keeps its port, otherwise a free port from 3030 to 3034 is used. '
         + 'Calling again for the same Slidev project returns the running server as it is (reused: true). '
         + 'After the theme in package.json is changed, calling again restarts the server; the URL stays the same unless port is specified. '
-        + 'The server listens on all network interfaces: other devices that can reach this machine open the preview at http://<IPv4 address>:<port>; by default, host names other than localhost get 403. '
-        + 'There is no password: those devices can open the presenter view with the speaker notes, and can edit the slide files through the editor, HTTP, or the Slidev MCP server (/__mcp). '
+        + 'The server listens on all network interfaces: every device that can reach this machine over the network (the same Wi-Fi, LAN or VPN, or the internet if the port is exposed) opens the preview at http://<IPv4 address>:<port>; by default, host names other than localhost get 403. '
+        + 'Those devices can view the slides, open the presenter view with the speaker notes without a password, and turn pages. '
+        + 'Files can be changed only from a preview opened at localhost on this machine; a preview opened at the IP address or through a published Docker port is view-only. '
+        + 'If the theme in package.json is specified with neither git+ nor file:, the preview opens only at localhost. '
         + 'Set stop: true to stop it. '
         + 'The server runs only while the MCP server process is alive; the preview ends with the session.',
       inputSchema: slideDevInput,
