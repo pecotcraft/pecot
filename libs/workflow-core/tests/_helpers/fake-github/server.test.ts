@@ -333,6 +333,18 @@ describe('対応表', () => {
   })
 })
 
+describe('要求の時刻', () => {
+  it('応答を遅らせると、並列に送信された 2 件の要求を、最初の応答より前に受ける', async () => {
+    await explains('サーバのテストダブルの `timings` のテストです。応答を遅らせる指定で 2 件の要求を並列に送信すると、2 件目を受けた時刻が、最初の応答の時刻より前になることを確認します。')
+    const server = await givenStep('応答を 200 ミリ秒遅らせるサーバがある', async () => await start([rule({ path: '/user' }, 200, {}, 2)], { responseDelayMilliseconds: 200 }))
+    await whenStep('2 件の要求を並列に送信する', async () => await Promise.all([get(server, '/user'), get(server, '/user')]))
+    thenStepSync('2 件目を受けた時刻が、最初の応答の時刻より前になる', () => {
+      const [first, second] = server.timings()
+      expect(second?.receivedAt).toBeLessThan(first?.respondedAt ?? 0)
+    })
+  })
+})
+
 function idOf(query: string): string {
   return parseOperation(query).id
 }

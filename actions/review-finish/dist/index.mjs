@@ -17550,6 +17550,8 @@ const DEFAULT_TIMEOUT_MILLISECONDS = 30_000;
 const MAX_RETRIES = 3;
 const PERMANENT_STATUSES = new Set([400, 401, 403, 404, 410, 422, 451]);
 const TRANSIENT_GRAPHQL_MESSAGE = 'Something went wrong while executing your query';
+// GitHub の公式の文書の推奨値（Rate limits and query limits for the GraphQL API）
+const MUTATION_INTERVAL_MILLISECONDS = 1000;
 function retryDelayMilliseconds(retryCount) {
     return (retryCount + 1) ** 2 * 1000;
 }
@@ -17592,6 +17594,8 @@ class GitHubClientBase {
     ghToken;
     bearer;
     retriesTransientFailures;
+    pausesBetweenMutations;
+    lastMutationAt;
     host;
     token;
     timeoutMilliseconds;
@@ -17603,6 +17607,7 @@ class GitHubClientBase {
         this.host = options.host ?? 'github.com';
         this.bearer = options.bearer ?? false;
         this.retriesTransientFailures = options.retriesTransientFailures ?? false;
+        this.pausesBetweenMutations = options.pausesBetweenMutations ?? false;
         this.ghTimeoutMilliseconds = options.ghTimeoutMilliseconds ?? DEFAULT_GH_TIMEOUT_MILLISECONDS;
         this.signal = options.signal;
         // gh auth token は子プロセスを待つので、構築では読まず ensureToken に回す。空はまだ読んでいない印
@@ -17700,7 +17705,25 @@ or authenticate with the GitHub CLI:
         this.token = newToken;
         return true;
     }
-    async send(method, url, headers, body) {
+    async send(method, url, headers, body, isMutation) {
+        if (!isMutation || !this.pausesBetweenMutations)
+            return await this.sendWithRetries(method, url, headers, body);
+        await this.waitForMutationInterval();
+        try {
+            return await this.sendWithRetries(method, url, headers, body);
+        }
+        finally {
+            this.lastMutationAt = performance.now();
+        }
+    }
+    async waitForMutationInterval() {
+        if (this.lastMutationAt === undefined)
+            return;
+        const remaining = Math.ceil(this.lastMutationAt + MUTATION_INTERVAL_MILLISECONDS - performance.now());
+        if (remaining > 0)
+            await setTimeout$1(remaining);
+    }
+    async sendWithRetries(method, url, headers, body) {
         const retries = this.retriesTransientFailures ? MAX_RETRIES : 0;
         for (let retryCount = 0; retryCount < retries; retryCount += 1) {
             try {
@@ -17751,13 +17774,13 @@ or authenticate with the GitHub CLI:
         const { json } = options;
         const base = this.requestHeaders(options.apiVersion);
         const headers = json === undefined ? base : { ...base, 'Content-Type': 'application/json' };
-        return this.send(method, url, headers, json === undefined ? undefined : JSON.stringify(json));
+        return this.send(method, url, headers, json === undefined ? undefined : JSON.stringify(json), method !== 'GET');
     }
     // gql の HTTPXTransport.execute と同じ 4 つの失敗の文を作る。成功したら data と、許した errors
     async sendGraphql(query, variables, isTolerated) {
         let response;
         try {
-            response = await this.send('POST', this.graphqlUrl, { ...this.requestHeaders(), 'Content-Type': 'application/json' }, JSON.stringify({ query, variables }));
+            response = await this.send('POST', this.graphqlUrl, { ...this.requestHeaders(), 'Content-Type': 'application/json' }, JSON.stringify({ query, variables }), /^\s*mutation\b/u.test(query));
         }
         catch (error) {
             this.throwIfCancelled();

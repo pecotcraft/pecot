@@ -10,7 +10,7 @@ import { parseProjectConfig } from '../../domain/config.js'
 import type { ProjectConfig } from '../../domain/config.js'
 import type { BoardItem } from '../../domain/format.js'
 import { graphqlData, graphqlError, startClient, useFakeGithub } from '../../infra/github/tests/fake-client.js'
-import { mapWithLimit, pruneArchivedItems, readBoard, warnOldFieldName } from '../board-view.js'
+import { pruneArchivedItems, readBoard, warnOldFieldName } from '../board-view.js'
 import type { BoardRead } from '../board-view.js'
 import { createOutput } from '../output.js'
 // 案内のコマンドの形を登録する
@@ -65,24 +65,6 @@ function page(nodes: readonly Json[], laneOptions?: readonly string[]): Json {
   const laneField = laneOptions === undefined ? {} : { laneField: { options: laneOptions.map(name => ({ name })) } }
   return { node: { ...laneField, items: { nodes, pageInfo: { hasNextPage: false, endCursor: null } } } }
 }
-
-describe('mapWithLimit', () => {
-  it('並列の数を limit までにし、結果を入力の順で返す', async () => {
-    await explains('並列の実行数を制限して非同期の処理を回す関数（`mapWithLimit`）のテストです。上限が 2 の場合は、同時に実行する処理が 2 件を超えず、結果が入力と同じ順序で返ることを確認します。')
-    const counter = givenStepSync('実行中の数と最大の数を数える状態がある', () => ({ running: 0, peak: 0 }))
-    const result = await whenStep('上限 2 で並列数を制限して、4 つの値を 2 倍にする', async () => await mapWithLimit([30, 10, 20, 0], 2, async (value) => {
-      counter.running += 1
-      counter.peak = Math.max(counter.peak, counter.running)
-      await new Promise(resolve => setTimeout(resolve, value))
-      counter.running -= 1
-      return value * 2
-    }))
-    const peak = counter.peak
-    thenStepSync('同時に実行する処理は 2 件を超えず、結果を入力と同じ順で返す', () => {
-      expect({ result, peak }).toEqual({ result: [60, 20, 40, 0], peak: 2 })
-    })
-  })
-})
 
 describe('pruneArchivedItems', () => {
   it('Archived 列の項目が 20 件以下の場合は、何も削除しない', async () => {

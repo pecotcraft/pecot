@@ -1,0 +1,159 @@
+/* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- GitHubClientBase は内部の状態を持つ */
+// GitHubClientBase の変更の要求の間隔のテスト。待機は、待たずに時計を進めるテストダブルにする。
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { explains } from '../../../../tests/_helpers/explains.js'
+import type { ResponseSpec } from '../../../../tests/_helpers/fake-github/server.js'
+import { ignoredDiagnostics } from '../../../../tests/_helpers/recording-diagnostics.js'
+import { givenStep, settledOf, thenStepSync, whenStep } from '../../../../tests/_helpers/step.js'
+import { GitHubClientBase } from '../client.js'
+import { MUTATION_DELETE_PROJECT_ITEM, QUERY_GET_PROJECT_ID_USER } from '../queries.js'
+import { startServer, useFakeGithub } from './fake-client.js'
+
+const { clock, delay } = vi.hoisted(() => {
+  const time = { now: 0 }
+  return { clock: time, delay: vi.fn<(milliseconds: number) => Promise<void>>(async (milliseconds) => {
+    await Promise.resolve()
+    time.now += milliseconds
+  }) }
+})
+vi.mock('node:timers/promises', () => ({ setTimeout: delay }))
+
+useFakeGithub()
+beforeEach(() => {
+  delay.mockClear()
+  clock.now = 0
+  vi.spyOn(performance, 'now').mockImplementation(() => clock.now)
+})
+afterEach(() => {
+  vi.restoreAllMocks()
+})
+
+type Send = (client: GitHubClientBase) => Promise<unknown>
+
+const DELETED: ResponseSpec = { status: 200, body: { data: { deleteProjectV2Item: { deletedItemId: 'PVTI_1' } } } }
+const mutate: Send = async client => await client.executeGraphql(MUTATION_DELETE_PROJECT_ITEM, { projectId: 'PVT_1', itemId: 'PVTI_1' })
+const query: Send = async client => await client.executeGraphql(QUERY_GET_PROJECT_ID_USER, { owner: 'x', projectNumber: 1 })
+const patch: Send = async client => await client.restJson('PATCH', '/repos/acme/demo/issues/1', { json: { state: 'closed' } })
+const get: Send = async client => await client.restJson('GET', '/user')
+
+function createClient(options: Readonly<{ pausesBetweenMutations?: boolean, retriesTransientFailures?: boolean }>): GitHubClientBase {
+  return new GitHubClientBase({ diagnostics: ignoredDiagnostics, token: 't', ...options })
+}
+
+// 送信する要求に、deletions の順の応答か、決まった応答を返すサーバ
+async function startMutations(deletions: readonly ResponseSpec[], others: readonly Send[] = []): Promise<void> {
+  const rules = new Map([
+    [query, { match: { operation: 'GetProjectIdUser' }, respond: { status: 200, body: { data: { user: { id: 'U' } } } } }],
+    [patch, { match: { method: 'PATCH' }, respond: { status: 200, body: {} } }],
+    [get, { match: { method: 'GET' }, respond: { status: 200, body: {} } }],
+  ])
+  await startServer([
+    ...deletions.map(respond => ({ match: { operation: 'DeleteProjectItem' }, respond, times: 1 })),
+    ...[...rules].filter(([send]) => others.includes(send)).map(([, rule]) => ({ ...rule, times: 1 })),
+  ])
+}
+
+function waits(): number[] {
+  return delay.mock.calls.map(([milliseconds]) => milliseconds)
+}
+
+describe('変更の要求の間隔', () => {
+  it.for<{ name: string, elapsed: number, expected: readonly number[] }>([
+    { name: '応答の直後', elapsed: 0, expected: [1000] },
+    { name: '応答の 300.4 ミリ秒後', elapsed: 300.4, expected: [700] },
+    { name: '応答の 1 秒後', elapsed: 1000, expected: [] },
+  ])('前の変更の要求への$name に次の変更の要求を送信すると、1 秒の残りの時間だけ待つ', async ({ name, elapsed, expected }) => {
+    await explains(`間隔を空ける指定のクライアントのテストです。前の変更の要求への${name}に次の変更の要求を送信する場合に、応答から 1 秒が経過するまでの残りの時間だけ待つことを確認します。`)
+    await givenStep('変更の要求を 2 件受けるサーバがある', async () => {
+      await startMutations([DELETED, DELETED])
+    })
+    await whenStep('時間を空けて、変更の要求を 2 件送信する', async () => {
+      const client = createClient({ pausesBetweenMutations: true })
+      await mutate(client)
+      clock.now += elapsed
+      await mutate(client)
+    })
+    thenStepSync('1 秒の残りの時間だけ待つ', () => {
+      expect(waits()).toEqual(expected)
+    })
+  })
+
+  it('GraphQL の変更の要求の後に、REST の GET 以外の要求を送信すると、1 秒待つ', async () => {
+    await explains('間隔を空ける指定のクライアントのテストです。REST の `PATCH` の要求も変更の要求として扱い、GraphQL の `mutation` の要求との間隔を空けることを確認します。')
+    await givenStep('GraphQL と REST の変更の要求を受けるサーバがある', async () => {
+      await startMutations([DELETED], [patch])
+    })
+    await whenStep('GraphQL の変更の要求の後に、REST の変更の要求を送信する', async () => {
+      const client = createClient({ pausesBetweenMutations: true })
+      await mutate(client)
+      await patch(client)
+    })
+    thenStepSync('1 秒待つ', () => {
+      expect(waits()).toEqual([1000])
+    })
+  })
+
+  it('変更の要求の後に読み取りの要求を送信しても、待たない', async () => {
+    await explains('間隔を空ける指定のクライアントのテストです。GraphQL の `query` と REST の `GET` は変更の要求ではないため、変更の要求の直後でも待たないことを確認します。')
+    await givenStep('変更の要求を 1 件と、読み取りの要求を 2 件受けるサーバがある', async () => {
+      await startMutations([DELETED], [query, get])
+    })
+    await whenStep('変更の要求の後に、読み取りの要求を 2 件送信する', async () => {
+      const client = createClient({ pausesBetweenMutations: true })
+      await mutate(client)
+      await query(client)
+      await get(client)
+    })
+    thenStepSync('待たない', () => {
+      expect(waits()).toEqual([])
+    })
+  })
+
+  it('変更の要求が失敗しても、次の変更の要求まで 1 秒待つ', async () => {
+    await explains('間隔を空ける指定のクライアントのテストです。GitHub がエラーを返した変更の要求も数え、次の変更の要求まで 1 秒待つことを確認します。')
+    await givenStep('1 件目の変更の要求にだけエラーを返すサーバがある', async () => {
+      await startMutations([{ status: 200, body: { errors: [{ type: 'FORBIDDEN', message: 'no' }] } }, DELETED])
+    })
+    const first = await whenStep('変更の要求を 2 件送信する', async () => {
+      const client = createClient({ pausesBetweenMutations: true })
+      const outcome = await settledOf(async () => await mutate(client))
+      await mutate(client)
+      return outcome
+    })
+    thenStepSync('1 件目は失敗し、2 件目の前に 1 秒待つ', () => {
+      expect(first).toMatchObject({ threw: true })
+      expect(waits()).toEqual([1000])
+    })
+  })
+
+  it('一時的なエラーの再送の間隔は変わらず、再送の完了から次の変更の要求まで 1 秒待つ', async () => {
+    await explains('間隔と再送の両方を指定したクライアントのテストです。再送の前の待機は 1 秒のままで、間隔の待機を加えないことと、次の変更の要求は再送の完了から 1 秒待つことを確認します。')
+    await givenStep('1 回目の変更の要求にだけ 502 を返すサーバがある', async () => {
+      await startMutations([{ status: 502, text: '' }, DELETED, DELETED])
+    })
+    await whenStep('変更の要求を 2 件送信する', async () => {
+      const client = createClient({ pausesBetweenMutations: true, retriesTransientFailures: true })
+      await mutate(client)
+      await mutate(client)
+    })
+    thenStepSync('再送の前と、次の変更の要求の前に、1 秒ずつ待つ', () => {
+      expect(waits()).toEqual([1000, 1000])
+    })
+  })
+
+  it('間隔を指定しないクライアントは、変更の要求の前に待たない', async () => {
+    await explains('間隔を指定しないクライアントのテストです。ほかのツールと action の動作を変更しないように、変更の要求を続けて送信しても待たないことを確認します。')
+    await givenStep('変更の要求を 2 件受けるサーバがある', async () => {
+      await startMutations([DELETED, DELETED])
+    })
+    await whenStep('変更の要求を 2 件続けて送信する', async () => {
+      const client = createClient({})
+      await mutate(client)
+      await mutate(client)
+    })
+    thenStepSync('待たない', () => {
+      expect(waits()).toEqual([])
+    })
+  })
+})

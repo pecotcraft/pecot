@@ -7,6 +7,7 @@ import { z } from 'zod'
 
 import { addCard, boardOf, boardRunOf, boardScenarioOf, cardOf, factsOf } from '../../support/board.js'
 import type { Board, BoardChange, BoardScenario, Card, Failure } from '../../support/board.js'
+import { issueNumbersIn } from '../../support/issue-numbers.js'
 
 const ARCHIVED_KEPT = 20
 const WITH = z.record(z.string(), z.coerce.string())
@@ -66,9 +67,9 @@ function requireUntouched(scenario: BoardScenario, number: number, hasNoPrerequi
 
 // 「#N …」の文
 const ISSUE_FACTS: readonly (readonly [RegExp, Apply])[] = [
-  [/^#(\d+)(?: と #(\d+))? に、?(前提・)?ブランチ(?:と|・) ?PR は無い$/u, (scenario, groups) => {
-    const numbers = [groups.at(0), groups.at(1)].filter(group => group !== undefined).map(Number)
-    for (const number of numbers) requireUntouched(scenario, number, groups.at(2) !== undefined)
+  [/^(#\d+(?:(?: と |・)#\d+)*) に、?(前提・)?ブランチ(?:と|・) ?PR は無い$/u, (scenario, groups) => {
+    const numbers = issueNumbersIn(groups.at(0))
+    for (const number of numbers) requireUntouched(scenario, number, groups.at(1) !== undefined)
   }],
   [/^#(\d+) に前提は無い$/u, (scenario, groups) => {
     expectEqual('前提', cardOf(scenario, numberAt(groups, 0)).blockedBy, [])
@@ -113,11 +114,13 @@ const PLACEMENTS: readonly (readonly [RegExp, Place])[] = [
     addCard(scenario, board, column, numberAt(groups, 1), { title: '[Tracker] 追跡' })
     addCard(scenario, board, column, numberAt(groups, 2), { issueType: 'Epic', subIssues: 2 })
   }],
-  [/^Issue #(\d+) だけを前提とする Issue #(\d+) がある$/u, (scenario, board, column, groups) => {
-    addCard(scenario, board, column, numberAt(groups, 1)).blockedBy.push(numberAt(groups, 0))
+  [/^Issue #(\d+) だけを前提とする Issue (#\d+(?:・#\d+)*) がある$/u, (scenario, board, column, groups) => {
+    const numbers = issueNumbersIn(groups.at(1))
+    for (const number of numbers) addCard(scenario, board, column, number).blockedBy.push(numberAt(groups, 0))
   }],
-  [/^開いた前提を待つ Issue #(\d+) がある$/u, (scenario, board, column, groups) => {
-    addCard(scenario, board, column, numberAt(groups, 0)).blockedBy.push(9)
+  [/^開いた前提を待つ Issue (#\d+(?:・#\d+)*) がある$/u, (scenario, board, column, groups) => {
+    const numbers = issueNumbersIn(groups.at(0))
+    for (const number of numbers) addCard(scenario, board, column, number).blockedBy.push(9)
   }],
   [/^(?:前提の無い )?Issue #(\d+) がある$/u, (scenario, board, column, groups) => {
     addCard(scenario, board, column, numberAt(groups, 0))
@@ -142,7 +145,7 @@ Given(/^(?:`(\w+)` の|その設定の)?ボードの (\w+) の列に[、 ](.+)$/
   }]), scenario, text)
 })
 
-Given(/^(#\d+(?: と #\d+)? (?:に.+|の前提.+|の Status は .+|は(?! \w+ の列に).+))$/u, function (this: World, text: string) {
+Given(/^(#\d+(?:(?: と |・)#\d+)* (?:に.+|の前提.+|の Status は .+|は(?! \w+ の列に).+))$/u, function (this: World, text: string) {
   applyFirst(ISSUE_FACTS, boardScenarioOf(this), text)
 })
 

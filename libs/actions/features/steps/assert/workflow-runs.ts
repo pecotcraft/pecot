@@ -15,6 +15,8 @@ import { startFakeGithub } from '../../../../workflow-core/tests/_helpers/fake-g
 import type { FakeGithub, RecordedRequest, ResponseRule } from '../../../../workflow-core/tests/_helpers/fake-github/server.js'
 import { boardRules, configFiles, factsOf, findBoardScenario, recordBoardRun } from '../../support/board.js'
 import type { BoardScenario } from '../../support/board.js'
+import { mergePullRequest } from '../../support/pull-request.js'
+import { setServer } from '../../support/received-requests.js'
 import { installExecutable, installGit } from '../../support/executables.js'
 import {
   boardForNewField,
@@ -84,6 +86,28 @@ jobs:
           review-has-token: \${{ steps.claude.outputs.github_token != '' }}
           execution-file: \${{ steps.claude.outputs.execution_file }}
 `
+
+// PR がマージされると session-finish の action を実行する、利用者のワークフロー
+const FINISH_WORKFLOW = `
+on:
+  pull_request:
+    types: [closed]
+jobs:
+  finish:
+    if: \${{ github.event.pull_request.merged }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Finish the merged PR
+        uses: pecotcraft/pecot/actions/session-finish@main
+        with:
+          token: \${{ secrets.BOARD_TOKEN }}
+          pr: \${{ github.event.pull_request.number }}
+`
+
+// 並列に送信された要求を、GitHub のテストダブルが応答の前に受信するための時間
+const RESPONSE_DELAY_MILLISECONDS = 20
 
 const EVENT = z.object({ event_name: z.string(), actor: z.string(), event: z.record(z.string(), z.unknown()) })
 type Event = z.infer<typeof EVENT>
@@ -216,6 +240,15 @@ Given(/^GHE\.com（`(\S+)`）のリポジトリのワークフローが、自動
   state.serverUrl = serverUrl
   state.workflow = await parseWorkflowFile('review.yml', REVIEW_WORKFLOW)
   state.responses.push(...pullRequestWithoutStoppedComment())
+})
+
+Given('利用者が作成したワークフローは、PR がマージされると session-finish の action を実行する', async function (this: World) {
+  stateOf(this).workflow = await parseWorkflowFile('finish.yml', FINISH_WORKFLOW)
+})
+
+Given('そのワークフローは、session-finish の `token` に、ボードを変更できるトークンを指定している', function (this: World) {
+  const state = stateOf(this)
+  state.secrets = { ...state.secrets, BOARD_TOKEN: 'board-token' }
 })
 
 Given(/^runner の環境変数 `(\w+)` に `(\S+)` が設定されている$/, function (this: World, name: string, value: string) {
@@ -363,9 +396,10 @@ function githubEnvironment(state: RunState, github: FakeGithub): Readonly<Record
   return { ...state.runnerVariables, NODE_OPTIONS: state.relay.nodeOptions }
 }
 
-async function execute(state: RunState, workflow: WorkflowFile, event: Event, responses: readonly ResponseRule[], actions: ReadonlyMap<string, ActionDouble>): Promise<FakeGithub> {
-  const github = await startFakeGithub(responses)
+async function execute(world: World, state: RunState, workflow: WorkflowFile, event: Event, responses: readonly ResponseRule[], actions: ReadonlyMap<string, ActionDouble>): Promise<FakeGithub> {
+  const github = await startFakeGithub(responses, { responseDelayMilliseconds: RESPONSE_DELAY_MILLISECONDS })
   state.github = github
+  setServer(world, github)
   state.run = await runWorkflow({
     workflow,
     repository: REPOSITORY,
@@ -384,13 +418,13 @@ async function execute(state: RunState, workflow: WorkflowFile, event: Event, re
 }
 
 // Scenario のボードの状態から応答を作成して実行し、action の書き込みをボードの状態に反映する
-async function runOnBoard(state: RunState, board: BoardScenario, workflow: WorkflowFile, event: Event): Promise<void> {
-  const github = await execute(state, withInputs(workflow, board.with), event, boardRules(board), actionsWith(configFiles(board)))
+async function runOnBoard(world: World, state: RunState, board: BoardScenario, workflow: WorkflowFile, event: Event): Promise<void> {
+  const github = await execute(world, state, withInputs(workflow, board.with), event, [...state.responses, ...boardRules(board)], actionsWith(configFiles(board)))
   const step = state.run?.jobs.flatMap(job => job.steps).find(each => each.name === SYNC_STEP)
   recordBoardRun(board, github.requests(), step?.outcome ?? 'skipped', step?.log ?? '')
 }
 
-async function run(world: World, input: string): Promise<void> {
+async function run(world: World, input: string, merged?: number): Promise<void> {
   const state = stateOf(world)
   const board = findBoardScenario(world)
   if (board !== undefined) state.workflow ??= await readWorkflowFile('pecot-board-sync.yml')
@@ -398,20 +432,21 @@ async function run(world: World, input: string): Promise<void> {
   if (workflow === undefined) throw new Error('ワークフローをまだ読んでいません')
   const event = EVENT.parse(JSON.parse(input))
   installExecutables(state)
+  if (merged !== undefined) state.responses.push(...mergePullRequest(world, merged, board))
   if (board === undefined) {
     const config = projectConfig(new URL(state.serverUrl).hostname)
-    await execute(state, workflow, event, [...state.responses, ...boardResponses(state, event)], actionsWith(new Map([[config.path, config.content]])))
+    await execute(world, state, workflow, event, [...state.responses, ...boardResponses(state, event)], actionsWith(new Map([[config.path, config.content]])))
   }
   else {
     for (let earlier = 0; earlier < board.earlierRuns; earlier += 1) {
-      await runOnBoard(state, board, workflow, MANUAL_RUN)
+      await runOnBoard(world, state, board, workflow, MANUAL_RUN)
       await state.github?.close()
       const problems = state.github?.problems() ?? []
       if (problems.length > 0) throw new Error(`GitHub への要求が、想定と違います: ${problems.join(' / ')}`)
     }
     const closed = event.event_name === 'issues' && event.event['action'] === 'closed' ? z.object({ number: z.number() }).parse(event.event['issue']).number : undefined
     if (closed !== undefined) factsOf(board, closed).state = 'CLOSED'
-    await runOnBoard(state, board, workflow, event)
+    await runOnBoard(world, state, board, workflow, event)
   }
   world.attach(JSON.stringify(state.run?.jobs, undefined, 2), { mediaType: 'application/json', fileName: `${workflow.name} の job と step` })
 }
@@ -422,6 +457,10 @@ When(/^(?:利用者|スキル|書き込みの権限を持つ人|読み取りの�
 
 When(/^利用者が (?:acme\/demo のブランチから、下書きでない PR #21 を開く|PR #21 を下書きからレビュー可能にする)$/, async function (this: World, input: string) {
   await run(this, input)
+})
+
+When('開発者が、#{int} をマージする', async function (this: World, number: number, input: string) {
+  await run(this, input, number)
 })
 
 When('開発者が PR を作成する', async function (this: World, input: string) {

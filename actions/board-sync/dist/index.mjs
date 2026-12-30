@@ -9855,6 +9855,8 @@ const DEFAULT_TIMEOUT_MILLISECONDS = 30_000;
 const MAX_RETRIES = 3;
 const PERMANENT_STATUSES = new Set([400, 401, 403, 404, 410, 422, 451]);
 const TRANSIENT_GRAPHQL_MESSAGE = 'Something went wrong while executing your query';
+// GitHub の公式の文書の推奨値（Rate limits and query limits for the GraphQL API）
+const MUTATION_INTERVAL_MILLISECONDS = 1000;
 function retryDelayMilliseconds(retryCount) {
     return (retryCount + 1) ** 2 * 1000;
 }
@@ -9897,6 +9899,8 @@ class GitHubClientBase {
     ghToken;
     bearer;
     retriesTransientFailures;
+    pausesBetweenMutations;
+    lastMutationAt;
     host;
     token;
     timeoutMilliseconds;
@@ -9908,6 +9912,7 @@ class GitHubClientBase {
         this.host = options.host ?? 'github.com';
         this.bearer = options.bearer ?? false;
         this.retriesTransientFailures = options.retriesTransientFailures ?? false;
+        this.pausesBetweenMutations = options.pausesBetweenMutations ?? false;
         this.ghTimeoutMilliseconds = options.ghTimeoutMilliseconds ?? DEFAULT_GH_TIMEOUT_MILLISECONDS;
         this.signal = options.signal;
         // gh auth token は子プロセスを待つので、構築では読まず ensureToken に回す。空はまだ読んでいない印
@@ -10005,7 +10010,25 @@ or authenticate with the GitHub CLI:
         this.token = newToken;
         return true;
     }
-    async send(method, url, headers, body) {
+    async send(method, url, headers, body, isMutation) {
+        if (!isMutation || !this.pausesBetweenMutations)
+            return await this.sendWithRetries(method, url, headers, body);
+        await this.waitForMutationInterval();
+        try {
+            return await this.sendWithRetries(method, url, headers, body);
+        }
+        finally {
+            this.lastMutationAt = performance.now();
+        }
+    }
+    async waitForMutationInterval() {
+        if (this.lastMutationAt === undefined)
+            return;
+        const remaining = Math.ceil(this.lastMutationAt + MUTATION_INTERVAL_MILLISECONDS - performance.now());
+        if (remaining > 0)
+            await setTimeout$1(remaining);
+    }
+    async sendWithRetries(method, url, headers, body) {
         const retries = this.retriesTransientFailures ? MAX_RETRIES : 0;
         for (let retryCount = 0; retryCount < retries; retryCount += 1) {
             try {
@@ -10056,13 +10079,13 @@ or authenticate with the GitHub CLI:
         const { json } = options;
         const base = this.requestHeaders(options.apiVersion);
         const headers = json === undefined ? base : { ...base, 'Content-Type': 'application/json' };
-        return this.send(method, url, headers, json === undefined ? undefined : JSON.stringify(json));
+        return this.send(method, url, headers, json === undefined ? undefined : JSON.stringify(json), method !== 'GET');
     }
     // gql の HTTPXTransport.execute と同じ 4 つの失敗の文を作る。成功したら data と、許した errors
     async sendGraphql(query, variables, isTolerated) {
         let response;
         try {
-            response = await this.send('POST', this.graphqlUrl, { ...this.requestHeaders(), 'Content-Type': 'application/json' }, JSON.stringify({ query, variables }));
+            response = await this.send('POST', this.graphqlUrl, { ...this.requestHeaders(), 'Content-Type': 'application/json' }, JSON.stringify({ query, variables }), /^\s*mutation\b/u.test(query));
         }
         catch (error) {
             this.throwIfCancelled();
@@ -11839,105 +11862,6 @@ const WORKFLOW_KEY_ORDER = ['Backlog', 'Pending', 'Blocked', 'Ready', 'Active', 
 WORKFLOW_KEY_ORDER.map(name => keyEntry(name, WORKFLOW_FIELD_SPECS.some(spec => spec.option.name === name && spec.isOptional === true)));
 [keyEntry('Todo', true), keyEntry(NEEDS_ATTENTION_SPEC.option.name, NEEDS_ATTENTION_SPEC.isOptional === true)];
 
-// board sync が使う、ボードの読み取りと Archived の整理。
-/**
-Archived のうち、ボードに残す件数
-*/
-const ARCHIVED_KEEP = 20;
-const DISPLAY_STATUSES = new Set(['Backlog', 'Pending', 'Blocked', 'Ready', 'Active', 'In Review']);
-function updatedAtOf(item) {
-    return typeof item.updatedAt === 'string' ? item.updatedAt : '';
-}
-// カードの Issue か PR の表記。番号の無いカード（draft など）は題にする
-function cardName({ content, title }, home) {
-    const split = splitOwnerRepository(content.repository ?? '');
-    if (split !== undefined && typeof content.number === 'number')
-        return displayReference(createIssueReference(createRepositoryReference(split.owner, split.repository), content.number), home);
-    return typeof title === 'string' ? title : 'an untitled item';
-}
-/**
-Archived のアイテムを updatedAt の新しい順に並べ、最新の 20 件を残して、残りをボードから消す。
-消せなかったカードを 1 件ごとに warning の行に出し、消した件数と、消せなかった件数を返す。既に無いカードは、どちらにも数えない
-*/
-async function pruneArchivedItems(out, client, config, allItems, home) {
-    const archived = allItems.filter(item => item.workflow === 'Archived').toSorted((first, second) => compareStrings(updatedAtOf(second), updatedAtOf(first)));
-    if (archived.length <= ARCHIVED_KEEP)
-        return { deleted: 0, failed: 0 };
-    const targets = archived.slice(ARCHIVED_KEEP);
-    let deleted = 0;
-    let failed = 0;
-    const fail = (item, reason) => {
-        failed += 1;
-        out.warning(`could not delete the card of ${cardName(item, home)}: ${reason}`);
-    };
-    for (const item of targets) {
-        if (typeof item.id !== 'string') {
-            fail(item, 'the item has no ID');
-            continue;
-        }
-        try {
-            await client.deleteProjectItem(config.project.id, item.id);
-            deleted += 1;
-        }
-        catch (error) {
-            if (!(error instanceof GitHubAPIError))
-                throw error;
-            if (error.errorType !== 'NOT_FOUND')
-                fail(item, error.message);
-        }
-    }
-    if (deleted > 0)
-        out.done({ verb: 'delete', target: `${String(deleted)} archived items`, aside: true });
-    return { deleted, failed };
-}
-/**
-items を最大 limit 件ずつ並列に処理し、結果を items の順で返す。1 件でも投げたら、その例外で止まる
-*/
-async function mapWithLimit(items, limit, task) {
-    const results = [];
-    // 全ての worker が同じ iterator から次の項目を取る
-    const pending = items.entries();
-    const worker = async () => {
-        // eslint-disable-next-line security/detect-object-injection -- index は entries() の添字
-        for (const [index, item] of pending)
-            results[index] = await task(item);
-    };
-    await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
-    return results;
-}
-/**
-ボードのアイテムを全部読み、表示するものに絞る。進行の欄は設定のフィールド ID で読む
-*/
-async function readBoard(client, config, effectiveRepository) {
-    const fieldId = workflowFieldId(config);
-    const state = { isLegacy: false, laneOptions: undefined };
-    const rawItems = await client.listProjectItems(config.project.id, {
-        workflowFieldId: fieldId,
-        onLegacy: () => {
-            state.isLegacy = true;
-        },
-        onLaneOptions: (options) => {
-            state.laneOptions = options;
-        },
-    });
-    const allItems = transformItems(rawItems, fieldId);
-    const open = allItems.filter(item => item.content.state === 'OPEN' && typeof item.workflow === 'string' && DISPLAY_STATUSES.has(item.workflow));
-    const items = effectiveRepository === undefined || effectiveRepository === '' ? open : open.filter(item => item.content.repository === effectiveRepository);
-    return { allItems, items, progress: readBoardProgress(rawItems, STATUS_FIELD_NAME), isLegacy: state.isLegacy, workflowFieldName: fieldNameById(rawItems, fieldId), unusedFieldNames: fieldNamesWithValues(rawItems, UNUSED_FIELD_NAMES), laneOptions: state.laneOptions };
-}
-/**
-進行の欄が旧い名前（pecot-workflow-<suffix>）のままか、pecot が使わないフィールドに値が残るなら、移行の手順を 1 つの warning で出す
-*/
-function warnOldFieldName(out, config, read) {
-    const name = read.workflowFieldName;
-    const legacy = name !== undefined && isLegacyWorkflowFieldName(name) ? `uses the old field name ${name}` : undefined;
-    const unused = read.unusedFieldNames.length > 0 ? `still has fields pecot does not use: ${read.unusedFieldNames.join(', ')}` : undefined;
-    const findings = [legacy, unused].filter(finding => finding !== undefined);
-    if (findings.length === 0)
-        return;
-    out.warning(hinted `this board ${findings.join(' and ')}\n${RUN_COLON}${boardFieldsHint({ owner: config.owner, number: config.project.number })}`);
-}
-
 // 書いた設定のファイルの名前で案内する。.active は、書いた設定と違うことがある
 function rereadOptionsHint(config) {
     const configPath = configSourcePath(config);
@@ -12032,10 +11956,6 @@ function planBoardMove(out, target, move, text) {
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- 引数の型は readonly にできない */
 // ボードの Issue の読み取り・判定と、列と札の動かし方。board sync と session finish が共有する。
 /**
-前提の読み取りを並列に行う数の上限
-*/
-const READ_MAX_WORKERS = 8;
-/**
 board sync と pr create が判定し直す列
 */
 const SYNCED_COLUMNS = new Set(['Ready', 'Blocked', 'Active', 'In Review']);
@@ -12063,44 +11983,43 @@ Issue の依存関係に対応しない GHES では undefined を返す。warnin
 */
 async function judgeBoard(client, config, items, progress, options) {
     const targets = items.flatMap(item => toTarget(item, options.columns) ?? []);
-    const state = { isUnsupported: false };
-    const reads = await mapWithLimit(targets, READ_MAX_WORKERS, async (target) => {
-        if (state.isUnsupported)
-            return undefined;
+    const pairs = [];
+    for (const target of targets) {
         const known = progress.get(target.key);
         if (options.withoutRead(target, known) === 'skip')
-            return undefined;
+            continue;
         try {
-            return { target, snapshot: await readIssueSnapshot(client, config, target.ref, blockedByReadCount(known?.blockedBy)) };
+            pairs.push({ target, snapshot: await readIssueSnapshot(client, config, target.ref, blockedByReadCount(known?.blockedBy)) });
         }
         catch (error) {
-            if (!(error instanceof DependenciesUnsupportedError))
-                throw error;
-            state.isUnsupported = true;
-            return undefined;
+            if (error instanceof DependenciesUnsupportedError)
+                return undefined;
+            throw error;
         }
-    });
-    if (state.isUnsupported)
-        return undefined;
-    const pairs = reads.flatMap(read => read ?? []);
+    }
     const edges = new Map();
     for (const { target, snapshot } of pairs) {
         if (snapshot.kind === 'snapshot')
             edges.set(issueReferenceKey(target.ref), prerequisiteKeys(snapshot));
     }
     const cache = options.cache ?? createReadinessCache();
-    return await mapWithLimit(pairs, READ_MAX_WORKERS, async ({ target, snapshot }) => {
-        if (snapshot.kind === 'unreadable')
-            return { target, result: snapshot };
+    const judged = [];
+    for (const { target, snapshot } of pairs) {
+        if (snapshot.kind === 'unreadable') {
+            judged.push({ target, result: snapshot });
+            continue;
+        }
         try {
-            return { target, result: await judgeSnapshot(client, snapshot, cache, cycleThrough(issueReferenceKey(target.ref), edges)) };
+            const cycle = cycleThrough(issueReferenceKey(target.ref), edges);
+            judged.push({ target, result: await judgeSnapshot(client, snapshot, cache, cycle) });
         }
         catch (error) {
-            if (error instanceof GitHubAPIError)
-                return { target, result: { kind: 'unreadable', reason: error.message } };
-            throw error;
+            if (!(error instanceof GitHubAPIError))
+                throw error;
+            judged.push({ target, result: { kind: 'unreadable', reason: error.message } });
         }
-    });
+    }
+    return judged;
 }
 /**
 判定の結果に合わせて、列と札を動かす。読めない Issue は warning にし、ボードに無い値は最後に 1 行の warning にまとめる。
@@ -12366,6 +12285,90 @@ async function makeClient(out, config, behavior = {}) {
     }
 }
 
+// board sync が使う、ボードの読み取りと Archived の整理。
+/**
+Archived のうち、ボードに残す件数
+*/
+const ARCHIVED_KEEP = 20;
+const DISPLAY_STATUSES = new Set(['Backlog', 'Pending', 'Blocked', 'Ready', 'Active', 'In Review']);
+function updatedAtOf(item) {
+    return typeof item.updatedAt === 'string' ? item.updatedAt : '';
+}
+// カードの Issue か PR の表記。番号の無いカード（draft など）は題にする
+function cardName({ content, title }, home) {
+    const split = splitOwnerRepository(content.repository ?? '');
+    if (split !== undefined && typeof content.number === 'number')
+        return displayReference(createIssueReference(createRepositoryReference(split.owner, split.repository), content.number), home);
+    return typeof title === 'string' ? title : 'an untitled item';
+}
+/**
+Archived のアイテムを updatedAt の新しい順に並べ、最新の 20 件を残して、残りをボードから消す。
+消せなかったカードを 1 件ごとに warning の行に出し、消した件数と、消せなかった件数を返す。既に無いカードは、どちらにも数えない
+*/
+async function pruneArchivedItems(out, client, config, allItems, home) {
+    const archived = allItems.filter(item => item.workflow === 'Archived').toSorted((first, second) => compareStrings(updatedAtOf(second), updatedAtOf(first)));
+    if (archived.length <= ARCHIVED_KEEP)
+        return { deleted: 0, failed: 0 };
+    const targets = archived.slice(ARCHIVED_KEEP);
+    let deleted = 0;
+    let failed = 0;
+    const fail = (item, reason) => {
+        failed += 1;
+        out.warning(`could not delete the card of ${cardName(item, home)}: ${reason}`);
+    };
+    for (const item of targets) {
+        if (typeof item.id !== 'string') {
+            fail(item, 'the item has no ID');
+            continue;
+        }
+        try {
+            await client.deleteProjectItem(config.project.id, item.id);
+            deleted += 1;
+        }
+        catch (error) {
+            if (!(error instanceof GitHubAPIError))
+                throw error;
+            if (error.errorType !== 'NOT_FOUND')
+                fail(item, error.message);
+        }
+    }
+    if (deleted > 0)
+        out.done({ verb: 'delete', target: `${String(deleted)} archived items`, aside: true });
+    return { deleted, failed };
+}
+/**
+ボードのアイテムを全部読み、表示するものに絞る。進行の欄は設定のフィールド ID で読む
+*/
+async function readBoard(client, config, effectiveRepository) {
+    const fieldId = workflowFieldId(config);
+    const state = { isLegacy: false, laneOptions: undefined };
+    const rawItems = await client.listProjectItems(config.project.id, {
+        workflowFieldId: fieldId,
+        onLegacy: () => {
+            state.isLegacy = true;
+        },
+        onLaneOptions: (options) => {
+            state.laneOptions = options;
+        },
+    });
+    const allItems = transformItems(rawItems, fieldId);
+    const open = allItems.filter(item => item.content.state === 'OPEN' && typeof item.workflow === 'string' && DISPLAY_STATUSES.has(item.workflow));
+    const items = effectiveRepository === undefined || effectiveRepository === '' ? open : open.filter(item => item.content.repository === effectiveRepository);
+    return { allItems, items, progress: readBoardProgress(rawItems, STATUS_FIELD_NAME), isLegacy: state.isLegacy, workflowFieldName: fieldNameById(rawItems, fieldId), unusedFieldNames: fieldNamesWithValues(rawItems, UNUSED_FIELD_NAMES), laneOptions: state.laneOptions };
+}
+/**
+進行の欄が旧い名前（pecot-workflow-<suffix>）のままか、pecot が使わないフィールドに値が残るなら、移行の手順を 1 つの warning で出す
+*/
+function warnOldFieldName(out, config, read) {
+    const name = read.workflowFieldName;
+    const legacy = name !== undefined && isLegacyWorkflowFieldName(name) ? `uses the old field name ${name}` : undefined;
+    const unused = read.unusedFieldNames.length > 0 ? `still has fields pecot does not use: ${read.unusedFieldNames.join(', ')}` : undefined;
+    const findings = [legacy, unused].filter(finding => finding !== undefined);
+    if (findings.length === 0)
+        return;
+    out.warning(hinted `this board ${findings.join(' and ')}\n${RUN_COLON}${boardFieldsHint({ owner: config.owner, number: config.project.number })}`);
+}
+
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- 引数の型は readonly にできない */
 // board-sync。ボードの Ready・Blocked・Active・In Review の Issue を判定に合わせて、列と札を直す。
 const BOARD_SYNC_INPUT = strictObject({
@@ -12412,7 +12415,7 @@ function deleteFailureMessage(failures) {
 async function runBoardSync(input, io) {
     const out = createOutput(false, io);
     const config = requireBoardConfig(out, input.project, ['board', 'sync']);
-    const client = await makeClient(out, config, { retriesTransientFailures: true });
+    const client = await makeClient(out, config, { retriesTransientFailures: true, pausesBetweenMutations: true });
     const before = await client.getGraphqlRateLimit();
     let read;
     try {

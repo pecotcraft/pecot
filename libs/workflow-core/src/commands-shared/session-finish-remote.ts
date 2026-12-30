@@ -85,7 +85,7 @@ export async function requireMergedPullRequest(out: Readonly<Output>, config: Re
   let client: GitHubClient
   let pr: PullRequestForFinish
   try {
-    client = createGitHubClient(out, config.host)
+    client = createGitHubClient(out, config.host, { pausesBetweenMutations: true })
     pr = await client.getPullRequestForFinish(location.owner, location.repository, location.number)
   }
   catch (error: unknown) {

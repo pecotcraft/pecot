@@ -215,3 +215,69 @@ Feature: 外部インタフェース
         """
       Then board-sync の action の REST API の要求が、すべて `https://api.octocorp.ghe.com` に届く
       And board-sync の action の GraphQL API の要求が、すべて `https://api.octocorp.ghe.com/graphql` に届く
+
+  @req-pecot-actions-external-interface-006
+  Rule: board-sync と session-finish は、GitHub への変更の要求の間隔を、1 秒以上にする
+
+    @system
+    Scenario: 1 件の Issue の列と Status を変更すると、GitHub が受信する 2 件の変更の要求の間隔が、1 秒以上になる
+      Given ボードの Ready の列に、Issue #5 だけを前提とする Issue #1 がある
+      And #5 は、マージされた PR が無いまま閉じられている
+      And #1 に、ブランチと PR は無い
+      When 利用者が、`pecot-board-sync.yml` を手動で起動する
+        """
+        {"event_name": "workflow_dispatch", "actor": "maintainer", "event": {"repository": {"default_branch": "main", "name": "demo"}}}
+        """
+      Then GitHub が、#1 の列を Blocked に変更する要求と、Status を Needs Attention に変更する要求を受信する
+      And 2 件の要求を受信した時刻の差が、1 秒以上になる
+
+    @system
+    Scenario: Archived のカードが 22 件あると、GitHub が受信する 2 件の削除の要求の間隔が、1 秒以上になる
+      Given ボードの Archived の列に、カードが 22 件ある
+      When 利用者が、`pecot-board-sync.yml` を手動で起動する
+        """
+        {"event_name": "workflow_dispatch", "actor": "maintainer", "event": {"repository": {"default_branch": "main", "name": "demo"}}}
+        """
+      Then GitHub が、カードの削除の要求を 2 件受信する
+      And 2 件の要求を受信した時刻の差が、1 秒以上になる
+
+    @system
+    Scenario: マージされた PR の本文に `Closes #12` と `Closes #14` があると、GitHub が受信する 2 件の Issue を閉じる要求の間隔が、1 秒以上になる
+      Given 利用者のリポに、`pecot-board-sync.yml` がある
+      And ブランチ `feature/12` から、既定のブランチでない `develop` への PR #21 がある
+      And #21 の本文に、`Closes #12` と `Closes #14` がある
+      And Issue #12 と #14 が開いている
+      When 開発者が、#21 をマージする
+        """
+        {"event_name": "pull_request", "actor": "maintainer", "event": {"action": "closed", "repository": {"default_branch": "main", "name": "demo"}, "pull_request": {"number": 21, "draft": false, "user": {"type": "User", "login": "maintainer"}, "head": {"ref": "feature/12", "sha": "cccccccccccccccccccccccccccccccccccccccc", "repo": {"full_name": "acme/demo"}}, "merged": true, "base": {"ref": "develop"}}}}
+        """
+      Then GitHub が、#12 と #14 を閉じる要求を受信する
+      And 2 件の要求を受信した時刻の差が、1 秒以上になる
+
+  @req-pecot-actions-external-interface-007
+  Rule: board-sync と session-finish は、GitHub への要求を順番に送信する
+
+    @system
+    Scenario: 前提を待つ Issue が 3 件あると、GitHub が、board-sync の各要求を、前の要求への応答の後に受信する
+      Given ボードの Blocked の列に、開いた前提を待つ Issue #1・#2・#3 がある
+      When 利用者が、`pecot-board-sync.yml` を手動で起動する
+        """
+        {"event_name": "workflow_dispatch", "actor": "maintainer", "event": {"repository": {"default_branch": "main", "name": "demo"}}}
+        """
+      Then GitHub が、#1・#2・#3 の前提の読み取りの要求を受信する
+      And GitHub が、board-sync の各要求を、前の要求への応答の後に受信する
+
+    @system
+    Scenario: マージされた PR の Issue を待つ Issue が 3 件あると、GitHub が、session-finish の各要求を、前の要求への応答の後に受信する
+      Given ボードの Blocked の列に、Issue #12 だけを前提とする Issue #13・#14・#15 がある
+      And Issue #12・#13・#14・#15 が開いている
+      And #13・#14・#15 に、ブランチと PR は無い
+      And ブランチ `feature/12` から既定のブランチへの PR #21 がある
+      And 利用者が作成したワークフローは、PR がマージされると session-finish の action を実行する
+      And そのワークフローは、session-finish の `token` に、ボードを変更できるトークンを指定している
+      When 開発者が、#21 をマージする
+        """
+        {"event_name": "pull_request", "actor": "maintainer", "event": {"action": "closed", "repository": {"default_branch": "main", "name": "demo"}, "pull_request": {"number": 21, "draft": false, "user": {"type": "User", "login": "maintainer"}, "head": {"ref": "feature/12", "sha": "cccccccccccccccccccccccccccccccccccccccc", "repo": {"full_name": "acme/demo"}}, "merged": true, "base": {"ref": "main"}}}}
+        """
+      Then GitHub が、#13・#14・#15 のカードと前提の読み取りの要求を受信する
+      And GitHub が、session-finish の各要求を、前の要求への応答の後に受信する
