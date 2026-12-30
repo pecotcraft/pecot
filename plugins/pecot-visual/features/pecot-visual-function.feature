@@ -163,7 +163,7 @@ Feature: 機能
       And 結果の `additionalContext` に、縮小の割合 46% が記載される
 
   @req-pecot-visual-function-007
-  Rule: slide_lint と file_lint は、テーマの規則が有効なら、もしページの項目・本文・発表者ノートに文章の規則の違反があるなら、違反を返す
+  Rule: slide_lint と file_lint は、テーマの規則が有効なら、スライドの検査を開始すると、ページの項目・本文・発表者ノートを textlint で検査して違反を返す
 
     @component-integration
     Scenario: 項目 body に誇張表現があると、項目の名前と修正の案内を違反で返す

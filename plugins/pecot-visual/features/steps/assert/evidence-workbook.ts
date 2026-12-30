@@ -180,7 +180,7 @@ Given('`\\/work\\/evidence.xlsx` に、前回作成した xlsx がある', async
 // 違反する文を完成形でソースに残さないように、語を分けて組み立てる
 const HYPE = ['ゲーム', 'チェンジャー', 'となる'].join('')
 
-Given('仕様 JSON のタイトル・見出し・吹き出しの文言に、文章規則に違反する語が 1 つずつある', function (this: AssertWorld) {
+Given('仕様 JSON のタイトル・見出し・吹き出しの文言に、textlint の規則に違反する語が 1 つずつある', function (this: AssertWorld) {
   placeSpec(this, {
     title: `${HYPE}基盤です。`,
     createdDate: CREATED_DATE,

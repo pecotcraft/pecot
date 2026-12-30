@@ -266,24 +266,26 @@ respond_git() { # <リポ> <HEAD のタグ> <git status の出力>
     assert_failure 7
 }
 
-@test "依存を同梱するとき、npm にタイムアウト・再試行・キャッシュの引数を渡し、lockfile を残さない" {
-    explains "\`mcp_publish_bundle_dependencies\` のテストです。npm をテストダブルにして、依存を install する引数が opt-in の有無で変わり、install の後に \`package-lock.json\` が削除されることを確認します。"
+@test "依存を同梱するとき、npm にタイムアウト・再試行・キャッシュの引数を渡し、解決の後に bundleDependencies を足して lockfile を消す" {
+    explains "\`mcp_publish_bundle_dependencies\` のテストです。npm をテストダブルにして、依存を install する引数が opt-in の有無で変わることを確認します。install の後の \`package.json\` に \`bundleDependencies\` があり、\`package-lock.json\` が削除されることも確認します。"
     local tmp="$BATS_TEST_TMPDIR" npm_args
     given_step "引数を記録して package-lock.json を作る npm のテストダブルと、2 回分の出力先を用意する"
     mkdir -p "$tmp/bin" "$tmp/dist" "$tmp/dist-2"
     cat > "$tmp/bin/npm" << 'STUB_NPM'
 #!/bin/bash
 printf '%s\n' "$*" > "$NPM_STUB_LOG"
+cat package.json >> "$NPM_STUB_LOG"
 echo '{"lockfileVersion":3,"packages":{"":{"name":"x","version":"1.0.0"}}}' > package-lock.json
 STUB_NPM
     chmod +x "$tmp/bin/npm"
+    echo '{"name":"x","version":"1.0.0"}' | tee "$tmp/dist/package.json" > "$tmp/dist-2/package.json"
     when_step "キャッシュの opt-in が無い場合と、ある場合で、依存の同梱を順に実行する"
     export NPM_STUB_LOG="$tmp/npm.log"
     PATH="$tmp/bin:$PATH" run_lib step_bundle_dependencies "" "$tmp/dist"
     save_run first
     export NPM_STUB_LOG="$tmp/npm-2.log"
     PATH="$tmp/bin:$PATH" run_lib step_bundle_dependencies "$tmp/persist-cache" "$tmp/dist-2"
-    then_step "npm にタイムアウトと再試行を渡し、opt-in があるときだけキャッシュの引数を渡し、lockfile を残さない"
+    then_step "npm にタイムアウトと再試行を渡し、opt-in があるときだけキャッシュの引数を渡す。install の後に bundleDependencies を足し、lockfile を残さない"
     load_run first
     assert_success
     assert_output --partial "==> 配布ツリーの指紋: "
@@ -292,6 +294,8 @@ STUB_NPM
     assert_regex "$npm_args" "--fetch-timeout=30000 --fetch-retries=1"
     assert_regex "$npm_args" "install --omit=dev --ignore-scripts"
     refute_regex "$npm_args" "--prefer-offline"
+    refute_regex "$npm_args" "bundleDependencies"
+    assert_equal "$(node -p "require('$tmp/dist/package.json').bundleDependencies")" "true"
     npm_args="$(read_output "$tmp/npm-2.log")"
     assert_regex "$npm_args" "--cache=$tmp/persist-cache --prefer-offline"
 }

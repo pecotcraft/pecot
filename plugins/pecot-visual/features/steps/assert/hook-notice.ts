@@ -173,7 +173,7 @@ Given('`\\/work\\/repo\\/drafts\\/memo.md` に、誇張表現がある', functio
   write(this, '/work/repo/drafts/memo.md', inWork(this, '/work/repo/drafts/memo.md'), `# 見出し\n\n${HYPE}\n`)
 })
 
-Given('文書 `\\/work\\/docs\\/clean.md` に、文章の規則の違反は無い', function (this: AssertWorld) {
+Given('文書 `\\/work\\/docs\\/clean.md` に、textlint の規則の違反は無い', function (this: AssertWorld) {
   placeDocuments(this)
   write(this, '/work/docs/clean.md', inWork(this, '/work/docs/clean.md'), '# 見出し\n\n処理の流れを説明します。\n')
   useInProcess(this)
@@ -228,7 +228,7 @@ whenEdited('エージェントが、この 80 個の項目を記述した `layou
   writePage(world, 'pages/many.md', ['heading: 見出し', ...Array.from({ length: 80 }, (_, index) => `unknown_${String(index)}: x`)])
 })
 
-whenEdited('エージェントが、文章の規則の違反が 1 件ずつある段落を 60 個記述した文書 `\\/work\\/docs\\/many.md` を作成し', (world) => {
+whenEdited('エージェントが、textlint の規則の違反が 1 件ずつある段落を 60 個記述した文書 `\\/work\\/docs\\/many.md` を作成し', (world) => {
   write(world, '/work/docs/many.md', inWork(world, '/work/docs/many.md'), `${Array.from({ length: 60 }, () => HYPE).join('\n\n')}\n`)
 })
 

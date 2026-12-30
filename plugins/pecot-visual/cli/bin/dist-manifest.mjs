@@ -149,8 +149,9 @@ export function buildDistManifest(rawPecotvRoot, version, rawRepoRoot) {
       // text-rules が依存を持たない状態は、配布から依存が丸ごと欠ける異常として止める。
       { origin: 'libs/text-rules/package.json dependencies', dependencies: textRulesDependencies }
     ]),
-    // npm 12 は依存の npm-shrinkwrap.json を読まないので、公開の時点の依存を同梱して固定する。
-    bundleDependencies: true
+    // このプラグインは textlint 16 未満だけを peer に宣言しているので、上書きしないと npm が依存の解決に失敗する。
+    // 上書きの値の $textlint は、npm の書式で、dependencies の textlint と同じ範囲を指す。
+    overrides: { '@cffnpwr/textlint-plugin-comments': { textlint: '$textlint' } }
   }
 }
 

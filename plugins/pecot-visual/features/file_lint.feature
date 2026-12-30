@@ -43,7 +43,7 @@ Feature: file_lint
       Then 結果の `additionalContext` に、`slidev-pages-lint/valid-frontmatter` と、値を引用符で囲む案内が記載される
 
   @req-file_lint-002
-  Rule: file_lint は、git のリポジトリのルートの .textlintignore に記載されたファイルを検査しない
+  Rule: file_lint は、git のリポジトリのルートの `.textlintignore` に記載されたファイルが編集されると、検査せずに、空のオブジェクトを返す
 
     @system-integration
     Scenario: リポジトリのルートの .textlintignore に記載された文書を編集すると、空のオブジェクトを返す
@@ -65,10 +65,10 @@ Feature: file_lint
       Then 結果の `structuredContent` が `{}` になる
 
   @req-file_lint-006
-  Rule: file_lint は、Slidev のプロジェクトのページと slides.md を除く、文章の規則に対応する形式のファイルが編集されると、文章の規則の違反を返す
+  Rule: file_lint は、スライド以外の文書・コード・設定・`.feature` が編集されると、その直後に textlint で検査し、違反を返す
 
     @component-integration
-    Scenario: 文書に文章の規則の違反があると、違反した位置と規則の名前を返す
+    Scenario: 文書に textlint の規則の違反があると、違反した位置と規則の名前を返す
       Given 作業ディレクトリ `/work` は Slidev のプロジェクトではない
       When エージェントが、3 行目に誇張表現のある文書 `/work/docs/note.md` を作成し、フックが次の入力で `file_lint` を実行する
         """
@@ -91,7 +91,7 @@ Feature: file_lint
 
     @component-integration
     Scenario: 文書から違反を検出しないと、空のオブジェクトを返す
-      Given 文書 `/work/docs/clean.md` に、文章の規則の違反は無い
+      Given 文書 `/work/docs/clean.md` に、textlint の規則の違反は無い
       When エージェントが `/work/docs/clean.md` を編集し、フックが次の入力で `file_lint` を実行する
         """
         {"file_path": "/work/docs/clean.md", "cwd": "/work"}
@@ -122,7 +122,7 @@ Feature: file_lint
       And 結果の `additionalContext` に、`text lint not run` と、文書の読み込みに失敗した理由が記載される
 
   @req-file_lint-005
-  Rule: file_lint は、テーマの規則の違反を 3500 バイトまで、文章の規則の違反を 3000 バイトまで返し、省略した違反の件数を知らせる
+  Rule: file_lint は、テーマの規則の違反を 3500 バイトまで、textlint の違反を 3000 バイトまで返し、省略した違反の件数を知らせる
 
     @component-integration
     Scenario: ページの違反が 3500 バイトを超えると、上限までの違反と、省略した違反の件数を返す
@@ -137,7 +137,7 @@ Feature: file_lint
     @component-integration
     Scenario: 文書の違反が 3000 バイトを超えると、上限までの違反と、省略した違反の件数を返す
       Given 作業ディレクトリ `/work` は Slidev のプロジェクトではない
-      When エージェントが、文章の規則の違反が 1 件ずつある段落を 60 個記述した文書 `/work/docs/many.md` を作成し、フックが次の入力で `file_lint` を実行する
+      When エージェントが、textlint の規則の違反が 1 件ずつある段落を 60 個記述した文書 `/work/docs/many.md` を作成し、フックが次の入力で `file_lint` を実行する
         """
         {"file_path": "/work/docs/many.md", "cwd": "/work"}
         """

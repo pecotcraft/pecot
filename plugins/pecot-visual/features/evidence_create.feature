@@ -203,11 +203,11 @@ Feature: evidence_create
       And 応答の `skipped` に、存在しない画像のパスと理由 `not-found` がある
 
   @req-evidence_create-008
-  Rule: タイトル・見出し・吹き出しの文言が文章規則に違反すると、evidence_create は xlsx を書き出さず、すべての違反を応答の violations で返す
+  Rule: evidence_create は、もし xlsx を作成する前の textlint の検査でタイトル・見出し・吹き出しに違反があるなら、xlsx を作成せずに、違反をすべて返す
 
     @component-integration
     Scenario: タイトル・見出し・吹き出しの文言が違反していると、3 件の違反をすべて返す
-      Given 仕様 JSON のタイトル・見出し・吹き出しの文言に、文章規則に違反する語が 1 つずつある
+      Given 仕様 JSON のタイトル・見出し・吹き出しの文言に、textlint の規則に違反する語が 1 つずつある
       And 1 件目の画像に、赤枠と吹き出しの注記がこの順に記述されている
       When 利用者が `evidence_create` で xlsx を作成する
         """

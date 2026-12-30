@@ -16,6 +16,10 @@ Given(literal('文書 `docs/bad.md` の 3 行目に、助詞「も」を 2 回�
   this.write('docs/bad.md', badDocument())
 })
 
+Given(/^文書 `docs\/guide\.md` の 1 行目に、`(.+)` がある$/, function (this: TextRulesWorld, sentence: string) {
+  this.write('docs/guide.md', `${sentence}\n`)
+})
+
 Given(literal('BOM で始まり、改行が CRLF の `docs/bom.md` の 3 行目に、助詞「も」を 2 回含む文がある'), function (this: TextRulesWorld) {
   this.write('docs/bom.md', `\u{FEFF}${badDocument().replaceAll('\n', '\r\n')}`)
 })

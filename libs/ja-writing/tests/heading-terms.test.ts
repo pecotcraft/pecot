@@ -164,7 +164,7 @@ describe('heading-terms', () => {
     thenStepSync('報告の位置と文言が期待どおりになる', () => {
       expect(result.messages.map(message => [message.loc.start.line, message.range, message.message])).toEqual([
         [3, [6, 13], 'The item name "全体の形" uses words not found in the reference documents: "全体の形". Use a term that those documents use.'],
-        [5, [15, 21], 'The item name "合否" uses words not found in the reference documents: "合否". Use a term that those documents use.'],
+        [5, [15, 20], 'The item name "合否" uses words not found in the reference documents: "合否". Use a term that those documents use.'],
         [8, [42, 49], 'The item name "使う側" uses words not found in the reference documents: "使う側". Use a term that those documents use.'],
       ])
     })

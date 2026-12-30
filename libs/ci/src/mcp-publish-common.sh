@@ -195,9 +195,8 @@ mcp_publish_read_audit_record() {
     fi
 }
 
-# 依存を配布ツリーの node_modules に入れて同梱し（package.json の bundleDependencies）、監査記録の指紋と照合する。
-# 依存解決は使い捨てキャッシュに閉じ、opt-in があるときだけ prefer-offline で永続キャッシュを使う。
-# 設定は環境変数でなく CLI フラグで渡す（フラグは環境の NPM_CONFIG_* に勝つ）。
+# 依存を配布ツリーに同梱し、監査記録の指紋と照合する。永続キャッシュは、opt-in があるときだけ使う。
+# npm の設定は、環境の NPM_CONFIG_* に上書きされないように、CLI フラグで渡す。
 mcp_publish_bundle_dependencies() {
     local dist="$1" npm_cache dist_fp platform_bound
     local npm_flags=()
@@ -236,6 +235,13 @@ mcp_publish_bundle_dependencies() {
     fi
     # lockfile は npm pack が tgz に入れない。node_modules/.package-lock.json は同梱した依存の一覧として残る。
     rm -f "$dist/package-lock.json"
+    # npm 12 は依存の npm-shrinkwrap.json を読まないので、公開の時点の依存を同梱して固定する。
+    # npm 11 は bundleDependencies があると overrides を適用しないので、overrides を使う pecot-visual には、依存を解決した後に足す。
+    node -e '
+        const fs = require("node:fs")
+        const manifest = JSON.parse(fs.readFileSync(process.argv[1], "utf8"))
+        fs.writeFileSync(process.argv[1], `${JSON.stringify({ ...manifest, bundleDependencies: true }, null, 2)}\n`)
+    ' "$dist/package.json"
 }
 
 # pack から gh の呼び出しまでは、ルートの共通スクリプトが担う。$1 = npm のパッケージ名。

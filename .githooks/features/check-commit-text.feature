@@ -1,7 +1,7 @@
 Feature: check-commit-text
 
   @req-check-commit-text-001
-  Rule: check-commit-text は、文の規則に違反するコミットメッセージの commit を中止する
+  Rule: check-commit-text は、もし commit の前の textlint の検査でコミットメッセージに違反があるなら、commit を中止する
 
     @system-integration
     Scenario: 助詞「も」を 2 回使用した文があると、commit を中止する
