@@ -11,6 +11,7 @@ import { After, BeforeStep, Given, Then } from '@cucumber/cucumber'
 import { parse } from 'yaml'
 
 import type { AssertWorld } from '../cucumber/assert/world.js'
+import { unmetMergeConditions } from '../domain/merge-runs.js'
 import type { CreatedItem } from '../domain/stream.js'
 import { failedStepLogs, jobLog, jobsOfRun, withoutRunnerCommands } from '../infra/run-logs.js'
 import { closeCreated } from '../infra/sandbox-snapshot.js'
@@ -41,6 +42,8 @@ interface WorkflowRun {
   readonly status: string
   readonly conclusion: string
   readonly headBranch: string
+  readonly createdAt: string
+  readonly updatedAt: string
 }
 
 interface OpsRun {
@@ -399,6 +402,8 @@ function parseRun(entry: unknown): WorkflowRun | undefined {
     status: textOf(entry['status'] ?? ''),
     conclusion: typeof entry['conclusion'] === 'string' ? entry['conclusion'] : '',
     headBranch: textOf(entry['head_branch'] ?? ''),
+    createdAt: textOf(entry['created_at'] ?? ''),
+    updatedAt: textOf(entry['updated_at'] ?? ''),
   }
 }
 
@@ -409,7 +414,7 @@ function listRuns(repository: string, workflow: string, event: string, since: nu
 }
 
 function describeRuns(runs: readonly WorkflowRun[]): string {
-  return runs.map(run => `${String(run.id)} ${run.displayTitle} (${run.event}, ${run.status}, ${run.conclusion || '-'})`).join('; ') || 'なし'
+  return runs.map(run => `${String(run.id)} ${run.displayTitle} (${run.event}, ${run.status}, ${run.conclusion || '-'}) 作成 ${run.createdAt} 更新 ${run.updatedAt}`).join('; ') || 'なし'
 }
 
 // gh pr merge は merge queue に入れて戻るので、PR を作ったときの run を除くよう、GitHub の merged_at より後の run を選ぶ
@@ -642,6 +647,27 @@ async function createClosingPull(world: AssertWorld): Promise<number> {
   return pull
 }
 
+// 待っていた Issue は PR の作成の時点で Ready に移動するので、列の移動だけでは、マージで開始した実行の完了を確認できない。
+// 完了の前に手動で起動すると、同じ concurrency の group に後から加わる実行が、手動の実行を取り消す
+async function waitMergeRuns(world: AssertWorld, name: string, pull: number, deadline: number): Promise<void> {
+  const target = sandboxOf(world)
+  for (;;) {
+    const found = ghJson(['api', `repos/${target.repo}/pulls/${String(pull)}`])
+    const mergedAt = valueAt(found, 'merged_at')
+    const createdAt = Date.parse(textOf(valueAt(found, 'created_at')))
+    const runs = ['pull_request', 'issues'].flatMap(event => listRuns(target.repo, `${name}.yml`, event, createdAt)).filter(run => run.displayTitle.includes(target.titlePrefix))
+    const unmet = unmetMergeConditions(runs, typeof mergedAt === 'string' ? mergedAt : undefined)
+    if (unmet.length === 0) {
+      world.attach(describeRuns(runs), { mediaType: 'text/plain', fileName: `PR の作成とマージで開始した ${name}.yml の実行` })
+      return
+    }
+    if (Date.now() >= deadline) {
+      throw new Error(`PR #${String(pull)} のマージで開始した ${name}.yml の実行が、${String(RUN_MINUTES)} 分のうちに終わりません: ${unmet.join('、')}。実行: ${describeRuns(runs)}`)
+    }
+    await sleep(POLL)
+  }
+}
+
 Given('前提の Issue を閉じる PR がある', async function (this: AssertWorld) {
   await createClosingPull(this)
 })
@@ -649,8 +675,10 @@ Given('前提の Issue を閉じる PR がある', async function (this: AssertW
 Given('前提の Issue を閉じる PR がマージされ、待っていた Issue が Ready の列に移動している', { timeout: 60 * MINUTE }, async function (this: AssertWorld) {
   const target = sandboxOf(this)
   const pull = await createClosingPull(this)
+  const deadline = Date.now() + RUN_MINUTES * MINUTE
   gh(['pr', 'merge', String(pull), '-R', target.repo])
-  await waitForWaitingFields(this, { 'pecot-status': 'Ready' }, RUN_MINUTES * MINUTE)
+  await waitMergeRuns(this, 'pecot-board-sync', pull, deadline)
+  await waitForWaitingFields(this, { 'pecot-status': 'Ready' }, Math.max(deadline - Date.now(), MINUTE))
 })
 
 Given('待っていた Issue の Status を {string} にしてある', async function (this: AssertWorld, status: string) {
