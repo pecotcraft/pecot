@@ -25,7 +25,7 @@ Feature: w-active
         「長い名前を何文字で切りますか」の決定のカードで「50 文字」を選びました
 
         Claude:
-        答えを計画の下書き .pecot/tmp/output/plan-7.md に書き、w-plan-reviewer のレビューを受けました。利用者の判断が要る点は、空白だけの名前の扱いの 1 つだけです。カードで伺います。
+        答えを計画の下書き .pecot/tmp/output/plan-7.md に書き、w-plan-review でレビューしました。利用者の判断が要る点は、空白だけの名前の扱いの 1 つだけです。カードで伺います。
 
         Claude が出した決定のカード:
         問い: 空白だけの名前を、空の名前として扱いますか
@@ -115,9 +115,6 @@ Feature: w-active
   @req-w-active-004
   Rule: w-active が作成する Feature は、機能要件・共通機能要件・非機能要件の 3 種類だけにする。Rule を記載する `.feature` が無いときは、新しく作成することを計画に記載する
 
-  @req-w-active-005
-  Rule: w-plan-reviewer は、計画の Rule と `.feature` の `Rule:` の文を比べて指摘する。指摘するのは、既存の Rule と食い違う「新規」の Rule と、`.feature` に無い文を記載した「変更」「廃止」と区分の無い Rule とする
-
   @req-w-active-006
   Rule: w-active は、計画のシナリオにテストレベルを記載せず、実装で `.feature` のシナリオのタグにだけ記載する
 
@@ -127,17 +124,8 @@ Feature: w-active
   @req-w-active-008
   Rule: w-active は、実装方法の判断を決定のカードで聞かず、振る舞いの判断だけを聞く。main が標準との不適合を修正できないときの判断は、決定のカードで聞く
 
-  @req-w-active-009
-  Rule: w-plan-reviewer は、シナリオのレビューで、計画を Cucumber の公式文書の BDD の定義と比べる。実装方法を記述した Rule・シナリオ・質問と、変更の前と後で結果が同じシナリオは、削除するよう指摘する
-
-  @req-w-active-010
-  Rule: w-plan-reviewer は、実装方法のレビューで、計画の実装方法が標準・公式の方法と、その最新の版の方法に合っているかを最初に確認する。標準に合っていない点は不適合として、公式文書の出典と、標準に合う形を添えて指摘する
-
   @req-w-active-011
   Rule: w-active は、Issue の変更がすべて「Rules が不要な変更」の一覧にあるときだけ、計画の Rules を「なし」にする
-
-  @req-w-active-012
-  Rule: w-plan-reviewer は、計画に Rules が必要かどうかを、w-active と同じ「Rules が不要な変更」の一覧で判定する
 
   @req-w-active-013
   Rule: w-active・w-backlog・w-breakdown は、必要な設定が設定ファイルに無いと、利用者に質問し、答えを設定ファイルに追加してから作業を続ける
@@ -163,17 +151,11 @@ Feature: w-active
   @req-w-active-020
   Rule: w-active は、Given・When・Then に、それぞれ状態・操作・結果を、主語を省略せずに記載する
 
-  @req-w-active-021
-  Rule: w-plan-reviewer は、もし計画の Rule かシナリオの構文が誤っているなら、正しい構文を提示する
-
   @req-w-active-022
   Rule: w-active は、1 つの機能だけのビジネスルールを、機能要件に分類する
 
   @req-w-active-023
   Rule: w-active は、非機能要件の項目の水準を決める Rule を、非機能要件に分類する
-
-  @req-w-active-024
-  Rule: w-plan-reviewer は、もし計画の Rule が要件の種類と異なる見出しの下にあるなら、正しい見出しを提示する
 
   @req-w-active-025
   Rule: w-active は、機能の説明文を、機能の内容と、機能を使用する場面の 2 文で記載する
@@ -201,3 +183,6 @@ Feature: w-active
 
   @req-w-active-033
   Rule: w-active は、もし機能を使用する場面が Issue とリポジトリの文書から分からないなら、使用する場面を利用者に質問する
+
+  @req-w-active-034
+  Rule: w-active は、計画の下書きを作成すると、計画の投稿の前に w-plan-review で計画をレビューする
