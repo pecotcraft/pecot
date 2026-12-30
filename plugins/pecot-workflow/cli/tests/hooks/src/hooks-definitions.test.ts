@@ -131,7 +131,7 @@ const EXPECTED_TIMEOUTS = new Map([
   ['pecot-workflow|PreToolUse|', 10],
   ['pecot-workflow|UserPromptSubmit|', 10],
   ['pecot-visual|SessionStart|', 120],
-  ['pecot-visual|UserPromptSubmit|', 10],
+  ['pecot-visual|UserPromptExpansion|', 10],
   ['pecot-visual|PreToolUse|', 10],
   ['pecot-visual|PostToolUse|Write|Edit', 80],
 ])
@@ -263,7 +263,7 @@ describe('SessionStart', () => {
     const entries = whenStepSync('対象の hooks.json の SessionStart を読む', () => entriesOf(load(target.plugin, target.name), 'SessionStart'))
     const rest = whenStepSync('先頭を除くエントリを読む', () => entries.slice(1).map(entry => ({ matcher: entry.matcher, files: entry.hooks.map(hook => fileOf(hook)) })))
     thenStepSync('SessionStart が session-start.sh の 1 エントリで、ほかのエントリが無い', () => {
-      const expected = row.plugin === WORKFLOW ? 'startup|clear|resume|fork|compact' : 'startup|clear|resume'
+      const expected = row.plugin === WORKFLOW ? 'startup|clear|resume|fork|compact' : 'startup|clear|resume|fork'
       expect(entries.at(0)?.matcher).toBe(expected)
       expect(entries.at(0)?.hooks.map(hook => fileOf(hook))).toEqual(['session-start.sh'])
       expect(rest).toEqual([])

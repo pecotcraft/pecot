@@ -1,16 +1,6 @@
 #!/usr/bin/env bash
-# .pecotv/.gitignore を生成する。中身の定義はこのスクリプトを単一の出所とする。
-#
-# 中身は許可の一覧で、`*` で全部を除外する。.pecotv/ に追跡する設定は無い。
-# 利用者ローカルの config/hooks-config.json も管理外のままにする。
-# 追跡している .pecotv/.gitignore は書き換えない（無関係のブランチに差が出るため）。
-# 書くのは、ファイルが無いか追跡していないときだけ。git 外・git 不在は追跡なしとして書く。
-#
-# session-start.sh と pecotv-dir-init.sh の双方から呼ばれる。
-# pecot-workflow プラグインの pecot-gitignore-ensure.sh と同構造にしている。
-#
-# 使い方: pecotv-gitignore-ensure.sh [--print]
-#   --print  書かずに定義を標準出力へ出す（CLAUDE_PROJECT_DIR は不要）。
+# .pecotv/.gitignore を作成する。内容の定義はこのスクリプトだけに記載する。`--print` は、書かずに定義を標準出力に出す。
+# git が追跡しているファイルは変更しない（利用者のブランチに差分を含めないため）。
 set -euo pipefail
 
 _print_definition() {
@@ -31,14 +21,15 @@ PECOTV_DIR="${CLAUDE_PROJECT_DIR}/.pecotv"
 TARGET="${PECOTV_DIR}/.gitignore"
 
 if [[ -f "$TARGET" ]] && command -v git >/dev/null 2>&1 \
-    && git -C "$CLAUDE_PROJECT_DIR" ls-files --error-unmatch -- .pecotv/.gitignore >/dev/null 2>&1; then
+    && env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE -u GIT_OBJECT_DIRECTORY -u GIT_ALTERNATE_OBJECT_DIRECTORIES \
+        git -C "$CLAUDE_PROJECT_DIR" ls-files --error-unmatch -- .pecotv/.gitignore >/dev/null 2>&1; then
     exit 0
 fi
 
 mkdir -p "$PECOTV_DIR"
 
 # 一時ファイルへ書き出してから、mv でアトミックに差し替える。
-# 利用検知と SessionStart が並行発火しても、空ファイルは生じない（同一 filesystem で mv がアトミック）。
+# 複数のフックが並行して実行されても、空ファイルは生じない（同一 filesystem で mv がアトミック）。
 _TMP=$(mktemp "${PECOTV_DIR}/.gitignore.XXXXXX")
 trap 'rm -f "$_TMP"' EXIT
 

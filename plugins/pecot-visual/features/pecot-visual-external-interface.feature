@@ -214,3 +214,61 @@ Feature: 外部インタフェース
         """
       Then MCP サーバが終了コード 1 で終了する
       And 標準エラー出力に、`skills/` を読み込めなかった理由が表示される
+
+  @req-pecot-visual-external-interface-010
+  Rule: `.pecotv/.gitignore` を作成するフックは、対象のリポジトリを、Claude の作業ディレクトリ、セッションを開始したディレクトリの順序で決定する
+
+    @system-integration
+    Scenario: リポジトリのサブディレクトリ `web` で開始したセッションで v-drawio を実行すると、リポジトリのルートに `.pecotv/.gitignore` を作成する
+      Given 利用者がリポジトリのサブディレクトリ `web` で Claude Code を起動した
+      When 利用者が `/pecot-v:v-drawio` を実行する
+        """
+        {"hook_event_name": "UserPromptExpansion", "expansion_type": "slash_command", "command_name": "pecot-v:v-drawio", "command_args": "", "command_source": "plugin", "prompt": "/pecot-v:v-drawio", "cwd": "<リポジトリ>/web"}
+        """
+      Then リポジトリのルートに `.pecotv/.gitignore` が作成される
+      And `web` に `.pecotv` のディレクトリが作成されない
+
+    @system
+    Scenario: Claude が Git リポジトリの外の `/tmp/export` で v-drawio を実行すると、セッションを開始したリポジトリに `.pecotv/.gitignore` を作成する
+      Given 利用者がリポジトリのサブディレクトリ `web` で Claude Code を起動した
+      And Claude が、Git リポジトリの外の `/tmp/export` に移動した
+      When Claude が `pecot-v:v-drawio` のスキルを実行する
+        """
+        {"hook_event_name": "PreToolUse", "tool_name": "Skill", "tool_input": {"skill": "pecot-v:v-drawio"}, "cwd": "/tmp/export"}
+        """
+      Then リポジトリのルートに `.pecotv/.gitignore` が作成される
+
+  @req-pecot-visual-external-interface-011
+  Rule: `.pecotv/.gitignore` を作成するフックは、もし対象のリポジトリを決定できないなら、セッションを開始したディレクトリの直下のすべての Git リポジトリを対象にする
+
+    @system-integration
+    Scenario: 直下にリポジトリ `app` と `docs` があるディレクトリで v-drawio を実行すると、両方のリポジトリに `.pecotv/.gitignore` を作成する
+      Given ディレクトリ `/home/user` は Git リポジトリでなく、直下にリポジトリ `app` と `docs` がある
+      When 利用者が `/home/user` で開始したセッションで `/pecot-v:v-drawio` を実行する
+        """
+        {"hook_event_name": "UserPromptExpansion", "expansion_type": "slash_command", "command_name": "pecot-v:v-drawio", "command_args": "", "command_source": "plugin", "prompt": "/pecot-v:v-drawio", "cwd": "/home/user"}
+        """
+      Then `app` と `docs` に `.pecotv/.gitignore` が作成される
+      And `/home/user` に `.pecotv` のディレクトリが作成されない
+
+    @system-integration
+    Scenario: 直下にも Git リポジトリが無い `/home/user/notes` で v-drawio を実行すると、`.pecotv/.gitignore` を作成しない
+      Given ディレクトリ `/home/user/notes` は Git リポジトリでなく、直下に Git リポジトリが無い
+      When 利用者が `/home/user/notes` で開始したセッションで `/pecot-v:v-drawio` を実行する
+        """
+        {"hook_event_name": "UserPromptExpansion", "expansion_type": "slash_command", "command_name": "pecot-v:v-drawio", "command_args": "", "command_source": "plugin", "prompt": "/pecot-v:v-drawio", "cwd": "/home/user/notes"}
+        """
+      Then `/home/user/notes` に `.pecotv/.gitignore` が作成されない
+
+  @req-pecot-visual-external-interface-012
+  Rule: `.pecotv/.gitignore` を作成するフックは、git がこのファイルを追跡している間、内容を変更しない
+
+    @system-integration
+    Scenario: git が追跡している `.pecotv/.gitignore` の内容が `tmp/` の 1 行だと、内容を変更しない
+      Given 内容が `tmp/` の 1 行の `.pecotv/.gitignore` を、git が追跡している
+      When 利用者が、そのリポジトリでセッションを開始する
+        """
+        {"hook_event_name": "SessionStart", "source": "startup", "cwd": "<リポジトリ>"}
+        """
+      Then `.pecotv/.gitignore` の内容が、`tmp/` の 1 行のままになる
+      And `.pecotv/.gitignore` の修正の案内が、Claude に表示されない

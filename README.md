@@ -72,6 +72,9 @@ claude plugin update pecot-v@pecot
 
 プロジェクトスコープでインストールした場合は、`-s project` を付けて実行してください。
 
+Claude Code の起動時に自動で更新するには、`/plugin` の Marketplaces タブで `pecot` を選択し、自動更新を有効にします。既定では無効です。
+詳しくは、Claude Code の[自動更新の説明](https://code.claude.com/docs/ja/discover-plugins#turn-auto-update-on-or-off-for-a-marketplace)を参照してください。
+
 ## ライセンス
 
 MIT License で公開しています。詳しくは [LICENSE](LICENSE) を参照してください。

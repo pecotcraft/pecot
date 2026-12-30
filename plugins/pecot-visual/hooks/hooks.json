@@ -1,9 +1,9 @@
 {
-  "description": "pecot-visual plugin hooks: calls the pecot-visual MCP tools that lint written or edited files, initializes .pecotv and syncs README/CHANGELOG when pecotv use is detected, and notifies at SessionStart about tracking .pecotv/.gitignore in existing repos",
+  "description": "pecot-visual plugin hooks: keep the drafts under .pecotv out of git when a pecot-visual skill runs and when a session starts, notify at SessionStart when the Node.js version is not supported, and call the pecot-visual MCP tools that lint written or edited files",
   "hooks": {
     "SessionStart": [
       {
-        "matcher": "startup|clear|resume",
+        "matcher": "startup|clear|resume|fork",
         "hooks": [
           {
             "type": "command",
@@ -13,12 +13,13 @@
         ]
       }
     ],
-    "UserPromptSubmit": [
+    "UserPromptExpansion": [
       {
+        "matcher": "^pecot-v:",
         "hooks": [
           {
             "type": "command",
-            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/user-prompt-submit.sh",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/user-prompt-expansion.sh",
             "timeout": 10
           }
         ]

@@ -91,3 +91,6 @@ Feature: v-evidence
 
   @req-v-evidence-011
   Rule: プロジェクトのディレクトリが存在しないと、v-evidence は、エージェントが利用を許可されたフォルダーに xlsx を作成する。フォルダーを特定できないときは、利用者に質問する
+
+  @req-v-evidence-012
+  Rule: v-evidence は、もし依頼に出力先の指定が無いなら、プロジェクトの `.pecotv/work/evidence/` に xlsx のドラフトを保存する
