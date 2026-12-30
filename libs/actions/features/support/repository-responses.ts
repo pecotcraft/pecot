@@ -85,24 +85,40 @@ export function boardWithWaitingIssue(closedBy: 'pull-request' | 'hand'): readon
 }
 
 /**
+マージされた PR を読む、session-finish の action への応答
+*/
+export function mergedPullRequestRead(pull: Readonly<{ number: number, body: string, head: string, base: string }>): ResponseRule {
+  return graphqlRule('GetPullRequestForFinish', { repository: { pullRequest: {
+    number: pull.number,
+    state: 'MERGED',
+    body: pull.body,
+    headRefName: pull.head,
+    baseRefName: pull.base,
+    isDraft: false,
+    closingIssuesReferences: { nodes: [] },
+    baseRepository: { defaultBranchRef: { name: 'main' } },
+  } } }, { number: pull.number })
+}
+
+/**
+開いている Issue を閉じ、その Issue を待つ Issue の一覧を読む、session-finish の action への応答
+*/
+export function openIssueToClose(number: number, waiting: readonly number[]): readonly ResponseRule[] {
+  const nodes = waiting.map(other => ({ id: `I_${String(other)}`, number: other, state: 'OPEN', repository: { owner: { login: 'acme' }, name: 'demo' } }))
+  return [
+    graphqlRule('GetIssueKind', { repository: { issue: { number, state: 'OPEN', issueType: { name: 'Task' }, subIssues: { totalCount: 0 } } } }, { number }),
+    restRule('PATCH', `${OPS_REPO}/issues/${String(number)}`, 200, { number, state: 'closed' }),
+    graphqlRule('GetIssueBlockingReferences', { repository: { issue: { blocking: { totalCount: nodes.length, nodes } } } }, { number }),
+  ]
+}
+
+/**
 本文に Issue を閉じるキーワードの無い PR がマージされたときの、session-finish の action への応答
 */
 export function mergedPullRequest(): readonly ResponseRule[] {
-  const waiting = { id: 'I_13', number: WAITING_ISSUE, state: 'OPEN', repository: { owner: { login: 'acme' }, name: 'demo' } }
   return [
-    graphqlRule('GetPullRequestForFinish', { repository: { pullRequest: {
-      number: PULL_REQUEST,
-      state: 'MERGED',
-      body: '変更の説明です。\n',
-      headRefName: TASK_BRANCH,
-      baseRefName: 'main',
-      isDraft: false,
-      closingIssuesReferences: { nodes: [] },
-      baseRepository: { defaultBranchRef: { name: 'main' } },
-    } } }),
-    graphqlRule('GetIssueKind', { repository: { issue: { number: ISSUE, state: 'OPEN', issueType: { name: 'Task' }, subIssues: { totalCount: 0 } } } }, { number: ISSUE }),
-    restRule('PATCH', `${OPS_REPO}/issues/${String(ISSUE)}`, 200, { number: ISSUE, state: 'closed' }),
-    graphqlRule('GetIssueBlockingReferences', { repository: { issue: { blocking: { totalCount: 1, nodes: [waiting] } } } }, { number: ISSUE }),
+    mergedPullRequestRead({ number: PULL_REQUEST, body: '変更の説明です。\n', head: TASK_BRANCH, base: 'main' }),
+    ...openIssueToClose(ISSUE, [WAITING_ISSUE]),
     // 組織のボードは GITHUB_TOKEN で読めない
     { match: { operation: 'GetIssueBoardItem' }, respond: { status: 200, body: { errors: [{ type: 'FORBIDDEN', message: 'Resource not accessible by integration' }] } }, times: 1 },
   ]
