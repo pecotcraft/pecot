@@ -55,7 +55,7 @@ function addScenario(world: FeatureRunWorld, skill: string, kind: ScenarioEntry[
 
 // pecot-workflow のスキルごとに、@eval の Scenario を 1 つずつ置く
 function addSkillScenarios(world: FeatureRunWorld): void {
-  for (const skill of ['w-active', 'w-pr', 'w-review']) addScenario(world, skill, 'eval')
+  for (const skill of ['w-active', 'w-pr', 'w-pr-review']) addScenario(world, skill, 'eval')
 }
 
 const W_PR_FEATURE = `${FEATURES}/w-pr.feature`

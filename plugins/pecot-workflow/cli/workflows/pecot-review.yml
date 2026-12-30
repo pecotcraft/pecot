@@ -1,8 +1,8 @@
-# pecot-workflow-template: review 13
+# pecot-workflow-template: review 14
 #
 # Place this file at .github/workflows/pecot-review.yml in your repository.
 #
-# This workflow runs the pecot w-review skill on a pull request with claude-code-action.
+# This workflow runs the pecot w-pr-review skill on a pull request with claude-code-action.
 # It posts inline comments and a list of findings. It never pushes, merges, or closes.
 # It reads the PR with gh pr diff and gh pr view. Other commands that need approval are denied.
 # It looks up public docs with Context7 and WebSearch.
@@ -229,7 +229,7 @@ jobs:
           plugin_marketplaces: https://github.com/pecotcraft/pecot.git
           plugins: pecot-w@pecot
           allowed_bots: ${{ join(fromJSON(vars.PECOT_REVIEW_ALLOWED_BOTS || '[]'), ',') }}
-          prompt: /pecot-w:w-review ${{ github.repository }}/${{ github.event.pull_request.number || github.event.issue.number }}${{ vars.PECOT_REVIEW_PROJECT != '' && format(' project={0}', vars.PECOT_REVIEW_PROJECT) || '' }}
+          prompt: /pecot-w:w-pr-review ${{ github.repository }}/${{ github.event.pull_request.number || github.event.issue.number }}${{ vars.PECOT_REVIEW_PROJECT != '' && format(' project={0}', vars.PECOT_REVIEW_PROJECT) || '' }}
           # The hook writes the effort level in use, which the record step shows. It returns nothing.
           settings: >-
             {"hooks":{"PreToolUse":[{"hooks":[{"type":"command",

@@ -186,7 +186,7 @@ Given(/^利用者のリポに、`([\w-]+\.yml)` と、(.+?) ?がある$/, async 
 })
 
 Given(/^acme\/demo に、1 行目のバージョンが `([\w-]+ \d+)` の `([\w-]+\.yml)` がある$/, async function (this: World, version: string, file: string) {
-  const [firstLine] = readFileSync(path.join(WORKFLOWS, file), 'utf8').split('\n')
+  const [firstLine] = readFileSync(path.join(WORKFLOWS, file), 'utf8').split('\n', 1)
   expectEqual(`${file} の 1 行目`, firstLine, `# pecot-workflow-template: ${version}`)
   stateOf(this).workflow = await readWorkflowFile(file)
 })
@@ -672,6 +672,6 @@ Then('PR に、コメントとリアクションは追加されない', function
 
 Then('board-sync の action が、`token` の値を、ログで隠す値として GitHub に登録する', function (this: World) {
   requireSuccess(this)
-  const lines = stepOf(this, SYNC_STEP).log.split('\n')
+  const lines = stepOf(this, SYNC_STEP).log.split('\n', 1)
   if (!lines.includes(`::add-mask::${APP_TOKEN}`)) throw new Error(`board-sync の action が、token の値をマスクしていません: ${lines.join(' / ')}`)
 })
