@@ -237,3 +237,24 @@ Feature: 移行
         """
       Then pecot-tools の `plugin.json` のバージョンが 1.2.4 になる
       And pecot-tools の `.mcp.json` が `@pecot/tools-mcp@1.2.4` を指定する
+
+  @req-ci-migration-006
+  Rule: リリースの処理は、もし Release の確認か依存の照合に失敗したなら、`attach-mcp-tgz.yml` の起動を案内する
+
+    @system
+    Scenario: タグ `pecot-tools-v1.2.3` の Release が無いと、Release の作成と `attach-mcp-tgz.yml` の起動を案内する
+      Given GitHub に、タグ `pecot-tools-v1.2.3` の Release が無い
+      When `release.yml` が pecot-tools の npm パッケージを Release に添付する
+        """
+        libs/ci/bin/attach-mcp-tgz.sh --dist=dist --tag=pecot-tools-v1.2.3 --package=@pecot/tools-mcp --version=1.2.3 --repo-root=.
+        """
+      Then Release を作成した後に、`tag` に `pecot-tools-v1.2.3` を指定して `attach-mcp-tgz.yml` を起動する案内が表示される
+
+    @system
+    Scenario: 脆弱性を確認した依存と同梱する依存が異なると、`attach-mcp-tgz.yml` の起動を案内する
+      Given 脆弱性の確認の後に、pecot-tools の依存の新しいバージョンが npm に公開された
+      When `release.yml` が pecot-tools の npm パッケージを Release に添付する
+        """
+        bash plugins/pecot-tools/cli/bin/publish-mcp-dist.sh
+        """
+      Then `tag` に `pecot-tools-v1.2.3` を指定して `attach-mcp-tgz.yml` を起動する案内が表示される
