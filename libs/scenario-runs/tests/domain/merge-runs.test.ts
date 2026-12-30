@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { unmetMergeConditions } from '../../src/domain/merge-runs.js'
+import { unmetMergeConditions, unmetOpenConditions } from '../../src/domain/merge-runs.js'
 import type { TriggeredRun } from '../../src/domain/merge-runs.js'
 import { explains } from '../_helpers/explains.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
@@ -23,6 +23,21 @@ describe('unmetMergeConditions', () => {
     await explains('PR のマージで開始したワークフローの実行を待つ処理の、終了の判定のテストです。満たしていない条件が無い場合だけ、待機を終了できることを確認します。')
     const given = givenStepSync('PR のマージの日時と、実行の一覧がある', () => ({ runs, mergedAt }))
     const unmet = whenStepSync('満たしていない条件を求める', () => unmetMergeConditions(given.runs, given.mergedAt))
+    thenStepSync('期待した条件だけを返す', () => {
+      expect(unmet).toEqual(expected)
+    })
+  })
+})
+
+describe('unmetOpenConditions', () => {
+  it.for([
+    { name: 'pull_request の実行が無い', runs: [ISSUES], expected: ['PR の作成以後の pull_request の実行がありません'] },
+    { name: 'PR の作成で開始した実行が完了していない', runs: [{ ...OPENED, status: 'in_progress' }], expected: ['実行 1 が完了していません'] },
+    { name: 'PR の作成で開始した実行がすべて完了している', runs: [OPENED], expected: [] },
+  ])('$name とき、満たしていない条件として $expected を返す', async ({ runs, expected }) => {
+    await explains('PR の作成で開始したワークフローの実行を待つ処理の、終了の判定のテストです。満たしていない条件が無い場合だけ、待機を終了できることを確認します。')
+    const given = givenStepSync('PR の作成以後の、実行の一覧がある', () => runs)
+    const unmet = whenStepSync('満たしていない条件を求める', () => unmetOpenConditions(given))
     thenStepSync('期待した条件だけを返す', () => {
       expect(unmet).toEqual(expected)
     })
