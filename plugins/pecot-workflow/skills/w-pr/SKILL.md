@@ -78,7 +78,7 @@ CI の失敗を修正するのは 3 回までにする。超えたら状況を�
 
 最新の `review-findings` の `### 前回の指摘` の節で「修正済み」とされた F-NN は、採否を決めない。スレッドを resolve し、`review-resolution` の Applied に書く。
 
-ほかの指摘は、[レビューの指摘への対応](references/review-response.md) の順に対応する。採否を決めて修正し、スレッドを resolve して `review-resolution` を投稿する。
+ほかの指摘は、[レビューの指摘への対応](references/review-response.md) の順に対応する。採否を決めて修正し、スレッドを resolve して `review-resolution` を投稿し、次の `pr_wait` を呼び出す前に、結果を利用者に返信する。
 Verified のログを載せ直すときは、[PR に添付するログとスクリーンショット](references/pr-attachments.md) も開く。
 
 修正を push したら、`session_show` で子 PR を確かめる。子 PR があれば、そのブランチで `pr_restack` が要る旨を利用者に伝える。続けて Step 4 に戻る。push する修正が無ければ、Step 6 へ進む。
