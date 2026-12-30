@@ -2,7 +2,7 @@
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- World は可変のクラスで、step が状態を書く */
 import assert from 'node:assert/strict'
 import { EventEmitter, once } from 'node:events'
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { connect, createServer } from 'node:net'
 import path from 'node:path'
 import { PassThrough } from 'node:stream'
@@ -23,7 +23,8 @@ import { copyFixtureTheme } from '../../../cli/tests/_helpers/theme-fixtures.js'
 import { listedToolsOf, startRawServer } from './external-interface.js'
 import type { RawServer } from './external-interface.js'
 import { connectInProcess, inWork, localizeInput } from './in-process-server.js'
-import { isRecord, resultOf, structuredOf, useCaller } from './tool-call.js'
+import { recordProjectFiles } from './project-files.js'
+import { callTool, isRecord, resultOf, structuredOf, useCaller } from './tool-call.js'
 import { CALL_TIMEOUT_MS, createProjectDirectory, pluginEnvironment } from './visual.js'
 
 const THEME_PACKAGE = 'slidev-theme-pecotv-test-declared'
@@ -59,7 +60,7 @@ function portsOf(world: AssertWorld): Map<number, number> {
 }
 
 // 並列で実行するテストと競合しないよう、.feature のポートを OS が割り当てたポートに置き換える
-async function localPort(world: AssertWorld, featurePort: number): Promise<number> {
+export async function localPort(world: AssertWorld, featurePort: number): Promise<number> {
   const mapped = portsOf(world).get(featurePort)
   if (mapped !== undefined) return mapped
   const { port, close } = await listen()
@@ -204,11 +205,29 @@ async function placeProject(world: AssertWorld): Promise<Client> {
   return await useSlideDev(world)
 }
 
+async function launchPreview(world: AssertWorld, featurePort: number): Promise<void> {
+  recordProjectFiles(world)
+  const started = await callTool(world, 'slide_dev', { dir: '/work/talk', port: featurePort })
+  if (started['isError'] === true) throw new Error(`プレビューを起動できませんでした: ${JSON.stringify(started)}`)
+}
+
 export async function startPreview(world: AssertWorld, featurePort: number): Promise<void> {
-  const client = await placeProject(world)
-  const port = await localPort(world, featurePort)
-  const started = await client.callTool({ name: 'slide_dev', arguments: { dir: inWork(world, '/work/talk'), port } }, { timeout: CALL_TIMEOUT_MS })
-  if (started.isError === true) throw new Error(`プレビューを起動できませんでした: ${JSON.stringify(started)}`)
+  await placeProject(world)
+  await launchPreview(world, featurePort)
+}
+
+// Slidev は、起動の後に変更した描き込みの設定を読み込まない
+export async function restartPreview(world: AssertWorld, featurePort: number): Promise<void> {
+  await callTool(world, 'slide_dev', { dir: '/work/talk', stop: true })
+  if (!await isReleased(await localPort(world, featurePort))) throw new Error('起動中のプレビューを停止できませんでした')
+  await launchPreview(world, featurePort)
+}
+
+function specifyTheme(world: AssertWorld, spec: string): void {
+  const file = inWork(world, '/work/talk/package.json')
+  const manifest: unknown = JSON.parse(readFileSync(file, 'utf8'))
+  if (!isRecord(manifest) || !isRecord(manifest['dependencies'])) throw new Error(`${file} に dependencies がありません`)
+  writeFileSync(file, JSON.stringify({ ...manifest, dependencies: { ...manifest['dependencies'], [THEME_PACKAGE]: spec } }, undefined, 2))
 }
 
 // ---- 起動とポート ----
@@ -237,11 +256,7 @@ Given(/^Slidev のプロジェクト `\/work\/talk` のプレビューがポー�
 })
 
 Given(/^プレビューの起動の後に、`\/work\/talk\/package\.json` でテーマの指定を変更している$/, function (this: AssertWorld) {
-  const { spec } = copyFixtureTheme('with-declaration', path.join(this.childCwd, 'new-theme'))
-  const file = inWork(this, '/work/talk/package.json')
-  const manifest: unknown = JSON.parse(readFileSync(file, 'utf8'))
-  if (!isRecord(manifest) || !isRecord(manifest['dependencies'])) throw new Error(`${file} に dependencies がありません`)
-  writeFileSync(file, JSON.stringify({ ...manifest, dependencies: { ...manifest['dependencies'], [THEME_PACKAGE]: spec } }, undefined, 2))
+  specifyTheme(this, copyFixtureTheme('with-declaration', path.join(this.childCwd, 'new-theme')).spec)
 })
 
 Then(/^結果の `event` が `([^`]+)`、`url` が `http:\/\/localhost:(\d+)` になる$/, function (this: AssertWorld, event: string, port: string) {
@@ -280,6 +295,13 @@ Then(/^結果の `url` が `http:\/\/localhost:(\d+)` になり、ポート (\d+
 
 Then(/^`http:\/\/localhost:(\d+)` のプレビューは停止しない$/, function (this: AssertWorld, port: string) {
   assert.deepEqual(fakeOf(this).previews, [{ port: expectedPort(this, port), running: true }])
+})
+
+Given(/^IP アドレスが `192\.0\.2\.10` の PC に、`package\.json` でテーマのバージョンを `([^`]+)` と指定した Slidev のプロジェクト `\/work\/talk` がある$/, async function (this: AssertWorld, version: string) {
+  await placeProject(this)
+  specifyTheme(this, version)
+  // slide_create を使用しないプロジェクトには、pecot-visual が作成する vite.config.ts が無い
+  rmSync(inWork(this, '/work/talk/vite.config.ts'))
 })
 
 // ---- 停止 ----
@@ -385,10 +407,14 @@ function descriptionOf(world: AssertWorld): string {
   return String(listedToolsOf(world).find(tool => tool['name'] === 'slide_dev')?.['description'])
 }
 
-Then(/^`slide_dev` の説明に、ほかの端末から `http:\/\/<IP アドレス>:<port>` で開けることの記載がある$/, function (this: AssertWorld) {
-  assert.match(descriptionOf(this), /other devices .*http:\/\/<IPv4 address>:<port>/)
+Then(/^`slide_dev` の説明に、起動した PC にネットワークで接続できるすべての端末から、`http:\/\/<IP アドレス>:<port>` で開けることの記載がある$/, function (this: AssertWorld) {
+  assert.match(descriptionOf(this), /every device that can reach this machine over the network .*http:\/\/<IPv4 address>:<port>/)
 })
 
-Then('`slide_dev` の説明に、パスワード無しで、発表者用の画面を開けることと、スライドのファイルを変更できることの記載がある', function (this: AssertWorld) {
-  assert.match(descriptionOf(this), /no password.*presenter view.*edit the slide files/)
+Then('`slide_dev` の説明に、発表者用の画面をパスワード無しで開けることの記載がある', function (this: AssertWorld) {
+  assert.match(descriptionOf(this), /presenter view .*without a password/)
+})
+
+Then('`slide_dev` の説明に、ファイルを変更できるのは `localhost` で開いたときだけであることの記載がある', function (this: AssertWorld) {
+  assert.match(descriptionOf(this), /files can be changed only from a preview opened at localhost/i)
 })

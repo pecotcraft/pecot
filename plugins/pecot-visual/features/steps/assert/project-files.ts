@@ -70,6 +70,16 @@ Then(/^`\/work\/talk\/index\.html` の内容が呼び出しの前と同じにな
   assert.equal(snapshot(inWork(this, '/work/talk')).get('index.html'), before)
 })
 
+Then(/^`\/work\/talk\/([^`]+)` の内容が、プレビューの起動の前と同じになる$/, function (this: AssertWorld, name: string) {
+  const before = snapshotBeforeCall(this, '/work/talk').get(name)
+  assert.notEqual(before, undefined)
+  assert.equal(snapshot(inWork(this, '/work/talk')).get(name), before)
+})
+
+Then(/^`(\/work\/talk\/\.slidev\/drawings)` に、描き込みのファイルが作成されない$/, function (this: AssertWorld, directory: string) {
+  assert.deepEqual(snapshot(inWork(this, directory)).keys().toArray(), [])
+})
+
 Then(/^`\/work\/talk\/dist` のファイルが `keep\.txt` だけになる$/, function (this: AssertWorld) {
   assert.deepEqual(snapshot(inWork(this, '/work/talk/dist')).keys().toArray(), ['keep.txt'])
 })

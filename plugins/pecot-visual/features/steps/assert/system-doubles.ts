@@ -53,6 +53,7 @@ export function doubledEnvironment(world: AssertWorld): Readonly<Record<string, 
   return {
     PATH: [path.join(root, 'bin'), path.dirname(process.execPath), '/usr/bin', '/bin'].join(path.delimiter),
     NODE_OPTIONS: `--import=${path.join(DOUBLES, 'chromium-hook.mjs')}`,
+    LAUNCH_EDITOR: path.join(root, 'bin', 'editor'),
     CHROMIUM_DOUBLE: path.join(root, 'chromium'),
     CHROMIUM_DOUBLE_PROJECT: path.join(world.childCwd, 'talk'),
     GIT_DOUBLE: path.join(root, 'git'),
@@ -77,9 +78,9 @@ export function removeChromium(world: AssertWorld): void {
 }
 
 /**
-テストダブルが記録した、npm か playwright のコマンドの引数の行
+テストダブルが記録した、npm・playwright・エディタのコマンドの引数の行
 */
-export function callsOf(world: AssertWorld, double: 'npm/calls.log' | 'chromium/cli-calls.log'): readonly string[] {
+export function callsOf(world: AssertWorld, double: 'npm/calls.log' | 'chromium/cli-calls.log' | 'editor/calls.log'): readonly string[] {
   return readFileSync(path.join(directoryOf(world), double), 'utf8').split('\n').filter(line => line !== '')
 }
 
@@ -90,9 +91,11 @@ function writeCommand(file: string, script: string): void {
 Before({ tags: '@system and not @eval', name: '外部のソフトウェアをテストダブルに替える' }, function (this: AssertWorld) {
   const root = path.join(this.runDirectory, 'doubles')
   const bin = path.join(root, 'bin')
-  for (const name of ['bin', 'chromium', 'git', 'npm']) mkdirSync(path.join(root, name), { recursive: true })
+  for (const name of ['bin', 'chromium', 'editor', 'git', 'npm']) mkdirSync(path.join(root, name), { recursive: true })
   for (const [name, file] of COMMANDS) writeCommand(path.join(bin, name), `exec "${process.execPath}" "${file}" "$@"`)
   for (const name of REFUSED) writeCommand(path.join(bin, name), `echo "@system の Scenario で ${name} を実行した" >&2\nexit 97`)
+  writeCommand(path.join(bin, 'editor'), `echo "$@" >> "${path.join(root, 'editor', 'calls.log')}"`)
+  writeFileSync(path.join(root, 'editor', 'calls.log'), '')
   writeFileSync(path.join(root, 'git', 'responses.json'), '{}')
   writeFileSync(path.join(root, 'chromium', 'installed'), '')
   directories.set(this, root)
