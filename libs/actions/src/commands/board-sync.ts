@@ -65,7 +65,7 @@ function deleteFailureMessage(failures: number): string {
 export async function runBoardSync(input: Readonly<z.output<typeof BOARD_SYNC_INPUT>>, io: CommandIo): Promise<number> {
   const out = createOutput(false, io)
   const config = requireBoardConfig(out, input.project, ['board', 'sync'])
-  const client = await makeClient(out, config)
+  const client = await makeClient(out, config, { retriesTransientFailures: true })
   const before = await client.getGraphqlRateLimit()
   let read: BoardRead
   try {
@@ -78,8 +78,9 @@ export async function runBoardSync(input: Readonly<z.output<typeof BOARD_SYNC_IN
   }
   warnOldFieldName(out, config, read)
   if (read.isLegacy) unsupportedWarning(out)
-  const { failures } = read.isLegacy ? { failures: 0 } : await syncBoard({ out, client, config, home: homeRepositoryOf(config) }, read)
-  const pruned = await pruneArchivedItems(out, client, config, read.allItems)
+  const home = homeRepositoryOf(config)
+  const { failures } = read.isLegacy ? { failures: 0 } : await syncBoard({ out, client, config, home }, read)
+  const pruned = await pruneArchivedItems(out, client, config, read.allItems, home)
   reportPoints(out, before, await client.getGraphqlRateLimit())
   if (failures === 0 && pruned.failed === 0) return 0
   if (failures > 0) out.error(failureMessage(failures))

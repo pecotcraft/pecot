@@ -1,0 +1,152 @@
+/* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- node:http の型は readonly にできない */
+// GitHubClientBase の再送のテスト。再送の前の待機は、待たずに時間だけを記録するテストダブルにする。
+import { createServer } from 'node:http'
+
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { setEnvironment } from '../../../../tests/_helpers/environment.js'
+import { explains } from '../../../../tests/_helpers/explains.js'
+import type { FakeGithub, ResponseSpec } from '../../../../tests/_helpers/fake-github/server.js'
+import { ignoredDiagnostics } from '../../../../tests/_helpers/recording-diagnostics.js'
+import { givenStep, replayAsync, settledOf, thenStep, thenStepSync, whenStep } from '../../../../tests/_helpers/step.js'
+import { JSON_NULL } from '../../../domain/json-null.js'
+import type { JsonObject } from '../../../domain/json.js'
+import { GitHubClientBase } from '../client.js'
+import { QUERY_GET_PROJECT_ID_USER } from '../queries.js'
+import { startServer, useFakeGithub } from './fake-client.js'
+
+const { delay } = vi.hoisted(() => ({ delay: vi.fn<(milliseconds: number) => Promise<void>>(async () => {
+  await Promise.resolve()
+}) }))
+vi.mock('node:timers/promises', () => ({ setTimeout: delay }))
+
+useFakeGithub()
+beforeEach(() => {
+  delay.mockClear()
+})
+
+const FOUND: ResponseSpec = { status: 200, body: { data: { user: { id: 'U' } } } }
+const SOMETHING_WENT_WRONG: ResponseSpec = { status: 200, body: { data: JSON_NULL, errors: [{ message: 'Something went wrong while executing your query. Please include `0000:0000` when reporting this issue.' }] } }
+
+function graphqlError(type: string, message: string): ResponseSpec {
+  return { status: 200, body: { data: JSON_NULL, errors: [{ type, message }] } }
+}
+
+function createClient(isRetrying?: boolean, timeoutMilliseconds?: number): GitHubClientBase {
+  return new GitHubClientBase({ diagnostics: ignoredDiagnostics, token: 't', retriesTransientFailures: isRetrying, timeoutMilliseconds })
+}
+
+async function runQuery(client: GitHubClientBase): Promise<JsonObject> {
+  return await client.executeGraphql(QUERY_GET_PROJECT_ID_USER, { owner: 'x', projectNumber: 1 })
+}
+
+// 応答を順に返す GraphQL のサーバ
+async function startGraphql(...responses: readonly ResponseSpec[]): Promise<FakeGithub> {
+  return await startServer(responses.map(respond => ({ match: { operation: 'GetProjectIdUser' }, respond, times: 1 })))
+}
+
+function waits(): number[] {
+  return delay.mock.calls.map(([milliseconds]) => milliseconds)
+}
+
+describe('一時的なエラーの再送', () => {
+  it.for<{ name: string, failure: ResponseSpec }>([
+    { name: '状態コード 500', failure: { status: 500, body: { message: 'boom' } } },
+    { name: '状態コード 502 の HTML', failure: { status: 502, text: '<html></html>' } },
+    { name: 'GraphQL の「Something went wrong」のエラー', failure: SOMETHING_WENT_WRONG },
+    { name: '接続の切断', failure: { status: 0, disconnect: true } },
+  ])('$name が 1 回発生すると、1 秒待って再送し、成功した結果を返す', async ({ name, failure }) => {
+    await explains(`再送を有効にしたクライアントのテストです。${name} が 1 回だけ発生する場合に、1 秒待って同じ要求を再送し、成功した結果を返すことを確認します。`)
+    const server = await givenStep(`1 回目の要求だけ、${name} で失敗するサーバがある`, async () => await startGraphql(failure, FOUND))
+    const result = await whenStep('GraphQL のクエリを実行する', async () => await runQuery(createClient(true)))
+    thenStepSync('1 秒待って同じ要求を再送し、成功した結果を返す', () => {
+      expect(result).toEqual({ user: { id: 'U' } })
+      const [first, second, ...rest] = server.requests()
+      expect(second).toEqual(first)
+      expect(rest).toEqual([])
+      expect(waits()).toEqual([1000])
+    })
+  })
+
+  it('一時的なエラーが続くと、1 秒・4 秒・9 秒待って 3 回再送し、最後のエラーを発生させる', async () => {
+    await explains('再送を有効にしたクライアントのテストです。すべての要求が失敗する場合に、間隔を空けて 3 回再送し、4 回目のエラーの内容で例外が発生することを確認します。')
+    const server = await givenStep('4 回とも失敗し、4 回目だけ異なるエラーを返すサーバがある', async () => await startGraphql(SOMETHING_WENT_WRONG, SOMETHING_WENT_WRONG, SOMETHING_WENT_WRONG, { status: 200, body: { errors: [{ message: 'Something went wrong while executing your query (last)' }] } }))
+    const outcome = await whenStep('GraphQL のクエリを実行する', async () => await settledOf(async () => await runQuery(createClient(true))))
+    await thenStep('3 回再送し、4 回目のエラーの内容の例外を発生させる', async () => {
+      await expect(replayAsync(outcome)).rejects.toThrow('Something went wrong while executing your query (last)')
+      expect(server.requests()).toHaveLength(4)
+      expect(waits()).toEqual([1000, 4000, 9000])
+    })
+  })
+
+  it.for<{ name: string, failure: ResponseSpec }>([
+    ...[400, 401, 403, 404, 410, 422, 451].map(status => ({ name: `状態コード ${String(status)}`, failure: { status, body: { message: 'no' } } })),
+    { name: '状態コード 429', failure: { status: 429, body: { message: 'slow down' } } },
+    { name: '本文に rate limit のある状態コード 503', failure: { status: 503, body: { message: 'You have exceeded a secondary rate limit' } } },
+    { name: 'GraphQL の RATE_LIMITED のエラー', failure: graphqlError('RATE_LIMITED', 'API rate limit exceeded') },
+    { name: 'GraphQL の FORBIDDEN のエラー', failure: graphqlError('FORBIDDEN', 'Resource not accessible by integration') },
+  ])('$name は、再送せずにエラーを発生させる', async ({ name, failure }) => {
+    await explains(`再送を有効にしたクライアントのテストです。${name} は再送しても成功しないかレート制限のため、1 回の要求で例外が発生することを確認します。`)
+    const server = await givenStep(`${name} を返すサーバがある`, async () => await startGraphql(failure))
+    const outcome = await whenStep('GraphQL のクエリを実行する', async () => await settledOf(async () => await runQuery(createClient(true))))
+    await thenStep('再送せずに例外を発生させる', async () => {
+      await expect(replayAsync(outcome)).rejects.toThrow()
+      expect(server.requests()).toHaveLength(1)
+      expect(waits()).toEqual([])
+    })
+  })
+
+  it('REST の要求が状態コード 502 で失敗すると、再送し、成功した結果を返す', async () => {
+    await explains('再送を有効にしたクライアントの REST の要求のテストです。状態コード 502 が 1 回だけ返る場合に、同じ要求を再送し、成功した結果を返すことを確認します。')
+    const server = await givenStep('1 回目の要求にだけ、502 を返すサーバがある', async () => await startServer([502, 200].map(status => ({ match: { method: 'GET', path: '/user' }, respond: { status, body: { login: 'me' } }, times: 1 }))))
+    const result = await whenStep('REST の要求を送信する', async () => await createClient(true).restJson('GET', '/user'))
+    thenStepSync('再送し、成功した結果を返す', () => {
+      expect(result).toEqual({ login: 'me' })
+      expect(server.requests()).toHaveLength(2)
+    })
+  })
+
+  it('再送を指定しないクライアントは、一時的なエラーでも再送しない', async () => {
+    await explains('再送を指定しないクライアントのテストです。ほかのツールと action の動作を変更しないように、一時的なエラーでも 1 回の要求で例外が発生することを確認します。')
+    const server = await givenStep('「Something went wrong」のエラーを返すサーバがある', async () => await startGraphql(SOMETHING_WENT_WRONG))
+    const outcome = await whenStep('GraphQL のクエリを実行する', async () => await settledOf(async () => await runQuery(createClient())))
+    await thenStep('再送せずに例外を発生させる', async () => {
+      await expect(replayAsync(outcome)).rejects.toThrow('Something went wrong')
+      expect(server.requests()).toHaveLength(1)
+    })
+  })
+})
+
+describe('時間切れの再送', () => {
+  const closers: (() => void)[] = []
+  afterEach(() => {
+    for (const close of closers.splice(0)) close()
+  })
+
+  it('1 回目の要求が時間切れになると、時間切れまでの時間を計り直して再送する', async () => {
+    await explains('再送を有効にしたクライアントのテストです。1 回目の要求が時間切れになる場合、2 回目の要求は時間を計り直して送信し、成功した結果を返すことを確認します。')
+    const received = await givenStep('1 回目の要求だけ、応答を返さないサーバがある', async () => {
+      const urls: (string | undefined)[] = []
+      const server = createServer((request, response) => {
+        urls.push(request.url)
+        if (urls.length > 1) response.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(FOUND.body))
+      })
+      closers.push(() => {
+        server.close()
+        server.closeAllConnections()
+      })
+      await new Promise<void>((resolve) => {
+        server.listen(0, '127.0.0.1', resolve)
+      })
+      const address = server.address()
+      const port = typeof address === 'object' ? address?.port : undefined
+      setEnvironment({ PECOT_GITHUB_API_URL: `http://127.0.0.1:${String(port)}` })
+      return urls
+    })
+    const result = await whenStep('時間切れの短いクライアントで GraphQL のクエリを実行する', async () => await runQuery(createClient(true, 500)))
+    thenStepSync('2 回目の要求の結果を返す', () => {
+      expect(result).toEqual({ user: { id: 'U' } })
+      expect(received).toHaveLength(2)
+    })
+  })
+})

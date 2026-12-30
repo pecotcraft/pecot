@@ -3,6 +3,7 @@ import require$$0$1 from 'buffer';
 import { readFileSync, realpathSync, statSync, accessSync, constants as constants$5, existsSync, writeFileSync, appendFileSync } from 'node:fs';
 import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
+import { setTimeout as setTimeout$1 } from 'node:timers/promises';
 import process$1 from 'node:process';
 import * as os from 'os';
 import os__default from 'os';
@@ -17545,6 +17546,35 @@ function toGraphqlFailure(error) {
     return new GraphqlFailure(error instanceof Error ? error.message : pythonRepr(String(error)), { cause: error });
 }
 const DEFAULT_TIMEOUT_MILLISECONDS = 30_000;
+// 再送の回数・間隔・対象は @octokit/plugin-retry 8.1.1 の既定に合わせる
+const MAX_RETRIES = 3;
+const PERMANENT_STATUSES = new Set([400, 401, 403, 404, 410, 422, 451]);
+const TRANSIENT_GRAPHQL_MESSAGE = 'Something went wrong while executing your query';
+function retryDelayMilliseconds(retryCount) {
+    return (retryCount + 1) ** 2 * 1000;
+}
+function firstGraphqlError(response) {
+    try {
+        const result = response.json();
+        const errors = isJsonObject(result) ? result['errors'] : undefined;
+        const first = isJsonArray(errors) ? errors.at(0) : undefined;
+        return isJsonObject(first) ? first : undefined;
+    }
+    catch {
+        return undefined;
+    }
+}
+// レート制限は、GitHub の指定した時刻まで再送してはならないので、対象にしない
+function isTransientFailure(response, isGraphql) {
+    const { statusCode, text } = response;
+    const error = isGraphql ? firstGraphqlError(response) : undefined;
+    const { type, message } = error ?? {};
+    if (isRateLimited({ statusCode, errorType: typeof type === 'string' ? type : undefined, text: response.isSuccess ? '' : text }))
+        return false;
+    if (statusCode >= 400 && !PERMANENT_STATUSES.has(statusCode))
+        return true;
+    return typeof message === 'string' && message.includes(TRANSIENT_GRAPHQL_MESSAGE);
+}
 // gh auth token は手元の資格情報を読むだけで、ネットワークを使わない。
 // OS のキーチェーンの解錠待ちを見込んで 10 秒にする。それ以上かかるなら、無応答として認証エラーに倒す
 const DEFAULT_GH_TIMEOUT_MILLISECONDS = 10_000;
@@ -17561,6 +17591,7 @@ class GitHubClientBase {
     signal;
     ghToken;
     bearer;
+    retriesTransientFailures;
     host;
     token;
     timeoutMilliseconds;
@@ -17571,6 +17602,7 @@ class GitHubClientBase {
         this.diagnostics = options.diagnostics;
         this.host = options.host ?? 'github.com';
         this.bearer = options.bearer ?? false;
+        this.retriesTransientFailures = options.retriesTransientFailures ?? false;
         this.ghTimeoutMilliseconds = options.ghTimeoutMilliseconds ?? DEFAULT_GH_TIMEOUT_MILLISECONDS;
         this.signal = options.signal;
         // gh auth token は子プロセスを待つので、構築では読まず ensureToken に回す。空はまだ読んでいない印
@@ -17669,6 +17701,22 @@ or authenticate with the GitHub CLI:
         return true;
     }
     async send(method, url, headers, body) {
+        const retries = this.retriesTransientFailures ? MAX_RETRIES : 0;
+        for (let retryCount = 0; retryCount < retries; retryCount += 1) {
+            try {
+                const response = await this.sendOnce(method, url, headers, body);
+                if (!isTransientFailure(response, url === this.graphqlUrl))
+                    return response;
+            }
+            catch (error) {
+                if (!(error instanceof TransportFailure))
+                    throw error;
+            }
+            await setTimeout$1(retryDelayMilliseconds(retryCount));
+        }
+        return this.sendOnce(method, url, headers, body);
+    }
+    async sendOnce(method, url, headers, body) {
         try {
             const response = await fetch(url, {
                 method,
@@ -20174,8 +20222,8 @@ class GitHubClient extends PullsApi {
 /**
 host 向けのクライアントを作る。host が undefined なら既定のホスト。環境にトークンが無いときは、最初の要求の前に gh auth token を読む
 */
-function createGitHubClient(out, host) {
-    return new GitHubClient({ host, diagnostics: out, signal: out.signal });
+function createGitHubClient(out, host, behavior = {}) {
+    return new GitHubClient({ ...behavior, host, diagnostics: out, signal: out.signal });
 }
 
 // PR の参照（pr_ref）の読み方。pr show・pr merge・session finish が共有する。

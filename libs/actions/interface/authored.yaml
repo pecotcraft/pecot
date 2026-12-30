@@ -40,7 +40,7 @@ entries:
     stdin: none
     output:
       format: none
-    diagnostics: '実行のログに、移動ごとの結果の行（`moved`）と、Status の書き込みごとの結果の行（`set`）と、削除した Archived の項目の結果の行（`deleted`）を出します。`warning` の行を出すのは、次のときです。ブランチか PR のある Issue が blocked のとき。判定を読めない Issue があるとき。書き込みに失敗したとき。Archived の項目を削除できなかったとき。ボードが定義していない値があるとき。GitHub Enterprise Server が Issue の依存関係に対応していないとき。進行の欄が旧い名前のときか、`pecot-priority`・`pecot-size` が残っているとき。`count` の行には、使った GraphQL の点数と残りを出します。rate limit を読んだ後にエラーで止まったときも出します。最後に、書き込みに失敗した Issue の数を `error` の行で出します。削除できなかった Archived の項目の数も、別の `error` の行で出します。ブランチか PR のある Issue と、Backlog・Pending・Archived の列の Issue は動かしません。'
+    diagnostics: '実行のログに、移動ごとの結果の行（`moved`）と、Status の書き込みごとの結果の行（`set`）と、削除した Archived の項目の結果の行（`deleted`）を出します。`warning` の行を出すのは、次のときです。ブランチか PR のある Issue が blocked のとき。判定を読めない Issue があるとき。書き込みに失敗したとき。Archived の項目を削除できなかったとき（項目ごとに、Issue か PR の番号とエラーの内容を出します）。ボードが定義していない値があるとき。GitHub Enterprise Server が Issue の依存関係に対応していないとき。進行の欄が旧い名前のときか、`pecot-priority`・`pecot-size` が残っているとき。`count` の行には、使った GraphQL の点数と残りを出します。rate limit を読んだ後にエラーで止まったときも出します。最後に、書き込みに失敗した Issue の数を `error` の行で出します。削除できなかった Archived の項目の数も、別の `error` の行で出します。ブランチか PR のある Issue と、Backlog・Pending・Archived の列の Issue は動かしません。'
     environment:
       - name: GITHUB_SERVER_URL
         effect: '`token` を渡す先の GitHub のホストです。無いか空なら `github.com` にします。'
@@ -65,7 +65,7 @@ entries:
         when: 'プロジェクトのルートを決められません。step は失敗になります。'
       - kind: other
         when: 'ほかの名前に当たらない失敗です。step は失敗になります。'
-    on_error: '既に書いた移動と、既に削除した Archived の項目は、そのまま残ります。書き込みの失敗は `warning` の行に出し、ほかの Issue の同期を続けてから、step を失敗にします。Archived の項目を削除できないときも `warning` の行に出して続け、step を失敗にします。判定を読めない Issue があるときと、Issue の依存関係に対応していない GitHub Enterprise Server のときは、step は成功です。'
+    on_error: 'GitHub の一時的なエラーか接続の失敗で要求が失敗すると、同じ要求を最大 3 回再送します。既に書いた移動と、既に削除した Archived の項目は、そのまま残ります。書き込みの失敗は `warning` の行に出し、ほかの Issue の同期を続けてから、step を失敗にします。Archived の項目を削除できないときも `warning` の行に出して続け、step を失敗にします。削除の対象の項目が既にボードに無いときは、失敗にしません。判定を読めない Issue があるときと、Issue の依存関係に対応していない GitHub Enterprise Server のときは、step は成功です。'
     effects:
       - target: github
         kind: read

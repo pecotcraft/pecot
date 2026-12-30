@@ -1,12 +1,12 @@
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- World とボードの状態を書き換える */
 /* eslint-disable security/detect-unsafe-regex -- step の文だけと比べる */
 // Scenario のボードのカードと Issue を用意し、board-sync の action が変更した結果を確認する step
-import { Given, Then, type World } from '@cucumber/cucumber'
+import { Before, Given, Then, When, type World } from '@cucumber/cucumber'
 import { parse } from 'yaml'
 import { z } from 'zod'
 
 import { addCard, boardOf, boardRunOf, boardScenarioOf, cardOf, factsOf } from '../../support/board.js'
-import type { Board, BoardChange, BoardScenario, Card } from '../../support/board.js'
+import type { Board, BoardChange, BoardScenario, Card, Failure } from '../../support/board.js'
 
 const ARCHIVED_KEPT = 20
 const WITH = z.record(z.string(), z.coerce.string())
@@ -119,7 +119,7 @@ const PLACEMENTS: readonly (readonly [RegExp, Place])[] = [
   [/^開いた前提を待つ Issue #(\d+) がある$/u, (scenario, board, column, groups) => {
     addCard(scenario, board, column, numberAt(groups, 0)).blockedBy.push(9)
   }],
-  [/^前提の無い Issue #(\d+) がある$/u, (scenario, board, column, groups) => {
+  [/^(?:前提の無い )?Issue #(\d+) がある$/u, (scenario, board, column, groups) => {
     addCard(scenario, board, column, numberAt(groups, 0))
   }],
   [/^Issue #(\d+) と #(\d+) があり、#\1 は #\2 を前提とし、#\2 は #\1 を前提としている$/u, (scenario, board, column, groups) => {
@@ -166,24 +166,67 @@ Given('プロジェクトの設定に、`acme\\/{word}` の `develop_branch` が
   }
 })
 
-Given('GitHub が、#{int} のカードの変更の要求にエラーを返す', function (this: World, number: number) {
-  const scenario = boardScenarioOf(this)
-  scenario.rejected.push({ operation: 'UpdateProjectItemField', itemId: cardOf(scenario, number).id })
+const FAILURES = new Map<string, Failure>([
+  ['Resource not accessible by integration', 'forbidden'],
+  ['Something went wrong while executing your query', 'something-went-wrong'],
+])
+
+function failureOf(message: string): Failure {
+  const found = FAILURES.get(message)
+  if (found === undefined) throw new Error(`応答が決まっていない GitHub のエラーです: ${message}`)
+  return found
+}
+
+function rejectCard(world: World, operation: string, number: number, failure: Failure, times?: number): void {
+  const scenario = boardScenarioOf(world)
+  scenario.rejected.push({ operation, itemId: cardOf(scenario, number).id, failure, ...(times !== undefined && { times }) })
+}
+
+Given(/^GitHub が、#(\d+) のカードの変更の(?:すべての)?要求に、?「(.+)」のエラーを返す$/u, function (this: World, number: string, message: string) {
+  rejectCard(this, 'UpdateProjectItemField', Number(number), failureOf(message))
+})
+
+Given('GitHub が、#{int} のカードの変更の 1 回目の要求にだけ、「{}」のエラーを返す', function (this: World, number: number, message: string) {
+  rejectCard(this, 'UpdateProjectItemField', number, failureOf(message), 1)
+})
+
+Given('GitHub が、#{int} のカードの変更の 1 回目の要求にだけ応答せず、接続を切断する', function (this: World, number: number) {
+  rejectCard(this, 'UpdateProjectItemField', number, 'disconnect', 1)
+})
+
+Given(/^GitHub が、(?:`acme\/\w+` の )?#(\d+) のカードの削除の要求を「(.+)」のエラーで拒否する$/u, function (this: World, number: string, message: string) {
+  rejectCard(this, 'DeleteProjectItem', Number(number), failureOf(message))
 })
 
 function archivedOldestFirst(board: Board): Card[] {
   return board.cards.filter(card => card.column === 'Archived').toSorted((first, second) => first.updatedAt.localeCompare(second.updatedAt))
 }
 
-Given('GitHub が、削除の対象の {int} 件のうち 1 件の削除の要求にエラーを返す', function (this: World, count: number) {
-  const scenario = boardScenarioOf(this)
-  const archived = archivedOldestFirst(boardOf(scenario))
-  expectEqual('削除の対象の件数', archived.length - ARCHIVED_KEPT, count)
-  scenario.rejected.push({ operation: 'DeleteProjectItem', itemId: archived.at(0)?.id ?? '' })
+// 削除の対象のカード。更新日時の古い順
+function pruneTargets(scenario: BoardScenario): Card[] {
+  return archivedOldestFirst(boardOf(scenario)).slice(0, -ARCHIVED_KEPT)
+}
+
+Given('GitHub が、削除の対象の {int} 件のうち 1 件の削除の要求に「{}」のエラーを返す', function (this: World, count: number, message: string) {
+  const targets = pruneTargets(boardScenarioOf(this))
+  expectEqual('削除の対象の件数', targets.length, count)
+  rejectCard(this, 'DeleteProjectItem', targets.at(0)?.number ?? 0, failureOf(message))
 })
 
-Given('GitHub が、ボードのカードの一覧の要求にエラーを返す', function (this: World) {
-  boardScenarioOf(this).rejected.push({ operation: 'ListProjectItems' })
+Given(/^\d+ 件のうち、(?:`acme\/(\w+)` の )?#(\d+) と (?:`acme\/(\w+)` の )?#(\d+) のカードの更新日時が最も古い$/u, function (this: World, firstRepository: string | null, first: string, secondRepository: string | null, second: string) {
+  const scenario = boardScenarioOf(this)
+  const oldest = pruneTargets(scenario).map(card => card.number)
+  expectEqual('更新日時の最も古いカード', oldest, [Number(first), Number(second)])
+  cardOf(scenario, Number(first)).repository = firstRepository ?? 'demo'
+  cardOf(scenario, Number(second)).repository = secondRepository ?? 'demo'
+})
+
+Given('GitHub が、ボードのカードの一覧の要求に「{}」のエラーを返す', function (this: World, message: string) {
+  boardScenarioOf(this).rejected.push({ operation: 'ListProjectItems', failure: failureOf(message) })
+})
+
+Given('GitHub が、ボードのカードの一覧の 1 回目の要求にだけ、502 を返す', function (this: World) {
+  boardScenarioOf(this).rejected.push({ operation: 'ListProjectItems', failure: 'bad-gateway', times: 1 })
 })
 
 Given('利用者のリポジトリに、プロジェクトの設定 `{word}` と `{word}` があり、アクティブな設定は `{word}` になっている', function (this: World, first: string, second: string, active: string) {
@@ -206,20 +249,46 @@ Given(/^利用者が作成したワークフローは、board-sync の action �
   boardScenarioOf(this).with = WITH.parse(parse(line))
 })
 
+// When
+
+const OTHER_SYNC = /^board-sync がカードの一覧を取得した後に、別の同期が、削除の対象の \d+ 件のうち 1 件をボードから削除する$/u
+const OTHER_DELETION = z.object({ operation: z.literal('DeleteProjectItem'), itemId: z.string() })
+
+function otherDeletion(input: string): string {
+  return OTHER_DELETION.parse(JSON.parse(input)).itemId
+}
+
+// 別の同期は action の実行の途中に起きるので、action を起動する step より前に、サーバのテストダブルに渡す
+Before({ name: '別の同期が削除するカードを決める' }, function (this: World, { pickle }) {
+  const text = pickle.steps.find(step => OTHER_SYNC.test(step.text))?.argument?.docString?.content
+  if (text !== undefined) boardScenarioOf(this).deletedByOther = otherDeletion(text)
+})
+
+When('board-sync がカードの一覧を取得した後に、別の同期が、削除の対象の {int} 件のうち 1 件をボードから削除する', function (this: World, count: number, input: string) {
+  const itemId = otherDeletion(input)
+  const deletions = changesOf(this, 'deletion')
+  expectEqual('削除の対象の件数', new Set(deletions.map(change => change.itemId)).size, count)
+  expectEqual('別の同期が削除したカードの削除の結果', deletions.filter(change => change.itemId === itemId).map(change => change.isRejected), [true])
+})
+
 // Then
 
 function changesOf(world: World, kind: BoardChange['kind'], card?: Card): BoardChange[] {
   return boardRunOf(world).changes.filter(change => change.kind === kind && (card === undefined || change.itemId === card.id))
 }
 
+// GitHub がエラーを返した要求を除く、変更の要求
+function acceptedOf(world: World, kind: BoardChange['kind'], card?: Card): BoardChange[] {
+  return changesOf(world, kind, card).filter(change => !change.isRejected)
+}
+
 function requireMoved(world: World, card: Card, column: string): void {
-  const moves = changesOf(world, 'column', card).map(({ value, isRejected }) => [value, isRejected])
-  expectEqual(`#${String(card.number)} の列の変更の要求`, moves, [[column, false]])
+  expectEqual(`#${String(card.number)} の列の変更の要求`, acceptedOf(world, 'column', card).map(change => change.value), [column])
   expectEqual(`#${String(card.number)} の列`, card.column, column)
 }
 
 function requireStaying(world: World, card: Card, column: string): void {
-  expectEqual(`#${String(card.number)} の列の変更の要求`, changesOf(world, 'column', card), [])
+  expectEqual(`#${String(card.number)} の列の変更の要求`, acceptedOf(world, 'column', card), [])
   expectEqual(`#${String(card.number)} の列`, card.column, column)
 }
 
@@ -256,6 +325,11 @@ Then(/^#(\d+) の Status が (.+) になる$/u, function (this: World, number: s
   expectEqual(`#${number} の Status の変更の要求`, changesOf(this, 'status', card).map(({ value, isRejected }) => [value, isRejected]), [[status, false]])
 })
 
+Then('GitHub が、#{int} のカードの変更の要求を {int} 回受信する', function (this: World, number: number, count: number) {
+  const card = cardOf(boardScenarioOf(this), number)
+  expectEqual(`#${String(number)} の変更の要求の回数`, changesOf(this, 'column', card).length, count)
+})
+
 Then('ボードのカードは変更されない', function (this: World) {
   expectEqual('ボードの変更の要求', boardRunOf(this).changes, [])
 })
@@ -274,9 +348,23 @@ Then(/^ログに `(.+)` が出力される$/u, function (this: World, line: stri
   if (!lines.includes(line)) throw new Error(`board-sync の action のログに、${line} の行がありません: ${lines.join(' / ')}`)
 })
 
+// 直前の「から始まる行が出力される」の step で見つけた行
+const FOUND_LINES = new WeakMap<World, string>()
+
 Then(/^ログに、`(.+)` から始まる行が出力される$/u, function (this: World, start: string) {
   const lines = logLines(this)
-  if (lines.every(line => !line.startsWith(start))) throw new Error(`board-sync の action のログに、${start} から始まる行がありません: ${lines.join(' / ')}`)
+  const found = lines.find(line => line.startsWith(start))
+  if (found === undefined) throw new Error(`board-sync の action のログに、${start} から始まる行がありません: ${lines.join(' / ')}`)
+  FOUND_LINES.set(this, found)
+})
+
+Then('その行に、「{}」が含まれる', function (this: World, text: string) {
+  const line = FOUND_LINES.get(this)
+  if (line?.includes(text) !== true) throw new Error(`board-sync の action のログの行に、「${text}」がありません: ${line ?? ''}`)
+})
+
+Then(/^ログに、`(.+)` から始まる行は出力されない$/u, function (this: World, start: string) {
+  expectEqual(`${start} から始まる行`, logLines(this).filter(line => line.startsWith(start)), [])
 })
 
 Then(/^board-sync の step は(成功|失敗)する$/u, function (this: World, result: string) {
@@ -284,11 +372,17 @@ Then(/^board-sync の step は(成功|失敗)する$/u, function (this: World, r
 })
 
 function deletedIds(world: World): string[] {
-  return changesOf(world, 'deletion').filter(change => !change.isRejected).map(change => change.itemId).toSorted((first, second) => first.localeCompare(second))
+  return acceptedOf(world, 'deletion').map(change => change.itemId).toSorted((first, second) => first.localeCompare(second))
 }
 
 Then('{int} 件のカードがボードから削除される', function (this: World, count: number) {
   expectEqual('削除されたカードの件数', deletedIds(this).length, count)
+})
+
+Then('残りの 1 件のカードが、ボードから削除される', function (this: World) {
+  expectEqual('board-sync の action が削除したカードの件数', deletedIds(this).length, 1)
+  const board = boardOf(boardScenarioOf(this))
+  expectEqual('Archived の列のカードの件数', archivedOldestFirst(board).length, ARCHIVED_KEPT)
 })
 
 // 更新日時の古い順に用意したカードの ID は、PVTI_100 から始まる

@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { setTimeout as setTimeout$1 } from 'node:timers/promises';
 import { realpathSync, readFileSync, existsSync, readdirSync, writeFileSync, appendFileSync, statSync, accessSync, constants as constants$5 } from 'node:fs';
 import { spawn, spawnSync } from 'node:child_process';
 import process$1 from 'node:process';
@@ -9850,6 +9851,35 @@ function toGraphqlFailure(error) {
     return new GraphqlFailure(error instanceof Error ? error.message : pythonRepr(String(error)), { cause: error });
 }
 const DEFAULT_TIMEOUT_MILLISECONDS = 30_000;
+// 再送の回数・間隔・対象は @octokit/plugin-retry 8.1.1 の既定に合わせる
+const MAX_RETRIES = 3;
+const PERMANENT_STATUSES = new Set([400, 401, 403, 404, 410, 422, 451]);
+const TRANSIENT_GRAPHQL_MESSAGE = 'Something went wrong while executing your query';
+function retryDelayMilliseconds(retryCount) {
+    return (retryCount + 1) ** 2 * 1000;
+}
+function firstGraphqlError(response) {
+    try {
+        const result = response.json();
+        const errors = isJsonObject(result) ? result['errors'] : undefined;
+        const first = isJsonArray(errors) ? errors.at(0) : undefined;
+        return isJsonObject(first) ? first : undefined;
+    }
+    catch {
+        return undefined;
+    }
+}
+// レート制限は、GitHub の指定した時刻まで再送してはならないので、対象にしない
+function isTransientFailure(response, isGraphql) {
+    const { statusCode, text } = response;
+    const error = isGraphql ? firstGraphqlError(response) : undefined;
+    const { type, message } = error ?? {};
+    if (isRateLimited({ statusCode, errorType: typeof type === 'string' ? type : undefined, text: response.isSuccess ? '' : text }))
+        return false;
+    if (statusCode >= 400 && !PERMANENT_STATUSES.has(statusCode))
+        return true;
+    return typeof message === 'string' && message.includes(TRANSIENT_GRAPHQL_MESSAGE);
+}
 // gh auth token は手元の資格情報を読むだけで、ネットワークを使わない。
 // OS のキーチェーンの解錠待ちを見込んで 10 秒にする。それ以上かかるなら、無応答として認証エラーに倒す
 const DEFAULT_GH_TIMEOUT_MILLISECONDS = 10_000;
@@ -9866,6 +9896,7 @@ class GitHubClientBase {
     signal;
     ghToken;
     bearer;
+    retriesTransientFailures;
     host;
     token;
     timeoutMilliseconds;
@@ -9876,6 +9907,7 @@ class GitHubClientBase {
         this.diagnostics = options.diagnostics;
         this.host = options.host ?? 'github.com';
         this.bearer = options.bearer ?? false;
+        this.retriesTransientFailures = options.retriesTransientFailures ?? false;
         this.ghTimeoutMilliseconds = options.ghTimeoutMilliseconds ?? DEFAULT_GH_TIMEOUT_MILLISECONDS;
         this.signal = options.signal;
         // gh auth token は子プロセスを待つので、構築では読まず ensureToken に回す。空はまだ読んでいない印
@@ -9974,6 +10006,22 @@ or authenticate with the GitHub CLI:
         return true;
     }
     async send(method, url, headers, body) {
+        const retries = this.retriesTransientFailures ? MAX_RETRIES : 0;
+        for (let retryCount = 0; retryCount < retries; retryCount += 1) {
+            try {
+                const response = await this.sendOnce(method, url, headers, body);
+                if (!isTransientFailure(response, url === this.graphqlUrl))
+                    return response;
+            }
+            catch (error) {
+                if (!(error instanceof TransportFailure))
+                    throw error;
+            }
+            await setTimeout$1(retryDelayMilliseconds(retryCount));
+        }
+        return this.sendOnce(method, url, headers, body);
+    }
+    async sendOnce(method, url, headers, body) {
         try {
             const response = await fetch(url, {
                 method,
@@ -11800,35 +11848,46 @@ const DISPLAY_STATUSES = new Set(['Backlog', 'Pending', 'Blocked', 'Ready', 'Act
 function updatedAtOf(item) {
     return typeof item.updatedAt === 'string' ? item.updatedAt : '';
 }
+// カードの Issue か PR の表記。番号の無いカード（draft など）は題にする
+function cardName({ content, title }, home) {
+    const split = splitOwnerRepository(content.repository ?? '');
+    if (split !== undefined && typeof content.number === 'number')
+        return displayReference(createIssueReference(createRepositoryReference(split.owner, split.repository), content.number), home);
+    return typeof title === 'string' ? title : 'an untitled item';
+}
 /**
 Archived のアイテムを updatedAt の新しい順に並べ、最新の 20 件を残して、残りをボードから消す。
-消せなかった件数を warning の行に出す。消した件数と、消せなかった件数を返す
+消せなかったカードを 1 件ごとに warning の行に出し、消した件数と、消せなかった件数を返す。既に無いカードは、どちらにも数えない
 */
-async function pruneArchivedItems(out, client, config, allItems) {
+async function pruneArchivedItems(out, client, config, allItems, home) {
     const archived = allItems.filter(item => item.workflow === 'Archived').toSorted((first, second) => compareStrings(updatedAtOf(second), updatedAtOf(first)));
     if (archived.length <= ARCHIVED_KEEP)
         return { deleted: 0, failed: 0 };
     const targets = archived.slice(ARCHIVED_KEEP);
     let deleted = 0;
+    let failed = 0;
+    const fail = (item, reason) => {
+        failed += 1;
+        out.warning(`could not delete the card of ${cardName(item, home)}: ${reason}`);
+    };
     for (const item of targets) {
-        // ID が文字列でないアイテムは、API を呼ばず、失敗として数える
-        if (typeof item.id !== 'string')
+        if (typeof item.id !== 'string') {
+            fail(item, 'the item has no ID');
             continue;
+        }
         try {
             await client.deleteProjectItem(config.project.id, item.id);
             deleted += 1;
         }
         catch (error) {
-            // 削除の失敗は数えて続ける
             if (!(error instanceof GitHubAPIError))
                 throw error;
+            if (error.errorType !== 'NOT_FOUND')
+                fail(item, error.message);
         }
     }
     if (deleted > 0)
         out.done({ verb: 'delete', target: `${String(deleted)} archived items`, aside: true });
-    const failed = targets.length - deleted;
-    if (failed > 0)
-        out.warning(`failed to delete ${String(failed)} archived items`);
     return { deleted, failed };
 }
 /**
@@ -12282,23 +12341,23 @@ class GitHubClient extends PullsApi {
 /**
 host 向けのクライアントを作る。host が undefined なら既定のホスト。環境にトークンが無いときは、最初の要求の前に gh auth token を読む
 */
-function createGitHubClient(out, host) {
-    return new GitHubClient({ host, diagnostics: out, signal: out.signal });
+function createGitHubClient(out, host, behavior = {}) {
+    return new GitHubClient({ ...behavior, host, diagnostics: out, signal: out.signal });
 }
 /**
 createGitHubClient で作り、トークンまで読み終えたクライアントを返す。認証の失敗（GitHubAuthError）を、最初の要求の失敗と分けて出すときに使う
 */
-async function createAuthenticatedGitHubClient(out, host) {
-    const client = createGitHubClient(out, host);
+async function createAuthenticatedGitHubClient(out, host, behavior = {}) {
+    const client = createGitHubClient(out, host, behavior);
     await client.ensureToken();
     return client;
 }
 /**
 クライアントを作る。認証などの失敗は error の行にして終了コード 1 で止める
 */
-async function makeClient(out, config) {
+async function makeClient(out, config, behavior = {}) {
     try {
-        return await createAuthenticatedGitHubClient(out, config.host);
+        return await createAuthenticatedGitHubClient(out, config.host, behavior);
     }
     catch (error) {
         if (!(error instanceof GitHubAPIError))
@@ -12353,7 +12412,7 @@ function deleteFailureMessage(failures) {
 async function runBoardSync(input, io) {
     const out = createOutput(false, io);
     const config = requireBoardConfig(out, input.project, ['board', 'sync']);
-    const client = await makeClient(out, config);
+    const client = await makeClient(out, config, { retriesTransientFailures: true });
     const before = await client.getGraphqlRateLimit();
     let read;
     try {
@@ -12368,8 +12427,9 @@ async function runBoardSync(input, io) {
     warnOldFieldName(out, config, read);
     if (read.isLegacy)
         unsupportedWarning(out);
-    const { failures } = read.isLegacy ? { failures: 0 } : await syncBoard({ out, client, config, home: homeRepositoryOf(config) }, read);
-    const pruned = await pruneArchivedItems(out, client, config, read.allItems);
+    const home = homeRepositoryOf(config);
+    const { failures } = read.isLegacy ? { failures: 0 } : await syncBoard({ out, client, config, home }, read);
+    const pruned = await pruneArchivedItems(out, client, config, read.allItems, home);
     reportPoints(out, before, await client.getGraphqlRateLimit());
     if (failures === 0 && pruned.failed === 0)
         return 0;

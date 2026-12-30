@@ -57,7 +57,7 @@ describe('mapWithLimit', () => {
   })
 })
 
-const archived = (index: number, id: string | number | undefined): BoardItem => ({ id, workflow: 'Archived', updatedAt: `2026-01-${String(30 - index).padStart(2, '0')}`, content: {} })
+const archived = (index: number, id: string | number | undefined): BoardItem => ({ id, workflow: 'Archived', updatedAt: `2026-01-${String(30 - index).padStart(2, '0')}`, content: { number: index, repository: 'o/r' } })
 
 describe('pruneArchivedItems', () => {
   const config = parseProjectConfig({
@@ -68,7 +68,7 @@ describe('pruneArchivedItems', () => {
   })
 
   it('ID が文字列でないアイテムは、削除を呼ばず、失敗として数えて返す', async () => {
-    await explains('Archived のアイテムを削除する `pruneArchivedItems` のテストです。新しい順に 20 件を残して 3 件が対象になり、ID が数値の 1 件は削除せずに失敗として数え、2 件を削除して、結果と警告を表示することを確認します。')
+    await explains('Archived のアイテムを削除する `pruneArchivedItems` のテストです。新しい順に 20 件を残して 3 件が対象になり、ID が数値の 1 件は削除せずに失敗として数え、2 件を削除して、結果とカードの番号の警告を表示することを確認します。')
     // 新しい順に 20 件を残し、後ろの 3 件が対象。そのうち 1 件は ID が数値
     const items = givenStepSync('Archived のアイテムが 23 件あり、後ろの 3 件のうち 1 件の ID が数値になっている', () => Array.from({ length: 23 }, (_, index) => archived(index, index === 21 ? 7 : `item-${String(index)}`)))
     const deleteProjectItem = vi.fn().mockResolvedValue(undefined)
@@ -77,7 +77,7 @@ describe('pruneArchivedItems', () => {
     thenStepSync('2 件を削除し、ID が数値の 1 件を失敗として数え、結果と警告が表示される', () => {
       expect(result).toEqual({ deleted: 2, failed: 1 })
       expect(deleteProjectItem.mock.calls).toEqual([['PVT_1', 'item-20'], ['PVT_1', 'item-22']])
-      expect(io.err.join('')).toBe('deleted: 2 archived items\nwarning: failed to delete 1 archived items\n')
+      expect(io.err.join('')).toBe('warning: could not delete the card of o/r#21: the item has no ID\ndeleted: 2 archived items\n')
     })
   })
 

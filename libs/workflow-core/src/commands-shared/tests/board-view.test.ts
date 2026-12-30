@@ -26,8 +26,10 @@ function config(): ProjectConfig {
 
 function archived(index: number, id: BoardItem['id'] = `PVTI_${String(index)}`): BoardItem {
   const day = String(index).padStart(2, '0')
-  return { id, workflow: 'Archived', updatedAt: `2026-01-${day}T00:00:00Z`, content: {} }
+  return { id, workflow: 'Archived', updatedAt: `2026-01-${day}T00:00:00Z`, content: { number: index, repository: 'acme/demo' } }
 }
+
+const HOME = { owner: 'acme', repository: 'demo' }
 
 // 1 日目から 22 日目までの 22 件。古い 2 件（1・2 日目）が消す対象になる
 function archivedItems(first: BoardItem = archived(1)): BoardItem[] {
@@ -94,14 +96,38 @@ describe('pruneArchivedItems', () => {
     })
   })
 
-  it('削除に失敗した項目と ID が文字列でない項目の件数を、警告として表示する', async () => {
-    await explains('古い 2 件の削除がどちらも失敗する場合のテストです。1 件は API が HTTP 500 を返し、もう 1 件は ID が文字列でないため、失敗が 2 件になり、その件数を警告として表示することを確認します。')
+  it('削除に失敗したカードと ID が文字列でないカードを、番号と理由を付けて 1 件ずつ警告として表示する', async () => {
+    await explains('古い 2 件の削除がどちらも失敗する場合のテストです。API が HTTP 500 を返すカードと、ID が文字列でないカードのそれぞれについて、番号と理由を警告として表示することを確認します。')
     const { client } = await givenStep('項目 PVTI_2 の削除が HTTP 500 になる GitHub のテストダブルのサーバがある', async () => await startClient([deletion('PVTI_2', false)]))
     const io = givenStepSync('出力を捕捉している', () => capture())
     const items = givenStepSync('Archived 列の項目が 22 件あり、いちばん古い項目の ID が文字列でない', () => archivedItems(archived(1, 5)))
-    const result = await whenStep('アーカイブ済みの項目を取り除く', async () => await pruneArchivedItems(createOutput(false, io), client, config(), items))
-    thenStepSync('失敗を 2 件にして、その件数を警告として表示する', () => {
-      expect({ result, err: io.err.join('') }).toEqual({ result: { deleted: 0, failed: 2 }, err: 'warning: failed to delete 2 archived items\n' })
+    const result = await whenStep('アーカイブ済みの項目を取り除く', async () => await pruneArchivedItems(createOutput(false, io), client, config(), items, HOME))
+    thenStepSync('失敗を 2 件にして、カードごとに番号と理由を警告として表示する', () => {
+      expect(result).toEqual({ deleted: 0, failed: 2 })
+      expect(io.err.join('').split('\n').filter(line => line.startsWith('warning: '))).toEqual([
+        expect.stringMatching(/^warning: could not delete the card of #2: GraphQL query error: .*500/u),
+        'warning: could not delete the card of #1: the item has no ID',
+      ])
+    })
+  })
+
+  it('番号の無いカードを削除できない場合は、カードの題を警告に表示する', async () => {
+    await explains('番号の無いカード（下書きのカードなど）の削除のテストです。削除できない場合に、番号の代わりにカードの題を警告として表示し、題も無いカードには決まった語を表示することを確認します。')
+    const { client } = await givenStep('何も応答しない GitHub のテストダブルのサーバがある', async () => await startClient([]))
+    const io = givenStepSync('出力を捕捉している', () => capture())
+    const items = givenStepSync('Archived 列の項目が 22 件あり、いちばん古い 2 件に ID と番号が無い', () => [
+      { ...archived(1, 5), title: '下書き', content: {} },
+      { ...archived(2, 6), content: {} },
+      ...archivedItems().slice(2),
+    ])
+    const result = await whenStep('アーカイブ済みの項目を取り除く', async () => await pruneArchivedItems(createOutput(false, io), client, config(), items, HOME))
+    thenStepSync('カードの題か、題が無いことを示す語を警告として表示する', () => {
+      expect(result).toEqual({ deleted: 0, failed: 2 })
+      expect(io.err.join('').split('\n')).toEqual([
+        'warning: could not delete the card of an untitled item: the item has no ID',
+        'warning: could not delete the card of 下書き: the item has no ID',
+        '',
+      ])
     })
   })
 

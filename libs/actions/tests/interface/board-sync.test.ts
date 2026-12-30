@@ -71,13 +71,13 @@ function item(id: string, number: number, workflow: string, extra: ItemExtra = {
 const RESET = 1_800_000_000
 const board = (...nodes: Json[]): ResponseRule => graphqlRule('ListProjectItems', { node: { items: { nodes, pageInfo: { hasNextPage: false, endCursor: null } } } })
 const write = (itemId: string, optionId: string): ResponseRule => graphqlRule('UpdateProjectItemField', { updateProjectV2ItemFieldValue: { projectV2Item: { id: itemId } } }, { itemId, optionId })
-const failedWrite = (optionId: string): ResponseRule => ({ match: { operation: 'UpdateProjectItemField', variables: { itemId: 'PVTI_1', optionId } }, respond: { status: 500, body: { message: 'boom' } }, times: 1 })
+// 500 は再送の対象なので、再送しないエラーにする
+const FORBIDDEN = { status: 200, body: { errors: [{ type: 'FORBIDDEN', message: 'Resource not accessible by integration' }] } }
+const failedWrite = (optionId: string): ResponseRule => ({ match: { operation: 'UpdateProjectItemField', variables: { itemId: 'PVTI_1', optionId } }, respond: FORBIDDEN, times: 1 })
 const rateLimit = (used: number, reset = RESET): ResponseRule => restRule('GET', '/rate_limit', 200, { resources: { graphql: { limit: 5000, used, remaining: 5000 - used, reset } } })
 const RATE_NOTE = 'count: GraphQL points used: 30\ncount: GraphQL points remaining: 4870\n'
 const NO_POINTS_USED = 'count: GraphQL points used: 0\ncount: GraphQL points remaining: 4900\n'
-// サーバのテストダブルの 500 の文。ポートは実行ごとに変わるので、stable で置き換えて比べる
-const SERVER_ERROR = 'GraphQL query error: Server error \'500 Internal Server Error\' for url \'http://127.0.0.1:PORT/graphql\'\n  For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/500'
-const stable = (stderr: string): string => stderr.replaceAll(/http:\/\/127\.0\.0\.1:\d+/gu, 'http://127.0.0.1:PORT')
+const FORBIDDEN_TEXT = 'GraphQL query error: {\'type\': \'FORBIDDEN\', \'message\': \'Resource not accessible by integration\'}'
 
 interface SyncRun extends ActionResult {
   readonly github: RunningGithub
@@ -150,7 +150,7 @@ describe('board sync', () => {
     const result = await sync([rateLimit(100), board(item('PVTI_1', 1, 'Ready')), prerequisitesRule({ number: 1, blockedBy: [{ number: 5, state: 'CLOSED' }] }), write('PVTI_1', 'ob'), failedWrite('st4'), rateLimit(130)])
     await thenStep('終了コード 1 で、moved の行の後に warning と error の行を出す', () => {
       expect(result.code).toBe(1)
-      expect(stable(result.stderr)).toBe(`moved: #1 Ready -> Blocked (blocked by #5 (closed without merge: #5))\nwarning: could not move #1: ${SERVER_ERROR}\n${RATE_NOTE}error: could not write 1 Issue to the board\n`)
+      expect(result.stderr).toBe(`moved: #1 Ready -> Blocked (blocked by #5 (closed without merge: #5))\nwarning: could not move #1: ${FORBIDDEN_TEXT}\n${RATE_NOTE}error: could not write 1 Issue to the board\n`)
       expect(writes(result)).toHaveLength(2)
     })
   })
@@ -249,12 +249,12 @@ describe('board sync', () => {
   })
 
   it('ボードの取得で GitHub API がエラーを返すと、点数の行を出し、終了コード 1 で終わる', async () => {
-    await explains('`board-sync` の action のテストです。ボードの取得で GitHub API が 500 を返した場合に、点数の行とエラーを出力し、step を失敗にすることを確認します。')
-    const result = await sync([rateLimit(100), { match: { operation: 'ListProjectItems' }, respond: { status: 500, body: { message: 'Server Error' } }, times: 1 }, rateLimit(101)])
+    await explains('`board-sync` の action のテストです。ボードの取得で GitHub API がエラーを返した場合に、点数の行とエラーを出力し、step を失敗にすることを確認します。')
+    const result = await sync([rateLimit(100), { match: { operation: 'ListProjectItems' }, respond: FORBIDDEN, times: 1 }, rateLimit(101)])
     await thenStep('終了コード 1 で、点数の行と error の行を標準エラーに出す', () => {
       expect(result.code).toBe(1)
       expect(result.stdout).toBe('')
-      expect(stable(result.stderr)).toBe(`count: GraphQL points used: 1\ncount: GraphQL points remaining: 4899\nerror: could not read project board: ${SERVER_ERROR}\n`)
+      expect(result.stderr).toBe(`count: GraphQL points used: 1\ncount: GraphQL points remaining: 4899\nerror: could not read project board: ${FORBIDDEN_TEXT}\n`)
     })
   })
 

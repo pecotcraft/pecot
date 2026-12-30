@@ -231,7 +231,7 @@ Feature: board sync
       Given ボードの Ready の列に、開いた前提を待つ Issue #1 がある
       And ボードの Blocked の列に、前提の無い Issue #4 がある
       And #1 と #4 に、ブランチと PR は無い
-      And GitHub が、#1 のカードの変更の要求にエラーを返す
+      And GitHub が、#1 のカードの変更の要求に「Resource not accessible by integration」のエラーを返す
       When 利用者が、`pecot-board-sync.yml` を手動で起動する
         """
         {"event_name": "workflow_dispatch", "actor": "maintainer", "event": {"repository": {"default_branch": "main", "name": "demo"}}}
@@ -244,7 +244,7 @@ Feature: board sync
     @system
     Scenario: Archived のカードを 1 件削除できなくても、ほかのカードは削除し、step は失敗する
       Given ボードの Archived の列に、カードが 22 件ある
-      And GitHub が、削除の対象の 2 件のうち 1 件の削除の要求にエラーを返す
+      And GitHub が、削除の対象の 2 件のうち 1 件の削除の要求に「Resource not accessible by integration」のエラーを返す
       When 利用者が、`pecot-board-sync.yml` を手動で起動する
         """
         {"event_name": "workflow_dispatch", "actor": "maintainer", "event": {"repository": {"default_branch": "main", "name": "demo"}}}
@@ -255,7 +255,7 @@ Feature: board sync
 
     @system
     Scenario: GitHub がボードの読み取りにエラーを返すと、ボードを変更せずに、step は失敗する
-      Given GitHub が、ボードのカードの一覧の要求にエラーを返す
+      Given GitHub が、ボードのカードの一覧の要求に「Resource not accessible by integration」のエラーを返す
       When 利用者が、`pecot-board-sync.yml` を手動で起動する
         """
         {"event_name": "workflow_dispatch", "actor": "maintainer", "event": {"repository": {"default_branch": "main", "name": "demo"}}}
@@ -362,3 +362,104 @@ Feature: board sync
         {"event_name": "workflow_dispatch", "actor": "maintainer", "event": {"repository": {"default_branch": "main", "name": "demo"}}}
         """
       Then #4 が Ready の列に移動する
+
+  @req-board-sync-012
+  Rule: board-sync は、もし GitHub の一時的なエラーか接続の失敗で要求が失敗したなら、同じ要求を最大 3 回再送する
+
+    @system
+    Scenario: GitHub がカードの変更の要求に「Something went wrong」のエラーを 1 回返すと、要求を再送し、カードを Ready の列に移動する
+      Given ボードの Blocked の列に、Issue #4 がある
+      And #4 に、前提・ブランチ・PR は無い
+      And GitHub が、#4 のカードの変更の 1 回目の要求にだけ、「Something went wrong while executing your query」のエラーを返す
+      When 利用者が、`pecot-board-sync.yml` を手動で起動する
+        """
+        {"event_name": "workflow_dispatch", "actor": "maintainer", "event": {"repository": {"default_branch": "main", "name": "demo"}}}
+        """
+      Then #4 が Ready の列に移動する
+      And board-sync の step は成功する
+
+    @system
+    Scenario: GitHub がカードの一覧の要求に 502 を 1 回返すと、一覧の要求を再送し、カードを Ready の列に移動する
+      Given ボードの Blocked の列に、Issue #4 がある
+      And #4 に、前提・ブランチ・PR は無い
+      And GitHub が、ボードのカードの一覧の 1 回目の要求にだけ、502 を返す
+      When 利用者が、`pecot-board-sync.yml` を手動で起動する
+        """
+        {"event_name": "workflow_dispatch", "actor": "maintainer", "event": {"repository": {"default_branch": "main", "name": "demo"}}}
+        """
+      Then #4 が Ready の列に移動する
+      And board-sync の step は成功する
+
+    @system
+    Scenario: GitHub がカードの変更の要求に応答せず、接続を 1 回切断すると、要求を再送し、カードを Ready の列に移動する
+      Given ボードの Blocked の列に、Issue #4 がある
+      And #4 に、前提・ブランチ・PR は無い
+      And GitHub が、#4 のカードの変更の 1 回目の要求にだけ応答せず、接続を切断する
+      When 利用者が、`pecot-board-sync.yml` を手動で起動する
+        """
+        {"event_name": "workflow_dispatch", "actor": "maintainer", "event": {"repository": {"default_branch": "main", "name": "demo"}}}
+        """
+      Then #4 が Ready の列に移動する
+      And board-sync の step は成功する
+
+    @system
+    Scenario: GitHub がカードの変更のすべての要求に「Something went wrong」のエラーを返すと、要求を 3 回再送し、エラーの内容を出力する
+      Given ボードの Blocked の列に、Issue #4 がある
+      And #4 に、前提・ブランチ・PR は無い
+      And GitHub が、#4 のカードの変更のすべての要求に、「Something went wrong while executing your query」のエラーを返す
+      When 利用者が、`pecot-board-sync.yml` を手動で起動する
+        """
+        {"event_name": "workflow_dispatch", "actor": "maintainer", "event": {"repository": {"default_branch": "main", "name": "demo"}}}
+        """
+      Then GitHub が、#4 のカードの変更の要求を 4 回受信する
+      And ログに、`warning: could not move #4:` から始まる行が出力される
+      And その行に、「Something went wrong while executing your query」が含まれる
+      And #4 は Blocked の列に残る
+      And board-sync の step は失敗する
+
+  @req-board-sync-013
+  Rule: board-sync は、もし Archived のカードの削除に失敗したなら、カードごとに Issue か PR の番号とエラーの内容をログに出力する
+
+    @system
+    Scenario: GitHub が「Resource not accessible by integration」を返し、#101 のカードを削除できないと、#101 とエラーの内容を出力する
+      Given ボードの Archived の列に、カードが 22 件ある
+      And 22 件のうち、#100 と #101 のカードの更新日時が最も古い
+      And GitHub が、#101 のカードの削除の要求を「Resource not accessible by integration」のエラーで拒否する
+      When 利用者が、`pecot-board-sync.yml` を手動で起動する
+        """
+        {"event_name": "workflow_dispatch", "actor": "maintainer", "event": {"repository": {"default_branch": "main", "name": "demo"}}}
+        """
+      Then ログに、`warning: could not delete the card of #101:` から始まる行が出力される
+      And その行に、「Resource not accessible by integration」が含まれる
+
+    @system
+    Scenario: 設定の先頭でないリポジトリの Issue のカードを削除できないと、番号を `acme/other#101` の形式で出力する
+      Given プロジェクトの設定の `repositories` が、`acme/demo`、`acme/other` の順に並んでいる
+      And ボードの Archived の列に、カードが 22 件ある
+      And 22 件のうち、`acme/demo` の #100 と `acme/other` の #101 のカードの更新日時が最も古い
+      And GitHub が、`acme/other` の #101 のカードの削除の要求を「Resource not accessible by integration」のエラーで拒否する
+      When 利用者が、`pecot-board-sync.yml` を手動で起動する
+        """
+        {"event_name": "workflow_dispatch", "actor": "maintainer", "event": {"repository": {"default_branch": "main", "name": "demo"}}}
+        """
+      Then ログに、`warning: could not delete the card of acme/other#101:` から始まる行が出力される
+      And その行に、「Resource not accessible by integration」が含まれる
+
+  @req-board-sync-014
+  Rule: board-sync は、もし削除の対象のカードがボードから削除されているなら、step を失敗にせず、残りのカードを削除する
+
+    @system
+    Scenario: 削除の対象のカード 2 件のうち、1 件が削除されていると、残りの 1 件を削除し、step は成功する
+      Given ボードの Archived の列に、カードが 22 件ある
+      When 利用者が、`pecot-board-sync.yml` を手動で起動する
+        """
+        {"event_name": "workflow_dispatch", "actor": "maintainer", "event": {"repository": {"default_branch": "main", "name": "demo"}}}
+        """
+      And board-sync がカードの一覧を取得した後に、別の同期が、削除の対象の 2 件のうち 1 件をボードから削除する
+        """
+        {"operation": "DeleteProjectItem", "itemId": "PVTI_100"}
+        """
+      Then 残りの 1 件のカードが、ボードから削除される
+      And ログに `deleted: 1 archived items` が出力される
+      And ログに、`warning: could not delete the card of` から始まる行は出力されない
+      And board-sync の step は成功する
