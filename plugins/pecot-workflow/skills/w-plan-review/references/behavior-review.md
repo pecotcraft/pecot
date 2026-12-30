@@ -1,0 +1,63 @@
+# 振る舞いのレビュー
+
+Step 2 で、計画の Story・Rules・Questions を確認するときに読む。
+
+## BDD の標準
+
+計画を Cucumber の公式文書の BDD の定義と比べる。指摘には根拠の定義の文と URL を記載する。
+
+| 項目 | 出典 |
+|:---|:---|
+| Rule・Example（Scenario）・Given・When・Then | [Gherkin Reference](https://cucumber.io/docs/gherkin/reference/) |
+| 振る舞いを記述し、実装を記述しない | [Writing better Gherkin](https://cucumber.io/docs/bdd/better-gherkin/) |
+| Story・Rule・Example・Question の役割 | [Example Mapping](https://cucumber.io/docs/bdd/example-mapping/) |
+
+### Rule とシナリオ
+
+- Rule は「one *business rule* that should be implemented」にする。製品が満たす条件を 1 つだけ記載しているかを確認する
+- シナリオは「a *concrete example* that *illustrates* a business rule」にする。Rule の見出しの下にあり、その Rule を具体例で説明しているかを確認する
+- Given は「put the system in a known state」にする。操作の前のシステムの状態を記載しているかを確認する
+- When は「a person interacting with the system, or … an event triggered by another system」にする。スキルの起動・MCP ツールの呼び出し・利用者が実行するコマンド・ツールの実行によるフックの起動は、When にあたる。テスト実行ツールの実行と、実装者がスクリプトを直接実行する操作は、When にあたらない
+  - 利用者が実行するコマンドに `--dry-run` を付けた操作も、When にあたる
+  - `EnterPlanMode`・`ExitPlanMode`・`AskUserQuestion` を使用するシナリオの When は、対話のセッションの操作にする。これらのツールは `claude -p` では動作しない
+- Then は「an **observable** output」にする。利用者か外部のシステムが観測できる結果を記載しているかを確認する。MCP ツールの結果のように公式の仕様があるものは、仕様の項目で記載しているかも確認する
+
+### 実装方法の記述
+
+Story・Rules・Questions の文を、Writing better Gherkin の次の問いで 1 文ずつ判定する。
+
+> Will this wording need to change if the implementation does?
+
+実装を変更すると文も変わるものは、実装方法の記述にあたる。項目を削除し、内容を Implementation に移動する案を記載する。変更の前と後で結果が同じシナリオも、削除する案を記載する。
+
+### 複数の解釈
+
+Rule の文だけでは読む人によって製品の結果の解釈が分かれる箇所を探す。指摘するのは、計画のシナリオと Questions に結果の記載が無い箇所だけにする。
+
+- Issue・`.feature`・リポジトリの決まり・今の製品の同じ動作から正しい解釈が分かるときは、その解釈を説明するシナリオを記載する
+- どれからも分からないときは、利用者への質問と、選択肢ごとの製品の動作を記載する。質問が複数あるときは、影響の大きい順に並べる
+
+計画に結果が記載された振る舞いは、利用者が計画を承認することで決まるので、質問にしない。
+解釈が分かれない入力（長い値・記号を含む値など）のシナリオは求めない。Example Mapping は Story の範囲を明確にする目的で例を挙げる。
+
+## Issue の Goal
+
+利用者が承認した計画のとおりに実装すれば Goal を達成できるよう、Issue の Goal を読み、製品の動作を 1 つずつ書き出す。
+
+- 動作ごとに、計画の Rule とシナリオがあるかを確認する。無ければ、追加する Rule とシナリオを記載する
+- 計画の Rules が「なし」のときは、Issue の変更がすべて「計画の書き方」の「Rules が不要な変更」の一覧にあるかを確認する。一覧に無い変更があれば、その変更の Rule とシナリオを記載する
+
+## 計画の書式
+
+BDD の標準に定義の無い書式は、Step 2 で開いた 3 つのページの決まりと比べる。異なる箇所ごとに、修正した文か、移動先の見出しを記載する。
+
+| 対象 | 参照先 |
+|:---|:---|
+| Rule とシナリオの構文 | `.feature` の書き方の「Rule とシナリオの書き方」 |
+| 区分と、`変更前:` の行 | 計画のテンプレートと、`.feature` の書き方の「計画の Rule を写す」 |
+| 要件の種類の見出し | `.feature` の書き方の「Rule を記載する `.feature`」 |
+| 作成する `.feature` のパス | `.feature` の書き方の「新しく作成する」 |
+| 説明文の行 | `.feature` の書き方の「機能の説明文」 |
+
+区分は、計画の Rule を `.feature` の `Rule:` の文と 1 件ずつ比べて確認する。区分の無い Rule は、`.feature` の文と同じでも構文を比べる。
+「廃止」の Rule と `変更前:` の行は、`.feature` の文を写す箇所なので、`.feature` の文と同じかだけを確認する。
