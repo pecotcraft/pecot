@@ -3,16 +3,16 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのは Scenario の一時のディレクトリとフックの中 */
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { devNull, tmpdir } from 'node:os'
 import path from 'node:path'
 
 import { After, Given, Then, When } from '@cucumber/cucumber'
 
 import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
+import { doubledEnvironment, isSystem, respondGit } from './system-doubles.js'
 
 const PLUGIN = path.resolve(import.meta.dirname, '../../..')
-const DOUBLES = path.resolve(import.meta.dirname, '../doubles')
 const INHERITED = /^(?:GIT_|CLAUDE_|PECOTV_|XDG_CONFIG_HOME$)/u
 const EXACT_MATCHER = /^[\w\s,|-]*$/u
 const IGNORE_FILE = path.join('.pecotv', '.gitignore')
@@ -27,8 +27,6 @@ interface State {
   // doc string の名前が指すディレクトリ
   readonly places: Map<string, string>
   projectDirectory: string
-  // git と jq のテストダブルのディレクトリ。実物を使う Scenario では undefined
-  doubles: string | undefined
   output: string
 }
 
@@ -39,7 +37,7 @@ function stateOf(world: AssertWorld): State {
   if (found !== undefined) return found
   const prefix = path.join(tmpdir(), 'pecotv-draft-files-')
   const root = realpathSync(mkdtempSync(prefix))
-  const created: State = { root, places: new Map(), projectDirectory: root, doubles: undefined, output: '' }
+  const created: State = { root, places: new Map(), projectDirectory: root, output: '' }
   states.set(world, created)
   return created
 }
@@ -116,28 +114,12 @@ function commandsFor(input: HookInput): string[] {
     .flatMap(group => group.hooks.flatMap(({ command }) => command ?? []))
 }
 
-function installDoubles(state: State): string {
-  const bin = path.join(state.root, 'doubles')
-  mkdirSync(bin)
-  for (const name of ['git', 'jq']) {
-    const file = path.join(bin, name)
-    writeFileSync(file, `#!/bin/sh\nexec ${JSON.stringify(process.execPath)} ${JSON.stringify(path.join(DOUBLES, `${name}.mjs`))} "$@"\n`)
-    chmodSync(file, 0o755)
-  }
-  return bin
-}
-
 function runHooks(world: AssertWorld, payload: string): void {
   const state = stateOf(world)
   const names = state.places.keys().toArray().toSorted((a, b) => b.length - a.length)
   let block = payload
   for (const name of names) block = block.replaceAll(`"cwd": "${name}`, () => `"cwd": "${placeOf(state, name)}`)
-  const environment: NodeJS.ProcessEnv = { ...environmentOf(state), CLAUDE_PLUGIN_ROOT: PLUGIN, CLAUDE_PROJECT_DIR: state.projectDirectory }
-  if (state.doubles !== undefined) {
-    environment['PATH'] = `${state.doubles}${path.delimiter}${process.env['PATH'] ?? ''}`
-    environment['FAKE_GIT_REPOSITORY'] = placeOf(state, '<リポジトリ>')
-    environment['FAKE_PROBLEMS'] = path.join(state.root, 'problems')
-  }
+  const environment: NodeJS.ProcessEnv = { ...environmentOf(state), ...doubledEnvironment(world), CLAUDE_PLUGIN_ROOT: PLUGIN, CLAUDE_PROJECT_DIR: state.projectDirectory }
   // eslint-disable-next-line no-restricted-syntax -- Scenario の doc string に記載した、フックの入力
   const commands = commandsFor(JSON.parse(block) as HookInput)
   for (const command of commands) {
@@ -176,13 +158,18 @@ Given('Claude が、同じリポジトリの worktree に移動した', function
 Given('利用者がリポジトリのサブディレクトリ `web` で Claude Code を起動した', function (this: AssertWorld) {
   const state = stateOf(this)
   state.projectDirectory = createDirectory(state, 'web', 'repository', 'web')
-  createRepository(state, '<リポジトリ>', 'repository')
+  if (!isSystem(this)) {
+    createRepository(state, '<リポジトリ>', 'repository')
+    return
+  }
+  const repository = createDirectory(state, '<リポジトリ>', 'repository')
+  respondGit(this, { [`-C ${state.projectDirectory} rev-parse --show-toplevel`]: [{ stdout: `${repository}\n` }] })
 })
 
 Given(/^Claude が、Git リポジトリの外の `\/tmp\/export` に移動した$/u, function (this: AssertWorld) {
   const state = stateOf(this)
-  createDirectory(state, '/tmp/export', 'export')
-  state.doubles = installDoubles(state)
+  const directory = createDirectory(state, '/tmp/export', 'export')
+  respondGit(this, { [`-C ${directory} rev-parse --show-toplevel`]: [{ status: 128, stderr: 'fatal: not a git repository (or any of the parent directories): .git\n' }] })
 })
 
 Given(/^リポジトリに、前に作成した図のドラフトの `\.pecotv\/work\/drawio\/web-db\.drawio` がある$/u, function (this: AssertWorld) {
@@ -276,9 +263,5 @@ Then(/^`\.pecotv\/\.gitignore` の内容が、`tmp\/` の 1 行のままにな�
 
 After(function (this: AssertWorld) {
   const state = states.get(this)
-  if (state === undefined) return
-  const file = path.join(state.root, 'problems')
-  const problems = existsSync(file) ? readFileSync(file, 'utf8') : ''
-  rmSync(state.root, { recursive: true, force: true })
-  assert.equal(problems, '')
+  if (state !== undefined) rmSync(state.root, { recursive: true, force: true })
 })

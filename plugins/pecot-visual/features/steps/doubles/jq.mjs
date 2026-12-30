@@ -1,13 +1,12 @@
-/* eslint-disable security/detect-non-literal-fs-filename -- Scenario の一時のファイルだけに書く */
-// jq のテストダブル。フックが使う `-r '.<キー> // ""'` のフィルターだけに応答する
-import { appendFileSync, readFileSync } from 'node:fs'
+// jq のテストダブル。フックが使う `-r '.<キー> // ""'` のフィルターだけに応答し、ほかの引数は終了コード 99 で失敗する
+import { readFileSync } from 'node:fs'
 import process from 'node:process'
 
 const [option, filter = '', ...rest] = process.argv.slice(2)
 const keys = /^\.([\w.]+) \/\/ ""$/u.exec(filter)?.[1]
 
 if (option !== '-r' || keys === undefined || rest.length > 0) {
-  appendFileSync(process.env['FAKE_PROBLEMS'], `応答の無い jq の呼び出し: ${process.argv.slice(2).join(' ')}\n`)
+  process.stderr.write(`jq のテストダブルに応答が無い: ${process.argv.slice(2).join(' ')}\n`)
   process.exitCode = 99
 }
 else {

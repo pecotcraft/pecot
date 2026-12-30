@@ -12,6 +12,7 @@ import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber
 const DOUBLES = path.resolve(import.meta.dirname, '../doubles')
 const COMMANDS: ReadonlyMap<string, string> = new Map([
   ['git', path.resolve(import.meta.dirname, '../../../../../libs/ci/features/steps/doubles/git.mjs')],
+  ['jq', path.join(DOUBLES, 'jq.mjs')],
   ['npm', path.join(DOUBLES, 'npm.mjs')],
   ['pnpm', path.join(DOUBLES, 'pnpm.mjs')],
 ])
