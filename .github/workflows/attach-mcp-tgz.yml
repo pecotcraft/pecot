@@ -1,0 +1,98 @@
+# tgz が無い Release の復旧。リリースのタグの commit から MCP サーバの tgz を作り、Release に添えて publish-npm.yml を起動する。
+# 利用者に見せる文は env に置き、run のシェルは日本語を持たない。
+name: attach-mcp-tgz
+run-name: attach-mcp-tgz ${{ inputs.tag }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "リリースのタグ（pecot-visual-v<version>・pecot-tools-v<version>・pecot-workflow-v<version> のどれか）"
+        required: true
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: attach-mcp-tgz-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  attach:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    # 監査は npm を最大 5 回 × 180 秒呼ぶ。build と devcontainer の起動を足す。
+    timeout-minutes: 45
+    permissions:
+      contents: write
+      # publish-npm.yml の起動（attach-mcp-tgz.sh）に要る。
+      actions: write
+      packages: read
+    env:
+      TAG: ${{ inputs.tag }}
+    steps:
+      - name: Resolve plugin and version from tag
+        id: resolve
+        env:
+          MSG_BAD_TAG: "tag の形が違います。pecot-visual-v<version>・pecot-tools-v<version>・pecot-workflow-v<version> のどれかを渡してください。"
+        run: |
+          if [[ ! "$TAG" =~ ^(pecot-(visual|tools|workflow))-v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+            echo "::error::$MSG_BAD_TAG"
+            exit 1
+          fi
+          echo "plugin=${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
+          echo "version=${BASH_REMATCH[3]}" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+
+      # 版が違うと、publish-mcp-dist.sh はリリースの対象外として、何も添えずに成功で終わる。
+      - name: Verify plugin version
+        env:
+          PLUGIN: ${{ steps.resolve.outputs.plugin }}
+          VERSION: ${{ steps.resolve.outputs.version }}
+          MSG_MISMATCH: "タグの commit の plugin.json の version が、タグと違います。"
+        run: |
+          version="$(jq -r .version "plugins/$PLUGIN/.claude-plugin/plugin.json")"
+          if [ "$version" != "$VERSION" ]; then
+            echo "::error::$MSG_MISMATCH (tag: $TAG, plugin.json: $version)"
+            exit 1
+          fi
+
+      # push: never にする。省くと main で image を push しようとする。
+      - name: Start dev container
+        uses: devcontainers/ci@513af61f4de4f75d37e4438f184ba4358f0fc1ca # v0.3.1900000450
+        env:
+          CI: "true"
+          GH_TOKEN: ${{ github.token }}
+          PLUGIN: ${{ steps.resolve.outputs.plugin }}
+        with:
+          imageName: ghcr.io/pecotcraft/pecot-devcontainer
+          push: never
+          runCmd: "true"
+          env: &attach-env |
+            CI
+            GH_TOKEN
+            PLUGIN
+
+      # version plan はリリースの commit で消えている。ディレクトリが無いと audit-mcp-dist.sh が止まる。
+      - name: Attach package to release
+        uses: devcontainers/ci@513af61f4de4f75d37e4438f184ba4358f0fc1ca # v0.3.1900000450
+        env:
+          CI: "true"
+          GH_TOKEN: ${{ github.token }}
+          PLUGIN: ${{ steps.resolve.outputs.plugin }}
+        with:
+          imageName: ghcr.io/pecotcraft/pecot-devcontainer
+          push: never
+          runCmd: |
+            cd /workspaces/base/pecot &&
+            mkdir -p .nx/version-plans &&
+            bash libs/ci/bin/audit-mcp-dist.sh --plugin="$PLUGIN" &&
+            bash "plugins/$PLUGIN/cli/bin/publish-mcp-dist.sh"
+          env: *attach-env
