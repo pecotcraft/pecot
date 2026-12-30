@@ -73,7 +73,7 @@ vitest・pytest・bats のすべてのテストが従います。
 - ESLint の `RuleTester` は、`rule-tester.ts` の `useExplainedRuleTester(RuleTester)` で登録する
   - valid と invalid に、決まった説明と step が付く
 - 新しい project は、eslint の設定で `describeTitleConfig`・`testDescriptionConfig`・`tableKeyConfig` を読み込む
-- vitest の設定（`vitest.e2e.config.ts` も含む）を足すときは、`setupFiles` に `unique-titles.ts` を書く
+- vitest の設定を足すときは、`setupFiles` に `unique-titles.ts` を書く
   - ファイルは `libs/living-docs/src/vitest/unique-titles.ts`
 
 ```ts

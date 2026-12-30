@@ -10,8 +10,9 @@ import { Given, Then, When } from '@cucumber/cucumber'
 
 import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
 import { hypePage, linkPage, writeProjectPage } from './deck-errors.js'
-import { inWork, useInProcess } from './in-process-server.js'
+import { inWork, localizeInput, useInProcess } from './in-process-server.js'
 import { invokeTool, isRecord, parseInput, resultOf, structuredOf, useCaller } from './tool-call.js'
+import { respondGit } from './system-doubles.js'
 import { CALL_TIMEOUT_MS, createProjectDirectory, hookInput, postWriteHooks, setMaxCharsToWarn, withServer } from './visual.js'
 
 const THEME_PACKAGE = 'slidev-theme-pecotv-test-declared'
@@ -47,7 +48,8 @@ export async function ensureProject(world: AssertWorld): Promise<string> {
 build した MCP サーバを、hooks.json のフックに記述された入力で呼び出す
 */
 export function useInstalledHook(world: AssertWorld): void {
-  useCaller(world, async (name, input) => {
+  useCaller(world, async (name, given) => {
+    const input = localizeInput(world, given)
     const hook = postWriteHooks().find(candidate => candidate['tool'] === name)
     if (hook === undefined) throw new Error(`hooks.json の PostToolUse に ${name} のフックがありません`)
     const filled = hookInput(hook['input'], { 'tool_input.file_path': String(input['file_path']), 'cwd': String(input['cwd']) })
@@ -156,6 +158,19 @@ Given('git のリポジトリ `\\/work\\/repo` のルートの `.textlintignore`
   if (initialized.status !== 0) throw new Error(`git init に失敗しました: ${initialized.stderr}`)
   writeFileSync(path.join(repository, '.textlintignore'), 'specs/**\n')
   useInProcess(this)
+})
+
+// drafts のファイルを編集したときだけ、リポジトリのルートを返す
+Given('git のリポジトリ `\\/work\\/repo` のルートの `.textlintignore` に、`drafts\\/**` が記載されている', function (this: AssertWorld) {
+  const repository = inWork(this, '/work/repo')
+  mkdirSync(repository, { recursive: true })
+  writeFileSync(path.join(repository, '.textlintignore'), 'drafts/**\n')
+  respondGit(this, { [`-C ${path.join(repository, 'drafts')} rev-parse --show-toplevel`]: [{ stdout: `${repository}\n` }] })
+  useInstalledHook(this)
+})
+
+Given('`\\/work\\/repo\\/drafts\\/memo.md` に、誇張表現がある', function (this: AssertWorld) {
+  write(this, '/work/repo/drafts/memo.md', inWork(this, '/work/repo/drafts/memo.md'), `# 見出し\n\n${HYPE}\n`)
 })
 
 Given('文書 `\\/work\\/docs\\/clean.md` に、textlint の規則の違反は無い', function (this: AssertWorld) {

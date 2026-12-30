@@ -11,6 +11,7 @@ import { parsePart } from '../../../cli/tests/_helpers/ooxml-parts.js'
 import { diffPptxSnapshots, snapshotPptx } from '../../../cli/tests/_helpers/pptx-snapshot.js'
 import { colorBounds, CONVERT_TIMEOUT_MS, ppmToPng, rasterize, readPpm } from '../../../cli/tests/_helpers/raster.js'
 import { readZipEntries } from '../../../cli/tests/_helpers/zip-entries.js'
+import { CHANGED_BODY, REPLACED_IMAGE } from './converted-project.js'
 import { inWork } from './in-process-server.js'
 import { callTool, structuredOf } from './tool-call.js'
 
@@ -101,16 +102,16 @@ Then(/^PPTX の 1 枚目のノートは `([^`]+)` と `([^`]+)` の 2 行、3 �
   assert.deepEqual([notes[0], notes[2]], [[line1, line2], [last]])
 })
 
-Then('PPTX の 2 枚目のノートは空になる', async function (this: AssertWorld) {
-  assert.deepEqual(notesOf(await convertedEntries(this))[1], [''])
+Then(/^PPTX の (\d+) 枚目のノート(?:は|が)空になる$/, async function (this: AssertWorld, slideNumber: number) {
+  assert.deepEqual(notesOf(await convertedEntries(this))[slideNumber - 1], [''])
 })
 
 Then(/^PPTX のクリック前のスライドとクリック後のスライドの両方のノートが、`([^`]+)` になる$/, async function (this: AssertWorld, note: string) {
   assert.deepEqual(notesOf(await convertedEntries(this)).slice(0, 2), [[note], [note]])
 })
 
-Then(/^PPTX の 1 枚目のノートは `([^`]+)` になる$/, async function (this: AssertWorld, note: string) {
-  assert.deepEqual(notesOf(await convertedEntries(this))[0], [note])
+Then(/^PPTX の (\d+) 枚目のノート(?:は|が) `([^`]+)` になる$/, async function (this: AssertWorld, slideNumber: number, note: string) {
+  assert.deepEqual(notesOf(await convertedEntries(this))[slideNumber - 1], [note])
 })
 
 Then('PPTX に、本文と見出しの両方のフォントが埋め込まれる', async function (this: AssertWorld) {
@@ -120,14 +121,50 @@ Then('PPTX に、本文と見出しの両方のフォントが埋め込まれる
   assert.deepEqual(new Set(fonts), new Set(['Inter', 'Noto Sans JP']))
 })
 
-Then('PPTX のそのスライドに、3 つの要素のアニメーションが、指定した種類で設定される', async function (this: AssertWorld) {
-  const slide = parsePart(await convertedEntries(this), 'ppt/slides/slide1.xml')
-  const animations = slide.selectNodes('//p:timing//p:cTn[@presetID]', NS).map((effect) => {
+// スライドの番号は 1 から数える。要素の文字と、アニメーションの種類を返す
+async function animationsOf(world: AssertWorld, slideNumber: number): Promise<readonly string[]> {
+  const slide = parsePart(await convertedEntries(world), `ppt/slides/slide${String(slideNumber)}.xml`)
+  return slide.selectNodes('//p:timing//p:cTn[@presetID]', NS).map((effect) => {
     const target = effect.selectNodes('.//p:spTgt', NS)[0]?.getAttr('spid') ?? ''
     const text = slide.selectNodes(`//p:sp[p:nvSpPr/p:cNvPr/@id='${target}']//a:t`, NS).map(node => node.text()).join('')
     return `${text}: ${ANIMATION_NAMES.get(effect.getAttr('presetID') ?? '') ?? ''}`
   })
-  assert.deepEqual(animations, ['fade-in', 'zoom-in', 'fly-in'].map(type => `${type} の要素: ${type}`))
+}
+
+Then('PPTX のそのスライドに、3 つの要素のアニメーションが、指定した種類で設定される', async function (this: AssertWorld) {
+  assert.deepEqual(await animationsOf(this, 1), ['fade-in', 'zoom-in', 'fly-in'].map(type => `${type} の要素: ${type}`))
+})
+
+Then(/^PPTX の 1 枚目に、`([^`]+)` のアニメーションが設定される$/, async function (this: AssertWorld, animation: string) {
+  assert.deepEqual(await animationsOf(this, 1), [`段階的に表示する項目: ${animation}`])
+})
+
+Then('PPTX の 2 枚目に、アニメーションが設定されない', async function (this: AssertWorld) {
+  assert.deepEqual(await animationsOf(this, 2), [])
+})
+
+Then(/^`\/work\/talk\.pptx` のスライドが (\d+) 枚になる$/, async function (this: AssertWorld, count: number) {
+  const entries = await readZipEntries(inWork(this, '/work/talk.pptx'))
+  assert.equal(slidesOf(entries).length, count)
+})
+
+Then(/^PPTX の見出しの文字が `([^`]+)`、`([^`]+)` の順に並ぶ$/, async function (this: AssertWorld, first: string, second: string) {
+  const headings = slidesOf(await convertedEntries(this)).map((slide) => {
+    const text = textOf(slide)
+    return markersOf(text)
+  })
+  assert.deepEqual(headings, [[first], [second]])
+})
+
+Then('PPTX の 3 枚目が変更後の本文になる', async function (this: AssertWorld) {
+  const third = slidesOf(await convertedEntries(this))[2]
+  assert.ok(third !== undefined && textOf(third).includes(CHANGED_BODY))
+})
+
+Then('PPTX の 2 枚目の画像が置き換えた後の画像になる', async function (this: AssertWorld) {
+  const entries = await convertedEntries(this)
+  const image = targetOf(entries, 'ppt/slides/slide2.xml', 'image')
+  assert.ok(image !== undefined && entries.get(image)?.equals(REPLACED_IMAGE) === true, image)
 })
 
 function transitionsOf(slide: XmlDocument): readonly unknown[] {

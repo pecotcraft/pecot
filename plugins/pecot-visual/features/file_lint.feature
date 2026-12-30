@@ -43,6 +43,28 @@ Feature: file_lint
       Then 結果の `additionalContext` に、`slidev-pages-lint/valid-frontmatter` と、値を引用符で囲む案内が記載される
 
   @req-file_lint-002
+  Rule: file_lint は、git のリポジトリのルートの `.textlintignore` に記載されたファイルが編集されると、検査せずに、空のオブジェクトを返す
+
+    @system-integration
+    Scenario: リポジトリのルートの .textlintignore に記載された文書を編集すると、空のオブジェクトを返す
+      Given git のリポジトリ `/work/repo` のルートの `.textlintignore` に、`specs/**` が記載されている
+      When エージェントが、誇張表現のある文書 `/work/repo/specs/spec.md` を作成し、フックが次の入力で `file_lint` を実行する
+        """
+        {"file_path": "/work/repo/specs/spec.md", "cwd": "/work/repo/specs"}
+        """
+      Then 結果の `structuredContent` が `{}` になる
+
+    @system
+    Scenario: ルートの .textlintignore に drafts/** があると、drafts/memo.md の違反を返さない
+      Given git のリポジトリ `/work/repo` のルートの `.textlintignore` に、`drafts/**` が記載されている
+      And `/work/repo/drafts/memo.md` に、誇張表現がある
+      When フックが次の入力で `file_lint` を実行する
+        """
+        {"file_path": "/work/repo/drafts/memo.md", "cwd": "/work/repo/drafts"}
+        """
+      Then 結果の `structuredContent` が `{}` になる
+
+  @req-file_lint-006
   Rule: file_lint は、スライド以外の文書・コード・設定・`.feature` が編集されると、その直後に textlint で検査し、違反を返す
 
     @component-integration
@@ -54,18 +76,6 @@ Feature: file_lint
         """
       Then 結果の `additionalContext` に、`/work/docs/note.md:3:1` と `no-ai-hype-expressions` が記載される
       And `/work/docs/note.md` の内容は変わらない
-
-  @req-file_lint-006
-  Rule: file_lint は、git のリポジトリのルートの `.textlintignore` に記載されたファイルが編集されると、検査せずに、空のオブジェクトを返す
-
-    @system-integration
-    Scenario: リポジトリのルートの .textlintignore に記載された文書を編集すると、空のオブジェクトを返す
-      Given git のリポジトリ `/work/repo` のルートの `.textlintignore` に、`specs/**` が記載されている
-      When エージェントが、誇張表現のある文書 `/work/repo/specs/spec.md` を作成し、フックが次の入力で `file_lint` を実行する
-        """
-        {"file_path": "/work/repo/specs/spec.md", "cwd": "/work/repo/specs"}
-        """
-      Then 結果の `structuredContent` が `{}` になる
 
   @req-file_lint-003
   Rule: file_lint は、編集したファイルから違反を検出しないと、空のオブジェクトを返す

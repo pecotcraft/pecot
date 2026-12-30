@@ -35,6 +35,15 @@ repos:
         always_run: true
         stages: [pre-commit]
 
+      - id: check-tool-files
+        name: block multiple tool definitions in a file and hard-coded tool counts
+        entry: .githooks/pre-commit/check-tool-files.mjs
+        language: unsupported_script
+        pass_filenames: false
+        # ツールの削除だけの commit でも総数が変わるので、files: を付けずに毎回実行する
+        always_run: true
+        stages: [pre-commit]
+
       - id: check-misplaced-pecot
         name: block misplaced nested .pecot/ directories
         entry: .githooks/pre-commit/check-misplaced-pecot.sh

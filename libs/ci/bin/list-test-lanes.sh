@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
-# CI の lanes job が、変更が届いたテストスイートの job の一覧を 6 行で出す。
-# 行は `lanes=<JSON>`・`count=<n>`・`skipped=<JSON>`・`shard_lanes=<JSON>`・`shard_count=<n>`・`lint=run|skip`。
-# lanes の要素は `{lane, slug, name, shard}`。report-lanes.json の `shards` が n のテストスイートは、n 個の job に分ける。name は `<lane> (<i>/<n>)`、shard は `<i>/<n>` になる。
-# shard_lanes は、job を分けたテストスイートの `{lane, slug, shards}`。CI は、この一覧を読み、分けた job の結果を 1 つの artifact へまとめる。
+# CI の lanes job が、変更が届いたテストスイートの job の一覧を 4 行で出す。
+# 行は `lanes=<JSON>`・`count=<n>`・`skipped=<JSON>`・`lint=run|skip`。
+# lanes の要素は `{lane, slug, name, scenarios}`。name は job の名前に使用する値で、lane と同じにする。
 # 使い方: list-test-lanes.sh [--pr-main=<sha> --queue-base=<sha>] [--skip-target=<target>,...] <base> <head>
 # オプションは、位置引数の前後のどちらでも指定できる。
 # 2 つのオプションは組で使う（積モード）。lanes は、PR の変更のテストスイート（queue-base..head）と main の変更のテストスイート（pr-main..queue-base）の積。
@@ -76,7 +75,7 @@ changed_scenarios() {
 }
 
 run_nx() {
-    # nx の出力はログへ回し、stdout は 6 行の出力だけにする。
+    # nx の出力はログへ回し、stdout は 4 行の出力だけにする。
     if ! (cd "$repo_root" && env -u FORCE_COLOR -u NX_LEGACY_AFFECTED NO_COLOR=1 "$nx_bin" "$@") \
         > "$work/nx.log" 2>&1; then
         {
@@ -142,8 +141,8 @@ const readLanes = (file, changedFile) => {
     }
     return found;
 };
-const prLanes = readLanes(process.argv[2], process.argv[7]);
-const mainLanes = process.argv[3] ? readLanes(process.argv[3], process.argv[8]) : null;
+const prLanes = readLanes(process.argv[2], process.argv[6]);
+const mainLanes = process.argv[3] ? readLanes(process.argv[3], process.argv[7]) : null;
 const selected = (pr) => {
     if (!mainLanes) return pr.scenarios;
     const main = mainLanes.get(pr.lane);
@@ -161,15 +160,7 @@ const dropped = kept.filter((x) => !out.includes(x)).map((x) => x.lane);
 if (dropped.length > 0) console.error(`${process.argv[5]}: ${dropped.join(", ")}`);
 const byName = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 out.sort((a, b) => byName(a.lane, b.lane));
-const shards = new Map(JSON.parse(fs.readFileSync(process.argv[6], "utf8"))
-    .filter((x) => x.shards !== undefined)
-    .map((x) => [`${x.project}:${x.target}`, x.shards]));
-const shardLanes = out.filter((x) => shards.has(x.lane)).map(({ lane, slug }) => ({ lane, slug, shards: shards.get(lane) }));
-const jobs = out.flatMap(({ lane, slug, scenarios }) => {
-    const n = shards.get(lane);
-    if (n === undefined) return [{ lane, slug, name: lane, shard: "", scenarios }];
-    return Array.from({ length: n }, (_, i) => ({ lane, slug: `${slug}-${i + 1}of${n}`, name: `${lane} (${i + 1}/${n})`, shard: `${i + 1}/${n}`, scenarios }));
-});
+const jobs = out.map(({ lane, slug, scenarios }) => ({ lane, slug, name: lane, scenarios }));
 const bySlug = new Map();
 for (const { name, slug } of jobs) bySlug.set(slug, [...(bySlug.get(slug) || []), name]);
 for (const [slug, names] of bySlug) {
@@ -182,7 +173,6 @@ jobs.sort((a, b) => byName(a.name, b.name));
 const keptLanes = new Set(kept.map((x) => x.lane));
 const skipped = mainLanes ? [...prLanes.keys()].filter((x) => !keptLanes.has(x)).sort(byName) : [];
 process.stdout.write(`lanes=${JSON.stringify(jobs)}\ncount=${jobs.length}\nskipped=${JSON.stringify(skipped)}\n`);
-process.stdout.write(`shard_lanes=${JSON.stringify(shardLanes)}\nshard_count=${shardLanes.length}\n`);
 if (mainLanes) {
     process.stdout.write(`pr=${[...prLanes.keys()].join(",")}\nmain=${[...mainLanes.keys()].join(",")}\nproduct=${out.map((x) => x.lane).join(",")}\n`);
 }
@@ -190,9 +180,7 @@ if (mainLanes) {
 # slug の重なりは JS 内で数えて止める。upload-artifact の名前が重なると後の job が 409 で落ちる。
 main_file=""
 [ "$stack" = true ] && main_file="$graph_main"
-# PECOT_REPORT_LANES_FILE があれば、report-lanes.json の代わりにそのファイルを読む（テスト用）。
-report_lanes="${PECOT_REPORT_LANES_FILE:-$(dirname "${BASH_SOURCE[0]}")/../src/test_report/report-lanes.json}"
-if ! result=$(node -e "$js" "$lane_names" "$graph_pr" "$main_file" "$skip_targets" "--skip-target で外したテストスイート" "$report_lanes" "$changed_pr" "$changed_main" 2> "$work/node.err"); then
+if ! result=$(node -e "$js" "$lane_names" "$graph_pr" "$main_file" "$skip_targets" "--skip-target で外したテストスイート" "$changed_pr" "$changed_main" 2> "$work/node.err"); then
     {
         echo "ERROR: nx の task graph からテストスイートを読めませんでした。"
         sed 's/^/       /' "$work/node.err"
@@ -206,5 +194,5 @@ if [ "$stack" = true ]; then
     show main "main の変更のテストスイート"
     show product 積
 fi
-printf '%s\n' "$result" | grep -E '^(lanes|count|skipped|shard_lanes|shard_count)='
+printf '%s\n' "$result" | grep -E '^(lanes|count|skipped)='
 printf 'lint=%s\n' "$lint"

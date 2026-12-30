@@ -235,7 +235,7 @@ entries:
     behaviors: []
   PW-PR-ATTACHMENT-CREATE:
     arguments:
-      pr_ref: '画像を添付する PR です。URL・`owner/repo#N`・番号のどれかを渡します。'
+      pr_ref: '画像を添付する PR です。`owner/repo/N`・番号だけの短い形 `N`・PR の URL のどれかを指定します。'
       files: '添付する画像のパスです。絶対パスか、対象の Git リポジトリからの相対パスを渡します。PR の本文は、それぞれの画像を `./<ファイル名>` で参照します。'
     constraints: []
     stdin: none
@@ -288,10 +288,11 @@ entries:
     idempotent: false
     examples:
       - arguments:
-          pr_ref: acme/app#7
+          pr_ref: acme/app/7
           files: [.playwright-mcp/shot.png]
         note: '`shot.png` を PR 7 の本文に添付します。'
-    default_notes: {}
+    default_notes:
+      pr_ref: '短い形の `N` は、引数 `repo` の値で補います。その値が無ければ、今のディレクトリの git remote で補います。'
     behaviors:
       - id: PW-PR-ATTACHMENT-CREATE-01
         pattern: unwanted
@@ -505,7 +506,7 @@ entries:
     behaviors: []
   PW-PR-WAIT:
     arguments:
-      pr_ref: '待つ PR です。URL・`owner/repo#N`・番号のどれかを渡します。'
+      pr_ref: '待つ PR です。`owner/repo/N`・番号だけの短い形 `N`・PR の URL のどれかを指定します。'
       mode: '`ci` は、head の commit のチェックが終わるまで待ちます。`merge` は、PR がマージされるか閉じられるまで待ちます。どちらも、base とのコンフリクト・merge queue からの外れ・チェックの失敗でも終わります。'
       interval_seconds: '読み直す間隔の秒数です。'
       limit_seconds: '`outcome` を `TIMEOUT` にするまでの秒数です。'
@@ -553,10 +554,11 @@ entries:
           mode: ci
         note: 'PR 7 の CI が終わるまで待ちます。'
       - arguments:
-          pr_ref: acme/app#7
+          pr_ref: acme/app/7
           mode: merge
         note: 'PR 7 がマージされるか閉じられるまで待ちます。'
     default_notes:
+      pr_ref: '短い形の `N` は、引数 `repo` の値で補います。その値が無ければ、今のディレクトリの git remote で補います。'
       interval_seconds: '60 です。'
       limit_seconds: 'クライアントが MCP の tasks に対応していれば 1500（25 分）、対応していなければ 840（14 分）です。'
     behaviors:
