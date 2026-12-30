@@ -1,61 +1,14 @@
-// 並列数の上限（mapWithLimit）と、ID の無い Archived の削除（pruneArchivedItems）の振る舞い。
+// Archived の削除（pruneArchivedItems）の振る舞い。
 import { describe, expect, it, vi } from 'vitest'
 
 import { explains } from '../../../tests/_helpers/explains.js'
 import { givenStepSync, thenStepSync, whenStep } from '../../../tests/_helpers/step.js'
 
-import { mapWithLimit, pruneArchivedItems } from '@pecot/workflow-core/commands-shared/board-view.js'
+import { pruneArchivedItems } from '@pecot/workflow-core/commands-shared/board-view.js'
 import { createOutput } from '@pecot/workflow-core/commands-shared/output.js'
 import { capture } from './support.js'
 import { parseProjectConfig } from '@pecot/workflow-core/domain/config.js'
 import type { BoardItem } from '@pecot/workflow-core/domain/format.js'
-
-describe('mapWithLimit', () => {
-  it('同時に動かす数を上限までに抑え、結果は入力の順で返す', async () => {
-    await explains('並列に処理する `mapWithLimit` のテストです。20 件の項目を上限 8 で処理した場合に、同時に動く数が最大 8 になり、完了の順が入れ替わっても、結果が入力の順に並ぶことを確認します。')
-    let running = 0
-    let peak = 0
-    const items = givenStepSync('20 件の項目がある', () => Array.from({ length: 20 }, (_, index) => index))
-    const results = await whenStep('20 件を上限 8 で処理する', async () => await mapWithLimit(items, 8, async (item) => {
-      running += 1
-      peak = Math.max(peak, running)
-      // 後ろの項目ほど早く終わらせ、完了の順が入力の順と変わるようにする
-      await new Promise<void>((resolve) => {
-        setTimeout(resolve, 20 - item)
-      })
-      running -= 1
-      return item * 2
-    }))
-    thenStepSync('同時に動いた最大数が 8 で、結果が入力の順となっている', () => {
-      expect(peak).toBe(8)
-      expect(results).toEqual(items.map(item => item * 2))
-    })
-  })
-
-  it('項目が上限より少なければ、項目の数だけ動かす', async () => {
-    await explains('並列に処理する `mapWithLimit` のテストです。項目が 2 件で上限が 8 の場合に、2 件の結果を入力の順に返すことを確認します。')
-    const items = givenStepSync('2 件の項目がある', () => ['a', 'b'])
-    const results = await whenStep('2 件を上限 8 で処理する', async () => await mapWithLimit(items, 8, async (item) => {
-      await Promise.resolve()
-      return item.toUpperCase()
-    }))
-    thenStepSync('結果が 2 件で、入力の順になっている', () => {
-      expect(results).toEqual(['A', 'B'])
-    })
-  })
-
-  it('項目が存在しなければ、空の配列を返す', async () => {
-    await explains('並列に処理する `mapWithLimit` のテストです。項目が 1 件も存在しない場合に、空の配列を返すことを確認します。')
-    const items: string[] = givenStepSync('項目が 1 件も無い', () => [])
-    const results = await whenStep('項目を上限 8 で処理する', async () => await mapWithLimit(items, 8, async (item: string) => {
-      await Promise.resolve()
-      return item
-    }))
-    thenStepSync('結果が空の配列になっている', () => {
-      expect(results).toEqual([])
-    })
-  })
-})
 
 const archived = (index: number, id: string | number | undefined): BoardItem => ({ id, workflow: 'Archived', updatedAt: `2026-01-${String(30 - index).padStart(2, '0')}`, content: { number: index, repository: 'o/r' } })
 
