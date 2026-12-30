@@ -16,7 +16,6 @@ import { DependenciesUnsupportedError, GitHubAPIError } from '../infra/github/er
 import type { GitHubClient } from '../infra/github/index.js'
 import { blockedByReadCount, createReadinessCache, judgeSnapshot, prerequisiteKeys, readIssueSnapshot } from './issue-readiness.js'
 import type { IssueReadiness, IssueSnapshot, JudgedIssue, ReadinessCache, UnreadableIssue } from './issue-readiness.js'
-import { mapWithLimit } from './board-view.js'
 import { hinted } from './command-hint.js'
 import type { HintedText } from './command-hint.js'
 import { boardFieldsHint } from './project-sync.js'
@@ -24,11 +23,6 @@ import { applyBoardMove, planBoardMove } from './issue-board.js'
 import type { BoardMoveLine } from './issue-board.js'
 import type { FieldHintState } from './field-write-failure.js'
 import type { Output } from './output.js'
-
-/**
-前提の読み取りを並列に行う数の上限
-*/
-const READ_MAX_WORKERS = 8
 
 /**
 board sync と pr create が判定し直す列
@@ -91,24 +85,19 @@ function toTarget(item: BoardItem, columns: ReadonlySet<string>): BoardTarget | 
 Issue の依存関係に対応しない GHES では undefined を返す。warning は呼ぶ側が出す
 */
 export async function judgeBoard(client: GitHubClient, config: ProjectConfig, items: readonly BoardItem[], progress: ReadonlyMap<string, BoardProgress>, options: JudgeBoardOptions): Promise<readonly JudgedTarget[] | undefined> {
-  type Snapshot = IssueSnapshot | UnreadableIssue
   const targets = items.flatMap(item => toTarget(item, options.columns) ?? [])
-  const state = { isUnsupported: false }
-  const reads = await mapWithLimit(targets, READ_MAX_WORKERS, async (target): Promise<{ target: BoardTarget, snapshot: Snapshot } | undefined> => {
-    if (state.isUnsupported) return undefined
+  const pairs: { readonly target: BoardTarget, readonly snapshot: IssueSnapshot | UnreadableIssue }[] = []
+  for (const target of targets) {
     const known = progress.get(target.key)
-    if (options.withoutRead(target, known) === 'skip') return undefined
+    if (options.withoutRead(target, known) === 'skip') continue
     try {
-      return { target, snapshot: await readIssueSnapshot(client, config, target.ref, blockedByReadCount(known?.blockedBy)) }
+      pairs.push({ target, snapshot: await readIssueSnapshot(client, config, target.ref, blockedByReadCount(known?.blockedBy)) })
     }
     catch (error: unknown) {
-      if (!(error instanceof DependenciesUnsupportedError)) throw error
-      state.isUnsupported = true
-      return undefined
+      if (error instanceof DependenciesUnsupportedError) return undefined
+      throw error
     }
-  })
-  if (state.isUnsupported) return undefined
-  const pairs = reads.flatMap(read => read ?? [])
+  }
 
   const edges = new Map<string, readonly string[]>()
   for (const { target, snapshot } of pairs) {
@@ -116,16 +105,22 @@ export async function judgeBoard(client: GitHubClient, config: ProjectConfig, it
   }
 
   const cache = options.cache ?? createReadinessCache()
-  return await mapWithLimit(pairs, READ_MAX_WORKERS, async ({ target, snapshot }): Promise<JudgedTarget> => {
-    if (snapshot.kind === 'unreadable') return { target, result: snapshot }
+  const judged: JudgedTarget[] = []
+  for (const { target, snapshot } of pairs) {
+    if (snapshot.kind === 'unreadable') {
+      judged.push({ target, result: snapshot })
+      continue
+    }
     try {
-      return { target, result: await judgeSnapshot(client, snapshot, cache, cycleThrough(issueReferenceKey(target.ref), edges)) }
+      const cycle = cycleThrough(issueReferenceKey(target.ref), edges)
+      judged.push({ target, result: await judgeSnapshot(client, snapshot, cache, cycle) })
     }
     catch (error: unknown) {
-      if (error instanceof GitHubAPIError) return { target, result: { kind: 'unreadable', reason: error.message } }
-      throw error
+      if (!(error instanceof GitHubAPIError)) throw error
+      judged.push({ target, result: { kind: 'unreadable', reason: error.message } })
     }
-  })
+  }
+  return judged
 }
 
 /**

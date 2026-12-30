@@ -67,21 +67,6 @@ export async function pruneArchivedItems(out: Readonly<Output>, client: Readonly
   return { deleted, failed }
 }
 
-/**
-items を最大 limit 件ずつ並列に処理し、結果を items の順で返す。1 件でも投げたら、その例外で止まる
-*/
-export async function mapWithLimit<Item, Result>(items: readonly Item[], limit: number, task: (item: Item) => Promise<Result>): Promise<readonly Result[]> {
-  const results: Result[] = []
-  // 全ての worker が同じ iterator から次の項目を取る
-  const pending = items.entries()
-  const worker = async (): Promise<void> => {
-    // eslint-disable-next-line security/detect-object-injection -- index は entries() の添字
-    for (const [index, item] of pending) results[index] = await task(item)
-  }
-  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker))
-  return results
-}
-
 export interface BoardRead {
   readonly allItems: readonly BoardItem[]
   /**

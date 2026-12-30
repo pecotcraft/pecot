@@ -412,6 +412,10 @@ export interface GitHubClientOptions {
   */
   readonly retriesTransientFailures?: boolean | undefined
   /**
+  true なら、前の変更の要求の完了から 1 秒が経過するまで、次の変更の要求を送信しない。要求を 1 件ずつ送信する呼び出し側だけが指定する。既定は false
+  */
+  readonly pausesBetweenMutations?: boolean | undefined
+  /**
   gh auth token の時間切れ（ミリ秒）。既定は 10000
   */
   readonly ghTimeoutMilliseconds?: number | undefined
@@ -426,6 +430,9 @@ const DEFAULT_TIMEOUT_MILLISECONDS = 30_000
 const MAX_RETRIES = 3
 const PERMANENT_STATUSES: ReadonlySet<number> = new Set([400, 401, 403, 404, 410, 422, 451])
 const TRANSIENT_GRAPHQL_MESSAGE = 'Something went wrong while executing your query'
+
+// GitHub の公式の文書の推奨値（Rate limits and query limits for the GraphQL API）
+const MUTATION_INTERVAL_MILLISECONDS = 1000
 
 function retryDelayMilliseconds(retryCount: number): number {
   return (retryCount + 1) ** 2 * 1000
@@ -470,6 +477,8 @@ export class GitHubClientBase {
   private ghToken: Promise<void> | undefined
   private readonly bearer: boolean
   private readonly retriesTransientFailures: boolean
+  private readonly pausesBetweenMutations: boolean
+  private lastMutationAt: number | undefined
   readonly host: string
   token: string
   readonly timeoutMilliseconds: number
@@ -482,6 +491,7 @@ export class GitHubClientBase {
     this.host = options.host ?? 'github.com'
     this.bearer = options.bearer ?? false
     this.retriesTransientFailures = options.retriesTransientFailures ?? false
+    this.pausesBetweenMutations = options.pausesBetweenMutations ?? false
     this.ghTimeoutMilliseconds = options.ghTimeoutMilliseconds ?? DEFAULT_GH_TIMEOUT_MILLISECONDS
     this.signal = options.signal
     // gh auth token は子プロセスを待つので、構築では読まず ensureToken に回す。空はまだ読んでいない印
@@ -583,7 +593,24 @@ or authenticate with the GitHub CLI:
     return true
   }
 
-  private async send(method: HttpMethod, url: string, headers: Readonly<Record<string, string>>, body: string | undefined): Promise<RestResponse> {
+  private async send(method: HttpMethod, url: string, headers: Readonly<Record<string, string>>, body: string | undefined, isMutation: boolean): Promise<RestResponse> {
+    if (!isMutation || !this.pausesBetweenMutations) return await this.sendWithRetries(method, url, headers, body)
+    await this.waitForMutationInterval()
+    try {
+      return await this.sendWithRetries(method, url, headers, body)
+    }
+    finally {
+      this.lastMutationAt = performance.now()
+    }
+  }
+
+  private async waitForMutationInterval(): Promise<void> {
+    if (this.lastMutationAt === undefined) return
+    const remaining = Math.ceil(this.lastMutationAt + MUTATION_INTERVAL_MILLISECONDS - performance.now())
+    if (remaining > 0) await delay(remaining)
+  }
+
+  private async sendWithRetries(method: HttpMethod, url: string, headers: Readonly<Record<string, string>>, body: string | undefined): Promise<RestResponse> {
     const retries = this.retriesTransientFailures ? MAX_RETRIES : 0
     for (let retryCount = 0; retryCount < retries; retryCount += 1) {
       try {
@@ -634,14 +661,14 @@ or authenticate with the GitHub CLI:
     const { json } = options
     const base = this.requestHeaders(options.apiVersion)
     const headers = json === undefined ? base : { ...base, 'Content-Type': 'application/json' }
-    return this.send(method, url, headers, json === undefined ? undefined : JSON.stringify(json))
+    return this.send(method, url, headers, json === undefined ? undefined : JSON.stringify(json), method !== 'GET')
   }
 
   // gql の HTTPXTransport.execute と同じ 4 つの失敗の文を作る。成功したら data と、許した errors
   private async sendGraphql(query: string, variables: Readonly<Record<string, JsonValue>>, isTolerated?: PathPredicate): Promise<GraphqlOutcome> {
     let response: RestResponse
     try {
-      response = await this.send('POST', this.graphqlUrl, { ...this.requestHeaders(), 'Content-Type': 'application/json' }, JSON.stringify({ query, variables }))
+      response = await this.send('POST', this.graphqlUrl, { ...this.requestHeaders(), 'Content-Type': 'application/json' }, JSON.stringify({ query, variables }), /^\s*mutation\b/u.test(query))
     }
     catch (error: unknown) {
       this.throwIfCancelled()

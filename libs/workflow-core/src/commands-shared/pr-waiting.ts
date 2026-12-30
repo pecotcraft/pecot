@@ -15,7 +15,6 @@ import { DependenciesUnsupportedError, GitHubNotFoundError } from '../infra/gith
 import type { GitHubClient } from '../infra/github/index.js'
 import { applyJudgedMoves, judgeBoard, SYNCED_COLUMNS } from './board-judgment.js'
 import type { BoardContext, JudgedTarget } from './board-judgment.js'
-import { mapWithLimit } from './board-view.js'
 import { apiFailureMessage } from './github-client.js'
 import type { BoardMoveLine } from './issue-board.js'
 import type { FieldHintState } from './field-write-failure.js'
@@ -23,7 +22,6 @@ import type { JudgedIssue, ReadinessCache } from './issue-readiness.js'
 
 // GitHub は書いた直後の読み取りの一致を保証しない。読み直す前に、反映を待つ時間
 const RECHECK_DELAY_MILLISECONDS = 1500
-const READ_MAX_WORKERS = 8
 
 /**
 待つ Issue の判定に、呼ぶ側の変化（作った PR・閉じた Issue）が出ているかの確かめ方
@@ -128,8 +126,12 @@ async function readBoardItems(waiting: Readonly<Waiting>, issues: readonly Block
   const { client, config } = waiting.context
   const field = workflowFieldId(config)
   const open = issues.filter(issue => issue.state === 'OPEN')
-  const items = await mapWithLimit(open, READ_MAX_WORKERS, async ({ repository, number }) => await client.getIssueBoardItem(config.project.id, repository.owner, repository.repository, number, field))
-  return items.flatMap(item => item ?? [])
+  const items: BoardItem[] = []
+  for (const { repository, number } of open) {
+    const item = await client.getIssueBoardItem(config.project.id, repository.owner, repository.repository, number, field)
+    if (item !== undefined) items.push(item)
+  }
+  return items
 }
 
 async function moveWaiting(waiting: Readonly<Waiting>, issues: readonly BlockedByReference[], moves: BoardMoveLine[]): Promise<readonly JudgedTarget[]> {
@@ -139,7 +141,8 @@ async function moveWaiting(waiting: Readonly<Waiting>, issues: readonly BlockedB
   const judged = await judgeConfirmed(waiting, items)
   if (judged === undefined) return []
   const { assume } = options.check
-  const confirmed = assume === undefined ? judged.confirmed : await Promise.all(judged.confirmed.map(async target => await assume(target)))
+  const confirmed: JudgedTarget[] = []
+  for (const target of judged.confirmed) confirmed.push(assume === undefined ? target : await assume(target))
   await applyJudgedMoves(context, confirmed, options.isDryRun, moves, options.fieldHint)
   for (const { target } of judged.unconfirmed) context.out.warning(options.check.unconfirmed(displayReference(target.ref, context.home)))
   return confirmed

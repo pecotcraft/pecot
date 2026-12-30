@@ -4,6 +4,7 @@
 // この組み立ては、Python の PECOT_GITHUB_API_URL の処理と同じにする。
 import type { IncomingMessage, Server, ServerResponse } from 'node:http'
 import { createServer } from 'node:http'
+import { setTimeout as delay } from 'node:timers/promises'
 
 import { compareStrings } from '../../../src/domain/python-format.js'
 import { step } from '../step.js'
@@ -84,6 +85,14 @@ export type RecordedRequest
     readonly auth: string
   }
 
+/**
+要求を受けた時刻と、応答した時刻（performance.now のミリ秒）。まだ応答していなければ respondedAt は undefined
+*/
+export interface RequestTiming {
+  readonly receivedAt: number
+  readonly respondedAt: number | undefined
+}
+
 export interface FakeGithub {
   readonly url: string
   /**
@@ -94,6 +103,10 @@ export interface FakeGithub {
   受けた要求の Authorization ヘッダのトークン。requests() と同じ順で、ヘッダの無い要求は空文字列
   */
   readonly tokens: () => readonly string[]
+  /**
+  受けた要求の時刻。requests() と同じ順
+  */
+  readonly timings: () => readonly RequestTiming[]
   /**
   誤りの一覧: 表に無い operation、どの応答にも当たらない要求
   */
@@ -208,6 +221,10 @@ export interface StartOptions {
   server を listen し、得たポートを返す。既定は OS が空きポートを選ぶ。テストが関数のテストダブルを差し込む
   */
   readonly listen?: (server: Server) => Promise<number>
+  /**
+  要求を受けてから応答するまで待つ時間（ミリ秒）。既定は待たない。要求が並列に送信されたことを確認するテストが使う
+  */
+  readonly responseDelayMilliseconds?: number
 }
 
 // テストの共通の操作なので、関数の中に step を持つ（.claude/rules/test-steps.md の「step」）。
@@ -219,6 +236,7 @@ async function launchFakeGithub(rules: readonly ResponseRule[], options: StartOp
   const states: RuleState[] = rules.map((rule, index) => ({ rule, number: index + 1, used: 0 }))
   const recorded: RecordedRequest[] = []
   const tokens: string[] = []
+  const timings: { readonly receivedAt: number, respondedAt: number | undefined }[] = []
   const problems: string[] = []
 
   let baseUrl = ''
@@ -266,6 +284,13 @@ async function launchFakeGithub(rules: readonly ResponseRule[], options: StartOp
       const text = await readBody(request)
       const method = (request.method ?? 'GET').toUpperCase()
       const url = new URL(request.url ?? '/', 'http://127.0.0.1')
+      const timing: typeof timings[number] = { receivedAt: performance.now(), respondedAt: undefined }
+      timings.push(timing)
+      const answer = async (spec: ResponseSpec): Promise<void> => {
+        if (options.responseDelayMilliseconds !== undefined) await delay(options.responseDelayMilliseconds)
+        timing.respondedAt = performance.now()
+        respond(response, spec)
+      }
       const [auth = '', token = ''] = (request.headers.authorization ?? '').split(' ', 2)
       tokens.push(token)
       const body = parseJson(text)
@@ -282,7 +307,7 @@ async function launchFakeGithub(rules: readonly ResponseRule[], options: StartOp
         if (operation === undefined) {
           problems.push(`対応表に無い GraphQL の operation を受けました: ${String(graphqlQuery)}`)
           recorded.push({ type: 'graphql', operation: '(unknown)', variables, auth })
-          respond(response, { status: 500, body: { message: '対応表に無い operation' } })
+          await answer({ status: 500, body: { message: '対応表に無い operation' } })
           return
         }
         recorded.push({ type: 'graphql', operation, variables, auth })
@@ -296,10 +321,10 @@ async function launchFakeGithub(rules: readonly ResponseRule[], options: StartOp
       if (spec === undefined) {
         const label = isGraphql ? `GraphQL ${String(operation)}` : `${method} ${url.pathname}`
         problems.push(`どの応答にも当たらない要求を受けました: ${label}`)
-        respond(response, { status: 500, body: { message: 'どの応答にも当たらない要求' } })
+        await answer({ status: 500, body: { message: 'どの応答にも当たらない要求' } })
         return
       }
-      respond(response, spec)
+      await answer(spec)
     })().catch((error: unknown) => {
       problems.push(`サーバのテストダブルの内部エラー: ${String(error)}`)
       if (response.headersSent) response.end()
@@ -314,6 +339,7 @@ async function launchFakeGithub(rules: readonly ResponseRule[], options: StartOp
     url: baseUrl,
     requests: () => recorded,
     tokens: () => tokens,
+    timings: () => timings,
     problems: () => problems,
     unused: () => states.filter(({ rule, used }) => used < rule.times).map(state => describeRule(state)),
     close: () => new Promise<void>((resolve) => {
