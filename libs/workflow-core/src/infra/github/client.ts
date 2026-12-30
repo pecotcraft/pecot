@@ -7,6 +7,7 @@
 // - 失敗の文は httpx と gql の文言を写す。
 
 import path from 'node:path'
+import { setTimeout as delay } from 'node:timers/promises'
 
 import { isJsonObject, parseJsonText } from '../../domain/json.js'
 import type { JsonObject } from '../../domain/json.js'
@@ -407,6 +408,10 @@ export interface GitHubClientOptions {
   */
   readonly timeoutMilliseconds?: number | undefined
   /**
+  true なら、GitHub の一時的なエラーか接続の失敗で失敗した要求を、最大 3 回再送する。既定は false
+  */
+  readonly retriesTransientFailures?: boolean | undefined
+  /**
   gh auth token の時間切れ（ミリ秒）。既定は 10000
   */
   readonly ghTimeoutMilliseconds?: number | undefined
@@ -417,6 +422,36 @@ export interface GitHubClientOptions {
 }
 
 const DEFAULT_TIMEOUT_MILLISECONDS = 30_000
+// 再送の回数・間隔・対象は @octokit/plugin-retry 8.1.1 の既定に合わせる
+const MAX_RETRIES = 3
+const PERMANENT_STATUSES: ReadonlySet<number> = new Set([400, 401, 403, 404, 410, 422, 451])
+const TRANSIENT_GRAPHQL_MESSAGE = 'Something went wrong while executing your query'
+
+function retryDelayMilliseconds(retryCount: number): number {
+  return (retryCount + 1) ** 2 * 1000
+}
+
+function firstGraphqlError(response: RestResponse): JsonObject | undefined {
+  try {
+    const result = response.json()
+    const errors = isJsonObject(result) ? result['errors'] : undefined
+    const first = isJsonArray(errors) ? errors.at(0) : undefined
+    return isJsonObject(first) ? first : undefined
+  }
+  catch {
+    return undefined
+  }
+}
+
+// レート制限は、GitHub の指定した時刻まで再送してはならないので、対象にしない
+function isTransientFailure(response: RestResponse, isGraphql: boolean): boolean {
+  const { statusCode, text } = response
+  const error = isGraphql ? firstGraphqlError(response) : undefined
+  const { type, message } = error ?? {}
+  if (isRateLimited({ statusCode, errorType: typeof type === 'string' ? type : undefined, text: response.isSuccess ? '' : text })) return false
+  if (statusCode >= 400 && !PERMANENT_STATUSES.has(statusCode)) return true
+  return typeof message === 'string' && message.includes(TRANSIENT_GRAPHQL_MESSAGE)
+}
 // gh auth token は手元の資格情報を読むだけで、ネットワークを使わない。
 // OS のキーチェーンの解錠待ちを見込んで 10 秒にする。それ以上かかるなら、無応答として認証エラーに倒す
 const DEFAULT_GH_TIMEOUT_MILLISECONDS = 10_000
@@ -434,6 +469,7 @@ export class GitHubClientBase {
   private readonly signal: Readonly<AbortSignal> | undefined
   private ghToken: Promise<void> | undefined
   private readonly bearer: boolean
+  private readonly retriesTransientFailures: boolean
   readonly host: string
   token: string
   readonly timeoutMilliseconds: number
@@ -445,6 +481,7 @@ export class GitHubClientBase {
     this.diagnostics = options.diagnostics
     this.host = options.host ?? 'github.com'
     this.bearer = options.bearer ?? false
+    this.retriesTransientFailures = options.retriesTransientFailures ?? false
     this.ghTimeoutMilliseconds = options.ghTimeoutMilliseconds ?? DEFAULT_GH_TIMEOUT_MILLISECONDS
     this.signal = options.signal
     // gh auth token は子プロセスを待つので、構築では読まず ensureToken に回す。空はまだ読んでいない印
@@ -547,6 +584,21 @@ or authenticate with the GitHub CLI:
   }
 
   private async send(method: HttpMethod, url: string, headers: Readonly<Record<string, string>>, body: string | undefined): Promise<RestResponse> {
+    const retries = this.retriesTransientFailures ? MAX_RETRIES : 0
+    for (let retryCount = 0; retryCount < retries; retryCount += 1) {
+      try {
+        const response = await this.sendOnce(method, url, headers, body)
+        if (!isTransientFailure(response, url === this.graphqlUrl)) return response
+      }
+      catch (error: unknown) {
+        if (!(error instanceof TransportFailure)) throw error
+      }
+      await delay(retryDelayMilliseconds(retryCount))
+    }
+    return this.sendOnce(method, url, headers, body)
+  }
+
+  private async sendOnce(method: HttpMethod, url: string, headers: Readonly<Record<string, string>>, body: string | undefined): Promise<RestResponse> {
     try {
       const response = await fetch(url, {
         method,

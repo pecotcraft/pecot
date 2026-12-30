@@ -5,6 +5,10 @@ import type { ProjectConfig } from '../domain/config.js'
 import { fieldNameById, fieldNamesWithValues, readBoardProgress, transformItems } from '../domain/format.js'
 import type { BoardItem, BoardProgress } from '../domain/format.js'
 import { compareStrings } from '../domain/python-format.js'
+import { displayReference } from '../domain/readiness.js'
+import { createIssueReference } from '../domain/reference-parser.js'
+import { createRepositoryReference, splitOwnerRepository } from '../domain/repository-resolver.js'
+import type { RepositoryReference } from '../domain/repository-resolver.js'
 import { GitHubAPIError } from '../infra/github/errors.js'
 import type { GitHubClient } from '../infra/github/index.js'
 import { isLegacyWorkflowFieldName } from '../domain/migration.js'
@@ -24,30 +28,42 @@ function updatedAtOf(item: Readonly<BoardItem>): string {
   return typeof item.updatedAt === 'string' ? item.updatedAt : ''
 }
 
+// カードの Issue か PR の表記。番号の無いカード（draft など）は題にする
+function cardName({ content, title }: BoardItem, home: RepositoryReference | undefined): string {
+  const split = splitOwnerRepository(content.repository ?? '')
+  if (split !== undefined && typeof content.number === 'number') return displayReference(createIssueReference(createRepositoryReference(split.owner, split.repository), content.number), home)
+  return typeof title === 'string' ? title : 'an untitled item'
+}
+
 /**
 Archived のアイテムを updatedAt の新しい順に並べ、最新の 20 件を残して、残りをボードから消す。
-消せなかった件数を warning の行に出す。消した件数と、消せなかった件数を返す
+消せなかったカードを 1 件ごとに warning の行に出し、消した件数と、消せなかった件数を返す。既に無いカードは、どちらにも数えない
 */
-export async function pruneArchivedItems(out: Readonly<Output>, client: Readonly<Pick<GitHubClient, 'deleteProjectItem'>>, config: ProjectConfig, allItems: readonly BoardItem[]): Promise<{ readonly deleted: number, readonly failed: number }> {
+export async function pruneArchivedItems(out: Readonly<Output>, client: Readonly<Pick<GitHubClient, 'deleteProjectItem'>>, config: ProjectConfig, allItems: readonly BoardItem[], home?: RepositoryReference): Promise<{ readonly deleted: number, readonly failed: number }> {
   const archived = allItems.filter(item => item.workflow === 'Archived').toSorted((first, second) => compareStrings(updatedAtOf(second), updatedAtOf(first)))
   if (archived.length <= ARCHIVED_KEEP) return { deleted: 0, failed: 0 }
   const targets = archived.slice(ARCHIVED_KEEP)
   let deleted = 0
+  let failed = 0
+  const fail = (item: BoardItem, reason: string): void => {
+    failed += 1
+    out.warning(`could not delete the card of ${cardName(item, home)}: ${reason}`)
+  }
   for (const item of targets) {
-    // ID が文字列でないアイテムは、API を呼ばず、失敗として数える
-    if (typeof item.id !== 'string') continue
+    if (typeof item.id !== 'string') {
+      fail(item, 'the item has no ID')
+      continue
+    }
     try {
       await client.deleteProjectItem(config.project.id, item.id)
       deleted += 1
     }
     catch (error: unknown) {
-      // 削除の失敗は数えて続ける
       if (!(error instanceof GitHubAPIError)) throw error
+      if (error.errorType !== 'NOT_FOUND') fail(item, error.message)
     }
   }
   if (deleted > 0) out.done({ verb: 'delete', target: `${String(deleted)} archived items`, aside: true })
-  const failed = targets.length - deleted
-  if (failed > 0) out.warning(`failed to delete ${String(failed)} archived items`)
   return { deleted, failed }
 }
 
