@@ -106,7 +106,8 @@ fi
 echo "==> gh release view $TAG -R $GH_REPO"
 if ! RELEASE_ERR="$(gh release view "$TAG" -R "$GH_REPO" 2>&1 > /dev/null)"; then
     echo "ERROR: Release $TAG を確認できません: $RELEASE_ERR" >&2
-    echo "       Release が無いときは、Release を作ってから pnpm exec nx release publish を再実行してください。" >&2
+    echo "       Release が無いときは、Release を作成した後に、次を実行してください。Release があるときは、上のエラーの原因を修正した後に、次を実行してください。" >&2
+    echo "       gh workflow run attach-mcp-tgz.yml -f tag=$TAG --ref main -R $GH_REPO" >&2
     exit 1
 fi
 echo "==> gh release upload $TAG $TGZ_NAME --clobber -R $GH_REPO"

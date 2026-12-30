@@ -227,8 +227,12 @@ mcp_publish_bundle_dependencies() {
     if [ "$AUDIT_SKIPPED" = false ]; then
         if [ "$dist_fp" != "$RECORD_FP" ]; then
             echo "ERROR: 監査した依存ツリーと配布ツリーが一致しません（監査 $RECORD_FP / 配布 $dist_fp）。" >&2
-            echo "       release commit 上で audit-mcp-dist.sh を再実行して記録を作り直し、" >&2
-            echo "       pnpm exec nx release publish を再実行してください。" >&2
+            if [ "$DRY_RUN" = true ]; then
+                echo "       audit-mcp-dist.sh を再実行して、記録を作り直してください。" >&2
+            else
+                echo "       次を実行すると、脆弱性を確認し直して、tgz を Release に添付します。" >&2
+                echo "       gh workflow run attach-mcp-tgz.yml -f tag=$RELEASE_TAG --ref main -R $(node "$REPO_ROOT/libs/ci/bin/origin-slug.mjs" "$(git -C "$REPO_ROOT" remote get-url origin)")" >&2
+            fi
             exit 1
         fi
         echo "==> 監査記録と一致 (指紋 $dist_fp, 監査時 HEAD $RECORD_HEAD)"

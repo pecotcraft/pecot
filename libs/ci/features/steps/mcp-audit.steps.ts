@@ -142,7 +142,7 @@ function vulnerableFirst(world: World, severity: string): (names: readonly strin
 }
 
 // npm のテストダブルの audit の応答。脆弱性の確認が先に問い合わせる minimist の advisory を、いつも含める
-function respondAudit(world: World, response: Readonly<{ failure: string } | { advisories: Advisories }>): void {
+export function respondAudit(world: World, response: Readonly<{ failure: string } | { advisories: Advisories }>): void {
   const answered = 'failure' in response ? response : { advisories: { [CANARY_PACKAGE]: MINIMIST_CRITICAL, ...response.advisories } }
   writeJson(path.join(stateOf(world).npmDirectory, 'audit.json'), answered)
 }

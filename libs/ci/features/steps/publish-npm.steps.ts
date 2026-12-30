@@ -6,31 +6,22 @@ import path from 'node:path'
 
 import { Given, Then, When } from '@cucumber/cucumber'
 import type { World } from '@cucumber/cucumber'
-import { parse } from 'yaml'
 
 import { useAdvisoryRegistry } from './mcp-audit.steps.ts'
 import { failureLog, assetPath, createRepository, git, isRecord, PLUGINS, readJson, REPO_ROOT, resultOf, runShell, stateOf, writeJson } from './mcp-release-repository.ts'
+import { createRun, expand, finishRun, runWorkflowJob, setEvent } from './workflow-run.ts'
+import type { JobResult, Step, Values, WorkflowRun } from './workflow-run.ts'
+import { workflowJob } from './world.ts'
 
-const WORKFLOW = path.join(REPO_ROOT, '.github/workflows/publish-npm.yml')
+const WORKFLOW = 'publish-npm.yml'
 const CONTAINER_ROOT = '/workspaces/base/pecot'
 const ENVIRONMENT = 'npm-publish'
 const PACKAGES = ['@pecot/visual-mcp', '@pecot/tools-mcp', '@pecot/workflow-mcp']
 const NEXT_BEFORE = '1.2.3-dev.40'
 
-type Values = ReadonlyMap<string, string>
-
-interface JobResult {
-  readonly status: 'success' | 'failure'
-  readonly outputs: Values
-}
-
-interface RunState {
-  // GitHub が式に渡す値。キーは `github.ref`・`inputs.tag` などの式
-  context: Map<string, string>
+interface RunState extends WorkflowRun {
   // 実行の前の npm の dist-tag
   tagsBefore: string
-  output: string[]
-  failed: string[]
 }
 
 const runs = new WeakMap<World, RunState>()
@@ -38,7 +29,7 @@ const runs = new WeakMap<World, RunState>()
 function runOf(world: World): RunState {
   const existing = runs.get(world)
   if (existing !== undefined) return existing
-  const created: RunState = { context: new Map([['github.repository', 'pecotcraft/pecot'], ['github.event.repository.private', 'false'], ['github.token', 'token']]), tagsBefore: '', output: [], failed: [] }
+  const created: RunState = { ...createRun(), tagsBefore: '' }
   runs.set(world, created)
   return created
 }
@@ -63,52 +54,12 @@ function publishCalls(world: World): readonly string[] {
   return readFileSync(path.join(stateOf(world).npmDirectory, 'calls.log'), 'utf8').split('\n').filter(line => line !== '')
 }
 
-function jobOf(name: string): Readonly<Record<string, unknown>> {
-  const workflow: unknown = parse(readFileSync(WORKFLOW, 'utf8'))
-  assert.ok(isRecord(workflow) && isRecord(workflow['jobs']))
-  const job = new Map(Object.entries(workflow['jobs'])).get(name)
-  assert.ok(isRecord(job), name)
-  return job
-}
-
-// `${{ 式 }}` を、式の値に置き換える。値の無い式は、GitHub と同じく空の文字列にする
-function expand(text: string, values: Values): string {
-  return text.replaceAll(/\$\{\{([^}]+)\}\}/g, (_, expression: string) => values.get(expression.trim()) ?? '')
-}
-
-// step の `if` のうち、publish-npm.yml が使用する形だけを判定する
-function isEnabled(condition: unknown, values: Values): boolean {
-  if (condition === undefined) return true
-  assert.ok(typeof condition === 'string')
-  const expression = condition.replace(/^\$\{\{\s*/, '').replace(/\s*\}\}$/, '')
-  const compared = /^(\S+) == '([^']*)'$/.exec(expression)
-  if (compared !== null) return (values.get(compared[1] ?? '') ?? '') === compared[2]
-  if (/^[\w.-]+$/.test(expression)) return values.get(expression) === 'true'
-  throw new Error(`判定できない if: ${expression}`)
-}
-
-function environmentOf(source: unknown, values: Values): Record<string, string> {
-  return isRecord(source) ? Object.fromEntries(Object.entries(source).map(([name, value]) => [name, expand(String(value), values)])) : {}
-}
-
-function readAssignments(file: string): Record<string, string> {
-  if (!existsSync(file)) return {}
-  const lines = readFileSync(file, 'utf8').split('\n').filter(line => line.includes('='))
-  return Object.fromEntries(lines.map(line => [line.slice(0, line.indexOf('=')), line.slice(line.indexOf('=') + 1)]))
-}
-
 function artifactDirectory(world: World, name: string): string {
   return path.join(stateOf(world).root, 'artifacts', name)
 }
 
-async function runScript(world: World, script: string, cwd: string, environment: Readonly<Record<string, string>>): Promise<number> {
-  const done = await runShell(world, script, cwd, environment, ['-e'])
-  runOf(world).output.push(done.output)
-  return done.status
-}
-
 // `uses` の step のうち、npm パッケージを受け渡す step だけを、結果が同じ処理に置き換える
-async function runAction(world: World, step: Readonly<Record<string, unknown>>, cwd: string, values: Values, environment: Readonly<Record<string, string>>): Promise<number> {
+async function runAction(world: World, step: Step, cwd: string, values: Values, environment: Readonly<Record<string, string>>): Promise<number> {
   const inputs = isRecord(step['with']) ? step['with'] : {}
   if (step['name'] === 'Build dev package') {
     const command = String(inputs['runCmd']).split(CONTAINER_ROOT).join(cwd)
@@ -134,31 +85,8 @@ async function runAction(world: World, step: Readonly<Record<string, unknown>>, 
   return 0
 }
 
-// job の step を、ワークフローと同じ順に、同じ環境変数で実行する
 async function runJob(world: World, name: string, cwd: string, matrix: Readonly<Record<string, string>> = {}): Promise<JobResult> {
-  const job = jobOf(name)
-  const run = runOf(world)
-  const values = new Map([...run.context, ...Object.entries(matrix).map(([key, value]): [string, string] => [`matrix.${key}`, value])])
-  const files = path.join(stateOf(world).root, `job-${name}-${String(Date.now())}`)
-  mkdirSync(files, { recursive: true })
-  const jobEnvironment = { ...environmentOf(job['env'], values), GITHUB_ENV: path.join(files, 'env'), RUNNER_TEMP: files }
-  const steps = Array.isArray(job['steps']) ? job['steps'] : []
-  for (const [index, step] of steps.entries()) {
-    assert.ok(isRecord(step))
-    if (!isEnabled(step['if'], values)) continue
-    const outputFile = path.join(files, `output-${String(index)}`)
-    const environment = { ...jobEnvironment, ...readAssignments(jobEnvironment.GITHUB_ENV), ...environmentOf(step['env'], values), GITHUB_OUTPUT: outputFile }
-    const status = typeof step['run'] === 'string' ? await runScript(world, step['run'], cwd, environment) : await runAction(world, step, cwd, values, environment)
-    if (typeof step['id'] === 'string') {
-      const assigned = Object.entries(readAssignments(outputFile))
-      for (const [key, value] of assigned) values.set(`steps.${step['id']}.outputs.${key}`, value)
-    }
-    if (status !== 0) {
-      run.failed.push(`${name}: ${String(step['name'])}`)
-      return { status: 'failure', outputs: values }
-    }
-  }
-  return { status: 'success', outputs: values }
+  return runWorkflowJob(world, runOf(world), { workflow: WORKFLOW, name, cwd, matrix, runAction: async (...step) => runAction(world, ...step) })
 }
 
 // 開発版の 3 つの job を、matrix のプラグインごとに実行する。publish-dev は、build-dev が失敗したプラグインでも実行される
@@ -186,21 +114,12 @@ async function runDevelopmentJobs(world: World): Promise<void> {
 
 function setContext(world: World, input: string): void {
   const run = runOf(world)
-  const event: unknown = JSON.parse(input)
-  assert.ok(isRecord(event))
-  for (const [key, value] of Object.entries(event)) {
-    if (!isRecord(value)) run.context.set(`github.${key}`, String(value))
-  }
-  const inputs = isRecord(event['inputs']) ? event['inputs'] : {}
-  for (const [key, value] of Object.entries(inputs)) run.context.set(`inputs.${key}`, String(value))
+  setEvent(run, input)
   run.tagsBefore = JSON.stringify(PACKAGES.map(name => registryEntry(world, name).tags))
 }
 
 function finish(world: World): void {
-  const run = runOf(world)
-  const result = { status: run.failed.length === 0 ? 0 : 1, output: run.output.join('\n') }
-  stateOf(world).result = result
-  world.attach(`${result.output}\n失敗した step: ${run.failed.join(', ')}`, 'text/plain')
+  finishRun(world, runOf(world))
 }
 
 // バージョンと名前だけを持つ npm パッケージを作成する
@@ -343,7 +262,7 @@ Then(/^npm に、`([^`]+)` の ([\d.]+) が、dist-tag `latest` で公開され�
 // npm は、OIDC で認証した公開に、公開元の証明を自動で記録する。Environment は、GitHub が main とリリースのタグの実行だけに許可する
 Then(/^公開の job が、公開元の証明（provenance）を記録する OIDC の権限と、Environment `npm-publish` を指定している$/, function (this: World) {
   for (const name of ['publish', 'publish-dev']) {
-    const job = jobOf(name)
+    const job = workflowJob(WORKFLOW, name)
     assert.equal(job['environment'], ENVIRONMENT, name)
     assert.ok(isRecord(job['permissions']) && job['permissions']['id-token'] === 'write', name)
   }

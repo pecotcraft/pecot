@@ -153,6 +153,9 @@ export const REPO_ROOT = path.resolve(import.meta.dirname, '../../../..')
 const ORIGIN_SLUG = 'acme-labs/example-repo'
 const SLIDEV_ESLINT = 'plugins/pecot-visual/assets/slidev/scripts/eslint'
 
+// 脆弱性の確認が、確認の要否と、実行時にインストールするパッケージを決めるために読むファイル
+const AUDIT_SOURCES = ['nx.json', 'pnpm-workspace.yaml', 'libs/ci/src/audit-canary', 'libs/ci/src/audit-exceptions.json']
+
 interface Source {
   // git が追跡するファイルを写すパス
   readonly tracked: readonly string[]
@@ -170,7 +173,7 @@ const SOURCES: ReadonlyMap<string, Source> = new Map(Object.entries({
     tracked: ['plugins/pecot-tools'],
     built: ['plugins/pecot-tools/cli/dist'],
     build: 'pnpm exec nx run pecot-tools:build-cli',
-    published: [],
+    published: AUDIT_SOURCES,
     installFrom: 'plugins/pecot-tools/cli',
   },
   'pecot-workflow': {
@@ -192,11 +195,7 @@ const SOURCES: ReadonlyMap<string, Source> = new Map(Object.entries({
     published: [
       ...['cli/src/dev-install-lib.sh', 'cli/src/self-exec.mjs', 'assets', 'skills'].map(file => `plugins/pecot-visual/${file}`),
       ...['package.json', 'project.json', 'src/rules.ts'].map(file => `libs/text-rules/${file}`),
-      // 脆弱性の確認が、確認の要否と、実行時にインストールするパッケージを決めるために読むファイル
-      'nx.json',
-      'pnpm-workspace.yaml',
-      'libs/ci/src/audit-canary',
-      'libs/ci/src/audit-exceptions.json',
+      ...AUDIT_SOURCES,
     ],
     installFrom: 'plugins/pecot-visual/cli',
   },
@@ -418,7 +417,7 @@ export function createRepository(world: World, plugins: readonly Plugin[], versi
 }
 
 // nx と、pnpm-workspace.yaml を読む yaml の解決元。git のコミットに含めないように、コミットの後に置く
-function linkModules(repository: string): void {
+export function linkModules(repository: string): void {
   symlinkSync(path.join(REPO_ROOT, 'node_modules'), path.join(repository, 'node_modules'))
 }
 
@@ -508,7 +507,7 @@ export async function runPublish(world: CiWorld, plugin: Plugin, commandLine: st
   return runCommandLine(world, commandLine, publishEnvironment(world, plugin))
 }
 
-function publishEnvironment(world: CiWorld, plugin: Plugin): Readonly<Record<string, string>> {
+export function publishEnvironment(world: CiWorld, plugin: Plugin): Readonly<Record<string, string>> {
   if (!systemWorlds.has(world)) return {}
   respondPublishGit(world, plugin)
   const { GIT_DOUBLE = '', PATH = '' } = world.environment

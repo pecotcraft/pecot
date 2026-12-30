@@ -233,13 +233,22 @@ Given(literal('GitHub に、タグ `pecot-tools-v1.2.3` の Release がある'),
   assert.equal(stateOf(this).isReleaseMissing, false)
 })
 
-Given(literal('GitHub に、タグ `pecot-tools-v1.2.3` の Release がない'), function (this: CiWorld) {
+Given(/^GitHub に、タグ `pecot-tools-v1\.2\.3` の Release が(?:無い|ない)$/, function (this: CiWorld) {
   createDistribution(this)
   stateOf(this).isReleaseMissing = true
 })
 
 Given(literal('`npm pack` が、`pecot-tools-mcp-1.2.3.tgz` を作成する'), function (this: CiWorld) {
   stateOf(this).packMode = 'create'
+})
+
+// 確認の時点の zod のバージョンを、確認の後に更新する
+Given('脆弱性の確認の後に、pecot-tools の依存の新しいバージョンが npm に公開された', async function (this: CiWorld) {
+  createPublishRepository(this, 'pecot-tools', '1.2.3')
+  tagHead(this, 'pecot-tools-v1.2.3')
+  setLatestVersion(this, 'zod', '4.6.7')
+  await recordPassedAudit(this, 'pecot-tools', auditedCommit(this, 'リリースの前'))
+  setLatestVersion(this, 'zod', '4.6.8')
 })
 
 Given(literal('`npm pack` が正常終了する'), function (this: CiWorld) {
@@ -251,10 +260,12 @@ Given(literal('`pecot-tools-mcp-1.2.3.tgz` は作成されない'), function (th
   stateOf(this).packMode = 'missing'
 })
 
-When(literal('`release.yml` が、pecot-tools の npm パッケージを Release に添付する'), async function (this: CiWorld, commandLine: string) {
+When(/^`release\.yml` が、?\s?pecot-tools の npm パッケージを Release に添付する$/, async function (this: CiWorld, commandLine: string) {
   const bin = path.join(stateOf(this).root, 'bin')
   const { GIT_DOUBLE = '', PATH = '' } = this.environment
-  const { status, output } = await runCommandLine(this, commandLine, { GIT_DOUBLE, PATH: `${bin}${path.delimiter}${PATH}` })
+  const { status, output } = commandLine.includes('publish-mcp-dist.sh')
+    ? await runPublish(this, 'pecot-tools', commandLine)
+    : await runCommandLine(this, commandLine, { GIT_DOUBLE, PATH: `${bin}${path.delimiter}${PATH}` })
   this.runs.push({ status, stdout: output, stderr: '' })
 })
 
@@ -293,7 +304,7 @@ Then('添付された npm パッケージに、ビルドした MCP サーバと 
   assert.equal(read('vendor/workflow-core/dist/index.js'), '// workflow-core build\n')
 })
 
-Then(/^タグ `([^`]+)` を指定して、`publish-npm\.yml` が起動される$/, async function (this: World, tag: string) {
+Then(/^(?:`tag` に|タグ) `([^`]+)` を指定して、`publish-npm\.yml` が起動される$/, async function (this: World, tag: string) {
   if (stateOf(this).isGithubReal) {
     await assertSandboxWorkflowStarted(this, tag)
     return
@@ -347,6 +358,12 @@ Then(/^終了コードが (\d+) になり、`gh release view` のエラーの出
 
 Then(literal('「Release pecot-tools-v1.2.3 を確認できません」と、`gh release view` のエラーの出力が表示される'), function (this: World) {
   assertReleaseNotFound(this)
+})
+
+Then(/^(Release を作成した後に、)?`tag` に `([^`]+)` を指定して `attach-mcp-tgz\.yml` を起動する案内が表示される$/, function (this: World, creation: string | null, tag: string) {
+  const { output } = resultOf(this)
+  assert.ok(output.includes(`gh workflow run attach-mcp-tgz.yml -f tag=${tag} --ref main -R ${stateOf(this).originSlug}`), output)
+  assert.equal(output.includes('Release が無いときは、Release を作成した後に'), creation !== null, output)
 })
 
 Then('npm パッケージのファイル名と、中身のファイルの一覧が表示される', function (this: World) {

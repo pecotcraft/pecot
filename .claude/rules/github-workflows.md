@@ -58,6 +58,9 @@ step 名は英語で、Actions でよく使う形にする。Actions の画面�
   - 正式版は、tag を渡した dispatch で Release の tgz を出す
   - 開発版は、main への push で変わったプラグインだけを devcontainer で作り、`@pecot/<name>-mcp` の dist-tag `next` で出す。どのプラグインも、脆弱性の確認（`libs/ci/bin/audit-mcp-dist.sh --dev`）の後に作る。開発版の確認は high 以上を警告にとどめ、本番のリリースだけが止まる
   - npm へ publish する `publish` と `publish-dev` の job は、Environment `npm-publish` を指定する。Environment は、main とリリースのタグの実行だけを通す
+- `attach-mcp-tgz.yml`: リリースの失敗で tgz が無い Release に、タグの commit から作成した tgz を添付し、`publish-npm.yml` を起動する。人が手で、main から起動する
+  - 脆弱性の確認（`libs/ci/bin/audit-mcp-dist.sh`）の後に tgz を作成する。high 以上の脆弱性があると、tgz を添付せずに失敗する
+  - 起動する場面は、`release` スキルの `references/retry.md` にある
 - `pages-build.yml`: ドキュメントサイトの 1 つの側（リリース版・開発版・PR 版）を devcontainer で作り、artifact に上げる。テストは動かさず、サイトは定義書と、`.feature` の Rule から作る各ページの要件の表を載せる
   - 手での起動は `side`（`release`・`dev`）を取り、main からだけ動く。release.yml の本番が land の後に `side=release` で起こす
   - 同じリポの PR では、開いたときと push のたびに PR 版を作る。fork の PR と `closed` では、何も作らずに終わる。`closed` は、pages-deploy に閉じた PR の掃除をさせるため
