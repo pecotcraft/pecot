@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- World を step で書き換える */
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのは Scenario の一時ディレクトリの下だけ */
 // 4 つのワークフローを、runner のテストダブルで最後まで実行して確認する step
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 
@@ -42,7 +42,7 @@ import {
   TASK_BRANCH,
   WAITING_ITEM,
 } from '../../support/repository-responses.js'
-import { parseWorkflowFile, readWorkflowFile } from '../../support/workflow-file.js'
+import { parseWorkflowFile, readWorkflowFile, WORKFLOWS } from '../../support/workflow-file.js'
 import type { WorkflowFile } from '../../support/workflow-file.js'
 import { GITHUB_TOKEN, runWorkflow } from '../../support/workflow-runner.js'
 import type { ActionDouble, StepRun, WorkflowRun } from '../../support/workflow-runner.js'
@@ -183,6 +183,17 @@ Given(/^利用者のリポに、`([\w-]+\.yml)` と、(.+?) ?がある$/, async 
   const prepare = REPOSITORY_CONTENTS.get(content)
   if (prepare === undefined) throw new Error(`用意の仕方が決まっていない前提です: ${content}`)
   prepare(state)
+})
+
+Given(/^acme\/demo に、1 行目のバージョンが `([\w-]+ \d+)` の `([\w-]+\.yml)` がある$/, async function (this: World, version: string, file: string) {
+  const [firstLine] = readFileSync(path.join(WORKFLOWS, file), 'utf8').split('\n')
+  expectEqual(`${file} の 1 行目`, firstLine, `# pecot-workflow-template: ${version}`)
+  stateOf(this).workflow = await readWorkflowFile(file)
+})
+
+Given(/^acme\/demo に、下書きの PR #21 がある$/, function (this: World) {
+  const state = stateOf(this)
+  state.pullRequest = { ...state.pullRequest, draft: true }
 })
 
 Given(/^GHE\.com（`(\S+)`）のリポジトリに、`([\w-]+\.yml)` と、(.+?) ?がある$/, async function (this: World, serverUrl: string, file: string, content: string) {
@@ -409,6 +420,10 @@ When(/^(?:利用者|スキル|書き込みの権限を持つ人|読み取りの�
   await run(this, input)
 })
 
+When(/^利用者が (?:acme\/demo のブランチから、下書きでない PR #21 を開く|PR #21 を下書きからレビュー可能にする)$/, async function (this: World, input: string) {
+  await run(this, input)
+})
+
 When('開発者が PR を作成する', async function (this: World, input: string) {
   await run(this, input)
 })
@@ -612,8 +627,12 @@ Then('w-handoff スキルが、マージされた PR のリポの名前と番号
   requireSkill(this, 'Hand off', 'w-handoff')
 })
 
-Then(/^w-review スキルが、(?:開いた PR のリポの名前と番号|その PR )を指定して実行される$/, function (this: World) {
-  requireSkill(this, 'Review', 'w-review')
+Then(/^`\/pecot-w:w-pr-review acme\/demo\/21` が実行される$/, function (this: World) {
+  requireSkill(this, 'Review', 'w-pr-review')
+})
+
+Then('w-pr-review スキルが、その PR を指定して実行される', function (this: World) {
+  requireSkill(this, 'Review', 'w-pr-review')
 })
 
 Then('レビューの停止を知らせるコメントは、PR に投稿されない', function (this: World) {
@@ -621,7 +640,7 @@ Then('レビューの停止を知らせるコメントは、PR に投稿され�
   expectEqual('GitHub への要求', githubOf(this).requests(), [])
 })
 
-Then(/^(?:そのコメントによる実行では、)?w-review スキルは実行されない$/, function (this: World) {
+Then(/^(?:そのコメントによる実行では、)?w-pr-review スキルは実行されない$/, function (this: World) {
   requireSuccess(this)
   expectEqual('Review の step の結果', stepOf(this, 'Review').outcome, 'skipped')
 })

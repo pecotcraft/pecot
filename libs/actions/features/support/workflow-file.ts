@@ -9,7 +9,7 @@ import type { TemplateToken } from '@actions/workflow-parser/templates/tokens/in
 import { isLiteral } from '@actions/workflow-parser/templates/tokens/type-guards'
 import { parse } from 'yaml'
 
-const WORKFLOWS = path.resolve(import.meta.dirname, '../../../../actions/workflows')
+export const WORKFLOWS = path.resolve(import.meta.dirname, '../../../../actions/workflows')
 
 /**
 ワークフローに書かれた値。expression は `${{ }}` の中の式で、文字列の途中にある式は format の式にまとめられている

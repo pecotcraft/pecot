@@ -26,7 +26,30 @@ Feature: pecot-review
     And pecot-review.yml のレビューで、検証用の PR のレビューの停止のコメントが 1 つで、上限の変数と合言葉を含む
 
   @req-pecot-review-001
-  Rule: 利用者のリポに置いた `pecot-review.yml` は、PR が開かれたときと、下書きの PR がレビュー可能になったとき、w-review のスキルで PR の差分をレビューする。コードは変更せず、指摘を、該当の行へのコメントと指摘の一覧のコメントとして PR に投稿する
+  Rule: `pecot-review.yml` は、PR が開かれるか、下書きの PR がレビュー可能になると、w-pr-review スキルで PR の差分をレビューする
+
+    @system
+    Scenario: acme/demo で PR #21 を開くと、`/pecot-w:w-pr-review acme/demo/21` を実行する
+      Given acme/demo に、1 行目のバージョンが `review 14` の `pecot-review.yml` がある
+      When 利用者が acme/demo のブランチから、下書きでない PR #21 を開く
+        """
+        {"event_name": "pull_request", "actor": "maintainer", "event": {"action": "opened", "repository": {"default_branch": "main", "name": "demo"}, "pull_request": {"number": 21, "draft": false, "user": {"type": "User", "login": "maintainer"}, "head": {"ref": "feature/12", "sha": "cccccccccccccccccccccccccccccccccccccccc", "repo": {"full_name": "acme/demo"}}}}}
+        """
+      Then `/pecot-w:w-pr-review acme/demo/21` が実行される
+      And レビューの停止を知らせるコメントは、PR に投稿されない
+
+    @system
+    Scenario: 下書きの PR #21 をレビュー可能にすると、`/pecot-w:w-pr-review acme/demo/21` を実行する
+      Given acme/demo に、1 行目のバージョンが `review 14` の `pecot-review.yml` がある
+      And acme/demo に、下書きの PR #21 がある
+      When 利用者が PR #21 を下書きからレビュー可能にする
+        """
+        {"event_name": "pull_request", "actor": "maintainer", "event": {"action": "ready_for_review", "repository": {"default_branch": "main", "name": "demo"}, "pull_request": {"number": 21, "draft": false, "user": {"type": "User", "login": "maintainer"}, "head": {"ref": "feature/12", "sha": "cccccccccccccccccccccccccccccccccccccccc", "repo": {"full_name": "acme/demo"}}}}}
+        """
+      Then `/pecot-w:w-pr-review acme/demo/21` が実行される
+
+  @req-pecot-review-007
+  Rule: `pecot-review.yml` は、コードを変更せずに、指摘を、該当の行へのコメントと指摘の一覧のコメントとして PR に投稿する
 
     @system-integration @github
     Scenario: 自前の App の変数があるリポで PR を作ると、レビューが ## Findings のコメントを github-actions[bot] で付ける
@@ -39,25 +62,6 @@ Feature: pecot-review
         """
       Then pecot-review.yml の実行が、pull_request の契機で動き、結論が success になる
       And pecot-review.yml のレビューで、検証用の PR に github-actions[bot] の ## Findings のコメントが付く
-
-    @system
-    Scenario: 利用者が PR を開くと、w-review スキルが、その PR を指定して実行される
-      Given 利用者のリポに、`pecot-review.yml` がある
-      When 利用者が、同じリポのブランチから、下書きでない PR を開く
-        """
-        {"event_name": "pull_request", "actor": "maintainer", "event": {"action": "opened", "repository": {"default_branch": "main", "name": "demo"}, "pull_request": {"number": 21, "draft": false, "user": {"type": "User", "login": "maintainer"}, "head": {"ref": "feature/12", "sha": "cccccccccccccccccccccccccccccccccccccccc", "repo": {"full_name": "acme/demo"}}}}}
-        """
-      Then w-review スキルが、開いた PR のリポの名前と番号を指定して実行される
-      And レビューの停止を知らせるコメントは、PR に投稿されない
-
-    @system
-    Scenario: 下書きの PR をレビュー可能にすると、w-review スキルが、その PR を指定して実行される
-      Given 利用者のリポに、`pecot-review.yml` と、同じリポのブランチから開かれた下書きの PR がある
-      When 利用者が、その PR を下書きからレビュー可能にする
-        """
-        {"event_name": "pull_request", "actor": "maintainer", "event": {"action": "ready_for_review", "repository": {"default_branch": "main", "name": "demo"}, "pull_request": {"number": 21, "draft": false, "user": {"type": "User", "login": "maintainer"}, "head": {"ref": "feature/12", "sha": "cccccccccccccccccccccccccccccccccccccccc", "repo": {"full_name": "acme/demo"}}}}}
-        """
-      Then w-review スキルが、その PR を指定して実行される
 
   @req-pecot-review-002
   Rule: PR が開かれたときや push されたとき、`pecot-review.yml` は fork のリポのブランチから開かれた PR と下書きの PR をレビューしない。変数 `PECOT_REVIEW_ALLOWED_BOTS` に名前の無い bot が開いた PR もレビューしない
@@ -115,7 +119,7 @@ Feature: pecot-review
         {"event_name": "issue_comment", "actor": "maintainer", "event": {"action": "created", "repository": {"default_branch": "main", "name": "demo"}, "issue": {"number": 21, "pull_request": {}}, "comment": {"id": 501, "body": "@pecotbot review", "created_at": "2026-01-01T01:00:00Z", "author_association": "MEMBER", "user": {"type": "User", "login": "maintainer"}}}}
         """
       Then そのコメントに eyes のリアクションが付く
-      And w-review スキルが、その PR を指定して実行される
+      And w-pr-review スキルが、その PR を指定して実行される
 
     @system
     Scenario: 読み取りの権限だけを持つ collaborator が `@pecotbot review` とコメントしても、PR はレビューされない
@@ -125,7 +129,7 @@ Feature: pecot-review
         {"event_name": "issue_comment", "actor": "reader", "event": {"action": "created", "repository": {"default_branch": "main", "name": "demo"}, "issue": {"number": 21, "pull_request": {}}, "comment": {"id": 501, "body": "@pecotbot review", "created_at": "2026-01-01T01:00:00Z", "author_association": "COLLABORATOR", "user": {"type": "User", "login": "reader"}}}}
         """
       Then そのコメントに eyes のリアクションは付かない
-      And w-review スキルは実行されない
+      And w-pr-review スキルは実行されない
 
     @component
     Scenario: `@pecotbot review` の直後に空白を入れずに文字を続けると、レビューの job は実行されない
@@ -166,7 +170,7 @@ Feature: pecot-review
         """
         {"event_name": "pull_request", "actor": "maintainer", "event": {"action": "synchronize", "repository": {"default_branch": "main", "name": "demo"}, "pull_request": {"number": 21, "draft": false, "user": {"type": "User", "login": "maintainer"}, "head": {"ref": "feature/12", "sha": "cccccccccccccccccccccccccccccccccccccccc", "repo": {"full_name": "acme/demo"}}}}}
         """
-      Then w-review スキルは実行されない
+      Then w-pr-review スキルは実行されない
 
     @system
     Scenario: 人が投稿した `## Findings` のコメントだけがある PR に commit を push すると、PR がレビューされる
@@ -176,7 +180,7 @@ Feature: pecot-review
         """
         {"event_name": "pull_request", "actor": "maintainer", "event": {"action": "synchronize", "repository": {"default_branch": "main", "name": "demo"}, "pull_request": {"number": 21, "draft": false, "user": {"type": "User", "login": "maintainer"}, "head": {"ref": "feature/12", "sha": "cccccccccccccccccccccccccccccccccccccccc", "repo": {"full_name": "acme/demo"}}}}}
         """
-      Then w-review スキルが、その PR を指定して実行される
+      Then w-pr-review スキルが、その PR を指定して実行される
 
     @system-integration @github
     Scenario: テスト環境のリポで、bot の指摘の一覧がある PR に commit を push すると、Review の step が skipped になる
@@ -199,7 +203,7 @@ Feature: pecot-review
         """
         {"event_name": "issue_comment", "actor": "maintainer", "event": {"action": "created", "repository": {"default_branch": "main", "name": "demo"}, "issue": {"number": 21, "pull_request": {}}, "comment": {"id": 501, "body": "@pecotbot review", "created_at": "2026-01-01T01:00:00Z", "author_association": "MEMBER", "user": {"type": "User", "login": "maintainer"}}}}
         """
-      Then w-review スキルは実行されない
+      Then w-pr-review スキルは実行されない
 
     @system
     Scenario: 下書きの PR に `@pecotbot review` とコメントしても、PR はレビューされない
@@ -208,7 +212,7 @@ Feature: pecot-review
         """
         {"event_name": "issue_comment", "actor": "maintainer", "event": {"action": "created", "repository": {"default_branch": "main", "name": "demo"}, "issue": {"number": 21, "pull_request": {}}, "comment": {"id": 501, "body": "@pecotbot review", "created_at": "2026-01-01T01:00:00Z", "author_association": "MEMBER", "user": {"type": "User", "login": "maintainer"}}}}
         """
-      Then w-review スキルは実行されない
+      Then w-pr-review スキルは実行されない
 
     @system
     Scenario: fork のリポのブランチから開かれた PR に `@pecotbot review` とコメントしても、PR はレビューされない
@@ -217,7 +221,7 @@ Feature: pecot-review
         """
         {"event_name": "issue_comment", "actor": "maintainer", "event": {"action": "created", "repository": {"default_branch": "main", "name": "demo"}, "issue": {"number": 21, "pull_request": {}}, "comment": {"id": 501, "body": "@pecotbot review", "created_at": "2026-01-01T01:00:00Z", "author_association": "MEMBER", "user": {"type": "User", "login": "maintainer"}}}}
         """
-      Then w-review スキルは実行されない
+      Then w-pr-review スキルは実行されない
 
     @system
     Scenario: コメントより後の日時の commit が push された PR は、そのコメントではレビューされない
@@ -227,7 +231,7 @@ Feature: pecot-review
         """
         {"event_name": "issue_comment", "actor": "maintainer", "event": {"action": "created", "repository": {"default_branch": "main", "name": "demo"}, "issue": {"number": 21, "pull_request": {}}, "comment": {"id": 501, "body": "@pecotbot review", "created_at": "2026-01-01T01:00:00Z", "author_association": "MEMBER", "user": {"type": "User", "login": "maintainer"}}}}
         """
-      Then そのコメントによる実行では、w-review スキルは実行されない
+      Then そのコメントによる実行では、w-pr-review スキルは実行されない
 
   @req-pecot-review-006
   Rule: `pecot-review.yml` は、同じ PR のレビューを 1 つずつ順に実行し、待っているレビューを取り消さない
