@@ -18,6 +18,7 @@ import { jsonField } from '@pecot/workflow-core/domain/json.js'
 import type { JsonObject } from '@pecot/workflow-core/domain/json.js'
 import { findTracker } from '@pecot/workflow-core/domain/tracker-body.js'
 import type { TrackerIssue } from '@pecot/workflow-core/domain/tracker-body.js'
+import { MutationInterval } from '@pecot/workflow-core/infra/github/mutation-interval.js'
 import { requireNumber } from '@pecot/workflow-core/infra/github/payload.js'
 import type { CommandIo } from '@pecot/workflow-core/commands-shared/command-definition.js'
 import { CommandExit } from '@pecot/workflow-core/commands-shared/command-definition.js'
@@ -138,7 +139,7 @@ tracker-sync の source dependabot の本体。Tracker の Dependabot PRs waitin
 export async function runDependabotSync(input: Readonly<TrackerSyncInput>, io: CommandIo): Promise<0> {
   const out = createOutput(input.dry_run, io)
   const { config, owner, repository } = loadTarget(out, input.project)
-  const client = await makeClient(out, config)
+  const client = await makeClient(out, config, { mutationInterval: new MutationInterval() })
 
   let pullRequests
   let issues

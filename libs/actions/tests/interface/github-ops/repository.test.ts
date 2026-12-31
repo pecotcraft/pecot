@@ -3,7 +3,7 @@ import { generateKeyPairSync } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { useIsolatedEnvironment } from '../../../../workflow-core/tests/_helpers/environment.js'
 import { makeTemporaryDirectory, writeTree } from '../../../../workflow-core/tests/_helpers/temporary.js'
@@ -13,6 +13,12 @@ import { givenStep, givenStepSync, thenStep, whenStep } from '../../_helpers/ste
 import { verifies } from '../../_helpers/verifies.js'
 import { requestLabels, restRule } from '../../_helpers/github-rules.js'
 import { callOperation, startOperation } from '../../_helpers/github-ops-case.js'
+
+// 変更の要求の間隔の待機を、待たずに終える
+const { delay } = vi.hoisted(() => ({ delay: vi.fn(async (): Promise<void> => {
+  await Promise.resolve()
+}) }))
+vi.mock('node:timers/promises', () => ({ setTimeout: delay }))
 
 useIsolatedEnvironment()
 

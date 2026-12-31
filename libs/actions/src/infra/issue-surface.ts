@@ -129,6 +129,7 @@ SDL と、apiVersion の版の OpenAPI を取る。sources には取った URL�
 export async function fetchIssueSurfaceSources(apiVersion: string): Promise<IssueSurfaceSources> {
   const fetchedAt = new Date().toISOString()
   const rest = restDescriptionUrl(apiVersion)
-  const [sdl, openapi] = await Promise.all([fetchText(GRAPHQL_SCHEMA_URL), fetchJson(rest)])
+  const sdl = await fetchText(GRAPHQL_SCHEMA_URL)
+  const openapi = await fetchJson(rest)
   return { sdl, openapi, sources: { graphql: GRAPHQL_SCHEMA_URL, rest, rest_api_version: apiVersion, fetched_at: fetchedAt } }
 }

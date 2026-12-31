@@ -4,6 +4,7 @@ import { z } from 'zod'
 
 import { homeRepositoryOf } from '@pecot/workflow-core/domain/config.js'
 import { GitHubAPIError, RateLimitStop } from '@pecot/workflow-core/infra/github/errors.js'
+import { MutationInterval } from '@pecot/workflow-core/infra/github/mutation-interval.js'
 import type { GraphqlRateLimit } from '@pecot/workflow-core/infra/github/repos.js'
 import { applyJudgedMoves, judgeBoard, SYNCED_COLUMNS } from '@pecot/workflow-core/commands-shared/board-judgment.js'
 import type { BoardContext } from '@pecot/workflow-core/commands-shared/board-judgment.js'
@@ -65,7 +66,7 @@ function deleteFailureMessage(failures: number): string {
 export async function runBoardSync(input: Readonly<z.output<typeof BOARD_SYNC_INPUT>>, io: CommandIo): Promise<number> {
   const out = createOutput(false, io)
   const config = requireBoardConfig(out, input.project, ['board', 'sync'])
-  const client = await makeClient(out, config, { retriesTransientFailures: true, pausesBetweenMutations: true, stopsAtRateLimit: true })
+  const client = await makeClient(out, config, { retriesTransientFailures: true, mutationInterval: new MutationInterval(), stopsAtRateLimit: true })
   const before = await client.getGraphqlRateLimit()
   if (before?.remaining === 0) throw new RateLimitStop(before.reset * 1000)
   let read: BoardRead

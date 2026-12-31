@@ -31,6 +31,12 @@ import { explains } from '../_helpers/explains.js'
 import { givenStep, thenStep, whenStep, givenStepSync, whenStepSync } from '../_helpers/step.js'
 import { verifies } from '../_helpers/verifies.js'
 
+// 変更の要求の間隔の待機を、待たずに終える
+const { delay } = vi.hoisted(() => ({ delay: vi.fn(async (): Promise<void> => {
+  await Promise.resolve()
+}) }))
+vi.mock('node:timers/promises', () => ({ setTimeout: delay }))
+
 useIsolatedEnvironment()
 
 afterEach(() => {

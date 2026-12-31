@@ -38212,10 +38212,13 @@ function mergeNames(lists) {
 async function readSettingNames(client, owner, repository) {
     const ownerType = await client.getRepositoryOwnerType(owner, repository);
     const scopes = ownerType === 'Organization' ? ['repository', 'organization'] : ['repository'];
-    const [secrets, variables] = await Promise.all([
-        Promise.all(scopes.map(async (scope) => await client.listActionsSecretNames(owner, repository, scope))),
-        Promise.all(scopes.map(async (scope) => await client.listActionsVariableNames(owner, repository, scope))),
-    ]);
+    // GitHub の公式の文書のとおり、要求を 1 件ずつ送信する
+    const secrets = [];
+    for (const scope of scopes)
+        secrets.push(await client.listActionsSecretNames(owner, repository, scope));
+    const variables = [];
+    for (const scope of scopes)
+        variables.push(await client.listActionsVariableNames(owner, repository, scope));
     return { secrets: mergeNames(secrets), variables: mergeNames(variables) };
 }
 
@@ -39778,8 +39781,6 @@ const DEFAULT_TIMEOUT_MILLISECONDS = 30_000;
 const MAX_RETRIES = 3;
 const PERMANENT_STATUSES = new Set([400, 401, 403, 404, 410, 422, 451]);
 const TRANSIENT_GRAPHQL_MESSAGE = 'Something went wrong while executing your query';
-// GitHub の公式の文書の推奨値（Rate limits and query limits for the GraphQL API）
-const MUTATION_INTERVAL_MILLISECONDS = 1000;
 const DEFAULT_RATE_LIMIT_WAIT_MILLISECONDS = 60_000;
 function retryDelayMilliseconds(retryCount) {
     return (retryCount + 1) ** 2 * 1000;
@@ -39849,9 +39850,8 @@ class GitHubClientBase {
     ghToken;
     bearer;
     retriesTransientFailures;
-    pausesBetweenMutations;
+    mutationInterval;
     stopsAtRateLimit;
-    lastMutationAt;
     host;
     token;
     timeoutMilliseconds;
@@ -39863,7 +39863,7 @@ class GitHubClientBase {
         this.host = options.host ?? 'github.com';
         this.bearer = options.bearer ?? false;
         this.retriesTransientFailures = options.retriesTransientFailures ?? false;
-        this.pausesBetweenMutations = options.pausesBetweenMutations ?? false;
+        this.mutationInterval = options.mutationInterval;
         this.stopsAtRateLimit = options.stopsAtRateLimit ?? false;
         this.ghTimeoutMilliseconds = options.ghTimeoutMilliseconds ?? DEFAULT_GH_TIMEOUT_MILLISECONDS;
         this.signal = options.signal;
@@ -39969,22 +39969,8 @@ or authenticate with the GitHub CLI:
         return response;
     }
     async sendAtInterval(method, url, headers, body, isMutation) {
-        if (!isMutation || !this.pausesBetweenMutations)
-            return await this.sendWithRetries(method, url, headers, body);
-        await this.waitForMutationInterval();
-        try {
-            return await this.sendWithRetries(method, url, headers, body);
-        }
-        finally {
-            this.lastMutationAt = performance.now();
-        }
-    }
-    async waitForMutationInterval() {
-        if (this.lastMutationAt === undefined)
-            return;
-        const remaining = Math.ceil(this.lastMutationAt + MUTATION_INTERVAL_MILLISECONDS - performance.now());
-        if (remaining > 0)
-            await setTimeout$1(remaining);
+        const sendRequest = async () => await this.sendWithRetries(method, url, headers, body);
+        return isMutation && this.mutationInterval !== undefined ? await this.mutationInterval.run(sendRequest) : await sendRequest();
     }
     async sendWithRetries(method, url, headers, body) {
         const retries = this.retriesTransientFailures ? MAX_RETRIES : 0;
@@ -42830,6 +42816,35 @@ function hasPecotActionStep(text) {
     return PECOT_ACTION_USE.test(text);
 }
 
+// 変更の要求の間隔。1 つのインスタンスを、複数のクライアントと gh の実行で共有できる。
+// GitHub の公式の文書の推奨値（Rate limits and query limits for the GraphQL API）
+const MUTATION_INTERVAL_MILLISECONDS = 1000;
+/**
+変更の要求の間隔を 1 秒以上にする。要求を 1 件ずつ送信する呼び出し側だけが使用する
+*/
+class MutationInterval {
+    lastCompletedAt;
+    async wait() {
+        if (this.lastCompletedAt === undefined)
+            return;
+        const remaining = Math.ceil(this.lastCompletedAt + MUTATION_INTERVAL_MILLISECONDS - performance.now());
+        if (remaining > 0)
+            await setTimeout$1(remaining);
+    }
+    /**
+    前の変更の要求の完了から 1 秒が経過するまで待ち、send を実行する。send が失敗しても、完了の時刻を記録する
+    */
+    async run(send) {
+        await this.wait();
+        try {
+            return await send();
+        }
+        finally {
+            this.lastCompletedAt = performance.now();
+        }
+    }
+}
+
 // ワークフローの動く GitHub のホスト。起動のファイル（entry.ts）と commands の両方が使うので、ここに置く。
 /**
 ワークフローの動く GitHub（GITHUB_SERVER_URL）のホスト。無いか URL でなければ github.com
@@ -43044,7 +43059,7 @@ function registeredOf(text) {
 // App の JWT のクライアント。JWT は runner の中で署名し、GitHub に送るのは JWT だけ
 async function appClientOf(context) {
     const { token } = await createAppAuth({ appId: context.app.clientId, privateKey: context.app.privateKey })({ type: 'app' });
-    return new GitHubClient({ host: serverHost(), token, bearer: true, diagnostics: context.output, signal: context.output.signal });
+    return new GitHubClient({ host: serverHost(), token, bearer: true, mutationInterval: context.mutationInterval, diagnostics: context.output, signal: context.output.signal });
 }
 async function attempt(read) {
     try {
@@ -43071,12 +43086,12 @@ async function attemptAppRequest(request) {
 }
 // インストールのトークンを発行して名前の一覧を読み、読んだ後にトークンを失効させる。トークンは、このリポと 2 つの権限だけに届く
 async function readSettingNamesWithAppToken(appClient, installationId, context) {
-    const { owner, repository, output } = context;
+    const { owner, repository, mutationInterval, output } = context;
     const issued = await attemptAppRequest(async () => await appClient.createInstallationToken(installationId, [repository], WORKFLOW_DOCTOR_TOKEN_PERMISSIONS));
     if (!issued.ok)
         return issued;
     setSecret(issued.value);
-    const namesClient = new GitHubClient({ host: serverHost(), token: issued.value, bearer: true, diagnostics: output, signal: output.signal });
+    const namesClient = new GitHubClient({ host: serverHost(), token: issued.value, bearer: true, mutationInterval, diagnostics: output, signal: output.signal });
     try {
         return await attempt(async () => await readSettingNames(namesClient, owner, repository));
     }
@@ -43219,7 +43234,8 @@ async function uploadAttachments(parameters, context, head) {
         if (restored !== current)
             writeFileSync(path.join(directory, ATTACH_BODY), restored);
         const bodyArguments = restored === current ? [] : ['--body-file', `./${ATTACH_BODY}`];
-        const result = await runProcess('gh', ['pr', 'edit', String(parameters.pr), ...bodyArguments, ...names.flatMap(name => ['--attach', `./${name}`])], options);
+        const editArguments = ['pr', 'edit', String(parameters.pr), ...bodyArguments, ...names.flatMap(name => ['--attach', `./${name}`])];
+        const result = await context.mutationInterval.run(async () => await runProcess('gh', editArguments, options));
         if (result.exitCode !== 0)
             throw new OperationRefused('github-api', `gh pr edit failed (exit ${String(result.exitCode)}): ${result.stderr.trim()}`);
         return names;
@@ -43359,9 +43375,11 @@ async function perform(input, io) {
     if (repository === undefined)
         return { ok: false, error: invalidInput('GITHUB_REPOSITORY is not owner/repo') };
     const output = createOutput(false, io);
-    const client = createGitHubClient(output, serverHost());
+    const mutationInterval = new MutationInterval();
+    const client = createGitHubClient(output, serverHost(), { mutationInterval });
     const context = {
         client,
+        mutationInterval,
         owner: repository[0],
         repository: repository[1],
         workspace: process$1.env['GITHUB_WORKSPACE'] ?? process$1.cwd(),

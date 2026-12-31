@@ -120,9 +120,7 @@ export async function readChecksState(client: Client, target: Readonly<PullReque
   const sha = jsonField(pullRequest['head'], 'sha')
   if (typeof sha !== 'string') return 'NONE'
   const commit = `${repositoryPath(target.owner, target.repository)}/commits/${encodePathSegment(sha)}`
-  const [runs, statuses] = await Promise.all([
-    readPages(client, `${commit}/check-runs`, page => asObject(page)['check_runs'], { filter: 'latest' }),
-    readPages(client, `${commit}/status`, page => asObject(page)['statuses']),
-  ])
+  const runs = await readPages(client, `${commit}/check-runs`, page => asObject(page)['check_runs'], { filter: 'latest' })
+  const statuses = await readPages(client, `${commit}/status`, page => asObject(page)['statuses'])
   return checksStateOf(runs, statuses)
 }
