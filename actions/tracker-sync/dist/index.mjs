@@ -20996,64 +20996,82 @@ function isObjectLike(value) {
     return typeof value == 'object' && value !== null;
 }
 
-class AccumulatorMap extends Map {
-    get [Symbol.toStringTag]() {
-        return 'AccumulatorMap';
-    }
-    add(key, item) {
-        const group = this.get(key);
-        if (group === undefined) {
-            this.set(key, [item]);
-        }
-        else {
-            group.push(item);
-        }
-    }
-}
-
-const LineRegExp = /\r\n|[\n\r]/g;
+const lineStartIndexes = new WeakMap();
 function getLocation(source, position) {
-    const matches = source.body.matchAll(LineRegExp);
-    let match = matches.next().value;
-    let line = 1;
-    let lastLineStart = 0;
-    while (match !== undefined && match.index < position) {
-        lastLineStart = match.index + match[0].length;
-        line++;
-        match = matches.next().value;
-    }
-    return { line, column: position + 1 - lastLineStart };
+    return getLineStartIndex(source).getLocation(position);
 }
 function getLocations(locations) {
-    if (locations.length < 2) {
-        return locations.map(({ source, start }) => getLocation(source, start));
+    return locations.map(({ source, start }) => getLocation(source, start));
+}
+function getLineStartIndex(source) {
+    const { body } = source;
+    let index = lineStartIndexes.get(source);
+    if (index?.body !== body) {
+        index = new LineStartIndex(body);
+        lineStartIndexes.set(source, index);
     }
-    const bySource = new AccumulatorMap();
-    locations.forEach(({ source, start }, index) => {
-        bySource.add(source, {
-            position: start,
-            index,
-        });
-    });
-    const result = new Array(locations.length);
-    for (const [source, positions] of bySource) {
-        const matches = source.body.matchAll(LineRegExp);
-        let match = matches.next().value;
-        let line = 1;
-        let lastLineStart = 0;
-        for (const { position, index } of positions.toSorted((a, b) => a.position - b.position)) {
-            while (match !== undefined && match.index < position) {
-                lastLineStart = match.index + match[0].length;
-                line++;
-                match = matches.next().value;
+    return index;
+}
+class LineStartIndex {
+    constructor(body) {
+        this.lineStarts = [0];
+        this.lineEndings = /\r\n|[\n\r]/g;
+        this.body = body;
+    }
+    getLocation(position) {
+        const line = this.getLineNumber(position);
+        return { line, column: position + 1 - this.lineStarts[line - 1] };
+    }
+    getLines(firstLine, lastLine) {
+        const { body, lineStarts, lineEndings } = this;
+        while (lineStarts.length <= lastLine &&
+            lineEndings.lastIndex < body.length) {
+            this.scanNextLine();
+        }
+        const lines = [];
+        const lastAvailableLine = Math.min(lastLine, lineStarts.length);
+        for (let line = firstLine; line <= lastAvailableLine; ++line) {
+            let end = lineStarts[line];
+            if (end !== undefined) {
+                end -= body.endsWith('\r\n', end) ? 2 : 1;
             }
-            result[index] = {
-                line,
-                column: position + 1 - lastLineStart,
-            };
+            lines.push(body.slice(lineStarts[line - 1], end));
+        }
+        return lines;
+    }
+    getLineNumber(position) {
+        const { body, lineStarts, lineEndings } = this;
+        const penultimateLineStart = lineStarts.at(-2) ?? 0;
+        if (position >= penultimateLineStart) {
+            const end = Math.min(position, body.length);
+            while (lineEndings.lastIndex < end) {
+                this.scanNextLine();
+            }
+            const lastLine = lineStarts.length;
+            return position < lineStarts[lastLine - 1] ? lastLine - 1 : lastLine;
+        }
+        let low = 1;
+        let high = Math.max(1, lineStarts.length - 2);
+        while (low < high) {
+            const mid = Math.floor((low + high) / 2);
+            if (lineStarts[mid] <= position) {
+                low = mid + 1;
+            }
+            else {
+                high = mid;
+            }
+        }
+        return low;
+    }
+    scanNextLine() {
+        const { body, lineStarts, lineEndings } = this;
+        if (lineEndings.test(body)) {
+            lineStarts.push(lineEndings.lastIndex);
+        }
+        else {
+            lineEndings.lastIndex = body.length;
         }
     }
-    return result;
 }
 
 function printLocation(location) {
@@ -21061,32 +21079,58 @@ function printLocation(location) {
 }
 function printSourceLocation(source, sourceLocation) {
     const firstLineColumnOffset = source.locationOffset.column - 1;
-    const body = ''.padStart(firstLineColumnOffset) + source.body;
-    const lineIndex = sourceLocation.line - 1;
+    const firstLine = Math.max(1, sourceLocation.line - 1);
+    const lines = getLineStartIndex(source).getLines(firstLine, sourceLocation.line + 1);
+    if (firstLine === 1) {
+        lines[0] = ''.padStart(firstLineColumnOffset) + lines[0];
+    }
+    const lineIndex = sourceLocation.line - firstLine;
     const lineOffset = source.locationOffset.line - 1;
     const lineNum = sourceLocation.line + lineOffset;
     const columnOffset = sourceLocation.line === 1 ? firstLineColumnOffset : 0;
     const columnNum = sourceLocation.column + columnOffset;
     const locationStr = `${source.name}:${lineNum}:${columnNum}\n`;
-    const lines = body.split(/\r\n|[\n\r]/g);
     const locationLine = lines[lineIndex];
     if (locationLine.length > 120) {
-        const subLines = [];
-        for (let i = 0; i < locationLine.length; i += 80) {
-            subLines.push(locationLine.slice(i, i + 80));
+        const chunkStart = (index) => {
+            const offset = index * 80;
+            return (locationLine.codePointAt(offset - 1) ?? 0) > 0xffff
+                ? offset - 1
+                : offset;
+        };
+        const lastSubLineIndex = Math.ceil(locationLine.length / 80) - 1;
+        const column = Math.min(columnNum, locationLine.length);
+        let subLineIndex = Math.floor((column - 1) / 80);
+        if (column > chunkStart(subLineIndex + 1)) {
+            ++subLineIndex;
         }
-        const zeroBasedColumn = columnNum - 1;
-        const subLineIndex = Math.min(Math.floor(zeroBasedColumn / 80), subLines.length - 1);
-        const subLineColumnNum = columnNum - subLineIndex * 80;
-        return (locationStr +
-            printPrefixedLines([
-                [`${lineNum} |`, subLines[0]],
-                ...subLines
-                    .slice(1, subLineIndex + 1)
-                    .map((subLine) => ['|', subLine]),
-                ['|', '^'.padStart(subLineColumnNum)],
-                ['|', subLines[subLineIndex + 1]],
-            ]));
+        const subLines = [];
+        for (let i = 0; i <= Math.min(subLineIndex + 1, lastSubLineIndex); ++i) {
+            if (i === 2 && i < subLineIndex - 1) {
+                subLines.push([
+                    '',
+                    omittedColumns(chunkStart(subLineIndex - 1) - chunkStart(i)),
+                ]);
+                i = subLineIndex - 1;
+            }
+            const start = chunkStart(i);
+            const prefix = i === 0 ? `${lineNum} |` : '|';
+            subLines.push([prefix, locationLine.slice(start, chunkStart(i + 1))]);
+            if (i === subLineIndex) {
+                const subLineColumnNum = columnNum - start;
+                subLines.push(['|', '^'.padStart(subLineColumnNum)]);
+            }
+        }
+        return locationStr + printPrefixedLines(subLines);
+    }
+    for (let i = 0; i < lines.length; ++i) {
+        const line = lines[i];
+        if (line.length > 320) {
+            const start = line.slice(0, 160).replace(/[\uD800-\uDBFF]$/, '');
+            const end = line.slice(-80).replace(/^[\uDC00-\uDFFF]/, '');
+            lines[i] =
+                start + omittedColumns(line.length - start.length - end.length) + end;
+        }
     }
     return (locationStr +
         printPrefixedLines([
@@ -21096,11 +21140,14 @@ function printSourceLocation(source, sourceLocation) {
             [`${lineNum + 1} |`, lines[lineIndex + 1]],
         ]));
 }
+function omittedColumns(count) {
+    return `[...${count.toLocaleString('en-US')} columns omitted...]`;
+}
 function printPrefixedLines(lines) {
     const existingLines = lines.filter(([_, line]) => line !== undefined);
     const padLen = Math.max(...existingLines.map(([prefix]) => prefix.length));
     return existingLines
-        .map(([prefix, line]) => prefix.padStart(padLen) + (line ? ' ' + line : ''))
+        .map(([prefix, line]) => prefix === '' ? line : prefix.padStart(padLen) + (line ? ' ' + line : ''))
         .join('\n');
 }
 
@@ -21123,7 +21170,7 @@ class GraphQLError extends Error {
         this.positions = positions ?? nodeLocations?.map((loc) => loc.start);
         this.locations =
             positions && source
-                ? getLocations(positions.map((start) => ({ source, start })))
+                ? positions.map((position) => getLocation(source, position))
                 : nodeLocations && getLocations(nodeLocations);
         const originalExtensions = isObjectLike(underlyingError?.extensions)
             ? underlyingError.extensions
@@ -21467,13 +21514,6 @@ const DirectiveLocation = {
     DIRECTIVE_DEFINITION: 'DIRECTIVE_DEFINITION',
 };
 
-function syntaxError(source, position, description) {
-    return new GraphQLError(`Syntax Error: ${description}`, {
-        source,
-        positions: [position],
-    });
-}
-
 function resolveDiagnosticsChannel() {
     let dc;
     try {
@@ -21509,6 +21549,13 @@ function shouldTrace(channel) {
         }
     }
     return false;
+}
+
+function syntaxError(source, position, description) {
+    return new GraphQLError(`Syntax Error: ${description}`, {
+        source,
+        positions: [position],
+    });
 }
 
 const TokenKind = {
@@ -21832,7 +21879,7 @@ function readEscapedUnicodeVariableWidth(lexer, position) {
     const body = lexer.source.body;
     let point = 0;
     let size = 3;
-    while (size < 12) {
+    while (position + size < body.length) {
         const code = body.charCodeAt(position + size++);
         if (code === 0x007d) {
             if (size < 5 || !isUnicodeScalarValue(point)) {
@@ -21840,12 +21887,13 @@ function readEscapedUnicodeVariableWidth(lexer, position) {
             }
             return { value: String.fromCodePoint(point), size };
         }
-        point = (point << 4) | readHexDigit(code);
-        if (point < 0) {
+        const digit = readHexDigit(code);
+        if (digit < 0) {
             break;
         }
+        point = point * 16 + digit;
     }
-    throw syntaxError(lexer.source, position, `Invalid Unicode escape sequence: "${body.slice(position, position + size)}".`);
+    throw syntaxError(lexer.source, position, `Invalid Unicode escape sequence: "${body.slice(position, position + Math.min(size, 12))}".`);
 }
 function readEscapedUnicodeFixedWidth(lexer, position) {
     const body = lexer.source.body;
