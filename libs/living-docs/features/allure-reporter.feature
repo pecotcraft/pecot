@@ -17,26 +17,22 @@ Feature: allureReporter
       Then テストの結果が記録されない
 
   @req-allure-reporter-002
-  Rule: `allureReporter` は、テストレポートがテストを分類できるように、project・target・テストレベル・テストが確認する項目の名前を、結果ごとに記録する
+  Rule: `allureReporter` は、テストレポートがテストを分類できるように、project・target・テストレベル・テストのファイルを、結果ごとに記録する
 
     @component-integration @scenario-allure-reporter-003
-    Scenario: テストがツール issue_create の振る舞いの項目の ID を指定すると、結果に issue_create の名前を記録する
+    Scenario: project sample の target test-mcp を実行すると、結果に sample と test-mcp を記録する
       Given project のテストに、`allureReporter` が設定されている
-      And project のインタフェース定義書に、ツール issue_create がある
-      And テストが、issue_create の振る舞いの項目の ID を指定している
       When 開発者が、nx で project sample の target test-mcp を実行する
       Then 結果の project が、sample になる
       And 結果の target が、test-mcp になる
-      And 結果の、テストが確認する項目の名前が、issue_create になる
-      And 結果の、テストが確認する項目の ID が、テストで指定した ID になる
 
     @component-integration @scenario-allure-reporter-004
-    Scenario: テストが確認する項目の ID を指定しないと、結果にテストのファイルの場所を記録する
+    Scenario: テストが振る舞いの項目の ID を指定しても、結果にテストのファイルを記録する
       Given project のテストに、`allureReporter` が設定されている
-      And テストが、確認する項目の ID を指定していない
+      And テストが、振る舞いの項目の ID を指定している
       When 開発者が、nx でテストを実行する
-      Then 確認する項目の名前の代わりに、リポジトリのルートからのテストのディレクトリが記録される
-      And 確認する項目の ID の代わりに、リポジトリのルートからのテストのファイルのパスが記録される
+      Then 結果に、テストのファイルのパスが記録される
+      And 結果に、項目の名前と ID が無い
 
     @component-integration @scenario-allure-reporter-005
     Scenario: テストのファイルをコンポーネントテストに指定すると、結果のテストレベルにコンポーネントテストを記録する
