@@ -4,7 +4,7 @@
 import { appendFileSync, existsSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
-import { InvalidValueError } from '../../domain/errors.js'
+import { InvalidValueError, ProjectRootNotFoundError } from '../../domain/errors.js'
 import { isJsonObject, jsonField, parseJsonText } from '../../domain/json.js'
 import type { JsonObject } from '../../domain/json.js'
 import type { JsonValue } from '../../domain/python-format.js'
@@ -38,16 +38,27 @@ export function environmentValue(name: string): string | undefined {
   return new Map(Object.entries(process.env)).get(name)
 }
 
+// checkout の前に動く action には、プロジェクトルートが無い
+function hostsFilePath(): string | undefined {
+  try {
+    return path.join(configDirectory(), 'hosts.json')
+  }
+  catch (error: unknown) {
+    if (error instanceof ProjectRootNotFoundError) return undefined
+    throw error
+  }
+}
+
 /**
 ホスト設定をロードする（キャッシュ付き）。
-設定ディレクトリの hosts.json を読む。ファイルが無ければ空の設定。
+設定ディレクトリの hosts.json を読む。ファイルが無いか、プロジェクトルートが無ければ空の設定。
 最上位が JSON のオブジェクトでないときは、空の設定として扱う
 */
 export function loadHostsConfig(): JsonObject {
   if (hostsCache.value !== undefined) return hostsCache.value
-  const hostsFile = path.join(configDirectory(), 'hosts.json')
+  const hostsFile = hostsFilePath()
   let loaded: JsonObject = { hosts: {} }
-  if (existsSync(hostsFile)) {
+  if (hostsFile !== undefined && existsSync(hostsFile)) {
     const parsed = parseJsonText(readTextFile(hostsFile))
     loaded = isJsonObject(parsed) ? parsed : {}
   }
