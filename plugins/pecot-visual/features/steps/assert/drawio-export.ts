@@ -286,3 +286,10 @@ Then('PDF の作成の失敗が、警告に記載される', function (this: Ass
     JSON.stringify(warnings),
   )
 })
+
+Then('作成された SVG では、`icon:\\/\\/` の参照がすべてアイコンの画像のデータに変換されている', function (this: AssertWorld) {
+  const file = inWork(this, `${diagramOf(this)}.svg`)
+  const svg = readFileSync(file, 'utf8')
+  this.attach(svg, { mediaType: 'image/svg+xml', fileName: path.basename(file) })
+  assert.deepEqual({ references: svg.split('icon://').length - 1, images: svg.match(/<image\s[^>]*href="data:image\/svg\+xml/g)?.length ?? 0 }, { references: 0, images: 2 })
+})
