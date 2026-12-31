@@ -2907,7 +2907,7 @@
     {
       "id": "PW-WORKFLOW-DOCTOR",
       "name": "workflow_doctor",
-      "description": "Check that the repository has the workflow file and the settings it needs, and say how to fix what is missing: the secrets and variables, the permissions of the installation of the GitHub App, and secrets and variables left under previous names. They come from the workflow-doctor operation of github-ops in reads.settings; without it they are skipped",
+      "description": "Check that the default branch has the workflow file and the repository has the settings the workflow needs, and say how to fix what is missing: the secrets and variables, the permissions of the installation of the GitHub App, and secrets and variables left under previous names. Use it after installing a workflow, or when a workflow does not run. The state comes from the workflow-doctor operation of github-ops in reads.settings; without it the items are skipped and the setup is not ready",
       "surfaces": {
         "mcp": {
           "tool": "workflow_doctor"
@@ -2930,7 +2930,7 @@
             "type": "object",
             "properties": {
               "settings": {
-                "description": "Result of the workflow-doctor operation of github-ops: the JSON of its PECOT_RESULT line, or its result. Omit it, or pass a failed one, when github-ops cannot run yet; the secrets, the variables and the permissions of the GitHub App are then skipped"
+                "description": "Result of the workflow-doctor operation of github-ops: the JSON of its PECOT_RESULT line, or its result. Start it with the default branch as ref, because it reads the workflow files of that ref. Omit it, or pass a failed one, when github-ops cannot run yet; the items are then skipped, and detail says how to read them"
               }
             },
             "description": "Results of the reads the check needs"
@@ -2957,7 +2957,7 @@
                 "properties": {
                   "name": {
                     "type": "string",
-                    "description": "What was checked: the workflow file, the template version, a secret or variable, or the permissions of the installation of the GitHub App (only for a template that uses the App)"
+                    "description": "What was checked: the workflow file on the default branch, its template version, a secret or variable, or the permissions of the installation of the GitHub App (only for a template that uses the App)"
                   },
                   "state": {
                     "type": "string",
@@ -2967,7 +2967,7 @@
                       "outdated",
                       "skipped"
                     ],
-                    "description": "ok, missing, outdated, or skipped (not readable; not counted as missing)"
+                    "description": "ok, missing, outdated, or skipped (could not be checked; detail says how to check it)"
                   }
                 },
                 "required": [
@@ -2980,7 +2980,7 @@
             },
             "ready": {
               "type": "boolean",
-              "description": "Whether nothing is missing or outdated"
+              "description": "Whether every item is ok; false while an item is skipped"
             },
             "kind": {
               "type": "string",

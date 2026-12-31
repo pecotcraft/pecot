@@ -963,7 +963,7 @@ entries:
     arguments:
       name: 'ワークフローの一覧の名前です。`board-sync`・`review`・`handoff`・`github-ops` のどれかです。'
       directory: '対象の Git リポジトリの中のディレクトリです。サブディレクトリでも、リポのルートを使います。絶対パスと相対パスのどちらも渡せます。省くと、セッションのディレクトリです。'
-      reads: 'github-ops の `workflow-doctor` の操作の結果を `settings` に渡します。`PECOT_RESULT` の行の JSON か、その `result` です。github-ops をまだ動かせないときは、省くか失敗の結果を渡します。このとき、secret と変数の項目は `skipped` になります。'
+      reads: 'github-ops の `workflow-doctor` の操作の結果を `settings` に渡します。`PECOT_RESULT` の行の JSON か、その `result` です。`workflow-doctor` は、`ref` に既定のブランチを指定して起動します。github-ops をまだ動かせないときは、省くか失敗の結果を渡します。このとき、項目は `skipped` になり、設定を読み取る方法を `detail` に入れます。'
     constraints: []
     stdin: none
     output:
@@ -971,13 +971,15 @@ entries:
     mcp_output:
       fields:
         repository: 'git remote のリポジトリです。`owner/repo` の形です。'
-        items: '確かめた項目の一覧です。項目ごとに `name`（確かめたもの）と `state`（`ok`・`missing`・`outdated`・`skipped`）を持ちます。失敗のときも入ります。`skipped` は確認できなかった項目で、不足には数えません。'
-        ready: '`missing`・`outdated` の項目が無いかどうかです。'
+        items: '確かめた項目の一覧です。項目ごとに `name`（確かめたもの）と `state`（`ok`・`missing`・`outdated`・`skipped`）を持ちます。失敗のときも入ります。`skipped` は確認できなかった項目です。'
+        ready: 'すべての項目が `ok` かどうかです。`skipped` の項目があると、`false` になります。'
     diagnostics: default
     environment: []
     exit_status:
       - kind: repo-setting-missing
-        when: '`missing`・`outdated` の項目があります。`detail` が、その項目の数を示します。'
+        when: '`missing`・`outdated` の項目があります。`detail` が、その項目の数と、解消する手順を示します。'
+      - kind: not-ready
+        when: '`missing`・`outdated` の項目は無く、`skipped` の項目があります。`detail` が、確認する方法を示します。'
       - kind: invalid-input
         when: '名前がワークフローの一覧に無いか、`directory` が無いパス・ファイル・読めないディレクトリです。`reads.settings` が `workflow-doctor` の結果の形でないときと、ほかの引数の誤りも含みます。'
       - kind: git-unresolved
@@ -986,16 +988,16 @@ entries:
         when: 'ほかの名前に当たらない失敗です。ツールの想定外の例外も含みます。'
       - kind: session-directory-unresolved
         when: '`directory` を省き、セッションのディレクトリが Git リポジトリの外です。ツールを動かしません。サーバが起動時にセッションのディレクトリを決められず、`directory` に絶対パスを渡さないときも含みます。`directory` の Git リポジトリのルートへ移れないときも同じです。'
-    on_error: '`missing`・`outdated` の項目があるときは、`kind` が `repo-setting-missing` の失敗を返し、`detail` にその項目の数を入れます。App の権限の不足・前の名前の鍵・App の鍵の未登録があれば、対処の手順も `detail` に入れます。この失敗の結果にも、`repository`・`items`・`ready` が入ります。'
+    on_error: '`missing`・`outdated` の項目があるときは、`kind` が `repo-setting-missing` の失敗を返します。`skipped` の項目だけがあるときは、`not-ready` です。`detail` には、項目の数と、項目ごとの手順を入れます。この失敗の結果にも、`repository`・`items`・`ready` が入ります。'
     effects:
       - target: git
         kind: read
         what: '`directory` を含むリポのルートと、その remote の URL を読みます。'
       - target: file
         kind: read
-        what: 'リポのルートの下のワークフローのファイルと、同梱のワークフローを読みます。'
+        what: 'リポのルートの下のワークフローのファイルと、同梱のワークフローを読みます。リポのファイルは、pecot の action の版の判定と、案内する手順の選択に使います。'
     prerequisites:
-      - 'secret・変数・App のインストールの権限を確かめるには、先に github-ops の `workflow-doctor` を動かし、その結果を `reads.settings` に渡します。'
+      - '先に github-ops の `workflow-doctor` を動かし、その結果を `reads.settings` に渡します。渡さないと、どの項目も `skipped` になります。'
     idempotent: true
     examples:
       - arguments:
@@ -1003,64 +1005,7 @@ entries:
         note: '自動レビューのファイルと設定を確かめます。`reads.settings` に github-ops の `workflow-doctor` の結果を渡します。'
     default_notes:
       directory: 'セッションのディレクトリです。'
-    behaviors:
-      - id: PW-WORKFLOW-DOCTOR-01
-        pattern: event
-        statement: '呼ぶと、確かめた項目を、`name` と `state` の組で結果の `items` に入れます'
-      - id: PW-WORKFLOW-DOCTOR-02
-        pattern: unwanted
-        statement: 'もしワークフローのファイルが無いなら、その項目を `missing` にして失敗を返します'
-      - id: PW-WORKFLOW-DOCTOR-05
-        pattern: unwanted
-        statement: 'もしモデルの認証の secret も、4 つの変数のそろった組も無いなら、その項目を `missing` にして失敗を返します'
-      - id: PW-WORKFLOW-DOCTOR-06
-        pattern: event
-        statement: 'ファイルと設定がそろっていると、`ready` を `true` にして成功を返します'
-      - id: PW-WORKFLOW-DOCTOR-08
-        pattern: unwanted
-        statement: 'もし `reads.settings` の secret か変数の一覧が `complete` でないなら、その一覧に名前の見つからない項目を `skipped` で入れ、足りないと数えません'
-      - id: PW-WORKFLOW-DOCTOR-12
-        pattern: unwanted
-        statement: 'もし名前がワークフローの一覧に無いなら、一覧の名前を `detail` に入れて、`kind` が `invalid-input` の失敗を返します'
-      - id: PW-WORKFLOW-DOCTOR-13
-        pattern: unwanted
-        statement: 'もし Git リポジトリの外か、git remote からリポジトリを読めないなら、`kind` が `git-unresolved` の失敗を返します'
-      - id: PW-WORKFLOW-DOCTOR-14
-        pattern: event
-        statement: 'リポのサブディレクトリを `directory` に渡すと、リポのルートに置いたワークフローのファイルを見ます'
-      - id: PW-WORKFLOW-DOCTOR-17
-        pattern: unwanted
-        statement: 'もし `github-ops` で、App の Client ID の変数か秘密鍵の secret が無いなら、無いものの項目を `missing` にして失敗を返します'
-      - id: PW-WORKFLOW-DOCTOR-18
-        pattern: unwanted
-        statement: 'もし置いたファイルが npx で `@pecot/workflow-mcp` を呼ぶか、同梱のファイルが使う action を呼ばないなら、その項目を `outdated` にして失敗を返します'
-      - id: PW-WORKFLOW-DOCTOR-19
-        pattern: unwanted
-        statement: 'もし `board-sync` で、App の組と PAT の組のどちらもそろっていないなら、token の組の項目を `missing` にして失敗を返します'
-      - id: PW-WORKFLOW-DOCTOR-20
-        pattern: unwanted
-        statement: 'もし `reads.settings` が無いか失敗の結果なら、secret と変数の項目を `skipped` にし、足りないと数えません'
-      - id: PW-WORKFLOW-DOCTOR-21
-        pattern: unwanted
-        statement: 'もし `reads.settings` が `workflow-doctor` の結果の形でないなら、渡し方を `detail` に入れて、`kind` が `invalid-input` の失敗を返します'
-      - id: PW-WORKFLOW-DOCTOR-22
-        pattern: unwanted
-        statement: 'もし App のインストールの権限が manifest の権限に足りないなら、App の権限の項目を `missing` にし、足りない権限と追加の手順を `detail` に入れます'
-      - id: PW-WORKFLOW-DOCTOR-23
-        pattern: unwanted
-        statement: 'もし前の名前の `PECOT_AGENT_APP_*`・`PECOT_BOARD_SYNC_APP_*` が登録済みなら、その名前を報告します。`PECOT_WORKFLOW_APP_*` が無ければ移行の手順を `detail` に、あれば削除の手順を `warnings` に入れます'
-      - id: PW-WORKFLOW-DOCTOR-24
-        pattern: event
-        statement: '`board-sync` で PAT の組がそろっていると、App の権限の項目と、前の名前の報告を入れません'
-      - id: PW-WORKFLOW-DOCTOR-25
-        pattern: unwanted
-        statement: 'もし App の変数か secret が無く、前の名前も登録されていないなら、組織の鍵の公開先にリポを足す手順と `app_create` を `detail` に入れます'
-      - id: PW-WORKFLOW-DOCTOR-26
-        pattern: event
-        statement: '`reads.settings` に `registered` があると、一覧が `complete` でなくても、`registered` にある名前の登録の有無を決めます'
-      - id: PW-WORKFLOW-DOCTOR-27
-        pattern: unwanted
-        statement: 'もし `reads.settings` に `installation_error` があるなら、App の権限の項目を `skipped` にし、インストールを読めなかった理由を `warnings` に入れます'
+    behaviors: []
   PW-WORKFLOW-INSTALL:
     arguments:
       name: 'ワークフローの一覧の名前です。`board-sync`・`review`・`handoff`・`github-ops` のどれかです。ファイルは `.github/workflows/pecot-<名前>.yml` に書きます。'
