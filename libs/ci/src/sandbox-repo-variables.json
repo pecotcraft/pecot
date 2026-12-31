@@ -1,0 +1,8 @@
+[
+  { "name": "PECOT_REVIEW_MODEL", "value": "haiku" },
+  { "name": "PECOT_REVIEW_EFFORT", "value": "low" },
+  { "name": "PECOT_REVIEW_ALLOWED_BOTS", "value": "[\"pecot-ci-sandbox-writer[bot]\"]" },
+  { "name": "PECOT_HANDOFF_MODEL", "value": "haiku" },
+  { "name": "PECOT_HANDOFF_EFFORT", "value": "low" },
+  { "name": "PECOT_HANDOFF_ALLOWED_BOTS", "value": "[\"pecot-ci-sandbox-writer[bot]\"]" }
+]

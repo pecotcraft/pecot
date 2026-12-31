@@ -50,7 +50,7 @@ step 名は英語で、Actions でよく使う形にする。Actions の画面�
     - `pecot-actions:test-features-github` は、action と pecot-actions のワークフローの Scenario を実行する。`pecot-workflow:test-features-github` は、PR に画像を添付するツールと `app_create` の Scenario を実行する。
       `ci:test-features-github` は、ci の `@github` の Scenario だけを実行する
     - `test-features-github` の書き先は、job が `libs/ci/bin/sandbox-repo.sh create` で作成する一時的なリポにする。名前は `pecot-ci-tmp-<run の id>-<attempt>-<連番>`。
-      リポの main には、`libs/ci/src/sandbox-repo/` と、main のワークフローの写し 4 つを書き込む。ボードは 33 番を、すべての run が共有する。
+      リポの main には、`libs/ci/src/sandbox-repo/` と、main のワークフローの写し 4 つを書き込む。リポの variable には、`libs/ci/src/sandbox-repo-variables.json` の値を登録する。ボードは 33 番を、すべての run が共有する。
       作成したリポとボードの番号は、環境変数 `PECOT_SANDBOX_REPOSITORY`・`PECOT_SANDBOX_PROJECT_NUMBER` で渡す
     - テスト環境の名前に含める番号は、run の id にする
     - job は、同じリポで同時に実行できない Scenario のために、2 つ目のリポも作成する。2 つ目は `PECOT_SANDBOX_SECOND_REPOSITORY`・`PECOT_SANDBOX_SECOND_PROJECT_NUMBER` で渡す。
