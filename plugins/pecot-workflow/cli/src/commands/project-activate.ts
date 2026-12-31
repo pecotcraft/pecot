@@ -1,14 +1,13 @@
 // project_activate。公式の MCP で読んだボードから設定ファイルを書き、アクティブにする。
-import { statSync } from 'node:fs'
 import path from 'node:path'
 import { z } from 'zod'
 
 import type { ProjectConfig } from '@pecot/workflow-core/domain/config.js'
 import { JSON_NULL } from '@pecot/workflow-core/domain/json-null.js'
 import type { JsonObject } from '@pecot/workflow-core/domain/json.js'
-import { loadConfig, projectsDirectory } from '@pecot/workflow-core/infra/config-store.js'
-import { resolveRealPath } from '@pecot/workflow-core/infra/paths.js'
-import { CommandExit, defineTool } from '@pecot/workflow-core/commands-shared/command-definition.js'
+import type { BoardIdentity } from '@pecot/workflow-core/domain/migration.js'
+import { loadNamedConfig, unknownProjectMessage } from '@pecot/workflow-core/infra/config-store.js'
+import { defineTool } from '@pecot/workflow-core/commands-shared/command-definition.js'
 import { commandHint, hinted, inputHint, inputNameHint } from '@pecot/workflow-core/commands-shared/command-hint.js'
 import { stopWith } from '@pecot/workflow-core/commands-shared/command-stop.js'
 import { createOutput } from '@pecot/workflow-core/commands-shared/output.js'
@@ -17,22 +16,10 @@ import type { BoardSnapshot, ConfigPlacement, SyncedProjectConfig } from '@pecot
 import { syncProjectConfig } from '@pecot/workflow-core/commands-shared/project-sync.js'
 import { parseOfficial, PROJECTS_LIST_FIELDS, projectFieldsOf } from './official-reads.js'
 import type { ReadProjectField } from './official-reads.js'
-import { GET_PROJECT, LIST_PROJECT_VIEWS, LIST_PROJECTS, PROJECT_FIELDS_PAGE, projectOf, projectsPageOf, viewNumbersOf } from './official-reads-project.js'
+import { GET_PROJECT, PROJECT_FIELDS_PAGE, projectOf } from './official-reads-project.js'
 import type { ReadProject } from './official-reads-project.js'
-import { isMissingPath } from './missing-path.js'
 
 const ACTIVATE_PATH = ['project', 'activate']
-
-function isFile(target: string): boolean {
-  try {
-    // eslint-disable-next-line security/detect-non-literal-fs-filename -- 利用者が渡した設定ファイルのパス
-    return statSync(target).isFile()
-  }
-  catch (error: unknown) {
-    if (isMissingPath(error)) return false
-    throw error
-  }
-}
 
 const CONFIG_MOVED = z.strictObject({
   from: z.string().describe('File name of the old project config'),
@@ -53,18 +40,13 @@ const ACTIVATE_OUTPUT = z.strictObject({
 
 type ActivateData = z.input<typeof ACTIVATE_OUTPUT>
 
-const PAGES = z.array(z.unknown())
-
 const ACTIVATE_INPUT = z.strictObject({
-  project: z.string().describe('Board number or title, or config file path/file name'),
-  owner: z.string().optional().describe('Owner of the board (required unless project is a config file)'),
-  owner_type: z.enum(['user', 'org']).optional().describe('Whether the owner is a user or an organization, as passed to projects_get (required unless list_projects or the config gives it)'),
-  host: z.string().optional().describe('GitHub host (required unless project is a config file)'),
-  reads: z.object({
-    project: z.unknown().optional().describe('Result of projects_get with method get_project for the board (when project is a number or a config file)'),
-    projects: PAGES.optional().describe('Results of projects_list with method list_projects for the owner, every page (when project is a title)'),
+  project: z.string().describe('Board number, or name of a project config (.json can be left out)'),
+  owner: z.string().optional().describe('Owner of the board (required unless project is a project config)'),
+  host: z.string().optional().describe('GitHub host (required unless project is a project config)'),
+  reads: z.strictObject({
+    project: z.unknown().optional().describe('Result of projects_get with method get_project for the board'),
     fields: z.unknown().optional().describe('Result of projects_list with method list_project_fields for the board'),
-    views: z.unknown().optional().describe('Result of projects_list with method list_project_views for the board; the board URL in the config opens its first view (omit it for a URL without a view)'),
   }).optional().describe('Results of the official GitHub MCP reads of the board'),
 })
 
@@ -75,77 +57,75 @@ function reportSynced(out: Readonly<Output<ActivateData>>, synced: Readonly<Sync
   out.result({ ...synced.activeProject !== undefined && { project: synced.activeProject }, configPath: synced.configPath, change: synced.change, config_moved: configMovedOf(synced) })
 }
 
-// 設定ファイルのパスか、projects/ にあるファイル名か
-function findConfigFileArgument(project: string): string | undefined {
-  if (isFile(path.resolve(project))) return resolveRealPath(path.resolve(project))
-  const named = path.join(projectsDirectory(), project.endsWith('.json') ? project : `${project}.json`)
-  return isFile(named) ? named : undefined
+// 設定の名前で、projects/ の設定を読む
+function configNamed(out: Readonly<Output>, name: string): ProjectConfig {
+  return loadNamedConfig(name)?.config ?? stopWith(out, unknownProjectMessage(name), 'project-not-found')
 }
 
-function loadConfigFile(out: Readonly<Output>, configPath: string): ProjectConfig {
-  try {
-    return loadConfig(configPath)
-  }
-  catch (error: unknown) {
-    // Python の `except Exception` と同じ範囲（あらゆる Error）で捕まえる
-    if (!(error instanceof Error) || error instanceof CommandExit) throw error
-    return stopWith(out, `could not load config file ${path.basename(configPath)}: ${error.message}`, 'config-invalid')
-  }
-}
-
-/**
-読むボード。number が無ければ title で list_projects から探す
-*/
-interface BoardTarget {
-  readonly host: string
-  readonly owner: string
-  readonly ownerType: 'user' | 'org' | undefined
-  readonly number: number | undefined
-  readonly title: string | undefined
-}
-
+// 指定されたボード。ホストの名前は大文字と小文字を区別しないので、小文字にそろえる。
 // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- zod の出力の型
-function targetOf(out: Readonly<Output>, input: Readonly<ActivateInput>): BoardTarget {
-  const configPath = findConfigFileArgument(input.project)
-  if (configPath !== undefined) {
-    const config = loadConfigFile(out, configPath)
-    if (input.host !== undefined && config.host !== input.host) {
+function targetOf(out: Readonly<Output>, input: Readonly<ActivateInput>): BoardIdentity {
+  if (!/^\d+$/u.test(input.project)) {
+    const config = configNamed(out, input.project)
+    if (input.host !== undefined && config.host.toLowerCase() !== input.host.toLowerCase()) {
       out.warning(hinted`${inputHint(ACTIVATE_PATH, 'host', input.host)} differs from the config file host (${config.host})\nusing the config file host`)
     }
-    const fromUrl = config.project.board_url?.includes('/orgs/') === true ? 'org' : (config.project.board_url?.includes('/users/') === true ? 'user' : undefined)
-    return { host: config.host, owner: config.owner, ownerType: input.owner_type ?? fromUrl, number: config.project.number, title: undefined }
+    return { host: config.host.toLowerCase(), owner: config.owner, number: config.project.number }
   }
   const { host, owner } = input
   if (host === undefined || owner === undefined) {
     stopWith(
       out,
       hinted`${inputNameHint(ACTIVATE_PATH, host === undefined ? 'host' : 'owner')} is required
-example: ${commandHint(ACTIVATE_PATH, { project: '1', host: 'github.com', owner: 'example-org', owner_type: 'org' })}
+example: ${commandHint(ACTIVATE_PATH, { project: '1', host: 'github.com', owner: 'example-org' })}
 example: ${commandHint(ACTIVATE_PATH, { project: 'ghes.example.com_example-org_1' })}`,
       'invalid-input',
     )
   }
-  const isNumber = /^\d+$/u.test(input.project)
-  return { host, owner, ownerType: input.owner_type, number: isNumber ? Number(input.project) : undefined, title: isNumber ? undefined : input.project }
+  return { host: host.toLowerCase(), owner, number: Number(input.project) }
 }
 
-function requireRead<T>(out: Readonly<Output>, value: T | undefined, message: string): T {
-  return value ?? stopWith(out, message, 'invalid-input')
+function readProjectMessage(target: Readonly<BoardIdentity>): string {
+  return `read the board on ${target.host} with projects_get (method get_project, owner ${target.owner}, project_number ${String(target.number)}) and pass its result as reads.project`
 }
 
+// 足りない読み取りの案内。読み直しが 1 回で済むように、すべてを並べる。
 // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- zod の出力の型
-function readProject(out: Readonly<Output>, target: Readonly<BoardTarget>, reads: ActivateInput['reads']): ReadProject {
-  if (target.number !== undefined) {
-    const read = requireRead(out, reads?.project, `read the board with projects_get (method get_project, owner ${target.owner}, project_number ${String(target.number)}) and pass its result as reads.project`)
-    return projectOf(parseOfficial(out, 'projects_get', GET_PROJECT, read, 'reads.project'))
+function missingReads(out: Readonly<Output>, target: Readonly<BoardIdentity>, reads: ActivateInput['reads']): readonly string[] {
+  const missing = reads?.project === undefined ? [readProjectMessage(target)] : []
+  if (reads?.fields === undefined) {
+    return [...missing, `read the fields of the board with projects_list (method list_project_fields, owner ${target.owner}, project_number ${String(target.number)}) and pass its result as reads.fields`]
   }
-  const pages = requireRead(out, reads?.projects, `read the boards of ${target.owner} with projects_list (method list_projects, every page) and pass the results as reads.projects`)
-  const read = pages.map((page, index) => projectsPageOf(parseOfficial(out, 'projects_list', LIST_PROJECTS, page, `reads.projects[${String(index)}]`)))
-  const projects = read.flatMap(page => page.projects)
-  const found = projects.find(project => project.title === target.title)
-  if (found !== undefined) return found
-  const more = read.at(-1)?.hasNextPage === true ? '\nthe last page of list_projects has a next page; read it with after and add it to reads.projects' : ''
-  return stopWith(out, `project not found: ${String(target.title)}\navailable projects:\n${projects.map(project => `- ${project.title ?? '(untitled)'}`).join('\n')}${more}`, 'project-not-found')
+  const hasNextPage = parseOfficial(out, 'projects_list', PROJECT_FIELDS_PAGE, reads.fields, 'reads.fields').fields.pageInfo?.hasNextPage === true
+  return hasNextPage ? [...missing, 'list_project_fields in reads.fields has a next page; read it with perPage 50, or with after, and pass all the fields'] : missing
+}
+
+interface CheckedProject {
+  readonly id: string
+  readonly number: number
+  readonly owner: string
+  readonly title: string
+}
+
+// 所有者のプロフィールの URL のホスト。公式の MCP は URL を省くことがある
+function hostOf(profileUrl: string | undefined): string | undefined {
+  return profileUrl !== undefined && URL.canParse(profileUrl) ? new URL(profileUrl).host : undefined
+}
+
+// 読んだボードが、指定されたボードかを確かめる。
+// eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- zod の出力の型
+function checkedProject(out: Readonly<Output>, target: Readonly<BoardIdentity>, read: Readonly<ReadProject>): CheckedProject {
+  const { number, node_id: id, title } = read
+  const owner = read.owner?.login
+  if (number === undefined || owner === undefined || id === undefined) {
+    const name = number === undefined ? 'number' : (owner === undefined ? 'owner.login' : 'node_id')
+    stopWith(out, `the result of projects_get in reads.project has no ${name}`, 'github-mcp-shape')
+  }
+  const host = hostOf(read.owner?.profile_url) ?? target.host
+  if (number !== target.number || owner.toLowerCase() !== target.owner.toLowerCase() || host !== target.host) {
+    stopWith(out, `the board in reads.project is project #${String(number)} of ${owner} on ${host}, not project #${String(target.number)} of ${target.owner} on ${target.host}\n${readProjectMessage(target)}`, 'invalid-input')
+  }
+  return { id, number, owner, title: title ?? `#${String(number)}` }
 }
 
 // 設定に写す欄の ID は GraphQL の node ID。選択肢の ID は REST と GraphQL で同じ
@@ -154,32 +134,18 @@ function fieldNodeOf(out: Readonly<Output>, field: Readonly<ReadProjectField>): 
   return {
     id: field.nodeId ?? field.id,
     name: field.name,
-    databaseId: Number(field.id),
     ...field.dataType === 'SINGLE_SELECT' && { options: field.options.map(option => ({ id: option.id, name: option.name })) },
   }
 }
 
+// 所有者の表記は、読んだボードのものを使う。
 // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- zod の出力の型
-function readBoard(out: Readonly<Output>, target: Readonly<BoardTarget>, reads: ActivateInput['reads']): BoardSnapshot {
-  const project = readProject(out, target, reads)
-  const number = project.number ?? target.number ?? stopWith(out, 'the board read has no number', 'github-mcp-shape')
-  const id = project.node_id ?? stopWith(out, `the board read for project #${String(number)} has no node_id`, 'github-mcp-shape')
-  const ownerType = target.ownerType ?? (project.owner_type === 'org' || project.owner_type === 'user' ? project.owner_type : undefined)
-  if (ownerType === undefined) stopWith(out, hinted`cannot tell whether ${target.owner} is a user or an organization\npass ${inputNameHint(ACTIVATE_PATH, 'owner_type')}, the value given to projects_get`, 'invalid-input')
-  const fieldsRead = requireRead(out, reads?.fields, `read the fields of project #${String(number)} with projects_list (method list_project_fields) and pass its result as reads.fields`)
-  if (parseOfficial(out, 'projects_list', PROJECT_FIELDS_PAGE, fieldsRead, 'reads.fields').fields.pageInfo?.hasNextPage === true) {
-    stopWith(out, 'list_project_fields in reads.fields has a next page; read it with per_page 50, or with after, and pass all the fields', 'invalid-input')
-  }
-  const fields = projectFieldsOf(parseOfficial(out, 'projects_list', PROJECTS_LIST_FIELDS, fieldsRead, 'reads.fields')).map(field => fieldNodeOf(out, field))
-  const views = reads?.views === undefined ? [] : viewNumbersOf(parseOfficial(out, 'projects_list', LIST_PROJECT_VIEWS, reads.views, 'reads.views'))
-  return {
-    id,
-    number,
-    title: project.title ?? target.title ?? `#${String(number)}`,
-    url: `https://${target.host}/${ownerType === 'org' ? 'orgs' : 'users'}/${target.owner}/projects/${String(number)}`,
-    fields,
-    viewNumber: views.at(0),
-  }
+function readBoard(out: Readonly<Output>, target: Readonly<BoardIdentity>, reads: ActivateInput['reads']): BoardSnapshot & { readonly owner: string } {
+  const missing = missingReads(out, target, reads)
+  if (missing.length > 0) stopWith(out, missing.join('\n'), 'invalid-input')
+  const project = checkedProject(out, target, projectOf(parseOfficial(out, 'projects_get', GET_PROJECT, reads?.project, 'reads.project')))
+  const fields = projectFieldsOf(parseOfficial(out, 'projects_list', PROJECTS_LIST_FIELDS, reads?.fields, 'reads.fields')).map(field => fieldNodeOf(out, field))
+  return { ...project, fields }
 }
 
 export const order = 30
@@ -197,7 +163,7 @@ export const tool = defineTool({
     const target = targetOf(out, input)
     const board = readBoard(out, target, input.reads)
     // 中身が同じ設定ファイルは書かず、change を unchanged にしたうえでアクティブにする
-    reportSynced(out, syncProjectConfig(out, board, { owner: target.owner, host: target.host, skipIfUnchanged: true, activateIfUnchanged: true, isDryRun: false }))
+    reportSynced(out, syncProjectConfig(out, board, { owner: board.owner, host: target.host, skipIfUnchanged: true, activateIfUnchanged: true, isDryRun: false }))
     return Promise.resolve(0)
   },
 })

@@ -6995,7 +6995,6 @@ const ProjectFieldsSchema = model('ProjectFields', {
 const ProjectSchema = model('Project', {
     number: laxInteger,
     id: string(),
-    board_url: optionalString,
     fields: ProjectFieldsSchema,
 }).readonly();
 const RepositorySchema = model('Repository', {
@@ -11620,7 +11619,7 @@ function isLegacyWorkflowFieldName(name) {
 const PROJECT_ACTIVATE_PATH = ['project', 'activate'];
 const PROJECT_ACTIVATE_HINT = {
     name: 'project_activate',
-    inputs: ['project', 'owner', 'owner_type', 'host', 'reads', 'repo', 'directory'],
+    inputs: ['project', 'owner', 'host', 'reads', 'repo', 'directory'],
 };
 registerHintCommands([PROJECT_ACTIVATE_HINT]);
 
@@ -11927,11 +11926,11 @@ function failApi(out, action, error) {
     return stopWith(out, status === 0 ? `could not ${action}: ${detail}` : `could not ${action} (status ${String(status)}): ${detail}`, kindOfFailure(error));
 }
 /**
-ボードの欄を直し、設定ファイルに読み直す手順の案内。owner と number が分かれば添える
+ボードの欄を直し、設定ファイルに読み直す手順の案内。ボードが分かれば、その host・owner・number を添える
 */
 function boardFieldsHint(board) {
     const check = board === undefined ? { method: 'fields' } : { method: 'fields', owner: board.owner, project: board.number };
-    const activate = board === undefined ? {} : { project: String(board.number), owner: board.owner };
+    const activate = board === undefined ? {} : { project: String(board.number), owner: board.owner, host: board.host };
     return hinted `${commandHint(PROJECT_CHECK_PATH, check)} and apply the changes it asks for with the project-fields operation of github-ops, then ${commandHint(PROJECT_ACTIVATE_PATH, activate)} to read the board into the project config`;
 }
 function keyEntry(name, isOptional) {
@@ -12446,7 +12445,7 @@ function warnOldFieldName(out, config, read) {
     const findings = [legacy, unused].filter(finding => finding !== undefined);
     if (findings.length === 0)
         return;
-    out.warning(hinted `this board ${findings.join(' and ')}\n${RUN_COLON}${boardFieldsHint({ owner: config.owner, number: config.project.number })}`);
+    out.warning(hinted `this board ${findings.join(' and ')}\n${RUN_COLON}${boardFieldsHint({ host: config.host, owner: config.owner, number: config.project.number })}`);
 }
 
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- 引数の型は readonly にできない */

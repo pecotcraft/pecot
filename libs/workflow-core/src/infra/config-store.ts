@@ -1,7 +1,7 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- パスはプロジェクトルート配下の設定ディレクトリと、呼び出し側が渡す設定ファイル */
 // プロジェクト設定（`.pecot/config/projects/*.json`）の読み書き。モデルと判定は domain/config.ts にある。
 
-import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, renameSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { hinted, inputHint, placeholder } from '../domain/command-hint.js'
@@ -109,30 +109,22 @@ function configNamesIn(directory: string): readonly string[] {
   }
 }
 
-// 設定ファイル 1 つが指すボード。読めないファイルは undefined
-function readConfigEntry(fileName: string): ConfigFileEntry | undefined {
-  try {
-    const config = loadConfig(path.join(projectsDirectory(), fileName))
-    return { fileName, host: config.host, owner: config.owner, number: config.project.number }
-  }
-  catch (error: unknown) {
-    if (error instanceof ConfigError) return undefined
-    throw error
-  }
-}
-
 /**
-projects/ にある設定ファイルの名前と、中身が指すボード（名前順）。読めないファイルは飛ばす
+projects/ にある設定ファイルの名前と、中身が指すボード（名前順）。読み取れないファイルがあれば ConfigError
 */
 export function listProjectConfigEntries(): readonly ConfigFileEntry[] {
-  return listProjectConfigNames().map(name => readConfigEntry(`${name}.json`)).filter(entry => entry !== undefined)
+  return listProjectConfigNames().map((name) => {
+    const fileName = `${name}.json`
+    const config = loadConfig(path.join(projectsDirectory(), fileName))
+    return { fileName, host: config.host, owner: config.owner, number: config.project.number }
+  })
 }
 
 /**
-設定ファイルを消す
+設定ファイルの名前を変える
 */
-export function removeConfig(file: string): void {
-  rmSync(file)
+export function renameConfig(from: string, to: string): void {
+  renameSync(from, to)
 }
 
 /**
