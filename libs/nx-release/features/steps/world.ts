@@ -30,13 +30,25 @@ export interface PullCommit {
   readonly author: Author
   readonly message: string
   readonly files: Readonly<Record<string, string>>
+  readonly removed?: readonly string[]
+}
+
+export type Section = 'dependencies' | 'devDependencies'
+
+// main の package.json に記載する依存
+export interface Dependency {
+  readonly name: string
+  readonly version: string
+  readonly section: Section
+  readonly files: readonly string[]
 }
 
 export class NxReleaseWorld extends World {
   directory = ''
-  // doc string の `$名前` に入れる値
+  // step の間で引き継ぐ値
   readonly values = new Map<string, string>()
   runs: Run[] = []
+  readonly dependencies: Dependency[] = []
   // main にあるファイル
   readonly base = new Map<string, string>()
   commits: PullCommit[] = []
@@ -44,8 +56,6 @@ export class NxReleaseWorld extends World {
   readonly latest = new Map<string, string>()
   // commit していない、作業ツリーの変更
   readonly pending = new Map<string, string>()
-  // Dependabot のほかの commit の author
-  author: Author = 'developer'
   // バージョンを確認するファイルの、リリースの前の内容
   readonly before = new Map<string, string>()
 
@@ -67,10 +77,6 @@ export class NxReleaseWorld extends World {
     const found = this.values.get(name)
     if (found === undefined) throw new Error(`値が用意されていない: ${name}`)
     return found
-  }
-
-  fill(text: string): string {
-    return text.replaceAll(/\$([A-Z][A-Z0-9_]*)/g, (_, name: string) => this.value(name))
   }
 
   run(command: string, arguments_: readonly string[], environment: NodeJS.ProcessEnv = cleanEnvironment()): Run {
