@@ -515,7 +515,7 @@ function rowsOf(world: World): readonly z.infer<typeof BOARD_ROW>[] {
 // project_list は警告で、project_get はエラーで、理由を返す
 function undecidedReason(world: World): string {
   const result = stateOf(world).results.at(-1)
-  if (result?.isError === true) return String(result.structuredContent?.['detail'])
+  if (result?.isError === true) return String(result.structuredContent['detail'])
   const reasons = WARNINGS.parse(succeeded(world)['warnings']).filter(text => text.startsWith('board is not decided: '))
   assert.equal(reasons.length, 1, '使用するボードを決定できない理由が 1 件でない')
   return reasons.join('')

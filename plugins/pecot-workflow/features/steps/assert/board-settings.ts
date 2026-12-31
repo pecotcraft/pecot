@@ -103,7 +103,8 @@ Given('別のボードの設定ファイル `team-board.json` の JSON が、途
 // アクティブなプロジェクト
 
 Given('アクティブなプロジェクトが存在しない', function (this: World) {
-  assert.equal(existsSync(path.join(stateOf(this).project, PROJECTS, '.active')), false)
+  const active = path.join(stateOf(this).project, PROJECTS, '.active')
+  assert.equal(existsSync(active), false)
 })
 
 Given('`acme\\/roadmap` を登録していないボード `#2` のプロジェクトが、アクティブになっている', function (this: World) {
