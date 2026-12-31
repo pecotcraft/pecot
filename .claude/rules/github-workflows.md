@@ -45,6 +45,7 @@ step 名は英語で、Actions でよく使う形にする。Actions の画面�
   - `lanes` の job は、テスト環境につなぐ 4 つの target を `system-tests` の matrix に、ほかを `tests` の matrix に振り分ける。4 つは `test-features-github`（`pecot-workflow`・`pecot-actions`・`ci`）と `pecot-tools:test-features-aws`
   - 結果は `allure-results-<slug>`（30 日）に、実行したテストスイートの名前は `lane-sources` にアップロードする。テストが失敗してもアップロードする。どちらも開発版のテストレポートの材料
   - `id-token: write` の権限と鍵は、`system-tests` の job だけに付与する。Environment は `ci-aws-reader`。
+    この Environment の job だけがテスト用の AWS のロールを引き受けられる。この Environment は、main の実行だけを許可する。
     `test-features-github` の 3 つはリポの App `pecot-ci-sandbox-writer` のトークン、`pecot-tools` は OIDC で引き受けたロールを使う
     - `pecot-actions:test-features-github` は、action と pecot-actions のワークフローの Scenario を実行する。`pecot-workflow:test-features-github` は、PR に画像を添付するツールと `app_create` の Scenario を実行する。
       `ci:test-features-github` は、ci の `@github` の Scenario だけを実行する
@@ -90,7 +91,7 @@ step 名は英語で、Actions でよく使う形にする。Actions の画面�
   - テスト環境につなぐ `test-features-github`・`test-features-aws` は、`tests` の matrix に含めず、`system-tests` の job が実行する
     - 1 つのテストスイートの結果が、`ci.yml` と `system-integration.yml` の両方にあれば、テストレベルごとに新しい結果を採用する
     - step は `system-integration.yml` の `system-tests` の写し。写しの差は `libs/ci/tests/test_report_system_tests_copy.py` が確かめる
-    - main の run では、environment `ci-aws-reader` の job だけがテスト用の AWS のロールを引き受けられる。この job がその environment を使う
+    - Environment は `ci-aws-reader`。この Environment の job だけがテスト用の AWS のロールを引き受けられる。この Environment は、main の実行だけを許可する
   - タグのコミットの表で `ci_only` が `true` のテストスイートは、実行せず、レポートに含めない
   - テストが落ちても run は成功で終わる。落ちるのは、結果を残さずに止まったテストスイートがあるときと、`allure generate` が失敗したとき
   - 履歴はリリース版だけで 10 件まで。S3 に置き、`history-get` が取り、`history-put` が戻す。この 2 つだけが environment `test-report-history` と OIDC で AWS に入る

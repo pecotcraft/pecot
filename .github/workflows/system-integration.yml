@@ -274,7 +274,7 @@ jobs:
       pull-requests: read
       id-token: write
     timeout-minutes: ${{ endsWith(matrix.lane, ':test-features-github') && 170 || 45 }}
-    # main の run では、この environment の job だけがテスト用の AWS のロールを引き受けられる。デプロイではないので記録を積まない。
+    # この Environment の job だけがテスト用の AWS のロールを引き受けられ、Environment は main の実行だけを許可する。デプロイではないので記録を積まない。
     environment:
       name: ci-aws-reader
       deployment: false
