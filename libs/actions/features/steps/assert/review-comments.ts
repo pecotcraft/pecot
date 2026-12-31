@@ -13,8 +13,10 @@ async function useReviewWorkflow(world: World): Promise<void> {
   await placeWorkflow(world, 'pecot-review.yml')
 }
 
+// 上限で止まる自動レビューは、一覧の Given がある Scenario だけで一覧を投稿する
 async function limitReview(world: World, variable: string, limit: number): Promise<void> {
   await useReviewWorkflow(world)
+  reviewScenarioOf(world).isListPosted = false
   const state = stateOf(world)
   state.variables = { ...state.variables, [variable]: String(limit) }
 }
