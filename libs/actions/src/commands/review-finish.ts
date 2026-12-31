@@ -6,7 +6,7 @@ import { isJsonObject, jsonField } from '@pecot/workflow-core/domain/json.js'
 import { stripFrontmatter, stripLeadingHtmlComment } from '@pecot/workflow-core/domain/frontmatter.js'
 import { decideReviewFinish, hasNotPostedMarker, hasPostedFindings, hasStoppedMarker, renderReviewNotPosted, renderReviewStopped, stopLocationOf, willReviewOnPush } from '@pecot/workflow-core/domain/review-finish.js'
 import { isWritePermission } from '@pecot/workflow-core/domain/write-permission.js'
-import type { ExecutionReading, FinishDecision, FinishInput, ReviewCommentReading, RunIdentity, StopLocation } from '@pecot/workflow-core/domain/review-finish.js'
+import type { ExecutionReading, FinishDecision, FinishInput, IssueCommentRecord, ReviewCommentReading, RunIdentity, StopLocation, StoppedLocation } from '@pecot/workflow-core/domain/review-finish.js'
 import type { JsonValue } from '@pecot/workflow-core/domain/python-format.js'
 import type { GitHubClient } from '@pecot/workflow-core/infra/github/index.js'
 import { GitHubAPIError } from '@pecot/workflow-core/infra/github/errors.js'
@@ -135,11 +135,20 @@ async function stopLocation(out: FinishOutput, client: GitHubClient, target: Rea
   return stopLocationOf(comments.filter(comment => isJsonObject(comment)).map(comment => reviewCommentOf(comment)), since)
 }
 
+async function stoppedLocation(out: FinishOutput, client: GitHubClient, target: Readonly<Target>, since: Date | undefined, comments: readonly Readonly<IssueCommentRecord>[]): Promise<StoppedLocation> {
+  const isListPosted = since !== undefined && hasPostedFindings(comments, since)
+  return isListPosted ? 'after-findings' : await stopLocation(out, client, target, since)
+}
+
+async function readComments(out: FinishOutput, client: GitHubClient, target: Readonly<Target>): Promise<readonly IssueCommentRecord[]> {
+  return await readOrStop(out, `the comments of ${displayOf(target)}`, async () => await client.listIssueCommentRecords(target.owner, target.repository, target.number))
+}
+
 function triggerPhrase(): string {
   return nonEmpty(process.env['PECOT_REVIEW_TRIGGER_PHRASE']) ?? DEFAULT_TRIGGER_PHRASE
 }
 
-function renderBody(decision: Extract<FinishDecision, { action: 'write' }>, location: StopLocation, run: RunIdentity | undefined): string {
+function renderBody(decision: Extract<FinishDecision, { action: 'write' }>, location: StoppedLocation, run: RunIdentity | undefined): string {
   const templateBody = stripLeadingHtmlComment(stripFrontmatter(REVIEW_STOPPED_TEMPLATE))
   const body = renderReviewStopped(templateBody, {
     result: decision.result,
@@ -178,7 +187,7 @@ async function post(out: FinishOutput, client: GitHubClient, target: Readonly<Ta
 
 // レビューは成功で終了した。今回の指摘の一覧が PR に無ければ、無いことを知らせるコメントを書く
 async function reportMissingFindings(out: FinishOutput, client: GitHubClient, target: Readonly<Target>, since: Date | undefined): Promise<void> {
-  const comments = await readOrStop(out, `the comments of ${displayOf(target)}`, async () => await client.listIssueCommentRecords(target.owner, target.repository, target.number))
+  const comments = await readComments(out, client, target)
   if (hasPostedFindings(comments, since)) {
     skip(out, target, 'findings-posted', 'missing-findings')
     return
@@ -221,14 +230,12 @@ async function finish(out: FinishOutput, input: Readonly<Input>): Promise<void> 
     return
   }
   const run = runIdentity()
-  if (run !== undefined) {
-    const comments = await readOrStop(out, `the comments of ${displayOf(target)}`, async () => await client.listIssueCommentReadings(target.owner, target.repository, target.number))
-    if (hasStoppedMarker(comments, run)) {
-      skip(out, target, 'already-written')
-      return
-    }
+  const comments = await readComments(out, client, target)
+  if (run !== undefined && hasStoppedMarker(comments, run)) {
+    skip(out, target, 'already-written')
+    return
   }
-  const location = await stopLocation(out, client, target, since)
+  const location = await stoppedLocation(out, client, target, since, comments)
   await post(out, client, target, `stopped-review comment (${decision.result})`, renderBody(decision, location, run))
 }
 

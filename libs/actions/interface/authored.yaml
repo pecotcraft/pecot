@@ -261,7 +261,7 @@ entries:
       pr: 'PR の参照です。ワークフローが動くリポの PR の番号 `N` か、`owner/repo/N` で渡します。'
       job-status: 'job の終わり方（`job.status`）です。`success`・`failure`・`cancelled` のどれかです。'
       execution-file: 'claude-code-action の出力 `execution_file` のパスです。'
-      since: '自動レビューの step を始めた時刻です。ISO 8601 で渡します。この時刻より後のインラインコメントから、止まった場所と指摘の投稿先を決めます。この時刻より後に作成か更新された指摘の一覧だけを、今回のレビューの一覧とみなします。空なら渡さないのと同じです。このとき、コメントには止まった場所と指摘の投稿先を「分からない」と書き、PR にある指摘の一覧をすべて今回の一覧とみなします。'
+      since: '自動レビューの step を始めた時刻です。ISO 8601 で渡します。この時刻より後のインラインコメントと指摘の一覧から、止まった場所を決めます。指摘の投稿先は、この時刻より後のインラインコメントから決めます。この時刻より後に作成か更新された指摘の一覧だけを、今回のレビューの一覧とみなします。空なら渡さないのと同じです。このとき、コメントには止まった場所と指摘の投稿先を「分からない」と書き、PR にある指摘の一覧をすべて今回の一覧とみなします。'
       review-outcome: '自動レビューの step の `outcome` です。`success`・`failure`・`cancelled`・`skipped` のどれかです。'
       review-conclusion: 'claude-code-action の出力 `conclusion` です。Claude Code を動かさなかった run では空なので、空のまま渡します。'
       review-has-token: 'claude-code-action の出力 `github_token` があるかどうかです。`true` か `false` で渡し、トークンの値は受け取りません。'
@@ -354,7 +354,7 @@ entries:
         statement: 'もし PR が閉じているなら、書かずに `skipped` の行を出します'
       - id: PA-REVIEW-FINISH-11
         pattern: event
-        statement: '`since` より後に `**F-NN**` で始まるインラインコメントがあると、止まった場所を「インラインコメントを投稿した後」と書きます'
+        statement: '`since` より後に `**F-NN**` で始まるインラインコメントがあり、今回の指摘の一覧が無いと、止まった場所を「インラインコメントを投稿した後」と書きます'
       - id: PA-REVIEW-FINISH-12
         pattern: state
         statement: '`GITHUB_RUN_ID` が無い間、目印を付けず、同じ実行のコメントがあるかを確かめません'

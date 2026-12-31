@@ -94,10 +94,15 @@ function write(result: StoppedResult, next: NextStep, shouldCheckActor = false):
   return { action: 'write', result, next, shouldCheckActor }
 }
 
+// ターンの上限を超えると、claude-code-action は成功の結果を書いた後に、conclusion を出力せずに step を失敗にする
+function hasExceededMaxTurns(input: Readonly<FinishInput>, last: Readonly<ExecutionResult> | undefined): boolean {
+  return input.reviewOutcome === 'failure' && input.reviewConclusion !== 'success' && last?.subtype === 'success' && !last.isError
+}
+
 function decideFailure(input: Readonly<FinishInput>): FinishDecision {
   const last = input.execution.kind === 'read' ? input.execution.last : undefined
   if (last?.isError === true && last.terminalReason === 'api_error') return write('failed', isAuthenticationFailure(last) ? 'auth' : 'retry')
-  if (last?.subtype === 'error_max_turns') return write('limit', 'limit')
+  if (last?.subtype === 'error_max_turns' || hasExceededMaxTurns(input, last)) return write('limit', 'limit')
   // action は、Claude の App のトークンを受け取れずに止めたときも、空の github_token を出力する
   if (input.reviewOutcome === 'failure' && !input.hasToken) return write('setup-missing', 'app-token')
   // Claude Code が動かずに step が落ちた run には、action が書いた人の権限で止めた場合が入る
@@ -119,6 +124,11 @@ export function decideReviewFinish(input: Readonly<FinishInput>): FinishDecision
 }
 
 export type StopLocation = 'before-findings' | 'after-inline' | 'unknown'
+
+/**
+停止のコメントに書く、止まった場所。after-findings は、今回の指摘の一覧を投稿した後
+*/
+export type StoppedLocation = StopLocation | 'after-findings'
 
 export interface ReviewCommentReading {
   readonly body: string
@@ -232,9 +242,10 @@ const RESULT_LINES: Readonly<Record<StoppedResult, string>> = {
   'setup-missing': '`setup-missing`（要る権限か設定が足りない）',
 }
 
-const LOCATION_LINES: Readonly<Record<StopLocation, string>> = {
+const LOCATION_LINES: Readonly<Record<StoppedLocation, string>> = {
   'before-findings': '指摘を投稿する前',
   'after-inline': 'インラインコメントを投稿した後（指摘の一覧はまだ無い）',
+  'after-findings': '指摘の一覧を投稿した後',
   'unknown': '分からない',
 }
 
@@ -256,7 +267,7 @@ function nextLine(next: NextStep, triggerPhrase: string): string {
 export interface ReviewStoppedValues {
   readonly result: StoppedResult
   readonly next: NextStep
-  readonly location: StopLocation
+  readonly location: StoppedLocation
   readonly triggerPhrase: string
   readonly run?: RunIdentity
 }

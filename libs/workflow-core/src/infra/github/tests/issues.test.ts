@@ -132,7 +132,7 @@ describe('addIssueComment の失敗', () => {
   })
 })
 
-describe('listIssueCommentRecords / listIssueCommentReadings', () => {
+describe('listIssueCommentRecords', () => {
   const comments = [
     { id: 1, body: 'a', user: { login: 'octocat', type: 'User' }, author_association: 'OWNER', created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-02T00:00:00Z', html_url: 'https://github.com/owner/repo/issues/7#issuecomment-1' },
     { id: 2, body: 'b' },
@@ -149,21 +149,6 @@ describe('listIssueCommentRecords / listIssueCommentReadings', () => {
       expect(result).toEqual([
         { body: 'a', userType: 'User', login: 'octocat', authorAssociation: 'OWNER', createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-02T00:00:00Z', url: 'https://github.com/owner/repo/issues/7#issuecomment-1' },
         { body: 'b', userType: '', login: '', authorAssociation: '', createdAt: '', updatedAt: '', url: '' },
-      ])
-    })
-  })
-
-  it('コメント一覧の読み取り結果は、本文と投稿者の種類だけを含む', async () => {
-    await explains('`listIssueCommentReadings` のテストです。本文と投稿者の種類だけを返し、それ以外の項目を含まないことを確認します。')
-    const { client } = await givenStep('GitHub がコメントを 2 件返す', async () => {
-      const { client } = await startClient([restResponse('GET', '/repos/owner/repo/issues/7/comments', { status: 200, body: comments })])
-      return { client }
-    })
-    const result = await whenStep('コメントの読み取り結果を一覧する', () => client.listIssueCommentReadings('owner', 'repo', 7))
-    await thenStep('本文と投稿者の種類だけを持つ読み取り結果を返す', () => {
-      expect(result).toEqual([
-        { body: 'a', userType: 'User' },
-        { body: 'b', userType: '' },
       ])
     })
   })
