@@ -1,0 +1,134 @@
+import { describe, expect, it } from 'vitest'
+import { buildRules } from '../index.js'
+import { lintText } from '../src/lint-text.js'
+import type { TextFinding } from '../src/lint-text.js'
+import { givenStepSync, thenStepSync, whenStep } from '../../living-docs/src/vitest/step.js'
+import { explains } from './helpers/explains.js'
+import { lintAll } from './helpers/strings.js'
+
+const SENTENCE_LENGTH = 'sentence-length'
+
+// 規則の ID と、その規則の違反になる文字列のインラインコード。
+const VIOLATIONS: readonly (readonly [string, string])[] = [
+  ['no-ai-list-formatting', '`✅ 完了`'],
+  ['no-ai-hype-expressions', '`次世代の検索`'],
+  ['no-ai-emphasis-patterns', '`**重要**: 値`'],
+  ['ai-tech-writing-guideline', '`まず最初に値を設定する`'],
+  ['no-ai-colon-continuation', '`実行します:`'],
+  ['max-comma', '`a, b, c, d, e`'],
+  ['max-ten', '`これは、それは、あれは、どれも、同じ`'],
+  ['max-kanji-continuous-len', '`東西南北前後左右上下`'],
+  ['arabic-kanji-numbers', '`十二個、一つ 2つ目`'],
+  ['no-mix-dearu-desumasu', '`設定します。`'],
+  ['no-double-negative-ja', '`できないことはない`'],
+  ['no-dropping-the-ra', '`食べれる`'],
+  ['no-doubled-conjunctive-particle-ga', '`読むが、書くが、消すが`'],
+  ['no-doubled-conjunction', '`しかし、読む。しかし、書く。`'],
+  ['no-doubled-joshi', '`私は彼は好き`'],
+  ['no-nfd', '`ホ\u{309A}ケット`'],
+  ['no-invalid-control-character', '`値\b値`'],
+  ['no-zero-width-spaces', '`値\u{200B}値`'],
+  ['no-exclamation-question-mark', '`値！`'],
+  ['no-hankaku-kana', '`ﾊﾝｶｸ`'],
+  ['ja-no-weak-phrase', '`できると思います`'],
+  ['ja-no-successive-word', '`これはは問題`'],
+  ['ja-no-abusage', '`値を適応する`'],
+  ['ja-no-redundant-expression', '`設定を行うことができる`'],
+  ['ja-unnatural-alphabet', '`リイr−ス対応aい`'],
+  ['no-unmatched-pair', '`（値`'],
+]
+
+function textOf(code: string): string {
+  return code.slice(1, -1)
+}
+
+function outside(code: string): string {
+  const text = textOf(code)
+  return `${text}\n\n- ${text}\n`
+}
+
+function inside(code: string): string {
+  const text = textOf(code)
+  return [
+    `# ${code}`,
+    `${code} を入力`,
+    `- ${code}\n\n  \`\`\`text\n  - ${text}\n  \`\`\`\n\n      - ${text}`,
+    `> ${code}`,
+    `値は <a title="${text}">値</a>`,
+    `- <a title="${text}">値</a>`,
+    '',
+  ].join('\n\n')
+}
+
+async function ruleIdsOf(text: string): Promise<ReadonlySet<string>> {
+  const findings = await lintText(text, 'markdown')
+  return new Set(findings.map(({ ruleId }) => ruleId))
+}
+
+function placesOf(findings: readonly Readonly<TextFinding>[]): readonly string[] {
+  return findings.map(({ line, column, ruleId }) => `${String(line)}:${String(column)} ${ruleId}`)
+}
+
+describe('コードと HTML のタグの中の違反', () => {
+  it('文の長さの規則を除くすべての規則に、違反になる文字列の例がある', async () => {
+    await explains('このファイルの表のテストです。文の長さの規則 `sentence-length` を除き、検査に使用するすべての規則の例が表にあることを確認します。')
+    const listed = givenStepSync('規則の ID と違反になる文字列の表がある', () => VIOLATIONS.map(([ruleId]) => ruleId))
+    const used = await whenStep('検査に使用する規則の一覧を作成する', () => buildRules().map(({ ruleId }) => ruleId))
+    thenStepSync('表の規則が、文の長さの規則を除く一覧と一致する', () => {
+      expect(new Set([...listed, SENTENCE_LENGTH])).toEqual(new Set(used))
+    })
+  })
+
+  it.each(VIOLATIONS)('%s の違反になる文字列を、コードの外に記載すると報告し、コードと HTML の属性に記載すると報告しない', async (ruleId, code) => {
+    await explains(`規則 \`${ruleId}\` の検査のテストです。違反になる文字列を、コードの外に記載した場合だけ報告することを確認します。`)
+    const texts = givenStepSync('コードの外に記載した文書と、コードと HTML の属性に記載した文書がある', () => ({ outer: outside(code), inner: inside(code) }))
+    const found = await whenStep('2 つの文書を検査する', async () => ({ outer: await ruleIdsOf(texts.outer), inner: await ruleIdsOf(texts.inner) }))
+    thenStepSync('コードの外に記載した文書だけに、規則の違反がある', () => {
+      expect({ outer: found.outer.has(ruleId), inner: found.inner.has(ruleId) }).toEqual({ outer: true, inner: false })
+    })
+  })
+
+  it.each([
+    ['.ts', '// 値は `**重要**: 値` です。\nconst a = "値は `**重要**: 値` です。"\n'],
+    ['.py', '# 値は `**重要**: 値` です。\na = "値は `**重要**: 値` です。"\n'],
+  ])('%s のコメントと文字列のインラインコードに違反があっても、報告しない', async (extension, text) => {
+    await explains(`コードのファイルの検査のテストです。\`${extension}\` のコメントと文字列のインラインコードに違反がある場合に、報告が 0 件になることを確認します。`)
+    const source = givenStepSync('コメントと文字列のインラインコードに違反がある', () => text)
+    const hits = await whenStep('ファイルを検査する', () => lintAll(source, extension))
+    thenStepSync('違反が報告されない', () => {
+      expect(hits).toEqual([])
+    })
+  })
+
+  it('コードを含む文で、コードの外に違反があると、違反の位置と、コードをそのまま引用した理由を返す', async () => {
+    await explains('コードを含む文の検査のテストです。コードの外で助詞を重ねた場合に、違反の位置が文書の位置と一致し、理由の文がコードを変更せずに引用することを確認します。')
+    const text = givenStepSync('コードの外で助詞を重ねた文がある', () => ['`設定`', '`値`', '好き。\n'].join('は'))
+    const findings = await whenStep('文書を検査する', () => lintText(text, 'markdown'))
+    thenStepSync('2 つ目の助詞の位置と、コードを引用した理由を返す', () => {
+      expect(placesOf(findings)).toEqual(['1:9 no-doubled-joshi'])
+      expect(findings[0]?.message).toContain('`設定`"は"')
+    })
+  })
+
+  it.each([
+    ['>', '<a title="a > ✅ 完了">値</a>'],
+    ['=>', '<a onclick="f(() => 1)">値</a>'],
+    ['引用符', `<a title='a "✅ 完了'>値</a>`],
+  ])('HTML のタグの属性の値に %s があっても、属性の終わりまでを検査しない', async (name, tag) => {
+    await explains(`HTML のタグの範囲のテストです。属性の値に \`${name}\` がある場合に、タグの中の違反が報告されないことを確認します。`)
+    const text = givenStepSync('段落と箇条書きの項目に、HTML のタグがある', () => `値は ${tag}\n\n- 値は ${tag}\n`)
+    const findings = await whenStep('文書を検査する', () => lintText(text, 'markdown'))
+    thenStepSync('違反が報告されない', () => {
+      expect(placesOf(findings)).toEqual([])
+    })
+  })
+
+  it('コードで始まる文が 100 字を超えると、文の長さの違反を報告する', async () => {
+    await explains('文の長さの検査のテストです。インラインコードの文字数も文の長さに数え、コードで始まる長い文を違反として報告することを確認します。')
+    const text = givenStepSync('101 字のインラインコードで始まる文がある', () => `\`${'x'.repeat(101)}\` を入力します。\n`)
+    const findings = await whenStep('文書を検査する', () => lintText(text, 'markdown'))
+    thenStepSync('文の長さの違反だけを返す', () => {
+      expect(placesOf(findings)).toEqual([`1:1 ${SENTENCE_LENGTH}`])
+    })
+  })
+})
