@@ -5,10 +5,8 @@ Feature: check-pytest-titles
 
     @system
     Scenario: `@allure.title` の無い pytest のテストを追加すると、commit を中止する
-      Given 開発者が、`@allure.title` の無いテストを `test_sample.py` に追加している
-      When 開発者が `git commit` を実行する
-        """
-        .githooks/pre-commit/check-pytest-titles.py test_sample.py
-        """
+      Given 開発者が、`@allure.title` の無い pytest のテストを追加している
+      When 開発者が commit する
       Then commit が中止される
-      And 「文字列を渡す @allure.title（題）が無い」と、テストの関数の名前が表示される
+      And 違反したテストの名前が表示される
+      And 「文字列を渡す @allure.title（題）が無い」が表示される

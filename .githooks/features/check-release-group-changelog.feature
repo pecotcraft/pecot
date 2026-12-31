@@ -5,10 +5,8 @@ Feature: check-release-group-changelog
 
     @system-integration
     Scenario: CHANGELOG の末尾が改行でないと、commit を中止する
-      Given `plugins/pecot-tools/CHANGELOG.md` が、改行で終了していない
-      When 開発者が `git commit` を実行する
-        """
-        .githooks/pre-commit/check-release-group-changelog.sh
-        """
+      Given pecot-tools の CHANGELOG の末尾が、改行ではない
+      When 開発者が commit する
       Then commit が中止される
-      And 「release group の CHANGELOG が nx release の前提を満たしていません」と、CHANGELOG のパスが表示される
+      And 「release group の CHANGELOG が nx release の前提を満たしていません」が表示される
+      And その CHANGELOG のパスが表示される

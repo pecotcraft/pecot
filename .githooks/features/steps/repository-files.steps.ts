@@ -7,72 +7,87 @@ import path from 'node:path'
 import { Given, Then } from '@cucumber/cucumber'
 
 import type { HookWorld } from './world.ts'
-import { createRepository, git, literal, REPOSITORY, stage, write } from './world.ts'
+import { createRepository, git, literal, REPOSITORY, shown, stage, useCommitHook, write } from './world.ts'
 
 const PLAN = '.nx/version-plans/1641-sample.md'
+const PLAN_HOOK = '.githooks/pre-commit/check-version-plan-format.sh'
+const ENGINES_HOOK = '.githooks/pre-commit/check-engines-node-drift.sh'
+const LOOP = 'for f in *; do'
 
-function shown(world: HookWorld, texts: readonly string[]): void {
-  const missing = texts.filter(text => !world.output.includes(text))
-  assert.deepEqual(missing, [], world.output)
-}
-
-Given('開発者が、本文に `## 変更` の行のある version plan を追加している', function (this: HookWorld) {
+Given('開発者が、本文に見出しのある version plan を追加している', function (this: HookWorld) {
   stage(this, PLAN, '---\npecot-tools: patch\n---\n\n## 変更\n説明する。\n')
+  useCommitHook(this, PLAN_HOOK, PLAN)
 })
 
 Given('開発者が、frontmatter のキーが `pecot-unknown` の version plan を追加している', function (this: HookWorld) {
   stage(this, PLAN, '---\npecot-unknown: patch\n---\n\n説明する。\n')
+  useCommitHook(this, PLAN_HOOK, PLAN)
 })
 
-Given(literal('`plugins/pecot-tools/CHANGELOG.md` が、改行で終了していない'), function (this: HookWorld) {
+Given('pecot-tools の CHANGELOG の末尾が、改行ではない', function (this: HookWorld) {
   const changelog = { file: 'plugins/pecot-tools/CHANGELOG.md' }
   createRepository(this, {
     'nx.json': JSON.stringify({ release: { groups: { 'pecot-tools': { projects: ['pecot-tools'], changelog } } } }),
-    'plugins/pecot-tools/CHANGELOG.md': '# Changelog',
+    [changelog.file]: '# Changelog',
   })
   this.subject = changelog.file
+  useCommitHook(this, '.githooks/pre-commit/check-release-group-changelog.sh')
 })
 
-Then(/^「([^」]+)」と、CHANGELOG のパスが表示される$/, function (this: HookWorld, message: string) {
-  shown(this, [message, this.subject])
+Given('pecot-tools の `package.json` の `engines.node` が、`>=24` になっている', function (this: HookWorld) {
+  this.subject = 'plugins/pecot-tools/package.json'
+  stage(this, this.subject, '{"name": "sample", "engines": {"node": ">=24"}}\n')
+  useCommitHook(this, ENGINES_HOOK)
 })
 
-Given(literal('`plugins/pecot-tools/package.json` の `engines.node` が、`>=24` になっている'), function (this: HookWorld) {
-  createRepository(this)
-  stage(this, 'plugins/pecot-tools/package.json', '{"name": "sample", "engines": {"node": ">=24"}}\n')
+Given('開発者が、`engines.node` の無い `package.json` を追加している', function (this: HookWorld) {
+  this.subject = 'libs/sample/package.json'
+  stage(this, this.subject, '{"name": "sample"}\n')
+  useCommitHook(this, ENGINES_HOOK)
 })
 
-Given(literal('開発者が、`engines.node` の無い `libs/sample/package.json` を追加している'), function (this: HookWorld) {
-  stage(this, 'libs/sample/package.json', '{"name": "sample"}\n')
+// hook に定義した、すべての package.json で一致させる値
+function expectedEnginesNode(): string {
+  const hook = readFileSync(path.join(REPOSITORY, ENGINES_HOOK), 'utf8')
+  return /^EXPECTED_ENGINES_NODE="(.+)"$/m.exec(hook)?.[1] ?? ''
+}
+
+Then('すべての `package.json` で一致させる値が表示される', function (this: HookWorld) {
+  shown(this, ['engines.node drift detected', `${this.subject}: expected "${expectedEnginesNode()}"`])
 })
 
-Then('`engines.node drift detected` と、hook に定義した値と `>=24` が表示される', function (this: HookWorld) {
-  const hook = readFileSync(path.join(REPOSITORY, '.githooks/pre-commit/check-engines-node-drift.sh'), 'utf8')
-  const expected = /^EXPECTED_ENGINES_NODE="(.+)"$/m.exec(hook)?.[1] ?? ''
-  shown(this, ['engines.node drift detected', `expected "${expected}", got ">=24"`])
+Then('pecot-tools の値の `>=24` が表示される', function (this: HookWorld) {
+  shown(this, [`${this.subject}: expected "${expectedEnginesNode()}", got ">=24"`])
 })
 
-Given('開発者が、pecot-visual の SKILL.md に `uv run tool.py` の行を追加している', function (this: HookWorld) {
-  this.subject = 'plugins/pecot-visual/skills/v-sample/SKILL.md'
-  stage(this, this.subject, '# v-sample\n\nuv run tool.py\n')
+Then('`engines.node` の無い `package.json` のパスが表示される', function (this: HookWorld) {
+  shown(this, [`${this.subject}: missing engines.node`])
 })
 
-Then(/^「([^」]+)」と、ファイルと行の番号が表示される$/, function (this: HookWorld, message: string) {
-  shown(this, [message, `${this.subject}:3:`])
+Given('開発者が、pecot-visual の SKILL.md に `uv run` の表記を追加している', function (this: HookWorld) {
+  const file = 'plugins/pecot-visual/skills/v-sample/SKILL.md'
+  this.subject = `${file}:3:`
+  stage(this, file, '# v-sample\n\nuv run tool.py\n')
+  useCommitHook(this, '.githooks/pre-commit/check-skill-doc-direct-call.sh')
 })
 
-Given(literal('開発者が、`plugins/pecot-workflow/hooks/` の直下のスクリプトに `for f in *; do` の行を追加している'), function (this: HookWorld) {
+Given(literal('開発者が、pecot-workflow の `hooks/` の直下のスクリプトに、繰り返しの処理を追加している'), function (this: HookWorld) {
   this.subject = 'plugins/pecot-workflow/hooks/session-start.sh'
-  stage(this, this.subject, '#!/bin/bash\nset -euo pipefail\nfor f in *; do\n')
+  stage(this, this.subject, `#!/bin/bash\nset -euo pipefail\n${LOOP}\n`)
+  useCommitHook(this, '.githooks/pre-commit/check-entry-point-logic.sh', this.subject)
 })
 
-Then('`VIOLATION:` とスクリプトのパスと、追加した行が表示される', function (this: HookWorld) {
-  shown(this, [`VIOLATION: ${this.subject}`, 'L3: for f in *; do'])
+Then('違反したスクリプトのパスが表示される', function (this: HookWorld) {
+  shown(this, [`VIOLATION: ${this.subject}`])
+})
+
+Then('追加した行が表示される', function (this: HookWorld) {
+  shown(this, [`L3: ${LOOP}`])
 })
 
 const ENV_SOURCES = ['plugins', 'libs', 'actions', '.githooks', 'nx.json']
 
-Given(literal('ブランチが、`process.env.PECOT_SAMPLE_FLAG` を使用する処理を `plugins/pecot-tools/cli/src/` に追加している'), function (this: HookWorld) {
+Given('ブランチで、環境変数 `PECOT_SAMPLE_FLAG` を使用する処理を pecot-tools に追加している', function (this: HookWorld) {
   // hook は、hook のあるリポジトリを読む。このリポの追跡するファイルの写しで、リポジトリを作成する
   createRepository(this)
   const files = execFileSync('git', ['ls-files', '-z', '--', ...ENV_SOURCES], { cwd: REPOSITORY, maxBuffer: 64 * 1024 * 1024 })
@@ -82,9 +97,16 @@ Given(literal('ブランチが、`process.env.PECOT_SAMPLE_FLAG` を使用する
   git(this, ['add', '-A'])
   git(this, ['commit', '-q', '-m', 'feat: flag'])
   this.hooks = this.repository
+  this.pushHook = '.githooks/pre-push/check-nx-env-inputs.sh'
 })
 
-Given('`nx.json` の `inputs` にも、免除の一覧にも、`PECOT_SAMPLE_FLAG` が無い', function (this: HookWorld) {
-  const sources = ['nx.json', '.githooks/tests/test_nx_env_inputs.py'].map(file => readFileSync(path.join(this.repository, file), 'utf8'))
-  assert.deepEqual(sources.map(source => source.includes('PECOT_SAMPLE_FLAG')), [false, false])
-})
+// 環境変数の宣言が無いことを確認するファイル
+const DECLARATIONS = [
+  { step: 'nx の `inputs` に、`PECOT_SAMPLE_FLAG` の宣言が無い', file: 'nx.json' },
+  { step: '免除の一覧に、`PECOT_SAMPLE_FLAG` が無い', file: '.githooks/tests/test_nx_env_inputs.py' },
+]
+for (const { step, file } of DECLARATIONS) {
+  Given(step, function (this: HookWorld) {
+    assert.ok(!readFileSync(path.join(this.repository, file), 'utf8').includes('PECOT_SAMPLE_FLAG'), file)
+  })
+}
