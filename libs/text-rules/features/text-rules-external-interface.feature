@@ -4,65 +4,50 @@ Feature: 外部インタフェース
   Rule: 同じ Markdown の文書を、コマンドと lintText のどちらで検査しても、同じ違反を同じ位置に報告する
 
     @component-integration
-    Scenario: 違反のある文書をコマンドと lintText で検査すると、規則の名前と位置が一致する
-      Given 文書 `docs/bad.md` の 3 行目に、助詞「も」を 2 回含む文がある
-      When 開発者が `pecot-text-lint docs/bad.md` を実行し、スライドの検査が同じ文書の内容を `lintText` に渡す
-        """
-        pecot-text-lint docs/bad.md
-        lintText {"file": "docs/bad.md", "mode": "markdown"}
-        """
-      Then どちらの結果も、3 行目の 2 つ目の「も」の位置の `no-doubled-joshi` の 1 件だけになる
+    Scenario: 文書の 3 行目に助詞「も」が 2 回あると、コマンドの検査とスライドの検査が、同じ位置に同じ違反を報告する
+      Given 文書の 3 行目に、助詞「も」を 2 回含む文がある
+      When 開発者が、文書を text-rules で検査する
+      And スライドの検査が、同じ文書を text-rules で検査する
+      Then 開発者に、3 行目の 2 つ目の「も」の、助詞の重複の違反だけが報告される
+      And スライドの検査に、3 行目の 2 つ目の「も」の、助詞の重複の違反だけが報告される
 
   @req-text-rules-external-interface-002
   Rule: コマンドは、違反ごとにファイルのパスと位置、規則の名前、理由を 1 行で出力する。違反があれば終了コード 1、なければ 0 で終了する
 
     @system
-    Scenario: BOM と CRLF のある文書でも、元のファイルの位置を出力する
-      Given BOM で始まり、改行が CRLF の `docs/bom.md` の 3 行目に、助詞「も」を 2 回含む文がある
-      When 開発者が `pecot-text-lint docs/bom.md` を実行する
-        """
-        pecot-text-lint docs/bom.md
-        """
-      Then 標準出力が、`docs/bom.md:3:6 no-doubled-joshi` と理由の 1 行だけになる
+    Scenario: BOM で始まる、改行が CRLF の文書の 3 行目に違反があると、元の文書での違反の位置を出力する
+      Given BOM で始まる、改行が CRLF の文書がある
+      And 文書の 3 行目に、助詞「も」を 2 回含む文がある
+      When 開発者が、文書を text-rules で検査する
+      Then 文書のパス、2 つ目の「も」の行と列、規則の名前、理由が、1 行で出力される
       And 終了コード 1 で終了する
 
     @system
-    Scenario: エスケープのある文字列でも、ソースコードの位置を出力する
-      Given `src/message.py` の文字列で、違反のある文の前に `\n` と `\u3042` がある
-      When 開発者が `pecot-text-lint src/message.py` を実行する
-        """
-        pecot-text-lint src/message.py
-        """
-      Then 出力の行番号と列番号が、ソースコードの 2 つ目の「も」の位置と一致する
+    Scenario: コードの文字列で違反の前に改行と「あ」のエスケープがあると、コードでの違反の位置を出力する
+      Given コードの文字列に、助詞「も」を 2 回含む文がある
+      And 文の前に、改行のエスケープと「あ」のエスケープがある
+      When 開発者が、コードを text-rules で検査する
+      Then エスケープを変換する前のコードでの、2 つ目の「も」の行と列が出力される
       And 終了コード 1 で終了する
 
     @system
-    Scenario: 違反がないと、何も出力しない
-      Given `docs/good.md` に、違反の無い文だけがある
-      When 開発者が `pecot-text-lint docs/good.md` を実行する
-        """
-        pecot-text-lint docs/good.md
-        """
-      Then 標準出力に何も出力されない
+    Scenario: 文書に違反の無い文だけがあると、何も出力せずに終了コード 0 で終了する
+      Given 文書に、違反の無い文だけがある
+      When 開発者が、文書を text-rules で検査する
+      Then 何も出力されない
       And 終了コード 0 で終了する
 
   @req-text-rules-external-interface-003
   Rule: lintText は、スライドの項目を検査するとき、行の先頭の記号を Markdown の記法として扱わない
 
     @component-integration
-    Scenario: 記号で始まる項目を、箇条書きとして検査しない
-      Given スライドの項目の文字列が `- 概要を説明します` になっている
-      When スライドの検査がこの文字列を項目として `lintText` に渡す
-        """
-        lintText {"text": "- 概要を説明します", "mode": "fragment"}
-        """
-      Then 違反が 0 件になる
+    Scenario: スライドの項目が `- 概要を説明します` だと、違反を報告しない
+      Given スライドの項目が、`- 概要を説明します` になっている
+      When スライドの検査が、項目を text-rules で検査する
+      Then 違反が 1 件も報告されない
 
     @component-integration
-    Scenario: 同じ文字列を本文として検査すると、箇条書きとして違反を報告する
-      Given スライドの本文が `- 概要を説明します` になっている
-      When スライドの検査がこの文字列を Markdown の本文として `lintText` に渡す
-        """
-        lintText {"text": "- 概要を説明します", "mode": "markdown"}
-        """
-      Then `no-mix-dearu-desumasu` の違反が報告される
+    Scenario: スライドの本文が `- 概要を説明します` だと、箇条書きの文体の違反を報告する
+      Given スライドの本文が、`- 概要を説明します` になっている
+      When スライドの検査が、本文を text-rules で検査する
+      Then 箇条書きの文体の違反だけが報告される
