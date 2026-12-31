@@ -32,7 +32,7 @@ const states = new WeakMap<AssertWorld, DeckState>()
 
 function stateOf(world: AssertWorld): DeckState {
   const state = states.get(world)
-  if (state === undefined) throw new Error('先に「アニメーションを持つ section スライドの deck と、テーマからアニメーションを外した同じ deck がある」を置いてください')
+  if (state === undefined) throw new Error('先に、CSS アニメーションの有無だけが異なる 2 つのプロジェクトを作成する Given を実行してください')
   return state
 }
 
@@ -62,25 +62,26 @@ async function createDeck(world: AssertWorld, name: string, prepareTheme?: (them
   return { projectDirectory, pptx: '' }
 }
 
-Given('アニメーションを持つ section スライドの deck と、テーマからアニメーションを外した同じ deck がある', async function (this: AssertWorld) {
-  const animated = await createDeck(this, 'animated')
-  const still = await createDeck(this, 'still', removeSectionAnimation)
-  states.set(this, { animated, still })
+const animatedDecks = new WeakMap<AssertWorld, Deck>()
+
+Given('Slidev のプロジェクトの章の見出しのスライドに、CSS アニメーションがある', async function (this: AssertWorld) {
+  animatedDecks.set(this, await createDeck(this, 'animated'))
 })
 
-// doc string の引数の <deck> を Slidev のプロジェクトのパスに置き換えて、2 つの deck のそれぞれで slide_convert を呼ぶ
-When('利用者が次の引数で slide_convert を呼び、2 つの deck を pptx に変換する', async function (this: AssertWorld, block: string) {
-  const state = stateOf(this)
-  for (const deck of [state.animated, state.still]) {
-    const parsed: unknown = JSON.parse(block.replaceAll('<deck>', () => deck.projectDirectory))
-    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) throw new TypeError(`引数が JSON のオブジェクトではありません: ${block}`)
-    const parameters = new Map<string, unknown>(Object.entries(parsed))
-    const outPath = parameters.get('out_path')
-    if (typeof outPath !== 'string') throw new TypeError(`out_path がありません: ${block}`)
-    const result = await withServer(this, async client => await client.callTool({ name: 'slide_convert', arguments: Object.fromEntries(parameters) }, { timeout: CALL_TIMEOUT_MS * 3 }))
+Given('CSS アニメーションだけが無い、同じ内容の Slidev のプロジェクトがある', async function (this: AssertWorld) {
+  const animated = animatedDecks.get(this)
+  if (animated === undefined) throw new Error('先に、CSS アニメーションのある Slidev のプロジェクトを作成してください')
+  states.set(this, { animated, still: await createDeck(this, 'still', removeSectionAnimation) })
+})
+
+When('エージェントが、2 つのプロジェクトのスライドを PPTX に変換する', async function (this: AssertWorld) {
+  const { animated, still } = stateOf(this)
+  for (const deck of [animated, still]) {
+    const output = `${deck.projectDirectory}.pptx`
+    const result = await withServer(this, async client => await client.callTool({ name: 'slide_convert', arguments: { project_dir: deck.projectDirectory, out_path: output, cache: false } }, { timeout: CALL_TIMEOUT_MS * 3 }))
     this.attach(JSON.stringify(result, undefined, 2), { mediaType: 'application/json', fileName: `${path.basename(deck.projectDirectory)} の slide_convert の結果` })
     if (result.isError === true) throw new Error(`slide_convert が失敗しました: ${JSON.stringify(result.content)}`)
-    deck.pptx = outPath
+    deck.pptx = output
   }
 })
 
@@ -108,7 +109,7 @@ async function hasTiming(pptx: string, part: string): Promise<boolean> {
   return xml.toString('utf8').includes('<p:timing')
 }
 
-Then('アニメーションを除去した section スライドと、アニメーションを持たない section スライドを描画した PNG が、画素で一致する', async function (this: AssertWorld) {
+Then('章の見出しのスライドの見た目が、2 つの PPTX で一致する', async function (this: AssertWorld) {
   const { animated, still } = stateOf(this)
   if (animated.pptx === '' || still.pptx === '') throw new Error('変換が終わっていません')
   // 除去の前の単一スライドの pptx で、アニメーションの有無が 2 つの deck で分かれていることを確かめる

@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process'
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, symlinkSync } from 'node:fs'
 import path from 'node:path'
 
-import { Given, Then, When } from '@cucumber/cucumber'
+import { Given, Then } from '@cucumber/cucumber'
 
 import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
 import { CLI_ROOT } from '../../../cli/tests/_helpers/mcp-stdio.js'
@@ -15,7 +15,7 @@ import { inWork } from './in-process-server.js'
 import { downloadsOf } from './required-software.js'
 import { useBuiltServer } from './slidev-project.js'
 import { callsOf, isSystem, removeChromium } from './system-doubles.js'
-import { invokeTool, isRecord, resultOf, structuredOf } from './tool-call.js'
+import { isRecord, resultOf, structuredOf } from './tool-call.js'
 import { createProjectDirectory, serverSetupOf, setupServer } from './visual.js'
 
 const PLUGIN_ROOT = path.resolve(CLI_ROOT, '..')
@@ -121,10 +121,6 @@ Then('Playwright の Chromium がダウンロードされる', function (this: A
   }
   const browsers = serverSetupOf(this)?.environment?.['PLAYWRIGHT_BROWSERS_PATH'] ?? ''
   assert.ok(readdirSync(browsers).some(name => name.startsWith('chromium_headless_shell-')), JSON.stringify(resultOf(this)))
-})
-
-When('エージェントが、Slidev のプロジェクトを同期する', async function (this: AssertWorld) {
-  await invokeTool(this, 'slide_sync', { dir: '/work/talk' })
 })
 
 Then('同期したテーマの名前が返る', function (this: AssertWorld) {

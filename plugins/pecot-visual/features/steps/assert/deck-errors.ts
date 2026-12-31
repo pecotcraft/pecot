@@ -9,6 +9,7 @@ import { Given, When } from '@cucumber/cucumber'
 import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
 import { createProject, registerPages } from './deck-lint.js'
 import { inWork } from './in-process-server.js'
+import { targetOf } from './slide-operation.js'
 import { invokeTool, isRecord } from './tool-call.js'
 
 // 違反の文を 1 つの文字列で書くと、このファイルが文章の規則に違反する
@@ -208,5 +209,5 @@ Given('ページ `pages\\/sales.md` の項目 `body` に、誇張表現がある
 // ---- 検査 ----
 
 When('エージェントが、Slidev のプロジェクトを検査する', async function (this: AssertWorld) {
-  await invokeTool(this, 'slide_lint', { dir: '/work/talk' })
+  await invokeTool(this, 'slide_lint', { dir: targetOf(this).project })
 })

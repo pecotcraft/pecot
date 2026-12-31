@@ -2,7 +2,7 @@
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- World は可変のクラスで、step が状態を書く */
 import assert from 'node:assert/strict'
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
-import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync } from 'node:fs'
 import path from 'node:path'
 import { mock } from 'node:test'
 import { setTimeout as delay } from 'node:timers/promises'
@@ -21,7 +21,7 @@ import { slideCreateTool } from '../../../cli/src/mcp/tools/slide-create.js'
 import { toolRunning } from '../../../cli/tests/_helpers/in-process-server.js'
 import { CLI_DIST, CLI_ROOT, drainStderr, makeTransport, serverEnvironment } from '../../../cli/tests/_helpers/mcp-stdio.js'
 import { rejectionOf } from '../../../cli/tests/_helpers/rejection.js'
-import { connectInProcess, inWork, localizeInput, useInProcess } from './in-process-server.js'
+import { connectInProcess, inWork, localizeInput } from './in-process-server.js'
 import { invokeTool, isRecord, parseInput, resultOf, structuredOf } from './tool-call.js'
 
 const LEGACY_VERSION = '2025-11-25'
@@ -177,10 +177,6 @@ async function listTools(world: AssertWorld, request: Readonly<Record<string, un
   recordTools(world, await list(request))
 }
 
-When(/^クライアントが `tools\/list` を呼び出す$/, async function (this: AssertWorld, block: string) {
-  await listTools(this, parseInput(block))
-})
-
 When('クライアントが、ツールの一覧を取得する', async function (this: AssertWorld) {
   await listTools(this, { method: 'tools/list' })
 })
@@ -223,17 +219,6 @@ function textBlocks(world: AssertWorld): readonly string[] {
   const blocks: readonly unknown[] = Array.isArray(content) ? content : []
   return blocks.map(block => (isRecord(block) ? String(block['text']) : ''))
 }
-
-function placeProjectWithoutTheme(world: AssertWorld): void {
-  const project = inWork(world, '/work/talk')
-  mkdirSync(path.join(project, 'pages'), { recursive: true })
-  writeFileSync(path.join(project, 'slides.md'), '---\ntheme: none\n---\n\n# 見出し\n')
-  useInProcess(world)
-}
-
-Given(/^(?:テーマを参照していない Slidev のプロジェクト `\/work\/talk` がある|Slidev のプロジェクトが、テーマを参照していない)$/, function (this: AssertWorld) {
-  placeProjectWithoutTheme(this)
-})
 
 When('エージェントが、図のファイルを指定せずに、図の変換を要求する', async function (this: AssertWorld) {
   await invokeTool(this, 'drawio_create', {})

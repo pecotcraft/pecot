@@ -1,10 +1,10 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- パスはリポの外の実行のディレクトリ */
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- World は可変のクラスで、step が状態を書く */
 import assert from 'node:assert/strict'
-import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
-import { Given, Then, When } from '@cucumber/cucumber'
+import { Given, When } from '@cucumber/cucumber'
 
 import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
 import { ensureProjectThemeLinked, linkedThemeDefaultDependencies } from '../../../cli/src/commands/slidev-project/linked-theme.js'
@@ -17,9 +17,10 @@ import { createCachePipeline, spawnSuccess } from '../../../cli/tests/_helpers/c
 import { buildPng } from '../../../cli/tests/_helpers/image-fixture.js'
 import { connectInProcess, inWork, localizeInput } from './in-process-server.js'
 import { recordProjectFiles } from './project-files.js'
-import { chromiumDoubles, createSoftware, NPM_UNREACHABLE, runtimeDoubles, startBrowser, type Software } from './required-software.js'
-import { callTool, invokeToolWithProgress, isRecord, resultOf, useCaller, type ToolCallResult } from './tool-call.js'
-import { CALL_TIMEOUT_MS, copyTheme, createProjectDirectory, withServer } from './visual.js'
+import { chromiumDoubles, createSoftware, recordSoftware, runtimeDoubles, startBrowser, type Software } from './required-software.js'
+import { specifyTarget } from './slide-operation.js'
+import { callTool, invokeToolWithProgress, isRecord, useCaller, type ToolCallResult } from './tool-call.js'
+import { CALL_TIMEOUT_MS, copyTheme, createProjectDirectory, isBuiltServerUsed, withServer } from './visual.js'
 
 const PROJECT = '/work/talk'
 const RED: readonly [number, number, number] = [220, 20, 20]
@@ -43,6 +44,7 @@ interface Project {
   1 枚目のスライドの項目を除いた、slides.md の headmatter
   */
   readonly settings: readonly string[]
+  readonly slides: readonly Slide[]
 }
 
 const projects = new WeakMap<AssertWorld, Project>()
@@ -62,8 +64,9 @@ function threeSlides(): readonly [Slide, Slide, Slide] {
   ]
 }
 
-function writeSlides(project: Project, slides: readonly Slide[]): void {
-  const blocks = slides.map((slide, index) => [
+function writeProject(world: AssertWorld, project: Project): void {
+  projects.set(world, project)
+  const blocks = project.slides.map((slide, index) => [
     '---',
     ...(index === 0 ? project.settings : []),
     `layout: ${slide.layout}`,
@@ -77,6 +80,17 @@ function writeSlides(project: Project, slides: readonly Slide[]): void {
   writeFileSync(path.join(project.directory, 'slides.md'), blocks.join('\n'))
 }
 
+function changeSlide(world: AssertWorld, slideNumber: number, change: (slide: Slide) => Slide): void {
+  const project = projectOf(world)
+  assert.ok(slideNumber <= project.slides.length, `${String(slideNumber)} 枚目のスライドがありません`)
+  writeProject(world, { ...project, slides: project.slides.map((slide, index) => (index + 1 === slideNumber ? change(slide) : slide)) })
+}
+
+function addSlide(world: AssertWorld, slide: Slide): void {
+  const project = projectOf(world)
+  writeProject(world, { ...project, slides: [...project.slides, slide] })
+}
+
 function useConversionServer(world: AssertWorld): void {
   useCaller(world, async (name, input) => {
     recordProjectFiles(world)
@@ -88,13 +102,11 @@ function useConversionServer(world: AssertWorld): void {
 }
 
 // slide_create で Slidev のプロジェクトを作成し、build した MCP サーバで変換できるようにする
-async function createProject(world: AssertWorld, slides: readonly Slide[], options: { readonly settings?: readonly string[], readonly themeName?: string } = {}): Promise<void> {
-  const directory = await createProjectDirectory(world, { name: 'talk', ...(options.themeName !== undefined && { themeName: options.themeName }) })
+async function createProject(world: AssertWorld, slides: readonly Slide[], themeName?: string): Promise<void> {
+  const directory = await createProjectDirectory(world, { name: 'talk', ...(themeName !== undefined && { themeName }) })
   const lines = readFileSync(path.join(directory, 'slides.md'), 'utf8').split('\n')
   const settings = lines.slice(1, lines.indexOf('---', 1)).filter(line => !line.startsWith('src:'))
-  const project = { directory, settings: [...settings, ...(options.settings ?? [])] }
-  projects.set(world, project)
-  writeSlides(project, slides)
+  writeProject(world, { directory, settings, slides })
   useConversionServer(world)
 }
 
@@ -125,6 +137,7 @@ function convertToolWithDoubles(world: AssertWorld, slideCount: number, software
 
 function useDoubles(world: AssertWorld, software: Software = createSoftware({ browsers: new Set(['chromium-headless-shell']) })): void {
   mkdirSync(world.childCwd, { recursive: true })
+  recordSoftware(world, software)
   const tool = convertToolWithDoubles(world, HEADINGS.length, software)
   useCaller(world, async (name, input, onProgress) => {
     recordProjectFiles(world)
@@ -142,233 +155,243 @@ async function placeProject(world: AssertWorld, title = TITLE, software?: Softwa
   mkdirSync(directory, { recursive: true })
   writeFileSync(path.join(directory, 'package.json'), JSON.stringify({ name: 'talk', private: true, dependencies: { [themeName]: `file:${theme}` } }))
   await syncGeneratedFiles(directory, { themeName })
-  const project = { directory, settings: [`theme: ${themeName}`, `title: ${title}`] }
-  projects.set(world, project)
-  writeSlides(project, threeSlides())
+  writeProject(world, { directory, settings: [`theme: ${themeName}`, `title: ${title}`], slides: threeSlides() })
   useDoubles(world, software)
 }
 
-async function convertOnce(world: AssertWorld): Promise<ToolCallResult> {
+async function placeThreeSlides(world: AssertWorld): Promise<void> {
+  if (isBuiltServerUsed(world)) await createProject(world, threeSlides())
+  else await placeProject(world)
+}
+
+const firstResults = new WeakMap<AssertWorld, ToolCallResult>()
+
+async function convertOnce(world: AssertWorld): Promise<void> {
   const result = await callTool(world, 'slide_convert', { project_dir: PROJECT, out_path: '/work/first.pptx' })
   world.attach(JSON.stringify(result, undefined, 2), { mediaType: 'application/json', fileName: '1 回目の slide_convert の結果' })
   assert.notEqual(result['isError'], true)
-  return result
+  firstResults.set(world, result)
 }
-
-Given(/^Slidev のプロジェクト `\/work\/talk` に 3 枚のスライドがあり、2 枚目はクリックを 1 回すると項目を表示する$/, async function (this: AssertWorld) {
-  const [first, second, third] = threeSlides()
-  await createProject(this, [first, { ...second, body: CLICK_BODY }, third])
-})
 
 // 発表者ノートは、スライドの本文の末尾のコメントに記載する
 function withNote(slide: Slide, lines: readonly string[]): Slide {
   return { ...slide, body: [slide.body ?? '', '<!--', ...lines, '-->'].join('\n') }
 }
 
-Given(/^Slidev のプロジェクト `\/work\/talk` に 3 枚のスライドがあり、1 枚目に `([^`]+)` と `([^`]+)` の 2 行の発表者ノートを記載している$/, async function (this: AssertWorld, line1: string, line2: string) {
-  const [first, second, third] = threeSlides()
-  await createProject(this, [withNote(first, [line1, line2]), second, third])
-})
-
-Given(/^3 枚目のスライドには、`([^`]+)` の発表者ノートを記載している$/, function (this: AssertWorld, note: string) {
-  appendFileSync(path.join(projectOf(this).directory, 'slides.md'), `\n<!-- ${note} -->\n`)
-})
-
-Given('2 枚目のスライドには、発表者ノートを記載していない', function (this: AssertWorld) {
-  const slides = readFileSync(path.join(projectOf(this).directory, 'slides.md'), 'utf8')
-  const [, second, third] = threeSlides()
-  const start = slides.indexOf(`heading: ${second.heading}`)
-  const end = slides.indexOf(`heading: ${third.heading}`)
-  assert.ok(start !== -1 && end > start)
-  assert.doesNotMatch(slides.slice(start, end), /<!--/u)
-})
-
-Given(/^Slidev のプロジェクト `\/work\/talk` の 1 枚目は、クリックを 1 回すると項目を表示し、`([^`]+)` の発表者ノートを記載している$/, async function (this: AssertWorld, note: string) {
-  const [first, second] = threeSlides()
-  await createProject(this, [withNote({ ...second, body: CLICK_BODY }, [note]), first])
-})
-
-Given(/^Slidev のプロジェクト `\/work\/talk` の 1 枚目に、`([^`]+)` の発表者ノートを記載している$/, async function (this: AssertWorld, note: string) {
-  const [first, second] = threeSlides()
-  await createProject(this, [withNote(first, [note]), second])
-})
-
-Given(/^Slidev のプロジェクト `\/work\/talk` に、文字 `([^`]+)` から `([^`]+)` へのリンクを含むスライドがある$/, async function (this: AssertWorld, text: string, url: string) {
-  await createProject(this, [{ layout: 'link', heading: '関連リソース', frontmatter: ['cards:', `  - title: ${text}`, `    url: ${url}`] }])
-})
-
-Given(/^Slidev のプロジェクト `\/work\/talk` に 3 枚のスライドがあり、`slides\.md` に `routerMode: hash` を指定している$/, async function (this: AssertWorld) {
-  await createProject(this, threeSlides(), { settings: ['routerMode: hash'] })
-})
-
-// テーマの cover の見出しだけが、本文と異なるフォントを使用する
-Given(/^Slidev のプロジェクト `\/work\/talk` の 1 枚目は本文のフォントだけを使用し、2 枚目は見出しのフォントも使用している$/, async function (this: AssertWorld) {
-  await createProject(this, [{ layout: 'end', heading: 'Summary' }, { layout: 'cover', heading: 'Report', frontmatter: ['subtitle: Sales'] }])
-})
-
-Given(/^Slidev のプロジェクト `\/work\/talk` に、3 つの要素へ `data-pptx-animation` の `([^`]+)`・`([^`]+)`・`([^`]+)` を 1 つずつ指定したスライドがある$/, async function (this: AssertWorld, first: string, second: string, third: string) {
-  const elements = [first, second, third].map(type => `<div data-pptx-animation="${type}">${type} の要素</div>`)
-  await createProject(this, [{ layout: 'plain', heading: '段階的な表示', body: elements.join('\n\n') }])
-})
-
-Given(/^Slidev のプロジェクト `\/work\/talk` に 3 枚のスライドがある$/, async function (this: AssertWorld) {
-  await placeProject(this)
-})
-
-Given(/^Slidev のプロジェクト `\/work\/talk` の `slides\.md` に、タイトルとして `([^`]+)` を記載している$/, async function (this: AssertWorld, title: string) {
-  await placeProject(this, title)
-})
-
-Given(/^3 枚のスライドがある Slidev のプロジェクト `\/work\/talk` を、(?:エージェントが )?`slide_convert` で 1 回変換(?:している|した)$/, async function (this: AssertWorld) {
-  await createProject(this, threeSlides())
-  await convertOnce(this)
-})
-
-Given('利用者が 3 枚目の本文を変更した', function (this: AssertWorld) {
-  const [first, second, third] = threeSlides()
-  writeSlides(projectOf(this), [first, second, { ...third, body: CHANGED_BODY }])
-})
-
-Given('その後に、2 枚目の見出しを変更している', function (this: AssertWorld) {
-  const [first, second, third] = threeSlides()
-  writeSlides(projectOf(this), [first, { ...second, heading: '売上の内訳の改訂' }, third])
-})
-
-Given(/^Slidev のプロジェクト `\/work\/talk` に、`public\/photo\.png` の赤い画像を表示するスライドがある$/, async function (this: AssertWorld) {
-  await createProject(this, [{ layout: 'plain', heading: '製品の写真', body: '<img src="/photo.png" width="400" height="200">' }])
-  mkdirSync(path.join(projectOf(this).directory, 'public'), { recursive: true })
-  writeFileSync(path.join(projectOf(this).directory, 'public', 'photo.png'), buildPng(400, 200, RED))
-})
-
-Given(/^`slide_convert` で 1 回変換した後に、`public\/photo\.png` を青い画像に差し替えている$/, async function (this: AssertWorld) {
-  await convertOnce(this)
-  writeFileSync(path.join(projectOf(this).directory, 'public', 'photo.png'), REPLACED_IMAGE)
-})
-
-// 画像を表示するスライドは、ほかのスライドと同じ plain のレイアウトにする
-Given(/^Slidev のプロジェクト `\/work\/talk` の 3 枚のうち、2 枚目だけが `public\/chart\.png` を表示している$/, async function (this: AssertWorld) {
-  const plain = HEADINGS.map(heading => ({ layout: 'plain', heading }))
-  await createProject(this, plain.map((slide, index) => (index === 1 ? { ...slide, body: '<img src="/chart.png" width="400" height="200">' } : slide)))
-  mkdirSync(path.join(projectOf(this).directory, 'public'), { recursive: true })
-  writeFileSync(path.join(projectOf(this).directory, 'public', 'chart.png'), buildPng(400, 200, RED))
-})
-
-Given('利用者が `public\\/chart.png` を別の画像に置き換えた', function (this: AssertWorld) {
-  writeFileSync(path.join(projectOf(this).directory, 'public', 'chart.png'), REPLACED_IMAGE)
-})
-
-Given(/^Slidev のプロジェクト `\/work\/talk` は、ローカルのパス `file:\/work\/theme` でテーマを参照している$/, async function (this: AssertWorld) {
-  await createProject(this, [{ layout: 'plain', heading: HEADINGS[0] }], { themeName: 'theme' })
-})
-
-Given('`slide_convert` で 1 回変換した後に、テーマのレイアウトの見出しの色を変更している', async function (this: AssertWorld) {
-  await convertOnce(this)
-  const layout = inWork(this, '/work/theme/layouts/plain.vue')
-  writeFileSync(layout, `${readFileSync(layout, 'utf8')}\n<style scoped>\nh1 { color: rgb(255, 0, 255) !important; }\n</style>\n`)
-})
-
 function writeIndexHtml(project: Project, [red, green, blue]: readonly [number, number, number]): void {
   writeFileSync(path.join(project.directory, 'index.html'), `<head>\n<style>\nh1 { color: rgb(${String(red)}, ${String(green)}, ${String(blue)}) !important; }\n</style>\n</head>\n`)
 }
 
-Given(/^Slidev のプロジェクト `\/work\/talk` に、(?:利用者の|見出しの文字の色を赤に指定した) `index\.html` がある$/, async function (this: AssertWorld) {
-  await createProject(this, [{ layout: 'plain', heading: HEADINGS[0] }])
-  writeIndexHtml(projectOf(this), RED)
+// 表示しない .point-number は、画像への変換で大きさを取得できずに失敗する
+const HIDDEN_ELEMENT = '<div class="point-number" style="display: none">2</div>'
+// 存在しないファイルの import は、slidev build が失敗する
+const BROKEN_BODY = '<script setup>\nimport \'./missing.js\'\n</script>'
+
+// ---- スライドの内容 ----
+
+Given('Slidev のプロジェクトに、3 枚のスライドがある', async function (this: AssertWorld) {
+  await placeThreeSlides(this)
 })
 
-Given(/^`\/work\/talk\/dist` に、`keep\.txt` だけがある$/, function (this: AssertWorld) {
+Given('Slidev のプロジェクトに、2 枚のスライドがある', async function (this: AssertWorld) {
+  await createProject(this, threeSlides().slice(0, 2))
+})
+
+Given(/^Slidev のプロジェクトに、見出しが「([^」]+)」のスライドと「([^」]+)」のスライドが、この順にある$/, async function (this: AssertWorld, first: string, second: string) {
+  await createProject(this, [{ layout: 'plain', heading: first }, { layout: 'plain', heading: second }])
+})
+
+Given('Slidev のプロジェクトに、クリックを 1 回すると項目を表示するスライドがある', async function (this: AssertWorld) {
+  const [first, second] = threeSlides()
+  await createProject(this, [{ ...second, body: CLICK_BODY }, first])
+})
+
+Given('2 枚目のスライドが、クリックを 1 回すると項目を表示する', function (this: AssertWorld) {
+  changeSlide(this, 2, slide => ({ ...slide, body: CLICK_BODY }))
+})
+
+Given(/^スライドの文字「([^」]+)」に、(https:\S+) へのリンクがある$/, async function (this: AssertWorld, text: string, url: string) {
+  await createProject(this, [{ layout: 'link', heading: '関連リソース', frontmatter: ['cards:', `  - title: ${text}`, `    url: ${url}`] }])
+})
+
+Given('slides.md に、routerMode: hash が指定されている', function (this: AssertWorld) {
+  const project = projectOf(this)
+  writeProject(this, { ...project, settings: [...project.settings, 'routerMode: hash'] })
+})
+
+Given(/^slides\.md のタイトルが、「([^」]+)」になっている$/, async function (this: AssertWorld, title: string) {
+  await placeProject(this, title)
+})
+
+// テーマの cover の見出しだけが、本文と異なるフォントを使用する
+Given('1 枚目のスライドが、本文のフォントだけを使用している', async function (this: AssertWorld) {
+  await createProject(this, [{ layout: 'end', heading: 'Summary' }])
+})
+
+Given('2 枚目のスライドが、見出しのフォントも使用している', function (this: AssertWorld) {
+  addSlide(this, { layout: 'cover', heading: 'Report', frontmatter: ['subtitle: Sales'] })
+})
+
+Given('1 枚目のスライドが、スライドの総数を表示している', function (this: AssertWorld) {
+  changeSlide(this, 1, slide => ({ ...slide, body: '総数は{{ $slidev.nav.total }}枚' }))
+})
+
+Given(/^(\d+) 枚目のスライドに、画像に変換できない要素が 1 つある$/, function (this: AssertWorld, slideNumber: number) {
+  changeSlide(this, slideNumber, slide => ({ ...slide, body: HIDDEN_ELEMENT }))
+})
+
+Given('1 枚目のスライドに、ビルドに失敗する記述がある', function (this: AssertWorld) {
+  changeSlide(this, 1, slide => ({ ...slide, body: BROKEN_BODY }))
+})
+
+// ---- アニメーション ----
+
+Given(/^スライドの 3 つの要素に、data-pptx-animation の ([^・]+)・([^・]+)・(\S+) が 1 つずつ指定されている$/, async function (this: AssertWorld, first: string, second: string, third: string) {
+  const elements = [first, second, third].map(type => `<div data-pptx-animation="${type}">${type} の要素</div>`)
+  await createProject(this, [{ layout: 'plain', heading: '段階的な表示', body: elements.join('\n\n') }])
+})
+
+Given(/^1 枚目のスライドの要素に、data-pptx-animation の (\S+) が指定されている$/, async function (this: AssertWorld, animation: string) {
+  const [first, second] = threeSlides()
+  await createProject(this, [{ ...first, body: `<div data-pptx-animation="${animation}">段階的に表示する項目</div>` }, second])
+})
+
+Given('2 枚目のスライドに、CSS アニメーションのある要素がある', async function (this: AssertWorld) {
+  const [first, second] = threeSlides()
+  await createProject(this, [first, { ...second, body: '<div style="animation: fade-in 1s">装飾の要素</div>' }])
+})
+
+Given('2 枚目のスライドに、data-pptx-animation の指定が無い', function (this: AssertWorld) {
+  assert.doesNotMatch(String(projectOf(this).slides[1]?.body), /data-pptx-animation/u)
+})
+
+// ---- 発表者ノート ----
+
+Given(/^(\d+) 枚目のスライドに、「([^」]+)」と「([^」]+)」の 2 行の発表者ノートがある$/, function (this: AssertWorld, slideNumber: number, first: string, second: string) {
+  changeSlide(this, slideNumber, slide => withNote(slide, [first, second]))
+})
+
+// 最後のスライドには 1 行のコメントで記載し、コメントの書き方の両方を確かめる
+Given(/^(\d+) 枚目のスライドに、「([^」]+)」の発表者ノートがある$/, function (this: AssertWorld, slideNumber: number, note: string) {
+  const isLast = slideNumber === projectOf(this).slides.length
+  changeSlide(this, slideNumber, slide => isLast ? { ...slide, body: `${slide.body ?? ''}\n\n<!-- ${note} -->` } : withNote(slide, [note]))
+})
+
+Given('2 枚目のスライドに、発表者ノートが無い', function (this: AssertWorld) {
+  assert.doesNotMatch(String(projectOf(this).slides[1]?.body), /<!--/u)
+})
+
+Given(/^2 枚目のスライドだけに、「([^」]+)」の発表者ノートがある$/, function (this: AssertWorld, note: string) {
+  changeSlide(this, 2, slide => withNote(slide, [note]))
+  assert.deepEqual(projectOf(this).slides.map(slide => slide.body?.includes('<!--') === true), [false, true])
+})
+
+// ---- 画像・テーマ・index.html・dist ----
+
+const imageFiles = new WeakMap<AssertWorld, string>()
+
+function placeImage(world: AssertWorld, name: string): void {
+  const file = path.join(projectOf(world).directory, 'public', name)
+  mkdirSync(path.dirname(file), { recursive: true })
+  writeFileSync(file, buildPng(400, 200, RED))
+  imageFiles.set(world, file)
+}
+
+Given('スライドが、public\\/ の赤い画像を表示している', async function (this: AssertWorld) {
+  await createProject(this, [{ layout: 'plain', heading: '製品の写真', body: '<img src="/photo.png" width="400" height="200">' }])
+  placeImage(this, 'photo.png')
+})
+
+// 画像を表示するスライドは、ほかのスライドと同じ plain のレイアウトにする
+Given('3 枚のスライドのうち、2 枚目だけが public\\/ の画像を表示している', async function (this: AssertWorld) {
+  await createProject(this, HEADINGS.map(heading => ({ layout: 'plain', heading })))
+  changeSlide(this, 2, slide => ({ ...slide, body: '<img src="/chart.png" width="400" height="200">' }))
+  placeImage(this, 'chart.png')
+})
+
+Given('スライドが、ローカルのテーマのレイアウトを使用している', async function (this: AssertWorld) {
+  await createProject(this, [{ layout: 'plain', heading: HEADINGS[0] }], 'theme')
+})
+
+async function placeIndexHtml(world: AssertWorld): Promise<void> {
+  await createProject(world, [{ layout: 'plain', heading: HEADINGS[0] }])
+  writeIndexHtml(projectOf(world), RED)
+}
+
+Given('index.html で、見出しの文字の色が赤に指定されている', async function (this: AssertWorld) {
+  await placeIndexHtml(this)
+})
+
+Given('Slidev のプロジェクトに、利用者の作成した index.html がある', async function (this: AssertWorld) {
+  await placeIndexHtml(this)
+})
+
+Given('dist に、利用者が作成したファイルだけがある', function (this: AssertWorld) {
   const directory = path.join(projectOf(this).directory, 'dist')
   mkdirSync(directory)
   writeFileSync(path.join(directory, 'keep.txt'), '利用者のファイル\n')
 })
 
-// 存在しないファイルの import は、slidev build が失敗する
-Given(/^`\/work\/talk` の 1 枚目のスライドに、ビルドに失敗する記述がある$/, function (this: AssertWorld) {
-  writeSlides(projectOf(this), [{ layout: 'plain', heading: HEADINGS[0], body: '<script setup>\nimport \'./missing.js\'\n</script>' }])
-})
-
-Given(/^エージェントが `slide_convert` で `\/work\/talk` を 1 回変換した$/, async function (this: AssertWorld) {
-  await convertOnce(this)
-})
-
-Given('利用者が `index.html` の見出しの文字の色を青に変更した', function (this: AssertWorld) {
-  writeIndexHtml(projectOf(this), BLUE)
-})
-
-function slidesWithTotal(): readonly Slide[] {
-  const [first, second, third] = threeSlides()
-  return [{ ...first, body: '総数は{{ $slidev.nav.total }}枚' }, second, third]
-}
-
-Given(/^Slidev のプロジェクト `\/work\/talk` に 3 枚のスライドがあり、1 枚目はスライドの総数を表示している$/, async function (this: AssertWorld) {
-  await createProject(this, slidesWithTotal())
-})
-
-Given('`slide_convert` で 1 回変換した後に、4 枚目のスライドを追加している', async function (this: AssertWorld) {
-  await convertOnce(this)
-  writeSlides(projectOf(this), [...slidesWithTotal(), { layout: 'plain', heading: '付録' }])
-})
-
-Given(/^Slidev のプロジェクト `\/work\/talk` の `slides\.md` に、見出しが `([^`]+)` と `([^`]+)` の 2 枚のスライドがこの順にある$/, async function (this: AssertWorld, first: string, second: string) {
-  await createProject(this, [{ layout: 'plain', heading: first }, { layout: 'plain', heading: second }])
-})
-
-Given(/^Slidev のプロジェクト `\/work\/talk` の 1 枚目に、`data-pptx-animation="([^"]+)"` を指定した要素がある$/, async function (this: AssertWorld, animation: string) {
-  const [first, second] = threeSlides()
-  await createProject(this, [{ ...first, body: `<div data-pptx-animation="${animation}">段階的に表示する項目</div>` }, second])
-})
-
-Given(/^Slidev のプロジェクト `\/work\/talk` の 2 枚目に、CSS アニメーションのある要素がある$/, async function (this: AssertWorld) {
-  const [first, second] = threeSlides()
-  await createProject(this, [first, { ...second, body: '<div style="animation: fade-in 1s">装飾の要素</div>' }])
-})
-
-Given(/^`\/work\/talk` の 2 枚目に、`data-pptx-animation` の指定が無い$/, function (this: AssertWorld) {
-  const slides = readFileSync(path.join(projectOf(this).directory, 'slides.md'), 'utf8')
-  assert.doesNotMatch(slides, /data-pptx-animation/u)
-})
-
-Given(/^Slidev のプロジェクト `\/work\/talk` に、2 枚のスライドがある$/, async function (this: AssertWorld) {
-  const [first, second] = threeSlides()
-  await createProject(this, [first, second])
-})
-
-Given(/^2 枚目のスライドだけに、`([^`]+)` の発表者ノートを記載している$/, function (this: AssertWorld, note: string) {
-  const [first, second] = threeSlides()
-  writeSlides(projectOf(this), [first, withNote(second, [note])])
-})
-
-Given(/^Slidev のプロジェクト `\/work\/talk` の `dist` に、利用者が以前にビルドした `index\.html` がある$/, async function (this: AssertWorld) {
+Given('dist に、利用者が以前にビルドした index.html がある', async function (this: AssertWorld) {
   await createProject(this, threeSlides())
   mkdirSync(path.join(projectOf(this).directory, 'dist'))
   writeFileSync(path.join(projectOf(this).directory, 'dist', 'index.html'), '<!DOCTYPE html><title>以前のビルド</title>\n')
 })
 
-// 表示しない .point-number は、画像への変換で大きさを取得できずに失敗する
-const HIDDEN_ELEMENT = '<div class="point-number" style="display: none">2</div>'
+// ---- 1 回目の変換と、その後の変更 ----
 
-Given(/^Slidev のプロジェクト `\/work\/talk` の 1 枚目に、画像への変換に失敗する要素が 1 つある$/, async function (this: AssertWorld) {
-  const [first, second] = threeSlides()
-  await createProject(this, [{ ...first, body: HIDDEN_ELEMENT }, second])
+Given('3 枚のスライドが、PPTX に 1 回変換されている', async function (this: AssertWorld) {
+  await placeThreeSlides(this)
+  await convertOnce(this)
 })
 
-Given(/^Slidev のプロジェクト `\/work\/talk` の 2 枚目に、画像への変換に失敗する要素が 1 つある$/, async function (this: AssertWorld) {
-  const [first, second, third] = threeSlides()
-  await createProject(this, [first, { ...second, body: HIDDEN_ELEMENT }, third])
+Given('スライドが、PPTX に 1 回変換されている', async function (this: AssertWorld) {
+  await convertOnce(this)
 })
 
-Given(/^3 枚のスライドがある Slidev のプロジェクト `\/work\/talk` を、`slide_convert` で 1 回変換し、警告は返っていない$/, async function (this: AssertWorld) {
-  await placeProject(this)
-  const result = await convertOnce(this)
-  const structured = result['structuredContent']
+Given('1 回目の変換で、警告は返っていない', function (this: AssertWorld) {
+  const structured = firstResults.get(this)?.['structuredContent']
   assert.deepEqual(isRecord(structured) ? structured['warnings'] : undefined, [])
 })
 
+Given('2 枚目のスライドの見出しが、変換の後に変更されている', function (this: AssertWorld) {
+  changeSlide(this, 2, slide => ({ ...slide, heading: '売上の内訳の改訂' }))
+})
+
+Given('3 枚目のスライドの本文が、変換の後に変更されている', function (this: AssertWorld) {
+  changeSlide(this, 3, slide => ({ ...slide, body: CHANGED_BODY }))
+})
+
+Given('4 枚目のスライドが、変換の後に追加されている', function (this: AssertWorld) {
+  addSlide(this, { layout: 'plain', heading: '付録' })
+})
+
+Given(/^スライドの画像が、変換の後、(?:青い|別の)画像に置き換えられている$/, function (this: AssertWorld) {
+  const file = imageFiles.get(this)
+  if (file === undefined) throw new Error('先に、画像を表示するスライドを作成してください')
+  writeFileSync(file, REPLACED_IMAGE)
+})
+
+Given('テーマのレイアウトの見出しの色が、変換の後に変更されている', function (this: AssertWorld) {
+  const layout = inWork(this, '/work/theme/layouts/plain.vue')
+  writeFileSync(layout, `${readFileSync(layout, 'utf8')}\n<style scoped>\nh1 { color: rgb(255, 0, 255) !important; }\n</style>\n`)
+})
+
+Given('index.html の見出しの文字の色が、変換の後、青に変更されている', function (this: AssertWorld) {
+  writeIndexHtml(projectOf(this), BLUE)
+})
+
+// ---- 変換できない環境と指定 ----
+
 // 同じ名前のファイルがあると、ディレクトリを作成できない
-Given(/^Slidev のプロジェクト `\/work\/talk` で、変換の結果を保存する `pptx\/cache` にディレクトリを作成できない$/, async function (this: AssertWorld) {
+Given('変換の結果を保存するディレクトリを作成できない', async function (this: AssertWorld) {
   await placeProject(this)
   mkdirSync(path.join(projectOf(this).directory, 'pptx'))
   writeFileSync(path.join(projectOf(this).directory, 'pptx', 'cache'), '')
+})
+
+Given('スライドの変換に必要な実行時依存が、インストールされていない', async function (this: AssertWorld) {
+  await placeProject(this, TITLE, createSoftware({ runtime: false }))
 })
 
 Given('実行時依存とブラウザがインストールされていない環境に、Slidev のプロジェクトがある', async function (this: AssertWorld) {
@@ -379,29 +402,23 @@ When('エージェントが、進捗の通知を指定して、スライドを P
   await invokeToolWithProgress(this, 'slide_convert', { project_dir: PROJECT, out_path: '/work/talk.pptx' })
 })
 
-Then('PPTX が作成される', function (this: AssertWorld) {
-  const file = inWork(this, '/work/talk.pptx')
-  assert.deepEqual({ failed: resultOf(this)['isError'] === true, created: existsSync(file) }, { failed: false, created: true }, JSON.stringify(resultOf(this)))
+Given('PPTX の出力先に、同じ名前のディレクトリがある', async function (this: AssertWorld) {
+  await placeProject(this)
+  specifyTarget(this, { output: '/work/out.pptx' })
+  mkdirSync(inWork(this, '/work/out.pptx'))
 })
 
-Given(/^Slidev のプロジェクト `\/work\/talk` があり、実行時依存がインストールされておらず、npm のレジストリに接続できない$/, async function (this: AssertWorld) {
-  await placeProject(this, TITLE, createSoftware({ runtime: false, runtimeFailure: NPM_UNREACHABLE }))
-})
-
-Given(/^ディレクトリ `\/work\/empty` に `slides\.md` が無い$/, function (this: AssertWorld) {
+Given('指定するディレクトリに、slides.md が無い', function (this: AssertWorld) {
+  specifyTarget(this, { project: '/work/empty' })
   mkdirSync(inWork(this, '/work/empty'), { recursive: true })
   useDoubles(this)
 })
 
-Given(/^Slidev のプロジェクト `\/work\/old` は、テーマを参照していない$/, function (this: AssertWorld) {
+Given('Slidev のプロジェクトが、テーマを参照していない', function (this: AssertWorld) {
+  specifyTarget(this, { project: '/work/old' })
   const directory = inWork(this, '/work/old')
   mkdirSync(directory, { recursive: true })
   writeFileSync(path.join(directory, 'package.json'), JSON.stringify({ name: 'old', private: true }))
   writeFileSync(path.join(directory, 'slides.md'), '---\ntheme: none\ntitle: 以前の資料\n---\n\n# 以前の資料\n')
   useDoubles(this)
-})
-
-Given(/^Slidev のプロジェクト `\/work\/talk` があり、出力先の `\/work\/out\.pptx` という名前のディレクトリが存在する$/, async function (this: AssertWorld) {
-  await placeProject(this)
-  mkdirSync(inWork(this, '/work/out.pptx'))
 })

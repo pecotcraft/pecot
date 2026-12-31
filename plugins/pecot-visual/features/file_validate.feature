@@ -64,7 +64,7 @@ Feature: file_validate
         Then エラーは返らない
         And YAML を検証していないことが、エージェントに通知される
         And テーマがインストールされていないことが、理由として通知される
-        And Slidev のプロジェクトの同期が案内される
+        And Slidev のプロジェクトの同期が、エージェントに案内される
 
   @req-file_validate-004
   Rule: file_validate は、検証の結果を 3000 バイトまで返し、省略した違反の件数を知らせる

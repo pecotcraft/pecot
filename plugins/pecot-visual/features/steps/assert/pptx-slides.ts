@@ -51,32 +51,6 @@ function markersOf(text: string): readonly string[] {
   return ['売上の概要', '売上の内訳', '今後の予定', 'クリックで表示する項目'].filter(marker => text.includes(marker))
 }
 
-Then('PPTX のスライドは 4 枚で、1 枚目、2 枚目のクリック前、2 枚目のクリック後、3 枚目の順に並ぶ', async function (this: AssertWorld) {
-  const visibility = slidesOf(await convertedEntries(this)).map(slide => textOf(slide).includes('クリックで表示する項目'))
-  assert.deepEqual(visibility, [false, false, true, false])
-})
-
-Then('各スライドの見出しは画像ではなく文字として PPTX に含まれる', async function (this: AssertWorld) {
-  const headings = slidesOf(await convertedEntries(this)).map(slide => markersOf(textOf(slide))[0])
-  assert.deepEqual(headings, ['売上の概要', '売上の内訳', '売上の内訳', '今後の予定'])
-})
-
-Then('PPTX のスライドは 3 枚で、見出しは `slides.md` と同じ順に並ぶ', async function (this: AssertWorld) {
-  const headings = slidesOf(await convertedEntries(this)).map(slide => markersOf(textOf(slide)))
-  assert.deepEqual(headings, [['売上の概要'], ['売上の内訳'], ['今後の予定']])
-})
-
-Then(/^PPTX の文字 `([^`]+)` に、`([^`]+)` へのリンクが設定される$/, async function (this: AssertWorld, text: string, url: string) {
-  const entries = await convertedEntries(this)
-  const targets = new Map(parsePart(entries, 'ppt/slides/_rels/slide1.xml.rels')
-    .selectNodes('//rel:Relationship', NS)
-    .map(node => [node.getAttr('Id'), node.getAttr('Target')]))
-  const links = parsePart(entries, 'ppt/slides/slide1.xml')
-    .selectNodes(`//a:r[normalize-space(a:t)='${text}']/a:rPr/a:hlinkClick`, NS)
-    .map(node => new URL(targets.get(node.getAttr('r:id')) ?? '').href)
-  assert.deepEqual(links, [new URL(url).href])
-})
-
 function targetOf(entries: Entries, part: string, type: string): string | undefined {
   return parsePart(entries, path.posix.join(path.posix.dirname(part), '_rels', `${path.posix.basename(part)}.rels`))
     .selectNodes('//rel:Relationship', NS)
@@ -97,22 +71,78 @@ function notesOf(entries: Entries): readonly (readonly string[] | undefined)[] {
   })
 }
 
-Then(/^PPTX の 1 枚目のノートは `([^`]+)` と `([^`]+)` の 2 行、3 枚目のノートは `([^`]+)` になる$/, async function (this: AssertWorld, line1: string, line2: string, last: string) {
-  const notes = notesOf(await convertedEntries(this))
-  assert.deepEqual([notes[0], notes[2]], [[line1, line2], [last]])
+// ---- スライドの枚数・順序・見出し ----
+
+async function headingsOf(world: AssertWorld): Promise<readonly (readonly string[])[]> {
+  return slidesOf(await convertedEntries(world)).map(slide => markersOf(textOf(slide)))
+}
+
+Then(/^PPTX のスライドが (\d+) 枚になる$/, async function (this: AssertWorld, count: number) {
+  assert.equal(slidesOf(await convertedEntries(this)).length, count)
 })
 
-Then(/^PPTX の (\d+) 枚目のノート(?:は|が)空になる$/, async function (this: AssertWorld, slideNumber: number) {
-  assert.deepEqual(notesOf(await convertedEntries(this))[slideNumber - 1], [''])
+Then('1 枚目、2 枚目のクリック前、2 枚目のクリック後、3 枚目のスライドが、この順に並ぶ', async function (this: AssertWorld) {
+  const visibility = slidesOf(await convertedEntries(this)).map(slide => textOf(slide).includes('クリックで表示する項目'))
+  assert.deepEqual(visibility, [false, false, true, false])
 })
 
-Then(/^PPTX のクリック前のスライドとクリック後のスライドの両方のノートが、`([^`]+)` になる$/, async function (this: AssertWorld, note: string) {
-  assert.deepEqual(notesOf(await convertedEntries(this)).slice(0, 2), [[note], [note]])
+Then('各スライドの見出しが、画像ではなく文字として PPTX に含まれる', async function (this: AssertWorld) {
+  const headings = await headingsOf(this)
+  assert.deepEqual(headings.map(([heading]) => heading), ['売上の概要', '売上の内訳', '売上の内訳', '今後の予定'])
 })
 
-Then(/^PPTX の (\d+) 枚目のノート(?:は|が) `([^`]+)` になる$/, async function (this: AssertWorld, slideNumber: number, note: string) {
-  assert.deepEqual(notesOf(await convertedEntries(this))[slideNumber - 1], [note])
+Then('PPTX の見出しが、slides.md と同じ順に並ぶ', async function (this: AssertWorld) {
+  assert.deepEqual(await headingsOf(this), [['売上の概要'], ['売上の内訳'], ['今後の予定']])
 })
+
+Then(/^PPTX の見出しが、「([^」]+)」、「([^」]+)」の順に並ぶ$/, async function (this: AssertWorld, first: string, second: string) {
+  assert.deepEqual(await headingsOf(this), [[first], [second]])
+})
+
+Then('PPTX の 3 枚目が、変更後の本文になる', async function (this: AssertWorld) {
+  const third = slidesOf(await convertedEntries(this))[2]
+  assert.ok(third !== undefined && textOf(third).includes(CHANGED_BODY))
+})
+
+Then(/^PPTX の 1 枚目に表示される総数が (\d+) になる$/, async function (this: AssertWorld, total: number) {
+  const [first] = slidesOf(await convertedEntries(this))
+  assert.equal(first === undefined ? undefined : /総数は(\d+)枚/u.exec(textOf(first))?.[1], String(total))
+})
+
+Then(/^PPTX の文字「([^」]+)」に、(https:\S+) へのリンクが設定される$/, async function (this: AssertWorld, text: string, url: string) {
+  const entries = await convertedEntries(this)
+  const targets = new Map(parsePart(entries, 'ppt/slides/_rels/slide1.xml.rels')
+    .selectNodes('//rel:Relationship', NS)
+    .map(node => [node.getAttr('Id'), node.getAttr('Target')]))
+  const links = parsePart(entries, 'ppt/slides/slide1.xml')
+    .selectNodes(`//a:r[normalize-space(a:t)='${text}']/a:rPr/a:hlinkClick`, NS)
+    .map(node => new URL(targets.get(node.getAttr('r:id')) ?? '').href)
+  assert.deepEqual(links, [new URL(url).href])
+})
+
+// ---- 発表者ノート ----
+
+async function assertNote(world: AssertWorld, slideNumber: number, lines: readonly string[]): Promise<void> {
+  assert.deepEqual(notesOf(await convertedEntries(world))[slideNumber - 1], lines)
+}
+
+Then(/^PPTX の (\d+) 枚目のノートが空になる$/, async function (this: AssertWorld, slideNumber: number) {
+  await assertNote(this, slideNumber, [''])
+})
+
+Then(/^PPTX の (\d+) 枚目のノートが、「([^」]+)」になる$/, async function (this: AssertWorld, slideNumber: number, note: string) {
+  await assertNote(this, slideNumber, [note])
+})
+
+Then(/^PPTX の (\d+) 枚目のノートが、「([^」]+)」と「([^」]+)」の 2 行になる$/, async function (this: AssertWorld, slideNumber: number, first: string, second: string) {
+  await assertNote(this, slideNumber, [first, second])
+})
+
+Then(/^PPTX のクリック(前|後)のスライドのノートが、「([^」]+)」になる$/, async function (this: AssertWorld, timing: string, note: string) {
+  await assertNote(this, timing === '前' ? 1 : 2, [note])
+})
+
+// ---- フォント・アニメーション・切り替え効果 ----
 
 Then('PPTX に、本文と見出しの両方のフォントが埋め込まれる', async function (this: AssertWorld) {
   const fonts = parsePart(await convertedEntries(this), 'ppt/presentation.xml')
@@ -131,40 +161,16 @@ async function animationsOf(world: AssertWorld, slideNumber: number): Promise<re
   })
 }
 
-Then('PPTX のそのスライドに、3 つの要素のアニメーションが、指定した種類で設定される', async function (this: AssertWorld) {
-  assert.deepEqual(await animationsOf(this, 1), ['fade-in', 'zoom-in', 'fly-in'].map(type => `${type} の要素: ${type}`))
-})
-
-Then(/^PPTX の 1 枚目に、`([^`]+)` のアニメーションが設定される$/, async function (this: AssertWorld, animation: string) {
-  assert.deepEqual(await animationsOf(this, 1), [`段階的に表示する項目: ${animation}`])
-})
-
 Then('PPTX の 2 枚目に、アニメーションが設定されない', async function (this: AssertWorld) {
   assert.deepEqual(await animationsOf(this, 2), [])
 })
 
-Then(/^`\/work\/talk\.pptx` のスライドが (\d+) 枚になる$/, async function (this: AssertWorld, count: number) {
-  const entries = await readZipEntries(inWork(this, '/work/talk.pptx'))
-  assert.equal(slidesOf(entries).length, count)
+Then('PPTX の 3 つの要素に、指定した種類のアニメーションが設定される', async function (this: AssertWorld) {
+  assert.deepEqual(await animationsOf(this, 1), ['fade-in', 'zoom-in', 'fly-in'].map(type => `${type} の要素: ${type}`))
 })
 
-Then(/^PPTX の見出しの文字が `([^`]+)`、`([^`]+)` の順に並ぶ$/, async function (this: AssertWorld, first: string, second: string) {
-  const headings = slidesOf(await convertedEntries(this)).map((slide) => {
-    const text = textOf(slide)
-    return markersOf(text)
-  })
-  assert.deepEqual(headings, [[first], [second]])
-})
-
-Then('PPTX の 3 枚目が変更後の本文になる', async function (this: AssertWorld) {
-  const third = slidesOf(await convertedEntries(this))[2]
-  assert.ok(third !== undefined && textOf(third).includes(CHANGED_BODY))
-})
-
-Then('PPTX の 2 枚目の画像が置き換えた後の画像になる', async function (this: AssertWorld) {
-  const entries = await convertedEntries(this)
-  const image = targetOf(entries, 'ppt/slides/slide2.xml', 'image')
-  assert.ok(image !== undefined && entries.get(image)?.equals(REPLACED_IMAGE) === true, image)
+Then(/^PPTX の 1 枚目に、(\S+) のアニメーションが設定される$/, async function (this: AssertWorld, animation: string) {
+  assert.deepEqual(await animationsOf(this, 1), [`段階的に表示する項目: ${animation}`])
 })
 
 function transitionsOf(slide: XmlDocument): readonly unknown[] {
@@ -175,17 +181,23 @@ function transitionsOf(slide: XmlDocument): readonly unknown[] {
   }))
 }
 
-Then(/^PPTX の 3 枚のスライドすべてに、(\d+) ミリ秒のフェードが設定される$/, async function (this: AssertWorld, duration: number) {
-  const expected = [{ duration, fade: 1, morph: [] }]
-  assert.deepEqual(slidesOf(await convertedEntries(this)).map(slide => transitionsOf(slide)), [expected, expected, expected])
+async function assertTransitions(world: AssertWorld, expected: Readonly<Record<string, unknown>>): Promise<void> {
+  const slides = slidesOf(await convertedEntries(world))
+  assert.equal(slides.length, 3)
+  assert.deepEqual(slides.map(slide => transitionsOf(slide)), slides.map(() => [expected]))
+}
+
+Then(/^PPTX のすべてのスライドに、(\d+) ミリ秒のフェードが設定される$/, async function (this: AssertWorld, duration: number) {
+  await assertTransitions(this, { duration, fade: 1, morph: [] })
 })
 
-Then(/^PPTX の 3 枚のスライドすべてに、文字の単位で (\d+) ミリ秒の変形が設定される$/, async function (this: AssertWorld, duration: number) {
-  const expected = [{ duration, fade: 0, morph: ['byChar'] }]
-  assert.deepEqual(slidesOf(await convertedEntries(this)).map(slide => transitionsOf(slide)), [expected, expected, expected])
+Then(/^PPTX のすべてのスライドに、文字の単位で (\d+) ミリ秒の変形が設定される$/, async function (this: AssertWorld, duration: number) {
+  await assertTransitions(this, { duration, fade: 0, morph: ['byChar'] })
 })
 
-Then('PPTX の内容は前回の結果を再利用せずに変換した PPTX と一致する', async function (this: AssertWorld) {
+// ---- 前回の変換の後に変更した内容 ----
+
+Then('PPTX の内容が、前回の変換の結果を再利用せずに変換した PPTX と一致する', async function (this: AssertWorld) {
   const full = await callTool(this, 'slide_convert', { project_dir: '/work/talk', out_path: '/work/full.pptx', cache: false })
   this.attach(JSON.stringify(full, undefined, 2), { mediaType: 'application/json', fileName: '前回の結果を再利用しない slide_convert の結果' })
   const reused = await snapshotPptx(outputOf(this))
@@ -193,8 +205,14 @@ Then('PPTX の内容は前回の結果を再利用せずに変換した PPTX と
   assert.deepEqual(diffPptxSnapshots(reused, converted), [])
 })
 
+Then('PPTX の 2 枚目の画像が、置き換え後の画像になる', async function (this: AssertWorld) {
+  const entries = await convertedEntries(this)
+  const image = targetOf(entries, 'ppt/slides/slide2.xml', 'image')
+  assert.ok(image !== undefined && entries.get(image)?.equals(REPLACED_IMAGE) === true, image)
+})
+
 // LibreOffice で描画し、赤と青の画素の有無を調べる
-Then('PPTX のそのスライドの画像は、青い画像になる', async function (this: AssertWorld) {
+Then('PPTX の画像が、青い画像になる', async function (this: AssertWorld) {
   const directory = path.join(this.runDirectory, 'render')
   const { pdfPath } = await new SofficePdfConverter().convertToPdf({ inputPath: outputOf(this), outputDirectory: directory, timeoutMs: CONVERT_TIMEOUT_MS })
   const [file] = rasterize(pdfPath, directory)
@@ -211,15 +229,10 @@ async function headingColors(world: AssertWorld): Promise<readonly (string | und
     .map(node => node.getAttr('val')?.toUpperCase())
 }
 
-Then('そのレイアウトを使用するスライドの見出しは、PPTX で変更後の色になる', async function (this: AssertWorld) {
+Then('PPTX の見出しの文字の色が、変更後の色になる', async function (this: AssertWorld) {
   assert.deepEqual(await headingColors(this), ['FF00FF'])
 })
 
-Then('PPTX の見出しの文字の色が青になる', async function (this: AssertWorld) {
+Then('PPTX の見出しの文字の色が、青になる', async function (this: AssertWorld) {
   assert.deepEqual(await headingColors(this), ['1414DC'])
-})
-
-Then(/^PPTX の 1 枚目に表示される総数は (\d+) になる$/, async function (this: AssertWorld, total: number) {
-  const [first] = slidesOf(await convertedEntries(this))
-  assert.equal(first === undefined ? undefined : /総数は(\d+)枚/u.exec(textOf(first))?.[1], String(total))
 })

@@ -373,7 +373,7 @@ Then('テーマがインストールされていないことが、理由とし�
   assertNoticed(this, ['(reason: theme-unlinked)'])
 })
 
-Then('Slidev のプロジェクトの同期が案内される', function (this: AssertWorld) {
+Then('Slidev のプロジェクトの同期が、エージェントに案内される', function (this: AssertWorld) {
   assertNoticed(this, ['call slide_sync with dir: '])
 })
 
