@@ -4,13 +4,14 @@ import assert from 'node:assert/strict'
 import { Then, When, type World } from '@cucumber/cucumber'
 import { z } from 'zod'
 
-import { boardCards, boardFields } from './board-items.js'
+import { boardFields } from './board-items.js'
 import { callTools, stateOf } from './common-tools-world.js'
 import type { ToolCall } from './common-tools-world.js'
 import { issueReadsOf, PREREQUISITE, WORK } from './issue-reads.js'
 
 const PROBLEM = z.looseObject({ field: z.string(), code: z.string(), message: z.string(), candidates: z.array(z.string()).readonly().optional() }).readonly()
-const STRUCTURED = z.looseObject({ problems: z.array(PROBLEM), stacked_on: z.string().optional() })
+const PLAN_ROW = z.looseObject({ key: z.string(), approach: z.string(), stackOn: z.string().optional() }).readonly()
+const STRUCTURED = z.looseObject({ problems: z.array(PROBLEM), stacked_on: z.string().optional(), plan: z.array(PLAN_ROW).optional() })
 
 type Checked = z.infer<typeof STRUCTURED>
 type Problem = z.infer<typeof PROBLEM>
@@ -85,7 +86,7 @@ When(/^エージェントが、前提の Issue の PR を読み取らずに、Is
   await callTools(this, [branchCall(this, { base })])
 })
 
-Then(/^(?:問題が無いと判定される|誤りが案内されない)$/u, function (this: World) {
+Then(/^(?:問題が無いと判定される|誤りが無いと判定される|誤りが案内されない)$/u, function (this: World) {
   assertProblems(this, [])
 })
 
@@ -154,43 +155,128 @@ Then('ブランチの名前の形式の問題と、base の指定が無い問題
 
 // issue_check
 
-const PARENT = { parent_owner: 'acme', parent_repo: 'demo', parent_issue_number: 3 }
+const EPIC_REPOSITORY = { parent_owner: 'acme', parent_repo: 'demo' }
 
-async function checkTask(world: World, issue: Fields, reads: Fields = {}, status = 'Ready'): Promise<void> {
-  const task = { kind: 'task', owner: 'acme', repo: 'demo', title: '[Task] 状態を表示する', body: '一覧に状態を表示する。', project_fields: [{ name: 'pecot-status', value: status }], ...issue }
-  await callTools(world, [{ name: 'issue_check', arguments: { method: 'create', issues: [task], reads: { project_fields: boardFields(world), ...reads } } }])
+function issueArguments(kind: 'epic' | 'task', status: string, changes: Fields = {}): Fields {
+  return { kind, owner: 'acme', repo: 'demo', title: '[Task] 状態を表示する', body: '一覧に状態を表示する。', project_fields: [{ name: 'pecot-status', value: status }], ...changes }
 }
 
-function prerequisiteReads(world: World): Fields {
+async function checkIssues(world: World, issues: readonly Fields[], reads: Fields = {}): Promise<void> {
+  await callTools(world, [{ name: 'issue_check', arguments: { method: 'create', issues, reads: { project_fields: boardFields(world), ...reads } } }])
+}
+
+async function checkTask(world: World, changes: Fields, reads: Fields = {}, status = 'Ready'): Promise<void> {
+  await checkIssues(world, [issueArguments('task', status, changes)], reads)
+}
+
+function readIssues(world: World): Fields {
   return { issues: Array.from(issueReadsOf(world).issues.values(), issue => ({ issue })) }
 }
 
+interface SubIssueCheck {
+  readonly title: string
+  /**
+  sub-issue の読み取り 1 回ごとの件数
+  */
+  readonly pages: readonly number[]
+  readonly hasEpicRead?: boolean
+}
+
+async function checkSubIssue(world: World, { title, pages, hasEpicRead = true }: SubIssueCheck): Promise<void> {
+  const { epic } = issueReadsOf(world)
+  assert.ok(epic !== undefined, 'Epic の前提が無い')
+  const ends = pages.map((_, index) => pages.slice(0, index + 1).reduce((sum, size) => sum + size, 0))
+  const reads = {
+    ...hasEpicRead && readIssues(world),
+    sub_issues: ends.map((end, index) => ({ parent: `acme/demo/${String(epic.number)}`, result: { sub_issues: epic.subIssues.slice(end - (pages.at(index) ?? 0), end) } })),
+  }
+  await checkTask(world, { title, ...EPIC_REPOSITORY, parent_issue_number: epic.number }, reads)
+}
+
+const NEW_SUB_ISSUE = '[Task] #3-42: 状態を表示する'
+
+// 一括の Issue。題を key にし、前提は題で指す
+function batchIssue(title: string, prerequisites: readonly string[] = []): Fields {
+  return issueArguments('task', prerequisites.length === 0 ? 'Ready' : 'Blocked', { key: title, title: `[Task] ${title}`, blocked_by: prerequisites.map(issue => ({ issue, wait: 'stack' })) })
+}
+
+function approachOf(world: World, title: string): Fields | undefined {
+  const row = checkedOf(world).plan?.find(({ key }) => key === title)
+  return row === undefined ? undefined : { approach: row.approach, ...row.stackOn !== undefined && { stackOn: row.stackOn } }
+}
+
 When(/^エージェントが、Epic の sub-issue `([^`]+)` に誤りが無いかを、起票の前に確認する$/u, async function (this: World, title: string) {
-  const { subIssues } = issueReadsOf(this)
-  await checkTask(this, { title, ...PARENT, parent_issue_number: subIssues?.epic }, { sub_issues: [subIssues?.read] })
+  await checkSubIssue(this, { title, pages: [issueReadsOf(this).epic?.subIssues.length ?? 0] })
 })
 
-When(/^エージェントが、Task `([^`]+)` に誤りが無いかを、起票の前に確認する$/u, async function (this: World, title: string) {
+When(/^エージェントが、(\d+) 件の sub-issue を 2 回に分けて読み取り、Epic の sub-issue `([^`]+)` に誤りが無いかを、起票の前に確認する$/u, async function (this: World, count: string, title: string) {
+  await checkSubIssue(this, { title, pages: [30, Number(count) - 30] })
+})
+
+When(/^エージェントが、(\d+) 件の sub-issue だけを読み取って、Epic の新しい sub-issue に誤りが無いかを、起票の前に確認する$/u, async function (this: World, count: string) {
+  await checkSubIssue(this, { title: NEW_SUB_ISSUE, pages: [Number(count)] })
+})
+
+When(/^エージェントが、親 Epic を読み取らずに (\d+) 件の sub-issue だけを読み取って、Epic の新しい sub-issue に誤りが無いかを、起票の前に確認する$/u, async function (this: World, count: string) {
+  await checkSubIssue(this, { title: NEW_SUB_ISSUE, pages: [Number(count)], hasEpicRead: false })
+})
+
+When(/^エージェントが、(?:Ready の列を指定した )?Task `([^`]+)` に誤りが無いかを、起票の前に確認する$/u, async function (this: World, title: string) {
   await checkTask(this, { title })
 })
 
-When('エージェントが、前提の Issue がある Task を Ready の列に配置できるかを、起票の前に確認する', async function (this: World) {
-  await checkTask(this, { blocked_by: [{ issue: `acme/demo/${String(PREREQUISITE)}` }] }, prerequisiteReads(this))
+When(/^エージェントが、前提の Issue がある Task を (Ready|Blocked) の列に配置できるかを、起票の前に確認する$/u, async function (this: World, column: string) {
+  await checkTask(this, { blocked_by: [{ issue: `acme/demo/${String(PREREQUISITE)}` }] }, readIssues(this), column)
 })
 
-When('エージェントが、`pecot-lane` を省略した sub-issue に誤りが無いかを、起票の前に確認する', async function (this: World) {
-  const reads = { project_items: [boardCards(this)], sub_issues: [{ parent: 'acme/demo/3', result: { sub_issues: [] } }] }
-  await checkTask(this, { title: '[Task] #3-01: 状態を表示する', ...PARENT }, reads)
+When(/^エージェントが、Epic を (\w+) の列に配置できるかを、起票の前に確認する$/u, async function (this: World, column: string) {
+  await checkIssues(this, [issueArguments('epic', column, { title: '[Epic] 一覧' })])
+})
+
+When(/^エージェントが、「([^」]+)」、その前提の「([^」]+)」の順に起票する 2 件の Task に誤りが無いかを、起票の前に確認する$/u, async function (this: World, first: string, second: string) {
+  await checkIssues(this, [batchIssue(first, [second]), batchIssue(second)])
+})
+
+When(/^エージェントが、「([^」]+)」と、それを前提にする「([^」]+)」の 2 件の Task の進め方を、起票の前に確認する$/u, async function (this: World, first: string, second: string) {
+  await checkIssues(this, [batchIssue(first), batchIssue(second, [first])])
+})
+
+When(/^エージェントが、「([^」]+)」「([^」]+)」と、その 2 件を前提にする「([^」]+)」の 3 件の Task の進め方を、起票の前に確認する$/u, async function (this: World, first: string, second: string, last: string) {
+  await checkIssues(this, [batchIssue(first), batchIssue(second), batchIssue(last, [first, second])])
 })
 
 When(/^エージェントが、「([^」]+)」という理由で前提の Issue のマージを待つ Task に誤りが無いかを、起票の前に確認する$/u, async function (this: World, reason: string) {
-  await checkTask(this, { blocked_by: [{ issue: `acme/demo/${String(PREREQUISITE)}`, wait: 'merge', reason }] }, prerequisiteReads(this), 'Blocked')
+  await checkTask(this, { blocked_by: [{ issue: `acme/demo/${String(PREREQUISITE)}`, wait: 'merge', reason }] }, readIssues(this), 'Blocked')
 })
 
-Then(/^(?:タイトルを `([^`]+)` に修正|列を (\w+) に変更|`pecot-lane` に `(\w+)` を指定)するように案内される$/u, function (this: World, title: string | null, column: string | null, lane: string | null) {
-  assertProblems(this, [{ candidates: [title ?? column ?? lane ?? ''] }])
+Then(/^(?:タイトルを `([^`]+)` に修正|列を (\w+) に変更)するように案内される$/u, function (this: World, title: string | null, column: string | null) {
+  assertProblems(this, [{ candidates: [title ?? column ?? ''] }])
 })
 
 Then(/^本文に、前提の Issue の番号と「([^」]+)」を記載するように案内される$/u, function (this: World, reason: string) {
   assertProblems(this, [{ candidates: [`- #${String(PREREQUISITE)}: ${reason}`] }])
+})
+
+Then(/^「([^」]+)」の前提の「([^」]+)」が、後に起票されると案内される$/u, function (this: World, title: string, prerequisite: string) {
+  assertProblems(this, [{ field: 'blocked_by', code: 'blocked-by', message: `blocked_by in ${title} refers to ${prerequisite}, which comes later` }])
+})
+
+Then(/^「([^」]+)」に、単独で着手すると案内される$/u, function (this: World, title: string) {
+  assert.deepEqual(approachOf(this, title), { approach: 'alone' })
+})
+
+Then(/^「([^」]+)」を、「([^」]+)」にスタックすると案内される$/u, function (this: World, title: string, prerequisite: string) {
+  assert.deepEqual(approachOf(this, title), { approach: 'stack', stackOn: prerequisite })
+})
+
+Then(/^「([^」]+)」は、1 本の PR にスタックできないと案内される$/u, function (this: World, title: string) {
+  assert.deepEqual(approachOf(this, title), { approach: 'join' })
+})
+
+Then('Epic の残りの sub-issue を読み取るように案内される', function (this: World) {
+  assertProblems(this, [{ field: 'reads.sub_issues', code: 'read-required' }])
+})
+
+Then('親 Epic を読み取るように案内される', function (this: World) {
+  assertProblems(this, [{ field: 'reads.issues', code: 'read-required' }])
 })
