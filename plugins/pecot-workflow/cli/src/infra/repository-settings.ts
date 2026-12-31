@@ -7,9 +7,9 @@ import { jsonField, tryParseJsonText } from '@pecot/workflow-core/domain/json.js
 import type { JsonObject } from '@pecot/workflow-core/domain/json.js'
 import type { JsonValue } from '@pecot/workflow-core/domain/python-format.js'
 import { TransportFailure } from '@pecot/workflow-core/infra/github/client.js'
-import { GitHubAPIError, GitHubAuthError } from '@pecot/workflow-core/infra/github/errors.js'
+import { GitHubAPIError, GitHubAuthError, GitHubNotFoundError, GitHubRateLimitError } from '@pecot/workflow-core/infra/github/errors.js'
 import type { GitHubClient } from '@pecot/workflow-core/infra/github/index.js'
-import { asObject } from '@pecot/workflow-core/infra/github/payload.js'
+import { asObject, requireNumber, requireString } from '@pecot/workflow-core/infra/github/payload.js'
 import { encodePathSegment, repositoryPath } from '@pecot/workflow-core/infra/github/rest-path.js'
 import { runProcess } from '@pecot/workflow-core/infra/process-run.js'
 import sodium from 'libsodium-wrappers'
@@ -31,6 +31,28 @@ export type RegistrationKind = 'organization' | 'repository'
 export interface RegistrationTarget {
   readonly target: RegistrationKind
   readonly repositories: readonly string[]
+  /**
+  repositories と同じ順の、リポの id。組織の鍵の公開先に渡す
+  */
+  readonly repositoryIds: readonly number[]
+}
+
+/**
+GitHub から読み取った、鍵を使用するリポ
+*/
+export interface RepositoryDetails {
+  /**
+  `owner/name` の形
+  */
+  readonly fullName: string
+  readonly id: number
+  readonly isPrivate: boolean
+  readonly isAdmin: boolean
+}
+
+export interface RepositoryOwner {
+  readonly login: string
+  readonly type: 'organization' | 'user'
 }
 
 /**
@@ -38,7 +60,7 @@ export interface RegistrationTarget {
 */
 export type RegistrationPlan
   = | { readonly kind: 'ready', readonly targets: readonly RegistrationTarget[] }
-    | { readonly kind: 'problem', readonly code: 'permission-missing' | 'already-registered', readonly message: string }
+    | { readonly kind: 'problem', readonly code: 'permission-missing' | 'already-registered' | 'repository-unreadable', readonly message: string }
 
 type Problem = Extract<RegistrationPlan, { readonly kind: 'problem' }>
 
@@ -55,11 +77,17 @@ export interface RegisteredEntry {
 export interface RegistrationRequest {
   readonly owner: string
   /**
-  `owner/name` の形。持ち主は owner と同じ
+  readRepositories で読み取ったリポ。持ち主は owner と同じ
   */
-  readonly repositories: readonly string[]
+  readonly repositories: readonly RepositoryDetails[]
   readonly registration: RegistrationKind
 }
+
+/**
+鍵を使用するリポの読み取りの結果
+*/
+export type RepositoriesRead
+  = Problem | { readonly kind: 'ready', readonly owner: RepositoryOwner, readonly repositories: readonly RepositoryDetails[] }
 
 export interface RegistrationKeys {
   readonly clientId: string
@@ -167,17 +195,42 @@ async function checkSharedRepository(client: Client, fullName: string): Promise<
   return await hasRepositoryKeys(client, fullName) ? problem('already-registered', message) : undefined
 }
 
-// 読めないリポ（403・404）は undefined。権限の不足として扱う
+// 読み取れないリポ（403・404）は undefined。レート制限の 403 は例外にする
 async function readRepository(client: Client, fullName: string): Promise<JsonObject | undefined> {
   const { owner, name } = splitRepository(fullName)
-  const response = await client.restRequest('GET', repositoryPath(owner, name))
-  if (response.isSuccess) return bodyOf(response)
-  if (!isDenied(response)) client.handleHttpError(response)
-  return undefined
+  try {
+    return await client.restObject('GET', repositoryPath(owner, name))
+  }
+  catch (error: unknown) {
+    const isUnreadable = error instanceof GitHubNotFoundError || (error instanceof GitHubAPIError && error.statusCode === 403 && !(error instanceof GitHubRateLimitError))
+    if (isUnreadable) return undefined
+    throw error
+  }
 }
 
-async function checkRepository(client: Client, fullName: string, repository: JsonObject | undefined): Promise<Problem | undefined> {
-  if (jsonField(repository?.['permissions'], 'admin') !== true) {
+/**
+指定されたリポをすべて読み取り、持ち主が組織か個人のアカウントかを判定する。
+読み取れないリポがあれば problem で返し、ほかの GitHub の失敗は handleHttpError の例外にする
+*/
+export async function readRepositories(client: Readonly<GitHubClient>, fullNames: readonly string[]): Promise<RepositoriesRead> {
+  const repositories: RepositoryDetails[] = []
+  let owner: RepositoryOwner = { login: '', type: 'user' }
+  for (const fullName of fullNames) {
+    const body = await readRepository(client, fullName)
+    if (body === undefined) {
+      return problem('repository-unreadable', `nothing was created: the repository ${fullName} could not be read from GitHub; check the name of the repository and that the gh login can read it, then call app_create again`)
+    }
+    owner = {
+      login: requireString(jsonField(body['owner'], 'login'), 'owner.login'),
+      type: requireString(jsonField(body['owner'], 'type'), 'owner.type') === 'Organization' ? 'organization' : 'user',
+    }
+    repositories.push({ fullName, id: requireNumber(body['id'], 'id'), isPrivate: body['visibility'] === 'private', isAdmin: jsonField(body['permissions'], 'admin') === true })
+  }
+  return { kind: 'ready', owner, repositories }
+}
+
+async function checkRepository(client: Client, { fullName, isAdmin }: RepositoryDetails): Promise<Problem | undefined> {
+  if (!isAdmin) {
     return problem('permission-missing', `nothing was created: the gh login is not an admin of the repository ${fullName}, which is needed to set its Actions secrets; ask an admin of the repository to call app_create, or leave it out of repos`)
   }
   if (!await hasRepositoryKeys(client, fullName)) return undefined
@@ -186,18 +239,13 @@ async function checkRepository(client: Client, fullName: string, repository: Jso
 }
 
 // GitHub Free の組織の private のリポは、組織の secret を読めないので、リポの鍵にする
-async function splitByVisibility(client: Client, org: string, repositories: readonly string[], read: Map<string, JsonObject | undefined>): Promise<{ readonly shared: readonly string[], readonly own: readonly string[] }> {
+async function splitByVisibility(client: Client, org: string, repositories: readonly RepositoryDetails[]): Promise<{ readonly shared: readonly RepositoryDetails[], readonly own: readonly RepositoryDetails[] }> {
   const organization = await client.restObject('GET', `/orgs/${encodePathSegment(org)}`)
-  if (jsonField(organization['plan'], 'name') !== 'free') return { shared: repositories, own: [] }
-  const shared: string[] = []
-  const own: string[] = []
-  for (const fullName of repositories) {
-    const repository = await readRepository(client, fullName)
-    read.set(fullName, repository)
-    if (repository?.['visibility'] === 'private') own.push(fullName)
-    else shared.push(fullName)
-  }
-  return { shared, own }
+  return jsonField(organization['plan'], 'name') === 'free' ? { shared: repositories.filter(repository => !repository.isPrivate), own: repositories.filter(repository => repository.isPrivate) } : { shared: repositories, own: [] }
+}
+
+function targetOf(target: RegistrationKind, repositories: readonly RepositoryDetails[]): RegistrationTarget {
+  return { target, repositories: repositories.map(repository => repository.fullName), repositoryIds: repositories.map(repository => repository.id) }
 }
 
 /**
@@ -205,31 +253,27 @@ async function splitByVisibility(client: Client, org: string, repositories: read
 権限の不足と登録済みの鍵は problem で返し、ほかの GitHub の失敗は handleHttpError の例外にする
 */
 export async function planRegistration(client: Readonly<GitHubClient>, request: Readonly<RegistrationRequest>): Promise<RegistrationPlan> {
-  const read = new Map<string, JsonObject | undefined>()
-  let shared: readonly string[] = []
-  let own: readonly string[] = request.repositories
+  let shared: readonly RepositoryDetails[] = []
+  let own = request.repositories
   if (request.registration === 'organization') {
     // GET /orgs/{org} の plan は組織の owner にだけ返るので、owner の確認を登録先の決定より先にする
     const owner = await checkOrganizationOwner(client, request.owner)
     if (owner.kind === 'problem') return owner
-    ;({ shared, own } = await splitByVisibility(client, request.owner, request.repositories, read))
+    ;({ shared, own } = await splitByVisibility(client, request.owner, request.repositories))
     if (shared.length > 0) {
       const organizationProblem = await checkOrganizationKeys(client, request.owner, owner.membership)
       if (organizationProblem !== undefined) return organizationProblem
     }
-    for (const fullName of shared) {
+    for (const { fullName } of shared) {
       const sharedProblem = await checkSharedRepository(client, fullName)
       if (sharedProblem !== undefined) return sharedProblem
     }
   }
-  for (const fullName of own) {
-    const repository = read.has(fullName) ? read.get(fullName) : await readRepository(client, fullName)
-    const repositoryProblem = await checkRepository(client, fullName, repository)
+  for (const repository of own) {
+    const repositoryProblem = await checkRepository(client, repository)
     if (repositoryProblem !== undefined) return repositoryProblem
   }
-  const targets: RegistrationTarget[] = shared.length > 0 ? [{ target: 'organization', repositories: shared }] : []
-  for (const fullName of own) targets.push({ target: 'repository', repositories: [fullName] })
-  return { kind: 'ready', targets }
+  return { kind: 'ready', targets: [...shared.length > 0 ? [targetOf('organization', shared)] : [], ...own.map(repository => targetOf('repository', [repository]))] }
 }
 
 class RegistrationFailure extends Error {}
@@ -269,21 +313,9 @@ async function setKeys(client: Client, scope: string, place: string, keys: Reado
   await send(client, variableLabel, 'PATCH', `${scope}/actions/variables/${CLIENT_ID_NAME}`, variable)
 }
 
-async function repositoryIds(client: Client, repositories: readonly string[]): Promise<readonly number[]> {
-  const ids: number[] = []
-  for (const fullName of repositories) {
-    const { owner, name } = splitRepository(fullName)
-    const response = await client.restRequest('GET', repositoryPath(owner, name))
-    const { id } = bodyOf(response)
-    if (typeof id !== 'number' || !response.isSuccess) throw failureOf(`reading the id of the repository ${fullName}`, response)
-    ids.push(id)
-  }
-  return ids
-}
-
 async function registerTarget(client: Client, target: Readonly<RegistrationTarget>, owner: string, keys: Readonly<RegistrationKeys>): Promise<void> {
   if (target.target === 'organization') {
-    const access = { visibility: 'selected', selected_repository_ids: [...await repositoryIds(client, target.repositories)] }
+    const access = { visibility: 'selected', selected_repository_ids: [...target.repositoryIds] }
     await setKeys(client, `/orgs/${encodePathSegment(owner)}`, `the organization ${owner}`, keys, access)
     return
   }

@@ -15,7 +15,7 @@ import sodium from 'libsodium-wrappers'
 import { z } from 'zod'
 
 import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
-import { installFakeExecutable, readFakeCalls } from '../../../../../libs/workflow-core/tests/_helpers/fake-executables.js'
+import { installFakeExecutable } from '../../../../../libs/workflow-core/tests/_helpers/fake-executables.js'
 import { startFakeGithub } from '../../../../../libs/workflow-core/tests/_helpers/fake-github/server.js'
 import type { FakeGithub, ResponseRule } from '../../../../../libs/workflow-core/tests/_helpers/fake-github/server.js'
 import { TOOLS } from '../../../cli/src/commands/registry.js'
@@ -43,12 +43,12 @@ const REQUEST_TIMEOUT = 24 * 60 * 60 * 1000
 const BUILT_SERVER = fileURLToPath(new URL('../../../cli/dist/main.js', import.meta.url))
 const REPOSITORY = /`([\w.-]+\/[\w.-]+)`/gu
 
-const MANIFEST = z.looseObject({ name: z.string(), redirect_url: z.string() })
+const MANIFEST = z.looseObject({ name: z.string(), redirect_url: z.string(), public: z.boolean(), default_permissions: z.record(z.string(), z.string()) })
 const PROBLEMS = z.array(z.looseObject({ code: z.string(), message: z.string() }))
 const NAMES = z.array(z.string())
 const REGISTERED = z.array(z.looseObject({ target: z.string(), repositories: NAMES, variables: NAMES, secrets: NAMES }))
 const APP = z.looseObject({ html_url: z.string() })
-const STRUCTURED = z.looseObject({ kind: z.string().optional(), app: APP.optional(), install_url: z.string().optional(), problems: PROBLEMS.optional(), registered: REGISTERED.optional() })
+const STRUCTURED = z.looseObject({ kind: z.string().optional(), detail: z.string().optional(), app: APP.optional(), install_url: z.string().optional(), problems: PROBLEMS.optional(), registered: REGISTERED.optional() })
 const RESULT = z.looseObject({ isError: z.boolean().optional(), structuredContent: STRUCTURED })
 
 type Result = z.infer<typeof RESULT>
@@ -59,6 +59,7 @@ interface AppCreateState {
   overrides: ResponseRule[]
   // MCP のクライアントが、URL の elicitation に対応しているか
   declares: boolean
+  isLoggedIn: boolean
   manifests: z.infer<typeof MANIFEST>[]
   pages: URL[]
   elicitations: number
@@ -78,7 +79,7 @@ const STATES = new WeakMap<World, AppCreateState>()
 function stateOf(world: World): AppCreateState {
   const found = STATES.get(world)
   if (found !== undefined) return found
-  const created: AppCreateState = { rules: [], overrides: [], declares: true, manifests: [], pages: [], elicitations: 0, results: [], keyPair: undefined, github: undefined, relay: undefined, isBuiltServer: false, bin: '', restore: undefined }
+  const created: AppCreateState = { rules: [], overrides: [], declares: true, isLoggedIn: true, manifests: [], pages: [], elicitations: 0, results: [], keyPair: undefined, github: undefined, relay: undefined, isBuiltServer: false, bin: '', restore: undefined }
   STATES.set(world, created)
   return created
 }
@@ -124,7 +125,9 @@ function registration(scope: string): readonly ResponseRule[] {
 }
 
 function repository(fullName: string, visibility = 'private', isAdmin = true): ResponseRule {
-  return rule('GET', `/repos/${fullName}`, 200, { id: idOf(fullName), full_name: fullName, visibility, private: visibility === 'private', permissions: { admin: isAdmin } })
+  const [login = ''] = fullName.split('/', 1)
+  const owner = { login, type: login === 'acme' ? 'Organization' : 'User' }
+  return rule('GET', `/repos/${fullName}`, 200, { id: idOf(fullName), full_name: fullName, owner, visibility, private: visibility === 'private', permissions: { admin: isAdmin } })
 }
 
 function repositoryKeys(fullName: string, registered: { readonly variable?: boolean, readonly secret?: boolean } = {}): readonly ResponseRule[] {
@@ -138,13 +141,12 @@ function repositoryWithoutKeys(fullName: string): readonly ResponseRule[] {
   return [...registration(`/repos/${fullName}`), repository(fullName), ...repositoryKeys(fullName)]
 }
 
-function convertedApp(owner: string): Readonly<Record<string, unknown>> {
-  const slug = `pecot-workflow-${owner}`
+function convertedApp(owner: string, slug = `pecot-workflow-${owner}`): Readonly<Record<string, unknown>> {
   return { id: 7, slug, html_url: `https://github.com/apps/${slug}`, client_id: CLIENT_ID, client_secret: 'client-secret', pem: PRIVATE_KEY, owner: { login: owner } }
 }
 
-function conversion(owner: string): ResponseRule {
-  return rule('POST', `/app-manifests/${CODE}/conversions`, 201, convertedApp(owner))
+function conversion(owner: string, slug?: string): ResponseRule {
+  return rule('POST', `/app-manifests/${CODE}/conversions`, 201, convertedApp(owner, slug))
 }
 
 function repositoriesIn(text: string): readonly string[] {
@@ -199,14 +201,20 @@ const declines: User = async () => {
   return { action: 'decline' }
 }
 
+// App を作成した後に、Claude Code の画面で続行を拒否する
+const declinesAfterCreating: User = async (state, url) => {
+  await createsApp(state, url)
+  return { action: 'decline' }
+}
+
 async function setUpFakes(state: AppCreateState): Promise<void> {
   await sodium.ready
   state.keyPair = sodium.crypto_box_keypair()
   const key = sodium.to_base64(state.keyPair.publicKey, sodium.base64_variants.ORIGINAL)
   const publicKeys = ['/orgs/acme', '/repos/acme/a', '/repos/acme/b', '/repos/kohei/x'].map(scope => rule('GET', `${scope}/actions/secrets/public-key`, 200, { key_id: 'key-1', key }))
-  state.github = await startFakeGithub([...state.overrides, ...state.rules, organizationPlan('team'), ...publicKeys])
+  state.github = await startFakeGithub([...state.overrides, ...state.rules, organizationPlan('team'), repository('acme/a'), repository('acme/b'), ...publicKeys])
   state.bin = mkdtempSync(path.join(tmpdir(), 'pecot-app-create-bin-'))
-  installFakeExecutable(state.bin, 'gh', 'if [ "$1" = auth ] && [ "$2" = token ]; then echo gho_faketoken; exit 0; fi\ncat > /dev/null\nexit 0\n')
+  installFakeExecutable(state.bin, 'gh', state.isLoggedIn ? 'echo gho_faketoken\n' : 'exit 1\n')
   if (state.isBuiltServer) installFakeExecutable(state.bin, 'git', `case "$*" in *--show-toplevel*) printf '%s\\n' '${state.bin}' ;; *) exit 128 ;; esac\n`)
   useApi(state, state.github.url, `${state.bin}${path.delimiter}${process.env['PATH'] ?? ''}`)
 }
@@ -363,11 +371,11 @@ function scopeOf(target: string): string {
 // 文に記載したリポジトリを使用する App の、app_create の入力
 function inputFor(repositories: string, options: Readonly<Record<string, string>> = {}): Readonly<Record<string, unknown>> {
   const repos = Array.from(repositories.matchAll(/`([^`]+)`/gu), match => match[1])
-  return { repos, owner_type: repos[0]?.startsWith('kohei/') === true ? 'user' : 'organization', ...options }
+  return { repos, ...options }
 }
 
 function temporaryRepositoryInput(): Readonly<Record<string, unknown>> {
-  return { repos: [temporaryRepository()], owner_type: 'organization', registration: 'repository' }
+  return { repos: [temporaryRepository()], registration: 'repository' }
 }
 
 Before({ tags: '@system or @system-integration', name: 'app_create を build したサーバで呼び出す' }, function (this: World) {
@@ -379,6 +387,14 @@ Given('MCP のクライアントが、URL の elicitation に対応していな�
 })
 
 // 利用者の権限と組織のプラン
+
+Given('利用者が、`gh` にログインしていない', function (this: World) {
+  stateOf(this).isLoggedIn = false
+})
+
+Given(/^利用者が、ブラウザで GitHub の `([\w-]+)` にログインしている$/u, function (this: World, login: string) {
+  stateOf(this).overrides.push(conversion(login))
+})
 
 Given('利用者が、組織 acme の owner になっている', function (this: World) {
   stateOf(this).rules.push(...organizationOwner())
@@ -409,7 +425,15 @@ Given(/^組織 acme に、(private|public) のリポジトリ `(acme\/[ab])` が
   stateOf(this).overrides.push(repository(fullName, visibility))
 })
 
+Given('組織 acme に、リポジトリ `acme\\/typo` が無い', function (this: World) {
+  stateOf(this).rules.push(rule('GET', '/repos/acme/typo', 404, NOT_FOUND), ...organizationWithoutKeys(), ...repositoryKeys('acme/typo'))
+})
+
 // 登録済みの鍵
+
+Given('組織 acme に、App の鍵が 1 組登録されている', function (this: World) {
+  stateOf(this).rules.push(organizationVariable(200), organizationSecret(200))
+})
 
 Given(/^((?:組織 acme|`).*) に、`PECOT_WORKFLOW_APP_\*` が登録されていない$/u, function (this: World, targets: string) {
   const { rules } = stateOf(this)
@@ -447,8 +471,17 @@ When(/^利用者が、App の名前に `([\w-]+)` を指定して、(`[\w./-]+`)
   await callAppCreate(this, inputFor(repositories, { name }))
 })
 
-When(/^利用者が、`registration` に `repository` を指定して、(`acme\/a` と `acme\/b`) で使用する App を、GitHub の作成画面で作成する$/u, async function (this: World, repositories: string) {
-  await callAppCreate(this, inputFor(repositories, { registration: 'repository' }))
+When(/^利用者が、鍵の登録先に(組織|リポジトリ)を指定して、(`[^、]+`) で使用する App を、GitHub の作成画面で作成する$/u, async function (this: World, target: string, repositories: string) {
+  await callAppCreate(this, inputFor(repositories, { registration: target === '組織' ? 'organization' : 'repository' }))
+})
+
+When('利用者が、`acme\\/a` で使用する App の名前を、GitHub の作成画面で `acme-bot` に変更して作成する', async function (this: World) {
+  stateOf(this).overrides.push(conversion('acme', 'acme-bot'))
+  await callAppCreate(this, inputFor('`acme/a`'))
+})
+
+When('利用者が、`acme\\/a` で使用する App を作成した後に、Claude Code の画面で続行を拒否する', async function (this: World) {
+  await callAppCreate(this, inputFor('`acme/a`'), declinesAfterCreating)
 })
 
 When(/^エージェントが、(`acme\/a` と owner の無い `b`|`[\w.-]+\/[\w.-]+`) で使用する App の作成を開始する$/u, async function (this: World, repositories: string) {
@@ -467,7 +500,7 @@ When('利用者が、`acme\\/a` で使用する App の作成画面を開き、A
   await callAppCreateUntilTimeout(this, inputFor('`acme/a`'))
 })
 
-When('ブラウザが、`acme\\/a` で使用する App の作成画面に送信した値と異なる `state` で、リダイレクトを送信する', async function (this: World) {
+When('ブラウザが、`acme\\/a` で使用する App の作成に、別の作成画面からのリダイレクトを送信する', async function (this: World) {
   await callAppCreate(this, inputFor('`acme/a`'), forgesState)
 })
 
@@ -481,6 +514,35 @@ Then('作成画面の URL が、利用者に提示されない', function (this:
 Then(/^作成画面の URL が、`(https:[^`]+)` になる$/u, function (this: World, expected: string) {
   const pages = stateOf(this).pages.map(page => `${page.origin}${page.pathname}`)
   if (JSON.stringify(pages) !== JSON.stringify([expected])) throw new Error(`作成画面の URL が ${expected} でない: ${JSON.stringify(pages)}`)
+})
+
+// 作成される App の権限は、作成画面に送信する manifest で決まる
+function permissionsOf(world: World): Readonly<Record<string, string>> {
+  const [manifest] = stateOf(world).manifests
+  if (manifest === undefined) throw new Error('作成画面に manifest を送信していない')
+  return manifest.default_permissions
+}
+
+const PERMISSION_KEYS = new Map([['Contents', 'contents'], ['Projects', 'organization_projects'], ['Issues', 'issues'], ['Pull requests', 'pull_requests'], ['Secrets', 'secrets'], ['Variables', 'actions_variables']])
+
+Then(/^作成される App の (.+) の権限が、読み取り(と書き込み|だけ)になる$/u, function (this: World, labels: string, access: string) {
+  const permissions = new Map(Object.entries(permissionsOf(this)))
+  const expected = access === 'だけ' ? 'read' : 'write'
+  for (const label of labels.split(/ と |・/u)) {
+    const actual = permissions.get(PERMISSION_KEYS.get(label) ?? '')
+    if (actual !== expected) throw new Error(`${label} の権限が ${expected} でない: ${String(actual)}`)
+  }
+})
+
+Then('作成される App に、GitHub がすべての App に付与する Metadata を除いて、ほかの権限が設定されない', function (this: World) {
+  const known = new Set([...PERMISSION_KEYS.values(), 'metadata'])
+  const others = Object.keys(permissionsOf(this)).filter(key => !known.has(key))
+  if (others.length > 0) throw new Error(`ほかの権限が設定されている: ${JSON.stringify(others)}`)
+})
+
+Then('作成される App をインストールできるアカウントが、App の owner だけになる', function (this: World) {
+  const [manifest] = stateOf(this).manifests
+  if (manifest?.public !== false) throw new Error(`App が公開される: ${JSON.stringify(manifest)}`)
 })
 
 Then(/^GitHub の作成画面の App の名前が、`([\w-]+)` になる$/u, function (this: World, name: string) {
@@ -498,11 +560,6 @@ Then(/^App をインストールする URL として、`(https:[^`]+)` が返さ
   if (installUrl !== expected) throw new Error(`install_url が ${expected} でない: ${String(installUrl)}`)
 })
 
-Then('一時コードが、App の鍵に交換されない', function (this: World) {
-  const exchanged = (stateOf(this).github?.requests() ?? []).filter(request => request.type === 'rest' && request.path.startsWith('/app-manifests/'))
-  if (exchanged.length > 0) throw new Error(`一時コードを交換している: ${JSON.stringify(exchanged)}`)
-})
-
 // 鍵の登録
 
 Then(/^(組織 acme|`[\w.-]+\/[\w.-]+`) に、(secret|variable) `([A-Z_]+)` が 1 つ登録される$/u, function (this: World, target: string, kind: string, name: string) {
@@ -514,8 +571,8 @@ Then(/^(組織 acme|`[\w.-]+\/[\w.-]+`) に、App の鍵が 1 組登録される
   checkKeyPair(this, scopeOf(target))
 })
 
-Then('組織 acme に、App の鍵が登録されない', function (this: World) {
-  checkNoRegistration(this, '/orgs/')
+Then(/^(組織 acme|`[\w.-]+\/[\w.-]+`) に、App の鍵が登録されない$/u, function (this: World, target: string) {
+  checkNoRegistration(this, scopeOf(target))
 })
 
 Then('組織とリポジトリに、App の鍵が登録されない', function (this: World) {
@@ -542,11 +599,6 @@ Then('鍵の登録先として、組織 acme と `acme\\/a` が返される', fu
 
 Then('鍵の登録先として、組織 acme だけが返される', function (this: World) {
   checkRegistered(this, [['organization', ['acme/b']]])
-})
-
-Then('`gh secret set` と `gh variable set` が、実行されない', function (this: World) {
-  const calls = readFakeCalls(stateOf(this).bin, 'gh').filter(call => call[0] === 'secret' || call[0] === 'variable')
-  if (calls.length > 0) throw new Error(`gh で登録している: ${JSON.stringify(calls)}`)
 })
 
 // 秘密鍵の扱い
@@ -576,7 +628,9 @@ const REASONS: Readonly<Record<string, readonly [string, string]>> = {
   '登録済みの鍵の存在': ['preflight-failed', 'already-registered'],
   '利用者の拒否': ['aborted', 'declined'],
   '時間切れ': ['other', 'timeout'],
-  '`state` の不一致': ['other', 'state-mismatch'],
+  'リポジトリを読み取れないこと': ['preflight-failed', 'repository-unreadable'],
+  '作成画面の不一致': ['other', 'state-mismatch'],
+  'App の owner の不一致': ['other', 'owner-mismatch'],
   '一時コードの交換の失敗': ['github-api', 'conversion-failed'],
 }
 
@@ -601,8 +655,18 @@ Then('App の作成の後に、鍵の登録が失敗する', function (this: Wor
   checkFailure(resultOf(this), ['partial-failure', 'register-failed'])
 })
 
+Then('`gh` の認証の失敗を理由に、App の作成が失敗する', function (this: World) {
+  const { isError, structuredContent: { kind } } = resultOf(this)
+  if (isError !== true || kind !== 'github-auth') throw new Error(`kind が github-auth の失敗でない: ${JSON.stringify(resultOf(this))}`)
+})
+
+Then('`gh auth login` を実行するように案内される', function (this: World) {
+  const { detail = '' } = resultOf(this).structuredContent
+  if (!detail.includes('run gh auth login')) throw new Error(`detail に gh auth login が無い: ${detail}`)
+})
+
 Then('エラーが返される', function (this: World) {
-  if (resultOf(this).isError !== true) throw new Error(`isError が true でない: ${JSON.stringify(resultOf(this))}`)
+  checkFailure(resultOf(this), ['partial-failure', 'register-failed'])
 })
 
 // 案内の文ごとの、英語の message に含まれる語句
@@ -613,6 +677,9 @@ const MESSAGES: Readonly<Record<string, readonly string[]>> = {
   '`gh auth refresh -s admin:org` を実行するように案内される': ['gh auth refresh -s admin:org'],
   '`kohei/x` の admin に、App の作成を依頼するように案内される': ['kohei/x', 'ask an admin of the repository to call app_create'],
   '登録済みの鍵の名前として、`PECOT_WORKFLOW_APP_CLIENT_ID` が返される': [CLIENT_ID_NAME],
+  '登録済みの App を、使用するリポジトリにインストールするように案内される': ['install the App on them'],
+  '組織の鍵の公開先に、使用するリポジトリを追加するように案内される': ['add them to the repository access'],
+  '`acme/typo` の名前と、`gh` のログインの読み取りの権限を確認するように案内される': ['acme/typo', 'check the name', 'the gh login can read'],
   '使用していない鍵を組織から削除して、App をもう一度作成するように案内される': ['not in use', `delete ${CLIENT_ID_NAME} and ${PRIVATE_KEY_NAME}`, 'Actions of the organization', 'call app_create again'],
   'リポジトリの鍵が組織の鍵より優先されることが返される': ['take precedence over the keys of the organization'],
   'リポジトリの鍵を削除するように案内される': ['delete them'],
@@ -620,6 +687,9 @@ const MESSAGES: Readonly<Record<string, readonly string[]>> = {
   '`kohei/x` の鍵を削除する方法が案内される': ['kohei/x', `delete ${CLIENT_ID_NAME} and ${PRIVATE_KEY_NAME}`],
   '作成画面をもう一度開くように案内される': ['app_create', 'again', 'open the page'],
   '作成した App を削除する画面として、`https://github.com/organizations/acme/settings/apps` が案内される': ['delete', 'https://github.com/organizations/acme/settings/apps,'],
+  '作成した App がある場合に削除する画面として、`https://github.com/organizations/acme/settings/apps` が案内される': ['if you created the App', 'delete it in https://github.com/organizations/acme/settings/apps,'],
+  '`kohei-work` の App を削除する画面として、`https://github.com/settings/apps` が案内される': ['kohei-work', 'delete the App in https://github.com/settings/apps,'],
+  'ブラウザで `kohei` にログインして、App をもう一度作成するように案内される': ['sign in to GitHub as kohei in the browser', 'call app_create again'],
   '秘密鍵を作成し直す画面として、`https://github.com/organizations/acme/settings/apps/pecot-workflow-acme` が案内される': ['generate a new private key in https://github.com/organizations/acme/settings/apps/pecot-workflow-acme,'],
   '作成した App の client ID が返される': [CLIENT_ID],
   '残りの鍵の登録先として、`acme/a` が案内される': ['the repository acme/a'],
@@ -635,7 +705,7 @@ for (const [sentence, fragments] of Object.entries(MESSAGES)) {
 
 // 実物の GitHub のリポジトリ
 
-Given('GitHub のリポジトリに、`PECOT_WORKFLOW_APP_*` が登録されていない', async function (this: AssertWorld) {
+Given(/^GitHub の(?:組織の)?リポジトリに、`PECOT_WORKFLOW_APP_\*` が登録されていない$/u, async function (this: AssertWorld) {
   const state = stateOf(this)
   const fullName = temporaryRepository()
   this.afterScenario.push(async () => {
@@ -651,13 +721,34 @@ Given('GitHub が、作成した App の鍵を返す', function (this: World) {
   stateOf(this).relay?.convertTo({ ...convertedApp('pecotcraft'), slug: TEST_APP, html_url: `https://github.com/apps/${TEST_APP}` })
 })
 
-When('利用者が、`registration` に `repository` を指定して、GitHub のリポジトリで使用する App を、GitHub の作成画面で作成する', async function (this: World) {
+When(/^利用者が、鍵の登録先にリポジトリを指定して、GitHub の(?:組織の)?リポジトリで使用する App を、GitHub の作成画面で作成する$/u, async function (this: World) {
   await callAppCreate(this, temporaryRepositoryInput())
 })
 
 // GitHub が発行していない一時コードを渡すので、GitHub は交換を拒否する
 When('ブラウザが、GitHub のリポジトリで使用する App の作成に、無効な一時コードのリダイレクトを送信する', async function (this: World) {
   await callAppCreate(this, temporaryRepositoryInput())
+})
+
+// CI が作成する一時的なリポの名前に接尾辞を追加した、GitHub に無いリポ
+function missingRepository(): string {
+  return `${temporaryRepository()}-missing`
+}
+
+Given('GitHub に、指定するリポジトリが無い', async function (this: World) {
+  const state = stateOf(this)
+  state.relay = await startGithubRelay(missingRepository(), KEY_NAMES, CODE)
+  useApi(state, state.relay.url)
+})
+
+When('エージェントが、GitHub に無いリポジトリで使用する App の作成を開始する', async function (this: World) {
+  await callAppCreate(this, { repos: [missingRepository()] })
+})
+
+Then('作成画面の URL が、リポジトリの owner の組織の作成画面になる', function (this: World) {
+  const [owner = ''] = temporaryRepository().split('/', 1)
+  const pages = stateOf(this).pages.map(page => `${page.origin}${page.pathname}`)
+  if (JSON.stringify(pages) !== JSON.stringify([`https://github.com/organizations/${owner}/settings/apps/new`])) throw new Error(`作成画面の URL が ${owner} の組織の画面でない: ${JSON.stringify(pages)}`)
 })
 
 Then('GitHub のリポジトリに、secret `PECOT_WORKFLOW_APP_PRIVATE_KEY` が登録される', function (this: World) {

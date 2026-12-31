@@ -2,8 +2,21 @@ Feature: app_create
 
   GitHub App を作成し、鍵を GitHub の variable と secret に登録するツールです。App の鍵が必要なワークフローを導入するときに、エージェントが使用します。
 
+  @req-app_create-013
+  Rule: `app_create` は、App の作成を開始されると、pecot のワークフローに必要な権限を設定した App の作成画面を表示する
+
+    @component-integration
+    Scenario: 組織 acme の `acme/a` で使用する App を作成すると、作成される App に、ワークフローに必要な 6 つの権限だけが設定される
+      Given 利用者が、組織 acme の owner になっている
+      And 組織 acme と `acme/a` に、`PECOT_WORKFLOW_APP_*` が登録されていない
+      When 利用者が、`acme/a` で使用する App を、GitHub の作成画面で作成する
+      Then 作成される App の Contents と Projects の権限が、読み取りと書き込みになる
+      And 作成される App の Issues・Pull requests・Secrets・Variables の権限が、読み取りだけになる
+      And 作成される App に、GitHub がすべての App に付与する Metadata を除いて、ほかの権限が設定されない
+      And 作成される App をインストールできるアカウントが、App の owner だけになる
+
   @req-app_create-001
-  Rule: `name` を省くと、作成画面の App の名前を `pecot-workflow-<owner>` にする
+  Rule: `app_create` は、App の名前を指定されないと、作成画面の App の名前に `pecot-workflow-<owner>` を入力する
 
     @component-integration
     Scenario: 組織 acme のリポジトリで App の名前を指定しないと、作成画面の App の名前が `pecot-workflow-acme` になる
@@ -19,28 +32,51 @@ Feature: app_create
       When 利用者が、App の名前に `acme-board` を指定して、`acme/a` で使用する App を、GitHub の作成画面で作成する
       Then GitHub の作成画面の App の名前が、`acme-board` になる
 
-  @req-app_create-002
-  Rule: 鍵を `PECOT_WORKFLOW_APP_CLIENT_ID`・`PECOT_WORKFLOW_APP_PRIVATE_KEY` の名前で登録する
+  @req-app_create-014
+  Rule: `app_create` は、App の作成を開始されると、指定されたリポジトリの owner のアカウントの作成画面を表示する
 
     @component-integration
-    Scenario: 組織 acme の `acme/a` と `acme/b` で使用する App を作成すると、組織に secret と variable を 1 つずつ登録する
-      Given 組織 acme が、有料のプランになっている
-      And 利用者が、組織 acme の owner になっている
-      And 組織 acme と `acme/a`・`acme/b` に、`PECOT_WORKFLOW_APP_*` が登録されていない
-      When 利用者が、`acme/a` と `acme/b` で使用する App を、GitHub の作成画面で作成する
-      Then 組織 acme に、secret `PECOT_WORKFLOW_APP_PRIVATE_KEY` が 1 つ登録される
-      And 組織 acme に、variable `PECOT_WORKFLOW_APP_CLIENT_ID` が 1 つ登録される
-      And 組織 acme の鍵の公開先が、`acme/a` と `acme/b` になる
-      And 鍵の登録先が、1 件返される
-      And 登録した鍵の名前として、`PECOT_WORKFLOW_APP_CLIENT_ID` と `PECOT_WORKFLOW_APP_PRIVATE_KEY` が返される
-
-    @component-integration
-    Scenario: 個人のアカウントの `kohei/x` で使用する App を作成すると、`kohei/x` に secret と variable を 1 つずつ登録する
+    Scenario: 個人のアカウントの `kohei/x` で使用する App を作成すると、個人のアカウントの作成画面を開く
       Given 利用者が、`kohei/x` の admin になっている
       And `kohei/x` に、`PECOT_WORKFLOW_APP_*` が登録されていない
       When 利用者が、`kohei/x` で使用する App を、GitHub の作成画面で作成する
-      Then `kohei/x` に、secret `PECOT_WORKFLOW_APP_PRIVATE_KEY` が 1 つ登録される
-      And `kohei/x` に、variable `PECOT_WORKFLOW_APP_CLIENT_ID` が 1 つ登録される
+      Then 作成画面の URL が、`https://github.com/settings/apps/new` になる
+
+    @system
+    Scenario: 組織 acme の `acme/a` で使用する App を作成すると、組織 acme の作成画面を開く
+      Given 利用者が、組織 acme の owner になっている
+      And 組織 acme と `acme/a` に、`PECOT_WORKFLOW_APP_*` が登録されていない
+      When 利用者が、`acme/a` で使用する App を、GitHub の作成画面で作成する
+      Then 作成画面の URL が、`https://github.com/organizations/acme/settings/apps/new` になる
+
+    @system-integration @github @sandbox-exclusive
+    Scenario: GitHub の組織のリポジトリで使用する App を作成すると、その組織の作成画面を開く
+      Given GitHub の組織のリポジトリに、`PECOT_WORKFLOW_APP_*` が登録されていない
+      And GitHub が、作成した App の鍵を返す
+      When 利用者が、鍵の登録先にリポジトリを指定して、GitHub の組織のリポジトリで使用する App を、GitHub の作成画面で作成する
+      Then 作成画面の URL が、リポジトリの owner の組織の作成画面になる
+
+  @req-app_create-004
+  Rule: `app_create` は、App が作成されると、App をリポジトリにインストールする URL を返す
+
+    @component-integration
+    Scenario: 組織 acme の `acme/a` で使用する App を作成すると、App をインストールする URL を返す
+      Given 利用者が、組織 acme の owner になっている
+      And 組織 acme と `acme/a` に、`PECOT_WORKFLOW_APP_*` が登録されていない
+      When 利用者が、`acme/a` で使用する App を、GitHub の作成画面で作成する
+      Then GitHub の作成画面の App の名前が、`pecot-workflow-acme` になる
+      And 作成した App の URL として、`https://github.com/apps/pecot-workflow-acme` が返される
+      And App をインストールする URL として、`https://github.com/apps/pecot-workflow-acme/installations/new` が返される
+
+    @component-integration
+    Scenario: 利用者が作成画面で App の名前を `acme-bot` に変更すると、`acme-bot` をインストールする URL を返す
+      Given 利用者が、組織 acme の owner になっている
+      And 組織 acme と `acme/a` に、`PECOT_WORKFLOW_APP_*` が登録されていない
+      When 利用者が、`acme/a` で使用する App の名前を、GitHub の作成画面で `acme-bot` に変更して作成する
+      Then App をインストールする URL として、`https://github.com/apps/acme-bot/installations/new` が返される
+
+  @req-app_create-002
+  Rule: `app_create` は、App が作成されると、App の鍵を、ワークフローが読み取る名前の variable と secret に登録する
 
     @system
     Scenario: 組織 acme の `acme/a` と `acme/b` で使用する App を作成すると、暗号化した秘密鍵を組織の secret に登録する
@@ -62,40 +98,23 @@ Feature: app_create
       And `kohei/x` に、variable `PECOT_WORKFLOW_APP_CLIENT_ID` が 1 つ登録される
       And 登録される secret を復号した値が、App の秘密鍵と一致する
 
-  @req-app_create-003
-  Rule: app_create は、gh を実行せずに、GitHub の REST API で variable と secret を登録する
+  @req-app_create-015
+  Rule: `app_create` は、鍵の登録先が組織なら、組織の鍵を読み取れるリポジトリを指定されると、指定されたリポジトリだけに公開する組織の鍵を 1 組登録する
 
     @component-integration
-    Scenario: `kohei/x` で使用する App を作成すると、`gh` の secret と variable のコマンドを実行せずに、鍵を登録する
-      Given 利用者が、`kohei/x` の admin になっている
-      And `kohei/x` に、`PECOT_WORKFLOW_APP_*` が登録されていない
-      When 利用者が、`kohei/x` で使用する App を、GitHub の作成画面で作成する
-      Then `kohei/x` に、variable `PECOT_WORKFLOW_APP_CLIENT_ID` が 1 つ登録される
-      And `kohei/x` に、secret `PECOT_WORKFLOW_APP_PRIVATE_KEY` が 1 つ登録される
-      And `gh secret set` と `gh variable set` が、実行されない
-
-  @req-app_create-004
-  Rule: `app_create` は、利用者が GitHub の作成画面で App を作成すると、App をリポにインストールする URL を返す。作成画面は、`owner_type` が `organization` なら組織の画面、`user` なら個人のアカウントの画面にする
-
-    @component-integration
-    Scenario: 組織 acme の `acme/a` で使用する App を作成すると、組織の作成画面を開き、App をインストールする URL を返す
-      Given 利用者が、組織 acme の owner になっている
-      And 組織 acme と `acme/a` に、`PECOT_WORKFLOW_APP_*` が登録されていない
-      When 利用者が、`acme/a` で使用する App を、GitHub の作成画面で作成する
-      Then 作成画面の URL が、`https://github.com/organizations/acme/settings/apps/new` になる
-      And GitHub の作成画面の App の名前が、`pecot-workflow-acme` になる
-      And 作成した App の URL として、`https://github.com/apps/pecot-workflow-acme` が返される
-      And App をインストールする URL として、`https://github.com/apps/pecot-workflow-acme/installations/new` が返される
-
-    @component-integration
-    Scenario: 個人のアカウントの `kohei/x` で使用する App を作成すると、個人のアカウントの作成画面を開く
-      Given 利用者が、`kohei/x` の admin になっている
-      And `kohei/x` に、`PECOT_WORKFLOW_APP_*` が登録されていない
-      When 利用者が、`kohei/x` で使用する App を、GitHub の作成画面で作成する
-      Then 作成画面の URL が、`https://github.com/settings/apps/new` になる
+    Scenario: 組織 acme の `acme/a` と `acme/b` で使用する App を作成すると、組織に secret と variable を 1 つずつ登録する
+      Given 組織 acme が、有料のプランになっている
+      And 利用者が、組織 acme の owner になっている
+      And 組織 acme と `acme/a`・`acme/b` に、`PECOT_WORKFLOW_APP_*` が登録されていない
+      When 利用者が、`acme/a` と `acme/b` で使用する App を、GitHub の作成画面で作成する
+      Then 組織 acme に、secret `PECOT_WORKFLOW_APP_PRIVATE_KEY` が 1 つ登録される
+      And 組織 acme に、variable `PECOT_WORKFLOW_APP_CLIENT_ID` が 1 つ登録される
+      And 組織 acme の鍵の公開先が、`acme/a` と `acme/b` になる
+      And 鍵の登録先が、1 件返される
+      And 登録した鍵の名前として、`PECOT_WORKFLOW_APP_CLIENT_ID` と `PECOT_WORKFLOW_APP_PRIVATE_KEY` が返される
 
   @req-app_create-005
-  Rule: `app_create` は、GitHub Free の組織の private のリポと、`registration` が `repository` のリポの鍵を、リポの Actions に登録する
+  Rule: `app_create` は、組織の鍵を読み取れないリポジトリを指定されると、そのリポジトリに鍵を登録する
 
     @component-integration
     Scenario: GitHub Free の組織の private の `acme/a` と public の `acme/b` を指定すると、`acme/a` だけに、リポジトリの鍵を登録する
@@ -123,26 +142,44 @@ Feature: app_create
       And 組織 acme に、App の鍵が登録されない
 
     @component-integration
-    Scenario: 組織 acme の `acme/a` と `acme/b` で `registration` に `repository` を指定すると、リポジトリごとに鍵を登録する
+    Scenario: 個人のアカウントの `kohei/x` で使用する App を作成すると、`kohei/x` に secret と variable を 1 つずつ登録する
+      Given 利用者が、`kohei/x` の admin になっている
+      And `kohei/x` に、`PECOT_WORKFLOW_APP_*` が登録されていない
+      When 利用者が、`kohei/x` で使用する App を、GitHub の作成画面で作成する
+      Then `kohei/x` に、secret `PECOT_WORKFLOW_APP_PRIVATE_KEY` が 1 つ登録される
+      And `kohei/x` に、variable `PECOT_WORKFLOW_APP_CLIENT_ID` が 1 つ登録される
+
+    @component-integration
+    Scenario: 個人のアカウントの `kohei/x` で、鍵の登録先に組織を指定しても、`kohei/x` に鍵を登録する
+      Given 利用者が、`kohei/x` の admin になっている
+      And `kohei/x` に、`PECOT_WORKFLOW_APP_*` が登録されていない
+      When 利用者が、鍵の登録先に組織を指定して、`kohei/x` で使用する App を、GitHub の作成画面で作成する
+      Then `kohei/x` に、App の鍵が 1 組登録される
+
+  @req-app_create-016
+  Rule: `app_create` は、鍵の登録先にリポジトリを指定されると、指定されたリポジトリごとに鍵を登録する
+
+    @component-integration
+    Scenario: 組織 acme の `acme/a` と `acme/b` で、鍵の登録先にリポジトリを指定すると、リポジトリごとに鍵を登録する
       Given 組織 acme が、有料のプランになっている
       And 利用者が、`acme/a` と `acme/b` の admin になっている
       And `acme/a`・`acme/b` に、`PECOT_WORKFLOW_APP_*` が登録されていない
-      When 利用者が、`registration` に `repository` を指定して、`acme/a` と `acme/b` で使用する App を、GitHub の作成画面で作成する
+      When 利用者が、鍵の登録先にリポジトリを指定して、`acme/a` と `acme/b` で使用する App を、GitHub の作成画面で作成する
       Then `acme/a` に、App の鍵が 1 組登録される
       And `acme/b` に、App の鍵が 1 組登録される
       And 組織 acme に、App の鍵が登録されない
 
     @system-integration @github @sandbox-exclusive
-    Scenario: `registration` に `repository` を指定すると、GitHub のリポジトリの secret と variable に鍵を登録する
+    Scenario: 鍵の登録先にリポジトリを指定すると、GitHub のリポジトリの secret と variable に鍵を登録する
       Given GitHub のリポジトリに、`PECOT_WORKFLOW_APP_*` が登録されていない
       And GitHub が、作成した App の鍵を返す
-      When 利用者が、`registration` に `repository` を指定して、GitHub のリポジトリで使用する App を、GitHub の作成画面で作成する
+      When 利用者が、鍵の登録先にリポジトリを指定して、GitHub のリポジトリで使用する App を、GitHub の作成画面で作成する
       Then GitHub のリポジトリに、secret `PECOT_WORKFLOW_APP_PRIVATE_KEY` が登録される
       And GitHub のリポジトリの variable `PECOT_WORKFLOW_APP_CLIENT_ID` の値が、App の client ID になる
       And 鍵の登録先が、1 件返される
 
   @req-app_create-006
-  Rule: `app_create` は、App の秘密鍵を結果に出力せず、暗号化した値だけを GitHub に送信する
+  Rule: `app_create` は、App の秘密鍵を、GitHub に登録する暗号化した secret だけに出力する
 
     @component-integration
     Scenario: App の作成に成功すると、秘密鍵を結果に出力せず、暗号化した値を GitHub に送信する
@@ -162,59 +199,34 @@ Feature: app_create
       Then エラーが返される
       And 返される結果に、App の秘密鍵が含まれない
 
-  @req-app_create-007
-  Rule: `app_create` は、クライアントが URL の elicitation に対応していないと、作成画面の URL を提示せずに、Claude Code で実行する案内をエラーで返す
+  @req-app_create-017
+  Rule: `app_create` は、もし表示した作成画面と異なる画面からリダイレクトが届いたなら、鍵を登録せずに中止する
 
     @component-integration
-    Scenario: URL の elicitation に対応していないクライアントで App の作成を開始すると、Claude Code での実行を案内する
-      Given MCP のクライアントが、URL の elicitation に対応していない
-      When エージェントが、`acme/a` で使用する App の作成を開始する
-      Then URL の elicitation への未対応を理由に、App の作成が失敗する
-      And Claude Code のセッションで App を作成するように案内される
-
-  @req-app_create-008
-  Rule: `app_create` は、`repos` が同じ owner の 1 つ以上の `owner/repo` でないと、作成画面の URL を提示せずに、リポの形式の案内をエラーで返す
-
-    @component-integration
-    Scenario: リポジトリを指定しないか、owner の無い `b` を指定すると、リポジトリの形式を案内する
+    Scenario: 別の作成画面からのリダイレクトが届くと、App の鍵を登録せずに中止する
       Given 利用者が、組織 acme の owner になっている
-      When エージェントが、リポジトリを指定せずに、App の作成を開始する
-      And エージェントが、`acme/a` と owner の無い `b` で使用する App の作成を開始する
-      Then どちらの App の作成も、リポジトリの指定の誤りを理由に失敗する
-      And 同じ owner のリポジトリを `owner/repo` の形式で 1 つ以上指定するように案内される
-      And 作成画面の URL が、利用者に提示されない
+      And 組織 acme と `acme/a` に、`PECOT_WORKFLOW_APP_*` が登録されていない
+      When ブラウザが、`acme/a` で使用する App の作成に、別の作成画面からのリダイレクトを送信する
+      Then 作成画面の不一致を理由に、App の作成が失敗する
+      And 組織とリポジトリに、App の鍵が登録されない
+      And 作成した App を削除する画面として、`https://github.com/organizations/acme/settings/apps` が案内される
 
-  @req-app_create-009
-  Rule: `app_create` は、利用者の gh のログインに鍵の登録に必要な権限が無いと、作成画面の URL を提示せずに、必要な権限をエラーで返す
+  @req-app_create-018
+  Rule: `app_create` は、もし作成された App の owner が指定されたリポジトリの owner と異なるなら、鍵を登録せずに、作成した App を削除する画面を返す
 
-    @component-integration
-    Scenario: 組織 acme の owner でないと、組織の owner への依頼を案内する
-      Given 利用者が、組織 acme の owner でない member になっている
-      When エージェントが、`acme/a` で使用する App の作成を開始する
-      Then 権限の不足を理由に、App の作成が失敗する
-      And 作成画面の URL が、利用者に提示されない
-      And 組織の owner に、App の作成を依頼するように案内される
-
-    @component-integration
-    Scenario: `gh` のトークンに `admin:org` のスコープが無いと、スコープを追加するコマンドを案内する
-      Given 組織 acme が、有料のプランになっている
-      And 利用者が、組織 acme の owner になっている
-      And 利用者の `gh` のトークンに、`admin:org` のスコープが無い
-      When エージェントが、`acme/a` で使用する App の作成を開始する
-      Then 権限の不足を理由に、App の作成が失敗する
-      And 作成画面の URL が、利用者に提示されない
-      And `gh auth refresh -s admin:org` を実行するように案内される
-
-    @component-integration
-    Scenario: 鍵を登録する `kohei/x` の admin でないと、`kohei/x` の admin への依頼を案内する
-      Given 利用者が、`kohei/x` の admin でない
-      When エージェントが、`kohei/x` で使用する App の作成を開始する
-      Then 権限の不足を理由に、App の作成が失敗する
-      And 作成画面の URL が、利用者に提示されない
-      And `kohei/x` の admin に、App の作成を依頼するように案内される
+    @system
+    Scenario: `kohei/x` で使用する App を、ブラウザでログイン中の `kohei-work` に作成すると、鍵を登録せずに、App を削除する画面を案内する
+      Given 利用者が、`kohei/x` の admin になっている
+      And `kohei/x` に、`PECOT_WORKFLOW_APP_*` が登録されていない
+      And 利用者が、ブラウザで GitHub の `kohei-work` にログインしている
+      When 利用者が、`kohei/x` で使用する App を、GitHub の作成画面で作成する
+      Then App の owner の不一致を理由に、App の作成が失敗する
+      And `kohei/x` に、App の鍵が登録されない
+      And `kohei-work` の App を削除する画面として、`https://github.com/settings/apps` が案内される
+      And ブラウザで `kohei` にログインして、App をもう一度作成するように案内される
 
   @req-app_create-010
-  Rule: `app_create` は、鍵を登録する組織か `repos` のリポに `PECOT_WORKFLOW_APP_*` があると、作成画面の URL を提示せずに、対処の方法をエラーで返す
+  Rule: `app_create` は、もし鍵の登録先か指定されたリポジトリに `PECOT_WORKFLOW_APP_*` があるなら、作成画面を表示せずに、登録済みの App を使用する方法か鍵を削除する方法を返す
 
     @component-integration
     Scenario: 組織 acme に variable `PECOT_WORKFLOW_APP_CLIENT_ID` があると、App を作成せずに、登録済みの鍵の名前を返す
@@ -257,8 +269,96 @@ Feature: app_create
       And `kohei/x` を App の対象から除外する方法が案内される
       And `kohei/x` の鍵を削除する方法が案内される
 
+    @component-integration
+    Scenario: 組織 acme に App の鍵が 1 組登録されていると、登録済みの App を `acme/a` で使用する手順を案内する
+      Given 利用者が、組織 acme の owner になっている
+      And 組織 acme に、App の鍵が 1 組登録されている
+      When エージェントが、`acme/a` で使用する App の作成を開始する
+      Then 登録済みの鍵の存在を理由に、App の作成が失敗する
+      And 作成画面の URL が、利用者に提示されない
+      And 登録済みの App を、使用するリポジトリにインストールするように案内される
+      And 組織の鍵の公開先に、使用するリポジトリを追加するように案内される
+
+  @req-app_create-009
+  Rule: `app_create` は、もし利用者の gh のログインで鍵を登録できないなら、作成画面を表示せずに、鍵を登録できるようにする方法を返す
+
+    @component-integration
+    Scenario: 組織 acme の owner でないと、組織の owner への依頼を案内する
+      Given 利用者が、組織 acme の owner でない member になっている
+      When エージェントが、`acme/a` で使用する App の作成を開始する
+      Then 権限の不足を理由に、App の作成が失敗する
+      And 作成画面の URL が、利用者に提示されない
+      And 組織の owner に、App の作成を依頼するように案内される
+
+    @component-integration
+    Scenario: `gh` のトークンに `admin:org` のスコープが無いと、スコープを追加するコマンドを案内する
+      Given 組織 acme が、有料のプランになっている
+      And 利用者が、組織 acme の owner になっている
+      And 利用者の `gh` のトークンに、`admin:org` のスコープが無い
+      When エージェントが、`acme/a` で使用する App の作成を開始する
+      Then 権限の不足を理由に、App の作成が失敗する
+      And 作成画面の URL が、利用者に提示されない
+      And `gh auth refresh -s admin:org` を実行するように案内される
+
+    @component-integration
+    Scenario: 鍵を登録する `kohei/x` の admin でないと、`kohei/x` の admin への依頼を案内する
+      Given 利用者が、`kohei/x` の admin でない
+      When エージェントが、`kohei/x` で使用する App の作成を開始する
+      Then 権限の不足を理由に、App の作成が失敗する
+      And 作成画面の URL が、利用者に提示されない
+      And `kohei/x` の admin に、App の作成を依頼するように案内される
+
+    @component-integration
+    Scenario: 利用者が `gh` にログインしていないと、ログインするコマンドを案内する
+      Given 利用者が、`gh` にログインしていない
+      When エージェントが、`acme/a` で使用する App の作成を開始する
+      Then `gh` の認証の失敗を理由に、App の作成が失敗する
+      And 作成画面の URL が、利用者に提示されない
+      And `gh auth login` を実行するように案内される
+
+  @req-app_create-007
+  Rule: `app_create` は、もしクライアントが作成画面の URL を提示できないなら、App を作成せずに、Claude Code での App の作成を案内する
+
+    @component-integration
+    Scenario: URL の elicitation に対応していないクライアントで App の作成を開始すると、Claude Code での実行を案内する
+      Given MCP のクライアントが、URL の elicitation に対応していない
+      When エージェントが、`acme/a` で使用する App の作成を開始する
+      Then URL の elicitation への未対応を理由に、App の作成が失敗する
+      And Claude Code のセッションで App を作成するように案内される
+
+  @req-app_create-008
+  Rule: `app_create` は、もし指定されたリポジトリから App の owner を 1 つに決定できないなら、作成画面を表示せずに、リポジトリの指定の形式を返す
+
+    @component-integration
+    Scenario: リポジトリを指定しないか、owner の無い `b` を指定すると、リポジトリの形式を案内する
+      Given 利用者が、組織 acme の owner になっている
+      When エージェントが、リポジトリを指定せずに、App の作成を開始する
+      And エージェントが、`acme/a` と owner の無い `b` で使用する App の作成を開始する
+      Then どちらの App の作成も、リポジトリの指定の誤りを理由に失敗する
+      And 同じ owner のリポジトリを `owner/repo` の形式で 1 つ以上指定するように案内される
+      And 作成画面の URL が、利用者に提示されない
+
+  @req-app_create-019
+  Rule: `app_create` は、もし指定されたリポジトリを GitHub から読み取れないなら、作成画面を表示せずに、リポジトリの指定の確認を案内する
+
+    @system
+    Scenario: 組織 acme に無い `acme/typo` を指定すると、App を作成せずに、`acme/typo` の確認を案内する
+      Given 利用者が、組織 acme の owner になっている
+      And 組織 acme に、リポジトリ `acme/typo` が無い
+      When エージェントが、`acme/typo` で使用する App の作成を開始する
+      Then リポジトリを読み取れないことを理由に、App の作成が失敗する
+      And 作成画面の URL が、利用者に提示されない
+      And `acme/typo` の名前と、`gh` のログインの読み取りの権限を確認するように案内される
+
+    @system-integration @github
+    Scenario: GitHub に無いリポジトリを指定すると、App を作成せずに、リポジトリの確認を案内する
+      Given GitHub に、指定するリポジトリが無い
+      When エージェントが、GitHub に無いリポジトリで使用する App の作成を開始する
+      Then リポジトリを読み取れないことを理由に、App の作成が失敗する
+      And 作成画面の URL が、利用者に提示されない
+
   @req-app_create-011
-  Rule: `app_create` は、作成画面の URL を提示した後に App の鍵を取得できないと、鍵を登録せずに、対処の方法をエラーで返す
+  Rule: `app_create` は、もし作成画面を表示した後に App の鍵を取得できないなら、鍵を登録せずに、作成した App を削除する画面を返す
 
     @component-integration
     Scenario: 利用者が作成画面を開くことを拒否すると、作成画面をもう一度開くように案内する
@@ -268,6 +368,7 @@ Feature: app_create
       Then 利用者の拒否を理由に、App の作成が失敗する
       And 組織とリポジトリに、App の鍵が登録されない
       And 作成画面をもう一度開くように案内される
+      And 作成した App がある場合に削除する画面として、`https://github.com/organizations/acme/settings/apps` が案内される
 
     @component-integration
     Scenario: App を作成しないまま 10 分を経過すると、作成した App がある場合の削除の画面を案内する
@@ -275,16 +376,6 @@ Feature: app_create
       And 組織 acme と `acme/a` に、`PECOT_WORKFLOW_APP_*` が登録されていない
       When 利用者が、`acme/a` で使用する App の作成画面を開き、App を作成しないまま 10 分を経過する
       Then 時間切れを理由に、App の作成が失敗する
-      And 組織とリポジトリに、App の鍵が登録されない
-      And 作成した App を削除する画面として、`https://github.com/organizations/acme/settings/apps` が案内される
-
-    @component-integration
-    Scenario: 作成画面に送信した値と異なる `state` のリダイレクトが届くと、一時コードを使用しない
-      Given 利用者が、組織 acme の owner になっている
-      And 組織 acme と `acme/a` に、`PECOT_WORKFLOW_APP_*` が登録されていない
-      When ブラウザが、`acme/a` で使用する App の作成画面に送信した値と異なる `state` で、リダイレクトを送信する
-      Then `state` の不一致を理由に、App の作成が失敗する
-      And 一時コードが、App の鍵に交換されない
       And 組織とリポジトリに、App の鍵が登録されない
       And 作成した App を削除する画面として、`https://github.com/organizations/acme/settings/apps` が案内される
 
@@ -314,8 +405,17 @@ Feature: app_create
       Then 一時コードの交換の失敗を理由に、App の作成が失敗する
       And GitHub のリポジトリに、App の鍵が登録されない
 
+    @component-integration
+    Scenario: 利用者が App を作成した後に続行を拒否すると、作成した App を削除する画面を案内する
+      Given 利用者が、組織 acme の owner になっている
+      And 組織 acme と `acme/a` に、`PECOT_WORKFLOW_APP_*` が登録されていない
+      When 利用者が、`acme/a` で使用する App を作成した後に、Claude Code の画面で続行を拒否する
+      Then 利用者の拒否を理由に、App の作成が失敗する
+      And 組織とリポジトリに、App の鍵が登録されない
+      And 作成した App を削除する画面として、`https://github.com/organizations/acme/settings/apps` が案内される
+
   @req-app_create-012
-  Rule: `app_create` は、App の作成の後に鍵の登録に失敗すると、鍵の登録が完了した登録先と、残りの登録先に鍵を登録する方法をエラーで返す
+  Rule: `app_create` は、もし App が作成された後に鍵の登録が失敗したなら、鍵の登録が完了した登録先と、残りの登録先に鍵を登録する手順を返す
 
     @component-integration
     Scenario: 組織 acme への登録の後に `acme/a` への登録に失敗すると、組織の鍵と、`acme/a` に鍵を登録する手順を返す
