@@ -17,6 +17,11 @@ interface Comment {
   readonly at: string
 }
 
+/**
+自動レビューの終わり方。interrupted は、minutes の経過で GitHub が job を取り消す
+*/
+export type ReviewEnding = { readonly kind: 'finished', readonly turns: number } | { readonly kind: 'interrupted', readonly minutes: number }
+
 export interface ReviewScenario {
   readonly comments: Comment[]
   readonly inlineComments: Comment[]
@@ -32,6 +37,7 @@ export interface ReviewScenario {
   自動レビューが、PR の行にコメントする指摘の件数
   */
   inlineFindings: number
+  ending: ReviewEnding
 }
 
 const SCENARIOS = new WeakMap<World, ReviewScenario>()
@@ -43,7 +49,7 @@ export function findReviewScenario(world: World): ReviewScenario | undefined {
 export function reviewScenarioOf(world: World): ReviewScenario {
   const found = SCENARIOS.get(world)
   if (found !== undefined) return found
-  const created: ReviewScenario = { comments: [], inlineComments: [], notices: [], isListPosted: true, inlineFindings: 0 }
+  const created: ReviewScenario = { comments: [], inlineComments: [], notices: [], isListPosted: true, inlineFindings: 0, ending: { kind: 'finished', turns: 1 } }
   SCENARIOS.set(world, created)
   return created
 }
@@ -67,7 +73,7 @@ export function postReview(review: ReviewScenario): void {
   for (let number = 1; number <= review.inlineFindings; number += 1) {
     review.inlineComments.push({ body: `**F-0${String(number)}** 合計を 0 で割る`, author: 'Bot', at: now() })
   }
-  if (review.isListPosted) review.comments.push({ body: '## Findings\n\n指摘 0 件\n', author: 'Bot', at: now() })
+  if (review.isListPosted) review.comments.push({ body: `## Findings\n\n指摘 ${String(review.inlineFindings)} 件\n`, author: 'Bot', at: now() })
 }
 
 function responseOf(comments: readonly Comment[]): unknown[] {
