@@ -17,7 +17,7 @@ import { createOutput } from '@pecot/workflow-core/commands-shared/output.js'
 import { DIRECTORY_INPUT, INSTALL_PATH, NAME_INPUT, repositoryRoot, requireTemplate } from './workflow-target.js'
 
 const DOCTOR_ITEM = z.strictObject({
-  name: z.string().describe('What was checked: the workflow file, the template version, a secret or variable, the permissions of the installation of the GitHub App (only for a template that uses the App), or the Claude GitHub App (only for a template that uses it)'),
+  name: z.string().describe('What was checked: the workflow file, the template version, a secret or variable, or the permissions of the installation of the GitHub App (only for a template that uses the App)'),
   state: z.enum(['ok', 'missing', 'outdated', 'skipped']).describe('ok, missing, outdated, or skipped (not readable; not counted as missing)'),
 })
 
@@ -26,9 +26,6 @@ const DOCTOR_OUTPUT = z.strictObject({
   items: z.array(DOCTOR_ITEM).describe('Checked items in the order of the output lines'),
   ready: z.boolean().describe('Whether nothing is missing or outdated'),
 })
-
-// Claude の App が入っているかは、リポのトークンでは読めない。App を使うワークフローだけ入れる
-const CLAUDE_APP_ITEM: z.input<typeof DOCTOR_ITEM> = { name: 'Claude GitHub App', state: 'skipped' }
 
 function stateOf(isOk: boolean): 'ok' | 'outdated' {
   return isOk ? 'ok' : 'outdated'
@@ -158,7 +155,7 @@ export const tool = defineTool({
 
     const settings = doctorSettingsOf(input.reads?.settings) ?? stopWith(out, 'reads.settings is not the result of the workflow-doctor operation of github-ops\npass the JSON of its PECOT_RESULT line, or its result', 'invalid-input')
     const app = appReport(template, settings)
-    const items = [...fileItems, ...evaluateRequirements(template.requirements, settings.names), ...app.items, ...template.claudeApp ? [CLAUDE_APP_ITEM] : []]
+    const items = [...fileItems, ...evaluateRequirements(template.requirements, settings.names), ...app.items]
 
     out.data(items.map(item => `${item.state}: ${item.name}`).join('\n'))
     for (const warning of app.warnings) out.warning(warning)

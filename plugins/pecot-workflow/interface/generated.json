@@ -3089,7 +3089,7 @@
                 "properties": {
                   "name": {
                     "type": "string",
-                    "description": "What was checked: the workflow file, the template version, a secret or variable, the permissions of the installation of the GitHub App (only for a template that uses the App), or the Claude GitHub App (only for a template that uses it)"
+                    "description": "What was checked: the workflow file, the template version, a secret or variable, or the permissions of the installation of the GitHub App (only for a template that uses the App)"
                   },
                   "state": {
                     "type": "string",

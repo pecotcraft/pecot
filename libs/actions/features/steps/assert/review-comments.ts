@@ -78,6 +78,19 @@ Then('「自動レビューが指摘の一覧を投稿せずに終了した」�
   requireText(this, LIST_MISSING)
 })
 
+Then('PR に、レビューの停止を知らせるコメントが投稿される', function (this: World) {
+  requireText(this, '<!-- pecot-review-stopped ')
+})
+
+Then('そのコメントに、`@pecotbot review` とコメントする方法が表示される', function (this: World) {
+  requireText(this, `PR に \`${TRIGGER_PHRASE}\` とコメントして起動し直す`)
+})
+
+Then('そのコメントに、Claude の GitHub App をインストールする案内は表示されない', function (this: World) {
+  const notice = noticeOf(this)
+  if (notice.includes('GitHub App')) throw new Error(`コメントに、GitHub App の案内があります: ${notice}`)
+})
+
 Then('コメントに、commit の push か `@pecotbot review` のコメントで、もう一度レビューできることが表示される', function (this: World) {
   requireText(this, `PR のブランチに commit を push するか、PR に \`${TRIGGER_PHRASE}\` とコメントして、もう一度レビューする`)
 })

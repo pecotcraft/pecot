@@ -35,7 +35,7 @@ Feature: 情報セキュリティ
       And PR に、コメントとリアクションは追加されない
 
   @req-pecot-actions-information-security-002
-  Rule: どの job も、`GITHUB_TOKEN` と、ワークフローが発行する App のトークンに、その job の処理に必要な権限だけを付与する
+  Rule: どの job も、`GITHUB_TOKEN`・ワークフローが発行する App のトークン・Claude Code が使用するトークンに、その job の処理に必要な権限だけを付与する
 
     @component
     Scenario: PR をマージすると、Issue を閉じる処理は Issue の書き込み、ボードの同期はボードの書き込みに必要な権限だけを受け取る
@@ -68,6 +68,14 @@ Feature: 情報セキュリティ
       Given 利用者のリポに、自動レビューのワークフローがある
       When 利用者が、PR を作成する
       Then レビューの `GITHUB_TOKEN` に、PR の書き込みと、コード・Issue の読み取りと、OIDC のトークンの発行の権限だけがある
+
+    @component
+    Scenario: PR を作成すると、レビューの Claude Code のトークンに、コードと Issue の読み取りと、PR の書き込みの権限だけを付与する
+      Given 利用者のリポに、自動レビューのワークフローがある
+      When 利用者が、PR を作成する
+      Then Claude Code のトークンのコードの権限が、読み取りだけになる
+      And Claude Code のトークンの Issue の権限が、読み取りだけになる
+      And Claude Code のトークンの PR の権限が、書き込みになる
 
   @req-pecot-actions-information-security-003
   Rule: pecot の action は、secret とトークンの値を、ログと結果に出力しない

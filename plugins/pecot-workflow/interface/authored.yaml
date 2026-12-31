@@ -1153,7 +1153,7 @@ entries:
     mcp_output:
       fields:
         repository: 'git remote のリポジトリです。`owner/repo` の形です。'
-        items: '確かめた項目の一覧です。項目ごとに `name`（確かめたもの）と `state`（`ok`・`missing`・`outdated`・`skipped`）を持ちます。失敗のときも入ります。`skipped` は確認できなかった項目で、不足には数えません。`review` の Claude の GitHub App の項目は、いつも `skipped` です。'
+        items: '確かめた項目の一覧です。項目ごとに `name`（確かめたもの）と `state`（`ok`・`missing`・`outdated`・`skipped`）を持ちます。失敗のときも入ります。`skipped` は確認できなかった項目で、不足には数えません。'
         ready: '`missing`・`outdated` の項目が無いかどうかです。'
     diagnostics: default
     environment: []
@@ -1201,9 +1201,6 @@ entries:
       - id: PW-WORKFLOW-DOCTOR-06
         pattern: event
         statement: 'ファイルと設定がそろっていると、`ready` を `true` にして成功を返します'
-      - id: PW-WORKFLOW-DOCTOR-07
-        pattern: event
-        statement: '`review` を確かめると、Claude の GitHub App は読まずに、その項目を `skipped` で入れます'
       - id: PW-WORKFLOW-DOCTOR-08
         pattern: unwanted
         statement: 'もし `reads.settings` の secret か変数の一覧が `complete` でないなら、その一覧に名前の見つからない項目を `skipped` で入れ、足りないと数えません'
@@ -1216,9 +1213,6 @@ entries:
       - id: PW-WORKFLOW-DOCTOR-14
         pattern: event
         statement: 'リポのサブディレクトリを `directory` に渡すと、リポのルートに置いたワークフローのファイルを見ます'
-      - id: PW-WORKFLOW-DOCTOR-16
-        pattern: event
-        statement: '`handoff`・`github-ops` のどちらかを確かめると、Claude の GitHub App の項目を入れません'
       - id: PW-WORKFLOW-DOCTOR-17
         pattern: unwanted
         statement: 'もし `github-ops` で、App の Client ID の変数か秘密鍵の secret が無いなら、無いものの項目を `missing` にして失敗を返します'

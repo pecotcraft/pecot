@@ -8,7 +8,7 @@ Step 5 で、`pecot-review.yml` か w-pr-review の変更を確かめるとき�
 直したワークフローを確かめるときは、テスト環境の写しを一時的に替える。
 
 1. テスト環境の clone で、pecot-workflow の MCP ツール `workflow_install`（`name: "review"`）を、直した作業ツリーのツールとして呼ぶ。テスト環境には写しが既にあるので、`force: true` を付けないと止まる
-2. 置き換えた写しを入れる PR を SKILL.md の手順で作り、merge queue に入れる。claude-code-action は、ワークフローのファイルが既定のブランチと違う PR ではレビューを飛ばす。そのため、写しはテスト環境の `main` に入ってから動く
+2. 置き換えた写しを入れる PR を SKILL.md の手順で作り、merge queue に入れる。`@pecotbot review` のコメントで始まる実行は、既定のブランチのワークフローを使用する。そのため、写しをテスト環境の `main` に入れてからシナリオを実行する
 3. 足りない設定を `workflow_doctor`（`name: "review"`）で見る
 4. 下のシナリオを実行する
 5. 確かめの後に、写しをこのリポの `main` の中身に戻す。方法は「sandbox-ops での比較と片付け」のページの「ワークフローの写しの更新」の表の「手で更新する方法」。その後、sandbox-ops の diff でずれが 0 件であることを確かめる
@@ -17,7 +17,7 @@ Step 5 で、`pecot-review.yml` か w-pr-review の変更を確かめるとき�
 
 | # | 誰が | 起点 | 合格の基準 |
 |---|---|---|---|
-| 1 | 書き込み権限のある開発者 | 指摘の出る変更で PR を作る | 人の操作なしで、`claude[bot]` のインラインコメントと、`github-actions[bot]` の `review-findings` が付く。ブランチにコミットが増えていない。resolve されたスレッドが無い |
+| 1 | 書き込み権限のある開発者 | 指摘の出る変更で PR を作る | 人の操作なしで、`github-actions[bot]` のインラインコメントと `review-findings` が付く。ブランチにコミットが増えていない。resolve されたスレッドが無い |
 | 2 | 同じ開発者 | 指摘の出ない変更で PR を作る | 0 件の `review-findings` が付く |
 | 3 | 同じ開発者 | シナリオ 1 の PR のブランチで、`/pecot-w:w-pr` を起こす | 新しい指摘が投稿されない。指摘ごとに直すか、断る理由を返し、直したスレッドが resolve され、`review-resolution` が付く |
 | 5 | 同じ開発者 | シナリオ 1 の PR にコミットを push する | 実行は起きるが、前のレビューの確かめの後の step と後始末を飛ばす。PR に何も付かない |
@@ -30,12 +30,12 @@ Step 5 で、`pecot-review.yml` か w-pr-review の変更を確かめるとき�
 | 12 | Dependabot か、許していない bot | PR を作る | job が飛ばされる |
 | 13 | 同じ bot。変数 `PECOT_REVIEW_ALLOWED_BOTS` に名前を足した後 | PR を作る | レビューが始まる。始まらなければ、ユーザーに伝える |
 | 15 | 書き込み権限のある開発者 | 許していない bot の PR に、`@pecotbot review` とコメントする | レビューが始まる。始まらなければ、ユーザーに伝える |
-| 16 | 同じ開発者 | テスト環境に置いてある github-ops の鍵（`PECOT_WORKFLOW_APP_CLIENT_ID`・`PECOT_WORKFLOW_APP_PRIVATE_KEY`）のまま、PR を作る | インラインコメントは `claude[bot]`、指摘の一覧は `github-actions[bot]` で付き、github-ops の App の名前では付かない |
+| 16 | 同じ開発者 | テスト環境に置いてある github-ops の鍵（`PECOT_WORKFLOW_APP_CLIENT_ID`・`PECOT_WORKFLOW_APP_PRIVATE_KEY`）のまま、PR を作る | インラインコメントと指摘の一覧は、どちらも `github-actions[bot]` で付き、github-ops の App の名前では付かない |
 | 17 | 同じ開発者 | シナリオ 1 の実行が進行中の間に、同じ PR に `@pecotbot review` とコメントする | 2 つ目の実行は、1 つ目が終わるまで待つ。同時に 2 つ動かない |
 | 18 | 同じ開発者 | シナリオ 1 の実行の後、PR と Issue の状態を見る | PR はマージも閉じられもしていない。結び付いた Issue も開いたままだ |
 | 19 | 同じ開発者 | PR に「please @pecotbot review」と `@pecotbot reviewer` とコメントする。Issue に `@pecotbot review` とコメントする。GitHub の画面から、`@pecotbot review` の後に改行して文を続けたコメントを書く | 前の 3 つは job が飛ばされる。最後の 1 つは起動する |
-| 20 | 同じ開発者 | `pecot-review.yml` を変える PR を作る | レビューが飛ばされ、PR に止まったことのコメントが付かない。実行の記録に、この PR では動かないことが出る |
-| 21 | 同じ開発者 | 使い捨てのリポで、github-ops の鍵を置かずに PR を作る | 投稿者は変わらず、`claude[bot]` と `github-actions[bot]` で付く |
+| 20 | 同じ開発者 | `pecot-review.yml` を変える PR を作る | レビューが実行され、`review-findings` が付く。止まったことのコメントは付かない |
+| 21 | 同じ開発者 | 使い捨てのリポで、github-ops の鍵を置かずに PR を作る | 投稿者は変わらず、インラインコメントと指摘の一覧が `github-actions[bot]` で付く |
 | 22 | 同じ開発者 | base とコンフリクトするブランチで PR を作り、コンフリクトを解いて push する | PR を作ったときは実行が起きない。解いた push で、合言葉を書かずに `review-findings` が 1 つ付く |
 | 23 | 同じ開発者 | レビューの実行中に、前に作ったコミットを用意し、`@pecotbot review` とコメントしてから push する | 合言葉の実行は取り消されずに動き、2 巡目の `review-findings` が付く。push の実行はレビューを飛ばす |
 
