@@ -163,9 +163,10 @@ When('エージェントが、リポジトリを指定せずに、プロジェ�
 // 返された設定
 
 const BRANCH = z.string().nullable()
+const REPOSITORY = z.looseObject({ full_name: z.string(), develop_branch: BRANCH, release_branch: BRANCH })
 const RETURNED = z.looseObject({
   project: z.looseObject({ name: z.string(), number: z.number(), aggregation_repo: z.string().nullable() }),
-  repositories: z.array(z.looseObject({ full_name: z.string(), develop_branch: BRANCH, release_branch: BRANCH })),
+  repositories: z.array(REPOSITORY),
   configPath: z.string(),
 })
 
@@ -175,7 +176,7 @@ function returned(world: World): z.infer<typeof RETURNED> {
   return RETURNED.parse(result?.structuredContent)
 }
 
-function repositoryOf(world: World, fullName: string): z.infer<typeof RETURNED>['repositories'][number] {
+function repositoryOf(world: World, fullName: string): z.infer<typeof REPOSITORY> {
   const found = returned(world).repositories.filter(repository => repository.full_name === fullName)
   assert.equal(found.length, 1, `${fullName} が 1 件でない`)
   const [repository] = found
@@ -213,6 +214,10 @@ Then('`github.com_acme_1.json` の絶対パスが返される', function (this: 
 
 // 返されない設定
 
+function configPathOf(world: World, file: string): string {
+  return path.join(stateOf(world).project, file)
+}
+
 function detailOf(world: World, kind: string): string {
   const { isError, structuredContent } = stateOf(world).results.at(-1) ?? {}
   assert.deepEqual({ isError, kind: structuredContent?.['kind'] }, { isError: true, kind }, JSON.stringify(structuredContent))
@@ -226,7 +231,7 @@ Then('ボードの設定が返されない', function (this: World) {
 })
 
 Then('`acme\\/demo` が 2 つのボードに登録されていることが、理由として返される', function (this: World) {
-  assert.match(detailOf(this, 'no-active-project'), /^acme\/demo is in 2 project configs$/mu)
+  assert.match(detailOf(this, 'no-active-project'), /^acme\/demo is in 2 project configs, and none of them is active$/mu)
 })
 
 Then('`github.com_acme_1` か `github.com_acme_2` をアクティブにするように案内される', function (this: World) {
@@ -241,7 +246,8 @@ Then('`acme\\/new` がどのボードにも登録されていないことが、�
 
 Then('`github.com_acme_1` の設定ファイルに、`acme\\/new` を登録するように案内される', function (this: World) {
   const detail = detailOf(this, 'repo-not-in-project')
-  assert.ok(detail.includes(path.join(stateOf(this).project, fileOf(1))), detail)
+  const file = configPathOf(this, fileOf(1))
+  assert.ok(detail.includes(file), detail)
   assert.match(detail, /repositories/u)
   assert.match(detail, /"owner": ?"acme", ?"name": ?"new"/u)
 })
@@ -256,6 +262,7 @@ Then('リポジトリを指定するように案内される', function (this: W
 
 Then('`team-board.json` のパスと、JSON の誤りが返される', function (this: World) {
   const detail = detailOf(this, 'config-invalid')
-  assert.ok(detail.includes(`invalid config file: ${path.join(stateOf(this).project, TEAM_BOARD)}: `), detail)
+  const file = configPathOf(this, TEAM_BOARD)
+  assert.ok(detail.includes(`invalid config file: ${file}: `), detail)
   assert.match(detail, /JSON/u)
 })

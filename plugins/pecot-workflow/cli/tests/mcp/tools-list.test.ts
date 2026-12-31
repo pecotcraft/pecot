@@ -291,7 +291,7 @@ describe('入力の検証の誤り', () => {
   it('CLI だけの入力 dry_run を渡すと、コマンドを呼ばずに、dry_run を名指しして isError で返す', async () => {
     await explains('CLI 専用の入力 `dry_run` を指定して `project_get` を呼び出した場合のテストです。コマンドを呼ばずに、`dry_run` を示した `invalid-input` のエラーを返すことを確認します。')
     const client = await givenStep('MCP サーバが起動している', async () => await connectClient())
-    const result = await whenStep('不正な入力でツールを呼び出す', async () => await client.callTool({ name: 'project_get', arguments: { key: 'aggregation_repo', dry_run: true } }))
+    const result = await whenStep('不正な入力でツールを呼び出す', async () => await client.callTool({ name: 'project_get', arguments: { dry_run: true } }))
     thenStepSync('入力の誤りが isError で返る', () => {
       expect(result.isError).toBe(true)
       expect(structuredOf(result)).toEqual({ kind: 'invalid-input', detail: 'invalid input: unknown key \'dry_run\'' })
