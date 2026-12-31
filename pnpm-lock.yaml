@@ -616,8 +616,8 @@ importers:
         specifier: 3.0.1
         version: 3.0.1
       sentence-splitter:
-        specifier: 5.0.1
-        version: 5.0.1
+        specifier: 5.1.2
+        version: 5.1.2
       textlint-util-to-string:
         specifier: 3.3.6
         version: 3.3.6
@@ -7778,11 +7778,8 @@ packages:
     engines: {node: '>=10'}
     hasBin: true
 
-  sentence-splitter@5.0.1:
-    resolution: {integrity: sha512-Eu9l95hQfI0WdhXTznuBzqsFjTuL6UnPq341Ro1s2bjE3DMoBuhE0wk4z+rwbwVXfOAeuOQM0UF30HR2+66VuQ==}
-
-  sentence-splitter@5.1.0:
-    resolution: {integrity: sha512-Zt4F1K7KF3QQQOVgdJ0Of6WYGI9t3aSiGRI6/DpXj1FXvL5wiOobhRbYceDZnNmnuYWfwd4l+wfyLB+nUax5ow==}
+  sentence-splitter@5.1.2:
+    resolution: {integrity: sha512-SYlwb7U6HMSF085c+9/H/oavBk1/ar4T0IeB6CnpjvebSvhF7tnYgc0ual7+CbGLoEpO9Llewta8VSOqYUjDMg==}
 
   set-function-length@1.2.2:
     resolution: {integrity: sha512-pgRc4hJ4/sNjWCSS9AmnS40x3bNMDTknHgL5UaMBTMyJnU90EgWh1Rz+MC9eFu4BuN/UwZjKQuY/1v3rM7HMfg==}
@@ -11235,7 +11232,7 @@ snapshots:
 
   '@textlint-rule/textlint-rule-no-unmatched-pair@2.0.4':
     dependencies:
-      sentence-splitter: 5.0.1
+      sentence-splitter: 5.1.2
       textlint-rule-helper: 2.5.0
 
   '@textlint/ast-node-types@13.4.1': {}
@@ -16819,12 +16816,7 @@ snapshots:
 
   semver@7.8.6: {}
 
-  sentence-splitter@5.0.1:
-    dependencies:
-      '@textlint/ast-node-types': 13.4.1
-      structured-source: 4.0.0
-
-  sentence-splitter@5.1.0:
+  sentence-splitter@5.1.2:
     dependencies:
       '@textlint/ast-node-types': 15.8.0
 
@@ -17167,7 +17159,7 @@ snapshots:
 
   textlint-rule-max-comma@4.0.0:
     dependencies:
-      sentence-splitter: 5.0.1
+      sentence-splitter: 5.1.2
       textlint-util-to-string: 3.3.6
 
   textlint-rule-max-kanji-continuous-len@1.1.1:
@@ -17178,7 +17170,7 @@ snapshots:
   textlint-rule-max-ten@5.0.1:
     dependencies:
       kuromojin: 3.1.0
-      sentence-splitter: 5.1.0
+      sentence-splitter: 5.1.2
       textlint-rule-helper: 2.6.0
       textlint-util-to-string: 3.3.6
 
@@ -17189,20 +17181,20 @@ snapshots:
   textlint-rule-no-doubled-conjunction@3.0.2:
     dependencies:
       kuromojin: 3.1.0
-      sentence-splitter: 5.1.0
+      sentence-splitter: 5.1.2
       textlint-rule-helper: 2.6.0
 
   textlint-rule-no-doubled-conjunctive-particle-ga@3.0.1:
     dependencies:
       kuromojin: 3.1.0
-      sentence-splitter: 5.1.0
+      sentence-splitter: 5.1.2
       textlint-rule-helper: 2.6.0
       textlint-util-to-string: 3.3.6
 
   textlint-rule-no-doubled-joshi@5.1.2:
     dependencies:
       kuromojin: 3.1.0
-      sentence-splitter: 5.1.0
+      sentence-splitter: 5.1.2
       textlint-rule-helper: 2.6.0
       textlint-util-to-string: 3.3.6
 
@@ -17284,7 +17276,7 @@ snapshots:
   textlint-rule-sentence-length@5.2.1:
     dependencies:
       '@textlint/regexp-string-matcher': 2.0.2
-      sentence-splitter: 5.0.1
+      sentence-splitter: 5.1.2
       textlint-rule-helper: 2.5.0
       textlint-util-to-string: 3.3.6
 
