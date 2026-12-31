@@ -6,18 +6,18 @@ import { z } from 'zod'
 import { ConfigError } from '@pecot/workflow-core/domain/config.js'
 import { BaseError } from '@pecot/workflow-core/domain/errors.js'
 import { compareStrings } from '@pecot/workflow-core/domain/python-format.js'
-import { AmbiguousRepositoryError, repositoryFullName, resolveRepository, UnreadableRemoteError } from '@pecot/workflow-core/domain/repository-resolver.js'
+import { repositoryFullName } from '@pecot/workflow-core/domain/repository-resolver.js'
 import type { RepositoryReference } from '@pecot/workflow-core/domain/repository-resolver.js'
 import { PROJECT_ACTIVATE_PATH } from '@pecot/workflow-core/domain/tool-hints/project-activate.js'
-import { findConfigFor, getActiveConfigPath, loadConfig, projectsDirectory, registrationHint } from '@pecot/workflow-core/infra/config-store.js'
+import { findConfigFor, getActiveConfigPath, loadConfig, projectsDirectory } from '@pecot/workflow-core/infra/config-store.js'
 import type { FoundConfig } from '@pecot/workflow-core/infra/config-store.js'
-import { gitRunnerFor } from '@pecot/workflow-core/infra/git.js'
 import { resolveRealPath } from '@pecot/workflow-core/infra/paths.js'
 import { defineTool } from '@pecot/workflow-core/commands-shared/command-definition.js'
-import { commandHint, globalRepositoryHint, hinted, joinHinted, placeholder, RUN_COLON } from '@pecot/workflow-core/commands-shared/command-hint.js'
-import type { HintedText } from '@pecot/workflow-core/commands-shared/command-hint.js'
+import { commandHint, hinted, joinHinted, placeholder, RUN_COLON } from '@pecot/workflow-core/commands-shared/command-hint.js'
 import { createOutput } from '@pecot/workflow-core/commands-shared/output.js'
 import { isMissingPath } from './missing-path.js'
+import { targetRepository, undecidedBoardReason } from './target-board.js'
+import type { Undecided } from './target-board.js'
 
 // projects/ の *.json のファイル名（名前順）。ディレクトリが無ければ空
 function readProjectFiles(directory: string): readonly string[] {
@@ -70,7 +70,7 @@ function readProject(file: string, active: string | undefined): ReadProject {
 /**
 対象のリポジトリの Issue に使用するボードの設定か、決められない理由と対処方法
 */
-type BoardDecision = { readonly repository: RepositoryReference, readonly found: FoundConfig } | { readonly reason: string | HintedText }
+type BoardDecision = Undecided | { readonly repository: RepositoryReference, readonly found: FoundConfig }
 
 function unreadableReason(unreadable: readonly ReadProject[]): string {
   const names = unreadable.map(({ row }) => row.name).join(', ')
@@ -79,31 +79,16 @@ function unreadableReason(unreadable: readonly ReadProject[]): string {
 
 const NO_CONFIG = hinted`no project config exists\ncreate one: ${RUN_COLON}${commandHint(PROJECT_ACTIVATE_PATH, { project: placeholder('NUMBER'), host: placeholder('HOST'), owner: placeholder('OWNER') })}`
 
-function repositoryOf(explicit: string | undefined): RepositoryReference | { readonly reason: string | HintedText } {
-  try {
-    return resolveRepository(explicit, gitRunnerFor()).repository
-  }
-  catch (error: unknown) {
-    if (error instanceof AmbiguousRepositoryError) return { reason: error.message }
-    if (error instanceof UnreadableRemoteError) return { reason: hinted`${error.message}\npass ${globalRepositoryHint(placeholder('owner/repo'))}` }
-    throw error
-  }
-}
-
 function lookUpBoard(repository: RepositoryReference): BoardDecision {
   const lookup = findConfigFor(repository)
-  if (lookup.kind === 'found') return { repository, found: lookup.found }
-  const name = repositoryFullName(repository)
-  if (lookup.kind !== 'ambiguous') return { reason: `${name} is not in any project config\n${registrationHint(repository)}` }
-  const candidates = lookup.candidates.map(found => found.name)
-  return { reason: hinted`${name} is in ${candidates.length} project configs, and none of them is active\n${RUN_COLON}${commandHint(PROJECT_ACTIVATE_PATH, { project: placeholder('NAME') })}\navailable: ${candidates.join(', ')}` }
+  return lookup.kind === 'found' ? { repository, found: lookup.found } : { reason: undecidedBoardReason(repository, lookup) }
 }
 
 function decideBoard(explicit: string | undefined, projects: readonly ReadProject[]): BoardDecision {
   if (projects.length === 0) return { reason: NO_CONFIG }
   const unreadable = projects.filter(({ problem }) => problem !== undefined)
   if (unreadable.length > 0) return { reason: unreadableReason(unreadable) }
-  const repository = repositoryOf(explicit)
+  const repository = targetRepository(explicit)
   if ('reason' in repository) return repository
   try {
     return lookUpBoard(repository)

@@ -573,7 +573,7 @@ Then('`project_activate` で、ボードの設定ファイルを作成するよ�
 })
 
 Then('対象のリポジトリを決定できないことが、理由として返される', function (this: World) {
-  assert.match(undecidedReason(this), /repository is ambiguous|cannot determine the target repository/u)
+  assert.match(undecidedReason(this), /repository is ambiguous/u)
 })
 
 Then('リポジトリを指定するように案内される', function (this: World) {

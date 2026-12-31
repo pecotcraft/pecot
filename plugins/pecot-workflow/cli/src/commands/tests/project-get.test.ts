@@ -104,9 +104,9 @@ describe('project_get のボードを決定できないとき', () => {
   })
 
   it.each([
-    { label: 'remote が無い', url: undefined, reason: 'the Git repository has no remote' },
-    { label: 'remote の URL がディレクトリのパスになっている', url: '/srv/git/demo.git', reason: 'could not read the repository from the URL of the Git remote origin' },
-  ])('$label と、理由と repo の指定の案内を返す', async ({ url, reason }) => {
+    { label: 'remote が無い', url: undefined, expected: 'error: repository is ambiguous: pass repo: <owner/repo>\n' },
+    { label: 'remote の URL がディレクトリのパスになっている', url: '/srv/git/demo.git', expected: 'error: could not read the repository from the URL of the Git remote origin\n  pass repo: <owner/repo>\n' },
+  ])('$label と、理由と repo の指定の案内を返す', async ({ url, expected }) => {
     await explains('対象のリポジトリを決定できない場合のテストです。決定できない理由と、`repo` を指定する案内を返すことを確認します。')
     givenStepSync('設定ファイルと git の remote がある', () => {
       useRemote(url)
@@ -114,7 +114,7 @@ describe('project_get のボードを決定できないとき', () => {
     })
     const { code, stderr } = await get()
     thenStepSync('repo の指定の案内を返して失敗する', () => {
-      expect({ code, stderr }).toEqual({ code: 1, stderr: `error: cannot determine the target repository: ${reason}\n  pass repo: <owner/repo>\n` })
+      expect({ code, stderr }).toEqual({ code: 1, stderr: expected })
     })
   })
 })
