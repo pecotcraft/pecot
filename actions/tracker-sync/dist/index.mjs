@@ -7799,17 +7799,28 @@ function environmentValue(name) {
     // interface-env: PECOT_GITHUB_*_TOKEN GITHUB_COM_TOKEN
     return new Map(Object.entries(process.env)).get(name);
 }
+// checkout の前に動く action には、プロジェクトルートが無い
+function hostsFilePath() {
+    try {
+        return path.join(configDirectory(), 'hosts.json');
+    }
+    catch (error) {
+        if (error instanceof ProjectRootNotFoundError)
+            return undefined;
+        throw error;
+    }
+}
 /**
 ホスト設定をロードする（キャッシュ付き）。
-設定ディレクトリの hosts.json を読む。ファイルが無ければ空の設定。
+設定ディレクトリの hosts.json を読む。ファイルが無いか、プロジェクトルートが無ければ空の設定。
 最上位が JSON のオブジェクトでないときは、空の設定として扱う
 */
 function loadHostsConfig() {
     if (hostsCache.value !== undefined)
         return hostsCache.value;
-    const hostsFile = path.join(configDirectory(), 'hosts.json');
+    const hostsFile = hostsFilePath();
     let loaded = { hosts: {} };
-    if (existsSync(hostsFile)) {
+    if (hostsFile !== undefined && existsSync(hostsFile)) {
         const parsed = parseJsonText(readTextFile(hostsFile));
         loaded = isJsonObject(parsed) ? parsed : {};
     }
@@ -23269,7 +23280,8 @@ const UNCONFIRMED_MESSAGE = 'cannot fetch the secret scanning list (permission m
 function unwrap(result, kind, owner, repository) {
     switch (result.kind) {
         case 'ok':
-        case 'disabled': {
+        case 'disabled':
+        case 'no-analysis': {
             return result;
         }
         case 'unconfirmed': {
@@ -23311,10 +23323,20 @@ async function listDependabot(source, owner, repository) {
 }
 async function listScan(source, kind, owner, repository) {
     const listed = unwrap(await source.listOpenAlerts(kind, owner, repository), kind, owner, repository);
-    return listed.kind === 'disabled' ? undefined : listed.alerts;
+    switch (listed.kind) {
+        case 'ok': {
+            return listed.alerts;
+        }
+        case 'no-analysis': {
+            return [];
+        }
+        case 'disabled': {
+            return undefined;
+        }
+    }
 }
 /**
-種類ごとの open の alert（API の応答そのもの）を取る。機能が無効のリポは undefined。
+種類ごとの open の alert（API の応答そのもの）を取る。機能が無効のリポは undefined。解析の結果がまだ無い code scanning は 0 件。
 一覧を取得できず無効とも言えないとき（API エラー・通信エラー・権限不足）は SecurityAlertError
 */
 async function listOpenAlerts(sources, kind, owner, repository) {
@@ -23686,6 +23708,16 @@ function planTracker(openAlerts, entries, failedKinds = new Set(), disabledKinds
     };
 }
 
+// GitHub の失敗した応答の本文から、理由の文を読む。状態コードだけでは区別できない失敗を、本文で見分けるときに使う。
+/**
+応答の本文の message を小文字にした文。JSON のオブジェクトでないか、message が無ければ空
+*/
+function responseMessage(error) {
+    const body = tryParseJsonText(error.responseBody ?? '');
+    const message = isJsonObject(body) ? body['message'] : undefined;
+    return typeof message === 'string' ? message.toLowerCase() : '';
+}
+
 // Dependabot alert の取得元を、GitHub の REST で満たす実体。型は domain/dependabot-source.ts の DependabotSource。
 // 例外を結果の種類（kind）に直す。レート制限は rateLimited、その他の 403 は forbidden、他の API エラーは failure。
 // 通信の失敗は network にする。
@@ -23707,12 +23739,26 @@ async function capture(action) {
         throw error;
     }
 }
+function isDisabled(error) {
+    return error instanceof GitHubAPIError && error.statusCode === FORBIDDEN$1 && responseMessage(error).includes('dependabot alerts are disabled');
+}
+// 403 は権限不足でも起きるので、本文が無効を示すときだけ undefined にする
+async function openAlertsOf(client, owner, repository) {
+    try {
+        return await client.listOpenDependabotAlerts(owner, repository);
+    }
+    catch (error) {
+        if (isDisabled(error))
+            return undefined;
+        throw error;
+    }
+}
 /**
 GitHub のクライアントから DependabotSource を作る
 */
 function createDependabotSource(client) {
     return {
-        listOpenAlerts: async (owner, repository) => capture(async () => client.listOpenDependabotAlerts(owner, repository)),
+        listOpenAlerts: async (owner, repository) => capture(async () => openAlertsOf(client, owner, repository)),
         isAlertsEnabled: async (owner, repository) => capture(async () => client.isDependabotAlertsEnabled(owner, repository)),
     };
 }
@@ -23721,25 +23767,20 @@ function createDependabotSource(client) {
 // 例外を結果の種類（kind）に直す。「無効」「解析なし」「権限不足」は、応答の状態コードと本文から見分ける。
 const FORBIDDEN = 403;
 const NOT_FOUND = 404;
-function bodyMessage(error) {
-    const body = tryParseJsonText(error.responseBody ?? '');
-    const message = isJsonObject(body) ? body['message'] : undefined;
-    return typeof message === 'string' ? message.toLowerCase() : '';
-}
 /**
-403 の本文が Advanced Security・code scanning の未有効を示すときだけ無効とみなす。権限不足は含めない
+403 の本文が Code Security・Advanced Security・code scanning の未有効を示すときだけ無効とみなす。権限不足は含めない
 */
 function isCodeScanningDisabled(error) {
     if (error.statusCode !== FORBIDDEN || error instanceof GitHubRateLimitError)
         return false;
-    const message = bodyMessage(error);
-    return message.includes('advanced security') || message.includes('not enabled');
+    const message = responseMessage(error);
+    return message.includes('code security must be enabled') || message.includes('advanced security') || message.includes('not enabled');
 }
 /**
-解析がまだ無いリポの 404（有効だが alert は 0 件）か
+解析の結果がまだ無いリポの 404 か
 */
 function isNoAnalysis(error) {
-    return error.statusCode === NOT_FOUND && bodyMessage(error).includes('no analysis found');
+    return error.statusCode === NOT_FOUND && responseMessage(error).includes('no analysis found');
 }
 async function listCodeScanning(client, owner, repository) {
     try {
@@ -23751,11 +23792,11 @@ async function listCodeScanning(client, owner, repository) {
         if (isCodeScanningDisabled(error))
             return { kind: 'disabled' };
         if (isNoAnalysis(error))
-            return { kind: 'ok', alerts: [] };
+            return { kind: 'no-analysis' };
         throw error;
     }
 }
-// 404 は「無効」だけでなく、権限不足（admin でない）でも起きる。無効と確かめられたときだけ無効にする
+// 404 は「無効」だけでなく、権限不足でも起きる。本文が無効を示さなければ、リポジトリの設定で確かめられたときだけ無効にする
 async function listSecretScanning(client, owner, repository) {
     try {
         return { kind: 'ok', alerts: await client.listOpenSecretScanningAlerts(owner, repository) };
@@ -23763,6 +23804,8 @@ async function listSecretScanning(client, owner, repository) {
     catch (error) {
         if (!(error instanceof GitHubAPIError) || error.statusCode !== NOT_FOUND)
             throw error;
+        if (responseMessage(error).includes('secret scanning is disabled'))
+            return { kind: 'disabled' };
         return (await client.getSecretScanningStatus(owner, repository)) === 'disabled' ? { kind: 'disabled' } : { kind: 'unconfirmed' };
     }
 }
@@ -52665,7 +52708,7 @@ const ACTION_HINT_COMMANDS = [
     { name: 'board_sync', inputs: ['project'] },
     { name: 'review_finish', inputs: ['pr', 'job_status', 'execution_file', 'since', 'review_outcome', 'review_conclusion', 'review_has_token'] },
     { name: 'tracker_sync', inputs: ['source', 'surface_file', 'project', 'dry_run'] },
-    { name: 'release_check', inputs: ['project', 'log_file'] },
+    { name: 'release_check', inputs: ['log_file'] },
 ];
 /**
 actions/ の形を、案内の描き方に登録する。actions/ の処理は、案内を描く前にこれを呼ぶ

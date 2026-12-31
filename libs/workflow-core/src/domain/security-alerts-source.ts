@@ -9,11 +9,12 @@ import type { JsonValue } from './python-format.js'
 export type ScanKind = 'code-scanning' | 'secret-scanning'
 
 /**
-kind で判別する。ok は取れた alert そのもの（件数と番号は domain が数える）。unconfirmed は一覧を読めず無効とも確かめられない（権限不足など）。failure は API エラー、network は応答なし
+kind で判別する。ok は取れた alert そのもの（件数と番号は domain が数える）。no-analysis は、code scanning が有効でも解析の結果がまだ無い。unconfirmed は一覧を読めず無効とも確かめられない（権限不足など）。failure は API エラー、network は応答なし
 */
 export type ScanListResult
   = | { readonly kind: 'ok', readonly alerts: readonly JsonValue[] }
     | { readonly kind: 'disabled' }
+    | { readonly kind: 'no-analysis' }
     | { readonly kind: 'unconfirmed' }
     | { readonly kind: 'failure', readonly message: string }
     | { readonly kind: 'network', readonly message: string }

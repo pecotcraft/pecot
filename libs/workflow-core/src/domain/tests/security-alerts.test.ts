@@ -30,7 +30,7 @@ describe('fetchCodeScanningStatus', () => {
     const status = await whenStep('code scanning の状態を取得する', () => fetchCodeScanningStatus(source, 'ghes.example.com', 'acme', 'demo'))
     await thenStep('件数 4・昇順にした番号・一覧の URL を返し、取得元を 1 回呼ぶ', () => {
       expect(status).toEqual({
-        enabled: true,
+        availability: 'available',
         openCount: 4,
         alertsUrl: 'https://ghes.example.com/acme/demo/security/code-scanning',
         openNumbers: [2, 7, 10],
@@ -39,17 +39,26 @@ describe('fetchCodeScanningStatus', () => {
     })
   })
 
-  it('code scanning が無効なら、enabled が偽で件数は 0 を返す', async () => {
-    await explains('code scanning が無効の場合の、`fetchCodeScanningStatus` のテストです。`enabled` が偽で、件数が 0、番号が空の配列になり、一覧の URL は返すことを確認します。')
+  it('code scanning が無効なら、disabled と件数 0 を返す', async () => {
+    await explains('code scanning が無効の場合の、`fetchCodeScanningStatus` のテストです。`availability` が `disabled` で、件数が 0、番号が空の配列になり、一覧の URL は返すことを確認します。')
     const { source } = givenStepSync('code scanning が無効の取得元がある', () => memorySource({ kind: 'disabled' }))
     const status = await whenStep('code scanning の状態を取得する', () => fetchCodeScanningStatus(source, 'github.com', 'o', 'r'))
-    await thenStep('enabled が偽で、件数 0 と、一覧の URL を返す', () => {
+    await thenStep('disabled と、件数 0 と、一覧の URL を返す', () => {
       expect(status).toEqual({
-        enabled: false,
+        availability: 'disabled',
         openCount: 0,
         alertsUrl: 'https://github.com/o/r/security/code-scanning',
         openNumbers: [],
       })
+    })
+  })
+
+  it('解析の結果がまだ無ければ、no-analysis と件数 0 を返す', async () => {
+    await explains('コードの解析が 1 度も実行されていない場合の、`fetchCodeScanningStatus` のテストです。「0 件」と区別する `no-analysis` を、`availability` に返すことを確認します。')
+    const { source } = givenStepSync('解析の結果をまだ持たない取得元がある', () => memorySource({ kind: 'no-analysis' }))
+    const status = await whenStep('code scanning の状態を取得する', () => fetchCodeScanningStatus(source, 'github.com', 'o', 'r'))
+    await thenStep('no-analysis と、件数 0 を返す', () => {
+      expect(status).toMatchObject({ availability: 'no-analysis', openCount: 0, openNumbers: [] })
     })
   })
 
@@ -76,7 +85,7 @@ describe('fetchSecretScanningStatus', () => {
     const status = await whenStep('secret scanning の状態を取得する', () => fetchSecretScanningStatus(source, 'github.com', 'o', 'r'))
     await thenStep('secret-scanning の種類で取得元を呼び、一覧の URL を返す', () => {
       expect(status).toEqual({
-        enabled: true,
+        availability: 'available',
         openCount: 0,
         alertsUrl: 'https://github.com/o/r/security/secret-scanning',
         openNumbers: [],
@@ -118,7 +127,7 @@ const FORBIDDEN: DependabotFailure = { message: 'access denied', statusCode: 403
 const ENABLED: DependabotResult<boolean> = { kind: 'ok', value: true }
 
 // Dependabot の取得元をメモリ上で置き換える。有効 / 無効の判定が呼ばれた回数も控える
-function dependabotSource(listed: DependabotResult<readonly JsonValue[]>, enabled = ENABLED): { readonly source: DependabotSource, readonly checks: string[] } {
+function dependabotSource(listed: DependabotResult<readonly JsonValue[] | undefined>, enabled = ENABLED): { readonly source: DependabotSource, readonly checks: string[] } {
   const checks: string[] = []
   return {
     checks,
@@ -163,6 +172,26 @@ describe('listOpenAlerts', () => {
     const alerts = await whenStep('secret-scanning の開いている alert を取得する', () => listOpenAlerts(sourcesOf(dependabot), 'secret-scanning', 'o', 'r'))
     await thenStep('alert の一覧は存在しないものとして返さない', () => {
       expect(alerts).toBeUndefined()
+    })
+  })
+
+  it('解析の結果がまだ無い code scanning は、空の配列を返す', async () => {
+    await explains('コードの解析が 1 度も実行されていない場合の、`listOpenAlerts` のテストです。Tracker では open の alert が無いものとして扱うため、空の配列を返すことを確認します。')
+    const { source } = givenStepSync('解析の結果がまだ無い scan の取得元がある', () => memorySource({ kind: 'no-analysis' }))
+    const { source: dependabot } = givenStepSync('alert が無い Dependabot の取得元がある', () => dependabotSource({ kind: 'ok', value: [] }))
+    const alerts = await whenStep('code-scanning の開いている alert を取得する', () => listOpenAlerts(sourcesOf(dependabot, source), 'code-scanning', 'o', 'r'))
+    await thenStep('空の配列を返す', () => {
+      expect(alerts).toEqual([])
+    })
+  })
+
+  it('Dependabot の取得元が無効を返したら、有効かどうかは調べず、undefined を返す', async () => {
+    await explains('Dependabot の取得元が無効と判定した場合の、`listOpenAlerts` のテストです。`isAlertsEnabled` を呼び出さずに、`undefined` を返すことを確認します。')
+    const { source, checks } = givenStepSync('無効を返す Dependabot の取得元がある', () => dependabotSource({ kind: 'ok', value: undefined }))
+    const alerts = await whenStep('dependabot の開いている alert を取得する', () => listOpenAlerts(sourcesOf(source), 'dependabot', 'o', 'r'))
+    await thenStep('alert の一覧を返さず、有効かどうかは確認しない', () => {
+      expect(alerts).toBeUndefined()
+      expect(checks).toEqual([])
     })
   })
 
