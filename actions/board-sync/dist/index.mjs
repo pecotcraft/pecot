@@ -1,5 +1,5 @@
-import path from 'node:path';
 import { setTimeout as setTimeout$1 } from 'node:timers/promises';
+import path from 'node:path';
 import { realpathSync, readFileSync, existsSync, readdirSync, writeFileSync, appendFileSync, statSync, accessSync, constants as constants$5 } from 'node:fs';
 import { spawn, spawnSync } from 'node:child_process';
 import process$1 from 'node:process';
@@ -6995,7 +6995,6 @@ const ProjectFieldsSchema = model('ProjectFields', {
 const ProjectSchema = model('Project', {
     number: laxInteger,
     id: string(),
-    board_url: optionalString,
     fields: ProjectFieldsSchema,
 }).readonly();
 const RepositorySchema = model('Repository', {
@@ -7179,6 +7178,35 @@ const SCHEMA_ERROR_PHRASES = ['Cannot query field', 'doesn\'t exist', 'Unknown f
 */
 function isSchemaError(error) {
     return error instanceof GitHubAPIError && SCHEMA_ERROR_PHRASES.some(phrase => error.message.includes(phrase));
+}
+
+// 変更の要求の間隔。1 つのインスタンスを、複数のクライアントと gh の実行で共有できる。
+// GitHub の公式の文書の推奨値（Rate limits and query limits for the GraphQL API）
+const MUTATION_INTERVAL_MILLISECONDS = 1000;
+/**
+変更の要求の間隔を 1 秒以上にする。要求を 1 件ずつ送信する呼び出し側だけが使用する
+*/
+class MutationInterval {
+    lastCompletedAt;
+    async wait() {
+        if (this.lastCompletedAt === undefined)
+            return;
+        const remaining = Math.ceil(this.lastCompletedAt + MUTATION_INTERVAL_MILLISECONDS - performance.now());
+        if (remaining > 0)
+            await setTimeout$1(remaining);
+    }
+    /**
+    前の変更の要求の完了から 1 秒が経過するまで待ち、send を実行する。send が失敗しても、完了の時刻を記録する
+    */
+    async run(send) {
+        await this.wait();
+        try {
+            return await send();
+        }
+        finally {
+            this.lastCompletedAt = performance.now();
+        }
+    }
 }
 
 // Issue 種別判定（GitHub の Issue 種別の取得結果に対する純関数）。
@@ -9867,8 +9895,6 @@ const DEFAULT_TIMEOUT_MILLISECONDS = 30_000;
 const MAX_RETRIES = 3;
 const PERMANENT_STATUSES = new Set([400, 401, 403, 404, 410, 422, 451]);
 const TRANSIENT_GRAPHQL_MESSAGE = 'Something went wrong while executing your query';
-// GitHub の公式の文書の推奨値（Rate limits and query limits for the GraphQL API）
-const MUTATION_INTERVAL_MILLISECONDS = 1000;
 const DEFAULT_RATE_LIMIT_WAIT_MILLISECONDS = 60_000;
 function retryDelayMilliseconds(retryCount) {
     return (retryCount + 1) ** 2 * 1000;
@@ -9938,9 +9964,8 @@ class GitHubClientBase {
     ghToken;
     bearer;
     retriesTransientFailures;
-    pausesBetweenMutations;
+    mutationInterval;
     stopsAtRateLimit;
-    lastMutationAt;
     host;
     token;
     timeoutMilliseconds;
@@ -9952,7 +9977,7 @@ class GitHubClientBase {
         this.host = options.host ?? 'github.com';
         this.bearer = options.bearer ?? false;
         this.retriesTransientFailures = options.retriesTransientFailures ?? false;
-        this.pausesBetweenMutations = options.pausesBetweenMutations ?? false;
+        this.mutationInterval = options.mutationInterval;
         this.stopsAtRateLimit = options.stopsAtRateLimit ?? false;
         this.ghTimeoutMilliseconds = options.ghTimeoutMilliseconds ?? DEFAULT_GH_TIMEOUT_MILLISECONDS;
         this.signal = options.signal;
@@ -10058,22 +10083,8 @@ or authenticate with the GitHub CLI:
         return response;
     }
     async sendAtInterval(method, url, headers, body, isMutation) {
-        if (!isMutation || !this.pausesBetweenMutations)
-            return await this.sendWithRetries(method, url, headers, body);
-        await this.waitForMutationInterval();
-        try {
-            return await this.sendWithRetries(method, url, headers, body);
-        }
-        finally {
-            this.lastMutationAt = performance.now();
-        }
-    }
-    async waitForMutationInterval() {
-        if (this.lastMutationAt === undefined)
-            return;
-        const remaining = Math.ceil(this.lastMutationAt + MUTATION_INTERVAL_MILLISECONDS - performance.now());
-        if (remaining > 0)
-            await setTimeout$1(remaining);
+        const sendRequest = async () => await this.sendWithRetries(method, url, headers, body);
+        return isMutation && this.mutationInterval !== undefined ? await this.mutationInterval.run(sendRequest) : await sendRequest();
     }
     async sendWithRetries(method, url, headers, body) {
         const retries = this.retriesTransientFailures ? MAX_RETRIES : 0;
@@ -11596,7 +11607,7 @@ function isLegacyWorkflowFieldName(name) {
 const PROJECT_ACTIVATE_PATH = ['project', 'activate'];
 const PROJECT_ACTIVATE_HINT = {
     name: 'project_activate',
-    inputs: ['project', 'owner', 'owner_type', 'host', 'reads', 'repo', 'directory'],
+    inputs: ['project', 'owner', 'host', 'reads', 'repo', 'directory'],
 };
 registerHintCommands([PROJECT_ACTIVATE_HINT]);
 
@@ -11903,11 +11914,11 @@ function failApi(out, action, error) {
     return stopWith(out, status === 0 ? `could not ${action}: ${detail}` : `could not ${action} (status ${String(status)}): ${detail}`, kindOfFailure(error));
 }
 /**
-ボードの欄を直し、設定ファイルに読み直す手順の案内。owner と number が分かれば添える
+ボードの欄を直し、設定ファイルに読み直す手順の案内。ボードが分かれば、その host・owner・number を添える
 */
 function boardFieldsHint(board) {
     const check = board === undefined ? { method: 'fields' } : { method: 'fields', owner: board.owner, project: board.number };
-    const activate = board === undefined ? {} : { project: String(board.number), owner: board.owner };
+    const activate = board === undefined ? {} : { project: String(board.number), owner: board.owner, host: board.host };
     return hinted `${commandHint(PROJECT_CHECK_PATH, check)} and apply the changes it asks for with the project-fields operation of github-ops, then ${commandHint(PROJECT_ACTIVATE_PATH, activate)} to read the board into the project config`;
 }
 function keyEntry(name, isOptional) {
@@ -12422,7 +12433,7 @@ function warnOldFieldName(out, config, read) {
     const findings = [legacy, unused].filter(finding => finding !== undefined);
     if (findings.length === 0)
         return;
-    out.warning(hinted `this board ${findings.join(' and ')}\n${RUN_COLON}${boardFieldsHint({ owner: config.owner, number: config.project.number })}`);
+    out.warning(hinted `this board ${findings.join(' and ')}\n${RUN_COLON}${boardFieldsHint({ host: config.host, owner: config.owner, number: config.project.number })}`);
 }
 
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- 引数の型は readonly にできない */
@@ -12471,7 +12482,7 @@ function deleteFailureMessage(failures) {
 async function runBoardSync(input, io) {
     const out = createOutput(false, io);
     const config = requireBoardConfig(out, input.project, ['board', 'sync']);
-    const client = await makeClient(out, config, { retriesTransientFailures: true, pausesBetweenMutations: true, stopsAtRateLimit: true });
+    const client = await makeClient(out, config, { retriesTransientFailures: true, mutationInterval: new MutationInterval(), stopsAtRateLimit: true });
     const before = await client.getGraphqlRateLimit();
     if (before?.remaining === 0)
         throw new RateLimitStop(before.reset * 1000);

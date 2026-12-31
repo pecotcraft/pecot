@@ -1,11 +1,11 @@
 /* eslint-disable unicorn/no-null -- 公式の結果の JSON にある null を再現する */
-// 公式の GitHub MCP の、ボードの一覧・ボード 1 つ・ビューの読み取りの結果を写す関数の振る舞い。
+// 公式の GitHub MCP の、ボードの一覧・ボード 1 つの読み取りの結果を写す関数の振る舞い。
 import { describe, expect, it } from 'vitest'
 
 import { explains } from '../../../tests/_helpers/explains.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 
-import { GET_PROJECT, LIST_PROJECT_VIEWS, LIST_PROJECTS, projectOf, projectsPageOf, viewNumbersOf } from '../official-reads-project.js'
+import { GET_PROJECT, LIST_PROJECTS, projectOf, projectsPageOf } from '../official-reads-project.js'
 
 describe('projectsPageOf', () => {
   it.for([
@@ -36,22 +36,6 @@ describe('projectOf', () => {
     thenStepSync('番号と題が期待どおりになっている', () => {
       expect(project.number).toBe(5)
       expect(project.title).toBe('board')
-    })
-  })
-})
-
-describe('viewNumbersOf', () => {
-  it.for([
-    { name: 'views のキーで包まれた、ビューが 2 件ある形', read: { views: { views: [{ number: 2 }, { number: 1 }] } }, numbers: [2, 1] },
-    { name: 'views のキーで包まれた、ビューの配列が null の形', read: { views: { views: null } }, numbers: [] },
-    { name: '包まれていない、ビューが 1 件ある形', read: { views: [{ number: 7, name: 'Board' }] }, numbers: [7] },
-    { name: '包まれていない、ビューの配列が null の形', read: { views: null }, numbers: [] },
-  ])('$name から、ビューの番号を読んだ順に返す', async (row) => {
-    await explains('ビューの一覧の読み取りの結果を写す `viewNumbersOf` のテストです。公式の MCP が返す 2 つの形のどちらでも、ビューの番号を読んだ順に返すことを確認します。')
-    const read = givenStepSync('ビューの一覧の読み取りの結果がある', () => LIST_PROJECT_VIEWS.parse(row.read))
-    const numbers = whenStepSync('ビューの番号を取り出す', () => viewNumbersOf(read))
-    thenStepSync('番号が期待どおりになっている', () => {
-      expect(numbers).toEqual(row.numbers)
     })
   })
 })

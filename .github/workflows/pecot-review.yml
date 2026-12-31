@@ -1,4 +1,4 @@
-# pecot-workflow-template: review 14
+# pecot-workflow-template: review 15
 #
 # Place this file at .github/workflows/pecot-review.yml in your repository.
 #
@@ -19,8 +19,7 @@
 # Only people with write access can start it, and the job checks their permission.
 # PRs from forks and drafts are skipped.
 #
-# Install the Claude GitHub App on the repository.
-# Then set one model credential in Settings > Secrets and variables > Actions.
+# Set one model credential in Settings > Secrets and variables > Actions.
 #   Claude subscription (default).
 #     Set secret CLAUDE_CODE_OAUTH_TOKEN, made with `claude setup-token`.
 #   Claude Platform with Workload Identity Federation.
@@ -29,8 +28,10 @@
 #     Set variable PECOT_AGENT_ANTHROPIC_ORGANIZATION_ID.
 #     Set variable PECOT_AGENT_ANTHROPIC_SERVICE_ACCOUNT_ID.
 #     Set variable PECOT_AGENT_ANTHROPIC_WORKSPACE_ID.
+#     The id-token permission of the job is used only for this.
 #
-# The Claude GitHub App posts the inline comments. github-actions[bot] posts the findings list.
+# github-actions[bot] posts the inline comments and the findings list.
+# The Claude GitHub App is not needed.
 # Setting PECOT_WORKFLOW_APP_* for the other pecot workflows does not change who posts.
 # The job permissions narrow the workflow token.
 # It gets Pull requests: write, Issues: read, and Contents: read.
@@ -224,6 +225,9 @@ jobs:
           anthropic_organization_id: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN == '' && vars.PECOT_AGENT_ANTHROPIC_ORGANIZATION_ID || '' }}
           anthropic_service_account_id: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN == '' && vars.PECOT_AGENT_ANTHROPIC_SERVICE_ACCOUNT_ID || '' }}
           anthropic_workspace_id: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN == '' && vars.PECOT_AGENT_ANTHROPIC_WORKSPACE_ID || '' }}
+          # Not empty: the workflow token is used, so the Claude GitHub App is not needed.
+          # Claude Code gets only the job permissions above, and it cannot write the code.
+          github_token: ${{ github.token }}
           # Without an API key the classifier is skipped; post every inline comment at once.
           classify_inline_comments: "false"
           plugin_marketplaces: https://github.com/pecotcraft/pecot.git
@@ -298,7 +302,7 @@ jobs:
           job-status: ${{ job.status }}
           review-outcome: ${{ steps.claude.outcome }}
           review-conclusion: ${{ steps.claude.outputs.conclusion }}
-          # Pass only whether the action got a token, never the token itself.
-          review-has-token: ${{ steps.claude.outputs.github_token != '' }}
+          # The Review step always gets the workflow token.
+          review-has-token: true
           execution-file: ${{ steps.claude.outputs.execution_file }}
           since: ${{ steps.start.outputs.time }}

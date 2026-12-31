@@ -49,6 +49,11 @@ const CLOSING_PULL_REQUEST = z.looseObject({
   repository: z.string().optional(),
 })
 
+/**
+issue_read（method: get）の sub_issues_summary
+*/
+export const SUB_ISSUES_SUMMARY = z.looseObject({ total: z.number().int() })
+
 const ISSUE = z.looseObject({
   number: z.number().int(),
   title: z.string(),
@@ -58,6 +63,8 @@ const ISSUE = z.looseObject({
   closed_by_pull_requests: z.looseObject({
     references: z.array(CLOSING_PULL_REQUEST).nullable().optional(),
   }).nullable().optional(),
+  has_children: z.boolean().nullable().optional(),
+  sub_issues_summary: SUB_ISSUES_SUMMARY.nullable().optional(),
 })
 
 // get の text の形は Issue の object。MinimalIssue は鍵 issue と method を持たない
@@ -131,6 +138,8 @@ export type PullRequestReadGet = z.infer<typeof PULL_REQUEST_READ_GET>
 // --- issue_read（get_sub_issues）---
 
 const SUB_ISSUE = z.looseObject({
+  id: z.number().int().nullable().optional(),
+  html_url: z.string().nullable().optional(),
   number: z.number().int().nullable().optional(),
   title: z.string().nullable().optional(),
   state: z.string().nullable().optional(),
@@ -197,7 +206,7 @@ export function pageResult<N extends z.ZodType>(key: string, nested: N, flat: z.
   }, nested)
 }
 
-const NESTED_ITEMS = z.looseObject({ items: z.array(PROJECT_ITEM).nullable().optional() })
+const NESTED_ITEMS = z.looseObject({ items: z.array(PROJECT_ITEM).nullable().optional(), pageInfo: z.looseObject({ hasNextPage: z.boolean() }).optional() })
 
 /**
 projects_list（method: list_project_items）の structuredContent か、content の text の JSON
@@ -356,6 +365,10 @@ export interface ReadIssue {
   readonly state: 'open' | 'closed'
   readonly body: string
   readonly pullRequests: readonly IssuePullRequest[]
+  /**
+  sub-issue の件数。結果から分からなければ undefined
+  */
+  readonly subIssuesTotal?: number | undefined
 }
 
 /**
@@ -374,6 +387,7 @@ export function readIssueOf(output: Readonly<Output>, read: IssueReadGet, where:
     state: issue.state.toLowerCase() === 'closed' ? 'closed' : 'open',
     body: issue.body ?? '',
     pullRequests: closingPullRequests(issue, reference.repository),
+    subIssuesTotal: issue.sub_issues_summary?.total ?? (issue.has_children === false ? 0 : undefined),
   }
 }
 
@@ -441,6 +455,13 @@ export function subIssueTitlesOf(read: IssueReadSubIssues): readonly { readonly 
   return (read.sub_issues ?? []).flatMap(sub => sub?.number === null || sub?.number === undefined || sub.title === null || sub.title === undefined
     ? []
     : { number: sub.number, state: (sub.state ?? '').toUpperCase(), title: sub.title })
+}
+
+/**
+get_sub_issues の結果の sub-issue を見分ける値。ページをまたぐ重複を数えないために使う。html_url と id が無ければ番号で見分ける
+*/
+export function subIssueIdsOf(read: IssueReadSubIssues): readonly (number | string)[] {
+  return (read.sub_issues ?? []).flatMap(sub => sub?.html_url ?? sub?.id ?? sub?.number ?? [])
 }
 
 /**

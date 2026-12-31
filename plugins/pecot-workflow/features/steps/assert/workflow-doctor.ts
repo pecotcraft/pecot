@@ -127,6 +127,10 @@ Given('ボードの同期で App の代わりに使用する PAT が、登録さ
   variables.push('PECOT_BOARD_SYNC_USE_PAT')
 })
 
+Given('Claude Code の OAuth トークンが、登録されている', function (this: World) {
+  stateOf(this).secrets.push('CLAUDE_CODE_OAUTH_TOKEN')
+})
+
 Given('App のインストールの権限が、manifest の権限と同じになっている', function (this: World) {
   stateOf(this).permissions = manifestPermissions()
 })
@@ -143,7 +147,10 @@ Given('エージェントが、App のインストールの権限を取得して
   stateOf(this).permissions = undefined
 })
 
-When(/^エージェントが、(github-ops |ボードの同期|github-ops とボードの同期)に必要な設定を確認する$/u, async function (this: World, targets: string) {
+// 依頼の文のワークフローの名前と、workflow_doctor に渡す名前
+const WORKFLOW_NAMES = new Map([['ボードの同期', 'board-sync'], ['自動レビュー', 'review']])
+
+When(/^エージェントが、(github-ops |ボードの同期|自動レビュー|github-ops とボードの同期)に必要な設定を確認する$/u, async function (this: World, targets: string) {
   const state = stateOf(this)
   if (state.directory === undefined) throw new Error('リポジトリをまだ用意していません')
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair()
@@ -153,7 +160,7 @@ When(/^エージェントが、(github-ops |ボードの同期|github-ops とボ
   await client.connect(clientTransport)
   try {
     for (const target of targets.trim().split(/(?<=github-ops) と/u)) {
-      const name = target === 'ボードの同期' ? 'board-sync' : target
+      const name = WORKFLOW_NAMES.get(target) ?? target
       const raw = await client.callTool({ name: 'workflow_doctor', arguments: { name, directory: state.directory, reads: { settings: settingsOf(state) } } })
       this.attach(JSON.stringify(raw, undefined, 2), { mediaType: 'application/json', fileName: `workflow_doctor（${name}）の結果` })
       state.results.set(name, RESULT.parse(raw))
@@ -221,4 +228,11 @@ Then('使用されない `PECOT_AGENT_APP_*` の名前と、その鍵を削除�
 Then('App の登録の手順が、案内されない', function (this: World) {
   const unexpected = ['app_create', 'repository access', 'GitHub App installation permissions', 'previous names']
   checkResults(this, result => unexpected.every(part => !JSON.stringify(result).includes(part)))
+})
+
+Then('Claude の GitHub App の項目は、返されない', function (this: World) {
+  checkResults(this, (result) => {
+    const items = result.structuredContent?.items ?? []
+    return items.length > 0 && items.every(each => !each.name.includes('Claude GitHub App'))
+  })
 })

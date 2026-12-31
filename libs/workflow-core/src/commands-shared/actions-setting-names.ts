@@ -16,9 +16,10 @@ function mergeNames(lists: readonly (readonly string[] | undefined)[]): SettingL
 export async function readSettingNames(client: GitHubClient, owner: string, repository: string): Promise<SettingNames> {
   const ownerType = await client.getRepositoryOwnerType(owner, repository)
   const scopes: readonly ActionsScope[] = ownerType === 'Organization' ? ['repository', 'organization'] : ['repository']
-  const [secrets, variables] = await Promise.all([
-    Promise.all(scopes.map(async scope => await client.listActionsSecretNames(owner, repository, scope))),
-    Promise.all(scopes.map(async scope => await client.listActionsVariableNames(owner, repository, scope))),
-  ])
+  // GitHub の公式の文書のとおり、要求を 1 件ずつ送信する
+  const secrets: (readonly string[] | undefined)[] = []
+  for (const scope of scopes) secrets.push(await client.listActionsSecretNames(owner, repository, scope))
+  const variables: (readonly string[] | undefined)[] = []
+  for (const scope of scopes) variables.push(await client.listActionsVariableNames(owner, repository, scope))
   return { secrets: mergeNames(secrets), variables: mergeNames(variables) }
 }

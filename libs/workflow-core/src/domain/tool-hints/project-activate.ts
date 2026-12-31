@@ -6,7 +6,7 @@ export const PROJECT_ACTIVATE_PATH: readonly string[] = ['project', 'activate']
 
 export const PROJECT_ACTIVATE_HINT: HintCommandShape = {
   name: 'project_activate',
-  inputs: ['project', 'owner', 'owner_type', 'host', 'reads', 'repo', 'directory'],
+  inputs: ['project', 'owner', 'host', 'reads', 'repo', 'directory'],
 }
 
 registerHintCommands([PROJECT_ACTIVATE_HINT])

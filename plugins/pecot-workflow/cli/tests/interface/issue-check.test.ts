@@ -39,35 +39,46 @@ function option(id: string, name: string): Readonly<Record<string, unknown>> {
   return { id, name: { raw: name, html: name } }
 }
 
-function boardFieldList(extra: readonly Readonly<Record<string, unknown>>[] = []): readonly Readonly<Record<string, unknown>>[] {
+function boardFieldList(): readonly Readonly<Record<string, unknown>>[] {
   const workflow = { id: 101, node_id: 'PVTSSF_workflow', name: 'pecot-status', data_type: 'single_select', options: [
     option('o1', 'Backlog'), option('o2', 'Pending'), option('o3', 'Ready'), option('o4', 'Active'), option('o5', 'In Review'), option('o6', 'Archived'), option('o7', 'Blocked'),
   ] }
   const status = { id: 102, node_id: 'PVTSSF_status', name: 'Status', data_type: 'single_select', options: [option('s1', 'Todo'), option('s2', 'Needs Attention')] }
   const area = { id: 103, node_id: 'PVTSSF_area', name: 'Area', data_type: 'single_select', options: [option('a1', 'cli'), option('a2', 'docs')] }
-  return [workflow, status, area, ...extra]
+  return [workflow, status, area]
 }
 
-function boardFields(extra: readonly Readonly<Record<string, unknown>>[] = []): Readonly<Record<string, unknown>> {
-  return { fields: { fields: boardFieldList(extra) } }
+function boardFields(): Readonly<Record<string, unknown>> {
+  return { fields: { fields: boardFieldList() } }
 }
 
 // list_project_fields の content の text の形。欄に project_url が付き、pageInfo は最上位に並ぶ
-function textBoardFields(extra: readonly Readonly<Record<string, unknown>>[] = []): Readonly<Record<string, unknown>> {
-  return { fields: boardFieldList(extra).map(field => ({ ...field, project_url: 'https://ghes.example.com/users/acme/projects/1' })), pageInfo: { hasNextPage: false } }
+function textBoardFields(): Readonly<Record<string, unknown>> {
+  return { fields: boardFieldList().map(field => ({ ...field, project_url: 'https://ghes.example.com/users/acme/projects/1' })), pageInfo: { hasNextPage: false } }
 }
 
 const PROJECT_FIELDS = boardFields()
-const SUB_ISSUES = [{ parent: 'acme/demo/3', result: { sub_issues: [{ number: 9, state: 'open', title: '#3-01: 先の子' }] } }]
+const SUB_ISSUES = [{ parent: 'acme/demo/3', result: { sub_issues: [{ id: 9009, number: 9, state: 'open', title: '#3-01: 先の子', html_url: 'https://ghes.example.com/acme/demo/issues/9' }] } }]
 const DEMO = { owner: 'acme', repo: 'demo' }
 const PARENT = { parent_owner: 'acme', parent_repo: 'demo', parent_issue_number: 3 }
 const READY = [{ name: 'pecot-status', value: 'Ready' }]
 
 // golden の issue-create-ok-file の書き込み。親 Epic acme/demo/3 の 2 番目の子
 const CHILD = { kind: 'task', ...DEMO, title: '[Task] #3-02: 一覧に状態を出す', body: TASK_BODY, ...PARENT, project_fields: READY }
-const CHILD_READS = { project_fields: PROJECT_FIELDS, sub_issues: SUB_ISSUES }
+const CHILD_READS = { project_fields: PROJECT_FIELDS, issues: [epicRead({ sub_issues_summary: { total: 1 } })], sub_issues: SUB_ISSUES }
 
 const PROBLEMS = z.array(z.record(z.string(), z.unknown()))
+
+// 親 Epic acme/demo/3 を issue_read（get）で読んだ結果
+function epicRead(children: Readonly<Record<string, unknown>>): Readonly<Record<string, unknown>> {
+  return { issue: { number: 3, title: '親 Epic', state: 'open', body: '', html_url: 'https://ghes.example.com/acme/demo/issues/3', ...children } }
+}
+
+// 親 Epic の sub-issue のうち、first 番目から last 番目までを issue_read（get_sub_issues）で読んだ 1 ページ。n 番目の題の番号は n
+function subIssuePage(first: number, last: number, identify: (order: number) => Readonly<Record<string, unknown>> = order => ({ html_url: `https://ghes.example.com/acme/demo/issues/${String(100 + order)}` })): { readonly parent: string, readonly result: unknown } {
+  const subIssues = Array.from({ length: last - first + 1 }, (_, index) => ({ number: 100 + first + index, state: 'open', title: `[Task] #3-${String(first + index).padStart(2, '0')}: 子`, ...identify(first + index) }))
+  return { parent: 'acme/demo/3', result: { sub_issues: subIssues } }
+}
 
 // 開いた Issue を issue_read（get）で読んだ結果。pullRequest があれば、その番号の開いた PR が閉じる
 function prerequisiteRead(number: number, pullRequest?: number): Readonly<Record<string, unknown>> {
@@ -241,29 +252,25 @@ describe('issue_check', () => {
       givenStepSync('プロジェクトの設定がある', () => {
         useProject()
       })
-      const outcome = await whenStep('issue_check を呼ぶ', () => createOne({}, { sub_issues: SUB_ISSUES }))
+      const outcome = await whenStep('issue_check を呼ぶ', () => createOne({}, { issues: CHILD_READS.issues, sub_issues: SUB_ISSUES }))
       await thenStep('projects_list で読むよう案内する problem が返る', () => {
         expect(codesOf(outcome)).toEqual([['reads.project_fields', 'read-required']])
       })
     })
 
-    it('欄とカードの読み取りを content の text の形で渡すと、structuredContent の形と同じ列と lane の problem を返す', async () => {
-      await explains('`reads.project_fields` と `reads.project_items` を `content` の text の形で渡した起票のテストです。置く列の判定と親 Epic の `pecot-lane` の候補が、`structuredContent` の形と同じ問題になることを確認します。')
+    it('欄とカードの読み取りを content の text の形で渡すと、structuredContent の形と同じ列の problem を返す', async () => {
+      await explains('`reads.project_fields` と `reads.project_items` を `content` の text の形で渡した起票のテストです。前提のカードが Pending の列にあるとき、置く列の判定が `structuredContent` の形と同じ問題になることを確認します。')
       givenStepSync('プロジェクトの設定がある', () => {
         useProject()
       })
-      const lane = givenStepSync('pecot-lane の欄の定義がある', () => ({ id: 104, node_id: 'PVTSSF_lane', name: 'pecot-lane', data_type: 'single_select', options: [option('l1', 'web')] }))
-      const parentCard = givenStepSync('親 Epic のカードの読み取りの結果がある', () => ({ id: 3003, content: { number: 3, repository: 'acme/demo' }, fields: [{ id: 104, name: 'pecot-lane', value: { name: 'web' } }] }))
+      const card = givenStepSync('Pending の列にある前提のカードの読み取りの結果がある', () => ({ id: 3005, content: { number: 5, repository: 'acme/demo' }, fields: [{ id: 101, name: 'pecot-status', value: { name: 'Pending' } }] }))
       const issue = givenStepSync('Issue の入力がある', () => ({ blocked_by: [{ issue: 'acme/demo/5' }] }))
-      const reads = givenStepSync('読み取りの結果がある', () => ({ ...CHILD_READS, issues: [prerequisiteRead(5)] }))
-      const structured = await whenStep('issue_check を呼ぶ', () => createOne(issue, { ...reads, project_fields: boardFields([lane]), project_items: [{ items: { items: [parentCard], pageInfo: { hasNextPage: false } } }] }))
-      const text = await whenStep('issue_check を呼ぶ（2 回目）', () => createOne(issue, { ...reads, project_fields: textBoardFields([lane]), project_items: [{ items: [parentCard], pageInfo: { hasNextPage: false } }] }))
-      await thenStep('structuredContent の形と同じ列と lane の problem が返る', () => {
+      const reads = givenStepSync('読み取りの結果がある', () => ({ ...CHILD_READS, issues: [...CHILD_READS.issues, prerequisiteRead(5)] }))
+      const structured = await whenStep('issue_check を呼ぶ', () => createOne(issue, { ...reads, project_items: [{ items: { items: [card], pageInfo: { hasNextPage: false } } }] }))
+      const text = await whenStep('issue_check を呼ぶ（2 回目）', () => createOne(issue, { ...reads, project_fields: textBoardFields(), project_items: [{ items: [card], pageInfo: { hasNextPage: false } }] }))
+      await thenStep('structuredContent の形と同じ列の problem が返る', () => {
         expect(text.structured).toEqual(structured.structured)
-        expect(problemsOf(text)).toEqual([
-          expect.objectContaining({ field: 'project_fields.pecot-status', code: 'column', candidates: ['Blocked'] }),
-          expect.objectContaining({ field: 'project_fields.pecot-lane', code: 'lane', candidates: ['web'] }),
-        ])
+        expect(problemsOf(text)).toEqual([expect.objectContaining({ field: 'project_fields.pecot-status', code: 'column', candidates: ['Blocked'] })])
       })
     })
   })
@@ -329,7 +336,7 @@ describe('issue_check', () => {
         useProject()
       })
       const prerequisite = givenStepSync('前提の Issue の読み取りの結果がある', () => ({ issue: { number: 5, title: '[Task] 先の作業', state: 'open', body: '', html_url: 'https://ghes.example.com/acme/demo/issues/5' } }))
-      const outcome = await whenStep('issue_check を呼ぶ', () => createOne({ blocked_by: [{ issue: 'acme/demo/5' }], project_fields: [{ name: 'pecot-status', value: 'Blocked' }] }, { ...CHILD_READS, issues: [prerequisite] }))
+      const outcome = await whenStep('issue_check を呼ぶ', () => createOne({ blocked_by: [{ issue: 'acme/demo/5' }], project_fields: [{ name: 'pecot-status', value: 'Blocked' }] }, { ...CHILD_READS, issues: [...CHILD_READS.issues, prerequisite] }))
       await thenStep('Blocked に置く案が problem の無い結果で返る', () => {
         expect(outcome.structured).toMatchObject({ problems: [], plan: [{ blockedBy: [{ issue: '#5', wait: 'stack' }] }] })
       })
@@ -343,7 +350,7 @@ describe('issue_check', () => {
       givenStepSync('プロジェクトの設定がある', () => {
         useProject()
       })
-      const outcome = await whenStep('issue_check を呼ぶ', () => createOne({ blocked_by: [{ issue: 'acme/demo/5' }], project_fields: [{ name: 'pecot-status', value: column }] }, { ...CHILD_READS, issues: [prerequisiteRead(5, 11)] }))
+      const outcome = await whenStep('issue_check を呼ぶ', () => createOne({ blocked_by: [{ issue: 'acme/demo/5' }], project_fields: [{ name: 'pecot-status', value: column }] }, { ...CHILD_READS, issues: [...CHILD_READS.issues, prerequisiteRead(5, 11)] }))
       await thenStep('pull_request_read を案内する warning が返る', () => {
         expect(outcome.structured).toMatchObject({ problems: [] })
         expect(outcome.structured['warnings']).toEqual([expect.stringContaining('pass the result of pull_request_read (method get) for acme/demo#11 in reads.pull_requests')])
@@ -355,7 +362,7 @@ describe('issue_check', () => {
       givenStepSync('プロジェクトの設定がある', () => {
         useProject()
       })
-      const reads = givenStepSync('読み取りの結果がある', () => ({ ...CHILD_READS, issues: [prerequisiteRead(5, 11)], pull_requests: [pullRequestRead(11, 'feat/5')] }))
+      const reads = givenStepSync('読み取りの結果がある', () => ({ ...CHILD_READS, issues: [...CHILD_READS.issues, prerequisiteRead(5, 11)], pull_requests: [pullRequestRead(11, 'feat/5')] }))
       const ready = await whenStep('issue_check を呼ぶ', () => createOne({ blocked_by: [{ issue: 'acme/demo/5' }], project_fields: [{ name: 'pecot-status', value: 'Ready' }] }, reads))
       const blocked = await whenStep('issue_check を呼ぶ（2 回目）', () => createOne({ blocked_by: [{ issue: 'acme/demo/5' }], project_fields: [{ name: 'pecot-status', value: 'Blocked' }] }, reads))
       await thenStep('スタックできる Issue として Ready を受けると、Blocked の problem が返る', () => {
@@ -370,7 +377,7 @@ describe('issue_check', () => {
       givenStepSync('プロジェクトの設定がある', () => {
         useProject()
       })
-      const reads = givenStepSync('読み取りの結果がある', () => ({ ...CHILD_READS, issues: [prerequisiteRead(5, 11), prerequisiteRead(6, 12)], pull_requests: [pullRequestRead(11, 'feat/5'), pullRequestRead(12, 'feat/6')] }))
+      const reads = givenStepSync('読み取りの結果がある', () => ({ ...CHILD_READS, issues: [...CHILD_READS.issues, prerequisiteRead(5, 11), prerequisiteRead(6, 12)], pull_requests: [pullRequestRead(11, 'feat/5'), pullRequestRead(12, 'feat/6')] }))
       const prerequisites = givenStepSync('前提の一覧がある', () => [{ issue: 'acme/demo/5' }, { issue: 'acme/demo/6' }])
       const blocked = await whenStep('issue_check を呼ぶ', () => createOne({ blocked_by: prerequisites, project_fields: [{ name: 'pecot-status', value: 'Blocked' }] }, reads))
       const ready = await whenStep('issue_check を呼ぶ（2 回目）', () => createOne({ blocked_by: prerequisites, project_fields: [{ name: 'pecot-status', value: 'Ready' }] }, reads))
@@ -664,6 +671,73 @@ describe('issue_check', () => {
     })
   })
 
+  describe('親 Epic の sub-issue の読み取りの不足', () => {
+    it.for([
+      { name: '41 件のうち 30 件', total: 41, pages: [subIssuePage(1, 30)], message: 'has 30 of the 41 sub-issues of acme/demo/3: read the rest with issue_read (method get_sub_issues, page 1, perPage 100)' },
+      { name: '130 件のうち 100 件', total: 130, pages: [subIssuePage(1, 100)], message: 'has 100 of the 130 sub-issues of acme/demo/3: read the rest with issue_read (method get_sub_issues, page 2, perPage 100)' },
+      { name: '41 件のうち、重複する 2 つのページの 30 件', total: 41, pages: [subIssuePage(1, 20), subIssuePage(11, 30)], message: 'has 30 of the 41 sub-issues' },
+      { name: 'URL の無い 41 件のうち、重複する 2 つのページの 30 件', total: 41, pages: [subIssuePage(1, 20, order => ({ id: 9000 + order })), subIssuePage(11, 30, order => ({ id: 9000 + order }))], message: 'has 30 of the 41 sub-issues' },
+      { name: 'URL と ID の無い 41 件のうち、重複する 2 つのページの 30 件', total: 41, pages: [subIssuePage(1, 20, () => ({})), subIssuePage(11, 30, () => ({}))], message: 'has 30 of the 41 sub-issues' },
+    ])('$name だけを渡すと、続きのページを案内し、番号の候補と番号の案を返さない', async ({ name, total, pages, message }) => {
+      await explains(`親 Epic の sub-issue の${name}だけを \`reads.sub_issues\` に渡し、番号の無い題を確認するテストです。続きのページの読み取りを案内し、番号の候補と \`plan\` の \`order\` を返さないことを確認します。`)
+      givenStepSync('プロジェクトの設定がある', () => {
+        useProject()
+      })
+      const outcome = await whenStep('issue_check を呼ぶ', () => createOne({ title: '[Task] 一覧に状態を出す' }, { ...CHILD_READS, issues: [epicRead({ sub_issues_summary: { total } })], sub_issues: pages }))
+      await thenStep('続きのページを案内する problem が返り、番号の候補と番号の案は返らない', () => {
+        const problems = problemsOf(outcome)
+        expect(problems).toEqual([
+          expect.objectContaining({ field: 'reads.sub_issues', code: 'read-required' }),
+          expect.objectContaining({ field: 'title', code: 'title-order' }),
+        ])
+        expect(problems[0]?.['message']).toContain(message)
+        expect(problems[1]).not.toHaveProperty('candidates')
+        expect(outcome.structured['plan']).toEqual([{ key: 'issues[0]', blockedBy: [], approach: 'alone' }])
+      })
+    })
+
+    it('読み取った sub-issue の番号と重複する題を、読み取りが足りないまま渡すと、番号の候補を添えずに重複を知らせる', async () => {
+      await explains('41 件の sub-issue のうち 30 件だけを渡し、読み取った番号 `#3-01` を題に指定するテストです。`order-conflict` の問題を返し、未使用かを確認できない番号を候補に含めないことを確認します。')
+      givenStepSync('プロジェクトの設定がある', () => {
+        useProject()
+      })
+      const problems = await whenStep('issue_check を呼ぶ', async () => problemsOf(await createOne({ title: '[Task] #3-01: 一覧に状態を出す' }, { ...CHILD_READS, issues: [epicRead({ sub_issues_summary: { total: 41 } })], sub_issues: [subIssuePage(1, 30)] })))
+      await thenStep('番号の候補の無い order-conflict の problem が返る', () => {
+        expect(problems.map(problem => problem['code'])).toEqual(['read-required', 'order-conflict'])
+        expect(problems[1]).not.toHaveProperty('candidates')
+        expect(problems[1]?.['message']).not.toContain('next free order')
+      })
+    })
+
+    it('接頭辞の無い題を、読み取りが足りないまま渡すと、題の番号を残した候補を返す', async () => {
+      await explains('41 件の sub-issue のうち 30 件だけを渡し、`#3-42:` で始まる接頭辞の無い題を確認するテストです。`title-prefix` の候補に、指定した番号が残ることを確認します。')
+      givenStepSync('プロジェクトの設定がある', () => {
+        useProject()
+      })
+      const problems = await whenStep('issue_check を呼ぶ', async () => problemsOf(await createOne({ title: '#3-42: 一覧に状態を出す' }, { ...CHILD_READS, issues: [epicRead({ sub_issues_summary: { total: 41 } })], sub_issues: [subIssuePage(1, 30)] })))
+      await thenStep('題の番号を残した候補が返る', () => {
+        expect(problems).toContainEqual(expect.objectContaining({ field: 'title', code: 'title-prefix', candidates: ['[Task] #3-42: 一覧に状態を出す'] }))
+      })
+    })
+
+    it.for([
+      { name: '空のページまで読み取っても件数が足りない', children: { sub_issues_summary: { total: 3 } }, pages: [subIssuePage(1, 1), subIssuePage(2, 1)], warnings: ['2 of the 3 sub-issues of acme/demo/3 cannot be read; an order one of them uses is not detected'] },
+      { name: '件数の項目が無く、sub-issue があると分かる', children: { has_children: true }, pages: [subIssuePage(1, 1)], warnings: ['the result of issue_read for acme/demo/3 has no number of sub-issues; whether reads.sub_issues has all of them is not checked'] },
+      { name: '件数の項目も、sub-issue の有無の項目も無い', children: {}, pages: [subIssuePage(1, 1)], warnings: ['the result of issue_read for acme/demo/3 has no number of sub-issues; whether reads.sub_issues has all of them is not checked'] },
+      { name: '件数の項目が無く、sub-issue が無いと分かる', children: { has_children: false }, pages: [subIssuePage(2, 1)], warnings: undefined },
+    ])('$name と、problem にせず、確認していないことだけを warning で返す', async ({ name, children, pages, warnings }) => {
+      await explains(`親 Epic の読み取りの結果で、${name}場合の起票のテストです。問題を返さず、すべての sub-issue を確認していない場合にだけ \`warnings\` を返すことを確認します。`)
+      givenStepSync('プロジェクトの設定がある', () => {
+        useProject()
+      })
+      const outcome = await whenStep('issue_check を呼ぶ', () => createOne({}, { ...CHILD_READS, issues: [epicRead(children)], sub_issues: pages }))
+      await thenStep('problem が無く、確認していないことだけの warning が返る', () => {
+        expect(outcome.structured['problems']).toEqual([])
+        expect(outcome.structured['warnings']).toEqual(warnings)
+      })
+    })
+  })
+
   describe('設定の無いリポジトリのボード', () => {
     it.for([
       { name: '列の欄があるボード', fields: boardFields(), codes: [['repo', 'not-in-project']] },
@@ -678,22 +752,10 @@ describe('issue_check', () => {
         expect(codesOf(outcome)).toEqual(codes)
       })
     })
-
-    it('pecot-lane の欄があるのに親 Epic のカードを読んでいないと、projects_list で読むよう problem で案内する', async () => {
-      await explains('ボードに `pecot-lane` の欄があり、子の起票で値を書かず、`reads.project_items` を渡さない場合のテストです。親 Epic の値を確認できないため、`read-required` の問題を返すことを確認します。')
-      givenStepSync('プロジェクトの設定がある', () => {
-        useProject()
-      })
-      const lane = givenStepSync('pecot-lane の欄の定義がある', () => ({ id: 104, node_id: 'PVTSSF_lane', name: 'pecot-lane', data_type: 'single_select', options: [option('l1', 'web')] }))
-      const outcome = await whenStep('issue_check を呼ぶ', () => createOne({}, { ...CHILD_READS, project_fields: boardFields([lane]) }))
-      await thenStep('projects_list で読むよう案内する problem が返る', () => {
-        expect(codesOf(outcome)).toEqual([['reads.project_items', 'read-required']])
-      })
-    })
   })
 
   describe('前提と Waits for merge の節', () => {
-    const PREREQUISITE_READS = { ...CHILD_READS, issues: [prerequisiteRead(5)] }
+    const PREREQUISITE_READS = { ...CHILD_READS, issues: [...CHILD_READS.issues, prerequisiteRead(5)] }
 
     it('ボードの列に Ready と Blocked が無いと、前提を持つ Issue を Ready に置く warning を返す', async () => {
       await explains('列の欄に `Ready` と `Blocked` の選択肢が存在しないボードで、前提を持つ task を起票するテストです。`Blocked` の列が無いことを `warnings` で示し、置く列を `Ready` とすることを確認します。')

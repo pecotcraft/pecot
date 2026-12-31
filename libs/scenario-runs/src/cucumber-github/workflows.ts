@@ -14,10 +14,13 @@ import type { AssertWorld } from '../cucumber/assert/world.js'
 import { unmetMergeConditions, unmetOpenConditions } from '../domain/merge-runs.js'
 import type { CreatedItem } from '../domain/stream.js'
 import { failedStepLogs, jobLog, jobsOfRun, withoutRunnerCommands } from '../infra/run-logs.js'
+import { githubRequests } from '../infra/github-requests.js'
+import { readRepositorySettings, requireSameSettings } from '../infra/repository-settings.js'
+import type { RepositorySettings } from '../infra/repository-settings.js'
 import { closeCreated } from '../infra/sandbox-snapshot.js'
 import { requireSandboxGhCall } from '../infra/sandbox-target.js'
 import type { SandboxTarget } from '../infra/sandbox-target.js'
-import { retryOnServerErrorSync } from '../infra/server-error.js'
+import type { Completed } from '../infra/server-error.js'
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '../../../..')
 const MINUTE = 60 * 1000
@@ -81,6 +84,8 @@ interface WorkflowState {
   operation: Operation | undefined
   opsRequests: number
   opsRuns: readonly OpsRun[]
+  // 操作を起動する前の、リポジトリの設定
+  settings: RepositorySettings | undefined
   // PR を作成するブランチと、PR の題
   proposal: { readonly branch: string, readonly title: string } | undefined
   branch: string | undefined
@@ -112,6 +117,7 @@ function stateOf(world: AssertWorld): WorkflowState {
     operation: undefined,
     opsRequests: 0,
     opsRuns: [],
+    settings: undefined,
     proposal: undefined,
     branch: undefined,
   }
@@ -166,9 +172,14 @@ function numberOf(world: AssertWorld, key: string): number {
   return value
 }
 
+const github = githubRequests({
+  guard: (arguments_) => {
+    requireSandboxGhCall(arguments_)
+  },
+})
+
 function gh(arguments_: readonly string[]): string {
-  requireSandboxGhCall(arguments_)
-  return retryOnServerErrorSync(() => execFileSync('gh', [...arguments_], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 }))
+  return github.gh(arguments_).toString('utf8')
 }
 
 function ghJson(arguments_: readonly string[]): unknown {
@@ -178,6 +189,10 @@ function ghJson(arguments_: readonly string[]): unknown {
 
 function git(arguments_: readonly string[]): string {
   return execFileSync('git', [...arguments_], { cwd: REPO_ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim()
+}
+
+function base64(content: string): string {
+  return Buffer.from(content, 'utf8').toString('base64')
 }
 
 function blobSha(content: string): string {
@@ -249,9 +264,15 @@ function workingTreeTemplate(name: string, sha: string): string {
 
 // GitHub の読み書き。書き込みはテスト環境のリポだけに、公式の GitHub MCP で行う（workflow のファイルは端末の gh）。書き先の外は、呼ぶ前に止める
 
-async function callGithub(world: AssertWorld, name: string, arguments_: Json): Promise<unknown> {
+async function callGithub(world: AssertWorld, name: string, arguments_: Json, completed?: () => Completed<unknown> | undefined): Promise<unknown> {
   const client = await world.github()
-  return client.call(name, arguments_)
+  return client.call(name, arguments_, completed)
+}
+
+async function createBranch(world: AssertWorld, branch: string, from: string): Promise<void> {
+  const target = sandboxOf(world)
+  const sha = branchHead(target.repo, from)
+  await callGithub(world, 'create_branch', { owner: target.owner, repo: repositoryName(target), branch, from_branch: from }, () => github.completed(`repos/${target.repo}/git/refs`, 'POST', { ref: `refs/heads/${branch}`, sha }))
 }
 
 async function createIssue(world: AssertWorld, title: string, body: string): Promise<number> {
@@ -294,7 +315,7 @@ interface BranchFile {
 */
 async function branchWithFile(world: AssertWorld, input: BranchFile): Promise<string> {
   const target = sandboxOf(world)
-  await callGithub(world, 'create_branch', { owner: target.owner, repo: repositoryName(target), branch: input.branch, from_branch: input.from })
+  await createBranch(world, input.branch, input.from)
   const message = input.message ?? `cuj: ${input.file} を置く`
   if (input.file.startsWith(`${WORKFLOW_DIRECTORY}/`)) {
     putWorkflowFile(target.repo, { file: input.file, content: input.content, message, branch: input.branch, sha: input.sha })
@@ -308,7 +329,7 @@ async function branchWithFile(world: AssertWorld, input: BranchFile): Promise<st
     message,
     branch: input.branch,
     ...(input.sha !== undefined && { sha: input.sha }),
-  })
+  }, () => github.completed(`repos/${target.repo}/contents/${input.file}`, 'PUT', { branch: input.branch, content: base64(input.content) }))
   return branchHead(target.repo, input.branch)
 }
 
@@ -323,12 +344,9 @@ interface WorkflowFileChange {
 // 利用者がワークフローを自分の git の資格情報でコミットするのと同じく、workflow のファイルは端末の gh で書く
 function putWorkflowFile(repository: string, change: WorkflowFileChange): void {
   const endpoint = `repos/${repository}/contents/${change.file}`
-  const common = ['-f', `message=${change.message}`, '-f', `branch=${change.branch}`, ...(change.sha === undefined ? [] : ['-f', `sha=${change.sha}`])]
-  if (change.content === undefined) {
-    gh(['api', '-X', 'DELETE', endpoint, ...common])
-    return
-  }
-  gh(['api', '-X', 'PUT', endpoint, '-f', `content=${Buffer.from(change.content, 'utf8').toString('base64')}`, ...common])
+  const common = { message: change.message, branch: change.branch, ...(change.sha !== undefined && { sha: change.sha }) }
+  if (change.content === undefined) github.send(endpoint, 'DELETE', common)
+  else github.send(endpoint, 'PUT', { ...common, content: base64(change.content) })
 }
 
 async function createPull(world: AssertWorld, title: string, head: string, base: string, body: string, isDraft = false): Promise<number> {
@@ -341,7 +359,7 @@ async function createPull(world: AssertWorld, title: string, head: string, base:
     base,
     body,
     draft: isDraft,
-  })
+  }, () => github.completed(`repos/${target.repo}/pulls`, 'POST', { head }))
   return numberFrom(result, 'PR ')
 }
 
@@ -488,12 +506,27 @@ export function startOperation(world: AssertWorld, operation: string, parameters
   const state = stateOf(world)
   const { ref } = installedOf(world)
   state.opsRequests += 1
-  dispatch(world, BRANCH_TEMPLATE, ref, { operation, request_id: `${state.requestId}-${String(state.opsRequests)}`, params: JSON.stringify(parameters) })
+  const requestId = `${state.requestId}-${String(state.opsRequests)}`
+  dispatch(world, BRANCH_TEMPLATE, ref, { operation, request_id: requestId, params: JSON.stringify(parameters) }, () => startedRun(world, requestId))
 }
 
-function dispatch(world: AssertWorld, workflow: string, reference: string, inputs: Readonly<Record<string, string>>): void {
+/**
+リポの設定を読み取って保存してから、設定を取得する操作を起動する
+*/
+export function startSettings(world: AssertWorld): void {
+  stateOf(world).settings = readRepositorySettings(github, sandboxOf(world).repo)
+  startOperation(world, 'repo-settings', {})
+}
+
+// request_id は、実行の表示名の末尾に入る
+function startedRun(world: AssertWorld, requestId: string): Completed<Buffer> | undefined {
+  const runs = listRuns(sandboxOf(world).repo, `${BRANCH_TEMPLATE}.yml`, 'workflow_dispatch', Date.parse(world.startedAt))
+  return runs.some(run => run.displayTitle.endsWith(` ${requestId}`)) ? { value: Buffer.from('') } : undefined
+}
+
+function dispatch(world: AssertWorld, workflow: string, reference: string, inputs: Readonly<Record<string, string>>, completed?: () => Completed<Buffer> | undefined): void {
   const fields = Object.entries(inputs).flatMap(([name, value]) => ['-f', `inputs[${name}]=${value}`])
-  gh(['api', '-X', 'POST', `repos/${sandboxOf(world).repo}/actions/workflows/${workflow}.yml/dispatches`, '-f', `ref=${reference}`, ...fields])
+  github.gh(['api', '-X', 'POST', `repos/${sandboxOf(world).repo}/actions/workflows/${workflow}.yml/dispatches`, '-f', `ref=${reference}`, ...fields], { ...(completed !== undefined && { completed }) })
 }
 
 // 起動した github-ops の実行が、すべて終わるまで待つ
@@ -586,6 +619,22 @@ function commentsOf(endpoint: string): Comment[] {
 function issueComments(world: AssertWorld, number: number): Comment[] {
   const target = sandboxOf(world)
   return commentsOf(`repos/${target.repo}/issues/${String(number)}/comments`)
+}
+
+interface LineComment {
+  readonly login: string
+  readonly file: string
+  readonly start: number
+  readonly end: number
+}
+
+// PR の行へのコメント。1 行だけのコメントには start_line が無い
+function lineCommentsOf(world: AssertWorld, number: number): LineComment[] {
+  const comments = arrayIn(ghJson(['api', `repos/${sandboxOf(world).repo}/pulls/${String(number)}/comments?per_page=100`]), 'comments')
+  return comments.map((entry) => {
+    const end = Number(valueAt(entry, 'line') ?? 0)
+    return { login: textOf(valueAt(entry, 'user.login') ?? ''), file: textOf(valueAt(entry, 'path') ?? ''), start: Number(valueAt(entry, 'start_line') ?? end), end }
+  })
 }
 
 function isFindings(comment: Comment): boolean {
@@ -803,7 +852,7 @@ Given('Issue と、その Issue に紐づかない同じ名前のブランチが
   const target = sandboxOf(this)
   const issue = await createIssue(this, 'ブランチを紐づける Issue', 'シナリオのテストの、ブランチを紐づける Issue です。')
   const branch = `${target.branchPrefix}/${String(issue)}`
-  await callGithub(this, 'create_branch', { owner: target.owner, repo: repositoryName(target), branch, from_branch: 'main' })
+  await createBranch(this, branch, 'main')
   remember(this, 'issue', issue)
 })
 
@@ -824,7 +873,11 @@ async function proposeChange(world: AssertWorld, title: string, input: Omit<Bran
   stateOf(world).proposal = { branch, title }
 }
 
-Given('指摘の対象になる変更のあるブランチがある', async function (this: AssertWorld) {
+// 添字が配列の長さを超える行
+const AVERAGE_FILE = 'cuj/average.js'
+const AVERAGE_ERROR_LINE = 4
+
+Given(/^(?:指摘の対象になる変更のある|平均の計算に誤りのある)ブランチがある$/, async function (this: AssertWorld) {
   const content = [
     '// 配列の平均を返す',
     'export function average(values) {',
@@ -834,7 +887,7 @@ Given('指摘の対象になる変更のあるブランチがある', async func
     '}',
     '',
   ].join('\n')
-  await proposeChange(this, '平均の計算を足す', { branch: 'review-average', file: 'cuj/average.js', content })
+  await proposeChange(this, '平均の計算を足す', { branch: 'review-average', file: AVERAGE_FILE, content })
 })
 
 Given('自動レビューのワークフローを変更するブランチがある', async function (this: AssertWorld) {
@@ -1022,7 +1075,7 @@ export function startPull(world: AssertWorld): void {
   if (proposal === undefined) throw new Error('PR を作成するブランチがありません')
   const target = sandboxOf(world)
   beginOperation(world, installedOf(world).name, 'pull_request')
-  const created = ghJson(['api', '-X', 'POST', `repos/${target.repo}/pulls`, '-f', `title=${target.titlePrefix} ${proposal.title}`, '-f', `head=${proposal.branch}`, '-f', 'base=main', '-f', 'body=シナリオのテストの PR です。'])
+  const created = github.send(`repos/${target.repo}/pulls`, 'POST', { title: `${target.titlePrefix} ${proposal.title}`, head: proposal.branch, base: 'main', body: 'シナリオのテストの PR です。' })
   remember(world, 'pr', numberFrom(created, 'PR '))
   stateOf(world).branch = proposal.branch
 }
@@ -1038,8 +1091,7 @@ function branchOf(world: AssertWorld): string {
 */
 export function pushCommit(world: AssertWorld): void {
   beginOperation(world, installedOf(world).name, 'pull_request')
-  const content = Buffer.from('追加の変更です。', 'utf8').toString('base64')
-  gh(['api', '-X', 'PUT', `repos/${sandboxOf(world).repo}/contents/cuj/review-push.md`, '-f', `branch=${branchOf(world)}`, '-f', 'message=cuj: 変更を追加する', '-f', `content=${content}`])
+  github.send(`repos/${sandboxOf(world).repo}/contents/cuj/review-push.md`, 'PUT', { branch: branchOf(world), message: 'cuj: 変更を追加する', content: base64('追加の変更です。') })
 }
 
 /**
@@ -1166,10 +1218,6 @@ export async function requireSynced(world: AssertWorld): Promise<void> {
 
 Then('PR の Issue を閉じる処理は成功する', { timeout: THEN_TIMEOUT }, async function (this: AssertWorld) {
   await requireJob(this, 'finish')
-})
-
-Then('レビューの結果の確認は成功する', async function (this: AssertWorld) {
-  await requireStep(this, 'Finish', 'success')
 })
 
 Then('レビューは取り消される', { timeout: THEN_TIMEOUT }, async function (this: AssertWorld) {
@@ -1321,15 +1369,11 @@ Then('PR の本文の画像の参照が、アップロードされた画像の U
 })
 
 /**
-リポの設定が、リポで管理する期待の設定と同じままであることを、sandbox-diff で確認する
+リポの設定が、操作の前から変わっていないことを確認する。操作の完了を待った後に実行する
 */
 export function requireSettingsUnchanged(world: AssertWorld): void {
-  const target = sandboxOf(world)
-  const environment = { ...process.env, PECOT_SANDBOX_REPOSITORY: target.repo, PECOT_SANDBOX_PROJECT_NUMBER: String(target.projectNumber) }
-  const result = spawnSync(path.join(REPO_ROOT, 'plugins/pecot-workflow/cli/bin/sandbox-diff.sh'), [], { cwd: REPO_ROOT, env: environment, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 })
-  if (result.status !== 0) {
-    throw new Error(`sandbox-diff で、テスト環境のリポの設定にずれがあります（終了コード ${String(result.status)}）: ${`${result.stdout}\n${result.stderr}`.slice(-2000)}`)
-  }
+  opsRun(world, -1)
+  requireSameSettings(stateOf(world).settings, readRepositorySettings(github, sandboxOf(world).repo))
 }
 
 // ボードの Issue のカードを読む。カードが無ければ undefined
@@ -1406,9 +1450,20 @@ Then('PR に、指摘の一覧のコメントが `{}` で投稿される', funct
   }
 })
 
-Then('PR に、指摘の一覧と、レビューの停止を知らせるコメントは投稿されない', function (this: AssertWorld) {
-  const found = issueComments(this, numberOf(this, 'pr')).filter(comment => isFindings(comment) || isStopped(comment) || isNotPosted(comment))
-  if (found.length > 0) throw new Error(`検証用の PR に、レビューのコメントが付きました: ${found.map(comment => comment.body.slice(0, 80)).join(' / ')}`)
+Then('PR に、指摘の一覧のコメントが投稿される', { timeout: THEN_TIMEOUT }, async function (this: AssertWorld) {
+  await requireConclusion(this, 'success')
+  const comments = issueComments(this, numberOf(this, 'pr'))
+  if (comments.every(comment => !(comment.isBot && isFindings(comment)))) {
+    throw new Error(`検証用の PR に、bot の ## Findings のコメントがありません: ${comments.map(comment => `${comment.login}: ${comment.body.slice(0, 40)}`).join(' / ') || 'なし'}`)
+  }
+})
+
+Then('誤りのある行に、`{}` のコメントが投稿される', { timeout: THEN_TIMEOUT }, async function (this: AssertWorld, login: string) {
+  await requireConclusion(this, 'success')
+  const comments = lineCommentsOf(this, numberOf(this, 'pr'))
+  if (comments.every(comment => !(comment.login === login && comment.file === AVERAGE_FILE && comment.start <= AVERAGE_ERROR_LINE && AVERAGE_ERROR_LINE <= comment.end))) {
+    throw new Error(`検証用の PR の ${AVERAGE_FILE} の ${String(AVERAGE_ERROR_LINE)} 行目に、${login} のコメントがありません: ${JSON.stringify(comments)}`)
+  }
 })
 
 Then('PR に、レビューの停止を知らせるコメントが 1 つだけ投稿される', function (this: AssertWorld) {

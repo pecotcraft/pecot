@@ -6632,7 +6632,7 @@ function hintedTextOf(error) {
 const PROJECT_ACTIVATE_PATH = ['project', 'activate'];
 const PROJECT_ACTIVATE_HINT = {
     name: 'project_activate',
-    inputs: ['project', 'owner', 'owner_type', 'host', 'reads', 'repo', 'directory'],
+    inputs: ['project', 'owner', 'host', 'reads', 'repo', 'directory'],
 };
 registerHintCommands([PROJECT_ACTIVATE_HINT]);
 
@@ -7199,7 +7199,6 @@ const ProjectFieldsSchema = model('ProjectFields', {
 const ProjectSchema = model('Project', {
     number: laxInteger,
     id: string$2(),
-    board_url: optionalString,
     fields: ProjectFieldsSchema,
 }).readonly();
 const RepositorySchema = model('Repository', {
@@ -22344,6 +22343,35 @@ function isSchemaError(error) {
     return error instanceof GitHubAPIError && SCHEMA_ERROR_PHRASES.some(phrase => error.message.includes(phrase));
 }
 
+// 変更の要求の間隔。1 つのインスタンスを、複数のクライアントと gh の実行で共有できる。
+// GitHub の公式の文書の推奨値（Rate limits and query limits for the GraphQL API）
+const MUTATION_INTERVAL_MILLISECONDS = 1000;
+/**
+変更の要求の間隔を 1 秒以上にする。要求を 1 件ずつ送信する呼び出し側だけが使用する
+*/
+class MutationInterval {
+    lastCompletedAt;
+    async wait() {
+        if (this.lastCompletedAt === undefined)
+            return;
+        const remaining = Math.ceil(this.lastCompletedAt + MUTATION_INTERVAL_MILLISECONDS - performance.now());
+        if (remaining > 0)
+            await setTimeout$1(remaining);
+    }
+    /**
+    前の変更の要求の完了から 1 秒が経過するまで待ち、send を実行する。send が失敗しても、完了の時刻を記録する
+    */
+    async run(send) {
+        await this.wait();
+        try {
+            return await send();
+        }
+        finally {
+            this.lastCompletedAt = performance.now();
+        }
+    }
+}
+
 // 列と札を直す判断（specs/024 の data-model.md の 6）。I/O を持たない純関数だけを置く。
 /**
 進行の欄（列）の表示名と設定のキー（`workflow.options.<key>`）の対応
@@ -24097,8 +24125,6 @@ const DEFAULT_TIMEOUT_MILLISECONDS = 30_000;
 const MAX_RETRIES = 3;
 const PERMANENT_STATUSES = new Set([400, 401, 403, 404, 410, 422, 451]);
 const TRANSIENT_GRAPHQL_MESSAGE = 'Something went wrong while executing your query';
-// GitHub の公式の文書の推奨値（Rate limits and query limits for the GraphQL API）
-const MUTATION_INTERVAL_MILLISECONDS = 1000;
 const DEFAULT_RATE_LIMIT_WAIT_MILLISECONDS = 60_000;
 function retryDelayMilliseconds(retryCount) {
     return (retryCount + 1) ** 2 * 1000;
@@ -24168,9 +24194,8 @@ class GitHubClientBase {
     ghToken;
     bearer;
     retriesTransientFailures;
-    pausesBetweenMutations;
+    mutationInterval;
     stopsAtRateLimit;
-    lastMutationAt;
     host;
     token;
     timeoutMilliseconds;
@@ -24182,7 +24207,7 @@ class GitHubClientBase {
         this.host = options.host ?? 'github.com';
         this.bearer = options.bearer ?? false;
         this.retriesTransientFailures = options.retriesTransientFailures ?? false;
-        this.pausesBetweenMutations = options.pausesBetweenMutations ?? false;
+        this.mutationInterval = options.mutationInterval;
         this.stopsAtRateLimit = options.stopsAtRateLimit ?? false;
         this.ghTimeoutMilliseconds = options.ghTimeoutMilliseconds ?? DEFAULT_GH_TIMEOUT_MILLISECONDS;
         this.signal = options.signal;
@@ -24288,22 +24313,8 @@ or authenticate with the GitHub CLI:
         return response;
     }
     async sendAtInterval(method, url, headers, body, isMutation) {
-        if (!isMutation || !this.pausesBetweenMutations)
-            return await this.sendWithRetries(method, url, headers, body);
-        await this.waitForMutationInterval();
-        try {
-            return await this.sendWithRetries(method, url, headers, body);
-        }
-        finally {
-            this.lastMutationAt = performance.now();
-        }
-    }
-    async waitForMutationInterval() {
-        if (this.lastMutationAt === undefined)
-            return;
-        const remaining = Math.ceil(this.lastMutationAt + MUTATION_INTERVAL_MILLISECONDS - performance.now());
-        if (remaining > 0)
-            await setTimeout$1(remaining);
+        const sendRequest = async () => await this.sendWithRetries(method, url, headers, body);
+        return isMutation && this.mutationInterval !== undefined ? await this.mutationInterval.run(sendRequest) : await sendRequest();
     }
     async sendWithRetries(method, url, headers, body) {
         const retries = this.retriesTransientFailures ? MAX_RETRIES : 0;
@@ -25897,7 +25908,7 @@ function kindOfFailure(error) {
 
 // project の各コマンドが共有する部分。失敗の行、フィールドの検証、読んだボードからの設定ファイルの同期。
 /**
-ボードの欄を直し、設定ファイルに読み直す手順の案内。owner と number が分かれば添える
+ボードの欄を直し、設定ファイルに読み直す手順の案内。ボードが分かれば、その host・owner・number を添える
 */
 function boardFieldsHint(board) {
     const check = { method: 'fields' } ;
@@ -26459,7 +26470,7 @@ async function requireMergedPullRequest(out, config, location) {
     let client;
     let pr;
     try {
-        client = createGitHubClient(out, config.host, { pausesBetweenMutations: true, stopsAtRateLimit: true });
+        client = createGitHubClient(out, config.host, { mutationInterval: new MutationInterval(), stopsAtRateLimit: true });
         pr = await client.getPullRequestForFinish(location.owner, location.repository, location.number);
     }
     catch (error) {

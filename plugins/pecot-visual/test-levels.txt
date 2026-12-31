@@ -52,5 +52,4 @@ component hooks/tests/english-only.bats
 component hooks/tests/hooks-json.bats
 component-integration cli/tests/ci/
 component-integration cli/tests/release/
-component cli/tests/ci/text-violation-guidance.bats
 component cli/tests/ci/skill-resources.bats

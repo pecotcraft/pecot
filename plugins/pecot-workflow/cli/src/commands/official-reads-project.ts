@@ -1,4 +1,4 @@
-// 公式の GitHub MCP の、ボードの一覧・ビュー・欄・ボード 1 つを読む結果の形。
+// 公式の GitHub MCP の、ボードの一覧・欄・ボード 1 つを読む結果の形。
 // 型付きの出力（{ method, projects: { projects, pageInfo } }）と、content の text の形（{ projects, pageInfo }）を受ける。
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- zod が推論する結果の型は readonly にできない */
 import { z } from 'zod'
@@ -12,8 +12,7 @@ const PROJECT = z.looseObject({
   node_id: z.string().optional(),
   number: z.number().int().optional(),
   title: z.string().optional(),
-  owner: z.looseObject({ login: z.string().optional() }).nullable().optional(),
-  owner_type: z.string().optional(),
+  owner: z.looseObject({ login: z.string().optional(), profile_url: z.string().optional() }).nullable().optional(),
 })
 
 export type ReadProject = z.infer<typeof PROJECT>
@@ -51,28 +50,6 @@ export const GET_PROJECT = z.union([z.looseObject({ project: PROJECT }), PROJECT
 export function projectOf(read: z.infer<typeof GET_PROJECT>): ReadProject {
   const wrapped = 'project' in read ? PROJECT.safeParse(read.project) : undefined
   return wrapped?.success === true ? wrapped.data : PROJECT.parse(read)
-}
-
-const VIEW = z.looseObject({ number: z.number().int(), name: z.string().optional() })
-
-const VIEW_LIST = z.array(VIEW).nullable()
-
-const NESTED_VIEWS = z.looseObject({ views: VIEW_LIST.optional() })
-
-/**
-projects_list（method: list_project_views）の structuredContent
-*/
-export const LIST_PROJECT_VIEWS = z.union([
-  z.looseObject({ views: NESTED_VIEWS }),
-  z.looseObject({ views: VIEW_LIST }),
-])
-
-/**
-ビューの番号（読んだ順）
-*/
-export function viewNumbersOf(read: z.infer<typeof LIST_PROJECT_VIEWS>): readonly number[] {
-  const views = Array.isArray(read.views) || read.views === null ? read.views : read.views.views
-  return (views ?? []).map(view => view.number)
 }
 
 const FIELDS_PAGE_INFO = z.looseObject({ pageInfo: PAGE_INFO.optional() })

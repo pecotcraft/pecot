@@ -44,7 +44,7 @@ Feature: ドキュメントサイト
 
   @req-site-002
   Rule: ドキュメントサイトは、Feature の名前が製品・ツール・スキル・action・ワークフローの名前と同じ要件を、そのページの「機能要件」に表示する
-    製品は、`targets.json` に名前のある project にする。
+    製品は、`targets.json` に名前のある project と、スキルのあるプラグインにする。
     ツールと action の名前は、各製品の `generated.json` の `name` にする。
     スキルの名前は、`plugins/*/skills/<名前>/SKILL.md` のディレクトリの名前にする。
     ワークフローの名前は、`actions/workflows/<名前>.yml` のファイル名から `.yml` を除いた名前にする。
@@ -158,6 +158,13 @@ Feature: ドキュメントサイト
       When 開発者が、ドキュメントサイトを作成する
       Then pecot-tools の共通仕様のページの「機能要件」に、`例外処理` と `接続方式` の見出しだけが表示される
       And どちらの見出しの下の表にも、その Feature の要件だけが表示される
+
+    @component-integration
+    Scenario: pecot-coordinator に名前が `機能` の Feature があると、pecot-coordinator の共通仕様のページに要件を表示する
+      Given pecot-coordinator に、名前が `機能` の Feature がある
+      And 名前が `機能` の Feature に、要件 `REQ-001` がある
+      When 開発者が、ドキュメントサイトを作成する
+      Then pecot-coordinator の共通仕様のページの `機能` の見出しの下の表に、`REQ-001` と Rule の文が表示される
 
     @component-integration
     Scenario: text-rules に要件 `REQ-001` があると、「開発者向け」にある text-rules のページに `REQ-001` を表示する
@@ -476,12 +483,12 @@ Feature: ドキュメントサイト
       Then 本文に、「共通仕様」「スキル」「コネクタ」へのリンクだけが、この順に表示される
 
     @system-integration
-    Scenario: pecot-coordinator のページを開くと、「スキル」へのリンクだけを表示する
+    Scenario: pecot-coordinator のページを開くと、「共通仕様」「スキル」へのリンクだけを表示する
       Given 開発版のドキュメントサイトがある
       And pecot-coordinator に、スキルがある
       And pecot-coordinator に、コネクタが無い
       When 利用者が、pecot-coordinator のページを開く
-      Then 本文に、「スキル」へのリンクだけが表示される
+      Then 本文に、「共通仕様」「スキル」へのリンクだけが表示される
 
     @system-integration
     Scenario: pecot-visual の「スキル」のページを開くと、`v-drawio`・`v-evidence`・`v-slidev` のページへのリンクを表示する
@@ -496,7 +503,7 @@ Feature: ドキュメントサイト
     @system-integration
     Scenario: MCP のツール `issue_check` のページを開くと、題の直後に、`issue_check` の説明文を表示する
       Given 開発版のドキュメントサイトがある
-      And `issue_check` の説明文の最初に、「Issue を作成する前に、内容の誤りを確認するツールです。」の文がある
+      And `issue_check` の説明文の最初に、「Issue を作成する前に、内容の誤りと作業の進め方を確認するツールです。」の文がある
       And `issue_check` の説明文の 2 番目に、「w-ready などのスキルが、Issue を起票するときに使用します。」の文がある
       When 利用者が、MCP のツール `issue_check` のページを開く
       Then 題の直後に、説明文の 2 つの文が表示される
@@ -529,12 +536,12 @@ Feature: ドキュメントサイト
   Rule: ドキュメントサイトは、ツール・スキル・action・ワークフローの一覧に、それぞれの説明文の最初の文を表示する
 
     @system-integration
-    Scenario: pecot-workflow のツールの一覧を開くと、`issue_check` の行に「Issue を作成する前に、内容の誤りを確認するツールです。」だけを表示する
+    Scenario: pecot-workflow のツールの一覧を開くと、`issue_check` の行に「Issue を作成する前に、内容の誤りと作業の進め方を確認するツールです。」だけを表示する
       Given 開発版のドキュメントサイトがある
-      And `issue_check` の説明文の最初に、「Issue を作成する前に、内容の誤りを確認するツールです。」の文がある
+      And `issue_check` の説明文の最初に、「Issue を作成する前に、内容の誤りと作業の進め方を確認するツールです。」の文がある
       And `issue_check` の説明文の 2 番目に、「w-ready などのスキルが、Issue を起票するときに使用します。」の文がある
       When 利用者が、pecot-workflow の「ツール」のページを開く
-      Then `issue_check` の行の「説明」に、「Issue を作成する前に、内容の誤りを確認するツールです。」だけが表示される
+      Then `issue_check` の行の「説明」に、「Issue を作成する前に、内容の誤りと作業の進め方を確認するツールです。」だけが表示される
 
     @system-integration
     Scenario: ワークフローの一覧を開くと、`pecot-review` の行に「PR をレビューし、指摘を PR に投稿するワークフローです。」だけを表示する

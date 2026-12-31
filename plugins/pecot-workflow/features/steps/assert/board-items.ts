@@ -12,7 +12,6 @@ interface Card {
   readonly number: number
   readonly column?: string
   readonly title?: string
-  readonly lane?: string
   readonly prerequisites?: readonly number[]
   readonly page?: number
 }
@@ -28,11 +27,12 @@ interface Prerequisite {
   readonly pullRequest?: ClosingPullRequest
 }
 
+const MERGED: Prerequisite = { state: 'closed', pullRequest: { number: 105, state: 'MERGED', branch: 'feat/merged' } }
+
 interface Board {
   readonly cards: Card[]
   readonly prerequisites: Map<number, Prerequisite>
   hasStatusField: boolean
-  laneOptions: readonly string[]
   pages: number
 }
 
@@ -47,7 +47,7 @@ const BOARDS = new WeakMap<World, Board>()
 function boardOf(world: World): Board {
   const found = BOARDS.get(world)
   if (found !== undefined) return found
-  const created: Board = { cards: [], prerequisites: new Map(), hasStatusField: true, laneOptions: [], pages: 1 }
+  const created: Board = { cards: [], prerequisites: new Map(), hasStatusField: true, pages: 1 }
   BOARDS.set(world, created)
   return created
 }
@@ -69,7 +69,7 @@ function titleOf(card: Card): string {
 }
 
 function itemOf(card: Card): unknown {
-  const values = { 'pecot-status': card.column, 'pecot-lane': card.lane }
+  const values = { 'pecot-status': card.column }
   return {
     id: 1000 + card.number,
     content_type: 'Issue',
@@ -106,16 +106,37 @@ export function boardCards(world: World): Fields {
 ボードの欄の読み取り
 */
 export function boardFields(world: World): unknown {
-  const { hasStatusField, laneOptions } = boardOf(world)
-  const fields = [
-    ...hasStatusField ? [selectField(101, 'pecot-status', COLUMNS)] : [],
-    ...laneOptions.length > 0 ? [selectField(103, 'pecot-lane', laneOptions)] : [],
-  ]
+  const { hasStatusField } = boardOf(world)
+  const fields = hasStatusField ? [selectField(101, 'pecot-status', COLUMNS)] : []
   return { fields: { fields, pageInfo: { hasNextPage: false } } }
 }
 
 function put(world: World, ...cards: readonly Card[]): void {
   boardOf(world).cards.push(...cards)
+}
+
+/**
+Issue のカードを、指定した列に 1 件だけ配置する。既にあるカードは、列を変更する
+*/
+export function placeCard(world: World, number: number, column: string): void {
+  removeCard(world, number)
+  put(world, { number, column })
+}
+
+/**
+Issue のカードを、読み取りの結果から除く
+*/
+export function removeCard(world: World, number: number): void {
+  const { cards } = boardOf(world)
+  const index = cards.findIndex(card => card.number === number)
+  if (index !== -1) cards.splice(index, 1)
+}
+
+/**
+ボードのカードの読み取りの結果があるか
+*/
+export function hasCards(world: World): boolean {
+  return boardOf(world).cards.length > 0
 }
 
 function setPrerequisite(world: World, number: number, prerequisite: Prerequisite): void {
@@ -130,11 +151,6 @@ function numbersIn(text: string): number[] {
 
 Given('`acme\\/demo` の Issue が、ボードで管理されている', function (this: World) {
   projectDirectory(this, configFiles())
-})
-
-Given(/^ボードで、親 Epic の `pecot-lane` が `(\w+)` になっている$/u, function (this: World, lane: string) {
-  boardOf(this).laneOptions = [lane]
-  put(this, { number: 3, column: 'Backlog', title: '[Epic] 一覧', lane })
 })
 
 Given(/^ボードの (\w+) の列に、前提が `#(\d+)` の Issue `#(\d+)` がある$/u, function (this: World, column: string, prerequisite: string, number: string) {
@@ -169,8 +185,8 @@ Given(/^`#(\d+)` が開いていて、PR が無い$/u, function (this: World, nu
   setPrerequisite(this, Number(number), { state: 'open' })
 })
 
-Given(/^(?:`#(\d+)`|前提の Issue) が、PR のマージで閉じている$/u, function (this: World, number: string | undefined) {
-  setPrerequisite(this, Number(number ?? PREREQUISITE), { state: 'closed', pullRequest: { number: 105, state: 'MERGED', branch: 'feat/merged' } })
+Given(/^`#(\d+)` が、PR のマージで閉じている$/u, function (this: World, number: string) {
+  setPrerequisite(this, Number(number), MERGED)
 })
 
 Given(/^前提の Issue に、ブランチ `([^`]+)` から開発ブランチへの開いた PR がある$/u, function (this: World, branch: string) {
@@ -209,8 +225,9 @@ function blockedByRead(board: Board, { number, prerequisites = [] }: Card): Fiel
 async function judge(world: World, omitted: Omitted = {}, numbers?: readonly number[]): Promise<void> {
   if (stateOf(world).project === '') projectDirectory(world, configFiles())
   const board = boardOf(world)
-  // 「前提の Issue が開いていて、PR が無い」の step は、issue-reads.ts に定義がある
-  if (issueReadsOf(world).issues.has(PREREQUISITE)) setPrerequisite(world, PREREQUISITE, { state: 'open' })
+  // 「前提の Issue が開いていて、PR が無い」と「前提の Issue が、PR のマージで閉じている」の step は、issue-reads.ts に定義がある
+  const read = issueReadsOf(world).issues.get(PREREQUISITE)
+  if (read !== undefined) setPrerequisite(world, PREREQUISITE, read['state'] === 'closed' ? MERGED : { state: 'open' })
   const pages = Array.from({ length: board.pages - (omitted.pages ?? 0) }, (_value, index) => cardsPage(board, index + 1))
   const targets = board.cards.filter(card => numbers?.includes(card.number) ?? !board.prerequisites.has(card.number))
   const prerequisites = omitted.prerequisites === true ? [] : [...board.prerequisites]

@@ -1,7 +1,8 @@
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- World を step で書き換える */
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのは Scenario の一時ディレクトリの下だけ */
 // 4 つのワークフローを、runner のテストダブルで最後まで実行して確認する step
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { generateKeyPairSync } from 'node:crypto'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 
@@ -26,7 +27,7 @@ import { setStepLog } from '../../support/step-log.js'
 import { SANDBOX_TIMEOUT, sandboxWorldOf, testMethodOf } from '../../support/test-methods.js'
 import { installExecutable, installGit } from '../../support/executables.js'
 import {
-  boardForNewField,
+  boardForNewFields,
   boardWithWaitingIssue,
   emptyBoard,
   HEAD_SHA,
@@ -34,6 +35,7 @@ import {
   imageBranch,
   ISSUE,
   issueWithoutBranch,
+  maintainerPermission,
   markdownBranch,
   mergedPullRequest,
   NEEDS_ATTENTION_OPTION,
@@ -50,6 +52,7 @@ import {
   repositorySettings,
   TASK_BRANCH,
   WAITING_ITEM,
+  workflowSetup,
 } from '../../support/repository-responses.js'
 import { parseWorkflowFile, readWorkflowFile, templateOf, WORKFLOWS } from '../../support/workflow-file.js'
 import type { WorkflowFile } from '../../support/workflow-file.js'
@@ -59,11 +62,18 @@ import { requireFailed } from './action-runs.js'
 
 const APP_TOKEN = 'app-installation-token'
 const APP_CLIENT_ID = 'Iv23li0000000000'
-const APP_PRIVATE_KEY = 'app-private-key'
+// 導入の設定の診断は、この鍵で App の JWT に署名する
+const APP_PRIVATE_KEY = generateKeyPairSync('rsa', { modulusLength: 2048, publicKeyEncoding: { type: 'spki', format: 'pem' }, privateKeyEncoding: { type: 'pkcs1', format: 'pem' } }).privateKey
 const ATTACH_TOKEN = 'github_pat_attach'
 const COMMIT_BEFORE_COMMENT = '2026-01-01T00:00:00Z'
 const COMMIT_AFTER_COMMENT = '2026-01-01T02:00:00Z'
 const PERMISSIONS = { [MAINTAINER]: 'write', [READER]: 'read' }
+
+/**
+ボードに 2 つの欄を作成する Scenario の、欄の名前
+*/
+export const NEW_FIELDS = ['size', 'risk']
+export const FIELD_OPTIONS = ['S', 'M']
 
 const SYNC_STEP = 'Sync the board'
 const FINISH_STEP = 'Finish the merged PR'
@@ -115,12 +125,24 @@ jobs:
 `
 
 // 並列に送信された要求を、GitHub のテストダブルが応答の前に受信するための時間
-const RESPONSE_DELAY_MILLISECONDS = 20
+export const RESPONSE_DELAY_MILLISECONDS = 20
 
 const MANUAL_RUN = dispatchEvent()
 const RUNNER_REPOSITORY = { owner: 'acme', name: 'demo' }
 const GHE_URL = 'https://octocorp.ghe.com'
 const FIRST_LINE = /^# pecot-workflow-template: [\w-]+ \d+$/u
+
+// claude-code-action を実行する環境
+interface ClaudeCodeEnvironment {
+  /**
+  利用者のリポに、Claude の GitHub App がインストールされているか
+  */
+  readonly isAppInstalled: boolean
+  /**
+  claude-code-action が、トークンの取得を開始できる状態か
+  */
+  readonly isReady: boolean
+}
 
 interface RunState {
   readonly root: string
@@ -129,10 +151,15 @@ interface RunState {
   variables: Record<string, string>
   secrets: Record<string, string>
   hasWaitingIssue: boolean
+  claudeCode: ClaudeCodeEnvironment
   readonly responses: ResponseRule[]
   headCommitAt: string
   serverUrl: string
   runnerVariables: Record<string, string>
+  ownerType: 'Organization' | 'User'
+  // checkout のテストダブルが、ボードの設定のほかに書くファイルのパスと内容
+  readonly files: Map<string, string>
+  nodeOptions: string | undefined
   github: FakeGithub | undefined
   relay: GheRelay | undefined
   run: WorkflowRun | undefined
@@ -155,10 +182,14 @@ export function stateOf(world: World): RunState {
     variables: { PECOT_WORKFLOW_APP_CLIENT_ID: APP_CLIENT_ID },
     secrets: { PECOT_WORKFLOW_APP_PRIVATE_KEY: APP_PRIVATE_KEY, CLAUDE_CODE_OAUTH_TOKEN: 'claude-code-oauth-token' },
     hasWaitingIssue: false,
+    claudeCode: { isAppInstalled: true, isReady: true },
     responses: [],
     headCommitAt: COMMIT_BEFORE_COMMENT,
     serverUrl: 'https://github.com',
     runnerVariables: {},
+    ownerType: 'User',
+    files: new Map(),
+    nodeOptions: undefined,
     github: undefined,
     relay: undefined,
     run: undefined,
@@ -256,7 +287,27 @@ Given('そのリポに、スタックに入っていない親と子の PR があ
 })
 
 Given('ボードに、作成する欄が無い', function (this: World) {
-  stateOf(this).responses.push(...boardForNewField('size', ['S', 'M']))
+  stateOf(this).responses.push(...boardForNewFields(['size'], FIELD_OPTIONS))
+})
+
+Given('ボードに、作成する 2 つの欄が無い', function (this: World) {
+  stateOf(this).responses.push(...boardForNewFields(NEW_FIELDS, FIELD_OPTIONS))
+})
+
+Given('そのリポに、2 件の Markdown のファイルを含む一時ブランチがある', function (this: World) {
+  stateOf(this).responses.push(...markdownBranch(['notes.md', 'plan.md']))
+})
+
+// 添付に使用する fine-grained PAT も登録する
+Given('そのリポに、画像を含む一時ブランチがある', function (this: World) {
+  const state = stateOf(this)
+  state.secrets = { ...state.secrets, PECOT_ATTACH_TOKEN: ATTACH_TOKEN }
+  state.responses.push(...imageBranch())
+})
+
+Given('Organization のリポに、GitHub の操作のワークフローがある', async function (this: World) {
+  stateOf(this).ownerType = 'Organization'
+  await placeWorkflow(this, `${templateOf('GitHub の操作')}.yml`)
 })
 
 Given('PR の本文で指定した画像が、一時ブランチにある', async function (this: World) {
@@ -282,6 +333,18 @@ Given('モデルの認証の設定が登録されていない', function (this: 
   const state = stateOf(this)
   state.secrets = Object.fromEntries(Object.entries(state.secrets).filter(([name]) => name !== 'CLAUDE_CODE_OAUTH_TOKEN'))
   state.variables = Object.fromEntries(Object.entries(state.variables).filter(([name]) => !name.startsWith('PECOT_AGENT_ANTHROPIC_')))
+})
+
+Given('利用者のリポに、Claude の GitHub App がインストールされていない', function (this: World) {
+  const state = stateOf(this)
+  state.claudeCode = { ...state.claudeCode, isAppInstalled: false }
+})
+
+// review-finish は、Claude Code が実行されずに失敗すると、実行を開始した人の権限を読む
+Given('Claude Code の準備が、GitHub Actions の実行環境で失敗する', function (this: World) {
+  const state = stateOf(this)
+  state.claudeCode = { ...state.claudeCode, isReady: false }
+  state.responses.push(maintainerPermission())
 })
 
 Given('ボードに、前提の Issue と、それを待つ Blocked の Issue がある', async function (this: World) {
@@ -341,15 +404,19 @@ function checkoutWith(files: ReadonlyMap<string, string>): ActionDouble {
   }
 }
 
-function claudeCodeWith(review: ReviewScenario | undefined): ActionDouble {
+// claude-code-action と同じく、github_token の入力を使用する。入力が無ければ、Claude の GitHub App のトークンを取得する
+function claudeCodeWith({ isAppInstalled, isReady }: ClaudeCodeEnvironment, review: ReviewScenario | undefined): ActionDouble {
   return (inputs, { temporary }) => {
+    const given = inputs['github_token'] ?? ''
+    const token = given === '' && isAppInstalled ? 'claude-app-token' : given
+    if (!isReady || token === '') return { isSuccess: false, outputs: { github_token: '' } }
     const credentials = [inputs['claude_code_oauth_token'], inputs['anthropic_federation_rule_id']]
     const isAuthenticated = credentials.some(value => value !== undefined && value !== '')
-    if (!isAuthenticated) return { isSuccess: false, outputs: { github_token: 'claude-app-token' } }
+    if (!isAuthenticated) return { isSuccess: false, outputs: { github_token: token } }
     if (review !== undefined) postReview(review)
     const executionFile = path.join(temporary, 'execution.json')
     writeFileSync(executionFile, '[]\n')
-    return { isSuccess: true, outputs: { conclusion: 'success', execution_file: executionFile, github_token: 'claude-app-token' } }
+    return { isSuccess: true, outputs: { conclusion: 'success', execution_file: executionFile, github_token: token } }
   }
 }
 
@@ -359,13 +426,27 @@ const createAppToken: ActionDouble = (inputs) => {
   return { isSuccess: true, outputs: { token: APP_TOKEN } }
 }
 
-function actionsWith(files: ReadonlyMap<string, string>, review?: ReviewScenario): ReadonlyMap<string, ActionDouble> {
+function actionsWith(claudeCode: ClaudeCodeEnvironment, files: ReadonlyMap<string, string>, review?: ReviewScenario): ReadonlyMap<string, ActionDouble> {
   return new Map<string, ActionDouble>([
     ['actions/checkout', checkoutWith(files)],
     ['actions/setup-node', () => ({ isSuccess: true, outputs: {} })],
     ['actions/create-github-app-token', createAppToken],
-    ['anthropics/claude-code-action', claudeCodeWith(review)],
+    ['anthropics/claude-code-action', claudeCodeWith(claudeCode, review)],
   ])
+}
+
+// gh のテストダブルが、画像の添付の完了のときに作成するファイル
+function attachmentFile(state: RunState): string {
+  return path.join(state.root, 'attached')
+}
+
+/**
+画像の添付が完了した時刻（performance.now のミリ秒）
+*/
+export function attachedAt(world: World): number {
+  const file = attachmentFile(stateOf(world))
+  if (!existsSync(file)) throw new Error('画像の添付が完了していません')
+  return statSync(file).mtimeMs - performance.timeOrigin
 }
 
 function installExecutables(world: World, state: RunState, review: ReviewScenario | undefined): void {
@@ -380,7 +461,7 @@ function installExecutables(world: World, state: RunState, review: ReviewScenari
     { start: `api --paginate ${repository}/issues/${String(PULL_REQUEST)}/comments --jq ${EARLIER_REVIEW_FILTER}`, stdout: earlierReviews(review) },
     { start: `api -X POST ${repository}/issues/comments/${String(COMMENT_ID)}/reactions -f content=eyes --silent`, stdout: '' },
     { start: `pr view ${String(PULL_REQUEST)} --json body --jq .body`, stdout: '![shot](./shot.png)' },
-    { start: `pr edit ${String(PULL_REQUEST)} --attach ./shot.png`, stdout: '' },
+    { start: `pr edit ${String(PULL_REQUEST)} --attach ./shot.png`, stdout: '', completionFile: attachmentFile(state) },
   ])
   installExecutable(state.bin, 'jq', [
     { start: '-r .head.repo.full_name // ""', stdout: head },
@@ -406,7 +487,7 @@ function withInputs(workflow: WorkflowFile, inputs: Readonly<Record<string, stri
 
 // GHE.com のリポジトリの action は、製品が決めた URL に要求を送信する。その要求を、テストダブルに転送する
 function githubEnvironment(state: RunState, github: FakeGithub): Readonly<Record<string, string>> {
-  if (state.serverUrl === 'https://github.com') return { PECOT_GITHUB_API_URL: github.url }
+  if (state.serverUrl === 'https://github.com') return { PECOT_GITHUB_API_URL: github.url, ...state.nodeOptions !== undefined && { NODE_OPTIONS: state.nodeOptions } }
   state.relay = createGheRelay(github.url, state.root)
   return { ...state.runnerVariables, NODE_OPTIONS: state.relay.nodeOptions }
 }
@@ -445,7 +526,7 @@ export async function finishRun(world: World): Promise<void> {
 
 // Scenario のボードの状態から応答を作成して実行し、action の書き込みをボードの状態に反映する
 async function runOnBoard(world: World, state: RunState, board: BoardScenario, workflow: WorkflowFile, event: Event): Promise<void> {
-  const github = await execute(world, state, withInputs(workflow, board.with), event, [...state.responses, ...boardRules(board)], actionsWith(configFiles(board)))
+  const github = await execute(world, state, withInputs(workflow, board.with), event, [...state.responses, ...boardRules(board)], actionsWith(state.claudeCode, configFiles(board)))
   const step = state.run?.jobs.flatMap(job => job.steps).find(each => each.name === SYNC_STEP)
   recordBoardRun(board, github.requests(), step?.outcome ?? 'skipped', step?.log ?? '')
 }
@@ -467,7 +548,7 @@ export async function runOnEvent(world: World, create: EventFactory): Promise<vo
   if (board === undefined) {
     const config = projectConfig(new URL(state.serverUrl).hostname)
     const responses = [...state.responses, ...boardResponses(state, event), ...review === undefined ? [] : reviewRules(review)]
-    await execute(world, state, workflow, event, responses, actionsWith(new Map([[config.path, config.content]]), review))
+    await execute(world, state, workflow, event, responses, actionsWith(state.claudeCode, new Map([[config.path, config.content], ...state.files]), review))
   }
   else {
     for (let earlier = 0; earlier < board.earlierRuns; earlier += 1) {
@@ -493,6 +574,14 @@ repo-settings が読む、リポの設定の応答を用意する
 */
 export function prepareRepositorySettings(world: World): void {
   stateOf(world).responses.push(repositorySettings())
+}
+
+/**
+workflow-doctor が読む、リポの持ち主・App のインストール・secret と変数の名前の応答を用意する
+*/
+export function prepareWorkflowSetup(world: World): void {
+  const { responses, ownerType } = stateOf(world)
+  responses.push(...workflowSetup(ownerType))
 }
 
 // Then

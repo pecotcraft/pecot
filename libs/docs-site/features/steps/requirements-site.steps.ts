@@ -17,6 +17,7 @@ const TOOLS = 'reference/tools'
 const PAGES = ['pecot-tools', 'pecot-tools-common', 'pecot-tools-mcp', 'pecot-tools-tools', 'pecot-actions', 'pecot-actions-common', 'pecot-actions-tools', 'pecot-actions-workflows']
 const PRODUCTS = ['pecot-tools', 'pecot-actions']
 const VISUAL_PAGES = ['pecot-visual', 'pecot-visual-common', 'pecot-visual-mcp', 'pecot-visual-tools', 'pecot-visual-file-formats', 'pecot-visual-evidence-spec', 'pecot-visual-skills']
+const COORDINATOR_PAGES = ['pecot-coordinator', 'pecot-coordinator-common', 'pecot-coordinator-skills']
 const SKILLS_PAGE = `${TOOLS}/pecot-workflow-skills`
 const WORKFLOWS = ['pecot-board-sync', 'pecot-github-ops', 'pecot-handoff', 'pecot-review']
 const DEVELOPERS = 'developers/index'
@@ -41,6 +42,7 @@ const PROJECTS: Readonly<Record<string, string>> = {
   'pecot-visual': 'plugins/pecot-visual',
   'pecot-workflow': 'plugins/pecot-workflow',
   'pecot-actions': 'libs/actions',
+  'pecot-coordinator': 'plugins/pecot-coordinator',
   'text-rules': 'libs/text-rules',
   'workflow-core': 'libs/workflow-core',
   'githooks': '.githooks',
@@ -60,6 +62,7 @@ const FILES: Readonly<Record<string, string>> = {
   'w-breakdown': 'w-breakdown',
   '例外処理': 'exception-handling',
   '接続方式': 'connection',
+  '機能': 'function',
   '外部インタフェース': 'external-interface',
   '信頼性': 'reliability',
   '性能': 'performance',
@@ -157,6 +160,7 @@ function writeSource(world: RequirementsWorld): void {
   const skills = world.features.filter(({ name }) => SKILLS.has(name)).map(({ name }) => name)
   const developers = [...new Set(world.features.map(({ project }) => project)), ...world.otherProjects].filter(project => DEVELOPER_PROJECTS.has(project))
   const hasVisual = world.features.some(({ project }) => project === 'pecot-visual')
+  const hasCoordinator = world.features.some(({ project }) => project === 'pecot-coordinator')
   copyTargets(root)
   copyInterface(root, 'pecot-tools', ['aws_s3_ls'])
   copyInterface(root, 'pecot-actions', ['github ops'])
@@ -164,16 +168,17 @@ function writeSource(world: RequirementsWorld): void {
     copyInterface(root, 'pecot-visual', ['file_brief'])
     copySkill(root, 'pecot-visual', 'v-drawio')
   }
+  if (hasCoordinator) copySkill(root, 'pecot-coordinator', 'c-start')
   for (const behavior of world.behaviors) addBehavior(root, behavior)
   for (const name of world.workflows) writeText(root, `actions/workflows/${name}.yml`, `name: ${name}\n`)
   for (const name of skills) copySkill(root, 'pecot-workflow', name)
   for (const feature of world.features) writeText(root, feature.file, textOf(feature))
   for (const project of developers) copyProject(root, PROJECTS[project] ?? '')
   trackAll(root)
-  const copied = [...pagesOf(PAGES), ...hasVisual ? pagesOf(VISUAL_PAGES) : [], ...skills.length > 0 ? [SKILLS_PAGE] : []]
+  const copied = [...pagesOf(PAGES), ...hasVisual ? pagesOf(VISUAL_PAGES) : [], ...hasCoordinator ? pagesOf(COORDINATOR_PAGES) : [], ...skills.length > 0 ? [SKILLS_PAGE] : []]
   for (const page of copied) copyFile(world.directory, `libs/docs-site/docs/${page}.rst`, `src/${page}.rst`)
   const listed = developers.length > 0 ? [REFERENCE, DEVELOPERS] : pagesOf(PRODUCTS)
-  const others = [...hasVisual ? pagesOf(['pecot-visual']) : [], ...skills.length > 0 ? [SKILLS_PAGE] : []]
+  const others = [...hasVisual ? pagesOf(['pecot-visual']) : [], ...hasCoordinator ? pagesOf(['pecot-coordinator']) : [], ...skills.length > 0 ? [SKILLS_PAGE] : []]
   writeText(world.directory, 'src/index.rst', ['Sample', '======', '', '.. toctree::', '', ...[...listed, ...others].map(name => `   ${name}`), ''].join('\n'))
   if (developers.length > 0) {
     copyFile(world.directory, `libs/docs-site/docs/${DEVELOPERS}.rst`, `src/${DEVELOPERS}.rst`)
