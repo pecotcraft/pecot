@@ -1,3 +1,22 @@
+## 0.3.2 (2026-12-31)
+
+### 🩹 Fixes
+
+- commit と push の hook の要件を .githooks に移動し、text-rules のテストの設定から hook のファイルを削除する。配布物の動作は変わらない。 ([#1730](https://github.com/pecotcraft/pecot/pull/1730), [#1626](https://github.com/pecotcraft/pecot/issues/1626))
+- 文章の検査に使用する textlint を 16 系に、preset-ai-writing を 1.7.3 に更新する。 ([#1778](https://github.com/pecotcraft/pecot/pull/1778), [#1736](https://github.com/pecotcraft/pecot/issues/1736))
+  見出しのインラインコードは太字の違反にならない。
+  `1石2鳥` と、箇条書きの項目の直後に空行なしで続く「です・ます」の文は、違反になる。
+
+- インラインコード・コードブロック・HTML のタグの属性の中の文字列を、文章の違反として報告しない。 ([#1831](https://github.com/pecotcraft/pecot/pull/1831), [#1783](https://github.com/pecotcraft/pecot/issues/1783))
+  コードの文字数は、今までと同じく文の長さに数える。
+
+- 外部のシステムの実物を使用するテストを、**main へのマージの後に実行**する。プラグインの動作は変わらない。 ([#1804](https://github.com/pecotcraft/pecot/pull/1804), [#1794](https://github.com/pecotcraft/pecot/issues/1794))
+- `js-yaml` を 5.5.0 から 5.6.2 に更新。 ([#1801](https://github.com/pecotcraft/pecot/pull/1801))
+
+### ❤️ Thank You
+
+- Kohei Hayakawa @kouhei0831
+
 ## 0.3.1 (2026-12-28)
 
 ### 🩹 Fixes

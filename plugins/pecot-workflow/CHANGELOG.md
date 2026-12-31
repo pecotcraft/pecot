@@ -1,3 +1,124 @@
+# 19.0.0 (2026-12-31)
+
+### 🚀 Features
+
+- `project_activate` は、読み取ったボードが指定と異なると、設定ファイルを変更せずに失敗する。 ([#1874](https://github.com/pecotcraft/pecot/pull/1874), [#1325](https://github.com/pecotcraft/pecot/issues/1325))
+  同じボードの設定ファイルが 2 つ以上あるときと、読み取れない設定ファイルがあるときも失敗する。
+  標準の名前の設定ファイルが別のボードを指しているときも、上書きせずに失敗する。
+
+- リポジトリを 2 つ以上つないだスレッドでも、フックが対象のリポジトリの設定を使用する。 ([#1727](https://github.com/pecotcraft/pecot/pull/1727), [#1651](https://github.com/pecotcraft/pecot/issues/1651))
+  `.pecot` の作成と `git pull` も、対象のリポジトリで実行する。
+
+- `.pecot/config/hooks-config.json` を git の管理の対象にする。 ([#1727](https://github.com/pecotcraft/pecot/pull/1727), [#1651](https://github.com/pecotcraft/pecot/issues/1651))
+  `.pecot/.gitignore` をコミットしているリポジトリでは、`!/config/hooks-config.json` の行を追加する。
+
+- 計画のレビューの手順を、新しいスキル w-plan-review に移動する。利用者も `/pecot-w:w-plan-review <計画のファイル>` で計画のレビューを依頼できる。 ([#1791](https://github.com/pecotcraft/pecot/pull/1791), [#1659](https://github.com/pecotcraft/pecot/issues/1659))
+  レビューは BDD の標準を基準にし、Issue の Goal に対する Rule の不足と、計画から製品の動作が 1 つに決まらない箇所も確認する。
+
+- w-active の計画で、複数の機能に共通する Rule だけを共通機能要件に分類する。 ([#1739](https://github.com/pecotcraft/pecot/pull/1739), [#1725](https://github.com/pecotcraft/pecot/issues/1725))
+  1 つの機能だけの Rule は、データや外部インタフェースの内容でも、機能要件に分類する。
+  w-plan-reviewer は、見出しが要件の種類と異なる Rule を指摘する。
+
+- w-active は、機能の内容と、機能を使用する場面の 2 文の説明文を、`.feature` の `Feature:` の下に記載する。 ([#1770](https://github.com/pecotcraft/pecot/pull/1770), [#1752](https://github.com/pecotcraft/pecot/issues/1752))
+  Rule の変更で説明文が機能と一致しなくなると、説明文も変更する。
+  作成・変更する説明文は、計画の Rules で承認の前に確認できる。
+
+- w-pr は、PR が既にあるときも、レビューできる PR の Issue のカードを In Review の列に移動する。カードを移動できないときは、原因を報告して停止する。 ([#1805](https://github.com/pecotcraft/pecot/pull/1805), [#1797](https://github.com/pecotcraft/pecot/issues/1797))
+  レビューの前に PR が必要な作業では、下書きの PR を作成し、変更がレビューできる状態になると下書きを解除する。利用者が下書きにした PR は、解除してよいかを質問する。
+
+- w-active の計画のシナリオに、実装方法を変更しても変わらない振る舞いだけを記載する。コマンドの行・引数の名前・入力の JSON・戻り値の項目名は、シナリオに記載しない。 ([#1809](https://github.com/pecotcraft/pecot/pull/1809), [#1806](https://github.com/pecotcraft/pecot/issues/1806))
+  w-plan-review は、これらの値を含むシナリオがあると、値を除いた修正案を提示する。
+
+- w-pr は、自動レビューが完了していないときと、差分を読んでいないファイルがあるときに、利用者に報告してマージを待つ。 ([#1848](https://github.com/pecotcraft/pecot/pull/1848), [#1836](https://github.com/pecotcraft/pecot/issues/1836))
+  `pr_wait` に、失敗しても待ちを続ける CI のチェックを指定する入力 `allowed_failures` を追加する。
+
+
+### 🩹 Fixes
+
+- 設定ファイルに、ボードの URL（`board_url`）を記録しない。既存の `board_url` は無視する。 ([#1874](https://github.com/pecotcraft/pecot/pull/1874), [#1325](https://github.com/pecotcraft/pecot/issues/1325))
+  `project_activate` の次の実行で削除するので、利用者の作業は不要になる。
+
+- GHE.com のリポジトリで、GitHub の API の URL を修正する。 ([#1740](https://github.com/pecotcraft/pecot/pull/1740), [#1406](https://github.com/pecotcraft/pecot/issues/1406))
+  review-finish の action は、ワークフローが動作している GitHub の PR にコメントを投稿する。
+
+- npm パッケージを作成する処理のテストを、**git・npm・pnpm の実物を起動しないテスト**に変更する。プラグインの動作は変わらない。 ([#1771](https://github.com/pecotcraft/pecot/pull/1771), [#1408](https://github.com/pecotcraft/pecot/issues/1408))
+- Claude Code を Git リポジトリのサブディレクトリで起動しても、MCP サーバのツールが、リポジトリのルートにあるプロジェクトの設定を読むようにする。 ([#1747](https://github.com/pecotcraft/pecot/pull/1747), [#1408](https://github.com/pecotcraft/pecot/issues/1408))
+  これまでは、`directory` を省略すると、サブディレクトリの下だけで設定を探し、`project_list` が 0 件を返していた。
+
+- MCP サーバのツールの定義を、ツールごとに 1 つのファイルに分割する。別々のツールを変更する PR は、ソースでコンフリクトしなくなる。 ([#1729](https://github.com/pecotcraft/pecot/pull/1729), [#1610](https://github.com/pecotcraft/pecot/issues/1610))
+  ツールの名前・入力・出力と、ワークフローと action の動作は変わらない。
+
+- `gh pr new` や `gh -R owner/repo issue create` も拒否する。 ([#1727](https://github.com/pecotcraft/pecot/pull/1727), [#1651](https://github.com/pecotcraft/pecot/issues/1651))
+  `--help` を指定したコマンドと、引用符の中に `gh` のコマンドの文字列があるだけのコマンドは拒否しない。
+
+- Claude Code の一時フォルダを使用するコマンドには、`.pecot/work/` への保存を案内しない。 ([#1727](https://github.com/pecotcraft/pecot/pull/1727), [#1651](https://github.com/pecotcraft/pecot/issues/1651))
+- `branch_check` は、前提の Issue が Pending の列にあると、PR がレビュー中でも、作業を開始できない理由を返す。 ([#1865](https://github.com/pecotcraft/pecot/pull/1865), [#1656](https://github.com/pecotcraft/pecot/issues/1656))
+  前提の PR のブランチから開始するときは、前提のカードの読み取りの結果を `reads.project_items` に指定する。
+
+- `integration/demo` のようなブランチから作業を始めると、`pr_restack` と `session_show` は、そのブランチを base にする。 ([#1866](https://github.com/pecotcraft/pecot/pull/1866), [#1667](https://github.com/pecotcraft/pecot/issues/1667))
+  これまでは、開発ブランチを base にしていた。
+  `pr_check` も、このブランチのスタックし直しに `pr_restack` を案内する。
+
+- `pr_check` と `pr_restack` は、親の PR のマージ先のブランチが削除されると、その PR のマージ先を base にする。 ([#1856](https://github.com/pecotcraft/pecot/pull/1856), [#1668](https://github.com/pecotcraft/pecot/issues/1668))
+  マージ前に削除されたときは、利用者への確認を案内する。
+  これまでは、削除されたブランチを base にしていた。
+
+- 自動レビューの Claude Code のトークンから、コードと Issue の書き込みの権限を削除する。 ([#1857](https://github.com/pecotcraft/pecot/pull/1857), [#1671](https://github.com/pecotcraft/pecot/issues/1671))
+  行へのコメントの投稿者は `github-actions[bot]` に変わる。Claude の GitHub App は不要になる。
+  ワークフローを更新するには、`workflow_install` を `force: true` で実行する。
+
+- w-plan-reviewer は、計画にある既存の Rule の構文も確認し、誤っていれば正しい文を提示する。 ([#1751](https://github.com/pecotcraft/pecot/pull/1751), [#1738](https://github.com/pecotcraft/pecot/issues/1738))
+  w-active は、計画を投稿する前に、すべての Rule とシナリオの構文を確認する。
+
+- 添付の 2 つのツールは、GitHub が github-ops の実行を開始しないとき、合計 3 回まで起動する。 ([#1761](https://github.com/pecotcraft/pecot/pull/1761), [#1753](https://github.com/pecotcraft/pecot/issues/1753))
+  3 回とも開始されなければ、3 件の実行の URL を含む失敗を返す。GitHub Enterprise Server での動作は変わらない。
+
+- GitHub が github-ops の実行を開始しないとき、スキルは 1 分後に起動し直し、合計 3 回まで起動する。 ([#1766](https://github.com/pecotcraft/pecot/pull/1766), [#1757](https://github.com/pecotcraft/pecot/issues/1757))
+  3 回とも開始されないときは、ワークフローの再配置を案内せず、実行の URL と理由を伝える。
+
+- w-pr がレビューの指摘を「対応不要」と判断したとき、指摘の内容・対応しない理由・PR に残る問題を、指摘ごとに利用者へ報告する。 ([#1780](https://github.com/pecotcraft/pecot/pull/1780), [#1777](https://github.com/pecotcraft/pecot/issues/1777))
+  報告では、指摘と計画の Rule を番号だけで示さず、その内容も説明する。
+
+- 外部のシステムの実物を使用するテストを、**main へのマージの後に実行**する。プラグインの動作は変わらない。 ([#1804](https://github.com/pecotcraft/pecot/pull/1804), [#1794](https://github.com/pecotcraft/pecot/issues/1794))
+- GraphQL API が状態コード 403 で返したレート制限のエラーを、失敗の種別 `github-rate-limit` に分類する。 ([#1803](https://github.com/pecotcraft/pecot/pull/1803), [#1795](https://github.com/pecotcraft/pecot/issues/1795))
+- tracker-sync と github-ops の action は、GitHub への変更の要求の間隔を 1 秒以上にする。 ([#1858](https://github.com/pecotcraft/pecot/pull/1858), [#1796](https://github.com/pecotcraft/pecot/issues/1796))
+  `gh` が画像の添付のために送信する要求の間隔は変更しない。
+  この 2 つの action と pr_wait は、要求を 1 件ずつ順番に送信する。
+
+- 自動レビューが指摘の一覧を投稿せずに終了すると、review-finish の action が PR にコメントする。 ([#1839](https://github.com/pecotcraft/pecot/pull/1839), [#1828](https://github.com/pecotcraft/pecot/issues/1828))
+  w-pr-review は、PR の差分の一部しか読めないときも、読んでいないファイルを記載した指摘の一覧を投稿する。
+
+- テスト環境用の自動レビューと引き継ぎのモデルの設定を、**テスト環境のリポジトリだけに登録**する。プラグインと action の動作は変わらない。 ([#1870](https://github.com/pecotcraft/pecot/pull/1870), [#1862](https://github.com/pecotcraft/pecot/issues/1862))
+- ドキュメントサイトのツール・action・ワークフローのページに、何をするものかといつ使用するかの説明を表示する。 ([#1744](https://github.com/pecotcraft/pecot/pull/1744), [#1220](https://github.com/pecotcraft/pecot/issues/1220))
+  配布物の動作は変わらない。
+
+- ドキュメントサイトに、スキルのページを追加する。ページには、何をするスキルかといつ使用するかの説明、要件、eval の結果へのリンクを表示する。 ([#1765](https://github.com/pecotcraft/pecot/pull/1765), [#1221](https://github.com/pecotcraft/pecot/issues/1221))
+  配布物の動作は変わらない。
+
+### ⚠️  Breaking Changes
+
+- スキル `w-review` の名前を `w-pr-review` に変更し、`/pecot-w:w-review` を廃止する。 ([#1798](https://github.com/pecotcraft/pecot/pull/1798), [#1764](https://github.com/pecotcraft/pecot/issues/1764))
+  配置済みの `pecot-review.yml` では、更新するまで自動レビューが機能しない。
+  `workflow_install` を `name: "review"`、`force: true` で実行して更新する。
+
+- `app_create` が GitHub App の owner を `repos` のリポジトリから判定し、入力 `owner_type` を廃止する。 ([#1861](https://github.com/pecotcraft/pecot/pull/1861), [#1654](https://github.com/pecotcraft/pecot/issues/1654))
+  `owner_type` を指定した呼び出しは失敗するので、指定を削除する。
+  読み取れないリポジトリと、別のアカウントに作成された App では、鍵を登録せずに修正の手順を返す。
+
+- `.pecot` に README・CHANGELOG・`hooks-config.json` を自動で作成しない。 ([#1727](https://github.com/pecotcraft/pecot/pull/1727), [#1651](https://github.com/pecotcraft/pecot/issues/1651))
+  以前の版が作成したファイルは残るので、不要なら削除する。
+  `hooks-config.json` が無いリポジトリでは、フックは既定値で動作する。
+
+- セッション名を設定するフックと、`--no-verify` などを拒否するフックを削除する。 ([#1727](https://github.com/pecotcraft/pecot/pull/1727), [#1651](https://github.com/pecotcraft/pecot/issues/1651))
+  `hooks-config.json` の `session-title` と `git-no-verify-check` は使用されないので、削除できる。
+
+- `project_activate` の入力から `owner_type`・`reads.projects`・`reads.views` を削除する。 ([#1874](https://github.com/pecotcraft/pecot/pull/1874), [#1325](https://github.com/pecotcraft/pecot/issues/1325))
+  ボードは、題とパスの代わりに、番号と `host`・`owner` か、設定ファイルの名前で指定する。
+
+### ❤️ Thank You
+
+- Kohei Hayakawa @kouhei0831
+
 ## 18.1.0 (2026-12-28)
 
 ### 🚀 Features

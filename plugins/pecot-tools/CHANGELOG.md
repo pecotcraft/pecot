@@ -1,3 +1,19 @@
+## 6.0.3 (2026-12-31)
+
+### 🩹 Fixes
+
+- npm パッケージを作成する処理のテストを、**git と npm の実物を起動しないテスト**に変更する。プラグインの動作は変わらない。 ([#1743](https://github.com/pecotcraft/pecot/pull/1743), [#1409](https://github.com/pecotcraft/pecot/issues/1409))
+- MCP サーバのツールの定義を、ツールごとに 1 つのファイルに分割する。別々のツールを変更する PR は、ソースでコンフリクトしなくなる。 ([#1729](https://github.com/pecotcraft/pecot/pull/1729), [#1610](https://github.com/pecotcraft/pecot/issues/1610))
+  ツールの名前・入力・出力と、ワークフローと action の動作は変わらない。
+
+- 外部のシステムの実物を使用するテストを、**main へのマージの後に実行**する。プラグインの動作は変わらない。 ([#1804](https://github.com/pecotcraft/pecot/pull/1804), [#1794](https://github.com/pecotcraft/pecot/issues/1794))
+- ドキュメントサイトのツール・action・ワークフローのページに、何をするものかといつ使用するかの説明を表示する。 ([#1744](https://github.com/pecotcraft/pecot/pull/1744), [#1220](https://github.com/pecotcraft/pecot/issues/1220))
+  配布物の動作は変わらない。
+
+### ❤️ Thank You
+
+- Kohei Hayakawa @kouhei0831
+
 ## 6.0.2 (2026-12-28)
 
 ### 🩹 Fixes
