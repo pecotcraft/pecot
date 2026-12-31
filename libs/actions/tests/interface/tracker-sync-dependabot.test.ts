@@ -19,6 +19,7 @@ import {
 } from '../_helpers/tracker-sync-dependabot-case.js'
 import type { PrOptions } from '../_helpers/tracker-sync-dependabot-case.js'
 import { startGithub } from '../_helpers/action-case.js'
+import { requestLabels } from '../_helpers/github-rules.js'
 import type { ActionResult, RunningGithub } from '../_helpers/action-case.js'
 import type { ResponseRule } from '../../../workflow-core/tests/_helpers/fake-github/server.js'
 import { boardRules, createdTracker, freezeClock, graphqlServerError, missingTokenStderr, prepareSync, runSync, STALE_OPTION_TEXT, staleOptionUpdate, TOKEN_VARIABLE, WORKFLOW_FIELD } from '../_helpers/tracker-sync-case.js'
@@ -56,8 +57,9 @@ async function sync(rules: readonly ResponseRule[], inputs: Readonly<Record<stri
   return { result, github }
 }
 
+// どの実行も最初に送信する、レート制限の残りの取得を除く
 function labelsOf(github: Readonly<RunningGithub>): string[] {
-  return github.requests().map(request => request.type === 'graphql' ? request.operation : `${request.method} ${request.path}`)
+  return requestLabels(github.requests()).filter(label => label !== 'GET /rate_limit')
 }
 
 function writtenBodies(github: Readonly<RunningGithub>): unknown[] {
@@ -108,7 +110,7 @@ describe('tracker sync', () => {
     const { github } = await createNewTracker()
     await thenStep('ボードへの追加の要求の順序と内容を検証する', () => {
       expect(labelsOf(github)).toEqual([...READS, 'POST /repos/acme/demo/issues', 'GetIssueNodeId', 'AddToProject', 'UpdateProjectItemField'])
-      expect(github.requests()[4]).toMatchObject({ operation: 'AddToProject', variables: { projectId: 'PVT_1', contentId: 'I_100' } })
+      expect(github.requests()[5]).toMatchObject({ operation: 'AddToProject', variables: { projectId: 'PVT_1', contentId: 'I_100' } })
     })
   })
 
@@ -614,7 +616,7 @@ describe('tracker sync', () => {
     await explains('Issue の一覧を取得する要求のテストです。ラベル `dependabot-pr` と `state=all` を指定して要求することを確認します。')
     const { github } = await sync([pullRequestList([]), issueList([])])
     await thenStep('Issue の一覧の要求の query を検証する', () => {
-      expect(github.requests()[1]).toMatchObject({ method: 'GET', query: { labels: 'dependabot-pr', state: 'all', per_page: '100' } })
+      expect(github.requests()[2]).toMatchObject({ method: 'GET', query: { labels: 'dependabot-pr', state: 'all', per_page: '100' } })
     })
   })
 })

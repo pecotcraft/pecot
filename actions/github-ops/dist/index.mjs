@@ -39825,7 +39825,7 @@ function headerSeconds(response, name) {
     return /^\d+$/u.test(value) ? Number(value) * 1000 : undefined;
 }
 // 順序は GitHub の公式の文書に従う（Best practices for using the REST API の Handle rate limit errors appropriately）
-function retryAtOf(response, receivedAt) {
+function retryAtOf$1(response, receivedAt) {
     const retryAfter = headerSeconds(response, 'retry-after');
     if (retryAfter !== undefined)
         return receivedAt + retryAfter;
@@ -39964,7 +39964,7 @@ or authenticate with the GitHub CLI:
     async send(method, url, headers, body, isMutation) {
         const response = await this.sendAtInterval(method, url, headers, body, isMutation);
         if (this.stopsAtRateLimit && isRateLimitResponse(response, url === this.graphqlUrl))
-            throw new RateLimitStop(retryAtOf(response, Date.now()));
+            throw new RateLimitStop(retryAtOf$1(response, Date.now()));
         return response;
     }
     async sendAtInterval(method, url, headers, body, isMutation) {
@@ -41237,6 +41237,21 @@ function extractFieldValueById(item, fieldId) {
 */
 const LANE_FIELD_NAME = 'pecot-lane';
 
+// GET /rate_limit の応答から、レート制限が解除される時刻を読む。クライアントと、gh api の出力を読む処理が共有する。
+const RESOURCES = ['core', 'graphql'];
+/**
+REST API（core）か GraphQL API の残りが 0 なら、レート制限が解除される時刻（UNIX ミリ秒）を返す。両方が 0 なら、遅いほうの時刻を返す。
+残りがあるか、応答の形が違うときは undefined
+*/
+function rateLimitResetOf(body) {
+    const resources = jsonField(body, 'resources');
+    const resets = RESOURCES.map(name => jsonField(resources, name))
+        .filter(resource => jsonField(resource, 'remaining') === 0)
+        .map(resource => jsonField(resource, 'reset'))
+        .filter(reset => typeof reset === 'number');
+    return resets.length === 0 ? undefined : Math.max(...resets) * 1000;
+}
+
 // REST の URL に連結するパスの符号化。owner・リポジトリ名・ブランチ名は、セグメントごとに符号化する。
 // `.` と `..` のセグメントは、`%2E` で書いても URL の解釈でパスを辿る意味になる。
 // だから送らず、GitHubAPIError で止める。
@@ -41289,6 +41304,17 @@ class ReposApi extends GitHubClientBase {
         }
         return items.map(item => jsonField(item, 'name')).filter(name => typeof name === 'string');
     }
+    // レート制限が無効の GHES は 404 を返すので、エラーは undefined にする
+    async readRateLimit() {
+        try {
+            return await this.restJson('GET', '/rate_limit');
+        }
+        catch (error) {
+            if (error instanceof GitHubAPIError)
+                return undefined;
+            throw error;
+        }
+    }
     // GitHub は同じ名前のブランチがあっても errors を返さず linkedBranch を null にするので、作り先のリポを読んで理由を書く
     async linkedBranchFailure(id, name) {
         let repository;
@@ -41333,21 +41359,19 @@ class ReposApi extends GitHubClientBase {
     GraphQL の点数の上限・使用量・残り・窓の切り替わり（REST の /rate_limit。点数を使わない）。読めない・形が違うときは undefined
     */
     async getGraphqlRateLimit() {
-        let body;
-        try {
-            body = await this.restJson('GET', '/rate_limit');
-        }
-        catch (error) {
-            if (error instanceof GitHubAPIError)
-                return undefined;
-            throw error;
-        }
-        const graphql = jsonField(jsonField(body, 'resources'), 'graphql');
+        const graphql = jsonField(jsonField(await this.readRateLimit(), 'resources'), 'graphql');
         const limit = jsonField(graphql, 'limit');
         const used = jsonField(graphql, 'used');
         const remaining = jsonField(graphql, 'remaining');
         const reset = jsonField(graphql, 'reset');
         return typeof limit === 'number' && typeof used === 'number' && typeof remaining === 'number' && typeof reset === 'number' ? { limit, used, remaining, reset } : undefined;
+    }
+    /**
+    REST API か GraphQL API の残りが 0 なら、レート制限が解除される時刻（UNIX ミリ秒）。残りがあるか、読めなければ undefined
+    */
+    async getRateLimitReset() {
+        const body = await this.readRateLimit();
+        return body === undefined ? undefined : rateLimitResetOf(body);
     }
     /**
     リポジトリの GraphQL Node ID。見つからなければ GitHubNotFoundError
@@ -42844,6 +42868,46 @@ class MutationInterval {
     }
 }
 
+// GitHub のレート制限の残りの確認と、gh が受信したレート制限のエラーの判定。
+/* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- GitHubClient は内部の状態を持つ */
+const SECOND_MILLISECONDS = 1000;
+// gh は、レート制限が解除される時刻を出力しないことがある。GitHub の 1 次のレート制限は 1 時間ごとに解除される
+const DEFAULT_WAIT_MILLISECONDS = 60 * 60 * SECOND_MILLISECONDS;
+/**
+REST API か GraphQL API の残りが 0 なら、ほかの要求を送信せずに終了する。残りを読めなければ続ける
+*/
+async function requireRemainingRequests(client) {
+    const reset = await client.getRateLimitReset();
+    if (reset !== undefined)
+        throw new RateLimitStop(reset);
+}
+/**
+gh api rate_limit の出力から、レート制限が解除される時刻（UNIX ミリ秒）を読む。残りがあるか、読めなければ undefined
+*/
+function rateLimitResetOfText(text) {
+    try {
+        return rateLimitResetOf(parseJsonText(text));
+    }
+    catch {
+        return undefined;
+    }
+}
+function retryAtOf(stderr, receivedAt) {
+    const seconds = /retry after (\d+) second/iu.exec(stderr)?.[1];
+    if (seconds !== undefined)
+        return receivedAt + Number(seconds) * SECOND_MILLISECONDS;
+    const date = Date.parse(/retry after ([A-Z][^()\n]* GMT)/iu.exec(stderr)?.[1] ?? '');
+    return Number.isNaN(date) ? receivedAt + DEFAULT_WAIT_MILLISECONDS : date;
+}
+/**
+gh の標準エラーがレート制限のエラーなら RateLimitStop を返す。
+レート制限が無効の GHES の 404（Rate limiting is not enabled.）は対象にしない
+*/
+function rateLimitStopOf(stderr, receivedAt) {
+    const isRateLimited = /rate limit|HTTP 429/iu.test(stderr) && !stderr.includes('HTTP 404');
+    return isRateLimited ? new RateLimitStop(retryAtOf(stderr, receivedAt)) : undefined;
+}
+
 // ワークフローの動く GitHub のホスト。起動のファイル（entry.ts）と commands の両方が使うので、ここに置く。
 /**
 ワークフローの動く GitHub（GITHUB_SERVER_URL）のホスト。無いか URL でなければ github.com
@@ -42882,6 +42946,13 @@ class OperationRefused extends Error {
 }
 function operation(parameters, run) {
     return { params: parameters, run };
+}
+// レート制限の残りを確認してから run を実行する。確認する順序か対象が異なる workflow-doctor と pr-attach は、処理の中で確認する
+function afterRemainingCheck(run) {
+    return async (parameters, context) => {
+        await requireRemainingRequests(context.client);
+        return await run(parameters, context);
+    };
 }
 const DEFAULT_COLOR = 'GRAY';
 // link-branch
@@ -43058,13 +43129,16 @@ function registeredOf(text) {
 // App の JWT のクライアント。JWT は runner の中で署名し、GitHub に送るのは JWT だけ
 async function appClientOf(context) {
     const { token } = await createAppAuth({ appId: context.app.clientId, privateKey: context.app.privateKey })({ type: 'app' });
-    return new GitHubClient({ host: serverHost(), token, bearer: true, mutationInterval: context.mutationInterval, diagnostics: context.output, signal: context.output.signal });
+    return new GitHubClient({ host: serverHost(), token, bearer: true, stopsAtRateLimit: true, mutationInterval: context.mutationInterval, diagnostics: context.output, signal: context.output.signal });
 }
+// レート制限のエラーは、残りの要求を送信しないように、そのまま投げる
 async function attempt(read) {
     try {
         return { ok: true, value: await read() };
     }
     catch (error) {
+        if (error instanceof RateLimitStop)
+            throw error;
         return { ok: false, error };
     }
 }
@@ -43083,23 +43157,31 @@ async function attemptAppRequest(request) {
     }
     return result;
 }
-// インストールのトークンを発行して名前の一覧を読み、読んだ後にトークンを失効させる。トークンは、このリポと 2 つの権限だけに届く
+// インストールのトークンを発行して名前の一覧を読み、読んだ後にトークンを失効させる。レート制限のエラーの後は、失効の要求も送信しない。トークンは、このリポと 2 つの権限だけに届く
 async function readSettingNamesWithAppToken(appClient, installationId, context) {
     const { owner, repository, mutationInterval, output } = context;
     const issued = await attemptAppRequest(async () => await appClient.createInstallationToken(installationId, [repository], WORKFLOW_DOCTOR_TOKEN_PERMISSIONS));
     if (!issued.ok)
         return issued;
     setSecret(issued.value);
-    const namesClient = new GitHubClient({ host: serverHost(), token: issued.value, bearer: true, mutationInterval, diagnostics: output, signal: output.signal });
+    const namesClient = new GitHubClient({ host: serverHost(), token: issued.value, bearer: true, stopsAtRateLimit: true, mutationInterval, diagnostics: output, signal: output.signal });
+    const warnNotRevoked = (error) => {
+        output.warning(`the token that read the names of the secrets and variables was not revoked: ${failureOf(error).message}`);
+    };
     try {
-        return await attempt(async () => await readSettingNames(namesClient, owner, repository));
-    }
-    finally {
+        await requireRemainingRequests(namesClient);
+        const names = await attempt(async () => await readSettingNames(namesClient, owner, repository));
         const revoked = await attempt(async () => {
             await namesClient.revokeInstallationToken();
         });
         if (!revoked.ok)
-            output.warning(`the token that read the names of the secrets and variables was not revoked: ${failureOf(revoked.error).message}`);
+            warnNotRevoked(revoked.error);
+        return names;
+    }
+    catch (error) {
+        if (error instanceof RateLimitStop)
+            warnNotRevoked(error);
+        throw error;
     }
 }
 // 名前の一覧は、token の入力があればそのトークンで読む。無ければ、App の鍵から発行したトークンを使う
@@ -43119,6 +43201,8 @@ async function readNames(context, appClient, installation) {
 async function readWorkflowSetup(_parameters, context) {
     const { owner, repository, workspace } = context;
     const registered = registeredOf(context.registered);
+    if (context.hasToken)
+        await requireRemainingRequests(context.client);
     const hasApp = context.app.clientId !== '' && context.app.privateKey !== '';
     const appClient = hasApp ? await attempt(async () => await appClientOf(context)) : undefined;
     const installation = appClient?.ok === true ? await attemptAppRequest(async () => await appClient.value.getRepositoryInstallation(owner, repository)) : appClient;
@@ -43207,8 +43291,51 @@ function runnerTemporary() {
         throw new OperationRefused('invalid-input', 'RUNNER_TEMP is not set; run this action in a GitHub Actions job');
     return directory;
 }
+// gh に渡す環境変数。リポは GH_REPO で渡す
+function attachEnvironment(context) {
+    const host = serverHost();
+    // interface-env: none
+    return { ...process$1.env, GH_TOKEN: context.attachToken, GH_HOST: host, GH_REPO: `${host}/${context.owner}/${context.repository}`, GH_PROMPT_DISABLED: '1' };
+}
+function oneLine(text) {
+    return text.trim().replaceAll(/\s*\n\s*/gu, ' ');
+}
+// gh を実行し、標準出力を返す。レート制限のエラーは、gh の標準エラーを警告に出力してから RateLimitStop にする
+async function runGh(name, arguments_, options, output) {
+    const result = await runProcess('gh', arguments_, options);
+    if (result.exitCode === 0)
+        return result.stdout;
+    const stop = rateLimitStopOf(result.stderr, Date.now());
+    if (stop !== undefined) {
+        output.warning(`${name} failed (exit ${String(result.exitCode)}): ${oneLine(result.stderr)}`);
+        throw stop;
+    }
+    throw new OperationRefused('github-api', `${name} failed (exit ${String(result.exitCode)}): ${result.stderr.trim()}`);
+}
+// PAT のレート制限の残りを確認する。レート制限が無効の GHES は 404 を返すので、残りを読めなければ続ける
+async function requireRemainingAttachRequests(context) {
+    const result = await runProcess('gh', ['api', 'rate_limit'], { env: attachEnvironment(context) });
+    if (result.exitCode !== 0) {
+        const stop = rateLimitStopOf(result.stderr, Date.now());
+        if (stop !== undefined)
+            throw stop;
+        return;
+    }
+    const reset = rateLimitResetOfText(result.stdout);
+    if (reset !== undefined)
+        throw new RateLimitStop(reset);
+}
+// job の再実行か。再実行では、前の実行が添付した画像を重複して添付しない
+function isRerun() {
+    return Number(process$1.env['GITHUB_RUN_ATTEMPT'] ?? '1') > 1;
+}
+// gh は、添付した画像の参照を ./<名前> から URL に置き換える。./<名前> が残る画像だけが、まだ添付していないと分かる
+function referencedNames(body, names) {
+    const references = new Set(Array.from(body.matchAll(/(?<![\w./-])\.\/([\w.-]+)/gu), match => match[1]));
+    return names.filter(name => references.has(name));
+}
 async function uploadAttachments(parameters, context, head) {
-    const { client, owner, repository } = context;
+    const { client, owner, repository, output } = context;
     if (context.attachToken === '')
         throw new OperationRefused('github-auth', 'attach-token is empty; set a fine-grained personal access token as the secret PECOT_ATTACH_TOKEN');
     const temporary = runnerTemporary();
@@ -43217,58 +43344,62 @@ async function uploadAttachments(parameters, context, head) {
     try {
         for (const entry of entries)
             writeFileSync(path.join(directory, entry.path), await client.getBlobBytes(owner, repository, entry.sha));
-        const host = serverHost();
-        const names = entries.map(entry => entry.path);
-        // gh は本文の ./<名前> を cwd から解くので、画像のディレクトリで起こす。cwd は git のリポでないので、リポは GH_REPO で渡す
-        const options = {
-            cwd: directory,
-            // interface-env: none
-            env: { ...process$1.env, GH_TOKEN: context.attachToken, GH_HOST: host, GH_REPO: `${host}/${owner}/${repository}`, GH_PROMPT_DISABLED: '1' },
-        };
-        const view = await runProcess('gh', ['pr', 'view', String(parameters.pr), '--json', 'body', '--jq', '.body'], options);
-        if (view.exitCode !== 0)
-            throw new OperationRefused('github-api', `gh pr view failed (exit ${String(view.exitCode)}): ${view.stderr.trim()}`);
-        const current = view.stdout.replace(/\n$/u, '');
-        const restored = restoreImageMarks(current, names);
+        // gh は本文の ./<名前> を cwd から解くので、画像のディレクトリで起こす
+        const options = { cwd: directory, env: attachEnvironment(context) };
+        const pullRequest = String(parameters.pr);
+        const view = await runGh('gh pr view', ['pr', 'view', pullRequest, '--json', 'body', '--jq', '.body'], options, output);
+        const current = view.replace(/\n$/u, '');
+        const all = entries.map(entry => entry.path);
+        const restored = restoreImageMarks(current, all);
+        const names = isRerun() ? referencedNames(restored, all) : all;
+        const skipped = all.filter(name => !names.includes(name));
+        if (skipped.length > 0)
+            output.warning(`not attached on this re-run, because the PR body has no ./<name> reference to them: ${skipped.join(', ')}; check that the PR shows each of them`);
         if (restored !== current)
             writeFileSync(path.join(directory, ATTACH_BODY), restored);
-        const bodyArguments = restored === current ? [] : ['--body-file', `./${ATTACH_BODY}`];
-        const editArguments = ['pr', 'edit', String(parameters.pr), ...bodyArguments, ...names.flatMap(name => ['--attach', `./${name}`])];
-        const result = await context.mutationInterval.run(async () => await runProcess('gh', editArguments, options));
-        if (result.exitCode !== 0)
-            throw new OperationRefused('github-api', `gh pr edit failed (exit ${String(result.exitCode)}): ${result.stderr.trim()}`);
+        // 1 回に 1 件だけ添付する。まとめて渡すと、レート制限のエラーの後に gh が本文の更新の要求を送信する
+        for (const [index, name] of names.entries()) {
+            const bodyArguments = index === 0 && restored !== current ? ['--body-file', `./${ATTACH_BODY}`] : [];
+            await context.mutationInterval.run(async () => await runGh('gh pr edit', ['pr', 'edit', pullRequest, ...bodyArguments, '--attach', `./${name}`], options, output));
+        }
         return names;
     }
     finally {
         rmSync(directory, { recursive: true, force: true });
     }
 }
-async function attachToPullRequest(parameters, context) {
+async function attachFromBranch(parameters, context) {
     const { client, owner, repository } = context;
-    let failure;
-    let files = [];
-    let stale = [];
+    await requireRemainingRequests(client);
+    if (context.attachToken !== '')
+        await requireRemainingAttachRequests(context);
+    const { head, deleted } = await deleteStaleOpsBranches(client, owner, repository, parameters.branch);
+    if (head === undefined)
+        throw new GitHubNotFoundError(`branch not found: ${parameters.branch}`);
+    return { files: await uploadAttachments(parameters, context, head), stale: deleted };
+}
+// レート制限のエラーの後は、一時ブランチの削除の要求も送信しない。job の再実行が、残りの画像を添付して削除する
+async function attachToPullRequest(parameters, context) {
+    const { client, owner, repository, output } = context;
+    let attached;
     try {
-        const branches = await deleteStaleOpsBranches(client, owner, repository, parameters.branch);
-        stale = branches.deleted;
-        const { head } = branches;
-        if (head === undefined)
-            throw new GitHubNotFoundError(`branch not found: ${parameters.branch}`);
-        files = await uploadAttachments(parameters, context, head);
+        attached = await attempt(async () => await attachFromBranch(parameters, context));
+        // 成否にかかわらず渡されたブランチを消す
+        const deleted = await attempt(async () => {
+            await client.deleteBranch(owner, repository, parameters.branch);
+        });
+        if (!attached.ok)
+            throw attached.error;
+        if (!deleted.ok)
+            throw deleted.error;
+        return { pr: parameters.pr, files: [...attached.value.files], deleted_branches: [...attached.value.stale, parameters.branch] };
     }
     catch (error) {
-        failure = { error };
+        if (error instanceof RateLimitStop)
+            output.warning(`the temporary branch ${parameters.branch} was not deleted: ${error.message}`);
+        // 先の失敗があれば、そちらを返す
+        throw attached?.ok === false ? attached.error : error;
     }
-    // 成否にかかわらず渡されたブランチを消す。先の失敗があれば、そちらを返す
-    try {
-        await client.deleteBranch(owner, repository, parameters.branch);
-    }
-    catch (error) {
-        failure ??= { error };
-    }
-    if (failure !== undefined)
-        throw failure.error;
-    return { pr: parameters.pr, files: [...files], deleted_branches: [...stale, parameters.branch] };
 }
 // markdown-render
 const RENDER_EXTENSION = '.md';
@@ -43322,15 +43453,15 @@ async function renderMarkdownBranch(parameters, context) {
 operation の一覧。鍵はワークフローの choice と同じ順にする
 */
 const OPERATIONS = {
-    'link-branch': operation(LINK_BRANCH_PARAMS, linkBranch),
-    'stack-register': operation(STACK_REGISTER_PARAMS, registerStack),
-    'project-fields': operation(PROJECT_FIELDS_PARAMS, changeProjectFields),
-    'project-view': operation(PROJECT_VIEW_PARAMS, createProjectView),
-    'project-link': operation(PROJECT_LINK_PARAMS, linkProject),
-    'repo-settings': operation(NO_PARAMS, readRepositorySettings),
+    'link-branch': operation(LINK_BRANCH_PARAMS, afterRemainingCheck(linkBranch)),
+    'stack-register': operation(STACK_REGISTER_PARAMS, afterRemainingCheck(registerStack)),
+    'project-fields': operation(PROJECT_FIELDS_PARAMS, afterRemainingCheck(changeProjectFields)),
+    'project-view': operation(PROJECT_VIEW_PARAMS, afterRemainingCheck(createProjectView)),
+    'project-link': operation(PROJECT_LINK_PARAMS, afterRemainingCheck(linkProject)),
+    'repo-settings': operation(NO_PARAMS, afterRemainingCheck(readRepositorySettings)),
     'workflow-doctor': operation(NO_PARAMS, readWorkflowSetup),
     'pr-attach': operation(PR_ATTACH_PARAMS, attachToPullRequest),
-    'markdown-render': operation(MARKDOWN_RENDER_PARAMS, renderMarkdownBranch),
+    'markdown-render': operation(MARKDOWN_RENDER_PARAMS, afterRemainingCheck(renderMarkdownBranch)),
 };
 function isOperationName(name) {
     return Object.hasOwn(OPERATIONS, name);
@@ -43375,7 +43506,7 @@ async function perform(input, io) {
         return { ok: false, error: invalidInput('GITHUB_REPOSITORY is not owner/repo') };
     const output = createOutput(false, io);
     const mutationInterval = new MutationInterval();
-    const client = createGitHubClient(output, serverHost(), { mutationInterval });
+    const client = createGitHubClient(output, serverHost(), { mutationInterval, stopsAtRateLimit: true });
     const context = {
         client,
         mutationInterval,

@@ -20,6 +20,7 @@ import { createIssue, putOnBoard } from '@pecot/workflow-core/commands-shared/is
 import { createOutput, settle } from '@pecot/workflow-core/commands-shared/output.js'
 import type { Operation, Output } from '@pecot/workflow-core/commands-shared/output.js'
 import { apiErrorDetail, isBodyUnchanged, todayUtc, warnExtraTrackers } from '@pecot/workflow-core/commands-shared/tracker-shared.js'
+import { requireRemainingRequests } from '../infra/rate-limit.js'
 import { loadTarget } from './tracker-sync.js'
 import type { SyncApplyContext, SyncStages, TrackerSyncInput } from './tracker-sync.js'
 
@@ -135,7 +136,8 @@ tracker-sync の source security の本体。Tracker の open security alerts �
 export async function runSecuritySync(input: Readonly<TrackerSyncInput>, io: CommandIo): Promise<0> {
   const out = createOutput(input.dry_run, io)
   const { config, owner, repository } = loadTarget(out, input.project)
-  const client = await makeClient(out, config, { mutationInterval: new MutationInterval() })
+  const client = await makeClient(out, config, { mutationInterval: new MutationInterval(), stopsAtRateLimit: true })
+  await requireRemainingRequests(client)
 
   const sources: AlertSources = { scan: createScanAlertSource(client), dependabot: createDependabotSource(client) }
   const { alerts, failed, disabled } = await fetchOpenAlerts(out, sources, config.host, owner, repository)
