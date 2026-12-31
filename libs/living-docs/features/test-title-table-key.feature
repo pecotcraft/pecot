@@ -4,19 +4,15 @@ Feature: test-title/table-key
   Rule: `test-title/table-key` は、表の行ごとに繰り返すテストの題に、vitest が行の値に置き換えないキーがあると報告する
 
     @component
-    Scenario: キーの直後に空白がある題は、報告しない
-      Given 規則 `test-title/table-key` を有効にしている
-      When 開発者が、次のテストのファイルを ESLint で検査する
-        """
-        it.for(rows)('$name を渡すと、$expected を返す', () => {})
-        """
-      Then 何も報告しない
+    Scenario: 題「$name を渡すと、$expected を返す」のようにキーの直後に空白を記述すると、何も報告しない
+      Given 規則 `test-title/table-key` が有効になっている
+      And 表の行ごとに繰り返すテストの題が、「$name を渡すと、$expected を返す」になっている
+      When 開発者が、テストのファイルを ESLint で検査する
+      Then 何も報告されない
 
     @component
-    Scenario: キーの直後にひらがなを記述した題は、そのキーを報告する
-      Given 規則 `test-title/table-key` を有効にしている
-      When 開発者が、次のテストのファイルを ESLint で検査する
-        """
-        it.for(rows)('$nameだと、止まる', () => {})
-        """
-      Then 「題の $'nameだと' がキーとして読めない」を含む報告が 1 件ある
+    Scenario: 題「$nameだと、止まる」のようにキーの直後にひらがなを記述すると、「$nameだと」を報告する
+      Given 規則 `test-title/table-key` が有効になっている
+      And 表の行ごとに繰り返すテストの題が、「$nameだと、止まる」になっている
+      When 開発者が、テストのファイルを ESLint で検査する
+      Then 行の値に置き換えられないキーが「$nameだと」であることだけが報告される

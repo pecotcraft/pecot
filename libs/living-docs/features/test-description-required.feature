@@ -4,37 +4,29 @@ Feature: test-description/required
   Rule: `test-description/required` は、テストが本体の先頭で `explains` に説明の文を渡していないと報告する
 
     @component
-    Scenario: 本体の先頭で説明の文を渡すテストは、報告しない
-      Given 規則 `test-description/required` を有効にしている
-      When 開発者が、次のテストのファイルを ESLint で検査する
-        """
-        it('t', async () => { await explains('合計を確認する'); run() })
-        """
-      Then 何も報告しない
+    Scenario: テストの本体の先頭に説明の文「合計を確認する」があると、何も報告しない
+      Given 規則 `test-description/required` が有効になっている
+      And テストの本体の先頭に、説明の文「合計を確認する」がある
+      When 開発者が、テストのファイルを ESLint で検査する
+      Then 何も報告されない
 
     @component
-    Scenario: 説明の無いテストを報告する
-      Given 規則 `test-description/required` を有効にしている
-      When 開発者が、次のテストのファイルを ESLint で検査する
-        """
-        it('t', () => { run() })
-        """
-      Then 「テストの本体の先頭で await explains('…') を呼んでいない」を含む報告が 1 件ある
+    Scenario: テストに説明の文が無いと、説明の文が無いことを報告する
+      Given 規則 `test-description/required` が有効になっている
+      And テストに、説明の文が無い
+      When 開発者が、テストのファイルを ESLint で検査する
+      Then 説明の文が無いことだけが報告される
 
     @component
-    Scenario: ほかの処理の後で説明を渡すテストを報告する
-      Given 規則 `test-description/required` を有効にしている
-      When 開発者が、次のテストのファイルを ESLint で検査する
-        """
-        it('t', async () => { run(); await explains('合計を確認する') })
-        """
-      Then 「explains を、本体の先頭の verifies・explains の並びの外で呼んでいる」を含む報告がある
+    Scenario: 説明の文がほかの処理の後にあると、説明の文の位置が本体の先頭でないことを報告する
+      Given 規則 `test-description/required` が有効になっている
+      And テストの本体で、説明の文が、ほかの処理の後にある
+      When 開発者が、テストのファイルを ESLint で検査する
+      Then 説明の文の位置が本体の先頭でないことが報告される
 
     @component
-    Scenario: 説明を変数で渡すテストを報告する
-      Given 規則 `test-description/required` を有効にしている
-      When 開発者が、次のテストのファイルを ESLint で検査する
-        """
-        it('t', async () => { await explains(text) })
-        """
-      Then 「explains に、空でない文字列かテンプレートリテラルを渡していない」を含む報告が 1 件ある
+    Scenario: 説明の文を変数で指定すると、説明の文が文字列で記載されていないことを報告する
+      Given 規則 `test-description/required` が有効になっている
+      And テストの本体の先頭で、説明の文が変数で指定されている
+      When 開発者が、テストのファイルを ESLint で検査する
+      Then 説明の文が文字列で記載されていないことだけが報告される
