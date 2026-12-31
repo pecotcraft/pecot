@@ -196,3 +196,42 @@ Feature: release.yml
         dry-run=false
         """
       Then リリースの commit の後、w-pr の @eval の記録は、後から実行した記録の 1 つだけになる
+
+  @req-release-yml-006
+  Rule: release.yml は、本番の実行の間、もし main のシステム統合テストの最新の結果が失敗なら、リリースを開始せずに失敗として終了する
+
+    @system-integration
+    Scenario: システム統合テストの最新の実行が失敗していると、タグと Release を作成せずに失敗する
+      Given main の先頭の commit で、システム統合テストの最新の実行が失敗している
+      When 開発者が、`sha` に main の先頭の commit の完全な SHA を指定して、`release.yml` を本番で実行する
+        """
+        {"dry-run": false, "sha": "$BASE"}
+        """
+      Then `release.yml` の実行が失敗する
+      And タグと Release が作成されない
+      And 失敗したシステム統合テストの実行の URL が表示される
+
+    @system-integration @github
+    Scenario: GitHub のリポジトリに失敗した実行があると、GitHub の実行の URL を表示して失敗する
+      Given GitHub のリポジトリの main で、システム統合テストのワークフローの最新の実行が失敗している
+      When `release.yml` が、システム統合テストの結果を確認する
+        """
+        libs/ci/bin/check-main-system-integration.sh $SHA
+        """
+      Then 失敗した実行の URL が表示される
+      And 終了コード 1 で終了する
+
+  @req-release-yml-007
+  Rule: release.yml は、本番の実行の間、もし対象の commit のシステム統合テストが終了していないなら、リリースを開始せずに失敗として終了する
+
+    @system-integration
+    Scenario: 対象の commit のシステム統合テストが実行中だと、終了していないことを表示して失敗する
+      Given main の先頭の commit のシステム統合テストが実行中になっている
+      And 1 つ前の commit のシステム統合テストが成功している
+      When 開発者が、`sha` に main の先頭の commit の完全な SHA を指定して、`release.yml` を本番で実行する
+        """
+        {"dry-run": false, "sha": "$BASE"}
+        """
+      Then `release.yml` の実行が失敗する
+      And タグと Release が作成されない
+      And 対象の commit のシステム統合テストが終了していないことが表示される

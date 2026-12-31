@@ -44,7 +44,7 @@ Given('テスト環境に、実行中の実行のリポジトリがある', func
   addRepository(this, RUNNING, '200', { status: 'in_progress' })
 })
 
-When(literal('`ci.yml` が、テスト環境につなぐテストスイートの job を開始する'), function (this: CiWorld, command: string) {
+When(literal('`system-integration.yml` が、テスト環境につなぐテストスイートの job を開始する'), function (this: CiWorld, command: string) {
   const directory = installGh(this, scene(this))
   writeFile(path.join(directory, 'calls.log'), '')
   runScript(this, command, REPOSITORY, { PECOT_RUN_TOKEN: 'run-token' })

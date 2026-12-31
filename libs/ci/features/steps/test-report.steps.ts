@@ -1,6 +1,6 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- パスは一時ディレクトリ */
 import assert from 'node:assert/strict'
-import { existsSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { Given, Then, When } from '@cucumber/cucumber'
@@ -29,6 +29,9 @@ function previousReport(world: CiWorld, lanes: Readonly<Record<string, unknown>>
   const directory = installGh(world, Object.fromEntries([
     [`${report}?head_sha=${head}&status=success&per_page=100`, { workflow_runs: [] }],
     [`${report}?head_sha=${previous}&status=success&per_page=100`, { workflow_runs: [run] }],
+    [`${report}?event=workflow_run&status=success&per_page=100`, { workflow_runs: [] }],
+    [`repos/${REPO}/actions/runs?event=push&head_sha=${head}&per_page=100`, { workflow_runs: [] }],
+    [`repos/${REPO}/actions/runs?event=push&head_sha=${previous}&per_page=100`, { workflow_runs: [] }],
     [`repos/${REPO}/actions/runs?event=merge_group&head_sha=${head}&per_page=100`, { workflow_runs: [] }],
     [`repos/${REPO}/actions/runs/${String(PREVIOUS_RUN)}/artifacts?per_page=100&page=1`, { artifacts: [{ name: 'lane-latest' }, { name: 'lane-latest-index' }] }],
   ]))
@@ -61,7 +64,7 @@ Given(literal('前の開発版のテストレポートに、`pecot-tools:test-mc
   previousReport(this, {})
 })
 
-When(literal('`test-report.yml` が、main への push で開発版のテストレポートの材料を決定する'), function (this: CiWorld, command: string) {
+When(literal('`test-report.yml` が、main のシステム統合テストの実行の完了後に、開発版のテストレポートの材料を決定する'), function (this: CiWorld, command: string) {
   runScript(this, command, root(this), { RUNNER_TEMP: this.subdirectory('runner') })
 })
 
@@ -77,6 +80,76 @@ Then(literal('`pecot-tools:test-mcp` は、実行するテストスイートに�
 Then(literal('`pecot-tools:test-mcp` が、実行するテストスイートに含まれる'), function (this: CiWorld) {
   const job = { lane: LANE, slug: 'pecot-tools-test-mcp', results: RESULTS, commit: this.value('HEAD') }
   assert.deepEqual(output(this)['matrix'], [job])
+})
+
+// --- PR と main で分けて実行した結果 ---
+
+const SPLIT_LANE = 'ci:test-features'
+const SPLIT_RESULTS = 'libs/ci/test-results/test-features/allure-results'
+const PR_RUN = 10
+const QUEUE_RUN = 11
+const MAIN_RUN = 12
+const SPLIT_SCENARIOS = { システムテストのシナリオ: 'system', システム統合テストのシナリオ: 'system-integration' }
+
+function artifactsOf(run: number): string {
+  return `repos/${REPO}/actions/runs/${String(run)}/artifacts?per_page=100&page=1`
+}
+
+function writeSplitResult(world: CiWorld, run: number, name: keyof typeof SPLIT_SCENARIOS): void {
+  const directory = path.join(world.directory, 'gh/artifacts', String(run), 'allure-results-ci-test-features', SPLIT_RESULTS)
+  // eslint-disable-next-line security/detect-object-injection -- 上の定数の名前
+  writeFile(path.join(directory, `${String(run)}-result.json`), JSON.stringify({ fullName: `@pecot/ci:features/sample.feature#${name}`, name, status: 'passed', labels: [{ name: 'layer', value: SPLIT_SCENARIOS[name] }] }))
+}
+
+Given(literal('PR の CI が、`ci:test-features` のシステムテストのシナリオを実行している'), function (this: CiWorld) {
+  const directory = root(this)
+  git(this.directory, ['init', '-q', '-b', 'main', directory])
+  writeExecutable(path.join(directory, 'libs/ci/bin/list-test-lanes.sh'), '#!/bin/sh\necho \'lanes=[]\'\n')
+  writeFile(path.join(directory, 'libs/ci/project.json'), JSON.stringify({ name: 'ci', targets: { 'test-features': { options: { command: 'cucumber-js --config features/cucumber.mjs' } } } }))
+  writeFile(path.join(directory, 'libs/ci/features/sample.feature'), ['Feature: 試しの機能', ...Object.entries(SPLIT_SCENARIOS).flatMap(([name, level]) => [`  @${level}`, `  Scenario: ${name}`, '    Given 前提がある']), ''].join('\n'))
+  git(directory, ['add', '-A'])
+  this.values.set('HEAD', commitFile(directory, LANES, JSON.stringify([{ project: 'ci', target: 'test-features', plugin: 'repo', results: SPLIT_RESULTS }]), 'head'))
+  this.values.set('ROOT', directory)
+})
+
+Given(literal('main の実行が、`ci:test-features` のシステム統合テストのシナリオを実行している'), function (this: CiWorld) {
+  const head = this.value('HEAD')
+  const pullHead = 'e'.repeat(40)
+  const own = { head_repository: { full_name: REPO } }
+  const queue = { ...own, id: QUEUE_RUN, path: '.github/workflows/ci.yml', event: 'merge_group', status: 'completed', conclusion: 'success', head_sha: head }
+  const main = { ...own, id: MAIN_RUN, path: '.github/workflows/system-integration.yml', event: 'push', status: 'completed', conclusion: 'success', head_sha: head }
+  const report = `repos/${REPO}/actions/workflows/test-report.yml/runs`
+  const results = { artifacts: [{ name: 'allure-results-ci-test-features' }] }
+  const directory = installGh(this, {
+    [`${report}?head_sha=${head}&status=success&per_page=100`]: { workflow_runs: [] },
+    [`${report}?event=workflow_run&status=success&per_page=100`]: { workflow_runs: [] },
+    [`repos/${REPO}/actions/runs?event=push&head_sha=${head}&per_page=100`]: { workflow_runs: [main] },
+    [`repos/${REPO}/actions/runs?event=merge_group&head_sha=${head}&per_page=100`]: { workflow_runs: [queue] },
+    [`repos/${REPO}/actions/runs/${String(QUEUE_RUN)}/jobs?filter=latest&per_page=100`]: { jobs: [{ name: 'ci-result', conclusion: 'success' }] },
+    [`repos/${REPO}/actions/runs/${String(PR_RUN)}`]: { ...own, id: PR_RUN, path: '.github/workflows/ci.yml', event: 'pull_request', head_sha: pullHead, head_branch: 'feature' },
+    [`repos/${REPO}/pulls/1`]: { base: { repo: { full_name: REPO } }, head: { repo: { full_name: REPO }, sha: pullHead, ref: 'feature' } },
+    [artifactsOf(QUEUE_RUN)]: { artifacts: [{ name: 'lane-sources' }] },
+    [artifactsOf(PR_RUN)]: results,
+    [artifactsOf(MAIN_RUN)]: results,
+  })
+  writeFile(path.join(directory, 'artifacts', String(QUEUE_RUN), 'lane-sources/lane-sources.json'), JSON.stringify({ commit: head, pr: 1, pr_head: pullHead, pr_run: PR_RUN, merge_group: [], pull_request: [SPLIT_LANE] }))
+  writeSplitResult(this, PR_RUN, 'システムテストのシナリオ')
+  writeSplitResult(this, MAIN_RUN, 'システム統合テストのシナリオ')
+})
+
+When(literal('`test-report.yml` が、main の実行が完了した後に、開発版のテストレポートの材料を収集する'), function (this: CiWorld, command: string) {
+  const environment = { RUNNER_TEMP: this.subdirectory('runner') }
+  runScript(this, command, root(this), environment)
+  const sources = path.join(this.directory, 'report-sources.json')
+  writeFile(sources, JSON.stringify(output(this)['sources']))
+  runScript(this, `python3 libs/ci/src/test_report/dev_sources.py fetch --sources ${sources} --repo ${REPO} --root ${root(this)}`, root(this), environment)
+})
+
+Then(literal('`ci:test-features` の結果に、システムテストのシナリオとシステム統合テストのシナリオの両方が含まれる'), function (this: CiWorld) {
+  assert.equal(this.last.status, 0, this.last.stderr)
+  const results = path.join(root(this), SPLIT_RESULTS)
+  const names = readdirSync(results).map(file => record(JSON.parse(readFileSync(path.join(results, file), 'utf8')))['name'])
+  assert.deepEqual(new Set(names), new Set(Object.keys(SPLIT_SCENARIOS)))
 })
 
 // --- generate.py ---

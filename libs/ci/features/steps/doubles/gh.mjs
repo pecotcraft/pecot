@@ -68,9 +68,11 @@ function api({ positional, options }) {
   return respond(responses.get(route), options)
 }
 
-function download({ options }) {
+function download({ positional, options }) {
   const name = options.get('name')?.[0] ?? ''
-  const source = path.join(root, 'artifacts', name)
+  // 実行ごとに中身が異なる artifact は、artifacts/<実行の ID>/<名前> に置く
+  const ofRun = path.join(root, 'artifacts', positional[0] ?? '', name)
+  const source = existsSync(ofRun) ? ofRun : path.join(root, 'artifacts', name)
   if (!existsSync(source)) {
     process.stderr.write(`no artifact matches: ${name}\n`)
     return 1
