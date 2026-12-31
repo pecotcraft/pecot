@@ -17,7 +17,7 @@ const TEXT_RULES = 'libs/text-rules'
 const VENDOR = 'plugins/pecot-visual/vendor'
 const ASSETS = 'plugins/pecot-visual/assets/slidev'
 const PLUGIN_SCHEMA = path.join(ASSETS, 'scripts/eslint/validate-references/lib/schema.json')
-const BUILT_SCHEMA = path.join(ASSETS, 'scripts/eslint/validate-references/dist/lib/schema.json')
+const PLUGIN_DISTRIBUTION = path.join(ASSETS, 'scripts/eslint/validate-references/dist')
 const TEXT_RULES_STAMP = path.join(TEXT_RULES, 'dist/source-hash')
 const ESLINT_RESULT = 'ESLint の違反は 0 件です'
 const DESIGN_LINT_RESULT = 'DESIGN.md の違反は 0 件です'
@@ -55,7 +55,14 @@ function createRepository(root: string): void {
   symlinkSync('../../../libs/text-rules', path.join(root, VENDOR, 'text-rules'))
 
   write(root, path.join(TEXT_RULES, 'bin/tsc.mjs'), 'import { mkdirSync } from \'node:fs\'\nmkdirSync(\'dist\')\n')
-  write(root, path.join(ASSETS, 'scripts/tsc.mjs'), '')
+  // ビルドの設定で起動されたときだけ、コンパイルの結果を作成する
+  write(root, path.join(ASSETS, 'scripts/tsc.mjs'), [
+    'import { mkdirSync, writeFileSync } from \'node:fs\'',
+    'if (process.argv.slice(2).join(\' \') !== \'-b tsconfig.build.json\') process.exit(1)',
+    'mkdirSync(\'scripts/eslint/validate-references/dist\', { recursive: true })',
+    'writeFileSync(\'scripts/eslint/validate-references/dist/index.js\', \'\')',
+    '',
+  ].join('\n'))
   write(root, path.join(ASSETS, 'scripts/design-lint/lint-design.mjs'), `console.log('${DESIGN_LINT_RESULT}')\n`)
   // text-rules のビルドより先に起動されたら失敗する
   write(root, path.join(ASSETS, 'node_modules/.bin/eslint'), `#!/bin/sh\ntest -f ../../vendor/text-rules/dist/source-hash || exit 1\necho '${ESLINT_RESULT}'\n`, 0o755)
@@ -105,7 +112,8 @@ Then('text-rules のビルドの結果が作成される', function (this: Asser
 
 Then('ESLint plugin のビルドの結果が作成される', function (this: AssertWorld) {
   const state = stateOf(this)
-  assert.ok(existsSync(path.join(state.root, BUILT_SCHEMA)), state.output)
+  const missing = ['index.js', 'lib/schema.json'].filter(file => !existsSync(path.join(state.root, PLUGIN_DISTRIBUTION, file)))
+  assert.deepEqual(missing, [], state.output)
 })
 
 Then('ビルドが正常に終了する', function (this: AssertWorld) {
