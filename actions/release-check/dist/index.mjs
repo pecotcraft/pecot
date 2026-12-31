@@ -7328,7 +7328,6 @@ const ProjectFieldsSchema = model('ProjectFields', {
 const ProjectSchema = model('Project', {
     number: laxInteger,
     id: string(),
-    board_url: optionalString,
     fields: ProjectFieldsSchema,
 }).readonly();
 const RepositorySchema = model('Repository', {
@@ -9151,7 +9150,7 @@ object(GLOBAL_SHAPE);
 const PROJECT_ACTIVATE_PATH = ['project', 'activate'];
 const PROJECT_ACTIVATE_HINT = {
     name: 'project_activate',
-    inputs: ['project', 'owner', 'owner_type', 'host', 'reads', 'repo', 'directory'],
+    inputs: ['project', 'owner', 'host', 'reads', 'repo', 'directory'],
 };
 registerHintCommands([PROJECT_ACTIVATE_HINT]);
 

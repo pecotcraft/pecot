@@ -20,7 +20,7 @@ import {
   loadConfig,
   loadNamedConfig,
   projectsDirectory,
-  removeConfig,
+  renameConfig,
   saveConfig,
   setActiveConfig,
 } from '../config-store.js'
@@ -168,7 +168,7 @@ describe('saveConfig', () => {
   })
 
   it('値を持たない項目は、保存したファイルに含めない', async () => {
-    await explains('`saveConfig` のテストです。値を設定していない `priority` や `board_url` が、保存したファイルに含まれないことを確認します。')
+    await explains('`saveConfig` のテストです。値を設定していない `status` や `aggregation_repo` が、保存したファイルに含まれないことを確認します。')
     const { projects } = givenStepSync('プロジェクトの設定ディレクトリがある', () => useProject())
     const file = path.join(projects, 'output.json')
     whenStepSync('設定を保存する', () => {
@@ -176,8 +176,8 @@ describe('saveConfig', () => {
     })
     const text = whenStepSync('保存したファイルを読む', () => readFileSync(file, 'utf8'))
     thenStepSync('値の無い項目を含まない', () => {
-      expect(text).not.toContain('priority')
-      expect(text).not.toContain('board_url')
+      expect(text).not.toContain('status')
+      expect(text).not.toContain('aggregation_repo')
     })
   })
 })
@@ -339,34 +339,50 @@ function writeProject(projects: string, name: string, repositories: readonly str
 const TARGET = { owner: 'acme', repository: 'app' }
 
 describe('listProjectConfigEntries', () => {
-  it('設定ファイルの名前とボードの情報を名前順に返し、読み込めないファイルは対象から外す', async () => {
-    await explains('プロジェクト設定の一覧を返す `listProjectConfigEntries` のテストです。複数の設定ファイルが存在する場合に、ファイル名の順に `fileName` や `host` などを返し、不正なファイルを除外することを確認します。')
+  it('設定ファイルの名前とボードの情報を名前順に返す', async () => {
+    await explains('プロジェクト設定の一覧を返す `listProjectConfigEntries` のテストです。複数の設定ファイルが存在する場合に、ファイル名の順に `fileName` や `host` などを返すことを確認します。')
     const { projects } = givenStepSync('プロジェクトの設定ディレクトリがある', () => useProject())
-    givenStepSync('設定ファイルと不正なファイルがある', () => {
+    givenStepSync('設定ファイルが 2 つある', () => {
       writeProject(projects, 'b', ['acme/app'])
       writeProject(projects, 'a', ['acme/app'])
-      writeFileSync(path.join(projects, 'broken.json'), '{}')
     })
     const entries = whenStepSync('設定の一覧を求める', () => listProjectConfigEntries())
-    thenStepSync('名前の順に、不正なファイルを除いた一覧を返す', () => {
+    thenStepSync('名前の順に一覧を返す', () => {
       expect(entries).toEqual([
         { fileName: 'a.json', host: 'ghes.example.com', owner: 'test-owner', number: 1 },
         { fileName: 'b.json', host: 'ghes.example.com', owner: 'test-owner', number: 1 },
       ])
     })
   })
+
+  it('読み込めない設定ファイルがあると、そのファイルの名前を添えて止める', async () => {
+    await explains('`listProjectConfigEntries` のテストです。必須の項目を持たない設定ファイルがある場合に、一覧から除外せず、ファイル名を含む `ConfigError` で止まることを確認します。')
+    const { projects } = givenStepSync('プロジェクトの設定ディレクトリがある', () => useProject())
+    givenStepSync('正しい設定ファイルと、必須の項目を持たない設定ファイルがある', () => {
+      writeProject(projects, 'a', ['acme/app'])
+      writeFileSync(path.join(projects, 'broken.json'), '{}')
+    })
+    const outcome = whenStepSync('設定の一覧を求める', () => outcomeOf(() => listProjectConfigEntries()))
+    thenStepSync('ファイルの名前を含む ConfigError で止まる', () => {
+      expect(() => replay(outcome)).toThrow(ConfigError)
+      expect(() => replay(outcome)).toThrow('broken.json')
+    })
+  })
 })
 
-describe('removeConfig', () => {
-  it('指定した設定ファイルを削除する', async () => {
-    await explains('設定ファイルを削除する `removeConfig` のテストです。指定したファイルが削除され、存在しなくなることを確認します。')
+describe('renameConfig', () => {
+  it('設定ファイルの名前を、内容を変えずに変更する', async () => {
+    await explains('設定ファイルの名前を変更する `renameConfig` のテストです。変更の前の名前のファイルが存在しなくなり、変更の後の名前のファイルが同じ内容を持つことを確認します。')
     const { projects } = givenStepSync('プロジェクトの設定ディレクトリがある', () => useProject())
-    const file = givenStepSync('設定ファイルがある', () => writeProject(projects, 'board', ['acme/app']))
-    whenStepSync('設定ファイルを削除する', () => {
-      removeConfig(file)
+    const from = givenStepSync('設定ファイルがある', () => writeProject(projects, 'board', ['acme/app']))
+    const text = givenStepSync('設定ファイルの内容を控えている', () => readFileSync(from, 'utf8'))
+    const to = path.join(projects, 'renamed.json')
+    whenStepSync('設定ファイルの名前を変更する', () => {
+      renameConfig(from, to)
     })
-    thenStepSync('ファイルが存在しなくなる', () => {
-      expect(existsSync(file)).toBe(false)
+    thenStepSync('新しい名前のファイルだけがあり、内容は同じになっている', () => {
+      expect(existsSync(from)).toBe(false)
+      expect(readFileSync(to, 'utf8')).toBe(text)
     })
   })
 })

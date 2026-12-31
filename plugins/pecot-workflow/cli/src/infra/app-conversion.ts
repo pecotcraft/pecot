@@ -1,6 +1,6 @@
 // GitHub の App の manifest の一時コードを、作成した App の情報と秘密鍵に交換する。
 // 秘密鍵は戻り値のメモリの値だけで扱い、例外の文と応答の本文の写しに入れない
-import { tryParseJsonText } from '@pecot/workflow-core/domain/json.js'
+import { jsonField, tryParseJsonText } from '@pecot/workflow-core/domain/json.js'
 import type { GitHubClient } from '@pecot/workflow-core/infra/github/index.js'
 import { GitHubAPIError } from '@pecot/workflow-core/infra/github/errors.js'
 import { asObject, requireString } from '@pecot/workflow-core/infra/github/payload.js'
@@ -13,6 +13,10 @@ export interface ConvertedApp {
   readonly slug: string
   readonly htmlUrl: string
   readonly clientId: string
+  /**
+  App の owner のアカウントの名前
+  */
+  readonly owner: string
   readonly pem: string
 }
 
@@ -31,6 +35,7 @@ export async function convertManifestCode(client: Readonly<GitHubClient>, code: 
     slug: requireString(body['slug'], 'slug'),
     htmlUrl: requireString(body['html_url'], 'html_url'),
     clientId: requireString(body['client_id'], 'client_id'),
+    owner: requireString(jsonField(body['owner'], 'login'), 'owner.login'),
     pem: requireString(body['pem'], 'pem'),
   }
 }

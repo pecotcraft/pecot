@@ -57,7 +57,6 @@ const ProjectFieldsSchema = model('ProjectFields', {
 const ProjectSchema = model('Project', {
   number: laxInteger,
   id: z.string(),
-  board_url: optionalString,
   fields: ProjectFieldsSchema,
 }).readonly()
 

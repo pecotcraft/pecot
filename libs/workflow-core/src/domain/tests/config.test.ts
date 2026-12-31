@@ -16,7 +16,6 @@ function sampleConfigData(): Record<string, JsonValue> {
     project: {
       number: 1,
       id: 'PVT_test123',
-      board_url: 'https://ghes.example.com/users/test-owner/projects/1',
       fields: {
         workflow: {
           id: 'FIELD_workflow',
@@ -77,17 +76,16 @@ describe('parseProjectConfig（モデルの値）', () => {
   })
 
   it('workflow だけのフィールド定義も、設定として読み取る', async () => {
-    await explains('`workflow` のフィールドだけを持つ辞書のテストです。ほかのフィールドと `board_url` は `undefined`、リポジトリは空の配列として読み取ることを確認します。')
+    await explains('`workflow` のフィールドだけを持つ辞書のテストです。ほかのフィールドは `undefined`、リポジトリは空の配列として読み取ることを確認します。')
     const data = givenStepSync('workflow のフィールドだけを持つ辞書がある', () => ({
       host: 'github.com',
       owner: 'test',
       project: { number: 1, id: 'PVT', fields: { workflow: { id: 'WF', options: {} } } },
     }))
     const config = whenStepSync('辞書から設定を読み取る', () => parseProjectConfig(data))
-    thenStepSync('workflow だけを持ち、ほかのフィールドと board_url は存在せず、リポジトリは空になる', () => {
+    thenStepSync('workflow だけを持ち、ほかのフィールドは存在せず、リポジトリは空になる', () => {
       expect(config.project.fields.workflow).toEqual({ id: 'WF', options: {} })
       expect(config.project.fields.status).toBeUndefined()
-      expect(config.project.board_url).toBeUndefined()
       expect(config.repositories).toEqual([])
     })
   })
