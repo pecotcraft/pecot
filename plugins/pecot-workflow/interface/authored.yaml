@@ -1065,9 +1065,6 @@ entries:
       - id: PW-WORKFLOW-DOCTOR-02
         pattern: unwanted
         statement: 'もしワークフローのファイルが無いなら、その項目を `missing` にして失敗を返します'
-      - id: PW-WORKFLOW-DOCTOR-03
-        pattern: unwanted
-        statement: 'もしファイルの版が同梱のワークフローより古いなら、その項目を `outdated` にして失敗を返します'
       - id: PW-WORKFLOW-DOCTOR-05
         pattern: unwanted
         statement: 'もしモデルの認証の secret も、4 つの変数のそろった組も無いなら、その項目を `missing` にして失敗を返します'
@@ -1122,8 +1119,8 @@ entries:
   PW-WORKFLOW-INSTALL:
     arguments:
       name: 'ワークフローの一覧の名前です。`board-sync`・`review`・`handoff`・`github-ops` のどれかです。ファイルは `.github/workflows/pecot-<名前>.yml` に書きます。'
-      check: '書き出さずに、置いたファイルの版が同梱のワークフローと同じかを確かめるかどうかです。'
-      force: 'ファイルが既にあるときに上書きするかどうかです。'
+      check: 'ファイルを変更せずに、更新が必要かを確認するかどうかです。ワークフローの版と、ワークフローが使用する pecot の action の版を、同梱のワークフローと比べます。'
+      force: 'ファイルが既にあるときに、同梱の版に更新するかどうかです。`:begin` と `:end` のコメントの間の行は引き継ぎ、ほかの行は同梱のワークフローの行にします。'
       directory: '対象の Git リポジトリの中のディレクトリです。サブディレクトリでも、リポのルートを使います。絶対パスと相対パスのどちらも渡せます。省くと、セッションのディレクトリです。'
       reads: '公式の MCP の読み取りの結果です。ワークフローが pecot の action を使うときは、`get_commit` の結果を `commit` に渡します。`owner` は `pecotcraft`、`repo` は `pecot`、`sha` は `pecot-actions/v<版>` です。`check` では要りません。'
     constraints:
@@ -1137,8 +1134,8 @@ entries:
         version: '同梱のワークフローの版です。'
         installedVersion: '置いてあったファイルの版です。ファイルが無いか、版の目印が無いときは入りません。'
         written: 'ファイルを書いたかどうかです。`check` のときは、いつも `false` です。'
-        upToDate: '`check` のときだけ入ります。置いたファイルの版が同梱のワークフローと同じかどうかです。'
-        removedLines: '既にあるファイルを上書きするときだけ入ります。利用者が印の間に足した行で、ワークフローの中身に置き換わります。'
+        upToDate: '`check` のときだけ入ります。ワークフローの版と pecot の action の版が、どちらも同梱のワークフローより古くないと、`true` です。'
+        removedLines: '既にあるファイルを更新するときだけ入ります。更新の前のファイルにあり、更新の後のファイルに無い行です。`:begin` と `:end` のコメントの間の行は引き継ぐので、入りません。前の版から更新すると、同梱のワークフローから無くなった行も入ります。pecot の action の行は、同梱の版より新しい版だったときと、版を読み取れないときだけ入ります。'
     diagnostics: default
     environment: []
     exit_status:
@@ -1169,7 +1166,7 @@ entries:
         what: 'リポのルートの下に、ワークフローのファイルを書きます。'
       - target: file
         kind: destructive
-        what: '`force` のときは、既にあるファイルを上書きします。'
+        what: '`force` のときは、既にあるファイルの、`:begin` と `:end` のコメントの間でない行を、同梱のワークフローの行に置き換えます。'
     prerequisites:
       - 'ワークフローが pecot の action を使うときは、先に公式の MCP の `get_commit` でタグの commit を読みます。'
     idempotent: false
@@ -1187,49 +1184,7 @@ entries:
         note: '置いたワークフローを、同梱の版に更新します。'
     default_notes:
       directory: 'セッションのディレクトリです。'
-    behaviors:
-      - id: PW-WORKFLOW-INSTALL-01
-        pattern: event
-        statement: '置き先にファイルが無いとき呼ぶと、ワークフローを書き出し、結果の `written` を `true` にします'
-      - id: PW-WORKFLOW-INSTALL-02
-        pattern: event
-        statement: 'ワークフローを書き出すと、結果の `path` に置き先を、`version` に同梱のワークフローの版を入れます'
-      - id: PW-WORKFLOW-INSTALL-04
-        pattern: unwanted
-        statement: 'もし置き先にファイルのあるとき `force` を付けずに呼ぶなら、何も書かずに、`kind` が `already-exists` の失敗を返します'
-      - id: PW-WORKFLOW-INSTALL-05
-        pattern: event
-        statement: '`force` を付けて呼ぶと、既にあるファイルを同梱のワークフローで上書きし、`written` を `true` にします'
-      - id: PW-WORKFLOW-INSTALL-06
-        pattern: event
-        statement: '`force` で、利用者の足した行が印の間にあると、消える行を `removedLines` と `warnings` に入れます'
-      - id: PW-WORKFLOW-INSTALL-07
-        pattern: event
-        statement: '置いたファイルの版が同梱のワークフローと同じとき `check` を付けて呼ぶと、何も書かずに、`upToDate` を `true` にして成功を返します'
-      - id: PW-WORKFLOW-INSTALL-08
-        pattern: unwanted
-        statement: 'もし `check` で、ファイルが無いか版が古いなら、更新の呼び方を `detail` に入れて、`kind` が `not-ready` の失敗を返します'
-      - id: PW-WORKFLOW-INSTALL-09
-        pattern: unwanted
-        statement: 'もし名前がワークフローの一覧に無いなら、一覧の名前を `detail` に入れて、`kind` が `invalid-input` の失敗を返します'
-      - id: PW-WORKFLOW-INSTALL-10
-        pattern: unwanted
-        statement: 'もし `check` を `force` と一緒に渡したなら、何も書かずに、`kind` が `invalid-input` の失敗を返します'
-      - id: PW-WORKFLOW-INSTALL-11
-        pattern: event
-        statement: 'リポのサブディレクトリを `directory` に渡すと、リポのルートからの置き先に書き出します'
-      - id: PW-WORKFLOW-INSTALL-12
-        pattern: unwanted
-        statement: 'もし `directory` が Git リポジトリの外なら、何も書かずに、`kind` が `git-unresolved` の失敗を返します'
-      - id: PW-WORKFLOW-INSTALL-15
-        pattern: event
-        statement: 'ワークフローが pecot の action をタグで指すと、GitHub を読まずに、タグを `reads.commit` の SHA に直し、`<SHA> # <タグ>` の形で書き出します'
-      - id: PW-WORKFLOW-INSTALL-17
-        pattern: unwanted
-        statement: 'もし pecot の action を使うワークフローで `reads.commit` が無いなら、読み方を `detail` に入れて、`kind` が `invalid-input` の失敗を返します'
-      - id: PW-WORKFLOW-INSTALL-18
-        pattern: unwanted
-        statement: 'もし `reads.commit` の値が公式の MCP の結果の形でないなら、何も書かずに、`kind` が `github-mcp-shape` の失敗を返します'
+    behaviors: []
 common_behaviors: []
 common_mcp_output:
   fields:

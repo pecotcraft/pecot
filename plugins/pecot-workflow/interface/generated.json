@@ -3142,7 +3142,7 @@
           "check": {
             "type": "boolean",
             "default": false,
-            "description": "Write nothing; check that the file in the repository has the version of the bundled template"
+            "description": "Write nothing; check that neither the file in the repository nor the pecot actions in it are older than the bundled template"
           },
           "directory": {
             "type": "string",
@@ -3151,7 +3151,7 @@
           "force": {
             "type": "boolean",
             "default": false,
-            "description": "Overwrite the file when it already exists"
+            "description": "Update the file when it already exists: keep the lines between its begin and end markers, and replace the rest with the bundled template"
           },
           "name": {
             "type": "string",
@@ -3194,11 +3194,11 @@
               "description": "Whether the file was written (false on check)"
             },
             "upToDate": {
-              "description": "With check: whether the file in the repository has the version of the bundled template",
+              "description": "With check: whether neither the file in the repository nor the pecot actions in it are older than the bundled template",
               "type": "boolean"
             },
             "removedLines": {
-              "description": "With force: lines you added between the begin and end markers, which the bundled template replaces",
+              "description": "With force: lines of the previous file that are not in the updated file, such as your changes outside the begin and end markers. Lines between the markers are kept. A line that pecot removed from the template since the previous version is listed too",
               "type": "array",
               "items": {
                 "type": "string"
