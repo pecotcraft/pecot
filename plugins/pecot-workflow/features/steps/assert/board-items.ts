@@ -1,27 +1,26 @@
 // ボードのカードと、着手の判定の Scenario の前提と確認
-/* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- World と DataTable は mutable */
-/* eslint-disable unicorn/no-null -- 結果の JSON の null と比べる */
+/* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- World は mutable */
 import assert from 'node:assert/strict'
 
-import { type DataTable, Given, Then, When, type World } from '@cucumber/cucumber'
+import { Given, Then, When, type World } from '@cucumber/cucumber'
 import { z } from 'zod'
 
 import { callTools, configFiles, projectDirectory, stateOf } from './common-tools-world.js'
+import { issueReadsOf, PREREQUISITE, WORK } from './issue-reads.js'
 
 interface Card {
   readonly number: number
-  readonly column: string
+  readonly column?: string
   readonly title?: string
-  readonly state?: 'open' | 'closed'
-  readonly isPullRequest?: boolean
   readonly lane?: string
-  readonly status?: string
-  readonly prerequisite?: number
+  readonly prerequisites?: readonly number[]
+  readonly page?: number
 }
 
 interface ClosingPullRequest {
   readonly number: number
   readonly state: 'OPEN' | 'MERGED'
+  readonly branch: string
 }
 
 interface Prerequisite {
@@ -32,9 +31,9 @@ interface Prerequisite {
 interface Board {
   readonly cards: Card[]
   readonly prerequisites: Map<number, Prerequisite>
-  statusOptions: readonly string[]
+  hasStatusField: boolean
   laneOptions: readonly string[]
-  hasNextPage: boolean
+  pages: number
 }
 
 const COLUMNS = ['Backlog', 'Pending', 'Ready', 'Active', 'In Review', 'Archived', 'Blocked']
@@ -48,7 +47,7 @@ const BOARDS = new WeakMap<World, Board>()
 function boardOf(world: World): Board {
   const found = BOARDS.get(world)
   if (found !== undefined) return found
-  const created: Board = { cards: [], prerequisites: new Map(), statusOptions: [], laneOptions: [], hasNextPage: false }
+  const created: Board = { cards: [], prerequisites: new Map(), hasStatusField: true, laneOptions: [], pages: 1 }
   BOARDS.set(world, created)
   return created
 }
@@ -65,24 +64,16 @@ function selectField(id: number, name: string, options: readonly string[]): Reco
   }
 }
 
-function fieldsRead(board: Board): unknown {
-  const fields = [selectField(101, 'pecot-status', COLUMNS)]
-  if (board.statusOptions.length > 0) fields.push(selectField(102, 'Status', board.statusOptions))
-  if (board.laneOptions.length > 0) fields.push(selectField(103, 'pecot-lane', board.laneOptions))
-  return { fields: { fields, pageInfo: { hasNextPage: false } } }
-}
-
 function titleOf(card: Card): string {
   return card.title ?? `Item ${String(card.number)}`
 }
 
 function itemOf(card: Card): unknown {
-  const values = { 'pecot-status': card.column, 'Status': card.status, 'pecot-lane': card.lane }
-  const isPullRequest = card.isPullRequest === true
+  const values = { 'pecot-status': card.column, 'pecot-lane': card.lane }
   return {
     id: 1000 + card.number,
-    content_type: isPullRequest ? 'PullRequest' : 'Issue',
-    content: { number: card.number, title: titleOf(card), state: card.state ?? 'open', html_url: `${SITE}/${isPullRequest ? 'pull' : 'issues'}/${String(card.number)}`, repository: REPOSITORY, labels: [] },
+    content_type: 'Issue',
+    content: { number: card.number, title: titleOf(card), state: 'open', html_url: `${SITE}/issues/${String(card.number)}`, repository: REPOSITORY, labels: [] },
     fields: Object.entries(values)
       .map(([name, value], index) => ({ id: 101 + index, name, value: { name: value } }))
       .filter(field => field.value.name !== undefined),
@@ -95,27 +86,32 @@ function issueRead(number: number, title: string, state: string, pullRequest?: C
   return { issue: { number, title, state, body: '## Goal\n\n状態を確認できる。\n', html_url: `${SITE}/issues/${String(number)}`, closed_by_pull_requests: { total_count: references.length, references } } }
 }
 
-function branchOf(prerequisite: number): string {
-  return `feat/item/${String(prerequisite)}`
+function pullRequestRead({ number, state, branch }: ClosingPullRequest): unknown {
+  return { number, state: state === 'OPEN' ? 'open' : 'closed', draft: false, merged: state === 'MERGED', html_url: `${SITE}/pull/${String(number)}`, head: { ref: branch }, base: { ref: 'main' } }
 }
 
-function pullRequestRead(issue: number, { number, state }: ClosingPullRequest): unknown {
-  return { number, state: state === 'OPEN' ? 'open' : 'closed', draft: false, merged: state === 'MERGED', html_url: `${SITE}/pull/${String(number)}`, head: { ref: branchOf(issue) }, base: { ref: 'main' } }
+function cardsPage(board: Board, page: number): Fields {
+  const cards = board.cards.filter(card => (card.page ?? 1) === page)
+  return { items: { items: cards.map(card => itemOf(card)), pageInfo: { hasNextPage: page < board.pages } } }
 }
 
 /**
-ボードのカードの読み取り。カードが無ければ、空のボードの結果になる
+ボードのカードの 1 ページ目の読み取り。カードが無ければ、空のボードの結果になる
 */
 export function boardCards(world: World): Fields {
-  const { cards, hasNextPage } = boardOf(world)
-  return { items: { items: cards.map(card => itemOf(card)), pageInfo: { hasNextPage } } }
+  return cardsPage(boardOf(world), 1)
 }
 
 /**
 ボードの欄の読み取り
 */
 export function boardFields(world: World): unknown {
-  return fieldsRead(boardOf(world))
+  const { hasStatusField, laneOptions } = boardOf(world)
+  const fields = [
+    ...hasStatusField ? [selectField(101, 'pecot-status', COLUMNS)] : [],
+    ...laneOptions.length > 0 ? [selectField(103, 'pecot-lane', laneOptions)] : [],
+  ]
+  return { fields: { fields, pageInfo: { hasNextPage: false } } }
 }
 
 function put(world: World, ...cards: readonly Card[]): void {
@@ -141,135 +137,113 @@ Given(/^ボードで、親 Epic の `pecot-lane` が `(\w+)` になっている$
   put(this, { number: 3, column: 'Backlog', title: '[Epic] 一覧', lane })
 })
 
-Given(/^ボードの (\S+) の列に、開いた Issue (\S+) が 1 件ずつある$/u, function (this: World, columns: string, issues: string) {
-  const numbers = numbersIn(issues)
-  const names = columns.split('・')
-  assert.equal(numbers.length, names.length)
-  put(this, ...names.map((column, index) => ({ number: numbers.at(index) ?? 0, column })))
+Given(/^ボードの (\w+) の列に、前提が (`#\d+`(?: と `#\d+`)*) の Issue(?: `#(\d+)`)? がある$/u, function (this: World, column: string, prerequisites: string, number: string | undefined) {
+  put(this, { number: Number(number ?? WORK), column, prerequisites: numbersIn(prerequisites) })
 })
 
-Given(/^ボードの In Review の列に、開いた PR `#(\d+)` がある$/u, function (this: World, number: string) {
-  put(this, { number: Number(number), column: 'In Review', isPullRequest: true })
+Given(/^(?:ボード|1 ページ目)の (\w+) の列に、(?:前提の無い )?Issue(?: `#(\d+)`)? がある$/u, function (this: World, column: string, number: string | undefined) {
+  put(this, { number: Number(number ?? WORK), column })
 })
 
-Given(/^ボードの (\w+) の列に、(開いた|閉じた) Issue `#(\d+)` がある$/u, function (this: World, column: string, state: string, number: string) {
-  put(this, { number: Number(number), column, ...state === '閉じた' && { state: 'closed' } })
+Given(/^(?:ボード|1 ページ目)の (\w+) の列に、前提の Issue が設定された Issue がある$/u, function (this: World, column: string) {
+  put(this, { number: WORK, column, prerequisites: [PREREQUISITE] })
 })
 
-Given(/^ボードの (\w+) の列に、前提が `#(\d+)` の Issue `#(\d+)` がある$/u, function (this: World, column: string, prerequisite: string, number: string) {
-  put(this, { number: Number(number), column, prerequisite: Number(prerequisite) })
-})
-
-Given(/^ボードの (\w+) の列に、(?:前提の無い )?Issue `#(\d+)` がある$/u, function (this: World, column: string, number: string) {
-  put(this, { number: Number(number), column })
+Given(/^2 ページ目の (\w+) の列に、前提の Issue がある$/u, function (this: World, column: string) {
+  put(this, { number: PREREQUISITE, column, page: 2 })
 })
 
 Given(/^ボードの (\w+) の列に、Epic `#(\d+)` がある$/u, function (this: World, column: string, number: string) {
   put(this, { number: Number(number), column, title: '[Epic] 一覧' })
 })
 
-Given(/^`#(\d+)` に、開発ブランチへの開いた PR がある$/u, function (this: World, number: string) {
-  setPrerequisite(this, Number(number), { state: 'open', pullRequest: { number: 112, state: 'OPEN' } })
-})
-
 Given(/^`#(\d+)` が開いていて、PR が無い$/u, function (this: World, number: string) {
   setPrerequisite(this, Number(number), { state: 'open' })
 })
 
-Given(/^`#(\d+)` が、PR のマージで閉じている$/u, function (this: World, number: string) {
-  setPrerequisite(this, Number(number), { state: 'closed', pullRequest: { number: 105, state: 'MERGED' } })
+Given(/^(?:`#(\d+)`|前提の Issue) が、PR のマージで閉じている$/u, function (this: World, number: string | undefined) {
+  setPrerequisite(this, Number(number ?? PREREQUISITE), { state: 'closed', pullRequest: { number: 105, state: 'MERGED', branch: 'feat/merged' } })
 })
 
-Given('ボードの Status の選択肢に、Todo と Needs Attention がある', function (this: World) {
-  boardOf(this).statusOptions = ['Todo', 'Needs Attention']
+Given(/^前提の Issue に、(?:ブランチ `([^`]+)` から)?開発ブランチへの開いた PR がある$/u, function (this: World, branch: string | undefined) {
+  setPrerequisite(this, PREREQUISITE, { state: 'open', pullRequest: { number: 112, state: 'OPEN', branch: branch ?? 'feat/review' } })
 })
 
-Given(/^ボードの Ready の列に、Status が Needs Attention で、前提が `#(\d+)` の Issue `#(\d+)` がある$/u, function (this: World, prerequisite: string, number: string) {
-  put(this, { number: Number(number), column: 'Ready', status: 'Needs Attention', prerequisite: Number(prerequisite) })
+Given('ボードのカードが、2 ページに分かれている', function (this: World) {
+  boardOf(this).pages = 2
 })
 
-Given(/^ボードの `pecot-lane` の選択肢が、(\S+) の順に並んでいる$/u, function (this: World, options: string) {
-  boardOf(this).laneOptions = options.replaceAll('`', '').split('・')
-})
-
-Given('ボードに、`pecot-lane` の欄が無い', function (this: World) {
-  boardOf(this).laneOptions = []
-})
-
-Given(/^ボードの (Ready|Active|In Review) の列に、`pecot-lane` が `(\w+)` の (Issue|PR) `#(\d+)` がある$/u, function (this: World, column: string, lane: string, kind: string, number: string) {
-  put(this, { number: Number(number), column, lane, isPullRequest: kind === 'PR' })
-})
-
-Given(/^ボードの Ready の列に、`pecot-lane` の値の無い Issue `#(\d+)` がある$/u, function (this: World, number: string) {
-  put(this, { number: Number(number), column: 'Ready' })
-})
-
-Given(/^ボードの 1 ページ目に、Ready の列の Issue `#(\d+)` と `#(\d+)` がある$/u, function (this: World, first: string, second: string) {
-  put(this, { number: Number(first), column: 'Ready' }, { number: Number(second), column: 'Ready' })
-})
-
-Given('ボードに、2 ページ目がある', function (this: World) {
-  boardOf(this).hasNextPage = true
+Given('ボードに、`pecot-status` の欄が無い', function (this: World) {
+  boardOf(this).hasStatusField = false
+  put(this, { number: WORK })
 })
 
 // 呼び出し
 
-async function judge(world: World, reads: Fields = {}, inputs: Fields = {}): Promise<void> {
-  const board = boardOf(world)
-  const fields = board.cards.length === 0 ? { fields: { fields: [] } } : fieldsRead(board)
-  await callTools(world, [{ name: 'issue_judge', arguments: { ...inputs, reads: { items: [boardCards(world)], fields, ...reads } } }])
+interface Omitted {
+  readonly pages?: number
+  readonly blockedBy?: boolean
+  readonly prerequisites?: boolean
+  readonly pullRequests?: boolean
 }
 
 // カードの Issue の前提の一覧の読み取り
-function blockedByRead(board: Board, { number, prerequisite }: Card): Fields {
-  const issues = prerequisite === undefined ? [] : [{ number: prerequisite, state: board.prerequisites.get(prerequisite)?.state ?? 'open', html_url: `${SITE}/issues/${String(prerequisite)}` }]
+function blockedByRead(board: Board, { number, prerequisites = [] }: Card): Fields {
+  const issues = prerequisites.map(prerequisite => ({ number: prerequisite, state: board.prerequisites.get(prerequisite)?.state ?? 'open', html_url: `${SITE}/issues/${String(prerequisite)}` }))
   return { issue: `${REPOSITORY}/${String(number)}`, result: { issues } }
 }
 
-// numbers の Issue と、前提の一覧と、Given が用意した前提の Issue・PR をすべて読み取って判定する
-async function judgeWithPrerequisites(world: World, numbers?: readonly number[]): Promise<void> {
+// Given が用意した Issue と PR のうち、omitted 以外をすべて読み取って判定する。numbers は、前提の一覧を読み取る Issue
+async function judge(world: World, omitted: Omitted = {}, numbers?: readonly number[]): Promise<void> {
+  if (stateOf(world).project === '') projectDirectory(world, configFiles())
   const board = boardOf(world)
-  const cards = numbers?.flatMap(number => board.cards.filter(card => card.number === number)) ?? board.cards
-  const prerequisites = [...board.prerequisites]
-  const pullRequests = prerequisites.flatMap(([number, { pullRequest }]) => pullRequest?.state === 'OPEN' ? [pullRequestRead(number, pullRequest)] : [])
-  await judge(world, {
+  // 「前提の Issue が開いていて、PR が無い」の step は、issue-reads.ts に定義がある
+  if (issueReadsOf(world).issues.has(PREREQUISITE)) setPrerequisite(world, PREREQUISITE, { state: 'open' })
+  const pages = Array.from({ length: board.pages - (omitted.pages ?? 0) }, (_value, index) => cardsPage(board, index + 1))
+  const targets = board.cards.filter(card => numbers?.includes(card.number) ?? !board.prerequisites.has(card.number))
+  const prerequisites = omitted.prerequisites === true ? [] : [...board.prerequisites]
+  const pullRequests = omitted.pullRequests === true ? [] : prerequisites.flatMap(([, { pullRequest }]) => pullRequest?.state === 'OPEN' ? [pullRequestRead(pullRequest)] : [])
+  await callTools(world, [{ name: 'issue_judge', arguments: { reads: {
+    items: pages,
+    fields: boardFields(world),
     issues: [
-      ...cards.map(card => issueRead(card.number, titleOf(card), card.state ?? 'open')),
+      ...targets.map(card => issueRead(card.number, titleOf(card), 'open')),
       ...prerequisites.map(([number, { state, pullRequest }]) => issueRead(number, `Item ${String(number)}`, state, pullRequest)),
     ],
-    blocked_by: cards.map(card => blockedByRead(board, card)),
-    ...pullRequests.length > 0 && { pull_requests: pullRequests },
-  })
+    blocked_by: omitted.blockedBy === true ? [] : targets.map(card => blockedByRead(board, card)),
+    pull_requests: pullRequests,
+  } } }])
 }
 
-When(/^エージェントが、(?:1 ページ目だけを読み取って、)?ボードの Issue の一覧を取得する$/u, async function (this: World) {
+When('エージェントが、ボードの Issue に着手できるかを確認する', async function (this: World) {
   await judge(this)
 })
 
-When('エージェントが、ボードの Issue に着手できるかを確認する', async function (this: World) {
-  await judgeWithPrerequisites(this)
-})
-
 When(/^エージェントが、(`#[^、]+`) の前提だけを読み取って、ボードの Issue に着手できるかを確認する$/u, async function (this: World, issues: string) {
-  await judgeWithPrerequisites(this, numbersIn(issues))
+  await judge(this, {}, numbersIn(issues))
 })
 
-When(/^エージェントが、`#(\d+)` を読み取らずに、ボードの Issue に着手できるかを確認する$/u, async function (this: World, number: string) {
-  boardOf(this).prerequisites.delete(Number(number))
-  await judgeWithPrerequisites(this)
+When('エージェントが、前提の一覧を読み取らずに、ボードの Issue に着手できるかを確認する', async function (this: World) {
+  await judge(this, { blockedBy: true })
 })
 
-const UNKNOWN_INPUTS: Readonly<Record<string, unknown>> = { json: true, repo: 'acme/demo' }
+When('エージェントが、前提の Issue を読み取らずに、ボードの Issue に着手できるかを確認する', async function (this: World) {
+  await judge(this, { prerequisites: true })
+})
 
-When(/^エージェントが、入力 `(\w+)` を指定して、ボードの Issue の一覧を取得する$/u, async function (this: World, input: string) {
-  await judge(this, {}, Object.fromEntries(Object.entries(UNKNOWN_INPUTS).filter(([name]) => name === input)))
+When('エージェントが、PR を読み取らずに、ボードの Issue に着手できるかを確認する', async function (this: World) {
+  await judge(this, { pullRequests: true })
+})
+
+When('エージェントが、1 ページ目だけを読み取って、ボードの Issue に着手できるかを確認する', async function (this: World) {
+  await judge(this, { pages: 1 })
 })
 
 // 確認
 
-const READINESS = z.looseObject({ kind: z.string(), text: z.string(), stackOn: z.looseObject({ number: z.number(), branch: z.string() }).nullable() })
-const ITEM = z.looseObject({ workflow: z.string(), lane: z.string().nullable(), content: z.looseObject({ number: z.number() }), readiness: READINESS.nullable() })
-const JUDGED = z.looseObject({ board: z.looseObject({ items: z.array(ITEM) }), lanes: z.array(z.unknown()), mismatches: z.number(), warnings: z.array(z.string()).optional() })
+const READINESS = z.looseObject({ kind: z.string(), reason: z.string().nullable(), text: z.string(), stackOn: z.looseObject({ number: z.number(), branch: z.string() }).nullable() })
+const ISSUE = z.strictObject({ number: z.number(), repository: z.string(), title: z.string(), url: z.string(), readiness: READINESS })
+const JUDGED = z.strictObject({ issues: z.array(ISSUE), warnings: z.array(z.string()).optional() })
 
 function judgedOf(world: World): z.infer<typeof JUDGED> {
   const result = stateOf(world).results.at(-1)
@@ -278,88 +252,69 @@ function judgedOf(world: World): z.infer<typeof JUDGED> {
   return JUDGED.parse(result?.structuredContent)
 }
 
-function shownItem(world: World, number: number): z.infer<typeof ITEM> {
-  const found = judgedOf(world).board.items.find(item => item.content.number === number)
-  assert.ok(found !== undefined, `#${String(number)} が一覧に無い`)
-  return found
+function readinessOf(world: World, number = WORK): z.infer<typeof READINESS> {
+  const found = judgedOf(world).issues.find(issue => issue.number === number)
+  assert.ok(found !== undefined, `#${String(number)} の判定が無い`)
+  return found.readiness
 }
 
-Then(/^一覧に、(\S*`#\d+`) だけが表示される$/u, function (this: World, issues: string) {
-  assert.deepEqual(judgedOf(this).board.items.map(item => item.content.number), numbersIn(issues))
+Then(/^(?:`#(\d+)`|\w+ の列の Issue|1 ページ目の Issue) に着手できると判定される$/u, function (this: World, number: string | undefined) {
+  assert.equal(readinessOf(this, Number(number ?? WORK)).kind, 'startable')
 })
 
-Then(/^`#(\d+)` に着手できると判定される$/u, function (this: World, number: string) {
-  assert.equal(shownItem(this, Number(number)).readiness?.kind, 'startable')
+Then(/^(?:`#(\d+)`|\w+ の列の Issue) に着手できないと判定される$/u, function (this: World, number: string | undefined) {
+  assert.equal(readinessOf(this, Number(number ?? WORK)).kind, 'blocked')
 })
 
-Then(/^`#(\d+)` は、`#(\d+)` の PR のブランチにスタックして着手できると判定される$/u, function (this: World, number: string, prerequisite: string) {
-  const readiness = shownItem(this, Number(number)).readiness
-  const actual = { kind: readiness?.kind, number: readiness?.stackOn?.number, branch: readiness?.stackOn?.branch }
-  assert.deepEqual(actual, { kind: 'stackable', number: Number(prerequisite), branch: branchOf(Number(prerequisite)) })
+Then(/^`#(\d+)` の判定だけが返される$/u, function (this: World, number: string) {
+  assert.deepEqual(judgedOf(this).issues.map(issue => issue.number), [Number(number)])
 })
 
-Then(/^`#(\d+)` は、`#(\d+)` の作業が開始されていないため、着手できないと判定される$/u, function (this: World, number: string, prerequisite: string) {
-  const readiness = shownItem(this, Number(number)).readiness
-  assert.deepEqual({ kind: readiness?.kind, text: readiness?.text }, { kind: 'blocked', text: `blocked by #${prerequisite} (not in review: #${prerequisite} (not started))` })
+Then(/^\w+ の列の Issue に、`([^`]+)` にスタックして着手できると判定される$/u, function (this: World, branch: string) {
+  const { kind, stackOn } = readinessOf(this)
+  assert.deepEqual({ kind, number: stackOn?.number, branch: stackOn?.branch }, { kind: 'stackable', number: PREREQUISITE, branch })
 })
 
-Then(/^`#(\d+)` の判定が `unknown` になる$/u, function (this: World, number: string) {
-  assert.equal(shownItem(this, Number(number)).readiness?.kind, 'unknown')
+Then(/^原因の前提として、`#(\d+)` だけが返される$/u, function (this: World, number: string) {
+  assert.deepEqual([...new Set(numbersIn(readinessOf(this).text))], [Number(number)])
 })
 
-Then(/^`#(\d+)` を、公式の MCP のツール `issue_read` で読み取るように案内される$/u, function (this: World, number: string) {
-  const texts = judgedOf(this).board.items.map(item => item.readiness?.text ?? '')
-  const prefix = `unknown (read ${REPOSITORY}/${number} with issue_read (method get)`
-  assert.deepEqual(texts.map(text => text.slice(0, prefix.length)), [prefix])
+Then(/^理由として、`#(\d+)` の作業が開始されていないことが返される$/u, function (this: World, number: string) {
+  const { reason, text } = readinessOf(this)
+  assert.deepEqual({ reason, text }, { reason: 'not-in-review', text: `blocked by #${number} (not in review: #${number} (not started))` })
 })
 
-Then(/^(\S+) に着手できるかの判定が返されない$/u, function (this: World, issues: string) {
-  const numbers = numbersIn(issues)
-  assert.deepEqual(numbers.map(number => shownItem(this, number).readiness), numbers.map(() => null))
+Then(/^(?:\w+ の列の )?Issue に着手できるかを判定できないと表示される$/u, function (this: World) {
+  assert.equal(readinessOf(this).kind, 'unknown')
 })
 
-Then(/^列か Status が判定と食い違う Issue が、(\d+) 件と表示される$/u, function (this: World, count: string) {
-  assert.equal(judgedOf(this).mismatches, Number(count))
+Then('Issue の前提の一覧を読み取るように案内される', function (this: World) {
+  assert.match(readinessOf(this).text, /read the blocked-by of acme\/demo\/7 with issue_dependency_read/u)
 })
 
-Then('警告が表示されない', function (this: World) {
-  assert.equal(judgedOf(this).warnings, undefined)
+Then('前提の Issue を読み取るように案内される', function (this: World) {
+  assert.match(readinessOf(this).text, /read acme\/demo\/5 with issue_read \(method get\)/u)
 })
 
-Then('`pecot-board-sync` のワークフローを起動するように案内される', function (this: World) {
-  const { mismatches, warnings } = judgedOf(this)
-  const expected = `${String(mismatches)} Ready or Blocked Issues may be in a column or Status that does not match its judgment; start the pecot-board-sync workflow with actions_run_trigger (method run_workflow, workflow_id pecot-board-sync.yml) to fix`
-  assert.deepEqual(warnings, [expected])
+Then('PR を読み取るように案内される', function (this: World) {
+  assert.match(readinessOf(this).text, /pull_request_read \(method get\) for acme\/demo#112/u)
 })
 
-Then('ボードに読み取っていないページがあると警告される', function (this: World) {
-  assert.deepEqual(judgedOf(this).warnings, ['the last page in reads.items has more pages: the board shows only the items read so far'])
+Then('ボードの続きのページを読み取るように案内される', function (this: World) {
+  const { warnings } = judgedOf(this)
+  const { kind, text } = readinessOf(this)
+  const guide = /read the remaining pages with projects_list \(method list_project_items\)/u
+  assert.equal(warnings?.length, 1)
+  assert.match(warnings[0] ?? '', guide)
+  if (kind === 'unknown') assert.match(text, guide)
 })
 
-Then(/^`#(\d+)` の列が、(\w+) から変化しない$/u, function (this: World, number: string, column: string) {
-  assert.equal(shownItem(this, Number(number)).workflow, column)
+Then('どの Issue の判定も返されない', function (this: World) {
+  assert.deepEqual(judgedOf(this).issues, [])
 })
 
-const NO_LANE = '値なし'
-
-function laneOf(text: string | undefined): string | null | undefined {
-  return text === NO_LANE ? null : text
-}
-
-Then('`pecot-lane` の値ごとの件数が、次の順に表示される', function (this: World, table: DataTable) {
-  const expected = table.rows().map(([lane, count, startable]) => ({ name: laneOf(lane), count: Number(count), startable: Number(startable) }))
-  assert.deepEqual(judgedOf(this).lanes, expected)
-})
-
-Then('一覧の Issue と PR の `pecot-lane` が、次のとおりに表示される', function (this: World, table: DataTable) {
-  const expected = table.rows().map(([number = '', lane]) => ({ number: numbersIn(number)[0], lane: laneOf(lane) }))
-  assert.deepEqual(judgedOf(this).board.items.map(item => ({ number: item.content.number, lane: item.lane })), expected)
-})
-
-Then('`pecot-lane` の値ごとの件数が表示されない', function (this: World) {
-  assert.deepEqual(judgedOf(this).lanes, [])
-})
-
-Then(/^`#(\d+)` の `pecot-lane` が、値なしと表示される$/u, function (this: World, number: string) {
-  assert.equal(shownItem(this, Number(number)).lane, null)
+Then('`pecot-status` の欄の不足が案内される', function (this: World) {
+  const { warnings } = judgedOf(this)
+  assert.equal(warnings?.length, 1)
+  assert.match(warnings[0] ?? '', /the board has no pecot-status field/u)
 })
