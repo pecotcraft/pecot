@@ -466,7 +466,7 @@ function writtenColumn(target: Readonly<Target>, entries: readonly ProjectEntry[
   if (entries.some(entry => isField(entry.field, board.status))) findings.add(target, `project_fields.${STATUS_FIELD_NAME}`, 'status-field', `${STATUS_FIELD_NAME} is written by the pecot automation; leave it out`)
   const { workflow } = board
   if (workflow === undefined) {
-    findings.add(target, 'reads.project_fields', 'board', 'the board has no column field (pecot-status) of the project config; add it with project_check (method fields) and the project-fields operation of github-ops, then read the board again with project_activate')
+    findings.add(target, 'reads.project_fields', 'board', 'the board has no column field (pecot-status) of the project config; add it with project_check and the project-fields operation of github-ops, then read the board again with project_activate')
     return undefined
   }
   return { workflow, entry: entries.find(entry => isField(entry.field, workflow)) }

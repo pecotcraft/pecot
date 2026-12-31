@@ -11415,7 +11415,7 @@ const WORKFLOW_FIELD_SPECS = [
     { option: { name: 'Archived', color: 'PURPLE', description: 'Completed or cancelled items. Moved here after the issue is closed or no longer needed.' } },
 ];
 /**
-pecot が使わない欄。project_check の fields が deletable に挙げる
+pecot が使わない欄。project_check が deletable に挙げる
 */
 const UNUSED_FIELD_NAMES = ['pecot-priority', 'pecot-size'];
 
@@ -11605,7 +11605,7 @@ registerHintCommands([PROJECT_ACTIVATE_HINT]);
 const PROJECT_CHECK_PATH = ['project', 'check'];
 const PROJECT_CHECK_HINT = {
     name: 'project_check',
-    inputs: ['method', 'owner', 'owner_type', 'title', 'project', 'changes', 'lanes', 'reads', 'repo', 'directory'],
+    inputs: ['owner', 'project', 'changes', 'lanes', 'reads', 'repo', 'directory'],
 };
 registerHintCommands([PROJECT_CHECK_HINT]);
 
@@ -11907,7 +11907,7 @@ function failApi(out, action, error) {
 ボードの欄を直し、設定ファイルに読み直す手順の案内。owner と number が分かれば添える
 */
 function boardFieldsHint(board) {
-    const check = board === undefined ? { method: 'fields' } : { method: 'fields', owner: board.owner, project: board.number };
+    const check = board === undefined ? {} : { owner: board.owner, project: board.number };
     const activate = board === undefined ? {} : { project: String(board.number), owner: board.owner };
     return hinted `${commandHint(PROJECT_CHECK_PATH, check)} and apply the changes it asks for with the project-fields operation of github-ops, then ${commandHint(PROJECT_ACTIVATE_PATH, activate)} to read the board into the project config`;
 }

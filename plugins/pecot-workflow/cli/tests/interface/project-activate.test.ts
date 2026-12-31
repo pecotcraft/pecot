@@ -310,7 +310,7 @@ describe('project_activate', () => {
     const result = await whenStep('project_activate をプロジェクトの番号で呼ぶ', () => activateByNumber({}, request))
     await thenStep('初期化されていないときの標準エラーと設定ファイルが期待どおりになっている', () => {
       expect(result.code).toBe(1)
-      expect(result.stderr).toBe('error: project "board" has no pecot-status field\n  required field: pecot-status (Backlog/Pending/Ready/Active/In Review/Archived)\n  call project_check with method: "fields", owner: "acme", project: 1 and apply the changes it asks for with the project-fields operation of github-ops, then project_activate with project: "1", owner: "acme" to read the board into the project config\n')
+      expect(result.stderr).toBe('error: project "board" has no pecot-status field\n  required field: pecot-status (Backlog/Pending/Ready/Active/In Review/Archived)\n  call project_check with owner: "acme", project: 1 and apply the changes it asks for with the project-fields operation of github-ops, then project_activate with project: "1", owner: "acme" to read the board into the project config\n')
       expect(result.read(CONFIG_FILE)).toBeUndefined()
     })
   })
@@ -488,7 +488,7 @@ describe('project_activate', () => {
       const result = await whenStep('project_activate を呼ぶ', () => tool('project_activate', request, { config: false }))
       await thenStep('not-initialized の失敗と案内が期待どおりになっている', () => {
         expect(result).toMatchObject({ isError: true, structured: { kind: 'not-initialized' } })
-        expect(result.structured['detail']).toContain('project_check with method: "fields"')
+        expect(result.structured['detail']).toContain('project_check with owner: ')
         expect(result.read(CONFIG_FILE)).toBeUndefined()
       })
     })

@@ -2001,7 +2001,7 @@
     {
       "id": "PW-PROJECT-CHECK",
       "name": "project_check",
-      "description": "Check the arguments for projects_write create_project (the title is free for the owner), or the changes for the project-fields operation of github-ops against the pecot field rules: after the changes, the board has pecot-status, the Needs Attention option of Status and the pecot-lane values. Reads and writes nothing on GitHub; pass the results of the official reads in reads.",
+      "description": "Check a board against the fields and options pecot uses (pecot-status, Status and the pecot-lane values), as it is or after the changes for the project-fields operation of github-ops. Returns what the board lacks, the changes that cannot be applied, and the changes that delete values on the cards, which need the approval of the user. Reads and writes nothing on GitHub; pass the results of the official reads in reads.",
       "surfaces": {
         "mcp": {
           "tool": "project_check"
@@ -2153,7 +2153,7 @@
                 }
               ]
             },
-            "description": "With fields: the changes param of project-fields, applied in order to the fields read; omit it to check the board as it is"
+            "description": "The changes param of project-fields, applied in order to the fields read; omit it to check the board as it is"
           },
           "lanes": {
             "type": "array",
@@ -2162,56 +2162,31 @@
               "minLength": 1
             },
             "minItems": 1,
-            "description": "With fields: values the pecot-lane field must have (the areas of work, in English); omit it when the board has no lanes"
-          },
-          "method": {
-            "type": "string",
-            "enum": [
-              "create",
-              "fields"
-            ],
-            "description": "create before projects_write with method create_project; fields before the project-fields operation of github-ops, or to see what a board still lacks"
+            "description": "Values the pecot-lane field must have (the areas of work, in English); omit it when the board has no lanes"
           },
           "owner": {
             "type": "string",
             "minLength": 1,
             "description": "Owner of the board (a user or an organization)"
           },
-          "owner_type": {
-            "type": "string",
-            "enum": [
-              "user",
-              "org"
-            ],
-            "description": "With create: owner_type passed to create_project"
-          },
           "project": {
             "type": "integer",
             "minimum": 1,
-            "description": "With fields: number of the board (the project param of project-fields)"
+            "description": "Number of the board (the project param of project-fields)"
           },
           "reads": {
             "type": "object",
             "properties": {
               "fields": {
-                "description": "With fields: result of projects_list with method list_project_fields for the board"
-              },
-              "projects": {
-                "type": "array",
-                "items": {},
-                "description": "With create: results of projects_list with method list_projects for the owner (every page)"
+                "description": "Result of projects_list with method list_project_fields for the board, with all its fields"
               }
             },
             "description": "Results of the official GitHub MCP reads the check needs"
-          },
-          "title": {
-            "type": "string",
-            "description": "With create: title passed to create_project"
           }
         },
         "required": [
-          "method",
-          "owner"
+          "owner",
+          "project"
         ],
         "additionalProperties": false
       },
@@ -2259,7 +2234,7 @@
               "description": "Rules the arguments break; when empty, the arguments can be passed to the write tool as they are"
             },
             "deletable": {
-              "description": "With fields: fields on the board after the changes that pecot does not use (pecot-priority, pecot-size, and the old pecot-workflow-<suffix> field next to pecot-status). Deleting one deletes its values on every card, so delete them only after the user approves",
+              "description": "Fields on the board after the changes that pecot does not use (pecot-priority, pecot-size, and the old pecot-workflow-<suffix> field next to pecot-status). Deleting one deletes its values on every card, so delete them only after the user approves. Omitted until all the fields are read",
               "type": "array",
               "items": {
                 "type": "string"

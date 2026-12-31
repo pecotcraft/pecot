@@ -1,4 +1,5 @@
 // ボードの欄と選択肢の前提と、欄の確認・変更の判定の確認
+/* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- World とボードの欄は mutable */
 import assert from 'node:assert/strict'
 
 import { Given, Then, When, type World } from '@cucumber/cucumber'
@@ -34,7 +35,7 @@ function boardOf(world: World): BoardFields {
 }
 
 function namesIn(text: string): string[] {
-  return text.split(/・|と|、/u).map(name => name.trim().replaceAll('`', '')).filter(name => name !== '')
+  return text.split(/[・と、]/u).map(name => name.trim().replaceAll('`', '')).filter(name => name !== '')
 }
 
 // 公式の MCP の projects_list（list_project_fields）の結果の形

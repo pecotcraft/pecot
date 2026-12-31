@@ -97,7 +97,7 @@ function findWorkflowField(fields: readonly JsonValue[]): JsonObject | undefined
 ボードの欄を直し、設定ファイルに読み直す手順の案内。owner と number が分かれば添える
 */
 export function boardFieldsHint(board?: Readonly<{ owner: string, number: number }>): HintedText {
-  const check = board === undefined ? { method: 'fields' } : { method: 'fields', owner: board.owner, project: board.number }
+  const check = board === undefined ? {} : { owner: board.owner, project: board.number }
   const activate = board === undefined ? {} : { project: String(board.number), owner: board.owner }
   return hinted`${commandHint(PROJECT_CHECK_PATH, check)} and apply the changes it asks for with the project-fields operation of github-ops, then ${commandHint(PROJECT_ACTIVATE_PATH, activate)} to read the board into the project config`
 }

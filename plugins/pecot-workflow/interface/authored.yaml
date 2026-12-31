@@ -611,7 +611,7 @@ entries:
       - kind: project-not-found
         when: '`reads.projects` に、名前のボードがありません。'
       - kind: not-initialized
-        when: 'ボードに `pecot-status` の欄が無いなど、プロジェクトが初期化されていません。`project_check` の `fields` で、足りない欄と選択肢を確認します。'
+        when: 'ボードに `pecot-status` の欄が無いなど、プロジェクトが初期化されていません。`project_check` で、足りない欄と選択肢を確認します。'
       - kind: config-invalid
         when: '設定ファイルを読み込めません。同じプロジェクトを指す、別の名前の設定ファイルが 2 つ以上あるときも含みます。'
       - kind: invalid-input
@@ -718,29 +718,26 @@ entries:
         statement: 'もし `reads` の値が公式の MCP の結果の形でないなら、`kind` が `github-mcp-shape` の失敗を返します'
   PW-PROJECT-CHECK:
     arguments:
-      method: '`create` か `fields` です。`create` は `create_project` の前に、`fields` は `project-fields` の前か、ボードに足りない欄を見るときに通します。'
       owner: 'ボードの所有者（ユーザーか組織）です。'
-      owner_type: '`create` のときだけ渡します。`create_project` に渡す `owner_type`（`user` か `org`）です。'
-      title: '`create` のときだけ渡します。`create_project` に渡す題です。'
-      project: '`fields` のときだけ渡します。ボードの番号（`project-fields` の `project`）です。'
-      changes: '`fields` のときだけ渡します。`project-fields` の `changes` です。読んだ欄に順に当てて、当てた後のボードを照らします。省くと、今のボードを照らします。'
-      lanes: '`fields` のときだけ渡します。`pecot-lane` の欄が持つべき値（作業の領域の英語の名前）です。ボードに lane が無いときは省きます。'
-      reads: '公式の MCP の読み取りの結果です。`create` は所有者の `list_projects` の全ページを `projects` に渡します。`fields` はボードの `list_project_fields` の結果を `fields` に渡します。どちらも `projects_list` の結果です。'
+      project: 'ボードの番号（`project-fields` の `project`）です。'
+      changes: '`project-fields` の `changes` です。読み取った欄に順に適用し、変更の後のボードを確認します。省略すると、今のボードを確認します。'
+      lanes: '`pecot-lane` の欄に必要な値（作業の領域の英語の名前）です。ボードで作業の領域を分類しないときは省略します。'
+      reads: '公式の MCP の読み取りの結果です。`projects_list` の `list_project_fields` で読み取った、ボードのすべての欄を `fields` に渡します。'
     constraints: []
     stdin: none
     output:
       format: none
     mcp_output:
       fields:
-        problems: '確認する項目に外れた所の配列です。要素は `field`・`code`・`message` を必ず持ちます。受け付ける値が決まっているときは `candidates` に入れます。空なら、値をそのまま書けます。足りない欄と選択肢の要素は、作成する選択肢の色・説明と、追加する位置も示します。'
-        deletable: '`fields` のときだけ入ります。当てた後のボードにある、pecot が使わない欄の名前です。`pecot-priority`・`pecot-size` と、pecot-status と並ぶ旧い `pecot-workflow-<suffix>` の欄です。欄を削除すると、すべてのカードのその欄の値が消えます。利用者の承認を得てから削除します。'
+        problems: '不足する欄と選択肢、ボードに適用できない変更、カードの値が失われる変更の配列です。要素は `field`・`code`・`message` を必ず持ちます。受け付ける値が決まっているときは `candidates` に入れます。空なら、`changes` をそのまま適用できます。不足する欄と選択肢の要素は、作成する選択肢の色・説明と、追加する位置も示します。カードの値が失われる変更の `code` は `option-removed` か `field-removed` で、利用者の承認を得てから適用します。'
+        deletable: '変更の後のボードにある、pecot が使用しない欄の名前です。`pecot-priority`・`pecot-size` と、`pecot-status` と並ぶ旧い `pecot-workflow-<suffix>` の欄です。欄を削除すると、すべてのカードのその欄の値が失われるので、利用者の承認を得てから削除します。欄をすべて読み取るまでは入りません。'
     diagnostics: default
     environment: []
     exit_status:
       - kind: github-mcp-shape
         when: '`reads` に渡した値が、公式の GitHub MCP の `projects_list` の結果の形と違います。'
       - kind: invalid-input
-        when: '引数の形が誤っています。`method` が `create`・`fields` でないときを含みます。'
+        when: '引数の形が誤っています。`project` が無いときを含みます。'
       - kind: git-unresolved
         when: '`directory` が Git リポジトリの外です。'
       - kind: other
@@ -753,61 +750,12 @@ entries:
     idempotent: true
     examples:
       - arguments:
-          method: create
-          owner: example-org
-          owner_type: org
-          title: Example Project
-        note: '`reads.projects` に `list_projects` の全ページを渡し、題が空いているかを返します。'
-      - arguments:
-          method: fields
           owner: example-org
           project: 3
           lanes: [cli, skills]
-        note: '`reads.fields` に `list_project_fields` の結果を渡し、ボードに足りない欄と選択肢を返します。'
+        note: '`reads.fields` に `list_project_fields` の結果を渡し、ボードに不足する欄と選択肢を返します。'
     default_notes: {}
-    behaviors:
-      - id: PW-PROJECT-CHECK-01
-        pattern: event
-        statement: '`create` で所有者に同じ題のボードが無いと、GitHub を読み書きせずに、空の `problems` を返します'
-      - id: PW-PROJECT-CHECK-02
-        pattern: unwanted
-        statement: 'もし `create` で所有者に同じ題のボードがあるなら、そのボードの番号を添えた `title-taken` の項目を返します'
-      - id: PW-PROJECT-CHECK-03
-        pattern: unwanted
-        statement: 'もし `create` に `owner_type`・`title` が無いか `changes` を渡したなら、`required`・`unexpected` の項目を返します'
-      - id: PW-PROJECT-CHECK-04
-        pattern: unwanted
-        statement: 'もし `create` で `reads.projects` が無いか最後のページに続きがあるなら、`read-required` の項目で読み方を案内します'
-      - id: PW-PROJECT-CHECK-05
-        pattern: event
-        statement: '`fields` でボードに `pecot-status`・`Status` の `Needs Attention`・`pecot-lane` の値があると、空の `problems` と空の `deletable` を返します'
-      - id: PW-PROJECT-CHECK-06
-        pattern: unwanted
-        statement: 'もし pecot-status の欄が無いなら、作る選択肢を並べた `missing-field` の項目を返します。旧い名前の欄だけがあるときは、rename を案内します'
-      - id: PW-PROJECT-CHECK-07
-        pattern: unwanted
-        statement: 'もし pecot-status か Status に足りない選択肢があるなら、足す位置を添えた `missing-option` の項目を返します'
-      - id: PW-PROJECT-CHECK-08
-        pattern: event
-        statement: '`changes` を渡すと、読んだ欄に順に当てた後のボードで、同じ欄と選択肢を確認します'
-      - id: PW-PROJECT-CHECK-09
-        pattern: unwanted
-        statement: 'もし `changes` に github-ops が断る変更かカードの値を消す変更があるなら、`changes` の位置の項目を返します'
-      - id: PW-PROJECT-CHECK-10
-        pattern: unwanted
-        statement: 'もし pecot-status が単一選択の欄でないなら、`field-type` の項目を返します'
-      - id: PW-PROJECT-CHECK-11
-        pattern: event
-        statement: '`lanes` を渡すと、`pecot-lane` の欄が無いか値が足りないときに、足す値を添えた項目を返します'
-      - id: PW-PROJECT-CHECK-12
-        pattern: event
-        statement: '`fields` で当てた後のボードに pecot の使わない欄があると、その名前を `deletable` に並べます'
-      - id: PW-PROJECT-CHECK-13
-        pattern: unwanted
-        statement: 'もし `fields` に `project` が無いか、`create` の引数を渡したか、`reads.fields` が無いなら、その順に項目を返します'
-      - id: PW-PROJECT-CHECK-14
-        pattern: unwanted
-        statement: 'もし `reads` の値が公式の MCP の結果の形でないなら、`kind` が `github-mcp-shape` の失敗を返します'
+    behaviors: []
   PW-PROJECT-GET:
     arguments:
       key: '設定のキーです。今のキーは `aggregation_repo`（Epic を集めるリポジトリ）だけです。省くと要約を返します。'
