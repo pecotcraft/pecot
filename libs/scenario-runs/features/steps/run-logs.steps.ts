@@ -63,17 +63,19 @@ Given('シナリオに、`pecot-board-sync.yml` の実行の結論が success �
   writeFixture(this, [[
     '  @system-integration @github',
     '  Scenario: ボードを同期する例',
-    '    When 利用者が次のコマンドを実行する',
-    '      """',
-    '      echo ok',
-    '      """',
-    '    Then pecot-board-sync.yml の実行が、issues の契機で動き、結論が success になる',
+    '    When 利用者が、Issue を閉じる',
+    '    Then ワークフローの実行は成功する',
     '',
   ].join('\n')])
   const directory = path.join(this.fixture, 'steps', 'assert')
   mkdirSync(directory, { recursive: true })
   symlinkSync(path.join(REPO_ROOT, 'node_modules'), path.join(this.runDirectory, 'node_modules'))
-  writeFileSync(path.join(directory, 'github.ts'), `import ${JSON.stringify(WORKFLOW_STEPS)}\n`)
+  writeFileSync(path.join(directory, 'github.ts'), [
+    'import { When } from \'@cucumber/cucumber\'',
+    `import { beginOperation } from ${JSON.stringify(WORKFLOW_STEPS)}`,
+    'When(\'利用者が、Issue を閉じる\', function () { beginOperation(this, \'pecot-board-sync\', \'issues\') })',
+    '',
+  ].join('\n'))
 })
 
 function failingRun(world: FeatureRunWorld, message: string): void {

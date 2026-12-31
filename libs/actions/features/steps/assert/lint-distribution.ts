@@ -15,6 +15,7 @@ const PROJECT = path.resolve(import.meta.dirname, '../../../project.json')
 const TARGET = z.looseObject({ options: z.looseObject({ command: z.string().optional() }).optional() })
 const TARGETS = z.looseObject({ targets: z.record(z.string(), TARGET) })
 const SOURCE = 'libs/actions/src/session-finish.ts'
+const DISTRIBUTION = 'actions/session-finish/dist/index.mjs'
 const DISTRIBUTIONS = ':(glob)actions/*/dist/**'
 const COMMITTED = 'export const a = 1\n'
 const CHANGED = 'export const a = 2\n'
@@ -49,12 +50,10 @@ function stateOf(world: World): DistributionState {
   return created
 }
 
-// nx の target の名前から、project.json の command を選ぶ
-function commandOf(line: string): string {
-  const target = /^pnpm exec nx run pecot-actions:([\w\-]+)$/v.exec(line.trim())?.[1]
+function commandOf(target: string): string {
   const { targets } = TARGETS.parse(JSON.parse(readFileSync(PROJECT, 'utf8')))
   const command = Object.entries(targets).find(([name]) => name === target)?.[1].options?.command
-  if (command === undefined) throw new Error(`project.json に、次のコマンドの target の command がありません: ${line}`)
+  if (command === undefined) throw new Error(`project.json の target ${target} に、command がありません`)
   return command
 }
 
@@ -130,27 +129,21 @@ Before({ tags: '@system and not @eval' }, function (this: World) {
   stateOf(this).isGitReplaced = true
 })
 
-Given(/^コミットされた `(\S+)` と(異なる|同じ)内容を、ビルドが出力する$/, function (this: World, file: string, difference: string) {
+Given(/^(?:コミットされた|ほかの action の) dist が、ソースをビルドした結果と(異なっている|同じになっている)$/, function (this: World, difference: string) {
   const state = stateOf(this)
-  state.committed.set(file, COMMITTED)
-  state.built.set(file, difference === '同じ' ? COMMITTED : CHANGED)
+  state.committed.set(DISTRIBUTION, COMMITTED)
+  state.built.set(DISTRIBUTION, difference === '同じになっている' ? COMMITTED : CHANGED)
 })
 
-Given(/^ビルドが `(\S+)` を出力し、開発者がこのファイルをコミットしていない$/, function (this: World, file: string) {
-  stateOf(this).built.set(file, COMMITTED)
+Given('ソースの無い action `{word}` の dist が、コミットされている', function (this: World, action: string) {
+  stateOf(this).committed.set(distributionOf(action), COMMITTED)
 })
 
-Given(/^ソースの無い action の `(\S+)` がコミットされている$/, function (this: World, file: string) {
-  stateOf(this).committed.set(file, COMMITTED)
+Given('ソースに、コミットしていない変更がある', function (this: World) {
+  stateOf(this).sourceChanges.set(SOURCE, CHANGED)
 })
 
-Given(/^`(\S+)` に、コミットしていない変更がある$/, function (this: World, file: string) {
-  const state = stateOf(this)
-  if (!state.committed.has(file)) throw new Error(`コミットするファイルに ${file} がありません`)
-  state.sourceChanges.set(file, CHANGED)
-})
-
-Given('ソースに、コミットしていない変更が無い', function (this: World) {
+Given('ソースに、コミットしていない変更は無い', function (this: World) {
   stateOf(this).sourceChanges.clear()
 })
 
@@ -166,17 +159,17 @@ function requireUncommitted(world: World, file: string): void {
   if (!state.built.has(file) || state.built.get(file) === state.committed.get(file)) throw new Error(`ビルドが出力した ${file} は、コミットした内容と同じです`)
 }
 
-Given(/^`(actions\/\S+)` が、コミットされていない$/, function (this: World, file: string) {
-  requireUncommitted(this, file)
+Given('`{word}` の dist が、コミットされていない', function (this: World, action: string) {
+  requireUncommitted(this, distributionOf(action))
 })
 
-Given(/^`([\w-]+)` と `([\w-]+)` の dist の変更が、コミットされていない$/, function (this: World, first: string, second: string) {
+Given('`{word}` と `{word}` の dist が、コミットされていない', function (this: World, first: string, second: string) {
   for (const action of [first, second]) requireUncommitted(this, distributionOf(action))
 })
 
-When(/^開発者が `pnpm exec nx run pecot-actions:lint-dist` を実行する$/, function (this: World, line: string) {
+When('開発者が、`lint-dist` を実行する', function (this: World) {
   const state = stateOf(this)
-  const command = commandOf(line)
+  const command = commandOf('lint-dist')
   const directory = mkdtempSync(path.join(os.tmpdir(), 'lint-dist-'))
   state.directories.push(directory)
   const run = state.isGitReplaced ? runWithFakeGit(directory, command, state) : runWithRealGit(directory, command, state)
@@ -199,9 +192,9 @@ Then(/^`(actions\/\S+)` のパスが表示される$/, function (this: World, fi
   if (!output.includes(file)) throw new Error(`lint-dist の出力に ${file} がありません: ${output}`)
 })
 
-Then(/^`lint-dist` が `(\S+)` のパスを表示しない$/, function (this: World, file: string) {
+Then('ほかの action の dist のパスは表示されない', function (this: World) {
   const { output } = resultOf(this)
-  if (output.includes(file)) throw new Error(`lint-dist の出力に ${file} があります: ${output}`)
+  if (output.includes(DISTRIBUTION)) throw new Error(`lint-dist の出力に ${DISTRIBUTION} があります: ${output}`)
 })
 
 After(function (this: World) {

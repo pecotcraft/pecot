@@ -20,6 +20,31 @@ const COPIES = 'plugins/pecot-workflow/cli/workflows'
 const SURFACE = z.looseObject({ sources: z.looseObject({ rest_api_version: z.string() }), items: z.array(z.string()) })
 const LIST_PLACEHOLDER = '<一覧のファイル>'
 const CHANGE = '# 開発者の変更\n'
+const REVIEW = 'pecot-review.yml'
+const DEVELOPMENT = `.github/workflows/${REVIEW}`
+const DISTRIBUTED = `${TEMPLATES}/${REVIEW}`
+const COPY = `${COPIES}/${REVIEW}`
+const CI = '.github/workflows/ci.yml'
+const SANDBOX = 'libs/ci/src/sandbox-ops.yml'
+const SURFACE_FILE = 'plugins/pecot-workflow/interface/github-issue-surface.json'
+const INTERFACE_FILE = 'libs/actions/interface/generated.json'
+const LOCAL_ACTION = './.pecot-actions/actions/review-finish'
+const RELEASED_ACTION = 'pecotcraft/pecot/actions/review-finish'
+const SCHEMA_UNAVAILABLE = 503
+
+const EXTRACT_SURFACE = 'pnpm --dir libs/actions exec tsx bin/issue-surface-extract.ts'
+const CREATE_SURFACE = `${EXTRACT_SURFACE} --out ${LIST_PLACEHOLDER}`
+const UPDATE_COPIES = 'pnpm --dir libs/actions run sync-templates --write'
+const UPDATE_PINS = 'pnpm --dir libs/actions run sync-template-pins --write'
+const EXPORT_INTERFACE = 'pnpm --dir libs/actions exec tsx bin/export-interface.ts'
+const UPDATE_INTERFACE = `${EXPORT_INTERFACE} --write`
+
+const INVALID_COMMANDS = new Map([
+  ['ワークフローの写しの更新で、定義の無い引数を指定する', 'pnpm --dir libs/actions run sync-templates --fix'],
+  ['GitHub の Issue の機能の一覧の作成で、必須の引数を指定しない', EXTRACT_SURFACE],
+  ['インタフェース定義書の作成で、必須の引数を指定しない', EXPORT_INTERFACE],
+  ['action のバージョンの反映で、定義の無い引数を指定する', 'pnpm --dir libs/actions run sync-template-pins --check'],
+])
 
 interface SchemaStub {
   status: number
@@ -150,114 +175,137 @@ After({ name: '開発者向けのコマンドの一時ディレクトリを片�
   await state?.github?.close()
 })
 
-Given(/^Dependabot が、`(\.github\/workflows\/\S+)` の `(\S+)` を v(\S+) に更新している$/, function (this: World, file: string, action: string, version: string) {
-  setPins(fileOf(this, file), action, [version])
+// step の文に書くファイルの役割から、ファイルのパスを返す
+const FILES = new Map([
+  ['リポの開発用のワークフロー', DEVELOPMENT],
+  ['CI のワークフロー', CI],
+  ['利用者に配布するワークフロー', DISTRIBUTED],
+  ['写し', COPY],
+  ['テスト環境のワークフロー', SANDBOX],
+  ['GitHub の Issue の機能の一覧', SURFACE_FILE],
+  ['インタフェース定義書', INTERFACE_FILE],
+  ['`generated.json`', INTERFACE_FILE],
+])
+
+function pathOf(name: string): string {
+  const found = FILES.get(name)
+  if (found === undefined) throw new Error(`パスの決まっていないファイルです: ${name}`)
+  return found
+}
+
+Given(/^Dependabot が、(リポの開発用のワークフロー|CI のワークフロー)の `(\S+)` を v(\S+) に更新した$/, function (this: World, name: string, action: string, version: string) {
+  setPins(fileOf(this, pathOf(name)), action, [version])
 })
 
-Given(/^`actions\/workflows\/(\S+)` と、pecot-workflow が利用者に配布する写しの `(\S+)` は、v(\S+) のまま残っている$/, function (this: World, name: string, action: string, version: string) {
-  setPins(fileOf(this, path.join(TEMPLATES, name)), action, [version])
-  setPins(fileOf(this, path.join(COPIES, name)), action, [version])
+Given(/^利用者に配布するワークフローと写しの `(\S+)` は、v(\S+) のまま残っている$/, function (this: World, action: string, version: string) {
+  for (const file of [DISTRIBUTED, COPY]) setPins(fileOf(this, file), action, [version])
 })
 
-Given(/^`(libs\/\S+)` の `(\S+)` は、v(\S+) のまま残っている$/, function (this: World, file: string, action: string, version: string) {
-  setPins(fileOf(this, file), action, [version])
+Given(/^テスト環境のワークフローの `(\S+)` は、v(\S+) のまま残っている$/, function (this: World, action: string, version: string) {
+  setPins(fileOf(this, SANDBOX), action, [version])
 })
 
-Given(/^`(\S+)` は、pecot の action を `(\S+)` で指定している$/, function (this: World, file: string, uses: string) {
-  if (!readFileSync(fileOf(this, file), 'utf8').includes(`uses: ${uses}\n`)) throw new Error(`${file} に、uses: ${uses} の行がありません`)
+Given('リポの開発用のワークフローは、pecot の action を、リポの中のパスで指定している', function (this: World) {
+  if (!readFileSync(fileOf(this, DEVELOPMENT), 'utf8').includes(`uses: ${LOCAL_ACTION}\n`)) throw new Error(`${DEVELOPMENT} に、uses: ${LOCAL_ACTION} の行がありません`)
 })
 
-Given(/^`(\S+)` の `(pecotcraft\/pecot\/actions\/\S+)` が、リリースのタグで指定されている$/, function (this: World, file: string, action: string) {
-  const [line] = usesLinesOf(fileOf(this, file), action)
-  if (line === undefined || !/@pecot-actions\/v\d+\.\d+\.\d+$/v.test(line)) throw new Error(`${file} の ${action} が、リリースのタグで指定されていません: ${line ?? ''}`)
+Given('利用者に配布するワークフローは、pecot の action を、リリースのタグで指定している', function (this: World) {
+  const [line] = usesLinesOf(fileOf(this, DISTRIBUTED), RELEASED_ACTION)
+  if (line === undefined || !/@pecot-actions\/v\d+\.\d+\.\d+$/v.test(line)) throw new Error(`${DISTRIBUTED} の ${RELEASED_ACTION} が、リリースのタグで指定されていません: ${line ?? ''}`)
   stateOf(this).pinnedLine = line
 })
 
-Given(/^`(\S+)` に、`(\S+)` の v(\S+) の行と v(\S+) の行がある$/, function (this: World, file: string, action: string, first: string, second: string) {
-  setPins(fileOf(this, file), action, [first, second])
+Given(/^リポの開発用のワークフローに、`(\S+)` の v(\S+) の行と v(\S+) の行がある$/, function (this: World, action: string, first: string, second: string) {
+  setPins(fileOf(this, DEVELOPMENT), action, [first, second])
 })
 
 Given('GitHub のスキーマの Issue の作成の入力に、項目 `{word}` がある', function (this: World, field: string) {
   stateOf(this).schema.createIssueFields.push(field)
 })
 
-Given('開発者が、今の GitHub のスキーマから一覧を作成している', function (this: World) {
-  const result = run(this, `pnpm --dir libs/actions exec tsx bin/issue-surface-extract.ts --out ${LIST_PLACEHOLDER}`)
+Given('開発者が、今の GitHub のスキーマから一覧を作成した', function (this: World) {
+  const result = run(this, CREATE_SURFACE)
   if (result.status !== 0) throw new Error(`一覧を作成できません: ${result.output}`)
 })
 
-Given('GitHub のスキーマは、一覧を作成した時点から変更されていない', function (this: World) {
+Given('GitHub のスキーマは、一覧の作成の後に変更されていない', function (this: World) {
   if (!existsSync(listFileOf(this))) throw new Error('一覧をまだ作成していません')
 })
 
-Given('定期の確認が作成した Tracker の Issue のうち、開いているものは無い', function (this: World) {
+Given('差を知らせる Issue のうち、開いているものは無い', function (this: World) {
   stateOf(this)
 })
 
-Given('pecot の action が REST に送信するバージョンは、`{word}` になっている', function (this: World, version: string) {
+Given('pecot の action が使用する REST API のバージョンは、`{word}` になっている', function (this: World, version: string) {
   stateOf(this)
   if (DEFAULT_API_VERSION !== version) throw new Error(`pecot の action が REST に送信するバージョンは ${DEFAULT_API_VERSION} です`)
 })
 
-Given('GitHub のスキーマの取得先が、{int} を返す', function (this: World, status: number) {
-  stateOf(this).schema.status = status
+Given('GitHub のスキーマの取得先が、エラーを返す', function (this: World) {
+  stateOf(this).schema.status = SCHEMA_UNAVAILABLE
   writeFileSync(listFileOf(this), '{"items": []}\n')
   snapshot(this, path.basename(listFileOf(this)))
 })
 
-Given(/^`actions\/workflows\/` のワークフローと、pecot-workflow が利用者に配布する写しが異なっている$/, function (this: World) {
-  appendFileSync(fileOf(this, path.join(TEMPLATES, 'pecot-review.yml')), CHANGE)
+Given('利用者に配布する写しが、元のワークフローと異なっている', function (this: World) {
+  appendFileSync(fileOf(this, DISTRIBUTED), CHANGE)
   snapshotCopies(this)
 })
 
-Given(/^`((?:plugins|libs)\/\S+)` がある$/, function (this: World, file: string) {
+Given(/^(GitHub の Issue の機能の一覧|インタフェース定義書)がある$/, function (this: World, name: string) {
+  const file = pathOf(name)
   if (!existsSync(fileOf(this, file))) throw new Error(`${file} がありません`)
   snapshot(this, file)
 })
 
-Given(/^開発者が `actions\/workflows\/(\S+)` を変更している$/, function (this: World, name: string) {
-  appendFileSync(fileOf(this, path.join(TEMPLATES, name)), CHANGE)
+Given('開発者が、レビューのワークフローを変更した', function (this: World) {
+  appendFileSync(fileOf(this, DISTRIBUTED), CHANGE)
 })
 
-Given(/^pecot-workflow が利用者に配布する写しの `(\S+)` は、変更の前のまま残っている$/, function (this: World, name: string) {
-  const relative = path.join(COPIES, name)
-  if (readFileSync(fileOf(this, relative), 'utf8') !== readFileSync(repositoryFile(relative), 'utf8')) throw new Error(`${relative} が変更されています`)
+Given(/^(?:利用者に配布する)?(写し|`generated\.json` )は、変更の前のまま残っている$/, function (this: World, name: string) {
+  const file = pathOf(name.trim())
+  if (readFileSync(fileOf(this, file), 'utf8') !== readFileSync(repositoryFile(file), 'utf8')) throw new Error(`${file} が変更されています`)
 })
 
-Given(/^pecot-workflow が利用者に配布する写しとして、`actions\/workflows\/` と対応しない `(\S+)` がある$/, function (this: World, name: string) {
+Given('利用者に配布する写しとして、元のワークフローの無い `{word}` がある', function (this: World, name: string) {
   writeFileSync(fileOf(this, path.join(COPIES, name)), 'name: old\n')
 })
 
-Given(/^開発者が `(pnpm --dir libs\/actions .+ --write)` を実行している$/, function (this: World, line: string) {
+Given(/^開発者が、表示されたコマンドで(写し| `generated\.json` )を更新した$/, function (this: World, name: string) {
+  const line = name === '写し' ? UPDATE_COPIES : UPDATE_INTERFACE
   const result = run(this, line)
   if (result.status !== 0) throw new Error(`${line} が終了コード ${String(result.status)} で終了しました: ${result.output}`)
 })
 
-Given(/^開発者が `actions\/(\S+)\/action\.yml` の入力 `(\S+)` の説明を変更している$/, function (this: World, action: string, input: string) {
-  const file = fileOf(this, path.join('actions', action, 'action.yml'))
+Given('開発者が、action の入力の説明を変更した', function (this: World) {
+  const file = fileOf(this, 'actions/board-sync/action.yml')
   const lines = readFileSync(file, 'utf8').split('\n')
-  const at = lines.findIndex(line => line.trim() === `${input}:`)
+  const at = lines.findIndex(line => line.trim() === 'project:')
   const description = lines[at + 1] ?? ''
-  if (at === -1 || !description.trim().startsWith('description: ')) throw new Error(`${action} の action.yml に、入力 ${input} の説明がありません`)
+  if (at === -1 || !description.trim().startsWith('description: ')) throw new Error('board-sync の action.yml に、入力 project の説明がありません')
   lines[at + 1] = `${description.slice(0, description.indexOf('description: '))}description: Changed by the developer`
   writeFileSync(file, lines.join('\n'))
 })
 
-Given(/^`(libs\/actions\/interface\/generated\.json)` は、変更の前のまま残っている$/, function (this: World, file: string) {
-  if (readFileSync(fileOf(this, file), 'utf8') !== readFileSync(repositoryFile(file), 'utf8')) throw new Error(`${file} が変更されています`)
+When('GitHub Actions が、Dependabot の PR で、action のバージョンを反映する', function (this: World) {
+  stateOf(this).result = run(this, UPDATE_PINS)
 })
 
-When(/^`dependabot-commit\.yml` が `.+` を実行する$/, function (this: World, line: string) {
+When('開発者が、GitHub の Issue の機能の一覧を作成する', function (this: World) {
+  stateOf(this).result = run(this, CREATE_SURFACE)
+})
+
+When(/^開発者が、`(lint-(?:workflows|interface))` を実行する$/, function (this: World, target: string) {
+  stateOf(this).result = run(this, `pnpm exec nx run pecot-actions:${target}`)
+})
+
+When(/^開発者が、(.+の(?:更新|作成|反映)で、.+引数を指定(?:する|しない))$/, function (this: World, operation: string) {
+  const line = INVALID_COMMANDS.get(operation)
+  if (line === undefined) throw new Error(`コマンドの行が決まっていない操作です: ${operation}`)
   stateOf(this).result = run(this, line)
 })
 
-// lint-dist は、lint-distribution.ts の step が一時の Git リポジトリで実行する
-When(/^開発者が `(?!pnpm exec nx run pecot-actions:lint-dist`).+` を実行する$/, function (this: World, line: string) {
-  stateOf(this).result = run(this, line)
-})
-
-When('`issue-surface-drift.yml` が、GitHub のスキーマを一覧と比べる', async function (this: World, inputs: string) {
-  if (!inputs.includes('source: issue-surface')) throw new Error(`定期の確認の入力が、source: issue-surface ではありません: ${inputs}`)
+When('定期の確認が、GitHub のスキーマを一覧と比べる', async function (this: World) {
   const state = stateOf(this)
   const workspace = mkdtempSync(path.join(os.tmpdir(), 'pecot-issue-surface-drift-'))
   state.cleanups.push(() => {
@@ -293,22 +341,18 @@ When('`issue-surface-drift.yml` が、GitHub のスキーマを一覧と比べ�
   this.attach(state.result.output, { mediaType: 'text/plain', fileName: 'tracker-sync の action の出力' })
 })
 
-Then(/^`((?:actions|libs)\/\S+)` の `(\S+)` が v(\S+) になる$/, function (this: World, file: string, action: string, version: string) {
+Then(/^(利用者に配布するワークフロー|写し|テスト環境のワークフロー)の `(\S+)` が v(\S+) になる$/, function (this: World, name: string, action: string, version: string) {
+  const file = pathOf(name)
   const lines = usesLinesOf(fileOf(this, file), action)
   if (lines.length === 0 || lines.some(line => !line.endsWith(`@${pinOf(version)}`))) throw new Error(`${file} の ${action} が v${version} ではありません: ${lines.join(' / ')}`)
 })
 
-Then(/^pecot-workflow が利用者に配布する写しの `(\S+)` の `(\S+)` が v(\S+) になる$/, function (this: World, name: string, action: string, version: string) {
-  const lines = usesLinesOf(fileOf(this, path.join(COPIES, name)), action)
-  if (lines.length === 0 || lines.some(line => !line.endsWith(`@${pinOf(version)}`))) throw new Error(`写しの ${name} の ${action} が v${version} ではありません: ${lines.join(' / ')}`)
+Then('利用者に配布するワークフローの pecot の action は、リリースのタグのまま変更されない', function (this: World) {
+  const [line] = usesLinesOf(fileOf(this, DISTRIBUTED), RELEASED_ACTION)
+  if (line === undefined || line !== stateOf(this).pinnedLine) throw new Error(`${DISTRIBUTED} の ${RELEASED_ACTION} の行が変更されています: ${line ?? ''}`)
 })
 
-Then(/^`(\S+)` の `(pecotcraft\/pecot\/actions\/\S+)` は、リリースのタグのまま変更されない$/, function (this: World, file: string, action: string) {
-  const [line] = usesLinesOf(fileOf(this, file), action)
-  if (line === undefined || line !== stateOf(this).pinnedLine) throw new Error(`${file} の ${action} の行が変更されています: ${line ?? ''}`)
-})
-
-Then(/^`([^`]+)` と表示される$/, function (this: World, text: string) {
+Then(/^`([^`]+)` (?:と|が)表示される$/, function (this: World, text: string) {
   const { output } = resultOf(this)
   if (!output.includes(text)) throw new Error(`出力に ${text} がありません: ${output}`)
 })
@@ -318,33 +362,37 @@ Then('コマンドが終了コード {int} で終了する', function (this: Wor
   if (status !== code) throw new Error(`コマンドが終了コード ${String(status)} で終了しました: ${output}`)
 })
 
-Then('コマンドが 0 以外の終了コードで終了する', function (this: World) {
+// 終了コード 2 は、引数の誤りを表す
+Then('コマンドが失敗する', function (this: World) {
   const { status, output } = resultOf(this)
-  if (status === 0) throw new Error(`コマンドが終了コード 0 で終了しました: ${output}`)
+  if (status !== 1) throw new Error(`コマンドが終了コード ${String(status)} で終了しました: ${output}`)
 })
 
-Then('一覧のファイルに、`{word}` の項目が含まれる', function (this: World, field: string) {
+Then('一覧に、`{word}` の項目が含まれる', function (this: World, field: string) {
   const { items } = surfaceOf(this)
   if (!items.includes(`graphql:CreateIssueInput.${field}`)) throw new Error(`一覧に ${field} の項目がありません: ${items.join(', ')}`)
 })
 
-Then('`wrote: <一覧のファイル>` と項目の件数が表示される', function (this: World) {
+Then('作成した一覧のファイルと、項目の件数が表示される', function (this: World) {
   const { output } = resultOf(this)
   const { items } = surfaceOf(this)
   const line = `wrote: ${listFileOf(this)} (${String(items.length)} items)`
   if (!output.split('\n').includes(line)) throw new Error(`出力に ${line} の行がありません: ${output}`)
 })
 
-Then('差が無いと判定され、Tracker の Issue は作成されない', function (this: World) {
+Then('差は無いと判定される', function (this: World) {
   const { status, output } = resultOf(this)
   if (status !== 0) throw new Error(`tracker-sync の action が終了コード ${String(status)} で終了しました: ${output}`)
+})
+
+Then('差を知らせる Issue は作成されない', function (this: World) {
   const requests = stateOf(this).github?.requests() ?? []
   const lists = requests.filter(request => request.type === 'rest' && request.method === 'GET')
   const writes = requests.filter(request => !(request.type === 'rest' && request.method === 'GET'))
   if (lists.length !== 1 || writes.length > 0) throw new Error(`GitHub が受けた要求は、Issue の一覧の 1 件だけではありません: ${JSON.stringify(requests)}`)
 })
 
-Then('一覧のファイルの `rest_api_version` が `{word}` になる', function (this: World, version: string) {
+Then('一覧の REST API のバージョンが、`{word}` になる', function (this: World, version: string) {
   const { sources } = surfaceOf(this)
   if (sources.rest_api_version !== version) throw new Error(`一覧の rest_api_version は ${sources.rest_api_version} です`)
 })
@@ -369,25 +417,13 @@ Then('写しは変更されない', function (this: World) {
   for (const relative of names) assertUnchanged(this, relative)
 })
 
-Then(/^`((?:plugins|libs|actions)\/\S+)` は変更されない$/, function (this: World, file: string) {
-  assertUnchanged(this, file)
+Then(/^(GitHub の Issue の機能の一覧|インタフェース定義書|利用者に配布するワークフロー)は変更されない$/, function (this: World, name: string) {
+  assertUnchanged(this, pathOf(name))
 })
 
 Then(/^`lint-(?:workflows|interface)` が(失敗|成功)する$/, function (this: World, outcome: string) {
   const { status, output } = resultOf(this)
   if ((status === 0) !== (outcome === '成功')) throw new Error(`終了コード ${String(status)} で終了しました: ${output}`)
-})
-
-Then(/^`([^`]+)` と `([^`]+)` が表示される$/, function (this: World, first: string, second: string) {
-  const { output } = resultOf(this)
-  for (const text of [first, second]) {
-    if (!output.includes(text)) throw new Error(`出力に ${text} がありません: ${output}`)
-  }
-})
-
-Then(/^`([^`]+)` が表示される$/, function (this: World, text: string) {
-  const { output } = resultOf(this)
-  if (!output.includes(text)) throw new Error(`出力に ${text} がありません: ${output}`)
 })
 
 Then(/^写しの `(\S+)` が削除されている$/, function (this: World, name: string) {

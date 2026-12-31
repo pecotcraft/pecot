@@ -4,43 +4,31 @@ Feature: sync-template-pins
   Rule: `sync-template-pins` は、Dependabot が `.github/workflows/` で更新した action のバージョンを、利用者に配布するワークフローと写しに反映する
 
     @system
-    Scenario: Dependabot が更新した action のバージョンが、利用者に配布するワークフローと写しに反映される
-      Given Dependabot が、`.github/workflows/pecot-review.yml` の `actions/checkout` を v7.0.2 に更新している
-      And `actions/workflows/pecot-review.yml` と、pecot-workflow が利用者に配布する写しの `actions/checkout` は、v7.0.1 のまま残っている
-      When `dependabot-commit.yml` が `pnpm --dir libs/actions run sync-template-pins --write` を実行する
-        """
-        pnpm --dir libs/actions run sync-template-pins --write
-        """
-      Then `actions/workflows/pecot-review.yml` の `actions/checkout` が v7.0.2 になる
-      And pecot-workflow が利用者に配布する写しの `pecot-review.yml` の `actions/checkout` が v7.0.2 になる
+    Scenario: Dependabot が action のバージョンを更新すると、利用者に配布するワークフローと写しに、同じバージョンが反映される
+      Given Dependabot が、リポの開発用のワークフローの `actions/checkout` を v7.0.2 に更新した
+      And 利用者に配布するワークフローと写しの `actions/checkout` は、v7.0.1 のまま残っている
+      When GitHub Actions が、Dependabot の PR で、action のバージョンを反映する
+      Then 利用者に配布するワークフローの `actions/checkout` が v7.0.2 になる
+      And 写しの `actions/checkout` が v7.0.2 になる
       And `updated: actions/workflows/pecot-review.yml` と表示される
 
     @system
-    Scenario: pecot の action のバージョンは変更されない
-      Given `.github/workflows/pecot-review.yml` は、pecot の action を `./.pecot-actions/actions/review-finish` で指定している
-      And `actions/workflows/pecot-review.yml` の `pecotcraft/pecot/actions/review-finish` が、リリースのタグで指定されている
-      When `dependabot-commit.yml` が `pnpm --dir libs/actions run sync-template-pins --write` を実行する
-        """
-        pnpm --dir libs/actions run sync-template-pins --write
-        """
-      Then `actions/workflows/pecot-review.yml` の `pecotcraft/pecot/actions/review-finish` は、リリースのタグのまま変更されない
+    Scenario: action のバージョンを反映しても、pecot の action のバージョンは変更されない
+      Given リポの開発用のワークフローは、pecot の action を、リポの中のパスで指定している
+      And 利用者に配布するワークフローは、pecot の action を、リリースのタグで指定している
+      When GitHub Actions が、Dependabot の PR で、action のバージョンを反映する
+      Then 利用者に配布するワークフローの pecot の action は、リリースのタグのまま変更されない
 
     @system
-    Scenario: テスト環境の `sandbox-ops.yml` に、`ci.yml` の action のバージョンが反映される
-      Given Dependabot が、`.github/workflows/ci.yml` の `actions/checkout` を v7.0.2 に更新している
-      And `libs/ci/src/sandbox-ops.yml` の `actions/checkout` は、v7.0.1 のまま残っている
-      When `dependabot-commit.yml` が `pnpm --dir libs/actions run sync-template-pins --write` を実行する
-        """
-        pnpm --dir libs/actions run sync-template-pins --write
-        """
-      Then `libs/ci/src/sandbox-ops.yml` の `actions/checkout` が v7.0.2 になる
+    Scenario: Dependabot が CI の action のバージョンを更新すると、テスト環境のワークフローに、同じバージョンが反映される
+      Given Dependabot が、CI のワークフローの `actions/checkout` を v7.0.2 に更新した
+      And テスト環境のワークフローの `actions/checkout` は、v7.0.1 のまま残っている
+      When GitHub Actions が、Dependabot の PR で、action のバージョンを反映する
+      Then テスト環境のワークフローの `actions/checkout` が v7.0.2 になる
 
     @system
-    Scenario: 1 つのワークフローで同じ action のバージョンが 2 つあると、失敗する
-      Given `.github/workflows/pecot-review.yml` に、`actions/checkout` の v7.0.1 の行と v7.0.2 の行がある
-      When `dependabot-commit.yml` が `pnpm --dir libs/actions run sync-template-pins --write` を実行する
-        """
-        pnpm --dir libs/actions run sync-template-pins --write
-        """
-      Then コマンドが終了コード 1 で終了する
+    Scenario: 1 つのワークフローに同じ action のバージョンが 2 つあると、失敗する
+      Given リポの開発用のワークフローに、`actions/checkout` の v7.0.1 の行と v7.0.2 の行がある
+      When GitHub Actions が、Dependabot の PR で、action のバージョンを反映する
+      Then コマンドが失敗する
       And `actions/checkout has two versions in one workflow` と表示される

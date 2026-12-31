@@ -31,7 +31,7 @@ function requireReceived(world: World, isTarget: (label: string) => boolean, lab
   FOUND.set(world, found)
 }
 
-Then('GitHub が、#{int} の列を Blocked に変更する要求と、Status を Needs Attention に変更する要求を受信する', function (this: World, number: number) {
+Then('GitHub が、#{int} の列と Status を変更する 2 件の要求を受信する', function (this: World, number: number) {
   const { workflow, status } = FIELDS
   const options = [workflow.options.blocked, status.options.needs_attention]
   requireReceived(this, label => label.startsWith('UpdateProjectItemField '), options.map(option => `UpdateProjectItemField PVTI_${String(number)} ${option}`))
@@ -45,7 +45,7 @@ Then('GitHub が、#{int} と #{int} を閉じる要求を受信する', functio
   requireReceived(this, label => label.startsWith('PATCH '), [first, second].map(number => `PATCH /repos/${REPOSITORY}/issues/${String(number)}`))
 })
 
-Then(/^2 件の要求を受信した時刻の差が、1 秒以上になる$/u, function (this: World) {
+Then('2 件の要求の間隔が、1 秒以上になる', function (this: World) {
   const [first, second] = FOUND.get(this) ?? []
   if (first === undefined || second === undefined) throw new Error('時刻を比べる要求が 2 件ありません')
   const interval = second.timing.receivedAt - first.timing.receivedAt
@@ -59,7 +59,7 @@ Then(/^GitHub が、(#[\d・#]+) の(前提|カードと前提)の読み取り�
   requireReceived(this, label => operations.some(operation => label.startsWith(`${operation} `)), operations.flatMap(operation => issues.split('・').map(issue => `${operation} ${issue}`)))
 })
 
-Then(/^GitHub が、(?:board-sync|session-finish) の各要求を、前の要求への応答の後に受信する$/u, function (this: World) {
+Then('GitHub が、各要求を、前の要求への応答の後に受信する', function (this: World) {
   const received = receivedRequests(this)
   const overlapped = received.filter((each, index) => {
     const previous = received.at(index - 1)
@@ -68,7 +68,7 @@ Then(/^GitHub が、(?:board-sync|session-finish) の各要求を、前の要求
   if (overlapped.length > 0) throw new Error(`前の要求への応答より前に受信した要求が ${String(overlapped.length)} 件あります: ${overlapped.map(each => labelOf(each)).join(' / ')}`)
 })
 
-Then('GitHub が、ボードのカードの一覧の要求を受信しない', function (this: World) {
+Then('ボードは読み取られない', function (this: World) {
   requireReceived(this, label => label === 'ListProjectItems', [])
 })
 
@@ -89,7 +89,7 @@ function labelStartOf(target: string): string {
 }
 
 // ワークフローのほかの job の要求は、トークンで区別する
-Then(/^GitHub が、(.+)要求の後に、(?:board-sync|session-finish) の要求を受信しない$/u, function (this: World, target: string) {
+Then(/^GitHub が、(.+)要求の後に、ほかの要求を受信しない$/u, function (this: World, target: string) {
   const start = labelStartOf(target)
   const received = receivedRequests(this)
   const index = received.findIndex(each => labelOf(each).startsWith(start))

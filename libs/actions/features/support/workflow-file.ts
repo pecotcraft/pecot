@@ -11,6 +11,22 @@ import { parse } from 'yaml'
 
 export const WORKFLOWS = path.resolve(import.meta.dirname, '../../../../actions/workflows')
 
+const TEMPLATES = new Map([
+  ['ボードの同期', 'pecot-board-sync'],
+  ['GitHub の操作', 'pecot-github-ops'],
+  ['引き継ぎ', 'pecot-handoff'],
+  ['自動レビュー', 'pecot-review'],
+])
+
+/**
+step の文に書くワークフローの役割から、配布するファイルの名前を返す。拡張子は含まない
+*/
+export function templateOf(name: string): string {
+  const found = TEMPLATES.get(name)
+  if (found === undefined) throw new Error(`ファイルの決まっていないワークフローです: ${name}`)
+  return found
+}
+
 /**
 ワークフローに書かれた値。expression は `${{ }}` の中の式で、文字列の途中にある式は format の式にまとめられている
 */
