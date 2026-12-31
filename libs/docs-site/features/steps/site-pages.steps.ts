@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
 
 import { Given, Then, When } from '@cucumber/cucumber'
 import { parse } from 'yaml'
 import { z } from 'zod'
 
-import { open, readContents, site } from './site-layout.steps.js'
+import { INDEX_PAGE, pagePath, SEARCH_PAGE } from './pages.js'
+import { DESKTOP, open, pathsOf, readContents, siteOf } from './site-layout.steps.js'
 import { literal, REPO_ROOT } from './world.js'
 import type { PageContents, PageMeasurement, RequirementsWorld } from './world.js'
 
@@ -18,12 +18,15 @@ const INTERFACES: Readonly<Record<string, string>> = {
   'pecot-visual': 'plugins/pecot-visual/interface',
   'pecot-workflow': 'plugins/pecot-workflow/interface',
 }
-const NARROW = 390
 // 左側のメニューに載らないページ
-const OUTSIDE_MENU = new Set(['search.html', 'genindex.html'])
+const OUTSIDE_MENU = new Set([SEARCH_PAGE, INDEX_PAGE])
 // ロゴと GitHub のリンクは、画像だけで文字が無いので、名前の比較から除外する
 const HEADER_LINKS = ['はじめに', 'インストール', 'ガイド', 'リファレンス']
 const RELEASE_LINK = ['最新リリースを見る', '/pecot/'] as const
+const PREVIEW_LINK = ['プルリクエストを開く', 'https://github.com/pecotcraft/pecot/pull/123'] as const
+const DEVELOPMENT_NOTICE = '開発バージョンのドキュメントです'
+
+const VISUAL_SKILLS = ['v-drawio', 'v-evidence', 'v-slidev']
 
 const unknowns = z.array(z.unknown())
 const inputSchema = z.object({ properties: z.record(z.string(), z.unknown()).optional() })
@@ -50,11 +53,6 @@ function assertDocumented(product: string, name: string, id: string): void {
   assert.ok(counts.every(count => count > 0) && (entry?.output ?? entry?.mcp_output) !== undefined, `${id} の使用例・引数・エラーの数: ${counts.join(' ')}`)
 }
 
-// サイトの中のパスにしたリンクの先。`#` の後ろは除外する
-function pathsOf(links: readonly string[]): readonly string[] {
-  return links.filter(link => link.startsWith('file:')).map(link => path.relative(site().output, fileURLToPath(link.split('#', 1)[0] ?? '')))
-}
-
 // ページの名前（`issue_check.html`）のもとになる、定義書の項目の名前
 function slugOf(name: string): string {
   return name.toLowerCase().replaceAll(/[^a-z0-9_.]+/gv, '-')
@@ -70,62 +68,62 @@ function failing(world: RequirementsWorld, isFailing: (contents: PageContents, p
   return opened(world).filter(({ contents, page }) => isFailing(contents, page)).map(({ page }) => page)
 }
 
-function isWithoutDevelopmentNotice({ notice, noticeLinks }: PageContents): boolean {
-  return notice !== '開発バージョンのドキュメントです' || noticeLinks.every(link => link.join(' ') !== RELEASE_LINK.join(' '))
+function hasReleaseLink({ noticeLinks }: PageContents): boolean {
+  return noticeLinks.some(link => link.join(' ') === RELEASE_LINK.join(' '))
 }
 
-function menuPages(): readonly string[] {
-  return site().pages.filter(page => !OUTSIDE_MENU.has(page))
+function missingFromMenu(world: RequirementsWorld, contents: PageContents): readonly string[] {
+  const linked = new Set(pathsOf(world, contents.menuLinks))
+  return siteOf(world).pages.filter(page => !OUTSIDE_MENU.has(page) && !linked.has(page))
 }
 
-function missingFromMenu(contents: PageContents): readonly string[] {
-  const linked = new Set(pathsOf(contents.menuLinks))
-  return menuPages().filter(page => !linked.has(page))
-}
-
-async function contentsAfter(world: RequirementsWorld, page: string, operate: (tab: Awaited<ReturnType<typeof open>>) => Promise<void>): Promise<void> {
-  const tab = await open(NARROW, page)
-  await operate(tab)
-  const contents = await readContents(tab)
-  world.attach(await tab.screenshot({ animations: 'disabled' }), 'image/png')
-  await tab.close()
-  world.pageContents = contents
-}
-
-Given(literal('定義書の MCP のツール `issue_check` に、使用例・引数・出力・エラーがある'), function () {
+Given(literal('インタフェース定義書の `issue_check` の項目に、使用例・引数・出力・エラーがある'), function () {
   assertDocumented('pecot-workflow', 'issue_check', 'PW-ISSUE-CHECK')
 })
 
-Given(literal('定義書の action `board sync` に、使用例・入力・出力・エラーがある'), function () {
+Given(literal('インタフェース定義書の `board sync` の項目に、使用例・入力・出力・エラーがある'), function () {
   assertDocumented('pecot-actions', 'board sync', 'PA-BOARD-SYNC')
 })
 
 // 説明文を持つ `.feature` の場所
 const FEATURE_FILES: Readonly<Record<string, string>> = {
-  'board-sync.feature': 'libs/actions/features/board-sync.feature',
-  'issue_check.feature': 'plugins/pecot-workflow/features/issue_check.feature',
-  'pecot-review.feature': 'libs/actions/features/pecot-review.feature',
-  'w-active.feature': 'plugins/pecot-workflow/features/w-active.feature',
+  'board sync': 'libs/actions/features/board-sync.feature',
+  'issue_check': 'plugins/pecot-workflow/features/issue_check.feature',
+  'pecot-review': 'libs/actions/features/pecot-review.feature',
+  'w-active': 'plugins/pecot-workflow/features/w-active.feature',
 }
 
-Given(/^`([^`]+\.feature)` の `Feature:` の下に、次の説明文がある$/u, function (this: RequirementsWorld, file: string, documentString: string) {
-  const lines = readFileSync(path.join(REPO_ROOT, FEATURE_FILES[file] ?? file), 'utf8').split('\n').map(line => line.trim())
+function descriptionOf(name: string): string {
+  const file = FEATURE_FILES[name]
+  assert.ok(file, `${name} の .feature の場所が無い`)
+  const lines = readFileSync(path.join(REPO_ROOT, file), 'utf8').split('\n').map(line => line.trim())
   const start = lines.findIndex(line => line.startsWith('Feature:')) + 1
   const end = lines.findIndex((line, index) => index >= start && /^(?:@|Rule:|Scenario:|Background:)/u.test(line))
-  assert.equal(lines.slice(start, end === -1 ? undefined : end).join(''), documentString.trim())
+  return lines.slice(start, end === -1 ? undefined : end).join('')
+}
+
+Given(/^`([^`]+)` の説明文の最初に、「([^」]+)」の文がある$/u, function (this: RequirementsWorld, name: string, sentence: string) {
+  assert.ok(descriptionOf(name).startsWith(sentence), `${name} の説明文: ${descriptionOf(name)}`)
+  this.description = sentence
 })
 
-When(literal('利用者が、幅 390 px の画面で、MCP のツール `issue_check` のページを開き、ヘッダーのメニューのボタンを押す'), async function (this: RequirementsWorld, documentString: string) {
-  await contentsAfter(this, documentString.trim(), async (tab) => {
-    await tab.locator('header button').first().click()
-    await tab.waitForFunction(() => (document.querySelector('#left-sidebar')?.getBoundingClientRect().left ?? -1) >= 0)
-  })
+Given(/^`([^`]+)` の説明文の 2 番目に、「([^」]+)」の文がある$/u, function (this: RequirementsWorld, name: string, sentence: string) {
+  this.description += sentence
+  assert.equal(descriptionOf(name), this.description)
 })
 
-When(literal('利用者が、検索に `issue_check` と入力する'), async function (this: RequirementsWorld, documentString: string) {
-  const tab = await open(NARROW, 'index.html')
-  await tab.setViewportSize({ width: 1440, height: 900 })
-  await tab.locator('#search-input').fill(documentString.trim())
+When(literal('利用者が、ヘッダーのメニューのボタンを押す'), async function (this: RequirementsWorld) {
+  const [opened] = this.openTabs
+  assert.ok(opened, 'Given の step が、ページを開いていない')
+  await opened.tab.locator('header button').first().click()
+  await opened.tab.waitForFunction(() => (document.querySelector('#left-sidebar')?.getBoundingClientRect().left ?? -1) >= 0)
+  this.pageContents = await readContents(opened.tab)
+  this.attach(await opened.tab.screenshot({ animations: 'disabled' }), 'image/png')
+})
+
+When(literal('利用者が、ドキュメントサイトで `issue_check` を検索する'), async function (this: RequirementsWorld) {
+  const tab = await open(siteOf(this), DESKTOP, pagePath('トップページ'))
+  await tab.locator('#search-input').fill('issue_check')
   await tab.locator('#search-input').press('Enter')
   await tab.locator('#search-results li a').first().waitFor()
   this.searchResults = await tab.locator('#search-results li a').evaluateAll(links => links.map(link => link instanceof HTMLAnchorElement ? link.href : ''))
@@ -133,27 +131,34 @@ When(literal('利用者が、検索に `issue_check` と入力する'), async fu
   await tab.close()
 })
 
-Then(literal('ページの見出しに、「使用例」「引数」「出力」「エラー」が、この順にある'), function (this: RequirementsWorld) {
-  assert.deepEqual(opened(this)[0]?.contents.headings.slice(0, 4), ['使用例', '引数', '出力', 'エラー'])
+Then(/^(「.+」)の見出しが、この順に表示される$/u, function (this: RequirementsWorld, names: string) {
+  const expected = quoted(names)
+  assert.deepEqual(opened(this)[0]?.contents.headings.slice(0, expected.length), expected)
 })
 
-Then(literal('ページの見出しに、「使用例」「入力」「出力」「エラー」が、この順にある'), function (this: RequirementsWorld) {
-  assert.deepEqual(opened(this)[0]?.contents.headings.slice(0, 4), ['使用例', '入力', '出力', 'エラー'])
-})
-
-Then(literal('「引数」の節に、定義書の `issue_check` のすべての引数の名前がある'), function (this: RequirementsWorld) {
+Then(literal('「引数」の見出しの下に、`issue_check` のすべての引数の名前が表示される'), function (this: RequirementsWorld) {
   const shown = opened(this)[0]?.contents.parameters ?? []
   assert.deepEqual(parametersOf('pecot-workflow', 'issue_check').filter(name => !shown.includes(name)), [])
 })
 
-Then(literal('ページの右側に、ID `PW-ISSUE-CHECK` と、Group `pecot-workflow` と、Interface `MCP` を表示する'), function (this: RequirementsWorld) {
-  assert.deepEqual(opened(this)[0]?.contents.about, ['ID', 'PW-ISSUE-CHECK', 'Group', 'pecot-workflow', 'Interface', 'MCP'])
+// ページの右側の、項目の名前と値
+function aboutOf(world: RequirementsWorld): readonly (readonly string[])[] {
+  const about = opened(world)[0]?.contents.about ?? []
+  return Array.from({ length: Math.ceil(about.length / 2) }, (_, index) => about.slice(index * 2, index * 2 + 2))
+}
+
+Then(literal('ページの右側に、「ID」「Group」「Interface」の 3 つの項目だけが表示される'), function (this: RequirementsWorld) {
+  assert.deepEqual(aboutOf(this).map(([name]) => name), ['ID', 'Group', 'Interface'])
 })
 
-Then(literal('どの一覧にも、その製品の定義書のすべてのツールと action へのリンクがある'), function (this: RequirementsWorld) {
+Then(/^ページの右側の「([^」]+)」に、`([^`]+)` が表示される$/u, function (this: RequirementsWorld, name: string, value: string) {
+  assert.deepEqual(aboutOf(this).filter(([shown]) => shown === name), [[name, value]])
+})
+
+Then(literal('どの一覧にも、その製品の定義書にあるすべてのツールと action へのリンクが表示される'), function (this: RequirementsWorld) {
   const missing = opened(this).flatMap(({ contents, page }) => {
     const product = path.basename(page, '-tools.html')
-    const linked = new Set(pathsOf(contents.tableLinks))
+    const linked = new Set(pathsOf(this, contents.tableLinks))
     const expected = generatedOf(product).entries.filter(entry => entry.hidden !== true).map(entry => `_generated/${product}/${slugOf(entry.name)}.html`)
     return expected.filter(target => !linked.has(target))
   })
@@ -161,50 +166,61 @@ Then(literal('どの一覧にも、その製品の定義書のすべてのツー
 })
 
 Then(literal('どのリンクの先にも、ページがある'), function (this: RequirementsWorld) {
-  const targets = opened(this).flatMap(({ contents }) => pathsOf(contents.tableLinks))
-  assert.deepEqual(targets.filter(target => !existsSync(path.join(site().output, target))), [])
+  const targets = opened(this).flatMap(({ contents }) => pathsOf(this, contents.tableLinks))
+  assert.deepEqual(targets.filter(target => !existsSync(path.join(siteOf(this).output, target))), [])
 })
 
-Then(literal('どのページのヘッダーにも、「はじめに」「インストール」「ガイド」「リファレンス」のページへのリンクだけを、この順に表示する'), function (this: RequirementsWorld) {
+Then(literal('どのページのヘッダーにも、「はじめに」「インストール」「ガイド」「リファレンス」へのリンクだけが、この順に表示される'), function (this: RequirementsWorld) {
   assert.deepEqual(failing(this, ({ headerLinks }) => headerLinks.filter(name => name !== '').join(' ') !== HEADER_LINKS.join(' ')), [])
 })
 
-Then(literal('どのページの左側のメニューにも、検索のページと索引のページを除く、すべてのページへのリンクがある'), function (this: RequirementsWorld) {
-  assert.deepEqual(failing(this, contents => missingFromMenu(contents).length > 0), [])
+Then(literal('どのページの左側のメニューにも、検索と索引のページを除く、すべてのページへのリンクが表示される'), function (this: RequirementsWorld) {
+  assert.deepEqual(failing(this, contents => missingFromMenu(this, contents).length > 0), [])
 })
 
-Then(literal('検索のページと索引のページを除く、すべてのページへのリンクがあるメニューを表示する'), function (this: RequirementsWorld) {
-  assert.deepEqual(missingFromMenu(this.pageContents), [])
+Then(literal('メニューに、検索と索引のページを除く、すべてのページへのリンクが表示される'), function (this: RequirementsWorld) {
+  assert.deepEqual(missingFromMenu(this, this.pageContents), [])
 })
 
-Then(literal('メニューに、同じリンクが 2 つ以上無い'), function (this: RequirementsWorld) {
+Then(literal('メニューに、同じリンクが 2 つ以上表示されない'), function (this: RequirementsWorld) {
   const { menuLinks } = this.pageContents
   assert.deepEqual(menuLinks.filter((link, index) => menuLinks.indexOf(link) !== index), [])
 })
 
-Then(literal('検索の結果に、MCP のツール `issue_check` のページへのリンクがある'), function (this: RequirementsWorld) {
-  const results = pathsOf(this.searchResults)
-  assert.ok(results.includes('_generated/pecot-workflow/issue_check.html'), `検索の結果: ${results.join(' ')}`)
+Then(literal('検索の結果に、MCP のツール `issue_check` のページへのリンクが表示される'), function (this: RequirementsWorld) {
+  const results = pathsOf(this, this.searchResults)
+  assert.ok(results.includes(pagePath('MCP のツール `issue_check` のページ')), `検索の結果: ${results.join(' ')}`)
 })
 
-Then(literal('どのページの先頭にも、「開発バージョンのドキュメントです」と、リリース版へのリンクがある'), function (this: RequirementsWorld) {
-  assert.deepEqual(failing(this, isWithoutDevelopmentNotice), [])
+Then(literal('どのページの先頭にも、「開発バージョンのドキュメントです」が表示される'), function (this: RequirementsWorld) {
+  assert.deepEqual(failing(this, ({ notice }) => notice !== DEVELOPMENT_NOTICE), [])
 })
 
-Then(literal('ページの先頭に、「プルリクエスト #123 のプレビューです」と、プルリクエスト #123 へのリンクと、リリース版へのリンクがある'), function (this: RequirementsWorld) {
-  const contents = opened(this)[0]?.contents
-  assert.deepEqual([contents?.notice, contents?.noticeLinks], [
-    'プルリクエスト #123 のプレビューです',
-    [['プルリクエストを開く', 'https://github.com/pecotcraft/pecot/pull/123'], RELEASE_LINK],
-  ])
+Then(literal('どのページの先頭にも、リリース版へのリンクが表示される'), function (this: RequirementsWorld) {
+  assert.deepEqual(failing(this, contents => !hasReleaseLink(contents)), [])
 })
 
-Then(literal('ページの先頭に、注意書きとリリース版へのリンクが無い'), function (this: RequirementsWorld) {
-  const contents = opened(this)[0]?.contents
-  assert.deepEqual([contents?.notice, contents?.noticeLinks], ['', []])
+Then(literal('ページの先頭に、「プルリクエスト #123 のプレビューです」が表示される'), function (this: RequirementsWorld) {
+  assert.equal(opened(this)[0]?.contents.notice, 'プルリクエスト #123 のプレビューです')
 })
 
-Then(literal('フッターのテストレポートへのリンクの後に、pecot-tools を含まないことを表示する'), function (this: RequirementsWorld) {
+Then(literal('ページの先頭に、プルリクエスト #123 へのリンクが表示される'), function (this: RequirementsWorld) {
+  assert.deepEqual(opened(this)[0]?.contents.noticeLinks[0], PREVIEW_LINK)
+})
+
+Then(literal('ページの先頭に、リリース版へのリンクが表示される'), function (this: RequirementsWorld) {
+  assert.deepEqual(opened(this)[0]?.contents.noticeLinks.slice(1), [RELEASE_LINK])
+})
+
+Then(literal('ページの先頭に、リリース版でないことの注意書きが表示されない'), function (this: RequirementsWorld) {
+  assert.equal(opened(this)[0]?.contents.notice, '')
+})
+
+Then(literal('ページの先頭に、リリース版へのリンクが表示されない'), function (this: RequirementsWorld) {
+  assert.deepEqual(opened(this)[0]?.contents.noticeLinks, [])
+})
+
+Then(literal('フッターのテストレポートへのリンクの後に、「pecot-tools は含みません」が表示される'), function (this: RequirementsWorld) {
   assert.match(opened(this)[0]?.contents.footer ?? '', /テストレポート\s*（pecot-tools は含みません）/v)
 })
 
@@ -214,32 +230,12 @@ Then(literal('画面より幅の広い本文の表は、どれも、表の領域
   assert.deepEqual(failing(this, ({ tables }) => tables.some(table => table.isWide && !table.isScrollable)), [])
 })
 
-Then(literal('本文のどの表も、キーボードでフォーカスを移動できる領域の中にある'), function (this: RequirementsWorld) {
+Then(literal('本文のどの表の領域にも、キーボードでフォーカスを移動できる'), function (this: RequirementsWorld) {
   assert.deepEqual(failing(this, ({ tables }) => tables.some(table => !table.isFocusable)), [])
 })
 
-Then(literal('その領域が、支援技術が読み上げる名前を持つ'), function (this: RequirementsWorld) {
+Then(literal('本文のどの表の領域にも、支援技術の読み上げに使用される名前がある'), function (this: RequirementsWorld) {
   assert.deepEqual(failing(this, ({ tables }) => tables.some(table => table.name === '')), [])
-})
-
-// 開いたページの本文の一覧にリンクのある、project の名前
-function listedProjects(world: RequirementsWorld): readonly string[] {
-  return opened(world).flatMap(({ contents }) => pathsOf(contents.listLinks)).map(link => path.basename(link, '.html'))
-}
-
-Then(literal('本文の一覧に、docs-site のページと living-docs のページへのリンクがある'), function (this: RequirementsWorld) {
-  const listed = listedProjects(this)
-  assert.deepEqual(['docs-site', 'living-docs'].filter(name => !listed.includes(name)), [], `一覧: ${listed.join(' ')}`)
-})
-
-Then(literal('本文の一覧に、interface-spec のページへのリンクは無い'), function (this: RequirementsWorld) {
-  assert.ok(!listedProjects(this).includes('interface-spec'))
-})
-
-Then(literal('本文の一覧に、pecot-workflow・pecot-tools・pecot-visual・pecot-actions のページへのリンクがある'), function (this: RequirementsWorld) {
-  const listed = opened(this).flatMap(({ contents }) => pathsOf(contents.listLinks))
-  const expected = Object.keys(INTERFACES).map(name => `reference/tools/${name}.html`)
-  assert.deepEqual(expected.filter(target => !listed.includes(target)), [], `一覧: ${listed.join(' ')}`)
 })
 
 function skillsOf(plugin: string): readonly string[] {
@@ -250,95 +246,58 @@ function hasConnector(plugin: string): boolean {
   return existsSync(path.join(REPO_ROOT, 'plugins', plugin, 'interface/generated.json'))
 }
 
-Given(literal('`plugins/pecot-coordinator/` に、スキルがある'), function () {
-  assert.notDeepEqual(skillsOf('pecot-coordinator'), [])
+Given(/^(pecot-[a-z]+) に、スキルがある$/u, function (plugin: string) {
+  assert.notDeepEqual(skillsOf(plugin), [])
 })
 
-Given(literal('`plugins/pecot-workflow/` に、スキルとコネクタがある'), function () {
-  assert.notDeepEqual(skillsOf('pecot-workflow'), [])
-  assert.equal(hasConnector('pecot-workflow'), true)
+Given(/^(pecot-[a-z]+) に、コネクタが(ある|無い)$/u, function (plugin: string, state: string) {
+  assert.equal(hasConnector(plugin), state === 'ある')
 })
 
-Given(literal('`plugins/pecot-coordinator/` に、スキルだけがある'), function () {
-  assert.notDeepEqual(skillsOf('pecot-coordinator'), [])
-  assert.equal(hasConnector('pecot-coordinator'), false)
-})
-
-Given(literal('`plugins/pecot-visual/skills/` に、`v-drawio`・`v-evidence`・`v-slidev` がある'), function () {
-  assert.deepEqual(skillsOf('pecot-visual'), ['v-drawio', 'v-evidence', 'v-slidev'])
-})
-
-Then(literal('本文の一覧に、pecot-coordinator のページへのリンクが表示される'), function (this: RequirementsWorld) {
-  const listed = opened(this).flatMap(({ contents }) => pathsOf(contents.listLinks))
-  assert.ok(listed.includes('reference/tools/pecot-coordinator.html'), `一覧: ${listed.join(' ')}`)
-})
-
-Then(literal('本文に、「共通仕様」「スキル」「コネクタ」へのリンクが、この順に表示される'), function (this: RequirementsWorld) {
-  assert.deepEqual(linkNames(this), ['共通仕様', 'スキル', 'コネクタ'])
-})
-
-Then(literal('本文に、「スキル」へのリンクだけが表示される'), function (this: RequirementsWorld) {
-  assert.deepEqual(linkNames(this), ['スキル'])
+Given(literal('pecot-visual に、スキル `v-drawio`・`v-evidence`・`v-slidev` がある'), function () {
+  assert.deepEqual(skillsOf('pecot-visual'), VISUAL_SKILLS)
 })
 
 Then(literal('一覧に、`v-drawio`・`v-evidence`・`v-slidev` のページへのリンクが表示される'), function (this: RequirementsWorld) {
-  const targets = opened(this).flatMap(({ contents }) => pathsOf(contents.tableLinks))
-  assert.deepEqual(targets, ['v-drawio', 'v-evidence', 'v-slidev'].map(name => `_generated/pecot-visual-skills/${name}.html`))
+  const targets = opened(this).flatMap(({ contents }) => pathsOf(this, contents.tableLinks))
+  assert.deepEqual(targets, VISUAL_SKILLS.map(name => `_generated/pecot-visual-skills/${name}.html`))
 })
+
+// 「A」「B」の形の文字を、名前の一覧にする
+function quoted(text: string): readonly string[] {
+  return text.matchAll(/「([^」]+)」/gu).map(match => match[1] ?? '').toArray()
+}
 
 // 開いたページの本文のリンクの文字
 function linkNames(world: RequirementsWorld): readonly string[] {
   return opened(world).flatMap(({ contents }) => contents.contentLinks.map(([name]) => name))
 }
 
-function assertLinked(world: RequirementsWorld, names: readonly string[]): void {
-  const shown = linkNames(world)
-  assert.deepEqual(names.filter(name => !shown.includes(name)), [], `本文のリンク: ${shown.join(' ')}`)
-}
-
-function assertNotLinked(world: RequirementsWorld, names: readonly string[]): void {
-  const shown = linkNames(world)
-  assert.deepEqual(names.filter(name => shown.includes(name)), [])
-}
-
-Then(literal('本文の一覧に、「インタフェース定義」「ファイル形式」「開発ツール」へのリンクは無い'), function (this: RequirementsWorld) {
-  assertNotLinked(this, ['インタフェース定義', 'ファイル形式', '開発ツール'])
+Then(/^本文に、(「.+」)へのリンクが表示される$/u, function (this: RequirementsWorld, names: string) {
+  const shown = linkNames(this)
+  assert.deepEqual(quoted(names).filter(name => !shown.includes(name)), [], `本文のリンク: ${shown.join(' ')}`)
 })
 
-Then(literal('本文に、「共通仕様」「コネクタ」へのリンクがある'), function (this: RequirementsWorld) {
-  assertLinked(this, ['共通仕様', 'コネクタ'])
+Then(/^本文に、(「.+」)へのリンクが表示されない$/u, function (this: RequirementsWorld, names: string) {
+  const shown = linkNames(this)
+  assert.deepEqual(quoted(names).filter(name => shown.includes(name)), [])
 })
 
-Then(literal('本文に、「ツール一覧」へのリンクは無い'), function (this: RequirementsWorld) {
-  assertNotLinked(this, ['ツール一覧'])
+Then(/^本文に、(「.+」)へのリンクだけが(?:、この順に)?表示される$/u, function (this: RequirementsWorld, names: string) {
+  assert.deepEqual(linkNames(this), quoted(names))
 })
 
-Then(literal('本文に、「ツール」「リソース」へのリンクがある'), function (this: RequirementsWorld) {
-  assertLinked(this, ['ツール', 'リソース'])
+Then(literal('本文に、EvidenceSpec のページへのリンクが表示される'), function (this: RequirementsWorld) {
+  const targets = opened(this).flatMap(({ contents }) => pathsOf(this, contents.contentLinks.map(([, href]) => href)))
+  assert.ok(targets.includes(pagePath('EvidenceSpec のページ')), `本文のリンク: ${targets.join(' ')}`)
 })
 
-Then(literal('本文に、「ツール」へのリンクがある'), function (this: RequirementsWorld) {
-  assertLinked(this, ['ツール'])
+Then(literal('題の直後に、説明文の 2 つの文が表示される'), function (this: RequirementsWorld) {
+  assert.notEqual(this.description, '', 'Given の step が、説明文を確認していない')
+  assert.equal(opened(this)[0]?.contents.lead, this.description)
 })
 
-Then(literal('本文に、「リソース」へのリンクは無い'), function (this: RequirementsWorld) {
-  assertNotLinked(this, ['リソース'])
-})
-
-Then(literal('本文に、「共通仕様」「コネクタ」「ファイル形式」へのリンクがある'), function (this: RequirementsWorld) {
-  assertLinked(this, ['共通仕様', 'コネクタ', 'ファイル形式'])
-})
-
-Then(literal('本文に、EvidenceSpec のページへのリンクがある'), function (this: RequirementsWorld) {
-  const targets = opened(this).flatMap(({ contents }) => pathsOf(contents.contentLinks.map(([, href]) => href)))
-  assert.ok(targets.includes('reference/tools/pecot-visual-evidence-spec.html'), `本文のリンク: ${targets.join(' ')}`)
-})
-
-Then(literal('題の直後の段落に、次の説明文が表示される'), function (this: RequirementsWorld, documentString: string) {
-  assert.equal(opened(this)[0]?.contents.lead, documentString.trim())
-})
-
-Then(/^`([^`]+)` の行の「説明」に「([^」]+)」だけが表示される$/u, function (this: RequirementsWorld, name: string, description: string) {
+Then(/^`([^`]+)` の行の「説明」に、「([^」]+)」だけが表示される$/u, function (this: RequirementsWorld, name: string, description: string) {
   const rows = opened(this).flatMap(({ contents }) => contents.descriptionRows).filter(row => row.cells.includes(name))
   assert.deepEqual(rows.map(row => row.description), [description])
 })

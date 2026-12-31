@@ -24,9 +24,8 @@ const GENERATE_LOCAL = [
   'sys.exit(main(["generate.py", "--local", "--output", output], root=Path(root), lanes_path=Path(lanes)))',
 ].join('\n')
 const RESULTS = 'sample/test-results/test/allure-results'
-// 片方の識別子が、もう片方の識別子に前方一致する
-const SHORT = '@req-a-100'
-const LONG = '@req-a-1000'
+// 要件の ID と、テストの tag になる識別子。片方の識別子が、もう片方の識別子に前方一致する
+const TAGS: Readonly<Record<string, string>> = { 'REQ-100': '@req-a-100', 'REQ-1000': '@req-a-1000' }
 const UNTAGGED = 'tag の無いテスト'
 const CONTENT_TYPES: Readonly<Record<string, string>> = {
   '.html': 'text/html; charset=utf-8',
@@ -43,6 +42,8 @@ interface Report {
   readonly directory: string
   readonly server: Server
   readonly origin: string
+  // テストレポートの元にした、テストの名前
+  readonly tests: readonly string[]
 }
 
 const state: { report?: Report } = {}
@@ -114,7 +115,7 @@ async function buildReport(): Promise<Report> {
   const directory = temporaryDirectory()
   const results = path.join(directory, RESULTS)
   mkdirSync(results, { recursive: true })
-  const tests = [{ tag: SHORT, name: testName(SHORT) }, { tag: LONG, name: testName(LONG) }, { tag: undefined, name: UNTAGGED }]
+  const tests = [...Object.values(TAGS).map(tag => ({ tag, name: testName(tag) })), { tag: undefined, name: UNTAGGED }]
   for (const [index, { tag, name }] of tests.entries()) {
     const content = result(index, name, tag)
     writeFileSync(path.join(results, `${content.uuid}-result.json`), JSON.stringify(content))
@@ -123,7 +124,7 @@ async function buildReport(): Promise<Report> {
   writeFileSync(lanes, JSON.stringify([{ project: 'sample', target: 'test', results: RESULTS }]))
   const output = path.join(directory, 'report')
   execFileSync('python3', ['-c', GENERATE_LOCAL, GENERATE, directory, lanes, output], { cwd: REPO_ROOT, stdio: ['ignore', 'inherit', 'inherit'] })
-  return { directory, ...await serve(output) }
+  return { directory, tests: tests.map(({ name }) => name), ...await serve(output) }
 }
 
 AfterAll(async () => {
@@ -137,37 +138,40 @@ AfterAll(async () => {
   rmSync(directory, { recursive: true, force: true })
 })
 
-// doc string の URL でレポートを開き、一覧のテストの名前を集める
-async function openReport(world: RequirementsWorld, documentString: string): Promise<void> {
+function tagOf(label: string): string {
+  const tag = TAGS[label]
+  assert.ok(tag, `${label} の識別子が無い`)
+  return tag
+}
+
+// テストレポートは、シナリオをまたいで 1 回だけ作成する
+async function assertReported(name: string): Promise<void> {
+  state.report ??= await buildReport()
+  assert.ok(state.report.tests.includes(name), `テストレポートに ${name} が無い`)
+}
+
+Given(/^テストレポートに、要件 `(REQ-\d+)` のテストがある$/u, async function (label: string) {
+  await assertReported(testName(tagOf(label)))
+})
+
+Given(literal('テストレポートに、どの要件のテストでもないテストがある'), async function () {
+  await assertReported(UNTAGGED)
+})
+
+When(/^利用者が、要件 `(REQ-\d+)` のテストの結果を開く$/u, async function (this: RequirementsWorld, label: string) {
   assert.ok(state.report, 'Given の step が実行されていない')
   const chromium = await browser()
   const tab = await chromium.newPage({ viewport: { width: 1280, height: 720 } })
-  await tab.goto(`${state.report.origin}/${documentString.trim()}`)
+  await tab.goto(`${state.report.origin}/index.html?tags=${encodeURIComponent(tagOf(label))}`)
   await tab.getByTestId('tree-section').first().waitFor()
   // 一覧は 1 段目だけを開いて表示される。すべて開いてから、テストの名前を読み取る
   await tab.getByTestId('collapse-all-button').click()
   await tab.getByTestId('tree-leaf-title').first().waitFor()
-  world.reportTitles = await tab.getByTestId('tree-leaf-title').allTextContents()
-  world.attach(await tab.screenshot({ fullPage: true, animations: 'disabled' }), 'image/png')
+  this.reportTitles = await tab.getByTestId('tree-leaf-title').allTextContents()
+  this.attach(await tab.screenshot({ fullPage: true, animations: 'disabled' }), 'image/png')
   await tab.close()
-}
-
-Given(literal('テストレポートに、tag が `@req-a-100` のテストと、tag が `@req-a-1000` のテストと、tag の無いテストがある'), async function () {
-  state.report ??= await buildReport()
 })
 
-When(literal('利用者が、URL の `tags` に `@req-a-100` を指定して、テストレポートを開く'), async function (this: RequirementsWorld, documentString: string) {
-  await openReport(this, documentString)
-})
-
-When(literal('利用者が、URL の `tags` に `@req-a-1000` を指定して、テストレポートを開く'), async function (this: RequirementsWorld, documentString: string) {
-  await openReport(this, documentString)
-})
-
-Then(literal('一覧に、tag が `@req-a-100` のテストだけを表示する'), function (this: RequirementsWorld) {
-  assert.deepEqual(this.reportTitles, [testName(SHORT)])
-})
-
-Then(literal('一覧に、tag が `@req-a-1000` のテストだけを表示する'), function (this: RequirementsWorld) {
-  assert.deepEqual(this.reportTitles, [testName(LONG)])
+Then(/^テストの一覧に、要件 `(REQ-\d+)` のテストだけが表示される$/u, function (this: RequirementsWorld, label: string) {
+  assert.deepEqual(this.reportTitles, [testName(tagOf(label))])
 })
