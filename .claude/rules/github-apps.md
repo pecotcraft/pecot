@@ -22,11 +22,12 @@ App や鍵を足す・変えるときは、先にこのページの表を読み�
 4. `pecotcraft/pecot` とテスト環境の同じ役割には、同じ App・PAT を使い、鍵を 1 つにする
    - 導入の手順を確かめる使い捨てのリポ（`pecotcraft/cuj-<Issue番号>-<乱数>`）では、確かめごとに `pecot-<役割>-cuj-<Issue番号>-<乱数>` の App を作る。ほかの App は借りない
 5. 鍵は、組織の Actions の secret・variable に置く。公開先は「Selected repositories」にして、使うリポだけを選ぶ
-   - CI の一時的なリポ（`pecotcraft/pecot-ci-tmp-*`）が読む鍵だけは、公開先を「All repositories」にする。run ごとに作成するリポは、公開先に選べない。対象は、テスト環境の表の workflow・attach・モデル・Context7・振る舞いの変数
-   - リポ・Environment に置くのは、GitHub の仕組みで組織に置けない鍵だけにする。今は次の 3 つ
+   - CI の一時的なリポ（`pecotcraft/pecot-ci-tmp-*`）が読む鍵だけは、公開先を「All repositories」にする。run ごとに作成するリポは、公開先に選べない。対象は、テスト環境の表の workflow・attach・モデル・Context7
+   - リポ・Environment に置くのは、GitHub の仕組みで組織に置けない鍵だけにする。今は次の 4 つ
      - main の決まった job だけに渡す鍵（6 番）。組織には Environment が無い
      - GitHub Free の組織の private のリポが読む鍵。private のリポは、組織の secret・variable を読めない
      - 使い捨てのリポの App の鍵（4 番）。組織には同じ名前の鍵を 1 つしか置けない
+     - テスト環境の振る舞いの変数（`PECOT_REVIEW_*`・`PECOT_HANDOFF_*`）。一時的なリポは公開先に選べないので、組織に登録すると公開先が「All repositories」になり、テスト用のモデルの値が `pecotcraft/pecot` にも適用される
    - 組織に置いた鍵の公開先のリポには、同じ名前の鍵を置かない。同じ名前の鍵は下の階層の値が使われ、組織の値は使われない
    - `app_create` のシステム統合テストは、CI の一時的なリポに、テスト用の値の `PECOT_WORKFLOW_APP_*` を登録し、Scenario の終了時に削除する。このテストの鍵だけは、公開先のリポに同じ名前の鍵を登録してよい
    - 使い捨てのリポを組織の鍵の公開先に選んだら、確かめの後に公開先から外す
@@ -69,7 +70,7 @@ App や鍵を足す・変えるときは、先にこのページの表を読み�
 | scheduler | `pecot-scheduler` | Lambda の環境変数 `PECOT_SCHEDULER_APP_*` と SSM | SSM | Lambda の毎時の起動（4 つの workflow の dispatch） |
 | pages-store | `pecot-pages-store` | `PECOT_PAGES_STORE_APP_*` | Environment `pages-store` | `pages-deploy.yml`。ruleset `pages-store` の bypass |
 | test-report-history | AWS のロール（App ではない） | `PECOT_TEST_REPORT_HISTORY_*` | Environment `test-report-history` | `test-report.yml` |
-| ci-sandbox-writer | `pecot-ci-sandbox-writer` | `PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID`・`PECOT_CI_SANDBOX_WRITER_APP_PRIVATE_KEY` | Client ID は組織の variable、秘密鍵は組織の secret に登録する。どちらも組織の Dependabot の secret にも登録する。App の対象は「All repositories」にする。CI の一時的なリポを作成・削除するので、Administration の書き込みを持つ。`app_create` のテストが一時的なリポに鍵を登録するので、Secrets と Variables の書き込みも持つ。一時的なリポと `pecotcraft/pecot-sandbox` の ruleset `main` の bypass に入れる | `system-integration.yml` と `test-report.yml` の `pecot-workflow:test-features-github`・`pecot-actions:test-features-github`・`ci:test-features-github` が、一時的なリポを作成・削除し、テストで書き込む。`sandbox-workflows-sync.yml` が `pecotcraft/pecot-sandbox` の main のワークフローの写しを更新する |
+| ci-sandbox-writer | `pecot-ci-sandbox-writer` | `PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID`・`PECOT_CI_SANDBOX_WRITER_APP_PRIVATE_KEY` | Client ID は組織の variable、秘密鍵は組織の secret に登録する。どちらも組織の Dependabot の secret にも登録する。App の対象は「All repositories」にする。CI の一時的なリポを作成・削除するので、Administration の書き込みを持つ。`app_create` のテストが一時的なリポに鍵を登録するので、Secrets と Variables の書き込みも持つ。Variables の書き込みは、`sandbox-repo.sh create` が一時的なリポに振る舞いの変数を登録するときにも使用する。一時的なリポと `pecotcraft/pecot-sandbox` の ruleset `main` の bypass に入れる | `system-integration.yml` と `test-report.yml` の `pecot-workflow:test-features-github`・`pecot-actions:test-features-github`・`ci:test-features-github` が、一時的なリポを作成・削除し、テストで書き込む。`sandbox-workflows-sync.yml` が `pecotcraft/pecot-sandbox` の main のワークフローの写しを更新する |
 | npm-publish | npm の trusted publisher（App ではない） | 鍵は登録しない | Environment `npm-publish`。deployment branches and tags を、ブランチ `main` とタグ `pecot-*-v*` だけにする。3 つの `@pecot/<name>-mcp` の trusted publisher に、同じ Environment を登録する | `publish-npm.yml` の `publish`・`publish-dev` |
 | ci-aws-reader | テスト用の AWS アカウントのロール（App ではない） | `PECOT_CI_AWS_READER_ROLE_ARN`・`PECOT_CI_AWS_READER_REGION`・`PECOT_CI_AWS_READER_SSO_START_URL`・`PECOT_CI_AWS_READER_SSO_REGION`・`PECOT_CI_AWS_READER_ACCOUNT_ID`・`PECOT_CI_AWS_READER_SSO_ROLE_NAME` | 組織の variable に登録し、組織の Dependabot の secret にも登録する。期限切れの認証情報は GitHub に登録せず、テスト用アカウントの SSM のパラメータ `/pecot-ci-aws-reader/expired-credentials` に、Lambda 関数が毎日保存する。Environment `ci-aws-reader` の job だけがロールを引き受けられる。この Environment は、deployment branches and tags をブランチ `main` だけにし、main の実行だけを許可する。この Environment に鍵は置かない | `system-integration.yml` と `test-report.yml` の `pecot-tools:test-features-aws` が OIDC でロールを引き受ける |
 
@@ -89,11 +90,12 @@ sandbox-ops の App と鍵は、`pecotcraft/pecot-sandbox` だけが対象です
 | モデル | — | `CLAUDE_CODE_OAUTH_TOKEN`・`PECOT_AGENT_ANTHROPIC_*` | 組織。`CLAUDE_CODE_OAUTH_TOKEN` は `pecotcraft/pecot` と同じ値 | 配布物の写し |
 | Context7 | API キー | `CONTEXT7_API_KEY` | 組織の secret で、`pecotcraft/pecot` と同じ値 | `pecot-review.yml` の写し |
 | sandbox-ops | `pecot-sandbox-ops` | `PECOT_SANDBOX_OPS_APP_CLIENT_ID`・`PECOT_SANDBOX_OPS_APP_PRIVATE_KEY` | 組織 | テスト環境だけの `sandbox-ops.yml` |
-| 振る舞いの変数 | — | `PECOT_REVIEW_*`・`PECOT_HANDOFF_*` | 組織の variable | `pecot-review.yml`・`pecot-handoff.yml` の写し |
+| 振る舞いの変数 | — | `PECOT_REVIEW_*`・`PECOT_HANDOFF_*` | テスト環境のリポの variable。`pecotcraft/pecot-sandbox` には `gh` で登録し、一時的なリポには `sandbox-repo.sh create` が登録する。値は `libs/ci/src/sandbox-repo-variables.json` と同じにする | `pecot-review.yml`・`pecot-handoff.yml` の写し |
 
 ## 使い捨てのリポ（`pecotcraft/cuj-<Issue番号>-<乱数>`）
 
 導入の手順をたどる確かめのために、利用者が作る App です。名前と置き場所は、決まりの 4 番・5 番の使い捨てのリポの行に従います。
+`PECOT_REVIEW_*`・`PECOT_HANDOFF_*` は登録せず、利用者と同じ既定値で実行します。
 
 | 役割 | App・PAT | 名前 | 置き場所 | 使うもの |
 |:---|:---|:---|:---|:---|

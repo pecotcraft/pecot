@@ -16,26 +16,43 @@ export interface BlockedByReads {
   readonly problems: readonly CheckProblem[]
 }
 
+interface ReferencedRead {
+  /**
+  issueReferenceKey の形
+  */
+  readonly key: string
+  readonly result: unknown
+  /**
+  入力の中の result の置き場所
+  */
+  readonly where: string
+}
+
 /**
-reads.blocked_by などの `{ issue, result }` の並びを、Issue ごとの issue_dependency_read の結果にする。field は入力の中の置き場所
+reads.blocked_by などの `{ issue, result }` の並びの issue を確かめ、読み取りの対象の Issue ごとの結果にする。field は入力の中の置き場所
 */
-export function dependencyReads(output: Readonly<Output>, entries: readonly { readonly issue: string, readonly result: unknown }[], field = 'reads.blocked_by'): BlockedByReads {
-  const reads = new Map<string, IssueDependencyRead>()
+export function referencedReads(entries: readonly { readonly issue: string, readonly result: unknown }[], field: string): { readonly reads: readonly ReferencedRead[], readonly problems: readonly CheckProblem[] } {
+  const reads: ReferencedRead[] = []
   const problems: CheckProblem[] = []
   for (const [index, entry] of entries.entries()) {
     const where = `${field}[${String(index)}]`
-    let reference: IssueReference
     try {
-      reference = parseIssueReference(entry.issue)
+      reads.push({ key: issueReferenceKey(parseIssueReference(entry.issue)), result: entry.result, where: `${where}.result` })
     }
     catch (error: unknown) {
       if (!(error instanceof ReferenceParseError)) throw error
       problems.push({ field: `${where}.issue`, code: 'value', message: `${entry.issue} is not owner/repo/N` })
-      continue
     }
-    reads.set(issueReferenceKey(reference), parseOfficial(output, 'issue_dependency_read', ISSUE_DEPENDENCY_READ, entry.result, `${where}.result`))
   }
   return { reads, problems }
+}
+
+/**
+reads.blocked_by などの並びを、Issue ごとの issue_dependency_read の結果にする
+*/
+export function dependencyReads(output: Readonly<Output>, entries: readonly { readonly issue: string, readonly result: unknown }[], field = 'reads.blocked_by'): BlockedByReads {
+  const { reads, problems } = referencedReads(entries, field)
+  return { reads: new Map(reads.map(({ key, result, where }) => [key, parseOfficial(output, 'issue_dependency_read', ISSUE_DEPENDENCY_READ, result, where)])), problems }
 }
 
 /**
@@ -52,6 +69,13 @@ function readBlockedByOf(reference: IssueReference, reads: ReadonlyMap<string, I
 function workKindOf(title: string): IssueWorkKind {
   if (title.startsWith('[Epic]')) return 'epic'
   return title.startsWith(TRACKER_TITLE_PREFIX) ? 'tracker' : 'task'
+}
+
+/**
+判定の対象の Issue の issue_read の結果を求める problem
+*/
+export function unreadIssueProblem(reference: IssueReference): CheckProblem {
+  return unreadProblem('reads.issues', `read ${issueText(reference)} with issue_read (method get): the judgment needs its title, body and pull requests`)
 }
 
 export interface JudgeQuery {
@@ -84,7 +108,7 @@ export function judgeFromReads(query: Readonly<JudgeQuery>): ReadJudgment {
   const listed = blockedByOf(own.read)
   const issue = reads.issues.get(issueReferenceKey(ref)) ?? (listed.length === 0 ? query.fallback : undefined)
   const problems: CheckProblem[] = []
-  if (issue === undefined) problems.push(unreadProblem('reads.issues', `read ${issueText(ref)} with issue_read (method get): the judgment needs its title, body and pull requests`))
+  if (issue === undefined) problems.push(unreadIssueProblem(ref))
   const section = readWaitsForMerge(issue?.body ?? '', ref.repository)
   const lines = section.kind === 'ok' ? section.lines : []
   const names = columnNames(board)
