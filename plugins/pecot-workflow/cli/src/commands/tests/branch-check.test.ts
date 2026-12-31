@@ -34,10 +34,17 @@ function branchOf(name: string): Fields {
 
 const READY = { issues: [issueRead(7)], blocked_by: [blockedBy([])] }
 const WAITING = { issues: [issueRead(7), issueRead(5)], blocked_by: [blockedBy([5])] }
+// ボードのカードの読み取り。column を省略すると、カードの無いボードになる
+function cardsRead(number: number, column?: string): Fields {
+  const card = { id: 1000 + number, content_type: 'Issue', content: { number, title: `[Task] Issue ${String(number)}`, state: 'open', html_url: `${HOST}/acme/demo/issues/${String(number)}`, repository: 'acme/demo' }, fields: [{ id: 101, name: 'pecot-status', value: { name: column } }] }
+  return { items: { items: column === undefined ? [] : [card], pageInfo: { hasNextPage: false } } }
+}
+
 const STACKED = {
   issues: [issueRead(7), issueRead(5, { closed_by_pull_requests: { references: [{ number: 11, state: 'OPEN', url: `${HOST}/acme/demo/pull/11` }] } })],
   blocked_by: [blockedBy([5])],
   pull_requests: [{ number: 11, title: 'PR 11', state: 'open', draft: false, merged: false, html_url: `${HOST}/acme/demo/pull/11`, head: branchOf('feat/5'), base: branchOf('main') }],
+  project_items: [cardsRead(5, 'In Review')],
 }
 
 // git は、remote が repository を指すテストダブルにする
@@ -69,10 +76,13 @@ describe('branch_check の結果の文', () => {
   it.each([
     { label: '問題が無い', remote: 'acme/demo', input: { base: 'main', reads: READY }, expected: 'ok' },
     { label: 'スタックできる', remote: 'acme/demo', input: { base: 'feat/5', reads: STACKED }, expected: 'ok\nstacked on: acme/demo/5' },
+    { label: 'スタックする前提のカードがボードに無い', remote: 'acme/demo', input: { base: 'feat/5', reads: { ...STACKED, project_items: [cardsRead(5)] } }, expected: 'ok\nstacked on: acme/demo/5' },
     { label: 'スタック先と異なる base', remote: 'acme/demo', input: { base: 'main', reads: STACKED }, expected: 'base: the branch stacks on #5: base must be feat/5, not main\nstacked on: acme/demo/5' },
     { label: 'スタックするのに base が無い', remote: 'acme/demo', input: { reads: STACKED }, expected: 'base: the branch stacks on #5: give base feat/5\nstacked on: acme/demo/5' },
     { label: '閉じた Issue', remote: 'acme/demo', input: { base: 'main', reads: { ...READY, issues: [issueRead(7, { state: 'closed' })] } }, expected: 'issue: #7 is closed: reopen it before starting work' },
     { label: '名前の形式の誤りと base の省略', remote: 'acme/demo', input: { branch: 'feat/17', reads: READY }, expected: 'branch: the branch name must end with /7 after a prefix, such as feat/7\nbase: give base main (the develop branch); without it, link-branch starts from the default branch of the repository' },
+    { label: '接頭辞の無い名前', remote: 'acme/demo', input: { branch: '/7', base: 'main', reads: READY }, expected: 'branch: the branch name must end with /7 after a prefix, such as feat/7' },
+    { label: '前提の一覧に続きのページがあり、Issue も読み取っていない', remote: 'acme/demo', input: { base: 'main', reads: { blocked_by: [{ issue: 'acme/demo/7', result: { issues: [], pageInfo: { hasNextPage: true } } }] } }, expected: 'reads.blocked_by: the blocked-by of acme/demo/7 has more pages: read them all and pass one result with every Issue\nreads.issues: read acme/demo/7 with issue_read (method get): the judgment needs its title, body and pull requests' },
     { label: 'remote が異なる', remote: 'acme/other', input: { base: 'main', reads: READY }, expected: 'repo: the repository of the work Issue (acme/demo) differs from the git remote of the directory (acme/other)\ncall branch_check with directory: <path of a clone of acme/demo>' },
   ])('$label の場合に、引数の名前と問題の文を 1 件ずつ並べる', async ({ remote, input, expected }) => {
     await explains('`branch_check` の結果の最初の文のテストです。問題が無ければ `ok`、あれば引数の名前と問題の文を並べ、スタックするときはスタック先も示すことを確認します。')
