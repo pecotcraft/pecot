@@ -139,6 +139,15 @@ describe('コード・HTML のタグ・HTML のコメントの中の違反', () 
     })
   })
 
+  it.each(['<!-->', '<!--->'])('空のコメント %s の後ろに違反があると、違反の位置を返す', async (comment) => {
+    await explains(`空の HTML のコメントのテストです。\`${comment}\` を 1 つのコメントとして扱い、その後ろに表示される文字列の違反が報告されることを確認します。`)
+    const text = givenStepSync('箇条書きの項目で、空のコメントの後ろに違反がある', () => `- ${comment} ✅ 完了\n`)
+    const findings = await whenStep('文書を検査する', () => lintText(text, 'markdown'))
+    thenStepSync('空のコメントの後ろの位置を返す', () => {
+      expect(placesOf(findings)).toEqual([`1:${String(comment.length + 4)} no-ai-list-formatting`])
+    })
+  })
+
   it('箇条書きの項目に textlint-disable と textlint-enable のコメントがあると、2 つのコメントの間だけ、指定した規則の違反を報告しない', async () => {
     await explains('検査を無効にするコメントのテストです。箇条書きの項目のコメントで規則を無効にしたとき、2 つのコメントの間を除く違反だけが報告されることを確認します。')
     const text = givenStepSync('無効にした範囲の中と外に、同じ違反がある', () => [

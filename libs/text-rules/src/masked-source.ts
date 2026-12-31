@@ -9,7 +9,7 @@ interface Range {
 }
 
 // eslint-disable-next-line security/detect-unsafe-regex -- 選択肢の先頭の文字が重ならず、`<` で止まるので、バックトラックは増えない
-const COMMENT_OR_TAG = /<!--[\s\S]*?(?:-->|$)|<\/?[a-z](?:"[^"]*"|'[^']*'|[^"'<>])*>/gi
+const COMMENT_OR_TAG = /<!--(?:-?>|[\s\S]*?(?:-->|$))|<\/?[a-z](?:"[^"]*"|'[^']*'|[^"'<>])*>/gi
 
 // html の中のタグとコメントの範囲。引用符の中の `>` は属性の値として読み、閉じていないコメントは html の末尾までとする。
 export function tagAndCommentRangesOf(html: string): readonly Range[] {
