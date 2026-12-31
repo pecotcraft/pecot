@@ -5,27 +5,21 @@ Feature: check-text-push
 
     @system-integration
     Scenario: 助詞「も」を 2 回使用した文書がブランチの commit にあると、push を中止する
-      Given ブランチの commit に、`docs/guide.md` の追加がある
-      And `docs/guide.md` に、助詞「も」を 2 回使用した文がある
-      When 開発者が `git push` を実行する
-        """
-        .githooks/pre-push/check-text-push.sh
-        """
+      Given ブランチの commit に、助詞「も」を 2 回使用した文書がある
+      When 開発者が、ブランチを push する
       Then push が中止される
-      And 違反の行の番号と桁の番号と、規則の名前 `no-doubled-joshi` が表示される
+      And 違反の位置が表示される
+      And 助詞の重複が表示される
 
     @system-integration
     Scenario Outline: 助詞「も」を 2 回使用した<種類>がブランチの commit にあると、push を中止する
-      Given ブランチの commit に、`<ファイル>` の追加がある
-      And `<ファイル>` の<場所>に、助詞「も」を 2 回使用した文がある
-      When 開発者が `git push` を実行する
-        """
-        .githooks/pre-push/check-text-push.sh
-        """
+      Given ブランチの commit に、<場所>で助詞「も」を 2 回使用した<種類>がある
+      When 開発者が、ブランチを push する
       Then push が中止される
-      And 違反の行の番号と桁の番号と、規則の名前 `no-doubled-joshi` が表示される
+      And 違反の位置が表示される
+      And 助詞の重複が表示される
 
       Examples:
-        | 種類   | ファイル                               | 場所     |
-        | コード | plugins/pecot-tools/cli/src/sample.ts | コメント |
-        | 設定   | .github/sample.yml                    | 値       |
+        | 種類   | 場所     |
+        | コード | コメント |
+        | 設定   | 値       |

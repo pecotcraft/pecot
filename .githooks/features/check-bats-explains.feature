@@ -5,10 +5,7 @@ Feature: check-bats-explains
 
     @system
     Scenario: `explains` の無い bats のテストを追加すると、commit を中止する
-      Given 開発者が、`explains` を呼び出していない `@test` を `sample.bats` に追加している
-      When 開発者が `git commit` を実行する
-        """
-        .githooks/pre-commit/check-bats-explains.py sample.bats
-        """
+      Given 開発者が、`explains` を呼び出していない bats のテストを追加している
+      When 開発者が commit する
       Then commit が中止される
-      And 「bats の @test の本体の先頭で explains を呼んでください」と表示される
+      And 「bats の @test の本体の先頭で explains を呼んでください」が表示される

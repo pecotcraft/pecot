@@ -4,13 +4,9 @@ Feature: check-test-levels
   Rule: check-test-levels は、test-levels.txt のテストレベルが ISTQB の 4 つの名前でなければ失敗する
 
     @component-integration
-    Scenario: test-levels.txt のテストレベルが e2e の行は、check-test-levels で失敗する
-      Given project の test-levels.txt に、テストレベルが e2e の行がある
-      When 開発者が次のコマンドを実行する
-        """
-        python3 .githooks/pre-commit/check-test-levels.py --root "$FIXTURE"
-        """
-      Then コマンドが失敗し、次のメッセージを表示する
-        """
-        error: alpha/test-levels.txt:1: test level 'e2e' is not one of component, component-integration, system-integration, system
-        """
+    Scenario: test-levels.txt に `e2e` のテストレベルを記載すると、commit を中止する
+      Given project の test-levels.txt に、テストレベルが `e2e` の行がある
+      When 開発者が、その test-levels.txt を commit する
+      Then commit が中止される
+      And 違反した行の位置が表示される
+      And 使用できる 4 つのテストレベルが表示される

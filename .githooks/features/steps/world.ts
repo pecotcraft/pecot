@@ -1,4 +1,5 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- パスは一時ディレクトリ */
+import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -12,16 +13,27 @@ setDefaultTimeout(120 * 1000)
 
 export const REPOSITORY = path.resolve(import.meta.dirname, '../../..')
 
+// 直接実行する hook のコマンド
+export interface HookCommand {
+  readonly command: readonly string[]
+  readonly cwd: string
+  readonly environment: NodeJS.ProcessEnv
+}
+
 export class HookWorld extends World {
   directory = ''
   // hook を実行する、最小構成のリポジトリ
   repository = ''
-  // hook に渡す PATH。空なら、呼び出し元の PATH に、引数を記録する claude を重ねる
-  path = ''
   // hook のファイルを読むリポジトリ。既定は、このリポ
   hooks = REPOSITORY
-  // Given が用意した、Then が表示を確認するパス。文の規則の違反では、パスの後に `:` と行の番号を付ける
+  // Given が指定した、commit で実行する hook
+  commitHook: HookCommand | undefined
+  // Given が指定した、push で実行する hook のパス
+  pushHook = ''
+  // Given が用意した、Then が表示を確認する位置。ファイルのパス・行の番号・テストの名前など、hook が表示する形で書く
   subject = ''
+  // Then が表示を確認した位置。次の Then は、この位置と違反の内容が 1 行に表示されることを確認する
+  place = ''
   status = -1
   output = ''
 }
@@ -86,27 +98,46 @@ function gitlint(): string[] {
 // このリポの設定と libs を読む hook は、このリポで実行する
 const RUN_IN_REPOSITORY = new Set(['gitlint', '.githooks/commit-msg/check-commit-text.sh'])
 
-// doc string の hook を、git が渡す引数で実行する
-export function runHook(world: HookWorld, command: string): void {
-  const [hook = '', ...rest] = command.trim().split(' ')
-  const arguments_ = rest.map(argument => (argument === '.git/COMMIT_EDITMSG' ? path.join(world.repository, argument) : argument))
+function program(world: HookWorld, hook: string): string[] {
+  if (hook === 'gitlint') return gitlint()
   const file = path.join(world.hooks, hook)
-  const program = hook === 'gitlint' ? gitlint() : (hook.endsWith('.sh') ? ['bash', file] : [file])
-  const [executable = '', ...leading] = program
+  return hook.endsWith('.sh') ? ['bash', file] : [file]
+}
+
+// commit で実行する hook と、git と pre-commit が hook に渡す引数を指定する
+export function useCommitHook(world: HookWorld, hook: string, ...arguments_: readonly string[]): void {
   const cwd = RUN_IN_REPOSITORY.has(hook) ? REPOSITORY : world.repository
-  const run = spawnSync(executable, [...leading, ...arguments_], { cwd, encoding: 'utf8', env: environment() })
+  world.commitHook = { command: [...program(world, hook), ...arguments_], cwd, environment: environment() }
+}
+
+// コミットメッセージを書き、そのファイルを読む hook を指定する
+export function useMessageHook(world: HookWorld, hook: string, message: string): void {
+  if (world.repository === '') createRepository(world)
+  const file = '.git/COMMIT_EDITMSG'
+  write(world, file, `${message}\n`)
+  const option = hook === 'gitlint' ? ['--msg-filename'] : []
+  useCommitHook(world, hook, ...option, path.join(world.repository, file))
+}
+
+// Given が指定した hook を、直接実行する
+export function commit(world: HookWorld): void {
+  if (world.commitHook === undefined) throw new Error('commit で実行する hook を、Given が指定していません')
+  const { command, cwd, environment: variables } = world.commitHook
+  const [executable = '', ...arguments_] = command
+  const run = spawnSync(executable, arguments_, { cwd, encoding: 'utf8', env: variables })
   world.status = run.status ?? -1
   world.output = run.stdout + run.stderr
 }
 
-// doc string の hook を pre-push に登録し、一時ディレクトリの bare リポジトリに push する。hook の入力は、git が渡す
-export function pushWithHook(world: HookWorld, command: string): void {
+// Given が指定した hook を pre-push に登録し、一時ディレクトリの bare リポジトリに push する。hook の入力は、git が渡す
+export function push(world: HookWorld): void {
+  if (world.pushHook === '') throw new Error('push で実行する hook を、Given が指定していません')
   const remote = path.join(world.directory, 'remote.git')
   git(world, ['init', '-q', '--bare', remote])
   git(world, ['remote', 'add', 'origin', remote])
   const hook = path.join(world.repository, '.git/hooks/pre-push')
   mkdirSync(path.dirname(hook), { recursive: true })
-  writeFileSync(hook, `#!/usr/bin/env bash\nexec bash '${path.join(world.hooks, command.trim())}' "$@"\n`, { mode: 0o755 })
+  writeFileSync(hook, `#!/usr/bin/env bash\nexec bash '${path.join(world.hooks, world.pushHook)}' "$@"\n`, { mode: 0o755 })
   const run = spawnSync('git', ['push', 'origin', 'topic'], { cwd: world.repository, encoding: 'utf8', env: environment() })
   world.status = run.status ?? -1
   world.output = run.stdout + run.stderr
@@ -120,6 +151,17 @@ export function commitWithHook(world: HookWorld, command: string): void {
   const run = spawnSync('git', ['commit', '-m', 'feat: 変更'], { cwd: world.repository, encoding: 'utf8', env: environment() })
   world.status = run.status ?? -1
   world.output = run.stdout + run.stderr
+}
+
+// 出力に、すべての文が表示されていることを確認する
+export function shown(world: HookWorld, texts: readonly string[]): void {
+  const missing = texts.filter(text => !world.output.includes(text))
+  assert.deepEqual(missing, [], world.output)
+}
+
+// 違反の位置が表示されていれば、その位置と違反の内容が 1 行に表示されていることを確認する
+export function shownAtPlace(world: HookWorld, text: string): void {
+  shown(world, [world.place === '' ? text : `${world.place}: ${text}`])
 }
 
 // Cucumber Expression は `/`・`()`・`{}` を特別に読むので、step の文を正規表現にして、文字どおりに一致させる
