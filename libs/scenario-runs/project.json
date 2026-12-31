@@ -81,14 +81,15 @@
         }
       ],
       "outputs": [
-        "{projectRoot}/test-results/test-features/allure-results"
+        "{projectRoot}/test-results/test-features/allure-results",
+        "{projectRoot}/test-results/test-features/cucumber-messages"
       ],
       "dependsOn": ["install", { "projects": ["workflow-core"], "target": "build" }],
       "metadata": {
         "description": "features/ の Scenario を Cucumber.js で実行する。@system の Scenario は、git をテストダブルに置き換え、一時ディレクトリでコマンドを実行する。@system-integration の Scenario は、一時ディレクトリの git のリポだけを使う。test-features.mjs の profile の選び方と、@eval の Scenario を、claude plugin eval に代わるテストダブルで判定する流れを確かめる。fake-executables.ts が step の名前を付けるために読み込む libs/living-docs の補助は、判定に影響しないので inputs に含めない。"
       },
       "options": {
-        "command": "rm -rf test-results/test-features/allure-results && pnpm exec cucumber-js --config features/cucumber.mjs",
+        "command": "rm -rf test-results/test-features/allure-results test-results/test-features/cucumber-messages && pnpm exec cucumber-js --config features/cucumber.mjs --format message:test-results/test-features/cucumber-messages/messages.ndjson",
         "cwd": "libs/scenario-runs"
       }
     },

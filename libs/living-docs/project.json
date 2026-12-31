@@ -80,7 +80,8 @@
         "env"
       ],
       "outputs": [
-        "{projectRoot}/test-results/test-features/allure-results"
+        "{projectRoot}/test-results/test-features/allure-results",
+        "{projectRoot}/test-results/test-features/cucumber-messages"
       ],
       "dependsOn": [
         "install"
@@ -89,7 +90,7 @@
         "description": "features/ の Scenario をすべて Cucumber.js で実行する。ESLint の規則と、vitest のレポーターとヘルパーの要件を確かめる。"
       },
       "options": {
-        "command": "rm -rf test-results/test-features/allure-results && pnpm exec cucumber-js --config features/cucumber.mjs",
+        "command": "rm -rf test-results/test-features/allure-results test-results/test-features/cucumber-messages && pnpm exec cucumber-js --config features/cucumber.mjs --format message:test-results/test-features/cucumber-messages/messages.ndjson",
         "cwd": "libs/living-docs"
       }
     }

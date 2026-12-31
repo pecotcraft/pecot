@@ -92,7 +92,8 @@
         "env"
       ],
       "outputs": [
-        "{projectRoot}/test-results/test-features/allure-results"
+        "{projectRoot}/test-results/test-features/allure-results",
+        "{projectRoot}/test-results/test-features/cucumber-messages"
       ],
       "dependsOn": [
         "install"
@@ -101,7 +102,7 @@
         "description": "features/ の Scenario を、システム統合テストも含めて Cucumber.js で実行する。項目名の一覧は、参照する文書の代わりの、一時ディレクトリのファイルと Git リポジトリから作成する。@system の Scenario は、git・curl・pdftotext をテストダブルに置き換える。fake-executables.ts が step の名前を付けるために読み込む libs/living-docs の補助は、判定に影響しないので inputs に含めない。"
       },
       "options": {
-        "command": "rm -rf test-results/test-features/allure-results && pnpm exec cucumber-js --config features/cucumber.mjs",
+        "command": "rm -rf test-results/test-features/allure-results test-results/test-features/cucumber-messages && pnpm exec cucumber-js --config features/cucumber.mjs --format message:test-results/test-features/cucumber-messages/messages.ndjson",
         "cwd": "libs/ja-writing"
       }
     }
