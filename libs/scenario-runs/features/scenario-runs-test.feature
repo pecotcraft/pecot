@@ -4,10 +4,7 @@ Feature: テスト
   Rule: シナリオの結果に、シナリオのテストレベルのタグを記載する。テストレポートが、結果をテストレベルで分けて集計できるようにするため
 
     @component-integration
-    Scenario: タグ @system の Scenario の結果は、layer のラベルが system になる
-      Given タグ @system の Scenario があり、Allure の結果を書く設定がある
-      When 開発者が次のコマンドを実行する
-        """
-        node libs/scenario-runs/bin/test-features.mjs --features "$FIXTURE"
-        """
-      Then Allure の結果の layer のラベルが system になる
+    Scenario: システムテストのシナリオを実行すると、結果のテストレベルにシステムテストを記載する
+      Given システムテストのシナリオが 1 つある
+      When 開発者が、シナリオを実行する
+      Then シナリオの結果のテストレベルに、システムテストが記載される

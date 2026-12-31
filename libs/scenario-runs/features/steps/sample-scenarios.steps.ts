@@ -1,9 +1,10 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- パスはリポの外の実行のディレクトリ */
-import { chmodSync, existsSync, mkdirSync, symlinkSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, symlinkSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { Given, Then } from '@cucumber/cucumber'
 
+import { installFakeExecutable } from '../../../workflow-core/tests/_helpers/fake-executables.js'
 import { REPO_ROOT, writeFixture } from './world.js'
 import type { FeatureRunWorld } from './world.js'
 
@@ -13,11 +14,11 @@ function markerOf(world: FeatureRunWorld): string {
   return path.join(world.fixture, 'cleanup-done')
 }
 
-// 試しのシナリオの step 定義。片付けは、AssertWorld の afterScenario に登録する
+// テスト用のシナリオの step 定義。片付けは、AssertWorld の afterScenario に登録する
 function writeCleanupSteps(world: FeatureRunWorld, cleanup: string, then: string): void {
   const directory = path.join(world.fixture, 'steps', 'assert')
   mkdirSync(directory, { recursive: true })
-  // 試しの step 定義が、実行する cucumber と同じ @cucumber/cucumber を読み込むようにする
+  // テスト用の step 定義が、実行する cucumber と同じ @cucumber/cucumber を読み込むようにする
   symlinkSync(path.join(REPO_ROOT, 'node_modules'), path.join(world.runDirectory, 'node_modules'))
   writeFileSync(path.join(directory, 'cleanup.ts'), `import { writeFileSync } from 'node:fs'
 
@@ -49,22 +50,17 @@ function cleanupScenario(): string {
   ].join('\n')
 }
 
-Given('終了時の片付けを登録し、Then が失敗するシナリオがある', function (this: FeatureRunWorld) {
+Given('終了時の片付けがあり、Then が失敗するシナリオがある', function (this: FeatureRunWorld) {
   writeFixture(this, [cleanupScenario()])
   writeCleanupSteps(this, `writeFileSync(${JSON.stringify(markerOf(this))}, 'done')`, 'throw new Error(\'Then の失敗\')')
 })
 
-Given('失敗する終了時の片付けを登録し、Then が成功するシナリオがある', function (this: FeatureRunWorld) {
+Given('終了時の片付けが失敗し、Then が成功するシナリオがある', function (this: FeatureRunWorld) {
   writeFixture(this, [cleanupScenario()])
   writeCleanupSteps(this, `throw new Error(${JSON.stringify(CLEANUP_FAILURE)})`, '')
 })
 
-// 起動されると、自分と同じディレクトリに印のファイルを書く claude のテストダブル
-const FAKE_CLAUDE = `#!/usr/bin/env node
-require('node:fs').writeFileSync(require('node:path').join(__dirname, 'claude.log'), 'started')
-`
-
-Given('When に依頼の文を付けていない eval のシナリオがある', function (this: FeatureRunWorld) {
+Given('When に依頼の文が無い eval のシナリオがある', function (this: FeatureRunWorld) {
   writeFixture(this, [[
     '  @system @eval',
     '  Scenario: 依頼の文の無い例',
@@ -73,23 +69,18 @@ Given('When に依頼の文を付けていない eval のシナリオがある',
     '',
   ].join('\n')])
   mkdirSync(this.fakeBin, { recursive: true })
-  writeFileSync(path.join(this.fakeBin, 'claude'), FAKE_CLAUDE)
-  chmodSync(path.join(this.fakeBin, 'claude'), 0o755)
+  installFakeExecutable(this.fakeBin, 'claude', 'exit 0\n')
 })
 
-Then('コマンドは失敗する', function (this: FeatureRunWorld) {
-  if (this.exitCode === 0) throw new Error(`コマンドが成功しました。出力:\n${this.output}`)
-})
-
-Then('終了時の片付けは実行されている', function (this: FeatureRunWorld) {
+Then('終了時の片付けが実行される', function (this: FeatureRunWorld) {
   if (!existsSync(markerOf(this))) throw new Error(`片付けが実行されていません。出力:\n${this.output}`)
 })
 
-Then('出力に、片付けの失敗の理由がある', function (this: FeatureRunWorld) {
+Then('片付けの失敗の理由が表示される', function (this: FeatureRunWorld) {
   if (!this.output.includes(CLEANUP_FAILURE)) throw new Error(`出力に「${CLEANUP_FAILURE}」がありません:\n${this.output}`)
 })
 
-Then('`claude plugin eval` は起動されない', function (this: FeatureRunWorld) {
-  if (existsSync(path.join(this.fakeBin, 'claude.log'))) throw new Error(`claude が起動されました。出力:\n${this.output}`)
+Then('実行が、依頼の文が無いことを理由に失敗する', function (this: FeatureRunWorld) {
+  if (this.exitCode === 0) throw new Error(`実行が成功しました。出力:\n${this.output}`)
   if (!this.output.includes('When の依頼の文がありません')) throw new Error(`依頼の文が無いことのエラーではありません:\n${this.output}`)
 })

@@ -4,7 +4,7 @@ import { mkdirSync } from 'node:fs'
 import { homedir } from 'node:os'
 import path from 'node:path'
 
-import { setDefaultTimeout, setWorldConstructor, When, World } from '@cucumber/cucumber'
+import { setDefaultTimeout, setWorldConstructor, Then, When, World } from '@cucumber/cucumber'
 
 import { installFakeResponses, unexpectedFakeCalls } from '../../../workflow-core/tests/_helpers/fake-executables.js'
 import type { FakeResponse } from '../../../workflow-core/tests/_helpers/fake-executables.js'
@@ -14,6 +14,10 @@ import type { FeatureRun } from './feature-run.js'
 export { REPO_ROOT, runCommand, writeFixture } from './feature-run.js'
 
 const SCENARIO_RUNS = path.join(REPO_ROOT, 'libs/scenario-runs/bin/scenario-runs.mjs')
+/**
+テスト用のシナリオを実行するコマンド
+*/
+export const RUN_SCENARIOS = 'node libs/scenario-runs/bin/test-features.mjs --features "$FIXTURE"'
 
 // 中で cucumber-js と allure generate を起動するので、既定の 5 秒では足りない
 setDefaultTimeout(10 * 60 * 1000)
@@ -58,6 +62,14 @@ export function runDeveloperCommand(world: FeatureRunWorld, command: string, cwd
   if (unexpected.length > 0) throw new Error(`git の呼び出しが想定と違います: ${unexpected.join(', ')}`)
 }
 
-When('開発者が次のコマンドを実行する', function (this: FeatureRunWorld, command: string) {
-  runDeveloperCommand(this, command, this.commandDirectory ?? REPO_ROOT)
+When('開発者が、シナリオを実行する', function (this: FeatureRunWorld) {
+  runDeveloperCommand(this, RUN_SCENARIOS, REPO_ROOT)
+})
+
+Then('実行が成功する', function (this: FeatureRunWorld) {
+  if (this.exitCode !== 0) throw new Error(`実行が失敗しました。出力:\n${this.output}`)
+})
+
+Then('実行が失敗する', function (this: FeatureRunWorld) {
+  if (this.exitCode === 0) throw new Error(`実行が成功しました。出力:\n${this.output}`)
 })

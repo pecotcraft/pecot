@@ -7,7 +7,7 @@ import { Given, Then, When } from '@cucumber/cucumber'
 
 import { installFakeExecutable } from '../../../workflow-core/tests/_helpers/fake-executables.js'
 import { createFeatureRun } from './feature-run.js'
-import { installGit, REPO_ROOT, runCommand, writeFixture } from './world.js'
+import { installGit, REPO_ROOT, RUN_SCENARIOS, runCommand, runDeveloperCommand, writeFixture } from './world.js'
 import type { FeatureRunWorld } from './world.js'
 
 // 実行する Scenario。共通の step 定義の When だけを持つ
@@ -23,48 +23,36 @@ function scenario(tags: string, name: string, command: string): string {
   ].join('\n')
 }
 
-Given('タグ @system の Scenario と、失敗する @component-integration の Scenario が 1 つずつある', function (this: FeatureRunWorld) {
+const LEVEL_TAGS: ReadonlyMap<string, string> = new Map([
+  ['システムテスト', '@system'],
+  ['システム統合テスト', '@system-integration'],
+  ['コンポーネント統合テスト', '@component-integration'],
+])
+
+// World ごとの、テスト用の .feature に書くシナリオ
+const scenarios = new WeakMap<FeatureRunWorld, string[]>()
+
+Given(/^(失敗する)?(システムテスト|システム統合テスト|コンポーネント統合テスト)のシナリオが 1 つある$/u, function (this: FeatureRunWorld, failing: string | undefined, level: string) {
+  const tag = LEVEL_TAGS.get(level)
+  if (tag === undefined) throw new Error(`テストレベルのタグがありません: ${level}`)
+  const added = [...scenarios.get(this) ?? [], scenario(tag, `${failing ?? ''}${level}の例`, failing === undefined ? 'echo ok' : 'exit 1')]
+  scenarios.set(this, added)
+  writeFixture(this, added, true)
+})
+
+When('開発者が、テスト環境につなぐ target を実行する', function (this: FeatureRunWorld) {
   installGit(this)
-  writeFixture(this, [
-    scenario('@system', 'システムテストの例', 'echo ok'),
-    scenario('@component-integration', '失敗するコンポーネント統合テストの例', 'exit 1'),
-  ])
+  runDeveloperCommand(this, RUN_SCENARIOS, REPO_ROOT)
 })
 
-Given('タグ @component-integration の Scenario と、失敗する @system の Scenario が 1 つずつある', function (this: FeatureRunWorld) {
-  writeFixture(this, [
-    scenario('@component-integration', 'コンポーネント統合テストの例', 'echo ok'),
-    scenario('@system', '失敗するシステムテストの例', 'exit 1'),
-  ])
+const ONE_PASSED = '1 scenario (1 passed)'
+
+Then('1 つのシナリオだけが実行される', function (this: FeatureRunWorld) {
+  if (!this.output.includes(ONE_PASSED)) throw new Error(`1 つのシナリオだけがパスした出力ではありません:\n${this.output}`)
 })
 
-Given('タグ @component-integration の Scenario と、失敗する @system-integration の Scenario が 1 つずつある', function (this: FeatureRunWorld) {
-  writeFixture(this, [
-    scenario('@component-integration', 'コンポーネント統合テストの例', 'echo ok'),
-    scenario('@system-integration', '失敗するシステム統合テストの例', 'exit 1'),
-  ])
-})
-
-Given('タグ @system の Scenario と、タグ @system-integration の Scenario が 1 つずつある', function (this: FeatureRunWorld) {
-  installGit(this)
-  writeFixture(this, [
-    scenario('@system', 'システムテストの例', 'echo ok'),
-    scenario('@system-integration', 'システム統合テストの例', 'echo ok'),
-  ])
-})
-
-Given('タグ @system の Scenario があり、Allure の結果を書く設定がある', function (this: FeatureRunWorld) {
-  writeFixture(this, [scenario('@system', 'システムテストの例', 'echo ok')], true)
-})
-
-Then('1 つの Scenario だけが実行され、パスする', function (this: FeatureRunWorld) {
-  if (this.exitCode !== 0) throw new Error(`コマンドが失敗しました。出力:\n${this.output}`)
-  if (!this.output.includes('1 scenario (1 passed)')) throw new Error(`1 つの Scenario だけがパスした出力ではありません:\n${this.output}`)
-})
-
-Then('2 つの Scenario が実行され、パスする', function (this: FeatureRunWorld) {
-  if (this.exitCode !== 0) throw new Error(`コマンドが失敗しました。出力:\n${this.output}`)
-  if (!this.output.includes('2 scenarios (2 passed)')) throw new Error(`2 つの Scenario がパスした出力ではありません:\n${this.output}`)
+Then('2 つのシナリオが実行される', function (this: FeatureRunWorld) {
+  if (!this.output.includes('2 scenarios (2 passed)')) throw new Error(`2 つのシナリオがパスした出力ではありません:\n${this.output}`)
 })
 
 interface TargetCommand {
@@ -94,7 +82,7 @@ function featuresCommands(sandboxTargets: readonly string[]): readonly TargetCom
   return found
 }
 
-// target の command のうち cucumber-js を起動する部分を取り出し、--config だけを試しの設定に替える
+// target の command のうち cucumber-js を起動する部分を取り出し、--config だけをテスト用の設定に替える
 function withFixtureConfig(world: { readonly fixture: string }, target: TargetCommand): string {
   const cucumber = target.command.split('&&').find(part => part.includes('cucumber-js'))
   if (cucumber === undefined) throw new Error(`${target.project} の command に cucumber-js がありません: ${target.command}`)
@@ -103,10 +91,12 @@ function withFixtureConfig(world: { readonly fixture: string }, target: TargetCo
   return cucumber.replace(/--config\s+\S+/u, () => `--config '${config}'`).trim()
 }
 
-When('開発者が、次の target のどれかを持つ、ci 以外の各 project で、test-features のコマンドを設定のファイルだけ試しのものに替えて実行する', function (this: FeatureRunWorld, names: string) {
-  const sandboxTargets = names.split('\n').map(name => name.trim()).filter(name => name !== '')
-  const targets = featuresCommands(sandboxTargets)
-  if (targets.length === 0) throw new Error(`${sandboxTargets.join('・')} のどれかと ${FEATURES_TARGET} を持つ project がありません`)
+// テスト環境につなぐ target
+const SANDBOX_TARGETS = ['test-features-github', 'test-features-aws']
+
+When('開発者が、テスト環境につなぐ target がある ci 以外の各 project で、`test-features` を実行する', function (this: FeatureRunWorld) {
+  const targets = featuresCommands(SANDBOX_TARGETS)
+  if (targets.length === 0) throw new Error(`${SANDBOX_TARGETS.join('・')} のどれかと ${FEATURES_TARGET} のある project がありません`)
   this.targetRuns = targets.map((item) => {
     const command = withFixtureConfig(this, item)
     const run = runCommand(this, command, item.cwd)
@@ -115,9 +105,18 @@ When('開発者が、次の target のどれかを持つ、ci 以外の各 proje
   })
 })
 
-Then('どの project でも、1 つの Scenario だけが実行され、パスする', function (this: FeatureRunWorld) {
-  const failed = this.targetRuns.filter(run => run.exitCode !== 0 || !run.output.includes('1 scenario (1 passed)'))
+function requireEveryProject(world: FeatureRunWorld, isExpected: (run: FeatureRunWorld['targetRuns'][number]) => boolean): void {
+  if (world.targetRuns.length === 0) throw new Error('test-features を実行した project がありません')
+  const failed = world.targetRuns.filter(run => !isExpected(run))
   if (failed.length > 0) throw new Error(failed.map(run => `${run.project}（終了コード ${String(run.exitCode)}）:\n${run.output}`).join('\n'))
+}
+
+Then('どの project でも、1 つのシナリオだけが実行される', function (this: FeatureRunWorld) {
+  requireEveryProject(this, run => run.output.includes(ONE_PASSED))
+})
+
+Then('どの project でも、実行が成功する', function (this: FeatureRunWorld) {
+  requireEveryProject(this, run => run.exitCode === 0)
 })
 
 interface AllureLabel {
@@ -125,7 +124,7 @@ interface AllureLabel {
   readonly value: string
 }
 
-Then('Allure の結果の layer のラベルが system になる', function (this: FeatureRunWorld) {
+Then('シナリオの結果のテストレベルに、システムテストが記載される', function (this: FeatureRunWorld) {
   if (this.exitCode !== 0) throw new Error(`コマンドが失敗しました。出力:\n${this.output}`)
   const files = readdirSync(this.results).filter(name => name.endsWith('-result.json'))
   if (files.length !== 1 || files[0] === undefined) throw new Error(`Allure の結果が 1 つではありません: ${files.join(', ')}`)
@@ -136,18 +135,19 @@ Then('Allure の結果の layer のラベルが system になる', function (thi
 })
 
 const CI_FEATURES = 'libs/ci/features'
-const WITH_GITHUB = '@github のある Scenario'
-const WITHOUT_GITHUB = '@github の無い Scenario'
+const WITH_GITHUB = 'GitHub のテスト環境につなぐ例'
+const WITHOUT_GITHUB = 'GitHub のテスト環境につながない例'
 
-// 試しの Scenario が、自分の名前を記録するファイル
+// テスト用のシナリオが、自分の名前を記録するファイル
 function executedLog(world: FeatureRunWorld): string {
   return path.join(world.runDirectory, 'executed.txt')
 }
 
-Given('ci に、`@github` のある `@system-integration` の Scenario と、`@github` の無い `@system-integration` の Scenario がある', function (this: FeatureRunWorld) {
+// ci のテスト用の .feature に、実行されると名前を記録するシナリオを足す
+function addCiScenario(world: FeatureRunWorld, tags: string, name: string): void {
   // `@github` の共通の hook は、作業ブランチの名前を読み、テスト環境のリポを clone する
-  mkdirSync(this.fakeBin, { recursive: true })
-  installFakeExecutable(this.fakeBin, 'git', [
+  mkdirSync(world.fakeBin, { recursive: true })
+  installFakeExecutable(world.fakeBin, 'git', [
     'case "$*" in',
     '  "rev-parse --show-toplevel") pwd -P ;;',
     '  "branch --show-current") echo feat/sample/1 ;;',
@@ -156,27 +156,41 @@ Given('ci に、`@github` のある `@system-integration` の Scenario と、`@g
     'esac',
     '',
   ].join('\n'))
-  const record = (name: string): string => `echo '${name}' >> '${executedLog(this)}'`
+  const added = [...scenarios.get(world) ?? [], scenario(tags, name, `echo '${name}' >> '${executedLog(world)}'`)]
+  scenarios.set(world, added)
   // --project の target は、リポのルートからの features のパスで .feature を読む
-  writeFixture(createFeatureRun(path.join(this.runDirectory, 'libs/ci')), [
-    scenario('@system-integration @github', WITH_GITHUB, record(WITH_GITHUB)),
-    scenario('@system-integration', WITHOUT_GITHUB, record(WITHOUT_GITHUB)),
-  ])
+  writeFixture(createFeatureRun(path.join(world.runDirectory, 'libs/ci')), added)
+}
+
+Given('ci に、GitHub のテスト環境につなぐシステム統合テストのシナリオがある', function (this: FeatureRunWorld) {
+  addCiScenario(this, '@system-integration @github', WITH_GITHUB)
 })
 
-When('開発者が、次のコマンドの target を、.feature と設定のファイルだけ試しのものに替えて実行する', function (this: FeatureRunWorld, block: string) {
-  const target = /^pnpm exec nx run ci:([\w-]+)$/u.exec(block.trim())?.[1]
+Given('ci に、GitHub のテスト環境につながないシステム統合テストのシナリオがある', function (this: FeatureRunWorld) {
+  addCiScenario(this, '@system-integration', WITHOUT_GITHUB)
+})
+
+// ci の target のコマンドを、.feature と設定のファイルだけテスト用のものに替えて実行する
+function runCiTarget(world: FeatureRunWorld, target: string): void {
   // eslint-disable-next-line no-restricted-syntax -- nx の project.json の形を仮定する
   const json = JSON.parse(readFileSync(path.join(REPO_ROOT, 'libs/ci/project.json'), 'utf8')) as { targets: Record<string, { options?: { command?: string, cwd?: string } } | undefined> }
   const options = Object.entries(json.targets).find(([name]) => name === target)?.[1]?.options
-  if (options?.command === undefined) throw new Error(`ci に target がありません: ${block}`)
+  if (options?.command === undefined) throw new Error(`ci に ${target} の target がありません`)
   const cwd = path.join(REPO_ROOT, options.cwd ?? '.')
   const run = options.command.includes('cucumber-js')
-    ? runCommand(this, withFixtureConfig({ fixture: path.join(this.runDirectory, CI_FEATURES) }, { project: CI, command: options.command, cwd }), cwd)
-    : runCommand(this, options.command.replace('node libs/', () => `node ${REPO_ROOT}/libs/`), this.runDirectory)
-  this.output = run.output
-  this.exitCode = run.exitCode
-  this.attach(run.output, { mediaType: 'text/plain', fileName: 'コマンドの出力' })
+    ? runCommand(world, withFixtureConfig({ fixture: path.join(world.runDirectory, CI_FEATURES) }, { project: CI, command: options.command, cwd }), cwd)
+    : runCommand(world, options.command.replace('node libs/', () => `node ${REPO_ROOT}/libs/`), world.runDirectory)
+  world.output = run.output
+  world.exitCode = run.exitCode
+  world.attach(run.output, { mediaType: 'text/plain', fileName: 'コマンドの出力' })
+}
+
+When('開発者が、ci のテスト環境につなぐ target を実行する', function (this: FeatureRunWorld) {
+  runCiTarget(this, 'test-features-github')
+})
+
+When('開発者が、ci の `test-features` を実行する', function (this: FeatureRunWorld) {
+  runCiTarget(this, FEATURES_TARGET)
 })
 
 function requireExecuted(world: FeatureRunWorld, expected: string): void {
@@ -185,10 +199,10 @@ function requireExecuted(world: FeatureRunWorld, expected: string): void {
   if (executed !== expected) throw new Error(`実行された Scenario が違います: ${executed.replaceAll('\n', '・')}`)
 }
 
-Then('`@github` のある Scenario だけが実行される', function (this: FeatureRunWorld) {
+Then('GitHub のテスト環境につなぐシナリオだけが実行される', function (this: FeatureRunWorld) {
   requireExecuted(this, WITH_GITHUB)
 })
 
-Then('`@github` の無い Scenario だけが実行される', function (this: FeatureRunWorld) {
+Then('GitHub のテスト環境につながないシナリオだけが実行される', function (this: FeatureRunWorld) {
   requireExecuted(this, WITHOUT_GITHUB)
 })

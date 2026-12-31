@@ -26,10 +26,6 @@ async function loadSystemPickles(): Promise<SystemPickles> {
   return loaded
 }
 
-function requirePush(command: string): void {
-  if (command.trim() !== 'git push') throw new Error(`git push ではありません: ${command}`)
-}
-
 interface Versions {
   base: string
   head: string
@@ -75,7 +71,7 @@ function scenarioLines(tags: string, name: string, then: string): string[] {
 
 function featureText(text: FeatureText): string {
   return [
-    'Feature: 試しの機能',
+    'Feature: 例の機能',
     '',
     `  Rule: ${text.rule}`,
     '',
@@ -92,40 +88,40 @@ function setVersions(world: FeatureRunWorld, base: FeatureText, head: FeatureTex
   state.head = featureText(head)
 }
 
-Given('開発者が、PR のブランチで、test-features-github が実行する Scenario を含む .feature の、Rule: の文だけを変更している', function (this: FeatureRunWorld) {
+Given('開発者が、PR のブランチで、Rule の文だけを変更している', function (this: FeatureRunWorld) {
   setVersions(this, ORIGINAL, { ...ORIGINAL, rule: '変更後の Rule' })
 })
 
-Given('開発者が、PR のブランチで、test-features-github が実行する Scenario を 1 つも含まない .feature の step を変更している', function (this: FeatureRunWorld) {
+Given('開発者が、PR のブランチで、テスト環境につなぐ target が実行しないシナリオだけを変更している', function (this: FeatureRunWorld) {
   const base = { ...ORIGINAL, hasIntegration: false }
   setVersions(this, base, { ...base, evalStep: '変更後の採点の結果が出る' })
 })
 
 const TWO: FeatureText = { ...ORIGINAL, secondStep: '2 つ目の結果が出る' }
 
-Given('test-features-github が実行する Scenario を 2 つ含む .feature がある', function (this: FeatureRunWorld) {
+Given('`.feature` に、テスト環境につなぐ target が実行するシナリオが 2 つある', function (this: FeatureRunWorld) {
   setVersions(this, TWO, TWO)
 })
 
-Given('開発者が、PR のブランチで、そのうち 1 つの Scenario の step を変更している', function (this: FeatureRunWorld) {
+Given('開発者が、PR のブランチで、そのうち 1 つのシナリオの step を変更している', function (this: FeatureRunWorld) {
   setVersions(this, TWO, { ...TWO, secondStep: '変更後の 2 つ目の結果が出る' })
 })
 
-When('開発者が次のコマンドで PR に push し、CI が変更された Scenario を求める', async function (this: FeatureRunWorld, command: string) {
-  requirePush(command)
+// push で起動する CI が、変更したシナリオを求める処理を実行する
+When('開発者が、変更を PR に push する', async function (this: FeatureRunWorld) {
   const { changedScenarioNames } = await loadSystemPickles()
   const state = stateOf(this)
   state.changed = changedScenarioNames(state.base, state.head)
 })
 
-Then('変更された Scenario は 0 個になり、テスト環境のテストは実行されない', function (this: FeatureRunWorld) {
+Then('実行の対象になるシナリオが、1 つも無い', function (this: FeatureRunWorld) {
   const { changed } = stateOf(this)
-  if (changed?.length !== 0) throw new Error(`変更された Scenario があります: ${String(changed)}`)
+  if (changed?.length !== 0) throw new Error(`実行の対象になるシナリオがあります: ${String(changed)}`)
 })
 
-Then('変更された Scenario は、step を変更した 1 つだけになる', function (this: FeatureRunWorld) {
+Then('変更したシナリオだけが、実行の対象になる', function (this: FeatureRunWorld) {
   const { changed } = stateOf(this)
-  if (changed?.join('\n') !== 'テスト環境につなぐ 2 つ目の例') throw new Error(`変更された Scenario が違います: ${String(changed)}`)
+  if (changed?.join('\n') !== 'テスト環境につなぐ 2 つ目の例') throw new Error(`実行の対象になるシナリオが違います: ${String(changed)}`)
 })
 
 async function writeAndHash(world: FeatureRunWorld, text: FeatureText): Promise<void> {
@@ -135,38 +131,37 @@ async function writeAndHash(world: FeatureRunWorld, text: FeatureText): Promise<
   stateOf(world).hashes.push(hashOf(world.fixture))
 }
 
-Given('PR の CI で、test-features-github が成功している', async function (this: FeatureRunWorld) {
+Given('PR の CI で、テスト環境につなぐ target が成功している', async function (this: FeatureRunWorld) {
   await writeAndHash(this, ORIGINAL)
 })
 
-When('開発者が、Rule: の文と @eval の Scenario の step だけを変更した commit を、次のコマンドで PR に push する', async function (this: FeatureRunWorld, command: string) {
-  requirePush(command)
+When('開発者が、Rule の文と eval のシナリオだけを変更して、PR に push する', async function (this: FeatureRunWorld) {
   await writeAndHash(this, { ...ORIGINAL, rule: '変更後の Rule', evalStep: '変更後の採点の結果が出る' })
 })
 
-When('開発者が、実行する Scenario の step を変更した commit を、次のコマンドで PR に push する', async function (this: FeatureRunWorld, command: string) {
-  requirePush(command)
-  await writeAndHash(this, { ...ORIGINAL, integrationStep: '変更後の結果が出る' })
+const CHANGED_STEP: FeatureText = { ...ORIGINAL, integrationStep: '変更後の結果が出る' }
+
+When('開発者が、テスト環境につなぐ target が実行するシナリオの step を変更して、PR に push する', async function (this: FeatureRunWorld) {
+  await writeAndHash(this, CHANGED_STEP)
 })
 
-Then('test-features-github の入力のハッシュは、前回と同じになる', function (this: FeatureRunWorld) {
+Given('その後に、開発者が、テスト環境につなぐ target が実行するシナリオの step を変更している', async function (this: FeatureRunWorld) {
+  await writeAndHash(this, CHANGED_STEP)
+})
+
+// nx は、入力のハッシュが前の実行と同じときに、前回の結果を使用する
+Then('前回の結果が使用される', function (this: FeatureRunWorld) {
   const [before, after] = stateOf(this).hashes
   if (before === undefined || before !== after) throw new Error(`ハッシュが変わりました: ${String(before)} → ${String(after)}`)
 })
 
-Then('test-features-github の入力のハッシュは、前回と異なる', function (this: FeatureRunWorld) {
+Then('前回の結果が使用されない', function (this: FeatureRunWorld) {
   const [before, after] = stateOf(this).hashes
   if (before === undefined || after === undefined || before === after) throw new Error(`ハッシュが変わっていません: ${String(before)}`)
 })
 
-const CACHE_ONLY_COMMAND = 'PECOT_TEST_FEATURES_CACHE_ONLY=1 node libs/scenario-runs/bin/test-features.mjs --project pecot-workflow'
-
-Given('PR の CI で、test-features-github の入力が前回と異なる', function (this: FeatureRunWorld) {
-  stateOf(this).status = undefined
-})
-
-When('CI が、テスト環境を確保する前に、次のコマンドを実行する', function (this: FeatureRunWorld, command: string) {
-  if (command.trim() !== CACHE_ONLY_COMMAND) throw new Error(`想定のコマンドではありません: ${command}`)
+// 入力のハッシュが前回と異なると、nx は target のコマンドを実行する。CI が確認に使用する環境変数を渡して、そのコマンドを実行する
+When('CI が、テスト環境を確保する前に、前回の結果を使用できるかを確認する', function (this: FeatureRunWorld) {
   const result = spawnSync('node', ['libs/scenario-runs/bin/test-features.mjs', '--project', 'pecot-workflow'], {
     cwd: REPO_ROOT,
     encoding: 'utf8',
@@ -177,8 +172,15 @@ When('CI が、テスト環境を確保する前に、次のコマンドを実�
   state.stderr = result.stderr
 })
 
-Then('コマンドは Scenario を実行せず、終了コード 75 で終了する', function (this: FeatureRunWorld) {
+Then('シナリオが実行されない', function (this: FeatureRunWorld) {
+  const { stderr } = stateOf(this)
+  if (!stderr.includes('Scenario を実行せずに終了します')) throw new Error(`シナリオを実行しない旨の出力がありません: ${stderr}`)
+})
+
+// CI のワークフローが、前回の結果を使用できないことと読む終了コード
+const CACHE_MISS = 75
+
+Then('前回の結果を使用できないことが、CI に返る', function (this: FeatureRunWorld) {
   const { status, stderr } = stateOf(this)
-  if (status !== 75) throw new Error(`終了コードが ${String(status)} です: ${stderr}`)
-  if (!stderr.includes('Scenario を実行せずに終了します')) throw new Error(`Scenario を実行しない旨の出力がありません: ${stderr}`)
+  if (status !== CACHE_MISS) throw new Error(`終了コードが ${String(status)} です: ${stderr}`)
 })
