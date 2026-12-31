@@ -52,6 +52,19 @@ export class GitHubNotFoundError extends GitHubAPIError {}
 */
 export class GitHubRateLimitError extends GitHubAPIError {}
 
+function secondsText(epochMilliseconds: number): string {
+  return new Date(Math.ceil(epochMilliseconds / 1000) * 1000).toISOString().replace('.000Z', 'Z')
+}
+
+/**
+レート制限で、残りの要求を送信せずに終了する。Issue ごとの失敗として捕捉されないように、GitHubAPIError の子クラスにしない
+*/
+export class RateLimitStop extends PecotError {
+  constructor(retryAtEpochMilliseconds: number) {
+    super(`GitHub API rate limit reached; the remaining requests were not sent; re-run this job after ${secondsText(retryAtEpochMilliseconds)}`)
+  }
+}
+
 /**
 Issue の依存関係（blockedBy など）に対応しない GHES（3.19 より前）のエラー。スキーマの失敗を、ほかの GitHubAPIError と見分けるために使う
 */

@@ -8,7 +8,7 @@ import { stopWith } from './command-stop.js'
 import { kindOfFailure } from './failure.js'
 import type { Output } from './output.js'
 
-type ClientBehavior = Pick<GitHubClientOptions, 'pausesBetweenMutations' | 'retriesTransientFailures'>
+type ClientBehavior = Pick<GitHubClientOptions, 'pausesBetweenMutations' | 'retriesTransientFailures' | 'stopsAtRateLimit'>
 
 /**
 host 向けのクライアントを作る。host が undefined なら既定のホスト。環境にトークンが無いときは、最初の要求の前に gh auth token を読む
