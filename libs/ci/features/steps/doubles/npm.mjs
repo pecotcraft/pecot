@@ -193,7 +193,7 @@ function install(source, isLockOnly) {
   return 0
 }
 
-// audit.json の advisories は、パッケージの名前ごとに、すべてのバージョンに当たる advisory を持つ。failure があれば、そのエラーで終了する。
+// audit.json の advisories は、パッケージの名前ごとに、すべてのバージョンに当たる advisory か、その配列を持つ。failure があれば、そのエラーで終了する。
 // npm の実物と異なり、脆弱性のあるパッケージに依存するパッケージは、件数に含めない
 function audit(auditFile) {
   const { failure, advisories = {} } = JSON.parse(readFileSync(auditFile, 'utf8'))
@@ -205,17 +205,19 @@ function audit(auditFile) {
   const { packages } = JSON.parse(readFileSync('package-lock.json', 'utf8'))
   const nodes = Object.keys(packages).filter(location => location !== '')
   const vulnerabilities = new Map()
-  const counts = { info: 0, low: 0, moderate: 0, high: 0, critical: 0, total: 0 }
-  for (const [name, advisory] of Object.entries(advisories)) {
+  const counts = new Map([['info', 0], ['low', 0], ['moderate', 0], ['high', 0], ['critical', 0], ['total', 0]])
+  for (const [name, stored] of Object.entries(advisories)) {
+    const matched = [stored].flat()
+    const { severity } = matched[0]
     const affected = nodes.filter(location => location.endsWith(`node_modules/${name}`))
     if (affected.length === 0) continue
-    const via = [{ name, dependency: name, range: '*', ...advisory }]
-    vulnerabilities.set(name, { name, severity: advisory.severity, isDirect: affected.includes(`node_modules/${name}`), via, effects: [], range: '*', nodes: affected, fixAvailable: false })
-    counts[advisory.severity] += 1
-    counts.total += 1
+    const via = matched.map(advisory => ({ name, dependency: name, range: '*', ...advisory }))
+    vulnerabilities.set(name, { name, severity, isDirect: affected.includes(`node_modules/${name}`), via, effects: [], range: '*', nodes: affected, fixAvailable: false })
+    counts.set(severity, counts.get(severity) + 1)
+    counts.set('total', counts.get('total') + 1)
   }
   const dependencies = { prod: nodes.length + 1, dev: 0, optional: 0, peer: 0, peerOptional: 0, total: nodes.length }
-  process.stdout.write(`${JSON.stringify({ auditReportVersion: 2, vulnerabilities: Object.fromEntries(vulnerabilities), metadata: { vulnerabilities: counts, dependencies } }, undefined, 2)}\n`)
+  process.stdout.write(`${JSON.stringify({ auditReportVersion: 2, vulnerabilities: Object.fromEntries(vulnerabilities), metadata: { vulnerabilities: Object.fromEntries(counts), dependencies } }, undefined, 2)}\n`)
   return 0
 }
 

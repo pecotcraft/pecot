@@ -1,211 +1,68 @@
-# audit-mcp-dist.sh の検証 (#1050 / #1071)。監査先はローカルのモックで、2 ツリーとも fixture を渡す。
-# 監査記録・npm のキャッシュ・モックの到達の記録は @test ごとに $BATS_TEST_TMPDIR へ閉じる。
+# audit-mcp-dist.sh の検証 (#1050 / #1071)。npm と git はテストダブルに替え、2 ツリーとも fixture を渡す。
+# npm の実物とのやり取りは、audit-mcp-dist-npm.bats と features/ の ci-information-security.feature が確かめる。
 
 bats_require_minimum_version 1.5.0
 
-RELEASE_DIR="$(cd "$BATS_TEST_DIRNAME/../bin" && pwd)"
-REPO_ROOT="$(cd "$RELEASE_DIR/../../.." && pwd)"
-PECOTV_PLUGIN_ROOT="$REPO_ROOT/plugins/pecot-visual"
-AUDIT="$RELEASE_DIR/audit-mcp-dist.sh"
-FINGERPRINT="$RELEASE_DIR/dist-fingerprint.mjs"
-SUMMARY_JS="$RELEASE_DIR/audit-summary.mjs"
-MANIFEST_JS="$PECOTV_PLUGIN_ROOT/cli/bin/dist-manifest.mjs"
-RUNTIME_MANIFEST_JS="$PECOTV_PLUGIN_ROOT/cli/bin/runtime-manifest.mjs"
-FIXTURE="$BATS_TEST_DIRNAME/fixtures/audit"
-FIXTURE_RUNTIME="$BATS_TEST_DIRNAME/fixtures/audit-runtime"
-REAL_RECORD_FILE="$REPO_ROOT/.nx/release-audit/pecot-visual-audit.json"
+load audit-mcp-dist-helper
 
-# 本監査の前にカナリア監査（minimist）を行うので、成立させる応答にはカナリアを含める。
-# lodash の advisory id はケースごとに変える。同じ id では、先に評価した severity が cacache から返る。
-CANARY_ADV='"minimist":[{"id":1097678,"url":"https://github.com/advisories/GHSA-xvch-5gv4-984h","title":"Prototype Pollution in minimist","severity":"critical","vulnerable_versions":">=1.0.0 <1.2.6","cwe":["CWE-1321"],"cvss":{"score":9.8,"vectorString":"CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"}}]'
-LODASH_HIGH='"lodash":[{"id":1523,"url":"https://github.com/advisories/GHSA-p6mc-m468-83gw","title":"Prototype Pollution in lodash","severity":"high","vulnerable_versions":"<4.17.19","cwe":["CWE-770"],"cvss":{"score":7.4,"vectorString":"CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:N"}}]'
-LODASH_MODERATE='"lodash":[{"id":1065,"url":"https://github.com/advisories/GHSA-29mw-wpgm-hmr9","title":"Regular Expression Denial of Service (ReDoS) in lodash","severity":"moderate","vulnerable_versions":"<4.17.21","cwe":["CWE-1333"],"cvss":{"score":5.3,"vectorString":"CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:L"}}]'
-# 永続層 fixture (image-size@1.2.1) 用。id・url・vulnerable_versions は実在の advisory の写し。
-IMAGE_SIZE_HIGH='"image-size":[{"id":1138808,"url":"https://github.com/advisories/GHSA-w3rx-r6r6-pgpr","title":"image-size: ICNS parser allows denial of service through an infinite loop","severity":"high","vulnerable_versions":"<=2.0.2","cwe":["CWE-835"],"cvss":{"score":7.5,"vectorString":"CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"}},{"id":1138809,"url":"https://github.com/advisories/GHSA-5p2g-fcmc-qvqq","title":"image-size: JXL and HEIF parsers allow denial of service through infinite loops","severity":"high","vulnerable_versions":"<=2.0.2","cwe":["CWE-835"],"cvss":{"score":7.5,"vectorString":"CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"}}]'
-# 実在の lodash の advisory に critical は無いので、severity だけ差し替えた合成応答。
-LODASH_CRITICAL='"lodash":[{"id":1673,"url":"https://github.com/advisories/GHSA-35jh-r3h4-6jhm","title":"Command Injection in lodash","severity":"critical","vulnerable_versions":"<4.17.21","cwe":["CWE-77"],"cvss":{"score":9.8,"vectorString":"CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"}}]'
-
-# 常時閉塞アドレス。解放したエフェメラルポートは、並行する別プロセスが取ると接続拒否にならない。
-CLOSED_REGISTRY="http://127.0.0.1:1"
+REGISTRY_URL="http://registry.example.test"
+REPO_HEAD="0123456789abcdef0123456789abcdef01234567"
 
 setup_file() {
     bats_load_library pecot-bats
-    # git hook から起動されると export される GIT_* が、被テストスクリプトの unset を打ち消すので捨てる。
-    unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY \
-        GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_PREFIX GIT_COMMON_DIR GIT_NAMESPACE
-
-    # npm audit の bulk advisory だけを模す。argv[2] は応答 JSON か blackhole（応答しない）、argv[3] は到達の記録。
-    export MOCK="$BATS_FILE_TMPDIR/mock-registry.mjs"
-    cat > "$MOCK" << 'MOCK_EOF'
-import http from 'node:http'
-import { readFileSync, appendFileSync } from 'node:fs'
-
-const mode = process.argv[2]
-const countFile = process.argv[3]
-const body = mode === 'blackhole' ? null : readFileSync(mode, 'utf8')
-
-const server = http.createServer((req, res) => {
-  req.on('data', () => {})
-  req.on('end', () => {
-    if (req.url !== '/-/npm/v1/security/advisories/bulk') {
-      res.writeHead(404, { 'content-type': 'application/json' })
-      res.end('{}')
-      return
-    }
-    appendFileSync(countFile, `${req.method} ${req.url}\n`)
-    // blackhole は接続を保持したまま応答しない（待ち上限の検証用）。
-    if (body === null) return
-    res.writeHead(200, { 'content-type': 'application/json' })
-    res.end(body)
-  })
-})
-server.listen(0, '127.0.0.1', () => {
-  console.log(server.address().port)
-})
-MOCK_EOF
-
-    export RESPONSES="$BATS_FILE_TMPDIR/responses"
-    mkdir -p "$RESPONSES"
-    # advisory を 1 件も返さないレジストリ（bulk が 200 と `{}`）。カナリアも落ちる。
-    echo '{}' > "$RESPONSES/no-advisory.json"
-    echo "{$CANARY_ADV}" > "$RESPONSES/canary-only.json"
-    echo "{$CANARY_ADV,$LODASH_HIGH}" > "$RESPONSES/high.json"
-    echo "{$CANARY_ADV,$LODASH_MODERATE}" > "$RESPONSES/moderate.json"
-    echo "{$CANARY_ADV,$LODASH_CRITICAL}" > "$RESPONSES/critical.json"
-    # 永続層のみ high（配布ツリーの lodash には advisory を返さない）。
-    echo "{$CANARY_ADV,$IMAGE_SIZE_HIGH}" > "$RESPONSES/image-size-high.json"
-    echo "{$CANARY_ADV,$LODASH_HIGH,$IMAGE_SIZE_HIGH}" > "$RESPONSES/both-high.json"
-
-    # 判定を既定の audit-exceptions.json に左右させないため、全ケースで --exceptions を渡す。
-    export EXC_EMPTY="$BATS_FILE_TMPDIR/exceptions-empty.json"
-    printf '{"exceptions":[]}\n' > "$EXC_EMPTY"
-
-    # version plan の探索先。実リポの plan の有無に左右されないよう、常に --plans-dir で渡す。
-    export PLANS_PECOTV="$BATS_FILE_TMPDIR/plans-pecotv"
-    write_plan "$PLANS_PECOTV/1050-audit.md" 'pecot-visual: patch'
-    export PLANS_PECOT_ONLY="$BATS_FILE_TMPDIR/plans-pecot-only"
-    write_plan "$PLANS_PECOT_ONLY/999-pecot-only.md" 'pecot: patch'
-    # text-rules の group は updateDependents: always なので、nx は依存元の pecot-visual も上げる。
-    export PLANS_TEXT_RULES="$BATS_FILE_TMPDIR/plans-text-rules"
-    write_plan "$PLANS_TEXT_RULES/997-text-rules.md" 'text-rules: patch'
-    export PLANS_WORKFLOW_ONLY="$BATS_FILE_TMPDIR/plans-workflow-only"
-    write_plan "$PLANS_WORKFLOW_ONLY/996-workflow.md" 'pecot-workflow: patch'
-    # key の行はあるが、引用値のため bump 宣言として抽出できない形。
-    export PLANS_PECOTV_QUOTED="$BATS_FILE_TMPDIR/plans-pecotv-quoted"
-    write_plan "$PLANS_PECOTV_QUOTED/998-quoted.md" 'pecot-visual: "patch"'
-    export PLANS_TEXT_RULES_QUOTED="$BATS_FILE_TMPDIR/plans-text-rules-quoted"
-    write_plan "$PLANS_TEXT_RULES_QUOTED/996-quoted.md" 'text-rules: "patch"'
-    # キーを引用符で囲んだ形。YAML では引用符なしのキーと同じ宣言になる。
-    export PLANS_TEXT_RULES_QUOTED_KEY="$BATS_FILE_TMPDIR/plans-text-rules-quoted-key"
-    write_plan "$PLANS_TEXT_RULES_QUOTED_KEY/995-quoted-key.md" '"text-rules": minor'
-    export PLANS_PECOTV_QUOTED_KEY="$BATS_FILE_TMPDIR/plans-pecotv-quoted-key"
-    write_plan "$PLANS_PECOTV_QUOTED_KEY/994-quoted-key.md" "'pecot-visual': patch"
-
-    REPO_HEAD="$(git -C "$REPO_ROOT" rev-parse HEAD)"
-    PLUGIN_VERSION="$(node -e "process.stdout.write(require('$PECOTV_PLUGIN_ROOT/.claude-plugin/plugin.json').version)")"
-    # 判定に使う @test が read_fixture_fp で添付できるよう、指紋をファイルにも残す。
-    node "$FINGERPRINT" "$FIXTURE/package-lock.fixture.json" > "$BATS_FILE_TMPDIR/fixture-fingerprint.txt"
-    FIXTURE_FP="$(cat "$BATS_FILE_TMPDIR/fixture-fingerprint.txt")"
-    export REPO_HEAD PLUGIN_VERSION FIXTURE_FP
+    prepare_audit_file
 }
 
 teardown_file() {
-    # 既定パスの記録が、本テストの fixture 由来の指紋を持たないことだけを見る（記録が無ければ通す）。
-    local real_fp
-    real_fp="$(real_record_fingerprint)"
-    [ -z "$real_fp" ] || assert_not_equal "$real_fp" "$FIXTURE_FP"
+    assert_real_record_untouched
 }
 
 setup() {
     bats_load_library pecot-bats
     T="$BATS_TEST_TMPDIR"
     export PECOT_AUDIT_RECORD="$T/audit-record.json"
-    # npm audit の cacache のキーに severity が入らないので、共有キャッシュでは合否がマシンの状態に左右される。
-    export npm_config_cache="$T/npm-cache"
-    MOCK_PID=""
+    export NPM_TEST_DOUBLE_DIR="$T/npm-double"
+    make_doubles "$T/doubles"
+    export PATH="$T/doubles:$PATH"
 }
 
-teardown() {
-    stop_mock
+# npm と git のテストダブルを $1 に置く。npm は audit の呼び出しを audit-calls.log に記録する。
+make_doubles() {
+    mkdir -p "$1" "$NPM_TEST_DOUBLE_DIR"
+    : > "$NPM_TEST_DOUBLE_DIR/audit-calls.log"
+    cat > "$1/npm" << NPM_EOF
+#!/bin/sh
+[ "\$1" != audit ] || printf '%s\n' "\$*" >> "$NPM_TEST_DOUBLE_DIR/audit-calls.log"
+exec node "$REPO_ROOT/libs/ci/features/steps/doubles/npm.mjs" "\$@"
+NPM_EOF
+    cat > "$1/git" << GIT_EOF
+#!/bin/sh
+[ "\$1" = "-C" ] && shift 2
+case "\$*" in
+    "rev-parse HEAD") echo "$REPO_HEAD" ;;
+    "show HEAD:pnpm-workspace.yaml") cat "$REPO_ROOT/pnpm-workspace.yaml" ;;
+    *) echo "git のテストダブルに応答が無い: \$*" >&2; exit 99 ;;
+esac
+GIT_EOF
+    chmod +x "$1/npm" "$1/git"
 }
 
-# $1 にリリース対象の宣言 $2 を持つ version plan を書く。
-write_plan() {
-    mkdir -p "$(dirname "$1")"
-    printf -- '---\n%s\n---\n\nテスト用の plan。\n' "$2" > "$1"
+# npm audit が、$1 の応答のファイルにある advisory を返すようにする。
+answer_audit() {
+    : > "$NPM_TEST_DOUBLE_DIR/audit-calls.log"
+    printf '{"advisories":%s}\n' "$(cat "$1")" > "$NPM_TEST_DOUBLE_DIR/audit.json"
 }
 
-# 既定パスの記録の配布ツリー指紋。記録が無い・読めない・指紋を持たない場合は空を返す。
-real_record_fingerprint() {
-    [ -f "$REAL_RECORD_FILE" ] || return 0
-    node -e '
-const fs = require("node:fs")
-let data = null
-try { data = JSON.parse(fs.readFileSync(process.argv[1], "utf8")) } catch { data = null }
-const dist = data !== null && typeof data === "object" ? data.dist : undefined
-const fp = dist !== null && typeof dist === "object" ? dist.fingerprint : undefined
-process.stdout.write(typeof fp === "string" ? fp : "")
-' "$REAL_RECORD_FILE" 2> /dev/null
+# npm audit が、接続のエラーで失敗するようにする。
+refuse_audit() {
+    printf '{"failure":"request to %s failed, reason: connect ECONNREFUSED"}\n' "$REGISTRY_URL" > "$NPM_TEST_DOUBLE_DIR/audit.json"
 }
 
-# モックを起こし、MOCK_PORT・MOCK_COUNT・MOCK_PID を置く。fd 3 を閉じないと bats が終わらない。
-start_mock() {
-    local mode="$1" name="$2"
-    MOCK_COUNT="$T/$name.count"
-    : > "$MOCK_COUNT"
-    local portfile="$T/$name.port"
-    : > "$portfile"
-    node "$MOCK" "$mode" "$MOCK_COUNT" > "$portfile" 2> "$T/$name.log" 3>&- &
-    MOCK_PID=$!
-    local i=0
-    while [ ! -s "$portfile" ]; do
-        i=$((i + 1))
-        [ "$i" -le 200 ] || fail "モックレジストリが起動しません ($name)"
-        sleep 0.05
-    done
-    MOCK_PORT="$(tr -d '\n' < "$portfile")"
-}
-
-stop_mock() {
-    [ -n "${MOCK_PID:-}" ] || return 0
-    kill "$MOCK_PID" > /dev/null 2>&1 || true
-    wait "$MOCK_PID" > /dev/null 2>&1 || true
-    MOCK_PID=""
-}
-
-# モックへの到達の記録を読んで添付し、到達の回数を mock_count に置く。
-read_mock_requests() {
+# npm audit の呼び出しの記録を読んで添付し、回数を audit_count に置く。
+read_audit_calls() {
     local log
-    log="$(read_output "$MOCK_COUNT")"
-    mock_count="$(printf '%s' "$log" | grep -c '' || true)"
-}
-
-# setup_file が求めた fixture の指紋を読んで添付し、fixture_fp に置く。
-read_fixture_fp() {
-    fixture_fp="$(read_output "$BATS_FILE_TMPDIR/fixture-fingerprint.txt")"
-}
-
-# 記録の欠け・破損・フィールドの欠けを、__ABSENT__・__UNREADABLE__・__MISSING__ で分けて返す。記録は添付する。
-record_field() {
-    attach_file "$PECOT_AUDIT_RECORD"
-    node -e '
-const fs = require("node:fs")
-const [file, query] = process.argv.slice(1)
-if (!fs.existsSync(file)) {
-  process.stdout.write("__ABSENT__")
-  process.exit(0)
-}
-let data = null
-try {
-  data = JSON.parse(fs.readFileSync(file, "utf8"))
-} catch {
-  process.stdout.write("__UNREADABLE__")
-  process.exit(0)
-}
-let cur = data
-for (const key of query.split(".")) cur = cur !== null && typeof cur === "object" ? cur[key] : undefined
-process.stdout.write(cur === undefined ? "__MISSING__" : String(cur))
-' "$PECOT_AUDIT_RECORD" "$1"
+    log="$(read_output "$NPM_TEST_DOUBLE_DIR/audit-calls.log")"
+    audit_count="$(printf '%s' "$log" | grep -c '' || true)"
 }
 
 # 有効な記録を事前に置く。中止したときに記録が消えることの検証に使う。
@@ -231,24 +88,6 @@ place_stale_record() {
 STALE_EOF
 }
 
-# npm が対象ディレクトリへ書き込んでも fixture を汚さないよう、毎回コピーして使う。
-# fixture は、Dependabot が依存の定義として読まない .fixture.json の名前で追跡し、コピーするときに npm が読む名前にする。
-new_dist() {
-    local dir="$T/dist-$1"
-    mkdir -p "$dir"
-    cp "$FIXTURE/package.fixture.json" "$dir/package.json"
-    cp "$FIXTURE/package-lock.fixture.json" "$dir/package-lock.json"
-    echo "$dir"
-}
-
-new_runtime_dist() {
-    local dir="$T/runtime-$1"
-    mkdir -p "$dir"
-    cp "$FIXTURE_RUNTIME/package.fixture.json" "$dir/package.json"
-    cp "$FIXTURE_RUNTIME/package-lock.fixture.json" "$dir/package-lock.json"
-    echo "$dir"
-}
-
 # write_exceptions <出力> <advisory,package>...
 write_exceptions() {
     local out="$1"
@@ -263,11 +102,6 @@ for (const pair of pairs) {
 }
 fs.writeFileSync(out, JSON.stringify({ exceptions }, null, 2) + "\n")
 WRITE_EXCEPTIONS_JS
-}
-
-# 監査を動かし、出力を添付する。結果は $status・$output（stdout）・$stderr に入る。
-run_audit() {
-    run_attached --separate-stderr bash "$AUDIT" --plugin=pecot-visual "$@"
 }
 
 # 形の違う例外リストで、監査未実施として中止することを見る。
@@ -395,8 +229,8 @@ FAKE_NODE_EOF
 @test "配布ツリーと永続層に脆弱性が無いと、監査を通して指紋と HEAD を監査記録に残す" {
     explains "カナリアの advisory だけを返す監査先で、配布ツリーと永続層を監査するテストです。終了コード 0 で要約行と pass が出て、監査記録に 2 つの指紋と HEAD と監査先が入ることを確認します。"
     given_step "カナリアの advisory だけを返す監査先がある"
-    start_mock "$RESPONSES/canary-only.json" case1
-    local registry="http://127.0.0.1:$MOCK_PORT" runtime_fp
+    answer_audit "$RESPONSES/canary-only.json"
+    local registry="$REGISTRY_URL" runtime_fp
     when_step "配布ツリーと永続層を監査する"
     run_audit --dist="$(new_dist case1)" --runtime-dist="$(new_runtime_dist case1)" --exceptions="$EXC_EMPTY" \
         --plans-dir="$PLANS_PECOTV" --registry="$registry"
@@ -428,66 +262,32 @@ FAKE_NODE_EOF
 }
 
 @test "監査を中止すると、事前にあった監査記録を消す" {
-    explains "事前に監査記録を置いてから、接続を拒否するアドレスを監査先に渡すテストです。終了コード 1 で中止し、事前に置いた監査記録が消えることを確認します。"
-    given_step "接続を拒否するアドレスの監査先と、事前に置いた監査記録がある"
+    explains "事前に監査記録を置いてから、接続を拒否する監査先で監査するテストです。終了コード 1 で中止し、事前に置いた監査記録が消えることを確認します。"
+    given_step "接続を拒否する監査先と、事前に置いた監査記録がある"
+    refuse_audit
     place_stale_record
     when_step "その監査先を渡して配布ツリーと永続層を監査する"
     run_audit --dist="$(new_dist case3)" --runtime-dist="$(new_runtime_dist case3)" --exceptions="$EXC_EMPTY" \
-        --plans-dir="$PLANS_PECOTV" --registry="$CLOSED_REGISTRY"
+        --plans-dir="$PLANS_PECOTV" --registry="$REGISTRY_URL"
     then_step "終了コード 1 で中止し、監査記録を消す"
     assert_failure 1
     # 記録が残ると publish が「監査を通った」と読む。
     refute [ -f "$PECOT_AUDIT_RECORD" ]
 }
 
-@test "監査先が応答しないと、--timeout の秒数で打ち切って監査未実施として中止する" {
-    explains "接続を受けて応答を返さない監査先に、\`--timeout=3\` を付けて監査するテストです。6 秒以内に終了コード 1 で打ち切り、待ち上限の秒数を示して中止することを確認します。"
-    given_step "接続を受けて応答を返さない監査先がある"
-    start_mock blackhole case4
-    local start=$SECONDS elapsed
-    when_step "--timeout=3 を付けて監査する"
-    run_audit --dist="$(new_dist case4)" --runtime-dist="$(new_runtime_dist case4)" --exceptions="$EXC_EMPTY" \
-        --plans-dir="$PLANS_PECOTV" --registry="http://127.0.0.1:$MOCK_PORT" --timeout=3
-    elapsed=$((SECONDS - start))
-    then_step "6 秒以内に終了コード 1 で打ち切り、待ち上限の秒数を示して監査未実施として中止する"
-    assert_failure 1
-    assert_stderr --partial "監査未実施のため中止"
-    assert_stderr --partial "3 秒以内に応答なし"
-    [ "$elapsed" -le 6 ] || fail "--timeout=3 が働いていない (${elapsed}s)"
-    # 最初の npm 呼び出しはカナリア監査。そこで無応答になるので bulk への到達は 1 件。
-    read_mock_requests
-    assert_equal "$mock_count" "1"
-}
-
-@test "npm_config_registry と --registry の両方があると、--registry の監査先へ問い合わせる" {
-    explains "\`npm_config_registry\` に接続を拒否する先を置き、\`--registry\` にモックを渡すテストです。env や \`~/.npmrc\` の監査先が優先されず、モックへ 3 回問い合わせて監査を通すことを確認します。"
-    given_step "npm_config_registry に接続を拒否する先を置き、--registry にモックの監査先を渡す状態がある"
-    start_mock "$RESPONSES/canary-only.json" case5
-    when_step "両方がある状態で監査する"
-    run_attached --separate-stderr env npm_config_registry="$CLOSED_REGISTRY" \
-        bash "$AUDIT" --plugin=pecot-visual --dist="$(new_dist case5)" --runtime-dist="$(new_runtime_dist case5)" \
-        --exceptions="$EXC_EMPTY" --plans-dir="$PLANS_PECOTV" --registry="http://127.0.0.1:$MOCK_PORT"
-    then_step "--registry のモックへ 3 回問い合わせて、監査を通す"
-    assert_success
-    # カナリア監査と 2 ツリーの監査で bulk へ 3 回投げる。
-    read_mock_requests
-    assert_equal "$mock_count" "3"
-    assert_output --partial "registry http://127.0.0.1:$MOCK_PORT"
-}
-
 @test "pecot-visual の version plan が無いと、監査せずにスキップし、skipped の記録を残す" {
     explains "pecot だけの version plan を渡し、HEAD のリリースタグを空にして監査するテストです。監査先へ問い合わせずにスキップし、HEAD を持つ \`skipped: true\` の記録を残すことを確認します。"
     given_step "pecot だけの version plan と、空の HEAD のリリースタグがある"
-    start_mock "$RESPONSES/canary-only.json" case6
+    answer_audit "$RESPONSES/canary-only.json"
     when_step "監査する"
     run_attached --separate-stderr env PECOT_AUDIT_HEAD_TAGS="" bash "$AUDIT" --plugin=pecot-visual --dist="$(new_dist case6)" \
         --runtime-dist="$(new_runtime_dist case6)" --exceptions="$EXC_EMPTY" \
-        --plans-dir="$PLANS_PECOT_ONLY" --registry="http://127.0.0.1:$MOCK_PORT"
+        --plans-dir="$PLANS_PECOT_ONLY" --registry="$REGISTRY_URL"
     then_step "監査先へ問い合わせずにスキップし、HEAD を持つ skipped: true の記録を残す"
     assert_success
     assert_output --partial "スキップ: pecot-visual の version plan が無いため"
-    read_mock_requests
-    assert_equal "$mock_count" "0"
+    read_audit_calls
+    assert_equal "$audit_count" "0"
     # publish はこの記録を読んで「監査していないリリース」と判定する。
     assert_equal "$(record_field skipped)" "true"
     assert_equal "$(record_field head)" "$REPO_HEAD"
@@ -497,10 +297,10 @@ FAKE_NODE_EOF
 @test "--dev を付けると、version plan の探索先が無くても開発版として監査する" {
     explains "存在しない version plan の探索先と \`--dev\` を渡すテストです。開発版として監査して pass を出し、\`skipped\` を持たない記録を残すことを確認します。"
     given_step "存在しない version plan の探索先と、moderate の advisory を返す監査先がある"
-    start_mock "$RESPONSES/moderate.json" case6b
+    answer_audit "$RESPONSES/moderate.json"
     when_step "--dev を付けて監査する"
     run_audit --dist="$(new_dist case6b)" --runtime-dist="$(new_runtime_dist case6b)" --exceptions="$EXC_EMPTY" \
-        --plans-dir="$T/no-such-plans" --dev --registry="http://127.0.0.1:$MOCK_PORT"
+        --plans-dir="$T/no-such-plans" --dev --registry="$REGISTRY_URL"
     then_step "開発版として監査して pass を出し、skipped を持たない記録を残す"
     assert_success
     assert_output --partial "開発版: version plan とリリースタグを見ずに監査する"
@@ -511,10 +311,10 @@ FAKE_NODE_EOF
 @test "--dev を付けると、high を警告にとどめて続行し、件数を監査記録に残す（永続層の high は、永続層の警告と件数を残す）" {
     explains "\`--dev\` を付けて、永続層に high の advisory を返す監査先で監査するテストです。終了コード 0 で永続層の警告を出し、high の件数を記録に残すことを確認します。"
     given_step "永続層に high の advisory を返す監査先と、存在しない version plan の探索先がある"
-    start_mock "$RESPONSES/image-size-high.json" case6c
+    answer_audit "$RESPONSES/image-size-high.json"
     when_step "--dev を付けて監査する"
     run_audit --dist="$(new_dist case6c)" --runtime-dist="$(new_runtime_dist case6c)" --exceptions="$EXC_EMPTY" \
-        --plans-dir="$T/no-such-plans" --dev --registry="http://127.0.0.1:$MOCK_PORT"
+        --plans-dir="$T/no-such-plans" --dev --registry="$REGISTRY_URL"
     then_step "終了コード 0 で、永続層の high を警告にとどめて続行し、件数を監査記録に残す"
     assert_success
     assert_stderr --partial "WARNING: 永続層: high 以上の脆弱なパッケージ 1 件"
@@ -527,10 +327,10 @@ FAKE_NODE_EOF
 @test "--dev を付けても、カナリアを検出できないと監査未実施として中止する" {
     explains "\`--dev\` を付けて、advisory を 1 件も返さない監査先で監査するテストです。開発版でも終了コード 1 で監査未実施として中止し、記録を残さないことを確認します。"
     given_step "advisory を 1 件も返さない監査先がある"
-    start_mock "$RESPONSES/no-advisory.json" case6d
+    answer_audit "$RESPONSES/no-advisory.json"
     when_step "--dev を付けて監査する"
     run_audit --dist="$(new_dist case6d)" --runtime-dist="$(new_runtime_dist case6d)" --exceptions="$EXC_EMPTY" \
-        --plans-dir="$T/no-such-plans" --dev --registry="http://127.0.0.1:$MOCK_PORT"
+        --plans-dir="$T/no-such-plans" --dev --registry="$REGISTRY_URL"
     then_step "終了コード 1 で、監査未実施として中止し、記録を残さない"
     assert_failure 1
     assert_stderr --partial "監査未実施のため中止"
@@ -540,10 +340,10 @@ FAKE_NODE_EOF
 @test "critical の advisory だけでも、パッケージと advisory を示して中止する" {
     explains "配布ツリーに critical の advisory だけを返す監査先で監査する、判定の境界の上側のテストです。終了コード 1 で、severity の \`critical\` と advisory の title を示して中止することを確認します。"
     given_step "配布ツリーに critical の advisory だけを返す監査先がある"
-    start_mock "$RESPONSES/critical.json" case8
+    answer_audit "$RESPONSES/critical.json"
     when_step "配布ツリーと永続層を監査する"
     run_audit --dist="$(new_dist case8)" --runtime-dist="$(new_runtime_dist case8)" --exceptions="$EXC_EMPTY" \
-        --plans-dir="$PLANS_PECOTV" --registry="http://127.0.0.1:$MOCK_PORT"
+        --plans-dir="$PLANS_PECOTV" --registry="$REGISTRY_URL"
     then_step "終了コード 1 で、severity の critical と advisory の title を示して中止する"
     assert_failure 1
     assert_stderr --partial "high 以上の脆弱なパッケージ 1 件"
@@ -554,50 +354,49 @@ FAKE_NODE_EOF
 @test "pecot-visual か text-rules の宣言を解釈できない version plan があると、問い合わせずに中止する（pecot-visual の引用値は、plan のパスを示す）" {
     explains "pecot-visual の bump を引用値で書いた version plan を渡すテストです。スキップに倒さず、plan のパスを示して監査未実施として中止し、監査先へ問い合わせないことを確認します。"
     given_step "pecot-visual の bump を引用値で書いた version plan がある"
-    start_mock "$RESPONSES/canary-only.json" case10
+    answer_audit "$RESPONSES/canary-only.json"
     when_step "その plan の探索先を渡して監査する"
     run_audit --dist="$(new_dist case10)" --runtime-dist="$(new_runtime_dist case10)" --exceptions="$EXC_EMPTY" \
-        --plans-dir="$PLANS_PECOTV_QUOTED" --registry="http://127.0.0.1:$MOCK_PORT"
+        --plans-dir="$PLANS_PECOTV_QUOTED" --registry="$REGISTRY_URL"
     then_step "終了コード 1 で、plan のパスを示して監査未実施として中止し、監査先へ問い合わせない"
     assert_failure 1
     assert_stderr --partial "監査未実施のため中止"
     assert_stderr --partial "998-quoted.md"
-    read_mock_requests
-    assert_equal "$mock_count" "0"
+    read_audit_calls
+    assert_equal "$audit_count" "0"
 }
 
 @test "pecot-visual か text-rules の宣言を解釈できない version plan があると、問い合わせずに中止する（text-rules の引用値でも plan のパスを示す）" {
     explains "text-rules の bump を引用値で書いた version plan を渡すテストです。text-rules の bump は pecot-visual のリリースになるので、plan のパスを示して監査未実施として中止し、監査先へ問い合わせないことを確認します。"
     given_step "text-rules の bump を引用値で書いた version plan がある"
     # updateDependents: always により、text-rules の bump は pecot-visual のリリースになる。
-    start_mock "$RESPONSES/canary-only.json" case10b
+    answer_audit "$RESPONSES/canary-only.json"
     when_step "その plan の探索先を渡して監査する"
     run_audit --dist="$(new_dist case10b)" --runtime-dist="$(new_runtime_dist case10b)" --exceptions="$EXC_EMPTY" \
-        --plans-dir="$PLANS_TEXT_RULES_QUOTED" --registry="http://127.0.0.1:$MOCK_PORT"
+        --plans-dir="$PLANS_TEXT_RULES_QUOTED" --registry="$REGISTRY_URL"
     then_step "終了コード 1 で、plan のパスを示して監査未実施として中止し、監査先へ問い合わせない"
     assert_failure 1
     assert_stderr --partial "監査未実施のため中止"
     assert_stderr --partial "996-quoted.md"
-    read_mock_requests
-    assert_equal "$mock_count" "0"
+    read_audit_calls
+    assert_equal "$audit_count" "0"
 }
 
 @test "version plan のキーを引用符で囲んでも、宣言として読んで監査する" {
     explains "text-rules と pecot-visual のキーを引用符で囲んだ version plan を渡すテストです。どちらもスキップせずに監査し、監査先へ 3 回問い合わせて pass することを確認します。"
     given_step "text-rules と pecot-visual のキーを引用符で囲んだ version plan がある"
     local plans case_id
-    when_step "それぞれの plan を渡して、監査先のモックを起こして監査する"
+    when_step "それぞれの plan を渡して監査する"
     then_step "どちらもスキップせずに監査し、監査先へ 3 回問い合わせて pass する"
     for plans in "$PLANS_TEXT_RULES_QUOTED_KEY" "$PLANS_PECOTV_QUOTED_KEY"; do
         case_id="case-${plans##*/}"
-        start_mock "$RESPONSES/canary-only.json" "$case_id"
+        answer_audit "$RESPONSES/canary-only.json"
         run_audit --dist="$(new_dist "$case_id")" --runtime-dist="$(new_runtime_dist "$case_id")" --exceptions="$EXC_EMPTY" \
-            --plans-dir="$plans" --registry="http://127.0.0.1:$MOCK_PORT"
+            --plans-dir="$plans" --registry="$REGISTRY_URL"
         assert_success
         assert_output --partial "監査 pass（high 以上なし）"
-        read_mock_requests
-        assert_equal "$mock_count" "3"
-        stop_mock
+        read_audit_calls
+        assert_equal "$audit_count" "3"
     done
 }
 
@@ -606,7 +405,7 @@ FAKE_NODE_EOF
     given_step "存在しないディレクトリがある"
     when_step "そのディレクトリを --plans-dir に渡して監査する"
     run_audit --dist="$(new_dist case11)" --runtime-dist="$(new_runtime_dist case11)" --exceptions="$EXC_EMPTY" \
-        --plans-dir="$T/plans-missing" --registry="$CLOSED_REGISTRY"
+        --plans-dir="$T/plans-missing" --registry="$REGISTRY_URL"
     then_step "終了コード 1 で、探索先が無いことを理由に示して中止する"
     assert_failure 1
     assert_stderr --partial "version plan の探索先がありません"
@@ -617,7 +416,7 @@ FAKE_NODE_EOF
     given_step "待ち上限を無効にする値がある"
     when_step "--timeout=0 を渡して監査する"
     run_audit --dist="$(new_dist case12)" --runtime-dist="$(new_runtime_dist case12)" --exceptions="$EXC_EMPTY" \
-        --plans-dir="$PLANS_PECOTV" --registry="$CLOSED_REGISTRY" --timeout=0
+        --plans-dir="$PLANS_PECOTV" --registry="$REGISTRY_URL" --timeout=0
     then_step "終了コード 1 で、正の整数を求めて中止する"
     assert_failure 1
     assert_stderr --partial "正の整数"
@@ -677,17 +476,17 @@ process.stdout.write(Object.keys(textRules).length === 0 ? "TEXT_RULES_HAS_NO_DE
     explains "publish が指紋の不一致で止まった後に、release commit で記録を作り直す場面のテストです。HEAD に同じ版のタグがあれば、plan 無しでも監査して記録を残すことを確認します。"
     given_step "pecot だけの version plan と、HEAD に同じ版のリリースタグがある"
     # タグは worktree 間で共有されるので作らず、PECOT_AUDIT_HEAD_TAGS で差し替える。
-    start_mock "$RESPONSES/canary-only.json" case14
+    answer_audit "$RESPONSES/canary-only.json"
     when_step "監査する"
     run_attached --separate-stderr env PECOT_AUDIT_HEAD_TAGS="pecot-visual-v$PLUGIN_VERSION" bash "$AUDIT" --plugin=pecot-visual \
         --dist="$(new_dist case14)" --runtime-dist="$(new_runtime_dist case14)" --exceptions="$EXC_EMPTY" \
-        --plans-dir="$PLANS_PECOT_ONLY" --registry="http://127.0.0.1:$MOCK_PORT"
+        --plans-dir="$PLANS_PECOT_ONLY" --registry="$REGISTRY_URL"
     then_step "終了コード 0 で、再監査して pass を出し、監査先へ 3 回問い合わせ、配布ツリーの指紋を記録に残す"
     assert_success
     assert_output --partial "再監査: HEAD に pecot-visual-v$PLUGIN_VERSION"
     assert_output --partial "監査 pass（high 以上なし）"
-    read_mock_requests
-    assert_equal "$mock_count" "3"
+    read_audit_calls
+    assert_equal "$audit_count" "3"
     assert_equal "$(record_field skipped)" "__MISSING__"
     read_fixture_fp
     assert_equal "$(record_field dist.fingerprint)" "$fixture_fp"
@@ -697,11 +496,11 @@ process.stdout.write(Object.keys(textRules).length === 0 ? "TEXT_RULES_HAS_NO_DE
     explains "publish が指紋の不一致で止まった後に、release commit で記録を作り直す場面のテストです。HEAD に別の版のタグしか無ければ、監査せずにスキップすることを確認します。"
     given_step "pecot だけの version plan と、無関係なタグだけを持つ HEAD がある"
     # 無関係なタグしか無ければスキップする（タグ判定が総当たりでないこと）。
-    start_mock "$RESPONSES/canary-only.json" case14b
+    answer_audit "$RESPONSES/canary-only.json"
     when_step "監査する"
     run_attached --separate-stderr env PECOT_AUDIT_HEAD_TAGS="$(printf 'pecot-workflow-v1.0.0\npecot-visual-v0.0.0-other')" bash "$AUDIT" --plugin=pecot-visual \
         --dist="$(new_dist case14b)" --runtime-dist="$(new_runtime_dist case14b)" --exceptions="$EXC_EMPTY" \
-        --plans-dir="$PLANS_PECOT_ONLY" --registry="http://127.0.0.1:$MOCK_PORT"
+        --plans-dir="$PLANS_PECOT_ONLY" --registry="$REGISTRY_URL"
     then_step "終了コード 0 で、スキップする"
     assert_success
     assert_output --partial "スキップ: pecot-visual の version plan が無いため"
@@ -710,33 +509,33 @@ process.stdout.write(Object.keys(textRules).length === 0 ? "TEXT_RULES_HAS_NO_DE
 @test "依存先の text-rules の version plan だけでも監査し、無関係な group だけの plan ではスキップする（text-rules だけなら 3 回問い合わせる）" {
     explains "text-rules だけの version plan を渡すテストです。スキップせずに監査先へ 3 回問い合わせて監査し、\`skipped\` を持たない記録を残すことを確認します。"
     given_step "text-rules だけの version plan と、空の HEAD のリリースタグがある"
-    start_mock "$RESPONSES/canary-only.json" case14c
+    answer_audit "$RESPONSES/canary-only.json"
     when_step "監査する"
     run_attached --separate-stderr env PECOT_AUDIT_HEAD_TAGS="" bash "$AUDIT" --plugin=pecot-visual \
         --dist="$(new_dist case14c)" --runtime-dist="$(new_runtime_dist case14c)" --exceptions="$EXC_EMPTY" \
-        --plans-dir="$PLANS_TEXT_RULES" --registry="http://127.0.0.1:$MOCK_PORT"
+        --plans-dir="$PLANS_TEXT_RULES" --registry="$REGISTRY_URL"
     then_step "終了コード 0 で、スキップせずに監査して pass を出し、監査先へ 3 回問い合わせる"
     assert_success
     assert_output --partial "監査 pass（high 以上なし）"
     refute_output --partial "スキップ"
-    read_mock_requests
-    assert_equal "$mock_count" "3"
+    read_audit_calls
+    assert_equal "$audit_count" "3"
     assert_equal "$(record_field skipped)" "__MISSING__"
 }
 
 @test "依存先の text-rules の version plan だけでも監査し、無関係な group だけの plan ではスキップする（pecot-workflow だけなら skipped と記す）" {
     explains "pecot-workflow だけの version plan を渡すテストです。監査先へ問い合わせずにスキップし、\`skipped: true\` の記録を残すことを確認します。"
     given_step "pecot-workflow だけの version plan と、空の HEAD のリリースタグがある"
-    start_mock "$RESPONSES/canary-only.json" case14d
+    answer_audit "$RESPONSES/canary-only.json"
     when_step "監査する"
     run_attached --separate-stderr env PECOT_AUDIT_HEAD_TAGS="" bash "$AUDIT" --plugin=pecot-visual \
         --dist="$(new_dist case14d)" --runtime-dist="$(new_runtime_dist case14d)" --exceptions="$EXC_EMPTY" \
-        --plans-dir="$PLANS_WORKFLOW_ONLY" --registry="http://127.0.0.1:$MOCK_PORT"
+        --plans-dir="$PLANS_WORKFLOW_ONLY" --registry="$REGISTRY_URL"
     then_step "終了コード 0 で、スキップして監査先へ問い合わせず、skipped: true の記録を残す"
     assert_success
     assert_output --partial "スキップ: pecot-visual の version plan が無いため"
-    read_mock_requests
-    assert_equal "$mock_count" "0"
+    read_audit_calls
+    assert_equal "$audit_count" "0"
     # 記録は添付してから読む。
     cp "$PECOT_AUDIT_RECORD" "$T/audit-record-case14d.json"
     attach_file "$T/audit-record-case14d.json"
@@ -869,10 +668,10 @@ JSON_EOF
 @test "例外リストが空だと、永続層の high で中止し、監査記録を残さない" {
     explains "永続層に high の advisory を返す監査先で、空の例外リストを渡すテストです。例外の仕組みが常に判定を免れさせず、終了コード 1 で永続層の high を示して中止することを確認します。"
     given_step "永続層に high の advisory を返す監査先と、空の例外リストがある"
-    start_mock "$RESPONSES/image-size-high.json" case17
+    answer_audit "$RESPONSES/image-size-high.json"
     when_step "空の例外リストを指定して監査する"
     run_audit --dist="$(new_dist case17)" --runtime-dist="$(new_runtime_dist case17)" \
-        --plans-dir="$PLANS_PECOTV" --registry="http://127.0.0.1:$MOCK_PORT" --exceptions="$EXC_EMPTY"
+        --plans-dir="$PLANS_PECOTV" --registry="$REGISTRY_URL" --exceptions="$EXC_EMPTY"
     then_step "終了コード 1 で永続層の high を示して中止し、監査記録を残さない"
     assert_failure 1
     assert_stderr --partial "永続層: high 以上の脆弱なパッケージ 1 件"
@@ -887,10 +686,10 @@ JSON_EOF
     given_step "永続層の advisory 2 件のうち 1 件だけを載せた例外リストと、その advisory を返す監査先がある"
     local exceptions="$T/exceptions-image-size-one.json"
     write_exceptions "$exceptions" "GHSA-w3rx-r6r6-pgpr,image-size"
-    start_mock "$RESPONSES/image-size-high.json" case18
+    answer_audit "$RESPONSES/image-size-high.json"
     when_step "例外リストを指定して監査する"
     run_audit --dist="$(new_dist case18)" --runtime-dist="$(new_runtime_dist case18)" \
-        --plans-dir="$PLANS_PECOTV" --registry="http://127.0.0.1:$MOCK_PORT" --exceptions="$exceptions"
+        --plans-dir="$PLANS_PECOTV" --registry="$REGISTRY_URL" --exceptions="$exceptions"
     then_step "終了コード 1 で、例外 1 件を要約行に出し、残る advisory で中止する"
     assert_failure 1
     assert_stderr --partial "例外 1 件"
@@ -902,10 +701,10 @@ JSON_EOF
     given_step "advisory の id は実在し、package の名前が違う例外リストと、その advisory を返す監査先がある"
     local exceptions="$T/exceptions-wrong-package.json"
     write_exceptions "$exceptions" "GHSA-w3rx-r6r6-pgpr,lodash"
-    start_mock "$RESPONSES/image-size-high.json" case19
+    answer_audit "$RESPONSES/image-size-high.json"
     when_step "例外リストを指定して監査する"
     run_audit --dist="$(new_dist case19)" --runtime-dist="$(new_runtime_dist case19)" \
-        --plans-dir="$PLANS_PECOTV" --registry="http://127.0.0.1:$MOCK_PORT" --exceptions="$exceptions"
+        --plans-dir="$PLANS_PECOTV" --registry="$REGISTRY_URL" --exceptions="$exceptions"
     then_step "終了コード 1 でツリーと id を示して監査未実施として中止し、記録を残さない"
     assert_failure 1
     assert_stderr --partial "監査未実施のため中止"
@@ -919,10 +718,10 @@ JSON_EOF
     given_step "配布ツリーの lodash の advisory を免除する例外リストと、その advisory を返す監査先がある"
     local exceptions="$T/exceptions-lodash.json"
     write_exceptions "$exceptions" "GHSA-p6mc-m468-83gw,lodash"
-    start_mock "$RESPONSES/high.json" case20
+    answer_audit "$RESPONSES/high.json"
     when_step "例外リストを指定して監査する"
     run_audit --dist="$(new_dist case20)" --runtime-dist="$(new_runtime_dist case20)" \
-        --plans-dir="$PLANS_PECOTV" --registry="http://127.0.0.1:$MOCK_PORT" --exceptions="$exceptions"
+        --plans-dir="$PLANS_PECOTV" --registry="$REGISTRY_URL" --exceptions="$exceptions"
     then_step "終了コード 0 で、免除した advisory を列挙し、high 0 件の要約行と記録を残す"
     assert_success
     assert_output --partial "配布ツリーの例外適用: GHSA-p6mc-m468-83gw lodash (high)"
@@ -950,14 +749,13 @@ JSON_EOF
     cat > "$bad/missing-reevaluate.json" << 'JSON_EOF'
 { "exceptions": [{ "advisory": "GHSA-w3rx-r6r6-pgpr", "package": "image-size", "reason": "テスト用", "added": "2026-09-07" }] }
 JSON_EOF
-    start_mock "$RESPONSES/image-size-high.json" case21
-    local registry="http://127.0.0.1:$MOCK_PORT" kind
+    answer_audit "$RESPONSES/image-size-high.json"
+    local registry="$REGISTRY_URL" kind
     when_step "7 種類の例外リストのそれぞれで監査する"
     then_step "どれも終了コード 1 で監査未実施として中止する"
     for kind in broken not-array bad-id duplicate empty-reason empty-added missing-reevaluate; do
         check_bad_exceptions "case21-$kind" "$bad/$kind.json" "$registry"
     done
-    stop_mock
 }
 
 @test "形の違う例外リストや存在しない例外リストを渡すと、監査未実施として中止する（存在しない例外リストは、監査未実施として中止する）" {
@@ -965,29 +763,29 @@ JSON_EOF
     given_step "存在しない例外リストのパスがある"
     when_step "存在しない例外リストを指定して監査する"
     run_audit --dist="$(new_dist case21h)" --runtime-dist="$(new_runtime_dist case21h)" \
-        --plans-dir="$PLANS_PECOTV" --registry="$CLOSED_REGISTRY" --exceptions="$T/exceptions-missing.json"
+        --plans-dir="$PLANS_PECOTV" --registry="$REGISTRY_URL" --exceptions="$T/exceptions-missing.json"
     then_step "終了コード 1 で、指定された例外リストが無いと示して中止する"
     assert_failure 1
     assert_stderr --partial "指定された例外リストがありません"
 }
 
 @test "--dist と --runtime-dist の片方だけを渡すと、両方の指定を求めて中止する（--dist だけを渡す）" {
-    explains "\`--dist\` だけを渡すテストです。\`--runtime-dist\` がモックの \`{}\` による 0 件の pass にならないよう、引数を読んだ時点で終了コード 1 を返すことを確認します。"
+    explains "\`--dist\` だけを渡すテストです。\`--runtime-dist\` が npm のレジストリで解決されないよう、引数を読んだ時点で終了コード 1 を返すことを確認します。"
     given_step "配布ツリーだけがあり、永続層の指定が無い"
     when_step "--dist だけを渡して監査する"
     run_audit --dist="$(new_dist case22a)" --plans-dir="$PLANS_PECOTV" \
-        --registry="$CLOSED_REGISTRY" --exceptions="$EXC_EMPTY"
+        --registry="$REGISTRY_URL" --exceptions="$EXC_EMPTY"
     then_step "終了コード 1 で、両方の指定を求めて中止する"
     assert_failure 1
     assert_stderr --partial "両方指定するか両方省略"
 }
 
 @test "--dist と --runtime-dist の片方だけを渡すと、両方の指定を求めて中止する（--runtime-dist だけを渡す）" {
-    explains "\`--runtime-dist\` だけを渡すテストです。\`--dist\` がモックの \`{}\` による 0 件の pass にならないよう、引数を読んだ時点で終了コード 1 を返すことを確認します。"
+    explains "\`--runtime-dist\` だけを渡すテストです。\`--dist\` が npm のレジストリで解決されないよう、引数を読んだ時点で終了コード 1 を返すことを確認します。"
     given_step "永続層だけがあり、配布ツリーの指定が無い"
     when_step "--runtime-dist だけを渡して監査する"
     run_audit --runtime-dist="$(new_runtime_dist case22b)" --plans-dir="$PLANS_PECOTV" \
-        --registry="$CLOSED_REGISTRY" --exceptions="$EXC_EMPTY"
+        --registry="$REGISTRY_URL" --exceptions="$EXC_EMPTY"
     then_step "終了コード 1 で、両方の指定を求めて中止する"
     assert_failure 1
     assert_stderr --partial "両方指定するか両方省略"
@@ -999,10 +797,10 @@ JSON_EOF
     local runtime="$T/runtime-case23-nolock"
     mkdir -p "$runtime"
     cp "$FIXTURE_RUNTIME/package.fixture.json" "$runtime/package.json"
-    start_mock "$RESPONSES/canary-only.json" case23
+    answer_audit "$RESPONSES/canary-only.json"
     when_step "lockfile の無い永続層を指定して監査する"
     run_audit --dist="$(new_dist case23)" --runtime-dist="$runtime" \
-        --plans-dir="$PLANS_PECOTV" --registry="http://127.0.0.1:$MOCK_PORT" --exceptions="$EXC_EMPTY"
+        --plans-dir="$PLANS_PECOTV" --registry="$REGISTRY_URL" --exceptions="$EXC_EMPTY"
     then_step "終了コード 1 で、永続層で止まった旨を示して中止し、記録を残さない"
     assert_failure 1
     assert_stderr --partial "監査未実施のため中止: 永続層:"
@@ -1180,10 +978,10 @@ process.stdout.write(String((w.catalog ?? w.catalogs?.default ?? {}).vite))')"
 @test "配布ツリーと永続層の両方に high があると、両方のツリーのエラーを出して中止する" {
     explains "配布ツリーの lodash と永続層の image-size の両方に high の advisory を返す監査先で監査するテストです。終了コード 1 で、2 つのツリーのエラーのまとまりが両方出ることを確認します。"
     given_step "配布ツリーと永続層の両方に high の advisory を返す監査先がある"
-    start_mock "$RESPONSES/both-high.json" case26
+    answer_audit "$RESPONSES/both-high.json"
     when_step "監査する"
     run_audit --dist="$(new_dist case26)" --runtime-dist="$(new_runtime_dist case26)" \
-        --plans-dir="$PLANS_PECOTV" --registry="http://127.0.0.1:$MOCK_PORT" --exceptions="$EXC_EMPTY"
+        --plans-dir="$PLANS_PECOTV" --registry="$REGISTRY_URL" --exceptions="$EXC_EMPTY"
     then_step "終了コード 1 で、配布ツリーと永続層の両方のエラーを出して中止する"
     assert_failure 1
     assert_stderr --partial "配布ツリー: high 以上の脆弱なパッケージ 1 件"
@@ -1195,17 +993,16 @@ process.stdout.write(String((w.catalog ?? w.catalogs?.default ?? {}).vite))')"
 @test "永続層の依存解決に失敗すると、永続層で止まった旨を示して監査未実施として中止する" {
     explains "\`npm install\` だけを差し替え、配布ツリーでは成功させ、永続層では失敗させるテストです。\`install\` を 2 回呼んだ後に永続層で止まった旨を示して中止し、記録を残さないことを確認します。"
     given_step "配布ツリーでは依存解決に成功し、永続層では失敗する npm のテストダブルがある"
-    # npm audit は実 npm だが、監査先は --registry のモックなので実レジストリへは出ない。
-    local stub="$T/case27-npm" count real_npm install_count
+    local stub="$T/case27-npm" count npm_double install_count
     count="$stub/install-count"
-    real_npm="$(command -v npm)"
+    npm_double="$(command -v npm)"
     mkdir -p "$stub"
     echo 0 > "$count"
     cat > "$stub/npm" << STUB_EOF
 #!/bin/bash
-# resolve_tree() の npm install だけを差し替え、ほかは実 npm に委譲する。
+# resolve_tree() の npm install だけを差し替え、ほかは setup の npm のテストダブルに渡す。
 if [ "\$1" != "install" ]; then
-    exec "$real_npm" "\$@"
+    exec "$npm_double" "\$@"
 fi
 N=\$(( \$(cat "$count") + 1 ))
 echo "\$N" > "$count"
@@ -1218,10 +1015,10 @@ exit 1
 STUB_EOF
     chmod +x "$stub/npm"
 
-    start_mock "$RESPONSES/canary-only.json" case27
+    answer_audit "$RESPONSES/canary-only.json"
     when_step "npm のテストダブルを先に見つかる状態で監査する"
     run_attached --separate-stderr env PATH="$stub:$PATH" bash "$AUDIT" --plugin=pecot-visual --plans-dir="$PLANS_PECOTV" \
-        --registry="http://127.0.0.1:$MOCK_PORT" --exceptions="$EXC_EMPTY"
+        --registry="$REGISTRY_URL" --exceptions="$EXC_EMPTY"
     then_step "永続層で止まった旨を示して中止し、install を 2 回呼び、記録を残さない"
     assert_failure 1
     assert_stderr --partial "監査未実施のため中止: 永続層: 依存解決に失敗しました"
@@ -1241,16 +1038,15 @@ STUB_EOF
     then_step "どちらも監査先へ問い合わせず、監査未実施として中止し、記録を残さない"
     for variant in a b; do
         rm -f "$PECOT_AUDIT_RECORD"
-        start_mock "$RESPONSES/canary-only.json" "case29$variant"
+        answer_audit "$RESPONSES/canary-only.json"
         run_attached --separate-stderr env PATH="$T/case29$variant-node:$PATH" bash "$AUDIT" --plugin=pecot-visual \
             --dist="$(new_dist "case29$variant")" --runtime-dist="$(new_runtime_dist "case29$variant")" \
-            --plans-dir="$PLANS_PECOTV" --registry="http://127.0.0.1:$MOCK_PORT" --exceptions="$EXC_EMPTY"
+            --plans-dir="$PLANS_PECOTV" --registry="$REGISTRY_URL" --exceptions="$EXC_EMPTY"
         assert_failure
         assert_stderr --partial "監査未実施のため中止: release group"
-        read_mock_requests
-        assert_equal "$mock_count" "0"
+        read_audit_calls
+        assert_equal "$audit_count" "0"
         refute [ -f "$PECOT_AUDIT_RECORD" ]
-        stop_mock
     done
 }
 

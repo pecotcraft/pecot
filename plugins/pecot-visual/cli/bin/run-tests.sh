@@ -173,6 +173,7 @@ if [ "$RUN_RELEASE" = true ]; then
     fi
     # publish が共通で使う attach-mcp-tgz.sh・mcp-publish-common.sh・audit-mcp-dist.sh のテストも、このテストスイートで実行する。
     release_test_files+=("$REPO_ROOT/libs/ci/tests/audit-mcp-dist.bats")
+    release_test_files+=("$REPO_ROOT/libs/ci/tests/audit-mcp-dist-npm.bats")
     release_test_files+=("$REPO_ROOT/libs/ci/tests/attach-mcp-tgz.bats")
     release_test_files+=("$REPO_ROOT/libs/ci/tests/mcp-publish-common.bats")
     # publish の setup_file は CPU を使い切らないので、ほかのファイルと同時に動かす。ログは publish を後に出す。

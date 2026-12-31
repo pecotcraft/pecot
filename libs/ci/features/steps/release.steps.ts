@@ -589,13 +589,9 @@ Then('失敗したシステム統合テストの実行の URL が表示される
 })
 
 Then('対象の commit のシステム統合テストが終了していないことが表示される', function (this: CiWorld) {
-  assert.match(this.last.stdout, new RegExp(`${this.value('BASE')} のシステム統合テストが終了していません`))
+  assert.ok(this.last.stdout.includes(`${this.value('BASE')} のシステム統合テストが終了していません`), this.last.stdout + this.last.stderr)
 })
 
 Then('失敗した実行の URL が表示される', function (this: CiWorld) {
   assert.ok(this.last.stdout.includes(this.value('RUN_URL')), this.last.stdout + this.last.stderr)
-})
-
-Then('終了コード 1 で終了する', function (this: CiWorld) {
-  assert.equal(this.last.status, 1, this.last.stdout + this.last.stderr)
 })

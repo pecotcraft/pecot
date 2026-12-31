@@ -148,7 +148,10 @@ When(literal('`test-report.yml` が、main の実行が完了した後に、開�
 Then(literal('`ci:test-features` の結果に、システムテストのシナリオとシステム統合テストのシナリオの両方が含まれる'), function (this: CiWorld) {
   assert.equal(this.last.status, 0, this.last.stderr)
   const results = path.join(root(this), SPLIT_RESULTS)
-  const names = readdirSync(results).map(file => record(JSON.parse(readFileSync(path.join(results, file), 'utf8')))['name'])
+  const names = readdirSync(results).map((file) => {
+    const source = readFileSync(path.join(results, file), 'utf8')
+    return record(JSON.parse(source))['name']
+  })
   assert.deepEqual(new Set(names), new Set(Object.keys(SPLIT_SCENARIOS)))
 })
 

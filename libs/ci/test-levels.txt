@@ -1,6 +1,6 @@
 # テストレベルの表。決まりは .claude/rules/test-levels.md の「test-levels.txt」
 component-integration tests/
-system-integration tests/audit-mcp-dist.bats
+system-integration tests/audit-mcp-dist-npm.bats
 component tests/test_board_sync_workflow_copy.py
 component tests/test_cli_output_lines_match.py
 component tests/test_dependabot_commit_workflow.py

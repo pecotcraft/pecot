@@ -1,4 +1,4 @@
-"""開発版のテストレポートの材料（ReportSources）を、CI の run が上げたテストスイートの結果から決める。
+"""開発版のテストレポートの材料（ReportSources）を、CI と main のシステム統合テストの run の結果から決める。
 
 resolve は材料と matrix を出し、fetch は拾った結果をリポのルートに写し、pack は lane-latest の木と index を作る。
 決まりの正は specs/030-allure-test-report/data-model.md の ReportSources・LaneLatest。
@@ -22,6 +22,7 @@ from typing import cast
 
 REPORT_LANES = "libs/ci/src/test_report/report-lanes.json"
 CI_PATH = ".github/workflows/ci.yml"
+MAIN_PATH = ".github/workflows/system-integration.yml"
 REPORT_PATH = ".github/workflows/test-report.yml"
 LANE_SOURCES = "lane-sources"
 LANE_LATEST = "lane-latest"
@@ -29,6 +30,11 @@ LANE_LATEST_INDEX = "lane-latest-index"
 LANE_SCENARIOS = "lane-scenarios"
 RESULTS_PREFIX = "allure-results-"
 DEFAULT_MAX_COMMITS = 50
+
+# run のワークフローが実行するテストレベルの範囲。値は libs/scenario-runs/src/cucumber/test-levels.mjs と同じ。
+CI_LEVELS = "exclude-system-integration"
+MAIN_LEVELS = "only-system-integration"
+LEVELS = frozenset({CI_LEVELS, MAIN_LEVELS})
 
 _SHA = re.compile(r"[0-9a-f]{40}")
 _REPO = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+")
@@ -64,14 +70,25 @@ Log = Callable[[str], None]
 
 @dataclass(frozen=True)
 class Overlay:
-    """一部の Scenario だけを実行した CI の結果。土台の結果の、同じ Scenario の結果と置き換える。"""
+    """テストスイートの一部だけを実行した結果。土台の結果の、同じテストの結果と置き換える。
+
+    levels があれば、その範囲のテストレベルの土台の結果を、すべて置き換える。
+    """
 
     commit: str
     run_id: int
     artifact: str
+    levels: str | None = None
 
     def to_json(self) -> dict[str, object]:
-        return {"commit": self.commit, "run_id": self.run_id, "artifact": self.artifact}
+        data: dict[str, object] = {
+            "commit": self.commit,
+            "run_id": self.run_id,
+            "artifact": self.artifact,
+        }
+        if self.levels is not None:
+            data["levels"] = self.levels
+        return data
 
 
 @dataclass(frozen=True)
@@ -132,6 +149,8 @@ class GitHub:
     api: ApiGet
     download: Download
     work: Path
+    # main のシステム統合テストの完了で起動した開発版の run。最初に使うときだけ取得する。
+    reports: list[Mapping[str, object]] | None = None
 
 
 # ---------------------------------------------------------------- JSON の読み方
@@ -237,10 +256,10 @@ class PrevRun:
     lanes: dict[str, tuple[str, int]]
 
 
-def _index_lanes(data: object, head_sha: str) -> dict[str, tuple[str, int]] | None:
-    """lane-latest-index.json を読む。commit が run の head と違うか、形が違えば None。"""
+def _index_lanes(data: object, commit: str) -> dict[str, tuple[str, int]] | None:
+    """lane-latest-index.json を読む。レポートの対象のコミットが commit と違うか、形が違えば None。"""
     index = _map(data)
-    if _str(index, "commit") != head_sha:
+    if _str(index, "commit") != commit:
         return None
     lanes: dict[str, tuple[str, int]] = {}
     raw = index.get("lanes")
@@ -248,13 +267,56 @@ def _index_lanes(data: object, head_sha: str) -> dict[str, tuple[str, int]] | No
         return None
     for lane, value in cast("Mapping[object, object]", raw).items():
         entry = _map(value)
-        commit, run_id = _str(entry, "commit"), _int(entry.get("run_id"))
-        if not isinstance(lane, str) or commit is None or not _SHA.fullmatch(commit):
+        lane_commit, run_id = _str(entry, "commit"), _int(entry.get("run_id"))
+        if not isinstance(lane, str) or lane_commit is None or not _SHA.fullmatch(lane_commit):
             return None
         if run_id is None:
             return None
-        lanes[lane] = (commit, run_id)
+        lanes[lane] = (lane_commit, run_id)
     return lanes
+
+
+def _reports_after_main(gh: GitHub) -> list[Mapping[str, object]]:
+    """main のシステム統合テストの完了で起動した、開発版の run。head_sha は対象のコミットと違うことがある。"""
+    if gh.reports is None:
+        gh.reports = _runs(
+            gh,
+            f"repos/{gh.repo}/actions/workflows/test-report.yml/runs",
+            {"event": "workflow_run", "status": "success"},
+        )
+    return gh.reports
+
+
+def _reports_of(gh: GitHub, commit: str, notes: list[str]) -> list[int]:
+    """commit のレポートを作成した run の id。新しい順に並べる。"""
+    found: list[int] = []
+    # 対象のコミットは、run の表示名（test-report.yml の run-name）にある。
+    named = [
+        run
+        for run in _reports_after_main(gh)
+        if commit in (_str(run, "display_title") or "").split()
+    ]
+    direct = _runs(
+        gh,
+        f"repos/{gh.repo}/actions/workflows/test-report.yml/runs",
+        {"head_sha": commit, "status": "success"},
+    )
+    for run in [*named, *(run for run in direct if _str(run, "event") != "workflow_run")]:
+        run_id = _int(run.get("id"))
+        if run_id is None:
+            continue
+        is_named = _str(run, "event") == "workflow_run"
+        if (
+            _str(run, "path") != REPORT_PATH
+            or _str(run, "event") not in ("push", "workflow_dispatch", "workflow_run")
+            or _str(run, "conclusion") != "success"
+            or not _same_repo(_str(run, "head_repository", "full_name"), gh.repo)
+            or (not is_named and _str(run, "head_sha") != commit)
+        ):
+            notes.append(f"開発版の run {run_id} は出どころが合わない")
+            continue
+        found.append(run_id)
+    return sorted(found, reverse=True)
 
 
 def find_prev_run(
@@ -266,27 +328,12 @@ def find_prev_run(
     current_run: int | None,
     notes: list[str],
 ) -> PrevRun | None:
-    """commit を head に持つ、前の開発版の run を探す。外れた run の理由は notes に足す。"""
-    runs = _runs(
-        gh,
-        f"repos/{gh.repo}/actions/workflows/test-report.yml/runs",
-        {"head_sha": commit, "status": "success"},
-    )
-    for run in runs:
-        run_id = _int(run.get("id"))
-        if run_id is None or run_id == current_run:
-            continue
-        if (
-            _str(run, "path") != REPORT_PATH
-            or _str(run, "event") not in ("push", "workflow_dispatch")
-            or _str(run, "conclusion") != "success"
-            or not _same_repo(_str(run, "head_repository", "full_name"), gh.repo)
-            or _str(run, "head_sha") != commit
-        ):
-            notes.append(f"開発版の run {run_id} は出どころが合わない")
+    """commit のレポートを作成した、前の開発版の run を探す。外れた run の理由は notes に足す。"""
+    for run_id in _reports_of(gh, commit, notes):
+        if run_id == current_run:
             continue
         if not is_ancestor(commit, head):
-            notes.append(f"開発版の run {run_id} の head が祖先でない")
+            notes.append(f"開発版の run {run_id} のコミットが祖先でない")
             continue
         artifacts = _artifacts(gh, run_id)
         if not {LANE_LATEST, LANE_LATEST_INDEX} <= artifacts:
@@ -295,9 +342,25 @@ def find_prev_run(
         data = _download_json(gh, run_id, LANE_LATEST_INDEX, "lane-latest-index.json")
         lanes = _index_lanes(data, commit)
         if lanes is None:
-            notes.append(f"開発版の run {run_id} の {LANE_LATEST_INDEX} が run の head と合わない")
+            notes.append(f"開発版の run {run_id} の {LANE_LATEST_INDEX} がコミットと合わない")
             continue
         return PrevRun(run_id=run_id, lanes=lanes)
+    return None
+
+
+def _main_run(gh: GitHub, commit: str) -> int | None:
+    """commit への push で起動し、完了した、main のシステム統合テストの run。取り消された run は除く。"""
+    runs = _runs(gh, f"repos/{gh.repo}/actions/runs", {"event": "push", "head_sha": commit})
+    for run in runs:
+        if (
+            _str(run, "path") == MAIN_PATH
+            and _str(run, "event") == "push"
+            and _str(run, "status") == "completed"
+            and _str(run, "conclusion") != "cancelled"
+            and _same_repo(_str(run, "head_repository", "full_name"), gh.repo)
+            and _str(run, "head_sha") == commit
+        ):
+            return _int(run.get("id"))
     return None
 
 
@@ -375,34 +438,66 @@ def verify_pr_run(gh: GitHub, sources: LaneSources, notes: list[str]) -> set[str
 # ---------------------------------------------------------------- 材料の決め方
 
 
+@dataclass(frozen=True)
+class _Part:
+    """テストスイートの一部だけを実行した結果。levels は、その範囲のテストレベルをすべて実行したときの値。"""
+
+    entry: Latest
+    levels: str | None
+
+
 @dataclass
 class _Walk:
     jobs: dict[str, dict[str, str]]
     undecided: set[str]
+    # テストスイートが持つテストレベルの範囲。None なら、どの run もテストスイートの全部を実行したとみなす。
+    suite_levels: Mapping[str, set[str]] | None = None
     on_main: set[str] = field(default_factory=lambda: set[str]())
     latest: dict[str, Latest] = field(default_factory=lambda: dict[str, Latest]())
 
-    # 一部の Scenario だけを実行した結果。新しい順に並ぶ。土台の結果が決まるまで、テストスイートは undecided に残る。
-    partial: dict[str, list[Latest]] = field(default_factory=lambda: dict[str, list[Latest]]())
+    # 新しい順に並ぶ。土台の結果が決まるまで、テストスイートは undecided に残る。
+    parts: dict[str, list[_Part]] = field(default_factory=lambda: dict[str, list[_Part]]())
 
     def take(self, lane: str, entry: Latest) -> None:
-        """土台の結果を決める。一部の Scenario の結果は、古い順で土台へ重ねる。"""
-        newer = self.partial.pop(lane, [])
+        """土台の結果を決める。一部だけの結果は、古い順で土台へ重ねる。"""
+        newer = self.parts.pop(lane, [])
         if newer:
-            overlays = tuple(Overlay(e.commit, e.from_run, e.artifact) for e in reversed(newer))
+            overlays = tuple(
+                Overlay(part.entry.commit, part.entry.from_run, part.entry.artifact, part.levels)
+                for part in reversed(newer)
+            )
+            newest = newer[0].entry
             entry = Latest(
-                lane, newer[0].commit, newer[0].run_id, entry.from_run, entry.artifact, overlays
+                lane, newest.commit, newest.run_id, entry.from_run, entry.artifact, overlays
             )
         self.latest[lane] = entry
         self.undecided.discard(lane)
 
-    def take_partial(self, lane: str, entry: Latest) -> None:
-        """一部の Scenario だけを実行した結果を控える。土台は、さらに前のコミットで探す。"""
-        self.partial.setdefault(lane, []).append(entry)
+    def _missing_levels(self, lane: str) -> set[str]:
+        """控えた結果に、まだ無いテストレベルの範囲。"""
+        if self.suite_levels is None:
+            return set(LEVELS)
+        found = {part.levels for part in self.parts.get(lane, [])}
+        return set(self.suite_levels.get(lane, LEVELS)) - found
+
+    def take_run(self, lane: str, entry: Latest, levels: str, *, is_partial: bool) -> bool:
+        """run の結果を受け取る。結果がテストスイートの一部だけで、土台をさらに前で探すときは False を返す。
+
+        is_partial は、run がテストレベルの範囲の中の、一部の Scenario だけを実行したことを表す。
+        """
+        missing = self._missing_levels(lane)
+        if levels not in missing:
+            # 同じ範囲のすべてを、新しい run が実行している。
+            return False
+        if not is_partial and (self.suite_levels is None or missing == {levels}):
+            self.take(lane, entry)
+            return True
+        self.parts.setdefault(lane, []).append(_Part(entry, None if is_partial else levels))
+        return False
 
     def run_on_main(self, lane: str) -> None:
-        """main で実行すると決める。控えた一部の Scenario の結果は使わない。"""
-        self.partial.pop(lane, None)
+        """main で実行すると決める。控えた一部だけの結果は使わない。"""
+        self.parts.pop(lane, None)
         self.on_main.add(lane)
         self.undecided.discard(lane)
 
@@ -417,6 +512,34 @@ def _partial_lanes(gh: GitHub, run_id: int, artifacts: set[str]) -> set[str]:
         return set()
     data = _download_json(gh, run_id, LANE_SCENARIOS, "lane-scenarios.json")
     return set(_map(data))
+
+
+def _take_main_run(gh: GitHub, walk: _Walk, commit: str, log: Log) -> None:
+    """main のシステム統合テストの run の結果を受け取る。実行したのに結果の無いテストスイートは、main で実行する。"""
+    run_id = _main_run(gh, commit)
+    if run_id is None:
+        return
+    artifacts = _artifacts(gh, run_id)
+    ran: set[str] = set()
+    if LANE_SOURCES in artifacts:
+        data = _map(_download_json(gh, run_id, LANE_SOURCES, "lane-sources.json"))
+        ran = set(_str_list(data.get("lanes")) or [])
+    scenarios = _partial_lanes(gh, run_id, artifacts)
+    taken: list[str] = []
+    missing: list[str] = []
+    for lane in sorted(walk.undecided):
+        artifact = f"{RESULTS_PREFIX}{walk.jobs[lane]['slug']}"
+        if artifact in artifacts:
+            entry = Latest(lane, commit, run_id, run_id, artifact)
+            walk.take_run(lane, entry, MAIN_LEVELS, is_partial=lane in scenarios)
+            taken.append(lane)
+        elif lane in ran:
+            walk.run_on_main(lane)
+            missing.append(lane)
+    line = f"{commit[:7]}: main のシステム統合テストの run {run_id} から: {_names(taken)}"
+    if missing:
+        line += f" / 結果の artifact が無いので main で実行する: {_names(missing)}"
+    log(line)
 
 
 def _decide_commit(gh: GitHub, walk: _Walk, commit: str, list_lanes: ListLanes, log: Log) -> None:
@@ -467,11 +590,8 @@ def _decide_commit(gh: GitHub, walk: _Walk, commit: str, list_lanes: ListLanes, 
     )
 
     def take(lane: str, entry: Latest, *, is_partial: bool) -> None:
-        if is_partial:
-            walk.take_partial(lane, entry)
+        if not walk.take_run(lane, entry, CI_LEVELS, is_partial=is_partial):
             partial.append(lane)
-        else:
-            walk.take(lane, entry)
 
     for lane in sorted(set(queued + from_pr)):
         artifact = f"{RESULTS_PREFIX}{walk.jobs[lane]['slug']}"
@@ -505,7 +625,7 @@ def _decide_commit(gh: GitHub, walk: _Walk, commit: str, list_lanes: ListLanes, 
         parts.append(f"PR #{sources.pr} の run {sources.pr_run} から: {_names(taken_pr)}")
     if partial:
         parts.append(
-            f"一部の Scenario だけの結果なので、残りの Scenario の結果を前のコミットで探す: {_names(partial)}"
+            f"一部のテストだけの結果なので、残りのテストの結果を前のコミットで探す: {_names(partial)}"
         )
     if missing:
         parts.append(f"結果の artifact が無いので main で実行する: {_names(missing)}")
@@ -524,19 +644,24 @@ def resolve(
     is_ancestor: IsAncestor,
     max_commits: int = DEFAULT_MAX_COMMITS,
     current_run: int | None = None,
+    suite_levels: Mapping[str, set[str]] | None = None,
     log: Log = lambda line: None,
 ) -> DevReport:
-    """head から first-parent で遡り、テストスイートごとに結果を拾う。commits は head から始まる first-parent の並び。"""
+    """head から first-parent で遡り、テストスイートごとに結果を拾う。commits は head から始まる first-parent の並び。
+
+    suite_levels は、テストスイートが持つテストレベルの範囲。範囲の違う run の結果を、1 つのテストスイートの結果に合わせる。
+    """
     if not _SHA.fullmatch(head) or not commits or commits[0] != head:
         raise DevSourcesError(f"head が 40 桁の SHA でないか、commits の先頭でありません: {head}")
     try:
         jobs = {job["lane"]: job for job in report_matrix(report_lanes)}
     except ValueError as error:
         raise DevSourcesError(f"{head[:7]}:{REPORT_LANES}: {error}") from error
-    walk = _Walk(jobs=jobs, undecided=set(jobs))
+    walk = _Walk(jobs=jobs, undecided=set(jobs), suite_levels=suite_levels)
     for depth, commit in enumerate(commits[: max_commits + 1]):
         if not walk.undecided:
             break
+        _take_main_run(gh, walk, commit, log)
         notes: list[str] = []
         prev = find_prev_run(
             gh, commit, head, is_ancestor=is_ancestor, current_run=current_run, notes=notes
@@ -629,7 +754,10 @@ def _parse_overlays(entry: Mapping[str, object], lane: str) -> tuple[Overlay, ..
         expected = f"{RESULTS_PREFIX}{slug_of(lane)}"
         if artifact != expected:
             raise DevSourcesError(f"{lane} の overlays の artifact の名前が違います: {artifact}")
-        overlays.append(Overlay(commit, run_id, expected))
+        levels = overlay.get("levels")
+        if levels is not None and levels not in LEVELS:
+            raise DevSourcesError(f"{lane} の overlays のテストレベルの範囲が違います: {levels}")
+        overlays.append(Overlay(commit, run_id, expected, cast("str | None", levels)))
     return tuple(overlays)
 
 
@@ -665,24 +793,38 @@ def _results_path(results: dict[str, str], lane: str) -> str:
     return path
 
 
-def _full_names(directory: Path) -> dict[Path, str]:
-    """結果のファイルと、その Scenario を表す fullName。読めないファイルと fullName の無い結果は含めない。"""
-    names: dict[Path, str] = {}
+def _read_results(directory: Path) -> dict[Path, Mapping[str, object]]:
+    """結果のファイルと中身。読めないファイルは含めない。"""
+    results: dict[Path, Mapping[str, object]] = {}
     for file in sorted(directory.glob("*-result.json")):
         try:
-            name = _map(json.loads(file.read_text(encoding="utf-8"))).get("fullName")
+            results[file] = _map(json.loads(file.read_text(encoding="utf-8")))
         except (OSError, ValueError):
             continue
-        if isinstance(name, str):
-            names[file] = name
-    return names
+    return results
 
 
-def overlay_results(src: Path, dst: Path) -> int:
-    """src の結果を dst に重ねる。dst の同じ Scenario の結果は消す。重ねた Scenario の数を返す。"""
+def _full_names(directory: Path) -> dict[Path, str]:
+    """結果のファイルと、そのテストを表す fullName。fullName の無い結果は含めない。"""
+    names = {file: _str(result, "fullName") for file, result in _read_results(directory).items()}
+    return {file: name for file, name in names.items() if name is not None}
+
+
+def _levels_of(result: Mapping[str, object]) -> str:
+    """結果のテストレベルが入る範囲。"""
+    labels = [_map(label) for label in _list(result.get("labels"))]
+    is_main = any(
+        _str(label, "name") == "layer" and _str(label, "value") == "system-integration"
+        for label in labels
+    )
+    return MAIN_LEVELS if is_main else CI_LEVELS
+
+
+def overlay_results(src: Path, dst: Path, levels: str | None = None) -> int:
+    """src の結果を dst に重ね、重ねたテストの数を返す。dst の同じテストと、levels の範囲のテストレベルの結果は消す。"""
     replaced = set(_full_names(src).values())
-    for file, name in _full_names(dst).items():
-        if name in replaced:
+    for file, result in _read_results(dst).items():
+        if _str(result, "fullName") in replaced or _levels_of(result) == levels:
             file.unlink()
     for file in sorted(src.iterdir()):
         if file.is_file() and not file.is_symlink():
@@ -722,7 +864,7 @@ def fetch(
 ) -> None:
     """テストスイートの結果を取り出し元ごとに取り、ルートの同じ場所に写して source.json を書く。
 
-    overlays を持つテストスイートは、土台の結果に、一部の Scenario の結果を古い順に重ねる。
+    overlays を持つテストスイートは、土台の結果に、一部だけを実行した結果を古い順に重ねる。
     scenarios は、テストスイートごとの今の Scenario のキー。キーのあるテストスイートから、今は無い Scenario の結果を消す。
     """
     results = _results_of(root)
@@ -756,11 +898,11 @@ def fetch(
                     raise DevSourcesError(
                         f"run {overlay.run_id} の {overlay.artifact} に {entry.lane} の結果がありません: {path}"
                     )
-                count = overlay_results(src, root / path)
+                count = overlay_results(src, root / path, overlay.levels)
             finally:
                 shutil.rmtree(dest, ignore_errors=True)
             log(
-                f"run {overlay.run_id} の {overlay.artifact} から、{entry.lane} の {count} 個の Scenario の結果を重ねる"
+                f"run {overlay.run_id} の {overlay.artifact} から、{entry.lane} の {count} 個のテストの結果を重ねる"
             )
         keys = (scenarios or {}).get(entry.lane)
         if keys is not None:
@@ -857,8 +999,8 @@ def git_ancestor(root: Path) -> IsAncestor:
 
 
 def list_test_lanes(root: Path) -> ListLanes:
-    """list-test-lanes.sh C^1 C の lanes の名前。NO_PREV は渡さない。"""
-    env = {k: v for k, v in os.environ.items() if k != "NO_PREV"}
+    """list-test-lanes.sh C^1 C の lanes の名前。NO_PREV と、テストレベルの範囲は渡さない。"""
+    env = {k: v for k, v in os.environ.items() if k not in ("NO_PREV", "PECOT_TEST_LEVELS")}
 
     def lanes(commit: str) -> list[str]:
         out = _run(["libs/ci/bin/list-test-lanes.sh", f"{commit}^1", commit], root, env)
@@ -870,6 +1012,16 @@ def list_test_lanes(root: Path) -> ListLanes:
         return [name for name in names if name is not None]
 
     return lanes
+
+
+def read_suite_levels(root: Path, report_lanes: object) -> dict[str, set[str]]:
+    """テストスイートごとの、テストレベルの範囲。system-pickles.mjs suites の出力を読む。"""
+    script = Path(__file__).resolve().parents[3] / "scenario-runs/bin/system-pickles.mjs"
+    targets = sorted({_str(_map(lane), "target") or "" for lane in _list(report_lanes)} - {""})
+    if not targets:
+        return {}
+    suites = _map(json.loads(_run(["node", str(script), "suites", *targets], root)))
+    return {lane: set(_str_list(levels) or []) for lane, levels in suites.items()}
 
 
 def work_dir(root: Path) -> Path:
@@ -916,15 +1068,17 @@ def _cmd_resolve(args: argparse.Namespace) -> int:
     work = Path(tempfile.mkdtemp(prefix="dev-sources-", dir=work_dir(root)))
     try:
         gh = GitHub(args.repo, gh_api(root), gh_download(root, args.repo), work)
+        report_lanes = _read_lanes_at(root, head)
         report = resolve(
             head,
             commits,
-            _read_lanes_at(root, head),
+            report_lanes,
             gh,
             list_lanes=list_test_lanes(root),
             is_ancestor=git_ancestor(root),
             max_commits=args.max_commits,
             current_run=int(run_id) if run_id and run_id.isdigit() else None,
+            suite_levels=read_suite_levels(root, report_lanes),
             log=_log,
         )
     finally:

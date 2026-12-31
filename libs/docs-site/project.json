@@ -144,6 +144,7 @@
     "test-features": {
       "executor": "nx:run-commands",
       "inputs": [
+        { "env": "PECOT_TEST_LEVELS" },
         "{projectRoot}/src/cli.ts",
         "{projectRoot}/src/domain/**/*",
         "{projectRoot}/src/infra/**/*",
@@ -161,6 +162,7 @@
         "!{projectRoot}/docs/tests/**/*",
         "{workspaceRoot}/libs/scenario-runs/src/cucumber/tsx-register.mjs",
         "{workspaceRoot}/libs/scenario-runs/src/cucumber/layer-label.ts",
+        "{workspaceRoot}/libs/scenario-runs/src/cucumber/test-levels.mjs",
         "{workspaceRoot}/libs/workflow-core/tests/_helpers/fake-executables.ts",
         "{projectRoot}/targets.json",
         "{workspaceRoot}/plugins/*/interface/generated.json",

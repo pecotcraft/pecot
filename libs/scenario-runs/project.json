@@ -33,6 +33,7 @@
         "{workspaceRoot}/libs/living-docs/src/eslint/test-description.ts",
         "{workspaceRoot}/libs/living-docs/src/vitest/allure-reporter.ts",
         "{workspaceRoot}/libs/living-docs/src/vitest/report-labels.ts",
+        "{workspaceRoot}/libs/living-docs/src/vitest/test-levels.ts",
         "{workspaceRoot}/libs/living-docs/src/vitest/attach.ts",
         "{workspaceRoot}/libs/living-docs/src/vitest/explains.ts",
         "{workspaceRoot}/libs/living-docs/src/vitest/step.ts",
@@ -52,6 +53,7 @@
     "test-features": {
       "executor": "nx:run-commands",
       "inputs": [
+        { "env": "PECOT_TEST_LEVELS" },
         "{projectRoot}/src/**/*",
         "{projectRoot}/bin/**/*",
         "{projectRoot}/features/**/*",
@@ -92,12 +94,17 @@
     "test-lib": {
       "executor": "nx:run-commands",
       "inputs": [
+        { "env": "PECOT_TEST_LEVELS" },
         "{workspaceRoot}/libs/living-docs/src/vitest/unique-titles.ts",
         "{workspaceRoot}/libs/living-docs/src/vitest/allure-reporter.ts",
         "{workspaceRoot}/libs/living-docs/src/vitest/report-labels.ts",
+        "{workspaceRoot}/libs/living-docs/src/vitest/test-levels.ts",
         "{workspaceRoot}/libs/living-docs/src/vitest/attach.ts",
         "{workspaceRoot}/libs/living-docs/src/vitest/explains.ts",
         "{workspaceRoot}/libs/living-docs/src/vitest/step.ts",
+        "{workspaceRoot}/libs/living-docs/src/vitest/outcome.ts",
+        "{workspaceRoot}/libs/workflow-core/tests/_helpers/fake-executables.ts",
+        "{workspaceRoot}/libs/workflow-core/tests/_helpers/step.ts",
         "{workspaceRoot}/libs/ci/src/test_report/step-gate.mjs",
         "{workspaceRoot}/libs/ci/src/test_report/step-gate.sh",
         "{workspaceRoot}/libs/ci/bin/run-pnpm.sh",
@@ -115,7 +122,8 @@
         "install"
       ],
       "metadata": {
-        "description": "vitest のテスト。カバレッジ閾値は 90%。一時リポで git を起動するテストがあるので、git のバージョンを runtime 入力に置く。"
+        "description": "vitest のテスト。カバレッジ閾値は 90%。一時リポで git を起動するテストがあるので、git のバージョンを runtime 入力に置く。",
+        "systemIntegrationTests": ["libs/scenario-runs/tests/infra/git.test.ts"]
       },
       "options": {
         "command": "rm -rf test-results/test-lib/allure-results && pnpm exec vitest run --coverage && bash ../../libs/ci/src/test_report/step-gate.sh test-results/test-lib/allure-results",

@@ -38,6 +38,7 @@
       "executor": "nx:run-commands",
       "dependsOn": ["install"],
       "inputs": [
+        { "env": "PECOT_TEST_LEVELS" },
         "{projectRoot}/cli/src/**/*",
         "!{projectRoot}/cli/src/pnpm-lib.sh",
         "{projectRoot}/features/**/*",
@@ -63,6 +64,7 @@
       "executor": "nx:run-commands",
       "dependsOn": ["install", "build-cli"],
       "inputs": [
+        { "env": "PECOT_TEST_LEVELS" },
         "{projectRoot}/cli/src/**/*",
         "!{projectRoot}/cli/src/pnpm-lib.sh",
         "{projectRoot}/features/**/*",

@@ -44,8 +44,9 @@ function feature(scenarios: Readonly<Record<string, string>>): string {
 // ci の cucumber.mjs の設定のうち、.feature と step 定義と出力だけを、試しのものに替える
 function writeCucumber(world: CiWorld, directory: string): void {
   const { executed } = workspace(world)
+  const shared = pathToFileURL(path.join(REPOSITORY, 'libs/ci/features/cucumber.mjs')).href
   writeFile(path.join(directory, 'cucumber.mjs'), [
-    `import shared from ${JSON.stringify(pathToFileURL(path.join(REPOSITORY, 'libs/ci/features/cucumber.mjs')).href)}`,
+    `import shared from ${JSON.stringify(shared)}`,
     'const { formatOptions, ...config } = shared',
     `export default { ...config, import: [${JSON.stringify(path.join(directory, 'steps.mjs'))}], paths: [${JSON.stringify(path.join(directory, '*.feature'))}], format: ['progress'] }`,
     '',
@@ -53,7 +54,7 @@ function writeCucumber(world: CiWorld, directory: string): void {
   writeFile(path.join(directory, 'steps.mjs'), [
     'import { appendFileSync } from \'node:fs\'',
     'import { After, Given, Then, When } from \'@cucumber/cucumber\'',
-    `After(({ pickle }) => appendFileSync(${JSON.stringify(executed)}, pickle.name + '\\n'))`,
+    String.raw`After(({ pickle }) => appendFileSync(${JSON.stringify(executed)}, pickle.name + '\n'))`,
     'Given(\'前提がある\', () => {})',
     'When(\'操作する\', () => {})',
     'Then(\'結果になる\', () => {})',
@@ -141,20 +142,6 @@ function runCommand(world: CiWorld, command: string, environment: Readonly<Recor
   world.run('bash', [path.join(REPOSITORY, script), ...arguments_], workspace(world).repository, environment)
 }
 
-function runTests(workflow: string): (this: CiWorld, command: string) => void {
-  return function (command) {
-    runCommand(this, command, { ...selection(workflow, 'tests'), PRE_COMMIT_TO_REF: HEAD })
-  }
-}
-
-function listLanes(workflow: string): (this: CiWorld, command: string) => void {
-  return function (command) {
-    assert.match(String(workflowStep(workflow, 'lanes', 'Derive base and head SHAs')['uses']), /^nrwl\/nx-set-shas@/)
-    this.values.set('HEAD', HEAD)
-    runCommand(this, command, selection(workflow, 'lanes'))
-  }
-}
-
 function executed(world: CiWorld): readonly string[] {
   assert.equal(world.last.status, 0, world.last.stdout + world.last.stderr)
   const { executed: file } = workspace(world)
@@ -211,11 +198,26 @@ Given(literal('その後、main に追加された commit が、`plugins/pecot-t
   changedBetween(this, BASE, HEAD, ['libs/ci/bin/tool.sh', 'plugins/pecot-tools/cli/src/index.ts'])
 })
 
-When(literal('`ci.yml` が、PR のテストスイートを実行する'), runTests('ci.yml'))
-When(literal('`system-integration.yml` が、main のテストスイートを実行する'), runTests('system-integration.yml'))
-When(literal('`ci.yml` が、PR のテストスイートの一覧を作成する'), listLanes('ci.yml'))
-When(literal('`ci.yml` が、マージキューのテストスイートの一覧を作成する'), listLanes('ci.yml'))
-When(literal('`system-integration.yml` が、main のテストスイートの一覧を作成する'), listLanes('system-integration.yml'))
+for (const { workflow, step } of [
+  { workflow: 'ci.yml', step: '`ci.yml` が、PR のテストスイートを実行する' },
+  { workflow: 'system-integration.yml', step: '`system-integration.yml` が、main のテストスイートを実行する' },
+]) {
+  When(literal(step), function (this: CiWorld, command: string) {
+    runCommand(this, command, { ...selection(workflow, 'tests'), PRE_COMMIT_TO_REF: HEAD })
+  })
+}
+
+for (const { workflow, step } of [
+  { workflow: 'ci.yml', step: '`ci.yml` が、PR のテストスイートの一覧を作成する' },
+  { workflow: 'ci.yml', step: '`ci.yml` が、マージキューのテストスイートの一覧を作成する' },
+  { workflow: 'system-integration.yml', step: '`system-integration.yml` が、main のテストスイートの一覧を作成する' },
+]) {
+  When(literal(step), function (this: CiWorld, command: string) {
+    assert.match(String(workflowStep(workflow, 'lanes', 'Derive base and head SHAs')['uses']), /^nrwl\/nx-set-shas@/)
+    this.values.set('HEAD', HEAD)
+    runCommand(this, command, selection(workflow, 'lanes'))
+  })
+}
 
 for (const name of ['システムテストのシナリオ', 'システム統合テストのシナリオ']) {
   Then(`${name}が実行される`, function (this: CiWorld) {

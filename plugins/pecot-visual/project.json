@@ -97,6 +97,7 @@
     "test-features": {
       "executor": "nx:run-commands",
       "inputs": [
+        { "env": "PECOT_TEST_LEVELS" },
         "{projectRoot}/cli/src/**/*",
         "{projectRoot}/cli/bin/**/*",
         "{projectRoot}/cli/docs/mcp-dist-README.md",
@@ -289,6 +290,7 @@
     "test-release": {
       "executor": "nx:run-commands",
       "inputs": [
+        { "env": "PECOT_TEST_LEVELS" },
         "{workspaceRoot}/.githooks/test-levels.txt",
         "{projectRoot}/test-levels.txt",
         "{workspaceRoot}/libs/ci/src/test_report/allure-result.sh",
@@ -319,6 +321,8 @@
         "{workspaceRoot}/libs/ci/src/audit-exceptions.json",
         "{workspaceRoot}/libs/ci/src/audit-canary/**/*",
         "{workspaceRoot}/libs/ci/tests/audit-mcp-dist.bats",
+        "{workspaceRoot}/libs/ci/tests/audit-mcp-dist-npm.bats",
+        "{workspaceRoot}/libs/ci/tests/audit-mcp-dist-helper.bash",
         "{workspaceRoot}/libs/ci/tests/audit-record-helper.bash",
         "{workspaceRoot}/libs/ci/tests/mcp-publish-doubles.bash",
         "{workspaceRoot}/libs/ci/features/steps/doubles/git.mjs",
@@ -342,7 +346,8 @@
       ],
       "outputs": ["{projectRoot}/test-results/test-release/allure-results"],
       "metadata": {
-        "description": "MCP 単体配布の publish スクリプトの確認。cache: true (#1225)。git・npm・pnpm・gh はテストダブルに替え、npm のレジストリに接続しない (#1407)。npm の実物での依存の解決と pack は、ci の test-features のシナリオで確認する。skills は配布ツリーに同梱するが、inputs に入れない。中身は test-mcp と test-features が確認する。同梱の漏れは、publish-mcp-dist.sh を変えたときに起動のテストが検出する。"
+        "description": "MCP 単体配布の publish スクリプトの確認。cache: true (#1225)。git・npm・pnpm・gh はテストダブルに替え、npm のレジストリに接続しない (#1407)。npm の実物での依存の解決と pack は、ci の test-features のシナリオで確認する。skills は配布ツリーに同梱するが、inputs に入れない。中身は test-mcp と test-features が確認する。同梱の漏れは、publish-mcp-dist.sh を変えたときに起動のテストが検出する。",
+        "systemIntegrationTests": ["libs/ci/tests/audit-mcp-dist-npm.bats"]
       },
       "options": {
         "command": "rm -rf test-results/test-release/allure-results && PECOTV_SKIP_INSTALL=1 bash cli/bin/run-tests.sh --scope=release",

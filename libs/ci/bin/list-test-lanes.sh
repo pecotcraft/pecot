@@ -9,6 +9,7 @@
 # lint=skip は積モードで pr-main と queue-base が同じ commit のときだけ。graph を取れないときは非 0 で止める。
 # テスト環境につなぐ target は、.feature を nx の入力にしない。system-pickles.mjs が、変わった Scenario を求め、1 つでもあればテストスイートを足して、その Scenario だけを実行する。
 # 積モードで、PR と main のどちらも .feature の変更だけで選ばれたテストスイートは、両方が変更した Scenario だけを実行する。
+# PECOT_TEST_LEVELS を渡すと、その範囲のテストレベルのテストが無いテストスイートを、変更が届いていないときと同じく除く。
 # --skip-target=<target>[,<target>...] は、その target のテストスイートを lanes から外し、外した名前を stderr に出す。
 
 # shellcheck disable=SC2154  # repo_root と nx_bin は require_repo_node_nx が設定する
@@ -59,8 +60,10 @@ graph_pr="$work/tasks-graph-pr.json"
 graph_main="$work/tasks-graph-main.json"
 changed_pr="$work/changed-pr.json"
 changed_main="$work/changed-main.json"
+suites="$work/suites.json"
 printf '{}\n' > "$changed_pr"
 printf '{}\n' > "$changed_main"
+printf '{}\n' > "$suites"
 
 system_pickles="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../scenario-runs/bin" && pwd)/system-pickles.mjs"
 # shellcheck disable=SC2086  # target の名前を空白で分けて渡す
@@ -73,6 +76,24 @@ changed_scenarios() {
         exit 1
     fi
 }
+
+case "${PECOT_TEST_LEVELS:-}" in
+    "") ;;
+    exclude-system-integration | only-system-integration)
+        # shellcheck disable=SC2086  # target の名前を空白で分けて渡す
+        if ! (cd "$repo_root" && node "$system_pickles" suites ${lane_names//,/ }) > "$suites" 2> "$work/suites.err"; then
+            {
+                echo "ERROR: テストスイートのテストレベルを求められませんでした。"
+                sed 's/^/       /' "$work/suites.err"
+            } >&2
+            exit 1
+        fi
+        ;;
+    *)
+        echo "ERROR: PECOT_TEST_LEVELS の値が不正です: $PECOT_TEST_LEVELS" >&2
+        exit 2
+        ;;
+esac
 
 run_nx() {
     # nx の出力はログへ回し、stdout は 4 行の出力だけにする。
@@ -125,6 +146,9 @@ fi
 js='
 const fs = require("fs");
 const lanes = new Set(process.argv[1].split(","));
+const range = process.env.PECOT_TEST_LEVELS;
+const suites = JSON.parse(fs.readFileSync(process.argv[8], "utf8"));
+const isInRange = (lane) => !range || !suites[lane] || suites[lane].includes(range);
 const readLanes = (file, changedFile) => {
     const found = new Map();
     const tasks = JSON.parse(fs.readFileSync(file, "utf8")).tasks.tasks;
@@ -132,10 +156,11 @@ const readLanes = (file, changedFile) => {
         const { project, target } = task.target;
         if (!lanes.has(target)) continue;
         const lane = `${project}:${target}`;
+        if (!isInRange(lane)) continue;
         found.set(lane, { lane, slug: lane.replace(/[^A-Za-z0-9._-]/g, "-"), scenarios: null });
     }
     for (const [lane, scenarios] of Object.entries(JSON.parse(fs.readFileSync(changedFile, "utf8")))) {
-        if (found.has(lane) || !lanes.has(lane.split(":")[1])) continue;
+        if (found.has(lane) || !lanes.has(lane.split(":")[1]) || !isInRange(lane)) continue;
         if (scenarios !== null && scenarios.length === 0) continue;
         found.set(lane, { lane, slug: lane.replace(/[^A-Za-z0-9._-]/g, "-"), scenarios });
     }
@@ -180,7 +205,7 @@ if (mainLanes) {
 # slug の重なりは JS 内で数えて止める。upload-artifact の名前が重なると後の job が 409 で落ちる。
 main_file=""
 [ "$stack" = true ] && main_file="$graph_main"
-if ! result=$(node -e "$js" "$lane_names" "$graph_pr" "$main_file" "$skip_targets" "--skip-target で外したテストスイート" "$changed_pr" "$changed_main" 2> "$work/node.err"); then
+if ! result=$(node -e "$js" "$lane_names" "$graph_pr" "$main_file" "$skip_targets" "--skip-target で外したテストスイート" "$changed_pr" "$changed_main" "$suites" 2> "$work/node.err"); then
     {
         echo "ERROR: nx の task graph からテストスイートを読めませんでした。"
         sed 's/^/       /' "$work/node.err"

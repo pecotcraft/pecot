@@ -70,7 +70,9 @@ class FakeGitHub:
 
     def __init__(self) -> None:
         self.dev_runs: dict[str, list[dict[str, object]]] = {}
+        self.after_main_runs: list[dict[str, object]] = []
         self.queue_runs: dict[str, list[dict[str, object]]] = {}
+        self.main_runs: dict[str, list[dict[str, object]]] = {}
         self.runs: dict[int, dict[str, object]] = {}
         self.ci_result: dict[int, str] = {}
         self.artifacts: dict[int, dict[str, bool]] = {}
@@ -85,9 +87,13 @@ class FakeGitHub:
         rest = path.removeprefix(prefix)
         if rest == "actions/workflows/test-report.yml/runs":
             assert params["status"] == "success"
+            if params.get("event") == "workflow_run":
+                return {"workflow_runs": self.after_main_runs}
             return {"workflow_runs": self.dev_runs.get(params["head_sha"], [])}
         if rest == "actions/runs":
-            assert params["event"] == "merge_group" and "status" not in params
+            assert params["event"] in ("merge_group", "push") and "status" not in params
+            if params["event"] == "push":
+                return {"workflow_runs": self.main_runs.get(params["head_sha"], [])}
             return {"workflow_runs": self.queue_runs.get(params["head_sha"], [])}
         parts = rest.split("/")
         if parts[:2] == ["actions", "runs"] and len(parts) == 4 and parts[3] == "jobs":
@@ -116,15 +122,40 @@ class FakeGitHub:
     def add_artifacts(self, run_id: int, *names: str, expired: bool = False) -> None:
         self.artifacts.setdefault(run_id, {}).update(dict.fromkeys(names, expired))
 
-    def add_prev(self, run_id: int, sha: str, lanes: dict[str, tuple[str, int]]) -> None:
-        """lane-latest と index を持つ、前の開発版の run を置く。"""
-        self.dev_runs.setdefault(sha, []).append(_dev_run(run_id, sha))
+    def add_prev(
+        self, run_id: int, sha: str, lanes: dict[str, tuple[str, int]], *, tip: str | None = None
+    ) -> None:
+        """lane-latest と index を持つ、前の開発版の run を置く。tip は、main の実行の完了で起動した run の head。"""
+        if tip is None:
+            self.dev_runs.setdefault(sha, []).append(_dev_run(run_id, sha))
+        else:
+            title = f"test-report dev {sha}"
+            run = _dev_run(run_id, tip, event="workflow_run", display_title=title)
+            self.after_main_runs.append(run)
         self.add_artifacts(run_id, "lane-latest", "lane-latest-index")
         index = {
             "commit": sha,
             "lanes": {k: {"commit": c, "run_id": r} for k, (c, r) in lanes.items()},
         }
         self.files[(run_id, "lane-latest-index")] = {"lane-latest-index.json": json.dumps(index)}
+
+    def add_main(
+        self,
+        run_id: int,
+        sha: str,
+        lanes: list[str],
+        *,
+        results: list[str] | None = None,
+        **over: object,
+    ) -> None:
+        """lanes を実行し、results のテストスイートの結果を残した、main のシステム統合テストの run を置く。"""
+        run = _ci_run(run_id, sha, "push", path=".github/workflows/system-integration.yml")
+        run |= {"status": "completed", "conclusion": "success", **over}
+        self.main_runs.setdefault(sha, []).append(run)
+        names = lanes if results is None else results
+        self.add_artifacts(run_id, "lane-sources", *(_art(lane) for lane in names))
+        text = json.dumps({"commit": sha, "lanes": lanes})
+        self.files[(run_id, "lane-sources")] = {"lane-sources.json": text}
 
     def add_queue(
         self,
@@ -170,6 +201,7 @@ def _resolve(
     max_commits: int = 50,
     current_run: int | None = None,
     lanes: list[dict[str, str]] | None = None,
+    suite_levels: Mapping[str, set[str]] | None = None,
 ) -> tuple[dict[str, Any], list[str], list[str]]:
     """resolve を動かし、出力の JSON・ログ・list-test-lanes.sh を呼んだコミットを返す。"""
     logs: list[str] = []
@@ -189,6 +221,7 @@ def _resolve(
         is_ancestor=lambda a, b: a not in (not_ancestor or set()),
         max_commits=max_commits,
         current_run=current_run,
+        suite_levels=suite_levels,
         log=logs.append,
     )
     return report.to_json(), logs, listed
@@ -591,7 +624,7 @@ def test_resolve_overlays_partial_results_on_the_previous_results(tmp_path: Path
         ).to_json()
         assert expected in out["sources"]["latest"]
         assert out["sources"]["runs"] == []
-        assert any("残りの Scenario の結果を前のコミットで探す" in line for line in logs)
+        assert any("残りのテストの結果を前のコミットで探す" in line for line in logs)
 
 
 @allure.title(
@@ -653,6 +686,111 @@ def test_resolve_runs_partial_results_without_a_base_on_main(tmp_path: Path) -> 
     with then_step("テストスイートは main で実行し、一部の結果は材料に入らない"):
         assert S in out["sources"]["runs"][0]["lanes"]
         assert S not in [e["lane"] for e in out["sources"]["latest"]]
+
+
+CI, MAIN = dev_sources.CI_LEVELS, dev_sources.MAIN_LEVELS
+_BOTH = {CI, MAIN}
+_CI_ONLY = {A: {CI}, B: {CI}, G: {CI}}
+
+
+@allure.title("PR の範囲と main の範囲の結果がそろうと、古い方を土台にして新しい方を重ねる")
+def test_resolve_combines_the_ci_and_main_results(tmp_path: Path) -> None:
+    """マージキューの run がシステム統合テスト以外を、main の run がシステム統合テストを実行したテストスイートのテストです。前の開発版の run を使わずに、2 つの結果を合わせることを確認します。"""
+    with given_step("同じコミットに、マージキューの run と main の run の結果がある"):
+        fake = FakeGitHub()
+        fake.add_queue(100, C0, [A])
+        fake.add_main(110, C0, [A])
+        fake.add_prev(90, C1, dict.fromkeys(_ALL, (C4, 1)))
+    with when_step("材料を決める"):
+        out, _, _ = _resolve(fake, tmp_path, [C0, C1], suite_levels={**_CI_ONLY, A: _BOTH})
+    with then_step("マージキューの結果が土台になり、main の結果をその範囲ごと重ねる"):
+        expected = Latest(A, C0, 110, 100, _art(A), (Overlay(C0, 110, _art(A), MAIN),))
+        assert expected.to_json() in out["sources"]["latest"]
+        assert out["matrix"] == []
+
+
+@allure.title("main の範囲の結果しか無いと、前の開発版の結果を土台にして重ねる")
+def test_resolve_overlays_main_results_on_the_previous_results(tmp_path: Path) -> None:
+    """main の run だけがテストスイートを実行した場合のテストです。システム統合テスト以外の結果を前の開発版の run から引き継ぎ、main の結果を重ねることを確認します。"""
+    with given_step("main の run の結果と、前の開発版の run がある"):
+        fake = FakeGitHub()
+        fake.add_queue(100, C0, [])
+        fake.add_main(110, C0, [A])
+        fake.add_prev(90, C1, dict.fromkeys(_ALL, (C4, 1)))
+    with when_step("材料を決める"):
+        out, _, _ = _resolve(fake, tmp_path, [C0, C1], suite_levels={**_CI_ONLY, A: _BOTH})
+    with then_step("前の開発版の結果が土台になり、main の結果を重ねる"):
+        expected = Latest(A, C0, 110, 90, "lane-latest", (Overlay(C0, 110, _art(A), MAIN),))
+        assert expected.to_json() in out["sources"]["latest"]
+
+
+@allure.title("同じ範囲の結果が 2 つのコミットにあると、新しい方だけを重ねる")
+def test_resolve_ignores_older_results_of_the_same_levels(tmp_path: Path) -> None:
+    """2 つのコミットのマージキューの run が、同じテストスイートを実行した場合のテストです。新しい run が同じ範囲をすべて実行しているので、古い run の結果を重ねないことを確認します。"""
+    with given_step("2 つのコミットのマージキューの run と、前の開発版の run がある"):
+        fake = FakeGitHub()
+        fake.add_queue(101, C0, [A])
+        fake.add_queue(100, C1, [A])
+        fake.add_prev(90, C2, dict.fromkeys(_ALL, (C4, 1)))
+    with when_step("材料を決める"):
+        out, _, _ = _resolve(fake, tmp_path, [C0, C1, C2], suite_levels={**_CI_ONLY, A: _BOTH})
+    with then_step("新しいコミットの結果だけを、前の開発版の結果に重ねる"):
+        expected = Latest(A, C0, 101, 90, "lane-latest", (Overlay(C0, 101, _art(A), CI),))
+        assert expected.to_json() in out["sources"]["latest"]
+
+
+@allure.title("main の run が結果を残さなかったテストスイートは、古い結果を使わず main で実行する")
+def test_resolve_runs_lanes_without_main_results_on_main(tmp_path: Path) -> None:
+    """main の run が実行したテストスイートの artifact が無い場合のテストです。前の開発版の run に結果があっても引き継がず、`matrix` に入れることを確認します。"""
+    with given_step("A を実行したのに結果の無い main の run と、前の開発版の run がある"):
+        fake = FakeGitHub()
+        fake.add_main(110, C0, [A], results=[], conclusion="failure")
+        fake.add_queue(100, C0, [])
+        fake.add_prev(90, C1, dict.fromkeys(_ALL, (C4, 1)))
+    with when_step("材料を決める"):
+        out, logs, _ = _resolve(fake, tmp_path, [C0, C1], suite_levels={**_CI_ONLY, A: _BOTH})
+    with then_step("A だけを main で実行する"):
+        assert out["matrix"] == _matrix([A])
+        assert f"結果の artifact が無いので main で実行する: {A}" in logs[0]
+
+
+@allure.title("main の run が{name}と、その結果を使わない")
+@pytest.mark.parametrize(
+    ("name", "over"),
+    [
+        ("取り消されている", {"conclusion": "cancelled"}),
+        ("終わっていない", {"status": "in_progress", "conclusion": None}),
+        ("別のワークフローの run になっている", {"path": ".github/workflows/ci.yml"}),
+        ("fork のリポジトリの run になっている", {"head_repository": {"full_name": "fork/r"}}),
+    ],
+)
+def test_resolve_skips_main_runs_off_the_checks(
+    tmp_path: Path, name: str, over: dict[str, object]
+) -> None:
+    """main の run の状態・結論・path・リポジトリが条件に合わない場合のテストです。その run の結果を重ねず、前の開発版の結果だけを使うことを確認します。"""
+    with given_step(f"{name} main の run と、前の開発版の run がある"):
+        fake = FakeGitHub()
+        fake.add_main(110, C0, [A], **over)
+        fake.add_queue(100, C0, [])
+        fake.add_prev(90, C1, dict.fromkeys(_ALL, (C4, 1)))
+    with when_step("材料を決める"):
+        out, _, _ = _resolve(fake, tmp_path, [C0, C1], suite_levels={**_CI_ONLY, A: _BOTH})
+    with then_step("すべてのテストスイートの結果を、前の開発版から引き継ぐ"):
+        assert out["sources"]["latest"] == [_carried(lane, 90) for lane in _ALL]
+
+
+@allure.title("main の実行の完了で起動した開発版の run は、表示名のコミットのレポートとして使う")
+def test_resolve_finds_previous_runs_by_the_commit_in_the_title(tmp_path: Path) -> None:
+    """main が進んだ後に起動した開発版の run のテストです。run の `head_sha` が対象のコミットと違っても、`display_title` のコミットの結果として引き継ぐことを確認します。"""
+    with given_step("head_sha が新しいコミットで、表示名が前のコミットの run がある"):
+        fake = FakeGitHub()
+        fake.add_queue(100, C0, [])
+        fake.add_prev(90, C1, dict.fromkeys(_ALL, (C4, 1)), tip=C0)
+    with when_step("材料を決める"):
+        out, logs, _ = _resolve(fake, tmp_path, [C0, C1])
+    with then_step("前のコミットの結果として、すべてのテストスイートを引き継ぐ"):
+        assert out["sources"]["latest"] == [_carried(lane, 90) for lane in _ALL]
+        assert logs[-1] == f"{C1[:7]}: 前の開発版の run 90 から持ち越す: 3 本"
 
 
 @allure.title("head が 40 桁の SHA でないと、材料を決めずに例外が発生する")
@@ -784,6 +922,46 @@ def test_fetch_drops_removed_scenarios_without_overlays(tmp_path: Path) -> None:
     with then_step("今もある Scenario の結果だけが残る"):
         names = sorted(path.name for path in (root / _results(A)).iterdir())
         assert names == ["1-result.json"]
+
+
+def _level_result(name: str, layer: str) -> str:
+    labels = [{"name": "layer", "value": layer}]
+    return json.dumps({"fullName": f"@pecot/a:tests/x.ts#{name}", "labels": labels})
+
+
+@allure.title("fetch は、重ねる結果の範囲のテストレベルの、土台の結果をすべて置き換える")
+def test_fetch_replaces_results_of_the_overlay_levels(tmp_path: Path) -> None:
+    """テストレベルの範囲を持つ `overlays` の取り出しのテストです。土台にあるシステム統合テストの結果は、重ねる結果に同じテストが無くても消え、ほかのテストレベルの結果は残ることを確認します。"""
+    with given_step("2 つのテストレベルの土台の結果と、システム統合テストだけの結果がある"):
+        root = _root(tmp_path)
+        fake = FakeGitHub()
+        fake.files[(90, "lane-latest")] = {
+            f"{_results(A)}/1-result.json": _level_result("システムテスト", "system"),
+            f"{_results(A)}/2-result.json": _level_result("削除した", "system-integration"),
+        }
+        fake.files[(110, _art(A))] = {
+            f"{_results(A)}/9-result.json": _level_result("新しい", "system-integration"),
+        }
+        overlay = Overlay(C0, 110, _art(A), MAIN)
+        sources = _sources([], [Latest(A, C0, 110, 90, "lane-latest", (overlay,))])
+        work = tmp_path / "work"
+        work.mkdir()
+    with when_step("fetch を実行する"):
+        dev_sources.fetch(sources, root, GitHub(_REPO, fake.api, fake.download, work))
+    with then_step("システムテストの結果と、新しいシステム統合テストの結果だけが残る"):
+        names = sorted(path.name for path in (root / _results(A)).iterdir())
+        assert names == ["1-result.json", "9-result.json"]
+
+
+@allure.title("report-sources.json の overlays のテストレベルの範囲が違うと、読み込みを止める")
+def test_parse_sources_rejects_overlay_with_wrong_levels() -> None:
+    """`overlays` を持つ材料の読み込みのテストです。`levels` が決められた 2 つの値のどちらでもない場合に、`DevSourcesError` が発生することを確認します。"""
+    with given_step("重ねる結果の levels が unit になっている材料がある"):
+        entry = Latest(A, C0, 100, 90, "lane-latest", (Overlay(C0, 100, _art(A), "unit"),))
+    with when_step("材料を読み込む"), pytest.raises(DevSourcesError) as error:
+        _sources([], [entry])
+    with then_step("範囲が違うことを伝える"):
+        assert "overlays のテストレベルの範囲が違います: unit" in str(error.value)
 
 
 @allure.title("report-sources.json の overlays の artifact の名前が違うと、読み込みを止める")

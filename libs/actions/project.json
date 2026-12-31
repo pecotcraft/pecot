@@ -200,6 +200,7 @@
     "test-features": {
       "executor": "nx:run-commands",
       "inputs": [
+        { "env": "PECOT_TEST_LEVELS" },
         "{projectRoot}/features/**/*",
         "{projectRoot}/package.json",
         "{workspaceRoot}/actions/workflows/**/*",
@@ -252,6 +253,7 @@
         }
       ],
       "inputs": [
+        { "env": "PECOT_TEST_LEVELS" },
         "{projectRoot}/features/**/*",
         "!{projectRoot}/features/**/*.md",
         "!{projectRoot}/features/**/*.feature",

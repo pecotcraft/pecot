@@ -817,8 +817,23 @@ def test_report_pull_request_run_is_dropped() -> None:
         )
 
 
+@allure.title("main のシステム統合テストの完了で起動したレポートの run は、開発版として受ける")
+def test_report_workflow_run_is_dev() -> None:
+    """`workflow_run` の event で起動した `test-report.yml` の run のテストです。main の祖先の run の場合に、開発版のレポートとして受理することを確認します。"""
+    with given_step("workflow_run の event で起動した test-report の run がある"):
+        run = _report_run("workflow_run")
+    with when_step("run の出どころを判定する"):
+        verdict = _decide_report(run)
+    with then_step("開発版のレポートとして受け付ける"):
+        assert (verdict.kind, verdict.side, verdict.artifact) == (
+            "report",
+            "dev",
+            ARTIFACT_REPORT_DEV,
+        )
+
+
 @allure.title("レポートの {event} の event で起動した run は、破棄する")
-@pytest.mark.parametrize("event", ["schedule", "workflow_run", "pull_request_target", "release"])
+@pytest.mark.parametrize("event", ["schedule", "pull_request_target", "release"])
 def test_report_other_events_are_dropped(event: str) -> None:
     """`schedule` や `release` など、受け付けない event の、`test-report.yml` の run のテストです。`side` が `None` になることを確認します。"""
     with given_step(f"受け付けない {event} の event で起動した test-report の run がある"):

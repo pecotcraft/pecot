@@ -4,7 +4,6 @@ component-integration tests/cli.test.ts
 component-integration tests/commands.test.ts
 component-integration tests/infra/
 system-integration tests/infra/git.test.ts
-system-integration tests/infra/nx.test.ts
 component-integration tests/test-features.test.ts
 component tests/infra/run-logs.test.ts
 component tests/infra/sandbox-target.test.ts

@@ -3,6 +3,7 @@ import path from 'node:path'
 import { configDefaults, defineConfig } from 'vitest/config'
 
 import { allureReporter } from '../../../libs/living-docs/src/vitest/allure-reporter.js'
+import { coverageThresholds, selectTestFiles } from '../../../libs/living-docs/src/vitest/test-levels.js'
 import { readBaseline } from './tests/parity/baseline.js'
 
 // include / exclude は各 project にだけ書く。
@@ -13,8 +14,11 @@ export default defineConfig({
       {
         test: {
           name: 'cli',
-          include: ['src/**/tests/**/*.test.ts', 'tests/*.test.ts', 'tests/output/**/*.test.ts', 'tests/parity/**/*.test.ts', 'tests/fake-github/**/*.test.ts', 'tests/interface/**/*.test.ts', 'tests/mcp/**/*.test.ts', 'tests/sandbox/**/*.test.ts'],
-          exclude: ['node_modules/**', 'dist/**'],
+          ...selectTestFiles({
+            include: ['src/**/tests/**/*.test.ts', 'tests/*.test.ts', 'tests/output/**/*.test.ts', 'tests/parity/**/*.test.ts', 'tests/fake-github/**/*.test.ts', 'tests/interface/**/*.test.ts', 'tests/mcp/**/*.test.ts', 'tests/sandbox/**/*.test.ts'],
+            exclude: ['node_modules/**', 'dist/**'],
+          }, import.meta.dirname, path.resolve(import.meta.dirname, '..')),
+          env: { PECOT_TEST_LEVELS: '' },
           setupFiles: [path.resolve(import.meta.dirname, '../../../libs/living-docs/src/vitest/unique-titles.ts')],
         },
       },
@@ -51,7 +55,7 @@ export default defineConfig({
       include: ['src/**/*.ts'],
       exclude: ['src/**/tests/**'],
       // 行カバレッジは移行前の Python の CLI の値を下回らせない。他の閾値は pecot-tools と同じ 90。
-      thresholds: { lines: Math.max(readBaseline().cli.lineCoverage, 90), branches: 90, functions: 90, statements: 90 },
+      ...coverageThresholds({ lines: Math.max(readBaseline().cli.lineCoverage, 90), branches: 90, functions: 90, statements: 90 }),
     },
   },
 })
