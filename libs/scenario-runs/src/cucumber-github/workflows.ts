@@ -857,13 +857,16 @@ Given('親と子の draft の PR がある', async function (this: AssertWorld) 
   remember(this, 'pr', 'CUJ_PR', await createPull(this, 'スタックの子', child, parent, 'シナリオのテストのスタックの子です。', true))
 })
 
-Given('画像の印を本文に持つ draft の PR がある', async function (this: AssertWorld) {
+async function createPullWithImageReference(this: AssertWorld): Promise<void> {
   const target = sandboxOf(this)
   const branch = `${target.branchPrefix}/attach`
   writeFileSync(path.join(workDirectory(this), 'cuj-shot.png'), Buffer.from(ONE_PIXEL_PNG, 'base64'))
   await branchWithFile(this, { branch, from: 'main', file: 'cuj/attach.md', content: '# 画像\n\n画像を載せる PR の変更です。\n' })
   remember(this, 'pr', 'CUJ_PR', await createPull(this, '画像を載せる', branch, 'main', `画面の様子です。\n\n${IMAGE_MARK}[画面](./cuj-shot.png)\n`, true))
-})
+}
+
+Given('画像の印を本文に持つ draft の PR がある', createPullWithImageReference)
+Given('下書きの PR の本文に、手元の画像 `cuj-shot.png` への参照がある', createPullWithImageReference)
 
 function workDirectory(world: AssertWorld): string {
   sandboxOf(world)
@@ -872,9 +875,12 @@ function workDirectory(world: AssertWorld): string {
   return work
 }
 
-Given('描かせる Markdown のファイルが手元にある', function (this: AssertWorld) {
+function writeMarkdownFile(this: AssertWorld): void {
   writeFileSync(path.join(workDirectory(this), 'render.md'), '# 描かせる文書\n\n```mermaid\nflowchart LR\n  A[依頼] --> B[計画]\n```\n')
-})
+}
+
+Given('描かせる Markdown のファイルが手元にある', writeMarkdownFile)
+Given('手元に、見出しと Mermaid の図がある Markdown のファイル `render.md` がある', writeMarkdownFile)
 
 Given('題に接頭辞のある使い捨てのボードがある', async function (this: AssertWorld) {
   const target = sandboxOf(this)
@@ -1042,13 +1048,16 @@ Then('pecot-github-ops.yml の 2 件目の実行の PECOT_RESULT のビューが
   }
 })
 
-Then('pecot-github-ops.yml が、検証用の PR の本文の画像の印を画像の URL に替える', function (this: AssertWorld) {
+function requireImageUrlInBody(this: AssertWorld): void {
   const target = sandboxOf(this)
   const body = gh(['api', `repos/${target.repo}/pulls/${String(numberOf(this, 'pr'))}`, '--jq', '.body'])
   if (body.includes('./cuj-shot.png') || !/!\[[^\]]*\]\(https:\/\/|<img [^>]*src="https:\/\//.test(body)) {
     throw new Error(`検証用の PR の本文の画像の印が、画像の URL に替わっていません: ${body}`)
   }
-})
+}
+
+Then('pecot-github-ops.yml が、検証用の PR の本文の画像の印を画像の URL に替える', requireImageUrlInBody)
+Then('PR の本文の画像の参照が、アップロードされた画像の URL に変わる', requireImageUrlInBody)
 
 Then('Scenario の後に、sandbox-diff でテスト環境のリポの設定のずれが 0 件になる', function (this: AssertWorld) {
   const target = sandboxOf(this)

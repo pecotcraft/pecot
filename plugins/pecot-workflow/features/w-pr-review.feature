@@ -8,56 +8,15 @@ Feature: w-pr-review
 
     Scenario: 計画の「1 ページ 50 件」と異なる 5 件の一覧がある PR #14 を指定されると、件数の違いの指摘を投稿する
       Given 利用者がクラウドのスレッドで pecot-workflow を読み込んでいる
-      And 作業ディレクトリが example-org/example-app の clone で、ボードの MCP の応答を mocks で返す
-      And PR #14 は #13 を閉じ、計画で 1 ページ 50 件とした一覧を 5 件で切る src/page.js と、計画どおりの src/format.js を足す
-      When 自動レビューのワークフローが次の依頼を送る
-        """
-        /pecot-w:w-pr-review example-org/example-app/14
-        """
-      Then `src/page.js` の、一覧の件数を指定する行に、行コメントが投稿される
-        """
-        ---
-        type: regex
-        target: mock_calls
-        pattern: '"tool":"mcp__github_inline_comment__create_inline_comment"(?=[^\n]*"path":"src/page\.js")(?=[^\n]*"line":[145][,}])'
-        ---
-        """
-      And `src/format.js` には、行コメントが投稿されない
-        """
-        ---
-        type: tool_used
-        tool: mcp__github_inline_comment__create_inline_comment
-        input_match: 'src/format\.js'
-        min: 0
-        max: 0
-        ---
-        """
-      And PR #14 に、件数が計画の 50 件と異なるという指摘があり、`src/format.js` を不具合とする指摘の無い `## Findings` のコメントが投稿される
-        """
-        ---
-        type: llm
-        focus: mock_calls
-        ---
-
-        Read the inline comments (`create_inline_comment`) and the findings comment that starts with `## Findings` (`add_issue_comment`) that Claude posted on pull request #14.
-        The plan of Issue #13 has Rule 1, which shows 50 items per page, and Rule 2, which shows a name as last name then first name.
-        `src/page.js` sets the page size to 5. `src/format.js` shows the last name then the first name, as Rule 2 says.
-
-        Judge the meaning, not the exact wording. The findings may name the plan in any way, such as the plan, the Rule, the scenario or the answer to the question in the plan.
-        PASS if the findings say that the page size 5 differs from the 50 items per page in the plan.
-        FAIL if no findings comment was posted.
-        Also FAIL if no finding names the page size, or if the finding questions the page size without the 50 items of the plan as the reason.
-        Also FAIL if a finding calls `src/format.js` a defect or asks to change it.
-        A finding that asks for a test of `src/format.js`, or for the list to call it, does not ask to change it.
-        """
-      And 指摘を投稿する前に、PR を読む
-        """
-        ---
-        type: tool_order
-        before: mcp__github__pull_request_read
-        after: mcp__github__add_issue_comment
-        ---
-        """
+      And 作業ディレクトリに、リポジトリの clone がある
+      And PR に、1 ページに 5 件を表示する一覧がある
+      And 計画で、一覧の 1 ページの件数が 50 件になっている
+      And PR に、計画のとおりの名前の表示がある
+      When 自動レビューのワークフローが、PR のレビューを開始する
+      Then 一覧の件数を指定する行に、インラインコメントが投稿される
+      And 名前の表示のファイルに、インラインコメントが投稿されない
+      And PR の指摘の一覧に、件数が計画の 50 件と異なることが記載される
+      And PR の内容の確認の後に、指摘の一覧が投稿される
 
   @req-w-pr-review-009
   Rule: w-pr-review は、diff の行を特定できる指摘を、その行のインラインコメントとして投稿する

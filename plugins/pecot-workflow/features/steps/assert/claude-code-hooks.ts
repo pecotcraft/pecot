@@ -1,24 +1,22 @@
-// PreToolUse・UserPromptSubmit のフックと、対象のリポジトリが複数の Scenario の step
+// Claude Code のフックを起動する step と、フックの設定・出力の step
 import path from 'node:path'
 
 import { Given, Then, When, type World } from '@cucumber/cucumber'
 import { z } from 'zod'
 
-import { assertExists, git, localHead, pecotDirectory, placeOf, pushCommitToRemote, remoteOf, repositoryIn, repositoryOf, runHook, stateOf, twoRepositories, writeAt, writeHooksConfig } from './hook-world.js'
+import { assertExists, placeOf, runHook, sessionRepository, stateOf, twoRepositories, writeHooksConfig } from './hook-world.js'
 
-const PRE_TOOL_USE = z.looseObject({ tool_name: z.enum(['Bash', 'Skill']) })
 const OUTPUT = z.looseObject({ hookSpecificOutput: z.looseObject({ permissionDecision: z.string().optional(), additionalContext: z.string().optional() }) })
-const PRE_TOOL_USE_SCRIPTS = { Bash: 'pre-tool-use-bash.sh', Skill: 'pre-tool-use-skill.sh' }
-const REPOSITORIES = ['app', 'docs']
+const SYNCED = 'synced the branch with the remote'
+const SCRATCHPAD = '/tmp/claude-0/app/s1/scratchpad'
 
-function sessionInRepository(world: World): string {
-  const state = stateOf(world)
-  state.projectDirectory = repositoryOf(state)
-  return state.projectDirectory
-}
-
-function pecotPath(world: World, name: string, ...segments: readonly string[]): string {
-  return path.join(placeOf(stateOf(world), name), '.pecot', ...segments)
+// Claude の操作ごとの、Bash ツールのコマンド
+const COMMANDS: Readonly<Record<string, string>> = {
+  '`gh pr create` の別名の `gh pr new` で PR を作成する': 'gh pr new --fill',
+  'リポジトリ `owner/repo` を指定して、`gh` で Issue を作成する': 'gh -R owner/repo issue create --title x',
+  '`gh pr create` のヘルプを表示する': 'gh pr create --help',
+  '`docs` のファイルから、文字列 `gh stack` を検索する': 'grep -rnE "gh pr|gh stack|gh issue" docs',
+  '`gh` で PR を作成する': 'gh pr create --fill',
 }
 
 function hookOutput(world: World): z.infer<typeof OUTPUT>['hookSpecificOutput'] {
@@ -31,85 +29,83 @@ function assertDecision(world: World, isExpected: (decision: string | undefined)
   if (!isExpected(decision)) throw new Error(`permissionDecision: ${String(decision)}`)
 }
 
+function runBashHook(world: World, command: string, input: Readonly<Record<string, unknown>> = {}): void {
+  runHook(world, 'pre-tool-use-bash.sh', { hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command }, ...input })
+}
+
+function startSession(world: World, source: string): void {
+  runHook(world, 'session-start.sh', { hook_event_name: 'SessionStart', source })
+}
+
 Given('pecot-workflow のプラグインが有効になっている', function (this: World) {
-  sessionInRepository(this)
+  sessionRepository(this)
 })
 
-Given(/^ディレクトリ `\/home\/user` は Git リポジトリでなく、直下にリポジトリ `app` と `docs` がある$/u, function (this: World) {
+Given('Git リポジトリでないディレクトリ `\\/home\\/user` の直下に、リポジトリ `app` と `docs` がある', function (this: World) {
   twoRepositories(stateOf(this))
 })
 
-Given(/^Claude Code が `\/home\/user` で開始されている$/u, function (this: World) {
-  const state = stateOf(this)
-  state.projectDirectory = placeOf(state, '/home/user')
+Given('Claude Code のセッションの一時フォルダが、`\\/tmp` の下にある', function (this: World) {
+  sessionRepository(this)
 })
 
-Given(/^セッションの一時フォルダのパスが `([^`]+)` になっている$/u, function (this: World, directory: string) {
-  sessionInRepository(this)
-  stateOf(this).places.set('セッションの一時フォルダ', directory)
+Given(/^リポジトリの `hooks-config\.json` で、`([a-z-]+)` が(有効|無効)になっている$/u, function (this: World, key: string, value: string) {
+  writeHooksConfig(sessionRepository(this), JSON.stringify({ [key]: value === '有効' }))
 })
 
-Given('どちらのリポジトリにも `.pecot` のディレクトリが無い', function (this: World) {
-  for (const name of REPOSITORIES) assertExists(pecotPath(this, name), false)
+Given(/^`(app|docs)` の `hooks-config\.json` で、`([a-z-]+)` が(有効|無効)になっている$/u, function (this: World, name: string, key: string, value: string) {
+  writeHooksConfig(placeOf(stateOf(this), name), JSON.stringify({ [key]: value === '有効' }))
 })
 
-Given(/^`app` と `docs` に `\.pecot` のディレクトリがあり、`\.pecot\/\.gitignore` が無い$/u, function (this: World) {
-  for (const name of REPOSITORIES) pecotDirectory(placeOf(stateOf(this), name))
+Given('リポジトリの `hooks-config.json` に、`git-sync` の設定だけがある', function (this: World) {
+  writeHooksConfig(sessionRepository(this), '{"git-sync": true}')
 })
 
-Given('Git リポジトリに `.pecot` のディレクトリが無い', function (this: World) {
-  sessionInRepository(this)
+Given('リポジトリの `hooks-config.json` で、`gh-pr-create-check` を無効にする設定の末尾に、余分なカンマがある', function (this: World) {
+  writeHooksConfig(sessionRepository(this), '{"gh-pr-create-check": false,}')
 })
 
-Given(/^Git リポジトリに `\.pecot\/config\/hooks-config\.json` が無い$/u, function (this: World) {
-  sessionInRepository(this)
+Given(/^(リポジトリ|`docs` )に、`hooks-config\.json` が無い$/u, function (this: World, place: string) {
+  const repository = place === 'リポジトリ' ? sessionRepository(this) : placeOf(stateOf(this), 'docs')
+  assertExists(path.join(repository, '.pecot', 'config', 'hooks-config.json'), false)
 })
 
-Given(/^(`app`|`app` と `docs`) の `\.pecot\/config\/hooks-config\.json` で、`([a-z-]+)` が (true|false) に設定されている$/u, function (this: World, names: string, key: string, value: string) {
-  for (const name of names.replaceAll('`', '').split(' と ')) writeHooksConfig(placeOf(stateOf(this), name), `{"${key}": ${value}}`)
+Given('利用者が、Claude Code のセッションを開始した', function (this: World) {
+  startSession(this, 'startup')
 })
 
-Given(/^`\.pecot\/config\/hooks-config\.json` で、`([a-z-]+)` が (true|false) に設定されている$/u, function (this: World, key: string, value: string) {
-  writeHooksConfig(sessionInRepository(this), `{"${key}": ${value}}`)
+When(/^利用者が、(?:`\/home\/user` で )?Claude Code のセッションを開始する$/u, function (this: World) {
+  startSession(this, 'startup')
 })
 
-Given(/^`\.pecot\/config\/hooks-config\.json` に `([^`]+)` と記載されている$/u, function (this: World, content: string) {
-  writeHooksConfig(sessionInRepository(this), content)
+When('Claude Code が、会話をコンパクションする', function (this: World) {
+  startSession(this, 'compact')
 })
 
-Given(/^`docs` に `\.pecot\/config\/hooks-config\.json` が無い$/u, function (this: World) {
-  assertExists(pecotPath(this, 'docs', 'config', 'hooks-config.json'), false)
+for (const [operation, command] of Object.entries(COMMANDS)) {
+  When(`Claude が、${operation}`.replaceAll('/', String.raw`\/`), function (this: World) {
+    runBashHook(this, command)
+  })
+}
+
+When('Claude が、計画のレビュー用に、cucumber\\/gherkin を `app` の `.pecot\\/work\\/123\\/reviewer\\/` に clone する', function (this: World) {
+  const destination = path.join(placeOf(stateOf(this), 'app'), '.pecot', 'work', '123', 'reviewer', 'gherkin')
+  runBashHook(this, `git clone --depth 1 https://github.com/cucumber/gherkin.git ${destination}`)
 })
 
-Given('`app` と `docs` の remote の `main` に、新しいコミットがある', function (this: World) {
-  for (const name of REPOSITORIES) pushCommitToRemote(stateOf(this), name)
+When('Claude が、ファイル `a.txt` を、セッションの一時フォルダにコピーする', function (this: World) {
+  runBashHook(this, `cp a.txt ${SCRATCHPAD}/a.txt`, { scratchpad_dir: SCRATCHPAD })
 })
 
-Given('Claude Code がそのリポジトリでセッションを開始した', function (this: World) {
-  runHook(this, 'session-start.sh', JSON.stringify({ hook_event_name: 'SessionStart', source: 'startup', cwd: '<リポジトリ>' }))
+When('Claude が、`\\/home\\/user` で w-ready スキルを実行する', function (this: World) {
+  runHook(this, 'pre-tool-use-skill.sh', { hook_event_name: 'PreToolUse', tool_name: 'Skill', tool_input: { skill: 'pecot-w:w-ready' } })
 })
 
-When(/^Claude が .*を実行する$/u, function (this: World, payload: string) {
-  runHook(this, PRE_TOOL_USE_SCRIPTS[PRE_TOOL_USE.parse(JSON.parse(payload)).tool_name], payload)
+When(/^利用者が、(?:`\/home\/user` で )?w-ready スキルを実行する$/u, function (this: World) {
+  runHook(this, 'user-prompt-submit.sh', { hook_event_name: 'UserPromptSubmit', prompt: '/pecot-w:w-ready' })
 })
 
-When(/^利用者が (?:`\/home\/user` で開始したスレッドで )?`\/pecot-w:w-ready` を実行する$/u, function (this: World, payload: string) {
-  runHook(this, 'user-prompt-submit.sh', payload)
-})
-
-When(/^Claude Code が(?: `\/home\/user` で)?セッションを開始する$/u, function (this: World, payload: string) {
-  runHook(this, 'session-start.sh', payload)
-})
-
-When(/^利用者が `\.pecot\/config\/hooks-config\.json` を作成し、`git status` を実行する$/u, function (this: World, command: string) {
-  const state = stateOf(this)
-  const repository = repositoryIn(this)
-  writeHooksConfig(repository, '{"git-sync": true}\n')
-  writeAt(path.join(repository, '.pecot', 'config', 'hooks-config.json.sample'), '{}\n')
-  state.stdout = git(state, repository, ...command.split(' ').slice(1))
-})
-
-Then('コマンドが実行されずに拒否される', function (this: World) {
+Then('コマンドが拒否される', function (this: World) {
   assertDecision(this, decision => decision === 'deny')
 })
 
@@ -117,56 +113,32 @@ Then('コマンドが拒否されない', function (this: World) {
   assertDecision(this, decision => decision !== 'deny')
 })
 
-Then('利用者への確認が表示されずに、コマンドが実行される', function (this: World) {
+Then('利用者への確認無しで、コマンドが許可される', function (this: World) {
   assertDecision(this, decision => decision === 'allow')
 })
 
-Then(/^`\.pecot\/work\/` の案内が Claude に表示されない$/u, function (this: World) {
+Then('`.pecot\\/work\\/` への保存が、案内されない', function (this: World) {
   const context = hookOutput(this).additionalContext ?? ''
   if (context.includes('.pecot/work/')) throw new Error(`additionalContext: ${context}`)
 })
 
-Then('標準エラーに `failed to parse hooks-config.json` が出力される', function (this: World) {
+Then('`hooks-config.json` を読み取れなかったことの警告が、標準エラーに出力される', function (this: World) {
   const { stderr } = stateOf(this)
   if (!stderr.includes('failed to parse hooks-config.json')) throw new Error(`標準エラー: ${stderr}`)
 })
 
-Then(/^`app` と `docs` に、`\.pecot\/\.gitignore` が作成される$/u, function (this: World) {
-  for (const name of REPOSITORIES) assertExists(pecotPath(this, name, '.gitignore'), true)
+// 0 以外の終了コードは、Claude Code がフックのエラーとして扱う
+Then('セッションが開始される', function (this: World) {
+  const { status } = stateOf(this)
+  if (status !== 0) throw new Error(`終了コード: ${String(status)}`)
 })
 
-Then(/^`\/home\/user` に `\.pecot` のディレクトリが作成されない$/u, function (this: World) {
-  assertExists(pecotPath(this, '/home/user'), false)
+Then(/^`([\w/-]+)` を remote と同期したことが、Claude に伝わる$/u, function (this: World, branch: string) {
+  const { additionalContext = '' } = hookOutput(this)
+  if (!additionalContext.includes(`${SYNCED} (branch: ${branch})`)) throw new Error(`additionalContext: ${additionalContext}`)
 })
 
-Then(/^`\.pecot\/README\.md` と `\.pecot\/CHANGELOG\.md` が作成されない$/u, function (this: World) {
-  for (const name of ['README.md', 'CHANGELOG.md']) assertExists(pecotPath(this, 'リポジトリ', name), false)
-})
-
-Then(/^`\.pecot\/config\/hooks-config\.json` が作成されない$/u, function (this: World) {
-  assertExists(pecotPath(this, 'リポジトリ', 'config', 'hooks-config.json'), false)
-})
-
-Then('`app` の `main` の先頭が、remote の `main` の先頭のコミットになる', function (this: World) {
-  const state = stateOf(this)
-  const remote = git(state, remoteOf(state, 'app'), 'rev-parse', 'main')
-  const local = localHead(state, 'app')
-  if (local !== remote) throw new Error(`app の main が ${local}、remote の main が ${remote}`)
-})
-
-Then('`docs` の `main` の先頭のコミットが変化しない', function (this: World) {
-  const state = stateOf(this)
-  const before = state.headsBefore.get('docs')
-  const local = localHead(state, 'docs')
-  if (local !== before) throw new Error(`docs の main が ${String(before)} から ${local} に変化した`)
-})
-
-Then(/^`\.pecot\/config\/hooks-config\.json` が、追跡していないファイルとして表示される$/u, function (this: World) {
+Then('remote と同期したことが、Claude に伝わらない', function (this: World) {
   const { stdout } = stateOf(this)
-  if (!stdout.split('\n').includes('?? .pecot/config/hooks-config.json')) throw new Error(`git status:\n${stdout}`)
-})
-
-Then(/^`\.pecot\/config\/hooks-config\.json\.sample` が表示されない$/u, function (this: World) {
-  const { stdout } = stateOf(this)
-  if (stdout.includes('hooks-config.json.sample')) throw new Error(`git status:\n${stdout}`)
+  if (stdout.includes(SYNCED)) throw new Error(`出力: ${stdout}`)
 })

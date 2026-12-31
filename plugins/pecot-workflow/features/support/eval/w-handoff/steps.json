@@ -1,0 +1,7 @@
+{
+  "引き継ぎのワークフローが、PR の引き継ぎを開始する": "request.md",
+  "Epic に、期間の絞り込みが無いことと、キャッシュの追加を伝えるコメントが投稿される": "epic-comment-has-differences.md",
+  "#15 に、PR の変更と作業への影響を伝えるコメントが投稿される": "affected-issue-notified.md",
+  "#16 に、コメントが投稿されない": "unrelated-issue-not-notified.md",
+  "PR の内容の確認の後に、コメントが投稿される": "read-pull-request-before-posting.md"
+}

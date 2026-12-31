@@ -31,10 +31,11 @@ const MAX_RUNS = 3
 const COMMIT = '1111111111111111111111111111111111111111'
 const TOKEN_NAME = getEnvironmentVariableName('github.com')
 
-const ARGUMENTS = z.record(z.string(), z.unknown())
 const DISPATCHED = z.looseObject({ inputs: z.looseObject({ operation: z.string() }) })
 
 interface OpsRunsState {
+  // ツールに渡す入力
+  input: Readonly<Record<string, unknown>>
   readonly files: string[]
   readonly rules: ResponseRule[]
   // 起動ごとの、最初の起動からの経過時間（ミリ秒）
@@ -47,7 +48,7 @@ const STATES = new WeakMap<World, OpsRunsState>()
 function stateOf(world: World): OpsRunsState {
   const found = STATES.get(world)
   if (found !== undefined) return found
-  const created: OpsRunsState = { files: [], rules: [], dispatchedAt: [], github: undefined }
+  const created: OpsRunsState = { input: {}, files: [], rules: [], dispatchedAt: [], github: undefined }
   STATES.set(world, created)
   return created
 }
@@ -193,7 +194,8 @@ export function hasOpsRuns(world: World): boolean {
 /**
 git と GitHub のテストダブルにつないだサーバのツールを呼び出し、結果が返るまで時刻を進める
 */
-export async function callWithOpsRuns(world: World, name: string, input: string): Promise<void> {
+export async function callWithOpsRuns(world: World, name: string): Promise<void> {
+  const { input } = stateOf(world)
   const github = await openRepository(world)
   const client = new Client({ name: 'test-client', version: '0.0.0' }, { versionNegotiation: { mode: { pin: '2026-07-28' } } })
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair()
@@ -201,7 +203,7 @@ export async function callWithOpsRuns(world: World, name: string, input: string)
   await client.connect(clientTransport)
   mock.timers.enable({ apis: ['setTimeout', 'Date'], now: Date.now() })
   try {
-    const call = client.callTool({ name, arguments: ARGUMENTS.parse(JSON.parse(input)) }, { timeout: REQUEST_TIMEOUT })
+    const call = client.callTool({ name, arguments: input }, { timeout: REQUEST_TIMEOUT })
     await advanceUntilDone(stateOf(world), github, call)
     const raw = await call
     world.attach(JSON.stringify(raw, undefined, 2), { mediaType: 'application/json', fileName: `${name} の結果` })
@@ -226,25 +228,28 @@ function requireDispatches(world: World, expected: readonly string[]): void {
   assert.deepEqual(dispatchesOf(github), expected, `起動の回数が違う: ${JSON.stringify(structuredOf(world))}`)
 }
 
-Given(/^PR `acme\/app#7` の本文に、画像の参照 `\.\/([\w.-]+)` がある$/u, function (this: World, name: string) {
+Given('PR の本文に、画像 `shot.png` への参照がある', function (this: World) {
   const state = stateOf(this)
-  state.files.push(name)
-  state.rules.push(get(`${REPOSITORY}/pulls/7`, { number: 7, state: 'open', body: `<img src="./${name}">` }))
+  state.files.push('shot.png')
+  state.rules.push(get(`${REPOSITORY}/pulls/7`, { number: 7, state: 'open', body: '<img src="./shot.png">' }))
+  state.input = { pr_ref: 'acme/app/7', files: ['shot.png'] }
 })
 
-Given(/^対象のリポジトリに、Markdown のファイル `([\w.-]+)` がある$/u, function (this: World, name: string) {
-  stateOf(this).files.push(name)
+Given('リポジトリに、Markdown のファイル `body.md` がある', function (this: World) {
+  const state = stateOf(this)
+  state.files.push('body.md')
+  state.input = { files: ['body.md'], destination: 'pages' }
 })
 
-Given('1 回目に起動された `pr-attach` の実行が、job の無い `queued` のまま変化しない状態になっている', function (this: World) {
+Given('1 回目の `pr-attach` の実行が、開始されない', function (this: World) {
   stateOf(this).rules.push(...unstartedRun(FIRST_RUN))
 })
 
-Given('2 回目に起動された `pr-attach` の実行が、開始されて成功する状態になっている', function (this: World) {
+Given('2 回目の `pr-attach` の実行が、成功する', function (this: World) {
   stateOf(this).rules.push(...succeededRun(FIRST_RUN + 1, 'pr-attach'))
 })
 
-Given('起動された `markdown-render` の実行が、すべて job の無い `queued` のまま変化しない状態になっている', function (this: World) {
+Given('`markdown-render` の実行が、どれも開始されない', function (this: World) {
   stateOf(this).rules.push(...Array.from({ length: MAX_RUNS }, (_, index) => unstartedRun(FIRST_RUN + index)).flat())
 })
 
@@ -254,28 +259,19 @@ Then('1 回目の起動の 1 分後に、`pr-attach` がもう一度起動され
   assert.ok(second >= MINUTE && second <= MINUTE + POLL_LIMIT, `2 回目の起動が 1 分後でない: ${String(second)} ミリ秒`)
 })
 
-Then(/^`(markdown-render)` が 3 回起動される$/u, function (this: World, operation: string) {
-  requireDispatches(this, Array.from({ length: MAX_RUNS }, () => operation))
+Then('`markdown-render` が、3 回起動される', function (this: World) {
+  requireDispatches(this, Array.from({ length: MAX_RUNS }, () => 'markdown-render'))
 })
 
-Then(/^結果の `attached` が `(\[[^`]+\])` になる$/u, function (this: World, expected: string) {
-  const structured = structuredOf(this)
-  assert.deepEqual(structured['attached'], JSON.parse(expected), `ツールの結果が違う: ${JSON.stringify(structured)}`)
-})
-
-Then('結果の `run_url` が、2 回目の実行の URL になる', function (this: World) {
+Then('2 回目の実行の URL が返される', function (this: World) {
   assert.equal(structuredOf(this)['run_url'], runUrl(FIRST_RUN + 1))
 })
 
-Then(/^kind が `([a-z-]+)` になる$/u, function (this: World, kind: string) {
-  assert.equal(structuredOf(this)['kind'], kind)
+Then('GitHub が 3 回の実行をどれも開始しなかったことが、理由として返される', function (this: World) {
+  assert.ok(String(structuredOf(this)['detail']).includes('GitHub did not start any of the 3 runs'), JSON.stringify(structuredOf(this)))
 })
 
-Then(/^detail に `([^`]+)` が記載される$/u, function (this: World, expected: string) {
-  assert.ok(String(structuredOf(this)['detail']).includes(expected), JSON.stringify(structuredOf(this)))
-})
-
-Then('detail に、3 件の実行の URL が記載される', function (this: World) {
+Then('3 回の実行の URL が返される', function (this: World) {
   const detail = String(structuredOf(this)['detail'])
   for (let index = 0; index < MAX_RUNS; index += 1) assert.ok(detail.includes(runUrl(FIRST_RUN + index)), detail)
 })

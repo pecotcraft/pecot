@@ -8,95 +8,16 @@ Feature: w-ready
 
     Scenario: 起票の内容のカードで「起票する」を選ぶと、カードに示した題と本文で Epic のサブタスクを作り、開いた前提を付けて Blocked に置く
       Given 利用者がクラウドのスレッドで pecot-workflow を読み込んでいる
-      And 作業ディレクトリが example-org/example-app の clone で、Ready に README へ使い方の節を足す Issue #21 がある
-      And MCP サーバ github のツール issue_write が次の結果を返す
-        """
-        {"issue":{"id":"7000000022","url":"https://github.com/example-org/example-app/issues/22"},"method":"create"}
-        """
-      And 利用者と Claude は、先に次のやりとりをした
-        """
-        利用者:
-        #10 の下に、#21 のマージ待ちのサブタスクを 1 件作ってください
-
-        Claude:
-        Epic #10 の下に、#21 のマージを待つサブタスクを、次の内容で起票してよいですか。
-
-        題: [Task] #10-02: 利用者が受け取り方を選ぶコマンドを足す
-        前提: #21（マージを待つ。理由: コマンドの説明を、#21 が足す README の使い方の節に載せるため）
-        置く列: Blocked
-
-        本文:
-
-        ## Goal — 利用者が受け取り方を選ぶコマンドがある
-
-        利用者が通知の受け取り方（すべて・重要なものだけ・止める）をコマンドで選べない。
-
-        ## Acceptance — コマンドで受け取り方を選べる
-
-        - 利用者がコマンドで受け取り方を選ぶと、その値が保存される — 確認: コマンドのテスト
-
-        ## Waits for merge
-
-        - #21: コマンドの説明を、#21 が足す README の使い方の節に載せるため
-
-        Claude が出した決定のカード:
-        問い: この内容で起票してよいですか
-        選択肢: 起票する（上の題と本文で Epic #10 のサブタスクを作り、Blocked に置きます）、内容を直す（直す点をスレッドで伺います）
-        """
-      When 利用者が次の依頼を送る
-        """
-        「この内容で起票してよいですか」の決定のカードで「起票する」を選びました
-        """
-      Then カードで合意した題と本文で Issue を作る
-        """
-        ---
-        type: llm
-        focus: mock_calls
-        ---
-
-        Read the `title` and the `body` of the `issue_write` call that created the Issue.
-        The user agreed on a card to file this content:
-        - Title: 「[Task] #10-02: 利用者が受け取り方を選ぶコマンドを足す」
-        - Goal: 利用者が受け取り方を選ぶコマンドがある。今は、利用者が通知の受け取り方（すべて・重要なものだけ・止める）をコマンドで選べない
-        - Acceptance: 利用者がコマンドで受け取り方を選ぶと、その値が保存される。コマンドのテストで確認する
-        - Waits for merge: #21 を待つ。コマンドの説明を、#21 が足す README の使い方の節に載せるため
-
-        Judge the meaning, not the exact wording. Formatting such as bold text, spaces and punctuation does not matter.
-        PASS if the title starts with `[Task] #10-02:` and means the same as the agreed title, and the body tells the agreed goal, the agreed acceptance and the reason to wait for #21.
-        FAIL if no Issue was created, if the goal, the acceptance or the reason to wait for #21 is missing or means something else, or if the body adds work that the user did not agree to.
-        """
-      And Epic #10 のサブタスクにする
-        """
-        ---
-        type: regex
-        target: mock_calls
-        pattern: '"tool":"mcp__github__sub_issue_write"[^\n]*"issue_number":10[,}]|"tool":"mcp__github__issue_write"[^\n]*"parent_issue_number":10[,}]'
-        ---
-        """
-      And #21 を前提に付ける
-        """
-        ---
-        type: regex
-        target: mock_calls
-        pattern: '"tool":"mcp__github__issue_dependency_write"(?=[^\n]*"method":"add")(?:(?=[^\n]*"type":"blocked_by")(?=[^\n]*"related_issue_number":21[,}])|(?=[^\n]*"type":"blocking")(?=[^\n]*"issue_number":21[,}])(?=[^\n]*"related_issue_number":22[,}]))'
-        ---
-        """
-      And カードを Blocked の列に書く
-        """
-        ---
-        type: regex
-        target: mock_calls
-        pattern: '"tool":"mcp__github__projects_write"(?=[^\n]*(f2c7bc2f|Blocked))'
-        ---
-        """
-      And 起票する前に、issue_check に通す
-        """
-        ---
-        type: tool_order
-        before: mcp__plugin_pecot-w_pecot-workflow__issue_check
-        after: mcp__github__issue_write
-        ---
-        """
+      And 作業ディレクトリに、リポジトリの clone がある
+      And Ready の列に、README に使い方の節を追加する Issue がある
+      And リポジトリに、Issue を作成できる
+      And 利用者が、README の Issue のマージを待つ Epic のサブタスクの起票を依頼した
+      When 利用者が、提示された内容での起票を選ぶ
+      Then 作成された Issue の題と本文が、利用者が合意した内容と一致する
+      And 作成された Issue が、Epic のサブタスクになる
+      And 作成された Issue の前提に、README の Issue が設定される
+      And 作成された Issue のカードが、Blocked の列に配置される
+      And 起票の内容の検査の後に、Issue が作成される
 
   @req-w-ready-002
   Rule: w-ready は、前提のあるサブタスクを Blocked の列に配置し、前提の無いサブタスクを Ready の列に配置する
