@@ -1,5 +1,5 @@
 // tracker-sync の source dependabot の振る舞い（PA-TRACKER-SYNC-01〜46）を、action の処理をプロセス内で呼んで確かめる。GitHub はサーバのテストダブルにする。
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { JsonObject } from '@pecot/workflow-core/domain/json.js'
 import { JSON_NULL } from '@pecot/workflow-core/domain/json-null.js'
@@ -26,6 +26,12 @@ import type { SyncSetup } from '../_helpers/tracker-sync-case.js'
 import { explains } from '../_helpers/explains.js'
 import { givenStep, givenStepSync, thenStep, whenStep } from '../_helpers/step.js'
 import { verifies } from '../_helpers/verifies.js'
+
+// 変更の要求の間隔の待機を、待たずに終える
+const { delay } = vi.hoisted(() => ({ delay: vi.fn(async (): Promise<void> => {
+  await Promise.resolve()
+}) }))
+vi.mock('node:timers/promises', () => ({ setTimeout: delay }))
 
 useIsolatedEnvironment()
 

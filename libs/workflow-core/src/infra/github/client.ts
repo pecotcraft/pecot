@@ -42,6 +42,7 @@ import {
   GitHubRateLimitError,
   RateLimitStop,
 } from './errors.js'
+import type { MutationInterval } from './mutation-interval.js'
 import { asObject, isTruthy } from './payload.js'
 
 const LOOPBACK_HOSTS: ReadonlySet<string> = new Set(['127.0.0.1', 'localhost'])
@@ -419,9 +420,9 @@ export interface GitHubClientOptions {
   */
   readonly retriesTransientFailures?: boolean | undefined
   /**
-  true なら、前の変更の要求の完了から 1 秒が経過するまで、次の変更の要求を送信しない。要求を 1 件ずつ送信する呼び出し側だけが指定する。既定は false
+  変更の要求の間隔。同じインスタンスを指定したクライアントの間でも、間隔を 1 秒以上にする。要求を 1 件ずつ送信する呼び出し側だけが指定する。既定は待たない
   */
-  readonly pausesBetweenMutations?: boolean | undefined
+  readonly mutationInterval?: Readonly<MutationInterval> | undefined
   /**
   true なら、レート制限の応答を受信すると RateLimitStop をスローする。既定は false
   */
@@ -442,8 +443,6 @@ const MAX_RETRIES = 3
 const PERMANENT_STATUSES: ReadonlySet<number> = new Set([400, 401, 403, 404, 410, 422, 451])
 const TRANSIENT_GRAPHQL_MESSAGE = 'Something went wrong while executing your query'
 
-// GitHub の公式の文書の推奨値（Rate limits and query limits for the GraphQL API）
-const MUTATION_INTERVAL_MILLISECONDS = 1000
 const DEFAULT_RATE_LIMIT_WAIT_MILLISECONDS = 60_000
 
 function retryDelayMilliseconds(retryCount: number): number {
@@ -516,9 +515,8 @@ export class GitHubClientBase {
   private ghToken: Promise<void> | undefined
   private readonly bearer: boolean
   private readonly retriesTransientFailures: boolean
-  private readonly pausesBetweenMutations: boolean
+  private readonly mutationInterval: Readonly<MutationInterval> | undefined
   private readonly stopsAtRateLimit: boolean
-  private lastMutationAt: number | undefined
   readonly host: string
   token: string
   readonly timeoutMilliseconds: number
@@ -531,7 +529,7 @@ export class GitHubClientBase {
     this.host = options.host ?? 'github.com'
     this.bearer = options.bearer ?? false
     this.retriesTransientFailures = options.retriesTransientFailures ?? false
-    this.pausesBetweenMutations = options.pausesBetweenMutations ?? false
+    this.mutationInterval = options.mutationInterval
     this.stopsAtRateLimit = options.stopsAtRateLimit ?? false
     this.ghTimeoutMilliseconds = options.ghTimeoutMilliseconds ?? DEFAULT_GH_TIMEOUT_MILLISECONDS
     this.signal = options.signal
@@ -641,20 +639,8 @@ or authenticate with the GitHub CLI:
   }
 
   private async sendAtInterval(method: HttpMethod, url: string, headers: Readonly<Record<string, string>>, body: string | undefined, isMutation: boolean): Promise<RestResponse> {
-    if (!isMutation || !this.pausesBetweenMutations) return await this.sendWithRetries(method, url, headers, body)
-    await this.waitForMutationInterval()
-    try {
-      return await this.sendWithRetries(method, url, headers, body)
-    }
-    finally {
-      this.lastMutationAt = performance.now()
-    }
-  }
-
-  private async waitForMutationInterval(): Promise<void> {
-    if (this.lastMutationAt === undefined) return
-    const remaining = Math.ceil(this.lastMutationAt + MUTATION_INTERVAL_MILLISECONDS - performance.now())
-    if (remaining > 0) await delay(remaining)
+    const sendRequest = async (): Promise<RestResponse> => await this.sendWithRetries(method, url, headers, body)
+    return isMutation && this.mutationInterval !== undefined ? await this.mutationInterval.run(sendRequest) : await sendRequest()
   }
 
   private async sendWithRetries(method: HttpMethod, url: string, headers: Readonly<Record<string, string>>, body: string | undefined): Promise<RestResponse> {

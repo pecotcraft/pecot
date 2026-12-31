@@ -7,6 +7,7 @@ import type { ResponseSpec } from '../../../../tests/_helpers/fake-github/server
 import { ignoredDiagnostics } from '../../../../tests/_helpers/recording-diagnostics.js'
 import { givenStep, settledOf, thenStepSync, whenStep } from '../../../../tests/_helpers/step.js'
 import { GitHubClientBase } from '../client.js'
+import { MutationInterval } from '../mutation-interval.js'
 import { MUTATION_DELETE_PROJECT_ITEM, QUERY_GET_PROJECT_ID_USER } from '../queries.js'
 import { startServer, useFakeGithub } from './fake-client.js'
 
@@ -37,7 +38,7 @@ const query: Send = async client => await client.executeGraphql(QUERY_GET_PROJEC
 const patch: Send = async client => await client.restJson('PATCH', '/repos/acme/demo/issues/1', { json: { state: 'closed' } })
 const get: Send = async client => await client.restJson('GET', '/user')
 
-function createClient(options: Readonly<{ pausesBetweenMutations?: boolean, retriesTransientFailures?: boolean }>): GitHubClientBase {
+function createClient(options: Readonly<{ mutationInterval?: MutationInterval, retriesTransientFailures?: boolean }>): GitHubClientBase {
   return new GitHubClientBase({ diagnostics: ignoredDiagnostics, token: 't', ...options })
 }
 
@@ -69,7 +70,7 @@ describe('変更の要求の間隔', () => {
       await startMutations([DELETED, DELETED])
     })
     await whenStep('時間を空けて、変更の要求を 2 件送信する', async () => {
-      const client = createClient({ pausesBetweenMutations: true })
+      const client = createClient({ mutationInterval: new MutationInterval() })
       await mutate(client)
       clock.now += elapsed
       await mutate(client)
@@ -85,9 +86,24 @@ describe('変更の要求の間隔', () => {
       await startMutations([DELETED], [patch])
     })
     await whenStep('GraphQL の変更の要求の後に、REST の変更の要求を送信する', async () => {
-      const client = createClient({ pausesBetweenMutations: true })
+      const client = createClient({ mutationInterval: new MutationInterval() })
       await mutate(client)
       await patch(client)
+    })
+    thenStepSync('1 秒待つ', () => {
+      expect(waits()).toEqual([1000])
+    })
+  })
+
+  it('同じ間隔を指定した別のクライアントから、続けて変更の要求を送信すると、1 秒待つ', async () => {
+    await explains('1 つの間隔を 2 つのクライアントに指定したテストです。トークンの異なるクライアントが送信した変更の要求も数え、次の変更の要求まで 1 秒待つことを確認します。')
+    await givenStep('変更の要求を 2 件受けるサーバがある', async () => {
+      await startMutations([DELETED, DELETED])
+    })
+    await whenStep('2 つのクライアントから、変更の要求を 1 件ずつ続けて送信する', async () => {
+      const mutationInterval = new MutationInterval()
+      await mutate(createClient({ mutationInterval }))
+      await mutate(createClient({ mutationInterval }))
     })
     thenStepSync('1 秒待つ', () => {
       expect(waits()).toEqual([1000])
@@ -100,7 +116,7 @@ describe('変更の要求の間隔', () => {
       await startMutations([DELETED], [query, get])
     })
     await whenStep('変更の要求の後に、読み取りの要求を 2 件送信する', async () => {
-      const client = createClient({ pausesBetweenMutations: true })
+      const client = createClient({ mutationInterval: new MutationInterval() })
       await mutate(client)
       await query(client)
       await get(client)
@@ -116,7 +132,7 @@ describe('変更の要求の間隔', () => {
       await startMutations([{ status: 200, body: { errors: [{ type: 'FORBIDDEN', message: 'no' }] } }, DELETED])
     })
     const first = await whenStep('変更の要求を 2 件送信する', async () => {
-      const client = createClient({ pausesBetweenMutations: true })
+      const client = createClient({ mutationInterval: new MutationInterval() })
       const outcome = await settledOf(async () => await mutate(client))
       await mutate(client)
       return outcome
@@ -133,7 +149,7 @@ describe('変更の要求の間隔', () => {
       await startMutations([{ status: 502, text: '' }, DELETED, DELETED])
     })
     await whenStep('変更の要求を 2 件送信する', async () => {
-      const client = createClient({ pausesBetweenMutations: true, retriesTransientFailures: true })
+      const client = createClient({ mutationInterval: new MutationInterval(), retriesTransientFailures: true })
       await mutate(client)
       await mutate(client)
     })

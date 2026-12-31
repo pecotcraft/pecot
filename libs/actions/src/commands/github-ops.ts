@@ -29,6 +29,7 @@ import { hasPecotActionStep, npxWorkflowMcpLines, pecotActionReferences, readTem
 import { TransportFailure } from '@pecot/workflow-core/infra/github/client.js'
 import { GitHubAPIError, GitHubNotFoundError } from '@pecot/workflow-core/infra/github/errors.js'
 import { GitHubClient } from '@pecot/workflow-core/infra/github/index.js'
+import { MutationInterval } from '@pecot/workflow-core/infra/github/mutation-interval.js'
 import type { BranchHead, RepositoryInstallation, TreeEntry } from '@pecot/workflow-core/infra/github/repos.js'
 import { asArray, requireNumber, requireString } from '@pecot/workflow-core/infra/github/payload.js'
 import { jsonField } from '@pecot/workflow-core/domain/json.js'
@@ -64,6 +65,10 @@ class OperationRefused extends Error {
 
 interface OperationContext {
   readonly client: GitHubClient
+  /**
+  すべてのクライアントと gh pr edit が共有する、変更の要求の間隔
+  */
+  readonly mutationInterval: MutationInterval
   readonly owner: string
   readonly repository: string
   readonly workspace: string
@@ -291,7 +296,7 @@ function registeredOf(text: string): z.output<typeof REGISTERED> | undefined {
 // App の JWT のクライアント。JWT は runner の中で署名し、GitHub に送るのは JWT だけ
 async function appClientOf(context: OperationContext): Promise<GitHubClient> {
   const { token } = await createAppAuth({ appId: context.app.clientId, privateKey: context.app.privateKey })({ type: 'app' })
-  return new GitHubClient({ host: serverHost(), token, bearer: true, diagnostics: context.output, signal: context.output.signal })
+  return new GitHubClient({ host: serverHost(), token, bearer: true, mutationInterval: context.mutationInterval, diagnostics: context.output, signal: context.output.signal })
 }
 
 type Read<Value> = { readonly ok: true, readonly value: Value } | { readonly ok: false, readonly error: unknown }
@@ -325,11 +330,11 @@ async function attemptAppRequest<Value>(request: () => Promise<Value>): Promise<
 
 // インストールのトークンを発行して名前の一覧を読み、読んだ後にトークンを失効させる。トークンは、このリポと 2 つの権限だけに届く
 async function readSettingNamesWithAppToken(appClient: GitHubClient, installationId: number, context: OperationContext): Promise<Read<SettingNames>> {
-  const { owner, repository, output } = context
+  const { owner, repository, mutationInterval, output } = context
   const issued = await attemptAppRequest(async () => await appClient.createInstallationToken(installationId, [repository], WORKFLOW_DOCTOR_TOKEN_PERMISSIONS))
   if (!issued.ok) return issued
   setSecret(issued.value)
-  const namesClient = new GitHubClient({ host: serverHost(), token: issued.value, bearer: true, diagnostics: output, signal: output.signal })
+  const namesClient = new GitHubClient({ host: serverHost(), token: issued.value, bearer: true, mutationInterval, diagnostics: output, signal: output.signal })
   try {
     return await attempt(async () => await readSettingNames(namesClient, owner, repository))
   }
@@ -470,7 +475,8 @@ async function uploadAttachments(parameters: Readonly<{ pr: number, branch: stri
     const restored = restoreImageMarks(current, names)
     if (restored !== current) writeFileSync(path.join(directory, ATTACH_BODY), restored)
     const bodyArguments = restored === current ? [] : ['--body-file', `./${ATTACH_BODY}`]
-    const result = await runProcess('gh', ['pr', 'edit', String(parameters.pr), ...bodyArguments, ...names.flatMap(name => ['--attach', `./${name}`])], options)
+    const editArguments = ['pr', 'edit', String(parameters.pr), ...bodyArguments, ...names.flatMap(name => ['--attach', `./${name}`])]
+    const result = await context.mutationInterval.run(async () => await runProcess('gh', editArguments, options))
     if (result.exitCode !== 0) throw new OperationRefused('github-api', `gh pr edit failed (exit ${String(result.exitCode)}): ${result.stderr.trim()}`)
     return names
   }
@@ -616,9 +622,11 @@ async function perform(input: Readonly<z.output<typeof GITHUB_OPS_INPUT>>, io: C
   const repository = repositoryOf()
   if (repository === undefined) return { ok: false, error: invalidInput('GITHUB_REPOSITORY is not owner/repo') }
   const output = createOutput(false, io)
-  const client = createGitHubClient(output, serverHost())
+  const mutationInterval = new MutationInterval()
+  const client = createGitHubClient(output, serverHost(), { mutationInterval })
   const context: OperationContext = {
     client,
+    mutationInterval,
     owner: repository[0],
     repository: repository[1],
     workspace: process.env['GITHUB_WORKSPACE'] ?? process.cwd(),

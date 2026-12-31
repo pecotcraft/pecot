@@ -1,5 +1,5 @@
 // github-ops の action の、どの operation にも共通の振る舞い（結果の行・入力の誤り・GitHub の失敗）を確かめる。
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { useIsolatedEnvironment } from '../../../../workflow-core/tests/_helpers/environment.js'
 import { explains } from '../../_helpers/explains.js'
@@ -7,6 +7,12 @@ import { givenStep, thenStep, whenStep } from '../../_helpers/step.js'
 import { verifies } from '../../_helpers/verifies.js'
 import { restRule } from '../../_helpers/github-rules.js'
 import { callOperation, startOperation } from '../../_helpers/github-ops-case.js'
+
+// 変更の要求の間隔の待機を、待たずに終える
+const { delay } = vi.hoisted(() => ({ delay: vi.fn(async (): Promise<void> => {
+  await Promise.resolve()
+}) }))
+vi.mock('node:timers/promises', () => ({ setTimeout: delay }))
 
 useIsolatedEnvironment()
 

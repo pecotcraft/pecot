@@ -8,6 +8,7 @@ import type { Alert, TrackerEntry, TrackerPlan } from '@pecot/workflow-core/doma
 import { findTracker } from '@pecot/workflow-core/domain/tracker-body.js'
 import type { TrackerIssue } from '@pecot/workflow-core/domain/tracker-body.js'
 import { createDependabotSource } from '@pecot/workflow-core/infra/github/dependabot-source.js'
+import { MutationInterval } from '@pecot/workflow-core/infra/github/mutation-interval.js'
 import { requireNumber } from '@pecot/workflow-core/infra/github/payload.js'
 import { createScanAlertSource } from '@pecot/workflow-core/infra/github/security-alerts-source.js'
 import { CommandExit } from '@pecot/workflow-core/commands-shared/command-definition.js'
@@ -134,7 +135,7 @@ tracker-sync の source security の本体。Tracker の open security alerts �
 export async function runSecuritySync(input: Readonly<TrackerSyncInput>, io: CommandIo): Promise<0> {
   const out = createOutput(input.dry_run, io)
   const { config, owner, repository } = loadTarget(out, input.project)
-  const client = await makeClient(out, config)
+  const client = await makeClient(out, config, { mutationInterval: new MutationInterval() })
 
   const sources: AlertSources = { scan: createScanAlertSource(client), dependabot: createDependabotSource(client) }
   const { alerts, failed, disabled } = await fetchOpenAlerts(out, sources, config.host, owner, repository)
