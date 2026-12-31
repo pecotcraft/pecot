@@ -48,7 +48,7 @@ Feature: w-active
   Rule: w-active が計画の承認を頼む返信には、何がどう変わる計画かの 2〜3 文の説明と、計画のコメントへのリンクだけを、この順で書く
 
   @req-w-active-015
-  Rule: w-active は、複数の機能に共通するビジネスルールだけを、共通機能要件に分類する
+  Rule: w-active は、今後追加する機能も含めて、同じ種類のすべての機能に適用するビジネスルールだけを、共通機能要件に分類する
 
   @req-w-active-016
   Rule: w-active は、同じリポジトリの tasks.md のタスクがすべて完了になる Issue の実装の後に、実装と spec の差を tasks.md に追加して PR に含める
@@ -66,7 +66,7 @@ Feature: w-active
   Rule: w-active は、Given・When・Then に、それぞれ状態・操作・結果を、主語を省略せずに記載する
 
   @req-w-active-022
-  Rule: w-active は、1 つの機能だけのビジネスルールを、機能要件に分類する
+  Rule: w-active は、共通機能要件と非機能要件のどちらにも分類しないビジネスルールを、適用する機能ごとに、機能要件に記載する
 
   @req-w-active-023
   Rule: w-active は、非機能要件の項目の水準を決める Rule を、非機能要件に分類する
