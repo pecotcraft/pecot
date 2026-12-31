@@ -42679,7 +42679,7 @@ function attachNameProblem(name) {
 // lib と actions の処理が案内で名指しする project_check の形。cli の registry.test.ts がツールの定義と比べる。
 const PROJECT_CHECK_HINT = {
     name: 'project_check',
-    inputs: ['method', 'owner', 'owner_type', 'title', 'project', 'changes', 'lanes', 'reads', 'repo', 'directory'],
+    inputs: ['owner', 'project', 'changes', 'lanes', 'reads', 'repo', 'directory'],
 };
 registerHintCommands([PROJECT_CHECK_HINT]);
 

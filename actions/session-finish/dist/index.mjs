@@ -25850,7 +25850,7 @@ async function judgeAssuming(client, config, judged, assume, cache) {
 const PROJECT_CHECK_PATH = ['project', 'check'];
 const PROJECT_CHECK_HINT = {
     name: 'project_check',
-    inputs: ['method', 'owner', 'owner_type', 'title', 'project', 'changes', 'lanes', 'reads', 'repo', 'directory'],
+    inputs: ['owner', 'project', 'changes', 'lanes', 'reads', 'repo', 'directory'],
 };
 registerHintCommands([PROJECT_CHECK_HINT]);
 
@@ -25912,7 +25912,7 @@ function kindOfFailure(error) {
 ボードの欄を直し、設定ファイルに読み直す手順の案内。ボードが分かれば、その host・owner・number を添える
 */
 function boardFieldsHint(board) {
-    const check = { method: 'fields' } ;
+    const check = {} ;
     const activate = {} ;
     return hinted `${commandHint(PROJECT_CHECK_PATH, check)} and apply the changes it asks for with the project-fields operation of github-ops, then ${commandHint(PROJECT_ACTIVATE_PATH, activate)} to read the board into the project config`;
 }

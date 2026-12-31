@@ -160,11 +160,6 @@ Given('`acme\\/demo` の Issue が、ボードで管理されている', functio
   projectDirectory(this, configFiles())
 })
 
-Given(/^ボードで、親 Epic の `pecot-lane` が `(\w+)` になっている$/u, function (this: World, lane: string) {
-  boardOf(this).laneOptions = [lane]
-  put(this, { number: 3, column: 'Backlog', title: '[Epic] 一覧', lane })
-})
-
 Given(/^ボードの (\S+) の列に、開いた Issue (\S+) が 1 件ずつある$/u, function (this: World, columns: string, issues: string) {
   const numbers = numbersIn(issues)
   const names = columns.split('・')

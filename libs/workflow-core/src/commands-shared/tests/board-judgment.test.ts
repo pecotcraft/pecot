@@ -57,8 +57,8 @@ describe('missingWarning', () => {
     const warnings = whenStepSync('それぞれの警告文を作る', () => ({ one: missingWarning(missing.one), two: missingWarning(missing.two) }))
     thenStepSync('名前を名前順に並べ、1 つなら it、2 つなら them を使った警告文を返す', () => {
       expect([formatHinted(warnings.one), formatHinted(warnings.two)]).toEqual([
-        'the board has no option Todo; add it with project_check with method: "fields" and apply the changes it asks for with the project-fields operation of github-ops, then project_activate to read the board into the project config',
-        'the board has no option Blocked, Todo; add them with project_check with method: "fields" and apply the changes it asks for with the project-fields operation of github-ops, then project_activate to read the board into the project config',
+        'the board has no option Todo; add it with project_check and apply the changes it asks for with the project-fields operation of github-ops, then project_activate to read the board into the project config',
+        'the board has no option Blocked, Todo; add them with project_check and apply the changes it asks for with the project-fields operation of github-ops, then project_activate to read the board into the project config',
       ])
     })
   })
@@ -179,7 +179,7 @@ describe('applyJudgedMoves', () => {
     const io = givenStepSync('出力を捕捉している', () => capture())
     const result = await whenStep('Blocked 列が無い設定で判定の結果を適用する', async () => await applyJudgedMoves({ out: createOutput(false, io), client, config: config(false), home: HOME }, judged))
     thenStepSync('書き込まず、不足している列を知らせる警告を 1 行だけ表示する', () => {
-      expect({ result, err: io.err.join('') }).toEqual({ result: { failures: 0, moves: [] }, err: 'warning: the board has no option Blocked; add it with project_check with method: "fields" and apply the changes it asks for with the project-fields operation of github-ops, then project_activate to read the board into the project config\n' })
+      expect({ result, err: io.err.join('') }).toEqual({ result: { failures: 0, moves: [] }, err: 'warning: the board has no option Blocked; add it with project_check and apply the changes it asks for with the project-fields operation of github-ops, then project_activate to read the board into the project config\n' })
     })
   })
 

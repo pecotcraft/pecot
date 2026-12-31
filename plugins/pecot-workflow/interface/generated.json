@@ -507,7 +507,7 @@
     {
       "id": "PW-ISSUE-CHECK",
       "name": "issue_check",
-      "description": "Check the arguments for issue_write with method create (and the board fields and blocked-by written after it) against the pecot rules before writing: the title prefix and order, the column to place the Issue in, pecot-lane, and the prerequisites. A batch gives the order numbers and how each Issue proceeds. Reads and writes nothing on GitHub; pass the results of the official reads in reads.",
+      "description": "Check the arguments for issue_write with method create (and the board fields and blocked-by written after it) against the pecot rules before writing: the title prefix and order, the column to place the Issue in, and the prerequisites. A batch gives the order numbers and how each Issue proceeds. Reads and writes nothing on GitHub; pass the results of the official reads in reads.",
       "surfaces": {
         "mcp": {
           "tool": "issue_check"
@@ -733,7 +733,7 @@
               "issues": {
                 "type": "array",
                 "items": {},
-                "description": "Results of issue_read with method get (the structuredContent { issue: ... }, or the Issue object in its text content): the parent, prerequisites and, with update, the target"
+                "description": "Results of issue_read with method get (the structuredContent { issue: ... }, or the Issue object in its text content): the parent Epic and the prerequisites"
               },
               "project_fields": {
                 "description": "Result of projects_list with method list_project_fields"
@@ -741,7 +741,7 @@
               "project_items": {
                 "type": "array",
                 "items": {},
-                "description": "Results of projects_list with method list_project_items (every page): the cards of the target, the parent and the prerequisites"
+                "description": "Results of projects_list with method list_project_items (every page): the cards of the prerequisites, to tell a prerequisite in Pending"
               },
               "pull_requests": {
                 "type": "array",
@@ -766,7 +766,7 @@
                     "result"
                   ]
                 },
-                "description": "Results of issue_read with method get_sub_issues for each parent Epic (every page)"
+                "description": "Results of issue_read with method get_sub_issues for each parent Epic (one entry per page, every page); pass the parent Epic itself in issues"
               }
             },
             "description": "Results of the official GitHub MCP reads the check needs"
@@ -832,7 +832,7 @@
                     "description": "Key of the Issue (issues[i] when it has none)"
                   },
                   "order": {
-                    "description": "Order number in the title (omitted without a parent Epic)",
+                    "description": "Order number in the title (omitted without a parent Epic, and while reads.sub_issues lacks some of its sub-issues)",
                     "type": "integer",
                     "minimum": -9007199254740991,
                     "maximum": 9007199254740991
@@ -1435,7 +1435,7 @@
     {
       "id": "PW-PR-CHECK",
       "name": "pr_check",
-      "description": "Check the arguments for create_pull_request or update_pull_request against the pecot rules before writing: the Issue the body closes, the base branch of a stacked branch, the head branch ends with the Issue number (create), and unpushed or uncommitted work (create). Reads and writes nothing on GitHub; pass the results of the official reads in reads.",
+      "description": "Check the arguments for create_pull_request or update_pull_request against the pecot rules before writing: the body closes the Issue of the branch, the base is the branch the work must be merged into, the head branch ends with the Issue number (create), and all the work is committed and pushed (create). Run it in a clone of the repository of the PR, or of its fork, with the head branch checked out. Reads and writes nothing on GitHub; pass the results of the official reads in reads.",
       "surfaces": {
         "mcp": {
           "tool": "pr_check"
@@ -1998,7 +1998,7 @@
     {
       "id": "PW-PROJECT-CHECK",
       "name": "project_check",
-      "description": "Check the arguments for projects_write create_project (the title is free for the owner), or the changes for the project-fields operation of github-ops against the pecot field rules: after the changes, the board has pecot-status, the Needs Attention option of Status and the pecot-lane values. Reads and writes nothing on GitHub; pass the results of the official reads in reads.",
+      "description": "Check a board against the fields and options pecot uses (pecot-status, Status and the pecot-lane values), as it is or after the changes for the project-fields operation of github-ops. Returns what the board lacks, the changes that cannot be applied, and the changes that delete values on the cards, which need the approval of the user. Reads and writes nothing on GitHub; pass the results of the official reads in reads.",
       "surfaces": {
         "mcp": {
           "tool": "project_check"
@@ -2150,7 +2150,7 @@
                 }
               ]
             },
-            "description": "With fields: the changes param of project-fields, applied in order to the fields read; omit it to check the board as it is"
+            "description": "The changes param of project-fields, applied in order to the fields read; omit it to check the board as it is"
           },
           "lanes": {
             "type": "array",
@@ -2159,56 +2159,31 @@
               "minLength": 1
             },
             "minItems": 1,
-            "description": "With fields: values the pecot-lane field must have (the areas of work, in English); omit it when the board has no lanes"
-          },
-          "method": {
-            "type": "string",
-            "enum": [
-              "create",
-              "fields"
-            ],
-            "description": "create before projects_write with method create_project; fields before the project-fields operation of github-ops, or to see what a board still lacks"
+            "description": "Values the pecot-lane field must have (the areas of work, in English); omit it when the board has no lanes"
           },
           "owner": {
             "type": "string",
             "minLength": 1,
             "description": "Owner of the board (a user or an organization)"
           },
-          "owner_type": {
-            "type": "string",
-            "enum": [
-              "user",
-              "org"
-            ],
-            "description": "With create: owner_type passed to create_project"
-          },
           "project": {
             "type": "integer",
             "minimum": 1,
-            "description": "With fields: number of the board (the project param of project-fields)"
+            "description": "Number of the board (the project param of project-fields)"
           },
           "reads": {
             "type": "object",
             "properties": {
               "fields": {
-                "description": "With fields: result of projects_list with method list_project_fields for the board"
-              },
-              "projects": {
-                "type": "array",
-                "items": {},
-                "description": "With create: results of projects_list with method list_projects for the owner (every page)"
+                "description": "Result of projects_list with method list_project_fields for the board, with all its fields"
               }
             },
             "description": "Results of the official GitHub MCP reads the check needs"
-          },
-          "title": {
-            "type": "string",
-            "description": "With create: title passed to create_project"
           }
         },
         "required": [
-          "method",
-          "owner"
+          "owner",
+          "project"
         ],
         "additionalProperties": false
       },
@@ -2256,7 +2231,7 @@
               "description": "Rules the arguments break; when empty, the arguments can be passed to the write tool as they are"
             },
             "deletable": {
-              "description": "With fields: fields on the board after the changes that pecot does not use (pecot-priority, pecot-size, and the old pecot-workflow-<suffix> field next to pecot-status). Deleting one deletes its values on every card, so delete them only after the user approves",
+              "description": "Fields on the board after the changes that pecot does not use (pecot-priority, pecot-size, and the old pecot-workflow-<suffix> field next to pecot-status). Deleting one deletes its values on every card, so delete them only after the user approves. Omitted until all the fields are read",
               "type": "array",
               "items": {
                 "type": "string"
@@ -3171,7 +3146,7 @@
           "check": {
             "type": "boolean",
             "default": false,
-            "description": "Write nothing; check that the file in the repository has the version of the bundled template"
+            "description": "Write nothing; check that neither the file in the repository nor the pecot actions in it are older than the bundled template"
           },
           "directory": {
             "type": "string",
@@ -3180,7 +3155,7 @@
           "force": {
             "type": "boolean",
             "default": false,
-            "description": "Overwrite the file when it already exists"
+            "description": "Update the file when it already exists: keep the lines between its begin and end markers, and replace the rest with the bundled template"
           },
           "name": {
             "type": "string",
@@ -3223,11 +3198,11 @@
               "description": "Whether the file was written (false on check)"
             },
             "upToDate": {
-              "description": "With check: whether the file in the repository has the version of the bundled template",
+              "description": "With check: whether neither the file in the repository nor the pecot actions in it are older than the bundled template",
               "type": "boolean"
             },
             "removedLines": {
-              "description": "With force: lines you added between the begin and end markers, which the bundled template replaces",
+              "description": "With force: lines of the previous file that are not in the updated file, such as your changes outside the begin and end markers. Lines between the markers are kept. A line that pecot removed from the template since the previous version is listed too",
               "type": "array",
               "items": {
                 "type": "string"

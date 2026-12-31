@@ -1,3 +1,57 @@
+## 0.8.4 (2026-12-31)
+
+### 🩹 Fixes
+
+- `project_activate` は、読み取ったボードが指定と異なると、設定ファイルを変更せずに失敗する。 ([#1874](https://github.com/pecotcraft/pecot/pull/1874), [#1325](https://github.com/pecotcraft/pecot/issues/1325))
+  同じボードの設定ファイルが 2 つ以上あるときと、読み取れない設定ファイルがあるときも失敗する。
+  標準の名前の設定ファイルが別のボードを指しているときも、上書きせずに失敗する。
+
+- 設定ファイルに、ボードの URL（`board_url`）を記録しない。既存の `board_url` は無視する。 ([#1874](https://github.com/pecotcraft/pecot/pull/1874), [#1325](https://github.com/pecotcraft/pecot/issues/1325))
+  `project_activate` の次の実行で削除するので、利用者の作業は不要になる。
+
+- GHE.com のリポジトリで、GitHub の API の URL を修正する。 ([#1740](https://github.com/pecotcraft/pecot/pull/1740), [#1406](https://github.com/pecotcraft/pecot/issues/1406))
+  review-finish の action は、ワークフローが動作している GitHub の PR にコメントを投稿する。
+
+- MCP サーバのツールの定義を、ツールごとに 1 つのファイルに分割する。別々のツールを変更する PR は、ソースでコンフリクトしなくなる。 ([#1729](https://github.com/pecotcraft/pecot/pull/1729), [#1610](https://github.com/pecotcraft/pecot/issues/1610))
+  ツールの名前・入力・出力と、ワークフローと action の動作は変わらない。
+
+- `.pecot-session-title` のコメントから、削除したフックの記載を削除する。動作は変わらない。 ([#1727](https://github.com/pecotcraft/pecot/pull/1727), [#1651](https://github.com/pecotcraft/pecot/issues/1651))
+- `integration/demo` のようなブランチから作業を始めると、`pr_restack` と `session_show` は、そのブランチを base にする。 ([#1866](https://github.com/pecotcraft/pecot/pull/1866), [#1667](https://github.com/pecotcraft/pecot/issues/1667))
+  これまでは、開発ブランチを base にしていた。
+  `pr_check` も、このブランチのスタックし直しに `pr_restack` を案内する。
+
+- `pr_check` と `pr_restack` は、親の PR のマージ先のブランチが削除されると、その PR のマージ先を base にする。 ([#1856](https://github.com/pecotcraft/pecot/pull/1856), [#1668](https://github.com/pecotcraft/pecot/issues/1668))
+  マージ前に削除されたときは、利用者への確認を案内する。
+  これまでは、削除されたブランチを base にしていた。
+
+- 自動レビューの Claude Code のトークンから、コードと Issue の書き込みの権限を削除する。 ([#1857](https://github.com/pecotcraft/pecot/pull/1857), [#1671](https://github.com/pecotcraft/pecot/issues/1671))
+  行へのコメントの投稿者は `github-actions[bot]` に変わる。Claude の GitHub App は不要になる。
+  ワークフローを更新するには、`workflow_install` を `force: true` で実行する。
+
+- `pecot-review.yml` は、名前を変更したスキル `w-pr-review` を実行する。 ([#1798](https://github.com/pecotcraft/pecot/pull/1798), [#1764](https://github.com/pecotcraft/pecot/issues/1764))
+- board-sync の action は、GitHub の一時的なエラーか接続の失敗で要求が失敗すると、同じ要求を最大 3 回再送する。 ([#1787](https://github.com/pecotcraft/pecot/pull/1787), [#1781](https://github.com/pecotcraft/pecot/issues/1781))
+  Archived のカードを削除できないと、カードごとに Issue か PR の番号とエラーの内容をログに出力する。
+  削除の対象のカードがボードから既に削除されていても、step を失敗にしない。
+
+- board-sync と session-finish の action は、GitHub への変更の要求の間隔を 1 秒以上にし、要求を 1 件ずつ順番に送信する。 ([#1799](https://github.com/pecotcraft/pecot/pull/1799), [#1785](https://github.com/pecotcraft/pecot/issues/1785))
+  並列に送信していた Issue の読み取りも、1 件ずつに変更する。
+
+- 外部のシステムの実物を使用するテストを、**main へのマージの後に実行**する。プラグインの動作は変わらない。 ([#1804](https://github.com/pecotcraft/pecot/pull/1804), [#1794](https://github.com/pecotcraft/pecot/issues/1794))
+- board-sync と session-finish の action は、レート制限のエラーを受信すると、残りの要求を送信せずに step を失敗にする。 ([#1803](https://github.com/pecotcraft/pecot/pull/1803), [#1795](https://github.com/pecotcraft/pecot/issues/1795))
+  停止の原因と、再実行できる時刻をログに出力する。
+  board-sync は、GraphQL API の残りが 0 のときも、ボードを読み取らずに step を失敗にする。
+
+- tracker-sync と github-ops の action は、GitHub への変更の要求の間隔を 1 秒以上にする。 ([#1858](https://github.com/pecotcraft/pecot/pull/1858), [#1796](https://github.com/pecotcraft/pecot/issues/1796))
+  `gh` が画像の添付のために送信する要求の間隔は変更しない。
+  この 2 つの action と pr_wait は、要求を 1 件ずつ順番に送信する。
+
+- 自動レビューが指摘の一覧を投稿せずに終了すると、review-finish の action が PR にコメントする。 ([#1839](https://github.com/pecotcraft/pecot/pull/1839), [#1828](https://github.com/pecotcraft/pecot/issues/1828))
+  w-pr-review は、PR の差分の一部しか読めないときも、読んでいないファイルを記載した指摘の一覧を投稿する。
+
+### ❤️ Thank You
+
+- Kohei Hayakawa @kouhei0831
+
 ## 0.8.3 (2026-12-28)
 
 ### 🩹 Fixes
