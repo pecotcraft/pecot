@@ -69,7 +69,7 @@ clone の中で、作業ツリーのチェックのツールに通してから�
 |:---|:---|
 | スキル・フック（子の Claude Code に実行させる） | [修正した pecot-workflow の起動](references/plugin-run.md) |
 | 利用者に配布するワークフローと pecot の action | [配布するワークフローの確認](references/workflow-check.md) |
-| `pecot-review.yml`・w-review | [自動レビューの確認](references/review-check.md) |
+| `pecot-review.yml`・w-pr-review | [自動レビューの確認](references/review-check.md) |
 | `pecot-handoff.yml`・w-handoff | [引き継ぎの確認](references/handoff-check.md) |
 
 ### Step 6: 片付け

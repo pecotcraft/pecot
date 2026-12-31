@@ -215,10 +215,10 @@ describe('pecot-review.yml', () => {
     })
   })
 
-  it('w-review が前回の指摘を取得する jq は、指摘の一覧と対応のコメントだけを抽出し、ログのコメントは抽出しない', async () => {
-    await explains('`w-review` の `SKILL.md` にある、前回の指摘を取得する jq のテストです。`## Findings` と `## Resolution` のコメントだけを抽出し、CUJ のログに含まれる同じ見出しは抽出しないことを確認します。')
-    const { filter, comments } = givenStepSync('指摘・対応・CUJ のログ・ふつうのコメントと、w-review の SKILL.md の jq の式がある', () => ({
-      filter: /gh pr view [^\n]*--jq '([^']*)'/.exec(readFileSync(path.join(pluginRoot, 'skills/w-review/SKILL.md'), 'utf8'))?.[1] ?? '',
+  it('w-pr-review が前回の指摘を取得する jq は、指摘の一覧と対応のコメントだけを抽出し、ログのコメントは抽出しない', async () => {
+    await explains('`w-pr-review` の `SKILL.md` にある、前回の指摘を取得する jq のテストです。`## Findings` と `## Resolution` のコメントだけを抽出し、CUJ のログに含まれる同じ見出しは抽出しないことを確認します。')
+    const { filter, comments } = givenStepSync('指摘・対応・CUJ のログ・ふつうのコメントと、w-pr-review の SKILL.md の jq の式がある', () => ({
+      filter: /gh pr view [^\n]*--jq '([^']*)'/.exec(readFileSync(path.join(pluginRoot, 'skills/w-pr-review/SKILL.md'), 'utf8'))?.[1] ?? '',
       comments: [
         { body: '\n## Findings — 先頭に改行がある' },
         { body: '## Resolution — 書き手の対応' },
@@ -377,11 +377,11 @@ describe('pecot-review.yml', () => {
   })
 
   it('prompt は、PR の本文・タイトル・ブランチ名・コメントを埋め込まない', async () => {
-    await explains('`claude-code-action` の `prompt` のテストです。`/pecot-w:w-review ` で始まり、PR の本文・タイトル・ブランチ名・コメントを埋め込まないことを確認します。')
+    await explains('`claude-code-action` の `prompt` のテストです。`/pecot-w:w-pr-review ` で始まり、PR の本文・タイトル・ブランチ名・コメントを埋め込まないことを確認します。')
     const actionInputs = givenStepSync('review の step の with がある', () => reviewInputs)
     const prompt = whenStepSync('prompt の入力を読む', () => text(actionInputs['prompt']))
-    thenStepSync('prompt が /pecot-w:w-review で始まり、PR の本文・タイトル・ブランチ名・コメントを埋め込まない', () => {
-      expect(prompt).toContain('/pecot-w:w-review ')
+    thenStepSync('prompt が /pecot-w:w-pr-review で始まり、PR の本文・タイトル・ブランチ名・コメントを埋め込まない', () => {
+      expect(prompt).toContain('/pecot-w:w-pr-review ')
       for (const field of ['pull_request.body', 'pull_request.title', 'head.ref', 'comment.body', 'issue.title', 'issue.body']) {
         expect(prompt).not.toContain(field)
       }

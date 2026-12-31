@@ -3,7 +3,7 @@ name: w-plan-review
 description: |
   Issueの計画をBDDの標準と公式の最新の方法に照らしてレビューし、修正案を返します。
   Use when w-active has drafted a plan and is about to post it on the Issue, or when the user asks to review a plan file — compares the Story, Rules and Questions with the BDD definitions and the Issue's Goal, checks the implementation against official documentation, and returns the findings.
-  Do NOT use for writing, fixing or posting a plan (use w-active) or for reviewing a pull request (use w-review).
+  Do NOT use for writing, fixing or posting a plan (use w-active) or for reviewing a pull request (use w-pr-review).
 when_to_use: "計画をレビューしたい、計画の誤りや抜けを投稿の前に見つけたい、計画が BDD の標準に合うかを確認したい"
 argument-hint: "[計画のファイル]"
 context: fork

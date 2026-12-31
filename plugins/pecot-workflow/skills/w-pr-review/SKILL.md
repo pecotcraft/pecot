@@ -1,5 +1,5 @@
 ---
-name: w-review
+name: w-pr-review
 description: |
   PRをレビューし、指摘をPRに投稿します。自動レビューのワークフローが起こします。
   Use when the pecot auto-review workflow on GitHub Actions runs on a pull request — reviews the diff and posts the findings on the PR as inline comments and a findings list.

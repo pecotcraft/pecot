@@ -67,8 +67,8 @@ defineEvalContext(/^tasks\.md に 3 つのフェーズと、前提を書いた 4
 })
 
 defineEvalContext(/^PR #14 は #13 を閉じ、計画で 1 ページ 50 件とした一覧を 5 件で切る src\/page\.js と、計画どおりの src\/format\.js を足す$/, (setup) => {
-  mocks(setup, 'mocks-w-review')
-  scaffold(setup, 'w-review')
+  mocks(setup, 'mocks-w-pr-review')
+  scaffold(setup, 'w-pr-review')
 })
 
 defineEvalContext(/^PR #14 は #13 を閉じてマージされ、計画の Rule 2 の --since が無く、計画に無い src\/cache\.js を足した。後続の #15 は書き出しの結果を使い、#16 は関係しない$/, (setup) => {
