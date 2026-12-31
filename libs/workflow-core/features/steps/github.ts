@@ -116,7 +116,7 @@ function prerequisitesOf(state: GithubState, number: number): unknown {
 }
 
 function pullRequestsByHead(state: GithubState, head: string): unknown {
-  const linked = [...state.issues.values()].flatMap(({ owner = 'acme', repo: repository = 'demo', pullRequests = [] }) => pullRequests.map(pullRequest => ({ owner, repository, pullRequest })))
+  const linked = [...state.issues].flatMap(([, { owner = 'acme', repo: repository = 'demo', pullRequests = [] }]) => pullRequests.map(pullRequest => ({ owner, repository, pullRequest })))
   const others = state.pullRequests.map(pullRequest => ({ owner: 'acme', repository: 'demo', pullRequest }))
   const nodes = [...linked, ...others].filter(({ pullRequest }) => pullRequest.head === head).map(({ owner, repository, pullRequest }) => pullRequestNode(pullRequest, owner, repository))
   return { repository: { pullRequests: { pageInfo: { hasNextPage: false }, nodes } } }

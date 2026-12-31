@@ -76,7 +76,7 @@ export function branchCall(world: World, changes: Fields = {}, readChanges: Fiel
     issues: Array.from(issues.values(), issue => ({ issue })),
     ...blockedBy !== undefined && { blocked_by: [blockedBy] },
     ...pullRequests.size > 0 && { pull_requests: Array.from(pullRequests, ([, read]) => read) },
-    ...branchPullRequests.size > 0 && { branch_pull_requests: Array.from(branchPullRequests, ([branch, result]) => ({ branch, result })) },
+    ...branchPullRequests.size > 0 && { branch_pull_requests: Array.from(branchPullRequests, ([branch, result]) => ({ repository: 'acme/demo', branch, result })) },
     ...hasCards(world) && { project_items: prerequisites.map(number => ({ issue: `${repository}/${String(number)}`, result: boardCards(world) })) },
     ...readChanges,
   }

@@ -100,7 +100,7 @@ describe('listPullRequestsByHead', () => {
     const { client, server } = await givenStep('open・closed・merged の PR を返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client, server } = await startClient([
         graphqlData('ListPullRequestsByHead', {
-          repository: { pullRequests: { pageInfo: { hasNextPage: false }, nodes: [node(5, 'MERGED'), node(6, 'OPEN', { isDraft: true, baseRefName: 'feat/issue-8' }), node(7, 'CLOSED', { isCrossRepository: true })] } },
+          repository: { pullRequests: { pageInfo: { hasNextPage: false }, nodes: [node(5, 'MERGED', { mergedAt: '2026-01-02T00:00:00Z' }), node(6, 'OPEN', { isDraft: true, baseRefName: 'feat/issue-8' }), node(7, 'CLOSED', { isCrossRepository: true })] } },
         }),
       ])
       return { client, server }
@@ -109,7 +109,7 @@ describe('listPullRequestsByHead', () => {
     await thenStep('PR を項目つきで返し、要求の変数を送る', () => {
       expect(result).toEqual({
         pullRequests: [
-          { repository: { owner: 'owner', repository: 'repo' }, number: 5, state: 'MERGED', headRefName: 'feat/issue-9', baseRefName: 'main', isDraft: false, isCrossRepository: false },
+          { repository: { owner: 'owner', repository: 'repo' }, number: 5, state: 'MERGED', headRefName: 'feat/issue-9', baseRefName: 'main', isDraft: false, isCrossRepository: false, mergedAt: '2026-01-02T00:00:00Z' },
           { repository: { owner: 'owner', repository: 'repo' }, number: 6, state: 'OPEN', headRefName: 'feat/issue-9', baseRefName: 'feat/issue-8', isDraft: true, isCrossRepository: false },
           { repository: { owner: 'owner', repository: 'repo' }, number: 7, state: 'CLOSED', headRefName: 'feat/issue-9', baseRefName: 'main', isDraft: false, isCrossRepository: true },
         ],

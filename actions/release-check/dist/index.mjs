@@ -9828,6 +9828,7 @@ const PULL_REQUEST_FIELDS = `fragment PullRequestFields on PullRequest {
   baseRefName
   isDraft
   isCrossRepository
+  mergedAt
   repository {
     owner {
       login
@@ -10067,6 +10068,7 @@ function readPullRequest(node) {
     if (!isTruthy(node))
         return undefined;
     const path = 'pullRequest';
+    const mergedAt = jsonField(node, 'mergedAt');
     return {
         number: requireNumber(jsonField(node, 'number'), `${path}.number`),
         repository: readRepository(node, path),
@@ -10075,6 +10077,7 @@ function readPullRequest(node) {
         baseRefName: requireString(jsonField(node, 'baseRefName'), `${path}.baseRefName`),
         isDraft: jsonField(node, 'isDraft') === true,
         isCrossRepository: jsonField(node, 'isCrossRepository') === true,
+        ...typeof mergedAt === 'string' && { mergedAt },
     };
 }
 function readPullRequests(nodes) {

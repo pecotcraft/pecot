@@ -9,6 +9,7 @@ import { useIsolatedEnvironment } from '../../../../../../libs/workflow-core/tes
 import { CommandExit } from '@pecot/workflow-core/commands-shared/command-definition.js'
 import { createOutput } from '@pecot/workflow-core/commands-shared/output.js'
 import { parseProjectConfig } from '@pecot/workflow-core/domain/config.js'
+import type { BranchPullRequests } from '@pecot/workflow-core/domain/merge-trace.js'
 import type { IssueFacts, IssuePullRequest, Prerequisite } from '@pecot/workflow-core/domain/readiness.js'
 import { createIssueReference } from '@pecot/workflow-core/domain/reference-parser.js'
 import { createRepositoryReference } from '@pecot/workflow-core/domain/repository-resolver.js'
@@ -136,9 +137,13 @@ function thrownBy(run: () => unknown): unknown {
   return
 }
 
-describe('parseReads', () => {
-  const prRead = { number: 9, state: 'open', draft: false, merged: false, html_url: 'https://github.com/acme/app/pull/9', head: { ref: 'feat', repo: null }, base: { ref: 'main', repo: null } }
+const prRead = { number: 9, state: 'open', draft: false, merged: false, html_url: 'https://github.com/acme/app/pull/9', head: { ref: 'feat', repo: null }, base: { ref: 'main', repo: null } }
 
+// first から番号が続く、マージ済みの PR の count 件のページ
+const page = (count: number, first: number): readonly unknown[] => Array.from({ length: count }, (_, index) => ({ ...prRead, number: first + index, html_url: `https://github.com/acme/app/pull/${String(first + index)}`, state: 'closed', merged_at: '2026-01-02T00:00:00Z' }))
+const branchEntry = (branch: string, result: unknown): { repository: string, branch: string, result: unknown } => ({ repository: 'Acme/App', branch, result })
+
+describe('parseReads', () => {
   it('reads が無ければ、空の結果を返す', async () => {
     await explains('`parseReads` のテストです。reads が無い場合に、Issue と PR は空で、カードとボードが undefined の結果を返すことを確認します。')
     const input = givenStepSync('reads が無い', () => ({ reads: undefined }))
@@ -166,8 +171,19 @@ describe('parseReads', () => {
     })
   })
 
+  it('ブランチの PR の複数のページを 1 つにまとめ、最後のページの件数で続きの有無を決める', async () => {
+    await explains('`parseReads` のテストです。同じブランチの PR のページが複数ある場合に、すべてのページの PR をまとめることを確認します。続きの有無は、最後のページの件数が 30 件以上かどうかで決まります。')
+    const reads = givenStepSync('feat/4 の 30 件と 1 件のページ、feat/3 の 30 件のページ、feat/2 の空の結果を用意する', () => ({ branch_pull_requests: [branchEntry('feat/4', page(30, 100)), branchEntry('feat/4', page(1, 200)), branchEntry('feat/3', page(30, 300)), branchEntry('feat/2', null)] }))
+    const parsed = whenStepSync('読み取りを解釈する', () => parseReads(output(), reads, CONFIG).branchPullRequests)
+    thenStepSync('ブランチごとの件数と、続きの有無がそろう', () => {
+      expect(Array.from(parsed, ([key, { pullRequests, isPartial }]) => [key, pullRequests.length, isPartial])).toEqual([['acme/app:feat/4', 31, false], ['acme/app:feat/3', 30, true], ['acme/app:feat/2', 0, false]])
+      expect(parsed.get('acme/app:feat/4')?.pullRequests[0]).toMatchObject({ state: 'merged', mergedAt: '2026-01-02T00:00:00Z' })
+    })
+  })
+
   it.for([
     { name: 'PR', reads: { pull_requests: [{}] }, where: 'reads.pull_requests[0]' },
+    { name: 'ブランチの PR', reads: { branch_pull_requests: [{ repository: 'acme/app', branch: 'feat/4', result: [{ number: 1, html_url: 'https://github.com/acme/app/pull/1' }] }] }, where: 'reads.branch_pull_requests[0].result' },
     { name: 'Issue', reads: { issues: [{}] }, where: 'reads.issues[0]' },
     { name: 'カード', reads: { project_items: [{}] }, where: 'reads.project_items[0]' },
     { name: '欄', reads: { project_fields: {} }, where: 'reads.project_fields' },
@@ -236,6 +252,8 @@ describe('stackUndecidedHint', () => {
 
   it.for<{ name: string, undecided: StackUndecided, expected: string }>([
     { name: '読んでいない PR', undecided: { kind: 'unread-pull-requests', pullRequests: [pullRequest] }, expected: 'pass the result of pull_request_read (method get) for acme/app#9 in reads.pull_requests to decide it' },
+    { name: 'マージ済みの PR と、マージ先のブランチの PR', undecided: { kind: 'unread-merges', repository: HOME, pullRequests: [pullRequest], branches: [{ branch: 'feat/4', isPartial: false }] }, expected: 'pass the result of pull_request_read (method get) for acme/app#9 in reads.pull_requests to decide it; pass the result of list_pull_requests (head: "acme:feat/4", state: "all", perPage: 100) for acme/app in reads.branch_pull_requests with branch feat/4 to decide it' },
+    { name: 'マージ先のブランチの PR の続きのページ', undecided: { kind: 'unread-merges', repository: HOME, pullRequests: [], branches: [{ branch: 'feat/4', isPartial: true }] }, expected: 'the pull requests from feat/4 of acme/app may have more pages: read the next page with list_pull_requests (head: "acme:feat/4", state: "all", perPage: 100) and add it to reads.branch_pull_requests, until a page has fewer than 30 pull requests' },
     { name: '見つからない base', undecided: { kind: 'missing-bases', branches: ['a', 'b'] }, expected: 'find the open pull request whose head is a, b (list_pull_requests with head) and pass its pull_request_read (method get) result in reads.pull_requests to decide it' },
     { name: '開発ブランチの未設定', undecided: { kind: 'no-develop-branch', repository: HOME }, expected: 'develop_branch is not set for acme/app in the project config' },
   ])('$name のとき、足りない読み取りの案内を返す', async (row) => {
@@ -258,6 +276,7 @@ describe('judgeMove', () => {
     hasPrerequisites: prerequisites.length > 0,
     board,
     pullRequests: new Map(pullRequests.map(pullRequest => [`acme/app#${String(pullRequest.number)}`, pullRequest])),
+    branchPullRequests: new Map<string, BranchPullRequests>(),
     developmentBranch: 'main',
   })
 
@@ -268,6 +287,18 @@ describe('judgeMove', () => {
     thenStepSync('startable の判定で、決められない理由が無い', () => {
       expect(judged.readiness?.kind).toBe('startable')
       expect(judged.stackUndecided).toBeUndefined()
+    })
+  })
+
+  it('閉じた前提の PR のマージ先は、対象と同じリポのブランチの PR だけでたどる', async () => {
+    await explains('`judgeMove` のテストです。feat/4 の PR の読み取りが別のリポのものだけなら、読んでいないブランチとして返します。同じリポの読み取りがあれば、判定が決まることを確認します。')
+    const closed: Prerequisite = { issue: facts(5, { state: 'closed', pullRequests: [{ repository: HOME, number: 9, state: 'merged', headRefName: 'feat/5', baseRefName: 'feat/4', isDraft: false, isCrossRepository: false }] }), wait: 'stack', reason: undefined }
+    const empty: BranchPullRequests = { pullRequests: [], isPartial: false }
+    const requests = givenStepSync('feat/4 の読み取りが、別のリポのものと、同じリポのものがある', () => ['acme/other:feat/4', 'acme/app:feat/4'].map(key => ({ ...request([closed], []), branchPullRequests: new Map([[key, empty]]) })))
+    const judged = whenStepSync('移動を判定する', () => requests.map(moveRequest => judgeMove(moveRequest)))
+    thenStepSync('別のリポの読み取りでは決まらず、同じリポの読み取りでは blocked になる', () => {
+      expect(judged.map(({ stackUndecided }) => stackUndecided)).toEqual([{ kind: 'unread-merges', repository: HOME, pullRequests: [], branches: [{ branch: 'feat/4', isPartial: false }] }, undefined])
+      expect(judged[1]?.readiness?.reason?.code).toBe('not-in-development')
     })
   })
 

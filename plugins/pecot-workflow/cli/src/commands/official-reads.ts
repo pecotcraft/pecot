@@ -97,6 +97,7 @@ export const PULL_REQUEST_READ_GET = z.looseObject({
   state: z.enum(['open', 'closed']),
   draft: z.boolean(),
   merged: z.boolean(),
+  merged_at: z.string().nullable().optional(),
   html_url: z.string(),
   head: BRANCH,
   base: BRANCH,
@@ -310,6 +311,7 @@ export function readPullRequestOf(output: Readonly<Output>, read: PullRequestRea
     baseRefName: read.base.ref,
     isDraft: read.draft,
     isCrossRepository: headRepository !== undefined && baseRepository !== undefined && headRepository !== baseRepository,
+    ...typeof read.merged_at === 'string' && { mergedAt: read.merged_at },
   }
 }
 

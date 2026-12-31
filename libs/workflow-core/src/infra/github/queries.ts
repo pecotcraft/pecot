@@ -696,6 +696,7 @@ const PULL_REQUEST_FIELDS = `fragment PullRequestFields on PullRequest {
   baseRefName
   isDraft
   isCrossRepository
+  mergedAt
   repository {
     owner {
       login
