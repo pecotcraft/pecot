@@ -1,16 +1,26 @@
-import { BeforeStep, defineStep } from '@cucumber/cucumber'
-import { PickleStepType } from '@cucumber/messages'
+import path from 'node:path'
 
+import { Before, BeforeStep, defineStep } from '@cucumber/cucumber'
+
+import { stepInput, stepKind, unusedInputs } from '../../domain/eval-step.js'
 import { copyPlugin } from '../../infra/copy-plugin.js'
+import { readEvalInputs } from '../../infra/eval-inputs.js'
 import { REPO_ROOT } from '../run-directory.js'
 import { matchEvalContexts } from './context.js'
 import type { EvalWorld } from './world.js'
 
-BeforeStep(function (this: EvalWorld, { pickleStep }) {
-  this.currentStep = pickleStep
+Before({ name: '@eval の step の入力のファイルを読む', tags: '@eval' }, function (this: EvalWorld, { pickle }) {
+  this.inputs = readEvalInputs(path.resolve(pickle.uri))
+  const unused = unusedInputs(this.inputs.contents, pickle.steps)
+  if (unused.length > 0) throw new Error(`steps.json に、Scenario の step と一致しない文があります: ${unused.join('、')}（${this.inputs.directory}）`)
 })
 
-function applyContext(world: EvalWorld, text: string, documentString: string | undefined): void {
+BeforeStep(function (this: EvalWorld, { pickleStep }) {
+  this.currentStep = pickleStep
+  this.currentKind = stepKind(pickleStep.type, this.currentKind)
+})
+
+function applyContext(world: EvalWorld, text: string, input: string | undefined): void {
   const [matched, ...others] = matchEvalContexts(text)
   if (matched === undefined) throw new Error(`この Given の文に合う準備がありません: ${text}`)
   if (others.length > 0) throw new Error(`この Given の文に合う準備が ${String(others.length + 1)} つあります: ${text}`)
@@ -33,30 +43,29 @@ function applyContext(world: EvalWorld, text: string, documentString: string | u
     addHistory: (turns) => {
       world.history.push(...turns)
     },
-  }, matched.captures, documentString)
+  }, matched.captures, input)
   world.givens.push(text)
 }
 
 function collect(world: EvalWorld, text: string): void {
   const step = world.currentStep
   if (step?.argument?.dataTable !== undefined) throw new Error(`@eval の Scenario の step は表を受け取りません: ${text}`)
-  const documentString = step?.argument?.docString?.content
-  switch (step?.type) {
-    case PickleStepType.CONTEXT: {
-      applyContext(world, text, documentString)
+  const input = stepInput(text, step?.argument?.docString?.content, world.inputs.contents)
+  switch (world.currentKind) {
+    case 'Context': {
+      applyContext(world, text, input)
       return
     }
-    case PickleStepType.ACTION: {
-      if (documentString === undefined) throw new Error(`When には依頼の文を doc string で書いてください: ${text}`)
+    case 'Action': {
+      if (input === undefined) throw new Error(`When の依頼の文がありません。${world.inputs.directory} のファイルか、doc string に書いてください: ${text}`)
       if (world.request !== undefined) throw new Error('@eval の Scenario の When は 1 つにしてください')
-      world.request = documentString
+      world.request = input
       return
     }
-    case PickleStepType.OUTCOME: {
-      world.outcomes.push({ text, docString: documentString })
+    case 'Outcome': {
+      world.outcomes.push({ text, docString: input })
       return
     }
-    case PickleStepType.UNKNOWN:
     case undefined: {
       throw new Error(`Given・When・Then のどれでもない step です: ${text}`)
     }

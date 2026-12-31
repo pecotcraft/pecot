@@ -59,7 +59,7 @@ After({ name: 'claude plugin eval で判定する', tags: '@eval' }, function (t
   if (result?.status !== Status.PASSED) return
   const [plugin, ...others] = this.pluginCopies
   if (plugin === undefined || others.length > 0) throw new Error('@eval の Scenario は、プラグインを読み込む Given を 1 つ持ちます')
-  if (this.request === undefined) throw new Error('@eval の Scenario には、依頼の文を doc string に書いた When が要ります')
+  if (this.request === undefined) throw new Error('@eval の Scenario には、依頼の文のある When が要ります')
   if (this.outcomes.length === 0) throw new Error('@eval の Scenario には、採点の基準の Then が要ります')
   const caseName = path.basename(pickle.uri, '.feature')
   writeCase(this, plugin, caseName)
