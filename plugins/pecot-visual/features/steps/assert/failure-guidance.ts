@@ -43,7 +43,7 @@ const KINDS: ReadonlyMap<string, PerTool<string>> = new Map<string, PerTool<stri
   ['出力先に書き込めないこと', { default: 'merge-failed' }],
 ])
 
-const RELINK = [/call slide_sync with dir: \S+ to relink/, /^(?![\s\S]*node_modules_only)/]
+const RELINK = [/call slide_sync with dir: \S+ to relink/]
 /**
 シナリオの「対処の方法」と、結果の detail が満たす条件
 */
@@ -110,6 +110,8 @@ export function detailOf(world: AssertWorld): string {
 function assertGuided(world: AssertWorld, remedy: PerTool<readonly RegExp[]>): void {
   const detail = detailOf(world)
   assert.deepEqual(forTool(world, remedy).filter(pattern => !pattern.test(detail)), [], detail)
+  // slide_sync から削除した引数を、対処の方法に含めない（#1313）
+  assert.doesNotMatch(detail, /node_modules_only/)
 }
 
 Then('{エラーの内容}を伝えるエラーになる', function (this: AssertWorld, kinds: PerTool<string>) {
