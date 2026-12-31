@@ -666,7 +666,7 @@ Then('`gh auth login` を実行するように案内される', function (this: 
 })
 
 Then('エラーが返される', function (this: World) {
-  if (resultOf(this).isError !== true) throw new Error(`isError が true でない: ${JSON.stringify(resultOf(this))}`)
+  checkFailure(resultOf(this), ['partial-failure', 'register-failed'])
 })
 
 // 案内の文ごとの、英語の message に含まれる語句
