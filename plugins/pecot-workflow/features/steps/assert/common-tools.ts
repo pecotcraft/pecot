@@ -57,7 +57,7 @@ agentCalls('公式の MCP の結果の形式でない Issue を `reads` に指�
 agentCalls('Issue の読み取りの結果を structuredContent の形式と text の形式で指定して、Issue のブランチを `main` から作成できるかを 1 回ずつ確認する', world => [branchCall(world, { base: 'main' }), branchCall(world, { base: 'main' }, { issues: [...issueReadsOf(world).issues].map(([, issue]) => issue) })])
 agentCalls('PR に対する操作に `delete` を指定して、内容の誤りを確認する', () => [{ name: 'pr_check', arguments: { method: 'delete', owner: 'acme', repo: 'demo', pullNumber: 21 } }])
 agentCalls('Issue のブランチ `feat\\/7` から PR を作成する前に、内容の誤りを確認する', () => [{ name: 'pr_check', arguments: { method: 'create', owner: 'acme', repo: 'demo', title: 'feat: #7 一覧に状態を表示する', head: 'feat/7', base: 'main' } }])
-agentCalls('`acme\\/a` と `other\\/b` に使用する GitHub App を作成する', () => [{ name: 'app_create', arguments: { repos: ['acme/a', 'other/b'], owner_type: 'organization' } }])
+agentCalls('`acme\\/a` と `other\\/b` に使用する GitHub App を作成する', () => [{ name: 'app_create', arguments: { repos: ['acme/a', 'other/b'] } }])
 
 const BOARD = { project: '1', host: 'ghes.example.com', owner: 'acme', owner_type: 'user' }
 
