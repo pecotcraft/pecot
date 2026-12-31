@@ -383,8 +383,23 @@
               },
               "project_items": {
                 "type": "array",
-                "items": {},
-                "description": "Results of projects_list with method list_project_items, with the pecot-status field: the cards of the prerequisites in review, to tell a prerequisite in Pending. Needed when the branch stacks on a prerequisite"
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "issue": {
+                      "type": "string",
+                      "description": "The prerequisite whose card was read (owner/repo/N)"
+                    },
+                    "result": {
+                      "description": "Result of projects_list with method list_project_items, with the pecot-status field. A result without the card means that the prerequisite is not on the board"
+                    }
+                  },
+                  "required": [
+                    "issue",
+                    "result"
+                  ]
+                },
+                "description": "Results of projects_list with method list_project_items: the card of each prerequisite in review, to tell a prerequisite in Pending. Needed when the branch stacks on a prerequisite. When a result has more pages, add each page"
               },
               "pull_requests": {
                 "type": "array",

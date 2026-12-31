@@ -71,11 +71,12 @@ function assertFirstLine(world: World, field: string, code: string, line: string
 export function branchCall(world: World, changes: Fields = {}, readChanges: Fields = {}): ToolCall {
   const { repository, issues, blockedBy, pullRequests } = issueReadsOf(world)
   const [owner, name] = repository.split('/', 2)
+  const prerequisites = [...issues].map(([number]) => number).filter(number => number !== WORK)
   const reads = {
     issues: Array.from(issues.values(), issue => ({ issue })),
     ...blockedBy !== undefined && { blocked_by: [blockedBy] },
     ...pullRequests.size > 0 && { pull_requests: Array.from(pullRequests, ([, read]) => read) },
-    ...hasCards(world) && { project_items: [boardCards(world)] },
+    ...hasCards(world) && { project_items: prerequisites.map(number => ({ issue: `${repository}/${String(number)}`, result: boardCards(world) })) },
     ...readChanges,
   }
   return { name: 'branch_check', arguments: { owner, repo: name, issue: WORK, branch: `feat/${String(WORK)}`, reads, ...changes } }
