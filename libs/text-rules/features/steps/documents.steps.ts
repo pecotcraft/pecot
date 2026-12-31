@@ -3,7 +3,7 @@ import path from 'node:path'
 import { Given, When } from '@cucumber/cucumber'
 
 import { checkFiles } from './check.js'
-import { DEARU, DISABLE, DOUBLED, DOUBLED_PHRASE, ENABLE, FORTY_CHARACTERS } from './sentences.js'
+import { DEARU, DISABLE, DOUBLED, DOUBLED_PHRASE, ENABLE, FORTY_CHARACTERS, LONG } from './sentences.js'
 import type { TextRulesWorld } from './world.js'
 
 const BAD_DOCUMENT = `# 見出し\n\n${DOUBLED}\n`
@@ -73,6 +73,26 @@ Given('文書の箇条書きに、句点の無い 40 字の項目が 3 つある
 
 Given('文書に、句点の無い 40 字の行が、空行を挟まずに 3 行ある', function (this: TextRulesWorld) {
   this.writeTarget('docs/join.md', `${FORTY_CHARACTERS}\n`.repeat(3))
+})
+
+Given('文書の 1 行目に、見出しがある', function (this: TextRulesWorld) {
+  this.writeTarget('docs/length.md', '# 手順\n')
+})
+
+Given('文書の 3 行目の段落の先頭に、101 字の文がある', function (this: TextRulesWorld) {
+  this.editTarget(text => `${text}\n${LONG}\n`)
+})
+
+Given('文書の 3 行目の箇条書きの項目の先頭に、101 字の文がある', function (this: TextRulesWorld) {
+  this.editTarget(text => `${text}\n- ${LONG}\n`)
+})
+
+Given('文書の 1 行目と 2 行目に、箇条書きの項目の 120 字の文がある', function (this: TextRulesWorld) {
+  this.writeTarget('docs/list.md', `- ${'あ'.repeat(60)}\n  ${'あ'.repeat(59)}。\n`)
+})
+
+Given('文の 2 行目が、インラインコードで始まっている', function (this: TextRulesWorld) {
+  this.editTarget(text => text.replace('\n  あ', () => '\n  `あ`'))
 })
 
 Given('文書に、違反のある文が 2 つある', function (this: TextRulesWorld) {
