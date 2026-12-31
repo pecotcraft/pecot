@@ -7,6 +7,7 @@ import { setTimeout as sleep } from 'node:timers/promises'
 
 import { After } from '@cucumber/cucumber'
 
+import { retryGitRemote } from '../../../scenario-runs/src/infra/git-remote.ts'
 import { githubRequests } from '../../../scenario-runs/src/infra/github-requests.ts'
 import { sandboxRepositoryName, sandboxTarget } from '../../../scenario-runs/src/infra/sandbox-target.ts'
 import { sandboxTokenSource } from '../../../scenario-runs/src/infra/sandbox-token.ts'
@@ -93,7 +94,7 @@ export function fileContent(branch: string, file: string): string | undefined {
 }
 
 export function cloneSandbox(directory: string): void {
-  execFileSync('git', ['clone', '-q', '--config', CREDENTIAL_HELPER, `https://github.com/${sandboxSlug()}.git`, directory], { stdio: 'pipe' })
+  retryGitRemote(() => execFileSync('git', ['clone', '-q', '--config', CREDENTIAL_HELPER, `https://github.com/${sandboxSlug()}.git`, directory], { stdio: 'pipe' }))
 }
 
 // ブランチからファイルを 1 つ削除する

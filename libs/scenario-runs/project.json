@@ -73,6 +73,7 @@
         "{workspaceRoot}/libs/workflow-core/tests/_helpers/fake-executables.ts",
         "{projectRoot}/tests/_helpers/eval-files.ts",
         "{projectRoot}/tests/_helpers/fake-github.ts",
+        "{projectRoot}/tests/_helpers/fake-ops.ts",
         "{projectRoot}/tests/_helpers/repository.ts",
         "runtime",
         "env",
