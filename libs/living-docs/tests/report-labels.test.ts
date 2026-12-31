@@ -101,14 +101,15 @@ describe('reportLabelsListener', () => {
     })
   })
 
-  it.for<{ name: string, suite?: undefined, labels: Label[], table: LayerRule[] | undefined, expected: Label[] }>([
+  it.for<{ name: string, suite?: string | undefined, labels: Label[], table: LayerRule[] | undefined, expected: Label[] }>([
     { name: 'layer を持つ結果', labels: [{ name: LabelName.LAYER, value: 'system' }], table: [{ layer: 'component', path: 'cli/' }], expected: [{ name: LabelName.LAYER, value: 'system' }] },
     { name: 'テストレベルの表の無い project の結果', labels: [], table: undefined, expected: [] },
     { name: '表のどの規則にも当たらない結果', labels: [], table: [{ layer: 'component', path: 'scripts/' }], expected: [] },
+    { name: 'project.json のあるディレクトリの外のファイルの結果', suite: path.join(path.parse(REPO_ROOT).root, 'outside/a.test.ts'), labels: [], table: [{ layer: 'component', path: 'outside/' }], expected: [] },
     { name: 'parentSuite を持たない結果', suite: undefined, labels: [], table: [{ layer: 'component', path: 'cli/' }], expected: [] },
   ])('$name には、layer を足さない', async ({ name, labels, table, expected, ...rest }) => {
     await explains(`テストレベルの表から \`layer\` を付ける \`reportLabelsListener\` のテストです。${name}の場合に、\`layer\` を追加しないことを確認します。`)
-    const result = givenStepSync('layer を足す条件にそろわない結果がある', () => testResult('suite' in rest ? undefined : PARENT_SUITE, labels))
+    const result = givenStepSync('layer を足す条件にそろわない結果がある', () => testResult('suite' in rest ? rest.suite : PARENT_SUITE, labels))
     whenStepSync('テストレベルの表を差し替えた listener を呼び出す', () => {
       reportLabelsListener(() => table).beforeTestResultWrite?.(result)
     })
