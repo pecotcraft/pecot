@@ -1,37 +1,5 @@
 import type { Rule } from 'eslint';
-
-const SEPARATOR_REGEX = /^---\s*$/;
-
-function countFrontmatterBlocks(text: string): number {
-  if (typeof text !== 'string') {
-    return 0;
-  }
-
-  const lines = text.split('\n');
-  let count = 0;
-  let inFrontmatter = false;
-  let frontmatterStarted = false;
-
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-    const isSeparator = SEPARATOR_REGEX.test(line);
-
-    if (isSeparator) {
-      if (!frontmatterStarted) {
-        frontmatterStarted = true;
-        inFrontmatter = true;
-      } else if (inFrontmatter) {
-        inFrontmatter = false;
-        count++;
-      } else {
-        frontmatterStarted = true;
-        inFrontmatter = true;
-      }
-    }
-  }
-
-  return count;
-}
+import { splitSlides } from '../utils/slide-splitter.ts';
 
 const rule: Rule.RuleModule = {
   meta: {
@@ -57,9 +25,7 @@ const rule: Rule.RuleModule = {
         return;
       }
 
-      const frontmatterCount = countFrontmatterBlocks(text);
-
-      if (frontmatterCount >= 2) {
+      if (splitSlides(text).filter(({ frontmatter }) => frontmatter !== null).length >= 2) {
         context.report({
           node,
           messageId: 'multipleSlides',

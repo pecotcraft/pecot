@@ -1,45 +1,29 @@
 import type { Rule } from 'eslint';
+import { splitSlides, startsBeforeFrontmatter, type Separator } from '../utils/slide-splitter.ts';
 
-const SEPARATOR_REGEX = /^---\s*$/;
+function findExtraSlideSeparators(text: string): Separator[] {
+  const slides = splitSlides(text);
+  // frontmatter の前の内容による分割は、no-content-before-frontmatter が報告する。
+  const reported = slides.slice(startsBeforeFrontmatter(slides) ? 2 : 1);
+  return reported.map(({ separator }) => separator).filter((separator) => separator !== null);
+}
 
 export function findExtraSeparators(text: string): number[] {
-  if (typeof text !== 'string' || text.length === 0) {
-    return [];
-  }
-
-  const lines = text.split('\n');
-
-  if (!SEPARATOR_REGEX.test(lines[0])) {
-    return [];
-  }
-
-  const separatorPositions: number[] = [];
-  for (let i = 1; i < lines.length; i++) {
-    if (SEPARATOR_REGEX.test(lines[i])) {
-      separatorPositions.push(i + 1);
-    }
-  }
-
-  if (separatorPositions.length <= 1) {
-    return [];
-  }
-
-  return separatorPositions.slice(1);
+  return findExtraSlideSeparators(text).map(({ line }) => line);
 }
 
 const rule: Rule.RuleModule = {
   meta: {
     type: 'problem',
     docs: {
-      description: 'Disallow triple hyphen separator lines inside YAML frontmatter',
+      description: 'Disallow lines that start with a triple hyphen and split the page into slides',
       recommended: true,
     },
     schema: [],
     messages: {
       tripleHyphenInFrontmatter:
-        'extra `---` in the frontmatter (line {{line}}); ' +
-        'Slidev mistakes it for a slide separator and the display breaks ' +
-        '(fix: remove `---` from the YAML value or rephrase it)',
+        '`{{separator}}` (line {{line}}) starts a new slide, because Slidev reads it as a slide separator ' +
+        '(fix: remove `{{separator}}`)',
     },
   },
 
@@ -53,12 +37,11 @@ const rule: Rule.RuleModule = {
         return;
       }
 
-      const extraSeparators = findExtraSeparators(text);
-      for (const line of extraSeparators) {
+      for (const { line, marker } of findExtraSlideSeparators(text)) {
         context.report({
           node,
           messageId: 'tripleHyphenInFrontmatter',
-          data: { line: String(line) },
+          data: { line: String(line), separator: marker },
         });
       }
     }

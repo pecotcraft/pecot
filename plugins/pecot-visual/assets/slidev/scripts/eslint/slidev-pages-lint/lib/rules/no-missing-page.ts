@@ -2,8 +2,7 @@ import type { Rule } from 'eslint';
 import fs from 'fs';
 import path from 'path';
 import { resolveFilename } from '../utils/page-file.ts';
-
-const SRC_LINE_REGEX = /^\s*src:\s+(.+)/;
+import { readSources, resolvePagePath, toPagePath } from '../utils/page-sources.ts';
 
 const rule: Rule.RuleModule = {
   meta: {
@@ -30,22 +29,14 @@ const rule: Rule.RuleModule = {
       }
 
       const slidesDir = path.dirname(path.resolve(filePath));
-      const lines = text.split('\n');
 
-      for (let i = 0; i < lines.length; i++) {
-        const match = SRC_LINE_REGEX.exec(lines[i]);
-        if (!match) {
-          continue;
-        }
-        const srcValue = match[1].trim();
-        const absolutePath = path.resolve(slidesDir, srcValue);
-
-        if (!fs.existsSync(absolutePath)) {
+      for (const { value, line } of readSources(text)) {
+        if (!fs.existsSync(resolvePagePath(slidesDir, value))) {
           context.report({
             node,
-            loc: { line: i + 1, column: 0 },
+            loc: { line, column: 0 },
             messageId: 'missingPage',
-            data: { filePath: srcValue },
+            data: { filePath: toPagePath(value) },
           });
         }
       }
