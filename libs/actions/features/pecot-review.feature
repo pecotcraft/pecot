@@ -3,15 +3,6 @@ Feature: pecot-review
   PR をレビューし、指摘を PR に投稿するワークフローです。PR を開いたときに実行されます。
 
   @system-integration @github @sandbox-main-pecot-review
-  Scenario: 自動レビューのワークフローを変更する PR を作成すると、レビューのコメントを投稿せずに、ワークフローの実行が成功する
-    Given 利用者のリポに、自動レビューのワークフローがある
-    And 自動レビューのワークフローを変更するブランチがある
-    When 利用者が、PR を作成する
-    Then ワークフローの実行は成功する
-    And レビューの結果の確認は成功する
-    And PR に、指摘の一覧と、レビューの停止を知らせるコメントは投稿されない
-
-  @system-integration @github @sandbox-main-pecot-review
   Scenario: 実行中のレビューを取り消すと、レビューの停止を知らせるコメントが 1 つだけ投稿される
     Given 利用者のリポに、自動レビューのワークフローがある
     And 指摘の対象になる変更のあるブランチがある
@@ -38,6 +29,20 @@ Feature: pecot-review
       When 利用者が、その PR をレビュー可能にする
       Then w-pr-review スキルが、その PR を指定して実行される
 
+    @system
+    Scenario: Claude の GitHub App をインストールしていないリポで PR を作成すると、w-pr-review スキルが、その PR を指定して実行される
+      Given 利用者のリポに、自動レビューのワークフローがある
+      And 利用者のリポに、Claude の GitHub App がインストールされていない
+      When 利用者が、PR を作成する
+      Then w-pr-review スキルが、その PR を指定して実行される
+
+    @system-integration @github @sandbox-main-pecot-review
+    Scenario: 自動レビューのワークフローを変更する PR を作成すると、その PR に指摘の一覧が投稿される
+      Given 利用者のリポに、自動レビューのワークフローがある
+      And 自動レビューのワークフローを変更するブランチがある
+      When 利用者が、PR を作成する
+      Then PR に、指摘の一覧のコメントが投稿される
+
   @req-pecot-review-007
   Rule: `pecot-review.yml` は、コードを変更せずに、指摘を、該当の行へのコメントと指摘の一覧のコメントとして PR に投稿する
 
@@ -49,6 +54,25 @@ Feature: pecot-review
       When 利用者が、PR を作成する
       Then ワークフローの実行は成功する
       And PR に、指摘の一覧のコメントが `github-actions[bot]` で投稿される
+
+    @system-integration @github @sandbox-main-pecot-review
+    Scenario: 平均の計算に誤りがある PR を作成すると、行へのコメントの投稿者が `github-actions[bot]` になる
+      Given 利用者のリポに、自動レビューのワークフローがある
+      And 平均の計算に誤りのあるブランチがある
+      When 利用者が、PR を作成する
+      Then 誤りのある行に、`github-actions[bot]` のコメントが投稿される
+
+  @req-pecot-review-008
+  Rule: `pecot-review.yml` は、もし Claude Code の準備に失敗したなら、もう一度レビューさせる方法を PR にコメントする
+
+    @system
+    Scenario: Claude Code の準備に失敗すると、`@pecotbot review` とコメントする方法を PR にコメントする
+      Given 利用者のリポに、自動レビューのワークフローがある
+      And Claude Code の準備が、GitHub Actions の実行環境で失敗する
+      When 利用者が、PR を作成する
+      Then PR に、レビューの停止を知らせるコメントが投稿される
+      And そのコメントに、`@pecotbot review` とコメントする方法が表示される
+      And そのコメントに、Claude の GitHub App をインストールする案内は表示されない
 
   @req-pecot-review-002
   Rule: PR が開かれたときや push されたとき、`pecot-review.yml` は fork のリポのブランチから開かれた PR と下書きの PR をレビューしない。変数 `PECOT_REVIEW_ALLOWED_BOTS` に名前の無い bot が開いた PR もレビューしない

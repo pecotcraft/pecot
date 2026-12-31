@@ -419,18 +419,18 @@ describe('pecot-review.yml', () => {
     })
   })
 
-  it('github_token を渡さず、GH_TOKEN・PECOT_GITHUB_COM_TOKEN・後始末の token には github.token を渡す', async () => {
-    await explains('トークンの受け渡しのテストです。`github_token` は渡さず、`GH_TOKEN`・`PECOT_GITHUB_COM_TOKEN`・後始末の `token` に `github.token` を渡すことを確認します。')
+  it('github_token・GH_TOKEN・PECOT_GITHUB_COM_TOKEN・後始末の token に github.token を渡す', async () => {
+    await explains('トークンの受け渡しのテストです。`github_token`・`GH_TOKEN`・`PECOT_GITHUB_COM_TOKEN`・後始末の `token` に `github.token` を渡すことを確認します。')
     const sources = givenStepSync('review・後始末・PR の確認・前のレビューの確認の step がある', () => ({ review, finish, checkPr, checkFirst }))
     const passed = whenStepSync('各 step の入力と env を読む', () => ({
-      inputs: Object.keys(sources.review.with ?? {}),
+      claudeToken: sources.review.with?.['github_token'],
       reviewToken: sources.review.env?.['PECOT_GITHUB_COM_TOKEN'],
       finishToken: sources.finish.with?.['token'],
       checkPrToken: sources.checkPr.env?.['GH_TOKEN'],
       checkFirstToken: sources.checkFirst.env?.['GH_TOKEN'],
     }))
-    thenStepSync('github_token が渡されず、github.token が GH_TOKEN・PECOT_GITHUB_COM_TOKEN・後始末の token に渡される', () => {
-      expect(passed.inputs).not.toContain('github_token')
+    thenStepSync('github.token が github_token・GH_TOKEN・PECOT_GITHUB_COM_TOKEN・後始末の token に渡される', () => {
+      expect(passed.claudeToken).toBe('${{ github.token }}')
       expect(passed.reviewToken).toBe('${{ github.token }}')
       expect(passed.finishToken).toBe('${{ github.token }}')
       expect(passed.checkPrToken).toBe('${{ github.token }}')
@@ -634,7 +634,7 @@ describe('pecot-review.yml', () => {
         'job-status': '${{ job.status }}',
         'review-outcome': '${{ steps.claude.outcome }}',
         'review-conclusion': '${{ steps.claude.outputs.conclusion }}',
-        'review-has-token': '${{ steps.claude.outputs.github_token != \'\' }}',
+        'review-has-token': true,
       })
       const finishValues = [...Object.values(inputsOfFinish), ...Object.values(finishStep.env ?? {})]
       for (const value of finishValues) {
