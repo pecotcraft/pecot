@@ -9,9 +9,11 @@ Step 5 で、`pecot-review.yml` か w-pr-review の変更を確かめるとき�
 
 1. テスト環境の clone で、pecot-workflow の MCP ツール `workflow_install`（`name: "review"`）を、直した作業ツリーのツールとして呼ぶ。テスト環境には写しが既にあるので、`force: true` を付けないと止まる
 2. 置き換えた写しを入れる PR を SKILL.md の手順で作り、merge queue に入れる。`@pecotbot review` のコメントで始まる実行は、既定のブランチのワークフローを使用する。そのため、写しをテスト環境の `main` に入れてからシナリオを実行する
-3. 足りない設定を `workflow_doctor`（`name: "review"`）で見る
-4. 下のシナリオを実行する
-5. 確かめの後に、写しをこのリポの `main` の中身に戻す。方法は「sandbox-ops での比較と片付け」のページの「ワークフローの写しの更新」の表の「手で更新する方法」。その後、sandbox-ops の diff でずれが 0 件であることを確かめる
+3. テスト環境の `pecot-github-ops.yml` を、`ref` に `main` を指定して起動し、ログの `PECOT_RESULT` の行の JSON を取得する
+   - 手順は、[GitHub の操作](../../../../plugins/pecot-workflow/skills/w-active/references/github-operations.md) の「Actions でブランチを作る」に従い、`operation` を `workflow-doctor` に替える
+4. `workflow_doctor`（`name: "review"`）の `reads.settings` に 3 の JSON を渡し、足りない設定を確認する。`ready` が `true` になるまで、`detail` の手順に従って設定を登録する
+5. 下のシナリオを実行する
+6. 確かめの後に、写しをこのリポの `main` の中身に戻す。方法は「sandbox-ops での比較と片付け」のページの「ワークフローの写しの更新」の表の「手で更新する方法」。その後、sandbox-ops の diff でずれが 0 件であることを確かめる
 
 シナリオを次の表に示す。合言葉は既定の `@pecotbot review` で書いている。
 

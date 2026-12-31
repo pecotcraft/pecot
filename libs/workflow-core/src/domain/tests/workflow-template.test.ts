@@ -347,6 +347,27 @@ describe('evaluateRequirements（board-sync）', () => {
       expect(results.map(result => result.state)).toEqual([row.state])
     })
   })
+
+  it.for([
+    { name: 'PAT の secret が登録されている', secrets: ['PECOT_WORKFLOW_APP_PRIVATE_KEY', 'PECOT_BOARD_SYNC_TOKEN'], state: 'ok' },
+    { name: 'PAT の secret が登録されていない', secrets: ['PECOT_WORKFLOW_APP_PRIVATE_KEY'], state: 'missing' },
+  ])('PAT を使用する設定で $name と、App の鍵があっても、PAT の secret の項目だけを $state にする', async (row) => {
+    await explains(`\`board-sync\` のワークフローの、必要な設定の判定のテストです。App の鍵と \`PECOT_BOARD_SYNC_USE_PAT\` が登録済みで、${row.name}場合を扱います。\`PECOT_BOARD_SYNC_TOKEN\` の項目だけを \`${row.state}\` と判定することを確認します。`)
+    const settings = givenStepSync(`App の鍵と PECOT_BOARD_SYNC_USE_PAT が登録済みで、${row.name}`, () => names(row.secrets, ['PECOT_WORKFLOW_APP_CLIENT_ID', 'PECOT_BOARD_SYNC_USE_PAT']))
+    const results = whenStepSync('必要な設定を判定する', () => evaluateRequirements(requirements, settings))
+    thenStepSync(`PECOT_BOARD_SYNC_TOKEN の項目だけを ${row.state} と判定する`, () => {
+      expect(results).toEqual([{ name: 'secret PECOT_BOARD_SYNC_TOKEN', state: row.state }])
+    })
+  })
+
+  it('App の鍵があっても、PAT を使用する設定の有無が不明なら、skipped と判定する', async () => {
+    await explains('`board-sync` のワークフローの、必要な設定の判定のテストです。App の鍵が登録済みで、`PECOT_BOARD_SYNC_USE_PAT` の登録の有無が不明な場合に、`skipped` と判定することを確認します。')
+    const settings = givenStepSync('変数の一覧の一部だけを取得できて、App の鍵の名前がある', (): SettingNames => ({ secrets: list(['PECOT_WORKFLOW_APP_PRIVATE_KEY']), variables: { names: new Set(['PECOT_WORKFLOW_APP_CLIENT_ID']), complete: false } }))
+    const results = whenStepSync('必要な設定を判定する', () => evaluateRequirements(requirements, settings))
+    thenStepSync('skipped と判定する', () => {
+      expect(results.map(result => result.state)).toEqual(['skipped'])
+    })
+  })
 })
 
 const PECOT_ACTION_STEPS = [
