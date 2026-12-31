@@ -21910,9 +21910,10 @@ const BLANK = String.raw `[\t\p{Zs}]`;
 const WORD_CHARACTER = String.raw `[\p{L}\p{N}_]`;
 // `#12`・`owner/repo#12`・`GH-12`
 const SHORT_REFERENCE = String.raw `(?:(?:(?<owner>[\w-]+)/(?<name>[\w.-]+))?#|GH-)(?<number>\d+)(?!${WORD_CHARACTER})`;
-// Issue か PR の URL。`<URL>` と `[文字](URL)` の形も受ける
+// Issue か PR の URL。`<URL>` と `[文字](URL)` の形も受ける。
 const URL_REFERENCE = String.raw `(?:\[[^[\]\n]*\]\()?<?(?<origin>https://[^/\s]+)/(?<urlOwner>[\w-]+)/(?<urlName>[\w.-]+)/(?:issues|pull)/(?<urlNumber>\d+)`;
-// GitHub が認識する close・fix・resolve と、それぞれの -s / -es / -d 付きの形。語の後のコロンは半角の 1 つだけで、後ろに空白が要る
+// GitHub が認識する close・fix・resolve と、それぞれの -s / -es / -d 付きの形。
+// 語の後のコロンは、半角の 1 つだけを受ける。コロンの後には空白が要る。
 // eslint-disable-next-line security/detect-non-literal-regexp -- 固定の文字列から組み立てる
 const CLOSING_KEYWORDS_PATTERN = new RegExp(`(?<!${WORD_CHARACTER})(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)(?:${BLANK}*:)?${BLANK}+(?:${SHORT_REFERENCE}|${URL_REFERENCE})`, 'giu');
 /**
