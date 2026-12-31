@@ -5,6 +5,10 @@ import { rebaseOnto } from '../../src/infra/git.js'
 import { commitFile, createRepository, git, sha } from './git.js'
 import type { CoreWorld } from './world.js'
 
+// どの Given も作成しないブランチと remote の名前
+export const MISSING_BRANCH = 'no-such-branch'
+export const MISSING_REMOTE = 'no-such-remote'
+
 export interface Stack {
   readonly origin: string
   /**
@@ -68,14 +72,13 @@ export function squashLowerIntoMain(stack: Stack): void {
 /**
 GitHub と同じく、remote の子ブランチを main の上に書き換える。コミットの日時を変えて、手元のスタックし直しと SHA が異なるようにする
 */
-export function rewriteRemoteUpper(world: CoreWorld): string {
+export function rewriteRemoteUpper(world: CoreWorld): void {
   const { origin, recordedBase } = world.stack
   const clone = world.temporaryDirectory()
   git(clone, ['clone', '-q', origin, '.'])
   git(clone, ['switch', '-q', '-c', 'rewritten', 'origin/main'])
   git(clone, ['cherry-pick', `${recordedBase}..origin/upper`], { GIT_COMMITTER_DATE: '2001-01-01T00:00:00Z' })
   git(clone, ['push', '-q', '-f', 'origin', 'rewritten:upper'])
-  return clone
 }
 
 export function rebaseUpper(stack: Stack, newBase: string): void {
