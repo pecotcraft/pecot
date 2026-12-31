@@ -9,7 +9,7 @@ import { extractClosingIssueNumbers, FORCE_PUSH_COMMAND, pickLowerPullRequest } 
 import { createIssueReference } from '@pecot/workflow-core/domain/reference-parser.js'
 import type { IssueReference } from '@pecot/workflow-core/domain/reference-parser.js'
 import type { RepositoryReference } from '@pecot/workflow-core/domain/repository-resolver.js'
-import { describeGone } from '@pecot/workflow-core/domain/restack.js'
+import { describeDeletedBase, describeGone } from '@pecot/workflow-core/domain/restack.js'
 import { PR_RESTACK_PATH } from '@pecot/workflow-core/domain/tool-hints/pr-restack.js'
 import type { RestackDecision } from '@pecot/workflow-core/domain/restack.js'
 import { FLAG_PECOT_RESTACK, formatRestackProgress, interpretRestackProgress } from '@pecot/workflow-core/domain/state.js'
@@ -47,7 +47,7 @@ import { missingDevelopBranchHint } from './check-reads.js'
 import { parseOfficial, PULL_REQUEST_READ_GET } from './official-reads.js'
 import { LISTED_PULL_REQUESTS, pullRequestReadoutsOf } from './official-reads-pr.js'
 import { primaryRemote, stopOnMalformedRecord, validatePullRequestContext } from './pr-preflight.js'
-import { readRestackDecision } from './restack-reading.js'
+import { followMergedLower, readRestackDecision } from './restack-reading.js'
 import { USAGE_EXIT_CODE } from '@pecot/workflow-core/commands-shared/usage-error.js'
 
 const CONFLICT_EXIT_CODE = 3
@@ -60,7 +60,7 @@ const ABORT_COMMAND = ['git', 'rebase', '--abort'].join(' ')
 
 const PR_RESTACK_OUTPUT = z.strictObject({
   branch: z.string().describe('Branch that is restacked'),
-  base: z.string().describe('Base branch after the restack (the branch the lower PR was merged into, when it is merged)'),
+  base: z.string().describe('Base branch after the restack. When the lower PR is merged, the branch it was merged into; when that branch is deleted from the remote, the branch the PR of the deleted branch was merged into'),
   outcome: z.enum(['up-to-date', 'restacked', 'synced', 'conflict', 'aborted']).describe('What happened'),
   pushed: z.boolean().optional().describe('Whether the branch was pushed (only when restacked)'),
   conflicts: z.array(z.string()).optional().describe('Files with conflicts (only on conflict)'),
@@ -78,7 +78,7 @@ const RestackInputSchema = z.strictObject({
   abort: z.boolean().default(false).describe('Abort a restack that stopped on conflicts and go back to the position before it'),
   project: PROJECT_INPUT,
   reads: z.object({
-    pull_requests: z.unknown().optional().describe('For a stacked branch: the result of list_pull_requests (head owner:<base branch in .pecot-base>, state all) for the branch it is stacked on'),
+    pull_requests: z.unknown().optional().describe('For a stacked branch: the result of list_pull_requests (head owner:<base branch in .pecot-base>, state all) for the branch it is stacked on. When the branch the lower PR was merged into is deleted from the remote, add the PRs of the deleted branch to the same array'),
     pull_request: z.unknown().optional().describe('The result of pull_request_read with method get for the open PR of the current branch; it decides relink'),
   }).optional().describe('Results of the official GitHub MCP reads the restack needs'),
 })
@@ -253,7 +253,13 @@ async function decideFor(out: RestackOutput, cwd: string, target: Readonly<Stack
     return stopWith(out, `${currentBranch(cwd) ?? 'the branch'} is stacked on ${branch}: read its PRs with list_pull_requests (owner ${location.owner}, repo ${location.repository}, head ${location.owner}:${branch}, state all) and pass its result as reads.pull_requests`, 'invalid-input', USAGE_EXIT_CODE)
   }
   const listed = parseOfficial(out, 'list_pull_requests', LISTED_PULL_REQUESTS, reads.pull_requests, 'reads.pull_requests')
-  const lowerPullRequest = pickLowerPullRequest(pullRequestReadoutsOf(listed).filter(pullRequest => pullRequest.headRefName === branch))
+  const pullRequests = pullRequestReadoutsOf(listed)
+  const picked = pickLowerPullRequest(pullRequests.filter(pullRequest => pullRequest.headRefName === branch))
+  const { lowerPullRequest, bases, stop } = await followMergedLower({ cwd, remote, developBranch, lowerPullRequest: picked, pullRequests, signal: out.signal })
+  if (stop !== undefined) {
+    const message = describeDeletedBase(stop, { lower: branch, bases, repository: location })
+    return stop.kind === 'unread' ? stopWith(out, message, 'invalid-input', USAGE_EXIT_CODE) : stopWith(out, message, 'pr-state')
+  }
   const read = await readRestackDecision({ cwd, remote, reading, developBranch, lowerPullRequest, signal: out.signal })
   return read.kind === 'decided' ? read.decision : stopWith(out, `cannot reach ${remote} to read the base branch ${branch}`, 'git-unresolved')
 }

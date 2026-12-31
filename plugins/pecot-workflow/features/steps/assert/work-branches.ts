@@ -129,12 +129,22 @@ export function remoteHeadResponse(branch: string, sha?: string): Record<string,
   return { [`ls-remote --exit-code origin refs/heads/${branch}`]: { ...sha === undefined ? { status: 2 } : { stdout: `${sha}\trefs/heads/${branch}\n` }, isOptional: true } }
 }
 
+// 同じプロセスのサーバには GIT_SSH が無いので、remote の代わりの ssh を clone の設定に登録する
+function connectRemote(world: World, sandbox: Readonly<Sandbox>): void {
+  run(world, 'config', 'core.sshCommand', path.join(sandbox.stubDir, 'fake-ssh'))
+  run(world, 'config', 'ssh.variant', 'simple')
+}
+
 // remote のブランチだけを削除する。手元の追跡参照は残る
 function deleteRemoteBranch(world: World, branch: string): void {
   const sandbox = SANDBOXES.get(world)
   if (sandbox === undefined) throw new Error('作業リポジトリがありません')
-  if (hasDoubles(world)) doublesOf(world).git.respond(sandbox.repositoryDirectory, remoteHeadResponse(branch))
-  else git(path.join(sandbox.root, 'remotes', 'acme', 'demo.git'), ['update-ref', '-d', `refs/heads/${branch}`], baseEnvironment(sandbox))
+  if (hasDoubles(world)) {
+    doublesOf(world).git.respond(sandbox.repositoryDirectory, remoteHeadResponse(branch))
+    return
+  }
+  connectRemote(world, sandbox)
+  git(path.join(sandbox.root, 'remotes', 'acme', 'demo.git'), ['update-ref', '-d', `refs/heads/${branch}`], baseEnvironment(sandbox))
 }
 
 function pushNewBranch(world: World, branch: string): void {
@@ -232,6 +242,8 @@ Given(/^`([\w/-]+)` の PR が、1 件も無い$/u, function (this: World, branc
 })
 
 Given(/^ブランチ `([\w/-]+)` が、remote にある$/u, function (this: World, branch: string) {
+  const sandbox = SANDBOXES.get(this)
+  if (sandbox !== undefined) connectRemote(this, sandbox)
   run(this, 'push', '-q', 'origin', `main:refs/heads/${branch}`)
 })
 
