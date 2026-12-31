@@ -25,7 +25,7 @@ const CREATE_INPUT = z.strictObject({
 
 const CREATE_OUTPUT = z.strictObject({
   pull_request: z.string().describe('The pull request whose body got the images (owner/repo/N)'),
-  attached: z.array(z.string()).describe('File names of the attached images. On failure, the images that were attached before the failure (omitted when the body cannot be read)'),
+  attached: z.array(z.string()).describe('File names of the attached images. On a failure after the images were sent, the images attached before the failure (omitted after a rate limit or when the body cannot be read). Omitted when the tool stops before sending'),
   run_url: z.string().describe('URL of the pecot-github-ops run that attached the images'),
   branch: z.string().optional().describe('Temporary branch that is still on the remote (failure only). A later run of pecot-github-ops deletes it 24 hours after its commit'),
 })

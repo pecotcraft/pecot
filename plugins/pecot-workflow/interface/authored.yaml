@@ -241,7 +241,7 @@ entries:
     mcp_output:
       fields:
         pull_request: '画像を添付した PR（`owner/repo/N`）です。'
-        attached: '添付した画像のファイル名です。画像を送信した後に失敗したときは、失敗の前に添付した画像の名前です。PR の本文を読み直せないと、省きます。'
+        attached: '添付した画像のファイル名です。画像を送信した後に失敗したときは、失敗の前に添付した画像の名前です。レート制限の後か、PR の本文を読み直せないときは、省きます。画像を送信する前に停止したときも、省きます。'
         run_url: '画像を添付した `pecot-github-ops.yml` の実行の URL です。'
         branch: '失敗の後に、リモートのリポジトリに残った一時的なブランチの名前です。残っていなければ省きます。残ったブランチは、commit から 24 時間が経過した後の `pr-attach` か `markdown-render` の実行が削除します。'
     diagnostics: default

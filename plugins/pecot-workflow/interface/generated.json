@@ -1287,7 +1287,7 @@
               "items": {
                 "type": "string"
               },
-              "description": "File names of the attached images. On failure, the images that were attached before the failure (omitted when the body cannot be read)"
+              "description": "File names of the attached images. On a failure after the images were sent, the images attached before the failure (omitted after a rate limit or when the body cannot be read). Omitted when the tool stops before sending"
             },
             "run_url": {
               "type": "string",
