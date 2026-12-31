@@ -26,6 +26,7 @@ const PROJECT = '/work/talk'
 const RED: readonly [number, number, number] = [220, 20, 20]
 const BLUE: readonly [number, number, number] = [20, 20, 220]
 export const REPLACED_IMAGE = buildPng(400, 200, BLUE)
+export const DIAGRAM_FILE = `${PROJECT}/public/flow.svg`
 const HEADINGS: readonly [string, string, string] = ['売上の概要', '売上の内訳', '今後の予定']
 const TITLE = '売上の報告'
 export const CHANGED_BODY = '来月の予定を追加した。'
@@ -320,9 +321,9 @@ export function diagramSvg(label: string): string {
 }
 
 function placeDiagram(world: AssertWorld, label: string): void {
-  const directory = path.join(projectOf(world).directory, 'public')
-  mkdirSync(directory, { recursive: true })
-  writeFileSync(path.join(directory, 'flow.svg'), diagramSvg(label))
+  const file = inWork(world, DIAGRAM_FILE)
+  mkdirSync(path.dirname(file), { recursive: true })
+  writeFileSync(file, diagramSvg(label))
 }
 
 const DIAGRAM_BODY = '<img src="/flow.svg" width="400">'

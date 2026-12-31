@@ -1,5 +1,7 @@
+/* eslint-disable security/detect-non-literal-fs-filename -- パスはリポの外の実行のディレクトリ */
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- World は可変のクラスで、step が状態を書く */
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { Then } from '@cucumber/cucumber'
@@ -11,7 +13,7 @@ import { parsePart } from '../../../cli/tests/_helpers/ooxml-parts.js'
 import { diffPptxSnapshots, snapshotPptx } from '../../../cli/tests/_helpers/pptx-snapshot.js'
 import { colorBounds, CONVERT_TIMEOUT_MS, ppmToPng, rasterize, readPpm } from '../../../cli/tests/_helpers/raster.js'
 import { readZipEntries } from '../../../cli/tests/_helpers/zip-entries.js'
-import { CHANGED_BODY, diagramSvg, REPLACED_IMAGE } from './converted-project.js'
+import { CHANGED_BODY, DIAGRAM_FILE, diagramSvg, REPLACED_IMAGE } from './converted-project.js'
 import { compareImages, screenshotSvg } from './image-comparison.js'
 import { inWork } from './in-process-server.js'
 import { callTool, structuredOf } from './tool-call.js'
@@ -228,7 +230,7 @@ Then('PPTX の 2 枚目だけに、図の画像が含まれる', async function 
   const images = slidesOf(entries).map((_slide, index) => targetOf(entries, `ppt/slides/slide${String(index + 1)}.xml`, 'image'))
   assert.deepEqual(
     images.map(image => image === undefined ? undefined : entries.get(image)?.toString('utf8')),
-    [undefined, diagramSvg('受注の登録'), undefined],
+    [undefined, readFileSync(inWork(this, DIAGRAM_FILE), 'utf8'), undefined],
   )
 })
 
