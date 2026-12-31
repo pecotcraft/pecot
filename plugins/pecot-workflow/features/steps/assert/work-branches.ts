@@ -284,7 +284,7 @@ Given(/^ブランチ `[\w/-]+` (?:の作業が、`([\w/-]+)` から開始|が、
   const sandbox = SANDBOXES.get(this)
   if (sandbox === undefined) throw new Error('作業リポジトリがありません')
   if (hasDoubles(this)) {
-    doublesOf(this).git.respond(sandbox.repositoryDirectory, remoteHeadResponse(base, RECORDED_SHA))
+    doublesOf(this).git.respond(sandbox.repositoryDirectory, { ...remoteHeadResponse(base, RECORDED_SHA), ...commitAt(`origin/${base}`, RECORDED_SHA) })
     write(this, RECORD, `${base} ${RECORDED_SHA}\n`)
     return
   }

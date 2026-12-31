@@ -279,11 +279,14 @@ async function lowerPullRequestOf(out: RestackOutput, cwd: string, target: Reado
   return lowerPullRequest
 }
 
-// 読み取りの結果の親 PR と、remote の先頭から、スタックし直す先を決める。スタック先の Issue の無い記録では、親 PR を使わない
+// 読み取りの結果の親 PR と、remote の先頭から、スタックし直す先を決める。
+// スタック先の Issue の無い記録では、親 PR を使わない。restackableRecord が remote を確認済みなので、先頭は fetch の結果から読む
 async function decideFor(out: RestackOutput, cwd: string, target: Readonly<StackedTarget>, reads: RestackInput['reads']): Promise<RestackDecision> {
   const { remote, record } = target
-  const lowerPullRequest = record.stackedOn === undefined ? undefined : await lowerPullRequestOf(out, cwd, target, reads)
-  const read = await readRestackDecision({ cwd, remote, record, lowerPullRequest, signal: out.signal })
+  const isWithoutIssue = record.stackedOn === undefined
+  const lowerPullRequest = isWithoutIssue ? undefined : await lowerPullRequestOf(out, cwd, target, reads)
+  const lowerHead = isWithoutIssue ? resolveCommit(cwd, `${remote}/${record.branch}`) : undefined
+  const read = await readRestackDecision({ cwd, remote, record, lowerPullRequest, lowerHead, signal: out.signal })
   return read.kind === 'decided' ? read.decision : stopOnUnreachable(out, remote, record.branch)
 }
 

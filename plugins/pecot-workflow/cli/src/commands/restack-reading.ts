@@ -4,6 +4,7 @@ import { decideRestack, followDeletedBase } from '@pecot/workflow-core/domain/re
 import type { DeletedBaseStop, RestackDecision } from '@pecot/workflow-core/domain/restack.js'
 import type { BaseRecord } from '@pecot/workflow-core/domain/state.js'
 import { isAncestor, remoteBranchHead, resolveCommit } from '@pecot/workflow-core/infra/git.js'
+import type { RemoteHead } from '@pecot/workflow-core/infra/git.js'
 
 export interface RestackTarget {
   readonly cwd: string
@@ -19,6 +20,10 @@ export interface RestackTarget {
   親ブランチを head に持つ PR（pickLowerPullRequest で選んだもの）。無いか、記録にスタック先の Issue が無ければ undefined
   */
   readonly lowerPullRequest: PullRequestReadout | undefined
+  /**
+  記録のブランチの、読み取り済みの先頭。undefined なら remote に尋ねる
+  */
+  readonly lowerHead?: string | undefined
   /**
   MCP の要求の取り消し。ls-remote に渡す
   */
@@ -83,7 +88,7 @@ remote の先頭を尋ねて、スタックし直す先を決める。remote に
 export async function readRestackDecision(target: Readonly<RestackTarget>): Promise<RestackReading> {
   const { record, remote, lowerPullRequest } = target
   if (remote === undefined) return { kind: 'remote-unreachable' }
-  const lowerHead = await remoteBranchHead(target.cwd, remote, record.branch, target.signal)
+  const lowerHead: RemoteHead = target.lowerHead === undefined ? await remoteBranchHead(target.cwd, remote, record.branch, target.signal) : { isReachable: true, sha: target.lowerHead }
   if (!lowerHead.isReachable) return { kind: 'remote-unreachable' }
   const decision = decideRestack({ record, lowerPullRequest, lowerHead: lowerHead.sha })
   return { kind: 'decided', decision: withRebased(target.cwd, remote, record, decision, lowerHead.sha) }
