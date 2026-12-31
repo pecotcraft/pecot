@@ -78,11 +78,11 @@ Feature: github ops
   Rule: github-ops の pr-attach は、再実行されると、PR の本文に参照がある画像だけを添付する
 
     @system
-    Scenario: before.png を添付した後に停止した job を再実行すると、残りの after.png だけを添付する
+    Scenario: after.png を添付した後に停止した job を再実行すると、残りの before.png だけを添付する
       Given 利用者のリポに、GitHub の操作のワークフローがある
       And PR の本文に、before.png と after.png の参照がある
       And そのリポに、before.png と after.png を含む一時ブランチがある
-      And GitHub が、before.png の添付の後に、after.png の添付を「API rate limit exceeded」のエラーで拒否した
+      And GitHub が、after.png の添付の後に、before.png の添付を「API rate limit exceeded」のエラーで拒否した
       When 利用者が、停止した job を再実行する
       Then before.png と after.png が、PR の本文に 1 回ずつ表示される
       And 一時ブランチは、リポから削除される

@@ -57,8 +57,8 @@ Given('PR の本文に、screen.png の参照が無い', function (this: World) 
   stateOf(this).attachments.body = '変更の説明です。'
 })
 
-Given('GitHub が、before.png の添付の後に、after.png の添付を「{}」のエラーで拒否した', function (this: World, message: string) {
-  rejectAttachment(this, 'after.png', message)
+Given('GitHub が、after.png の添付の後に、before.png の添付を「{}」のエラーで拒否した', function (this: World, message: string) {
+  rejectAttachment(this, 'before.png', message)
 })
 
 Given('GitHub が、screen.png の添付を「{}」のエラーで拒否した', function (this: World, message: string) {

@@ -1,6 +1,7 @@
 /* eslint-disable unicorn/no-null -- サーバのテストダブルの応答に JSON の null を使う */
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- エラーの応答は、応答した時刻を書き換える */
 // シナリオのリポ（acme/demo）とボードの状態を、GitHub サーバのテストダブルの応答にする。
+import { compareCodePoints } from '@pecot/workflow-core/domain/code-points.js'
 import type { ResponseRule } from '../../../workflow-core/tests/_helpers/fake-github/server.js'
 import { prerequisitesRule } from '../../../workflow-core/tests/_helpers/prerequisites.js'
 import type { IssueSpec } from '../../../workflow-core/tests/_helpers/prerequisites.js'
@@ -200,10 +201,10 @@ export function boardForNewFields(names: readonly string[], options: readonly st
 }
 
 /**
-names の画像を含む一時ブランチへの、pr-attach の応答
+names の画像を含む一時ブランチへの、pr-attach の応答。画像は、git の tree と同じ名前の順に並べる
 */
 export function imageBranch(names: readonly string[] = ['shot.png']): readonly ResponseRule[] {
-  const files = names.map((name, index) => file(name, `b${String(index + 1)}`))
+  const files = names.toSorted(compareCodePoints).map((name, index) => file(name, `b${String(index + 1)}`))
   return [...opsBranches([[ATTACH_BRANCH, HEAD_SHA]], []), treeOf(HEAD_SHA, files), ...files.map((_file, index) => blob(`b${String(index + 1)}`, 'PNG')), deleted(ATTACH_BRANCH)]
 }
 
