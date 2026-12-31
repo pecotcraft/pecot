@@ -111,6 +111,7 @@ export async function invokeTool(world: AssertWorld, name: string, input: Readon
 */
 export async function invokeToolWithProgress(world: AssertWorld, name: string, input: Readonly<Record<string, unknown>>): Promise<void> {
   const received: string[] = []
+  filesBefore.set(world, workFiles(world))
   recordResult(world, name, await callTool(world, name, input, ({ message = '' }) => {
     received.push(message)
   }))
