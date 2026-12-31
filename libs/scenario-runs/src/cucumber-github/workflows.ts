@@ -978,6 +978,54 @@ export async function createStackPulls(world: AssertWorld): Promise<void> {
   remember(world, 'pr', await createPull(world, 'スタックの子', child, parent, 'シナリオのテストのスタックの子です。', true))
 }
 
+// 前の job の成功の後に、次の job を実行する CI
+function ciWorkflow(jobs: readonly string[]): string {
+  const lines = jobs.flatMap((job, index) => {
+    const previous = index === 0 ? undefined : jobs.at(index - 1)
+    return [`  ${job}:`, ...previous === undefined ? [] : [`    needs: ${previous}`], '    runs-on: ubuntu-latest', '    steps:', '      - run: sleep 20']
+  })
+  return ['name: cuj-ci', 'on: pull_request', 'permissions: {}', 'jobs:', ...lines, ''].join('\n')
+}
+
+/**
+GitHub Actions が jobs を順番に実行する、下書きの PR を作成し、最初のチェックの作成を待つ
+*/
+export async function createWorkflowPull(world: AssertWorld, jobs: readonly string[]): Promise<void> {
+  const { repo, branchPrefix } = sandboxOf(world)
+  const branch = `${branchPrefix}/ci`
+  const boardSync = `${WORKFLOW_DIRECTORY}/pecot-board-sync.yml`
+  const sha = currentBlob(repo, boardSync)
+  await branchWithFile(world, { branch, from: 'main', file: `${WORKFLOW_DIRECTORY}/cuj-ci.yml`, content: ciWorkflow(jobs) })
+  // ほかの Scenario の同期が、この PR の同期を取り消すと CI の失敗になるので、PR では同期を実行しない
+  if (sha !== undefined) putWorkflowFile(repo, { file: boardSync, content: undefined, message: 'cuj: PR でボードの同期を実行しない', branch, sha })
+  remember(world, 'pr', await createPull(world, 'CI を実行する', branch, 'main', 'シナリオのテストの、CI を実行する PR です。', true))
+  const deadline = Date.now() + 4 * MINUTE
+  while (pullJobs(world).every(job => job.name !== jobs[0])) {
+    if (Date.now() > deadline) throw new Error('PR の CI の実行が、4 分のうちに作成されません')
+    await sleep(2000)
+  }
+}
+
+interface PullJob {
+  readonly name: string
+  readonly conclusion: string
+}
+
+function pullJobs(world: AssertWorld): readonly PullJob[] {
+  const { repo } = sandboxOf(world)
+  const head = gh(['api', `repos/${repo}/pulls/${String(numberOf(world, 'pr'))}`, '--jq', '.head.sha']).trim()
+  const checks = ghJson(['api', `repos/${repo}/commits/${head}/check-runs?per_page=100`])
+  return arrayIn(checks, 'check_runs').filter(check => isRecord(check)).map(check => ({ name: textOf(check['name']), conclusion: textOf(check['conclusion'] ?? '') }))
+}
+
+/**
+PR の CI のチェックのうち、成功していないか、まだ作成されていないものの名前
+*/
+export function unfinishedJobs(world: AssertWorld, jobs: readonly string[]): readonly string[] {
+  const found = pullJobs(world)
+  return jobs.filter(name => found.find(job => job.name === name)?.conclusion !== 'success')
+}
+
 const IMAGE = 'cuj-shot.png'
 
 async function createImagePull(world: AssertWorld): Promise<void> {
