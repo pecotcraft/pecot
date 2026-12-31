@@ -8,12 +8,12 @@ import path from 'node:path'
 import { Given, Then } from '@cucumber/cucumber'
 
 import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
-import type { Annotation } from '../../../cli/src/domain/evidence-xlsx/spec-schema.js'
+import type { Annotation, EvidenceItem } from '../../../cli/src/domain/evidence-xlsx/spec-schema.js'
 import { SofficePdfConverter } from '../../../cli/src/infra/pptx-ooxml/soffice.js'
 import type { PixelRegion, PpmImage } from '../../../cli/tests/_helpers/raster.js'
 import { colorBounds, CONVERT_TIMEOUT_MS, ppmToPng, rasterize, readPpm, RENDER_DPI } from '../../../cli/tests/_helpers/raster.js'
 import type { Rgb, Shot } from './evidence-workbook.js'
-import { CREATED_DATE, EXTRA_HEADERS, placeShot, placeSpec, SHOTS, TITLE, useBuiltServer, workbookPath } from './evidence-workbook.js'
+import { CREATED_DATE, EXTRA_HEADERS, LOGIN_CAPTION, placeShot, placeSpec, SHOTS, specOf, TITLE, useBuiltServer, workbookPath } from './evidence-workbook.js'
 import { resultOf } from './tool-call.js'
 
 export interface RenderedPdf {
@@ -71,22 +71,22 @@ function inOrderOfAppearance(text: string, words: readonly string[]): readonly s
     .map(({ word }) => word)
 }
 
-const CAPTIONS = ['03-logout', 'ログイン画面を表示', '02-submit']
+const CAPTIONS = ['03-logout', LOGIN_CAPTION, '02-submit']
 
-Given('仕様 JSON に、追加のヘッダー 2 件と、見出しのある 3 枚の画像が記述されている', function (this: AssertWorld) {
+Given('エビデンスに、追加のヘッダー 2 件と、見出しのある 3 枚の画像が指定されている', function (this: AssertWorld) {
   const items = SHOTS.map((shot, index) => ({ imagePath: placeShot(this, shot), caption: CAPTIONS.at(index) ?? '' }))
   placeSpec(this, { title: TITLE, createdDate: CREATED_DATE, extraHeaders: EXTRA_HEADERS, items })
   useBuiltServer(this)
 })
 
-Then('その xlsx を LibreOffice で PDF に変換すると、タイトル、ヘッダーの項目名、3 件の見出しが、記述した順に表示される', async function (this: AssertWorld) {
+Then('xlsx を開くと、タイトル・ヘッダーの項目名・3 件の見出しが、指定した順に表示される', async function (this: AssertWorld) {
   const { pdfPath } = await renderedOf(this)
   const words = [TITLE, '作成日', ...EXTRA_HEADERS.map(header => header.label), ...CAPTIONS.map((caption, index) => `No.${String(index + 1)} ${caption}`)]
   const text = pdfText(pdfPath)
   assert.deepEqual(inOrderOfAppearance(text, words), words, text)
 })
 
-Then('同じ PDF に、ヘッダーの値が、記述した順に表示される', async function (this: AssertWorld) {
+Then('ヘッダーの値が、指定した順に表示される', async function (this: AssertWorld) {
   const { pdfPath } = await renderedOf(this)
   const values = [CREATED_DATE, ...EXTRA_HEADERS.map(header => header.value)]
   const text = pdfText(pdfPath)
@@ -117,12 +117,13 @@ const FRAMED: readonly DrawnColor[] = [
 ]
 const ANNOTATION_LINE: DrawnColor = { label: '吹き出しと赤枠の線', rgb: [0xFF, 0x00, 0x00], tolerance: 0 }
 
+// 全角で 60 字以上あり、帯の 1 行に収まらない見出し
 const LONG_CAPTION
   = 'ログイン画面から管理者権限で認証を実施しダッシュボードの初期表示と通知バッジの件数が想定どおりであることを目視で確認した結果を記録する'
 
 const FULL_WIDTH_SHOT: Shot = { name: '01-login.png', width: 1920, height: 1080, rgb: [200, 40, 40] }
 const SIZED_SHOTS: readonly (Shot & { readonly caption: string })[] = [
-  { ...FULL_WIDTH_SHOT, caption: LONG_CAPTION },
+  { ...FULL_WIDTH_SHOT, caption: 'ログイン画面' },
   { name: '02-wide.png', width: 3840, height: 200, rgb: [40, 80, 200], caption: '横長のヘッダー領域' },
   { name: '03-small.png', width: 200, height: 150, rgb: [40, 160, 80], caption: '極小のダイアログ' },
   { name: '04-tall.png', width: 400, height: 3000, rgb: [230, 230, 230], caption: '縦長の一覧' },
@@ -174,21 +175,26 @@ function widestExtent(pages: readonly PpmImage[], color: DrawnColor): Extent {
   return widest
 }
 
-Given('仕様 JSON に、1920×1080・3840×200・200×150・400×3000 の 4 枚の画像と、追加のヘッダー 2 件が記述されている', function (this: AssertWorld) {
-  const items = SIZED_SHOTS.map((shot, index) => ({
-    imagePath: placeShot(this, shot),
-    caption: shot.caption,
-    annotations: index === 0 ? FIRST_ANNOTATIONS : [],
-  }))
+Given('エビデンスに、追加のヘッダー 2 件と、全画面・横長・小型・縦長の 4 枚の画像が指定されている', function (this: AssertWorld) {
+  const items = SIZED_SHOTS.map(shot => ({ imagePath: placeShot(this, shot), caption: shot.caption, annotations: [] }))
   placeSpec(this, { title: TITLE, createdDate: CREATED_DATE, extraHeaders: EXTRA_HEADERS, items })
   useBuiltServer(this)
 })
 
-Given('1 件目の見出しは全角で 60 字以上あり、1 件目の画像には吹き出しと赤枠の注記がある', function () {
-  assert.ok(LONG_CAPTION.length >= 60, `見出しは ${String(LONG_CAPTION.length)} 字です`)
+function updateFirstItem(world: AssertWorld, change: Partial<EvidenceItem>): void {
+  const spec = specOf(world)
+  placeSpec(world, { ...spec, items: spec.items.map((item, index) => (index === 0 ? { ...item, ...change } : item)) })
+}
+
+Given('1 件目の画像に、長い見出しが指定されている', function (this: AssertWorld) {
+  updateFirstItem(this, { caption: LONG_CAPTION })
 })
 
-Then('その xlsx を LibreOffice で PDF に変換すると、帯、ヘッダーの表、4 枚の画像とその枠、吹き出しと赤枠の線が表示される', async function (this: AssertWorld) {
+Given('1 件目の画像に、吹き出しと赤枠の注記が指定されている', function (this: AssertWorld) {
+  updateFirstItem(this, { annotations: FIRST_ANNOTATIONS })
+})
+
+Then('xlsx を開くと、帯・ヘッダーの表・4 枚の画像とその枠・注記の線が表示される', async function (this: AssertWorld) {
   const { pages } = await renderedOf(this)
   const missing = [...BANDS, ...FRAMED, ANNOTATION_LINE, ...SIZED_SHOTS.map(shot => shotColor(shot))]
     .map(({ label, rgb, tolerance }) => ({ label, pixels: pages.reduce((sum, page) => sum + colorBounds(page, rgb, tolerance).pixels, 0) }))
@@ -196,7 +202,7 @@ Then('その xlsx を LibreOffice で PDF に変換すると、帯、ヘッダ�
   assert.deepEqual(missing, [])
 })
 
-Then('帯、ヘッダーの表、画像の枠が、用紙の左右の余白の内側に収まる', async function (this: AssertWorld) {
+Then('帯・ヘッダーの表・画像の枠が、用紙の左右の余白の内側に収まる', async function (this: AssertWorld) {
   const { pages } = await renderedOf(this)
   const margin = PAGE_MARGIN_INCH * RENDER_DPI
   const outside = pages.flatMap((page, index) => [...BANDS, ...FRAMED]
@@ -205,14 +211,20 @@ Then('帯、ヘッダーの表、画像の枠が、用紙の左右の余白の�
   assert.deepEqual(outside, [])
 })
 
-Then('帯は、途中で途切れず、1920×1080 の画像の表示の幅以上になる', async function (this: AssertWorld) {
+async function bandExtents(world: AssertWorld): Promise<readonly (Extent & { readonly label: string })[]> {
+  const { pages } = await renderedOf(world)
+  return BANDS.map(band => ({ label: band.label, ...widestExtent(pages, band) }))
+}
+
+Then('帯が、途中で途切れない', async function (this: AssertWorld) {
+  const bands = await bandExtents(this)
+  assert.deepEqual(bands.filter(({ width, longestRun }) => width === 0 || longestRun !== width), [])
+})
+
+Then('帯の幅が、全画面の画像の表示の幅以上になる', async function (this: AssertWorld) {
   const { pages } = await renderedOf(this)
   const image = widestExtent(pages, shotColor(FULL_WIDTH_SHOT))
   assert.ok(image.longestRun > 0, `${FULL_WIDTH_SHOT.name} が表示されていません`)
-  const bands = BANDS.map(band => ({ label: band.label, ...widestExtent(pages, band) }))
-  assert.deepEqual(
-    bands.map(({ label, width, longestRun }) => ({ label, unbroken: longestRun === width, coversImage: width >= image.longestRun })),
-    BANDS.map(({ label }) => ({ label, unbroken: true, coversImage: true })),
-    JSON.stringify({ image, bands }),
-  )
+  const bands = await bandExtents(this)
+  assert.deepEqual(bands.filter(({ width }) => width < image.longestRun), [], JSON.stringify(image))
 })

@@ -4,7 +4,8 @@ import { Given, Then, When } from '@cucumber/cucumber'
 import { z } from 'zod'
 
 import { copyInterface, copyProject, copySkill, copyTargets, featureText, trackAll } from './fixture.js'
-import { literal, REPO_ROOT, runDocumentString, temporaryDirectory, writeText } from './world.js'
+import type { RuleSpec } from './fixture.js'
+import { literal, runInterfaceSpec, temporaryDirectory, writeText } from './world.js'
 import type { RequirementsWorld } from './world.js'
 
 // project のディレクトリと、その .feature の Feature の名前
@@ -39,23 +40,31 @@ function stderr(world: RequirementsWorld): string {
   return command.stderr
 }
 
-Given(literal('一時のリポに、`plugins/pecot-workflow`・`libs/actions`・`libs/text-rules`・`.githooks` の 4 つの project がある'), function (this: RequirementsWorld) {
+Given(literal('リポジトリに、pecot-workflow・pecot-actions・text-rules・githooks の 4 つの project がある'), function (this: RequirementsWorld) {
   this.directory = temporaryDirectory()
   copyTargets(this.directory)
   for (const { directory } of PROJECTS) copyProject(this.directory, directory)
 })
 
-Given(literal('各 project の `features/` に、識別子のある Rule と、識別子の無い Rule がある'), function (this: RequirementsWorld) {
-  for (const [index, { directory, feature }] of PROJECTS.entries()) {
-    writeText(this.directory, `${directory}/features/a.feature`, featureText(feature, [
-      { tag: `@req-a-00${String(index + 1)}`, rule: `${feature} の Rule` },
-      { rule: '識別子の無い Rule' },
-    ]))
-  }
-  if (this.fakeBin === '') trackAll(this.directory)
+// 各 project の .feature を、rules の Rule で作成する
+function writeFeatures(world: RequirementsWorld, rules: (feature: string, index: number) => readonly RuleSpec[]): void {
+  for (const [index, { directory, feature }] of PROJECTS.entries()) writeText(world.directory, `${directory}/features/a.feature`, featureText(feature, rules(feature, index)))
+  if (world.fakeBin === '') trackAll(world.directory)
+}
+
+function identified(feature: string, index: number): RuleSpec {
+  return { tag: `@req-a-00${String(index + 1)}`, rule: `${feature} の Rule` }
+}
+
+Given(literal('どの project にも、識別子のある Rule がある'), function (this: RequirementsWorld) {
+  writeFeatures(this, (feature, index) => [identified(feature, index)])
 })
 
-Given(literal('一時のリポの plugins/ の 2 つの Rule に、同じ `@req-a-003` がある'), function (this: RequirementsWorld) {
+Given(literal('どの project にも、識別子の無い Rule がある'), function (this: RequirementsWorld) {
+  writeFeatures(this, (feature, index) => [identified(feature, index), { rule: '識別子の無い Rule' }])
+})
+
+Given(literal('pecot-workflow の Rule と pecot-visual の Rule に、同じ識別子がある'), function (this: RequirementsWorld) {
   this.directory = temporaryDirectory()
   copyTargets(this.directory)
   const first = 'plugins/pecot-workflow/features/a.feature'
@@ -67,25 +76,31 @@ Given(literal('一時のリポの plugins/ の 2 つの Rule に、同じ `@req-
   if (this.fakeBin === '') trackAll(this.directory)
 })
 
-Given(literal('一時のリポに、`issue_check` という MCP のツールとスキルがある。Feature が `issue_check` の Rule に `@req-a-001` がある'), function (this: RequirementsWorld) {
+Given(literal('pecot-workflow に、名前が `issue_check` の MCP のツールがある'), function (this: RequirementsWorld) {
   this.directory = temporaryDirectory()
   copyTargets(this.directory)
   copyInterface(this.directory, 'pecot-workflow', ['issue_check'])
+})
+
+Given(literal('pecot-workflow に、名前が `issue_check` のスキルがある'), function (this: RequirementsWorld) {
   copySkill(this.directory, 'pecot-workflow', 'issue_check')
+})
+
+Given(literal('名前が `issue_check` の Feature に、識別子のある Rule がある'), function (this: RequirementsWorld) {
   writeText(this.directory, 'plugins/pecot-workflow/features/a.feature', featureText('issue_check', [{ tag: '@req-a-001', rule: 'Issue を確かめる' }]))
   if (this.fakeBin === '') trackAll(this.directory)
 })
 
-When(literal('開発者が `interface-spec requirements --root <一時のリポ>` を実行する'), function (this: RequirementsWorld, documentString: string) {
-  this.command = runDocumentString(documentString, { FIXTURE: this.directory }, REPO_ROOT, this.fakeBin)
+When(literal('開発者が、要件の一覧を取得する'), function (this: RequirementsWorld) {
+  runInterfaceSpec(this, 'requirements')
 })
 
-Then(literal('4 つの project の識別子のある Rule だけが、JSON の配列で出力される'), function (this: RequirementsWorld) {
+Then(literal('要件の一覧に、4 つの project の識別子のある Rule だけが表示される'), function (this: RequirementsWorld) {
   const found = parsed(this).map(({ id, file }) => ({ id, file }))
   assert.deepEqual(found, PROJECTS.map(({ directory }, index) => ({ id: `req-a-00${String(index + 1)}`, file: `${directory}/features/a.feature` })))
 })
 
-Then(literal('各要件に、識別子・Rule の文・Feature の名前・場所（ファイルと Rule の行）がある'), function (this: RequirementsWorld) {
+Then(literal('どの要件にも、識別子・Rule の文・Feature の名前・Rule の場所が表示される'), function (this: RequirementsWorld) {
   const found = parsed(this).map(({ id, rule, feature, file, line }) => ({ id, rule, feature, file, line }))
   assert.deepEqual(found, PROJECTS.map(({ directory, feature }, index) => ({
     id: `req-a-00${String(index + 1)}`,
@@ -96,13 +111,13 @@ Then(literal('各要件に、識別子・Rule の文・Feature の名前・場�
   })))
 })
 
-Then(literal('2 つの Rule の場所を示すエラーを出力する'), function (this: RequirementsWorld) {
+Then(literal('識別子の重複が、2 つの Rule の場所とともに報告される'), function (this: RequirementsWorld) {
   const text = stderr(this)
   const reported = this.tagLocations.filter(location => text.includes(location))
   assert.deepEqual(reported, this.tagLocations, `標準エラーに 2 つの場所が無い: ${text}`)
 })
 
-Then(literal('`issue_check` と 2 つの主題を示すエラーを出力する'), function (this: RequirementsWorld) {
+Then(literal('`issue_check` が MCP のツールとスキルの両方の名前であることが報告される'), function (this: RequirementsWorld) {
   const text = stderr(this)
   const line = text.split('\n').find(item => item.includes('issue_check'))
   assert.ok(line !== undefined && line.includes('MCP tool') && line.includes('skill'), `名前と 2 つの主題を示す行が無い: ${text}`)

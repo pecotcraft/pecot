@@ -7,7 +7,7 @@ Feature: slide_dev
 
     @system
     Scenario: Slidev のプロジェクトを指定すると、スライドを表示するプレビューの URL を返す
-      Given Slidev のプロジェクトがある
+      Given プレビューの対象の Slidev のプロジェクトがある
       And プレビューが起動していない
       When エージェントが、ポート 4000 を指定してプレビューを起動する
       Then プレビューが起動する
@@ -19,7 +19,7 @@ Feature: slide_dev
 
     @component-integration
     Scenario: ポートを指定しないと、使用中の 3030 を除いて、3031 で起動する
-      Given Slidev のプロジェクトがある
+      Given プレビューの対象の Slidev のプロジェクトがある
       And ほかのプロセスが、ポート 3030 を使用している
       When エージェントが、ポートを指定せずにプレビューを起動する
       Then プレビューのポートとして、3031 が返る
@@ -27,7 +27,7 @@ Feature: slide_dev
 
     @component-integration
     Scenario: 使用中のポートを指定すると、ほかのポートで起動せずにエラーを返す
-      Given Slidev のプロジェクトがある
+      Given プレビューの対象の Slidev のプロジェクトがある
       And ほかのプロセスが、ポート 5000 を使用している
       When エージェントが、ポート 5000 を指定してプレビューを起動する
       Then ポートが使用中であることを伝えるエラーになる
@@ -80,7 +80,7 @@ Feature: slide_dev
 
     @component-integration
     Scenario: プレビューが起動していない Slidev のプロジェクトのプレビューを停止しても、エラーにしない
-      Given Slidev のプロジェクトがある
+      Given プレビューの対象の Slidev のプロジェクトがある
       And プレビューが起動していない
       When エージェントが、プレビューを停止する
       Then 停止するプレビューの無いことが、エラーではない結果で返る
@@ -189,5 +189,5 @@ Feature: slide_dev
       Given Slidev のプロジェクトのプレビューが起動している
       And 起動した PC のブラウザが、localhost で 1 枚目のスライドを開いている
       And スマートフォンのブラウザが、起動した PC の IP アドレスで発表者用の画面を開いている
-      When 利用者が、スマートフォンの画面で 1 枚目のスライドに線を描く
+      When 利用者がスマートフォンの画面で、スライドに線を描く
       Then 起動した PC のブラウザの 1 枚目のスライドに、線が表示されない

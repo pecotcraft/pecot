@@ -62,7 +62,7 @@ Given(/^利用者の環境の Node\.js が、(\d+) 系の最小バージョン�
   recordLaunch(this, { version: versionBefore(major), exitCode: undefined, stderr: '' })
 })
 
-When('Claude Code が、次のコマンドで pecot-visual の MCP サーバを起動する', function (this: AssertWorld, _command: string) {
+When('Claude Code が、MCP サーバを起動する', function (this: AssertWorld) {
   const launch = launchOf(this)
   const child = spawnSync(process.execPath, ['--import', TSX_REGISTER, '--input-type=module', '-e', LAUNCH_SCRIPT, MAIN, launch.version], {
     encoding: 'utf8',
@@ -73,7 +73,7 @@ When('Claude Code が、次のコマンドで pecot-visual の MCP サーバを�
   launch.stderr = child.stderr
 })
 
-Then('MCP サーバが終了コード 1 で終了する', function (this: AssertWorld) {
+Then('MCP サーバが、起動せずに終了する', function (this: AssertWorld) {
   const launch = launchOf(this)
   assert.equal(launch.exitCode, 1, launch.stderr)
 })

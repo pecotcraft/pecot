@@ -4,58 +4,42 @@ Feature: ドキュメントサイト
   Rule: 利用者は、ドキュメントサイトで、MCP のツール・action・pecot-actions のワークフローの使い方を、それぞれのページで確認できる
 
     @component-integration
-    Scenario: 4 つのワークフローのページを作成する
-      Given 一時のリポの `actions/workflows/` に、`pecot-board-sync.yml` と `pecot-github-ops.yml` がある
-      And 同じディレクトリに、`pecot-handoff.yml` と `pecot-review.yml` がある
-      When 開発者が定義書のサイトを作成する
-        """
-        sh -c "pnpm exec tsx libs/docs-site/src/cli.ts requirements --root $FIXTURE > $REQUIREMENTS && uv run --locked --project libs/docs-site/docs sphinx-build -W -b html $SOURCE $OUTPUT"
-        """
-      Then 題が `pecot-board-sync`・`pecot-github-ops`・`pecot-handoff`・`pecot-review` の 4 つのページがある
-      And 各ページに、`pecot-review.yml` のようなワークフローのファイル名が表示される
-      And pecot-actions の「ワークフロー」のページに、4 つのページへのリンクがある
+    Scenario: pecot-actions に 4 つのワークフローがあると、ワークフローごとのページを作成する
+      Given pecot-actions に、ワークフロー `pecot-board-sync`・`pecot-github-ops`・`pecot-handoff`・`pecot-review` がある
+      When 開発者が、ドキュメントサイトを作成する
+      Then 題が `pecot-board-sync`・`pecot-github-ops`・`pecot-handoff`・`pecot-review` の 4 つのページが作成される
+      And どのワークフローのページにも、`pecot-review.yml` のような、そのワークフローのファイル名が表示される
+      And pecot-actions の「ワークフロー」のページに、4 つのページへのリンクが表示される
 
     @system-integration
-    Scenario: MCP のツールのページに、使用例・引数・出力・エラーを、この順に表示する
-      Given 開発版として作成したドキュメントサイトがある
-      And 定義書の MCP のツール `issue_check` に、使用例・引数・出力・エラーがある
+    Scenario: MCP のツール `issue_check` のページを開くと、使用例・引数・出力・エラーを、この順に表示する
+      Given 開発版のドキュメントサイトがある
+      And インタフェース定義書の `issue_check` の項目に、使用例・引数・出力・エラーがある
       When 利用者が、MCP のツール `issue_check` のページを開く
-        """
-        _generated/pecot-workflow/issue_check.html
-        """
-      Then ページの見出しに、「使用例」「引数」「出力」「エラー」が、この順にある
-      And 「引数」の節に、定義書の `issue_check` のすべての引数の名前がある
+      Then 「使用例」「引数」「出力」「エラー」の見出しが、この順に表示される
+      And 「引数」の見出しの下に、`issue_check` のすべての引数の名前が表示される
 
     @system-integration
-    Scenario: action のページに、使用例・入力・出力・エラーを、この順に表示する
-      Given 開発版として作成したドキュメントサイトがある
-      And 定義書の action `board sync` に、使用例・入力・出力・エラーがある
+    Scenario: action `board sync` のページを開くと、使用例・入力・出力・エラーを、この順に表示する
+      Given 開発版のドキュメントサイトがある
+      And インタフェース定義書の `board sync` の項目に、使用例・入力・出力・エラーがある
       When 利用者が、action `board sync` のページを開く
-        """
-        _generated/pecot-actions/board-sync.html
-        """
-      Then ページの見出しに、「使用例」「入力」「出力」「エラー」が、この順にある
+      Then 「使用例」「入力」「出力」「エラー」の見出しが、この順に表示される
 
     @system-integration
-    Scenario: MCP のツールのページの右側に、ツールの ID と、製品の名前と、インタフェースの種類を表示する
-      Given 開発版として作成したドキュメントサイトがある
-      When 利用者が、幅 1440 px の画面で、MCP のツール `issue_check` のページを開く
-        """
-        _generated/pecot-workflow/issue_check.html
-        """
-      Then ページの右側に、ID `PW-ISSUE-CHECK` と、Group `pecot-workflow` と、Interface `MCP` を表示する
+    Scenario: MCP のツール `issue_check` のページを開くと、右側に、ツールの ID・製品の名前・インタフェースの種類を表示する
+      Given 開発版のドキュメントサイトがある
+      When 利用者が、パソコンの幅の画面で、MCP のツール `issue_check` のページを開く
+      Then ページの右側に、「ID」「Group」「Interface」の 3 つの項目だけが表示される
+      And ページの右側の「ID」に、`PW-ISSUE-CHECK` が表示される
+      And ページの右側の「Group」に、`pecot-workflow` が表示される
+      And ページの右側の「Interface」に、`MCP` が表示される
 
     @system-integration
-    Scenario: 製品ごとのツールの一覧のページから、定義書のすべてのツールと action のページへ移動できる
-      Given 開発版として作成したドキュメントサイトがある
+    Scenario: 製品ごとのツールの一覧のページを開くと、定義書にあるすべてのツールと action のページへのリンクを表示する
+      Given 開発版のドキュメントサイトがある
       When 利用者が、製品ごとのツールの一覧のページを開く
-        """
-        reference/tools/pecot-actions-tools.html
-        reference/tools/pecot-tools-tools.html
-        reference/tools/pecot-visual-tools.html
-        reference/tools/pecot-workflow-tools.html
-        """
-      Then どの一覧にも、その製品の定義書のすべてのツールと action へのリンクがある
+      Then どの一覧にも、その製品の定義書にあるすべてのツールと action へのリンクが表示される
       And どのリンクの先にも、ページがある
 
   @req-site-002
@@ -66,93 +50,90 @@ Feature: ドキュメントサイト
     ワークフローの名前は、`actions/workflows/<名前>.yml` のファイル名から `.yml` を除いた名前にする。
 
     @component-integration
-    Scenario: ファイル名を含む識別子の要件を、そのツールのページの表に、`REQ-` と番号だけの ID で表示する
-      Given 一時のリポの `a.feature` の Feature が `aws_s3_ls` で、その Rule に `@req-a-001` がある
-      When 開発者が、テストレポートを公開している側のサイトとして定義書のサイトを作成する
-        """
-        sh -c "pnpm exec tsx libs/docs-site/src/cli.ts requirements --root $FIXTURE > $REQUIREMENTS && PECOT_SITE_SIDE=dev uv run --locked --project libs/docs-site/docs sphinx-build -W -b html $SOURCE $OUTPUT"
-        """
-      Then aws_s3_ls のページの「機能要件」の表に、`test-report/index.html?tags=%40req-a-001` へのリンクの `REQ-001` と、Rule の文の行がある
-      And その表の列は、「ID」と「要件」だけになっている
-      And その表の前に、「ID のリンクから、テストの結果を確認できます。」と表示する
-      And その表に、定義書の振る舞いの項目の行は無い
+    Scenario: 名前が `aws_s3_ls` の Feature に要件 `REQ-001` があると、MCP のツール `aws_s3_ls` のページの「機能要件」に `REQ-001` を表示する
+      Given 名前が `aws_s3_ls` の Feature に、要件 `REQ-001` がある
+      And インタフェース定義書に、`aws_s3_ls` の振る舞いの項目がある
+      And その要件を掲載した、開発版のドキュメントサイトがある
+      When 利用者が、MCP のツール `aws_s3_ls` のページを開く
+      Then 「機能要件」の表に、`REQ-001` と Rule の文が表示される
+      And `REQ-001` が、その要件のテストの結果へのリンクになっている
+      And 「機能要件」の表の列が、「ID」と「要件」だけになっている
+      And 「機能要件」の表の前に、「ID のリンクから、テストの結果を確認できます。」が表示される
+      And 「機能要件」の表に、定義書の振る舞いの項目が表示されない
 
     @component-integration
-    Scenario: Feature の名前が Action なら、その Action のページの表に要件の行が出る
-      Given 一時のリポの `.feature` の Feature が `github ops` で、その Rule に `@req-a-001` がある
-      When 開発者が、テストレポートを公開している側のサイトとして定義書のサイトを作成する
-        """
-        sh -c "pnpm exec tsx libs/docs-site/src/cli.ts requirements --root $FIXTURE > $REQUIREMENTS && PECOT_SITE_SIDE=dev uv run --locked --project libs/docs-site/docs sphinx-build -W -b html $SOURCE $OUTPUT"
-        """
-      Then github ops の Action のページの「機能要件」の表に、テストレポートへのリンクの `REQ-001` と、Rule の文の行がある
+    Scenario: 名前が `github ops` の Feature に要件 `REQ-001` があると、action `github ops` のページの「機能要件」に `REQ-001` を表示する
+      Given 名前が `github ops` の Feature に、要件 `REQ-001` がある
+      And インタフェース定義書に、`github ops` の振る舞いの項目がある
+      And その要件を掲載した、開発版のドキュメントサイトがある
+      When 利用者が、action `github ops` のページを開く
+      Then 「機能要件」の表に、`REQ-001` と Rule の文が表示される
+      And `REQ-001` が、その要件のテストの結果へのリンクになっている
+      And 「機能要件」の表に、定義書の振る舞いの項目が表示されない
 
     @component-integration
-    Scenario: Feature の名前が製品なら、その製品の共通仕様のページの表に要件の行が出る
-      Given 一時のリポに、Feature が `pecot-tools` の `@req-a-001` の Rule と、Feature が `pecot-actions` の `@req-a-002` の Rule がある
-      When 開発者が、テストレポートを公開している側のサイトとして定義書のサイトを作成する
-        """
-        sh -c "pnpm exec tsx libs/docs-site/src/cli.ts requirements --root $FIXTURE > $REQUIREMENTS && PECOT_SITE_SIDE=dev uv run --locked --project libs/docs-site/docs sphinx-build -W -b html $SOURCE $OUTPUT"
-        """
-      Then pecot-tools の共通仕様のページの「機能要件」の表に `req-a-001` の行があり、pecot-actions の共通仕様のページの表に `req-a-002` の行がある
+    Scenario: 名前が `pecot-tools` の Feature と `pecot-actions` の Feature に要件があると、それぞれの製品の共通仕様のページに要件を表示する
+      Given 名前が `pecot-tools` の Feature に、要件 `REQ-001` がある
+      And 名前が `pecot-actions` の Feature に、要件 `REQ-002` がある
+      And インタフェース定義書に、pecot-tools の共通の振る舞いの項目がある
+      When 開発者が、開発版のドキュメントサイトを作成する
+      Then pecot-tools の共通仕様のページの「機能要件」の表に、`REQ-001` と Rule の文が表示される
+      And pecot-actions の共通仕様のページの「機能要件」の表に、`REQ-002` と Rule の文が表示される
+      And pecot-tools の共通仕様のページの「機能要件」の表に、定義書の振る舞いの項目が表示されない
 
     @component-integration
-    Scenario: 要件の無い主題のページには、「機能要件」の見出しと表が出ない
-      Given 定義書に振る舞いの項目のある MCP のツールと製品があり、それを Feature の名前にした `@req` の Rule が無い
-      When 開発者が定義書のサイトを作成する
-        """
-        sh -c "pnpm exec tsx libs/docs-site/src/cli.ts requirements --root $FIXTURE > $REQUIREMENTS && uv run --locked --project libs/docs-site/docs sphinx-build -W -b html $SOURCE $OUTPUT"
-        """
-      Then サイトの作成が成功する
-      And そのツールのページと製品の共通仕様のページに、「機能要件」の見出しと表が無い
+    Scenario: `aws_s3_ls` と pecot-tools に要件が無いと、どちらのページにも「機能要件」を表示しない
+      Given インタフェース定義書に、`aws_s3_ls` の振る舞いの項目がある
+      And インタフェース定義書に、pecot-tools の共通の振る舞いの項目がある
+      And 名前が `aws_s3_ls` の Feature に、識別子の無い Rule だけがある
+      And 名前が `pecot-tools` の Feature が無い
+      When 開発者が、ドキュメントサイトを作成する
+      Then ドキュメントサイトの作成が成功する
+      And MCP のツール `aws_s3_ls` のページに、「機能要件」が表示されない
+      And pecot-tools の共通仕様のページに、「機能要件」が表示されない
 
     @component-integration
-    Scenario: `w-active.feature` に `REQ-001` と `REQ-002` の要件があると、w-active のページの「機能要件」に 2 件を表示する
-      Given 一時のリポの `w-active.feature` に、`REQ-001` と `REQ-002` の要件がある
-      When 利用者が、ドキュメントサイトのスキル `w-active` のページを開く
-        """
-        sh -c "pnpm exec tsx libs/docs-site/src/cli.ts requirements --root $FIXTURE > $REQUIREMENTS && uv run --locked --project libs/docs-site/docs sphinx-build -W -b html $SOURCE $OUTPUT"
-        """
-      Then 「機能要件」の表に、`REQ-001` の行と `REQ-002` の行が表示される
+    Scenario: 名前が `w-active` の Feature に要件 `REQ-001` と `REQ-002` があると、スキル `w-active` のページの「機能要件」に 2 件を表示する
+      Given 名前が `w-active` の Feature に、要件 `REQ-001` がある
+      And 名前が `w-active` の Feature に、要件 `REQ-002` がある
+      And その要件を掲載したドキュメントサイトがある
+      When 利用者が、スキル `w-active` のページを開く
+      Then 「機能要件」の表に、`REQ-001` と `REQ-002` が表示される
 
     @component-integration
-    Scenario: Feature の名前が `pecot-review` の要件を、pecot-review のページに表示する
-      Given 一時のリポに `actions/workflows/pecot-review.yml` がある
-      And `libs/actions/features/pecot-review.feature` の Feature の名前が `pecot-review` で、その Rule に要件の識別子がある
-      When 開発者が定義書のサイトを作成する
-        """
-        sh -c "pnpm exec tsx libs/docs-site/src/cli.ts requirements --root $FIXTURE > $REQUIREMENTS && uv run --locked --project libs/docs-site/docs sphinx-build -W -b html $SOURCE $OUTPUT"
-        """
-      Then pecot-review のページの「機能要件」の表に、その要件の行がある
-      And pecot-actions の共通仕様のページに、`pecot-review` の見出しと、その要件の行が無い
+    Scenario: 名前が `pecot-review` の Feature に要件 `REQ-001` があると、ワークフロー `pecot-review` のページの「機能要件」に `REQ-001` を表示する
+      Given pecot-actions に、ワークフロー `pecot-review` がある
+      And 名前が `pecot-review` の Feature に、要件 `REQ-001` がある
+      When 開発者が、ドキュメントサイトを作成する
+      Then ワークフロー `pecot-review` のページの「機能要件」の表に、`REQ-001` と Rule の文が表示される
+      And pecot-actions の共通仕様のページに、`pecot-review` の見出しが表示されない
+      And pecot-actions の共通仕様のページに、`pecot-review` の要件が表示されない
 
     @component-integration
-    Scenario: テストレポートを公開していない側では、番号のリンクと「テストの結果がありません」を表示しない
-      Given Feature が `aws_s3_ls` の Rule に `@req-a-001` がある
-      When 開発者が、テストレポートの無い側（PR 版）として定義書のサイトを作成する
-        """
-        sh -c "pnpm exec tsx libs/docs-site/src/cli.ts requirements --root $FIXTURE > $REQUIREMENTS && PECOT_SITE_SIDE=pr PECOT_SITE_PR=1 uv run --locked --project libs/docs-site/docs sphinx-build -W -b html $SOURCE $OUTPUT"
-        """
-      Then aws_s3_ls のページの「機能要件」の表に、リンクの無い `REQ-001` と Rule の文の行があり、`requirements.json` を読む印が無い
-      And そのページに、「ID のリンクから、テストの結果を確認できます。」と表示しない
+    Scenario: プルリクエストのプレビューで MCP のツール `aws_s3_ls` のページを開くと、`REQ-001` をリンクの無い文字で表示する
+      Given 名前が `aws_s3_ls` の Feature に、要件 `REQ-001` がある
+      And その要件を掲載した、プルリクエストのプレビューのドキュメントサイトがある
+      When 利用者が、MCP のツール `aws_s3_ls` のページを開く
+      Then 「機能要件」の表に、`REQ-001` と Rule の文が表示される
+      And `REQ-001` が、リンクの無い文字で表示される
+      And 「テストの結果がありません」が表示されない
+      And 「ID のリンクから、テストの結果を確認できます。」が表示されない
 
     @component
-    Scenario: 結果の無い要件にだけ「テストの結果がありません」と表示する
-      Given コマンドのページの「機能要件」の表に `req-a-001` と `req-a-002` があり、`test-report/requirements.json` が `{"req-a-001": 2}` になっている
-      When 利用者がそのページを開く
-        """
-        requirements.js が test-report/requirements.json を読む
-        """
-      Then `req-a-002` に「テストの結果がありません」と表示される
-      And `req-a-001` には表示されない
+    Scenario: テストレポートに `REQ-001` の結果だけがあると、`REQ-002` に「テストの結果がありません」を表示する
+      Given ページの「機能要件」の表に、`REQ-001` と `REQ-002` がある
+      And テストレポートに、`REQ-001` の結果だけがある
+      When 利用者が、そのページを開く
+      Then `REQ-002` に、「テストの結果がありません」が表示される
+      And `REQ-001` に、「テストの結果がありません」が表示されない
 
     @component
-    Scenario: `requirements.json` を読めないときは、どの要件にもリンクだけを表示する
-      Given コマンドのページの「機能要件」の表に `req-a-001` と `req-a-002` があり、`test-report/requirements.json` を読めない
-      When 利用者がそのページを開く
-        """
-        requirements.js が test-report/requirements.json を読む
-        """
-      Then どちらの要件にも「テストの結果がありません」は表示されず、リンクだけが表示される
+    Scenario: テストの結果の有無を取得できないと、どの要件にもリンクだけを表示する
+      Given ページの「機能要件」の表に、`REQ-001` と `REQ-002` がある
+      And テストレポートから、テストの結果の有無を取得できない
+      When 利用者が、そのページを開く
+      Then どの要件にも、テストの結果へのリンクが表示される
+      And どの要件にも、「テストの結果がありません」が表示されない
 
   @req-site-014
   Rule: ドキュメントサイトは、名前がどのページの名前とも異なる Feature の要件を、`.feature` を配置した project のページの、Feature の名前の見出しの下に表示する
@@ -160,556 +141,413 @@ Feature: ドキュメントサイト
     project のページは、製品では共通仕様のページ、製品でない project では「開発者向け」にある project ごとのページにする。
 
     @component-integration
-    Scenario: Feature の名前が `例外処理` の要件を、pecot-tools の共通仕様のページに、`例外処理` の見出しの下に表示する
-      Given 一時のリポの `plugins/pecot-tools/features/exception-handling.feature` の Feature の名前が、`例外処理` になっている
-      And その Feature の Rule に、要件の識別子がある
-      When 開発者が定義書のサイトを作成する
-        """
-        sh -c "pnpm exec tsx libs/docs-site/src/cli.ts requirements --root $FIXTURE > $REQUIREMENTS && uv run --locked --project libs/docs-site/docs sphinx-build -W -b html $SOURCE $OUTPUT"
-        """
-      Then サイトの作成が成功する
-      And pecot-tools の共通仕様のページの「機能要件」に `例外処理` の見出しがあり、その下の表に、その Rule の行がある
+    Scenario: pecot-tools に名前が `例外処理` の Feature があると、pecot-tools の共通仕様のページに、`例外処理` の見出しと要件を表示する
+      Given pecot-tools に、名前が `例外処理` の Feature がある
+      And 名前が `例外処理` の Feature に、要件 `REQ-001` がある
+      When 開発者が、ドキュメントサイトを作成する
+      Then ドキュメントサイトの作成が成功する
+      And pecot-tools の共通仕様のページの「機能要件」に、`例外処理` の見出しだけが表示される
+      And pecot-tools の共通仕様のページの `例外処理` の見出しの下の表に、`REQ-001` と Rule の文が表示される
 
     @component-integration
-    Scenario: pecot-tools に `例外処理` と `接続方式` の Feature があると、Feature ごとに見出しと表を表示する
-      Given 一時のリポの `plugins/pecot-tools/features/` に、Feature の名前が `例外処理` の `.feature` と、`接続方式` の `.feature` がある
-      And どちらの Feature の Rule にも、要件の識別子がある
-      When 開発者が定義書のサイトを作成する
-        """
-        sh -c "pnpm exec tsx libs/docs-site/src/cli.ts requirements --root $FIXTURE > $REQUIREMENTS && uv run --locked --project libs/docs-site/docs sphinx-build -W -b html $SOURCE $OUTPUT"
-        """
-      Then pecot-tools の共通仕様のページの「機能要件」に、`例外処理` と `接続方式` の見出しがある
-      And それぞれの見出しの下の表に、その Feature の Rule の行だけがある
+    Scenario: pecot-tools に名前が `例外処理` と `接続方式` の Feature があると、Feature ごとに見出しと表を表示する
+      Given pecot-tools に、名前が `例外処理` の Feature がある
+      And pecot-tools に、名前が `接続方式` の Feature がある
+      And 名前が `例外処理` の Feature に、要件 `REQ-001` がある
+      And 名前が `接続方式` の Feature に、要件 `REQ-001` がある
+      When 開発者が、ドキュメントサイトを作成する
+      Then pecot-tools の共通仕様のページの「機能要件」に、`例外処理` と `接続方式` の見出しだけが表示される
+      And どちらの見出しの下の表にも、その Feature の要件だけが表示される
 
     @component-integration
-    Scenario: text-rules の要件を、「開発者向け」にある text-rules のページに表示する
-      Given 一時のリポの `libs/text-rules/features/` に、Feature の名前が `.feature の文の規則` の `.feature` があり、その Rule に要件の識別子がある
-      And `libs/workflow-core` に `.feature` が無い
-      And 開発者が、一時のリポからドキュメントサイトを作成している
-        """
-        sh -c "pnpm exec tsx libs/docs-site/src/cli.ts requirements --root $FIXTURE > $REQUIREMENTS && PECOT_SITE_SIDE=dev uv run --locked --project libs/docs-site/docs sphinx-build -W -b html $SOURCE $OUTPUT"
-        """
-      When 利用者が、作成したサイトの「開発者向け」のページを開く
-        """
-        developers/index.html
-        """
-      Then 本文の一覧に、text-rules のページへのリンクがある
-      And text-rules のページの「機能要件」に `.feature の文の規則` の見出しがあり、その下の表に、その Rule の文と、テストレポートへのリンクがある
-      And 本文の一覧に、要件の無い workflow-core は無い
+    Scenario: text-rules に要件 `REQ-001` があると、「開発者向け」にある text-rules のページに `REQ-001` を表示する
+      Given text-rules に、名前が `.feature の文の規則` の Feature がある
+      And 名前が `.feature の文の規則` の Feature に、要件 `REQ-001` がある
+      And workflow-core に、Feature が無い
+      And その要件を掲載した、開発版のドキュメントサイトがある
+      When 利用者が、「開発者向け」のページを開く
+      Then 本文の一覧に、text-rules のページへのリンクだけが表示される
+      And 本文の一覧に、workflow-core のページへのリンクが表示されない
+      And 「開発者向け」にある text-rules のページの「機能要件」に、`.feature の文の規則` の見出しだけが表示される
+      And 「開発者向け」にある text-rules のページの `.feature の文の規則` の見出しの下の表に、`REQ-001` と Rule の文が表示される
+      And 「開発者向け」にある text-rules のページの `REQ-001` が、その要件のテストの結果へのリンクになっている
 
     @component-integration
-    Scenario: リファレンスのページの本文の一覧に、text-rules のページを表示しない
-      Given 一時のリポの `libs/text-rules/features/` に、Feature の名前が `.feature の文の規則` の `.feature` があり、その Rule に要件の識別子がある
-      And 開発者が、一時のリポからドキュメントサイトを作成している
-        """
-        sh -c "pnpm exec tsx libs/docs-site/src/cli.ts requirements --root $FIXTURE > $REQUIREMENTS && PECOT_SITE_SIDE=dev uv run --locked --project libs/docs-site/docs sphinx-build -W -b html $SOURCE $OUTPUT"
-        """
-      When 利用者が、作成したサイトのリファレンスのページを開く
-        """
-        reference/index.html
-        """
-      Then 本文の一覧に、pecot-tools のページへのリンクがある
-      And 本文の一覧に、text-rules のページへのリンクは無い
+    Scenario: text-rules に要件があるサイトでリファレンスのページを開くと、text-rules のページへのリンクを表示しない
+      Given text-rules に、名前が `.feature の文の規則` の Feature がある
+      And 名前が `.feature の文の規則` の Feature に、要件 `REQ-001` がある
+      And その要件を掲載した、開発版のドキュメントサイトがある
+      When 利用者が、リファレンスのページを開く
+      Then 本文の一覧に、pecot-tools のページへのリンクが表示される
+      And 本文の一覧に、text-rules のページへのリンクが表示されない
 
     @component-integration
-    Scenario: .githooks に要件を追加すると、「開発者向け」にある githooks のページに表示する
-      Given 一時のリポの `.githooks/features/` に、要件の識別子のある Rule の `.feature` がある
-      And 開発者が、一時のリポからドキュメントサイトを作成している
-        """
-        sh -c "pnpm exec tsx libs/docs-site/src/cli.ts requirements --root $FIXTURE > $REQUIREMENTS && PECOT_SITE_SIDE=dev uv run --locked --project libs/docs-site/docs sphinx-build -W -b html $SOURCE $OUTPUT"
-        """
-      When 利用者が、作成したサイトの「開発者向け」のページを開く
-        """
-        developers/index.html
-        """
-      Then 本文の一覧に、githooks のページへのリンクがある
-      And githooks のページの「機能要件」の表に、その Rule の文がある
+    Scenario: githooks に要件 `REQ-001` があると、「開発者向け」にある githooks のページに `REQ-001` を表示する
+      Given githooks に、名前が `hook の規則` の Feature がある
+      And 名前が `hook の規則` の Feature に、要件 `REQ-001` がある
+      And その要件を掲載した、開発版のドキュメントサイトがある
+      When 利用者が、「開発者向け」のページを開く
+      Then 本文の一覧に、githooks のページへのリンクだけが表示される
+      And 「開発者向け」にある githooks のページの「機能要件」の表に、`REQ-001` と Rule の文が表示される
 
     @system-integration
-    Scenario: 分割した 2 つの project の要件を、それぞれの project のページに表示する
-      Given 開発版として作成したドキュメントサイトがある
+    Scenario: 開発版のドキュメントサイトで「開発者向け」のページを開くと、docs-site と living-docs のページへのリンクを表示する
+      Given 開発版のドキュメントサイトがある
       When 利用者が、「開発者向け」のページを開く
-        """
-        developers/index.html
-        """
-      Then 本文の一覧に、docs-site のページと living-docs のページへのリンクがある
-      And 本文の一覧に、interface-spec のページへのリンクは無い
+      Then 本文の一覧に、docs-site のページへのリンクが表示される
+      And 本文の一覧に、living-docs のページへのリンクが表示される
+      And 本文の一覧に、interface-spec のページへのリンクが表示されない
 
   @req-site-015
   Rule: ドキュメントサイトは、スキルのページで、eval のある要件の ID だけに、テストレポートへのリンクを付ける
 
     @component-integration
-    Scenario: `REQ-001` だけに eval があると、`REQ-001` だけをテストレポートへのリンクにする
-      Given 一時のリポの `w-active.feature` の `REQ-001` の要件に、eval のシナリオがある
-      And 一時のリポの `w-active.feature` の `REQ-002` の要件に、シナリオが無い
-      When 利用者が、開発版のドキュメントサイトのスキル `w-active` のページを開く
-        """
-        sh -c "pnpm exec tsx libs/docs-site/src/cli.ts requirements --root $FIXTURE > $REQUIREMENTS && PECOT_SITE_SIDE=dev uv run --locked --project libs/docs-site/docs sphinx-build -W -b html $SOURCE $OUTPUT"
-        """
-      Then `REQ-001` がテストレポートにある `REQ-001` の結果へのリンクになっている
-      And `REQ-002` がリンクの無い文字で表示される
+    Scenario: `REQ-001` だけに eval があると、`REQ-001` だけをテストの結果へのリンクにする
+      Given 名前が `w-active` の Feature に、eval のある要件 `REQ-001` がある
+      And 名前が `w-active` の Feature に、eval の無い要件 `REQ-002` がある
+      And その要件を掲載した、開発版のドキュメントサイトがある
+      When 利用者が、スキル `w-active` のページを開く
+      Then `REQ-001` が、その要件のテストの結果へのリンクになっている
+      And `REQ-002` が、リンクの無い文字で表示される
       And 「機能要件」の表の前に、「ID のリンクから、eval の結果を確認できます。リンクの無い要件に、eval はありません。」が表示される
 
     @component-integration
-    Scenario: PR 版のサイトで `w-active` のページを開くと、`REQ-001` をテキストで表示する
-      Given 一時のリポの `w-active.feature` の `REQ-001` の要件に、eval のシナリオがある
-      And PR 版のサイトに、テストレポートが無い
-      When 利用者が、PR 版のドキュメントサイトのスキル `w-active` のページを開く
-        """
-        sh -c "pnpm exec tsx libs/docs-site/src/cli.ts requirements --root $FIXTURE > $REQUIREMENTS && PECOT_SITE_SIDE=pr PECOT_SITE_PR=1 uv run --locked --project libs/docs-site/docs sphinx-build -W -b html $SOURCE $OUTPUT"
-        """
-      Then `REQ-001` がリンクの無い文字で表示される
+    Scenario: プルリクエストのプレビューでスキル `w-active` のページを開くと、eval のある `REQ-001` をリンクの無い文字で表示する
+      Given 名前が `w-active` の Feature に、eval のある要件 `REQ-001` がある
+      And その要件を掲載した、プルリクエストのプレビューのドキュメントサイトがある
+      And プルリクエストのプレビューに、テストレポートが無い
+      When 利用者が、スキル `w-active` のページを開く
+      Then `REQ-001` が、リンクの無い文字で表示される
       And 「機能要件」の表の前に、ID のリンクの説明が表示されない
 
   @req-site-016
   Rule: ドキュメントサイトは、もしスキルのすべての要件に eval が無いなら、そのスキルのページに、eval が存在しないことを表示する
 
     @component-integration
-    Scenario: w-breakdown のすべての要件に eval が無いと、w-breakdown のページに、eval が存在しないことを表示する
-      Given 一時のリポの `w-breakdown.feature` のすべての要件に、eval のシナリオが無い
-      When 利用者が、ドキュメントサイトのスキル `w-breakdown` のページを開く
-        """
-        sh -c "pnpm exec tsx libs/docs-site/src/cli.ts requirements --root $FIXTURE > $REQUIREMENTS && PECOT_SITE_SIDE=dev uv run --locked --project libs/docs-site/docs sphinx-build -W -b html $SOURCE $OUTPUT"
-        """
+    Scenario: `w-breakdown` のすべての要件に eval が無いと、スキル `w-breakdown` のページに「このスキルに eval はありません。」を表示する
+      Given 名前が `w-breakdown` の Feature に、eval の無い要件 `REQ-001` がある
+      And 名前が `w-breakdown` の Feature に、eval の無い要件 `REQ-002` がある
+      And その要件を掲載した、開発版のドキュメントサイトがある
+      When 利用者が、スキル `w-breakdown` のページを開く
       Then 「機能要件」の表の前に、「このスキルに eval はありません。」が表示される
 
   @req-site-003
   Rule: ドキュメントサイトは、非機能要件を、「機能要件」とは別の「非機能要件」の見出しの下に表示する
 
     @component-integration
-    Scenario: 「非機能要件」の見出しの下に、信頼性の要件を表示する
-      Given pecot-tools に、Feature の名前が `外部インタフェース` の要件と、`信頼性` の要件がある
-      When 利用者が、ドキュメントサイトの pecot-tools の共通仕様のページを開く
-        """
-        sh -c "pnpm exec tsx libs/docs-site/src/cli.ts requirements --root $FIXTURE > $REQUIREMENTS && uv run --locked --project libs/docs-site/docs sphinx-build -W -b html $SOURCE $OUTPUT"
-        """
-      Then 「機能要件」の見出しの下に、`外部インタフェース` の見出しと要件の表がある
-      And 「非機能要件」の見出しの下に、`信頼性` の見出しと要件の表がある
-      And 「機能要件」の見出しの下に、`信頼性` の見出しは無い
+    Scenario: pecot-tools に名前が `外部インタフェース` と `信頼性` の Feature があると、`信頼性` の要件だけを「非機能要件」の下に表示する
+      Given pecot-tools に、名前が `外部インタフェース` の Feature がある
+      And pecot-tools に、名前が `信頼性` の Feature がある
+      And 名前が `外部インタフェース` の Feature に、要件 `REQ-001` がある
+      And 名前が `信頼性` の Feature に、要件 `REQ-001` がある
+      And その要件を掲載したドキュメントサイトがある
+      When 利用者が、pecot-tools の共通仕様のページを開く
+      Then 「機能要件」の見出しの下に、`外部インタフェース` の要件の表が表示される
+      And 「非機能要件」の見出しの下に、`信頼性` の要件の表だけが表示される
+      And 「機能要件」の見出しの下に、`信頼性` の見出しが表示されない
 
     @component-integration
-    Scenario: 「非機能要件」の見出しを、「開発者向け」のページにも表示する
-      Given text-rules に、Feature の名前が `.feature の文の規則` の要件と、`性能` の要件がある
-      When 利用者が、ドキュメントサイトの「開発者向け」にある text-rules のページを開く
-        """
-        sh -c "pnpm exec tsx libs/docs-site/src/cli.ts requirements --root $FIXTURE > $REQUIREMENTS && uv run --locked --project libs/docs-site/docs sphinx-build -W -b html $SOURCE $OUTPUT"
-        """
-      Then 「機能要件」の見出しの下に、`.feature の文の規則` の見出しと要件の表がある
-      And 「非機能要件」の見出しの下に、`性能` の見出しと要件の表がある
+    Scenario: text-rules に名前が `性能` の Feature があると、「開発者向け」にある text-rules のページの「非機能要件」に `性能` の要件を表示する
+      Given text-rules に、名前が `.feature の文の規則` の Feature がある
+      And text-rules に、名前が `性能` の Feature がある
+      And 名前が `.feature の文の規則` の Feature に、要件 `REQ-001` がある
+      And 名前が `性能` の Feature に、要件 `REQ-001` がある
+      And その要件を掲載したドキュメントサイトがある
+      When 利用者が、「開発者向け」にある text-rules のページを開く
+      Then 「機能要件」の見出しの下に、`.feature の文の規則` の要件の表が表示される
+      And 「非機能要件」の見出しの下に、`性能` の要件の表だけが表示される
 
     @component-integration
-    Scenario: 非機能要件だけのページには、「機能要件」の見出しを表示しない
-      Given pecot-visual の共通仕様のページに表示する要件が、Feature の名前が `性能` の要件だけになっている
-      When 利用者が、ドキュメントサイトの pecot-visual の共通仕様のページを開く
-        """
-        sh -c "pnpm exec tsx libs/docs-site/src/cli.ts requirements --root $FIXTURE > $REQUIREMENTS && uv run --locked --project libs/docs-site/docs sphinx-build -W -b html $SOURCE $OUTPUT"
-        """
-      Then 「非機能要件」の見出しの下に、`性能` の見出しと要件の表がある
-      And 「機能要件」の見出しは無い
+    Scenario: pecot-visual に名前が `性能` の Feature だけがあると、pecot-visual の共通仕様のページに「機能要件」の見出しを表示しない
+      Given pecot-visual に、名前が `性能` の Feature だけがある
+      And 名前が `性能` の Feature に、要件 `REQ-001` がある
+      And その要件を掲載したドキュメントサイトがある
+      When 利用者が、pecot-visual の共通仕様のページを開く
+      Then 「非機能要件」の見出しの下に、`性能` の要件の表だけが表示される
+      And 「機能要件」の見出しが表示されない
 
   @req-site-004
   Rule: 利用者は、ドキュメントサイトから、要件ごとのテストの結果をテストレポートで確認できる
 
     @system-integration
-    Scenario: 開発版のドキュメントサイトのフッターに、テストレポートへのリンクがある
-      Given 開発版として作成したドキュメントサイトがある
-      When 利用者が、製品の共通仕様のページを開く
-        """
-        reference/tools/pecot-tools-common.html
-        """
-      Then フッターに、`test-report/index.html` へのリンクがある
+    Scenario: 開発版のドキュメントサイトで pecot-tools の共通仕様のページを開くと、フッターにテストレポートへのリンクを表示する
+      Given 開発版のドキュメントサイトがある
+      When 利用者が、pecot-tools の共通仕様のページを開く
+      Then フッターに、テストレポートへのリンクが表示される
 
     @system-integration
-    Scenario: URL の `tags` に要件の識別子を指定すると、その識別子のテストだけを表示する
-      Given テストレポートに、tag が `@req-a-100` のテストと、tag が `@req-a-1000` のテストと、tag の無いテストがある
-      When 利用者が、URL の `tags` に `@req-a-100` を指定して、テストレポートを開く
-        """
-        index.html?tags=%40req-a-100
-        """
-      Then 一覧に、tag が `@req-a-100` のテストだけを表示する
+    Scenario: 要件 `REQ-100` のテストの結果を開くと、`REQ-100` のテストだけを表示する
+      Given テストレポートに、要件 `REQ-100` のテストがある
+      And テストレポートに、要件 `REQ-1000` のテストがある
+      And テストレポートに、どの要件のテストでもないテストがある
+      When 利用者が、要件 `REQ-100` のテストの結果を開く
+      Then テストの一覧に、要件 `REQ-100` のテストだけが表示される
 
     @system-integration
-    Scenario: ほかの識別子に前方一致する識別子を指定しても、その識別子のテストだけを表示する
-      Given テストレポートに、tag が `@req-a-100` のテストと、tag が `@req-a-1000` のテストと、tag の無いテストがある
-      When 利用者が、URL の `tags` に `@req-a-1000` を指定して、テストレポートを開く
-        """
-        index.html?tags=%40req-a-1000
-        """
-      Then 一覧に、tag が `@req-a-1000` のテストだけを表示する
+    Scenario: 番号が `REQ-100` で始まる要件 `REQ-1000` のテストの結果を開くと、`REQ-1000` のテストだけを表示する
+      Given テストレポートに、要件 `REQ-100` のテストがある
+      And テストレポートに、要件 `REQ-1000` のテストがある
+      And テストレポートに、どの要件のテストでもないテストがある
+      When 利用者が、要件 `REQ-1000` のテストの結果を開く
+      Then テストの一覧に、要件 `REQ-1000` のテストだけが表示される
 
     @system-integration
-    Scenario: リリース版のフッターに、テストレポートに含まない製品の名前を表示する
-      Given テストレポートに pecot-tools を含まないリリース版として作成したドキュメントサイトがある
+    Scenario: テストレポートに pecot-tools の結果が無いリリース版のトップページを開くと、フッターに「pecot-tools は含みません」を表示する
+      Given リリース版のテストレポートに、pecot-tools の結果が無い
+      And リリース版のドキュメントサイトがある
       When 利用者が、トップページを開く
-        """
-        index.html
-        """
-      Then フッターのテストレポートへのリンクの後に、pecot-tools を含まないことを表示する
+      Then フッターのテストレポートへのリンクの後に、「pecot-tools は含みません」が表示される
 
   @req-site-005
   Rule: 利用者は、ドキュメントサイトのどのページからも、ほかのページへ移動できる
 
     @system-integration
-    Scenario: 幅 1440 px の画面で、どのページのヘッダーにも、「はじめに」「インストール」「ガイド」「リファレンス」へのリンクを表示する
-      Given 開発版として作成したドキュメントサイトがある
-      When 利用者が、幅 1440 px の画面で、ドキュメントサイトのすべてのページを開く
-        """
-        **/*.html
-        """
-      Then どのページのヘッダーにも、「はじめに」「インストール」「ガイド」「リファレンス」のページへのリンクだけを、この順に表示する
+    Scenario: パソコンの幅の画面ですべてのページを開くと、どのページのヘッダーにも、「はじめに」「インストール」「ガイド」「リファレンス」へのリンクを表示する
+      Given 開発版のドキュメントサイトがある
+      When 利用者が、パソコンの幅の画面で、ドキュメントサイトのすべてのページを開く
+      Then どのページのヘッダーにも、「はじめに」「インストール」「ガイド」「リファレンス」へのリンクだけが、この順に表示される
 
     @system-integration
-    Scenario: 幅 1440 px の画面で、どのページの左側のメニューにも、すべてのページへのリンクがある
-      Given 開発版として作成したドキュメントサイトがある
-      When 利用者が、幅 1440 px の画面で、ドキュメントサイトのすべてのページを開く
-        """
-        **/*.html
-        """
-      Then どのページの左側のメニューにも、検索のページと索引のページを除く、すべてのページへのリンクがある
+    Scenario: パソコンの幅の画面ですべてのページを開くと、どのページの左側のメニューにも、すべてのページへのリンクを表示する
+      Given 開発版のドキュメントサイトがある
+      When 利用者が、パソコンの幅の画面で、ドキュメントサイトのすべてのページを開く
+      Then どのページの左側のメニューにも、検索と索引のページを除く、すべてのページへのリンクが表示される
 
     @system-integration
-    Scenario: 幅 390 px の画面で、メニューのボタンを押すと、すべてのページへのリンクがあるメニューを表示する
-      Given 開発版として作成したドキュメントサイトがある
-      When 利用者が、幅 390 px の画面で、MCP のツール `issue_check` のページを開き、ヘッダーのメニューのボタンを押す
-        """
-        _generated/pecot-workflow/issue_check.html
-        """
-      Then 検索のページと索引のページを除く、すべてのページへのリンクがあるメニューを表示する
-      And メニューに、同じリンクが 2 つ以上無い
+    Scenario: スマートフォンの幅の画面でヘッダーのメニューのボタンを押すと、すべてのページへのリンクがあるメニューを表示する
+      Given 開発版のドキュメントサイトがある
+      And 利用者が、スマートフォンの幅の画面で、MCP のツール `issue_check` のページを開いた
+      When 利用者が、ヘッダーのメニューのボタンを押す
+      Then メニューに、検索と索引のページを除く、すべてのページへのリンクが表示される
+      And メニューに、同じリンクが 2 つ以上表示されない
 
   @req-site-006
   Rule: 利用者は、ドキュメントサイトの検索で、ツールの名前からそのツールのページを見つけられる
 
     @system-integration
-    Scenario: ツールの名前で検索すると、検索の結果にそのツールのページを表示する
-      Given 開発版として作成したドキュメントサイトがある
-      When 利用者が、検索に `issue_check` と入力する
-        """
-        issue_check
-        """
-      Then 検索の結果に、MCP のツール `issue_check` のページへのリンクがある
+    Scenario: `issue_check` を検索すると、検索の結果に MCP のツール `issue_check` のページを表示する
+      Given 開発版のドキュメントサイトがある
+      When 利用者が、ドキュメントサイトで `issue_check` を検索する
+      Then 検索の結果に、MCP のツール `issue_check` のページへのリンクが表示される
 
   @req-site-007
   Rule: ドキュメントサイトは、開発版とプルリクエストのプレビューのページに、リリース版でないことと、リリース版へのリンクを表示する
 
     @system-integration
-    Scenario: 開発版のページに、開発バージョンであることと、リリース版へのリンクを表示する
-      Given 開発版として作成したドキュメントサイトがある
+    Scenario: 開発版のすべてのページを開くと、どのページの先頭にも、「開発バージョンのドキュメントです」とリリース版へのリンクを表示する
+      Given 開発版のドキュメントサイトがある
       When 利用者が、ドキュメントサイトのすべてのページを開く
-        """
-        **/*.html
-        """
-      Then どのページの先頭にも、「開発バージョンのドキュメントです」と、リリース版へのリンクがある
+      Then どのページの先頭にも、「開発バージョンのドキュメントです」が表示される
+      And どのページの先頭にも、リリース版へのリンクが表示される
 
     @system-integration
-    Scenario: プルリクエストのプレビューのページに、プレビューであることと、プルリクエストとリリース版へのリンクを表示する
-      Given プルリクエスト #123 のプレビューとして作成したドキュメントサイトがある
+    Scenario: プルリクエスト #123 のプレビューのトップページを開くと、「プルリクエスト #123 のプレビューです」と、プルリクエストとリリース版へのリンクを表示する
+      Given プルリクエスト #123 のプレビューのドキュメントサイトがある
       When 利用者が、トップページを開く
-        """
-        index.html
-        """
-      Then ページの先頭に、「プルリクエスト #123 のプレビューです」と、プルリクエスト #123 へのリンクと、リリース版へのリンクがある
+      Then ページの先頭に、「プルリクエスト #123 のプレビューです」が表示される
+      And ページの先頭に、プルリクエスト #123 へのリンクが表示される
+      And ページの先頭に、リリース版へのリンクが表示される
 
     @system-integration
-    Scenario: リリース版のページには、リリース版でないことの注意書きを表示しない
-      Given リリース版として作成したドキュメントサイトがある
+    Scenario: リリース版のトップページを開くと、リリース版でないことの注意書きを表示しない
+      Given リリース版のドキュメントサイトがある
       When 利用者が、トップページを開く
-        """
-        index.html
-        """
-      Then ページの先頭に、注意書きとリリース版へのリンクが無い
+      Then ページの先頭に、リリース版でないことの注意書きが表示されない
+      And ページの先頭に、リリース版へのリンクが表示されない
 
   @req-site-008
   Rule: ドキュメントサイトは、本文を読みやすいように、ページを画面の幅に合わせて配置する
 
     @system-integration
-    Scenario: 幅 390 px の画面で、すべてのページに水平スクロールが発生しない
-      Given 開発版として作成したドキュメントサイトがある
-      When 利用者が、幅 390 px の画面で、ドキュメントサイトのすべてのページを開く
-        """
-        **/*.html
-        """
-      Then どのページでも、ページ全体に水平スクロールが発生しない
+    Scenario: スマートフォンの幅の画面ですべてのページを開くと、どのページにも水平スクロールが発生しない
+      Given 開発版のドキュメントサイトがある
+      When 利用者が、スマートフォンの幅の画面で、ドキュメントサイトのすべてのページを開く
+      Then どのページでも、ページ全体の水平スクロールが発生しない
 
     @system-integration
-    Scenario: 複数のレベルの見出しがあるページは、右側に目次を表示する
-      Given 開発版として作成したドキュメントサイトがある
-      When 利用者が、幅 1440 px と 1920 px の画面で、MCP のツールのページと索引のページを開く
-        """
-        _generated/pecot-workflow/issue_check.html
-        genindex.html
-        """
-      Then どちらの幅でも、どちらのページも、右側に目次を表示する
+    Scenario: 複数のレベルの見出しがあるページを開くと、右側に目次を表示する
+      Given 開発版のドキュメントサイトがある
+      When 利用者が、パソコンの幅の画面と、さらに広い画面で、MCP のツール `issue_check` のページと索引のページを開く
+      Then どちらの画面でも、どちらのページの右側にも、目次が表示される
 
     @system-integration
-    Scenario: 目次を表示しないページは、本文の右側に空白を表示しない
-      Given 開発版として作成したドキュメントサイトがある
-      When 利用者が、幅 1440 px と 1920 px の画面で、検索のページを除くすべてのページを開く
-        """
-        **/*.html
-        !search.html
-        """
-      Then どちらの幅でも、目次を表示しないページの本文の右端が、外枠の右端と一致する
+    Scenario: 目次を表示しないページを開くと、本文の右側に余分な空白を表示しない
+      Given 開発版のドキュメントサイトがある
+      When 利用者が、パソコンの幅の画面と、さらに広い画面で、検索のページを除くすべてのページを開く
+      Then どちらの画面でも、目次を表示しないページの本文の右側に、余分な空白が表示されない
 
     @system-integration
-    Scenario: ヘッダーのロゴとメニューを画面の幅全体に配置し、フッターの内容を中央に配置する
-      Given 開発版として作成したドキュメントサイトがある
-      When 利用者が、幅 1440 px と 1920 px の画面で、トップページを開く
-        """
-        index.html
-        """
-      Then ヘッダーのロゴとメニューの左右の端が、画面の端から 32 px 以内にある
-      And フッターの内容の左の余白と右の余白の差が、2 px 以内になる
+    Scenario: トップページを開くと、ヘッダーの内容を画面の左端から右端まで配置し、フッターの内容を画面の中央に配置する
+      Given 開発版のドキュメントサイトがある
+      When 利用者が、パソコンの幅の画面と、さらに広い画面で、トップページを開く
+      Then ヘッダーの内容が、画面の左端から右端まで配置される
+      And フッターの内容が、画面の中央に配置される
 
     @system-integration
-    Scenario: 幅 1440 px と 1920 px の画面で、段落とリストの幅が 50rem を超えない
-      Given 開発版として作成したドキュメントサイトがある
-      When 利用者が、幅 1440 px と 1920 px の画面で、ドキュメントサイトのすべてのページを開く
-        """
-        **/*.html
-        """
-      Then どちらの幅でも、本文の表の外にある段落とリストの幅が、50rem を超えるページが無い
+    Scenario: パソコンの幅の画面と、さらに広い画面ですべてのページを開くと、段落とリストの幅が、本文の幅の上限を超えない
+      Given 開発版のドキュメントサイトがある
+      When 利用者が、パソコンの幅の画面と、さらに広い画面で、ドキュメントサイトのすべてのページを開く
+      Then どちらの画面でも、表の外にある段落とリストの幅が、本文の幅の上限を超えない
 
   @req-site-009
   Rule: ドキュメントサイトの見出しのリンクは、読者が使用できるように、どの見出しでもアイコンで表示する
 
     @system-integration
-    Scenario: どのページの見出しのリンクも、アイコンで表示する
-      Given 開発版として作成したドキュメントサイトがある
+    Scenario: すべてのページを開くと、どのページの見出しのリンクも、アイコンで表示する
+      Given 開発版のドキュメントサイトがある
       When 利用者が、ドキュメントサイトのすべてのページを開く
-        """
-        **/*.html
-        """
-      Then 見出しのリンクにアイコンが無いページと、`¶` を表示するページが無い
+      Then どのページの見出しのリンクにも、アイコンが表示される
+      And どのページの見出しのリンクにも、記号の文字が表示されない
 
     @system-integration
-    Scenario: ページのタイトルでは、タイトルにカーソルを合わせるまで、見出しのリンクを表示しない
-      Given 開発版として作成したドキュメントサイトがある
-      When 利用者が、MCP のツールの一覧のページと MCP のツールのページを開く
-        """
-        reference/tools/pecot-workflow-tools.html
-        _generated/pecot-workflow/issue_check.html
-        """
-      Then どちらのページも、タイトルのリンクのアイコンを表示しない
+    Scenario: ページのタイトルにカーソルを合わせていないと、タイトルのリンクのアイコンを表示しない
+      Given 開発版のドキュメントサイトがある
+      When 利用者が、pecot-workflow の「ツール」のページと MCP のツール `issue_check` のページを開く
+      Then どちらのページにも、タイトルのリンクのアイコンが表示されない
 
     @system-integration
-    Scenario: ページのタイトルにカーソルを合わせると、見出しのリンクを表示する
-      Given 開発版として作成したドキュメントサイトがある
-      When 利用者が、MCP のツールの一覧のページと MCP のツールのページを開き、タイトルにカーソルを合わせる
-        """
-        reference/tools/pecot-workflow-tools.html
-        _generated/pecot-workflow/issue_check.html
-        """
-      Then どちらのページも、タイトルのリンクのアイコンを表示する
+    Scenario: ページのタイトルにカーソルを合わせると、タイトルのリンクのアイコンを表示する
+      Given 開発版のドキュメントサイトがある
+      And 利用者が、pecot-workflow の「ツール」のページと MCP のツール `issue_check` のページを開いた
+      When 利用者が、それぞれのページのタイトルにカーソルを合わせる
+      Then どちらのページにも、タイトルのリンクのアイコンが表示される
 
   @req-site-010
   Rule: ドキュメントサイトは、リファレンスのページに、プラグインと pecot-actions のページへのリンクを表示する
 
     @system-integration
-    Scenario: リファレンスのページの本文の一覧に、3 つのプラグインと pecot-actions のページへのリンクを表示する
-      Given 開発版として作成したドキュメントサイトがある
+    Scenario: リファレンスのページを開くと、3 つのプラグインと pecot-actions のページへのリンクを表示する
+      Given 開発版のドキュメントサイトがある
       When 利用者が、リファレンスのページを開く
-        """
-        reference/index.html
-        """
-      Then 本文の一覧に、pecot-workflow・pecot-tools・pecot-visual・pecot-actions のページへのリンクがある
-      And 本文の一覧に、「インタフェース定義」「ファイル形式」「開発ツール」へのリンクは無い
+      Then 本文の一覧に、pecot-workflow のページへのリンクが表示される
+      And 本文の一覧に、pecot-tools のページへのリンクが表示される
+      And 本文の一覧に、pecot-visual のページへのリンクが表示される
+      And 本文の一覧に、pecot-actions のページへのリンクが表示される
+      And 本文に、「インタフェース定義」「ファイル形式」「開発ツール」へのリンクが表示されない
 
     @system-integration
-    Scenario: リファレンスのページを開くと、pecot-coordinator のページへのリンクを表示する
-      Given 開発版として作成したドキュメントサイトがある
-      And `plugins/pecot-coordinator/` に、スキルがある
+    Scenario: スキルのあるプラグイン pecot-coordinator があると、リファレンスのページに、pecot-coordinator のページへのリンクを表示する
+      Given 開発版のドキュメントサイトがある
+      And pecot-coordinator に、スキルがある
       When 利用者が、リファレンスのページを開く
-        """
-        reference/index.html
-        """
       Then 本文の一覧に、pecot-coordinator のページへのリンクが表示される
 
   @req-site-011
   Rule: ドキュメントサイトは、プラグインが提供するものを、種類ごとのページに表示する
 
     @system-integration
-    Scenario: pecot-tools のページに、共通仕様・コネクタへのリンクを表示する
-      Given 開発版として作成したドキュメントサイトがある
+    Scenario: pecot-tools のページを開くと、「共通仕様」「コネクタ」へのリンクを表示する
+      Given 開発版のドキュメントサイトがある
       When 利用者が、pecot-tools のページを開く
-        """
-        reference/tools/pecot-tools.html
-        """
-      Then 本文に、「共通仕様」「コネクタ」へのリンクがある
-      And 本文に、「ツール一覧」へのリンクは無い
+      Then 本文に、「共通仕様」「コネクタ」へのリンクが表示される
+      And 本文に、「ツール一覧」へのリンクが表示されない
 
     @system-integration
-    Scenario: pecot-workflow の「コネクタ」のページに、ツール・リソースへのリンクを表示する
-      Given 開発版として作成したドキュメントサイトがある
+    Scenario: pecot-workflow の「コネクタ」のページを開くと、「ツール」「リソース」へのリンクを表示する
+      Given 開発版のドキュメントサイトがある
       When 利用者が、pecot-workflow の「コネクタ」のページを開く
-        """
-        reference/tools/pecot-workflow-mcp.html
-        """
-      Then 本文に、「ツール」「リソース」へのリンクがある
+      Then 本文に、「ツール」「リソース」へのリンクが表示される
 
     @system-integration
-    Scenario: pecot-tools の「コネクタ」のページに、リソースへのリンクを表示しない
-      Given 開発版として作成したドキュメントサイトがある
+    Scenario: pecot-tools の「コネクタ」のページを開くと、「リソース」へのリンクを表示しない
+      Given 開発版のドキュメントサイトがある
       When 利用者が、pecot-tools の「コネクタ」のページを開く
-        """
-        reference/tools/pecot-tools-mcp.html
-        """
-      Then 本文に、「ツール」へのリンクがある
-      And 本文に、「リソース」へのリンクは無い
+      Then 本文に、「ツール」へのリンクが表示される
+      And 本文に、「リソース」へのリンクが表示されない
 
     @system-integration
-    Scenario: pecot-visual のページに、共通仕様・コネクタ・ファイル形式へのリンクを表示する
-      Given 開発版として作成したドキュメントサイトがある
+    Scenario: pecot-visual のページを開くと、「共通仕様」「コネクタ」「ファイル形式」へのリンクを表示する
+      Given 開発版のドキュメントサイトがある
       When 利用者が、pecot-visual のページを開く
-        """
-        reference/tools/pecot-visual.html
-        """
-      Then 本文に、「共通仕様」「コネクタ」「ファイル形式」へのリンクがある
+      Then 本文に、「共通仕様」「コネクタ」「ファイル形式」へのリンクが表示される
 
     @system-integration
-    Scenario: pecot-visual の「ファイル形式」のページに、EvidenceSpec のページへのリンクを表示する
-      Given 開発版として作成したドキュメントサイトがある
+    Scenario: pecot-visual の「ファイル形式」のページを開くと、EvidenceSpec のページへのリンクを表示する
+      Given 開発版のドキュメントサイトがある
       When 利用者が、pecot-visual の「ファイル形式」のページを開く
-        """
-        reference/tools/pecot-visual-file-formats.html
-        """
-      Then 本文に、EvidenceSpec のページへのリンクがある
+      Then 本文に、EvidenceSpec のページへのリンクが表示される
 
     @system-integration
     Scenario: pecot-workflow のページを開くと、「共通仕様」「スキル」「コネクタ」へのリンクを表示する
-      Given 開発版として作成したドキュメントサイトがある
-      And `plugins/pecot-workflow/` に、スキルとコネクタがある
+      Given 開発版のドキュメントサイトがある
+      And pecot-workflow に、スキルがある
+      And pecot-workflow に、コネクタがある
       When 利用者が、pecot-workflow のページを開く
-        """
-        reference/tools/pecot-workflow.html
-        """
-      Then 本文に、「共通仕様」「スキル」「コネクタ」へのリンクが、この順に表示される
+      Then 本文に、「共通仕様」「スキル」「コネクタ」へのリンクだけが、この順に表示される
 
     @system-integration
     Scenario: pecot-coordinator のページを開くと、「スキル」へのリンクだけを表示する
-      Given 開発版として作成したドキュメントサイトがある
-      And `plugins/pecot-coordinator/` に、スキルだけがある
+      Given 開発版のドキュメントサイトがある
+      And pecot-coordinator に、スキルがある
+      And pecot-coordinator に、コネクタが無い
       When 利用者が、pecot-coordinator のページを開く
-        """
-        reference/tools/pecot-coordinator.html
-        """
       Then 本文に、「スキル」へのリンクだけが表示される
 
     @system-integration
     Scenario: pecot-visual の「スキル」のページを開くと、`v-drawio`・`v-evidence`・`v-slidev` のページへのリンクを表示する
-      Given 開発版として作成したドキュメントサイトがある
-      And `plugins/pecot-visual/skills/` に、`v-drawio`・`v-evidence`・`v-slidev` がある
+      Given 開発版のドキュメントサイトがある
+      And pecot-visual に、スキル `v-drawio`・`v-evidence`・`v-slidev` がある
       When 利用者が、pecot-visual の「スキル」のページを開く
-        """
-        reference/tools/pecot-visual-skills.html
-        """
       Then 一覧に、`v-drawio`・`v-evidence`・`v-slidev` のページへのリンクが表示される
 
   @req-site-012
   Rule: ドキュメントサイトは、ツール・スキル・action・ワークフローのページの冒頭に、`.feature` の `Feature:` の下にある説明文を表示する
 
     @system-integration
-    Scenario: ツール `issue_check` のページを開くと、`issue_check.feature` の `Feature:` の下にある説明文を表示する
-      Given 開発版として作成したドキュメントサイトがある
-      And `issue_check.feature` の `Feature:` の下に、次の説明文がある
-        """
-        Issue を作成する前に、内容の誤りを確認するツールです。w-ready などのスキルが、Issue を起票するときに使用します。
-        """
+    Scenario: MCP のツール `issue_check` のページを開くと、題の直後に、`issue_check` の説明文を表示する
+      Given 開発版のドキュメントサイトがある
+      And `issue_check` の説明文の最初に、「Issue を作成する前に、内容の誤りを確認するツールです。」の文がある
+      And `issue_check` の説明文の 2 番目に、「w-ready などのスキルが、Issue を起票するときに使用します。」の文がある
       When 利用者が、MCP のツール `issue_check` のページを開く
-        """
-        _generated/pecot-workflow/issue_check.html
-        """
-      Then 題の直後の段落に、次の説明文が表示される
-        """
-        Issue を作成する前に、内容の誤りを確認するツールです。w-ready などのスキルが、Issue を起票するときに使用します。
-        """
+      Then 題の直後に、説明文の 2 つの文が表示される
 
     @system-integration
-    Scenario: action `board sync` のページを開くと、`board-sync.feature` の `Feature:` の下にある説明文を表示する
-      Given 開発版として作成したドキュメントサイトがある
-      And `board-sync.feature` の `Feature:` の下に、次の説明文がある
-        """
-        Issue と PR の状態を、ボードに反映する action です。Issue か PR の状態が変わったときに、pecot-board-sync.yml が使用します。
-        """
+    Scenario: action `board sync` のページを開くと、題の直後に、`board sync` の説明文を表示する
+      Given 開発版のドキュメントサイトがある
+      And `board sync` の説明文の最初に、「Issue と PR の状態を、ボードに反映する action です。」の文がある
+      And `board sync` の説明文の 2 番目に、「Issue か PR の状態が変わったときに、pecot-board-sync.yml が使用します。」の文がある
       When 利用者が、action `board sync` のページを開く
-        """
-        _generated/pecot-actions/board-sync.html
-        """
-      Then 題の直後の段落に、次の説明文が表示される
-        """
-        Issue と PR の状態を、ボードに反映する action です。Issue か PR の状態が変わったときに、pecot-board-sync.yml が使用します。
-        """
+      Then 題の直後に、説明文の 2 つの文が表示される
 
     @system-integration
-    Scenario: ワークフロー `pecot-review` のページを開くと、`pecot-review.feature` の `Feature:` の下にある説明文を表示する
-      Given 開発版として作成したドキュメントサイトがある
-      And `pecot-review.feature` の `Feature:` の下に、次の説明文がある
-        """
-        PR をレビューし、指摘を PR に投稿するワークフローです。PR を開いたときに実行されます。
-        """
+    Scenario: ワークフロー `pecot-review` のページを開くと、題の直後に、`pecot-review` の説明文を表示する
+      Given 開発版のドキュメントサイトがある
+      And `pecot-review` の説明文の最初に、「PR をレビューし、指摘を PR に投稿するワークフローです。」の文がある
+      And `pecot-review` の説明文の 2 番目に、「PR を開いたときに実行されます。」の文がある
       When 利用者が、ワークフロー `pecot-review` のページを開く
-        """
-        _generated/pecot-actions-workflows/pecot-review.html
-        """
-      Then 題の直後の段落に、次の説明文が表示される
-        """
-        PR をレビューし、指摘を PR に投稿するワークフローです。PR を開いたときに実行されます。
-        """
+      Then 題の直後に、説明文の 2 つの文が表示される
 
     @system-integration
-    Scenario: スキル `w-active` のページを開くと、`w-active.feature` の `Feature:` の下にある説明文を表示する
-      Given 開発版として作成したドキュメントサイトがある
-      And `w-active.feature` の `Feature:` の下に、次の説明文がある
-        """
-        Issue の計画を作成し、承認された計画を実装するスキルです。Ready の Issue の作業を始めるときに使用します。
-        """
+    Scenario: スキル `w-active` のページを開くと、題の直後に、`w-active` の説明文を表示する
+      Given 開発版のドキュメントサイトがある
+      And `w-active` の説明文の最初に、「Issue の計画を作成し、承認された計画を実装するスキルです。」の文がある
+      And `w-active` の説明文の 2 番目に、「Ready の Issue の作業を始めるときに使用します。」の文がある
       When 利用者が、スキル `w-active` のページを開く
-        """
-        _generated/pecot-workflow-skills/w-active.html
-        """
-      Then 題の直後の段落に、次の説明文が表示される
-        """
-        Issue の計画を作成し、承認された計画を実装するスキルです。Ready の Issue の作業を始めるときに使用します。
-        """
+      Then 題の直後に、説明文の 2 つの文が表示される
 
   @req-site-013
   Rule: ドキュメントサイトは、ツール・スキル・action・ワークフローの一覧に、それぞれの説明文の最初の文を表示する
 
     @system-integration
     Scenario: pecot-workflow のツールの一覧を開くと、`issue_check` の行に「Issue を作成する前に、内容の誤りを確認するツールです。」だけを表示する
-      Given 開発版として作成したドキュメントサイトがある
-      And `issue_check.feature` の `Feature:` の下に、次の説明文がある
-        """
-        Issue を作成する前に、内容の誤りを確認するツールです。w-ready などのスキルが、Issue を起票するときに使用します。
-        """
+      Given 開発版のドキュメントサイトがある
+      And `issue_check` の説明文の最初に、「Issue を作成する前に、内容の誤りを確認するツールです。」の文がある
+      And `issue_check` の説明文の 2 番目に、「w-ready などのスキルが、Issue を起票するときに使用します。」の文がある
       When 利用者が、pecot-workflow の「ツール」のページを開く
-        """
-        reference/tools/pecot-workflow-tools.html
-        """
-      Then `issue_check` の行の「説明」に「Issue を作成する前に、内容の誤りを確認するツールです。」だけが表示される
+      Then `issue_check` の行の「説明」に、「Issue を作成する前に、内容の誤りを確認するツールです。」だけが表示される
 
     @system-integration
     Scenario: ワークフローの一覧を開くと、`pecot-review` の行に「PR をレビューし、指摘を PR に投稿するワークフローです。」だけを表示する
-      Given 開発版として作成したドキュメントサイトがある
-      And `pecot-review.feature` の `Feature:` の下に、次の説明文がある
-        """
-        PR をレビューし、指摘を PR に投稿するワークフローです。PR を開いたときに実行されます。
-        """
+      Given 開発版のドキュメントサイトがある
+      And `pecot-review` の説明文の最初に、「PR をレビューし、指摘を PR に投稿するワークフローです。」の文がある
+      And `pecot-review` の説明文の 2 番目に、「PR を開いたときに実行されます。」の文がある
       When 利用者が、pecot-actions の「ワークフロー」のページを開く
-        """
-        reference/tools/pecot-actions-workflows.html
-        """
-      Then `pecot-review` の行の「説明」に「PR をレビューし、指摘を PR に投稿するワークフローです。」だけが表示される
+      Then `pecot-review` の行の「説明」に、「PR をレビューし、指摘を PR に投稿するワークフローです。」だけが表示される
 
     @system-integration
     Scenario: pecot-workflow のスキルの一覧を開くと、`w-active` の行に「Issue の計画を作成し、承認された計画を実装するスキルです。」だけを表示する
-      Given 開発版として作成したドキュメントサイトがある
-      And `w-active.feature` の `Feature:` の下に、次の説明文がある
-        """
-        Issue の計画を作成し、承認された計画を実装するスキルです。Ready の Issue の作業を始めるときに使用します。
-        """
+      Given 開発版のドキュメントサイトがある
+      And `w-active` の説明文の最初に、「Issue の計画を作成し、承認された計画を実装するスキルです。」の文がある
+      And `w-active` の説明文の 2 番目に、「Ready の Issue の作業を始めるときに使用します。」の文がある
       When 利用者が、pecot-workflow の「スキル」のページを開く
-        """
-        reference/tools/pecot-workflow-skills.html
-        """
-      Then `w-active` の行の「説明」に「Issue の計画を作成し、承認された計画を実装するスキルです。」だけが表示される
+      Then `w-active` の行の「説明」に、「Issue の計画を作成し、承認された計画を実装するスキルです。」だけが表示される

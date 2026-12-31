@@ -92,12 +92,21 @@ Then('dist のファイルが、利用者が作成したファイルだけにな
   assert.deepEqual(snapshot(inWork(this, DIST)).keys().toArray(), ['keep.txt'])
 })
 
-Then(/^`\/work\/talk\/([^`]+)` の内容が、プレビューの起動の前と同じになる$/, function (this: AssertWorld, name: string) {
-  const before = snapshotBeforeCall(this, '/work/talk').get(name)
+function assertUnchangedByPreview(world: AssertWorld, name: string): void {
+  const before = snapshotBeforeCall(world, '/work/talk').get(name)
   assert.notEqual(before, undefined)
-  assert.equal(snapshot(inWork(this, '/work/talk')).get(name), before)
+  assert.equal(snapshot(inWork(world, '/work/talk')).get(name), before)
+}
+
+Then('スライドのファイルの内容が、プレビューの起動の前と同じになる', function (this: AssertWorld) {
+  assertUnchangedByPreview(this, 'pages/cover.md')
 })
 
-Then(/^`(\/work\/talk\/\.slidev\/drawings)` に、描き込みのファイルが作成されない$/, function (this: AssertWorld, directory: string) {
-  assert.deepEqual(snapshot(inWork(this, directory)).keys().toArray(), [])
+Then('コードのファイルの内容が、プレビューの起動の前と同じになる', function (this: AssertWorld) {
+  assertUnchangedByPreview(this, 'snippets/sample.ts')
+})
+
+Then('描き込みのファイルは作成されない', function (this: AssertWorld) {
+  const drawings = snapshot(inWork(this, '/work/talk/.slidev/drawings'))
+  assert.deepEqual(drawings.keys().toArray(), [])
 })

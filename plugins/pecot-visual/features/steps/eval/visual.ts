@@ -30,11 +30,11 @@ defineEvalContext(/^Claude はスレッドの返信と決定のカードで利�
   setup.addMocks(path.join(SUPPORT, 'mocks-thread'))
 })
 
-defineEvalContext(/^作業ディレクトリの `docs\/flow\.md` に、注文のキャンセルの 4 つの工程と、支払いの確認での分かれ道が書かれている$/, (setup) => {
+defineEvalContext(/^作業ディレクトリの文書に、注文のキャンセルの 4 つの工程と、支払いの確認での分かれ道が記載されている$/, (setup) => {
   scaffold(setup, 'flow')
 })
 
-defineEvalContext(/^作業ディレクトリの `screenshots\/` に、操作の順に `1\.png` から `12\.png` まで番号を付けた PNG が 12 枚ある$/, (setup) => {
+defineEvalContext(/^作業ディレクトリに、操作の順に番号を付けたスクリーンショットが 12 枚ある$/, (setup) => {
   scaffold(setup, 'screenshots', `screenshots_directory=${quoted(path.join(SUPPORT, 'screenshots'))}\n`)
 })
 

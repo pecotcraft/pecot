@@ -3,37 +3,35 @@ import { execFileSync } from 'node:child_process'
 import { readdirSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
-import { pathToFileURL } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { AfterAll, Given, Then, When } from '@cucumber/cucumber'
 import type { Page } from 'playwright'
 
 import { browser } from './browser.js'
+import { INDEX_PAGE, OPENED_PAGE_NAMES, pagePath, SEARCH_PAGE, TOOL_LISTS } from './pages.js'
 import { literal, REPO_ROOT, temporaryDirectory } from './world.js'
-import type { PageContents, PageMeasurement, RequirementsWorld } from './world.js'
+import type { PageContents, PageMeasurement, RequirementsWorld, Site } from './world.js'
 
 const PROJECT_ROOT = path.join(REPO_ROOT, 'libs/docs-site')
-// テーマが右側に目次を表示する幅（xl）より広い 2 つの幅と、スマートフォンの幅
-const WIDE = [1440, 1920] as const
-const NARROW = 390
-const ALL_PAGES = '**/*.html'
+// パソコンの幅は、テーマが右側に目次を表示する幅（xl）より広い
+export const DESKTOP = 1440
+const WIDER = 1920
+const PHONE = 390
 const SKIPPED_DIRECTORIES = new Set(['_static', '_sources', '.doctrees'])
 // permalink.html は sphinx-needs の転送のページで、テーマの形を持たない
 const REDIRECT_PAGE = 'permalink.html'
 // 50rem（800 px）に、測定の誤差の 1 px を加えた幅
 const TEXT_LIMIT = 801
+// 画面の端からヘッダーの内容までの余白と、中央に配置した内容の左右の余白の差の、上限の px
+const HEADER_MARGIN = 32
+const CENTER_TOLERANCE = 2
+const EMPTY_TOLERANCE = 2
+const REPORT_PAGE = 'test-report/index.html'
 // ドキュメントサイトに載せる、プラグインと pecot-actions
 const RELEASED = ['pecot-actions', 'pecot-coordinator', 'pecot-tools', 'pecot-visual', 'pecot-workflow'] as const
 
-interface Site {
-  readonly directory: string
-  readonly output: string
-  readonly pages: readonly string[]
-}
-
-// 側ごとに 1 回だけ作成したサイトと、シナリオが開くサイト
 const sites = new Map<string, Site>()
-const state: { site?: Site } = {}
 // 同じ幅で開いた同じページは、シナリオをまたいで 1 回だけ測定する
 const measured = new Map<string, PageMeasurement>()
 
@@ -66,35 +64,31 @@ function buildSite(side: Readonly<Record<string, string>>): Site {
 }
 
 // 同じ側のサイトは、シナリオをまたいで 1 回だけ作成する
-function useSite(side: Readonly<Record<string, string>>): void {
+function useSite(world: RequirementsWorld, side: Readonly<Record<string, string>>): void {
   const key = JSON.stringify(side)
   const built = sites.get(key) ?? buildSite(side)
   sites.set(key, built)
-  state.site = built
+  world.site = built
 }
 
-export function site(): Site {
-  assert.ok(state.site, 'Given の step が実行されていない')
-  return state.site
+export function siteOf(world: RequirementsWorld): Site {
+  assert.ok(world.site, 'Given の step が、サイトを作成していない')
+  return world.site
+}
+
+// サイトの中のパスにしたリンクの先。`#` の後ろは除外する
+export function pathsOf(world: RequirementsWorld, links: readonly string[]): readonly string[] {
+  return links.filter(link => link.startsWith('file:')).map(link => path.relative(siteOf(world).output, fileURLToPath(link.split('#', 1)[0] ?? '')))
 }
 
 AfterAll(() => {
   for (const built of sites.values()) rmSync(built.directory, { recursive: true, force: true })
 })
 
-// doc string の行を、サイトのページの一覧にする。`**/*.html` はすべてのページ、`!` で始まる行は除外するページ
-function pagesOf(documentString: string): readonly string[] {
-  const lines = documentString.split('\n').map(line => line.trim()).filter(line => line !== '')
-  const excluded = new Set(lines.filter(line => line.startsWith('!')).map(line => line.slice(1)))
-  const included = lines.filter(line => !line.startsWith('!')).flatMap(line => line === ALL_PAGES ? site().pages : line)
-  return included.filter(page => !excluded.has(page))
-}
-
-export async function open(width: number, page: string): Promise<Page> {
+export async function open(site: Site, width: number, page: string): Promise<Page> {
   const chromium = await browser()
   const tab = await chromium.newPage({ viewport: { width, height: 900 } })
-  const file = path.join(site().output, page)
-  await tab.goto(pathToFileURL(file).href)
+  await tab.goto(pathToFileURL(path.join(site.output, page)).href)
   return tab
 }
 
@@ -169,8 +163,8 @@ async function measure(tab: Page, width: number, page: string): Promise<PageMeas
     return {
       scrollWidth: document.documentElement.scrollWidth,
       widestText: Math.max(0, ...texts.map(element => element.getBoundingClientRect().width)),
-      brokenHeadingLinks: [...document.querySelectorAll('a.headerlink')]
-        .filter(link => link.querySelector('svg') === null || link.textContent.includes('¶')).length,
+      headingLinksWithoutIcon: [...document.querySelectorAll('a.headerlink')].filter(link => link.querySelector('svg') === null).length,
+      headingLinksWithMark: [...document.querySelectorAll('a.headerlink')].filter(link => link.textContent.includes('¶')).length,
       titleIcon: icon === null ? 'missing' : getComputedStyle(icon).visibility,
       footerLinks: [...document.querySelectorAll('footer a')].map(link => link.getAttribute('href') ?? ''),
     }
@@ -179,24 +173,24 @@ async function measure(tab: Page, width: number, page: string): Promise<PageMeas
   return { width, page, headerEdges, footerEdges, rightGap, contents, ...values }
 }
 
-// ページを開いて測定する。isHovered が true なら、タイトルにカーソルを合わせてから測定する
-async function visit(world: RequirementsWorld, widths: readonly number[], documentString: string, isHovered = false): Promise<void> {
+// サイトのページを、widths の幅の画面で順に開いて測定する
+async function visit(world: RequirementsWorld, widths: readonly number[], pages: readonly string[]): Promise<void> {
+  const site = siteOf(world)
   const results: PageMeasurement[] = []
   let shot: Buffer | undefined
   for (const width of widths) {
-    for (const page of pagesOf(documentString)) {
-      const key = `${site().output} ${String(width)} ${page}`
-      const cached = isHovered ? undefined : measured.get(key)
+    for (const page of pages) {
+      const key = `${site.output} ${String(width)} ${page}`
+      const cached = measured.get(key)
       if (cached !== undefined) {
         results.push(cached)
         continue
       }
-      const tab = await open(width, page)
-      if (isHovered) await tab.hover('h1')
+      const tab = await open(site, width, page)
       const result = await measure(tab, width, page)
       shot ??= await tab.screenshot({ fullPage: true, animations: 'disabled' })
       await tab.close()
-      if (!isHovered) measured.set(key, result)
+      measured.set(key, result)
       results.push(result)
     }
   }
@@ -204,171 +198,142 @@ async function visit(world: RequirementsWorld, widths: readonly number[], docume
   world.measurements = results
 }
 
+// タイトルのリンクのアイコンを確認する 2 つのページ
+const TITLE_PAGES = ['pecot-workflow の「ツール」のページ', 'MCP のツール `issue_check` のページ'] as const
+
 // 条件に当てはまる測定を、`幅 <幅> px の <ページ>` の一覧にする
 function violations(world: RequirementsWorld, isViolated: (measurement: PageMeasurement) => boolean): readonly string[] {
   assert.notDeepEqual(world.measurements, [], 'When の step が、ページを 1 つも開いていない')
   return world.measurements.filter(measurement => isViolated(measurement)).map(({ width, page }) => `幅 ${String(width)} px の ${page}`)
 }
 
-Given(literal('開発版として作成したドキュメントサイトがある'), function () {
-  useSite({ PECOT_SITE_SIDE: 'dev' })
+Given(literal('開発版のドキュメントサイトがある'), function (this: RequirementsWorld) {
+  useSite(this, { PECOT_SITE_SIDE: 'dev' })
 })
 
-Given(literal('リリース版として作成したドキュメントサイトがある'), function () {
-  useSite({ PECOT_SITE_SIDE: 'release', PECOT_SITE_REPORT_PLUGINS: RELEASED.join(',') })
+Given(literal('リリース版のテストレポートに、pecot-tools の結果が無い'), function (this: RequirementsWorld) {
+  this.unreportedPlugin = 'pecot-tools'
 })
 
-Given(literal('テストレポートに pecot-tools を含まないリリース版として作成したドキュメントサイトがある'), function () {
-  useSite({ PECOT_SITE_SIDE: 'release', PECOT_SITE_REPORT_PLUGINS: RELEASED.filter(name => name !== 'pecot-tools').join(',') })
+Given(literal('リリース版のドキュメントサイトがある'), function (this: RequirementsWorld) {
+  useSite(this, { PECOT_SITE_SIDE: 'release', PECOT_SITE_REPORT_PLUGINS: RELEASED.filter(name => name !== this.unreportedPlugin).join(',') })
 })
 
-Given(literal('プルリクエスト #123 のプレビューとして作成したドキュメントサイトがある'), function () {
-  useSite({ PECOT_SITE_SIDE: 'pr', PECOT_SITE_PR: '123' })
+Given(literal('プルリクエスト #123 のプレビューのドキュメントサイトがある'), function (this: RequirementsWorld) {
+  useSite(this, { PECOT_SITE_SIDE: 'pr', PECOT_SITE_PR: '123' })
 })
 
-When(literal('利用者が、幅 1440 px の画面で、ドキュメントサイトのすべてのページを開く'), async function (this: RequirementsWorld, documentString: string) {
-  await visit(this, [WIDE[0]], documentString)
+When(literal('利用者が、ドキュメントサイトのすべてのページを開く'), async function (this: RequirementsWorld) {
+  await visit(this, [DESKTOP], siteOf(this).pages)
 })
 
-When(literal('利用者が、幅 1440 px の画面で、MCP のツール `issue_check` のページを開く'), async function (this: RequirementsWorld, documentString: string) {
-  await visit(this, [WIDE[0]], documentString)
+When(literal('利用者が、パソコンの幅の画面で、ドキュメントサイトのすべてのページを開く'), async function (this: RequirementsWorld) {
+  await visit(this, [DESKTOP], siteOf(this).pages)
 })
 
-When(literal('利用者が、MCP のツール `issue_check` のページを開く'), async function (this: RequirementsWorld, documentString: string) {
-  await visit(this, [WIDE[0]], documentString)
+When(literal('利用者が、スマートフォンの幅の画面で、ドキュメントサイトのすべてのページを開く'), async function (this: RequirementsWorld) {
+  await visit(this, [PHONE], siteOf(this).pages)
 })
 
-When(literal('利用者が、action `board sync` のページを開く'), async function (this: RequirementsWorld, documentString: string) {
-  await visit(this, [WIDE[0]], documentString)
+When(literal('利用者が、パソコンの幅の画面と、さらに広い画面で、ドキュメントサイトのすべてのページを開く'), async function (this: RequirementsWorld) {
+  await visit(this, [DESKTOP, WIDER], siteOf(this).pages)
 })
 
-When(literal('利用者が、ワークフロー `pecot-review` のページを開く'), async function (this: RequirementsWorld, documentString: string) {
-  await visit(this, [1440], documentString)
+When(literal('利用者が、パソコンの幅の画面と、さらに広い画面で、検索のページを除くすべてのページを開く'), async function (this: RequirementsWorld) {
+  await visit(this, [DESKTOP, WIDER], siteOf(this).pages.filter(page => page !== SEARCH_PAGE))
 })
 
-for (const page of ['スキル `w-active` のページ', 'pecot-workflow の「スキル」のページ', 'pecot-visual の「スキル」のページ', 'pecot-workflow のページ', 'pecot-coordinator のページ']) {
-  When(literal(`利用者が、${page}を開く`), async function (this: RequirementsWorld, documentString: string) {
-    await visit(this, [WIDE[0]], documentString)
+When(literal('利用者が、パソコンの幅の画面と、さらに広い画面で、MCP のツール `issue_check` のページと索引のページを開く'), async function (this: RequirementsWorld) {
+  await visit(this, [DESKTOP, WIDER], [pagePath('MCP のツール `issue_check` のページ'), INDEX_PAGE])
+})
+
+When(literal('利用者が、パソコンの幅の画面と、さらに広い画面で、トップページを開く'), async function (this: RequirementsWorld) {
+  await visit(this, [DESKTOP, WIDER], [pagePath('トップページ')])
+})
+
+When(literal('利用者が、パソコンの幅の画面で、MCP のツール `issue_check` のページを開く'), async function (this: RequirementsWorld) {
+  await visit(this, [DESKTOP], [pagePath('MCP のツール `issue_check` のページ')])
+})
+
+When(literal('利用者が、製品ごとのツールの一覧のページを開く'), async function (this: RequirementsWorld) {
+  await visit(this, [DESKTOP], TOOL_LISTS)
+})
+
+When(literal('利用者が、pecot-workflow の「ツール」のページと MCP のツール `issue_check` のページを開く'), async function (this: RequirementsWorld) {
+  await visit(this, [DESKTOP], TITLE_PAGES.map(name => pagePath(name)))
+})
+
+// シナリオの一時のリポから作成したサイトのページは、Then が HTML を読むので、パスだけを決める
+for (const name of OPENED_PAGE_NAMES) {
+  When(literal(`利用者が、${name}を開く`), async function (this: RequirementsWorld) {
+    this.openedPage = pagePath(name)
+    if (this.site !== undefined) await visit(this, [DESKTOP], [this.openedPage])
   })
 }
 
-When(literal('利用者が、pecot-workflow の「ツール」のページを開く'), async function (this: RequirementsWorld, documentString: string) {
-  await visit(this, [1440], documentString)
+Given(literal('利用者が、スマートフォンの幅の画面で、MCP のツール `issue_check` のページを開いた'), async function (this: RequirementsWorld) {
+  const page = pagePath('MCP のツール `issue_check` のページ')
+  this.openTabs = [{ tab: await open(siteOf(this), PHONE, page), width: PHONE, page }]
 })
 
-When(literal('利用者が、pecot-actions の「ワークフロー」のページを開く'), async function (this: RequirementsWorld, documentString: string) {
-  await visit(this, [1440], documentString)
+Given(literal('利用者が、pecot-workflow の「ツール」のページと MCP のツール `issue_check` のページを開いた'), async function (this: RequirementsWorld) {
+  for (const name of TITLE_PAGES) {
+    const page = pagePath(name)
+    this.openTabs = [...this.openTabs, { tab: await open(siteOf(this), DESKTOP, page), width: DESKTOP, page }]
+  }
 })
 
-When(literal('利用者が、製品ごとのツールの一覧のページを開く'), async function (this: RequirementsWorld, documentString: string) {
-  await visit(this, [WIDE[0]], documentString)
+When(literal('利用者が、それぞれのページのタイトルにカーソルを合わせる'), async function (this: RequirementsWorld) {
+  const results: PageMeasurement[] = []
+  for (const { tab, width, page } of this.openTabs) {
+    await tab.hover('h1')
+    results.push(await measure(tab, width, page))
+    this.attach(await tab.screenshot({ fullPage: true, animations: 'disabled' }), 'image/png')
+  }
+  this.measurements = results
 })
 
-When(literal('利用者が、「開発者向け」のページを開く'), async function (this: RequirementsWorld, documentString: string) {
-  await visit(this, [WIDE[0]], documentString)
-})
-
-When(literal('利用者が、リファレンスのページを開く'), async function (this: RequirementsWorld, documentString: string) {
-  await visit(this, [WIDE[0]], documentString)
-})
-
-When(literal('利用者が、pecot-tools のページを開く'), async function (this: RequirementsWorld, documentString: string) {
-  await visit(this, [WIDE[0]], documentString)
-})
-
-When(literal('利用者が、pecot-workflow の「コネクタ」のページを開く'), async function (this: RequirementsWorld, documentString: string) {
-  await visit(this, [WIDE[0]], documentString)
-})
-
-When(literal('利用者が、pecot-tools の「コネクタ」のページを開く'), async function (this: RequirementsWorld, documentString: string) {
-  await visit(this, [WIDE[0]], documentString)
-})
-
-When(literal('利用者が、pecot-visual のページを開く'), async function (this: RequirementsWorld, documentString: string) {
-  await visit(this, [WIDE[0]], documentString)
-})
-
-When(literal('利用者が、pecot-visual の「ファイル形式」のページを開く'), async function (this: RequirementsWorld, documentString: string) {
-  await visit(this, [WIDE[0]], documentString)
-})
-
-When(literal('利用者が、トップページを開く'), async function (this: RequirementsWorld, documentString: string) {
-  await visit(this, [WIDE[0]], documentString)
-})
-
-When(literal('利用者が、幅 390 px の画面で、ドキュメントサイトのすべてのページを開く'), async function (this: RequirementsWorld, documentString: string) {
-  await visit(this, [NARROW], documentString)
-})
-
-When(literal('利用者が、幅 1440 px と 1920 px の画面で、MCP のツールのページと索引のページを開く'), async function (this: RequirementsWorld, documentString: string) {
-  await visit(this, WIDE, documentString)
-})
-
-When(literal('利用者が、幅 1440 px と 1920 px の画面で、検索のページを除くすべてのページを開く'), async function (this: RequirementsWorld, documentString: string) {
-  await visit(this, WIDE, documentString)
-})
-
-When(literal('利用者が、幅 1440 px と 1920 px の画面で、トップページを開く'), async function (this: RequirementsWorld, documentString: string) {
-  await visit(this, WIDE, documentString)
-})
-
-When(literal('利用者が、幅 1440 px と 1920 px の画面で、ドキュメントサイトのすべてのページを開く'), async function (this: RequirementsWorld, documentString: string) {
-  await visit(this, WIDE, documentString)
-})
-
-When(literal('利用者が、ドキュメントサイトのすべてのページを開く'), async function (this: RequirementsWorld, documentString: string) {
-  await visit(this, [WIDE[0]], documentString)
-})
-
-When(literal('利用者が、MCP のツールの一覧のページと MCP のツールのページを開く'), async function (this: RequirementsWorld, documentString: string) {
-  await visit(this, [WIDE[0]], documentString)
-})
-
-When(literal('利用者が、MCP のツールの一覧のページと MCP のツールのページを開き、タイトルにカーソルを合わせる'), async function (this: RequirementsWorld, documentString: string) {
-  await visit(this, [WIDE[0]], documentString, true)
-})
-
-When(literal('利用者が、製品の共通仕様のページを開く'), async function (this: RequirementsWorld, documentString: string) {
-  await visit(this, [WIDE[0]], documentString)
-})
-
-Then(literal('どのページでも、ページ全体に水平スクロールが発生しない'), function (this: RequirementsWorld) {
+Then(literal('どのページでも、ページ全体の水平スクロールが発生しない'), function (this: RequirementsWorld) {
   assert.deepEqual(violations(this, ({ width, scrollWidth }) => scrollWidth > width), [])
 })
 
-Then(literal('どちらの幅でも、どちらのページも、右側に目次を表示する'), function (this: RequirementsWorld) {
+Then(literal('どちらの画面でも、どちらのページの右側にも、目次が表示される'), function (this: RequirementsWorld) {
   assert.deepEqual(violations(this, ({ rightGap }) => rightGap >= 0), [])
 })
 
-Then(literal('どちらの幅でも、目次を表示しないページの本文の右端が、外枠の右端と一致する'), function (this: RequirementsWorld) {
-  assert.deepEqual(violations(this, ({ rightGap }) => rightGap > 2), [])
+Then(literal('どちらの画面でも、目次を表示しないページの本文の右側に、余分な空白が表示されない'), function (this: RequirementsWorld) {
+  assert.deepEqual(violations(this, ({ rightGap }) => rightGap > EMPTY_TOLERANCE), [])
 })
 
-Then(literal('ヘッダーのロゴとメニューの左右の端が、画面の端から 32 px 以内にある'), function (this: RequirementsWorld) {
-  assert.deepEqual(violations(this, ({ headerEdges }) => !(Math.max(...headerEdges) <= 32)), [])
+Then(literal('ヘッダーの内容が、画面の左端から右端まで配置される'), function (this: RequirementsWorld) {
+  assert.deepEqual(violations(this, ({ headerEdges }) => !(Math.max(...headerEdges) <= HEADER_MARGIN)), [])
 })
 
-Then(literal('フッターの内容の左の余白と右の余白の差が、2 px 以内になる'), function (this: RequirementsWorld) {
-  assert.deepEqual(violations(this, ({ footerEdges }) => !(Math.abs(footerEdges[0] - footerEdges[1]) <= 2)), [])
+Then(literal('フッターの内容が、画面の中央に配置される'), function (this: RequirementsWorld) {
+  assert.deepEqual(violations(this, ({ footerEdges }) => !(Math.abs(footerEdges[0] - footerEdges[1]) <= CENTER_TOLERANCE)), [])
 })
 
-Then(literal('どちらの幅でも、本文の表の外にある段落とリストの幅が、50rem を超えるページが無い'), function (this: RequirementsWorld) {
+Then(literal('どちらの画面でも、表の外にある段落とリストの幅が、本文の幅の上限を超えない'), function (this: RequirementsWorld) {
   assert.deepEqual(violations(this, ({ widestText }) => widestText > TEXT_LIMIT), [])
 })
 
-Then(literal('見出しのリンクにアイコンが無いページと、`¶` を表示するページが無い'), function (this: RequirementsWorld) {
-  assert.deepEqual(violations(this, ({ brokenHeadingLinks }) => brokenHeadingLinks > 0), [])
+Then(literal('どのページの見出しのリンクにも、アイコンが表示される'), function (this: RequirementsWorld) {
+  assert.deepEqual(violations(this, ({ headingLinksWithoutIcon }) => headingLinksWithoutIcon > 0), [])
 })
 
-Then(literal('どちらのページも、タイトルのリンクのアイコンを表示しない'), function (this: RequirementsWorld) {
+Then(literal('どのページの見出しのリンクにも、記号の文字が表示されない'), function (this: RequirementsWorld) {
+  assert.deepEqual(violations(this, ({ headingLinksWithMark }) => headingLinksWithMark > 0), [])
+})
+
+Then(literal('どちらのページにも、タイトルのリンクのアイコンが表示されない'), function (this: RequirementsWorld) {
   assert.deepEqual(this.measurements.map(({ titleIcon }) => titleIcon), ['hidden', 'hidden'])
 })
 
-Then(literal('どちらのページも、タイトルのリンクのアイコンを表示する'), function (this: RequirementsWorld) {
+Then(literal('どちらのページにも、タイトルのリンクのアイコンが表示される'), function (this: RequirementsWorld) {
   assert.deepEqual(this.measurements.map(({ titleIcon }) => titleIcon), ['visible', 'visible'])
 })
 
-Then(literal('フッターに、`test-report/index.html` へのリンクがある'), function (this: RequirementsWorld) {
+Then(literal('フッターに、テストレポートへのリンクが表示される'), function (this: RequirementsWorld) {
   const links = this.measurements.flatMap(({ footerLinks }) => footerLinks)
-  assert.ok(links.some(link => link.endsWith('test-report/index.html')), `フッターのリンク: ${links.join(' ')}`)
+  assert.ok(links.some(link => link.endsWith(REPORT_PAGE)), `フッターのリンク: ${links.join(' ')}`)
 })

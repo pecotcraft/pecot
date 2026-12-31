@@ -5,10 +5,8 @@ Feature: 信頼性
 
     @component-integration
     Scenario: ツールがエラーを返した後も、次の呼び出しは成功する
-      Given エージェントが `drawio_create` を、存在しない `/work/none.drawio` を指定して呼び出し、エラーの結果を受け取っている
-      And `/work/flow.drawio` に図が保存されている
-      When エージェントが同じ接続で `drawio_create` を次の入力で呼び出す
-        """
-        {"input_path": "/work/flow.drawio"}
-        """
-      Then 結果に `isError` が無く、`url` が返る
+        Given エージェントが、存在しない図の変換を要求し、エラーを受け取っている
+        And draw.io の図が保存されている
+        When エージェントが、同じ接続で、図を変換する
+        Then エラーは返らない
+        And 図を表示する draw.io の URL が返る

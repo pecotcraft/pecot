@@ -135,7 +135,7 @@ Feature: slide_convert
 
     @system-integration
     Scenario: ローカルのテーマのレイアウトを編集すると、編集した見た目で変換する
-      Given Slidev のプロジェクトが、ローカルのテーマを参照している
+      Given スライドが、ローカルのテーマのレイアウトを使用している
       And スライドが、PPTX に 1 回変換されている
       And テーマのレイアウトの見出しの色が、変換の後に変更されている
       When エージェントが、スライドを PPTX に変換する

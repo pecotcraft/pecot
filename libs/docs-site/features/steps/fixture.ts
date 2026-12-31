@@ -11,7 +11,7 @@ import { REPO_ROOT, writeText } from './world.js'
 const TARGETS = 'libs/docs-site/targets.json'
 // Rule の下に配置するシナリオのタグ。none は、シナリオの無い Rule にする
 const SCENARIO_TAGS = { component: '@component', eval: '@system @eval', none: '' } as const
-const STEPS = ['    Given 前提がある', '    When 操作する', '      """', '      入力', '      """', '    Then 結果になる'].join('\n')
+const STEPS = ['    Given 前提がある', '    When 操作する', '    Then 結果になる'].join('\n')
 
 const settingSchema = z.object({ root: z.string().optional() }).loose()
 const targetsSchema = z.object({ plugins: z.record(z.string(), settingSchema) })
@@ -65,6 +65,29 @@ export function copyInterface(root: string, product: string, names: readonly str
   const kept = Object.fromEntries(pairs)
   writeText(root, generatedFile, `${JSON.stringify({ ...generated, entries }, undefined, 2)}\n`)
   writeText(root, authoredFile, stringify({ ...authored, entries: kept }))
+}
+
+// 定義書の振る舞いの項目。entry が undefined なら、製品の共通の項目
+export interface Behavior {
+  readonly product: string
+  readonly entry?: string
+  readonly id: string
+}
+
+const behaviorSchema = z.object({ id: z.string() }).loose()
+const behaviorsSchema = z.array(behaviorSchema)
+const behaviorEntrySchema = z.object({ behaviors: behaviorsSchema }).loose()
+const behaviorFileSchema = z.object({ entries: z.record(z.string(), behaviorEntrySchema), common_behaviors: behaviorsSchema }).loose()
+
+// 一時のリポの定義書に、振る舞いの項目を追加する。同じ ID の項目があれば追加しない
+export function addBehavior(root: string, { product, entry, id }: Behavior): void {
+  const file = path.join(interfaceBase(product), 'interface/authored.yaml')
+  const text = readFileSync(path.join(root, file), 'utf8')
+  const authored = behaviorFileSchema.parse(parse(text))
+  const behaviors = entry === undefined ? authored.common_behaviors : authored.entries[entry]?.behaviors
+  assert.ok(behaviors, `${product} の定義書に ${entry ?? ''} が無い`)
+  if (behaviors.every(behavior => behavior.id !== id)) behaviors.push({ id, pattern: 'ubiquitous', statement: '常に、結果を返す' })
+  writeText(root, file, stringify(authored))
 }
 
 export function copySkill(root: string, product: string, name: string): void {

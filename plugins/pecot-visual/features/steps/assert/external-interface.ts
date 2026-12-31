@@ -2,7 +2,7 @@
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- World は可変のクラスで、step が状態を書く */
 import assert from 'node:assert/strict'
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
-import { cpSync, mkdirSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync } from 'node:fs'
 import path from 'node:path'
 import { mock } from 'node:test'
 import { setTimeout as delay } from 'node:timers/promises'
@@ -21,8 +21,8 @@ import { slideCreateTool } from '../../../cli/src/mcp/tools/slide-create.js'
 import { toolRunning } from '../../../cli/tests/_helpers/in-process-server.js'
 import { CLI_DIST, CLI_ROOT, drainStderr, makeTransport, serverEnvironment } from '../../../cli/tests/_helpers/mcp-stdio.js'
 import { rejectionOf } from '../../../cli/tests/_helpers/rejection.js'
-import { connectInProcess, inWork, parseWorkInput, placeDiagram, useInProcess } from './in-process-server.js'
-import { isRecord, parseInput, resultOf, structuredOf } from './tool-call.js'
+import { connectInProcess, inWork, localizeInput } from './in-process-server.js'
+import { invokeTool, isRecord, parseInput, resultOf, structuredOf } from './tool-call.js'
 
 const LEGACY_VERSION = '2025-11-25'
 const MODERN_VERSION = '2026-07-28'
@@ -32,6 +32,9 @@ const NOTICE_INTERVAL_MS = 10_000
 const SHORT_INTERVAL_MS = 20
 const FIXTURE_THEME = path.join(CLI_ROOT, 'tests', 'fixtures', 'themes', 'with-declaration')
 const THEME_URL = 'https://git.example.com/owner/theme.git'
+const DIAGRAM = '/work/flow.drawio'
+const RELATIVE_DIAGRAM = 'flow.drawio'
+const CONVERTED = '/work/flow.drawio.html'
 
 // ---- 接続と終了 ----
 
@@ -57,8 +60,7 @@ Given('MCP のバージョン 2025-11-25 のクライアントと、2026-07-28 �
   ])
 })
 
-When(/^それぞれのクライアントが pecot-visual の MCP サーバに接続し、`tools\/list` を呼び出す$/, async function (this: AssertWorld, block: string) {
-  assert.equal(parseInput(block)['method'], 'tools/list')
+When('それぞれのクライアントが、MCP サーバに接続し、ツールの一覧を取得する', async function (this: AssertWorld) {
   const listed: Listing[] = []
   const waiting = pendingClients.get(this) ?? []
   for (const [requested, client] of waiting) {
@@ -175,20 +177,20 @@ async function listTools(world: AssertWorld, request: Readonly<Record<string, un
   recordTools(world, await list(request))
 }
 
-When(/^クライアントが `tools\/list` を呼び出す$/, async function (this: AssertWorld, block: string) {
-  await listTools(this, parseInput(block))
-})
-
 When('クライアントが、ツールの一覧を取得する', async function (this: AssertWorld) {
   await listTools(this, { method: 'tools/list' })
 })
 
-Then(/^ツールの一覧に(?: `([^`]+)` が含まれない|、`([^`]+)` が無い)$/, function (this: AssertWorld, excluded: string | null, missing: string | null) {
-  const names = listedToolsOf(this).map(tool => tool['name'])
-  assert.deepEqual({ listed: names.length > 0, included: names.includes(excluded ?? missing) }, { listed: true, included: false })
+export function assertNotListed(world: AssertWorld, name: string): void {
+  const names = listedToolsOf(world).map(tool => tool['name'])
+  assert.deepEqual({ listed: names.length > 0, included: names.includes(name) }, { listed: true, included: false })
+}
+
+Then('必要なソフトウェアをインストールするためのツールが、ツールの一覧に含まれない', function (this: AssertWorld) {
+  assertNotListed(this, 'runtime_setup')
 })
 
-When('クライアントが接続を閉じる', async function (this: AssertWorld, _block: string) {
+When('クライアントが、接続を閉じる', async function (this: AssertWorld) {
   const server = rawServers.get(this)
   if (server === undefined) throw new Error('MCP サーバに接続する Given がありません')
   server.child.stdin.end()
@@ -201,7 +203,7 @@ When('クライアントが接続を閉じる', async function (this: AssertWorl
   this.attach(`${server.stdout()}\n${server.stderr()}`, { mediaType: 'text/plain', fileName: 'サーバの出力' })
 })
 
-Then('MCP サーバのプロセスが終了コード 0 で終了する', function (this: AssertWorld) {
+Then('MCP サーバのプロセスが正常に終了する', function (this: AssertWorld) {
   const exit = exits.get(this)
   const foreign = (exit?.lines ?? []).filter((line) => {
     const message: unknown = JSON.parse(line)
@@ -218,22 +220,15 @@ function textBlocks(world: AssertWorld): readonly string[] {
   return blocks.map(block => (isRecord(block) ? String(block['text']) : ''))
 }
 
-function placeThemelessProject(world: AssertWorld): void {
-  const project = inWork(world, '/work/talk')
-  mkdirSync(path.join(project, 'pages'), { recursive: true })
-  writeFileSync(path.join(project, 'slides.md'), '---\ntheme: none\n---\n\n# 見出し\n')
-  useInProcess(world)
-}
-
-Given(/^テーマを参照していない Slidev のプロジェクト `\/work\/talk` がある$/, function (this: AssertWorld) {
-  placeThemelessProject(this)
+When('エージェントが、図のファイルを指定せずに、図の変換を要求する', async function (this: AssertWorld) {
+  await invokeTool(this, 'drawio_create', {})
 })
 
-Given('テーマを参照していない Slidev のプロジェクトがある', function (this: AssertWorld) {
-  placeThemelessProject(this)
+When('エージェントが、図のファイルを相対パスで指定して、図の変換を要求する', async function (this: AssertWorld) {
+  await invokeTool(this, 'drawio_create', { input_path: RELATIVE_DIAGRAM, out_path: CONVERTED, png: false })
 })
 
-Then('結果の `content` に、`structuredContent` と同じ内容の JSON のテキストがある', function (this: AssertWorld) {
+Then('`structuredContent` と同じ内容の JSON のテキストが返る', function (this: AssertWorld) {
   const structured = structuredOf(this)
   const same = textBlocks(this).filter((text) => {
     try {
@@ -246,11 +241,11 @@ Then('結果の `content` に、`structuredContent` と同じ内容の JSON の�
   assert.equal(same.length, 1, JSON.stringify(resultOf(this)))
 })
 
-Then('結果の `detail` に、失敗の理由と対処の方法が記載される', function (this: AssertWorld) {
+Then('失敗の理由と対処の方法が返る', function (this: AssertWorld) {
   assert.match(String(structuredOf(this)['detail']), /does not reference a theme[\s\S]*slide_sync/)
 })
 
-Then('結果の `isError` が `true` になり、`content` に、`input_path` が必要であることが記載される', function (this: AssertWorld) {
+Then('図のファイルの指定が必要であることを伝えるエラーになる', function (this: AssertWorld) {
   const text = textBlocks(this).join('\n')
   assert.deepEqual(
     { isError: resultOf(this)['isError'], explained: /Input validation error[\s\S]*input_path/.test(text) },
@@ -259,36 +254,55 @@ Then('結果の `isError` が `true` になり、`content` に、`input_path` �
   )
 })
 
-Given('作業ディレクトリに、図 `flow.drawio` が保存されている', function (this: AssertWorld) {
-  placeDiagram(this)
-  useInProcess(this)
-})
-
-Then('結果の `isError` が `true`、`kind` が `invalid-path` になり、`invalidPaths` に `input_path=flow.drawio` がある', function (this: AssertWorld) {
+Then('図のファイルのパスが絶対パスではないことを伝えるエラーになる', function (this: AssertWorld) {
   const { kind, invalidPaths } = structuredOf(this)
-  assert.deepEqual({ isError: resultOf(this)['isError'], kind, invalidPaths }, { isError: true, kind: 'invalid-path', invalidPaths: ['input_path=flow.drawio'] })
+  assert.deepEqual({ isError: resultOf(this)['isError'], kind, invalidPaths }, { isError: true, kind: 'invalid-path', invalidPaths: [`input_path=${RELATIVE_DIAGRAM}`] })
 })
 
 // ---- 実行の順番 ----
 
-const completions = new WeakMap<AssertWorld, readonly string[]>()
+interface QueuedCalls {
+  readonly client: Client
+  readonly calls: Promise<void>[]
+  readonly completed: string[]
+}
 
-When('エージェントが、完了まで 5 秒を要するツールを呼び出し、その完了を待たずに、1 秒未満で完了するツールを呼び出す', async function (this: AssertWorld, block: string) {
+const queuedCalls = new WeakMap<AssertWorld, QueuedCalls>()
+
+function queueCall({ client, calls, completed }: QueuedCalls, name: string): void {
+  const call = async (): Promise<void> => {
+    await client.callTool({ name, arguments: {} })
+    completed.push(name)
+  }
+  calls.push(call())
+}
+
+When('エージェントが、完了まで 5 秒を要するツールを呼び出す', async function (this: AssertWorld) {
   const client = await connectInProcess(this, [
     toolRunning('five_seconds_tool', () => delay(FIVE_SECONDS_MS)),
     toolRunning('quick_tool', () => Promise.resolve()),
   ])
-  const completed: string[] = []
-  await Promise.all(block.split('\n').map(async (line) => {
-    const name = String(parseInput(line)['name'])
-    await client.callTool({ name, arguments: {} })
-    completed.push(name)
-  }))
-  completions.set(this, completed)
+  const queue: QueuedCalls = { client, calls: [], completed: [] }
+  queuedCalls.set(this, queue)
+  queueCall(queue, 'five_seconds_tool')
 })
 
-Then('1 件目の結果が、2 件目の結果より先に返る', function (this: AssertWorld) {
-  assert.deepEqual(completions.get(this), ['five_seconds_tool', 'quick_tool'])
+function queueOf(world: AssertWorld): QueuedCalls {
+  const queue = queuedCalls.get(world)
+  if (queue === undefined) throw new Error('先に When で、完了まで 5 秒を要するツールを呼び出してください')
+  return queue
+}
+
+When('エージェントが、その完了を待たずに、1 秒未満で完了するツールを呼び出す', function (this: AssertWorld) {
+  const queue = queueOf(this)
+  if (queue.completed.length > 0) throw new Error('1 件目のツールが、2 件目の呼び出しの前に完了しました')
+  queueCall(queue, 'quick_tool')
+})
+
+Then('1 件目の結果が、2 件目の結果より先に返る', async function (this: AssertWorld) {
+  const { calls, completed } = queueOf(this)
+  await Promise.all(calls)
+  assert.deepEqual(completed, ['five_seconds_tool', 'quick_tool'])
 })
 
 // ---- 進捗の通知 ----
@@ -338,7 +352,7 @@ Given('同じ MCP サーバで、完了まで 20 秒以上を要するツール�
 })
 
 // 通知の周期は既定値のまま使い、setInterval の時計だけを進める
-When('エージェントが、`progressToken` を指定して、完了まで 20 秒以上を要する別のツールを呼び出す', async function (this: AssertWorld, block: string) {
+When('エージェントが、進捗の通知を指定して、完了まで 20 秒以上を要する別のツールを呼び出す', async function (this: AssertWorld) {
   const { client, release, occupying } = occupiedOf(this)
   const received: Notice[] = []
   let nowMs = 0
@@ -352,7 +366,7 @@ When('エージェントが、`progressToken` を指定して、完了まで 20 
   }
   mock.timers.enable({ apis: ['setInterval'] })
   try {
-    const called = client.callTool({ name: String(parseInput(block)['name']), arguments: {} }, {
+    const called = client.callTool({ name: 'long_tool', arguments: {} }, {
       onprogress: ({ message }) => {
         received.push({ atMs: nowMs, message })
       },
@@ -415,23 +429,32 @@ Given('同じ MCP サーバで、ほかのツールが実行されている', as
   await occupy(this, [])
 })
 
-Given('エージェントが次の入力で呼び出した `drawio_create` が、実行の順番を待っている', async function (this: AssertWorld, block: string) {
+Given('エージェントが呼び出した図の変換が、実行の順番を待っている', async function (this: AssertWorld) {
   const { client } = occupiedOf(this)
-  startCall(this, client, { name: 'drawio_create', arguments: parseWorkInput(this, block) })
+  startCall(this, client, { name: 'drawio_create', arguments: localizeInput(this, { input_path: DIAGRAM, out_path: CONVERTED, png: false }) })
   await client.listTools()
 })
 
-When('エージェントが `drawio_create` の呼び出しを取り消し、その後に実行中のツールが完了する', async function (this: AssertWorld, _block: string) {
-  const { client, release, occupying } = occupiedOf(this)
+When('エージェントが、図の変換の呼び出しを取り消す', async function (this: AssertWorld) {
   await cancel(this)
-  await client.listTools()
+  await occupiedOf(this).client.listTools()
+})
+
+When('実行中のツールが完了する', async function (this: AssertWorld) {
+  const { client, release, occupying } = occupiedOf(this)
   release()
   await occupying
   // 後ろに並べた呼び出しが返れば、取り消した呼び出しの番は終わっている
-  await client.callTool({ name: 'drawio_create', arguments: { input_path: inWork(this, '/work/flow.drawio') } })
+  await client.callTool({ name: 'drawio_create', arguments: { input_path: inWork(this, DIAGRAM) } })
+})
+
+Then('図の変換のファイルは作成されない', function (this: AssertWorld) {
+  const file = inWork(this, CONVERTED)
+  assert.equal(existsSync(file), false)
 })
 
 interface FetchingCreate {
+  readonly started: Promise<unknown>
   readonly finished: Promise<unknown>
   readonly finishFetch: () => void
   readonly noticesAfterCancel: string[]
@@ -439,7 +462,7 @@ interface FetchingCreate {
 
 const fetchingCreates = new WeakMap<AssertWorld, FetchingCreate>()
 
-Given('エージェントが `progressToken` と次の入力を指定して呼び出した `slide_create` が、テーマを取得している', async function (this: AssertWorld, block: string) {
+Given('エージェントが、進捗の通知を指定して、Slidev のプロジェクトの作成を呼び出している', async function (this: AssertWorld) {
   const theme = path.join(this.childCwd, 'fetched-theme')
   mkdirSync(this.childCwd, { recursive: true })
   cpSync(FIXTURE_THEME, theme, { recursive: true })
@@ -473,24 +496,26 @@ Given('エージェントが `progressToken` と次の入力を指定して呼�
   client.onerror = (error) => {
     noticesAfterCancel.push(error.message)
   }
-  const input = parseWorkInput(this, block)
-  startCall(this, client, { name: 'slide_create', arguments: { ...input, theme: String(input['theme']).replace('<リポジトリの URL>', () => THEME_URL) } }, () => {
+  startCall(this, client, { name: 'slide_create', arguments: { project_dir: inWork(this, '/work/talk'), theme: `git+${THEME_URL}#v1.0.0` } }, () => {
     if (cancellables.get(this)?.controller.signal.aborted === true) noticesAfterCancel.push('onprogress')
   })
-  await fetching.promise
   const finishFetch = (): void => {
     fetched.resolve(undefined)
   }
-  fetchingCreates.set(this, { finished: finished.promise, noticesAfterCancel, finishFetch })
+  fetchingCreates.set(this, { started: fetching.promise, finished: finished.promise, noticesAfterCancel, finishFetch })
 })
 
 function fetchingOf(world: AssertWorld): FetchingCreate {
   const create = fetchingCreates.get(world)
-  if (create === undefined) throw new Error('先に Given で slide_create を呼び出してください')
+  if (create === undefined) throw new Error('先に Given で Slidev のプロジェクトの作成を呼び出してください')
   return create
 }
 
-When('エージェントがその呼び出しを取り消す', async function (this: AssertWorld, _block: string) {
+Given('Slidev のプロジェクトのテーマの取得が、完了していない', async function (this: AssertWorld) {
+  await fetchingOf(this).started
+})
+
+When('エージェントが、Slidev のプロジェクトの作成の呼び出しを取り消す', async function (this: AssertWorld) {
   const { finished, finishFetch } = fetchingOf(this)
   await cancel(this)
   // 取り消しが伝わらなければ、ここで取得が完了し、Slidev のプロジェクトが作成される

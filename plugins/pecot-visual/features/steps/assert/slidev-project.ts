@@ -5,7 +5,7 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync,
 import { mkdir } from 'node:fs/promises'
 import path from 'node:path'
 
-import { Given, Then } from '@cucumber/cucumber'
+import { Given, Then, When } from '@cucumber/cucumber'
 
 import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
 import { slideCreateDefaultDependencies } from '../../../cli/src/commands/slidev-project/create.js'
@@ -19,7 +19,7 @@ import { recordProjectFiles } from './project-files.js'
 import { createSoftware, runtimeDoubles } from './required-software.js'
 import { specifyTarget, targetOf } from './slide-operation.js'
 import { isSystem } from './system-doubles.js'
-import { callTool, isRecord, resultOf, structuredOf, useCaller } from './tool-call.js'
+import { callTool, invokeTool, isRecord, resultOf, structuredOf, useCaller } from './tool-call.js'
 import { CALL_TIMEOUT_MS, copyTheme, serverSetupOf, withServer } from './visual.js'
 
 const PROJECT = '/work/talk'
@@ -171,9 +171,13 @@ function recordsOf(world: AssertWorld, key: string): readonly Readonly<Record<st
   return Array.isArray(list) ? list.filter(entry => isRecord(entry)) : []
 }
 
-Given(/^`\/work\/theme` に、見本のあるテーマがある$/, function (this: AssertWorld) {
+Given('作業ディレクトリに、見本のあるテーマがある', function (this: AssertWorld) {
   placeLocalTheme(this)
   if (isSystem(this)) useBuiltServer(this)
+})
+
+When('エージェントが、作業ディレクトリのテーマを指定して、Slidev のプロジェクトを作成する', async function (this: AssertWorld) {
+  await invokeTool(this, 'slide_create', { project_dir: PROJECT, theme: `file:${THEME}` })
 })
 
 Given('テーマのリポジトリに接続できない', function (this: AssertWorld) {

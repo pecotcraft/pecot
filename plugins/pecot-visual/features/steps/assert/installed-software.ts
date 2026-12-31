@@ -12,6 +12,7 @@ import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber
 import { CLI_ROOT } from '../../../cli/tests/_helpers/mcp-stdio.js'
 import { FIXTURE_THEME_NAME } from '../../../cli/tests/_helpers/theme-repository.js'
 import { inWork } from './in-process-server.js'
+import { downloadsOf } from './required-software.js'
 import { useBuiltServer } from './slidev-project.js'
 import { callsOf, isSystem, removeChromium } from './system-doubles.js'
 import { isRecord, resultOf, structuredOf } from './tool-call.js'
@@ -94,7 +95,7 @@ Given('利用者の環境に、Chrome・Edge・Playwright の Chromium がイン
   setupServer(this, { environment: { PLAYWRIGHT_BROWSERS_PATH: browsers, NODE_OPTIONS: `--import=${WITHOUT_CHANNELS}` } })
 })
 
-Given(/^Slidev のプロジェクト `\/work\/talk` はローカルのテーマを参照している$/, async function (this: AssertWorld) {
+Given('Slidev のプロジェクトが、ローカルのテーマを参照している', async function (this: AssertWorld) {
   await createProjectDirectory(this, { name: 'talk', themeName: 'theme' })
   useBuiltServer(this)
 })
@@ -104,11 +105,16 @@ Then('実行時依存がプラグインのデータのディレクトリにイ�
   assert.equal(callsOf(this, 'npm/calls.log').length, 1)
 })
 
-Then('実行時依存の `@slidev\\/cli` が `npm install` でインストールされる', function (this: AssertWorld) {
+Then('実行時依存が npm のレジストリからインストールされる', function (this: AssertWorld) {
   assertRuntimeInstalled(this)
 })
 
 Then('Playwright の Chromium がダウンロードされる', function (this: AssertWorld) {
+  const doubled = downloadsOf(this)
+  if (doubled !== undefined) {
+    assert.deepEqual(doubled, ['chromium'])
+    return
+  }
   if (isSystem(this)) {
     assert.deepEqual(callsOf(this, 'chromium/cli-calls.log').filter(call => call.startsWith('install')), ['install chromium --only-shell'])
     return
@@ -117,12 +123,12 @@ Then('Playwright の Chromium がダウンロードされる', function (this: A
   assert.ok(readdirSync(browsers).some(name => name.startsWith('chromium_headless_shell-')), JSON.stringify(resultOf(this)))
 })
 
-Then('結果の `theme` に、テーマの名前が記載される', function (this: AssertWorld) {
+Then('同期したテーマの名前が返る', function (this: AssertWorld) {
   const { theme } = structuredOf(this)
   assert.equal(isRecord(theme) ? theme['name'] : undefined, FIXTURE_THEME_NAME)
 })
 
-Then(/^`\/work\/flow\.drawio\.svg` に、図のラベルの文字が描画される$/, function (this: AssertWorld) {
+Then('作成された SVG に、図のラベルの文字が描画される', function (this: AssertWorld) {
   const svg = readFileSync(inWork(this, '/work/flow.drawio.svg'), 'utf8')
   const texts = svg.matchAll(/>([^<>]+)</gu).map(match => match[1]).toArray()
   assert.ok(texts.includes(DIAGRAM_LABEL), texts.join('\n'))

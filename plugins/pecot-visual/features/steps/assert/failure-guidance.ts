@@ -1,47 +1,11 @@
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- World は可変のクラスで、step が状態を書く */
-// ツールがエラーの結果で返す、エラーの内容と対処の方法
+// ツールがエラーの結果で返す、対処の方法と誤りの内容
 import assert from 'node:assert/strict'
 
 import { defineParameterType, Then } from '@cucumber/cucumber'
 
 import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
-import { resultOf, structuredOf, toolOf } from './tool-call.js'
-
-type PerTool<T> = Readonly<Record<string, T>> & { readonly default: T }
-
-/**
-シナリオの「エラーの内容」と、結果の kind の値。値がツールで異なるときは、ツールの名前ごとに記載する
-*/
-const KINDS: ReadonlyMap<string, PerTool<string>> = new Map<string, PerTool<string>>([
-  ['ディレクトリが存在しないこと', { default: 'dir-not-found', slide_dev: 'project-not-found' }],
-  ['slides.md が無いこと', { default: 'not-slidev-project', slide_dev: 'slides-md-not-found', slide_convert: 'project-not-found' }],
-  ['slides.md のテーマの指定を読み取れないこと', { default: 'theme-unreadable' }],
-  ['テーマを参照していないこと', { default: 'theme-none' }],
-  ['テーマを読み込めないこと', { default: 'theme-unlinked' }],
-  ['テーマの指定の形式に対応していないこと', { default: 'theme-unsupported-spec' }],
-  ['テーマの宣言に誤りがあること', { default: 'theme-invalid-shape' }],
-  ['レイアウトの仕様に誤りがあること', { default: 'invalid-reference' }],
-  ['共通の仕様が無いこと', { default: 'broken-reference' }],
-  ['タグの指定が無いこと', { default: 'theme-tag-required' }],
-  ['指定したタグが無いこと', { default: 'theme-tag' }],
-  ['テーマの依存をインストールできないこと', { default: 'theme-install' }],
-  ['指定したディレクトリがテーマではないこと', { default: 'theme-unknown' }],
-  ['テーマのリポジトリに接続できないこと', { default: 'theme-connection' }],
-  ['テーマのリポジトリの認証に失敗したこと', { default: 'theme-auth' }],
-  ['作成先が既に存在すること', { default: 'dest-exists' }],
-  ['テーマが作成先の中にあること', { default: 'invalid-option' }],
-  ['作成先に書き込めないこと', { default: 'copy-failed' }],
-  ['ページが既に存在すること', { default: 'file-exists' }],
-  ['レイアウトが存在しないこと', { default: 'unknown-layout' }],
-  ['ファイル名が数字で始まること', { default: 'numeric-filename-prefix' }],
-  ['ファイル名にパスの区切りがあること', { default: 'invalid-file-name' }],
-  ['ポートが使用中であること', { default: 'dev-server-port-in-use' }],
-  ['Slidev が異常終了したこと', { default: 'dev-server-exited' }],
-  ['プレビューが応答しないこと', { default: 'dev-server-timeout' }],
-  ['実行時依存をインストールできないこと', { default: 'runtime-install-failed' }],
-  ['スライドのビルドに失敗したこと', { default: 'slidev-build-failed' }],
-  ['出力先に書き込めないこと', { default: 'merge-failed' }],
-])
+import { forTool, structuredOf, type PerTool } from './tool-call.js'
 
 const RELINK = [/call slide_sync with dir: \S+ to relink/]
 /**
@@ -66,7 +30,7 @@ const REMEDIES: ReadonlyMap<string, PerTool<readonly RegExp[]>> = new Map<string
   ['タグの名前の確認', { default: [/\(fix: check the tag name/] }],
   ['テーマの依存の確認', { default: [/\(fix: check dependencies in the package\.json of the theme/] }],
   ['ネットワークの確認', { default: [/\(fix: .*check the network/] }],
-  ['ネットワークとプロキシの設定の確認', { default: [/check network reachability/, /proxy settings/] }],
+  ['ネットワークとプロキシの設定の確認', { default: [/npm install/, /check network reachability/, /proxy settings/] }],
   ['git の認証情報の設定', { default: [/\(fix: set up git credentials/] }],
   ['テーマへの共通の仕様の追加', { default: [/add _common\.yaml to references\/ of theme/] }],
   ['ページの上書きか、別のファイル名の指定', { default: [/pass force: true to overwrite, or specify a different file/] }],
@@ -87,16 +51,6 @@ function found<T>(values: ReadonlyMap<string, T>, phrase: string): T {
   return value
 }
 
-function forTool<T>(world: AssertWorld, values: PerTool<T>): T {
-  return new Map(Object.entries(values)).get(toolOf(world)) ?? values.default
-}
-
-defineParameterType({
-  name: 'エラーの内容',
-  regexp: anyOf(KINDS),
-  transformer: (text: string) => found(KINDS, text),
-})
-
 defineParameterType({
   name: '対処の方法',
   regexp: anyOf(REMEDIES),
@@ -113,11 +67,6 @@ function assertGuided(world: AssertWorld, remedy: PerTool<readonly RegExp[]>): v
   // slide_sync から削除した引数を、対処の方法に含めない（#1313）
   assert.doesNotMatch(detail, /node_modules_only/)
 }
-
-Then('{エラーの内容}を伝えるエラーになる', function (this: AssertWorld, kinds: PerTool<string>) {
-  const { isError } = resultOf(this)
-  assert.deepEqual({ isError, kind: structuredOf(this)['kind'] }, { isError: true, kind: forTool(this, kinds) }, detailOf(this))
-})
 
 Then('{対処の方法}が案内される', function (this: AssertWorld, remedy: PerTool<readonly RegExp[]>) {
   assertGuided(this, remedy)

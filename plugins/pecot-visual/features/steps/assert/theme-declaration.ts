@@ -62,10 +62,6 @@ async function placeUndeclaredTheme(world: AssertWorld): Promise<void> {
   rmSync(inTheme(world, 'pecot-theme.json'))
 }
 
-Given(/^Slidev のプロジェクト `\/work\/talk` のテーマに、`pecot-theme\.json` が無い$/, async function (this: AssertWorld) {
-  await placeUndeclaredTheme(this)
-})
-
 Given('テーマの宣言が無い', async function (this: AssertWorld) {
   await placeUndeclaredTheme(this)
 })

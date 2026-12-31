@@ -28,13 +28,13 @@ function installNode(directory: string, version: string): string {
   return bin
 }
 
-When('Claude Code がセッションの開始で pecot-visual の SessionStart のフックを起動する', function (this: AssertWorld, input: string) {
+When('利用者が、Claude Code のセッションを開始する', function (this: AssertWorld) {
   const project = path.join(this.runDirectory, 'project')
   mkdirSync(project, { recursive: true })
   const bin = installNode(this.runDirectory, launchOf(this).version)
   const child = spawnSync('bash', [SESSION_START], {
     encoding: 'utf8',
-    input: input.replace('<プロジェクト>', () => project),
+    input: JSON.stringify({ hook_event_name: 'SessionStart', source: 'startup', cwd: project }),
     env: { ...process.env, CLAUDE_PROJECT_DIR: project, PATH: `${bin}${path.delimiter}${process.env['PATH'] ?? ''}` },
     timeout: HOOK_TIMEOUT_MS,
   })
@@ -44,9 +44,9 @@ When('Claude Code がセッションの開始で pecot-visual の SessionStart �
   messages.set(this, typeof message === 'string' ? message : '')
 })
 
-Then(/^画面に、`([^`]+)` が表示される$/, function (this: AssertWorld, text: string) {
+Then('古い Node.js では MCP サーバを起動しないことが、画面に表示される', function (this: AssertWorld) {
   const message = messages.get(this) ?? ''
-  assert.ok(message.includes(text), message)
+  assert.ok(message.includes('does not include fixes for known vulnerabilities; not starting'), message)
 })
 
 Then('画面に、メジャーバージョンごとの最小バージョンが表示される', function (this: AssertWorld) {

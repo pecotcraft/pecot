@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
-import { Given } from '@cucumber/cucumber'
+import { Given, When } from '@cucumber/cucumber'
 
 import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
 import { ensureProjectThemeLinked, linkedThemeDefaultDependencies } from '../../../cli/src/commands/slidev-project/linked-theme.js'
@@ -17,9 +17,9 @@ import { createCachePipeline, spawnSuccess } from '../../../cli/tests/_helpers/c
 import { buildPng } from '../../../cli/tests/_helpers/image-fixture.js'
 import { connectInProcess, inWork, localizeInput } from './in-process-server.js'
 import { recordProjectFiles } from './project-files.js'
-import { chromiumDoubles, createSoftware, NPM_UNREACHABLE, runtimeDoubles, startBrowser, type Software } from './required-software.js'
+import { chromiumDoubles, createSoftware, recordSoftware, runtimeDoubles, startBrowser, type Software } from './required-software.js'
 import { specifyTarget } from './slide-operation.js'
-import { callTool, isRecord, useCaller, type ToolCallResult } from './tool-call.js'
+import { callTool, invokeToolWithProgress, isRecord, useCaller, type ToolCallResult } from './tool-call.js'
 import { CALL_TIMEOUT_MS, copyTheme, createProjectDirectory, isBuiltServerUsed, withServer } from './visual.js'
 
 const PROJECT = '/work/talk'
@@ -137,6 +137,7 @@ function convertToolWithDoubles(world: AssertWorld, slideCount: number, software
 
 function useDoubles(world: AssertWorld, software: Software = createSoftware({ browsers: new Set(['chromium-headless-shell']) })): void {
   mkdirSync(world.childCwd, { recursive: true })
+  recordSoftware(world, software)
   const tool = convertToolWithDoubles(world, HEADINGS.length, software)
   useCaller(world, async (name, input, onProgress) => {
     recordProjectFiles(world)
@@ -308,7 +309,7 @@ Given('3 枚のスライドのうち、2 枚目だけが public\\/ の画像を�
   placeImage(this, 'chart.png')
 })
 
-Given('Slidev のプロジェクトが、ローカルのテーマを参照している', async function (this: AssertWorld) {
+Given('スライドが、ローカルのテーマのレイアウトを使用している', async function (this: AssertWorld) {
   await createProject(this, [{ layout: 'plain', heading: HEADINGS[0] }], 'theme')
 })
 
@@ -393,8 +394,12 @@ Given('スライドの変換に必要な実行時依存が、インストール�
   await placeProject(this, TITLE, createSoftware({ runtime: false }))
 })
 
-Given('npm のレジストリに接続できない', function (this: AssertWorld) {
-  useDoubles(this, createSoftware({ runtime: false, runtimeFailure: NPM_UNREACHABLE }))
+Given('実行時依存とブラウザがインストールされていない環境に、Slidev のプロジェクトがある', async function (this: AssertWorld) {
+  await placeProject(this, TITLE, createSoftware({ runtime: false }))
+})
+
+When('エージェントが、進捗の通知を指定して、スライドを PPTX に変換する', async function (this: AssertWorld) {
+  await invokeToolWithProgress(this, 'slide_convert', { project_dir: PROJECT, out_path: '/work/talk.pptx' })
 })
 
 Given('PPTX の出力先に、同じ名前のディレクトリがある', async function (this: AssertWorld) {
@@ -416,8 +421,4 @@ Given('Slidev のプロジェクトが、テーマを参照していない', fun
   writeFileSync(path.join(directory, 'package.json'), JSON.stringify({ name: 'old', private: true }))
   writeFileSync(path.join(directory, 'slides.md'), '---\ntheme: none\ntitle: 以前の資料\n---\n\n# 以前の資料\n')
   useDoubles(this)
-})
-
-Given(/^Slidev のプロジェクト `\/work\/talk` があり、実行時依存とブラウザがインストールされていない$/, async function (this: AssertWorld) {
-  await placeProject(this, TITLE, createSoftware({ runtime: false }))
 })

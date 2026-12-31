@@ -26,8 +26,6 @@ const UNCLOSED_QUOTE = '"'
 const SALES_PAGE = 'pages/sales.md'
 const USER_LAYOUT = '<template><slot /></template>\n'
 
-// 「その違反」が指すページ
-const violatedFiles = new WeakMap<AssertWorld, string>()
 const longPages = new WeakMap<AssertWorld, string>()
 
 interface Violation {
@@ -109,12 +107,6 @@ function assertLocated(world: AssertWorld, file: string, rule: string): void {
   assert.ok(line > 0 && message !== '', JSON.stringify({ line, message }))
 }
 
-function assertExplained(world: AssertWorld, expected: readonly string[]): void {
-  const file = violatedFiles.get(world)
-  const messages = violationsOf(world).filter(violation => violation.file === file).map(violation => violation.message)
-  assert.ok(messages.some(message => expected.every(text => message.includes(text))), `${String(file)} の違反に ${expected.join('・')} の記載がありません: ${JSON.stringify(messages)}`)
-}
-
 function lineOf(world: AssertWorld, file: string, text: string): number {
   return readFileSync(projectFile(world, file), 'utf8').split('\n').findIndex(line => line.includes(text)) + 1
 }
@@ -143,10 +135,6 @@ async function placeProjectWithoutTheme(world: AssertWorld): Promise<void> {
 
 // ---- 事前条件 ----
 
-Given(/^Slidev のプロジェクト `\/work\/talk` の `node_modules` に、`slides\.md` の `theme` に指定したテーマは無い$/, async function (this: AssertWorld) {
-  await placeProjectWithoutTheme(this)
-})
-
 Given('slides.md に指定したテーマが、node_modules に無い', async function (this: AssertWorld) {
   await placeProjectWithoutTheme(this)
 })
@@ -162,7 +150,7 @@ Given('Slidev のプロジェクトに、利用者の作成したレイアウト
   placeUserLayout(this)
 })
 
-Given('テーマが、ページの見出しの文字数の上限を定めている', async function (this: AssertWorld) {
+Given('テーマが、見出しの文字数の上限を指定している', async function (this: AssertWorld) {
   await createProject(this)
   const declaration = readFileSync(inWork(this, '/work/theme/pecot-theme.json'), 'utf8')
   assert.ok(declaration.includes(MAX_CHARS))
@@ -222,17 +210,7 @@ Given('slides.md で、テーマの指定の前の行に、引用符を閉じて
   placeTitle(this, `title: ${UNCLOSED_QUOTE}売上の報告`, 'before')
 })
 
-Given(/^Slidev のプロジェクト `\/work\/talk` に、ページ `pages\/sales\.md` がある$/, async function (this: AssertWorld) {
-  await createProject(this)
-  writePage(this, 'sales.md', '売上の内訳')
-})
-
 // ---- 違反 ----
-
-Then(/^結果の `violations` に、`([^`]+)` の違反が記載される$/, function (this: AssertWorld, file: string) {
-  assert.ok(violationsOf(this).some(violation => violation.file === file), JSON.stringify(structuredOf(this)))
-  violatedFiles.set(this, file)
-})
 
 Then('見出しの文字数の違反が、ページのパス・行番号・内容と一緒に返る', function (this: AssertWorld) {
   assertLocated(this, longPageOf(this), MAX_CHARS)
@@ -270,32 +248,4 @@ Then('違反のあることが、エラーではない結果で返る', function
 Then(/^重大度が(エラー|警告)の違反が (\d+) 件になる$/, function (this: AssertWorld, severity: string, count: number) {
   const { errorCount, warningCount } = structuredOf(this)
   assert.equal(severity === 'エラー' ? errorCount : warningCount, count)
-})
-
-Then('その違反に、`slides.md` に `src:` を追加する案内が記載される', function (this: AssertWorld) {
-  assertExplained(this, ['add a src: entry to slides.md'])
-})
-
-Then('その違反に、{int} 行目の `---` を削除する案内が記載される', function (this: AssertWorld, line: number) {
-  assertExplained(this, [`(line ${String(line)})`, 'remove `---`'])
-})
-
-Then('その違反に、`clicks: {int}` が必要なことが記載される', function (this: AssertWorld, clicks: number) {
-  assertExplained(this, [`require clicks: ${String(clicks)};`])
-})
-
-Then('その違反に、図形 `none` が図に無いことが記載される', function (this: AssertWorld) {
-  assertExplained(this, ['cell not found in the diagram: none'])
-})
-
-Then('その違反に、`heading` の文字数 {int} と上限 {int} が記載される', function (this: AssertWorld, count: number, limit: number) {
-  assertExplained(this, [`heading: ${String(count)} chars (max: ${String(limit)})`])
-})
-
-Then('その違反に、`cards` の件数 {int} と上限 {int} が記載される', function (this: AssertWorld, count: number, limit: number) {
-  assertExplained(this, [`cards: ${String(count)} array items (max: ${String(limit)})`])
-})
-
-Then('その違反に、項目の名前 `body` と、具体的な変化を説明する案内が記載される', function (this: AssertWorld) {
-  assertExplained(this, ['body: ', '具体的な変化を説明する'])
 })

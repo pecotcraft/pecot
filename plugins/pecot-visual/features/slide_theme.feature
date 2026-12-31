@@ -85,7 +85,7 @@ Feature: slide_theme
 
     @component-integration
     Scenario: テーマを参照していない Slidev のプロジェクトを指定すると、テーマを指定する方法を案内する
-      Given テーマを参照していない Slidev のプロジェクトがある
+      Given Slidev のプロジェクトが、テーマを参照していない
       When エージェントが、テーマの情報を取得する
       Then テーマを参照していないことを伝えるエラーになる
       And package.json と slides.md でのテーマの指定が案内される

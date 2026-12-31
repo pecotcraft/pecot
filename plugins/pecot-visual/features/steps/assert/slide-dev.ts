@@ -26,7 +26,7 @@ import { connectInProcess, inWork, localizeInput } from './in-process-server.js'
 import { recordProjectFiles } from './project-files.js'
 import { specifyTarget } from './slide-operation.js'
 import { callTool, isRecord, resultOf, structuredOf, useCaller } from './tool-call.js'
-import { CALL_TIMEOUT_MS, createProjectDirectory, pluginEnvironment, isBuiltServerUsed } from './visual.js'
+import { CALL_TIMEOUT_MS, createProjectDirectory, isBuiltServerUsed, pluginEnvironment } from './visual.js'
 
 const THEME_PACKAGE = 'slidev-theme-pecotv-test-declared'
 const RELEASE_TIMEOUT_MS = 15_000
@@ -229,7 +229,7 @@ function specifyTheme(world: AssertWorld, spec: string): void {
 
 // ---- 起動とポート ----
 
-Given('Slidev のプロジェクトがある', async function (this: AssertWorld) {
+Given('プレビューの対象の Slidev のプロジェクトがある', async function (this: AssertWorld) {
   await placeProject(this)
 })
 
@@ -289,13 +289,10 @@ Then(/^ポート (\d+) のプレビューは停止しない$/, function (this: A
   assert.deepEqual(fakeOf(this).previews, [{ port: expectedPort(this, port), running: true }])
 })
 
-Given(/^Slidev のプロジェクト `\/work\/talk` のプレビューがポート (\d+) で起動している$/, async function (this: AssertWorld, port: string) {
-  await startPreview(this, Number(port))
-})
-
-Given(/^IP アドレスが `192\.0\.2\.10` の PC に、`package\.json` でテーマのバージョンを `([^`]+)` と指定した Slidev のプロジェクト `\/work\/talk` がある$/, async function (this: AssertWorld, version: string) {
+Given('Slidev のプロジェクトが、テーマを npm のバージョンで指定している', async function (this: AssertWorld) {
   await placeProject(this)
-  specifyTheme(this, version)
+  specifyTheme(this, '^1.0.0')
+  specifyTarget(this, { port: PREVIEW_PORT })
   // slide_create を使用しないプロジェクトには、pecot-visual が作成する vite.config.ts が無い
   rmSync(inWork(this, '/work/talk/vite.config.ts'))
 })

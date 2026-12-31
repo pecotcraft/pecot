@@ -1,10 +1,9 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- パスはリポの外の実行のディレクトリ */
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- World は可変のクラスで、step が状態を書く */
-import assert from 'node:assert/strict'
-import { copyFileSync, existsSync, mkdirSync } from 'node:fs'
+import { copyFileSync, mkdirSync } from 'node:fs'
 import path from 'node:path'
 
-import { Given, Then } from '@cucumber/cucumber'
+import { Given } from '@cucumber/cucumber'
 import { Client } from '@modelcontextprotocol/client'
 
 import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
@@ -13,7 +12,7 @@ import { allTools } from '../../../cli/src/mcp/tools/index.js'
 import { serveDefaultInProcess, serveInProcess, type InProcessServer } from '../../../cli/tests/_helpers/in-process-server.js'
 import { CLI_ROOT } from '../../../cli/tests/_helpers/mcp-stdio.js'
 import { isSystem } from './system-doubles.js'
-import { parseInput, resultOf, useCaller } from './tool-call.js'
+import { parseInput, useCaller } from './tool-call.js'
 import { CALL_TIMEOUT_MS, serverSetupOf, withServer } from './visual.js'
 
 const FIXTURE_DIAGRAM = path.join(CLI_ROOT, 'tests', 'fixtures', 'drawio', 'minimal.drawio')
@@ -98,28 +97,8 @@ Given('エージェントが pecot-visual の MCP サーバに接続している
   useInProcess(this)
 })
 
-Given(/^`\/work\/flow\.drawio` に図が保存されている$/, function (this: AssertWorld) {
+Given('draw.io の図が保存されている', function (this: AssertWorld) {
   placeDiagram(this)
   if (isSystem(this) || serverSetupOf(this) !== undefined) useBuiltServer(this)
   else useInProcess(this)
-})
-
-Given(/^ディレクトリ `(\/work\/[^`]+)` がある$/, function (this: AssertWorld, directory: string) {
-  mkdirSync(inWork(this, directory), { recursive: true })
-})
-
-Then(/^`(\/work\/[^`]+)` が作成される$/, function (this: AssertWorld, file: string) {
-  assert.ok(existsSync(inWork(this, file)), JSON.stringify(resultOf(this)))
-})
-
-Then(/^`(\/work\/[^`]+)` は作成されない$/, function (this: AssertWorld, file: string) {
-  assert.equal(existsSync(inWork(this, file)), false)
-})
-
-Then('結果はエラーにならない', function (this: AssertWorld) {
-  assert.notEqual(resultOf(this)['isError'], true, JSON.stringify(resultOf(this)['content']))
-})
-
-Then('結果に `isError` が無い', function (this: AssertWorld) {
-  assert.equal('isError' in resultOf(this), false)
 })
