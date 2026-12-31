@@ -31,10 +31,15 @@ security alert の状態を判定できない
 */
 export class SecurityAlertError extends PecotError {}
 
+/**
+alert を確認できる状態か。no-analysis は、code scanning が有効でも解析の結果がまだ無い
+*/
+export type ScanAvailability = 'available' | 'disabled' | 'no-analysis'
+
 export interface ScanAlertStatus {
-  readonly enabled: boolean
+  readonly availability: ScanAvailability
   /**
-  open の alert 件数（無効なら 0）
+  open の alert 件数（available でなければ 0）
   */
   readonly openCount: number
   /**
@@ -52,7 +57,8 @@ const UNCONFIRMED_MESSAGE = 'cannot fetch the secret scanning list (permission m
 function unwrap(result: ScanListResult, kind: ScanKind, owner: string, repository: string): Exclude<ScanListResult, { readonly kind: 'unconfirmed' | 'failure' | 'network' }> {
   switch (result.kind) {
     case 'ok':
-    case 'disabled': {
+    case 'disabled':
+    case 'no-analysis': {
       return result
     }
     case 'unconfirmed': {
@@ -96,7 +102,11 @@ async function listDependabot(source: DependabotSource, owner: string, repositor
 
 async function listScan(source: ScanAlertSource, kind: ScanKind, owner: string, repository: string): Promise<readonly JsonValue[] | undefined> {
   const listed = unwrap(await source.listOpenAlerts(kind, owner, repository), kind, owner, repository)
-  return listed.kind === 'disabled' ? undefined : listed.alerts
+  switch (listed.kind) {
+    case 'ok': { return listed.alerts }
+    case 'no-analysis': { return [] }
+    case 'disabled': { return undefined }
+  }
 }
 
 export interface AlertSources {
@@ -105,7 +115,7 @@ export interface AlertSources {
 }
 
 /**
-種類ごとの open の alert（API の応答そのもの）を取る。機能が無効のリポは undefined。
+種類ごとの open の alert（API の応答そのもの）を取る。機能が無効のリポは undefined。解析の結果がまだ無い code scanning は 0 件。
 一覧を取得できず無効とも言えないとき（API エラー・通信エラー・権限不足）は SecurityAlertError
 */
 export async function listOpenAlerts(sources: AlertSources, kind: AlertKind, owner: string, repository: string): Promise<readonly JsonValue[] | undefined> {
@@ -113,17 +123,11 @@ export async function listOpenAlerts(sources: AlertSources, kind: AlertKind, own
 }
 
 async function scanStatus(source: ScanAlertSource, kind: ScanKind, host: string, owner: string, repository: string): Promise<ScanAlertStatus> {
-  return scanStatusOf(kind, await listScan(source, kind, owner, repository), host, owner, repository)
-}
-
-/**
-読んだ open の alert から状態を作る。alerts が undefined なら無効
-*/
-export function scanStatusOf(kind: ScanKind, alerts: readonly JsonValue[] | undefined, host: string, owner: string, repository: string): ScanAlertStatus {
   const alertsUrl = `https://${host}/${owner}/${repository}/security/${kind}`
-  if (alerts === undefined) return { enabled: false, openCount: 0, alertsUrl, openNumbers: [] }
-  const numbers = alerts.map(alert => jsonField(alert, 'number')).filter((number): number is number => Number.isSafeInteger(number))
-  return { enabled: true, openCount: alerts.length, alertsUrl, openNumbers: numbers.toSorted((a, b) => a - b) }
+  const listed = unwrap(await source.listOpenAlerts(kind, owner, repository), kind, owner, repository)
+  if (listed.kind !== 'ok') return { availability: listed.kind, openCount: 0, alertsUrl, openNumbers: [] }
+  const numbers = listed.alerts.map(alert => jsonField(alert, 'number')).filter((number): number is number => Number.isSafeInteger(number))
+  return { availability: 'available', openCount: listed.alerts.length, alertsUrl, openNumbers: numbers.toSorted((a, b) => a - b) }
 }
 
 /**
