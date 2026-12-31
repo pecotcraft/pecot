@@ -125,6 +125,7 @@
         "!{projectRoot}/assets/slidev/scripts/eslint/**/dist/**/*",
         "^production",
         "{workspaceRoot}/libs/scenario-runs/src/cucumber/**/*",
+        "{workspaceRoot}/libs/scenario-runs/src/domain/scenario-identity.ts",
         "{workspaceRoot}/libs/scenario-runs/package.json",
         "runtime",
         "env",

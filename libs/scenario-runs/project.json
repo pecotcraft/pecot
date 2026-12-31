@@ -97,6 +97,9 @@
       "executor": "nx:run-commands",
       "inputs": [
         { "env": "PECOT_TEST_LEVELS" },
+        "{workspaceRoot}/.githooks/features/cucumber.mjs",
+        "{workspaceRoot}/libs/*/features/cucumber.mjs",
+        "{workspaceRoot}/plugins/*/features/cucumber.mjs",
         "{workspaceRoot}/libs/living-docs/src/vitest/unique-titles.ts",
         "{workspaceRoot}/libs/living-docs/src/vitest/allure-reporter.ts",
         "{workspaceRoot}/libs/living-docs/src/vitest/report-labels.ts",
