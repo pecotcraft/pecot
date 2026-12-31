@@ -3,9 +3,9 @@ import type { FunctionDefinition } from '@actions/expressions/funcs/info'
 import { truthy } from '@actions/expressions/result'
 
 /**
-job と step の結果。skipped では、success() と failure() のどちらも偽になる
+job と step の結果。skipped と cancelled では、success() と failure() のどちらも偽になる
 */
-export type JobStatus = 'success' | 'failure' | 'skipped'
+export type JobStatus = 'success' | 'failure' | 'cancelled' | 'skipped'
 
 /**
 式の文脈（github・vars など）の名前と値
@@ -16,12 +16,12 @@ function statusFunction(name: string, isTrue: boolean): FunctionDefinition {
   return { name, minArgs: 0, maxArgs: 0, call: () => new data.BooleanData(isTrue) }
 }
 
-// 状態の関数は @actions/expressions に無い。取り消しは扱わないので、cancelled() はいつも偽になる
+// 状態の関数は @actions/expressions に無い
 function statusFunctions(status: JobStatus): FunctionDefinition[] {
   return [
     statusFunction('success', status === 'success'),
     statusFunction('failure', status === 'failure'),
-    statusFunction('cancelled', false),
+    statusFunction('cancelled', status === 'cancelled'),
     statusFunction('always', true),
   ]
 }

@@ -11351,13 +11351,6 @@ class IssuesApi extends ProjectsApi {
         });
     }
     /**
-    Issue・PR のコメントを全件取り、本文と書き手の種類（`user.type`）だけを返す。順は REST と同じ ID の昇順
-    */
-    async listIssueCommentReadings(owner, repository, number) {
-        const records = await this.listIssueCommentRecords(owner, repository, number);
-        return records.map(({ body, userType }) => ({ body, userType }));
-    }
-    /**
     Issue・PR からラベルを外す。付いていなければ（404）'absent'、ほかの失敗は GitHubAPIError
     */
     async removeIssueLabel(owner, repository, number, name) {

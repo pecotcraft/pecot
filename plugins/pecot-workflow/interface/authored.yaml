@@ -877,7 +877,6 @@ entries:
         statement: 'もし判定に要る読み取りが `reads` に無いなら、その Issue を判定せず、足りない読み取りを `warnings` で案内します'
   PW-SESSION-SHOW:
     arguments:
-      directory: '対象の Git リポジトリのパスです。絶対パスと相対パスのどちらも渡せます。'
       project: '`.pecot/config/projects` の下にある、プロジェクトの設定の名前です。`.json` を付けずに渡します。省くと、対象のリポを含む設定を使います。'
     constraints: []
     stdin: none
@@ -885,12 +884,11 @@ entries:
       format: none
     mcp_output:
       fields:
-        branch: '今のブランチです。読めなければ入りません。'
+        branch: '作業中のブランチです。rebase の途中では、rebase しているブランチです。読めなければ入りません。'
         repository: 'git remote のリポジトリ（`owner/repo`）です。読めなければ入りません。'
         activeIssue: '作業中の Issue です。`reference`（`owner/repo/N`）を持ちます。無ければ入りません。番号は、ブランチ名の最後の `/` より後ろの数字です。'
-        stack: '`.pecot-base` のスタックの記録です。`branch`・`stackedOn`（`owner/repo/N`）・`sha` を持ちます。スタックしていなければ入りません。'
-        baseBranch: '作業と比べる remote のブランチ（`<remote>/<branch>`）です。決められなければ入りません。`.pecot-base` に記録したブランチが remote にあれば記録のブランチ、ほかのときは開発ブランチです。決められないときは、理由を `warnings` に入れます。'
-        worktree: '`list`（`git worktree list` の出力）・`directoryName`（今のディレクトリの名前）・`isWorktree` を持ちます。`isWorktree` は linked worktree かどうかで、決められなければ入りません。'
+        stack: '前提の Issue のブランチと、前提の Issue です。`branch`・`stackedOn`（`owner/repo/N`）を持ちます。前提の Issue のブランチの上の作業でなければ入りません。'
+        baseBranch: '作業の変更と比較する remote のブランチ（`<remote>/<branch>`）です。作業を開始したブランチの記録があれば記録のブランチ、ほかのときは開発ブランチです。決められなければ入りません。決められないときの理由と次の操作は、`warnings` に入ります。'
     diagnostics: default
     environment: []
     exit_status:
@@ -908,38 +906,18 @@ entries:
     effects:
       - target: git
         kind: read
-        what: '今のブランチ・remote・worktree の一覧を読みます。`.pecot-base` の記録が開発ブランチ以外のブランチのときは、そのブランチが remote にあるかを `git ls-remote` で尋ねます。'
+        what: '今のブランチと remote を読みます。`.pecot-base` の記録が開発ブランチ以外のブランチのときは、そのブランチが remote にあるかを `git ls-remote` で尋ねます。'
       - target: file
         kind: read
-        what: '`.pecot/state/.pecot-base` と、プロジェクトの設定ファイルを読みます。'
+        what: '`.pecot/state/.pecot-base`・`.pecot/state/.pecot-session-title` と、プロジェクトの設定ファイルを読みます。'
     prerequisites: []
     idempotent: true
     examples:
-      - arguments:
-          directory: .
-        note: '今のディレクトリのセッションの状態を返します。'
+      - arguments: {}
+        note: 'セッションのリポジトリの作業の状態を返します。'
     default_notes:
-      directory: '省くと、今のディレクトリを読みます。'
       project: '省くと、対象のリポを含む設定を使います。2 つ以上あるときは、その中のアクティブな設定を使います。'
-    behaviors:
-      - id: PW-SESSION-SHOW-01
-        pattern: event
-        statement: '呼ぶと、GitHub を読まずに、今のブランチ・remote のリポジトリ・作業中の Issue の参照・`worktree` を返します'
-      - id: PW-SESSION-SHOW-02
-        pattern: state
-        statement: '`.pecot-base` がスタック先の Issue を指す間、`stack` にブランチ・Issue・コミットを入れます'
-      - id: PW-SESSION-SHOW-03
-        pattern: event
-        statement: '開発ブランチから着手したか、`.pecot-base` の記録が無いと、`baseBranch` に `<remote>/<develop_branch>` を入れます'
-      - id: PW-SESSION-SHOW-04
-        pattern: event
-        statement: '`.pecot-base` に記録した、開発ブランチ以外のブランチが remote にあると、`baseBranch` に `<remote>/<記録のブランチ>` を入れます。remote に無いと答えたときは `<remote>/<develop_branch>` を入れます'
-      - id: PW-SESSION-SHOW-05
-        pattern: unwanted
-        statement: 'もし `baseBranch` を決められないなら、`baseBranch` を入れず、`warnings` に理由を入れ、失敗を返しません'
-      - id: PW-SESSION-SHOW-06
-        pattern: unwanted
-        statement: 'もしブランチ名が番号で終わらないなら、`activeIssue` を入れません'
+    behaviors: []
   PW-SESSION-START:
     arguments:
       issue_ref: '作業の Issue の参照です。`owner/repo/N` の形で渡します。'
