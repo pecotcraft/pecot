@@ -4,7 +4,7 @@ import { z } from 'zod'
 
 import type { ProjectConfig } from '@pecot/workflow-core/domain/config.js'
 import { JSON_NULL } from '@pecot/workflow-core/domain/json-null.js'
-import { describeReadiness, describeUnknown, isClosedByMerge } from '@pecot/workflow-core/domain/readiness.js'
+import { describeReadiness, describeUnknown } from '@pecot/workflow-core/domain/readiness.js'
 import type { Prerequisite } from '@pecot/workflow-core/domain/readiness.js'
 import { issueReferenceKey } from '@pecot/workflow-core/domain/reference-parser.js'
 import type { IssueReference } from '@pecot/workflow-core/domain/reference-parser.js'
@@ -16,7 +16,7 @@ import { readinessJson } from '@pecot/workflow-core/commands-shared/readiness-js
 import type { BoardReadinessJson } from '@pecot/workflow-core/commands-shared/readiness-json.js'
 import { createOutput } from '@pecot/workflow-core/commands-shared/output.js'
 import type { Output } from '@pecot/workflow-core/commands-shared/output.js'
-import { developmentBranchOf, issueText, parseReads, READ_BLOCKED_BY, READ_ISSUES, READ_PULL_REQUESTS, stackUndecidedHint } from './check-reads.js'
+import { developmentBranchOf, issueText, parseReads, READ_BLOCKED_BY, READ_BRANCH_PULL_REQUESTS, READ_ISSUES, READ_PULL_REQUESTS, stackUndecidedHint } from './check-reads.js'
 import type { BoardShape, ParsedReads } from './check-reads.js'
 import { cardsOfItems, itemFieldValue, PROJECT_ITEMS_PAGE } from './official-reads-board.js'
 import type { ProjectItem } from './official-reads-board.js'
@@ -39,6 +39,7 @@ const ISSUE_JUDGE_INPUT = z.strictObject({
     issues: READ_ISSUES.describe('Results of issue_read with method get (the structuredContent { issue: ... }, or the Issue object in its text content): the Ready and Blocked Issues to judge, and their prerequisites'),
     blocked_by: READ_BLOCKED_BY.describe('Results of issue_dependency_read with method get_blocked_by: every Ready and Blocked Issue; an Issue without it is judged unknown'),
     pull_requests: READ_PULL_REQUESTS,
+    branch_pull_requests: READ_BRANCH_PULL_REQUESTS,
   }).describe('Results of the official GitHub MCP reads'),
 })
 
@@ -76,7 +77,7 @@ function unknownJson(reasons: readonly string[]): BoardReadinessJson {
 // 前提が Pending の列にあるとスタックできない。カードが見つからない前提は、読んでいないページにある可能性があり、列が分からない
 function unreadCardHint(prerequisites: readonly Prerequisite[], context: Readonly<JudgeContext>): string | undefined {
   if (!context.hasUnreadPages) return undefined
-  const missing = prerequisites.filter(({ issue }) => !isClosedByMerge(issue) && context.reads.cards?.has(issueReferenceKey(issue.ref)) !== true)
+  const missing = prerequisites.filter(({ issue }) => issue.state === 'open' && context.reads.cards?.has(issueReferenceKey(issue.ref)) !== true)
   return missing.length === 0 ? undefined : `${REMAINING_PAGES}: the columns of ${missing.map(({ issue }) => issueText(issue.ref)).join(', ')} decide whether it can stack`
 }
 
@@ -111,7 +112,7 @@ function judge(output: Readonly<Output<IssueJudgeData>>, input: Readonly<JudgeIn
   const pages = input.reads.items.map((raw, index) => parseOfficial(output, 'projects_list', PROJECT_ITEMS_PAGE, raw, `reads.items[${String(index)}]`))
   const projectItems = pages.flatMap(page => page.items.items ?? [])
   const hasUnreadPages = pages.at(-1)?.items.pageInfo?.hasNextPage === true
-  const parsed = parseReads(output, { issues: input.reads.issues, project_fields: input.reads.fields, pull_requests: input.reads.pull_requests }, config)
+  const parsed = parseReads(output, { issues: input.reads.issues, project_fields: input.reads.fields, pull_requests: input.reads.pull_requests, branch_pull_requests: input.reads.branch_pull_requests }, config)
   const { board } = parsed
   if (board === undefined) return stopWith(output, 'reads.fields is required: read the board fields with projects_list (method list_project_fields)', 'invalid-input', USAGE_EXIT_CODE)
   if (hasUnreadPages) output.warning(`the board has more pages: ${REMAINING_PAGES}`)

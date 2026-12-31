@@ -1026,6 +1026,32 @@
                 },
                 "description": "Results of issue_dependency_read with method get_blocked_by: every Ready and Blocked Issue; an Issue without it is judged unknown"
               },
+              "branch_pull_requests": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "branch": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "The branch whose pull requests were read"
+                    },
+                    "repository": {
+                      "type": "string",
+                      "description": "Repository of the branch (owner/repo)"
+                    },
+                    "result": {
+                      "description": "Result of list_pull_requests with head <owner>:<branch>, state all and perPage 100, without fields. An empty list means that the branch has no pull request"
+                    }
+                  },
+                  "required": [
+                    "branch",
+                    "repository",
+                    "result"
+                  ]
+                },
+                "description": "Pull requests from each branch other than the develop branch that a pull request of a prerequisite was merged into, to tell whether the change reached the develop branch. When a result has more pages, add each page in order"
+              },
               "fields": {
                 "description": "Result of projects_list with method list_project_fields"
               },
