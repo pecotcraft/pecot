@@ -7,7 +7,7 @@ import path from 'node:path'
 import process from 'node:process'
 import { setTimeout as sleep } from 'node:timers/promises'
 
-import { After, BeforeStep, Given, Then } from '@cucumber/cucumber'
+import { After, BeforeStep, Given, Then, When } from '@cucumber/cucumber'
 import { parse } from 'yaml'
 
 import type { AssertWorld } from '../cucumber/assert/world.js'
@@ -540,6 +540,11 @@ function isStopped(comment: Comment): boolean {
   return comment.body.includes('<!-- pecot-review-stopped')
 }
 
+// 自動レビューの後に、指摘の一覧の無いことを知らせるコメント
+function isNotPosted(comment: Comment): boolean {
+  return comment.body.includes('<!-- pecot-review-not-posted')
+}
+
 // 片付け
 
 function openPrefixedItems(target: SandboxTarget, since: string): CreatedItem[] {
@@ -847,6 +852,28 @@ Given('レビューを起動せずに開いた PR があり、bot が投稿し�
   if (!comment.isBot) throw new TypeError(`指摘の一覧のコメントを投稿したのが bot でなく ${comment.login} です。GH_TOKEN に GitHub App のトークンを設定してください`)
 })
 
+Given('テスト環境のリポに、レビューを起動せずに開いた PR がある', async function (this: AssertWorld) {
+  const target = sandboxOf(this)
+  const branch = `${target.branchPrefix}/review-not-posted`
+  await branchWithFile(this, { branch, from: 'main', file: 'cuj/review-not-posted.md', content: '# 変更\n\nレビューの結果の無い変更です。\n', message: 'cuj: レビューの結果の無い変更を追加する [skip ci]' })
+  remember(this, 'pr', 'CUJ_PR', await createPull(this, '指摘の一覧の無い PR', branch, 'main', 'シナリオのテストの、指摘の一覧の無い PR です。'))
+})
+
+// レビューが成功したときに pecot-review.yml が渡す入力で、build した action を実行する
+function runReviewFinish(world: AssertWorld, since: string): void {
+  const token = process.env['GH_TOKEN'] ?? gh(['auth', 'token']).trim()
+  const inputs = { 'token': token, 'pr': String(numberOf(world, 'pr')), 'job-status': 'success', 'review-outcome': 'success', 'review-conclusion': 'success', 'review-has-token': 'true', since }
+  const variables = Object.fromEntries(Object.entries(inputs).map(([name, value]) => [`INPUT_${name.toUpperCase()}`, value]))
+  const run = { GITHUB_REPOSITORY: sandboxOf(world).repo, GITHUB_SERVER_URL: 'https://github.com', GITHUB_RUN_ID: stateOf(world).requestId, GITHUB_RUN_ATTEMPT: '1' }
+  execFileSync(process.execPath, [path.join(REPO_ROOT, 'actions', 'review-finish', 'dist', 'index.mjs')], { env: { ...process.env, ...run, ...variables }, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
+}
+
+When('指摘の一覧を投稿せずに自動レビューが成功した後に、review-finish の action が 2 回実行される', function (this: AssertWorld) {
+  const since = new Date().toISOString()
+  runReviewFinish(this, since)
+  runReviewFinish(this, since)
+})
+
 Given('親と子の draft の PR がある', async function (this: AssertWorld) {
   const target = sandboxOf(this)
   const parent = `${target.branchPrefix}/stack-parent`
@@ -1151,7 +1178,7 @@ Then('pecot-review.yml のレビューで、検証用の PR に {word} の ## Fi
 })
 
 Then('pecot-review.yml のレビューで、検証用の PR に ## Findings のコメントとレビューの停止のコメントが付かない', function (this: AssertWorld) {
-  const found = issueComments(this, pullNumber(this)).filter(comment => isFindings(comment) || isStopped(comment))
+  const found = issueComments(this, pullNumber(this)).filter(comment => isFindings(comment) || isStopped(comment) || isNotPosted(comment))
   if (found.length > 0) throw new Error(`検証用の PR に、レビューのコメントが付きました: ${found.map(comment => comment.body.slice(0, 80)).join(' / ')}`)
 })
 
@@ -1160,6 +1187,14 @@ Then('pecot-review.yml のレビューで、検証用の PR のレビューの�
   const missing = ['PECOT_REVIEW_MAX_TURNS', 'PECOT_REVIEW_TIMEOUT_MINUTES', '@pecotbot review'].filter(text => !stopped[0]?.body.includes(text))
   if (stopped.length !== 1 || missing.length > 0) {
     throw new Error(`レビューの停止のコメントが ${String(stopped.length)} 個で、欠けた語は ${missing.join(', ') || 'なし'} です: ${stopped.map(comment => comment.body).join('\n---\n')}`)
+  }
+})
+
+Then('検証用の PR に、指摘の一覧が無いことを知らせる bot のコメントが 1 件だけ投稿される', function (this: AssertWorld) {
+  const comments = issueComments(this, pullNumber(this))
+  const found = comments.filter(comment => comment.isBot && isNotPosted(comment))
+  if (found.length !== 1 || !found[0]?.body.startsWith('## Review incomplete')) {
+    throw new Error(`指摘の一覧が無いことを知らせる bot のコメントは ${String(found.length)} 件です: ${comments.map(comment => `${comment.login}: ${comment.body}`).join('\n---\n') || 'なし'}`)
   }
 })
 

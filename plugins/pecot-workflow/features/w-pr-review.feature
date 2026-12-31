@@ -47,3 +47,9 @@ Feature: w-pr-review
 
   @req-w-pr-review-008
   Rule: 指摘が 0 件のときも、w-pr-review は、0 件であることを本文に記載した `## Findings` のコメントを PR に投稿する
+
+  @req-w-pr-review-012
+  Rule: `w-pr-review` は、もし差分を読んでいないファイルが残るなら、そのファイルを記載した指摘の一覧を PR に投稿する
+
+  @req-w-pr-review-013
+  Rule: `w-pr-review` は、もしリポジトリの決まりが指定するスキルの実行を許可されていないなら、そのスキルを使用せずに指摘の一覧を PR に投稿する

@@ -4,44 +4,32 @@ Feature: plugin-validate
   Rule: plugin-validate は、プラグインかマーケットプレイスの定義を変更する commit で定義を検証し、誤りを含む commit を中止する
 
     @system-integration
-    Scenario: すべての対象が検証にパスすると、commit を中止しない
-      Given すべてのプラグインとマーケットプレイスの定義が、どれも正しい
-      When 開発者が、プラグインの `SKILL.md` を変更して commit する
-        """
-        .githooks/pre-commit/plugin-validate.sh
-        """
-      Then plugin-validate が、すべてのプラグインとマーケットプレイスの定義を `claude plugin validate --strict` で検証する
-      And plugin-validate が終了コード 0 で終了する
+    Scenario: すべてのプラグインとマーケットプレイスの定義が正しいと、commit を作成する
+      Given すべてのプラグインとマーケットプレイスの定義が正しい
+      When 開発者が、プラグインのスキルを変更して commit する
+      Then commit が作成される
+      And 検証の失敗が 1 件も表示されない
 
     @system-integration
-    Scenario: 1 つのプラグインの SKILL.md の frontmatter が閉じていないと、そのプラグインの検証の結果だけを表示して commit を中止する
-      Given `plugins/pecot-visual` の `SKILL.md` の frontmatter が閉じていない
+    Scenario: pecot-visual の SKILL.md の frontmatter が閉じていないと、pecot-visual の検証の結果だけを表示して commit を中止する
+      Given pecot-visual の SKILL.md の frontmatter が閉じていない
       And ほかのプラグインとマーケットプレイスの定義は正しい
-      When 開発者が、その `SKILL.md` を commit する
-        """
-        .githooks/pre-commit/plugin-validate.sh
-        """
-      Then plugin-validate が 0 以外の終了コードで終了する
-      And `plugins/pecot-visual` の検証の結果が表示され、`plugins/pecot-workflow` の検証の結果は表示されない
+      When 開発者が、その SKILL.md を commit する
+      Then commit が中止される
+      And pecot-visual の検証の結果が表示される
+      And pecot-workflow の検証の結果が表示されない
 
     @component-integration
-    Scenario: claude コマンドが PATH に無いと、検証を省略せずに commit を中止する
-      Given `claude` コマンドが PATH に無い
-      When 開発者が、プラグインの `SKILL.md` を変更して commit する
-        """
-        .githooks/pre-commit/plugin-validate.sh
-        """
-      Then plugin-validate が 0 以外の終了コードで終了する
-      And `claude` コマンドの無いことが表示される
+    Scenario: 開発者の環境に Claude Code が無いと、検証を省略せずに commit を中止する
+      Given 開発者の環境に、定義の検証に使用する Claude Code が無い
+      When 開発者が、プラグインのスキルを変更して commit する
+      Then commit が中止される
+      And Claude Code の不足が表示される
 
     @system
-    Scenario: 最初のプラグインとマーケットプレイスの検証が失敗すると、残りの対象も検証し、失敗した 2 つの検証の結果だけを表示して commit を中止する
-      Given `claude plugin validate --strict` が、`plugins/pecot-workflow` とマーケットプレイスの定義の検証で失敗する
-      And ほかの 3 つのプラグインの定義の検証は成功する
-      When 開発者が、プラグインの `SKILL.md` を変更して commit する
-        """
-        .githooks/pre-commit/plugin-validate.sh
-        """
-      Then 4 つのプラグインとマーケットプレイスの定義が、すべて検証される
-      And 失敗した 2 つの検証の結果だけが表示される
-      And plugin-validate が終了コード 1 で終了する
+    Scenario: pecot-workflow とマーケットプレイスの定義に誤りがあると、残りの対象も検証し、誤りのある 2 つの検証の結果だけを表示して commit を中止する
+      Given pecot-workflow とマーケットプレイスの定義に、誤りがある
+      And ほかの 3 つのプラグインの定義は正しい
+      When 開発者が、プラグインのスキルを変更して commit する
+      Then commit が中止される
+      And 誤りのある 2 つの検証の結果だけが表示される

@@ -134,12 +134,12 @@ describe('addIssueComment の失敗', () => {
 
 describe('listIssueCommentRecords / listIssueCommentReadings', () => {
   const comments = [
-    { id: 1, body: 'a', user: { login: 'octocat', type: 'User' }, author_association: 'OWNER', created_at: '2026-01-01T00:00:00Z', html_url: 'https://github.com/owner/repo/issues/7#issuecomment-1' },
+    { id: 1, body: 'a', user: { login: 'octocat', type: 'User' }, author_association: 'OWNER', created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-02T00:00:00Z', html_url: 'https://github.com/owner/repo/issues/7#issuecomment-1' },
     { id: 2, body: 'b' },
   ]
 
   it('コメント一覧の記録は、投稿者・関係・時刻・URL を含み、存在しない項目は空文字にする', async () => {
-    await explains('`listIssueCommentRecords` のテストです。コメントの投稿者・関係・作成時刻・URL を取り出し、応答に存在しない項目は空文字になることを確認します。')
+    await explains('`listIssueCommentRecords` のテストです。コメントの投稿者・関係・作成時刻・更新時刻・URL を取り出し、応答に存在しない項目は空文字になることを確認します。')
     const { client } = await givenStep('GitHub がコメントを 2 件返す', async () => {
       const { client } = await startClient([restResponse('GET', '/repos/owner/repo/issues/7/comments', { status: 200, body: comments })])
       return { client }
@@ -147,8 +147,8 @@ describe('listIssueCommentRecords / listIssueCommentReadings', () => {
     const result = await whenStep('コメントの記録を一覧する', () => client.listIssueCommentRecords('owner', 'repo', 7))
     await thenStep('投稿者・関係・時刻・URL を持つ記録を返し、無い項目は空文字にする', () => {
       expect(result).toEqual([
-        { body: 'a', userType: 'User', login: 'octocat', authorAssociation: 'OWNER', createdAt: '2026-01-01T00:00:00Z', url: 'https://github.com/owner/repo/issues/7#issuecomment-1' },
-        { body: 'b', userType: '', login: '', authorAssociation: '', createdAt: '', url: '' },
+        { body: 'a', userType: 'User', login: 'octocat', authorAssociation: 'OWNER', createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-02T00:00:00Z', url: 'https://github.com/owner/repo/issues/7#issuecomment-1' },
+        { body: 'b', userType: '', login: '', authorAssociation: '', createdAt: '', updatedAt: '', url: '' },
       ])
     })
   })

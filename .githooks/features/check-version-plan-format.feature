@@ -5,20 +5,14 @@ Feature: check-version-plan-format
 
     @system
     Scenario: 本文に見出しのある version plan を追加すると、commit を中止する
-      Given 開発者が、本文に `## 変更` の行のある version plan を追加している
-      When 開発者が `git commit` を実行する
-        """
-        .githooks/pre-commit/check-version-plan-format.sh .nx/version-plans/1641-sample.md
-        """
+      Given 開発者が、本文に見出しのある version plan を追加している
+      When 開発者が commit する
       Then commit が中止される
-      And 「'#' 見出しが含まれています」と表示される
+      And 「'#' 見出しが含まれています」が表示される
 
     @system
-    Scenario: frontmatter のキーが release group の名前でないと、commit を中止する
+    Scenario: frontmatter のキーが release group に無い `pecot-unknown` だと、commit を中止する
       Given 開発者が、frontmatter のキーが `pecot-unknown` の version plan を追加している
-      When 開発者が `git commit` を実行する
-        """
-        .githooks/pre-commit/check-version-plan-format.sh .nx/version-plans/1641-sample.md
-        """
+      When 開発者が commit する
       Then commit が中止される
-      And 「frontmatter のキー 'pecot-unknown' は nx.json の release.groups にありません」と表示される
+      And 「frontmatter のキー 'pecot-unknown' は nx.json の release.groups にありません」が表示される
