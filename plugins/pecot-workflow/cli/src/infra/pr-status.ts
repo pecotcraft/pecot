@@ -74,6 +74,11 @@ function isCompleted(run: JsonValue): boolean {
   return jsonField(run, 'status') === 'completed'
 }
 
+// 承認を待つ実行は、status が completed になる
+function isWaitingRun(workflowRun: JsonValue): boolean {
+  return !isCompleted(workflowRun) || jsonField(workflowRun, 'conclusion') === 'action_required'
+}
+
 // 開始の時刻の無い実行はまだ開始していないので、最も新しいものとして扱う
 function startOf(run: JsonValue, name: string): number {
   const time = jsonField(run, name)
@@ -104,7 +109,7 @@ export function checksOf({ workflowRuns, checkRuns, statuses }: CheckLists, allo
   const runBySuite = new Map(workflowRuns.map(run => [jsonField(run, 'check_suite_id'), run]))
   const runOf = (checkRun: JsonValue): JsonValue | undefined => runBySuite.get(jsonField(jsonField(checkRun, 'check_suite'), 'id'))
   const latestRuns = latestOf(workflowRuns, 'run_started_at', workflowKeyOf)
-  const waitingWorkflows = new Set(latestRuns.filter(run => !isCompleted(run)).map(run => workflowKeyOf(run)))
+  const waitingWorkflows = new Set(latestRuns.filter(run => isWaitingRun(run)).map(run => workflowKeyOf(run)))
   // GitHub Actions 以外の App の check run には実行が無いので、すべて残す
   const latestChecks = [
     ...checkRuns.filter(checkRun => runOf(checkRun) === undefined),
@@ -120,7 +125,7 @@ export function checksOf({ workflowRuns, checkRuns, statuses }: CheckLists, allo
   const hasFailedStatus = statuses.some(status => FAILED_STATUS_STATES.has(jsonField(status, 'state')) && isFailure(jsonField(status, 'context')))
   if (hasFailedCheck || hasFailedStatus || workflowsFailedToStart.length > 0) return { state: 'FAILURE', workflowsFailedToStart }
   const isWaiting = workflowRuns.some(run => !isCompleted(run))
-    || latestRuns.some(run => jsonField(run, 'conclusion') === 'action_required')
+    || waitingWorkflows.size > 0
     || latestChecks.some(checkRun => !isCompleted(checkRun))
     || statuses.some(status => jsonField(status, 'state') === 'pending')
   if (isWaiting) return { state: 'PENDING', workflowsFailedToStart }

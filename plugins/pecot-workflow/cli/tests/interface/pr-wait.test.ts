@@ -123,7 +123,7 @@ describe('pr_wait', () => {
   })
 
   it('レート制限の応答に解除の時刻が無いと、1 分と 2 分待ち、3 回目の応答で失敗を返す', async () => {
-    await explains('解除の時刻が無いレート制限のテストです。制限が続く場合に、最初の要求から 1 分後と 3 分後に要求を送信し、3 回目の応答で `github-rate-limit` の失敗を返すことを確認します。')
+    await explains('解除の時刻が無いレート制限のテストです。制限が続く場合に、最初の要求から 1 分後と 3 分後に要求を送信し、3 回目の応答で `github-rate-limit` の失敗を返すことを確認します。失敗の文は、GitHub が解除の時刻を返さなかったことを示します。')
     const { workspace, sentAt } = await givenStep('GitHub が、解除の時刻の無いレート制限の応答を返す', async () => {
       const times: number[] = []
       const prepared = await setUp([{
@@ -151,6 +151,19 @@ describe('pr_wait', () => {
       expect(Math.round((second - first) / 60_000)).toBe(1)
       expect(Math.round((third - second) / 60_000)).toBe(2)
       expect(outcome.structured).toMatchObject({ kind: 'github-rate-limit' })
+      expect(outcome.structured['detail']).toContain('GitHub did not return the time when it ends')
+      expect(outcome.structured['detail']).not.toContain('no request can be sent before')
+    })
+  })
+
+  it('レート制限の解除が上限より後だと、同じ入力で待ち直す案内を返す', async () => {
+    await explains('レート制限の失敗の案内のテストです。`allowed_failures`・間隔・上限・`repo` を渡した場合に、失敗の文の案内が、同じ値を含むことを確認します。')
+    const { workspace } = await givenStep('GitHub が、1 時間後に解除されるレート制限の応答を返す', async () => await setUp([
+      { match: { method: 'GET', path: TIMELINE }, respond: { status: 429, headers: { 'retry-after': '3600' }, body: { message: 'API rate limit exceeded' } }, times: 100 },
+    ]))
+    const outcome = await whenStep('自動レビューの失敗を許可して pr_wait を呼び出す', async () => await callToolOnce(TOOLS, 'pr_wait', { pr_ref: '7', repo: 'acme/demo', mode: 'ci', allowed_failures: ['review'], interval_seconds: 5, limit_seconds: 60, directory: workspace.directory }))
+    thenStepSync('案内に、渡した入力を含める', () => {
+      expect(outcome.structured['detail']).toContain('call pr_wait with pr_ref: "7", mode: "ci", allowed_failures: ["review"], interval_seconds: 5, limit_seconds: 60, repo: "acme/demo"')
     })
   })
 

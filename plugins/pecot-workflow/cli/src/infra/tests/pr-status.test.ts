@@ -82,6 +82,7 @@ describe('checksOf に、GitHub Actions の実行を渡す', () => {
     { name: 'check run がすべて成功し、実行が残っている', rows: [{ minute: 0, status: 'in_progress', check: 'success' }], expected: 'PENDING' },
     { name: 'check run が無く、実行の状態が読めない', rows: [{ minute: 0, status: '' }], expected: 'PENDING' },
     { name: '実行が承認を待っている', rows: [{ minute: 0, conclusion: 'action_required' }], expected: 'PENDING' },
+    { name: '失敗した実行の後の実行が、承認を待っている', rows: [{ minute: 0, conclusion: 'failure', check: 'failure' }, { minute: 1, conclusion: 'action_required' }], expected: 'PENDING' },
     { name: '承認を待つ実行の後に、同じ workflow の実行が成功した', rows: [{ minute: 0, conclusion: 'action_required' }, { minute: 1, conclusion: 'success', check: 'success' }], expected: 'SUCCESS' },
     { name: '失敗した実行の後に、同じ workflow の実行が成功した', rows: [{ minute: 0, conclusion: 'failure', check: 'failure' }, { minute: 1, conclusion: 'success', check: 'success' }], expected: 'SUCCESS' },
     { name: '後に成功した実行が、一覧で失敗した実行より前にある', rows: [{ minute: 1, conclusion: 'success', check: 'success' }, { minute: 0, conclusion: 'failure', check: 'failure' }], expected: 'SUCCESS' },

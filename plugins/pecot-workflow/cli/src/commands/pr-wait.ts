@@ -8,6 +8,7 @@ import { cancelledBy } from '@pecot/workflow-core/infra/process-run.js'
 import { defineTool } from '@pecot/workflow-core/commands-shared/command-definition.js'
 import type { CommandIo } from '@pecot/workflow-core/commands-shared/command-definition.js'
 import { commandHint, hinted, RUN_COLON } from '@pecot/workflow-core/commands-shared/command-hint.js'
+import type { HintedText } from '@pecot/workflow-core/commands-shared/command-hint.js'
 import { stopWith } from '@pecot/workflow-core/commands-shared/command-stop.js'
 import { kindOfFailure } from '@pecot/workflow-core/commands-shared/failure.js'
 import { apiFailureMessage, createAuthenticatedGitHubClient } from '@pecot/workflow-core/commands-shared/github-client.js'
@@ -41,7 +42,7 @@ const PR_WAIT_OUTPUT = z.strictObject({
   workflows_failed_to_start: z.array(z.string()).optional().describe('Names of the workflows that GitHub could not start, without those in allowed_failures. Only with CI_FAILED'),
 })
 
-type PrWaitInput = z.output<typeof PR_WAIT_INPUT>
+type WaitInput = z.output<typeof PR_WAIT_INPUT> & { readonly repo?: string | undefined }
 
 interface WaitResult {
   readonly outcome: WaitOutcome
@@ -121,7 +122,24 @@ async function waitForOutcome(client: GitHubClient, target: Readonly<PullRequest
 }
 
 // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- zod の型を変えられない
-async function runWait(input: PrWaitInput & { readonly repo?: string | undefined }, io: CommandIo): Promise<0> {
+function rateLimitText(stop: RateLimitStop, reference: string, input: WaitInput): HintedText {
+  const retryAt = secondsText(stop.retryAt)
+  const limit = stop.isRetryAtFromResponse
+    ? `no request can be sent before ${retryAt}\nafter that time`
+    : `GitHub did not return the time when it ends\nafter ${retryAt}`
+  const again = commandHint(PR_WAIT_PATH, {
+    pr_ref: input.pr_ref,
+    mode: input.mode,
+    ...input.allowed_failures !== undefined && { allowed_failures: input.allowed_failures },
+    ...input.interval_seconds !== undefined && { interval_seconds: input.interval_seconds },
+    ...input.limit_seconds !== undefined && { limit_seconds: input.limit_seconds },
+    ...input.repo !== undefined && { repo: input.repo },
+  })
+  return hinted`cannot keep waiting for ${reference}: GitHub API rate limit reached; ${limit}, ${RUN_COLON}${again}`
+}
+
+// eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- zod の型を変えられない
+async function runWait(input: WaitInput, io: CommandIo): Promise<0> {
   const out: Output<z.input<typeof PR_WAIT_OUTPUT>> = createOutput(false, io)
   const target = parsePullRequestTarget(input.pr_ref, input.repo, out)
   const reference = `${target.owner}/${target.repository}/${String(target.number)}`
@@ -138,7 +156,7 @@ async function runWait(input: PrWaitInput & { readonly repo?: string | undefined
   }
   catch (error: unknown) {
     if (error instanceof RateLimitStop) {
-      return stopWith(out, hinted`cannot keep waiting for ${reference}: GitHub API rate limit reached; no request can be sent before ${secondsText(error.retryAt)}\nafter that time, ${RUN_COLON}${commandHint(PR_WAIT_PATH, { pr_ref: input.pr_ref, mode: input.mode })}`, kindOfFailure(error))
+      return stopWith(out, rateLimitText(error, reference, input), kindOfFailure(error))
     }
     const message = apiFailureMessage(error)
     return stopWith(out, `cannot keep waiting for ${reference}: ${message}`, error instanceof GitHubAPIError ? kindOfFailure(error) : 'github-api')

@@ -527,7 +527,7 @@ entries:
       - kind: github-not-found
         when: 'PR かリポが GitHub に存在しないか、トークンで読めません。'
       - kind: github-rate-limit
-        when: 'GitHub の API のレート制限に達し、解除の時刻が `limit_seconds` より後です。失敗の文に、解除の時刻が含まれます。解除の時刻が応答に無いときは、1 分と 2 分待っても解除されなければ失敗します。'
+        when: 'GitHub の API のレート制限に達し、解除の時刻が `limit_seconds` より後です。失敗の文に、解除の時刻が含まれます。解除の時刻が応答に無いときは、1 分と 2 分待っても解除されなければ失敗します。失敗の文は、GitHub が解除の時刻を返さなかったことと、待ち直せる時刻を示します。'
       - kind: github-api
         when: 'GitHub の読み取りが続けて失敗しました。失敗の文は `cannot keep waiting` で始まります。'
       - kind: git-unresolved
