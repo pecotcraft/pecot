@@ -104,6 +104,7 @@ Given('別のボードの設定ファイル `team-board.json` の JSON が、途
 
 Given('アクティブなプロジェクトが存在しない', function (this: World) {
   const active = path.join(stateOf(this).project, PROJECTS, '.active')
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- テストが作成した一時ディレクトリ
   assert.equal(existsSync(active), false)
 })
 
