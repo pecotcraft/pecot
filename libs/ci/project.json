@@ -291,6 +291,7 @@
         "{workspaceRoot}/libs/scenario-runs/features/steps/run-records.ts",
         "{projectRoot}/bin/release-scenarios.sh",
         "{projectRoot}/src/test_report/generate.py",
+        "{projectRoot}/src/test_report/hierarchy.py",
         "{projectRoot}/src/test_report/allure-result.sh",
         "{projectRoot}/src/test_report/allurerc.mjs",
         "{projectRoot}/src/test_report/report-lanes.json",

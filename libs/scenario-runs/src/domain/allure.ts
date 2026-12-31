@@ -9,6 +9,10 @@ export interface ScenarioStep {
 
 export interface ScenarioDefinition extends ScenarioEntry {
   readonly featureName: string
+  /**
+  Scenario を含む Rule の文。Rule の外の Scenario は空の文字列
+  */
+  readonly ruleName: string
   readonly tags: readonly string[]
   readonly steps: readonly ScenarioStep[]
 }
@@ -103,12 +107,11 @@ export function allureResult(input: AllureInput): AllureResult {
   const time = record === undefined ? input.now : Date.parse(record.executed_at)
   const level = scenario.tags.find(tag => TEST_LEVEL_TAG.test(tag))
   const labels: AllureLabel[] = [
-    { name: 'epic', value: project },
     { name: 'feature', value: scenario.featureName },
+    ...(scenario.ruleName === '' ? [] : [{ name: 'story', value: scenario.ruleName }]),
     { name: 'project', value: project },
     { name: 'lane', value: LANE },
     ...(level === undefined ? [] : [{ name: 'layer', value: level.slice(1) }]),
-    { name: 'severity', value: 'normal' },
     ...scenario.tags.map(tag => ({ name: 'tag', value: tag })),
   ]
   const message = messageOf(record)

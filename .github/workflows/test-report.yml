@@ -575,7 +575,7 @@ jobs:
           printf '%s' "$SOURCES" > "$work/report-sources.json"
 
       # latest のテストスイートの結果を、ci と前の開発版の run の artifact から取り、テストスイートの場所に写す。latest があるのは開発版だけ。
-      # 一部だけを実行した結果は前の結果に重ね、今の .feature に無い Scenario の結果を外す。
+      # 一部だけを実行した結果は前の結果に重ね、今の .feature に無い Scenario の結果を外す。残した結果の Rule の文は、今の .feature の文にする。
       - name: Fetch latest results
         if: ${{ needs.side.outputs.side == 'dev' }}
         env:

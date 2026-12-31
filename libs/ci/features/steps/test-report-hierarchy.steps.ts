@@ -60,7 +60,7 @@ function resultsOf(world: CiWorld, project: string, target: string): string {
 function writeRepository(world: CiWorld): void {
   const { fixture } = featureRun(world)
   const lanes = Array.from(suitesOf(world), (suite) => {
-    const [project = '', target = ''] = suite.split(':')
+    const [project = '', target = ''] = suite.split(':', 2)
     return { project, target, results: `${directoryOf(project)}/test-results/${target}/allure-results` }
   })
   writeFile(path.join(fixture, 'report-lanes.json'), JSON.stringify(lanes))
@@ -236,7 +236,8 @@ Given(literal('機能 `issue_check` の 2 つの Rule に、シナリオの結�
       '',
     ]),
   ].join('\n'))
-  const run = runCommand(state, `pnpm exec cucumber-js --config ${JSON.stringify(path.relative(REPO_ROOT, path.join(directory, 'cucumber.mjs')))}`)
+  const config = path.relative(REPO_ROOT, path.join(directory, 'cucumber.mjs'))
+  const run = runCommand(state, `pnpm exec cucumber-js --config ${JSON.stringify(config)}`)
   if (run.exitCode !== 0) throw new Error(`Cucumber.js の実行が失敗しました:\n${run.output}`)
   suitesOf(this).add('pecot-workflow:test-features')
   writeRepository(this)
@@ -338,7 +339,8 @@ Given(literal('ci に、pecot-workflow のテストより後に実行したテ�
 // 一覧は、画面が reportOptions の defaultSortBy の順に並べる。データの順は、実行の順になる
 Then(literal('一覧で、ci が pecot-workflow より上に表示される'), function (this: CiWorld) {
   expectNode(this, [], { groups: ['ci', 'pecot-workflow'] })
-  const order = /"defaultSortBy":"([^"]*)"/u.exec(readFileSync(path.join(featureRun(this).report, 'index.html'), 'utf8'))?.[1]
+  const page = readFileSync(path.join(featureRun(this).report, 'index.html'), 'utf8')
+  const order = /"defaultSortBy":"([^"]*)"/u.exec(page)?.[1]
   if (order !== 'name,asc') throw new Error(`一覧の並び順が、名前の昇順ではありません: ${order ?? '指定が無い'}`)
 })
 
