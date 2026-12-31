@@ -14,7 +14,7 @@ import { problemsOf } from './check-problems.js'
 import { callTools, configFiles, connect, git, sandboxOf, stateOf, writeTree } from './common-tools-world.js'
 import type { Result } from './common-tools-world.js'
 import { doublesOf, hasDoubles } from './doubles.js'
-import { addPullRequest, cloneOf, commitAt, parentReads, RECORDED_SHA, remoteHeadResponse, setParent, setParentPullRequest, useBuiltServer } from './work-branches.js'
+import { addPullRequest, cloneOf, commitAt, listedPullRequests, listedWithout, RECORDED_SHA, remoteHeadResponse, setParent, setParentPullRequest, useBuiltServer } from './work-branches.js'
 
 const LOWER = 'feat/demo/11'
 const UPPER = 'feat/demo/12'
@@ -294,7 +294,7 @@ function beforeOf(world: World): Snapshot {
 // 前提の中の pr_restack の呼び出し。結果は Scenario の結果に数えない
 async function restack(world: World, arguments_: Readonly<Record<string, unknown>>): Promise<Record<string, unknown>> {
   const client = await connect(world)
-  const { structuredContent } = await client.callTool({ name: 'pr_restack', arguments: { reads: { pull_requests: parentReads(world) }, ...arguments_ } })
+  const { structuredContent } = await client.callTool({ name: 'pr_restack', arguments: { reads: { pull_requests: listedPullRequests(world) }, ...arguments_ } })
   return typeof structuredContent === 'object' && structuredContent !== null ? { ...structuredContent } : {}
 }
 
@@ -479,24 +479,29 @@ function childRead(world: World): Record<string, unknown> {
 }
 
 When('エージェントが、子のブランチをスタックし直す', async function (this: World) {
-  await callRestack(this, { reads: { pull_requests: parentReads(this), ...childRead(this) } })
+  await callRestack(this, { reads: { pull_requests: listedPullRequests(this), ...childRead(this) } })
 })
 
-When(/^エージェントが、`[\w/-]+` の PR を読み取らずに、子のブランチをスタックし直す$/u, async function (this: World) {
-  await callRestack(this, { reads: { pull_requests: parentReads(this) } })
+When(/^エージェントが、`([\w/-]+)` の PR を読み取らずに、子のブランチをスタックし直す$/u, async function (this: World, branch: string) {
+  await callRestack(this, { reads: { pull_requests: listedWithout(this, branch) } })
 })
 
 When('エージェントが、子の PR を読み取らずに、子のブランチをスタックし直す', async function (this: World) {
-  await callRestack(this, { reads: { pull_requests: parentReads(this) } })
+  await callRestack(this, { reads: { pull_requests: listedPullRequests(this) } })
 })
 
-// 親のブランチが無いか、親の PR を読み取っていないときの入力
-When(/^エージェントが、(?:ブランチを|親の PR を読み取らずに、子のブランチを)スタックし直す$/u, async function (this: World) {
+// 前提の Issue の無い作業では、base のブランチの PR を読み取ったときだけ渡す
+When('エージェントが、ブランチをスタックし直す', async function (this: World) {
+  const pullRequests = listedPullRequests(this)
+  await callRestack(this, pullRequests === undefined ? {} : { reads: { pull_requests: pullRequests } })
+})
+
+When('エージェントが、親の PR を読み取らずに、子のブランチをスタックし直す', async function (this: World) {
   await callRestack(this, {})
 })
 
 When('エージェントが、定義に無い入力 `check` を指定して、子のブランチをスタックし直す', async function (this: World) {
-  await callRestack(this, { check: true, reads: { pull_requests: parentReads(this) } })
+  await callRestack(this, { check: true, reads: { pull_requests: listedPullRequests(this) } })
 })
 
 When('エージェントが、停止しているスタックし直しを続行する', async function (this: World) {
@@ -612,10 +617,10 @@ const REASONS: Readonly<Record<string, { readonly kind: string, readonly reason:
   '親のブランチが削除され、マージ済みの PR も無いこと': { kind: 'pr-state', reason: `base branch ${LOWER} is gone and it has no merged PR` },
 }
 
-// 削除されたマージ先の案内。pr_check は base の誤りの文、pr_restack は失敗の理由の文で返す
+// 削除された base の案内。pr_check は base の誤りの文、pr_restack は失敗の理由の文で返す
 function deletedBaseGuidance(world: World): string {
   if (resultOf(world).isError === true) return detailOf(world)
-  const [problem, ...others] = problemsOf(world)
+  const [problem, ...others] = problemsOf(world).filter(({ code }) => code !== 'unpushed-commits')
   assert.ok(problem !== undefined && others.length === 0, JSON.stringify(problemsOf(world)))
   assert.equal(problem.candidates, undefined)
   return problem.message
@@ -635,7 +640,8 @@ Then(/^`([\w/-]+)` の PR がマージされずに、`[\w/-]+` が削除され�
 })
 
 Then(/^`([\w/-]+)` の PR がマージされずに、`[\w/-]+` が削除されたことを理由に、失敗する$/u, function (this: World, branch: string) {
-  assertFailure(this, 'pr-state', `the PR of ${LOWER} is merged into ${branch}, which is deleted although its PR #11 was not merged`)
+  const route = repositoryOf(this).isStacked ? `the PR of ${LOWER} is merged into ${branch}` : `.pecot-base records ${branch}`
+  assertFailure(this, 'pr-state', `${route}, which is deleted although its PR #11 was not merged`)
 })
 
 Then(/^`([\w/-]+)` の変更の扱いを、利用者に確認するように案内される$/u, function (this: World, branch: string) {

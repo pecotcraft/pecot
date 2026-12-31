@@ -278,6 +278,18 @@ describe('decidePullRequestBase', () => {
     })
   })
 
+  it.for([
+    { name: '記録のブランチの PR が無い', pullRequest: undefined, expected: 'feat/a/11' },
+    { name: '記録のブランチの PR がマージ済み', pullRequest: lower('MERGED'), expected: 'develop' },
+  ])('スタック先の Issue の無い記録があり、$name の場合は、$expected を base にして、スタックに登録しない', async ({ name, pullRequest, expected }) => {
+    await explains(`PR の base を決める、\`decidePullRequestBase\` のテストです。スタック先の Issue の無い記録があり、${name}場合に、\`${expected}\` を base に使い、スタックに登録しないことを確認します。`)
+    const reading = givenStepSync(`スタック先の Issue の無い記録があり、${name}`, (): BaseReading => ({ kind: 'development', record: { branch: 'feat/a/11', sha: 'a'.repeat(40), stackedOn: undefined } }))
+    const decision = whenStepSync('PR の base を決める', () => decide(reading, 'develop', pullRequest))
+    thenStepSync(`${expected} を base に使い、スタックに登録しない`, () => {
+      expect(decision).toEqual({ kind: 'use', base: expected, stackOn: undefined, stackedBase: undefined })
+    })
+  })
+
   it('スタックの記録があり、親 PR が開いている場合は、親ブランチを base にして、その PR のスタックに登録する', async () => {
     await explains('PR の base を決める、`decidePullRequestBase` のテストです。スタックの記録があり、親 PR が開いている場合に、親ブランチを base に使い、その PR のスタックに登録することを確認します。')
     const parent = givenStepSync('スタックの記録があり、親 PR が開いている', () => lower('OPEN'))

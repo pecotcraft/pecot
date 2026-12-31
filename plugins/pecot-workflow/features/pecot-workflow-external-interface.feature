@@ -642,7 +642,7 @@ Feature: 外部インタフェース
       And 3 回の実行の URL が返される
 
   @req-pecot-workflow-external-interface-030
-  Rule: `pr_check` と `pr_restack` は、もし親の PR のマージ先のブランチが削除され、そのブランチの PR の読み取りの結果が reads に無いなら、読み取りに使用するツールと入力を返す
+  Rule: `pr_check` と `pr_restack` は、もし base のブランチが削除され、そのブランチの PR の読み取りの結果が reads に無いなら、読み取りに使用するツールと入力を返す
 
     @component-integration
     Scenario: `feat/demo/10` の PR を読み取らずに PR の内容を確認すると、`feat/demo/10` の PR の読み取りを案内する
@@ -673,5 +673,36 @@ Feature: 外部インタフェース
       And ブランチ `feat/demo/10` が、remote から削除されている
       When エージェントが、子のブランチをスタックし直す
       Then `feat/demo/10` の PR を、`list_pull_requests` で読み取るように案内される
+      And 読み取りの結果が空なら、利用者に確認するように案内される
+      And 手元の子のブランチが、変化しない
+
+    @component-integration
+    Scenario: `integration/demo` の PR を読み取らずに PR の内容を確認すると、`integration/demo` の PR の読み取りを案内する
+      Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
+      And ブランチ `feat/demo/12` が、親の PR のマージ先の `integration/demo` へスタックし直されている
+      And ブランチ `feat/demo/12` が、remote に push されている
+      And ブランチ `integration/demo` が、remote から削除されている
+      When エージェントが、`integration/demo` の PR を読み取らずに、PR を作成する前に、内容の誤りを確認する
+      Then `integration/demo` の PR を、`list_pull_requests` で読み取るように案内される
+
+    @system
+    Scenario: `integration/demo` の PR を読み取らずにスタックし直すと、ブランチを変更せずに、`integration/demo` の PR の読み取りを案内する
+      Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
+      And ブランチ `feat/demo/12` が、親の PR のマージ先の `integration/demo` へスタックし直されている
+      And ブランチ `feat/demo/12` が、remote に push されている
+      And ブランチ `integration/demo` が、remote から削除されている
+      When エージェントが、`integration/demo` の PR を読み取らずに、子のブランチをスタックし直す
+      Then `integration/demo` の PR を、`list_pull_requests` で読み取るように案内される
+      And 手元の子のブランチが、変化しない
+
+    @system
+    Scenario: `integration/demo` の PR が 1 件も無いと、ブランチを変更せずに、`integration/demo` の PR の読み取りと、利用者への確認を案内する
+      Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
+      And ブランチ `feat/demo/12` が、親の PR のマージ先の `integration/demo` へスタックし直されている
+      And ブランチ `feat/demo/12` が、remote に push されている
+      And `integration/demo` の PR が、1 件も無い
+      And ブランチ `integration/demo` が、remote から削除されている
+      When エージェントが、子のブランチをスタックし直す
+      Then `integration/demo` の PR を、`list_pull_requests` で読み取るように案内される
       And 読み取りの結果が空なら、利用者に確認するように案内される
       And 手元の子のブランチが、変化しない

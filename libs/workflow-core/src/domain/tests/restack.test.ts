@@ -48,12 +48,26 @@ describe('decideRestack', () => {
 })
 
 describe('followDeletedBase', () => {
-  const ofBottom = (state: PullRequestReadout['state'], number = 11): PullRequestReadout => ({ ...pullRequest(state), number, headRefName: 'feat/bottom/2' })
+  const ofBottom = (state: PullRequestReadout['state'], number = 11, closedAt?: string): PullRequestReadout => ({ ...pullRequest(state), number, headRefName: 'feat/bottom/2', closedAt })
 
   it.for<{ readonly name: string, readonly pullRequests: readonly PullRequestReadout[], readonly passed: readonly string[], readonly expected: DeletedBaseStep }>([
     { name: 'PR がマージ済み', pullRequests: [pullRequest('MERGED', 'feat/bottom/2'), ofBottom('MERGED')], passed: [], expected: { kind: 'merged', base: 'main' } },
     { name: '閉じた PR とマージ済みの PR がある', pullRequests: [ofBottom('CLOSED', 9), ofBottom('MERGED')], passed: [], expected: { kind: 'merged', base: 'main' } },
     { name: 'PR がマージされずに閉じている', pullRequests: [ofBottom('CLOSED')], passed: [], expected: { kind: 'unmerged', branch: 'feat/bottom/2', pullRequest: 11 } },
+    {
+      name: '最新の PR が、マージされずに閉じている',
+      pullRequests: [ofBottom('CLOSED', 9, '2026-11-02T00:00:00Z'), ofBottom('MERGED', 11, '2026-11-01T00:00:00Z')],
+      passed: [],
+      expected: { kind: 'unmerged', branch: 'feat/bottom/2', pullRequest: 9 },
+    },
+    {
+      name: '最新の PR がマージ済みで、番号の大きい PR が閉じている',
+      pullRequests: [ofBottom('MERGED', 9, '2026-11-02T00:00:00Z'), ofBottom('CLOSED', 11, '2026-11-01T00:00:00Z')],
+      passed: [],
+      expected: { kind: 'merged', base: 'main' },
+    },
+    { name: '閉じた日時の無い、番号の最も大きい PR がマージされていない', pullRequests: [ofBottom('MERGED', 9), ofBottom('CLOSED')], passed: [], expected: { kind: 'unmerged', branch: 'feat/bottom/2', pullRequest: 11 } },
+    { name: '開いている PR と、マージ済みの PR がある', pullRequests: [ofBottom('OPEN', 9), ofBottom('MERGED', 11, '2026-11-01T00:00:00Z')], passed: [], expected: { kind: 'unmerged', branch: 'feat/bottom/2', pullRequest: 9 } },
     { name: '一覧に PR が無い', pullRequests: [pullRequest('MERGED', 'feat/bottom/2')], passed: [], expected: { kind: 'unread', branch: 'feat/bottom/2' } },
     { name: '一覧の PR が fork のブランチの PR だけ', pullRequests: [{ ...ofBottom('MERGED'), isCrossRepository: true }], passed: [], expected: { kind: 'unread', branch: 'feat/bottom/2' } },
     { name: '通過済みのブランチ', pullRequests: [ofBottom('MERGED')], passed: ['feat/lower/3', 'feat/bottom/2'], expected: { kind: 'cycle', branch: 'feat/bottom/2' } },
@@ -68,17 +82,24 @@ describe('followDeletedBase', () => {
 })
 
 describe('describeMergePath', () => {
-  it.for<{ readonly name: string, readonly bases: readonly string[], readonly expected: string }>([
-    { name: 'マージ先が残っている', bases: ['main'], expected: 'the PR of feat/lower/3 is merged into main' },
+  it.for<{ readonly name: string, readonly isWithoutIssue: boolean, readonly bases: readonly string[], readonly expected: string }>([
+    { name: 'マージ先が残っている', isWithoutIssue: false, bases: ['main'], expected: 'the PR of feat/lower/3 is merged into main' },
     {
       name: 'マージ先が 2 回削除されている',
+      isWithoutIssue: false,
       bases: ['feat/bottom/2', 'feat/root/1', 'main'],
       expected: 'the PR of feat/lower/3 is merged into feat/bottom/2, which is deleted after its PR was merged into feat/root/1, which is deleted after its PR was merged into main',
     },
-  ])('$name の場合は、マージ先を順に並べた文を返す', async ({ name, bases, expected }) => {
+    {
+      name: 'スタック先の Issue の無い記録のブランチが削除されている',
+      isWithoutIssue: true,
+      bases: ['feat/root/1', 'main'],
+      expected: '.pecot-base records feat/lower/3, which is deleted after its PR was merged into feat/root/1, which is deleted after its PR was merged into main',
+    },
+  ])('$name の場合は、マージ先を順に並べた文を返す', async ({ name, isWithoutIssue, bases, expected }) => {
     await explains('親の PR のマージ先をたどった順を説明する、`describeMergePath` のテストです。マージ先を、たどった順に並べた文を返すことを確認します。')
-    const given = givenStepSync(`たどったマージ先（${name}）がある`, () => bases)
-    const text = whenStepSync('たどった順の文を作る', () => describeMergePath('feat/lower/3', given))
+    const given = givenStepSync(`たどったマージ先（${name}）がある`, () => ({ lower: 'feat/lower/3', isWithoutIssue, bases }))
+    const text = whenStepSync('たどった順の文を作る', () => describeMergePath(given))
     thenStepSync('マージ先が順に並んでいる', () => {
       expect(text).toBe(expected)
     })
@@ -96,9 +117,18 @@ describe('describeDeletedBase', () => {
   ])('$stop.kind の場合は、理由と次の操作を返す', async ({ stop, expected }) => {
     await explains('削除されたマージ先から base を決められない場合の文を作る、`describeDeletedBase` のテストです。停止の種類ごとに、理由と、読み取りか利用者への確認の案内を返すことを確認します。')
     const given = givenStepSync(`停止の種類 ${stop.kind} がある`, () => stop)
-    const text = whenStepSync('停止の文を作る', () => describeDeletedBase(given, { lower: 'feat/lower/3', bases: ['feat/bottom/2'], repository: REPOSITORY }))
+    const text = whenStepSync('停止の文を作る', () => describeDeletedBase(given, { lower: 'feat/lower/3', isWithoutIssue: false, bases: ['feat/bottom/2'] }, REPOSITORY))
     thenStepSync('理由と次の操作が記載されている', () => {
       expect(text).toBe(`the PR of feat/lower/3 is merged into feat/bottom/2${expected}`)
+    })
+  })
+
+  it('スタック先の Issue の無い記録のブランチの PR がマージされていない場合は、記録のブランチを理由に含める', async () => {
+    await explains('スタック先の Issue の無い記録のブランチが、マージされずに削除された場合の、`describeDeletedBase` のテストです。マージ先が無くても、記録のブランチの名前と PR の番号を含む理由を返すことを確認します。')
+    const given = givenStepSync('マージされていない PR 11 番で停止している', (): DeletedBaseStop => ({ kind: 'unmerged', branch: 'integration/demo', pullRequest: 11 }))
+    const text = whenStepSync('停止の文を作る', () => describeDeletedBase(given, { lower: 'integration/demo', isWithoutIssue: true, bases: [] }, REPOSITORY))
+    thenStepSync('記録のブランチと PR の番号が記載されている', () => {
+      expect(text).toBe('.pecot-base records integration/demo, which is deleted although its PR #11 was not merged\nask the user how to handle the changes of integration/demo, and which branch to use as the base')
     })
   })
 })

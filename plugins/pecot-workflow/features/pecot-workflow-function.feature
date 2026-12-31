@@ -1,7 +1,7 @@
 Feature: 機能
 
   @req-pecot-workflow-function-001
-  Rule: `pr_check` と `pr_restack` は、親の PR のマージ先のブランチが、そのブランチの PR のマージの後に削除されると、そのブランチの PR のマージ先を base とする
+  Rule: `pr_check` と `pr_restack` は、base のブランチが、そのブランチの PR のマージの後に削除されると、そのブランチの PR のマージ先を base とする
 
     @component-integration
     Scenario: `feat/demo/10` が `main` へマージされて削除された後に、`main` を base として指定すると、誤りを案内しない
@@ -60,8 +60,50 @@ Feature: 機能
       Then 子のブランチが、`main` の新しい先頭にスタックし直される
       And スタックし直したブランチが、remote に push される
 
+    @component-integration
+    Scenario: `integration/demo` が `main` へマージされて削除された後に、`main` を base として指定すると、誤りを案内しない
+      Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
+      And ブランチ `feat/demo/12` が、親の PR のマージ先の `integration/demo` へスタックし直されている
+      And ブランチ `feat/demo/12` が、remote に push されている
+      And `integration/demo` の PR が、`main` にマージされている
+      And ブランチ `integration/demo` が、remote から削除されている
+      When エージェントが、base が `main` の PR を作成する前に、内容の誤りを確認する
+      Then 誤りが案内されない
+
+    @component-integration
+    Scenario: `integration/demo` が `main` へマージされて削除された後に、`integration/demo` を base として指定すると、`main` を案内する
+      Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
+      And ブランチ `feat/demo/12` が、親の PR のマージ先の `integration/demo` へスタックし直されている
+      And ブランチ `feat/demo/12` が、remote に push されている
+      And `integration/demo` の PR が、`main` にマージされている
+      And ブランチ `integration/demo` が、remote から削除されている
+      When エージェントが、base が `integration/demo` の PR を作成する前に、内容の誤りを確認する
+      Then base を `main` に変更するように案内される
+
+    @system-integration
+    Scenario: `integration/demo` へスタックし直した後に、`integration/demo` が `main` へマージされて削除されていると、`main` へスタックし直す
+      Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
+      And ブランチ `feat/demo/12` が、親の PR のマージ先の `integration/demo` へスタックし直されている
+      And ブランチ `feat/demo/12` が、remote に push されている
+      And `integration/demo` の PR が、squash で `main` にマージされている
+      And ブランチ `integration/demo` が、remote から削除されている
+      When エージェントが、子のブランチをスタックし直す
+      Then 子のブランチが、`main` の新しい先頭にスタックし直される
+      And スタックし直したブランチが、remote に push される
+
+    @system
+    Scenario: `integration/demo` から開始した作業で、`integration/demo` が `main` へマージされて削除されていると、`main` へスタックし直す
+      Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
+      And ブランチ `feat/demo/12` の作業が、`integration/demo` から開始されている
+      And ブランチ `feat/demo/12` が、remote に push されている
+      And `integration/demo` の PR が、squash で `main` にマージされている
+      And ブランチ `integration/demo` が、remote から削除されている
+      When エージェントが、ブランチをスタックし直す
+      Then 子のブランチが、`main` の新しい先頭にスタックし直される
+      And スタックし直したブランチが、remote に push される
+
   @req-pecot-workflow-function-002
-  Rule: `pr_check` と `pr_restack` は、もし親の PR のマージ先のブランチがマージ前に削除されたなら、base を推測せずに、そのブランチが未マージで利用者への確認が必要なことを返す
+  Rule: `pr_check` と `pr_restack` は、もし親の PR のブランチ以外の base がマージ前に削除されたなら、base を推測せずに、そのブランチが未マージで利用者への確認が必要なことを返す
 
     @component-integration
     Scenario: `feat/demo/10` が PR のマージ前に削除された状態で、`main` を base として指定すると、`feat/demo/10` の PR がマージされていないことを案内する
@@ -85,6 +127,42 @@ Feature: 機能
       When エージェントが、子のブランチをスタックし直す
       Then `feat/demo/10` の PR がマージされずに、`feat/demo/10` が削除されたことを理由に、失敗する
       And `feat/demo/10` の変更の扱いを、利用者に確認するように案内される
+      And 手元の子のブランチが、変化しない
+
+    @component-integration
+    Scenario: `integration/demo` が PR のマージ前に削除された状態で、`main` を base として指定すると、`integration/demo` の PR がマージされていないことを案内する
+      Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
+      And ブランチ `feat/demo/12` が、親の PR のマージ先の `integration/demo` へスタックし直されている
+      And ブランチ `feat/demo/12` が、remote に push されている
+      And `integration/demo` の PR が、マージされずに閉じている
+      And ブランチ `integration/demo` が、remote から削除されている
+      When エージェントが、base が `main` の PR を作成する前に、内容の誤りを確認する
+      Then `integration/demo` の PR がマージされずに、`integration/demo` が削除されたことが案内される
+      And `integration/demo` の変更の扱いを、利用者に確認するように案内される
+
+    @system-integration
+    Scenario: `integration/demo` が PR のマージ前に削除された状態で、子のブランチをスタックし直すと、ブランチを変更せずに失敗を返す
+      Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
+      And ブランチ `feat/demo/12` が、親の PR のマージ先の `integration/demo` へスタックし直されている
+      And ブランチ `feat/demo/12` が、remote に push されている
+      And `integration/demo` の PR が、マージされずに閉じている
+      And ブランチ `integration/demo` が、remote から削除されている
+      When エージェントが、子のブランチをスタックし直す
+      Then `integration/demo` の PR がマージされずに、`integration/demo` が削除されたことを理由に、失敗する
+      And `integration/demo` の変更の扱いを、利用者に確認するように案内される
+      And 手元の子のブランチが、変化しない
+
+    @system
+    Scenario: `integration/demo` の過去の PR が `main` へマージされていても、最新の PR がマージされずに閉じていると、ブランチを変更せずに失敗を返す
+      Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
+      And ブランチ `feat/demo/12` が、親の PR のマージ先の `integration/demo` へスタックし直されている
+      And ブランチ `feat/demo/12` が、remote に push されている
+      And `integration/demo` の過去の PR が、`main` にマージされている
+      And `integration/demo` の最新の PR が、マージされずに閉じている
+      And ブランチ `integration/demo` が、remote から削除されている
+      When エージェントが、子のブランチをスタックし直す
+      Then `integration/demo` の PR がマージされずに、`integration/demo` が削除されたことを理由に、失敗する
+      And `integration/demo` の変更の扱いを、利用者に確認するように案内される
       And 手元の子のブランチが、変化しない
 
   @req-pecot-workflow-function-003

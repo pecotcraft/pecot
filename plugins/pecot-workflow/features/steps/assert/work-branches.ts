@@ -27,15 +27,21 @@ export function cloneOf(world: World): Sandbox | undefined {
 }
 
 /**
-親の PR。reads は、親のブランチの list_pull_requests の結果
+親の PR
 */
 interface Parent {
   readonly number: number
   readonly branch: string
-  reads: readonly unknown[] | undefined
 }
 
 const PARENTS = new WeakMap<World, Parent>()
+
+interface ListedPullRequest {
+  readonly head: { readonly ref: string }
+}
+
+// list_pull_requests の結果。読み取っていなければ無い
+const LISTED = new WeakMap<World, readonly ListedPullRequest[]>()
 
 /**
 作業の Issue `#12`。type が無ければ、Issue の無い作業
@@ -51,17 +57,27 @@ const WORK_ISSUES = new WeakMap<World, WorkIssue>()
 const PULL_REQUESTS = new WeakMap<World, Readonly<Record<string, unknown>>>()
 
 export function setParent(world: World, number: number, branch: string): void {
-  PARENTS.set(world, { number, branch, reads: undefined })
+  PARENTS.set(world, { number, branch })
+  LISTED.delete(world)
 }
 
-export function parentReads(world: World): readonly unknown[] | undefined {
-  return PARENTS.get(world)?.reads
+/**
+list_pull_requests の結果。読み取っていなければ undefined
+*/
+export function listedPullRequests(world: World): readonly ListedPullRequest[] | undefined {
+  return LISTED.get(world)
 }
 
-function setParentReads(world: World, reads: readonly unknown[]): void {
-  const parent = PARENTS.get(world)
-  if (parent === undefined) throw new Error('親のブランチがありません')
-  parent.reads = reads
+/**
+branch の PR を読み取っていないときの、list_pull_requests の結果
+*/
+export function listedWithout(world: World, branch: string): readonly ListedPullRequest[] | undefined {
+  const others = LISTED.get(world)?.filter(pullRequest => pullRequest.head.ref !== branch) ?? []
+  return others.length === 0 ? undefined : others
+}
+
+function closedAt(time: string, status: 'closed' | 'merged'): Record<string, unknown> {
+  return { state: 'closed', closed_at: time, ...status === 'merged' && { merged_at: time } }
 }
 
 /**
@@ -70,19 +86,22 @@ function setParentReads(world: World, reads: readonly unknown[]): void {
 export function setParentPullRequest(world: World, status: 'closed' | 'merged' | 'open', base = 'main'): void {
   const parent = PARENTS.get(world)
   if (parent === undefined) throw new Error('親のブランチがありません')
-  const state = status === 'open' ? { state: 'open' } : { state: 'closed', ...status === 'merged' && { merged_at: '2026-11-01T00:00:00Z' } }
-  setParentReads(world, [{ number: parent.number, ...state, html_url: `https://ghes.example.com/acme/demo/pull/${String(parent.number)}`, head: branchEnd(parent.branch), base: branchEnd(base) }])
+  const state = status === 'open' ? { state: 'open' } : closedAt('2026-11-01T00:00:00Z', status)
+  LISTED.set(world, [{ number: parent.number, ...state, html_url: `https://ghes.example.com/acme/demo/pull/${String(parent.number)}`, head: branchEnd(parent.branch), base: branchEnd(base) }])
 }
 
-// `feat/demo/<番号>` の PR の番号
-const PULL_REQUEST_NUMBERS: ReadonlyMap<string, number> = new Map([['feat/demo/9', 8], ['feat/demo/10', 11], ['feat/demo/11', 21]])
+// ブランチの最新の PR の番号
+const PULL_REQUEST_NUMBERS: ReadonlyMap<string, number> = new Map([['feat/demo/9', 8], ['feat/demo/10', 11], ['feat/demo/11', 21], ['integration/demo', 11]])
+
+const LATEST = '2026-11-02T00:00:00Z'
+const PAST = { number: 5, time: '2026-10-01T00:00:00Z' }
 
 /**
-親のブランチより下のブランチの PR を、親の PR の list_pull_requests の結果に追加する
+base のブランチの PR を、list_pull_requests の結果に追加する。past を渡さなければ、最新の PR にする
 */
-export function addPullRequest(world: World, branch: string, status: 'closed' | 'merged', base = 'main'): void {
-  const number = PULL_REQUEST_NUMBERS.get(branch) ?? 0
-  setParentReads(world, [...parentReads(world) ?? [], { number, state: 'closed', ...status === 'merged' && { merged_at: '2026-11-02T00:00:00Z' }, html_url: `https://ghes.example.com/acme/demo/pull/${String(number)}`, head: branchEnd(branch), base: branchEnd(base) }])
+export function addPullRequest(world: World, branch: string, status: 'closed' | 'merged', base = 'main', past?: typeof PAST): void {
+  const { number, time } = past ?? { number: PULL_REQUEST_NUMBERS.get(branch) ?? 0, time: LATEST }
+  LISTED.set(world, [...LISTED.get(world) ?? [], { number, ...closedAt(time, status), html_url: `https://ghes.example.com/acme/demo/pull/${String(number)}`, head: branchEnd(branch), base: branchEnd(base) }])
 }
 
 function run(world: World, ...arguments_: readonly string[]): string {
@@ -181,7 +200,7 @@ function pushNewBranch(world: World, branch: string): void {
 }
 
 // list_pull_requests の結果の head と base
-function branchEnd(reference: string): Record<string, unknown> {
+function branchEnd(reference: string): { readonly ref: string, readonly repo: Record<string, unknown> } {
   return { ref: reference, repo: { full_name: 'acme/demo' } }
 }
 
@@ -221,7 +240,7 @@ Given('エージェントが、`#12` を読み取っていない', function (thi
 })
 
 Given('エージェントが、親の PR を読み取っていない', function (this: World) {
-  assert.equal(parentReads(this), undefined)
+  assert.equal(listedPullRequests(this), undefined)
 })
 
 Given('ブランチ `feat\\/demo\\/12` の PR が開いている', function (this: World) {
@@ -321,12 +340,16 @@ Given(/^`([\w/-]+)` の PR が、`([\w/-]+)` にマージされている$/u, fun
   addPullRequest(this, branch, 'merged', base)
 })
 
-Given(/^`([\w/-]+)` の PR が、マージされずに閉じている$/u, function (this: World, branch: string) {
+Given(/^`([\w/-]+)` の(?:最新の)? PR が、マージされずに閉じている$/u, function (this: World, branch: string) {
   addPullRequest(this, branch, 'closed')
 })
 
+Given(/^`([\w/-]+)` の過去の PR が、`([\w/-]+)` にマージされている$/u, function (this: World, branch: string, base: string) {
+  addPullRequest(this, branch, 'merged', base, PAST)
+})
+
 Given(/^`([\w/-]+)` の PR が、1 件も無い$/u, function (this: World, branch: string) {
-  assert.equal(JSON.stringify(parentReads(this)).includes(`"head":{"ref":"${branch}"`), false)
+  LISTED.set(this, listedWithout(this, branch) ?? [])
 })
 
 Given(/^ブランチ `([\w/-]+)` が、remote にある$/u, function (this: World, branch: string) {
@@ -344,7 +367,7 @@ Given('親の PR が、マージされずに閉じている', function (this: Wo
 })
 
 Given('親のブランチの PR が、1 件も無い', function (this: World) {
-  setParentReads(this, [])
+  LISTED.set(this, [])
 })
 
 // スタック先の Issue の無い記録。開発ブランチ以外からの着手と、番号の無いブランチへのスタックし直しが、同じ形で保存する
@@ -372,7 +395,7 @@ const BODY = '見本の変更です。\n'
 
 // 作業の Issue と親の PR の、公式の MCP の読み取りの結果
 function readsOf(world: World): Record<string, unknown> {
-  const pullRequests = parentReads(world)
+  const pullRequests = listedPullRequests(world)
   const issue = WORK_ISSUES.get(world)
   return {
     ...pullRequests !== undefined && { pull_requests: pullRequests },
@@ -422,8 +445,8 @@ When(/^エージェントが、base が `([\w/-]+)` の PR を作成する前に
   await checkPullRequest(this, { base })
 })
 
-When(/^エージェントが、`[\w/-]+` の PR を読み取らずに、PR を作成する前に、内容の誤りを確認する$/u, async function (this: World) {
-  await checkPullRequest(this)
+When(/^エージェントが、`([\w/-]+)` の PR を読み取らずに、PR を作成する前に、内容の誤りを確認する$/u, async function (this: World, branch: string) {
+  await checkPullRequest(this, { reads: { ...readsOf(this), pull_requests: listedWithout(this, branch) } })
 })
 
 When(/^エージェントが、`([\w/-]+)` から PR を作成する前に、内容の誤りを確認する$/u, async function (this: World, head: string) {

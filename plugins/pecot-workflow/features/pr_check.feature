@@ -144,6 +144,29 @@ Feature: pr_check
       When エージェントが、base が `integration/demo` の PR を作成する前に、内容の誤りを確認する
       Then ブランチをスタックし直すように案内される
 
+    @system-integration
+    Scenario: `integration/demo` の削除の後に、`main` へのスタックし直しの push が拒否されていると、ブランチをスタックし直すように案内する
+      Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
+      And ブランチ `feat/demo/12` の作業が、`integration/demo` から開始されている
+      And ブランチ `feat/demo/12` が、remote に push されている
+      And `integration/demo` の PR が、squash で `main` にマージされている
+      And ブランチ `integration/demo` が、remote から削除されている
+      And 前回のスタックし直しの push が、remote に拒否されている
+      When エージェントが、base が `main` の PR を作成する前に、内容の誤りを確認する
+      Then ブランチをスタックし直すように案内される
+
+    @system-integration
+    Scenario: `main` へのスタックし直しの push が拒否された後に、`integration/demo` の PR を読み取らずに PR の内容を確認すると、PR の読み取りとスタックし直しを案内する
+      Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
+      And ブランチ `feat/demo/12` の作業が、`integration/demo` から開始されている
+      And ブランチ `feat/demo/12` が、remote に push されている
+      And `integration/demo` の PR が、squash で `main` にマージされている
+      And ブランチ `integration/demo` が、remote から削除されている
+      And 前回のスタックし直しの push が、remote に拒否されている
+      When エージェントが、`integration/demo` の PR を読み取らずに、PR を作成する前に、内容の誤りを確認する
+      Then `integration/demo` の PR を、`list_pull_requests` で読み取るように案内される
+      And ブランチをスタックし直すように案内される
+
   @req-pr_check-005
   Rule: pr_check は、もし base が、作業を開始したブランチと親の PR の状態で決まるマージ先と異なるなら、正しいマージ先を返す
 
