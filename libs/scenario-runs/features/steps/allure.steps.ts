@@ -11,7 +11,7 @@ import { main } from '../../src/cli.js'
 import type { AllureResult } from '../../src/domain/allure.js'
 import type { ScenarioRecord } from '../../src/domain/record.js'
 import { writeScenarioRecord } from '../../src/infra/files.js'
-import { AT_10, AT_11, createSkillRepository, evalRunRecord, mergeRecordOfPull, PR_SCENARIO } from './run-records.js'
+import { AT_10, AT_11, commitRecord, createSkillRepository, evalRunRecord, mergeRecordOfPull, renameScenario } from './run-records.js'
 import { REPO_ROOT } from './world.js'
 import type { FeatureRunWorld } from './world.js'
 
@@ -351,7 +351,17 @@ Given('その後に、10 時に実行した、通過率が 1 の w-pr の eval �
   mergeRecordOfPull(mergedRepository(this), 'pr-2', evalRunRecord({ commit: '1'.repeat(40), executedAt: AT_10, passRate: 1 }))
 })
 
-When('開発者が、main の eval の記録を Allure の結果に変換する', function (this: FeatureRunWorld) {
+Given('w-pr の eval に、合格の記録がある', function (this: FeatureRunWorld) {
+  const repository = mergedRepository(this)
+  createSkillRepository(repository)
+  commitRecord(repository, evalRunRecord({ commit: '1'.repeat(40), executedAt: AT_10, passRate: 1 }))
+})
+
+Given('w-pr の eval のシナリオの名前が、記録の後に変更されている', function (this: FeatureRunWorld) {
+  renameScenario(mergedRepository(this), 'PR の作成を依頼すると、Issue を閉じる PR を作成する')
+})
+
+When(/^開発者が、(?:main の eval の記録を Allure |eval の記録をテストレポート)の結果に変換する$/u, function (this: FeatureRunWorld) {
   const repository = mergedRepository(this)
   const run = spawnSync('bash', ['-c', evalRecordsCommand()], { cwd: repository, encoding: 'utf8', env: { ...process.env, FORCE_COLOR: '0', SCENARIO_RUNS_ROOT: path.join(REPO_ROOT, 'libs/scenario-runs') } })
   this.output = `${run.stdout}${run.stderr}`
@@ -365,14 +375,17 @@ function mergedResult(world: FeatureRunWorld): AllureResult {
   const directory = path.join(mergedRepository(world), evalRecordsLane().results ?? '')
   // eslint-disable-next-line no-restricted-syntax -- scenario-runs allure が書いた Allure の結果の JSON を読む
   const results = readdirSync(directory).filter(name => name.endsWith('-result.json')).map(name => JSON.parse(readFileSync(path.join(directory, name), 'utf8')) as AllureResult)
-  expectEqual(results.map(result => result.name), [PR_SCENARIO], '結果の名前')
-  const [result] = results
-  if (result === undefined) throw new Error('Allure の結果がありません')
+  const [result, ...others] = results
+  if (result === undefined || others.length > 0) throw new Error(`w-pr の eval の結果が 1 つではありません: ${JSON.stringify(results.map(found => found.name))}`)
   return result
 }
 
 Then('w-pr の eval の結果が失敗になる', function (this: FeatureRunWorld) {
   expectEqual(mergedResult(this).status, 'failed', 'status ')
+})
+
+Then('w-pr の eval の結果が合格になる', function (this: FeatureRunWorld) {
+  expectEqual(mergedResult(this).status, 'passed', 'status ')
 })
 
 Then('w-pr の eval の通過率が 0.67 になる', function (this: FeatureRunWorld) {

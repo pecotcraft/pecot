@@ -14,11 +14,13 @@ export const PR_SCENARIO = 'PR を頼むと、Issue を閉じる PR を作る'
 export const AT_10 = '2026-12-24T10:00:00.000Z'
 export const AT_11 = '2026-12-24T11:00:00.000Z'
 
-const PR_FEATURE_TEXT = [
+export const PR_SCENARIO_ID = '@scenario-w-pr-001'
+
+const prFeatureText = (name: string): string => [
   'Feature: w-pr',
   '',
-  '  @system @eval',
-  `  Scenario: ${PR_SCENARIO}`,
+  `  @system @eval ${PR_SCENARIO_ID}`,
+  `  Scenario: ${name}`,
   '    Given 作業のブランチに commit がある',
   '    When 利用者が PR を作るよう頼む',
   '      """',
@@ -50,7 +52,7 @@ export function blobOf(repository: string, content: string): string {
 w-pr の .feature と SKILL.md を書く
 */
 export function writeSkillFiles(repository: string): void {
-  write(path.join(repository, PR_FEATURE), PR_FEATURE_TEXT)
+  write(path.join(repository, PR_FEATURE), prFeatureText(PR_SCENARIO))
   write(path.join(repository, PR_SKILL), 'w-pr のスキル\n')
 }
 
@@ -102,6 +104,14 @@ eval と同じ関数で w-pr の @eval の記録を作成し、commit する
 export function commitRecord(repository: string, record: ScenarioRecord): void {
   writeScenarioRecord(repository, PR_FEATURE, PR_SCENARIO, record)
   commitAll(repository, `record ${record.executed_at}`)
+}
+
+/**
+w-pr の @eval のシナリオの名前だけを変更し、commit する
+*/
+export function renameScenario(repository: string, name: string): void {
+  write(path.join(repository, PR_FEATURE), prFeatureText(name))
+  commitAll(repository, 'rename the scenario')
 }
 
 // 記録を 1 つのファイルに持つ形ではコンフリクトするので、開発者が取り込む側の記録を採って解消した状態にする
