@@ -4,7 +4,8 @@ import { z } from 'zod'
 
 import type { ProjectConfig } from '@pecot/workflow-core/domain/config.js'
 import { formatHinted } from '@pecot/workflow-core/domain/command-hint.js'
-import { displayReference } from '@pecot/workflow-core/domain/readiness.js'
+import { displayReference, isDone } from '@pecot/workflow-core/domain/readiness.js'
+import type { Prerequisite } from '@pecot/workflow-core/domain/readiness.js'
 import { issueReferenceKey, issueReferenceToCliReference } from '@pecot/workflow-core/domain/reference-parser.js'
 import type { IssueReference } from '@pecot/workflow-core/domain/reference-parser.js'
 import { isSameRepository, repositoryFullName } from '@pecot/workflow-core/domain/repository-resolver.js'
@@ -15,13 +16,19 @@ import { LINK_BRANCH_PARAMS } from '@pecot/workflow-core/commands-shared/github-
 import { createOutput } from '@pecot/workflow-core/commands-shared/output.js'
 import type { Output } from '@pecot/workflow-core/commands-shared/output.js'
 import { resolveCurrentRepository } from '@pecot/workflow-core/commands-shared/repository-match.js'
-import { configFor, developmentBranchOf, missingDevelopBranchHint, parseReads, READ_BLOCKED_BY, READ_ISSUES, READ_PROJECT_FIELDS, READ_PROJECT_ITEMS, READ_PULL_REQUESTS, stackUndecidedHint, boardShapeOf } from './check-reads.js'
+import { columnNames, configFor, developmentBranchOf, missingDevelopBranchHint, parseReads, READ_BLOCKED_BY, READ_ISSUES, READ_PROJECT_FIELDS, READ_PULL_REQUESTS, stackUndecidedHint, boardShapeOf, issueText, unreadProblem } from './check-reads.js'
+import type { ParsedReads } from './check-reads.js'
 import { CHECK_RESULT_SHAPE } from './check-result.js'
 import type { CheckProblem } from './check-result.js'
-import { referenceOf } from './official-reads.js'
-import { dependencyReads, judgeFromReads } from './readiness-reads.js'
+import { parseOfficial, PROJECTS_LIST_ITEMS, referenceOf } from './official-reads.js'
+import { dependencyReads, judgeFromReads, referencedReads, unreadIssueProblem } from './readiness-reads.js'
 
 const CHECK_PATH = ['branch', 'check']
+
+const READ_CARDS = z.array(z.object({
+  issue: z.string().describe('The prerequisite whose card was read (owner/repo/N)'),
+  result: z.unknown().describe('Result of projects_list with method list_project_items, with the pecot-status field. A result without the card means that the prerequisite is not on the board'),
+})).optional()
 
 const BRANCH_CHECK_INPUT = z.object({
   owner: z.string().min(1).describe('Owner of the repository of the Issue, where the link-branch operation runs'),
@@ -34,7 +41,7 @@ const BRANCH_CHECK_INPUT = z.object({
     issues: READ_ISSUES.describe('Results of issue_read with method get (the structuredContent { issue: ... }, or the Issue object in its text content): the work Issue and each prerequisite'),
     blocked_by: READ_BLOCKED_BY.describe('Results of issue_dependency_read with method get_blocked_by: the work Issue'),
     pull_requests: READ_PULL_REQUESTS,
-    project_items: READ_PROJECT_ITEMS.describe('Results of projects_list with method list_project_items (optional): the cards of the prerequisites, to tell a prerequisite in Pending'),
+    project_items: READ_CARDS.describe('Results of projects_list with method list_project_items: the card of each prerequisite in review, to tell a prerequisite in Pending. Needed when the branch stacks on a prerequisite. When a result has more pages, add each page'),
     project_fields: READ_PROJECT_FIELDS.describe('Result of projects_list with method list_project_fields (optional, with project_items)'),
   }).optional().describe('Results of the official GitHub MCP reads the check needs'),
 })
@@ -91,15 +98,64 @@ interface Judged {
   readonly stackedOn: IssueReference | undefined
 }
 
+interface CardReads {
+  readonly cards: ParsedReads['cards']
+  /**
+  カードを読み取った Issue と、最後のページまで読んだか。キーは issueReferenceKey の形
+  */
+  readonly pages: ReadonlyMap<string, 'all' | 'partial'>
+}
+
+function cardPages(output: Readonly<Output>, reads: ReturnType<typeof referencedReads>['reads']): CardReads['pages'] {
+  const pages = new Map<string, 'all' | 'partial'>()
+  for (const { key, result, where } of reads) {
+    const { items } = parseOfficial(output, 'projects_list', PROJECTS_LIST_ITEMS, result, where)
+    if (pages.get(key) !== 'all') pages.set(key, items.pageInfo?.hasNextPage === true ? 'partial' : 'all')
+  }
+  return pages
+}
+
+// スタックする前提が Pending かはカードで決まる。カードを読んだかは、前提ごとの読み取りの結果で決め、読んでいない前提の読み取りを求める
+function unreadCardProblems(prerequisites: readonly Prerequisite[], { cards, pages }: CardReads, column: string): readonly CheckProblem[] {
+  return prerequisites.filter(({ issue }) => !isDone(issue)).flatMap(({ issue: { ref } }) => {
+    const key = issueReferenceKey(ref)
+    const read = pages.get(key)
+    if (read === 'all' || (read === 'partial' && cards?.has(key) === true)) return []
+    if (read === 'partial') return [unreadProblem('reads.project_items', `the cards read for ${issueText(ref)} have more pages: read the next pages and add each of them to reads.project_items`)]
+    const query = `repo:${repositoryFullName(ref.repository)} is:issue ${String(ref.number)}`
+    return [unreadProblem('reads.project_items', `read the card of ${issueText(ref)} with projects_list (method list_project_items, query: ${JSON.stringify(query)}, field_names: ${JSON.stringify([column])}) and add it to reads.project_items: a branch cannot stack on a prerequisite in Pending`)]
+  })
+}
+
 function judgeStart(output: Readonly<Output>, input: Readonly<CheckInput>, target: IssueReference, config: ProjectConfig | undefined): Judged {
-  const reads = parseReads(output, input.reads, config)
+  const items = referencedReads(input.reads?.project_items ?? [], 'reads.project_items')
+  const pages = cardPages(output, items.reads)
+  const reads = parseReads(output, { ...input.reads, project_items: items.reads.map(({ result }) => result) }, config)
   const issue = reads.issues.get(issueReferenceKey(target))
-  if (issue?.state === 'closed') return { problems: [{ field: 'issue', code: 'issue-closed', message: `${displayReference(target, target.repository)} is closed: reopen it before starting work` }], stackedOn: undefined }
+  const prerequisites = judgePrerequisites(output, input, { target, config, reads, pages })
+  const judged = { ...prerequisites, problems: [...items.problems, ...prerequisites.problems] }
+  if (issue?.state !== 'closed') return judged
+  const closed: CheckProblem = { field: 'issue', code: 'issue-closed', message: `${displayReference(target, target.repository)} is closed: reopen it before starting work` }
+  return { ...judged, problems: [closed, ...judged.problems] }
+}
+
+interface StartQuery {
+  readonly target: IssueReference
+  readonly config: ProjectConfig | undefined
+  readonly reads: ParsedReads
+  readonly pages: CardReads['pages']
+}
+
+function judgePrerequisites(output: Readonly<Output>, input: Readonly<CheckInput>, { target, config, reads, pages }: Readonly<StartQuery>): Judged {
   const dependencies = dependencyReads(output, input.reads?.blocked_by ?? [])
   const board = reads.board ?? boardShapeOf([], config)
   const developmentBranch = developmentBranchOf(config, target.repository)
   const judgment = judgeFromReads({ ref: target, reads, blockedBy: dependencies.reads, board, developmentBranch })
-  if (judgment.kind === 'unread') return { problems: [...dependencies.problems, ...judgment.problems], stackedOn: undefined }
+  if (judgment.kind === 'unread') {
+    // 前提の一覧が無いと判定はそこで止まるので、Issue の読み取りも同じ結果で求める
+    const isIssueUnread = !reads.issues.has(issueReferenceKey(target)) && judgment.problems.every(problem => problem.field !== 'reads.issues')
+    return { problems: [...dependencies.problems, ...judgment.problems, ...isIssueUnread ? [unreadIssueProblem(target)] : []], stackedOn: undefined }
+  }
   const { judged, prerequisites } = judgment
   const problems: CheckProblem[] = [...dependencies.problems]
   const { stackUndecided } = judged
@@ -109,6 +165,8 @@ function judgeStart(output: Readonly<Output>, input: Readonly<CheckInput>, targe
   }
   const decision = decideStart(judged.readiness, prerequisites, target)
   if (decision.kind === 'blocked') return { problems: [...problems, { field: 'issue', code: 'prerequisite-open', message: formatHinted(decision.message) }], stackedOn: undefined }
+  const unreadCards = decision.kind === 'stack' ? unreadCardProblems(prerequisites, { cards: reads.cards, pages }, columnNames(board).column) : []
+  if (unreadCards.length > 0) return { problems: [...problems, ...unreadCards], stackedOn: undefined }
   const stackedOn = decision.kind === 'stack' ? decision.issue : undefined
   const expected = decision.kind === 'stack' ? decision.branch : developmentBranch
   const base = baseProblem({ base: input.base, expected: expected === '' ? undefined : expected, stackedOn, target, config })
@@ -143,7 +201,7 @@ export const order = 150
 export const tool = defineTool({
   name: 'branch_check',
   title: 'Check Issue branch',
-  description: 'Check the params for the link-branch operation of pecot-github-ops against the pecot rules before creating the branch: the Issue is open and its prerequisites allow starting, the base is given and, when the branch stacks on a prerequisite, is the branch of its pull request, the branch name ends with the Issue number, and the directory (the session directory when omitted) is in the repository of the Issue. Reads and writes nothing on GitHub; pass the results of the official reads in reads.',
+  description: 'Check the params for the link-branch operation of pecot-github-ops against the pecot rules before creating the branch: the Issue is open and its prerequisites allow starting, the base is given and, when the branch stacks on a prerequisite, is the branch of its pull request, a prerequisite in review is not in Pending on the board (pass its card), the branch name ends with the Issue number, and the directory (the session directory when omitted) is in the repository of the Issue. Reads and writes nothing on GitHub; pass the results of the official reads in reads.',
   hasOwnRepo: true,
   ignoresGlobalRepo: true,
   openWorld: false,
