@@ -28,6 +28,7 @@
 #     Set variable PECOT_AGENT_ANTHROPIC_ORGANIZATION_ID.
 #     Set variable PECOT_AGENT_ANTHROPIC_SERVICE_ACCOUNT_ID.
 #     Set variable PECOT_AGENT_ANTHROPIC_WORKSPACE_ID.
+#     The id-token permission of the job is used only for this.
 #
 # github-actions[bot] posts the inline comments and the findings list.
 # The Claude GitHub App is not needed.
