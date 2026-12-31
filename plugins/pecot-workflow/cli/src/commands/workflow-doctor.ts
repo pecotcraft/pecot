@@ -128,23 +128,29 @@ function permissionsReport(permissions: Readonly<Record<string, string>>): Repor
   return { items: [{ name: APP_PERMISSIONS_ITEM, state: 'missing' }], guidance: [guidance.join('\n')] }
 }
 
-function migrationGuidance(found: readonly PreviousSetting[]): HintedText {
+function appCreateHint(repository: string): ReturnType<typeof commandHint> {
+  return commandHint(APP_CREATE_PATH, { repos: [repository] })
+}
+
+function migrationGuidance(found: readonly PreviousSetting[], repository: string): HintedText {
   return joinHinted([
     'secrets and variables are set under previous names, which the bundled workflows no longer read:',
     ...found.map(({ previous, current }) => `  ${describeSetting(previous)} -> ${current.name}`),
     'move to the new names in this order:',
-    hinted`  1. create the GitHub App and set ${APP_SETTINGS_TEXT}: call ${commandHint(APP_CREATE_PATH)}`,
+    hinted`  1. create the GitHub App and set ${APP_SETTINGS_TEXT}: call ${appCreateHint(repository)}`,
     '     when the organization already has them, add this repository to their repository access instead',
     hinted`  2. update the workflow files: ${installHint('github-ops', true)}, then ${installHint('board-sync', true)}, and merge them into the default branch`,
     '  3. after checking that no other repository uses the previous names, delete the secrets and variables under them',
   ])
 }
 
-const REGISTRATION_GUIDANCE: HintedText = joinHinted([
-  `${APP_SETTINGS_TEXT} are not set for this repository`,
-  'when the organization already has them, add this repository to their repository access in the settings of the organization (Secrets and variables > Actions)',
-  hinted`when the organization does not have them, call ${commandHint(APP_CREATE_PATH)}`,
-])
+function registrationGuidance(repository: string): HintedText {
+  return joinHinted([
+    `${APP_SETTINGS_TEXT} are not set for this repository`,
+    'when the organization already has them, add this repository to their repository access in the settings of the organization (Secrets and variables > Actions)',
+    hinted`when the organization does not have them, call ${appCreateHint(repository)}`,
+  ])
+}
 
 const APP_VALUE_STEPS: Readonly<Record<SettingName['kind'], string>> = {
   variable: 'copy the Client ID',
@@ -165,23 +171,23 @@ function unusedPreviousText(previous: readonly PreviousSetting[]): string {
   return `${names} are set under previous names; the bundled workflows do not read them\nafter checking that no other repository uses them, delete them`
 }
 
-function missingAppGuidance(settings: Readonly<DoctorSettings>, previous: readonly PreviousSetting[]): readonly Guidance[] {
+function missingAppGuidance(settings: Readonly<DoctorSettings>, previous: readonly PreviousSetting[], repository: string): readonly Guidance[] {
   const isPartial = APP_SETTINGS.some(setting => isSettingPresent(settings.names, setting) === true)
-  if (!isPartial) return [previous.length > 0 ? migrationGuidance(previous) : REGISTRATION_GUIDANCE]
+  if (!isPartial) return [previous.length > 0 ? migrationGuidance(previous, repository) : registrationGuidance(repository)]
   return [completeAppGuidance(APP_SETTINGS.filter(setting => isSettingPresent(settings.names, setting) === false)), ...previous.length > 0 ? [unusedPreviousText(previous)] : []]
 }
 
 const SKIPPED_PERMISSIONS: readonly Item[] = [{ name: APP_PERMISSIONS_ITEM, state: 'skipped' }]
 
 // App を使うワークフローの、インストールの権限・前の名前・登録の手順。App を使わないか、PAT だけを使うなら何も足さない
-function appReport(template: Readonly<WorkflowTemplate>, settings: Readonly<DoctorSettings>): AppReport {
+function appReport(template: Readonly<WorkflowTemplate>, settings: Readonly<DoctorSettings>, repository: string): AppReport {
   const appNames = new Set(APP_SETTINGS.map(setting => setting.name))
   const used = activeRequirements(template.requirements, settings.names).flatMap(requirement => requirement.options.flat())
   if (used.every(setting => !appNames.has(setting.name))) return NO_APP_REPORT
   const isRegistered = areSettingsPresent(settings.names, APP_SETTINGS)
   if (isRegistered === undefined) return { items: SKIPPED_PERMISSIONS, guidance: [], warnings: [] }
   const previous = PREVIOUS_APP_SETTINGS.filter(setting => isSettingPresent(settings.names, setting.previous) === true)
-  if (!isRegistered) return { items: SKIPPED_PERMISSIONS, guidance: missingAppGuidance(settings, previous), warnings: [] }
+  if (!isRegistered) return { items: SKIPPED_PERMISSIONS, guidance: missingAppGuidance(settings, previous, repository), warnings: [] }
   const warnings = previous.length === 0 ? [] : [unusedPreviousText(previous)]
   if (settings.permissions !== undefined) return { ...permissionsReport(settings.permissions), warnings }
   const guidance = settings.permissionsError === undefined ? [] : [`could not read the GitHub App installation permissions: ${settings.permissionsError}\ncheck that the GitHub App is installed on this repository, and that the Client ID and the private key belong to the same App`]
@@ -268,7 +274,7 @@ export const tool = defineTool({
 
     const settings = doctorSettingsOf(input.reads?.settings) ?? stopWith(out, 'reads.settings is not the result of the workflow-doctor operation of github-ops\npass the JSON of its PECOT_RESULT line, or its result', 'invalid-input')
     const file = fileReport(template, settings, readInstalledWorkflow(root, template))
-    const app = appReport(template, settings)
+    const app = appReport(template, settings, `${owner}/${repository}`)
     const requirements = evaluateRequirements(template.requirements, settings.names)
     const items = [...file.items, ...requirements, ...app.items]
 

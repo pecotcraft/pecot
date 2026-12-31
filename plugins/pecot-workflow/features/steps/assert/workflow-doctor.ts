@@ -343,6 +343,8 @@ for (const [sentence, name] of Object.entries(UNCHECKED)) {
 
 const MISSING_SECRETS = 'secrets: needs read, not granted'
 const MERGE = 'merge it into the default branch'
+const APP_CREATE_CALL = 'call app_create with repos: ["acme/demo"]'
+const APP_CREATE_STEP = `when the organization does not have them, ${APP_CREATE_CALL}`
 const RENAMED = [
   'variable PECOT_AGENT_APP_CLIENT_ID -> PECOT_WORKFLOW_APP_CLIENT_ID',
   'secret PECOT_AGENT_APP_PRIVATE_KEY -> PECOT_WORKFLOW_APP_PRIVATE_KEY',
@@ -355,16 +357,16 @@ const DETAILS: Readonly<Record<string, readonly string[]>> = {
   '`pecot-handoff.yml` を更新し、既定のブランチにマージする手順が案内される': ['.github/workflows/pecot-handoff.yml', 'call workflow_install with name: "handoff", force: true', MERGE],
   'Claude Code のトークンを作成し、`CLAUDE_CODE_OAUTH_TOKEN` に登録する手順が案内される': ['claude setup-token', 'secret CLAUDE_CODE_OAUTH_TOKEN'],
   '登録済みの App の設定画面で秘密鍵を作成し、`PECOT_WORKFLOW_APP_PRIVATE_KEY` に登録する手順が案内される': ['settings page of the GitHub App', 'generate a private key', PRIVATE_KEY],
-  'App を作成して、鍵を登録する手順が案内される': [CLIENT_ID, PRIVATE_KEY, 'when the organization does not have them, call app_create'],
+  'App を作成して、鍵を登録する手順が案内される': [CLIENT_ID, PRIVATE_KEY, APP_CREATE_STEP],
   'ボードの owner が個人のアカウントか、リポジトリの owner と異なる場合の手順として、PAT の登録が案内される': ['when the owner of the board is a personal account or differs from the owner of this repository', 'set variable PECOT_BOARD_SYNC_USE_PAT to true', 'secret PECOT_BOARD_SYNC_TOKEN'],
   '`PECOT_BOARD_SYNC_TOKEN` に PAT を登録するか、App を使用するために `PECOT_BOARD_SYNC_USE_PAT` を削除するように案内される': ['secret PECOT_BOARD_SYNC_TOKEN', 'to use the GitHub App instead, delete variable PECOT_BOARD_SYNC_USE_PAT'],
   '不足している権限として、`secrets` の `read` が返される': [MISSING_SECRETS],
   'App の設定画面で権限を追加し、権限の更新を承認する手順が案内される': [MISSING_SECRETS, 'Permissions & events', 'GitHub Apps', 'approve the permission update'],
   '`contents` の権限を、`read` から `write` に変更する案内が返される': ['contents: needs write, granted read'],
   '前の名前の `PECOT_AGENT_APP_*` と、移行先の `PECOT_WORKFLOW_APP_*` の名前が返される': RENAMED,
-  '`PECOT_WORKFLOW_APP_*` に移行し、前の名前の鍵を削除する手順が案内される': [...RENAMED, 'app_create', 'workflow_install with name: "github-ops"', 'workflow_install with name: "board-sync"', 'no other repository uses the previous names', 'delete'],
+  '`PECOT_WORKFLOW_APP_*` に移行し、前の名前の鍵を削除する手順が案内される': [...RENAMED, APP_CREATE_CALL, 'workflow_install with name: "github-ops"', 'workflow_install with name: "board-sync"', 'no other repository uses the previous names', 'delete'],
   '組織に鍵がある場合の手順として、鍵の公開先へのリポジトリの追加が案内される': ['when the organization already has them, add this repository to their repository access'],
-  '組織に鍵が無い場合の手順として、App の作成が案内される': ['add this repository to their repository access', 'when the organization does not have them, call app_create'],
+  '組織に鍵が無い場合の手順として、App の作成が案内される': ['add this repository to their repository access', APP_CREATE_STEP],
   'github-ops を既定のブランチで実行し、secret と variable の登録を読み取るように案内される': ['start pecot-github-ops.yml with actions_run_trigger', 'the default branch as ref', 'operation workflow-doctor', 'reads.settings'],
   '`pecot-github-ops.yml` を作成し、既定のブランチにマージする手順が案内される': ['call workflow_install with name: "github-ops"', MERGE, 'actions_run_trigger'],
   '`pecot-github-ops.yml` を既定のブランチへマージした後に、secret と variable の登録を読み取るように案内される': [`when the default branch does not have pecot-github-ops.yml, ${MERGE} first`, 'then start pecot-github-ops.yml with actions_run_trigger'],
