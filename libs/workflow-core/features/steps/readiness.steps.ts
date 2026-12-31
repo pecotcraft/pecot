@@ -33,14 +33,11 @@ function boardItems(world: CoreWorld, issues: readonly number[]): readonly Board
   }))
 }
 
-// どの Issue も個別に読み取る
-function readEvery(): 'skip' | undefined {
-  return undefined
-}
-
 async function judge(world: CoreWorld, issues: readonly number[]): Promise<void> {
   const items = boardItems(world, issues)
-  await runTool(world, async () => await judgeBoard(clientOf(world), CONFIG, items, new Map(), { columns: SYNCED_COLUMNS, withoutRead: readEvery }))
+  // 前提の読み取りを省略せず、すべての Issue を判定する
+  const options = { columns: SYNCED_COLUMNS, withoutRead: (): undefined => undefined }
+  await runTool(world, async () => await judgeBoard(clientOf(world), CONFIG, items, new Map(), options))
 }
 
 function openPullRequest(number: number, head: string, base: string): IssueSpec {
