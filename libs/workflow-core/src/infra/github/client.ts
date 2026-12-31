@@ -491,11 +491,11 @@ function headerSeconds(response: RestResponse, name: string): number | undefined
 }
 
 // 順序は GitHub の公式の文書に従う（Best practices for using the REST API の Handle rate limit errors appropriately）
-function retryAtOf(response: RestResponse, receivedAt: number): number {
+function rateLimitStopOf(response: RestResponse, receivedAt: number): RateLimitStop {
   const retryAfter = headerSeconds(response, 'retry-after')
-  if (retryAfter !== undefined) return receivedAt + retryAfter
+  if (retryAfter !== undefined) return new RateLimitStop(receivedAt + retryAfter, true)
   const reset = hasNoRemainingRequests(response) ? headerSeconds(response, 'x-ratelimit-reset') : undefined
-  return reset ?? receivedAt + DEFAULT_RATE_LIMIT_WAIT_MILLISECONDS
+  return new RateLimitStop(reset ?? receivedAt + DEFAULT_RATE_LIMIT_WAIT_MILLISECONDS, reset !== undefined)
 }
 // gh auth token は手元の資格情報を読むだけで、ネットワークを使わない。
 // OS のキーチェーンの解錠待ちを見込んで 10 秒にする。それ以上かかるなら、無応答として認証エラーに倒す
@@ -634,7 +634,7 @@ or authenticate with the GitHub CLI:
 
   private async send(method: HttpMethod, url: string, headers: Readonly<Record<string, string>>, body: string | undefined, isMutation: boolean): Promise<RestResponse> {
     const response = await this.sendAtInterval(method, url, headers, body, isMutation)
-    if (this.stopsAtRateLimit && isRateLimitResponse(response, url === this.graphqlUrl)) throw new RateLimitStop(retryAtOf(response, Date.now()))
+    if (this.stopsAtRateLimit && isRateLimitResponse(response, url === this.graphqlUrl)) throw rateLimitStopOf(response, Date.now())
     return response
   }
 

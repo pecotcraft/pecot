@@ -6,7 +6,7 @@ import { writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { mock } from 'node:test'
 
-import { Given, Then, type World } from '@cucumber/cucumber'
+import { Given, Then, When, type World } from '@cucumber/cucumber'
 import { Client, InMemoryTransport } from '@modelcontextprotocol/client'
 import { serveStdio } from '@modelcontextprotocol/server/stdio'
 import { z } from 'zod'
@@ -228,11 +228,14 @@ function requireDispatches(world: World, expected: readonly string[]): void {
   assert.deepEqual(dispatchesOf(github), expected, `起動の回数が違う: ${JSON.stringify(structuredOf(world))}`)
 }
 
-Given('PR の本文に、画像 `shot.png` への参照がある', function (this: World) {
-  const state = stateOf(this)
+function prepareImage(state: OpsRunsState): void {
   state.files.push('shot.png')
   state.rules.push(get(`${REPOSITORY}/pulls/7`, { number: 7, state: 'open', body: '<img src="./shot.png">' }))
   state.input = { pr_ref: 'acme/app/7', files: ['shot.png'] }
+}
+
+Given('PR の本文に、画像 `shot.png` への参照がある', function (this: World) {
+  prepareImage(stateOf(this))
 })
 
 Given('リポジトリに、Markdown のファイル `body.md` がある', function (this: World) {
@@ -274,4 +277,66 @@ Then('GitHub が 3 回の実行をどれも開始しなかったことが、理�
 Then('3 回の実行の URL が返される', function (this: World) {
   const detail = String(structuredOf(this)['detail'])
   for (let index = 0; index < MAX_RUNS; index += 1) assert.ok(detail.includes(runUrl(FIRST_RUN + index)), detail)
+})
+
+const CANCELLED_CALLS = new WeakMap<World, { readonly github: FakeGithub, readonly controller: AbortController, readonly call: Promise<unknown>, readsAtCancel: number }>()
+
+function runReads(github: FakeGithub): number {
+  return github.requests().filter(request => request.type === 'rest' && request.path === `${REPOSITORY}/actions/runs/${String(FIRST_RUN)}`).length
+}
+
+function cancelledCallOf(world: World): NonNullable<ReturnType<typeof CANCELLED_CALLS.get>> {
+  const found = CANCELLED_CALLS.get(world)
+  if (found === undefined) throw new Error('待っている呼び出しがありません')
+  return found
+}
+
+Given('エージェントが、画像を PR に添付するワークフローの完了を待っている', async function (this: World) {
+  const state = stateOf(this)
+  prepareImage(state)
+  state.rules.push(...runRules(FIRST_RUN, { name: 'pecot github-ops pr-attach', status: 'in_progress' }, []))
+  const github = await openRepository(this)
+  const client = new Client({ name: 'test-client', version: '0.0.0' }, { versionNegotiation: { mode: { pin: '2026-07-28' } } })
+  const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair()
+  const handle = serveStdio(() => createMcpServer(TOOLS), { transport: serverTransport })
+  await client.connect(clientTransport)
+  mock.timers.enable({ apis: ['setTimeout', 'Date'], now: Date.now() })
+  const controller = new AbortController()
+  const attach = async (): Promise<unknown> => {
+    try {
+      return await client.callTool({ name: 'pr_attachment_create', arguments: state.input }, { timeout: REQUEST_TIMEOUT, signal: controller.signal })
+    }
+    catch (error: unknown) {
+      return error
+    }
+  }
+  const call = attach()
+  commonStateOf(this).closers.push(async () => {
+    mock.timers.reset()
+    await client.close()
+    await handle.close()
+  })
+  CANCELLED_CALLS.set(this, { github, controller, call, readsAtCancel: 0 })
+  while (runReads(github) === 0) {
+    await settle(github)
+    mock.timers.tick(SECOND)
+  }
+  await settle(github)
+})
+
+When('利用者が、画像の添付をキャンセルする', async function (this: World) {
+  const cancelled = cancelledCallOf(this)
+  cancelled.controller.abort()
+  assert.ok(await cancelled.call instanceof Error, '呼び出しが、キャンセルの前に完了している')
+  await settle(cancelled.github)
+  cancelled.readsAtCancel = runReads(cancelled.github)
+})
+
+Then('GitHub が、キャンセルの後に、ワークフローの状態の読み取りの要求を受信しない', async function (this: World) {
+  const { github, readsAtCancel } = cancelledCallOf(this)
+  for (let elapsed = 0; elapsed < MINUTE; elapsed += POLL_LIMIT) {
+    mock.timers.tick(POLL_LIMIT)
+    await settle(github)
+  }
+  assert.equal(runReads(github), readsAtCancel)
 })

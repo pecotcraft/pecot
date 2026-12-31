@@ -940,7 +940,7 @@
     {
       "id": "PW-ISSUE-JUDGE",
       "name": "issue_judge",
-      "description": "Judge whether work can start on the Ready and Blocked Issues whose prerequisites were read, and list the open items of the project board by column with the Issues per pecot-lane value. Reads and writes nothing on GitHub; pass the results of the official reads in reads.",
+      "description": "Judge whether work can start on each open Issue in the Ready and Blocked columns, except Epics and Trackers, from the current state of its prerequisites. An Issue whose reads are missing is unknown, with the reads to add. Reads and writes nothing on GitHub; pass the results of the official reads in reads.",
       "surfaces": {
         "mcp": {
           "tool": "issue_judge"
@@ -972,7 +972,7 @@
                     "result"
                   ]
                 },
-                "description": "Results of issue_dependency_read with method get_blocked_by: the Ready and Blocked Issues to judge; only these get a readiness"
+                "description": "Results of issue_dependency_read with method get_blocked_by: every Ready and Blocked Issue; an Issue without it is judged unknown"
               },
               "fields": {
                 "description": "Result of projects_list with method list_project_fields"
@@ -986,7 +986,7 @@
                 "type": "array",
                 "items": {},
                 "minItems": 1,
-                "description": "Results of projects_list with method list_project_items, every page: pass the field IDs of pecot-status, Status and pecot-lane in fields"
+                "description": "Results of projects_list with method list_project_items, every page: pass the field ID of pecot-status in fields"
               },
               "pull_requests": {
                 "type": "array",
@@ -1011,192 +1011,107 @@
         "output": {
           "type": "object",
           "properties": {
-            "board": {
-              "type": "object",
-              "properties": {
-                "items": {
-                  "type": "array",
-                  "items": {
+            "issues": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "number": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991,
+                    "description": "Issue number"
+                  },
+                  "repository": {
+                    "type": "string",
+                    "description": "Repository (owner/repo)"
+                  },
+                  "title": {
+                    "type": "string",
+                    "description": "Title of the Issue"
+                  },
+                  "url": {
+                    "type": "string",
+                    "description": "URL of the Issue"
+                  },
+                  "readiness": {
                     "type": "object",
                     "properties": {
-                      "id": {
-                        "description": "Project item ID"
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "startable",
+                          "stackable",
+                          "blocked",
+                          "unknown"
+                        ],
+                        "description": "Readiness judgment (unknown when a read needed for it is missing)"
                       },
-                      "workflow": {
-                        "description": "Column (workflow field value) of the item",
-                        "type": [
-                          "string",
-                          "null"
-                        ]
-                      },
-                      "lane": {
-                        "description": "Value of the pecot-lane field (null when the item has none or the board has no pecot-lane field)",
-                        "type": [
-                          "string",
-                          "null"
-                        ]
-                      },
-                      "title": {
-                        "description": "Title of the Issue or PR"
-                      },
-                      "updatedAt": {
-                        "description": "Last update time of the item"
-                      },
-                      "content": {
-                        "type": "object",
-                        "properties": {
-                          "number": {
-                            "description": "Issue or PR number"
-                          },
-                          "state": {
-                            "description": "State of the Issue or PR (OPEN etc.)"
-                          },
-                          "url": {
-                            "description": "URL of the Issue or PR"
-                          },
-                          "labels": {
-                            "description": "Label names",
-                            "type": "array",
-                            "items": {
-                              "type": "string"
-                            }
-                          },
-                          "repository": {
-                            "description": "Repository (owner/repo)",
-                            "type": "string"
-                          }
-                        },
-                        "additionalProperties": false,
-                        "description": "Issue or PR on the card"
-                      },
-                      "readiness": {
-                        "description": "Readiness of a Ready or Blocked Issue (null for other items; omitted when the server does not support issue dependencies)",
+                      "stackOn": {
                         "anyOf": [
                           {
                             "type": "object",
                             "properties": {
-                              "kind": {
+                              "number": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991,
+                                "description": "Issue number to stack on"
+                              },
+                              "repository": {
                                 "type": "string",
-                                "enum": [
-                                  "startable",
-                                  "stackable",
-                                  "blocked",
-                                  "unknown"
-                                ],
-                                "description": "Readiness judgment (unknown when the prerequisites could not be read)"
+                                "description": "Repository of that Issue (owner/repo)"
                               },
-                              "stackOn": {
-                                "anyOf": [
-                                  {
-                                    "type": "object",
-                                    "properties": {
-                                      "number": {
-                                        "type": "integer",
-                                        "minimum": -9007199254740991,
-                                        "maximum": 9007199254740991,
-                                        "description": "Issue number to stack on"
-                                      },
-                                      "repository": {
-                                        "type": "string",
-                                        "description": "Repository of that Issue (owner/repo)"
-                                      },
-                                      "branch": {
-                                        "type": "string",
-                                        "description": "Branch to stack on"
-                                      }
-                                    },
-                                    "required": [
-                                      "number",
-                                      "repository",
-                                      "branch"
-                                    ],
-                                    "additionalProperties": false
-                                  },
-                                  {
-                                    "type": "null"
-                                  }
-                                ],
-                                "description": "Prerequisite to stack on (null unless stackable)"
-                              },
-                              "reason": {
-                                "description": "Code of the reason for blocked (null unless blocked)",
-                                "type": [
-                                  "string",
-                                  "null"
-                                ]
-                              },
-                              "text": {
+                              "branch": {
                                 "type": "string",
-                                "description": "Readiness as shown in the Readiness column"
+                                "description": "Branch to stack on"
                               }
                             },
                             "required": [
-                              "kind",
-                              "stackOn",
-                              "reason",
-                              "text"
+                              "number",
+                              "repository",
+                              "branch"
                             ],
                             "additionalProperties": false
                           },
                           {
                             "type": "null"
                           }
+                        ],
+                        "description": "Prerequisite to stack on (null unless stackable)"
+                      },
+                      "reason": {
+                        "description": "Code of the reason for blocked (null unless blocked)",
+                        "type": [
+                          "string",
+                          "null"
                         ]
+                      },
+                      "text": {
+                        "type": "string",
+                        "description": "Readiness in one line: the prerequisites and the reason for blocked, the reads to add for unknown"
                       }
                     },
                     "required": [
-                      "content"
+                      "kind",
+                      "stackOn",
+                      "reason",
+                      "text"
                     ],
-                    "additionalProperties": false
-                  },
-                  "description": "Open items in Backlog, Pending, Blocked, Ready, Active and In Review"
-                }
-              },
-              "required": [
-                "items"
-              ],
-              "additionalProperties": false,
-              "description": "Board status"
-            },
-            "lanes": {
-              "type": "array",
-              "items": {
-                "type": "object",
-                "properties": {
-                  "name": {
-                    "description": "Value of the pecot-lane field (null for the Issues without a value)",
-                    "type": [
-                      "string",
-                      "null"
-                    ]
-                  },
-                  "count": {
-                    "type": "integer",
-                    "minimum": -9007199254740991,
-                    "maximum": 9007199254740991,
-                    "description": "Number of open Issues with this value"
-                  },
-                  "startable": {
-                    "type": "integer",
-                    "minimum": -9007199254740991,
-                    "maximum": 9007199254740991,
-                    "description": "Number of those Issues in Ready whose readiness is startable"
+                    "additionalProperties": false,
+                    "description": "Whether work can start on the Issue"
                   }
                 },
                 "required": [
-                  "name",
-                  "count",
-                  "startable"
+                  "number",
+                  "repository",
+                  "title",
+                  "url",
+                  "readiness"
                 ],
                 "additionalProperties": false
               },
-              "description": "Open Issues of the board items counted per pecot-lane value, in the order of the field options (values without Issues count 0; Issues without a value come last). Empty when the board has no pecot-lane field"
-            },
-            "mismatches": {
-              "type": "integer",
-              "minimum": -9007199254740991,
-              "maximum": 9007199254740991,
-              "description": "Number of Ready or Blocked Issues whose column or Status may not match the judgment (data only)"
+              "description": "Open Issues in the Ready and Blocked columns, except Epics and Trackers"
             },
             "kind": {
               "type": "string",
@@ -1222,9 +1137,7 @@
           "anyOf": [
             {
               "required": [
-                "board",
-                "lanes",
-                "mismatches"
+                "issues"
               ]
             },
             {
@@ -1758,7 +1671,7 @@
             "items": {
               "type": "string"
             },
-            "description": "Names of the checks whose failure does not end the wait, such as review. Pass the name of a check run or the context of a commit status. A running check is still waited for"
+            "description": "Names of the checks whose failure does not end the wait, such as review. Pass the name of a check run, the context of a commit status, or the name of a workflow that can fail to start. A running check is still waited for"
           },
           "interval_seconds": {
             "type": "number",
@@ -1776,7 +1689,7 @@
               "ci",
               "merge"
             ],
-            "description": "ci: wait until the checks of the head commit finish. merge: wait until the pull request is merged or closed. Both also end on a conflict with the base, a removal from the merge queue and a failed check that is not in allowed_failures"
+            "description": "ci: wait until the checks of the head commit finish. merge: wait until the pull request is merged or closed. Both also end on a conflict with the base, a removal from the merge queue and a failed check, or a workflow that failed to start, that is not in allowed_failures. A check that ran again on the same commit is judged by its last run"
           },
           "pr_ref": {
             "type": "string",
@@ -1806,11 +1719,18 @@
                 "NO_CHECKS",
                 "TIMEOUT"
               ],
-              "description": "What ended the wait. MERGED, CLOSED, CONFLICTING (conflict with the base), DEQUEUED (removed from the merge queue), CI_FAILED, CI_PASSED, NO_CHECKS (the head commit has no checks) or TIMEOUT"
+              "description": "What ended the wait. MERGED, CLOSED, CONFLICTING (conflict with the base), DEQUEUED (removed from the merge queue), CI_FAILED (a check failed or was cancelled, or a workflow failed to start), CI_PASSED, NO_CHECKS (the head commit has no checks) or TIMEOUT"
             },
             "pull_request": {
               "type": "string",
               "description": "The pull request that was read (owner/repo/N)"
+            },
+            "workflows_failed_to_start": {
+              "description": "Names of the workflows that GitHub could not start, without those in allowed_failures. Only with CI_FAILED",
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
             },
             "kind": {
               "type": "string",

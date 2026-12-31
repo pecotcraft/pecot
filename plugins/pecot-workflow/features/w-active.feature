@@ -108,4 +108,7 @@ Feature: w-active
   Rule: w-active は、計画のシナリオに、実装方法を変更しても変わらない振る舞いだけを記載する
 
   @req-w-active-037
+  Rule: w-active は、もし着手できるかを判定できない Issue があるなら、足りない情報を読み取り、もう一度判定する
+
+  @req-w-active-038
   Rule: w-active は、計画の Questions に、利用者が答えた質問だけを、決定のカードの文のとおりに記載する
