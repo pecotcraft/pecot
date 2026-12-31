@@ -141,8 +141,7 @@ Allure の結果（`<uuid>-result.json`）に、このリポが足すもの。vi
 
 - 開発版の run（`dev_sources.py`）は、前の開発版の run の `lane-latest-index` から始め、今のコミットから first-parent で遡ってレーンを決める
 - 読む run は、GitHub の API で確かめる
-  - 前の開発版の run: `test-report.yml` の `workflow_run`・`workflow_dispatch`・`push` の成功した run で、レポートの対象のコミットが今のコミットの祖先
-    - `workflow_run` の run の head は、対象のコミットと違うことがある。対象のコミットは、run の表示名（`run-name`）から読む
+  - 前の開発版の run: `test-report.yml` の `workflow_run`・`workflow_dispatch`・`push` の成功した run で、head が今のコミットの祖先
     - `push` は、2026-12-31 に #1794 で契機を変える前の run
   - main のシステム統合テストの run: `system-integration.yml` の `push` の完了した run で、head がそのコミット。取り消された run は使わない
     - `lane-sources` にあって結果の artifact が無いレーンは、main で流す

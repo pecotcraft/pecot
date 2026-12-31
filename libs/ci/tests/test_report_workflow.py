@@ -32,8 +32,8 @@ _MAIN = _REPO_ROOT / ".github/workflows/system-integration.yml"
 _RELEASE = _REPO_ROOT / ".github/workflows/release.yml"
 
 _SHA = "a" * 40
-# レポートの対象のコミット。main のシステム統合テストの完了で起動した run では、その run のコミットになる。
-_COMMIT = "${{ github.event.workflow_run.head_sha || github.sha }}"
+# レポートの対象のコミット。workflow_run の run では、起動したときの main の先頭になる。
+_COMMIT = "${{ github.sha }}"
 
 
 def _load(path: Path) -> dict[Any, Any]:
@@ -174,42 +174,39 @@ def test_only_history_jobs_use_the_history_environment() -> None:
 
 @allure.title("同じ側の run は、取り消さず、順番に待つ")
 def test_concurrency_waits_per_side_without_cancelling() -> None:
-    """`test-report.yml` の `concurrency` のテストです。グループが側ごとに分かれ、取り消された `system-integration` の run だけが別のグループになることを確認します。`cancel-in-progress` は `false` です。"""
+    """`test-report.yml` の `concurrency` のテストです。グループが側ごとに分かれ、レポートを作らない run だけが別のグループになることを確認します。`cancel-in-progress` は `false` です。"""
     with given_step("test-report.yml がある"):
         pass
     with when_step("concurrency の設定を読む"):
         concurrency = _load(_REPORT)["concurrency"]
     with then_step("グループは側ごとに分かれ、実行中の run を取り消さない"):
         assert concurrency == {
-            "group": "test-report-${{ github.event.workflow_run.conclusion == 'cancelled' && github.run_id || inputs.side || 'dev' }}",
+            "group": (
+                "test-report-${{ github.event_name == 'workflow_run'"
+                " && (github.event.workflow_run.conclusion == 'cancelled'"
+                " || github.event.workflow_run.head_sha != github.sha)"
+                " && github.run_id || inputs.side || 'dev' }}"
+            ),
             "cancel-in-progress": False,
         }
 
 
-@allure.title("取り消された main の実行と、このリポの push でない実行では、レポートを作らない")
-def test_side_skips_cancelled_and_foreign_runs() -> None:
-    """`side` の job の条件のテストです。`workflow_run` で起動したときは、このリポの push で起動し、取り消されていない run だけを受けることを確認します。"""
+@allure.title(
+    "取り消された実行、このリポの push でない実行、main の先頭でない実行では、レポートを作らない"
+)
+def test_side_skips_cancelled_foreign_and_outdated_runs() -> None:
+    """`side` の job の条件のテストです。`workflow_run` で起動したときは、このリポの push で起動し、取り消されていない、main の先頭のコミットの run だけを受けることを確認します。"""
     with given_step("test-report.yml の side の job がある"):
         pass
     with when_step("side の job の条件を読む"):
         condition = _job("side")["if"]
-    with then_step("event・リポ・結論の 3 つを確かめる"):
+    with then_step("event・リポ・結論・コミットの 4 つを確かめる"):
         assert condition == (
             "${{ github.event_name != 'workflow_run' || (github.event.workflow_run.event == 'push'"
             " && github.event.workflow_run.head_repository.full_name == github.repository"
-            " && github.event.workflow_run.conclusion != 'cancelled') }}"
+            " && github.event.workflow_run.conclusion != 'cancelled'"
+            " && github.event.workflow_run.head_sha == github.sha) }}"
         )
-
-
-@allure.title("run の表示名に、レポートの対象のコミットを空白で区切って入れる")
-def test_run_name_has_the_report_commit() -> None:
-    """`test-report.yml` の `run-name` のテストです。`dev_sources.py` が前の開発版の run を探すときに読むので、最後の語が対象のコミットであることを確認します。"""
-    with given_step("test-report.yml がある"):
-        pass
-    with when_step("run-name を読む"):
-        name = _load(_REPORT)["run-name"]
-    with then_step("側の後に、対象のコミットがある"):
-        assert name == f"test-report ${{{{ inputs.side || 'dev' }}}} {_COMMIT}"
 
 
 @allure.title("環境変数は ci.yml と同じ値にし、サイトの URL を書かない")

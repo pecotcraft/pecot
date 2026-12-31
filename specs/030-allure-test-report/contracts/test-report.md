@@ -145,7 +145,7 @@ attach_file <ファイル>
 
 | 契機 | 側 | 条件 |
 |---|---|---|
-| `workflow_run`（main の `system-integration.yml` の完了） | 開発版 | このリポの `push` の run だけ。失敗した run でも作り、取り消された run では作らない（2026-12-31 に #1794 で、main への push から変えた） |
+| `workflow_run`（main の `system-integration.yml` の完了） | 開発版 | このリポの `push` の run だけ。失敗した run でも作り、取り消された run と、head が main の先頭でない run では作らない（2026-12-31 に #1794 で、main への push から変えた） |
 | `workflow_dispatch`（入力 `side`: `release` か `dev`） | 入力の側 | main からだけ起動できる。コミットは受けない |
 | `release.yml` の本番の land の後 | リリース版 | `release.yml` が `side=release` で起こす |
 
@@ -194,7 +194,7 @@ S3 の履歴への入り方（#822）:
 - ロールの ARN とバケットの名前は、environment の変数 `PECOT_TEST_REPORT_HISTORY_ROLE_ARN`・`PECOT_TEST_REPORT_HISTORY_BUCKET` に置く。構成は `.github/test-report-history/`
 
 concurrency は `test-report-<side>` で、`cancel-in-progress: false`。動いている run は取り消さず、後から来た run は待つ。待っている run は、さらに新しい run が来ると置き換わる。
-取り消された `system-integration.yml` の run で起動した run は、待っている run を置き換えないよう、run の id の group にする。
+レポートを作らない `workflow_run` の run は、待っている run を置き換えないよう、run の id の group にする。
 
 ## `pages-deploy.yml`（変える所）
 

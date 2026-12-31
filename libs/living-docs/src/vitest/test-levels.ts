@@ -33,7 +33,8 @@ interface TestPatterns {
 /**
 include のうち、範囲のテストレベルのファイルだけを残す。directory は include の基準、projectDirectory は test-levels.txt のあるディレクトリ
 */
-export function selectTestFiles(files: TestPatterns, directory: string, projectDirectory: string, range = testLevelRange(process.env['PECOT_TEST_LEVELS'])): TestFiles {
+export function selectTestFiles(files: TestPatterns, directory: string, projectDirectory: string, value = process.env['PECOT_TEST_LEVELS']): TestFiles {
+  const range = testLevelRange(value)
   const [include, exclude] = [[...files.include], [...files.exclude]]
   if (range === undefined) return { include, exclude }
   const table = loadLayerTable(projectDirectory) ?? []
@@ -49,6 +50,6 @@ export function selectTestFiles(files: TestPatterns, directory: string, projectD
 /**
 システム統合テストだけの実行では、カバレッジの閾値を確かめない。ほかのテストの分が欠けるため
 */
-export function coverageThresholds<Thresholds extends object>(thresholds: Thresholds, range = testLevelRange(process.env['PECOT_TEST_LEVELS'])): { readonly thresholds?: Thresholds } {
-  return range === 'only-system-integration' ? {} : { thresholds }
+export function coverageThresholds<Thresholds extends object>(thresholds: Thresholds, value = process.env['PECOT_TEST_LEVELS']): { readonly thresholds?: Thresholds } {
+  return testLevelRange(value) === 'only-system-integration' ? {} : { thresholds }
 }

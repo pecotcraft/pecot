@@ -6,6 +6,9 @@ import { allureReporter } from '../../../libs/living-docs/src/vitest/allure-repo
 import { coverageThresholds, selectTestFiles } from '../../../libs/living-docs/src/vitest/test-levels.js'
 import { readBaseline } from './tests/parity/baseline.js'
 
+// 行カバレッジは、移行前の Python の CLI の値を下回らせない。
+const MINIMUM_LINE_COVERAGE = Math.max(readBaseline().cli.lineCoverage, 90)
+
 // include / exclude は各 project にだけ書く。
 // root に書くと、インラインの project が継承して配列を連結するため。
 export default defineConfig({
@@ -54,8 +57,8 @@ export default defineConfig({
       reporter: ['text'],
       include: ['src/**/*.ts'],
       exclude: ['src/**/tests/**'],
-      // 行カバレッジは移行前の Python の CLI の値を下回らせない。他の閾値は pecot-tools と同じ 90。
-      ...coverageThresholds({ lines: Math.max(readBaseline().cli.lineCoverage, 90), branches: 90, functions: 90, statements: 90 }),
+      // 他の閾値は pecot-tools と同じ 90。
+      ...coverageThresholds({ lines: MINIMUM_LINE_COVERAGE, branches: 90, functions: 90, statements: 90 }),
     },
   },
 })

@@ -29,7 +29,6 @@ function previousReport(world: CiWorld, lanes: Readonly<Record<string, unknown>>
   const directory = installGh(world, Object.fromEntries([
     [`${report}?head_sha=${head}&status=success&per_page=100`, { workflow_runs: [] }],
     [`${report}?head_sha=${previous}&status=success&per_page=100`, { workflow_runs: [run] }],
-    [`${report}?event=workflow_run&status=success&per_page=100`, { workflow_runs: [] }],
     [`repos/${REPO}/actions/runs?event=push&head_sha=${head}&per_page=100`, { workflow_runs: [] }],
     [`repos/${REPO}/actions/runs?event=push&head_sha=${previous}&per_page=100`, { workflow_runs: [] }],
     [`repos/${REPO}/actions/runs?event=merge_group&head_sha=${head}&per_page=100`, { workflow_runs: [] }],
@@ -122,7 +121,6 @@ Given(literal('main の実行が、`ci:test-features` のシステム統合テ�
   const results = { artifacts: [{ name: 'allure-results-ci-test-features' }] }
   const directory = installGh(this, {
     [`${report}?head_sha=${head}&status=success&per_page=100`]: { workflow_runs: [] },
-    [`${report}?event=workflow_run&status=success&per_page=100`]: { workflow_runs: [] },
     [`repos/${REPO}/actions/runs?event=push&head_sha=${head}&per_page=100`]: { workflow_runs: [main] },
     [`repos/${REPO}/actions/runs?event=merge_group&head_sha=${head}&per_page=100`]: { workflow_runs: [queue] },
     [`repos/${REPO}/actions/runs/${String(QUEUE_RUN)}/jobs?filter=latest&per_page=100`]: { jobs: [{ name: 'ci-result', conclusion: 'success' }] },

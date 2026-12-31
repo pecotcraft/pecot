@@ -3,9 +3,6 @@ name: test-report
 # Allure Report を artifact test-report-<side> に上げる。開発版は、main の system-integration の完了の後に、ci と system-integration の結果を拾い、結果の無いテストスイートだけを動かす。リリース版は全テストスイートを動かし、履歴を S3 で読み書きする。
 # 契機と出力の決まりは specs/030-allure-test-report/contracts/test-report.md。形は libs/ci/tests/test_report_workflow.py が固定する。
 
-# dev_sources.py が、レポートの対象のコミットを run の表示名から読む。
-run-name: test-report ${{ inputs.side || 'dev' }} ${{ github.event.workflow_run.head_sha || github.sha }}
-
 on:
   workflow_run:
     workflows: [system-integration]
@@ -22,9 +19,9 @@ on:
 permissions:
   contents: read
 
-# 取り消された system-integration の run は、待機中の run を置き換えないよう、別の group にする。
+# レポートを作らない run は、待機中の run を置き換えないよう、別の group にする。
 concurrency:
-  group: test-report-${{ github.event.workflow_run.conclusion == 'cancelled' && github.run_id || inputs.side || 'dev' }}
+  group: test-report-${{ github.event_name == 'workflow_run' && (github.event.workflow_run.conclusion == 'cancelled' || github.event.workflow_run.head_sha != github.sha) && github.run_id || inputs.side || 'dev' }}
   cancel-in-progress: false
 
 env:
@@ -32,7 +29,8 @@ env:
 
 jobs:
   side:
-    if: ${{ github.event_name != 'workflow_run' || (github.event.workflow_run.event == 'push' && github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.conclusion != 'cancelled') }}
+    # main が先に進んでいれば、先頭のコミットの system-integration の完了で起動する run がレポートを作る。
+    if: ${{ github.event_name != 'workflow_run' || (github.event.workflow_run.event == 'push' && github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.conclusion != 'cancelled' && github.event.workflow_run.head_sha == github.sha) }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     # 他の run の artifact と jobs を読む。
@@ -61,7 +59,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          ref: ${{ github.sha }}
           fetch-depth: 0
           filter: blob:none
           persist-credentials: false
@@ -105,7 +103,7 @@ jobs:
         id: sources
         env:
           SIDE: ${{ steps.decide.outputs.side }}
-          SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+          SHA: ${{ github.sha }}
           REPO: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}
           MSG_MISSING: "結果を出せるタグが無いので、レポートに入れないリリース版の単位:"
@@ -171,7 +169,7 @@ jobs:
         name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          ref: ${{ github.sha }}
           fetch-depth: 0
           filter: blob:none
           persist-credentials: false
@@ -526,7 +524,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          ref: ${{ github.sha }}
           fetch-depth: 0
           filter: blob:none
           persist-credentials: false
@@ -646,7 +644,7 @@ jobs:
       - name: Pack lane results
         if: ${{ needs.side.outputs.side == 'dev' }}
         env:
-          SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+          SHA: ${{ github.sha }}
           RUN_ID: ${{ github.run_id }}
         run: |
           set -euo pipefail

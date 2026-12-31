@@ -82,7 +82,8 @@ step 名は英語で、Actions でよく使う形にする。Actions の画面�
   - job は upload と deploy の 2 つ。deploy は、公開したすべての PR 版のコミットに commit status `pages / preview` を付ける
 - `test-report.yml`: Allure Report を作り、artifact `test-report-<side>`（7 日）に上げる
   - main の `system-integration.yml` の完了（`workflow_run`）で、開発版のレポートを作成する。システム統合テストが失敗しても作成し、run が取り消されたときは作成しない
-    - レポートの対象の commit は run の表示名（`run-name`）に記載し、次の開発版の run がその名前から読む
+    - 完了した run の commit が main の先頭でないときも作成しない。先頭の commit の `system-integration.yml` の完了の後に作成する
+    - checkout の `ref` に `workflow_run.head_sha` を使わない。CodeQL の `actions/cache-poisoning` の警告になる
   - 手での起動は `side`（`release`・`dev`）を取り、main からだけ動く。release.yml の本番が land の後に `side=release` で起こす
   - `side` の job が材料と matrix を決める。`tests` がテストスイートごとに dev container で動かし、結果を `allure-results-<slug>`（1 日）に上げる。`report` がレポートを作る
   - リリース版は、すべてのテストスイートを実行する。開発版は、結果の無いテストスイートだけを実行する。結果は、`dev_sources.py` が `ci.yml`・`system-integration.yml`・前の開発版の run（artifact `lane-latest`、90 日）から集める。実行するテストスイートが無ければ tests の job はスキップされる

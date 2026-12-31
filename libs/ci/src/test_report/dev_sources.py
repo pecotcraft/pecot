@@ -149,8 +149,6 @@ class GitHub:
     api: ApiGet
     download: Download
     work: Path
-    # main のシステム統合テストの完了で起動した開発版の run。最初に使うときだけ取得する。
-    reports: list[Mapping[str, object]] | None = None
 
 
 # ---------------------------------------------------------------- JSON の読み方
@@ -276,42 +274,24 @@ def _index_lanes(data: object, commit: str) -> dict[str, tuple[str, int]] | None
     return lanes
 
 
-def _reports_after_main(gh: GitHub) -> list[Mapping[str, object]]:
-    """main のシステム統合テストの完了で起動した、開発版の run。head_sha は対象のコミットと違うことがある。"""
-    if gh.reports is None:
-        gh.reports = _runs(
-            gh,
-            f"repos/{gh.repo}/actions/workflows/test-report.yml/runs",
-            {"event": "workflow_run", "status": "success"},
-        )
-    return gh.reports
-
-
 def _reports_of(gh: GitHub, commit: str, notes: list[str]) -> list[int]:
     """commit のレポートを作成した run の id。新しい順に並べる。"""
     found: list[int] = []
-    # 対象のコミットは、run の表示名（test-report.yml の run-name）にある。
-    named = [
-        run
-        for run in _reports_after_main(gh)
-        if commit in (_str(run, "display_title") or "").split()
-    ]
-    direct = _runs(
+    runs = _runs(
         gh,
         f"repos/{gh.repo}/actions/workflows/test-report.yml/runs",
         {"head_sha": commit, "status": "success"},
     )
-    for run in [*named, *(run for run in direct if _str(run, "event") != "workflow_run")]:
+    for run in runs:
         run_id = _int(run.get("id"))
         if run_id is None:
             continue
-        is_named = _str(run, "event") == "workflow_run"
         if (
             _str(run, "path") != REPORT_PATH
             or _str(run, "event") not in ("push", "workflow_dispatch", "workflow_run")
             or _str(run, "conclusion") != "success"
             or not _same_repo(_str(run, "head_repository", "full_name"), gh.repo)
-            or (not is_named and _str(run, "head_sha") != commit)
+            or _str(run, "head_sha") != commit
         ):
             notes.append(f"開発版の run {run_id} は出どころが合わない")
             continue

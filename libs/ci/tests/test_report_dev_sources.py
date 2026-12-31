@@ -70,7 +70,6 @@ class FakeGitHub:
 
     def __init__(self) -> None:
         self.dev_runs: dict[str, list[dict[str, object]]] = {}
-        self.after_main_runs: list[dict[str, object]] = []
         self.queue_runs: dict[str, list[dict[str, object]]] = {}
         self.main_runs: dict[str, list[dict[str, object]]] = {}
         self.runs: dict[int, dict[str, object]] = {}
@@ -87,8 +86,6 @@ class FakeGitHub:
         rest = path.removeprefix(prefix)
         if rest == "actions/workflows/test-report.yml/runs":
             assert params["status"] == "success"
-            if params.get("event") == "workflow_run":
-                return {"workflow_runs": self.after_main_runs}
             return {"workflow_runs": self.dev_runs.get(params["head_sha"], [])}
         if rest == "actions/runs":
             assert params["event"] in ("merge_group", "push") and "status" not in params
@@ -123,15 +120,10 @@ class FakeGitHub:
         self.artifacts.setdefault(run_id, {}).update(dict.fromkeys(names, expired))
 
     def add_prev(
-        self, run_id: int, sha: str, lanes: dict[str, tuple[str, int]], *, tip: str | None = None
+        self, run_id: int, sha: str, lanes: dict[str, tuple[str, int]], *, event: str = "push"
     ) -> None:
-        """lane-latest と index を持つ、前の開発版の run を置く。tip は、main の実行の完了で起動した run の head。"""
-        if tip is None:
-            self.dev_runs.setdefault(sha, []).append(_dev_run(run_id, sha))
-        else:
-            title = f"test-report dev {sha}"
-            run = _dev_run(run_id, tip, event="workflow_run", display_title=title)
-            self.after_main_runs.append(run)
+        """lane-latest と index を持つ、前の開発版の run を置く。"""
+        self.dev_runs.setdefault(sha, []).append(_dev_run(run_id, sha, event=event))
         self.add_artifacts(run_id, "lane-latest", "lane-latest-index")
         index = {
             "commit": sha,
@@ -779,16 +771,16 @@ def test_resolve_skips_main_runs_off_the_checks(
         assert out["sources"]["latest"] == [_carried(lane, 90) for lane in _ALL]
 
 
-@allure.title("main の実行の完了で起動した開発版の run は、表示名のコミットのレポートとして使う")
-def test_resolve_finds_previous_runs_by_the_commit_in_the_title(tmp_path: Path) -> None:
-    """main が進んだ後に起動した開発版の run のテストです。run の `head_sha` が対象のコミットと違っても、`display_title` のコミットの結果として引き継ぐことを確認します。"""
-    with given_step("head_sha が新しいコミットで、表示名が前のコミットの run がある"):
+@allure.title("main の実行の完了で起動した開発版の run の結果も、前の開発版の結果として引き継ぐ")
+def test_resolve_carries_results_of_runs_started_by_the_main_run(tmp_path: Path) -> None:
+    """`workflow_run` の event で起動した開発版の run のテストです。前のコミットの run があるときに、すべてのテストスイートの結果を引き継ぐことを確認します。"""
+    with given_step("前のコミットに、main の実行の完了で起動した開発版の run がある"):
         fake = FakeGitHub()
         fake.add_queue(100, C0, [])
-        fake.add_prev(90, C1, dict.fromkeys(_ALL, (C4, 1)), tip=C0)
+        fake.add_prev(90, C1, dict.fromkeys(_ALL, (C4, 1)), event="workflow_run")
     with when_step("材料を決める"):
         out, logs, _ = _resolve(fake, tmp_path, [C0, C1])
-    with then_step("前のコミットの結果として、すべてのテストスイートを引き継ぐ"):
+    with then_step("すべてのテストスイートの結果を、前の開発版の run から引き継ぐ"):
         assert out["sources"]["latest"] == [_carried(lane, 90) for lane in _ALL]
         assert logs[-1] == f"{C1[:7]}: 前の開発版の run 90 から持ち越す: 3 本"
 

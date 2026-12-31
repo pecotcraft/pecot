@@ -52,7 +52,7 @@ describe('selectTestFiles', () => {
   it('範囲を指定しないと、渡した設定をそのまま返す', async () => {
     await explains('実行するテストのファイルの選択のテストです。範囲を指定しない場合に、`include` と `exclude` を変更せずに返すことを確認します。')
     const directory = givenStepSync('システム統合テストのファイルを含む project がある', () => projectDirectory())
-    const selected = whenStepSync('範囲を指定せずに選択する', () => selectTestFiles(FILES, directory, directory, testLevelRange('')))
+    const selected = whenStepSync('範囲を指定せずに選択する', () => selectTestFiles(FILES, directory, directory, ''))
     thenStepSync('渡した設定のままになっている', () => {
       expect(selected).toEqual(FILES)
     })
@@ -97,13 +97,13 @@ describe('selectTestFiles', () => {
 
 describe('coverageThresholds', () => {
   it.for([
-    { name: '範囲を指定しない', range: undefined, expected: { thresholds: { lines: 90 } } },
-    { name: 'システム統合テスト以外の範囲を指定する', range: 'exclude-system-integration' as const, expected: { thresholds: { lines: 90 } } },
-    { name: 'システム統合テストだけの範囲を指定する', range: 'only-system-integration' as const, expected: {} },
+    { name: '範囲を指定しない', range: '', expected: { thresholds: { lines: 90 } } },
+    { name: 'システム統合テスト以外の範囲を指定する', range: 'exclude-system-integration', expected: { thresholds: { lines: 90 } } },
+    { name: 'システム統合テストだけの範囲を指定する', range: 'only-system-integration', expected: {} },
   ])('$name と、範囲に合わせてカバレッジの閾値を設定する', async ({ name, range, expected }) => {
     await explains(`カバレッジの閾値のテストです。条件が「${name}」の場合に、閾値の設定が期待どおりになることを確認します。`)
     const thresholds = givenStepSync('行の閾値を 90 にする', () => ({ lines: 90 }))
-    const result = whenStepSync('設定に書く閾値を求める', () => coverageThresholds(thresholds, range ?? testLevelRange('')))
+    const result = whenStepSync('設定に書く閾値を求める', () => coverageThresholds(thresholds, range))
     thenStepSync('システム統合テストだけのときは、閾値を設定しない', () => {
       expect(result).toEqual(expected)
     })

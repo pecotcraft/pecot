@@ -28,8 +28,6 @@ def dev_lanes() -> list[str]:
     }
 
     def api(path: str, params: Mapping[str, str]) -> object:
-        if params.get("event") == "workflow_run":
-            return {"workflow_runs": []}
         if path.endswith("/test-report.yml/runs"):
             run = {
                 "id": 1,
