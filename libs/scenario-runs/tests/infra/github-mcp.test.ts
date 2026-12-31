@@ -118,6 +118,16 @@ describe('sandboxToolCaller', () => {
     })
   })
 
+  it('要求の完了を確認できると、呼び直さずに、確認した結果を返す', async () => {
+    await explains('公式の MCP のクライアントを包む関数のテストです。PR の作成の後に 502 が返り、作成の完了を確認できた場合に、同じツールを呼び直さないことを確認します。')
+    const fake = givenStepSync('create_pull_request に 502 を返すクライアントがある', () => fakeClient(new Map([['create_pull_request', { isError: true, text: 'failed to create pull request: POST https://api.github.com/repos/pecotcraft/pecot-sandbox/pulls: 502  []' }]])))
+    const value = await whenStep('完了を確認する関数を指定して、create_pull_request を呼ぶ', () => sandboxToolCaller(fake.client, async () => Promise.resolve()).call('create_pull_request', { owner: 'pecotcraft', repo: 'pecot-sandbox', head: 'cuj/1' }, () => ({ value: { number: 12 } })))
+    thenStepSync('1 回だけ呼び、確認した結果を返す', () => {
+      expect(value).toEqual({ number: 12 })
+      expect(fake.calls).toHaveLength(1)
+    })
+  })
+
   it('ツールの結果が GitHub の 5xx なら、待ってから呼び直し、次の結果を返す', async () => {
     await explains('公式の MCP のクライアントを包む関数のテストです。github-mcp-server が GitHub の 502 を isError で返した場合に、待ってから同じツールを呼び直し、次の結果を返すことを確認します。')
     const calls: string[] = []
