@@ -157,16 +157,13 @@ describe('tools/list', () => {
     })
   })
 
-  // 自分の directory を必須の入力にするツール
-  const REQUIRED_DIRECTORY: ReadonlySet<string> = new Set(['session_show'])
-
-  it.for(TOOLS.map(command => ({ name: command.name, required: REQUIRED_DIRECTORY.has(command.name) })))('$name の入力は、対象の Git リポを指す文字列の directory を持つ', async ({ name, required }) => {
-    await explains(`\`${name}\` の入力のテストです。\`tools/list\` が返す入力に文字列の \`directory\` があり、自分の \`directory\` を必須にする \`session_show\` のほかは省略できることを確認します。`)
+  it.for(TOOLS.map(command => ({ name: command.name })))('$name の入力は、対象の Git リポを指す文字列の directory を持つ', async ({ name }) => {
+    await explains(`\`${name}\` の入力のテストです。\`tools/list\` が返す入力に文字列の \`directory\` があり、省略できることを確認します。`)
     const available = givenStepSync('取得済みの tools/list の結果がある', () => listed)
     const tool = whenStepSync('ツールの項目を取り出す', () => toolOf(available, name))
-    thenStepSync('directory が文字列で、必須かどうかが期待と一致する', () => {
+    thenStepSync('directory が文字列で、省略できる', () => {
       expect(tool.inputSchema.properties?.['directory']).toMatchObject({ type: 'string' })
-      expect((tool.inputSchema.required ?? []).includes('directory')).toBe(required)
+      expect((tool.inputSchema.required ?? []).includes('directory')).toBe(false)
     })
   })
 
@@ -310,20 +307,20 @@ describe('入力の検証の誤り', () => {
   })
 
   it('必須の入力を指定しないと、コマンドを呼ばずに isError で返す', async () => {
-    await explains('必須の入力 `directory` を指定せずに `session_show` を呼び出した場合のテストです。コマンドを呼ばずに、`directory` を示した `invalid-input` のエラーを返すことを確認します。')
+    await explains('必須の入力 `pr_ref` を指定せずに `pr_wait` を呼び出した場合のテストです。コマンドを呼ばずに、`pr_ref` を示した `invalid-input` のエラーを返すことを確認します。')
     const client = await givenStep('MCP サーバが起動している', async () => await connectClient())
-    const result = await whenStep('不正な入力でツールを呼び出す', async () => await client.callTool({ name: 'session_show', arguments: {} }))
+    const result = await whenStep('不正な入力でツールを呼び出す', async () => await client.callTool({ name: 'pr_wait', arguments: {} }))
     thenStepSync('入力の誤りが isError で返る', () => {
       expect(result.isError).toBe(true)
       expect(structuredOf(result)).toMatchObject({ kind: 'invalid-input' })
-      expect(outcomeOf(result).detail).toContain('directory')
+      expect(outcomeOf(result).detail).toContain('pr_ref')
     })
   })
 
   it('repo の形が owner/repo でないと、コマンドを呼ばずに isError で返す', async () => {
     await explains('`repo` に `owner/repo` の形式でない値を指定して `session_show` を呼び出した場合のテストです。コマンドを呼ばずに、`repo` を示した `invalid-input` のエラーを返すことを確認します。')
     const client = await givenStep('MCP サーバが起動している', async () => await connectClient())
-    const result = await whenStep('不正な入力でツールを呼び出す', async () => await client.callTool({ name: 'session_show', arguments: { directory: '.', repo: 'not-a-repo' } }))
+    const result = await whenStep('不正な入力でツールを呼び出す', async () => await client.callTool({ name: 'session_show', arguments: { repo: 'not-a-repo' } }))
     thenStepSync('入力の誤りが isError で返る', () => {
       expect(result.isError).toBe(true)
       expect(structuredOf(result)).toMatchObject({ kind: 'invalid-input' })

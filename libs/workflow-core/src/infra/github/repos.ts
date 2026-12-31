@@ -6,6 +6,7 @@ import { GitHubClientBase } from './client.js'
 import { GitHubAPIError, GitHubNotFoundError, GitHubRateLimitError } from './errors.js'
 import { asArray, isTruthy, requireNumber, requireString } from './payload.js'
 import { MUTATION_CREATE_LINKED_BRANCH, QUERY_GET_BRANCH_REF_BY_NODE, QUERY_GET_REPOSITORY_ID } from './queries.js'
+import { rateLimitResetOf } from './rate-limit.js'
 import { encodePath, encodePathSegment, repositoryPath } from './rest-path.js'
 
 export interface WorkflowRunConclusion {
@@ -106,6 +107,17 @@ export class ReposApi extends GitHubClientBase {
     return items.map(item => jsonField(item, 'name')).filter(name => typeof name === 'string')
   }
 
+  // レート制限が無効の GHES は 404 を返すので、エラーは undefined にする
+  private async readRateLimit(): Promise<JsonValue | undefined> {
+    try {
+      return await this.restJson('GET', '/rate_limit')
+    }
+    catch (error: unknown) {
+      if (error instanceof GitHubAPIError) return undefined
+      throw error
+    }
+  }
+
   // GitHub は同じ名前のブランチがあっても errors を返さず linkedBranch を null にするので、作り先のリポを読んで理由を書く
   private async linkedBranchFailure(id: string, name: string): Promise<string> {
     let repository: string | undefined
@@ -149,20 +161,20 @@ export class ReposApi extends GitHubClientBase {
   GraphQL の点数の上限・使用量・残り・窓の切り替わり（REST の /rate_limit。点数を使わない）。読めない・形が違うときは undefined
   */
   async getGraphqlRateLimit(): Promise<GraphqlRateLimit | undefined> {
-    let body: JsonValue
-    try {
-      body = await this.restJson('GET', '/rate_limit')
-    }
-    catch (error: unknown) {
-      if (error instanceof GitHubAPIError) return undefined
-      throw error
-    }
-    const graphql = jsonField(jsonField(body, 'resources'), 'graphql')
+    const graphql = jsonField(jsonField(await this.readRateLimit(), 'resources'), 'graphql')
     const limit = jsonField(graphql, 'limit')
     const used = jsonField(graphql, 'used')
     const remaining = jsonField(graphql, 'remaining')
     const reset = jsonField(graphql, 'reset')
     return typeof limit === 'number' && typeof used === 'number' && typeof remaining === 'number' && typeof reset === 'number' ? { limit, used, remaining, reset } : undefined
+  }
+
+  /**
+  REST API か GraphQL API の残りが 0 なら、レート制限が解除される時刻（UNIX ミリ秒）。残りがあるか、読めなければ undefined
+  */
+  async getRateLimitReset(): Promise<number | undefined> {
+    const body = await this.readRateLimit()
+    return body === undefined ? undefined : rateLimitResetOf(body)
   }
 
   /**

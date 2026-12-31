@@ -2,7 +2,7 @@
 /* eslint-disable @typescript-eslint/no-empty-function, unicorn/no-null -- playwright の操作の形に合わせる */
 // playwright のテストダブル。draw.io の図には決まった画像を返し、スライドのページは jsdom の DOM で作成する。
 // jsdom は ES モジュールを実行しないので、build したページの代わりに、slides.md から同じ構造の DOM を作成する
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import path from 'node:path'
 import process from 'node:process'
@@ -56,6 +56,13 @@ function complement(window) {
   window.Element.prototype.scrollIntoView = () => {}
   window.requestAnimationFrame = callback => setTimeout(callback, 0)
   window.CSS = { escape: text => text }
+  window.fetch = async (url) => {
+    const { pathname } = new URL(url, window.document.baseURI)
+    const content = readFileSync(path.join(PROJECT, 'public', pathname))
+    const type = pathname.endsWith('.svg') ? 'image/svg+xml' : 'image/png'
+    return { blob: async () => new window.Blob([content], { type }) }
+  }
+  window.HTMLImageElement.prototype.decode = async () => {}
 }
 
 class Handle {

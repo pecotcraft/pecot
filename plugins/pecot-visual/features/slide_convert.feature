@@ -313,3 +313,31 @@ Feature: slide_convert
       When エージェントが、スライドを PPTX に変換する
       Then PPTX が作成される
       And dist のファイルは変更されない
+
+  @req-slide_convert-013
+  Rule: slide_convert は、スライドに表示される Slidev のプロジェクトの画像を、PPTX に画像として含める
+
+    @system-integration
+    Scenario: draw.io の図の SVG を本文に配置すると、PPTX の図に、「受注の登録」の文字を表示する
+      Given スライドの本文に、draw.io の図の SVG がある
+      And 図に、「受注の登録」の文字がある
+      When エージェントが、スライドを PPTX に変換する
+      Then PPTX が作成される
+      And PPTX のスライドの図に、「受注の登録」の文字が表示される
+
+    @system-integration
+    Scenario: draw.io の図の SVG を、画像を全面に表示するレイアウトで表示すると、PPTX の図に、「受注の登録」の文字を表示する
+      Given 画像を全面に表示するレイアウトのスライドに、draw.io の図の SVG が指定されている
+      And 図に、「受注の登録」の文字がある
+      When エージェントが、スライドを PPTX に変換する
+      Then PPTX が作成される
+      And PPTX のスライドの図に、「受注の登録」の文字が表示される
+
+    @system
+    Scenario: 3 枚のうち 2 枚目だけに draw.io の図の SVG を配置すると、PPTX の 2 枚目だけに、画像を含める
+      Given Slidev のプロジェクトに、3 枚のスライドがある
+      And 2 枚目のスライドだけに、draw.io の図の SVG がある
+      And 図に、「受注の登録」の文字がある
+      When エージェントが、スライドを PPTX に変換する
+      Then PPTX のスライドが 3 枚になる
+      And PPTX の 2 枚目だけに、図の画像が含まれる
