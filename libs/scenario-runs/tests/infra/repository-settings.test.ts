@@ -192,7 +192,7 @@ describe('readRepositorySettings', () => {
     })
     const settings = whenStepSync('設定を読み取る', () => read(github))
     thenStepSync('ワークフローのファイルだけを返す', () => {
-      const names = [...settings.keys()]
+      const names = [...settings].map(([name]) => name)
       expect(names.filter(name => name.startsWith('.'))).toEqual(['.github/workflows/pecot-review.yml'])
     })
   })
