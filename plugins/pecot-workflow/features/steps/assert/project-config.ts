@@ -360,7 +360,7 @@ Then('不足するフィールドとして、`pecot-status` が返される', fu
 })
 
 Then('`project_check` で、ボードに不足する列を確認するように案内される', function (this: World) {
-  assert.match(failedWith(this, 'not-initialized'), /project_check with method: "fields", owner: "acme", project: 1 /u)
+  assert.match(failedWith(this, 'not-initialized'), /project_check with owner: "acme", project: 1 /u)
 })
 
 Then('ボードを、公式の MCP のツール `projects_get` で読み取るように案内される', function (this: World) {

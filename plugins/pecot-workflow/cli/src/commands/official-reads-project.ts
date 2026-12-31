@@ -1,5 +1,4 @@
-// 公式の GitHub MCP の、ボードの一覧・欄・ボード 1 つを読む結果の形。
-// 型付きの出力（{ method, projects: { projects, pageInfo } }）と、content の text の形（{ projects, pageInfo }）を受ける。
+// 公式の GitHub MCP の、ボード 1 つと、欄の一覧の続きのページの有無を読む結果の形。型付きの出力と、content の text の形を受ける。
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- zod が推論する結果の型は readonly にできない */
 import { z } from 'zod'
 
@@ -16,31 +15,6 @@ const PROJECT = z.looseObject({
 })
 
 export type ReadProject = z.infer<typeof PROJECT>
-
-const PROJECT_PAGE = z.looseObject({ projects: z.array(PROJECT).nullable().optional(), pageInfo: PAGE_INFO.optional() })
-
-/**
-projects_list（method: list_projects）の content の text の JSON
-*/
-const FLAT_PROJECTS = z.looseObject({ projects: z.array(PROJECT).nullable(), pageInfo: PAGE_INFO.optional() })
-
-/**
-projects_list（method: list_projects）の structuredContent か、content の text の JSON
-*/
-export const LIST_PROJECTS = z.union([z.looseObject({ projects: PROJECT_PAGE }), FLAT_PROJECTS])
-
-export type ListProjects = z.infer<typeof LIST_PROJECTS>
-
-/**
-list_projects の 1 ページの、ボードと続きのページの有無
-*/
-export function projectsPageOf(read: ListProjects): { readonly projects: readonly ReadProject[], readonly hasNextPage: boolean } {
-  if (Array.isArray(read.projects) || read.projects === null) {
-    const flat = FLAT_PROJECTS.parse(read)
-    return { projects: flat.projects ?? [], hasNextPage: flat.pageInfo?.hasNextPage === true }
-  }
-  return { projects: read.projects.projects ?? [], hasNextPage: read.projects.pageInfo?.hasNextPage === true }
-}
 
 /**
 projects_get（method: get_project）の structuredContent
