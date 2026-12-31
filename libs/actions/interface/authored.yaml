@@ -40,7 +40,7 @@ entries:
     stdin: none
     output:
       format: none
-    diagnostics: '実行のログに、移動ごとの結果の行（`moved`）と、Status の書き込みごとの結果の行（`set`）と、削除した Archived の項目の結果の行（`deleted`）を出します。`warning` の行を出すのは、次のときです。ブランチか PR のある Issue が blocked のとき。判定を読めない Issue があるとき。書き込みに失敗したとき。Archived の項目を削除できなかったとき（項目ごとに、Issue か PR の番号とエラーの内容を出します）。ボードが定義していない値があるとき。GitHub Enterprise Server が Issue の依存関係に対応していないとき。進行の欄が旧い名前のときか、`pecot-priority`・`pecot-size` が残っているとき。`count` の行には、使った GraphQL の点数と残りを出します。rate limit を読んだ後にエラーで止まったときも出します。最後に、書き込みに失敗した Issue の数を `error` の行で出します。削除できなかった Archived の項目の数も、別の `error` の行で出します。ブランチか PR のある Issue と、Backlog・Pending・Archived の列の Issue は動かしません。'
+    diagnostics: '実行のログに、移動ごとの結果の行（`moved`）と、Status の書き込みごとの結果の行（`set`）と、削除した Archived の項目の結果の行（`deleted`）を出します。`warning` の行を出すのは、次のときです。ブランチか PR のある Issue が blocked のとき。判定を読めない Issue があるとき。書き込みに失敗したとき。Archived の項目を削除できなかったとき（項目ごとに、Issue か PR の番号とエラーの内容を出します）。ボードが定義していない値があるとき。GitHub Enterprise Server が Issue の依存関係に対応していないとき。進行の欄が旧い名前のときか、`pecot-priority`・`pecot-size` が残っているとき。`count` の行には、使った GraphQL の点数と残りを出します。rate limit を読んだ後にエラーで止まったときも出します。ただし、GitHub API のレート制限が原因で終了したときは、`count` の行を出しません。原因と、再実行できる時刻を `error` の行で出します。最後に、書き込みに失敗した Issue の数を `error` の行で出します。削除できなかった Archived の項目の数も、別の `error` の行で出します。ブランチか PR のある Issue と、Backlog・Pending・Archived の列の Issue は動かしません。'
     environment:
       - name: GITHUB_SERVER_URL
         effect: '`token` を渡す先の GitHub のホストです。無いか空なら `github.com` にします。'
@@ -58,14 +58,14 @@ entries:
       - kind: github-not-found
         when: 'GitHub に対象が見つかりません。step は失敗になります。'
       - kind: github-rate-limit
-        when: 'GitHub API のレート制限に当たりました。step は失敗になります。'
+        when: 'GitHub API がレート制限のエラーを返したか、GraphQL API の残りの点数が 0 でした。残りの要求を送信せずに、step を失敗にします。'
       - kind: github-api
         when: 'GitHub API がほかのエラーを返しました。step は失敗になります。'
       - kind: project-root-not-found
         when: 'プロジェクトのルートを決められません。step は失敗になります。'
       - kind: other
         when: 'ほかの名前に当たらない失敗です。step は失敗になります。'
-    on_error: 'GitHub の一時的なエラーか接続の失敗で要求が失敗すると、同じ要求を最大 3 回再送します。既に書いた移動と、既に削除した Archived の項目は、そのまま残ります。書き込みの失敗は `warning` の行に出し、ほかの Issue の同期を続けてから、step を失敗にします。Archived の項目を削除できないときも `warning` の行に出して続け、step を失敗にします。削除の対象の項目が既にボードに無いときは、失敗にしません。判定を読めない Issue があるときと、Issue の依存関係に対応していない GitHub Enterprise Server のときは、step は成功です。'
+    on_error: 'GitHub の一時的なエラーか接続の失敗で要求が失敗すると、同じ要求を最大 3 回再送します。既に書いた移動と、既に削除した Archived の項目は、そのまま残ります。書き込みの失敗は `warning` の行に出し、ほかの Issue の同期を続けてから、step を失敗にします。Archived の項目を削除できないときも `warning` の行に出して続け、step を失敗にします。削除の対象の項目が既にボードに無いときは、失敗にしません。判定を読めない Issue があるときと、Issue の依存関係に対応していない GitHub Enterprise Server のときは、step は成功です。ただし、GitHub API がレート制限のエラーを返したときは、再送と残りの同期を行わずに、step を失敗にします。最初に読んだ GraphQL の残りの点数が 0 のときは、ボードを読まずに、step を失敗にします。'
     effects:
       - target: github
         kind: read
@@ -105,7 +105,7 @@ entries:
     output:
       format: text
       description: 'outputs はありません。判定の変わった Issue があるときだけ、実行のログに `Readiness changed:` の行と、Issue ごとの `- <Issue> <前の判定> -> <後の判定>` の行を出します。'
-    diagnostics: '実行のログに、閉じる Issue の `count` の行を出し、続けて手順ごとに結果の行を 1 つ出します。結果の行は、`closed`・`skipped`・`unchanged`・`moved`・`set` です。`dry-run` が `true` のときは、結果の行の代わりに `dry-run: would` の行を出します。失敗した手順には、`warning` の行を出します。子ブランチがあるときと、待っている Issue の判定を確かめられないときも、`warning` の行を出します。`unchanged` は、すでに閉じていた Issue の行です。`skipped` は、閉じない Epic と、sub-issue を持つ Issue の行です。'
+    diagnostics: '実行のログに、閉じる Issue の `count` の行を出し、続けて手順ごとに結果の行を 1 つ出します。結果の行は、`closed`・`skipped`・`unchanged`・`moved`・`set` です。`dry-run` が `true` のときは、結果の行の代わりに `dry-run: would` の行を出します。失敗した手順には、`warning` の行を出します。子ブランチがあるときと、待っている Issue の判定を確かめられないときも、`warning` の行を出します。`unchanged` は、すでに閉じていた Issue の行です。`skipped` は、閉じない Epic と、sub-issue を持つ Issue の行です。GitHub API のレート制限が原因で終了したときは、原因と、再実行できる時刻を `error` の行で出します。'
     environment:
       - name: GITHUB_REPOSITORY
         effect: '`pr` が番号だけのとき、補うリポジトリです。'
@@ -127,14 +127,14 @@ entries:
       - kind: github-not-found
         when: 'PR がないか、GitHub に対象が見つかりません。step は失敗になります。'
       - kind: github-rate-limit
-        when: 'GitHub API のレート制限に当たりました。step は失敗になります。'
+        when: 'GitHub API がレート制限のエラーを返しました。残りの要求を送信せずに、step を失敗にします。'
       - kind: github-api
         when: 'GitHub API がほかのエラーを返しました。step は失敗になります。'
       - kind: project-root-not-found
         when: 'プロジェクトのルートを決められません。step は失敗になります。'
       - kind: other
         when: 'ほかの名前に当たらない失敗です。step は失敗になります。'
-    on_error: 'マージされていない PR はそのまま残し、何も変えません。Issue を閉じられなかったときは `warning` の行を出し、ほかの Issue と後の手順を続けます。巻き戻しはしません。待っている Issue の列を書けなかったときも、`warning` の行を出して続けます。`warning` の行を出して飛ばした手順があっても、step は成功です。'
+    on_error: 'マージされていない PR はそのまま残し、何も変えません。Issue を閉じられなかったときは `warning` の行を出し、ほかの Issue と後の手順を続けます。巻き戻しはしません。待っている Issue の列を書けなかったときも、`warning` の行を出して続けます。`warning` の行を出して飛ばした手順があっても、step は成功です。ただし、GitHub API がレート制限のエラーを返したときは、ほかの Issue と後の手順を続けずに、step を失敗にします。既に閉じた Issue は、そのまま残ります。'
     effects:
       - target: github
         kind: read

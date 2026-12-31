@@ -248,6 +248,16 @@ describe('board sync', () => {
     })
   })
 
+  it('レート制限が無効の GitHub Enterprise Server でも、同期を続ける', async () => {
+    await explains('`board-sync` の action のテストです。レート制限が無効の GitHub Enterprise Server が `GET /rate_limit` に 404 を返す場合に、レート制限のエラーと判定せず、同期を続けることを確認します。')
+    const disabled: ResponseRule = { match: { method: 'GET', path: '/rate_limit' }, respond: { status: 404, body: { message: 'Rate limiting is not enabled.' } }, times: 2 }
+    const result = await sync([disabled, board(item('PVTI_4', 4, 'Blocked')), prerequisitesRule({ number: 4 }), write('PVTI_4', 'o3')])
+    await thenStep('終了コード 0 で、点数の行を省いた moved の行を標準エラーに出す', () => {
+      expect(result.code).toBe(0)
+      expect(result.stderr).toBe('moved: #4 Blocked -> Ready (startable)\n')
+    })
+  })
+
   it('ボードの取得で GitHub API がエラーを返すと、点数の行を出し、終了コード 1 で終わる', async () => {
     await explains('`board-sync` の action のテストです。ボードの取得で GitHub API がエラーを返した場合に、点数の行とエラーを出力し、step を失敗にすることを確認します。')
     const result = await sync([rateLimit(100), { match: { operation: 'ListProjectItems' }, respond: FORBIDDEN, times: 1 }, rateLimit(101)])

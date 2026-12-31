@@ -44,6 +44,8 @@ export class GithubState {
   // 前提の件数として応答に記載する値。省略すると、応答に含めた件数
   blockedByTotal: number | undefined
   graphqlErrorMessage: string | undefined
+  // GraphQL のすべての要求に返す応答。省略すると、issues と blockedBy から作成した応答
+  graphql: RestReply | undefined
   rest: RestResponder = () => ({ status: 404, body: { message: 'Not Found' } })
   token = 'test_token'
   api: HttpDouble | undefined
@@ -128,6 +130,7 @@ function pullRequestsByHead(state: GithubState, head: string): unknown {
 }
 
 function graphqlReply(state: GithubState, request: GraphqlRequest): RestReply {
+  if (state.graphql !== undefined) return state.graphql
   if (state.graphqlErrorMessage !== undefined) return { status: 200, body: { errors: [{ message: state.graphqlErrorMessage }] } }
   // 製品のクエリには操作の名前が無いので、変数で見分ける
   const { headRefName, number } = request.variables

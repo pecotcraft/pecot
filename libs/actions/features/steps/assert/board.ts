@@ -6,10 +6,16 @@ import { parse } from 'yaml'
 import { z } from 'zod'
 
 import { addCard, boardOf, boardRunOf, boardScenarioOf, cardOf, factsOf } from '../../support/board.js'
-import type { Board, BoardChange, BoardScenario, Card, Failure } from '../../support/board.js'
+import type { Board, BoardChange, BoardScenario, Card } from '../../support/board.js'
+import { createErrorReply, errorReplyOf, failureOf } from '../../support/github-errors.js'
+import type { Failure } from '../../support/github-errors.js'
 import { issueNumbersIn } from '../../support/issue-numbers.js'
+import { stepLogOf } from '../../support/step-log.js'
 
 const ARCHIVED_KEPT = 20
+const SECOND = 1000
+// 要求への応答から action の受信までの時間と、秒未満の切り上げの差
+const TIME_TOLERANCE_MILLISECONDS = 5 * SECOND
 const WITH = z.record(z.string(), z.coerce.string())
 
 type Apply = (scenario: BoardScenario, groups: readonly string[]) => void
@@ -122,7 +128,10 @@ const PLACEMENTS: readonly (readonly [RegExp, Place])[] = [
     const numbers = issueNumbersIn(groups.at(0))
     for (const number of numbers) addCard(scenario, board, column, number).blockedBy.push(9)
   }],
-  [/^(?:前提の無い )?Issue #(\d+) がある$/u, (scenario, board, column, groups) => {
+  [/^Issue #(\d+) と #(\d+) がある$/u, (scenario, board, column, groups) => {
+    for (const index of [0, 1]) addCard(scenario, board, column, numberAt(groups, index))
+  }],
+  [/^(?:前提の無い |前提・ブランチ・PR の無い )?Issue #(\d+) がある$/u, (scenario, board, column, groups) => {
     addCard(scenario, board, column, numberAt(groups, 0))
   }],
   [/^Issue #(\d+) と #(\d+) があり、#\1 は #\2 を前提とし、#\2 は #\1 を前提としている$/u, (scenario, board, column, groups) => {
@@ -145,7 +154,7 @@ Given(/^(?:`(\w+)` の|その設定の)?ボードの (\w+) の列に[、 ](.+)$/
   }]), scenario, text)
 })
 
-Given(/^(#\d+(?:(?: と |・)#\d+)* (?:に.+|の前提.+|の Status は .+|は(?! \w+ の列に).+))$/u, function (this: World, text: string) {
+Given(/^(#\d+(?:(?: と |・)#\d+)* (?:に.+|の前提.+|の Status は .+|は(?! \w+ の列に|開いたまま残る$).+))$/u, function (this: World, text: string) {
   applyFirst(ISSUE_FACTS, boardScenarioOf(this), text)
 })
 
@@ -169,20 +178,9 @@ Given('プロジェクトの設定に、`acme\\/{word}` の `develop_branch` が
   }
 })
 
-const FAILURES = new Map<string, Failure>([
-  ['Resource not accessible by integration', 'forbidden'],
-  ['Something went wrong while executing your query', 'something-went-wrong'],
-])
-
-function failureOf(message: string): Failure {
-  const found = FAILURES.get(message)
-  if (found === undefined) throw new Error(`応答が決まっていない GitHub のエラーです: ${message}`)
-  return found
-}
-
 function rejectCard(world: World, operation: string, number: number, failure: Failure, times?: number): void {
   const scenario = boardScenarioOf(world)
-  scenario.rejected.push({ operation, itemId: cardOf(scenario, number).id, failure, ...(times !== undefined && { times }) })
+  scenario.rejected.push({ operation, itemId: cardOf(scenario, number).id, reply: createErrorReply(world, failure), ...(times !== undefined && { times }) })
 }
 
 Given(/^GitHub が、#(\d+) のカードの変更の(?:すべての)?要求に、?「(.+)」のエラーを返す$/u, function (this: World, number: string, message: string) {
@@ -199,6 +197,23 @@ Given('GitHub が、#{int} のカードの変更の 1 回目の要求にだけ�
 
 Given(/^GitHub が、(?:`acme\/\w+` の )?#(\d+) のカードの削除の要求を「(.+)」のエラーで拒否する$/u, function (this: World, number: string, message: string) {
   rejectCard(this, 'DeleteProjectItem', Number(number), failureOf(message))
+})
+
+Given('GitHub が、#{int} の前提の読み取りの要求に、「{}」のエラーを返す', function (this: World, number: number, message: string) {
+  boardScenarioOf(this).rejected.push({ operation: 'GetIssuePrerequisites', number, reply: createErrorReply(this, failureOf(message)) })
+})
+
+Given('GitHub が、カードの削除の要求に、状態コード {int} と「{}」のエラーを返す', function (this: World, status: number, message: string) {
+  const failure = failureOf(`${String(status)} ${message}`)
+  boardScenarioOf(this).rejected.push({ operation: 'DeleteProjectItem', reply: createErrorReply(this, failure) })
+})
+
+Given('GitHub の GraphQL API のレート制限の残りが {int} になっている', function (this: World, remaining: number) {
+  boardScenarioOf(this).rateLimit.remaining = remaining
+})
+
+Given(/^GraphQL API のレート制限の解除の時刻が (\S+Z) になっている$/u, function (this: World, time: string) {
+  boardScenarioOf(this).rateLimit.reset = Date.parse(time) / SECOND
 })
 
 function archivedOldestFirst(board: Board): Card[] {
@@ -225,11 +240,11 @@ Given(/^\d+ 件のうち、(?:`acme\/(\w+)` の )?#(\d+) と (?:`acme\/(\w+)` �
 })
 
 Given('GitHub が、ボードのカードの一覧の要求に「{}」のエラーを返す', function (this: World, message: string) {
-  boardScenarioOf(this).rejected.push({ operation: 'ListProjectItems', failure: failureOf(message) })
+  boardScenarioOf(this).rejected.push({ operation: 'ListProjectItems', reply: createErrorReply(this, failureOf(message)) })
 })
 
 Given('GitHub が、ボードのカードの一覧の 1 回目の要求にだけ、502 を返す', function (this: World) {
-  boardScenarioOf(this).rejected.push({ operation: 'ListProjectItems', failure: 'bad-gateway', times: 1 })
+  boardScenarioOf(this).rejected.push({ operation: 'ListProjectItems', reply: createErrorReply(this, 'bad-gateway'), times: 1 })
 })
 
 Given('利用者のリポジトリに、プロジェクトの設定 `{word}` と `{word}` があり、アクティブな設定は `{word}` になっている', function (this: World, first: string, second: string, active: string) {
@@ -311,10 +326,12 @@ Then('`{word}` のボードの Issue が {word} の列に移動する', function
   for (const card of boardOf(scenario, name).cards) requireMoved(this, card, column)
 })
 
-Then(/^#(\d+) は (\w+) の列に残(る|り、Status も変更されない)$/u, function (this: World, number: string, column: string, rest: string) {
-  const card = cardOf(boardScenarioOf(this), Number(number))
-  requireStaying(this, card, column)
-  if (rest !== 'る') expectEqual(`#${number} の Status の変更の要求`, changesOf(this, 'status', card), [])
+Then(/^(#\d+(?: と #\d+)?) は (\w+) の列に残(る|り、Status も変更されない)$/u, function (this: World, issues: string, column: string, rest: string) {
+  for (const number of issueNumbersIn(issues)) {
+    const card = cardOf(boardScenarioOf(this), number)
+    requireStaying(this, card, column)
+    if (rest !== 'る') expectEqual(`#${String(number)} の Status の変更の要求`, changesOf(this, 'status', card), [])
+  }
 })
 
 Then('{int} つのカードは {word} の列に残る', function (this: World, count: number, column: string) {
@@ -343,7 +360,7 @@ Then('`{word}` のボードは変更されない', function (this: World, name: 
 })
 
 function logLines(world: World): string[] {
-  return boardRunOf(world).log.split('\n')
+  return stepLogOf(world).split('\n')
 }
 
 Then(/^ログに `(.+)` が出力される$/u, function (this: World, line: string) {
@@ -361,9 +378,18 @@ Then(/^ログに、`(.+)` から始まる行が出力される$/u, function (thi
   FOUND_LINES.set(this, found)
 })
 
-Then('その行に、「{}」が含まれる', function (this: World, text: string) {
+Then(/^その行に、(?:「(.+)」|`(.+)` )が含まれる$/u, function (this: World, quoted: string | null, code: string | null) {
+  const text = quoted ?? code ?? ''
   const line = FOUND_LINES.get(this)
   if (line?.includes(text) !== true) throw new Error(`board-sync の action のログの行に、「${text}」がありません: ${line ?? ''}`)
+})
+
+Then('その行の時刻が、エラーを受信した時刻の {int} 秒後になる', function (this: World, seconds: number) {
+  const time = /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z/u.exec(FOUND_LINES.get(this) ?? '')?.[0]
+  const { sentAt } = errorReplyOf(this)
+  if (time === undefined || sentAt === undefined) throw new Error(`行に時刻が無いか、GitHub がエラーを返していません: ${FOUND_LINES.get(this) ?? ''}`)
+  const difference = Date.parse(time) - sentAt - seconds * SECOND
+  if (difference < 0 || difference > TIME_TOLERANCE_MILLISECONDS) throw new Error(`行の時刻が、エラーを受信した時刻の ${String(seconds)} 秒後と ${String(difference)} ミリ秒違います: ${time}`)
 })
 
 Then(/^ログに、`(.+)` から始まる行は出力されない$/u, function (this: World, start: string) {

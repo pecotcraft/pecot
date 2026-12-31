@@ -6,13 +6,18 @@ import type { ResponseRule } from '../../../workflow-core/tests/_helpers/fake-gi
 import { graphqlRule } from '../../tests/_helpers/github-rules.js'
 import { factsOf } from './board.js'
 import type { BoardScenario, Card } from './board.js'
-import { FIELDS, mergedPullRequestRead, openIssueToClose, REPOSITORY } from './repository-responses.js'
+import type { ErrorReply } from './github-errors.js'
+import { FIELDS, mergedPullRequestRead, openIssueRead, openIssueToClose, rejectedClose, REPOSITORY } from './repository-responses.js'
 
 export interface PullRequestScenario {
   readonly number: number
   readonly head: string
   readonly base: string
   body: string
+  /**
+  GitHub が、閉じる要求にエラーを返す Issue
+  */
+  rejectedClose?: { readonly number: number, readonly reply: ErrorReply }
 }
 
 const SCENARIOS = new WeakMap<World, PullRequestScenario>()
@@ -20,6 +25,15 @@ const OPEN_ISSUES = new WeakMap<World, readonly number[]>()
 
 export function setPullRequest(world: World, pull: PullRequestScenario): void {
   SCENARIOS.set(world, pull)
+}
+
+/**
+Scenario でマージする PR
+*/
+export function mergingPullRequest(world: World): PullRequestScenario {
+  const found = SCENARIOS.get(world)
+  if (found === undefined) throw new Error('マージする PR を用意していません')
+  return found
 }
 
 export function pullRequestOf(world: World, number: number): PullRequestScenario {
@@ -53,6 +67,9 @@ export function mergePullRequest(world: World, number: number, board: BoardScena
   const open = OPEN_ISSUES.get(world) ?? []
   const missing = issues.filter(issue => !open.includes(issue))
   if (missing.length > 0) throw new Error(`状態を用意していない Issue を、PR が閉じます: ${missing.map(issue => `#${String(issue)}`).join('・')}`)
+  const { rejectedClose: rejected } = pull
+  // action は、エラーを受信した後に要求を送信しない。送信すると、想定に無い要求として失敗する
+  if (rejected !== undefined) return [mergedPullRequestRead(pull), ...issues.map(issue => openIssueRead(issue)), rejectedClose(rejected.number, rejected.reply)]
   const cards = board?.boards.flatMap(each => each.cards) ?? []
   const closing = issues.flatMap((issue) => {
     const waiting = cards.filter(card => card.blockedBy.includes(issue))

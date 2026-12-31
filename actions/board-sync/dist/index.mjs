@@ -7149,6 +7149,17 @@ class GitHubNotFoundError extends GitHubAPIError {
 */
 class GitHubRateLimitError extends GitHubAPIError {
 }
+function secondsText(epochMilliseconds) {
+    return new Date(Math.ceil(epochMilliseconds / 1000) * 1000).toISOString().replace('.000Z', 'Z');
+}
+/**
+レート制限で、残りの要求を送信せずに終了する。Issue ごとの失敗として捕捉されないように、GitHubAPIError の子クラスにしない
+*/
+class RateLimitStop extends PecotError {
+    constructor(retryAtEpochMilliseconds) {
+        super(`GitHub API rate limit reached; the remaining requests were not sent; re-run this job after ${secondsText(retryAtEpochMilliseconds)}`);
+    }
+}
 /**
 Issue の依存関係（blockedBy など）に対応しない GHES（3.19 より前）のエラー。スキーマの失敗を、ほかの GitHubAPIError と見分けるために使う
 */
@@ -9803,10 +9814,12 @@ gql の例外に当たる。分類には文ではなく、応答の状態コー�
 class GraphqlFailure extends BaseError {
     statusCode;
     errorType;
+    responseBody;
     constructor(message, detail = {}) {
         super(message, detail.cause === undefined ? undefined : { cause: detail.cause });
         this.statusCode = detail.statusCode;
         this.errorType = detail.errorType;
+        this.responseBody = detail.responseBody;
     }
 }
 // errors[0] が辞書で type が文字列なら、その type
@@ -9857,6 +9870,7 @@ const PERMANENT_STATUSES = new Set([400, 401, 403, 404, 410, 422, 451]);
 const TRANSIENT_GRAPHQL_MESSAGE = 'Something went wrong while executing your query';
 // GitHub の公式の文書の推奨値（Rate limits and query limits for the GraphQL API）
 const MUTATION_INTERVAL_MILLISECONDS = 1000;
+const DEFAULT_RATE_LIMIT_WAIT_MILLISECONDS = 60_000;
 function retryDelayMilliseconds(retryCount) {
     return (retryCount + 1) ** 2 * 1000;
 }
@@ -9871,16 +9885,42 @@ function firstGraphqlError(response) {
         return undefined;
     }
 }
-// レート制限は、GitHub の指定した時刻まで再送してはならないので、対象にしない
-function isTransientFailure(response, isGraphql) {
-    const { statusCode, text } = response;
+function hasNoRemainingRequests(response) {
+    return response.header('x-ratelimit-remaining') === '0';
+}
+// 404 は対象外にする。レート制限が無効の GHES は、GET /rate_limit に 404 と「Rate limiting is not enabled.」を返す
+function isRateLimitResponse(response, isGraphql) {
+    const { statusCode } = response;
+    if (statusCode === 404)
+        return false;
     const error = isGraphql ? firstGraphqlError(response) : undefined;
     const { type, message } = error ?? {};
-    if (isRateLimited({ statusCode, errorType: typeof type === 'string' ? type : undefined, text: response.isSuccess ? '' : text }))
+    const text = response.isSuccess ? message : response.text;
+    if (isRateLimited({ statusCode, errorType: typeof type === 'string' ? type : undefined, text: typeof text === 'string' ? text : '' }))
+        return true;
+    return (statusCode === 403 || error !== undefined) && hasNoRemainingRequests(response);
+}
+// レート制限は、GitHub の指定した時刻まで再送してはならないので、対象にしない
+function isTransientFailure(response, isGraphql) {
+    if (isRateLimitResponse(response, isGraphql))
         return false;
+    const { statusCode } = response;
     if (statusCode >= 400 && !PERMANENT_STATUSES.has(statusCode))
         return true;
+    const message = isGraphql ? firstGraphqlError(response)?.['message'] : undefined;
     return typeof message === 'string' && message.includes(TRANSIENT_GRAPHQL_MESSAGE);
+}
+function headerSeconds(response, name) {
+    const value = response.header(name) ?? '';
+    return /^\d+$/u.test(value) ? Number(value) * 1000 : undefined;
+}
+// 順序は GitHub の公式の文書に従う（Best practices for using the REST API の Handle rate limit errors appropriately）
+function retryAtOf(response, receivedAt) {
+    const retryAfter = headerSeconds(response, 'retry-after');
+    if (retryAfter !== undefined)
+        return receivedAt + retryAfter;
+    const reset = hasNoRemainingRequests(response) ? headerSeconds(response, 'x-ratelimit-reset') : undefined;
+    return reset ?? receivedAt + DEFAULT_RATE_LIMIT_WAIT_MILLISECONDS;
 }
 // gh auth token は手元の資格情報を読むだけで、ネットワークを使わない。
 // OS のキーチェーンの解錠待ちを見込んで 10 秒にする。それ以上かかるなら、無応答として認証エラーに倒す
@@ -9900,6 +9940,7 @@ class GitHubClientBase {
     bearer;
     retriesTransientFailures;
     pausesBetweenMutations;
+    stopsAtRateLimit;
     lastMutationAt;
     host;
     token;
@@ -9913,6 +9954,7 @@ class GitHubClientBase {
         this.bearer = options.bearer ?? false;
         this.retriesTransientFailures = options.retriesTransientFailures ?? false;
         this.pausesBetweenMutations = options.pausesBetweenMutations ?? false;
+        this.stopsAtRateLimit = options.stopsAtRateLimit ?? false;
         this.ghTimeoutMilliseconds = options.ghTimeoutMilliseconds ?? DEFAULT_GH_TIMEOUT_MILLISECONDS;
         this.signal = options.signal;
         // gh auth token は子プロセスを待つので、構築では読まず ensureToken に回す。空はまだ読んでいない印
@@ -10011,6 +10053,12 @@ or authenticate with the GitHub CLI:
         return true;
     }
     async send(method, url, headers, body, isMutation) {
+        const response = await this.sendAtInterval(method, url, headers, body, isMutation);
+        if (this.stopsAtRateLimit && isRateLimitResponse(response, url === this.graphqlUrl))
+            throw new RateLimitStop(retryAtOf(response, Date.now()));
+        return response;
+    }
+    async sendAtInterval(method, url, headers, body, isMutation) {
         if (!isMutation || !this.pausesBetweenMutations)
             return await this.sendWithRetries(method, url, headers, body);
         await this.waitForMutationInterval();
@@ -10074,6 +10122,12 @@ or authenticate with the GitHub CLI:
         if (this.signal?.aborted === true)
             throw cancelledBy(this.signal);
     }
+    // GraphQL の失敗に変換しない例外は、そのままスローする
+    throwIfStopped(error) {
+        this.throwIfCancelled();
+        if (error instanceof RateLimitStop)
+            throw error;
+    }
     async sendRest(method, url, options) {
         await this.ensureToken();
         const { json } = options;
@@ -10088,7 +10142,7 @@ or authenticate with the GitHub CLI:
             response = await this.send('POST', this.graphqlUrl, { ...this.requestHeaders(), 'Content-Type': 'application/json' }, JSON.stringify({ query, variables }), /^\s*mutation\b/u.test(query));
         }
         catch (error) {
-            this.throwIfCancelled();
+            this.throwIfStopped(error);
             throw new GraphqlFailure(error instanceof Error ? error.message : String(error), { cause: error });
         }
         const { statusCode } = response;
@@ -10100,7 +10154,7 @@ or authenticate with the GitHub CLI:
                     statusText: response.statusText,
                     url: response.url,
                     location: response.header('location'),
-                }), { statusCode });
+                }), { statusCode, responseBody: response.text });
             }
             throw new GraphqlFailure(`Server did not return a GraphQL result: ${reason}: ${response.text}`, { statusCode });
         };
@@ -10134,10 +10188,11 @@ or authenticate with the GitHub CLI:
         const detail = { cause: failure, errorType: failure.errorType };
         if (isUnauthorized(failure))
             return new GitHubAuthError(`GraphQL authentication error: ${message}`, detail);
-        if (isRateLimited({ statusCode: failure.statusCode, errorType: failure.errorType, text: message })) {
-            return new GitHubRateLimitError(`GraphQL rate limit error: ${message}`, detail);
-        }
-        return new GitHubAPIError(`GraphQL query error: ${message}`, detail);
+        // 本文を参照するのは 403 だけにする。secondary rate limit は、errors の無い 403 で返ることがある
+        const body = failure.statusCode === 403 ? failure.responseBody ?? '' : '';
+        return isRateLimited({ statusCode: failure.statusCode, errorType: failure.errorType, text: `${message}\n${body}` })
+            ? new GitHubRateLimitError(`GraphQL rate limit error: ${message}`, detail)
+            : new GitHubAPIError(`GraphQL query error: ${message}`, detail);
     }
     async runGraphql(query, variables, isTolerated) {
         // 認証の失敗と取り消しを、GraphQL の失敗に包まないよう try の外で待つ
@@ -10146,7 +10201,7 @@ or authenticate with the GitHub CLI:
             return await this.sendGraphql(query, variables, isTolerated);
         }
         catch (error) {
-            this.throwIfCancelled();
+            this.throwIfStopped(error);
             const failure = toGraphqlFailure(error);
             if (!isUnauthorized(failure))
                 throw this.classifyGraphqlFailure(failure);
@@ -10156,7 +10211,7 @@ or authenticate with the GitHub CLI:
                 return await this.sendGraphql(query, variables, isTolerated);
             }
             catch (retryError) {
-                this.throwIfCancelled();
+                this.throwIfStopped(retryError);
                 throw this.classifyGraphqlFailure(toGraphqlFailure(retryError));
             }
         }
@@ -11826,6 +11881,7 @@ const KIND_BY_CLASS = [
     [GitHubAuthError, 'github-auth'],
     [GitHubNotFoundError, 'github-not-found'],
     [GitHubRateLimitError, 'github-rate-limit'],
+    [RateLimitStop, 'github-rate-limit'],
     [GitHubAPIError, 'github-api'],
     [ConfigError, 'config-invalid'],
     [ProjectRootNotFoundError, 'project-root-not-found'],
@@ -12415,8 +12471,10 @@ function deleteFailureMessage(failures) {
 async function runBoardSync(input, io) {
     const out = createOutput(false, io);
     const config = requireBoardConfig(out, input.project, ['board', 'sync']);
-    const client = await makeClient(out, config, { retriesTransientFailures: true, pausesBetweenMutations: true });
+    const client = await makeClient(out, config, { retriesTransientFailures: true, pausesBetweenMutations: true, stopsAtRateLimit: true });
     const before = await client.getGraphqlRateLimit();
+    if (before?.remaining === 0)
+        throw new RateLimitStop(before.reset * 1000);
     let read;
     try {
         read = await readBoard(client, config, undefined);
