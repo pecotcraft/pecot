@@ -75,6 +75,14 @@ export interface MergedLower {
 }
 
 /**
+ブランチが remote から削除されているか。remote に届かなければ false
+*/
+export async function isDeletedFromRemote(cwd: string, remote: string, branch: string, signal: Readonly<AbortSignal> | undefined): Promise<boolean> {
+  const head = await remoteBranchHead(cwd, remote, branch, signal)
+  return head.isReachable && head.sha === undefined
+}
+
+/**
 マージ済みの親の PR のマージ先が remote から削除されていれば、remote にあるブランチまで PR のマージ先をたどる。remote に届かなければ、そこで止める
 */
 export async function followMergedLower(target: Readonly<MergedLowerTarget>): Promise<MergedLower> {
@@ -83,9 +91,7 @@ export async function followMergedLower(target: Readonly<MergedLowerTarget>): Pr
   const follow = async (bases: readonly string[], base: string): Promise<MergedLower> => {
     const reached = [...bases, base]
     const found: MergedLower = { lowerPullRequest: { ...lowerPullRequest, baseRefName: base }, bases: reached, stop: undefined }
-    if (remote === undefined || base === developBranch) return found
-    const head = await remoteBranchHead(cwd, remote, base, signal)
-    if (!head.isReachable || head.sha !== undefined) return found
+    if (remote === undefined || base === developBranch || !await isDeletedFromRemote(cwd, remote, base, signal)) return found
     const step = followDeletedBase(base, pullRequests, [lowerPullRequest.headRefName, ...bases])
     return step.kind === 'merged' ? follow(reached, step.base) : { lowerPullRequest, bases: reached, stop: step }
   }

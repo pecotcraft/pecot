@@ -15,7 +15,6 @@ import { createRepositoryReference, isSameRepository } from '@pecot/workflow-cor
 import { describeDeletedBase, describeMergePath } from '@pecot/workflow-core/domain/restack.js'
 import { baseRecordOf } from '@pecot/workflow-core/domain/state.js'
 import type { BaseReading } from '@pecot/workflow-core/domain/state.js'
-import { remoteBranchHead } from '@pecot/workflow-core/infra/git.js'
 import { joinHinted } from '@pecot/workflow-core/commands-shared/command-hint.js'
 import { PROJECT_INPUT, stopWith } from '@pecot/workflow-core/commands-shared/command-stop.js'
 import { defineTool } from '@pecot/workflow-core/commands-shared/command-definition.js'
@@ -29,7 +28,7 @@ import type { PullRequestReadGet } from './official-reads.js'
 import { ISSUE_KIND_READ, issueKindOf, LISTED_PULL_REQUESTS, pullRequestReadoutsOf } from './official-reads-pr.js'
 import { hasWorkRecord, preflightWarnings, primaryRemote, readHeadBase } from './pr-preflight.js'
 import { readRemoteLocations } from '../infra/remote-config.js'
-import { followDeletedRecord, followMergedLower } from './restack-reading.js'
+import { followDeletedRecord, followMergedLower, isDeletedFromRemote } from './restack-reading.js'
 import type { MergedLower } from './restack-reading.js'
 
 const CHECK_PATH = ['pr', 'check']
@@ -214,9 +213,7 @@ async function stackedLowerOf(output: Readonly<Output>, input: Readonly<PrCheckI
 async function recordedLowerOf(output: Readonly<Output>, input: Readonly<PrCheckInput>, head: Readonly<HeadBase>, branch: string): Promise<MergedLower> {
   const { directory, developBranch } = head
   const remote = primaryRemote(directory)?.name
-  if (remote === undefined) return BASE_ON_REMOTE
-  const found = await remoteBranchHead(directory, remote, branch, output.signal)
-  if (!found.isReachable || found.sha !== undefined) return BASE_ON_REMOTE
+  if (remote === undefined || !await isDeletedFromRemote(directory, remote, branch, output.signal)) return BASE_ON_REMOTE
   const pullRequests = pullRequestReadoutsOf(parseOfficial(output, 'list_pull_requests', LISTED_PULL_REQUESTS, input.reads?.pull_requests ?? [], 'reads.pull_requests'))
   return followDeletedRecord({ cwd: directory, remote, developBranch, branch, pullRequests, signal: output.signal })
 }
