@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { explains } from '../../../tests/_helpers/explains.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 
-import { APP_SETTINGS, areSettingsPresent, evaluateRequirements, findWorkflowTemplate, isSettingPresent, PREVIOUS_APP_SETTINGS, registeredSettingNames, isOutdated, npxWorkflowMcpLines, pecotActionReferences, pinPecotActions, readTemplateVersion, userLines, hasPecotActionStep, WORKFLOW_TEMPLATES } from '../workflow-template.js'
+import { APP_SETTINGS, areSettingsPresent, evaluateRequirements, findWorkflowTemplate, isSettingPresent, PREVIOUS_APP_SETTINGS, registeredSettingNames, isOutdated, keepUserFields, npxWorkflowMcpLines, outdatedPecotActionVersions, pecotActionReferences, pecotActionVersions, pinPecotActions, readTemplateVersion, removedLines, hasPecotActionStep, WORKFLOW_TEMPLATES } from '../workflow-template.js'
 import type { SettingList, SettingNames } from '../workflow-template.js'
 
 const BUNDLED = [
@@ -115,22 +115,99 @@ describe('isOutdated', () => {
   })
 })
 
-describe('userLines', () => {
-  it('囲みの中にある、同梱のワークフローに存在しない行を返す', async () => {
-    await explains('利用者が追加した行を取り出す関数のテストです。囲みの中に、同梱のワークフローに存在しない行がある場合に、その行を返すことを確認します。')
-    const installed = givenStepSync('囲みの中に、同梱のワークフローに存在しない行を足したワークフローがある', () => BUNDLED.replace('  # Add steps here.', '  # Add steps here.\n  - run: pnpm install'))
-    const lines = whenStepSync('利用者が追加した行を取り出す', () => userLines(installed, BUNDLED))
-    thenStepSync('足した行を返す', () => {
-      expect(lines).toEqual(['  - run: pnpm install'])
+const PREPARE_LINE = '  - run: pnpm install'
+const WITH_PREPARE_LINE = BUNDLED.replace('  # Add steps here.', () => PREPARE_LINE)
+
+describe('keepUserFields', () => {
+  it('同じ名前の記入欄の行を引き継ぎ、記入欄の外は同梱のワークフローの行にする', async () => {
+    await explains('更新で記入欄の行を引き継ぐ関数のテストです。記入欄の行だけが置いたファイルの行になり、記入欄の外の行は同梱のワークフローの行になることを確認します。')
+    const installed = givenStepSync('記入欄の行と、記入欄の外の行を変更したワークフローがある', () => WITH_PREPARE_LINE.replace('jobs:', 'jobs: # changed'))
+    const updated = whenStepSync('同梱のワークフローに、記入欄の行を引き継ぐ', () => keepUserFields(installed, BUNDLED))
+    thenStepSync('記入欄の行だけが引き継がれる', () => {
+      expect(updated).toBe(WITH_PREPARE_LINE)
     })
   })
 
-  it('囲みの外の行と、同梱のワークフローと同じ行は返さない', async () => {
-    await explains('利用者が追加した行を取り出す関数のテストです。囲みの外の行と、同梱のワークフローと同じ行を、返さないことを確認します。')
-    const installed = givenStepSync('囲みの外に行を足したワークフローがある', () => `${BUNDLED}extra: true\n`)
-    const lines = whenStepSync('利用者が追加した行を取り出す', () => userLines(installed, BUNDLED))
+  it.for([
+    { name: '`:end` のコメントが無い記入欄', installed: WITH_PREPARE_LINE.replace('  # pecot-review:prepare:end\n', '') },
+    { name: '同梱のワークフローに無い名前の記入欄', installed: WITH_PREPARE_LINE.replaceAll('pecot-review:prepare', 'pecot-review:setup') },
+    { name: '`:begin` と `:end` の名前が異なる記入欄', installed: WITH_PREPARE_LINE.replace('pecot-review:prepare:end', 'pecot-review:setup:end') },
+  ])('$name の行は引き継がず、消した行として返す', async ({ name, installed }) => {
+    await explains(`更新で記入欄の行を引き継ぐ関数のテストです。${name}の行は、引き継ぐ位置を決定できないため、引き継がずに、消した行として返すことを確認します。`)
+    const file = givenStepSync(`${name}がある`, () => installed)
+    const updated = whenStepSync('同梱のワークフローに、記入欄の行を引き継ぐ', () => keepUserFields(file, BUNDLED))
+    thenStepSync('同梱のワークフローのままになり、記入欄の行が消した行に含まれる', () => {
+      expect(updated).toBe(BUNDLED)
+      expect(removedLines(file, updated)).toContain(PREPARE_LINE)
+    })
+  })
+
+  it('改行が CRLF のファイルからも引き継ぎ、改行を LF にそろえる', async () => {
+    await explains('更新で記入欄の行を引き継ぐ関数のテストです。改行が CRLF のファイルでも記入欄の行を引き継ぎ、改行だけの違いを消した行として返さないことを確認します。')
+    const installed = givenStepSync('改行が CRLF のワークフローがある', () => WITH_PREPARE_LINE.replaceAll('\n', '\r\n'))
+    const updated = whenStepSync('同梱のワークフローに、記入欄の行を引き継ぐ', () => keepUserFields(installed, BUNDLED))
+    thenStepSync('改行が LF になり、消した行は無い', () => {
+      expect(updated).toBe(WITH_PREPARE_LINE)
+      expect(removedLines(installed, updated)).toEqual([])
+    })
+  })
+})
+
+describe('removedLines', () => {
+  it('同じ内容の行は、件数の差だけを返す', async () => {
+    await explains('更新で消した行を返す関数のテストです。同じ内容の行が更新で 3 行から 1 行に減る場合は、2 行だけを返すことを確認します。')
+    const installed = givenStepSync('同じ内容の 3 行を含むファイルがある', () => 'env:\n  A: 1\n  A: 1\n  A: 1\n')
+    const removed = whenStepSync('その行を 1 行だけ含むファイルと比べる', () => removedLines(installed, 'env:\n  A: 1\n'))
+    thenStepSync('2 行を返す', () => {
+      expect(removed).toEqual(['  A: 1', '  A: 1'])
+    })
+  })
+
+  it('空の行と、版の記載の行は返さない', async () => {
+    await explains('更新で消した行を返す関数のテストです。更新で必ず変わる版の記載の行と、空の行を、返さないことを確認します。')
+    const installed = givenStepSync('前の版の、空の行を追加したファイルがある', () => BUNDLED.replace('review 2', 'review 1').replace('jobs:', '\njobs:'))
+    const removed = whenStepSync('同梱のワークフローと比べる', () => removedLines(installed, BUNDLED))
     thenStepSync('何も返さない', () => {
-      expect(lines).toEqual([])
+      expect(removed).toEqual([])
+    })
+  })
+})
+
+const OLD_SHA = '1'.repeat(40)
+
+function actionLine(reference: string): string {
+  return `        uses: pecotcraft/pecot/actions/board-sync@${reference}`
+}
+
+describe('pecot の action の版', () => {
+  it('タグと、SHA の後のコメントから版を読み取り、数値の順に、重複なく返す', async () => {
+    await explains('pecot の action の版を読み取る関数のテストです。タグの指定と SHA の後のコメントから版を読み取り、数値の順に返すことを確認します。版の記載が無い行と、ほかの action の行は含めません。')
+    const text = givenStepSync('版の指定の方法が異なる action の行がある', () => [
+      actionLine('pecot-actions/v10.0.0'),
+      actionLine(`${OLD_SHA} # pecot-actions/v9.0.0`),
+      actionLine(`${OLD_SHA} # v9.0.0`),
+      actionLine(OLD_SHA),
+      actionLine('main'),
+      '        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1',
+    ].join('\n'))
+    const versions = whenStepSync('pecot の action の版を読み取る', () => pecotActionVersions(text))
+    thenStepSync('9.0.0 と 10.0.0 を、この順に返す', () => {
+      expect(versions).toEqual(['9.0.0', '10.0.0'])
+    })
+  })
+
+  it.for([
+    { name: '9.0.0 の action', references: ['pecot-actions/v9.0.0'], expected: ['9.0.0'] },
+    { name: '10.0.0 の action', references: ['pecot-actions/v10.0.0'], expected: [] },
+    { name: '11.0.0 の action', references: ['pecot-actions/v11.0.0'], expected: [] },
+    { name: '9.0.0 と 11.0.0 の action', references: ['pecot-actions/v9.0.0', 'pecot-actions/v11.0.0'], expected: ['9.0.0'] },
+    { name: '版の記載の無い action', references: [OLD_SHA], expected: [] },
+  ])('同梱の action が 10.0.0 のとき、$name から、古い版だけを返す', async ({ name, references, expected }) => {
+    await explains(`古い action の版を返す関数のテストです。同梱の action が 10.0.0 で、置いたファイルに${name}がある場合に、10.0.0 より古い版だけを返すことを確認します。`)
+    const installed = givenStepSync(`${name}を使用するファイルがある`, () => references.map(reference => actionLine(reference)).join('\n'))
+    const versions = whenStepSync('古い action の版を調べる', () => outdatedPecotActionVersions(installed, actionLine('pecot-actions/v10.0.0')))
+    thenStepSync('10.0.0 より古い版だけを返す', () => {
+      expect(versions).toEqual(expected)
     })
   })
 })

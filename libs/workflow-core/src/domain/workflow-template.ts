@@ -117,13 +117,18 @@ export function readTemplateVersion(text: string): TemplateVersion | undefined {
 }
 
 /**
-置いたファイルが同梱のワークフローより古いか。目印の無いもの、名前の違うもの、版の小さいものを古いとする
+ワークフローの版が、同梱の版より古いか。版の記載の無いもの、名前の違うもの、版の番号の小さいものを古いとする
+*/
+export function isTemplateVersionOutdated(installed: Readonly<TemplateVersion> | undefined, bundled: Readonly<TemplateVersion> | undefined): boolean {
+  if (bundled === undefined) throw new Error('the bundled template has no version marker')
+  return installed?.name !== bundled.name || installed.version < bundled.version
+}
+
+/**
+ワークフローのファイルが、同梱のファイルより古いか。ワークフローの版と、pecot の action の版のどちらかが古ければ、古いとする
 */
 export function isOutdated(installed: string, bundled: string): boolean {
-  const current = readTemplateVersion(installed)
-  const latest = readTemplateVersion(bundled)
-  if (latest === undefined) throw new Error('the bundled template has no version marker')
-  return current?.name !== latest.name || current.version < latest.version
+  return isTemplateVersionOutdated(readTemplateVersion(installed), readTemplateVersion(bundled)) || outdatedPecotActionVersions(installed, bundled).length > 0
 }
 
 /**
@@ -148,6 +153,35 @@ export function pecotActionReferences(text: string): readonly PecotActionReferen
     const match = PECOT_ACTION_TAG.exec(line)
     return match === null ? [] : { action: match[2] ?? '', tag: match[3] ?? '' }
   })
+}
+
+// タグか、SHA の後のコメントに、版の記載がある行。Dependabot は、SHA と一緒にコメントの版も更新する
+// eslint-disable-next-line security/detect-unsafe-regex -- 行ごとに当てる。繰り返す群は無く、省ける群は空白と固定の文字列だけ
+const PECOT_ACTION_VERSION = /^\s*(?:-\s+)?uses:\s*pecotcraft\/pecot\/actions\/[a-z][a-z-]*@(?:pecot-actions\/v|[0-9a-f]{40}\s+#\s*(?:pecot-actions\/)?v?)(\d+\.\d+\.\d+)(?!\d)/u
+
+function pecotActionVersionOf(line: string): string | undefined {
+  return PECOT_ACTION_VERSION.exec(line)?.[1]
+}
+
+// メジャー・マイナー・パッチの順に、数値で比べる
+function compareVersions(left: string, right: string): number {
+  return left.localeCompare(right, 'en', { numeric: true })
+}
+
+/**
+ワークフローが使用する pecot の action の版。古い順に、重複なく返す。版の記載が無い行は含めない
+*/
+export function pecotActionVersions(text: string): readonly string[] {
+  const versions = new Set(text.split('\n').flatMap(line => pecotActionVersionOf(line) ?? []))
+  return [...versions].toSorted(compareVersions)
+}
+
+/**
+同梱のワークフローの action より古い、pecot の action の版
+*/
+export function outdatedPecotActionVersions(installed: string, bundled: string): readonly string[] {
+  const latest = pecotActionVersions(bundled).at(-1)
+  return latest === undefined ? [] : pecotActionVersions(installed).filter(version => compareVersions(version, latest) < 0)
 }
 
 /**
@@ -176,37 +210,66 @@ export function hasPecotActionStep(text: string): boolean {
   return PECOT_ACTION_USE.test(text)
 }
 
-const BLOCK_MARKER = /^\s*# pecot-[\w-]+:([\w-]+):(begin|end)\s*$/u
+// 利用者が行を追加する記入欄は、`:begin` と `:end` のコメントの間
+const FIELD_MARKER = /^\s*# (pecot-[\w-]+:[\w-]+):(begin|end)\s*$/u
 
-function blocksOf(text: string): ReadonlyMap<string, readonly string[]> {
-  const blocks = new Map<string, string[]>()
-  let current: string[] | undefined
-  for (const line of text.split('\n')) {
-    const match = BLOCK_MARKER.exec(line)
-    if (match === null) {
-      current?.push(line)
+interface UserField {
+  readonly begin: number
+  readonly end: number
+}
+
+function linesOf(text: string): readonly string[] {
+  return text.replaceAll('\r\n', '\n').split('\n')
+}
+
+// 記入欄の名前と、`:begin` と `:end` の行の位置。どちらかの行が無い記入欄は、範囲を決定できないので含めない
+function userFields(lines: readonly string[]): ReadonlyMap<string, UserField> {
+  const fields = new Map<string, UserField>()
+  let open: { readonly name: string, readonly begin: number } | undefined
+  for (const [index, line] of lines.entries()) {
+    const match = FIELD_MARKER.exec(line)
+    if (match === null) continue
+    const name = match[1] ?? ''
+    if (match[2] === 'begin') {
+      open = { name, begin: index }
       continue
     }
-    if (match[2] === 'begin') {
-      current = []
-      blocks.set(match[1] ?? '', current)
-    }
-    else {
-      current = undefined
-    }
+    if (open?.name === name && !fields.has(name)) fields.set(name, { begin: open.begin, end: index })
+    open = undefined
   }
-  return blocks
+  return fields
 }
 
 /**
-置いたファイルの begin・end の囲みの中で、同梱のワークフローの同じ囲みに無い行。
-同梱のワークフローと比べるので、後の版で囲みの中の既定の行を変えると、古い既定の行もここに出る（警告に出るだけなので許す）
+同梱のワークフローの記入欄を、置いたファイルの同じ名前の記入欄の行に替える。
+既定の行を変更した記入欄もあるので、行を追加せずに、記入欄の全体を替える
 */
-export function userLines(installed: string, bundled: string): readonly string[] {
-  const bundledBlocks = blocksOf(bundled)
-  return [...blocksOf(installed)].flatMap(([block, lines]) => {
-    const known = new Set(bundledBlocks.get(block))
-    return lines.filter(line => line.trim() !== '' && !known.has(line))
+export function keepUserFields(installed: string, bundled: string): string {
+  const source = linesOf(installed)
+  const target = linesOf(bundled)
+  const fields = userFields(source)
+  const merged: string[] = []
+  let next = 0
+  for (const [name, { begin, end }] of userFields(target)) {
+    const field = fields.get(name)
+    if (field === undefined) continue
+    merged.push(...target.slice(next, begin + 1), ...source.slice(field.begin + 1, field.end))
+    next = end
+  }
+  return [...merged, ...target.slice(next)].join('\n')
+}
+
+/**
+置いたファイルにあり、更新の後のファイルに無い行。同じ内容の行は、件数で比べる。
+空の行、版の記載の行と、更新の後と同じ版か古い版の pecot の action の行は、更新で必ず変わるので含めない
+*/
+export function removedLines(installed: string, updated: string): readonly string[] {
+  const latest = pecotActionVersions(updated).at(-1)
+  const rest = Map.groupBy(linesOf(updated), line => line)
+  return linesOf(installed).filter((line) => {
+    if (rest.get(line)?.pop() !== undefined || line.trim() === '' || VERSION_MARKER.test(line)) return false
+    const version = pecotActionVersionOf(line)
+    return version === undefined || latest === undefined || compareVersions(version, latest) > 0
   })
 }
 
