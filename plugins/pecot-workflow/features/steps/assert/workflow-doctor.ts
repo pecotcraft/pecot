@@ -28,7 +28,7 @@ const RESULT = z.looseObject({ isError: z.boolean().optional(), structuredConten
 
 type Result = z.infer<typeof RESULT>
 
-interface DoctorState {
+export interface DoctorState {
   directory: string | undefined
   readonly secrets: string[]
   readonly variables: string[]
@@ -40,7 +40,7 @@ interface DoctorState {
 // World は scenario-runs の AssertWorld を共有するので、この step の状態は World ごとの WeakMap で持つ
 const STATES = new WeakMap<World, DoctorState>()
 
-function stateOf(world: World): DoctorState {
+export function stateOf(world: World): DoctorState {
   const found = STATES.get(world)
   if (found !== undefined) return found
   const created: DoctorState = { directory: undefined, secrets: [], variables: [], permissions: undefined, results: new Map() }
@@ -57,7 +57,7 @@ After(function (this: World) {
   if (directory !== undefined) rmSync(directory, { recursive: true, force: true })
 })
 
-function createRepository(world: World, files: readonly string[]): void {
+export function createRepository(world: World, files: readonly string[]): void {
   const directory = mkdtempSync(path.join(os.tmpdir(), 'workflow-doctor-'))
   git(directory, ['init', '-q', '-b', 'main'])
   git(directory, ['remote', 'add', 'origin', 'https://github.com/acme/demo.git'])

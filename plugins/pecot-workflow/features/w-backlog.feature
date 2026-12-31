@@ -24,3 +24,6 @@ Feature: w-backlog
 
   @req-w-backlog-003
   Rule: w-backlog は、ほかの Issue の作業をしていないスレッドで Epic を起票すると、スレッドの名前を `#<起票した Epic の番号> <スレッドの作業の目的>` に変更する
+
+  @req-w-backlog-004
+  Rule: w-backlog は、もしボードの欄の変更でカードの値が失われるなら、利用者の承認を得てから変更する

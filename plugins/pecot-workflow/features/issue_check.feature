@@ -1,50 +1,121 @@
 @component-integration
 Feature: issue_check
 
-  Issue を作成する前に、内容の誤りを確認するツールです。w-ready などのスキルが、Issue を起票するときに使用します。
+  Issue を作成する前に、内容の誤りと作業の進め方を確認するツールです。w-ready などのスキルが、Issue を起票するときに使用します。
 
-  @req-issue_check-002
-  Rule: 起票する Issue が、pecot-w の命名規則に沿っているかを確認する
+  @req-issue_check-006
+  Rule: issue_check は、誤りの無い Issue を指定されると、誤りが無いと返す
 
     @scenario-issue_check-001
+    Scenario: Ready の列を指定した、前提の無い Task `[Task] 状態を表示する` を確認すると、誤りが無いと判定する
+      Given `acme/demo` の Issue が、ボードで管理されている
+      When エージェントが、Ready の列を指定した Task `[Task] 状態を表示する` に誤りが無いかを、起票の前に確認する
+      Then 誤りが無いと判定される
+
+  @req-issue_check-007
+  Rule: issue_check は、もしタイトルの先頭に Issue の種別が無いなら、種別を追加したタイトルを返す
+
+    @scenario-issue_check-002
+    Scenario: Task のタイトルが「状態を表示する」だと、`[Task] 状態を表示する` を案内する
+      Given `acme/demo` の Issue が、ボードで管理されている
+      When エージェントが、Task `状態を表示する` に誤りが無いかを、起票の前に確認する
+      Then タイトルを `[Task] 状態を表示する` に修正するように案内される
+
+  @req-issue_check-002
+  Rule: issue_check は、もし sub-issue のタイトルに番号が無いか、番号が同じ Epic の中で重複しているなら、未使用の番号のタイトルを返す
+
+    @scenario-issue_check-003
     Scenario: ほかの sub-issue が使用している番号 `#3-01` を指定すると、未使用の番号 `#3-02` のタイトルを案内する
       Given `acme/demo` の Issue が、ボードで管理されている
       And Epic `#3` に、`[Task] #3-01: 一覧を作成する` の sub-issue がある
       When エージェントが、Epic の sub-issue `[Task] #3-01: 状態を表示する` に誤りが無いかを、起票の前に確認する
       Then タイトルを `[Task] #3-02: 状態を表示する` に修正するように案内される
 
-    @scenario-issue_check-002
-    Scenario: Task のタイトルに接頭辞が無いと、`[Task]` を追加したタイトルを案内する
+    @scenario-issue_check-004
+    Scenario: sub-issue のタイトルに番号が無いと、未使用の番号 `#3-02` のタイトルを案内する
       Given `acme/demo` の Issue が、ボードで管理されている
-      When エージェントが、Task `状態を表示する` に誤りが無いかを、起票の前に確認する
-      Then タイトルを `[Task] 状態を表示する` に修正するように案内される
+      And Epic `#3` に、`[Task] #3-01: 一覧を作成する` の sub-issue がある
+      When エージェントが、Epic の sub-issue `[Task] 状態を表示する` に誤りが無いかを、起票の前に確認する
+      Then タイトルを `[Task] #3-02: 状態を表示する` に修正するように案内される
+
+    @scenario-issue_check-005
+    Scenario: 41 件の sub-issue を 2 回に分けて読み取り、1 回目に読み取った番号 `#3-01` を指定すると、未使用の番号 `#3-42` のタイトルを案内する
+      Given `acme/demo` の Issue が、ボードで管理されている
+      And Epic `#3` に、`[Task] #3-01: 一覧を作成する` から `[Task] #3-41: 一覧を印刷する` までの 41 件の sub-issue がある
+      When エージェントが、41 件の sub-issue を 2 回に分けて読み取り、Epic の sub-issue `[Task] #3-01: 状態を表示する` に誤りが無いかを、起票の前に確認する
+      Then タイトルを `[Task] #3-42: 状態を表示する` に修正するように案内される
 
   @req-issue_check-003
-  Rule: まだ着手できない Issue を、Ready にしていないかを確認する
+  Rule: issue_check は、もし起票する列が、Issue の種別と前提で決まる列と異なるなら、正しい列を返す
 
-    @scenario-issue_check-003
+    @scenario-issue_check-006
     Scenario: 前提の Issue に PR が無いときに Ready を指定すると、Blocked を案内する
       Given `acme/demo` の Issue が、ボードで管理されている
       And 前提の Issue が開いていて、PR が無い
       When エージェントが、前提の Issue がある Task を Ready の列に配置できるかを、起票の前に確認する
       Then 列を Blocked に変更するように案内される
 
-  @req-issue_check-004
-  Rule: sub-issue に、親 Epic の pecot-lane を付け忘れていないかを確認する
-
-    @scenario-issue_check-004
-    Scenario: 親 Epic の pecot-lane が `web` だと、`web` を指定するように案内する
+    @scenario-issue_check-007
+    Scenario: 前提の Issue が PR のマージで閉じているときに Blocked を指定すると、Ready を案内する
       Given `acme/demo` の Issue が、ボードで管理されている
-      And ボードで、親 Epic の `pecot-lane` が `web` になっている
-      When エージェントが、`pecot-lane` を省略した sub-issue に誤りが無いかを、起票の前に確認する
-      Then `pecot-lane` に `web` を指定するように案内される
+      And 前提の Issue が、PR のマージで閉じている
+      When エージェントが、前提の Issue がある Task を Blocked の列に配置できるかを、起票の前に確認する
+      Then 列を Ready に変更するように案内される
+
+    @scenario-issue_check-008
+    Scenario: Epic に Ready を指定すると、Backlog を案内する
+      Given `acme/demo` の Issue が、ボードで管理されている
+      When エージェントが、Epic を Ready の列に配置できるかを、起票の前に確認する
+      Then 列を Backlog に変更するように案内される
 
   @req-issue_check-005
-  Rule: マージが必要な前提の Issue とその理由を、本文に書き忘れていないかを確認する
+  Rule: issue_check は、もしマージを待つ前提の Issue とその理由が本文に無いなら、本文に追加する行を返す
 
-    @scenario-issue_check-005
+    @scenario-issue_check-009
     Scenario: 本文に「## Waits for merge」が無いと、前提の Issue の番号と理由を案内する
       Given `acme/demo` の Issue が、ボードで管理されている
       And 前提の Issue が開いていて、PR が無い
       When エージェントが、「スキーマの変更が必要」という理由で前提の Issue のマージを待つ Task に誤りが無いかを、起票の前に確認する
       Then 本文に、前提の Issue の番号と「スキーマの変更が必要」を記載するように案内される
+
+  @req-issue_check-008
+  Rule: issue_check は、もし一括で起票する Issue が、後に起票する Issue を前提にしているなら、起票の順番の誤りを返す
+
+    @scenario-issue_check-010
+    Scenario: 1 件目の Issue が 2 件目の Issue を前提にしていると、起票の順番が誤っていると案内する
+      Given `acme/demo` の Issue が、ボードで管理されている
+      When エージェントが、「画面を作成する」、その前提の「API を作成する」の順に起票する 2 件の Task に誤りが無いかを、起票の前に確認する
+      Then 「画面を作成する」の前提の「API を作成する」が、後に起票されると案内される
+
+  @req-issue_check-009
+  Rule: issue_check は、一括で起票する Issue を指定されると、Issue ごとの進め方を返す
+
+    @scenario-issue_check-011
+    Scenario: 「画面を作成する」が「API を作成する」を前提にしていると、「API を作成する」にスタックすると案内する
+      Given `acme/demo` の Issue が、ボードで管理されている
+      When エージェントが、「API を作成する」と、それを前提にする「画面を作成する」の 2 件の Task の進め方を、起票の前に確認する
+      Then 「API を作成する」に、単独で着手すると案内される
+      And 「画面を作成する」を、「API を作成する」にスタックすると案内される
+
+    @scenario-issue_check-012
+    Scenario: 「画面を作成する」が、互いに前提でない 2 件の Task を前提にしていると、1 本の PR にスタックできないと案内する
+      Given `acme/demo` の Issue が、ボードで管理されている
+      When エージェントが、「API を作成する」「データベースを作成する」と、その 2 件を前提にする「画面を作成する」の 3 件の Task の進め方を、起票の前に確認する
+      Then 「画面を作成する」は、1 本の PR にスタックできないと案内される
+
+  @req-issue_check-010
+  Rule: issue_check は、もし確認に必要な読み取りの結果が足りないなら、足りない読み取りを知らせる
+
+    @scenario-issue_check-013
+    Scenario: Epic の 41 件の sub-issue のうち 30 件だけを読み取ると、残りの sub-issue の読み取りを案内する
+      Given `acme/demo` の Issue が、ボードで管理されている
+      And Epic に、41 件の sub-issue がある
+      When エージェントが、30 件の sub-issue だけを読み取って、Epic の新しい sub-issue に誤りが無いかを、起票の前に確認する
+      Then Epic の残りの sub-issue を読み取るように案内される
+
+    @scenario-issue_check-014
+    Scenario: 親 Epic を読み取っていないと、親 Epic の読み取りを案内する
+      Given `acme/demo` の Issue が、ボードで管理されている
+      And Epic に、41 件の sub-issue がある
+      When エージェントが、親 Epic を読み取らずに 30 件の sub-issue だけを読み取って、Epic の新しい sub-issue に誤りが無いかを、起票の前に確認する
+      Then 親 Epic を読み取るように案内される
