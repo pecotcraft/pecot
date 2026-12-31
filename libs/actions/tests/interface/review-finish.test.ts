@@ -261,16 +261,90 @@ describe('review finish', () => {
     })
   })
 
-  it('job の success で呼ぶと、PR を読まずに、書かずに skipped の行を出す', async (context) => {
+  it('job の success で、自動レビューの step が skipped だと、PR を読まずに、書かずに skipped の行を出す', async (context) => {
     await verifies(context, 'PA-REVIEW-FINISH-09')
-    await explains('`review-finish` の action の job が成功した場合のテストです。input の `job-status` が `success` の場合に、PR を取得せず、コメントも作成せずに `skipped` の行を表示することを確認します。')
+    await explains('`review-finish` の action の、自動レビューを省略した場合のテストです。`job-status` が `success`、`review-outcome` が `skipped` の場合に、PR を取得せず、`skipped` の行を表示することを確認します。')
     givenStepSync('GitHub Actions の実行の環境変数を設定する', () => prepare())
     const github = await givenStep('PR とコメントの応答を返す GitHub のテストダブルを起動する', async () => await startGithub([]))
 
-    const outcome = await finish(SUCCEEDED_RUN)
+    const outcome = await finish(ensureInputs('success', 'skipped', '', 'false'))
     await thenStep('PR を読まず、書かずに skipped の行を出す', () => {
       expect(outcome).toEqual({ code: 0, stdout: '', stderr: 'skipped: stopped-review comment on PR acme/demo#11 (the job succeeded)\n' })
       expect(github.requests()).toEqual([])
+    })
+  })
+
+  it('自動レビューが成功し、since 以降に更新された指摘の一覧があると、書かずに skipped の行を出す', async (context) => {
+    await verifies(context, 'PA-REVIEW-FINISH-20')
+    await explains('`review-finish` の action の、自動レビューが指摘の一覧を投稿した場合のテストです。input の `since` 以降に更新された bot の `## Findings` のコメントがある場合に、コメントを作成せず、`skipped` の行を表示することを確認します。')
+    givenStepSync('GitHub Actions の実行の環境変数を設定する', () => prepare())
+    const github = await givenStep('指摘の一覧の応答を返す GitHub のテストダブルを起動する', async () => await startGithub([pullRequest(), comments([{ body: '## Findings\n\n指摘 0 件', user: { type: 'Bot' }, created_at: '2026-11-17T09:00:00Z', updated_at: '2026-11-17T10:05:00Z' }])]))
+
+    const outcome = await finish({ ...SUCCEEDED_RUN, since: '2026-11-17T10:00:00Z' })
+    await thenStep('書かずに skipped の行を出す', () => {
+      expect(outcome).toEqual({ code: 0, stdout: '', stderr: 'skipped: missing-findings comment on PR acme/demo#11 (the review posted its list of findings)\n' })
+      expect(hasPosted(github.requests())).toBe(false)
+    })
+  })
+
+  it('自動レビューが成功し、指摘の一覧が無いと、一覧が無いことを知らせるコメントを書き、URL を出して 0 で終わる', async (context) => {
+    await verifies(context, 'PA-REVIEW-FINISH-21')
+    await explains('`review-finish` の action の、自動レビューが指摘の一覧を投稿しなかった場合のテストです。一覧が無いことを知らせるコメントを 1 件作成し、その URL を標準出力に出して、step を成功にすることを確認します。')
+    givenStepSync('GitHub Actions の実行の環境変数を設定する', () => prepare({ PECOT_REVIEW_TRIGGER_PHRASE: '@my-bot review' }))
+    const github = await givenStep('指摘の一覧の無い PR の応答を返す GitHub のテストダブルを起動する', async () => await startGithub([pullRequest(), comments(), reviewComments(), POSTED]))
+
+    const outcome = await finish({ ...SUCCEEDED_RUN, since: '2026-11-17T10:00:00Z' })
+    await thenStep('一覧が無いことを知らせるコメントを書き、URL を出す', () => {
+      expect(outcome).toEqual({ code: 0, stdout: `${COMMENT_URL}\n`, stderr: 'created: missing-findings comment on PR acme/demo#11\n' })
+      expect(postedBody(github.requests())).toBe([
+        '## Review incomplete — 自動レビューが指摘の一覧を投稿せずに終了した',
+        '',
+        '- 結果 — `not-posted`（自動レビューは成功で終了したが、指摘の一覧が無い）',
+        '- 指摘の投稿先 — 指摘は投稿されていない',
+        '- 次にすること — PR のブランチに commit を push するか、PR に `@my-bot review` とコメントして、もう一度レビューする',
+        '',
+        '<!-- pecot-review-not-posted run=500 attempt=1 -->',
+        '',
+      ].join('\n'))
+    })
+  })
+
+  it('GITHUB_RUN_ID が無く、指摘の一覧も無いと、目印の無いコメントを書く', async (context) => {
+    await verifies(context, 'PA-REVIEW-FINISH-12')
+    await explains('`review-finish` の action の `GITHUB_RUN_ID` のテストです。`GITHUB_RUN_ID` が存在せず、自動レビューが指摘の一覧を投稿しなかった場合に、目印の無いコメントを作成することを確認します。')
+    givenStepSync('GITHUB_RUN_ID の無い環境変数を設定する', () => prepare({ GITHUB_RUN_ID: undefined }))
+    const github = await givenStep('指摘の一覧の無い PR の応答を返す GitHub のテストダブルを起動する', async () => await startGithub([pullRequest(), comments(), POSTED]))
+
+    const outcome = await finish(SUCCEEDED_RUN)
+    await thenStep('目印の無いコメントを書く', () => {
+      expect(outcome.code).toBe(0)
+      expect(postedBody(github.requests())).toContain('- 指摘の投稿先 — 分からない')
+      expect(postedBody(github.requests())).not.toContain('<!--')
+    })
+  })
+
+  it('同じ実行が、指摘の一覧が無いことを知らせるコメントを投稿済みだと、書かずに skipped の行を出す', async (context) => {
+    await verifies(context, 'PA-REVIEW-FINISH-02')
+    await explains('`review-finish` の action の重複防止のテストです。同じ実行・同じ試行を示す `<!-- pecot-review-not-posted … -->` を持つ bot のコメントがある場合に、`skipped` の行を表示することを確認します。')
+    givenStepSync('GitHub Actions の実行の環境変数を設定する', () => prepare())
+    const github = await givenStep('投稿済みのコメントの応答を返す GitHub のテストダブルを起動する', async () => await startGithub([pullRequest(), comments([{ body: '<!-- pecot-review-not-posted run=500 attempt=1 -->', user: { type: 'Bot' } }])]))
+
+    const outcome = await finish(SUCCEEDED_RUN)
+    await thenStep('書かずに skipped の行を出す', () => {
+      expect(outcome).toEqual({ code: 0, stdout: '', stderr: 'skipped: missing-findings comment on PR acme/demo#11 (this run already posted one)\n' })
+      expect(hasPosted(github.requests())).toBe(false)
+    })
+  })
+
+  it('自動レビューが成功しても、PR が閉じていれば、コメントを読まずに skipped の行を出す', async (context) => {
+    await verifies(context, 'PA-REVIEW-FINISH-10')
+    await explains('`review-finish` の action の閉じた PR のテストです。自動レビューが成功で終了し、PR が閉じている場合に、PR のコメントを取得せず、`skipped` の行を表示することを確認します。')
+    givenStepSync('GitHub Actions の実行の環境変数を設定する', () => prepare())
+    await givenStep('閉じた PR の応答を返す GitHub のテストダブルを起動する', async () => await startGithub([pullRequest('closed')]))
+
+    const outcome = await finish(SUCCEEDED_RUN)
+    await thenStep('書かずに skipped の行を出す', () => {
+      expect(outcome).toEqual({ code: 0, stdout: '', stderr: 'skipped: missing-findings comment on PR acme/demo#11 (the PR is closed)\n' })
     })
   })
 

@@ -171,7 +171,7 @@
     {
       "id": "PA-REVIEW-FINISH",
       "name": "review finish",
-      "description": "Finish an automated review. Post one comment on the PR only when the review stopped (failed, limit or setup-missing).",
+      "description": "Finish an automated review. Post one comment on the PR only when the review stopped (failed, limit or setup-missing) or ended without a list of findings (not-posted).",
       "surfaces": {
         "action": {
           "path": "actions/review-finish"
@@ -208,7 +208,7 @@
           },
           "since": {
             "type": "string",
-            "description": "Start time of the review step in ISO 8601, to find the inline comments it posted. Empty means the stop location is unknown"
+            "description": "Start time of the review step in ISO 8601, to find the inline comments and the list of findings it posted. Empty means the stop location is unknown, and any earlier list of findings counts"
           },
           "token": {
             "type": "string",

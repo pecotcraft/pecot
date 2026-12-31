@@ -11120,7 +11120,7 @@ class IssuesApi extends ProjectsApi {
         return this.listAll(`${repositoryPath(owner, repository)}/issues/${String(number)}/comments`, { per_page: ISSUES_PER_PAGE });
     }
     /**
-    Issue・PR のコメントを全件取り、本文・書き手・書いた人とリポの関係・作った時刻・URL を返す。順は REST と同じ ID の昇順
+    Issue・PR のコメントを全件取り、本文・書き手・書いた人とリポの関係・作った時刻・更新した時刻・URL を返す。順は REST と同じ ID の昇順
     */
     async listIssueCommentRecords(owner, repository, number) {
         const comments = await this.listIssueComments(owner, repository, number);
@@ -11132,6 +11132,7 @@ class IssuesApi extends ProjectsApi {
                 login: text(jsonField(user, 'login')),
                 authorAssociation: text(jsonField(comment, 'author_association')),
                 createdAt: text(jsonField(comment, 'created_at')),
+                updatedAt: text(jsonField(comment, 'updated_at')),
                 url: text(jsonField(comment, 'html_url')),
             };
         });
