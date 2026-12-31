@@ -204,7 +204,7 @@ delete() {
     log "$repo を削除した"
 }
 
-# 名前の run が終了しているかを返す。run を読めないリポは、作成から 3 時間たっていれば終了として扱う。
+# 名前の run が終了しているかを返す。run が 404 のリポは、作成から 3 時間たっていれば終了、ほかのエラーは実行中として扱う。
 # 名前に run の無いリポ（手で作成した試しのリポ）は、使用する run が無いので終了として扱う。
 run_finished() {
     local name="$1" created="$2" status age
@@ -212,6 +212,10 @@ run_finished() {
     if status="$(GH_TOKEN="${PECOT_RUN_TOKEN:-}" api "repos/$SOURCE_REPO/actions/runs/${BASH_REMATCH[1]}/attempts/${BASH_REMATCH[2]}" --jq '.status')"; then
         [ "$status" = "completed" ]
         return
+    fi
+    if ! status_is 404; then
+        log "$ORG/$name の run を読めないので、リポを残す: $(reason)"
+        return 1
     fi
     age=$(($(date -u +%s) - $(date -u -d "$created" +%s)))
     [ "$age" -ge 10800 ]

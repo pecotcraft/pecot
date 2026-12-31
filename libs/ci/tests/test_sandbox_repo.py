@@ -538,3 +538,19 @@ def test_sweep_keeps_running_repository_after_transient_error(env: Env) -> None:
         assert r.returncode == 0, r.stderr
         assert list(env.state["repos"]) == [NAME]
         assert env.count(f"DELETE {REPO}") == 0
+
+
+@allure.title("sweep は、run の読み取りに 502 が返り続けると、古いリポでも削除せずに残す")
+def test_sweep_keeps_old_repository_when_run_state_is_unknown(env: Env) -> None:
+    """残ったリポを削除する `sandbox-repo.sh sweep` の、run の読み取りのテストです。作成から 3 時間たったリポで、再送の後も run の読み取りが失敗した場合に、リポを残して、エラーの内容を標準エラー出力に出力することを確認します。"""
+    with given_step("実行中の run の古いリポがあり、run の読み取りに 502 が返り続ける"):
+        env.state["repos"][NAME] = {"created_at": "2026-01-01T00:00:00Z"}
+        env.state["runs"] = {"700/attempts/2": "in_progress"}
+        env.fail("GET repos/pecotcraft/pecot/actions/runs/700/attempts/2", times=-1)
+    with when_step("sweep を実行する"):
+        r = env.go("sweep", run=False)
+    with then_step("リポを削除せずに、run を読めないことを出力する"):
+        assert r.returncode == 0, r.stderr
+        assert list(env.state["repos"]) == [NAME]
+        assert f"{NAME} の run を読めない" in r.stderr
+        assert "HTTP 502" in r.stderr
