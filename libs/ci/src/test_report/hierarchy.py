@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 from collections.abc import Mapping
 from functools import cached_property
@@ -25,6 +26,8 @@ _NX_RELEASE = "nx-release"
 _CHART_FEATURE = "chartFeature"
 _CHART_STORY = "chartStory"
 _ASSIGNED = frozenset({"epic", "category", "feature", "story", _CHART_FEATURE, _CHART_STORY})
+# 前のコミットの結果に tag として記録されている、振る舞いの項目の ID（PW-ISSUE-CREATE-01 など）
+_BEHAVIOR_ID = re.compile(r"[A-Z][0-9A-Z]*-[0-9A-Z-]*-[0-9]{2,}")
 # project のディレクトリの下の package.json と pyproject.toml を探すときに、読まないディレクトリ
 _SKIPPED_DIRECTORIES = frozenset({"node_modules", ".venv", "test-results", "dist"})
 
@@ -125,6 +128,12 @@ def _pytest_file(suite: Suite, title_path: object) -> str:
     return suite.relative(base / path)
 
 
+def _is_behavior_tag(label: Mapping[str, object]) -> bool:
+    value = label.get("value")
+    is_id = isinstance(value, str) and _BEHAVIOR_ID.fullmatch(value) is not None
+    return label.get("name") == "tag" and is_id
+
+
 def _place(
     suite: Suite, result: Mapping[str, object], labels: list[dict[str, object]]
 ) -> tuple[str, str]:
@@ -146,9 +155,11 @@ def _place(
 def relabel(result: Mapping[str, object], suite: Suite) -> dict[str, object]:
     """階層と重大度のラベルを付けた、結果の写しを返す。"""
     labels = _labels(result)
-    # 階層を実行中に付けていた前のコミットの結果には、epic と、前の決まりで決めた重大度がある。
+    # 階層を実行中に付けていた前のコミットの結果には、epic と、前の決まりで決めた重大度と、振る舞いの項目の ID がある。
     # その重大度は、テストのコードに指定した重大度と区別できないので、今の決まりで決め直す
     is_old = any(label.get("name") == "epic" for label in labels)
+    if is_old:
+        labels = [label for label in labels if not _is_behavior_tag(label)]
     dropped = _ASSIGNED | {"severity"} if is_old else _ASSIGNED
     feature, story = _place(suite, result, labels)
     assigned = {

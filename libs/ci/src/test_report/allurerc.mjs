@@ -36,7 +36,9 @@ const charts = [
   { type: "coverageDiff", title: "Coverage diff map" },
   { type: "successRateDistribution", title: "Success rate distribution" },
   { type: "problemsDistribution", by: "environment", title: "Problems distribution by environment" },
-  // 機能の名前と Rule の文は別の project にも同じものがあるので、generate.py が付ける、project の名前を含むラベルで集計する
+  // 機能の名前と Rule の文は別の project にも同じものがあるので、generate.py が付ける、project の名前を含むラベルで集計する。
+  // label-name: は、任意のラベルを指定する書き方です。
+  // 出典: @allurereport/charts-api 3.33.0 の dist/types.d.ts の StabilityDistributionChartOptions
   ...[["features", "label-name:chartFeature"], ["epics", "epic"], ["stories", "label-name:chartStory"]].map(([name, groupBy]) => ({
     type: "stabilityDistribution",
     title: `Stability distribution by ${name}`,

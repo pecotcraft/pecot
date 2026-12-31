@@ -5,6 +5,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { Given, Then, When } from '@cucumber/cucumber'
+import { chromium } from 'playwright'
 
 import { featureRun, REPO_ROOT, runCommand, writeFixture } from '../../../scenario-runs/features/steps/feature-run.ts'
 import type { FeatureRun } from '../../../scenario-runs/features/steps/feature-run.ts'
@@ -104,8 +105,8 @@ function addScenario(world: CiWorld, project: string, target: string, scenario: 
 }
 
 // allure-vitest が残す結果。fullName とラベルのパスは、package.json のディレクトリからのパスになる
-function addVitest(world: CiWorld, project: string, target: string, test: { readonly file: string, readonly heading?: string, readonly name: string, readonly tag?: string }): void {
-  const { file, heading, name, tag } = test
+function addVitest(world: CiWorld, project: string, target: string, test: { readonly file: string, readonly heading?: string, readonly name: string, readonly labels?: readonly Label[] }): void {
+  const { file, heading, name, labels = [] } = test
   const root = file.startsWith('cli/') ? 'cli' : '.'
   const packageName = `@pecot/${project}${root === 'cli' ? '-cli' : '-plugin'}`
   const relative = path.posix.relative(root, file)
@@ -117,7 +118,7 @@ function addVitest(world: CiWorld, project: string, target: string, test: { read
       ...suiteLabels('vitest', project, target),
       { name: 'parentSuite', value: relative },
       ...(heading === undefined ? [] : [{ name: 'suite', value: heading }]),
-      ...(tag === undefined ? [] : [{ name: 'tag', value: tag }]),
+      ...labels,
     ],
   })
 }
@@ -276,8 +277,16 @@ Then(literal(`テストの結果が、pecot-tools の release の \`${PUBLISH_FI
   expectNode(this, ['pecot-tools', 'release', PUBLISH_FILE], { tests: ['公開のテスト'] })
 })
 
+// 前のコミットで記録した結果。テストの実行中に、項目の名前・ID・重大度をラベルに記録していた
 function addBehaviorTest(world: CiWorld): void {
-  addVitest(world, 'pecot-workflow', 'test-mcp', { file: PR_WAIT_FILE, name: '振る舞いの項目のテスト', tag: BEHAVIOR_ID })
+  const labels = [
+    { name: 'epic', value: 'pecot-workflow' },
+    { name: 'feature', value: BEHAVIOR_ID.replace(/-\d+$/u, '') },
+    { name: 'story', value: BEHAVIOR_ID },
+    { name: 'tag', value: BEHAVIOR_ID },
+    { name: 'severity', value: 'critical' },
+  ]
+  addVitest(world, 'pecot-workflow', 'test-mcp', { file: PR_WAIT_FILE, name: '振る舞いの項目のテスト', labels })
 }
 
 Given(literal(`pecot-workflow の \`${PR_WAIT_FILE}\` に、振る舞いの項目の ID があるテストの結果が 1 件ある`), function (this: CiWorld) {
@@ -336,12 +345,34 @@ Given(literal('ci に、pecot-workflow のテストより後に実行したテ�
   addVitest(this, 'ci', 'test-lib', { file: 'tests/b.test.ts', name: 'ci のテスト' })
 })
 
-// 一覧は、画面が reportOptions の defaultSortBy の順に並べる。データの順は、実行の順になる
-Then(literal('一覧で、ci が pecot-workflow より上に表示される'), function (this: CiWorld) {
-  expectNode(this, [], { groups: ['ci', 'pecot-workflow'] })
-  const page = readFileSync(path.join(featureRun(this).report, 'index.html'), 'utf8')
-  const order = /"defaultSortBy":"([^"]*)"/u.exec(page)?.[1]
-  if (order !== 'name,asc') throw new Error(`一覧の並び順が、名前の昇順ではありません: ${order ?? '指定が無い'}`)
+// 一覧の並び順は画面が決めるので、tree.json でなく、Chromium で開いた画面の並びを読む
+async function displayedProjects(world: CiWorld): Promise<string[]> {
+  const run = featureRun(world)
+  treeOf(run)
+  const chromiumBrowser = await chromium.launch()
+  try {
+    const tab = await chromiumBrowser.newPage()
+    // レポートはデータを fetch で読むので、file: では開けない。架空のホストへの要求に、レポートのファイルを返す
+    await tab.route('**/*', async (route) => {
+      const { hostname, pathname } = new URL(route.request().url())
+      const file = path.join(run.report, pathname)
+      // 画面は、作成されない widgets/metrics.json も要求する
+      await route.fulfill(hostname === 'report.test' && existsSync(file) ? { path: file } : { status: 404 })
+    })
+    await tab.goto('http://report.test/index.html')
+    const titles = tab.getByTestId('tree-section-title')
+    await titles.first().waitFor()
+    world.attach(await tab.screenshot({ fullPage: true, animations: 'disabled' }), 'image/png')
+    return await titles.allTextContents()
+  }
+  finally {
+    await chromiumBrowser.close()
+  }
+}
+
+Then(literal('一覧で、ci が pecot-workflow より上に表示される'), async function (this: CiWorld) {
+  const projects = await displayedProjects(this)
+  if (projects.join(',') !== 'ci,pecot-workflow') throw new Error(`一覧の最上位の並びが、ci、pecot-workflow の順ではありません: ${projects.join(', ')}`)
 })
 
 Given(literal('pecot-workflow の分類 mcp に、振る舞いの項目の ID があるテストの結果が 1 件ある'), function (this: CiWorld) {

@@ -35,7 +35,7 @@
 | 項目 | 現状（2026-12-14 の main） |
 |---|---|
 | 定義書の項目 | MCP のツールと Action だけを項目にする。振る舞いの項目は 638 件（pecot-workflow 252、pecot-visual 104、pecot-tools 63、Action 219）。どれも計画で利用者と合意した記録が無い |
-| 項目とテストのつなぎ | vitest の `verifies(context, id)` が、テストの結果に項目の ID のタグを付与する。サイトは、そのタグでテストレポートを絞り込むリンクを表示する |
+| 項目とテストのつなぎ | vitest の `verifies(context, id)` が、テストの結果に項目の ID のタグを付与する。サイトは、そのタグでテストレポートを絞り込むリンクを表示する（ID のタグは 2026-12-31 に廃止した。#1890） |
 | `.feature` | 38 ファイルに、Rule が 19 件、Scenario が 72 件ある。Rule に要件の識別子のタグが無い。Rule の下に無い Scenario もある |
 | eval | `@eval` の Scenario は、1 スキル 1 本を目安にする（#1209）。サイトからはたどれない |
 | 利用者に配布するスキル | pecot-workflow 11 本、pecot-visual 3 本、pecot-coordinator 2 本。どのスキルもサイトの項目に無い |

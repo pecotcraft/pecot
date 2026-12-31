@@ -1749,6 +1749,42 @@ def real_build(root: Path, tmp_path: Path) -> tuple[Callable[[], int], Path]:
 _needs_pnpm = pytest.mark.skipif(shutil.which("pnpm") is None, reason="pnpm が要る")
 
 
+@allure.title("本物の allure が、同じパスのファイルの安定性を project ごとに集計する")
+@_needs_pnpm
+def test_real_allure_groups_stability_by_project(root: Path, tmp_path: Path) -> None:
+    """2 つの project に同じパスのファイルと同じ見出しがある結果から、本物の `allure generate` でレポートを作る場合のテストです。`widgets/charts.json` の安定性のグラフの項目が、project ごとに分かれることを確認します。"""
+    with given_step(
+        "同じパスのファイルに、同じ見出しの不安定なテストの結果が、2 つの project にある"
+    ):
+        for lane in _LANES[:2]:
+            name = lane["project"]
+            result = _allure_result(name) | {
+                "historyId": f"h-{name}",
+                "testCaseId": f"t-{name}",
+                "statusDetails": {"flaky": True},
+                "labels": [
+                    {"name": "framework", "value": "vitest"},
+                    {"name": "parentSuite", "value": "tests/a.test.ts"},
+                    {"name": "suite", "value": "見出し"},
+                ],
+            }
+            _write_result(root / lane["results"], result)
+    with when_step("本物の allure でレポートを作る"):
+        code = _build_local(root, tmp_path / "report")
+    with then_step("グラフの項目の名前が、project ごとに分かれる"):
+        assert code == 0
+        widget = json.loads((tmp_path / "report/widgets/charts.json").read_text(encoding="utf-8"))
+        charts = {chart["title"]: chart for chart in widget["general"].values()}
+        names = {
+            by: set(charts[f"Stability distribution by {by}"]["keys"].values())
+            for by in ("features", "stories")
+        }
+        assert names == {
+            "features": {"alpha: tests/a.test.ts", "beta: tests/a.test.ts"},
+            "stories": {"alpha: tests/a.test.ts: 見出し", "beta: tests/a.test.ts: 見出し"},
+        }
+
+
 @allure.title("本物の allure でレポートを作るたびに、履歴を 1 行ずつ追記する")
 @_needs_pnpm
 def test_real_allure_appends_a_line_per_report(

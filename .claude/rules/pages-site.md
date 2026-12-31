@@ -124,7 +124,7 @@ paths:
 | リリース版 | `https://pecotcraft.github.io/pecot/test-report/` | 本番のリリースの land の後（release.yml が `side=release` で起こす） |
 | 開発版 | `https://pecotcraft.github.io/pecot/dev/test-report/` | main の先頭の commit の `system-integration.yml` の完了の後 |
 
-- 定義書の振る舞いの項目は、サイトに表示しない。レポートでは、項目の ID をテストの tag として記録し、サイトへのリンクは追加しない
+- 定義書の振る舞いの項目は、サイトに表示しない。テストレポートにも、項目の ID を記録しない
 - 要件の表の列は「ID」と「要件」にする。ID の列には、`REQ-<番号>` を表示し、識別子のファイル名を省く。ID のリンクは `test-report/index.html?tags=%40req-<ファイル名>-<番号>` を開き、その要件のテストだけを表示する
 - 要件の表は、`.feature` の Rule に付けた `@req-<ファイル名>-<番号>` から作る。Feature の名前が製品・MCP のツール・Action・スキル・pecot-actions のワークフローの名前と同じ要件は、そのページに表示する
   - 製品の名前は、`targets.json` のキーと、スキルのあるプラグインの名前で、共通仕様のページに表示する。スキルだけのプラグイン（pecot-coordinator）には、定義書が無い

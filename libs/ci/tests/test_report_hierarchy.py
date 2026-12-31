@@ -216,7 +216,7 @@ def test_hierarchy_of_result(
     "前のリリースのコミットで記録した結果は、記録済みの階層と重大度を、今の決まりの値に置き換える"
 )
 def test_labels_of_old_results_are_replaced(tmp_path: Path) -> None:
-    """記録のときに階層と重大度のラベルを付けていた、前のコミットの結果のテストです。振る舞いの項目の名前・ID・`critical` が残らず、今の決まりの値が 1 つずつになることを確認します。"""
+    """記録のときに階層と重大度のラベルを付けていた、前のコミットの結果のテストです。振る舞いの項目の名前・ID・`critical` と、ID のタグが残らず、今の決まりの値が 1 つずつになることを確認します。"""
     with given_step("記録のときに階層と重大度のラベルを付けた結果がある"):
         _write(tmp_path / "plugins/p/cli/package.json", '{"name": "@pecot/p-cli"}')
         result = _result(
@@ -227,16 +227,20 @@ def test_labels_of_old_results_are_replaced(tmp_path: Path) -> None:
             ("feature", "issue_create"),
             ("story", "PW-ISSUE-CREATE-01"),
             ("severity", "critical"),
+            ("tag", "PW-ISSUE-CREATE-01"),
+            ("tag", "PW-COMMON-02"),
+            ("tag", "@req-issue_create-001"),
         )
     with when_step("階層のラベルを付ける"):
         labelled = hierarchy.relabel(result, _suite(tmp_path, "plugins/p", "p", "test-mcp"))
-    with then_step("今の決まりの値だけになる"):
-        assert _values(labelled, *_HIERARCHY, "severity") == {
+    with then_step("今の決まりの値と、ID でないタグだけになる"):
+        assert _values(labelled, *_HIERARCHY, "severity", "tag") == {
             "epic": ["p"],
             "category": ["mcp"],
             "feature": ["cli/tests/a.test.ts"],
             "story": [],
             "severity": ["normal"],
+            "tag": ["@req-issue_create-001"],
         }
 
 

@@ -56,7 +56,7 @@ pnpm exec vitest run --root libs/interface-spec --config vitest.site.config.ts t
 
 - 開発版のサイトの振る舞いの項目に、`test-report/index.html?tags=<ID>` のリンクがある。合否の表示は無い
 - `PECOT_SITE_SIDE` を付けずに作ると、項目のリンクもフッターのリンクも無い
-- レポートのテストを開くと、要件の ID の tag がある。サイトへのリンクは無い
+- レポートのテストを開くと、要件の ID も、サイトへのリンクも無い（2026-12-31 に改めた。#1890）
 
 ## 3. 添付（US1 の 6）
 
