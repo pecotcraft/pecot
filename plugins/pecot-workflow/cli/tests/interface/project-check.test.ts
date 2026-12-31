@@ -54,10 +54,10 @@ describe('project_check', () => {
   })
 
   it.for([
-    { name: 'Done だけがある', options: ['Done'], expected: [' before Done, ', ' before Done, ', ' at the end; '] },
+    { name: 'Done だけがある', options: ['Done'], expected: [' before Done, ', ' after Todo, ', ' at the end; '] },
     { name: 'In Progress と Done がある', options: ['In Progress', 'Done'], expected: [' before In Progress, ', ' at the end; '] },
     { name: 'Todo と Done がある', options: ['Todo', 'Done'], expected: [' after Todo, ', ' at the end; '] },
-    { name: 'Triage だけがある', options: ['Triage'], expected: [' at the end, ', ' at the end, ', ' at the end; '] },
+    { name: 'Triage だけがある', options: ['Triage'], expected: [' at the end, ', ' after Todo, ', ' at the end; '] },
   ])('Status に $name と、不足する選択肢ごとに追加する位置を案内する', async ({ name, options, expected }) => {
     await explains(`\`project_check\` の \`Status\` の選択肢が不足しているボードのテストです。${name}場合に、不足する選択肢を、今の並びに合う位置へ追加するように案内することを確認します。`)
     const read = givenStepSync(`Status に ${name}欄の一覧がある`, () => fieldsRead([workflow(), status(options)]))

@@ -122,7 +122,8 @@ function optionProblems(field: Readonly<BoardField>, specs: readonly OptionSpec[
   if (field.dataType !== SINGLE_SELECT) return [fieldTypeProblem(field)]
   const missing = specs.filter(spec => !hasOption(field.options, spec.option.name))
   if (missing.length === 0) return []
-  const listed = missing.map(spec => `${specText(spec)}${placementText(spec, field.options)}`).join(', ')
+  // 先に追加する不足分も基準にする。基準が無いと、Todo と In Progress の順が決まらない
+  const listed = missing.map((spec, index) => `${specText(spec)}${placementText(spec, [...field.options, ...missing.slice(0, index).map(earlier => earlier.option.name)])}`).join(', ')
   return [{ field: field.name, code: 'missing-option', message: `${field.name} lacks options: ${listed}; add a set-options change that lists the existing options in their order with these`, candidates: missing.map(spec => spec.option.name) }]
 }
 
