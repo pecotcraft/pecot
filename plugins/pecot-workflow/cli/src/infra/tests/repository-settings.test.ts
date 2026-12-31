@@ -4,7 +4,7 @@ import sodium from 'libsodium-wrappers'
 import { afterEach, describe, expect, it } from 'vitest'
 import { z } from 'zod'
 
-import { GitHubAuthError } from '@pecot/workflow-core/infra/github/errors.js'
+import { GitHubAuthError, GitHubRateLimitError } from '@pecot/workflow-core/infra/github/errors.js'
 import { GitHubClient } from '@pecot/workflow-core/infra/github/index.js'
 import { setEnvironment, useIsolatedEnvironment } from '../../../../../../libs/workflow-core/tests/_helpers/environment.js'
 import { installFakeExecutable, prependToPath } from '../../../../../../libs/workflow-core/tests/_helpers/fake-executables.js'
@@ -15,8 +15,8 @@ import { makeTemporaryDirectory } from '../../../../../../libs/workflow-core/tes
 import { replayAsync, settledOf } from '../../../../../../libs/living-docs/src/vitest/outcome.js'
 import { explains } from '../../../tests/_helpers/explains.js'
 import { givenStep, givenStepSync, thenStep, thenStepSync, whenStep } from '../../../tests/_helpers/step.js'
-import { planRegistration, readGhToken, registerKeys } from '../repository-settings.js'
-import type { RegistrationKind, RegistrationTarget } from '../repository-settings.js'
+import { planRegistration, readGhToken, readRepositories, registerKeys } from '../repository-settings.js'
+import type { RegistrationKind, RegistrationTarget, RepositoryDetails } from '../repository-settings.js'
 
 useIsolatedEnvironment()
 
@@ -55,12 +55,16 @@ function repositoryKeys(fullName: string, variable = 404, secret = 404): readonl
   ]
 }
 
-function repository(fullName: string, visibility: string, options: { readonly admin?: boolean, readonly variable?: number, readonly secret?: number } = {}): readonly ResponseRule[] {
-  const { admin = true, variable = 404, secret = 404 } = options
-  return [
-    rule(`/repos/${fullName}`, 200, { full_name: fullName, visibility, private: visibility === 'private', permissions: { admin } }),
-    ...repositoryKeys(fullName, variable, secret),
-  ]
+const REPOSITORY_IDS = new Map([['acme/a', 11], ['acme/b', 12], ['kohei/x', 21], ['kohei/y', 22]])
+
+// readRepositories で読み取ったリポ
+function details(fullName: string, options: { readonly isPrivate?: boolean, readonly isAdmin?: boolean } = {}): RepositoryDetails {
+  return { fullName, id: REPOSITORY_IDS.get(fullName) ?? 0, isPrivate: options.isPrivate ?? false, isAdmin: options.isAdmin ?? true }
+}
+
+function repositoryBody(fullName: string, ownerType: string, options: { readonly visibility?: string, readonly admin?: boolean } = {}): Readonly<Record<string, unknown>> {
+  const { visibility = 'public', admin = true } = options
+  return { id: REPOSITORY_IDS.get(fullName), full_name: fullName, visibility, permissions: { admin }, owner: { login: fullName.split('/', 1)[0], type: ownerType } }
 }
 
 const opened: FakeGithub[] = []
@@ -94,8 +98,8 @@ function setUpGh(): void {
   prependToPath(bin)
 }
 
-const ORGANIZATION_TARGET: RegistrationTarget = { target: 'organization', repositories: ['acme/a', 'acme/b'] }
-const REPOSITORY_TARGET: RegistrationTarget = { target: 'repository', repositories: ['acme/c'] }
+const ORGANIZATION_TARGET: RegistrationTarget = { target: 'organization', repositories: ['acme/a', 'acme/b'], repositoryIds: [11, 12] }
+const REPOSITORY_TARGET: RegistrationTarget = { target: 'repository', repositories: ['acme/c'], repositoryIds: [13] }
 
 function entry(target: RegistrationKind, repositories: readonly string[]): Readonly<Record<string, unknown>> {
   return { target, repositories, variables: ['PECOT_WORKFLOW_APP_CLIENT_ID'], secrets: ['PECOT_WORKFLOW_APP_PRIVATE_KEY'] }
@@ -106,16 +110,66 @@ interface ProblemCase {
   readonly registration: RegistrationKind
   readonly code: string
   readonly next: string
+  readonly isAdmin?: boolean
   readonly rules: readonly ResponseRule[]
 }
+
+describe('readRepositories', () => {
+  it.for([
+    { name: '組織', ownerType: 'Organization', first: 'acme/a', second: 'acme/b', expected: { login: 'acme', type: 'organization' } },
+    { name: '個人のアカウント', ownerType: 'User', first: 'kohei/x', second: 'kohei/y', expected: { login: 'kohei', type: 'user' } },
+  ])('持ち主が$name のリポを読み取ると、持ち主の種類と、リポごとの id・公開範囲・管理者の権限を返す', async ({ name, ownerType, first, second, expected }) => {
+    await explains(`リポの読み取りのテストです。持ち主が${name}のリポを 2 つ指定すると、リポを読む要求をリポごとに 1 回送り、応答から持ち主の種類と、登録先の決定に使用する値を返すことを確認します。`)
+    const { github, client } = await givenStep(`private の ${first} と、管理者の権限が無い public の ${second} がある`, async () => await setUpGithub([
+      rule(`/repos/${first}`, 200, repositoryBody(first, ownerType, { visibility: 'private' })),
+      rule(`/repos/${second}`, 200, repositoryBody(second, ownerType, { admin: false })),
+    ]))
+    const read = await whenStep('2 つのリポを読み取る', async () => await readRepositories(client, [first, second]))
+    thenStepSync('持ち主の種類とリポの値を返し、要求をリポごとに 1 回送る', () => {
+      expect(read).toEqual({ kind: 'ready', owner: expected, repositories: [details(first, { isPrivate: true }), details(second, { isAdmin: false })] })
+      expect(restPaths(github)).toEqual([`GET /repos/${first}`, `GET /repos/${second}`])
+    })
+  })
+
+  it.for([
+    { status: 403, body: { message: 'Resource protected by organization SAML enforcement' } },
+    { status: 404, body: NOT_FOUND },
+  ])('リポの応答が $status だと、repository-unreadable と、読み取れないリポの名前を返す', async ({ status, body }) => {
+    await explains(`読み取れないリポを指定した場合のテストです。リポの応答が ${String(status)} のときに、\`repository-unreadable\` と、リポの名前とやり直しの手順を含む文を返すことを確認します。`)
+    const { client } = await givenStep(`acme/b の応答が ${String(status)} になる`, async () => await setUpGithub([rule('/repos/acme/a', 200, repositoryBody('acme/a', 'Organization')), rule('/repos/acme/b', status, body)]))
+    const read = await whenStep('acme/a と acme/b を読み取る', async () => await readRepositories(client, ['acme/a', 'acme/b']))
+    thenStepSync('repository-unreadable と acme/b を返す', () => {
+      expect(read).toMatchObject({ kind: 'problem', code: 'repository-unreadable' })
+      expect(read.kind === 'problem' ? read.message : '').toContain('the repository acme/b could not be read from GitHub; check the name of the repository')
+    })
+  })
+
+  it('利用の制限による 403 だと、リポの名前の誤りとせずに GitHubRateLimitError を投げる', async () => {
+    await explains('GitHub の API の利用の制限に達した場合のテストです。応答は 403 ですが、リポを読み取れない原因はリポの名前ではないので、`GitHubRateLimitError` を投げることを確認します。')
+    const { client } = await givenStep('acme/a の応答が、利用の制限による 403 になる', async () => await setUpGithub([rule('/repos/acme/a', 403, { message: 'API rate limit exceeded for user ID 1.' })]))
+    const outcome = await whenStep('acme/a を読み取る', async () => await settledOf(async () => await readRepositories(client, ['acme/a'])))
+    await thenStep('GitHubRateLimitError を投げる', async () => {
+      await expect(replayAsync(outcome)).rejects.toBeInstanceOf(GitHubRateLimitError)
+    })
+  })
+
+  it('403・404 以外の失敗だと、GitHub の失敗を投げる', async () => {
+    await explains('リポの読み取りが失敗する場合のテストです。応答が 422 のときに、リポの名前の誤りとせずに、GitHub の API の失敗を投げることを確認します。')
+    const { client } = await givenStep('acme/a の応答が 422 になる', async () => await setUpGithub([rule('/repos/acme/a', 422, UNPROCESSABLE)]))
+    const outcome = await whenStep('acme/a を読み取る', async () => await settledOf(async () => await readRepositories(client, ['acme/a'])))
+    await thenStep('GitHub の API の失敗を投げる', async () => {
+      await expect(replayAsync(outcome)).rejects.toThrow(/422/u)
+    })
+  })
+})
 
 describe('planRegistration', () => {
   it('有料のプランの組織の owner なら、渡したリポをすべて組織の鍵の公開先にし、リポの鍵の有無だけを読む', async () => {
     await explains('有料のプランの組織に登録する場合のテストです。owner の確認と組織の鍵の確認の後に、すべてのリポを組織の登録先の公開先にし、`/repos` ではリポの Actions の鍵の有無だけを読むことを確認します。')
     const { github, client } = await givenStep('有料のプランの組織 acme の owner で、組織とリポに PECOT_WORKFLOW_APP_* が無い', async () => await setUpGithub([OWNER, organizationVariable(404), organizationSecret(404), organizationPlan('team'), ...repositoryKeys('acme/a'), ...repositoryKeys('acme/b')]))
-    const plan = await whenStep('組織への登録を計画する', async () => await planRegistration(client, { owner: 'acme', repositories: ['acme/a', 'acme/b'], registration: 'organization' }))
+    const plan = await whenStep('組織への登録を計画する', async () => await planRegistration(client, { owner: 'acme', repositories: [details('acme/a', { isPrivate: true }), details('acme/b')], registration: 'organization' }))
     await thenStep('組織の登録先を 1 つ返し、リポの鍵の有無だけを読む', () => {
-      expect(plan).toEqual({ kind: 'ready', targets: [{ target: 'organization', repositories: ['acme/a', 'acme/b'] }] })
+      expect(plan).toEqual({ kind: 'ready', targets: [{ target: 'organization', repositories: ['acme/a', 'acme/b'], repositoryIds: [11, 12] }] })
       expect(restPaths(github)).toEqual([
         'GET /user/memberships/orgs/acme',
         'GET /orgs/acme',
@@ -136,12 +190,12 @@ describe('planRegistration', () => {
       organizationVariable(404),
       organizationSecret(404),
       organizationPlan('free'),
-      ...repository('acme/a', 'private'),
-      ...repository('acme/b', 'public'),
+      ...repositoryKeys('acme/a'),
+      ...repositoryKeys('acme/b'),
     ]))
-    const plan = await whenStep('組織への登録を計画する', async () => await planRegistration(client, { owner: 'acme', repositories: ['acme/a', 'acme/b'], registration: 'organization' }))
+    const plan = await whenStep('組織への登録を計画する', async () => await planRegistration(client, { owner: 'acme', repositories: [details('acme/a', { isPrivate: true }), details('acme/b')], registration: 'organization' }))
     thenStepSync('組織の登録先を先に、acme/a のリポの登録先を後に返す', () => {
-      expect(plan).toEqual({ kind: 'ready', targets: [{ target: 'organization', repositories: ['acme/b'] }, { target: 'repository', repositories: ['acme/a'] }] })
+      expect(plan).toEqual({ kind: 'ready', targets: [{ target: 'organization', repositories: ['acme/b'], repositoryIds: [12] }, { target: 'repository', repositories: ['acme/a'], repositoryIds: [11] }] })
     })
   })
 
@@ -150,21 +204,21 @@ describe('planRegistration', () => {
     const { github, client } = await givenStep('GitHub Free の組織 acme に private の acme/a があり、gh に admin:org が無い', async () => await setUpGithub([
       membership('admin', 'repo, workflow'),
       organizationPlan('free'),
-      ...repository('acme/a', 'private'),
+      ...repositoryKeys('acme/a'),
     ]))
-    const plan = await whenStep('組織への登録を計画する', async () => await planRegistration(client, { owner: 'acme', repositories: ['acme/a'], registration: 'organization' }))
+    const plan = await whenStep('組織への登録を計画する', async () => await planRegistration(client, { owner: 'acme', repositories: [details('acme/a', { isPrivate: true })], registration: 'organization' }))
     await thenStep('リポの登録先だけを返し、組織の鍵を読まない', () => {
-      expect(plan).toEqual({ kind: 'ready', targets: [{ target: 'repository', repositories: ['acme/a'] }] })
+      expect(plan).toEqual({ kind: 'ready', targets: [{ target: 'repository', repositories: ['acme/a'], repositoryIds: [11] }] })
       expect(restPaths(github)).not.toContain('GET /orgs/acme/actions/variables/PECOT_WORKFLOW_APP_CLIENT_ID')
     })
   })
 
   it('リポへの登録では、組織を読まずに、リポごとに登録先を 1 つずつ返す', async () => {
     await explains('リポへの登録を計画する場合のテストです。組織の membership を読まず、リポごとに管理者の権限と既存の variable を確認して、リポの登録先を 1 つずつ返すことを確認します。')
-    const { github, client } = await givenStep('管理者の権限を持つリポ kohei/x と kohei/y に PECOT_WORKFLOW_APP_CLIENT_ID が無い', async () => await setUpGithub([...repository('kohei/x', 'private'), ...repository('kohei/y', 'public')]))
-    const plan = await whenStep('リポへの登録を計画する', async () => await planRegistration(client, { owner: 'kohei', repositories: ['kohei/x', 'kohei/y'], registration: 'repository' }))
+    const { github, client } = await givenStep('管理者の権限を持つリポ kohei/x と kohei/y に PECOT_WORKFLOW_APP_CLIENT_ID が無い', async () => await setUpGithub([...repositoryKeys('kohei/x'), ...repositoryKeys('kohei/y')]))
+    const plan = await whenStep('リポへの登録を計画する', async () => await planRegistration(client, { owner: 'kohei', repositories: [details('kohei/x', { isPrivate: true }), details('kohei/y')], registration: 'repository' }))
     await thenStep('リポの登録先を渡した順に返し、組織を読まない', () => {
-      expect(plan).toEqual({ kind: 'ready', targets: [{ target: 'repository', repositories: ['kohei/x'] }, { target: 'repository', repositories: ['kohei/y'] }] })
+      expect(plan).toEqual({ kind: 'ready', targets: [{ target: 'repository', repositories: ['kohei/x'], repositoryIds: [21] }, { target: 'repository', repositories: ['kohei/y'], repositoryIds: [22] }] })
       expect(restPaths(github).filter(request => !request.startsWith('GET /repos/'))).toEqual([])
     })
   })
@@ -177,14 +231,13 @@ describe('planRegistration', () => {
     { name: '組織に PECOT_WORKFLOW_APP_CLIENT_ID がある', registration: 'organization', code: 'already-registered', next: 'Secrets and variables', rules: [OWNER, organizationVariable(200), organizationPlan('team')] },
     { name: '組織に PECOT_WORKFLOW_APP_PRIVATE_KEY だけがある', registration: 'organization', code: 'already-registered', next: 'delete PECOT_WORKFLOW_APP_CLIENT_ID and PECOT_WORKFLOW_APP_PRIVATE_KEY', rules: [OWNER, organizationVariable(404), organizationSecret(200), organizationPlan('team')] },
     { name: '公開先のリポに PECOT_WORKFLOW_APP_CLIENT_ID がある', registration: 'organization', code: 'already-registered', next: 'take precedence', rules: [OWNER, organizationVariable(404), organizationSecret(404), organizationPlan('team'), ...repositoryKeys('acme/a', 200)] },
-    { name: 'リポの管理者でない', registration: 'repository', code: 'permission-missing', next: 'admin of the repository acme/a', rules: [...repository('acme/a', 'private', { admin: false })] },
-    { name: 'リポを読めない', registration: 'repository', code: 'permission-missing', next: 'admin of the repository acme/a', rules: [rule('/repos/acme/a', 404, NOT_FOUND)] },
-    { name: 'リポに PECOT_WORKFLOW_APP_CLIENT_ID がある', registration: 'repository', code: 'already-registered', next: 'overwrite', rules: [...repository('acme/a', 'private', { variable: 200 })] },
-    { name: 'リポに PECOT_WORKFLOW_APP_PRIVATE_KEY がある', registration: 'repository', code: 'already-registered', next: 'overwrite', rules: [...repository('acme/a', 'private', { secret: 200 })] },
-  ])('$name と、$code とやり直しの手順を返す', async ({ name, registration, code, next, rules }) => {
+    { name: 'リポの管理者でない', registration: 'repository', code: 'permission-missing', next: 'admin of the repository acme/a', isAdmin: false, rules: [] },
+    { name: 'リポに PECOT_WORKFLOW_APP_CLIENT_ID がある', registration: 'repository', code: 'already-registered', next: 'overwrite', rules: [...repositoryKeys('acme/a', 200)] },
+    { name: 'リポに PECOT_WORKFLOW_APP_PRIVATE_KEY がある', registration: 'repository', code: 'already-registered', next: 'overwrite', rules: [...repositoryKeys('acme/a', 404, 200)] },
+  ])('$name と、$code とやり直しの手順を返す', async ({ name, registration, code, next, isAdmin = true, rules }) => {
     await explains(`事前の確認で止まる場合のテストです。条件が「${name}」の場合に、\`${code}\` と、やり直しの手順を含む英語の文を返すことを確認します。`)
     const { github, client } = await givenStep(name, async () => await setUpGithub(rules))
-    const plan = await whenStep('登録を計画する', async () => await planRegistration(client, { owner: 'acme', repositories: ['acme/a'], registration }))
+    const plan = await whenStep('登録を計画する', async () => await planRegistration(client, { owner: 'acme', repositories: [details('acme/a', { isAdmin })], registration }))
     await thenStep(`${code} とやり直しの手順を返す`, () => {
       expect(plan).toMatchObject({ kind: 'problem', code })
       expect(plan.kind === 'problem' ? plan.message : '').toContain(next)
@@ -198,11 +251,11 @@ describe('planRegistration', () => {
     { name: '組織の variable', registration: 'organization', rules: [OWNER, organizationPlan('team'), rule('/orgs/acme/actions/variables/PECOT_WORKFLOW_APP_CLIENT_ID', 422, UNPROCESSABLE)] },
     { name: '組織の secret', registration: 'organization', rules: [OWNER, organizationVariable(404), organizationPlan('team'), rule('/orgs/acme/actions/secrets/PECOT_WORKFLOW_APP_PRIVATE_KEY', 422, UNPROCESSABLE)] },
     { name: '公開先のリポの secret', registration: 'organization', rules: [OWNER, organizationVariable(404), organizationSecret(404), organizationPlan('team'), ...repositoryKeys('acme/a', 404, 422)] },
-    { name: 'リポ', registration: 'repository', rules: [rule('/repos/acme/a', 422, UNPROCESSABLE)] },
+    { name: 'リポの variable', registration: 'repository', rules: [...repositoryKeys('acme/a', 422)] },
   ])('$name の読み取りが 403・404 以外で失敗すると、problem を返さずに GitHub の失敗を投げる', async ({ name, registration, rules }) => {
     await explains(`事前の確認の読み取りが失敗する場合のテストです。「${name}」の読み取りが 422 を返した場合に、権限の不足や登録済みの鍵とせずに、GitHub の API の失敗を投げることを確認します。`)
     const { client } = await givenStep(`${name} の読み取りが 422 を返す`, async () => await setUpGithub(rules))
-    const outcome = await whenStep('登録を計画する', async () => await settledOf(async () => await planRegistration(client, { owner: 'acme', repositories: ['acme/a'], registration })))
+    const outcome = await whenStep('登録を計画する', async () => await settledOf(async () => await planRegistration(client, { owner: 'acme', repositories: [details('acme/a')], registration })))
     await thenStep('GitHub の API の失敗を投げる', async () => {
       await expect(replayAsync(outcome)).rejects.toThrow(/422/u)
     })
@@ -218,9 +271,9 @@ describe('planRegistration', () => {
       organizationPlan('team'),
       ...repositoryKeys('acme/a'),
     ]))
-    const plan = await whenStep('組織への登録を計画する', async () => await planRegistration(client, { owner: 'acme', repositories: ['acme/a'], registration: 'organization' }))
+    const plan = await whenStep('組織への登録を計画する', async () => await planRegistration(client, { owner: 'acme', repositories: [details('acme/a')], registration: 'organization' }))
     await thenStep('組織の登録先を返し、公開鍵を読む', () => {
-      expect(plan).toEqual({ kind: 'ready', targets: [{ target: 'organization', repositories: ['acme/a'] }] })
+      expect(plan).toEqual({ kind: 'ready', targets: [{ target: 'organization', repositories: ['acme/a'], repositoryIds: [11] }] })
       expect(restPaths(github)).toContain('GET /orgs/acme/actions/secrets/public-key')
     })
   })
@@ -250,8 +303,7 @@ async function setUpRegistering(scopes: readonly string[], failing?: string): Pr
       writeRule('POST', `${scope}/actions/variables`, 201),
     ]
   })
-  const ids = [rule('/repos/acme/a', 200, { id: 11, full_name: 'acme/a' }), rule('/repos/acme/b', 200, { id: 12, full_name: 'acme/b' })]
-  const planning = await setUpGithub([...rules, ...ids])
+  const planning = await setUpGithub(rules)
   const open = (encrypted: unknown): string => {
     const sealed = sodium.from_base64(String(encrypted), sodium.base64_variants.ORIGINAL)
     return sodium.to_string(sodium.crypto_box_seal_open(sealed, pair.publicKey, pair.privateKey))
@@ -296,7 +348,7 @@ describe('registerKeys', () => {
   it('2 つ目の登録先の secret の登録が失敗すると、以降を登録せず、1 つ目の登録先と失敗の要約を返す', async () => {
     await explains('登録が途中で失敗する場合のテストです。失敗した後の variable を登録せず、両方を登録できた登録先と、秘密鍵を含まない失敗の要約を返すことを確認します。')
     const { github, client } = await givenStep('acme/d の secret の登録だけが 403 になる', async () => await setUpRegistering(['/repos/acme/c', '/repos/acme/d'], 'PUT /repos/acme/d/actions/secrets/PECOT_WORKFLOW_APP_PRIVATE_KEY'))
-    const result = await whenStep('リポの登録先 2 つに鍵を登録する', async () => await registerKeys(client, [REPOSITORY_TARGET, { target: 'repository', repositories: ['acme/d'] }], 'acme', { clientId: CLIENT_ID, pem: PRIVATE_KEY }))
+    const result = await whenStep('リポの登録先 2 つに鍵を登録する', async () => await registerKeys(client, [REPOSITORY_TARGET, { target: 'repository', repositories: ['acme/d'], repositoryIds: [14] }], 'acme', { clientId: CLIENT_ID, pem: PRIVATE_KEY }))
     thenStepSync('acme/c だけを返し、失敗の要約に秘密鍵が無い', () => {
       expect(writes(github).map(each => each.line)).toHaveLength(3)
       expect(result).toEqual({ registered: [entry('repository', ['acme/c'])], failure: 'setting the secret PECOT_WORKFLOW_APP_PRIVATE_KEY of the repository acme/d failed with HTTP 403: Resource not accessible by integration' })
