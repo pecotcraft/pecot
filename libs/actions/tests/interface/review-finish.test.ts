@@ -23,6 +23,9 @@ const COMMENTS = '/repos/acme/demo/issues/11/comments'
 const REVIEW_COMMENTS = '/repos/acme/demo/pulls/11/comments'
 const COMMENT_URL = 'https://github.com/acme/demo/pull/11#issuecomment-1'
 
+// since より前に投稿された指摘の一覧
+const EARLIER_LIST = { body: '## Findings\n\n指摘 0 件', user: { type: 'Bot' }, created_at: '2026-11-17T09:00:00Z', updated_at: '2026-11-17T09:00:00Z' }
+
 type Inputs = Readonly<Record<string, string | undefined>>
 
 // 後始末の step が渡す値の組。conclusion は、Claude Code が動かなかった run では空
@@ -410,11 +413,23 @@ describe('review finish', () => {
     })
   })
 
-  it('since が空だと、止まった場所を分からないと書く', async (context) => {
-    await verifies(context, 'PA-REVIEW-FINISH-18')
-    await explains('`review-finish` の action の止まった場所の判定のテストです。input の `since` が空文字の場合に、止まった場所を「分からない」と記載することを確認します。')
+  it('since より前に投稿された指摘の一覧だけがあると、止まった場所を指摘を投稿する前と書く', async (context) => {
+    await verifies(context, 'PA-REVIEW-FINISH-11')
+    await explains('`review-finish` の action の止まった場所の判定のテストです。PR に前のレビューの指摘の一覧だけがある場合に、止まった場所を「指摘を投稿する前」と記載することを確認します。')
     givenStepSync('GitHub Actions の実行の環境変数を設定する', () => prepare())
-    const github = await givenStep('PR とコメントの応答を返す GitHub のテストダブルを起動する', async () => await startGithub([pullRequest(), comments(), POSTED]))
+    const github = await givenStep('前のレビューの一覧の応答を返す GitHub のテストダブルを起動する', async () => await startGithub([pullRequest(), comments([EARLIER_LIST]), reviewComments(), POSTED]))
+
+    await finish({ ...CANCELLED_RUN, since: '2026-11-17T10:00:00Z' })
+    await thenStep('止まった場所を指摘を投稿する前と書く', () => {
+      expect(postedBody(github.requests())).toContain('- 止まった場所 — 指摘を投稿する前')
+    })
+  })
+
+  it('since が空だと、指摘の一覧があっても、止まった場所を分からないと書く', async (context) => {
+    await verifies(context, 'PA-REVIEW-FINISH-18')
+    await explains('`review-finish` の action の止まった場所の判定のテストです。input の `since` が空文字の場合に、指摘の一覧があっても、止まった場所を「分からない」と記載することを確認します。')
+    givenStepSync('GitHub Actions の実行の環境変数を設定する', () => prepare())
+    const github = await givenStep('PR とコメントの応答を返す GitHub のテストダブルを起動する', async () => await startGithub([pullRequest(), comments([EARLIER_LIST]), POSTED]))
 
     const outcome = await finish({ ...CANCELLED_RUN, since: '' })
     await thenStep('止まった場所を分からないと書く', () => {
@@ -423,16 +438,15 @@ describe('review finish', () => {
     })
   })
 
-  it('GITHUB_RUN_ID が無いと、目印を付けず、PR のコメントを読まない', async (context) => {
+  it('GITHUB_RUN_ID が無いと、目印を付けず、同じ実行のコメントがあるかを確認しない', async (context) => {
     await verifies(context, 'PA-REVIEW-FINISH-12')
-    await explains('`review-finish` の action の実行 ID のテストです。環境変数 `GITHUB_RUN_ID` が存在しない場合に、重複判定用のコメントを付けず、PR のコメント一覧も取得しないことを確認します。')
+    await explains('`review-finish` の action の実行 ID のテストです。環境変数 `GITHUB_RUN_ID` が存在しない場合に、停止のコメントが既にあっても、重複判定用のコメントを付けずに投稿することを確認します。')
     givenStepSync('GitHub Actions の実行の環境変数を設定する', () => prepare({ GITHUB_RUN_ID: undefined }))
-    const github = await givenStep('PR とコメントの応答を返す GitHub のテストダブルを起動する', async () => await startGithub([pullRequest(), POSTED]))
+    const github = await givenStep('PR とコメントの応答を返す GitHub のテストダブルを起動する', async () => await startGithub([pullRequest(), comments([{ body: '<!-- pecot-review-stopped run=500 attempt=1 -->', user: { type: 'Bot' } }]), POSTED]))
 
     await finish(CANCELLED_RUN)
-    await thenStep('目印を付けず、PR のコメントを読まない', () => {
+    await thenStep('目印の無いコメントを書く', () => {
       expect(postedBody(github.requests())).not.toContain('pecot-review-stopped')
-      expect(github.requests().some(request => request.type === 'rest' && request.method === 'GET' && request.path === COMMENTS)).toBe(false)
     })
   })
 

@@ -4,13 +4,19 @@ import { Given, Then, When, type World } from '@cucumber/cucumber'
 import { commentEvent, MAINTAINER, pullRequestEvent, pullRequestFactsOf } from '../../support/events.js'
 import type { EventFactory } from '../../support/events.js'
 import { addEarlierFindings, reviewScenarioOf } from '../../support/review.js'
-import { finishRun, placeWorkflow, requireReviewed, runOnEvent } from './workflow-runs.js'
+import { finishRun, placeWorkflow, requireReviewed, runOnEvent, stateOf } from './workflow-runs.js'
 
 const TRIGGER_PHRASE = '@pecotbot review'
 const LIST_MISSING = '自動レビューが指摘の一覧を投稿せずに終了した'
 
 async function useReviewWorkflow(world: World): Promise<void> {
   await placeWorkflow(world, 'pecot-review.yml')
+}
+
+async function limitReview(world: World, variable: string, limit: number): Promise<void> {
+  await useReviewWorkflow(world)
+  const state = stateOf(world)
+  state.variables = { ...state.variables, [variable]: String(limit) }
 }
 
 async function reviewWithoutList(world: World, event: EventFactory): Promise<void> {
@@ -54,7 +60,30 @@ Given('PR に、「自動レビューが指摘の一覧を投稿せずに終了�
   reviewScenarioOf(this).isListPosted = true
 })
 
+Given('自動レビューのターンの上限が、{int} に設定されている', async function (this: World, turns: number) {
+  await limitReview(this, 'PECOT_REVIEW_MAX_TURNS', turns)
+})
+
+Given('自動レビューの時間の上限が、{int} 分に設定されている', async function (this: World, minutes: number) {
+  await limitReview(this, 'PECOT_REVIEW_TIMEOUT_MINUTES', minutes)
+})
+
+// 一覧は、When で実行する自動レビューが、終了か停止の前に投稿する
+Given('自動レビューが、PR に指摘の一覧を投稿した', function (this: World) {
+  Object.assign(reviewScenarioOf(this), { isListPosted: true, inlineFindings: 1 })
+})
+
 // When
+
+When('自動レビューが、{int} ターンで終了する', async function (this: World, turns: number) {
+  reviewScenarioOf(this).ending = { kind: 'finished', turns }
+  await runOnEvent(this, pullRequestEvent('opened', MAINTAINER, pullRequestFactsOf(this)))
+})
+
+When('自動レビューが、開始から {int} 分で停止する', async function (this: World, minutes: number) {
+  reviewScenarioOf(this).ending = { kind: 'interrupted', minutes }
+  await runOnEvent(this, pullRequestEvent('opened', MAINTAINER, pullRequestFactsOf(this)))
+})
 
 When('自動レビューが、指摘を投稿せずに「どちらで進めますか」と質問して終了する', async function (this: World) {
   await reviewWithoutList(this, pullRequestEvent('opened', MAINTAINER, pullRequestFactsOf(this)))
@@ -76,6 +105,18 @@ When('開発者が、PR のブランチに commit を push する', async functi
 
 Then('「自動レビューが指摘の一覧を投稿せずに終了した」というコメントが、PR に投稿される', function (this: World) {
   requireText(this, LIST_MISSING)
+})
+
+Then('「自動レビューがターンか時間の上限で止まった」というコメントが、PR に投稿される', function (this: World) {
+  requireText(this, '## Review stopped — 自動レビューがターンか時間の上限で止まった')
+})
+
+Then('コメントに、変数 `PECOT_REVIEW_MAX_TURNS` でターンの上限を上げる方法が表示される', function (this: World) {
+  requireText(this, '変数 `PECOT_REVIEW_MAX_TURNS`・`PECOT_REVIEW_TIMEOUT_MINUTES` で上限を上げる')
+})
+
+Then('「止まった場所」に「指摘の一覧を投稿した後」と記載したコメントが、PR に投稿される', function (this: World) {
+  requireText(this, '- 止まった場所 — 指摘の一覧を投稿した後\n')
 })
 
 Then('PR に、レビューの停止を知らせるコメントが投稿される', function (this: World) {

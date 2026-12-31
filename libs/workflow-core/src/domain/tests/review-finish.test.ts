@@ -43,6 +43,8 @@ function executionOf(fields: Readonly<Record<string, unknown>>): ExecutionReadin
 }
 
 const MAX_TURNS = executionOf({ subtype: 'error_max_turns', is_error: true, terminal_reason: 'max_turns' })
+// 上限を超えても、claude-code-action は成功の結果を書いてから step を失敗にする
+const OVER_MAX_TURNS = executionOf({ subtype: 'success', is_error: false, num_turns: 69 })
 const AUTH_FAILURE = executionOf({ subtype: 'success', is_error: true, terminal_reason: 'api_error', result: 'API Error: Token exchange failed with status 401: {"error":{"type":"authentication_error"}}' })
 const SUCCESS_WITH_API_ERROR = executionOf({ subtype: 'success', is_error: true, terminal_reason: 'api_error', result: 'error 4012 tokens' })
 
@@ -92,7 +94,9 @@ describe('decideReviewFinish', () => {
     ['自動レビューより前の step が落ちた', finishInput({ outcome: 'skipped', conclusion: '', hasToken: false }), 'failed', 'retry', false],
     ['execution_file を読めない', finishInput({ execution: { kind: 'unreadable' } }), 'failed', 'retry', false],
     ['result の行が無い', finishInput({ execution: { kind: 'read', last: undefined } }), 'failed', 'retry', false],
-    ['subtype が success でも、api_error でない（上限を超えたターン数）', finishInput({ execution: executionOf({ subtype: 'success', is_error: false, num_turns: 99 }) }), 'failed', 'retry', false],
+    ['ターンの上限を超え、成功の結果で終わった', finishInput({ conclusion: '', execution: OVER_MAX_TURNS }), 'limit', 'limit', false],
+    ['成功の結果の後に、保留したインラインコメントの投稿で失敗した', finishInput({ conclusion: 'success', execution: OVER_MAX_TURNS }), 'failed', 'retry', false],
+    ['成功の結果の後に、自動レビューより後の step が落ちた', finishInput({ outcome: 'success', conclusion: 'success', execution: OVER_MAX_TURNS }), 'failed', 'retry', false],
     ['ほかの subtype', finishInput({ execution: executionOf({ subtype: 'error_during_execution', is_error: true }) }), 'failed', 'retry', false],
   ])('%s の場合は、表のとおりの結果と次にすることを決める', async (name, input, result, next, shouldCheckActor) => {
     await explains('自動レビューの終了時に、書く内容を決める `decideReviewFinish` のテストです。job と step の結果、Claude Code の実行結果の組み合わせごとに、表のとおりの結果・次にすること・実行者の確認の要否を返すことを確認します。')
@@ -114,12 +118,12 @@ describe('decideReviewFinish', () => {
 
   it('上限と認証の失敗は、トークンが存在しない場合より先に判定する', async () => {
     await explains('判定の優先順位のテストです。トークンがない場合でも、ターン数の上限なら `limit`、認証の失敗なら `failed` と `auth` を返し、トークンの不足を理由にしないことを確認します。')
-    const maxTurns = givenStepSync('トークンが無く、ターン数の上限で止まった実行結果がある', () => finishInput({ hasToken: false, execution: MAX_TURNS }))
+    const maxTurns = givenStepSync('トークンが無く、ターン数の上限で止まった 2 種類の実行結果がある', () => [MAX_TURNS, OVER_MAX_TURNS].map(execution => finishInput({ conclusion: '', hasToken: false, execution })))
     const authFailure = givenStepSync('トークンが無く、認証に失敗した実行結果がある', () => finishInput({ hasToken: false, execution: AUTH_FAILURE }))
-    const maxTurnsDecision = whenStepSync('ターン数の上限の場合の、書く内容を決める', () => decideReviewFinish(maxTurns))
+    const maxTurnsDecisions = whenStepSync('ターン数の上限の場合の、書く内容を決める', () => maxTurns.map(input => decideReviewFinish(input)))
     const authFailureDecision = whenStepSync('認証の失敗の場合の、書く内容を決める', () => decideReviewFinish(authFailure))
     thenStepSync('上限は limit、認証の失敗は failed と auth を返す', () => {
-      expect(maxTurnsDecision).toMatchObject({ result: 'limit' })
+      expect(maxTurnsDecisions).toMatchObject([{ result: 'limit' }, { result: 'limit' }])
       expect(authFailureDecision).toMatchObject({ result: 'failed', next: 'auth' })
     })
   })
