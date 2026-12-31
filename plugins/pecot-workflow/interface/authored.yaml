@@ -132,7 +132,7 @@ entries:
       method: '`create` です。公式の `issue_write` の `method` と同じです。既存の Issue の書き換えは受け付けません。'
       issues: 'Issue ごとの値の配列です。一括で作る Issue は、書く順に渡します。`issue_write` の引数に、pecot の `kind`・`key`・`blocked_by`・`project_fields` を足した形です。`type`・`assignees`・`milestone`・`issue_fields` の値と、本文の書き方は確認しません。'
       project: '使うプロジェクトの設定の名前です。`.pecot/config/projects` の下のファイル名から `.json` を除いたものです。省くと、作り先のリポを含む設定を使います。2 つ以上あるときは、その中のアクティブなプロジェクトを使います。'
-      reads: '項目の確認に要る、公式の MCP の読み取りの結果です。親 Epic の sub-issue・前提の Issue・前提を閉じる PR・ボードの欄とカードなどを、結果のまま渡します。'
+      reads: '項目の確認に要る、公式の MCP の読み取りの結果です。親 Epic と sub-issue の全ページ・前提の Issue とカード・前提を閉じる PR・ボードの欄を、結果のまま渡します。'
     constraints: []
     stdin: none
     output:
@@ -140,7 +140,7 @@ entries:
     mcp_output:
       fields:
         problems: '確認する項目に外れた所の配列です。要素は `field`・`code`・`message` を必ず持ちます。`issue` は一括のキーか `owner/repo/N` で、対象が 1 つのときは入りません。受け付ける値が決まっているときは `candidates` に入れます。空なら、値をそのまま書けます。`code` が `read-required` の要素は、`reads` に追加する読み取りのツールと `method` を示します。'
-        plan: 'Issue ごとの進め方の表です。渡した順に並びます。要素は `key`・`blockedBy`・`approach` を必ず持ちます。`approach` は `alone`・`wait-merge`・`stack`・`join` のどれかです。`order` は、親 Epic があるときだけ入ります。`stackOn` は、`approach` が `stack` のときだけ入ります。'
+        plan: 'Issue ごとの進め方の表です。渡した順に並びます。要素は `key`・`blockedBy`・`approach` を必ず持ちます。`approach` は `alone`・`wait-merge`・`stack`・`join` のどれかです。`order` は、親 Epic があり、sub-issue の番号を最後まで確認できたときだけ入ります。`stackOn` は、`approach` が `stack` のときだけ入ります。'
         stackableChains: 'スタックできる並びの配列です。1 つの並びは、親から子の順に並べた文字列の配列です。一括の Issue はキー、既存の Issue は `#N` か `owner/repo#N` で書きます。スタックできる並びが無いときは入りません。'
     diagnostics: default
     environment: []
