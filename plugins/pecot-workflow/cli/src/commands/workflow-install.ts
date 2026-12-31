@@ -1,7 +1,7 @@
 // workflow_install。導入先のリポにワークフローを置く。GitHub は読まず、読んだ結果を reads に受ける。
 import { z } from 'zod'
 
-import { isOutdated, pecotActionReferences, pinPecotActions, readTemplateVersion, userLines } from '@pecot/workflow-core/domain/workflow-template.js'
+import { isOutdated, isTemplateVersionOutdated, keepUserFields, outdatedPecotActionVersions, pecotActionReferences, pecotActionVersions, pinPecotActions, readTemplateVersion, removedLines } from '@pecot/workflow-core/domain/workflow-template.js'
 import { readBundledWorkflow, readInstalledWorkflow, writeWorkflow } from '../infra/workflow-file.js'
 import { defineTool } from '@pecot/workflow-core/commands-shared/command-definition.js'
 import { commandHint, hinted, inputNameHint } from '@pecot/workflow-core/commands-shared/command-hint.js'
@@ -36,13 +36,22 @@ function pinnedTemplate(out: Readonly<Output>, bundled: string, commit: unknown)
   return pinPecotActions(bundled, () => sha)
 }
 
+// 置いたファイルの、同梱のファイルより古いところ
+function outdatedReason(name: string, installed: string, bundled: string): string {
+  const current = readTemplateVersion(installed)
+  const latest = readTemplateVersion(bundled)
+  return isTemplateVersionOutdated(current, latest)
+    ? `workflow template ${name} is outdated (installed ${String(current?.version ?? 'unknown')}, bundled ${String(latest?.version)})`
+    : `the pecot actions of workflow template ${name} are outdated (installed ${outdatedPecotActionVersions(installed, bundled).join(', ')}, bundled ${pecotActionVersions(bundled).join(', ')})`
+}
+
 const INSTALL_OUTPUT = z.strictObject({
   path: z.string().describe('Path of the workflow file from the repository root'),
   version: z.number().describe('Version of the bundled template'),
   installedVersion: z.number().optional().describe('Version of the file already in the repository; omitted when there is no file or no version marker'),
   written: z.boolean().describe('Whether the file was written (false on check)'),
-  upToDate: z.boolean().optional().describe('With check: whether the file in the repository has the version of the bundled template'),
-  removedLines: z.array(z.string()).optional().describe('With force: lines you added between the begin and end markers, which the bundled template replaces'),
+  upToDate: z.boolean().optional().describe('With check: whether neither the file in the repository nor the pecot actions in it are older than the bundled template'),
+  removedLines: z.array(z.string()).optional().describe('With force: lines of the previous file that are not in the updated file, such as your changes outside the begin and end markers. Lines between the markers are kept. A line that pecot removed from the template since the previous version is listed too'),
 })
 
 const INSTALL_READS = z.object({
@@ -60,8 +69,8 @@ export const tool = defineTool({
   hasOwnDirectory: true,
   input: z.strictObject({
     name: NAME_INPUT,
-    check: z.boolean().default(false).describe('Write nothing; check that the file in the repository has the version of the bundled template'),
-    force: z.boolean().default(false).describe('Overwrite the file when it already exists'),
+    check: z.boolean().default(false).describe('Write nothing; check that neither the file in the repository nor the pecot actions in it are older than the bundled template'),
+    force: z.boolean().default(false).describe('Update the file when it already exists: keep the lines between its begin and end markers, and replace the rest with the bundled template'),
     directory: DIRECTORY_INPUT,
     reads: INSTALL_READS.optional().describe('Results of the official GitHub MCP reads'),
   }),
@@ -87,19 +96,20 @@ export const tool = defineTool({
         out.done({ verb: 'unchanged', target: `${template.destination} (workflow template ${template.name} ${String(version)})` })
         return Promise.resolve(0)
       }
-      const state = installed === undefined ? `${template.destination} is missing` : `workflow template ${template.name} is outdated (installed ${installedVersion === undefined ? 'unknown' : String(installedVersion)}, bundled ${String(version)})`
+      const state = installed === undefined ? `${template.destination} is missing` : outdatedReason(template.name, installed, bundled)
       const run = commandHint(INSTALL_PATH, { name: template.name, ...installed !== undefined && { force: true } })
       return stopWith(out, hinted`${state}\nupdate it with: ${run}`, 'not-ready')
     }
 
     if (installed !== undefined && !input.force) {
-      return stopWith(out, hinted`${template.destination} already exists\noverwrite it with: ${commandHint(INSTALL_PATH, { name: template.name, force: true })}`, 'already-exists', USAGE_EXIT_CODE)
+      return stopWith(out, hinted`${template.destination} already exists\nupdate it with: ${commandHint(INSTALL_PATH, { name: template.name, force: true })}`, 'already-exists', USAGE_EXIT_CODE)
     }
-    const removed = installed === undefined ? [] : userLines(installed, bundled)
-    if (removed.length > 0) out.warning(`these lines between the markers will be removed:\n${removed.join('\n')}`)
+    const pinned = pinnedTemplate(out, bundled, input.reads?.commit)
+    const content = installed === undefined ? pinned : keepUserFields(installed, pinned)
+    const removed = installed === undefined ? undefined : removedLines(installed, content)
+    if (removed !== undefined && removed.length > 0) out.warning(`these lines are not in the updated file:\n${removed.join('\n')}`)
     const operation: Operation = { verb: installed === undefined ? 'create' : 'update', target: template.destination }
-    const result = { ...base, ...installed !== undefined && { removedLines: [...removed] } }
-    const content = pinnedTemplate(out, bundled, input.reads?.commit)
+    const result = { ...base, ...removed !== undefined && { removedLines: [...removed] } }
     writeWorkflow(root, template, content)
     out.done(operation)
     out.result({ ...result, written: true })

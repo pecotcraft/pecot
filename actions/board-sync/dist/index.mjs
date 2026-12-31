@@ -7148,6 +7148,9 @@ class GitHubNotFoundError extends GitHubAPIError {
 */
 class GitHubRateLimitError extends GitHubAPIError {
 }
+/**
+秒の単位に切り上げた、UTC の時刻の文
+*/
 function secondsText(epochMilliseconds) {
     return new Date(Math.ceil(epochMilliseconds / 1000) * 1000).toISOString().replace('.000Z', 'Z');
 }
@@ -7155,8 +7158,18 @@ function secondsText(epochMilliseconds) {
 レート制限で、残りの要求を送信せずに終了する。Issue ごとの失敗として捕捉されないように、GitHubAPIError の子クラスにしない
 */
 class RateLimitStop extends PecotError {
-    constructor(retryAtEpochMilliseconds) {
+    /**
+    要求を再び送信できる時刻（エポックからのミリ秒）
+    */
+    retryAt;
+    /**
+    retryAt が GitHub の応答の値なら true、応答に無いときの既定の値なら false
+    */
+    isRetryAtFromResponse;
+    constructor(retryAtEpochMilliseconds, isRetryAtFromResponse) {
         super(`GitHub API rate limit reached; the remaining requests were not sent; re-run this job after ${secondsText(retryAtEpochMilliseconds)}`);
+        this.retryAt = retryAtEpochMilliseconds;
+        this.isRetryAtFromResponse = isRetryAtFromResponse;
     }
 }
 /**
@@ -9477,17 +9490,28 @@ function environmentValue(name) {
     // interface-env: PECOT_GITHUB_*_TOKEN GITHUB_COM_TOKEN
     return new Map(Object.entries(process.env)).get(name);
 }
+// checkout の前に動く action には、プロジェクトルートが無い
+function hostsFilePath() {
+    try {
+        return path.join(configDirectory(), 'hosts.json');
+    }
+    catch (error) {
+        if (error instanceof ProjectRootNotFoundError)
+            return undefined;
+        throw error;
+    }
+}
 /**
 ホスト設定をロードする（キャッシュ付き）。
-設定ディレクトリの hosts.json を読む。ファイルが無ければ空の設定。
+設定ディレクトリの hosts.json を読む。ファイルが無いか、プロジェクトルートが無ければ空の設定。
 最上位が JSON のオブジェクトでないときは、空の設定として扱う
 */
 function loadHostsConfig() {
     if (hostsCache.value !== undefined)
         return hostsCache.value;
-    const hostsFile = path.join(configDirectory(), 'hosts.json');
+    const hostsFile = hostsFilePath();
     let loaded = { hosts: {} };
-    if (existsSync(hostsFile)) {
+    if (hostsFile !== undefined && existsSync(hostsFile)) {
         const parsed = parseJsonText(readTextFile(hostsFile));
         loaded = isJsonObject(parsed) ? parsed : {};
     }
@@ -9941,12 +9965,12 @@ function headerSeconds(response, name) {
     return /^\d+$/u.test(value) ? Number(value) * 1000 : undefined;
 }
 // 順序は GitHub の公式の文書に従う（Best practices for using the REST API の Handle rate limit errors appropriately）
-function retryAtOf(response, receivedAt) {
+function rateLimitStopOf(response, receivedAt) {
     const retryAfter = headerSeconds(response, 'retry-after');
     if (retryAfter !== undefined)
-        return receivedAt + retryAfter;
+        return new RateLimitStop(receivedAt + retryAfter, true);
     const reset = hasNoRemainingRequests(response) ? headerSeconds(response, 'x-ratelimit-reset') : undefined;
-    return reset ?? receivedAt + DEFAULT_RATE_LIMIT_WAIT_MILLISECONDS;
+    return new RateLimitStop(reset ?? receivedAt + DEFAULT_RATE_LIMIT_WAIT_MILLISECONDS, reset !== undefined);
 }
 // gh auth token は手元の資格情報を読むだけで、ネットワークを使わない。
 // OS のキーチェーンの解錠待ちを見込んで 10 秒にする。それ以上かかるなら、無応答として認証エラーに倒す
@@ -10080,7 +10104,7 @@ or authenticate with the GitHub CLI:
     async send(method, url, headers, body, isMutation) {
         const response = await this.sendAtInterval(method, url, headers, body, isMutation);
         if (this.stopsAtRateLimit && isRateLimitResponse(response, url === this.graphqlUrl))
-            throw new RateLimitStop(retryAtOf(response, Date.now()));
+            throw rateLimitStopOf(response, Date.now());
         return response;
     }
     async sendAtInterval(method, url, headers, body, isMutation) {
@@ -11426,7 +11450,7 @@ const WORKFLOW_FIELD_SPECS = [
     { option: { name: 'Archived', color: 'PURPLE', description: 'Completed or cancelled items. Moved here after the issue is closed or no longer needed.' } },
 ];
 /**
-pecot が使わない欄。project_check の fields が deletable に挙げる
+pecot が使わない欄。project_check が deletable に挙げる
 */
 const UNUSED_FIELD_NAMES = ['pecot-priority', 'pecot-size'];
 
@@ -11616,7 +11640,7 @@ registerHintCommands([PROJECT_ACTIVATE_HINT]);
 const PROJECT_CHECK_PATH = ['project', 'check'];
 const PROJECT_CHECK_HINT = {
     name: 'project_check',
-    inputs: ['method', 'owner', 'owner_type', 'title', 'project', 'changes', 'lanes', 'reads', 'repo', 'directory'],
+    inputs: ['owner', 'project', 'changes', 'lanes', 'reads', 'repo', 'directory'],
 };
 registerHintCommands([PROJECT_CHECK_HINT]);
 
@@ -11918,7 +11942,7 @@ function failApi(out, action, error) {
 ボードの欄を直し、設定ファイルに読み直す手順の案内。ボードが分かれば、その host・owner・number を添える
 */
 function boardFieldsHint(board) {
-    const check = board === undefined ? { method: 'fields' } : { method: 'fields', owner: board.owner, project: board.number };
+    const check = board === undefined ? {} : { owner: board.owner, project: board.number };
     const activate = board === undefined ? {} : { project: String(board.number), owner: board.owner, host: board.host };
     return hinted `${commandHint(PROJECT_CHECK_PATH, check)} and apply the changes it asks for with the project-fields operation of github-ops, then ${commandHint(PROJECT_ACTIVATE_PATH, activate)} to read the board into the project config`;
 }
@@ -12486,7 +12510,7 @@ async function runBoardSync(input, io) {
     const client = await makeClient(out, config, { retriesTransientFailures: true, mutationInterval: new MutationInterval(), stopsAtRateLimit: true });
     const before = await client.getGraphqlRateLimit();
     if (before?.remaining === 0)
-        throw new RateLimitStop(before.reset * 1000);
+        throw new RateLimitStop(before.reset * 1000, true);
     let read;
     try {
         read = await readBoard(client, config, undefined);
@@ -41252,7 +41276,7 @@ const ACTION_HINT_COMMANDS = [
     { name: 'board_sync', inputs: ['project'] },
     { name: 'review_finish', inputs: ['pr', 'job_status', 'execution_file', 'since', 'review_outcome', 'review_conclusion', 'review_has_token'] },
     { name: 'tracker_sync', inputs: ['source', 'surface_file', 'project', 'dry_run'] },
-    { name: 'release_check', inputs: ['project', 'log_file'] },
+    { name: 'release_check', inputs: ['log_file'] },
 ];
 /**
 actions/ の形を、案内の描き方に登録する。actions/ の処理は、案内を描く前にこれを呼ぶ

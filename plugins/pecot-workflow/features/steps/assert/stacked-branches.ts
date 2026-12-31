@@ -339,7 +339,7 @@ Given(/^(.+)・`feat\/demo\/11`・`feat\/demo\/12` が、この順に \d 段で�
   stackOn(this, lowers.split('・').map(name => name.replaceAll('`', '')))
 })
 
-Given(/^remote の `([\w/-]+)` に commit が 1 件追加されている$/u, function (this: World, branch: string) {
+Given(/^remote の `([\w/-]+)` に(?:、| )commit が 1 件追加されている$/u, function (this: World, branch: string) {
   if (hasDoubles(this)) respondToAdvancedBase(this, branch)
   else pushCommit(this, `origin/${branch}`, branch, `${path.basename(branch)}-added.txt`, 'added\n')
 })

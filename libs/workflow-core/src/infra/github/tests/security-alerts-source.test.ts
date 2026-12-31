@@ -25,6 +25,7 @@ describe('code scanning', () => {
   })
 
   it.each([
+    ['Code Security must be enabled for this repository to use code scanning.'],
     ['Advanced Security must be enabled for this repository to use code scanning.'],
     ['Code scanning is not enabled for this repository'],
   ])('403 で本文が %j の場合は、code scanning が無効であると判定する', async (message) => {
@@ -57,12 +58,12 @@ describe('code scanning', () => {
     })
   })
 
-  it('404 で本文が No analysis found の場合は、alert が 0 件の成功として返す', async () => {
-    await explains('code scanning の `listOpenAlerts` のテストです。解析がまだ存在しないリポジトリで 404 が返った場合に、alert が 0 件の `ok` を返すことを確認します。')
+  it('404 で本文が No analysis found の場合は、解析の結果が無いと判定する', async () => {
+    await explains('code scanning の `listOpenAlerts` のテストです。解析がまだ存在しないリポジトリで 404 が返った場合に、0 件と区別して `no-analysis` を返すことを確認します。')
     const { client } = await givenStep('解析が無い 404 を返す GitHub のテストダブルとクライアントがある', async () => await startClient([restResponse('GET', CODE, { status: 404, text: '{"message":"No analysis found"}' })]))
     const outcome = await whenStep('code scanning の alert を取得する', async () => await createScanAlertSource(client).listOpenAlerts('code-scanning', 'owner', 'repo'))
-    await thenStep('alert が 0 件の ok を返す', () => {
-      expect(outcome).toEqual({ kind: 'ok', alerts: [] })
+    await thenStep('no-analysis を返す', () => {
+      expect(outcome).toEqual({ kind: 'no-analysis' })
     })
   })
 
@@ -95,6 +96,16 @@ describe('secret scanning', () => {
     const outcome = await whenStep('secret scanning の alert を取得する', async () => await createScanAlertSource(client).listOpenAlerts('secret-scanning', 'owner', 'repo'))
     await thenStep('ok として、応答の alert を返す', () => {
       expect(outcome).toEqual({ kind: 'ok', alerts: [{ number: 9 }] })
+    })
+  })
+
+  it('404 で本文が無効を示す場合は、リポジトリの設定を取得せずに、無効として返す', async () => {
+    await explains('secret scanning の `listOpenAlerts` のテストです。404 の本文が `Secret scanning is disabled on this repository.` の場合に、`disabled` を返すことを確認します。リポジトリの設定は取得しません。')
+    const { client, server } = await givenStep('無効を示す 404 を返す GitHub のテストダブルとクライアントがある', async () => await startClient([restResponse('GET', SECRET, { status: 404, text: '{"message":"Secret scanning is disabled on this repository."}' })]))
+    const outcome = await whenStep('secret scanning の alert を取得する', async () => await createScanAlertSource(client).listOpenAlerts('secret-scanning', 'owner', 'repo'))
+    await thenStep('disabled を返し、要求は alert 一覧の 1 回だけになる', () => {
+      expect(outcome).toEqual({ kind: 'disabled' })
+      expect(restRequests(server)).toHaveLength(1)
     })
   })
 
@@ -150,7 +161,7 @@ describe('domain の判定につないだとき', () => {
     const source = givenStepSync('code scanning の取得元がある', () => createScanAlertSource(client))
     const status = await whenStep('code scanning の状態を取得する', async () => await fetchCodeScanningStatus(source, 'github.com', 'owner', 'repo'))
     await thenStep('有効で、件数が 2、番号が昇順の状態を返す', () => {
-      expect(status).toMatchObject({ enabled: true, openCount: 2, openNumbers: [4, 12] })
+      expect(status).toMatchObject({ availability: 'available', openCount: 2, openNumbers: [4, 12] })
     })
   })
 

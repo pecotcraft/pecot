@@ -30,7 +30,7 @@ describe('listOpenAlerts', () => {
 
   it('403（レート制限ではない）は forbidden に分類し、状態コード・本文・メッセージを持たせる', async () => {
     await explains('Dependabot の alert の一覧を取得する関数のテストです。レート制限ではない 403 が返った場合に、`forbidden` に分類し、状態コード・本文・メッセージ `access denied` を持つことを確認します。')
-    const body = '{"message":"Dependabot alerts are disabled for this repository."}'
+    const body = '{"message":"Resource not accessible by integration"}'
     const { client } = await givenStep('403 を返す GitHub のテストダブルとクライアントがある', async () => await startClient([restResponse('GET', ALERTS, { status: 403, text: body })]))
     const outcome = await whenStep('alert の一覧を取得する', async () => await createDependabotSource(client).listOpenAlerts('owner', 'repo'))
     await thenStep('forbidden に分類し、状態コード・本文・メッセージを持つ', () => {
@@ -38,6 +38,15 @@ describe('listOpenAlerts', () => {
         kind: 'forbidden',
         failure: { message: 'access denied', statusCode: 403, responseBody: body },
       })
+    })
+  })
+
+  it('403 で本文が無効を示す場合は、ok と undefined を返す', async () => {
+    await explains('Dependabot の alert の一覧を取得する関数のテストです。403 の本文が `Dependabot alerts are disabled for this repository.` の場合に、`ok` と `undefined` を返すことを確認します。')
+    const { client } = await givenStep('無効を示す 403 を返す GitHub のテストダブルとクライアントがある', async () => await startClient([restResponse('GET', ALERTS, { status: 403, text: '{"message":"Dependabot alerts are disabled for this repository."}' })]))
+    const outcome = await whenStep('alert の一覧を取得する', async () => await createDependabotSource(client).listOpenAlerts('owner', 'repo'))
+    await thenStep('ok と undefined を返す', () => {
+      expect(outcome).toEqual({ kind: 'ok', value: undefined })
     })
   })
 
