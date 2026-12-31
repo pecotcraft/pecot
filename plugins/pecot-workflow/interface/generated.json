@@ -1344,7 +1344,7 @@
     {
       "id": "PW-PR-CHECK",
       "name": "pr_check",
-      "description": "Check the arguments for create_pull_request or update_pull_request against the pecot rules before writing: the Issue the body closes, the base branch of a stacked branch, the head branch ends with the Issue number (create), and unpushed or uncommitted work (create). Reads and writes nothing on GitHub; pass the results of the official reads in reads.",
+      "description": "Check the arguments for create_pull_request or update_pull_request against the pecot rules before writing: the body closes the Issue of the branch, the base is the branch the work must be merged into, the head branch ends with the Issue number (create), and all the work is committed and pushed (create). Run it in a clone of the repository of the PR, or of its fork, with the head branch checked out. Reads and writes nothing on GitHub; pass the results of the official reads in reads.",
       "surfaces": {
         "mcp": {
           "tool": "pr_check"
