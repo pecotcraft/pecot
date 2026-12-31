@@ -122,6 +122,15 @@ describe('extractClosingIssueNumbers', () => {
       expect(numbers).toEqual(expected)
     })
   })
+
+  it('設定の host に大文字があっても、小文字のホストの URL から番号を取り出す', async () => {
+    await explains('PR の本文から、マージ時に閉じる Issue の番号を取り出す、`extractClosingIssueNumbers` のテストです。host が `GitHub.com` の場合に、`https://github.com` の Issue の URL から番号を返すことを確認します。')
+    const host = givenStepSync('設定の host が GitHub.com になっている', () => 'GitHub.com')
+    const numbers = whenStepSync('Issue の URL を記載した本文から番号を取り出す', () => extractClosingIssueNumbers('Closes https://github.com/owner/repo/issues/1', { owner: 'owner', repository: 'repo' }, host))
+    thenStepSync('URL の Issue の番号を返す', () => {
+      expect(numbers).toEqual([1])
+    })
+  })
 })
 
 describe('isReleasePullRequest', () => {

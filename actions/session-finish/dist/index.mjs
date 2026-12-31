@@ -21925,7 +21925,7 @@ function extractClosingIssueNumbers(body, repository, host) {
     for (const { groups = {} } of maskCodeAndComments(body).matchAll(CLOSING_KEYWORDS_PATTERN)) {
         const { origin, number = groups['urlNumber'], owner = groups['urlOwner'], name = groups['urlName'] ?? '' } = groups;
         // GitHub は、大文字で書いた https とホストを URL として読み取らない
-        if (origin !== undefined && origin !== `https://${host}`)
+        if (origin !== undefined && origin !== `https://${host.toLowerCase()}`)
             continue;
         if (owner === undefined || isSameRepository({ owner, repository: name }, repository))
             numbers.push(Number(number));
