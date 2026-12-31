@@ -1,0 +1,6 @@
+{
+  "total_count": 1,
+  "workflow_runs": [
+    { "id": 2100, "name": "CI", "path": ".github/workflows/ci.yml", "event": "pull_request", "head_sha": "c0ffee0000000000000000000000000000000021", "status": "completed", "conclusion": "success" }
+  ]
+}
