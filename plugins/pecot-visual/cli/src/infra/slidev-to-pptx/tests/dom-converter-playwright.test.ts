@@ -273,6 +273,30 @@ describe('convertSlide', () => {
     })
   })
 
+  it.for([
+    { name: 'SVG', type: 'image/svg+xml; charset=utf-8', expected: 'data:image/svg+xml;charset=utf-8;base64,PHN2Zy8+' },
+    { name: 'PNG', type: 'image/png', expected: 'https://example.invalid/figure' },
+    { name: '取得できない画像', type: undefined, expected: 'https://example.invalid/figure' },
+  ])('$name を img と背景に指定すると、SVG だけを data: の URL に置き換えて exportToPptx へ渡す', async ({ type, expected }) => {
+    await explains('`convertSlide` が `exportToPptx` に渡す画像の URL のテストです。`img` 要素と `background-image` の SVG だけを `data:` の URL に置き換え、ほかの画像と取得できない画像の URL は変更しないことを確認します。')
+    const received: string[] = []
+    givenStepSync('同じ画像を img と背景に指定したスライドがある', () => {
+      vi.stubGlobal('fetch', () => type === undefined ? Promise.reject(new TypeError('Failed to fetch')) : Promise.resolve({ blob: () => Promise.resolve(new Blob(['<svg/>'], { type })) }))
+      vi.stubGlobal('domToPptx', {
+        // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- DOM 要素の test 内 stub
+        exportToPptx: (slide: Readonly<Element>): Promise<Blob> => {
+          received.push(slide.querySelector('img')?.src ?? '', slide.querySelector('div')?.style.backgroundImage ?? '')
+          return Promise.resolve(new Blob([new Uint8Array([1])]))
+        },
+      })
+      document.body.innerHTML = '<div class="slidev-page" style="display:block"><img src="https://example.invalid/figure"><div style="background-image: url(https://example.invalid/figure)"></div></div>'
+    })
+    await whenStep('スライドを変換する', async () => await convertSlide(new FakePage().asPage(), 1, 'slide-', outDir, makeLogger(), defaultExportToPptxOptions))
+    thenStepSync('img と背景の URL が、期待する URL になっている', () => {
+      expect(received).toStrictEqual([expected, `url("${expected}")`])
+    })
+  })
+
   it('letter-spacing の項目が 5 件を超える場合は、詳細を debug ログに出力する', async () => {
     await explains('`letter-spacing` を持つ要素が 7 件ある場合のテストです。`letter-spacing details` を含むメッセージが `debug` ログに出力されることを確認します。')
     const { page, logger } = givenStepSync('letter-spacing を持つ 7 つの段落がある', () => {

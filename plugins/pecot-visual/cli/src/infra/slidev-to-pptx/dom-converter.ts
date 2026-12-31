@@ -256,6 +256,52 @@ export async function convertSlide(
       }
     }
 
+    // foreignObject のある SVG を http の URL から canvas に描画すると、toDataURL が失敗し、
+    // dom-to-pptx の変換が完了しない。data: の URL の SVG では失敗しない（#1879）
+    const inlineSvg = async (url: string): Promise<string> => {
+      if (url === '' || url.startsWith('data:')) return url
+      try {
+        const response = await fetch(url)
+        const image = await response.blob()
+        if (!/^image\/svg\+xml\s*(?:;|$)/.test(image.type)) return url
+        const dataUrl = await new Promise<string>((resolve, reject) => {
+          // eslint-disable-next-line unicorn/isolated-functions -- ページのグローバル
+          const reader = new FileReader()
+          reader.addEventListener('load', () => {
+            resolve(reader.result as string)
+          })
+          reader.addEventListener('error', () => {
+            reject(new Error(`failed to read ${url}`))
+          })
+          reader.readAsDataURL(image)
+        })
+        return dataUrl + new URL(url, globalThis.document.baseURI).hash
+      }
+      catch {
+        return url
+      }
+    }
+    for (const image of slide.querySelectorAll('img')) {
+      const source = await inlineSvg(image.src)
+      if (source === image.src) continue
+      image.src = source
+      try {
+        await image.decode()
+      }
+      catch {
+        // 読み込めない画像は、dom-to-pptx が PPTX から除く
+      }
+    }
+    for (const element of [slide as HTMLElement, ...slide.querySelectorAll<HTMLElement>('*')]) {
+      const background = globalThis.getComputedStyle(element).backgroundImage
+      let inlined = background
+      for (const [, url = ''] of background.matchAll(/url\("([^"]*)"\)/g)) {
+        const source = await inlineSvg(url)
+        inlined = inlined.replace(url, () => source)
+      }
+      if (inlined !== background) element.style.setProperty('background-image', inlined, 'important')
+    }
+
     const blob = await (globalThis.window as unknown as {
       domToPptx: { exportToPptx: (slide: Element, opts: Record<string, unknown>) => Promise<Blob> }
     }).domToPptx.exportToPptx(slide, {
