@@ -89,7 +89,7 @@ Feature: file_brief
         Then エラーは返らない
         And 規約を取得できないことが、エージェントに通知される
         And テーマがインストールされていないことが、理由として通知される
-        And Slidev のプロジェクトの同期が案内される
+        And Slidev のプロジェクトの同期が、エージェントに案内される
 
     @component-integration
     Scenario: レイアウトの仕様の YAML に構文の誤りがあると、YAML のパスと誤りの内容を通知する

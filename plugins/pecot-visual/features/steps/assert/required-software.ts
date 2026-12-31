@@ -1,11 +1,11 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- パスはリポの外の実行のディレクトリ */
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- World は可変のクラスで、step が状態を書く */
 import assert from 'node:assert/strict'
-import { cpSync, existsSync, mkdirSync } from 'node:fs'
+import { cpSync, mkdirSync } from 'node:fs'
 import { writeFile } from 'node:fs/promises'
 import path from 'node:path'
 
-import { Given, Then, When } from '@cucumber/cucumber'
+import { Given, Then } from '@cucumber/cucumber'
 
 import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
 import { drawioExportDefaultDependencies } from '../../../cli/src/commands/drawio/export.js'
@@ -20,8 +20,9 @@ import { drawioExportTool, handleDrawioExport } from '../../../cli/src/mcp/tools
 import { slideCreateTool } from '../../../cli/src/mcp/tools/slide-create.js'
 import { CLI_ROOT } from '../../../cli/tests/_helpers/mcp-stdio.js'
 import { assertPngFailed, warningsOf } from './drawio-html-png.js'
-import { connectInProcess, inWork, localizeInput } from './in-process-server.js'
-import { invokeTool, noticesOf, resultOf, structuredOf, useCaller } from './tool-call.js'
+import { connectInProcess, localizeInput } from './in-process-server.js'
+import { specifyTarget } from './slide-operation.js'
+import { noticesOf, structuredOf, useCaller } from './tool-call.js'
 
 const FIXTURE_THEME = path.join(CLI_ROOT, 'tests', 'fixtures', 'themes', 'with-declaration')
 const THEME_URL = 'https://git.example.com/owner/theme.git'
@@ -46,7 +47,7 @@ export interface Software {
   runtimeFailure: string | undefined
 }
 
-export const NPM_UNREACHABLE = 'npm error code ECONNREFUSED\nnpm error request to https://registry.npmjs.org/ failed'
+const NPM_UNREACHABLE = 'npm error code ECONNREFUSED\nnpm error request to https://registry.npmjs.org/ failed'
 
 const softwares = new WeakMap<AssertWorld, Software>()
 
@@ -173,11 +174,18 @@ function toolsWith(world: AssertWorld, software: Software): readonly ToolDefinit
 }
 
 /**
+ほかのファイルの Given が、テストダブルに使用するソフトウェアの状態を記録する
+*/
+export function recordSoftware(world: AssertWorld, software: Software): void {
+  softwares.set(world, software)
+}
+
+/**
 ソフトウェアの状態を変更し、その状態のテストダブルを使うツールを呼び出せるようにする
 */
 function arrange(world: AssertWorld, change: (software: Software) => void): void {
   const software = softwares.get(world) ?? createSoftware()
-  softwares.set(world, software)
+  recordSoftware(world, software)
   change(software)
   mkdirSync(world.childCwd, { recursive: true })
   useCaller(world, async (name, input) => {
@@ -203,12 +211,11 @@ Given('実行時依存がインストールされていない', function (this: 
   arrange(this, (software) => {
     software.runtime = false
   })
+  specifyTarget(this, { theme: `git+${THEME_URL}#v1.0.0` })
 })
 
 Given('npm のレジストリに接続できない', function (this: AssertWorld) {
-  arrange(this, (software) => {
-    software.runtimeFailure = NPM_UNREACHABLE
-  })
+  softwareOf(this).runtimeFailure = NPM_UNREACHABLE
 })
 
 Given('利用者の環境に、ブラウザがインストールされていない', function (this: AssertWorld) {
@@ -274,14 +281,6 @@ Given('Chromium の起動に必要な OS のライブラリが不足している
   })
 })
 
-When('エージェントが、テーマを指定して Slidev のプロジェクトを作成する', async function (this: AssertWorld) {
-  await invokeTool(this, 'slide_create', { project_dir: '/work/talk', theme: `git+${THEME_URL}#v1.0.0` })
-})
-
-Then(/^結果はエラーにならず、`(\/work\/[^`]+)` が作成される$/, function (this: AssertWorld, file: string) {
-  assert.deepEqual({ failed: resultOf(this)['isError'] === true, created: existsSync(inWork(this, file)) }, { failed: false, created: true }, JSON.stringify(resultOf(this)))
-})
-
 Then('Playwright の Chromium はダウンロードされない', function (this: AssertWorld) {
   assert.deepEqual(softwareOf(this).downloads, [])
 })
@@ -307,15 +306,7 @@ Then('OS に新しいパッケージはインストールされない', function
   assert.deepEqual(softwareOf(this).commands.filter(command => !command.includes('--dry-run') || command.includes('sudo')), [])
 })
 
-Then('ネットワークとプロキシの設定の確認が案内される', function (this: AssertWorld) {
-  assertDetail(this, /npm install/, /check network reachability/, /proxy settings/)
-})
-
-Then('結果の `detail` に、ネットワークとプロキシの設定の確認が記載される', function (this: AssertWorld) {
-  assertDetail(this, /check network reachability/, /proxy settings/)
-})
-
-Then('インストールしているソフトウェアの名前が、進捗の通知で届く', function (this: AssertWorld) {
+Then(/^インストールしているソフトウェアの名前(?:を記載した進捗の通知が届く|が、進捗の通知で届く)$/, function (this: AssertWorld) {
   const notices = noticesOf(this)
   assert.deepEqual([/installing runtime dependencies \(@slidev\/cli/, /downloading Chromium/].filter(pattern => notices.every(notice => !pattern.test(notice))), [], notices.join('\n'))
 })

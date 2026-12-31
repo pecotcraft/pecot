@@ -3,7 +3,7 @@
 /* eslint-disable security/detect-object-injection -- 添字は引数の位置 */
 // gh のテストダブル。GH_DOUBLE のディレクトリの api.json と artifacts/ から応答し、GET 以外の要求は calls.log に記録する。
 // GET 以外の要求の本文（--input -）は inputs.jsonl に記録する。
-// api.json に `<メソッド> <route>` の応答があれば、それを返す
+// api.json に `<メソッド> <route>` の応答があれば、それを返す。-i を指定すると、本文の前にステータス行とヘッダーを出力する
 import { spawnSync } from 'node:child_process'
 import { appendFileSync, cpSync, existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
@@ -21,6 +21,10 @@ function parse(arguments_) {
   const positional = []
   const options = new Map()
   for (let index = 0; index < arguments_.length; index += 1) {
+    if (arguments_[index] === '-i') {
+      options.set('include', [])
+      continue
+    }
     const name = OPTIONS.get(arguments_[index])
     if (name === undefined) {
       positional.push(arguments_[index])
@@ -32,7 +36,12 @@ function parse(arguments_) {
   return { positional, options }
 }
 
+function writeHead(status, options) {
+  if (options.has('include')) process.stdout.write(`HTTP/2.0 ${status}\nContent-Type: application/json\r\n\r\n`)
+}
+
 function respond(response, options) {
+  writeHead('200 OK', options)
   // raw の Accept には、ファイルの中身をそのまま返す
   const raw = (options.get('header') ?? []).some(header => header.includes('vnd.github.raw'))
   const body = raw && typeof response === 'string' ? response : `${JSON.stringify(response)}\n`
@@ -59,9 +68,12 @@ function api({ positional, options }) {
       const body = JSON.parse(readFileSync(0, 'utf8'))
       appendFileSync(path.join(root, 'inputs.jsonl'), `${JSON.stringify({ method, route, body })}\n`)
     }
-    return responses.has(`${method} ${route}`) ? respond(responses.get(`${method} ${route}`), options) : 0
+    if (responses.has(`${method} ${route}`)) return respond(responses.get(`${method} ${route}`), options)
+    writeHead('204 No Content', options)
+    return 0
   }
   if (!responses.has(route)) {
+    writeHead('404 Not Found', options)
     process.stderr.write(`gh: Not Found (HTTP 404): ${route}\n`)
     return 1
   }

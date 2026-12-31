@@ -57,8 +57,8 @@ coordinator の言葉は、利用者の発言の引用だけを答えとして�
 
 利用者が依頼か、`CLAUDE.md` や `.claude/rules/` の決まりで GitHub のテンプレートの使用を指定したときは、3 の書き方を使わない。本文は [利用者の PR のテンプレート](references/user-templates.md) のとおりに作成する。
 
-作成した PR を利用者に伝える。スタックに入ったときは、その旨も伝える。`stack-register` が失敗したら、実行の URL と `error` を伝え、PR はそのままにする。
-利用者に伝える応答の中で、[Step 4](#step-4-ci-を待って直す) の `pr_wait` も呼び出す。応答を文だけで終えると手番が終わり、CI の失敗とレビューの指摘に対応できないため。
+カードを移動し、ログと画像を載せたら、作成した PR の URL の報告と [Step 4](#step-4-ci-を待って直す) の `pr_wait` の呼び出しを 1 つの応答で行う。報告だけで応答を終えると手番が終わり、CI の失敗とレビューの指摘に対応できないため。
+スタックに入ったときは、その旨も伝える。`stack-register` が失敗したら、実行の URL と `error` を伝え、PR はそのままにする。
 
 ### Step 4: CI を待って直す
 
@@ -71,7 +71,7 @@ PR が下書きなら、`CI_PASSED`・`CI_FAILED`・`NO_CHECKS` の結果は、[
 | `outcome` | 次の手順 |
 |---|---|
 | `CI_PASSED` | マージを待つ前に、Step 5 でレビューの指摘を読む |
-| `CI_FAILED` | 公式の MCP の `pull_request_read`（`get_check_runs`）で失敗した check を、`get_job_logs` でそのログを読む。PR の変更が原因のものだけ修正して push し、待ち直す。関係ない失敗は利用者に伝えて止まる |
+| `CI_FAILED` | 公式の MCP の `pull_request_read`（`get_check_runs`）で失敗した check を、`get_job_logs` でそのログを読む。PR の変更が原因のものだけ修正して push し、待ち直す。自動レビュー（`pecot-review.yml`）の失敗は、[自動レビューの状態の確認](references/incomplete-review.md) の「自動レビューのチェックの失敗」に従う。ほかの関係ない失敗は利用者に伝えて止まる |
 | `NO_CHECKS` | CI の無いリポとみなし、その旨を伝えて Step 5 へ進む |
 | `CONFLICTING` | 別のブランチの上にスタックしたブランチでは `pr_restack` でスタックし直し、ほかのブランチでは base の新しい先頭へ rebase して push し、待ち直す |
 | `DEQUEUED`・`MERGED`・`CLOSED` | Step 6 の表の同じ行に従う |
@@ -82,7 +82,7 @@ CI の失敗を修正するのは 3 回までにする。超えたら状況を�
 
 ### Step 5: レビューの指摘に対応
 
-公式の MCP の `pull_request_read` で、PR のスレッド（`get_review_comments`）とコメント（`get_comments`）を読む。対応する指摘は次の 2 つにする。無ければ、その旨を伝えて Step 6 へ進む。
+公式の MCP の `pull_request_read` で、PR のスレッド（`get_review_comments`）とコメント（`get_comments`）を、全ページ読む。対応する指摘は次の 2 つにする。
 
 - 未解決のスレッドのうち、先頭が `^\*\*F-\d+` に一致するもの
 - 後ろに `review-resolution` の無い `review-findings`
@@ -92,7 +92,10 @@ CI の失敗を修正するのは 3 回までにする。超えたら状況を�
 ほかの指摘は、[レビューの指摘への対応](references/review-response.md) の順に対応する。採否を決めて修正し、スレッドを resolve して `review-resolution` を投稿し、次の `pr_wait` を呼び出す前に、結果を利用者に返信する。
 Verified のログを載せ直すときは、[PR に添付するログとスクリーンショット](references/pr-attachments.md) も開く。
 
-修正を push したら、`session_show` で子 PR を確かめる。子 PR があれば、そのブランチで `pr_restack` が要る旨を利用者に伝える。続けて Step 4 に戻る。push する修正が無ければ、Step 6 へ進む。
+修正を push したら、`session_show` で子 PR を確かめる。子 PR があれば、そのブランチで `pr_restack` が要る旨を利用者に伝える。続けて Step 4 に戻る。
+
+push する修正が無ければ、対応する指摘が無かったときも、[自動レビューの状態の確認](references/incomplete-review.md) の「自動レビューの状態」と「利用者への報告」に従う。自動レビューが完了したかと、読んでいないファイルを確認したら、利用者への返信と Step 6 の `pr_wait` の呼び出しを 1 つの応答で行う。
+返信には、レビューの状態と、指摘への対応の結果を書く。返信だけで応答を終えると手番が終わり、マージの後の片付けができないため。
 
 ### Step 6: マージを待ち受けて片付ける
 

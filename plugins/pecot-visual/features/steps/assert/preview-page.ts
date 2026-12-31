@@ -11,11 +11,13 @@ import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber
 import { launchChromium, type launchHeadless } from '../../../cli/src/infra/playwright/launch.js'
 import { inWork } from './in-process-server.js'
 import { localUrl, recordResponse } from './preview-request.js'
-import { expectedPort, localPort, restartPreview, startPreview } from './slide-dev.js'
+import { expectedPort, localPort, restartPreview } from './slide-dev.js'
 
 type Page = Awaited<ReturnType<Awaited<ReturnType<typeof launchHeadless>>['newPage']>>
 
 const FEATURE_PORT = 4000
+const COVER_PAGE = '/work/talk/pages/cover.md'
+const LOCAL_URL = `http://localhost:${String(FEATURE_PORT)}/1`
 const REMOTE_ORIGIN = `http://192.0.2.10:${String(FEATURE_PORT)}`
 const OTHER_SITE_PORT = 5000
 const UNREACHABLE_PROXY = 'http://127.0.0.1:9'
@@ -64,17 +66,8 @@ function requireHeading(world: AssertWorld, file: string, heading: string): void
   if (!source.includes(`heading: ${heading}\n`)) throw new Error(`${file} の見出しが「${heading}」ではありません: ${source}`)
 }
 
-Given(/^IP アドレスが `192\.0\.2\.10` の(?:端末| PC )で、Slidev のプロジェクト `\/work\/talk` のプレビューがポート (\d+) で起動している$/, async function (this: AssertWorld, port: string) {
-  await startPreview(this, Number(port))
-})
-
-Given(/^1 枚目のスライドに、見出し「([^」]+)」がある$/, function (this: AssertWorld, heading: string) {
-  requireHeading(this, '/work/talk/pages/cover.md', heading)
-})
-
-Given(/^1 枚目のスライドに見出し「([^」]+)」があり、2 枚目のスライドに見出し「([^」]+)」がある$/, function (this: AssertWorld, first: string, second: string) {
-  requireHeading(this, '/work/talk/pages/cover.md', first)
-  requireHeading(this, '/work/talk/pages/section.md', second)
+Given(/^([12]) 枚目のスライドに、見出し「([^」]+)」がある$/, function (this: AssertWorld, slideNumber: string, heading: string) {
+  requireHeading(this, slideNumber === '1' ? COVER_PAGE : '/work/talk/pages/section.md', heading)
 })
 
 Given('利用者がブラウザで 1 枚目のスライドを開いている', async function (this: AssertWorld) {
@@ -83,13 +76,13 @@ Given('利用者がブラウザで 1 枚目のスライドを開いている', a
   if (!await isDisplayed(this, SLIDES, '発表タイトル')) throw new Error('1 枚目のスライドが表示されませんでした')
 })
 
-When('利用者がほかの端末のブラウザで次の URL を開く', async function (this: AssertWorld, block: string) {
-  await openPage(this, localUrl(this, block))
+When(/^利用者が、別の PC のブラウザで、プレビューを起動した PC の IP アドレスを指定して(スライド|発表者用の画面)を開く$/, async function (this: AssertWorld, screen: string) {
+  await openPage(this, localUrl(this, `${REMOTE_ORIGIN}${screen === 'スライド' ? '/1' : '/presenter/1'}`))
 })
 
-When(/^エージェントが `(\/work\/talk\/pages\/cover\.md)` の `heading` を次の値に変更する$/, function (this: AssertWorld, file: string, heading: string) {
-  const target = inWork(this, file)
-  writeFileSync(target, readFileSync(target, 'utf8').replace(/^heading: .*$/mu, () => `heading: ${heading}`))
+When(/^エージェントが、1 枚目のスライドの見出しを「([^」]+)」に変更する$/, function (this: AssertWorld, heading: string) {
+  const page = inWork(this, COVER_PAGE)
+  writeFileSync(page, readFileSync(page, 'utf8').replace(/^heading: .*$/mu, () => `heading: ${heading}`))
 })
 
 Then(/^見出し「([^」]+)」が表示される$/, async function (this: AssertWorld, heading: string) {
@@ -115,21 +108,17 @@ const SYNC_WAIT_MS = 3000
 
 const localPages = new WeakMap<AssertWorld, Page>()
 
-Given(/^起動した PC のブラウザが、`(http:\/\/localhost:\d+\/1)` を開いている$/, async function (this: AssertWorld, url: string) {
-  localPages.set(this, await openPage(this, localUrl(this, url)))
-  if (!await isDisplayed(this, SLIDES, '発表タイトル')) throw new Error('1 枚目のスライドが表示されませんでした')
-})
-
 async function openPresenter(world: AssertWorld, url: string): Promise<void> {
   await openPage(world, localUrl(world, url))
   if (!await isDisplayed(world, CURRENT_SLIDE, '発表タイトル')) throw new Error('発表者用の画面が表示されませんでした')
 }
 
-Given(/^スマートフォンのブラウザが、`(http:\/\/192\.0\.2\.10:\d+\/presenter\/1)` を開いている$/, async function (this: AssertWorld, url: string) {
-  await openPresenter(this, url)
+Given('起動した PC のブラウザが、localhost で 1 枚目のスライドを開いている', async function (this: AssertWorld) {
+  localPages.set(this, await openPage(this, localUrl(this, LOCAL_URL)))
+  if (!await isDisplayed(this, SLIDES, '発表タイトル')) throw new Error('1 枚目のスライドが表示されませんでした')
 })
 
-Given('スマートフォンのブラウザが、発表者用の画面を開いている', async function (this: AssertWorld) {
+Given(/^スマートフォンのブラウザが、(?:起動した PC の IP アドレスで)?発表者用の画面を開いている$/, async function (this: AssertWorld) {
   await openPresenter(this, `${REMOTE_ORIGIN}/presenter/1`)
 })
 
@@ -155,10 +144,6 @@ async function drawLine(world: AssertWorld): Promise<void> {
   await slide.locator(LINE).first().waitFor({ state: 'attached', timeout: DISPLAY_TIMEOUT_MS })
   world.attach(await page.screenshot(), { mediaType: 'image/png', fileName: 'スマートフォンの画面' })
 }
-
-When('利用者がスマートフォンの画面で、1 枚目のスライドに線を描く', async function (this: AssertWorld, _block: string) {
-  await drawLine(this)
-})
 
 When('利用者がスマートフォンの画面で、スライドに線を描く', async function (this: AssertWorld) {
   await drawLine(this)

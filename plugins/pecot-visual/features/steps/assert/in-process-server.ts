@@ -1,10 +1,9 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- パスはリポの外の実行のディレクトリ */
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- World は可変のクラスで、step が状態を書く */
-import assert from 'node:assert/strict'
-import { copyFileSync, existsSync, mkdirSync } from 'node:fs'
+import { copyFileSync, mkdirSync } from 'node:fs'
 import path from 'node:path'
 
-import { Given, Then } from '@cucumber/cucumber'
+import { Given } from '@cucumber/cucumber'
 import { Client } from '@modelcontextprotocol/client'
 
 import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
@@ -13,7 +12,7 @@ import { allTools } from '../../../cli/src/mcp/tools/index.js'
 import { serveDefaultInProcess, serveInProcess, type InProcessServer } from '../../../cli/tests/_helpers/in-process-server.js'
 import { CLI_ROOT } from '../../../cli/tests/_helpers/mcp-stdio.js'
 import { isSystem } from './system-doubles.js'
-import { parseInput, resultOf, useCaller } from './tool-call.js'
+import { parseInput, useCaller } from './tool-call.js'
 import { CALL_TIMEOUT_MS, serverSetupOf, withServer } from './visual.js'
 
 const FIXTURE_DIAGRAM = path.join(CLI_ROOT, 'tests', 'fixtures', 'drawio', 'minimal.drawio')
@@ -102,26 +101,4 @@ Given('draw.io の図が保存されている', function (this: AssertWorld) {
   placeDiagram(this)
   if (isSystem(this) || serverSetupOf(this) !== undefined) useBuiltServer(this)
   else useInProcess(this)
-})
-
-Then(/^`(\/work\/[^`]+)` が作成される$/, function (this: AssertWorld, file: string) {
-  assert.ok(existsSync(inWork(this, file)), JSON.stringify(resultOf(this)))
-})
-
-Then(/^`(\/work\/[^`]+)` は作成されない$/, function (this: AssertWorld, file: string) {
-  assert.equal(existsSync(inWork(this, file)), false)
-})
-
-Then('Slidev のプロジェクトが作成される', function (this: AssertWorld) {
-  const project = inWork(this, '/work/talk')
-  assert.deepEqual({ failed: resultOf(this)['isError'] === true, created: existsSync(project) }, { failed: false, created: true }, JSON.stringify(resultOf(this)))
-})
-
-Then('Slidev のプロジェクトは作成されない', function (this: AssertWorld) {
-  const project = inWork(this, '/work/talk')
-  assert.equal(existsSync(project), false)
-})
-
-Then('結果はエラーにならない', function (this: AssertWorld) {
-  assert.notEqual(resultOf(this)['isError'], true, JSON.stringify(resultOf(this)['content']))
 })

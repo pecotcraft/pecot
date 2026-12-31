@@ -34,6 +34,24 @@ describe('checksStateOf', () => {
   })
 })
 
+describe('checksStateOf に、失敗を許可するチェックを指定する', () => {
+  const PASSED = { name: 'ci-result', status: 'completed', conclusion: 'success' }
+  it.for([
+    { name: '許可した check run の結論が cancelled', runs: [PASSED, { name: 'review', status: 'completed', conclusion: 'cancelled' }], statuses: [], expected: 'SUCCESS' },
+    { name: '許可した check run が実行中', runs: [PASSED, { name: 'review', status: 'in_progress' }], statuses: [], expected: 'PENDING' },
+    { name: '許可した commit status が failure', runs: [PASSED], statuses: [{ context: 'review', state: 'failure' }], expected: 'SUCCESS' },
+    { name: '許可していない check run の結論が failure', runs: [{ name: 'review', status: 'completed', conclusion: 'failure' }, { name: 'test', status: 'completed', conclusion: 'failure' }], statuses: [], expected: 'FAILURE' },
+    { name: '許可していない commit status が failure', runs: [PASSED], statuses: [{ context: 'deploy', state: 'failure' }], expected: 'FAILURE' },
+  ])('$name と、状態を $expected にまとめる', async ({ name, runs, statuses, expected }) => {
+    await explains(`失敗を許可するチェックに \`review\` を指定して、head の commit のチェックを 1 つの状態にまとめる関数のテストです。条件が「${name}」の場合に、状態が \`${expected}\` になることを確認します。`)
+    const lists = await givenStep('check run と commit status の一覧がある', () => ({ runs, statuses }))
+    const state = whenStepSync('review の失敗を許可して、チェックの状態をまとめる', () => checksStateOf(lists.runs, lists.statuses, ['review']))
+    thenStepSync('まとめた状態を返す', () => {
+      expect(state).toBe(expected)
+    })
+  })
+})
+
 describe('outcomeOfState', () => {
   it.for([
     { name: 'timeline に merged がある', pullRequest: OPEN, timeline: [{ event: 'merged' }, { event: 'removed_from_merge_queue' }], baseline: 0, expected: 'MERGED' },

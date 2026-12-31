@@ -8,16 +8,25 @@ import { Given, Then } from '@cucumber/cucumber'
 import type { Client } from '@modelcontextprotocol/client'
 
 import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
+import { slideSyncTool } from '../../../cli/src/mcp/tools/slide-sync.js'
 import { connectInProcess, inWork, localizeInput, useInProcess } from './in-process-server.js'
 import { recordProjectFiles } from './project-files.js'
+import { createSoftware, runtimeDoubles } from './required-software.js'
+import { specifyTarget, targetOf } from './slide-operation.js'
 import { isRecord, resultOf, structuredOf, useCaller, type ToolCallResult } from './tool-call.js'
-import { CALL_TIMEOUT_MS, createProjectDirectory, setMaxCharsToWarn, withServer } from './visual.js'
+import { CALL_TIMEOUT_MS, createProjectDirectory, setMaxCharsToWarn, isBuiltServerUsed, withServer } from './visual.js'
 
 const PROJECT = '/work/talk'
 const THEME_PACKAGE = 'slidev-theme-pecotv-test-declared'
 const LONG_HEADING = 'これはとても長い見出しで二十文字を超えてしまう例です'
 const THEME_LINE = /^theme:.*$/m
 const VALID_FRONTMATTER = 'slidev-pages-lint/valid-frontmatter'
+const MAX_CHARS = 'text-constraints/max-chars'
+const UNCLOSED_QUOTE = '"'
+const SALES_PAGE = 'pages/sales.md'
+const USER_LAYOUT = '<template><slot /></template>\n'
+
+const longPages = new WeakMap<AssertWorld, string>()
 
 interface Violation {
   readonly file: string
@@ -55,19 +64,25 @@ function placeTitle(world: AssertWorld, title: string, position: 'before' | 'aft
     .replace(THEME_LINE, theme => (position === 'before' ? `${title}\n${theme}` : `${theme}\n${title}`)))
 }
 
-// 接続の種類にかかわらず、呼び出しの直前の内容を記録する
+// 接続の種類にかかわらず、呼び出しの直前の内容を記録する。slide_sync の実行時依存は、テストダブルを使用する
 function useRecordedCaller(world: AssertWorld, server: 'built' | 'in-process'): void {
+  const sync = slideSyncTool(undefined, () => runtimeDoubles(createSoftware()))
   useCaller(world, async (name, input) => {
     recordProjectFiles(world)
     const request = { name, arguments: localizeInput(world, input) }
     const send = async (client: Client): Promise<ToolCallResult> => await client.callTool(request, { timeout: CALL_TIMEOUT_MS })
-    return server === 'built' ? await withServer(world, send) : await send(await connectInProcess(world))
+    return server === 'built' ? await withServer(world, send) : await send(await connectInProcess(world, [sync]))
   })
 }
 
-export async function createProject(world: AssertWorld, server: 'built' | 'in-process' = 'in-process', prepareTheme?: (theme: string) => void): Promise<void> {
+export async function createProject(world: AssertWorld, server: 'built' | 'in-process' = isBuiltServerUsed(world) ? 'built' : 'in-process', prepareTheme?: (theme: string) => void): Promise<void> {
   await createProjectDirectory(world, { name: 'talk', themeName: 'theme', ...prepareTheme !== undefined && { prepareTheme } })
   useRecordedCaller(world, server)
+}
+
+// 前の Given が Slidev のプロジェクトを配置していなければ、作成する
+async function ensureProject(world: AssertWorld): Promise<void> {
+  if (!existsSync(inWork(world, targetOf(world).project))) await createProject(world)
 }
 
 export function violationsOf(world: AssertWorld): readonly Violation[] {
@@ -87,31 +102,84 @@ function violationOf(world: AssertWorld, file: string, rule: string): Violation 
   return found
 }
 
+function assertLocated(world: AssertWorld, file: string, rule: string): void {
+  const { line, message } = violationOf(world, file, rule)
+  assert.ok(line > 0 && message !== '', JSON.stringify({ line, message }))
+}
+
 function lineOf(world: AssertWorld, file: string, text: string): number {
   return readFileSync(projectFile(world, file), 'utf8').split('\n').findIndex(line => line.includes(text)) + 1
 }
 
-function detailOf(world: AssertWorld): string {
-  return String(structuredOf(world)['detail'])
+export function placeUserLayout(world: AssertWorld): void {
+  const directory = path.join(inWork(world, targetOf(world).project), 'layouts')
+  mkdirSync(directory, { recursive: true })
+  writeFileSync(path.join(directory, 'sales-summary.vue'), USER_LAYOUT)
 }
 
-function isSuccess(world: AssertWorld): boolean {
-  return resultOf(world)['isError'] !== true
+function placeLongPage(world: AssertWorld, name: string): void {
+  writePage(world, name, LONG_HEADING)
+  longPages.set(world, `pages/${name}`)
+}
+
+function longPageOf(world: AssertWorld): string {
+  const page = longPages.get(world)
+  if (page === undefined) throw new Error('先に、見出しが文字数の上限を超えたページを作成してください')
+  return page
+}
+
+async function placeProjectWithoutTheme(world: AssertWorld): Promise<void> {
+  await createProject(world)
+  rmSync(projectFile(world, 'node_modules', THEME_PACKAGE))
 }
 
 // ---- 事前条件 ----
 
-Given(/^Slidev のプロジェクト `\/work\/talk` のテーマは、見出しの文字数の上限を、規則 `text-constraints\/max-chars` で定めている$/, async function (this: AssertWorld) {
-  await createProject(this, 'built')
+Given('slides.md に指定したテーマが、node_modules に無い', async function (this: AssertWorld) {
+  await placeProjectWithoutTheme(this)
 })
 
-Given(/^`pages\/sales\/long\.md` の見出しは上限を超え、`slides\.md` は存在しないページ `\.\/pages\/none\.md` を参照している$/, function (this: AssertWorld) {
-  writePage(this, 'sales/long.md', LONG_HEADING)
-  registerPages(this, ['sales/long.md', 'none.md'])
+Given('指定するディレクトリが存在しない', function (this: AssertWorld) {
+  specifyTarget(this, { project: '/work/none' })
+  assert.equal(existsSync(inWork(this, '/work/none')), false)
+  useInProcess(this)
 })
 
-Given(/^Slidev のプロジェクト `\/work\/talk` の `slides\.md` に、テーマのすべてのレイアウトのページを `slide_page` で作成して登録している$/, async function (this: AssertWorld) {
-  await createProject(this, 'built')
+Given('Slidev のプロジェクトに、利用者の作成したレイアウトがある', async function (this: AssertWorld) {
+  await ensureProject(this)
+  placeUserLayout(this)
+})
+
+Given('テーマが、見出しの文字数の上限を指定している', async function (this: AssertWorld) {
+  await createProject(this)
+  const declaration = readFileSync(inWork(this, '/work/theme/pecot-theme.json'), 'utf8')
+  assert.ok(declaration.includes(MAX_CHARS))
+})
+
+Given('テーマが、見出しの文字数の違反の重大度を、警告に指定している', async function (this: AssertWorld) {
+  await createProject(this, 'in-process', setMaxCharsToWarn)
+})
+
+Given('サブディレクトリのページの見出しが、文字数の上限を超えている', function (this: AssertWorld) {
+  placeLongPage(this, 'sales/long.md')
+  registerPages(this, ['sales/long.md'])
+})
+
+Given('slides.md に登録したページの見出しが、文字数の上限を超えている', function (this: AssertWorld) {
+  placeLongPage(this, 'long.md')
+  registerPages(this, ['long.md'])
+})
+
+Given('ページの見出しが、文字数の上限を超えている', function (this: AssertWorld) {
+  placeLongPage(this, 'long.md')
+})
+
+Given('slides.md が、存在しないページを参照している', function (this: AssertWorld) {
+  registerPages(this, ['none.md'])
+})
+
+Given('Slidev のプロジェクトに、テーマのすべてのレイアウトの見本から作成したページだけがある', async function (this: AssertWorld) {
+  await createProject(this)
   const directory = inWork(this, PROJECT)
   const files = await withServer(this, async (client) => {
     const theme = await client.callTool({ name: 'slide_theme', arguments: { dir: directory } }, { timeout: CALL_TIMEOUT_MS })
@@ -127,112 +195,57 @@ Given(/^Slidev のプロジェクト `\/work\/talk` の `slides\.md` に、テ�
   registerPages(this, files)
 })
 
-Given(/^Slidev のプロジェクト `\/work\/talk` のテーマは、規則 `text-constraints\/max-chars` の重大度を `warn` に指定している$/, async function (this: AssertWorld) {
-  await createProject(this, 'in-process', setMaxCharsToWarn)
-})
-
-Given(/^`slides\.md` に登録した `pages\/long\.md` の見出しは、文字数の上限を超えている。ほかの違反は無い$/, function (this: AssertWorld) {
-  writePage(this, 'long.md', LONG_HEADING)
-  registerPages(this, ['long.md'])
-})
-
-Given(/^`pages\/long\.md` の見出しは、文字数の上限を超えている$/, function (this: AssertWorld) {
-  writePage(this, 'long.md', LONG_HEADING)
-})
-
-Given(/^Slidev のプロジェクト `\/work\/talk` のページ `pages\/sales\.md` の frontmatter に、`heading: (売上: 前年比)` と記述している$/, async function (this: AssertWorld, heading: string) {
+Given(/^ページの見出しに、引用符の無い「([^」]+)」が記述されている$/, async function (this: AssertWorld, heading: string) {
   await createProject(this)
   writePage(this, 'sales.md', heading)
 })
 
-Given(/^Slidev のプロジェクト `\/work\/talk` の `slides\.md` で、`theme` の次の行に `(title: [^`]+)` と記述している$/, async function (this: AssertWorld, title: string) {
+Given(/^slides\.md のタイトルに、引用符の無い「([^」]+)」が記述されている$/, async function (this: AssertWorld, title: string) {
   await createProject(this)
-  placeTitle(this, title, 'after')
+  placeTitle(this, `title: ${title}`, 'after')
 })
 
-Given(/^Slidev のプロジェクト `\/work\/talk` の `slides\.md` で、`theme` の前の行に、引用符を閉じずに `(title: [^`]+)` と記述している$/, async function (this: AssertWorld, title: string) {
-  await createProject(this)
-  placeTitle(this, title, 'before')
-})
-
-Given(/^`slides\.md` で、`theme` の前の行に、引用符を閉じずに `(title: [^`]+)` と記述している$/, function (this: AssertWorld, title: string) {
-  placeTitle(this, title, 'before')
-})
-
-Given(/^Slidev のプロジェクト `\/work\/talk` の `layouts\/` に、利用者の作成したレイアウトがある$/, async function (this: AssertWorld) {
-  await createProject(this)
-  mkdirSync(projectFile(this, 'layouts'), { recursive: true })
-  writeFileSync(projectFile(this, 'layouts', 'sales-summary.vue'), '<template><slot /></template>\n')
-})
-
-Given(/^Slidev のプロジェクト `\/work\/talk` の `node_modules` に、`slides\.md` の `theme` に指定したテーマは無い$/, async function (this: AssertWorld) {
-  await createProject(this)
-  rmSync(projectFile(this, 'node_modules', THEME_PACKAGE))
-})
-
-Given(/^ディレクトリ `\/work\/none` は存在しない$/, function (this: AssertWorld) {
-  assert.equal(existsSync(inWork(this, '/work/none')), false)
-  useInProcess(this)
+Given('slides.md で、テーマの指定の前の行に、引用符を閉じていないタイトルが記述されている', async function (this: AssertWorld) {
+  await ensureProject(this)
+  placeTitle(this, `title: ${UNCLOSED_QUOTE}売上の報告`, 'before')
 })
 
 // ---- 違反 ----
 
-Then(/^結果の `violations` に、`([^`]+)` の `([^`]+)` の違反が、行番号と内容と一緒に記載される$/, function (this: AssertWorld, file: string, rule: string) {
-  const { line, message } = violationOf(this, file, rule)
-  assert.ok(line > 0 && message !== '', JSON.stringify({ line, message }))
+Then('見出しの文字数の違反が、ページのパス・行番号・内容と一緒に返る', function (this: AssertWorld) {
+  assertLocated(this, longPageOf(this), MAX_CHARS)
 })
 
-Then(/^結果の `violations` に、`([^`]+)` の `([^`]+)` の違反(?:が|も)記載される$/, function (this: AssertWorld, file: string, rule: string) {
-  violationOf(this, file, rule)
+Then('存在しないページを参照する違反が、slides.md の行番号・内容と一緒に返る', function (this: AssertWorld) {
+  assertLocated(this, 'slides.md', 'slidev-pages-lint/no-missing-page')
 })
 
-Then(/^結果はエラーにならず、`violations` に、`([^`]+)` の `([^`]+)` の違反が記載される$/, function (this: AssertWorld, file: string, rule: string) {
-  assert.ok(isSuccess(this), JSON.stringify(resultOf(this)))
-  violationOf(this, file, rule)
+Then('ページの YAML の誤りが、誤りのある行番号と一緒に違反として返る', function (this: AssertWorld) {
+  assert.equal(violationOf(this, SALES_PAGE, VALID_FRONTMATTER).line, lineOf(this, SALES_PAGE, 'heading:'))
 })
 
-Then('その違反に、誤りのある行番号と、値を引用符で囲む案内が記載される', function (this: AssertWorld) {
-  const { line, message } = violationOf(this, 'pages/sales.md', VALID_FRONTMATTER)
-  assert.deepEqual({ line, quote: /enclose .* in quotes/.test(message) }, { line: lineOf(this, 'pages/sales.md', 'heading:'), quote: true }, message)
+Then('違反の内容に、値を引用符で囲む案内が記載される', function (this: AssertWorld) {
+  assert.match(violationOf(this, SALES_PAGE, VALID_FRONTMATTER).message, /enclose .* in quotes/)
 })
 
-Then('結果はエラーにならず、`outcome` が `clean`、`violations` が空になる', function (this: AssertWorld) {
-  const { outcome, violations } = structuredOf(this)
-  assert.deepEqual({ isSuccess: isSuccess(this), outcome, violations }, { isSuccess: true, outcome: 'clean', violations: [] })
+Then('slides.md の YAML の誤りが、違反として返る', function (this: AssertWorld) {
+  assert.notEqual(resultOf(this)['isError'], true, JSON.stringify(resultOf(this)))
+  violationOf(this, 'slides.md', VALID_FRONTMATTER)
 })
 
-Then('結果はエラーにならず、`outcome` が `violations` になる', function (this: AssertWorld) {
-  assert.deepEqual({ isSuccess: isSuccess(this), outcome: structuredOf(this)['outcome'] }, { isSuccess: true, outcome: 'violations' })
+function outcomeOf(world: AssertWorld): Readonly<Record<string, unknown>> {
+  return { isSuccess: resultOf(world)['isError'] !== true, outcome: structuredOf(world)['outcome'] }
+}
+
+Then('違反の無いことが返る', function (this: AssertWorld) {
+  assert.deepEqual({ ...outcomeOf(this), violations: structuredOf(this)['violations'] }, { isSuccess: true, outcome: 'clean', violations: [] })
 })
 
-Then('結果の `outcome` が `violations` になる', function (this: AssertWorld) {
-  assert.equal(structuredOf(this)['outcome'], 'violations')
+Then('違反のあることが、エラーではない結果で返る', function (this: AssertWorld) {
+  assert.deepEqual(outcomeOf(this), { isSuccess: true, outcome: 'violations' })
 })
 
-Then('結果の `errorCount` が {int}、`warningCount` が {int} になる', function (this: AssertWorld, errors: number, warnings: number) {
+Then(/^重大度が(エラー|警告)の違反が (\d+) 件になる$/, function (this: AssertWorld, severity: string, count: number) {
   const { errorCount, warningCount } = structuredOf(this)
-  assert.deepEqual({ errorCount, warningCount }, { errorCount: errors, warningCount: warnings })
-})
-
-// ---- 対処の方法 ----
-
-Then('結果の `detail` に、`slide_create` で作成したディレクトリを指定することが記載される', function (this: AssertWorld) {
-  assert.match(detailOf(this), /specify (?:a (?:Slidev project|directory) created by slide_create|the absolute path of a directory generated by `slide_create`)/)
-})
-
-Then('結果の `detail` に、YAML の誤りの内容と、`slides.md` の修正が記載される', function (this: AssertWorld) {
-  assert.match(detailOf(this), /quote.*fix the YAML frontmatter of .*slides\.md/is)
-})
-
-Then('結果の `detail` に、`slides.md` の修正が記載される', function (this: AssertWorld) {
-  assert.match(detailOf(this), /fix the YAML frontmatter of .*slides\.md/)
-})
-
-Then('結果の `detail` に、`slide_sync` の呼び出しは記載されない', function (this: AssertWorld) {
-  assert.doesNotMatch(detailOf(this), /slide_sync/)
-})
-
-Then('結果の `detail` に、`dir` だけを指定した `slide_sync` の呼び出しが案内される', function (this: AssertWorld) {
-  assert.match(detailOf(this), /call slide_sync with dir: \S+ to relink/)
-  assert.doesNotMatch(detailOf(this), /node_modules_only/)
+  assert.equal(severity === 'エラー' ? errorCount : warningCount, count)
 })

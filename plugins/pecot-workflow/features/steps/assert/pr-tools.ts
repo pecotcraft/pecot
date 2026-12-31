@@ -100,6 +100,7 @@ function pullRequestRules(reference: string, checkRuns: readonly (readonly unkno
 
 const PASSED = [{ name: 'ci-result', status: 'completed', conclusion: 'success' }]
 const RUNNING = [{ name: 'ci-result', status: 'in_progress' }]
+const REVIEW_FAILED = [...PASSED, { name: 'review', status: 'completed', conclusion: 'failure' }]
 
 // テスト環境のリポの Given が用意した PR・ファイル・clone
 function preparedInTemporaryRepository(): { readonly pullRequest: string, readonly work: string, readonly directory: string } {
@@ -230,6 +231,18 @@ Given('PR の CI が、実行中になっている', function (this: World) {
   state.input = { mode: 'ci', pr_ref: PULL_REQUEST_URL, interval_seconds: 0.2 }
 })
 
+Given('PR の CI のうち、自動レビューだけが失敗している', function (this: World) {
+  const state = stateOf(this)
+  state.rules.push(...pullRequestRules(PULL_REQUEST, [REVIEW_FAILED]))
+  state.input = { pr_ref: PULL_REQUEST_URL, interval_seconds: 0.2 }
+})
+
+// 1 回目の読み取りでは open の PR を、2 回目からはマージされた PR を返す
+Given('PR が、待っている間にマージされる', function (this: World) {
+  const pullRequest = { number: 7, state: 'open', merged: false, mergeable: true, head: { sha: HEAD_SHA } }
+  stateOf(this).rules.unshift(get('/repos/acme/app/pulls/7', pullRequest, 1), get('/repos/acme/app/pulls/7', { ...pullRequest, state: 'closed', merged: true }))
+})
+
 Given('環境変数に GitHub のトークンがあり、`gh` は導入されていない', function (this: World) {
   stateOf(this).hidesGh = true
 })
@@ -346,6 +359,20 @@ When('エージェントが、PR の CI の完了を待つ', { timeout: MINUTE }
   await callTool(this, 'pr_wait', input)
 })
 
+async function waitAllowingReviewFailure(world: World, mode: 'ci' | 'merge'): Promise<void> {
+  const { input } = stateOf(world)
+  if (input === undefined) throw new Error('PR がありません')
+  await callTool(world, 'pr_wait', { ...input, mode, allowed_failures: ['review'] })
+}
+
+When('エージェントが、自動レビューの失敗を許可して、PR の CI の完了を待つ', { timeout: MINUTE }, async function (this: World) {
+  await waitAllowingReviewFailure(this, 'ci')
+})
+
+When('エージェントが、自動レビューの失敗を許可して、PR のマージを待つ', { timeout: MINUTE }, async function (this: World) {
+  await waitAllowingReviewFailure(this, 'merge')
+})
+
 When('エージェントが、PR に画像を添付する', { timeout: 25 * MINUTE }, async function (this: World) {
   const name = 'pr_attachment_create'
   if (hasOpsRuns(this)) {
@@ -401,6 +428,10 @@ Then('GitHub が、各要求を、前の要求への応答の後に受信する'
   const paths = receivedPaths(this)
   const overlapped = overlappedPositions(stateOf(this).github?.timings() ?? []).map(position => paths.at(position))
   if (overlapped.length > 0) throw new Error(`前の要求への応答より前に受信した要求が ${String(overlapped.length)} 件あります: ${overlapped.join(' / ')}`)
+})
+
+Then('PR のマージが返される', function (this: World) {
+  assert.equal(resultOf(this).structuredContent?.outcome, 'MERGED')
 })
 
 Then('CI の完了の前に、task が返される', function (this: World) {

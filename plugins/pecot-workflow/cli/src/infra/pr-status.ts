@@ -55,12 +55,14 @@ async function readPages(client: Client, target: string, contentOf: (page: JsonV
 
 /**
 チェックの一覧から、まとめた状態を決める。GraphQL の statusCheckRollup と同じく、まだ報告の無い必須チェックは待たない。
-combined status の state は、status が 0 件でも pending なので使わない
+combined status の state は、status が 0 件でも pending なので使わない。allowedFailures の名前のチェックの失敗は、成功と同じに扱う
 */
-export function checksStateOf(runs: readonly JsonValue[], statuses: readonly JsonValue[]): ChecksState {
+export function checksStateOf(runs: readonly JsonValue[], statuses: readonly JsonValue[], allowedFailures: readonly string[] = []): ChecksState {
   if (runs.length === 0 && statuses.length === 0) return 'NONE'
-  const hasFailedRun = runs.some(run => jsonField(run, 'status') === 'completed' && !PASSING_CONCLUSIONS.has(jsonField(run, 'conclusion')))
-  if (hasFailedRun || statuses.some(status => FAILED_STATUS_STATES.has(jsonField(status, 'state')))) return 'FAILURE'
+  const isAllowed = (name: JsonValue | undefined): boolean => typeof name === 'string' && allowedFailures.includes(name)
+  const hasFailedRun = runs.some(run => jsonField(run, 'status') === 'completed' && !PASSING_CONCLUSIONS.has(jsonField(run, 'conclusion')) && !isAllowed(jsonField(run, 'name')))
+  const hasFailedStatus = statuses.some(status => FAILED_STATUS_STATES.has(jsonField(status, 'state')) && !isAllowed(jsonField(status, 'context')))
+  if (hasFailedRun || hasFailedStatus) return 'FAILURE'
   const isWaiting = runs.some(run => jsonField(run, 'status') !== 'completed') || statuses.some(status => jsonField(status, 'state') === 'pending')
   return isWaiting ? 'PENDING' : 'SUCCESS'
 }
@@ -116,11 +118,11 @@ export async function readPullRequest(client: Client, target: Readonly<PullReque
   return { pullRequest, queue }
 }
 
-export async function readChecksState(client: Client, target: Readonly<PullRequestTarget>, pullRequest: JsonObject): Promise<ChecksState> {
+export async function readChecksState(client: Client, target: Readonly<PullRequestTarget>, pullRequest: JsonObject, allowedFailures: readonly string[]): Promise<ChecksState> {
   const sha = jsonField(pullRequest['head'], 'sha')
   if (typeof sha !== 'string') return 'NONE'
   const commit = `${repositoryPath(target.owner, target.repository)}/commits/${encodePathSegment(sha)}`
   const runs = await readPages(client, `${commit}/check-runs`, page => asObject(page)['check_runs'], { filter: 'latest' })
   const statuses = await readPages(client, `${commit}/status`, page => asObject(page)['statuses'])
-  return checksStateOf(runs, statuses)
+  return checksStateOf(runs, statuses, allowedFailures)
 }

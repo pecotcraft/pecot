@@ -8,8 +8,10 @@ import { Then } from '@cucumber/cucumber'
 
 import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
 import { inWork } from './in-process-server.js'
+import { targetOf } from './slide-operation.js'
 
-const DIRECTORIES = ['/work/talk', '/work/talk/dist', '/work/old']
+const DIST = '/work/talk/dist'
+const DIRECTORIES = ['/work/talk', DIST, '/work/old']
 
 const snapshots = new WeakMap<AssertWorld, ReadonlyMap<string, ReadonlyMap<string, string>>>()
 
@@ -55,19 +57,39 @@ function snapshotBeforeCall(world: AssertWorld, directory: string): ReadonlyMap<
   return before
 }
 
-Then(/^`(\/work\/[^`]+)` のファイルは、(?:`\/work\/talk\/theme` のテーマも含めて、|`node_modules` も含めて、)?呼び出しの前と同じ内容になる$/, function (this: AssertWorld, directory: string) {
-  assert.deepEqual(snapshot(inWork(this, directory)), snapshotBeforeCall(this, directory))
+function assertUnchanged(world: AssertWorld, directory: string): void {
+  assert.deepEqual(snapshot(inWork(world, directory)), snapshotBeforeCall(world, directory))
+}
+
+Then('Slidev のプロジェクトのファイルは変更されない', function (this: AssertWorld) {
+  assertUnchanged(this, targetOf(this).project)
 })
 
-Then(/^`\/work\/talk` の `slides\.md`・`package\.json`・`pages\/`・`layouts\/` は、呼び出しの前と同じ内容になる$/, function (this: AssertWorld) {
-  const after = snapshot(inWork(this, '/work/talk'))
-  assert.deepEqual(userFiles(after), userFiles(snapshotBeforeCall(this, '/work/talk')))
+Then(/^Slidev のプロジェクトのファイルは、(テーマ|node_modules) ?も含めて変更されない$/, function (this: AssertWorld, included: string) {
+  const { project } = targetOf(this)
+  assert.ok(snapshotBeforeCall(this, project).has(included === 'テーマ' ? 'theme' : included))
+  assertUnchanged(this, project)
 })
 
-Then(/^`\/work\/talk\/index\.html` の内容が呼び出しの前と同じになる$/, function (this: AssertWorld) {
-  const before = snapshotBeforeCall(this, '/work/talk').get('index.html')
+Then('slides.md・package.json・pages\\/・layouts\\/ の内容は変更されない', function (this: AssertWorld) {
+  const { project } = targetOf(this)
+  const after = snapshot(inWork(this, project))
+  assert.deepEqual(userFiles(after), userFiles(snapshotBeforeCall(this, project)))
+})
+
+Then('index.html の内容は変更されない', function (this: AssertWorld) {
+  const { project } = targetOf(this)
+  const before = snapshotBeforeCall(this, project).get('index.html')
   assert.notEqual(before, undefined)
-  assert.equal(snapshot(inWork(this, '/work/talk')).get('index.html'), before)
+  assert.equal(snapshot(inWork(this, project)).get('index.html'), before)
+})
+
+Then('dist のファイルは変更されない', function (this: AssertWorld) {
+  assertUnchanged(this, DIST)
+})
+
+Then('dist のファイルが、利用者が作成したファイルだけになる', function (this: AssertWorld) {
+  assert.deepEqual(snapshot(inWork(this, DIST)).keys().toArray(), ['keep.txt'])
 })
 
 function assertUnchangedByPreview(world: AssertWorld, name: string): void {
@@ -87,8 +109,4 @@ Then('コードのファイルの内容が、プレビューの起動の前と�
 Then('描き込みのファイルは作成されない', function (this: AssertWorld) {
   const drawings = snapshot(inWork(this, '/work/talk/.slidev/drawings'))
   assert.deepEqual(drawings.keys().toArray(), [])
-})
-
-Then(/^`\/work\/talk\/dist` のファイルが `keep\.txt` だけになる$/, function (this: AssertWorld) {
-  assert.deepEqual(snapshot(inWork(this, '/work/talk/dist')).keys().toArray(), ['keep.txt'])
 })

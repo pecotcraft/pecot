@@ -92,7 +92,7 @@ Feature: file_lint
         Then エラーは返らない
         And ページを検査していないことが、エージェントに通知される
         And テーマがインストールされていないことが、理由として通知される
-        And Slidev のプロジェクトの同期が案内される
+        And Slidev のプロジェクトの同期が、エージェントに案内される
 
     @component-integration
     Scenario: 編集した文書が削除されていると、文書を検査していないことと理由を通知する
