@@ -183,6 +183,19 @@ describe('readRepositorySettings', () => {
     })
   })
 
+  it('ruleset に適用先の条件が無いと、条件が無いものとして読み取る', async () => {
+    await explains('リポジトリの設定を読み取る関数のテストです。push の ruleset のように conditions の無い ruleset があっても、権限の不足と判定しないことを確認します。')
+    const github = givenStepSync('conditions の無い ruleset を返す GitHub のテストダブルがある', () => {
+      const fake = repositoryOnGithub()
+      fake.change(`${BASE}/rulesets/7`, { ...RULESET, target: 'push', conditions: undefined })
+      return fake
+    })
+    const settings = whenStepSync('設定を読み取る', () => read(github))
+    thenStepSync('conditions の値が無い ruleset を返す', () => {
+      expect(settings.get('ruleset main')).toEqual({ name: 'main', target: 'push', enforcement: 'active', bypass_actors: RULESET.bypass_actors, rules: RULESET.rules })
+    })
+  })
+
   it('設定のファイルのディレクトリが無いと、ファイルが無いものとして読み取る', async () => {
     await explains('リポジトリの設定を読み取る関数のテストです。pecot の設定ファイルが無いリポジトリでも、設定を読み取れることを確認します。')
     const github = givenStepSync('ワークフローのディレクトリだけがある GitHub のテストダブルがある', () => {
