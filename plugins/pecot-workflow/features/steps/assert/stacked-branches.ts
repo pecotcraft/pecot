@@ -14,9 +14,8 @@ import { problemsOf } from './check-problems.js'
 import { callTools, configFiles, connect, git, sandboxOf, stateOf, writeTree } from './common-tools-world.js'
 import type { Result } from './common-tools-world.js'
 import { doublesOf, hasDoubles } from './doubles.js'
-import { cloneOf, parentReads, setParent, setParentPullRequest, useBuiltServer } from './work-branches.js'
+import { addPullRequest, cloneOf, parentReads, remoteHeadResponse, setParent, setParentPullRequest, useBuiltServer } from './work-branches.js'
 
-const BOTTOM = 'feat/demo/10'
 const LOWER = 'feat/demo/11'
 const UPPER = 'feat/demo/12'
 const RECORD = '.pecot/state/.pecot-base'
@@ -30,6 +29,7 @@ const SHA = {
   upper: '3'.repeat(40),
   integration: '4'.repeat(40),
   upperRewritten: '5'.repeat(40),
+  merged: '6'.repeat(40),
 }
 
 interface Snapshot {
@@ -51,6 +51,10 @@ interface Stack {
   子の PR の、公式の MCP の pull_request_read の結果
   */
   child: Readonly<Record<string, unknown>> | undefined
+  /**
+  git のテストダブルで、子の commit の移動先になる commit
+  */
+  onto: string | undefined
 }
 
 const STACKS = new WeakMap<World, Stack>()
@@ -62,7 +66,7 @@ function repositoryOf(world: World): Stack {
   const sandbox = clone ?? sandboxOf(world, 'ghes.example.com')
   if (clone === undefined) writeTree(sandbox.repositoryDirectory, configFiles())
   else useBuiltServer(world)
-  const created: Stack = { sandbox, isStacked: false, origin: undefined, before: undefined, child: undefined }
+  const created: Stack = { sandbox, isStacked: false, origin: undefined, before: undefined, child: undefined, onto: undefined }
   STACKS.set(world, created)
   return created
 }
@@ -147,6 +151,7 @@ function respondToRestack(world: World): void {
 
 // 子の commit を base の先頭 onto へ移動する rebase と、その前後に pr_restack が読み取る差
 function respondToRebase(world: World, base: string, onto: string, mergeBase: string): void {
+  repositoryOf(world).onto = onto
   respond(world, {
     ...commitAt(`origin/${base}`, onto),
     [`merge-base --is-ancestor ${onto} HEAD`]: { status: 1, isOptional: true },
@@ -180,6 +185,10 @@ function stack(world: World, options: { readonly isPushed?: boolean, readonly is
   current.origin = localHead(world)
 }
 
+const FORCED_PUSH: Record<string, GitResponse> = {
+  [`push --force-with-lease=${UPPER}:${SHA.upper} origin ${UPPER}`]: { stderr: `To github.com:acme/demo.git\n + ${SHA.upper.slice(0, 7)}...${SHA.upperRewritten.slice(0, 7)} ${UPPER} -> ${UPPER} (forced update)\n` },
+}
+
 function advanceLower(world: World): void {
   pushCommit(world, `origin/${LOWER}`, LOWER, 'lower-2.txt', '2\n')
 }
@@ -188,14 +197,43 @@ function deleteLower(world: World): void {
   remote(world, 'update-ref', '-d', `refs/heads/${LOWER}`)
 }
 
-function squashLowerInto(world: World, target: string): void {
+function squash(world: World, branch: string, target: string): void {
   run(world, 'fetch', '-q', 'origin')
   run(world, 'checkout', '-q', '--detach', `origin/${target}`)
-  run(world, 'merge', '-q', '--squash', `origin/${LOWER}`)
-  run(world, 'commit', '-q', '-m', 'squash lower')
+  run(world, 'merge', '-q', '--squash', `origin/${branch}`)
+  run(world, 'commit', '-q', '-m', `squash ${branch}`)
   run(world, 'push', '-q', 'origin', `HEAD:refs/heads/${target}`)
   run(world, 'checkout', '-q', UPPER)
+}
+
+function squashLowerInto(world: World, target: string): void {
+  if (hasDoubles(world)) respond(world, remoteHeadResponse(LOWER, SHA.lowerAtStack))
+  else squash(world, LOWER, target)
   setParentPullRequest(world, 'merged', target)
+}
+
+// 親のブランチより下のブランチを、target にマージする
+function squashInto(world: World, branch: string, target: string): void {
+  if (hasDoubles(world)) {
+    respondToRebase(world, target, SHA.merged, SHA.main)
+    respond(world, { ...remoteHeadResponse(target, SHA.merged), ...FORCED_PUSH })
+  }
+  else squash(world, branch, target)
+  addPullRequest(world, branch, 'merged', target)
+}
+
+// branches を下から順にスタックし、その上に親と子のブランチをスタックする
+function stackOn(world: World, branches: readonly string[]): void {
+  repositoryOf(world)
+  const created = hasDoubles(world) ? [] : branches
+  let from = 'main'
+  for (const branch of created) {
+    run(world, 'checkout', '-q', '-b', branch, from)
+    commitFile(world, `${path.basename(branch)}.txt`, '0\n', branch)
+    run(world, 'push', '-q', '-u', 'origin', branch)
+    from = branch
+  }
+  stack(world, { from })
 }
 
 // GitHub がマージの後に行う書き換え。子の commit を、新しい main の上に作成し直す
@@ -301,12 +339,8 @@ Given('ブランチ `feat\\/demo\\/12` が、開発ブランチの `main` から
   run(this, 'push', '-q', '-u', 'origin', UPPER)
 })
 
-Given('`feat\\/demo\\/10`・`feat\\/demo\\/11`・`feat\\/demo\\/12` が、この順に 3 段でスタックされ、remote に push されている', function (this: World) {
-  repositoryOf(this)
-  run(this, 'checkout', '-q', '-b', BOTTOM, 'main')
-  commitFile(this, 'bottom.txt', '0\n', 'bottom')
-  run(this, 'push', '-q', '-u', 'origin', BOTTOM)
-  stack(this, { from: BOTTOM })
+Given(/^(.+)・`feat\/demo\/11`・`feat\/demo\/12` が、この順に \d 段でスタックされ、remote に push されている$/u, function (this: World, lowers: string) {
+  stackOn(this, lowers.split('・').map(name => name.replaceAll('`', '')))
 })
 
 Given('remote の `feat\\/demo\\/11` に commit が 1 件追加されている', function (this: World) {
@@ -320,8 +354,8 @@ Given('remote の `feat\\/demo\\/11` が、スタックしたときから変化�
 Given('remote の `feat\\/demo\\/11` が、強制 push で別の commit に書き換えられている', function (this: World) {
   respondToRebase(this, LOWER, SHA.lowerRewritten, SHA.main)
   respond(this, {
-    [`ls-remote --exit-code origin refs/heads/${LOWER}`]: { stdout: `${SHA.lowerRewritten}\trefs/heads/${LOWER}\n`, isOptional: true },
-    [`push --force-with-lease=${UPPER}:${SHA.upper} origin ${UPPER}`]: { stderr: `To github.com:acme/demo.git\n + ${SHA.upper.slice(0, 7)}...${SHA.upperRewritten.slice(0, 7)} ${UPPER} -> ${UPPER} (forced update)\n` },
+    ...remoteHeadResponse(LOWER, SHA.lowerRewritten),
+    ...FORCED_PUSH,
   })
 })
 
@@ -337,6 +371,10 @@ Given(/^親の PR が、squash で `([\w/-]+)` にマージされている$/u, f
   squashLowerInto(this, target)
 })
 
+Given(/^`([\w/-]+)` の PR が、squash で `([\w/-]+)` にマージされている$/u, function (this: World, branch: string, target: string) {
+  squashInto(this, branch, target)
+})
+
 Given('親のブランチ `feat\\/demo\\/11` が、remote から削除されている', function (this: World) {
   deleteLower(this)
 })
@@ -348,7 +386,8 @@ Given(/^GitHub が、remote の `feat\/demo\/12` を `([\w/-]+)` の上に書き
   }
   respondToRebase(this, base, SHA.integration, SHA.integration)
   respond(this, {
-    [`ls-remote --exit-code origin refs/heads/${LOWER}`]: { status: 2, isOptional: true },
+    ...remoteHeadResponse(LOWER),
+    ...remoteHeadResponse(base, SHA.integration),
     ...commitAt(`origin/${UPPER}`, SHA.upperRewritten),
     [`diff --quiet HEAD origin/${UPPER} --`]: { isOptional: true },
     [`reset --quiet --hard origin/${UPPER}`]: {},
@@ -453,6 +492,10 @@ When('エージェントが、子のブランチをスタックし直す', async
   await callRestack(this, { reads: { pull_requests: parentReads(this), ...childRead(this) } })
 })
 
+When(/^エージェントが、`[\w/-]+` の PR を読み取らずに、子のブランチをスタックし直す$/u, async function (this: World) {
+  await callRestack(this, { reads: { pull_requests: parentReads(this) } })
+})
+
 When('エージェントが、子の PR を読み取らずに、子のブランチをスタックし直す', async function (this: World) {
   await callRestack(this, { reads: { pull_requests: parentReads(this) } })
 })
@@ -524,7 +567,7 @@ function changesOf(world: World): readonly (readonly string[])[] {
 Then(/^子のブランチが、`([\w/-]+)` の新しい先頭にスタックし直される$/u, function (this: World, base: string) {
   const { outcome, base: actual } = succeeded(this)
   assert.deepEqual({ outcome, base: actual }, { outcome: 'restacked', base })
-  if (hasDoubles(this)) assert.deepEqual(changesOf(this)[0], ['rebase', '--no-update-refs', '--onto', SHA.lowerRewritten, SHA.lowerAtStack])
+  if (hasDoubles(this)) assert.deepEqual(changesOf(this)[0], ['rebase', '--no-update-refs', '--onto', repositoryOf(this).onto, SHA.lowerAtStack])
   else assertOnlyChild(this, localHead(this), base)
 })
 
@@ -578,6 +621,36 @@ const REASONS: Readonly<Record<string, { readonly kind: string, readonly reason:
   '親の PR がマージされずに、親のブランチが削除されたこと': { kind: 'pr-state', reason: `base branch ${LOWER} is gone and PR #20 was not merged` },
   '親のブランチが削除され、マージ済みの PR も無いこと': { kind: 'pr-state', reason: `base branch ${LOWER} is gone and it has no merged PR` },
 }
+
+// 削除されたマージ先の案内。pr_check は base の誤りの文、pr_restack は失敗の理由の文で返す
+function deletedBaseGuidance(world: World): string {
+  if (resultOf(world).isError === true) return detailOf(world)
+  const [problem, ...others] = problemsOf(world)
+  assert.ok(problem !== undefined && others.length === 0, JSON.stringify(problemsOf(world)))
+  assert.equal(problem.candidates, undefined)
+  return problem.message
+}
+
+Then(/^`([\w/-]+)` の PR を、`list_pull_requests` で読み取るように案内される$/u, function (this: World, branch: string) {
+  const guidance = deletedBaseGuidance(this)
+  assert.ok(guidance.includes(`list_pull_requests (owner acme, repo demo, head acme:${branch}, state all)`), guidance)
+})
+
+Then('読み取りの結果が空なら、利用者に確認するように案内される', function (this: World) {
+  assert.match(deletedBaseGuidance(this), /if it returns no PR, ask the user/u)
+})
+
+Then(/^`([\w/-]+)` の PR がマージされずに、`[\w/-]+` が削除されたことが案内される$/u, function (this: World, branch: string) {
+  assert.ok(deletedBaseGuidance(this).includes(`${branch}, which is deleted although its PR #11 was not merged`), deletedBaseGuidance(this))
+})
+
+Then(/^`([\w/-]+)` の PR がマージされずに、`[\w/-]+` が削除されたことを理由に、失敗する$/u, function (this: World, branch: string) {
+  assertFailure(this, 'pr-state', `the PR of ${LOWER} is merged into ${branch}, which is deleted although its PR #11 was not merged`)
+})
+
+Then(/^`([\w/-]+)` の変更の扱いを、利用者に確認するように案内される$/u, function (this: World, branch: string) {
+  assert.ok(deletedBaseGuidance(this).includes(`ask the user how to handle the changes of ${branch}`), deletedBaseGuidance(this))
+})
 
 for (const [text, { kind, reason }] of Object.entries(REASONS)) {
   Then(`${text}を理由に、失敗する`, function (this: World) {
@@ -642,7 +715,8 @@ Then('子の PR を、公式の MCP のツール `pull_request_read` で読み�
 })
 
 Then('手元の子のブランチが、変化しない', function (this: World) {
-  assert.equal(snapshot(this).local, beforeOf(this).local)
+  if (hasDoubles(this)) assert.deepEqual(changesOf(this), [])
+  else assert.equal(snapshot(this).local, beforeOf(this).local)
 })
 
 Then('remote の子のブランチが、変化しない', function (this: World) {

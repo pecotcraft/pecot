@@ -124,6 +124,7 @@ Feature: pr_check
       And ブランチ `feat/demo/12` の作業が、`feat/demo/11` の上にスタックして開始されている
       And ブランチ `feat/demo/12` が、remote に push されている
       And 親の PR が、`feat/demo/10` にマージされている
+      And ブランチ `feat/demo/10` が、remote にある
       When エージェントが、base が `feat/demo/10` の PR を作成する前に、内容の誤りを確認する
       Then 誤りが案内されない
 
@@ -133,6 +134,7 @@ Feature: pr_check
       And ブランチ `feat/demo/12` の作業が、`feat/demo/11` の上にスタックして開始されている
       And ブランチ `feat/demo/12` が、remote に push されている
       And 親の PR が、`feat/demo/10` にマージされている
+      And ブランチ `feat/demo/10` が、remote にある
       When エージェントが、base が `main` の PR を作成する前に、内容の誤りを確認する
       Then base を `feat/demo/10` に変更するように案内される
 
