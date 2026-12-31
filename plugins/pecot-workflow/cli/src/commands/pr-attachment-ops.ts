@@ -8,6 +8,7 @@ import type { CommandIo } from '@pecot/workflow-core/commands-shared/command-def
 import { commandHint } from '@pecot/workflow-core/commands-shared/command-hint.js'
 import { stopWith } from '@pecot/workflow-core/commands-shared/command-stop.js'
 import { hinted } from '@pecot/workflow-core/domain/command-hint.js'
+import { CancelledError } from '@pecot/workflow-core/domain/errors.js'
 import { kindOfFailure } from '@pecot/workflow-core/commands-shared/failure.js'
 import { apiFailureMessage } from '@pecot/workflow-core/commands-shared/github-client.js'
 import type { Output } from '@pecot/workflow-core/commands-shared/output.js'
@@ -28,6 +29,10 @@ interface OpsRequest {
   一時ブランチの名前から、operation の params を作る
   */
   readonly paramsOf: (branch: string) => Readonly<Record<string, string | number>>
+  /**
+  push の後に失敗したとき、失敗の結果に途中までの状態を足す。取り消しでは呼ばない
+  */
+  readonly reportFailure?: (branch: string, error?: unknown) => Promise<void>
 }
 
 interface OpsDone {
@@ -49,11 +54,17 @@ export function absoluteFiles(out: Readonly<Output>, operation: OpsOperation, cw
   }
 }
 
-function stopOnOutcome(out: Readonly<Output>, operation: OpsOperation, outcome: Extract<OpsOutcome, { readonly kind: 'stopped' }>, fullName: string): never {
+/**
+導入先のリポの pecot-github-ops.yml が無いか古いときに、workflow_install を案内して止める
+*/
+export function stopOnWorkflow(out: Readonly<Output>, code: 'workflow-missing' | 'operation-unknown', message: string, fullName: string): never {
   const install = commandHint(['workflow', 'install'], { name: 'github-ops', repo: fullName })
-  if (outcome.code === 'workflow-missing') return stopWith(out, hinted`${outcome.message}\nput it there: ${install}`, 'repo-setting-missing')
-  if (outcome.code === 'operation-unknown') return stopWith(out, hinted`${outcome.message}\nthe workflow file is older than this operation; put the current one there: ${install}`, 'repo-setting-missing')
-  return stopWith(out, `${operation} stopped: ${outcome.message}`, 'github-api')
+  return stopWith(out, code === 'workflow-missing' ? hinted`${message}\nput it there: ${install}` : hinted`${message}\nthe workflow file is older than this operation; put the current one there: ${install}`, 'repo-setting-missing')
+}
+
+function stopOnOutcome(out: Readonly<Output>, operation: OpsOperation, outcome: Extract<OpsOutcome, { readonly kind: 'stopped' }>, fullName: string): never {
+  if (outcome.code === 'workflow-missing' || outcome.code === 'operation-unknown') return stopOnWorkflow(out, outcome.code, outcome.message, fullName)
+  return stopWith(out, `${operation} stopped: ${outcome.message}`, operation === 'pr-attach' && outcome.errorKind === 'github-auth' ? 'github-auth' : 'github-api')
 }
 
 /**
@@ -71,8 +82,17 @@ export async function pushAndRun(out: Readonly<Output>, io: CommandIo, client: G
     return stopWith(out, error.message, 'git-unresolved')
   }
   const run = async (): Promise<OpsOutcome> => await runOpsOperation(client, request.repository, { operation: request.operation, requestId: id, params: request.paramsOf(branch) }, timing, io.signal)
-  const outcome = io.background === undefined ? await run() : await io.background(run)
-  return outcome.kind === 'stopped' ? stopOnOutcome(out, request.operation, outcome, `${request.repository.owner}/${request.repository.repository}`) : { branch, outcome }
+  let outcome: OpsOutcome
+  try {
+    outcome = io.background === undefined ? await run() : await io.background(run)
+  }
+  catch (error: unknown) {
+    if (!(error instanceof CancelledError)) await request.reportFailure?.(branch, error)
+    throw error
+  }
+  if (outcome.kind === 'ok') return { branch, outcome }
+  await request.reportFailure?.(branch)
+  return stopOnOutcome(out, request.operation, outcome, `${request.repository.owner}/${request.repository.repository}`)
 }
 
 export function stopOnApiFailure(out: Readonly<Output>, operation: OpsOperation, error: unknown): never {

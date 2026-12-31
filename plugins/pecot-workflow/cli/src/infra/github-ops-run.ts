@@ -10,7 +10,7 @@ import { asArray, asObject } from '@pecot/workflow-core/infra/github/payload.js'
 import { repositoryPath } from '@pecot/workflow-core/infra/github/rest-path.js'
 import { cancelledBy } from '@pecot/workflow-core/infra/process-run.js'
 
-const WORKFLOW_FILE = 'pecot-github-ops.yml'
+export const WORKFLOW_FILE = 'pecot-github-ops.yml'
 const RESULT_PREFIX = 'PECOT_RESULT '
 const ID_ALPHABET = '0123456789abcdefghijklmnopqrstuvwxyz'
 const ID_LENGTH = 8
@@ -45,11 +45,11 @@ export interface OpsTiming {
 export const DEFAULT_OPS_TIMING: OpsTiming = { pollMilliseconds: 5000, startMilliseconds: 60 * 1000, limitMilliseconds: 10 * 60 * 1000 }
 
 /**
-operation の結果。stopped は先へ進めない理由で、message は英語の文
+operation の結果。stopped は先へ進めない理由で、message は英語の文、errorKind は operation が返した失敗の種類
 */
 export type OpsOutcome
   = | { readonly kind: 'ok', readonly result: JsonObject, readonly runUrl: string }
-    | { readonly kind: 'stopped', readonly code: 'workflow-missing' | 'operation-unknown' | 'run-not-found' | 'run-not-started' | 'timeout' | 'operation-failed' | 'result-missing', readonly message: string, readonly runUrl?: string }
+    | { readonly kind: 'stopped', readonly code: 'workflow-missing' | 'operation-unknown' | 'run-not-found' | 'run-not-started' | 'timeout' | 'operation-failed' | 'result-missing', readonly message: string, readonly runUrl?: string, readonly errorKind?: string }
 
 type Client = Readonly<GitHubClient>
 
@@ -139,7 +139,8 @@ async function readResult(client: Client, repository: Readonly<OpsRepository>, r
 function stoppedBy(result: JsonObject | undefined, runUrl: string): OpsOutcome {
   if (result === undefined) return { kind: 'stopped', code: 'result-missing', message: `the run finished without a ${RESULT_PREFIX.trim()} line in its job logs: ${runUrl}`, runUrl }
   const error = asObject(result['error'])
-  return { kind: 'stopped', code: 'operation-failed', message: `${textOf(error['kind']) || 'other'}: ${textOf(error['message']) || 'the operation failed'} (${runUrl})`, runUrl }
+  const errorKind = textOf(error['kind']) || 'other'
+  return { kind: 'stopped', code: 'operation-failed', message: `${errorKind}: ${textOf(error['message']) || 'the operation failed'} (${runUrl})`, runUrl, errorKind }
 }
 
 type Stopped = Extract<OpsOutcome, { readonly kind: 'stopped' }>
@@ -160,8 +161,10 @@ function runPath(repository: Readonly<OpsRepository>, id: string): string {
   return `${repositoryPath(repository.owner, repository.repository)}/actions/runs/${id}`
 }
 
-function timedOut(timing: Readonly<OpsTiming>, runUrl: string): Stopped {
-  return { kind: 'stopped', code: 'timeout', message: `the run did not finish within ${String(timing.limitMilliseconds / 1000)} seconds: ${runUrl}`, runUrl }
+function timedOut({ timing, dispatch }: Readonly<Waiting>, runUrl: string): Stopped {
+  const message = `the run did not finish within ${String(timing.limitMilliseconds / 1000)} seconds: ${runUrl}`
+  const note = dispatch.operation === 'pr-attach' ? '\nthe run is still in progress, and the images can still be attached later' : ''
+  return { kind: 'stopped', code: 'timeout', message: `${message}${note}`, runUrl }
 }
 
 async function outcomeOf(waiting: Readonly<Waiting>, run: JsonObject): Promise<OpsOutcome> {
@@ -196,7 +199,7 @@ async function runByName(waiting: Readonly<Waiting>): Promise<OpsOutcome> {
     if (Date.now() >= deadline) {
       return run === undefined
         ? { kind: 'stopped', code: 'run-not-found', message: `no run named "${name}" appeared in ${repository.owner}/${repository.repository} within ${String(timing.limitMilliseconds / 1000)} seconds` }
-        : timedOut(timing, textOf(run['html_url']))
+        : timedOut(waiting, textOf(run['html_url']))
     }
     await sleep(timing.pollMilliseconds, waiting.signal)
   }
@@ -282,7 +285,7 @@ async function runById(waiting: Readonly<Waiting>): Promise<OpsOutcome> {
       runs.push(dispatched)
       continue
     }
-    if (Date.now() >= deadline) return started[0] === undefined ? neverStarted(timing, runs) : timedOut(timing, started[0].url)
+    if (Date.now() >= deadline) return started[0] === undefined ? neverStarted(timing, runs) : timedOut(waiting, started[0].url)
     await sleep(timing.pollMilliseconds, waiting.signal)
   }
 }

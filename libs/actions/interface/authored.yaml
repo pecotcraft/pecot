@@ -924,13 +924,13 @@ entries:
       - kind: order-conflict
         when: '`stack-register` で、親が一番上でないスタックにあるか、子が別のスタックにあります。書かずに、step を失敗にします。'
       - kind: github-auth
-        when: 'GitHub トークンが見つからないか、GitHub がトークンを拒みました。`repo-settings` で `delete_branch_on_merge` が返らないときも含みます。`pr-attach` で `attach-token` が空のときも含みます。step は失敗になります。'
+        when: 'GitHub トークンが見つからないか、GitHub がトークンを拒みました。`repo-settings` で `delete_branch_on_merge` が返らないときも含みます。`pr-attach` で、`attach-token` が空のときと、`attach-token` の PAT の期限が切れているか権限が足りないときも含みます。step は失敗になります。'
       - kind: github-not-found
         when: 'ボード・欄・Issue・ブランチが GitHub に見つかりません。step は失敗になります。'
       - kind: github-rate-limit
         when: 'GitHub API のレート制限に当たりました。step は失敗になります。'
       - kind: github-api
-        when: 'GitHub API がほかのエラーを返しました。`project-link` でつなげなかったときも含みます。`pr-attach` で gh が 0 以外で終わったときも含み、gh の標準エラーを `message` に入れます。step は失敗になります。'
+        when: 'GitHub API がほかのエラーを返しました。`project-link` でつなげなかったときも含みます。`pr-attach` で gh が、PAT の期限切れと権限の不足のほかの理由で失敗したときも含みます。`message` に gh の標準エラーを入れます。step は失敗になります。'
       - kind: other
         when: 'ほかの名前に当たらない失敗です。step は失敗になります。'
     on_error: '失敗した操作は、そこで止めます。`project-fields` で途中の変更が失敗したときは、書いた変更を巻き戻しません。`pr-attach` で gh が一部の画像を上げた後に失敗したときも、本文に載った分は戻しません。`pr-attach` は、失敗しても渡されたブランチを消します。`markdown-render` は、失敗しても渡されたブランチを消しません。成否にかかわらず、結果の行を 1 つ出します。'

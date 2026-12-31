@@ -19,6 +19,7 @@ import { linkIssueBranch } from '@pecot/workflow-core/commands-shared/link-branc
 import { createOutput } from '@pecot/workflow-core/commands-shared/output.js'
 import type { Output } from '@pecot/workflow-core/commands-shared/output.js'
 import { LINK_BRANCH_PARAMS, MARKDOWN_RENDER_PARAMS, NO_PARAMS, PROJECT_FIELDS_PARAMS, PROJECT_LINK_PARAMS, PROJECT_VIEW_PARAMS, PR_ATTACH_PARAMS, STACK_REGISTER_PARAMS, WORKFLOW_DOCTOR_TOKEN_PERMISSIONS } from '@pecot/workflow-core/commands-shared/github-ops-parameters.js'
+import { ATTACH_LIMIT, attachNameProblem, opsFileNameProblem } from '@pecot/workflow-core/domain/attachments.js'
 import type { FieldChange, FieldOption } from '@pecot/workflow-core/commands-shared/github-ops-parameters.js'
 import { fieldNodesOf } from '@pecot/workflow-core/commands-shared/project-sync.js'
 import { planStackRegistration } from '@pecot/workflow-core/commands-shared/stack-registration.js'
@@ -384,10 +385,6 @@ const RENDER_PREFIX = 'pecot-render/'
 // どちらの operation も、両方の一時ブランチを掃除する。クラウドのセッションからは一時ブランチを消せないため
 const OPS_BRANCH_PREFIXES: readonly string[] = [ATTACH_PREFIX, RENDER_PREFIX]
 const STALE_MILLISECONDS = 24 * 60 * 60 * 1000
-// gh pr edit --attach が受ける拡張子と、1 回に受ける数の上限
-const ATTACH_EXTENSIONS: ReadonlySet<string> = new Set(['.png', '.jpg', '.jpeg', '.gif', '.webp', '.svg', '.mp4', '.mov', '.webm'])
-const ATTACH_LIMIT = 50
-const OPS_FILE_NAME = /^[\w.-]+$/u
 const SYMLINK_MODE = '120000'
 const UNPROCESSABLE = 422
 // 拡張子が .md なので、載せる画像の名前と重ならない
@@ -400,10 +397,7 @@ function restoreImageMarks(body: string, names: readonly string[]): string {
 }
 
 function attachEntryProblem(entry: Readonly<TreeEntry>): string | undefined {
-  if (entry.type !== 'blob' || entry.mode === SYMLINK_MODE) return `${entry.path} is not a file`
-  if (!OPS_FILE_NAME.test(entry.path)) return `${entry.path} has a name other than letters, digits, _, . and -`
-  if (!ATTACH_EXTENSIONS.has(path.extname(entry.path).toLowerCase())) return `${entry.path} is not one of ${[...ATTACH_EXTENSIONS].join(', ')}`
-  return undefined
+  return entry.type !== 'blob' || entry.mode === SYMLINK_MODE ? `${entry.path} is not a file` : attachNameProblem(entry.path)
 }
 
 async function readAttachEntries(client: GitHubClient, owner: string, repository: string, head: Readonly<BranchHead>): Promise<readonly TreeEntry[]> {
@@ -453,6 +447,14 @@ function runnerTemporary(): string {
   return directory
 }
 
+// gh が PAT の期限切れか権限の不足を返したら、secret の更新か権限の確認を案内する
+function ghFailure(command: string, exitCode: number | null, stderr: string): OperationRefused {
+  const message = `${command} failed (exit ${String(exitCode)}): ${stderr.trim()}`
+  if (stderr.includes('HTTP 401')) return new OperationRefused('github-auth', `${message}\nthe token is expired or revoked; update the secret PECOT_ATTACH_TOKEN with a new fine-grained personal access token`)
+  if (stderr.includes('attaching files requires write access to the repository')) return new OperationRefused('github-auth', `${message}\ncheck the permissions of the personal access token in the secret PECOT_ATTACH_TOKEN: Contents and Pull requests need Read and write`)
+  return new OperationRefused('github-api', message)
+}
+
 async function uploadAttachments(parameters: Readonly<{ pr: number, branch: string }>, context: OperationContext, head: Readonly<BranchHead>): Promise<readonly string[]> {
   const { client, owner, repository } = context
   if (context.attachToken === '') throw new OperationRefused('github-auth', 'attach-token is empty; set a fine-grained personal access token as the secret PECOT_ATTACH_TOKEN')
@@ -470,14 +472,14 @@ async function uploadAttachments(parameters: Readonly<{ pr: number, branch: stri
       env: { ...process.env, GH_TOKEN: context.attachToken, GH_HOST: host, GH_REPO: `${host}/${owner}/${repository}`, GH_PROMPT_DISABLED: '1' },
     }
     const view = await runProcess('gh', ['pr', 'view', String(parameters.pr), '--json', 'body', '--jq', '.body'], options)
-    if (view.exitCode !== 0) throw new OperationRefused('github-api', `gh pr view failed (exit ${String(view.exitCode)}): ${view.stderr.trim()}`)
+    if (view.exitCode !== 0) throw ghFailure('gh pr view', view.exitCode, view.stderr)
     const current = view.stdout.replace(/\n$/u, '')
     const restored = restoreImageMarks(current, names)
     if (restored !== current) writeFileSync(path.join(directory, ATTACH_BODY), restored)
     const bodyArguments = restored === current ? [] : ['--body-file', `./${ATTACH_BODY}`]
     const editArguments = ['pr', 'edit', String(parameters.pr), ...bodyArguments, ...names.flatMap(name => ['--attach', `./${name}`])]
     const result = await context.mutationInterval.run(async () => await runProcess('gh', editArguments, options))
-    if (result.exitCode !== 0) throw new OperationRefused('github-api', `gh pr edit failed (exit ${String(result.exitCode)}): ${result.stderr.trim()}`)
+    if (result.exitCode !== 0) throw ghFailure('gh pr edit', result.exitCode, result.stderr)
     return names
   }
   finally {
@@ -519,9 +521,9 @@ const UTF8_DECODER = new TextDecoder('utf-8', { fatal: true })
 
 function renderEntryProblem(entry: Readonly<TreeEntry>): string | undefined {
   if (entry.type !== 'blob' || entry.mode === SYMLINK_MODE) return `${entry.path} is not a file`
-  if (!OPS_FILE_NAME.test(entry.path)) return `${entry.path} has a name other than letters, digits, _, . and -`
-  if (path.extname(entry.path) !== RENDER_EXTENSION) return `${entry.path} is not a ${RENDER_EXTENSION} file`
-  return undefined
+  const problem = opsFileNameProblem(entry.path)
+  if (problem !== undefined) return problem
+  return path.extname(entry.path) === RENDER_EXTENSION ? undefined : `${entry.path} is not a ${RENDER_EXTENSION} file`
 }
 
 async function readRenderEntries(client: GitHubClient, owner: string, repository: string, head: Readonly<BranchHead>): Promise<readonly TreeEntry[]> {

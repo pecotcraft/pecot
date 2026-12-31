@@ -42645,6 +42645,37 @@ workflow-doctor が発行するトークンの権限。secret と variable の�
 */
 const WORKFLOW_DOCTOR_TOKEN_PERMISSIONS = { secrets: 'read', actions_variables: 'read' };
 
+// PR に添付するファイルの条件と、本文にある手元のファイルの参照の判定。gh pr edit --attach と同じ規則にする
+const IMAGE_EXTENSIONS = ['.png', '.jpg', '.jpeg', '.gif', '.webp', '.svg'];
+const VIDEO_EXTENSIONS = new Set(['.mp4', '.mov', '.webm']);
+/**
+gh pr edit --attach が受ける拡張子
+*/
+const ATTACH_EXTENSIONS = [...IMAGE_EXTENSIONS, ...VIDEO_EXTENSIONS];
+/**
+gh pr edit --attach が 1 回に受ける数の上限
+*/
+const ATTACH_LIMIT = 50;
+/**
+一時ブランチに入れるファイルの名前
+*/
+const OPS_FILE_NAME = /^[\w.-]+$/u;
+/**
+ファイルの名前が一時ブランチで使えないときの理由。使えれば undefined
+*/
+function opsFileNameProblem(name) {
+    return OPS_FILE_NAME.test(name) ? undefined : `${name} has a name other than letters, digits, _, . and -`;
+}
+/**
+名前だけで決まる、添付できない理由。添付できれば undefined
+*/
+function attachNameProblem(name) {
+    const problem = opsFileNameProblem(name);
+    if (problem !== undefined)
+        return problem;
+    return ATTACH_EXTENSIONS.includes(path.extname(name).toLowerCase()) ? undefined : `${name} is not one of ${ATTACH_EXTENSIONS.join(', ')}`;
+}
+
 // lib と actions の処理が案内で名指しする project_check の形。cli の registry.test.ts がツールの定義と比べる。
 const PROJECT_CHECK_HINT = {
     name: 'project_check',
@@ -43143,10 +43174,6 @@ const RENDER_PREFIX = 'pecot-render/';
 // どちらの operation も、両方の一時ブランチを掃除する。クラウドのセッションからは一時ブランチを消せないため
 const OPS_BRANCH_PREFIXES = [ATTACH_PREFIX, RENDER_PREFIX];
 const STALE_MILLISECONDS = 24 * 60 * 60 * 1000;
-// gh pr edit --attach が受ける拡張子と、1 回に受ける数の上限
-const ATTACH_EXTENSIONS = new Set(['.png', '.jpg', '.jpeg', '.gif', '.webp', '.svg', '.mp4', '.mov', '.webm']);
-const ATTACH_LIMIT = 50;
-const OPS_FILE_NAME = /^[\w.-]+$/u;
 const SYMLINK_MODE = '120000';
 const UNPROCESSABLE = 422;
 // 拡張子が .md なので、載せる画像の名前と重ならない
@@ -43157,13 +43184,7 @@ function restoreImageMarks(body, names) {
     return body.replaceAll(/(!?)\[([^\]\n]*)\]\((\.\/[\w.-]+)\)/gu, (match, mark, alt, target) => mark === '' && targets.has(target) ? `![${alt}](${target})` : match);
 }
 function attachEntryProblem(entry) {
-    if (entry.type !== 'blob' || entry.mode === SYMLINK_MODE)
-        return `${entry.path} is not a file`;
-    if (!OPS_FILE_NAME.test(entry.path))
-        return `${entry.path} has a name other than letters, digits, _, . and -`;
-    if (!ATTACH_EXTENSIONS.has(path.extname(entry.path).toLowerCase()))
-        return `${entry.path} is not one of ${[...ATTACH_EXTENSIONS].join(', ')}`;
-    return undefined;
+    return entry.type !== 'blob' || entry.mode === SYMLINK_MODE ? `${entry.path} is not a file` : attachNameProblem(entry.path);
 }
 async function readAttachEntries(client, owner, repository, head) {
     const entries = await client.getTreeEntries(owner, repository, head.sha);
@@ -43207,6 +43228,15 @@ function runnerTemporary() {
         throw new OperationRefused('invalid-input', 'RUNNER_TEMP is not set; run this action in a GitHub Actions job');
     return directory;
 }
+// gh が PAT の期限切れか権限の不足を返したら、secret の更新か権限の確認を案内する
+function ghFailure(command, exitCode, stderr) {
+    const message = `${command} failed (exit ${String(exitCode)}): ${stderr.trim()}`;
+    if (stderr.includes('HTTP 401'))
+        return new OperationRefused('github-auth', `${message}\nthe token is expired or revoked; update the secret PECOT_ATTACH_TOKEN with a new fine-grained personal access token`);
+    if (stderr.includes('attaching files requires write access to the repository'))
+        return new OperationRefused('github-auth', `${message}\ncheck the permissions of the personal access token in the secret PECOT_ATTACH_TOKEN: Contents and Pull requests need Read and write`);
+    return new OperationRefused('github-api', message);
+}
 async function uploadAttachments(parameters, context, head) {
     const { client, owner, repository } = context;
     if (context.attachToken === '')
@@ -43227,7 +43257,7 @@ async function uploadAttachments(parameters, context, head) {
         };
         const view = await runProcess('gh', ['pr', 'view', String(parameters.pr), '--json', 'body', '--jq', '.body'], options);
         if (view.exitCode !== 0)
-            throw new OperationRefused('github-api', `gh pr view failed (exit ${String(view.exitCode)}): ${view.stderr.trim()}`);
+            throw ghFailure('gh pr view', view.exitCode, view.stderr);
         const current = view.stdout.replace(/\n$/u, '');
         const restored = restoreImageMarks(current, names);
         if (restored !== current)
@@ -43236,7 +43266,7 @@ async function uploadAttachments(parameters, context, head) {
         const editArguments = ['pr', 'edit', String(parameters.pr), ...bodyArguments, ...names.flatMap(name => ['--attach', `./${name}`])];
         const result = await context.mutationInterval.run(async () => await runProcess('gh', editArguments, options));
         if (result.exitCode !== 0)
-            throw new OperationRefused('github-api', `gh pr edit failed (exit ${String(result.exitCode)}): ${result.stderr.trim()}`);
+            throw ghFailure('gh pr edit', result.exitCode, result.stderr);
         return names;
     }
     finally {
@@ -43277,11 +43307,10 @@ const UTF8_DECODER = new TextDecoder('utf-8', { fatal: true });
 function renderEntryProblem(entry) {
     if (entry.type !== 'blob' || entry.mode === SYMLINK_MODE)
         return `${entry.path} is not a file`;
-    if (!OPS_FILE_NAME.test(entry.path))
-        return `${entry.path} has a name other than letters, digits, _, . and -`;
-    if (path.extname(entry.path) !== RENDER_EXTENSION)
-        return `${entry.path} is not a ${RENDER_EXTENSION} file`;
-    return undefined;
+    const problem = opsFileNameProblem(entry.path);
+    if (problem !== undefined)
+        return problem;
+    return path.extname(entry.path) === RENDER_EXTENSION ? undefined : `${entry.path} is not a ${RENDER_EXTENSION} file`;
 }
 async function readRenderEntries(client, owner, repository, head) {
     const entries = await client.getTreeEntries(owner, repository, head.sha);
