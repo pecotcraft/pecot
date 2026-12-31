@@ -1,5 +1,7 @@
-import { test } from 'vitest';
+import { onTestFinished, test } from 'vitest';
 import assert from 'node:assert';
+import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { findSlidesFile, getSlidesEntries, clearSlidesCache } from '../lib/utils/slides-loader.ts';
 import requireSlidesEntryRule from '../lib/rules/require-slides-entry.ts';
@@ -72,6 +74,28 @@ test('fixture deck の slides.md を読むと、全エントリを取得する',
     for (const page of EXPECTED_PAGES) {
       assert.ok(entries.has(path.join(pagesDir, page)), `missing: ${page}`);
     }
+  });
+});
+
+test('src の書き方がどれでも、登録したページのパスを取得する', async () => {
+  await explains('`slides.md` のエントリを取得する `getSlidesEntries` のテストです。引用符・コメント・スライドの番号・先頭の `/` のある `src` を読んだ場合に、登録したページのパスだけを取得することを確認します。');
+  const file = givenStepSync('src の書き方が異なる slides.md がある', () => {
+    const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'slidev-pages-lint-entries-'));
+    onTestFinished(() => {
+      fs.rmSync(directory, { recursive: true, force: true });
+    });
+    const sources = ['"./pages/quoted.md"', './pages/commented.md # 売上', './pages/numbered.md#1', '/pages/rooted.md'];
+    const slidesPath = path.join(directory, 'slides.md');
+    fs.writeFileSync(slidesPath, [...sources.map((source) => `---\nsrc: ${source}\n---\n`), '<!--\n---\nsrc: ./pages/draft.md\n---\n-->\n'].join('\n'));
+    return slidesPath;
+  });
+  const entries = whenStepSync('getSlidesEntries を呼ぶ', () => {
+    clearSlidesCache();
+    return getSlidesEntries(file);
+  });
+  thenStepSync('登録した 4 ページのパスだけを返す', () => {
+    const pages = path.join(path.dirname(file), 'pages');
+    assert.deepStrictEqual([...entries], ['quoted.md', 'commented.md', 'numbered.md', 'rooted.md'].map((name) => path.join(pages, name)));
   });
 });
 

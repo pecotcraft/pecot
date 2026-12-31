@@ -9,7 +9,8 @@ import process from 'node:process'
 import { Given, Then, When } from '@cucumber/cucumber'
 
 import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
-import { hypePage, linkPage, writeProjectPage } from './deck-errors.js'
+import { appendToSlides, hypePage, linkPage, salesPage, writeProjectPage } from './deck-errors.js'
+import { violationsOf } from './deck-lint.js'
 import { inWork, localizeInput, useInProcess } from './in-process-server.js'
 import { invokeTool, isRecord, parseInput, resultOf, structuredOf, useCaller } from './tool-call.js'
 import { respondGit } from './system-doubles.js'
@@ -103,6 +104,16 @@ function whenEdited(edit: string, apply: (world: AssertWorld) => void): void {
   When(`${edit}、フックが次の入力で \`file_lint\` を実行する`, async function (this: AssertWorld, block: string) {
     apply(this)
     await runFileLint(this, block)
+  })
+}
+
+/**
+Slidev のプロジェクトのファイルを書いてから、フックがそのファイルを検査する When を定義する
+*/
+function whenProjectFileEdited(edit: string, name: string, apply: (world: AssertWorld) => void): void {
+  When(`${edit}、フックが \`${name.replaceAll('/', '\\/')}\` を検査する`, async function (this: AssertWorld) {
+    apply(this)
+    await invokeTool(this, 'file_lint', { file_path: `/work/talk/${name}`, cwd: '/work/talk' })
   })
 }
 
@@ -232,10 +243,6 @@ whenEdited('エージェントが、textlint の規則の違反が 1 件ずつ�
   write(world, '/work/docs/many.md', inWork(world, '/work/docs/many.md'), `${Array.from({ length: 60 }, () => HYPE).join('\n\n')}\n`)
 })
 
-whenEdited('エージェントが、frontmatter の前に文章があるページ `pages\\/sales.md` を作成し', (world) => {
-  writeProjectPage(world, 'sales.md', ['前置きの文です。', '', '---', 'layout: plain', 'heading: 売上の内訳', '---'])
-})
-
 whenEdited('エージェントが、`plain` のページ `pages\\/sales.md` に項目 `summary` を記述し', (world) => {
   writeProjectPage(world, 'sales.md', ['---', 'layout: plain', 'heading: 売上の内訳', 'summary: 売上の要約', '---'])
 })
@@ -250,6 +257,18 @@ whenEdited('エージェントが、`\\/diagrams\\/wide.drawio` を指定した 
 
 whenEdited('エージェントが、本文の 7 行目と発表者ノートの 10 行目に誇張表現がある `pages\\/sales.md` を作成し', (world) => {
   writeProjectPage(world, 'sales.md', hypePage())
+})
+
+whenProjectFileEdited('エージェントが、`slides.md` の見出しの後のコードブロックに `src: .\\/pages\\/sample.md` を記述し', 'slides.md', (world) => {
+  appendToSlides(world, ['# 登録の例', '', '```yaml', 'src: ./pages/sample.md', '```'])
+})
+
+whenProjectFileEdited('エージェントが、`pages\\/sales.md` の発表者ノートの中に `---` の行を記述し', 'pages/sales.md', (world) => {
+  writeProjectPage(world, 'sales.md', salesPage('売上の内訳です。', '', '<!--', '前半の説明です。', '', '---', '', '後半の説明です。', '-->'))
+})
+
+whenProjectFileEdited('エージェントが、frontmatter の前にテキストがある `pages\\/sales.md` を作成し', 'pages/sales.md', (world) => {
+  writeProjectPage(world, 'sales.md', ['前置きの文です。', '', ...salesPage()])
 })
 
 When('フックが次の入力で `file_lint` を実行する', async function (this: AssertWorld, block: string) {
@@ -276,10 +295,6 @@ Then('結果の `additionalContext` に、`slidev-pages-lint\\/valid-frontmatter
 
 Then('結果の `additionalContext` に、`.\\/pages\\/none.md` が存在しないことが記載される', function (this: AssertWorld) {
   assertNoticed(this, ['file referenced by src: does not exist: ./pages/none.md'])
-})
-
-Then('結果の `additionalContext` に、frontmatter をファイルの先頭に記述する案内が記載される', function (this: AssertWorld) {
-  assertNoticed(this, ['place the frontmatter at the top of the file'])
 })
 
 Then('結果の `additionalContext` に、`summary` が `plain` に無いことが記載される', function (this: AssertWorld) {
@@ -329,6 +344,40 @@ Then('結果の `structuredContent` が `\\{}` になる', function (this: Asser
 
 Then('結果の `isError` が `true` にならない', function (this: AssertWorld) {
   assert.notEqual(resultOf(this)['isError'], true)
+})
+
+// ---- 2 つのツールに共通する違反 ----
+
+// slide_lint は violations、file_lint は通知の文で違反を返す
+function assertViolated(world: AssertWorld, file: string, expected: readonly string[]): void {
+  const notice = noticeOf(world)
+  const messages = notice === '' ? violationsOf(world).filter(violation => violation.file === file).map(violation => violation.message) : [notice]
+  assert.ok(messages.some(message => expected.every(text => message.includes(text))), `${file} の違反に ${expected.join('・')} の記載がありません: ${JSON.stringify(structuredOf(world))}`)
+}
+
+Then('違反が 1 件も返されない', function (this: AssertWorld) {
+  assert.notEqual(resultOf(this)['isError'], true, JSON.stringify(resultOf(this)))
+  assert.deepEqual({ notice: noticeOf(this), violations: violationsOf(this) }, { notice: '', violations: [] })
+})
+
+Then('`pages\\/draft.md` の違反に、`slides.md` に `src:` を追加する案内が記載される', function (this: AssertWorld) {
+  assertViolated(this, 'pages/draft.md', ['add a src: entry to slides.md'])
+})
+
+Then('`pages\\/sales.md` の違反に、{int} 行目の `----` から別のスライドになることが記載される', function (this: AssertWorld, line: number) {
+  assertViolated(this, 'pages/sales.md', [`\`----\` (line ${String(line)}) starts a new slide`])
+})
+
+Then('`pages\\/sales.md` の違反に、{int} 行目の `----` を削除する案内が記載される', function (this: AssertWorld, line: number) {
+  assertViolated(this, 'pages/sales.md', [`(line ${String(line)})`, 'remove `----`'])
+})
+
+Then('`pages\\/sales.md` の違反に、frontmatter の前のテキストが別のスライドになることが記載される', function (this: AssertWorld) {
+  assertViolated(this, 'pages/sales.md', ['content before the frontmatter (---) becomes a separate slide'])
+})
+
+Then('`pages\\/sales.md` の違反に、frontmatter をファイルの先頭に記述する案内が記載される', function (this: AssertWorld) {
+  assertViolated(this, 'pages/sales.md', ['place the frontmatter at the top of the file'])
 })
 
 // 通知は、見出しと空行の後に違反、空行の後に説明と省略した件数の行が続く

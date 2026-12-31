@@ -6,36 +6,27 @@ Feature: aws_s3_ls
   Rule: aws_s3_ls は、S3 のバケットとオブジェクトの一覧を返す
 
     @component-integration
-    Scenario: プレフィックスを指定すると、その直下のオブジェクトとプレフィックスを、1 行を 1 要素にして返す
-      Given S3 の `s3://example-bucket/logs/` の直下に、オブジェクト `report.json` とプレフィックス `2026/` だけがある
-      When 利用者のエージェントが、MCP のクライアントから、次の入力でツールを 1 行ずつ呼び出す
-        """
-        {"name": "aws_s3_ls", "arguments": {"s3_uri": "s3://example-bucket/logs/"}}
-        """
-      Then 結果の structuredContent の `lines` が 2 要素になる
-      Then `lines` の 1 つの要素が `report.json` を含む
-      Then `lines` の別の要素が `2026/` を含む
+    Scenario: バケット example-bucket の logs/ の一覧を取得すると、直下のオブジェクトとプレフィックスを返す
+      Given S3 のバケット example-bucket の logs/ の直下に、オブジェクト report.json とプレフィックス 2026/ だけがある
+      When エージェントが、バケット example-bucket の logs/ の一覧を取得する
+      Then 一覧が、2 件になる
+      Then 一覧の 1 件に、report.json が含まれる
+      Then 一覧の別の 1 件に、2026/ が含まれる
 
   @req-aws_s3_ls-002
   Rule: aws_s3_ls は、プレフィックスに一致するオブジェクトがバケットに存在しない場合、空の配列を返す
 
     @system
-    Scenario: バケットに存在しないプレフィックスを指定すると、空の配列を返す
-      Given S3 のバケット `example-bucket` に、キーが `none/` で始まるオブジェクトが無い
-      When 利用者のエージェントが、MCP のクライアントから、次の入力でツールを 1 行ずつ呼び出す
-        """
-        {"name": "aws_s3_ls", "arguments": {"s3_uri": "s3://example-bucket/none/"}}
-        """
-      Then 結果に isError が無い
-      Then 結果の structuredContent の `lines` が、空の配列になる
+    Scenario: オブジェクトの無いプレフィックス none/ の一覧を取得すると、空の一覧を返す
+      Given S3 のバケット example-bucket に、none/ で始まるオブジェクトが無い
+      When エージェントが、バケット example-bucket の none/ の一覧を取得する
+      Then 操作が成功する
+      Then 一覧が、空になる
 
     @system-integration
-    Scenario: バケットに存在しないオブジェクトのキーを指定すると、空の配列を返す
-      Given pecot のプロファイルに、テスト用アカウントのテストの資源だけを操作できるロールの資格情報がある
-      Given テスト用アカウントのバケットに、キーが `no-such-key.txt` で始まるオブジェクトが無い
-      When 利用者のエージェントが、MCP のクライアントから、テスト用アカウントのバケットを指定した次の入力でツールを呼び出す
-        """
-        {"name": "aws_s3_ls", "arguments": {"profile": "pecot", "s3_uri": "s3://pecot-ci-aws-reader-athena-<アカウント>-<リージョン>/no-such-key.txt"}}
-        """
-      Then 結果に isError が無い
-      Then 結果の structuredContent の `lines` が、空の配列になる
+    Scenario: バケットに無いオブジェクト no-such-key.txt の一覧を取得すると、空の一覧を返す
+      Given S3 に、エージェントが一覧を取得できるバケットがある
+      Given そのバケットに、no-such-key.txt で始まるオブジェクトが無い
+      When エージェントが、そのバケットの no-such-key.txt の一覧を取得する
+      Then 操作が成功する
+      Then 一覧が、空になる

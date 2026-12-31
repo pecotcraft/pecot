@@ -6,124 +6,81 @@ Feature: aws_athena_start_query_execution
   Rule: aws_athena_start_query_execution は、参照専用のクエリを開始し、クエリの ID を返す
 
     @component-integration
-    Scenario: SELECT・WITH・SHOW・DESCRIBE・EXPLAIN のクエリを指定すると、開始したクエリの ID を返す
-      Given Athena が、開始したクエリの ID として `b1c2d3e4-f5a6-4b7c-8d9e-0f1a2b3c4d5e` を返す
-      When 利用者のエージェントが、MCP のクライアントから、次の入力でツールを 1 行ずつ呼び出す
-        """
-        {"name": "aws_athena_start_query_execution", "arguments": {"query_string": "SELECT 1"}}
-        {"name": "aws_athena_start_query_execution", "arguments": {"query_string": "WITH t AS (SELECT 1 AS n) SELECT n FROM t"}}
-        {"name": "aws_athena_start_query_execution", "arguments": {"query_string": "SHOW TABLES"}}
-        {"name": "aws_athena_start_query_execution", "arguments": {"query_string": "DESCRIBE orders"}}
-        {"name": "aws_athena_start_query_execution", "arguments": {"query_string": "EXPLAIN SELECT 1"}}
-        """
-      Then Athena が指定した 5 つのクエリを行の順に受け取る
-      Then どの結果も isError が無い
-      Then どの結果も structuredContent の `QueryExecutionId` が `b1c2d3e4-f5a6-4b7c-8d9e-0f1a2b3c4d5e` になる
+    Scenario: データの検索と、テーブルと実行計画を調べるクエリを開始すると、開始したクエリの ID を返す
+      Given Athena が、開始したクエリに ID を発行する
+      When エージェントが、検索・名前を付けた副問い合わせ・テーブルの一覧・テーブルの定義・実行計画のクエリを、1 つずつ開始する
+      Then Athena が、5 つのクエリを開始した順に受け取る
+      Then どの操作も成功する
+      Then どのクエリも、Athena が発行した ID が返る
 
   @req-aws_athena_start_query_execution-002
   Rule: aws_athena_start_query_execution は、参照専用と確認できないクエリを拒否する
 
     @component-integration
-    Scenario: データやテーブルを変更するクエリを指定すると、not-allowed になる
-      Given MCP のクライアントが、pecot-tools のサーバに接続している
-      When 利用者のエージェントが、MCP のクライアントから、次の入力でツールを 1 行ずつ呼び出す
-        """
-        {"name": "aws_athena_start_query_execution", "arguments": {"query_string": "DROP TABLE orders"}}
-        {"name": "aws_athena_start_query_execution", "arguments": {"query_string": "INSERT INTO orders VALUES (1)"}}
-        {"name": "aws_athena_start_query_execution", "arguments": {"query_string": "CREATE TABLE snapshot AS SELECT * FROM orders"}}
-        {"name": "aws_athena_start_query_execution", "arguments": {"query_string": "UNLOAD (SELECT * FROM orders) TO 's3://bucket/prefix/'"}}
-        """
-      Then どの結果も isError が true で、kind が not-allowed になる
-      Then awscli は起動されない
+    Scenario: 注文のテーブルを削除・変更するクエリを開始すると、許可されていない操作として拒否する
+      Given エージェントが、pecot-tools に接続している
+      When エージェントが、注文のテーブルの削除・行の追加・複製・S3 への書き出しのクエリを、1 つずつ開始する
+      Then どのクエリも、許可されていない操作を伝えるエラーになる
+      Then AWS に要求が送信されない
 
     @component-integration
-    Scenario: EXPLAIN ANALYZE で INSERT を実行するクエリを指定すると、not-allowed になる
-      Given MCP のクライアントが、pecot-tools のサーバに接続している
-      When 利用者のエージェントが、MCP のクライアントから、次の入力でツールを 1 行ずつ呼び出す
-        """
-        {"name": "aws_athena_start_query_execution", "arguments": {"query_string": "EXPLAIN ANALYZE INSERT INTO orders VALUES (1)"}}
-        """
-      Then isError が true で、kind が not-allowed になる
-      Then awscli は起動されない
+    Scenario: 注文の行を追加しながら実行計画を調べるクエリを開始すると、許可されていない操作として拒否する
+      Given エージェントが、pecot-tools に接続している
+      When エージェントが、注文の行を追加しながら実行計画を調べるクエリを開始する
+      Then 許可されていない操作を伝えるエラーになる
+      Then AWS に要求が送信されない
 
     @component-integration
-    Scenario: 閉じていない引用符・コメントと、空のクエリは、not-allowed になる
-      Given MCP のクライアントが、pecot-tools のサーバに接続している
-      When 利用者のエージェントが、MCP のクライアントから、次の入力でツールを 1 行ずつ呼び出す
-        """
-        {"name": "aws_athena_start_query_execution", "arguments": {"query_string": "SELECT 'abc"}}
-        {"name": "aws_athena_start_query_execution", "arguments": {"query_string": "/* SELECT 1"}}
-        {"name": "aws_athena_start_query_execution", "arguments": {"query_string": ""}}
-        """
-      Then どの結果も isError が true で、kind が not-allowed になる
-      Then awscli は起動されない
+    Scenario: 引用符かコメントを閉じていないクエリと、空のクエリを開始すると、許可されていない操作として拒否する
+      Given エージェントが、pecot-tools に接続している
+      When エージェントが、引用符を閉じていないクエリ・コメントを閉じていないクエリ・空のクエリを、1 つずつ開始する
+      Then どのクエリも、許可されていない操作を伝えるエラーになる
+      Then AWS に要求が送信されない
 
     @component-integration
-    Scenario: クエリの先頭が括弧か VALUES のときは、データを変更しないクエリでも、not-allowed になる
-      Given MCP のクライアントが、pecot-tools のサーバに接続している
-      When 利用者のエージェントが、MCP のクライアントから、次の入力でツールを 1 行ずつ呼び出す
-        """
-        {"name": "aws_athena_start_query_execution", "arguments": {"query_string": "(SELECT 1)"}}
-        {"name": "aws_athena_start_query_execution", "arguments": {"query_string": "VALUES (1)"}}
-        """
-      Then どの結果も isError が true で、kind が not-allowed になる
-      Then awscli は起動されない
+    Scenario: 括弧か値の列挙で始まるクエリを開始すると、データを変更しないクエリでも、許可されていない操作として拒否する
+      Given エージェントが、pecot-tools に接続している
+      When エージェントが、括弧で始まる検索のクエリと、値の列挙で始まるクエリを、1 つずつ開始する
+      Then どのクエリも、許可されていない操作を伝えるエラーになる
+      Then AWS に要求が送信されない
 
   @req-aws_athena_start_query_execution-003
   Rule: aws_athena_start_query_execution は、複数の文の実行を拒否する
 
     @component-integration
-    Scenario: 2 つの文を ; でつなぐと、どちらも SELECT でも、not-allowed になる
-      Given MCP のクライアントが、pecot-tools のサーバに接続している
-      When 利用者のエージェントが、MCP のクライアントから、次の入力でツールを 1 行ずつ呼び出す
-        """
-        {"name": "aws_athena_start_query_execution", "arguments": {"query_string": "SELECT 1; DROP TABLE orders"}}
-        {"name": "aws_athena_start_query_execution", "arguments": {"query_string": "SELECT 1; SELECT 2"}}
-        """
-      Then どの結果も isError が true で、kind が not-allowed になる
-      Then どの結果の detail も複数の文を指定できないことを説明する
-      Then awscli は起動されない
+    Scenario: 2 つの文をつないだクエリを開始すると、どちらの文も検索でも、許可されていない操作として拒否する
+      Given エージェントが、pecot-tools に接続している
+      When エージェントが、検索と削除をつないだクエリと、検索を 2 つつないだクエリを、1 つずつ開始する
+      Then どのクエリも、許可されていない操作を伝えるエラーになる
+      Then どのクエリでも、複数の文を実行できないことが案内される
+      Then AWS に要求が送信されない
 
   @req-aws_athena_start_query_execution-004
   Rule: aws_athena_start_query_execution は、catalog だけの指定を拒否する
 
     @component-integration
-    Scenario: catalog だけを指定すると、invalid-input になる
-      Given MCP のクライアントが、pecot-tools のサーバに接続している
-      When 利用者のエージェントが、MCP のクライアントから、次の入力でツールを 1 行ずつ呼び出す
-        """
-        {"name": "aws_athena_start_query_execution", "arguments": {"query_string": "SELECT 1", "catalog": "awsdatacatalog"}}
-        """
-      Then isError が true で、kind が invalid-input になる
-      Then 結果の detail が catalog を database と一緒に指定することを説明する
-      Then awscli は起動されない
+    Scenario: データベースを指定せずにデータカタログだけを指定してクエリを開始すると、入力の誤りとして拒否する
+      Given エージェントが、pecot-tools に接続している
+      When エージェントが、データカタログだけを指定して、クエリを開始する
+      Then 入力の誤りを伝えるエラーになる
+      Then データカタログをデータベースと一緒に指定するよう案内される
+      Then AWS に要求が送信されない
 
   @req-aws_athena_start_query_execution-005
   Rule: aws_athena_start_query_execution は、使用できない文字を含む値を拒否する
 
     @component-integration
-    Scenario: database・catalog の値が , = { } のどれかを含むか、output_location の値が , { } のどれかを含むと、invalid-input になる
-      Given MCP のクライアントが、pecot-tools のサーバに接続している
-      When 利用者のエージェントが、MCP のクライアントから、次の入力でツールを 1 行ずつ呼び出す
-        """
-        {"name": "aws_athena_start_query_execution", "arguments": {"query_string": "SELECT 1", "database": "analytics,Catalog=injected"}}
-        {"name": "aws_athena_start_query_execution", "arguments": {"query_string": "SELECT 1", "database": "a=b"}}
-        {"name": "aws_athena_start_query_execution", "arguments": {"query_string": "SELECT 1", "database": "a{b"}}
-        {"name": "aws_athena_start_query_execution", "arguments": {"query_string": "SELECT 1", "database": "a}b"}}
-        {"name": "aws_athena_start_query_execution", "arguments": {"query_string": "SELECT 1", "database": "analytics", "catalog": "x,y"}}
-        {"name": "aws_athena_start_query_execution", "arguments": {"query_string": "SELECT 1", "output_location": "s3://b/p,ExpectedBucketOwner=123456789012"}}
-        """
-      Then どの結果も isError が true で、kind が invalid-input になる
-      Then どの結果の detail も拒否した入力の名前を含む
-      Then awscli は起動されない
+    Scenario: 使用できない文字を含むデータベース・データカタログ・出力先でクエリを開始すると、入力の誤りとして拒否する
+      Given エージェントが、pecot-tools に接続している
+      When エージェントが、使用できない文字を含むデータベース・データカタログ・出力先を、1 つずつ指定して、クエリを開始する
+      Then どのクエリも、入力の誤りを伝えるエラーになる
+      Then どのクエリでも、使用できない文字を含む項目が案内される
+      Then AWS に要求が送信されない
 
     @component-integration
-    Scenario: 出力先が = と , を含むと、使用できない文字として = を案内しない
-      Given MCP のクライアントが、pecot-tools のサーバに接続している
-      When 利用者のエージェントが、MCP のクライアントから、次の入力でツールを 1 行ずつ呼び出す
-        """
-        {"name": "aws_athena_start_query_execution", "arguments": {"query_string": "SELECT 1", "output_location": "s3://bucket/dt=2026-01/,ExpectedBucketOwner=123456789012"}}
-        """
-      Then isError が true で、kind が invalid-input になる
-      Then 結果の detail が、output_location に使用できない文字として `,`・`{`・`}` だけを示す
-      Then awscli は起動されない
+    Scenario: 等号と使用できない文字を含む出力先でクエリを開始すると、等号を使用できない文字として案内しない
+      Given エージェントが、pecot-tools に接続している
+      When エージェントが、等号と使用できない文字を含む出力先を指定して、クエリを開始する
+      Then 入力の誤りを伝えるエラーになる
+      Then 使用できない文字の案内に、等号が含まれない
+      Then AWS に要求が送信されない

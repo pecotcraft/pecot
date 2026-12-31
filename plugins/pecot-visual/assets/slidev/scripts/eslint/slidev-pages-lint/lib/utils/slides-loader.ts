@@ -1,9 +1,8 @@
 import fs from 'fs';
 import path from 'path';
+import { readSources, resolvePagePath } from './page-sources.ts';
 
 const slidesCache = new Map<string, Set<string>>();
-
-const SRC_REGEX = /^\s*src:\s+(.+)/gm;
 
 export function findSlidesFile(filePath: string): string | null {
   const normalized = path.normalize(filePath);
@@ -34,11 +33,8 @@ export function getSlidesEntries(slidesFilePath: string): Set<string> {
   try {
     const content = fs.readFileSync(slidesFilePath, 'utf-8');
     const slidesDir = path.dirname(slidesFilePath);
-    let match: RegExpExecArray | null;
-    while ((match = SRC_REGEX.exec(content)) !== null) {
-      const srcValue = match[1].trim();
-      const absolutePath = path.resolve(slidesDir, srcValue);
-      entries.add(absolutePath);
+    for (const { value } of readSources(content)) {
+      entries.add(resolvePagePath(slidesDir, value));
     }
   } catch {
     // 読み込み失敗時は空Setを返す

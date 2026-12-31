@@ -6,12 +6,9 @@ Feature: aws_athena_get_query_execution
   Rule: aws_athena_get_query_execution は、指定した ID のクエリの実行情報を返す
 
     @component-integration
-    Scenario: 完了したクエリの ID を指定すると、状態 SUCCEEDED と統計を返す
-      Given Athena に、スキャンしたデータが 1048576 バイトで完了したクエリ `b1c2d3e4-f5a6-4b7c-8d9e-0f1a2b3c4d5e` がある
-      When 利用者のエージェントが、MCP のクライアントから、次の入力でツールを 1 行ずつ呼び出す
-        """
-        {"name": "aws_athena_get_query_execution", "arguments": {"query_execution_id": "b1c2d3e4-f5a6-4b7c-8d9e-0f1a2b3c4d5e"}}
-        """
-      Then 結果の structuredContent の `QueryExecution.QueryExecutionId` が、指定した ID と一致する
-      Then 結果の structuredContent の `QueryExecution.Status.State` が `SUCCEEDED` になる
-      Then 結果の structuredContent の `QueryExecution.Statistics.DataScannedInBytes` が `1048576` になる
+    Scenario: データを 1,048,576 バイトスキャンしたクエリの状態を取得すると、完了の状態とスキャンした量を返す
+      Given Athena に、データを 1,048,576 バイトスキャンして完了したクエリがある
+      When エージェントが、完了したクエリの状態を取得する
+      Then 完了したクエリの ID が返る
+      Then クエリの状態が、完了になる
+      Then スキャンしたデータが、1,048,576 バイトになる

@@ -35,6 +35,7 @@ const LINT_DEPS = ['eslint', '@eslint/markdown']
 // synckit は text-constraints が bare import するので、ここで宣言する。
 const ESLINT_PLUGIN_DEPS = [
   { manifest: 'scripts/eslint/_shared/package.json', names: ['js-yaml'] },
+  { manifest: 'scripts/eslint/slidev-pages-lint/package.json', names: ['yaml'] },
   { manifest: 'scripts/eslint/text-constraints/package.json', names: ['synckit'] },
   { manifest: 'scripts/eslint/validate-references/package.json', names: ['ajv'] }
 ]

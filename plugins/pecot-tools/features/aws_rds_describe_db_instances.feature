@@ -6,14 +6,11 @@ Feature: aws_rds_describe_db_instances
   Rule: aws_rds_describe_db_instances は、DB インスタンスの構成と状態を返す
 
     @component-integration
-    Scenario: 識別子を指定しないと、すべての DB インスタンスを返す
-      Given RDS に、クラス `db.t4g.medium`、状態 `available` の DB インスタンス `order-db` がある
-      Given RDS に、クラス `db.t4g.large`、状態 `stopped` の DB インスタンス `report-db` がある
-      When 利用者のエージェントが、MCP のクライアントから、次の入力でツールを 1 行ずつ呼び出す
-        """
-        {"name": "aws_rds_describe_db_instances", "arguments": {}}
-        """
-      Then 結果の structuredContent の `DBInstances` が、`order-db` と `report-db` の 2 件になる
-      Then 結果の structuredContent の `DBInstances` で、`order-db` の `DBInstanceClass` が `db.t4g.medium` になる
-      Then 結果の structuredContent の `DBInstances` で、`order-db` の `DBInstanceStatus` が `available` になる
-      Then 結果の structuredContent の `DBInstances` で、`report-db` の `DBInstanceStatus` が `stopped` になる
+    Scenario: DB インスタンスの一覧を取得すると、order-db と report-db の構成と状態を返す
+      Given RDS に、クラスが db.t4g.medium で、利用可能な DB インスタンス order-db がある
+      Given RDS に、クラスが db.t4g.large で、停止中の DB インスタンス report-db がある
+      When エージェントが、DB インスタンスの一覧を取得する
+      Then DB インスタンス order-db と report-db の 2 件が返る
+      Then DB インスタンス order-db のクラスが、db.t4g.medium になる
+      Then DB インスタンス order-db の状態が、利用可能になる
+      Then DB インスタンス report-db の状態が、停止中になる

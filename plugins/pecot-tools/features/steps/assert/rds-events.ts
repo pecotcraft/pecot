@@ -1,21 +1,19 @@
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- World は可変のクラスで、step が状態を書く */
 import assert from 'node:assert/strict'
 
-import { Given, Then } from '@cucumber/cucumber'
+import { Given, Then, When } from '@cucumber/cucumber'
 
 import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
-import { isRecord } from '../../../cli/tests/_helpers/records.js'
-import { callsOf, installFakeOutput, lastCallOf, sessionOf, structuredOf } from './session.js'
+import { callInOrder, callTool, installFakeOutput, sessionOf } from './session.js'
+import { structuredRecords } from './structured-content.js'
+
+const TOOL = 'aws_rds_describe_events'
 
 function installEvents(world: AssertWorld, events: readonly Readonly<Record<string, unknown>>[]): void {
   installFakeOutput(sessionOf(world), { stdout: JSON.stringify({ Events: events }) })
 }
 
-function eventsOf(world: AssertWorld): unknown {
-  return structuredOf(lastCallOf(sessionOf(world)))['Events']
-}
-
-Given(/^RDS に、直近 60 分以内に発生した、DB インスタンス `([\w-]+)` の `([^`]+)` のイベントがある$/, function (this: AssertWorld, identifier: string, message: string) {
+Given(/^RDS に、直近 60 分以内に発生した、DB インスタンス ([\w-]+) の「([^」]+)」のイベントがある$/, function (this: AssertWorld, identifier: string, message: string) {
   installEvents(this, [{
     SourceIdentifier: identifier,
     SourceType: 'db-instance',
@@ -26,18 +24,21 @@ Given(/^RDS に、直近 60 分以内に発生した、DB インスタンス `([
   }])
 })
 
-Then(/^結果の structuredContent の `Events` の 1 件目の `(\w+)` が `([^`]+)` になる$/, function (this: AssertWorld, key: string, expected: string) {
-  const events = eventsOf(this)
-  const first: unknown = Array.isArray(events) ? events[0] : undefined
-  assert.equal(isRecord(first) ? Reflect.get(first, key) : undefined, expected)
+When('エージェントが、RDS の直近のイベントを取得する', async function (this: AssertWorld) {
+  await callTool(sessionOf(this), TOOL, {})
 })
 
-Then('どの結果の detail も、同時に指定した 2 つの入力の名前を含む', function (this: AssertWorld) {
-  const calls = callsOf(sessionOf(this))
-  for (const call of calls) {
-    const names = Object.keys(call.arguments)
-    assert.equal(names.length, 2)
-    const detail = String(structuredOf(call)['detail'])
-    for (const name of names) assert.ok(detail.includes(name), `detail に ${name} がありません: ${detail}`)
-  }
+When('エージェントが、開始の日時と期間の長さ、終了の日時と期間の長さを、1 組ずつ指定して、RDS のイベントを取得する', async function (this: AssertWorld) {
+  await callInOrder(sessionOf(this), TOOL, [
+    { start_time: '2026-09-01T00:00:00Z', duration: 60 },
+    { end_time: '2026-09-01T01:00:00Z', duration: 60 },
+  ])
+})
+
+Then(/^DB インスタンス ([\w-]+) のイベントが返る$/, function (this: AssertWorld, identifier: string) {
+  assert.equal(structuredRecords(this, 'Events')[0]?.['SourceIdentifier'], identifier)
+})
+
+Then(/^イベントのメッセージが、「([^」]+)」になる$/, function (this: AssertWorld, message: string) {
+  assert.equal(structuredRecords(this, 'Events')[0]?.['Message'], message)
 })

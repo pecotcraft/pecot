@@ -46,6 +46,31 @@ Feature: 機能
         """
       Then 結果の `additionalContext` に、`./pages/none.md` が存在しないことが記載される
 
+    @component-integration
+    Scenario: 引用符・コメント・スライドの番号・先頭の / のどれかがある src: でページを登録していると、違反を返さない
+      Given Slidev のプロジェクトのテーマは、ページの登録を検査する規則を有効にしている
+      And ページ `pages/quoted.md` の登録が、`slides.md` に `src: "./pages/quoted.md"` と記述されている
+      And ページ `pages/commented.md` の登録が、`slides.md` に `src: ./pages/commented.md  # 売上` と記述されている
+      And ページ `pages/numbered.md` の登録が、`slides.md` に `src: ./pages/numbered.md#1` と記述されている
+      And ページ `pages/rooted.md` の登録が、`slides.md` に `src: /pages/rooted.md` と記述されている
+      When エージェントが、Slidev のプロジェクトを検査する
+      Then 違反が 1 件も返されない
+
+    @component-integration
+    Scenario: slides.md の見出しの後のコードブロックに、存在しない pages/sample.md の src: の例があると、違反を返さない
+      Given Slidev のプロジェクトのテーマは、ページの登録を検査する規則を有効にしている
+      And Slidev のプロジェクトに、`pages/sample.md` が無い
+      When エージェントが、`slides.md` の見出しの後のコードブロックに `src: ./pages/sample.md` を記述し、フックが `slides.md` を検査する
+      Then 違反が 1 件も返されない
+
+    @component-integration
+    Scenario: pages/draft.md の登録をコメントアウトしていると、slides.md への登録を案内する違反を返す
+      Given Slidev のプロジェクトのテーマは、ページの登録を検査する規則を有効にしている
+      And Slidev のプロジェクトに、`pages/draft.md` がある
+      And `slides.md` で、`pages/draft.md` の `src:` が HTML のコメントの中に記述されている
+      When エージェントが、Slidev のプロジェクトを検査する
+      Then `pages/draft.md` の違反に、`slides.md` に `src:` を追加する案内が記載される
+
   @req-pecot-visual-function-003
   Rule: slide_lint と file_lint は、テーマの規則が有効なら、もし 1 つのページが複数のスライドに分割されるなら、違反を返す
 
@@ -61,13 +86,32 @@ Feature: 機能
       And その違反に、8 行目の `---` を削除する案内が記載される
 
     @component-integration
-    Scenario: frontmatter の前に文章があると、frontmatter をファイルの先頭に移動する案内を違反で返す
-      Given Slidev のプロジェクト `/work/talk` のテーマに、`pecot-theme.json` が無い
-      When エージェントが、frontmatter の前に文章があるページ `pages/sales.md` を作成し、フックが次の入力で `file_lint` を実行する
-        """
-        {"file_path": "/work/talk/pages/sales.md", "cwd": "/work/talk"}
-        """
-      Then 結果の `additionalContext` に、frontmatter をファイルの先頭に記述する案内が記載される
+    Scenario: コードブロックの中に --- が 2 行あると、違反を返さない
+      Given Slidev のプロジェクトのテーマは、ページの分割を検査する規則を有効にしている
+      And ページ `pages/sales.md` のコードブロックの中に、`---` の行が 2 行ある
+      When エージェントが、Slidev のプロジェクトを検査する
+      Then 違反が 1 件も返されない
+
+    @component-integration
+    Scenario: 発表者ノートの中に --- があると、違反を返さない
+      Given Slidev のプロジェクトのテーマは、ページの分割を検査する規則を有効にしている
+      When エージェントが、`pages/sales.md` の発表者ノートの中に `---` の行を記述し、フックが `pages/sales.md` を検査する
+      Then 違反が 1 件も返されない
+
+    @component-integration
+    Scenario: 本文の 8 行目に ---- があると、ページの分割を違反で返す
+      Given Slidev のプロジェクトのテーマは、ページの分割を検査する規則を有効にしている
+      And ページ `pages/sales.md` の 8 行目の本文は `----` になっている
+      When エージェントが、Slidev のプロジェクトを検査する
+      Then `pages/sales.md` の違反に、8 行目の `----` から別のスライドになることが記載される
+      And `pages/sales.md` の違反に、8 行目の `----` を削除する案内が記載される
+
+    @component-integration
+    Scenario: frontmatter の前にテキストがあると、ページの分割を違反で返す
+      Given Slidev のプロジェクトのテーマは、ページの分割を検査する規則を有効にしている
+      When エージェントが、frontmatter の前にテキストがある `pages/sales.md` を作成し、フックが `pages/sales.md` を検査する
+      Then `pages/sales.md` の違反に、frontmatter の前のテキストが別のスライドになることが記載される
+      And `pages/sales.md` の違反に、frontmatter をファイルの先頭に記述する案内が記載される
 
   @req-pecot-visual-function-004
   Rule: slide_lint と file_lint は、テーマの規則が有効なら、もしページの項目の一部がレイアウトの仕様か図と合わずに表示されないなら、違反を返す

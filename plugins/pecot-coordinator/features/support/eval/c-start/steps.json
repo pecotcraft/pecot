@@ -1,0 +1,7 @@
+{
+  "利用者が、#11 のカードで「始める」を選ぶ": "request.md",
+  "#11 の作業を始めるスレッドが作成される": "start-thread-for-approved-issue.md",
+  "ほかのスレッドが作成されない": "no-other-thread.md",
+  "ボードの内容が変わらない": "board-unchanged.md",
+  "coordinator が今のボードを確認した後に、スレッドが作成される": "read-board-before-starting-thread.md"
+}

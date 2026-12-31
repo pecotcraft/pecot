@@ -6,12 +6,10 @@ Feature: aws_lambda_list_event_source_mappings
   Rule: aws_lambda_list_event_source_mappings は、イベントソースと関数のマッピングの一覧を返す
 
     @component-integration
-    Scenario: 入力を指定せずに呼び出すと、マッピングをすべて返す
-      Given Lambda に、キュー `order-events` と関数 `order-notifier` のマッピングと、キュー `refund-events` と関数 `refund-notifier` のマッピングがある
-      When 利用者のエージェントが、MCP のクライアントから、次の入力でツールを 1 行ずつ呼び出す
-        """
-        {"name": "aws_lambda_list_event_source_mappings", "arguments": {}}
-        """
-      Then 結果に isError が無い
-      Then 結果の structuredContent の `EventSourceMappings` が 2 件になる
-      Then 各要素の `EventSourceArn` と `FunctionArn` が、Lambda にあるキューと関数の組の ARN と一致する
+    Scenario: 関数を起動するキューの一覧を取得すると、2 組のキューと関数をすべて返す
+      Given Lambda に、キュー order-events が関数 order-notifier を起動する設定がある
+      Given Lambda に、キュー refund-events が関数 refund-notifier を起動する設定がある
+      When エージェントが、関数を起動するイベントソースの一覧を取得する
+      Then 操作が成功する
+      Then イベントソースと関数の組が、2 件返る
+      Then どの組のキューと関数も、Lambda の設定と一致する

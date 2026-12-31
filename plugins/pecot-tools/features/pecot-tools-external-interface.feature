@@ -4,777 +4,537 @@ Feature: 外部インタフェース
   Rule: pecot-tools は、SSO のサインインのツールと、許可した AWS の操作のツールを、MCP のクライアントに公開する
 
     @system
-    Scenario: サーバに接続すると、serverInfo にサーバ名と plugin.json の version を返す
-      Given pecot-tools のサーバを、引数を指定せずに起動できる
-      When MCP のクライアントが、標準入出力でサーバに接続する
-        """
-        initialize
-        """
-      Then serverInfo の名前が `pecot-tools` で、版が plugin.json の版と一致する
+    Scenario: クライアントがサーバに接続すると、サーバの名前と、プラグインと同じバージョンを返す
+      Given クライアントに、pecot-tools のサーバが登録されている
+      When クライアントが、サーバに接続する
+      Then サーバの名前が pecot-tools で、バージョンがプラグインと同じになる
       Then 接続のエラーが報告されない
 
     @system
-    Scenario: tools/list は、ツールを、aws_sso_login、aws_sso_login_status、許可した操作の順序で返す
-      Given MCP のクライアントが、pecot-tools のサーバに接続している
-      When クライアントが `tools/list` を呼び出す
-        """
-        tools/list
-        """
-      Then ツール名が、`aws_sso_login`・`aws_sso_login_status`、許可した操作の順に並ぶ
+    Scenario: ツールの一覧を取得すると、ログインの開始・ログインの状態・許可した AWS の操作の順に返す
+      Given クライアントが、pecot-tools に接続している
+      When クライアントが、公開されているツールの一覧を取得する
+      Then ツールが、ログインの開始・ログインの状態・許可した AWS の操作の順に並ぶ
 
     @system
-    Scenario: node_modules/.bin のシンボリックリンクから、別のディレクトリで起動しても応答する
-      Given `node_modules/.bin/pecot-tools-mcp` が、pecot-tools のサーバへのシンボリックリンクになっている
-      When MCP のクライアントが、pecot-tools の外のディレクトリで、そのシンボリックリンクからサーバを起動して接続する
-        """
-        node_modules/.bin/pecot-tools-mcp
-        """
-      Then serverInfo の名前が `pecot-tools` で、版が plugin.json の版と一致する
+    Scenario: パッケージマネージャが作成したリンクから、ほかのディレクトリでサーバを起動しても応答する
+      Given 利用者の環境に、パッケージマネージャが作成した、サーバへのリンクがある
+      When クライアントが、pecot-tools の外のディレクトリで、リンクからサーバを起動して接続する
+      Then サーバの名前が pecot-tools で、バージョンがプラグインと同じになる
 
     @system
-    Scenario: 引数 mcp を指定して起動しても、MCP のサーバとして応答する
-      Given MCP のクライアントの登録に、`pecot-tools-mcp mcp` と記載されている
-      When クライアントが、引数 `mcp` を指定してサーバを起動し、`tools/list` を呼び出す
-        """
-        pecot-tools-mcp mcp
-        tools/list
-        """
-      Then 公開しているすべてのツールの名前を返す
+    Scenario: 不要な引数を付けた登録からサーバを起動しても、公開しているすべてのツールを返す
+      Given クライアントに、不要な引数を付けた、pecot-tools のサーバが登録されている
+      When クライアントが、公開されているツールの一覧を取得する
+      Then 公開しているすべてのツールが返る
 
   @req-pecot-tools-external-interface-002
   Rule: pecot-tools は、新旧 2 つの protocolVersion のクライアントに応答する
 
     @system
-    Scenario: protocolVersion を 2026-07-28 に固定して接続すると、tools/list と tools/call が成功する
-      Given MCP のクライアントが、プロトコルの版を 2026-07-28 に固定している
-      When クライアントがサーバに接続し、`tools/list` と `aws_sts_get_caller_identity` を呼び出す
-        """
-        tools/list
-        {"name": "aws_sts_get_caller_identity", "arguments": {"region": "ap-northeast-1"}}
-        """
-      Then ネゴシエーションした版が 2026-07-28 になり、serverInfo の名前が `pecot-tools` で、版が plugin.json の版と一致する
-      Then `tools/list` が、公開しているすべてのツールの名前を返す
-      Then `aws_sts_get_caller_identity` の結果に isError が無く、Account を含む
+    Scenario: プロトコルのバージョンを 2026-07-28 に固定して接続すると、ツールの一覧とアカウントの情報を取得できる
+      Given クライアントが、プロトコルのバージョンを 2026-07-28 に固定している
+      When クライアントが、公開されているツールの一覧を取得する
+      When エージェントが、リージョン ap-northeast-1 を指定して、アカウントを確認する
+      Then 接続のプロトコルのバージョンが、2026-07-28 になる
+      Then サーバの名前が pecot-tools で、バージョンがプラグインと同じになる
+      Then 公開しているすべてのツールが返る
+      Then アカウント 123456789012 の情報が返る
 
     @system
-    Scenario: server/discover の後に initialize を送ると、2025-11-25 の protocolVersion で応答し、tools/call も成功する
-      Given サーバが、クライアントの `server/discover` に応答している
-      When クライアントが、同じ接続で `initialize` を送り、その後に `aws_sts_get_caller_identity` を呼び出す
-        """
-        {"jsonrpc": "2.0", "id": 2, "method": "initialize", "params": {"protocolVersion": "2025-11-25", "capabilities": {}, "clientInfo": {"name": "pecot-tools-features", "version": "0.0.0"}}}
-        {"jsonrpc": "2.0", "method": "notifications/initialized"}
-        {"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "aws_sts_get_caller_identity", "arguments": {"region": "ap-northeast-1"}}}
-        """
-      Then `initialize` の応答の protocolVersion が `2025-11-25` で、serverInfo の名前が `pecot-tools` になる
-      Then `aws_sts_get_caller_identity` の結果が Account を含む
-      Then 標準入力を閉じると、サーバが終了コード 0 で終了する
+    Scenario: 対応するバージョンの問い合わせの後に 2025-11-25 で接続しても応答し、アカウントの情報を取得できる
+      Given サーバが、クライアントからの対応するバージョンの問い合わせに応答している
+      When クライアントが、同じ通信路で、プロトコルのバージョン 2025-11-25 の接続を開始し、アカウントを確認する
+      Then サーバの名前が pecot-tools で、プロトコルのバージョン 2025-11-25 の接続になる
+      Then アカウント 123456789012 の情報が返る
+      Then クライアントが接続を閉じると、サーバが正常に終了する
 
   @req-pecot-tools-external-interface-003
   Rule: pecot-tools は、標準出力に JSON-RPC のメッセージだけを出力する
 
     @system
-    Scenario: initialize と tools/list に応答して終了するまで、標準出力は JSON-RPC のメッセージだけになる
-      Given pecot-tools のサーバを起動している
-      When クライアントが `initialize` と `tools/list` を送り、標準入力を閉じる
-        """
-        {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-11-25", "capabilities": {}, "clientInfo": {"name": "pecot-tools-features", "version": "0.0.0"}}}
-        {"jsonrpc": "2.0", "method": "notifications/initialized"}
-        {"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}}
-        """
+    Scenario: ツールの一覧を返して終了するまで、標準出力は JSON-RPC のメッセージだけになる
+      Given pecot-tools のサーバが起動している
+      When クライアントが、サーバに接続してツールの一覧を取得し、接続を閉じる
       Then 標準出力のすべての行が、JSON-RPC のメッセージになる
-      Then サーバが終了コード 0 で終了する
+      Then サーバが正常に終了する
 
     @system
-    Scenario: JSON-RPC の形式に違反するメッセージを受信しても、標準出力は JSON-RPC のメッセージだけで、診断を標準エラーに 1 件出力する
-      Given サーバが、クライアントの `initialize` に応答している
-      When クライアントが、`{"jsonrpc":"2.0","foo":1}` の行と、`no_such_tool` の `tools/call` を送り、標準入力を閉じる
-        """
-        {"jsonrpc":"2.0","foo":1}
-        {"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "no_such_tool", "arguments": {}}}
-        """
+    Scenario: JSON-RPC の形式に違反するメッセージを受信しても、標準出力は JSON-RPC のメッセージだけになる
+      Given サーバが、クライアントの接続に応答している
+      When クライアントが、形式に違反するメッセージと、公開されていないツールの呼び出しを送信し、接続を閉じる
       Then 標準出力のすべての行が、JSON-RPC のメッセージになる
-      Then `no_such_tool` の呼び出しに、JSON-RPC のエラー -32602 を返す
-      Then 標準エラーに、形式に違反する行の診断が 1 件だけ出力される
-      Then サーバが終了コード 0 で終了する
+      Then 公開されていないツールの呼び出しが、JSON-RPC のエラーになる
+      Then 標準エラー出力に、形式に違反するメッセージの診断が 1 件だけ出力される
+      Then サーバが正常に終了する
 
     @system
-    Scenario: サーバが SIGTERM で終了しても、標準出力は JSON-RPC のメッセージだけになる
-      Given `aws_sso_login` が承認待ちの状態を返している
-      When クライアントが、サーバに SIGTERM を送る
-        """
-        SIGTERM
-        """
+    Scenario: 承認待ちのログインがあるサーバを停止しても、標準出力は JSON-RPC のメッセージだけになる
+      Given エージェントの開始したログインが、利用者の承認を待っている
+      When クライアントが、サーバを停止する
       Then 標準出力のすべての行が、JSON-RPC のメッセージになる
 
   @req-pecot-tools-external-interface-004
   Rule: pecot-tools は、公開していないツール名の呼び出しを拒否する
 
     @component-integration
-    Scenario: 許可していない操作の名前と、公開していない SSO の操作の名前は、どちらも -32602 になる
-      Given MCP のクライアントが、pecot-tools のサーバに接続している
-      When クライアントが、`ec2_terminate_instances` と `aws_sso_logout` を、それぞれ `{}` で呼び出す
-        """
-        {"name": "ec2_terminate_instances", "arguments": {}}
-        {"name": "aws_sso_logout", "arguments": {}}
-        """
-      Then どちらの呼び出しも、JSON-RPC のエラー -32602 で失敗する
-      Then awscli は起動されない
+    Scenario: 許可していない EC2 の操作と、公開していない SSO のログアウトを呼び出すと、どちらも拒否する
+      Given エージェントが、pecot-tools に接続している
+      When エージェントが、EC2 のインスタンスの削除と、SSO のログアウトを、1 つずつ呼び出す
+      Then どの操作も、公開されていないツールのエラーになる
+      Then AWS に要求が送信されない
 
   @req-pecot-tools-external-interface-005
   Rule: pecot-tools は、inputSchema に違反する入力を拒否する
 
     @component-integration
-    Scenario: profile と region が書式に違反すると、項目名を含む入力検証エラーになる
-      Given MCP のクライアントが、pecot-tools のサーバに接続している
-      When クライアントが、`aws_sts_get_caller_identity` を次の入力で 1 行ずつ呼び出す
-        """
-        {"profile": "dev account"}
-        {"region": "tokyo"}
-        """
-      Then 1 行目の結果が、`Input validation error` と `profile` を含むエラーになる
-      Then 2 行目の結果が、`Input validation error` と `region` を含むエラーになる
-      Then awscli は起動されない
+    Scenario: 空白を含むプロファイルか、AWS に無い形のリージョン tokyo を指定すると、違反した項目を伝えるエラーになる
+      Given エージェントが、pecot-tools に接続している
+      When エージェントが、空白を含むプロファイルとリージョン tokyo を、1 つずつ指定して、アカウントを確認する
+      Then 1 つ目の操作が、プロファイルの入力の形式の違反を伝えるエラーになる
+      Then 2 つ目の操作が、リージョンの入力の形式の違反を伝えるエラーになる
+      Then AWS に要求が送信されない
 
     @component-integration
-    Scenario: 数値の範囲、必須の入力、列挙のどれかに違反すると、入力検証エラーになる
-      Given MCP のクライアントが、pecot-tools のサーバに接続している
-      When クライアントが、次の入力でツールを 1 行ずつ呼び出す
-        """
-        {"name": "aws_lambda_list_functions", "arguments": {"max_items": 0}}
-        {"name": "aws_logs_get_log_events", "arguments": {"log_group_name": "g", "log_stream_name": "s", "limit": 10001}}
-        {"name": "aws_lambda_get_function_configuration", "arguments": {}}
-        {"name": "aws_logs_describe_log_streams", "arguments": {"log_group_name": "g", "order_by": "Other"}}
-        """
-      Then どの結果も、`Input validation error` を含むエラーになる
-      Then awscli は起動されない
+    Scenario: 0 件の関数・10,001 件のログ・名前の無い関数・未対応の並び順を指定すると、入力の形式の違反を伝える
+      Given エージェントが、pecot-tools に接続している
+      When エージェントが、0 件の関数・10,001 件のログ・名前の無い関数・未対応の順のログストリームを、1 つずつ取得する
+      Then どの操作も、入力の形式の違反を伝えるエラーになる
+      Then AWS に要求が送信されない
 
     @component-integration
-    Scenario: 配列の要素に宣言していないキーがあると、入力検証エラーになる
-      Given MCP のクライアントが、pecot-tools のサーバに接続している
-      When クライアントが、次の入力でツールを 1 行ずつ呼び出す
-        """
-        {"name": "aws_ec2_describe_instances", "arguments": {"filters": [{"name": "tag:Name", "values": ["web"], "extra": 1}]}}
-        {"name": "aws_cloudwatch_get_metric_statistics", "arguments": {"namespace": "AWS/SQS", "metric_name": "m", "start_time": "2026-09-01T00:00:00Z", "end_time": "2026-09-01T01:00:00Z", "period": 60, "statistics": ["Sum"], "dimensions": [{"name": "QueueName", "value": "q", "extra": 1}]}}
-        {"name": "aws_ecr_describe_images", "arguments": {"repository_name": "repo", "image_ids": [{"image_tag": "latest", "extra": 1}]}}
-        """
-      Then どの結果も、入力検証エラーになる
-      Then awscli は起動されない
+    Scenario: 絞り込みの条件に定義されていない項目があると、入力の形式の違反を伝えるエラーになる
+      Given エージェントが、pecot-tools に接続している
+      When エージェントが、定義されていない項目のある条件で、インスタンス・メトリクスの統計・イメージを、1 つずつ取得する
+      Then どの操作も、入力の形式の違反を伝えるエラーになる
+      Then AWS に要求が送信されない
 
   @req-pecot-tools-external-interface-006
   Rule: pecot-tools は、書式に違反する値を拒否する
 
     @component-integration
-    Scenario: 日時がタイムゾーンを含まないか、s3_uri が s3:// で始まらないと、invalid-input になる
-      Given MCP のクライアントが、pecot-tools のサーバに接続している
-      When クライアントが、次の入力でツールを 1 行ずつ呼び出す
-        """
-        {"name": "aws_cloudwatch_get_metric_statistics", "arguments": {"namespace": "AWS/SQS", "metric_name": "NumberOfMessagesSent", "start_time": "2026-09-01T00:00:00", "end_time": "2026-09-01T01:00:00Z", "period": 300, "statistics": ["Sum"]}}
-        {"name": "aws_rds_describe_events", "arguments": {"start_time": "2026-09-01T00:00:00"}}
-        {"name": "aws_s3_ls", "arguments": {"s3_uri": "example-bucket/logs/"}}
-        """
-      Then どの結果も isError が true で、kind が invalid-input になる
-      Then awscli は起動されない
+    Scenario: タイムゾーンの無い日時か、S3 の URI でないバケットの場所を指定すると、入力の誤りを伝えるエラーになる
+      Given エージェントが、pecot-tools に接続している
+      When エージェントが、タイムゾーンの無い日時の統計とイベント、S3 の URI でない場所の一覧を、1 つずつ取得する
+      Then どの操作も、入力の誤りを伝えるエラーになる
+      Then AWS に要求が送信されない
 
     @component-integration
-    Scenario: インスタンスの名前を ID として指定すると、invalid-input になる
-      Given MCP のクライアントが、pecot-tools のサーバに接続している
-      When 利用者のエージェントが、MCP のクライアントから、次の入力でツールを 1 行ずつ呼び出す
-        """
-        {"name": "aws_ec2_describe_instances", "arguments": {"instance_ids": ["web-server"]}}
-        """
-      Then どの結果も isError が true で、kind が invalid-input になる
-      Then awscli は起動されない
+    Scenario: インスタンスの名前 web-server を ID として指定すると、入力の誤りを伝えるエラーになる
+      Given エージェントが、pecot-tools に接続している
+      When エージェントが、名前 web-server を ID として指定して、インスタンスの情報を取得する
+      Then 入力の誤りを伝えるエラーになる
+      Then AWS に要求が送信されない
 
     @component-integration
-    Scenario: event_source_arn の値が arn: で始まらないと、invalid-input になる
-      Given MCP のクライアントが、pecot-tools のサーバに接続している
-      When 利用者のエージェントが、MCP のクライアントから、次の入力でツールを 1 行ずつ呼び出す
-        """
-        {"name": "aws_lambda_list_event_source_mappings", "arguments": {"event_source_arn": "order-events"}}
-        """
-      Then isError が true で、kind が invalid-input になる
-      Then awscli は起動されない
+    Scenario: イベントソースの ARN の代わりにキューの名前 order-events を指定すると、入力の誤りを伝えるエラーになる
+      Given エージェントが、pecot-tools に接続している
+      When エージェントが、ARN の代わりにキューの名前 order-events を指定して、イベントソースの一覧を取得する
+      Then 入力の誤りを伝えるエラーになる
+      Then AWS に要求が送信されない
 
     @component-integration
-    Scenario: http:// で始まる URL を指定すると、awscli を起動せず、invalid-input を返す
-      Given MCP のクライアントが、pecot-tools のサーバに接続している
-      When 利用者のエージェントが、MCP のクライアントから、次の入力でツールを 1 行ずつ呼び出す
-        """
-        {"name": "aws_sqs_get_queue_attributes", "arguments": {"queue_url": "http://sqs.ap-northeast-1.amazonaws.com/123456789012/order-events"}}
-        """
-      Then isError が true で、kind が invalid-input になる
-      Then awscli は起動されない
+    Scenario: 暗号化されない通信の URL でキュー order-events を指定すると、入力の誤りを伝えるエラーになる
+      Given エージェントが、pecot-tools に接続している
+      When エージェントが、暗号化されない通信の URL で、キュー order-events の属性を取得する
+      Then 入力の誤りを伝えるエラーになる
+      Then AWS に要求が送信されない
 
     @component-integration
-    Scenario: aws_ecr_describe_images の image_ids の要素に image_tag と image_digest のどちらも指定しないと、invalid-input になる
-      Given MCP のクライアントが、pecot-tools のサーバに接続している
-      When 利用者のエージェントが、MCP のクライアントから、次の入力でツールを呼び出す
-        """
-        {"name": "aws_ecr_describe_images", "arguments": {"repository_name": "order-api", "image_ids": [{}]}}
-        """
-      Then isError が true で、kind が invalid-input になる
-      Then 結果の detail が、`image_tag` か `image_digest` の指定が必要なことを示す
-      Then awscli は起動されない
+    Scenario: タグとダイジェストのどちらも指定せずに特定のイメージを取得すると、入力の誤りを伝えるエラーになる
+      Given エージェントが、pecot-tools に接続している
+      When エージェントが、タグとダイジェストのどちらも指定せずに、リポジトリ order-api の特定のイメージを取得する
+      Then 入力の誤りを伝えるエラーになる
+      Then イメージのタグかダイジェストを指定するよう案内される
+      Then AWS に要求が送信されない
 
     @component-integration
-    Scenario: aws_ecr_describe_images の registry_id の値が 12 桁の数字でないと、invalid-input になる
-      Given MCP のクライアントが、pecot-tools のサーバに接続している
-      When 利用者のエージェントが、MCP のクライアントから、次の入力でツールを呼び出す
-        """
-        {"name": "aws_ecr_describe_images", "arguments": {"repository_name": "order-api", "registry_id": "12345"}}
-        """
-      Then isError が true で、kind が invalid-input になる
-      Then 結果の detail が、`registry_id` の書式の違反を示す
-      Then awscli は起動されない
+    Scenario: 5 桁のレジストリの ID を指定してイメージの一覧を取得すると、入力の誤りを伝えるエラーになる
+      Given エージェントが、pecot-tools に接続している
+      When エージェントが、5 桁のレジストリの ID を指定して、リポジトリ order-api のイメージの一覧を取得する
+      Then 入力の誤りを伝えるエラーになる
+      Then レジストリの ID の形式の違反が案内される
+      Then AWS に要求が送信されない
 
   @req-pecot-tools-external-interface-007
   Rule: pecot-tools は、入力の宣言していないキーを無視する
 
     @component-integration
-    Scenario: 宣言していないキーを追加して呼び出すと、そのキーを除いた引数で awscli を実行し、成功する
-      Given MCP のクライアントが、pecot-tools のサーバに接続している
-      When クライアントが、`aws_sts_get_caller_identity` を `{"region": "ap-northeast-1", "unexpected_key": "x"}` で呼び出す
-        """
-        {"name": "aws_sts_get_caller_identity", "arguments": {"region": "ap-northeast-1", "unexpected_key": "x"}}
-        """
-      Then 結果に isError が無い
-      Then awscli が受け取る引数に、`unexpected_key` と `x` が無い
+    Scenario: 定義されていない項目を追加してアカウントを確認すると、その項目を除いて AWS に要求し、成功する
+      Given エージェントが、pecot-tools に接続している
+      When エージェントが、定義されていない項目を追加して、アカウントを確認する
+      Then 操作が成功する
+      Then AWS への要求に、定義されていない項目が含まれない
 
   @req-pecot-tools-external-interface-008
   Rule: pecot-tools は、inputSchema に適合する入力を awscli の構文エラーにしない
 
     @system
-    Scenario: aws_sts_get_caller_identity を呼び出すと、awscli の出力を結果として返す
-      Given awscli の `sts get-caller-identity` が、Account が `123456789012` の JSON を出力する
-      When クライアントが、`aws_sts_get_caller_identity` を `{"region": "ap-northeast-1"}` で呼び出す
-        """
-        {"name": "aws_sts_get_caller_identity", "arguments": {"region": "ap-northeast-1"}}
-        """
-      Then isError が無く、structuredContent の Account が `123456789012` になる
+    Scenario: リージョン ap-northeast-1 を指定してアカウントを確認すると、アカウント 123456789012 の情報を返す
+      Given 既定のプロファイルに、アカウント 123456789012 の認証情報がある
+      When エージェントが、リージョン ap-northeast-1 を指定して、アカウントを確認する
+      Then アカウント 123456789012 の情報が返る
 
     @system-integration
-    Scenario: awscli の操作を呼び出すすべてのツールを、任意の入力も指定して呼び出すと、どれも awscli の構文エラーにならない
-      Given AWS の設定ファイルと環境変数のどちらにも、資格情報が無い
-      When 利用者のエージェントが、MCP のクライアントから、awscli の操作を呼び出すすべてのツールを次の入力で 1 行ずつ呼び出す
-        """
-        {"name": "aws_sts_get_caller_identity", "arguments": {"region": "ap-northeast-1"}}
-        {"name": "aws_lambda_list_functions", "arguments": {"max_items": 1, "starting_token": "token-1", "region": "ap-northeast-1"}}
-        {"name": "aws_lambda_get_function_configuration", "arguments": {"function_name": "no-such-function", "qualifier": "1", "region": "ap-northeast-1"}}
-        {"name": "aws_lambda_list_event_source_mappings", "arguments": {"event_source_arn": "arn:aws:sqs:ap-northeast-1:123456789012:no-such-queue", "function_name": "no-such-function", "max_items": 1, "starting_token": "token-1", "region": "ap-northeast-1"}}
-        {"name": "aws_logs_describe_log_groups", "arguments": {"log_group_name_prefix": "/aws/lambda/", "max_items": 1, "starting_token": "token-1", "region": "ap-northeast-1"}}
-        {"name": "aws_logs_describe_log_streams", "arguments": {"log_group_name": "no-such-group", "log_stream_name_prefix": "2026/09", "order_by": "LastEventTime", "descending": true, "max_items": 1, "starting_token": "token-1", "region": "ap-northeast-1"}}
-        {"name": "aws_logs_get_log_events", "arguments": {"log_group_name": "no-such-group", "log_stream_name": "no-such-stream", "start_time": 1756684800000, "end_time": 1756688400000, "limit": 1, "next_token": "f/00000000000000000000000000000000000000000000000000000000", "start_from_head": true, "region": "ap-northeast-1"}}
-        {"name": "aws_logs_filter_log_events", "arguments": {"log_group_name": "no-such-group", "log_stream_names": ["a", "b"], "filter_pattern": "ERROR", "start_time": 1756684800000, "end_time": 1756688400000, "max_items": 1, "starting_token": "token-1", "region": "ap-northeast-1"}}
-        {"name": "aws_cloudwatch_get_metric_statistics", "arguments": {"namespace": "AWS/SQS", "metric_name": "NumberOfMessagesSent", "dimensions": [{"name": "QueueName", "value": "no-such-queue"}], "start_time": "2026-09-01T00:00:00Z", "end_time": "2026-09-01T01:00:00Z", "period": 300, "statistics": ["Sum", "Average"], "unit": "Count", "region": "ap-northeast-1"}}
-        {"name": "aws_sqs_list_queues", "arguments": {"queue_name_prefix": "no-such", "max_items": 1, "starting_token": "token-1", "region": "ap-northeast-1"}}
-        {"name": "aws_sqs_get_queue_attributes", "arguments": {"queue_url": "https://sqs.ap-northeast-1.amazonaws.com/123456789012/no-such-queue", "attribute_names": ["All"], "region": "ap-northeast-1"}}
-        {"name": "aws_athena_start_query_execution", "arguments": {"query_string": "SELECT 1", "work_group": "primary", "database": "analytics", "catalog": "awsdatacatalog", "output_location": "s3://no-such-bucket/results/", "region": "ap-northeast-1"}}
-        {"name": "aws_athena_get_query_execution", "arguments": {"query_execution_id": "b1c2d3e4", "region": "ap-northeast-1"}}
-        {"name": "aws_athena_get_query_results", "arguments": {"query_execution_id": "b1c2d3e4", "max_items": 1, "starting_token": "token-1", "region": "ap-northeast-1"}}
-        {"name": "aws_s3_ls", "arguments": {"s3_uri": "s3://no-such-bucket/prefix/", "region": "ap-northeast-1"}}
-        {"name": "aws_rds_describe_events", "arguments": {"source_identifier": "no-such-instance", "source_type": "db-instance", "start_time": "2026-09-01T00:00:00Z", "end_time": "2026-09-01T01:00:00Z", "event_categories": ["availability"], "max_items": 1, "starting_token": "token-1", "region": "ap-northeast-1"}}
-        {"name": "aws_rds_describe_db_clusters", "arguments": {"db_cluster_identifier": "no-such-cluster", "max_items": 1, "starting_token": "token-1", "region": "ap-northeast-1"}}
-        {"name": "aws_rds_describe_db_instances", "arguments": {"db_instance_identifier": "no-such-instance", "max_items": 1, "starting_token": "token-1", "region": "ap-northeast-1"}}
-        {"name": "aws_scheduler_list_schedules", "arguments": {"group_name": "default", "name_prefix": "no-such", "state": "ENABLED", "max_items": 1, "starting_token": "token-1", "region": "ap-northeast-1"}}
-        {"name": "aws_scheduler_get_schedule", "arguments": {"name": "no-such-schedule", "group_name": "default", "region": "ap-northeast-1"}}
-        {"name": "aws_ecr_describe_images", "arguments": {"repository_name": "no-such-repository", "registry_id": "123456789012", "image_ids": [{"image_tag": "latest"}], "tag_status": "TAGGED", "max_items": 1, "region": "ap-northeast-1"}}
-        {"name": "aws_ec2_describe_instances", "arguments": {"instance_ids": ["i-0a1b2c3d4e5f60718"], "filters": [{"name": "instance-state-name", "values": ["running", "stopped"]}], "max_items": 1, "starting_token": "token-1", "region": "ap-northeast-1"}}
-        """
-      Then どのツールの結果も、kind が invalid-input でも awscli-missing でもない
+    Scenario: 省略できる入力もすべて指定して、AWS の操作をすべて実行しても、入力の誤りにならない
+      Given 利用者の環境に、AWS の認証情報が無い
+      When エージェントが、省略できる入力もすべて指定して、AWS のすべての操作を 1 つずつ実行する
+      Then どの操作も、入力の誤りと awscli の不足のどちらのエラーにもならない
 
     @system-integration
-    Scenario: - で始まる filter_pattern と、昇順の指定は、awscli の構文エラーにならない
-      Given AWS の設定ファイルと環境変数のどちらにも、資格情報が無い
-      When 利用者のエージェントが、MCP のクライアントから、次の入力でツールを 1 行ずつ呼び出す
-        """
-        {"name": "aws_logs_filter_log_events", "arguments": {"log_group_name": "no-such-group", "filter_pattern": "-INFO", "region": "ap-northeast-1"}}
-        {"name": "aws_logs_describe_log_streams", "arguments": {"log_group_name": "g", "descending": false, "max_items": 1, "region": "ap-northeast-1"}}
-        """
-      Then どちらの結果も、kind が auth-missing になる
+    Scenario: ハイフンで始まる検索パターンか、昇順の並びを指定しても、入力の誤りにならない
+      Given 利用者の環境に、AWS の認証情報が無い
+      When エージェントが、ハイフンで始まるパターンのログの検索と、昇順のログストリームの一覧の取得を、1 つずつ実行する
+      Then どの操作も、認証情報の不足を伝えるエラーになる
 
     @system-integration
-    Scenario: = を含む出力先は、awscli の構文エラーにならない
-      Given AWS の設定ファイルと環境変数のどちらにも、資格情報が無い
-      When 利用者のエージェントが、MCP のクライアントから、次の入力でツールを 1 行ずつ呼び出す
-        """
-        {"name": "aws_athena_start_query_execution", "arguments": {"query_string": "SELECT 1", "output_location": "s3://bucket/dt=2026-01/", "region": "ap-northeast-1"}}
-        """
-      Then isError が true で、kind が auth-missing になる
+    Scenario: 等号を含む出力先を指定してクエリを開始しても、入力の誤りにならない
+      Given 利用者の環境に、AWS の認証情報が無い
+      When エージェントが、等号を含む出力先を指定して、クエリを開始する
+      Then 認証情報の不足を伝えるエラーになる
 
     @component-integration
-    Scenario: 入れ子の配列の入力は、awscli に 1 つの JSON の引数として渡る
-      Given MCP のクライアントが、pecot-tools のサーバに接続している
-      When クライアントが、次の入力でツールを 1 行ずつ呼び出す
-        """
-        {"name": "aws_cloudwatch_get_metric_statistics", "arguments": {"namespace": "AWS/SQS", "metric_name": "NumberOfMessagesSent", "dimensions": [{"name": "QueueName", "value": "order-events"}], "start_time": "2026-09-01T00:00:00Z", "end_time": "2026-09-01T01:00:00Z", "period": 300, "statistics": ["Sum", "Average"], "region": "ap-northeast-1"}}
-        {"name": "aws_ec2_describe_instances", "arguments": {"filters": [{"name": "instance-state-name", "values": ["running", "stopped"]}], "region": "ap-northeast-1"}}
-        """
-      Then awscli が、`--dimensions` の値として、次の JSON を 1 つの引数で受け取る
-        """
-        [{"Name":"QueueName","Value":"order-events"}]
-        """
-      Then awscli が、`--filters` の値として、次の JSON を 1 つの引数で受け取る
-        """
-        [{"Name":"instance-state-name","Values":["running","stopped"]}]
-        """
-      Then どちらの結果も isError が無い
+    Scenario: 複数の値を持つ条件を指定すると、すべての値を 1 つの条件として AWS に渡す
+      Given エージェントが、pecot-tools に接続している
+      When エージェントが、キュー order-events の送信数と、実行中か停止中のインスタンスを、1 つずつ取得する
+      Then CloudWatch が、キュー order-events の名前を、1 つの条件として受け取る
+      Then EC2 が、実行中と停止中の 2 つの状態を、1 つの条件として受け取る
+      Then どの操作も成功する
 
     @component-integration
-    Scenario: = を含む出力先を指定すると、クエリを開始し、クエリの ID を返す
-      Given Athena が、開始したクエリの ID として `b1c2d3e4-f5a6-4b7c-8d9e-0f1a2b3c4d5e` を返す
-      When 利用者のエージェントが、MCP のクライアントから、次の入力でツールを 1 行ずつ呼び出す
-        """
-        {"name": "aws_athena_start_query_execution", "arguments": {"query_string": "SELECT 1", "output_location": "s3://bucket/dt=2026-01/"}}
-        {"name": "aws_athena_start_query_execution", "arguments": {"query_string": "SELECT 1", "output_location": "s3://bucket/year=2026/month=01/"}}
-        """
-      Then Athena が、指定した 2 つの出力先を行の順に受け取る
-      Then どの結果も isError が無い
-      Then どの結果も structuredContent の `QueryExecutionId` が `b1c2d3e4-f5a6-4b7c-8d9e-0f1a2b3c4d5e` になる
+    Scenario: 等号を含む 2 つの出力先を指定すると、どちらの出力先でもクエリを開始し、クエリの ID を返す
+      Given Athena が、開始したクエリに ID を発行する
+      When エージェントが、等号を含む 2 つの出力先を、1 つずつ指定して、クエリを開始する
+      Then Athena が、2 つの出力先を指定した順に受け取る
+      Then どの操作も成功する
+      Then どのクエリも、Athena が発行した ID が返る
 
   @req-pecot-tools-external-interface-009
   Rule: pecot-tools は、content に structuredContent と同じ内容のテキストを含める
 
     @component-integration
-    Scenario: 成功の応答の content の 2 つ目の text は、structuredContent と一致する
-      Given awscli の `sts get-caller-identity` が、JSON を出力する
-      When クライアントが、`aws_sts_get_caller_identity` を呼び出す
-        """
-        {"name": "aws_sts_get_caller_identity", "arguments": {}}
-        """
-      Then content の 2 つ目の text を JSON として読んだ値が、structuredContent と一致する
+    Scenario: アカウントの確認が成功すると、`content` に `structuredContent` と同じ内容のテキストを含める
+      Given AWS が、アカウントの情報を返す
+      When エージェントが、アカウントを確認する
+      Then `content` に、`structuredContent` と同じ内容のテキストがある
 
     @component-integration
-    Scenario: 失敗の応答の content の 2 つ目の text も、structuredContent と一致する
-      Given awscli が、AccessDeniedException で終了する
-      When クライアントが、`aws_sts_get_caller_identity` を呼び出す
-        """
-        {"name": "aws_sts_get_caller_identity", "arguments": {}}
-        """
-      Then isError が true になる
-      Then content の 2 つ目の text を JSON として読んだ値が、structuredContent と一致する
+    Scenario: アカウントの確認が失敗しても、`content` に `structuredContent` と同じ内容のテキストを含める
+      Given AWS が、権限の不足のエラーを返す
+      When エージェントが、アカウントを確認する
+      Then 操作が失敗する
+      Then `content` に、`structuredContent` と同じ内容のテキストがある
 
   @req-pecot-tools-external-interface-010
   Rule: pecot-tools は、awscli の出力の宣言していないキーを除外する
 
     @component-integration
-    Scenario: 宣言していないキー FutureField を含む出力は、そのキーを除外した結果と warnings になる
-      Given awscli の `sts get-caller-identity` の出力に、UserId・Account・Arn と `FutureField` がある
-      When クライアントが、`aws_sts_get_caller_identity` を呼び出す
-        """
-        {"name": "aws_sts_get_caller_identity", "arguments": {}}
-        """
-      Then 結果に isError が無く、structuredContent に `FutureField` が無い
-      Then 結果の warnings が `["Dropped undeclared top-level keys: FutureField"]` になる
+    Scenario: AWS が返す情報に定義されていない項目 FutureField があると、その項目を除いて返し、除いたことを通知する
+      Given AWS が返すアカウントの情報に、定義されていない項目 FutureField がある
+      When エージェントが、アカウントを確認する
+      Then 定義されている項目だけが返る
+      Then 項目 FutureField を除いたことが通知される
 
   @req-pecot-tools-external-interface-011
   Rule: pecot-tools は、awscli の失敗の種別を返す
 
     @component-integration
-    Scenario: awscli のエラーの文言ごとに、kind が決まる
-      Given awscli が、次の表のエラーのどれかで終了する
-        | awscli のエラー | kind |
-        | 資格情報が見つからない（Unable to locate credentials） | auth-missing |
-        | プロファイルが見つからない（The config profile could not be found） | auth-missing |
-        | SSO のトークンの期限が切れている | auth-expired |
-        | InvalidClientTokenId | auth-invalid |
-        | UnrecognizedClientException | auth-invalid |
-        | AccessDeniedException | permission-denied |
-        | ResourceNotFoundException | resource-not-found |
-        | 引数の構文の誤り（終了コード 252） | invalid-input |
-      When クライアントが、`aws_lambda_get_function_configuration` を `{"function_name": "x"}` で呼び出す
-        """
-        {"name": "aws_lambda_get_function_configuration", "arguments": {"function_name": "x"}}
-        """
-      Then isError が true で、kind が表の値になり、detail が kind の値を含む
-      Then 結果の log に、awscli の標準エラーの出力が含まれる
+    Scenario: 関数の設定の取得が失敗すると、AWS のエラーごとに失敗の内容を返す
+      Given AWS の操作が、次のエラーのどれかで失敗する
+        | エラー |
+        | 認証情報が見つからない |
+        | プロファイルが見つからない |
+        | SSO のトークンの期限が切れている |
+        | InvalidClientTokenId |
+        | UnrecognizedClientException |
+        | AccessDeniedException |
+        | ResourceNotFoundException |
+        | 引数の構文に誤りがある |
+      When エージェントが、エラーごとに、関数の設定を取得する
+      Then エラーごとに、次の内容を伝えるエラーになる
+        | エラー | 伝える内容 |
+        | 認証情報が見つからない | 認証情報の不足 |
+        | プロファイルが見つからない | 認証情報の不足 |
+        | SSO のトークンの期限が切れている | 認証情報の期限切れ |
+        | InvalidClientTokenId | 無効な認証情報 |
+        | UnrecognizedClientException | 無効な認証情報 |
+        | AccessDeniedException | 権限の不足 |
+        | ResourceNotFoundException | 存在しないリソース |
+        | 引数の構文に誤りがある | 入力の誤り |
+      Then どのエラーでも、AWS のエラーの文が返る
 
     @component-integration
-    Scenario: エラーの形式が json・yaml・text・table のどれでも、無効なアクセスキーの失敗は auth-invalid になる
-      Given awscli のエラーの形式（`cli_error_format`）が次の表のどれかで、awscli が `InvalidClientTokenId` のエラーをその形式で出力して終了する
-        | エラーの形式 |
+    Scenario: 無効なアクセスキーでアカウントを確認すると、エラーの出力の形式に関係なく、無効な認証情報を伝える
+      Given 利用者の環境で、無効なアクセスキーのエラーが、次の形式のどれかで出力される
+        | 形式 |
         | json |
         | yaml |
         | text |
         | table |
-      When クライアントが、形式ごとに `aws_sts_get_caller_identity` を `{}` で呼び出す
-        """
-        {"name": "aws_sts_get_caller_identity", "arguments": {}}
-        """
-      Then どの形式でも、isError が true で、kind が auth-invalid になる
+      When エージェントが、形式ごとに、アカウントを確認する
+      Then どの形式でも、無効な認証情報を伝えるエラーになる
 
     @system-integration
-    Scenario: 資格情報を設定していないと、auth-missing になる
-      Given AWS の設定ファイルと環境変数のどちらにも、資格情報が無い
-      When 利用者のエージェントが、MCP のクライアントから `aws_sts_get_caller_identity` を `{}` で呼び出す
-        """
-        {"name": "aws_sts_get_caller_identity", "arguments": {}}
-        """
-      Then isError が true で、kind が auth-missing になる
+    Scenario: 認証情報を設定していない環境でアカウントを確認すると、認証情報の不足を伝えるエラーになる
+      Given 利用者の環境に、AWS の認証情報が無い
+      When エージェントが、アカウントを確認する
+      Then 認証情報の不足を伝えるエラーになる
 
     @system-integration
-    Scenario: profile の値が設定ファイルのプロファイルと一致しないと、auth-missing になる
-      Given AWS の設定ファイルに、`nosuch` のプロファイルが無い
-      When 利用者のエージェントが、MCP のクライアントから `aws_sts_get_caller_identity` を `{"profile": "nosuch"}` で呼び出す
-        """
-        {"name": "aws_sts_get_caller_identity", "arguments": {"profile": "nosuch"}}
-        """
-      Then isError が true で、kind が auth-missing になる
+    Scenario: 設定に無いプロファイル nosuch でアカウントを確認すると、認証情報の不足を伝えるエラーになる
+      Given 利用者の環境に、プロファイル nosuch の設定が無い
+      When エージェントが、プロファイル nosuch のアカウントを確認する
+      Then 認証情報の不足を伝えるエラーになる
 
     @system-integration
-    Scenario: awscli がパラメータの検証で拒否した呼び出しは、invalid-input になる
-      Given AWS の設定ファイルと環境変数のどちらにも、資格情報が無い
-      When 利用者のエージェントが、MCP のクライアントから `aws_lambda_get_function_configuration` を、空の `function_name` で呼び出す
-        """
-        {"name": "aws_lambda_get_function_configuration", "arguments": {"function_name": "", "region": "ap-northeast-1"}}
-        """
-      Then isError が true で、kind が invalid-input になる
+    Scenario: 関数の名前を空にして設定を取得すると、入力の誤りを伝えるエラーになる
+      Given 利用者の環境に、AWS の認証情報が無い
+      When エージェントが、関数の名前を空にして、関数の設定を取得する
+      Then 入力の誤りを伝えるエラーになる
 
     @system-integration
-    Scenario: 権限を付けていない Lambda の関数の設定を読むと、権限が無いとして拒まれる
-      Given テスト用アカウントに、ロールが読む権限を持たない Lambda の関数がある
-      When build した pecot-tools のサーバのツールを、MCP のクライアントから次の入力で呼ぶ
-        """
-        {"name": "aws_lambda_get_function_configuration", "arguments": {"profile": "pecot", "function_name": "pecot-denied-function"}}
-        """
-      Then isError が true になり、結果の kind が permission-denied になる
+    Scenario: 権限の無い Lambda の関数の設定を取得すると、権限の不足を伝えるエラーになる
+      Given Lambda に、エージェントの認証情報では設定を取得できない関数がある
+      When エージェントが、その関数の設定を取得する
+      Then 権限の不足を伝えるエラーになる
 
     @system-integration
-    Scenario: 無効なアクセスキーのプロファイルで aws_s3_ls を呼ぶと、キーかプロファイルを確かめる案内を返す
-      Given invalid のプロファイルに、AWS に存在しないアクセスキーとシークレットが直に置かれ、SSO の設定は無い
-      When build した pecot-tools のサーバのツールを、MCP のクライアントから次の入力で呼ぶ
-        """
-        {"name": "aws_s3_ls", "arguments": {"profile": "invalid"}}
-        """
-      Then pecot-tools の aws_s3_ls が isError になり、アクセスキーかプロファイルを確かめるよう案内する
-      And 結果の kind が auth-invalid になる
+    Scenario: 無効なアクセスキーのプロファイル invalid でバケットの一覧を取得すると、アクセスキーの確認を案内する
+      Given プロファイル invalid に、AWS に存在しないアクセスキーがあり、SSO の設定は無い
+      When エージェントが、プロファイル invalid で、バケットの一覧を取得する
+      Then アクセスキーかプロファイルを確認するよう案内される
+      Then 無効な認証情報を伝えるエラーになる
 
     @system-integration
-    Scenario: エラーの形式が json のプロファイルでも、無効なアクセスキーの失敗は auth-invalid になる
-      Given invalid のプロファイルに、AWS に存在しないアクセスキーとシークレット、リージョン、`cli_error_format = json` が設定されている
-      When 利用者のエージェントが、MCP のクライアントから次の入力でツールを 1 行ずつ呼び出す
-        """
-        {"name": "aws_sts_get_caller_identity", "arguments": {"profile": "invalid"}}
-        {"name": "aws_logs_describe_log_groups", "arguments": {"profile": "invalid"}}
-        {"name": "aws_s3_ls", "arguments": {"profile": "invalid"}}
-        {"name": "aws_ec2_describe_instances", "arguments": {"profile": "invalid"}}
-        """
-      Then どのツールの結果も isError が true になり、アクセスキーかプロファイルを確かめるよう案内する
-      Then どのツールの結果も、kind が auth-invalid になる
+    Scenario: エラーを JSON で出力するプロファイル invalid でも、無効なアクセスキーの失敗は、無効な認証情報を伝える
+      Given プロファイル invalid に、AWS に存在しないアクセスキーと、エラーを JSON で出力する設定がある
+      When エージェントが、プロファイル invalid で、アカウント・ロググループ・バケット・インスタンスの情報を、1 つずつ取得する
+      Then どの操作でも、アクセスキーかプロファイルを確認するよう案内される
+      Then どの操作も、無効な認証情報を伝えるエラーになる
 
     @system-integration
-    Scenario: 名前で資源を指定するツールに存在しない名前を渡すと、対象が無いことを示す
-      Given テスト用アカウントに、ロールが操作を許された名前の前置きで、存在しない名前がある
-      When 利用者のエージェントが、MCP のクライアントから、名前で資源を指定するツールを、存在しない名前の次の入力で 1 行ずつ呼ぶ
-        """
-        {"name": "aws_lambda_get_function_configuration", "arguments": {"function_name": "<存在しない名前>"}}
-        {"name": "aws_logs_describe_log_streams", "arguments": {"log_group_name": "<存在しない名前>"}}
-        {"name": "aws_sqs_get_queue_attributes", "arguments": {"queue_url": "https://sqs.<リージョン>.amazonaws.com/<アカウント>/<存在しない名前>"}}
-        {"name": "aws_scheduler_get_schedule", "arguments": {"name": "<存在しない名前>"}}
-        {"name": "aws_ecr_describe_images", "arguments": {"repository_name": "<存在しない名前>"}}
-        {"name": "aws_rds_describe_db_instances", "arguments": {"db_instance_identifier": "<存在しない名前>"}}
-        {"name": "aws_s3_ls", "arguments": {"s3_uri": "s3://<存在しない名前>-<アカウント>/"}}
-        """
-      Then どのツールも isError が true になり、結果の kind が resource-not-found になる
+    Scenario: AWS に無い名前の関数・ロググループ・キューなどの情報を取得すると、存在しないリソースを伝えるエラーになる
+      Given AWS に、エージェントが指定する名前のリソースが無い
+      When エージェントが、その名前で、関数・ロググループ・キュー・スケジュール・リポジトリ・DB インスタンス・バケットの情報を、1 つずつ取得する
+      Then どの操作も、存在しないリソースを伝えるエラーになる
 
     @system-integration
-    Scenario: Athena に存在しないクエリの ID を指定すると、resource-not-found のエラーになる
-      Given テスト用アカウントのロールに、Athena のクエリの実行情報と結果を取得する権限がある
-      Given Athena に、ID が `00000000-0000-4000-8000-000000000000` のクエリが無い
-      When 利用者のエージェントが、MCP のクライアントから、Athena に存在しないクエリの ID を指定した次の入力で、ツールを 1 行ずつ呼び出す
-        """
-        {"name": "aws_athena_get_query_execution", "arguments": {"query_execution_id": "00000000-0000-4000-8000-000000000000"}}
-        {"name": "aws_athena_get_query_results", "arguments": {"query_execution_id": "00000000-0000-4000-8000-000000000000"}}
-        """
-      Then どのツールも isError が true になり、結果の kind が resource-not-found になる
+    Scenario: Athena に無いクエリの状態と結果を取得すると、存在しないリソースを伝えるエラーになる
+      Given エージェントの認証情報に、Athena のクエリの状態と結果を取得する権限がある
+      Given Athena に、エージェントが指定する ID のクエリが無い
+      When エージェントが、そのクエリの状態と結果を、1 つずつ取得する
+      Then どの操作も、存在しないリソースを伝えるエラーになる
 
     @system-integration
-    Scenario: 期限の切れた一時の認証情報のプロファイルで呼ぶと、ログインし直す案内を返す
-      Given expired のプロファイルに、期限の切れた一時の認証情報がある
-      When build した pecot-tools のサーバのツールを、MCP のクライアントから次の入力で呼ぶ
-        """
-        {"name": "aws_sts_get_caller_identity", "arguments": {"profile": "expired"}}
-        """
-      Then isError が true になり、結果の kind が auth-expired になる
+    Scenario: 期限の切れた一時的な認証情報でアカウントを確認すると、認証情報の期限切れを伝えるエラーになる
+      Given プロファイル expired の一時的な認証情報の期限が、切れている
+      When エージェントが、プロファイル expired のアカウントを確認する
+      Then 認証情報の期限切れを伝えるエラーになる
 
   @req-pecot-tools-external-interface-012
   Rule: pecot-tools は、指定したプロファイルの資格情報で、許可した AWS の操作を呼び出し、その結果をツールの出力の形（outputSchema）に合わせて返す
 
     @system-integration
-    Scenario: awscli の操作を呼び出すすべてのツールは、エラー無く、出力の形に合う結果を返す
-      Given pecot のプロファイルに、テスト用アカウントのテストの資源だけを操作できるロールの資格情報がある
-      When 利用者のエージェントが、MCP のクライアントから build した pecot-tools のサーバの awscli の操作を呼び出すすべてのツールを、次の入力で 1 行ずつ呼ぶ
-        """
-        {"name": "aws_sts_get_caller_identity", "arguments": {}}
-        {"name": "aws_lambda_list_functions", "arguments": {"max_items": 10}}
-        {"name": "aws_lambda_get_function_configuration", "arguments": {"function_name": "pecot-ci-aws-reader-function"}}
-        {"name": "aws_lambda_list_event_source_mappings", "arguments": {"function_name": "pecot-ci-aws-reader-function"}}
-        {"name": "aws_logs_describe_log_groups", "arguments": {"log_group_name_prefix": "pecot-ci-aws-reader-"}}
-        {"name": "aws_logs_describe_log_streams", "arguments": {"log_group_name": "pecot-ci-aws-reader-logs"}}
-        {"name": "aws_logs_get_log_events", "arguments": {"log_group_name": "pecot-ci-aws-reader-logs", "log_stream_name": "pecot-ci-aws-reader-stream"}}
-        {"name": "aws_logs_filter_log_events", "arguments": {"log_group_name": "pecot-ci-aws-reader-logs"}}
-        {"name": "aws_cloudwatch_get_metric_statistics", "arguments": {"namespace": "AWS/Lambda", "metric_name": "Invocations", "dimensions": [{"name": "FunctionName", "value": "pecot-ci-aws-reader-function"}], "start_time": "<1 時間前>", "end_time": "<今>", "period": 300, "statistics": ["Sum"]}}
-        {"name": "aws_sqs_list_queues", "arguments": {"queue_name_prefix": "pecot-ci-aws-reader-"}}
-        {"name": "aws_sqs_get_queue_attributes", "arguments": {"queue_url": "https://sqs.<リージョン>.amazonaws.com/<アカウント>/pecot-ci-aws-reader-queue"}}
-        {"name": "aws_athena_start_query_execution", "arguments": {"query_string": "SELECT 1", "work_group": "pecot-ci-aws-reader-workgroup"}}
-        {"name": "aws_athena_get_query_execution", "arguments": {"query_execution_id": "<クエリの ID>"}}
-        {"name": "aws_athena_get_query_results", "arguments": {"query_execution_id": "<クエリの ID>"}}
-        {"name": "aws_s3_ls", "arguments": {"s3_uri": "s3://pecot-ci-aws-reader-athena-<アカウント>-<リージョン>/"}}
-        {"name": "aws_rds_describe_events", "arguments": {"duration": 60}}
-        {"name": "aws_rds_describe_db_clusters", "arguments": {}}
-        {"name": "aws_rds_describe_db_instances", "arguments": {}}
-        {"name": "aws_scheduler_list_schedules", "arguments": {"name_prefix": "pecot-ci-aws-reader-"}}
-        {"name": "aws_scheduler_get_schedule", "arguments": {"name": "pecot-ci-aws-reader-schedule"}}
-        {"name": "aws_ecr_describe_images", "arguments": {"repository_name": "pecot-ci-aws-reader-repository"}}
-        {"name": "aws_ec2_describe_instances", "arguments": {"max_items": 10}}
-        """
-      Then どのツールの結果も isError が true でなく、structuredContent が tools/list のそのツールの outputSchema に合う
+    Scenario: 権限のある認証情報で AWS の操作をすべて実行すると、公開している出力の形に合う結果を返す
+      Given エージェントの認証情報に、AWS のすべての操作の権限がある
+      When エージェントが、AWS にあるリソースを指定して、AWS のすべての操作を 1 つずつ実行する
+      Then どの操作も、公開している出力の形に合う結果を返す
 
   @req-pecot-tools-external-interface-017
   Rule: pecot-tools は、max_items で件数を制限した結果の続きのトークンを nextToken で返す
 
     @component-integration
-    Scenario: 続きのページがあると、max_items を指定できるツールは、nextToken を返す
-      Given awscli が、`NextToken` が `eyJuZXh0IjogMX0=` の JSON を出力する
-      When 利用者のエージェントが、MCP のクライアントから、次の入力でツールを 1 行ずつ呼び出す
-        """
-        {"name": "aws_athena_get_query_results", "arguments": {"query_execution_id": "b1c2d3e4", "max_items": 1}}
-        {"name": "aws_ec2_describe_instances", "arguments": {"max_items": 1}}
-        {"name": "aws_ecr_describe_images", "arguments": {"repository_name": "order-api", "max_items": 1}}
-        {"name": "aws_lambda_list_event_source_mappings", "arguments": {"max_items": 1}}
-        {"name": "aws_lambda_list_functions", "arguments": {"max_items": 1}}
-        {"name": "aws_logs_describe_log_groups", "arguments": {"max_items": 1}}
-        {"name": "aws_logs_describe_log_streams", "arguments": {"log_group_name": "/aws/lambda/order-notifier", "max_items": 1}}
-        {"name": "aws_logs_filter_log_events", "arguments": {"log_group_name": "/aws/lambda/order-notifier", "max_items": 1}}
-        {"name": "aws_rds_describe_db_clusters", "arguments": {"max_items": 1}}
-        {"name": "aws_rds_describe_db_instances", "arguments": {"max_items": 1}}
-        {"name": "aws_rds_describe_events", "arguments": {"max_items": 1}}
-        {"name": "aws_scheduler_list_schedules", "arguments": {"max_items": 1}}
-        {"name": "aws_sqs_list_queues", "arguments": {"max_items": 1}}
-        """
-      Then どの結果も、structuredContent の `nextToken` が `eyJuZXh0IjogMX0=` になる
+    Scenario: 続きのページがある一覧を 1 件に制限して取得すると、件数を制限できるどの操作でも、続きのトークンを返す
+      Given AWS のどの一覧にも、続きのページがある
+      When エージェントが、件数を制限できるすべての操作で、1 件に制限した一覧を取得する
+      Then どの操作でも、AWS の続きのトークンが返る
 
     @component-integration
-    Scenario: 最後のページの結果には、nextToken を含めない
-      Given awscli が、`NextToken` の無い JSON を出力する
-      When 利用者のエージェントが、MCP のクライアントから、次の入力でツールを 1 行ずつ呼び出す
-        """
-        {"name": "aws_athena_get_query_results", "arguments": {"query_execution_id": "b1c2d3e4", "max_items": 1}}
-        """
-      Then 結果に isError が無い
-      Then 結果の structuredContent に `nextToken` が無い
+    Scenario: 最後のページのクエリの結果を取得すると、続きのトークンを返さない
+      Given Athena に、続きのページが無いクエリの結果がある
+      When エージェントが、クエリの結果を 1 件に制限して取得する
+      Then 操作が成功する
+      Then 続きのトークンが返らない
 
     @system-integration
-    Scenario: キューが 1,001 件あるとき、max_items に 1000 を指定すると、nextToken を返す
+    Scenario: 1,001 件のキューのうち先頭の 1,000 件を取得すると、1,000 件の URL と続きのトークンを返す
       Given SQS に、キューが 1,001 件ある
-      When 利用者のエージェントが、MCP のクライアントから `aws_sqs_list_queues` を `{"max_items": 1000}` で呼び出す
-        """
-        {"name": "aws_sqs_list_queues", "arguments": {"max_items": 1000}}
-        """
-      Then 結果の structuredContent の `QueueUrls` が、先頭の 1,000 件のキューの URL になる
-      Then 結果の structuredContent に `nextToken` がある
+      When エージェントが、先頭の 1,000 件のキューを取得する
+      Then 先頭の 1,000 件のキューの URL が返る
+      Then 続きのトークンが返る
 
     @system-integration
-    Scenario: nextToken を starting_token に指定すると、残りのキューの URL を返す
+    Scenario: 1,001 件のキューを 1,000 件ずつ取得すると、2 回目に残りの 1 件を返す
       Given SQS に、キューが 1,001 件ある
-      Given 利用者のエージェントが、`aws_sqs_list_queues` を `{"max_items": 1000}` で呼び出した結果の `nextToken` を保存している
-      When 利用者のエージェントが、その値を `starting_token` に、`1000` を `max_items` に指定して `aws_sqs_list_queues` を呼び出す
-        """
-        {"name": "aws_sqs_list_queues", "arguments": {"max_items": 1000, "starting_token": "<nextToken の値>"}}
-        """
-      Then 結果の structuredContent の `QueueUrls` が、残りの 1 件のキューの URL になる
-      Then 結果の structuredContent に `nextToken` が無い
+      Given エージェントが、先頭の 1,000 件のキューを取得している
+      When エージェントが、続きのキューを取得する
+      Then 残りの 1 件のキューの URL が返る
+      Then 続きのトークンが返らない
 
   @req-pecot-tools-external-interface-018
   Rule: pecot-tools は、失敗の種別ごとに対処方法を案内する
 
     @component-integration
-    Scenario: awscli のエラーの種別に対応する対処方法を案内する
-      Given awscli が、次の表のエラーのどれかを出力して終了する
-        | awscli のエラー | kind | 対処方法 |
-        | You must specify a region | region-missing | `region` の指定か、プロファイルのリージョンの設定 |
-        | ThrottlingException | throttled | 時間を空けた再実行 |
-        | TooManyRequestsException | throttled | 時間を空けた再実行 |
-        | RequestLimitExceeded | throttled | 時間を空けた再実行 |
-        | SlowDown | throttled | 時間を空けた再実行 |
-        | Could not connect to the endpoint URL | connection-failed | ネットワーク・プロキシ・リージョンの確認 |
-        | Connect timeout on endpoint URL | connection-failed | ネットワーク・プロキシ・リージョンの確認 |
-        | Connection was closed before we received a valid response | connection-failed | ネットワーク・プロキシ・リージョンの確認 |
-        | Failed to connect to proxy URL | connection-failed | ネットワーク・プロキシ・リージョンの確認 |
-        | SSL validation failed | connection-failed | ネットワーク・プロキシ・リージョンの確認と、CA 証明書（`AWS_CA_BUNDLE`）の設定 |
-        | Read timeout on endpoint URL | timeout | 範囲を狭めた再実行と、ネットワークの確認 |
-      When クライアントが、エラーごとに `aws_logs_describe_log_groups` を `{}` で呼び出す
-        """
-        {"name": "aws_logs_describe_log_groups", "arguments": {}}
-        """
-      Then どの結果も isError が true で、kind が表の値になる
-      Then どの結果の detail も、表の対処方法を案内する
+    Scenario: ロググループの一覧の取得が失敗すると、AWS のエラーごとに対処方法を案内する
+      Given AWS の操作が、次のエラーのどれかで失敗する
+        | エラー |
+        | リージョンが設定されていない |
+        | ThrottlingException |
+        | TooManyRequestsException |
+        | RequestLimitExceeded |
+        | SlowDown |
+        | 接続先に接続できない |
+        | 接続がタイムアウトする |
+        | 応答を受信する前に接続が切れる |
+        | プロキシに接続できない |
+        | SSL の証明書を検証できない |
+        | 応答の受信がタイムアウトする |
+      When エージェントが、エラーごとに、ロググループの一覧を取得する
+      Then エラーごとに、次の内容を伝えるエラーになる
+        | エラー | 伝える内容 |
+        | リージョンが設定されていない | リージョンの未設定 |
+        | ThrottlingException | 呼び出し回数の超過 |
+        | TooManyRequestsException | 呼び出し回数の超過 |
+        | RequestLimitExceeded | 呼び出し回数の超過 |
+        | SlowDown | 呼び出し回数の超過 |
+        | 接続先に接続できない | AWS への接続の失敗 |
+        | 接続がタイムアウトする | AWS への接続の失敗 |
+        | 応答を受信する前に接続が切れる | AWS への接続の失敗 |
+        | プロキシに接続できない | AWS への接続の失敗 |
+        | SSL の証明書を検証できない | AWS への接続の失敗 |
+        | 応答の受信がタイムアウトする | タイムアウト |
+      Then エラーごとに、次の対処方法が案内される
+        | エラー | 対処方法 |
+        | リージョンが設定されていない | リージョンを指定するか、プロファイルにリージョンを設定する |
+        | ThrottlingException | 時間を空けて再実行する |
+        | TooManyRequestsException | 時間を空けて再実行する |
+        | RequestLimitExceeded | 時間を空けて再実行する |
+        | SlowDown | 時間を空けて再実行する |
+        | 接続先に接続できない | ネットワーク・プロキシ・リージョンを確認する |
+        | 接続がタイムアウトする | ネットワーク・プロキシ・リージョンを確認する |
+        | 応答を受信する前に接続が切れる | ネットワーク・プロキシ・リージョンを確認する |
+        | プロキシに接続できない | ネットワーク・プロキシ・リージョンを確認する |
+        | SSL の証明書を検証できない | ネットワーク・プロキシ・リージョンを確認し、CA 証明書を設定する |
+        | 応答の受信がタイムアウトする | 範囲を狭めて再実行し、ネットワークを確認する |
 
     @system-integration
-    Scenario: リージョンを設定していないと、リージョンの指定を案内する
-      Given AWS の設定ファイルに認証情報があり、リージョンは設定ファイルと環境変数のどちらにも無い
-      When 利用者のエージェントが、MCP のクライアントから `aws_logs_describe_log_groups` を `{}` で呼び出す
-        """
-        {"name": "aws_logs_describe_log_groups", "arguments": {}}
-        """
-      Then isError が true で、kind が region-missing になる
-      Then 結果の detail が、`region` の指定か、プロファイルのリージョンの設定を案内する
+    Scenario: リージョンを設定せずにロググループの一覧を取得すると、リージョンの指定を案内する
+      Given 利用者の環境に、AWS の認証情報があり、リージョンの設定が無い
+      When エージェントが、ロググループの一覧を取得する
+      Then リージョンの未設定を伝えるエラーになる
+      Then リージョンを指定するか、プロファイルにリージョンを設定するよう案内される
 
     @system-integration
-    Scenario: AWS の呼び出し回数の制限を超えると、エラーの形式が json でも、しばらく待ってから再実行するよう案内する
-      Given AWS が、CloudWatch Logs の呼び出しに ThrottlingException を返す
-      Given awscli のエラーの形式（`cli_error_format`）が `enhanced` のプロファイルと、`json` のプロファイルがある
-      When 利用者のエージェントが、MCP のクライアントから、次の入力でツールを 1 行ずつ呼び出す
-        """
-        {"name": "aws_logs_describe_log_groups", "arguments": {"profile": "enhanced"}}
-        {"name": "aws_logs_describe_log_groups", "arguments": {"profile": "json"}}
-        """
-      Then どの結果も isError が true で、kind が throttled になる
-      Then どの結果の detail も、時間を空けた再実行を案内する
+    Scenario: AWS の呼び出し回数の制限を超えると、エラーの出力の形式に関係なく、時間を空けた再実行を案内する
+      Given CloudWatch Logs が、呼び出し回数の超過のエラーを返す
+      Given エラーを詳細な文で出力するプロファイル enhanced と、JSON で出力するプロファイル json がある
+      When エージェントが、プロファイル enhanced と json で、ロググループの一覧を 1 つずつ取得する
+      Then どの操作も、呼び出し回数の超過を伝えるエラーになる
+      Then どの操作でも、時間を空けて再実行するよう案内される
 
     @system-integration
-    Scenario: 存在しないリージョンの指定で AWS に接続できないと、ネットワークとリージョンの確認を案内する
-      Given AWS の設定ファイルに認証情報があり、リージョンは設定ファイルと環境変数のどちらにも無い
-      When 利用者のエージェントが、MCP のクライアントから `aws_logs_describe_log_groups` を `{"region": "ap-northeast-9"}` で呼び出す
-        """
-        {"name": "aws_logs_describe_log_groups", "arguments": {"region": "ap-northeast-9"}}
-        """
-      Then isError が true で、kind が connection-failed になる
-      Then 結果の detail が、ネットワーク・プロキシ・リージョンの確認を案内する
+    Scenario: 存在しないリージョン ap-northeast-9 を指定すると、ネットワークとリージョンの確認を案内する
+      Given 利用者の環境に、AWS の認証情報があり、リージョンの設定が無い
+      When エージェントが、リージョン ap-northeast-9 のロググループの一覧を取得する
+      Then AWS への接続の失敗を伝えるエラーになる
+      Then ネットワーク・プロキシ・リージョンを確認するよう案内される
 
     @component-integration
-    Scenario: awscli の実行がタイムアウトすると、ネットワークの確認も案内する
-      Given awscli が、応答を返さず、終了もしない
-      When クライアントが、`aws_sts_get_caller_identity` を呼び出し、120 秒が過ぎる
-        """
-        {"name": "aws_sts_get_caller_identity", "arguments": {}}
-        """
-      Then isError が true で、kind が timeout になる
-      Then 結果の detail が、範囲を狭めた再実行と、ネットワークの確認を案内する
+    Scenario: AWS の応答が無いまま制限時間を過ぎると、ネットワークの確認も案内する
+      Given AWS の操作が、応答を返さない
+      When エージェントが、アカウントを確認し、制限時間が過ぎる
+      Then タイムアウトを伝えるエラーになる
+      Then 範囲を狭めて再実行し、ネットワークを確認するよう案内される
 
     @system
     Scenario: Athena がクエリの未完了のエラーを返すと、クエリの完了の確認を案内する
-      Given Athena が、結果の取得に、クエリが完了していないことを示すエラーを返す
-      When クライアントが、`aws_athena_get_query_results` を呼び出す
-        """
-        {"name": "aws_athena_get_query_results", "arguments": {"query_execution_id": "b1c2d3e4-f5a6-4b7c-8d9e-0f1a2b3c4d5e"}}
-        """
-      Then isError が true で、kind が query-not-finished になる
-      Then 結果の detail が、クエリの完了の確認と、その後の結果の取得を案内する
+      Given Athena が、結果の取得に、クエリの未完了のエラーを返す
+      When エージェントが、そのクエリの結果を取得する
+      Then クエリの未完了を伝えるエラーになる
+      Then クエリの完了を確認してから、結果をもう一度取得するよう案内される
 
     @system-integration
-    Scenario: 完了していない Athena のクエリの結果を取得すると、クエリの完了の確認を案内する
+    Scenario: 完了していないクエリの結果を取得すると、クエリの完了の確認を案内する
       Given Athena に、完了していないクエリがある
-      When 利用者のエージェントが、MCP のクライアントから `aws_athena_get_query_results` を、そのクエリの ID で呼び出す
-        """
-        {"name": "aws_athena_get_query_results", "arguments": {"query_execution_id": "<クエリの ID>"}}
-        """
-      Then isError が true になり、結果の kind が query-not-finished になる
-      Then `aws_athena_get_query_execution` でクエリの完了を確認してから、結果をもう一度取得するよう案内する
+      When エージェントが、そのクエリの結果を取得する
+      Then クエリの未完了を伝えるエラーになる
+      Then クエリの完了を確認してから、結果をもう一度取得するよう案内される
 
     @component-integration
-    Scenario: SSO のログインで AWS に接続できないと、ネットワークと sso_region の確認を案内する
-      Given awscli の `sso login` が、Could not connect to the endpoint URL のエラーで終了する
-      When クライアントが、`aws_sso_login` を `{}` で呼び出す
-        """
-        {"name": "aws_sso_login", "arguments": {}}
-        """
-      Then isError が true で、kind が connection-failed になる
-      Then 結果の detail が、ネットワーク・プロキシ・`sso_region` の確認を案内する
+    Scenario: IAM Identity Center に接続できず、ログインが失敗すると、ネットワークと SSO のリージョンの確認を案内する
+      Given 利用者の環境から、IAM Identity Center に接続できない
+      When エージェントが、ログインを開始する
+      Then AWS への接続の失敗を伝えるエラーになる
+      Then ネットワーク・プロキシ・SSO のリージョンを確認するよう案内される
 
     @component-integration
-    Scenario: SSO のログインで承認の URL を取得できずにタイムアウトすると、ネットワークの確認も案内する
-      Given awscli の `sso login` が、15 秒以内に承認の URL を出力せず、終了もしない
-      When クライアントが、`aws_sso_login` を `{}` で呼び出す
-        """
-        {"name": "aws_sso_login", "arguments": {}}
-        """
-      Then isError が true で、kind が timeout になる
-      Then 結果の detail が、`aws_sso_login` の再実行を案内する
-      Then 結果の detail が、ネットワーク・プロキシ・`sso_region` の確認を案内する
+    Scenario: 承認の URL が発行されずにログインがタイムアウトすると、ネットワークの確認も案内する
+      Given IAM Identity Center が、承認の URL を発行しない
+      When エージェントが、ログインを開始し、制限時間が過ぎる
+      Then タイムアウトを伝えるエラーになる
+      Then ログインをもう一度開始するよう案内される
+      Then ネットワーク・プロキシ・SSO のリージョンを確認するよう案内される
 
   @req-pecot-tools-external-interface-019
   Rule: pecot-tools は、出力が上限を超えると、出力の量を制限する方法として、そのツールにある入力だけを案内する
 
     @component-integration
-    Scenario: max_items を指定できないツールの出力が 256 KiB を超えると、そのツールにある入力を案内する
-      Given awscli が、256 KiB を超える出力を返す
-      When クライアントが、次の入力でツールを 1 行ずつ呼び出す
-        """
-        {"name": "aws_logs_get_log_events", "arguments": {"log_group_name": "app", "log_stream_name": "main"}}
-        {"name": "aws_cloudwatch_get_metric_statistics", "arguments": {"namespace": "AWS/Lambda", "metric_name": "Errors", "start_time": "2026-12-01T00:00:00Z", "end_time": "2026-12-02T00:00:00Z", "period": 60, "statistics": ["Sum"]}}
-        {"name": "aws_s3_ls", "arguments": {"s3_uri": "s3://logs/"}}
-        {"name": "aws_sqs_get_queue_attributes", "arguments": {"queue_url": "https://sqs.ap-northeast-1.amazonaws.com/123456789012/orders"}}
-        {"name": "aws_scheduler_get_schedule", "arguments": {"name": "nightly"}}
-        """
-      Then どの結果も truncated が true になる
-      Then content の 1 つ目の text が、ツールごとに次の表の内容を案内する
-        | ツール | 案内 |
-        | aws_logs_get_log_events | `limit` を小さくするか、`start_time` と `end_time` の範囲を狭める。続きは `next_token` に指定する |
-        | aws_cloudwatch_get_metric_statistics | `start_time` と `end_time` の範囲を狭めるか、`period` を大きくする |
-        | aws_s3_ls | `s3_uri` のプレフィックスを長くする |
-        | aws_sqs_get_queue_attributes | `attribute_names` に、必要な属性だけを指定する |
-        | aws_scheduler_get_schedule | 出力の量を制限する入力は無い |
-      Then どの結果の content の 1 つ目の text も、`max_items` と `starting_token` を含まない
+    Scenario: 件数を制限できない操作の結果が上限を超えると、その操作で量を減らす方法を案内する
+      Given AWS が、出力の上限を超える結果を返す
+      When エージェントが、ログ・メトリクスの統計・S3 の一覧・キューの属性・スケジュールの定義を、1 つずつ取得する
+      Then どの操作でも、結果が途中までであることが通知される
+      Then 操作ごとに、次の方法が案内される
+        | 取得した情報 | 案内 |
+        | ログ | 件数を減らすか、期間を狭める。続きは、続きのトークンで取得する |
+        | メトリクスの統計 | 期間を狭めるか、集計の間隔を長くする |
+        | S3 の一覧 | プレフィックスを長くする |
+        | キューの属性 | 必要な属性だけを指定する |
+        | スケジュールの定義 | 出力の量を制限する入力は無い |
+      Then どの操作でも、その操作で指定できない入力は案内されない
 
   @req-pecot-tools-external-interface-020
   Rule: pecot-tools は、同時に指定できない入力の組み合わせを拒否する
 
     @component-integration
-    Scenario: image_ids と starting_token の両方を指定すると、awscli を起動せず、invalid-input になる
-      Given MCP のクライアントが、pecot-tools のサーバに接続している
-      When 利用者のエージェントが、MCP のクライアントから、次の入力でツールを 1 行ずつ呼び出す
-        """
-        {"name": "aws_ecr_describe_images", "arguments": {"repository_name": "order-api", "image_ids": [{"image_tag": "latest"}], "starting_token": "token-1"}}
-        """
-      Then isError が true で、kind が invalid-input になる
-      Then 結果の detail が、image_ids と starting_token を同時に指定できないことを示す
-      Then awscli は起動されない
+    Scenario: イメージのタグと続きのトークンを同時に指定すると、入力の誤りを伝えるエラーになる
+      Given エージェントが、pecot-tools に接続している
+      When エージェントが、イメージのタグと続きのトークンを同時に指定して、リポジトリ order-api のイメージを取得する
+      Then 入力の誤りを伝えるエラーになる
+      Then 特定のイメージと続きのトークンを同時に指定できないことが案内される
+      Then AWS に要求が送信されない
 
     @component-integration
-    Scenario: log_stream_names と log_stream_name_prefix を同時に指定すると、invalid-input になる
-      Given MCP のクライアントが、pecot-tools のサーバに接続している
-      When 利用者のエージェントが、MCP のクライアントから、次の入力でツールを 1 行ずつ呼び出す
-        """
-        {"name": "aws_logs_filter_log_events", "arguments": {"log_group_name": "/aws/lambda/order-api", "log_stream_names": ["a"], "log_stream_name_prefix": "2026/09"}}
-        """
-      Then isError が true で、kind が invalid-input になる
-      Then 結果の detail が、`log_stream_names` と `log_stream_name_prefix` の両方の名前を含む
-      Then awscli は起動されない
+    Scenario: ログストリームの名前と、名前の先頭の文字を同時に指定すると、入力の誤りを伝えるエラーになる
+      Given エージェントが、pecot-tools に接続している
+      When エージェントが、ログストリームの名前と、名前の先頭の文字を同時に指定して、ログを検索する
+      Then 入力の誤りを伝えるエラーになる
+      Then 同時に指定したログストリームの 2 つの条件が案内される
+      Then AWS に要求が送信されない
 
     @component-integration
-    Scenario: start_time か end_time を duration と同時に指定すると、invalid-input になる
-      Given MCP のクライアントが、pecot-tools のサーバに接続している
-      When 利用者のエージェントが、MCP のクライアントから、次の入力でツールを 1 行ずつ呼び出す
-        """
-        {"name": "aws_rds_describe_events", "arguments": {"start_time": "2026-09-01T00:00:00Z", "duration": 60}}
-        {"name": "aws_rds_describe_events", "arguments": {"end_time": "2026-09-01T01:00:00Z", "duration": 60}}
-        """
-      Then どの結果も isError が true で、kind が invalid-input になる
-      Then どの結果の detail も、同時に指定した 2 つの入力の名前を含む
-      Then awscli は起動されない
+    Scenario: 開始か終了の日時を期間の長さと同時に指定すると、入力の誤りを伝えるエラーになる
+      Given エージェントが、pecot-tools に接続している
+      When エージェントが、開始の日時と期間の長さ、終了の日時と期間の長さを、1 組ずつ指定して、RDS のイベントを取得する
+      Then どの操作も、入力の誤りを伝えるエラーになる
+      Then どの操作でも、同時に指定した 2 つの条件が案内される
+      Then AWS に要求が送信されない
 
   @req-pecot-tools-external-interface-021
   Rule: pecot-tools は、各ツールが読み取り専用かを、MCP のクライアントに通知する
 
     @component-integration
-    Scenario: tools/list は、aws_sso_login と aws_athena_start_query_execution 以外のツールを、読み取り専用のツールとして返す
-      Given MCP のクライアントが、pecot-tools のサーバに接続している
-      When クライアントが `tools/list` を呼び出す
-        """
-        tools/list
-        """
-      Then `aws_sso_login` と `aws_athena_start_query_execution` の `readOnlyHint` が false になる
-      Then ほかのすべてのツールの `readOnlyHint` が true になる
+    Scenario: ツールの一覧を取得すると、ログインの開始とクエリの開始以外を、読み取り専用のツールとして返す
+      Given クライアントが、pecot-tools に接続している
+      When クライアントが、公開されているツールの一覧を取得する
+      Then ログインの開始とクエリの開始のツールが、読み取り専用ではないと通知される
+      Then ほかのすべてのツールが、読み取り専用と通知される
 
   @req-pecot-tools-external-interface-022
   Rule: pecot-tools は、リージョンごとの資源について、region に指定したリージョンの情報を返す
 
     @system-integration
-    Scenario: region を指定すると、指定したリージョンのキューだけを返す
-      Given SQS に、リージョン `ap-northeast-1` のキュー `order-queue` と、リージョン `us-east-1` のキュー `billing-queue` がある
-      Given プロファイル `dev` の設定のリージョンが、`ap-northeast-1` になっている
-      When 利用者のエージェントが、MCP のクライアントから、次の入力でツールを呼び出す
-        """
-        {"name": "aws_sqs_list_queues", "arguments": {"profile": "dev", "region": "us-east-1"}}
-        """
-      Then 結果の `QueueUrls` が、`billing-queue` の URL だけになる
+    Scenario: プロファイル dev のリージョンと異なる us-east-1 を指定すると、us-east-1 のキューだけを返す
+      Given SQS に、リージョン ap-northeast-1 のキュー order-queue と、リージョン us-east-1 のキュー billing-queue がある
+      Given プロファイル dev のリージョンが、ap-northeast-1 になっている
+      When エージェントが、プロファイル dev で、リージョン us-east-1 のキューの一覧を取得する
+      Then キュー billing-queue の URL だけが返る

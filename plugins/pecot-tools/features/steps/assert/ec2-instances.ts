@@ -1,67 +1,52 @@
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- World は可変のクラスで、step が状態を書く */
 import assert from 'node:assert/strict'
 
-import { Given, Then } from '@cucumber/cucumber'
+import { Given, Then, When } from '@cucumber/cucumber'
 
 import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
 import { isRecord } from '../../../cli/tests/_helpers/records.js'
-import { awscliCalls, installFakeOutput, sessionOf } from './session.js'
-import { structuredValue } from './structured-content.js'
+import { awscliCalls, callTool, installFakeOutput, sessionOf } from './session.js'
+import { structuredRecords } from './structured-content.js'
 
-interface Instance {
-  readonly id: string
-  readonly state: string
-}
+const TOOL = 'aws_ec2_describe_instances'
+const STOPPED = 'stopped'
 
 /**
-awscli が条件として受け取る引数の期待値
+awscli が、インスタンスの ID の条件として受け取る引数の期待値
 */
 const expectedConditions = new WeakMap<AssertWorld, readonly string[]>()
 
-/**
-条件に合うインスタンスを返す awscli のテストダブルにする
-*/
-function installInstances(world: AssertWorld, matched: readonly Instance[], conditions: readonly string[]): void {
-  expectedConditions.set(world, conditions)
-  const reservations = matched.map(({ id, state }) => ({ Instances: [{ InstanceId: id, State: { Name: state } }] }))
-  installFakeOutput(sessionOf(world), { stdout: JSON.stringify({ Reservations: reservations }) })
+function returnedInstances(world: AssertWorld): readonly Readonly<Record<string, unknown>>[] {
+  return structuredRecords(world, 'Reservations')
+    .flatMap((reservation): readonly unknown[] => (Array.isArray(reservation['Instances']) ? reservation['Instances'] : []))
+    .filter(instance => isRecord(instance))
 }
 
-/**
-テストダブルは条件を判定しないので、結果のほかに、awscli が受け取った条件も比べる
-*/
-function assertConditions(world: AssertWorld): void {
-  const received = awscliCalls(sessionOf(world)).find(arguments_ => arguments_[1] === 'describe-instances')
-  if (received === undefined) throw new Error('awscli の ec2 describe-instances が実行されていません')
-  assert.deepEqual(received.slice(2, received.indexOf('--output')), expectedConditions.get(world))
-}
-
-function reservationsOf(world: AssertWorld): readonly unknown[] {
-  const reservations = structuredValue(world, 'Reservations')
-  assert.ok(Array.isArray(reservations), 'Reservations が配列ではありません')
-  return reservations
-}
-
-function instancesOf(reservation: unknown): readonly unknown[] {
-  const instances = isRecord(reservation) ? reservation['Instances'] : undefined
-  return Array.isArray(instances) ? instances : []
-}
-
-/**
-インスタンスの ID と状態を空白でつないだ文字列
-*/
-function instanceLine(instance: unknown): string {
-  if (!isRecord(instance)) return String(instance)
-  const state = isRecord(instance['State']) ? instance['State']['Name'] : undefined
-  return `${String(instance['InstanceId'])} ${String(state)}`
-}
-
-Given(/^EC2 に、`([\w-]+)` のインスタンス `([\w-]+)` と、ほかのインスタンスがある$/, function (this: AssertWorld, state: string, id: string) {
-  installInstances(this, [{ id, state }], ['--instance-ids', id])
+Given(/^EC2 に、停止中のインスタンス ([\w-]+) と、ほかのインスタンスがある$/, function (this: AssertWorld, id: string) {
+  expectedConditions.set(this, ['--instance-ids', id])
+  const reservations = [{ Instances: [{ InstanceId: id, State: { Name: STOPPED } }] }]
+  installFakeOutput(sessionOf(this), { stdout: JSON.stringify({ Reservations: reservations }) })
 })
 
-Then(/^結果の structuredContent の `Reservations` にあるインスタンスは、次の ID と状態の (\d+) 件になる$/, function (this: AssertWorld, count: string, block: string) {
-  const lines = reservationsOf(this).flatMap(reservation => instancesOf(reservation)).map(instance => instanceLine(instance))
-  assert.deepEqual({ count: lines.length, lines }, { count: Number(count), lines: block.split('\n') })
-  assertConditions(this)
+When(/^エージェントが、インスタンス ([\w-]+) の情報を取得する$/, async function (this: AssertWorld, id: string) {
+  await callTool(sessionOf(this), TOOL, { instance_ids: [id] })
+})
+
+When(/^エージェントが、名前 ([\w-]+) を ID として指定して、インスタンスの情報を取得する$/, async function (this: AssertWorld, name: string) {
+  await callTool(sessionOf(this), TOOL, { instance_ids: [name] })
+})
+
+Then(/^インスタンス ([\w-]+) の 1 件だけが返る$/, function (this: AssertWorld, id: string) {
+  assert.deepEqual(returnedInstances(this).map(instance => instance['InstanceId']), [id])
+  // テストダブルは条件を判定しないので、awscli が受け取った条件も比べる
+  const received = awscliCalls(sessionOf(this)).find(arguments_ => arguments_[1] === 'describe-instances')
+  assert.ok(received !== undefined, 'awscli の ec2 describe-instances が実行されていません')
+  assert.deepEqual(received.slice(2, received.indexOf('--output')), expectedConditions.get(this))
+})
+
+Then(/^インスタンス ([\w-]+) の状態が、停止中になる$/, function (this: AssertWorld, id: string) {
+  const states = returnedInstances(this)
+    .filter(instance => instance['InstanceId'] === id)
+    .map(({ State: state }) => (isRecord(state) ? state['Name'] : state))
+  assert.deepEqual(states, [STOPPED])
 })
