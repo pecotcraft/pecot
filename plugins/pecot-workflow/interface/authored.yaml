@@ -737,7 +737,8 @@ entries:
       format: none
     mcp_output:
       fields:
-        projects: 'projects ディレクトリにあるプロジェクトの設定の配列です。1 つも無ければ空です。要素は `name`（`.json` を除いたファイル名）と `active`（アクティブな設定か）を持ちます。'
+        projects: 'projects ディレクトリにあるプロジェクトの設定の配列です。1 つも無ければ空です。要素は `name`（`.json` を除いたファイル名）・`active`（アクティブな設定か）・`owner`・`project_number`（ボードの所有者と番号）を持ちます。読み取れない設定の要素は `name` と `active` だけを持ち、誤りを `warnings` に入れます。'
+        board: '対象のリポジトリの Issue に使用するボードです。`repository`・`name`・`owner`・`project_number` を持ちます。決められないときは入りません。理由と対処方法を `warnings` に入れます。'
     diagnostics: default
     environment: []
     exit_status:
@@ -756,22 +757,16 @@ entries:
       - target: file
         kind: read
         what: '`.pecot/config/projects/` の下の設定ファイルと、アクティブなプロジェクトの設定を読みます。'
+      - target: git
+        kind: read
+        what: '`repo` を省くと、remote の URL を読み、対象のリポジトリを決めます。'
     prerequisites: []
     idempotent: true
     examples:
       - arguments: {}
-        note: '設定ファイルとアクティブなプロジェクトを返します。'
+        note: 'ボードの一覧と、作業ディレクトリのリポジトリの Issue に使用するボードを返します。'
     default_notes: {}
-    behaviors:
-      - id: PW-PROJECT-LIST-01
-        pattern: event
-        statement: '設定ファイルがあると、ファイル名の順で `projects` に並べます'
-      - id: PW-PROJECT-LIST-02
-        pattern: event
-        statement: 'アクティブなプロジェクトの設定ファイルがあると、その要素の `active` を `true` にします'
-      - id: PW-PROJECT-LIST-03
-        pattern: event
-        statement: '設定ファイルが 1 つも無いと、`projects` を空の配列にして返します'
+    behaviors: []
   PW-SESSION-FINISH:
     arguments:
       pr_ref: 'PR の参照です。`owner/repo/N` か、番号だけの短い形 `N` で渡します。'
