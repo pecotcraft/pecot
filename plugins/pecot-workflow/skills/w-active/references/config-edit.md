@@ -6,7 +6,10 @@
 - Step 2 で、`branch_check` が開発ブランチの未設定か、リポジトリの未登録を返した
 - `project_list` が、リポジトリの未登録を返した
 
-1. `issue_judge` の `readiness.text` か、`branch_check` の `message` にある設定ファイルを開く。パスが無ければ、pecot-workflow の MCP ツール `project_get` を呼び、結果の `configPath` のファイルにする。`project_get` もリポジトリの未登録を返したら、その `detail` にある設定ファイルから、作業に使用するボードのファイルを選ぶ
+1. 設定を追加するファイルを、次の順に決める
+   1. `issue_judge` の `readiness.text`、`branch_check` の `message`、`project_list` の `warnings` のどれかにある設定ファイル
+   2. パスが無ければ、pecot-workflow の MCP ツール `project_get` の結果の `configPath` のファイル
+   3. `project_get` もリポジトリの未登録を返したら、結果の `detail` にある設定ファイル。2 つ以上あれば、登録先のボードを決定のカードで聞く
 2. 次の表の内容を、決定のカードで聞く
 
    | ツールの結果 | 聞くこと | 追加するもの |
