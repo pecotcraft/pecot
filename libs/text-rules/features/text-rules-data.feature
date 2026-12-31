@@ -1,7 +1,7 @@
 Feature: データ
 
   @req-text-rules-data-001
-  Rule: 文の中のコードと HTML のタグは検査しない。文の長さに URL を含めない
+  Rule: text-rules は、コードと HTML のタグの属性の中の違反を報告しない
 
     @component-integration
     Scenario: コードと HTML のタグの中に違反のある文があっても、違反を報告しない
@@ -12,6 +12,35 @@ Feature: データ
         """
       Then 標準出力に何も出力されない
       And 終了コード 0 で終了する
+
+    @component-integration
+    Scenario: 文末が「である」の項目の次の項目で、インラインコードに `設定します。` があると、違反を報告しない
+      Given 文書に、文末が「である」の箇条書きの項目がある
+      And 次の項目のインラインコードに、`設定します。` がある
+      When 書き手が文書を検査する
+      Then 違反が 1 件も報告されない
+
+    @component-integration
+    Scenario: 箇条書きの項目の中のコードブロックに `**重要**: 値` があると、違反を報告しない
+      Given 箇条書きの項目の中のコードブロックに、`**重要**: 値` がある
+      When 書き手が文書を検査する
+      Then 違反が 1 件も報告されない
+
+    @component-integration
+    Scenario: `書くが` のインラインコードを含む文に `読むが` があると、違反を報告しない
+      Given 文書に、`書くが` のインラインコードを含む文がある
+      And 同じ文のインラインコードの外に、`読むが` が 1 回だけある
+      When 書き手が文書を検査する
+      Then 違反が 1 件も報告されない
+
+    @component-integration
+    Scenario: HTML のタグの属性に `✅ 完了` があると、違反を報告しない
+      Given 箇条書きの項目の HTML のタグの属性に、`✅ 完了` がある
+      When 書き手が文書を検査する
+      Then 違反が 1 件も報告されない
+
+  @req-text-rules-data-003
+  Rule: text-rules は、文の長さに URL を含めない
 
     @component-integration
     Scenario: URL を除くと 100 字以内になる文は、違反にしない

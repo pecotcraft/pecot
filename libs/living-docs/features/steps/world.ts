@@ -23,8 +23,9 @@ export class LivingDocumentsWorld extends World {
   // vitest を実行する一時の project
   directory = ''
   command: CommandResult | undefined
-  // ESLint の flat config のブロックと、検査の報告の文
+  // ESLint の flat config のブロックと、検査するテストのコード、検査の報告の文
   lintConfig: readonly Linter.Config[] = []
+  lintCode = ''
   lintMessages: readonly string[] = []
 }
 
@@ -44,20 +45,12 @@ export function writeText(root: string, relative: string, text: string): void {
   writeFileSync(target, text)
 }
 
-// doc string のコマンドを、シェルを通さずに起動する。`KEY=value` の前置きは環境変数にし、`$NAME` は置き換える
-export function runDocumentString(documentString: string, variables: Readonly<Record<string, string>>, workingDirectory = REPO_ROOT): CommandResult {
-  const tokens = (documentString.match(/"[^"]*"|\S+/g) ?? []).map(token => token.replaceAll(/^"|"$/g, ''))
-  const replaced = tokens.map(token => token.replaceAll(/\$([A-Z]+)/g, (whole, name: string) => variables[name] ?? whole))
-  const environment: Record<string, string> = {}
-  while (replaced[0] !== undefined && /^[A-Z_]+=/.test(replaced[0])) {
-    const [key = '', ...value] = (replaced.shift() ?? '').split('=')
-    environment[key] = value.join('=')
-  }
-  const [command = '', ...arguments_] = replaced
+// Node.js のスクリプトを、シェルを通さずに起動する
+export function runNode(arguments_: readonly string[], environment: Readonly<Record<string, string>>, workingDirectory: string): CommandResult {
   // nx が設定する FORCE_COLOR を渡さない。NO_COLOR と両方があると、Node.js が標準エラーに警告を出力する
-  // nx の target の名前も渡さない。vitest のシナリオは、nx を使用するかどうかを doc string で指定する
+  // nx の target の名前も渡さない。nx を使用するかどうかは、シナリオの When が指定する
   const inherited = Object.fromEntries(Object.entries(process.env).filter(([key]) => key !== 'FORCE_COLOR' && !key.startsWith('NX_TASK_TARGET_')))
-  const run = spawnSync(command, arguments_, { cwd: workingDirectory, env: { ...inherited, ...environment }, encoding: 'utf8' })
+  const run = spawnSync(process.execPath, arguments_, { cwd: workingDirectory, env: { ...inherited, ...environment }, encoding: 'utf8' })
   return { status: run.status, stdout: run.stdout, stderr: run.stderr }
 }
 
