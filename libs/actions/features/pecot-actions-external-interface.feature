@@ -281,3 +281,128 @@ Feature: 外部インタフェース
         """
       Then GitHub が、#13・#14・#15 のカードと前提の読み取りの要求を受信する
       And GitHub が、session-finish の各要求を、前の要求への応答の後に受信する
+
+  @req-pecot-actions-external-interface-008
+  Rule: board-sync と session-finish は、もし GitHub がレート制限のエラーを返したなら、残りの要求を送信せずに、step を失敗にする
+
+    @system
+    Scenario: GitHub が #4 のカードの変更に「API rate limit exceeded」のエラーを返すと、#6 のカードの変更の要求を送信せずに、step は失敗する
+      Given ボードの Blocked の列に、Issue #4 と #6 がある
+      And #4 と #6 に、前提・ブランチ・PR は無い
+      And GitHub が、#4 のカードの変更の要求に、「API rate limit exceeded」のエラーを返す
+      When 利用者が、`pecot-board-sync.yml` を手動で起動する
+        """
+        {"event_name": "workflow_dispatch", "actor": "maintainer", "event": {"repository": {"default_branch": "main", "name": "demo"}}}
+        """
+      Then GitHub が、#4 のカードの変更の要求の後に、board-sync の要求を受信しない
+      And #4 と #6 は Blocked の列に残る
+      And board-sync の step は失敗する
+
+    @system
+    Scenario: GitHub が #4 の前提の読み取りに「API rate limit exceeded」のエラーを返すと、残りの要求を送信せずに、step は失敗する
+      Given ボードの Blocked の列に、Issue #4 と #6 がある
+      And GitHub が、#4 の前提の読み取りの要求に、「API rate limit exceeded」のエラーを返す
+      When 利用者が、`pecot-board-sync.yml` を手動で起動する
+        """
+        {"event_name": "workflow_dispatch", "actor": "maintainer", "event": {"repository": {"default_branch": "main", "name": "demo"}}}
+        """
+      Then GitHub が、#4 の前提の読み取りの要求の後に、board-sync の要求を受信しない
+      And board-sync の step は失敗する
+
+    @system
+    Scenario: GitHub がカードの削除に、403 と「You have exceeded a secondary rate limit」を返すと、残りのカードの削除の要求を送信せずに、step は失敗する
+      Given ボードの Archived の列に、カードが 22 件ある
+      And GitHub が、カードの削除の要求に、状態コード 403 と「You have exceeded a secondary rate limit」のエラーを返す
+      When 利用者が、`pecot-board-sync.yml` を手動で起動する
+        """
+        {"event_name": "workflow_dispatch", "actor": "maintainer", "event": {"repository": {"default_branch": "main", "name": "demo"}}}
+        """
+      Then GitHub が、カードの削除の要求を 1 件だけ受信する
+      And GitHub が、カードの削除の要求の後に、board-sync の要求を受信しない
+      And board-sync の step は失敗する
+
+    @system
+    Scenario: GitHub が #12 を閉じる要求に、403 と「You have exceeded a secondary rate limit」を返すと、#14 を閉じる要求を送信せずに、step は失敗する
+      Given 利用者のリポに、`pecot-board-sync.yml` がある
+      And ブランチ `feature/12` から、既定のブランチでない `develop` への PR #21 がある
+      And #21 の本文に、`Closes #12` と `Closes #14` がある
+      And Issue #12 と #14 が開いている
+      And GitHub が、#12 を閉じる要求に、状態コード 403 と「You have exceeded a secondary rate limit」のエラーを返す
+      When 開発者が、#21 をマージする
+        """
+        {"event_name": "pull_request", "actor": "maintainer", "event": {"action": "closed", "repository": {"default_branch": "main", "name": "demo"}, "pull_request": {"number": 21, "draft": false, "user": {"type": "User", "login": "maintainer"}, "head": {"ref": "feature/12", "sha": "cccccccccccccccccccccccccccccccccccccccc", "repo": {"full_name": "acme/demo"}}, "merged": true, "base": {"ref": "develop"}}}}
+        """
+      Then GitHub が、#12 を閉じる要求の後に、session-finish の要求を受信しない
+      And #12 と #14 は開いたまま残る
+      And session-finish の step は失敗する
+
+  @req-pecot-actions-external-interface-009
+  Rule: board-sync と session-finish は、もしレート制限が原因で要求の送信を停止したなら、停止の原因と、再実行できる時刻をログに出力する
+
+    @system
+    Scenario: GraphQL API のレート制限の残りが 0 で、解除の時刻が 2026-12-31T01:00:00Z だと、再実行できる時刻に 2026-12-31T01:00:00Z を出力する
+      Given GitHub の GraphQL API のレート制限の残りが 0 になっている
+      And GraphQL API のレート制限の解除の時刻が 2026-12-31T01:00:00Z になっている
+      When 利用者が、`pecot-board-sync.yml` を手動で起動する
+        """
+        {"event_name": "workflow_dispatch", "actor": "maintainer", "event": {"repository": {"default_branch": "main", "name": "demo"}}}
+        """
+      Then ログに、`error: GitHub API rate limit reached` から始まる行が出力される
+      And その行に、`the remaining requests were not sent` が含まれる
+      And その行に、`re-run this job after 2026-12-31T01:00:00Z` が含まれる
+
+    @system
+    Scenario: x-ratelimit-remaining が 0 だと、x-ratelimit-reset の時刻を、再実行できる時刻に出力する
+      Given ボードの Blocked の列に、前提・ブランチ・PR の無い Issue #4 がある
+      And GitHub が、#4 のカードの変更の要求に、「API rate limit exceeded」のエラーを返す
+      And エラーの応答の `x-ratelimit-remaining` が 0 になっている
+      And エラーの応答の `x-ratelimit-reset` の時刻が 2026-12-31T01:00:00Z になっている
+      When 利用者が、`pecot-board-sync.yml` を手動で起動する
+        """
+        {"event_name": "workflow_dispatch", "actor": "maintainer", "event": {"repository": {"default_branch": "main", "name": "demo"}}}
+        """
+      Then ログに、`error: GitHub API rate limit reached` から始まる行が出力される
+      And その行に、`the remaining requests were not sent` が含まれる
+      And その行に、`re-run this job after 2026-12-31T01:00:00Z` が含まれる
+
+    @system
+    Scenario: retry-after が 120 だと、エラーを受信した時刻の 120 秒後を、再実行できる時刻に出力する
+      Given ボードの Blocked の列に、前提・ブランチ・PR の無い Issue #4 がある
+      And GitHub が、#4 のカードの変更の要求に、「You have exceeded a secondary rate limit」のエラーを返す
+      And エラーの応答の `retry-after` が 120 になっている
+      When 利用者が、`pecot-board-sync.yml` を手動で起動する
+        """
+        {"event_name": "workflow_dispatch", "actor": "maintainer", "event": {"repository": {"default_branch": "main", "name": "demo"}}}
+        """
+      Then ログに、`error: GitHub API rate limit reached` から始まる行が出力される
+      And その行の時刻が、エラーを受信した時刻の 120 秒後になる
+
+    @system
+    Scenario: retry-after が無く、x-ratelimit-remaining が 4000 だと、エラーを受信した時刻の 60 秒後を、再実行できる時刻に出力する
+      Given ボードの Blocked の列に、前提・ブランチ・PR の無い Issue #4 がある
+      And GitHub が、#4 のカードの変更の要求に、「You have exceeded a secondary rate limit」のエラーを返す
+      And エラーの応答に `retry-after` が無い
+      And エラーの応答の `x-ratelimit-remaining` が 4000 になっている
+      And エラーの応答の `x-ratelimit-reset` の時刻が、エラーを受信した時刻の 30 分後になっている
+      When 利用者が、`pecot-board-sync.yml` を手動で起動する
+        """
+        {"event_name": "workflow_dispatch", "actor": "maintainer", "event": {"repository": {"default_branch": "main", "name": "demo"}}}
+        """
+      Then ログに、`error: GitHub API rate limit reached` から始まる行が出力される
+      And その行の時刻が、エラーを受信した時刻の 60 秒後になる
+
+    @system
+    Scenario: session-finish が受信したエラーの retry-after が 120 だと、再実行できる時刻と、job の再実行の案内を出力する
+      Given 利用者のリポに、`pecot-board-sync.yml` がある
+      And ブランチ `feature/12` から、既定のブランチでない `develop` への PR #21 がある
+      And #21 の本文に、`Closes #12` がある
+      And Issue #12 が開いている
+      And GitHub が、#12 を閉じる要求に、状態コード 403 と「You have exceeded a secondary rate limit」のエラーを返す
+      And エラーの応答の `retry-after` が 120 になっている
+      When 開発者が、#21 をマージする
+        """
+        {"event_name": "pull_request", "actor": "maintainer", "event": {"action": "closed", "repository": {"default_branch": "main", "name": "demo"}, "pull_request": {"number": 21, "draft": false, "user": {"type": "User", "login": "maintainer"}, "head": {"ref": "feature/12", "sha": "cccccccccccccccccccccccccccccccccccccccc", "repo": {"full_name": "acme/demo"}}, "merged": true, "base": {"ref": "develop"}}}}
+        """
+      Then ログに、`error: GitHub API rate limit reached` から始まる行が出力される
+      And その行に、`re-run this job after` が含まれる
+      And その行の時刻が、エラーを受信した時刻の 120 秒後になる

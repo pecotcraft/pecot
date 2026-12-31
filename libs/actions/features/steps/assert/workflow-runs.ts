@@ -17,6 +17,7 @@ import { boardRules, configFiles, factsOf, findBoardScenario, recordBoardRun } f
 import type { BoardScenario } from '../../support/board.js'
 import { mergePullRequest } from '../../support/pull-request.js'
 import { setServer } from '../../support/received-requests.js'
+import { setStepLog } from '../../support/step-log.js'
 import { installExecutable, installGit } from '../../support/executables.js'
 import {
   boardForNewField,
@@ -59,6 +60,7 @@ const COMMIT_AFTER_COMMENT = '2026-01-01T02:00:00Z'
 const PERMISSIONS = { maintainer: 'write', reader: 'read' }
 
 const SYNC_STEP = 'Sync the board'
+const FINISH_STEP = 'Finish the merged PR'
 
 // 自動レビューの step の後に review-finish の action を実行する、利用者のワークフロー
 const REVIEW_WORKFLOW = `
@@ -414,6 +416,7 @@ async function execute(world: World, state: RunState, workflow: WorkflowFile, ev
     githubEnvironment: githubEnvironment(state, github),
     root: state.root,
   })
+  setStepLog(world, state.run?.jobs.flatMap(job => job.steps).map(step => step.log).join('\n') ?? '')
   return github
 }
 
@@ -555,8 +558,12 @@ Then('ボードで、待っていた Issue の pecot-status は Blocked のま�
 })
 
 Then('本文のキーワードで指した Issue は、開いたままになる', function (this: World) {
-  expectEqual('session-finish の step の結果', stepOf(this, 'Finish the merged PR').outcome, 'skipped')
+  expectEqual('session-finish の step の結果', stepOf(this, FINISH_STEP).outcome, 'skipped')
   expectEqual('Issue を閉じる要求', githubOf(this).requests().filter(request => request.type === 'rest' && request.method === 'PATCH'), [])
+})
+
+Then('session-finish の step は失敗する', function (this: World) {
+  expectEqual('session-finish の step の結果', stepOf(this, FINISH_STEP).outcome, 'failure')
 })
 
 Then('board-sync の action が実行され、成功する', function (this: World) {

@@ -8,6 +8,8 @@ import type { RecordedRequest, ResponseRule, ResponseSpec } from '../../../workf
 import { prerequisitesRule } from '../../../workflow-core/tests/_helpers/prerequisites.js'
 import type { IssueSpec, PullRequestSpec } from '../../../workflow-core/tests/_helpers/prerequisites.js'
 import { graphqlRule, restRule } from '../../tests/_helpers/github-rules.js'
+import { respondWithError } from './github-errors.js'
+import type { ErrorReply } from './github-errors.js'
 import { FIELDS } from './repository-responses.js'
 
 const HOST = 'github.com'
@@ -18,6 +20,7 @@ const ANY_TIMES = Number.MAX_SAFE_INTEGER
 const COLUMNS = new Map([['Backlog', 'backlog'], ['Blocked', 'blocked'], ['Pending', 'pending'], ['Ready', 'ready'], ['Active', 'active'], ['In Review', 'in_review'], ['Archived', 'archived']])
 const STATUSES = new Map([['Todo', 'todo'], ['In Progress', 'in_progress'], ['Done', 'done'], ['Needs Attention', 'needs_attention']])
 const DELETION = 'DeleteProjectItem'
+const POINTS_LIMIT = 5000
 const WRITE = z.object({ projectId: z.string(), itemId: z.string(), optionId: z.string().optional() })
 
 /**
@@ -54,11 +57,6 @@ export interface Board {
 }
 
 /**
-GitHub が返すエラー。disconnect は、応答せずに接続を切断する
-*/
-export type Failure = 'bad-gateway' | 'disconnect' | 'forbidden' | 'something-went-wrong'
-
-/**
 GitHub がエラーを返す要求
 */
 export interface Rejection {
@@ -67,7 +65,11 @@ export interface Rejection {
   カードの ID。無ければ、operation のすべての要求
   */
   readonly itemId?: string
-  readonly failure: Failure
+  /**
+  要求の変数の Issue の番号。無ければ、番号を比べない
+  */
+  readonly number?: number
+  readonly reply: ErrorReply
   /**
   エラーを返す回数。無ければ、すべての要求にエラーを返す
   */
@@ -108,6 +110,10 @@ export interface BoardScenario {
   readonly facts: Map<number, IssueFacts>
   readonly rejected: Rejection[]
   /**
+  GraphQL API のレート制限の残りと、解除の時刻（epoch の秒）
+  */
+  readonly rateLimit: { remaining: number, reset: number }
+  /**
   board-sync の action がカードの一覧を取得した後に、別の同期が削除するカードの ID
   */
   deletedByOther: string | undefined
@@ -137,6 +143,7 @@ export function boardScenarioOf(world: World): BoardScenario {
     repositories: [{ name: 'demo', developBranch: 'main' }],
     facts: new Map(),
     rejected: [],
+    rateLimit: { remaining: 4900, reset: 1_800_000_000 },
     deletedByOther: undefined,
     with: {},
     earlierRuns: 0,
@@ -249,13 +256,6 @@ function listedItem(card: Card, state: string): unknown {
   }
 }
 
-const FAILURES: ReadonlyMap<Failure, ResponseSpec> = new Map<Failure, ResponseSpec>([
-  ['bad-gateway', { status: 502, text: '<html><body>502 Bad Gateway</body></html>', headers: { 'content-type': 'text/html' } }],
-  ['disconnect', { status: 0, disconnect: true }],
-  ['forbidden', { status: 200, body: { data: null, errors: [{ type: 'FORBIDDEN', message: 'Resource not accessible by integration' }] } }],
-  ['something-went-wrong', { status: 200, body: { data: null, errors: [{ message: 'Something went wrong while executing your query. Please include `0000:0000:0000` when reporting this issue.' }] } }],
-])
-
 // テスト環境のボードで、削除済みのカードを削除したときの応答と同じ形
 function notFound(itemId: string): ResponseSpec {
   return { status: 200, body: { data: { deleteProjectV2Item: null }, errors: [{ type: 'NOT_FOUND', path: ['deleteProjectV2Item'], message: `Could not resolve to a node with the global id of '${itemId}'.` }] } }
@@ -263,7 +263,7 @@ function notFound(itemId: string): ResponseSpec {
 
 function rejectionRules(scenario: BoardScenario): ResponseRule[] {
   const { deletedByOther } = scenario
-  const rejections = scenario.rejected.map(({ operation, itemId, failure, times = ANY_TIMES }) => ({ match: { operation, variables: itemId === undefined ? {} : { itemId } }, respond: FAILURES.get(failure) ?? { status: 500 }, times }))
+  const rejections = scenario.rejected.map(({ operation, itemId, number, reply, times = ANY_TIMES }) => ({ match: { operation, variables: { ...(itemId !== undefined && { itemId }), ...(number !== undefined && { number }) } }, respond: respondWithError(reply), times }))
   return deletedByOther === undefined ? rejections : [...rejections, { match: { operation: DELETION, variables: { itemId: deletedByOther } }, respond: notFound(deletedByOther), times: ANY_TIMES }]
 }
 
@@ -284,7 +284,8 @@ function cardRules(scenario: BoardScenario, board: Board, card: Card): ResponseR
 ボードの今の状態を返す、GitHub サーバのテストダブルの応答
 */
 export function boardRules(scenario: BoardScenario): readonly ResponseRule[] {
-  const rateLimit = lenient(restRule('GET', '/rate_limit', 200, { resources: { graphql: { limit: 5000, used: 100, remaining: 4900, reset: 1_800_000_000 } } }))
+  const { remaining, reset } = scenario.rateLimit
+  const rateLimit = lenient(restRule('GET', '/rate_limit', 200, { resources: { graphql: { limit: POINTS_LIMIT, used: POINTS_LIMIT - remaining, remaining, reset } } }))
   const boards = scenario.boards.flatMap((board) => {
     const nodes = board.cards.map(card => listedItem(card, factsOf(scenario, card.number).state))
     const list = graphqlRule('ListProjectItems', { node: { items: { nodes, pageInfo: { hasNextPage: false, endCursor: null } } } }, { projectId: board.projectId })

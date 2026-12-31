@@ -353,7 +353,7 @@ Feature: 外部インタフェース
       And git のエラーメッセージに `terminal prompts disabled` が含まれる
 
   @req-workflow-core-external-interface-016
-  Rule: GitHub の API の失敗は、認証の失敗・対象が無い・レート制限・そのほかの API の失敗を区別して返す
+  Rule: workflow-core は、もし GitHub の API の要求が失敗したなら、認証の失敗・対象が無い・レート制限・そのほかの API の失敗を区別して返す
 
     @component-integration
     Scenario Outline: 応答が「<応答>」だと、失敗の種別 <失敗の種別> を返す
@@ -383,3 +383,12 @@ Feature: 外部インタフェース
         getIssuePrerequisites {"owner": "acme", "repository": "demo", "number": 401}
         """
       Then 失敗の種別が `github-api` になる
+
+    @component-integration
+    Scenario: GraphQL の要求への応答が 403 で、本文に「You have exceeded a secondary rate limit」を含むと、失敗の種別 github-rate-limit を返す
+      Given GitHub の API が、状態コード 403 と、本文が「You have exceeded a secondary rate limit」の応答を返す
+      When ツールが、GitHub の API に GraphQL の要求を送信する
+        """
+        getIssuePrerequisites {"owner": "acme", "repository": "demo", "number": 12}
+        """
+      Then 失敗の種別が `github-rate-limit` になる

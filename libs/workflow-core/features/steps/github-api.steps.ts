@@ -47,6 +47,11 @@ Given(literal('GitHub の API が、状態コード 200 と、`type` の無い�
   await startGithub(this)
 })
 
+Given(/^GitHub の API が、状態コード (\d+) と、本文が「(.+)」の応答を返す$/, async function (this: CoreWorld, status: string, message: string) {
+  this.github.graphql = { status: Number(status), body: { message } }
+  await startGithub(this)
+})
+
 Given(/^エラーメッセージが `(.+)` になっている$/, function (this: CoreWorld, message: string) {
   this.github.graphqlErrorMessage = message
 })

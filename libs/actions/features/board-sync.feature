@@ -224,7 +224,7 @@ Feature: board sync
       Then ログに `moved: acme/other#6 Blocked -> Ready (startable)` が出力される
 
   @req-board-sync-007
-  Rule: board-sync は、GitHub が一部のカードの変更を拒否しても、残りのカードを変更する。変更できなかったカードがあると、step を失敗にする
+  Rule: board-sync は、もし GitHub がレート制限以外のエラーで一部のカードの変更を拒否したなら、残りのカードを変更する
 
     @system
     Scenario: 1 件の Issue の移動を GitHub が拒否しても、ほかの Issue は移動し、step は失敗する
@@ -251,17 +251,6 @@ Feature: board sync
         """
       Then 1 件のカードがボードから削除される
       And ログに `error: could not delete 1 archived item from the board` が出力される
-      And board-sync の step は失敗する
-
-    @system
-    Scenario: GitHub がボードの読み取りにエラーを返すと、ボードを変更せずに、step は失敗する
-      Given GitHub が、ボードのカードの一覧の要求に「Resource not accessible by integration」のエラーを返す
-      When 利用者が、`pecot-board-sync.yml` を手動で起動する
-        """
-        {"event_name": "workflow_dispatch", "actor": "maintainer", "event": {"repository": {"default_branch": "main", "name": "demo"}}}
-        """
-      Then ボードのカードは変更されない
-      And ログに、`error: could not read project board:` から始まる行が出力される
       And board-sync の step は失敗する
 
   @req-board-sync-008
@@ -463,3 +452,30 @@ Feature: board sync
       And ログに `deleted: 1 archived items` が出力される
       And ログに、`warning: could not delete the card of` から始まる行は出力されない
       And board-sync の step は成功する
+
+  @req-board-sync-015
+  Rule: board-sync は、もしボードの読み取りかカードの変更に失敗したなら、step を失敗にする
+
+    @system
+    Scenario: GitHub がボードの読み取りにエラーを返すと、ボードを変更せずに、step は失敗する
+      Given GitHub が、ボードのカードの一覧の要求に「Resource not accessible by integration」のエラーを返す
+      When 利用者が、`pecot-board-sync.yml` を手動で起動する
+        """
+        {"event_name": "workflow_dispatch", "actor": "maintainer", "event": {"repository": {"default_branch": "main", "name": "demo"}}}
+        """
+      Then ボードのカードは変更されない
+      And ログに、`error: could not read project board:` から始まる行が出力される
+      And board-sync の step は失敗する
+
+  @req-board-sync-016
+  Rule: board-sync は、もし GraphQL API のレート制限の残りが 0 なら、ボードを読み取らずに、step を失敗にする
+
+    @system
+    Scenario: GraphQL API のレート制限の残りが 0 だと、ボードを読み取らずに、step は失敗する
+      Given GitHub の GraphQL API のレート制限の残りが 0 になっている
+      When 利用者が、`pecot-board-sync.yml` を手動で起動する
+        """
+        {"event_name": "workflow_dispatch", "actor": "maintainer", "event": {"repository": {"default_branch": "main", "name": "demo"}}}
+        """
+      Then GitHub が、ボードのカードの一覧の要求を受信しない
+      And board-sync の step は失敗する

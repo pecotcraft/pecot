@@ -37,7 +37,7 @@ Then('GitHub が、#{int} の列を Blocked に変更する要求と、Status �
   requireReceived(this, label => label.startsWith('UpdateProjectItemField '), options.map(option => `UpdateProjectItemField PVTI_${String(number)} ${option}`))
 })
 
-Then('GitHub が、カードの削除の要求を {int} 件受信する', function (this: World, count: number) {
+Then(/^GitHub が、カードの削除の要求を (\d+) 件(?:だけ)?受信する$/u, function (this: World, count: number) {
   requireReceived(this, label => label === 'DeleteProjectItem', Array.from({ length: count }, () => 'DeleteProjectItem'))
 })
 
@@ -66,4 +66,35 @@ Then(/^GitHub が、(?:board-sync|session-finish) の各要求を、前の要求
     return index > 0 && (previous?.timing.respondedAt === undefined || each.timing.receivedAt < previous.timing.respondedAt)
   })
   if (overlapped.length > 0) throw new Error(`前の要求への応答より前に受信した要求が ${String(overlapped.length)} 件あります: ${overlapped.map(each => labelOf(each)).join(' / ')}`)
+})
+
+Then('GitHub が、ボードのカードの一覧の要求を受信しない', function (this: World) {
+  requireReceived(this, label => label === 'ListProjectItems', [])
+})
+
+// 「<対象> の要求の後に」の対象に当たる、要求の名前の先頭
+const TARGETS: readonly (readonly [RegExp, (number: string) => string])[] = [
+  [/^#(\d+) のカードの変更の$/u, number => `UpdateProjectItemField PVTI_${number} `],
+  [/^#(\d+) の前提の読み取りの$/u, number => `GetIssuePrerequisites #${number}`],
+  [/^カードの削除の$/u, () => 'DeleteProjectItem'],
+  [/^#(\d+) を閉じる$/u, number => `PATCH /repos/${REPOSITORY}/issues/${number}`],
+]
+
+function labelStartOf(target: string): string {
+  for (const [pattern, labelStart] of TARGETS) {
+    const matched = pattern.exec(target)
+    if (matched !== null) return labelStart(matched.at(1) ?? '')
+  }
+  throw new Error(`要求の名前が決まっていない対象です: ${target}要求`)
+}
+
+// ワークフローのほかの job の要求は、トークンで区別する
+Then(/^GitHub が、(.+)要求の後に、(?:board-sync|session-finish) の要求を受信しない$/u, function (this: World, target: string) {
+  const start = labelStartOf(target)
+  const received = receivedRequests(this)
+  const index = received.findIndex(each => labelOf(each).startsWith(start))
+  const found = received.at(index)
+  if (index === -1 || found === undefined) throw new Error(`GitHub が、${target}要求を受信していません: ${received.map(each => labelOf(each)).join(' / ')}`)
+  const later = received.slice(index + 1).filter(each => each.token === found.token)
+  if (later.length > 0) throw new Error(`${target}要求の後に受信した要求が ${String(later.length)} 件あります: ${later.map(each => labelOf(each)).join(' / ')}`)
 })

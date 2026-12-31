@@ -1,10 +1,13 @@
 /* eslint-disable unicorn/no-null -- サーバのテストダブルの応答に JSON の null を使う */
+/* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- エラーの応答は、応答した時刻を書き換える */
 // シナリオのリポ（acme/demo）とボードの状態を、GitHub サーバのテストダブルの応答にする。
 import type { ResponseRule } from '../../../workflow-core/tests/_helpers/fake-github/server.js'
 import { prerequisitesRule } from '../../../workflow-core/tests/_helpers/prerequisites.js'
 import type { IssueSpec } from '../../../workflow-core/tests/_helpers/prerequisites.js'
 import { graphqlRule, restRule } from '../../tests/_helpers/github-rules.js'
 import { blob, commitAt, deleted, file, OPS_REPO, opsBranches, treeOf } from '../../tests/_helpers/ops-branch-rules.js'
+import { respondWithError } from './github-errors.js'
+import type { ErrorReply } from './github-errors.js'
 
 export const REPOSITORY = 'acme/demo'
 export const ISSUE = 12
@@ -100,14 +103,32 @@ export function mergedPullRequestRead(pull: Readonly<{ number: number, body: str
   } } }, { number: pull.number })
 }
 
+function issuePath(number: number): string {
+  return `${OPS_REPO}/issues/${String(number)}`
+}
+
+/**
+開いている Issue を読む、session-finish の action への応答
+*/
+export function openIssueRead(number: number): ResponseRule {
+  return graphqlRule('GetIssueKind', { repository: { issue: { number, state: 'OPEN', issueType: { name: 'Task' }, subIssues: { totalCount: 0 } } } }, { number })
+}
+
+/**
+Issue を閉じる要求へのエラーの応答
+*/
+export function rejectedClose(number: number, reply: ErrorReply): ResponseRule {
+  return { match: { method: 'PATCH', path: issuePath(number) }, respond: respondWithError(reply), times: 1 }
+}
+
 /**
 開いている Issue を閉じ、その Issue を待つ Issue の一覧を読む、session-finish の action への応答
 */
 export function openIssueToClose(number: number, waiting: readonly number[]): readonly ResponseRule[] {
   const nodes = waiting.map(other => ({ id: `I_${String(other)}`, number: other, state: 'OPEN', repository: { owner: { login: 'acme' }, name: 'demo' } }))
   return [
-    graphqlRule('GetIssueKind', { repository: { issue: { number, state: 'OPEN', issueType: { name: 'Task' }, subIssues: { totalCount: 0 } } } }, { number }),
-    restRule('PATCH', `${OPS_REPO}/issues/${String(number)}`, 200, { number, state: 'closed' }),
+    openIssueRead(number),
+    restRule('PATCH', issuePath(number), 200, { number, state: 'closed' }),
     graphqlRule('GetIssueBlockingReferences', { repository: { issue: { blocking: { totalCount: nodes.length, nodes } } } }, { number }),
   ]
 }
