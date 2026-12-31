@@ -283,7 +283,7 @@ Then('ブランチと pecot の状態のファイルが、呼び出しの前か�
 
 Then('同じ接続で、作業の状態を取得できる', async function (this: World) {
   const { connection, state } = prepared(this)
-  const result = await callTool(this, connection.client, 'session_show', { directory: '.' })
+  const result = await callTool(this, connection.client, 'session_show', {})
   const actual = [result.isError === true, state.answered.includes(pendingOf(this).id)]
   if (!isDeepStrictEqual(actual, [false, false])) throw new Error(`session_show が失敗したか、取り消した呼び出しに応答した: ${JSON.stringify(result)}`)
 })

@@ -31,7 +31,7 @@ function listCall(arguments_: ToolCall['arguments'] = {}): ToolCall {
   return { name: 'project_list', arguments: arguments_ }
 }
 
-const SHOW: ToolCall = { name: 'session_show', arguments: { directory: '.' } }
+const SHOW: ToolCall = { name: 'session_show', arguments: {} }
 const GET: ToolCall = { name: 'project_get', arguments: {} }
 
 agentCalls('プロジェクトの設定の一覧を取得する', () => [listCall()])
