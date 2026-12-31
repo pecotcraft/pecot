@@ -17,10 +17,13 @@ Step 2 で、計画の Story・Rules・Questions を確認するときに読む�
 - Rule は「one *business rule* that should be implemented」にする。製品が満たす条件を 1 つだけ記載しているかを確認する
 - シナリオは「a *concrete example* that *illustrates* a business rule」にする。Rule の見出しの下にあり、その Rule を具体例で説明しているかを確認する
 - Given は「put the system in a known state」にする。操作の前のシステムの状態を記載しているかを確認する
-- When は「a person interacting with the system, or … an event triggered by another system」にする。スキルの起動・MCP ツールの呼び出し・利用者が実行するコマンド・ツールの実行によるフックの起動は、When にあたる。テスト実行ツールの実行と、実装者がスクリプトを直接実行する操作は、When にあたらない
-  - 利用者が実行するコマンドに `--dry-run` を付けた操作も、When にあたる
+- When は「a person interacting with the system, or … an event triggered by another system」にする
+  - 利用者がエージェントに依頼する操作、Issue の一覧の取得や PR の確認のような製品の操作、commit のようにフックが実行される操作は、When にあたる
+  - テスト実行ツールの実行と、実装者がスクリプトを直接実行する操作は、When にあたらない
+  - ツールの名前・引数・コマンドの行が When にあれば、When を操作の目的の文へ書き直す案を記載する
+  - 結果だけを確認する操作（`--dry-run` を指定した実行など）も、When にあたる
   - `EnterPlanMode`・`ExitPlanMode`・`AskUserQuestion` を使用するシナリオの When は、対話のセッションの操作にする。これらのツールは `claude -p` では動作しない
-- Then は「an **observable** output」にする。利用者か外部のシステムが観測できる結果を記載しているかを確認する。MCP ツールの結果のように公式の仕様があるものは、仕様の項目で記載しているかも確認する
+- Then は「an **observable** output」にする。利用者か外部のシステムが観測できる結果を記載しているかを確認する
 
 ### 実装方法の記述
 
@@ -28,7 +31,10 @@ Story・Rules・Questions の文を、Writing better Gherkin の次の問いで 
 
 > Will this wording need to change if the implementation does?
 
-実装を変更すると文も変わるものは、実装方法の記述にあたる。項目を削除し、内容を Implementation に移動する案を記載する。変更の前と後で結果が同じシナリオも、削除する案を記載する。
+実装を変更すると文も変わるものは、実装方法の記述にあたる。項目を削除し、内容を Implementation に移動する案を記載する。
+シナリオの名前か step の一部だけが実装方法の記述なら、その部分を操作の目的か画面・出力の文へ書き直す案を記載する。シナリオの値は、`.feature` の書き方の「シナリオの記載内容」の表と比べる。
+
+変更の前と後で結果が同じシナリオは、削除する案を記載する。
 
 ### 複数の解釈
 
