@@ -88,3 +88,26 @@ Feature: pecot-board-sync
       Then ボードの同期が実行される
       And App のトークンは発行されない
       And ボードの同期は、PAT でボードを更新する
+
+  @req-pecot-board-sync-006
+  Rule: pecot-board-sync.yml は、ボードの同期の実行の間、次の同期が開始されると、100 件までの待機中の同期を、取り消さずに 1 件ずつ実行する
+
+    @system-integration @github @sandbox-exclusive @sandbox-main-pecot-board-sync
+    Scenario: PR の同期の待機中に Issue を閉じると、PR の同期のチェックが成功になる
+      Given 利用者のリポに、ボードの同期のワークフローがある
+      And 手動で開始したボードの同期が、実行中になっている
+      And PR の作成で開始したボードの同期が、待機中になっている
+      And その PR と無関係な Issue が、開いている
+      When 利用者が、その Issue を閉じる
+      Then PR の同期のチェックが、成功になる
+      And Issue を閉じて開始した同期が、成功になる
+      And 3 件の同期の実行時間が、互いに重ならない
+
+    @system
+    Scenario: PR の同期の待機中に別の PR を作成すると、2 件の PR の同期のチェックが成功になる
+      Given 利用者のリポに、ボードの同期のワークフローがある
+      And 手動で開始したボードの同期が、実行中になっている
+      And PR の作成で開始したボードの同期が、待機中になっている
+      When 利用者が、別の PR を作成する
+      Then 先に作成した PR の同期のチェックが、成功になる
+      And 別の PR の同期のチェックが、成功になる

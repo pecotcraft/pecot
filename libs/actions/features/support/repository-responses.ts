@@ -13,6 +13,7 @@ export const REPOSITORY = 'acme/demo'
 export const ISSUE = 12
 export const WAITING_ISSUE = 13
 export const PULL_REQUEST = 21
+export const OTHER_PULL_REQUEST = 22
 export const PARENT_PULL_REQUEST = 20
 export const WAITING_ITEM = 'PVTI_13'
 export const READY_OPTION = 'o3'
