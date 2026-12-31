@@ -360,7 +360,7 @@ async function readSettingNamesWithAppToken(appClient: GitHubClient, installatio
     return names
   }
   catch (error: unknown) {
-    if (error instanceof RateLimitStop) warnNotRevoked(error)
+    warnNotRevoked(error)
     throw error
   }
 }

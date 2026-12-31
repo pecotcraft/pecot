@@ -20809,11 +20809,22 @@ async function putOnBoard(out, client, config, owner, repository, issueNumber, o
 
 // GitHub のレート制限の残りの確認と、gh が受信したレート制限のエラーの判定。
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- GitHubClient は内部の状態を持つ */
+// 通信の失敗と、JSON でない応答は、残りを読めなかった場合として undefined にする。job の取り消しは、そのまま投げる
+async function readRateLimitReset(client) {
+    try {
+        return await client.getRateLimitReset();
+    }
+    catch (error) {
+        if (error instanceof TransportFailure || error instanceof InvalidValueError)
+            return undefined;
+        throw error;
+    }
+}
 /**
 REST API か GraphQL API の残りが 0 なら、ほかの要求を送信せずに終了する。残りを読めなければ続ける
 */
 async function requireRemainingRequests(client) {
-    const reset = await client.getRateLimitReset();
+    const reset = await readRateLimitReset(client);
     if (reset !== undefined)
         throw new RateLimitStop(reset);
 }

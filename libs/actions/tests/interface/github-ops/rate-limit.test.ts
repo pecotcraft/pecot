@@ -6,16 +6,16 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { useIsolatedEnvironment } from '../../../../workflow-core/tests/_helpers/environment.js'
 import { installFakeResponses } from '../../../../workflow-core/tests/_helpers/fake-executables.js'
-import type { ResponseRule } from '../../../../workflow-core/tests/_helpers/fake-github/server.js'
+import type { ResponseRule, ResponseSpec } from '../../../../workflow-core/tests/_helpers/fake-github/server.js'
 import { makeTemporaryDirectory } from '../../../../workflow-core/tests/_helpers/temporary.js'
 import { OPERATIONS } from '../../../src/commands/github-ops.js'
 import { explains } from '../../_helpers/explains.js'
 import { callOperation, startOperation } from '../../_helpers/github-ops-case.js'
 import type { OpsSetup } from '../../_helpers/github-ops-case.js'
-import { graphqlRule, restRule } from '../../_helpers/github-rules.js'
+import { graphqlRule, requestLabels, restRule } from '../../_helpers/github-rules.js'
 import { blob, commitAt, deleted, file, OPS_REPO, opsBranches, treeOf } from '../../_helpers/ops-branch-rules.js'
 import { runLimitedAtEach } from '../../_helpers/rate-limit-case.js'
-import { givenStepSync, thenStep, whenStep } from '../../_helpers/step.js'
+import { givenStep, givenStepSync, thenStep, whenStep } from '../../_helpers/step.js'
 
 // 変更の要求の間隔の待機を、待たずに終える
 const { delay } = vi.hoisted(() => ({ delay: vi.fn(async (): Promise<void> => {
@@ -70,6 +70,12 @@ function attachSetup(): OpsSetup {
   ])
   return { environment: { RUNNER_TEMP: makeTemporaryDirectory('pecot-runner-temp-') }, inputs: { 'attach-token': 'github_pat_attach' }, path: bin }
 }
+
+// レート制限の残りの取得に、接続の切断か、JSON でない応答を返す
+const UNREADABLE: readonly { readonly name: string, readonly respond: ResponseSpec }[] = [
+  { name: '接続が切れて', respond: { status: 200, disconnect: true } },
+  { name: 'JSON でない応答が返って', respond: { status: 200, text: '<html></html>' } },
+]
 
 const CASES: readonly OperationCase[] = [
   {
@@ -183,6 +189,37 @@ describe('github ops', () => {
     await thenStep('どの実行も、エラーの後に要求を送信せず、終了コード 1 と再実行の案内を返す', () => {
       expect(runs.filter(run => run.later.length > 0 || run.code !== 1 || !run.stderr.includes('error: GitHub API rate limit reached'))).toEqual([])
       expect(runs.length).toBeGreaterThanOrEqual(rules().length)
+    })
+  })
+
+  it.for(UNREADABLE)('$name、レート制限の残りを読めないとき、workflow-doctor は、結果を返してトークンを失効させる', async ({ respond }) => {
+    await explains('`workflow-doctor` の、レート制限の残りの確認の失敗のテストです。発行したトークンで残りを読めない場合に、名前の一覧とインストールの権限を返し、トークンを失効させることを確認します。')
+    const prepared = givenStepSync('空の token と App の鍵がある', () => appSetup())
+    const github = await givenStep('残りの取得だけに失敗する GitHub のテストダブルを起動する', async () => await startOperation([
+      { match: { method: 'GET', path: '/rate_limit' }, respond, times: 1 },
+      restRule('GET', `${OPS_REPO}/installation`, 200, { id: 7, permissions: { secrets: 'read' } }),
+      restRule('POST', '/app/installations/7/access_tokens', 201, { token: 'ghs_issuedInstallationToken' }),
+      ...settingNames(),
+      restRule('DELETE', '/installation/token', 204),
+    ], prepared))
+    const result = await whenStep('workflow-doctor を呼び出す', async () => await callOperation('workflow-doctor', {}, github, prepared))
+    await thenStep('終了コード 0 で、名前の一覧と権限を返し、最後にトークンを失効させる', () => {
+      expect(result.code).toBe(0)
+      expect(result.result).toMatchObject({ secrets: { complete: true }, variables: { complete: true }, installation: { permissions: { secrets: 'read' } } })
+      expect(requestLabels(github.requests()).at(-1)).toBe('DELETE /installation/token')
+    })
+  })
+
+  it('接続が切れてレート制限の残りを読めないとき、token を渡した workflow-doctor は、名前の一覧を返す', async () => {
+    await explains('`workflow-doctor` の、レート制限の残りの確認の失敗のテストです。`token` の入力で残りを読めない場合に、処理を続けて名前の一覧を返すことを確認します。')
+    const github = await givenStep('残りの取得だけに失敗する GitHub のテストダブルを起動する', async () => await startOperation([
+      { match: { method: 'GET', path: '/rate_limit' }, respond: { status: 200, disconnect: true }, times: 1 },
+      ...settingNames(),
+    ]))
+    const result = await whenStep('workflow-doctor を呼び出す', async () => await callOperation('workflow-doctor', {}, github))
+    await thenStep('終了コード 0 で、名前の一覧を返す', () => {
+      expect(result.code).toBe(0)
+      expect(result.result).toMatchObject({ secrets: { complete: true }, variables: { complete: true } })
     })
   })
 })

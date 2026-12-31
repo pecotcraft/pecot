@@ -42873,11 +42873,22 @@ class MutationInterval {
 const SECOND_MILLISECONDS = 1000;
 // gh は、レート制限が解除される時刻を出力しないことがある。GitHub の 1 次のレート制限は 1 時間ごとに解除される
 const DEFAULT_WAIT_MILLISECONDS = 60 * 60 * SECOND_MILLISECONDS;
+// 通信の失敗と、JSON でない応答は、残りを読めなかった場合として undefined にする。job の取り消しは、そのまま投げる
+async function readRateLimitReset(client) {
+    try {
+        return await client.getRateLimitReset();
+    }
+    catch (error) {
+        if (error instanceof TransportFailure || error instanceof InvalidValueError)
+            return undefined;
+        throw error;
+    }
+}
 /**
 REST API か GraphQL API の残りが 0 なら、ほかの要求を送信せずに終了する。残りを読めなければ続ける
 */
 async function requireRemainingRequests(client) {
-    const reset = await client.getRateLimitReset();
+    const reset = await readRateLimitReset(client);
     if (reset !== undefined)
         throw new RateLimitStop(reset);
 }
@@ -43179,8 +43190,7 @@ async function readSettingNamesWithAppToken(appClient, installationId, context) 
         return names;
     }
     catch (error) {
-        if (error instanceof RateLimitStop)
-            warnNotRevoked(error);
+        warnNotRevoked(error);
         throw error;
     }
 }
