@@ -5,15 +5,22 @@ const SKILL_COMMAND = /^\/([\w-]+:[\w-]+)(?=\s|$)/
 
 const SPEAKERS: ReadonlyMap<string, HistoryTurn['role']> = new Map([['利用者:', 'user'], ['Claude:', 'assistant']])
 
-const CARD = /\n*^Claude が出した決定のカード:\n問い: (.+)\n選択肢: (.+)$/m
-const CARD_OPTION = /([^、（）]+)（([^（）]+)）/g
+const CARD_HEADING = 'Claude が出した決定のカード:'
+const CARD = /^問い: (.+)\n選択肢: (.+)$/
+const CARD_OPTION = /^([^、（）]+)（([^（）]+)）$/
 
 function splitCard(body: string): { readonly text: string, readonly card?: HistoryCard } {
-  const found = CARD.exec(body)
-  if (found === null) return { text: body }
-  const options = Array.from((found[2] ?? '').matchAll(CARD_OPTION), ([, label = '', consequence = '']) => ({ label, consequence }))
-  if (options.length < 2) throw new Error(`決定のカードの選択肢は「<名前>（<説明>）」を「、」でつないで 2 つ以上書いてください: ${found[2] ?? ''}`)
-  return { text: body.slice(0, found.index).trimEnd(), card: { question: found[1] ?? '', options } }
+  const start = body.indexOf(CARD_HEADING)
+  if (start === -1) return { text: body }
+  const written = body.slice(start + CARD_HEADING.length).trim()
+  const [, question = '', choices = ''] = CARD.exec(written) ?? []
+  if (question === '') throw new Error(`決定のカードは、発言の最後に「問い: 」と「選択肢: 」の 2 行で書いてください: ${written}`)
+  const options = choices.split(/(?<=）)、/).map((choice) => {
+    const [, label = '', consequence = ''] = CARD_OPTION.exec(choice) ?? []
+    return { label, consequence }
+  })
+  if (options.length < 2 || options.some(({ label }) => label === '')) throw new Error(`決定のカードの選択肢は「<名前>（<説明>）」を「、」でつないで 2 つ以上書いてください: ${choices}`)
+  return { text: body.slice(0, start).trimEnd(), card: { question, options } }
 }
 
 /**
