@@ -14,6 +14,7 @@ import { startFakeGithub } from '../../../../workflow-core/tests/_helpers/fake-g
 import type { FakeGithub } from '../../../../workflow-core/tests/_helpers/fake-github/server.js'
 import { createTree, repositoryFile, runCommand, schemaStubOption, workflowsOf } from '../../support/developer-tree.js'
 import type { CommandResult } from '../../support/developer-tree.js'
+import { publicSchema } from '../../support/public-schema.js'
 
 const TEMPLATES = 'actions/workflows'
 const COPIES = 'plugins/pecot-workflow/cli/workflows'
@@ -141,14 +142,8 @@ function setPins(file: string, action: string, versions: readonly string[]): voi
 
 function writeSchemaStub(world: World): string {
   const { schema } = stateOf(world)
-  const sdl = [
-    'type Issue { id: ID! }',
-    `input CreateIssueInput { ${schema.createIssueFields.map(field => `${field}: String`).join(' ')} }`,
-    'type Mutation { noop: Issue }',
-  ].join('\n')
-  const openapi = JSON.stringify({ paths: { '/repos/{owner}/{repo}/issues': { post: { requestBody: { content: { 'application/json': { schema: { properties: { title: {} } } } } } } } } })
   const file = fileOf(world, 'schema-stub.json')
-  writeFileSync(file, JSON.stringify({ status: schema.status, sdl, openapi }))
+  writeFileSync(file, JSON.stringify(publicSchema(schema.createIssueFields, schema.status)))
   return file
 }
 

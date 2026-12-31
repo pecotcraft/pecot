@@ -1,5 +1,5 @@
 // tracker-sync の source security と、source の入力の振る舞い（PA-TRACKER-SYNC-47〜99）を、action の処理をプロセス内で呼んで確かめる。GitHub はサーバのテストダブルにする。
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { setEnvironment, useIsolatedEnvironment } from '../../../workflow-core/tests/_helpers/environment.js'
 import type { RecordedRequest, ResponseRule } from '../../../workflow-core/tests/_helpers/fake-github/server.js'
@@ -30,6 +30,12 @@ import { boardRules, createdTracker, freezeClock, graphqlServerError, missingTok
 import { explains } from '../_helpers/explains.js'
 import { givenStep, givenStepSync, thenStep, whenStep } from '../_helpers/step.js'
 import { verifies } from '../_helpers/verifies.js'
+
+// 変更の要求の間隔の待機を、待たずに終える
+const { delay } = vi.hoisted(() => ({ delay: vi.fn(async (): Promise<void> => {
+  await Promise.resolve()
+}) }))
+vi.mock('node:timers/promises', () => ({ setTimeout: delay }))
 
 useIsolatedEnvironment()
 

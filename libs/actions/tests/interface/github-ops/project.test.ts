@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- サーバのテストダブルの応答は readonly にしない */
 /* eslint-disable unicorn/no-null -- サーバのテストダブルの応答に JSON の null を使う */
 // github-ops の project-fields・project-view・project-link を確かめる。ボードは組織 acme の #3。
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { useIsolatedEnvironment } from '../../../../workflow-core/tests/_helpers/environment.js'
 import type { RecordedRequest, ResponseRule } from '../../../../workflow-core/tests/_helpers/fake-github/server.js'
@@ -10,6 +10,12 @@ import { givenStep, thenStep, whenStep } from '../../_helpers/step.js'
 import { verifies } from '../../_helpers/verifies.js'
 import { graphqlRule, restRule } from '../../_helpers/github-rules.js'
 import { callOperation, startOperation, writesOf } from '../../_helpers/github-ops-case.js'
+
+// 変更の要求の間隔の待機を、待たずに終える
+const { delay } = vi.hoisted(() => ({ delay: vi.fn(async (): Promise<void> => {
+  await Promise.resolve()
+}) }))
+vi.mock('node:timers/promises', () => ({ setTimeout: delay }))
 
 useIsolatedEnvironment()
 

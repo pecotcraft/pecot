@@ -7,6 +7,7 @@ import { createIssueReference } from '../reference-parser.js'
 import { createRepositoryReference } from '../repository-resolver.js'
 import { splitCodePoints } from '../python-format.js'
 import {
+  baseRecordOf,
   FLAG_PECOT_BASE,
   FLAG_PECOT_RESTACK,
   formatBaseRecord,
@@ -20,6 +21,7 @@ import {
   sessionTitleNumber,
   workDirectoryName,
 } from '../state.js'
+import type { BaseReading, BaseRecord } from '../state.js'
 
 describe('フラグ名', () => {
   it('セッション名のフラグのファイル名は、session start が書く .pecot-session-title になる', async () => {
@@ -271,6 +273,31 @@ describe('.pecot-base の 1 行', () => {
     const reading = whenStepSync('.pecot-base の 1 行を読み取る', () => interpretBaseRecord(line))
     thenStepSync('内容をそのまま持つ malformed を返す', () => {
       expect(reading).toEqual({ kind: 'malformed', content })
+    })
+  })
+})
+
+describe('baseRecordOf', () => {
+  const SHA = '0123456789abcdef0123456789abcdef01234567'
+  const issue = createIssueReference(createRepositoryReference('acme', 'demo'), 3)
+  const stacked: BaseRecord = { branch: 'feat/3', sha: SHA, stackedOn: issue }
+  const integration: BaseRecord = { branch: 'integration/demo', sha: SHA, stackedOn: undefined }
+  const development: BaseRecord = { branch: 'main', sha: SHA, stackedOn: undefined }
+
+  it.for<{ readonly name: string, readonly reading: BaseReading, readonly developBranch: string | undefined, readonly expected: BaseRecord | undefined }>([
+    { name: 'スタック先の Issue がある記録', reading: { kind: 'stacked', record: stacked, stackedOn: issue }, developBranch: 'main', expected: stacked },
+    { name: 'スタック先の Issue があり、開発ブランチが未設定の記録', reading: { kind: 'stacked', record: stacked, stackedOn: issue }, developBranch: undefined, expected: stacked },
+    { name: '開発ブランチと異なるブランチの記録', reading: { kind: 'development', record: integration }, developBranch: 'main', expected: integration },
+    { name: '開発ブランチの記録', reading: { kind: 'development', record: development }, developBranch: 'main', expected: undefined },
+    { name: 'スタック先の Issue が無く、開発ブランチが未設定の記録', reading: { kind: 'development', record: integration }, developBranch: undefined, expected: undefined },
+    { name: '記録が無い状態', reading: { kind: 'development', record: undefined }, developBranch: 'main', expected: undefined },
+    { name: '形が誤っている記録', reading: { kind: 'malformed', content: 'main' }, developBranch: 'main', expected: undefined },
+  ])('$name から、開発ブランチ以外の base の記録を求める', async ({ name, reading, developBranch, expected }) => {
+    await explains(`\`.pecot-base\` の読み取りの結果から、開発ブランチ以外の base の記録を求める関数のテストです。${name}の場合に、${expected === undefined ? '記録を返さない' : `\`${expected.branch}\` の記録を返す`}ことを確認します。`)
+    const given = givenStepSync(`${name}がある`, () => reading)
+    const record = whenStepSync('base の記録を求める', () => baseRecordOf(given, developBranch))
+    thenStepSync(expected === undefined ? '記録を返さない' : '記録を返す', () => {
+      expect(record).toEqual(expected)
     })
   })
 })

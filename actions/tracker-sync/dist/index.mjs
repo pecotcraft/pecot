@@ -8362,8 +8362,6 @@ const DEFAULT_TIMEOUT_MILLISECONDS = 30_000;
 const MAX_RETRIES = 3;
 const PERMANENT_STATUSES = new Set([400, 401, 403, 404, 410, 422, 451]);
 const TRANSIENT_GRAPHQL_MESSAGE = 'Something went wrong while executing your query';
-// GitHub の公式の文書の推奨値（Rate limits and query limits for the GraphQL API）
-const MUTATION_INTERVAL_MILLISECONDS = 1000;
 const DEFAULT_RATE_LIMIT_WAIT_MILLISECONDS = 60_000;
 function retryDelayMilliseconds(retryCount) {
     return (retryCount + 1) ** 2 * 1000;
@@ -8433,9 +8431,8 @@ class GitHubClientBase {
     ghToken;
     bearer;
     retriesTransientFailures;
-    pausesBetweenMutations;
+    mutationInterval;
     stopsAtRateLimit;
-    lastMutationAt;
     host;
     token;
     timeoutMilliseconds;
@@ -8447,7 +8444,7 @@ class GitHubClientBase {
         this.host = options.host ?? 'github.com';
         this.bearer = options.bearer ?? false;
         this.retriesTransientFailures = options.retriesTransientFailures ?? false;
-        this.pausesBetweenMutations = options.pausesBetweenMutations ?? false;
+        this.mutationInterval = options.mutationInterval;
         this.stopsAtRateLimit = options.stopsAtRateLimit ?? false;
         this.ghTimeoutMilliseconds = options.ghTimeoutMilliseconds ?? DEFAULT_GH_TIMEOUT_MILLISECONDS;
         this.signal = options.signal;
@@ -8553,22 +8550,8 @@ or authenticate with the GitHub CLI:
         return response;
     }
     async sendAtInterval(method, url, headers, body, isMutation) {
-        if (!isMutation || !this.pausesBetweenMutations)
-            return await this.sendWithRetries(method, url, headers, body);
-        await this.waitForMutationInterval();
-        try {
-            return await this.sendWithRetries(method, url, headers, body);
-        }
-        finally {
-            this.lastMutationAt = performance.now();
-        }
-    }
-    async waitForMutationInterval() {
-        if (this.lastMutationAt === undefined)
-            return;
-        const remaining = Math.ceil(this.lastMutationAt + MUTATION_INTERVAL_MILLISECONDS - performance.now());
-        if (remaining > 0)
-            await setTimeout$1(remaining);
+        const sendRequest = async () => await this.sendWithRetries(method, url, headers, body);
+        return isMutation && this.mutationInterval !== undefined ? await this.mutationInterval.run(sendRequest) : await sendRequest();
     }
     async sendWithRetries(method, url, headers, body) {
         const retries = this.retriesTransientFailures ? MAX_RETRIES : 0;
@@ -18159,6 +18142,35 @@ function planTracker$1(entries, oldNumbers) {
     };
 }
 
+// 変更の要求の間隔。1 つのインスタンスを、複数のクライアントと gh の実行で共有できる。
+// GitHub の公式の文書の推奨値（Rate limits and query limits for the GraphQL API）
+const MUTATION_INTERVAL_MILLISECONDS = 1000;
+/**
+変更の要求の間隔を 1 秒以上にする。要求を 1 件ずつ送信する呼び出し側だけが使用する
+*/
+class MutationInterval {
+    lastCompletedAt;
+    async wait() {
+        if (this.lastCompletedAt === undefined)
+            return;
+        const remaining = Math.ceil(this.lastCompletedAt + MUTATION_INTERVAL_MILLISECONDS - performance.now());
+        if (remaining > 0)
+            await setTimeout$1(remaining);
+    }
+    /**
+    前の変更の要求の完了から 1 秒が経過するまで待ち、send を実行する。send が失敗しても、完了の時刻を記録する
+    */
+    async run(send) {
+        await this.wait();
+        try {
+            return await send();
+        }
+        finally {
+            this.lastCompletedAt = performance.now();
+        }
+    }
+}
+
 /**
 例外が持つ子プロセスの生の出力（log）。無いか空なら undefined
 */
@@ -20879,7 +20891,7 @@ tracker-sync の source dependabot の本体。Tracker の Dependabot PRs waitin
 async function runDependabotSync(input, io) {
     const out = createOutput(input.dry_run, io);
     const { config, owner, repository } = loadTarget(out, input.project);
-    const client = await makeClient(out, config);
+    const client = await makeClient(out, config, { mutationInterval: new MutationInterval() });
     let pullRequests;
     let issues;
     try {
@@ -23074,7 +23086,8 @@ SDL と、apiVersion の版の OpenAPI を取る。sources には取った URL�
 async function fetchIssueSurfaceSources(apiVersion) {
     const fetchedAt = new Date().toISOString();
     const rest = restDescriptionUrl(apiVersion);
-    const [sdl, openapi] = await Promise.all([fetchText(GRAPHQL_SCHEMA_URL), fetchJson(rest)]);
+    const sdl = await fetchText(GRAPHQL_SCHEMA_URL);
+    const openapi = await fetchJson(rest);
     return { sdl, openapi, sources: { graphql: GRAPHQL_SCHEMA_URL, rest, rest_api_version: apiVersion, fetched_at: fetchedAt } };
 }
 
@@ -23172,7 +23185,7 @@ async function runIssueSurfaceSync(input, io) {
     // 入力の schema が、source が issue-surface のときに surface_file を求める
     const snapshot = readSnapshot(out, input.surface_file ?? '');
     const target = loadTarget(out, input.project);
-    const client = await makeClient(out, target.config);
+    const client = await makeClient(out, target.config, { mutationInterval: new MutationInterval() });
     const current = await currentSurface(out);
     let issues;
     try {
@@ -23884,7 +23897,7 @@ tracker-sync の source security の本体。Tracker の open security alerts �
 async function runSecuritySync(input, io) {
     const out = createOutput(input.dry_run, io);
     const { config, owner, repository } = loadTarget(out, input.project);
-    const client = await makeClient(out, config);
+    const client = await makeClient(out, config, { mutationInterval: new MutationInterval() });
     const sources = { scan: createScanAlertSource(client), dependabot: createDependabotSource(client) };
     const { alerts, failed, disabled } = await fetchOpenAlerts(out, sources, config.host, owner, repository);
     let issues;
