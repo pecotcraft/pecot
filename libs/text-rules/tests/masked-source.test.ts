@@ -64,6 +64,18 @@ function inside(code: string): string {
   ].join('\n\n')
 }
 
+function commented(code: string): string {
+  const text = textOf(code)
+  const comment = `<!-- ${text} -->`
+  return [
+    `# 値 ${comment}`,
+    `値 ${comment} を入力`,
+    `> 値 ${comment}`,
+    `- 値 ${comment}\n\n  ${comment}\n\n  <!--\n  - ${text}\n  -->`,
+    '',
+  ].join('\n\n')
+}
+
 async function ruleIdsOf(text: string): Promise<ReadonlySet<string>> {
   const findings = await lintText(text, 'markdown')
   return new Set(findings.map(({ ruleId }) => ruleId))
@@ -90,7 +102,7 @@ function comparingRule(changed: Map<string, boolean>): TextlintRuleReporter {
   }
 }
 
-describe('コードと HTML のタグの中の違反', () => {
+describe('コード・HTML のタグ・HTML のコメントの中の違反', () => {
   it('文の長さの規則を除くすべての規則に、違反になる文字列の例がある', async () => {
     await explains('このファイルの表のテストです。文の長さの規則 `sentence-length` を除き、検査に使用するすべての規則の例が表にあることを確認します。')
     const listed = givenStepSync('規則の ID と違反になる文字列の表がある', () => VIOLATIONS.map(([ruleId]) => ruleId))
@@ -106,6 +118,45 @@ describe('コードと HTML のタグの中の違反', () => {
     const found = await whenStep('2 つの文書を検査する', async () => ({ outer: await ruleIdsOf(texts.outer), inner: await ruleIdsOf(texts.inner) }))
     thenStepSync('コードの外に記載した文書だけに、規則の違反がある', () => {
       expect({ outer: found.outer.has(ruleId), inner: found.inner.has(ruleId) }).toEqual({ outer: true, inner: false })
+    })
+  })
+
+  it.each(VIOLATIONS)('%s の違反になる文字列を、段落・見出し・引用・箇条書きの項目の HTML のコメントに記載しても、報告しない', async (ruleId, code) => {
+    await explains(`規則 \`${ruleId}\` の検査のテストです。違反になる文字列が HTML のコメントだけにある文書で、違反が報告されないことを確認します。`)
+    const text = givenStepSync('違反になる文字列を HTML のコメントだけに記載した文書がある', () => commented(code))
+    const found = await whenStep('文書を検査する', () => ruleIdsOf(text))
+    thenStepSync('規則の違反が報告されない', () => {
+      expect(found.has(ruleId)).toBe(false)
+    })
+  })
+
+  it('箇条書きの項目に閉じていない HTML のコメントがあると、項目の終わりまでを検査しない', async () => {
+    await explains('閉じていない HTML のコメントのテストです。箇条書きの項目に `-->` の無いコメントがある場合に、コメントの始まりから項目の終わりまでの違反が報告されないことを確認します。')
+    const text = givenStepSync('閉じていないコメントの中に、3 つの規則の違反がある', () => '- 値\n\n  <!-- **重要**: 値（\n  - ✅ 完了\n')
+    const findings = await whenStep('文書を検査する', () => lintText(text, 'markdown'))
+    thenStepSync('違反が報告されない', () => {
+      expect(placesOf(findings)).toEqual([])
+    })
+  })
+
+  it('箇条書きの項目に textlint-disable と textlint-enable のコメントがあると、2 つのコメントの間だけ、指定した規則の違反を報告しない', async () => {
+    await explains('検査を無効にするコメントのテストです。箇条書きの項目のコメントで規則を無効にしたとき、2 つのコメントの間を除く違反だけが報告されることを確認します。')
+    const text = givenStepSync('無効にした範囲の中と外に、同じ違反がある', () => [
+      '- <!-- textlint-disable no-ai-list-formatting -->✅ 完了<!-- textlint-enable no-ai-list-formatting -->',
+      '- ✅ 完了\n',
+    ].join('\n'))
+    const findings = await whenStep('文書を検査する', () => lintText(text, 'markdown'))
+    thenStepSync('範囲の外の違反だけが報告される', () => {
+      expect(placesOf(findings)).toEqual(['2:3 no-ai-list-formatting'])
+    })
+  })
+
+  it('HTML のコメントの直後に違反があると、文書の中の位置を返す', async () => {
+    await explains('HTML のコメントを含む項目の検査のテストです。コメントの直後に違反がある場合に、報告の位置が文書の中の位置と一致することを確認します。')
+    const text = givenStepSync('箇条書きの項目で、コメントの直後に違反がある', () => '- <!-- 補足 --> ✅ 完了\n')
+    const findings = await whenStep('文書を検査する', () => lintText(text, 'markdown'))
+    thenStepSync('コメントの後の位置を返す', () => {
+      expect(placesOf(findings)).toEqual(['1:15 no-ai-list-formatting'])
     })
   })
 
