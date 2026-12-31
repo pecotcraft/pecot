@@ -2,7 +2,7 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのは Scenario の一時ディレクトリの下だけ */
 // 4 つのワークフローを、runner のテストダブルで最後まで実行して確認する step
 import { generateKeyPairSync } from 'node:crypto'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 
@@ -14,11 +14,16 @@ import { createGheRelay, requireRequestsTo } from '../../../../workflow-core/tes
 import type { GheRelay } from '../../../../workflow-core/tests/_helpers/fake-github/ghe-relay.js'
 import { startFakeGithub } from '../../../../workflow-core/tests/_helpers/fake-github/server.js'
 import type { FakeGithub, RecordedRequest, ResponseRule } from '../../../../workflow-core/tests/_helpers/fake-github/server.js'
+import { attachmentCalls, attachmentCompletedAt, attachmentRejectedAt, createAttachmentScenario } from '../../support/attachments.js'
+import type { AttachmentScenario } from '../../support/attachments.js'
+import { remainingRequests } from '../../../tests/_helpers/github-rules.js'
+import type { RemainingRequests } from '../../../tests/_helpers/github-rules.js'
 import { boardRules, configFiles, factsOf, findBoardScenario, recordBoardRun } from '../../support/board.js'
 import type { BoardScenario } from '../../support/board.js'
 import { createImageBranch, createMarkdownBranch, createStackPulls, createUnlinkedIssue, createWaitingIssue, postFindings, requireBranchCreated, requireBranchLinked, requireCurrentSettings, requireEyes, requireOnlyJob, requireSettingsUnchanged, requireSynced, requireWaitingColumn, requireWaitingFields } from '../../../../scenario-runs/src/cucumber-github/workflows.js'
 import { COMMENT_ID, dispatchEvent, MAINTAINER, pullRequestFactsOf, READER } from '../../support/events.js'
 import type { Event, EventFactory } from '../../support/events.js'
+import { hasErrorReply } from '../../support/github-errors.js'
 import { findMergingPullRequest, mergePullRequest } from '../../support/pull-request.js'
 import { setServer } from '../../support/received-requests.js'
 import { addEarlierFindings, EARLIER_REVIEW_FILTER, earlierReviews, findReviewScenario, postReview, reviewRules, reviewScenarioOf } from '../../support/review.js'
@@ -153,6 +158,16 @@ interface RunState {
   hasWaitingIssue: boolean
   claudeCode: ClaudeCodeEnvironment
   readonly responses: ResponseRule[]
+  /**
+  GitHub がエラーを返す要求。responses より優先する
+  */
+  readonly rejections: ResponseRule[]
+  readonly remaining: RemainingRequests
+  readonly attachments: AttachmentScenario
+  /**
+  job の実行の回数。再実行では 2 になる
+  */
+  attempt: number
   headCommitAt: string
   serverUrl: string
   runnerVariables: Record<string, string>
@@ -184,6 +199,10 @@ export function stateOf(world: World): RunState {
     hasWaitingIssue: false,
     claudeCode: { isAppInstalled: true, isReady: true },
     responses: [],
+    rejections: [],
+    remaining: { core: 5000, graphql: 5000 },
+    attachments: createAttachmentScenario(),
+    attempt: 1,
     headCommitAt: COMMIT_BEFORE_COMMENT,
     serverUrl: 'https://github.com',
     runnerVariables: {},
@@ -298,11 +317,17 @@ Given('そのリポに、2 件の Markdown のファイルを含む一時ブラ�
   stateOf(this).responses.push(...markdownBranch(['notes.md', 'plan.md']))
 })
 
-// 添付に使用する fine-grained PAT も登録する
-Given('そのリポに、画像を含む一時ブランチがある', function (this: World) {
-  const state = stateOf(this)
+/**
+names の画像を含む一時ブランチを用意し、添付に使用する fine-grained PAT を登録する
+*/
+export function prepareImageBranch(world: World, names: readonly string[]): void {
+  const state = stateOf(world)
   state.secrets = { ...state.secrets, PECOT_ATTACH_TOKEN: ATTACH_TOKEN }
-  state.responses.push(...imageBranch())
+  state.responses.push(...imageBranch(names))
+}
+
+Given('そのリポに、画像を含む一時ブランチがある', function (this: World) {
+  prepareImageBranch(this, ['shot.png'])
 })
 
 Given('Organization のリポに、GitHub の操作のワークフローがある', async function (this: World) {
@@ -435,18 +460,13 @@ function actionsWith(claudeCode: ClaudeCodeEnvironment, files: ReadonlyMap<strin
   ])
 }
 
-// gh のテストダブルが、画像の添付の完了のときに作成するファイル
-function attachmentFile(state: RunState): string {
-  return path.join(state.root, 'attached')
-}
-
 /**
 画像の添付が完了した時刻（performance.now のミリ秒）
 */
 export function attachedAt(world: World): number {
-  const file = attachmentFile(stateOf(world))
-  if (!existsSync(file)) throw new Error('画像の添付が完了していません')
-  return statSync(file).mtimeMs - performance.timeOrigin
+  const at = attachmentCompletedAt(stateOf(world).root)
+  if (at === undefined) throw new Error('画像の添付が完了していません')
+  return at - performance.timeOrigin
 }
 
 function installExecutables(world: World, state: RunState, review: ReviewScenario | undefined): void {
@@ -460,8 +480,7 @@ function installExecutables(world: World, state: RunState, review: ReviewScenari
     { start: `api ${repository}/commits/${HEAD_SHA} --jq .commit.committer.date`, stdout: state.headCommitAt },
     { start: `api --paginate ${repository}/issues/${String(PULL_REQUEST)}/comments --jq ${EARLIER_REVIEW_FILTER}`, stdout: earlierReviews(review) },
     { start: `api -X POST ${repository}/issues/comments/${String(COMMENT_ID)}/reactions -f content=eyes --silent`, stdout: '' },
-    { start: `pr view ${String(PULL_REQUEST)} --json body --jq .body`, stdout: '![shot](./shot.png)' },
-    { start: `pr edit ${String(PULL_REQUEST)} --attach ./shot.png`, stdout: '', completionFile: attachmentFile(state) },
+    ...attachmentCalls(state.root, state.attachments),
   ])
   installExecutable(state.bin, 'jq', [
     { start: '-r .head.repo.full_name // ""', stdout: head },
@@ -492,8 +511,15 @@ function githubEnvironment(state: RunState, github: FakeGithub): Readonly<Record
   return { ...state.runnerVariables, NODE_OPTIONS: state.relay.nodeOptions }
 }
 
+// 途中で停止する実行は、停止の後の要求を送信しない。送信された要求を、想定外の要求として扱わないように、応答は用意する
+function responsesOf(world: World, state: RunState, responses: readonly ResponseRule[]): readonly ResponseRule[] {
+  const isStopping = hasErrorReply(world) || Math.min(state.remaining.core, state.remaining.graphql, state.attachments.remaining) === 0
+  const prepared = isStopping ? responses.map(rule => ({ ...rule, isOptional: true })) : responses
+  return [...state.rejections, ...prepared, remainingRequests(state.remaining)]
+}
+
 async function execute(world: World, state: RunState, workflow: WorkflowFile, event: Event, responses: readonly ResponseRule[], actions: ReadonlyMap<string, ActionDouble>): Promise<FakeGithub> {
-  const github = await startFakeGithub(responses, { responseDelayMilliseconds: RESPONSE_DELAY_MILLISECONDS })
+  const github = await startFakeGithub(responsesOf(world, state, responses), { responseDelayMilliseconds: RESPONSE_DELAY_MILLISECONDS })
   state.github = github
   setServer(world, github)
   state.run = await runWorkflow({
@@ -509,9 +535,19 @@ async function execute(world: World, state: RunState, workflow: WorkflowFile, ev
     serverUrl: state.serverUrl,
     githubEnvironment: githubEnvironment(state, github),
     root: state.root,
+    attempt: state.attempt,
   })
+  const { rejected } = state.attachments
+  if (rejected !== undefined) rejected.reply.sentAt = attachmentRejectedAt(state.root)
   setStepLog(world, state.run?.jobs.flatMap(job => job.steps).map(step => step.log).join('\n') ?? '')
   return github
+}
+
+/**
+name の step が失敗したことを確認する
+*/
+export function requireStepFailure(world: World, name: string): void {
+  expectEqual(`${name} の step の結果`, stepOf(world, name).outcome, 'failure')
 }
 
 /**
@@ -702,7 +738,7 @@ Then(/^(?:ボードの同期|board-sync の step )は(成功|失敗)する$/, { 
 
 Then('session-finish の step は失敗する', function (this: World) {
   if (testMethodOf(this) === 'action') requireFailed(this, 'session-finish')
-  else expectEqual('session-finish の step の結果', stepOf(this, FINISH_STEP).outcome, 'failure')
+  else requireStepFailure(this, FINISH_STEP)
 })
 
 Then('finish と sync の job は実行されない', function (this: World) {

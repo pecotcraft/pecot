@@ -86,10 +86,6 @@ When(/^そのワークフローが、([\w-]+) を実行する$/, async function 
   setStepLog(this, result.log)
 })
 
-Then('github-ops の step は失敗する', function (this: World) {
-  requireFailed(this, 'github-ops')
-})
-
 /**
 action を直接起動した結果が、失敗であることを確認する
 */

@@ -4,12 +4,15 @@ import { z } from 'zod'
 
 import { GRAPHQL_SCHEMA_URL, restDescriptionUrl } from '../../../src/infra/issue-surface.js'
 import { DEFAULT_API_VERSION } from '@pecot/workflow-core/infra/github/client.js'
+import { readFakeCalls } from '../../../../workflow-core/tests/_helpers/fake-executables.js'
 import { overlappedPositions } from '../../../../workflow-core/tests/_helpers/fake-github/request-order.js'
 import { ATTACH_BRANCH, FIELDS, REPOSITORY, TOKEN_ISSUE_PATH, TOKEN_REVOKE_PATH } from '../../support/repository-responses.js'
 import { receivedRequests } from '../../support/received-requests.js'
 import type { ReceivedRequest } from '../../support/received-requests.js'
 import { TRACKER } from '../../support/tracker.js'
-import { attachedAt } from './workflow-runs.js'
+import { attachmentRejectedAt } from '../../support/attachments.js'
+import { rejectedLabelOf } from '../../support/rejections.js'
+import { attachedAt, stateOf } from './workflow-runs.js'
 
 const INTERVAL_MILLISECONDS = 1000
 const FIELD_WRITE = z.object({ itemId: z.string(), optionId: z.string() })
@@ -124,6 +127,7 @@ const TARGETS: readonly (readonly [RegExp, (number: string) => string])[] = [
   [/^#(\d+) のカードの変更の$/u, number => `UpdateProjectItemField PVTI_${number} `],
   [/^#(\d+) の前提の読み取りの$/u, number => `GetIssuePrerequisites #${number}`],
   [/^カードの削除の$/u, () => 'DeleteProjectItem'],
+  [/^レート制限の残りの取得の$/u, () => 'GET /rate_limit'],
   [/^#(\d+) を閉じる$/u, number => `PATCH /repos/${REPOSITORY}/issues/${number}`],
 ]
 
@@ -132,13 +136,27 @@ function labelStartOf(target: string): string {
     const matched = pattern.exec(target)
     if (matched !== null) return labelStart(matched.at(1) ?? '')
   }
-  throw new Error(`要求の名前が決まっていない対象です: ${target}要求`)
+  return rejectedLabelOf(target.replace(/の$/u, ''))
+}
+
+// 画像の添付の要求は gh が送信し、GitHub サーバのテストダブルは受信しない。gh がエラーを受信した時刻と、gh の最後の呼び出しで確認する
+function requireNothingAfterRejection(world: World, received: readonly ReceivedRequest[]): void {
+  const { root, bin } = stateOf(world)
+  const rejectedAt = attachmentRejectedAt(root)
+  if (rejectedAt === undefined) throw new Error('gh が、画像の添付のエラーを受信していません')
+  const later = received.filter(({ timing }) => timing.receivedAt + performance.timeOrigin > rejectedAt).map(each => labelOf(each))
+  const last = readFakeCalls(bin, 'gh').at(-1)?.slice(0, 2).join(' ')
+  if (last !== 'pr edit' || later.length > 0) throw new Error(`画像の添付の要求の後に、ほかの要求を送信しました: ${[...later, `gh ${last ?? ''}`].join(' / ')}`)
 }
 
 // ワークフローのほかの job の要求は、トークンで区別する
 Then(/^GitHub が、(.+)要求の後に、ほかの要求を受信しない$/u, function (this: World, target: string) {
-  const start = labelStartOf(target)
   const received = receivedRequests(this)
+  if (target === '画像の添付の') {
+    requireNothingAfterRejection(this, received)
+    return
+  }
+  const start = labelStartOf(target)
   const index = received.findIndex(each => labelOf(each).startsWith(start))
   const found = received.at(index)
   if (index === -1 || found === undefined) throw new Error(`GitHub が、${target}要求を受信していません: ${received.map(each => labelOf(each)).join(' / ')}`)

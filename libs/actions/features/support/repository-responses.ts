@@ -199,8 +199,19 @@ export function boardForNewFields(names: readonly string[], options: readonly st
   ]
 }
 
-export function imageBranch(): readonly ResponseRule[] {
-  return [...opsBranches([[ATTACH_BRANCH, HEAD_SHA]], []), treeOf(HEAD_SHA, [file('shot.png', 'b1')]), blob('b1', 'PNG'), deleted(ATTACH_BRANCH)]
+/**
+names の画像を含む一時ブランチへの、pr-attach の応答
+*/
+export function imageBranch(names: readonly string[] = ['shot.png']): readonly ResponseRule[] {
+  const files = names.map((name, index) => file(name, `b${String(index + 1)}`))
+  return [...opsBranches([[ATTACH_BRANCH, HEAD_SHA]], []), treeOf(HEAD_SHA, files), ...files.map((_file, index) => blob(`b${String(index + 1)}`, 'PNG')), deleted(ATTACH_BRANCH)]
+}
+
+/**
+一時ブランチが無いリポへの、pr-attach の応答
+*/
+export function withoutImageBranch(): readonly ResponseRule[] {
+  return [...opsBranches([], []), restRule('DELETE', `${OPS_REPO}/git/refs/heads/${ATTACH_BRANCH}`, 422, { message: 'Reference does not exist' })]
 }
 
 /**
