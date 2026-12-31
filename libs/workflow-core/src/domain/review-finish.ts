@@ -94,10 +94,15 @@ function write(result: StoppedResult, next: NextStep, shouldCheckActor = false):
   return { action: 'write', result, next, shouldCheckActor }
 }
 
+// ターンの上限を超えると、claude-code-action は成功の結果を書いた後に、conclusion を出力せずに step を失敗にする
+function hasExceededMaxTurns(input: Readonly<FinishInput>, last: Readonly<ExecutionResult> | undefined): boolean {
+  return input.reviewOutcome === 'failure' && input.reviewConclusion !== 'success' && last?.subtype === 'success' && !last.isError
+}
+
 function decideFailure(input: Readonly<FinishInput>): FinishDecision {
   const last = input.execution.kind === 'read' ? input.execution.last : undefined
   if (last?.isError === true && last.terminalReason === 'api_error') return write('failed', isAuthenticationFailure(last) ? 'auth' : 'retry')
-  if (last?.subtype === 'error_max_turns') return write('limit', 'limit')
+  if (last?.subtype === 'error_max_turns' || hasExceededMaxTurns(input, last)) return write('limit', 'limit')
   // action は、Claude の App のトークンを受け取れずに止めたときも、空の github_token を出力する
   if (input.reviewOutcome === 'failure' && !input.hasToken) return write('setup-missing', 'app-token')
   // Claude Code が動かずに step が落ちた run には、action が書いた人の権限で止めた場合が入る
@@ -119,6 +124,11 @@ export function decideReviewFinish(input: Readonly<FinishInput>): FinishDecision
 }
 
 export type StopLocation = 'before-findings' | 'after-inline' | 'unknown'
+
+/**
+停止のコメントの、指摘の投稿の状況を決める場所。after-findings は、今回の指摘の一覧を投稿した後
+*/
+export type StoppedLocation = StopLocation | 'after-findings'
 
 export interface ReviewCommentReading {
   readonly body: string
@@ -213,29 +223,24 @@ export function willReviewOnPush(comments: readonly Readonly<IssueCommentReading
 }
 
 // テンプレートのプレースホルダ。libs/actions/src/templates/review-stopped.md の本文と同じ文字列
-export const REVIEW_STOPPED_PLACEHOLDERS: Readonly<Record<'summary' | 'result' | 'location' | 'next', string>> = {
-  summary: '<止まった理由を1行で>',
-  result: '<結果>',
-  location: '<止まった場所>',
-  next: '<次にすること>',
+export const REVIEW_STOPPED_PLACEHOLDERS: Readonly<Record<'cause' | 'findings' | 'remedy', string>> = {
+  cause: '<原因>',
+  findings: '<指摘の一覧>',
+  remedy: '<対処方法>',
 }
 
-const SUMMARIES: Readonly<Record<StoppedResult, string>> = {
-  'failed': '自動レビューが途中で失敗して止まった',
-  'limit': '自動レビューがターンか時間の上限で止まった',
-  'setup-missing': '自動レビューに要る設定が足りずに止まった',
+const CAUSES: Readonly<Record<NextStep, string>> = {
+  'retry': '実行中にエラーが発生しました。',
+  'auth': 'モデルの認証に失敗しました。',
+  'app-token': 'Claude の GitHub App のトークンを取得できませんでした。',
+  'limit': 'ターン数または実行時間の上限に達しました。',
 }
 
-const RESULT_LINES: Readonly<Record<StoppedResult, string>> = {
-  'failed': '`failed`（途中で失敗した）',
-  'limit': '`limit`（ターンか時間の上限で止まった）',
-  'setup-missing': '`setup-missing`（要る権限か設定が足りない）',
-}
-
-const LOCATION_LINES: Readonly<Record<StopLocation, string>> = {
-  'before-findings': '指摘を投稿する前',
-  'after-inline': 'インラインコメントを投稿した後（指摘の一覧はまだ無い）',
-  'unknown': '分からない',
+const FINDINGS_STATES: Readonly<Record<StoppedLocation, string>> = {
+  'before-findings': '未投稿',
+  'after-inline': '未投稿（インラインコメントは投稿済み）',
+  'after-findings': '投稿済み',
+  'unknown': '不明',
 }
 
 // 利用者の値をコードの書き方の中に入れる。改行とバッククォートで書き方が崩れないよう、空白と引用符に替える
@@ -243,20 +248,19 @@ function code(text: string): string {
   return `\`${text.replaceAll(/\s+/gu, ' ').replaceAll('`', '\'')}\``
 }
 
-function nextLine(next: NextStep, triggerPhrase: string): string {
-  const retry = `PR に ${code(triggerPhrase)} とコメントして起動し直す`
+function remedyText(next: NextStep, triggerPhrase: string): string {
+  const review = `その後、PR に ${code(triggerPhrase)} とコメントしてください。`
   switch (next) {
-    case 'retry': { return `実行の記録で原因を確かめてから、${retry}` }
-    case 'auth': { return `モデルの認証に失敗した。${code('claude setup-token')} でトークンを作り直し、secret ${code('CLAUDE_CODE_OAUTH_TOKEN')} に登録し直す。その後、${retry}` }
-    case 'app-token': { return `リポに Claude の GitHub App を入れてから、${retry}` }
-    case 'limit': { return `変数 ${code('PECOT_REVIEW_MAX_TURNS')}・${code('PECOT_REVIEW_TIMEOUT_MINUTES')} で上限を上げる。その後、PR に ${code(triggerPhrase)} とコメントして起動し直す` }
+    case 'retry': { return `GitHub Actions の実行ログでエラーの内容を確認してください。${review}` }
+    case 'auth': { return `${code('claude setup-token')} でトークンを作成し、secret ${code('CLAUDE_CODE_OAUTH_TOKEN')} に登録してください。${review}` }
+    case 'app-token': { return `リポジトリに Claude の GitHub App をインストールしてください。${review}` }
+    case 'limit': { return `変数 ${code('PECOT_REVIEW_MAX_TURNS')}（ターン数）または ${code('PECOT_REVIEW_TIMEOUT_MINUTES')}（分）の値を大きくしてください。${review}` }
   }
 }
 
 export interface ReviewStoppedValues {
-  readonly result: StoppedResult
   readonly next: NextStep
-  readonly location: StopLocation
+  readonly location: StoppedLocation
   readonly triggerPhrase: string
   readonly run?: RunIdentity
 }
@@ -267,24 +271,17 @@ run があれば、末尾に目印の行を足す
 */
 export function renderReviewStopped(templateBody: string, values: Readonly<ReviewStoppedValues>): string {
   const filled = templateBody
-    .replace(REVIEW_STOPPED_PLACEHOLDERS.summary, () => SUMMARIES[values.result])
-    .replace(REVIEW_STOPPED_PLACEHOLDERS.result, () => RESULT_LINES[values.result])
-    .replace(REVIEW_STOPPED_PLACEHOLDERS.location, () => LOCATION_LINES[values.location])
-    .replace(REVIEW_STOPPED_PLACEHOLDERS.next, () => nextLine(values.next, values.triggerPhrase))
+    .replace(REVIEW_STOPPED_PLACEHOLDERS.cause, () => CAUSES[values.next])
+    .replace(REVIEW_STOPPED_PLACEHOLDERS.findings, () => FINDINGS_STATES[values.location])
+    .replace(REVIEW_STOPPED_PLACEHOLDERS.remedy, () => remedyText(values.next, values.triggerPhrase))
     .trim()
   return values.run === undefined ? `${filled}\n` : `${filled}\n\n${stoppedMarker(values.run)}\n`
 }
 
 // テンプレートのプレースホルダ。libs/actions/src/templates/review-not-posted.md の本文と同じ文字列
-export const REVIEW_NOT_POSTED_PLACEHOLDERS: Readonly<Record<'findings' | 'next', string>> = {
-  findings: '<指摘の投稿先>',
-  next: '<次にすること>',
-}
-
-const FINDINGS_LINES: Readonly<Record<StopLocation, string>> = {
-  'before-findings': '指摘は投稿されていない',
-  'after-inline': '行へのコメントだけに投稿されている',
-  'unknown': '分からない',
+export const REVIEW_NOT_POSTED_PLACEHOLDERS: Readonly<Record<'findings' | 'remedy', string>> = {
+  findings: '<指摘の一覧>',
+  remedy: '<対処方法>',
 }
 
 export interface ReviewNotPostedValues {
@@ -300,8 +297,8 @@ renderReviewStopped と同じ方法で、指摘の一覧が無いことを知ら
 export function renderReviewNotPosted(templateBody: string, values: Readonly<ReviewNotPostedValues>): string {
   const push = values.isReviewedOnPush ? 'PR のブランチに commit を push するか、' : ''
   const filled = templateBody
-    .replace(REVIEW_NOT_POSTED_PLACEHOLDERS.findings, () => FINDINGS_LINES[values.location])
-    .replace(REVIEW_NOT_POSTED_PLACEHOLDERS.next, () => `${push}PR に ${code(values.triggerPhrase)} とコメントして、もう一度レビューする`)
+    .replace(REVIEW_NOT_POSTED_PLACEHOLDERS.findings, () => values.location === 'unknown' ? '未投稿（インラインコメントは不明）' : FINDINGS_STATES[values.location])
+    .replace(REVIEW_NOT_POSTED_PLACEHOLDERS.remedy, () => `${push}PR に ${code(values.triggerPhrase)} とコメントしてください。`)
     .trim()
   return values.run === undefined ? `${filled}\n` : `${filled}\n\n${notPostedMarker(values.run)}\n`
 }

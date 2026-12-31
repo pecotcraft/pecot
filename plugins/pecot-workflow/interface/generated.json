@@ -2696,7 +2696,7 @@
     {
       "id": "PW-SESSION-SHOW",
       "name": "session_show",
-      "description": "Show the branch, repository, work Issue, stack record, the base branch to compare against and the worktree of the session. Calls no GitHub API; when .pecot-base records a branch other than the develop branch, connects to the git remote to read the head of that branch. Read the Issue and the PRs stacked above with the official GitHub MCP",
+      "description": "Show the branch, repository, work Issue, prerequisite Issue and the base branch to compare the work against. Calls no GitHub API; when .pecot-base records a branch other than the develop branch, connects to the git remote to read the head of that branch. Read the Issue and the PRs stacked above with the official GitHub MCP",
       "surfaces": {
         "mcp": {
           "tool": "session_show"
@@ -2707,18 +2707,12 @@
       "input": {
         "type": "object",
         "properties": {
-          "directory": {
-            "type": "string",
-            "description": "Target Git repository (absolute or relative path)"
-          },
           "project": {
             "type": "string",
             "description": "Name of the project config under .pecot/config/projects (without .json). Without it, the config that includes the target repository; when several do, the active one among them"
           }
         },
-        "required": [
-          "directory"
-        ],
+        "required": [],
         "additionalProperties": false
       },
       "mcp": {
@@ -2727,7 +2721,7 @@
           "type": "object",
           "properties": {
             "branch": {
-              "description": "Current branch (omitted when it cannot be read)",
+              "description": "Current branch; during a rebase, the branch being rebased (omitted when it cannot be read)",
               "type": "string"
             },
             "repository": {
@@ -2749,55 +2743,27 @@
               "additionalProperties": false
             },
             "stack": {
-              "description": "Base the work was stacked on, from .pecot-base (omitted when not stacked)",
+              "description": "Prerequisite Issue the work is stacked on, from .pecot-base (omitted when not stacked, or when .pecot-base is not a record of the current branch)",
               "type": "object",
               "properties": {
                 "branch": {
                   "type": "string",
-                  "description": "Base branch the work branch is stacked on"
+                  "description": "Branch of the prerequisite Issue that the work branch is stacked on"
                 },
                 "stackedOn": {
                   "type": "string",
-                  "description": "Issue stacked on (owner/repo/N)"
-                },
-                "sha": {
-                  "type": "string",
-                  "description": "Commit of the base branch the work started from"
+                  "description": "Prerequisite Issue (owner/repo/N)"
                 }
               },
               "required": [
                 "branch",
-                "stackedOn",
-                "sha"
+                "stackedOn"
               ],
               "additionalProperties": false
             },
             "baseBranch": {
-              "description": "Remote branch to compare the work against (remote/branch): the branch recorded in .pecot-base (the stack branch or the branch the work started from) while it is on the remote, else the develop branch (omitted when it cannot be decided)",
+              "description": "Remote branch to compare the work against (remote/branch): the branch the work started from, recorded in .pecot-base, else the develop branch. Omitted when it cannot be decided; warnings then gives the reason and what to do",
               "type": "string"
-            },
-            "worktree": {
-              "type": "object",
-              "properties": {
-                "list": {
-                  "type": "string",
-                  "description": "Output of git worktree list"
-                },
-                "directoryName": {
-                  "type": "string",
-                  "description": "Name of the current directory"
-                },
-                "isWorktree": {
-                  "description": "Whether the directory is a linked worktree (omitted when it could not be determined)",
-                  "type": "boolean"
-                }
-              },
-              "required": [
-                "list",
-                "directoryName"
-              ],
-              "additionalProperties": false,
-              "description": "Worktree information"
             },
             "kind": {
               "type": "string",
@@ -2819,20 +2785,7 @@
               "description": "Warning messages; continuation lines of a message are indented by two spaces (omitted when there is none)"
             }
           },
-          "additionalProperties": false,
-          "anyOf": [
-            {
-              "required": [
-                "worktree"
-              ]
-            },
-            {
-              "required": [
-                "kind",
-                "detail"
-              ]
-            }
-          ]
+          "additionalProperties": false
         },
         "annotations": {
           "readOnlyHint": true
@@ -2958,7 +2911,7 @@
     {
       "id": "PW-WORKFLOW-DOCTOR",
       "name": "workflow_doctor",
-      "description": "Check that the repository has the workflow file and the settings it needs, and say how to fix what is missing: the secrets and variables, the permissions of the installation of the GitHub App, and secrets and variables left under previous names. They come from the workflow-doctor operation of github-ops in reads.settings; without it they are skipped",
+      "description": "Check that the default branch has the workflow file and the repository has the settings the workflow needs, and say how to fix what is missing: the secrets and variables, the permissions of the installation of the GitHub App, and secrets and variables left under previous names. Use it after installing a workflow, or when a workflow does not run. The state comes from the workflow-doctor operation of github-ops in reads.settings; without it the items are skipped and the setup is not ready",
       "surfaces": {
         "mcp": {
           "tool": "workflow_doctor"
@@ -2981,7 +2934,7 @@
             "type": "object",
             "properties": {
               "settings": {
-                "description": "Result of the workflow-doctor operation of github-ops: the JSON of its PECOT_RESULT line, or its result. Omit it, or pass a failed one, when github-ops cannot run yet; the secrets, the variables and the permissions of the GitHub App are then skipped"
+                "description": "Result of the workflow-doctor operation of github-ops: the JSON of its PECOT_RESULT line, or its result. Start it with the default branch as ref, because it reads the workflow files of that ref. Omit it, or pass a failed one, when github-ops cannot run yet; the items are then skipped, and detail says how to read them"
               }
             },
             "description": "Results of the reads the check needs"
@@ -3008,7 +2961,7 @@
                 "properties": {
                   "name": {
                     "type": "string",
-                    "description": "What was checked: the workflow file, the template version, a secret or variable, or the permissions of the installation of the GitHub App (only for a template that uses the App)"
+                    "description": "What was checked: the workflow file on the default branch, its template version, a secret or variable, or the permissions of the installation of the GitHub App (only for a template that uses the App)"
                   },
                   "state": {
                     "type": "string",
@@ -3018,7 +2971,7 @@
                       "outdated",
                       "skipped"
                     ],
-                    "description": "ok, missing, outdated, or skipped (not readable; not counted as missing)"
+                    "description": "ok, missing, outdated, or skipped (could not be checked; detail says how to check it)"
                   }
                 },
                 "required": [
@@ -3031,7 +2984,7 @@
             },
             "ready": {
               "type": "boolean",
-              "description": "Whether nothing is missing or outdated"
+              "description": "Whether every item is ok; false while an item is skipped"
             },
             "kind": {
               "type": "string",

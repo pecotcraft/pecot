@@ -165,7 +165,7 @@ Feature: pecot-review
 
     @system
     Scenario: 指摘の一覧が無いことを知らせるコメントだけがある PR に commit を push すると、PR をもう一度レビューする
-      Given PR に、「自動レビューが指摘の一覧を投稿せずに終了した」という bot のコメントだけがある
+      Given PR に、「自動レビューが指摘の一覧を投稿せずに終了しました」という bot のコメントだけがある
       When 開発者が、PR のブランチに commit を push する
       Then PR のレビューが、もう一度実行される
 
