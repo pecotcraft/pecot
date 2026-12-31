@@ -1,6 +1,6 @@
 import { Given } from '@cucumber/cucumber'
 
-import { DOUBLED, DOUBLED_PHRASE } from './sentences.js'
+import { DEARU, DOUBLED, DOUBLED_PHRASE } from './sentences.js'
 import { literal } from './world.js'
 import type { TextRulesWorld } from './world.js'
 
@@ -38,6 +38,30 @@ Given(/^スライドの(?:項目の文字列|本文)が `(.+)` になってい�
 
 Given(literal('助詞「も」を 2 回含む文が、バッククォートの中、コードブロックの中、HTML のタグの属性だけに記載されている'), function (this: TextRulesWorld) {
   this.content = `\`${DOUBLED_PHRASE}\`を確認します。\n\n\`\`\`text\n${DOUBLED}\n\`\`\`\n\n<span title="${DOUBLED_PHRASE}">値</span>を確認します。\n`
+})
+
+Given('文書に、文末が「である」の箇条書きの項目がある', function (this: TextRulesWorld) {
+  this.content = `- 値は文字列${DEARU}。\n`
+})
+
+Given(/^次の項目のインラインコードに、(`.+`) がある$/, function (this: TextRulesWorld, code: string) {
+  this.content += `- 入力例は ${code} ${DEARU}。\n`
+})
+
+Given(/^箇条書きの項目の中のコードブロックに、`(.+)` がある$/, function (this: TextRulesWorld, text: string) {
+  this.content = `- 値を入力する\n\n  \`\`\`text\n  ${text}\n  \`\`\`\n`
+})
+
+Given(/^文書に、(`.+`) のインラインコードを含む文がある$/, function (this: TextRulesWorld, code: string) {
+  this.content = `値に ${code} を入力します。\n`
+})
+
+Given(/^同じ文のインラインコードの外に、`(.+)` が 1 回だけある$/, function (this: TextRulesWorld, text: string) {
+  this.content = `手順を${text}、${this.content}`
+})
+
+Given(/^箇条書きの項目の HTML のタグの属性に、`(.+)` がある$/, function (this: TextRulesWorld, text: string) {
+  this.content = `- <span title="${text}">値</span> を入力する\n`
 })
 
 Given(literal('文の長さが、120 字の URL を含めると 100 字を超え、除くと 100 字以内になる'), function (this: TextRulesWorld) {

@@ -19,6 +19,15 @@ When(/^(?:開発者|`file_lint` )が.*`pecot-text-lint(?: [^`]+)?` を実行す�
   await runCommand(this, command)
 })
 
+When('書き手が文書を検査する', async function (this: TextRulesWorld) {
+  this.write('docs/sample.md', this.content)
+  await runCommand(this, 'pecot-text-lint docs/sample.md')
+})
+
+Then(literal('違反が 1 件も報告されない'), function (this: TextRulesWorld) {
+  assert.deepEqual(this.result, { stdout: '', stderr: '', exitCode: 0 })
+})
+
 Then('標準出力に何も出力されない', function (this: TextRulesWorld) {
   assert.equal(this.result.stdout, '')
 })
