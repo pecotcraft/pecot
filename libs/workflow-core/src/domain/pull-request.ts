@@ -197,7 +197,7 @@ export function forkPushFixHint(remote: string, branch: string, isDiverged: bool
 スタックしたブランチが diverged のときの直し方。スタックし直しが要らないか、親ブランチが削除されていて pr restack が失敗するなら diverged の直し方、ほかは pr restack
 */
 export function pushFixHintOf(decision: Readonly<RestackDecision> | undefined): HintedText {
-  return decision?.kind === 'up-to-date' || decision?.kind === 'not-stacked' || decision?.kind === 'gone' ? DIVERGED_FIX_HINT : hinted`${commandHint(PR_RESTACK_PATH)}`
+  return decision?.kind === 'up-to-date' || decision?.kind === 'gone' ? DIVERGED_FIX_HINT : hinted`${commandHint(PR_RESTACK_PATH)}`
 }
 
 export interface PreflightFacts {

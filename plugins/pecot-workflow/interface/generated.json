@@ -315,7 +315,7 @@
     {
       "id": "PW-BRANCH-CHECK",
       "name": "branch_check",
-      "description": "Check the params for the link-branch operation of pecot-github-ops against the pecot rules before creating the branch: the Issue is open and its prerequisites allow starting, the base is given and, when the branch stacks on a prerequisite, is the branch of its pull request, the branch name ends with the Issue number, and the directory (the session directory when omitted) is in the repository of the Issue. Reads and writes nothing on GitHub; pass the results of the official reads in reads.",
+      "description": "Check the params for the link-branch operation of pecot-github-ops against the pecot rules before creating the branch: the Issue is open and its prerequisites allow starting, the base is given and, when the branch stacks on a prerequisite, is the branch of its pull request, a prerequisite in review is not in Pending on the board (pass its card), the branch name ends with the Issue number, and the directory (the session directory when omitted) is in the repository of the Issue. Reads and writes nothing on GitHub; pass the results of the official reads in reads.",
       "surfaces": {
         "mcp": {
           "tool": "branch_check"
@@ -383,8 +383,23 @@
               },
               "project_items": {
                 "type": "array",
-                "items": {},
-                "description": "Results of projects_list with method list_project_items (optional): the cards of the prerequisites, to tell a prerequisite in Pending"
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "issue": {
+                      "type": "string",
+                      "description": "The prerequisite whose card was read (owner/repo/N)"
+                    },
+                    "result": {
+                      "description": "Result of projects_list with method list_project_items, with the pecot-status field. A result without the card means that the prerequisite is not on the board"
+                    }
+                  },
+                  "required": [
+                    "issue",
+                    "result"
+                  ]
+                },
+                "description": "Results of projects_list with method list_project_items: the card of each prerequisite in review, to tell a prerequisite in Pending. Needed when the branch stacks on a prerequisite. When a result has more pages, add each page"
               },
               "pull_requests": {
                 "type": "array",
@@ -1622,7 +1637,7 @@
                 "description": "The result of pull_request_read with method get for the open PR of the current branch; it decides relink"
               },
               "pull_requests": {
-                "description": "For a stacked branch: the result of list_pull_requests (head owner:<base branch in .pecot-base>, state all) for the branch it is stacked on. When the branch the lower PR was merged into is deleted from the remote, add the PRs of the deleted branch to the same array"
+                "description": "For a branch stacked on the branch of a prerequisite Issue: the result of list_pull_requests (head owner:<base branch in .pecot-base>, state all) for the branch it is stacked on. When the branch the lower PR was merged into is deleted from the remote, add the PRs of the deleted branch to the same array"
               }
             },
             "description": "Results of the official GitHub MCP reads the restack needs"
@@ -1642,7 +1657,7 @@
             },
             "base": {
               "type": "string",
-              "description": "Base branch after the restack. When the lower PR is merged, the branch it was merged into; when that branch is deleted from the remote, the branch the PR of the deleted branch was merged into"
+              "description": "Base branch after the restack. When the lower PR is merged, the branch it was merged into; when that branch is deleted from the remote, the branch the PR of the deleted branch was merged into. When .pecot-base records a branch with no stacked Issue, that branch while it is on the remote, else the develop branch"
             },
             "outcome": {
               "type": "string",
@@ -2777,7 +2792,7 @@
     {
       "id": "PW-SESSION-SHOW",
       "name": "session_show",
-      "description": "Show the branch, repository, work Issue, stack record, the base branch to compare against and the worktree of the session. Calls no GitHub API; on a stacked branch, connects to the git remote to read the head of the base branch. Read the Issue and the PRs stacked above with the official GitHub MCP",
+      "description": "Show the branch, repository, work Issue, stack record, the base branch to compare against and the worktree of the session. Calls no GitHub API; when .pecot-base records a branch other than the develop branch, connects to the git remote to read the head of that branch. Read the Issue and the PRs stacked above with the official GitHub MCP",
       "surfaces": {
         "mcp": {
           "tool": "session_show"
@@ -2854,7 +2869,7 @@
               "additionalProperties": false
             },
             "baseBranch": {
-              "description": "Remote branch to compare the work against (remote/branch): the stack branch while it is on the remote, else the develop branch (omitted when it cannot be decided)",
+              "description": "Remote branch to compare the work against (remote/branch): the branch recorded in .pecot-base (the stack branch or the branch the work started from) while it is on the remote, else the develop branch (omitted when it cannot be decided)",
               "type": "string"
             },
             "worktree": {

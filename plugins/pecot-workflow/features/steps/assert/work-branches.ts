@@ -111,6 +111,17 @@ const ORIGIN = 'git@ghes.example.com:acme/demo.git'
 const HEAD_SHA = '3'.repeat(40)
 const PUSHED_SHA = '2'.repeat(40)
 
+/**
+git のテストダブルで、base の記録に書く commit
+*/
+export const RECORDED_SHA = '1'.repeat(40)
+
+const PEEL_TO_COMMIT = '^{commit}'
+
+export function commitAt(reference: string, sha: string): Record<string, GitResponse> {
+  return { [`rev-parse --verify --quiet ${reference}${PEEL_TO_COMMIT}`]: { stdout: `${sha}\n`, isOptional: true } }
+}
+
 // git status の先頭。upstream があるのは、origin に push 済みのブランチだけにする
 function statusHead(branch: string, pushed: string, unpushedCount: number): string {
   const ahead = pushed === 'origin' ? `Your branch is ahead of 'origin/${branch}' by ${String(unpushedCount)} commit.\n  (use "git push" to publish your local commits)\n\n` : ''
@@ -279,7 +290,15 @@ Given('作業の開始の前の変更が、stash に残っている', function (
 })
 
 Given(/^ブランチ `([\w/-]+)` が、remote に push されている$/u, function (this: World, branch: string) {
-  pushNewBranch(this, branch)
+  if (!hasDoubles(this)) {
+    pushNewBranch(this, branch)
+    return
+  }
+  doublesOf(this).git.respond(stateOf(this).project, {
+    'rev-parse --abbrev-ref HEAD': { stdout: `${branch}\n`, isOptional: true },
+    ...commitAt('HEAD', HEAD_SHA),
+    ...commitAt(`origin/${branch}`, HEAD_SHA),
+  })
 })
 
 Given(/^ブランチ `[\w/-]+` の作業が、`([\w/-]+)` の上にスタックして開始されている$/u, function (this: World, lower: string) {
@@ -331,6 +350,14 @@ Given('親のブランチの PR が、1 件も無い', function (this: World) {
 // スタック先の Issue の無い記録。開発ブランチ以外からの着手と、番号の無いブランチへのスタックし直しが、同じ形で保存する
 Given(/^ブランチ `[\w/-]+` (?:の作業が、`([\w/-]+)` から開始|が、親の PR のマージ先の `([\w/-]+)` へスタックし直)されている$/u, function (this: World, started: string | null, restacked: string | null) {
   const base = started ?? restacked ?? 'main'
+  const sandbox = SANDBOXES.get(this)
+  if (sandbox === undefined) throw new Error('作業リポジトリがありません')
+  if (hasDoubles(this)) {
+    doublesOf(this).git.respond(sandbox.repositoryDirectory, { ...remoteHeadResponse(base, RECORDED_SHA), ...commitAt(`origin/${base}`, RECORDED_SHA) })
+    write(this, RECORD, `${base} ${RECORDED_SHA}\n`)
+    return
+  }
+  connectRemote(this, sandbox)
   if (base !== 'main') {
     run(this, 'checkout', '-q', '-b', base)
     commitFile(this, 'base.txt')
@@ -468,4 +495,9 @@ Then(/^`([\w/-]+)` をチェックアウトした作業ディレクトリで確�
   assertProblems(this, [{ field: 'head', code: 'head-not-checked-out' }])
   const message = problemsOf(this)[0]?.message ?? ''
   assert.ok(message.includes(branch) && message.includes('directory: '), message)
+})
+
+Then(/^比較するブランチとして、remote の `([\w/-]+)` が表示される$/u, function (this: World, branch: string) {
+  const result = stateOf(this).results.at(-1)
+  assert.equal(result?.structuredContent['baseBranch'], `origin/${branch}`)
 })

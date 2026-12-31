@@ -44,6 +44,10 @@ interface Scene {
   */
   readonly isStacked?: boolean
   /**
+  false なら、.pecot-base にスタック先の Issue を書かない
+  */
+  readonly hasStackedIssue?: boolean
+  /**
   feat/3 を remote に置き、追跡参照も向けるか
   */
   readonly isLowerOnRemote?: boolean
@@ -59,7 +63,7 @@ interface Prepared {
 }
 
 function prepare(scene: Readonly<Scene> = {}): Prepared {
-  const { branch = 'feat/demo/7', isStacked = false, isLowerOnRemote = false, isDevelopTracked = true } = scene
+  const { branch = 'feat/demo/7', isStacked = false, hasStackedIssue = true, isLowerOnRemote = false, isDevelopTracked = true } = scene
   const bare = sshOrigin()
   const { project, repository } = prepareSession({ branch, remotes: { origin: SSH_ORIGIN }, baseRecord: !isStacked })
   const head = gitForTest(repository, ['rev-parse', 'HEAD']).trim()
@@ -70,7 +74,7 @@ function prepare(scene: Readonly<Scene> = {}): Prepared {
   }
   if (isStacked) {
     mkdirSync(path.join(project.root, '.pecot/state'), { recursive: true })
-    writeFileSync(path.join(project.root, '.pecot/state/.pecot-base'), `feat/3 ${head} acme/demo#3\n`)
+    writeFileSync(path.join(project.root, '.pecot/state/.pecot-base'), `feat/3 ${head}${hasStackedIssue ? ' acme/demo#3' : ''}\n`)
   }
   return { repository, head }
 }
@@ -129,6 +133,21 @@ describe('session_show', () => {
     const outcome = await whenStep('session_show を呼ぶ', () => show(repository))
     await thenStep('baseBranch が期待どおりで、warnings が無い', () => {
       expect(outcome.structured['baseBranch']).toBe(row.expected)
+      expect(outcome.structured).not.toHaveProperty('warnings')
+    })
+  })
+
+  it.for([
+    { name: '記録のブランチが remote にある', isLowerOnRemote: true, isDevelopTracked: false, expected: 'origin/feat/3' },
+    { name: '記録のブランチが remote に無いと答えた', isLowerOnRemote: false, isDevelopTracked: true, expected: 'origin/main' },
+  ])('開発ブランチ以外から着手した記録にスタック先の Issue が無く、$name と、baseBranch を $expected にし、stack を入れない', async (row, context) => {
+    await verifies(context, 'PW-SESSION-SHOW-04')
+    await explains(`スタック先の Issue を含まずに \`feat/3\` を記録していて、${row.name}場合のテストです。\`baseBranch\` に \`${row.expected}\` を入れ、\`stack\` を入れないことを確認します。`)
+    const { repository } = givenStepSync('セッションのリポジトリが用意されている', () => prepare({ isStacked: true, hasStackedIssue: false, isLowerOnRemote: row.isLowerOnRemote, isDevelopTracked: row.isDevelopTracked }))
+    const outcome = await whenStep('session_show を呼ぶ', () => show(repository))
+    await thenStep('baseBranch が期待どおりで、stack と warnings が無い', () => {
+      expect(outcome.structured['baseBranch']).toBe(row.expected)
+      expect(outcome.structured).not.toHaveProperty('stack')
       expect(outcome.structured).not.toHaveProperty('warnings')
     })
   })

@@ -1,5 +1,5 @@
 // github-ops の link-branch と stack-register を確かめる。
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { JSON_NULL } from '@pecot/workflow-core/domain/json-null.js'
 import { useIsolatedEnvironment } from '../../../../workflow-core/tests/_helpers/environment.js'
@@ -9,6 +9,12 @@ import { givenStep, thenStep, whenStep } from '../../_helpers/step.js'
 import { verifies } from '../../_helpers/verifies.js'
 import { graphqlRule, requestLabels, restRule } from '../../_helpers/github-rules.js'
 import { callOperation, REPOSITORY, SHA, startOperation, writesOf } from '../../_helpers/github-ops-case.js'
+
+// 変更の要求の間隔の待機を、待たずに終える
+const { delay } = vi.hoisted(() => ({ delay: vi.fn(async (): Promise<void> => {
+  await Promise.resolve()
+}) }))
+vi.mock('node:timers/promises', () => ({ setTimeout: delay }))
 
 useIsolatedEnvironment()
 

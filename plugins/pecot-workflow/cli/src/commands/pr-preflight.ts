@@ -10,6 +10,7 @@ import type { HeadReference, PreflightWarning, PushStatus } from '@pecot/workflo
 import { parsePythonInteger, pythonStrip } from '@pecot/workflow-core/domain/python-format.js'
 import type { RepositoryReference } from '@pecot/workflow-core/domain/repository-resolver.js'
 import { PR_RESTACK_PATH } from '@pecot/workflow-core/domain/tool-hints/pr-restack.js'
+import { baseRecordOf } from '@pecot/workflow-core/domain/state.js'
 import type { BaseReading } from '@pecot/workflow-core/domain/state.js'
 import { gitCurrentBranch, gitRemoteUrl, gitStdout, gitToplevel, isAncestor, primaryRemoteName, resolveCommit, runGit } from '@pecot/workflow-core/infra/git.js'
 import { isFileNotFound } from '@pecot/workflow-core/infra/os-error.js'
@@ -159,13 +160,13 @@ export interface PreflightQuery {
   readonly lowerPullRequest: PullRequestReadout | undefined
 }
 
-// diverged のときの Push Status の直し方。スタックしていれば、スタックし直しが要るかを親 PR と remote の先頭で決める
+// diverged のときの Push Status の直し方。開発ブランチ以外の base の上なら、スタックし直しが要るかを親 PR と remote の先頭で決める
 async function pushFixHintFor(push: PushStatus, query: Readonly<PreflightQuery>, remote: string, signal: Readonly<AbortSignal> | undefined): Promise<HintedText | undefined> {
   if (!push.isDiverged) return undefined
   const { reading, config, location, directory, lowerPullRequest } = query
-  if (reading?.kind !== 'stacked') return DIVERGED_FIX_HINT
-  const developBranch = getDevelopBranch(config, location.owner, location.repository) ?? ''
-  const read = await readRestackDecision({ cwd: directory, remote, reading, developBranch, lowerPullRequest, signal })
+  const record = reading === undefined ? undefined : baseRecordOf(reading, getDevelopBranch(config, location.owner, location.repository))
+  if (record === undefined) return DIVERGED_FIX_HINT
+  const read = await readRestackDecision({ cwd: directory, remote, record, lowerPullRequest, signal })
   return pushFixHintOf(read.kind === 'decided' ? read.decision : undefined)
 }
 

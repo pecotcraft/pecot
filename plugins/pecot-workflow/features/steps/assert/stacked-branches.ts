@@ -14,7 +14,7 @@ import { problemsOf } from './check-problems.js'
 import { callTools, configFiles, connect, git, sandboxOf, stateOf, writeTree } from './common-tools-world.js'
 import type { Result } from './common-tools-world.js'
 import { doublesOf, hasDoubles } from './doubles.js'
-import { addPullRequest, cloneOf, parentReads, remoteHeadResponse, setParent, setParentPullRequest, useBuiltServer } from './work-branches.js'
+import { addPullRequest, cloneOf, commitAt, parentReads, RECORDED_SHA, remoteHeadResponse, setParent, setParentPullRequest, useBuiltServer } from './work-branches.js'
 
 const LOWER = 'feat/demo/11'
 const UPPER = 'feat/demo/12'
@@ -24,8 +24,8 @@ const SHORT_PUSH_TIMEOUT = path.resolve(import.meta.dirname, '../../preload/shor
 // git のテストダブルが返す commit
 const SHA = {
   main: '0'.repeat(39) + '1',
-  lowerAtStack: '1'.repeat(40),
-  lowerRewritten: '2'.repeat(40),
+  lowerAtStack: RECORDED_SHA,
+  advanced: '2'.repeat(40),
   upper: '3'.repeat(40),
   integration: '4'.repeat(40),
   upperRewritten: '5'.repeat(40),
@@ -130,12 +130,6 @@ function respond(world: World, responses: Parameters<FakeGit['respond']>[1]): vo
   doublesOf(world).git.respond(repositoryOf(world).sandbox.repositoryDirectory, responses)
 }
 
-const PEEL_TO_COMMIT = '^{commit}'
-
-function commitAt(reference: string, sha: string): Record<string, GitResponse> {
-  return { [`rev-parse --verify --quiet ${reference}${PEEL_TO_COMMIT}`]: { stdout: `${sha}\n`, isOptional: true } }
-}
-
 // どのスタックし直しでも、pr_restack が読み取る手元の状態
 function respondToRestack(world: World): void {
   respond(world, {
@@ -189,8 +183,10 @@ const FORCED_PUSH: Record<string, GitResponse> = {
   [`push --force-with-lease=${UPPER}:${SHA.upper} origin ${UPPER}`]: { stderr: `To github.com:acme/demo.git\n + ${SHA.upper.slice(0, 7)}...${SHA.upperRewritten.slice(0, 7)} ${UPPER} -> ${UPPER} (forced update)\n` },
 }
 
-function advanceLower(world: World): void {
-  pushCommit(world, `origin/${LOWER}`, LOWER, 'lower-2.txt', '2\n')
+// base のブランチの先頭が、記録と異なる commit になる
+function respondToAdvancedBase(world: World, base: string): void {
+  respondToRebase(world, base, SHA.advanced, SHA.main)
+  respond(world, { ...remoteHeadResponse(base, SHA.advanced), ...FORCED_PUSH })
 }
 
 function deleteLower(world: World): void {
@@ -343,8 +339,9 @@ Given(/^(.+)・`feat\/demo\/11`・`feat\/demo\/12` が、この順に \d 段で�
   stackOn(this, lowers.split('・').map(name => name.replaceAll('`', '')))
 })
 
-Given(/^remote の `feat\/demo\/11` に、?commit が 1 件追加されている$/u, function (this: World) {
-  advanceLower(this)
+Given(/^remote の `([\w/-]+)` に(?:、| )commit が 1 件追加されている$/u, function (this: World, branch: string) {
+  if (hasDoubles(this)) respondToAdvancedBase(this, branch)
+  else pushCommit(this, `origin/${branch}`, branch, `${path.basename(branch)}-added.txt`, 'added\n')
 })
 
 Given('remote の `feat\\/demo\\/11` が、スタックしたときから変化していない', function (this: World) {
@@ -352,15 +349,7 @@ Given('remote の `feat\\/demo\\/11` が、スタックしたときから変化�
 })
 
 Given('remote の `feat\\/demo\\/11` が、強制 push で別の commit に書き換えられている', function (this: World) {
-  respondToRebase(this, LOWER, SHA.lowerRewritten, SHA.main)
-  respond(this, {
-    ...remoteHeadResponse(LOWER, SHA.lowerRewritten),
-    ...FORCED_PUSH,
-  })
-})
-
-Given('remote の `main` に commit が 1 件追加されている', function (this: World) {
-  pushCommit(this, 'origin/main', 'main', 'main.txt', 'main\n')
+  respondToAdvancedBase(this, LOWER)
 })
 
 Given(/^remote の `([\w/-]+)` に、`upper\.txt` の別の変更が追加されている$/u, function (this: World, branch: string) {
@@ -480,6 +469,7 @@ Given('子の PR の本文に、`Closes` が無い', function (this: World) {
 async function callRestack(world: World, arguments_: Readonly<Record<string, unknown>>): Promise<void> {
   const current = repositoryOf(world)
   if (!hasDoubles(world)) current.before = snapshot(world)
+  else if (!current.isStacked) respondToRestack(world)
   await callTools(world, [{ name: 'pr_restack', arguments: arguments_ }])
 }
 
@@ -556,7 +546,7 @@ function assertOnlyChild(world: World, head: string | undefined, base: string): 
   const baseHead = remoteHead(world, base)
   assert.ok(head !== undefined && baseHead !== undefined, 'ブランチがありません')
   run(world, 'fetch', '-q', 'origin')
-  assert.deepEqual({ parent: run(world, 'rev-parse', `${head}~1`), subjects: run(world, 'log', '--format=%s', `${baseHead}..${head}`) }, { parent: baseHead, subjects: 'upper' })
+  assert.deepEqual({ parent: run(world, 'rev-parse', `${head}~1`), subjects: run(world, 'log', '--format=%s', `${baseHead}..${head}`) }, { parent: baseHead, subjects: run(world, 'log', '-1', '--format=%s', beforeOf(world).local ?? '') })
 }
 
 // git のテストダブルの記録のうち、手元か remote のブランチを変更する呼び出し

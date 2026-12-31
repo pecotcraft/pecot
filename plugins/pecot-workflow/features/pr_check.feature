@@ -134,6 +134,16 @@ Feature: pr_check
       When エージェントが、base が `feat/demo/11` の PR を作成する前に、内容の誤りを確認する
       Then remote の commit を `git pull --rebase` で取り込むように案内される
 
+    @system-integration
+    Scenario: `integration/demo` へのスタックし直しの push が拒否された後に、PR の内容の誤りを確認すると、ブランチをスタックし直すように案内する
+      Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
+      And ブランチ `feat/demo/12` の作業が、`integration/demo` から開始されている
+      And ブランチ `feat/demo/12` が、remote に push されている
+      And remote の `integration/demo` に commit が 1 件追加されている
+      And 前回のスタックし直しの push が、remote に拒否されている
+      When エージェントが、base が `integration/demo` の PR を作成する前に、内容の誤りを確認する
+      Then ブランチをスタックし直すように案内される
+
   @req-pr_check-005
   Rule: pr_check は、もし base が、作業を開始したブランチと親の PR の状態で決まるマージ先と異なるなら、正しいマージ先を返す
 

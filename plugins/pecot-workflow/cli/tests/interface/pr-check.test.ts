@@ -109,11 +109,11 @@ function openStackedUpper(): Workspace {
   return workspace
 }
 
-// from の上にコミットを作って origin の target へ push し、子ブランチに戻る
-function pushTo(workspace: Readonly<Workspace>, from: string, target: string, file: string, content: string): void {
-  workspace.git(['checkout', '-q', '-b', `work-${target.replaceAll('/', '-')}`, from])
-  commitFile(workspace, file, content)
-  workspace.git(['push', '-q', '--force', 'origin', `HEAD:refs/heads/${target}`])
+// 親ブランチにコミットを足して origin へ push し、子ブランチに戻る
+function advanceLower(workspace: Readonly<Workspace>): void {
+  workspace.git(['checkout', '-q', '-b', 'work-lower', `origin/${LOWER}`])
+  commitFile(workspace, 'lower-fix.txt', 'fix\n')
+  workspace.git(['push', '-q', '--force', 'origin', `HEAD:refs/heads/${LOWER}`])
   workspace.git(['checkout', '-q', BRANCH])
 }
 
@@ -449,7 +449,7 @@ describe('pr_check', () => {
       await explains('親ブランチが動き、remote の子ブランチだけがその上にスタックし直された場合のテストです。`unpushed-commits` の問題の直し方が `pr_restack` になることを確認します。')
       const workspace = givenStepSync('親ブランチの上にスタックして push した子ブランチのある一時リポがある', () => openStackedUpper())
       givenStepSync('親ブランチが動き、remote の子ブランチだけがスタックし直されている', () => {
-        pushTo(workspace, `origin/${LOWER}`, LOWER, 'lower-fix.txt', 'fix\n')
+        advanceLower(workspace)
         restackUpperOnRemote(workspace, `origin/${LOWER}`)
       })
       const outcome = await whenStep('pr_check を呼ぶ', () => check(workspace, createArguments({ base: LOWER, reads: { pull_requests: [listedLower('open')] } })))
@@ -457,6 +457,26 @@ describe('pr_check', () => {
         const problems = problemsOf(outcome)
         expect(problems.map(problem => [problem['field'], problem['code']])).toStrictEqual([['head', 'unpushed-commits']])
         expect(problems[0]?.['message']).toMatch(/^Push Status: diverged: .*\(fix: pr_restack\)$/u)
+      })
+    })
+
+    it.for([
+      { name: '記録のブランチが動いている', isDeleted: false, expected: /\(fix: pr_restack\)$/u, hint: 'pr_restack' },
+      { name: '記録のブランチが remote から削除されている', isDeleted: true, expected: /\(fix: git pull --rebase, or /u, hint: 'git pull --rebase' },
+    ])('スタック先の Issue の無い記録を持つブランチが remote とずれ、$name と、Push Status の直し方を $hint にする', async (row) => {
+      await explains(`スタック先の Issue を含まずに \`feat/demo/11\` を記録したブランチが、remote と異なる場合のテストです。${row.name}と、\`unpushed-commits\` の問題の直し方が \`${row.hint}\` になることを確認します。`)
+      const workspace = givenStepSync('親ブランチの上にスタックして push した子ブランチのある一時リポがある', () => openStackedUpper())
+      givenStepSync(row.name, () => {
+        writeRecord(workspace, `${LOWER} ${workspace.git(['rev-parse', `origin/${LOWER}`]).trim()}\n`)
+        advanceLower(workspace)
+        restackUpperOnRemote(workspace, `origin/${LOWER}`)
+        if (row.isDeleted) workspace.remoteGit(['update-ref', '-d', `refs/heads/${LOWER}`])
+      })
+      const outcome = await whenStep('pr_check を呼ぶ', () => check(workspace, createArguments({ base: LOWER })))
+      await thenStep('結果が期待どおりになっている', () => {
+        const problems = problemsOf(outcome)
+        expect(problems.map(problem => problem['code'])).toStrictEqual(['unpushed-commits'])
+        expect(problems[0]?.['message']).toMatch(row.expected)
       })
     })
 
