@@ -5,8 +5,8 @@ import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpe
 import type { PullRequestReadout } from '../issue-readout.js'
 import { createIssueReference } from '../reference-parser.js'
 import { createRepositoryReference } from '../repository-resolver.js'
-import { decideRestack, describeGone } from '../restack.js'
-import type { RestackDecision, RestackInput } from '../restack.js'
+import { decideRestack, describeDeletedBase, describeGone, describeMergePath, followDeletedBase } from '../restack.js'
+import type { DeletedBaseStep, DeletedBaseStop, RestackDecision, RestackInput } from '../restack.js'
 
 const RECORDED = 'a'.repeat(40)
 const MOVED = 'b'.repeat(40)
@@ -49,6 +49,62 @@ describe('decideRestack', () => {
     const decision = whenStepSync('base を付け替える必要があるかを決める', () => decideRestack(restackInput))
     thenStepSync(`${expected.kind} と判断する`, () => {
       expect(decision).toEqual(expected)
+    })
+  })
+})
+
+describe('followDeletedBase', () => {
+  const ofBottom = (state: PullRequestReadout['state'], number = 11): PullRequestReadout => ({ ...pullRequest(state), number, headRefName: 'feat/bottom/2' })
+
+  it.for<{ readonly name: string, readonly pullRequests: readonly PullRequestReadout[], readonly passed: readonly string[], readonly expected: DeletedBaseStep }>([
+    { name: 'PR がマージ済み', pullRequests: [pullRequest('MERGED', 'feat/bottom/2'), ofBottom('MERGED')], passed: [], expected: { kind: 'merged', base: 'main' } },
+    { name: '閉じた PR とマージ済みの PR がある', pullRequests: [ofBottom('CLOSED', 9), ofBottom('MERGED')], passed: [], expected: { kind: 'merged', base: 'main' } },
+    { name: 'PR がマージされずに閉じている', pullRequests: [ofBottom('CLOSED')], passed: [], expected: { kind: 'unmerged', branch: 'feat/bottom/2', pullRequest: 11 } },
+    { name: '一覧に PR が無い', pullRequests: [pullRequest('MERGED', 'feat/bottom/2')], passed: [], expected: { kind: 'unread', branch: 'feat/bottom/2' } },
+    { name: '一覧の PR が fork のブランチの PR だけ', pullRequests: [{ ...ofBottom('MERGED'), isCrossRepository: true }], passed: [], expected: { kind: 'unread', branch: 'feat/bottom/2' } },
+    { name: '通過済みのブランチ', pullRequests: [ofBottom('MERGED')], passed: ['feat/lower/3', 'feat/bottom/2'], expected: { kind: 'cycle', branch: 'feat/bottom/2' } },
+  ])('$name の場合は、$expected.kind を返す', async ({ name, pullRequests, passed, expected }) => {
+    await explains('削除されたブランチの PR のマージ先を求める、`followDeletedBase` のテストです。PR の状態と、通過済みのブランチの組み合わせごとに、マージ先か、停止の種類（`unread`・`unmerged`・`cycle`）を返すことを確認します。')
+    const given = givenStepSync(`削除されたブランチ feat/bottom/2 の PR の状況（${name}）がある`, () => ({ pullRequests, passed }))
+    const step = whenStepSync('PR のマージ先を求める', () => followDeletedBase('feat/bottom/2', given.pullRequests, given.passed))
+    thenStepSync(`${expected.kind} を返す`, () => {
+      expect(step).toEqual(expected)
+    })
+  })
+})
+
+describe('describeMergePath', () => {
+  it.for<{ readonly name: string, readonly bases: readonly string[], readonly expected: string }>([
+    { name: 'マージ先が残っている', bases: ['main'], expected: 'the PR of feat/lower/3 is merged into main' },
+    {
+      name: 'マージ先が 2 回削除されている',
+      bases: ['feat/bottom/2', 'feat/root/1', 'main'],
+      expected: 'the PR of feat/lower/3 is merged into feat/bottom/2, which is deleted after its PR was merged into feat/root/1, which is deleted after its PR was merged into main',
+    },
+  ])('$name の場合は、マージ先を順に並べた文を返す', async ({ name, bases, expected }) => {
+    await explains('親の PR のマージ先をたどった順を説明する、`describeMergePath` のテストです。マージ先を、たどった順に並べた文を返すことを確認します。')
+    const given = givenStepSync(`たどったマージ先（${name}）がある`, () => bases)
+    const text = whenStepSync('たどった順の文を作る', () => describeMergePath('feat/lower/3', given))
+    thenStepSync('マージ先が順に並んでいる', () => {
+      expect(text).toBe(expected)
+    })
+  })
+})
+
+describe('describeDeletedBase', () => {
+  it.for<{ readonly stop: DeletedBaseStop, readonly expected: string }>([
+    { stop: { kind: 'unmerged', branch: 'feat/bottom/2', pullRequest: 11 }, expected: ', which is deleted although its PR #11 was not merged\nask the user how to handle the changes of feat/bottom/2, and which branch to use as the base' },
+    {
+      stop: { kind: 'unread', branch: 'feat/bottom/2' },
+      expected: ', which is deleted: read its PRs with list_pull_requests (owner acme, repo demo, head acme:feat/bottom/2, state all) and add them to the PRs in reads.pull_requests\nif it returns no PR, ask the user which branch to use as the base',
+    },
+    { stop: { kind: 'cycle', branch: 'feat/bottom/2' }, expected: ', which is deleted: the merged PRs form a loop\nask the user which branch to use as the base' },
+  ])('$stop.kind の場合は、理由と次の操作を返す', async ({ stop, expected }) => {
+    await explains('削除されたマージ先から base を決められない場合の文を作る、`describeDeletedBase` のテストです。停止の種類ごとに、理由と、読み取りか利用者への確認の案内を返すことを確認します。')
+    const given = givenStepSync(`停止の種類 ${stop.kind} がある`, () => stop)
+    const text = whenStepSync('停止の文を作る', () => describeDeletedBase(given, { lower: 'feat/lower/3', bases: ['feat/bottom/2'], repository: REPOSITORY }))
+    thenStepSync('理由と次の操作が記載されている', () => {
+      expect(text).toBe(`the PR of feat/lower/3 is merged into feat/bottom/2${expected}`)
     })
   })
 })

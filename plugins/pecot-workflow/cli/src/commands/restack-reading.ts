@@ -1,7 +1,7 @@
 // スタックしたブランチをスタックし直す先の判断を、読み取りの結果の親 PR と remote の先頭から求める。pr_restack・pr_check が共有する。
 import type { PullRequestReadout } from '@pecot/workflow-core/domain/issue-readout.js'
-import { decideRestack } from '@pecot/workflow-core/domain/restack.js'
-import type { RestackDecision } from '@pecot/workflow-core/domain/restack.js'
+import { decideRestack, followDeletedBase } from '@pecot/workflow-core/domain/restack.js'
+import type { DeletedBaseStop, RestackDecision } from '@pecot/workflow-core/domain/restack.js'
 import type { BaseReading } from '@pecot/workflow-core/domain/state.js'
 import { isAncestor, remoteBranchHead, resolveCommit } from '@pecot/workflow-core/infra/git.js'
 
@@ -26,6 +26,54 @@ export interface RestackTarget {
 export type RestackReading
   = | { readonly kind: 'decided', readonly decision: RestackDecision }
     | { readonly kind: 'remote-unreachable' }
+
+export interface MergedLowerTarget {
+  readonly cwd: string
+  readonly remote: string | undefined
+  readonly developBranch: string
+  /**
+  親ブランチを head に持つ PR（pickLowerPullRequest で選んだもの）。無ければ undefined
+  */
+  readonly lowerPullRequest: PullRequestReadout | undefined
+  /**
+  読み取りの結果のすべての PR。削除されたマージ先の PR を選ぶ
+  */
+  readonly pullRequests: readonly PullRequestReadout[]
+  readonly signal: Readonly<AbortSignal> | undefined
+}
+
+export interface MergedLower {
+  /**
+  親の PR。マージ先が削除されていれば、base をたどった先に替えたもの
+  */
+  readonly lowerPullRequest: PullRequestReadout | undefined
+  /**
+  たどったマージ先。親の PR がマージ済みでなければ空
+  */
+  readonly bases: readonly string[]
+  /**
+  base を決められない理由。決まれば undefined
+  */
+  readonly stop: DeletedBaseStop | undefined
+}
+
+/**
+マージ済みの親の PR のマージ先が remote から削除されていれば、remote にあるブランチまで PR のマージ先をたどる。remote に届かなければ、そこで止める
+*/
+export async function followMergedLower(target: Readonly<MergedLowerTarget>): Promise<MergedLower> {
+  const { cwd, remote, developBranch, lowerPullRequest, pullRequests, signal } = target
+  if (lowerPullRequest?.state !== 'MERGED') return { lowerPullRequest, bases: [], stop: undefined }
+  const follow = async (bases: readonly string[], base: string): Promise<MergedLower> => {
+    const reached = [...bases, base]
+    const found: MergedLower = { lowerPullRequest: { ...lowerPullRequest, baseRefName: base }, bases: reached, stop: undefined }
+    if (remote === undefined || base === developBranch) return found
+    const head = await remoteBranchHead(cwd, remote, base, signal)
+    if (!head.isReachable || head.sha !== undefined) return found
+    const step = followDeletedBase(base, pullRequests, [lowerPullRequest.headRefName, ...bases])
+    return step.kind === 'merged' ? follow(reached, step.base) : { lowerPullRequest, bases: reached, stop: step }
+  }
+  return follow([], lowerPullRequest.baseRefName)
+}
 
 /**
 remote の先頭を尋ねて、スタックし直す先を決める。remote に届かなければ、その種類を返す

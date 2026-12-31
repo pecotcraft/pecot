@@ -39,17 +39,20 @@ const PROGRESS_FILE = stateFile('.pecot-restack')
 
 type LowerState = 'OPEN' | 'MERGED' | 'CLOSED' | undefined
 
+function branchEnd(name: string): Record<string, unknown> {
+  return { ref: name, repo: { full_name: 'acme/demo' } }
+}
+
 // list_pull_requests（head acme:feat/demo/11）の結果。親 PR は #20 で、undefined なら PR は無い
 function lowerPullRequests(state: LowerState): readonly Record<string, unknown>[] {
   if (state === undefined) return []
-  const branch = (name: string): Record<string, unknown> => ({ ref: name, repo: { full_name: 'acme/demo' } })
   return [{
     number: 20,
     state: state === 'OPEN' ? 'open' : 'closed',
     ...state === 'MERGED' && { merged_at: '2026-11-01T00:00:00Z' },
     html_url: 'https://ghes.example.com/acme/demo/pull/20',
-    head: branch(LOWER),
-    base: branch('main'),
+    head: branchEnd(LOWER),
+    base: branchEnd('main'),
   }]
 }
 
@@ -502,6 +505,24 @@ describe('pr_restack', () => {
           expect(outcome.structured).toStrictEqual({ branch: UPPER, base: BOTTOM, outcome: 'restacked', pushed: true })
           expect(workspace.read(BASE_FILE)).toBe(`${BOTTOM} ${head(workspace, `origin/${BOTTOM}`)} acme/demo#10`)
           expect(subjectsBetween(workspace, `origin/${BOTTOM}`, `origin/${UPPER}`)).toStrictEqual(['upper'])
+        })
+      })
+
+      it('親 PR のマージ先のブランチが削除され、手元の追跡参照も無いと、削除されたブランチの PR のマージ先へスタックし直す', async () => {
+        await explains('親 PR のマージ先の `feat/demo/10` が、`main` へマージされて remote から削除され、手元の追跡参照も削除されている場合の、MCP の `pr_restack` のテストです。`main` へスタックし直し、base の記録も `main` に書き直すことを確認します。')
+        const workspace = givenStepSync('親 PR がマージ済みのスタックがある', () => openStacked({ lower: 'MERGED' }))
+        const merged = givenStepSync('親ブランチと feat/demo/10 が squash で順にマージされ、remote と追跡参照から削除されている', () => {
+          pushTo(workspace, 'origin/main', 'main', 'lower.txt', '1\n')
+          workspace.remoteGit(['update-ref', '-d', `refs/heads/${LOWER}`])
+          workspace.git(['fetch', '-q', '--prune', 'origin'])
+          const [lower] = lowerPullRequests('MERGED')
+          return [{ ...lower, base: branchEnd(BOTTOM) }, { ...lower, number: 19, html_url: 'https://ghes.example.com/acme/demo/pull/19', head: branchEnd(BOTTOM), base: branchEnd('main') }]
+        })
+        const outcome = await whenStep('2 つの PR を渡して pr_restack を呼ぶ', () => callTool(workspace, { reads: { pull_requests: merged, pull_request: upperPullRequest({ body: 'upper' }) } }))
+        thenStepSync('structuredContent と base の記録が期待どおりになっている', () => {
+          expect(outcome.structured).toStrictEqual({ branch: UPPER, base: 'main', outcome: 'restacked', pushed: true })
+          expect(workspace.read(BASE_FILE)).toBe(`main ${head(workspace, 'origin/main')}`)
+          expect(subjectsBetween(workspace, 'origin/main', `origin/${UPPER}`)).toStrictEqual(['upper'])
         })
       })
 

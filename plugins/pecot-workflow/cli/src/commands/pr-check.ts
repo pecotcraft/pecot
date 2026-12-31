@@ -11,6 +11,8 @@ import { isEpicIssue } from '@pecot/workflow-core/domain/issue-kind.js'
 import type { PullRequestReadout } from '@pecot/workflow-core/domain/issue-readout.js'
 import { decidePullRequestBase, describeBaseStop, formatPreflightWarning, hasClosingReference, isReleasePullRequest, parseHeadReference, pickLowerPullRequest } from '@pecot/workflow-core/domain/pull-request.js'
 import type { HeadReference } from '@pecot/workflow-core/domain/pull-request.js'
+import { createRepositoryReference } from '@pecot/workflow-core/domain/repository-resolver.js'
+import { describeDeletedBase, describeMergePath } from '@pecot/workflow-core/domain/restack.js'
 import type { BaseReading } from '@pecot/workflow-core/domain/state.js'
 import { joinHinted } from '@pecot/workflow-core/commands-shared/command-hint.js'
 import { PROJECT_INPUT, stopWith } from '@pecot/workflow-core/commands-shared/command-stop.js'
@@ -23,7 +25,9 @@ import type { CheckProblem } from './check-result.js'
 import { parseOfficial, PULL_REQUEST_READ_GET } from './official-reads.js'
 import type { PullRequestReadGet } from './official-reads.js'
 import { ISSUE_KIND_READ, issueKindOf, LISTED_PULL_REQUESTS, pullRequestReadoutsOf } from './official-reads-pr.js'
-import { hasWorkRecord, preflightWarnings, readHeadBase } from './pr-preflight.js'
+import { hasWorkRecord, preflightWarnings, primaryRemote, readHeadBase } from './pr-preflight.js'
+import { followMergedLower } from './restack-reading.js'
+import type { MergedLower } from './restack-reading.js'
 
 const CHECK_PATH = ['pr', 'check']
 
@@ -33,14 +37,14 @@ const PR_CHECK_INPUT = z.object({
   repo: z.string().min(1).describe('Name of the repository of the PR'),
   title: z.string().optional().describe('With create and update: title of the PR, as passed to the write tool'),
   head: z.string().optional().describe('With create: branch of the PR (owner:branch for a branch of a fork)'),
-  base: z.string().optional().describe('With create and update: base branch of the PR'),
+  base: z.string().optional().describe('With create and update: base branch of the PR. When the PR of the branch the head is stacked on is merged, the branch it was merged into; when that branch is deleted from the remote, the branch the PR of the deleted branch was merged into'),
   draft: z.boolean().optional().describe('With create: whether the PR is a draft'),
   body: z.string().optional().describe('With create and update: body of the PR, as passed to the write tool'),
   pullNumber: z.number().int().min(1).optional().describe('With update: number of the PR'),
   project: PROJECT_INPUT,
   reads: z.object({
     pull_request: z.unknown().optional().describe('With update: the result of pull_request_read with method get for the PR'),
-    pull_requests: z.unknown().optional().describe('The result of list_pull_requests (head owner:<branch>) for the branch the PR is stacked on, which is the base recorded for the head (state all)'),
+    pull_requests: z.unknown().optional().describe('The result of list_pull_requests (head owner:<branch>) for the branch the PR is stacked on, which is the base recorded for the head (state all). When the branch its PR was merged into is deleted from the remote, add the PRs of the deleted branch to the same array'),
     issue: z.unknown().optional().describe('With create and update: the result of issue_read with method get for the Issue in the head branch name'),
   }).optional().describe('Results of the official GitHub MCP reads the check needs'),
 })
@@ -61,12 +65,6 @@ function pullRequestOf(output: Readonly<Output>, input: Readonly<PrCheckInput>, 
 
 function isProblem(value: unknown): value is CheckProblem {
   return typeof value === 'object' && value !== null && 'code' in value && 'field' in value
-}
-
-// head を持つ PR を、list_pull_requests の結果から拾う
-function pullRequestsWithHead(output: Readonly<Output>, read: unknown, head: string): readonly PullRequestReadout[] {
-  const listed = parseOfficial(output, 'list_pull_requests', LISTED_PULL_REQUESTS, read, 'reads.pull_requests')
-  return pullRequestReadoutsOf(listed).filter(pullRequest => pullRequest.headRefName === head)
 }
 
 interface Settings {
@@ -129,6 +127,15 @@ function headIssueProblems(input: Readonly<PrCheckInput>, head: HeadReference, d
   return hasWorkRecord(directory) ? [{ field: 'head', code: 'head-issue', message: `the head ${head.branch} does not end with /<Issue number>: push the commits to the branch linked to the Issue, whose name ends with /<Issue number>, and use it as head` }] : []
 }
 
+interface HeadBase {
+  /**
+  head の base の記録。今のブランチでなければ undefined
+  */
+  readonly reading: BaseReading | undefined
+  readonly directory: string
+  readonly developBranch: string
+}
+
 interface BaseCheck {
   readonly problems: readonly CheckProblem[]
   readonly lowerPullRequest: PullRequestReadout | undefined
@@ -138,27 +145,46 @@ function baseMismatch(base: string, expected: string, why: string): CheckProblem
   return { field: 'base', code: 'base-mismatch', message: `base must be ${expected} (given: ${base}): ${why}`, candidates: [expected] }
 }
 
-// スタックの記録の親ブランチを head に持つ PR。reads.pull_requests が無ければ、読み取りを案内する problem
-function lowerPullRequestOf(output: Readonly<Output>, input: Readonly<PrCheckInput>, branch: string): PullRequestReadout | CheckProblem | undefined {
+// 読み取りの結果のすべての PR。reads.pull_requests が無ければ、親ブランチの PR の読み取りを案内する problem
+function readPullRequestsOf(output: Readonly<Output>, input: Readonly<PrCheckInput>, branch: string): readonly PullRequestReadout[] | CheckProblem {
   const read = input.reads?.pull_requests
-  return read === undefined ? unreadProblem('reads.pull_requests', `the head is stacked on ${branch}: read its PRs with list_pull_requests (owner ${input.owner}, repo ${input.repo}, head ${input.owner}:${branch}, state all) and pass its result as reads.pull_requests`) : pickLowerPullRequest(pullRequestsWithHead(output, read, branch))
+  return read === undefined ? unreadProblem('reads.pull_requests', `the head is stacked on ${branch}: read its PRs with list_pull_requests (owner ${input.owner}, repo ${input.repo}, head ${input.owner}:${branch}, state all) and pass its result as reads.pull_requests`) : pullRequestReadoutsOf(parseOfficial(output, 'list_pull_requests', LISTED_PULL_REQUESTS, read, 'reads.pull_requests'))
 }
 
 // base が expected になる理由
-function baseReason(reading: BaseReading, lowerPullRequest: PullRequestReadout | undefined, expected: string, developBranch: string): string {
+function baseReason(reading: BaseReading, bases: readonly string[], expected: string, developBranch: string): string {
   if (reading.kind === 'stacked') {
     const { branch } = reading.record
-    return lowerPullRequest?.state === 'MERGED' ? `the PR of ${branch} is merged into ${expected}` : `the head is stacked on ${branch}, whose PR is open`
+    return bases.length > 0 ? describeMergePath(branch, bases) : `the head is stacked on ${branch}, whose PR is open`
   }
   return expected === developBranch ? '.pecot-base records no stacked base for the head, so the PR goes to the develop branch' : `.pecot-base records ${expected} as the branch the work started from, with no stacked Issue`
 }
 
+const NOT_STACKED: MergedLower = { lowerPullRequest: undefined, bases: [], stop: undefined }
+
+// スタックの記録の親の PR と、そのマージ先。読み取りが足りないか、base を決められなければ problem
+async function mergedLowerOf(output: Readonly<Output>, input: Readonly<PrCheckInput>, head: Readonly<HeadBase>): Promise<MergedLower | BaseCheck> {
+  const { reading, directory, developBranch } = head
+  if (reading?.kind !== 'stacked') return NOT_STACKED
+  const { branch } = reading.record
+  const pullRequests = readPullRequestsOf(output, input, branch)
+  if (isProblem(pullRequests)) return { problems: [pullRequests], lowerPullRequest: undefined }
+  const lowerPullRequest = pickLowerPullRequest(pullRequests.filter(pullRequest => pullRequest.headRefName === branch))
+  const merged = await followMergedLower({ cwd: directory, remote: primaryRemote(directory)?.name, developBranch, lowerPullRequest, pullRequests, signal: output.signal })
+  if (merged.stop === undefined) return merged
+  const message = describeDeletedBase(merged.stop, { lower: branch, bases: merged.bases, repository: createRepositoryReference(input.owner, input.repo) })
+  const problem: CheckProblem = merged.stop.kind === 'unread' ? unreadProblem('reads.pull_requests', message) : { field: 'base', code: 'base-mismatch', message }
+  return { problems: [problem], lowerPullRequest }
+}
+
 // 記録が無いか、head が今のブランチでなければ、渡された base のまま見る（ほかの worktree のスタックを決められないため）
-function stackedBaseCheck(output: Readonly<Output>, input: Readonly<PrCheckInput>, target: WriteTarget, reading: BaseReading | undefined, developBranch: string): BaseCheck {
+async function stackedBaseCheck(output: Readonly<Output>, input: Readonly<PrCheckInput>, target: WriteTarget, head: Readonly<HeadBase>): Promise<BaseCheck> {
   const { base } = target
+  const { reading, developBranch } = head
   if (reading === undefined) return { problems: [], lowerPullRequest: undefined }
-  const lowerPullRequest = reading.kind === 'stacked' ? lowerPullRequestOf(output, input, reading.record.branch) : undefined
-  if (isProblem(lowerPullRequest)) return { problems: [lowerPullRequest], lowerPullRequest: undefined }
+  const merged = await mergedLowerOf(output, input, head)
+  if ('problems' in merged) return merged
+  const { lowerPullRequest, bases } = merged
   const decision = decidePullRequestBase({ reading, base, developBranch, lowerPullRequest })
   if (decision.kind === 'stop') {
     const message = formatHinted(joinHinted(describeBaseStop(decision)))
@@ -166,7 +192,7 @@ function stackedBaseCheck(output: Readonly<Output>, input: Readonly<PrCheckInput
     return { problems: [{ field: 'base', code: 'base-mismatch', message, ...candidates !== undefined && { candidates } }], lowerPullRequest }
   }
   const expected = decision.base
-  return { problems: base === expected ? [] : [baseMismatch(base, expected, baseReason(reading, lowerPullRequest, expected, developBranch))], lowerPullRequest }
+  return { problems: base === expected ? [] : [baseMismatch(base, expected, baseReason(reading, bases, expected, developBranch))], lowerPullRequest }
 }
 
 interface FeatureCheck {
@@ -176,10 +202,10 @@ interface FeatureCheck {
 }
 
 // Issue・スタックの決まり。リリース PR には当てない
-function featureProblems(output: Readonly<Output>, input: Readonly<PrCheckInput>, target: WriteTarget, directory: string, developBranch: string): FeatureCheck {
+async function featureProblems(output: Readonly<Output>, input: Readonly<PrCheckInput>, target: WriteTarget, directory: string, developBranch: string): Promise<FeatureCheck> {
   const { head } = target
   const reading = head.owner === undefined ? readHeadBase(directory, head.branch, output) : undefined
-  const baseCheck = stackedBaseCheck(output, input, target, reading, developBranch)
+  const baseCheck = await stackedBaseCheck(output, input, target, { reading, directory, developBranch })
   const problems = [...headIssueProblems(input, head, directory), ...closesProblems(output, input, head), ...baseCheck.problems]
   return { problems, reading, lowerPullRequest: baseCheck.lowerPullRequest }
 }
@@ -197,7 +223,7 @@ async function writeProblems(output: Readonly<Output>, input: Readonly<PrCheckIn
   const directory = process.cwd()
   const checked = isReleasePullRequest(base, head.branch, settings.developBranch, releaseBranch)
     ? RELEASE_CHECK
-    : featureProblems(output, input, target, directory, requireDevelopBranch(settings, input, output))
+    : await featureProblems(output, input, target, directory, requireDevelopBranch(settings, input, output))
   const location = { owner: input.owner, repository: input.repo }
   const warnings = input.method === 'create' ? await preflightWarnings({ config, location, directory, head, reading: checked.reading, lowerPullRequest: checked.lowerPullRequest }, output) : []
   return [
