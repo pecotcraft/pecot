@@ -1,5 +1,4 @@
-// project_check。projects_write の create_project に渡す題が、未使用であることを確認する。
-// github-ops の project-fields では、変更の後のボードに、必要な欄と pecot-lane の値があることを確認する。
+// project_check。ボードに、または github-ops の project-fields の変更の後のボードに、不足する欄と選択肢と、変更で失われるカードの値を確認する。
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- 入力は zod の出力の型。BoardField は changes を当てる間に書き換える */
 import { z } from 'zod'
 
@@ -13,29 +12,26 @@ import { defineTool } from '@pecot/workflow-core/commands-shared/command-definit
 import { createOutput } from '@pecot/workflow-core/commands-shared/output.js'
 import type { Output } from '@pecot/workflow-core/commands-shared/output.js'
 import { LANE_FIELD_NAME } from '@pecot/workflow-core/domain/lanes.js'
-import { NEEDS_ATTENTION_SPEC, STATUS_FIELD_NAME, UNUSED_FIELD_NAMES, WORKFLOW_FIELD_SPECS } from '@pecot/workflow-core/commands-shared/workflow-fields.js'
+import { STATUS_FIELD_NAME, STATUS_FIELD_SPECS, UNUSED_FIELD_NAMES, WORKFLOW_FIELD_SPECS } from '@pecot/workflow-core/commands-shared/workflow-fields.js'
 import type { OptionSpec } from '@pecot/workflow-core/commands-shared/workflow-fields.js'
 import { CHECK_RESULT_SHAPE } from './check-result.js'
 import type { CheckProblem } from './check-result.js'
 import { unreadProblem } from './check-reads.js'
 import { parseOfficial, PROJECTS_LIST_FIELDS, projectFieldsOf } from './official-reads.js'
-import { LIST_PROJECTS, PROJECT_FIELDS_PAGE, projectsPageOf } from './official-reads-project.js'
+import { PROJECT_FIELDS_PAGE } from './official-reads-project.js'
 
 const SINGLE_SELECT = 'SINGLE_SELECT'
 
-const PAGES = z.array(z.unknown())
+// 欄の削除と選択肢の削除は、GitHub が元に戻せない
+const APPROVAL = 'do it only after the user approves'
 
 const PROJECT_CHECK_INPUT = z.object({
-  method: z.enum(['create', 'fields']).describe('create before projects_write with method create_project; fields before the project-fields operation of github-ops, or to see what a board still lacks'),
   owner: z.string().min(1).describe('Owner of the board (a user or an organization)'),
-  owner_type: z.enum(['user', 'org']).optional().describe('With create: owner_type passed to create_project'),
-  title: z.string().optional().describe('With create: title passed to create_project'),
-  project: z.number().int().min(1).optional().describe('With fields: number of the board (the project param of project-fields)'),
-  changes: z.array(FIELD_CHANGE).optional().describe('With fields: the changes param of project-fields, applied in order to the fields read; omit it to check the board as it is'),
-  lanes: z.array(z.string().min(1)).min(1).optional().describe('With fields: values the pecot-lane field must have (the areas of work, in English); omit it when the board has no lanes'),
+  project: z.number().int().min(1).describe('Number of the board (the project param of project-fields)'),
+  changes: z.array(FIELD_CHANGE).optional().describe('The changes param of project-fields, applied in order to the fields read; omit it to check the board as it is'),
+  lanes: z.array(z.string().min(1)).min(1).optional().describe('Values the pecot-lane field must have (the areas of work, in English); omit it when the board has no lanes'),
   reads: z.object({
-    projects: PAGES.optional().describe('With create: results of projects_list with method list_projects for the owner (every page)'),
-    fields: z.unknown().optional().describe('With fields: result of projects_list with method list_project_fields for the board'),
+    fields: z.unknown().optional().describe('Result of projects_list with method list_project_fields for the board, with all its fields'),
   }).optional().describe('Results of the official GitHub MCP reads the check needs'),
 })
 
@@ -43,28 +39,8 @@ type ProjectCheckInput = z.output<typeof PROJECT_CHECK_INPUT>
 
 const PROJECT_CHECK_OUTPUT = z.strictObject({
   ...CHECK_RESULT_SHAPE,
-  deletable: z.array(z.string()).optional().describe('With fields: fields on the board after the changes that pecot does not use (pecot-priority, pecot-size, and the old pecot-workflow-<suffix> field next to pecot-status). Deleting one deletes its values on every card, so delete them only after the user approves'),
+  deletable: z.array(z.string()).optional().describe('Fields on the board after the changes that pecot does not use (pecot-priority, pecot-size, and the old pecot-workflow-<suffix> field next to pecot-status). Deleting one deletes its values on every card, so delete them only after the user approves. Omitted until all the fields are read'),
 })
-
-// --- create ---
-
-function createProblems(output: Readonly<Output>, input: Readonly<ProjectCheckInput>): readonly CheckProblem[] {
-  const problems: CheckProblem[] = []
-  if (input.owner_type === undefined) problems.push({ field: 'owner_type', code: 'required', message: 'create_project needs owner_type: user or org', candidates: ['user', 'org'] })
-  if (input.title === undefined || input.title === '') problems.push({ field: 'title', code: 'required', message: 'create_project needs the title of the new board' })
-  if (input.changes !== undefined) problems.push({ field: 'changes', code: 'unexpected', message: 'create checks a new board; check its fields with method fields after create_project' })
-  const pages = input.reads?.projects
-  if (pages === undefined) return [...problems, unreadProblem('reads.projects', `read the boards of ${input.owner} with projects_list (method list_projects, every page) and pass the results as reads.projects`)]
-  const read = pages.map((page, index) => projectsPageOf(parseOfficial(output, 'projects_list', LIST_PROJECTS, page, `reads.projects[${String(index)}]`)))
-  if (read.at(-1)?.hasNextPage === true) problems.push(unreadProblem('reads.projects', 'the last page of list_projects has a next page; read it with after and add it to reads.projects'))
-  const taken = read.flatMap(page => page.projects).find(project => project.title === input.title)
-  if (taken !== undefined && input.title !== undefined) {
-    problems.push({ field: 'title', code: 'title-taken', message: `${input.owner} already has a board titled ${input.title} (#${String(taken.number ?? '?')}); choose another title, or use that board with method fields` })
-  }
-  return problems
-}
-
-// --- fields ---
 
 interface BoardField {
   name: string
@@ -107,7 +83,7 @@ function applyToField(fields: BoardField[], found: BoardField, change: Exclude<F
     }
     case 'delete': {
       fields.splice(fields.indexOf(found), 1)
-      return undefined
+      return changeProblem(index, 'field-removed', `delete removes ${change.name} and its values on every card; ${APPROVAL}`)
     }
     case 'set-options': {
       if (found.dataType !== SINGLE_SELECT) return changeProblem(index, 'field-type', `field ${change.name} is not a single select field (${found.dataType})`)
@@ -115,7 +91,7 @@ function applyToField(fields: BoardField[], found: BoardField, change: Exclude<F
       const given = new Set(change.options.map(option => option.name))
       const dropped = before.filter(option => !given.has(option))
       found.options = change.options.map(option => option.name)
-      return dropped.length === 0 ? undefined : { ...changeProblem(index, 'option-removed', `set-options replaces the options of ${change.name}, so ${dropped.join(', ')} and their values on the cards would be deleted; list the existing options too, in their order`), candidates: [...before] }
+      return dropped.length === 0 ? undefined : { ...changeProblem(index, 'option-removed', `set-options replaces the options of ${change.name}, so it removes ${dropped.join(', ')} and their values on every card; list the existing options too, in their order. To remove them, ${APPROVAL}`), candidates: [...before] }
     }
   }
 }
@@ -134,27 +110,34 @@ function hasOption(options: readonly string[], name: string): boolean {
   return options.some(option => option.toLowerCase() === name.toLowerCase())
 }
 
-function workflowProblems(fields: readonly BoardField[]): readonly CheckProblem[] {
-  const field = fields.find(item => item.name === WORKFLOW_FIELD_NAME)
-  const candidates = WORKFLOW_FIELD_SPECS.map(spec => spec.option.name)
-  if (field === undefined) {
-    const legacy = fields.find(item => isLegacyWorkflowFieldName(item.name))
-    const message = legacy === undefined
-      ? `the board has no ${WORKFLOW_FIELD_NAME} field; add a create change with these options in this order: ${WORKFLOW_FIELD_SPECS.map(spec => specText(spec)).join(', ')}`
-      : `the board has no ${WORKFLOW_FIELD_NAME} field; add a rename change from ${legacy.name} to ${WORKFLOW_FIELD_NAME}, which keeps its options and the values on the cards`
-    return [{ field: WORKFLOW_FIELD_NAME, code: 'missing-field', message, candidates }]
-  }
-  if (field.dataType !== SINGLE_SELECT) return [{ field: WORKFLOW_FIELD_NAME, code: 'field-type', message: `${WORKFLOW_FIELD_NAME} must be a single select field (it is ${field.dataType}); delete or rename it, then create it again` }]
-  const missing = WORKFLOW_FIELD_SPECS.filter(spec => !hasOption(field.options, spec.option.name))
-  if (missing.length === 0) return []
-  const listed = missing.map(spec => `${specText(spec)}${placementText(spec, field.options)}`).join(', ')
-  return [{ field: WORKFLOW_FIELD_NAME, code: 'missing-option', message: `${WORKFLOW_FIELD_NAME} lacks options: ${listed}; add a set-options change that lists the existing options in their order with these`, candidates: missing.map(spec => spec.option.name) }]
+function fieldTypeProblem(field: Readonly<BoardField>): CheckProblem {
+  return { field: field.name, code: 'field-type', message: `${field.name} must be a single select field (it is ${field.dataType}); delete it, then create it again as a single select field. Deleting it removes its values on every card; ${APPROVAL}` }
 }
 
-// 既定の Status は、ある単一選択の欄にだけ Needs Attention を求める（無い・単一選択でない欄は見ない）
+function missingFieldProblem(name: string, specs: readonly OptionSpec[]): CheckProblem {
+  return { field: name, code: 'missing-field', message: `the board has no ${name} field; add a create change with these options in this order: ${specs.map(spec => specText(spec)).join(', ')}`, candidates: specs.map(spec => spec.option.name) }
+}
+
+function optionProblems(field: Readonly<BoardField>, specs: readonly OptionSpec[]): readonly CheckProblem[] {
+  if (field.dataType !== SINGLE_SELECT) return [fieldTypeProblem(field)]
+  const missing = specs.filter(spec => !hasOption(field.options, spec.option.name))
+  if (missing.length === 0) return []
+  // 先に追加する不足分も基準にする。基準が無いと、Todo と In Progress の順が決まらない
+  const listed = missing.map((spec, index) => `${specText(spec)}${placementText(spec, [...field.options, ...missing.slice(0, index).map(earlier => earlier.option.name)])}`).join(', ')
+  return [{ field: field.name, code: 'missing-option', message: `${field.name} lacks options: ${listed}; add a set-options change that lists the existing options in their order with these`, candidates: missing.map(spec => spec.option.name) }]
+}
+
+function workflowProblems(fields: readonly BoardField[]): readonly CheckProblem[] {
+  const field = fields.find(item => item.name === WORKFLOW_FIELD_NAME)
+  if (field !== undefined) return optionProblems(field, WORKFLOW_FIELD_SPECS)
+  const missing = missingFieldProblem(WORKFLOW_FIELD_NAME, WORKFLOW_FIELD_SPECS)
+  const legacy = fields.find(item => isLegacyWorkflowFieldName(item.name))
+  return [legacy === undefined ? missing : { ...missing, message: `the board has no ${WORKFLOW_FIELD_NAME} field; add a rename change from ${legacy.name} to ${WORKFLOW_FIELD_NAME}, which keeps its options and the values on the cards` }]
+}
+
 function statusProblems(fields: readonly BoardField[]): readonly CheckProblem[] {
-  const field = fields.findLast(item => item.name === STATUS_FIELD_NAME && item.dataType === SINGLE_SELECT)
-  return field === undefined || hasOption(field.options, NEEDS_ATTENTION_SPEC.option.name) ? [] : [{ field: STATUS_FIELD_NAME, code: 'missing-option', message: `${STATUS_FIELD_NAME} lacks the option ${specText(NEEDS_ATTENTION_SPEC)} at the end; add a set-options change that lists the existing options in their order with it`, candidates: [NEEDS_ATTENTION_SPEC.option.name] }]
+  const field = fields.find(item => item.name === STATUS_FIELD_NAME)
+  return field === undefined ? [missingFieldProblem(STATUS_FIELD_NAME, STATUS_FIELD_SPECS)] : optionProblems(field, STATUS_FIELD_SPECS)
 }
 
 function laneProblems(fields: readonly BoardField[], lanes: readonly string[] | undefined): readonly CheckProblem[] {
@@ -164,7 +147,7 @@ function laneProblems(fields: readonly BoardField[], lanes: readonly string[] | 
   const { options, added } = mergeLaneOptions(existing, lanes)
   const colored = options.filter(option => added.includes(option.name)).map(option => `${option.name} (color ${option.color})`).join(', ')
   if (field === undefined) return [{ field: LANE_FIELD_NAME, code: 'missing-field', message: `the board has no ${LANE_FIELD_NAME} field; add a create change with the lanes as options: ${colored}`, candidates: [...added] }]
-  if (field.dataType !== SINGLE_SELECT) return [{ field: LANE_FIELD_NAME, code: 'field-type', message: `${LANE_FIELD_NAME} must be a single select field (it is ${field.dataType}); delete or rename it, then create it again` }]
+  if (field.dataType !== SINGLE_SELECT) return [fieldTypeProblem(field)]
   if (added.length === 0) return []
   return [{ field: LANE_FIELD_NAME, code: 'missing-option', message: `${LANE_FIELD_NAME} lacks the lanes ${colored} at the end; add a set-options change that lists the existing options in their order with them`, candidates: [...added] }]
 }
@@ -176,27 +159,25 @@ function deletableOf(fields: readonly BoardField[]): readonly string[] {
   return [...unused, ...legacy]
 }
 
-interface FieldsCheck {
+interface BoardCheck {
   readonly problems: readonly CheckProblem[]
   readonly deletable?: readonly string[]
 }
 
-function fieldsCheck(output: Readonly<Output>, input: Readonly<ProjectCheckInput>): FieldsCheck {
-  const required: CheckProblem[] = []
-  if (input.project === undefined) required.push({ field: 'project', code: 'required', message: 'fields needs project, the number of the board' })
-  if (input.title !== undefined || input.owner_type !== undefined) required.push({ field: input.title === undefined ? 'owner_type' : 'title', code: 'unexpected', message: 'title and owner_type are for method create' })
+// 欄をすべて読んでいなければ、ほかの判定をしない。未読の欄を不足と誤って案内しないため
+function checkBoard(output: Readonly<Output>, input: Readonly<ProjectCheckInput>): BoardCheck {
   const read = input.reads?.fields
   if (read === undefined) {
-    return { problems: [...required, unreadProblem('reads.fields', `read the fields of the board with projects_list (method list_project_fields, owner ${input.owner}, project_number ${String(input.project ?? '<N>')}) and pass its result as reads.fields`)] }
+    return { problems: [unreadProblem('reads.fields', `read the fields of the board with projects_list (method list_project_fields, owner ${input.owner}, project_number ${String(input.project)}) and pass its result as reads.fields`)] }
   }
   const parsed = parseOfficial(output, 'projects_list', PROJECTS_LIST_FIELDS, read, 'reads.fields')
   if (parseOfficial(output, 'projects_list', PROJECT_FIELDS_PAGE, read, 'reads.fields').fields.pageInfo?.hasNextPage === true) {
-    required.push(unreadProblem('reads.fields', 'list_project_fields has a next page; read it with perPage 50, or with after, and pass all the fields'))
+    return { problems: [unreadProblem('reads.fields', 'list_project_fields has a next page; read it with perPage 50, or with after, and pass all the fields')] }
   }
   const fields: BoardField[] = projectFieldsOf(parsed).map(field => ({ name: field.name, dataType: field.dataType, options: field.options.map(option => option.name) }))
   const changeProblems = applyChanges(fields, input.changes ?? [])
   return {
-    problems: [...required, ...changeProblems, ...workflowProblems(fields), ...statusProblems(fields), ...laneProblems(fields, input.lanes)],
+    problems: [...changeProblems, ...workflowProblems(fields), ...statusProblems(fields), ...laneProblems(fields, input.lanes)],
     deletable: deletableOf(fields),
   }
 }
@@ -206,18 +187,20 @@ export const order = 20
 export const tool = defineTool({
   name: 'project_check',
   title: 'Check project board',
-  description: 'Check the arguments for projects_write create_project (the title is free for the owner), or the changes for the project-fields operation of github-ops against the pecot field rules: after the changes, the board has pecot-status, the Needs Attention option of Status and the pecot-lane values. Reads and writes nothing on GitHub; pass the results of the official reads in reads.',
+  description: 'Check a board against the fields and options pecot uses (pecot-status, Status and the pecot-lane values), as it is or after the changes for the project-fields operation of github-ops. Returns what the board lacks, the changes that cannot be applied, and the changes that delete values on the cards, which need the approval of the user. Reads and writes nothing on GitHub; pass the results of the official reads in reads.',
   openWorld: false,
   input: PROJECT_CHECK_INPUT,
   output: PROJECT_CHECK_OUTPUT,
   run: (input, io) => {
     const output = createOutput<z.input<typeof PROJECT_CHECK_OUTPUT>>(false, io)
-    const checked: FieldsCheck = input.method === 'create' ? { problems: createProblems(output, input) } : fieldsCheck(output, input)
+    const checked = checkBoard(output, input)
     const problems = [...checked.problems]
     output.result({ problems, ...checked.deletable !== undefined && { deletable: [...checked.deletable] } })
-    const lines = problems.length === 0 ? ['ok'] : problems.map(problem => `${problem.field}: ${problem.message}`)
+    const [first = 'ok', ...rest] = problems.map(problem => `${problem.field}: ${problem.message}`)
     const deletable = checked.deletable ?? []
-    output.data([...lines, ...deletable.length === 0 ? [] : [`deletable: ${deletable.join(', ')}`]].join('\n'))
+    // content の text は 1 行目だけになるので、承認の案内は 1 行目に置く
+    const note = deletable.length === 0 ? '' : `; deletable after the user approves (deleting a field removes its values on every card): ${deletable.join(', ')}`
+    output.data([`${first}${note}`, ...rest].join('\n'))
     return Promise.resolve(0)
   },
 })

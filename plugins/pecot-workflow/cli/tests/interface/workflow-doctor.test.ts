@@ -118,8 +118,7 @@ describe('workflow_doctor', () => {
     })
   })
 
-  it('もしファイルの版が同梱のワークフローより古いなら、その項目を outdated にして失敗を返す', async (context) => {
-    await verifies(context, 'PW-WORKFLOW-DOCTOR-03')
+  it('もしファイルの版が同梱のワークフローより古いなら、その項目を outdated にして失敗を返す', async () => {
     await explains('ワークフローのファイルの版が、同梱のワークフローより古い場合のテストです。ワークフローの項目が `outdated` になり、`repo-setting-missing` の失敗の結果が返ることを確認します。')
     const inputs = givenStepSync<Parameters<typeof doctor>>('workflow_doctor に渡す入力がある', () => [READY, { [DESTINATION]: OLD }])
     const result = await whenStep('workflow_doctor を呼ぶ', () => doctor(...inputs))
@@ -240,8 +239,7 @@ describe('workflow_doctor', () => {
     })
   })
 
-  it('もし handoff の 1 の版を置いているなら、その項目を outdated にして失敗を返す', async (context) => {
-    await verifies(context, 'PW-WORKFLOW-DOCTOR-03')
+  it('もし handoff の 1 の版を置いているなら、その項目を outdated にして失敗を返す', async () => {
     await explains('`handoff` のワークフローのファイルが、古い版（`1`）の場合のテストです。その項目が `outdated` になり、失敗の結果が返ることを確認します。')
     const old = givenStepSync('古い版のファイルがある', () => BUNDLED_HANDOFF.replace(/^# pecot-workflow-template: handoff \d+/u, '# pecot-workflow-template: handoff 1'))
     const result = await whenStep('workflow_doctor を呼ぶ', () => runTool({ tool: 'workflow_doctor', arguments: doctorArguments('handoff', READY), files: { [HANDOFF_DESTINATION]: old }, config: false }))

@@ -1,28 +1,10 @@
-/* eslint-disable unicorn/no-null -- 公式の結果の JSON にある null を再現する */
-// 公式の GitHub MCP の、ボードの一覧・ボード 1 つの読み取りの結果を写す関数の振る舞い。
+// 公式の GitHub MCP の、ボード 1 つの読み取りの結果を写す関数の振る舞い。
 import { describe, expect, it } from 'vitest'
 
 import { explains } from '../../../tests/_helpers/explains.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 
-import { GET_PROJECT, LIST_PROJECTS, projectOf, projectsPageOf } from '../official-reads-project.js'
-
-describe('projectsPageOf', () => {
-  it.for([
-    { name: 'ボードが 1 件あり、続きのページがある型付きの出力', read: { projects: { projects: [{ number: 1 }], pageInfo: { hasNextPage: true } } }, numbers: [1], hasNextPage: true },
-    { name: 'ボードの配列が null の型付きの出力', read: { projects: { projects: null } }, numbers: [], hasNextPage: false },
-    { name: 'ボードが 2 件あり、続きのページが無い text の形', read: { projects: [{ number: 3 }, { number: 4 }], pageInfo: { hasNextPage: false } }, numbers: [3, 4], hasNextPage: false },
-    { name: 'ボードの配列が null の text の形', read: { projects: null }, numbers: [], hasNextPage: false },
-  ])('$name から、ボードと続きのページの有無を返す', async (row) => {
-    await explains('ボードの一覧の 1 ページを読む `projectsPageOf` のテストです。公式の MCP が返す 2 つの形のどちらでも、ボードの番号と続きのページの有無を同じ形で返すことを確認します。')
-    const read = givenStepSync('ボードの一覧の読み取りの結果がある', () => LIST_PROJECTS.parse(row.read))
-    const page = whenStepSync('1 ページのボードを取り出す', () => projectsPageOf(read))
-    thenStepSync('ボードの番号と続きのページの有無が期待どおりになっている', () => {
-      expect(page.projects.map(project => project.number)).toEqual(row.numbers)
-      expect(page.hasNextPage).toBe(row.hasNextPage)
-    })
-  })
-})
+import { GET_PROJECT, projectOf } from '../official-reads-project.js'
 
 describe('projectOf', () => {
   it.for([
