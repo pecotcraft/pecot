@@ -98,7 +98,7 @@ Given('エージェントが pecot-visual の MCP サーバに接続している
   useInProcess(this)
 })
 
-Given(/^`\/work\/flow\.drawio` に図が保存されている$/, function (this: AssertWorld) {
+Given('draw.io の図が保存されている', function (this: AssertWorld) {
   placeDiagram(this)
   if (isSystem(this) || serverSetupOf(this) !== undefined) useBuiltServer(this)
   else useInProcess(this)

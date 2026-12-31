@@ -19,6 +19,7 @@ import { drawioCreateTool, handleDrawioCreate } from '../../../cli/src/mcp/tools
 import { drawioExportTool, handleDrawioExport } from '../../../cli/src/mcp/tools/drawio-export.js'
 import { slideCreateTool } from '../../../cli/src/mcp/tools/slide-create.js'
 import { CLI_ROOT } from '../../../cli/tests/_helpers/mcp-stdio.js'
+import { assertPngFailed, warningsOf } from './drawio-html-png.js'
 import { connectInProcess, inWork, localizeInput, placeDiagram } from './in-process-server.js'
 import { noticesOf, resultOf, structuredOf, useCaller } from './tool-call.js'
 
@@ -211,7 +212,13 @@ Given(/^`\/work\/flow\.drawio` に図が保存されていて、ブラウザが�
   })
 })
 
-Given('ブラウザがインストールされておらず、Chromium のダウンロード元に接続できない', function (this: AssertWorld) {
+Given('利用者の環境に、ブラウザがインストールされていない', function (this: AssertWorld) {
+  arrange(this, (software) => {
+    software.browsers.clear()
+  })
+})
+
+Given('Chromium のダウンロード元に接続できない', function (this: AssertWorld) {
   arrange(this, (software) => {
     software.browserFailure = 'Error: getaddrinfo ENOTFOUND cdn.playwright.dev'
   })
@@ -311,8 +318,16 @@ Then('結果の `detail` に、`NODE_EXTRA_CA_CERTS` に認証局の証明書を
   assertDetail(this, /set NODE_EXTRA_CA_CERTS to the path of a PEM file that contains the proxy's CA/)
 })
 
-Then('結果の `warnings` に、ダウンロードの失敗と、ネットワークとプロキシの設定の確認が記載される', function (this: AssertWorld) {
-  const { warnings } = structuredOf(this)
-  const guides = (Array.isArray(warnings) ? warnings : []).filter(warning => /download[\s\S]*check network reachability[\s\S]*proxy settings/.test(String(warning)))
-  assert.equal(guides.length, 1, JSON.stringify(warnings))
+function downloadWarnings(world: AssertWorld): readonly string[] {
+  return warningsOf(world).map(String).filter(warning => warning.includes('download'))
+}
+
+Then('ブラウザのダウンロードの失敗が、警告に記載される', function (this: AssertWorld) {
+  assertPngFailed(this)
+  assert.equal(downloadWarnings(this).length, 1, JSON.stringify(warningsOf(this)))
+})
+
+Then('ネットワークとプロキシの設定の確認が、警告で案内される', function (this: AssertWorld) {
+  const guides = downloadWarnings(this).filter(warning => /check network reachability[\s\S]*proxy settings/.test(warning))
+  assert.equal(guides.length, 1, JSON.stringify(warningsOf(this)))
 })

@@ -1,7 +1,9 @@
+/* eslint-disable security/detect-non-literal-fs-filename -- パスはリポの外の実行のディレクトリ */
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- World は可変のクラスで、step が状態を書く */
 import assert from 'node:assert/strict'
+import { existsSync, readdirSync } from 'node:fs'
 
-import { Then, When } from '@cucumber/cucumber'
+import { defineParameterType, Then, When } from '@cucumber/cucumber'
 
 import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
 
@@ -13,6 +15,27 @@ type CallTool = (name: string, input: Readonly<Record<string, unknown>>, onProgr
 const callers = new WeakMap<AssertWorld, CallTool>()
 const results = new WeakMap<AssertWorld, ToolCallResult>()
 const notices = new WeakMap<AssertWorld, readonly string[]>()
+// ツールを呼び出す直前の、作業ディレクトリのファイルの名前
+const filesBefore = new WeakMap<AssertWorld, readonly string[]>()
+
+// シナリオに記載するエラーの内容と、ツールが返す kind
+const TOOL_ERRORS: ReadonlyMap<string, string> = new Map([
+  ['図のファイルが無いこと', 'input-not-found'],
+  ['仕様 JSON のファイルが無いこと', 'input-not-found'],
+  ['仕様 JSON の構文に誤りがあること', 'invalid-json'],
+  ['貼り付けられる画像が無いこと', 'no-valid-images'],
+  ['出力先の拡張子が誤っていること', 'invalid-output-extension'],
+  ['文章が textlint の規則に違反していること', 'text-violation'],
+  ['図の書き出しに失敗したこと', 'export-failed'],
+  ['図の参照先のアイコンが無いこと', 'icon-unresolved'],
+  ['スキルのファイルが無いこと', 'skill-resource-not-found'],
+])
+
+defineParameterType({
+  name: 'toolError',
+  regexp: TOOL_ERRORS.keys().toArray(),
+  transformer: content => TOOL_ERRORS.get(content) ?? '',
+})
 
 export function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -66,10 +89,15 @@ export async function callTool(world: AssertWorld, name: string, input: Readonly
   return await call(name, input, onProgress)
 }
 
+function workFiles(world: AssertWorld): readonly string[] {
+  return existsSync(world.childCwd) ? readdirSync(world.childCwd, { recursive: true, encoding: 'utf8' }).toSorted((a, b) => a.localeCompare(b)) : []
+}
+
 /**
 Given の step が決めた方法でツールを呼び出し、結果を記録する
 */
 export async function invokeTool(world: AssertWorld, name: string, input: Readonly<Record<string, unknown>>): Promise<void> {
+  filesBefore.set(world, workFiles(world))
   recordResult(world, name, await callTool(world, name, input))
 }
 
@@ -86,6 +114,26 @@ When(/^エージェントが、`progressToken` を指定して、`([^`]+)` を�
   this.attach(received.join('\n'), { mediaType: 'text/plain', fileName: '進捗の通知' })
 })
 
+function assertFailed(world: AssertWorld, kind: string): void {
+  assert.deepEqual({ isError: resultOf(world)['isError'], kind: structuredOf(world)['kind'] }, { isError: true, kind })
+}
+
 Then(/^結果の `isError` が `true`、`kind` が `([^`]+)` になる$/, function (this: AssertWorld, kind: string) {
-  assert.deepEqual({ isError: resultOf(this)['isError'], kind: structuredOf(this)['kind'] }, { isError: true, kind })
+  assertFailed(this, kind)
+})
+
+Then('{toolError}を伝えるエラーになる', function (this: AssertWorld, kind: string) {
+  assertFailed(this, kind)
+})
+
+Then('エラーは返らない', function (this: AssertWorld) {
+  assert.equal('isError' in resultOf(this), false, JSON.stringify(resultOf(this)))
+})
+
+Then(/^(?:変換|書き出し)の結果が、エラーではなく成功になる$/, function (this: AssertWorld) {
+  assert.notEqual(resultOf(this)['isError'], true, JSON.stringify(resultOf(this)))
+})
+
+Then('ファイルは作成されない', function (this: AssertWorld) {
+  assert.deepEqual(workFiles(this), filesBefore.get(this))
 })

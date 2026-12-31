@@ -2,7 +2,7 @@
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- World は可変のクラスで、step が状態を書く */
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { writeFile } from 'node:fs/promises'
 import path from 'node:path'
 
@@ -13,16 +13,14 @@ import { drawioExportDefaultDependencies } from '../../../cli/src/commands/drawi
 import { exportViaEmbed } from '../../../cli/src/infra/drawio/screenshot.js'
 import { launchChromium } from '../../../cli/src/infra/playwright/launch.js'
 import { chromiumDefaultDependencies } from '../../../cli/src/mcp/tools/_shared.js'
-import { handleDrawioExport } from '../../../cli/src/mcp/tools/drawio-export.js'
+import { drawioExportTool, handleDrawioExport } from '../../../cli/src/mcp/tools/drawio-export.js'
 import type { DrawioExportToolDependencies } from '../../../cli/src/mcp/tools/drawio-export.js'
-import { parseInput, recordResult, resultOf, structuredOf } from './tool-call.js'
+import { diagramOf, outputOf, useDiagram, writeDiagram } from './drawio-html-png.js'
+import { inWork, localizeInput } from './in-process-server.js'
+import { invokeTool, resultOf, structuredOf, useCaller } from './tool-call.js'
 import { CALL_TIMEOUT_MS, withServer } from './visual.js'
 
-const WORK_DIRECTORY = '<作業ディレクトリ>'
-const DIAGRAM = 'diagram.drawio'
-const SVG_FILE = 'diagram.drawio.svg'
-const PDF_FILE = 'diagram.drawio.pdf'
-const UPPERCASE_SVG_FILE = 'diagram.SVG'
+const DIAGRAM = '/work/diagram.drawio'
 const PREVIOUS_PDF = '%PDF-previous'
 const JAPANESE_FONT = 'Noto Sans CJK JP'
 // pdffonts が表示する、サブセットの接頭辞の後ろの名前
@@ -60,17 +58,16 @@ function stateOf(world: AssertWorld): ExportState {
   return state
 }
 
-function inWork(world: AssertWorld, name: string): string {
-  return path.join(world.childCwd, name)
+function pdfOf(svg: string): string {
+  return svg.replace(/\.svg$/, '.pdf')
 }
 
-// 作業ディレクトリのファイルのうち、指定した名前があるかどうか
-function presence(world: AssertWorld, ...names: readonly string[]): Readonly<Record<string, boolean>> {
-  return Object.fromEntries(names.map(name => [name, existsSync(inWork(world, name))]))
+function svgPath(world: AssertWorld): string {
+  return inWork(world, outputOf(world))
 }
 
-function assertOnlyDiagram(world: AssertWorld): void {
-  assert.deepEqual(readdirSync(world.childCwd), [DIAGRAM])
+function pdfPath(world: AssertWorld): string {
+  return inWork(world, pdfOf(outputOf(world)))
 }
 
 function diagramXml(labels: readonly string[]): string {
@@ -100,11 +97,18 @@ function doubledDependencies(): DrawioExportToolDependencies {
 function placeDiagram(world: AssertWorld, labels: readonly string[], dependencies: DrawioExportToolDependencies | undefined): void {
   mkdirSync(world.childCwd, { recursive: true })
   writeFileSync(inWork(world, DIAGRAM), diagramXml(labels))
-  states.set(world, { labels, dependencies, elapsedMs: 0 })
-}
-
-function placeDoubledDiagram(world: AssertWorld): void {
-  placeDiagram(world, ['受付'], doubledDependencies())
+  const state: ExportState = { labels, dependencies, elapsedMs: 0 }
+  states.set(world, state)
+  useDiagram(world, DIAGRAM)
+  useCaller(world, async (name, given) => {
+    const input = localizeInput(world, given)
+    const started = performance.now()
+    const result = state.dependencies === undefined
+      ? await withServer(world, client => client.callTool({ name, arguments: input }, { timeout: CALL_TIMEOUT_MS }))
+      : await handleDrawioExport(input, { signal: new AbortController().signal }, undefined, state.dependencies)
+    state.elapsedMs = performance.now() - started
+    return { ...result }
+  })
 }
 
 function replaceExport(world: AssertWorld, overrides: Partial<DrawioExportToolDependencies['export']>): void {
@@ -113,11 +117,11 @@ function replaceExport(world: AssertWorld, overrides: Partial<DrawioExportToolDe
   state.dependencies = { ...state.dependencies, export: { ...state.dependencies.export, ...overrides } }
 }
 
-Given('作業ディレクトリに、`実描画の確認` と `日本語テキストを含む図形` をラベルとする図 `diagram.drawio` がある', function (this: AssertWorld) {
+Given('作業ディレクトリに、2 つの日本語のラベルがある draw.io の図がある', function (this: AssertWorld) {
   placeDiagram(this, ['実描画の確認', '日本語テキストを含む図形'], undefined)
 })
 
-Given('実行環境に、日本語の書体 Noto Sans CJK JP がインストールされている', function () {
+Given('実行環境に、日本語の書体がインストールされている', function () {
   const fonts = spawnSync('fc-list', [`:family=${JAPANESE_FONT}`], { encoding: 'utf8' })
   const missing = [
     ...(fonts.status === 0 && fonts.stdout.trim() !== '' ? [] : [`日本語の書体 ${JAPANESE_FONT}`]),
@@ -126,13 +130,12 @@ Given('実行環境に、日本語の書体 Noto Sans CJK JP がインストー�
   if (missing.length > 0) throw new Error(`この Scenario に必要なものが実行環境にありません: ${missing.join('、')}`)
 })
 
-Given('作業ディレクトリに、図 `diagram.drawio` がある', function (this: AssertWorld) {
-  placeDoubledDiagram(this)
+Given('作業ディレクトリに、draw.io の図がある', function (this: AssertWorld) {
+  placeDiagram(this, ['受付'], doubledDependencies())
 })
 
-Given('作業ディレクトリに、図 `diagram.drawio` と、以前に作成した `diagram.drawio.pdf` がある', function (this: AssertWorld) {
-  placeDoubledDiagram(this)
-  writeFileSync(inWork(this, PDF_FILE), PREVIOUS_PDF)
+Given('作業ディレクトリに、以前に作成した PDF がある', function (this: AssertWorld) {
+  writeFileSync(inWork(this, `${DIAGRAM}.pdf`), PREVIOUS_PDF)
 })
 
 const launchSlowly: Parameters<typeof exportViaEmbed>[2] = async () => {
@@ -156,7 +159,7 @@ const launchSlowly: Parameters<typeof exportViaEmbed>[2] = async () => {
 }
 
 // Chromium と PDF の印刷は実物を使い、embed.diagrams.net だけをテストダブルに替える
-Given('実行環境の負荷が高く、`drawio_export` が draw.io の画面を開くまでの時間が、通常より 4 秒長い', function (this: AssertWorld) {
+Given('実行環境の負荷が高く、draw.io の画面を開くまでに、通常より長い時間を要する', function (this: AssertWorld) {
   const defaults = drawioExportDefaultDependencies()
   stateOf(this).dependencies = {
     chromium: chromiumDefaultDependencies(),
@@ -170,36 +173,46 @@ Given('実行環境の負荷が高く、`drawio_export` が draw.io の画面を
   }
 })
 
-Given('PDF の印刷が失敗する', function (this: AssertWorld) {
+Given('PDF の作成が失敗する', function (this: AssertWorld) {
   replaceExport(this, { exportPdf: () => Promise.reject(new Error('印刷の失敗のテストダブル')) })
 })
 
-Given('draw.io での SVG の作成が失敗する', function (this: AssertWorld) {
+Given('SVG の作成が失敗する', function (this: AssertWorld) {
   replaceExport(this, { exportSvg: () => Promise.reject(new Error('SVG の作成の失敗のテストダブル')) })
 })
 
-// doc string の <作業ディレクトリ> を実行のディレクトリに置き換えて、drawio_export を呼ぶ
-When('利用者のエージェントが次の入力で `drawio_export` を実行する', async function (this: AssertWorld, block: string) {
-  const state = stateOf(this)
-  const input = parseInput(block.replaceAll(WORK_DIRECTORY, () => this.childCwd))
-  const { dependencies } = state
-  const started = performance.now()
-  const result = dependencies === undefined
-    ? await withServer(this, client => client.callTool({ name: 'drawio_export', arguments: input }, { timeout: CALL_TIMEOUT_MS }))
-    : await handleDrawioExport(input, { signal: new AbortController().signal }, undefined, dependencies)
-  state.elapsedMs = performance.now() - started
-  recordResult(this, 'drawio_export', result)
+When('エージェントが、図を SVG と PDF に書き出す', async function (this: AssertWorld) {
+  await writeDiagram(this, drawioExportTool.name, `${diagramOf(this)}.svg`)
 })
 
-Then('結果の `file` が `diagram.drawio.svg` のパス、`pdf` が `diagram.drawio.pdf` のパスになり、2 つのファイルが作成される', function (this: AssertWorld) {
-  const structured = structuredOf(this)
-  assert.deepEqual(
-    { file: structured['file'], pdf: structured['pdf'], ...presence(this, SVG_FILE, PDF_FILE) },
-    { file: inWork(this, SVG_FILE), pdf: inWork(this, PDF_FILE), [SVG_FILE]: true, [PDF_FILE]: true },
-    JSON.stringify(structured),
-  )
-  this.attach(readFileSync(inWork(this, SVG_FILE)), { mediaType: 'image/svg+xml', fileName: SVG_FILE })
-  this.attach(readFileSync(inWork(this, PDF_FILE)), { mediaType: 'application/pdf', fileName: PDF_FILE })
+When('エージェントが、図を SVG だけに書き出す', async function (this: AssertWorld) {
+  await writeDiagram(this, drawioExportTool.name, `${diagramOf(this)}.svg`, { pdf: false })
+})
+
+When('エージェントが、出力先を指定せずに、図を書き出す', async function (this: AssertWorld) {
+  await invokeTool(this, drawioExportTool.name, { input_path: diagramOf(this) })
+})
+
+// ---- 書き出したファイル ----
+
+Then('SVG が作成される', function (this: AssertWorld) {
+  assert.ok(existsSync(svgPath(this)), JSON.stringify(resultOf(this)))
+  this.attach(readFileSync(svgPath(this)), { mediaType: 'image/svg+xml', fileName: path.basename(svgPath(this)) })
+})
+
+Then('PDF が作成される', function (this: AssertWorld) {
+  assert.ok(existsSync(pdfPath(this)), JSON.stringify(resultOf(this)))
+  this.attach(readFileSync(pdfPath(this)), { mediaType: 'application/pdf', fileName: path.basename(pdfPath(this)) })
+})
+
+Then(/^図と同じディレクトリに、(SVG|PDF) が作成される$/, function (this: AssertWorld, format: string) {
+  const file = inWork(this, `${diagramOf(this)}.${format.toLowerCase()}`)
+  assert.ok(existsSync(file), JSON.stringify(resultOf(this)))
+})
+
+Then('作成した SVG と PDF のパスが返る', function (this: AssertWorld) {
+  const { file, pdf } = structuredOf(this)
+  assert.deepEqual({ file, pdf }, { file: svgPath(this), pdf: pdfPath(this) }, JSON.stringify(structuredOf(this)))
 })
 
 function svgSize(svg: string): readonly number[] {
@@ -207,18 +220,21 @@ function svgSize(svg: string): readonly number[] {
   return ['width', 'height'].map(name => Number(new Map(root.matchAll(/\s(width|height)="([\d.]+)px"/g).map(match => [match[1], match[2]])).get(name)))
 }
 
-Then('PDF は 1 ページで、用紙の大きさが SVG の幅と高さに一致する', function (this: AssertWorld) {
-  const pdf = readFileSync(inWork(this, PDF_FILE)).toString('latin1')
-  const expected = svgSize(readFileSync(inWork(this, SVG_FILE), 'utf8')).map(size => size * PT_PER_PX)
-  // Chromium の PDF は、ページの辞書を圧縮せずに持つ
-  const boxes = pdf.matchAll(/\/MediaBox\s*\[([^\]]*)\]/g).map(match => (match[1] ?? '').trim().split(/\s+/).map(Number)).toArray()
+// Chromium の PDF は、ページの辞書を圧縮せずに持つ
+function pdfSource(world: AssertWorld): string {
+  return readFileSync(pdfPath(world)).toString('latin1')
+}
+
+Then('PDF が 1 ページになる', function (this: AssertWorld) {
+  assert.equal((pdfSource(this).match(/\/Type\s*\/Page\b/g) ?? []).length, 1)
+})
+
+Then('PDF の用紙の大きさが、SVG の幅と高さに一致する', function (this: AssertWorld) {
+  const expected = svgSize(readFileSync(svgPath(this), 'utf8')).map(size => size * PT_PER_PX)
+  const boxes = pdfSource(this).matchAll(/\/MediaBox\s*\[([^\]]*)\]/g).map(match => (match[1] ?? '').trim().split(/\s+/).map(Number)).toArray()
   const sizes = boxes.map(([left = NaN, bottom = NaN, right = NaN, top = NaN]) => [right - left, top - bottom])
   const matches = sizes.map(size => size.every((value, index) => Math.abs(value - (expected.at(index) ?? NaN)) <= MEDIA_BOX_TOLERANCE_PT))
-  assert.deepEqual(
-    { pages: (pdf.match(/\/Type\s*\/Page\b/g) ?? []).length, matches },
-    { pages: 1, matches: [true] },
-    `用紙 ${JSON.stringify(sizes)} pt、SVG ${JSON.stringify(expected)} pt`,
-  )
+  assert.deepEqual(matches, [true], `用紙 ${JSON.stringify(sizes)} pt、SVG ${JSON.stringify(expected)} pt`)
 })
 
 function popplerOutput(command: string, ...commandArguments: readonly string[]): string {
@@ -229,65 +245,44 @@ function popplerOutput(command: string, ...commandArguments: readonly string[]):
 
 Then('PDF から、図の 2 つのラベルを文字として抽出できる', function (this: AssertWorld) {
   // pdftotext は折り返しの位置に改行を入れるので、空白を除いて比べる
-  const text = popplerOutput('pdftotext', inWork(this, PDF_FILE), '-').replaceAll(/\s+/g, '')
+  const text = popplerOutput('pdftotext', pdfPath(this), '-').replaceAll(/\s+/g, '')
   const { labels } = stateOf(this)
   assert.deepEqual(labels.filter(label => text.includes(label)), labels, `抽出した文字: ${text}`)
 })
 
-Then('PDF に Noto Sans CJK JP が埋め込まれる', function (this: AssertWorld) {
-  const listed = popplerOutput('pdffonts', inWork(this, PDF_FILE))
+Then('PDF に、日本語の書体が埋め込まれる', function (this: AssertWorld) {
+  const listed = popplerOutput('pdffonts', pdfPath(this))
   // 1 行目は見出し、2 行目は罫線。先頭の列が書体の名前
   const names = listed.split('\n').slice(2).map(line => line.split(/\s+/, 1)[0] ?? '')
   assert.ok(names.some(name => name.includes(JAPANESE_FONT_IN_PDF)), `Chromium が ${JAPANESE_FONT} を選びませんでした。ほかの日本語の書体がインストールされていないかを確かめてください。pdffonts の一覧:\n${listed}`)
 })
 
-Then('入力ファイルと同じディレクトリに、`diagram.drawio.svg` と `diagram.drawio.pdf` が作成される', function (this: AssertWorld) {
-  assert.deepEqual(presence(this, SVG_FILE, PDF_FILE), { [SVG_FILE]: true, [PDF_FILE]: true })
-})
-
-Then('{int} 秒以内に、`diagram.drawio.svg` と `diagram.drawio.pdf` が作成される', function (this: AssertWorld, seconds: number) {
+Then('図の書き出しが、{int} 秒以内に完了する', function (this: AssertWorld, seconds: number) {
   const { elapsedMs } = stateOf(this)
-  assert.deepEqual(
-    { inTime: elapsedMs <= seconds * 1000, ...presence(this, SVG_FILE, PDF_FILE) },
-    { inTime: true, [SVG_FILE]: true, [PDF_FILE]: true },
-    `所要時間 ${(elapsedMs / 1000).toFixed(1)} 秒、結果 ${JSON.stringify(resultOf(this))}`,
-  )
+  assert.ok(elapsedMs <= seconds * 1000, `所要時間 ${(elapsedMs / 1000).toFixed(1)} 秒、結果 ${JSON.stringify(resultOf(this))}`)
 })
 
-Then('`diagram.drawio.svg` が作成され、結果の `pdf` が `null`、`pdfFailed` が `false` になる', function (this: AssertWorld) {
+Then('PDF の作成は、失敗として扱われない', function (this: AssertWorld) {
   const { pdf, pdfFailed } = structuredOf(this)
   // eslint-disable-next-line unicorn/no-null -- PDF を作成しないときの結果は null
-  assert.deepEqual({ pdf, pdfFailed, ...presence(this, SVG_FILE) }, { pdf: null, pdfFailed: false, [SVG_FILE]: true })
+  assert.deepEqual({ pdf, pdfFailed }, { pdf: null, pdfFailed: false })
 })
 
-Then('`diagram.drawio.pdf` の内容は変わらない', function (this: AssertWorld) {
-  assert.equal(readFileSync(inWork(this, PDF_FILE), 'utf8'), PREVIOUS_PDF)
+Then('以前に作成した PDF の内容は変わらない', function (this: AssertWorld) {
+  assert.equal(readFileSync(inWork(this, `${DIAGRAM}.pdf`), 'utf8'), PREVIOUS_PDF)
 })
 
-Then('結果の `isError` が `true` にならず、`pdf` が `null`、`pdfFailed` が `true` になる', function (this: AssertWorld) {
-  const { pdf, pdfFailed } = structuredOf(this)
-  // eslint-disable-next-line unicorn/no-null -- PDF の作成に失敗したときの結果は null
-  assert.deepEqual({ failed: resultOf(this)['isError'] === true, pdf, pdfFailed }, { failed: false, pdf: null, pdfFailed: true })
+Then('以前に作成した PDF は削除される', function (this: AssertWorld) {
+  assert.equal(existsSync(inWork(this, `${DIAGRAM}.pdf`)), false)
 })
 
-Then('結果の `warnings` に、PDF の作成の失敗を知らせる文が 1 件ある', function (this: AssertWorld) {
-  const { warnings } = structuredOf(this)
+Then('PDF の作成の失敗が、警告に記載される', function (this: AssertWorld) {
+  const { pdf, pdfFailed, warnings } = structuredOf(this)
   const sentences: readonly unknown[] = Array.isArray(warnings) ? warnings : []
-  assert.deepEqual(sentences.map(sentence => String(sentence).includes('PDF export failed')), [true], JSON.stringify(warnings))
-})
-
-Then('`diagram.drawio.svg` が作成され、以前の `diagram.drawio.pdf` は削除される', function (this: AssertWorld) {
-  assert.deepEqual(presence(this, SVG_FILE, PDF_FILE), { [SVG_FILE]: true, [PDF_FILE]: false })
-})
-
-Then('作業ディレクトリに、SVG と PDF のどちらも作成されない', function (this: AssertWorld) {
-  assertOnlyDiagram(this)
-})
-
-Then('作業ディレクトリに、`diagram.png` と PDF のどちらも作成されない', function (this: AssertWorld) {
-  assertOnlyDiagram(this)
-})
-
-Then('結果の `isError` が `true` にならず、`diagram.SVG` が作成される', function (this: AssertWorld) {
-  assert.deepEqual({ failed: resultOf(this)['isError'] === true, ...presence(this, UPPERCASE_SVG_FILE) }, { failed: false, [UPPERCASE_SVG_FILE]: true })
+  assert.deepEqual(
+    { pdf, pdfFailed, warnings: sentences.map(sentence => String(sentence).includes('PDF export failed')) },
+    // eslint-disable-next-line unicorn/no-null -- PDF の作成に失敗したときの結果は null
+    { pdf: null, pdfFailed: true, warnings: [true] },
+    JSON.stringify(warnings),
+  )
 })

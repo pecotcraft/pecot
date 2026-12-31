@@ -10,8 +10,7 @@ import { Given, Then } from '@cucumber/cucumber'
 import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
 import type { EvidenceItem } from '../../../cli/src/domain/evidence-xlsx/spec-schema.js'
 import { OOXML_NS, parsePart } from '../../../cli/tests/_helpers/ooxml-parts.js'
-import { entryText } from '../../../cli/tests/_helpers/zip-entries.js'
-import { cellAt, cellsOf, hyperlinksOf, sheetLocation, sheetNames, type Cell } from './evidence-command.js'
+import { captionRow, cellAt, cellsOf, hyperlinksOf, linkBelowCaption, sheetLocation, sheetXml, type Cell } from './evidence-command.js'
 import { CREATED_DATE, placeShot, placeSpec, readWorkbook, specOf, TITLE, useInProcessServer, type Rgb } from './evidence-workbook.js'
 import { structuredOf } from './tool-call.js'
 
@@ -21,6 +20,7 @@ const SHEET_MAX_ROWS = 1_048_576
 const CELL_MAX_CHARACTERS = 32_767
 const SHOT_RGB: Rgb = [40, 80, 200]
 const RETRIEVED_AT = '2026-12-26 15:04'
+const MODIFIED_AT = '2026-12-20T03:04:05.000Z'
 const ESCAPE = '\u{1B}'
 
 // ファイルの内容と、シートに記載される値の表
@@ -67,14 +67,6 @@ function unescapeControl(text: string): string {
   return text.replaceAll(/_x([\dA-F]{4})_/g, (_match, code: string) => String.fromCodePoint(Number.parseInt(code, 16)))
 }
 
-async function sheetXml(world: AssertWorld, name: string): Promise<string> {
-  const entries = await readWorkbook(world)
-  const id = parsePart(entries, 'xl/workbook.xml').selectNodes('//s:sheet', OOXML_NS).find(node => node.getAttr('name') === name)?.getAttr('r:id')
-  const target = parsePart(entries, 'xl/_rels/workbook.xml.rels').selectNodes('//rel:Relationship', OOXML_NS).find(node => node.getAttr('Id') === id)?.getAttr('Target')
-  assert.ok(typeof target === 'string', `「${name}」シートがありません`)
-  return entryText(entries, `xl/${target}`)
-}
-
 function rowNumber(reference: string): number {
   return Number(reference.replace(/^[A-Z]+/, ''))
 }
@@ -118,75 +110,65 @@ async function fileInformation(world: AssertWorld, sheet: string): Promise<Reado
   ]))
 }
 
-async function captionRow(world: AssertWorld, prefix: string): Promise<number> {
-  const cell = cellsOf(await sheetXml(world, 'Evidence')).find(({ text }) => text?.startsWith(prefix) === true)
-  assert.ok(cell !== undefined, `${prefix} の見出しがありません`)
-  return rowNumber(cell.reference)
-}
-
-Given('仕様 JSON の 1 件目の項目に、CSV のログ `result.csv` が指定されている', function (this: AssertWorld) {
-  useLog(this, 'result.csv', 'id\n1\n')
-})
-
-Given('`result.csv` に、`007`、`1234567890123456789`、`=1+1` と、カンマと改行を含む値がある', function (this: AssertWorld) {
+Given('そのログに、数値か数式に見える値と、カンマと改行を含む値がある', function (this: AssertWorld) {
   writeFileSync(logPath(this), CSV_TEXT)
 })
 
-Given('仕様 JSON の 1 件目の項目に、文章のログ `app.log` が指定されている', function (this: AssertWorld) {
+Given('項目に、文章のログが指定されている', function (this: AssertWorld) {
   useLog(this, 'app.log', 'start\n')
 })
 
-Given('`app.log` に、空行と、行頭に空白のある行と、ANSI の色指定を含む行がある', function (this: AssertWorld) {
+Given('そのログに、空行と、行頭に空白のある行と、文字の色の指定を含む行がある', function (this: AssertWorld) {
   writeFileSync(logPath(this), `${APP_LINES.join('\n')}\n`)
 })
 
-Given('仕様 JSON の 1 件目の項目に、引用符が閉じていない CSV のログが指定されている', function (this: AssertWorld) {
+Given('項目に、引用符が閉じていない CSV のログが指定されている', function (this: AssertWorld) {
   useLog(this, 'broken.csv', BROKEN_CSV_LINES.join('\n'))
 })
 
-Given('仕様 JSON の 1 件目の項目に、日本語を含む Shift_JIS の CSV のログが指定されている', function (this: AssertWorld) {
+Given('項目に、日本語を含む Shift_JIS の CSV のログが指定されている', function (this: AssertWorld) {
   useLog(this, 'sjis.csv', SHIFT_JIS_CSV)
 })
 
-Given('仕様 JSON の 1 件目の項目に、1,048,576 行を超えるログが指定されている', function (this: AssertWorld) {
+Given('項目に、Excel の 1 シートの行数の上限を超えるログが指定されている', function (this: AssertWorld) {
   useLog(this, 'large.csv', `seq\n${Array.from({ length: LARGE_VALUES }, (_value, index) => String(index + 1)).join('\n')}\n`)
 })
 
-Given('仕様 JSON の 1 件目の項目に、CSV のログが指定されている', function (this: AssertWorld) {
+Given('項目に、CSV のログが指定されている', function (this: AssertWorld) {
   useLog(this, 'result.csv', 'message,status\nok,200\n')
 })
 
-Given('`message` の列に、32,767 文字を超える値がある', function (this: AssertWorld) {
+Given('そのログに、Excel の 1 セルの文字数の上限を超える値がある', function (this: AssertWorld) {
   writeFileSync(logPath(this), `message,status\n${LONG_MESSAGE},500\n`)
 })
 
-Given('仕様 JSON の 1 件目の項目に、CSV のログ `result.csv` と、取得日時 `2026-12-26 15:04` が指定されている', function (this: AssertWorld) {
+Given('項目に、CSV のログと、ログの取得日時が指定されている', function (this: AssertWorld) {
   useLog(this, 'result.csv', 'id\n1\n', RETRIEVED_AT)
 })
 
-Given('`result.csv` は、値の中の改行も数えると 4 行ある', function (this: AssertWorld) {
+Given('そのログは、値の中の改行も数えると 4 行ある', function (this: AssertWorld) {
   writeFileSync(logPath(this), 'id,message\n1,"一行目\n二行目"\n2,成功\n')
 })
 
-Given('仕様 JSON の 1 件目の項目に、ログ `app.log` が、取得日時なしで指定されている', function (this: AssertWorld) {
+Given('項目に、取得日時を省略して、ログが指定されている', function (this: AssertWorld) {
   useLog(this, 'app.log', 'start\n')
-  const modifiedAt = new Date('2026-12-20T03:04:05Z')
+  const modifiedAt = new Date(MODIFIED_AT)
   utimesSync(logPath(this), modifiedAt, modifiedAt)
 })
 
-Given('仕様 JSON の 2 件目の項目に、SQL とログ `result.csv` が指定されている', function (this: AssertWorld) {
+Given('2 件の項目のうち、2 件目の項目に、SQL とログが指定されている', function (this: AssertWorld) {
   useItems(this, [
     shotItem(this, 'ログインの確認'),
     { ...shotItem(this, '集計の件数の確認'), command: 'SELECT 1', logs: [{ path: placeLog(this, 'result.csv', CSV_TEXT) }] },
   ])
 })
 
-Given('仕様 JSON の 1 件目の項目に、SQL は無く、`result.csv` と `app.log` の 2 つのログが指定されている', function (this: AssertWorld) {
+Given('項目に、SQL は無く、2 つのログが指定されている', function (this: AssertWorld) {
   const logs = [{ path: placeLog(this, 'result.csv', CSV_TEXT) }, { path: placeLog(this, 'app.log', 'start\n') }]
   useItems(this, [{ ...shotItem(this, '集計の確認'), logs }])
 })
 
-Given('仕様 JSON の 1 件目の項目に、存在する画像が指定されている', function (this: AssertWorld) {
+Given('1 件目の項目に、画像が指定されている', function (this: AssertWorld) {
   useItems(this, [shotItem(this, '集計の確認')])
 })
 
@@ -196,17 +178,17 @@ Given('同じ項目に、存在しないログと、文字コードを判定で�
   placeSpec(this, { ...spec, items: spec.items.map(item => ({ ...item, logs })) })
 })
 
-Given('2 件目の項目に、存在しない画像と、読み込めるログ `app.log` が指定されている', function (this: AssertWorld) {
+Given('2 件目の項目に、存在しない画像と、読み込めるログが指定されている', function (this: AssertWorld) {
   const spec = specOf(this)
   const second = { imagePath: path.join(this.childCwd, 'missing.png'), logs: [{ path: placeLog(this, 'app.log', 'start\n') }] }
   placeSpec(this, { ...spec, items: [...spec.items, second] })
 })
 
-Then('「ログ1」シートに、`result.csv` の見出しの行と全行の値が、列ごとに 1 つのセルに記載される', async function (this: AssertWorld) {
+Then('「ログ1」シートに、CSV の見出しの行と全行の値が、列ごとに 1 つのセルに記載される', async function (this: AssertWorld) {
   assert.deepEqual(await tableOf(this, 'ログ1', 'id'), CSV_TABLE)
 })
 
-Then('どの値も、数値や数式に変換されず、`result.csv` と同じ文字列になる', async function (this: AssertWorld) {
+Then('どの値も、数値や数式に変換されず、元のファイルと同じ文字列になる', async function (this: AssertWorld) {
   const xml = await sheetXml(this, 'ログ1')
   const tags = xml.matchAll(/<c r="[A-Z]+\d+" s="\d+"([^>]*)>/g).map(match => match[1]).toArray()
   assert.deepEqual({ types: [...new Set(tags)], formula: xml.includes('<f') }, { types: [' t="inlineStr"'], formula: false })
@@ -218,8 +200,8 @@ Then('表の見出しの行に、Excel のフィルターが設定される', as
   assert.equal(/<autoFilter ref="([^"]*)"/.exec(xml)?.[1], `A${String(row)}:D${String(row + 1)}`)
 })
 
-Then('応答の `logs` が 1 になる', function (this: AssertWorld) {
-  assert.equal(structuredOf(this)['logs'], 1)
+Then('記載したログの件数として、{int} 件が返る', function (this: AssertWorld, count: number) {
+  assert.equal(structuredOf(this)['logs'], count)
 })
 
 Then('「ログ1」シートの左の列に、1 から始まる行番号が記載される', async function (this: AssertWorld) {
@@ -227,11 +209,11 @@ Then('「ログ1」シートの左の列に、1 から始まる行番号が記�
   assert.deepEqual(table.map(row => row[0]), ['行番号', '1', '2', '3', '4'])
 })
 
-Then('その右の列に、`app.log` の全行が、1 行ずつ 1 つのセルに、元の行と同じ文字列で記載される', async function (this: AssertWorld) {
+Then('その右の列に、ログの全行が、1 行ずつ 1 つのセルに、元の行と同じ文字列で記載される', async function (this: AssertWorld) {
   assert.deepEqual(await tableOf(this, 'ログ1', '行番号'), numbered(APP_LINES))
 })
 
-Then('「ログ1」シートに、そのログの全行が、行番号と一緒に記載される', async function (this: AssertWorld) {
+Then('「ログ1」シートに、ログの全行が、行番号と一緒に記載される', async function (this: AssertWorld) {
   assert.deepEqual(await tableOf(this, 'ログ1', '行番号'), numbered(BROKEN_CSV_LINES))
 })
 
@@ -245,10 +227,13 @@ Then(/^「ログ1」シートに収まらない行が、「ログ1 \(2\)」シ�
   assert.deepEqual({ last, continues: continued.length > 1 }, { last: SHEET_MAX_ROWS, continues: true })
 })
 
-Then(/^「ログ1 \(2\)」シートの先頭にも、ファイルの情報と表の見出しが記載される$/, async function (this: AssertWorld) {
+Then(/^「ログ1 \(2\)」シートの先頭にも、ログのファイルの情報が記載される$/, async function (this: AssertWorld) {
   const information = await fileInformation(this, 'ログ1 (2)')
   assert.deepEqual(information, await fileInformation(this, 'ログ1'))
   assert.equal(information['ファイル名'], 'large.csv')
+})
+
+Then(/^「ログ1 \(2\)」シートにも、表の見出しの行が記載される$/, async function (this: AssertWorld) {
   const [heading] = await tableOf(this, 'ログ1 (2)', 'seq')
   assert.deepEqual(heading, ['seq'])
 })
@@ -260,9 +245,14 @@ Then('2 枚のシートのログの行を順に連結すると、元のファイ
   assert.ok(`seq\n${values.join('\n')}\n` === readFileSync(logPath(this), 'utf8'), `${String(values.length)} 行が元のファイルと一致しません`)
 })
 
-Then('表の右端に「message（続き）」の列が追加され、上限を超えた文字が同じ行に記載される', async function (this: AssertWorld) {
-  const [header, row] = await tableOf(this, 'ログ1', 'message')
-  assert.deepEqual({ header, continued: row?.at(-1) }, { header: ['message', 'status', 'message（続き）'], continued: 'い'.repeat(100) })
+Then('表の右端に、続きを記載する列が追加される', async function (this: AssertWorld) {
+  const [header] = await tableOf(this, 'ログ1', 'message')
+  assert.deepEqual(header, ['message', 'status', 'message（続き）'])
+})
+
+Then('上限を超えた文字が、同じ行の続きの列に記載される', async function (this: AssertWorld) {
+  const [, row] = await tableOf(this, 'ログ1', 'message')
+  assert.equal(row?.at(-1), 'い'.repeat(100))
 })
 
 Then('元のセルと続きのセルの文字列を順に連結すると、元の値と一致する', async function (this: AssertWorld) {
@@ -270,51 +260,44 @@ Then('元のセルと続きのセルの文字列を順に連結すると、元�
   assert.equal(`${row?.[0] ?? ''}${row?.[2] ?? ''}`, LONG_MESSAGE)
 })
 
-Then('「ログ1」シートの先頭に、ファイル名 `result.csv`、取得日時 `2026-12-26 15:04`、行数 `4` が記載される', async function (this: AssertWorld) {
-  const { 'ファイル名': fileName, '取得日時': retrievedAt, '行数': lines } = await fileInformation(this, 'ログ1')
-  assert.deepEqual({ fileName, retrievedAt, lines }, { fileName: 'result.csv', retrievedAt: RETRIEVED_AT, lines: '4' })
+Then('「ログ1」シートの先頭に、ログのファイル名と、指定した取得日時が記載される', async function (this: AssertWorld) {
+  const { 'ファイル名': fileName, '取得日時': retrievedAt } = await fileInformation(this, 'ログ1')
+  assert.deepEqual({ fileName, retrievedAt }, { fileName: 'result.csv', retrievedAt: RETRIEVED_AT })
 })
 
-Then('SHA-256 の値が、`result.csv` から計算した値と一致する', async function (this: AssertWorld) {
+Then('「ログ1」シートの先頭に、ログの行数の {int} が記載される', async function (this: AssertWorld, lines: number) {
+  const information = await fileInformation(this, 'ログ1')
+  assert.equal(information['行数'], String(lines))
+})
+
+Then('「ログ1」シートの先頭に、ログのファイルから計算した値と同じ SHA-256 が記載される', async function (this: AssertWorld) {
   const bytes = readFileSync(logPath(this))
   const information = await fileInformation(this, 'ログ1')
   assert.equal(information['SHA-256'], createHash('sha256').update(bytes).digest('hex'))
 })
 
-Then('「ログ1」シートの先頭に、「取得日時」ではなく「ファイルの更新日時」として、`app.log` の更新日時が時差と一緒に記載される', async function (this: AssertWorld) {
+Then('「ログ1」シートの先頭に、ログのファイルの更新日時が、時差と一緒に記載される', async function (this: AssertWorld) {
   const information = await fileInformation(this, 'ログ1')
   const modifiedAt = information['ファイルの更新日時'] ?? ''
   assert.match(modifiedAt, /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}$/)
-  assert.deepEqual(
-    { time: new Date(modifiedAt.replace(' ', 'T')).toISOString(), hasRetrievedAt: '取得日時' in information },
-    { time: '2026-12-20T03:04:05.000Z', hasRetrievedAt: false },
-  )
+  assert.equal(new Date(modifiedAt.replace(' ', 'T')).toISOString(), MODIFIED_AT)
 })
 
-Then('2 件目の見出しのすぐ下の行で、「実行コマンド」のリンクの右のセルに「ログ: result.csv」のリンクが配置され、「ログ1」シートへ移動する', async function (this: AssertWorld) {
-  const row = String((await captionRow(this, 'No.2 ')) + 1)
-  const xml = await sheetXml(this, 'Evidence')
-  const cells = cellsOf(xml)
-  assert.deepEqual([cellAt(cells, `B${row}`)?.text, cellAt(cells, `C${row}`)?.text], ['実行コマンド', 'ログ: result.csv'])
-  assert.deepEqual(hyperlinksOf(xml).find(link => link.reference === `C${row}`)?.location, sheetLocation('ログ1', 'B1'))
+Then('「ログ1」シートの先頭に、取得日時は記載されない', async function (this: AssertWorld) {
+  assert.equal('取得日時' in await fileInformation(this, 'ログ1'), false)
 })
 
-Then('「ログ1」シートの先頭の行に、`No.2` と 2 件目の見出しが記載される', async function (this: AssertWorld) {
-  const cells = cellsOf(await sheetXml(this, 'ログ1'))
-  assert.equal(cellAt(cells, 'B1')?.text, 'No.2 集計の件数の確認')
+Then('2 件目の項目の見出しのすぐ下の行に、「実行コマンド」のリンクと、ログのファイル名のリンクが、左からこの順に配置される', async function (this: AssertWorld) {
+  const links = [await linkBelowCaption(this, 'No.2 ', 'B'), await linkBelowCaption(this, 'No.2 ', 'C')]
+  assert.deepEqual(links.map(({ text, location }) => ({ text, isLink: location !== undefined })), [{ text: '実行コマンド', isLink: true }, { text: 'ログ: result.csv', isLink: true }])
 })
 
-Then('その左のセルに「項目へ戻る」のリンクが配置され、本文のシートの 2 件目の見出しへ移動する', async function (this: AssertWorld) {
-  const xml = await sheetXml(this, 'ログ1')
-  const row = await captionRow(this, 'No.2 ')
-  const location = sheetLocation('Evidence', `B${String(row)}`)
-  assert.deepEqual(
-    { text: cellAt(cellsOf(xml), 'A1')?.text, links: hyperlinksOf(xml) },
-    { text: '項目へ戻る', links: [{ reference: 'A1', location }] },
-  )
+Then('ログのファイル名のリンクが、「ログ1」シートへ移動する', async function (this: AssertWorld) {
+  const { location } = await linkBelowCaption(this, 'No.2 ', 'C')
+  assert.equal(location, sheetLocation('ログ1', 'B1'))
 })
 
-Then('1 件目の見出しの下の 2 行の、左から 2 番目のセルに、「ログ1」シートと「ログ2」シートへ移動するリンクが 1 つずつ配置される', async function (this: AssertWorld) {
+Then('見出しの下の 2 行に、「ログ1」シートと「ログ2」シートへ移動するリンクが、1 つずつ配置される', async function (this: AssertWorld) {
   const row = await captionRow(this, 'No.1 ')
   assert.deepEqual(hyperlinksOf(await sheetXml(this, 'Evidence')), [
     { reference: `C${String(row + 1)}`, location: sheetLocation('ログ1', 'B1') },
@@ -322,18 +305,10 @@ Then('1 件目の見出しの下の 2 行の、左から 2 番目のセルに、
   ])
 })
 
-Then('画像は、2 つのリンクの行より下に配置される', async function (this: AssertWorld) {
+Then('画像が、2 つのリンクの行より下に配置される', async function (this: AssertWorld) {
   const anchorRow = parsePart(await readWorkbook(this), 'xl/drawings/drawing1.xml').selectNodes('//xdr:from/xdr:row', OOXML_NS).at(0)?.text()
   // xdr:row は 0 から数えるので、1 を足すとシートの行番号になる
   assert.equal(Number(anchorRow) + 1, (await captionRow(this, 'No.1 ')) + 3)
-})
-
-Then('画像を貼り付けた xlsx が作成され、ログのシートとリンクは作成されない', async function (this: AssertWorld) {
-  const entries = await readWorkbook(this)
-  assert.deepEqual(
-    { items: structuredOf(this)['items'], logs: structuredOf(this)['logs'], sheets: sheetNames(entryText(entries, 'xl/workbook.xml')), links: hyperlinksOf(await sheetXml(this, 'Evidence')) },
-    { items: 1, logs: 0, sheets: ['Evidence'], links: [] },
-  )
 })
 
 function assertSkipped(world: AssertWorld, expected: Readonly<Record<string, string>>): void {
@@ -342,11 +317,11 @@ function assertSkipped(world: AssertWorld, expected: Readonly<Record<string, str
   assert.deepEqual(skipped.find((entry: Readonly<Record<string, unknown>>) => entry['path'] === expected['path']), expected)
 }
 
-Then('応答の `skipped` に、存在しないログのパスと理由 `not-found` がある', function (this: AssertWorld) {
+Then('存在しないログのパスが、ファイルが無いという理由と一緒に返る', function (this: AssertWorld) {
   assertSkipped(this, { path: logPath(this), reason: 'not-found' })
 })
 
-Then('応答の `skipped` に、文字コードを判定できないログのパスと理由 `unsupported-format` がある', function (this: AssertWorld) {
+Then('文字コードを判定できないログのパスが、対応していない形式という理由と一緒に返る', function (this: AssertWorld) {
   assertSkipped(this, { path: logPath(this, 0, 1), reason: 'unsupported-format' })
 })
 
@@ -356,9 +331,10 @@ Then('1 件目の項目だけの xlsx が作成される', async function (this:
   assert.deepEqual(headings, ['No.1 集計の確認'])
 })
 
-Then('応答の `skipped` に、2 件目の画像のパスと、`app.log` のパスと理由 `image-skipped` がある', function (this: AssertWorld) {
-  assert.deepEqual(structuredOf(this)['skipped'], [
-    { path: specOf(this).items[1]?.imagePath, reason: 'not-found' },
-    { path: logPath(this, 1), reason: 'image-skipped' },
-  ])
+Then('2 件目の項目の画像のパスが、ファイルが無いという理由と一緒に返る', function (this: AssertWorld) {
+  assertSkipped(this, { path: specOf(this).items[1]?.imagePath ?? '', reason: 'not-found' })
+})
+
+Then('2 件目の項目のログのパスが、画像を除外したという理由と一緒に返る', function (this: AssertWorld) {
+  assertSkipped(this, { path: logPath(this, 1), reason: 'image-skipped' })
 })
