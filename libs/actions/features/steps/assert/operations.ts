@@ -1,7 +1,7 @@
 // 利用者とスキルの操作で、ワークフローを実行する step。実行の方法は、Scenario のテストレベルで決まる
 import { Given, Then, When, type World } from '@cucumber/cucumber'
 
-import { closePrerequisite, createOpenPull, installWorkflow, pushCommit, requestReview, requireNotReviewed, requireVariable, requirePullSynced, startAttach, startBranch, startMerge, startOperation, startPull, startRender, startRunningSync, startSettings, startStack, startSync, startWaitingPull } from '../../../../scenario-runs/src/cucumber-github/workflows.js'
+import { closePrerequisite, createOpenPull, installWorkflow, pushCommit, requestReview, requireNotReviewed, requireVariable, requirePullSynced, startAttach, startBranch, startMerge, startOperation, startPull, startRender, startSettings, startStack, startSync, startWaitingPull } from '../../../../scenario-runs/src/cucumber-github/workflows.js'
 import { commentEvent, CONTRIBUTOR, DEPENDABOT, dispatchEvent, issueClosedEvent, MAINTAINER, pullRequestEvent, pullRequestFactsOf, READER } from '../../support/events.js'
 import type { EventFactory } from '../../support/events.js'
 import { ATTACH_BRANCH, ISSUE, PARENT_PULL_REQUEST, PULL_REQUEST, RENDER_BRANCH, TASK_BRANCH } from '../../support/repository-responses.js'
@@ -81,12 +81,7 @@ Given('`{word}` の作成した PR がある', function (this: World, login: str
   setBot(this, login)
 })
 
-Given('手動で開始したボードの同期が、実行中になっている', { timeout: SANDBOX_TIMEOUT }, async function (this: World) {
-  const sandbox = sandboxWorldOf(this)
-  if (sandbox !== undefined) {
-    await startRunningSync(sandbox)
-    return
-  }
+Given('手動で開始したボードの同期が、実行中になっている', async function (this: World) {
   await startManualSync(this)
 })
 
