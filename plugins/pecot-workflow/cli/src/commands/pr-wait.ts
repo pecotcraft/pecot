@@ -25,7 +25,8 @@ const MAX_FAILURES = 3
 
 const PR_WAIT_INPUT = z.strictObject({
   pr_ref: z.string().describe(PULL_REQUEST_DESCRIPTION),
-  mode: z.enum(['ci', 'merge']).describe('ci: wait until the checks of the head commit finish. merge: wait until the pull request is merged or closed. Both also end on a conflict with the base, a removal from the merge queue and a failed check'),
+  mode: z.enum(['ci', 'merge']).describe('ci: wait until the checks of the head commit finish. merge: wait until the pull request is merged or closed. Both also end on a conflict with the base, a removal from the merge queue and a failed check that is not in allowed_failures'),
+  allowed_failures: z.array(z.string()).optional().describe('Names of the checks whose failure does not end the wait, such as review. Pass the name of a check run or the context of a commit status. A running check is still waited for'),
   interval_seconds: z.number().min(0.1).optional().describe(`Seconds between reads (default: ${String(DEFAULT_INTERVAL_SECONDS)})`),
   limit_seconds: z.number().min(0.1).optional().describe(`Seconds to wait before the outcome becomes TIMEOUT (default: ${String(TASK_LIMIT_SECONDS)} when the client supports MCP tasks, ${String(BLOCKING_LIMIT_SECONDS)} otherwise)`),
 })
@@ -39,6 +40,7 @@ type PrWaitInput = z.output<typeof PR_WAIT_INPUT>
 
 interface WaitPlan {
   readonly mode: WaitMode
+  readonly allowedFailures: readonly string[]
   readonly intervalMilliseconds: number
   readonly limitMilliseconds: number
 }
@@ -77,7 +79,7 @@ async function waitForOutcome(client: GitHubClient, target: Readonly<PullRequest
       baseline ??= queue.removed
       let outcome = outcomeOfState(pullRequest, queue, baseline)
       if (outcome === undefined) {
-        const state = await readChecksState(client, target, pullRequest)
+        const state = await readChecksState(client, target, pullRequest, plan.allowedFailures)
         emptyReads = state === 'NONE' ? emptyReads + 1 : 0
         outcome = outcomeOfChecks(plan.mode, state, emptyReads)
       }
@@ -102,7 +104,7 @@ async function runWait(input: PrWaitInput & { readonly repo?: string | undefined
   const target = parsePullRequestTarget(input.pr_ref, input.repo, out)
   const reference = `${target.owner}/${target.repository}/${String(target.number)}`
   const limitSeconds = input.limit_seconds ?? (io.supportsTasks === true ? TASK_LIMIT_SECONDS : BLOCKING_LIMIT_SECONDS)
-  const plan: WaitPlan = { mode: input.mode, intervalMilliseconds: (input.interval_seconds ?? DEFAULT_INTERVAL_SECONDS) * 1000, limitMilliseconds: limitSeconds * 1000 }
+  const plan: WaitPlan = { mode: input.mode, allowedFailures: input.allowed_failures ?? [], intervalMilliseconds: (input.interval_seconds ?? DEFAULT_INTERVAL_SECONDS) * 1000, limitMilliseconds: limitSeconds * 1000 }
   try {
     // .env のトークンは作業ディレクトリから読むので、待つ前に読み終える
     const client = await createAuthenticatedGitHubClient(out, target.host)

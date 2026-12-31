@@ -1745,6 +1745,13 @@
       "input": {
         "type": "object",
         "properties": {
+          "allowed_failures": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Names of the checks whose failure does not end the wait, such as review. Pass the name of a check run or the context of a commit status. A running check is still waited for"
+          },
           "interval_seconds": {
             "type": "number",
             "minimum": 0.1,
@@ -1761,7 +1768,7 @@
               "ci",
               "merge"
             ],
-            "description": "ci: wait until the checks of the head commit finish. merge: wait until the pull request is merged or closed. Both also end on a conflict with the base, a removal from the merge queue and a failed check"
+            "description": "ci: wait until the checks of the head commit finish. merge: wait until the pull request is merged or closed. Both also end on a conflict with the base, a removal from the merge queue and a failed check that is not in allowed_failures"
           },
           "pr_ref": {
             "type": "string",
