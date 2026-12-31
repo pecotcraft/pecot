@@ -611,6 +611,21 @@ describe('本体の runtime manifest との整合', () => {
     })
   })
 
+  it('slidev-pages-lint の @slidev/parser の版は、manifest の @slidev/cli の版と一致する', async () => {
+    await explains('本体の runtime の `package.json` とインストール対象の整合のテストです。`slidev-pages-lint` が宣言する `@slidev/parser` の版が、runtime の `@slidev/cli` の版と同じであることを確認します。')
+    // ずれると、スライドの分割が利用者の Slidev と一致するかを、別の版の parser で確認することになる。
+    const lintManifestPath = givenStepSync('slidev-pages-lint の package.json', () => path.join(CLI_ROOT, '..', 'assets', 'slidev', 'scripts', 'eslint', 'slidev-pages-lint', 'package.json'))
+
+    const lintManifest = whenStepSync('slidev-pages-lint の package.json を読む', () => {
+      // eslint-disable-next-line no-restricted-syntax -- JSON.parse 戻りの narrowing
+      return JSON.parse(readFileSync(lintManifestPath, 'utf8')) as { devDependencies: Record<string, string> }
+    })
+
+    thenStepSync('@slidev/parser の版が、runtime の @slidev/cli の版と一致する', () => {
+      expect(lintManifest.devDependencies['@slidev/parser']).toBe(CORE_VERSION)
+    })
+  })
+
   it('fixture の @slidev/cli の版は、manifest の @slidev/cli の版と一致する', async () => {
     await explains('本体の runtime の `package.json` とインストール対象の整合のテストです。`minimal-slidev` の fixture が宣言する `@slidev/cli` の版が、runtime の `package.json` と同じであることを確認します。')
     // fixture が `*` のままだと、無関係な lock 更新で配布物の slidev から静かに離れる。

@@ -1,25 +1,8 @@
 import type { Rule } from 'eslint';
-
-const SEPARATOR_REGEX = /^---\s*$/;
+import { splitSlides, startsBeforeFrontmatter } from '../utils/slide-splitter.ts';
 
 export function hasContentBeforeFrontmatter(text: string): boolean {
-  if (typeof text !== 'string' || text.length === 0) {
-    return false;
-  }
-
-  const lines = text.split('\n');
-
-  if (SEPARATOR_REGEX.test(lines[0])) {
-    return false;
-  }
-
-  for (let i = 1; i < lines.length; i++) {
-    if (SEPARATOR_REGEX.test(lines[i])) {
-      return true;
-    }
-  }
-
-  return false;
+  return startsBeforeFrontmatter(splitSlides(text));
 }
 
 const rule: Rule.RuleModule = {
@@ -32,7 +15,7 @@ const rule: Rule.RuleModule = {
     schema: [],
     messages: {
       contentBeforeFrontmatter:
-        'content before the frontmatter (---); Slidev shows a blank screen (fix: place the frontmatter at the top of the file)',
+        'content before the frontmatter (---) becomes a separate slide (fix: place the frontmatter at the top of the file)',
     },
   },
 

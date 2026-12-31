@@ -476,6 +476,7 @@ _DIST_FILES = (
     "plugins/pecot-visual/cli/package.json",
     "plugins/pecot-visual/assets/slidev/package.json",
     "plugins/pecot-visual/assets/slidev/scripts/eslint/_shared/package.json",
+    "plugins/pecot-visual/assets/slidev/scripts/eslint/slidev-pages-lint/package.json",
     "plugins/pecot-visual/assets/slidev/scripts/eslint/text-constraints/package.json",
     "plugins/pecot-visual/assets/slidev/scripts/eslint/validate-references/package.json",
     "libs/text-rules/package.json",
