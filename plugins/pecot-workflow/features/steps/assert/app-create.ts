@@ -523,19 +523,19 @@ function permissionsOf(world: World): Readonly<Record<string, string>> {
   return manifest.default_permissions
 }
 
-const PERMISSION_KEYS: Readonly<Record<string, string>> = { 'Contents': 'contents', 'Projects': 'organization_projects', 'Issues': 'issues', 'Pull requests': 'pull_requests', 'Secrets': 'secrets', 'Variables': 'actions_variables' }
+const PERMISSION_KEYS = new Map([['Contents', 'contents'], ['Projects', 'organization_projects'], ['Issues', 'issues'], ['Pull requests', 'pull_requests'], ['Secrets', 'secrets'], ['Variables', 'actions_variables']])
 
 Then(/^作成される App の (.+) の権限が、読み取り(と書き込み|だけ)になる$/u, function (this: World, labels: string, access: string) {
   const permissions = new Map(Object.entries(permissionsOf(this)))
   const expected = access === 'だけ' ? 'read' : 'write'
   for (const label of labels.split(/ と |・/u)) {
-    const actual = permissions.get(PERMISSION_KEYS[label] ?? '')
+    const actual = permissions.get(PERMISSION_KEYS.get(label) ?? '')
     if (actual !== expected) throw new Error(`${label} の権限が ${expected} でない: ${String(actual)}`)
   }
 })
 
 Then('作成される App に、GitHub がすべての App に付与する Metadata を除いて、ほかの権限が設定されない', function (this: World) {
-  const known = new Set([...Object.values(PERMISSION_KEYS), 'metadata'])
+  const known = new Set([...PERMISSION_KEYS.values(), 'metadata'])
   const others = Object.keys(permissionsOf(this)).filter(key => !known.has(key))
   if (others.length > 0) throw new Error(`ほかの権限が設定されている: ${JSON.stringify(others)}`)
 })

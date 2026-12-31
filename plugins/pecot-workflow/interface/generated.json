@@ -131,21 +131,13 @@
             "minLength": 1,
             "description": "Suggested name of the App; it can be changed on the page that creates the App (default: pecot-workflow-<owner>)"
           },
-          "owner_type": {
-            "type": "string",
-            "enum": [
-              "organization",
-              "user"
-            ],
-            "description": "Whether the owner of repos is an organization or a personal account; decides the page that creates the App and where the keys go"
-          },
           "registration": {
             "type": "string",
             "enum": [
               "organization",
               "repository"
             ],
-            "description": "Where to set the keys: organization (organization secret and variable shared with repos) or repository (each repository). Default: organization for an organization, repository for a personal account"
+            "description": "Where to set the keys: organization (organization secret and variable shared with repos) or repository (each repository). The keys of a personal account always go to each repository. Default: organization for an organization, repository for a personal account"
           },
           "repos": {
             "type": "array",
@@ -156,7 +148,6 @@
           }
         },
         "required": [
-          "owner_type",
           "repos"
         ],
         "additionalProperties": false
@@ -244,12 +235,14 @@
                     "enum": [
                       "elicitation-unsupported",
                       "invalid-repos",
+                      "repository-unreadable",
                       "permission-missing",
                       "already-registered",
                       "declined",
                       "timeout",
                       "state-mismatch",
                       "conversion-failed",
+                      "owner-mismatch",
                       "register-failed"
                     ],
                     "description": "Why app_create stopped"

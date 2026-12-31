@@ -10,8 +10,7 @@ entries:
   PW-APP-CREATE:
     arguments:
       repos: 'App の鍵を GitHub Actions で読むリポです。`owner/repo` の形で 1 つ以上を渡します。すべてのリポの持ち主を同じにします。'
-      owner_type: '`repos` の持ち主が組織か個人のアカウントかです。`organization` か `user` を渡します。App の作成画面と、鍵の登録先の初期値が、この値で決まります。'
-      registration: '鍵の登録先です。`organization` では、組織の Actions に 1 組を登録し、公開先に `repos` のリポを選びます。`repository` では、リポごとの Actions に登録します。`owner_type` が `user` のときは、`organization` を渡せません。GitHub Free の組織では、private のリポだけは、リポの Actions に登録します。'
+      registration: '鍵の登録先です。`organization` では、組織の Actions に 1 組を登録し、公開先に `repos` のリポを選びます。`repository` では、リポごとの Actions に登録します。個人のアカウントのリポでは、この値によらず、リポごとの Actions に登録します。GitHub Free の組織では、private のリポだけは、リポの Actions に登録します。'
       name: 'App の名前の初期値です。利用者は作成画面で名前を変更できます。'
     constraints: []
     stdin: none
@@ -27,13 +26,13 @@ entries:
     environment: []
     exit_status:
       - kind: invalid-input
-        when: '`repos` が空か、`owner/repo` の形でないリポか、持ち主の違うリポを含みます。`owner_type` が `user` で、`registration` に `organization` を渡したときと、ほかの引数の誤りも含みます。'
+        when: '`repos` が空か、`owner/repo` の形でないリポか、持ち主の違うリポを含みます。ほかの引数の誤りも含みます。'
       - kind: preflight-failed
-        when: 'クライアントが URL モードを宣言していないか、gh のログインの権限が足りません。登録先か組織の鍵の公開先のリポに、`PECOT_WORKFLOW_APP_*` の鍵が既にあるときも含みます。'
+        when: 'クライアントが URL モードを宣言していないか、`repos` に GitHub から読み取れないリポがあるか、gh のログインの権限が足りません。登録先か組織の鍵の公開先のリポに、`PECOT_WORKFLOW_APP_*` の鍵が既にあるときも含みます。'
       - kind: github-auth
         when: 'gh のログインのトークンで、GitHub の認証に失敗しました。'
       - kind: github-not-found
-        when: '事前の確認で読んだ組織などが GitHub に存在しません。'
+        when: '事前の確認で読んだ組織が GitHub に存在しません。'
       - kind: github-rate-limit
         when: 'GitHub の API が rate limit の超過を返しました。'
       - kind: github-api
@@ -43,10 +42,10 @@ entries:
       - kind: git-unresolved
         when: '`directory` が Git リポジトリの外です。'
       - kind: other
-        when: 'ほかの名前に該当しない失敗です。10 分のうちに GitHub からリダイレクトが届かないときと、リダイレクトの `state` が一致しないときも含みます。ツールの想定外の例外も含みます。'
+        when: 'ほかの名前に該当しない失敗です。10 分のうちに GitHub からリダイレクトが届かないときと、リダイレクトの `state` が一致しないときも含みます。作成された App の持ち主が、`repos` の持ち主と異なるときも含みます。ツールの想定外の例外も含みます。'
       - kind: session-directory-unresolved
         when: '`directory` を省き、セッションのディレクトリが Git リポジトリの外です。ツールを動かしません。サーバが起動時にセッションのディレクトリを決められず、`directory` に絶対パスを渡さないときも含みます。`directory` の Git リポジトリのルートへ移れないときも同じです。'
-    on_error: '失敗の結果の `problems` に、止まった理由の `code` と、やり直しの手順の `message` を返します。利用者が作成画面の URL を開くことを拒否したときは、`kind` が `aborted` の失敗を返し、`problems` の `code` は `declined` です。App を作成した後に app_create が止まったときは、`message` に、App を削除する設定画面か、秘密鍵を作り直す手順を含めます。'
+    on_error: '失敗の結果の `problems` に、止まった理由の `code` と、やり直しの手順の `message` を返します。利用者が作成画面の URL を開くことを拒否したときは、`kind` が `aborted` の失敗を返し、`problems` の `code` は `declined` です。このとき、利用者が App を作成済みの場合のために、`message` に App を削除する設定画面を含めます。App を作成した後に app_create が止まったときは、`message` に、App を削除する設定画面か、秘密鍵を作り直す手順を含めます。'
     effects:
       - target: process
         kind: read
@@ -56,7 +55,7 @@ entries:
         what: '手元で HTTP サーバを起動し、GitHub からのリダイレクトを受信します。呼び直しの後か、URL を提示してから 10 分が過ぎた後に停止します。'
       - target: github
         kind: read
-        what: '組織の membership とプラン、リポの権限と visibility を読みます。登録先と組織の鍵の公開先のリポでは、`PECOT_WORKFLOW_APP_*` の鍵の有無も読みます。'
+        what: '`repos` のリポを読み、持ち主が組織か個人のアカウントかを判定します。組織の membership とプラン、リポの権限と visibility も読みます。登録先と組織の鍵の公開先のリポでは、`PECOT_WORKFLOW_APP_*` の鍵の有無も読みます。'
       - target: github
         kind: write
         what: '一時コードを交換し、作成した App の鍵を受け取ります。REST API で、組織かリポの Actions の variable と secret を作成します。'
@@ -67,14 +66,12 @@ entries:
     examples:
       - arguments:
           repos: [acme/a, acme/b]
-          owner_type: organization
         note: '組織 acme の App を作成し、組織の Actions に鍵を 1 組登録します。公開先は `acme/a` と `acme/b` です。1 回目の結果は `input_required` で、利用者がブラウザで開く URL を含みます。URL を開いた後に、クライアントが同じ引数で呼び直します。URL は 10 分で無効になります。'
       - arguments:
           repos: [kohei/x]
-          owner_type: user
         note: '個人のアカウントの App を作成し、`kohei/x` の Actions に鍵を登録します。'
     default_notes:
-      registration: '`owner_type` が `organization` のときは `organization`、`user` のときは `repository` です。'
+      registration: '`repos` の持ち主が組織のときは `organization`、個人のアカウントのときは `repository` です。'
       name: '`pecot-workflow-<repos の持ち主>` です。'
     behaviors: []
   PW-BRANCH-CHECK:
