@@ -1,6 +1,7 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのは一時ディレクトリ配下のみ */
 // release-check の action を、inputs を置いてプロセス内で呼んで確かめる。GitHub はサーバのテストダブルにする。
 // 利用者に約束する動作は、features/release-check.feature のシナリオで確認する。
+import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 
@@ -32,6 +33,25 @@ describe('release check', () => {
     await thenStep('終了コード 0 で、ログのファイルの中身が標準エラーと同じになる', () => {
       expect(result.code).toBe(0)
       expect(readFileSync(path.join(root, '.pecot/tmp/release/preflight.log'), 'utf8')).toBe(result.stderr)
+    })
+  })
+
+  it('ほかのリポジトリを checkout していても、GITHUB_REPOSITORY のリポジトリの alert を確認する', async () => {
+    await explains('`release-check` の action のテストです。git の remote の `origin` が、`GITHUB_REPOSITORY` と異なるリポジトリになっています。`GITHUB_REPOSITORY` のリポジトリの alert の番号と、一覧の URL を出力することを確認します。')
+    givenStepSync('acme/other を checkout し、GITHUB_REPOSITORY が acme/demo になっている', () => {
+      const { root } = setUpProject()
+      execFileSync('git', ['-C', root, 'remote', 'add', 'origin', 'https://github.com/acme/other.git'])
+    })
+    await givenStep('acme/demo に、番号が 10 の code scanning の alert がある GitHub のテストダブルを起動する', async () => await startGithub([
+      emptyList('dependabot'),
+      { match: { method: 'GET', path: '/repos/acme/demo/code-scanning/alerts' }, respond: { status: 200, body: [{ number: 10 }] }, times: 1 },
+      emptyList('secret-scanning'),
+    ]))
+    const result = await whenStep('release-check の action を呼び出す', async () => await runActionCase(main, { token: TOKEN }))
+    await thenStep('終了コード 1 で、acme/demo の alert の番号と一覧の URL が標準エラーに出る', () => {
+      expect(result.code).toBe(1)
+      expect(result.stderr).toContain('#10')
+      expect(result.stderr).toContain('https://github.com/acme/demo/security/code-scanning')
     })
   })
 
