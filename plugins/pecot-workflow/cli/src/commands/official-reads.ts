@@ -197,7 +197,7 @@ export function pageResult<N extends z.ZodType>(key: string, nested: N, flat: z.
   }, nested)
 }
 
-const NESTED_ITEMS = z.looseObject({ items: z.array(PROJECT_ITEM).nullable().optional() })
+const NESTED_ITEMS = z.looseObject({ items: z.array(PROJECT_ITEM).nullable().optional(), pageInfo: z.looseObject({ hasNextPage: z.boolean() }).optional() })
 
 /**
 projects_list（method: list_project_items）の structuredContent か、content の text の JSON
