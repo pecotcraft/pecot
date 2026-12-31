@@ -54,6 +54,13 @@ function workKindOf(title: string): IssueWorkKind {
   return title.startsWith(TRACKER_TITLE_PREFIX) ? 'tracker' : 'task'
 }
 
+/**
+判定の対象の Issue の issue_read の結果を求める problem
+*/
+export function unreadIssueProblem(reference: IssueReference): CheckProblem {
+  return unreadProblem('reads.issues', `read ${issueText(reference)} with issue_read (method get): the judgment needs its title, body and pull requests`)
+}
+
 export interface JudgeQuery {
   readonly ref: IssueReference
   readonly reads: ParsedReads
@@ -84,7 +91,7 @@ export function judgeFromReads(query: Readonly<JudgeQuery>): ReadJudgment {
   const listed = blockedByOf(own.read)
   const issue = reads.issues.get(issueReferenceKey(ref)) ?? (listed.length === 0 ? query.fallback : undefined)
   const problems: CheckProblem[] = []
-  if (issue === undefined) problems.push(unreadProblem('reads.issues', `read ${issueText(ref)} with issue_read (method get): the judgment needs its title, body and pull requests`))
+  if (issue === undefined) problems.push(unreadIssueProblem(ref))
   const section = readWaitsForMerge(issue?.body ?? '', ref.repository)
   const lines = section.kind === 'ok' ? section.lines : []
   const names = columnNames(board)

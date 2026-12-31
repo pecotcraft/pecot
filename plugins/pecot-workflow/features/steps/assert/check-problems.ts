@@ -1,7 +1,7 @@
 // `_check` のツールの呼び出しと、結果の problems・stacked_on の確認
 import assert from 'node:assert/strict'
 
-import { After, Then, When, type World } from '@cucumber/cucumber'
+import { After, Status, Then, When, type World } from '@cucumber/cucumber'
 import { z } from 'zod'
 
 import { boardCards, boardFields, hasCards, removeCard } from './board-items.js'
@@ -44,16 +44,17 @@ const CONFIRMED = new WeakMap<World, Set<number>>()
 function assertProblem(world: World, expected: Partial<Problem>): Problem {
   const problems = problemsOf(world)
   const index = problems.findIndex(({ field, code }) => field === expected.field && code === expected.code)
-  const problem = problems[index]
-  assert.ok(problem !== undefined, `${String(expected.field)} の ${String(expected.code)} が無い: ${JSON.stringify(problems)}`)
-  assert.deepEqual(Object.fromEntries(Object.entries(problem).filter(([key]) => key in expected)), expected)
+  const problem = problems.at(index)
+  assert.ok(index !== -1 && problem !== undefined, `${String(expected.field)} の ${String(expected.code)} が無い: ${JSON.stringify(problems)}`)
+  const keys = Object.keys(expected)
+  assert.deepEqual(Object.fromEntries(Object.entries(problem).filter(([key]) => keys.includes(key))), expected)
   CONFIRMED.set(world, (CONFIRMED.get(world) ?? new Set<number>()).add(index))
   return problem
 }
 
 After(function (this: World, { result }) {
   const confirmed = CONFIRMED.get(this)
-  if (confirmed === undefined || result?.status !== 'PASSED') return
+  if (confirmed === undefined || result?.status !== Status.PASSED) return
   assert.deepEqual(problemsOf(this).filter((_, index) => !confirmed.has(index)), [], 'Then で確認していない問題がある')
 })
 
@@ -73,7 +74,7 @@ export function branchCall(world: World, changes: Fields = {}, readChanges: Fiel
   const reads = {
     issues: Array.from(issues.values(), issue => ({ issue })),
     ...blockedBy !== undefined && { blocked_by: [blockedBy] },
-    ...pullRequests.size > 0 && { pull_requests: [...pullRequests.values()] },
+    ...pullRequests.size > 0 && { pull_requests: Array.from(pullRequests, ([, read]) => read) },
     ...hasCards(world) && { project_items: [boardCards(world)] },
     ...readChanges,
   }

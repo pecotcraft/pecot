@@ -34,9 +34,9 @@ function branchOf(name: string): Fields {
 
 const READY = { issues: [issueRead(7)], blocked_by: [blockedBy([])] }
 const WAITING = { issues: [issueRead(7), issueRead(5)], blocked_by: [blockedBy([5])] }
-// ボードのカードの読み取り。column を省略すると、カードの無いボードになる
-function cardsRead(number: number, column?: string): Fields {
-  const card = { id: 1000 + number, content_type: 'Issue', content: { number, title: `[Task] Issue ${String(number)}`, state: 'open', html_url: `${HOST}/acme/demo/issues/${String(number)}`, repository: 'acme/demo' }, fields: [{ id: 101, name: 'pecot-status', value: { name: column } }] }
+// 前提の `#5` のカードの読み取り。column を省略すると、カードの無いボードになる
+function cardsRead(column?: string): Fields {
+  const card = { id: 1005, content_type: 'Issue', content: { number: 5, title: '[Task] Issue 5', state: 'open', html_url: `${HOST}/acme/demo/issues/5`, repository: 'acme/demo' }, fields: [{ id: 101, name: 'pecot-status', value: { name: column } }] }
   return { items: { items: column === undefined ? [] : [card], pageInfo: { hasNextPage: false } } }
 }
 
@@ -44,7 +44,7 @@ const STACKED = {
   issues: [issueRead(7), issueRead(5, { closed_by_pull_requests: { references: [{ number: 11, state: 'OPEN', url: `${HOST}/acme/demo/pull/11` }] } })],
   blocked_by: [blockedBy([5])],
   pull_requests: [{ number: 11, title: 'PR 11', state: 'open', draft: false, merged: false, html_url: `${HOST}/acme/demo/pull/11`, head: branchOf('feat/5'), base: branchOf('main') }],
-  project_items: [cardsRead(5, 'In Review')],
+  project_items: [cardsRead('In Review')],
 }
 
 // git は、remote が repository を指すテストダブルにする
@@ -76,7 +76,7 @@ describe('branch_check の結果の文', () => {
   it.each([
     { label: '問題が無い', remote: 'acme/demo', input: { base: 'main', reads: READY }, expected: 'ok' },
     { label: 'スタックできる', remote: 'acme/demo', input: { base: 'feat/5', reads: STACKED }, expected: 'ok\nstacked on: acme/demo/5' },
-    { label: 'スタックする前提のカードがボードに無い', remote: 'acme/demo', input: { base: 'feat/5', reads: { ...STACKED, project_items: [cardsRead(5)] } }, expected: 'ok\nstacked on: acme/demo/5' },
+    { label: 'スタックする前提のカードがボードに無い', remote: 'acme/demo', input: { base: 'feat/5', reads: { ...STACKED, project_items: [cardsRead()] } }, expected: 'ok\nstacked on: acme/demo/5' },
     { label: 'スタック先と異なる base', remote: 'acme/demo', input: { base: 'main', reads: STACKED }, expected: 'base: the branch stacks on #5: base must be feat/5, not main\nstacked on: acme/demo/5' },
     { label: 'スタックするのに base が無い', remote: 'acme/demo', input: { reads: STACKED }, expected: 'base: the branch stacks on #5: give base feat/5\nstacked on: acme/demo/5' },
     { label: '閉じた Issue', remote: 'acme/demo', input: { base: 'main', reads: { ...READY, issues: [issueRead(7, { state: 'closed' })] } }, expected: 'issue: #7 is closed: reopen it before starting work' },

@@ -27,6 +27,10 @@ pecot-workflow の MCP ツール `issue_judge` に、公式の MCP で読んだ�
 ## 作業を始める
 
 1. `issue_read`（`get`）で作業の Issue と前提の Issue を、`issue_dependency_read`（`get_blocked_by`）で作業の Issue の前提を読む
+   - 前提の Issue に開いた PR があれば、前提の Issue のカードも読む
+     - ボードの owner と番号は、`project_list` で読む
+     - カードは、`projects_list`（`list_project_items`）で読む
+     - `query` に `repo:<owner/repo> is:issue <番号>`、`field_names` に `["pecot-status"]` を渡す
 2. `branch_check` に、`owner`・`repo`・`issue`・`branch` と、読んだ結果を渡す
    - `branch` は、SKILL.md の Step 2 で決める。前のセッションで作ったブランチがあれば、その名前にする
    - `base` は省いて通し、`problems` の `candidates` の値を `base` にして通し直す
