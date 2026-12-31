@@ -21,8 +21,10 @@ export interface HookState {
   root: string
   // `@system` の Scenario だけが使うテストダブル
   doubles: Doubles | undefined
-  // doc string の <名前> が指すディレクトリ
+  // シナリオの文に記載した名前が指すディレクトリ
   places: Map<string, string>
+  // フックの入力の cwd
+  inputDirectory: string | undefined
   projectDirectory: string | undefined
   processDirectory: string
   environment: Record<string, string>
@@ -41,7 +43,7 @@ export function stateOf(world: World): HookState {
   const prefix = path.join(tmpdir(), 'claude-code-hooks-')
   const root = realpathSync(mkdtempSync(prefix))
   mkdirSync(path.join(root, 'home'))
-  const created: HookState = { root, doubles: hasDoubles(world) ? doublesOf(world) : undefined, places: new Map(), projectDirectory: undefined, processDirectory: root, environment: {}, status: undefined, stdout: '', stderr: '', headsBefore: new Map() }
+  const created: HookState = { root, doubles: hasDoubles(world) ? doublesOf(world) : undefined, places: new Map(), inputDirectory: undefined, projectDirectory: undefined, processDirectory: root, environment: {}, status: undefined, stdout: '', stderr: '', headsBefore: new Map() }
   STATES.set(world, created)
   return created
 }
@@ -119,7 +121,7 @@ export function remoteOf(state: HookState, name = 'リポジトリ'): string {
 }
 
 // origin は bare のリポジトリにして、main の上流にする
-function attachRemote(state: HookState, name: string): void {
+export function attachRemote(state: HookState, name: string): void {
   if (state.places.has(`${name} の remote`)) return
   const repository = repositoryOf(state, name)
   const remote = `${repository}-remote.git`
@@ -130,12 +132,13 @@ function attachRemote(state: HookState, name: string): void {
   state.places.set(`${name} の remote`, remote)
 }
 
-// Claude Code がセッションを開くリポジトリ
-export function sessionRepository(state: HookState): string {
-  if (state.doubles === undefined) attachRemote(state, 'リポジトリ')
-  else repositoryOf(state)
-  state.projectDirectory = placeOf(state, 'リポジトリ')
-  return state.projectDirectory
+// 利用者が Claude Code のセッションを開始するリポジトリ
+export function sessionRepository(world: World): string {
+  const state = stateOf(world)
+  const repository = repositoryOf(state)
+  state.projectDirectory = repository
+  state.inputDirectory = repository
+  return repository
 }
 
 export function pushCommitToRemote(state: HookState, name = 'リポジトリ'): void {
@@ -150,10 +153,6 @@ export function pushCommitToRemote(state: HookState, name = 'リポジトリ'): 
 
 export function localHead(state: HookState, name = 'リポジトリ'): string {
   return git(state, placeOf(state, name), 'rev-parse', 'main')
-}
-
-export function repositoryIn(world: World): string {
-  return placeOf(stateOf(world), 'リポジトリ')
 }
 
 export function isIgnored(state: HookState, repository: string, file: string): boolean {
@@ -173,6 +172,7 @@ export function twoRepositories(state: HookState): void {
   repositoryOf(state, 'app', path.join('home-user', 'app'))
   repositoryOf(state, 'docs', path.join('home-user', 'docs'))
   state.projectDirectory = parent
+  state.inputDirectory = parent
   state.processDirectory = parent
 }
 
@@ -180,18 +180,15 @@ export function writeHooksConfig(repository: string, content: string): void {
   writeAt(path.join(repository, '.pecot', 'config', 'hooks-config.json'), content)
 }
 
-// payload は、Claude Code がフックの標準入力に渡す JSON。<名前> は Given で用意した値、/home/user は一時のディレクトリにする
-export function runHook(world: World, script: string, payload: string): void {
+// input は、Claude Code がフックの標準入力に渡す JSON の、cwd を除く項目
+export function runHook(world: World, script: string, input: Readonly<Record<string, unknown>>): void {
   const state = stateOf(world)
-  const parent = state.places.get('/home/user')
-  const named = payload.replaceAll(/<([^<>]+)>/gu, (_, name: string) => placeOf(state, name))
-  const input = parent === undefined ? named : named.split('/home/user').join(parent)
   for (const name of state.places.keys()) {
     if (state.places.has(`${name} の remote`)) state.headsBefore.set(name, localHead(state, name))
   }
   const result = spawnSync('bash', [path.join(PLUGIN, 'hooks', script)], {
     cwd: state.processDirectory,
-    input,
+    input: JSON.stringify({ ...input, cwd: state.inputDirectory }),
     encoding: 'utf8',
     timeout: 60_000,
     env: {

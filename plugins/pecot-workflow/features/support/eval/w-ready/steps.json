@@ -1,0 +1,10 @@
+{
+  "リポジトリに、Issue を作成できる": "created-issue.json",
+  "利用者が、README の Issue のマージを待つ Epic のサブタスクの起票を依頼した": "request-subtask.md",
+  "利用者が、提示された内容での起票を選ぶ": "request.md",
+  "作成された Issue の題と本文が、利用者が合意した内容と一致する": "issue-matches-agreement.md",
+  "作成された Issue が、Epic のサブタスクになる": "issue-under-epic.md",
+  "作成された Issue の前提に、README の Issue が設定される": "issue-blocked-by-readme.md",
+  "作成された Issue のカードが、Blocked の列に配置される": "card-in-blocked.md",
+  "起票の内容の検査の後に、Issue が作成される": "check-before-creating-issue.md"
+}

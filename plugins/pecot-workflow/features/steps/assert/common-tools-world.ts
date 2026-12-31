@@ -40,9 +40,9 @@ interface ServerProcess {
 
 export interface CommonState {
   /**
-  入力と期待結果の中の `<名前>` を置き換える値
+  Given が用意したリポジトリ・ディレクトリ・設定ファイルの絶対パス
   */
-  readonly names: Map<string, unknown>
+  readonly paths: Map<string, string>
   readonly results: Result[]
   readonly closers: (() => Promise<void> | void)[]
   /**
@@ -76,9 +76,15 @@ const STATES = new WeakMap<World, CommonState>()
 export function stateOf(world: World): CommonState {
   const found = STATES.get(world)
   if (found !== undefined) return found
-  const created: CommonState = { names: new Map(), results: [], closers: [], server: undefined, project: '', callDirectory: undefined, client: undefined, variants: [], afterCall: undefined, saved: [], fakeGits: [] }
+  const created: CommonState = { paths: new Map(), results: [], closers: [], server: undefined, project: '', callDirectory: undefined, client: undefined, variants: [], afterCall: undefined, saved: [], fakeGits: [] }
   STATES.set(world, created)
   return created
+}
+
+export function pathOf(world: World, name: string): string {
+  const found = stateOf(world).paths.get(name)
+  if (found === undefined) throw new Error(`${name} がありません`)
+  return found
 }
 
 After(async function (this: World) {
@@ -258,28 +264,6 @@ export async function connect(world: World): Promise<Client> {
   return client
 }
 
-/**
-文字列の中の `<名前>` を置き換える。文字列全体が名前なら、文字列でない値にも置き換える
-*/
-export function expand(world: World, value: unknown): unknown {
-  const { names } = stateOf(world)
-  if (typeof value === 'string') {
-    const whole = names.get(value)
-    if (whole !== undefined) return whole
-    return value.replaceAll(/<[^<>]+>/gu, (name) => {
-      const found = names.get(name)
-      return typeof found === 'string' ? found : name
-    })
-  }
-  if (Array.isArray(value)) return value.map(item => expand(world, item))
-  if (typeof value !== 'object' || value === null) return value
-  return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, expand(world, item)]))
-}
-
-export function expandText(world: World, text: string): string {
-  return String(expand(world, text))
-}
-
 // Allure の添付は相対パスに書かれるので、呼び出しの後にすぐ元のディレクトリへ戻る
 async function callIn<T>(directory: string | undefined, call: () => Promise<T>): Promise<T> {
   if (directory === undefined) return await call()
@@ -293,20 +277,20 @@ async function callIn<T>(directory: string | undefined, call: () => Promise<T>):
   }
 }
 
-const CALL = z.strictObject({ name: z.string(), arguments: VALUES })
+export interface ToolCall {
+  readonly name: string
+  readonly arguments: Readonly<Record<string, unknown>>
+}
 
-// doc string の 1 行を 1 回の呼び出しにする
-export async function callLines(world: World, input: string, timeout?: number): Promise<void> {
+// 呼び出しの配列を、繰り返しの回ごとに順に送る
+export async function callTools(world: World, calls: readonly ToolCall[], timeout?: number): Promise<void> {
   const state = stateOf(world)
   const client = await connect(world)
   const rounds = state.variants.length === 0 ? [undefined] : state.variants
-  const lines = input.split('\n').filter(text => text.trim() !== '')
   for (const prepare of rounds) {
     prepare?.()
-    for (const line of lines) {
-      const call = CALL.parse(JSON.parse(line))
-      const expanded = VALUES.parse(expand(world, call.arguments))
-      const raw = await callIn(state.server === undefined ? state.callDirectory : undefined, async () => await client.callTool({ name: call.name, arguments: expanded }, timeout === undefined ? undefined : { timeout }))
+    for (const call of calls) {
+      const raw = await callIn(state.server === undefined ? state.callDirectory : undefined, async () => await client.callTool({ name: call.name, arguments: { ...call.arguments } }, timeout === undefined ? undefined : { timeout }))
       world.attach(JSON.stringify(raw, undefined, 2), { mediaType: 'application/json', fileName: `${call.name} の結果` })
       state.results.push(RESULT.parse(raw))
       state.afterCall?.()
@@ -314,12 +298,11 @@ export async function callLines(world: World, input: string, timeout?: number): 
   }
 }
 
-// doc string の全部の行を、結果を待たずに同じ接続で送る。結果は行の順に並べる
-export async function callLinesAtOnce(world: World, input: string): Promise<void> {
+// 全部の呼び出しを、結果を待たずに同じ接続で送る。結果は呼び出しの順に並べる
+export async function callToolsAtOnce(world: World, calls: readonly ToolCall[]): Promise<void> {
   const state = stateOf(world)
   const client = await connect(world)
-  const calls = input.split('\n').filter(text => text.trim() !== '').map(line => CALL.parse(JSON.parse(line)))
-  const raws = await Promise.all(calls.map(async call => await client.callTool({ name: call.name, arguments: VALUES.parse(expand(world, call.arguments)) })))
+  const raws = await Promise.all(calls.map(async call => await client.callTool({ name: call.name, arguments: { ...call.arguments } })))
   for (const raw of raws) {
     world.attach(JSON.stringify(raw, undefined, 2), { mediaType: 'application/json', fileName: 'ツールの結果' })
     state.results.push(RESULT.parse(raw))

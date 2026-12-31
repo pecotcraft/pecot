@@ -33,7 +33,6 @@ import { callWithOpsRuns, hasOpsRuns } from './ops-runs.js'
 const MINUTE = 60 * 1000
 const HEAD_SHA = '1111111111111111111111111111111111111111'
 
-const ARGUMENTS = z.record(z.string(), z.unknown())
 const STRUCTURED = z.looseObject({ outcome: z.string().optional(), pages: z.array(z.string()).optional(), attached: z.array(z.string()).optional(), run_url: z.string().optional() })
 const TEXT = z.looseObject({ text: z.string().optional() })
 const RESULT = z.looseObject({ isError: z.boolean().optional(), structuredContent: STRUCTURED.optional(), content: z.array(TEXT).optional() })
@@ -45,6 +44,8 @@ interface PrToolsState {
   git のテストダブルで用意した作業リポ。無ければ、実物の git を使う
   */
   sandbox: Sandbox | undefined
+  // ツールに渡す入力。無ければ、テスト環境のリポの PR とファイルを渡す
+  input: Readonly<Record<string, unknown>> | undefined
   rules: ResponseRule[]
   declaresTasks: boolean
   hidesGh: boolean
@@ -66,7 +67,7 @@ const STATES = new WeakMap<World, PrToolsState>()
 function stateOf(world: World): PrToolsState {
   const found = STATES.get(world)
   if (found !== undefined) return found
-  const created: PrToolsState = { sandbox: undefined, rules: [], declaresTasks: false, hidesGh: false, isGhe: false, github: undefined, relay: undefined, result: undefined, outcome: undefined, tasks: undefined, clone: undefined, temporary: [], closers: [], restore: undefined }
+  const created: PrToolsState = { sandbox: undefined, input: undefined, rules: [], declaresTasks: false, hidesGh: false, isGhe: false, github: undefined, relay: undefined, result: undefined, outcome: undefined, tasks: undefined, clone: undefined, temporary: [], closers: [], restore: undefined }
   STATES.set(world, created)
   return created
 }
@@ -97,11 +98,11 @@ function pullRequestRules(reference: string, checkRuns: readonly (readonly unkno
 const PASSED = [{ name: 'ci-result', status: 'completed', conclusion: 'success' }]
 const RUNNING = [{ name: 'ci-result', status: 'in_progress' }]
 
-// 入力の `$名前` を、同じ名前の環境変数の値に置き換える
-function expand(input: string, extra: Readonly<Record<string, string>> = {}): Record<string, unknown> {
-  // eslint-disable-next-line security/detect-object-injection -- name は .feature に書いた変数の名前
-  const text = input.replaceAll(/\$([A-Z_]+)/gu, (whole, name: string) => extra[name] ?? process.env[name] ?? whole)
-  return ARGUMENTS.parse(JSON.parse(text))
+// テスト環境のリポの Given が用意した PR・ファイル・clone
+function preparedInTemporaryRepository(): { readonly pullRequest: string, readonly work: string, readonly directory: string } {
+  const { CUJ_REPO: repository = '', CUJ_PR: number = '', CUJ_WORK: work = '', CUJ_CLONE: directory = '' } = process.env
+  if (work === '' || directory === '') throw new Error('テスト環境のリポの Given が実行されていません')
+  return { pullRequest: `${repository}/${number}`, work, directory }
 }
 
 function snapshotOf(directory: string): string {
@@ -179,25 +180,24 @@ async function connect(state: PrToolsState, client: Client, directory: string | 
   await client.connect(new StdioClientTransport({ command: process.execPath, args: [BUILT_SERVER], env: { ...definedEnvironment(), NODE_USE_ENV_PROXY: '1' }, cwd: directory, stderr: 'inherit' }))
 }
 
-async function callTool(world: World, name: string, input: string): Promise<void> {
+async function callTool(world: World, name: string, input: Readonly<Record<string, unknown>>): Promise<void> {
   const state = stateOf(world)
   if (state.sandbox !== undefined) state.github = await startFakeGithub(state.rules)
   else if (state.rules.length > 0 && !state.isGhe) await useFakeGithub(state)
-  const arguments_ = expand(input)
-  const { directory } = arguments_
+  const { directory } = input
   if (typeof directory === 'string') state.clone = { directory, snapshot: snapshotOf(directory) }
   const tasks = state.declaresTasks ? new TasksClientExtension() : undefined
   const client = new Client({ name: 'test-client', version: '0.0.0' }, { ...tasks !== undefined && { extensions: [tasks] }, versionNegotiation: { mode: { pin: '2026-07-28' } } })
   await (state.isGhe ? connectOnTerminal(world, client) : connect(state, client, typeof directory === 'string' ? directory : undefined))
   if (tasks === undefined) {
-    const raw = await client.callTool({ name, arguments: arguments_ }, { timeout: 20 * MINUTE })
+    const raw = await client.callTool({ name, arguments: input }, { timeout: 20 * MINUTE })
     world.attach(JSON.stringify(raw, undefined, 2), { mediaType: 'application/json', fileName: `${name} の結果` })
     state.result = RESULT.parse(raw)
     commonStateOf(world).results.push(COMMON_RESULT.parse(raw))
     return
   }
   state.tasks = tasks
-  state.outcome = await tasks.callTool({ name, arguments: arguments_ })
+  state.outcome = await tasks.callTool({ name, arguments: input })
   world.attach(JSON.stringify(state.outcome, undefined, 2), { mediaType: 'application/json', fileName: `${name} の呼び出しの結果` })
 }
 
@@ -208,31 +208,37 @@ function resultOf(world: World): Result {
   return result
 }
 
-function savedPage(name: string): string {
-  return path.join(process.env['CUJ_WORK'] ?? '', 'pages', name)
+function savedPage(): string {
+  return path.join(process.env['CUJ_WORK'] ?? '', 'pages', 'render.html')
 }
 
-Given(/^PR `([\w.-]+\/[\w.-]+#\d+)` の head の commit のチェックが、すべて成功している$/u, function (this: World, reference: string) {
-  stateOf(this).rules.push(...pullRequestRules(reference, [PASSED]))
+const PULL_REQUEST = 'acme/app#7'
+const PULL_REQUEST_URL = 'https://github.com/acme/app/pull/7'
+
+Given('PR の CI が、成功している', function (this: World) {
+  const state = stateOf(this)
+  state.rules.push(...pullRequestRules(PULL_REQUEST, [PASSED]))
+  state.input = { mode: 'ci', pr_ref: PULL_REQUEST_URL }
 })
 
-Given(/^PR `([\w.-]+\/[\w.-]+#\d+)` の head の commit のチェックが、実行中になっている$/u, function (this: World, reference: string) {
-  stateOf(this).rules.push(...pullRequestRules(reference, [RUNNING, RUNNING, PASSED]))
+Given('PR の CI が、実行中になっている', function (this: World) {
+  const state = stateOf(this)
+  state.rules.push(...pullRequestRules(PULL_REQUEST, [RUNNING, RUNNING, PASSED]))
+  state.input = { mode: 'ci', pr_ref: PULL_REQUEST_URL, interval_seconds: 0.2 }
 })
 
-Given('環境変数に GitHub のトークンがあり、gh が導入されていない', function (this: World) {
+Given('環境変数に GitHub のトークンがあり、`gh` は導入されていない', function (this: World) {
   stateOf(this).hidesGh = true
 })
 
-Given('環境変数 `GITHUB_API_URL` の無い端末で、pecot-workflow の MCP サーバが起動している', function (this: World) {
-  stateOf(this).isGhe = true
+Given('GHE.com のリポジトリ `octocorp.ghe.com\\/acme\\/demo` に、CI が成功した PR がある', function (this: World) {
+  const state = stateOf(this)
+  state.isGhe = true
+  state.rules.push(...pullRequestRules('acme/demo#21', [PASSED]))
+  state.input = { mode: 'ci', pr_ref: 'https://octocorp.ghe.com/acme/demo/pull/21', limit_seconds: 10 }
 })
 
-Given(/^GHE\.com に、CI の完了した PR `https:\/\/octocorp\.ghe\.com\/([\w.-]+\/[\w.-]+)\/pull\/(\d+)` がある$/u, function (this: World, repository: string, number: string) {
-  stateOf(this).rules.push(...pullRequestRules(`${repository}#${number}`, [PASSED]))
-})
-
-Given('クライアントが MCP の tasks への対応を宣言している', function (this: World) {
+Given('MCP のクライアントが、tasks に対応している', function (this: World) {
   stateOf(this).declaresTasks = true
 })
 
@@ -311,13 +317,15 @@ function prepareFiles(world: World, operation: string, prefix: string, names: re
   }
 }
 
-Given('作業ツリーに、画像 `before.png` と `after.png` がある', function (this: World) {
+Given('リポジトリに、画像 `before.png` と `after.png` がある', function (this: World) {
+  stateOf(this).input = { pr_ref: 'acme/demo/21', files: ['before.png', 'after.png'] }
   prepareFiles(this, 'pr-attach', 'pecot-attach', ['before.png', 'after.png'])
 })
 
 const RENDERED_BODIES = new Map([['plan.html', '<h1>計画</h1>'], ['body.html', '<h1>本文</h1>']])
 
-Given('作業ツリーに、`plan.md` と `body.md` がある', function (this: World) {
+Given('リポジトリに、Markdown のファイル `plan.md` と `body.md` がある', function (this: World) {
+  stateOf(this).input = { files: ['plan.md', 'body.md'], destination: 'pages' }
   prepareFiles(this, 'markdown-render', 'pecot-render', ['plan.md', 'body.md'])
   const temporary = 'refs/pecot-tmp/pecot-render/<ID>'
   doublesOf(this).git.respond(sandboxOf(stateOf(this)).repositoryDirectory, {
@@ -329,45 +337,66 @@ Given('作業ツリーに、`plan.md` と `body.md` がある', function (this: 
   })
 })
 
-When(/^エージェントが `(pr_wait|pr_attachment_render|pr_attachment_create)` を次の入力で呼び出す$/u, { timeout: 25 * MINUTE }, async function (this: World, name: string, input: string) {
-  await (hasOpsRuns(this) ? callWithOpsRuns(this, name, input) : callTool(this, name, input))
-})
-
-When('エージェントが、pr_wait に PR の URL を指定して呼び出す', { timeout: MINUTE }, async function (this: World, input: string) {
+When('エージェントが、PR の CI の完了を待つ', { timeout: MINUTE }, async function (this: World) {
+  const { input } = stateOf(this)
+  if (input === undefined) throw new Error('PR がありません')
   await callTool(this, 'pr_wait', input)
 })
 
-Then(/^pr_wait の要求が、すべて `(\S+)` に届く$/u, function (this: World, url: string) {
+When('エージェントが、PR に画像を添付する', { timeout: 25 * MINUTE }, async function (this: World) {
+  const name = 'pr_attachment_create'
+  if (hasOpsRuns(this)) {
+    await callWithOpsRuns(this, name)
+    return
+  }
+  let { input } = stateOf(this)
+  if (input === undefined) {
+    const { pullRequest, work, directory } = preparedInTemporaryRepository()
+    input = { pr_ref: pullRequest, files: [`${work}/cuj-shot.png`], directory }
+  }
+  await callTool(this, name, input)
+})
+
+When('エージェントが、Markdown のファイルを HTML のページに変換する', { timeout: 25 * MINUTE }, async function (this: World) {
+  const name = 'pr_attachment_render'
+  if (hasOpsRuns(this)) {
+    await callWithOpsRuns(this, name)
+    return
+  }
+  let { input } = stateOf(this)
+  if (input === undefined) {
+    const { work, directory } = preparedInTemporaryRepository()
+    input = { files: [`${work}/render.md`], destination: `${work}/pages`, directory }
+  }
+  await callTool(this, name, input)
+})
+
+Then('すべての要求が、`https:\\/\\/api.octocorp.ghe.com` に届く', function (this: World) {
   const { relay } = stateOf(this)
-  if (relay === undefined) throw new Error('pr_wait をまだ呼び出していません')
-  requireRequestsTo(url, relay.urls(), 'all')
+  if (relay === undefined) throw new Error('ツールをまだ呼び出していません')
+  requireRequestsTo('https://api.octocorp.ghe.com', relay.urls(), 'all')
 })
 
-Then('pr_wait が、CI の結果を返す', function (this: World) {
+Then('CI の成功が返される', function (this: World) {
   const outcome = resultOf(this).structuredContent?.outcome
-  if (outcome !== 'CI_PASSED') throw new Error(`CI の結果が返っていない: ${JSON.stringify(stateOf(this).result)}`)
+  if (outcome !== 'CI_PASSED') throw new Error(`outcome が CI_PASSED でない: ${JSON.stringify(stateOf(this).result)}`)
 })
 
-Then(/^結果の `outcome` が `([A-Z_]+)` になる$/u, function (this: World, expected: string) {
-  const outcome = resultOf(this).structuredContent?.outcome
-  if (outcome !== expected) throw new Error(`outcome が ${expected} でない: ${JSON.stringify(stateOf(this).result)}`)
-})
-
-Then('呼び出しの結果として、task が返る', function (this: World) {
+Then('CI の完了の前に、task が返される', function (this: World) {
   const { outcome } = stateOf(this)
   if (outcome?.kind !== 'task') throw new Error(`task が返っていない: ${JSON.stringify(outcome)}`)
 })
 
-Then(/^チェックがすべて成功すると、task の結果の `outcome` が `([A-Z_]+)` になる$/u, { timeout: MINUTE }, async function (this: World, expected: string) {
+Then('完了した task の結果として、CI の成功が返される', { timeout: MINUTE }, async function (this: World) {
   const { outcome, tasks } = stateOf(this)
   if (tasks === undefined || outcome?.kind !== 'task') throw new Error(`task が返っていない: ${JSON.stringify(outcome)}`)
   const finished = await tasks.waitFor(outcome.task.taskId, { pollIntervalMs: 100 })
   this.attach(JSON.stringify(finished, undefined, 2), { mediaType: 'application/json', fileName: 'task の結果' })
   const result = finished.status === 'completed' ? RESULT.parse(finished.result) : undefined
-  if (result?.structuredContent?.outcome !== expected) throw new Error(`task の結果の outcome が ${expected} でない: ${JSON.stringify(finished)}`)
+  if (result?.structuredContent?.outcome !== 'CI_PASSED') throw new Error(`task の結果の outcome が CI_PASSED でない: ${JSON.stringify(finished)}`)
 })
 
-Then('2 つの画像だけを含む一時ブランチが push される', function (this: World) {
+Then('2 つの画像だけがある一時的なブランチが、push される', function (this: World) {
   const state = stateOf(this)
   const branch = dispatchesOf(state.github?.requests() ?? []).at(0)?.params.branch ?? ''
   const index = path.join(sandboxOf(state).repositoryDirectory, '.git', `${branch.replace('/', '-')}.index`)
@@ -380,16 +409,18 @@ Then('2 つの画像だけを含む一時ブランチが push される', functi
   ])
 })
 
-Then('`pr-attach` が 1 回起動される', function (this: World) {
+Then('`pr-attach` が、1 回起動される', function (this: World) {
   const dispatches = dispatchesOf(stateOf(this).github?.requests() ?? [])
   assert.deepEqual(dispatches.map(({ operation, params }) => ({ operation, pr: params.pr })), [{ operation: 'pr-attach', pr: 21 }])
 })
 
-Then('結果の attached が `before.png` と `after.png` になる', function (this: World) {
-  assert.deepEqual(resultOf(this).structuredContent?.attached, ['before.png', 'after.png'])
+// PR に添付した画像は、どちらのテストダブルとテスト環境でも、共通の結果から読む
+Then(/^添付した画像として、(`[\w.-]+`|`before\.png` と `after\.png`) が返される$/u, function (this: World, names: string) {
+  const [result] = commonStateOf(this).results
+  assert.deepEqual(result?.structuredContent['attached'], names.replaceAll('`', '').split(' と '), JSON.stringify(result))
 })
 
-Then('結果の run_url が、`pr-attach` の実行の URL になる', function (this: World) {
+Then('`pr-attach` の実行の URL が返される', function (this: World) {
   assert.equal(resultOf(this).structuredContent?.run_url, RUN_URL)
 })
 
@@ -397,34 +428,49 @@ function pagesDirectory(world: World): string {
   return path.join(sandboxOf(stateOf(world)).repositoryDirectory, 'pages')
 }
 
-Then('保存先に `plan.html` と `body.html` が作成される', function (this: World) {
+Then('保存先に、`plan.html` と `body.html` が作成される', function (this: World) {
   assert.deepEqual(readdirSync(pagesDirectory(this)).toSorted(compareStrings), ['body.html', 'plan.html'])
 })
 
-Then('どちらのページも、GitHub が描画した内容と github-markdown-css を含む', function (this: World) {
-  const css = readFileSync(MARKDOWN_CSS, 'utf8').trimEnd()
-  const missing = [...RENDERED_BODIES].filter(([name, body]) => {
-    const html = readFileSync(path.join(pagesDirectory(this), name), 'utf8')
-    return !html.includes(css) || !html.includes(body)
-  })
+const MISSING_STYLE = 'ページに github-markdown-css が無い'
+
+function hasStyle(file: string): boolean {
+  return readFileSync(file, 'utf8').includes(readFileSync(MARKDOWN_CSS, 'utf8').trimEnd())
+}
+
+Then('どちらのページにも、GitHub が描画した本文がある', function (this: World) {
+  const missing = [...RENDERED_BODIES].filter(([name, body]) => !readFileSync(path.join(pagesDirectory(this), name), 'utf8').includes(body))
   assert.deepEqual(missing, [])
 })
 
-Then('結果の pages が、2 つのページの絶対パスになる', function (this: World) {
+Then('どちらのページにも、github-markdown-css のスタイルがある', function (this: World) {
+  const missing = [...RENDERED_BODIES].filter(([name]) => !hasStyle(path.join(pagesDirectory(this), name)))
+  assert.deepEqual(missing, [], MISSING_STYLE)
+})
+
+Then('2 つのページの絶対パスが返される', function (this: World) {
   assert.deepEqual(resultOf(this).structuredContent?.pages?.toSorted(compareStrings), ['body.html', 'plan.html'].map(name => path.join(pagesDirectory(this), name)))
 })
 
-Then(/^保存先に `([\w.-]+)` が保存され、結果の `pages` にそのパスがある$/u, function (this: World, name: string) {
+Then('保存先に、`render.html` が作成される', function (this: World) {
+  assert.ok(existsSync(savedPage()), JSON.stringify(stateOf(this).result))
+})
+
+Then('作成したページの絶対パスが返される', function (this: World) {
   const pages = resultOf(this).structuredContent?.pages ?? []
-  if (!pages.includes(savedPage(name)) || !existsSync(savedPage(name))) throw new Error(`${savedPage(name)} が保存されていないか、結果に無い: ${JSON.stringify(pages)}`)
+  assert.ok(pages.includes(savedPage()), JSON.stringify(pages))
 })
 
-Then(/^保存された `([\w.-]+)` が、github-markdown-css と、GitHub が描画した本文を含む$/u, function (this: World, name: string) {
-  const html = readFileSync(savedPage(name), 'utf8')
-  if (!html.includes(readFileSync(MARKDOWN_CSS, 'utf8').trimEnd()) || !/<h1[^>]*>.*描かせる文書/su.test(html)) throw new Error(`ページに CSS か描画した本文が無い: ${html.slice(0, 2000)}`)
+Then('`render.html` に、GitHub が描画した本文がある', function () {
+  const html = readFileSync(savedPage(), 'utf8')
+  assert.match(html, /<h1[^>]*>.*描かせる文書/su)
 })
 
-Then('テスト環境のリポの clone の作業ツリー・index・HEAD は変わらない', function (this: World) {
+Then('`render.html` に、github-markdown-css のスタイルがある', function () {
+  assert.ok(hasStyle(savedPage()), MISSING_STYLE)
+})
+
+Then('手元の clone のファイル・index・HEAD が、変化しない', function (this: World) {
   const { clone } = stateOf(this)
   if (clone === undefined) throw new Error('入力に directory がありません')
   const after = snapshotOf(clone.directory)

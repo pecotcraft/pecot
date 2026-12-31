@@ -1,0 +1,8 @@
+{
+  "リポジトリに、Epic を作成できる": "created-epic.json",
+  "利用者が、通知の履歴を CSV で書き出す Epic の起票を依頼した": "request-epic.md",
+  "利用者が、提示された内容での起票を選ぶ": "request.md",
+  "起票の内容の検査の後に、Epic が作成される": "check-before-creating-epic.md",
+  "作成された Epic の題と本文が、利用者が合意した内容と一致する": "epic-matches-agreement.md",
+  "Epic のカードが、ボードの Backlog の列に配置される": "card-in-backlog.md"
+}

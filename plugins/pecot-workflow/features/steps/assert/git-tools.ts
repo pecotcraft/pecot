@@ -1,21 +1,20 @@
 import assert from 'node:assert/strict'
 import { mkdirSync, renameSync } from 'node:fs'
-import { isDeepStrictEqual } from 'node:util'
 import path from 'node:path'
 
 import { type DataTable, Given, Then, When, type World } from '@cucumber/cucumber'
 import { z } from 'zod'
 
 import { repositoryReads } from '../../../../../libs/workflow-core/tests/_helpers/fake-git.js'
+import { baseEnvironment } from '../../../cli/tests/parity/setup.js'
 import type { Sandbox } from '../../../cli/tests/parity/setup.js'
 
+import { stateOf as commonStateOf } from './common-tools-world.js'
 import { doublesOf, hasDoubles } from './doubles.js'
 import { BRANCH, callTool, connect, createRepository, git, mergedReads, writeProjectConfig } from './git-tools-sandbox.js'
 import type { RepositorySetup, Result } from './git-tools-sandbox.js'
 
 const STRINGS = z.array(z.string())
-const INPUT = z.record(z.string(), z.unknown())
-const PROBLEMS = z.array(z.looseObject({ field: z.string(), code: z.string(), message: z.string() }))
 
 const DELETE_BRANCH = `branch -D ${BRANCH}`
 const PULLED = { stdout: 'Already up to date.\n', stderr: 'From github.com:acme/demo\n * branch            main       -> FETCH_HEAD\n' }
@@ -79,7 +78,7 @@ function hasHeadBranch(world: World): boolean {
 
 // session_finish
 
-Given('メインの worktree で、マージ済みの PR `acme\\/demo#21` のブランチ `feat\\/demo\\/12` をチェックアウトしている', function (this: World) {
+Given('メインの worktree で、マージ済みの PR のブランチ `feat\\/demo\\/12` をチェックアウトしている', function (this: World) {
   createWithBranch(this, { branch: BRANCH })
   if (!hasDoubles(this)) return
   const { repositoryDirectory } = sandboxOf(this)
@@ -98,26 +97,7 @@ Given('remote に接続できない', function (this: World) {
   doublesOf(this).git.respond(sandboxOf(this).repositoryDirectory, { 'pull origin main': { stderr, status: 1 } })
 })
 
-Given('`.claude\\/worktrees\\/bold-oak` の worktree で、ブランチ `worktree-bold-oak` をチェックアウトしている', function (this: World) {
-  if (!hasDoubles(this)) {
-    addClaudeWorktree(this, 'bold-oak', 'worktree-bold-oak')
-    return
-  }
-  const sandbox = createWithBranch(this)
-  writeProjectConfig(sandbox)
-  const directory = path.join(sandbox.repositoryDirectory, '.claude', 'worktrees', 'bold-oak')
-  // eslint-disable-next-line security/detect-non-literal-fs-filename -- 一時ディレクトリの作業リポの下
-  mkdirSync(directory, { recursive: true })
-  const commonDirectory = path.join(sandbox.repositoryDirectory, '.git')
-  doublesOf(this).git.respond(directory, {
-    ...repositoryReads(directory, { branch: 'worktree-bold-oak', remotes: { origin: 'git@github.com:acme/demo.git' }, gitDirectory: path.join(commonDirectory, 'worktrees', 'bold-oak'), commonDirectory }),
-    'show-ref --verify --quiet refs/heads/worktree-bold-oak': { isOptional: true },
-    'pull origin main': PULLED,
-  })
-  stateOf(this).worktree = directory
-})
-
-Given('別の worktree で、マージ済みの PR `acme\\/demo#21` のブランチ `feat\\/demo\\/12` をチェックアウトしている', function (this: World) {
+Given('別の worktree で、マージ済みの PR のブランチ `feat\\/demo\\/12` をチェックアウトしている', function (this: World) {
   const used = path.join(sandboxOf(this).root, 'elsewhere')
   if (!hasDoubles(this)) {
     git(sandboxOf(this), ['worktree', 'add', '-q', used, BRANCH])
@@ -126,24 +106,40 @@ Given('別の worktree で、マージ済みの PR `acme\\/demo#21` のブラン
   doublesOf(this).git.respond(worktreeOf(this), { [DELETE_BRANCH]: { stderr: `error: cannot delete branch '${BRANCH}' used by worktree at '${used}'\n`, status: 1 } })
 })
 
-Given('プロジェクトの設定の開発ブランチが `main` になっている', function (this: World) {
+Given('プロジェクトの設定の開発ブランチが、`main` になっている', function (this: World) {
   writeProjectConfig(sandboxOf(this))
 })
 
-Given(/^`\.claude\/worktrees\/([\w+-]+)` の worktree がブランチ `([\w/-]+)` で作成されている$/u, function (this: World, folder: string, branch: string) {
-  addClaudeWorktree(this, folder, branch)
+// git のテストダブルの worktree
+function addDoubleWorktree(world: World, folder: string, branch: string): void {
+  const sandbox = createWithBranch(world)
+  writeProjectConfig(sandbox)
+  const directory = path.join(sandbox.repositoryDirectory, '.claude', 'worktrees', folder)
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- 一時ディレクトリの作業リポの下
+  mkdirSync(directory, { recursive: true })
+  const commonDirectory = path.join(sandbox.repositoryDirectory, '.git')
+  doublesOf(world).git.respond(directory, {
+    ...repositoryReads(directory, { branch, remotes: { origin: 'git@github.com:acme/demo.git' }, gitDirectory: path.join(commonDirectory, 'worktrees', folder), commonDirectory }),
+    [`show-ref --verify --quiet refs/heads/worktree-${folder}`]: { isOptional: true },
+    'pull origin main': PULLED,
+  })
+  stateOf(world).worktree = directory
+}
+
+Given(/^`\.claude\/worktrees\/([\w+-]+)` の worktree が、ブランチ `([\w/-]+)` で作成されている$/u, function (this: World, folder: string, branch: string) {
+  if (hasDoubles(this)) addDoubleWorktree(this, folder, branch)
+  else addClaudeWorktree(this, folder, branch)
 })
 
-Given(/^`\.claude\/worktrees\/([\w+-]+)` の worktree がブランチ `([\w/-]+)` で作成されていて、ブランチ `([\w/-]+)` が無い$/u, function (this: World, folder: string, branch: string, missing: string) {
-  addClaudeWorktree(this, folder, branch)
+Given(/^ブランチ `([\w/-]+)` が無い$/u, function (this: World, missing: string) {
   if (git(sandboxOf(this), ['branch', '--list', missing]) !== '') throw new Error(`ブランチ ${missing} がある`)
 })
 
-Given('その worktree で、マージ済みの PR `acme\\/demo#21` のブランチ `feat\\/demo\\/12` をチェックアウトしている', function (this: World) {
+Given('その worktree で、マージ済みの PR のブランチ `feat\\/demo\\/12` をチェックアウトしている', function (this: World) {
   git(sandboxOf(this), ['checkout', '-q', BRANCH], worktreeOf(this))
 })
 
-Given('`.claude\\/worktrees` の外に、マージ済みの PR `acme\\/demo#21` のブランチ `feat\\/demo\\/12` をチェックアウトした worktree がある', function (this: World) {
+Given('`.claude\\/worktrees` の外の worktree で、マージ済みの PR のブランチ `feat\\/demo\\/12` をチェックアウトしている', function (this: World) {
   const sandbox = createWithBranch(this)
   writeProjectConfig(sandbox)
   const directory = path.join(sandbox.root, 'elsewhere', 'demo')
@@ -151,94 +147,65 @@ Given('`.claude\\/worktrees` の外に、マージ済みの PR `acme\\/demo#21` 
   stateOf(this).worktree = directory
 })
 
-When(/^MCP のクライアントが ?(?:(?:その worktree|`bold-oak`) で )?`session_finish` を、`pr_ref` が `acme\/demo\/21` で、`reads` に PR の読み取りの結果を指定した入力で呼び出す$/u, async function (this: World, input: string) {
-  const directory = worktreeOf(this)
-  const { client } = await connect(this, sandboxOf(this), directory)
-  stateOf(this).result = await callTool(this, client, 'session_finish', { ...INPUT.parse(JSON.parse(input)), reads: mergedReads() })
+When('エージェントが、マージの後の片付けを実行する', async function (this: World) {
+  const { client } = await connect(this, sandboxOf(this), worktreeOf(this))
+  stateOf(this).result = await callTool(this, client, 'session_finish', { pr_ref: 'acme/demo/21', reads: mergedReads() })
 })
 
-Then(/^結果の currentBranch が `([\w/-]+)` になり、worktree のブランチが `([\w/-]+)` になる$/u, function (this: World, current: string, branch: string) {
-  const actual = [structuredOf(this)['currentBranch'], currentBranchOf(this)]
-  if (!isDeepStrictEqual(actual, [current, branch])) throw new Error(`currentBranch と worktree のブランチが違う: ${JSON.stringify(actual)}`)
+Then(/^`([\w/-]+)` がチェックアウトされる$/u, function (this: World, branch: string) {
+  assert.equal(structuredOf(this)['currentBranch'], branch)
+  if (!hasDoubles(this)) assert.equal(currentBranchOf(this), branch)
 })
 
-Then(/^worktree のブランチが `([\w/-]+)` になる$/u, function (this: World, expected: string) {
-  const actual = currentBranchOf(this)
-  if (actual !== expected) throw new Error(`worktree のブランチが ${expected} でない: ${actual}`)
-})
-
-Then(/^結果の currentBranch が `([\w/-]+)` になる$/u, function (this: World, expected: string) {
-  assert.equal(structuredOf(this)['currentBranch'], expected)
-})
-
-Then('結果の deletedBranches が空になる', function (this: World) {
-  assert.deepEqual(structuredOf(this)['deletedBranches'], [])
-})
-
-Then(/^warnings に、`([^`]+)` で始まる文がある$/u, function (this: World, prefix: string) {
-  const warnings = STRINGS.parse(structuredOf(this)['warnings'])
+function assertWarning(world: World, prefix: string): void {
+  const warnings = STRINGS.parse(structuredOf(world)['warnings'])
   assert.ok(warnings.some(warning => warning.startsWith(prefix)), JSON.stringify(warnings))
+}
+
+Then('開発ブランチの pull が失敗したと警告される', function (this: World) {
+  assertWarning(this, 'pulling main failed: ')
 })
 
-Then('ローカルのブランチ `feat\\/demo\\/12` が削除される', function (this: World) {
-  if (hasHeadBranch(this)) throw new Error(`${BRANCH} が残っている`)
+Then('手元のブランチ `feat\\/demo\\/12` の削除が失敗したと警告される', function (this: World) {
+  assertWarning(this, `deleting local branch ${BRANCH} failed: `)
 })
 
-Then('結果に currentBranch が無く、worktree のブランチが `feat\\/demo\\/12` のままになる', function (this: World) {
-  const actual = ['currentBranch' in structuredOf(this), currentBranchOf(this)]
-  if (!isDeepStrictEqual(actual, [false, BRANCH])) throw new Error(`currentBranch があるか、ブランチが違う: ${JSON.stringify(actual)}`)
+Then('手元のブランチ `feat\\/demo\\/12` が削除される', function (this: World) {
+  assert.equal(hasHeadBranch(this), false)
 })
 
-Then('ローカルのブランチ `feat\\/demo\\/12` が削除されない', function (this: World) {
-  if (!hasHeadBranch(this)) throw new Error(`${BRANCH} が削除された`)
+Then('手元のブランチ `feat\\/demo\\/12` が削除されない', function (this: World) {
+  assert.deepEqual(structuredOf(this)['deletedBranches'] ?? [], [])
+  if (!hasDoubles(this)) assert.equal(hasHeadBranch(this), true)
 })
 
-Then('warnings が次の 2 行の文 1 件になる', function (this: World, expected: string) {
-  const actual = structuredOf(this)['warnings']
-  if (!isDeepStrictEqual(actual, [expected])) throw new Error(`warnings が違う: ${JSON.stringify(actual)}`)
+Then('チェックアウトしているブランチが、`feat\\/demo\\/12` から変化しない', function (this: World) {
+  assert.deepEqual(['currentBranch' in structuredOf(this), currentBranchOf(this)], [false, BRANCH])
 })
 
-// pr_check
+const UNDECIDED = 'cannot determine the branch to return to in this worktree; skipped local cleanup\n  switch to the branch you keep in this worktree, pull the develop branch, then delete the merged branch with git branch -D'
 
-Given('`acme\\/demo` を含むプロジェクトの設定があり、host が `github.com` になっている', function (this: World) {
+Then('戻る先のブランチを判定できないため、片付けを省略したと警告される', function (this: World) {
+  assert.deepEqual(structuredOf(this)['warnings'], [UNDECIDED])
+})
+
+// github.com のリポジトリの clone。pr_check の呼び出しと確認は、work-branches.ts と同じ step を使う
+
+Given('GitHub.com にある `acme\\/demo` の clone で、開発ブランチが `main` に設定されている', function (this: World) {
   const sandbox = createRepository(this)
   stateOf(this).sandbox = sandbox
   writeProjectConfig(sandbox)
+  commonStateOf(this).server = { cwd: sandbox.repositoryDirectory, environment: baseEnvironment(sandbox) }
 })
 
-Given('Git リポジトリに、次の remote がある', function (this: World, table: DataTable) {
+Given('clone に、次の remote がある', function (this: World, table: DataTable) {
   // origin は sandbox の作成のときに追加してある
   for (const { 名前: name, URL: url } of table.hashes()) {
     if (name !== undefined && url !== undefined && name !== 'origin') git(sandboxOf(this), ['remote', 'add', name, url])
   }
 })
 
-Given('ローカルのブランチ `feat\\/demo\\/12` があり、どの remote にも push されていない', function (this: World) {
+Given('ブランチ `feat\\/demo\\/12` が、どの remote にも push されていない', function (this: World) {
   git(sandboxOf(this), ['branch', BRANCH])
-  const pushed = git(sandboxOf(this), ['for-each-ref', `refs/remotes/*/${BRANCH}`])
-  if (pushed !== '') throw new Error(`push されている: ${pushed}`)
-})
-
-Given('ローカルのブランチ `feat\\/demo\\/12` がある', function (this: World) {
-  git(sandboxOf(this), ['branch', BRANCH])
-})
-
-When('MCP のクライアントが、`head` が `octocat:feat\\/demo\\/12` の次の入力で `pr_check` を呼び出す', async function (this: World, input: string) {
-  const sandbox = sandboxOf(this)
-  const { client } = await connect(this, sandbox, sandbox.repositoryDirectory)
-  stateOf(this).result = await callTool(this, client, 'pr_check', INPUT.parse(JSON.parse(input)))
-})
-
-function problemsOf(world: World): z.infer<typeof PROBLEMS> {
-  return PROBLEMS.parse(structuredOf(world)['problems'])
-}
-
-Then('problems が、field が `head`、code が `unpushed-commits` の 1 件になる', function (this: World) {
-  const actual = problemsOf(this).map(problem => [problem.field, problem.code])
-  if (!isDeepStrictEqual(actual, [['head', 'unpushed-commits']])) throw new Error(`problems が違う: ${JSON.stringify(problemsOf(this))}`)
-})
-
-Then(/^(?:その|problems の) ?message が次の文になる$/u, function (this: World, expected: string) {
-  const actual = problemsOf(this).map(problem => problem.message)
-  if (!isDeepStrictEqual(actual, [expected])) throw new Error(`message が違う: ${JSON.stringify(actual)}`)
+  assert.equal(git(sandboxOf(this), ['for-each-ref', `refs/remotes/*/${BRANCH}`]), '')
 })

@@ -80,7 +80,7 @@ Given('GitHub のリポジトリの既定のブランチに、`pecot-github-ops.
   createRepository(this)
 })
 
-Given('GitHub のリポジトリの `pecot-github-ops.yml` が、`operation` の選択肢に `markdown-render` の無い古い内容になっている', { timeout: FIVE_MINUTES }, async function (this: World) {
+Given('GitHub のリポジトリの `pecot-github-ops.yml` が、Markdown の変換に対応していない古い内容になっている', { timeout: FIVE_MINUTES }, async function (this: World) {
   const { fullName, token } = createRepository(this)
   const current = readFileSync(CURRENT_WORKFLOW, 'utf8')
   if (!current.includes(OPERATION)) throw new Error(`${WORKFLOW} の operation の選択肢に markdown-render がありません`)
@@ -95,6 +95,6 @@ Given('GitHub のリポジトリの `pecot-github-ops.yml` が、`operation` の
   throw new Error(`GitHub が ${WORKFLOW} を登録しません`)
 })
 
-Given('そのリポジトリの clone に、Markdown のファイル `report.md` がある', function (this: World) {
+Given('そのリポジトリの clone に、`report.md` がある', function (this: World) {
   writeFileSync(path.join(cloneDirectory(this), 'report.md'), '# 報告\n')
 })

@@ -10,6 +10,12 @@ const BASH_HOOK = path.resolve(import.meta.dirname, '../../../hooks/pre-tool-use
 const HOOK_OUTPUT = z.looseObject({ hookSpecificOutput: z.looseObject({ permissionDecision: z.string(), permissionDecisionReason: z.string() }) })
 const STEPS_PLACE = /\(steps: ([^)]*)\)/u
 const SKILL_NAME = /\/pecot-w:w-[a-z-]+/gu
+// Claude の操作ごとの、Bash ツールのコマンド
+const COMMANDS: Readonly<Record<string, string>> = {
+  '`gh pr create` で PR を作成する': 'gh pr create',
+  '`gh issue create` で Issue を作成する': 'gh issue create',
+  '`gh stack submit` で、スタックした PR を作成する': 'gh stack submit',
+}
 const SKILL = /`(\/pecot-w:w-[a-z-]+)`/gu
 
 interface HookGuidanceState {
@@ -36,18 +42,24 @@ Given('pecot-w のフックが有効になっている', function (this: World) 
   stateOf(this).directory = directory
 })
 
-When('エージェントが次のコマンドを実行しようとする', function (this: World, command: string) {
-  const state = stateOf(this)
+function runBashHook(world: World, command: string): void {
+  const state = stateOf(world)
   const input = JSON.stringify({ tool_name: 'Bash', tool_input: { command }, cwd: state.directory })
   const result = spawnSync('bash', [BASH_HOOK], { cwd: state.directory, input, encoding: 'utf8' })
   if (result.status !== 0) throw new Error(`フックが終了コード ${String(result.status)} で終わった: ${result.stderr}`)
-  this.attach(result.stdout, { mediaType: 'application/json', fileName: 'hook-output' })
+  world.attach(result.stdout, { mediaType: 'application/json', fileName: 'hook-output' })
   const output = HOOK_OUTPUT.parse(JSON.parse(result.stdout))
   state.decision = output.hookSpecificOutput.permissionDecision
   state.reason = output.hookSpecificOutput.permissionDecisionReason
-})
+}
 
-Then(/^止めた案内が、(?:スタックした PR を作る)?手順の場所として (.+?) (だけ)?を示す$/u, function (this: World, places: string, only: string | null) {
+for (const [operation, command] of Object.entries(COMMANDS)) {
+  When(`Claude が、${operation}`, function (this: World) {
+    runBashHook(this, command)
+  })
+}
+
+Then(/^代わりに使用するスキルとして、(.+?)( だけ| )が案内される$/u, function (this: World, places: string, only: string) {
   const { decision, reason } = stateOf(this)
   if (decision !== 'deny') throw new Error(`コマンドが止められていない: ${decision}`)
   const expected = Array.from(places.matchAll(SKILL), match => match[1])
@@ -56,7 +68,7 @@ Then(/^止めた案内が、(?:スタックした PR を作る)?手順の場所�
   const missing = expected.filter(skill => skill !== undefined && !stepsPlace.includes(skill))
   if (missing.length > 0) throw new Error(`手順の場所に ${missing.join('・')} が無い: (steps: ${stepsPlace})`)
   const extra = Array.from(stepsPlace.matchAll(SKILL_NAME), match => match[0]).filter(skill => !expected.includes(skill))
-  if (only !== null && extra.length > 0) throw new Error(`手順の場所に ${extra.join('・')} もある: (steps: ${stepsPlace})`)
+  if (only === ' だけ' && extra.length > 0) throw new Error(`手順の場所に ${extra.join('・')} もある: (steps: ${stepsPlace})`)
 })
 
 After(function (this: World) {
