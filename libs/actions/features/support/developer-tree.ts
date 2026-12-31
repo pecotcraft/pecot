@@ -112,10 +112,15 @@ export function workflowsOf(directory: string): ReadonlyMap<string, string> {
 }
 
 /**
-GitHub の公開スキーマの取得先を、file の内容を返すテストダブルに置き換える NODE_OPTIONS の値
+GitHub の公開スキーマの取得先を、file の内容を返すテストダブルに置き換える NODE_OPTIONS の値。
+record を指定すると、delayMilliseconds の後に応答し、要求の URL と時刻を log に追記する
 */
-export function schemaStubOption(file: string): string {
+export function schemaStubOption(file: string, record?: Readonly<{ log: string, delayMilliseconds: number }>): string {
   const url = pathToFileURL(SCHEMA_STUB)
   url.searchParams.set('file', file)
+  if (record !== undefined) {
+    url.searchParams.set('log', record.log)
+    url.searchParams.set('delay', String(record.delayMilliseconds))
+  }
   return `--import ${url.href}`
 }

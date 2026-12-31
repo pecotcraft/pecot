@@ -2,9 +2,14 @@
 import { Then, type World } from '@cucumber/cucumber'
 import { z } from 'zod'
 
-import { FIELDS, REPOSITORY } from '../../support/repository-responses.js'
+import { GRAPHQL_SCHEMA_URL, restDescriptionUrl } from '../../../src/infra/issue-surface.js'
+import { DEFAULT_API_VERSION } from '@pecot/workflow-core/infra/github/client.js'
+import { overlappedPositions } from '../../../../workflow-core/tests/_helpers/fake-github/request-order.js'
+import { ATTACH_BRANCH, FIELDS, REPOSITORY, TOKEN_ISSUE_PATH, TOKEN_REVOKE_PATH } from '../../support/repository-responses.js'
 import { receivedRequests } from '../../support/received-requests.js'
 import type { ReceivedRequest } from '../../support/received-requests.js'
+import { TRACKER } from '../../support/tracker.js'
+import { attachedAt } from './workflow-runs.js'
 
 const INTERVAL_MILLISECONDS = 1000
 const FIELD_WRITE = z.object({ itemId: z.string(), optionId: z.string() })
@@ -45,11 +50,56 @@ Then('GitHub が、#{int} と #{int} を閉じる要求を受信する', functio
   requireReceived(this, label => label.startsWith('PATCH '), [first, second].map(number => `PATCH /repos/${REPOSITORY}/issues/${String(number)}`))
 })
 
-Then('2 件の要求の間隔が、1 秒以上になる', function (this: World) {
-  const [first, second] = FOUND.get(this) ?? []
-  if (first === undefined || second === undefined) throw new Error('時刻を比べる要求が 2 件ありません')
-  const interval = second.timing.receivedAt - first.timing.receivedAt
-  if (interval < INTERVAL_MILLISECONDS) throw new Error(`2 件の要求を受信した時刻の差が 1 秒未満です: ${interval.toFixed(1)} ミリ秒`)
+// 対象の要求だけを、件数も含めて確認する
+function requireOnly(world: World, labels: readonly string[]): void {
+  requireReceived(world, label => labels.includes(label), labels)
+}
+
+Then('GitHub が、Tracker の作成・ボードへの追加・ボードの列の変更の要求を受信する', function (this: World) {
+  requireOnly(this, [`POST /repos/${REPOSITORY}/issues`, 'AddToProject', `UpdateProjectItemField PVTI_${String(TRACKER)} ${FIELDS.workflow.options.backlog}`])
+})
+
+Then('GitHub が、欄の作成の要求を 2 件受信する', function (this: World) {
+  requireOnly(this, ['CreateProjectField', 'CreateProjectField'])
+})
+
+Then('GitHub が、トークンの発行と失効の要求を受信する', function (this: World) {
+  requireOnly(this, [`POST ${TOKEN_ISSUE_PATH}`, `DELETE ${TOKEN_REVOKE_PATH}`])
+})
+
+Then('GitHub が、描画の要求を 2 件受信する', function (this: World) {
+  requireOnly(this, ['POST /markdown', 'POST /markdown'])
+})
+
+Then('GitHub が、画像の添付の完了の後に、一時ブランチの削除の要求を受信する', function (this: World) {
+  requireOnly(this, [`DELETE /repos/${REPOSITORY}/git/refs/heads/${ATTACH_BRANCH}`])
+  const [deletion] = FOUND.get(this) ?? []
+  if (deletion === undefined || deletion.timing.receivedAt < attachedAt(this)) throw new Error('一時ブランチの削除の要求を、画像の添付の完了より前に受信しました')
+})
+
+Then('GitHub が、リポと Organization の、secret と変数の名前の読み取りの要求を受信する', function (this: World) {
+  requireOnly(this, ['secrets', 'organization-secrets', 'variables', 'organization-variables'].map(kind => `GET /repos/${REPOSITORY}/actions/${kind}`))
+})
+
+Then('GitHub が、GraphQL API のスキーマと REST API の定義の取得の要求を受信する', function (this: World) {
+  requireOnly(this, [GRAPHQL_SCHEMA_URL, restDescriptionUrl(DEFAULT_API_VERSION)].map(url => `GET ${url}`))
+})
+
+function requireInterval(target: string, times: readonly number[]): void {
+  const short = times.slice(1).map((time, index) => time - (times.at(index) ?? 0)).filter(interval => interval < INTERVAL_MILLISECONDS)
+  if (short.length > 0) throw new Error(`${target}が 1 秒未満です: ${short.map(interval => `${interval.toFixed(1)} ミリ秒`).join('・')}`)
+}
+
+Then(/^(\d+) 件の要求の間隔が、(?:どれも )?1 秒以上になる$/u, function (this: World, count: number) {
+  const found = FOUND.get(this) ?? []
+  if (found.length !== count) throw new Error(`時刻を比べる要求が ${String(count)} 件ではありません: ${String(found.length)} 件`)
+  requireInterval(`${String(count)} 件の要求を受信した時刻の差`, found.map(({ timing }) => timing.receivedAt))
+})
+
+Then('添付の完了から削除の要求までの間隔が、1 秒以上になる', function (this: World) {
+  const [deletion] = FOUND.get(this) ?? []
+  if (deletion === undefined) throw new Error('時刻を比べる要求がありません')
+  requireInterval('添付の完了から削除の要求の受信までの時間', [attachedAt(this), deletion.timing.receivedAt])
 })
 
 const READS = new Map([['前提', ['GetIssuePrerequisites']], ['カードと前提', ['GetIssueBoardItem', 'GetIssuePrerequisites']]])
@@ -61,10 +111,7 @@ Then(/^GitHub が、(#[\d・#]+) の(前提|カードと前提)の読み取り�
 
 Then('GitHub が、各要求を、前の要求への応答の後に受信する', function (this: World) {
   const received = receivedRequests(this)
-  const overlapped = received.filter((each, index) => {
-    const previous = received.at(index - 1)
-    return index > 0 && (previous?.timing.respondedAt === undefined || each.timing.receivedAt < previous.timing.respondedAt)
-  })
+  const overlapped = overlappedPositions(received.map(({ timing }) => timing)).map(position => received.at(position)).filter(each => each !== undefined)
   if (overlapped.length > 0) throw new Error(`前の要求への応答より前に受信した要求が ${String(overlapped.length)} 件あります: ${overlapped.map(each => labelOf(each)).join(' / ')}`)
 })
 

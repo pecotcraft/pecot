@@ -161,7 +161,7 @@ Feature: 外部インタフェース
       And GraphQL API の要求が、すべて `https://api.octocorp.ghe.com/graphql` に届く
 
   @req-pecot-actions-external-interface-006
-  Rule: board-sync と session-finish は、GitHub への変更の要求の間隔を、1 秒以上にする
+  Rule: pecot の action は、PR への画像の添付の要求を除き、GitHub への変更の要求の間隔を、1 秒以上にする
 
     @system
     Scenario: 1 件の Issue の列と Status を変更すると、GitHub が受信する 2 件の変更の要求の間隔が、1 秒以上になる
@@ -190,8 +190,48 @@ Feature: 外部インタフェース
       Then GitHub が、#12 と #14 を閉じる要求を受信する
       And 2 件の要求の間隔が、1 秒以上になる
 
+    @system
+    Scenario: 判断が必要な Dependabot の PR があると、GitHub が受信する、Tracker の作成とボードの変更の 3 件の要求の間隔が、1 秒以上になる
+      Given リポに、判断が必要な Dependabot の PR がある
+      And そのリポに、Dependabot の PR の Tracker は無い
+      When 利用者のワークフローが、Dependabot の PR の一覧を Tracker に反映する
+      Then GitHub が、Tracker の作成・ボードへの追加・ボードの列の変更の要求を受信する
+      And 3 件の要求の間隔が、どれも 1 秒以上になる
+
+    @system
+    Scenario: ボードに 2 つの欄を作成すると、GitHub が受信する 2 件の作成の要求の間隔が、1 秒以上になる
+      Given 利用者のリポに、GitHub の操作のワークフローがある
+      And ボードに、作成する 2 つの欄が無い
+      When スキルが、ボードに 2 つの欄を作成する
+      Then GitHub が、欄の作成の要求を 2 件受信する
+      And 2 件の要求の間隔が、1 秒以上になる
+
+    @system
+    Scenario: 導入の設定を診断すると、GitHub が受信する、トークンの発行と失効の要求の間隔が、1 秒以上になる
+      Given 利用者のリポに、GitHub の操作のワークフローがある
+      And GitHub App の設定が登録されている
+      When スキルが、導入の設定を診断する
+      Then GitHub が、トークンの発行と失効の要求を受信する
+      And 2 件の要求の間隔が、1 秒以上になる
+
+    @system
+    Scenario: Markdown のファイルを 2 件描画すると、GitHub が受信する描画の要求の間隔が、1 秒以上になる
+      Given 利用者のリポに、GitHub の操作のワークフローがある
+      And そのリポに、2 件の Markdown のファイルを含む一時ブランチがある
+      When スキルが、Markdown を描画する
+      Then GitHub が、描画の要求を 2 件受信する
+      And 2 件の要求の間隔が、1 秒以上になる
+
+    @system
+    Scenario: PR に画像を添付すると、添付の完了とブランチの削除の要求の間隔が、1 秒以上になる
+      Given 利用者のリポに、GitHub の操作のワークフローがある
+      And そのリポに、画像を含む一時ブランチがある
+      When スキルが、PR に画像を添付する
+      Then GitHub が、画像の添付の完了の後に、一時ブランチの削除の要求を受信する
+      And 添付の完了から削除の要求までの間隔が、1 秒以上になる
+
   @req-pecot-actions-external-interface-007
-  Rule: board-sync と session-finish は、GitHub への要求を順番に送信する
+  Rule: pecot の action は、GitHub への要求を順番に送信する
 
     @system
     Scenario: 前提を待つ Issue が 3 件あると、GitHub が、board-sync の各要求を、前の要求への応答の後に受信する
@@ -211,6 +251,21 @@ Feature: 外部インタフェース
       And 利用者のワークフローは、PR がマージされると session-finish を実行する
       When 利用者が、その PR をマージする
       Then GitHub が、#13・#14・#15 のカードと前提の読み取りの要求を受信する
+      And GitHub が、各要求を、前の要求への応答の後に受信する
+
+    @system
+    Scenario: Organization のリポで導入の設定を診断すると、GitHub が、github-ops の各要求を、前の要求への応答の後に受信する
+      Given Organization のリポに、GitHub の操作のワークフローがある
+      And GitHub App の設定が登録されている
+      When スキルが、導入の設定を診断する
+      Then GitHub が、リポと Organization の、secret と変数の名前の読み取りの要求を受信する
+      And GitHub が、各要求を、前の要求への応答の後に受信する
+
+    @system
+    Scenario: GitHub の Issue の機能の変更を Tracker に反映すると、GitHub が、tracker-sync の各要求を、前の要求への応答の後に受信する
+      Given リポに、GitHub の Issue の機能の一覧がある
+      When 利用者のワークフローが、GitHub の Issue の機能の変更を Tracker に反映する
+      Then GitHub が、GraphQL API のスキーマと REST API の定義の取得の要求を受信する
       And GitHub が、各要求を、前の要求への応答の後に受信する
 
   @req-pecot-actions-external-interface-008

@@ -11,6 +11,7 @@ import { findTracker } from '@pecot/workflow-core/domain/tracker-body.js'
 import type { TrackerIssue } from '@pecot/workflow-core/domain/tracker-body.js'
 import { DEFAULT_API_VERSION } from '@pecot/workflow-core/infra/github/client.js'
 import type { GitHubClient } from '@pecot/workflow-core/infra/github/index.js'
+import { MutationInterval } from '@pecot/workflow-core/infra/github/mutation-interval.js'
 import { requireNumber } from '@pecot/workflow-core/infra/github/payload.js'
 import { CommandExit } from '@pecot/workflow-core/commands-shared/command-definition.js'
 import type { CommandIo } from '@pecot/workflow-core/commands-shared/command-definition.js'
@@ -127,7 +128,7 @@ export async function runIssueSurfaceSync(input: Readonly<TrackerSyncInput>, io:
   // 入力の schema が、source が issue-surface のときに surface_file を求める
   const snapshot = readSnapshot(out, input.surface_file ?? '')
   const target = loadTarget(out, input.project)
-  const client = await makeClient(out, target.config)
+  const client = await makeClient(out, target.config, { mutationInterval: new MutationInterval() })
   const current = await currentSurface(out)
 
   let issues
