@@ -62,21 +62,22 @@ function identified(file: string, lines: readonly string[]): string[] {
 }
 
 // .feature を書き、commit で check-features がそのファイルを確認するようにする
-function writeFeature(world: HookWorld, file: string, lines: readonly string[], options: readonly string[] = []): void {
+// ファイル名と識別子の重複は、一時のリポジトリの中だけで探す
+function writeFeature(world: HookWorld, file: string, lines: readonly string[]): void {
   world.repository = path.join(world.directory, 'repository')
   write(world, file, `${lines.join('\n')}\n`)
   world.subject = file
   world.commitHook = {
-    command: ['node', '.githooks/pre-commit/check-features.mjs', ...options, path.join(world.repository, file)],
+    command: ['node', '.githooks/pre-commit/check-features.mjs', '--root', world.repository, path.join(world.repository, file)],
     cwd: REPOSITORY,
     environment: { ...process.env, FORCE_COLOR: '0' },
   }
 }
 
-// Rule を並べた .feature を書く。識別子の重複は、一時のリポジトリの中だけで探す
+// Rule を並べた .feature を書く
 function writeRules(world: HookWorld, file: string, rules: readonly string[], featureTags: readonly string[] = []): void {
   const lines = identified(file, [...featureTags, 'Feature: 試しの機能', '', ...rules])
-  writeFeature(world, file, lines, ['--root', path.join(world.directory, 'repository')])
+  writeFeature(world, file, lines)
 }
 
 function linesOf(world: HookWorld): string[] {
@@ -157,7 +158,7 @@ function writeOrderHistory(world: HookWorld, tags: readonly string[], ruleTags: 
     '',
   ])
   const lines = ['Feature: 注文の履歴', '', ...ruleLines(ruleTags, '注文を新しい順に表示する', scenarios)]
-  writeFeature(world, ORDER_HISTORY, lines, ['--root', path.join(world.directory, 'repository')])
+  writeFeature(world, ORDER_HISTORY, lines)
 }
 
 Given('`order-history.feature` に、`@scenario-order-history-001` と `@scenario-order-history-002` のシナリオがある', function (this: HookWorld) {
