@@ -9,6 +9,7 @@ import { formatHinted } from '@pecot/workflow-core/domain/command-hint.js'
 import { TransportFailure } from '@pecot/workflow-core/infra/github/client.js'
 import { GitHubAPIError } from '@pecot/workflow-core/infra/github/errors.js'
 import { GitHubClient } from '@pecot/workflow-core/infra/github/index.js'
+import { MutationInterval } from '@pecot/workflow-core/infra/github/mutation-interval.js'
 import { cancelledBy } from '@pecot/workflow-core/infra/process-run.js'
 import { defineTool, InputRequired } from '@pecot/workflow-core/commands-shared/command-definition.js'
 import type { CommandInputs } from '@pecot/workflow-core/commands-shared/command-definition.js'
@@ -224,7 +225,7 @@ async function finish(out: AppCreateOut, pending: Readonly<PendingCreation>, inp
   if (outcome.kind === 'state-mismatch') {
     return stopWithProblem(out, 'state-mismatch', `the redirect did not carry the state that app_create sent, so its code was not exchanged and no keys were set: if you created the App on GitHub, delete it in ${settingsUrl}, then ${again()}`, 'other')
   }
-  const client = new GitHubClient({ token: await readGhToken(signal), diagnostics: out, signal })
+  const client = new GitHubClient({ token: await readGhToken(signal), diagnostics: out, signal, mutationInterval: new MutationInterval() })
   const app = await convert(out, client, outcome.code, settingsUrl)
   const created = { app: { slug: app.slug, html_url: app.htmlUrl }, install_url: `https://github.com/apps/${app.slug}/installations/new` }
   out.done({ verb: 'create', target: `GitHub App ${app.slug}` })
