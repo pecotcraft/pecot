@@ -1,6 +1,6 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのは一時ディレクトリ配下のみ */
 // session_show の振る舞いを、ツールをプロセス内で呼んで確かめる。GitHub は読まない。remote は ssh のテストダブルで一時の bare リポにつなぐ
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { describe, expect, it } from 'vitest'
@@ -15,11 +15,13 @@ import { callToolOnce } from '../_helpers/mcp-client.js'
 import type { ToolOutcome } from '../_helpers/mcp-client.js'
 import { containing } from '../hooks/_helpers/text.js'
 import { prepareSession } from '../_helpers/session-case.js'
-import { verifies } from '../_helpers/verifies.js'
+import { projectConfig } from '../_helpers/command-harness.js'
 import { explains } from '../_helpers/explains.js'
 
 useIsolatedEnvironment()
 
+const STATE_DIRECTORY = '.pecot/state'
+const CONFIG_FILE = '.pecot/config/projects/ghes.example.com_acme_board_acme.json'
 const SSH_ORIGIN = 'git@ghes.example.com:acme/demo.git'
 
 /**
@@ -40,138 +42,100 @@ function sshOrigin(): string {
 interface Scene {
   readonly branch?: string
   /**
-  .pecot-base にスタック先 feat/3（acme/demo#3）を書くか
+  .pecot-base に、開発ブランチでなく、前提の Issue のブランチ feat/3（acme/demo#3）を書くか
   */
   readonly isStacked?: boolean
-  /**
-  false なら、.pecot-base にスタック先の Issue を書かない
-  */
-  readonly hasStackedIssue?: boolean
-  /**
-  feat/3 を remote に置き、追跡参照も向けるか
-  */
-  readonly isLowerOnRemote?: boolean
-  /**
-  origin/main の追跡参照を置くか
-  */
-  readonly isDevelopTracked?: boolean
+  readonly files?: Readonly<Record<string, string>>
 }
 
-interface Prepared {
-  readonly repository: string
-  readonly head: string
-}
-
-function prepare(scene: Readonly<Scene> = {}): Prepared {
-  const { branch = 'feat/demo/7', isStacked = false, hasStackedIssue = true, isLowerOnRemote = false, isDevelopTracked = true } = scene
+function prepare({ branch = 'feat/demo/7', isStacked = false, files = {} }: Readonly<Scene> = {}): string {
   const bare = sshOrigin()
-  const { project, repository } = prepareSession({ branch, remotes: { origin: SSH_ORIGIN }, baseRecord: !isStacked })
+  const { project, repository } = prepareSession({ branch, remotes: { origin: SSH_ORIGIN }, baseRecord: !isStacked, files })
   const head = gitForTest(repository, ['rev-parse', 'HEAD']).trim()
-  if (isDevelopTracked) gitForTest(repository, ['update-ref', 'refs/remotes/origin/main', head])
-  if (isLowerOnRemote) {
-    gitForTest(repository, ['push', '-q', bare, 'HEAD:refs/heads/feat/3'])
-    gitForTest(repository, ['update-ref', 'refs/remotes/origin/feat/3', head])
-  }
-  if (isStacked) {
-    mkdirSync(path.join(project.root, '.pecot/state'), { recursive: true })
-    writeFileSync(path.join(project.root, '.pecot/state/.pecot-base'), `feat/3 ${head}${hasStackedIssue ? ' acme/demo#3' : ''}\n`)
-  }
-  return { repository, head }
+  gitForTest(repository, ['update-ref', 'refs/remotes/origin/main', head])
+  if (!isStacked) return repository
+  gitForTest(repository, ['push', '-q', bare, 'HEAD:refs/heads/feat/3'])
+  gitForTest(repository, ['update-ref', 'refs/remotes/origin/feat/3', head])
+  mkdirSync(path.join(project.root, STATE_DIRECTORY), { recursive: true })
+  writeFileSync(path.join(project.root, STATE_DIRECTORY, '.pecot-base'), `feat/3 ${head} acme/demo#3\n`)
+  return repository
 }
 
-async function show(directory: string): Promise<ToolOutcome> {
-  return await callToolOnce([tool], 'session_show', { directory })
+async function show(): Promise<ToolOutcome> {
+  return await callToolOnce([tool], 'session_show', {})
 }
 
 describe('session_show', () => {
-  it('呼ぶと、GitHub を読まずに、ブランチ・リポジトリ・作業中の Issue・worktree を返す', async (context) => {
-    await verifies(context, 'PW-SESSION-SHOW-01')
-    await explains('作業ブランチ `feat/demo/7` の上で呼んだ場合のテストです。今のブランチと remote のリポジトリと作業中の Issue の参照と、`worktree` の情報を返すことを確認します。')
-    const { repository } = givenStepSync('セッションのリポジトリが用意されている', () => prepare())
-    const outcome = await whenStep('session_show を呼ぶ', () => show(repository))
-    await thenStep('GitHub を読まずに、ブランチ・リポジトリ・作業中の Issue・worktree が返る', () => {
+  it('ブランチ・リポジトリ・作業中の Issue・前提の Issue・比較するブランチだけを返す', async () => {
+    await explains('前提の Issue のブランチ `feat/3` から開始した `feat/demo/7` で呼び出した場合のテストです。結果に、ブランチ・リポジトリ・作業中の Issue・前提の Issue・比較するブランチのほかの項目が無いことを確認します。')
+    givenStepSync('前提の Issue のブランチから開始した作業がある', () => prepare({ isStacked: true }))
+    const outcome = await whenStep('session_show を呼ぶ', show)
+    await thenStep('5 つの項目だけが返る', () => {
       expect(outcome.isError).toBe(false)
       expect(outcome.structured).toEqual({
         branch: 'feat/demo/7',
         repository: 'acme/demo',
         activeIssue: { reference: 'acme/demo/7' },
-        baseBranch: 'origin/main',
-        worktree: { list: containing('[feat/demo/7]'), directoryName: path.basename(repository), isWorktree: false },
+        stack: { branch: 'feat/3', stackedOn: 'acme/demo/3' },
+        baseBranch: 'origin/feat/3',
       })
       expect(outcome.text).toBe('# Session status')
     })
   })
 
-  it('.pecot-base がスタック先を指すと、stack にブランチ・Issue・コミットを入れる', async (context) => {
-    await verifies(context, 'PW-SESSION-SHOW-02')
-    await explains('`.pecot-base` に、スタック先の `feat/3`（`acme/demo#3`）とコミットを記録した場合のテストです。`stack` に、ブランチ・Issue の参照・コミットを入れることを確認します。')
-    const { repository, head } = givenStepSync('セッションのリポジトリが用意されている', () => prepare({ isStacked: true, isLowerOnRemote: true }))
-    const outcome = await whenStep('session_show を呼ぶ', () => show(repository))
-    await thenStep('stack にブランチ・Issue・コミットが入る', () => {
-      expect(outcome.structured['stack']).toEqual({ branch: 'feat/3', stackedOn: 'acme/demo/3', sha: head })
-    })
-  })
-
-  it('スタックしていないと、baseBranch に remote の開発ブランチを入れる', async (context) => {
-    await verifies(context, 'PW-SESSION-SHOW-03')
-    await explains('開発ブランチから着手した記録がある場合のテストです。`baseBranch` に `origin/main` を入れ、`stack` を入れないことを確認します。')
-    const { repository } = givenStepSync('セッションのリポジトリが用意されている', () => prepare())
-    const outcome = await whenStep('session_show を呼ぶ', () => show(repository))
-    await thenStep('baseBranch に remote の開発ブランチが入る', () => {
-      expect(outcome.structured['baseBranch']).toBe('origin/main')
-      expect(outcome.structured).not.toHaveProperty('stack')
-    })
-  })
-
   it.for([
-    { name: '親ブランチが remote にある', isLowerOnRemote: true, expected: 'origin/feat/3' },
-    { name: '親ブランチが remote に無いと答えた', isLowerOnRemote: false, expected: 'origin/main' },
-  ])('スタックしていて $name と、baseBranch を $expected にする', async (row, context) => {
-    await verifies(context, 'PW-SESSION-SHOW-04')
-    await explains(`スタック先の \`feat/3\` を記録していて、${row.name}場合のテストです。\`baseBranch\` に \`${row.expected}\` を入れることを確認します。`)
-    const { repository } = givenStepSync('セッションのリポジトリが用意されている', () => prepare({ isStacked: true, isLowerOnRemote: row.isLowerOnRemote }))
-    const outcome = await whenStep('session_show を呼ぶ', () => show(repository))
-    await thenStep('baseBranch が期待どおりで、warnings が無い', () => {
-      expect(outcome.structured['baseBranch']).toBe(row.expected)
-      expect(outcome.structured).not.toHaveProperty('warnings')
+    { name: '作業中の Issue がある', branch: 'feat/demo/7', issue: '"acme/demo/7"' },
+    { name: '作業中の Issue が無い', branch: 'topic', issue: '<ISSUE>' },
+  ])('開始したブランチの記録が無く、$name と、記録する方法を warnings で案内する', async ({ branch, issue, name }) => {
+    await explains(`\`.pecot-base\` が存在せず、${name}場合のテストです。確認できない理由と、\`session_start\` に \`${issue}\` を渡して記録する方法を、\`warnings\` に入れることを確認します。`)
+    const repository = givenStepSync('開始したブランチの記録の無い作業がある', () => prepare({ branch }))
+    rmSync(path.join(repository, STATE_DIRECTORY, '.pecot-base'))
+    const outcome = await whenStep('session_show を呼ぶ', show)
+    await thenStep('理由と記録する方法が warnings に入る', () => {
+      expect(outcome.structured['warnings']).toEqual([`cannot confirm the branch that the work on ${branch} started from: .pecot-base has no record\n  baseBranch is the develop branch; to record the branch the work started from, call session_start with issue_ref: ${issue}, base: <BRANCH>, sha: <COMMIT>, title: <TITLE>`])
     })
   })
 
-  it.for([
-    { name: '記録のブランチが remote にある', isLowerOnRemote: true, isDevelopTracked: false, expected: 'origin/feat/3' },
-    { name: '記録のブランチが remote に無いと答えた', isLowerOnRemote: false, isDevelopTracked: true, expected: 'origin/main' },
-  ])('開発ブランチ以外から着手した記録にスタック先の Issue が無く、$name と、baseBranch を $expected にし、stack を入れない', async (row, context) => {
-    await verifies(context, 'PW-SESSION-SHOW-04')
-    await explains(`スタック先の Issue を含まずに \`feat/3\` を記録していて、${row.name}場合のテストです。\`baseBranch\` に \`${row.expected}\` を入れ、\`stack\` を入れないことを確認します。`)
-    const { repository } = givenStepSync('セッションのリポジトリが用意されている', () => prepare({ isStacked: true, hasStackedIssue: false, isLowerOnRemote: row.isLowerOnRemote, isDevelopTracked: row.isDevelopTracked }))
-    const outcome = await whenStep('session_show を呼ぶ', () => show(repository))
-    await thenStep('baseBranch が期待どおりで、stack と warnings が無い', () => {
-      expect(outcome.structured['baseBranch']).toBe(row.expected)
-      expect(outcome.structured).not.toHaveProperty('stack')
-      expect(outcome.structured).not.toHaveProperty('warnings')
-    })
-  })
-
-  it('開発ブランチの追跡参照が無いと、baseBranch を入れず、warnings に理由を入れて成功を返す', async (context) => {
-    await verifies(context, 'PW-SESSION-SHOW-05')
-    await explains('`origin/main` の追跡参照が存在しない場合のテストです。失敗を返さずに `baseBranch` を省き、決められない理由と確認の方法を `warnings` に入れることを確認します。')
-    const { repository } = givenStepSync('セッションのリポジトリが用意されている', () => prepare({ isDevelopTracked: false }))
-    const outcome = await whenStep('session_show を呼ぶ', () => show(repository))
-    await thenStep('baseBranch を入れず、warnings に理由を入れて成功が返る', () => {
-      expect(outcome.isError).toBe(false)
+  it('remote に接続できず、開始したブランチの追跡参照も無いと、取得する方法を案内する', async () => {
+    await explains('remote の bare リポが無く、`origin/feat/3` の追跡参照も存在しない場合のテストです。`baseBranch` を省き、追跡参照を作成する `git fetch` を `warnings` で案内することを確認します。')
+    const repository = givenStepSync('前提の Issue のブランチから開始した作業がある', () => prepare({ isStacked: true }))
+    gitForTest(repository, ['update-ref', '-d', 'refs/remotes/origin/feat/3'])
+    setEnvironment({ GIT_SSH: '/bin/false' })
+    const outcome = await whenStep('session_show を呼ぶ', show)
+    await thenStep('baseBranch が無く、取得する方法が warnings に入る', () => {
       expect(outcome.structured).not.toHaveProperty('baseBranch')
-      expect(outcome.structured['warnings']).toEqual(['baseBranch is not decided: branch origin/main does not exist\n  check the remote branches with: git branch -r'])
+      expect(outcome.structured['warnings']).toEqual(['baseBranch is not decided: origin/feat/3, the branch the work started from, is not fetched\n  run: git fetch origin +refs/heads/feat/3:refs/remotes/origin/feat/3'])
     })
   })
 
-  it('ブランチ名が番号で終わらないと、activeIssue を入れない', async (context) => {
-    await verifies(context, 'PW-SESSION-SHOW-06')
-    await explains('ブランチ名が Issue の番号で終わらない（`topic`）場合のテストです。`activeIssue` を入れず、ブランチとリポジトリは返すことを確認します。')
-    const { repository } = givenStepSync('セッションのリポジトリが用意されている', () => prepare({ branch: 'topic' }))
-    const outcome = await whenStep('session_show を呼ぶ', () => show(repository))
-    await thenStep('activeIssue が入らない', () => {
+  it('設定に develop_branch が無いと、baseBranch を省き、設定する方法を案内する', async () => {
+    await explains('プロジェクトの設定にリポジトリがあり、`develop_branch` が無い場合のテストです。失敗を返さずに `baseBranch` を省き、`develop_branch` を追加する方法を `warnings` に入れることを確認します。')
+    const config = projectConfig({ repositories: [{ owner: 'acme', name: 'demo' }] })
+    givenStepSync('develop_branch の無い設定がある', () => prepare({ files: { [CONFIG_FILE]: JSON.stringify(config) } }))
+    const outcome = await whenStep('session_show を呼ぶ', show)
+    await thenStep('baseBranch が無く、設定する方法が warnings に入る', () => {
+      expect(outcome.structured).not.toHaveProperty('baseBranch')
+      expect(outcome.structured['warnings']).toEqual([containing('baseBranch is not decided: develop_branch is not set for acme/demo')])
+    })
+  })
+
+  it('rebase の途中でない detached HEAD では、branch を HEAD にし、activeIssue を入れない', async () => {
+    await explains('commit を直接チェックアウトした場合のテストです。rebase の途中ではないので、ブランチの名前を推定せずに `HEAD` を返し、`activeIssue` を省くことを確認します。')
+    const repository = givenStepSync('作業のリポジトリがある', () => prepare())
+    gitForTest(repository, ['checkout', '-q', '--detach'])
+    const outcome = await whenStep('session_show を呼ぶ', show)
+    await thenStep('branch が HEAD で、activeIssue が無い', () => {
+      expect(outcome.structured).toMatchObject({ branch: 'HEAD', repository: 'acme/demo' })
       expect(outcome.structured).not.toHaveProperty('activeIssue')
-      expect(outcome.structured).toMatchObject({ branch: 'topic', repository: 'acme/demo' })
+    })
+  })
+
+  it('remote が無いと、ブランチだけを返す', async () => {
+    await explains('git の remote が 1 つも無いリポジトリの場合のテストです。失敗と警告を返さずに、ブランチだけを返すことを確認します。')
+    givenStepSync('remote の無いリポジトリがある', () => prepareSession({ remotes: {} }))
+    const outcome = await whenStep('session_show を呼ぶ', show)
+    await thenStep('ブランチだけが返る', () => {
+      expect(outcome.structured).toEqual({ branch: 'feat/demo/7' })
     })
   })
 })
