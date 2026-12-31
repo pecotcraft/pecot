@@ -110,7 +110,10 @@ function writeTargetOf(output: Readonly<Output>, input: Readonly<PrCheckInput>):
     if (input.pullNumber !== undefined) problems.push({ field: 'pullNumber', code: 'unexpected', message: 'create_pull_request creates a new PR and takes no pullNumber; use method update to rewrite a PR' })
     const head = parseHeadReference(input.head ?? '')
     if (head === undefined && input.head !== undefined && input.head !== '') problems.push({ field: 'head', code: 'value', message: `invalid head: ${input.head} (expected: branch or owner:branch)` })
-    return head === undefined || problems.length > 0 ? { problems } : { head, base: input.base ?? '', forkOwner: head.owner }
+    if (head === undefined || problems.length > 0) return { problems }
+    // owner が PR のリポと同じ owner:branch は、branch だけの head と同じブランチを指す
+    const forkOwner = head.owner === undefined || isSameName(head.owner, input.owner) ? undefined : head.owner
+    return { head: { owner: forkOwner, branch: head.branch }, base: input.base ?? '', forkOwner }
   }
   if (input.pullNumber === undefined) return { problems: [{ field: 'pullNumber', code: 'required', message: 'update needs pullNumber, the number of the PR to rewrite' }] }
   const pullRequest = pullRequestOf(output, input, input.pullNumber)
@@ -237,7 +240,7 @@ interface FeatureCheck {
 // Issue・スタックの決まり。リリース PR には当てない
 async function featureProblems(output: Readonly<Output>, input: Readonly<PrCheckInput>, target: WriteTarget, directory: string, developBranch: string): Promise<FeatureCheck> {
   const { head } = target
-  const reading = head.owner === undefined ? readHeadBase(directory, head.branch, output) : undefined
+  const reading = target.forkOwner === undefined ? readHeadBase(directory, head.branch, output) : undefined
   const baseCheck = await stackedBaseCheck(output, input, target, { reading, directory, developBranch })
   const headProblems = headIssueProblems(input, head, directory)
   const isBaseUnchecked = reading === undefined && target.forkOwner === undefined && (input.method === 'create' || input.base !== undefined)

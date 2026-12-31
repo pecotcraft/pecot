@@ -634,6 +634,27 @@ describe('pr_check', () => {
       })
     })
 
+    it.for([
+      { name: 'PR のブランチをチェックアウトしている', branch: BRANCH, field: 'base', code: 'base-mismatch' },
+      { name: 'main をチェックアウトしている', branch: 'main', field: 'head', code: 'head-not-checked-out' },
+    ])('create の head に PR のリポジトリの owner を付け、$name と、$code の problem を返す', async ({ name, branch, field, code }) => {
+      await explains(`\`head\` に \`Acme:${BRANCH}\`、\`base\` に \`release\` を渡すテストです。${name}場合に、owner の無い \`head\` と同じ \`${code}\` の問題を返すことを確認します。`)
+      const workspace = givenStepSync('main から着手した記録と、push 済みのブランチのある一時リポがある', () => pushedBranch({ branch }))
+      const outcome = await whenStep('pr_check を呼ぶ', () => check(workspace, createArguments({ head: `Acme:${BRANCH}`, base: 'release' })))
+      await thenStep('結果が期待どおりになっている', () => {
+        expect(codesOf(outcome)).toStrictEqual([[field, code]])
+      })
+    })
+
+    it('fork の PR のブランチと同じ名前のブランチをチェックアウトして update で base を指定しても、base-mismatch を返さない', async () => {
+      await explains('`main` から着手した記録のある、fork の PR と同じ名前のブランチで、PR の `base` を `release` に変更するテストです。fork の PR の `base` は確認しないため、問題の無い結果を返すことを確認します。')
+      const workspace = givenStepSync('main から着手した記録と、push 済みのブランチのある一時リポがある', () => pushedBranch())
+      const outcome = await whenStep('pr_check を呼ぶ', () => check(workspace, { method: 'update', owner: 'acme', repo: 'demo', pullNumber: 21, base: 'release', reads: { pull_request: readForkPullRequest() } }))
+      await thenStep('結果が期待どおりになっている', () => {
+        expect(outcome.structured).toStrictEqual({ problems: [] })
+      })
+    })
+
     it('fork の PR の update で base を指定しても、head-not-checked-out を返さない', async () => {
       await explains('`main` をチェックアウトした作業ディレクトリで、fork の PR の `base` を変更するテストです。fork の PR の `base` は確認しないため、問題の無い結果を返すことを確認します。')
       const workspace = givenStepSync('main をチェックアウトした一時リポがある', () => pushedBranch({ branch: 'main' }))
