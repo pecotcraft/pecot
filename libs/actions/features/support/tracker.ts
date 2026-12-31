@@ -2,17 +2,20 @@
 // tracker-sync の action への、GitHub サーバのテストダブルの応答と、利用者のワークフロー。
 import type { ResponseRule } from '../../../workflow-core/tests/_helpers/fake-github/server.js'
 import { boardRules, createdTracker, issueListRule } from '../../../workflow-core/tests/_helpers/tracker-rules.js'
-import { graphqlRule } from '../../tests/_helpers/github-rules.js'
+import { ALERT_LABEL, renderTrackerBody } from '@pecot/workflow-core/domain/security-tracker.js'
+import { graphqlRule, restRule } from '../../tests/_helpers/github-rules.js'
+import { alertLists, dependabotAlert } from '../../tests/_helpers/security-alert-rules.js'
 import { PULL_REQUEST, REPOSITORY } from './repository-responses.js'
 
 export const TRACKER = 30
+export const TRACKER_STEP = 'Sync the Tracker'
 export const SURFACE_FILE = 'github-issue-surface.json'
 const HOUR_MILLISECONDS = 60 * 60 * 1000
 
 /**
 手動で開始すると、tracker-sync の action を source で実行する、利用者のワークフロー
 */
-export function trackerWorkflow(source: 'dependabot' | 'issue-surface'): string {
+export function trackerWorkflow(source: 'dependabot' | 'issue-surface' | 'security'): string {
   const surface = source === 'issue-surface' ? `\n          surface-file: ${SURFACE_FILE}` : ''
   return `
 on:
@@ -23,7 +26,7 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-      - name: Sync the Tracker
+      - name: ${TRACKER_STEP}
         uses: pecotcraft/pecot/actions/tracker-sync@main
         with:
           token: \${{ secrets.BOARD_TOKEN }}
@@ -60,4 +63,25 @@ label の Tracker が無いリポで、Tracker を作成してボードに追加
 */
 export function newTracker(label: string): readonly ResponseRule[] {
   return [issueListRule(label, []), createdTracker(TRACKER), ...boardRules(TRACKER, { onlyIfEmpty: false })]
+}
+
+const SECURITY_ALERT = 7
+
+/**
+Dependabot alert が 1 件あり、ほかの alert が無いリポへの応答
+*/
+export function dependabotAlertLists(): readonly ResponseRule[] {
+  return alertLists({ dependabot: [dependabotAlert(SECURITY_ALERT)] })
+}
+
+/**
+Dependabot alert が 1 件も記載されていない Tracker の一覧と、更新・ボードへの追加の応答
+*/
+export function securityTracker(): readonly ResponseRule[] {
+  const body = renderTrackerBody([], 'github.com', 'acme', 'demo')
+  return [
+    issueListRule(ALERT_LABEL, [{ number: TRACKER, state: 'open', body, labels: [{ name: ALERT_LABEL }] }]),
+    restRule('PATCH', `/repos/${REPOSITORY}/issues/${String(TRACKER)}`, 200, { number: TRACKER }),
+    ...boardRules(TRACKER, { onlyIfEmpty: true }),
+  ]
 }
