@@ -104,6 +104,7 @@
         "{projectRoot}/.claude-plugin/plugin.json",
         "{projectRoot}/assets/slidev/runtime/**/*",
         "{projectRoot}/assets/slidev/package.json",
+        "{projectRoot}/assets/slidev/scripts/build.mjs",
         "{workspaceRoot}/libs/ci/src/mcp-publish-common.sh",
         "{workspaceRoot}/libs/ci/bin/attach-mcp-tgz.sh",
         "{workspaceRoot}/libs/ci/bin/origin-slug.mjs",
