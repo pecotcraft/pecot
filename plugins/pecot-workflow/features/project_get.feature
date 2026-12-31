@@ -5,7 +5,7 @@ Feature: project_get
   @req-project_get-001
   Rule: project_get は、使用中の設定ファイルの絶対パスを返す
 
-    @component-integration
+    @component-integration @scenario-project_get-001
     Scenario: 設定の要約を取得すると、使用中の設定ファイルの絶対パスを返す
       Given 使用中の設定ファイルが、`.pecot/config/projects/example-org-1.json` になっている
       When エージェントが、プロジェクトの設定の要約を取得する

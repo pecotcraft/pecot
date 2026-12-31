@@ -3,7 +3,7 @@ Feature: 外部インタフェース
   @req-pecot-actions-external-interface-001
   Rule: 利用者は、GitHub App を 1 つだけ作成する。`pecot-github-ops.yml` と `pecot-board-sync.yml` は、同じ変数と secret を使用する。変数は `PECOT_WORKFLOW_APP_CLIENT_ID`、secret は `PECOT_WORKFLOW_APP_PRIVATE_KEY` とする
 
-    @component
+    @component @scenario-pecot-actions-external-interface-001
     Scenario: GitHub App の Client ID と秘密鍵だけが登録されているリポで PR をマージすると、PR の Issue を閉じる処理とボードの同期が実行される
       Given 利用者のリポに、ボードの同期のワークフローがある
       And 変数 `PECOT_WORKFLOW_APP_CLIENT_ID` と secret `PECOT_WORKFLOW_APP_PRIVATE_KEY` だけが登録されている
@@ -12,7 +12,7 @@ Feature: 外部インタフェース
       And ボードの同期が実行される
       And ボードの同期は、変数 `PECOT_WORKFLOW_APP_CLIENT_ID` と secret `PECOT_WORKFLOW_APP_PRIVATE_KEY` で、App のトークンを発行する
 
-    @component-integration @sandbox-exclusive
+    @component-integration @sandbox-exclusive @scenario-pecot-actions-external-interface-002
     Scenario: GitHub App の Client ID と秘密鍵だけが登録されているリポで導入の設定を診断すると、secret と変数の名前の一覧を返す
       Given 利用者のリポに、GitHub の操作のワークフローがある
       And 変数 `PECOT_WORKFLOW_APP_CLIENT_ID` と secret `PECOT_WORKFLOW_APP_PRIVATE_KEY` だけが登録されている
@@ -27,21 +27,21 @@ Feature: 外部インタフェース
   @req-pecot-actions-external-interface-002
   Rule: モデルの認証の設定を使用するのは、Claude Code を実行する `pecot-review.yml` と `pecot-handoff.yml` だけで、2 つは同じ設定を使用する。pecot の action は、モデルを呼び出さない
 
-    @component
+    @component @scenario-pecot-actions-external-interface-003
     Scenario: Claude Code の OAuth トークンだけを登録して PR を作成すると、そのトークンでレビューが実行される
       Given 利用者のリポに、自動レビューのワークフローがある
       And Claude Code の OAuth トークンだけが登録されている
       When 利用者が、PR を作成する
       Then レビューは、登録された OAuth トークンだけで Claude Code を実行する
 
-    @component
+    @component @scenario-pecot-actions-external-interface-004
     Scenario: Claude Code の OAuth トークンだけを登録して PR をマージすると、引き継ぎも、そのトークンで実行される
       Given 利用者のリポに、引き継ぎのワークフローがある
       And Claude Code の OAuth トークンだけが登録されている
       When 利用者が、PR をマージする
       Then 引き継ぎは、登録された OAuth トークンだけで Claude Code を実行する
 
-    @component
+    @component @scenario-pecot-actions-external-interface-005
     Scenario: Claude Code の OAuth トークンを登録して導入の設定を診断しても、pecot の action は、そのトークンを受け取らない
       Given 利用者のリポに、GitHub の操作のワークフローがある
       And GitHub App の設定が登録されている
@@ -49,14 +49,14 @@ Feature: 外部インタフェース
       When スキルが、導入の設定を診断する
       Then pecot の action は、Claude Code の OAuth トークンを受け取らない
 
-    @component
+    @component @scenario-pecot-actions-external-interface-006
     Scenario: Claude Code の OAuth トークンを登録して PR を作成しても、pecot の action は、そのトークンを受け取らない
       Given 利用者のリポに、自動レビューのワークフローがある
       And Claude Code の OAuth トークンだけが登録されている
       When 利用者が、PR を作成する
       Then pecot の action は、Claude Code の OAuth トークンを受け取らない
 
-    @system
+    @system @scenario-pecot-actions-external-interface-007
     Scenario: モデルの認証の設定が無いリポでも、Issue のブランチを作成できる
       Given 利用者のリポに、GitHub の操作のワークフローがある
       And そのリポに、紐づくブランチの無い Issue がある
@@ -64,7 +64,7 @@ Feature: 外部インタフェース
       When スキルが、Issue のブランチを作成する
       Then 操作の結果に、作成されたブランチの名前が入る
 
-    @system
+    @system @scenario-pecot-actions-external-interface-008
     Scenario: モデルの認証の設定が無いリポでも、ボードの同期は成功する
       Given 利用者のリポに、ボードの同期のワークフローがある
       And モデルの認証の設定が登録されていない
@@ -74,7 +74,7 @@ Feature: 外部インタフェース
   @req-pecot-actions-external-interface-003
   Rule: pecot の action は、利用者の設定か入力の誤りによって失敗すると、step を失敗にし、原因を `error:` から始まる行としてログに出力する
 
-    @component-integration
+    @component-integration @scenario-pecot-actions-external-interface-009
     Scenario: 入力の値が誤っていると、処理を実行せずに step を失敗にし、誤りのある項目の名前をログに出力する
       Given 利用者のワークフローは、session-finish に、誤った値の入力を指定している
       When そのワークフローが、session-finish を実行する
@@ -83,7 +83,7 @@ Feature: 外部インタフェース
       And ログに、誤りのある項目の名前 `dry_run` が出力される
       And GitHub は、要求を受信しない
 
-    @component-integration
+    @component-integration @scenario-pecot-actions-external-interface-010
     Scenario: 操作の引数が JSON でないと、エラーの行をログに出力し、step を失敗にする
       Given 利用者のリポに、GitHub の操作のワークフローがある
       When スキルが、JSON でない引数で、Issue のブランチを作成する
@@ -94,7 +94,7 @@ Feature: 外部インタフェース
   @req-pecot-actions-external-interface-004
   Rule: `libs/actions` の開発者向けのコマンドは、定義の無い引数を 1 つ目に指定するか必須の引数を指定しないと、ファイルを変更せずに使い方を表示し、終了コード 2 で終了する
 
-    @system
+    @system @scenario-pecot-actions-external-interface-011
     Scenario: ワークフローの写しの更新で、定義の無い引数を指定すると、使い方を表示して終了コード 2 で終了する
       Given 利用者に配布する写しが、元のワークフローと異なっている
       When 開発者が、ワークフローの写しの更新で、定義の無い引数を指定する
@@ -102,7 +102,7 @@ Feature: 外部インタフェース
       And コマンドが終了コード 2 で終了する
       And 写しは変更されない
 
-    @system
+    @system @scenario-pecot-actions-external-interface-012
     Scenario: GitHub の Issue の機能の一覧の作成で、必須の引数を指定しないと、使い方を表示して終了コード 2 で終了する
       Given GitHub の Issue の機能の一覧がある
       When 開発者が、GitHub の Issue の機能の一覧の作成で、必須の引数を指定しない
@@ -110,7 +110,7 @@ Feature: 外部インタフェース
       And コマンドが終了コード 2 で終了する
       And GitHub の Issue の機能の一覧は変更されない
 
-    @system
+    @system @scenario-pecot-actions-external-interface-013
     Scenario: インタフェース定義書の作成で、必須の引数を指定しないと、使い方を表示して終了コード 2 で終了する
       Given インタフェース定義書がある
       When 開発者が、インタフェース定義書の作成で、必須の引数を指定しない
@@ -118,7 +118,7 @@ Feature: 外部インタフェース
       And コマンドが終了コード 2 で終了する
       And インタフェース定義書は変更されない
 
-    @system
+    @system @scenario-pecot-actions-external-interface-014
     Scenario: action のバージョンの反映で、定義の無い引数を指定すると、使い方を表示して終了コード 2 で終了する
       Given Dependabot が、リポの開発用のワークフローの `actions/checkout` を v7.0.2 に更新した
       When 開発者が、action のバージョンの反映で、定義の無い引数を指定する
@@ -129,7 +129,7 @@ Feature: 外部インタフェース
   @req-pecot-actions-external-interface-005
   Rule: pecot の action は、ワークフローを実行している GitHub への要求を、環境変数 `GITHUB_API_URL` と `GITHUB_GRAPHQL_URL` の URL に送信する
 
-    @system
+    @system @scenario-pecot-actions-external-interface-015
     Scenario: GHE.com のリポで Issue のブランチを作成すると、`https://api.octocorp.ghe.com` に要求を送信し、ブランチを作成する
       Given GHE.com のリポに、GitHub の操作のワークフローがある
       And そのリポに、紐づくブランチの無い Issue がある
@@ -141,7 +141,7 @@ Feature: 外部インタフェース
       And REST API の要求が、すべて `https://api.octocorp.ghe.com` に届く
       And GraphQL API の要求が、すべて `https://api.octocorp.ghe.com/graphql` に届く
 
-    @system
+    @system @scenario-pecot-actions-external-interface-016
     Scenario: GHE.com のリポで自動レビューが失敗すると、GHE.com の PR に `Review stopped` のコメントを投稿する
       Given GHE.com のリポのワークフローが、自動レビューの後に review-finish を実行する
       And 環境変数 `GITHUB_API_URL` に、`https://api.octocorp.ghe.com` が設定されている
@@ -150,7 +150,7 @@ Feature: 外部インタフェース
       Then 見出しが `Review stopped` で始まるコメントが、PR に投稿される
       And すべての要求が、`https://api.octocorp.ghe.com` に届く
 
-    @system
+    @system @scenario-pecot-actions-external-interface-017
     Scenario: GHE.com のリポでボードを同期すると、`https://api.octocorp.ghe.com` に要求を送信する
       Given GHE.com のリポに、ボードの同期のワークフローがある
       And そのリポのプロジェクトの設定が、GHE.com のボードを指定している
@@ -163,7 +163,7 @@ Feature: 外部インタフェース
   @req-pecot-actions-external-interface-006
   Rule: pecot の action は、PR への画像の添付の要求を除き、GitHub への変更の要求の間隔を、1 秒以上にする
 
-    @system
+    @system @scenario-pecot-actions-external-interface-018
     Scenario: 1 件の Issue の列と Status を変更すると、GitHub が受信する 2 件の変更の要求の間隔が、1 秒以上になる
       Given ボードの Ready の列に、Issue #1 がある
       And #1 は、#5 を前提としている
@@ -173,14 +173,14 @@ Feature: 外部インタフェース
       Then GitHub が、#1 の列と Status を変更する 2 件の要求を受信する
       And 2 件の要求の間隔が、1 秒以上になる
 
-    @system
+    @system @scenario-pecot-actions-external-interface-019
     Scenario: Archived のカードが 22 件あると、GitHub が受信する 2 件の削除の要求の間隔が、1 秒以上になる
       Given ボードの Archived の列に、カードが 22 件ある
       When 利用者が、ボードの同期を手動で開始する
       Then GitHub が、カードの削除の要求を 2 件受信する
       And 2 件の要求の間隔が、1 秒以上になる
 
-    @system
+    @system @scenario-pecot-actions-external-interface-020
     Scenario: Issue #12 と #14 を閉じる PR をマージすると、GitHub が受信する 2 件の Issue を閉じる要求の間隔が、1 秒以上になる
       Given 利用者のリポに、ボードの同期のワークフローがある
       And 既定のブランチでないブランチへの PR がある
@@ -190,7 +190,7 @@ Feature: 外部インタフェース
       Then GitHub が、#12 と #14 を閉じる要求を受信する
       And 2 件の要求の間隔が、1 秒以上になる
 
-    @system
+    @system @scenario-pecot-actions-external-interface-021
     Scenario: 判断が必要な Dependabot の PR があると、GitHub が受信する、Tracker の作成とボードの変更の 3 件の要求の間隔が、1 秒以上になる
       Given リポに、判断が必要な Dependabot の PR がある
       And そのリポに、Dependabot の PR の Tracker は無い
@@ -198,7 +198,7 @@ Feature: 外部インタフェース
       Then GitHub が、Tracker の作成・ボードへの追加・ボードの列の変更の要求を受信する
       And 3 件の要求の間隔が、どれも 1 秒以上になる
 
-    @system
+    @system @scenario-pecot-actions-external-interface-022
     Scenario: ボードに 2 つの欄を作成すると、GitHub が受信する 2 件の作成の要求の間隔が、1 秒以上になる
       Given 利用者のリポに、GitHub の操作のワークフローがある
       And ボードに、作成する 2 つの欄が無い
@@ -206,7 +206,7 @@ Feature: 外部インタフェース
       Then GitHub が、欄の作成の要求を 2 件受信する
       And 2 件の要求の間隔が、1 秒以上になる
 
-    @system
+    @system @scenario-pecot-actions-external-interface-023
     Scenario: 導入の設定を診断すると、GitHub が受信する、トークンの発行と失効の要求の間隔が、1 秒以上になる
       Given 利用者のリポに、GitHub の操作のワークフローがある
       And GitHub App の設定が登録されている
@@ -214,7 +214,7 @@ Feature: 外部インタフェース
       Then GitHub が、トークンの発行と失効の要求を受信する
       And 2 件の要求の間隔が、1 秒以上になる
 
-    @system
+    @system @scenario-pecot-actions-external-interface-024
     Scenario: Markdown のファイルを 2 件描画すると、GitHub が受信する描画の要求の間隔が、1 秒以上になる
       Given 利用者のリポに、GitHub の操作のワークフローがある
       And そのリポに、2 件の Markdown のファイルを含む一時ブランチがある
@@ -222,7 +222,7 @@ Feature: 外部インタフェース
       Then GitHub が、描画の要求を 2 件受信する
       And 2 件の要求の間隔が、1 秒以上になる
 
-    @system
+    @system @scenario-pecot-actions-external-interface-025
     Scenario: PR に画像を添付すると、添付の完了とブランチの削除の要求の間隔が、1 秒以上になる
       Given 利用者のリポに、GitHub の操作のワークフローがある
       And そのリポに、画像を含む一時ブランチがある
@@ -233,7 +233,7 @@ Feature: 外部インタフェース
   @req-pecot-actions-external-interface-007
   Rule: pecot の action は、GitHub への要求を順番に送信する
 
-    @system
+    @system @scenario-pecot-actions-external-interface-026
     Scenario: 前提を待つ Issue が 3 件あると、GitHub が、board-sync の各要求を、前の要求への応答の後に受信する
       Given ボードの Blocked の列に、Issue #1・#2・#3 がある
       And #1・#2・#3 は、着手されていない Issue を前提としている
@@ -241,7 +241,7 @@ Feature: 外部インタフェース
       Then GitHub が、#1・#2・#3 の前提の読み取りの要求を受信する
       And GitHub が、各要求を、前の要求への応答の後に受信する
 
-    @system
+    @system @scenario-pecot-actions-external-interface-027
     Scenario: マージされた PR の Issue を待つ Issue が 3 件あると、GitHub が、session-finish の各要求を、前の要求への応答の後に受信する
       Given ボードの Blocked の列に、Issue #13・#14・#15 がある
       And #13・#14・#15 は、#12 を前提としている
@@ -253,7 +253,7 @@ Feature: 外部インタフェース
       Then GitHub が、#13・#14・#15 のカードと前提の読み取りの要求を受信する
       And GitHub が、各要求を、前の要求への応答の後に受信する
 
-    @system
+    @system @scenario-pecot-actions-external-interface-028
     Scenario: Organization のリポで導入の設定を診断すると、GitHub が、github-ops の各要求を、前の要求への応答の後に受信する
       Given Organization のリポに、GitHub の操作のワークフローがある
       And GitHub App の設定が登録されている
@@ -261,7 +261,7 @@ Feature: 外部インタフェース
       Then GitHub が、リポと Organization の、secret と変数の名前の読み取りの要求を受信する
       And GitHub が、各要求を、前の要求への応答の後に受信する
 
-    @system
+    @system @scenario-pecot-actions-external-interface-029
     Scenario: GitHub の Issue の機能の変更を Tracker に反映すると、GitHub が、tracker-sync の各要求を、前の要求への応答の後に受信する
       Given リポに、GitHub の Issue の機能の一覧がある
       When 利用者のワークフローが、GitHub の Issue の機能の変更を Tracker に反映する
@@ -271,7 +271,7 @@ Feature: 外部インタフェース
   @req-pecot-actions-external-interface-008
   Rule: board-sync と session-finish は、もし GitHub がレート制限のエラーを返したなら、残りの要求を送信せずに、step を失敗にする
 
-    @system
+    @system @scenario-pecot-actions-external-interface-030
     Scenario: GitHub が #4 のカードの変更に「API rate limit exceeded」のエラーを返すと、#6 のカードの変更の要求を送信せずに、step は失敗する
       Given ボードの Blocked の列に、Issue #4 と #6 がある
       And #4 と #6 に、前提・ブランチ・PR は無い
@@ -281,7 +281,7 @@ Feature: 外部インタフェース
       And #4 と #6 は、Blocked の列に残る
       And board-sync の step は失敗する
 
-    @system
+    @system @scenario-pecot-actions-external-interface-031
     Scenario: GitHub が #4 の前提の読み取りに「API rate limit exceeded」のエラーを返すと、残りの要求を送信せずに、step は失敗する
       Given ボードの Blocked の列に、Issue #4 と #6 がある
       And GitHub が、#4 の前提の読み取りを「API rate limit exceeded」のエラーで拒否する
@@ -289,7 +289,7 @@ Feature: 外部インタフェース
       Then GitHub が、#4 の前提の読み取りの要求の後に、ほかの要求を受信しない
       And board-sync の step は失敗する
 
-    @system
+    @system @scenario-pecot-actions-external-interface-032
     Scenario: GitHub がカードの削除に「You have exceeded a secondary rate limit」のエラーを返すと、残りのカードの削除の要求を送信せずに、step は失敗する
       Given ボードの Archived の列に、カードが 22 件ある
       And GitHub が、カードの削除を「You have exceeded a secondary rate limit」のエラーで拒否する
@@ -298,7 +298,7 @@ Feature: 外部インタフェース
       And GitHub が、カードの削除の要求の後に、ほかの要求を受信しない
       And board-sync の step は失敗する
 
-    @system
+    @system @scenario-pecot-actions-external-interface-033
     Scenario: GitHub が #12 を閉じる要求に「You have exceeded a secondary rate limit」のエラーを返すと、#14 を閉じる要求を送信せずに、step は失敗する
       Given 利用者のリポに、ボードの同期のワークフローがある
       And 既定のブランチでないブランチへの PR がある
@@ -313,7 +313,7 @@ Feature: 外部インタフェース
   @req-pecot-actions-external-interface-009
   Rule: board-sync と session-finish は、もしレート制限が原因で要求の送信を停止したなら、停止の原因と、再実行できる時刻をログに出力する
 
-    @system
+    @system @scenario-pecot-actions-external-interface-034
     Scenario: レート制限の残りが 0 で、解除の時刻が 2026-12-31T01:00:00Z だと、再実行できる時刻に 2026-12-31T01:00:00Z を出力する
       Given GitHub のレート制限の残りが 0 になっている
       And そのレート制限の解除の時刻が 2026-12-31T01:00:00Z になっている
@@ -322,7 +322,7 @@ Feature: 外部インタフェース
       And その行に、`the remaining requests were not sent` が含まれる
       And その行に、`re-run this job after 2026-12-31T01:00:00Z` が含まれる
 
-    @system
+    @system @scenario-pecot-actions-external-interface-035
     Scenario: エラーの応答のレート制限の残りが 0 だと、応答にある解除の時刻を、再実行できる時刻に出力する
       Given ボードの Blocked の列に、前提・ブランチ・PR の無い Issue がある
       And GitHub が、カードの変更を「API rate limit exceeded」のエラーで拒否する
@@ -333,7 +333,7 @@ Feature: 外部インタフェース
       And その行に、`the remaining requests were not sent` が含まれる
       And その行に、`re-run this job after 2026-12-31T01:00:00Z` が含まれる
 
-    @system
+    @system @scenario-pecot-actions-external-interface-036
     Scenario: エラーの応答が 120 秒の待機を指示すると、エラーを受信した時刻の 120 秒後を、再実行できる時刻に出力する
       Given ボードの Blocked の列に、前提・ブランチ・PR の無い Issue がある
       And GitHub が、カードの変更を「You have exceeded a secondary rate limit」のエラーで拒否する
@@ -342,7 +342,7 @@ Feature: 外部インタフェース
       Then ログに、`error: GitHub API rate limit reached` から始まる行が出力される
       And その行の時刻が、エラーを受信した時刻の 120 秒後になる
 
-    @system
+    @system @scenario-pecot-actions-external-interface-037
     Scenario: エラーの応答に待機の指示が無く、レート制限の残りが 4000 だと、エラーを受信した時刻の 60 秒後を、再実行できる時刻に出力する
       Given ボードの Blocked の列に、前提・ブランチ・PR の無い Issue がある
       And GitHub が、カードの変更を「You have exceeded a secondary rate limit」のエラーで拒否する
@@ -353,7 +353,7 @@ Feature: 外部インタフェース
       Then ログに、`error: GitHub API rate limit reached` から始まる行が出力される
       And その行の時刻が、エラーを受信した時刻の 60 秒後になる
 
-    @system
+    @system @scenario-pecot-actions-external-interface-038
     Scenario: Issue を閉じる要求へのエラーの応答が 120 秒の待機を指示すると、再実行できる時刻と、job の再実行の案内を出力する
       Given 利用者のリポに、ボードの同期のワークフローがある
       And 既定のブランチでないブランチへの PR がある

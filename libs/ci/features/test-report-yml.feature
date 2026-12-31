@@ -3,7 +3,7 @@ Feature: test-report.yml
   @req-test-report-yml-001
   Rule: テストレポートは、要件ごとの結果の数を `test-report/requirements.json` に記載する
 
-    @component-integration
+    @component-integration @scenario-test-report-yml-001
     Scenario: 結果のある要件と結果の無い要件があると、結果のある要件の件数だけを記載する
       Given 要件 `req-a-001` のテストの結果が、2 件ある
       And 要件の識別子ではないタグのテストの結果が、1 件ある
@@ -12,7 +12,7 @@ Feature: test-report.yml
       Then `requirements.json` の `req-a-001` の件数が、2 件になる
       And `requirements.json` に、ほかの要件の件数が無い
 
-    @component-integration
+    @component-integration @scenario-test-report-yml-002
     Scenario: @eval のシナリオに実行の記録があると、記録の結果を要件の件数に含める
       Given 要件 `req-sample-001` の @eval のシナリオに、実行の記録がある
       When 開発者が、@eval のシナリオの記録を含むテストレポートを作成する
@@ -22,14 +22,14 @@ Feature: test-report.yml
   @req-test-report-yml-002
   Rule: テストレポートは、テスト環境につなぐ target の Scenario ごとに、その Scenario を最後に実行した結果を表示する
 
-    @component
+    @component @scenario-test-report-yml-003
     Scenario: CI が一部のシナリオだけを実行すると、実行しなかったシナリオの前の結果も表示する
       Given マージされた PR の CI が、`test-features-github` のシナリオを 1 つだけ実行した
       When GitHub が、テストレポートに表示する結果の取得を開始する
       Then 実行したシナリオの結果が、その CI の結果になる
       And 実行しなかったシナリオの結果が、前の結果のまま残る
 
-    @component
+    @component @scenario-test-report-yml-004
     Scenario: マージされた PR がシナリオを削除すると、削除したシナリオの結果を表示しない
       Given マージされた PR が、`test-features-github` のシナリオを 1 つ削除している
       When GitHub が、テストレポートに表示する結果の取得を開始する
@@ -38,13 +38,13 @@ Feature: test-report.yml
   @req-test-report-yml-003
   Rule: テストレポートを作成する run は、結果の無い Scenario を、テスト環境につなぐ target でも実行する
 
-    @component
+    @component @scenario-test-report-yml-005
     Scenario: テスト環境に接続するテストスイートの結果が無いと、開発版のテストレポートの作成のときに実行する
       Given `test-features-github` に、前の開発版のテストレポートの結果が無い
       When GitHub が、テストレポートの作成のために実行するテストスイートの選択を開始する
       Then 実行するテストスイートが、`test-features-github` だけになる
 
-    @component
+    @component @scenario-test-report-yml-006
     Scenario: リリースの対象に、テスト環境に接続するテストスイートがあると、リリース版のテストレポートの作成のときに実行する
       Given リリース版のテストレポートの対象に、`test-features-github` がある
       When GitHub が、テストレポートの作成のために実行するテストスイートの選択を開始する
@@ -53,7 +53,7 @@ Feature: test-report.yml
   @req-test-report-yml-004
   Rule: テストレポートは、テストの結果を ISTQB のテストレベルで集計する
 
-    @component-integration
+    @component-integration @scenario-test-report-yml-007
     Scenario: テストのファイルのテストレベルが system に設定されていると、テストの結果のテストレベルを system にする
       Given テストのファイルのテストレベルが、system に設定されている
       When 開発者が、そのファイルのテストの結果を記録する
@@ -62,7 +62,7 @@ Feature: test-report.yml
   @req-test-report-yml-005
   Rule: テストレポートのテストピラミッドは、テストの独立性が高い順に下からテストレベルを並べる
 
-    @component-integration
+    @component-integration @scenario-test-report-yml-008
     Scenario: 4 つのテストレベルのテストの結果があると、テストピラミッドを独立性が高い順に下から表示する
       Given 4 つのテストレベルのテストの結果が、1 件ずつある
       When 開発者が、テストレポートのグラフを作成する

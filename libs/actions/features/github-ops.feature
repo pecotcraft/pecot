@@ -5,7 +5,7 @@ Feature: github ops
   @req-github-ops-001
   Rule: github-ops の workflow-doctor は、App のインストールの権限を返す
 
-    @system-integration @github
+    @system-integration @github @scenario-github-ops-001
     Scenario: 導入の設定を診断すると、App のインストールの権限を返す
       Given 利用者のリポに、GitHub の操作のワークフローがある
       And GitHub App の設定が登録されている
@@ -15,7 +15,7 @@ Feature: github ops
       And App のインストールの権限に、secret の読み取りが含まれる
       And ログと結果に、secret の値は出力されない
 
-    @component-integration
+    @component-integration @scenario-github-ops-002
     Scenario: secret の読み取りの権限が無い App でも、インストールの権限を返す
       Given 利用者のリポに、GitHub の操作のワークフローがある
       And GitHub App の設定が登録されている
@@ -26,7 +26,7 @@ Feature: github ops
       And App のインストールの権限に、secret の読み取りは含まれない
       And ログと結果に、secret の値は出力されない
 
-    @component-integration @sandbox-exclusive
+    @component-integration @sandbox-exclusive @scenario-github-ops-003
     Scenario: GitHub が App のインストールの取得にエラーを返し続けると、名前の一覧を取得せずに、secret と変数の登録の有無を返す
       Given 利用者のリポに、GitHub の操作のワークフローがある
       And GitHub App の設定が登録されている
@@ -44,7 +44,7 @@ Feature: github ops
   @req-github-ops-002
   Rule: github-ops の workflow-doctor は、`Unexpected input(s)` の警告を出力せずに、secret と variable の名前の一覧を返す
 
-    @system-integration @github @sandbox-exclusive
+    @system-integration @github @sandbox-exclusive @scenario-github-ops-004
     Scenario: 導入の設定を診断すると、警告が表示されずに、secret と変数の名前の一覧を返す
       Given 利用者のリポに、GitHub の操作のワークフローがある
       And GitHub App の設定が登録されている

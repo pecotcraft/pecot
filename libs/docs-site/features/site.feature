@@ -3,7 +3,7 @@ Feature: ドキュメントサイト
   @req-site-001
   Rule: 利用者は、ドキュメントサイトで、MCP のツール・action・pecot-actions のワークフローの使い方を、それぞれのページで確認できる
 
-    @component-integration
+    @component-integration @scenario-site-001
     Scenario: pecot-actions に 4 つのワークフローがあると、ワークフローごとのページを作成する
       Given pecot-actions に、ワークフロー `pecot-board-sync`・`pecot-github-ops`・`pecot-handoff`・`pecot-review` がある
       When 開発者が、ドキュメントサイトを作成する
@@ -11,7 +11,7 @@ Feature: ドキュメントサイト
       And どのワークフローのページにも、`pecot-review.yml` のような、そのワークフローのファイル名が表示される
       And pecot-actions の「ワークフロー」のページに、4 つのページへのリンクが表示される
 
-    @system-integration
+    @system-integration @scenario-site-002
     Scenario: MCP のツール `issue_check` のページを開くと、使用例・引数・出力・エラーを、この順に表示する
       Given 開発版のドキュメントサイトがある
       And インタフェース定義書の `issue_check` の項目に、使用例・引数・出力・エラーがある
@@ -19,14 +19,14 @@ Feature: ドキュメントサイト
       Then 「使用例」「引数」「出力」「エラー」の見出しが、この順に表示される
       And 「引数」の見出しの下に、`issue_check` のすべての引数の名前が表示される
 
-    @system-integration
+    @system-integration @scenario-site-003
     Scenario: action `board sync` のページを開くと、使用例・入力・出力・エラーを、この順に表示する
       Given 開発版のドキュメントサイトがある
       And インタフェース定義書の `board sync` の項目に、使用例・入力・出力・エラーがある
       When 利用者が、action `board sync` のページを開く
       Then 「使用例」「入力」「出力」「エラー」の見出しが、この順に表示される
 
-    @system-integration
+    @system-integration @scenario-site-004
     Scenario: MCP のツール `issue_check` のページを開くと、右側に、ツールの ID・製品の名前・インタフェースの種類を表示する
       Given 開発版のドキュメントサイトがある
       When 利用者が、パソコンの幅の画面で、MCP のツール `issue_check` のページを開く
@@ -35,7 +35,7 @@ Feature: ドキュメントサイト
       And ページの右側の「Group」に、`pecot-workflow` が表示される
       And ページの右側の「Interface」に、`MCP` が表示される
 
-    @system-integration
+    @system-integration @scenario-site-005
     Scenario: 製品ごとのツールの一覧のページを開くと、定義書にあるすべてのツールと action のページへのリンクを表示する
       Given 開発版のドキュメントサイトがある
       When 利用者が、製品ごとのツールの一覧のページを開く
@@ -49,7 +49,7 @@ Feature: ドキュメントサイト
     スキルの名前は、`plugins/*/skills/<名前>/SKILL.md` のディレクトリの名前にする。
     ワークフローの名前は、`actions/workflows/<名前>.yml` のファイル名から `.yml` を除いた名前にする。
 
-    @component-integration
+    @component-integration @scenario-site-006
     Scenario: 名前が `aws_s3_ls` の Feature に要件 `REQ-001` があると、MCP のツール `aws_s3_ls` のページの「機能要件」に `REQ-001` を表示する
       Given 名前が `aws_s3_ls` の Feature に、要件 `REQ-001` がある
       And インタフェース定義書に、`aws_s3_ls` の振る舞いの項目がある
@@ -61,7 +61,7 @@ Feature: ドキュメントサイト
       And 「機能要件」の表の前に、「ID のリンクから、テストの結果を確認できます。」が表示される
       And 「機能要件」の表に、定義書の振る舞いの項目が表示されない
 
-    @component-integration
+    @component-integration @scenario-site-007
     Scenario: 名前が `github ops` の Feature に要件 `REQ-001` があると、action `github ops` のページの「機能要件」に `REQ-001` を表示する
       Given 名前が `github ops` の Feature に、要件 `REQ-001` がある
       And インタフェース定義書に、`github ops` の振る舞いの項目がある
@@ -71,7 +71,7 @@ Feature: ドキュメントサイト
       And `REQ-001` が、その要件のテストの結果へのリンクになっている
       And 「機能要件」の表に、定義書の振る舞いの項目が表示されない
 
-    @component-integration
+    @component-integration @scenario-site-008
     Scenario: 名前が `pecot-tools` の Feature と `pecot-actions` の Feature に要件があると、それぞれの製品の共通仕様のページに要件を表示する
       Given 名前が `pecot-tools` の Feature に、要件 `REQ-001` がある
       And 名前が `pecot-actions` の Feature に、要件 `REQ-002` がある
@@ -81,7 +81,7 @@ Feature: ドキュメントサイト
       And pecot-actions の共通仕様のページの「機能要件」の表に、`REQ-002` と Rule の文が表示される
       And pecot-tools の共通仕様のページの「機能要件」の表に、定義書の振る舞いの項目が表示されない
 
-    @component-integration
+    @component-integration @scenario-site-009
     Scenario: `aws_s3_ls` と pecot-tools に要件が無いと、どちらのページにも「機能要件」を表示しない
       Given インタフェース定義書に、`aws_s3_ls` の振る舞いの項目がある
       And インタフェース定義書に、pecot-tools の共通の振る舞いの項目がある
@@ -92,7 +92,7 @@ Feature: ドキュメントサイト
       And MCP のツール `aws_s3_ls` のページに、「機能要件」が表示されない
       And pecot-tools の共通仕様のページに、「機能要件」が表示されない
 
-    @component-integration
+    @component-integration @scenario-site-010
     Scenario: 名前が `w-active` の Feature に要件 `REQ-001` と `REQ-002` があると、スキル `w-active` のページの「機能要件」に 2 件を表示する
       Given 名前が `w-active` の Feature に、要件 `REQ-001` がある
       And 名前が `w-active` の Feature に、要件 `REQ-002` がある
@@ -100,7 +100,7 @@ Feature: ドキュメントサイト
       When 利用者が、スキル `w-active` のページを開く
       Then 「機能要件」の表に、`REQ-001` と `REQ-002` が表示される
 
-    @component-integration
+    @component-integration @scenario-site-011
     Scenario: 名前が `pecot-review` の Feature に要件 `REQ-001` があると、ワークフロー `pecot-review` のページの「機能要件」に `REQ-001` を表示する
       Given pecot-actions に、ワークフロー `pecot-review` がある
       And 名前が `pecot-review` の Feature に、要件 `REQ-001` がある
@@ -109,7 +109,7 @@ Feature: ドキュメントサイト
       And pecot-actions の共通仕様のページに、`pecot-review` の見出しが表示されない
       And pecot-actions の共通仕様のページに、`pecot-review` の要件が表示されない
 
-    @component-integration
+    @component-integration @scenario-site-012
     Scenario: プルリクエストのプレビューで MCP のツール `aws_s3_ls` のページを開くと、`REQ-001` をリンクの無い文字で表示する
       Given 名前が `aws_s3_ls` の Feature に、要件 `REQ-001` がある
       And その要件を掲載した、プルリクエストのプレビューのドキュメントサイトがある
@@ -119,7 +119,7 @@ Feature: ドキュメントサイト
       And 「テストの結果がありません」が表示されない
       And 「ID のリンクから、テストの結果を確認できます。」が表示されない
 
-    @component
+    @component @scenario-site-013
     Scenario: テストレポートに `REQ-001` の結果だけがあると、`REQ-002` に「テストの結果がありません」を表示する
       Given ページの「機能要件」の表に、`REQ-001` と `REQ-002` がある
       And テストレポートに、`REQ-001` の結果だけがある
@@ -127,7 +127,7 @@ Feature: ドキュメントサイト
       Then `REQ-002` に、「テストの結果がありません」が表示される
       And `REQ-001` に、「テストの結果がありません」が表示されない
 
-    @component
+    @component @scenario-site-014
     Scenario: テストの結果の有無を取得できないと、どの要件にもリンクだけを表示する
       Given ページの「機能要件」の表に、`REQ-001` と `REQ-002` がある
       And テストレポートから、テストの結果の有無を取得できない
@@ -140,7 +140,7 @@ Feature: ドキュメントサイト
     `.feature` を配置した project は、`.feature` のパスに最も近い `project.json` で決める。
     project のページは、製品では共通仕様のページ、製品でない project では「開発者向け」にある project ごとのページにする。
 
-    @component-integration
+    @component-integration @scenario-site-015
     Scenario: pecot-tools に名前が `例外処理` の Feature があると、pecot-tools の共通仕様のページに、`例外処理` の見出しと要件を表示する
       Given pecot-tools に、名前が `例外処理` の Feature がある
       And 名前が `例外処理` の Feature に、要件 `REQ-001` がある
@@ -149,7 +149,7 @@ Feature: ドキュメントサイト
       And pecot-tools の共通仕様のページの「機能要件」に、`例外処理` の見出しだけが表示される
       And pecot-tools の共通仕様のページの `例外処理` の見出しの下の表に、`REQ-001` と Rule の文が表示される
 
-    @component-integration
+    @component-integration @scenario-site-016
     Scenario: pecot-tools に名前が `例外処理` と `接続方式` の Feature があると、Feature ごとに見出しと表を表示する
       Given pecot-tools に、名前が `例外処理` の Feature がある
       And pecot-tools に、名前が `接続方式` の Feature がある
@@ -159,14 +159,14 @@ Feature: ドキュメントサイト
       Then pecot-tools の共通仕様のページの「機能要件」に、`例外処理` と `接続方式` の見出しだけが表示される
       And どちらの見出しの下の表にも、その Feature の要件だけが表示される
 
-    @component-integration
+    @component-integration @scenario-site-017
     Scenario: pecot-coordinator に名前が `機能` の Feature があると、pecot-coordinator の共通仕様のページに要件を表示する
       Given pecot-coordinator に、名前が `機能` の Feature がある
       And 名前が `機能` の Feature に、要件 `REQ-001` がある
       When 開発者が、ドキュメントサイトを作成する
       Then pecot-coordinator の共通仕様のページの `機能` の見出しの下の表に、`REQ-001` と Rule の文が表示される
 
-    @component-integration
+    @component-integration @scenario-site-018
     Scenario: text-rules に要件 `REQ-001` があると、「開発者向け」にある text-rules のページに `REQ-001` を表示する
       Given text-rules に、名前が `.feature の文の規則` の Feature がある
       And 名前が `.feature の文の規則` の Feature に、要件 `REQ-001` がある
@@ -179,7 +179,7 @@ Feature: ドキュメントサイト
       And 「開発者向け」にある text-rules のページの `.feature の文の規則` の見出しの下の表に、`REQ-001` と Rule の文が表示される
       And 「開発者向け」にある text-rules のページの `REQ-001` が、その要件のテストの結果へのリンクになっている
 
-    @component-integration
+    @component-integration @scenario-site-019
     Scenario: text-rules に要件があるサイトでリファレンスのページを開くと、text-rules のページへのリンクを表示しない
       Given text-rules に、名前が `.feature の文の規則` の Feature がある
       And 名前が `.feature の文の規則` の Feature に、要件 `REQ-001` がある
@@ -188,7 +188,7 @@ Feature: ドキュメントサイト
       Then 本文の一覧に、pecot-tools のページへのリンクが表示される
       And 本文の一覧に、text-rules のページへのリンクが表示されない
 
-    @component-integration
+    @component-integration @scenario-site-020
     Scenario: githooks に要件 `REQ-001` があると、「開発者向け」にある githooks のページに `REQ-001` を表示する
       Given githooks に、名前が `hook の規則` の Feature がある
       And 名前が `hook の規則` の Feature に、要件 `REQ-001` がある
@@ -197,7 +197,7 @@ Feature: ドキュメントサイト
       Then 本文の一覧に、githooks のページへのリンクだけが表示される
       And 「開発者向け」にある githooks のページの「機能要件」の表に、`REQ-001` と Rule の文が表示される
 
-    @system-integration
+    @system-integration @scenario-site-021
     Scenario: 開発版のドキュメントサイトで「開発者向け」のページを開くと、docs-site と living-docs のページへのリンクを表示する
       Given 開発版のドキュメントサイトがある
       When 利用者が、「開発者向け」のページを開く
@@ -208,7 +208,7 @@ Feature: ドキュメントサイト
   @req-site-015
   Rule: ドキュメントサイトは、スキルのページで、eval のある要件の ID だけに、テストレポートへのリンクを付ける
 
-    @component-integration
+    @component-integration @scenario-site-022
     Scenario: `REQ-001` だけに eval があると、`REQ-001` だけをテストの結果へのリンクにする
       Given 名前が `w-active` の Feature に、eval のある要件 `REQ-001` がある
       And 名前が `w-active` の Feature に、eval の無い要件 `REQ-002` がある
@@ -218,7 +218,7 @@ Feature: ドキュメントサイト
       And `REQ-002` が、リンクの無い文字で表示される
       And 「機能要件」の表の前に、「ID のリンクから、eval の結果を確認できます。リンクの無い要件に、eval はありません。」が表示される
 
-    @component-integration
+    @component-integration @scenario-site-023
     Scenario: プルリクエストのプレビューでスキル `w-active` のページを開くと、eval のある `REQ-001` をリンクの無い文字で表示する
       Given 名前が `w-active` の Feature に、eval のある要件 `REQ-001` がある
       And その要件を掲載した、プルリクエストのプレビューのドキュメントサイトがある
@@ -230,7 +230,7 @@ Feature: ドキュメントサイト
   @req-site-016
   Rule: ドキュメントサイトは、もしスキルのすべての要件に eval が無いなら、そのスキルのページに、eval が存在しないことを表示する
 
-    @component-integration
+    @component-integration @scenario-site-024
     Scenario: `w-breakdown` のすべての要件に eval が無いと、スキル `w-breakdown` のページに「このスキルに eval はありません。」を表示する
       Given 名前が `w-breakdown` の Feature に、eval の無い要件 `REQ-001` がある
       And 名前が `w-breakdown` の Feature に、eval の無い要件 `REQ-002` がある
@@ -241,7 +241,7 @@ Feature: ドキュメントサイト
   @req-site-003
   Rule: ドキュメントサイトは、非機能要件を、「機能要件」とは別の「非機能要件」の見出しの下に表示する
 
-    @component-integration
+    @component-integration @scenario-site-025
     Scenario: pecot-tools に名前が `外部インタフェース` と `信頼性` の Feature があると、`信頼性` の要件だけを「非機能要件」の下に表示する
       Given pecot-tools に、名前が `外部インタフェース` の Feature がある
       And pecot-tools に、名前が `信頼性` の Feature がある
@@ -253,7 +253,7 @@ Feature: ドキュメントサイト
       And 「非機能要件」の見出しの下に、`信頼性` の要件の表だけが表示される
       And 「機能要件」の見出しの下に、`信頼性` の見出しが表示されない
 
-    @component-integration
+    @component-integration @scenario-site-026
     Scenario: text-rules に名前が `性能` の Feature があると、「開発者向け」にある text-rules のページの「非機能要件」に `性能` の要件を表示する
       Given text-rules に、名前が `.feature の文の規則` の Feature がある
       And text-rules に、名前が `性能` の Feature がある
@@ -264,7 +264,7 @@ Feature: ドキュメントサイト
       Then 「機能要件」の見出しの下に、`.feature の文の規則` の要件の表が表示される
       And 「非機能要件」の見出しの下に、`性能` の要件の表だけが表示される
 
-    @component-integration
+    @component-integration @scenario-site-027
     Scenario: pecot-visual に名前が `性能` の Feature だけがあると、pecot-visual の共通仕様のページに「機能要件」の見出しを表示しない
       Given pecot-visual に、名前が `性能` の Feature だけがある
       And 名前が `性能` の Feature に、要件 `REQ-001` がある
@@ -276,13 +276,13 @@ Feature: ドキュメントサイト
   @req-site-004
   Rule: 利用者は、ドキュメントサイトから、要件ごとのテストの結果をテストレポートで確認できる
 
-    @system-integration
+    @system-integration @scenario-site-028
     Scenario: 開発版のドキュメントサイトで pecot-tools の共通仕様のページを開くと、フッターにテストレポートへのリンクを表示する
       Given 開発版のドキュメントサイトがある
       When 利用者が、pecot-tools の共通仕様のページを開く
       Then フッターに、テストレポートへのリンクが表示される
 
-    @system-integration
+    @system-integration @scenario-site-029
     Scenario: 要件 `REQ-100` のテストの結果を開くと、`REQ-100` のテストだけを表示する
       Given テストレポートに、要件 `REQ-100` のテストがある
       And テストレポートに、要件 `REQ-1000` のテストがある
@@ -290,7 +290,7 @@ Feature: ドキュメントサイト
       When 利用者が、要件 `REQ-100` のテストの結果を開く
       Then テストの一覧に、要件 `REQ-100` のテストだけが表示される
 
-    @system-integration
+    @system-integration @scenario-site-030
     Scenario: 番号が `REQ-100` で始まる要件 `REQ-1000` のテストの結果を開くと、`REQ-1000` のテストだけを表示する
       Given テストレポートに、要件 `REQ-100` のテストがある
       And テストレポートに、要件 `REQ-1000` のテストがある
@@ -298,7 +298,7 @@ Feature: ドキュメントサイト
       When 利用者が、要件 `REQ-1000` のテストの結果を開く
       Then テストの一覧に、要件 `REQ-1000` のテストだけが表示される
 
-    @system-integration
+    @system-integration @scenario-site-031
     Scenario: テストレポートに pecot-tools の結果が無いリリース版のトップページを開くと、フッターに「pecot-tools は含みません」を表示する
       Given リリース版のテストレポートに、pecot-tools の結果が無い
       And リリース版のドキュメントサイトがある
@@ -308,19 +308,19 @@ Feature: ドキュメントサイト
   @req-site-005
   Rule: 利用者は、ドキュメントサイトのどのページからも、ほかのページへ移動できる
 
-    @system-integration
+    @system-integration @scenario-site-032
     Scenario: パソコンの幅の画面ですべてのページを開くと、どのページのヘッダーにも、「はじめに」「インストール」「ガイド」「リファレンス」へのリンクを表示する
       Given 開発版のドキュメントサイトがある
       When 利用者が、パソコンの幅の画面で、ドキュメントサイトのすべてのページを開く
       Then どのページのヘッダーにも、「はじめに」「インストール」「ガイド」「リファレンス」へのリンクだけが、この順に表示される
 
-    @system-integration
+    @system-integration @scenario-site-033
     Scenario: パソコンの幅の画面ですべてのページを開くと、どのページの左側のメニューにも、すべてのページへのリンクを表示する
       Given 開発版のドキュメントサイトがある
       When 利用者が、パソコンの幅の画面で、ドキュメントサイトのすべてのページを開く
       Then どのページの左側のメニューにも、検索と索引のページを除く、すべてのページへのリンクが表示される
 
-    @system-integration
+    @system-integration @scenario-site-034
     Scenario: スマートフォンの幅の画面でヘッダーのメニューのボタンを押すと、すべてのページへのリンクがあるメニューを表示する
       Given 開発版のドキュメントサイトがある
       And 利用者が、スマートフォンの幅の画面で、MCP のツール `issue_check` のページを開いた
@@ -331,7 +331,7 @@ Feature: ドキュメントサイト
   @req-site-006
   Rule: 利用者は、ドキュメントサイトの検索で、ツールの名前からそのツールのページを見つけられる
 
-    @system-integration
+    @system-integration @scenario-site-035
     Scenario: `issue_check` を検索すると、検索の結果に MCP のツール `issue_check` のページを表示する
       Given 開発版のドキュメントサイトがある
       When 利用者が、ドキュメントサイトで `issue_check` を検索する
@@ -340,14 +340,14 @@ Feature: ドキュメントサイト
   @req-site-007
   Rule: ドキュメントサイトは、開発版とプルリクエストのプレビューのページに、リリース版でないことと、リリース版へのリンクを表示する
 
-    @system-integration
+    @system-integration @scenario-site-036
     Scenario: 開発版のすべてのページを開くと、どのページの先頭にも、「開発バージョンのドキュメントです」とリリース版へのリンクを表示する
       Given 開発版のドキュメントサイトがある
       When 利用者が、ドキュメントサイトのすべてのページを開く
       Then どのページの先頭にも、「開発バージョンのドキュメントです」が表示される
       And どのページの先頭にも、リリース版へのリンクが表示される
 
-    @system-integration
+    @system-integration @scenario-site-037
     Scenario: プルリクエスト #123 のプレビューのトップページを開くと、「プルリクエスト #123 のプレビューです」と、プルリクエストとリリース版へのリンクを表示する
       Given プルリクエスト #123 のプレビューのドキュメントサイトがある
       When 利用者が、トップページを開く
@@ -355,7 +355,7 @@ Feature: ドキュメントサイト
       And ページの先頭に、プルリクエスト #123 へのリンクが表示される
       And ページの先頭に、リリース版へのリンクが表示される
 
-    @system-integration
+    @system-integration @scenario-site-038
     Scenario: リリース版のトップページを開くと、リリース版でないことの注意書きを表示しない
       Given リリース版のドキュメントサイトがある
       When 利用者が、トップページを開く
@@ -365,32 +365,32 @@ Feature: ドキュメントサイト
   @req-site-008
   Rule: ドキュメントサイトは、本文を読みやすいように、ページを画面の幅に合わせて配置する
 
-    @system-integration
+    @system-integration @scenario-site-039
     Scenario: スマートフォンの幅の画面ですべてのページを開くと、どのページにも水平スクロールが発生しない
       Given 開発版のドキュメントサイトがある
       When 利用者が、スマートフォンの幅の画面で、ドキュメントサイトのすべてのページを開く
       Then どのページでも、ページ全体の水平スクロールが発生しない
 
-    @system-integration
+    @system-integration @scenario-site-040
     Scenario: 複数のレベルの見出しがあるページを開くと、右側に目次を表示する
       Given 開発版のドキュメントサイトがある
       When 利用者が、パソコンの幅の画面と、さらに広い画面で、MCP のツール `issue_check` のページと索引のページを開く
       Then どちらの画面でも、どちらのページの右側にも、目次が表示される
 
-    @system-integration
+    @system-integration @scenario-site-041
     Scenario: 目次を表示しないページを開くと、本文の右側に余分な空白を表示しない
       Given 開発版のドキュメントサイトがある
       When 利用者が、パソコンの幅の画面と、さらに広い画面で、検索のページを除くすべてのページを開く
       Then どちらの画面でも、目次を表示しないページの本文の右側に、余分な空白が表示されない
 
-    @system-integration
+    @system-integration @scenario-site-042
     Scenario: トップページを開くと、ヘッダーの内容を画面の左端から右端まで配置し、フッターの内容を画面の中央に配置する
       Given 開発版のドキュメントサイトがある
       When 利用者が、パソコンの幅の画面と、さらに広い画面で、トップページを開く
       Then ヘッダーの内容が、画面の左端から右端まで配置される
       And フッターの内容が、画面の中央に配置される
 
-    @system-integration
+    @system-integration @scenario-site-043
     Scenario: パソコンの幅の画面と、さらに広い画面ですべてのページを開くと、段落とリストの幅が、本文の幅の上限を超えない
       Given 開発版のドキュメントサイトがある
       When 利用者が、パソコンの幅の画面と、さらに広い画面で、ドキュメントサイトのすべてのページを開く
@@ -399,20 +399,20 @@ Feature: ドキュメントサイト
   @req-site-009
   Rule: ドキュメントサイトの見出しのリンクは、読者が使用できるように、どの見出しでもアイコンで表示する
 
-    @system-integration
+    @system-integration @scenario-site-044
     Scenario: すべてのページを開くと、どのページの見出しのリンクも、アイコンで表示する
       Given 開発版のドキュメントサイトがある
       When 利用者が、ドキュメントサイトのすべてのページを開く
       Then どのページの見出しのリンクにも、アイコンが表示される
       And どのページの見出しのリンクにも、記号の文字が表示されない
 
-    @system-integration
+    @system-integration @scenario-site-045
     Scenario: ページのタイトルにカーソルを合わせていないと、タイトルのリンクのアイコンを表示しない
       Given 開発版のドキュメントサイトがある
       When 利用者が、pecot-workflow の「ツール」のページと MCP のツール `issue_check` のページを開く
       Then どちらのページにも、タイトルのリンクのアイコンが表示されない
 
-    @system-integration
+    @system-integration @scenario-site-046
     Scenario: ページのタイトルにカーソルを合わせると、タイトルのリンクのアイコンを表示する
       Given 開発版のドキュメントサイトがある
       And 利用者が、pecot-workflow の「ツール」のページと MCP のツール `issue_check` のページを開いた
@@ -422,7 +422,7 @@ Feature: ドキュメントサイト
   @req-site-010
   Rule: ドキュメントサイトは、リファレンスのページに、プラグインと pecot-actions のページへのリンクを表示する
 
-    @system-integration
+    @system-integration @scenario-site-047
     Scenario: リファレンスのページを開くと、3 つのプラグインと pecot-actions のページへのリンクを表示する
       Given 開発版のドキュメントサイトがある
       When 利用者が、リファレンスのページを開く
@@ -432,7 +432,7 @@ Feature: ドキュメントサイト
       And 本文の一覧に、pecot-actions のページへのリンクが表示される
       And 本文に、「インタフェース定義」「ファイル形式」「開発ツール」へのリンクが表示されない
 
-    @system-integration
+    @system-integration @scenario-site-048
     Scenario: スキルのあるプラグイン pecot-coordinator があると、リファレンスのページに、pecot-coordinator のページへのリンクを表示する
       Given 開発版のドキュメントサイトがある
       And pecot-coordinator に、スキルがある
@@ -442,39 +442,39 @@ Feature: ドキュメントサイト
   @req-site-011
   Rule: ドキュメントサイトは、プラグインが提供するものを、種類ごとのページに表示する
 
-    @system-integration
+    @system-integration @scenario-site-049
     Scenario: pecot-tools のページを開くと、「共通仕様」「コネクタ」へのリンクを表示する
       Given 開発版のドキュメントサイトがある
       When 利用者が、pecot-tools のページを開く
       Then 本文に、「共通仕様」「コネクタ」へのリンクが表示される
       And 本文に、「ツール一覧」へのリンクが表示されない
 
-    @system-integration
+    @system-integration @scenario-site-050
     Scenario: pecot-workflow の「コネクタ」のページを開くと、「ツール」「リソース」へのリンクを表示する
       Given 開発版のドキュメントサイトがある
       When 利用者が、pecot-workflow の「コネクタ」のページを開く
       Then 本文に、「ツール」「リソース」へのリンクが表示される
 
-    @system-integration
+    @system-integration @scenario-site-051
     Scenario: pecot-tools の「コネクタ」のページを開くと、「リソース」へのリンクを表示しない
       Given 開発版のドキュメントサイトがある
       When 利用者が、pecot-tools の「コネクタ」のページを開く
       Then 本文に、「ツール」へのリンクが表示される
       And 本文に、「リソース」へのリンクが表示されない
 
-    @system-integration
+    @system-integration @scenario-site-052
     Scenario: pecot-visual のページを開くと、「共通仕様」「コネクタ」「ファイル形式」へのリンクを表示する
       Given 開発版のドキュメントサイトがある
       When 利用者が、pecot-visual のページを開く
       Then 本文に、「共通仕様」「コネクタ」「ファイル形式」へのリンクが表示される
 
-    @system-integration
+    @system-integration @scenario-site-053
     Scenario: pecot-visual の「ファイル形式」のページを開くと、EvidenceSpec のページへのリンクを表示する
       Given 開発版のドキュメントサイトがある
       When 利用者が、pecot-visual の「ファイル形式」のページを開く
       Then 本文に、EvidenceSpec のページへのリンクが表示される
 
-    @system-integration
+    @system-integration @scenario-site-054
     Scenario: pecot-workflow のページを開くと、「共通仕様」「スキル」「コネクタ」へのリンクを表示する
       Given 開発版のドキュメントサイトがある
       And pecot-workflow に、スキルがある
@@ -482,7 +482,7 @@ Feature: ドキュメントサイト
       When 利用者が、pecot-workflow のページを開く
       Then 本文に、「共通仕様」「スキル」「コネクタ」へのリンクだけが、この順に表示される
 
-    @system-integration
+    @system-integration @scenario-site-055
     Scenario: pecot-coordinator のページを開くと、「共通仕様」「スキル」へのリンクだけを表示する
       Given 開発版のドキュメントサイトがある
       And pecot-coordinator に、スキルがある
@@ -490,7 +490,7 @@ Feature: ドキュメントサイト
       When 利用者が、pecot-coordinator のページを開く
       Then 本文に、「共通仕様」「スキル」へのリンクだけが表示される
 
-    @system-integration
+    @system-integration @scenario-site-056
     Scenario: pecot-visual の「スキル」のページを開くと、`v-drawio`・`v-evidence`・`v-slidev` のページへのリンクを表示する
       Given 開発版のドキュメントサイトがある
       And pecot-visual に、スキル `v-drawio`・`v-evidence`・`v-slidev` がある
@@ -500,7 +500,7 @@ Feature: ドキュメントサイト
   @req-site-012
   Rule: ドキュメントサイトは、ツール・スキル・action・ワークフローのページの冒頭に、`.feature` の `Feature:` の下にある説明文を表示する
 
-    @system-integration
+    @system-integration @scenario-site-057
     Scenario: MCP のツール `issue_check` のページを開くと、題の直後に、`issue_check` の説明文を表示する
       Given 開発版のドキュメントサイトがある
       And `issue_check` の説明文の最初に、「Issue を作成する前に、内容の誤りを確認するツールです。」の文がある
@@ -508,7 +508,7 @@ Feature: ドキュメントサイト
       When 利用者が、MCP のツール `issue_check` のページを開く
       Then 題の直後に、説明文の 2 つの文が表示される
 
-    @system-integration
+    @system-integration @scenario-site-058
     Scenario: action `board sync` のページを開くと、題の直後に、`board sync` の説明文を表示する
       Given 開発版のドキュメントサイトがある
       And `board sync` の説明文の最初に、「Issue と PR の状態を、ボードに反映する action です。」の文がある
@@ -516,7 +516,7 @@ Feature: ドキュメントサイト
       When 利用者が、action `board sync` のページを開く
       Then 題の直後に、説明文の 2 つの文が表示される
 
-    @system-integration
+    @system-integration @scenario-site-059
     Scenario: ワークフロー `pecot-review` のページを開くと、題の直後に、`pecot-review` の説明文を表示する
       Given 開発版のドキュメントサイトがある
       And `pecot-review` の説明文の最初に、「PR をレビューし、指摘を PR に投稿するワークフローです。」の文がある
@@ -524,7 +524,7 @@ Feature: ドキュメントサイト
       When 利用者が、ワークフロー `pecot-review` のページを開く
       Then 題の直後に、説明文の 2 つの文が表示される
 
-    @system-integration
+    @system-integration @scenario-site-060
     Scenario: スキル `w-active` のページを開くと、題の直後に、`w-active` の説明文を表示する
       Given 開発版のドキュメントサイトがある
       And `w-active` の説明文の最初に、「Issue の計画を作成し、承認された計画を実装するスキルです。」の文がある
@@ -535,7 +535,7 @@ Feature: ドキュメントサイト
   @req-site-013
   Rule: ドキュメントサイトは、ツール・スキル・action・ワークフローの一覧に、それぞれの説明文の最初の文を表示する
 
-    @system-integration
+    @system-integration @scenario-site-061
     Scenario: pecot-workflow のツールの一覧を開くと、`issue_check` の行に「Issue を作成する前に、内容の誤りを確認するツールです。」だけを表示する
       Given 開発版のドキュメントサイトがある
       And `issue_check` の説明文の最初に、「Issue を作成する前に、内容の誤りを確認するツールです。」の文がある
@@ -543,7 +543,7 @@ Feature: ドキュメントサイト
       When 利用者が、pecot-workflow の「ツール」のページを開く
       Then `issue_check` の行の「説明」に、「Issue を作成する前に、内容の誤りを確認するツールです。」だけが表示される
 
-    @system-integration
+    @system-integration @scenario-site-062
     Scenario: ワークフローの一覧を開くと、`pecot-review` の行に「PR をレビューし、指摘を PR に投稿するワークフローです。」だけを表示する
       Given 開発版のドキュメントサイトがある
       And `pecot-review` の説明文の最初に、「PR をレビューし、指摘を PR に投稿するワークフローです。」の文がある
@@ -551,7 +551,7 @@ Feature: ドキュメントサイト
       When 利用者が、pecot-actions の「ワークフロー」のページを開く
       Then `pecot-review` の行の「説明」に、「PR をレビューし、指摘を PR に投稿するワークフローです。」だけが表示される
 
-    @system-integration
+    @system-integration @scenario-site-063
     Scenario: pecot-workflow のスキルの一覧を開くと、`w-active` の行に「Issue の計画を作成し、承認された計画を実装するスキルです。」だけを表示する
       Given 開発版のドキュメントサイトがある
       And `w-active` の説明文の最初に、「Issue の計画を作成し、承認された計画を実装するスキルです。」の文がある

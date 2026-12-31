@@ -5,7 +5,7 @@ Feature: aws_scheduler_get_schedule
   @req-aws_scheduler_get_schedule-001
   Rule: aws_scheduler_get_schedule は、指定した名前のスケジュールの定義を返す
 
-    @component-integration
+    @component-integration @scenario-aws_scheduler_get_schedule-001
     Scenario: グループ batch のスケジュール order-digest の定義を取得すると、毎日 9 時の実行と対象の関数を返す
       Given EventBridge Scheduler のグループ batch に、毎日 9 時に実行するスケジュール order-digest がある
       Given スケジュール order-digest のタイムゾーンが Asia/Tokyo で、実行の対象が Lambda の関数 order-notifier になっている

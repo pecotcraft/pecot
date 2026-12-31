@@ -6,6 +6,7 @@ Feature: w-pr-review
   @req-w-pr-review-001
   Rule: w-pr-review は、自動レビューのワークフローから PR の番号を指定されると、PR の diff をレビューして指摘を PR に投稿する
 
+    @scenario-w-pr-review-001
     Scenario: 計画の「1 ページ 50 件」と異なる 5 件の一覧がある PR #14 を指定されると、件数の違いの指摘を投稿する
       Given 利用者がクラウドのスレッドで pecot-workflow を読み込んでいる
       And 作業ディレクトリに、リポジトリの clone がある

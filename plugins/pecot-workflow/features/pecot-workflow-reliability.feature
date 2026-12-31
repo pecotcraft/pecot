@@ -3,7 +3,7 @@ Feature: 信頼性
   @req-pecot-workflow-reliability-001
   Rule: サーバは、ツールが git のコマンドの終了を待つ間も、同じ接続の、ツールの呼び出し以外の要求に応答する
 
-    @system-integration
+    @system-integration @scenario-pecot-workflow-reliability-001
     Scenario Outline: <処理>が `<git のコマンド>` の終了を待つ間も、ping に応答する
       Given ping に対応する MCP のクライアントが、サーバに接続している
       And git の remote が、接続に応答しない
@@ -17,7 +17,7 @@ Feature: 信頼性
         | PR を作成する前の確認      | git ls-remote  |
         | マージの後の片付け         | git pull       |
 
-    @system-integration
+    @system-integration @scenario-pecot-workflow-reliability-002
     Scenario: スタックしたブランチの更新が `git fetch` の終了を待つ間も、ツールの一覧の要求に応答する
       Given MCP のクライアントが、サーバに接続している
       And git の remote が、接続に応答しない
@@ -28,7 +28,7 @@ Feature: 信頼性
   @req-pecot-workflow-reliability-002
   Rule: ツールは、呼び出しがキャンセルされると、実行中の git のプロセスを終了させ、変更を開始する前であればブランチと pecot の状態のファイルを変更しない
 
-    @system-integration
+    @system-integration @scenario-pecot-workflow-reliability-003
     Scenario Outline: <処理>が git のコマンドの終了を待つ間に呼び出しをキャンセルすると、git のプロセスを終了し、その後の呼び出しに応答する
       Given ping に対応する MCP のクライアントが、サーバに接続している
       And git の remote が、接続に応答しない
@@ -48,7 +48,7 @@ Feature: 信頼性
   @req-pecot-workflow-reliability-003
   Rule: サーバは、ホストが接続を閉じると、実行中の git のプロセスを終了させてから終了する
 
-    @system-integration
+    @system-integration @scenario-pecot-workflow-reliability-004
     Scenario: `git fetch` の終了を待つ間に Claude Code が接続を閉じると、git のプロセスを終了し、サーバも終了する
       Given MCP のクライアントが、サーバに接続している
       And git の remote が、接続に応答しない
