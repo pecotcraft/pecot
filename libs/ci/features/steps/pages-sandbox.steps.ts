@@ -78,11 +78,11 @@ Given(literal('GitHub に、`pages / preview` の無い、開いている PR が
   assert.deepEqual({ state: pull['state'], statuses: previewStatuses(this) }, { state: 'open', statuses: [] })
 })
 
-Given('GitHub のリポジトリに、保管用のブランチ `pages-store` が存在しない', function () {
+Given('GitHub に、ドキュメントサイトの保管用のブランチが無い', function () {
   assert.equal(branchHead(STORE), undefined)
 })
 
-Given('main の `pages-build.yml` の実行が、開発版の内容を artifact として保存している', TIMEOUT, async function (this: CiWorld) {
+Given('main の実行が、開発版のドキュメントサイトを作成している', TIMEOUT, async function (this: CiWorld) {
   requireTemporaryRepository()
   const commit = addFile('main', BUILD, buildWorkflow())
   this.values.set('HEAD', commit)
@@ -93,24 +93,28 @@ Given('main の `pages-build.yml` の実行が、開発版の内容を artifact 
   deleteBranchLater(this, STORE)
 })
 
-When(literal('`pages-publish.yml` が、その PR のプレビューを公開する'), TIMEOUT, async function (this: CiWorld, input: string) {
-  const { previews } = record(JSON.parse(this.fill(input)))
+When('GitHub が、その PR のプレビューの公開を開始する', TIMEOUT, async function (this: CiWorld) {
+  const previews = { [this.value('PR')]: this.value('HEAD') }
   const branch = sandboxBranch('publish')
   createBranch(this, branch)
   addFile(branch, PREVIEWS, readFileSync(path.join(REPOSITORY, PREVIEWS), 'utf8'))
   await waitForPushRun(addFile(branch, PUBLISH, publishWorkflow(branch, previews)), PUBLISH)
 })
 
-Then(literal('公開したプレビューのコミットに、成功の `pages / preview` が表示される'), function (this: CiWorld) {
+Then(literal('その PR に、成功の `pages / preview` が表示される'), function (this: CiWorld) {
   assert.deepEqual(previewStatuses(this).map(status => status['state']), ['success'])
 })
 
-Then(literal('`pages / preview` のリンク先が、その PR のプレビューの URL になる'), function (this: CiWorld) {
+Then(literal('`pages / preview` のリンク先が、その PR のプレビューになる'), function (this: CiWorld) {
   assert.deepEqual(previewStatuses(this).map(status => status['target_url']), [`https://pecotcraft.github.io/pecot/pr/${this.value('PR')}/`])
 })
 
-Then('`pages-store` が作成され、開発版の内容が保管される', function (this: CiWorld) {
+Then('GitHub に、保管用のブランチが作成される', function (this: CiWorld) {
   assert.equal(this.last.status, 0, this.last.stdout + this.last.stderr)
+  assert.notEqual(branchHead(STORE), undefined)
+})
+
+Then('GitHub の保管用のブランチの開発版が、main の実行で作成された開発版と一致する', function (this: CiWorld) {
   const stored = text(fileContent(STORE, '.pecot-store.json'))
   const development = record(record(JSON.parse(stored))['dev'])
   assert.deepEqual(

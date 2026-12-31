@@ -4,20 +4,14 @@ Feature: sandbox-workflows-sync.yml
   Rule: sandbox-workflows-sync.yml は、テスト環境 `pecotcraft/pecot-sandbox` の main の写しを、main のファイルから作成した内容に更新する。main の pecot-actions のワークフローのテンプレート 4 つか `sandbox-ops.yml` を変更すると、更新する
 
     @system
-    Scenario: 写しのうち、main から作成した内容と異なるファイルだけを、1 つの commit で更新する
-      Given テスト環境の `pecot-review.yml` が、main から作成した内容と異なる
+    Scenario: 1 つの写しが main の内容と異なると、その写しだけを 1 つの commit で更新する
+      Given テスト環境の自動レビューのワークフローの写しが、main から作成した内容と異なる
       And テスト環境のほかの 4 つの写しが、main から作成した内容と一致している
-      When `pecot-review.yml` のテンプレートを変更する PR が、main にマージされる
-        """
-        bash libs/ci/bin/sandbox-workflows-sync.sh pecotcraft/pecot-sandbox 3
-        """
-      Then テスト環境の main に、`pecot-review.yml` だけを変更する commit が 1 つ作成される
+      When 開発者が、自動レビューのワークフローのテンプレートを変更する PR を main にマージする
+      Then テスト環境の main に、自動レビューのワークフローの写しだけを更新する commit が 1 つ追加される
 
     @system
-    Scenario: 写しがすべて main から作成した内容と同じなら、commit を作成しない
+    Scenario: すべての写しが main の内容と一致していると、commit を追加しない
       Given テスト環境の 5 つの写しが、main から作成した内容と一致している
-      When 開発者が `sandbox-workflows-sync.yml` を起動する
-        """
-        bash libs/ci/bin/sandbox-workflows-sync.sh pecotcraft/pecot-sandbox 3
-        """
-      Then テスト環境の main に、commit は作成されない
+      When 開発者が、テスト環境の写しの更新を開始する
+      Then テスト環境の main に、commit が追加されない

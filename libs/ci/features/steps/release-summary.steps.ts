@@ -21,6 +21,7 @@ const SECTION = '### 再実行の残ったシナリオ'
 const TOOLS_FEATURES = 'plugins/pecot-tools/features'
 const SKILL = 'plugins/pecot-workflow/skills/w-pr/SKILL.md'
 const TOOLS_SKILL = 'plugins/pecot-tools/README.md'
+const TOOLS_CONTENT = '変わっていない\n'
 
 interface Step {
   readonly name?: string
@@ -70,39 +71,44 @@ function writeRecord(repository: string, features: string, name: string, record:
   writeScenarioRecord(repository, `${features}/sample.feature`, name, record)
 }
 
-const WORKFLOW_FEATURE = [
-  'Feature: 試しの機能',
-  '',
-  '  @system',
-  '  Scenario: 記録の無いシナリオ',
-  '    Given 前提がある',
-  '',
-  '  @system @eval',
-  '  Scenario: スキルを読むシナリオ',
-  '    Given 前提がある',
-  '',
-].join('\n')
+// 2 つの Given が 1 つずつ追加する、pecot-workflow のシナリオ
+const UNRECORDED_SCENARIO = ['Feature: 試しの機能', '', '  @system', '  Scenario: 記録の無いシナリオ', '    Given 前提がある', '']
+const EVAL_SCENARIO = ['  @system @eval', '  Scenario: スキルを読むシナリオ', '    Given 前提がある', '']
 
-Given('pecot-workflow に、記録の無い @system の Scenario（@eval でないもの）と、読み込んだファイルの変わった @eval の Scenario がある', function (this: CiWorld) {
-  const state = featureRun(this)
-  const { repository } = repositoryOf(state)
-  write(path.join(repository, WORKFLOW_FEATURES, 'sample.feature'), WORKFLOW_FEATURE)
+function writeWorkflowFeature(repository: string, lines: readonly string[]): void {
+  write(path.join(repository, WORKFLOW_FEATURES, 'sample.feature'), lines.join('\n'))
+}
+
+Given('pecot-workflow に、実行の記録の無い @system のシナリオがある', function (this: CiWorld) {
+  const { repository } = repositoryOf(featureRun(this))
+  writeWorkflowFeature(repository, UNRECORDED_SCENARIO)
+})
+
+Given('pecot-workflow に、実行の記録の後にスキルが変更された @eval のシナリオがある', function (this: CiWorld) {
+  const { repository } = repositoryOf(featureRun(this))
+  writeWorkflowFeature(repository, [...UNRECORDED_SCENARIO, ...EVAL_SCENARIO])
   write(path.join(repository, SKILL), '書き換えたスキル\n')
   writeRecord(repository, WORKFLOW_FEATURES, 'スキルを読むシナリオ', assertRecord(SKILL, blobOf(repository, '前のスキル\n'), 'eval'))
 })
 
-Given('pecot-tools では、@system のシナリオがすべて記録を持ち、読み込んだファイルも変わっていない', function (this: CiWorld) {
+Given('pecot-tools のすべての @system のシナリオに、実行の記録がある', function (this: CiWorld) {
   const state = featureRun(this)
   const { repository } = repositoryOf(state)
   write(path.join(repository, TOOLS_FEATURES, 'sample.feature'), ['Feature: 試しの機能', '', '  @system', '  Scenario: 記録のあるシナリオ', '    Given 前提がある', ''].join('\n'))
-  write(path.join(repository, TOOLS_SKILL), '変わっていない\n')
-  writeRecord(repository, TOOLS_FEATURES, '記録のあるシナリオ', assertRecord(TOOLS_SKILL, blobOf(repository, '変わっていない\n'), 'assert'))
+  write(path.join(repository, TOOLS_SKILL), TOOLS_CONTENT)
+  writeRecord(repository, TOOLS_FEATURES, '記録のあるシナリオ', assertRecord(TOOLS_SKILL, blobOf(repository, TOOLS_CONTENT), 'assert'))
 })
 
-Given('pecot-workflow の記録のファイルが、JSON として読めない', function (this: CiWorld) {
+Given('pecot-tools のファイルが、実行の記録の後に変更されていない', function (this: CiWorld) {
+  const { repository } = repositoryOf(featureRun(this))
+  const current = readFileSync(path.join(repository, TOOLS_SKILL), 'utf8')
+  if (current !== TOOLS_CONTENT) throw new Error(`${TOOLS_SKILL} が、実行の記録の後に変更されています`)
+})
+
+Given('pecot-workflow の実行の記録が、読み取れない形式になっている', function (this: CiWorld) {
   const state = featureRun(this)
   const { repository } = repositoryOf(state)
-  write(path.join(repository, WORKFLOW_FEATURES, 'sample.feature'), WORKFLOW_FEATURE)
+  writeWorkflowFeature(repository, [...UNRECORDED_SCENARIO, ...EVAL_SCENARIO])
   write(path.join(repository, WORKFLOW_FEATURES, 'runs', 'sample', 'broken.json'), 'not json\n')
 })
 
@@ -157,16 +163,75 @@ function withoutNxVariables(environment: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
   return Object.fromEntries(Object.entries(environment).filter(([name]) => !name.startsWith('NX_')))
 }
 
-// release.yml の Run release の runCmd と Write job summary の run を、dry-run の入力で実行する
-When('利用者が release.yml を次の入力で起動する', function (this: CiWorld, block: string) {
+// main に w-pr の @eval の Scenario がある dry-run のリポ
+function skillRepository(world: FeatureRun): void {
+  const repository = path.join(world.runDirectory, 'repository')
+  createSkillRepository(repository)
+  dryRuns.set(world, { repository, runExitCode: -1, summaryExitCode: -1, output: '' })
+}
+
+interface RecordSource {
+  readonly executedAt: string
+  readonly commit: string
+  isMatching?: boolean
+}
+
+// w-pr の @eval のシナリオの、10 時と 11 時の実行の記録。main に追加する順で並べる
+const skillRecords = new WeakMap<FeatureRun, readonly [RecordSource, RecordSource]>()
+
+function skillRecordAt(world: FeatureRun, executedAt: string): RecordSource {
+  const found = skillRecords.get(world)?.find(source => source.executedAt === executedAt)
+  if (found === undefined) throw new Error('先に、2 つの実行の記録がある Given を実行してください')
+  return found
+}
+
+// 今の SKILL.md と一致する blob か、違う blob を読んだ記録
+function skillRecord(repository: string, { executedAt, commit, isMatching }: RecordSource): ReturnType<typeof evalRunRecord> {
+  if (isMatching === undefined) throw new Error(`${executedAt} の記録が、現在のスキルと一致するかが決まっていません`)
+  const content = isMatching ? readFileSync(path.join(repository, PR_SKILL), 'utf8') : `前のスキル ${executedAt}\n`
+  return evalRunRecord({ commit: commit.repeat(40), executedAt, files: [{ path: PR_SKILL, blob: blobOf(repository, content) }] })
+}
+
+// 2 つの実行の記録を、main に追加する
+function addSkillRecords(world: FeatureRun): void {
+  const sources = skillRecords.get(world)
+  if (sources === undefined) return
+  const { repository } = repositoryOf(world)
+  const [first, second] = sources
+  mergeRecordsOfTwoPulls(repository, [skillRecord(repository, first), skillRecord(repository, second)])
+}
+
+Given('w-pr の @eval のシナリオに、10 時の実行の記録と 11 時の実行の記録がある', function (this: CiWorld) {
   const state = featureRun(this)
-  const match = /^dry-run=(true|false)$/u.exec(block.trim())
-  if (match?.[1] === undefined) throw new Error(`dry-run=<true|false> ではありません: ${block}`)
-  const dryRunInput = match[1]
+  skillRepository(state)
+  skillRecords.set(state, [{ executedAt: AT_10, commit: '1' }, { executedAt: AT_11, commit: '2' }])
+})
+
+Given('10 時の実行の記録が、現在のスキルと一致する', function (this: CiWorld) {
+  skillRecordAt(featureRun(this), AT_10).isMatching = true
+})
+
+Given('10 時の実行の記録が、現在のスキルと一致しない', function (this: CiWorld) {
+  skillRecordAt(featureRun(this), AT_10).isMatching = false
+})
+
+Given('11 時の実行の記録が、現在のスキルと一致しない', function (this: CiWorld) {
+  skillRecordAt(featureRun(this), AT_11).isMatching = false
+})
+
+Given('10 時の実行の記録が、11 時の実行の記録より後に、main に追加されている', function (this: CiWorld) {
+  const state = featureRun(this)
+  skillRecords.set(state, [skillRecordAt(state, AT_11), skillRecordAt(state, AT_10)])
+})
+
+// release.yml の Run release の runCmd と Write job summary の run を、dry-run の入力で実行する
+function startRelease(world: CiWorld, isDryRun: boolean): void {
+  const state = featureRun(world)
+  addSkillRecords(state)
+  const dryRunInput = String(isDryRun)
   const dryRun = repositoryOf(state)
   const { repository } = dryRun
   cpSync(path.join(REPO_ROOT, SCRIPT), path.join(repository, SCRIPT))
-  const isDryRun = dryRunInput === 'true'
   if (!isDryRun) writeReleaseWorkspace(repository)
   commitAll(repository, 'release input')
   if (!isDryRun) addOrigin(state, repository)
@@ -208,10 +273,18 @@ When('利用者が release.yml を次の入力で起動する', function (this: 
   })
   dryRun.summaryExitCode = summary.status ?? 1
   dryRun.output = `${release.stdout}${release.stderr}${summary.stdout}${summary.stderr}`
-  this.attach(dryRun.output, { mediaType: 'text/plain', fileName: 'dry-run の出力' })
+  world.attach(dryRun.output, { mediaType: 'text/plain', fileName: 'dry-run の出力' })
   if (existsSync(path.join(state.runDirectory, 'step-summary.md'))) {
-    this.attach(readFileSync(path.join(state.runDirectory, 'step-summary.md'), 'utf8'), { mediaType: 'text/markdown', fileName: 'job summary' })
+    world.attach(readFileSync(path.join(state.runDirectory, 'step-summary.md'), 'utf8'), { mediaType: 'text/markdown', fileName: 'job summary' })
   }
+}
+
+When('開発者が、リリースの計画の概要を確認する', function (this: CiWorld) {
+  startRelease(this, true)
+})
+
+When('開発者が、pecot-workflow のリリースを開始する', function (this: CiWorld) {
+  startRelease(this, false)
 })
 
 function stepSummary(world: FeatureRun): string {
@@ -232,7 +305,7 @@ function unitLines(summary: string, unit: string): string[] {
   return (end === -1 ? rest : rest.slice(0, end)).filter(line => line.trim() !== '')
 }
 
-Then('job summary の pecot-workflow の見出しの下に、@eval の Scenario だけが場所と理由つきで並ぶ', function (this: CiWorld) {
+Then('再実行の残ったシナリオとして、pecot-workflow の @eval のシナリオだけが、場所と理由と一緒に表示される', function (this: CiWorld) {
   const state = featureRun(this)
   const lines = unitLines(stepSummary(state), 'pecot-workflow')
   const expected = [
@@ -241,7 +314,7 @@ Then('job summary の pecot-workflow の見出しの下に、@eval の Scenario 
   if (JSON.stringify(lines) !== JSON.stringify(expected)) throw new Error(`pecot-workflow の下の行が違います: ${JSON.stringify(lines)}`)
 })
 
-Then('artifact `release-plan` の `summary.md` にも、同じ節が入る', function (this: CiWorld) {
+Then('保存されたリリースの計画に、表示と同じシナリオがある', function (this: CiWorld) {
   const state = featureRun(this)
   const file = path.join(repositoryOf(state).repository, '.pecot/tmp/release/summary.md')
   const summary = readFileSync(file, 'utf8')
@@ -250,7 +323,7 @@ Then('artifact `release-plan` の `summary.md` にも、同じ節が入る', fun
   }
 })
 
-Then('dry-run は成功で終わる', function (this: CiWorld) {
+Then('リリースの計画の作成が正常に終了する', function (this: CiWorld) {
   const state = featureRun(this)
   const dryRun = repositoryOf(state)
   if (dryRun.runExitCode !== 0 || dryRun.summaryExitCode !== 0) {
@@ -260,67 +333,25 @@ Then('dry-run は成功で終わる', function (this: CiWorld) {
   if (stepSummary(state).includes(failed)) throw new Error('job summary に案の作成の失敗が出ています')
 })
 
-Then('job summary の pecot-tools の見出しの下に「なし」と出る', function (this: CiWorld) {
+Then('pecot-tools の再実行の残ったシナリオとして、「なし」が表示される', function (this: CiWorld) {
   const state = featureRun(this)
   const lines = unitLines(stepSummary(state), 'pecot-tools')
   if (JSON.stringify(lines) !== JSON.stringify(['なし'])) throw new Error(`pecot-tools の下の行が「なし」ではありません: ${JSON.stringify(lines)}`)
 })
 
-Then('「再実行の残ったシナリオ」の節に、求められなかったことと、エラーの 1 行が出る', function (this: CiWorld) {
-  const state = featureRun(this)
-  const lines = unitLines(stepSummary(state), 'pecot-workflow')
+Then('再実行の残ったシナリオを確認できなかったことが表示される', function (this: CiWorld) {
+  const lines = unitLines(stepSummary(featureRun(this)), 'pecot-workflow')
   const failed = stepNamed('Write job summary').env?.['MSG_SCENARIOS_FAILED']
-  if (failed === undefined || lines[0] !== failed) throw new Error(`求められなかったことの行がありません: ${JSON.stringify(lines)}`)
+  if (failed === undefined || lines[0] !== failed) throw new Error(`確認できなかったことの行がありません: ${JSON.stringify(lines)}`)
+})
+
+Then('確認できなかった理由が、1 行で表示される', function (this: CiWorld) {
+  const lines = unitLines(stepSummary(featureRun(this)), 'pecot-workflow')
   const errors = lines.filter(line => line.startsWith('scenario-runs: '))
   if (errors.length !== 1) throw new Error(`エラーの 1 行がありません: ${JSON.stringify(lines)}`)
 })
 
-// main に w-pr の @eval の Scenario がある dry-run のリポ
-function skillRepository(world: FeatureRun): string {
-  const repository = path.join(world.runDirectory, 'repository')
-  createSkillRepository(repository)
-  dryRuns.set(world, { repository, runExitCode: -1, summaryExitCode: -1, output: '' })
-  return repository
-}
-
-// 今の SKILL.md と一致する blob か、違う blob を読んだ記録
-function skillRecord(repository: string, executedAt: string, commit: string, isMatching: boolean): ReturnType<typeof evalRunRecord> {
-  const content = isMatching ? readFileSync(path.join(repository, PR_SKILL), 'utf8') : `前のスキル ${executedAt}\n`
-  return evalRunRecord({ commit: commit.repeat(40), executedAt, files: [{ path: PR_SKILL, blob: blobOf(repository, content) }] })
-}
-
-const tenOclockMatches = new WeakMap<FeatureRun, boolean>()
-
-Given('main に w-pr の @eval の記録が 2 つある', function (this: CiWorld) {
-  const state = featureRun(this)
-  skillRepository(state)
-})
-
-Given('10 時に実行した記録の blob は、すべて今のファイルと一致する', function (this: CiWorld) {
-  const state = featureRun(this)
-  tenOclockMatches.set(state, true)
-})
-
-Given('11 時に実行した記録の blob は、今の w-pr の SKILL.md と違う', function (this: CiWorld) {
-  const state = featureRun(this)
-  if (tenOclockMatches.get(state) !== true) throw new Error('先に 10 時の記録を指定してください')
-  const { repository } = repositoryOf(state)
-  mergeRecordsOfTwoPulls(repository, [skillRecord(repository, AT_10, '1', true), skillRecord(repository, AT_11, '2', false)])
-})
-
-Given('main に w-pr の @eval の記録が 2 つあり、10 時に実行した記録の blob だけが、すべて今のファイルと一致する', function (this: CiWorld) {
-  const state = featureRun(this)
-  const repository = skillRepository(state)
-  mergeRecordsOfTwoPulls(repository, [skillRecord(repository, AT_10, '1', true), skillRecord(repository, AT_11, '2', false)])
-})
-
-Given('main に w-pr の @eval の記録が 2 つあり、どちらの記録の blob も、今の w-pr の SKILL.md と違う', function (this: CiWorld) {
-  const state = featureRun(this)
-  const repository = skillRepository(state)
-  mergeRecordsOfTwoPulls(repository, [skillRecord(repository, AT_11, '2', false), skillRecord(repository, AT_10, '1', false)])
-})
-
-Then('job summary の pecot-workflow の見出しの下に、w-pr の @eval が並ばない', function (this: CiWorld) {
+Then('再実行の残ったシナリオに、w-pr の @eval のシナリオが含まれない', function (this: CiWorld) {
   const state = featureRun(this)
   const dryRun = repositoryOf(state)
   if (dryRun.runExitCode !== 0 || dryRun.summaryExitCode !== 0) throw new Error(`dry-run が失敗しました:\n${dryRun.output}`)
@@ -342,12 +373,12 @@ function expectOnlyRecord(world: FeatureRun, expected: string): void {
   if (JSON.stringify(files) !== JSON.stringify([expected])) throw new Error(`残った記録が違います: ${JSON.stringify(files)}（期待: ${JSON.stringify([expected])}）`)
 }
 
-Then('リリースの commit の後、w-pr の @eval の記録は、10 時に実行した記録の 1 つだけになる', function (this: CiWorld) {
+Then('リリースのコミットに、10 時の実行の記録だけが残る', function (this: CiWorld) {
   const state = featureRun(this)
   expectOnlyRecord(state, recordFile(AT_10, '1'))
 })
 
-Then('リリースの commit の後、w-pr の @eval の記録は、後から実行した記録の 1 つだけになる', function (this: CiWorld) {
+Then('リリースのコミットに、11 時の実行の記録だけが残る', function (this: CiWorld) {
   const state = featureRun(this)
   expectOnlyRecord(state, recordFile(AT_11, '2'))
 })

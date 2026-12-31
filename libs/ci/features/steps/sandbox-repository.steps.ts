@@ -6,7 +6,7 @@ import path from 'node:path'
 import { Given, Then, When } from '@cucumber/cucumber'
 
 import type { CiWorld } from './world.ts'
-import { installGh, literal, REPOSITORY, runScript, writeFile } from './world.ts'
+import { installGh, REPOSITORY, runScript, writeFile } from './world.ts'
 
 // 取り消された実行（run 100）と、実行中の実行（run 200）が作成したリポジトリ
 const CANCELLED = 'pecot-ci-tmp-100-1-1'
@@ -44,17 +44,17 @@ Given('テスト環境に、実行中の実行のリポジトリがある', func
   addRepository(this, RUNNING, '200', { status: 'in_progress' })
 })
 
-When(literal('`system-integration.yml` が、テスト環境につなぐテストスイートの job を開始する'), function (this: CiWorld, command: string) {
+When('GitHub が、テスト環境に接続するテストスイートの実行を開始する', function (this: CiWorld) {
   const directory = installGh(this, scene(this))
   writeFile(path.join(directory, 'calls.log'), '')
-  runScript(this, command, REPOSITORY, { PECOT_RUN_TOKEN: 'run-token' })
+  runScript(this, 'bash libs/ci/bin/sandbox-repo.sh sweep', REPOSITORY, { PECOT_RUN_TOKEN: 'run-token' })
 })
 
-Then(literal('取り消された実行のリポジトリについて、`を削除した` と表示される'), function (this: CiWorld) {
+Then('取り消された実行のリポジトリが削除される', function (this: CiWorld) {
   const isShown = this.last.stderr.split('\n').includes(`pecotcraft/${CANCELLED} を削除した`)
   assert.deepEqual({ status: this.last.status, shown: isShown }, { status: 0, shown: true }, this.last.stderr)
 })
 
-Then('実行中の実行のリポジトリは残る', function (this: CiWorld) {
+Then('実行中の実行のリポジトリが残る', function (this: CiWorld) {
   assert.deepEqual(deleted(this), [`DELETE repos/pecotcraft/${CANCELLED}`])
 })

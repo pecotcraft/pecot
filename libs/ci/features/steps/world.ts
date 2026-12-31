@@ -22,7 +22,7 @@ export interface Run {
 
 export class CiWorld extends World {
   directory = ''
-  // doc string の `$名前` に入れる値
+  // step の間で受け渡す値と、コマンドの `$名前` に入れる値
   readonly values = new Map<string, string>()
   environment: Record<string, string> = {}
   runs: Run[] = []
@@ -160,7 +160,7 @@ export function gitCalls(world: CiWorld): readonly string[] {
   return readFileSync(path.join(world.directory, 'git/calls.log'), 'utf8').split('\n').filter(line => line !== '')
 }
 
-// doc string のコマンドを、このリポのスクリプトのパスに直して実行する
+// コマンドのスクリプトを、このリポの中のパスに直して実行する
 export function runScript(world: CiWorld, command: string, cwd: string, environment: Readonly<Record<string, string>> = {}): Run {
   const [program = '', script = '', ...arguments_] = world.fill(command).trim().split(' ')
   return world.run(program, [path.join(REPOSITORY, script), ...arguments_], cwd, environment)

@@ -29,6 +29,8 @@ interface ReleaseState {
   readonly root: string
   // リリースの処理を実行する、一時ディレクトリの git のリポジトリ
   repository: string
+  // npm パッケージを作成するプラグイン
+  plugin: Plugin
   // gh のテストダブルが、呼び出しの引数と添付されたファイルを保存するディレクトリ
   readonly ghDirectory: string
   // npm のテストダブルが、公開したバージョンと dist-tag を保存するディレクトリ
@@ -43,13 +45,12 @@ interface ReleaseState {
   // git と npm の実物を使用しない Scenario で、git のテストダブルが応答する HEAD のタグと、git status の行
   readonly headTags: string[]
   readonly statusLines: string[]
-  // Given が、コミットせずに変更したファイル
-  changedFile: string
+  // Given が変更したファイルの、git status の行
+  changedLine: string
   // pnpm のテストダブルの build が、プラグインのディレクトリに作成するファイル
   buildOutputs: readonly string[]
   // Given が Release に添付したファイルの内容
   attachedBefore: Buffer | undefined
-  result: CommandResult | undefined
   // pnpm の実物を使用する Scenario で、コマンドに追加する環境変数
   workspaceEnvironment: Readonly<Record<string, string>>
   // npm パッケージを install したディレクトリ
@@ -59,6 +60,8 @@ interface ReleaseState {
   registry: string | undefined
   // 脆弱性の確認の時点で解決した依存の指紋
   auditedFingerprint: string
+  // Given が書き換えた、脆弱性の確認の記録の指紋。書き換えなければ空
+  recordedFingerprint: string
   // Scenario の終了時に実行する後始末
   readonly cleanups: (() => Promise<void>)[]
 }
@@ -80,6 +83,7 @@ export function stateOf(world: World): ReleaseState {
   const created: ReleaseState = {
     root,
     repository: '',
+    plugin: 'pecot-tools',
     ghDirectory: path.join(root, 'gh'),
     npmDirectory: path.join(root, 'npm'),
     isReleaseMissing: false,
@@ -88,15 +92,15 @@ export function stateOf(world: World): ReleaseState {
     packMode: '',
     headTags: [],
     statusLines: [],
-    changedFile: '',
+    changedLine: '',
     buildOutputs: ['cli/dist/main.js'],
     attachedBefore: undefined,
-    result: undefined,
     workspaceEnvironment: {},
     installDirectory: '',
     toolNames: [],
     registry: undefined,
     auditedFingerprint: '',
+    recordedFingerprint: '',
     cleanups: [],
   }
   mkdirSync(path.join(created.ghDirectory, 'assets'), { recursive: true })
@@ -120,10 +124,15 @@ export function failureLog(output: string): string {
   return output.split('\n').filter(line => !line.startsWith('npm notice')).slice(-120).join('\n')
 }
 
-export function resultOf(world: World): CommandResult {
-  const { result } = stateOf(world)
-  if (result === undefined) throw new Error('コマンドを実行する When の step が実行されていない')
-  return result
+// 最後の When の結果。出力は、標準出力と標準エラー出力をつなげる
+export function resultOf(world: CiWorld): CommandResult {
+  const { status, stdout, stderr } = world.last
+  return { status, output: stdout + stderr }
+}
+
+export function saveResult(world: CiWorld, { status, output }: CommandResult): void {
+  world.runs.push({ status, stdout: output, stderr: '' })
+  world.attach(output, 'text/plain')
 }
 
 After(async function (this: World) {
@@ -437,6 +446,7 @@ const WORKSPACE_FILES = [':(glob)**/package.json', 'pnpm-lock.yaml', '.npmrc', '
 // pnpm の実物で依存のインストールと build を実行できるリポジトリを作成する。build の結果と node_modules は写さない
 export function createWorkspace(world: World, plugin: Plugin, version?: string): void {
   const state = stateOf(world)
+  state.plugin = plugin
   state.repository = path.join(state.root, 'repository')
   copySources(state.repository, [...COMMON_FILES, ...WORKSPACE_FILES, ...sourceOf(plugin).tracked])
   if (version !== undefined) setPluginVersion(world, plugin, version)
@@ -494,17 +504,15 @@ export async function runShell(world: World, script: string, cwd: string, enviro
   return { status, output: chunks.join('') }
 }
 
-// When の doc string のコマンドの行を、一時ディレクトリのリポジトリのルートで実行し、結果を保存する
-export async function runCommandLine(world: World, commandLine: string, environment: Readonly<Record<string, string>> = {}): Promise<CommandResult> {
+// コマンドの行を、一時ディレクトリのリポジトリのルートで実行し、結果を保存する
+export async function runCommandLine(world: CiWorld, commandLine: string, environment: Readonly<Record<string, string>> = {}): Promise<void> {
   const result = await runShell(world, commandLine, stateOf(world).repository, environment)
-  stateOf(world).result = result
-  world.attach(result.output, 'text/plain')
-  return result
+  saveResult(world, result)
 }
 
 // npm パッケージの作成のスクリプトを実行する。@system の Scenario では、git と npm の実物を PATH と環境変数で渡さない
-export async function runPublish(world: CiWorld, plugin: Plugin, commandLine: string): Promise<CommandResult> {
-  return runCommandLine(world, commandLine, publishEnvironment(world, plugin))
+export async function runPublish(world: CiWorld, plugin: Plugin, commandLine: string): Promise<void> {
+  await runCommandLine(world, commandLine, publishEnvironment(world, plugin))
 }
 
 export function publishEnvironment(world: CiWorld, plugin: Plugin): Readonly<Record<string, string>> {
@@ -539,6 +547,7 @@ export function auditRecordPath(world: World, plugin: string): string {
 
 // npm パッケージの作成のスクリプトを実行するリポジトリを作成する。@system の Scenario では、git の実物を使用せず、読むファイルだけを写す
 export function createPublishRepository(world: World, plugin: Plugin, version?: string): void {
+  stateOf(world).plugin = plugin
   if (systemWorlds.has(world)) createPublishSources(world, plugin, version)
   else createRepository(world, [plugin], version === undefined ? {} : { [plugin]: version })
 }

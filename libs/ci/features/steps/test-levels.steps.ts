@@ -138,7 +138,7 @@ function selection(workflow: string, job: string): Record<string, string> {
 }
 
 function runCommand(world: CiWorld, command: string, environment: Readonly<Record<string, string>>): void {
-  const [script = '', ...arguments_] = world.fill(command).trim().split(' ')
+  const [script = '', ...arguments_] = command.split(' ')
   world.run('bash', [path.join(REPOSITORY, script), ...arguments_], workspace(world).repository, environment)
 }
 
@@ -156,13 +156,13 @@ function listed(world: CiWorld): readonly unknown[] {
   return lanes.map(lane => record(lane)['lane'])
 }
 
-for (const step of ['PR が `libs/ci/bin/` のスクリプトを変更している', 'main に追加された commit が、`libs/ci/bin/` のスクリプトを変更している']) {
-  Given(literal(step), function (this: CiWorld) {
+for (const step of ['PR が、CI の処理を変更している', 'CI の処理を変更した commit が、main に追加された']) {
+  Given(step, function (this: CiWorld) {
     changedBetween(this, BASE, HEAD, ['libs/ci/bin/tool.sh'])
   })
 }
 
-Given(literal('`ci:test-features` に、システムテストのシナリオと、システム統合テストのシナリオがある'), function (this: CiWorld) {
+Given(literal('`ci:test-features` に、システムテストのシナリオとシステム統合テストのシナリオがある'), function (this: CiWorld) {
   const source = readFileSync(path.join(workspace(this).repository, 'libs/ci/features/sample.feature'), 'utf8')
   assert.deepEqual(source.match(/@[\w-]+/g), ['@system', '@system-integration'])
 })
@@ -178,7 +178,7 @@ Given(literal('PR が、`pecot-workflow:test-features-github` のシステム統
   this.values.set('BASE', BASE)
 })
 
-Given(literal('マージキューに追加された PR が、`libs/nx-release/src/` を変更している'), function (this: CiWorld) {
+Given('マージキューの PR が、リリースのバージョンを更新する処理を変更している', function (this: CiWorld) {
   changedBetween(this, BASE, HEAD, ['libs/nx-release/src/index.ts'])
   this.values.set('BASE', BASE)
 })
@@ -188,34 +188,33 @@ Given(literal('`nx-release:test-features` のシナリオが、すべてシス�
 })
 
 // 失敗した実行の commit は、nx-set-shas の base にならない。base は、最後に成功した実行の commit のままになる
-Given(literal('`libs/ci/bin/` を変更した commit の、システム統合テストの実行が失敗している'), function (this: CiWorld) {
+Given('CI の処理を変更した commit のシステム統合テストが、main で失敗した', function (this: CiWorld) {
   changedBetween(this, BASE, FAILED, ['libs/ci/bin/tool.sh'])
   this.values.set('BASE', BASE)
 })
 
-Given(literal('その後、main に追加された commit が、`plugins/pecot-tools/cli/src/` だけを変更している'), function (this: CiWorld) {
+Given('その後に、pecot-tools のソースコードだけを変更した commit が、main に追加された', function (this: CiWorld) {
   changedBetween(this, FAILED, HEAD, ['plugins/pecot-tools/cli/src/index.ts'])
   changedBetween(this, BASE, HEAD, ['libs/ci/bin/tool.sh', 'plugins/pecot-tools/cli/src/index.ts'])
 })
 
 for (const { workflow, step } of [
-  { workflow: 'ci.yml', step: '`ci.yml` が、PR のテストスイートを実行する' },
-  { workflow: 'system-integration.yml', step: '`system-integration.yml` が、main のテストスイートを実行する' },
+  { workflow: 'ci.yml', step: 'GitHub が、PR のテストスイートの実行を開始する' },
+  { workflow: 'system-integration.yml', step: 'GitHub が、main のテストスイートの実行を開始する' },
 ]) {
-  When(literal(step), function (this: CiWorld, command: string) {
-    runCommand(this, command, { ...selection(workflow, 'tests'), PRE_COMMIT_TO_REF: HEAD })
+  When(step, function (this: CiWorld) {
+    runCommand(this, 'libs/ci/bin/run-affected-tests.sh', { ...selection(workflow, 'tests'), PRE_COMMIT_TO_REF: HEAD })
   })
 }
 
 for (const { workflow, step } of [
-  { workflow: 'ci.yml', step: '`ci.yml` が、PR のテストスイートの一覧を作成する' },
-  { workflow: 'ci.yml', step: '`ci.yml` が、マージキューのテストスイートの一覧を作成する' },
-  { workflow: 'system-integration.yml', step: '`system-integration.yml` が、main のテストスイートの一覧を作成する' },
+  { workflow: 'ci.yml', step: 'GitHub が、PR で実行するテストスイートの選択を開始する' },
+  { workflow: 'ci.yml', step: 'GitHub が、マージキューで実行するテストスイートの選択を開始する' },
+  { workflow: 'system-integration.yml', step: 'GitHub が、main で実行するテストスイートの選択を開始する' },
 ]) {
-  When(literal(step), function (this: CiWorld, command: string) {
+  When(step, function (this: CiWorld) {
     assert.match(String(workflowStep(workflow, 'lanes', 'Derive base and head SHAs')['uses']), /^nrwl\/nx-set-shas@/)
-    this.values.set('HEAD', HEAD)
-    runCommand(this, command, selection(workflow, 'lanes'))
+    runCommand(this, `libs/ci/bin/list-test-lanes.sh ${this.value('BASE')} ${HEAD}`, selection(workflow, 'lanes'))
   })
 }
 
@@ -228,14 +227,14 @@ for (const name of ['システムテストのシナリオ', 'システム統合�
   })
 }
 
-Then(/^`([\w:-]+)` が一覧に含まれる$/, function (this: CiWorld, lane: string) {
+Then(/^`([\w:-]+)` が選択される$/, function (this: CiWorld, lane: string) {
   assert.ok(listed(this).includes(lane), this.last.stdout)
 })
 
-Then(/^`([\w:-]+)` が一覧に含まれない$/, function (this: CiWorld, lane: string) {
+Then(/^`([\w:-]+)` が選択されない$/, function (this: CiWorld, lane: string) {
   assert.ok(!listed(this).includes(lane), this.last.stdout)
 })
 
-Then(literal('`ci:test-features` と `pecot-tools:test-features-aws` が一覧に含まれる'), function (this: CiWorld) {
+Then(literal('`ci:test-features` と `pecot-tools:test-features-aws` だけが選択される'), function (this: CiWorld) {
   assert.deepEqual(listed(this), ['ci:test-features', 'pecot-tools:test-features-aws'])
 })

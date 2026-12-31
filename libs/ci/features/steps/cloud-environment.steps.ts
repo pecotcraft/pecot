@@ -46,13 +46,13 @@ function placeDouble(world: CiWorld, name: string, source = name): void {
   world.environment[`${name.toUpperCase()}_DOUBLE_LOG`] = log(world, name)
 }
 
-Given(literal('clone に `.claude/skills/yomiyasu/` が無い'), function (this: CiWorld) {
+Given(literal('clone に、`.claude/skills/yomiyasu/` が無い'), function (this: CiWorld) {
   createClone(this, realVersion())
   const skill = path.join(clone(this), YOMIYASU)
   assert.equal(existsSync(skill), false)
 })
 
-Given(literal('clone の `package.json` が、pnpm だけを許可している'), function (this: CiWorld) {
+Given('clone のパッケージマネージャーが、pnpm だけに限定されている', function (this: CiWorld) {
   const engines = record(readManifest(clone(this))['devEngines'])
   assert.equal(record(engines['packageManager'])['name'], 'pnpm')
 })
@@ -67,21 +67,26 @@ Given('クラウドの環境から、yomiyasu の取得元に接続できない'
   this.environment['PNPM_MODE'] = 'fail'
 })
 
-Given('yomiyasu の取得元が応答を返さない', function (this: CiWorld) {
+Given('クラウドの環境に、Node.js 24 が無い', function (this: CiWorld) {
+  const optional = this.subdirectory('opt')
+  assert.equal(existsSync(path.join(optional, 'node24')), false)
+})
+
+Given('yomiyasu の取得元が、応答を返さない', function (this: CiWorld) {
   createClone(this, DOUBLE_VERSION)
   placeDouble(this, 'pnpm', 'pnpm-dlx')
   placeDouble(this, 'timeout')
 })
 
-When('クラウドの環境が Setup script を実行する', function (this: CiWorld, command: string) {
-  assert.equal(command.trim(), `bash ${SCRIPT}`)
+When('クラウドの環境が、Setup script を実行する', function (this: CiWorld) {
   // 1 つ目の引数は /opt の代わり、2 つ目は clone の代わり。node24 の無い /opt では、Node を切り替えずに先へ進む
+  const directories = [this.subdirectory('opt'), ...(existsSync(clone(this)) ? [clone(this)] : [])]
   const started = Date.now()
-  this.run('bash', [path.join(REPOSITORY, SCRIPT), this.subdirectory('opt'), clone(this)], this.directory)
+  this.run('bash', [path.join(REPOSITORY, SCRIPT), ...directories], this.directory)
   this.values.set('ELAPSED', String(Date.now() - started))
 })
 
-Then(literal('clone に `.claude/skills/yomiyasu/SKILL.md` がある'), function (this: CiWorld) {
+Then(literal('clone の `.claude/skills/yomiyasu/` に、yomiyasu が取得される'), function (this: CiWorld) {
   const called = existsSync(log(this, 'pnpm')) ? readFileSync(log(this, 'pnpm'), 'utf8') : undefined
   const skill = path.join(clone(this), YOMIYASU, 'SKILL.md')
   assert.deepEqual(
@@ -99,16 +104,20 @@ Then('Setup script が終了コード 0 で終了する', function (this: CiWorl
   assert.equal(this.last.status, 0, this.last.stderr)
 })
 
-Then('標準エラー出力に、Setup script が yomiyasu を取得できなかったことが出力される', function (this: CiWorld) {
+Then('既定の Node.js を変更しなかったことが、警告として表示される', function (this: CiWorld) {
+  assert.match(this.last.stderr, /^warning: .*kept the default Node$/m)
+})
+
+Then('yomiyasu を取得できなかったことが、警告として表示される', function (this: CiWorld) {
   assert.match(this.last.stderr, /^warning: could not fetch yomiyasu \(exit code \d+\)/m)
 })
 
-Then('Setup script が、取得の開始から 70 秒以内に終了コード 0 で終了する', function (this: CiWorld) {
+Then('yomiyasu の取得が、開始から 70 秒以内に中止される', function (this: CiWorld) {
   // テストダブルの timeout が記録した引数のうち、pnpm の手前の、制限時間の指定を取り出す
   const calls = readFileSync(log(this, 'timeout'), 'utf8').split('\n').filter(line => line.includes(' pnpm '))
   const limits = calls.map(line => line.slice(0, line.indexOf(' pnpm ')))
   assert.deepEqual(
-    { status: this.last.status, limits, within: Number(this.value('ELAPSED')) < 70_000 },
-    { status: 0, limits: ['--kill-after=10 60'], within: true },
+    { limits, within: Number(this.value('ELAPSED')) < 70_000 },
+    { limits: ['--kill-after=10 60'], within: true },
   )
 })
