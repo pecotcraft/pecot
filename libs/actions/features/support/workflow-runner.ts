@@ -99,6 +99,10 @@ export interface RunRequest {
   作業ディレクトリと RUNNER_TEMP を作成するディレクトリ
   */
   readonly root: string
+  /**
+  job の実行の回数。最初の実行は 1
+  */
+  readonly attempt: number
 }
 
 interface Outcome extends ActionResult {
@@ -140,7 +144,7 @@ function githubContext(request: RunRequest): Readonly<Record<string, unknown>> {
     event_name: request.eventName,
     repository: request.repository,
     repository_owner: request.repository.split('/', 1)[0],
-    run_attempt: '1',
+    run_attempt: String(request.attempt),
     run_id: '1',
     server_url: request.serverUrl,
     token: GITHUB_TOKEN,
@@ -162,7 +166,7 @@ function runnerEnvironment(request: RunRequest, directories: RunDirectories): Va
     GITHUB_ACTOR: request.actor,
     GITHUB_EVENT_NAME: request.eventName,
     GITHUB_REPOSITORY: request.repository,
-    GITHUB_RUN_ATTEMPT: '1',
+    GITHUB_RUN_ATTEMPT: String(request.attempt),
     GITHUB_RUN_ID: '1',
     GITHUB_SERVER_URL: request.serverUrl,
     GITHUB_WORKSPACE: directories.workspace,

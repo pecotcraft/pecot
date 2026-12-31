@@ -54,3 +54,47 @@ Feature: github ops
       And ワークフローの実行に、定義の無い入力の警告は表示されない
       And secret の名前の一覧が、すべて返る
       And 変数の名前の一覧が、すべて返る
+
+  @req-github-ops-003
+  Rule: github-ops は、もしレート制限が原因で一時ブランチの削除かトークンの失効を省略したなら、省略した処理をログに警告する
+
+    @system @scenario-github-ops-005
+    Scenario: GitHub が添付する画像の取得に「API rate limit exceeded」のエラーを返すと、一時ブランチの名前を警告に出力する
+      Given 利用者のリポに、GitHub の操作のワークフローがある
+      And そのリポに、画像を含む一時ブランチがある
+      And GitHub が、画像の取得を「API rate limit exceeded」のエラーで拒否する
+      When スキルが、PR に画像を添付する
+      Then ログに、一時ブランチの名前を含む `warning:` の行が出力される
+
+    @system @scenario-github-ops-006
+    Scenario: GitHub が secret の名前の取得に「API rate limit exceeded」のエラーを返すと、トークンを失効させていないという警告を出力する
+      Given 利用者のリポに、GitHub の操作のワークフローがある
+      And GitHub App の設定が登録されている
+      And GitHub が、secret の名前の取得を「API rate limit exceeded」のエラーで拒否する
+      When スキルが、導入の設定を診断する
+      Then ログに、トークンを失効させていないという `warning:` の行が出力される
+
+  @req-github-ops-004
+  Rule: github-ops の pr-attach は、再実行されると、PR の本文に参照がある画像だけを添付する
+
+    @system @scenario-github-ops-007
+    Scenario: after.png を添付した後に停止した job を再実行すると、残りの before.png だけを添付する
+      Given 利用者のリポに、GitHub の操作のワークフローがある
+      And PR の本文に、before.png と after.png の参照がある
+      And そのリポに、before.png と after.png を含む一時ブランチがある
+      And GitHub が、after.png の添付の後に、before.png の添付を「API rate limit exceeded」のエラーで拒否した
+      When 利用者が、停止した job を再実行する
+      Then before.png と after.png が、PR の本文に 1 回ずつ表示される
+      And 一時ブランチは、リポから削除される
+
+  @req-github-ops-005
+  Rule: github-ops の pr-attach は、再実行されると、添付しない画像の名前をログに警告する
+
+    @system @scenario-github-ops-008
+    Scenario: screen.png を参照していない PR の job を再実行すると、screen.png を警告に出力する
+      Given 利用者のリポに、GitHub の操作のワークフローがある
+      And そのリポに、screen.png を含む一時ブランチがある
+      And PR の本文に、screen.png の参照が無い
+      And GitHub が、screen.png の添付を「API rate limit exceeded」のエラーで拒否した
+      When 利用者が、停止した job を再実行する
+      Then ログに、`screen.png` を含む `warning:` の行が出力される

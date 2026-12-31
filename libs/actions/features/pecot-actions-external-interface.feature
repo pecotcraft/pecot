@@ -269,7 +269,7 @@ Feature: 外部インタフェース
       And GitHub が、各要求を、前の要求への応答の後に受信する
 
   @req-pecot-actions-external-interface-008
-  Rule: board-sync と session-finish は、もし GitHub がレート制限のエラーを返したなら、残りの要求を送信せずに、step を失敗にする
+  Rule: board-sync・session-finish・tracker-sync・github-ops は、もし GitHub がレート制限エラーを返したなら、残りの要求を送信せず、step を失敗にする
 
     @system @scenario-pecot-actions-external-interface-030
     Scenario: GitHub が #4 のカードの変更に「API rate limit exceeded」のエラーを返すと、#6 のカードの変更の要求を送信せずに、step は失敗する
@@ -310,8 +310,53 @@ Feature: 外部インタフェース
       And #12 と #14 は開いたまま残る
       And session-finish の step は失敗する
 
+    @system @scenario-pecot-actions-external-interface-039
+    Scenario: GitHub が Dependabot alert の取得に「API rate limit exceeded」のエラーを返すと、code scanning alert を取得せず、step は失敗する
+      Given GitHub が、Dependabot alert の一覧の取得を「API rate limit exceeded」のエラーで拒否する
+      When 利用者のワークフローが、セキュリティの alert の一覧を Tracker に反映する
+      Then GitHub が、Dependabot alert の一覧の取得の要求の後に、ほかの要求を受信しない
+      And tracker-sync の step は失敗する
+
+    @system @scenario-pecot-actions-external-interface-040
+    Scenario: GitHub が Tracker の本文の更新に「You have exceeded a secondary rate limit」のエラーを返すと、ボードへ追加せず、step は失敗する
+      Given リポに、セキュリティの alert の Tracker がある
+      And その Tracker に記載されていない Dependabot alert がある
+      And GitHub が、Tracker の本文の更新を「You have exceeded a secondary rate limit」のエラーで拒否する
+      When 利用者のワークフローが、セキュリティの alert の一覧を Tracker に反映する
+      Then GitHub が、Tracker の本文の更新の要求の後に、ほかの要求を受信しない
+      And tracker-sync の step は失敗する
+
+    @system @scenario-pecot-actions-external-interface-041
+    Scenario: GitHub が添付する画像の取得に「API rate limit exceeded」のエラーを返すと、一時ブランチを削除せずに、step は失敗する
+      Given 利用者のリポに、GitHub の操作のワークフローがある
+      And そのリポに、画像を含む一時ブランチがある
+      And GitHub が、画像の取得を「API rate limit exceeded」のエラーで拒否する
+      When スキルが、PR に画像を添付する
+      Then GitHub が、画像の取得の要求の後に、ほかの要求を受信しない
+      And 一時ブランチは、リポに残る
+      And github-ops の step は失敗する
+
+    @system @scenario-pecot-actions-external-interface-042
+    Scenario: GitHub が PR への画像の添付に「API rate limit exceeded」のエラーを返すと、一時ブランチを削除せずに、step は失敗する
+      Given 利用者のリポに、GitHub の操作のワークフローがある
+      And そのリポに、画像を含む一時ブランチがある
+      And GitHub が、PR への画像の添付を「API rate limit exceeded」のエラーで拒否する
+      When スキルが、PR に画像を添付する
+      Then GitHub が、画像の添付の要求の後に、ほかの要求を受信しない
+      And 一時ブランチは、リポに残る
+      And github-ops の step は失敗する
+
+    @system @scenario-pecot-actions-external-interface-043
+    Scenario: GitHub が secret の名前の取得に「API rate limit exceeded」のエラーを返すと、発行したトークンを失効させずに、導入の設定の診断は失敗する
+      Given 利用者のリポに、GitHub の操作のワークフローがある
+      And GitHub App の設定が登録されている
+      And GitHub が、secret の名前の取得を「API rate limit exceeded」のエラーで拒否する
+      When スキルが、導入の設定を診断する
+      Then GitHub が、secret の名前の取得の要求の後に、ほかの要求を受信しない
+      And github-ops の step は失敗する
+
   @req-pecot-actions-external-interface-009
-  Rule: board-sync と session-finish は、もしレート制限が原因で要求の送信を停止したなら、停止の原因と、再実行できる時刻をログに出力する
+  Rule: board-sync・session-finish・tracker-sync・github-ops は、もしレート制限が原因で要求の送信を停止したなら、停止の原因と、再実行できる時刻をログに出力する
 
     @system @scenario-pecot-actions-external-interface-034
     Scenario: レート制限の残りが 0 で、解除の時刻が 2026-12-31T01:00:00Z だと、再実行できる時刻に 2026-12-31T01:00:00Z を出力する
@@ -365,3 +410,72 @@ Feature: 外部インタフェース
       Then ログに、`error: GitHub API rate limit reached` から始まる行が出力される
       And その行に、`re-run this job after` が含まれる
       And その行の時刻が、エラーを受信した時刻の 120 秒後になる
+
+    @system @scenario-pecot-actions-external-interface-044
+    Scenario: Dependabot alert の一覧の取得へのエラーの応答に、解除の時刻 2026-12-31T01:00:00Z があると、その時刻を、再実行できる時刻に出力する
+      Given GitHub が、Dependabot alert の一覧の取得を「API rate limit exceeded」のエラーで拒否する
+      And エラーの応答のレート制限の残りが 0 になっている
+      And エラーの応答のレート制限の解除の時刻が 2026-12-31T01:00:00Z になっている
+      When 利用者のワークフローが、セキュリティの alert の一覧を Tracker に反映する
+      Then ログに、`error: GitHub API rate limit reached` から始まる行が出力される
+      And その行に、`the remaining requests were not sent` が含まれる
+      And その行に、`re-run this job after 2026-12-31T01:00:00Z` が含まれる
+
+    @system @scenario-pecot-actions-external-interface-045
+    Scenario: Issue のブランチの作成へのエラーの応答が 120 秒の待機を指示すると、エラーを受信した時刻の 120 秒後を、再実行できる時刻に出力する
+      Given 利用者のリポに、GitHub の操作のワークフローがある
+      And そのリポに、紐づくブランチの無い Issue がある
+      And GitHub が、ブランチの作成を「You have exceeded a secondary rate limit」のエラーで拒否する
+      And エラーの応答が、120 秒の待機を指示している
+      When スキルが、Issue のブランチを作成する
+      Then ログに、`error: GitHub API rate limit reached` から始まる行が出力される
+      And その行の時刻が、エラーを受信した時刻の 120 秒後になる
+
+    @system @scenario-pecot-actions-external-interface-046
+    Scenario: 画像の添付へのエラーの応答が 120 秒の待機を指示すると、エラーを受信した時刻の 120 秒後を、再実行できる時刻に出力する
+      Given 利用者のリポに、GitHub の操作のワークフローがある
+      And そのリポに、画像を含む一時ブランチがある
+      And GitHub が、PR への画像の添付をレート制限のエラーで拒否する
+      And エラーの応答が、120 秒の待機を指示している
+      When スキルが、PR に画像を添付する
+      Then ログに、`error: GitHub API rate limit reached` から始まる行が出力される
+      And その行の時刻が、エラーを受信した時刻の 120 秒後になる
+
+    @system @scenario-pecot-actions-external-interface-047
+    Scenario: 画像の添付へのエラーの応答が待機を指示しないと、エラーを受信した時刻の 1 時間後を、再実行できる時刻に出力する
+      Given 利用者のリポに、GitHub の操作のワークフローがある
+      And そのリポに、画像を含む一時ブランチがある
+      And GitHub が、PR への画像の添付を「API rate limit exceeded」のエラーで拒否する
+      And エラーの応答に、待機の指示が無い
+      When スキルが、PR に画像を添付する
+      Then ログに、`error: GitHub API rate limit reached` から始まる行が出力される
+      And その行の時刻が、エラーを受信した時刻の 1 時間後になる
+
+  @req-pecot-actions-external-interface-010
+  Rule: tracker-sync と github-ops は、もし GitHub の API のレート制限の残りが 0 なら、ほかの要求を送信せずに、step を失敗にする
+
+    @system @scenario-pecot-actions-external-interface-048
+    Scenario: REST API のレート制限の残りが 0 だと、alert の一覧を取得せずに、tracker-sync の step は失敗する
+      Given GitHub の REST API のレート制限の残りが 0 になっている
+      When 利用者のワークフローが、セキュリティの alert の一覧を Tracker に反映する
+      Then GitHub が、レート制限の残りの取得の要求の後に、ほかの要求を受信しない
+      And tracker-sync の step は失敗する
+
+    @system @scenario-pecot-actions-external-interface-049
+    Scenario: GraphQL API のレート制限の残りが 0 だと、Issue のブランチを作成せずに、github-ops の step は失敗する
+      Given 利用者のリポに、GitHub の操作のワークフローがある
+      And そのリポに、紐づくブランチの無い Issue がある
+      And GitHub の GraphQL API のレート制限の残りが 0 になっている
+      When スキルが、Issue のブランチを作成する
+      Then Issue のブランチは作成されない
+      And github-ops の step は失敗する
+
+    @system @scenario-pecot-actions-external-interface-050
+    Scenario: 画像の添付用の PAT のレート制限の残りが 0 だと、画像を添付せずに、github-ops の step は失敗する
+      Given 利用者のリポに、GitHub の操作のワークフローがある
+      And そのリポに、画像を含む一時ブランチがある
+      And 画像の添付用の PAT のレート制限の残りが 0 になっている
+      When スキルが、PR に画像を添付する
+      Then 画像は、PR の本文に表示されない
+      And 一時ブランチは、リポに残る
+      And github-ops の step は失敗する
