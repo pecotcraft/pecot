@@ -1,10 +1,10 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- パスはリポの外の実行のディレクトリ */
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- World は可変のクラスで、step が状態を書く */
 import assert from 'node:assert/strict'
-import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
-import { Given } from '@cucumber/cucumber'
+import { Given, Then, When } from '@cucumber/cucumber'
 
 import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
 import { ensureProjectThemeLinked, linkedThemeDefaultDependencies } from '../../../cli/src/commands/slidev-project/linked-theme.js'
@@ -18,7 +18,7 @@ import { buildPng } from '../../../cli/tests/_helpers/image-fixture.js'
 import { connectInProcess, inWork, localizeInput } from './in-process-server.js'
 import { recordProjectFiles } from './project-files.js'
 import { chromiumDoubles, createSoftware, NPM_UNREACHABLE, runtimeDoubles, startBrowser, type Software } from './required-software.js'
-import { callTool, isRecord, useCaller, type ToolCallResult } from './tool-call.js'
+import { callTool, invokeToolWithProgress, isRecord, resultOf, useCaller, type ToolCallResult } from './tool-call.js'
 import { CALL_TIMEOUT_MS, copyTheme, createProjectDirectory, withServer } from './visual.js'
 
 const PROJECT = '/work/talk'
@@ -371,8 +371,17 @@ Given(/^Slidev のプロジェクト `\/work\/talk` で、変換の結果を保�
   writeFileSync(path.join(projectOf(this).directory, 'pptx', 'cache'), '')
 })
 
-Given(/^Slidev のプロジェクト `\/work\/talk` があり、実行時依存とブラウザがインストールされていない$/, async function (this: AssertWorld) {
+Given('実行時依存とブラウザがインストールされていない環境に、Slidev のプロジェクトがある', async function (this: AssertWorld) {
   await placeProject(this, TITLE, createSoftware({ runtime: false }))
+})
+
+When('エージェントが、進捗の通知を指定して、スライドを PPTX に変換する', async function (this: AssertWorld) {
+  await invokeToolWithProgress(this, 'slide_convert', { project_dir: PROJECT, out_path: '/work/talk.pptx' })
+})
+
+Then('PPTX が作成される', function (this: AssertWorld) {
+  const file = inWork(this, '/work/talk.pptx')
+  assert.deepEqual({ failed: resultOf(this)['isError'] === true, created: existsSync(file) }, { failed: false, created: true }, JSON.stringify(resultOf(this)))
 })
 
 Given(/^Slidev のプロジェクト `\/work\/talk` があり、実行時依存がインストールされておらず、npm のレジストリに接続できない$/, async function (this: AssertWorld) {

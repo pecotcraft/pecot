@@ -1,7 +1,7 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- パスはリポの外の実行のディレクトリ */
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- World は可変のクラスで、step が状態を書く */
 import assert from 'node:assert/strict'
-import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { Given, When } from '@cucumber/cucumber'
@@ -17,6 +17,18 @@ const HEADING_26 = 'これはとても長い見出しで二十文字を超えて
 const DIAGRAM_MARGIN = 60
 // draw.io は、線の太さの 1px を図の大きさに加える
 const STROKE = 1
+
+// シナリオに記載した検査の対象と、規則の名前
+const RULES: ReadonlyMap<string, readonly string[]> = new Map([
+  ['ページの登録', ['slidev-pages-lint/no-missing-page', 'slidev-pages-lint/require-slides-entry']],
+  ['ページの分割', ['slidev-pages-lint/no-triple-hyphen-in-frontmatter', 'slidev-pages-lint/no-content-before-frontmatter', 'slidev-pages-lint/one-slide-per-file']],
+  ['レイアウトに無い項目', ['slidev-pages-lint/no-unknown-props']],
+  ['クリックの回数', ['slidev-pages-lint/validate-clicks']],
+  ['印の対象の図形', ['slidev-pages-lint/no-missing-marker-cell']],
+  ['項目の文字数と件数', ['text-constraints/max-chars']],
+  ['項目の件数の一致', ['slidev-pages-lint/require-matching-length']],
+  ['図の大きさ', ['slidev-pages-lint/no-scaled-drawio']],
+])
 
 function readText(world: AssertWorld, file: string): string {
   return readFileSync(inWork(world, file), 'utf8')
@@ -48,13 +60,13 @@ function rewriteLinkReference(world: AssertWorld, from: string, to: string): voi
   writeFileSync(file, text.replace(from, () => to))
 }
 
-export function writeProjectPage(world: AssertWorld, name: string, lines: readonly string[]): void {
+function writeProjectPage(world: AssertWorld, name: string, lines: readonly string[]): void {
   const file = inWork(world, `/work/talk/pages/${name}`)
   mkdirSync(path.dirname(file), { recursive: true })
   writeFileSync(file, `${lines.join('\n')}\n`)
 }
 
-export function appendToSlides(world: AssertWorld, lines: readonly string[]): void {
+function appendToSlides(world: AssertWorld, lines: readonly string[]): void {
   appendFileSync(inWork(world, '/work/talk/slides.md'), `\n${lines.join('\n')}\n`)
 }
 
@@ -89,16 +101,15 @@ function placeDiagram(world: AssertWorld, name: string, width: number, height: n
 
 // ---- テーマ ----
 
-Given(/^Slidev のプロジェクト `\/work\/talk` のテーマは、規則 `([^`]+)` を有効にしている$/, async function (this: AssertWorld, rule: string) {
-  await createProject(this, 'in-process', enableOnly(rule))
+Given('Slidev のプロジェクトのテーマは、検査の規則を既定のままにしている', async function (this: AssertWorld) {
+  await createProject(this)
+  rmSync(inWork(this, '/work/theme/pecot-theme.json'))
 })
 
-Given('Slidev のプロジェクトのテーマは、ページの登録を検査する規則を有効にしている', async function (this: AssertWorld) {
-  await createProject(this, 'in-process', enableOnly('slidev-pages-lint/no-missing-page', 'slidev-pages-lint/require-slides-entry'))
-})
-
-Given('Slidev のプロジェクトのテーマは、ページの分割を検査する規則を有効にしている', async function (this: AssertWorld) {
-  await createProject(this, 'in-process', enableOnly('slidev-pages-lint/no-triple-hyphen-in-frontmatter', 'slidev-pages-lint/no-content-before-frontmatter', 'slidev-pages-lint/one-slide-per-file'))
+Given(/^Slidev のプロジェクトのテーマは、(.+)を検査する規則を有効にしている$/, async function (this: AssertWorld, target: string) {
+  const rules = RULES.get(target)
+  assert.ok(rules !== undefined, `${target}を検査する規則を、このファイルの RULES に記載してください`)
+  await createProject(this, 'in-process', enableOnly(...rules))
 })
 
 Given('テーマのレイアウト `plain` には、`heading` と `body` の項目だけがある', function (this: AssertWorld) {
@@ -136,11 +147,7 @@ Given('枠の中に 60px の余白が必要なので、縮小せずに表示で�
 
 // ---- ページと図 ----
 
-Given(/^`\/work\/talk` に `pages\/draft\.md` がある$/, function (this: AssertWorld) {
-  writeProjectPage(this, 'draft.md', ['---', 'layout: plain', 'heading: 下書きのページ', '---'])
-})
-
-Given('`slides.md` に、`pages\\/draft.md` の `src:` が無い', function (this: AssertWorld) {
+Given('`slides.md` に、`pages\\/draft.md` の登録が無い', function (this: AssertWorld) {
   assert.ok(!readText(this, '/work/talk/slides.md').includes('draft.md'))
 })
 
@@ -152,17 +159,13 @@ Given('`slides.md` で、`pages\\/draft.md` の `src:` が HTML のコメント�
   appendToSlides(this, ['<!--', '---', 'src: ./pages/draft.md', '---', '-->'])
 })
 
-Given('Slidev のプロジェクトに、`pages\\/sample.md` が無い', function (this: AssertWorld) {
-  assert.equal(existsSync(inWork(this, '/work/talk/pages/sample.md')), false)
+Given(/^Slidev のプロジェクトに、`(pages\/[^`]+)` が無い$/, function (this: AssertWorld, page: string) {
+  assert.equal(existsSync(inWork(this, `/work/talk/${page}`)), false)
 })
 
 Given(/^ページ `pages\/([^`]+)` の登録が、`slides\.md` に `(src: [^`]+)` と記述されている$/, function (this: AssertWorld, name: string, source: string) {
   writeProjectPage(this, name, ['---', 'layout: plain', 'heading: 売上の内訳', '---'])
   appendToSlides(this, ['---', source, '---'])
-})
-
-Given(/^`\/work\/talk` に `pages\/none\.md` が無い$/, function (this: AssertWorld) {
-  assert.equal(existsSync(inWork(this, '/work/talk/pages/none.md')), false)
 })
 
 Given(/^ページ `pages\/sales\.md` の 8 行目の本文は `(-+)` になっている$/, function (this: AssertWorld, separator: string) {
@@ -181,11 +184,11 @@ Given('`pages\\/links.md` に `clicks` が無い', function (this: AssertWorld) 
   assert.ok(!readText(this, '/work/talk/pages/links.md').includes('clicks'))
 })
 
-Given('`\\/diagrams\\/flow.drawio` の図に、図形 `none` が無い', function (this: AssertWorld) {
+Given('Slidev のプロジェクトの draw.io の図に、図形 `none` が無い', function (this: AssertWorld) {
   placeDiagram(this, 'flow.drawio', 100, 100)
 })
 
-Given('レイアウトが `marked` のページ `pages\\/flow.md` は、印の位置として `\\/diagrams\\/flow.drawio` の図形 `none` を指定している', function (this: AssertWorld) {
+Given('レイアウトが `marked` のページ `pages\\/flow.md` は、印の位置として、その図の図形 `none` を指定している', function (this: AssertWorld) {
   placePage(this, 'flow.md', ['---', 'layout: marked', 'heading: 処理の流れ', 'diagramContent:', '  xmlSrc: /diagrams/flow.drawio', 'steps:', '  - marker:', '      cell: none', '---'])
 })
 
@@ -194,7 +197,7 @@ Given('レイアウトが `plain` のページ `pages\\/long.md` の `heading` �
   placePage(this, 'long.md', ['---', 'layout: plain', `heading: ${HEADING_26}`, '---'])
 })
 
-Given(/^`\/work\/talk\/public\/diagrams\/wide\.drawio` の図の大きさは、(\d+)×(\d+)px になっている$/, function (this: AssertWorld, width: string, height: string) {
+Given(/^Slidev のプロジェクトの draw\.io の図の大きさは、(\d+)×(\d+)px になっている$/, function (this: AssertWorld, width: string, height: string) {
   placeDiagram(this, 'wide.drawio', Number(width) - STROKE, Number(height) - STROKE)
 })
 

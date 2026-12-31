@@ -16,6 +16,10 @@ import { callsOf } from './system-doubles.js'
 
 const DOCUMENT_ADDRESS = '192.0.2.10'
 const EDITOR_WAIT_MS = 1000
+const REMOTE_ORIGIN = `http://${DOCUMENT_ADDRESS}:4000`
+const LOCAL_ORIGIN = 'http://localhost:4000'
+const FORBIDDEN = 403
+const LIST_TOOLS = '{"jsonrpc": "2.0", "id": 1, "method": "tools/list"}'
 const STATUS_FORMAT = String.raw`\n%{http_code}`
 
 const run = promisify(execFile)
@@ -55,27 +59,36 @@ export function localUrl(world: AssertWorld, featureUrl: string): string {
   return url.href
 }
 
-When('利用者が別の PC で次のコマンドを実行する', async function (this: AssertWorld, command: string) {
-  const localized = command.replace(/http:\/\/[^\s']+/u, url => localUrl(this, url))
-  const { stdout } = await run('sh', ['-c', `${localized} --silent --noproxy '*' --write-out '${STATUS_FORMAT}'`])
+// 別の PC で curl を実行する。command は、URL の前までの引数
+async function requestFromOtherPc(world: AssertWorld, command: string, route: string): Promise<void> {
+  const url = localUrl(world, `${REMOTE_ORIGIN}${route}`)
+  const { stdout } = await run('sh', ['-c', `${command} '${url}' --silent --noproxy '*' --write-out '${STATUS_FORMAT}'`])
   const lines = stdout.split('\n')
-  recordResponse(this, { status: Number(lines.at(-1)), body: lines.slice(0, -1).join('\n') })
+  recordResponse(world, { status: Number(lines.at(-1)), body: lines.slice(0, -1).join('\n') })
+}
+
+When('利用者が別の PC から、スライドの発表者ノートの変更を送信する', async function (this: AssertWorld) {
+  await requestFromOtherPc(this, 'curl -X POST -d \'{"note":"REMOTE"}\'', '/__slidev/slides/1.json')
 })
 
-When(/^別の PC の MCP クライアントが `(http:\/\/192\.0\.2\.10:\d+\/__mcp)` に `tools\/list` を送信する$/, async function (this: AssertWorld, url: string, message: string) {
-  const response = await fetch(localUrl(this, url), {
+When('利用者が別の PC から、スライドのファイルを開くエディタの起動を要求する', async function (this: AssertWorld) {
+  await requestFromOtherPc(this, 'curl', '/__open-in-editor?file=slides.md')
+})
+
+When('利用者が別の PC の MCP クライアントで、Slidev の MCP サーバにツールの一覧を要求する', async function (this: AssertWorld) {
+  const response = await fetch(localUrl(this, `${REMOTE_ORIGIN}/__mcp`), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'Accept': 'application/json, text/event-stream' },
-    body: message,
+    body: LIST_TOOLS,
   })
   recordResponse(this, { status: response.status, body: await response.text() })
 })
 
-Then(/^応答のステータスコードが (\d+) になる$/, function (this: AssertWorld, status: string) {
-  assert.equal(responseOf(this).status, Number(status))
+Then(/^(?:変更|ツールの一覧|エディタの起動)の要求が拒否される$/, function (this: AssertWorld) {
+  assert.equal(responseOf(this).status, FORBIDDEN)
 })
 
-Then('応答に、スライドを変更するツールの名前が無い', function (this: AssertWorld) {
+Then('スライドを変更するツールの名前は返らない', function (this: AssertWorld) {
   assert.doesNotMatch(responseOf(this).body, /slidev_|"tools"/u)
 })
 
@@ -84,15 +97,15 @@ Then('起動した PC で、エディタが起動しない', async function (thi
   assert.deepEqual(callsOf(this, 'editor/calls.log'), [])
 })
 
-Then(/^`(http:\/\/localhost:\d+)` に接続すると、Slidev のページが返る$/, async function (this: AssertWorld, url: string) {
-  const response = await fetch(localUrl(this, url))
+Then('起動した PC で、`localhost` のプレビューを開ける', async function (this: AssertWorld) {
+  const response = await fetch(localUrl(this, LOCAL_ORIGIN))
   const html = await response.text()
   this.attach(html, { mediaType: 'text/html', fileName: 'プレビューのページ' })
   assert.deepEqual({ status: response.status, slidev: html.includes('slidev:version') }, { status: 200, slidev: true })
 })
 
-Then(/^別の PC から `(http:\/\/192\.0\.2\.10:\d+)` に接続できない$/, async function (this: AssertWorld, url: string) {
-  const { hostname, port } = new URL(localUrl(this, url))
+Then('別の PC からは、プレビューを開けない', async function (this: AssertWorld) {
+  const { hostname, port } = new URL(localUrl(this, REMOTE_ORIGIN))
   const socket = connect({ host: hostname, port: Number(port) })
   try {
     await assert.rejects(once(socket, 'connect'), { code: 'ECONNREFUSED' })

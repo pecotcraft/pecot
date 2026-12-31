@@ -7,17 +7,17 @@ import { buildEvidenceLayout } from '../../../cli/src/domain/evidence-xlsx/layou
 import { buildWorkbookParts } from '../../../cli/src/domain/evidence-xlsx/ooxml.js'
 import type { EvidenceItem, NormalizedEvidenceItem } from '../../../cli/src/domain/evidence-xlsx/spec-schema.js'
 import { parseEvidenceSpec } from '../../../cli/src/domain/evidence-xlsx/spec-schema.js'
-import { parseInput } from './tool-call.js'
 
 export const SPEC_FILE = '/work/spec.json'
-const SPEC_NAME = '<仕様 JSON の名前>'
+const WORKBOOK_FILE = '/work/evidence.xlsx'
+// 存在しない 2 階層のディレクトリにある出力先
+const NESTED_WORKBOOK_FILE = '/work/evidence/login/evidence.xlsx'
 
 type CreateWorkbook = (input: Readonly<Record<string, unknown>>) => Promise<void> | void
 
 interface Creator {
   readonly create: CreateWorkbook
-  // doc string の <仕様 JSON の名前> に入れる、拡張子の無いファイル名
-  readonly specNames: readonly string[]
+  readonly specFiles: readonly string[]
 }
 
 const creators = new WeakMap<AssertWorld, Creator>()
@@ -25,8 +25,8 @@ const creators = new WeakMap<AssertWorld, Creator>()
 /**
 When の step が xlsx を作成する方法を、Given の step が決める
 */
-export function useCreator(world: AssertWorld, create: CreateWorkbook, specNames: readonly string[] = ['spec']): void {
-  creators.set(world, { create, specNames })
+export function useCreator(world: AssertWorld, create: CreateWorkbook, specFiles: readonly string[] = [SPEC_FILE]): void {
+  creators.set(world, { create, specFiles })
 }
 
 export interface DraftImage {
@@ -73,7 +73,7 @@ export function useDraftSpecs(world: AssertWorld, specs: Readonly<Record<string,
     const images = byPath.get(specPath)
     if (images === undefined) throw new Error(`${specPath} の仕様 JSON が Given にありません`)
     created.set(specPath, buildDraft(images))
-  }, Object.keys(specs))
+  }, byPath.keys().toArray())
 }
 
 export function draftWorkbookOf(world: AssertWorld, specPath = SPEC_FILE): DraftWorkbook {
@@ -82,20 +82,41 @@ export function draftWorkbookOf(world: AssertWorld, specPath = SPEC_FILE): Draft
   return workbook
 }
 
-export function draftPartOf(world: AssertWorld, part: string): string {
-  const xml = draftWorkbookOf(world).parts.get(part)
-  if (xml === undefined) throw new Error(`${part} がありません`)
-  return xml
+/**
+xlsx を作成せずに、パーツだけを作成したときの、パーツの名前と内容
+*/
+export function draftEntriesOf(world: AssertWorld): ReadonlyMap<string, Buffer> | undefined {
+  const parts = workbooks.get(world)?.get(SPEC_FILE)?.parts
+  return parts && new Map(parts.entries().map(([name, xml]) => [name, Buffer.from(xml)]))
 }
 
-async function createWorkbooks(this: AssertWorld, block: string): Promise<void> {
-  const creator = creators.get(this)
-  if (creator === undefined) throw new Error('先に Given で仕様 JSON を用意してください')
-  for (const name of creator.specNames) await creator.create(parseInput(block.replaceAll(SPEC_NAME, () => name)))
+const outputs = new WeakMap<AssertWorld, string>()
+
+/**
+直前の When で指定した、xlsx の出力先
+*/
+export function outputFileOf(world: AssertWorld): string {
+  return outputs.get(world) ?? WORKBOOK_FILE
 }
 
-for (const text of [
-  '利用者が `evidence_create` で xlsx を作成する',
-  '利用者がそれぞれの仕様 JSON から `evidence_create` で xlsx を作成する',
-  '利用者が `input_path` に仕様 JSON、`out_path` に `evidence.xlsx` の絶対パスを指定して `evidence_create` を呼び出す',
-]) When(text, createWorkbooks)
+async function createWorkbooks(world: AssertWorld, outputOf: (specFile: string) => string): Promise<void> {
+  const creator = creators.get(world)
+  if (creator === undefined) throw new Error('先に Given でエビデンスの内容を用意してください')
+  for (const specFile of creator.specFiles) {
+    const input = { input_path: specFile, out_path: outputOf(specFile) }
+    outputs.set(world, input.out_path)
+    await creator.create(input)
+  }
+}
+
+When('利用者が、画像を作業のエビデンスの xlsx にまとめる', async function (this: AssertWorld) {
+  await createWorkbooks(this, () => WORKBOOK_FILE)
+})
+
+When('利用者が、存在しない 2 階層のディレクトリを出力先に指定して、画像を作業のエビデンスの xlsx にまとめる', async function (this: AssertWorld) {
+  await createWorkbooks(this, () => NESTED_WORKBOOK_FILE)
+})
+
+When('利用者が、2 つのエビデンスをそれぞれ xlsx にまとめる', async function (this: AssertWorld) {
+  await createWorkbooks(this, specFile => specFile.replace(/\.json$/, '.xlsx'))
+})

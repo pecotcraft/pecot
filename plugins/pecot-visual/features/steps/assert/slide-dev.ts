@@ -24,7 +24,7 @@ import { listedToolsOf, startRawServer } from './external-interface.js'
 import type { RawServer } from './external-interface.js'
 import { connectInProcess, inWork, localizeInput } from './in-process-server.js'
 import { recordProjectFiles } from './project-files.js'
-import { callTool, isRecord, resultOf, structuredOf, useCaller } from './tool-call.js'
+import { callTool, invokeTool, isRecord, resultOf, structuredOf, useCaller } from './tool-call.js'
 import { CALL_TIMEOUT_MS, createProjectDirectory, pluginEnvironment } from './visual.js'
 
 const THEME_PACKAGE = 'slidev-theme-pecotv-test-declared'
@@ -33,6 +33,7 @@ const POLL_MS = 50
 const FIFTEEN_SECONDS_MS = 15_000
 const PLUGIN_ERROR = 'vite-plugins.ts の設定の誤り'
 const DEFAULT_PORT_LIMIT = 3034
+const PREVIEW_PORT = 4000
 
 // ---- ポート ----
 
@@ -246,6 +247,10 @@ Given(/^Slidev のプロジェクト `\/work\/talk` があり、ポート (\d+) 
   await placeProject(this)
 })
 
+Given('Slidev のプロジェクトのプレビューが起動している', async function (this: AssertWorld) {
+  await startPreview(this, PREVIEW_PORT)
+})
+
 Given(/^Slidev のプロジェクト `\/work\/talk` のプレビューがポート (\d+) で起動している$/, async function (this: AssertWorld, port: string) {
   await startPreview(this, Number(port))
 })
@@ -297,11 +302,15 @@ Then(/^`http:\/\/localhost:(\d+)` のプレビューは停止しない$/, functi
   assert.deepEqual(fakeOf(this).previews, [{ port: expectedPort(this, port), running: true }])
 })
 
-Given(/^IP アドレスが `192\.0\.2\.10` の PC に、`package\.json` でテーマのバージョンを `([^`]+)` と指定した Slidev のプロジェクト `\/work\/talk` がある$/, async function (this: AssertWorld, version: string) {
+Given('Slidev のプロジェクトが、テーマを npm のバージョンで指定している', async function (this: AssertWorld) {
   await placeProject(this)
-  specifyTheme(this, version)
+  specifyTheme(this, '^1.0.0')
   // slide_create を使用しないプロジェクトには、pecot-visual が作成する vite.config.ts が無い
   rmSync(inWork(this, '/work/talk/vite.config.ts'))
+})
+
+When('エージェントが、スライドのプレビューを起動する', async function (this: AssertWorld) {
+  await invokeTool(this, 'slide_dev', { dir: '/work/talk', port: PREVIEW_PORT })
 })
 
 // ---- 停止 ----

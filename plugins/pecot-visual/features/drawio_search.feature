@@ -6,37 +6,26 @@ Feature: drawio_search
   Rule: drawio_search は、語を指定されると、語に一致する AWS と Azure の図形と線画のアイコンを返す
 
     @component-integration
-    Scenario: aws の bedrock を指定すると、draw.io の Bedrock の図形の style と大きさを返す
-      Given エージェントが pecot-visual の MCP サーバに接続している
-      When エージェントが `drawio_search` を次の入力で呼び出す
-        """
-        {"query": "bedrock", "library": "aws"}
-        """
-      Then 結果の `shapes` の先頭の `title` が `Bedrock` になる
-      And 先頭の `width` が 78 になる
-      And 先頭の `height` が 78 になる
-      And 先頭の `style` に、`fillColor=#01A88D` がある
-      And 先頭の `style` に、`resIcon=mxgraph.aws4.bedrock` がある
+    Scenario: AWS の図形から bedrock を検索すると、draw.io の Bedrock の図形と同じ見た目と大きさを返す
+      Given draw.io の AWS の図形に、`Bedrock` がある
+      When エージェントが、AWS の図形から `bedrock` を検索する
+      Then 検索の結果の先頭が、`Bedrock` の図形になる
+      And 先頭の図形の大きさが、draw.io の図形と同じになる
+      And 先頭の図形の見た目が、draw.io の図形と同じになる
 
     @component-integration
-    Scenario: azure の cosmos db を指定すると、draw.io の Cosmos DB の図形の style を返す
-      Given エージェントが pecot-visual の MCP サーバに接続している
-      When エージェントが `drawio_search` を次の入力で呼び出す
-        """
-        {"query": "cosmos db", "library": "azure"}
-        """
-      Then 結果の `shapes` の先頭の `title` が `Cosmos DB` になる
-      And 先頭の `style` に、`image=img/lib/azure2/databases/Azure_Cosmos_DB.svg` がある
+    Scenario: Azure の図形から cosmos db を検索すると、draw.io の Cosmos DB の図形と同じ見た目を返す
+      Given draw.io の Azure の図形に、`Cosmos DB` がある
+      When エージェントが、Azure の図形から `cosmos db` を検索する
+      Then 検索の結果の先頭が、`Cosmos DB` の図形になる
+      And 先頭の図形の見た目が、draw.io の図形と同じになる
 
     @component-integration
-    Scenario: library を省略して server を指定すると、線画のアイコンと Azure の図形の両方を返す
-      Given エージェントが pecot-visual の MCP サーバに接続している
-      When エージェントが `drawio_search` を次の入力で呼び出す
-        """
-        {"query": "server"}
-        """
-      Then 結果の `shapes` に、`icon` が `icon://development/server` の線画のアイコンがある
-      And 結果の `shapes` に、`library` が `azure` で `title` が `SQL Server` の図形がある
+    Scenario: 図形の種類を指定せずに server を検索すると、線画のアイコンと Azure の図形の両方を返す
+      Given draw.io の Azure の図形に、`SQL Server` がある
+      When エージェントが、図形の種類を指定せずに `server` を検索する
+      Then 検索の結果に、サーバーの線画のアイコンがある
+      And 検索の結果に、Azure の `SQL Server` の図形がある
 
   @req-drawio_search-002
   Rule: drawio_search は、一致する図形の件数が上限を超えると、名前が一致する図形を優先して、上限までの件数を返す
@@ -44,22 +33,16 @@ Feature: drawio_search
     @component-integration
     Scenario: 5 件が一致する lambda を上限の 2 件で検索すると、Lambda を先頭にした 2 件を返す
       Given draw.io の AWS の図形に、名前か検索用の語が `lambda` に一致する図形が 5 件ある
-      When エージェントが `drawio_search` を次の入力で呼び出す
-        """
-        {"query": "lambda", "library": "aws", "limit": 2}
-        """
-      Then 結果の `shapes` が 2 件になる
-      And 結果の `shapes` の先頭の `title` が `Lambda` になる
+      When エージェントが、件数の上限を 2 件にして、AWS の図形から `lambda` を検索する
+      Then 2 件の図形が返る
+      And 検索の結果の先頭が、`Lambda` の図形になる
 
   @req-drawio_search-003
   Rule: drawio_search は、もし一致する図形が無いなら、エラーを返さず、空の一覧を返す
 
     @component-integration
-    Scenario: 図形の無い datadog を指定すると、空の一覧を返す
+    Scenario: 図形の無い datadog を検索すると、空の一覧を返す
       Given draw.io の AWS と Azure の図形と、線画のアイコンに、`datadog` に一致するものが無い
-      When エージェントが `drawio_search` を次の入力で呼び出す
-        """
-        {"query": "datadog"}
-        """
-      Then 結果の `shapes` が 0 件になる
-      And 結果に `isError` が無い
+      When エージェントが、図形の種類を指定せずに `datadog` を検索する
+      Then 図形が 1 件も返らない
+      And エラーは返らない
