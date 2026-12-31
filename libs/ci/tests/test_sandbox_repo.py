@@ -22,6 +22,7 @@ NAME = "pecot-ci-tmp-700-2-1"
 REPO = f"repos/pecotcraft/{NAME}"
 CREATE_REPO = "POST orgs/pecotcraft/repos"
 CREATE_RULESET = f"POST {REPO}/rulesets"
+CREATE_VARIABLE = f"POST {REPO}/actions/variables PECOT_REVIEW_MODEL"
 LINK = "POST graphql link"
 OUTPUT = f"repository=pecotcraft/{NAME}\nproject_number=33\n"
 EMPTY = "unexpected end of JSON input"
@@ -52,6 +53,8 @@ while i < len(args):
         url = a; i += 1
 method = method or ("POST" if fields else "GET")
 call = f"{method} {url}" + (" link" if "linkProjectV2ToRepository" in fields.get("query", "") else "")
+if url.endswith("/actions/variables"):
+    call += f" {body['name']}"
 state["calls"].append(call)
 failure = next((f for f in state["failures"] if f["request"] == call and f["times"] != 0), None)
 if failure:
@@ -141,6 +144,16 @@ if rest == "rulesets" and method == "POST":
         done("gh: Validation Failed (HTTP 422)\nName must be unique", 1)
     repo["ruleset"] = body
     done("{}")
+if rest == "actions/variables" and method == "POST":
+    assert all(isinstance(value, str) for value in body.values())
+    variables = repo.setdefault("variables", {})
+    if body["name"] in variables:
+        done("gh: Already exists - Variable already exists (HTTP 409)", 1)
+    variables[body["name"]] = body["value"]
+    done("{}", status=201)
+if rest.startswith("actions/variables/"):
+    found = rest.split("/")[-1] in repo.get("variables", {})
+    done("{}") if found else done("gh: Not Found (HTTP 404)", 1)
 if rest == "rulesets?includes_parents=false":
     done(repo["ruleset"]["name"] if "ruleset" in repo else "")
 done(f"unexpected: {method} {url}", 1)
@@ -253,6 +266,26 @@ def test_create_writes_main_settings_and_ruleset(env: Env) -> None:
         assert env.state["linked"] == ["board-33", "node-1"]
 
 
+@allure.title("create は、自動レビューと引き継ぎの、テスト環境用の変数を、作成したリポに登録する")
+def test_create_registers_test_variables(env: Env) -> None:
+    """リポを作成する `sandbox-repo.sh create` の、変数の登録のテストです。自動レビューと引き継ぎのモデル・effort・起動を許可する bot の値を、作成したリポの変数に登録することを確認します。"""
+    with given_step("run の id に 700、attempt に 2 を渡す"):
+        pass
+    with when_step("create に連番 1 を渡して実行する"):
+        r = env.go("create", "1")
+    with then_step("モデルは haiku、effort は low、bot は CI の App の値で登録する"):
+        assert r.returncode == 0, r.stderr
+        bots = '["pecot-ci-sandbox-writer[bot]"]'
+        assert env.state["repos"][NAME].get("variables") == {
+            "PECOT_REVIEW_MODEL": "haiku",
+            "PECOT_REVIEW_EFFORT": "low",
+            "PECOT_REVIEW_ALLOWED_BOTS": bots,
+            "PECOT_HANDOFF_MODEL": "haiku",
+            "PECOT_HANDOFF_EFFORT": "low",
+            "PECOT_HANDOFF_ALLOWED_BOTS": bots,
+        }
+
+
 @allure.title("create は、リポを作成できないと、何も出力せずに終了コード 1 で終了する")
 def test_create_fails_when_repository_cannot_be_created(env: Env) -> None:
     """リポを作成する `sandbox-repo.sh create` のテストです。リポの作成の要求が失敗した場合に、リポの名前を出力せずに終了コード 1 で終了することを確認します。"""
@@ -325,8 +358,12 @@ def test_create_resends_after_transient_error(
 )
 @pytest.mark.parametrize(
     ("target", "request_name"),
-    [("リポ", CREATE_REPO), ("ruleset", CREATE_RULESET)],
-    ids=["repository", "ruleset"],
+    [
+        ("リポ", CREATE_REPO),
+        ("ruleset", CREATE_RULESET),
+        ("変数 PECOT_REVIEW_MODEL ", CREATE_VARIABLE),
+    ],
+    ids=["repository", "ruleset", "variable"],
 )
 def test_create_continues_when_already_created(env: Env, target: str, request_name: str) -> None:
     """リポを作成する `sandbox-repo.sh create` の、作成の確認のテストです。GitHub が作成を完了した後に 502 を返した場合に、作成の要求を 1 回だけ送信して、残りの処理を完了することを確認します。"""
@@ -393,8 +430,9 @@ def test_create_accepts_already_linked_board(env: Env) -> None:
         ("tree", f"POST {REPO}/git/trees"),
         ("commit", f"POST {REPO}/git/commits"),
         ("ruleset", CREATE_RULESET),
+        ("変数 PECOT_REVIEW_MODEL ", CREATE_VARIABLE),
     ],
-    ids=["repository", "blob", "tree", "commit", "ruleset"],
+    ids=["repository", "blob", "tree", "commit", "ruleset", "variable"],
 )
 def test_create_fails_after_three_resends(env: Env, target: str, request_name: str) -> None:
     """リポを作成する `sandbox-repo.sh create` の、再送の上限のテストです。本文の無い 502 が返り続ける場合に、1 秒後・4 秒後・9 秒後に再送し、作成できなかったものの名前とステータスコードを標準エラー出力に出力して、終了コード 1 で終了することを確認します。"""
