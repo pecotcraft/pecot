@@ -1758,7 +1758,7 @@
             "items": {
               "type": "string"
             },
-            "description": "Names of the checks whose failure does not end the wait, such as review. Pass the name of a check run or the context of a commit status. A running check is still waited for"
+            "description": "Names of the checks whose failure does not end the wait, such as review. Pass the name of a check run, the context of a commit status, or the name of a workflow that can fail to start. A running check is still waited for"
           },
           "interval_seconds": {
             "type": "number",
@@ -1776,7 +1776,7 @@
               "ci",
               "merge"
             ],
-            "description": "ci: wait until the checks of the head commit finish. merge: wait until the pull request is merged or closed. Both also end on a conflict with the base, a removal from the merge queue and a failed check that is not in allowed_failures"
+            "description": "ci: wait until the checks of the head commit finish. merge: wait until the pull request is merged or closed. Both also end on a conflict with the base, a removal from the merge queue and a failed check, or a workflow that failed to start, that is not in allowed_failures. A check that ran again on the same commit is judged by its last run"
           },
           "pr_ref": {
             "type": "string",
@@ -1806,11 +1806,18 @@
                 "NO_CHECKS",
                 "TIMEOUT"
               ],
-              "description": "What ended the wait. MERGED, CLOSED, CONFLICTING (conflict with the base), DEQUEUED (removed from the merge queue), CI_FAILED, CI_PASSED, NO_CHECKS (the head commit has no checks) or TIMEOUT"
+              "description": "What ended the wait. MERGED, CLOSED, CONFLICTING (conflict with the base), DEQUEUED (removed from the merge queue), CI_FAILED (a check failed or was cancelled, or a workflow failed to start), CI_PASSED, NO_CHECKS (the head commit has no checks) or TIMEOUT"
             },
             "pull_request": {
               "type": "string",
               "description": "The pull request that was read (owner/repo/N)"
+            },
+            "workflows_failed_to_start": {
+              "description": "Names of the workflows that GitHub could not start, without those in allowed_failures. Only with CI_FAILED",
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
             },
             "kind": {
               "type": "string",

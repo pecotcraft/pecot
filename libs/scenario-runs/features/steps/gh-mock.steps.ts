@@ -72,6 +72,7 @@ function writeChecks(world: FeatureRunWorld): void {
     total_count: 1,
     check_runs: [{ id: 1, name: 'ci-result', head_sha: HEAD_SHA, status: 'completed', conclusion: 'success' }],
   })
+  writeJson(ghMockFixture(githubMocks(world), `${REPOSITORY}/actions/runs`), { total_count: 0, workflow_runs: [] })
   writeJson(ghMockFixture(githubMocks(world), `${REPOSITORY}/commits/${HEAD_SHA}/status`), {
     state: 'pending', sha: HEAD_SHA, total_count: 0, statuses: [],
   })

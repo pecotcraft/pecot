@@ -16360,6 +16360,9 @@ class GitHubNotFoundError extends GitHubAPIError {
 */
 class GitHubRateLimitError extends GitHubAPIError {
 }
+/**
+秒の単位に切り上げた、UTC の時刻の文
+*/
 function secondsText(epochMilliseconds) {
     return new Date(Math.ceil(epochMilliseconds / 1000) * 1000).toISOString().replace('.000Z', 'Z');
 }
@@ -16367,8 +16370,18 @@ function secondsText(epochMilliseconds) {
 レート制限で、残りの要求を送信せずに終了する。Issue ごとの失敗として捕捉されないように、GitHubAPIError の子クラスにしない
 */
 class RateLimitStop extends PecotError {
-    constructor(retryAtEpochMilliseconds) {
+    /**
+    要求を再び送信できる時刻（エポックからのミリ秒）
+    */
+    retryAt;
+    /**
+    retryAt が GitHub の応答の値なら true、応答に無いときの既定の値なら false
+    */
+    isRetryAtFromResponse;
+    constructor(retryAtEpochMilliseconds, isRetryAtFromResponse) {
         super(`GitHub API rate limit reached; the remaining requests were not sent; re-run this job after ${secondsText(retryAtEpochMilliseconds)}`);
+        this.retryAt = retryAtEpochMilliseconds;
+        this.isRetryAtFromResponse = isRetryAtFromResponse;
     }
 }
 /**
@@ -17672,12 +17685,12 @@ function headerSeconds(response, name) {
     return /^\d+$/u.test(value) ? Number(value) * 1000 : undefined;
 }
 // 順序は GitHub の公式の文書に従う（Best practices for using the REST API の Handle rate limit errors appropriately）
-function retryAtOf(response, receivedAt) {
+function rateLimitStopOf(response, receivedAt) {
     const retryAfter = headerSeconds(response, 'retry-after');
     if (retryAfter !== undefined)
-        return receivedAt + retryAfter;
+        return new RateLimitStop(receivedAt + retryAfter, true);
     const reset = hasNoRemainingRequests(response) ? headerSeconds(response, 'x-ratelimit-reset') : undefined;
-    return reset ?? receivedAt + DEFAULT_RATE_LIMIT_WAIT_MILLISECONDS;
+    return new RateLimitStop(reset ?? receivedAt + DEFAULT_RATE_LIMIT_WAIT_MILLISECONDS, reset !== undefined);
 }
 // gh auth token は手元の資格情報を読むだけで、ネットワークを使わない。
 // OS のキーチェーンの解錠待ちを見込んで 10 秒にする。それ以上かかるなら、無応答として認証エラーに倒す
@@ -17811,7 +17824,7 @@ or authenticate with the GitHub CLI:
     async send(method, url, headers, body, isMutation) {
         const response = await this.sendAtInterval(method, url, headers, body, isMutation);
         if (this.stopsAtRateLimit && isRateLimitResponse(response, url === this.graphqlUrl))
-            throw new RateLimitStop(retryAtOf(response, Date.now()));
+            throw rateLimitStopOf(response, Date.now());
         return response;
     }
     async sendAtInterval(method, url, headers, body, isMutation) {
