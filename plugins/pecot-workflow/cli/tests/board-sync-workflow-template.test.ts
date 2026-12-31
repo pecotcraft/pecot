@@ -112,7 +112,7 @@ describe('pecot-board-sync.yml', () => {
     thenStepSync('permissions が contents: read だけで、concurrency の group が sync の job だけにある', () => {
       expect(permissions).toEqual({ contents: 'read' })
       expect(parsed).not.toHaveProperty('concurrency')
-      expect(concurrency).toEqual({ 'group': 'pecot-board-sync', 'cancel-in-progress': false })
+      expect(concurrency).toEqual({ 'group': 'pecot-board-sync', 'cancel-in-progress': false, 'queue': 'max' })
       expect(finish).not.toHaveProperty('concurrency')
     })
   })

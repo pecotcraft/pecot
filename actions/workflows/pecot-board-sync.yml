@@ -1,4 +1,4 @@
-# pecot-workflow-template: board-sync 5
+# pecot-workflow-template: board-sync 6
 #
 # Place this file at .github/workflows/pecot-board-sync.yml in your repository.
 # `workflow_install` (name: board-sync) places it and pins the pecot actions to a commit SHA.
@@ -37,6 +37,8 @@
 # The jobs check out the default branch, which holds the project settings, never the code of the PR.
 # PRs from forks get no secrets, so both jobs skip them.
 # A PR with a merge conflict starts no run, so the board waits for the next run.
+#
+# actionlint 1.7.12 does not know concurrency.queue yet and reports it. GitHub accepts it.
 name: pecot board sync
 
 on:
@@ -57,7 +59,7 @@ permissions:
   contents: read
 
 jobs:
-  # Outside the concurrency group, which keeps only one pending run and would cancel this job.
+  # Outside the concurrency group. Inside it, the issues of a merged PR would stay open until the other syncs finish.
   finish:
     # Skipped without a token setup too, since the project settings may not be there yet.
     if: >-
@@ -114,6 +116,8 @@ jobs:
     concurrency:
       group: pecot-board-sync
       cancel-in-progress: false
+      # The default queue keeps one pending job, so a later run would cancel the waiting sync of another PR.
+      queue: max
     steps:
       # The default branch holds the project settings. A PR event would check out the merge commit.
       - name: Checkout

@@ -796,7 +796,7 @@ async function waitPullRuns(world: AssertWorld, name: string, wait: PullRunsWait
 }
 
 // 待っていた Issue は PR の作成の時点で Ready に移動するので、列の移動だけでは、マージで開始した実行の完了を確認できない。
-// 完了の前に手動で起動すると、同じ concurrency の group に後から加わる実行が、手動の実行を取り消す
+// 完了の前に手動で起動すると、手動の実行が、マージで開始した実行の完了まで待機する
 async function waitMergeRuns(world: AssertWorld, name: string, pull: number, deadline: number): Promise<void> {
   await waitPullRuns(world, name, { pull, events: ['pull_request', 'issues'], startedBy: '作成とマージ', deadline, unmet: unmetMergeConditions })
 }
