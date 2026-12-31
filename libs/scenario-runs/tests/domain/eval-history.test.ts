@@ -37,12 +37,26 @@ describe('parseHistory', () => {
     })
   })
 
+  it('Claude の発言の決定のカードは、発言の文から分けて、問いと選択肢にする', async () => {
+    await explains('前のやりとりの読み取りのテストです。Claude の発言の後に決定のカードがある場合、発言の文にカードを含めず、カードの問いと選択肢ごとの名前と説明を返すことを確認します。')
+    const text = givenStepSync('Claude の発言の後に、選択肢が 2 つの決定のカードがある', () => '利用者:\n直してください\n\nClaude:\nカードで伺います。\n\nClaude が出した決定のカード:\n問い: 何文字で切りますか\n選択肢: 50 文字（51 文字目から後ろを切り、挨拶します）、20 文字（21 文字目から後ろを切ります）\n')
+    const turns = whenStepSync('やりとりを読む', () => parseHistory(text))
+    thenStepSync('発言の文と、カードの問いと選択肢を返す', () => {
+      expect(turns[1]).toEqual({
+        role: 'assistant',
+        text: 'カードで伺います。',
+        card: { question: '何文字で切りますか', options: [{ label: '50 文字', consequence: '51 文字目から後ろを切り、挨拶します' }, { label: '20 文字', consequence: '21 文字目から後ろを切ります' }] },
+      })
+    })
+  })
+
   it.each([
     { case: '「利用者:」の行の前に文がある', text: '前置き\n利用者:\n直してください\n', message: '「利用者:」の行から書いてください' },
     { case: '話し手の行が無い', text: '\n\n', message: '「利用者:」「Claude:」の行がありません' },
+    { case: '決定のカードの選択肢が 1 つの', text: '利用者:\n直してください\n\nClaude:\n伺います。\n\nClaude が出した決定のカード:\n問い: 直しますか\n選択肢: 直す（直します）\n', message: '2 つ以上書いてください' },
     { case: '発言の本文が空', text: '利用者:\n直してください\n\nClaude:\n\n', message: '2 番目の発言が空です' },
   ])('$case やりとりは、エラーにする', async ({ text, message }) => {
-    await explains('前のやりとりの読み取りのテストです。最初の話し手の行の前の文、話し手の行が無い文、本文の空の発言の場合に、それぞれ直し方を示すエラーになることを確認します。最初の話し手の行の前の空行は読み飛ばします。')
+    await explains('前のやりとりの読み取りのテストです。最初の話し手の行の前の文、話し手の行が無い文、本文の空の発言、選択肢が 1 つの決定のカードの場合に、それぞれ直し方を示すエラーになることを確認します。最初の話し手の行の前の空行は読み飛ばします。')
     const given = givenStepSync('形の崩れたやりとりがある', () => `\n${text}`)
     const thrown = whenStepSync('やりとりを読む', () => thrownMessage(() => parseHistory(given)))
     thenStepSync('直し方を示すエラーになる', () => {
