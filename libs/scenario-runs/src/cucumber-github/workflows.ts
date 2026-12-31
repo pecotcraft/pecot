@@ -266,7 +266,8 @@ async function callGithub(world: AssertWorld, name: string, arguments_: Json, co
 
 async function createBranch(world: AssertWorld, branch: string, from: string): Promise<void> {
   const target = sandboxOf(world)
-  await callGithub(world, 'create_branch', { owner: target.owner, repo: repositoryName(target), branch, from_branch: from }, () => github.completed(`repos/${target.repo}/git/refs`, 'POST', { ref: `refs/heads/${branch}` }))
+  const sha = branchHead(target.repo, from)
+  await callGithub(world, 'create_branch', { owner: target.owner, repo: repositoryName(target), branch, from_branch: from }, () => github.completed(`repos/${target.repo}/git/refs`, 'POST', { ref: `refs/heads/${branch}`, sha }))
 }
 
 async function createIssue(world: AssertWorld, title: string, body: string): Promise<number> {

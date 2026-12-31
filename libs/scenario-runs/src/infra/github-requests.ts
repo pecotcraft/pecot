@@ -115,7 +115,6 @@ function whenFound(value: unknown): Completed<unknown> | undefined {
 
 function createdReference(read: Read, repository: string, body: Json): Completed<unknown> | undefined {
   const found = read(`${repository}/git/${String(body['ref']).replace(/^refs\//u, 'ref/')}`)
-  if (body['sha'] === undefined) return whenFound(found)
   const target = isRecord(found) ? found['object'] : undefined
   return isRecord(target) && target['sha'] === body['sha'] ? { value: found } : undefined
 }
