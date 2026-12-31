@@ -6,8 +6,8 @@ import { explains } from '../../../tests/_helpers/explains.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 
 import { stripFrontmatter, stripLeadingHtmlComment } from '../frontmatter.js'
-import { decideReviewFinish, hasStoppedMarker, readExecution, renderReviewStopped, REVIEW_STOPPED_PLACEHOLDERS, stopLocationOf, stoppedMarker } from '../review-finish.js'
-import type { ExecutionReading, FinishInput, JobStatus, NextStep, ReviewOutcome, ReviewStoppedValues, StopLocation, StoppedResult } from '../review-finish.js'
+import { decideReviewFinish, hasNotPostedMarker, hasPostedFindings, hasStoppedMarker, notPostedMarker, readExecution, renderReviewNotPosted, renderReviewStopped, REVIEW_NOT_POSTED_PLACEHOLDERS, REVIEW_STOPPED_PLACEHOLDERS, stopLocationOf, stoppedMarker, willReviewOnPush } from '../review-finish.js'
+import type { ExecutionReading, FinishInput, JobStatus, NextStep, ReviewNotPostedValues, ReviewOutcome, ReviewStoppedValues, StopLocation, StoppedResult } from '../review-finish.js'
 
 // libs/actions/src/templates/review-stopped.md を写す。実物がプレースホルダを持つことは、actions の review-stopped-template.test.ts が確かめる
 const TEMPLATE = '---\ntemplate: review-stopped\n---\n\n## Review stopped — <止まった理由を1行で>\n\n- 結果 — <結果>\n- 止まった場所 — <止まった場所>\n- 次にすること — <次にすること>\n'
@@ -136,12 +136,18 @@ describe('decideReviewFinish', () => {
     })
   })
 
-  it.for<[string, FinishInput]>([
-    ['レビューを終えた', finishInput({ job: 'success', outcome: 'success', conclusion: 'success' })],
-    ['PR の確かめで飛ばした', finishInput({ job: 'success', outcome: 'skipped', conclusion: '', hasToken: false })],
-  ])('job が success の場合（%s）は、コメントを書かない', async ([name, input]) => {
-    await explains('job が成功している場合のテストです。レビューを終えた場合と、PR の確認で step を省略した場合のどちらでも、コメントを書かず、理由を `job-succeeded` として省略することを確認します。')
-    const finish = givenStepSync(`job が成功した状況（${name}）がある`, () => input)
+  it('job と自動レビューの step が success の場合は、指摘の一覧の有無を確認する', async () => {
+    await explains('自動レビューが成功で終了した場合のテストです。コメントを書くかを決めるため、指摘の一覧の有無を確認する `check-findings` を返すことを確認します。')
+    const finish = givenStepSync('job と自動レビューの step が成功した状況がある', () => finishInput({ job: 'success', outcome: 'success', conclusion: 'success' }))
+    const decision = whenStepSync('書く内容を決める', () => decideReviewFinish(finish))
+    thenStepSync('check-findings を返す', () => {
+      expect(decision).toEqual({ action: 'check-findings' })
+    })
+  })
+
+  it('PR の確認で自動レビューの step を省略した場合は、コメントを書かない', async () => {
+    await explains('job が成功し、自動レビューの step を省略した場合のテストです。コメントを書かず、理由を `job-succeeded` として省略することを確認します。')
+    const finish = givenStepSync('job が成功し、自動レビューの step を省略した状況がある', () => finishInput({ job: 'success', outcome: 'skipped', conclusion: '', hasToken: false }))
     const decision = whenStepSync('書く内容を決める', () => decideReviewFinish(finish))
     thenStepSync('コメントを書かず、理由を job-succeeded として省略する', () => {
       expect(decision).toEqual({ action: 'skip', reason: 'job-succeeded' })
@@ -226,6 +232,73 @@ describe('目印', () => {
     const isWritten = whenStepSync('目印が書き込み済みかを判定する', () => hasStoppedMarker(comments, run))
     thenStepSync('書き込み済みとみなさない', () => {
       expect(isWritten).toBe(false)
+    })
+  })
+})
+
+describe('hasPostedFindings', () => {
+  const since = new Date('2026-11-17T10:00:00Z')
+  const list = { body: '## Findings\n\n指摘 0 件', userType: 'Bot', createdAt: '2026-11-17T09:00:00Z', updatedAt: '2026-11-17T09:00:00Z' }
+
+  it.for<[string, Parameters<typeof hasPostedFindings>[0], Date | undefined, boolean]>([
+    ['since と同じ秒に投稿した一覧', [{ ...list, createdAt: '2026-11-17T10:00:00Z', updatedAt: '2026-11-17T10:00:00Z' }], since, true],
+    ['since より前に投稿し、後で更新した一覧', [{ ...list, updatedAt: '2026-11-17T10:05:00Z' }], since, true],
+    ['since より前に投稿した一覧だけ', [list], since, false],
+    ['since が無く、一覧がある', [list], undefined, true],
+    ['since が無く、一覧も無い', [], undefined, false],
+    ['人が投稿した ## Findings', [{ ...list, userType: 'User', createdAt: '2026-11-17T10:05:00Z' }], since, false],
+    ['途中に ## Findings がある bot のコメント', [{ ...list, body: '結果\n## Findings', createdAt: '2026-11-17T10:05:00Z' }], since, false],
+  ])('%s の場合に、今回の一覧があるかを返す', async ([name, comments, start, expected]) => {
+    await explains('今回のレビューが指摘の一覧を投稿したかを判定する `hasPostedFindings` のテストです。レビューの開始時刻以降に作成か更新された、bot の `## Findings` で始まるコメントだけを数えることを確認します。')
+    const existing = givenStepSync(`PR のコメント（${name}）がある`, () => comments)
+    const isPosted = whenStepSync('今回の一覧があるかを判定する', () => hasPostedFindings(existing, start))
+    thenStepSync(`${String(expected)} を返す`, () => {
+      expect(isPosted).toBe(expected)
+    })
+  })
+})
+
+describe('willReviewOnPush', () => {
+  const run = { runId: '7', attempt: '1' }
+
+  it.for<[string, Parameters<typeof willReviewOnPush>[0], boolean]>([
+    ['コメントが無い', [], true],
+    ['一覧が無いことを知らせるコメントだけ', [{ body: notPostedMarker(run), userType: 'Bot' }], true],
+    ['人の ## Findings だけ', [{ body: '## Findings', userType: 'User' }], true],
+    ['bot の指摘の一覧', [{ body: '## Findings', userType: 'Bot' }], false],
+    ['レビューの停止のコメント', [{ body: stoppedMarker(run), userType: 'Bot' }], false],
+  ])('PR のコメントが「%s」の場合に、次の push でレビューするかを返す', async ([name, comments, expected]) => {
+    await explains('次の push でもう一度レビューするかを判定する `willReviewOnPush` のテストです。bot の指摘の一覧か、レビューの停止のコメントがある場合だけ、偽を返すことを確認します。')
+    const existing = givenStepSync(`PR のコメント（${name}）がある`, () => comments)
+    const isReviewed = whenStepSync('次の push でレビューするかを判定する', () => willReviewOnPush(existing))
+    thenStepSync(`${String(expected)} を返す`, () => {
+      expect(isReviewed).toBe(expected)
+    })
+  })
+})
+
+describe('renderReviewNotPosted', () => {
+  // libs/actions/src/templates/review-not-posted.md の、プレースホルダのある行を写す
+  const template = '- 指摘の投稿先 — <指摘の投稿先>\n- 次にすること — <次にすること>\n'
+
+  it('指摘の投稿先・次にすることと目印を、本文に書く', async () => {
+    await explains('指摘の一覧が無いことを知らせる本文を作る `renderReviewNotPosted` のテストです。次の push でレビューする場合に、push とコメントの 2 つの方法と、目印の行を出力することを確認します。')
+    const values = givenStepSync('次の push でレビューする PR と、行へのコメントだけの指摘がある', () => ({ location: 'after-inline', isReviewedOnPush: true, triggerPhrase: '@my-bot review', run: { runId: '7', attempt: '2' } }) satisfies ReviewNotPostedValues)
+    const body = whenStepSync('コメントの本文を作る', () => renderReviewNotPosted(template, values))
+    thenStepSync('指摘の投稿先・次にすること・目印の行を返す', () => {
+      expect(body).toBe('- 指摘の投稿先 — 行へのコメントだけに投稿されている\n- 次にすること — PR のブランチに commit を push するか、PR に `@my-bot review` とコメントして、もう一度レビューする\n\n<!-- pecot-review-not-posted run=7 attempt=2 -->\n')
+      expect(hasNotPostedMarker([{ body, userType: 'Bot' }], values.run)).toBe(true)
+      expect(hasStoppedMarker([{ body, userType: 'Bot' }], values.run)).toBe(false)
+    })
+  })
+
+  it('プレースホルダを、すべてテンプレートの行から置き換える', async () => {
+    await explains('`renderReviewNotPosted` のプレースホルダのテストです。`REVIEW_NOT_POSTED_PLACEHOLDERS` の文字列が、本文に残らないことを確認します。')
+    const values = givenStepSync('次の push ではレビューしない PR がある', () => ({ location: 'unknown', isReviewedOnPush: false, triggerPhrase: '@my-bot review' }) satisfies ReviewNotPostedValues)
+    const body = whenStepSync('コメントの本文を作る', () => renderReviewNotPosted(template, values))
+    thenStepSync('プレースホルダと push の方法を含まない本文を返す', () => {
+      for (const placeholder of Object.values(REVIEW_NOT_POSTED_PLACEHOLDERS)) expect(body).not.toContain(placeholder)
+      expect(body).not.toContain('push')
     })
   })
 })
