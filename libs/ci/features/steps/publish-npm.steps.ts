@@ -12,12 +12,18 @@ import { failureLog, assetPath, createRepository, git, isRecord, PLUGINS, readJs
 import { createRun, expand, finishRun, runWorkflowJob, setEvent } from './workflow-run.ts'
 import type { JobResult, Step, Values, WorkflowRun } from './workflow-run.ts'
 import { workflowJob } from './world.ts'
+import type { CiWorld } from './world.ts'
 
 const WORKFLOW = 'publish-npm.yml'
 const CONTAINER_ROOT = '/workspaces/base/pecot'
 const ENVIRONMENT = 'npm-publish'
+// 正式版と開発版を公開する job
+const JOBS = ['publish', 'publish-dev']
 const PACKAGES = ['@pecot/visual-mcp', '@pecot/tools-mcp', '@pecot/workflow-mcp']
 const NEXT_BEFORE = '1.2.3-dev.40'
+const RELEASED = '1.2.3'
+const RUN_NUMBER = 57
+const PLUGIN = '(pecot-tools|pecot-workflow|pecot-visual)'
 
 interface RunState extends WorkflowRun {
   // 実行の前の npm の dist-tag
@@ -32,6 +38,16 @@ function runOf(world: World): RunState {
   const created: RunState = { ...createRun(), tagsBefore: '' }
   runs.set(world, created)
   return created
+}
+
+function packageOf(plugin: string): string {
+  return `@pecot/${plugin.replace('pecot-', '')}-mcp`
+}
+
+// 次の patch のバージョンの開発版
+function developmentVersion(version: string, runNumber: number): string {
+  const [major = '', minor = '', patch = ''] = version.split('.', 3)
+  return `${major}.${minor}.${String(Number(patch) + 1)}-dev.${String(runNumber)}`
 }
 
 function registryPath(world: World): string {
@@ -112,14 +128,10 @@ async function runDevelopmentJobs(world: World): Promise<void> {
   }
 }
 
-function setContext(world: World, input: string): void {
+function setContext(world: World, event: Readonly<Record<string, unknown>>): void {
   const run = runOf(world)
-  setEvent(run, input)
+  setEvent(run, event)
   run.tagsBefore = JSON.stringify(PACKAGES.map(name => registryEntry(world, name).tags))
-}
-
-function finish(world: World): void {
-  finishRun(world, runOf(world))
 }
 
 // バージョンと名前だけを持つ npm パッケージを作成する
@@ -139,104 +151,111 @@ function commitChange(world: World, file: string): void {
   run.context.set('github.sha', git(world, 'rev-parse', 'HEAD').trim())
 }
 
-Given('main に、pecot-tools のファイルだけを変更した commit が push された', function (this: World) {
-  setRegistryEntry(this, '@pecot/tools-mcp', ['1.2.3', NEXT_BEFORE], { latest: '1.2.3', next: NEXT_BEFORE })
-  commitChange(this, 'plugins/pecot-tools/cli/docs/mcp-dist-README.md')
-})
-
-Given(/^main に、`pnpm-lock\.yaml` だけを変更した commit が push された$/, function (this: World) {
-  createRepository(this, PLUGINS)
-  writeFileSync(path.join(stateOf(this).repository, 'pnpm-lock.yaml'), 'lockfileVersion: 9\n')
-  commitChange(this, 'pnpm-lock.yaml')
-})
+// main への push で起動した、開発版を公開する
+async function publishDevelopment(world: CiWorld): Promise<void> {
+  setContext(world, { event_name: 'push', ref: 'refs/heads/main', run_number: RUN_NUMBER })
+  await runDevelopmentJobs(world)
+  finishRun(world, runOf(world))
+}
 
 Given('開発者が、main 以外のブランチで作業している', function (this: World) {
   createRepository(this, PLUGINS)
   git(this, 'switch', '--quiet', '--create', 'feature')
 })
 
-Given(/^`@pecot\/tools-mcp` の dist-tag `next` が、実行の番号 (\d+) の開発版を指定している$/, function (this: World, runNumber: string) {
-  createRepository(this, ['pecot-tools'], { 'pecot-tools': '1.2.3' })
-  const next = `1.2.4-dev.${runNumber}`
-  setRegistryEntry(this, '@pecot/tools-mcp', ['1.2.3', next], { latest: '1.2.3', next })
+Given(/^pecot-tools の `next` が、(\d+) 回目の実行の開発版になっている$/, function (this: World, runNumber: string) {
+  createRepository(this, ['pecot-tools'], { 'pecot-tools': RELEASED })
+  const next = developmentVersion(RELEASED, Number(runNumber))
+  setRegistryEntry(this, packageOf('pecot-tools'), [RELEASED, next], { latest: RELEASED, next })
 })
 
-Given(/^実行の番号 (\d+) の開発版は、npm に公開されていない$/, function (this: World, runNumber: string) {
-  const version = `1.2.4-dev.${runNumber}`
-  assert.ok(!registryEntry(this, '@pecot/tools-mcp').versions.includes(version))
-  createTarball(this, '@pecot/tools-mcp', version, path.join(stateOf(this).root, 'artifacts/tools-mcp-dev'))
-})
-
-Given(/^タグ `([^`]+)` の Release に、バージョンが ([\d.]+) の `([^`]+)` の npm パッケージが添付されている$/, function (this: World, _tag: string, version: string, name: string) {
-  createTarball(this, name, version, path.dirname(assetPath(this, 'x')))
-})
-
-Given(/^npm に、`([^`]+)` の ([\d.]+) が公開されていない$/, function (this: World, name: string, version: string) {
+Given(/^npm に、(\d+) 回目の実行の開発版が公開されていない$/, function (this: World, runNumber: string) {
+  const version = developmentVersion(RELEASED, Number(runNumber))
+  const name = packageOf('pecot-tools')
   assert.ok(!registryEntry(this, name).versions.includes(version))
+  createTarball(this, name, version, path.join(stateOf(this).root, 'artifacts/tools-mcp-dev'))
 })
 
-Given(/^npm に、`([^`]+)` の ([\d.]+) が公開されている$/, function (this: World, name: string, version: string) {
-  setRegistryEntry(this, name, [version], { latest: version })
+Given(/^pecot-tools 1\.2\.3 の Release に、([\d.]+) の npm パッケージが添付されている$/, function (this: World, version: string) {
+  createTarball(this, packageOf('pecot-tools'), version, path.dirname(assetPath(this, 'x')))
 })
 
-Given('リポジトリが private になっている', function (this: World) {
+// eslint-disable-next-line security/detect-non-literal-regexp -- 引数は、このファイルの定数
+Given(new RegExp(String.raw`^npm に、${PLUGIN} ([\d.]+) が公開されていない$`), function (this: World, plugin: string, version: string) {
+  assert.ok(!registryEntry(this, packageOf(plugin)).versions.includes(version))
+})
+
+// eslint-disable-next-line security/detect-non-literal-regexp -- 引数は、このファイルの定数
+Given(new RegExp(String.raw`^npm に、${PLUGIN} ([\d.]+) が公開されている$`), function (this: World, plugin: string, version: string) {
+  setRegistryEntry(this, packageOf(plugin), [version], { latest: version })
+})
+
+Given('リポジトリが、非公開になっている', function (this: World) {
   runOf(this).context.set('github.event.repository.private', 'true')
 })
 
-When(/^GitHub が、main への push で `publish-npm\.yml` を起動する$/, async function (this: World, input: string) {
-  setContext(this, input)
-  await runDevelopmentJobs(this)
-  finish(this)
+When('開発者が、pecot-tools だけの変更を main に追加する', async function (this: CiWorld) {
+  setRegistryEntry(this, packageOf('pecot-tools'), [RELEASED, NEXT_BEFORE], { latest: RELEASED, next: NEXT_BEFORE })
+  commitChange(this, 'plugins/pecot-tools/cli/docs/mcp-dist-README.md')
+  await publishDevelopment(this)
 })
 
-When(/^開発者が、`tag` と `dry-run` を指定せずに、そのブランチで `publish-npm\.yml` を起動する$/, async function (this: World, input: string) {
-  setContext(this, input)
-  await runDevelopmentJobs(this)
-  finish(this)
+When('開発者が、3 つのプラグインに共通の依存の変更を main に追加する', async function (this: CiWorld) {
+  createRepository(this, PLUGINS)
+  writeFileSync(path.join(stateOf(this).repository, 'pnpm-lock.yaml'), 'lockfileVersion: 9\n')
+  commitChange(this, 'pnpm-lock.yaml')
+  await publishDevelopment(this)
 })
 
-When(/^開発者が、実行の番号 \d+ の `publish-npm\.yml` の実行を再実行する$/, async function (this: World, input: string) {
-  setContext(this, input)
+When('開発者が、そのブランチで開発版の公開を開始する', async function (this: CiWorld) {
+  setContext(this, { event_name: 'workflow_dispatch', ref: 'refs/heads/feature', run_number: RUN_NUMBER, inputs: { 'tag': '', 'dry-run': false } })
+  await runDevelopmentJobs(this)
+  finishRun(this, runOf(this))
+})
+
+When(/^開発者が、(\d+) 回目の実行を再実行する$/, async function (this: CiWorld, runNumber: string) {
+  setContext(this, { event_name: 'push', ref: 'refs/heads/main', run_number: Number(runNumber) })
   await runJob(this, 'publish-dev', stateOf(this).repository, { plugin: 'pecot-tools', name: 'tools' })
-  finish(this)
+  finishRun(this, runOf(this))
 })
 
-When(/^(?:リリースの処理|開発者)が、`tag` に `[^`]+` を指定して `publish-npm\.yml` を(?:もう一度)?起動する$/, async function (this: World, input: string) {
-  setContext(this, input)
+When(/^(?:GitHub |開発者)が、(pecot-tools|pecot-workflow|pecot-visual) ([\d.]+) の npm への公開を(?:もう一度)?開始する$/, async function (this: CiWorld, plugin: string, version: string) {
+  const tag = `${plugin}-v${version}`
+  setContext(this, { event_name: 'workflow_dispatch', ref: `refs/tags/${tag}`, inputs: { tag } })
   const cwd = path.join(stateOf(this).root, 'publish')
   mkdirSync(cwd)
   await runJob(this, 'publish', cwd)
-  finish(this)
+  finishRun(this, runOf(this))
 })
 
-Then(/^`([^`]+)` の `([^`]+)` が、dist-tag `next` で公開される$/, function (this: World, name: string, version: string) {
+// eslint-disable-next-line security/detect-non-literal-regexp -- 引数は、このファイルの定数
+Then(new RegExp(String.raw`^([\d.]+) の次のバージョンの開発版として、${PLUGIN} が npm に公開される$`), function (this: CiWorld, released: string, plugin: string) {
   assert.equal(resultOf(this).status, 0, failureLog(resultOf(this).output))
-  const entry = registryEntry(this, name)
+  const version = developmentVersion(released, RUN_NUMBER)
+  const entry = registryEntry(this, packageOf(plugin))
   assert.ok(entry.versions.includes(version), JSON.stringify(entry))
   assert.equal(entry.tags['next'], version)
 })
 
-Then(/^`@pecot\/tools-mcp` の dist-tag `latest` が変わらない$/, function (this: World) {
-  assert.equal(registryEntry(this, '@pecot/tools-mcp').tags['latest'], '1.2.3')
+Then('pecot-tools の `latest` が変わらない', function (this: World) {
+  assert.equal(registryEntry(this, packageOf('pecot-tools')).tags['latest'], RELEASED)
 })
 
-Then(/^`@pecot\/visual-mcp` と `@pecot\/workflow-mcp` は公開されない$/, function (this: World) {
-  for (const name of ['@pecot/visual-mcp', '@pecot/workflow-mcp']) assert.deepEqual(registryEntry(this, name).versions, [])
+Then('pecot-visual と pecot-workflow は公開されない', function (this: World) {
+  for (const plugin of ['pecot-visual', 'pecot-workflow']) assert.deepEqual(registryEntry(this, packageOf(plugin)).versions, [])
   assert.equal(publishCalls(this).length, 1)
 })
 
-Then(/^`@pecot\/visual-mcp`・`@pecot\/tools-mcp`・`@pecot\/workflow-mcp` の開発版が、dist-tag `next` で公開される$/, function (this: World) {
+Then('pecot-visual・pecot-tools・pecot-workflow の開発版が、npm に公開される', function (this: CiWorld) {
   assert.equal(resultOf(this).status, 0, failureLog(resultOf(this).output))
   for (const plugin of PLUGINS) {
-    const version = String(readJson(path.join(REPO_ROOT, 'plugins', plugin, '.claude-plugin/plugin.json'))['version'])
-    const [major, minor, patch] = version.split('.', 3)
-    const entry = registryEntry(this, `@pecot/${plugin.replace('pecot-', '')}-mcp`)
-    assert.deepEqual(entry, { versions: [`${String(major)}.${String(minor)}.${String(Number(patch) + 1)}-dev.57`], tags: { next: entry.versions[0] } })
+    const released = String(readJson(path.join(REPO_ROOT, 'plugins', plugin, '.claude-plugin/plugin.json'))['version'])
+    const version = developmentVersion(released, RUN_NUMBER)
+    assert.deepEqual(registryEntry(this, packageOf(plugin)), { versions: [version], tags: { next: version } })
   }
 })
 
-Then('失敗として終了し、開発版の公開は main からだけ起動できることが表示される', function (this: World) {
-  assert.equal(resultOf(this).status, 1)
+Then('開発版の公開は main からだけ開始できることが表示される', function (this: CiWorld) {
   assert.ok(resultOf(this).output.includes('開発版の本番の publish は main からだけ起動できます'), resultOf(this).output)
 })
 
@@ -244,52 +263,51 @@ Then('どの npm パッケージも公開されない', function (this: World) {
   assert.deepEqual(publishCalls(this), [])
 })
 
-Then(/^`next` が、より新しい開発版を指定していることが表示され、正常終了する$/, function (this: World) {
-  assert.equal(resultOf(this).status, 0, failureLog(resultOf(this).output))
+Then('`next` がより新しい開発版であることが表示される', function (this: CiWorld) {
   assert.ok(resultOf(this).output.includes('next がこの run より新しい開発版を指しています'), resultOf(this).output)
 })
 
-Then(/^`@pecot\/tools-mcp` の dist-tag `next` が変わらない$/, function (this: World) {
+Then('pecot-tools の `next` が変わらない', function (this: World) {
   assert.equal(JSON.stringify(PACKAGES.map(name => registryEntry(this, name).tags)), runOf(this).tagsBefore)
   assert.deepEqual(publishCalls(this), [])
 })
 
-Then(/^npm に、`([^`]+)` の ([\d.]+) が、dist-tag `latest` で公開される$/, function (this: World, name: string, version: string) {
+// eslint-disable-next-line security/detect-non-literal-regexp -- 引数は、このファイルの定数
+Then(new RegExp(String.raw`^npm に、${PLUGIN} ([\d.]+) が正式版として公開される$`), function (this: CiWorld, plugin: string, version: string) {
   assert.equal(resultOf(this).status, 0, failureLog(resultOf(this).output))
-  assert.deepEqual(registryEntry(this, name), { versions: [version], tags: { latest: version } })
+  assert.deepEqual(registryEntry(this, packageOf(plugin)), { versions: [version], tags: { latest: version } })
 })
 
-// npm は、OIDC で認証した公開に、公開元の証明を自動で記録する。Environment は、GitHub が main とリリースのタグの実行だけに許可する
-Then(/^公開の job が、公開元の証明（provenance）を記録する OIDC の権限と、Environment `npm-publish` を指定している$/, function (this: World) {
-  for (const name of ['publish', 'publish-dev']) {
+// npm は、OIDC で認証した公開に、公開元の証明を自動で記録する
+Then('npm への公開の処理に、公開元の証明を npm に記録する権限がある', function (this: World) {
+  for (const name of JOBS) {
     const job = workflowJob(WORKFLOW, name)
-    assert.equal(job['environment'], ENVIRONMENT, name)
     assert.ok(isRecord(job['permissions']) && job['permissions']['id-token'] === 'write', name)
   }
   assert.ok(publishCalls(this).every(call => !call.includes('--provenance') && !call.includes('token')))
 })
 
-Then(/^失敗として終了し、npm に `([^`]+)` の ([\d.]+) が公開されない$/, function (this: World, name: string, version: string) {
-  assert.equal(resultOf(this).status, 1, resultOf(this).output)
-  assert.ok(!registryEntry(this, name).versions.includes(version))
+// Environment `npm-publish` は、GitHub が main とリリースのタグの実行だけに許可する
+Then('npm への公開の処理が、main とリリースのタグだけに許可された環境で実行される', function (this: World) {
+  assert.deepEqual(JOBS.map(name => workflowJob(WORKFLOW, name)['environment']), [ENVIRONMENT, ENVIRONMENT])
 })
 
-Then('失敗として終了し、npm パッケージのバージョンがタグと異なることが表示される', function (this: World) {
-  assert.equal(resultOf(this).status, 1, resultOf(this).output)
+Then('npm パッケージとリリースのバージョンの不一致が表示される', function (this: CiWorld) {
   assert.ok(resultOf(this).output.includes('tgz の package.json の name か version が、tag から決めた値と違います'), resultOf(this).output)
 })
 
-Then(/^npm に、`([^`]+)` の ([\d.]+) が公開されない$/, function (this: World, name: string, version: string) {
-  assert.ok(!registryEntry(this, name).versions.includes(version))
+// eslint-disable-next-line security/detect-non-literal-regexp -- 引数は、このファイルの定数
+Then(new RegExp(String.raw`^npm に、${PLUGIN} ([\d.]+) が公開されない$`), function (this: World, plugin: string, version: string) {
+  assert.ok(!registryEntry(this, packageOf(plugin)).versions.includes(version))
   assert.deepEqual(publishCalls(this), [])
 })
 
-Then('公開済みのバージョンであることが表示され、正常終了する', function (this: World) {
-  assert.equal(resultOf(this).status, 0, failureLog(resultOf(this).output))
+Then('公開済みのバージョンであることが表示される', function (this: CiWorld) {
   assert.ok(resultOf(this).output.includes('公開済みの版です'), resultOf(this).output)
 })
 
-Then(/^npm の `([^`]+)` の ([\d.]+) が変更されない$/, function (this: World, name: string, version: string) {
-  assert.deepEqual(registryEntry(this, name), { versions: [version], tags: { latest: version } })
+// eslint-disable-next-line security/detect-non-literal-regexp -- 引数は、このファイルの定数
+Then(new RegExp(String.raw`^npm の ${PLUGIN} ([\d.]+) が変わらない$`), function (this: World, plugin: string, version: string) {
+  assert.deepEqual(registryEntry(this, packageOf(plugin)), { versions: [version], tags: { latest: version } })
   assert.deepEqual(publishCalls(this), [])
 })

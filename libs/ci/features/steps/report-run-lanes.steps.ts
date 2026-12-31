@@ -13,21 +13,20 @@ const SUITE = 'pecot-workflow:test-features-github'
 const sides = new WeakMap<FeatureRun, 'dev' | 'release'>()
 const results = new WeakMap<FeatureRun, string[]>()
 
-Given('test-features-github のテストスイートに、引き継ぐ結果が無い', function (this: CiWorld) {
+Given('`test-features-github` に、前の開発版のテストレポートの結果が無い', function (this: CiWorld) {
   const state = featureRun(this)
   sides.set(state, 'dev')
 })
 
-Given('リリースのタグのコミットのテストスイートの表に、test-features-github がある', function (this: CiWorld) {
+Given('リリース版のテストレポートの対象に、`test-features-github` がある', function (this: CiWorld) {
   const state = featureRun(this)
   sides.set(state, 'release')
 })
 
-When('テストレポートを作成する run が、次のコマンドで、main で実行するテストスイートを決める', function (this: CiWorld, command: string) {
+When('GitHub が、テストレポートの作成のために実行するテストスイートの選択を開始する', function (this: CiWorld) {
   const state = featureRun(this)
-  const side = sides.get(state) ?? 'dev'
-  const expected = side === 'dev' ? 'dev_sources.py resolve' : 'release_sources.py --report release'
-  if (!command.includes(expected)) throw new Error(`${expected} ではありません: ${command}`)
+  const side = sides.get(state)
+  if (side === undefined) throw new Error('Given が、開発版かリリース版かを決めていません')
   const run = spawnSync('python3', [SCRIPT, side], { encoding: 'utf8' })
   if (run.status !== 0) throw new Error(`実行するテストスイートを決める処理が失敗しました: ${run.stderr}`)
   const lanes: unknown = JSON.parse(run.stdout)
@@ -35,13 +34,13 @@ When('テストレポートを作成する run が、次のコマンドで、mai
   results.set(state, lanes.map(String))
 })
 
-Then('main で実行するテストスイートは、test-features-github だけになる', function (this: CiWorld) {
+Then('実行するテストスイートが、`test-features-github` だけになる', function (this: CiWorld) {
   const state = featureRun(this)
   const lanes = results.get(state) ?? []
   if (lanes.join('\n') !== SUITE) throw new Error(`一覧が違います: ${lanes.join(', ')}`)
 })
 
-Then('main で実行するテストスイートに、test-features-github が含まれる', function (this: CiWorld) {
+Then('実行するテストスイートに、`test-features-github` が含まれる', function (this: CiWorld) {
   const state = featureRun(this)
   const lanes = results.get(state) ?? []
   if (!lanes.includes(SUITE)) throw new Error(`一覧に ${SUITE} がありません: ${lanes.join(', ')}`)

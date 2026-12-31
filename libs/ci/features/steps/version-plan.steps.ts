@@ -6,13 +6,13 @@ import path from 'node:path'
 import { Given, Then, When } from '@cucumber/cucumber'
 
 import type { CiWorld } from './world.ts'
-import { commitFile, git, literal, REPOSITORY, runScript, writeFile } from './world.ts'
+import { commitFile, git, REPOSITORY, runScript, writeFile } from './world.ts'
 
 function repository(world: CiWorld): string {
   return path.join(world.directory, 'repository')
 }
 
-Given(literal('PR が、`plugins/pecot-tools/cli/src/` のファイルを変更している'), function (this: CiWorld) {
+Given('PR が、pecot-tools の配布物のソースコードを変更している', function (this: CiWorld) {
   // release group `pecot-tools` を持つ nx のリポジトリ。nx と hook は、このリポの実物を使用する
   const directory = repository(this)
   git(this.directory, ['init', '-q', '-b', 'main', directory])
@@ -30,13 +30,13 @@ Given(literal('PR が、`plugins/pecot-tools/cli/src/` のファイルを変更�
   commitFile(directory, 'plugins/pecot-tools/cli/src/tool.ts', 'export {}\n', 'feat: tool')
 })
 
-Given('PR に、version plan のファイルが無い', function (this: CiWorld) {
+Given('PR に、version plan が無い', function (this: CiWorld) {
   assert.equal(git(repository(this), ['ls-files', '.nx/version-plans']), '')
 })
 
-When(literal('`ci.yml` が、PR の version plan を確認する'), function (this: CiWorld, command: string) {
+When('GitHub が、PR の version plan の確認を開始する', function (this: CiWorld) {
   // ci.yml の version-plan の job が渡す環境変数
-  runScript(this, command, repository(this), {
+  runScript(this, 'bash libs/ci/bin/check-version-plan.sh', repository(this), {
     PRE_COMMIT_TO_REF: 'HEAD',
     PECOT_VERSION_PLAN_BASE: 'origin/main',
     PECOT_VERSION_PLAN_STRICT: '1',
@@ -44,7 +44,7 @@ When(literal('`ci.yml` が、PR の version plan を確認する'), function (th
   })
 })
 
-Then(literal('必須のチェック `version-plan` が失敗する'), function (this: CiWorld) {
+Then('version plan の必須のチェックが失敗する', function (this: CiWorld) {
   const isShown = this.last.stdout.includes('release group [pecot-tools] のファイルを変更していますが')
   assert.deepEqual({ status: this.last.status, shown: isShown }, { status: 1, shown: true }, this.last.stdout + this.last.stderr)
 })

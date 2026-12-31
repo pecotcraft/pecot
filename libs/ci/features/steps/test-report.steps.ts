@@ -42,7 +42,7 @@ function output(world: CiWorld): Record<string, unknown> {
   return record(JSON.parse(world.last.stdout))
 }
 
-Given(literal('main のコミットの CI が、テストスイート `pecot-tools:test-mcp` を実行していない'), function (this: CiWorld) {
+Given(literal('main の commit の CI が、`pecot-tools:test-mcp` を実行していない'), function (this: CiWorld) {
   const directory = root(this)
   git(this.directory, ['init', '-q', '-b', 'main', directory])
   // どのコミットでも、CI が実行するテストスイートが無いと答える
@@ -63,20 +63,27 @@ Given(literal('前の開発版のテストレポートに、`pecot-tools:test-mc
   previousReport(this, {})
 })
 
-When(literal('`test-report.yml` が、main のシステム統合テストの実行の完了後に、開発版のテストレポートの材料を決定する'), function (this: CiWorld, command: string) {
-  runScript(this, command, root(this), { RUNNER_TEMP: this.subdirectory('runner') })
+// 結果を取得する run を決める。PR と main で分けて実行したテストスイートでは、続けて 2 つの結果を取得する
+When('GitHub が、開発版のテストレポートに使用する結果の収集を開始する', function (this: CiWorld) {
+  const directory = root(this)
+  const environment = { RUNNER_TEMP: this.subdirectory('runner') }
+  runScript(this, `python3 libs/ci/src/test_report/dev_sources.py resolve --head $HEAD --repo ${REPO} --root $ROOT`, directory, environment)
+  const sources = this.values.get('SOURCES')
+  if (sources === undefined) return
+  writeFile(sources, JSON.stringify(output(this)['sources']))
+  runScript(this, `python3 libs/ci/src/test_report/dev_sources.py fetch --sources ${sources} --repo ${REPO} --root $ROOT`, directory, environment)
 })
 
-Then(literal('`pecot-tools:test-mcp` の結果が、前の開発版から取得される'), function (this: CiWorld) {
+Then(literal('前の開発版から、`pecot-tools:test-mcp` の結果が取得される'), function (this: CiWorld) {
   const latest = { lane: LANE, commit: this.value('PREVIOUS'), run_id: RESULT_RUN, from_run: PREVIOUS_RUN, artifact: 'lane-latest' }
   assert.deepEqual(record(output(this)['sources'])['latest'], [latest])
 })
 
-Then(literal('`pecot-tools:test-mcp` は、実行するテストスイートに含まれない'), function (this: CiWorld) {
+Then(literal('テストレポートの作成のときに、`pecot-tools:test-mcp` が実行されない'), function (this: CiWorld) {
   assert.deepEqual(output(this)['matrix'], [])
 })
 
-Then(literal('`pecot-tools:test-mcp` が、実行するテストスイートに含まれる'), function (this: CiWorld) {
+Then(literal('テストレポートの作成のときに、`pecot-tools:test-mcp` が main の commit で実行される'), function (this: CiWorld) {
   const job = { lane: LANE, slug: 'pecot-tools-test-mcp', results: RESULTS, commit: this.value('HEAD') }
   assert.deepEqual(output(this)['matrix'], [job])
 })
@@ -100,7 +107,7 @@ function writeSplitResult(world: CiWorld, run: number, name: keyof typeof SPLIT_
   writeFile(path.join(directory, `${String(run)}-result.json`), JSON.stringify({ fullName: `@pecot/ci:features/sample.feature#${name}`, name, status: 'passed', labels: [{ name: 'layer', value: SPLIT_SCENARIOS[name] }] }))
 }
 
-Given(literal('PR の CI が、`ci:test-features` のシステムテストのシナリオを実行している'), function (this: CiWorld) {
+Given(literal('PR の CI が、`ci:test-features` のシステムテストのシナリオを実行した'), function (this: CiWorld) {
   const directory = root(this)
   git(this.directory, ['init', '-q', '-b', 'main', directory])
   writeExecutable(path.join(directory, 'libs/ci/bin/list-test-lanes.sh'), '#!/bin/sh\necho \'lanes=[]\'\n')
@@ -111,7 +118,7 @@ Given(literal('PR の CI が、`ci:test-features` のシステムテストのシ
   this.values.set('ROOT', directory)
 })
 
-Given(literal('main の実行が、`ci:test-features` のシステム統合テストのシナリオを実行している'), function (this: CiWorld) {
+Given(literal('main の CI が、`ci:test-features` のシステム統合テストのシナリオを実行した'), function (this: CiWorld) {
   const head = this.value('HEAD')
   const pullHead = 'e'.repeat(40)
   const own = { head_repository: { full_name: REPO } }
@@ -131,27 +138,25 @@ Given(literal('main の実行が、`ci:test-features` のシステム統合テ�
     [artifactsOf(MAIN_RUN)]: results,
   })
   writeFile(path.join(directory, 'artifacts', String(QUEUE_RUN), 'lane-sources/lane-sources.json'), JSON.stringify({ commit: head, pr: 1, pr_head: pullHead, pr_run: PR_RUN, merge_group: [], pull_request: [SPLIT_LANE] }))
+  this.values.set('SOURCES', path.join(this.directory, 'report-sources.json'))
   writeSplitResult(this, PR_RUN, 'システムテストのシナリオ')
   writeSplitResult(this, MAIN_RUN, 'システム統合テストのシナリオ')
 })
 
-When(literal('`test-report.yml` が、main の実行が完了した後に、開発版のテストレポートの材料を収集する'), function (this: CiWorld, command: string) {
-  const environment = { RUNNER_TEMP: this.subdirectory('runner') }
-  runScript(this, command, root(this), environment)
-  const sources = path.join(this.directory, 'report-sources.json')
-  writeFile(sources, JSON.stringify(output(this)['sources']))
-  runScript(this, `python3 libs/ci/src/test_report/dev_sources.py fetch --sources ${sources} --repo ${REPO} --root ${root(this)}`, root(this), environment)
-})
-
-Then(literal('`ci:test-features` の結果に、システムテストのシナリオとシステム統合テストのシナリオの両方が含まれる'), function (this: CiWorld) {
-  assert.equal(this.last.status, 0, this.last.stderr)
-  const results = path.join(root(this), SPLIT_RESULTS)
-  const names = readdirSync(results).map((file) => {
+function collectedNames(world: CiWorld): readonly unknown[] {
+  assert.equal(world.last.status, 0, world.last.stderr)
+  const results = path.join(root(world), SPLIT_RESULTS)
+  return readdirSync(results).map((file) => {
     const source = readFileSync(path.join(results, file), 'utf8')
     return record(JSON.parse(source))['name']
   })
-  assert.deepEqual(new Set(names), new Set(Object.keys(SPLIT_SCENARIOS)))
-})
+}
+
+for (const [name, other, level] of [['システムテストのシナリオ', 'システム統合テストのシナリオ', 'システムテスト'], ['システム統合テストのシナリオ', 'システムテストのシナリオ', 'システム統合テスト']]) {
+  Then(literal(`\`ci:test-features\` の${String(level)}のシナリオの結果が取得される`), function (this: CiWorld) {
+    assert.deepEqual(collectedNames(this).filter(found => found !== other), [name])
+  })
+}
 
 // --- generate.py ---
 
@@ -192,7 +197,7 @@ function reportedSuites(world: CiWorld): readonly string[] {
   return world.last.stderr.split('\n').filter(line => line.startsWith(' '))
 }
 
-Given('テストスイート `a:test` の結果の commit が、main から分岐したブランチにだけある', function (this: CiWorld) {
+Given('テストスイート A の結果の commit が、main に無い', function (this: CiWorld) {
   const directory = root(this)
   git(this.directory, ['init', '-q', '-b', 'main', directory])
   this.values.set('b:test', commitFile(directory, 'main.txt', 'main', 'main'))
@@ -201,32 +206,27 @@ Given('テストスイート `a:test` の結果の commit が、main から分�
   git(directory, ['switch', '-q', 'main'])
 })
 
-Given('テストスイート `b:test` の結果の commit が、main にある', function (this: CiWorld) {
+Given('テストスイート B の結果の commit が、main にある', function (this: CiWorld) {
   assert.equal(git(root(this), ['rev-parse', 'main']), this.value('b:test'))
   writeSuites(this, SUITES.map(lane => this.value(lane)))
 })
 
-Given('テストスイート `a:test` と `b:test` の結果の commit が、どちらも main に無い', function (this: CiWorld) {
+Given('テストスイート A と B の結果の commit が、どちらも main に無い', function (this: CiWorld) {
   const commits = SUITES.map(lane => lane.slice(0, 1).repeat(40))
   for (const [index, lane] of SUITES.entries()) this.values.set(lane, commits.at(index) ?? '')
   writeSuites(this, commits)
   respondGit(this, Object.fromEntries(commits.map(commit => [`merge-base --is-ancestor ${commit} HEAD`, [{ status: 1 }]])))
 })
 
-When(literal('`test-report.yml` が、開発版のテストレポートを作成する'), function (this: CiWorld, command: string) {
-  const [program = '', ...arguments_] = this.fill(command).trim().split(' ')
-  this.run(program, arguments_, this.directory)
+When('GitHub が、開発版のテストレポートの作成を開始する', function (this: CiWorld) {
+  this.run('python3', [this.value('GENERATE'), '--sources', this.value('SOURCES'), '--output', this.value('REPORT')], this.directory)
 })
 
-Then('終了コード {int} で終了する', function (this: CiWorld, status: number) {
-  assert.equal(this.last.status, status, this.last.stdout + this.last.stderr)
-})
-
-Then('`a:test` の名前と commit だけが表示される', function (this: CiWorld) {
+Then('テストスイート A の名前と commit だけが表示される', function (this: CiWorld) {
   assert.deepEqual(reportedSuites(this), [notAncestor(this, 'a:test')])
 })
 
-Then('`a:test` と `b:test` の名前と commit が表示される', function (this: CiWorld) {
+Then('テストスイート A と B の名前と commit が表示される', function (this: CiWorld) {
   assert.deepEqual(reportedSuites(this), SUITES.map(lane => notAncestor(this, lane)))
 })
 

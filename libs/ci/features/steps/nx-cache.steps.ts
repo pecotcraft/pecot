@@ -11,6 +11,8 @@ import { Given, Then, When } from '@cucumber/cucumber'
 import type { CiWorld } from './world.ts'
 import { git, PEELED, REPOSITORY, respondGit, writeExecutable, writeFile } from './world.ts'
 
+const TESTS = 'libs/ci/bin/run-affected-tests.sh'
+const LINT = 'libs/ci/bin/run-affected-lint.sh lane-lint/src.txt'
 // nx が前回の結果を使用したときの status。outputs の無い task は local-cache-kept-existing になる
 const REUSED = new Set(['local-cache', 'local-cache-kept-existing'])
 // 呼び出し元の設定で、キャッシュの有無と置き場所が変わらないようにする
@@ -206,7 +208,7 @@ function newStatuses(current: Workspace): Record<string, string> {
 
 function runScript(world: CiWorld, command: string): void {
   const current = workspace(world)
-  const [script = '', ...arguments_] = command.trim().split(' ')
+  const [script = '', ...arguments_] = command.split(' ')
   const head = current.doubledHead ?? git(current.repository, ['rev-parse', 'HEAD'])
   world.run('bash', [path.join(REPOSITORY, script), ...arguments_], current.repository, { PRE_COMMIT_TO_REF: head })
   current.statuses = newStatuses(current)
@@ -228,18 +230,18 @@ function normalized(statuses: Readonly<Record<string, string>>): Record<string, 
 
 Given('すべてのテストスイートが、前回の CI の実行で成功している', function (this: CiWorld) {
   createWorkspace(this)
-  runScript(this, 'libs/ci/bin/run-affected-tests.sh')
+  runScript(this, TESTS)
   assert.deepEqual({ status: this.last.status, lanes: workspace(this).statuses }, { status: 0, lanes: expected(() => 'success') }, this.last.stderr)
 })
 
 Given('すべてのテストスイートが、aws コマンドの無い環境で成功している', function (this: CiWorld) {
   createWorkspace(this)
   this.environment['PATH'] = pathWithoutAws(this)
-  runScript(this, 'libs/ci/bin/run-affected-tests.sh')
+  runScript(this, TESTS)
   assert.deepEqual({ status: this.last.status, lanes: workspace(this).statuses }, { status: 0, lanes: expected(() => 'success') }, this.last.stderr)
 })
 
-Given('その後、環境に aws コマンドがインストールされている', function (this: CiWorld) {
+Given('その後に、aws コマンドが環境にインストールされた', function (this: CiWorld) {
   Reflect.deleteProperty(this.environment, 'PATH')
   // nx.json の入力は、出力の 1 語目を aws コマンドのバージョンとして読む
   assert.match(execFileSync('aws', ['--version'], { encoding: 'utf8' }), /^aws-cli\/\d+\.\d+\.\d+ /u)
@@ -247,7 +249,7 @@ Given('その後、環境に aws コマンドがインストールされてい�
 
 Given('テストスイートが、前回の CI の実行で成功している', function (this: CiWorld) {
   createDoubledWorkspace(this)
-  runScript(this, 'libs/ci/bin/run-affected-tests.sh')
+  runScript(this, TESTS)
   assert.deepEqual({ status: this.last.status, lanes: workspace(this).statuses }, { status: 0, lanes: expected(() => 'success') }, this.last.stderr)
 })
 
@@ -256,69 +258,62 @@ Given('テストスイートの入力が、前回の実行から変わってい�
   assert.deepEqual(Object.keys(LANES).map(name => readFileSync(laneSource(repository, name), 'utf8')), Object.keys(LANES).map(() => 'v0\n'))
 })
 
-Given('あるテストスイートが、前回の CI の実行で失敗している', function (this: CiWorld) {
+Given('1 つのテストスイートが、前回の CI の実行で失敗している', function (this: CiWorld) {
   const current = createWorkspace(this)
   writeFile(current.failTest, 'fail\n')
-  runScript(this, 'libs/ci/bin/run-affected-tests.sh')
+  runScript(this, TESTS)
   assert.deepEqual({ failed: this.last.status !== 0, lane: current.statuses['lane-flaky'] }, { failed: true, lane: 'failure' })
 })
 
-Given('開発者が、空の commit を 1 件追加して push している', function (this: CiWorld) {
+Given('開発者が、空の commit を push した', function (this: CiWorld) {
   git(workspace(this).repository, ['commit', '-q', '--allow-empty', '-m', 'chore: empty'])
 })
 
-Given('開発者が、pecot-tools のテストスイートのソースを変更して push している', function (this: CiWorld) {
+Given('開発者が、pecot-tools のテストスイートのソースコードの変更を push した', function (this: CiWorld) {
   const current = workspace(this)
   write(current, laneSource(current.repository, 'lane-tools'), 'v2\n')
   git(current.repository, ['add', '-A'])
   git(current.repository, ['commit', '-q', '-m', 'fix: lane-tools'])
 })
 
-Given('すべてのテストスイートの入力に宣言した環境変数の値が、前回の実行から変わっている', function (this: CiWorld) {
+Given('すべてのテストスイートの入力の環境変数が、前回の実行から変わっている', function (this: CiWorld) {
   const declared: unknown = JSON.parse(readFileSync(path.join(REPOSITORY, 'nx.json'), 'utf8'))
   assert.ok(JSON.stringify(declared).includes('{"env":"HOME"}'))
   this.environment['HOME'] = this.subdirectory('another-home')
 })
 
-Given('`aws --version` の出力のバージョンが、前回の実行から変わっている', function (this: CiWorld) {
+Given('aws コマンドのバージョンが、前回の実行から変わっている', function (this: CiWorld) {
   fakeAws(this, '2.0.1')
 })
 
 Given('lint が、前回の CI の実行で成功している', function (this: CiWorld) {
   createWorkspace(this)
-  runScript(this, 'libs/ci/bin/run-affected-lint.sh lane-lint/src.txt')
+  runScript(this, LINT)
   assert.deepEqual({ status: this.last.status, runs: lintRuns(this) }, { status: 0, runs: 1 }, this.last.stderr)
 })
 
 Given('lint が、前回の CI の実行で失敗している', function (this: CiWorld) {
   const current = createWorkspace(this)
   writeFile(current.failLint, 'fail\n')
-  runScript(this, 'libs/ci/bin/run-affected-lint.sh lane-lint/src.txt')
+  runScript(this, LINT)
   assert.deepEqual({ failed: this.last.status !== 0, runs: lintRuns(this) }, { failed: true, runs: 1 })
 })
 
-Given('開発者が、lint の対象のファイルを変更して push している', function (this: CiWorld) {
+Given('開発者が、lint の対象のファイルの変更を push した', function (this: CiWorld) {
   const current = workspace(this)
   write(current, path.join(current.repository, 'lane-lint/src.txt'), 'v1\n')
 })
 
-for (const step of ['CI が、テストスイートを実行する', 'CI が、入力を変更せずに lint をもう一度実行する', 'CI が、lint を実行する']) {
-  When(step, function (this: CiWorld, command: string) {
-    runScript(this, command)
-  })
-}
+When('GitHub が、テストスイートの実行を開始する', function (this: CiWorld) {
+  runScript(this, TESTS)
+})
+
+When('GitHub が、lint の実行を開始する', function (this: CiWorld) {
+  runScript(this, LINT)
+})
 
 Then('すべてのテストスイートが、実行されずに前回の結果を使用する', function (this: CiWorld) {
   assert.deepEqual({ status: this.last.status, lanes: normalized(workspace(this).statuses) }, { status: 0, lanes: expected(() => 'reused') }, this.last.stderr)
-})
-
-Then('テストスイートが、実行されずに前回の結果を使用する', function (this: CiWorld) {
-  assert.deepEqual({ status: this.last.status, lanes: normalized(workspace(this).statuses) }, { status: 0, lanes: expected(() => 'reused') }, this.last.stderr)
-})
-
-Then('pecot-tools のテストスイートだけが実行され、ほかのテストスイートは前回の結果を使用する', function (this: CiWorld) {
-  const lanes = expected(name => (name === 'lane-tools' ? 'success' : 'reused'))
-  assert.deepEqual({ status: this.last.status, lanes: normalized(workspace(this).statuses) }, { status: 0, lanes }, this.last.stderr)
 })
 
 Then('pecot-tools のテストスイートだけが実行される', function (this: CiWorld) {
@@ -326,7 +321,7 @@ Then('pecot-tools のテストスイートだけが実行される', function (t
   assert.deepEqual({ status: this.last.status, executed }, { status: 0, executed: [['lane-tools', 'success']] }, this.last.stderr)
 })
 
-Then('ほかのテストスイートは、前回の結果を使用する', function (this: CiWorld) {
+Then('ほかのテストスイートが、実行されずに前回の結果を使用する', function (this: CiWorld) {
   const others = Object.entries(normalized(workspace(this).statuses)).filter(([name]) => name !== 'lane-tools')
   assert.deepEqual(others.map(([, status]) => status), others.map(() => 'reused'))
 })
@@ -335,8 +330,12 @@ Then('すべてのテストスイートが実行される', function (this: CiWo
   assert.deepEqual({ status: this.last.status, lanes: workspace(this).statuses }, { status: 0, lanes: expected(() => 'success') }, this.last.stderr)
 })
 
-Then('そのテストスイートが実行され、0 以外の終了コードで終了する', function (this: CiWorld) {
-  assert.deepEqual({ failed: this.last.status !== 0, lane: workspace(this).statuses['lane-flaky'] }, { failed: true, lane: 'failure' })
+Then('前回失敗したテストスイートが実行される', function (this: CiWorld) {
+  assert.equal(workspace(this).statuses['lane-flaky'], 'failure', this.last.stderr)
+})
+
+Then('テストスイートの実行が失敗する', function (this: CiWorld) {
+  assert.notEqual(this.last.status, 0, this.last.stderr)
 })
 
 Then('lint が、実行されずに前回の結果を使用する', function (this: CiWorld) {
@@ -344,9 +343,13 @@ Then('lint が、実行されずに前回の結果を使用する', function (th
 })
 
 Then('lint が実行される', function (this: CiWorld) {
-  assert.deepEqual({ status: this.last.status, runs: lintRuns(this) }, { status: 0, runs: 2 }, this.last.stderr)
+  assert.equal(lintRuns(this), 2, this.last.stderr)
 })
 
-Then('lint が実行され、0 以外の終了コードで終了する', function (this: CiWorld) {
-  assert.deepEqual({ failed: this.last.status !== 0, runs: lintRuns(this) }, { failed: true, runs: 2 })
+Then('lint が成功する', function (this: CiWorld) {
+  assert.equal(this.last.status, 0, this.last.stderr)
+})
+
+Then('lint が失敗する', function (this: CiWorld) {
+  assert.notEqual(this.last.status, 0, this.last.stderr)
 })

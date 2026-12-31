@@ -9,9 +9,7 @@ import { Given, Then, When } from '@cucumber/cucumber'
 
 import type { World } from '@cucumber/cucumber'
 
-import { createPublishRepository, isRecord, isSystem, readJson, REPO_ROOT, resultOf, runPublish, runShell, stateOf, writeJson } from './mcp-release-repository.ts'
-import type { CommandResult } from './mcp-release-repository.ts'
-import { literal } from './world.ts'
+import { createPublishRepository, isRecord, isSystem, readJson, REPO_ROOT, resultOf, runPublish, runShell, saveResult, stateOf, writeJson } from './mcp-release-repository.ts'
 import type { CiWorld } from './world.ts'
 
 const FIXTURES = path.join(REPO_ROOT, 'libs/ci/tests/fixtures')
@@ -20,7 +18,9 @@ const ADVISORY_PATH = '/-/npm/v1/security/advisories/bulk'
 // 接続を拒否するアドレス。解放した一時のポートは、ほかのプロセスが使用すると接続を拒否しない
 const CLOSED_REGISTRY = 'http://127.0.0.1:1'
 const CANARY_PACKAGE = 'minimist'
+const AUDIT_COMMAND = 'bash libs/ci/bin/audit-mcp-dist.sh --plugin=pecot-visual'
 const VULNERABLE_ADVISORY = 'GHSA-p6mc-m468-83gw'
+const PICOMATCH_ADVISORY = 'GHSA-fc5q-39xc-vjpf'
 
 type Advisories = Readonly<Record<string, unknown>>
 
@@ -40,8 +40,9 @@ const PICOMATCH = {
 interface AuditState {
   // 脆弱性の情報を取得するレジストリが、問い合わせのパッケージの名前から応答を決める
   respond: (names: readonly string[]) => Advisories
-  // 脆弱性があると応答したパッケージの名前
+  // 脆弱性があると応答したパッケージの名前と、その脆弱性の ID
   vulnerable: string
+  advisory: string
   // npm パッケージと一緒にインストールされるパッケージと、pecot-visual が実行時にインストールするパッケージの定義
   distribution: string
   runtime: string
@@ -57,6 +58,7 @@ function auditOf(world: World): AuditState {
   const created: AuditState = {
     respond: () => CANARY,
     vulnerable: '',
+    advisory: VULNERABLE_ADVISORY,
     distribution: copyFixture(root, 'audit', 'distribution'),
     runtime: copyFixture(root, 'audit-runtime', 'runtime'),
     plansDirectory: path.join(root, 'no-version-plans'),
@@ -147,7 +149,7 @@ export function respondAudit(world: World, response: Readonly<{ failure: string 
   writeJson(path.join(stateOf(world).npmDirectory, 'audit.json'), answered)
 }
 
-Given(/^`\.nx\/version-plans` に、pecot-visual の version plan がある$/, function (this: World) {
+Given('main に、pecot-visual の version plan がある', function (this: World) {
   const audit = auditOf(this)
   if (isSystem(this)) createPublishRepository(this, 'pecot-visual')
   audit.plansDirectory = isSystem(this) ? path.join(stateOf(this).repository, '.nx/version-plans') : path.join(stateOf(this).root, 'version-plans')
@@ -155,23 +157,25 @@ Given(/^`\.nx\/version-plans` に、pecot-visual の version plan がある$/, f
   writeFileSync(path.join(audit.plansDirectory, 'release.md'), '---\npecot-visual: patch\n---\n\nシナリオの version plan。\n')
 })
 
-Given(/^pecot-visual の npm パッケージと一緒にインストールされるパッケージ(?:のうち 1 件)?が、重大度が high の脆弱性を持つ$/, function (this: World) {
-  auditOf(this).respond = () => ({ ...CANARY, lodash: [LODASH_HIGH] })
+Given(/^pecot-visual と一緒に利用者の環境へインストールされるパッケージ(?:のうち 1 件)?に、重大度が high の脆弱性がある$/, function (this: World) {
+  const audit = auditOf(this)
+  audit.vulnerable = 'lodash'
+  audit.respond = () => ({ ...CANARY, lodash: [LODASH_HIGH] })
 })
 
-Given('pecot-visual の npm パッケージと一緒にインストールされるパッケージが、重大度が moderate の脆弱性だけを持つ', function (this: World) {
+Given('pecot-visual と一緒に利用者の環境へインストールされるパッケージに、重大度が moderate の脆弱性だけがある', function (this: World) {
   auditOf(this).respond = () => ({ ...CANARY, lodash: [LODASH_MODERATE] })
 })
 
-Given(/^pecot-(?:tools|workflow) の npm パッケージと一緒にインストールされるパッケージ(?:のうち 1 件)?が、重大度が high の脆弱性を持つ$/, function (this: World) {
+Given(/^pecot-(?:tools|workflow) と一緒に利用者の環境へインストールされるパッケージ(?:のうち 1 件)?に、重大度が high の脆弱性がある$/, function (this: World) {
   auditOf(this).respond = vulnerableFirst(this, 'high')
 })
 
-Given('pecot-tools の npm パッケージと一緒にインストールされるパッケージが、重大度が moderate の脆弱性だけを持つ', function (this: World) {
+Given('pecot-tools と一緒に利用者の環境へインストールされるパッケージに、重大度が moderate の脆弱性だけがある', function (this: World) {
   auditOf(this).respond = vulnerableFirst(this, 'moderate')
 })
 
-Given(/^pecot-visual が実行時にインストールするパッケージの `picomatch` に、重大度が high の advisory `([^`]+)` がある$/, function (this: World, advisory: string) {
+Given('pecot-visual が実行時に利用者の環境へインストールする picomatch に、重大度が high の脆弱性がある', function (this: World) {
   const audit = auditOf(this)
   const manifest = { name: 'pecotv-audit-runtime-picomatch', version: '0.0.0', private: true, dependencies: { picomatch: PICOMATCH.version } }
   writeJson(path.join(audit.runtime, 'package.json'), manifest)
@@ -185,114 +189,88 @@ Given(/^pecot-visual が実行時にインストールするパッケージの `
       'node_modules/picomatch': { ...PICOMATCH, license: 'MIT' },
     },
   })
-  const picomatch = { id: 1_112_000, url: `https://github.com/advisories/${advisory}`, title: 'picomatch: ReDoS', severity: 'high', vulnerable_versions: '<=4.0.7' }
+  const picomatch = { id: 1_112_000, url: `https://github.com/advisories/${PICOMATCH_ADVISORY}`, title: 'picomatch: ReDoS', severity: 'high', vulnerable_versions: '<=4.0.7' }
   audit.respond = () => ({ ...CANARY, picomatch: [picomatch] })
 })
 
-Given(literal('重大度が high の advisory が、pecot-visual が実行時にインストールする `vite` で公開されている'), function (this: World) {
+Given('pecot-visual が実行時に利用者の環境へインストールする vite に、重大度が high の脆弱性がある', function (this: World) {
+  const audit = auditOf(this)
+  audit.vulnerable = 'vite'
+  audit.advisory = VITE_ADVISORY
   respondAudit(this, { advisories: { vite: VITE_HIGH } })
 })
 
 // npm の実物が、接続を拒否されたときに出力するメッセージ
-Given(literal('npm のレジストリに接続できず、`npm audit` が `ECONNREFUSED` のエラーで終了する'), function (this: World) {
+Given('npm のレジストリに接続できず、npm による脆弱性の確認がエラーで終了する', function (this: World) {
   respondAudit(this, { failure: 'request to https://registry.npmjs.org/-/npm/v1/security/advisories/bulk failed, reason: connect ECONNREFUSED 127.0.0.1:443' })
 })
 
-Given('ほかに、重大度が high 以上の脆弱性がない', function (this: World) {
+Given('ほかのパッケージに、重大度が high 以上の脆弱性が無い', function (this: World) {
   const advised = Object.keys(auditOf(this).respond([]))
   assert.deepEqual(new Set(advised), new Set([CANARY_PACKAGE, 'picomatch']))
 })
 
-Given(/^例外のリスト（`audit-exceptions\.json`）に、`([^`]+)` の `([^`]+)` が登録されている$/, function (this: World, packageName: string, advisory: string) {
+Given('例外のリストに、picomatch の脆弱性が登録されている', function (this: World) {
   const exceptions = readJson(EXCEPTIONS_FILE)['exceptions']
   assert.ok(Array.isArray(exceptions))
-  assert.ok(exceptions.some(entry => isRecord(entry) && entry['advisory'] === advisory && entry['package'] === packageName), JSON.stringify(exceptions))
+  assert.ok(exceptions.some(entry => isRecord(entry) && entry['advisory'] === PICOMATCH_ADVISORY && entry['package'] === 'picomatch'), JSON.stringify(exceptions))
 })
 
-Given('脆弱性の情報を取得する npm のレジストリが、接続を拒否する', function (this: World) {
+Given('脆弱性の情報を取得する npm のレジストリへの接続が、拒否される', function (this: World) {
   stateOf(this).registry = CLOSED_REGISTRY
 })
 
-Given('脆弱性の情報を取得する npm のレジストリが、どのパッケージにも脆弱性を返さない', function (this: World) {
+Given('npm のレジストリが、どのパッケージの脆弱性も返さない', function (this: World) {
   auditOf(this).respond = () => ({})
 })
 
 // 依存の定義の fixture とレジストリのテストダブルを指定して、このリポジトリの処理を、npm の実物で実行する
-async function runFixtureAudit(world: World, commandLine: string): Promise<CommandResult> {
+async function runFixtureAudit(world: CiWorld, options: string): Promise<void> {
   const audit = auditOf(world)
-  const state = stateOf(world)
-  const result = await runShell(world, commandLine, REPO_ROOT, {
+  const result = await runShell(world, `${AUDIT_COMMAND} ${options}`, REPO_ROOT, {
     DIST: audit.distribution,
     RUNTIME_DIST: audit.runtime,
     PLANS_DIR: audit.plansDirectory,
     REGISTRY: await useAdvisoryRegistry(world),
     // リポの記録を変更しない
-    PECOT_AUDIT_RECORD: path.join(state.root, 'audit-record.json'),
+    PECOT_AUDIT_RECORD: path.join(stateOf(world).root, 'audit-record.json'),
   })
-  state.result = result
-  world.attach(result.output, 'text/plain')
-  return result
+  saveResult(world, result)
 }
 
-When(/^`(?:release|publish-npm)\.yml` が `bash libs\/ci\/bin\/audit-mcp-dist\.sh --plugin=pecot-visual(?: --dev)?` を実行する$/, async function (this: CiWorld, commandLine: string) {
-  const { status, output } = isSystem(this) ? await runPublish(this, 'pecot-visual', commandLine) : await runFixtureAudit(this, commandLine)
-  this.runs.push({ status, stdout: output, stderr: '' })
+When('GitHub が、リリースの前の脆弱性の確認を開始する', async function (this: CiWorld) {
+  if (isSystem(this)) await runPublish(this, 'pecot-visual', AUDIT_COMMAND)
+  else await runFixtureAudit(this, '--dist="$DIST" --runtime-dist="$RUNTIME_DIST" --plans-dir="$PLANS_DIR" --registry="$REGISTRY"')
 })
 
-function assertExit(world: World, status: string): void {
-  assert.equal(resultOf(world).status, Number(status), resultOf(world).output)
-}
+When('GitHub が、開発版の脆弱性の確認を開始する', async function (this: CiWorld) {
+  await runFixtureAudit(this, '--dev --dist="$DIST" --runtime-dist="$RUNTIME_DIST" --registry="$REGISTRY"')
+})
 
-function assertOutputIncludes(world: World, ...texts: readonly string[]): void {
+function assertShown(world: CiWorld, text: string): void {
   const { output } = resultOf(world)
-  for (const text of texts) assert.ok(output.includes(text), `「${text}」が出力に無い\n${output}`)
+  assert.ok(output.includes(text), `「${text}」が出力に無い\n${output}`)
 }
 
-Then('脆弱性のあるパッケージの名前と、advisory の ID が表示される', function (this: World) {
-  assertOutputIncludes(this, 'lodash (high)', VULNERABLE_ADVISORY)
-})
-
-Then(literal('`vite` と、advisory の ID が表示される'), function (this: World) {
-  assertOutputIncludes(this, 'vite (high)', VITE_ADVISORY)
-})
-
-Then('失敗として終了し、脆弱性のあるパッケージの名前と、advisory の ID がログに表示される', function (this: World) {
-  assert.notEqual(resultOf(this).status, 0, resultOf(this).output)
+Then('脆弱性のあるパッケージの名前が表示される', function (this: CiWorld) {
   const { vulnerable } = auditOf(this)
   assert.notEqual(vulnerable, '')
-  assertOutputIncludes(this, `${vulnerable} (high)`, VULNERABLE_ADVISORY)
+  assertShown(this, `${vulnerable} (high)`)
 })
 
-Then('リリースが続行され、moderate の脆弱性があるパッケージの件数がログに表示される', function (this: World) {
-  assertExit(this, '0')
-  assertOutputIncludes(this, 'moderate 1', 'high 0')
+Then('脆弱性の ID が表示される', function (this: CiWorld) {
+  assertShown(this, auditOf(this).advisory)
 })
 
-Then('失敗として終了し、脆弱性の情報を取得できなかったことがログに表示される', function (this: World) {
-  assert.notEqual(resultOf(this).status, 0, resultOf(this).output)
-  assertOutputIncludes(this, '監査未実施のため中止')
+Then('重大度が moderate の脆弱性のあるパッケージの件数が表示される', function (this: CiWorld) {
+  assertShown(this, 'moderate 1')
+  assertShown(this, 'high 0')
 })
 
-Then(/^終了コードが (\d+) になり、除外した advisory の ID とパッケージの名前が表示される$/, function (this: World, status: string) {
-  assertExit(this, status)
-  assertOutputIncludes(this, '例外適用: GHSA-fc5q-39xc-vjpf picomatch (high)')
+Then('例外として除外した脆弱性が表示される', function (this: CiWorld) {
+  assertShown(this, `例外適用: ${PICOMATCH_ADVISORY} picomatch (high)`)
 })
 
-Then(/^終了コードが (\d+) になり、moderate の脆弱性があるパッケージの件数が表示される$/, function (this: World, status: string) {
-  assertExit(this, status)
-  assertOutputIncludes(this, 'moderate 1', 'high 0')
-})
-
-Then(/^終了コードが (\d+) になり、警告に、high 以上の脆弱性のあるパッケージの件数として 1 件と表示される$/, function (this: World, status: string) {
-  assertExit(this, status)
-  assertOutputIncludes(this, 'WARNING: 配布ツリー: high 以上の脆弱なパッケージ 1 件')
-})
-
-Then('警告に、high 以上の脆弱性のあるパッケージの件数として 1 件と表示される', function (this: World) {
-  assertOutputIncludes(this, 'WARNING: 配布ツリー: high 以上の脆弱なパッケージ 1 件')
-})
-
-Then(/^終了コードが (\d+) になり、「([^」]+)」と表示される$/, function (this: World, status: string, text: string) {
-  assertExit(this, status)
-  assertOutputIncludes(this, text)
+Then('重大度が high 以上の脆弱性のあるパッケージの件数として、1 件が警告に表示される', function (this: CiWorld) {
+  assertShown(this, 'WARNING: 配布ツリー: high 以上の脆弱なパッケージ 1 件')
 })
