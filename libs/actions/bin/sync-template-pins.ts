@@ -10,9 +10,9 @@ import { SOURCE, writeCopies } from './sync-plugin-templates.js'
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..', '..')
 export const WORKFLOWS = path.join(ROOT, '.github', 'workflows')
-// テスト環境に写す sandbox-ops.yml の元。Dependabot が見ない場所にあるので、ci.yml の版を書き写す。
+// テスト環境に写す sandbox-ops.yml の元。Dependabot が見ない場所にあるので、ci.yml と system-integration.yml の版を書き写す。
 export const SANDBOX_OPS = path.join(ROOT, 'libs', 'ci', 'src', 'sandbox-ops.yml')
-const SANDBOX_OPS_PINS = path.join(WORKFLOWS, 'ci.yml')
+export const SANDBOX_OPS_PINS: readonly string[] = ['system-integration.yml', 'ci.yml'].map(name => path.join(WORKFLOWS, name))
 
 const USES_LINE = /^(\s*(?:- )?uses: )([^@\s]+)@(\S.*)$/u
 const PECOT_ACTION = 'pecotcraft/pecot/actions/'
@@ -69,11 +69,12 @@ export function syncPins(source: string = SOURCE, workflows: string = WORKFLOWS)
 }
 
 /**
-file の `uses:` の行に、pinsFile の同じ action の版を書き写す。書き換えたファイルのパスを返す
+file の `uses:` の行に、pinsFiles の同じ action の版を書き写す。同じ action が 2 つ以上のファイルにあれば、後のファイルの版にする。書き換えたファイルのパスを返す
 */
-export function syncFilePins(file: string = SANDBOX_OPS, pinsFile: string = SANDBOX_OPS_PINS): string[] {
+export function syncFilePins(file: string = SANDBOX_OPS, pinsFiles: readonly string[] = SANDBOX_OPS_PINS): string[] {
   const template = readFileSync(file, 'utf8')
-  const updated = withPins(template, pinsOf(readFileSync(pinsFile, 'utf8')))
+  const pins = new Map(pinsFiles.flatMap(pinsFile => [...pinsOf(readFileSync(pinsFile, 'utf8'))]))
+  const updated = withPins(template, pins)
   if (updated === template) return []
   writeFileSync(file, updated)
   return [file]

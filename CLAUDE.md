@@ -66,12 +66,12 @@ Claude Code 向けプラグインの monorepo（nx workspace）。1 ディレク
 
 ## テスト・lint
 
-- 検証は PR ごとの CI（`ci.yml`）が担う。必須チェックは `ci-result`・`version-plan` と、`codeql.yml` の言語ごとの `analyze (<言語>)`
+- 検証は PR ごとの CI（`ci.yml`）が担う。システム統合テストだけは、main へのマージの後に `system-integration.yml` が実行する。必須チェックは `ci-result`・`version-plan` と、`codeql.yml` の言語ごとの `analyze (<言語>)`
 - ローカルのテスト環境では、変更箇所に絞ったテストと CI の失敗の再現だけを動かす。push 前にテストスイートの全量を動かさない
   - 絞り方は、vitest・pytest はファイル・ケース、bats は 1 ファイル
 - CI の失敗の再現は ci-repro スキルに従う
 - テスト環境のリポは `pecotcraft/pecot-sandbox`、ボードは `pecot sandbox`
-  - PR の CI のシステム統合テストは、run が作成して終了後に削除する一時的なリポ（`pecotcraft/pecot-ci-tmp-*`）だけを使う。作成と削除は `libs/ci/bin/sandbox-repo.sh`
+  - GitHub に書き込むシステム統合テストは、CI の run が作成して終了後に削除する一時的なリポ（`pecotcraft/pecot-ci-tmp-*`）だけを使う。作成と削除は `libs/ci/bin/sandbox-repo.sh`
   - 外へ書き込むシナリオは、テスト環境のリポとボードで実行する。このリポをテスト環境にしない
   - テスト環境へ書き込むときは、PR を 1 本作るだけのときも、`sandbox-check` スキルに従う
 - 手元の検証は pre-commit と commit-msg が行い、変更したファイルだけを確かめる。project ごとの lint（`nx-affected-lint`）は CI の lint の job だけが実行する。hook の一覧は `.pre-commit-config.yaml`

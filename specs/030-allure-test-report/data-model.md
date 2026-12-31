@@ -84,10 +84,15 @@ Allure の結果（`<uuid>-result.json`）に、このリポが足すもの。vi
 - テスト環境につなぐレーン（`test-features-github`・`test-features-aws`）も、ほかのレーンと同じ扱いにする（2026-12-23 に #1453 で変更した）
   - 開発版は結果が無ければ main で実行し、リリース版は毎回実行する。どちらも `test-report.yml` の `system-tests` の job が実行する
   - タグのコミットの表で `ci_only` が `true` のレーンは、実行せず、`runs` にも `latest` にも含めない
-- 一部の Scenario だけを実行した ci の結果（その run に artifact `lane-scenarios` がある）は、`latest` の `overlays` に古い順に並べる（2026-12-23 に #1453 で足した）
-  - `from_run`・`artifact` は土台の結果で、`fetch` が `overlays` の結果を、同じ Scenario（結果の `fullName`）の結果と置き換える
+- テストスイートの一部だけを実行した結果は、`latest` の `overlays` に古い順に並べる（2026-12-23 に #1453 で足し、2026-12-31 に #1794 でテストレベルの範囲を足した）
+  - 一部だけの結果は、次の 2 つ
+    - 一部の Scenario だけを実行した結果。その run に artifact `lane-scenarios` があり、`fullName` の同じ結果と置き換える
+    - 片方のテストレベルの範囲だけを実行した結果。`overlays` の項目に `levels` を書き、土台の結果のうち、その範囲のテストレベルの結果をすべて置き換える
+  - `levels` は、`ci.yml` の結果なら `exclude-system-integration`、`system-integration.yml` の結果なら `only-system-integration`
+  - 片方の範囲のテストだけを持つテストスイートでは、その範囲の結果を土台にする。両方の範囲を持つかは、`system-pickles.mjs suites` で決める
+  - `from_run`・`artifact` は土台の結果で、`fetch` が `overlays` の結果を古い順に重ねる
   - `commit`・`run_id` は、最後に重ねる結果のもの
-  - 土台は、前の開発版の run の `lane-latest` か、遡って見つけた、すべての Scenario を実行した ci の結果。土台が無ければ、一部の結果を使わず、main で実行する
+  - 土台は、前の開発版の run の `lane-latest` か、遡って見つけた、残りの範囲のすべてを実行した結果。土台が無ければ、一部の結果を使わず、main で実行する
   - 開発版は、今の `.feature` に無い Scenario の結果を外す。重ねる結果が無いテストスイートでも外す
 - `run_id` はそのレーンを試した run で、レポートに出す。`from_run`・`artifact` は結果を取り出す元。前の開発版の run から持ち越すレーンは、`from_run` が前の run、`artifact` が `lane-latest`
 
@@ -106,7 +111,7 @@ Allure の結果（`<uuid>-result.json`）に、このリポが足すもの。vi
 | 欄 | 値 |
 |---|---|
 | レーン | `<project>:<target>` |
-| コミット | その結果が試した main のコミット。マージキューと PR の CI の結果は、そのマージキューのコミット（main に入ったコミット）。main で流した結果は、流したコミット |
+| コミット | その結果が試した main のコミット。マージキューと PR の CI の結果は、そのマージキューのコミット（main に入ったコミット）。`system-integration.yml` の結果と、main で流した結果は、流したコミット |
 | run | そのレーンを試した run。PR の CI の結果は、PR の run |
 | 結果 | そのレーンの結果のディレクトリ（`allure-results`）の中身 |
 
@@ -115,6 +120,7 @@ Allure の結果（`<uuid>-result.json`）に、このリポが足すもの。vi
 - 持つのは、次の run の結果だけ。マージされなかった run の結果は持たない
   - main に入ったコミットを試したマージキューの run
   - そのマージキューの run が、積のモードで省いたレーンの分として指した PR の CI の run（2026-11-27 に足した）
+  - main のシステム統合テストの run（`system-integration.yml`。2026-12-31 に #1794 で足した）
   - main で結果の無いレーンを流した、開発版の run
 - レーンごとに 1 回分だけを持ち、同じレーンの新しい結果で置き換える
 - マージの変更が届かないレーンは、前の結果のまま残す
@@ -126,14 +132,20 @@ Allure の結果（`<uuid>-result.json`）に、このリポが足すもの。vi
 
 | artifact | 上げる run | 中身 | 保持 |
 |---|---|---|---|
-| `allure-results-<slug>` | `ci.yml` の tests（同じリポの PR とマージキュー。成功した job だけ） | レーンの結果のディレクトリ | 30 日 |
+| `allure-results-<slug>` | `ci.yml` の tests（同じリポの PR とマージキュー。成功した job だけ） | レーンのシステム統合テスト以外の結果のディレクトリ | 30 日 |
+| `allure-results-<slug>` | `system-integration.yml` の tests と system-tests（失敗した job も） | レーンのシステム統合テストの結果のディレクトリ | 30 日 |
 | `lane-sources` | `ci.yml` の lanes（マージキューだけ） | `{"commit", "pr", "pr_head", "pr_run", "merge_group": [レーン], "pull_request": [レーン]}`。そのコミットで変更が届いたレーンと、結果を持つ run | 30 日 |
+| `lane-sources` | `system-integration.yml` の lanes | `{"commit", "lanes": [レーン]}`。実行するレーン | 30 日 |
 | `lane-latest` | `test-report.yml` の report（開発版だけ） | 全レーンの結果のディレクトリと `source.json` | 90 日 |
 | `lane-latest-index` | 同上 | `{"commit", "lanes": {"<レーン>": {"commit", "run_id"}}}` | 90 日 |
 
 - 開発版の run（`dev_sources.py`）は、前の開発版の run の `lane-latest-index` から始め、今のコミットから first-parent で遡ってレーンを決める
 - 読む run は、GitHub の API で確かめる
-  - 前の開発版の run: `test-report.yml` の `push` か `workflow_dispatch` の成功した run で、head が今のコミットの祖先
+  - 前の開発版の run: `test-report.yml` の `workflow_run`・`workflow_dispatch`・`push` の成功した run で、レポートの対象のコミットが今のコミットの祖先
+    - `workflow_run` の run の head は、対象のコミットと違うことがある。対象のコミットは、run の表示名（`run-name`）から読む
+    - `push` は、2026-12-31 に #1794 で契機を変える前の run
+  - main のシステム統合テストの run: `system-integration.yml` の `push` の完了した run で、head がそのコミット。取り消された run は使わない
+    - `lane-sources` にあって結果の artifact が無いレーンは、main で流す
   - マージキューの run: `ci.yml` の `merge_group` の run で、head がそのコミットで、`ci-result` の job が成功
   - PR の run: `ci.yml` の `pull_request` の run で、head が `lane-sources` の `pr_head`
     - あわせて、PR を `pulls/<番号>` で読み、base と head がこのリポで、head の SHA が `pr_head`、head のブランチが run の `head_branch` であることを確かめる

@@ -441,6 +441,7 @@
         "{projectRoot}/src/pages_site/previews.py",
         "{projectRoot}/src/pages_site/served.py",
         "{projectRoot}/bin/sync-playwright-deps.mjs",
+        "{projectRoot}/src/sandbox-ops.yml",
         "{projectRoot}/bin/sync-runtime-overrides.mjs",
         "{projectRoot}/bin/run-pnpm.sh",
         "{projectRoot}/bin/release-land.sh",

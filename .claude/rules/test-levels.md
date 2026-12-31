@@ -73,6 +73,20 @@ paths:
 | 製品の結果を外部のシステムが作る操作で、渡す入力か、期待する出力の中身を変える | システムテストとシステム統合テストの両方 |
 | 外部のシステムとのやり取りを変えない（読んだ結果の並べ方・表示だけを変えるなど） | システム統合テストを作らない。コンポーネントテスト・コンポーネント統合テスト・システムテストから、feature-files.md の「シナリオごとのテストの選び方」で 1 つを選ぶ |
 
+## 実行する時期
+
+システム統合テストは、PR の CI とマージキューでは実行せず、main へのマージの後に実行します。ほかのテストレベルのテストは、PR の CI とマージキューで実行します。
+
+- 範囲は環境変数 `PECOT_TEST_LEVELS` で指定する。設定しないか空にすると、すべてのテストレベルを実行する
+
+  | 値 | 実行するテスト | 指定するワークフロー |
+  |---|---|---|
+  | `exclude-system-integration` | システム統合テスト以外 | `ci.yml` |
+  | `only-system-integration` | システム統合テストだけ | `system-integration.yml` |
+
+- 範囲に含むテストは、vitest と bats では `test-levels.txt` の行で、`.feature` では Scenario のタグで決まる。pytest のテストスイートは、システム統合テストを持たない
+- システム統合テストのファイル（`.feature` は除く）を足したら、実行する target の `metadata.systemIntegrationTests` に宣言する。書き方は `.claude/rules/nx-inputs.md`
+
 ## 実行するテストスイート
 
 - テスト環境を使う Scenario は、外部のシステムごとの target（`test-features-github`・`test-features-aws`）で実行する

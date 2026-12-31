@@ -1,4 +1,4 @@
-# pecotcraft/pecot-sandbox の main のワークフローの写しを、main の中身に更新する。CI 専用のテスト環境は、ci.yml の job が選んだ直後に更新する。
+# pecotcraft/pecot-sandbox の main のワークフローの写しを、main の中身に更新する。CI の一時的なリポには、system-integration.yml の job が、作成するときに書き込む。
 name: sandbox-workflows-sync
 
 on:

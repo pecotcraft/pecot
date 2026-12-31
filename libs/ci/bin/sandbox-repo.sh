@@ -98,7 +98,7 @@ create() {
     name="$PREFIX$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$index"
     REPO="$ORG/$name"
     api -X POST "orgs/$ORG/repos" -f name="$name" -f visibility=public -F auto_init=true \
-        -f description="pecotcraft/pecot の PR の CI が作成し、終了後に削除するリポ" > /dev/null || fail "$REPO を作成できない: $ERR"
+        -f description="pecotcraft/pecot の CI が作成し、終了後に削除するリポ" > /dev/null || fail "$REPO を作成できない: $ERR"
     log "$REPO を作成した"
     write_main "$name"
     api -X PATCH "repos/$REPO" --input "$SRC/sandbox-repo-settings.json" > /dev/null || fail "$REPO の設定を変更できない: $ERR"

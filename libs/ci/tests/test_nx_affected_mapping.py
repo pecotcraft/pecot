@@ -974,6 +974,8 @@ _PECOTV_TEST_LANES = {
             (
                 "libs/ci/src/sandbox-ops.yml",
                 {
+                    # action のバージョンを、写しの元のワークフローと比べる。
+                    "ci:test-repo",
                     "ci:test-features-github",
                     "ci:test-lib",
                     "ci:test-features",

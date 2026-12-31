@@ -18,6 +18,17 @@ npm への publish の決まりは `.claude/rules/npm-publish.md` にある。
 
 原因を直してから、`release.yml` を dry-run で起動し直す。
 
+## システム統合テストの確認の失敗
+
+main のシステム統合テスト（`system-integration.yml`）が成功していないと、本番は step「Check system integration tests」で失敗する。タグと commit は残らない。
+この step のエラーに応じて、次のとおりに対応する。
+
+- `システム統合テストが終了していません` のとき: `system-integration.yml` の run の完了を待つ。成功したら、同じ `sha` で本番を起動し直す
+- `最新の実行が成功していません` のとき: エラーに表示された URL の run のログで、失敗したテストを確認する
+  - 基盤・ネットワークの一時的な失敗のとき: 失敗した job を `actions_run_trigger` の `rerun_failed_jobs` で再実行する。成功したら、同じ `sha` で本番を起動し直す
+  - 修正が必要なとき: 修正する PR のマージの後に、`system-integration.yml` の run の成功を確認し、dry-run からやり直す
+- `実行の一覧を取得できませんでした` のとき: 同じ `sha` で本番を起動し直す
+
 ## 本番の run の、push の前の失敗
 
 push の前なので、タグと commit は残らない。原因で分ける。
