@@ -1012,6 +1012,15 @@ _PECOTV_TEST_LANES = {
                     "pecot-actions:test-features-github",
                 },
             ),
+            (
+                "libs/ci/src/sandbox-repo-variables.json",
+                {
+                    "ci:test-features-github",
+                    "ci:test-lib",
+                    "pecot-workflow:test-features-github",
+                    "pecot-actions:test-features-github",
+                },
+            ),
             ("specs/026-pre-merge-test-env/spec.md", {"pecot-workflow:test-mcp"}),
             # pnpm の解決のファイルは Globals が test・test-release に引く。
             (
