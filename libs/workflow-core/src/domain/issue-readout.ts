@@ -24,6 +24,10 @@ export interface PullRequestReadout {
   readonly baseRefName: string
   readonly isDraft: boolean
   readonly isCrossRepository: boolean
+  /**
+  閉じた日時（マージ済みなら、マージした日時）。開いているか、読み取りの結果に無ければ undefined
+  */
+  readonly closedAt?: string | undefined
 }
 
 /**

@@ -19,6 +19,7 @@ const LISTED_PULL_REQUEST = z.looseObject({
   draft: z.boolean().optional(),
   merged: z.boolean().optional(),
   merged_at: z.string().nullable().optional(),
+  closed_at: z.string().nullable().optional(),
   html_url: z.string(),
   head: BRANCH.optional(),
   base: BRANCH.optional(),
@@ -68,6 +69,7 @@ export function pullRequestReadoutsOf(read: ListedPullRequests): readonly PullRe
       baseRefName: pull.base.ref,
       isDraft: pull.draft ?? false,
       isCrossRepository: headRepository !== undefined && baseRepository !== undefined && headRepository !== baseRepository,
+      closedAt: pull.closed_at ?? undefined,
     }
   })
 }

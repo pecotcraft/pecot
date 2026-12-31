@@ -13,7 +13,9 @@ import { decidePullRequestBase, describeBaseStop, extractClosingIssueNumbers, fo
 import type { HeadReference } from '@pecot/workflow-core/domain/pull-request.js'
 import { createRepositoryReference, isSameRepository } from '@pecot/workflow-core/domain/repository-resolver.js'
 import { describeDeletedBase, describeMergePath } from '@pecot/workflow-core/domain/restack.js'
+import { baseRecordOf } from '@pecot/workflow-core/domain/state.js'
 import type { BaseReading } from '@pecot/workflow-core/domain/state.js'
+import { remoteBranchHead } from '@pecot/workflow-core/infra/git.js'
 import { joinHinted } from '@pecot/workflow-core/commands-shared/command-hint.js'
 import { PROJECT_INPUT, stopWith } from '@pecot/workflow-core/commands-shared/command-stop.js'
 import { defineTool } from '@pecot/workflow-core/commands-shared/command-definition.js'
@@ -27,7 +29,7 @@ import type { PullRequestReadGet } from './official-reads.js'
 import { ISSUE_KIND_READ, issueKindOf, LISTED_PULL_REQUESTS, pullRequestReadoutsOf } from './official-reads-pr.js'
 import { hasWorkRecord, preflightWarnings, primaryRemote, readHeadBase } from './pr-preflight.js'
 import { readRemoteLocations } from '../infra/remote-config.js'
-import { followMergedLower } from './restack-reading.js'
+import { followDeletedRecord, followMergedLower } from './restack-reading.js'
 import type { MergedLower } from './restack-reading.js'
 
 const CHECK_PATH = ['pr', 'check']
@@ -38,14 +40,14 @@ const PR_CHECK_INPUT = z.object({
   repo: z.string().min(1).describe('Name of the repository of the PR'),
   title: z.string().optional().describe('With create and update: title of the PR, as passed to the write tool'),
   head: z.string().optional().describe('With create: branch of the PR (owner:branch for a branch of a fork)'),
-  base: z.string().optional().describe('With create and update: base branch of the PR. When the PR of the branch the head is stacked on is merged, the branch it was merged into; when that branch is deleted from the remote, the branch the PR of the deleted branch was merged into'),
+  base: z.string().optional().describe('With create and update: base branch of the PR. When the PR of the branch the head is stacked on is merged, the branch it was merged into. When .pecot-base records a branch with no stacked Issue, that branch. When either branch is deleted from the remote, the branch the PR of the deleted branch was merged into'),
   draft: z.boolean().optional().describe('With create: whether the PR is a draft'),
   body: z.string().optional().describe('With create and update: body of the PR, as passed to the write tool'),
   pullNumber: z.number().int().min(1).optional().describe('With update: number of the PR'),
   project: PROJECT_INPUT,
   reads: z.object({
     pull_request: z.unknown().optional().describe('With update: the result of pull_request_read with method get for the PR'),
-    pull_requests: z.unknown().optional().describe('The result of list_pull_requests (head owner:<branch>) for the branch the PR is stacked on, which is the base recorded for the head (state all). When the branch its PR was merged into is deleted from the remote, add the PRs of the deleted branch to the same array'),
+    pull_requests: z.unknown().optional().describe('The result of list_pull_requests (head owner:<branch>) for the branch the PR is stacked on, which is the base recorded for the head (state all). When the branch its PR was merged into, or the recorded branch with no stacked Issue, is deleted from the remote, add the PRs of the deleted branch to the same array'),
     issue: z.unknown().optional().describe('With create and update: the result of issue_read with method get for the Issue in the head branch name'),
   }).optional().describe('Results of the official GitHub MCP reads the check needs'),
 })
@@ -191,25 +193,47 @@ function readPullRequestsOf(output: Readonly<Output>, input: Readonly<PrCheckInp
 function baseReason(reading: BaseReading, bases: readonly string[], expected: string, developBranch: string): string {
   if (reading.kind === 'stacked') {
     const { branch } = reading.record
-    return bases.length > 0 ? describeMergePath(branch, bases) : `the head is stacked on ${branch}, whose PR is open`
+    return bases.length > 0 ? describeMergePath({ lower: branch, isWithoutIssue: false, bases }) : `the head is stacked on ${branch}, whose PR is open`
   }
+  if (reading.kind === 'development' && reading.record !== undefined && bases.length > 0) return describeMergePath({ lower: reading.record.branch, isWithoutIssue: true, bases })
   return expected === developBranch ? '.pecot-base records no stacked base for the head, so the PR goes to the develop branch' : `.pecot-base records ${expected} as the branch the work started from, with no stacked Issue`
 }
 
-const NOT_STACKED: MergedLower = { lowerPullRequest: undefined, bases: [], stop: undefined }
+const BASE_ON_REMOTE: MergedLower = { lowerPullRequest: undefined, bases: [], stop: undefined }
 
-// スタックの記録の親の PR と、そのマージ先。読み取りが足りないか、base を決められなければ problem
-async function mergedLowerOf(output: Readonly<Output>, input: Readonly<PrCheckInput>, head: Readonly<HeadBase>): Promise<MergedLower | BaseCheck> {
-  const { reading, directory, developBranch } = head
-  if (reading?.kind !== 'stacked') return NOT_STACKED
-  const { branch } = reading.record
+// スタックの記録の親の PR と、そのマージ先
+async function stackedLowerOf(output: Readonly<Output>, input: Readonly<PrCheckInput>, head: Readonly<HeadBase>, branch: string): Promise<MergedLower | CheckProblem> {
+  const { directory, developBranch } = head
   const pullRequests = readPullRequestsOf(output, input, branch)
-  if (isProblem(pullRequests)) return { problems: [pullRequests], lowerPullRequest: undefined }
+  if (isProblem(pullRequests)) return pullRequests
   const lowerPullRequest = pickLowerPullRequest(pullRequests.filter(pullRequest => pullRequest.headRefName === branch))
-  const merged = await followMergedLower({ cwd: directory, remote: primaryRemote(directory)?.name, developBranch, lowerPullRequest, pullRequests, signal: output.signal })
-  if (merged.stop === undefined) return merged
-  const message = describeDeletedBase(merged.stop, { lower: branch, bases: merged.bases, repository: createRepositoryReference(input.owner, input.repo) })
-  const problem: CheckProblem = merged.stop.kind === 'unread' ? unreadProblem('reads.pull_requests', message) : { field: 'base', code: 'base-mismatch', message }
+  return followMergedLower({ cwd: directory, remote: primaryRemote(directory)?.name, developBranch, lowerPullRequest, pullRequests, signal: output.signal })
+}
+
+// スタック先の Issue の無い記録のブランチの PR と、そのマージ先。ブランチが remote にあるか、remote に届かなければ、PR を読まない
+async function recordedLowerOf(output: Readonly<Output>, input: Readonly<PrCheckInput>, head: Readonly<HeadBase>, branch: string): Promise<MergedLower> {
+  const { directory, developBranch } = head
+  const remote = primaryRemote(directory)?.name
+  if (remote === undefined) return BASE_ON_REMOTE
+  const found = await remoteBranchHead(directory, remote, branch, output.signal)
+  if (!found.isReachable || found.sha !== undefined) return BASE_ON_REMOTE
+  const pullRequests = pullRequestReadoutsOf(parseOfficial(output, 'list_pull_requests', LISTED_PULL_REQUESTS, input.reads?.pull_requests ?? [], 'reads.pull_requests'))
+  return followDeletedRecord({ cwd: directory, remote, developBranch, branch, pullRequests, signal: output.signal })
+}
+
+// 記録のブランチの PR と、そのマージ先。読み取りが足りないか、base を決められなければ problem
+async function mergedLowerOf(output: Readonly<Output>, input: Readonly<PrCheckInput>, head: Readonly<HeadBase>): Promise<MergedLower | BaseCheck> {
+  const { reading, developBranch } = head
+  const record = reading === undefined ? undefined : baseRecordOf(reading, developBranch)
+  if (record === undefined) return BASE_ON_REMOTE
+  const { branch } = record
+  const isWithoutIssue = record.stackedOn === undefined
+  const merged = isWithoutIssue ? await recordedLowerOf(output, input, head, branch) : await stackedLowerOf(output, input, head, branch)
+  if (isProblem(merged)) return { problems: [merged], lowerPullRequest: undefined }
+  const { stop, bases, lowerPullRequest } = merged
+  if (stop === undefined) return merged
+  const message = describeDeletedBase(stop, { lower: branch, isWithoutIssue, bases }, createRepositoryReference(input.owner, input.repo))
+  const problem: CheckProblem = stop.kind === 'unread' ? unreadProblem('reads.pull_requests', message) : { field: 'base', code: 'base-mismatch', message }
   return { problems: [problem], lowerPullRequest }
 }
 

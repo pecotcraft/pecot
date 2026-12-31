@@ -37,6 +37,7 @@ interface Parent {
 const PARENTS = new WeakMap<World, Parent>()
 
 interface ListedPullRequest {
+  readonly [key: string]: unknown
   readonly head: { readonly ref: string }
 }
 
@@ -99,7 +100,7 @@ const PAST = { number: 5, time: '2026-10-01T00:00:00Z' }
 /**
 base のブランチの PR を、list_pull_requests の結果に追加する。past を渡さなければ、最新の PR にする
 */
-export function addPullRequest(world: World, branch: string, status: 'closed' | 'merged', base = 'main', past?: typeof PAST): void {
+export function addPullRequest(world: World, branch: string, status: 'closed' | 'merged', base = 'main', past?: Readonly<typeof PAST>): void {
   const { number, time } = past ?? { number: PULL_REQUEST_NUMBERS.get(branch) ?? 0, time: LATEST }
   LISTED.set(world, [...LISTED.get(world) ?? [], { number, ...closedAt(time, status), html_url: `https://ghes.example.com/acme/demo/pull/${String(number)}`, head: branchEnd(branch), base: branchEnd(base) }])
 }

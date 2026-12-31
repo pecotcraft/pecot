@@ -1,7 +1,6 @@
 // スタックしたブランチをスタックし直す先の判断と、その表示。git と GitHub の読み取りは commands が行う。
 
 import type { PullRequestReadout } from './issue-readout.js'
-import { pickLowerPullRequest } from './pull-request.js'
 import type { RepositoryReference } from './repository-resolver.js'
 import type { BaseRecord } from './state.js'
 
@@ -51,37 +50,64 @@ export type DeletedBaseStop
 
 export type DeletedBaseStep = DeletedBaseStop | { readonly kind: 'merged', readonly base: string }
 
+function isNewer(left: PullRequestReadout, right: PullRequestReadout): boolean {
+  if (left.state === 'OPEN' || right.state === 'OPEN') return left.state === 'OPEN'
+  if (left.closedAt === undefined || right.closedAt === undefined || left.closedAt === right.closedAt) return left.number > right.number
+  return Date.parse(left.closedAt) > Date.parse(right.closedAt)
+}
+
+/**
+削除されたブランチの、fork でない最新の PR。同じブランチを何度もマージするリポジトリでは、過去のマージ済みの PR の後に、マージされていない PR があるため、状態では選ばない
+*/
+export function pickLatestPullRequest(branch: string, pullRequests: readonly PullRequestReadout[]): PullRequestReadout | undefined {
+  let latest: PullRequestReadout | undefined
+  for (const pullRequest of pullRequests) {
+    if (pullRequest.headRefName === branch && !pullRequest.isCrossRepository && (latest === undefined || isNewer(pullRequest, latest))) latest = pullRequest
+  }
+  return latest
+}
+
 /**
 remote から削除されたブランチの PR のマージ先を求める。GitHub が、ブランチの削除のときに PR の base を変更する動作と同じ
 */
 export function followDeletedBase(branch: string, pullRequests: readonly PullRequestReadout[], passed: readonly string[]): DeletedBaseStep {
   if (passed.includes(branch)) return { kind: 'cycle', branch }
-  const pullRequest = pickLowerPullRequest(pullRequests.filter(candidate => candidate.headRefName === branch))
+  const pullRequest = pickLatestPullRequest(branch, pullRequests)
   if (pullRequest === undefined) return { kind: 'unread', branch }
   return pullRequest.state === 'MERGED' ? { kind: 'merged', base: pullRequest.baseRefName } : { kind: 'unmerged', branch, pullRequest: pullRequest.number }
 }
 
-/**
-親の PR のマージ先を、たどった順に並べた文。最後を除くマージ先は、マージの後に削除されている
-*/
-export function describeMergePath(lower: string, bases: readonly string[]): string {
-  return `the PR of ${lower} is merged into ${bases.join(', which is deleted after its PR was merged into ')}`
-}
-
 export interface MergePath {
+  /**
+  記録のブランチ。スタック先の Issue のブランチか、スタック先の Issue の無い記録のブランチ
+  */
   readonly lower: string
+  /**
+  スタック先の Issue の無い記録か。このときは、記録のブランチの削除から始まる
+  */
+  readonly isWithoutIssue: boolean
+  /**
+  マージ先を、たどった順に並べたもの
+  */
   readonly bases: readonly string[]
-  readonly repository: RepositoryReference
 }
 
 /**
-削除されたマージ先から base を決められないときの文（`error: ` の前置きを含まない）
+記録のブランチの PR のマージ先を、たどった順に並べた文。最後を除くマージ先は、マージの後に削除されている
 */
-export function describeDeletedBase(stop: DeletedBaseStop, path: Readonly<MergePath>): string {
-  const deleted = `${describeMergePath(path.lower, path.bases)}, which is deleted`
+export function describeMergePath(path: Readonly<MergePath>): string {
+  const { lower, isWithoutIssue, bases } = path
+  const link = ', which is deleted after its PR was merged into '
+  return isWithoutIssue ? `.pecot-base records ${[lower, ...bases].join(link)}` : `the PR of ${lower} is merged into ${bases.join(link)}`
+}
+
+/**
+削除されたブランチから base を決められないときの文（`error: ` の前置きを含まない）
+*/
+export function describeDeletedBase(stop: DeletedBaseStop, path: Readonly<MergePath>, { owner, repository }: RepositoryReference): string {
+  const deleted = `${describeMergePath(path)}, which is deleted`
   switch (stop.kind) {
     case 'unread': {
-      const { owner, repository } = path.repository
       return `${deleted}: read its PRs with list_pull_requests (owner ${owner}, repo ${repository}, head ${owner}:${stop.branch}, state all) and add them to the PRs in reads.pull_requests\nif it returns no PR, ask the user which branch to use as the base`
     }
     case 'unmerged': {

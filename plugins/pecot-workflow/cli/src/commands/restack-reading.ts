@@ -1,6 +1,6 @@
 // スタックしたブランチをスタックし直す先の判断を、読み取りの結果の親 PR と remote の先頭から求める。pr_restack・pr_check が共有する。
 import type { PullRequestReadout } from '@pecot/workflow-core/domain/issue-readout.js'
-import { decideRestack, followDeletedBase } from '@pecot/workflow-core/domain/restack.js'
+import { decideRestack, followDeletedBase, pickLatestPullRequest } from '@pecot/workflow-core/domain/restack.js'
 import type { DeletedBaseStop, RestackDecision } from '@pecot/workflow-core/domain/restack.js'
 import type { BaseRecord } from '@pecot/workflow-core/domain/state.js'
 import { isAncestor, remoteBranchHead, resolveCommit } from '@pecot/workflow-core/infra/git.js'
@@ -17,13 +17,13 @@ export interface RestackTarget {
   */
   readonly record: BaseRecord
   /**
-  親ブランチを head に持つ PR（pickLowerPullRequest で選んだもの）。無いか、記録にスタック先の Issue が無ければ undefined
+  記録のブランチを head に持つ PR。無いか、スタック先の Issue の無い記録のブランチが remote にあれば undefined
   */
   readonly lowerPullRequest: PullRequestReadout | undefined
   /**
   記録のブランチの、読み取り済みの先頭。undefined なら remote に尋ねる
   */
-  readonly lowerHead?: string | undefined
+  readonly lowerHead?: RemoteHead | undefined
   /**
   MCP の要求の取り消し。ls-remote に渡す
   */
@@ -34,28 +34,38 @@ export type RestackReading
   = | { readonly kind: 'decided', readonly decision: RestackDecision }
     | { readonly kind: 'remote-unreachable' }
 
-export interface MergedLowerTarget {
+interface FollowTarget {
   readonly cwd: string
   readonly remote: string | undefined
   readonly developBranch: string
   /**
-  親ブランチを head に持つ PR（pickLowerPullRequest で選んだもの）。無ければ undefined
-  */
-  readonly lowerPullRequest: PullRequestReadout | undefined
-  /**
-  読み取りの結果のすべての PR。削除されたマージ先の PR を選ぶ
+  読み取りの結果のすべての PR。削除されたブランチの PR を選ぶ
   */
   readonly pullRequests: readonly PullRequestReadout[]
   readonly signal: Readonly<AbortSignal> | undefined
 }
 
+export interface MergedLowerTarget extends FollowTarget {
+  /**
+  親ブランチを head に持つ PR（pickLowerPullRequest で選んだもの）。無ければ undefined
+  */
+  readonly lowerPullRequest: PullRequestReadout | undefined
+}
+
+export interface DeletedRecordTarget extends FollowTarget {
+  /**
+  スタック先の Issue の無い記録のブランチ。remote から削除されている
+  */
+  readonly branch: string
+}
+
 export interface MergedLower {
   /**
-  親の PR。マージ先が削除されていれば、base をたどった先に替えたもの
+  記録のブランチの PR。マージ先が削除されていれば、base をたどった先に替えたもの
   */
   readonly lowerPullRequest: PullRequestReadout | undefined
   /**
-  たどったマージ先。親の PR がマージ済みでなければ空
+  たどったマージ先。記録のブランチの PR がマージ済みでなければ空
   */
   readonly bases: readonly string[]
   /**
@@ -83,12 +93,22 @@ export async function followMergedLower(target: Readonly<MergedLowerTarget>): Pr
 }
 
 /**
+スタック先の Issue の無い記録のブランチが remote から削除されているときに、その PR のマージ先を、remote にあるブランチまでたどる
+*/
+export async function followDeletedRecord(target: Readonly<DeletedRecordTarget>): Promise<MergedLower> {
+  const { branch, pullRequests } = target
+  const lowerPullRequest = pickLatestPullRequest(branch, pullRequests)
+  const step = followDeletedBase(branch, pullRequests, [])
+  return step.kind === 'merged' ? followMergedLower({ ...target, lowerPullRequest }) : { lowerPullRequest, bases: [], stop: step }
+}
+
+/**
 remote の先頭を尋ねて、スタックし直す先を決める。remote に届かなければ、その種類を返す
 */
 export async function readRestackDecision(target: Readonly<RestackTarget>): Promise<RestackReading> {
   const { record, remote, lowerPullRequest } = target
   if (remote === undefined) return { kind: 'remote-unreachable' }
-  const lowerHead: RemoteHead = target.lowerHead === undefined ? await remoteBranchHead(target.cwd, remote, record.branch, target.signal) : { isReachable: true, sha: target.lowerHead }
+  const lowerHead = target.lowerHead ?? await remoteBranchHead(target.cwd, remote, record.branch, target.signal)
   if (!lowerHead.isReachable) return { kind: 'remote-unreachable' }
   const decision = decideRestack({ record, lowerPullRequest, lowerHead: lowerHead.sha })
   return { kind: 'decided', decision: withRebased(target.cwd, remote, record, decision, lowerHead.sha) }
