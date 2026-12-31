@@ -1,0 +1,114 @@
+import { execFileSync } from 'node:child_process'
+import { mkdirSync, mkdtempSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import process from 'node:process'
+
+import { describe, expect, it } from 'vitest'
+
+import { installFakeExecutable } from '../../../workflow-core/tests/_helpers/fake-executables.js'
+import { installRetryingGh, runRetryingGh } from '../../src/infra/gh-retry.js'
+import type { GhRunner } from '../../src/infra/github-requests.js'
+import { explains } from '../_helpers/explains.js'
+import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
+
+const TAG = 'pecot-tools-v1.2.3'
+const VIEW = ['release', 'view', TAG, '-R', 'a/b']
+const DISPATCH = ['workflow', 'run', 'publish-npm.yml', '-f', `tag=${TAG}`, '--ref', TAG, '-R', 'a/b']
+const SERVER_ERROR = 'HTTP 502: Server Error (https://api.github.com/repos/a/b)\n'
+
+function noWait(): void {
+  // テストでは待たない
+}
+
+interface FakeGh {
+  readonly run: GhRunner
+  readonly calls: string[]
+  /**
+  publish-npm.yml の実行の表示名
+  */
+  readonly runs: string[]
+}
+
+// gh のテストダブル。最初の 1 回だけ、起動の前か後に 502 を返す
+function fakeGh(fault?: 'before' | 'after', runs: string[] = []): FakeGh {
+  const calls: string[] = []
+  let remaining = fault
+  return {
+    calls,
+    runs,
+    run: (arguments_) => {
+      if (arguments_[0] === 'api') return { status: 0, stdout: Buffer.from(JSON.stringify({ workflow_runs: runs.map((title, index) => ({ id: index + 1, display_title: title })) })), stderr: '' }
+      calls.push(arguments_.slice(0, 2).join(' '))
+      const current = remaining
+      remaining = undefined
+      if (current !== 'before' && arguments_[0] === 'workflow') runs.push(`publish-npm ${TAG}`)
+      return current === undefined ? { status: 0, stdout: Buffer.from('out\n'), stderr: 'note\n' } : { status: 1, stdout: Buffer.from('partial\n'), stderr: SERVER_ERROR }
+    },
+  }
+}
+
+describe('runRetryingGh', () => {
+  it('gh release view に 502 が 1 回返ると、もう一度実行した出力を返す', async () => {
+    await explains('gh を実行し直す関数のテストです。GitHub の一時的なエラーの後に同じコマンドを実行し、成功した実行の出力だけを返すことを確認します。')
+    const gh = givenStepSync('1 回目だけ 502 で失敗する gh がある', () => fakeGh('before'))
+    const output = whenStepSync('runRetryingGh を呼び出す', () => runRetryingGh(VIEW, { run: gh.run, sleep: noWait }))
+    thenStepSync('2 回実行し、2 回目の出力を返す', () => {
+      expect(gh.calls).toEqual(['release view', 'release view'])
+      expect(output).toEqual({ status: 0, stdout: Buffer.from('out\n'), stderr: 'note\n' })
+    })
+  })
+
+  it('gh が一時的でないエラーで失敗すると、実物と同じ出力と終了コードを返す', async () => {
+    await explains('gh を実行し直す関数のテストです。失敗の終了コード・標準出力・標準エラー出力を、変更せずに返すことを確認します。')
+    const failure = { status: 4, stdout: Buffer.from('partial\n'), stderr: 'release not found\n' }
+    const run = givenStepSync('終了コード 4 で失敗する gh がある', (): GhRunner => () => failure)
+    const output = whenStepSync('runRetryingGh を呼び出す', () => runRetryingGh(VIEW, { run, sleep: noWait }))
+    thenStepSync('実物の結果を返す', () => {
+      expect(output).toEqual(failure)
+    })
+  })
+
+  it('gh を起動できないと、理由を標準エラー出力に返し、終了コード 127 で失敗する', async () => {
+    await explains('gh を実行し直す関数のテストです。PATH に gh が無いときも、シェルと同じ終了コードで失敗することを確認します。')
+    const run = givenStepSync('起動できない gh がある', (): GhRunner => () => ({ status: null, stdout: Buffer.from(''), stderr: '', error: new Error('spawn gh ENOENT') }))
+    const output = whenStepSync('runRetryingGh を呼び出す', () => runRetryingGh(VIEW, { run, sleep: noWait }))
+    thenStepSync('終了コード 127 と理由を返す', () => {
+      expect(output.status).toBe(127)
+      expect(output.stderr).toContain('spawn gh ENOENT')
+    })
+  })
+
+  it.each([
+    { case: '起動の前', fault: 'before', expected: 2 },
+    { case: '起動の完了の後', fault: 'after', expected: 1 },
+  ] as const)('ワークフローの $case に 502 が返ると、新しい実行を 1 つだけ作成する', async ({ fault, expected }) => {
+    await explains('gh を実行し直す関数のテストです。ワークフローの起動を再送する前に実行の一覧を読み、同じタグの実行を重ねて作成しないことを確認します。')
+    const gh = givenStepSync('前からある同じ表示名の実行を返す gh を用意する', () => fakeGh(fault, [`publish-npm ${TAG}`]))
+    const output = whenStepSync('ワークフローを起動する', () => runRetryingGh(DISPATCH, { run: gh.run, sleep: noWait }))
+    thenStepSync('成功し、新しい実行が 1 つだけになる', () => {
+      expect(output.status).toBe(0)
+      expect(gh.calls).toHaveLength(expected)
+      expect(gh.runs).toHaveLength(2)
+    })
+  })
+})
+
+describe('installRetryingGh', () => {
+  it('配置した gh は、PATH の後ろにある実物の gh を実行する', async () => {
+    await explains('gh の代わりに実行するコマンドを配置する関数のテストです。配置した gh が自身を呼び出さずに、実物の引数と出力を中継することを確認します。')
+    const { directory, real } = givenStepSync('実物の gh と、配置した gh がある', () => {
+      const root = mkdtempSync(path.join(tmpdir(), 'gh-retry-'))
+      const folders = { directory: path.join(root, 'retry'), real: path.join(root, 'real') }
+      mkdirSync(folders.directory)
+      mkdirSync(folders.real)
+      installFakeExecutable(folders.real, 'gh', 'printf \'%s|\' "$@"\n')
+      installRetryingGh(folders.directory)
+      return folders
+    })
+    const output = whenStepSync('PATH の先頭の gh を実行する', () => execFileSync('gh', ['release', 'view', 'a b'], { encoding: 'utf8', env: { ...process.env, PATH: [directory, real, process.env['PATH'] ?? ''].join(path.delimiter) } }))
+    thenStepSync('実物の出力を返す', () => {
+      expect(output).toBe('release|view|a b|')
+    })
+  })
+})
