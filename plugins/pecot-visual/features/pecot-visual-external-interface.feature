@@ -203,3 +203,38 @@ Feature: 外部インタフェース
         When 利用者が、そのリポジトリでセッションを開始する
         Then `.pecotv/.gitignore` の内容は変わらない
         And `.pecotv/.gitignore` の修正は案内されない
+
+  @req-pecot-visual-external-interface-013
+  Rule: 図かエビデンスを作成するツールは、`.pecotv/.gitignore` が無い間、`.pecotv` の下にファイルを作成すると、`.pecotv` の下のファイルを git の管理の対象から外す
+
+    @component-integration @scenario-pecot-visual-external-interface-024
+    Scenario: 図のドラフトを `.pecotv` の下で HTML と PNG に変換すると、3 つのファイルが `git status` に表示されない
+        Given 利用者が、プラグインを導入していないクライアントに、pecot-visual の MCP サーバだけを追加している
+        And Git リポジトリに、`.pecotv/.gitignore` が無い
+        And Git リポジトリの `.pecotv/work/drawio` に、図のドラフトがある
+        When エージェントが、図のドラフトを、同じディレクトリの HTML と PNG に変換する
+        Then 図のドラフト・HTML・PNG が、`git status` に表示されない
+
+    @component-integration @scenario-pecot-visual-external-interface-025
+    Scenario: 図のドラフトを `.pecotv` の下で SVG と PDF に書き出すと、3 つのファイルが `git status` に表示されない
+        Given 利用者が、プラグインを導入していないクライアントに、pecot-visual の MCP サーバだけを追加している
+        And Git リポジトリに、`.pecotv/.gitignore` が無い
+        And Git リポジトリの `.pecotv/work/drawio` に、図のドラフトがある
+        When エージェントが、図のドラフトを、同じディレクトリの SVG と PDF に書き出す
+        Then 図のドラフト・SVG・PDF が、`git status` に表示されない
+
+    @component-integration @scenario-pecot-visual-external-interface-026
+    Scenario: スクリーンショットを `.pecotv` の下の xlsx にまとめると、仕様 JSON と xlsx が `git status` に表示されない
+        Given 利用者が、プラグインを導入していないクライアントに、pecot-visual の MCP サーバだけを追加している
+        And Git リポジトリに、`.pecotv/.gitignore` が無い
+        And Git リポジトリの `.pecotv/work/evidence` に、エビデンスの仕様 JSON がある
+        When エージェントが、スクリーンショットを、同じディレクトリの xlsx にまとめる
+        Then 仕様 JSON と xlsx が、`git status` に表示されない
+
+    @component-integration @scenario-pecot-visual-external-interface-027
+    Scenario: 図のドラフトをサブディレクトリ `web` の `.pecotv` の下で HTML と PNG に変換すると、3 つのファイルが `git status` に表示されない
+        Given 利用者が、プラグインを導入していないクライアントに、pecot-visual の MCP サーバだけを追加している
+        And Git リポジトリのサブディレクトリ `web` に、`.pecotv/.gitignore` が無い
+        And `web` の `.pecotv/work/drawio` に、図のドラフトがある
+        When エージェントが、図のドラフトを、同じディレクトリの HTML と PNG に変換する
+        Then 図のドラフト・HTML・PNG が、`git status` に表示されない

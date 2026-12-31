@@ -203,6 +203,7 @@
         "pecotvPluginTestGlobals",
         "{projectRoot}/.claude-plugin/plugin.json",
         "{projectRoot}/.mcp.json",
+        "{projectRoot}/hooks/src/core/pecotv-gitignore-ensure.sh",
         "{projectRoot}/assets/drawio-icons/**",
         "{projectRoot}/assets/drawio-shapes/**",
         "{projectRoot}/assets/slidev/deck-lint.config.js",
