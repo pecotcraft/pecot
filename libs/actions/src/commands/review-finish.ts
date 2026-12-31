@@ -67,7 +67,7 @@ function displayOf(target: Readonly<Target>): string {
 }
 
 function parseSince(out: FinishOutput, since: string | undefined): Date | undefined {
-  // ワークフローの出力が空のときも、止まった場所が分からないとして書く
+  // ワークフローの出力が空のときも、指摘の一覧を不明として書く
   const value = nonEmpty(since)
   if (value === undefined) return undefined
   const time = Date.parse(value)
@@ -151,7 +151,6 @@ function triggerPhrase(): string {
 function renderBody(decision: Extract<FinishDecision, { action: 'write' }>, location: StoppedLocation, run: RunIdentity | undefined): string {
   const templateBody = stripLeadingHtmlComment(stripFrontmatter(REVIEW_STOPPED_TEMPLATE))
   const body = renderReviewStopped(templateBody, {
-    result: decision.result,
     next: decision.next,
     location,
     triggerPhrase: triggerPhrase(),

@@ -7,7 +7,7 @@ import { addEarlierFindings, reviewScenarioOf } from '../../support/review.js'
 import { finishRun, placeWorkflow, requireReviewed, runOnEvent, stateOf } from './workflow-runs.js'
 
 const TRIGGER_PHRASE = '@pecotbot review'
-const LIST_MISSING = '自動レビューが指摘の一覧を投稿せずに終了した'
+const LIST_MISSING = '自動レビューが指摘の一覧を投稿せずに終了しました'
 
 async function useReviewWorkflow(world: World): Promise<void> {
   await placeWorkflow(world, 'pecot-review.yml')
@@ -54,7 +54,7 @@ Given('PR に、1 回目のレビューの指摘の一覧がある', async funct
   addEarlierFindings(reviewScenarioOf(this), 'Bot')
 })
 
-Given('PR に、「自動レビューが指摘の一覧を投稿せずに終了した」という bot のコメントだけがある', async function (this: World) {
+Given('PR に、「自動レビューが指摘の一覧を投稿せずに終了しました」という bot のコメントだけがある', async function (this: World) {
   await useReviewWorkflow(this)
   await reviewWithoutList(this, pullRequestEvent('opened', MAINTAINER, pullRequestFactsOf(this)))
   await finishRun(this)
@@ -105,20 +105,20 @@ When('開発者が、PR のブランチに commit を push する', async functi
 
 // Then
 
-Then('「自動レビューが指摘の一覧を投稿せずに終了した」というコメントが、PR に投稿される', function (this: World) {
+Then('「自動レビューが指摘の一覧を投稿せずに終了しました」というコメントが、PR に投稿される', function (this: World) {
   requireText(this, LIST_MISSING)
 })
 
-Then('「自動レビューがターンか時間の上限で止まった」というコメントが、PR に投稿される', function (this: World) {
-  requireText(this, '## Review stopped — 自動レビューがターンか時間の上限で止まった')
+Then('「原因」に「ターン数または実行時間の上限に達しました」と記載したコメントが、PR に投稿される', function (this: World) {
+  requireText(this, '- 原因: ターン数または実行時間の上限に達しました。')
 })
 
 Then('コメントに、変数 `PECOT_REVIEW_MAX_TURNS` でターンの上限を上げる方法が表示される', function (this: World) {
-  requireText(this, '変数 `PECOT_REVIEW_MAX_TURNS`・`PECOT_REVIEW_TIMEOUT_MINUTES` で上限を上げる')
+  requireText(this, '変数 `PECOT_REVIEW_MAX_TURNS`（ターン数）または `PECOT_REVIEW_TIMEOUT_MINUTES`（分）の値を大きくしてください。')
 })
 
-Then('「止まった場所」に「指摘の一覧を投稿した後」と記載したコメントが、PR に投稿される', function (this: World) {
-  requireText(this, '- 止まった場所 — 指摘の一覧を投稿した後\n')
+Then('「指摘の一覧」に「投稿済み」と記載したコメントが、PR に投稿される', function (this: World) {
+  requireText(this, '- 指摘の一覧: 投稿済み\n')
 })
 
 Then('PR に、レビューの停止を知らせるコメントが投稿される', function (this: World) {
@@ -126,7 +126,7 @@ Then('PR に、レビューの停止を知らせるコメントが投稿され�
 })
 
 Then('そのコメントに、`@pecotbot review` とコメントする方法が表示される', function (this: World) {
-  requireText(this, `PR に \`${TRIGGER_PHRASE}\` とコメントして起動し直す`)
+  requireText(this, `PR に \`${TRIGGER_PHRASE}\` とコメントしてください。`)
 })
 
 Then('そのコメントに、Claude の GitHub App をインストールする案内は表示されない', function (this: World) {
@@ -135,15 +135,15 @@ Then('そのコメントに、Claude の GitHub App をインストールする�
 })
 
 Then('コメントに、commit の push か `@pecotbot review` のコメントで、もう一度レビューできることが表示される', function (this: World) {
-  requireText(this, `PR のブランチに commit を push するか、PR に \`${TRIGGER_PHRASE}\` とコメントして、もう一度レビューする`)
+  requireText(this, `PR のブランチに commit を push するか、PR に \`${TRIGGER_PHRASE}\` とコメントしてください。`)
 })
 
 Then('コメントに、指摘が行へのコメントだけに投稿されていることが表示される', function (this: World) {
-  requireText(this, '行へのコメントだけに投稿されている')
+  requireText(this, '- 指摘の一覧: 未投稿（インラインコメントは投稿済み）')
 })
 
 Then('コメントに、`@pecotbot review` のコメントで、もう一度レビューできることが表示される', function (this: World) {
-  requireText(this, `PR に \`${TRIGGER_PHRASE}\` とコメントして、もう一度レビューする`)
+  requireText(this, `PR に \`${TRIGGER_PHRASE}\` とコメントしてください。`)
 })
 
 Then('コメントに、commit の push でレビューできるという案内は表示されない', function (this: World) {

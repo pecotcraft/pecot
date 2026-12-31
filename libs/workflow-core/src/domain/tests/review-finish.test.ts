@@ -10,7 +10,7 @@ import { decideReviewFinish, hasNotPostedMarker, hasPostedFindings, hasStoppedMa
 import type { ExecutionReading, FinishInput, JobStatus, NextStep, ReviewNotPostedValues, ReviewOutcome, ReviewStoppedValues, StopLocation, StoppedResult } from '../review-finish.js'
 
 // libs/actions/src/templates/review-stopped.md を写す。実物がプレースホルダを持つことは、actions の review-stopped-template.test.ts が確かめる
-const TEMPLATE = '---\ntemplate: review-stopped\n---\n\n## Review stopped — <止まった理由を1行で>\n\n- 結果 — <結果>\n- 止まった場所 — <止まった場所>\n- 次にすること — <次にすること>\n'
+const TEMPLATE = '---\ntemplate: review-stopped\n---\n\n## Review stopped — 自動レビューが停止しました\n\n- 原因: <原因>\n- 指摘の一覧: <指摘の一覧>\n- 対処方法: <対処方法>\n'
 const TEMPLATE_BODY = stripLeadingHtmlComment(stripFrontmatter(TEMPLATE))
 
 function resultLine(fields: Readonly<Record<string, unknown>>): string {
@@ -283,14 +283,14 @@ describe('willReviewOnPush', () => {
 
 describe('renderReviewNotPosted', () => {
   // libs/actions/src/templates/review-not-posted.md の、プレースホルダのある行を写す
-  const template = '- 指摘の投稿先 — <指摘の投稿先>\n- 次にすること — <次にすること>\n'
+  const template = '- 指摘の一覧: <指摘の一覧>\n- 対処方法: <対処方法>\n'
 
-  it('指摘の投稿先・次にすることと目印を、本文に書く', async () => {
+  it('指摘の一覧・対処方法・目印を、本文に書く', async () => {
     await explains('指摘の一覧が無いことを知らせる本文を作る `renderReviewNotPosted` のテストです。次の push でレビューする場合に、push とコメントの 2 つの方法と、目印の行を出力することを確認します。')
-    const values = givenStepSync('次の push でレビューする PR と、行へのコメントだけの指摘がある', () => ({ location: 'after-inline', isReviewedOnPush: true, triggerPhrase: '@my-bot review', run: { runId: '7', attempt: '2' } }) satisfies ReviewNotPostedValues)
+    const values = givenStepSync('次の push でレビューする PR と、インラインコメントだけの指摘がある', () => ({ location: 'after-inline', isReviewedOnPush: true, triggerPhrase: '@my-bot review', run: { runId: '7', attempt: '2' } }) satisfies ReviewNotPostedValues)
     const body = whenStepSync('コメントの本文を作る', () => renderReviewNotPosted(template, values))
-    thenStepSync('指摘の投稿先・次にすること・目印の行を返す', () => {
-      expect(body).toBe('- 指摘の投稿先 — 行へのコメントだけに投稿されている\n- 次にすること — PR のブランチに commit を push するか、PR に `@my-bot review` とコメントして、もう一度レビューする\n\n<!-- pecot-review-not-posted run=7 attempt=2 -->\n')
+    thenStepSync('指摘の一覧・対処方法・目印の行を返す', () => {
+      expect(body).toBe('- 指摘の一覧: 未投稿（インラインコメントは投稿済み）\n- 対処方法: PR のブランチに commit を push するか、PR に `@my-bot review` とコメントしてください。\n\n<!-- pecot-review-not-posted run=7 attempt=2 -->\n')
       expect(hasNotPostedMarker([{ body, userType: 'Bot' }], values.run)).toBe(true)
       expect(hasStoppedMarker([{ body, userType: 'Bot' }], values.run)).toBe(false)
     })
@@ -317,17 +317,17 @@ describe('renderReviewStopped', () => {
     })
   })
 
-  it('結果・止まった場所・次にすることと目印を、本文に書く', async () => {
-    await explains('上限で止まった場合の本文のテストです。見出し・結果・止まった場所・次にすること・目印の行が、期待どおりの文面で出力されることを確認します。')
-    const values = givenStepSync('上限で止まり、インラインコメントの投稿後だった状況がある', (): ReviewStoppedValues => ({ result: 'limit', next: 'limit', location: 'after-inline', triggerPhrase: '@my-bot review', run: { runId: '7', attempt: '2' } }))
+  it('原因・指摘の一覧・対処方法・目印を、本文に書く', async () => {
+    await explains('上限で止まった場合の本文のテストです。見出し・原因・指摘の一覧・対処方法・目印の行が、期待どおりの文面で出力されることを確認します。')
+    const values = givenStepSync('上限で止まり、インラインコメントの投稿後だった状況がある', (): ReviewStoppedValues => ({ next: 'limit', location: 'after-inline', triggerPhrase: '@my-bot review', run: { runId: '7', attempt: '2' } }))
     const body = whenStepSync('コメントの本文を作る', () => renderReviewStopped(TEMPLATE_BODY, values))
-    thenStepSync('見出し・結果・止まった場所・次にすること・目印の行を、この順に並べた本文を返す', () => {
+    thenStepSync('見出し・原因・指摘の一覧・対処方法・目印の行を、この順に並べた本文を返す', () => {
       expect(body).toBe([
-        '## Review stopped — 自動レビューがターンか時間の上限で止まった',
+        '## Review stopped — 自動レビューが停止しました',
         '',
-        '- 結果 — `limit`（ターンか時間の上限で止まった）',
-        '- 止まった場所 — インラインコメントを投稿した後（指摘の一覧はまだ無い）',
-        '- 次にすること — 変数 `PECOT_REVIEW_MAX_TURNS`・`PECOT_REVIEW_TIMEOUT_MINUTES` で上限を上げる。その後、PR に `@my-bot review` とコメントして起動し直す',
+        '- 原因: ターン数または実行時間の上限に達しました。',
+        '- 指摘の一覧: 未投稿（インラインコメントは投稿済み）',
+        '- 対処方法: 変数 `PECOT_REVIEW_MAX_TURNS`（ターン数）または `PECOT_REVIEW_TIMEOUT_MINUTES`（分）の値を大きくしてください。その後、PR に `@my-bot review` とコメントしてください。',
         '',
         '<!-- pecot-review-stopped run=7 attempt=2 -->',
         '',
@@ -337,10 +337,10 @@ describe('renderReviewStopped', () => {
 
   it('合言葉の改行と続く空白を 1 つの空白にまとめ、バッククォートを引用符に替えて、1 行のコードとして書く', async () => {
     await explains('改行とバッククォートを含む合言葉の本文のテストです。改行と続く空白を 1 つの空白にまとめ、バッククォートを引用符に替えた 1 行のコードとして、本文に含めることを確認します。')
-    const values = givenStepSync('改行とバッククォートを含む合言葉がある', (): ReviewStoppedValues => ({ result: 'failed', next: 'retry', location: 'before-findings', triggerPhrase: '@my-bot\n  `review`' }))
+    const values = givenStepSync('改行とバッククォートを含む合言葉がある', (): ReviewStoppedValues => ({ next: 'retry', location: 'before-findings', triggerPhrase: '@my-bot\n  `review`' }))
     const body = whenStepSync('コメントの本文を作る', () => renderReviewStopped(TEMPLATE_BODY, values))
     thenStepSync('合言葉を 1 行のコードとして含める', () => {
-      expect(body).toContain('PR に `@my-bot \'review\'` とコメントして起動し直す')
+      expect(body).toContain('PR に `@my-bot \'review\'` とコメントしてください')
     })
   })
 })

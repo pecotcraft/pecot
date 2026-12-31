@@ -99,8 +99,8 @@ describe('review finish', () => {
     await thenStep('failed のコメントを 1 つ書き、URL を標準出力に出す', () => {
       expect(outcome).toEqual({ code: 0, stdout: `${COMMENT_URL}\n`, stderr: 'created: stopped-review comment (failed) on PR acme/demo#11\n' })
       const body = postedBody(github.requests())
-      expect(body).toContain('- 結果 — `failed`（途中で失敗した）')
-      expect(body).toContain('- 止まった場所 — 分からない')
+      expect(body).toContain('- 原因: 実行中にエラーが発生しました。')
+      expect(body).toContain('- 指摘の一覧: 不明\n')
       expect(body).toContain('<!-- pecot-review-stopped run=500 attempt=1 -->')
       expect(`${outcome.stdout}${outcome.stderr}${body}`).not.toContain(TOKEN)
     })
@@ -165,7 +165,7 @@ describe('review finish', () => {
     const outcome = await finish(CANCELLED_RUN)
     await thenStep('limit のコメントを書く', () => {
       expect(outcome.stderr).toBe('created: stopped-review comment (limit) on PR acme/demo#11\n')
-      expect(postedBody(github.requests())).toContain('## Review stopped — 自動レビューがターンか時間の上限で止まった')
+      expect(postedBody(github.requests())).toContain('- 原因: ターン数または実行時間の上限に達しました。')
     })
   })
 
@@ -178,7 +178,7 @@ describe('review finish', () => {
 
     await finish({ ...FAILED_RUN, 'execution-file': file })
     await thenStep('limit のコメントを書く', () => {
-      expect(postedBody(github.requests())).toContain('- 結果 — `limit`')
+      expect(postedBody(github.requests())).toContain('- 原因: ターン数または実行時間の上限に達しました。')
     })
   })
 
@@ -192,8 +192,8 @@ describe('review finish', () => {
     await finish({ ...FAILED_RUN, 'execution-file': file })
     await thenStep('トークンを作り直す手順を添えた failed のコメントを書く', () => {
       const body = postedBody(github.requests())
-      expect(body).toContain('- 結果 — `failed`')
-      expect(body).toContain('`claude setup-token` でトークンを作り直し')
+      expect(body).toContain('- 原因: モデルの認証に失敗しました。')
+      expect(body).toContain('`claude setup-token` でトークンを作成し')
     })
   })
 
@@ -206,8 +206,8 @@ describe('review finish', () => {
     await finish(NO_TOKEN_RUN)
     await thenStep('App を入れる手順を添えた setup-missing のコメントを書く', () => {
       const body = postedBody(github.requests())
-      expect(body).toContain('- 結果 — `setup-missing`')
-      expect(body).toContain('リポに Claude の GitHub App を入れてから')
+      expect(body).toContain('- 原因: Claude の GitHub App のトークンを取得できませんでした。')
+      expect(body).toContain('リポジトリに Claude の GitHub App をインストールしてください。')
     })
   })
 
@@ -232,7 +232,7 @@ describe('review finish', () => {
 
     await finish(NOT_STARTED_RUN)
     await thenStep('failed のコメントを書く', () => {
-      expect(postedBody(github.requests())).toContain('- 結果 — `failed`')
+      expect(postedBody(github.requests())).toContain('- 原因: 実行中にエラーが発生しました。')
     })
   })
 
@@ -300,11 +300,10 @@ describe('review finish', () => {
     await thenStep('一覧が無いことを知らせるコメントを書き、URL を出す', () => {
       expect(outcome).toEqual({ code: 0, stdout: `${COMMENT_URL}\n`, stderr: 'created: missing-findings comment on PR acme/demo#11\n' })
       expect(postedBody(github.requests())).toBe([
-        '## Review incomplete — 自動レビューが指摘の一覧を投稿せずに終了した',
+        '## Review incomplete — 自動レビューが指摘の一覧を投稿せずに終了しました',
         '',
-        '- 結果 — `not-posted`（自動レビューは成功で終了したが、指摘の一覧が無い）',
-        '- 指摘の投稿先 — 指摘は投稿されていない',
-        '- 次にすること — PR のブランチに commit を push するか、PR に `@my-bot review` とコメントして、もう一度レビューする',
+        '- 指摘の一覧: 未投稿',
+        '- 対処方法: PR のブランチに commit を push するか、PR に `@my-bot review` とコメントしてください。',
         '',
         '<!-- pecot-review-not-posted run=500 attempt=1 -->',
         '',
@@ -321,7 +320,7 @@ describe('review finish', () => {
     const outcome = await finish(SUCCEEDED_RUN)
     await thenStep('目印の無いコメントを書く', () => {
       expect(outcome.code).toBe(0)
-      expect(postedBody(github.requests())).toContain('- 指摘の投稿先 — 分からない')
+      expect(postedBody(github.requests())).toContain('- 指摘の一覧: 未投稿（インラインコメントは不明）')
       expect(postedBody(github.requests())).not.toContain('<!--')
     })
   })
@@ -389,52 +388,52 @@ describe('review finish', () => {
     })
   })
 
-  it('since より後に F-NN で始まるインラインコメントがあると、止まった場所をインラインコメントを投稿した後と書く', async (context) => {
+  it('since より後に F-NN で始まるインラインコメントがあると、指摘の一覧を未投稿、インラインコメントを投稿済みと書く', async (context) => {
     await verifies(context, 'PA-REVIEW-FINISH-11')
-    await explains('`review-finish` の action の止まった場所の判定のテストです。input の `since` より後に `F-NN` で始まるインラインコメントが存在する場合に、止まった場所を「インラインコメントを投稿した後」と記載することを確認します。')
+    await explains('`review-finish` の action の、指摘の一覧の状態の判定のテストです。input の `since` より後に `F-NN` で始まるインラインコメントが存在する場合に、指摘の一覧を「未投稿（インラインコメントは投稿済み）」と記載することを確認します。')
     givenStepSync('GitHub Actions の実行の環境変数を設定する', () => prepare())
     const github = await givenStep('PR とコメントの応答を返す GitHub のテストダブルを起動する', async () => await startGithub([pullRequest(), comments(), reviewComments([{ body: '**F-01** [tech] 型が違う', created_at: '2026-11-17T10:05:00Z' }]), POSTED]))
 
     await finish({ ...CANCELLED_RUN, since: '2026-11-17T10:00:00Z' })
-    await thenStep('止まった場所をインラインコメントを投稿した後と書く', () => {
-      expect(postedBody(github.requests())).toContain('- 止まった場所 — インラインコメントを投稿した後（指摘の一覧はまだ無い）')
+    await thenStep('指摘の一覧を未投稿、インラインコメントを投稿済みと書く', () => {
+      expect(postedBody(github.requests())).toContain('- 指摘の一覧: 未投稿（インラインコメントは投稿済み）')
     })
   })
 
-  it('since より後に指摘のインラインコメントが無いと、止まった場所を指摘を投稿する前と書く', async (context) => {
+  it('since より後に指摘のインラインコメントが無いと、指摘の一覧を未投稿と書く', async (context) => {
     await verifies(context, 'PA-REVIEW-FINISH-11')
-    await explains('`review-finish` の action の止まった場所の判定のテストです。input の `since` より後に指摘のインラインコメントが存在しない場合に、止まった場所を「指摘を投稿する前」と記載することを確認します。')
+    await explains('`review-finish` の action の、指摘の一覧の状態の判定のテストです。input の `since` より後に指摘のインラインコメントが存在しない場合に、指摘の一覧を「未投稿」と記載することを確認します。')
     givenStepSync('GitHub Actions の実行の環境変数を設定する', () => prepare())
     const github = await givenStep('PR とコメントの応答を返す GitHub のテストダブルを起動する', async () => await startGithub([pullRequest(), comments(), reviewComments([{ body: '**F-01** [tech] 前の実行', created_at: '2026-11-17T09:00:00Z' }]), POSTED]))
 
     await finish({ ...CANCELLED_RUN, since: '2026-11-17T10:00:00Z' })
-    await thenStep('止まった場所を指摘を投稿する前と書く', () => {
-      expect(postedBody(github.requests())).toContain('- 止まった場所 — 指摘を投稿する前')
+    await thenStep('指摘の一覧を未投稿と書く', () => {
+      expect(postedBody(github.requests())).toContain('- 指摘の一覧: 未投稿\n')
     })
   })
 
-  it('since より前に投稿された指摘の一覧だけがあると、止まった場所を指摘を投稿する前と書く', async (context) => {
+  it('since より前に投稿された指摘の一覧だけがあると、指摘の一覧を未投稿と書く', async (context) => {
     await verifies(context, 'PA-REVIEW-FINISH-11')
-    await explains('`review-finish` の action の止まった場所の判定のテストです。PR に前のレビューの指摘の一覧だけがある場合に、止まった場所を「指摘を投稿する前」と記載することを確認します。')
+    await explains('`review-finish` の action の、指摘の一覧の状態の判定のテストです。PR に前のレビューの指摘の一覧だけがある場合に、指摘の一覧を「未投稿」と記載することを確認します。')
     givenStepSync('GitHub Actions の実行の環境変数を設定する', () => prepare())
     const github = await givenStep('前のレビューの一覧の応答を返す GitHub のテストダブルを起動する', async () => await startGithub([pullRequest(), comments([EARLIER_LIST]), reviewComments(), POSTED]))
 
     await finish({ ...CANCELLED_RUN, since: '2026-11-17T10:00:00Z' })
-    await thenStep('止まった場所を指摘を投稿する前と書く', () => {
-      expect(postedBody(github.requests())).toContain('- 止まった場所 — 指摘を投稿する前')
+    await thenStep('指摘の一覧を未投稿と書く', () => {
+      expect(postedBody(github.requests())).toContain('- 指摘の一覧: 未投稿\n')
     })
   })
 
-  it('since が空だと、指摘の一覧があっても、止まった場所を分からないと書く', async (context) => {
+  it('since が空だと、指摘の一覧があっても、指摘の一覧を不明と書く', async (context) => {
     await verifies(context, 'PA-REVIEW-FINISH-18')
-    await explains('`review-finish` の action の止まった場所の判定のテストです。input の `since` が空文字の場合に、指摘の一覧があっても、止まった場所を「分からない」と記載することを確認します。')
+    await explains('`review-finish` の action の、指摘の一覧の状態の判定のテストです。input の `since` が空文字の場合に、指摘の一覧があっても、指摘の一覧を「不明」と記載することを確認します。')
     givenStepSync('GitHub Actions の実行の環境変数を設定する', () => prepare())
     const github = await givenStep('PR とコメントの応答を返す GitHub のテストダブルを起動する', async () => await startGithub([pullRequest(), comments([EARLIER_LIST]), POSTED]))
 
     const outcome = await finish({ ...CANCELLED_RUN, since: '' })
-    await thenStep('止まった場所を分からないと書く', () => {
+    await thenStep('指摘の一覧を不明と書く', () => {
       expect(outcome.code).toBe(0)
-      expect(postedBody(github.requests())).toContain('- 止まった場所 — 分からない')
+      expect(postedBody(github.requests())).toContain('- 指摘の一覧: 不明\n')
     })
   })
 
@@ -450,14 +449,14 @@ describe('review finish', () => {
     })
   })
 
-  it('合言葉の環境変数があると、次にすることの文にその合言葉を書く', async () => {
+  it('合言葉の環境変数があると、対処方法にその合言葉を書く', async () => {
     await explains('`review-finish` の action の再起動の案内のテストです。環境変数 `PECOT_REVIEW_TRIGGER_PHRASE` を設定した場合に、次の手順の文にそのトリガーの文言が含まれることを確認します。')
     givenStepSync('GitHub Actions の実行の環境変数を設定する', () => prepare({ PECOT_REVIEW_TRIGGER_PHRASE: '@my-bot review' }))
     const github = await givenStep('PR とコメントの応答を返す GitHub のテストダブルを起動する', async () => await startGithub([pullRequest(), comments(), POSTED]))
 
     await finish(FAILED_RUN)
-    await thenStep('次にすることの文に合言葉を書く', () => {
-      expect(postedBody(github.requests())).toContain('PR に `@my-bot review` とコメントして起動し直す')
+    await thenStep('対処方法に合言葉を書く', () => {
+      expect(postedBody(github.requests())).toContain('PR に `@my-bot review` とコメントしてください。')
     })
   })
 
@@ -507,7 +506,7 @@ describe('review finish', () => {
     const outcome = await finish({ ...FAILED_RUN, 'execution-file': file() })
     await thenStep('理由の分からない failed のコメントを書く', () => {
       expect(outcome.code).toBe(0)
-      expect(postedBody(github.requests())).toContain('- 結果 — `failed`')
+      expect(postedBody(github.requests())).toContain('- 原因: 実行中にエラーが発生しました。')
     })
   })
 
@@ -523,13 +522,13 @@ describe('review finish', () => {
   })
 
   it('インラインコメントの本文と日時が文字列でなければ、指摘として数えない', async () => {
-    await explains('`review-finish` の action の止まった場所の判定のテストです。インラインコメントの本文と日時が文字列でない場合に、指摘として扱わず、止まった場所を「指摘を投稿する前」と記載することを確認します。')
+    await explains('`review-finish` の action の、指摘の一覧の状態の判定のテストです。インラインコメントの本文と日時が文字列でない場合に、指摘として扱わず、指摘の一覧を「未投稿」と記載することを確認します。')
     givenStepSync('GitHub Actions の実行の環境変数を設定する', () => prepare())
     const github = await givenStep('PR とコメントの応答を返す GitHub のテストダブルを起動する', async () => await startGithub([pullRequest(), comments(), reviewComments([{ body: 1, created_at: 2 }]), POSTED]))
 
     await finish({ ...CANCELLED_RUN, since: '2026-11-17T10:00:00Z' })
-    await thenStep('止まった場所を指摘を投稿する前と書く', () => {
-      expect(postedBody(github.requests())).toContain('- 止まった場所 — 指摘を投稿する前')
+    await thenStep('指摘の一覧を未投稿と書く', () => {
+      expect(postedBody(github.requests())).toContain('- 指摘の一覧: 未投稿\n')
     })
   })
 

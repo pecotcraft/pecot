@@ -261,7 +261,7 @@ entries:
       pr: 'PR の参照です。ワークフローが動くリポの PR の番号 `N` か、`owner/repo/N` で渡します。'
       job-status: 'job の終わり方（`job.status`）です。`success`・`failure`・`cancelled` のどれかです。'
       execution-file: 'claude-code-action の出力 `execution_file` のパスです。'
-      since: '自動レビューの step を始めた時刻です。ISO 8601 で渡します。この時刻より後のインラインコメントと指摘の一覧から、止まった場所を決めます。指摘の投稿先は、この時刻より後のインラインコメントから決めます。この時刻より後に作成か更新された指摘の一覧だけを、今回のレビューの一覧とみなします。空なら渡さないのと同じです。このとき、コメントには止まった場所と指摘の投稿先を「分からない」と書き、PR にある指摘の一覧をすべて今回の一覧とみなします。'
+      since: '自動レビューの step を始めた時刻です。ISO 8601 で渡します。この時刻より後のインラインコメントと指摘の一覧から、コメントの「指摘の一覧」に書く状態を決めます。この時刻より後に作成か更新された指摘の一覧だけを、今回のレビューの一覧とみなします。空なら渡さないのと同じです。このとき、レビューの停止のコメントには指摘の一覧を「不明」と書き、PR にある指摘の一覧をすべて今回の一覧とみなします。'
       review-outcome: '自動レビューの step の `outcome` です。`success`・`failure`・`cancelled`・`skipped` のどれかです。'
       review-conclusion: 'claude-code-action の出力 `conclusion` です。Claude Code を動かさなかった run では空なので、空のまま渡します。'
       review-has-token: 'claude-code-action の出力 `github_token` があるかどうかです。`true` か `false` で渡し、トークンの値は受け取りません。'
@@ -282,7 +282,7 @@ entries:
       - name: GITHUB_REPOSITORY
         effect: '`pr` が番号だけのときに補う `owner/repo` です。'
       - name: PECOT_REVIEW_TRIGGER_PHRASE
-        effect: '次にすることの文に書く合言葉です。無いか空なら `@pecotbot review` を書きます。'
+        effect: '対処方法に書く合言葉です。無いか空なら `@pecotbot review` を書きます。'
     exit_status:
       - kind: invalid-input
         when: '`since` が ISO 8601 の時刻ではありません。何も読んでいません。'
@@ -342,7 +342,7 @@ entries:
         statement: '実行のファイルの最後の `result` が `api_error` の認証の失敗だと、トークンを作り直す手順を添えた `failed` のコメントを書きます'
       - id: PA-REVIEW-FINISH-06
         pattern: event
-        statement: '自動レビューの step が `failure` で `github_token` が無いと、Claude の GitHub App を入れる手順を添えた `setup-missing` のコメントを書きます'
+        statement: '自動レビューの step が `failure` で `github_token` が無いと、Claude の GitHub App のインストールを案内する `setup-missing` のコメントを書きます'
       - id: PA-REVIEW-FINISH-07
         pattern: unwanted
         statement: 'もし step が `conclusion` の空の `failure` で、起動した人に `write` の権限が無いなら、書かずに `skipped` の行を出します'
@@ -354,7 +354,7 @@ entries:
         statement: 'もし PR が閉じているなら、書かずに `skipped` の行を出します'
       - id: PA-REVIEW-FINISH-11
         pattern: event
-        statement: '`since` より後に `**F-NN**` で始まるインラインコメントがあり、今回の指摘の一覧が無いと、止まった場所を「インラインコメントを投稿した後」と書きます'
+        statement: '`since` より後に `**F-NN**` で始まるインラインコメントがあり、今回の指摘の一覧が無いと、指摘の一覧を「未投稿（インラインコメントは投稿済み）」と書きます'
       - id: PA-REVIEW-FINISH-12
         pattern: state
         statement: '`GITHUB_RUN_ID` が無い間、目印を付けず、同じ実行のコメントがあるかを確かめません'
@@ -369,7 +369,7 @@ entries:
         statement: '起動した人の権限を読めないと、`warning` の行を出して、コメントを書きます'
       - id: PA-REVIEW-FINISH-18
         pattern: event
-        statement: '`since` に空の値を渡すと、止まった場所を「分からない」と書きます'
+        statement: '`since` に空の値を渡すと、指摘の一覧を「不明」と書きます'
       - id: PA-REVIEW-FINISH-19
         pattern: event
         statement: '自動レビューの step が `success` で `conclusion` が空だと、PR を読まずに、ワークフローの食い違いを理由に添えた `skipped` の行を出します'
