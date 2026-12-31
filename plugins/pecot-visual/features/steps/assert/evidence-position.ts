@@ -196,17 +196,17 @@ function strayProblems(measured: readonly MeasuredAnnotation[]): readonly string
   return [...overlaps, ...strays]
 }
 
-Given('仕様 JSON の 1 枚目の画像に、赤枠・吹き出し・矢印の注記が 1 つずつ記述されている', function (this: AssertWorld) {
+Given('1 枚目の画像に、赤枠・吹き出し・矢印の注記が 1 つずつ指定されている', function (this: AssertWorld) {
   placeSpec(this, { title: '注記の位置', createdDate: CREATED_DATE, items: [itemOf(this, INNER_SHOT)] })
   useBuiltServer(this)
 })
 
-Given('2 枚目の画像に、右端に接する赤枠、下端に接する赤枠、右端を指す矢印が記述されている', function (this: AssertWorld) {
+Given('2 枚目の画像に、右端に接する赤枠、下端に接する赤枠、右端を指す矢印が指定されている', function (this: AssertWorld) {
   const spec = specOf(this)
   placeSpec(this, { ...spec, items: [...spec.items, itemOf(this, EDGE_SHOT)] })
 })
 
-Then('その xlsx を LibreOffice で PDF に変換すると、赤枠 3 つと矢印 2 つが、それぞれの相対座標が指す位置に表示される', async function (this: AssertWorld) {
+Then('xlsx を開くと、3 つの赤枠と 2 つの矢印が、指定した位置に表示される', async function (this: AssertWorld) {
   const measured = await measureAnnotations(this)
   const drawn = measured.filter(({ type }) => type !== 'callout')
   assert.deepEqual(
@@ -220,14 +220,15 @@ Then('その xlsx を LibreOffice で PDF に変換すると、赤枠 3 つと�
   )
 })
 
-Then('同じ PDF で、吹き出しの枠と文言が画像の右の余白に表示され、枠から出る矢印の先が指し先にある', async function (this: AssertWorld) {
+Then('吹き出しの文言が、画像の右の余白に表示される', async function (this: AssertWorld) {
   const { pdfPath, pages } = await renderedOf(this)
   const { page, pageNumber, bounds } = measureImage(pages, INNER_SHOT)
+  assert.equal(pdfTextIn(pdfPath, pageNumber, { ...bounds, minX: bounds.maxX, maxX: page.width }).trim(), CALLOUT_TEXT)
+})
+
+// 吹き出しの赤の外接矩形は、右の余白の枠から、矢印の先までになる
+Then('吹き出しの枠から出る矢印の先が、注記の指し先にある', async function (this: AssertWorld) {
   const measured = await measureAnnotations(this)
   const callouts = measured.filter(({ type }) => type === 'callout')
-  const textInMargin = pdfTextIn(pdfPath, pageNumber, { ...bounds, minX: bounds.maxX, maxX: page.width })
-  assert.deepEqual(
-    { callouts: callouts.length, problems: callouts.flatMap(({ problems }) => problems), text: textInMargin.trim() },
-    { callouts: 1, problems: [], text: CALLOUT_TEXT },
-  )
+  assert.deepEqual({ callouts: callouts.length, problems: callouts.flatMap(({ problems }) => problems) }, { callouts: 1, problems: [] })
 })

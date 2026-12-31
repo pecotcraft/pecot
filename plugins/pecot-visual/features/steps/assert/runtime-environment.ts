@@ -4,12 +4,12 @@ import assert from 'node:assert/strict'
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
-import { Given, Then } from '@cucumber/cucumber'
+import { Given, Then, When } from '@cucumber/cucumber'
 
 import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
 import { MOUNT_ROOT_ENV } from '../../../cli/src/mcp/windows-path.js'
 import { buildPng } from '../../../cli/tests/_helpers/image-fixture.js'
-import { resultOf, useCaller } from './tool-call.js'
+import { invokeTool, resultOf, useCaller } from './tool-call.js'
 import { CALL_TIMEOUT_MS, withServer } from './visual.js'
 
 const HOME_IN_UNC = String.raw`\home\me`
@@ -38,22 +38,29 @@ Given(/^Windows の MCP クライアントが、WSL のディストリビュー�
   ))
 })
 
-Given(/^WSL の `\/home\/me\/spec\.json` に、`evidence_create` の仕様 JSON が保存され、仕様 JSON に記載した画像も保存されている$/, function (this: AssertWorld) {
+Given('WSL のホームディレクトリに、エビデンスの仕様 JSON と画像が保存されている', function (this: AssertWorld) {
   const imagePath = path.join(this.childCwd, 'login.png')
   writeFileSync(imagePath, buildPng(80, 60))
   writeFileSync(path.join(this.childCwd, 'spec.json'), JSON.stringify({ title: 'ログインの確認', createdDate: '2026-12-24', items: [{ imagePath, caption: 'ログイン画面' }] }))
 })
 
-Given(/^Windows に、ディレクトリ `C:\\work` がある$/, function (this: AssertWorld) {
+Given('Windows の C ドライブに、出力先のディレクトリがある', function (this: AssertWorld) {
   mkdirSync(path.dirname(workbookPath(this)), { recursive: true })
 })
 
-Then(/^WSL の `\/mnt\/c\/work\/evidence\.xlsx` が作成される$/, function (this: AssertWorld) {
+When(/^エージェントが、`([^`]+)` の仕様 JSON を Windows 形式のパスで指定して、エビデンスを C ドライブに作成する$/, async function (this: AssertWorld, distribution: string) {
+  await invokeTool(this, 'evidence_create', {
+    input_path: ['', '', 'wsl.localhost', distribution, 'home', 'me', 'spec.json'].join('\\'),
+    out_path: String.raw`C:\work\evidence.xlsx`,
+  })
+})
+
+Then('C ドライブに対応する WSL のディレクトリに、xlsx が作成される', function (this: AssertWorld) {
   const file = workbookPath(this)
   assert.ok(existsSync(file) && statSync(file).size > 0, JSON.stringify(resultOf(this)))
   this.attach(readFileSync(file), { mediaType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', fileName: WORKBOOK })
 })
 
-Then(/^WSL の `\/mnt\/c\/work\/evidence\.xlsx` は作成されない$/, function (this: AssertWorld) {
+Then('C ドライブに対応する WSL のディレクトリに、xlsx は作成されない', function (this: AssertWorld) {
   assert.equal(existsSync(workbookPath(this)), false)
 })

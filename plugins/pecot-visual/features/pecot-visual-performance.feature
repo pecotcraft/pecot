@@ -4,29 +4,23 @@ Feature: 性能
   Rule: PostToolUse のフックが実行するツールは、同じ MCP サーバで実行中のほかのツールの完了を待たずに、結果を返す
 
     @component-integration
-    Scenario: ほかのツールの実行中に文書を編集すると、file_lint は、ツールの完了を待たずに、違反を返す
-      Given 同じ MCP サーバで、ほかのツールが実行中で、まだ完了していない
-      When エージェントが、誇張表現のある文書 `/work/docs/note.md` を作成し、フックが次の入力で `file_lint` を実行する
-        """
-        {"file_path": "/work/docs/note.md", "cwd": "/work"}
-        """
-      Then 実行中のツールが完了する前に、結果の `additionalContext` に `no-ai-hype-expressions` が記載される
+    Scenario: ほかのツールの実行中に文書を編集すると、実行中のツールの完了を待たずに、文書の違反を返す
+        Given 同じ MCP サーバで実行中のほかのツールが、まだ完了していない
+        When エージェントが、誇張表現のある文書を作成する
+        And フックが、文書を検査する
+        Then 実行中のツールが完了する前に、誇張表現の違反がエージェントに通知される
 
     @component-integration
-    Scenario: ほかのツールの実行中に参照の YAML を編集すると、file_validate は、ツールの完了を待たずに、違反を返す
-      Given 同じ MCP サーバで、ほかのツールが実行中で、まだ完了していない
-      When エージェントが、テーマの `references/plain.yaml` から必須の項目 `category` を削除し、フックが次の入力で `file_validate` を実行する
-        """
-        {"file_path": "<Slidev のプロジェクト>/node_modules/<テーマ>/references/plain.yaml", "cwd": "<Slidev のプロジェクト>"}
-        """
-      Then 実行中のツールが完了する前に、結果の `additionalContext` に `category` が必須であることが記載される
+    Scenario: ほかのツールの実行中にレイアウトの仕様の YAML を編集すると、実行中のツールの完了を待たずに、YAML の違反を返す
+        Given 同じ MCP サーバで実行中のほかのツールが、まだ完了していない
+        When エージェントが、テーマのレイアウトの仕様の YAML から、必須の項目を削除する
+        And フックが、レイアウトの仕様の YAML を検証する
+        Then 実行中のツールが完了する前に、必須の項目の不足がエージェントに通知される
 
     @component-integration
-    Scenario: ほかのツールの実行中にページを編集すると、file_brief は、そのツールの完了より先に規約を返す
-      Given 同じ MCP サーバで、ほかのツールが実行中で、まだ完了していない
-      And Slidev のプロジェクトに `layout: plain` のページ `pages/plain.md` がある
-      When エージェントが `pages/plain.md` を編集し、フックが次の入力で `file_brief` を実行する
-        """
-        {"file_path": "<Slidev のプロジェクト>/pages/plain.md", "cwd": "<Slidev のプロジェクト>"}
-        """
-      Then 実行中のツールが完了する前に、結果の `additionalContext` に `plain` の規約の節が記載される
+    Scenario: ほかのツールの実行中にページを編集すると、実行中のツールの完了を待たずに、レイアウトの規約を返す
+        Given 同じ MCP サーバで実行中のほかのツールが、まだ完了していない
+        And Slidev のプロジェクトに、テーマのレイアウトのページがある
+        When エージェントが、そのページを編集する
+        And フックが、ページのレイアウトの規約を取得する
+        Then 実行中のツールが完了する前に、ページのレイアウトの規約がエージェントに通知される

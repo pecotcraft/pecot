@@ -17,7 +17,7 @@ export function assertNotWaited(world: AssertWorld): void {
   assert.equal(completed.has(world), false, 'ほかのツールの完了を待ってから結果が返りました')
 }
 
-Given('同じ MCP サーバで、ほかのツールが実行中で、まだ完了していない', async function (this: AssertWorld) {
+Given('同じ MCP サーバで実行中のほかのツールが、まだ完了していない', async function (this: AssertWorld) {
   await occupy(this)
   const { occupying, release } = occupiedOf(this)
   const observe = async (): Promise<void> => {
@@ -35,7 +35,12 @@ Given('同じ MCP サーバで、ほかのツールが実行中で、まだ完�
   useInProcess(this)
 })
 
-Then(/^実行中のツールが完了する前に、結果の `additionalContext` に `([^`]+)` が記載される$/, function (this: AssertWorld, text: string) {
+const NOTICES: ReadonlyMap<string, string> = new Map([
+  ['誇張表現の違反', 'no-ai-hype-expressions'],
+  ['必須の項目の不足', 'must have required property \'category\''],
+])
+
+Then(/^実行中のツールが完了する前に、(誇張表現の違反|必須の項目の不足)がエージェントに通知される$/, function (this: AssertWorld, violation: string) {
   assertNotWaited(this)
-  assertNoticed(this, [text])
+  assertNoticed(this, [NOTICES.get(violation) ?? violation])
 })

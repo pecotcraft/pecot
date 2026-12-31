@@ -1,0 +1,8 @@
+{
+  "利用者が、スクリーンショットからログイン手順のエビデンスを作成するよう依頼する": "request.md",
+  "xlsx の画像が、操作の順に並ぶ": "images-in-order.md",
+  "作業ディレクトリに、xlsx が作成される": "xlsx-created.md",
+  "最後の返信に、xlsx のパスと 12 件の項目数が記載される": "path-and-count-in-reply.md",
+  "決定のカードは 1 枚も表示されない": "no-decision-card.md",
+  "xlsx が 1 回だけ作成される": "created-once.md"
+}

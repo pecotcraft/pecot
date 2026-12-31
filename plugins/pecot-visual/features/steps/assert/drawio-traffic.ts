@@ -15,12 +15,15 @@ import { chromiumDefaultDependencies } from '../../../cli/src/mcp/tools/_shared.
 import { drawioCreateTool, drawioCreateToolDefaultDependencies, handleDrawioCreate } from '../../../cli/src/mcp/tools/drawio-create.js'
 import { drawioExportTool, handleDrawioExport } from '../../../cli/src/mcp/tools/drawio-export.js'
 import { CLI_ROOT } from '../../../cli/tests/_helpers/mcp-stdio.js'
-import { saveDiagram } from './drawio-html-png.js'
+import { diagramOf, saveDiagram } from './drawio-html-png.js'
 import { connectInProcess, inWork, localizeInput } from './in-process-server.js'
 import { useCaller } from './tool-call.js'
 import { CALL_TIMEOUT_MS } from './visual.js'
 
 const IMAGE_FILE = path.join(CLI_ROOT, 'tests', 'fixtures', 'themes', 'with-declaration', 'public', 'sample.png')
+const SECRET = 'ZQXMARK'
+const IMAGE_HOST = 'intranet.example.com'
+const IMAGE_URL = `https://${IMAGE_HOST}/logo.png`
 const DIAGRAMS_NET = /(?:^|\.)diagrams\.net$/
 
 type Browser = Awaited<ReturnType<NonNullable<Parameters<typeof capturePng>[3]>>>
@@ -30,8 +33,8 @@ type Request = Awaited<ReturnType<Page['waitForRequest']>>
 interface Traffic {
   // diagrams.net に送信された要求の、URL・ヘッダー・本文
   readonly sent: string[]
-  // 社内のサーバーのテストダブルが応答する画像の URL
-  imageUrl: string | undefined
+  // 社内のサーバーのテストダブルが、画像の要求に応答する
+  hasImage: boolean
 }
 
 const traffics = new WeakMap<AssertWorld, Traffic>()
@@ -39,7 +42,7 @@ const traffics = new WeakMap<AssertWorld, Traffic>()
 function trafficOf(world: AssertWorld): Traffic {
   const existing = traffics.get(world)
   if (existing !== undefined) return existing
-  const created: Traffic = { sent: [], imageUrl: undefined }
+  const created: Traffic = { sent: [], hasImage: false }
   traffics.set(world, created)
   return created
 }
@@ -87,8 +90,7 @@ async function launchRecorded(traffic: Traffic): Promise<Browser> {
         traffic.sent.push(String(payload))
       })
     })
-    const { imageUrl } = traffic
-    if (imageUrl !== undefined) await context.route(imageUrl, route => route.fulfill({ status: 200, contentType: 'image/png', path: IMAGE_FILE }))
+    if (traffic.hasImage) await context.route(IMAGE_URL, route => route.fulfill({ status: 200, contentType: 'image/png', path: IMAGE_FILE }))
     return page
   }
   return browser
@@ -131,35 +133,42 @@ function useRecordedBrowser(world: AssertWorld): void {
   })
 }
 
-Given(/^`\/work\/flow\.drawio` に、ラベル・ページの名前・ツールチップに `([^`]+)` を含む図が保存されている$/, function (this: AssertWorld, text: string) {
+Given('draw.io の図のラベル・ページの名前・ツールチップに、社外秘の文字列がある', function (this: AssertWorld) {
   saveDiagram(this, [
-    `<UserObject id="box" label="${text} の受付" tooltip="${text} の説明"><mxCell style="rounded=1;whiteSpace=wrap;html=1;fontFamily=sans-serif;" vertex="1" parent="1"><mxGeometry x="40" y="40" width="240" height="80" as="geometry"/></mxCell></UserObject>`,
-  ], `${text} の流れ`)
+    `<UserObject id="box" label="${SECRET} の受付" tooltip="${SECRET} の説明"><mxCell style="rounded=1;whiteSpace=wrap;html=1;fontFamily=sans-serif;" vertex="1" parent="1"><mxGeometry x="40" y="40" width="240" height="80" as="geometry"/></mxCell></UserObject>`,
+  ], `${SECRET} の流れ`)
   useRecordedBrowser(this)
 })
 
-Given(/^社内のサーバーに、画像 `([^`]+)` がある$/, function (this: AssertWorld, url: string) {
-  trafficOf(this).imageUrl = url
+Given('社内のサーバーに、画像がある', function (this: AssertWorld) {
+  trafficOf(this).hasImage = true
 })
 
-Given(/^`\/work\/flow\.drawio` に、この画像の URL を指定した図が保存されている$/, function (this: AssertWorld) {
-  const { imageUrl } = trafficOf(this)
-  if (imageUrl === undefined) throw new Error('先に Given で画像の URL を決めてください')
-  saveDiagram(this, [`<mxCell id="logo" value="" style="shape=image;html=1;image=${imageUrl};" vertex="1" parent="1"><mxGeometry x="40" y="40" width="64" height="64" as="geometry"/></mxCell>`])
+Given('draw.io の図が、その画像の URL を指定している', function (this: AssertWorld) {
+  saveDiagram(this, [`<mxCell id="logo" value="" style="shape=image;html=1;image=${IMAGE_URL};" vertex="1" parent="1"><mxGeometry x="40" y="40" width="64" height="64" as="geometry"/></mxCell>`])
   useRecordedBrowser(this)
 })
 
-Then(/^`(\/work\/[^`]+\.svg)` に、画像のデータが埋め込まれている$/, function (this: AssertWorld, file: string) {
+Then('作成された SVG に、画像のデータが埋め込まれている', function (this: AssertWorld) {
+  const file = `${diagramOf(this)}.svg`
   const svg = readFileSync(inWork(this, file), 'utf8')
   this.attach(svg, { mediaType: 'image/svg+xml', fileName: path.basename(file) })
   const references = svg.matchAll(/<image\s[^>]*href="([^"]*)"/g).map(match => match[1] ?? '').toArray()
   assert.deepEqual(references.map(reference => reference.startsWith('data:image/png;base64,') ? '画像のデータ' : reference), ['画像のデータ'])
 })
 
-Then(/^diagrams\.net への要求の URL・ヘッダー・本文に、`([^`]+)` が無い$/, function (this: AssertWorld, text: string) {
-  const { sent } = trafficOf(this)
-  this.attach(sent.join('\n\n'), { mediaType: 'text/plain', fileName: 'diagrams.net への要求' })
+function assertNotSent(world: AssertWorld, text: string): void {
+  const { sent } = trafficOf(world)
+  world.attach(sent.join('\n\n'), { mediaType: 'text/plain', fileName: 'diagrams.net への要求' })
   // 1 件も記録していなければ、記録の失敗として扱う
   assert.deepEqual({ recorded: sent.length > 0, leaked: sent.filter(request => request.includes(text)) }, { recorded: true, leaked: [] })
+}
+
+Then('社外秘の文字列は、diagrams.net に送信されない', function (this: AssertWorld) {
+  assertNotSent(this, SECRET)
+})
+
+Then('画像の URL は、diagrams.net に送信されない', function (this: AssertWorld) {
+  assertNotSent(this, IMAGE_HOST)
 })
 /* eslint-enable security/detect-non-literal-fs-filename */

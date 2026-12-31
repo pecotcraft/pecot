@@ -5,7 +5,7 @@ import { cpSync, existsSync, mkdirSync } from 'node:fs'
 import { writeFile } from 'node:fs/promises'
 import path from 'node:path'
 
-import { Given, Then } from '@cucumber/cucumber'
+import { Given, Then, When } from '@cucumber/cucumber'
 
 import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
 import { drawioExportDefaultDependencies } from '../../../cli/src/commands/drawio/export.js'
@@ -19,14 +19,16 @@ import { drawioCreateTool, handleDrawioCreate } from '../../../cli/src/mcp/tools
 import { drawioExportTool, handleDrawioExport } from '../../../cli/src/mcp/tools/drawio-export.js'
 import { slideCreateTool } from '../../../cli/src/mcp/tools/slide-create.js'
 import { CLI_ROOT } from '../../../cli/tests/_helpers/mcp-stdio.js'
-import { connectInProcess, inWork, localizeInput, placeDiagram } from './in-process-server.js'
-import { noticesOf, resultOf, structuredOf, useCaller } from './tool-call.js'
+import { assertPngFailed, warningsOf } from './drawio-html-png.js'
+import { connectInProcess, inWork, localizeInput } from './in-process-server.js'
+import { invokeTool, noticesOf, resultOf, structuredOf, useCaller } from './tool-call.js'
 
 const FIXTURE_THEME = path.join(CLI_ROOT, 'tests', 'fixtures', 'themes', 'with-declaration')
 const THEME_URL = 'https://git.example.com/owner/theme.git'
 const DOUBLED_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="1px" height="1px"/>'
 const HEADLESS_SHELL = 'chromium-headless-shell'
 const HOST_PACKAGE = 'libatk1.0-0t64'
+const MISSING_LIBRARY = 'libatk-1.0.so.0'
 
 type Browser = BrowserChannel | typeof HEADLESS_SHELL
 
@@ -35,6 +37,8 @@ export interface Software {
   readonly blocked: Set<Browser>
   readonly downloads: string[]
   readonly commands: (readonly string[])[]
+  // 不足するパッケージとして、apt が返す名前
+  readonly hostPackages: string[]
   runtime: boolean
   missingLibrary: string | undefined
   // undefined なら、インストールに成功する
@@ -55,6 +59,7 @@ export function createSoftware(change: Partial<Software> = {}): Software {
     blocked: new Set<Browser>(),
     downloads: [],
     commands: [],
+    hostPackages: [],
     runtime: true,
     missingLibrary: undefined,
     browserFailure: undefined,
@@ -99,7 +104,7 @@ export function chromiumDoubles(software: Software): ChromiumDependencies {
       playwrightCli: () => '/doubled/playwright/cli.js',
       run: (command, commandArguments) => {
         software.commands.push([command, ...commandArguments])
-        return Promise.resolve({ ...spawned(undefined), stdout: `Missing system dependencies (1):\n  ${HOST_PACKAGE}\n` })
+        return Promise.resolve({ ...spawned(undefined), stdout: `Missing system dependencies (${String(software.hostPackages.length)}):\n${software.hostPackages.map(name => `  ${name}\n`).join('')}` })
       },
     },
   }
@@ -177,12 +182,15 @@ function arrange(world: AssertWorld, change: (software: Software) => void): void
   mkdirSync(world.childCwd, { recursive: true })
   useCaller(world, async (name, input) => {
     const client = await connectInProcess(world, toolsWith(world, software))
-    const theme = input['theme']
-    return await client.callTool({
-      name,
-      arguments: localizeInput(world, { ...input, ...(typeof theme === 'string' && { theme: theme.replace('<リポジトリの URL>', () => THEME_URL) }) }),
-    })
+    return await client.callTool({ name, arguments: localizeInput(world, input) })
   })
+}
+
+/**
+テストダブルにダウンロードを要求したソフトウェア。ソフトウェアのテストダブルを使わない Scenario では undefined
+*/
+export function downloadsOf(world: AssertWorld): readonly string[] | undefined {
+  return softwares.get(world)?.downloads
 }
 
 function softwareOf(world: AssertWorld): Software {
@@ -197,85 +205,85 @@ Given('実行時依存がインストールされていない', function (this: 
   })
 })
 
-Given('実行時依存がインストールされておらず、npm のレジストリに接続できない', function (this: AssertWorld) {
+Given('npm のレジストリに接続できない', function (this: AssertWorld) {
   arrange(this, (software) => {
-    software.runtime = false
     software.runtimeFailure = NPM_UNREACHABLE
   })
 })
 
-Given(/^`\/work\/flow\.drawio` に図が保存されていて、ブラウザがインストールされていない$/, function (this: AssertWorld) {
-  placeDiagram(this)
+Given('利用者の環境に、ブラウザがインストールされていない', function (this: AssertWorld) {
   arrange(this, (software) => {
     software.browsers.clear()
   })
 })
 
-Given('ブラウザがインストールされておらず、Chromium のダウンロード元に接続できない', function (this: AssertWorld) {
+Given('Chromium のダウンロード元に接続できない', function (this: AssertWorld) {
   arrange(this, (software) => {
     software.browserFailure = 'Error: getaddrinfo ENOTFOUND cdn.playwright.dev'
   })
 })
 
-Given('プロキシが TLS の通信を復号し、プロキシの認証局の証明書は `NODE_EXTRA_CA_CERTS` に指定されていない', function (this: AssertWorld) {
+Given('TLS の通信を復号するプロキシの認証局の証明書が、`NODE_EXTRA_CA_CERTS` に指定されていない', function (this: AssertWorld) {
   arrange(this, (software) => {
     software.browserFailure = 'Error: self signed certificate in certificate chain'
   })
 })
 
-Given('Edge がインストールされていて、Chrome と Playwright の Chromium はインストールされていない', function (this: AssertWorld) {
+Given('Edge がインストールされている', function (this: AssertWorld) {
   arrange(this, (software) => {
     software.browsers.add('msedge')
   })
 })
 
-Given('Chrome がインストールされているが、組織のポリシーのために、ツールから起動できない', function (this: AssertWorld) {
+Given('インストールされている Chrome を、組織のポリシーのために、ツールから起動できない', function (this: AssertWorld) {
   arrange(this, (software) => {
     software.browsers.add('chrome')
     software.blocked.add('chrome')
   })
 })
 
-Given('Edge と Playwright の Chromium はインストールされていない', function (this: AssertWorld) {
-  const { browsers } = softwareOf(this)
-  assert.deepEqual([browsers.has('msedge'), browsers.has(HEADLESS_SHELL)], [false, false])
+function assertMissing(world: AssertWorld, missing: readonly Browser[]): void {
+  const { browsers } = softwareOf(world)
+  assert.deepEqual(missing.filter(browser => browsers.has(browser)), [])
+}
+
+Given(/^(Chrome|Edge) と Playwright の Chromium はインストールされていない$/, function (this: AssertWorld, browser: string) {
+  assertMissing(this, [browser === 'Edge' ? 'msedge' : 'chrome', HEADLESS_SHELL])
 })
 
-Given('利用者は、apt でパッケージを管理する Linux を使用し、パスワード無しで `sudo` を使用できる', function (this: AssertWorld) {
+Given('利用者は、apt でパッケージを管理する Linux を使用している', function (this: AssertWorld) {
+  arrange(this, (software) => {
+    software.hostPackages.push(HOST_PACKAGE)
+  })
+})
+
+Given('利用者は、パスワード無しで `sudo` を使用できる', function (this: AssertWorld) {
   // run のテストダブルは、sudo を含むすべてのコマンドに成功を返す
   arrange(this, (software) => {
     software.commands.length = 0
   })
 })
 
-Given('Chrome と Edge がインストールされておらず、Chromium の起動に必要な OS のライブラリ `{word}` もインストールされていない', function (this: AssertWorld, library: string) {
+Given('Chrome と Edge がインストールされていない', function (this: AssertWorld) {
+  assertMissing(this, ['chrome', 'msedge'])
+})
+
+Given('Chromium の起動に必要な OS のライブラリが不足している', function (this: AssertWorld) {
   arrange(this, (software) => {
-    software.missingLibrary = library
+    software.missingLibrary = MISSING_LIBRARY
   })
 })
 
-function assertCreated(world: AssertWorld, files: readonly string[]): void {
-  assert.deepEqual(
-    { isError: resultOf(world)['isError'] === true, created: files.filter(file => existsSync(inWork(world, file))) },
-    { isError: false, created: files },
-    JSON.stringify(resultOf(world)),
-  )
-}
-
-Then(/^結果はエラーにならず、`(\/work\/[^`]+)` が作成される$/, function (this: AssertWorld, file: string) {
-  assertCreated(this, [file])
+When('エージェントが、テーマを指定して Slidev のプロジェクトを作成する', async function (this: AssertWorld) {
+  await invokeTool(this, 'slide_create', { project_dir: '/work/talk', theme: `git+${THEME_URL}#v1.0.0` })
 })
 
-Then(/^(?:結果はエラーにならず、)?`(\/work\/[^`]+)` と `(\/work\/[^`]+)` が作成される$/, function (this: AssertWorld, first: string, second: string) {
-  assertCreated(this, [first, second])
+Then(/^結果はエラーにならず、`(\/work\/[^`]+)` が作成される$/, function (this: AssertWorld, file: string) {
+  assert.deepEqual({ failed: resultOf(this)['isError'] === true, created: existsSync(inWork(this, file)) }, { failed: false, created: true }, JSON.stringify(resultOf(this)))
 })
 
 Then('Playwright の Chromium はダウンロードされない', function (this: AssertWorld) {
   assert.deepEqual(softwareOf(this).downloads, [])
-})
-
-Then(/^Playwright の Chromium がダウンロードされ、`(\/work\/[^`]+)` が作成される$/, function (this: AssertWorld, file: string) {
-  assert.deepEqual({ downloads: softwareOf(this).downloads, created: existsSync(inWork(this, file)) }, { downloads: ['chromium'], created: true }, JSON.stringify(resultOf(this)))
 })
 
 function assertDetail(world: AssertWorld, ...patterns: readonly RegExp[]): void {
@@ -283,10 +291,15 @@ function assertDetail(world: AssertWorld, ...patterns: readonly RegExp[]): void 
   assert.deepEqual(patterns.filter(pattern => !pattern.test(detail)), [], detail)
 }
 
-Then('結果の `detail` に、`{word}` と、`apt-get install` を含むコマンドが記載される', function (this: AssertWorld, library: string) {
+Then('不足しているライブラリの名前が案内される', function (this: AssertWorld) {
+  const detail = String(structuredOf(this)['detail'])
+  assert.ok(detail.includes(MISSING_LIBRARY), detail)
+})
+
+Then('不足しているパッケージをインストールするコマンドが案内される', function (this: AssertWorld) {
   const detail = String(structuredOf(this)['detail'])
   const [, command = ''] = detail.split('sudo apt-get install', 2)
-  assert.deepEqual([detail.includes(library), command.includes(HOST_PACKAGE)], [true, true], detail)
+  assert.ok(command.includes(HOST_PACKAGE), detail)
 })
 
 Then('OS に新しいパッケージはインストールされない', function (this: AssertWorld) {
@@ -294,7 +307,7 @@ Then('OS に新しいパッケージはインストールされない', function
   assert.deepEqual(softwareOf(this).commands.filter(command => !command.includes('--dry-run') || command.includes('sudo')), [])
 })
 
-Then('結果の `detail` に、`npm install` の失敗と、ネットワークとプロキシの設定の確認が記載される', function (this: AssertWorld) {
+Then('ネットワークとプロキシの設定の確認が案内される', function (this: AssertWorld) {
   assertDetail(this, /npm install/, /check network reachability/, /proxy settings/)
 })
 
@@ -302,17 +315,25 @@ Then('結果の `detail` に、ネットワークとプロキシの設定の確�
   assertDetail(this, /check network reachability/, /proxy settings/)
 })
 
-Then('インストールしているソフトウェアの名前を記載した進捗の通知が届く', function (this: AssertWorld) {
+Then('インストールしているソフトウェアの名前が、進捗の通知で届く', function (this: AssertWorld) {
   const notices = noticesOf(this)
   assert.deepEqual([/installing runtime dependencies \(@slidev\/cli/, /downloading Chromium/].filter(pattern => notices.every(notice => !pattern.test(notice))), [], notices.join('\n'))
 })
 
-Then('結果の `detail` に、`NODE_EXTRA_CA_CERTS` に認証局の証明書を指定する案内が記載される', function (this: AssertWorld) {
+Then('`NODE_EXTRA_CA_CERTS` への認証局の証明書の指定が案内される', function (this: AssertWorld) {
   assertDetail(this, /set NODE_EXTRA_CA_CERTS to the path of a PEM file that contains the proxy's CA/)
 })
 
-Then('結果の `warnings` に、ダウンロードの失敗と、ネットワークとプロキシの設定の確認が記載される', function (this: AssertWorld) {
-  const { warnings } = structuredOf(this)
-  const guides = (Array.isArray(warnings) ? warnings : []).filter(warning => /download[\s\S]*check network reachability[\s\S]*proxy settings/.test(String(warning)))
-  assert.equal(guides.length, 1, JSON.stringify(warnings))
+function downloadWarnings(world: AssertWorld): readonly string[] {
+  return warningsOf(world).map(String).filter(warning => warning.includes('download'))
+}
+
+Then('ブラウザのダウンロードの失敗が、警告に記載される', function (this: AssertWorld) {
+  assertPngFailed(this)
+  assert.equal(downloadWarnings(this).length, 1, JSON.stringify(warningsOf(this)))
+})
+
+Then('ネットワークとプロキシの設定の確認が、警告で案内される', function (this: AssertWorld) {
+  const guides = downloadWarnings(this).filter(warning => /check network reachability[\s\S]*proxy settings/.test(warning))
+  assert.equal(guides.length, 1, JSON.stringify(warningsOf(this)))
 })

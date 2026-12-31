@@ -8,12 +8,9 @@ import { Given, Then, When } from '@cucumber/cucumber'
 
 import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
 import { assertNotWaited } from './concurrency.js'
-import { assertNoticed, ensureProject, projectOf, useInstalledHook } from './hook-notice.js'
-import { inWork, useInProcess } from './in-process-server.js'
-import { invokeTool, isRecord, parseInput, resultOf, structuredOf } from './tool-call.js'
-import { createProjectDirectory } from './visual.js'
+import { assertNoticed, editOf, editPage, editProjectFile, ensureProject, projectOf, runHook } from './hook-notice.js'
+import { isRecord, resultOf, structuredOf } from './tool-call.js'
 
-const PROJECT = '/work/talk'
 const THEME_PACKAGE = 'slidev-theme-pecotv-test-declared'
 const CONTEXT_MAX_BYTES = 3500
 
@@ -26,17 +23,31 @@ const PLAIN_SECTIONS = [
   'best_practices:\n  - \'1 枚で伝える内容を 1 つに絞る\'',
   'anti_patterns:\n  - \'見出しに文章を書く\'',
 ]
-const FLAT_PRACTICES = 'best_practices:\n- \'1 枚で伝える内容を 1 つに絞る\'\n# 図の決まり\n- \'図に番号を付ける\''
+const FLAT_ITEMS = ['- \'1 枚で伝える内容を 1 つに絞る\'', '- \'図に番号を付ける\'']
+const FLAT_INNER_COMMENT = '# 図の決まり'
 const FLAT_ANTI_PATTERNS = 'anti_patterns:\n- \'見出しに文章を書く\''
 const FLAT_COMMENT = '# 避ける書き方'
 const MEMO_PRACTICES = 'best_practices:\n  - \'要点を 3 つまでにする\''
 const MEMO_ANTI_PATTERNS = 'anti_patterns:\n  - \'本文を貼り付ける\''
 const BROKEN_REFERENCE = 'best_practices:\n  - 項目\nanti_patterns\n'
-const NOT_PROVIDED = 'layout conventions not provided'
 const LONG_PRACTICES = ['best_practices:', ...Array.from({ length: 100 }, (_, index) => `  - '長い規約の項目 ${String(index + 1)} は、上限を超える量の確認に使う'`)]
 
-// file_brief を呼び出す直前の、ページと参照の YAML の内容
-const before = new WeakMap<AssertWorld, ReadonlyMap<string, string>>()
+// Scenario が扱うページと、そのレイアウトの仕様の YAML
+interface Target {
+  readonly layout: string
+  readonly page: string
+  readonly yaml: string
+}
+
+const targets = new WeakMap<AssertWorld, Target>()
+// フックを実行する直前の、レイアウトの仕様の YAML の内容
+const yamlBefore = new WeakMap<AssertWorld, string>()
+
+function targetOf(world: AssertWorld): Target {
+  const target = targets.get(world)
+  if (target === undefined) throw new Error('先に、レイアウトの仕様の YAML を用意する Given を実行してください')
+  return target
+}
 
 function themeReference(project: string, layout: string): string {
   return path.join(project, 'node_modules', THEME_PACKAGE, 'references', `${layout}.yaml`)
@@ -51,23 +62,21 @@ function writeText(file: string, text: string): void {
   writeFileSync(file, text)
 }
 
-function writePage(project: string, page: string, layout?: string): void {
-  writeText(path.join(project, page), ['---', ...(layout === undefined ? [] : [`layout: ${layout}`]), 'heading: 見出し', '---', ''].join('\n'))
+async function useThemeLayout(world: AssertWorld, layout: string, page: string, keys: readonly string[]): Promise<void> {
+  const yaml = themeReference(await ensureProject(world), layout)
+  requireKeys(yaml, keys)
+  targets.set(world, { layout, page, yaml })
 }
 
-async function runFileBrief(world: AssertWorld, block: string): Promise<void> {
-  await invokeTool(world, 'file_brief', parseInput(block.includes('<Slidev のプロジェクト>') ? block.replaceAll('<Slidev のプロジェクト>', () => projectOf(world)) : block))
+async function useProjectLayout(world: AssertWorld, layout: string, text: string): Promise<void> {
+  const yaml = projectReference(await ensureProject(world), layout)
+  writeText(yaml, text)
+  targets.set(world, { layout, page: `${layout}.md`, yaml })
 }
 
-// 入力が /work/talk を指す Scenario では、Given が Slidev のプロジェクトをそのディレクトリに作成する
-function projectForInput(world: AssertWorld, block: string): string {
-  return block.includes('<Slidev のプロジェクト>') ? projectOf(world) : inWork(world, PROJECT)
-}
-
-async function createProject(world: AssertWorld): Promise<string> {
-  const directory = await createProjectDirectory(world, { name: 'talk', themeName: 'theme' })
-  useInProcess(world)
-  return directory
+function editTargetPage(world: AssertWorld, ...body: readonly string[]): void {
+  const { layout, page } = targetOf(world)
+  editPage(world, page, ['---', `layout: ${layout}`, 'heading: 見出し', '---', ...body])
 }
 
 function contextOf(world: AssertWorld): string {
@@ -94,7 +103,7 @@ function brief(yaml: string, sections: readonly string[]): string {
   return [`${yaml}:`, ...sections].join('\n\n')
 }
 
-// ---- 規約の節を返す ----
+// ---- 規約の節 ----
 
 function requireKeys(yaml: string, keys: readonly string[]): void {
   const source = readFileSync(yaml, 'utf8')
@@ -102,132 +111,134 @@ function requireKeys(yaml: string, keys: readonly string[]): void {
   if (missing.length > 0) throw new Error(`${yaml} に ${missing.join('・')} の節がありません`)
 }
 
-Given('テーマの `legacy-panel` の参照の YAML に、規約の節の `status`・`best_practices`・`anti_patterns` が記述されている', async function (this: AssertWorld) {
-  const project = await ensureProject(this)
-  useInstalledHook(this)
-  requireKeys(themeReference(project, 'legacy-panel'), ['status', 'best_practices', 'anti_patterns'])
+Given('テーマのレイアウトの仕様の YAML に、規約の節が記述されている', async function (this: AssertWorld) {
+  await useThemeLayout(this, 'legacy-panel', 'panel.md', ['status', 'best_practices', 'anti_patterns'])
 })
 
-Given('同じ YAML に、規約ではない節の `props` と `examples` も記述されている', function (this: AssertWorld) {
-  requireKeys(themeReference(projectOf(this), 'legacy-panel'), ['props', 'examples'])
+Given('同じ YAML に、規約ではない節も記述されている', function (this: AssertWorld) {
+  requireKeys(targetOf(this).yaml, ['props', 'examples'])
 })
 
-Given(/^Slidev のプロジェクトの `references\/flat\.yaml` の `best_practices` に、字下げの無い箇条書きの項目が 2 つあり、項目の間に行頭からのコメントがある$/, async function (this: AssertWorld) {
-  writeText(projectReference(await ensureProject(this), 'flat'), `layout: 'flat'\n${FLAT_PRACTICES}\n`)
+Given('レイアウトの仕様の YAML の規約の節に、字下げの無い箇条書きの項目が 2 つある', async function (this: AssertWorld) {
+  await useProjectLayout(this, 'flat', `layout: 'flat'\nbest_practices:\n${FLAT_ITEMS.join('\n')}\n`)
 })
 
-Given('`best_practices` の後ろに、行頭からのコメントと、`anti_patterns` の節が続く', function (this: AssertWorld) {
-  appendFileSync(projectReference(projectOf(this), 'flat'), `\n${FLAT_COMMENT}\n${FLAT_ANTI_PATTERNS}\n`)
+Given('2 つの項目の間に、行頭からのコメントがある', function (this: AssertWorld) {
+  const { yaml } = targetOf(this)
+  const [first = '', second = ''] = FLAT_ITEMS
+  writeText(yaml, readFileSync(yaml, 'utf8').replace(second, () => `${FLAT_INNER_COMMENT}\n${second}`))
+  assert.ok(readFileSync(yaml, 'utf8').includes(`${first}\n${FLAT_INNER_COMMENT}\n${second}`))
 })
 
-Given(/^Slidev のプロジェクトの `references\/memo\.yaml` に、規約の節は `best_practices` だけが記述されている$/, async function (this: AssertWorld) {
-  writeText(projectReference(await ensureProject(this), 'memo'), `layout: 'memo'\n\n${MEMO_PRACTICES}\n`)
+Given('その節の後ろに、行頭からのコメントと、別の規約の節が続く', function (this: AssertWorld) {
+  appendFileSync(targetOf(this).yaml, `\n${FLAT_COMMENT}\n${FLAT_ANTI_PATTERNS}\n`)
 })
 
-Given(/^`layout: memo` のページ `pages\/memo\.md` の編集で、`file_brief` が 1 回実行されている$/, async function (this: AssertWorld) {
-  const project = projectOf(this)
-  writePage(project, 'pages/memo.md', 'memo')
-  await runFileBrief(this, '{"file_path": "<Slidev のプロジェクト>/pages/memo.md", "cwd": "<Slidev のプロジェクト>"}')
-  if (contextOf(this) !== brief(projectReference(project, 'memo'), [MEMO_PRACTICES])) throw new Error(`1 回目の結果が best_practices だけではありません: ${contextOf(this)}`)
+Given('レイアウトの仕様の YAML に、規約の節が 1 つだけ記述されている', async function (this: AssertWorld) {
+  await useProjectLayout(this, 'memo', `layout: 'memo'\n\n${MEMO_PRACTICES}\n`)
 })
 
-Given(/^その後に、MCP サーバを再起動せずに、`references\/memo\.yaml` に `anti_patterns` の節が追加されている$/, function (this: AssertWorld) {
-  appendFileSync(projectReference(projectOf(this), 'memo'), `\n${MEMO_ANTI_PATTERNS}\n`)
+Given('フックが、そのレイアウトのページの編集で、規約の節を 1 回取得している', async function (this: AssertWorld) {
+  editTargetPage(this)
+  await runHook(this, 'file_brief')
+  if (contextOf(this) !== brief(targetOf(this).yaml, [MEMO_PRACTICES])) throw new Error(`1 回目の結果が 1 つの節だけではありません: ${contextOf(this)}`)
 })
 
-Given(/^Slidev のプロジェクトの `references\/long\.yaml` の `best_practices` に、合計で 3500 バイトを超える項目が記述されている$/, async function (this: AssertWorld) {
+Given('その後に、MCP サーバを再起動せずに、同じ YAML に別の規約の節が追加されている', function (this: AssertWorld) {
+  appendFileSync(targetOf(this).yaml, `\n${MEMO_ANTI_PATTERNS}\n`)
+})
+
+Given('レイアウトの仕様の YAML に、3500 バイトを超える規約の節が記述されている', async function (this: AssertWorld) {
   const section = LONG_PRACTICES.join('\n')
-  if (Buffer.byteLength(section) <= CONTEXT_MAX_BYTES) throw new Error('項目の合計が 3500 バイトを超えていません')
-  writeText(projectReference(await ensureProject(this), 'long'), `layout: 'long'\n\n${section}\n`)
+  if (Buffer.byteLength(section) <= CONTEXT_MAX_BYTES) throw new Error('規約の節が 3500 バイトを超えていません')
+  await useProjectLayout(this, 'long', `layout: 'long'\n\n${section}\n`)
 })
 
-// ---- 規約の無いファイル ----
-
-Given('Slidev のプロジェクトに `slides.md` がある', async function (this: AssertWorld) {
-  if (!existsSync(path.join(await ensureProject(this), 'slides.md'))) throw new Error('Slidev のプロジェクトに slides.md がありません')
+Given('編集するページのレイアウトの仕様の YAML に、規約の節が記述されている', async function (this: AssertWorld) {
+  await useThemeLayout(this, 'plain', 'cover.md', ['best_practices', 'anti_patterns'])
 })
 
-Given(/^Slidev のプロジェクトのページ `pages\/no-layout\.md` のフロントマターに `layout` が無い$/, async function (this: AssertWorld) {
-  writePage(await ensureProject(this), 'pages/no-layout.md')
+// ---- 規約を取得できないページと YAML ----
+
+Given('Slidev のプロジェクトに、レイアウトを指定していないページがある', async function (this: AssertWorld) {
+  await ensureProject(this)
+  editPage(this, 'no-layout.md', ['---', 'heading: 見出し', '---'])
 })
 
-Given('テーマと Slidev のプロジェクトのどちらにも、`no-such-layout.yaml` は無い', function (this: AssertWorld) {
-  const project = projectOf(this)
+Given('Slidev のプロジェクトに、仕様の YAML が無いレイアウトのページがある', async function (this: AssertWorld) {
+  const project = await ensureProject(this)
   const found = [themeReference(project, 'no-such-layout'), projectReference(project, 'no-such-layout')].filter(file => existsSync(file))
-  if (found.length > 0) throw new Error(`参照の YAML があります: ${found.join('・')}`)
+  if (found.length > 0) throw new Error(`レイアウトの仕様の YAML があります: ${found.join('・')}`)
+  editPage(this, 'unknown.md', ['---', 'layout: no-such-layout', 'heading: 見出し', '---'])
 })
 
-Given(/^Slidev のプロジェクトに `layout: ([\w-]+)` のページ `(pages\/[\w-]+\.md)` がある$/, async function (this: AssertWorld, layout: string, page: string) {
-  writePage(await ensureProject(this), page, layout)
+Given('Slidev のプロジェクトに、テーマのレイアウトのページがある', async function (this: AssertWorld) {
+  await useThemeLayout(this, 'plain', 'plain.md', ['best_practices', 'anti_patterns'])
+  editTargetPage(this)
 })
 
-// ---- 規約を取得できない原因 ----
-
-Given(/^`\/work\/talk` に `layout: ([\w-]+)` のページ `(pages\/[\w-]+\.md)` がある$/, function (this: AssertWorld, layout: string, page: string) {
-  writePage(inWork(this, PROJECT), page, layout)
+Given(/^(?:別の)?レイアウトの仕様の YAML に、構文の誤りがある$/, async function (this: AssertWorld) {
+  await useProjectLayout(this, 'broken', BROKEN_REFERENCE)
 })
 
-Given(/^Slidev のプロジェクト `\/work\/talk` の `references\/broken\.yaml` に、構文の誤りがある$/, async function (this: AssertWorld) {
-  writeText(projectReference(await createProject(this), 'broken'), BROKEN_REFERENCE)
+Given('テーマの設定のファイルに、JSON の構文の誤りがある', async function (this: AssertWorld) {
+  writeText(path.join(await ensureProject(this), 'node_modules', THEME_PACKAGE, 'pecot-theme.json'), '{ "layouts": ')
 })
 
-Given('テーマの `plain` の参照の YAML に、規約の節が記述されている', function (this: AssertWorld) {
-  requireKeys(themeReference(inWork(this, PROJECT), 'plain'), ['best_practices', 'anti_patterns'])
+// ---- 編集とフック ----
+
+When('エージェントが、そのレイアウトのページを作成する', function (this: AssertWorld) {
+  editTargetPage(this)
 })
 
-Given(/^Slidev のプロジェクト `\/work\/talk` のテーマの `pecot-theme\.json` に、JSON の構文の誤りがある$/, async function (this: AssertWorld) {
-  const project = await createProject(this)
-  writePage(project, 'pages/cover.md', 'plain')
-  writeText(path.join(project, 'node_modules', THEME_PACKAGE, 'pecot-theme.json'), '{ "layouts": ')
+When(/^エージェントが、(?:そのページを編集|同じページをもう一度編集)する$/, function (this: AssertWorld) {
+  const { file, text } = editOf(this)
+  editProjectFile(this, path.relative(projectOf(this), file), `${text}\n追記した本文です。\n`)
 })
 
-// ---- 編集とフックの実行 ----
-
-When(/^エージェントが ?(.*)`([\w/-]+\.md)` を(作成|編集|もう一度編集)し、フックが次の入力で `file_brief` を実行する$/, async function (this: AssertWorld, page: string, file: string, action: string, block: string) {
-  const project = projectForInput(this, block)
-  const layout = /layout: ([\w-]+)/.exec(page)?.[1]
-  const edited = path.join(project, file)
-  if (action === '作成') writePage(project, file, layout)
-  else appendFileSync(edited, '\n追記した本文です。\n')
-  const watched = [edited, ...(layout === undefined ? [] : [themeReference(project, layout), projectReference(project, layout)])].filter(candidate => existsSync(candidate))
-  before.set(this, new Map(watched.map(candidate => [candidate, readFileSync(candidate, 'utf8')])))
-  await runFileBrief(this, block)
+When('エージェントが、`slides.md` を編集する', function (this: AssertWorld) {
+  const text = readFileSync(path.join(projectOf(this), 'slides.md'), 'utf8')
+  editProjectFile(this, 'slides.md', `${text}\n追記した本文です。\n`)
 })
 
-When(/^エージェントが `(pages\/sales\.md)` のフロントマターに `(heading: [^`]+)` と記述し、フックが次の入力で `file_brief` を実行する$/, async function (this: AssertWorld, page: string, heading: string, block: string) {
-  writeText(path.join(projectForInput(this, block), page), `---\nlayout: plain\n${heading}\n---\n`)
-  await runFileBrief(this, block)
+When('フックが、ページのレイアウトの規約を取得する', async function (this: AssertWorld) {
+  const yaml = targets.get(this)?.yaml
+  if (yaml !== undefined) yamlBefore.set(this, readFileSync(yaml, 'utf8'))
+  await runHook(this, 'file_brief')
 })
 
-Then('結果の `hookSpecificOutput.additionalContext` に、参照の YAML のパスが記載される', function (this: AssertWorld) {
-  assert.equal(linesOf(contextOf(this))[0], `${themeReference(projectOf(this), 'legacy-panel')}:`)
+// ---- 通知 ----
+
+Then('レイアウトの仕様の YAML のパスが、エージェントに通知される', function (this: AssertWorld) {
+  assert.equal(linesOf(contextOf(this))[0], `${targetOf(this).yaml}:`)
 })
 
-Then('`status`・`best_practices`・`anti_patterns` の節が、YAML の記述と同じ文字列で記載される', function (this: AssertWorld) {
+Then('規約の節が、YAML の記述と同じ文字列でエージェントに通知される', function (this: AssertWorld) {
   assert.deepEqual(blocksOf(this).slice(1), LEGACY_PANEL_SECTIONS)
 })
 
-Then('`props` と `examples` の節は記載されない', function (this: AssertWorld) {
+Then('規約ではない節は通知されない', function (this: AssertWorld) {
   assert.doesNotMatch(contextOf(this), /^(?:props|examples):/m)
 })
 
-Then('ページと参照の YAML の内容は変わらない', function (this: AssertWorld) {
-  const saved = before.get(this) ?? new Map<string, string>()
-  assert.notEqual(saved.size, 0)
-  assert.deepEqual(new Map(saved.keys().map(file => [file, readFileSync(file, 'utf8')])), saved)
+Then('レイアウトの仕様の YAML の内容は変わらない', function (this: AssertWorld) {
+  assert.equal(readFileSync(targetOf(this).yaml, 'utf8'), yamlBefore.get(this))
 })
 
-Then('結果の `additionalContext` に、`best_practices` の 2 つの項目とその間のコメントが、YAML の記述と同じ文字列で記載される', function (this: AssertWorld) {
-  assert.equal(blocksOf(this)[1], FLAT_PRACTICES)
+Then('2 つの項目とその間のコメントが、YAML の記述と同じ文字列でエージェントに通知される', function (this: AssertWorld) {
+  assert.equal(blocksOf(this)[1], ['best_practices:', FLAT_ITEMS[0], FLAT_INNER_COMMENT, FLAT_ITEMS[1]].join('\n'))
 })
 
-Then('`anti_patterns` の節も記載され、その直前のコメントは記載されない', function (this: AssertWorld) {
-  assert.deepEqual({ section: blocksOf(this)[2], comment: contextOf(this).includes(FLAT_COMMENT) }, { section: FLAT_ANTI_PATTERNS, comment: false })
+Then('別の規約の節も通知される', function (this: AssertWorld) {
+  assert.equal(blocksOf(this)[2], FLAT_ANTI_PATTERNS)
 })
 
-Then('結果の `additionalContext` に、`best_practices` と `anti_patterns` の両方の節が記載される', function (this: AssertWorld) {
-  const yaml = projectReference(projectOf(this), 'memo')
-  assert.equal(contextOf(this), brief(yaml, [MEMO_PRACTICES, MEMO_ANTI_PATTERNS]))
+Then('別の規約の節の直前のコメントは通知されない', function (this: AssertWorld) {
+  assert.equal(contextOf(this).includes(FLAT_COMMENT), false)
+})
+
+Then('前からある節と追加された節の両方が、エージェントに通知される', function (this: AssertWorld) {
+  assert.equal(contextOf(this), brief(targetOf(this).yaml, [MEMO_PRACTICES, MEMO_ANTI_PATTERNS]))
 })
 
 // 上限に収まる行を、実装とは別に、全文の先頭からの行の合計で求める
@@ -236,46 +247,43 @@ function expectedLongBody(yaml: string): readonly string[] {
   return lines.filter((_, index) => Buffer.byteLength(lines.slice(0, index + 1).join('\n')) <= CONTEXT_MAX_BYTES)
 }
 
-Then('結果の `additionalContext` に、参照の YAML のパスと、3500 バイトに収まる行までが、YAML の記述と同じ文字列で記載される', function (this: AssertWorld) {
-  const yaml = projectReference(projectOf(this), 'long')
-  assert.deepEqual(linesOf(contextOf(this)).slice(0, -1), expectedLongBody(yaml))
+Then('3500 バイトに収まる行までが、YAML の記述と同じ文字列でエージェントに通知される', function (this: AssertWorld) {
+  assert.deepEqual(linesOf(contextOf(this)).slice(0, -1), expectedLongBody(targetOf(this).yaml))
 })
 
-Then('`additionalContext` の最後の行に、省略した行数が記載される', function (this: AssertWorld) {
-  const yaml = projectReference(projectOf(this), 'long')
+Then('通知の最後の行に、省略した行数が記載される', function (this: AssertWorld) {
+  const { yaml } = targetOf(this)
   const omitted = linesOf(longText(yaml)).length - expectedLongBody(yaml).length
   assert.equal(linesOf(contextOf(this)).at(-1), `Truncated at 3500 bytes: ${String(omitted)} more lines not shown.`)
 })
 
-Then(/^結果の `isError` が `true` にならず、`structuredContent` が `\{\}` になる$/, function (this: AssertWorld) {
-  assert.deepEqual({ failed: resultOf(this)['isError'] === true, structured: structuredOf(this) }, { failed: false, structured: {} })
+Then('編集したページのレイアウトの規約の節が、エージェントに通知される', function (this: AssertWorld) {
+  assert.equal(contextOf(this), brief(targetOf(this).yaml, PLAIN_SECTIONS))
 })
 
-Then('実行中のツールが完了する前に、結果の `additionalContext` に `plain` の規約の節が記載される', function (this: AssertWorld) {
+Then('実行中のツールが完了する前に、ページのレイアウトの規約がエージェントに通知される', function (this: AssertWorld) {
   assertNotWaited(this)
-  const yaml = themeReference(projectOf(this), 'plain')
-  assert.equal(contextOf(this), brief(yaml, PLAIN_SECTIONS))
-})
-
-Then('結果の `additionalContext` に、`plain` の規約の節が記載される', function (this: AssertWorld) {
-  const yaml = themeReference(inWork(this, PROJECT), 'plain')
-  assert.equal(contextOf(this), brief(yaml, PLAIN_SECTIONS))
+  assert.equal(contextOf(this), brief(targetOf(this).yaml, PLAIN_SECTIONS))
 })
 
 // ---- 規約を取得できない理由の通知 ----
 
-Then('結果の `additionalContext` に、規約を取得できないこと・理由 `theme-unlinked`・`slide_sync` の実行の案内が記載される', function (this: AssertWorld) {
-  assertNoticed(this, [NOT_PROVIDED, '(reason: theme-unlinked)', 'call slide_sync with dir: '])
+Then('誤りのある YAML のパスが、エージェントに通知される', function (this: AssertWorld) {
+  assertNoticed(this, [targetOf(this).yaml])
 })
 
-Then(/^結果の `additionalContext` に、規約を取得できないこと・`references\/broken\.yaml` のパス・YAML の誤りの内容が記載される$/, function (this: AssertWorld) {
-  assertNoticed(this, [NOT_PROVIDED, projectReference(inWork(this, PROJECT), 'broken'), 'Implicit map keys need to be followed by map values at line 3'])
+Then('YAML の誤りの内容が、エージェントに通知される', function (this: AssertWorld) {
+  assertNoticed(this, ['Implicit map keys need to be followed by map values at line 3'])
 })
 
-Then(/^結果の `additionalContext` に、規約を取得できないこと・`pages\/sales\.md` のパス・行番号と誤りの内容が記載される$/, function (this: AssertWorld) {
-  assertNoticed(this, [NOT_PROVIDED, path.join(inWork(this, PROJECT), 'pages', 'sales.md'), 'line 3: bad indentation of a mapping entry'])
+Then('誤りのあるページのパスが、エージェントに通知される', function (this: AssertWorld) {
+  assertNoticed(this, [editOf(this).file])
 })
 
-Then('結果の `additionalContext` に、`pecot-theme.json` の誤りが記載される', function (this: AssertWorld) {
-  assertNoticed(this, [NOT_PROVIDED, 'pecot-theme.json', 'JSON'])
+Then('誤りの行番号と内容が、エージェントに通知される', function (this: AssertWorld) {
+  assertNoticed(this, ['line 3: bad indentation of a mapping entry'])
+})
+
+Then('テーマの設定のファイルの誤りが、理由としてエージェントに通知される', function (this: AssertWorld) {
+  assertNoticed(this, ['pecot-theme.json', 'JSON'])
 })

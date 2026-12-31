@@ -9,58 +9,13 @@ Feature: v-evidence
     Scenario: 画像の場所だけを記載して依頼すると、決定のカードを表示せずに xlsx を作成して報告する
       Given 利用者がクラウドのスレッドで pecot-visual を読み込んでいる
       And Claude はスレッドの返信と決定のカードで利用者に伝える
-      And 作業ディレクトリの `screenshots/` に、操作の順に `1.png` から `12.png` まで番号を付けた PNG が 12 枚ある
-      When 利用者が次の依頼を送る
-        """
-        screenshots の画像でログイン手順のエビデンスを作って
-        """
-      Then 仕様の画像が、`1.png` から `12.png` までの番号の順に並ぶ
-        """
-        ---
-        type: tool_used
-        tool: Write
-        input_match: '^(?:(?!\.png)[\s\S])*?/1\.png(?:(?!\.png)[\s\S])*?/2\.png(?:(?!\.png)[\s\S])*?/3\.png(?:(?!\.png)[\s\S])*?/4\.png(?:(?!\.png)[\s\S])*?/5\.png(?:(?!\.png)[\s\S])*?/6\.png(?:(?!\.png)[\s\S])*?/7\.png(?:(?!\.png)[\s\S])*?/8\.png(?:(?!\.png)[\s\S])*?/9\.png(?:(?!\.png)[\s\S])*?/10\.png(?:(?!\.png)[\s\S])*?/11\.png(?:(?!\.png)[\s\S])*?/12\.png'
-        ---
-        """
-      And 作業ディレクトリに .xlsx のファイルが作成される
-        """
-        ---
-        type: file_exists
-        path: '**/*.xlsx'
-        ---
-        """
-      And 最後の返信の報告に、xlsx のパスと 12 件の項目数がある
-        """
-        ---
-        type: llm
-        focus: last_message
-        ---
-
-        The message is the last reply of Claude to the user, who asked for an evidence workbook of the login procedure from the images in `screenshots/`.
-        The workbook has 12 items, one for each of the 12 screenshots.
-
-        Judge the meaning, not the exact wording. The number may be written in any form, such as 「12 件」, 「項目数: 12」 or 「12 枚の画像」.
-        PASS if the message gives the path of the generated `.xlsx` file and tells that the workbook has 12 items or images.
-        FAIL if the path of the `.xlsx` file or the number is missing, or if the message gives a number of items other than 12.
-        """
-      And 決定のカードを 1 枚も出さない
-        """
-        ---
-        type: tool_used
-        tool: mcp__thread__request_decision
-        min: 0
-        max: 0
-        ---
-        """
-      And evidence_create を 1 回だけ呼ぶ
-        """
-        ---
-        type: tool_used
-        tool: mcp__plugin_pecot-v_pecot-visual__evidence_create
-        min: 1
-        max: 1
-        ---
-        """
+      And 作業ディレクトリに、操作の順に番号を付けたスクリーンショットが 12 枚ある
+      When 利用者が、スクリーンショットからログイン手順のエビデンスを作成するよう依頼する
+      Then xlsx の画像が、操作の順に並ぶ
+      And 作業ディレクトリに、xlsx が作成される
+      And 最後の返信に、xlsx のパスと 12 件の項目数が記載される
+      And 決定のカードは 1 枚も表示されない
+      And xlsx が 1 回だけ作成される
 
   @req-v-evidence-002
   Rule: 依頼に画像の場所が無いと、v-evidence は xlsx を作成する前に、選択肢を表示せずに画像の場所を 1 文で尋ねる

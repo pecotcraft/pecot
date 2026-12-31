@@ -1,0 +1,8 @@
+{
+  "利用者が、文書の処理の流れを図にするよう依頼する": "request.md",
+  "図を表示する HTML が作成される": "html-created.md",
+  "図の PNG が作成される": "png-created.md",
+  "図の PDF が作成される": "pdf-created.md",
+  "最後の返信に、図を表示する HTML のパスが記載される": "html-path-in-reply.md",
+  "図に、文書の 4 つの工程の順番と、支払いの確認での分かれ道が描かれる": "steps-and-branch-drawn.md"
+}
