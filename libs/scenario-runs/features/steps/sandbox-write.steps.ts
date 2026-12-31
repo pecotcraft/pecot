@@ -5,10 +5,13 @@ import { After, Given, Then, When } from '@cucumber/cucumber'
 import type { CreatedItem } from '../../src/domain/stream.js'
 import { sandboxToolCaller } from '../../src/infra/github-mcp.js'
 import type { ToolClient } from '../../src/infra/github-mcp.js'
+import { githubRequests } from '../../src/infra/github-requests.js'
 import { closeCreated } from '../../src/infra/sandbox-snapshot.js'
 import type { ToolCaller } from '../../src/infra/sandbox-snapshot.js'
 import { requireSandboxGhCall } from '../../src/infra/sandbox-target.js'
 import type { SandboxTarget } from '../../src/infra/sandbox-target.js'
+import { fakeGithub } from '../../tests/_helpers/fake-github.js'
+import type { FakeGithub, Fault } from '../../tests/_helpers/fake-github.js'
 import type { FeatureRunWorld } from './world.js'
 
 const OWNER = 'pecotcraft'
@@ -16,6 +19,7 @@ const REPO = 'pecot-sandbox'
 const CREATED_PROJECT = 77
 const OTHER_PROJECT = 1
 const BAD_GATEWAY = 'failed to create pull request: POST https://api.github.com/repos/pecotcraft/pecot-sandbox/pulls: 502'
+const RELEASES = `repos/${OWNER}/pecot-ci-tmp-1-1-1/releases`
 const NOT_FOUND = 'failed to create pull request: POST https://api.github.com/repos/pecotcraft/pecot-sandbox/pulls: 404 Not Found'
 
 interface Response {
@@ -29,6 +33,8 @@ interface WriteState {
   // ツールの名前ごとの、順に返す応答。無くなると成功を返す
   readonly responses: Map<string, Response[]>
   readonly caller: ToolCaller
+  // gh で送信する要求に答える GitHub
+  github?: FakeGithub
   // 終了時に閉じる、シナリオが作成した Issue と PR
   readonly created: CreatedItem[]
   // シナリオの step の処理
@@ -77,6 +83,22 @@ function createPull(world: FeatureRunWorld, responses: readonly Response[]): voi
   const state = stateOf(world)
   state.responses.set('create_pull_request', [...responses])
   state.step = async () => state.caller.call('create_pull_request', { owner: OWNER, repo: REPO, title: 'PR', head: 'cuj/1', base: 'main' })
+}
+
+function createRelease(world: FeatureRunWorld, fault: Fault): void {
+  const state = stateOf(world)
+  const github = fakeGithub(new Map([[`POST ${RELEASES}`, [fault]]]))
+  const requests = githubRequests({
+    run: github.run,
+    sleep: () => {
+      // 呼び直しの前の待ちを省く
+    },
+  })
+  state.github = github
+  state.step = async () => {
+    await Promise.resolve()
+    return requests.request(RELEASES, 'POST', { tag_name: 'v1', name: 'v1' })
+  }
 }
 
 After(function (this: FeatureRunWorld) {
@@ -142,6 +164,18 @@ Given('GitHub が、PR の作成に、3 回連続で 502 を返す', function (t
 
 Given('GitHub が、PR の作成に 404 を返す', function (this: FeatureRunWorld) {
   createPull(this, [{ isError: true, text: NOT_FOUND }])
+})
+
+Given('GitHub が、Release の作成に、1 回目は本文が空のエラーを、2 回目は成功を返す', function (this: FeatureRunWorld) {
+  createRelease(this, { when: 'before', stderr: 'unexpected end of JSON input\n' })
+})
+
+Given('GitHub との接続が、Release の作成の 1 回目の要求で切断される', function (this: FeatureRunWorld) {
+  createRelease(this, { when: 'before', stderr: `Post "https://api.github.com/${RELEASES}": EOF\n` })
+})
+
+Given('GitHub が、Release の作成を完了した後に 502 を返す', function (this: FeatureRunWorld) {
+  createRelease(this, { when: 'after', stderr: 'gh: Server Error (HTTP 502)\n' })
 })
 
 Given('シナリオに、テスト環境でないボードに項目を追加する操作がある', function (this: FeatureRunWorld) {
@@ -216,6 +250,12 @@ Then('作成した Issue と PR が、どちらも閉じられる', function (th
 Then(/^PR の作成が、(\d) 回(?:だけ)?送信される$/u, function (this: FeatureRunWorld, count: string) {
   const sent = sentCount(this, 'create_pull_request')
   if (sent !== Number(count)) throw new Error(`PR の作成は ${String(sent)} 回送信されました: ${String(stateOf(this).error)}`)
+})
+
+Then(/^Release の作成が、(\d) 回(?:だけ)?送信される$/u, function (this: FeatureRunWorld, count: string) {
+  const { github, error } = stateOf(this)
+  const sent = github?.count(`POST ${RELEASES}`)
+  if (sent !== Number(count)) throw new Error(`Release の作成は ${String(sent)} 回送信されました: ${String(error)}`)
 })
 
 Then('シナリオが成功する', function (this: FeatureRunWorld) {

@@ -1,6 +1,5 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- パスは Scenario の一時ディレクトリ */
 import assert from 'node:assert/strict'
-import { spawnSync } from 'node:child_process'
 import { rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
@@ -11,10 +10,9 @@ import type { World } from '@cucumber/cucumber'
 
 import { sandboxTokenSource } from '../../../scenario-runs/src/infra/sandbox-token.ts'
 import { isRecord, stateOf } from './mcp-release-repository.ts'
-import { requestGithub, sandboxSlug } from './sandbox-github.ts'
+import { github, requestGithub, sandboxSlug } from './sandbox-github.ts'
 
 const WORKFLOW = 'publish-npm.yml'
-const MAX_BUFFER = 64 * 1024 * 1024
 const POLL_MS = 5000
 const WAIT_MS = 180_000
 
@@ -39,12 +37,6 @@ Before({ tags: '@github' }, function (this: World) {
   state.originSlug = sandboxSlug()
   state.isGithubReal = true
 })
-
-function gh(arguments_: readonly string[]): { readonly status: number | null, readonly stdout: Buffer, readonly stderr: string } {
-  const done = spawnSync('gh', arguments_, { maxBuffer: MAX_BUFFER })
-  if (done.error !== undefined) throw done.error
-  return { status: done.status, stdout: done.stdout, stderr: done.stderr.toString('utf8') }
-}
 
 function recordsOf(value: unknown): readonly Readonly<Record<string, unknown>>[] {
   return Array.isArray(value) ? value.filter(entry => isRecord(entry)) : []
@@ -104,9 +96,7 @@ export async function createSandboxRelease(world: World, tag: string): Promise<v
 export function uploadSandboxAsset(world: World, name: string, content: Buffer): void {
   const file = path.join(stateOf(world).root, 'asset-before')
   writeFileSync(file, content)
-  const url = `https://uploads.github.com/repos/${stateOf(world).originSlug}/releases/${String(releaseOf(world).releaseId)}/assets?name=${name}`
-  const { status, stderr } = gh(['api', url, '--method', 'POST', '--header', 'Content-Type: application/octet-stream', '--input', file])
-  assert.equal(status, 0, stderr)
+  github.uploadAsset(sandboxSlug(), numberOf(releaseOf(world).releaseId), name, file)
 }
 
 // Release の添付ファイルの内容を、名前ごとに返す
@@ -116,9 +106,8 @@ export function sandboxAssets(world: World): ReadonlyMap<string, Buffer> {
   const assets = recordsOf(requestGithub(`releases/${String(releaseId)}/assets`))
   return new Map(assets.map((asset) => {
     assert.equal(asset['state'], 'uploaded')
-    const { status, stdout, stderr } = gh(['api', `repos/${stateOf(world).originSlug}/releases/assets/${String(numberOf(asset['id']))}`, '--header', 'Accept: application/octet-stream'])
-    assert.equal(status, 0, stderr)
-    return [String(asset['name']), stdout]
+    const content = github.gh(['api', `repos/${sandboxSlug()}/releases/assets/${String(numberOf(asset['id']))}`, '--header', 'Accept: application/octet-stream'])
+    return [String(asset['name']), content]
   }))
 }
 
