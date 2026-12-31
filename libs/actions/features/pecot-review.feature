@@ -8,7 +8,7 @@ Feature: pecot-review
     And 自動レビューのワークフローを変更するブランチがある
     When 利用者が、PR を作成する
     Then ワークフローの実行は成功する
-    And review-finish の step は成功する
+    And レビューの結果の確認は成功する
     And PR に、指摘の一覧と、レビューの停止を知らせるコメントは投稿されない
 
   @system-integration @github @sandbox-main-pecot-review

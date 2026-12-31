@@ -1148,7 +1148,7 @@ Then('PR の Issue を閉じる処理は成功する', { timeout: THEN_TIMEOUT }
   await requireJob(this, 'finish')
 })
 
-Then('review-finish の step は成功する', async function (this: AssertWorld) {
+Then('レビューの結果の確認は成功する', async function (this: AssertWorld) {
   await requireStep(this, 'Finish', 'success')
 })
 

@@ -200,9 +200,12 @@ Given(/^GHE\.com のリポに、(.+)のワークフローがある$/, async func
   await placeWorkflow(this, `${templateOf(name)}.yml`)
 })
 
+const PROJECT_HOST = z.object({ host: z.string() })
+
 Given('そのリポのプロジェクトの設定が、GHE.com のボードを指定している', function (this: World) {
-  const { path: file } = projectConfig(new URL(stateOf(this).serverUrl).hostname)
-  if (!file.includes('octocorp.ghe.com')) throw new Error(`プロジェクトの設定が、GHE.com のボードを指定していません: ${file}`)
+  const { content } = projectConfig(new URL(stateOf(this).serverUrl).hostname)
+  const { host } = PROJECT_HOST.parse(JSON.parse(content))
+  expectEqual('プロジェクトの設定の host', host, new URL(GHE_URL).hostname)
 })
 
 Given('GHE.com のリポのワークフローが、自動レビューの後に review-finish を実行する', async function (this: World) {
@@ -611,15 +614,22 @@ Then('ボードは更新されない', function (this: World) {
   expectEqual('GitHub への要求', githubOf(this).requests(), [])
 })
 
-Then(/^(描画|[\w-]+ )の job だけが実行される$/, function (this: World, name: string) {
-  const sandbox = sandboxWorldOf(this)
+function requireSingleJob(world: World, job: string): void {
+  const sandbox = sandboxWorldOf(world)
   if (sandbox !== undefined) {
-    requireOnlyJob(sandbox, name === '描画' ? 'render' : name.trim())
+    requireOnlyJob(sandbox, job)
     return
   }
-  const job = name === '描画' ? 'render' : name.trim()
-  requireSuccess(this)
-  expectEqual('実行された job', runOf(this).jobs.filter(({ result }) => result !== 'skipped').map(({ id }) => id), [job])
+  requireSuccess(world)
+  expectEqual('実行された job', runOf(world).jobs.filter(({ result }) => result !== 'skipped').map(({ id }) => id), [job])
+}
+
+Then('{word} の job だけが実行される', function (this: World, job: string) {
+  requireSingleJob(this, job)
+})
+
+Then(/^(描画|診断)の処理だけが実行される$/, function (this: World, name: string) {
+  requireSingleJob(this, name === '描画' ? 'render' : 'app')
 })
 
 const SENT_LINK = z.object({ input: z.object({ name: z.string() }) })

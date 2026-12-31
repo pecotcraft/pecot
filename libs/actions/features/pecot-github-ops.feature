@@ -15,12 +15,12 @@ Feature: pecot-github-ops
   Rule: pecot-github-ops.yml は、pecot のスキルに必要な GitHub の操作のうち、公式の GitHub の MCP ではできないものを、スキルの代わりに実行する
 
     @system-integration @github
-    Scenario: 一時ブランチの Markdown を描画すると、描画の job だけが実行され、操作は成功する
+    Scenario: 一時ブランチの Markdown を描画すると、描画の処理だけが実行され、操作は成功する
       Given 利用者のリポに、GitHub の操作のワークフローがある
       And そのリポに、Markdown のファイルを含む一時ブランチがある
       When スキルが、Markdown を描画する
       Then 操作は成功する
-      And 描画の job だけが実行される
+      And 描画の処理だけが実行される
 
     @system
     Scenario: Issue のブランチを作成すると、指定した名前のブランチが、Issue に紐づく
@@ -32,11 +32,11 @@ Feature: pecot-github-ops
       And 操作の結果に、作成されたブランチの名前が入る
 
     @system
-    Scenario: Markdown を描画すると、描画の job だけが実行され、描画した HTML のファイルが一時ブランチに追加される
+    Scenario: Markdown を描画すると、描画の処理だけが実行され、描画した HTML のファイルが一時ブランチに追加される
       Given 利用者のリポに、GitHub の操作のワークフローがある
       And そのリポに、Markdown のファイルを含む一時ブランチがある
       When スキルが、Markdown を描画する
-      Then 描画の job だけが実行される
+      Then 描画の処理だけが実行される
       And 一時ブランチに、描画した HTML のファイルが追加される
       And 操作の結果に、追加された commit と HTML のファイルの名前が入る
 

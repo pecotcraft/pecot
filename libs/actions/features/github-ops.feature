@@ -50,7 +50,7 @@ Feature: github ops
       And GitHub App の設定が登録されている
       When スキルが、導入の設定を診断する
       Then 診断は成功する
-      And app の job だけが実行される
+      And 診断の処理だけが実行される
       And ワークフローの実行に、定義の無い入力の警告は表示されない
       And secret の名前の一覧が、すべて返る
       And 変数の名前の一覧が、すべて返る
