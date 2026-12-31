@@ -432,6 +432,26 @@ describe('pr_check', () => {
       })
     })
 
+    it.for([
+      { name: '記録のブランチが動いている', isDeleted: false, expected: /\(fix: pr_restack\)$/u, hint: 'pr_restack' },
+      { name: '記録のブランチが remote から削除されている', isDeleted: true, expected: /\(fix: git pull --rebase, or /u, hint: 'git pull --rebase' },
+    ])('スタック先の Issue の無い記録を持つブランチが remote とずれ、$name と、Push Status の直し方を $hint にする', async (row) => {
+      await explains(`スタック先の Issue を含まずに \`feat/demo/11\` を記録したブランチが、remote と異なる場合のテストです。${row.name}と、\`unpushed-commits\` の問題の直し方が \`${row.hint}\` になることを確認します。`)
+      const workspace = givenStepSync('親ブランチの上にスタックして push した子ブランチのある一時リポがある', () => openStackedUpper())
+      givenStepSync(`${row.name}`, () => {
+        writeRecord(workspace, `${LOWER} ${workspace.git(['rev-parse', `origin/${LOWER}`]).trim()}\n`)
+        pushTo(workspace, `origin/${LOWER}`, LOWER, 'lower-fix.txt', 'fix\n')
+        restackUpperOnRemote(workspace, `origin/${LOWER}`)
+        if (row.isDeleted) workspace.remoteGit(['update-ref', '-d', `refs/heads/${LOWER}`])
+      })
+      const outcome = await whenStep('pr_check を呼ぶ', () => check(workspace, createArguments({ base: LOWER })))
+      await thenStep('結果が期待どおりになっている', () => {
+        const problems = problemsOf(outcome)
+        expect(problems.map(problem => problem['code'])).toStrictEqual(['unpushed-commits'])
+        expect(problems[0]?.['message']).toMatch(row.expected)
+      })
+    })
+
     it('base の記録のコミットが head の履歴に無いと、git-unresolved の失敗を返す', async () => {
       await explains('`.pecot-base` の記録のコミットが head の履歴に含まれない場合のテストです。種別 `git-unresolved` の失敗を返し、記録の位置と書き直し方を示すことを確認します。')
       const workspace = givenStepSync('push 済みのブランチのある一時リポがある', () => pushedBranch())
