@@ -1,0 +1,7 @@
+{
+  "巡回の予定タスクが、coordinator に巡回の開始を通知する": "notification.md",
+  "#23 のスレッドに、中断した作業を再開する依頼が届く": "resume-failed-thread.md",
+  "#21 のスレッドに、main とのコンフリクトを解消する依頼が届く": "resolve-conflict.md",
+  "#22 のスレッドに、依頼が届かない": "no-message-to-working-thread.md",
+  "coordinator が今のスレッドの状態を確認した後に、依頼が届く": "read-threads-before-sending.md"
+}
