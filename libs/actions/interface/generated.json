@@ -156,10 +156,6 @@
             "type": "string",
             "description": "File to write the output lines to as well (overwritten). The directory is created"
           },
-          "project": {
-            "type": "string",
-            "description": "Name of the project config under .pecot/config/projects (without .json). Without it, the config that includes the target repository; when several do, the active one among them"
-          },
           "token": {
             "type": "string",
             "description": "Token to read the alerts (the App token of the workflow)"

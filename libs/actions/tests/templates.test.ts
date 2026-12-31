@@ -55,6 +55,17 @@ describe('actions/workflows', () => {
     })
   })
 
+  it('記入欄に置く既定の行は、コメントと、利用者が値を設定する PECOT_REVIEW_EXTRA_ALLOWED_TOOLS だけにする', async () => {
+    await explains('利用者が行を追加する記入欄（`:begin` と `:end` のコメントの間）のテストです。更新では記入欄の行を引き継ぐので、後の版で変更する行を記入欄に置いていないことを確認します。')
+    await givenStep('ワークフローのディレクトリがある', () => SOURCE)
+    const lines = await whenStep('記入欄の、コメントでない行を読み出す', () => TEMPLATES.flatMap(name =>
+      Array.from(read(name).matchAll(/# (pecot-[\w-]+:[\w-]+):begin\n([\s\S]*?)# \1:end/gu), match => match[2] ?? '')
+        .flatMap(field => field.split('\n').map(line => line.trim()).filter(line => line !== '' && !line.startsWith('#')))))
+    await thenStep('値を設定する行だけがある', () => {
+      expect(lines).toEqual(['PECOT_REVIEW_EXTRA_ALLOWED_TOOLS: ""'])
+    })
+  })
+
   it('ワークフローは 4 つで、どれも 1 行目に版の目印を持つ', async () => {
     await explains('利用者のリポに置く pecot-actions のワークフロー（`actions/workflows/`）のテストです。ワークフローが 4 つあり、どれも 1 行目に `pecot-workflow-template:` の版の目印を持つことを確認します。')
     await givenStep('ワークフローのディレクトリがある', () => SOURCE)

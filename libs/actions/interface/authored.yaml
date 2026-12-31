@@ -806,57 +806,33 @@ entries:
         statement: 'もし `issue-surface` で、Tracker の作成かボードの Status の書き込みに失敗したなら、`error` の行を出して、step を失敗にします'
   PA-RELEASE-CHECK:
     arguments:
-      token: 'alert を読む GitHub トークンです。ワークフローの App のトークンを渡します。'
-      project: '`.pecot/config/projects` の下にある、プロジェクトの設定の名前です。`.json` を付けずに渡します。省くと、対象のリポを含む設定を使います。'
+      token: 'alert を読む GitHub トークンです。`vulnerability-alerts`・`security-events`・`secret-scanning-alerts` の読み取りの権限を持つトークンを渡します。'
       log-file: '出力の行を、実行のログに加えて書くファイルです。同じ順で書き、前の中身は消します。ディレクトリが無ければ作ります。'
     constraints: []
     stdin: none
     output:
       format: text
       description: 'outputs はありません。実行のログに、確認ごとの行を出します。'
-    diagnostics: '実行のログに、alert の確認ごとに `count`・`skipped`・`warning`・`error` のどれかの行を出します。止めるときは、理由を `error` の行に出します。open の Dependabot alert は `warning` の行に出すだけで、リリースを止めません。alert の機能が無効のリポでは、`skipped` の行を出します。'
+    diagnostics: '実行のログに、alert の確認ごとに `count`・`skipped`・`warning`・`error` のどれかの行を出します。止めるときは、理由を `error` の行に出します。open の Dependabot alert は `warning` の行に出すだけで、リリースを止めません。alert の機能が無効のリポと、コードの解析の結果がまだ無いリポでは、その確認の `skipped` の行を出し、リリースを止めません。'
     environment:
       - name: GITHUB_REPOSITORY
-        effect: '対象のリポジトリは、checkout した git の主の remote から決めます。この変数は読みません。'
+        effect: 'alert を確認するリポジトリです。GitHub Actions が、ワークフローを実行しているリポジトリの `owner/repo` を設定します。'
       - name: GITHUB_SERVER_URL
-        effect: '`token` を渡す先の GitHub のホストです。無いか空なら `github.com` にします。'
+        effect: 'alert を読む GitHub のホストです。`token` も、このホストに渡します。無いか空なら `github.com` にします。'
     exit_status:
-      - kind: no-active-project
-        when: '対象のリポを含むプロジェクトの設定が 2 つ以上あり、使う設定が決まりません。step は失敗になります。'
-      - kind: repo-not-in-project
-        when: '対象のリポを含むプロジェクトの設定がありません。step は失敗になります。'
-      - kind: project-not-found
-        when: '`project` の名前の設定がありません。step は失敗になります。'
       - kind: preflight-failed
         when: 'open の code scanning か secret scanning の alert があるか、その alert を読めません。step は失敗になります。'
-      - kind: git-unresolved
-        when: '主の remote のリポジトリを読めません。step は失敗になります。'
-      - kind: github-auth
-        when: 'GitHub トークンが見つからないか、GitHub がトークンを拒みました。step は失敗になります。'
-      - kind: github-not-found
-        when: 'GitHub に対象が見つかりません。step は失敗になります。'
-      - kind: github-rate-limit
-        when: 'GitHub API のレート制限に当たりました。step は失敗になります。'
-      - kind: github-api
-        when: 'GitHub API がほかのエラーを返しました。step は失敗になります。'
-      - kind: project-root-not-found
-        when: 'プロジェクトのルートを決められません。step は失敗になります。'
       - kind: other
-        when: 'ほかの名前に当たらない失敗です。step は失敗になります。'
+        when: '`GITHUB_REPOSITORY` が `owner/repo` の形でないか、ほかの名前に当たらない失敗です。step は失敗になります。'
     on_error: 'alert を読めなかった確認は、`error` の行を出して失敗にし、残りの確認を続けます。Dependabot alert だけは、読めなくても `warning` の行を出して続けます。何も書き換えないので、巻き戻しはありません。'
     effects:
       - target: github
         kind: read
         what: 'リポジトリの Dependabot・code scanning・secret scanning の open の alert を読みます。'
       - target: file
-        kind: read
-        what: 'プロジェクトの設定ファイルを読みます。'
-      - target: file
         kind: write
         what: '`log-file` を渡したときだけ、そのファイルに出力の行を書きます。'
     prerequisites:
-      - 'リポジトリを checkout した後の step で呼びます。'
-      - '対象のリポを `repositories` に持つプロジェクトの設定が要ります。'
       - 'alert を読む権限を持つ GitHub トークンが要ります。'
     idempotent: true
     examples:
@@ -864,27 +840,8 @@ entries:
           token: '${{ steps.app-token.outputs.token }}'
           log-file: .pecot/tmp/release/preflight.log
         note: 'リリースを始める前に、alert を確かめ、出力を `preflight.log` にも残します。'
-    default_notes:
-      project: '省くと、対象のリポを含む設定を使います。2 つ以上あるときは、その中のアクティブな設定を使います。'
-    behaviors:
-      - id: PA-RELEASE-CHECK-01
-        pattern: event
-        statement: '呼ぶと、Dependabot・code scanning・secret scanning の open の alert の数を、確認ごとに `count` の行で出します'
-      - id: PA-RELEASE-CHECK-02
-        pattern: unwanted
-        statement: 'もし code scanning か secret scanning に open の alert があるなら、件数・番号・一覧の URL を `error` の行に出します。残りの確認は続けて、step を失敗にします'
-      - id: PA-RELEASE-CHECK-03
-        pattern: unwanted
-        statement: 'もし Dependabot の open の alert があるなら、件数・最も高い重大度・一覧を `warning` の行に出し、リリースは止めません'
-      - id: PA-RELEASE-CHECK-04
-        pattern: unwanted
-        statement: 'もし Dependabot alert を読めないなら、理由を `warning` の行に出し、リリースは止めません'
-      - id: PA-RELEASE-CHECK-05
-        pattern: unwanted
-        statement: 'もし code scanning か secret scanning の alert を読めないなら、理由を `error` の行に出し、残りの確認を続けて、step を失敗にします'
-      - id: PA-RELEASE-CHECK-11
-        pattern: event
-        statement: '`log-file` を渡すと、出力の行を実行のログに加えて、そのファイルに同じ順で書きます'
+    default_notes: {}
+    behaviors: []
   PA-GITHUB-OPS:
     arguments:
       token: '操作に使う GitHub トークンです。`link-branch`・`stack-register`・`repo-settings`・`pr-attach`・`markdown-render` には `GITHUB_TOKEN` を渡します。`workflow-doctor` を除くほかの操作には App のトークンを渡します。`workflow-doctor` には渡さず、空にします。`pr-attach` と `markdown-render` は、一時ブランチの読み書きと削除にこのトークンを使います。'

@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { GRAPHQL_SCHEMA_URL, restDescriptionUrl } from '../../../src/infra/issue-surface.js'
 import { DEFAULT_API_VERSION } from '@pecot/workflow-core/infra/github/client.js'
 import { readFakeCalls } from '../../../../workflow-core/tests/_helpers/fake-executables.js'
+import { requireInterval } from '../../../../workflow-core/tests/_helpers/fake-github/request-interval.js'
 import { overlappedPositions } from '../../../../workflow-core/tests/_helpers/fake-github/request-order.js'
 import { ATTACH_BRANCH, FIELDS, REPOSITORY, TOKEN_ISSUE_PATH, TOKEN_REVOKE_PATH } from '../../support/repository-responses.js'
 import { receivedRequests } from '../../support/received-requests.js'
@@ -14,7 +15,6 @@ import { attachmentRejectedAt } from '../../support/attachments.js'
 import { rejectedLabelOf } from '../../support/rejections.js'
 import { attachedAt, stateOf } from './workflow-runs.js'
 
-const INTERVAL_MILLISECONDS = 1000
 const FIELD_WRITE = z.object({ itemId: z.string(), optionId: z.string() })
 const ISSUE_READ = z.object({ number: z.number() })
 
@@ -87,11 +87,6 @@ Then('GitHub が、リポと Organization の、secret と変数の名前の読�
 Then('GitHub が、GraphQL API のスキーマと REST API の定義の取得の要求を受信する', function (this: World) {
   requireOnly(this, [GRAPHQL_SCHEMA_URL, restDescriptionUrl(DEFAULT_API_VERSION)].map(url => `GET ${url}`))
 })
-
-function requireInterval(target: string, times: readonly number[]): void {
-  const short = times.slice(1).map((time, index) => time - (times.at(index) ?? 0)).filter(interval => interval < INTERVAL_MILLISECONDS)
-  if (short.length > 0) throw new Error(`${target}が 1 秒未満です: ${short.map(interval => `${interval.toFixed(1)} ミリ秒`).join('・')}`)
-}
 
 Then(/^(\d+) 件の要求の間隔が、(?:どれも )?1 秒以上になる$/u, function (this: World, count: number) {
   const found = FOUND.get(this) ?? []

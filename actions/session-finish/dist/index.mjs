@@ -23707,17 +23707,28 @@ function environmentValue(name) {
     // interface-env: PECOT_GITHUB_*_TOKEN GITHUB_COM_TOKEN
     return new Map(Object.entries(process.env)).get(name);
 }
+// checkout の前に動く action には、プロジェクトルートが無い
+function hostsFilePath() {
+    try {
+        return path$1.join(configDirectory(), 'hosts.json');
+    }
+    catch (error) {
+        if (error instanceof ProjectRootNotFoundError)
+            return undefined;
+        throw error;
+    }
+}
 /**
 ホスト設定をロードする（キャッシュ付き）。
-設定ディレクトリの hosts.json を読む。ファイルが無ければ空の設定。
+設定ディレクトリの hosts.json を読む。ファイルが無いか、プロジェクトルートが無ければ空の設定。
 最上位が JSON のオブジェクトでないときは、空の設定として扱う
 */
 function loadHostsConfig() {
     if (hostsCache.value !== undefined)
         return hostsCache.value;
-    const hostsFile = path$1.join(configDirectory(), 'hosts.json');
+    const hostsFile = hostsFilePath();
     let loaded = { hosts: {} };
-    if (existsSync(hostsFile)) {
+    if (hostsFile !== undefined && existsSync(hostsFile)) {
         const parsed = parseJsonText(readTextFile(hostsFile));
         loaded = isJsonObject(parsed) ? parsed : {};
     }
@@ -25874,7 +25885,7 @@ async function judgeAssuming(client, config, judged, assume, cache) {
 const PROJECT_CHECK_PATH = ['project', 'check'];
 const PROJECT_CHECK_HINT = {
     name: 'project_check',
-    inputs: ['method', 'owner', 'owner_type', 'title', 'project', 'changes', 'lanes', 'reads', 'repo', 'directory'],
+    inputs: ['owner', 'project', 'changes', 'lanes', 'reads', 'repo', 'directory'],
 };
 registerHintCommands([PROJECT_CHECK_HINT]);
 
@@ -25936,7 +25947,7 @@ function kindOfFailure(error) {
 ボードの欄を直し、設定ファイルに読み直す手順の案内。ボードが分かれば、その host・owner・number を添える
 */
 function boardFieldsHint(board) {
-    const check = { method: 'fields' } ;
+    const check = {} ;
     const activate = {} ;
     return hinted `${commandHint(PROJECT_CHECK_PATH, check)} and apply the changes it asks for with the project-fields operation of github-ops, then ${commandHint(PROJECT_ACTIVATE_PATH, activate)} to read the board into the project config`;
 }
@@ -55433,7 +55444,7 @@ const ACTION_HINT_COMMANDS = [
     { name: 'board_sync', inputs: ['project'] },
     { name: 'review_finish', inputs: ['pr', 'job_status', 'execution_file', 'since', 'review_outcome', 'review_conclusion', 'review_has_token'] },
     { name: 'tracker_sync', inputs: ['source', 'surface_file', 'project', 'dry_run'] },
-    { name: 'release_check', inputs: ['project', 'log_file'] },
+    { name: 'release_check', inputs: ['log_file'] },
 ];
 /**
 actions/ の形を、案内の描き方に登録する。actions/ の処理は、案内を描く前にこれを呼ぶ

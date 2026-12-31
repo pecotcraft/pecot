@@ -1,3 +1,71 @@
+# 9.0.0 (2026-12-31)
+
+### 🚀 Features
+
+- フックと決定のカードが無いクライアントでも、v-slidev でスライドを最後まで作成できるようにする。 ([#1759](https://github.com/pecotcraft/pecot/pull/1759), [#1676](https://github.com/pecotcraft/pecot/issues/1676))
+  `evidence_create` は、`out_path` の親ディレクトリが無ければ作成する。
+
+- `drawio_create` は、テーマの書体を読み込めないと、書体の名前を警告で返す。v-drawio は、その名前を返信に記載する。 ([#1758](https://github.com/pecotcraft/pecot/pull/1758), [#1733](https://github.com/pecotcraft/pecot/issues/1733))
+  `drawio_export` は、図にある外部の画像の URL を diagrams.net に送信しない。
+
+
+### 🩹 Fixes
+
+- 図・スライド・リリースの処理のシステムテストを、**Chromium・LibreOffice・git・npm・pnpm の実物を起動しないテスト**に変更する。プラグインの動作は変わらない。 ([#1774](https://github.com/pecotcraft/pecot/pull/1774), [#1407](https://github.com/pecotcraft/pecot/issues/1407))
+- npm パッケージを作成する処理のテストを、**git と npm の実物を起動しないテスト**に変更する。プラグインの動作は変わらない。 ([#1743](https://github.com/pecotcraft/pecot/pull/1743), [#1409](https://github.com/pecotcraft/pecot/issues/1409))
+- MCP サーバのツールの処理とテストを、ツールごとに 1 つのファイルに分割する。別々のツールを変更する PR は、コンフリクトしなくなる。 ([#1741](https://github.com/pecotcraft/pecot/pull/1741), [#1609](https://github.com/pecotcraft/pecot/issues/1609))
+  ツールの名前・入力・出力と動作は変わらない。
+
+- `drawio_create` で、Azure のアイコンを PNG に表示できないことがある不具合を修正し、PNG の解像度を 2 倍にした。 ([#1726](https://github.com/pecotcraft/pecot/pull/1726), [#1637](https://github.com/pecotcraft/pecot/issues/1637))
+  図形の外に表示するラベルには、折り返しの警告を返さない。
+
+- slide_convert が、Slidev のプロジェクトの直下の index.html と dist を削除しない。index.html に記載した設定も PPTX に反映する。 ([#1746](https://github.com/pecotcraft/pecot/pull/1746), [#1731](https://github.com/pecotcraft/pecot/issues/1731))
+  ビルドの結果は、dist ではなく pptx/dist に書き出す。
+
+- slide_dev の説明に、プレビューをほかの端末から開く URL と、ほかの端末からパスワード無しで実行できる操作を追加する。 ([#1762](https://github.com/pecotcraft/pecot/pull/1762), [#1732](https://github.com/pecotcraft/pecot/issues/1732))
+  プレビューの動作は変わらない。
+
+- 文章の検査に使用する textlint を 16 系に、preset-ai-writing を 1.7.3 に更新する。 ([#1778](https://github.com/pecotcraft/pecot/pull/1778), [#1736](https://github.com/pecotcraft/pecot/issues/1736))
+  見出しのインラインコードは太字の違反にならない。
+  `1石2鳥` と、箇条書きの項目の直後に空行なしで続く「です・ます」の文は、違反になる。
+
+- `/v-drawio` のような短い名前でも、サブディレクトリでも、図とエビデンスのドラフトを git の管理から外す。 ([#1779](https://github.com/pecotcraft/pecot/pull/1779), [#1737](https://github.com/pecotcraft/pecot/issues/1737))
+  Claude Code 2.1.358 で確認した。
+
+- MCP サーバの内部で、公開するツールの一覧を 1 つの関数にまとめる。 ([#1767](https://github.com/pecotcraft/pecot/pull/1767), [#1742](https://github.com/pecotcraft/pecot/issues/1742))
+  ツールの名前・入力・出力と動作は変わらない。
+
+- slide_dev のプレビューで、スライドのファイルを変更できる接続を localhost だけにする。 ([#1788](https://github.com/pecotcraft/pecot/pull/1788), [#1756](https://github.com/pecotcraft/pecot/issues/1756))
+  スマートフォンや別の PC では、表示とページ送りだけができる。
+  テーマの指定が git+ と file: のどちらでもないプロジェクトは、localhost だけで開ける。
+
+- slide_lint と file_lint が、Slidev と同じ条件でページの分割と src を検査する。 ([#1830](https://github.com/pecotcraft/pecot/pull/1830), [#1772](https://github.com/pecotcraft/pecot/issues/1772))
+  引用符のある src や、コードブロックの中の --- を違反にせず、本文の ---- を違反にする。
+
+- インラインコード・コードブロック・HTML のタグの属性の中の文字列を、文章の違反として報告しない。 ([#1831](https://github.com/pecotcraft/pecot/pull/1831), [#1783](https://github.com/pecotcraft/pecot/issues/1783))
+  コードの文字数は、今までと同じく文の長さに数える。
+
+- 外部のシステムの実物を使用するテストを、**main へのマージの後に実行**する。プラグインの動作は変わらない。 ([#1804](https://github.com/pecotcraft/pecot/pull/1804), [#1794](https://github.com/pecotcraft/pecot/issues/1794))
+- `ws` を 8.23.1 から 8.23.4 に更新。 ([#1800](https://github.com/pecotcraft/pecot/pull/1800))
+- ドキュメントサイトのツール・action・ワークフローのページに、何をするものかといつ使用するかの説明を表示する。 ([#1744](https://github.com/pecotcraft/pecot/pull/1744), [#1220](https://github.com/pecotcraft/pecot/issues/1220))
+  配布物の動作は変わらない。
+
+- ドキュメントサイトに、スキルのページを追加する。ページには、何をするスキルかといつ使用するかの説明、要件、eval の結果へのリンクを表示する。 ([#1765](https://github.com/pecotcraft/pecot/pull/1765), [#1221](https://github.com/pecotcraft/pecot/issues/1221))
+  配布物の動作は変わらない。
+
+### ⚠️  Breaking Changes
+
+- README・CHANGELOG・`hooks-config.json` を `.pecotv` に作成しない。更新と追跡の案内も表示しない。 ([#1779](https://github.com/pecotcraft/pecot/pull/1779), [#1737](https://github.com/pecotcraft/pecot/issues/1737))
+  以前のバージョンが作成したファイルは残るので、不要なら削除する。
+
+- v-drawio は、エージェント自身が図ごとに案を 1 つ作成する。 ([#1726](https://github.com/pecotcraft/pecot/pull/1726), [#1637](https://github.com/pecotcraft/pecot/issues/1637))
+  サブエージェント v-diagram-creator と、スライドの図の 4 つの案を廃止した。
+  AWS と Azure の現在の図形は、新しいツール `drawio_search` で検索する。
+
+### ❤️ Thank You
+
+- Kohei Hayakawa @kouhei0831
+
 ## 8.2.0 (2026-12-28)
 
 ### 🚀 Features

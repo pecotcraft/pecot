@@ -1,7 +1,7 @@
-import { realpathSync, readFileSync, existsSync, readdirSync, writeFileSync, appendFileSync, statSync, accessSync, constants as constants$5, mkdirSync } from 'node:fs';
+import { readFileSync, realpathSync, statSync, accessSync, constants as constants$5, existsSync, writeFileSync, appendFileSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
-import { setTimeout as setTimeout$1 } from 'node:timers/promises';
 import { spawn, spawnSync } from 'node:child_process';
+import { setTimeout as setTimeout$1 } from 'node:timers/promises';
 import process$1 from 'node:process';
 import * as os from 'os';
 import os__default from 'os';
@@ -6520,6 +6520,103 @@ function preprocess(fn, schema) {
     });
 }
 
+// 出力の文に添える、次に呼ぶツールの案内。案内はツールの path と入力のデータで持ち、ツール名と入力の呼び方（`call x with a: "b"`）に描く。
+// ツールの形（入力名）は cli の registry.ts と、hint-catalog.ts と tool-hints/ のファイルが登録する。
+const catalog = new Map();
+function registerHintCommands(shapes) {
+    for (const shape of shapes)
+        catalog.set(shape.name, shape);
+}
+function commandHint(path, input = {}) {
+    return { kind: 'command', path, input };
+}
+function placeholder(name) {
+    return { placeholder: name };
+}
+/**
+案内の前置き。`call <ツール>`
+*/
+const RUN_COLON = 'call ';
+function isHint(value) {
+    return typeof value === 'object' && value !== null && 'kind' in value;
+}
+/**
+タグ付きテンプレートで HintedText を作る。`hinted\`call ${commandHint(['project', 'list'])}\``
+*/
+function hinted(strings, ...values) {
+    return strings.flatMap((text, index) => {
+        const value = values.at(index);
+        if (index >= values.length)
+            return [text];
+        if (isHintedText(value))
+            return [text, ...value];
+        return [text, isHint(value) ? value : String(value)];
+    });
+}
+function shapeOf(path) {
+    const shape = catalog.get(path.join('_'));
+    if (shape === undefined)
+        throw new TypeError(`案内のツール '${path.join('_')}' が定義に無い`);
+    return shape;
+}
+function assertInput(shape, name) {
+    if (!shape.inputs.includes(name))
+        throw new TypeError(`案内の入力 '${name}' が '${shape.name}' の定義に無い`);
+}
+function isList(value) {
+    return Array.isArray(value);
+}
+function isPlaceholder(value) {
+    return typeof value === 'object' && !isList(value);
+}
+function valueText(value) {
+    if (isPlaceholder(value))
+        return `<${value.placeholder}>`;
+    return typeof value === 'string' || isList(value) ? JSON.stringify(value) : String(value);
+}
+function formatCommand(hint) {
+    const shape = shapeOf(hint.path);
+    const entries = Object.entries(hint.input);
+    for (const [name] of entries)
+        assertInput(shape, name);
+    const tool = hint.path.join('_');
+    return entries.length === 0 ? tool : `${tool} with ${entries.map(([name, value]) => `${name}: ${valueText(value)}`).join(', ')}`;
+}
+/**
+案内 1 つをツールの呼び方にする。定義に無い path・入力名は TypeError
+*/
+function formatHint(hint) {
+    if (hint.kind === 'command')
+        return formatCommand(hint);
+    if (hint.kind === 'input')
+        assertInput(shapeOf(hint.path), hint.name);
+    const name = hint.kind === 'input' ? hint.name : 'repo';
+    return hint.value === undefined ? name : `${name}: ${valueText(hint.value)}`;
+}
+function formatHinted(text) {
+    return typeof text === 'string' ? text : text.map(part => typeof part === 'string' ? part : formatHint(part)).join('');
+}
+function isHintedText(value) {
+    return Array.isArray(value) && value.every((part) => typeof part === 'string' || isHint(part));
+}
+/**
+例外が持つ案内（hintedText）。無ければ undefined
+*/
+function hintedTextOf(error) {
+    if (typeof error !== 'object' || error === null || !('hintedText' in error))
+        return undefined;
+    const { hintedText } = error;
+    return isHintedText(hintedText) ? hintedText : undefined;
+}
+
+// lib と actions の処理が案内で名指しする project_activate の形。cli の registry.test.ts がツールの定義と比べる。
+const PROJECT_ACTIVATE_PATH = ['project', 'activate'];
+const PROJECT_ACTIVATE_HINT = {
+    name: 'project_activate',
+    inputs: ['project', 'owner', 'host', 'reads', 'repo', 'directory'],
+};
+registerHintCommands([PROJECT_ACTIVATE_HINT]);
+
 // CLI の例外の基底。
 //
 // 階層は 2 系統ある。どちらも BaseError を共通の基底にする。
@@ -6578,14 +6675,6 @@ universal newlines と同じ。`\r\n` と `\r` を `\n` に揃える（Python �
 */
 function normalizeNewlines(text) {
     return text.replaceAll(/\r\n?/gu, '\n');
-}
-/**
-sorted() の str の並べ方に使う比較。UTF-16 の単位順で比べる（BMP 内では Python のコードポイント順と同じ）
-*/
-function compareStrings(a, b) {
-    if (a === b)
-        return 0;
-    return a < b ? -1 : 1;
 }
 /**
 文字列をコードポイントに分ける。Python の len・スライスと同じ単位（UTF-16 の単位ではない）
@@ -6761,63 +6850,6 @@ function formatOsError(failure) {
     const destination = failure.dest === undefined ? '' : ` -> ${pythonStringRepr(failure.dest)}`;
     return `${head}: ${pythonStringRepr(failure.path)}${destination}`;
 }
-// 検証ライブラリの案内 URL に入る版。Python の CLI が使っていた版に合わせる
-const VALIDATION_DOCS_VERSION = '2.14';
-// 入力値の repr の省略。UTF-8 のバイト長が 50 を超えたら、前 25 バイト・後ろ 24 バイトまでを文字単位で残す。
-// 文字の途中でバイトが切れる位置では、入りきる文字だけを残す（どちらも内側へ寄せる）。
-const REPRESENTATION_LIMIT_BYTES = 50;
-const HEAD_BYTES = 25;
-const TAIL_BYTES = 24;
-function byteLength(text) {
-    return new TextEncoder().encode(text).length;
-}
-// 先頭から、バイト数の合計が limit に収まる文字までを取る
-function takeWithinBytes(characters, limit) {
-    const taken = [];
-    let total = 0;
-    for (const item of characters) {
-        if (total + item.bytes > limit)
-            break;
-        taken.push(item);
-        total += item.bytes;
-    }
-    return taken;
-}
-function truncatedRepresentation(value) {
-    const text = value === undefined ? 'None' : pythonRepr(value);
-    if (byteLength(text) <= REPRESENTATION_LIMIT_BYTES)
-        return text;
-    const characters = splitCodePoints(text).map(character => ({ character, bytes: byteLength(character) }));
-    const head = takeWithinBytes(characters, HEAD_BYTES);
-    const tail = takeWithinBytes(characters.slice(head.length).toReversed(), TAIL_BYTES).toReversed();
-    return `${head.map(item => item.character).join('')}...${tail.map(item => item.character).join('')}`;
-}
-/**
-ValidationError の文。表題（モデル名）の後に、エラーごとに 3 行（場所・本文・案内 URL）が続く。
-入力値の repr は、UTF-8 のバイト長が 50 を超えると省略する。
-前 25 バイトと後ろ 24 バイトに収まる文字だけを残し、間を `...` でつなぐ
-*/
-function formatValidationError(title, issues) {
-    const lines = [`${String(issues.length)} validation error${issues.length === 1 ? '' : 's'} for ${title}`];
-    for (const issue of issues) {
-        if (issue.location.length > 0)
-            lines.push(issue.location.map(String).join('.'));
-        lines.push(`  ${issue.message} [type=${issue.type}, input_value=${truncatedRepresentation(issue.input)}, input_type=${pythonTypeName(issue.input)}]`, `    For further information visit https://errors.pydantic.dev/${VALIDATION_DOCS_VERSION}/v/${issue.type}`);
-    }
-    return lines.join('\n');
-}
-/**
-ValidationError に当たる例外。メッセージは formatValidationError の文
-*/
-class ValidationFailure extends InvalidValueError {
-    title;
-    issues;
-    constructor(title, issues) {
-        super(formatValidationError(title, issues));
-        this.title = title;
-        this.issues = issues;
-    }
-}
 
 // JSON の値を読む補助。型の絞り込み、フィールドの読み取り、JSON 文字列の読み込みの置き場。
 // 同じ補助を各所に書かないよう、domain と infra はここから import する。
@@ -6864,340 +6896,8 @@ function parseJsonText(text) {
     }
 }
 
-// API エラーの message に、応答本文 JSON の message と errors[].message を添える。GitHub API の失敗の説明の、唯一の実装。
-function textOf(value) {
-    return typeof value === 'string' && pythonStrip(value) !== '' ? pythonStrip(value) : undefined;
-}
-function errorMessages(errors) {
-    if (!Array.isArray(errors))
-        return [];
-    const items = errors;
-    return items.map(item => textOf(jsonField(item, 'message')));
-}
-/**
-API の失敗の message に、応答本文の詳細を添える。GitHubAPIError と DependabotFailure をそのまま渡せる。
-本文が JSON でない（HTML 等）か、添える文が無いときは message のまま返す。
-422 では理由が errors[].message にだけ入ることがある
-*/
-function describeApiError(failure) {
-    const body = tryParseJsonText(failure.responseBody ?? '');
-    if (!isJsonObject(body))
-        return failure.message;
-    const details = [textOf(body['message']), ...errorMessages(body['errors'])].filter(detail => detail !== undefined);
-    return details.length === 0 ? failure.message : `${failure.message} ${details.join(' ')}`;
-}
-
-// Dependabot alert の状態判定。`release check` が使う。
-// 有効 / 無効・open 件数・最高 severity・一覧 URL をまとめて返す。取得は DependabotSource に任せる。
-/**
-alert の状態を判定できない。alerts が無効なのか権限不足なのかを区別できないときも含む
-*/
-class DependabotAlertError extends PecotError {
-}
-// severity の強さ順（大きいほど重い）。未知の値は順位 -1 として扱い、落とさない
-const SEVERITY_ORDER = new Map([['low', 0], ['medium', 1], ['high', 2], ['critical', 3]]);
-function severityRank(severity) {
-    return SEVERITY_ORDER.get(severity) ?? -1;
-}
-/**
-各 alert の security_vulnerability.severity の最大値。同順位は先に現れた値（Python の max と同じ）
-*/
-function maxSeverity(alerts) {
-    let best;
-    for (const alert of alerts) {
-        if (!isJsonObject(alert))
-            continue;
-        const vulnerability = alert['security_vulnerability'];
-        if (!isJsonObject(vulnerability))
-            continue;
-        const severity = vulnerability['severity'];
-        if (typeof severity === 'string' && (best === undefined || severityRank(severity) > severityRank(best)))
-            best = severity;
-    }
-    return best;
-}
-function stringOrUndefined(value) {
-    return typeof value === 'string' ? value : undefined;
-}
-function openAlertOf(alert) {
-    const number = jsonField(alert, 'number');
-    if (typeof number !== 'number' || !Number.isSafeInteger(number))
-        return undefined;
-    const dependency = jsonField(alert, 'dependency');
-    return {
-        number,
-        package: stringOrUndefined(jsonField(jsonField(dependency, 'package'), 'name')),
-        severity: stringOrUndefined(jsonField(jsonField(alert, 'security_vulnerability'), 'severity')),
-    };
-}
-/**
-成功以外の結果をエラーにする。ok のときは値を返す
-*/
-function unwrap$1(result, owner, repository) {
-    switch (result.kind) {
-        case 'ok': {
-            return result.value;
-        }
-        case 'network': {
-            throw new DependabotAlertError(`${owner}/${repository}: request failed: ${result.message}`);
-        }
-        case 'forbidden':
-        case 'rateLimited':
-        case 'failure': {
-            throw new DependabotAlertError(`${owner}/${repository}: ${describeApiError(result.failure)}`);
-        }
-    }
-}
-/**
-一覧が 403 のとき、vulnerability-alerts で「無効」かどうかを分類する。
-404 のみを無効とみなす。204 は有効なのに一覧が取れない状態で、エラーにする
-*/
-async function classifyForbidden(source, host, owner, repository) {
-    if (unwrap$1(await source.isAlertsEnabled(owner, repository), owner, repository)) {
-        throw new DependabotAlertError(`${owner}/${repository}: Dependabot alerts are enabled but the list cannot be fetched (permission may be missing)`);
-    }
-    return dependabotStatusOf(undefined, host, owner, repository);
-}
-/**
-読んだ open の alert から状態を作る。alerts が undefined なら無効
-*/
-function dependabotStatusOf(alerts, host, owner, repository) {
-    const alertsUrl = `https://${host}/${owner}/${repository}/security/dependabot`;
-    return alerts === undefined ? { enabled: false, openCount: 0, maxSeverity: undefined, alertsUrl, openAlerts: [] } : { enabled: true, openCount: alerts.length, maxSeverity: maxSeverity(alerts), alertsUrl, openAlerts: alerts.map(alert => openAlertOf(alert)).filter(alert => alert !== undefined) };
-}
-/**
-リポジトリの Dependabot alert の状態を取得する。
-一覧取得が成功なら有効確定で集計する。403（レート制限を除く）のときだけ有効 / 無効の判定で分類する（権限不足を「無効」と取り違えないため）。
-状態を判定できなければ DependabotAlertError
-*/
-async function fetchDependabotAlertStatus(source, host, owner, repository) {
-    const listed = await source.listOpenAlerts(owner, repository);
-    return listed.kind === 'forbidden' ? classifyForbidden(source, host, owner, repository) : dependabotStatusOf(unwrap$1(listed, owner, repository), host, owner, repository);
-}
-
-// security alert の種類と、種類ごとの open の alert の取得、code scanning・secret scanning の状態判定。`release check` と、tracker-sync の action の security が使う。
-// 取得は ScanAlertSource と DependabotSource に任せる。
-/**
-Tracker の見出しとエラー文に出す種類の表示名
-*/
-function kindLabel(kind) {
-    switch (kind) {
-        case 'dependabot': {
-            return 'Dependabot';
-        }
-        case 'code-scanning': {
-            return 'code scanning';
-        }
-        case 'secret-scanning': {
-            return 'secret scanning';
-        }
-    }
-}
-/**
-security alert の状態を判定できない
-*/
-class SecurityAlertError extends PecotError {
-}
-const UNCONFIRMED_MESSAGE = 'cannot fetch the secret scanning list (permission may be missing; it cannot be confirmed as disabled)';
-function unwrap(result, kind, owner, repository) {
-    switch (result.kind) {
-        case 'ok':
-        case 'disabled': {
-            return result;
-        }
-        case 'unconfirmed': {
-            throw new SecurityAlertError(`${owner}/${repository}: ${UNCONFIRMED_MESSAGE}`);
-        }
-        case 'failure': {
-            throw new SecurityAlertError(`${owner}/${repository}: ${kindLabel(kind)}: ${result.message}`);
-        }
-        case 'network': {
-            throw new SecurityAlertError(`${owner}/${repository}: request failed: ${result.message}`);
-        }
-    }
-}
-async function listScan(source, kind, owner, repository) {
-    const listed = unwrap(await source.listOpenAlerts(kind, owner, repository), kind, owner, repository);
-    return listed.kind === 'disabled' ? undefined : listed.alerts;
-}
-async function scanStatus(source, kind, host, owner, repository) {
-    return scanStatusOf(kind, await listScan(source, kind, owner, repository), host, owner, repository);
-}
-/**
-読んだ open の alert から状態を作る。alerts が undefined なら無効
-*/
-function scanStatusOf(kind, alerts, host, owner, repository) {
-    const alertsUrl = `https://${host}/${owner}/${repository}/security/${kind}`;
-    if (alerts === undefined)
-        return { enabled: false, openCount: 0, alertsUrl, openNumbers: [] };
-    const numbers = alerts.map(alert => jsonField(alert, 'number')).filter((number) => Number.isSafeInteger(number));
-    return { enabled: true, openCount: alerts.length, alertsUrl, openNumbers: numbers.toSorted((a, b) => a - b) };
-}
-/**
-code scanning の open の alert 数を取る（既定ブランチが対象）。状態を判定できなければ SecurityAlertError
-*/
-async function fetchCodeScanningStatus(source, host, owner, repository) {
-    return scanStatus(source, 'code-scanning', host, owner, repository);
-}
-/**
-secret scanning の open の alert 数を取る（値は取得しない）。
-権限不足などで無効と確かめられないときも SecurityAlertError
-*/
-async function fetchSecretScanningStatus(source, host, owner, repository) {
-    return scanStatus(source, 'secret-scanning', host, owner, repository);
-}
-
-// 出力の文に添える、次に呼ぶツールの案内。案内はツールの path と入力のデータで持ち、ツール名と入力の呼び方（`call x with a: "b"`）に描く。
-// ツールの形（入力名）は cli の registry.ts と、hint-catalog.ts と tool-hints/ のファイルが登録する。
-const catalog = new Map();
-function registerHintCommands(shapes) {
-    for (const shape of shapes)
-        catalog.set(shape.name, shape);
-}
-function commandHint(path, input = {}) {
-    return { kind: 'command', path, input };
-}
-function inputHint(path, name, value = true) {
-    return { kind: 'input', path, name, value };
-}
-/**
-入力 repo の案内。value が無ければ名前だけ
-*/
-function globalRepositoryHint(value) {
-    return { kind: 'global-repo', value };
-}
-function placeholder(name) {
-    return { placeholder: name };
-}
-/**
-案内の前置き。`call <ツール>`
-*/
-const RUN_COLON = 'call ';
-function isHint(value) {
-    return typeof value === 'object' && value !== null && 'kind' in value;
-}
-/**
-タグ付きテンプレートで HintedText を作る。`hinted\`call ${commandHint(['project', 'list'])}\``
-*/
-function hinted(strings, ...values) {
-    return strings.flatMap((text, index) => {
-        const value = values.at(index);
-        if (index >= values.length)
-            return [text];
-        if (isHintedText(value))
-            return [text, ...value];
-        return [text, isHint(value) ? value : String(value)];
-    });
-}
-function shapeOf(path) {
-    const shape = catalog.get(path.join('_'));
-    if (shape === undefined)
-        throw new TypeError(`案内のツール '${path.join('_')}' が定義に無い`);
-    return shape;
-}
-function assertInput(shape, name) {
-    if (!shape.inputs.includes(name))
-        throw new TypeError(`案内の入力 '${name}' が '${shape.name}' の定義に無い`);
-}
-function isList(value) {
-    return Array.isArray(value);
-}
-function isPlaceholder(value) {
-    return typeof value === 'object' && !isList(value);
-}
-function valueText(value) {
-    if (isPlaceholder(value))
-        return `<${value.placeholder}>`;
-    return typeof value === 'string' || isList(value) ? JSON.stringify(value) : String(value);
-}
-function formatCommand(hint) {
-    const shape = shapeOf(hint.path);
-    const entries = Object.entries(hint.input);
-    for (const [name] of entries)
-        assertInput(shape, name);
-    const tool = hint.path.join('_');
-    return entries.length === 0 ? tool : `${tool} with ${entries.map(([name, value]) => `${name}: ${valueText(value)}`).join(', ')}`;
-}
-/**
-案内 1 つをツールの呼び方にする。定義に無い path・入力名は TypeError
-*/
-function formatHint(hint) {
-    if (hint.kind === 'command')
-        return formatCommand(hint);
-    if (hint.kind === 'input')
-        assertInput(shapeOf(hint.path), hint.name);
-    const name = hint.kind === 'input' ? hint.name : 'repo';
-    return hint.value === undefined ? name : `${name}: ${valueText(hint.value)}`;
-}
-function formatHinted(text) {
-    return typeof text === 'string' ? text : text.map(part => typeof part === 'string' ? part : formatHint(part)).join('');
-}
-function isHintedText(value) {
-    return Array.isArray(value) && value.every((part) => typeof part === 'string' || isHint(part));
-}
-/**
-例外が持つ案内（hintedText）。無ければ undefined
-*/
-function hintedTextOf(error) {
-    if (typeof error !== 'object' || error === null || !('hintedText' in error))
-        return undefined;
-    const { hintedText } = error;
-    return isHintedText(hintedText) ? hintedText : undefined;
-}
-
-// Git リモート URL の解析。git-clone の GIT URLS（スキーム付きと scp 風）から (host, owner, repository) を取り出す。
-class RemoteUrlFormatError extends InvalidValueError {
-}
-// eslint-disable-next-line security/detect-unsafe-regex -- 入力はリモート URL 1 本で、バックトラックの幅は URL の長さに収まる
-const SCHEME_URL_PATTERN = /^(?:https?|ssh|git|ftps?):\/\/(?:[^/@]+@)?([^/:@]+)(?::\d+)?\/([^/~][^/]*)\/([^/]+?)(?:\.git)?\/?$/u;
-// 先頭が `C:` のようなドライブ文字なら、git（Windows）と同じくローカルのパスとみなす。
-// eslint-disable-next-line security/detect-unsafe-regex -- 入力はリモート URL 1 本で、バックトラックの幅は URL の長さに収まる
-const SCP_LIKE_URL_PATTERN = /^(?![A-Za-z]:)(?:[^@/:]+@)?([^/:@]+):\/?([^/~][^/]*)\/([^/]+?)(?:\.git)?\/?$/u;
-const USERINFO_PATTERN = /^([a-z][a-z0-9+.-]*:\/\/)[^/]*@/iu;
-/**
-リモート URL を分ける。前後の空白は除く。
-対応する形式は次の 2 つ。
-- スキーム付き: `(http|https|ssh|git|ftp|ftps)://[userinfo@]host[:port]/owner/repo[.git][/]`。
-- scp 風: `[user@]host:[/]owner/repo[.git][/]`。
-*/
-function parseRemoteUrl(url) {
-    const trimmed = pythonStrip(url);
-    for (const pattern of [SCHEME_URL_PATTERN, SCP_LIKE_URL_PATTERN]) {
-        const [, host, owner, repository] = pattern.exec(trimmed) ?? [];
-        if (host !== undefined && owner !== undefined && repository !== undefined) {
-            return { host, owner, repository };
-        }
-    }
-    // エラー文に認証情報（userinfo）を出さない
-    throw new RemoteUrlFormatError(`unexpected remote URL format: ${trimmed.replace(USERINFO_PATTERN, '$1')}`);
-}
-
 // リポジトリ解決: --repo、無ければ git の origin（無ければ先頭の remote）、どちらも無ければ AmbiguousRepositoryError。
 // 検証エラーの文は Python の CLI の書式（表題は RepoRef・ResolvedRepo）に揃える。
-const SEGMENT_PATTERN = /^[\w.-]+$/u;
-// `.` と `..` は、REST の URL に文字列で連結すると別のパスを指すので拒否する（Python は通していた）
-function segmentIssue(field, value) {
-    if (value !== '.' && value !== '..' && SEGMENT_PATTERN.test(value))
-        return [];
-    return [{
-            type: 'value_error',
-            location: [field],
-            message: `Value error, invalid owner/repo segment: ${pythonStringRepr(value)} (allowed: [A-Za-z0-9_.-]+)`,
-            input: value,
-        }];
-}
-/**
-owner と repository の各セグメントを検証して作る。両方が不正なら 2 件を 1 つの例外にまとめる
-*/
-function createRepositoryReference(owner, repository) {
-    const issues = [...segmentIssue('owner', owner), ...segmentIssue('repo', repository)];
-    if (issues.length > 0)
-        throw new ValidationFailure('RepoRef', issues);
-    return Object.freeze({ owner, repository });
-}
-function repositoryFullName(reference) {
-    return `${reference.owner}/${reference.repository}`;
-}
 /**
 `/` で分けてちょうど 2 つなら owner と repository を返し、違えば undefined。
 中身は検証しない（`a/` や `/b` も通る）。検証は parseOwnerRepository の側
@@ -7205,82 +6905,6 @@ function repositoryFullName(reference) {
 function splitOwnerRepository(raw) {
     const [owner, repository, ...rest] = raw.split('/');
     return owner === undefined || repository === undefined || rest.length > 0 ? undefined : { owner, repository };
-}
-/**
-`owner/repo` 形式の文字列を分ける。形式が違えば InvalidValueError
-*/
-function parseOwnerRepository(raw) {
-    const parts = splitOwnerRepository(raw);
-    if (parts === undefined) {
-        throw new InvalidValueError(`invalid owner/repo form: ${pythonStringRepr(raw)} (expected: 'owner/repo')`);
-    }
-    return createRepositoryReference(parts.owner, parts.repository);
-}
-/**
-source と remoteName の整合を検証して作る
-*/
-function createResolvedRepository(resolved) {
-    const input = {
-        repo: { owner: resolved.repository.owner, repo: resolved.repository.repository },
-        source: resolved.source,
-        remote_name: resolved.remoteName ?? 'None',
-    };
-    if (resolved.source === 'current-git' && (resolved.remoteName === undefined || resolved.remoteName === '')) {
-        throw new ValidationFailure('ResolvedRepo', [{ type: 'value_error', location: [], message: 'Value error, remote_name is required when source=CURRENT_GIT', input }]);
-    }
-    if (resolved.source === 'explicit' && resolved.remoteName !== undefined) {
-        throw new ValidationFailure('ResolvedRepo', [{ type: 'value_error', location: [], message: 'Value error, remote_name must be None when source=EXPLICIT', input }]);
-    }
-    return Object.freeze({ ...resolved });
-}
-/**
-remote 名の一覧から主の remote を選ぶ（origin、無ければ最初）。一覧が空なら undefined
-*/
-function pickPrimaryRemote(remotes) {
-    return remotes.includes('origin') ? 'origin' : remotes[0];
-}
-// 主の remote の名前と URL。git の外・remote 無し・URL を取れないときは undefined
-function readPrimaryRemoteUrl(git) {
-    const inside = git(['rev-parse', '--is-inside-work-tree']);
-    if (inside.exitCode !== 0 || inside.stdout.trim() !== 'true')
-        return undefined;
-    const remotesResult = git(['remote']);
-    if (remotesResult.exitCode !== 0)
-        return undefined;
-    const remotes = remotesResult.stdout.split('\n').map(line => line.trim()).filter(line => line !== '');
-    const remoteName = pickPrimaryRemote(remotes);
-    if (remoteName === undefined)
-        return undefined;
-    const url = git(['remote', 'get-url', remoteName]);
-    return url.exitCode === 0 ? { remoteName, url: url.stdout.trim() } : undefined;
-}
-/**
-remote の URL から owner/repo を読めない理由の文
-*/
-function unreadableRemoteReason(remote) {
-    return `could not read the repository from the URL of the Git remote ${remote.remoteName}`;
-}
-/**
-git の remote を読む。git の外・remote 無しは undefined、URL から `owner/repo` を読めなければ UnreadableRemote
-*/
-function readCurrentGitRemote(git) {
-    const primary = readPrimaryRemoteUrl(git);
-    if (primary === undefined)
-        return undefined;
-    let location;
-    try {
-        location = parseRemoteUrl(primary.url);
-    }
-    catch (error) {
-        if (error instanceof RemoteUrlFormatError)
-            return { source: 'unreadable-remote', remoteName: primary.remoteName };
-        throw error;
-    }
-    return createResolvedRepository({
-        repository: createRepositoryReference(location.owner, location.repository),
-        source: 'current-git',
-        remoteName: primary.remoteName,
-    });
 }
 
 // プロジェクト設定（.pecot/config/projects/*.json）のモデルと判定。ファイルの読み書きは infra/config-store.ts が行う。
@@ -7336,7 +6960,7 @@ const RepositorySchema = model('Repository', {
     develop_branch: optionalString,
     release_branch: optionalString,
 }).readonly();
-const ProjectConfigSchema = model('ProjectConfig', {
+model('ProjectConfig', {
     host: string(),
     owner: string(),
     project: ProjectSchema,
@@ -7351,65 +6975,6 @@ const ProjectConfigSchema = model('ProjectConfig', {
         }
     }).nullish().transform(value => value ?? undefined),
 }).readonly();
-class ConfigError extends PecotError {
-}
-// 検証エラーの変換
-function valueAt(root, location) {
-    let current = root;
-    for (const key of location) {
-        if (isJsonArray(current))
-            current = current[Number(key)];
-        else if (isJsonObject(current))
-            current = jsonField(current, String(key));
-        else
-            return undefined;
-    }
-    return current;
-}
-function integerIssue(input) {
-    if (typeof input === 'string')
-        return { type: 'int_parsing', message: 'Input should be a valid integer, unable to parse string as an integer' };
-    if (typeof input !== 'number')
-        return { type: 'int_type', message: 'Input should be a valid integer' };
-    if (!Number.isFinite(input))
-        return { type: 'finite_number', message: 'Input should be a finite number' };
-    return { type: 'int_from_float', message: 'Input should be a valid integer, got a number with a fractional part' };
-}
-function invalidTypeIssue(expected, modelName, location, input) {
-    if (input === undefined)
-        return { type: 'missing', location, message: 'Field required', input: undefined };
-    if (expected === 'string')
-        return { type: 'string_type', location, message: 'Input should be a valid string', input };
-    if (expected === 'int' || expected === 'number')
-        return { ...integerIssue(input), location, input };
-    if (expected === 'array')
-        return { type: 'list_type', location, message: 'Input should be a valid list', input };
-    if (expected === 'record')
-        return { type: 'dict_type', location, message: 'Input should be a valid dictionary', input };
-    return { type: 'model_type', location, message: `Input should be a valid dictionary or instance of ${modelName}`, input };
-}
-function toValidationIssue(issue, root) {
-    const location = issue.path.map(key => typeof key === 'symbol' ? String(key) : key);
-    const input = valueAt(root, location);
-    if (issue.code === 'invalid_type') {
-        // 値が無いときの input は、その項目を持つはずの親（Python の入力辞書）
-        const base = invalidTypeIssue(issue.expected, issue.message, location, input);
-        return base.type === 'missing' ? { ...base, input: valueAt(root, location.slice(0, -1)) } : base;
-    }
-    return { type: 'value_error', location, message: issue.message, input };
-}
-/**
-JSON の値からプロジェクト設定を作る。形が不正なら ValidationFailure（表題は ProjectConfig）
-*/
-function parseProjectConfig(data) {
-    const result = ProjectConfigSchema.safeParse(data);
-    if (!result.success)
-        throw new ValidationFailure('ProjectConfig', result.error.issues.map(issue => toValidationIssue(issue, data)));
-    return result.data;
-}
-function findRepository(config, owner, name) {
-    return config.repositories.find(repository => repository.owner === owner && repository.name === name);
-}
 
 // OS のエラー（Python の OSError に当たる）。文言は Python の `[Errno 2] No such file or directory: 'x'` に揃える。
 class OsError extends BaseError {
@@ -7656,12 +7221,6 @@ function runGit(arguments_, options = {}) {
     return gitResult;
 }
 /**
-cwd を束ねた GitRunner。domain の関数に渡す。非 0 終了は例外にせず結果で返す
-*/
-function gitRunnerFor(cwd, options = {}) {
-    return arguments_ => runGit(arguments_, { cwd, stripGitEnvironment: options.stripGitEnvironment });
-}
-/**
 標準出力を削らずに返す。非 0 終了・git が無いときは undefined
 */
 function gitStdout(arguments_, options = {}) {
@@ -7684,54 +7243,6 @@ git リポジトリ（ワークツリー）のルート。git の外・git が�
 function gitToplevel(options = {}) {
     return runForValue(['rev-parse', '--show-toplevel'], options);
 }
-/**
-remote の URL。remote が無い・git の外なら undefined
-*/
-function gitRemoteUrl(cwd, remote = 'origin') {
-    return runForValue(['remote', 'get-url', remote], { cwd });
-}
-/**
-remote 名の一覧。git の外・git が無いときは undefined
-*/
-function listRemotes(cwd) {
-    const output = runForValue(['remote'], { cwd });
-    return output === undefined ? undefined : output.split('\n').map(line => pythonStrip(line)).filter(line => line !== '');
-}
-/**
-優先順の remote 候補。origin があれば origin だけ、無ければ一覧の順にすべて
-*/
-function preferredRemotes(remotes) {
-    return remotes.includes('origin') ? ['origin'] : remotes;
-}
-/**
-主の remote 名。origin、無ければ最初の remote。remote が無い・git の外なら undefined
-*/
-function primaryRemoteName(cwd) {
-    return preferredRemotes(listRemotes(cwd) ?? [])[0];
-}
-/**
-主の remote の URL から host・owner・repository を返す。remote 不在・git の外・URL 形式の不一致は undefined
-*/
-function primaryRemoteRepository(cwd) {
-    const name = primaryRemoteName(cwd);
-    return name === undefined ? undefined : remoteRepository(cwd, name);
-}
-/**
-指定した remote の URL から host・owner・repository を返す。remote 不在・git の外・URL 形式の不一致は undefined
-*/
-function remoteRepository(cwd, remote) {
-    const url = gitRemoteUrl(cwd, remote);
-    if (url === undefined)
-        return undefined;
-    try {
-        return parseRemoteUrl(url);
-    }
-    catch (error) {
-        if (error instanceof InvalidValueError)
-            return undefined;
-        throw error;
-    }
-}
 
 /* eslint-disable security/detect-non-literal-fs-filename -- パスは呼び出し側が決める。ここは解決だけ */
 // pecot リポジトリ基準のパス解決。`.pecot/` 配下のパス定義の唯一の置き場。
@@ -7746,21 +7257,6 @@ const CONFIG_DIR = `${PECOT_DIR}/config`;
 function normalizePath(text) {
     const segments = text.split('/').filter(segment => segment !== '' && segment !== '.');
     return `${text.startsWith('/') ? '/' : ''}${segments.join('/')}` || '.';
-}
-/**
-シンボリックリンクを解決した絶対パス。存在しない部分は、存在する最も深い親を解決して字句どおりにつなぐ（Python の Path.resolve()）
-*/
-function resolveRealPath(target) {
-    const absolute = path.resolve(target);
-    try {
-        return realpathSync(absolute);
-    }
-    catch (error) {
-        const parent = path.dirname(absolute);
-        if (parent !== absolute && isFileNotFound(error))
-            return path.join(resolveRealPath(parent), path.basename(absolute));
-        throw error;
-    }
 }
 function currentDirectory(options) {
     try {
@@ -7830,152 +7326,381 @@ function readTextFile(file) {
 function configDirectory() {
     return path.join(projectRoot(), CONFIG_DIR);
 }
-/**
-プロジェクト設定ディレクトリ（`.pecot/config/projects`）
-*/
-function projectsDirectory() {
-    return path.join(configDirectory(), 'projects');
-}
-// 設定の値から、読んだファイルの実パスを引く。書き込みの失敗の案内（project activate <名前>）に使う
-const SOURCE_PATHS = new WeakMap();
-/**
-loadConfig で読んだ設定のファイルの実パス。ファイルから読んでいない設定は undefined
-*/
-function configSourcePath(config) {
-    return SOURCE_PATHS.get(config);
-}
-/**
-JSON ファイルから設定を読む。無ければ ConfigError、JSON の構文や形が不正なら `invalid config file: {パス}: {詳細}` の ConfigError。
-詳細は、形の不正なら `場所: 本文` を `; ` でつないだもの（Python と同じ）、構文の不正なら JSON パーサーの文（Python の JSONDecodeError の文とは違う）
-*/
-function loadConfig(file) {
-    if (!existsSync(file))
-        throw new ConfigError(`config file not found: ${file}`);
+
+// directory の入力の共有スキーマ。typer の exists=True・file_okay=False・dir_okay=True・resolve_path=True と同じ検証。
+const DIRECTORY_DESCRIPTION = 'Target Git repository (absolute or relative path)';
+function statOf(resolved) {
     try {
-        const config = parseProjectConfig(parseJsonText(readTextFile(file)));
-        SOURCE_PATHS.set(config, resolveRealPath(file));
-        return config;
+        // eslint-disable-next-line security/detect-non-literal-fs-filename -- 利用者が渡した directory の値
+        return statSync(resolved);
     }
-    catch (error) {
-        if (error instanceof ValidationFailure) {
-            const detail = error.issues.map(issue => `${issue.location.map(String).join('.')}: ${issue.message}`).join('; ');
-            throw new ConfigError(`invalid config file: ${file}: ${detail}`, { cause: error });
-        }
-        if (error instanceof InvalidValueError)
-            throw new ConfigError(`invalid config file: ${file}: ${error.message}`, { cause: error });
-        throw error;
+    catch {
+        return undefined;
     }
 }
-function activeConfigPathIn(directory) {
-    const activeFile = path.join(directory, '.active');
-    if (!existsSync(activeFile))
-        return undefined;
-    const raw = pythonStrip(readTextFile(activeFile));
-    if (raw === '')
-        return undefined;
-    const configPath = resolveRealPath(path.resolve(path.dirname(activeFile), raw));
-    return existsSync(configPath) ? configPath : undefined;
-}
-/**
-projects/ にある設定の名前（拡張子 .json を除く。名前順）。ディレクトリが無ければ空
-*/
-function listProjectConfigNames() {
-    return configNamesIn(projectsDirectory());
-}
-function configNamesIn(directory) {
+function isReadable(resolved) {
     try {
-        return readdirSync(directory).filter(name => name.endsWith('.json')).map(name => name.slice(0, -'.json'.length)).toSorted(compareStrings);
+        accessSync(resolved, constants$5.R_OK);
+        return true;
     }
-    catch (error) {
-        if (isFileNotFound(error))
-            return [];
-        throw error;
+    catch {
+        return false;
     }
 }
-function configNameIn(directory, configPath) {
-    return path.dirname(configPath) === resolveRealPath(directory) ? path.basename(configPath, '.json') : configPath;
-}
-function foundAt(directory, file) {
-    const config = loadConfig(file);
-    const realPath = configSourcePath(config) ?? resolveRealPath(file);
-    return { name: configNameIn(directory, realPath), path: realPath, config };
-}
-function namedConfigIn(directory, name) {
-    // 一覧は projects/ の *.json の名前なので、一致すれば ../ などの外のパスにならない
-    const bare = name.endsWith('.json') ? name.slice(0, -'.json'.length) : name;
-    return configNamesIn(directory).includes(bare) ? foundAt(directory, path.join(directory, `${bare}.json`)) : undefined;
-}
-/**
-設定が対象のリポを含むか。repositories にあるか、aggregation_repo と一致すれば含む（aggregation_repo は repositories に無くてよい）
-*/
-function hasRepository(config, target) {
-    return findRepository(config, target.owner, target.repository) !== undefined || config.aggregation_repo === `${target.owner}/${target.repository}`;
-}
-function configsForRepositoryIn(directory, target) {
-    const all = configNamesIn(directory).map(name => foundAt(directory, path.join(directory, `${name}.json`)));
-    const active = activeConfigPathIn(directory);
-    if (active !== undefined && all.every(found => found.path !== active))
-        all.push(foundAt(directory, active));
-    return all.filter(found => hasRepository(found.config, target));
-}
-/**
-対象のリポから設定を決める。project を渡せばその名前の設定、無ければ対象のリポを含む設定。
-候補が 2 つ以上なら、.active の指す設定が候補にあればそれを使う
-*/
-function findConfigFor(target, project) {
-    return configLookupIn(projectsDirectory(), target, project);
-}
-function configLookupIn(directory, target, project) {
-    if (project !== undefined) {
-        const named = namedConfigIn(directory, project);
-        if (named === undefined)
-            return { kind: 'unknown-project', project };
-        return hasRepository(named.config, target) ? { kind: 'found', found: named } : { kind: 'not-in-project', found: named };
+function resolvedOf(value) {
+    try {
+        // eslint-disable-next-line security/detect-non-literal-fs-filename -- 利用者が渡した directory の値
+        return realpathSync(value);
     }
-    const candidates = configsForRepositoryIn(directory, target);
-    const [only] = candidates;
-    if (only === undefined)
-        return { kind: 'none' };
-    if (candidates.length === 1)
-        return { kind: 'found', found: only };
-    const active = activeConfigPathIn(directory);
-    const chosen = candidates.find(found => found.path === active);
-    return chosen === undefined ? { kind: 'ambiguous', candidates } : { kind: 'found', found: chosen };
-}
-function availableLine(names) {
-    return `available: ${names.length === 0 ? '(none)' : names.join(', ')}`;
-}
-/**
-findConfigFor が設定を選べなかったときの文と失敗の名前。commandPath は `project` の入力の案内に使う
-*/
-function configLookupFailure(lookup, target, commandPath) {
-    const repository = `${target.owner}/${target.repository}`;
-    switch (lookup.kind) {
-        case 'none': {
-            return { message: `${repository} is not in any project config\n${availableLine(listProjectConfigNames())}`, kind: 'repo-not-in-project' };
-        }
-        case 'ambiguous': {
-            return { message: ambiguousMessage(`${repository} is in ${String(lookup.candidates.length)} project configs`, lookup.candidates.map(found => found.name), commandPath), kind: 'no-active-project' };
-        }
-        case 'unknown-project': {
-            return { message: unknownProjectMessage(lookup.project), kind: 'project-not-found' };
-        }
-        case 'not-in-project': {
-            return { message: `${repository} is not in project config ${lookup.found.name}`, kind: 'repo-not-in-project' };
-        }
+    catch {
+        return value;
     }
 }
 /**
-設定が 2 つ以上あって選べないときの文。`project` の入力の案内と候補の名前を添える
+在るディレクトリの実体の絶対パスを返す。誤りの文は typer 0.28（click.Path）と同じで、値は直す前の入力を repr で出す
 */
-function ambiguousMessage(headline, names, commandPath) {
-    return hinted `${headline}\nchoose one with ${inputHint(commandPath, 'project', placeholder('NAME'))}\n${availableLine(names)}`;
+const directorySchema = string().transform((value, context) => {
+    const resolved = resolvedOf(value);
+    const stats = statOf(resolved);
+    const where = pythonStringRepr(value);
+    if (stats === undefined)
+        context.addIssue(`Directory ${where} does not exist.`);
+    else if (stats.isFile())
+        context.addIssue(`Directory ${where} is a file.`);
+    else if (!isReadable(resolved))
+        context.addIssue(`Directory ${where} is not readable.`);
+    return resolved;
+}).describe(DIRECTORY_DESCRIPTION);
+
+// MCP のツールの定義の型と defineTool()。ツールのファイルが import する。
+// registry.ts が TOOLS を持つために各ツールのファイルを import するので、循環を避けて定義をここに分ける。ツールの入力に repo と directory を合成する。
+/**
+ツールの途中で、決めた終了コードで止めるための例外。defineTool が包む run の 1 か所で捕まえて、戻り値の終了コードにする。
+`error:` の行は出さない（出す行は投げる前に書く）ので、PecotError・InvalidValueError・OsError・UsageError は継がない
+*/
+class CommandExit extends BaseError {
+    exitCode;
+    kind;
+    constructor(exitCode, kind) {
+        super(`exit ${String(exitCode)}`);
+        this.exitCode = exitCode;
+        this.kind = kind;
+    }
 }
 /**
-`project` の名前の設定が無いときの文
+全ツールの入力に足す repo と directory。自分の入力として持つツールには、その項目を足さない
 */
-function unknownProjectMessage(project) {
-    return `project config not found: ${project}\n${availableLine(listProjectConfigNames())}`;
+const GLOBAL_SHAPE = {
+    repo: string().optional().describe('Target repository, given explicitly as \'owner/repo\''),
+    directory: directorySchema.optional().describe('Target Git repository (absolute or relative path). Pass the path of its clone when the session directory is not in the target repository'),
+};
+object(GLOBAL_SHAPE);
+
+// コマンドが error の行を出して止める処理と、対象のリポから設定を選ぶ処理。全コマンドが共有する。
+/**
+アクティブなプロジェクトが無いときの案内
+*/
+hinted `no active project\n${RUN_COLON}${commandHint(PROJECT_ACTIVATE_PATH, { project: placeholder('PROJECT') })}`;
+/**
+error の行を出して、原因の名前と指定の終了コード（既定は 1）で止める
+*/
+function stopWith(out, message, kind, code = 1) {
+    out.error(message);
+    throw new CommandExit(code, kind);
+}
+/**
+対象のリポから設定を選ぶ `project` の入力。board sync の `project` と同じ名前の読み方
+*/
+string().optional().describe('Name of the project config under .pecot/config/projects (without .json). Without it, the config that includes the target repository; when several do, the active one among them');
+
+// ツールの出力の行をそろえる共通の関数。
+//
+// 行の形は specs/021-cli-output-functions/contracts/output-lines.md が決める。
+// コマンドは操作（動詞と対象）を 1 つ作り、実行の前に planned を、実行の後に done を呼ぶ。
+// 期待の行は tests/output/cases.json に置き、Python の側と同じ値を共有する。
+/**
+操作の動詞。自由な文字列を受け取らない
+*/
+_enum(['create', 'update', 'delete', 'add', 'remove', 'close', 'reopen', 'merge', 'move', 'rename', 'set', 'skip', 'unchanged']);
+/**
+動詞の過去分詞。done の前置きになる
+*/
+function pastOf(verb) {
+    switch (verb) {
+        case 'create': {
+            return 'created';
+        }
+        case 'update': {
+            return 'updated';
+        }
+        case 'delete': {
+            return 'deleted';
+        }
+        case 'add': {
+            return 'added';
+        }
+        case 'remove': {
+            return 'removed';
+        }
+        case 'close': {
+            return 'closed';
+        }
+        case 'reopen': {
+            return 'reopened';
+        }
+        case 'merge': {
+            return 'merged';
+        }
+        case 'move': {
+            return 'moved';
+        }
+        case 'rename': {
+            return 'renamed';
+        }
+        case 'set': {
+            return 'set';
+        }
+        case 'skip': {
+            return 'skipped';
+        }
+        case 'unchanged': {
+            return 'unchanged';
+        }
+    }
+}
+/**
+warning の行の前置き。MCP の側はこれで stderr から warning の文を拾う
+*/
+const WARNING_PREFIX = 'warning: ';
+const ERROR_PREFIX = 'error: ';
+/**
+末尾の改行を取り除き、2 行目以降の先頭に空白 2 つを付け、末尾に改行を 1 つ付ける
+*/
+function formatMessage(prefix, message) {
+    const lines = message.replace(/\n+$/, '').split('\n');
+    return `${prefix}${lines.join('\n  ')}\n`;
+}
+function render(message) {
+    return formatHinted(message);
+}
+function createOutput(isDryRun, io) {
+    const writeResult = (line, aside) => {
+        io.stderr(`${line}\n`);
+        if (aside !== true)
+            io.resultLine?.(line);
+    };
+    return {
+        planned: ({ verb, target, aside }) => {
+            return;
+        },
+        done: ({ verb, target, aside }) => {
+            writeResult(`${pastOf(verb)}: ${target}`, aside);
+        },
+        warning: (message) => {
+            const text = render(message);
+            io.stderr(formatMessage(WARNING_PREFIX, text));
+            io.warning?.(formatMessage('', text).trimEnd());
+        },
+        error: (message) => {
+            const text = render(message);
+            io.stderr(formatMessage(ERROR_PREFIX, text));
+            io.error?.(formatMessage('', text).trimEnd());
+        },
+        detail: (message) => {
+            const text = formatMessage('', render(message)).trimEnd();
+            if (text !== '')
+                io.error?.(text);
+        },
+        log: (text) => {
+            if (text.trim() !== '')
+                io.log?.(text);
+        },
+        count: (label, value) => {
+            io.stderr(`count: ${label}: ${value === undefined ? 'unknown' : String(value)}\n`);
+        },
+        data: (text) => {
+            io.stdout(text.endsWith('\n') ? text : `${text}\n`);
+        },
+        result(fields) {
+            io.data?.(fields);
+        },
+        signal: io.signal,
+    };
+}
+
+// API エラーの message に、応答本文 JSON の message と errors[].message を添える。GitHub API の失敗の説明の、唯一の実装。
+function textOf(value) {
+    return typeof value === 'string' && pythonStrip(value) !== '' ? pythonStrip(value) : undefined;
+}
+function errorMessages(errors) {
+    if (!Array.isArray(errors))
+        return [];
+    const items = errors;
+    return items.map(item => textOf(jsonField(item, 'message')));
+}
+/**
+API の失敗の message に、応答本文の詳細を添える。GitHubAPIError と DependabotFailure をそのまま渡せる。
+本文が JSON でない（HTML 等）か、添える文が無いときは message のまま返す。
+422 では理由が errors[].message にだけ入ることがある
+*/
+function describeApiError(failure) {
+    const body = tryParseJsonText(failure.responseBody ?? '');
+    if (!isJsonObject(body))
+        return failure.message;
+    const details = [textOf(body['message']), ...errorMessages(body['errors'])].filter(detail => detail !== undefined);
+    return details.length === 0 ? failure.message : `${failure.message} ${details.join(' ')}`;
+}
+
+// Dependabot alert の状態判定。`release check` が使う。
+// 有効 / 無効・open 件数・最高 severity・一覧 URL をまとめて返す。取得は DependabotSource に任せる。
+/**
+alert の状態を判定できない。alerts が無効なのか権限不足なのかを区別できないときも含む
+*/
+class DependabotAlertError extends PecotError {
+}
+// severity の強さ順（大きいほど重い）。未知の値は順位 -1 として扱い、落とさない
+const SEVERITY_ORDER = new Map([['low', 0], ['medium', 1], ['high', 2], ['critical', 3]]);
+function severityRank(severity) {
+    return SEVERITY_ORDER.get(severity) ?? -1;
+}
+/**
+各 alert の security_vulnerability.severity の最大値。同順位は先に現れた値（Python の max と同じ）
+*/
+function maxSeverity(alerts) {
+    let best;
+    for (const alert of alerts) {
+        if (!isJsonObject(alert))
+            continue;
+        const vulnerability = alert['security_vulnerability'];
+        if (!isJsonObject(vulnerability))
+            continue;
+        const severity = vulnerability['severity'];
+        if (typeof severity === 'string' && (best === undefined || severityRank(severity) > severityRank(best)))
+            best = severity;
+    }
+    return best;
+}
+function stringOrUndefined(value) {
+    return typeof value === 'string' ? value : undefined;
+}
+function openAlertOf(alert) {
+    const number = jsonField(alert, 'number');
+    if (typeof number !== 'number' || !Number.isSafeInteger(number))
+        return undefined;
+    const dependency = jsonField(alert, 'dependency');
+    return {
+        number,
+        package: stringOrUndefined(jsonField(jsonField(dependency, 'package'), 'name')),
+        severity: stringOrUndefined(jsonField(jsonField(alert, 'security_vulnerability'), 'severity')),
+    };
+}
+/**
+成功以外の結果をエラーにする。ok のときは値を返す
+*/
+function unwrap$1(result, owner, repository) {
+    switch (result.kind) {
+        case 'ok': {
+            return result.value;
+        }
+        case 'network': {
+            throw new DependabotAlertError(`${owner}/${repository}: request failed: ${result.message}`);
+        }
+        case 'forbidden':
+        case 'rateLimited':
+        case 'failure': {
+            throw new DependabotAlertError(`${owner}/${repository}: ${describeApiError(result.failure)}`);
+        }
+    }
+}
+/**
+一覧が 403 のとき、vulnerability-alerts で「無効」かどうかを分類する。
+404 のみを無効とみなす。204 は有効なのに一覧が取れない状態で、エラーにする
+*/
+async function classifyForbidden(source, host, owner, repository) {
+    if (unwrap$1(await source.isAlertsEnabled(owner, repository), owner, repository)) {
+        throw new DependabotAlertError(`${owner}/${repository}: Dependabot alerts are enabled but the list cannot be fetched (permission may be missing)`);
+    }
+    return dependabotStatusOf(undefined, host, owner, repository);
+}
+/**
+読んだ open の alert から状態を作る。alerts が undefined なら無効
+*/
+function dependabotStatusOf(alerts, host, owner, repository) {
+    const alertsUrl = `https://${host}/${owner}/${repository}/security/dependabot`;
+    return alerts === undefined ? { enabled: false, openCount: 0, maxSeverity: undefined, alertsUrl, openAlerts: [] } : { enabled: true, openCount: alerts.length, maxSeverity: maxSeverity(alerts), alertsUrl, openAlerts: alerts.map(alert => openAlertOf(alert)).filter(alert => alert !== undefined) };
+}
+/**
+リポジトリの Dependabot alert の状態を取得する。
+一覧を取得できれば集計し、応答が無効を示せば無効にする。無効と分からない 403（レート制限を除く）のときだけ有効 / 無効の判定で分類する（権限不足を「無効」と取り違えないため）。
+状態を判定できなければ DependabotAlertError
+*/
+async function fetchDependabotAlertStatus(source, host, owner, repository) {
+    const listed = await source.listOpenAlerts(owner, repository);
+    return listed.kind === 'forbidden' ? classifyForbidden(source, host, owner, repository) : dependabotStatusOf(unwrap$1(listed, owner, repository), host, owner, repository);
+}
+
+// security alert の種類と、種類ごとの open の alert の取得、code scanning・secret scanning の状態判定。`release check` と、tracker-sync の action の security が使う。
+// 取得は ScanAlertSource と DependabotSource に任せる。
+/**
+Tracker の見出しとエラー文に出す種類の表示名
+*/
+function kindLabel(kind) {
+    switch (kind) {
+        case 'dependabot': {
+            return 'Dependabot';
+        }
+        case 'code-scanning': {
+            return 'code scanning';
+        }
+        case 'secret-scanning': {
+            return 'secret scanning';
+        }
+    }
+}
+/**
+security alert の状態を判定できない
+*/
+class SecurityAlertError extends PecotError {
+}
+const UNCONFIRMED_MESSAGE = 'cannot fetch the secret scanning list (permission may be missing; it cannot be confirmed as disabled)';
+function unwrap(result, kind, owner, repository) {
+    switch (result.kind) {
+        case 'ok':
+        case 'disabled':
+        case 'no-analysis': {
+            return result;
+        }
+        case 'unconfirmed': {
+            throw new SecurityAlertError(`${owner}/${repository}: ${UNCONFIRMED_MESSAGE}`);
+        }
+        case 'failure': {
+            throw new SecurityAlertError(`${owner}/${repository}: ${kindLabel(kind)}: ${result.message}`);
+        }
+        case 'network': {
+            throw new SecurityAlertError(`${owner}/${repository}: request failed: ${result.message}`);
+        }
+    }
+}
+async function scanStatus(source, kind, host, owner, repository) {
+    const alertsUrl = `https://${host}/${owner}/${repository}/security/${kind}`;
+    const listed = unwrap(await source.listOpenAlerts(kind, owner, repository), kind, owner, repository);
+    if (listed.kind !== 'ok')
+        return { availability: listed.kind, openCount: 0, alertsUrl, openNumbers: [] };
+    const numbers = listed.alerts.map(alert => jsonField(alert, 'number')).filter((number) => Number.isSafeInteger(number));
+    return { availability: 'available', openCount: listed.alerts.length, alertsUrl, openNumbers: numbers.toSorted((a, b) => a - b) };
+}
+/**
+code scanning の open の alert 数を取る（既定ブランチが対象）。状態を判定できなければ SecurityAlertError
+*/
+async function fetchCodeScanningStatus(source, host, owner, repository) {
+    return scanStatus(source, 'code-scanning', host, owner, repository);
+}
+/**
+secret scanning の open の alert 数を取る（値は取得しない）。
+権限不足などで無効と確かめられないときも SecurityAlertError
+*/
+async function fetchSecretScanningStatus(source, host, owner, repository) {
+    return scanStatus(source, 'secret-scanning', host, owner, repository);
 }
 
 /* eslint-disable security/detect-non-literal-fs-filename -- パスは設定ディレクトリ配下のファイルと、呼び出し側が渡す .env */
@@ -8002,17 +7727,28 @@ function environmentValue(name) {
     // interface-env: PECOT_GITHUB_*_TOKEN GITHUB_COM_TOKEN
     return new Map(Object.entries(process.env)).get(name);
 }
+// checkout の前に動く action には、プロジェクトルートが無い
+function hostsFilePath() {
+    try {
+        return path.join(configDirectory(), 'hosts.json');
+    }
+    catch (error) {
+        if (error instanceof ProjectRootNotFoundError)
+            return undefined;
+        throw error;
+    }
+}
 /**
 ホスト設定をロードする（キャッシュ付き）。
-設定ディレクトリの hosts.json を読む。ファイルが無ければ空の設定。
+設定ディレクトリの hosts.json を読む。ファイルが無いか、プロジェクトルートが無ければ空の設定。
 最上位が JSON のオブジェクトでないときは、空の設定として扱う
 */
 function loadHostsConfig() {
     if (hostsCache.value !== undefined)
         return hostsCache.value;
-    const hostsFile = path.join(configDirectory(), 'hosts.json');
+    const hostsFile = hostsFilePath();
     let loaded = { hosts: {} };
-    if (existsSync(hostsFile)) {
+    if (hostsFile !== undefined && existsSync(hostsFile)) {
         const parsed = parseJsonText(readTextFile(hostsFile));
         loaded = isJsonObject(parsed) ? parsed : {};
     }
@@ -8977,6 +8713,16 @@ or authenticate with the GitHub CLI:
     }
 }
 
+// GitHub の失敗した応答の本文から、理由の文を読む。状態コードだけでは区別できない失敗を、本文で見分けるときに使う。
+/**
+応答の本文の message を小文字にした文。JSON のオブジェクトでないか、message が無ければ空
+*/
+function responseMessage(error) {
+    const body = tryParseJsonText(error.responseBody ?? '');
+    const message = isJsonObject(body) ? body['message'] : undefined;
+    return typeof message === 'string' ? message.toLowerCase() : '';
+}
+
 // Dependabot alert の取得元を、GitHub の REST で満たす実体。型は domain/dependabot-source.ts の DependabotSource。
 // 例外を結果の種類（kind）に直す。レート制限は rateLimited、その他の 403 は forbidden、他の API エラーは failure。
 // 通信の失敗は network にする。
@@ -8998,12 +8744,26 @@ async function capture(action) {
         throw error;
     }
 }
+function isDisabled(error) {
+    return error instanceof GitHubAPIError && error.statusCode === FORBIDDEN$2 && responseMessage(error).includes('dependabot alerts are disabled');
+}
+// 403 は権限不足でも起きるので、本文が無効を示すときだけ undefined にする
+async function openAlertsOf(client, owner, repository) {
+    try {
+        return await client.listOpenDependabotAlerts(owner, repository);
+    }
+    catch (error) {
+        if (isDisabled(error))
+            return undefined;
+        throw error;
+    }
+}
 /**
 GitHub のクライアントから DependabotSource を作る
 */
 function createDependabotSource(client) {
     return {
-        listOpenAlerts: async (owner, repository) => capture(async () => client.listOpenDependabotAlerts(owner, repository)),
+        listOpenAlerts: async (owner, repository) => capture(async () => openAlertsOf(client, owner, repository)),
         isAlertsEnabled: async (owner, repository) => capture(async () => client.isDependabotAlertsEnabled(owner, repository)),
     };
 }
@@ -9012,25 +8772,20 @@ function createDependabotSource(client) {
 // 例外を結果の種類（kind）に直す。「無効」「解析なし」「権限不足」は、応答の状態コードと本文から見分ける。
 const FORBIDDEN$1 = 403;
 const NOT_FOUND$1 = 404;
-function bodyMessage(error) {
-    const body = tryParseJsonText(error.responseBody ?? '');
-    const message = isJsonObject(body) ? body['message'] : undefined;
-    return typeof message === 'string' ? message.toLowerCase() : '';
-}
 /**
-403 の本文が Advanced Security・code scanning の未有効を示すときだけ無効とみなす。権限不足は含めない
+403 の本文が Code Security・Advanced Security・code scanning の未有効を示すときだけ無効とみなす。権限不足は含めない
 */
 function isCodeScanningDisabled(error) {
     if (error.statusCode !== FORBIDDEN$1 || error instanceof GitHubRateLimitError)
         return false;
-    const message = bodyMessage(error);
-    return message.includes('advanced security') || message.includes('not enabled');
+    const message = responseMessage(error);
+    return message.includes('code security must be enabled') || message.includes('advanced security') || message.includes('not enabled');
 }
 /**
-解析がまだ無いリポの 404（有効だが alert は 0 件）か
+解析の結果がまだ無いリポの 404 か
 */
 function isNoAnalysis(error) {
-    return error.statusCode === NOT_FOUND$1 && bodyMessage(error).includes('no analysis found');
+    return error.statusCode === NOT_FOUND$1 && responseMessage(error).includes('no analysis found');
 }
 async function listCodeScanning(client, owner, repository) {
     try {
@@ -9042,11 +8797,11 @@ async function listCodeScanning(client, owner, repository) {
         if (isCodeScanningDisabled(error))
             return { kind: 'disabled' };
         if (isNoAnalysis(error))
-            return { kind: 'ok', alerts: [] };
+            return { kind: 'no-analysis' };
         throw error;
     }
 }
-// 404 は「無効」だけでなく、権限不足（admin でない）でも起きる。無効と確かめられたときだけ無効にする
+// 404 は「無効」だけでなく、権限不足でも起きる。本文が無効を示さなければ、リポジトリの設定で確かめられたときだけ無効にする
 async function listSecretScanning(client, owner, repository) {
     try {
         return { kind: 'ok', alerts: await client.listOpenSecretScanningAlerts(owner, repository) };
@@ -9054,6 +8809,8 @@ async function listSecretScanning(client, owner, repository) {
     catch (error) {
         if (!(error instanceof GitHubAPIError) || error.statusCode !== NOT_FOUND$1)
             throw error;
+        if (responseMessage(error).includes('secret scanning is disabled'))
+            return { kind: 'disabled' };
         return (await client.getSecretScanningStatus(owner, repository)) === 'disabled' ? { kind: 'disabled' } : { kind: 'unconfirmed' };
     }
 }
@@ -9075,110 +8832,6 @@ function createScanAlertSource(client) {
             }
         },
     };
-}
-
-// directory の入力の共有スキーマ。typer の exists=True・file_okay=False・dir_okay=True・resolve_path=True と同じ検証。
-const DIRECTORY_DESCRIPTION = 'Target Git repository (absolute or relative path)';
-function statOf(resolved) {
-    try {
-        // eslint-disable-next-line security/detect-non-literal-fs-filename -- 利用者が渡した directory の値
-        return statSync(resolved);
-    }
-    catch {
-        return undefined;
-    }
-}
-function isReadable(resolved) {
-    try {
-        accessSync(resolved, constants$5.R_OK);
-        return true;
-    }
-    catch {
-        return false;
-    }
-}
-function resolvedOf(value) {
-    try {
-        // eslint-disable-next-line security/detect-non-literal-fs-filename -- 利用者が渡した directory の値
-        return realpathSync(value);
-    }
-    catch {
-        return value;
-    }
-}
-/**
-在るディレクトリの実体の絶対パスを返す。誤りの文は typer 0.28（click.Path）と同じで、値は直す前の入力を repr で出す
-*/
-const directorySchema = string().transform((value, context) => {
-    const resolved = resolvedOf(value);
-    const stats = statOf(resolved);
-    const where = pythonStringRepr(value);
-    if (stats === undefined)
-        context.addIssue(`Directory ${where} does not exist.`);
-    else if (stats.isFile())
-        context.addIssue(`Directory ${where} is a file.`);
-    else if (!isReadable(resolved))
-        context.addIssue(`Directory ${where} is not readable.`);
-    return resolved;
-}).describe(DIRECTORY_DESCRIPTION);
-
-// MCP のツールの定義の型と defineTool()。ツールのファイルが import する。
-// registry.ts が TOOLS を持つために各ツールのファイルを import するので、循環を避けて定義をここに分ける。ツールの入力に repo と directory を合成する。
-/**
-ツールの途中で、決めた終了コードで止めるための例外。defineTool が包む run の 1 か所で捕まえて、戻り値の終了コードにする。
-`error:` の行は出さない（出す行は投げる前に書く）ので、PecotError・InvalidValueError・OsError・UsageError は継がない
-*/
-class CommandExit extends BaseError {
-    exitCode;
-    kind;
-    constructor(exitCode, kind) {
-        super(`exit ${String(exitCode)}`);
-        this.exitCode = exitCode;
-        this.kind = kind;
-    }
-}
-/**
-全ツールの入力に足す repo と directory。自分の入力として持つツールには、その項目を足さない
-*/
-const GLOBAL_SHAPE = {
-    repo: string().optional().describe('Target repository, given explicitly as \'owner/repo\''),
-    directory: directorySchema.optional().describe('Target Git repository (absolute or relative path). Pass the path of its clone when the session directory is not in the target repository'),
-};
-object(GLOBAL_SHAPE);
-
-// lib と actions の処理が案内で名指しする project_activate の形。cli の registry.test.ts がツールの定義と比べる。
-const PROJECT_ACTIVATE_PATH = ['project', 'activate'];
-const PROJECT_ACTIVATE_HINT = {
-    name: 'project_activate',
-    inputs: ['project', 'owner', 'host', 'reads', 'repo', 'directory'],
-};
-registerHintCommands([PROJECT_ACTIVATE_HINT]);
-
-// コマンドが error の行を出して止める処理と、対象のリポから設定を選ぶ処理。全コマンドが共有する。
-/**
-アクティブなプロジェクトが無いときの案内
-*/
-hinted `no active project\n${RUN_COLON}${commandHint(PROJECT_ACTIVATE_PATH, { project: placeholder('PROJECT') })}`;
-/**
-error の行を出して、原因の名前と指定の終了コード（既定は 1）で止める
-*/
-function stopWith(out, message, kind, code = 1) {
-    out.error(message);
-    throw new CommandExit(code, kind);
-}
-/**
-対象のリポから設定を選ぶ `project` の入力。board sync の `project` と同じ名前の読み方
-*/
-const PROJECT_INPUT = string().optional().describe('Name of the project config under .pecot/config/projects (without .json). Without it, the config that includes the target repository; when several do, the active one among them');
-/**
-対象のリポから設定を選ぶ（findConfigFor）。選べなければ、configLookupFailure の文を error の行にして止める
-*/
-function requireConfigFor(out, target, project, commandPath) {
-    const lookup = findConfigFor(target, project);
-    if (lookup.kind === 'found')
-        return lookup.found;
-    const { message, kind } = configLookupFailure(lookup, target, commandPath);
-    return stopWith(out, message, kind);
 }
 
 // GitHub GraphQL API のクエリ・mutation 文字列。
@@ -11520,121 +11173,6 @@ function logOf(error) {
     return typeof log === 'string' && log.trim() !== '' ? log : undefined;
 }
 
-// ツールの出力の行をそろえる共通の関数。
-//
-// 行の形は specs/021-cli-output-functions/contracts/output-lines.md が決める。
-// コマンドは操作（動詞と対象）を 1 つ作り、実行の前に planned を、実行の後に done を呼ぶ。
-// 期待の行は tests/output/cases.json に置き、Python の側と同じ値を共有する。
-/**
-操作の動詞。自由な文字列を受け取らない
-*/
-_enum(['create', 'update', 'delete', 'add', 'remove', 'close', 'reopen', 'merge', 'move', 'rename', 'set', 'skip', 'unchanged']);
-/**
-動詞の過去分詞。done の前置きになる
-*/
-function pastOf(verb) {
-    switch (verb) {
-        case 'create': {
-            return 'created';
-        }
-        case 'update': {
-            return 'updated';
-        }
-        case 'delete': {
-            return 'deleted';
-        }
-        case 'add': {
-            return 'added';
-        }
-        case 'remove': {
-            return 'removed';
-        }
-        case 'close': {
-            return 'closed';
-        }
-        case 'reopen': {
-            return 'reopened';
-        }
-        case 'merge': {
-            return 'merged';
-        }
-        case 'move': {
-            return 'moved';
-        }
-        case 'rename': {
-            return 'renamed';
-        }
-        case 'set': {
-            return 'set';
-        }
-        case 'skip': {
-            return 'skipped';
-        }
-        case 'unchanged': {
-            return 'unchanged';
-        }
-    }
-}
-/**
-warning の行の前置き。MCP の側はこれで stderr から warning の文を拾う
-*/
-const WARNING_PREFIX = 'warning: ';
-const ERROR_PREFIX = 'error: ';
-/**
-末尾の改行を取り除き、2 行目以降の先頭に空白 2 つを付け、末尾に改行を 1 つ付ける
-*/
-function formatMessage(prefix, message) {
-    const lines = message.replace(/\n+$/, '').split('\n');
-    return `${prefix}${lines.join('\n  ')}\n`;
-}
-function render(message) {
-    return formatHinted(message);
-}
-function createOutput(isDryRun, io) {
-    const writeResult = (line, aside) => {
-        io.stderr(`${line}\n`);
-        if (aside !== true)
-            io.resultLine?.(line);
-    };
-    return {
-        planned: ({ verb, target, aside }) => {
-            return;
-        },
-        done: ({ verb, target, aside }) => {
-            writeResult(`${pastOf(verb)}: ${target}`, aside);
-        },
-        warning: (message) => {
-            const text = render(message);
-            io.stderr(formatMessage(WARNING_PREFIX, text));
-            io.warning?.(formatMessage('', text).trimEnd());
-        },
-        error: (message) => {
-            const text = render(message);
-            io.stderr(formatMessage(ERROR_PREFIX, text));
-            io.error?.(formatMessage('', text).trimEnd());
-        },
-        detail: (message) => {
-            const text = formatMessage('', render(message)).trimEnd();
-            if (text !== '')
-                io.error?.(text);
-        },
-        log: (text) => {
-            if (text.trim() !== '')
-                io.log?.(text);
-        },
-        count: (label, value) => {
-            io.stderr(`count: ${label}: ${value === undefined ? 'unknown' : String(value)}\n`);
-        },
-        data: (text) => {
-            io.stdout(text.endsWith('\n') ? text : `${text}\n`);
-        },
-        result(fields) {
-            io.data?.(fields);
-        },
-        signal: io.signal,
-    };
-}
-
 // コマンドが捕まえなかった例外を、最上位で `error: <message>` の行と終了コード 1 にする（Python の PecotError の網と同じ）。
 // 値の誤り（InvalidValueError）と OS のエラーも同じ行にする。上のどれでもない例外はプログラムの誤りなので、伝える。
 const FAILURE_EXIT_CODE = 1;
@@ -11667,125 +11205,10 @@ async function createAuthenticatedGitHubClient(out, host, behavior = {}) {
     return client;
 }
 
-// 入力 `repo` と今の Git remote の食い違いの判定。食い違っても、警告を出して `repo` を採る。
-// 判定だけの純粋な関数で、stderr への出力と終了は呼ぶ側が行う。
-/**
-今の git remote からリポジトリを決められないときの 1 行目。branch delete の remote の確認も同じ行を出す
-*/
-const AMBIGUOUS_REPOSITORY_LINE = 'error: the repository is ambiguous';
-function exitWith(failure, ...stderr) {
-    return { kind: 'exit', exitCode: 1, failure, stderr };
-}
-function parseExplicit(explicit) {
-    try {
-        return parseOwnerRepository(explicit);
-    }
-    catch (error) {
-        if (error instanceof InvalidValueError)
-            return undefined;
-        throw error;
-    }
-}
-/**
-入力 `repo` とカレント Git remote の食い違いを判定する
-*/
-function applyRepositoryPolicy(input) {
-    const { explicit, resolved } = input;
-    if (explicit === undefined) {
-        const giveRepository = hinted `  give ${globalRepositoryHint(placeholder('owner/repo'))}`;
-        if (resolved === undefined)
-            return exitWith('git-unresolved', AMBIGUOUS_REPOSITORY_LINE, giveRepository);
-        if (resolved.source === 'unreadable-remote') {
-            return exitWith('git-unresolved', AMBIGUOUS_REPOSITORY_LINE, `  ${unreadableRemoteReason(resolved)}`, giveRepository);
-        }
-        return { kind: 'proceed', adopted: undefined, stderr: [] };
-    }
-    const explicitReference = parseExplicit(explicit);
-    if (explicitReference === undefined)
-        return exitWith('invalid-input', hinted `error: ${globalRepositoryHint()} has an invalid form: ${pythonStringRepr(explicit)}`);
-    if (resolved?.source === 'unreadable-remote') {
-        return {
-            kind: 'proceed',
-            adopted: explicitReference,
-            stderr: [hinted `warning: using ${globalRepositoryHint()} ${repositoryFullName(explicitReference)} (${unreadableRemoteReason(resolved)})`],
-        };
-    }
-    // Git 外 / remote 不在は比較対象が無いので、明示値を採用する
-    if (resolved?.source !== 'current-git')
-        return { kind: 'proceed', adopted: explicitReference, stderr: [] };
-    const current = resolved.repository;
-    if (current.owner === explicitReference.owner && current.repository === explicitReference.repository) {
-        return { kind: 'proceed', adopted: explicitReference, stderr: [] };
-    }
-    const explicitName = repositoryFullName(explicitReference);
-    const currentName = repositoryFullName(current);
-    return {
-        kind: 'proceed',
-        adopted: explicitReference,
-        stderr: [hinted `warning: using ${globalRepositoryHint()} ${explicitName} (current Git remote: ${currentName})`],
-    };
-}
-
-// 共通の入力 `repo` と、今の git remote のリポジトリの食い違いを扱う（Python の `require_repo_match`）。
-// 判定は domain/repository-policy.ts の applyRepositoryPolicy に任せ、ここは git の解決と行の出力、止めるときの終了コードだけを行う。
-/**
-今の git remote を読む。git の外・remote 無しは undefined、URL から owner/repo を読めなければ UnreadableRemote
-*/
-function readCurrentRepository(cwd) {
-    return readCurrentGitRemote(gitRunnerFor(cwd));
-}
-/**
-入力 `repo` と今の git remote を比べる。
-続けてよいなら、明示値から採ったリポジトリ（`repo` が無ければ undefined）を返す。
-リポジトリを決められないか `repo` の形が誤りなら、stderr に行を書いて CommandExit(1) を投げる。食い違いは警告を stderr に書いて続ける
-*/
-function requireRepositoryMatch(explicit, io, cwd) {
-    const outcome = applyRepositoryPolicy({ explicit, resolved: readCurrentRepository(cwd) });
-    writeLines(io, outcome.stderr, outcome.kind === 'exit');
-    if (outcome.kind === 'exit')
-        throw new CommandExit(outcome.exitCode, outcome.failure);
-    return outcome.adopted;
-}
-// 止まるときは、error の行とその続きの行を、前置きを除いた 1 つの文にして io.error に渡す
-function writeLines(io, lines, isExit) {
-    const failure = [];
-    let isInWarning = false;
-    for (const line of lines) {
-        const text = formatHinted(line);
-        io.stderr(`${text}\n`);
-        if (text.startsWith(WARNING_PREFIX)) {
-            isInWarning = true;
-            io.warning?.(text.slice(WARNING_PREFIX.length));
-        }
-        else if (text.startsWith(ERROR_PREFIX)) {
-            isInWarning = false;
-            failure.push(text.slice(ERROR_PREFIX.length));
-        }
-        else if (!isInWarning) {
-            failure.push(text);
-        }
-    }
-    if (isExit && failure.length > 0)
-        io.error?.(failure.join('\n'));
-}
-
-// リリースの対象のリポジトリを決める。actions/ の release-check が使う
-const CHECK_PATH = ['release', 'check'];
-/**
-順は採用済みの repo、明示の repo、主の remote。決められないと error の行を出して終了コード 1 で止める。
-remote は process.cwd() から読む
-*/
-function requireReleaseTargetRepository(adopted, explicit, out) {
-    if (adopted !== undefined)
-        return adopted;
-    if (explicit !== undefined) {
-        return splitOwnerRepository(explicit) ?? stopWith(out, `invalid repo format: ${pythonStringRepr(explicit)}\nspecify it as owner/repo`, 'invalid-input');
-    }
-    const remote = primaryRemoteRepository(process.cwd()) ?? stopWith(out, 'could not read the repository from the git remote', 'git-unresolved');
-    return { owner: remote.owner, repository: remote.repository };
-}
-
 // リリース前の確認の判定。actions/ の release-check が使う
+async function clientFor(out, target) {
+    return await createAuthenticatedGitHubClient(out, target.host, { token: target.token });
+}
 function alertLabel(number, packageName, severity) {
     const detail = [packageName, severity].filter(value => value !== undefined && value !== '').join(', ');
     return detail === '' ? `#${String(number)}` : `#${String(number)} (${detail})`;
@@ -11796,11 +11219,10 @@ function warnAlertsUnavailable(out, reason) {
     out.warning(`could not check Dependabot alerts. The release is not blocked.\nreason: ${first.trim().replace(/\.+$/u, '').trimEnd()}`);
 }
 // open の Dependabot alert は警告だけで、リリースを止めない。読めた状態を返し、読めなければ undefined
-async function checkDependabotAlerts(out, config, owner, repository, skip) {
+async function checkDependabotAlerts(out, target, skip) {
     let status;
     try {
-        const client = await createAuthenticatedGitHubClient(out, config.host);
-        status = await fetchDependabotAlertStatus(createDependabotSource(client), config.host, owner, repository);
+        status = await fetchDependabotAlertStatus(createDependabotSource(await clientFor(out, target)), target.host, target.owner, target.repository);
     }
     catch (error) {
         if (error instanceof DependabotAlertError) {
@@ -11827,8 +11249,12 @@ async function checkDependabotAlerts(out, config, owner, repository, skip) {
     out.warning(`${String(status.openCount)} open Dependabot ${noun}${severity}. The release is not blocked.${listing}\n→ ${status.alertsUrl}`);
     return status;
 }
+const SKIP_REASONS = {
+    'disabled': 'feature disabled',
+    'no-analysis': 'no analysis found',
+};
 /**
-code scanning・secret scanning の open の alert があれば、false を返す。機能が無効のリポジトリは通る
+code scanning・secret scanning の open の alert があれば、false を返す。機能が無効か、解析の結果がまだ無いリポジトリは通る
 */
 async function isScanningPassed(out, name, fetchStatus, skip) {
     let status;
@@ -11841,8 +11267,8 @@ async function isScanningPassed(out, name, fetchStatus, skip) {
         out.error(`could not check ${name}: ${error.message}`);
         return false;
     }
-    if (!status.enabled) {
-        skip(`${name} (feature disabled)`);
+    if (status.availability !== 'available') {
+        skip(`${name} (${SKIP_REASONS[status.availability]})`);
         return true;
     }
     if (status.openCount === 0) {
@@ -11856,20 +11282,20 @@ async function isScanningPassed(out, name, fetchStatus, skip) {
 /**
 3 種を確かめる。1 つが失敗しても残りを続け、最後に成否を返す
 */
-async function checkAlerts(out, config, owner, repository) {
+async function checkAlerts(out, target) {
     const skipped = [];
-    const skip = (target) => {
-        out.done({ verb: 'skip', target, aside: true });
-        skipped.push(target);
+    const skip = (check) => {
+        out.done({ verb: 'skip', target: check, aside: true });
+        skipped.push(check);
     };
     let dependabot;
     const checks = [
         async () => {
-            dependabot = await checkDependabotAlerts(out, config, owner, repository, skip);
+            dependabot = await checkDependabotAlerts(out, target, skip);
             return true;
         },
-        async () => await isScanningPassed(out, 'code scanning', async () => await fetchCodeScanningStatus(createScanAlertSource(await createAuthenticatedGitHubClient(out, config.host)), config.host, owner, repository), skip),
-        async () => await isScanningPassed(out, 'secret scanning', async () => await fetchSecretScanningStatus(createScanAlertSource(await createAuthenticatedGitHubClient(out, config.host)), config.host, owner, repository), skip),
+        async () => await isScanningPassed(out, 'code scanning', async () => await fetchCodeScanningStatus(createScanAlertSource(await clientFor(out, target)), target.host, target.owner, target.repository), skip),
+        async () => await isScanningPassed(out, 'secret scanning', async () => await fetchSecretScanningStatus(createScanAlertSource(await clientFor(out, target)), target.host, target.owner, target.repository), skip),
     ];
     let isPassed = true;
     for (const check of checks) {
@@ -11887,7 +11313,7 @@ async function checkAlerts(out, config, owner, repository) {
     return { isPassed, skipped, dependabot };
 }
 strictObject({
-    skipped: array(string()).describe('Checks skipped because the feature is disabled, as in the skipped lines (e.g. "Dependabot alerts (feature disabled)")'),
+    skipped: array(string()).describe('Checks skipped because the feature is disabled or has no analysis yet, as in the skipped lines (e.g. "Dependabot alerts (feature disabled)")'),
     dependabotAlerts: strictObject({
         enabled: boolean().describe('Whether Dependabot alerts are enabled'),
         openCount: int().describe('Number of open alerts (0 when disabled)'),
@@ -11895,19 +11321,13 @@ strictObject({
         alertsUrl: string().describe('URL of the alert list'),
     }).optional().describe('Dependabot alert status (omitted when it could not be read; the release is not blocked)'),
 });
-const RELEASE_CHECK_INPUT = object({
-    project: PROJECT_INPUT,
-});
 /**
 リリース前の確認。Dependabot・code scanning・secret scanning の alert を確かめる。
 通れば 0。止まるときは error の行を出して CommandExit を投げる
 */
-async function runReleaseCheck(input, io) {
-    const adopted = requireRepositoryMatch(input.repo, io, process.cwd());
+async function runReleaseCheck(target, io) {
     const out = createOutput(false, io);
-    const target = requireReleaseTargetRepository(adopted, input.repo, out);
-    const { config } = requireConfigFor(out, target, input.project, CHECK_PATH);
-    const alerts = await checkAlerts(out, config, target.owner, target.repository);
+    const alerts = await checkAlerts(out, target);
     const { dependabot } = alerts;
     out.result({
         skipped: [...alerts.skipped],
@@ -40657,7 +40077,7 @@ const ACTION_HINT_COMMANDS = [
     { name: 'board_sync', inputs: ['project'] },
     { name: 'review_finish', inputs: ['pr', 'job_status', 'execution_file', 'since', 'review_outcome', 'review_conclusion', 'review_has_token'] },
     { name: 'tracker_sync', inputs: ['source', 'surface_file', 'project', 'dry_run'] },
-    { name: 'release_check', inputs: ['project', 'log_file'] },
+    { name: 'release_check', inputs: ['log_file'] },
 ];
 /**
 actions/ の形を、案内の描き方に登録する。actions/ の処理は、案内を描く前にこれを呼ぶ
@@ -40749,6 +40169,13 @@ function fail(code) {
 }
 
 // release-check の action が起動する関数。inputs を読み、本体に渡す。log-file があれば、出力を同じ順でそのファイルにも書く。
+const RELEASE_CHECK_INPUT = object({ token: string().optional() });
+// ワークフローを実行しているリポジトリの alert を確認する。checkout したリポジトリは読まない
+async function run(input, io) {
+    const raw = process.env['GITHUB_REPOSITORY'] ?? '';
+    const { owner, repository } = splitOwnerRepository(raw) ?? stopWith(createOutput(false, io), `GITHUB_REPOSITORY is not owner/repo: '${raw}'`, 'other');
+    return await runReleaseCheck({ host: serverHost(), owner, repository, token: input.token }, io);
+}
 /* eslint-disable security/detect-non-literal-fs-filename -- 書き先は input の log-file */
 function teeToFile(io, file) {
     mkdirSync(path.dirname(file), { recursive: true });
@@ -40769,8 +40196,8 @@ function teeToFile(io, file) {
 async function main(io) {
     const logFile = optionalInput('log-file');
     const base = actionIo();
-    return await runAction({ input: RELEASE_CHECK_INPUT, run: runReleaseCheck }, {
-        project: optionalInput('project'),
+    return await runAction({ input: RELEASE_CHECK_INPUT, run }, {
+        token: optionalInput('token'),
     }, logFile === undefined ? base : teeToFile(base, logFile));
 }
 

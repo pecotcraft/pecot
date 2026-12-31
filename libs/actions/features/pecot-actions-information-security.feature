@@ -96,6 +96,12 @@ Feature: 情報セキュリティ
       When 利用者が、ボードの同期を手動で開始する
       Then 指定されたトークンの値が、ログで隠す値として GitHub に登録される
 
+    @system
+    Scenario: AWS のアクセスキーの漏えいの alert で step が失敗しても、アクセスキーの値は出力されない
+      Given リポジトリに、AWS のアクセスキーを検出した secret scanning の open の alert が 1 件ある
+      When リリースのワークフローが、`release-check` を実行する
+      Then secret scanning が検出したアクセスキーの値が、ログに出力されない
+
   @req-pecot-actions-information-security-004
   Rule: どのワークフローも、pecot 以外の action を commit SHA で、コンテナイメージをダイジェストで固定して実行する
 
