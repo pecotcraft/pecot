@@ -22,6 +22,7 @@ const EXECUTED_AT = '2026-12-10T03:04:05.000Z'
 const NOW = Date.parse('2026-12-14T00:00:00.000Z')
 const ASSERT_SCENARIO = 'PR を作る'
 const EVAL_SCENARIO = 'PR の本文を書く'
+const EVAL_SCENARIO_ID = '@scenario-w-pr-001'
 
 const SYSTEM_SCENARIO_TEXT = [
   '  @system',
@@ -37,7 +38,7 @@ const SYSTEM_SCENARIO_TEXT = [
 ]
 
 const EVAL_SCENARIO_TEXT = [
-  '  @system @eval',
+  `  @system @eval ${EVAL_SCENARIO_ID}`,
   `  Scenario: ${EVAL_SCENARIO}`,
   '    Given Issue に計画のコメントがある',
   '    When 利用者が PR の本文を書くよう頼む',
@@ -116,7 +117,7 @@ const CONVERT = ['allure', '--project', PROJECT, '--out']
 
 Given('pecot-workflow に、記録がある eval のシナリオがある', function (this: FeatureRunWorld) {
   // eslint-disable-next-line unicorn/no-null -- 記録の JSON の null（data-model）
-  writeScenarioRecord(addScenario(this, EVAL_SCENARIO_TEXT), FEATURE, EVAL_SCENARIO, evalRecord(1, null))
+  writeScenarioRecord(addScenario(this, EVAL_SCENARIO_TEXT), FEATURE, EVAL_SCENARIO_ID, evalRecord(1, null))
 })
 
 Given('pecot-workflow に、記録が無いシステムテストのシナリオがある', function (this: FeatureRunWorld) {
@@ -130,12 +131,12 @@ Given('pecot-workflow に、記録が無い eval のシナリオがある', func
 Given('通過率が 1 の eval の記録を、Allure の結果に変換している', function (this: FeatureRunWorld) {
   const repository = addScenario(this, EVAL_SCENARIO_TEXT)
   // eslint-disable-next-line unicorn/no-null -- 記録の JSON の null（data-model）
-  writeScenarioRecord(repository, FEATURE, EVAL_SCENARIO, evalRecord(1, null))
+  writeScenarioRecord(repository, FEATURE, EVAL_SCENARIO_ID, evalRecord(1, null))
   stateOf(this).previous = runAllure(repository, [...CONVERT, 'previous-results'], 'previous-results')
 })
 
 Given('その後に、通過率が 0.67 の eval の記録が追加されている', function (this: FeatureRunWorld) {
-  writeScenarioRecord(stateOf(this).repository, FEATURE, EVAL_SCENARIO, { ...evalRecord(0.67, 1), commit: 'd'.repeat(40), executed_at: '2026-12-11T00:00:00.000Z' })
+  writeScenarioRecord(stateOf(this).repository, FEATURE, EVAL_SCENARIO_ID, { ...evalRecord(0.67, 1), commit: 'd'.repeat(40), executed_at: '2026-12-11T00:00:00.000Z' })
 })
 
 When('開発者が、eval の記録を Allure の結果に変換する', function (this: FeatureRunWorld) {
@@ -202,6 +203,7 @@ const EVAL_RECORDS = 'eval-records'
 const TAG = 'pecot-workflow-v1.0.0'
 const FEATURES = 'plugins/pecot-workflow/features'
 const RECORDED_SCENARIO = '記録がある eval の例'
+const RECORDED_SCENARIO_ID = '@scenario-sample-001'
 const AUTOMATED_TEST = '自動テストの例'
 
 interface ReleaseState {
@@ -251,6 +253,7 @@ Given('pecot-workflow をリリースしたコミットに、eval の記録が�
     '@system @eval',
     'Feature: 例の機能',
     '',
+    `  ${RECORDED_SCENARIO_ID}`,
     `  Scenario: ${RECORDED_SCENARIO}`,
     '    Given 前提がある',
     '    When 利用者が操作する',
@@ -258,7 +261,7 @@ Given('pecot-workflow をリリースしたコミットに、eval の記録が�
     '',
   ].join('\n'))
   const record = evalRecord(1, 1)
-  writeScenarioRecord(repository, `${FEATURES}/sample.feature`, RECORDED_SCENARIO, record)
+  writeScenarioRecord(repository, `${FEATURES}/sample.feature`, RECORDED_SCENARIO_ID, record)
   git(repository, 'add', '--all')
   git(repository, 'commit', '--quiet', '--message', 'release')
   git(repository, 'tag', TAG)

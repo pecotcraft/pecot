@@ -11,7 +11,7 @@ import { givenStepSync, thenStepSync, whenStep } from '../../../libs/living-docs
 
 const require = createRequire(import.meta.url)
 const MODULES = ['version-actions.js', 'package-version-actions.js', 'actions-version-actions.js']
-const RECORD = 'plugins/pecot-workflow/features/runs/gone/20261201T000000000Z-ccccccc-00000000.json'
+const RECORD = 'plugins/pecot-workflow/features/runs/gone/20261201T000000000Z-ccccccc-001.json'
 
 // Scenario の無くなった記録を commit した一時の git のリポ
 function repositoryWithOrphan() {
@@ -20,7 +20,7 @@ function repositoryWithOrphan() {
   const git = (...args) => execFileSync('git', ['-c', 'user.name=test', '-c', 'user.email=test@example.com', '-c', 'commit.gpgsign=false', ...args], { cwd: root })
   git('init', '--quiet', '--initial-branch=main')
   mkdirSync(path.dirname(path.join(root, RECORD)), { recursive: true })
-  writeFileSync(path.join(root, RECORD), JSON.stringify({ schema: 3, feature: 'f', scenario: 's', kind: 'eval', result: 'passed', commit: 'c', executed_at: 't', read_files: { known: true, files: [] }, eval: null }))
+  writeFileSync(path.join(root, RECORD), JSON.stringify({ schema: 4, feature: 'f', scenario: '@scenario-gone-001', kind: 'eval', result: 'passed', commit: 'c', executed_at: 't', read_files: { known: true, files: [] }, eval: null }))
   git('add', '--all')
   git('commit', '--quiet', '--message', 'record')
   return root

@@ -60,8 +60,8 @@ export function writeSkillFiles(repository: string): void {
 w-pr の @eval の記録のファイルを、git を実行せずに書く。書いたパスを返す
 */
 export function placeRecord(repository: string, record: ScenarioRecord): string {
-  const file = recordPath(PR_FEATURE, PR_SCENARIO, record.executed_at, record.commit)
-  write(path.join(repository, file), `${JSON.stringify({ schema: 3, feature: PR_FEATURE, scenario: PR_SCENARIO, ...record })}\n`)
+  const file = recordPath(PR_FEATURE, PR_SCENARIO_ID, record.executed_at, record.commit)
+  write(path.join(repository, file), `${JSON.stringify({ schema: 4, feature: PR_FEATURE, scenario: PR_SCENARIO_ID, ...record })}\n`)
   return file
 }
 
@@ -102,7 +102,7 @@ export function evalRunRecord(values: RecordValues): ScenarioRecord {
 eval と同じ関数で w-pr の @eval の記録を作成し、commit する
 */
 export function commitRecord(repository: string, record: ScenarioRecord): void {
-  writeScenarioRecord(repository, PR_FEATURE, PR_SCENARIO, record)
+  writeScenarioRecord(repository, PR_FEATURE, PR_SCENARIO_ID, record)
   commitAll(repository, `record ${record.executed_at}`)
 }
 

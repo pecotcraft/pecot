@@ -7,6 +7,7 @@ export const FEATURES = `${PLUGIN}/features`
 export const W_READY = `${FEATURES}/w-ready.feature`
 export const W_READY_RECORDS = `${FEATURES}/runs/w-ready`
 export const W_READY_SCENARIO = '次のサブタスクを計画する'
+export const W_READY_SCENARIO_ID = '@scenario-w-ready-001'
 // fixtures/eval の出力のケースの名前。claude plugin eval の実際の出力なので、移す前の名前のまま
 export const FIXTURE_CASE = 'w-ready-plans-next-subtask'
 const FIXTURES = path.join(import.meta.dirname, '..', 'fixtures', 'eval')
@@ -22,8 +23,8 @@ export const REPOSITORY_FILES: Readonly<Record<string, string>> = {
   [`${PLUGIN}/skills/w-help/references/ask-user.md`]: '# ask-user\n',
   [`${PLUGIN}/cli/src/main.ts`]: 'export {}\n',
   [`${PLUGIN}/cli/templates/issue/task.md`]: '## Goal\n',
-  [W_READY]: `@system @eval\nFeature: w-ready\n\n  Scenario: ${W_READY_SCENARIO}\n    Given 前提\n`,
-  [`${FEATURES}/w-pr.feature`]: '@system @eval\nFeature: w-pr\n\n  Scenario: PR を作る\n    Given 前提\n',
+  [W_READY]: `@system @eval\nFeature: w-ready\n\n  ${W_READY_SCENARIO_ID}\n  Scenario: ${W_READY_SCENARIO}\n    Given 前提\n`,
+  [`${FEATURES}/w-pr.feature`]: '@system @eval\nFeature: w-pr\n\n  @scenario-w-pr-001\n  Scenario: PR を作る\n    Given 前提\n',
   [`${FEATURES}/steps/eval/example-app.ts`]: 'export {}\n',
   [`${FEATURES}/support/mocks/github/issue_read.md`]: '{}\n',
   [`${FEATURES}/support/scaffold/common.sh`]: 'set -euo pipefail\n',

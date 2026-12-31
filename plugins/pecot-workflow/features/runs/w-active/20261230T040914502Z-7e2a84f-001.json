@@ -1,0 +1,19 @@
+{
+  "schema": 4,
+  "feature": "plugins/pecot-workflow/features/w-active.feature",
+  "scenario": "@scenario-w-active-001",
+  "kind": "eval",
+  "result": "passed",
+  "commit": "7e2a84f25e3352abcb5048b8c986c27721d2a055",
+  "executed_at": "2026-12-30T04:09:14.502Z",
+  "read_files": {
+    "known": false,
+    "files": []
+  },
+  "eval": {
+    "runs": 3,
+    "pass_rate": 1,
+    "threshold": 1,
+    "previous_pass_rate": 0.9444444444444445
+  }
+}

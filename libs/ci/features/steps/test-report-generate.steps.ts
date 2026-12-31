@@ -15,6 +15,7 @@ const GENERATE = path.join(REPO_ROOT, 'libs/ci/src/test_report/generate.py')
 const PROJECT = 'pecot-workflow'
 const RECORDED_FEATURE = 'plugins/pecot-workflow/features/sample.feature'
 const RECORDED_SCENARIO = '記録のあるシナリオ'
+const RECORDED_SCENARIO_ID = '@scenario-sample-001'
 const COMMIT = 'c'.repeat(40)
 const EXECUTED_AT = '2026-12-10T03:04:05.000Z'
 
@@ -92,6 +93,7 @@ Given('要件 `req-sample-001` の @eval のシナリオに、実行の記録が
     '  @req-sample-001',
     '  Rule: 記録のある Rule',
     '',
+    `    ${RECORDED_SCENARIO_ID}`,
     `    Scenario: ${RECORDED_SCENARIO}`,
     '      Given 前提がある',
     '      When 利用者が次のコマンドを実行する',
@@ -104,7 +106,7 @@ Given('要件 `req-sample-001` の @eval のシナリオに、実行の記録が
   const record: ScenarioRecord = { kind: 'eval', result: 'passed', commit: COMMIT, executed_at: EXECUTED_AT, read_files: { known: true, files: [] }, eval: { runs: 3, pass_rate: 1, threshold: 1, previous_pass_rate: null } }
   // scenario-runs は git のリポの中で動く
   execFileSync('git', ['init', '--quiet'], { cwd: state.fixture })
-  writeScenarioRecord(state.fixture, RECORDED_FEATURE, RECORDED_SCENARIO, record)
+  writeScenarioRecord(state.fixture, RECORDED_FEATURE, RECORDED_SCENARIO_ID, record)
 })
 
 function execute(world: CiWorld, command: string): void {

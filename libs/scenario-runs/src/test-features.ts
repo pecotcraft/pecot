@@ -30,7 +30,7 @@ function scenarioAt(argument: string, cwd: string, repositoryRoot: string, proje
   if (found === undefined) throw new Error(`その行に Scenario がありません: ${argument}`)
   const outside = project.outsideTag === undefined ? '' : `${project.outsideTag} のある `
   if (!isOutsideScenario(found.tags, project)) throw new Error(`${outside}@system か @system-integration の Scenario ではありません。ほかの Scenario は ${project.project}:test-features で実行します: ${argument}`)
-  return { feature: found.feature, name: found.name, line: found.line, kind: found.kind }
+  return { feature: found.feature, id: found.id, name: found.name, line: found.line, kind: found.kind }
 }
 
 /**
