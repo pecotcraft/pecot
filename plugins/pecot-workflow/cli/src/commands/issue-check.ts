@@ -1,15 +1,14 @@
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- 入力は zod の出力の型で、readonly にできない */
-// issue_check。起票の前に、issue_write に渡す引数が pecot の起票の決まり（題・置く列・pecot-lane・前提）に合うかを返す
+// issue_check。起票の前に、issue_write に渡す引数が pecot の起票の決まり（題・置く列・前提）に合うかを返す
 import { z } from 'zod'
 
 import { resolveBatch } from '@pecot/workflow-core/domain/batch-plan.js'
 import type { BatchFile, PlanRow, ResolvedPrerequisite } from '@pecot/workflow-core/domain/batch-plan.js'
 import type { ProjectConfig } from '@pecot/workflow-core/domain/config.js'
 import { findBatchDuplicate, planOrders, usedOrdersOf } from '@pecot/workflow-core/domain/issue-order.js'
-import type { OrderRequest } from '@pecot/workflow-core/domain/issue-order.js'
+import type { OrderRequest, UsedOrder } from '@pecot/workflow-core/domain/issue-order.js'
 import { buildIssueTitle, epicTargetRepository, splitIssueTitle, titlePrefixOf } from '@pecot/workflow-core/domain/issue-rules.js'
 import type { TitleParts } from '@pecot/workflow-core/domain/issue-rules.js'
-import { LANE_FIELD_NAME } from '@pecot/workflow-core/domain/lanes.js'
 import { readWaitsForMerge, WAITS_FOR_MERGE_HEADING } from '@pecot/workflow-core/domain/prerequisites.js'
 import { pythonStrip } from '@pecot/workflow-core/domain/python-format.js'
 import { displayReference, stackChains } from '@pecot/workflow-core/domain/readiness.js'
@@ -27,7 +26,7 @@ import { columnNames, configFor, developmentBranchOf, issueText, judgeMove, pars
 import type { BoardShape, ParsedReads } from './check-reads.js'
 import { CHECK_RESULT_SHAPE } from './check-result.js'
 import type { CheckProblem } from './check-result.js'
-import { issueFactsOf, ISSUE_READ_SUB_ISSUES, parseOfficial, subIssueTitlesOf } from './official-reads.js'
+import { issueFactsOf, ISSUE_READ_SUB_ISSUES, parseOfficial, subIssueIdsOf, subIssueTitlesOf } from './official-reads.js'
 import type { ReadProjectField } from './official-reads.js'
 
 const CHECK_PATH = ['issue', 'check']
@@ -37,6 +36,8 @@ const MAX_BLOCKED_BY = 50
 // 一括の key を、Waits for merge の節と判定で Issue の番号として読むための仮の番号
 const PLACEHOLDER_NUMBER_BASE = 900_000_000
 const STATUS_FIELD_NAME = 'Status'
+// GitHub が 1 ページに返す sub-issue の最大の件数
+const SUB_ISSUES_PER_PAGE = 100
 
 const BLOCKED_BY_ENTRY = z.object({
   issue: z.string().min(1).describe('Prerequisite: owner/repo/N for an existing Issue, or the key of an earlier Issue in the batch'),
@@ -88,8 +89,8 @@ const ISSUE_CHECK_INPUT = z.object({
   issues: z.array(ISSUE_ARGS).min(1).describe('Arguments of each Issue: the same values passed to the write tools'),
   reads: z.object({
     issues: READ_ISSUES,
-    sub_issues: z.array(SUB_ISSUES_READ).optional().describe('Results of issue_read with method get_sub_issues for each parent Epic (every page)'),
-    project_items: READ_PROJECT_ITEMS,
+    sub_issues: z.array(SUB_ISSUES_READ).optional().describe('Results of issue_read with method get_sub_issues for each parent Epic (one entry per page, every page); pass the parent Epic itself in issues'),
+    project_items: READ_PROJECT_ITEMS.describe('Results of projects_list with method list_project_items (every page): the cards of the prerequisites, to tell a prerequisite in Pending'),
     project_fields: READ_PROJECT_FIELDS,
     pull_requests: READ_PULL_REQUESTS,
   }).optional().describe('Results of the official GitHub MCP reads the check needs'),
@@ -105,7 +106,7 @@ const PLAN_PREREQUISITE_DATA = z.strictObject({
 
 const PLAN_ROW_DATA = z.strictObject({
   key: z.string().describe('Key of the Issue (issues[i] when it has none)'),
-  order: z.int().optional().describe('Order number in the title (omitted without a parent Epic)'),
+  order: z.int().optional().describe('Order number in the title (omitted without a parent Epic, and while reads.sub_issues lacks some of its sub-issues)'),
   blockedBy: z.array(PLAN_PREREQUISITE_DATA).describe('Prerequisites in the order written'),
   approach: z.enum(['alone', 'wait-merge', 'stack', 'join']).describe('How to proceed'),
   stackOn: z.string().optional().describe('Prerequisite to stack on (only when approach is stack)'),
@@ -282,8 +283,20 @@ function orderOf(target: Readonly<Target>): number | undefined {
   return parts !== undefined && parts.parentEpic === target.parent?.number ? parts.order : undefined
 }
 
-function usedOrdersByParent(output: Readonly<Output>, reads: Readonly<RawReads>, findings: Findings): ReadonlyMap<string, ReturnType<typeof usedOrdersOf>> {
-  const used = new Map<string, ReturnType<typeof usedOrdersOf>>()
+/**
+親 Epic 1 件の sub-issue の、渡されたすべてのページの内容
+*/
+interface ReadSiblings {
+  readonly used: readonly UsedOrder[]
+  readonly ids: ReadonlySet<number | string>
+  /**
+  空のページがあれば、最後まで読んでいる
+  */
+  readonly isAtEnd: boolean
+}
+
+function siblingsByParent(output: Readonly<Output>, reads: Readonly<RawReads>, findings: Findings): ReadonlyMap<string, ReadSiblings> {
+  const siblings = new Map<string, ReadSiblings>()
   const entries = reads.sub_issues ?? []
   for (const [index, entry] of entries.entries()) {
     let parent: IssueReference
@@ -296,13 +309,46 @@ function usedOrdersByParent(output: Readonly<Output>, reads: Readonly<RawReads>,
       continue
     }
     const read = parseOfficial(output, 'issue_read', ISSUE_READ_SUB_ISSUES, entry.result, `reads.sub_issues[${String(index)}].result`)
-    used.set(issueReferenceKey(parent), usedOrdersOf(subIssueTitlesOf(read), parent.number))
+    const key = issueReferenceKey(parent)
+    const earlier = siblings.get(key)
+    siblings.set(key, {
+      used: [...earlier?.used ?? [], ...usedOrdersOf(subIssueTitlesOf(read), parent.number)],
+      ids: new Set([...earlier?.ids ?? [], ...subIssueIdsOf(read)]),
+      isAtEnd: earlier?.isAtEnd === true || (read.sub_issues ?? []).length === 0,
+    })
   }
-  return used
+  return siblings
+}
+
+// 親 Epic の sub-issue を最後まで読んだか。足りない読み取りは problem にする
+function hasAllSiblings(parent: IssueReference, siblings: ReadSiblings | undefined, issues: ParsedReads['issues'], findings: Findings): boolean {
+  if (siblings === undefined) {
+    findings.push(unreadProblem('reads.sub_issues', `read the sub-issues of ${issueText(parent)} with issue_read (method get_sub_issues) and add it to reads.sub_issues with parent ${issueText(parent)}: the order in the title must not be used by a sibling`))
+    return false
+  }
+  const epic = issues.get(issueReferenceKey(parent))
+  if (epic === undefined) {
+    findings.push(unreadProblem('reads.issues', `read ${issueText(parent)} with issue_read (method get) and add it to reads.issues: its number of sub-issues tells whether reads.sub_issues has all of them`))
+    return false
+  }
+  const { subIssuesTotal: total } = epic
+  if (total === undefined) {
+    findings.warn(undefined, `the result of issue_read for ${issueText(parent)} has no number of sub-issues; whether reads.sub_issues has all of them is not checked`)
+    return true
+  }
+  const count = siblings.ids.size
+  if (count >= total) return true
+  if (siblings.isAtEnd) {
+    findings.warn(undefined, `${String(total - count)} of the ${String(total)} sub-issues of ${issueText(parent)} cannot be read; an order one of them uses is not detected`)
+    return true
+  }
+  const page = Math.floor(count / SUB_ISSUES_PER_PAGE) + 1
+  findings.push(unreadProblem('reads.sub_issues', `reads.sub_issues has ${String(count)} of the ${String(total)} sub-issues of ${issueText(parent)}: read the rest with issue_read (method get_sub_issues, page ${String(page)}, perPage ${String(SUB_ISSUES_PER_PAGE)}) and add every page to reads.sub_issues. If that page is already added, read the next one, and add an empty page too`))
+  return false
 }
 
 // 親ごとに、兄弟の題と一括の中の番号から、重なりを見て、番号の無い Issue に振る番号を決める
-function planTitleOrders(targets: readonly Target[], used: ReadonlyMap<string, ReturnType<typeof usedOrdersOf>>, findings: Findings): OrderPlan {
+function planTitleOrders(targets: readonly Target[], read: ReadonlyMap<string, ReadSiblings>, issues: ParsedReads['issues'], findings: Findings): OrderPlan {
   const groups = new Map<string, { readonly parent: IssueReference, readonly members: Target[] }>()
   for (const target of targets) {
     if (target.parent === undefined) continue
@@ -319,19 +365,18 @@ function planTitleOrders(targets: readonly Target[], used: ReadonlyMap<string, R
       findings.add(undefined, 'title', 'order-conflict', `order ${String(duplicate.order)} under ${issueText(parent)} is given to more than one Issue: ${duplicate.files.join(', ')}`)
       continue
     }
-    const siblings = used.get(key)
-    if (siblings === undefined) {
-      findings.push(unreadProblem('reads.sub_issues', `read the sub-issues of ${issueText(parent)} with issue_read (method get_sub_issues) and add it to reads.sub_issues with parent ${issueText(parent)}: the order in the title must not be used by a sibling`))
-    }
-    const plan = planOrders(siblings, requests)
+    const siblings = read.get(key)
+    const isComplete = hasAllSiblings(parent, siblings, issues, findings)
+    const plan = planOrders(siblings?.used, requests)
     if (plan.kind === 'duplicate-existing') {
       const member = members.find(target => orderOf(target) === plan.order)
       const rest = member === undefined ? undefined : titleParts(member)?.rest
-      const fixed = member === undefined || rest === undefined ? [] : [expectedTitle(member, rest, plan.nextAvailable)]
-      findings.add(member, 'title', 'order-conflict', `order ${String(plan.order)} under ${issueText(parent)} is used by #${String(plan.existing.number)} (${plan.existing.title}); the next free order is ${String(plan.nextAvailable)}`, fixed)
+      const fixed = !isComplete || member === undefined || rest === undefined ? [] : [expectedTitle(member, rest, plan.nextAvailable)]
+      const next = isComplete ? `; the next free order is ${String(plan.nextAvailable)}` : ''
+      findings.add(member, 'title', 'order-conflict', `order ${String(plan.order)} under ${issueText(parent)} is used by #${String(plan.existing.number)} (${plan.existing.title})${next}`, fixed)
       continue
     }
-    if (plan.kind !== 'planned') continue
+    if (!isComplete || plan.kind !== 'planned') continue
     for (const [position, order] of plan.orders.entries()) {
       const member = members.at(position)
       if (member !== undefined) orders.set(member.index, order)
@@ -351,7 +396,7 @@ function titleProblems(target: Readonly<Target>, plan: Readonly<OrderPlan>, find
     findings.add(target, 'title', 'required', 'create needs title')
     return
   }
-  const expected = expectedTitle(target, parts.rest, order)
+  const expected = expectedTitle(target, parts.rest, order ?? orderOf(target))
   if (titlePrefixOf(target.args.kind) !== '' && !parts.hasPrefix) {
     findings.add(target, 'title', 'title-prefix', `the title of kind ${target.args.kind} starts with ${titlePrefixOf(target.args.kind)}`, [expected])
   }
@@ -389,21 +434,6 @@ interface CheckContext {
   readonly board: BoardShape | undefined
   readonly parsed: ParsedReads
   readonly config: ProjectConfig | undefined
-}
-
-// pecot-lane を書いていない子は、親 Epic のカードの値にそろえる
-function laneProblems(target: Readonly<Target>, entries: readonly ProjectEntry[], context: Readonly<CheckContext>, findings: Findings): void {
-  const { board, parsed } = context
-  const { parent } = target
-  if (parent === undefined || board === undefined || target.args.kind === 'epic') return
-  const laneField = board.fields.find(field => field.name.toLowerCase() === LANE_FIELD_NAME)
-  if (laneField === undefined || entries.some(entry => isField(entry.field, laneField))) return
-  if (parsed.cards === undefined) {
-    findings.push(unreadProblem('reads.project_items', `read the card of the parent ${issueText(parent)} with projects_list (method list_project_items): ${LANE_FIELD_NAME} follows the parent when omitted`), target)
-    return
-  }
-  const lane = parsed.cards.get(issueReferenceKey(parent))?.fields.get(LANE_FIELD_NAME)
-  if (lane !== undefined) findings.add(target, `project_fields.${LANE_FIELD_NAME}`, 'lane', `write ${LANE_FIELD_NAME} ${lane}, the value of the parent ${issueText(parent)} (or another lane on purpose)`, [lane])
 }
 
 // --- 置く列 ---
@@ -632,7 +662,7 @@ function checkIssues(output: Readonly<Output>, input: Readonly<CheckInput>): Che
     if (key !== undefined) earlierKeys.add(key)
   }
 
-  const orders = planTitleOrders(targets, usedOrdersByParent(output, reads, findings), findings)
+  const orders = planTitleOrders(targets, siblingsByParent(output, reads, findings), parsed.issues, findings)
   for (const target of targets) blockedByUsage(target, findings)
   const batch = resolveTargets(targets, findings)
   const keyIndexes = new Map(targets.flatMap((target): [string, number][] => given(target.args.key) === undefined ? [] : [[target.name, target.index]]))
@@ -644,7 +674,6 @@ function checkIssues(output: Readonly<Output>, input: Readonly<CheckInput>): Che
     const column = writtenColumn(target, entries, board, findings)
     const names = column === undefined || board === undefined || prerequisites === undefined ? undefined : expectedColumns(target, prerequisites, context, board, findings)
     if (column !== undefined && names !== undefined) columnValueProblems(target, column, names, findings)
-    laneProblems(target, entries, context, findings)
   }
   const home = targets.find(target => target.home !== undefined)?.home
   if (batch === undefined || home === undefined) return { findings }
@@ -663,7 +692,7 @@ export const order = 50
 export const tool = defineTool({
   name: 'issue_check',
   title: 'Check Issue',
-  description: 'Check the arguments for issue_write with method create (and the board fields and blocked-by written after it) against the pecot rules before writing: the title prefix and order, the column to place the Issue in, pecot-lane, and the prerequisites. A batch gives the order numbers and how each Issue proceeds. Reads and writes nothing on GitHub; pass the results of the official reads in reads.',
+  description: 'Check the arguments for issue_write with method create (and the board fields and blocked-by written after it) against the pecot rules before writing: the title prefix and order, the column to place the Issue in, and the prerequisites. A batch gives the order numbers and how each Issue proceeds. Reads and writes nothing on GitHub; pass the results of the official reads in reads.',
   openWorld: false,
   input: ISSUE_CHECK_INPUT,
   output: ISSUE_CHECK_OUTPUT,

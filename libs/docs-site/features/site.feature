@@ -496,7 +496,7 @@ Feature: ドキュメントサイト
     @system-integration
     Scenario: MCP のツール `issue_check` のページを開くと、題の直後に、`issue_check` の説明文を表示する
       Given 開発版のドキュメントサイトがある
-      And `issue_check` の説明文の最初に、「Issue を作成する前に、内容の誤りを確認するツールです。」の文がある
+      And `issue_check` の説明文の最初に、「Issue を作成する前に、内容の誤りと作業の進め方を確認するツールです。」の文がある
       And `issue_check` の説明文の 2 番目に、「w-ready などのスキルが、Issue を起票するときに使用します。」の文がある
       When 利用者が、MCP のツール `issue_check` のページを開く
       Then 題の直後に、説明文の 2 つの文が表示される
@@ -529,12 +529,12 @@ Feature: ドキュメントサイト
   Rule: ドキュメントサイトは、ツール・スキル・action・ワークフローの一覧に、それぞれの説明文の最初の文を表示する
 
     @system-integration
-    Scenario: pecot-workflow のツールの一覧を開くと、`issue_check` の行に「Issue を作成する前に、内容の誤りを確認するツールです。」だけを表示する
+    Scenario: pecot-workflow のツールの一覧を開くと、`issue_check` の行に「Issue を作成する前に、内容の誤りと作業の進め方を確認するツールです。」だけを表示する
       Given 開発版のドキュメントサイトがある
-      And `issue_check` の説明文の最初に、「Issue を作成する前に、内容の誤りを確認するツールです。」の文がある
+      And `issue_check` の説明文の最初に、「Issue を作成する前に、内容の誤りと作業の進め方を確認するツールです。」の文がある
       And `issue_check` の説明文の 2 番目に、「w-ready などのスキルが、Issue を起票するときに使用します。」の文がある
       When 利用者が、pecot-workflow の「ツール」のページを開く
-      Then `issue_check` の行の「説明」に、「Issue を作成する前に、内容の誤りを確認するツールです。」だけが表示される
+      Then `issue_check` の行の「説明」に、「Issue を作成する前に、内容の誤りと作業の進め方を確認するツールです。」だけが表示される
 
     @system-integration
     Scenario: ワークフローの一覧を開くと、`pecot-review` の行に「PR をレビューし、指摘を PR に投稿するワークフローです。」だけを表示する
