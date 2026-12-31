@@ -112,6 +112,16 @@ export function pushWithHook(world: HookWorld, command: string): void {
   world.output = run.stdout + run.stderr
 }
 
+// hook を pre-commit に登録し、ステージしたファイルを引数に渡して、実際に commit する
+export function commitWithHook(world: HookWorld, command: string): void {
+  const hook = path.join(world.repository, '.git/hooks/pre-commit')
+  mkdirSync(path.dirname(hook), { recursive: true })
+  writeFileSync(hook, `#!/usr/bin/env bash\ngit diff --cached --name-only -z | xargs -0 node '${path.join(world.hooks, command)}'\n`, { mode: 0o755 })
+  const run = spawnSync('git', ['commit', '-m', 'feat: 変更'], { cwd: world.repository, encoding: 'utf8', env: environment() })
+  world.status = run.status ?? -1
+  world.output = run.stdout + run.stderr
+}
+
 // Cucumber Expression は `/`・`()`・`{}` を特別に読むので、step の文を正規表現にして、文字どおりに一致させる
 export function literal(step: string): RegExp {
   // eslint-disable-next-line security/detect-non-literal-regexp -- 引数は step の文の定数

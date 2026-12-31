@@ -133,3 +133,37 @@ Feature: check-features
         node .githooks/pre-commit/check-features.mjs "$FIXTURE/project_list.feature"
         """
       Then 終了コードが 0 になる
+
+  @req-check-features-005
+  Rule: check-features は、When に doc string が無いシナリオの commit を許可する
+
+    @system-integration
+    Scenario: 「購入者が注文を取り消す」とだけ記載した When があると、commit を作成する
+      Given `.feature` のシナリオに、テストレベルのタグと、Given・When・Then がある
+      And そのシナリオの When に、「購入者が注文を取り消す」とだけ記載している
+      When 開発者が、その `.feature` を commit する
+      Then commit が作成される
+
+  @req-check-features-006
+  Rule: check-features は、`*` で始まる step を、直前の step と同じ種類として扱う
+
+    @system-integration
+    Scenario: 買い物かごの商品を `*` で列挙した Given があると、commit を作成する
+      Given `.feature` のシナリオの Given の後に、買い物かごの商品を `*` で列挙した step が 2 つある
+      When 開発者が、その `.feature` を commit する
+      Then commit が作成される
+
+  @req-check-features-007
+  Rule: check-features は、Given か When が無いシナリオの commit を許可する
+
+    @system-integration
+    Scenario: 「出題者がゲームを始める」から始まるシナリオがあると、commit を作成する
+      Given `.feature` に、When の「出題者がゲームを始める」と、Then の「出題者が回答者の参加を待つ」だけのシナリオがある
+      When 開発者が、その `.feature` を commit する
+      Then commit が作成される
+
+    @system-integration
+    Scenario: 「忍者が 1 人だけ生きている」の次に結果を記載したシナリオがあると、commit を作成する
+      Given `.feature` に、Given の「忍者が 1 人だけ生きている」と、Then の「その忍者が生き続ける」だけのシナリオがある
+      When 開発者が、その `.feature` を commit する
+      Then commit が作成される
