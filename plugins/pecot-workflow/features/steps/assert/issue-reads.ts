@@ -19,6 +19,10 @@ interface IssueReads {
   blockedBy: Fields | undefined
   readonly pullRequests: Map<number, Fields>
   /**
+  head のブランチの名前ごとの、list_pull_requests の結果
+  */
+  readonly branchPullRequests: Map<string, readonly Fields[]>
+  /**
   Epic の sub-issue の読み取り
   */
   subIssues: { readonly epic: number, readonly read: Fields } | undefined
@@ -29,7 +33,7 @@ const READS = new WeakMap<World, IssueReads>()
 export function issueReadsOf(world: World): IssueReads {
   const found = READS.get(world)
   if (found !== undefined) return found
-  const created: IssueReads = { repository: DEMO, issues: new Map(), blockedBy: undefined, pullRequests: new Map(), subIssues: undefined }
+  const created: IssueReads = { repository: DEMO, issues: new Map(), blockedBy: undefined, pullRequests: new Map(), branchPullRequests: new Map(), subIssues: undefined }
   READS.set(world, created)
   return created
 }
@@ -69,6 +73,13 @@ function branchOf(name: string): Fields {
   return { ref: name, sha: '0123456789abcdef0123456789abcdef01234567', repo: { full_name: DEMO } }
 }
 
+// 前提の Issue の PR を、base へマージした状態にする
+function mergePullRequest(world: World, state: 'closed' | 'open', base: string): void {
+  const number = pullRequestOf(PREREQUISITE)
+  setPrerequisite(world, { state, ...closedBy(PREREQUISITE, 'MERGED') })
+  issueReadsOf(world).pullRequests.set(number, { number, title: `PR ${String(number)}`, state: 'closed', draft: false, merged: true, merged_at: '2026-01-02T00:00:00Z', html_url: urlOf(DEMO, 'pull', number), head: branchOf(`feat/${String(PREREQUISITE)}`), base: branchOf(base) })
+}
+
 // 前提の Issue に開いた PR を追加し、カードを In Review の列に配置する
 function openPullRequest(world: World, prerequisite: number, head: string, base: string): void {
   const number = pullRequestOf(prerequisite)
@@ -88,7 +99,15 @@ Given('`acme\\/demo` に、閉じた Issue がある', function (this: World) {
 })
 
 Given('Issue の前提の Issue が、PR のマージで閉じている', function (this: World) {
-  setPrerequisite(this, { state: 'closed', ...closedBy(PREREQUISITE, 'MERGED') })
+  mergePullRequest(this, 'closed', 'main')
+})
+
+Given(/^Issue の前提の Issue が(閉じて|開いて)いて、その PR が `([\w/-]+)` へマージされている$/u, function (this: World, state: string, base: string) {
+  mergePullRequest(this, state === '閉じて' ? 'closed' : 'open', base)
+})
+
+Given('`feat\\/4` が、`main` へマージされていない', function (this: World) {
+  issueReadsOf(this).branchPullRequests.set('feat/4', [])
 })
 
 Given('Issue の前提の Issue が、PR のマージ無しで閉じている', function (this: World) {

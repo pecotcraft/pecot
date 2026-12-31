@@ -3,7 +3,36 @@ Feature: board sync
   Issue と PR の状態を、ボードに反映する action です。Issue か PR の状態が変わったときに、pecot-board-sync.yml が使用します。
 
   @req-board-sync-001
-  Rule: board-sync は、ブランチと PR の無い Issue を、着手できる場合は Ready の列に移動し、前提を待つ場合は Blocked の列に移動する
+  Rule: board-sync は、もしブランチと PR の無い Issue に着手できないなら、その Issue を Blocked の列に移動する
+
+    @system
+    Scenario: Ready の Issue に、着手されていない前提が追加されると、Blocked に移動する
+      Given ボードの Ready の列に、Issue #1 がある
+      And #1 の前提に、#9 が追加された
+      And #9 は、着手されていない
+      And #1 に、ブランチと PR は無い
+      When 利用者が、ボードの同期を手動で開始する
+      Then #1 が Blocked の列に移動する
+
+    @system
+    Scenario: 2 つの Issue が互いを前提にしていると、どちらも Blocked に移動する
+      Given ボードの Ready の列に、Issue #1 と #2 がある
+      And #1 と #2 は、互いを前提としている
+      When 利用者が、ボードの同期を手動で開始する
+      Then #1 と #2 が Blocked の列に移動する
+
+    @system
+    Scenario: 前提の Issue の PR が `feat/4` へマージされ、`feat/4` が `main` へマージされていないと、その Issue を待つ Issue が Blocked に移動する
+      Given ボードの Ready の列に、Issue #1 がある
+      And #1 は、#5 を前提としている
+      And #5 は閉じられていて、その PR が `feat/4` へマージされている
+      And `feat/4` は、開発ブランチの `main` へマージされていない
+      And #1 に、ブランチと PR は無い
+      When 利用者が、ボードの同期を手動で開始する
+      Then #1 が Blocked の列に移動する
+
+  @req-board-sync-017
+  Rule: board-sync は、ブランチと PR の無い Issue に着手できる状態の間、その Issue を Ready の列に移動する
 
     @system
     Scenario: 前提の Issue が、マージされた PR で閉じられると、その Issue を待つ Issue が Ready に移動する
@@ -24,26 +53,10 @@ Feature: board sync
       Then #4 が Ready の列に移動する
 
     @system
-    Scenario: Ready の Issue に、着手されていない前提が追加されると、Blocked に移動する
-      Given ボードの Ready の列に、Issue #1 がある
-      And #1 の前提に、#9 が追加された
-      And #9 は、着手されていない
-      And #1 に、ブランチと PR は無い
-      When 利用者が、ボードの同期を手動で開始する
-      Then #1 が Blocked の列に移動する
-
-    @system
     Scenario: ブランチと PR の無い Issue が Active の列にあると、Ready に移動する
       Given ボードの Active の列に、前提・ブランチ・PR の無い Issue がある
       When 利用者が、ボードの同期を手動で開始する
       Then その Issue が、Ready の列に移動する
-
-    @system
-    Scenario: 2 つの Issue が互いを前提にしていると、どちらも Blocked に移動する
-      Given ボードの Ready の列に、Issue #1 と #2 がある
-      And #1 と #2 は、互いを前提としている
-      When 利用者が、ボードの同期を手動で開始する
-      Then #1 と #2 が Blocked の列に移動する
 
   @req-board-sync-002
   Rule: board-sync は、ブランチか PR がある Issue の列と Status を変更しない。その Issue が Ready・Active・In Review の列にあり、前提を待つ場合は、警告をログに出力する

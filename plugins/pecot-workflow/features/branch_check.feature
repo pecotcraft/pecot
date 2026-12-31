@@ -41,6 +41,23 @@ Feature: branch_check
       When エージェントが、Issue のブランチを `feat/5` から作成できるかを確認する
       Then 前提の Issue が保留されているため、作業を開始できないと判定される
 
+    Scenario: 前提の Issue の PR が `feat/4` へマージされ、`feat/4` が `main` へマージされていないと、理由として、前提の変更が `main` に含まれていないことを返す
+      Given `acme/demo` の開発ブランチが `main` に設定されている
+      And Issue の前提の Issue が閉じていて、その PR が `feat/4` へマージされている
+      And `feat/4` が、`main` へマージされていない
+      When エージェントが、作成元を決めずに、Issue のブランチを作成できるかを確認する
+      Then 前提の変更が `main` に含まれていないため、作業を開始できないと判定される
+      And 前提の変更があるブランチとして、`feat/4` が表示される
+      And 作成元に指定するブランチが案内されない
+
+    Scenario: 前提の Issue が開いていて、その PR が `feat/4` へマージされていると、理由として、前提の変更が `main` に含まれていないことを返す
+      Given `acme/demo` の開発ブランチが `main` に設定されている
+      And Issue の前提の Issue が開いていて、その PR が `feat/4` へマージされている
+      And `feat/4` が、`main` へマージされていない
+      When エージェントが、Issue のブランチを `main` から作成できるかを確認する
+      Then 前提の変更が `main` に含まれていないため、作業を開始できないと判定される
+      And 前提の Issue を閉じる案内が表示されない
+
   @req-branch_check-002
   Rule: branch_check は、スタックできる前提の Issue の PR がレビュー中の間、前提の変更を含むその PR のブランチから作業を開始するように案内する
 
@@ -171,6 +188,18 @@ Feature: branch_check
       And Issue の前提の Issue に、ブランチ `feat/5` から `main` への開いた PR がある
       When エージェントが、前提の Issue のカードを読み取らずに、Issue のブランチを `feat/5` から作成できるかを確認する
       Then 前提の Issue のカードを、公式の MCP のツール `projects_list` で読み取るように案内される
+
+    Scenario: 前提の Issue が閉じていて、マージ済みの PR を読み取っていないと、PR の読み取りに使用するツールを返す
+      Given `acme/demo` の開発ブランチが `main` に設定されている
+      And Issue の前提の Issue が、PR のマージで閉じている
+      When エージェントが、前提の Issue の PR を読み取らずに、Issue のブランチを `main` から作成できるかを確認する
+      Then 前提の Issue の PR を、公式の MCP のツール `pull_request_read` で読み取るように案内される
+
+    Scenario: 前提の PR のマージ先の `feat/4` について、`main` へのマージを読み取っていないと、`feat/4` の PR の読み取りに使用するツールを返す
+      Given `acme/demo` の開発ブランチが `main` に設定されている
+      And Issue の前提の Issue が閉じていて、その PR が `feat/4` へマージされている
+      When エージェントが、`feat/4` の PR を読み取らずに、Issue のブランチを `main` から作成できるかを確認する
+      Then `feat/4` の PR を、公式の MCP のツール `list_pull_requests` で読み取るように案内される
 
   @req-branch_check-010
   Rule: branch_check は、もし問題が 2 件以上あるなら、すべての問題を 1 回の結果で返す
