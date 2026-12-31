@@ -1,9 +1,27 @@
-import type { HistoryTurn } from './eval-case.js'
+import type { HistoryCard, HistoryTurn } from './eval-case.js'
 
 // 本番のスレッドは、coordinator が送る /<プラグイン>:<スキル> の発言でスキルを読み込んで始まる
 const SKILL_COMMAND = /^\/([\w-]+:[\w-]+)(?=\s|$)/
 
 const SPEAKERS: ReadonlyMap<string, HistoryTurn['role']> = new Map([['利用者:', 'user'], ['Claude:', 'assistant']])
+
+const CARD_HEADING = 'Claude が出した決定のカード:'
+const CARD = /^問い: (.+)\n選択肢: (.+)$/
+const CARD_OPTION = /^([^、（）]+)（([^（）]+)）$/
+
+function splitCard(body: string): { readonly text: string, readonly card?: HistoryCard } {
+  const start = body.indexOf(CARD_HEADING)
+  if (start === -1) return { text: body }
+  const written = body.slice(start + CARD_HEADING.length).trim()
+  const [, question = '', choices = ''] = CARD.exec(written) ?? []
+  if (question === '') throw new Error(`決定のカードは、発言の最後に「問い: 」と「選択肢: 」の 2 行で書いてください: ${written}`)
+  const options = choices.split(/(?<=）)、/).map((choice) => {
+    const [, label = '', consequence = ''] = CARD_OPTION.exec(choice) ?? []
+    return { label, consequence }
+  })
+  if (options.length < 2 || options.some(({ label }) => label === '')) throw new Error(`決定のカードの選択肢は「<名前>（<説明>）」を「、」でつないで 2 つ以上書いてください: ${choices}`)
+  return { text: body.slice(0, start).trimEnd(), card: { question, options } }
+}
 
 /**
 「利用者:」「Claude:」の行で区切ったやりとりの文を、発言の並びにする。利用者の発言から始まり、交互に並ぶ
@@ -29,7 +47,8 @@ export function parseHistory(text: string): HistoryTurn[] {
     if (role !== expected) throw new Error(`やりとりは、利用者と Claude の発言を交互に並べてください（${String(index + 1)} 番目）`)
     const body = lines.join('\n').trim()
     if (body === '') throw new Error(`${String(index + 1)} 番目の発言が空です`)
-    const command = role === 'user' ? SKILL_COMMAND.exec(body) ?? undefined : undefined
+    if (role === 'assistant') return { role, ...splitCard(body) }
+    const command = SKILL_COMMAND.exec(body) ?? undefined
     return command === undefined
       ? { role, text: body }
       : { role, text: body, skill: { name: command[1] ?? '', args: body.slice(command[0].length).trim() } }

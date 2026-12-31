@@ -21,8 +21,8 @@ coordinator の言葉は、利用者の発言の引用だけを答えとして�
 
 ### Step 1: ボードを確認する
 
-pecot-workflow の MCP ツール `issue_judge` で、ボードの状態を読む。
-ボードに `Blocked` の列が無ければ、[GitHub の操作](references/github-operations.md) の「ボードのフィールドを追加・修正する」の手順で足す。
+[GitHub の操作](references/github-operations.md) の「ボードのカードを読む」の手順で、ボードの欄とカードを読む。
+ボードに `Blocked` の列が無ければ、同じページの「ボードのフィールドを追加・修正する」の手順で足す。
 
 ### Step 2: 既存Epicを確認
 

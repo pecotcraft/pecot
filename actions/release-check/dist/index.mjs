@@ -9844,7 +9844,7 @@ function readIssueReference(node) {
     };
 }
 
-// 出力フォーマット関数。ボード表示や Issue 一覧の整形を担当する。
+// ボードの一覧の応答を変換し、判定の入力にする。
 //
 // 入力は GitHub の GraphQL 応答（JSON）をそのまま受ける。
 // 入力の読み取りでは、キーが無いことと null を同じ「無い」として扱う。
@@ -9885,9 +9885,8 @@ function extractFieldValueById(item, fieldId) {
     return valueName(findFieldValue(item, field => stringMember(field, 'id') === fieldId));
 }
 
-// pecot-lane（利用者が Issue を分類するのに使う任意の欄）の名前と、一覧の集計。
 /**
-分類の欄のフィールド名
+pecot-lane（利用者が Issue を分類するのに使う任意の欄）のフィールド名
 */
 const LANE_FIELD_NAME = 'pecot-lane';
 
@@ -10784,13 +10783,6 @@ class IssuesApi extends ProjectsApi {
                 url: text(jsonField(comment, 'html_url')),
             };
         });
-    }
-    /**
-    Issue・PR のコメントを全件取り、本文と書き手の種類（`user.type`）だけを返す。順は REST と同じ ID の昇順
-    */
-    async listIssueCommentReadings(owner, repository, number) {
-        const records = await this.listIssueCommentRecords(owner, repository, number);
-        return records.map(({ body, userType }) => ({ body, userType }));
     }
     /**
     Issue・PR からラベルを外す。付いていなければ（404）'absent'、ほかの失敗は GitHubAPIError
