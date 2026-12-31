@@ -113,7 +113,7 @@ describe('board sync', () => {
     const result = await sync([rateLimit(100), board(item('PVTI_4', 4, 'Blocked', { field: 'pecot-workflow-acme' })), prerequisitesRule({ number: 4 }), write('PVTI_4', 'o3'), rateLimit(130)])
     await thenStep('旧い名前の警告と project_check の案内と moved の行を標準エラーに出す', () => {
       expect(result.code).toBe(0)
-      expect(result.stderr).toBe(`warning: this board uses the old field name pecot-workflow-acme\n  call project_check with owner: "acme", project: 1 and apply the changes it asks for with the project-fields operation of github-ops, then project_activate with project: "1", owner: "acme" to read the board into the project config\nmoved: #4 Blocked -> Ready (startable)\n${RATE_NOTE}`)
+      expect(result.stderr).toBe(`warning: this board uses the old field name pecot-workflow-acme\n  call project_check with owner: "acme", project: 1 and apply the changes it asks for with the project-fields operation of github-ops, then project_activate with project: "1", owner: "acme", host: "github.com" to read the board into the project config\nmoved: #4 Blocked -> Ready (startable)\n${RATE_NOTE}`)
     })
   })
 
@@ -122,7 +122,7 @@ describe('board sync', () => {
     const result = await sync([rateLimit(100), board(item('PVTI_4', 4, 'Blocked', { others: ['pecot-priority'] }), item('PVTI_5', 5, 'Archived', { state: 'CLOSED', others: ['pecot-size', 'pecot-priority'] })), prerequisitesRule({ number: 4 }), write('PVTI_4', 'o3'), rateLimit(130)])
     await thenStep('残った欄の警告と project_check の案内と moved の行を標準エラーに出す', () => {
       expect(result.code).toBe(0)
-      expect(result.stderr).toBe(`warning: this board still has fields pecot does not use: pecot-priority, pecot-size\n  call project_check with owner: "acme", project: 1 and apply the changes it asks for with the project-fields operation of github-ops, then project_activate with project: "1", owner: "acme" to read the board into the project config\nmoved: #4 Blocked -> Ready (startable)\n${RATE_NOTE}`)
+      expect(result.stderr).toBe(`warning: this board still has fields pecot does not use: pecot-priority, pecot-size\n  call project_check with owner: "acme", project: 1 and apply the changes it asks for with the project-fields operation of github-ops, then project_activate with project: "1", owner: "acme", host: "github.com" to read the board into the project config\nmoved: #4 Blocked -> Ready (startable)\n${RATE_NOTE}`)
     })
   })
 
@@ -131,7 +131,7 @@ describe('board sync', () => {
     const result = await sync([rateLimit(100), board(item('PVTI_4', 4, 'Blocked', { field: 'pecot-workflow-acme', others: ['pecot-size', 'pecot-priority'] })), prerequisitesRule({ number: 4 }), write('PVTI_4', 'o3'), rateLimit(130)])
     await thenStep('旧い名前と残った欄をまとめた 1 つの警告と project_check の案内を標準エラーに出す', () => {
       expect(result.code).toBe(0)
-      expect(result.stderr).toBe(`warning: this board uses the old field name pecot-workflow-acme and still has fields pecot does not use: pecot-priority, pecot-size\n  call project_check with owner: "acme", project: 1 and apply the changes it asks for with the project-fields operation of github-ops, then project_activate with project: "1", owner: "acme" to read the board into the project config\nmoved: #4 Blocked -> Ready (startable)\n${RATE_NOTE}`)
+      expect(result.stderr).toBe(`warning: this board uses the old field name pecot-workflow-acme and still has fields pecot does not use: pecot-priority, pecot-size\n  call project_check with owner: "acme", project: 1 and apply the changes it asks for with the project-fields operation of github-ops, then project_activate with project: "1", owner: "acme", host: "github.com" to read the board into the project config\nmoved: #4 Blocked -> Ready (startable)\n${RATE_NOTE}`)
     })
   })
 

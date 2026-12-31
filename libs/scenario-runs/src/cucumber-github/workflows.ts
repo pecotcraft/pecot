@@ -15,6 +15,8 @@ import { unmetMergeConditions, unmetOpenConditions } from '../domain/merge-runs.
 import type { CreatedItem } from '../domain/stream.js'
 import { failedStepLogs, jobLog, jobsOfRun, withoutRunnerCommands } from '../infra/run-logs.js'
 import { githubRequests } from '../infra/github-requests.js'
+import { readRepositorySettings, requireSameSettings } from '../infra/repository-settings.js'
+import type { RepositorySettings } from '../infra/repository-settings.js'
 import { closeCreated } from '../infra/sandbox-snapshot.js'
 import { requireSandboxGhCall } from '../infra/sandbox-target.js'
 import type { SandboxTarget } from '../infra/sandbox-target.js'
@@ -82,6 +84,8 @@ interface WorkflowState {
   operation: Operation | undefined
   opsRequests: number
   opsRuns: readonly OpsRun[]
+  // 操作を起動する前の、リポジトリの設定
+  settings: RepositorySettings | undefined
   // PR を作成するブランチと、PR の題
   proposal: { readonly branch: string, readonly title: string } | undefined
   branch: string | undefined
@@ -113,6 +117,7 @@ function stateOf(world: AssertWorld): WorkflowState {
     operation: undefined,
     opsRequests: 0,
     opsRuns: [],
+    settings: undefined,
     proposal: undefined,
     branch: undefined,
   }
@@ -503,6 +508,14 @@ export function startOperation(world: AssertWorld, operation: string, parameters
   state.opsRequests += 1
   const requestId = `${state.requestId}-${String(state.opsRequests)}`
   dispatch(world, BRANCH_TEMPLATE, ref, { operation, request_id: requestId, params: JSON.stringify(parameters) }, () => startedRun(world, requestId))
+}
+
+/**
+リポの設定を読み取って保存してから、設定を取得する操作を起動する
+*/
+export function startSettings(world: AssertWorld): void {
+  stateOf(world).settings = readRepositorySettings(github, sandboxOf(world).repo)
+  startOperation(world, 'repo-settings', {})
 }
 
 // request_id は、実行の表示名の末尾に入る
@@ -1356,15 +1369,11 @@ Then('PR の本文の画像の参照が、アップロードされた画像の U
 })
 
 /**
-リポの設定が、リポで管理する期待の設定と同じままであることを、sandbox-diff で確認する
+リポの設定が、操作の前から変わっていないことを確認する。操作の完了を待った後に実行する
 */
 export function requireSettingsUnchanged(world: AssertWorld): void {
-  const target = sandboxOf(world)
-  const environment = { ...process.env, PECOT_SANDBOX_REPOSITORY: target.repo, PECOT_SANDBOX_PROJECT_NUMBER: String(target.projectNumber) }
-  const result = spawnSync(path.join(REPO_ROOT, 'plugins/pecot-workflow/cli/bin/sandbox-diff.sh'), [], { cwd: REPO_ROOT, env: environment, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 })
-  if (result.status !== 0) {
-    throw new Error(`sandbox-diff で、テスト環境のリポの設定にずれがあります（終了コード ${String(result.status)}）: ${`${result.stdout}\n${result.stderr}`.slice(-2000)}`)
-  }
+  opsRun(world, -1)
+  requireSameSettings(stateOf(world).settings, readRepositorySettings(github, sandboxOf(world).repo))
 }
 
 // ボードの Issue のカードを読む。カードが無ければ undefined

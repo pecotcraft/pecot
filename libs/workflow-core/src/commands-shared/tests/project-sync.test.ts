@@ -25,7 +25,6 @@ import '../../../tests/_helpers/hint-commands.js'
 type Json = JsonObject
 
 const HOST = 'github.com'
-const BOARD_URL = 'https://github.com/users/acme/projects/1'
 const WORKFLOW_NAMES = ['Pending', 'Backlog', 'Ready', 'Active', 'In Review', 'Archived']
 const options = (names: readonly string[]): Json[] => names.map((name, index) => ({ id: `o${String(index + 1)}`, name }))
 
@@ -35,10 +34,8 @@ function workflowField(names: readonly string[] = WORKFLOW_NAMES, name = 'pecot-
 
 const statusField: Json = { id: 'PVTSSF_status', name: 'Status', options: options(['Todo', 'In Progress', 'Done']) }
 
-const FIRST_VIEW: Readonly<{ viewNumber?: number }> = { viewNumber: 1 }
-
-function board(fields: readonly Json[], view: Readonly<{ viewNumber?: number }> = FIRST_VIEW): BoardSnapshot {
-  return { id: 'PVT_1', number: 1, title: 'board', url: BOARD_URL, fields, viewNumber: view.viewNumber }
+function board(fields: readonly Json[]): BoardSnapshot {
+  return { id: 'PVT_1', number: 1, title: 'board', fields }
 }
 
 interface Captured {
@@ -77,7 +74,7 @@ interface SyncAgain {
 // 同じボードを 2 回同期する。2 回目の前に、アクティブの設定を別のファイルに向けておく
 function syncTwice(extra: Readonly<{ activateIfUnchanged?: boolean, isDryRun?: boolean }>): SyncAgain {
   const directory = useProjectRoot()
-  const read = board([workflowField()], {})
+  const read = board([workflowField()])
   syncProjectConfig(captured().out, read, { owner: 'acme', host: HOST, skipIfUnchanged: true })
   const activeFile = path.join(directory, '.active')
   writeFileSync(activeFile, 'other.json\n')
@@ -214,7 +211,21 @@ describe('placeProjectConfig', () => {
     const outcome = whenStepSync('設定ファイルの置き場所を決める', () => outcomeOf(() => placeProjectConfig(out, { host: HOST, owner: 'acme', number: 1 })))
     thenStepSync('ファイル名を並べたエラーを表示し、例外で止める', () => {
       expect(() => replay(outcome)).toThrow(CommandExit)
-      expect(io.err.join('')).toBe('error: several config files point to project #1:\n  - a.json\n  - b.json\n  remove all but one, then run again; it is moved to github.com_acme_1.json\n')
+      expect(io.err.join('')).toBe('error: several config files point to project #1:\n  - a.json\n  - b.json\n  remove all but one, then run again; the one left is named github.com_acme_1.json\n')
+    })
+  })
+
+  it('標準の名前の設定ファイルが別のボードを指していると、何も変更せずに止める', async () => {
+    await explains('標準の名前（`github.com_acme_3.json`）のファイルが、別の番号のボードを指している場合のテストです。そのボードの設定が失われないよう、ファイルを変更せずに、`CommandExit` で止まることを確認します。')
+    const directory = givenStepSync('プロジェクトの設定の置き場所がある', () => useProjectRoot())
+    const file = givenStepSync('ボード 1 を指す github.com_acme_3.json がある', () => writeConfig(directory, 'github.com_acme_3.json', boardConfig([{ owner: 'acme', name: 'demo' }])))
+    const before = givenStepSync('設定ファイルの内容を控えている', () => readFileSync(file, 'utf8'))
+    const { io, out } = givenStepSync('出力を捕捉している', () => captured())
+    const outcome = whenStepSync('ボード 3 の値を同期する', () => outcomeOf(() => syncProjectConfig(out, { ...board([workflowField()]), number: 3 }, { owner: 'acme', host: HOST })))
+    thenStepSync('ファイルが指すボードを示して止め、ファイルの内容は変わらない', () => {
+      expect(() => replay(outcome)).toThrow(CommandExit)
+      expect(io.err.join('')).toBe('error: config file github.com_acme_3.json is for project #1 of acme on github.com, not project #3 of acme on github.com\n  rename or remove it, then run again\n')
+      expect(readFileSync(file, 'utf8')).toBe(before)
     })
   })
 })
@@ -256,7 +267,6 @@ describe('syncProjectConfig', () => {
         project: {
           number: 1,
           id: 'PVT_1',
-          board_url: `${BOARD_URL}/views/1?layout=board&verticalGroupedBy%5BcolumnId%5D=456&filterQuery=%20pecot-status%3APending%2CBacklog%2CBlocked%2CReady%2CActive%2CArchived%2C%22In%20Review%22`,
           fields: {
             workflow: { id: 'PVTSSF_workflow', options: { backlog: 'o2', pending: 'o1', blocked: 'o7', ready: 'o3', active: 'o4', in_review: 'o5', archived: 'o6' } },
             status: { id: 'PVTSSF_status', options: { todo: 'o1' } },
@@ -269,15 +279,15 @@ describe('syncProjectConfig', () => {
     })
   })
 
-  it('ビューの番号が無い場合は、絞り込みだけの URL にし、既存の設定のリポジトリをそのまま引き継ぐ', async () => {
-    await explains('ビューの番号を読めず、設定ファイルが既に存在する場合のテストです。URL は絞り込みだけの形になり、既存のリポジトリの順序と値と集約リポジトリがそのまま引き継がれることを確認します。')
+  it('設定ファイルが既にある場合は、登録されたリポジトリと集約リポジトリをそのまま引き継ぐ', async () => {
+    await explains('設定ファイルが既に存在する場合のテストです。既存のリポジトリの順序と値と集約リポジトリがそのまま引き継がれることを確認します。')
     const directory = givenStepSync('プロジェクトの設定の置き場所がある', () => useProjectRoot())
     const repositories = givenStepSync('順序と値を持つ 2 つのリポジトリがある', () => [{ owner: 'acme', name: 'kept', develop_branch: 'develop' }, { owner: 'acme', name: 'other' }])
     const configPath = givenStepSync('集約リポジトリを持つ既存の設定ファイルがある', () => writeConfig(directory, 'github.com_acme_1.json', { ...boardConfig(repositories), aggregation_repo: 'acme/roadmap' }))
     const { io, out } = givenStepSync('出力を捕捉している', () => captured())
-    const result = whenStepSync('ビューの番号が無いボードの値を同期する', () => syncProjectConfig(out, board([workflowField()], {}), { owner: 'acme', host: HOST }))
+    const result = whenStepSync('ボードの値を同期する', () => syncProjectConfig(out, board([workflowField()]), { owner: 'acme', host: HOST }))
     const saved = whenStepSync('更新された設定ファイルを読む', () => parseJson(readFileSync(configPath, 'utf8')))
-    thenStepSync('絞り込みだけの URL にし、既存のリポジトリと集約リポジトリを引き継いで更新の行を表示する', () => {
+    thenStepSync('既存のリポジトリと集約リポジトリを引き継いで更新の行を表示する', () => {
       expect({ result, saved }).toEqual({
         result: { configPath, change: 'update', activeProject: 'github.com_acme_1', movedFrom: undefined },
         saved: {
@@ -286,7 +296,6 @@ describe('syncProjectConfig', () => {
           project: {
             number: 1,
             id: 'PVT_1',
-            board_url: `${BOARD_URL}?filterQuery=%20pecot-status%3APending%2CBacklog%2CReady%2CActive%2CArchived%2C%22In%20Review%22`,
             fields: { workflow: { id: 'PVTSSF_workflow', options: { backlog: 'o2', pending: 'o1', ready: 'o3', active: 'o4', in_review: 'o5', archived: 'o6' } } },
           },
           repositories,
@@ -356,12 +365,12 @@ describe('syncProjectConfig', () => {
       {
         name: 'ワークフローのフィールドが存在しない',
         fields: [statusField],
-        message: 'error: project "board" has no pecot-status field\n  required field: pecot-status (Backlog/Pending/Ready/Active/In Review/Archived)\n  call project_check with owner: "acme", project: 1 and apply the changes it asks for with the project-fields operation of github-ops, then project_activate with project: "1", owner: "acme" to read the board into the project config\n',
+        message: 'error: project "board" has no pecot-status field\n  required field: pecot-status (Backlog/Pending/Ready/Active/In Review/Archived)\n  call project_check with owner: "acme", project: 1 and apply the changes it asks for with the project-fields operation of github-ops, then project_activate with project: "1", owner: "acme", host: "github.com" to read the board into the project config\n',
       },
       {
         name: 'ワークフローのフィールドで必須の選択肢が不足している',
         fields: [workflowField(['Backlog', 'Ready'])],
-        message: 'error: pecot-status field is missing options: Pending, Active, In Review, Archived\n  required options: Backlog / Pending / Ready / Active / In Review / Archived\n',
+        message: 'error: pecot-status field is missing options: Pending, Active, In Review, Archived\n  required options: Backlog / Pending / Ready / Active / In Review / Archived\n  call project_check with owner: "acme", project: 1 and apply the changes it asks for with the project-fields operation of github-ops, then project_activate with project: "1", owner: "acme", host: "github.com" to read the board into the project config\n',
       },
     ])('$name 場合は、エラーの行を表示して止め、設定ファイルを書かない', async ({ name, fields, message }) => {
       await explains(`設定ファイルを同期できない場合のテストです。${name}場合は、エラーの行を表示して、例外（\`CommandExit\`）で止まり、設定ファイルを書かないことを確認します。`)

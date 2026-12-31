@@ -10,8 +10,7 @@ entries:
   PW-APP-CREATE:
     arguments:
       repos: 'App の鍵を GitHub Actions で読むリポです。`owner/repo` の形で 1 つ以上を渡します。すべてのリポの持ち主を同じにします。'
-      owner_type: '`repos` の持ち主が組織か個人のアカウントかです。`organization` か `user` を渡します。App の作成画面と、鍵の登録先の初期値が、この値で決まります。'
-      registration: '鍵の登録先です。`organization` では、組織の Actions に 1 組を登録し、公開先に `repos` のリポを選びます。`repository` では、リポごとの Actions に登録します。`owner_type` が `user` のときは、`organization` を渡せません。GitHub Free の組織では、private のリポだけは、リポの Actions に登録します。'
+      registration: '鍵の登録先です。`organization` では、組織の Actions に 1 組を登録し、公開先に `repos` のリポを選びます。`repository` では、リポごとの Actions に登録します。個人のアカウントのリポでは、この値によらず、リポごとの Actions に登録します。GitHub Free の組織では、private のリポだけは、リポの Actions に登録します。'
       name: 'App の名前の初期値です。利用者は作成画面で名前を変更できます。'
     constraints: []
     stdin: none
@@ -27,13 +26,13 @@ entries:
     environment: []
     exit_status:
       - kind: invalid-input
-        when: '`repos` が空か、`owner/repo` の形でないリポか、持ち主の違うリポを含みます。`owner_type` が `user` で、`registration` に `organization` を渡したときと、ほかの引数の誤りも含みます。'
+        when: '`repos` が空か、`owner/repo` の形でないリポか、持ち主の違うリポを含みます。ほかの引数の誤りも含みます。'
       - kind: preflight-failed
-        when: 'クライアントが URL モードを宣言していないか、gh のログインの権限が足りません。登録先か組織の鍵の公開先のリポに、`PECOT_WORKFLOW_APP_*` の鍵が既にあるときも含みます。'
+        when: 'クライアントが URL モードを宣言していないか、`repos` に GitHub から読み取れないリポがあるか、gh のログインの権限が足りません。登録先か組織の鍵の公開先のリポに、`PECOT_WORKFLOW_APP_*` の鍵が既にあるときも含みます。'
       - kind: github-auth
         when: 'gh のログインのトークンで、GitHub の認証に失敗しました。'
       - kind: github-not-found
-        when: '事前の確認で読んだ組織などが GitHub に存在しません。'
+        when: '事前の確認で読んだ組織が GitHub に存在しません。'
       - kind: github-rate-limit
         when: 'GitHub の API が rate limit の超過を返しました。'
       - kind: github-api
@@ -43,10 +42,10 @@ entries:
       - kind: git-unresolved
         when: '`directory` が Git リポジトリの外です。'
       - kind: other
-        when: 'ほかの名前に該当しない失敗です。10 分のうちに GitHub からリダイレクトが届かないときと、リダイレクトの `state` が一致しないときも含みます。ツールの想定外の例外も含みます。'
+        when: 'ほかの名前に該当しない失敗です。10 分のうちに GitHub からリダイレクトが届かないときと、リダイレクトの `state` が一致しないときも含みます。作成された App の持ち主が、`repos` の持ち主と異なるときも含みます。ツールの想定外の例外も含みます。'
       - kind: session-directory-unresolved
         when: '`directory` を省き、セッションのディレクトリが Git リポジトリの外です。ツールを動かしません。サーバが起動時にセッションのディレクトリを決められず、`directory` に絶対パスを渡さないときも含みます。`directory` の Git リポジトリのルートへ移れないときも同じです。'
-    on_error: '失敗の結果の `problems` に、止まった理由の `code` と、やり直しの手順の `message` を返します。利用者が作成画面の URL を開くことを拒否したときは、`kind` が `aborted` の失敗を返し、`problems` の `code` は `declined` です。App を作成した後に app_create が止まったときは、`message` に、App を削除する設定画面か、秘密鍵を作り直す手順を含めます。'
+    on_error: '失敗の結果の `problems` に、止まった理由の `code` と、やり直しの手順の `message` を返します。利用者が作成画面の URL を開くことを拒否したときは、`kind` が `aborted` の失敗を返し、`problems` の `code` は `declined` です。このとき、利用者が App を作成済みの場合のために、`message` に App を削除する設定画面を含めます。App を作成した後に app_create が止まったときは、`message` に、App を削除する設定画面か、秘密鍵を作り直す手順を含めます。'
     effects:
       - target: process
         kind: read
@@ -56,7 +55,7 @@ entries:
         what: '手元で HTTP サーバを起動し、GitHub からのリダイレクトを受信します。呼び直しの後か、URL を提示してから 10 分が過ぎた後に停止します。'
       - target: github
         kind: read
-        what: '組織の membership とプラン、リポの権限と visibility を読みます。登録先と組織の鍵の公開先のリポでは、`PECOT_WORKFLOW_APP_*` の鍵の有無も読みます。'
+        what: '`repos` のリポを読み、持ち主が組織か個人のアカウントかを判定します。組織の membership とプラン、リポの権限と visibility も読みます。登録先と組織の鍵の公開先のリポでは、`PECOT_WORKFLOW_APP_*` の鍵の有無も読みます。'
       - target: github
         kind: write
         what: '一時コードを交換し、作成した App の鍵を受け取ります。REST API で、組織かリポの Actions の variable と secret を作成します。'
@@ -67,14 +66,12 @@ entries:
     examples:
       - arguments:
           repos: [acme/a, acme/b]
-          owner_type: organization
         note: '組織 acme の App を作成し、組織の Actions に鍵を 1 組登録します。公開先は `acme/a` と `acme/b` です。1 回目の結果は `input_required` で、利用者がブラウザで開く URL を含みます。URL を開いた後に、クライアントが同じ引数で呼び直します。URL は 10 分で無効になります。'
       - arguments:
           repos: [kohei/x]
-          owner_type: user
         note: '個人のアカウントの App を作成し、`kohei/x` の Actions に鍵を登録します。'
     default_notes:
-      registration: '`owner_type` が `organization` のときは `organization`、`user` のときは `repository` です。'
+      registration: '`repos` の持ち主が組織のときは `organization`、個人のアカウントのときは `repository` です。'
       name: '`pecot-workflow-<repos の持ち主>` です。'
     behaviors: []
   PW-BRANCH-CHECK:
@@ -584,11 +581,10 @@ entries:
         statement: 'もし GitHub の読み取りが 3 回続けて失敗したなら、待ちを中止して、`cannot keep waiting` で始まる失敗を返します'
   PW-PROJECT-ACTIVATE:
     arguments:
-      host: 'GitHub のホストです。'
+      host: 'ボードがある GitHub のホストです。'
       owner: 'ボードの所有者です。'
-      owner_type: '所有者の種類です。個人は `user`、organization は `org` で、`projects_get` に渡した値と同じです。'
-      project: 'ボードの番号か名前です。設定ファイルのパスかファイル名でも渡せます。所有者のボードは、公式の MCP の `projects_list`（`list_projects`）で一覧します。'
-      reads: 'ボードを公式の MCP で読んだ結果です。`project` は `projects_get` の `get_project`、`projects` は `projects_list` の `list_projects` のすべてのページの結果です。`fields` と `views` は、`projects_list` の `list_project_fields` と `list_project_views` の結果です。`project` に番号を渡すときは `project` が、名前を渡すときは `projects` が必要です。どちらのときも `fields` が必要です。`views` を渡すと、設定ファイルの `board_url` を最初のビューの URL にします。'
+      project: 'ボードの番号か、設定ファイルの名前です。名前の `.json` は省略できます。'
+      reads: 'ボードを公式の MCP で読み取った結果です。`project` は `projects_get` の `get_project` の結果、`fields` は `projects_list` の `list_project_fields` の結果です。どちらも必要です。'
     constraints: []
     stdin: none
     output:
@@ -603,17 +599,17 @@ entries:
     environment: []
     exit_status:
       - kind: invalid-input
-        when: 'プロジェクトの番号か名前を渡したのに、`host` か `owner` がありません。'
+        when: '`project` にボードの番号を指定したのに、`host` か `owner` がありません。'
       - kind: invalid-input
-        when: '要る読み取りの結果が `reads` に無いか、`list_project_fields` の結果に次のページがあります。所有者の種類が決まらないときも含みます。'
+        when: '`reads` に `project` か `fields` が無いか、`list_project_fields` の結果に次のページがあります。`reads.project` のボードが、指定したボードと異なるときも含みます。'
       - kind: github-mcp-shape
         when: '`reads` に渡した値が、公式の GitHub MCP の結果の形と違います。'
       - kind: project-not-found
-        when: '`reads.projects` に、名前のボードがありません。'
+        when: '指定した名前の設定ファイルがありません。'
       - kind: not-initialized
         when: 'ボードに `pecot-status` の欄が無いなど、プロジェクトが初期化されていません。`project_check` で、足りない欄と選択肢を確認します。'
       - kind: config-invalid
-        when: '設定ファイルを読み込めません。同じプロジェクトを指す、別の名前の設定ファイルが 2 つ以上あるときも含みます。'
+        when: '`.pecot/config/projects/` に、読み取れない設定ファイルがあります。同じボードの設定ファイルが 2 つ以上あるときと、標準の名前の設定ファイルが別のボードを指しているときも含みます。'
       - kind: invalid-input
         when: '`project` が無いか、知らない引数など、ほかの引数の誤りがあります。'
       - kind: project-root-not-found
@@ -640,82 +636,11 @@ entries:
           project: '1'
           host: github.com
           owner: example-org
-          owner_type: org
         note: '番号でプロジェクトをアクティブにします。`reads` に `get_project` と `list_project_fields` の結果を渡します。'
     default_notes:
-      owner: 'プロジェクトの番号か名前を渡すときは必須です。設定ファイルを渡したときは、ファイルに記録した所有者を使い、`owner` は使いません。'
-      owner_type: '`projects_get` の結果か、設定ファイルの `board_url` から決めます。'
-      host: 'プロジェクトの番号か名前を渡すときは必須です。設定ファイルを渡したときは、ファイルに記録したホストを使います。'
-    behaviors:
-      - id: PW-PROJECT-ACTIVATE-04
-        pattern: event
-        statement: '`project` にプロジェクトの番号か名前を渡すと、読み取りの結果からそのプロジェクトの設定ファイルを作ります'
-      - id: PW-PROJECT-ACTIVATE-05
-        pattern: event
-        statement: '`project` にプロジェクトの番号か名前を渡すと、そのプロジェクトをアクティブにします'
-      - id: PW-PROJECT-ACTIVATE-06
-        pattern: event
-        statement: '`project` に設定ファイルのパスかファイル名を渡すと、`host` を渡さなくても設定ファイルの `host` で同期します'
-      - id: PW-PROJECT-ACTIVATE-08
-        pattern: event
-        statement: '既存の設定ファイルがあるプロジェクトを同期すると、リポジトリごとの `branches` を引き継ぎます'
-      - id: PW-PROJECT-ACTIVATE-09
-        pattern: event
-        statement: '既存の設定ファイルがあるプロジェクトを同期すると、`aggregation_repo` を引き継ぎます'
-      - id: PW-PROJECT-ACTIVATE-12
-        pattern: unwanted
-        statement: 'もし `host` が要る場面で渡していないなら、`kind` が `invalid-input` の失敗を返します'
-      - id: PW-PROJECT-ACTIVATE-13
-        pattern: unwanted
-        statement: 'もし名前で指定したプロジェクトが `reads.projects` に無いなら、`kind` が `project-not-found` の失敗を返します'
-      - id: PW-PROJECT-ACTIVATE-14
-        pattern: unwanted
-        statement: 'もし指定したプロジェクトが初期化されていないなら、`project_check` を案内して、`kind` が `not-initialized` の失敗を返します'
-      - id: PW-PROJECT-ACTIVATE-16
-        pattern: unwanted
-        statement: 'もし渡した設定ファイルを読めないなら、`kind` が `config-invalid` の失敗を返します'
-      - id: PW-PROJECT-ACTIVATE-17
-        pattern: unwanted
-        statement: 'もし `host` が渡した設定ファイルの `host` と違うなら、`warnings` に 1 つ入れます'
-      - id: PW-PROJECT-ACTIVATE-18
-        pattern: unwanted
-        statement: 'もし `host` が渡した設定ファイルの `host` と違うなら、設定ファイルの `host` で同期します'
-      - id: PW-PROJECT-ACTIVATE-19
-        pattern: unwanted
-        statement: 'もし進行の欄に Blocked が無いなら、止めずに同期し、設定ファイルに `blocked` のキーを書きません'
-      - id: PW-PROJECT-ACTIVATE-20
-        pattern: event
-        statement: 'Blocked・Needs Attention がボードにあると、同期でその id を設定ファイルに書きます'
-      - id: PW-PROJECT-ACTIVATE-21
-        pattern: unwanted
-        statement: 'もし Status のフィールドが無いなら、設定ファイルに `fields.status` を書きません'
-      - id: PW-PROJECT-ACTIVATE-22
-        pattern: unwanted
-        statement: 'もし進行の欄に必須の値（Blocked を除く 6 つ）が欠けているなら、`kind` が `not-initialized` の失敗を返します'
-      - id: PW-PROJECT-ACTIVATE-24
-        pattern: event
-        statement: '`pecot-status` と旧い名前の進行の欄が両方あるボードを渡すと、`pecot-status` の欄で同期します'
-      - id: PW-PROJECT-ACTIVATE-25
-        pattern: event
-        statement: '同期した中身が既存の設定ファイルと同じだと、ファイルを書き換えずに `change` を `unchanged` にし、そのプロジェクトをアクティブにします'
-      - id: PW-PROJECT-ACTIVATE-26
-        pattern: event
-        statement: '同じプロジェクトを指す別の名前の設定ファイルがあると、それを新しい名前に移してアクティブにし、移した元と先を `config_moved` に入れます'
-      - id: PW-PROJECT-ACTIVATE-27
-        pattern: event
-        statement: '旧い名前の進行の欄だけがあるボードを渡すと、初期化済みとして同期します'
-      - id: PW-PROJECT-ACTIVATE-28
-        pattern: event
-        statement: '設定ファイルに `fields.priority`・`fields.size` が残っていると、内容がボードと同じでも設定ファイルを書き直して 2 つを消します'
-      - id: PW-PROJECT-ACTIVATE-29
-        pattern: event
-        statement: '所有者の種類が決まると、`board_url` を個人か organization のボードの URL にし、`reads.views` があれば最初のビューを指します'
-      - id: PW-PROJECT-ACTIVATE-30
-        pattern: unwanted
-        statement: 'もし要る読み取りの結果が `reads` に無いか、`list_project_fields` の結果に次のページがあるなら、読み方を案内して `kind` が `invalid-input` の失敗を返します'
-      - id: PW-PROJECT-ACTIVATE-31
-        pattern: unwanted
-        statement: 'もし `reads` の値が公式の MCP の結果の形でないなら、`kind` が `github-mcp-shape` の失敗を返します'
+      owner: '`project` にボードの番号を指定するときは必須です。設定ファイルの名前を指定したときは、設定ファイルの所有者を使用し、`owner` は使用しません。'
+      host: '`project` にボードの番号を指定するときは必須です。設定ファイルの名前を指定したときは、設定ファイルのホストを使用します。'
+    behaviors: []
   PW-PROJECT-CHECK:
     arguments:
       owner: 'ボードの所有者（ユーザーか組織）です。'

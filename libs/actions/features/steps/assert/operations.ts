@@ -1,7 +1,7 @@
 // 利用者とスキルの操作で、ワークフローを実行する step。実行の方法は、Scenario のテストレベルで決まる
 import { Given, Then, When, type World } from '@cucumber/cucumber'
 
-import { closePrerequisite, createOpenPull, installWorkflow, pushCommit, requestReview, requireNotReviewed, requireVariable, startAttach, startBranch, startMerge, startOperation, startPull, startRender, startStack, startSync } from '../../../../scenario-runs/src/cucumber-github/workflows.js'
+import { closePrerequisite, createOpenPull, installWorkflow, pushCommit, requestReview, requireNotReviewed, requireVariable, startAttach, startBranch, startMerge, startOperation, startPull, startRender, startSettings, startStack, startSync } from '../../../../scenario-runs/src/cucumber-github/workflows.js'
 import { commentEvent, CONTRIBUTOR, DEPENDABOT, dispatchEvent, issueClosedEvent, MAINTAINER, pullRequestEvent, pullRequestFactsOf, READER } from '../../support/events.js'
 import type { EventFactory } from '../../support/events.js'
 import { ATTACH_BRANCH, ISSUE, PARENT_PULL_REQUEST, PULL_REQUEST, RENDER_BRANCH, TASK_BRANCH } from '../../support/repository-responses.js'
@@ -246,7 +246,7 @@ When('スキルが、PR に画像を添付する', async function (this: World) 
 When('スキルが、リポの設定を取得する', async function (this: World) {
   const sandbox = sandboxWorldOf(this)
   if (sandbox !== undefined) {
-    startOperation(sandbox, 'repo-settings', {})
+    startSettings(sandbox)
     return
   }
   prepareRepositorySettings(this)

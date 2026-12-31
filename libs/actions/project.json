@@ -271,8 +271,6 @@
         "{projectRoot}/tsconfig.json",
         "{projectRoot}/interface/**/*",
         "{workspaceRoot}/plugins/pecot-workflow/cli/bin/sandbox-sweep.sh",
-        "{workspaceRoot}/plugins/pecot-workflow/cli/bin/sandbox-diff.sh",
-        "{workspaceRoot}/plugins/pecot-workflow/cli/src/sandbox-diff-items.json",
         "{workspaceRoot}/libs/ci/bin/sandbox-workflows-sync.sh",
         "{workspaceRoot}/libs/ci/bin/sandbox-repo.sh",
         "{workspaceRoot}/libs/ci/src/sandbox-repo/**/*",

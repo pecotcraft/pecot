@@ -1,0 +1,429 @@
+// project_activate の Scenario のボード・設定ファイルと、呼び出し・確認
+/* eslint-disable security/detect-non-literal-fs-filename -- 読み書きするのは Scenario の一時ディレクトリの下だけ */
+import assert from 'node:assert/strict'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import path from 'node:path'
+
+import { Given, Then, When, type World } from '@cucumber/cucumber'
+import { z } from 'zod'
+
+import { compareStrings } from '../../../../../libs/workflow-core/src/domain/python-format.js'
+
+import { callTools, projectDirectory, PROJECTS, stateOf, writeTree } from './common-tools-world.js'
+
+const COLUMNS = ['Backlog', 'Pending', 'Blocked', 'Ready', 'Active', 'In Review', 'Archived']
+const REQUIRED = COLUMNS.filter(name => name !== 'Blocked')
+const TEAM_BOARD = 'team-board.json'
+const BOARD_CONFIG = 'github.com_acme_1.json'
+const DEMO = { owner: 'acme', name: 'demo' }
+
+interface Board {
+  readonly host: string
+  readonly owner: string
+  readonly number: number
+  /**
+  pecot-status の選択肢の名前と ID。欄が無いボードは undefined
+  */
+  readonly columns: ReadonlyMap<string, string> | undefined
+  readonly labels: ReadonlyMap<string, string>
+  readonly hasNextFields: boolean
+}
+
+type BoardChanges = Partial<Board>
+
+function idsOf(names: readonly string[], prefix: string): ReadonlyMap<string, string> {
+  return new Map(names.map(name => [name, `${prefix}-${keyOf(name)}`]))
+}
+
+function keyOf(name: string): string {
+  return name.toLowerCase().replaceAll(' ', '_')
+}
+
+const ALL_COLUMNS = idsOf(COLUMNS, 'column')
+const WITHOUT_BLOCKED = idsOf(REQUIRED, 'column')
+const WITHOUT_READY = new Map([...ALL_COLUMNS].filter(([name]) => name !== 'Ready'))
+const RECREATED_READY = new Map([...ALL_COLUMNS, ['Ready', 'recreated-ready']])
+const LABELS = idsOf(['Todo', 'Needs Attention'], 'label')
+
+function boardOf(changes: BoardChanges = {}): Board {
+  return { host: 'github.com', owner: 'acme', number: 1, columns: ALL_COLUMNS, labels: LABELS, hasNextFields: false, ...changes }
+}
+
+// World ごとの、When が読み取るボード。Given が無ければ、すべての列がある acme の #1
+const BOARDS = new WeakMap<World, Board>()
+const BEFORE = new WeakMap<World, Readonly<Record<string, string>>>()
+
+function currentBoard(world: World): Board {
+  return BOARDS.get(world) ?? boardOf()
+}
+
+// 公式の MCP の読み取りの結果
+
+function selectField(id: number, name: string, options: ReadonlyMap<string, string>): Record<string, unknown> {
+  return { id, node_id: `FIELD_${name}`, name, data_type: 'single_select', options: [...options].map(([label, optionId]) => ({ id: optionId, name: { raw: label } })) }
+}
+
+function projectRead(board: Board): Record<string, unknown> {
+  const owner = { login: board.owner, profile_url: `https://${board.host}/${board.owner}` }
+  return { project: { id: board.number, node_id: `BOARD_${board.owner}_${String(board.number)}`, number: board.number, title: 'board', owner } }
+}
+
+function fieldsRead(board: Board): Record<string, unknown> {
+  const fields = [
+    ...board.columns === undefined ? [] : [selectField(11, 'pecot-status', board.columns)],
+    selectField(12, 'Status', board.labels),
+  ]
+  return { fields: { fields, pageInfo: { hasNextPage: board.hasNextFields } } }
+}
+
+// 設定ファイル
+
+function fieldConfig(name: string, options: ReadonlyMap<string, string>): Record<string, unknown> {
+  return { id: `FIELD_${name}`, options: Object.fromEntries([...options].map(([label, id]) => [keyOf(label), id])) }
+}
+
+// project_activate が保存する形と同じ文字列
+function configText(board: Board, extra: Readonly<Record<string, unknown>> = {}): string {
+  const config = {
+    host: board.host,
+    owner: board.owner,
+    project: {
+      number: board.number,
+      id: `BOARD_${board.owner}_${String(board.number)}`,
+      fields: { workflow: fieldConfig('pecot-status', board.columns ?? new Map()), status: fieldConfig('Status', board.labels) },
+    },
+    repositories: [],
+    ...extra,
+  }
+  return `${JSON.stringify(config, undefined, 2)}\n`
+}
+
+function prepare(world: World, files: Readonly<Record<string, string>>): void {
+  projectDirectory(world, Object.fromEntries(Object.entries(files).map(([name, text]) => [`${PROJECTS}/${name}`, text])))
+}
+
+function configsOf(world: World): Record<string, string> {
+  const directory = path.join(stateOf(world).project, PROJECTS)
+  const names = existsSync(directory) ? readdirSync(directory).filter(name => name.endsWith('.json')).toSorted(compareStrings) : []
+  return Object.fromEntries(names.map(name => [name, readFileSync(path.join(directory, name), 'utf8')]))
+}
+
+const OPTIONS = z.looseObject({ options: z.record(z.string(), z.string()) })
+const FIELDS = z.looseObject({ workflow: OPTIONS, status: OPTIONS.optional() })
+const REPOSITORY = z.looseObject({ owner: z.string(), name: z.string() })
+const CONFIG = z.looseObject({
+  project: z.looseObject({ fields: FIELDS }),
+  repositories: z.array(REPOSITORY),
+  aggregation_repo: z.string().optional(),
+})
+
+// 成功した呼び出しが保存した、ボード #1 の設定ファイル
+function savedConfig(world: World): z.infer<typeof CONFIG> {
+  succeeded(world)
+  const text = new Map(Object.entries(configsOf(world))).get(BOARD_CONFIG)
+  assert.ok(text !== undefined, `${BOARD_CONFIG} が無い`)
+  return CONFIG.parse(JSON.parse(text))
+}
+
+function optionsOf(names: readonly string[], ids: ReadonlyMap<string, string> | undefined): Record<string, string | undefined> {
+  return Object.fromEntries(names.map(name => [keyOf(name), ids?.get(name)]))
+}
+
+// ボードの前提
+
+Given('`acme` のボードの `pecot-status` に、`Blocked` を含む 7 つの列がある', function (this: World) {
+  BOARDS.set(this, boardOf())
+})
+
+Given('`acme` のボードの `pecot-status` に、`Blocked` 以外の 6 つの列がある', function (this: World) {
+  BOARDS.set(this, boardOf({ columns: WITHOUT_BLOCKED }))
+})
+
+Given('`acme` のボードの `Status` に、`Needs Attention` の選択肢がある', function (this: World) {
+  BOARDS.set(this, boardOf())
+})
+
+Given('`acme` のボードの `pecot-status` に、`Ready` の列が無い', function (this: World) {
+  BOARDS.set(this, boardOf({ columns: WITHOUT_READY }))
+})
+
+Given('`acme` のボードに、`pecot-status` のフィールドが無い', function (this: World) {
+  BOARDS.set(this, boardOf({ columns: undefined }))
+})
+
+Given('`acme` のボードのフィールドの一覧が、2 ページある', function (this: World) {
+  BOARDS.set(this, boardOf({ hasNextFields: true }))
+})
+
+Given('利用者が、ボードの `Ready` の列を削除して、同じ名前で作成し直した', function (this: World) {
+  BOARDS.set(this, boardOf({ columns: RECREATED_READY }))
+})
+
+// 2 つ以上のボードを使用する Scenario は、When の文が、指定するボードと読み取るボードを決める
+Given('`acme` に、ボード `#1` と `#3` がある', function (this: World) {
+  BOARDS.set(this, boardOf())
+})
+
+Given('`acme` と `other` に、同じ番号のボードがある', function (this: World) {
+  BOARDS.set(this, boardOf())
+})
+
+Given('`ghes.example.com` と `github.com` の `acme` に、同じ番号のボードがある', function (this: World) {
+  BOARDS.set(this, boardOf())
+})
+
+// 設定ファイルの前提
+
+Given(/^リポジトリに、(?:ボードの設定ファイル|`acme` のボードの設定ファイル|今のボードと同じ内容の設定ファイル)がある$/u, function (this: World) {
+  prepare(this, { [BOARD_CONFIG]: configText(boardOf()) })
+})
+
+Given('リポジトリに、ボード `#1` と `#2` の設定ファイルがある', function (this: World) {
+  prepare(this, { [BOARD_CONFIG]: configText(boardOf()), 'github.com_acme_2.json': configText(boardOf({ number: 2 })) })
+})
+
+Given('ボード `#1` のプロジェクトがアクティブになっている', function (this: World) {
+  writeTree(stateOf(this).project, { [`${PROJECTS}/.active`]: 'github.com_acme_1.json\n' })
+})
+
+Given('リポジトリに、設定ファイル `github.com_acme_1` だけがある', function (this: World) {
+  prepare(this, { [BOARD_CONFIG]: configText(boardOf()) })
+})
+
+Given('ボードの設定ファイルに、`acme\\/demo` と、その開発ブランチの `develop` が登録されている', function (this: World) {
+  prepare(this, { [BOARD_CONFIG]: configText(boardOf(), { repositories: [{ ...DEMO, develop_branch: 'develop' }] }) })
+})
+
+Given('ボードの設定ファイルに、Epic を作成するリポジトリとして `acme\\/roadmap` が登録されている', function (this: World) {
+  prepare(this, { [BOARD_CONFIG]: configText(boardOf(), { aggregation_repo: 'acme/roadmap' }) })
+})
+
+Given('ボードの設定ファイルの JSON が、途中で終わっている', function (this: World) {
+  prepare(this, { [BOARD_CONFIG]: configText(boardOf()).slice(0, 40) })
+})
+
+Given(/^(?:リポジトリに、設定ファイル `team-board\.json` だけがある|ボード `#1` の設定ファイルが、`team-board\.json` だけになっている)$/u, function (this: World) {
+  prepare(this, { [TEAM_BOARD]: configText(boardOf()) })
+})
+
+Given('`team-board.json` の JSON が、途中で終わっている', function (this: World) {
+  writeTree(stateOf(this).project, { [`${PROJECTS}/${TEAM_BOARD}`]: configText(boardOf()).slice(0, 40) })
+})
+
+Given('`team-board.json` に、`acme\\/demo` が登録されている', function (this: World) {
+  writeTree(stateOf(this).project, { [`${PROJECTS}/${TEAM_BOARD}`]: configText(boardOf(), { repositories: [DEMO] }) })
+})
+
+Given('ボード `#1` の設定ファイルが、`team-board.json` と `github.com_acme_1.json` の 2 つある', function (this: World) {
+  prepare(this, { [TEAM_BOARD]: configText(boardOf(), { repositories: [DEMO] }), [BOARD_CONFIG]: configText(boardOf()) })
+})
+
+// 呼び出し
+
+// read のボードを読み取り、同じボードを指定する。changes は、read と異なる入力
+async function activate(world: World, read: Board, changes: Readonly<Record<string, unknown>> = {}): Promise<void> {
+  BEFORE.set(world, configsOf(world))
+  const reads = { project: projectRead(read), fields: fieldsRead(read) }
+  await callTools(world, [{ name: 'project_activate', arguments: { project: String(read.number), host: read.host, owner: read.owner, reads, ...changes } }])
+}
+
+When('エージェントが、ボードのプロジェクトをアクティブにする', async function (this: World) {
+  await activate(this, currentBoard(this))
+})
+
+When(/^エージェントが、ボード `#(\d)` のプロジェクトをアクティブにする$/u, async function (this: World, number: string) {
+  await activate(this, boardOf({ number: Number(number) }))
+})
+
+When('エージェントが、設定ファイルの名前 `github.com_acme_2` だけを指定して、プロジェクトをアクティブにする', async function (this: World) {
+  await activate(this, boardOf({ number: 2 }), { project: 'github.com_acme_2', host: undefined, owner: undefined })
+})
+
+When('エージェントが、設定ファイルの名前 `github.com_acme_9` を指定して、プロジェクトをアクティブにする', async function (this: World) {
+  await activate(this, boardOf({ number: 9 }), { project: 'github.com_acme_9', host: undefined, owner: undefined })
+})
+
+When('エージェントが、ボード `#1` の読み取りの結果で、ボード `#3` のプロジェクトをアクティブにする', async function (this: World) {
+  await activate(this, boardOf(), { project: '3' })
+})
+
+When('エージェントが、`other` のボードの読み取りの結果で、`acme` のボードのプロジェクトをアクティブにする', async function (this: World) {
+  await activate(this, boardOf({ owner: 'other' }), { owner: 'acme' })
+})
+
+When('エージェントが、`github.com` のボードの読み取りの結果で、`ghes.example.com` のボードのプロジェクトをアクティブにする', async function (this: World) {
+  await activate(this, boardOf(), { host: 'ghes.example.com' })
+})
+
+When('エージェントが、所有者に `Acme` を指定して、ボードのプロジェクトをアクティブにする', async function (this: World) {
+  await activate(this, boardOf(), { owner: 'Acme' })
+})
+
+When('エージェントが、ボードとフィールドの両方を読み取らずに、プロジェクトをアクティブにする', async function (this: World) {
+  await activate(this, boardOf(), { reads: {} })
+})
+
+When('エージェントが、フィールドの一覧の 1 ページ目だけを読み取り、プロジェクトをアクティブにする', async function (this: World) {
+  await activate(this, currentBoard(this))
+})
+
+// 結果
+
+function lastResult(world: World): Readonly<Record<string, unknown>> {
+  const result = stateOf(world).results.at(-1)
+  assert.ok(result !== undefined, 'ツールの結果が無い')
+  return { ...result.structuredContent, isError: result.isError === true, text: result.content.map(item => item.text ?? '').join('\n') }
+}
+
+function succeeded(world: World): Readonly<Record<string, unknown>> {
+  const result = lastResult(world)
+  assert.equal(result['isError'], false, String(result['text']))
+  return result
+}
+
+function failedWith(world: World, kind: string): string {
+  const result = lastResult(world)
+  assert.deepEqual({ isError: result['isError'], kind: result['kind'] }, { isError: true, kind })
+  return String(result['text'])
+}
+
+Then('ボードの設定ファイルが作成される', function (this: World) {
+  succeeded(this)
+  assert.deepEqual(Object.keys(configsOf(this)), [BOARD_CONFIG])
+})
+
+Then('設定ファイルに、7 つの列の ID が記録される', function (this: World) {
+  assert.deepEqual(savedConfig(this).project.fields.workflow.options, optionsOf(COLUMNS, currentBoard(this).columns))
+})
+
+Then('設定ファイルに、6 つの列の ID が記録される', function (this: World) {
+  const { options } = savedConfig(this).project.fields.workflow
+  assert.deepEqual(Object.fromEntries(REQUIRED.map(name => [keyOf(name), options[keyOf(name)]])), optionsOf(REQUIRED, currentBoard(this).columns))
+})
+
+Then('設定ファイルに、`Blocked` の列が記録されない', function (this: World) {
+  assert.equal(Object.hasOwn(savedConfig(this).project.fields.workflow.options, 'blocked'), false)
+})
+
+Then('設定ファイルの `Ready` の列の ID が、作成し直した列の ID になる', function (this: World) {
+  assert.equal(savedConfig(this).project.fields.workflow.options['ready'], 'recreated-ready')
+})
+
+Then('設定ファイルに、`Needs Attention` の ID が記録される', function (this: World) {
+  assert.equal(savedConfig(this).project.fields.status?.options['needs_attention'], currentBoard(this).labels.get('Needs Attention'))
+})
+
+const LISTED = z.array(z.looseObject({ active: z.boolean(), owner: z.string(), project_number: z.number() }))
+
+async function listedProjects(world: World): Promise<z.infer<typeof LISTED>> {
+  succeeded(world)
+  await callTools(world, [{ name: 'project_list', arguments: {} }])
+  return LISTED.parse(succeeded(world)['projects'])
+}
+
+Then('プロジェクトの一覧で、ボード `#2` のプロジェクトだけがアクティブになる', async function (this: World) {
+  const projects = await listedProjects(this)
+  assert.deepEqual(projects.map(({ project_number: number, active }) => [number, active]), [[1, false], [2, true]])
+})
+
+Then('プロジェクトの一覧に、`acme` のボードのプロジェクトだけが表示される', async function (this: World) {
+  const projects = await listedProjects(this)
+  assert.deepEqual(projects.map(({ owner, project_number: number }) => [owner, number]), [['acme', 1]])
+})
+
+Then('ボード `#3` を読み取るように案内される', function (this: World) {
+  assert.match(failedWith(this, 'invalid-input'), /projects_get \(method get_project, owner acme, project_number 3\)/u)
+})
+
+Then('`acme` のボードを読み取るように案内される', function (this: World) {
+  assert.match(failedWith(this, 'invalid-input'), /projects_get \(method get_project, owner acme, project_number 1\)/u)
+})
+
+Then('`ghes.example.com` のボードを読み取るように案内される', function (this: World) {
+  assert.match(failedWith(this, 'invalid-input'), /read the board on ghes\.example\.com with projects_get/u)
+})
+
+Then('設定ファイルが見つからないことを理由に、失敗する', function (this: World) {
+  assert.match(failedWith(this, 'project-not-found'), /project config not found: github\.com_acme_9/u)
+})
+
+Then('指定できる設定ファイルの名前として、`github.com_acme_1` が返される', function (this: World) {
+  assert.match(failedWith(this, 'project-not-found'), /^\s*available: github\.com_acme_1$/mu)
+})
+
+Then('不足する列として、`Ready` が返される', function (this: World) {
+  assert.match(failedWith(this, 'not-initialized'), /missing options: Ready$/mu)
+})
+
+Then('不足するフィールドとして、`pecot-status` が返される', function (this: World) {
+  assert.match(failedWith(this, 'not-initialized'), /has no pecot-status field$/mu)
+})
+
+Then('`project_check` で、ボードに不足する列を確認するように案内される', function (this: World) {
+  assert.match(failedWith(this, 'not-initialized'), /project_check with owner: "acme", project: 1 /u)
+})
+
+Then('ボードを、公式の MCP のツール `projects_get` で読み取るように案内される', function (this: World) {
+  assert.match(failedWith(this, 'invalid-input'), /with projects_get \(method get_project, owner acme, project_number 1\)/u)
+})
+
+Then('フィールドを、公式の MCP のツール `projects_list` で読み取るように案内される', function (this: World) {
+  assert.match(failedWith(this, 'invalid-input'), /with projects_list \(method list_project_fields, owner acme, project_number 1\)/u)
+})
+
+Then('フィールドの続きのページを読み取るように案内される', function (this: World) {
+  assert.match(failedWith(this, 'invalid-input'), /has a next page; read it with perPage 50, or with after/u)
+})
+
+Then('設定ファイルの `acme\\/demo` の開発ブランチが、`develop` のまま変化しない', function (this: World) {
+  assert.deepEqual(savedConfig(this).repositories, [{ ...DEMO, develop_branch: 'develop' }])
+})
+
+Then('Epic を作成するリポジトリが、`acme\\/roadmap` のまま変化しない', function (this: World) {
+  assert.equal(savedConfig(this).aggregation_repo, 'acme/roadmap')
+})
+
+Then('設定ファイルの JSON の誤りを理由に、失敗する', function (this: World) {
+  assert.match(failedWith(this, 'config-invalid'), /invalid config file: \S*github\.com_acme_1\.json: .*JSON/u)
+})
+
+Then('`team-board.json` の JSON の誤りを理由に、失敗する', function (this: World) {
+  assert.match(failedWith(this, 'config-invalid'), /invalid config file: \S*team-board\.json: .*JSON/u)
+})
+
+Then(/^(?:2 つの)?設定ファイルが変化しない$/u, function (this: World) {
+  const before = BEFORE.get(this)
+  assert.notDeepEqual(before, {})
+  assert.deepEqual(configsOf(this), before)
+})
+
+Then('新しい設定ファイルが作成されない', function (this: World) {
+  assert.deepEqual(Object.keys(configsOf(this)), [TEAM_BOARD])
+})
+
+Then('ボード `#1` の設定ファイルが、`github.com_acme_1.json` だけになる', function (this: World) {
+  succeeded(this)
+  assert.deepEqual(Object.keys(configsOf(this)), [BOARD_CONFIG])
+})
+
+Then('`github.com_acme_1.json` に、`acme\\/demo` が登録されている', function (this: World) {
+  assert.deepEqual(savedConfig(this).repositories, [DEMO])
+})
+
+Then('変更の前と後の名前が返される', function (this: World) {
+  assert.deepEqual(succeeded(this)['config_moved'], { from: TEAM_BOARD, to: BOARD_CONFIG })
+})
+
+Then('1 つを残して削除する設定ファイルとして、`team-board.json` と `github.com_acme_1.json` が返される', function (this: World) {
+  const text = failedWith(this, 'config-invalid')
+  assert.deepEqual(Array.from(text.matchAll(/^\s*- (\S+)$/gmu), match => match[1]), [BOARD_CONFIG, TEAM_BOARD])
+  assert.match(text, /remove all but one/u)
+})
+
+const CHANGES: Readonly<Record<string, string>> = { 設定ファイルを作成したこと: 'create', 設定ファイルを更新したこと: 'update', 設定ファイルを変更しなかったこと: 'unchanged' }
+
+for (const [sentence, change] of Object.entries(CHANGES)) {
+  Then(`${sentence}が返される`, function (this: World) {
+    assert.equal(succeeded(this)['change'], change)
+  })
+}
