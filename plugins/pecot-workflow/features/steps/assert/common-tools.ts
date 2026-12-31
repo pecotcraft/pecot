@@ -17,6 +17,7 @@ import { issueReadsOf } from './issue-reads.js'
 
 const NAMES = z.array(z.looseObject({ name: z.string() }))
 const STRINGS = z.array(z.string())
+const BOARD_NUMBER = z.looseObject({ number: z.number() })
 
 // 呼び出し
 
@@ -30,12 +31,8 @@ function listCall(arguments_: ToolCall['arguments'] = {}): ToolCall {
   return { name: 'project_list', arguments: arguments_ }
 }
 
-function getCall(arguments_: ToolCall['arguments'] = {}): ToolCall {
-  return { name: 'project_get', arguments: arguments_ }
-}
-
 const SHOW: ToolCall = { name: 'session_show', arguments: { directory: '.' } }
-const AGGREGATION = { key: 'aggregation_repo' }
+const GET: ToolCall = { name: 'project_get', arguments: {} }
 
 agentCalls('プロジェクトの設定の一覧を取得する', () => [listCall()])
 agentCalls('`directory` を省略して、プロジェクトの設定の一覧を取得する', () => [listCall()])
@@ -47,10 +44,8 @@ agentCalls('作業の状態を表示する', () => [SHOW])
 agentCalls('そのリポジトリの絶対パスを `directory` に指定して、作業の状態を表示する', world => [{ name: 'session_show', arguments: { directory: pathOf(world, 'repository') } }])
 agentCalls('`repo` を省略して、PR `21` のマージの後の片付けを実行する', world => [{ name: 'session_finish', arguments: { pr_ref: '21', reads: mergedReadsOf(world) } }])
 agentCalls('`repo` に `acme\\/demo` を指定して、PR `21` のマージの後の片付けを実行する', world => [{ name: 'session_finish', arguments: { pr_ref: '21', repo: 'acme/demo', reads: mergedReadsOf(world) } }])
-agentCalls('Epic を作成するリポジトリの設定を取得する', () => [getCall(AGGREGATION)])
-agentCalls('定義に無い項目 `foo` の設定を取得する', () => [getCall({ key: 'foo' })])
-agentCalls('プロジェクトの設定の要約を取得する', () => [getCall()])
-agentCalls('Epic を作成するリポジトリの設定と、プロジェクトの設定の要約を 1 回ずつ取得する', () => [getCall(AGGREGATION), getCall()])
+agentCalls('プロジェクトの設定を取得する', () => [GET])
+agentCalls('定義に無い名前 `foo` を指定して、ワークフローを配置する', () => [{ name: 'workflow_install', arguments: { name: 'foo' } }])
 agentCalls('プロジェクトの設定の一覧と、作業の状態を 1 回ずつ取得する', () => [listCall(), SHOW])
 agentCalls('ブランチの名前を指定せずに、Issue のブランチを作成できるかを確認する', () => [{ name: 'branch_check', arguments: { owner: 'acme', repo: 'demo', issue: 7 } }])
 agentCalls('公式の MCP の結果の形式でない Issue を `reads` に指定して、Issue のブランチを作成できるかを確認する', () => [{ name: 'branch_check', arguments: { owner: 'acme', repo: 'demo', issue: 7, branch: 'feat/7', base: 'main', reads: { issues: [{ foo: 1 }], blocked_by: [] } } }])
@@ -105,9 +100,9 @@ function repositoryOf(world: World): string {
   return repository
 }
 
-When('エージェントが、プロジェクトの設定の一覧・Epic を作成するリポジトリの設定・作業の状態を 1 回ずつ取得する', { timeout: 120_000 }, async function (this: World) {
+When('エージェントが、プロジェクトの設定の一覧・プロジェクトの設定・作業の状態を 1 回ずつ取得する', { timeout: 120_000 }, async function (this: World) {
   BEFORE.set(this, snapshotOf(repositoryOf(this)))
-  await callTools(this, [listCall(), getCall(AGGREGATION), SHOW])
+  await callTools(this, [listCall(), GET, SHOW])
 })
 
 When('エージェントが、Issue の作業を開始する', { timeout: 120_000 }, async function (this: World) {
@@ -257,7 +252,6 @@ Then('誤りのある入力の名前として、`method` が返される', funct
 })
 
 const DETAILS: Readonly<Record<string, string>> = {
-  '`key` に指定できる値として、`aggregation_repo` が返される': 'invalid input: key: Invalid input: expected "aggregation_repo"',
   '不足している入力の名前として、`branch` が返される': 'invalid input: branch: Invalid input: expected string, received undefined',
   '`repo` を `owner\\/repo` の形式で指定するように案内される': 'invalid input: repo: invalid owner/repo form: \'invalid\' (expected: \'owner/repo\')',
 }
@@ -357,10 +351,13 @@ Then('`origin` の URL からリポジトリを読み取れないことが、理
 
 // 次の操作の案内
 
-Then('どちらの呼び出しでも、`project_activate` に `project` を指定して呼び出すように案内される', function (this: World) {
-  const { results } = stateOf(this)
+Then('`project_activate` に `project` を指定して呼び出すように案内される', function (this: World) {
   const detail = 'no active project\n  call project_activate with project: <PROJECT>'
-  assert.deepEqual(results.map(result => [result.structuredContent['detail'], firstText(result)]), [[detail, detail], [detail, detail]])
+  assert.deepEqual([detailOf(this), firstText(resultAt(this))], [detail, detail])
+})
+
+Then('指定できるワークフローの名前として、`github-ops` が返される', function (this: World) {
+  assert.match(String(detailOf(this)), /^unknown workflow template: foo\n\s*available: .*\bgithub-ops\b/u)
 })
 
 Then('スタックし直しが、コンフリクトで停止する', function (this: World) {
@@ -408,10 +405,8 @@ Then(/^最初の text に、`([^`]+)` が表示される$/u, function (this: Wor
   assert.equal(firstText(succeeded(this)), text)
 })
 
-Then(/^結果の項目として、`key` (と `value`|だけ)が返される$/u, function (this: World, items: string) {
-  const { structuredContent } = succeeded(this)
-  assert.equal(structuredContent['key'], 'aggregation_repo')
-  assert.equal(structuredContent['value'], items === 'だけ' ? undefined : 'acme/roadmap')
+Then('結果の項目として、ボードの番号の `1` が返される', function (this: World) {
+  assert.equal(BOARD_NUMBER.parse(succeeded(this).structuredContent['project']).number, 1)
 })
 
 Then('一覧の最初の text に、見出し `=== Projects ===` が表示される', function (this: World) {
@@ -475,10 +470,6 @@ Then('警告の 2 行目に、空白 2 つの字下げの後に、remote のブ�
 function createdConfig(world: World): string {
   return path.join(stateOf(world).project, PROJECTS, 'ghes.example.com_acme_1.json')
 }
-
-Then('使用中の設定ファイルの絶対パスが返される', function (this: World) {
-  assert.equal(succeeded(this).structuredContent['configPath'], pathOf(this, 'config'))
-})
 
 Then('設定ファイルが作成される', function (this: World) {
   assert.equal(succeeded(this).structuredContent['change'], 'create')
