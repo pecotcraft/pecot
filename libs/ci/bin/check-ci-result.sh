@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# ci-result の判定。checks・lanes・tests・system-tests の結果を照らし、job ごとの結論を 1 行ずつ出す。
-# env: CHECKS_RESULT・LANES_RESULT・TESTS_RESULT・SYSTEM_TESTS_RESULT・LANES_COUNT・LANES_JSON・GH_TOKEN。
-# LANES_JSON は tests と system-tests に分ける前の job の一覧（list-test-lanes.sh の lanes）。どちらの job もチェックの名前は `tests (<name>)`。
+# ci.yml の ci-result と system-integration.yml の result の判定。checks・lanes・tests の結果を照らし、job ごとの結論を 1 行ずつ出す。
+# env: CHECKS_RESULT・LANES_RESULT・TESTS_RESULT・LANES_COUNT・LANES_JSON・GH_TOKEN。
+# LANES_JSON は job の一覧（list-test-lanes.sh の lanes）。job の名前は `tests (<name>)`。
 # LINT_MODE=skip のとき checks の job は飛ばされている。空・run は checks の 4 つの job の success を求める。
 # CI_RESULT_JOBS_FILE があれば、gh run view の代わりにそのファイル（--json jobs の出力）を読む。
 
@@ -76,9 +76,7 @@ fi
 if [ "$LANES_COUNT" = "0" ]; then
     # 飛ばした job のチェックは展開前の名前になるので、名前で数えず needs.<job>.result を確かめる。
     echo "tests: 0 job ($TESTS_RESULT)"
-    echo "system-tests: 0 job (${SYSTEM_TESTS_RESULT:-})"
     [ "$TESTS_RESULT" = "skipped" ] || failed=1
-    [ "${SYSTEM_TESTS_RESULT:-}" = "skipped" ] || failed=1
     exit "$failed"
 fi
 
@@ -90,16 +88,13 @@ while IFS= read -r name; do
 done <<< "$job_names"
 
 # 一覧に無い tests の job が success 以外で残っていないかを確かめる。
-# tests か system-tests の一方だけを飛ばした run では、飛ばした job が展開前の名前の skipped で残るので、数に入れない。
-skipped_needs=0
-[ "$TESTS_RESULT" = "skipped" ] && skipped_needs=1
-[ "${SYSTEM_TESTS_RESULT:-}" = "skipped" ] && skipped_needs=1
-extra=$(jq -r --argjson lanes "$LANES_JSON" --argjson allow_unexpanded "$skipped_needs" '
+# system-integration.yml は、tests か system-tests の一方だけを飛ばすと、飛ばした job が展開前の名前の skipped で残るので、数に入れない。
+extra=$(jq -r --argjson lanes "$LANES_JSON" '
     ($lanes | map("tests (" + .name + ")")) as $known
     | .jobs[]
     | select((.name | startswith("tests (")) and (.conclusion != "success")
         and (.name as $n | $known | any(. == $n) | not)
-        and (($allow_unexpanded == 1 and .name == "tests (${{ matrix.name }})" and .conclusion == "skipped") | not))
+        and ((.name == "tests (${{ matrix.name }})" and .conclusion == "skipped") | not))
     | .name + ": " + (.conclusion // "none")' <<< "$jobs")
 if [ -n "$extra" ]; then
     echo "一覧に無い tests の job が success ではありません。"

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import process from 'node:process'
 
-const USAGE = 'system-pickles.mjs hash <features のディレクトリ> [<タグ>] | changed <base> <head> <target>... | scenarios <target>...'
+const USAGE = 'system-pickles.mjs hash <features のディレクトリ> [<タグ>] | changed <base> <head> <target>... | scenarios <target>... | suites <target>...'
 const [command, ...rest] = process.argv.slice(2)
 
 if (command === 'hash' && (rest.length === 1 || rest.length === 2)) {
@@ -32,6 +32,13 @@ else if (command === 'scenarios' && rest.length > 0) {
   const lanes = [...laneFeatures(root, rest)]
   const keys = Object.fromEntries(lanes.map(([lane, features]) => [lane, scenarioKeys(root, features)]))
   process.stdout.write(`${JSON.stringify(keys)}\n`)
+}
+else if (command === 'suites' && rest.length > 0) {
+  // 値は、実行するテストがある PECOT_TEST_LEVELS の値の配列
+  const { repositoryRoot, suiteRanges } = await import('../src/system-pickles.mjs')
+  const root = repositoryRoot(process.cwd())
+  const ranges = Object.fromEntries(suiteRanges(root, rest))
+  process.stdout.write(`${JSON.stringify(ranges)}\n`)
 }
 else {
   process.stderr.write(`使い方: ${USAGE}\n`)

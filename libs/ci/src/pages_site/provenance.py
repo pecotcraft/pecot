@@ -198,7 +198,8 @@ def decide(
             return _drop("レポート: pull_request の run は受けません")
         return _decide_build_pr(run, repo, head_sha, artifact_names, pulls)
     dev_artifact, release_artifact = _ARTIFACTS[kind]
-    if event == "push":
+    # workflow_run は、main のシステム統合テストの完了で起動した test-report.yml だけを受ける。
+    if event == "push" or (event == "workflow_run" and kind == "report"):
         side = "dev"
     elif event == "workflow_dispatch":
         dispatched = _dispatch_side(kind, artifact_names)

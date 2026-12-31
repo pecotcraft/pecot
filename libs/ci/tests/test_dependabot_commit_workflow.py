@@ -332,6 +332,28 @@ def test_commit_workflow_syncs_template_pins_before_plans() -> None:
         assert "libs/ci/src/sandbox-ops.yml" in run
 
 
+def _pins(path: str) -> dict[str, str]:
+    text = (_REPO_ROOT / path).read_text(encoding="utf-8")
+    return dict(re.findall(r"uses: ([^@\s]+)@(\S.*)", text))
+
+
+@allure.title(
+    "テスト環境の sandbox-ops.yml の action は、写しの元のワークフローと同じバージョンになる"
+)
+def test_sandbox_ops_pins_have_a_source() -> None:
+    """テスト環境の `sandbox-ops.yml` の、action のバージョンのテストです。`ci.yml` か `system-integration.yml` に同じ action があり、バージョンも同じであることを確認します。"""
+    with given_step("写しの元のワークフローが 2 つある"):
+        source = {
+            **_pins(".github/workflows/system-integration.yml"),
+            **_pins(".github/workflows/ci.yml"),
+        }
+    with when_step("sandbox-ops.yml の action とバージョンを読む"):
+        ops = _pins("libs/ci/src/sandbox-ops.yml")
+    with then_step("すべての action が、写しの元と同じバージョンになる"):
+        assert ops
+        assert ops == {name: source.get(name) for name in ops}
+
+
 @allure.title(
     "dependabot-commit.yml は、ワークフローへの書き写しに失敗しても push し、最後に失敗で終わる"
 )

@@ -133,7 +133,7 @@ Resources:
                 Action: ecr:DescribeImages
                 Resource:
                   Fn::Sub: arn:${AWS::Partition}:ecr:${AWS::Region}:${AWS::AccountId}:repository/pecot-ci-aws-reader-*
-              # ci.yml と test-report.yml の step が、期限切れの認証情報を取得する
+              # system-integration.yml と test-report.yml の step が、期限切れの認証情報を取得する
               - Sid: ExpiredCredentials
                 Effect: Allow
                 Action: ssm:GetParameter
@@ -444,7 +444,7 @@ Resources:
 
 Outputs:
   RoleArn:
-    Description: ci.yml の aws-actions/configure-aws-credentials の role-to-assume に渡すロールの ARN
+    Description: system-integration.yml の aws-actions/configure-aws-credentials の role-to-assume に渡すロールの ARN
     Value:
       Fn::GetAtt: [ActionsRole, Arn]
   Region:

@@ -7,7 +7,9 @@ from __future__ import annotations
 
 import os
 import re
+import shutil
 import stat
+import subprocess
 import sys
 from pathlib import Path
 
@@ -124,13 +126,13 @@ def test_no_japanese_in_shell() -> None:
 
 @allure.title("release の job は、actions の書き込み権限を持たない")
 def test_release_job_has_no_actions_write() -> None:
-    """`release.yml` の権限のテストです。workflow の権限が `contents` と `packages` の読み取りだけで、job ごとの権限の指定が存在しないことを確認します。"""
+    """`release.yml` の権限のテストです。workflow の権限が `contents`・`packages`・`actions` の読み取りだけで、job ごとの権限の指定が存在しないことを確認します。"""
     with given_step("release.yml のワークフローのファイルがある"):
         pass
     with when_step("workflow の権限を読む"):
         wf = _workflow()
     with then_step("job に権限が無く、actions の write が無いことを確かめる"):
-        assert wf["permissions"] == {"contents": "read", "packages": "read"}
+        assert wf["permissions"] == {"contents": "read", "packages": "read", "actions": "read"}
         assert "permissions" not in wf["jobs"]["release"]
 
 
@@ -216,12 +218,37 @@ def test_land_script_is_executable() -> None:
 
 _SHA = "1" * 40
 
+_RELEASE_SHA = "2" * 40
+_OTHER_SHA = "3" * 40
+
+# main の先頭は $GIT_DOUBLE_LOG.main に保存する。ADVANCES を設定すると、main への push のたびに先頭を進めて拒否する。
 _GIT_DOUBLE = """#!/usr/bin/env bash
 printf '%s\\n' "$*" >> "$GIT_DOUBLE_LOG"
+main_file="$GIT_DOUBLE_LOG.main"
+[ -f "$main_file" ] || echo "${GIT_DOUBLE_MAIN:-$GIT_DOUBLE_SHA}" > "$main_file"
 case "${1:-}" in
-  rev-parse) echo "$GIT_DOUBLE_SHA" ;;
-  push) [ -z "${GIT_DOUBLE_PUSH_ERROR:-}" ] || { echo "$GIT_DOUBLE_PUSH_ERROR" >&2; exit 1; } ;;
-  ls-remote) echo "fatal: authentication failed" >&2; exit 128 ;;
+  rev-parse)
+    case "$2" in
+      refs/heads/release/*) echo "${GIT_DOUBLE_RELEASE:-$GIT_DOUBLE_SHA}" ;;
+      refs/remotes/origin/main) cat "$main_file" ;;
+      *) echo "$GIT_DOUBLE_SHA" ;;
+    esac ;;
+  log) echo "chore(release): publish" ;;
+  merge-base) [ "$3" = "$GIT_DOUBLE_SHA" ] || exit 1 ;;
+  merge) [ -z "${GIT_DOUBLE_CONFLICT:-}" ] || exit 1 ;;
+  push)
+    [ -z "${GIT_DOUBLE_PUSH_ERROR:-}" ] || { echo "$GIT_DOUBLE_PUSH_ERROR" >&2; exit 1; }
+    case "$*" in *:refs/heads/main*)
+      if [ -n "${GIT_DOUBLE_ADVANCES:-}" ]; then
+        printf '%040d\\n' "$(grep -c '^push' "$GIT_DOUBLE_LOG")" > "$main_file"
+        echo "! [rejected] (fetch first)"
+        exit 1
+      fi ;;
+    esac ;;
+  ls-remote)
+    rc="${GIT_DOUBLE_LS_REMOTE:-128}"
+    [ "$rc" -ne 128 ] || echo "fatal: authentication failed" >&2
+    exit "$rc" ;;
 esac
 exit 0
 """
@@ -244,12 +271,16 @@ def _double_env(tmp_path: Path, **extra: str) -> dict[str, str]:
     """git・pnpm・gh のテストダブルを PATH の先頭に配置した環境変数を返す。"""
     doubles = tmp_path / "doubles"
     _script(doubles / "git", _GIT_DOUBLE)
-    _script(doubles / "pnpm", "#!/usr/bin/env bash\nexit 0\n")
+    _script(
+        doubles / "pnpm",
+        '#!/usr/bin/env bash\nprintf \'%s\\n\' "$*" >> "$PNPM_DOUBLE_LOG"\nexit "${PNPM_DOUBLE_CODE:-0}"\n',
+    )
     _script(doubles / "gh", "#!/usr/bin/env bash\nexit 0\n")
     return _env(
         {
             "PATH": f"{doubles}{os.pathsep}{os.environ['PATH']}",
             "GIT_DOUBLE_LOG": str(tmp_path / "git.log"),
+            "PNPM_DOUBLE_LOG": str(tmp_path / "pnpm.log"),
             "GIT_DOUBLE_SHA": _SHA,
             **extra,
         }
@@ -257,7 +288,26 @@ def _double_env(tmp_path: Path, **extra: str) -> dict[str, str]:
 
 
 def _git_calls(tmp_path: Path) -> list[str]:
-    return read_output(tmp_path / "git.log").splitlines()
+    log = tmp_path / "git.log"
+    return read_output(log).splitlines() if log.exists() else []
+
+
+def _pushes(tmp_path: Path) -> list[str]:
+    return [call for call in _git_calls(tmp_path) if call.startswith("push")]
+
+
+def _land(tmp_path: Path, env: dict[str, str]) -> subprocess.CompletedProcess[str]:
+    return run_attached(
+        ["bash", str(_LAND), _SHA, "release/run-1-1"],
+        cwd=tmp_path,
+        env=env,
+        text=True,
+        capture_output=True,
+    )
+
+
+def _error_lines(result: subprocess.CompletedProcess[str]) -> list[str]:
+    return [line for line in result.stderr.splitlines() if line.startswith("error:")]
 
 
 # ---- release-land.sh ----
@@ -286,6 +336,54 @@ def test_land_shows_branch_delete_failure_output(tmp_path: Path) -> None:
     with then_step("push を、一時ブランチの削除の 1 回だけ実行する"):
         pushes = [call for call in _git_calls(tmp_path) if call.startswith("push")]
         assert pushes == ["push origin :refs/heads/release/run-1-1"]
+
+
+@allure.title("リリースのコミットが無いと、main を変更せずに一時ブランチを削除する")
+def test_land_without_release_commit_deletes_the_branch(tmp_path: Path) -> None:
+    """一時ブランチの先頭が起点の SHA と同じ場合の `release-land.sh` のテストです。終了コード 0 で `skipped: no release commit` を表示し、push を一時ブランチの削除の 1 回だけ実行することを確認します。"""
+    with given_step("一時ブランチの先頭が、起点と同じコミットになっている"):
+        env = _double_env(tmp_path)
+    with when_step("起点の SHA と一時ブランチを渡して release-land.sh を実行する"):
+        result = _land(tmp_path, env)
+    with then_step("終了コード 0 で、一時ブランチだけを削除する"):
+        assert (result.returncode, result.stdout) == (0, "skipped: no release commit\n")
+        assert _pushes(tmp_path) == ["push origin :refs/heads/release/run-1-1"]
+
+
+@allure.title("main の変更とリリースのコミットがコンフリクトすると、一時ブランチを残して失敗する")
+def test_land_conflict_keeps_the_branch(tmp_path: Path) -> None:
+    """main が起点より進み、`git merge` が失敗する場合の `release-land.sh` のテストです。マージを取り消し、終了コード 1 でエラーの行を表示し、push を 1 回も実行しないことを確認します。"""
+    with given_step("main が進んでいて、マージに失敗する git のテストダブルがある"):
+        env = _double_env(
+            tmp_path,
+            GIT_DOUBLE_RELEASE=_RELEASE_SHA,
+            GIT_DOUBLE_MAIN=_OTHER_SHA,
+            GIT_DOUBLE_CONFLICT="1",
+        )
+    with when_step("起点の SHA と一時ブランチを渡して release-land.sh を実行する"):
+        result = _land(tmp_path, env)
+    with then_step("終了コード 1 で、マージを取り消し、push を実行しない"):
+        assert (result.returncode, _error_lines(result)) == (
+            1,
+            ["error: failed to merge main into the release commit (branch: release/run-1-1)"],
+        )
+        assert "merge --abort" in _git_calls(tmp_path)
+        assert _pushes(tmp_path) == []
+
+
+@allure.title("push のたびに main が進むと、push を 5 回実行して中止する")
+def test_land_gives_up_after_five_pushes(tmp_path: Path) -> None:
+    """push のたびに main の先頭が変わり、push が拒否される場合の `release-land.sh` のテストです。push を 5 回実行し、終了コード 1 で中止のエラーの行を表示することを確認します。"""
+    with given_step("push のたびに main の先頭を進めて拒否する git のテストダブルがある"):
+        env = _double_env(tmp_path, GIT_DOUBLE_RELEASE=_RELEASE_SHA, GIT_DOUBLE_ADVANCES="1")
+    with when_step("起点の SHA と一時ブランチを渡して release-land.sh を実行する"):
+        result = _land(tmp_path, env)
+    with then_step("終了コード 1 で、push を 5 回で中止する"):
+        assert (result.returncode, _error_lines(result)) == (
+            1,
+            ["error: main kept advancing; gave up after 5 attempts (branch: release/run-1-1)"],
+        )
+        assert len(_pushes(tmp_path)) == 5
 
 
 @allure.title(
@@ -320,7 +418,65 @@ def test_run_cmd_has_no_preflight() -> None:
         assert "bin/pecot" not in cmd
 
 
+# ---- Check sha input ----
+
+
+@allure.title("sha が {sha} だと、形式のエラーを表示して失敗する")
+@pytest.mark.parametrize("sha", ["1234567", "main", "A" * 40])
+def test_check_sha_input_rejects_incomplete_sha(tmp_path: Path, sha: str) -> None:
+    """本番の `Check sha input` の step のテストです。短縮形の SHA・ブランチの名前・大文字の SHA を渡した場合に、終了コード 1 で、形式のエラーを表示することを確認します。"""
+    step = _step("Check sha input")
+    with given_step("Check sha input の step のスクリプトがある"):
+        script = _script(tmp_path / "check-sha.sh", step["run"])
+        messages = {k: v for k, v in step["env"].items() if k.startswith("MSG_")}
+    with when_step("本番の設定で、完全な SHA でない値を渡す"):
+        result = run_attached(
+            ["bash", "-e", str(script)],
+            env=_env({**messages, "DRY_RUN": "false", "INPUT_SHA": sha}),
+            text=True,
+            capture_output=True,
+        )
+    with then_step("終了コード 1 で、形式のエラーを表示する"):
+        assert (result.returncode, result.stdout) == (
+            1,
+            f"::error::{step['env']['MSG_SHA_FORMAT']}\n",
+        )
+
+
 # ---- runCmd（git・pnpm・gh をテストダブルに替えて実行する） ----
+
+
+def _prepare_run_cmd(tmp_path: Path) -> tuple[Path, Path]:
+    """runCmd のスクリプトと、ログを保存するディレクトリを返す。"""
+    work = tmp_path / "work"
+    logs = work / ".pecot/tmp/release"
+    logs.mkdir(parents=True)
+    (work / "libs/ci/bin").mkdir(parents=True)
+    for name in ("release-land.sh", "release-scenarios.sh"):
+        shutil.copy2(_LAND.with_name(name), work / "libs/ci/bin" / name)
+    cmd = _run_cmd()
+    assert "cd /workspaces/base/pecot &&" in cmd
+    script = _script(
+        tmp_path / "run-cmd.sh", cmd.replace("cd /workspaces/base/pecot", f"cd '{work}'")
+    )
+    return script, logs
+
+
+def _run_release(
+    tmp_path: Path, script: Path, *, dry_run: bool = False, **double: str
+) -> subprocess.CompletedProcess[str]:
+    env = _double_env(
+        tmp_path,
+        DRY_RUN=str(dry_run).lower(),
+        BOT_NAME="bot",
+        BOT_EMAIL="bot@example.com",
+        RUN_ID="1",
+        RUN_ATTEMPT="1",
+        **double,
+    )
+    return run_attached(
+        ["bash", str(script)], cwd=tmp_path, env=env, text=True, capture_output=True
+    )
 
 
 @allure.title(
@@ -329,26 +485,9 @@ def test_run_cmd_has_no_preflight() -> None:
 def test_run_cmd_ls_remote_failure_is_reported_in_land_log(tmp_path: Path) -> None:
     """`git ls-remote` が終了コード 128 で失敗する場合の `runCmd` のテストです。終了コードが 128 になり、`land.log` が `error: git ls-remote failed` の行で始まり、push を 1 回も実行しないことを確認します。"""
     with given_step("`ls-remote` が終了コード 128 で失敗する git のテストダブルがある"):
-        work = tmp_path / "work"
-        logs = work / ".pecot/tmp/release"
-        logs.mkdir(parents=True)
-        cmd = _run_cmd()
-        assert "cd /workspaces/base/pecot &&" in cmd
-        script = _script(
-            tmp_path / "run-cmd.sh", cmd.replace("cd /workspaces/base/pecot", f"cd '{work}'")
-        )
-        env = _double_env(
-            tmp_path,
-            DRY_RUN="false",
-            BOT_NAME="bot",
-            BOT_EMAIL="bot@example.com",
-            RUN_ID="1",
-            RUN_ATTEMPT="1",
-        )
+        script, logs = _prepare_run_cmd(tmp_path)
     with when_step("本番の設定で runCmd を実行する"):
-        result = run_attached(
-            ["bash", str(script)], cwd=tmp_path, env=env, text=True, capture_output=True
-        )
+        result = _run_release(tmp_path, script)
     with then_step("終了コード 128 で、land.log がエラーの行で始まる"):
         first = read_output(logs / "land.log").splitlines()[0]
         assert (result.returncode, first) == (
@@ -356,7 +495,52 @@ def test_run_cmd_ls_remote_failure_is_reported_in_land_log(tmp_path: Path) -> No
             "error: git ls-remote failed with exit code 128 (branch: release/run-1-1)",
         )
     with then_step("push を 1 回も実行しない"):
-        assert [call for call in _git_calls(tmp_path) if call.startswith("push")] == []
+        assert _pushes(tmp_path) == []
+
+
+@allure.title("nx release が push の後に失敗すると、main に反映してから、同じ終了コードで終了する")
+def test_run_cmd_lands_when_nx_fails_after_push(tmp_path: Path) -> None:
+    """`nx release` が終了コード 3 で失敗し、一時ブランチがリモートにある場合の `runCmd` のテストです。リリースのコミットを main に push し、`land.log` に `landed:` の行を記録してから、終了コード 3 で終了することを確認します。"""
+    with given_step("一時ブランチを push した後に、終了コード 3 で失敗する nx release がある"):
+        script, logs = _prepare_run_cmd(tmp_path)
+    with when_step("本番の設定で runCmd を実行する"):
+        result = _run_release(
+            tmp_path,
+            script,
+            PNPM_DOUBLE_CODE="3",
+            GIT_DOUBLE_LS_REMOTE="0",
+            GIT_DOUBLE_RELEASE=_RELEASE_SHA,
+        )
+    with then_step("終了コード 3 で、main に反映している"):
+        assert result.returncode == 3
+        assert read_output(logs / "land.log") == f"landed: {_SHA} (fast-forward)\n"
+        assert len(_pushes(tmp_path)) == 1
+
+
+@allure.title("nx release が push の前に失敗すると、main を変更せずに、同じ終了コードで終了する")
+def test_run_cmd_does_not_land_when_nx_fails_before_push(tmp_path: Path) -> None:
+    """`nx release` が終了コード 3 で失敗し、一時ブランチがリモートに無い場合の `runCmd` のテストです。push を実行せず、`land.log` を作成せずに、終了コード 3 で終了することを確認します。"""
+    with given_step("一時ブランチを push する前に、終了コード 3 で失敗する nx release がある"):
+        script, logs = _prepare_run_cmd(tmp_path)
+    with when_step("本番の設定で runCmd を実行する"):
+        result = _run_release(tmp_path, script, PNPM_DOUBLE_CODE="3", GIT_DOUBLE_LS_REMOTE="2")
+    with then_step("終了コード 3 で、main に反映していない"):
+        assert result.returncode == 3
+        assert not (logs / "land.log").exists()
+        assert _pushes(tmp_path) == []
+
+
+@allure.title("dry-run では、nx release を --dry-run で実行し、git を 1 回も実行しない")
+def test_run_cmd_dry_run_does_not_touch_git(tmp_path: Path) -> None:
+    """dry-run の `runCmd` のテストです。`nx release` に `--dry-run` を渡し、一時ブランチの作成と push を実行せずに、終了コード 0 で終了することを確認します。"""
+    with given_step("成功する nx release がある"):
+        script, _ = _prepare_run_cmd(tmp_path)
+    with when_step("dry-run の設定で runCmd を実行する"):
+        result = _run_release(tmp_path, script, dry_run=True)
+    with then_step("終了コード 0 で、git を実行せず、nx release に --dry-run を渡している"):
+        assert result.returncode == 0, result.stderr
+        assert _git_calls(tmp_path) == []
+        assert read_output(tmp_path / "pnpm.log") == "exec nx release --dry-run --verbose --yes\n"
 
 
 # ---- Write job summary ----
@@ -365,7 +549,7 @@ def test_run_cmd_ls_remote_failure_is_reported_in_land_log(tmp_path: Path) -> No
 def _summary(tmp_path: Path, logs: dict[str, str], **env: str) -> str:
     cwd = tmp_path / "summary-cwd"
     d = cwd / ".pecot/tmp/release"
-    d.mkdir(parents=True)
+    d.mkdir(parents=True, exist_ok=True)
     for name, text in logs.items():
         (d / f"{name}.log").write_text(text, encoding="utf-8")
     out = tmp_path / "step-summary.md"
@@ -492,6 +676,39 @@ def test_summary_preflight_failure(tmp_path: Path) -> None:
         assert _msg("MSG_NOT_RUN") not in text
         assert "### preflight warnings" in text
         assert "<details><summary>preflight</summary>" in text
+
+
+@allure.title("dry-run のサマリーは、再実行の残ったシナリオを {param_id} で表示する")
+@pytest.mark.parametrize(
+    ("name", "content", "expected"),
+    [
+        (
+            "p.json",
+            '[{"feature": "a.feature", "line": 4, "name": "成功する", "reason": "変更"}]',
+            "- `a.feature:4` 成功する (変更)\n",
+        ),
+        ("p.json", "[]", "なし\n"),
+        (
+            "p.error",
+            "scenario-runs: invalid JSON\n2 行目\n",
+            "再実行の残ったシナリオを求められませんでした。\n\nscenario-runs: invalid JSON\n",
+        ),
+    ],
+    ids=["一覧", "「なし」", "エラーの 1 行"],
+)
+def test_summary_shows_remaining_scenarios(
+    tmp_path: Path, name: str, content: str, expected: str
+) -> None:
+    """dry-run の `Write job summary` の、「再実行の残ったシナリオ」の節のテストです。残りがある・無い・求められなかった、の 3 つの結果を、一覧・「なし」・エラーの 1 行で表示することを確認します。"""
+    with given_step("リリースの単位 p の、シナリオを選択した結果がある"):
+        scenarios = tmp_path / "summary-cwd/.pecot/tmp/release/scenarios"
+        scenarios.mkdir(parents=True)
+        (scenarios / "units").write_text("p\n", encoding="utf-8")
+        (scenarios / name).write_text(content, encoding="utf-8")
+    with when_step("dry-run の要約を作る"):
+        text = _summary(tmp_path, {}, DRY_RUN="true")
+    with then_step("単位の見出しの下に、結果を表示する"):
+        assert text.endswith(f"### 再実行の残ったシナリオ\n\n#### p\n\n{expected}")
 
 
 @allure.title("ログが非常に大きくても、サマリーは 1 MiB 未満に収める")

@@ -1,6 +1,8 @@
 import { devNull } from 'node:os'
 import path from 'node:path'
 
+import { takeTestLevelTags } from './test-levels.mjs'
+
 const shared = import.meta.dirname
 
 // .feature を置くディレクトリの cucumber.mjs が返す profile。default は @eval の無い Scenario を assert で判定する。
@@ -25,6 +27,7 @@ export function featureProfiles({ directory, resultsDir, parallel }) {
     format,
     formatOptions,
   })
-  const assert = profile('assert', 'not @eval')
+  const levels = takeTestLevelTags()
+  const assert = profile('assert', levels === '' ? 'not @eval' : `not @eval and ${levels}`)
   return { default: parallel === undefined ? assert : { ...assert, parallel }, eval: profile('eval', '@eval') }
 }

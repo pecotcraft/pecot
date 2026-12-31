@@ -16,6 +16,8 @@ on:
 
 permissions:
   contents: read
+  # main のシステム統合テストの実行の一覧を読む。
+  actions: read
   packages: read
 
 concurrency:
@@ -64,6 +66,15 @@ jobs:
             echo "::error::$MSG_SHA_NOT_IN_MAIN"
             exit 1
           fi
+
+      # main のシステム統合テストが失敗しているか、sha の分が終わっていなければ、鍵を使う前に止める。
+      - name: Check system integration tests
+        id: system-integration
+        if: ${{ !inputs.dry-run }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_SHA: ${{ inputs.sha }}
+        run: libs/ci/bin/check-main-system-integration.sh "$INPUT_SHA"
 
       - name: Generate GitHub App token
         id: app-token
@@ -201,10 +212,12 @@ jobs:
           DRY_RUN: ${{ inputs.dry-run }}
           SHA_INPUT_OUTCOME: ${{ steps.sha-input.outcome }}
           SHA_VERIFY_OUTCOME: ${{ steps.verify-sha.outcome }}
+          SYSTEM_INTEGRATION_OUTCOME: ${{ steps.system-integration.outcome }}
           PREFLIGHT_OUTCOME: ${{ steps.preflight.outcome }}
           UP_OUTCOME: ${{ steps.up.outcome }}
           RUN_OUTCOME: ${{ steps.release.outcome }}
           MSG_SHA_FAILED: "sha の確認で止まりました（入力の誤りで、基盤の失敗ではありません）。上の step のエラーを確かめてください。"
+          MSG_SYSTEM_INTEGRATION_FAILED: "main のシステム統合テストが失敗しているか、sha の分が終わっていないので、リリースを開始しませんでした。上の step のエラーに、実行の URL があります。"
           MSG_UP_FAILED: "コンテナの取得・起動に失敗しました（基盤の失敗で、リリースの失敗ではありません）。"
           MSG_PLAN_FAILED: "案の作成に失敗しました。各ログを確かめてください。"
           MSG_RELEASE_FAILED: "リリースに失敗しました。各ログと、一時ブランチ release/run-* の有無を確かめてください。"
@@ -221,6 +234,8 @@ jobs:
             echo
             if [ "$SHA_INPUT_OUTCOME" = "failure" ] || [ "$SHA_VERIFY_OUTCOME" = "failure" ]; then
               echo "$MSG_SHA_FAILED"
+            elif [ "$SYSTEM_INTEGRATION_OUTCOME" = "failure" ]; then
+              echo "$MSG_SYSTEM_INTEGRATION_FAILED"
             elif [ "$UP_OUTCOME" = "failure" ]; then
               echo "$MSG_UP_FAILED"
             elif [ "$PREFLIGHT_OUTCOME" = "failure" ] || [ "$RUN_OUTCOME" = "failure" ]; then

@@ -28,9 +28,12 @@ from scenario import given_step, then_step, when_step  # noqa: E402
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 _REPORT = _REPO_ROOT / ".github/workflows/test-report.yml"
 _CI = _REPO_ROOT / ".github/workflows/ci.yml"
+_MAIN = _REPO_ROOT / ".github/workflows/system-integration.yml"
 _RELEASE = _REPO_ROOT / ".github/workflows/release.yml"
 
 _SHA = "a" * 40
+# レポートの対象のコミット。workflow_run の run では、起動したときの main の先頭になる。
+_COMMIT = "${{ github.sha }}"
 
 
 def _load(path: Path) -> dict[Any, Any]:
@@ -87,18 +90,20 @@ def _outputs(path: Path) -> dict[str, str]:
 # ---------------------------------------------------------------- 契機・権限・concurrency
 
 
-@allure.title("test-report は、main への push と手動の起動だけで動く")
-def test_triggers_are_push_to_main_and_dispatch_only() -> None:
-    """`test-report.yml` の契機のテストです。`push` と `workflow_dispatch` の 2 つだけが存在し、`push` は main に限り、手動の起動では `release` と `dev` から側を選べることを確認します。"""
+@allure.title("test-report は、main のシステム統合テストの完了と手動の起動だけで実行する")
+def test_triggers_are_main_system_integration_and_dispatch_only() -> None:
+    """`test-report.yml` の契機のテストです。契機は、main の `system-integration` の完了（`workflow_run`）と、手動の起動だけです。手動の起動では、`release` と `dev` から側を選べることを確認します。"""
     with given_step("test-report.yml がある"):
         pass
     with when_step("test-report.yml の on を読む"):
         on = _load(_REPORT)[True]
-    with then_step(
-        "契機は push と workflow_dispatch だけで、push は main に限り、手動の起動では側を選べる"
-    ):
-        assert set(on) == {"push", "workflow_dispatch"}
-        assert on["push"] == {"branches": ["main"]}
+    with then_step("契機は workflow_run と workflow_dispatch だけで、手動の起動では側を選べる"):
+        assert set(on) == {"workflow_run", "workflow_dispatch"}
+        assert on["workflow_run"] == {
+            "workflows": ["system-integration"],
+            "types": ["completed"],
+            "branches": ["main"],
+        }
         inputs = on["workflow_dispatch"]["inputs"]
         assert set(inputs) == {"side"}
         assert inputs["side"]["type"] == "choice"
@@ -169,16 +174,39 @@ def test_only_history_jobs_use_the_history_environment() -> None:
 
 @allure.title("同じ側の run は、取り消さず、順番に待つ")
 def test_concurrency_waits_per_side_without_cancelling() -> None:
-    """`test-report.yml` の `concurrency` のテストです。グループが側ごとに分かれ、`cancel-in-progress` が `false` であることを確認します。"""
+    """`test-report.yml` の `concurrency` のテストです。グループが側ごとに分かれ、レポートを作らない run だけが別のグループになることを確認します。`cancel-in-progress` は `false` です。"""
     with given_step("test-report.yml がある"):
         pass
     with when_step("concurrency の設定を読む"):
         concurrency = _load(_REPORT)["concurrency"]
     with then_step("グループは側ごとに分かれ、実行中の run を取り消さない"):
         assert concurrency == {
-            "group": "test-report-${{ inputs.side || 'dev' }}",
+            "group": (
+                "test-report-${{ github.event_name == 'workflow_run'"
+                " && (github.event.workflow_run.conclusion == 'cancelled'"
+                " || github.event.workflow_run.head_sha != github.sha)"
+                " && github.run_id || inputs.side || 'dev' }}"
+            ),
             "cancel-in-progress": False,
         }
+
+
+@allure.title(
+    "取り消された実行、このリポの push でない実行、main の先頭でない実行では、レポートを作らない"
+)
+def test_side_skips_cancelled_foreign_and_outdated_runs() -> None:
+    """`side` の job の条件のテストです。`workflow_run` で起動したときは、このリポの push で起動し、取り消されていない、main の先頭のコミットの run だけを受けることを確認します。"""
+    with given_step("test-report.yml の side の job がある"):
+        pass
+    with when_step("side の job の条件を読む"):
+        condition = _job("side")["if"]
+    with then_step("event・リポ・結論・コミットの 4 つを確かめる"):
+        assert condition == (
+            "${{ github.event_name != 'workflow_run' || (github.event.workflow_run.event == 'push'"
+            " && github.event.workflow_run.head_repository.full_name == github.repository"
+            " && github.event.workflow_run.conclusion != 'cancelled'"
+            " && github.event.workflow_run.head_sha == github.sha) }}"
+        )
 
 
 @allure.title("環境変数は ci.yml と同じ値にし、サイトの URL を書かない")
@@ -232,7 +260,7 @@ def test_side_resolves_report_sources() -> None:
         step = _step("side", "Resolve report sources")
     with then_step("env と output が決めた形になる"):
         assert step["env"]["SIDE"] == "${{ steps.decide.outputs.side }}"
-        assert step["env"]["SHA"] == "${{ github.sha }}"
+        assert step["env"]["SHA"] == _COMMIT
         assert step["env"]["REPO"] == "${{ github.repository }}"
         assert step["env"]["GH_TOKEN"] == "${{ github.token }}"
         outputs = _job("side")["outputs"]
@@ -549,14 +577,14 @@ def test_stage_results_copies_results_and_writes_source(tmp_path: Path, with_res
 )
 def test_system_tests_run_only_with_system_lanes() -> None:
     """`system-tests` の job の条件のテストです。`run_system_tests` が `true` のときだけ `system_matrix` を実行し、名前と時間の上限が期待どおりであることを確認します。"""
-    with given_step("test-report.yml と ci.yml の system-tests の job がある"):
+    with given_step("test-report.yml と system-integration.yml の system-tests の job がある"):
         pass
     with when_step("system-tests の job を読む"):
         job = _job("system-tests")
     with then_step("テストスイートがあるときだけ動き、1 つが失敗しても続ける"):
         assert job["if"] == "${{ needs.side.outputs.run_system_tests == 'true' }}"
         assert job["name"] == "tests (${{ matrix.lane }})"
-        assert job["timeout-minutes"] == _job("system-tests", _CI)["timeout-minutes"]
+        assert job["timeout-minutes"] == _job("system-tests", _MAIN)["timeout-minutes"]
         assert job["strategy"] == {
             "fail-fast": False,
             "matrix": {"include": "${{ fromJSON(needs.side.outputs.system_matrix) }}"},
@@ -754,7 +782,7 @@ def test_report_packs_and_uploads_lane_latest_for_dev(tmp_path: Path) -> None:
     ):
         dev = "${{ needs.side.outputs.side == 'dev' }}"
         assert step["if"] == dev
-        assert step["env"] == {"SHA": "${{ github.sha }}", "RUN_ID": "${{ github.run_id }}"}
+        assert step["env"] == {"SHA": _COMMIT, "RUN_ID": "${{ github.run_id }}"}
         assert result.returncode == 0, result.stderr
         assert read_output(calls) == (
             "libs/ci/src/test_report/dev_sources.py pack"
@@ -1264,7 +1292,7 @@ def test_put_history_refuses_an_unknown_state(tmp_path: Path) -> None:
 
 @allure.title("checkout は github の参照を使い、history-get のほかは全履歴を取得する")
 def test_checkouts_use_github_ref_with_full_history() -> None:
-    """`test-report.yml` の `actions/checkout` のテストです。どの checkout も `ref` が `github.sha` で、認証情報を残さないことを確認します。`side`・`tests`・`system-tests`・`report` は全履歴を `blob:none` で取り、`history-get` は 1 つのディレクトリだけを取ります。"""
+    """`test-report.yml` の `actions/checkout` のテストです。`history-get` のほかは `ref` がレポートの対象のコミットで、認証情報を残さないことを確認します。`side`・`tests`・`system-tests`・`report` は全履歴を `blob:none` で取り、`history-get` は 1 つのディレクトリだけを取ります。"""
     with given_step("test-report.yml の checkout の step がある"):
         pass
     with when_step("checkout の step を job ごとに集める"):
@@ -1276,7 +1304,7 @@ def test_checkouts_use_github_ref_with_full_history() -> None:
         }
     with then_step("参照は github の sha で、job ごとに取得の範囲が決まる"):
         full = {
-            "ref": "${{ github.sha }}",
+            "ref": _COMMIT,
             "fetch-depth": 0,
             "filter": "blob:none",
             "persist-credentials": False,

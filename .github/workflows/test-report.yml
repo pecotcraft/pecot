@@ -1,10 +1,12 @@
 name: test-report
 
-# Allure Report を artifact test-report-<side> に上げる。開発版は ci の結果を拾い、結果の無いテストスイートだけを動かす。リリース版は全テストスイートを動かし、履歴を S3 で読み書きする。
+# Allure Report を artifact test-report-<side> に上げる。開発版は、main の system-integration の完了の後に、ci と system-integration の結果を拾い、結果の無いテストスイートだけを動かす。リリース版は全テストスイートを動かし、履歴を S3 で読み書きする。
 # 契機と出力の決まりは specs/030-allure-test-report/contracts/test-report.md。形は libs/ci/tests/test_report_workflow.py が固定する。
 
 on:
-  push:
+  workflow_run:
+    workflows: [system-integration]
+    types: [completed]
     branches: [main]
   workflow_dispatch:
     inputs:
@@ -17,8 +19,9 @@ on:
 permissions:
   contents: read
 
+# レポートを作らない run は、待機中の run を置き換えないよう、別の group にする。
 concurrency:
-  group: test-report-${{ inputs.side || 'dev' }}
+  group: test-report-${{ github.event_name == 'workflow_run' && (github.event.workflow_run.conclusion == 'cancelled' || github.event.workflow_run.head_sha != github.sha) && github.run_id || inputs.side || 'dev' }}
   cancel-in-progress: false
 
 env:
@@ -26,6 +29,8 @@ env:
 
 jobs:
   side:
+    # main が先に進んでいれば、先頭のコミットの system-integration の完了で起動する run がレポートを作る。
+    if: ${{ github.event_name != 'workflow_run' || (github.event.workflow_run.event == 'push' && github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.conclusion != 'cancelled' && github.event.workflow_run.head_sha == github.sha) }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     # 他の run の artifact と jobs を読む。
@@ -93,7 +98,7 @@ jobs:
         run: pnpm install --frozen-lockfile --ignore-scripts --filter pecot
 
       # data-model の ReportSources。開発版はレポートを必ず作り、リリース版は材料が無ければ後の job を飛ばす。
-      # テスト環境につなぐテストスイートは system_matrix に分ける。一覧は ci.yml の lanes の job と同じ。
+      # テスト環境につなぐテストスイートは system_matrix に分ける。一覧は system-integration.yml の lanes の job と同じ。
       - name: Resolve report sources
         id: sources
         env:
@@ -229,7 +234,7 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
 
-  # テスト環境の鍵と id-token は、この job だけに渡す。step は ci.yml の system-tests の写しで、test_report_system_tests_copy.py が比べる。
+  # テスト環境の鍵と id-token は、この job だけに渡す。step は system-integration.yml の system-tests の写しで、test_report_system_tests_copy.py が比べる。
   system-tests:
     needs: side
     if: ${{ needs.side.outputs.run_system_tests == 'true' }}
@@ -288,7 +293,6 @@ jobs:
           RUN_ID: ${{ github.run_id }}
         run: echo "number=$RUN_ID" >> "$GITHUB_OUTPUT"
 
-      # Dependabot の run は Dependabot の secret だけを読むので、Client ID も secret から先に読む。
       # リポを作成するので、トークンの対象をリポで絞らない。
       - name: Create sandbox token
         id: sandbox-token
@@ -553,7 +557,7 @@ jobs:
           printf '%s' "$SOURCES" > "$work/report-sources.json"
 
       # latest のテストスイートの結果を、ci と前の開発版の run の artifact から取り、テストスイートの場所に写す。latest があるのは開発版だけ。
-      # 一部の Scenario だけの結果は前の結果に重ね、今の .feature に無い Scenario の結果を外す。
+      # 一部だけを実行した結果は前の結果に重ね、今の .feature に無い Scenario の結果を外す。
       - name: Fetch latest results
         if: ${{ needs.side.outputs.side == 'dev' }}
         env:

@@ -12,7 +12,8 @@ BATS="$ROOT/node_modules/.bin/bats"
 FORMATTER="$ROOT/libs/ci/src/test_report/bats/allure-formatter.sh"
 RESULTS="${PECOT_REPORT_RESULTS:-}"
 # テストと被テストのスクリプトには渡さない。外の run.sh が置いた値も、テストの中の run.sh には持ち込まない。
-unset PECOT_REPORT_RESULTS PECOT_BATS_REPORT PECOT_BATS_ATTACHMENTS
+LEVELS="${PECOT_TEST_LEVELS:-}"
+unset PECOT_REPORT_RESULTS PECOT_BATS_REPORT PECOT_BATS_ATTACHMENTS PECOT_TEST_LEVELS
 export BATS_LIB_PATH="$ROOT/libs/ci/src/test_report/bats:$ROOT/node_modules"
 
 # bats の --jobs は GNU parallel で @test を並べる。GNU parallel は空いた枠を待つ間に眠るため、枠は CPU の数より多くする。
@@ -22,12 +23,36 @@ if ! command -v parallel > /dev/null 2>&1; then
 fi
 JOBS=$(($(nproc) * 4))
 
+# PECOT_TEST_LEVELS の範囲のテストレベルのファイルだけを残す。値の意味は libs/scenario-runs/src/cucumber/test-levels.mjs と同じ。
+in_range() {
+    local layer
+    layer="$(allure_result_layer "$(allure_result_relpath "$1" "$ROOT")" "$ROOT")"
+    case "$LEVELS" in
+        exclude-system-integration) [ "$layer" != system-integration ] ;;
+        only-system-integration) [ "$layer" = system-integration ] ;;
+    esac
+}
+case "$LEVELS" in
+    "" | exclude-system-integration | only-system-integration) ;;
+    *)
+        echo "ERROR: PECOT_TEST_LEVELS は exclude-system-integration か only-system-integration です: $LEVELS" >&2
+        exit 2
+        ;;
+esac
+files=("$@")
+if [ -n "$LEVELS" ]; then
+    files=()
+    for file in "$@"; do
+        ! in_range "$file" || files+=("$file")
+    done
+fi
+
 work=""
 trap 'rm -rf "$work"' EXIT
 
 failed=()
 missing=()
-for file in "$@"; do
+for file in "${files[@]}"; do
     echo "==> bats $file"
     rc=0
     if [ -z "$RESULTS" ]; then

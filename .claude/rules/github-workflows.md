@@ -13,7 +13,7 @@ step 名は英語で、Actions でよく使う形にする。Actions の画面�
 - 必須チェックは `ci-result`・`version-plan` と、`codeql.yml` の `analyze (<言語>)` で、ruleset が参照するので job 名を変えない。
   CodeQL の解析を必須にするのは、merge queue が解析の結果を上げ終わる前にマージして一時ブランチを消すと、merge_group の run が落ちるため。`checks` は matrix で、チェックの名前は `checks (<part>)` になる
 - tests は動的な matrix で、チェックの名前は `tests (<project>:<target>)` になる（例: `tests (pecot-workflow:test-mcp)`）。
-  テストスイートの一覧は `lanes` の job が nx の task graph から作る。`system-tests` の job も、チェックの名前は同じ形にする
+  テストスイートの一覧は `lanes` の job が nx の task graph から作る。`system-integration.yml` の `tests` と `system-tests` の job も、名前は同じ形にする
 
 # checkout の履歴
 
@@ -23,21 +23,35 @@ step 名は英語で、Actions でよく使う形にする。Actions の画面�
 
 # workflow の一覧
 
-- `ci.yml`: PR・merge queue で、変更が届いたテストスイートを devcontainer で検証する。`checks` の 4 つの job とテストスイートごとの `tests` を `ci-result` にまとめ、`version-plan` も動かす。レポートのテストスイートが結果を 1 件も出力しないとき、`tests` は失敗する
+- `ci.yml`: PR・merge queue で、変更が届いたテストスイートのシステム統合テスト以外を、devcontainer で検証する。`checks` の 4 つの job とテストスイートごとの `tests` を `ci-result` にまとめ、`version-plan` も動かす。レポートのテストスイートが結果を 1 件も出力しないとき、`tests` は失敗する
   - `checks` の job は、次の 4 つ
     - `checks (hooks)`: hook の stage（pre-commit・pre-push）を実行する
     - `checks (lint-<組>)`: 組の project の lint を実行する。組は `pecot-workflow`・`pecot-visual`・`others`
   - tests の job は job 内に nx リモートキャッシュのサーバを持ち、同じ PR の前の run で成功したテストスイートの結果だけを取り込む
   - 同じリポの PR とマージキューの run は、成功したテストスイートの Allure の結果を `allure-results-<slug>`（30 日）に上げる。マージキューの lanes の job は、変更が届いたテストスイートと結果を持つ run を `lane-sources` に上げる。どちらも開発版のテストレポートの材料
   - ドキュメントサイトは作らない
-  - `test-features-github`（`pecot-workflow`・`pecot-actions`・`ci`）と `pecot-tools:test-features-aws` は、外のテスト環境につなぐ。
-    `lanes` の job がこの 4 つを `system-tests` の job の matrix に振り分ける。`id-token: write` の権限と鍵は、その job だけに付与する。
+  - `lanes` と `tests` の job は `PECOT_TEST_LEVELS: exclude-system-integration` を設定し、システム統合テストを実行しない。システム統合テストは、マージの後に `system-integration.yml` が実行する
+    - 一部のテストだけがシステム統合テストのテストスイートでは、ほかのテストを実行する。システム統合テストだけのテストスイートは、一覧に含めない
+    - テスト環境につなぐ target のシステムテストも、`tests` の job が実行する。鍵は渡さない
+    - fork の PR の run では、`lanes` の job がテスト環境につなぐ target を一覧から除外し、警告を表示する
+  - `.feature` は、テスト環境につなぐ target の nx の入力に含めない。`lanes` の job が `system-pickles.mjs` で、変わった Scenario を求め、1 つでもあれば matrix に追加する。
+    job は `PECOT_TEST_FEATURES_SCENARIOS` で受け取り、その Scenario だけを実行する。nx が選んだときは、すべての Scenario を実行する
+    - 一部の Scenario だけを実行した run は、artifact `lane-scenarios` を上げる。開発版のテストレポートは、前の結果にその結果を重ねる
+    - マージキューでは、PR と main のどちらも `.feature` の変更だけのとき、両方が Scenario を変更した `.feature` があれば実行する
+- `system-integration.yml`: main への push で、変更が届いたテストスイートのシステム統合テストだけを実行する。`PECOT_TEST_LEVELS` は `only-system-integration` にする
+  - 変更の範囲の base は、このワークフローの run が最後に成功した commit（`nrwl/nx-set-shas`）。失敗した run の変更は、次の run も確かめる
+  - 同時に実行する run は 1 つで、実行中の run は取り消さない。待機中の run は新しい run に置き換わるが、base が前の成功の commit なので、間の変更も確かめる
+  - job は `lanes`・`tests`・`system-tests`・`result` の 4 つ。`result` は、ci の `ci-result` と同じ `check-ci-result.sh` で、どれかの job が失敗すると失敗する
+  - `lanes` の job は、テスト環境につなぐ 4 つの target を `system-tests` の matrix に、ほかを `tests` の matrix に振り分ける。4 つは `test-features-github`（`pecot-workflow`・`pecot-actions`・`ci`）と `pecot-tools:test-features-aws`
+  - 結果は `allure-results-<slug>`（30 日）に、実行したテストスイートの名前は `lane-sources` にアップロードする。テストが失敗してもアップロードする。どちらも開発版のテストレポートの材料
+  - `id-token: write` の権限と鍵は、`system-tests` の job だけに付与する。Environment は `ci-aws-reader`。
     `test-features-github` の 3 つはリポの App `pecot-ci-sandbox-writer` のトークン、`pecot-tools` は OIDC で引き受けたロールを使う
     - `pecot-actions:test-features-github` は、action と pecot-actions のワークフローの Scenario を実行する。`pecot-workflow:test-features-github` は、PR に画像を添付するツールと `app_create` の Scenario を実行する。
       `ci:test-features-github` は、ci の `@github` の Scenario だけを実行する
     - `test-features-github` の書き先は、job が `libs/ci/bin/sandbox-repo.sh create` で作成する一時的なリポにする。名前は `pecot-ci-tmp-<run の id>-<attempt>-<連番>`。
-      リポの main には、`libs/ci/src/sandbox-repo/` と、PR のブランチのワークフローの写し 4 つを書き込む。ボードは 33 番を、すべての run が共有する。
+      リポの main には、`libs/ci/src/sandbox-repo/` と、main のワークフローの写し 4 つを書き込む。ボードは 33 番を、すべての run が共有する。
       作成したリポとボードの番号は、環境変数 `PECOT_SANDBOX_REPOSITORY`・`PECOT_SANDBOX_PROJECT_NUMBER` で渡す
+    - テスト環境の名前に含める番号は、run の id にする
     - job は、同じリポで同時に実行できない Scenario のために、2 つ目のリポも作成する。2 つ目は `PECOT_SANDBOX_SECOND_REPOSITORY`・`PECOT_SANDBOX_SECOND_PROJECT_NUMBER` で渡す。
       対象の Scenario は `libs/scenario-runs/src/cucumber-github/parallel.ts` の `ALONE`。作成できなければ、1 つのリポで順に実行する
     - 同じ run の 3 つの job がリポの名前を重ねないよう、連番は `pecot-workflow` が 1・2、`pecot-actions` が 3・4、`ci` が 5・6 にする
@@ -45,15 +59,9 @@ step 名は英語で、Actions でよく使う形にする。Actions の画面�
       Scenario が作成したボードは、`pecot-actions` の job だけが閉じる。ボードの一覧はリポで限定できないので、`pecot-workflow` と `ci` の job は `--keep-boards` を指定する。
       取り消された run が残したリポは、次の job が作成の前に `sandbox-repo.sh sweep` で削除する。削除するのは、名前の run が終了したリポだけにする
     - App のトークンは 1 時間で失効する。そのため、dev container の環境変数に App の鍵も設定し、scenario-runs が Scenario ごとにトークンを作成し直す。`sandbox-sweep.sh` の直前にも、トークンを作成し直す
-    - この 4 つは `.feature` を nx の入力に含めない。`lanes` の job が `system-pickles.mjs` で、変わった Scenario を求め、1 つでもあれば matrix に追加する。job は `PECOT_TEST_FEATURES_SCENARIOS` で受け取り、その Scenario だけを実行する
-    - nx が選んだときは、すべての Scenario を実行する
-    - 一部の Scenario だけを実行した run は、artifact `lane-scenarios` を上げる。開発版のテストレポートは、前の結果にその結果を重ねる
-    - `test-features-github` の job は、前の run の結果を取り込めたら、先に `PECOT_TEST_FEATURES_CACHE_ONLY=1` で実行する。nx が前の結果を使用したら、リポを作成しない
-      - マージキューでは、PR と main のどちらも `.feature` の変更だけのとき、両方が Scenario を変更した `.feature` があれば実行する
-    - 入力が同じ PR の前の run と同じなら、ほかのテストスイートと同じく、前の run の結果を使用する
-    - fork の PR の run は secret を読めないので、`lanes` の job がこのテストスイートを matrix から除外し、警告を表示する
 - `devcontainer-image.yml`: CI 用の devcontainer イメージを GHCR に載せる（`.claude/rules/devcontainer.md`）
 - `release.yml`: 人が手で起動する。入力 `dry-run`（既定 `true`）では案だけを出す。本番は一時ブランチへ push してタグと Release を出し、その後で `main` を取り込んで push する
+  - 本番は、main のシステム統合テストの最新の run（取り消された run は対象にしない）が失敗しているか、`sha` の commit を含む run が完了していないと、停止する。確認は `libs/ci/bin/check-main-system-integration.sh`。dry-run では確認しない
 - `publish-npm.yml`: MCP サーバの tgz を npm へ publish する。初回の公開は `.claude/rules/npm-publish.md`
   - 正式版は、tag を渡した dispatch で Release の tgz を出す
   - 開発版は、main への push で変わったプラグインだけを devcontainer で作り、`@pecot/<name>-mcp` の dist-tag `next` で出す。どのプラグインも、脆弱性の確認（`libs/ci/bin/audit-mcp-dist.sh --dev`）の後に作る。開発版の確認は high 以上を警告にとどめ、本番のリリースだけが止まる
@@ -73,11 +81,15 @@ step 名は英語で、Actions でよく使う形にする。Actions の画面�
 - `pages-publish.yml`: `pages-deploy.yml` の publish の job だけが呼び出す reusable workflow。`pages-store` の最新の内容を GitHub Pages に公開する
   - job は upload と deploy の 2 つ。deploy は、公開したすべての PR 版のコミットに commit status `pages / preview` を付ける
 - `test-report.yml`: Allure Report を作り、artifact `test-report-<side>`（7 日）に上げる
-  - main への push で開発版を作る。手での起動は `side`（`release`・`dev`）を取り、main からだけ動く。release.yml の本番が land の後に `side=release` で起こす
+  - main の `system-integration.yml` の完了（`workflow_run`）で、開発版のレポートを作成する。システム統合テストが失敗しても作成し、run が取り消されたときは作成しない
+    - 完了した run の commit が main の先頭でないときも作成しない。先頭の commit の `system-integration.yml` の完了の後に作成する
+    - checkout の `ref` に `workflow_run.head_sha` を使わない。CodeQL の `actions/cache-poisoning` の警告になる
+  - 手での起動は `side`（`release`・`dev`）を取り、main からだけ動く。release.yml の本番が land の後に `side=release` で起こす
   - `side` の job が材料と matrix を決める。`tests` がテストスイートごとに dev container で動かし、結果を `allure-results-<slug>`（1 日）に上げる。`report` がレポートを作る
-  - リリース版は、すべてのテストスイートを実行する。開発版は、`dev_sources.py` が ci の結果と前の開発版の `lane-latest`（90 日）からテストスイートを拾い、結果の無いテストスイートだけを実行する。実行するテストスイートが無ければ tests の job はスキップされる
+  - リリース版は、すべてのテストスイートを実行する。開発版は、結果の無いテストスイートだけを実行する。結果は、`dev_sources.py` が `ci.yml`・`system-integration.yml`・前の開発版の run（artifact `lane-latest`、90 日）から集める。実行するテストスイートが無ければ tests の job はスキップされる
   - テスト環境につなぐ `test-features-github`・`test-features-aws` は、`tests` の matrix に含めず、`system-tests` の job が実行する
-    - step は `ci.yml` の `system-tests` の写し。テスト環境の名前に含める番号は、PR の番号の代わりに run の id にする。写しの差は `libs/ci/tests/test_report_system_tests_copy.py` が確かめる
+    - 1 つのテストスイートの結果が、`ci.yml` と `system-integration.yml` の両方にあれば、テストレベルごとに新しい結果を採用する
+    - step は `system-integration.yml` の `system-tests` の写し。写しの差は `libs/ci/tests/test_report_system_tests_copy.py` が確かめる
     - main の run では、environment `ci-aws-reader` の job だけがテスト用の AWS のロールを引き受けられる。この job がその environment を使う
   - タグのコミットの表で `ci_only` が `true` のテストスイートは、実行せず、レポートに含めない
   - テストが落ちても run は成功で終わる。落ちるのは、結果を残さずに止まったテストスイートがあるときと、`allure generate` が失敗したとき
@@ -90,7 +102,7 @@ step 名は英語で、Actions でよく使う形にする。Actions の画面�
   - version plan と playwright-deps の版を足し、`actions/<処理>/dist` を作り直す
   - runtime の override を、`pnpm-workspace.yaml` と lock へ書き写す（`sync-runtime-overrides`）
   - 写しの action の版を、配布する pecot-actions のワークフローとプラグインの写しへ書き写す（`sync-template-pins`）。Dependabot は写しだけを上げるからだ
-  - `ci.yml` の action の版を、`libs/ci/src/sandbox-ops.yml` へ書き写す（`sync-template-pins`）
+  - `ci.yml` と `system-integration.yml` の action の版を、`libs/ci/src/sandbox-ops.yml` へ書き写す（`sync-template-pins`）
 - `dependabot-prs.yml`: 人の判断を待つ dependabot の PR を Tracker 1 件にそろえる
 - `security-alerts.yml`: main の security alert を Tracker 1 件にそろえる
 - 上の 2 本は App の webhook と Scheduler で起動し、cron は補助

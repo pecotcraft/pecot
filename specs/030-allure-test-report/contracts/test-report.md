@@ -145,13 +145,13 @@ attach_file <ファイル>
 
 | 契機 | 側 | 条件 |
 |---|---|---|
-| `push`（main） | 開発版 | — |
+| `workflow_run`（main の `system-integration.yml` の完了） | 開発版 | このリポの `push` の run だけ。失敗した run でも作り、取り消された run と、head が main の先頭でない run では作らない（2026-12-31 に #1794 で、main への push から変えた） |
 | `workflow_dispatch`（入力 `side`: `release` か `dev`） | 入力の側 | main からだけ起動できる。コミットは受けない |
 | `release.yml` の本番の land の後 | リリース版 | `release.yml` が `side=release` で起こす |
 
 `pull_request` は契機にしない。
 
-開発版（`push` と、`workflow_dispatch` の `side=dev`）は、main でテストを流し直さない。レーンの最新の結果（data-model.md）を寄せ集め、結果の無いレーンだけを流す（2026-11-26 に改め、2026-11-27 に #821 で材料の決め方を決めた）。
+開発版（`workflow_run` と、`workflow_dispatch` の `side=dev`）は、main でテストを流し直さない。レーンの最新の結果（data-model.md）を寄せ集め、結果の無いレーンだけを流す（2026-11-26 に改め、2026-11-27 に #821 で材料の決め方を決めた）。
 
 | job | すること |
 |---|---|
@@ -194,6 +194,7 @@ S3 の履歴への入り方（#822）:
 - ロールの ARN とバケットの名前は、environment の変数 `PECOT_TEST_REPORT_HISTORY_ROLE_ARN`・`PECOT_TEST_REPORT_HISTORY_BUCKET` に置く。構成は `.github/test-report-history/`
 
 concurrency は `test-report-<side>` で、`cancel-in-progress: false`。動いている run は取り消さず、後から来た run は待つ。待っている run は、さらに新しい run が来ると置き換わる。
+レポートを作らない `workflow_run` の run は、待っている run を置き換えないよう、run の id の group にする。
 
 ## `pages-deploy.yml`（変える所）
 
@@ -206,9 +207,9 @@ verify（RunProvenance に足す決まり）:
 | 確かめ | 受ける条件 |
 |---|---|
 | workflow のパス | `.github/workflows/pages-build.yml` か `.github/workflows/test-report.yml` |
-| `test-report.yml` の run の event | `push` か `workflow_dispatch`。`pull_request` の run は捨てる |
+| `test-report.yml` の run の event | `workflow_run`・`workflow_dispatch`・`push` のどれか。`pull_request` の run は捨てる |
 | head | main の祖先。開発版は、保管中のレポートのコミットより古くない |
-| 側 | `push` は開発版。`workflow_dispatch` は、上がっている `test-report-{dev,release}` の artifact が 1 つだけのとき、その側 |
+| 側 | `workflow_run` と `push` は開発版。`workflow_dispatch` は、上がっている `test-report-{dev,release}` の artifact が 1 つだけのとき、その側 |
 | リリース版の材料 | artifact の `report-sources.json` が、タグと main と ci の run（`--repo`）から決め直した値と同じ |
 | 中身 | SideCheck（`store.py` の確かめ。安全でないパスが無い・`index.html` がある・`data/attachments/` の外の HTML のリンクが切れていない）。レポートが SideCheck に合わないときは verify の job を失敗にする（#1579）。どの側も、tar の直下に `history.jsonl` があれば捨てる（開発版は #821、リリース版は #822）。履歴の行の確かめは、`history-get` が S3 から取ったときに行う |
 

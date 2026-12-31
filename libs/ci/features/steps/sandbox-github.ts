@@ -103,18 +103,28 @@ export function cloneSandbox(directory: string): void {
   execFileSync('git', ['clone', '-q', '--config', CREDENTIAL_HELPER, `https://github.com/${sandboxSlug()}.git`, directory], { stdio: 'pipe' })
 }
 
-// commit の push が起動したワークフローの、成功した実行の ID を返す
-export async function waitForPushRun(commit: string, workflow: string): Promise<number> {
+// ブランチからファイルを 1 つ削除する
+export function removeFile(branch: string, file: string): void {
+  const found = requestGithub(`contents/${file}?ref=${branch}`)
+  if (found !== undefined) requestGithub(`contents/${file}`, 'DELETE', { message: `test: remove ${path.basename(file)}`, sha: text(record(found)['sha']), branch })
+}
+
+// commit の push が起動したワークフローの、完了した実行を返す
+export async function waitForCompletedRun(commit: string, workflow: string): Promise<Record<string, unknown>> {
   const deadline = Date.now() + RUN_WAIT_MS
   while (Date.now() < deadline) {
     const { workflow_runs: listed } = record(requestGithub(`actions/runs?head_sha=${commit}&event=push&per_page=100`))
     assert.ok(Array.isArray(listed))
     const run = listed.map(entry => record(entry)).find(entry => entry['path'] === workflow)
-    if (run?.['status'] === 'completed') {
-      assert.equal(run['conclusion'], 'success', text(run['html_url']))
-      return Number(run['id'])
-    }
+    if (run?.['status'] === 'completed') return run
     await sleep(POLL_MS)
   }
   throw new Error(`${workflow} の実行が完了しない: ${sandboxSlug()} ${commit}`)
+}
+
+// commit の push が起動したワークフローの、成功した実行の ID を返す
+export async function waitForPushRun(commit: string, workflow: string): Promise<number> {
+  const run = await waitForCompletedRun(commit, workflow)
+  assert.equal(run['conclusion'], 'success', text(run['html_url']))
+  return Number(run['id'])
 }

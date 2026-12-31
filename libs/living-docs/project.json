@@ -67,6 +67,7 @@
     "test-features": {
       "executor": "nx:run-commands",
       "inputs": [
+        { "env": "PECOT_TEST_LEVELS" },
         "{projectRoot}/src/**/*",
         "{projectRoot}/features/**/*",
         "{projectRoot}/tests/fixtures/**/*",
@@ -74,6 +75,7 @@
         "{projectRoot}/package.json",
         "{workspaceRoot}/libs/scenario-runs/src/cucumber/tsx-register.mjs",
         "{workspaceRoot}/libs/scenario-runs/src/cucumber/layer-label.ts",
+        "{workspaceRoot}/libs/scenario-runs/src/cucumber/test-levels.mjs",
         "runtime",
         "env"
       ],

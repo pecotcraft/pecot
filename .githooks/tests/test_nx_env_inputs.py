@@ -414,11 +414,10 @@ def _plugin_of(rel: str) -> str:
     return _BUNDLED_LIBS.get(lib, lib)
 
 
-def _target_env(plugin: str) -> set[str]:
-    """プラグインの project.json の target が、inputs に直接書いた env。1 つの target だけが読む変数の宣言先。"""
-    data = json.loads(
-        (_REPO_ROOT / "plugins" / plugin / "project.json").read_text(encoding="utf-8")
-    )
+def _target_env(project: str) -> set[str]:
+    """project.json の target が、inputs に直接書いた env。1 つの target だけが読む変数の宣言先。"""
+    root = project if project.startswith("libs/") else f"plugins/{project}"
+    data = json.loads((_REPO_ROOT / root / "project.json").read_text(encoding="utf-8"))
     return {
         e["env"]
         for target in data["targets"].values()
@@ -430,10 +429,10 @@ def _target_env(plugin: str) -> set[str]:
 def _declared_for(plugin: str) -> set[str]:
     """そのプラグインのテストスイートで値の変化が再実行を起こす変数（共通 + プラグイン別 + target の inputs）。
 
-    libs/<name>/ のライブラリは専用の env を持たず、共通の env だけを宣言済みとみなす。
+    libs/<name>/ のライブラリは専用の env を持たず、共通の env と target の inputs だけを宣言済みとみなす。
     """
     if plugin not in _PLUGIN_ENV_INPUT:
-        return _declared_env()
+        return _declared_env() | (_target_env(plugin) if plugin.startswith("libs/") else set())
     return _declared_env() | _named_env(_PLUGIN_ENV_INPUT[plugin]) | _target_env(plugin)
 
 
@@ -544,20 +543,24 @@ def test_lane_globals_include_common_and_plugin_env(plugin: str) -> None:
             assert not others & set(entries), f"{globals_name} に他プラグインの env が入っている"
 
 
-@allure.title("libs の追跡ファイルは走査し、宣言済みとみなすのは共通の env だけにする")
+@allure.title(
+    "libs の追跡ファイルは走査し、宣言済みとみなすのは共通の env と target の inputs だけにする"
+)
 def test_library_project_files_are_scanned_against_the_common_env() -> None:
-    """`libs/<name>/` のファイルの走査のテストです。`libs/text-rules/index.ts` が走査の対象に含まれ、プラグインに属さないため、宣言済みの扱いが共通の `env` だけになることを確認します。"""
+    """`libs/<name>/` のファイルの走査のテストです。`libs/text-rules/index.ts` が走査の対象に含まれ、宣言済みの扱いが共通の `env` と target の `inputs` だけになることを確認します。"""
     with given_step("libs/text-rules/index.ts を追跡しているリポジトリがある"):
         library_file = "libs/text-rules/index.ts"
 
     with when_step("追跡しているファイルの一覧を得る"):
         files = _tracked_plugin_files()
 
-    with then_step("libs 配下も走査の対象で、宣言済みとみなすのは共通の env だけになる"):
+    with then_step(
+        "libs 配下も走査の対象で、宣言済みとみなすのは共通の env と target の inputs だけになる"
+    ):
         assert library_file in files
         assert _plugin_of(library_file) == "libs/text-rules"
         assert _plugin_of("plugins/pecot-tools/cli/src/a.ts") == "pecot-tools"
-        assert _declared_for("libs/text-rules") == _declared_env()
+        assert _declared_for("libs/text-rules") == _declared_env() | {"PECOT_TEST_LEVELS"}
 
 
 @allure.title("プラグインに同梱するライブラリは、そのプラグインの env で宣言済みとみなす")

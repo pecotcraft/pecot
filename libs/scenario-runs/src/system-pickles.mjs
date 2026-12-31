@@ -8,6 +8,9 @@ import path from 'node:path'
 
 import { AstBuilder, compile, GherkinClassicTokenMatcher, Parser } from '@cucumber/gherkin'
 import { IdGenerator } from '@cucumber/messages'
+import parseTags from '@cucumber/tag-expressions'
+
+import { TEST_LEVEL_RANGES, testLevelRange, testLevelTags } from './cucumber/test-levels.mjs'
 
 const SYSTEM_TAGS = new Set(['@system', '@system-integration'])
 const HASH_COMMAND = 'node libs/scenario-runs/bin/system-pickles.mjs hash '
@@ -30,22 +33,31 @@ function comparable(pickle) {
   }
 }
 
-/**
-.feature の本文から、target が実行する Scenario（@system か @system-integration で、@eval の無いもの）の pickle を返す。tag があれば、そのタグのあるものだけにする
-*/
-export function systemPickles(source, tag) {
+function pickles(source) {
   const newId = IdGenerator.uuid()
   const document = new Parser(new AstBuilder(newId), new GherkinClassicTokenMatcher()).parse(source)
-  return compile(document, '', newId)
-    .map(pickle => comparable(pickle))
-    .filter(pickle => pickle.tags.some(tag => SYSTEM_TAGS.has(tag)) && !pickle.tags.includes('@eval') && (tag === undefined || pickle.tags.includes(tag)))
+  return compile(document, '', newId).map(pickle => comparable(pickle))
+}
+
+function isInRange(tags, range) {
+  return range === undefined || parseTags(testLevelTags(range)).evaluate(tags)
+}
+
+/**
+.feature の本文から、target が実行する Scenario（@system か @system-integration で、@eval の無いもの）の pickle を返す。
+tag があれば、そのタグのあるものだけにする。range があれば、その範囲のテストレベルのものだけにする
+*/
+export function systemPickles(source, tag, range) {
+  return pickles(source)
+    .filter(pickle => pickle.tags.some(name => SYSTEM_TAGS.has(name)) && !pickle.tags.includes('@eval') && (tag === undefined || pickle.tags.includes(tag)))
+    .filter(pickle => isInRange(pickle.tags, range))
 }
 
 // 読めない .feature は、本文そのものを比べる値にする。構文の誤りの修正を、変更として扱う
-function fingerprint(source, tag) {
+function fingerprint(source, tag, range) {
   if (source === undefined) return NO_PICKLES
   try {
-    return JSON.stringify(systemPickles(source, tag))
+    return JSON.stringify(systemPickles(source, tag, range))
   }
   catch {
     return JSON.stringify({ unparsed: source })
@@ -55,8 +67,8 @@ function fingerprint(source, tag) {
 /**
 2 つの本文の間で、target が実行する Scenario が変わったか。undefined は、ファイルが無いことを表す
 */
-export function haveScenariosChanged(before, after, tag) {
-  return fingerprint(before, tag) !== fingerprint(after, tag)
+export function haveScenariosChanged(before, after, tag, range) {
+  return fingerprint(before, tag, range) !== fingerprint(after, tag, range)
 }
 
 function featureFiles(directory) {
@@ -70,11 +82,11 @@ function featureFiles(directory) {
 /**
 ディレクトリの下の .feature の、target が実行する Scenario の pickle の SHA-256
 */
-export function hashOf(directory, tag) {
+export function hashOf(directory, tag, range = testLevelRange()) {
   const hash = createHash('sha256')
   for (const file of featureFiles(directory)) {
     // eslint-disable-next-line security/detect-non-literal-fs-filename -- 上で一覧にした .feature
-    const pickles = fingerprint(readFileSync(file, 'utf8'), tag)
+    const pickles = fingerprint(readFileSync(file, 'utf8'), tag, range)
     if (pickles !== NO_PICKLES) hash.update(`${path.posix.relative(directory, file)}\n${pickles}\n`)
   }
   return hash.digest('hex')
@@ -100,26 +112,26 @@ export function repositoryRoot(cwd) {
 }
 
 // 名前が同じ Scenario（Scenario Outline の行）は、1 つにまとめて比べる
-function byName(source, tag) {
+function byName(source, tag, range) {
   const found = new Map()
-  for (const pickle of systemPickles(source, tag)) found.set(pickle.name, [...(found.get(pickle.name) ?? []), pickle])
+  for (const pickle of systemPickles(source, tag, range)) found.set(pickle.name, [...(found.get(pickle.name) ?? []), pickle])
   return found
 }
 
 /**
 2 つの本文の間で、中身が変わったか、新しく加わった Scenario の名前。読めない本文のときは undefined を返し、呼び出し側が全件の実行にする
 */
-export function changedScenarioNames(before, after, tag) {
+export function changedScenarioNames(before, after, tag, range) {
   if (after === undefined) return []
   try {
-    const old = before === undefined ? new Map() : byName(before, tag)
-    return [...byName(after, tag)]
+    const old = before === undefined ? new Map() : byName(before, tag, range)
+    return [...byName(after, tag, range)]
       .filter(([name, pickles]) => JSON.stringify(old.get(name)) !== JSON.stringify(pickles))
       .map(([name]) => name)
       .toSorted(byCodeUnit)
   }
   catch {
-    return haveScenariosChanged(before, after, tag) ? undefined : []
+    return haveScenariosChanged(before, after, tag, range) ? undefined : []
   }
 }
 
@@ -134,7 +146,7 @@ export function scenarioKey(feature, name) {
 base と head の間で変わった、target が実行する Scenario のキー。base は、nx affected と同じく head との merge-base にする。
 読めない .feature があるときは undefined を返す
 */
-export function changedScenarios(root, base, head, { directory, tag }) {
+export function changedScenarios(root, base, head, { directory, tag }, range = testLevelRange()) {
   const from = git(root, ['merge-base', base, head]).trim()
   const files = git(root, ['diff', '--name-only', '--no-renames', '-z', from, head, '--', directory])
     .split('\0')
@@ -142,7 +154,7 @@ export function changedScenarios(root, base, head, { directory, tag }) {
     .toSorted(byCodeUnit)
   const keys = []
   for (const file of files) {
-    const names = changedScenarioNames(show(root, from, file), show(root, head, file), tag)
+    const names = changedScenarioNames(show(root, from, file), show(root, head, file), tag, range)
     if (names === undefined) return
     keys.push(...names.map(name => scenarioKey(file, name)))
   }
@@ -160,6 +172,18 @@ export function scenarioKeys(root, { directory, tag }) {
   }).toSorted(byCodeUnit)
 }
 
+const readProject = (root, file) => {
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- git が追跡している project.json
+  return JSON.parse(readFileSync(path.join(root, file), 'utf8'))
+}
+
+// テスト環境につなぐ target は、runtime の入力に features のディレクトリとタグを書く
+function outsideFeatures(config) {
+  const commands = (config.inputs ?? []).map(input => input?.runtime).filter(runtime => typeof runtime === 'string')
+  const [directory, tag] = commands.find(runtime => runtime.startsWith(HASH_COMMAND))?.slice(HASH_COMMAND.length).split(' ') ?? []
+  return directory === undefined ? undefined : { directory, tag }
+}
+
 /**
 project.json の target が runtime の入力に書いた features のディレクトリとタグを、<project>:<target> ごとに返す
 */
@@ -167,14 +191,57 @@ export function laneFeatures(root, targets) {
   const lanes = new Map()
   const files = git(root, ['ls-files', '-z', '--', 'plugins/*/project.json', 'libs/*/project.json']).split('\0').filter(Boolean)
   for (const file of files) {
-    // eslint-disable-next-line security/detect-non-literal-fs-filename -- git が追跡している project.json
-    const project = JSON.parse(readFileSync(path.join(root, file), 'utf8'))
+    const project = readProject(root, file)
     const outside = Object.entries(project.targets ?? {}).filter(([target]) => targets.includes(target))
     for (const [target, config] of outside) {
-      const commands = (config.inputs ?? []).map(input => input?.runtime).filter(runtime => typeof runtime === 'string')
-      const [directory, tag] = commands.find(runtime => runtime.startsWith(HASH_COMMAND))?.slice(HASH_COMMAND.length).split(' ') ?? []
-      if (directory !== undefined) lanes.set(`${project.name}:${target}`, { directory, tag })
+      const features = outsideFeatures(config)
+      if (features !== undefined) lanes.set(`${project.name}:${target}`, features)
     }
   }
   return lanes
+}
+
+// target が Cucumber.js で実行する Scenario のタグ。読めない .feature があれば undefined
+function scenarioTags(root, directory, isExecuted) {
+  try {
+    return featureFiles(path.join(root, directory))
+      // eslint-disable-next-line security/detect-non-literal-fs-filename -- 上で一覧にした .feature
+      .flatMap(file => pickles(readFileSync(file, 'utf8')).map(pickle => pickle.tags))
+      .filter(tags => !tags.includes('@eval') && isExecuted(tags))
+  }
+  catch {
+    return
+  }
+}
+
+const TAGS_OPTION = /--tags '([^']+)'/
+
+function executedTags(root, projectRoot, target, config) {
+  const outside = outsideFeatures(config)
+  if (outside !== undefined) {
+    return scenarioTags(root, outside.directory, tags => tags.some(name => SYSTEM_TAGS.has(name)) && (outside.tag === undefined || tags.includes(outside.tag)))
+  }
+  const expression = parseTags(TAGS_OPTION.exec(config.options?.command ?? '')?.[1] ?? '')
+  return scenarioTags(root, path.posix.join(projectRoot, 'features'), tags => expression.evaluate(tags))
+}
+
+function rangesOf(root, projectRoot, target, config) {
+  if (!target.startsWith('test-features')) {
+    return TEST_LEVEL_RANGES.filter(range => range !== 'only-system-integration' || (config.metadata?.systemIntegrationTests ?? []).length > 0)
+  }
+  const executed = executedTags(root, projectRoot, target, config)
+  return executed === undefined ? TEST_LEVEL_RANGES : TEST_LEVEL_RANGES.filter(range => executed.some(tags => isInRange(tags, range)))
+}
+
+/**
+テストスイートごとに、実行するテストがある、テストレベルの範囲を返す。読めない .feature があるテストスイートは、すべての範囲にする
+*/
+export function suiteRanges(root, targets) {
+  const files = git(root, ['ls-files', '-z', '--', '.claude/skills/project.json', '.githooks/project.json', 'libs/*/project.json', 'plugins/*/project.json']).split('\0').filter(Boolean)
+  return new Map(files.flatMap((file) => {
+    const project = readProject(root, file)
+    return Object.entries(project.targets ?? {})
+      .filter(([target]) => targets.includes(target))
+      .map(([target, config]) => [`${project.name}:${target}`, rangesOf(root, path.posix.dirname(file), target, config)])
+  }))
 }

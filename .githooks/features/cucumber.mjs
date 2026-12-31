@@ -1,6 +1,8 @@
 import { devNull } from 'node:os'
 import path from 'node:path'
 
+import { takeTestLevelTags } from '../../libs/scenario-runs/src/cucumber/test-levels.mjs'
+
 const shared = path.resolve(import.meta.dirname, '../../libs/scenario-runs/src/cucumber')
 
 export default {
@@ -10,6 +12,7 @@ export default {
     path.join(import.meta.dirname, 'steps/**/*.ts'),
   ],
   paths: [path.join(import.meta.dirname, '**/*.feature')],
+  tags: takeTestLevelTags(),
   format: ['progress', ['allure-cucumberjs/reporter', devNull]],
   formatOptions: {
     resultsDir: path.resolve(import.meta.dirname, '../test-results/test-features/allure-results'),

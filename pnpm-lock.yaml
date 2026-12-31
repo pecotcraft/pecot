@@ -235,6 +235,9 @@ importers:
       '@cucumber/messages':
         specifier: 34.2.1
         version: 34.2.1
+      '@cucumber/tag-expressions':
+        specifier: 11.0.1
+        version: 11.0.1
       '@eslint/js':
         specifier: ^10.0.1
         version: 10.0.1(eslint@10.15.0(jiti@2.7.0)(supports-color@11.0.0))
@@ -835,6 +838,9 @@ importers:
       '@cucumber/gherkin':
         specifier: 42.0.1
         version: 42.0.1
+      '@cucumber/tag-expressions':
+        specifier: 11.0.1
+        version: 11.0.1
       '@modelcontextprotocol/client':
         specifier: ^2.4.0
         version: 2.4.0

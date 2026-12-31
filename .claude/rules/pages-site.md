@@ -115,14 +115,14 @@ paths:
 レポートのテストスイートは、`libs/ci/src/test_report/report-lanes.json` の `results` を持つ 44 本。
 テスト環境につなぐ `test-features-github`・`test-features-aws` も、ほかのテストスイートと同じ扱いにする。
 開発版は結果が無ければ実行し、リリース版は毎回実行する。どちらも `test-report.yml` の `system-tests` の job が実行する。
-この job は、`ci.yml` の同じ名前の job と同じ手順で、テスト用のリポを作成して終了後に削除する。
+この job は、`system-integration.yml` の同じ名前の job と同じ手順で、テスト用のリポを作成して終了後に削除する。
 タグのコミットの表で `ci_only` が `true` のテストスイートは、実行せず、レポートに含めない。
 決まりの正は `specs/030-allure-test-report/contracts/test-report.md`、確かめの手順は同じ場所の `quickstart.md`。
 
 | 側 | URL | 作られるとき |
 |---|---|---|
 | リリース版 | `https://pecotcraft.github.io/pecot/test-report/` | 本番のリリースの land の後（release.yml が `side=release` で起こす） |
-| 開発版 | `https://pecotcraft.github.io/pecot/dev/test-report/` | main への push |
+| 開発版 | `https://pecotcraft.github.io/pecot/dev/test-report/` | main の先頭の commit の `system-integration.yml` の完了の後 |
 
 - 定義書の振る舞いの項目は、サイトに表示しない。レポートでは、項目の ID をテストの tag として記録し、サイトへのリンクは追加しない
 - 要件の表の列は「ID」と「要件」にする。ID の列には、`REQ-<番号>` を表示し、識別子のファイル名を省く。ID のリンクは `test-report/index.html?tags=%40req-<ファイル名>-<番号>` を開き、その要件のテストだけを表示する
@@ -146,7 +146,7 @@ paths:
   - レポートの URL が無い側（PR 版・手元）は、ID にリンクを付けず、リンクの説明と `data-requirements-url` を出さない
   - `requirements.js` はどの側でも全ページで読み込むが、`data-requirements-url` の無いページでは `requirements.json` を読まない
 - レポートの側は、`test-report/requirements.json` を持つ。`docs/_static/requirements.js` がこれを読み、テストの結果が無い要件の文の下に「テストの結果がありません」と表示する
-- 開発版は、main でテストを実行し直さずに作る。材料は、PR の CI とマージキューの run が上げた結果と、前の開発版の run が持ち回す結果（artifact `lane-latest`）。main で実行するのは、結果の無いテストスイートと、マージキューを通らないコミット（リリースの land）で変わったテストスイートだけ
+- 開発版は、main でテストを実行し直さずに作る。材料は、`ci.yml` と `system-integration.yml` の run の結果と、前の開発版の run が持ち回す結果（artifact `lane-latest`）。main で実行するのは、結果の無いテストスイートと、マージキューを通らないコミット（リリースの land）で変わったテストスイートだけ
   - 各テストスイートの結果のコミットと、試した run の URL は、レポートの先頭の変数に出る
 - 履歴はリリース版だけが持ち、10 回分（`allurerc.mjs` の `historyLimit`）で、1 回 1 行で残る。開発版は履歴を持たない
   - 置き場所は S3 のバケット `pecot-test-report-history-<アカウント ID>`（ap-southeast-2）の `release/history.jsonl`。`pages-store` には置かない
@@ -187,8 +187,8 @@ paths:
 | リリース版のレポートを作り直す | `gh workflow run test-report.yml --ref main -f side=release` |
 
 - どちらも main からだけ起動できる。コミットは指定できず、開発版は main の先頭、リリース版は単位ごとの最新のタグで作る
-- 開発版の作り直しも、全テストスイートを実行し直さない。push の run と同じく、結果の無いテストスイートだけを実行する。前の開発版の run の artifact が 90 日で消えた後と、初めての run は、全テストスイートを実行する
-- 同じ側の run は、動いているものを取り消さず、後の run が待つ。待っている run は、さらに新しい run に置き換わる。待っている手での起動は、開発版なら main への push の run に、リリース版なら `release.yml` が起こす run に置き換わることがある。取り消されたら打ち直す
+- 開発版の作り直しも、全テストスイートを実行し直さない。`system-integration.yml` の完了で起動した run と同じく、結果の無いテストスイートだけを実行する。前の開発版の run の artifact が 90 日で消えた後と、初めての run は、全テストスイートを実行する
+- 同じ側の run は、動いているものを取り消さず、後の run が待つ。待っている run は、さらに新しい run に置き換わる。待っている手での起動は、開発版なら `system-integration.yml` の完了で起動した run に、リリース版なら `release.yml` が起こす run に置き換わることがある。取り消されたら打ち直す
 - テストが落ちても run は成功で終わり、落ちたテストがレポートに載る
 - run が落ちるのは、main 以外から起こしたとき、`release_sources.py` が材料を決められなかったとき、`allure generate` が失敗したとき
 - 結果を残さずに止まったテストスイートか、結果のコミットが材料と違うテストスイートがあるときも落ちる（ResultsCheck）

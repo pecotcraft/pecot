@@ -974,6 +974,8 @@ _PECOTV_TEST_LANES = {
             (
                 "libs/ci/src/sandbox-ops.yml",
                 {
+                    # action のバージョンを、写しの元のワークフローと比べる。
+                    "ci:test-repo",
                     "ci:test-features-github",
                     "ci:test-lib",
                     "ci:test-features",
@@ -1374,7 +1376,8 @@ def test_gate_selects_only_the_lanes_the_change_reaches(
             # test-repo が読む設定。外れると、整合の確認が古い成功を返す。
             (".pre-commit-config.yaml", _HOOK_CHECKS | {"githooks:test-features"}),
             (".textlintignore", _HOOK_CHECKS),
-            (".github/workflows/ci.yml", _CI_CHECKS),
+            (".github/workflows/ci.yml", _CI_CHECKS | {"ci:test-features"}),
+            (".github/workflows/system-integration.yml", _CI_CHECKS | {"ci:test-features"}),
             (".devcontainer/exclude-pages-store.sh", _CI_CHECKS | {"ci:test-features"}),
             # 開発コンテナの作成のシナリオが実行する (#1641)。
             (".devcontainer/install-git-hooks.sh", {"ci:test-features"}),

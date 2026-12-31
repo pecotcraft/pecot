@@ -531,6 +531,49 @@ def test_outside_lane_writes_nothing(tmp_path: Path) -> None:
         assert not (tmp_path / "results").exists()
 
 
+@allure.title("PECOT_TEST_LEVELS が {levels} のとき、範囲のテストレベルのファイルだけを実行する")
+@pytest.mark.parametrize(
+    ("levels", "expected"),
+    [
+        ("exclude-system-integration", {"部品の例"}),
+        ("only-system-integration", {"外部の例"}),
+        ("", {"部品の例", "外部の例"}),
+    ],
+)
+def test_runs_only_files_in_the_level_range(
+    tmp_path: Path, levels: str, expected: set[str]
+) -> None:
+    """`test-levels.txt` でテストレベルの異なる 2 つのファイルを run.sh に渡した場合のテストです。`PECOT_TEST_LEVELS` の範囲のファイルの結果だけが書かれ、空文字のときは両方の結果が書かれることを確認します。"""
+    with given_step("テストレベルの異なる 2 つのテストのファイルがある"):
+        project = tmp_path / "libs/sample"
+        parts = _write_test(
+            project / "parts", _case("部品の例", 'explains "部品の例です。"', "true")
+        )
+        outside = _write_test(
+            project / "outside", _case("外部の例", 'explains "外部の例です。"', "true")
+        )
+        _project(project, "component parts/\nsystem-integration outside/\n")
+    with when_step("範囲を指定して run.sh を実行する"):
+        results = tmp_path / "results"
+        done = _run(tmp_path, parts, outside, results=results, env={"PECOT_TEST_LEVELS": levels})
+    with then_step("範囲のファイルの結果だけが書かれる"):
+        assert done.returncode == 0, done.stdout + done.stderr
+        assert set(_results(results)) == expected
+
+
+@allure.title("PECOT_TEST_LEVELS に決まっていない値を渡すと、テストを実行せずに中止する")
+def test_unknown_level_range_stops_the_run(tmp_path: Path) -> None:
+    """`PECOT_TEST_LEVELS` が `system` のように決まっていない値の場合のテストです。どのテストも実行せず、指定できる 2 つの値を示して終了コード 2 で終了することを確認します。"""
+    with given_step("テストのファイルがある"):
+        test = _write_test(tmp_path / "suite", _case("例", 'explains "例です。"', "true"))
+    with when_step("決まっていない値を指定して run.sh を実行する"):
+        done = _run(tmp_path, test, results=None, env={"PECOT_TEST_LEVELS": "system"})
+    with then_step("指定できる値を示して中止する"):
+        assert done.returncode == 2, done.stdout + done.stderr
+        assert "exclude-system-integration か only-system-integration" in done.stderr
+        assert "==> bats" not in done.stdout
+
+
 @allure.title("同じファイルの @test を、並べて同時に動かす")
 def test_runs_tests_in_parallel(tmp_path: Path) -> None:
     """互いに相手の目印のファイルを待つ 2 つの `@test` を、`run.sh` で実行するテストです。2 つが同時に動くことで両方とも passed になり、終了コード 0 で終わることを確認します。"""

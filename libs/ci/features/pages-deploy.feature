@@ -63,7 +63,7 @@ Feature: pages-deploy
       And 開発版のテストレポートは、まだ保管されていない
       When `pages-deploy.yml` が、定義書より古い commit の開発版のテストレポートを保管する
         """
-        {"workflow_run": {"path": ".github/workflows/test-report.yml", "event": "push", "head_sha": "$C1"}}
+        {"workflow_run": {"path": ".github/workflows/test-report.yml", "event": "workflow_run", "head_sha": "$C1"}}
         """
       Then テストレポートが保管される
 

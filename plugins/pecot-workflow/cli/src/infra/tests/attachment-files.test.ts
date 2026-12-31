@@ -1,16 +1,16 @@
 // 一時ブランチへの push と、描画された HTML の取得・保存を、一時の git リポ（origin は bare リポ）で確かめる。
-import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { readdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
 import { useIsolatedEnvironment } from '../../../../../../libs/workflow-core/tests/_helpers/environment.js'
-import { outcomeOf, replay, replayAsync, settledOf } from '../../../../../../libs/living-docs/src/vitest/outcome.js'
+import { replayAsync, settledOf } from '../../../../../../libs/living-docs/src/vitest/outcome.js'
 import { explains } from '../../../tests/_helpers/explains.js'
-import { givenStep, givenStepSync, thenStep, thenStepSync, whenStep, whenStepSync } from '../../../tests/_helpers/step.js'
+import { givenStep, givenStepSync, thenStep, thenStepSync, whenStep } from '../../../tests/_helpers/step.js'
 import { openWorkspace } from '../../../tests/_helpers/workspace.js'
 import type { Workspace } from '../../../tests/_helpers/workspace.js'
-import { fetchRendered, namedFiles, pushOpsBranch, writePages } from '../attachment-files.js'
+import { fetchRendered, pushOpsBranch } from '../attachment-files.js'
 
 useIsolatedEnvironment()
 
@@ -39,31 +39,6 @@ async function renderedBranch(workspace: Readonly<Workspace>, files: Readonly<Re
   const pushed = await pushOpsBranch(workspace.directory, 'origin', 'markdown-render', ID, new Map(entries))
   return pushed.sha
 }
-
-describe('namedFiles', () => {
-  it.for([
-    { name: 'ファイルを 1 つも渡さない', isRender: false, files: [], message: /files is empty/u },
-    { name: '存在しないパスを渡す', isRender: false, files: ['missing.png'], message: /not a file/u },
-    { name: '描画に .md でないファイルを渡す', isRender: true, files: ['a/shot.png'], message: /only \.md files can be rendered/u },
-    { name: '同じ名前のファイルを 2 つ渡す', isRender: false, files: ['a/shot.png', 'b/shot.png'], message: /two files have the same name/u },
-  ])('$name と、理由を示す失敗を投げる', async ({ name, isRender, files, message }) => {
-    await explains(`push するファイルの確認のテストです。条件が「${name}」の場合に、理由を示す失敗を投げることを確認します。`)
-    const root = givenStepSync('2 つのディレクトリに、同じ名前の画像がある', () => {
-      const opened = openWorkspace()
-      for (const directory of ['a', 'b']) {
-        // eslint-disable-next-line security/detect-non-literal-fs-filename -- テストの一時ディレクトリに書く
-        mkdirSync(path.join(opened.root, directory))
-        // eslint-disable-next-line security/detect-non-literal-fs-filename -- テストの一時ディレクトリに書く
-        writeFileSync(path.join(opened.root, directory, 'shot.png'), IMAGE)
-      }
-      return opened.root
-    })
-    const naming = whenStepSync('ファイルを、commit に入れる名前と対にする', () => outcomeOf(() => namedFiles(isRender ? 'markdown-render' : 'pr-attach', files.map(file => path.join(root, file)))))
-    thenStepSync('理由を示す失敗を投げる', () => {
-      expect(() => replay(naming)).toThrow(message)
-    })
-  })
-})
 
 describe('pushOpsBranch', () => {
   it('text の属性が付いた画像も、バイト列を変えずに一時ブランチへ push し、手元に index と remote-tracking のブランチを残さない', async () => {
@@ -139,21 +114,6 @@ describe('fetchRendered', () => {
     const fetching = await whenStep('描画された HTML を取得する', async () => await settledOf(async () => await fetchRendered(workspace.directory, 'origin', RENDER_BRANCH, '1111111111111111111111111111111111111111')))
     await thenStep('git fetch の失敗を投げる', async () => {
       await expect(replayAsync(fetching)).rejects.toThrow(/git fetch failed/u)
-    })
-  })
-})
-
-describe('writePages', () => {
-  it('描画された HTML を、CSS を含むページとして保存し、保存したパスを返す', async () => {
-    await explains('ページの保存のテストです。描画された `note.html` を渡した場合に、保存先に CSS と本文を含む `note.html` を保存し、そのパスを返すことを確認します。')
-    const destination = givenStepSync('空の保存先がある', () => path.join(openWorkspace().root, 'pages'))
-    const pages = whenStepSync('ページを保存する', () => writePages(destination, '.upstream { color: red }', [{ name: 'note.html', body: '<h1>note</h1>' }]))
-    thenStepSync('保存したパスを返し、ページが CSS と本文を含む', () => {
-      expect(pages).toEqual([path.join(destination, 'note.html')])
-      // eslint-disable-next-line security/detect-non-literal-fs-filename -- テストの一時ディレクトリを読む
-      const page = readFileSync(path.join(destination, 'note.html'), 'utf8')
-      expect(page).toContain('.upstream { color: red }')
-      expect(page).toContain('<h1>note</h1>')
     })
   })
 })

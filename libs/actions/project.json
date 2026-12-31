@@ -200,6 +200,7 @@
     "test-features": {
       "executor": "nx:run-commands",
       "inputs": [
+        { "env": "PECOT_TEST_LEVELS" },
         "{projectRoot}/features/**/*",
         "{projectRoot}/package.json",
         "{workspaceRoot}/actions/workflows/**/*",
@@ -252,6 +253,7 @@
         }
       ],
       "inputs": [
+        { "env": "PECOT_TEST_LEVELS" },
         "{projectRoot}/features/**/*",
         "!{projectRoot}/features/**/*.md",
         "!{projectRoot}/features/**/*.feature",
@@ -284,6 +286,7 @@
         "{workspaceRoot}/actions/*/dist/**/*",
         "{workspaceRoot}/.github/workflows/pecot-*.yml",
         "{workspaceRoot}/.github/workflows/ci.yml",
+        "{workspaceRoot}/.github/workflows/system-integration.yml",
         "{workspaceRoot}/plugins/pecot-workflow/cli/workflows/**/*",
         "{workspaceRoot}/libs/docs-site/src/domain/**/*",
         "{workspaceRoot}/libs/workflow-core/src/**/*",

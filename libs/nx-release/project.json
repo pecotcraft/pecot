@@ -93,6 +93,7 @@
         }
       ],
       "inputs": [
+        { "env": "PECOT_TEST_LEVELS" },
         "default",
         "runtime",
         "env",
@@ -127,8 +128,12 @@
         "{workspaceRoot}/libs/living-docs/src/vitest/unique-titles.ts",
         "{workspaceRoot}/libs/living-docs/src/vitest/allure-reporter.ts",
         "{workspaceRoot}/libs/living-docs/src/vitest/report-labels.ts",
+        "{workspaceRoot}/libs/living-docs/src/vitest/test-levels.ts",
         "{workspaceRoot}/libs/living-docs/src/vitest/explains.ts",
         "{workspaceRoot}/libs/living-docs/src/vitest/step.ts",
+        "{workspaceRoot}/libs/living-docs/src/vitest/outcome.ts",
+        "{workspaceRoot}/libs/workflow-core/tests/_helpers/fake-executables.ts",
+        "{workspaceRoot}/libs/workflow-core/tests/_helpers/step.ts",
         "{workspaceRoot}/libs/ci/src/test_report/step-gate.mjs",
         "{workspaceRoot}/libs/ci/src/test_report/step-gate.sh",
         "{workspaceRoot}/libs/ci/bin/run-pnpm.sh"
@@ -137,7 +142,8 @@
         "{projectRoot}/test-results/test-lib/allure-results"
       ],
       "metadata": {
-        "description": "PecotVersionActions と dependabot-plans のテスト。inputs は、nx の実体の版を runtime 入力（node -p）で見る。root の pnpm-lock.yaml は .nxignore で入力から外れるため、lock ではなく実体を見る (#1225)。"
+        "description": "PecotVersionActions と dependabot-plans のテスト。inputs は、nx の実体の版を runtime 入力（node -p）で見る。root の pnpm-lock.yaml は .nxignore で入力から外れるため、lock ではなく実体を見る (#1225)。",
+        "systemIntegrationTests": ["libs/nx-release/tests/prune-run-records.test.mjs"]
       },
       "options": {
         "command": "rm -rf test-results/test-lib/allure-results && vitest run && bash ../../libs/ci/src/test_report/step-gate.sh test-results/test-lib/allure-results",
@@ -161,9 +167,11 @@
         }
       ],
       "inputs": [
+        { "env": "PECOT_TEST_LEVELS" },
         "default",
         "{workspaceRoot}/libs/scenario-runs/src/cucumber/tsx-register.mjs",
         "{workspaceRoot}/libs/scenario-runs/src/cucumber/layer-label.ts",
+        "{workspaceRoot}/libs/scenario-runs/src/cucumber/test-levels.mjs",
         "{workspaceRoot}/nx.json",
         "{workspaceRoot}/package.json",
         "{workspaceRoot}/pnpm-workspace.yaml",

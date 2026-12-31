@@ -19,6 +19,7 @@
     "@cucumber/cucumber": "13.3.0",
     "@cucumber/gherkin": "42.0.1",
     "@cucumber/messages": "34.2.1",
+    "@cucumber/tag-expressions": "11.0.1",
     "@eslint/js": "^10.0.1",
     "@nx/devkit": "24.0.7",
     "@pecot/scenario-runs-src": "workspace:*",

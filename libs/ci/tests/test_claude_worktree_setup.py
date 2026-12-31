@@ -149,6 +149,33 @@ def test_failure_leaves_no_marker_and_retries(
         assert len(_runs(tmp_path)) == 2
 
 
+@allure.title(
+    "setup.sh が制限の時間内に終わらないと、打ち切って warning を出し、次のセッション開始でもう一度実行する"
+)
+def test_timeout_leaves_no_marker_and_retries(
+    tmp_path: Path, main_repo: Path, git, run_script: RunScript
+) -> None:
+    """`setup.sh` が制限の時間を超えた場合のテストです。制限を 1 秒にして打ち切らせ、時間切れの warning とログのパスを出力し、次のセッション開始で再び実行されることを確認します。"""
+    with given_step("終了までに制限より長い時間がかかる setup.sh を持つ worktree がある"):
+        worktree = _add_worktree(git, main_repo, main_repo / ".claude" / "worktrees" / "w1")
+        log = _git_dir(git, worktree) / "pecot-worktree-setup.log"
+    with when_step("制限を 1 秒にしてセッションを開始し、続けて次のセッションを開始する"):
+        result = _run(
+            run_script, tmp_path, worktree, SETUP_SLEEP="30", PECOT_WORKTREE_SETUP_LIMIT="1"
+        )
+        marker_after_timeout = (_git_dir(git, worktree) / "pecot-worktree-setup").exists()
+        _run(run_script, tmp_path, worktree)
+    with then_step("時間切れの warning を出して印を置かず、次のセッションで再び実行する"):
+        assert result.returncode == 0, result.stderr
+        assert result.stdout == (
+            "warning: the worktree setup command timed out after 1 seconds: bash setup.sh\n"
+            "  it runs again at the next session start\n"
+            f"  log: {log}\n"
+        )
+        assert not marker_after_timeout
+        assert len(_runs(tmp_path)) == 2
+
+
 @allure.title("{case} では setup.sh を実行しない")
 @pytest.mark.parametrize(
     ("case", "source"),

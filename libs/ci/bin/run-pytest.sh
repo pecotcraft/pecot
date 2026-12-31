@@ -14,6 +14,9 @@ SUPPORT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../src/test_report" && pwd)"
 # 外の nx の色指定は、出力を比べるテストを落とすので外す。
 unset FORCE_COLOR
 
+# pytest のテストスイートは、システム統合テストを持たない。CI の範囲を、テストが起動するスクリプトに引き継がせない。
+unset PECOT_TEST_LEVELS
+
 targets=("$@")
 PROJECT_DIR="$(cd "${targets[0]%%/tests/*}" && pwd)"
 

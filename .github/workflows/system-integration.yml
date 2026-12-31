@@ -1,0 +1,478 @@
+name: system-integration
+
+# main へのマージの後に、システム統合テストだけを実行する。PR とマージキューの ci.yml は、システム統合テストを実行しない。
+# 影響の範囲の base には、このワークフローが最後に成功した commit を使用する（nrwl/nx-set-shas）。
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  actions: read
+  packages: read
+  pull-requests: read
+
+env:
+  PECOT_NX_CI: "1"
+  PECOT_NX_PARALLEL: "2"
+  PECOT_CI_SUMMARY: /workspaces/base/pecot/.pecot/tmp/ci/step-summary.md
+
+# 待機中の run が新しい run に置き換わっても、base は最後に成功した commit なので、間の変更は次の run が確かめる。
+concurrency:
+  group: system-integration
+  cancel-in-progress: false
+
+jobs:
+  # tests と system-tests の job が使う base・head・NO_PREV はここでだけ決める。
+  lanes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PECOT_TEST_LEVELS: only-system-integration
+    outputs:
+      lanes: ${{ steps.list.outputs.lanes }}
+      count: ${{ steps.list.outputs.count }}
+      test_lanes: ${{ steps.split.outputs.test_lanes }}
+      test_count: ${{ steps.split.outputs.test_count }}
+      system_lanes: ${{ steps.split.outputs.system_lanes }}
+      system_count: ${{ steps.split.outputs.system_count }}
+      base: ${{ steps.shas.outputs.base }}
+      head: ${{ steps.shas.outputs.head }}
+      no_prev: ${{ steps.shas.outputs.noPreviousBuild }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+
+      - name: Derive base and head SHAs
+        id: shas
+        uses: nrwl/nx-set-shas@e602fada7ad5987b0f7b1905e7a99ea1c661514c # v5.1.0
+        with:
+          main-branch-name: main
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24.24.0"
+
+      # pnpm の版は package.json の packageManager が決める。
+      - name: Enable Corepack
+        run: corepack enable
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts --filter pecot
+
+      - name: List test lanes
+        id: list
+        env:
+          NX_BASE: ${{ steps.shas.outputs.base }}
+          NX_HEAD: ${{ steps.shas.outputs.head }}
+          NO_PREV: ${{ steps.shas.outputs.noPreviousBuild }}
+        run: libs/ci/bin/list-test-lanes.sh "$NX_BASE" "$NX_HEAD" >> "$GITHUB_OUTPUT"
+
+      # テスト環境・AWS の鍵を読むテストスイートを system-tests の job に分ける。lanes・count は分ける前の一覧のまま result の job が読む。
+      - name: Split test lanes
+        id: split
+        env:
+          LANES: ${{ steps.list.outputs.lanes }}
+        run: |
+          set -euo pipefail
+          jq -rn --argjson lanes "$LANES" '
+            ["pecot-workflow:test-features-github", "pecot-actions:test-features-github", "ci:test-features-github", "pecot-tools:test-features-aws"] as $outside
+            | ($lanes | map(select(.lane as $l | $outside | index($l)))) as $system
+            | ($lanes - $system) as $tests
+            | "test_lanes=\($tests | tojson)", "test_count=\($tests | length)",
+              "system_lanes=\($system | tojson)", "system_count=\($system | length)"' >> "$GITHUB_OUTPUT"
+
+      # 実行するテストスイート。テストレポートが、結果を残さずに終わったテストスイートを見つける。
+      - name: Write lane sources
+        env:
+          LANES: ${{ steps.list.outputs.lanes }}
+        run: |
+          set -euo pipefail
+          out=.pecot/tmp/ci/lane-sources
+          mkdir -p "$out"
+          jq -n --arg commit "$GITHUB_SHA" --argjson lanes "$LANES" '{commit: $commit, lanes: ($lanes | map(.lane))}' > "$out/lane-sources.json"
+          cat "$out/lane-sources.json"
+
+      - name: Upload lane sources
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lane-sources
+          path: .pecot/tmp/ci/lane-sources/lane-sources.json
+          retention-days: 30
+          overwrite: true
+          if-no-files-found: error
+
+      # 一部の Scenario だけを実行するテストスイートと、その Scenario。テストレポートが、実行しなかった Scenario の結果を前の結果から補う。
+      - name: Write lane scenarios
+        id: scenarios
+        env:
+          LANES: ${{ steps.list.outputs.lanes }}
+        run: |
+          set -euo pipefail
+          out=.pecot/tmp/ci/lane-scenarios
+          mkdir -p "$out"
+          jq -n --argjson lanes "$LANES" \
+            '[$lanes[] | select(.scenarios != "") | {key: .lane, value: (.scenarios | fromjson)}] | from_entries' > "$out/lane-scenarios.json"
+          cat "$out/lane-scenarios.json"
+          echo "count=$(jq length "$out/lane-scenarios.json")" >> "$GITHUB_OUTPUT"
+
+      - name: Upload lane scenarios
+        if: steps.scenarios.outputs.count != '0'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lane-scenarios
+          path: .pecot/tmp/ci/lane-scenarios/lane-scenarios.json
+          retention-days: 30
+          overwrite: true
+          if-no-files-found: error
+
+  # テストスイートが 0 本のとき、空の matrix は GitHub がエラーにするため job ごと飛ばす。
+  tests:
+    needs: lanes
+    if: needs.lanes.outputs.test_count != '0'
+    name: tests (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      NX_BASE: ${{ needs.lanes.outputs.base }}
+      NX_HEAD: ${{ needs.lanes.outputs.head }}
+      NO_PREV: ${{ needs.lanes.outputs.no_prev }}
+      CHECKS_LANE: ${{ matrix.lane }}
+      CHECKS_NAME: ${{ matrix.name }}
+      CHECKS_SLUG: ${{ matrix.slug }}
+      PECOT_TEST_LEVELS: only-system-integration
+      PECOT_TEST_FEATURES_SCENARIOS: ${{ matrix.scenarios }}
+      # ci.yml の tests の job と同じ式。
+      PECOT_CI_BROWSER: ${{ (startsWith(matrix.lane, 'pecot-visual:') || matrix.lane == 'docs-site:test-features') && '1' || '0' }}
+      # 共通の名前は dev-container.sh が渡す。ここには job 固有の名前だけを書く。
+      DEVCONTAINER_ENV: |
+        CHECKS_LANE
+        CHECKS_NAME
+        CHECKS_SLUG
+        PECOT_CI_BROWSER
+        PECOT_TEST_LEVELS
+        PECOT_TEST_FEATURES_SCENARIOS
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.lanes.outputs.test_lanes) }}
+    steps:
+      - &tests-checkout
+        name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+
+      - &prefetch
+        name: Start pulling dev container image
+        run: libs/ci/bin/dev-container.sh prefetch
+
+      # GITHUB_ACTIONS は nx の ::group:: で切り出しが崩れるため、env に渡さない。
+      - &tests-up
+        name: Start dev container
+        id: up
+        run: libs/ci/bin/dev-container.sh up
+
+      # exec の cwd は /workspaces/base のため、cd してから動かす。
+      - name: Run checks
+        id: verify
+        env:
+          PECOT_CI_IMAGE: ${{ steps.up.outputs.image }}
+        run: &tests-run |
+          # shellcheck disable=SC2016
+          libs/ci/bin/dev-container.sh exec -- 'cd /workspaces/base/pecot && libs/ci/bin/run-pr-checks.sh --part=tests --lane="$CHECKS_LANE" "$NX_BASE" "$NX_HEAD"'
+
+      - &restore-owner
+        name: Restore workspace owner
+        if: always()
+        run: libs/ci/bin/dev-container.sh restore-owner
+
+      # チェックが途中で止まると完了の印が付かないため、印が無ければ失敗にする。
+      - &job-summary
+        name: Write job summary
+        if: always()
+        env:
+          UP_OUTCOME: ${{ steps.up.outcome }}
+          PECOT_CI_IMAGE: ${{ steps.up.outputs.image }}
+        run: libs/ci/bin/finish-ci-summary.sh
+
+      - &upload-test-logs
+        name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ci-logs-tests-${{ matrix.slug }}
+          path: |
+            .pecot/tmp/nx-affected-tests/
+            .pecot/tmp/githooks-timing.tsv
+            .pecot/tmp/ci/step-summary.md
+          if-no-files-found: ignore
+
+      # 結果の無いテストスイートを、成功にしない。
+      - name: Check results
+        env:
+          MSG_NO_RESULTS: "テストは成功しましたが、テストレポートの結果が 1 件もありません。"
+        run: |
+          set -euo pipefail
+          results=$(jq -r --arg lane "$CHECKS_LANE" '.[] | select("\(.project):\(.target)" == $lane) | .results // empty' libs/ci/src/test_report/report-lanes.json)
+          if [ -n "$results" ] && ! compgen -G "$results/*-result.json" > /dev/null; then
+            echo "::error::$CHECKS_LANE: $MSG_NO_RESULTS ($results)"
+            exit 1
+          fi
+
+      # 開発版のレポートの材料。失敗したテストもレポートに載せるので、job が失敗しても上げる。
+      - &stage-results
+        name: Stage results
+        if: ${{ !cancelled() }}
+        # 集め終えたときだけ mv で置く。途中で落ちても、欠けた結果を上げない。
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          stage="$RUNNER_TEMP/ci-results"
+          partial="$RUNNER_TEMP/ci-results.partial"
+          rm -rf "$stage" "$partial"
+          results=$(python3 libs/ci/src/test_report/lanes.py | jq -r --arg lane "$CHECKS_LANE" '.[] | select(.lane == $lane) | .results')
+          if [ -n "$results" ] && [ -d "$results" ]; then
+            mkdir -p "$partial/$(dirname "$results")"
+            cp -R "$results" "$partial/$(dirname "$results")/"
+            mv "$partial" "$stage"
+          fi
+
+      # 集められず上げられなくても、開発版のレポートが前の結果を載せるだけなので、job は落とさない。
+      - &upload-results
+        name: Upload results
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: allure-results-${{ matrix.slug }}
+          path: ${{ runner.temp }}/ci-results/
+          retention-days: 30
+          overwrite: true
+          include-hidden-files: true
+          if-no-files-found: ignore
+
+  # テスト環境・AWS の鍵と id-token を、それを読むテストスイートの job だけに渡す。job の名前は tests の job と同じ形にする。
+  # test-report.yml の system-tests の job は、この job の step の写し（test_report_system_tests_copy.py が比べる）。
+  system-tests:
+    needs: lanes
+    if: needs.lanes.outputs.system_count != '0'
+    name: tests (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+      packages: read
+      pull-requests: read
+      id-token: write
+    timeout-minutes: ${{ endsWith(matrix.lane, ':test-features-github') && 170 || 45 }}
+    # main の run では、この environment の job だけがテスト用の AWS のロールを引き受けられる。デプロイではないので記録を積まない。
+    environment:
+      name: ci-aws-reader
+      deployment: false
+    env:
+      NX_BASE: ${{ needs.lanes.outputs.base }}
+      NX_HEAD: ${{ needs.lanes.outputs.head }}
+      NO_PREV: ${{ needs.lanes.outputs.no_prev }}
+      CHECKS_LANE: ${{ matrix.lane }}
+      CHECKS_NAME: ${{ matrix.name }}
+      CHECKS_SLUG: ${{ matrix.slug }}
+      PECOT_TEST_LEVELS: only-system-integration
+      # 変更した Scenario のキーの配列。空なら、すべての Scenario を実行する。
+      PECOT_TEST_FEATURES_SCENARIOS: ${{ matrix.scenarios }}
+      # 同じ run の 3 つの job が、一時的なリポの連番を重ねないようにする。
+      SANDBOX_INDEX_BASE: ${{ matrix.lane == 'pecot-actions:test-features-github' && 2 || matrix.lane == 'ci:test-features-github' && 4 || 0 }}
+      DEVCONTAINER_ENV: |
+        CHECKS_LANE
+        CHECKS_NAME
+        CHECKS_SLUG
+        PECOT_TEST_LEVELS
+        PECOT_TEST_FEATURES_SCENARIOS
+        GH_TOKEN
+        PECOT_CUJ_ISSUE
+        PECOT_SANDBOX_REPOSITORY
+        PECOT_SANDBOX_PROJECT_NUMBER
+        PECOT_SANDBOX_SECOND_REPOSITORY
+        PECOT_SANDBOX_SECOND_PROJECT_NUMBER
+        PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID
+        PECOT_CI_SANDBOX_WRITER_APP_PRIVATE_KEY
+        AWS_ACCESS_KEY_ID
+        AWS_SECRET_ACCESS_KEY
+        AWS_SESSION_TOKEN
+        AWS_REGION
+        PECOT_CI_AWS_READER_EXPIRED_CREDENTIALS
+        PECOT_CI_AWS_READER_SSO_START_URL
+        PECOT_CI_AWS_READER_SSO_REGION
+        PECOT_CI_AWS_READER_ACCOUNT_ID
+        PECOT_CI_AWS_READER_SSO_ROLE_NAME
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.lanes.outputs.system_lanes) }}
+    steps:
+      - *tests-checkout
+      - *prefetch
+      - *tests-up
+
+      # テスト環境に作るものの名前に入れる番号。main の run には PR が無いので、PR・Issue の番号と重ならない run の id を使う。
+      - name: Set sandbox number
+        id: sandbox
+        if: endsWith(matrix.lane, ':test-features-github')
+        env:
+          RUN_ID: ${{ github.run_id }}
+        run: echo "number=$RUN_ID" >> "$GITHUB_OUTPUT"
+
+      # リポを作成するので、トークンの対象をリポで絞らない。
+      - name: Create sandbox token
+        id: sandbox-token
+        if: endsWith(matrix.lane, ':test-features-github')
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ secrets.PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID || vars.PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID }}
+          private-key: ${{ secrets.PECOT_CI_SANDBOX_WRITER_APP_PRIVATE_KEY }}
+          owner: pecotcraft
+
+      # 取り消し・失敗で残った、終了した run のリポを削除する。削除できなくても、テストは実行する。
+      - name: Delete leftover sandbox repositories
+        if: steps.sandbox-token.outputs.token != ''
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ steps.sandbox-token.outputs.token }}
+          PECOT_RUN_TOKEN: ${{ github.token }}
+        run: libs/ci/bin/sandbox-repo.sh sweep
+
+      - name: Create sandbox repository
+        id: sandbox-repo
+        if: steps.sandbox-token.outputs.token != ''
+        env:
+          GH_TOKEN: ${{ steps.sandbox-token.outputs.token }}
+        run: |
+          set -euo pipefail
+          libs/ci/bin/sandbox-repo.sh create "$((SANDBOX_INDEX_BASE + 1))" > "$RUNNER_TEMP/sandbox-repo"
+          cat "$RUNNER_TEMP/sandbox-repo" >> "$GITHUB_OUTPUT"
+          sed -e 's/^repository=/PECOT_SANDBOX_REPOSITORY=/' -e 's/^project_number=/PECOT_SANDBOX_PROJECT_NUMBER=/' "$RUNNER_TEMP/sandbox-repo" >> "$GITHUB_ENV"
+
+      # ほかの Scenario と同じリポで実行できない Scenario を、2 つ目のリポで同時に実行する。作成できなければ、1 つ目だけで実行する。
+      - name: Create second sandbox repository
+        id: sandbox-repo-second
+        if: steps.sandbox-repo.outputs.repository != ''
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ steps.sandbox-token.outputs.token }}
+        run: |
+          set -euo pipefail
+          libs/ci/bin/sandbox-repo.sh create "$((SANDBOX_INDEX_BASE + 2))" > "$RUNNER_TEMP/sandbox-repo-second"
+          cat "$RUNNER_TEMP/sandbox-repo-second" >> "$GITHUB_OUTPUT"
+          sed -e 's/^repository=/PECOT_SANDBOX_SECOND_REPOSITORY=/' -e 's/^project_number=/PECOT_SANDBOX_SECOND_PROJECT_NUMBER=/' "$RUNNER_TEMP/sandbox-repo-second" >> "$GITHUB_ENV"
+
+      - name: Configure AWS credentials
+        if: matrix.lane == 'pecot-tools:test-features-aws'
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ secrets.PECOT_CI_AWS_READER_ROLE_ARN || vars.PECOT_CI_AWS_READER_ROLE_ARN }}
+          aws-region: ${{ secrets.PECOT_CI_AWS_READER_REGION || vars.PECOT_CI_AWS_READER_REGION }}
+
+      # 期限切れの一時の認証情報。テスト用アカウントの Lambda 関数が毎日発行し、SSM のパラメータに保存する（libs/ci/templates/ci-aws-reader/template.yaml）。
+      - name: Get expired AWS credentials
+        if: matrix.lane == 'pecot-tools:test-features-aws'
+        env:
+          NO_EXPIRED_CREDENTIALS_MSG: 期限切れの認証情報を SSM のパラメータから取得できませんでした。パラメータかラベル expired が無いときは、Lambda 関数 pecot-ci-aws-reader-expired-credentials を 15 分以上の間隔で 2 回実行してください。
+        run: |
+          set -euo pipefail
+          if ! credentials="$(aws ssm get-parameter --name /pecot-ci-aws-reader/expired-credentials:expired --with-decryption --query Parameter.Value --output text | jq -c .)"; then
+            echo "::error::$NO_EXPIRED_CREDENTIALS_MSG"
+            exit 1
+          fi
+          jq -r '.AccessKeyId, .SecretAccessKey, .SessionToken' <<< "$credentials" | sed 's/^/::add-mask::/'
+          echo "PECOT_CI_AWS_READER_EXPIRED_CREDENTIALS=$credentials" >> "$GITHUB_ENV"
+
+      # installation token は 1 時間で切れるので、App の鍵も渡し、scenario-runs が Scenario ごとにトークンを作り直す。
+      - name: Run checks
+        id: verify
+        env:
+          PECOT_CI_IMAGE: ${{ steps.up.outputs.image }}
+          GH_TOKEN: ${{ steps.sandbox-token.outputs.token }}
+          PECOT_CUJ_ISSUE: ${{ steps.sandbox.outputs.number }}
+          PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID: ${{ endsWith(matrix.lane, ':test-features-github') && (secrets.PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID || vars.PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID) || '' }}
+          PECOT_CI_SANDBOX_WRITER_APP_PRIVATE_KEY: ${{ endsWith(matrix.lane, ':test-features-github') && secrets.PECOT_CI_SANDBOX_WRITER_APP_PRIVATE_KEY || '' }}
+          PECOT_CI_AWS_READER_SSO_START_URL: ${{ matrix.lane == 'pecot-tools:test-features-aws' && (secrets.PECOT_CI_AWS_READER_SSO_START_URL || vars.PECOT_CI_AWS_READER_SSO_START_URL) || '' }}
+          PECOT_CI_AWS_READER_SSO_REGION: ${{ matrix.lane == 'pecot-tools:test-features-aws' && (secrets.PECOT_CI_AWS_READER_SSO_REGION || vars.PECOT_CI_AWS_READER_SSO_REGION) || '' }}
+          PECOT_CI_AWS_READER_ACCOUNT_ID: ${{ matrix.lane == 'pecot-tools:test-features-aws' && (secrets.PECOT_CI_AWS_READER_ACCOUNT_ID || vars.PECOT_CI_AWS_READER_ACCOUNT_ID) || '' }}
+          PECOT_CI_AWS_READER_SSO_ROLE_NAME: ${{ matrix.lane == 'pecot-tools:test-features-aws' && (secrets.PECOT_CI_AWS_READER_SSO_ROLE_NAME || vars.PECOT_CI_AWS_READER_SSO_ROLE_NAME) || '' }}
+        run: *tests-run
+
+      # テストの間に最初のトークンが切れていても片付けられるよう、片付けの前に作り直す。
+      - name: Create cleanup token
+        id: cleanup-token
+        if: always() && steps.sandbox-token.outputs.token != ''
+        continue-on-error: true
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ secrets.PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID || vars.PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID }}
+          private-key: ${{ secrets.PECOT_CI_SANDBOX_WRITER_APP_PRIVATE_KEY }}
+          owner: pecotcraft
+
+      # Scenario が作成したボードは、リポを削除しても残るので閉じる。ボードを作成する Scenario は pecot-actions だけにあるので、ほかの job は閉じない。
+      # 片付けに失敗しても、テストの結果は変えない。
+      - name: Clean up sandbox
+        if: always() && steps.cleanup-token.outputs.token != '' && steps.sandbox-repo.outputs.repository != '' && steps.sandbox.outputs.number != ''
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ steps.cleanup-token.outputs.token }}
+          SANDBOX_NUMBER: ${{ steps.sandbox.outputs.number }}
+        run: |
+          set -euo pipefail
+          args=(--issue "$SANDBOX_NUMBER")
+          if [ "$CHECKS_LANE" != pecot-actions:test-features-github ]; then
+            args+=(--keep-boards)
+          fi
+          plugins/pecot-workflow/cli/bin/sandbox-sweep.sh "${args[@]}"
+
+      # 作成の途中で失敗したリポも削除できるよう、名前を run から求める。削除できなくても、次の run が削除する。
+      - name: Delete sandbox repositories
+        if: always() && steps.cleanup-token.outputs.token != ''
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ steps.cleanup-token.outputs.token }}
+        run: |
+          set -euo pipefail
+          libs/ci/bin/sandbox-repo.sh delete "pecotcraft/pecot-ci-tmp-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$((SANDBOX_INDEX_BASE + 1))"
+          libs/ci/bin/sandbox-repo.sh delete "pecotcraft/pecot-ci-tmp-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$((SANDBOX_INDEX_BASE + 2))"
+
+      - *restore-owner
+      - *job-summary
+      - *upload-test-logs
+      - *stage-results
+      - *upload-results
+
+  result:
+    needs: [lanes, tests, system-tests]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # このワークフローに checks の job は無いので、lint を飛ばした run と同じ値を渡す。
+      # tests と system-tests の片方だけに job があるときは、ある方の結果を渡す。
+      - name: Require tests to succeed
+        env:
+          CHECKS_RESULT: skipped
+          LINT_MODE: skip
+          LANES_RESULT: ${{ needs.lanes.result }}
+          TESTS_RESULT: ${{ needs.tests.result == 'skipped' && needs.system-tests.result || needs.tests.result }}
+          LANES_COUNT: ${{ needs.lanes.outputs.count }}
+          LANES_JSON: ${{ needs.lanes.outputs.lanes }}
+          GH_TOKEN: ${{ github.token }}
+        run: libs/ci/bin/check-ci-result.sh

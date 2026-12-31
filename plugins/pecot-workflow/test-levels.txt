@@ -35,4 +35,5 @@ component-integration cli/tests/parity/setup.test.ts
 component cli/tests/skills/
 component-integration cli/tests/release/
 component cli/src/infra/tests/pr-status.test.ts
+component cli/src/infra/tests/attachment-pages.test.ts
 system-integration cli/src/infra/tests/attachment-files.test.ts

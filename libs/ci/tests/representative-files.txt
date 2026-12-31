@@ -30,6 +30,7 @@ libs/ci/templates/board-sync/template.yaml
 .github/workflows/pecot-board-sync.yml
 .github/workflows/pecot-handoff.yml
 .github/workflows/pecot-review.yml
+.github/workflows/system-integration.yml
 .gitignore
 .gitlint
 .markdownlint-cli2.jsonc
