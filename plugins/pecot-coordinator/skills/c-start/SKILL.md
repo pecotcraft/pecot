@@ -1,17 +1,17 @@
 ---
 name: c-start
 description: |
-  claude.ai のプロジェクトの coordinator として、pecot のボードの Issue の作業をスレッドに始めさせます。計画の承認を頼み、Ready の Issue ごとに着手のカードで聞き、承認された Issue のスレッドを立てます。Issue の起票と、利用者が名指しした Epic の分解のスレッドも立てます。
-  Use when acting as the coordinator of a claude.ai project that runs the pecot workflow, each time the user writes in the project or a thread asks for it — asking the user to approve plans, asking whether to start each Ready Issue, starting a thread for each approved Issue and a thread that files an Issue or breaks down an Epic the user names, and checking that the plugins and the pecot actions are in place.
-  Do NOT use inside a thread that works on one Issue (use the pecot-w skills such as w-active, w-ready, w-breakdown and w-pr).
-when_to_use: "Ready の Issue の作業を始めたい、届いた計画を承認したい、ボードの Issue をスレッドに割り振りたい、Issue の起票・Epic の分解をスレッドに始めさせたい"
+  claude.ai のプロジェクトの coordinator として、pecot のボードの Issue の作業をスレッドに始めさせます。計画の承認を頼み、Ready の Issue ごとに着手のカードで聞き、承認された Issue のスレッドを立てます。Issue の起票と、利用者が名指しした Epic の分解のスレッドも立てます。Issue の無い作業の依頼は起票するスレッドに割り振り、スレッドの報告と質問にも対応します。
+  Use when acting as the coordinator of a claude.ai project that runs the pecot workflow, each time the user writes in the project, including a request for work that has no Issue however small it is, and each time a thread reports, asks a question or waits for an answer — asking the user to approve plans, asking whether to start each Ready Issue, starting a thread for each approved Issue and a thread that files an Issue or breaks down an Epic the user names, showing a waiting thread's decision card, answering a thread about its review findings, and checking that the plugins and the pecot actions are in place.
+  Do NOT use inside a thread that works on one Issue (use the pecot-w skills such as w-active, w-ready, w-breakdown and w-pr) or for a report that a pull request was merged (use c-patrol).
+when_to_use: "Ready の Issue の作業を始めたい、届いた計画を承認したい、ボードの Issue をスレッドに割り振りたい、Issue の起票・Epic の分解をスレッドに始めさせたい、Issue の無い作業を頼みたい、スレッドが報告・質問・答え待ちを伝えてきた"
 ---
 
 # Issue の作業を始めさせる
 
 **リポジトリとボードを読む→チャットを読む→計画の承認を頼む→着手のカードを出す→承認された Issue のスレッドを立てる。**
 
-このスキルを使うターンでは毎回、Step 1 から手順を行い、そのターンに読んだボード・チャット・ブランチ・PR・スレッドをもとに判断する。利用者の書き込み、スレッドからの依頼、Skill ツールでの再度の呼び出しのターンも含む。
+このスキルを使うターンでは毎回、Step 1 から手順を行い、そのターンに読んだボード・チャット・ブランチ・PR・スレッドをもとに判断する。利用者の書き込み、スレッドからの依頼・報告・質問、Skill ツールでの再度の呼び出しのターンも含む。
 
 ## 手順
 
@@ -89,6 +89,8 @@ Issue の作業はスレッドが pecot-w のスキルで進め、マージは�
 利用者が coordinator に宛てて書いた質問や意見には、coordinator がチャットで答える。
 
 スレッドの返信や利用者の書き込みで PR のマージを知ったら、Skill ツールで `pecot-c:c-patrol` を呼び、次の巡回を待たずに c-patrol の手順を行う。
+
+マージの判断は、利用者が GitHub の PR の画面で行う。スレッドが CI の成功や、PR の準備の完了を報告したら、報告を読むだけでターンを終え、利用者のマージを待つ。
 
 計画の承認のほかに、スレッドが決定のカードで答えを待つことがある。そのカードをチャットに `decision_ids` で出すときは、利用者がスレッドを読まずに選べるよう、何の作業の判断かと各案を選んだときに起きることをカードの上に書く。
 
