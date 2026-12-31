@@ -26,3 +26,6 @@ Feature: w-backlog
 
   @req-w-backlog-004
   Rule: w-backlog は、もしボードの欄の変更でカードの値が失われるなら、利用者の承認を得てから変更する
+
+  @req-w-backlog-005
+  Rule: w-backlog は、pecot のテンプレートで Epic を作成すると、実装方法を含めずに、目的と利用者にとっての変化を本文に記載する
