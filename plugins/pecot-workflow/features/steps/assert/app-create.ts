@@ -16,6 +16,7 @@ import { z } from 'zod'
 
 import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
 import { installFakeExecutable } from '../../../../../libs/workflow-core/tests/_helpers/fake-executables.js'
+import { requireInterval } from '../../../../../libs/workflow-core/tests/_helpers/fake-github/request-interval.js'
 import { startFakeGithub } from '../../../../../libs/workflow-core/tests/_helpers/fake-github/server.js'
 import type { FakeGithub, ResponseRule } from '../../../../../libs/workflow-core/tests/_helpers/fake-github/server.js'
 import { TOOLS } from '../../../cli/src/commands/registry.js'
@@ -599,6 +600,38 @@ Then('鍵の登録先として、組織 acme と `acme\\/a` が返される', fu
 
 Then('鍵の登録先として、組織 acme だけが返される', function (this: World) {
   checkRegistered(this, [['organization', ['acme/b']]])
+})
+
+// 変更の要求の間隔
+
+interface Mutation {
+  readonly label: string
+  readonly receivedAt: number
+}
+
+// GitHub のテストダブルが受けた、GET 以外の要求
+function mutations(world: World): readonly Mutation[] {
+  const { github } = stateOf(world)
+  const timings = github?.timings() ?? []
+  return (github?.requests() ?? []).flatMap((request, index): readonly Mutation[] => {
+    const timing = timings.at(index)
+    return timing === undefined || request.type !== 'rest' || request.method === 'GET' ? [] : [{ label: `${request.method} ${request.path}`, receivedAt: timing.receivedAt }]
+  })
+}
+
+Then('GitHub が、App の鍵の取得の要求を 1 件受信する', function (this: World) {
+  const labels = mutations(this).map(({ label }) => label)
+  if (labels.filter(label => label === `POST /app-manifests/${CODE}/conversions`).length !== 1) throw new Error(`App の鍵の取得の要求が 1 件でない: ${labels.join(' / ')}`)
+})
+
+Then('GitHub が、secret と variable の登録の要求を、`acme\\/a` と `acme\\/b` で 2 件ずつ受信する', function (this: World) {
+  for (const scope of ['/repos/acme/a', '/repos/acme/b']) checkKeyPair(this, scope)
+})
+
+Then('{int} 件の要求の間隔が、どれも 1 秒以上になる', function (this: World, count: number) {
+  const found = mutations(this)
+  if (found.length !== count) throw new Error(`変更の要求が ${String(count)} 件でない: ${found.map(({ label }) => label).join(' / ')}`)
+  requireInterval(`${String(count)} 件の要求を受信した時刻の差`, found.map(({ receivedAt }) => receivedAt))
 })
 
 // 秘密鍵の扱い
