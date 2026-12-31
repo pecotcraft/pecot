@@ -1,7 +1,6 @@
 import { devNull } from 'node:os'
 import path from 'node:path'
 
-import { scenarioIdentityListener } from './scenario-identity-listener.mjs'
 import { takeTestLevelTags } from './test-levels.mjs'
 
 const shared = import.meta.dirname
@@ -13,8 +12,8 @@ export function featureProfiles({ directory, resultsDir, parallel }) {
   const formatOptions = {}
   if (resultsDir !== undefined) {
     // allure の reporter は結果を resultsDir に書き、標準出力には何も書かない
-    format.push(['allure-cucumberjs/reporter', devNull])
-    Object.assign(formatOptions, { resultsDir, listeners: [scenarioIdentityListener] })
+    format.push([path.join(shared, 'allure-reporter.mjs'), devNull])
+    Object.assign(formatOptions, { resultsDir })
   }
   const profile = (kind, tags) => ({
     import: [

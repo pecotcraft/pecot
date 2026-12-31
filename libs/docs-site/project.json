@@ -163,7 +163,7 @@
         "{workspaceRoot}/libs/scenario-runs/src/cucumber/tsx-register.mjs",
         "{workspaceRoot}/libs/scenario-runs/src/cucumber/layer-label.ts",
         "{workspaceRoot}/libs/scenario-runs/src/cucumber/test-levels.mjs",
-        "{workspaceRoot}/libs/scenario-runs/src/cucumber/scenario-identity-listener.mjs",
+        "{workspaceRoot}/libs/scenario-runs/src/cucumber/allure-reporter.mjs",
         "{workspaceRoot}/libs/scenario-runs/src/domain/scenario-identity.ts",
         "{workspaceRoot}/libs/workflow-core/tests/_helpers/fake-executables.ts",
         "{projectRoot}/targets.json",

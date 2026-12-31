@@ -1,7 +1,6 @@
 import { devNull } from 'node:os'
 import path from 'node:path'
 
-import { scenarioIdentityListener } from '../src/cucumber/scenario-identity-listener.mjs'
 import { takeTestLevelTags } from '../src/cucumber/test-levels.mjs'
 
 const shared = path.resolve(import.meta.dirname, '../src/cucumber')
@@ -14,9 +13,8 @@ export default {
   ],
   paths: [path.join(import.meta.dirname, '**/*.feature')],
   tags: takeTestLevelTags(),
-  format: ['progress', ['allure-cucumberjs/reporter', devNull]],
+  format: ['progress', [path.join(shared, 'allure-reporter.mjs'), devNull]],
   formatOptions: {
     resultsDir: path.resolve(import.meta.dirname, '../test-results/test-features/allure-results'),
-    listeners: [scenarioIdentityListener],
   },
 }
