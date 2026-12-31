@@ -379,26 +379,32 @@ def test_create_continues_when_already_created(env: Env, target: str, request_na
 
 
 @allure.title(
-    "create は、{target}の作成の再送に 422 が返ると、作成済みであることを確認して続行する"
+    "create は、{target}の作成の再送に {status} が返ると、作成済みであることを確認して続行する"
 )
 @pytest.mark.parametrize(
-    ("target", "request_name", "lookup"),
+    ("target", "request_name", "lookup", "status"),
     [
-        ("リポ", CREATE_REPO, f"GET {REPO}"),
-        ("ruleset", CREATE_RULESET, f"GET {REPO}/rulesets?includes_parents=false"),
+        ("リポ", CREATE_REPO, f"GET {REPO}", 422),
+        ("ruleset", CREATE_RULESET, f"GET {REPO}/rulesets?includes_parents=false", 422),
+        (
+            "変数 PECOT_REVIEW_MODEL ",
+            CREATE_VARIABLE,
+            f"GET {REPO}/actions/variables/PECOT_REVIEW_MODEL",
+            409,
+        ),
     ],
-    ids=["repository", "ruleset"],
+    ids=["repository", "ruleset", "variable"],
 )
 def test_create_continues_when_resend_is_rejected_as_duplicate(
-    env: Env, target: str, request_name: str, lookup: str
+    env: Env, target: str, request_name: str, lookup: str, status: int
 ) -> None:
-    """リポを作成する `sandbox-repo.sh create` の、作成の再送のテストです。作成の完了の後のエラーと、作成済みかの確認のエラーが続いた場合に、再送への 422 を失敗とせず、もう一度確認して残りの処理を完了することを確認します。"""
+    """リポを作成する `sandbox-repo.sh create` の、作成の再送のテストです。作成の完了の後のエラーと、作成済みかの確認のエラーが続いた場合に、再送への作成済みのエラーを失敗とせず、もう一度確認して残りの処理を完了することを確認します。"""
     with given_step(f"{target}の作成の完了の後に 502 が返り、作成済みかの確認にも 502 が返る"):
         env.fail(request_name, applied=True)
         env.fail(lookup)
     with when_step("create に連番 1 を渡して実行する"):
         r = env.go("create", "1")
-    with then_step("再送への 422 の後に作成済みであることを確認し、リポとボードを出力する"):
+    with then_step(f"再送への {status} の後に作成済みであることを確認し、リポとボードを出力する"):
         assert r.returncode == 0, r.stderr
         assert r.stdout == OUTPUT
         assert env.count(request_name) == 2

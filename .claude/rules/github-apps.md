@@ -27,7 +27,7 @@ App や鍵を足す・変えるときは、先にこのページの表を読み�
      - main の決まった job だけに渡す鍵（6 番）。組織には Environment が無い
      - GitHub Free の組織の private のリポが読む鍵。private のリポは、組織の secret・variable を読めない
      - 使い捨てのリポの App の鍵（4 番）。組織には同じ名前の鍵を 1 つしか置けない
-     - テスト環境の振る舞いの変数（`PECOT_REVIEW_*`・`PECOT_HANDOFF_*`）。組織に登録して「All repositories」にすると、テスト用のモデルの値が `pecotcraft/pecot` にも適用される
+     - テスト環境の振る舞いの変数（`PECOT_REVIEW_*`・`PECOT_HANDOFF_*`）。一時的なリポは公開先に選べないので、組織に登録すると公開先が「All repositories」になり、テスト用のモデルの値が `pecotcraft/pecot` にも適用される
    - 組織に置いた鍵の公開先のリポには、同じ名前の鍵を置かない。同じ名前の鍵は下の階層の値が使われ、組織の値は使われない
    - `app_create` のシステム統合テストは、CI の一時的なリポに、テスト用の値の `PECOT_WORKFLOW_APP_*` を登録し、Scenario の終了時に削除する。このテストの鍵だけは、公開先のリポに同じ名前の鍵を登録してよい
    - 使い捨てのリポを組織の鍵の公開先に選んだら、確かめの後に公開先から外す
