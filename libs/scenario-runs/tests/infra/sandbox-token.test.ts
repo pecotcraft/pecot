@@ -3,7 +3,8 @@ import { createPublicKey, generateKeyPairSync, verify } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 
 import { appJwt, ghAppApi, organizationToken, sandboxTokenSource } from '../../src/infra/sandbox-token.js'
-import type { AppApi, GhRunner } from '../../src/infra/sandbox-token.js'
+import type { GhRunner } from '../../src/infra/github-requests.js'
+import type { AppApi } from '../../src/infra/sandbox-token.js'
 import { explains } from '../_helpers/explains.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
 import { thrownMessage } from '../_helpers/thrown.js'
@@ -174,7 +175,7 @@ function fakeGh(status: number | null, stdout: string, stderr: string, spawnErro
   const calls: RunCall[] = []
   const run: GhRunner = (arguments_, options) => {
     calls.push({ arguments_, input: options.input, token: options.env['GH_TOKEN'] })
-    return { status, stdout, stderr, ...(spawnError !== undefined && { error: new Error(spawnError) }) }
+    return { status, stdout: Buffer.from(stdout), stderr, ...(spawnError !== undefined && { error: new Error(spawnError) }) }
   }
   return { run, calls }
 }
@@ -205,6 +206,22 @@ describe('ghAppApi', () => {
     const message = whenStepSync('作った関数を呼び出す', () => thrownMessage(() => ghAppApi(gh.run, {})('app/installations/77/access_tokens', 'jwt-secret', {})))
     thenStepSync('gh の理由だけを含む例外を送出する', () => {
       expect(message).toBe(`GitHub App のトークンを作れませんでした: gh api app/installations/77/access_tokens: ${reason}`)
+    })
+  })
+
+  it('トークンの作成に 502 が 1 回返ると、再送して応答を返す', async () => {
+    await explains('GitHub の API を gh で呼ぶ関数のテストです。GitHub が一時的なエラーを返した場合に、同じ要求を再送し、その応答を返すことを確認します。')
+    const failing = givenStepSync('1 回目に 502 を、2 回目にトークンを返す gh のテストダブルがある', () => {
+      const doubles = [fakeGh(1, '', 'gh: Server Error (HTTP 502)\n'), fakeGh(0, '{"token":"ghs_1"}', '')]
+      const run: GhRunner = (arguments_, options) => (doubles.shift() ?? fakeGh(1, '', 'gh: Not Found (HTTP 404)')).run(arguments_, options)
+      return { run, doubles }
+    })
+    const value = whenStepSync('作った関数を呼び出す', () => ghAppApi(failing.run, {}, () => {
+      // テストでは待たない
+    })('app/installations/77/access_tokens', 'jwt-1', {}))
+    thenStepSync('2 回目の応答を返す', () => {
+      expect(value).toEqual({ token: 'ghs_1' })
+      expect(failing.doubles).toEqual([])
     })
   })
 })

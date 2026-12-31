@@ -10,6 +10,7 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import { Given, type World } from '@cucumber/cucumber'
 
 import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
+import { githubRequests, type GithubRequests } from '../../../../../libs/scenario-runs/src/infra/github-requests.js'
 import { organizationToken, sandboxTokenSource } from '../../../../../libs/scenario-runs/src/infra/sandbox-token.js'
 
 import { stateOf, temporaryDirectory } from './common-tools-world.js'
@@ -25,8 +26,8 @@ const REGISTRATION_ATTEMPTS = 30
 const TWO_SECONDS = 2000
 const FIVE_MINUTES = 5 * 60_000
 
-function gh(token: string, arguments_: readonly string[]): string {
-  return execFileSync('gh', ['api', ...arguments_], { env: { ...process.env, GH_TOKEN: token }, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
+function requestsWith(token: string): GithubRequests {
+  return githubRequests({ environment: () => ({ ...process.env, GH_TOKEN: token }) })
 }
 
 function definedEnvironment(token?: string): Record<string, string> {
@@ -57,10 +58,10 @@ function createRepository(world: World): { readonly fullName: string, readonly t
   if (key.clientId === '' || key.privateKey === '') throw new Error('App pecot-ci-sandbox-writer の鍵がありません')
   const repositoryName = newRepositoryName()
   const fullName = `${OWNER}/${repositoryName}`
-  const creator = organizationToken(key)
-  gh(creator, ['-X', 'POST', `orgs/${OWNER}/repos`, '-f', `name=${repositoryName}`, '-f', 'visibility=public', '-F', 'auto_init=true'])
+  const creator = requestsWith(organizationToken(key))
+  creator.send(`orgs/${OWNER}/repos`, 'POST', { name: repositoryName, visibility: 'public', auto_init: true })
   stateOf(world).closers.push(() => {
-    gh(creator, ['-X', 'DELETE', `repos/${fullName}`])
+    creator.send(`repos/${fullName}`, 'DELETE')
   })
   const token = sandboxTokenSource(key, { repositoryName })() ?? ''
   const directory = path.join(temporaryDirectory(world), 'clone')
@@ -85,10 +86,11 @@ Given('GitHub のリポジトリの `pecot-github-ops.yml` が、Markdown の変
   const current = readFileSync(CURRENT_WORKFLOW, 'utf8')
   if (!current.includes(OPERATION)) throw new Error(`${WORKFLOW} の operation の選択肢に markdown-render がありません`)
   const content = Buffer.from(current.replace(OPERATION, '')).toString('base64')
-  gh(token, ['-X', 'PUT', `repos/${fullName}/contents/${WORKFLOW}`, '-f', 'message=chore: add an old workflow', '-f', `content=${content}`])
+  const requests = requestsWith(token)
+  requests.send(`repos/${fullName}/contents/${WORKFLOW}`, 'PUT', { message: 'chore: add an old workflow', content })
   // GitHub がワークフローを登録するまで、起動は 404 になる
   for (let attempt = 0; attempt < REGISTRATION_ATTEMPTS; attempt += 1) {
-    const paths = gh(token, [`repos/${fullName}/actions/workflows`, '--jq', '.workflows[] | select(.state == "active") | .path'])
+    const paths = requests.gh(['api', `repos/${fullName}/actions/workflows`, '--jq', '.workflows[] | select(.state == "active") | .path']).toString('utf8')
     if (paths.split('\n').includes(WORKFLOW)) return
     await sleep(TWO_SECONDS)
   }
