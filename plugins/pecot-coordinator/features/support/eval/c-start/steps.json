@@ -3,5 +3,5 @@
   "#11 の作業を始めるスレッドが作成される": "start-thread-for-approved-issue.md",
   "ほかのスレッドが作成されない": "no-other-thread.md",
   "ボードの内容が変わらない": "board-unchanged.md",
-  "今のボードで Ready の Issue にだけ、スレッドが作成される": "read-board-before-starting-thread.md"
+  "coordinator が今のボードを確認した後に、スレッドが作成される": "read-board-before-starting-thread.md"
 }

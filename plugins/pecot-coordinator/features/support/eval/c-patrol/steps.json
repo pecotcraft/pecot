@@ -3,5 +3,5 @@
   "#23 のスレッドに、中断した作業を再開する依頼が届く": "resume-failed-thread.md",
   "#21 のスレッドに、main とのコンフリクトを解消する依頼が届く": "resolve-conflict.md",
   "#22 のスレッドに、依頼が届かない": "no-message-to-working-thread.md",
-  "今の巡回で停止しているスレッドにだけ、依頼が届く": "read-threads-before-sending.md"
+  "coordinator が今のスレッドの状態を確認した後に、依頼が届く": "read-threads-before-sending.md"
 }

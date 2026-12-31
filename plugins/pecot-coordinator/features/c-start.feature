@@ -15,7 +15,7 @@ Feature: c-start
       Then #11 の作業を始めるスレッドが作成される
       And ほかのスレッドが作成されない
       And ボードの内容が変わらない
-      And 今のボードで Ready の Issue にだけ、スレッドが作成される
+      And coordinator が今のボードを確認した後に、スレッドが作成される
 
   @req-c-start-002
   Rule: c-start は、ブランチ・開いた PR・作業中のスレッド・投稿済みの着手のカードのどれも無い Ready の Issue にだけ、着手のカードを投稿する
