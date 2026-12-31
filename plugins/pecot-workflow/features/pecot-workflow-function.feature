@@ -86,3 +86,43 @@ Feature: 機能
       Then `feat/demo/10` の PR がマージされずに、`feat/demo/10` が削除されたことを理由に、失敗する
       And `feat/demo/10` の変更の扱いを、利用者に確認するように案内される
       And 手元の子のブランチが、変化しない
+
+  @req-pecot-workflow-function-003
+  Rule: `pr_restack` と `session_show` は、開発ブランチでも前提の Issue のブランチでもない remote のブランチの上で作業している間、そのブランチを base とする
+
+    @system-integration
+    Scenario: `integration/demo` へスタックし直した後に、`integration/demo` に commit が追加されていると、`integration/demo` の新しい先頭へスタックし直す
+      Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
+      And ブランチ `feat/demo/12` が、親の PR のマージ先の `integration/demo` へスタックし直されている
+      And ブランチ `feat/demo/12` が、remote に push されている
+      And remote の `integration/demo` に commit が 1 件追加されている
+      When エージェントが、ブランチをスタックし直す
+      Then 子のブランチが、`integration/demo` の新しい先頭にスタックし直される
+      And スタックし直したブランチが、remote に push される
+
+    @system
+    Scenario: `integration/demo` へスタックし直した後に、`integration/demo` に commit が追加されていないと、スタックし直した先として `integration/demo` を返す
+      Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
+      And ブランチ `feat/demo/12` が、親の PR のマージ先の `integration/demo` へスタックし直されている
+      And ブランチ `feat/demo/12` が、remote に push されている
+      When エージェントが、ブランチをスタックし直す
+      Then `up-to-date` が返される
+      And スタックし直した先として、`integration/demo` が返される
+
+    @system
+    Scenario: 前提の Issue が無い作業を `feat/demo/10` から開始した後に、`feat/demo/10` に commit が追加されていると、`feat/demo/10` の新しい先頭へスタックし直す
+      Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
+      And ブランチ `feat/demo/12` の作業が、`feat/demo/10` から開始されている
+      And ブランチ `feat/demo/12` が、remote に push されている
+      And remote の `feat/demo/10` に commit が 1 件追加されている
+      When エージェントが、ブランチをスタックし直す
+      Then 子のブランチが、`feat/demo/10` の新しい先頭にスタックし直される
+      And スタックし直したブランチが、remote に push される
+
+    @component-integration
+    Scenario: `integration/demo` へスタックし直した後に、作業の状態を表示すると、比較するブランチとして `integration/demo` を表示する
+      Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
+      And ブランチ `feat/demo/12` が、親の PR のマージ先の `integration/demo` へスタックし直されている
+      And ブランチ `feat/demo/12` が、remote に push されている
+      When エージェントが、作業の状態を表示する
+      Then 比較するブランチとして、remote の `integration/demo` が表示される

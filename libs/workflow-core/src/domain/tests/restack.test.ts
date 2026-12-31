@@ -12,24 +12,18 @@ const RECORDED = 'a'.repeat(40)
 const MOVED = 'b'.repeat(40)
 const REPOSITORY = createRepositoryReference('acme', 'demo')
 const LOWER_ISSUE = createIssueReference(REPOSITORY, 3)
-const STACKED: RestackInput['reading'] = { kind: 'stacked', record: { branch: 'feat/lower/3', sha: RECORDED, stackedOn: LOWER_ISSUE }, stackedOn: LOWER_ISSUE }
+const RECORD: RestackInput['record'] = { branch: 'feat/lower/3', sha: RECORDED, stackedOn: LOWER_ISSUE }
 
 function pullRequest(state: PullRequestReadout['state'], base = 'main'): PullRequestReadout {
   return { repository: REPOSITORY, number: 21, state, headRefName: 'feat/lower/3', baseRefName: base, isDraft: false, isCrossRepository: false }
 }
 
 function input(overrides: Partial<RestackInput>): RestackInput {
-  return { reading: STACKED, developBranch: 'main', lowerPullRequest: pullRequest('OPEN'), lowerHead: RECORDED, ...overrides }
+  return { record: RECORD, lowerPullRequest: pullRequest('OPEN'), lowerHead: RECORDED, ...overrides }
 }
 
 describe('decideRestack', () => {
   it.for<{ readonly name: string, readonly given: Partial<RestackInput>, readonly expected: RestackDecision }>([
-    { name: '記録が無い', given: { reading: { kind: 'development', record: undefined } }, expected: { kind: 'not-stacked', base: 'main' } },
-    {
-      name: '開発ブランチから着手した記録',
-      given: { reading: { kind: 'development', record: { branch: 'main', sha: RECORDED, stackedOn: undefined } } },
-      expected: { kind: 'not-stacked', base: 'main' },
-    },
     { name: '親ブランチの先頭が記録と同じ', given: {}, expected: { kind: 'up-to-date', base: 'feat/lower/3' } },
     { name: '親ブランチの先頭が動いた', given: { lowerHead: MOVED }, expected: { kind: 'moved', base: 'feat/lower/3' } },
     { name: '親 PR が無く、先頭が動いた', given: { lowerPullRequest: undefined, lowerHead: MOVED }, expected: { kind: 'moved', base: 'feat/lower/3' } },
