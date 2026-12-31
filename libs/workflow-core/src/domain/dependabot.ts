@@ -123,7 +123,7 @@ export function dependabotStatusOf(alerts: readonly DependabotAlert[] | undefine
 
 /**
 リポジトリの Dependabot alert の状態を取得する。
-一覧取得が成功なら有効確定で集計する。403（レート制限を除く）のときだけ有効 / 無効の判定で分類する（権限不足を「無効」と取り違えないため）。
+一覧を取得できれば集計し、応答が無効を示せば無効にする。無効と分からない 403（レート制限を除く）のときだけ有効 / 無効の判定で分類する（権限不足を「無効」と取り違えないため）。
 状態を判定できなければ DependabotAlertError
 */
 export async function fetchDependabotAlertStatus(source: DependabotSource, host: string, owner: string, repository: string): Promise<DependabotAlertStatus> {

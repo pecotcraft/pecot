@@ -9478,17 +9478,28 @@ function environmentValue(name) {
     // interface-env: PECOT_GITHUB_*_TOKEN GITHUB_COM_TOKEN
     return new Map(Object.entries(process.env)).get(name);
 }
+// checkout の前に動く action には、プロジェクトルートが無い
+function hostsFilePath() {
+    try {
+        return path.join(configDirectory(), 'hosts.json');
+    }
+    catch (error) {
+        if (error instanceof ProjectRootNotFoundError)
+            return undefined;
+        throw error;
+    }
+}
 /**
 ホスト設定をロードする（キャッシュ付き）。
-設定ディレクトリの hosts.json を読む。ファイルが無ければ空の設定。
+設定ディレクトリの hosts.json を読む。ファイルが無いか、プロジェクトルートが無ければ空の設定。
 最上位が JSON のオブジェクトでないときは、空の設定として扱う
 */
 function loadHostsConfig() {
     if (hostsCache.value !== undefined)
         return hostsCache.value;
-    const hostsFile = path.join(configDirectory(), 'hosts.json');
+    const hostsFile = hostsFilePath();
     let loaded = { hosts: {} };
-    if (existsSync(hostsFile)) {
+    if (hostsFile !== undefined && existsSync(hostsFile)) {
         const parsed = parseJsonText(readTextFile(hostsFile));
         loaded = isJsonObject(parsed) ? parsed : {};
     }
@@ -41253,7 +41264,7 @@ const ACTION_HINT_COMMANDS = [
     { name: 'board_sync', inputs: ['project'] },
     { name: 'review_finish', inputs: ['pr', 'job_status', 'execution_file', 'since', 'review_outcome', 'review_conclusion', 'review_has_token'] },
     { name: 'tracker_sync', inputs: ['source', 'surface_file', 'project', 'dry_run'] },
-    { name: 'release_check', inputs: ['project', 'log_file'] },
+    { name: 'release_check', inputs: ['log_file'] },
 ];
 /**
 actions/ の形を、案内の描き方に登録する。actions/ の処理は、案内を描く前にこれを呼ぶ
