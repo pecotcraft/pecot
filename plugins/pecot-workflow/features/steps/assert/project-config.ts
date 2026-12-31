@@ -120,7 +120,7 @@ const CONFIG = z.looseObject({
 // 成功した呼び出しが保存した、ボード #1 の設定ファイル
 function savedConfig(world: World): z.infer<typeof CONFIG> {
   succeeded(world)
-  const { [BOARD_CONFIG]: text } = configsOf(world)
+  const text = new Map(Object.entries(configsOf(world))).get(BOARD_CONFIG)
   assert.ok(text !== undefined, `${BOARD_CONFIG} が無い`)
   return CONFIG.parse(JSON.parse(text))
 }
@@ -348,7 +348,7 @@ Then('設定ファイルが見つからないことを理由に、失敗する',
 })
 
 Then('指定できる設定ファイルの名前として、`github.com_acme_1` が返される', function (this: World) {
-  assert.match(failedWith(this, 'project-not-found'), /^available: github\.com_acme_1$/mu)
+  assert.match(failedWith(this, 'project-not-found'), /^\s*available: github\.com_acme_1$/mu)
 })
 
 Then('不足する列として、`Ready` が返される', function (this: World) {

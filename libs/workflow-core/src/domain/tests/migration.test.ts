@@ -40,42 +40,19 @@ function entry(fileName: string, number = 3, owner = 'acme') {
 }
 
 describe('planConfigMove', () => {
-  const board = { host: 'github.com', owner: 'acme', number: 3 }
-
-  it('同じボードの旧い名前のファイルを、移す元として返す', async () => {
-    await explains('ボードの設定ファイルの移行を計画する、`planConfigMove` のテストです。同じボードの旧い名前のファイルがある場合に、新しい名前（`github.com_acme_3.json`）を移す先、旧い名前のファイルを移す元として返すことを確認します。')
-    const entries = givenStepSync('同じボードの旧い名前のファイルと、別のボードのファイルがある', () => [entry('github.com_acme_board_acme.json'), entry('github.com_acme_other.json', 4)])
-    const plan = whenStepSync('設定ファイルの移行を計画する', () => planConfigMove(board, entries))
-    thenStepSync('新しい名前を移す先、旧い名前のファイルを移す元として返す', () => {
-      expect(plan)
-        .toEqual({ to: 'github.com_acme_3.json', from: ['github.com_acme_board_acme.json'] })
-    })
-  })
-
-  it('新しい名前のファイルしか存在しない場合は、移す元を返さない', async () => {
-    await explains('ボードの設定ファイルの移行を計画する、`planConfigMove` のテストです。新しい名前のファイルしか存在しない場合に、移す元が空の配列になることを確認します。')
-    const entries = givenStepSync('新しい名前のファイルしか無い', () => [entry('github.com_acme_3.json')])
-    const plan = whenStepSync('設定ファイルの移行を計画する', () => planConfigMove(board, entries))
-    thenStepSync('移す元を返さない', () => {
-      expect(plan).toEqual({ to: 'github.com_acme_3.json', from: [] })
-    })
-  })
-
-  it('持ち主か番号が異なるファイルは、移す元に含めない', async () => {
-    await explains('ボードの設定ファイルの移行を計画する、`planConfigMove` のテストです。持ち主（owner）か番号が異なるボードのファイルがある場合に、それらが移す元に含まれないことを確認します。')
-    const entries = givenStepSync('持ち主の異なるファイルと、番号の異なるファイルがある', () => [entry('x.json', 3, 'other'), entry('y.json', 5)])
-    const plan = whenStepSync('設定ファイルの移行を計画する', () => planConfigMove(board, entries))
-    thenStepSync('どちらも移す元に含めない', () => {
-      expect(plan.from).toEqual([])
-    })
-  })
-
-  it('同じボードの旧い名前のファイルが 2 つある場合は、両方を名前順に返す', async () => {
-    await explains('ボードの設定ファイルの移行を計画する、`planConfigMove` のテストです。同じボードの旧い名前のファイルが 2 つある場合に、両方が移す元として名前順に並ぶことを確認します。')
-    const entries = givenStepSync('同じボードの旧い名前のファイルが 2 つと、新しい名前のファイルがある', () => [entry('b.json'), entry('a.json'), entry('github.com_acme_3.json')])
-    const plan = whenStepSync('設定ファイルの移行を計画する', () => planConfigMove(board, entries))
-    thenStepSync('旧い名前の 2 つを、名前順に移す元として返す', () => {
-      expect(plan.from).toEqual(['a.json', 'b.json'])
+  it.for([
+    { name: '旧い名前のファイルと、別の番号のファイルがある', entries: [entry('github.com_acme_board_acme.json'), entry('other.json', 4)], existing: ['github.com_acme_board_acme.json'] },
+    { name: '標準の名前のファイルだけがある', entries: [entry('github.com_acme_3.json')], existing: ['github.com_acme_3.json'] },
+    { name: '別の名前のファイル 2 つと標準の名前のファイルがある', entries: [entry('team.json'), entry('board.json'), entry('github.com_acme_3.json')], existing: ['board.json', 'github.com_acme_3.json', 'team.json'] },
+    { name: '所有者の大文字と小文字だけが異なるファイルがある', entries: [entry('github.com_Acme_3.json', 3, 'Acme')], existing: ['github.com_Acme_3.json'] },
+    { name: '所有者が異なるファイルだけがある', entries: [entry('x.json', 3, 'other')], existing: [] },
+    { name: '標準の名前のファイルが別のボードを指している', entries: [entry('github.com_acme_3.json', 5)], existing: ['github.com_acme_3.json'] },
+  ])('$name とき、標準の名前と、そのボードの設定ファイルを名前順に返す', async ({ name, entries, existing }) => {
+    await explains(`ボードの設定ファイルの名前と、今ある設定ファイルを求める \`planConfigMove\` のテストです。${name}場合に、標準の名前（\`github.com_acme_3.json\`）と、同じボードの設定ファイルだけを返すことを確認します。`)
+    const files = givenStepSync(name, () => entries)
+    const plan = whenStepSync('ボードの設定ファイルを求める', () => planConfigMove({ host: 'github.com', owner: 'acme', number: 3 }, files))
+    thenStepSync('標準の名前と、今ある設定ファイルの名前を返す', () => {
+      expect(plan).toEqual({ to: 'github.com_acme_3.json', existing })
     })
   })
 })

@@ -42,13 +42,17 @@ export interface BoardIdentity {
 }
 
 /**
-同じボードを指す、新しい名前と違う設定ファイル（名前順）。2 つ以上なら、移す元が決まらない
+ボードの設定ファイルの名前（to）と、今あるそのボードの設定ファイル（名前順）。GitHub のホストと所有者の名前は、大文字と小文字を区別しない
 */
-export function planConfigMove(target: Readonly<BoardIdentity>, files: readonly ConfigFileEntry[]): { readonly to: string, readonly from: readonly string[] } {
+export function planConfigMove(target: Readonly<BoardIdentity>, files: readonly ConfigFileEntry[]): { readonly to: string, readonly existing: readonly string[] } {
   const to = projectConfigFileName(target.host, target.owner, target.number)
-  const from = files
-    .filter(file => file.fileName !== to && file.host === target.host && file.owner === target.owner && file.number === target.number)
+  const existing = files
+    .filter(file => file.fileName === to || isSameBoard(file, target))
     .map(file => file.fileName)
     .toSorted(compareStrings)
-  return { to, from }
+  return { to, existing }
+}
+
+function isSameBoard(left: Readonly<BoardIdentity>, right: Readonly<BoardIdentity>): boolean {
+  return left.number === right.number && left.host.toLowerCase() === right.host.toLowerCase() && left.owner.toLowerCase() === right.owner.toLowerCase()
 }

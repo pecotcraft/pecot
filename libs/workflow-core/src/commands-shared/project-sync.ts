@@ -7,14 +7,14 @@ import type { FieldOptions, ProjectConfig, Repository } from '../domain/config.j
 import { isJsonObject, jsonField, parseJsonText } from '../domain/json.js'
 import type { JsonObject } from '../domain/json.js'
 import { planConfigMove, planWorkflowField } from '../domain/migration.js'
-import type { WorkflowFieldPlan } from '../domain/migration.js'
+import type { BoardIdentity, WorkflowFieldPlan } from '../domain/migration.js'
 import { pythonRepr } from '../domain/python-format.js'
 import type { JsonValue } from '../domain/python-format.js'
 import { PROJECT_ACTIVATE_PATH } from '../domain/tool-hints/project-activate.js'
 import { PROJECT_CHECK_PATH } from '../domain/tool-hints/project-check.js'
-import { listProjectConfigEntries, loadConfig, projectsDirectory, removeConfig, saveConfig, setActiveConfig } from '../infra/config-store.js'
+import { listProjectConfigEntries, loadConfig, projectsDirectory, renameConfig, saveConfig, setActiveConfig } from '../infra/config-store.js'
 import type { GitHubAPIError } from '../infra/github/errors.js'
-import { asArray, isTruthy, requireString } from '../infra/github/payload.js'
+import { asArray, requireString } from '../infra/github/payload.js'
 import { commandHint, hinted, RUN_COLON } from './command-hint.js'
 import type { HintedText } from './command-hint.js'
 import { stopWith } from './command-stop.js'
@@ -55,18 +55,13 @@ export function fieldNodesOf(projectInfo: JsonObject): readonly JsonValue[] {
 }
 
 /**
-読んだボード。fields は GraphQL の形（id は node ID、databaseId は数の ID、options は {id, name}）
+読んだボード。fields は GraphQL の形（id は node ID、options は {id, name}）
 */
 export interface BoardSnapshot {
   readonly id: string
   readonly number: number
   readonly title: string
-  readonly url: string
   readonly fields: readonly JsonValue[]
-  /**
-  最初のビューの番号。読めなければ undefined
-  */
-  readonly viewNumber: number | undefined
 }
 
 /**
@@ -77,8 +72,14 @@ export function missingRequiredOptions(field: Readonly<JsonObject>): readonly st
   return WORKFLOW_FIELD_SPECS.filter(spec => spec.isOptional !== true && !existing.has(spec.option.name.toLowerCase())).map(spec => spec.option.name)
 }
 
-function stopMissingOptions(out: Readonly<Output>, missing: readonly string[]): never {
-  return stopWith(out, `${WORKFLOW_FIELD_NAME} field is missing options: ${missing.join(', ')}\nrequired options: Backlog / Pending / Ready / Active / In Review / Archived`, 'not-initialized')
+function stopMissingOptions(out: Readonly<Output>, missing: readonly string[], board: Readonly<BoardIdentity>): never {
+  return stopWith(
+    out,
+    hinted`${WORKFLOW_FIELD_NAME} field is missing options: ${missing.join(', ')}
+required options: Backlog / Pending / Ready / Active / In Review / Archived
+${RUN_COLON}${boardFieldsHint(board)}`,
+    'not-initialized',
+  )
 }
 
 function lowerName(option: JsonValue | undefined): string {
@@ -94,50 +95,31 @@ function findWorkflowField(fields: readonly JsonValue[]): JsonObject | undefined
 }
 
 /**
-ボードの欄を直し、設定ファイルに読み直す手順の案内。owner と number が分かれば添える
+ボードの欄を直し、設定ファイルに読み直す手順の案内。ボードが分かれば、その host・owner・number を添える
 */
-export function boardFieldsHint(board?: Readonly<{ owner: string, number: number }>): HintedText {
+export function boardFieldsHint(board?: Readonly<BoardIdentity>): HintedText {
   const check = board === undefined ? { method: 'fields' } : { method: 'fields', owner: board.owner, project: board.number }
-  const activate = board === undefined ? {} : { project: String(board.number), owner: board.owner }
+  const activate = board === undefined ? {} : { project: String(board.number), owner: board.owner, host: board.host }
   return hinted`${commandHint(PROJECT_CHECK_PATH, check)} and apply the changes it asks for with the project-fields operation of github-ops, then ${commandHint(PROJECT_ACTIVATE_PATH, activate)} to read the board into the project config`
 }
 
 /**
 ボードに pecot-status（無ければ改名する前の名前）の欄があり、WORKFLOW_FIELD_SPECS の isOptional でない選択肢がそろっているかを確かめる。そろっていればその欄を返し、足りなければ直し方を添えて止める
 */
-export function requireWorkflowField(out: Readonly<Output>, board: Readonly<BoardSnapshot>, owner: string): JsonObject {
+export function requireWorkflowField(out: Readonly<Output>, board: Readonly<BoardSnapshot>, target: Readonly<{ host: string, owner: string }>): JsonObject {
+  const identity = { host: target.host, owner: target.owner, number: board.number }
   const workflowField = findWorkflowField(board.fields)
   if (workflowField === undefined) {
     return stopWith(
       out,
       hinted`project "${board.title}" has no ${WORKFLOW_FIELD_NAME} field
 required field: ${WORKFLOW_FIELD_NAME} (Backlog/Pending/Ready/Active/In Review/Archived)
-${RUN_COLON}${boardFieldsHint({ owner, number: board.number })}`,
+${RUN_COLON}${boardFieldsHint(identity)}`,
       'not-initialized',
     )
   }
   const missing = missingRequiredOptions(workflowField)
-  return missing.length > 0 ? stopMissingOptions(out, missing) : workflowField
-}
-
-// urllib.parse.quote(text) と同じ。`/` と `_.-~` は残し、それ以外は %XX にする
-function quote(text: string): string {
-  return encodeURIComponent(text)
-    .replaceAll(/[!'()*]/gu, character => `%${character.codePointAt(0)?.toString(16).toUpperCase() ?? ''}`)
-    .replaceAll('%2F', '/')
-}
-
-function buildBoardUrl(projectUrl: string, workflowField: JsonObject, viewNumber: number | undefined): string {
-  const databaseId = workflowField['databaseId']
-  // 空白入りの値（In Review）を末尾に置く（URL の解析の誤りを避ける）
-  const present = new Set(asArray(workflowField['options']).map(option => lowerName(option)))
-  const names = WORKFLOW_FIELD_SPECS.filter(spec => spec.isOptional !== true || present.has(spec.option.name.toLowerCase())).map(spec => spec.option.name)
-  const plain = names.filter(name => !name.includes(' '))
-  const spaced = names.filter(name => name.includes(' '))
-  const values = [...plain, ...spaced]
-  const statusValues = values.map(value => value.includes(' ') ? `"${value}"` : value).join(',')
-  const filterQuery = quote(` ${textOf(workflowField['name'])}:${statusValues}`)
-  return viewNumber !== undefined && viewNumber !== 0 && isTruthy(databaseId) ? `${projectUrl}/views/${String(viewNumber)}?layout=board&verticalGroupedBy%5BcolumnId%5D=${textOf(databaseId)}&filterQuery=${filterQuery}` : `${projectUrl}?filterQuery=${filterQuery}`
+  return missing.length > 0 ? stopMissingOptions(out, missing, identity) : workflowField
 }
 
 interface KeyEntry {
@@ -213,17 +195,17 @@ export interface ConfigPlacement {
 }
 
 /**
-ボードの設定ファイルのパスと、移す元を決める。同じボードの旧いファイルが 2 つ以上あれば、何も書かずに止める
+ボードの設定ファイルのパスと、移す元を決める。同じボードの設定ファイルが 2 つ以上あれば、何も書かずに止める
 */
-export function placeProjectConfig(out: Readonly<Output>, board: Readonly<{ host: string, owner: string, number: number }>): ConfigPlacement {
+export function placeProjectConfig(out: Readonly<Output>, board: Readonly<BoardIdentity>): ConfigPlacement {
   const directory = projectsDirectory()
-  const { to, from } = planConfigMove(board, listProjectConfigEntries())
-  if (from.length > 1) {
-    const names = from.map(fileName => `- ${fileName}`).join('\n')
-    return stopWith(out, `several config files point to project #${String(board.number)}:\n${names}\nremove all but one, then run again; it is moved to ${to}`, 'config-invalid')
+  const { to, existing } = planConfigMove(board, listProjectConfigEntries())
+  if (existing.length > 1) {
+    const names = existing.map(fileName => `- ${fileName}`).join('\n')
+    return stopWith(out, `several config files point to project #${String(board.number)}:\n${names}\nremove all but one, then run again; the one left is named ${to}`, 'config-invalid')
   }
-  const [only] = from
-  return { configPath: path.join(directory, to), movedFrom: only === undefined ? undefined : path.join(directory, only) }
+  const [only] = existing
+  return { configPath: path.join(directory, to), movedFrom: only === undefined || only === to ? undefined : path.join(directory, only) }
 }
 
 /**
@@ -260,7 +242,7 @@ export function syncProjectConfig(
 ): SyncedProjectConfig {
   const { owner, host, skipIfUnchanged = false } = target
   const { number } = board
-  const workflowField = requireWorkflowField(out, board, owner)
+  const workflowField = requireWorkflowField(out, board, { host, owner })
 
   const placement = placeProjectConfig(out, { host, owner, number })
   const { configPath, movedFrom } = placement
@@ -273,7 +255,6 @@ export function syncProjectConfig(
     project: {
       number,
       id: board.id,
-      board_url: buildBoardUrl(board.url, workflowField, board.viewNumber),
       fields: {
         workflow: fieldOptionsConfig(workflowField, WORKFLOW_KEYS),
         status: statusField === undefined ? undefined : fieldOptionsConfig(statusField, STATUS_KEYS),
@@ -303,8 +284,9 @@ export function syncProjectConfig(
     out.planned({ verb: 'set', target: `active project to ${activeProject}` })
     return { configPath, change: verb, activeProject, movedFrom }
   }
+  // 大文字と小文字だけが違う名前では、先に書くと同じファイルになりうるので、名前を変えてから書く
+  if (movedFrom !== undefined) renameConfig(movedFrom, configPath)
   saveConfig(config, configPath)
-  if (movedFrom !== undefined) removeConfig(movedFrom)
   reportConfigMove(out, placement, false)
   out.done({ verb, target: `config file ${configPath}` })
   setActiveConfig(configPath)
