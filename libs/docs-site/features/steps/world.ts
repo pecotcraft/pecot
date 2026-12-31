@@ -5,8 +5,10 @@ import path from 'node:path'
 import process from 'node:process'
 
 import { After, Before, setDefaultTimeout, setWorldConstructor, World } from '@cucumber/cucumber'
+import type { Page } from 'playwright'
 
 import { installFakeResponses, unexpectedFakeCalls } from '../../../workflow-core/tests/_helpers/fake-executables.js'
+import type { Behavior } from './fixture.js'
 
 export const REPO_ROOT = path.resolve(import.meta.dirname, '../../../..')
 
@@ -25,7 +27,7 @@ export class RequirementsWorld extends World {
   // システムテストで、git のテストダブルを配置するディレクトリ。空なら実物の git を使用する
   fakeBin = ''
   command: CommandResult | undefined
-  // 要件の JSON を読む Sphinx の設定の値と、作成した HTML の置き場
+  // 要件の JSON と、Sphinx の元と、作成した HTML の置き場
   requirementsJson = ''
   sourceDirectory = ''
   outputDirectory = ''
@@ -34,20 +36,59 @@ export class RequirementsWorld extends World {
   // JavaScript の結果。例外は Then で投げ直す
   failure: Error | undefined = undefined
   elements: readonly FakeRequirement[] = []
-  // 1 つ目の Given が決めた `.feature`（パスと Feature の名前）。2 つ目の Given が識別子を付けて書く
-  featureNames: Readonly<Record<string, string>> = {}
+  // 一時のリポに作成する Feature
+  features: readonly SiteFeature[] = []
+  // 一時のリポの定義書に追加する、振る舞いの項目
+  behaviors: readonly Behavior[] = []
+  // 「開発者向け」の一覧に載せる project の候補のうち、Feature の無いもの
+  otherProjects: readonly string[] = []
   // 一時のリポの actions/workflows/ に作成するワークフローの名前
   workflows: readonly string[] = ['pecot-review']
-  // 利用者が開くページ（サイトの中のパス）
+  // リポの本物の定義書から作成したサイト。undefined なら、シナリオの一時のリポから作成したサイトを開く
+  site: Site | undefined = undefined
+  // リリース版のテストレポートに結果の無いプラグイン
+  unreportedPlugin = ''
+  // 利用者が開いたページ（サイトの中のパス）
   openedPage = ''
+  // 利用者が続けて操作する、開いたままのページ
+  openTabs: readonly OpenTab[] = []
   // 利用者がブラウザで開いたページごとの、表示の測定の結果
   measurements: readonly PageMeasurement[] = []
   // 利用者が操作した後のページに表示されている内容
   pageContents: PageContents = { lead: '', descriptionRows: [], headings: [], parameters: [], about: [], tableLinks: [], listLinks: [], contentLinks: [], headerLinks: [], menuLinks: [], notice: '', noticeLinks: [], footer: '', tables: [] }
+  // ページに表示される説明文
+  description = ''
   // 検索の結果のリンクの先（URL）
   searchResults: readonly string[] = []
   // テストレポートの一覧に表示されたテストの名前
   reportTitles: readonly string[] = []
+}
+
+export interface Site {
+  readonly directory: string
+  readonly output: string
+  readonly pages: readonly string[]
+}
+
+export interface OpenTab {
+  readonly tab: Page
+  readonly width: number
+  readonly page: string
+}
+
+export interface SiteFeature {
+  readonly project: string
+  readonly name: string
+  readonly file: string
+  readonly requirements: readonly SiteRequirement[]
+}
+
+export interface SiteRequirement {
+  // ページに表示される ID（REQ-001）
+  readonly label: string
+  readonly id: string
+  readonly rule: string
+  readonly scenario: 'component' | 'eval' | 'none'
 }
 
 // 1 つの幅の画面で開いた 1 つのページの、表示の測定の結果
@@ -61,8 +102,9 @@ export interface PageMeasurement {
   readonly rightGap: number
   // 本文の表の外にある段落とリストの、最大の幅（px）
   readonly widestText: number
-  // アイコンが無いか、`¶` を含む見出しのリンクの数
-  readonly brokenHeadingLinks: number
+  // アイコンが無い見出しのリンクの数と、`¶` を含む見出しのリンクの数
+  readonly headingLinksWithoutIcon: number
+  readonly headingLinksWithMark: number
   // タイトルのリンクのアイコンの visibility。アイコンが無ければ missing
   readonly titleIcon: string
   // ヘッダーのロゴとメニューの、画面の左端と右端からの距離（px）
@@ -96,7 +138,8 @@ Before({ tags: '@system' }, function (this: RequirementsWorld) {
   installFakeResponses(this.fakeBin, 'git', [{ pattern: '\'ls-files -z -- \'*', body: LIST_FILES }])
 })
 
-After(function (this: RequirementsWorld) {
+After(async function (this: RequirementsWorld) {
+  for (const { tab } of this.openTabs) await tab.close()
   if (this.directory !== '') rmSync(this.directory, { recursive: true, force: true })
   if (this.fakeBin === '') return
   const unexpected = unexpectedFakeCalls(this.fakeBin, 'git')
@@ -114,26 +157,21 @@ export function writeText(root: string, relative: string, text: string): void {
   writeFileSync(target, text)
 }
 
-// pnpm は外部のシステムなので、`pnpm exec tsx` は、tsx の loader を読み込む node の起動に置き換える
-const TSX_PREFIX = 'pnpm exec tsx '
-const TSX_LOADER = import.meta.resolve('tsx')
-
-// doc string のコマンドを、シェルを通さずに起動する。`KEY=value` の前置きは環境変数にし、`$NAME` は置き換える。bin は PATH の先頭に追加する
-export function runDocumentString(documentString: string, variables: Readonly<Record<string, string>>, workingDirectory = REPO_ROOT, bin = ''): CommandResult {
-  const line = documentString.startsWith(TSX_PREFIX) ? `node --import ${TSX_LOADER} ${documentString.slice(TSX_PREFIX.length)}` : documentString
-  const tokens = (line.match(/"[^"]*"|\S+/g) ?? []).map(token => token.replaceAll(/^"|"$/g, ''))
-  const replaced = tokens.map(token => token.replaceAll(/\$([A-Z]+)/g, (whole, name: string) => variables[name] ?? whole))
-  const environment: Record<string, string> = {}
-  while (replaced[0] !== undefined && /^[A-Z_]+=/.test(replaced[0])) {
-    const [key = '', ...value] = (replaced.shift() ?? '').split('=')
-    environment[key] = value.join('=')
-  }
-  const [command = '', ...arguments_] = replaced
+// コマンドを、シェルを通さずに起動する。bin は PATH の先頭に追加する
+export function runCommand(command: string, arguments_: readonly string[], environment: Readonly<Record<string, string>> = {}, bin = ''): CommandResult {
   // nx が設定する FORCE_COLOR を渡さない。NO_COLOR と両方があると、Node.js が標準エラーに警告を出力する
   const inherited = Object.fromEntries(Object.entries(process.env).filter(([key]) => key !== 'FORCE_COLOR'))
   const searchPath = [bin, process.env['PATH'] ?? ''].filter(directory => directory !== '').join(path.delimiter)
-  const run = spawnSync(command, arguments_, { cwd: workingDirectory, env: { ...inherited, PATH: searchPath, ...environment }, encoding: 'utf8' })
+  const run = spawnSync(command, arguments_, { cwd: REPO_ROOT, env: { ...inherited, PATH: searchPath, ...environment }, encoding: 'utf8' })
   return { status: run.status, stdout: run.stdout, stderr: run.stderr }
+}
+
+// pnpm は外部のシステムなので、`pnpm exec tsx` を使用せず、tsx の loader を読み込む node で CLI を起動する
+const TSX_LOADER = import.meta.resolve('tsx')
+
+// interface-spec のサブコマンドを、シナリオのリポジトリに実行する
+export function runInterfaceSpec(world: RequirementsWorld, subcommand: 'validate' | 'links' | 'requirements'): void {
+  world.command = runCommand('node', ['--import', TSX_LOADER, 'libs/docs-site/src/cli.ts', subcommand, '--root', world.directory], {}, world.fakeBin)
 }
 
 // Cucumber Expression は `/`・`()`・`{}` を特別に読むので、step の文を正規表現にして、文字どおりに一致させる

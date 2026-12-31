@@ -7,7 +7,7 @@ import { Given, Then, When } from '@cucumber/cucumber'
 import { z } from 'zod'
 
 import { writeDescriptions } from '../../tests/helpers/descriptions.js'
-import { literal, REPO_ROOT, runDocumentString, temporaryDirectory, writeText } from './world.js'
+import { literal, REPO_ROOT, runInterfaceSpec, temporaryDirectory, writeText } from './world.js'
 import type { RequirementsWorld } from './world.js'
 
 // 定義書とソースがそろい、validate の指摘が無いリポジトリ
@@ -17,10 +17,15 @@ const PLUGIN = 'pecot-workflow'
 const TRACKED_SOURCE = 'plugins/pecot-workflow/cli/core/session.py'
 const UNTRACKED_SOURCE = 'plugins/pecot-workflow/cli/core/unlisted.py'
 const LIBRARY_SOURCE = 'libs/core/src/auth.ts'
+const LIBRARY_GLOB = '../../libs/core/src/*.ts'
+const OUTSIDE_GLOB = '../../../outside/*.ts'
 const UNLISTED = 'UNLISTED'
 const UNTRACKED_TEST = 'plugins/pecot-workflow/cli/tests/test_unlisted.py'
 const TEST_GLOB = 'cli/tests/*.py'
 const UNDEFINED_ID = 'PW-UNLISTED-99'
+// 誤りがあるときの終了コードと、検査できないときの終了コード
+const FAILED = 1
+const NOT_CHECKED = 2
 
 const pluginSchema = z.object({ sources: z.array(z.string()), tests: z.array(z.string()) }).loose()
 const targetsSchema = z.object({ plugins: z.record(z.string(), pluginSchema) }).loose()
@@ -67,13 +72,7 @@ export function addTestGlob(world: RequirementsWorld, isTracked: boolean, glob =
   if (isTracked) track(world)
 }
 
-function stderr(world: RequirementsWorld): string {
-  const command = world.command
-  assert.ok(command, 'When の step が実行されていない')
-  return command.stderr
-}
-
-Given(literal('`targets.json` のソースの指定に一致する、git に追加していないファイルがある'), function (this: RequirementsWorld) {
+Given(literal('検証の対象に、git に追加していないファイルがある'), function (this: RequirementsWorld) {
   copyValid(this, true)
   writeText(this.directory, UNTRACKED_SOURCE, '')
 })
@@ -82,74 +81,82 @@ Given(literal('そのファイルが、定義書に記載の無い環境変数�
   writeText(this.directory, UNTRACKED_SOURCE, `import os\nx = os.environ["${UNLISTED}"]\n`)
 })
 
-Given(literal('git が追跡しているプラグインのソースのファイルを、作業ツリーから削除している'), function (this: RequirementsWorld) {
+Given(literal('git が追跡しているプラグインのソースのファイルが、作業ツリーに無い'), function (this: RequirementsWorld) {
   copyValid(this, true)
   rmSync(path.join(this.directory, TRACKED_SOURCE))
 })
 
-Given(literal('`targets.json` のプラグインのソースに、`../../libs/core/src/*.ts` を指定している'), function (this: RequirementsWorld) {
+Given(literal('検証の対象に、プラグインの外にある共有ライブラリのファイルがある'), function (this: RequirementsWorld) {
   copyValid(this, true)
-  addSourceGlob(this, '../../libs/core/src/*.ts')
+  addSourceGlob(this, LIBRARY_GLOB)
 })
 
-Given(literal('git が追跡している `libs/core/src/auth.ts` が、定義書に記載の無い環境変数を読み取っている'), function (this: RequirementsWorld) {
+Given(literal('その共有ライブラリのファイルが、定義書に記載の無い環境変数を読み取っている'), function (this: RequirementsWorld) {
   writeText(this.directory, LIBRARY_SOURCE, `export const value = process.env.${UNLISTED}\n`)
   track(this)
 })
 
-Given(literal('`targets.json` のプラグインのソースに、`../../../outside/*.ts` を指定している'), function (this: RequirementsWorld) {
+Given(literal('検証の対象に、リポジトリの外部のファイルの指定がある'), function (this: RequirementsWorld) {
   copyValid(this, true)
-  addSourceGlob(this, '../../../outside/*.ts')
+  addSourceGlob(this, OUTSIDE_GLOB)
 })
 
-Given(literal('git のリポジトリでないディレクトリに、`targets.json` でソースを指定したプラグインと定義書がある'), function (this: RequirementsWorld) {
+Given(literal('git のリポジトリでないディレクトリに、プラグインのソースとインタフェース定義書がある'), function (this: RequirementsWorld) {
   copyValid(this, false)
 })
 
-Given(literal('`targets.json` のテストの指定に一致する、git に追加していないファイルがある'), function (this: RequirementsWorld) {
+Given(literal('照合の対象に、git に追加していないテストのファイルがある'), function (this: RequirementsWorld) {
   copyValid(this, true)
   addTestGlob(this, true)
   writeText(this.directory, UNTRACKED_TEST, '')
 })
 
-Given(literal('そのファイルに、定義書に記載の無い ID がある'), function (this: RequirementsWorld) {
+Given(literal('そのテストのファイルに、定義書に記載の無い ID がある'), function (this: RequirementsWorld) {
   writeText(this.directory, UNTRACKED_TEST, `# ${UNDEFINED_ID}\n`)
 })
 
-Given(literal('git のリポジトリでないディレクトリに、`targets.json` でテストを指定したプラグインと定義書がある'), function (this: RequirementsWorld) {
+Given(literal('git のリポジトリでないディレクトリに、プラグインのテストとインタフェース定義書がある'), function (this: RequirementsWorld) {
   copyValid(this, false)
   addTestGlob(this, false)
 })
 
-When(literal('開発者が `interface-spec links --root <リポジトリ>` を実行する'), function (this: RequirementsWorld, documentString: string) {
-  this.command = runDocumentString(documentString, { FIXTURE: this.directory }, REPO_ROOT, this.fakeBin)
+When(literal('開発者が、インタフェース定義書を検証する'), function (this: RequirementsWorld) {
+  runInterfaceSpec(this, 'validate')
 })
 
-When(literal('開発者が `interface-spec links --root <ディレクトリ>` を実行する'), function (this: RequirementsWorld, documentString: string) {
-  this.command = runDocumentString(documentString, { FIXTURE: this.directory }, REPO_ROOT, this.fakeBin)
+When(literal('開発者が、テストに記載した ID を、インタフェース定義書と照合する'), function (this: RequirementsWorld) {
+  runInterfaceSpec(this, 'links')
 })
 
-When(literal('開発者が `interface-spec validate --root <リポジトリ>` を実行する'), function (this: RequirementsWorld, documentString: string) {
-  this.command = runDocumentString(documentString, { FIXTURE: this.directory }, REPO_ROOT, this.fakeBin)
+function assertStatus(world: RequirementsWorld, status: number): void {
+  assert.equal(world.command?.status, status, `標準出力: ${world.command?.stdout ?? ''}\n標準エラー: ${world.command?.stderr ?? ''}`)
+}
+
+Then(/^(?:検証|照合)が成功する$/u, function (this: RequirementsWorld) {
+  assertStatus(this, 0)
 })
 
-When(literal('開発者が `interface-spec validate --root <ディレクトリ>` を実行する'), function (this: RequirementsWorld, documentString: string) {
-  this.command = runDocumentString(documentString, { FIXTURE: this.directory }, REPO_ROOT, this.fakeBin)
+Then(/^(?:検証|照合|要件の一覧の取得)が失敗する$/u, function (this: RequirementsWorld) {
+  assertStatus(this, FAILED)
 })
 
-Then(literal('何も出力せず、終了コードが 0 になる'), function (this: RequirementsWorld) {
-  assert.deepEqual(this.command, { status: 0, stdout: '', stderr: '' })
+Then(/^(?:検証|照合)できずに、エラーで終了する$/u, function (this: RequirementsWorld) {
+  assertStatus(this, NOT_CHECKED)
 })
 
-Then(literal('`libs/core/src/auth.ts` とその環境変数の名前を含むエラーを出力する'), function (this: RequirementsWorld) {
-  const line = stderr(this).split('\n').find(item => item.includes(LIBRARY_SOURCE))
-  assert.ok(line?.includes(UNLISTED), `ファイルと環境変数の名前を含む行が無い: ${stderr(this)}`)
+Then(literal('誤りが 1 件も報告されない'), function (this: RequirementsWorld) {
+  assert.deepEqual([this.command?.stdout, this.command?.stderr], ['', ''])
 })
 
-Then(literal('ソースの指定がリポジトリの外部であるというエラーを出力する'), function (this: RequirementsWorld) {
-  assert.match(stderr(this), /^error: .*a source glob points outside the repository\n$/u)
+Then(literal('その環境変数の記載の不足が、共有ライブラリのファイルの場所とともに報告される'), function (this: RequirementsWorld) {
+  const text = this.command?.stderr ?? ''
+  assert.ok(text.includes(`${UNLISTED} is read by ${LIBRARY_SOURCE} but not listed\n`), `標準エラー: ${text}`)
 })
 
-Then(literal('git からファイルの一覧を取得できないというエラーを出力する'), function (this: RequirementsWorld) {
-  assert.match(stderr(this), /^error: .*git ls-files failed \(is it a git repository\?\)\n$/u)
+Then(literal('検証の対象がリポジトリの外部にあることが報告される'), function (this: RequirementsWorld) {
+  assert.match(this.command?.stderr ?? '', /^error: .*a source glob points outside the repository\n$/u)
+})
+
+Then(literal('git からファイルの一覧を取得できないことが報告される'), function (this: RequirementsWorld) {
+  assert.match(this.command?.stderr ?? '', /^error: .*git ls-files failed \(is it a git repository\?\)\n$/u)
 })
