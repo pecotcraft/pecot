@@ -1,12 +1,13 @@
 // テスト環境のリポの GitHub を、gh の実物で読み書きする処理
 import assert from 'node:assert/strict'
-import { execFileSync, spawnSync } from 'node:child_process'
+import { execFileSync } from 'node:child_process'
 import path from 'node:path'
 import process from 'node:process'
 import { setTimeout as sleep } from 'node:timers/promises'
 
 import { After } from '@cucumber/cucumber'
 
+import { githubRequests } from '../../../scenario-runs/src/infra/github-requests.ts'
 import { sandboxRepositoryName, sandboxTarget } from '../../../scenario-runs/src/infra/sandbox-target.ts'
 import { sandboxTokenSource } from '../../../scenario-runs/src/infra/sandbox-token.ts'
 import type { TokenPermissions } from '../../../scenario-runs/src/infra/sandbox-token.ts'
@@ -17,9 +18,10 @@ import { record, text } from './world.ts'
 const OWNER = 'pecotcraft'
 const TEMPORARY_PREFIX = 'pecot-ci-tmp-'
 const CREDENTIAL_HELPER = 'credential.https://github.com.helper=!gh auth git-credential'
-const MAX_BUFFER = 64 * 1024 * 1024
 const POLL_MS = 5000
 const RUN_WAIT_MS = 600_000
+
+export const github = githubRequests()
 
 const cleanups = new WeakMap<CiWorld, (() => void)[]>()
 
@@ -39,17 +41,8 @@ export function limitedToken(permissions: TokenPermissions): string {
 }
 
 // REST API を呼び出す。404 のときは undefined を返す
-export function requestGithub(endpoint: string, method = 'GET', body?: unknown): unknown {
-  const input = body === undefined ? undefined : JSON.stringify(body)
-  const done = spawnSync('gh', ['api', `repos/${sandboxSlug()}/${endpoint}`, '--method', method, ...(input === undefined ? [] : ['--input', '-'])], { input, encoding: 'utf8', maxBuffer: MAX_BUFFER })
-  if (done.error !== undefined) throw done.error
-  if (done.status !== 0) {
-    if (done.stderr.includes('HTTP 404')) return undefined
-    throw new Error(`gh api ${method} ${endpoint}: ${done.stderr}`)
-  }
-  if (done.stdout === '') return undefined
-  const parsed: unknown = JSON.parse(done.stdout)
-  return parsed
+export function requestGithub(endpoint: string, method = 'GET', body?: Readonly<Record<string, unknown>>): unknown {
+  return github.request(`repos/${sandboxSlug()}/${endpoint}`, method, body)
 }
 
 export function cleanUpLater(world: CiWorld, cleanup: () => void): void {

@@ -53,19 +53,10 @@ class State {
   readonly #pulls: Json[] = []
   #assets: Json[] = []
 
-  leaveStarter(): void {
-    this.#assets.push({ id: 39, name: 'a.tgz', state: 'starter' })
-  }
-
-  reply(method: string, endpoint: string, body: Json): Reply {
-    if (method === 'GET') return this.#read(endpoint)
-    if (method === 'DELETE') return this.#remove(endpoint, body)
-    return this.#write(endpoint, body)
-  }
-
-  #read(endpoint: string): Reply {
+  #read(encoded: string): Reply {
+    const endpoint = decodeURIComponent(encoded)
     if (endpoint.startsWith(`${REPOSITORY}/pulls?`)) {
-      const head = new URLSearchParams(endpoint.split('?', 2)[1]).get('head')
+      const head = new URLSearchParams(encoded.split('?', 2)[1]).get('head')
       return { status: 200, body: this.#pulls.filter(pull => `${OWNER}:${String(pull['head'])}` === head) }
     }
     if (endpoint.startsWith(`${REPOSITORY}/releases/10/assets`)) return { status: 200, body: this.#assets }
@@ -102,10 +93,22 @@ class State {
     return { status: 404 }
   }
 
-  #add(entries: Json[], key: string, entry: Json): Reply {
-    if (entries.some(existing => existing[key] === entry[key])) return DUPLICATE
+  // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- 状態の配列に追加する
+  #add(entries: Json[], key: 'head' | 'name', entry: Json): Reply {
+    const added = new Map(Object.entries(entry)).get(key)
+    if (entries.some(existing => new Map(Object.entries(existing)).get(key) === added)) return DUPLICATE
     entries.push(entry)
     return { status: 201, body: entry }
+  }
+
+  leaveStarter(): void {
+    this.#assets.push({ id: 39, name: 'a.tgz', state: 'starter' })
+  }
+
+  reply(method: string, endpoint: string, body: Json): Reply {
+    if (method === 'GET') return this.#read(endpoint)
+    if (method === 'DELETE') return this.#remove(endpoint, body)
+    return this.#write(endpoint, body)
   }
 }
 
@@ -120,7 +123,7 @@ export function fakeGithub(faults: ReadonlyMap<string, readonly Fault[]>): FakeG
   const received: string[] = []
   return {
     count: request => received.filter(entry => entry === request).length,
-    run: (arguments_, { input }) => {
+    run: (arguments_, { input = '{}' }) => {
       const request = `${optionOf(arguments_, ['-X', '--method']) ?? 'GET'} ${endpointOf(arguments_)}`
       received.push(request)
       const fault = remaining.get(request)?.shift()
@@ -128,7 +131,7 @@ export function fakeGithub(faults: ReadonlyMap<string, readonly Fault[]>): FakeG
       if (fault?.when === 'starter') state.leaveStarter()
       if (fault !== undefined && fault.when !== 'after') return failed(fault.stderr)
       const [method = '', endpoint = ''] = request.split(' ', 2)
-      const body: unknown = JSON.parse(input ?? '{}')
+      const body: unknown = JSON.parse(input)
       const reply = state.reply(method, endpoint, isRecord(body) ? body : {})
       const stderr = fault?.stderr ?? ERRORS.get(reply.status)
       if (stderr !== undefined) return failed(stderr)

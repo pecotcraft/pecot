@@ -95,7 +95,10 @@ function createRelease(world: FeatureRunWorld, fault: Fault): void {
     },
   })
   state.github = github
-  state.step = async () => Promise.resolve(requests.request(RELEASES, 'POST', { tag_name: 'v1', name: 'v1' }))
+  state.step = async () => {
+    await Promise.resolve()
+    return requests.request(RELEASES, 'POST', { tag_name: 'v1', name: 'v1' })
+  }
 }
 
 After(function (this: FeatureRunWorld) {

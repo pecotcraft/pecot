@@ -80,15 +80,23 @@ describe('retryOnServerError', () => {
   })
 })
 
+// eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- 呼び出しを記録する
+function failing(calls: string[], message: string): () => string {
+  return () => {
+    calls.push('run')
+    throw new Error(message)
+  }
+}
+
 describe('retryOnServerError の完了の確認', () => {
   it('要求が完了した後に 5xx で失敗すると、呼び直さずに、確認した結果を返す', async () => {
     await explains('GitHub の一時的なエラーで呼び直す関数のテストです。要求の完了を確認できた場合に、呼び直さず、確認した結果を返すことを確認します。')
     const calls: string[] = []
-    const run = givenStepSync('完了した後に 502 で失敗する処理がある', () => async (): Promise<string> => {
-      calls.push('run')
-      return Promise.reject(new Error('gh: Server Error (HTTP 502)'))
-    })
-    const value = await whenStep('retryOnServerError を呼び出す', () => retryOnServerError(run, noWait, [10, 20], async () => Promise.resolve({ value: 'created' })))
+    const run = givenStepSync('完了した後に 502 で失敗する処理がある', () => failing(calls, 'gh: Server Error (HTTP 502)'))
+    const value = await whenStep('retryOnServerError を呼び出す', () => retryOnServerError(async () => {
+      await Promise.resolve()
+      return run()
+    }, noWait, [10, 20], () => ({ value: 'created' })))
     thenStepSync('1 回だけ呼び、確認した結果を返す', () => {
       expect(value).toBe('created')
       expect(calls).toHaveLength(1)
@@ -114,10 +122,7 @@ describe('retryOnServerErrorSync', () => {
   it('要求が完了した後に 5xx で失敗すると、呼び直さずに、確認した結果を返す', async () => {
     await explains('GitHub の一時的なエラーで呼び直す関数の同期版のテストです。要求の完了を確認できた場合に、呼び直さず、確認した結果を返すことを確認します。')
     const calls: string[] = []
-    const run = givenStepSync('完了した後に 502 で失敗する処理がある', () => (): string => {
-      calls.push('run')
-      throw new Error('gh: Server Error (HTTP 502)')
-    })
+    const run = givenStepSync('完了した後に 502 で失敗する処理がある', () => failing(calls, 'gh: Server Error (HTTP 502)'))
     const value = whenStepSync('retryOnServerErrorSync を呼び出す', () => retryOnServerErrorSync(run, noWaitSync, [10, 20], () => ({ value: 'created' })))
     thenStepSync('1 回だけ呼び、確認した結果を返す', () => {
       expect(value).toBe('created')
@@ -155,9 +160,7 @@ describe('retryOnServerErrorSync', () => {
   it('最初の要求が 422 で失敗すると、完了を確認せずに失敗を投げる', async () => {
     await explains('GitHub の一時的なエラーで呼び直す関数の同期版のテストです。最初の要求で一時的でないエラーが返った場合に、前からあるものを完了と判定しないことを確認します。')
     const confirmations: string[] = []
-    const run = givenStepSync('422 で失敗する処理がある', () => (): string => {
-      throw new Error('gh: Validation Failed (HTTP 422)')
-    })
+    const run = givenStepSync('422 で失敗する処理がある', () => failing([], 'gh: Validation Failed (HTTP 422)'))
     const message = whenStepSync('retryOnServerErrorSync を呼び出す', () => thrownMessage(() => retryOnServerErrorSync(run, noWaitSync, [10, 20], () => {
       confirmations.push('confirm')
       return { value: 'existing' }
@@ -171,10 +174,7 @@ describe('retryOnServerErrorSync', () => {
   it('完了の確認が失敗すると、呼び直し、最後に元の要求の失敗を投げる', async () => {
     await explains('GitHub の一時的なエラーで呼び直す関数の同期版のテストです。完了の確認も失敗する場合に、呼び直しを続け、確認ではなく元の要求の失敗を送出することを確認します。')
     const calls: string[] = []
-    const run = givenStepSync('いつも 503 で失敗する処理がある', () => (): string => {
-      calls.push('run')
-      throw new Error('gh: Server Error (HTTP 503)')
-    })
+    const run = givenStepSync('いつも 503 で失敗する処理がある', () => failing(calls, 'gh: Server Error (HTTP 503)'))
     const message = whenStepSync('retryOnServerErrorSync を呼び出す', () => thrownMessage(() => retryOnServerErrorSync(run, noWaitSync, [10, 20], () => {
       throw new Error('確認の失敗')
     })))

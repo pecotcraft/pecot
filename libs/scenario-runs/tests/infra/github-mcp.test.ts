@@ -6,6 +6,10 @@ import { explains } from '../_helpers/explains.js'
 import { givenStepSync, thenStepSync, whenStep, whenStepSync } from '../_helpers/step.js'
 import { thrownMessage } from '../_helpers/thrown.js'
 
+async function noWait(): Promise<void> {
+  await Promise.resolve()
+}
+
 describe('toolResultValue', () => {
   it.each([
     { case: 'JSON の text', result: { content: [{ type: 'text', text: '{"number":7,"url":"https://example.test/7"}' }] }, expected: { number: 7, url: 'https://example.test/7' } },
@@ -121,7 +125,7 @@ describe('sandboxToolCaller', () => {
   it('要求の完了を確認できると、呼び直さずに、確認した結果を返す', async () => {
     await explains('公式の MCP のクライアントを包む関数のテストです。PR の作成の後に 502 が返り、作成の完了を確認できた場合に、同じツールを呼び直さないことを確認します。')
     const fake = givenStepSync('create_pull_request に 502 を返すクライアントがある', () => fakeClient(new Map([['create_pull_request', { isError: true, text: 'failed to create pull request: POST https://api.github.com/repos/pecotcraft/pecot-sandbox/pulls: 502  []' }]])))
-    const value = await whenStep('完了を確認する関数を指定して、create_pull_request を呼ぶ', () => sandboxToolCaller(fake.client, async () => Promise.resolve()).call('create_pull_request', { owner: 'pecotcraft', repo: 'pecot-sandbox', head: 'cuj/1' }, () => ({ value: { number: 12 } })))
+    const value = await whenStep('完了を確認する関数を指定して、create_pull_request を呼ぶ', () => sandboxToolCaller(fake.client, noWait).call('create_pull_request', { owner: 'pecotcraft', repo: 'pecot-sandbox', head: 'cuj/1' }, () => ({ value: { number: 12 } })))
     thenStepSync('1 回だけ呼び、確認した結果を返す', () => {
       expect(value).toEqual({ number: 12 })
       expect(fake.calls).toHaveLength(1)
