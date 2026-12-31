@@ -11,7 +11,7 @@ import { main } from '../../src/cli.js'
 import type { AllureResult } from '../../src/domain/allure.js'
 import type { ScenarioRecord } from '../../src/domain/record.js'
 import { writeScenarioRecord } from '../../src/infra/files.js'
-import { AT_10, AT_11, createSkillRepository, evalRunRecord, mergeRecordsOfTwoPulls, PR_SCENARIO } from './run-records.js'
+import { AT_10, AT_11, createSkillRepository, evalRunRecord, mergeRecordOfPull, PR_SCENARIO } from './run-records.js'
 import { REPO_ROOT } from './world.js'
 import type { FeatureRunWorld } from './world.js'
 
@@ -20,17 +20,10 @@ const FEATURE = 'plugins/pecot-workflow/features/sample.feature'
 const COMMIT = 'c'.repeat(40)
 const EXECUTED_AT = '2026-12-10T03:04:05.000Z'
 const NOW = Date.parse('2026-12-14T00:00:00.000Z')
-const NO_RECORD = '実行の記録がありません'
 const ASSERT_SCENARIO = 'PR を作る'
 const EVAL_SCENARIO = 'PR の本文を書く'
 
-// 記録を Allure の結果にする .feature。Background と And の step を含む
-const FEATURE_TEXT = [
-  'Feature: w-pr',
-  '',
-  '  Background:',
-  '    Given 作業のブランチに commit がある',
-  '',
+const SYSTEM_SCENARIO_TEXT = [
   '  @system',
   `  Scenario: ${ASSERT_SCENARIO}`,
   '    Given Issue に計画のコメントがある',
@@ -41,6 +34,9 @@ const FEATURE_TEXT = [
   '    Then PR が作られる',
   '    And 本文に Issue を閉じる行がある',
   '',
+]
+
+const EVAL_SCENARIO_TEXT = [
   '  @system @eval',
   `  Scenario: ${EVAL_SCENARIO}`,
   '    Given Issue に計画のコメントがある',
@@ -50,11 +46,15 @@ const FEATURE_TEXT = [
   '      """',
   '    Then 本文が計画に沿う',
   '',
-].join('\n')
+]
 
 interface AllureState {
   readonly repository: string
   readonly scenario: string
+  // .feature のシナリオの行
+  readonly lines: string[]
+  // 前に変換した結果
+  previous: readonly AllureResult[]
   results: readonly AllureResult[]
 }
 
@@ -62,7 +62,7 @@ const states = new WeakMap<FeatureRunWorld, AllureState>()
 
 function stateOf(world: FeatureRunWorld): AllureState {
   const found = states.get(world)
-  if (found === undefined) throw new Error('先に記録を持つシナリオを置いてください')
+  if (found === undefined) throw new Error('先に pecot-workflow のシナリオを用意してください')
   return found
 }
 
@@ -77,15 +77,21 @@ function evalRecord(passRate: number, previous: number | null): ScenarioRecord {
   }
 }
 
-// 一時の git のリポに .feature を書き、@eval の Scenario の記録があれば記録のファイルも書く
-function placeScenario(world: FeatureRunWorld, record: ScenarioRecord | undefined): void {
+// 一時の git のリポの .feature に、シナリオを追加して commit する
+function addScenario(world: FeatureRunWorld, lines: readonly string[]): string {
+  const found = states.get(world)
   const repository = path.join(world.runDirectory, 'allure-repository')
-  write(path.join(repository, FEATURE), FEATURE_TEXT)
-  git(repository, 'init', '--quiet', '--initial-branch=main')
+  const state = found ?? { repository, scenario: EVAL_SCENARIO, lines: [], previous: [], results: [] }
+  if (found === undefined) {
+    mkdirSync(repository, { recursive: true })
+    git(repository, 'init', '--quiet', '--initial-branch=main')
+    states.set(world, state)
+  }
+  state.lines.push(...lines)
+  write(path.join(repository, FEATURE), ['Feature: w-pr', '', '  Background:', '    Given 作業のブランチに commit がある', '', ...state.lines].join('\n'))
   git(repository, 'add', '--all')
   git(repository, 'commit', '--quiet', '--message', 'feature')
-  if (record !== undefined) writeScenarioRecord(repository, FEATURE, EVAL_SCENARIO, record)
-  states.set(world, { repository, scenario: EVAL_SCENARIO, results: [] })
+  return repository
 }
 
 // scenario-runs の CLI を、一時のリポを作業のディレクトリにして実行し、書いた結果を読む
@@ -106,32 +112,47 @@ function runAllure(repository: string, arguments_: readonly string[], out: strin
   return readdirSync(directory).filter(name => name.endsWith('-result.json')).map(name => JSON.parse(readFileSync(path.join(directory, name), 'utf8')) as AllureResult)
 }
 
-Given('pecot-workflow に、@eval でない @system の Scenario と、記録のある @eval の Scenario がある', function (this: FeatureRunWorld) {
-  placeScenario(this, evalRecord(1, 1))
+const CONVERT = ['allure', '--project', PROJECT, '--out']
+
+Given('pecot-workflow に、記録がある eval のシナリオがある', function (this: FeatureRunWorld) {
+  // eslint-disable-next-line unicorn/no-null -- 記録の JSON の null（data-model）
+  writeScenarioRecord(addScenario(this, EVAL_SCENARIO_TEXT), FEATURE, EVAL_SCENARIO, evalRecord(1, null))
 })
 
-Given('通過率 0.67・前回の通過率 1.0 の記録を持つ @eval のシナリオがある', function (this: FeatureRunWorld) {
-  placeScenario(this, evalRecord(0.67, 1))
+Given('pecot-workflow に、記録が無いシステムテストのシナリオがある', function (this: FeatureRunWorld) {
+  addScenario(this, SYSTEM_SCENARIO_TEXT)
 })
 
-Given('pecot-workflow に、記録の無い @eval の Scenario がある', function (this: FeatureRunWorld) {
-  placeScenario(this, undefined)
+Given('pecot-workflow に、記録が無い eval のシナリオがある', function (this: FeatureRunWorld) {
+  addScenario(this, EVAL_SCENARIO_TEXT)
 })
 
-When('利用者が次のコマンドで記録を Allure の結果にする', function (this: FeatureRunWorld, block: string) {
-  const match = /^scenario-runs (allure --project [\w-]+ --out )<dir>$/u.exec(block.trim())
-  if (match?.[1] === undefined) throw new Error(`scenario-runs allure --project <p> --out <dir> ではありません: ${block}`)
+Given('通過率が 1 の eval の記録を、Allure の結果に変換している', function (this: FeatureRunWorld) {
+  const repository = addScenario(this, EVAL_SCENARIO_TEXT)
+  // eslint-disable-next-line unicorn/no-null -- 記録の JSON の null（data-model）
+  writeScenarioRecord(repository, FEATURE, EVAL_SCENARIO, evalRecord(1, null))
+  stateOf(this).previous = runAllure(repository, [...CONVERT, 'previous-results'], 'previous-results')
+})
+
+Given('その後に、通過率が 0.67 の eval の記録が追加されている', function (this: FeatureRunWorld) {
+  writeScenarioRecord(stateOf(this).repository, FEATURE, EVAL_SCENARIO, { ...evalRecord(0.67, 1), commit: 'd'.repeat(40), executed_at: '2026-12-11T00:00:00.000Z' })
+})
+
+When('開発者が、eval の記録を Allure の結果に変換する', function (this: FeatureRunWorld) {
   const state = stateOf(this)
-  const arguments_ = `${match[1]}allure-results`.split(' ')
-  state.results = runAllure(state.repository, arguments_, 'allure-results')
+  state.results = runAllure(state.repository, [...CONVERT, 'allure-results'], 'allure-results')
   this.attach(JSON.stringify(state.results, undefined, 2), { mediaType: 'application/json', fileName: 'Allure の結果' })
 })
 
+function resultOf(state: AllureState, results: readonly AllureResult[]): AllureResult {
+  const result = results.find(entry => entry.name === state.scenario)
+  if (result === undefined) throw new Error(`${state.scenario} の Allure の結果がありません: ${JSON.stringify(results.map(entry => entry.name))}`)
+  return result
+}
+
 function scenarioResult(world: FeatureRunWorld): AllureResult {
   const state = stateOf(world)
-  const result = state.results.find(entry => entry.name === state.scenario)
-  if (result === undefined) throw new Error(`${state.scenario} の Allure の結果がありません: ${JSON.stringify(state.results.map(entry => entry.name))}`)
-  return result
+  return resultOf(state, state.results)
 }
 
 function parameter(result: AllureResult, name: string): string | undefined {
@@ -142,12 +163,12 @@ function expectEqual(actual: unknown, expected: unknown, what: string): void {
   if (JSON.stringify(actual) !== JSON.stringify(expected)) throw new Error(`${what}が違います: ${JSON.stringify(actual)}（期待: ${JSON.stringify(expected)}）`)
 }
 
-Then('@eval の Scenario の結果だけが書かれ、@system の Scenario の結果は書かれない', function (this: FeatureRunWorld) {
+Then('Allure の結果が、eval のシナリオにだけ作成される', function (this: FeatureRunWorld) {
   const state = stateOf(this)
   expectEqual(state.results.map(entry => entry.name), [EVAL_SCENARIO], '結果の Scenario の名前')
 })
 
-Then('結果の `parameters` に、2 つの通過率と実行の回数・閾値が書かれる', function (this: FeatureRunWorld) {
+Then('Allure の結果に、通過率・前回の通過率・実行の回数・合格の閾値が記載される', function (this: FeatureRunWorld) {
   const result = scenarioResult(this)
   const names = ['通過率', '前回の通過率', '実行の回数', '閾値']
   expectEqual(names.map(name => parameter(result, name)), ['0.67', '1', '3', '1'], 'parameters ')
@@ -159,28 +180,28 @@ function historyKey(result: AllureResult): string | null {
   return calculateRetryHash({ testCaseHash: calculateTestCaseHash(undefined, result.fullName), parametersHash: calculateParametersHash(parameters) })
 }
 
-Then('2 回目の実行で通過率が変わっても、Allure が同じテストの履歴として読む', function (this: FeatureRunWorld) {
+Then('Allure が、変換した結果を、前回の結果と同じテストの履歴として扱う', function (this: FeatureRunWorld) {
   const state = stateOf(this)
-  const first = scenarioResult(this)
-  if (historyKey(first) === null) throw new Error('Allure の履歴の鍵を求められません')
-  writeScenarioRecord(state.repository, FEATURE, EVAL_SCENARIO, { ...evalRecord(0.33, 0.67), commit: 'd'.repeat(40), executed_at: '2026-12-11T00:00:00.000Z' })
-  const second = runAllure(state.repository, ['allure', '--project', PROJECT, '--out', 'allure-results-2'], 'allure-results-2').find(entry => entry.name === state.scenario)
-  if (second === undefined) throw new Error('2 回目の Allure の結果がありません')
-  expectEqual(parameter(second, '通過率'), '0.33', '2 回目の通過率 ')
-  expectEqual(historyKey(second), historyKey(first), '履歴の鍵')
+  const key = historyKey(resultOf(state, state.previous))
+  if (key === null) throw new Error('Allure の履歴の鍵を求められません')
+  expectEqual(historyKey(scenarioResult(this)), key, '履歴の鍵')
 })
 
-Then('そのシナリオの結果が `status` `skipped` で、`statusDetails.message` が「実行の記録がありません」になる', function (this: FeatureRunWorld) {
-  const result = scenarioResult(this)
-  expectEqual(result.status, 'skipped', 'status ')
-  expectEqual(result.statusDetails.message, NO_RECORD, 'statusDetails.message ')
+Then('eval の結果がスキップになる', function (this: FeatureRunWorld) {
+  expectEqual(scenarioResult(this).status, 'skipped', 'status ')
+})
+
+Then(/^スキップの理由が「([^」]+)」になる$/u, function (this: FeatureRunWorld, reason: string) {
+  expectEqual(scenarioResult(this).statusDetails.message, reason, 'statusDetails.message ')
 })
 
 // リリース版のテストレポートの材料を、一時のリポのタグのコミットで作る
 
+// eval の記録を Allure の結果にする target
+const EVAL_RECORDS = 'eval-records'
 const TAG = 'pecot-workflow-v1.0.0'
 const FEATURES = 'plugins/pecot-workflow/features'
-const RECORDED_SCENARIO = '記録のあるシナリオ'
+const RECORDED_SCENARIO = '記録がある eval の例'
 const AUTOMATED_TEST = '自動テストの例'
 
 interface ReleaseState {
@@ -205,30 +226,30 @@ interface LaneEntry {
   readonly results?: string
 }
 
-function lane(project: string, target: string): LaneEntry {
+function evalRecordsLane(): LaneEntry {
   // eslint-disable-next-line no-restricted-syntax -- このリポの report-lanes.json の形を読む
   const lanes = JSON.parse(readFileSync(path.join(REPO_ROOT, 'libs/ci/src/test_report/report-lanes.json'), 'utf8')) as readonly LaneEntry[]
-  const found = lanes.find(entry => entry.project === project && entry.target === target)
-  if (found?.results === undefined) throw new Error(`report-lanes.json に ${project}:${target} の結果のテストスイートがありません`)
+  const found = lanes.find(entry => entry.project === PROJECT && entry.target === EVAL_RECORDS)
+  if (found?.results === undefined) throw new Error(`report-lanes.json に ${PROJECT}:${EVAL_RECORDS} の結果のテストスイートがありません`)
   return found
 }
 
-// nx の target のコマンド。scenario-runs の bin は、このリポのものを env の SCENARIO_RUNS_ROOT で渡す
-function laneCommand(project: string, target: string): string {
+// eval-records の target のコマンド。scenario-runs の bin は、このリポのものを env の SCENARIO_RUNS_ROOT で渡す
+function evalRecordsCommand(): string {
   // eslint-disable-next-line no-restricted-syntax -- このリポの project.json の形を読む
-  const definition = JSON.parse(readFileSync(path.join(REPO_ROOT, 'plugins', project, 'project.json'), 'utf8')) as { readonly targets: Readonly<Record<string, { readonly options?: { readonly command?: string } }>> }
-  const command = new Map(Object.entries(definition.targets)).get(target)?.options?.command
-  if (command === undefined) throw new Error(`plugins/${project}/project.json に ${target} の target がありません`)
+  const definition = JSON.parse(readFileSync(path.join(REPO_ROOT, 'plugins', PROJECT, 'project.json'), 'utf8')) as { readonly targets: Readonly<Record<string, { readonly options?: { readonly command?: string } }>> }
+  const command = new Map(Object.entries(definition.targets)).get(EVAL_RECORDS)?.options?.command
+  if (command === undefined) throw new Error(`plugins/${PROJECT}/project.json に ${EVAL_RECORDS} の target がありません`)
   return command.replaceAll('node libs/scenario-runs/', 'node "$SCENARIO_RUNS_ROOT"/')
 }
 
-Given('pecot-workflow のタグのコミットに、@eval のシナリオの記録がある', function (this: FeatureRunWorld) {
+Given('pecot-workflow をリリースしたコミットに、eval の記録がある', function (this: FeatureRunWorld) {
   const repository = path.join(this.runDirectory, 'repository')
   mkdirSync(repository, { recursive: true })
   git(repository, 'init', '--quiet', '--initial-branch=main')
   write(path.join(repository, FEATURES, 'sample.feature'), [
     '@system @eval',
-    'Feature: 試しの機能',
+    'Feature: 例の機能',
     '',
     `  Scenario: ${RECORDED_SCENARIO}`,
     '    Given 前提がある',
@@ -247,17 +268,14 @@ Given('pecot-workflow のタグのコミットに、@eval のシナリオの記�
 })
 
 // test-report.yml の tests の job と同じく、タグのコミットでテストスイートの nx の target のコマンドを実行する
-When('test-report.yml が、タグのコミットで次のテストスイートを実行してリリース版のテストレポートを作る', function (this: FeatureRunWorld, block: string) {
-  const match = /^pnpm exec nx run ([\w-]+):([\w-]+)$/u.exec(block.trim())
-  if (match?.[1] === undefined || match[2] === undefined) throw new Error(`pnpm exec nx run <p>:<target> ではありません: ${block}`)
-  const [, project, target] = match
+When('GitHub Actions が、リリース版のテストレポートを作成する', function (this: FeatureRunWorld) {
   const release = releases.get(this)
-  if (release === undefined) throw new Error('先にタグのコミットを置いてください')
+  if (release === undefined) throw new Error('先に、リリースしたコミットを用意してください')
   git(release.repository, 'checkout', '--quiet', TAG)
-  const entry = lane(project, target)
-  const run = spawnSync('bash', ['-c', laneCommand(project, target)], { cwd: release.repository, encoding: 'utf8', env: { ...process.env, FORCE_COLOR: '0', SCENARIO_RUNS_ROOT: path.join(REPO_ROOT, 'libs/scenario-runs') } })
+  const entry = evalRecordsLane()
+  const run = spawnSync('bash', ['-c', evalRecordsCommand()], { cwd: release.repository, encoding: 'utf8', env: { ...process.env, FORCE_COLOR: '0', SCENARIO_RUNS_ROOT: path.join(REPO_ROOT, 'libs/scenario-runs') } })
   this.attach(`${run.stdout}${run.stderr}`, { mediaType: 'text/plain', fileName: 'テストスイートの出力' })
-  if (run.status !== 0) throw new Error(`${project}:${target} が失敗しました:\n${run.stdout}${run.stderr}`)
+  if (run.status !== 0) throw new Error(`${PROJECT}:${EVAL_RECORDS} が失敗しました:\n${run.stdout}${run.stderr}`)
   const automated = path.join(this.runDirectory, 'automated-results')
   write(path.join(automated, '00000000-0000-4000-8000-0000000000aa-result.json'), JSON.stringify({
     uuid: '00000000-0000-4000-8000-0000000000aa',
@@ -309,7 +327,7 @@ function testsUnderEpic(tree: Tree, epic: string): string[] {
   return names
 }
 
-Then('レポートの epic「pecot-workflow」の下に、自動テストと並んで、@eval のシナリオのテストが出る', function (this: FeatureRunWorld) {
+Then('テストレポートの pecot-workflow の項目に、自動テストと eval のシナリオが並んで表示される', function (this: FeatureRunWorld) {
   // eslint-disable-next-line no-restricted-syntax -- allure generate が書く tree.json の形を読む
   const tree = JSON.parse(readFileSync(path.join(this.report, 'widgets', 'tree.json'), 'utf8')) as Tree
   const names = testsUnderEpic(tree, PROJECT)
@@ -322,31 +340,41 @@ function mergedRepository(world: FeatureRunWorld): string {
   return path.join(world.runDirectory, 'merged-repository')
 }
 
-// 11 時の記録を先にマージする。実行した順と、マージした順は別
-Given('main に w-pr の @eval の記録が 2 つあり、10 時に実行した記録の通過率は 1、11 時に実行した記録の通過率は 0.67 になっている', function (this: FeatureRunWorld) {
+// 実行した順と、マージした順は別
+Given('11 時に実行した、通過率が 0.67 の w-pr の eval の記録が、main にマージされている', function (this: FeatureRunWorld) {
   const repository = mergedRepository(this)
   createSkillRepository(repository)
-  mergeRecordsOfTwoPulls(repository, [
-    evalRunRecord({ commit: '2'.repeat(40), executedAt: AT_11, passRate: 0.67 }),
-    evalRunRecord({ commit: '1'.repeat(40), executedAt: AT_10, passRate: 1 }),
-  ])
+  mergeRecordOfPull(repository, 'pr-1', evalRunRecord({ commit: '2'.repeat(40), executedAt: AT_11, passRate: 0.67 }))
 })
 
-When('開発者が次のコマンドで eval-records を実行する', function (this: FeatureRunWorld, block: string) {
-  const match = /^pnpm exec nx run ([\w-]+):(eval-records)$/u.exec(block.trim())
-  if (match?.[1] === undefined || match[2] === undefined) throw new Error(`pnpm exec nx run <p>:eval-records ではありません: ${block}`)
-  const [, project, target] = match
+Given('その後に、10 時に実行した、通過率が 1 の w-pr の eval の記録が、main にマージされている', function (this: FeatureRunWorld) {
+  mergeRecordOfPull(mergedRepository(this), 'pr-2', evalRunRecord({ commit: '1'.repeat(40), executedAt: AT_10, passRate: 1 }))
+})
+
+When('開発者が、main の eval の記録を Allure の結果に変換する', function (this: FeatureRunWorld) {
   const repository = mergedRepository(this)
-  const run = spawnSync('bash', ['-c', laneCommand(project, target)], { cwd: repository, encoding: 'utf8', env: { ...process.env, FORCE_COLOR: '0', SCENARIO_RUNS_ROOT: path.join(REPO_ROOT, 'libs/scenario-runs') } })
+  const run = spawnSync('bash', ['-c', evalRecordsCommand()], { cwd: repository, encoding: 'utf8', env: { ...process.env, FORCE_COLOR: '0', SCENARIO_RUNS_ROOT: path.join(REPO_ROOT, 'libs/scenario-runs') } })
   this.output = `${run.stdout}${run.stderr}`
   this.exitCode = run.status ?? 1
   this.attach(this.output, { mediaType: 'text/plain', fileName: 'コマンドの出力' })
 })
 
-Then('w-pr の @eval の結果は失敗になり、通過率は 0.67 になる', function (this: FeatureRunWorld) {
-  if (this.exitCode !== 0) throw new Error(`eval-records が失敗しました:\n${this.output}`)
-  const directory = path.join(mergedRepository(this), lane(PROJECT, 'eval-records').results ?? '')
+// main の記録から変換した、w-pr の eval の結果
+function mergedResult(world: FeatureRunWorld): AllureResult {
+  if (world.exitCode !== 0) throw new Error(`${EVAL_RECORDS} が失敗しました:\n${world.output}`)
+  const directory = path.join(mergedRepository(world), evalRecordsLane().results ?? '')
   // eslint-disable-next-line no-restricted-syntax -- scenario-runs allure が書いた Allure の結果の JSON を読む
   const results = readdirSync(directory).filter(name => name.endsWith('-result.json')).map(name => JSON.parse(readFileSync(path.join(directory, name), 'utf8')) as AllureResult)
-  expectEqual(results.map(result => [result.name, result.status, parameter(result, '通過率')]), [[PR_SCENARIO, 'failed', '0.67']], '結果の名前・status・通過率 ')
+  expectEqual(results.map(result => result.name), [PR_SCENARIO], '結果の名前')
+  const [result] = results
+  if (result === undefined) throw new Error('Allure の結果がありません')
+  return result
+}
+
+Then('w-pr の eval の結果が失敗になる', function (this: FeatureRunWorld) {
+  expectEqual(mergedResult(this).status, 'failed', 'status ')
+})
+
+Then('w-pr の eval の通過率が 0.67 になる', function (this: FeatureRunWorld) {
+  expectEqual(parameter(mergedResult(this), '通過率'), '0.67', '通過率')
 })
