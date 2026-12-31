@@ -63,7 +63,7 @@ export function writeFixture(run: FeatureRun, scenarios: readonly string[], shou
 }
 
 /**
-command を bash で実行し、出力と終了コードを返す。FIXTURE などの環境変数で試しの実行のディレクトリを渡す
+command を bash で実行し、出力と終了コードを返す。試しの実行のディレクトリは FIXTURE などの環境変数で、リポジトリのルートは REPOSITORY_ROOT で指定する。パスは command に記載せず、"$REPOSITORY_ROOT" のように環境変数で参照する
 */
 export function runCommand(run: FeatureRun, command: string, cwd = REPO_ROOT, environment: Readonly<Record<string, string>> = {}): { readonly output: string, readonly exitCode: number, readonly stdout: string, readonly stderr: string } {
   const done = spawnSync('bash', ['-c', command], {
@@ -71,6 +71,7 @@ export function runCommand(run: FeatureRun, command: string, cwd = REPO_ROOT, en
     encoding: 'utf8',
     env: {
       ...process.env,
+      REPOSITORY_ROOT: REPO_ROOT,
       FIXTURE: run.fixture,
       RESULTS: run.results,
       REPORT: run.report,
