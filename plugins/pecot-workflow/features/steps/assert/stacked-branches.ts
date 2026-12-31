@@ -343,7 +343,7 @@ Given(/^(.+)・`feat\/demo\/11`・`feat\/demo\/12` が、この順に \d 段で�
   stackOn(this, lowers.split('・').map(name => name.replaceAll('`', '')))
 })
 
-Given('remote の `feat\\/demo\\/11` に commit が 1 件追加されている', function (this: World) {
+Given(/^remote の `feat\/demo\/11` に、?commit が 1 件追加されている$/u, function (this: World) {
   advanceLower(this)
 })
 

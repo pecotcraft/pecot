@@ -162,6 +162,11 @@ function readPullRequest(extra: Readonly<Record<string, unknown>> = {}): Record<
   }
 }
 
+// octocat の fork のブランチから acme/demo への PR
+function readForkPullRequest(): Record<string, unknown> {
+  return readPullRequest({ head: { ref: BRANCH, sha: HEAD_SHA, repo: { full_name: 'octocat/demo' } }, base: { ref: 'main', repo: { full_name: 'acme/demo' } } })
+}
+
 // issue_read（method get）の結果。Epic なら Issue の種別を Epic にする
 function readIssue(isEpic: boolean): Record<string, unknown> {
   return { issue: { number: 12, html_url: `https://${HOST}/acme/demo/issues/12`, issue_type: isEpic ? 'Epic' : 'Task' } }
@@ -269,6 +274,29 @@ describe('pr_check', () => {
       const outcome = await whenStep('pr_check を呼ぶ', () => check(workspace, createArguments({ body: BODY_BEFORE_CLOSES, reads: { issue: read } })))
       await thenStep('結果が期待どおりになっている', () => {
         expect(codesOf(outcome)).toStrictEqual([['reads.issue', 'not-found']])
+      })
+    })
+
+    it('本文が別のリポジトリの同じ番号の Issue だけを閉じると、ブランチの Issue を閉じる行を候補に missing-closes の problem を返す', async () => {
+      await explains('本文に `Closes acme/other#12` だけがある場合のテストです。ブランチの Issue の `acme/demo#12` は閉じないため、`Closes #12` を候補に含む `missing-closes` の問題を返すことを確認します。')
+      const workspace = givenStepSync('push 済みのブランチのある一時リポがある', () => pushedBranch())
+      const outcome = await whenStep('pr_check を呼ぶ', () => check(workspace, createArguments({ body: `${BODY_BEFORE_CLOSES}\nCloses acme/other#12\n`, reads: { issue: readIssue(false) } })))
+      await thenStep('結果が期待どおりになっている', () => {
+        expect(problemsOf(outcome)).toStrictEqual([{
+          field: 'body',
+          code: 'missing-closes',
+          message: 'the body does not close #12: add Closes #12 at the end, so that the merge closes the Issue of the branch',
+          candidates: ['Closes #12'],
+        }])
+      })
+    })
+
+    it('update で本文を省くと、本文を変更しないので、problem の無い結果を返す', async () => {
+      await explains('`method` が `update` で題だけを渡し、`reads.issue` を渡さないテストです。変更しない本文は確認の対象にせず、問題の無い結果を返すことを確認します。')
+      const workspace = givenStepSync('push 済みのブランチのある一時リポがある', () => pushedBranch())
+      const outcome = await whenStep('pr_check を呼ぶ', () => check(workspace, { method: 'update', owner: 'acme', repo: 'demo', pullNumber: 21, title: TITLE, reads: { pull_request: readPullRequest() } }))
+      await thenStep('結果が期待どおりになっている', () => {
+        expect(outcome.structured).toStrictEqual({ problems: [] })
       })
     })
 
@@ -467,6 +495,22 @@ describe('pr_check', () => {
       })
     })
 
+    it('fork の owner のリポジトリを指す remote が fork と alpha の 2 つあると、git remote の出力の最初の alpha へ push する直し方を返す', async () => {
+      await explains('`octocat` のリポジトリを指す remote を `fork`・`alpha` の順に追加し、push していないブランチから fork の PR を作る値を渡すテストです。直し方が `git push alpha` になることを確認します。')
+      const workspace = givenStepSync('fork と alpha の remote があり、push していないブランチのある一時リポがある', () => {
+        const opened = openWorkspace({ branch: BRANCH })
+        opened.git(['remote', 'add', 'fork', `https://${HOST}/octocat/demo.git`])
+        opened.git(['remote', 'add', 'alpha', `https://${HOST}/octocat/other.git`])
+        return opened
+      })
+      const outcome = await whenStep('pr_check を呼ぶ', () => check(workspace, createArguments({ head: `octocat:${BRANCH}` })))
+      await thenStep('結果が期待どおりになっている', () => {
+        expect(problemsOf(outcome)).toStrictEqual([
+          { field: 'head', code: 'unpushed-commits', message: `Push Status: alpha/${BRANCH} does not exist (not pushed) (fix: git push alpha ${BRANCH})` },
+        ])
+      })
+    })
+
     it('update では事前の確認をせず、push していないブランチでも problem の無い結果を返す', async () => {
       await explains('`method` が `update` で、push していないブランチから呼ぶテストです。事前の確認は `create` のときだけ行うため、問題の無い結果を返すことを確認します。')
       const workspace = givenStepSync('push していないブランチのある一時リポがある', () => openWorkspace({ branch: BRANCH }))
@@ -523,6 +567,79 @@ describe('pr_check', () => {
       const outcome = await whenStep('pr_check を呼ぶ', () => check(workspace, createArguments({ head: `someone:${THREAD_BRANCH}` })))
       await thenStep('結果が期待どおりになっている', () => {
         expect(codesOf(outcome)).toStrictEqual([['head', 'unpushed-commits']])
+      })
+    })
+  })
+
+  describe('作業ディレクトリのリポジトリ', () => {
+    it.for([
+      { name: '別のリポジトリの clone で create を渡すと', head: BRANCH, method: 'create' },
+      { name: '別のリポジトリの clone で update を渡すと', head: BRANCH, method: 'update' },
+      { name: '同じ owner の別のリポジトリの clone で、head に owner を付けると', head: `acme:${BRANCH}`, method: 'create' },
+    ])('$name、git の確認をせずに repository-mismatch の problem を返す', async ({ name, head, method }) => {
+      await explains(`\`acme/other\` の clone で \`acme/demo\` の PR を確認するテストです。${name}、commit していないファイルがあっても、PR のリポジトリの clone を \`directory\` に渡す案内だけを返すことを確認します。`)
+      const workspace = givenStepSync('origin が PR のリポジトリと異なり、commit していないファイルのある一時リポがある', () => {
+        const opened = pushedBranch()
+        opened.git(['remote', 'set-url', 'origin', `git@${HOST}:acme/other.git`])
+        writeFileSync(path.join(opened.directory, 'untracked.txt'), 'untracked\n')
+        return opened
+      })
+      const update = { method, owner: 'acme', repo: 'demo', pullNumber: 21, body: VALID_BODY, reads: { pull_request: readPullRequest() } }
+      const outcome = await whenStep('pr_check を呼ぶ', () => check(workspace, method === 'update' ? update : createArguments({ head })))
+      await thenStep('結果が期待どおりになっている', () => {
+        expect(codesOf(outcome)).toStrictEqual([['repo', 'repository-mismatch']])
+        expect(problemsOf(outcome)[0]?.['message']).toContain('call pr_check with directory: <path of a clone of acme/demo>')
+      })
+    })
+
+    it('origin が fork で、upstream が PR のリポジトリを指していると、problem の無い結果を返す', async () => {
+      await explains('`origin` が `octocat/demo`、`upstream` が `acme/demo` を指す clone から、fork のブランチの PR を作る値を渡すテストです。どれかの remote が一致するため、問題の無い結果を返すことを確認します。')
+      const workspace = givenStepSync('origin が fork で、upstream が PR のリポジトリを指す一時リポがある', () => {
+        const opened = pushedBranch()
+        opened.git(['remote', 'set-url', 'origin', `git@${HOST}:octocat/demo.git`])
+        opened.git(['remote', 'add', 'upstream', `git@${HOST}:acme/demo.git`])
+        return opened
+      })
+      const outcome = await whenStep('pr_check を呼ぶ', () => check(workspace, createArguments({ head: `octocat:${BRANCH}` })))
+      await thenStep('結果が期待どおりになっている', () => {
+        expect(outcome.structured).toStrictEqual({ problems: [] })
+      })
+    })
+
+    it('fork の PR を fork の clone で update すると、problem の無い結果を返す', async () => {
+      await explains('`octocat/demo` だけを指す clone で、`head.repo` が `octocat/demo` の PR の本文を更新するテストです。fork の clone なので、問題の無い結果を返すことを確認します。')
+      const workspace = givenStepSync('origin が fork を指す一時リポがある', () => {
+        const opened = pushedBranch()
+        opened.git(['remote', 'set-url', 'origin', `git@${HOST}:octocat/demo.git`])
+        return opened
+      })
+      const outcome = await whenStep('pr_check を呼ぶ', () => check(workspace, { method: 'update', owner: 'acme', repo: 'demo', pullNumber: 21, body: VALID_BODY, reads: { pull_request: readForkPullRequest() } }))
+      await thenStep('結果が期待どおりになっている', () => {
+        expect(outcome.structured).toStrictEqual({ problems: [] })
+      })
+    })
+  })
+
+  describe('チェックアウトしているブランチ', () => {
+    it('update で base を指定し、PR のブランチをチェックアウトしていないと、head-not-checked-out の problem を返す', async () => {
+      await explains('`main` をチェックアウトした作業ディレクトリで、`method` が `update` の PR の `base` を変更するテストです。PR のブランチをチェックアウトするよう案内する問題を返すことを確認します。')
+      const workspace = givenStepSync('main をチェックアウトした一時リポがある', () => pushedBranch({ branch: 'main' }))
+      const outcome = await whenStep('pr_check を呼ぶ', () => check(workspace, { method: 'update', owner: 'acme', repo: 'demo', pullNumber: 21, base: 'main', reads: { pull_request: readPullRequest() } }))
+      await thenStep('結果が期待どおりになっている', () => {
+        expect(problemsOf(outcome)).toStrictEqual([{
+          field: 'head',
+          code: 'head-not-checked-out',
+          message: `${BRANCH} is not checked out in the directory, so its base cannot be checked: check out ${BRANCH}, or call pr_check with directory: <path of the worktree where ${BRANCH} is checked out>`,
+        }])
+      })
+    })
+
+    it('fork の PR の update で base を指定しても、head-not-checked-out を返さない', async () => {
+      await explains('`main` をチェックアウトした作業ディレクトリで、fork の PR の `base` を変更するテストです。fork の PR の `base` は確認しないため、問題の無い結果を返すことを確認します。')
+      const workspace = givenStepSync('main をチェックアウトした一時リポがある', () => pushedBranch({ branch: 'main' }))
+      const outcome = await whenStep('pr_check を呼ぶ', () => check(workspace, { method: 'update', owner: 'acme', repo: 'demo', pullNumber: 21, base: 'main', reads: { pull_request: readForkPullRequest() } }))
+      await thenStep('結果が期待どおりになっている', () => {
+        expect(outcome.structured).toStrictEqual({ problems: [] })
       })
     })
   })
