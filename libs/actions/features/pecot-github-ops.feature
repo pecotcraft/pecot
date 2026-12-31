@@ -149,7 +149,7 @@ Feature: pecot-github-ops
   @req-pecot-github-ops-005
   Rule: pecot-github-ops.yml は、repo-settings の操作で、リポの設定を変更しない
 
-    @system-integration @github
+    @system-integration @github @sandbox-exclusive
     Scenario: repo-settings を起動すると、ok を返し、テスト環境のリポの設定のずれが 0 件になる
       Given テスト環境のリポの新しいブランチに、このブランチの pecot-github-ops.yml をコミットする
       When 利用者が次のコマンドを実行する

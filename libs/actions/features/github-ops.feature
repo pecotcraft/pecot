@@ -33,7 +33,7 @@ Feature: github ops
       And PECOT_RESULT の result.installation.permissions に secrets が無い
       And github-ops の action の出力に、secret の値が含まれない
 
-    @component-integration
+    @component-integration @sandbox-exclusive
     Scenario: GitHub がインストールの取得の要求に毎回エラーを返す場合は、名前の一覧を取得せずに、secret と variable の登録の有無を返す
       Given pecot-github-ops.yml があり、次の変数と secret だけが登録されている
         """
@@ -56,7 +56,7 @@ Feature: github ops
   @req-github-ops-002
   Rule: github-ops の workflow-doctor は、`Unexpected input(s)` の警告を出力せずに、secret と variable の名前の一覧を返す
 
-    @system-integration @github
+    @system-integration @github @sandbox-exclusive
     Scenario: workflow-doctor を起動すると、警告が表示されずに、secret と variable の名前の一覧を返す
       Given テスト環境のリポの新しいブランチに、このブランチの pecot-github-ops.yml をコミットする
       When 利用者が次のコマンドを実行する

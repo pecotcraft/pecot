@@ -152,7 +152,7 @@ Feature: board sync
       Then #1 の Status が Todo になる
       And #1 は Blocked の列に残る
 
-    @system-integration @github
+    @system-integration @github @sandbox-exclusive @sandbox-main-pecot-board-sync
     Scenario: テスト環境のボードで、前提の Issue を閉じる PR のマージの後に手動で起動すると、Ready の Issue の Needs Attention が Todo に戻る
       Given テスト環境のリポの main に、このブランチの pecot-board-sync.yml をコミットする
       And テスト環境のボードに前提の Issue と、それを待つ Blocked の Issue がある
@@ -291,7 +291,7 @@ Feature: board sync
         """
       Then Archived の列のカードは 20 件のまま残る
 
-    @system-integration @github
+    @system-integration @github @sandbox-exclusive @sandbox-main-pecot-board-sync
     Scenario: テスト環境のボードで、Archived のカードが 20 件を超えると、最初に置いたカードがボードから削除され、Issue は残る
       Given テスト環境のリポの main に、このブランチの pecot-board-sync.yml をコミットする
       And テスト環境のボードの Archived の列に、Issue のカードが 21 件ある

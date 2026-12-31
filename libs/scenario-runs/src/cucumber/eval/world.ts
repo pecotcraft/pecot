@@ -2,6 +2,8 @@ import { setWorldConstructor, World } from '@cucumber/cucumber'
 import type { PickleStep } from '@cucumber/messages'
 
 import type { CaseMock, HistoryTurn, Outcome, Scaffold } from '../../domain/eval-case.js'
+import type { StepKind } from '../../domain/eval-step.js'
+import type { EvalInputs } from '../../infra/eval-inputs.js'
 import { newRunDirectory } from '../run-directory.js'
 
 /**
@@ -20,6 +22,8 @@ export class EvalWorld extends World {
   readonly outcomes: Outcome[] = []
   request: string | undefined
   currentStep: PickleStep | undefined
+  currentKind: StepKind | undefined
+  inputs: EvalInputs = { directory: '', contents: new Map() }
 }
 
 setWorldConstructor(EvalWorld)

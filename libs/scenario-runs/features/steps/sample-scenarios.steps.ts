@@ -91,5 +91,5 @@ Then('出力に、片付けの失敗の理由がある', function (this: Feature
 
 Then('`claude plugin eval` は起動されない', function (this: FeatureRunWorld) {
   if (existsSync(path.join(this.fakeBin, 'claude.log'))) throw new Error(`claude が起動されました。出力:\n${this.output}`)
-  if (!this.output.includes('When には依頼の文を doc string で書いてください')) throw new Error(`依頼の文が無いことのエラーではありません:\n${this.output}`)
+  if (!this.output.includes('When の依頼の文がありません')) throw new Error(`依頼の文が無いことのエラーではありません:\n${this.output}`)
 })

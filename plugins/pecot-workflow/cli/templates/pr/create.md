@@ -51,7 +51,7 @@ draft: false
 
 ### 2. 不正な形式の名前を渡すと、使える値を示して止まる
 
-**`--format` に `csv` と `json` 以外を渡すと、使える値を示して止まるようになりました**。たとえば `--format xml` と打つと、「csv か json を指定してください」と出て、ファイルは書き出しません。
+**`--format` に `csv` と `json` 以外を渡すと、使える値を示して止まるようになりました**。たとえば `--format xml` と打つと、「CSV か JSON を指定してください」と出て、ファイルは書き出しません。
 
 ### 3. `--format` を省いたときの動きは変わらない
 
@@ -63,7 +63,7 @@ draft: false
 |---|---|---|
 | `mytool export` | JSON を書き出す | JSON を書き出す（変わらない） |
 | `mytool export --format csv` | 「unknown option」で止まる | CSV を書き出す |
-| `mytool export --format xml` | 「unknown option」で止まる | 「csv か json を指定してください」で止まる |
+| `mytool export --format xml` | 「unknown option」で止まる | 「CSV か JSON を指定してください」で止まる |
 
 ## Risks
 
@@ -75,7 +75,7 @@ draft: false
 
 #### Rule 1. 新規: `mytool export` は、CSV を指定されると、一覧を CSV で書き出す
 
-##### Scenario: 値にカンマと改行を含む行があると、値を CSV の 1 つのセルに書き出す
+##### Scenario: メモが「りんご, みかん」の行があると、メモを 1 つのセルに書き出す
 
 - Red — 3f9c2a1 で 1 件失敗
 
@@ -96,7 +96,7 @@ draft: false
 
 #### Rule 2. 変更: どのコマンドも、もし引数の値が誤っているなら、指定できる値を表示する
 
-##### Scenario: 形式に xml を指定すると、csv と json を表示する
+##### Scenario: 一覧の書き出しで XML を指定すると、「CSV か JSON を指定してください」を表示する
 
 - Red — 3f9c2a1 で 1 件失敗
 

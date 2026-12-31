@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// .feature の各 Scenario が、Given・When・Then の step（When は doc string 付き）とテストレベルのタグを持つかを確かめる。
+// .feature の各 Scenario が、Then の step とテストレベルのタグを持ち、step を Given・When・Then の順に並べているかを確かめる。
 // 決まりは .claude/rules/test-features.md の「書き方」。Cucumber.js が実行する単位の pickle で判定する。
 
 import { execFileSync } from "node:child_process";
@@ -25,18 +25,13 @@ const COMMAND_PREFIX = String.raw`(?:(?:pnpm\s+exec|npx|exec|nohup|time|env|time
 const AGENT_NAME = String.raw`(?:\S*\/)?(?:claude(?!\s+(?:plugin|mcp|config|update|doctor|install|auth|setup-token)(?:\s|$))|copilot)`;
 const AGENT_COMMAND = new RegExp(`${COMMAND_START}${COMMAND_PREFIX}${AGENT_NAME}(?=[\\s'"\x60)]|$)`);
 
-const joined = (names) =>
-  names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
-
-// 続けて並ぶ同じ種類を 1 つにまとめ、Given・When・Then でなければ文言を返す。
+// 続けて並ぶ同じ種類を 1 つにまとめ、Then が無いか、Given・When・Then の順でなければ文言を返す。Given と When は省略できる。
 const orderProblem = (kinds) => {
+  if (!kinds.includes("Then")) return "missing Then step";
   const collapsed = kinds.filter((kind, index) => index === 0 || kinds[index - 1] !== kind);
-  if (collapsed.join() === ORDER.join()) return null;
-  const missing = ORDER.filter((kind) => !collapsed.includes(kind));
-  if (missing.length === 0) {
-    return `steps out of order: ${collapsed.join(", ")}; expected ${ORDER.join(", ")}`;
-  }
-  return `missing ${joined(missing)} step${missing.length > 1 ? "s" : ""}`;
+  const expected = ORDER.filter((kind) => collapsed.includes(kind));
+  if (collapsed.join() === expected.join()) return null;
+  return `steps out of order: ${collapsed.join(", ")}; expected ${ORDER.join(", ")}`;
 };
 
 // pickle の step から、Background・Rule の中も含めた元の step（keyword と行）を引く。
@@ -211,16 +206,14 @@ const checkPickle = (pickle, steps, names) => {
   for (const pickleStep of pickle.steps) {
     const step = steps.get(pickleStep.astNodeIds[0]);
     const label = `'${step.keyword.trim()} ${pickleStep.text}'`;
-    const kind = KIND[pickleStep.type];
+    // `*` と、その後の And・But は種類が決まらないので、直前の step の種類を引き継ぐ。Background の step も直前に含む
+    const kind = KIND[pickleStep.type] ?? kinds.at(-1);
     if (!kind) {
       problems.push([step.location.line, `step ${label} has no Given, When or Then kind`]);
       continue;
     }
     kinds.push(kind);
     const docString = pickleStep.argument?.docString;
-    if (kind === "When" && !docString) {
-      problems.push([step.location.line, `When step ${label} has no doc string`]);
-    }
     if (tags.has("@eval")) continue;
     if (kind === "Given" && CLOUD_GIVEN.test(pickleStep.text)) {
       problems.push([step.location.line, `step ${label} loads a child agent; tag the scenario @eval`]);

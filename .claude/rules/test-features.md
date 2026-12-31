@@ -19,15 +19,19 @@ feature-files.md の「変更するものの種類ごとのシナリオとテス
 - MCP サーバのツール・action・pecot-actions のワークフロー・`plugins/*/skills/` のスキルの `.feature` には、`Feature:` の下に説明文を記載する
   - 説明文は、ドキュメントサイトのページの紹介文になる。形は `.claude/rules/pages-site.md` の「ページの紹介文」に従う
   - 説明文の有無と言語は、`docs-site:lint-defs` が確かめる。スキルでは言語を確かめず、`SKILL.md` の `description` と同じ文が無いことを確かめる
-- ほかの `.feature` には、`Feature:` の下に説明文を記載しない
-- 1 つのファイルに複数の Scenario を書いてよい。Scenario の名前は、1 つのファイルの中で重ねない
-- Scenario か Feature に、テストレベルのタグを 1 つ付ける
+- ほかの `.feature` には、`Feature:` の下に説明文を記載しない。説明文をサイトのページの紹介文に使用するため、このリポだけの規則にする
+- 1 つのファイルに複数の Scenario を書いてよい。Scenario の名前は、1 つのファイルの中で重ねない。実行の記録とテストレポートが名前で Scenario を区別するため、このリポだけの規則にする
+- Scenario か Feature に、テストレベルのタグを 1 つ付与する。CI が実行する Scenario をタグで選択するため、このリポだけの規則にする
   - タグは `@component`・`@component-integration`・`@system`・`@system-integration` のどれか
   - 決め方は `.claude/rules/test-levels.md` にある
-- Given・When・Then の step を 1 つ以上ずつ、この順に書く。`And`・`But` は直前の step と同じ種類に数える
-- `*` の step と、Scenario の先頭の `And`・`But` は使わない
-- When の step に doc string を付け、起点への入力を書く。起点がスキルなら子のセッションへの依頼の文、利用者が打つコマンドならその行を書く。ほかの step の文は起点に入力しない
-- 子のエージェントを起動する Scenario には `@eval` を付ける。`@eval` は `@system` と一緒にだけ付ける
+- 同時に実行できない `@github` の Scenario には、次のタグを付与する。判定は `libs/scenario-runs/src/domain/parallel-assign.ts` にある
+  - `@sandbox-exclusive`: テスト環境の設定やファイル全体を読む、リポに鍵を登録する、または main の `pecot-board-sync.yml` の実行を待つ Scenario
+  - `@sandbox-main-<ワークフロー>`: テスト環境のリポの main に、そのワークフローのファイルをコミットする Scenario。`<ワークフロー>` は、拡張子を除いたファイル名
+- step は Given・When・Then の順に書く。Then は 1 つ以上書き、Given と When は省略できる（[Example](https://cucumber.io/docs/gherkin/reference/)）
+- `And`・`But`・`*` は、直前の step と同じ種類に数える。同じ種類の step を列挙するときは `*` を使用できる。Scenario の先頭の step には、Given・When・Then のどれかを書く
+- step の文には、起点に入力するコマンドの行・依頼の文・JSON を書かず、操作の目的を書く。入力は step 定義に書く。`@eval` の Scenario の入力だけは、「eval」の節で決めたファイルに書く
+  - doc string は、メールの本文のように、step の文章が 1 行に収まらないときだけ使用する（[Doc Strings](https://cucumber.io/docs/gherkin/reference/)）
+- step が子のエージェントを起動する Scenario には、`@eval` を付与する。`@eval` は `@system` と、`@github` は `@system-integration` と一緒にだけ付与する。step 定義に記載したエージェントの起動は、hook が検出しないので、Scenario の作成者が確認する
 - step 定義は Cucumber.js の `Given`・`When`・`Then` で書き、包む層を作らない
 - step 定義のファイルは、確認する対象の種類（AWS のリソースなど）ごとに 1 つ作成する。Feature ごとには作成しない（[Step Organization](https://github.com/cucumber/docs/blob/main/content/docs/gherkin/step-organization.md)）
   - 例: ログのイベントを確認する step は、ツールが 2 つあっても、`log-events.ts` だけに定義する
@@ -38,13 +42,11 @@ feature-files.md の「変更するものの種類ごとのシナリオとテス
 @system @eval
 Feature: w-ready
 
-  Scenario: 小さな修正を頼むと、Issue と計画のコメントがテスト環境のリポに作成される
+  Scenario: README の誤字の修正を依頼すると、Issue と計画のコメントを作成する
     Given 利用者がクラウドのスレッドで pecot-workflow を読み込んでいる
-    When 利用者が次の依頼を送る
-      """
-      README の誤字を直してください
-      """
-    Then テスト環境のリポに Issue が 1 件作成され、ボードの進行の欄が Active になる
+    When 利用者が、README の誤字の修正を依頼する
+    Then 誤字の修正の Issue が作成される
+    And ボードで、Issue の作業が進行中になる
     And Issue に計画のコメントが投稿される
 ```
 
@@ -86,7 +88,10 @@ Feature の単位・ファイル名・Rule を記載する Feature の決め方�
 - `@eval` の Scenario は、スキルごとに 1 本だけ置く。スキルの最も重要な 1 区間を通し、スキルの目的を果たしたかで合否を決める
 - eval を足すのは、本番でスキルが目的を果たせなかった振る舞いがあったときだけにする
 - 区間より前の決定は、前のやりとり・準備のスクリプト（scaffold）・モックで用意する
-- When の依頼の文は、直前の決定のカードの答えか、利用者やワークフローが本番で実際に送る文と同じにする
+- 依頼の文・前のやりとり・採点の定義は、`features/support/eval/<.feature の名前>/` のファイルに書く
+  - `steps.json` に、step の文をキー、同じディレクトリのファイルの名前を値にして書く。step の文を変更したら、キーも同じ文に変更する
+  - 依頼の文が無い When か、Scenario の step と一致しない `steps.json` の文か、`steps.json` から参照されないファイルがあると、評価を始めずに失敗する
+- 依頼の文は、直前の決定のカードの答えか、利用者やワークフローが本番で実際に送る文と同じにする
 - 判定は、SKILL.md の文から写したスキルの目的を果たさないと出ない違いを、用意する状態に置いて行う
 - 成果物と手順は機械（regex・tool_used・tool_order・file_exists）で判定し、機械で判定できない短い出力にだけ llm の grader を使う
 - step 定義は、プラグインを読み込む 1 通りだけで `claude plugin eval` を 3 回実行する。子と llm の grader のモデルは固定し、1 回のコマンドの費用に上限を設ける

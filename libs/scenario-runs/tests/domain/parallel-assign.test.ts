@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { canAssign, environmentFor } from '../../src/domain/parallel-assign.js'
+import { canAssign, environmentFor, isExclusive, mainFileLocks } from '../../src/domain/parallel-assign.js'
 import type { AssignRules } from '../../src/domain/parallel-assign.js'
 import { explains } from '../_helpers/explains.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
@@ -48,6 +48,22 @@ describe('canAssign', () => {
     const canRun = whenStepSync('候補を実行できるかを求める', () => canAssign(candidate, running, given))
     thenStepSync('期待した判定を返す', () => {
       expect(canRun).toBe(expected)
+    })
+  })
+})
+
+describe('isExclusive と mainFileLocks', () => {
+  it.for([
+    { name: '@sandbox-exclusive', tags: ['@system-integration', '@github', '@sandbox-exclusive'], exclusive: true, locks: [] },
+    { name: '@sandbox-main-pecot-review', tags: ['@github', '@sandbox-main-pecot-review'], exclusive: false, locks: ['pecot-review'] },
+    { name: '両方のタグ', tags: ['@sandbox-exclusive', '@sandbox-main-pecot-board-sync'], exclusive: true, locks: ['pecot-board-sync'] },
+    { name: 'テストレベルのタグだけ', tags: ['@system-integration'], exclusive: false, locks: [] },
+  ])('$name のとき、重ねないかと、main に置くファイルの名前を返す', async ({ tags, exclusive, locks }) => {
+    await explains('Scenario のタグから、同時に実行できない Scenario を決める処理のテストです。@sandbox-exclusive のある Scenario は重ねず、@sandbox-main- の後ろの名前を、main のファイルの名前として返すことを確認します。')
+    const given = givenStepSync('Scenario のタグがある', () => tags)
+    const result = whenStepSync('タグを読む', () => ({ exclusive: isExclusive(given), locks: [...mainFileLocks(given)] }))
+    thenStepSync('期待した判定を返す', () => {
+      expect(result).toEqual({ exclusive, locks })
     })
   })
 })

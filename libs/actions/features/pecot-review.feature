@@ -2,7 +2,7 @@ Feature: pecot-review
 
   PR をレビューし、指摘を PR に投稿するワークフローです。PR を開いたときに実行されます。
 
-  @system-integration @github
+  @system-integration @github @sandbox-main-pecot-review
   Scenario: pecot-review.yml を変える PR を作ると、レビューを飛ばし、Finish の step がコメント無しで成功する
     Given テスト環境のリポの main に、このブランチの pecot-review.yml をコミットする
     And pecot-review.yml を変えるブランチがある
@@ -14,7 +14,7 @@ Feature: pecot-review
     And pecot-review.yml の実行で、"Finish" の step が success になる
     And pecot-review.yml のレビューで、検証用の PR に ## Findings のコメントとレビューの停止のコメントが付かない
 
-  @system-integration @github
+  @system-integration @github @sandbox-main-pecot-review
   Scenario: レビューの run を途中で取り消すと、上限の変数と合言葉を示す停止のコメントが 1 つ付く
     Given テスト環境のリポの main に、このブランチの pecot-review.yml をコミットする
     And 指摘の出る変更を載せたブランチがある
@@ -51,7 +51,7 @@ Feature: pecot-review
   @req-pecot-review-007
   Rule: `pecot-review.yml` は、コードを変更せずに、指摘を、該当の行へのコメントと指摘の一覧のコメントとして PR に投稿する
 
-    @system-integration @github
+    @system-integration @github @sandbox-main-pecot-review
     Scenario: 自前の App の変数があるリポで PR を作ると、レビューが ## Findings のコメントを github-actions[bot] で付ける
       Given テスト環境のリポの main に、このブランチの pecot-review.yml をコミットする
       And テスト環境のリポに変数 PECOT_WORKFLOW_APP_CLIENT_ID がある
@@ -182,7 +182,7 @@ Feature: pecot-review
         """
       Then w-pr-review スキルが、その PR を指定して実行される
 
-    @system-integration @github
+    @system-integration @github @sandbox-main-pecot-review
     Scenario: テスト環境のリポで、bot の指摘の一覧がある PR に commit を push すると、Review の step が skipped になる
       Given テスト環境のリポの main に、このブランチの pecot-review.yml をコミットする
       And レビューを起動せずに開いた PR があり、bot が投稿した指摘の一覧のコメントがある

@@ -150,7 +150,7 @@ Feature: app_create
       Then `acme/a` と `acme/b` の Actions に、鍵が 1 組ずつ登録される
       And 組織 acme の Actions に、鍵は登録されない
 
-    @system-integration @github
+    @system-integration @github @sandbox-exclusive
     Scenario: registration に repository を指定すると、GitHub のリポの secret と variable に鍵が登録される
       Given テスト環境のリポの Actions に、`PECOT_WORKFLOW_APP_*` が登録されていない
       And GitHub の作成画面で App を作成すると、GitHub がテスト用の App の鍵を返す
