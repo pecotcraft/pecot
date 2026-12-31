@@ -9,11 +9,12 @@ import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 import { Given, Then, When } from '@cucumber/cucumber'
+import type { DataTable } from '@cucumber/cucumber'
 
 import { installFakeResponses, shellQuote } from '../../../workflow-core/tests/_helpers/fake-executables.ts'
 
 import { respondToCurl } from './fake-curl.ts'
-import type { JaWritingWorld } from './world.ts'
+import type { JaWritingWorld, Source } from './world.ts'
 
 const PROJECT = path.resolve(import.meta.dirname, '../..')
 const GUIDE_PDF = path.resolve(import.meta.dirname, '../fixtures/guide.pdf')
@@ -21,49 +22,67 @@ const GUIDE_PDF = path.resolve(import.meta.dirname, '../fixtures/guide.pdf')
 const REPOSITORY_URL = 'https://example.com/docs.git'
 const COMMIT = '1234567890abcdef1234567890abcdef12345678'
 const DOCUMENTS = '/docs/ja/'
+// ガイドの内容と違う sha256
+const OTHER_SHA256 = '0'.repeat(64)
 
-// 題・見出し・HTML の見出し・箇条書きの先頭の太字
-const MARKDOWN_ITEM_NAMES = [
-  '---',
-  'title: "クラスターの管理"',
-  '---',
-  '## 1.2 ノードの追加 {#add-node}',
-  '',
-  '- **ポッド**: 説明',
-  '',
-  '<h3>イベント<code>の</code>一覧</h3>',
-  '',
-].join('\n')
+// 開発者が項目名の一覧を導入するコマンド
+const SETUP: readonly string[] = ['libs/ja-writing/bin/setup-resources.sh', 'heading-terms']
 
-// 表のセル・コードブロックの行・本文の行
-const MARKDOWN_TEXT = [
-  '',
-  '| 項目 | 説明 |',
-  '|:---|:---|',
-  '| `kubectl` の設定 | 長い説明の文です。 |',
-  '',
-  '```',
-  '# コードの中のコメント',
-  '```',
-  '',
-  'クラスターを 復元する。',
-  '',
-].join('\n')
+// 表の「種類」のうち、PO と JSON の文書の内容
+const PO_KIND = 'PO の訳文'
+const JSON_KIND = 'JSON の文字列'
+// 公式の文書の書式に変換できる種類
+const KINDS: ReadonlySet<string> = new Set([
+  '題', '見出し', '箇条書きの先頭の太字', 'HTML の見出し', '表の列名', '表のセル', 'コードブロックの行', '本文の行', PO_KIND, JSON_KIND,
+])
 
-const PO = [
-  'msgid "Status"',
-  'msgstr "状態"',
-  '',
-  'msgid ""',
-  'msgstr ""',
-  '"失敗したすべての"',
-  '"テストを表示する。"',
-  '',
-].join('\n')
+type Contents = (kind: string) => readonly string[]
 
-const JSON_TEXT = JSON.stringify({ contents: { a: '保存', b: ['開く', 'ファイルを開きます。'] } })
+// 表の行を、種類から内容を引ける形にする
+function contentsOf(table: DataTable): Contents {
+  const rows = table.hashes()
+  assert.deepEqual(rows.filter(row => !KINDS.has(row['種類'] ?? '')), [], '書式に変換できない種類の行があります')
+  return kind => rows.filter(row => row['種類'] === kind).map(row => row['内容'] ?? '')
+}
 
-const GUIDE_LINES = ['取消処理', '帳票の出力項目を、発注者と開発者が合意する。']
+function tableRow(cells: readonly string[]): string {
+  return `| ${cells.join(' | ')} |`
+}
+
+// 見出しの ID の記法と、HTML の見出しの中の要素は、一覧の作成で削除される
+function toMarkdown(contents: Contents): string {
+  const columns = contents('表の列名')
+  return [
+    ...contents('題').flatMap(text => ['---', `title: "${text}"`, '---']),
+    ...contents('見出し').flatMap(text => [`## ${text} {#add-node}`, '']),
+    ...contents('箇条書きの先頭の太字').flatMap(text => [`- **${text}**: 説明`, '']),
+    ...contents('HTML の見出し').flatMap(text => [`<h3>${text.replace('の', '<code>の</code>')}</h3>`, '']),
+    tableRow(columns),
+    `|${columns.map(() => ':---|').join('')}`,
+    tableRow(contents('表のセル')),
+    '',
+    '```',
+    ...contents('コードブロックの行'),
+    '```',
+    '',
+    ...contents('本文の行'),
+    '',
+  ].join('\n')
+}
+
+// 文の訳文は、gettext の書式どおり 2 行に分ける
+function toPo(contents: Contents): string {
+  return contents(PO_KIND).map((text) => {
+    if (!text.endsWith('。')) return `msgid "Status"\nmsgstr "${text}"\n`
+    const middle = Math.floor(text.length / 2)
+    return `msgid ""\nmsgstr ""\n"${text.slice(0, middle)}"\n"${text.slice(middle)}"\n`
+  }).join('\n')
+}
+
+function toJson(contents: Contents): string {
+  const [first, ...rest] = contents(JSON_KIND)
+  return JSON.stringify({ contents: { a: first, b: rest } })
+}
 
 function git(directory: string, ...rest: readonly string[]): string {
   return execFileSync('git', ['-C', directory, ...rest], { encoding: 'utf8' }).trim()
@@ -112,123 +131,109 @@ function sha256Of(file: string): string {
   return createHash('sha256').update(readFileSync(file)).digest('hex')
 }
 
-Given('文書の Git リポジトリに、`docs\\/ja\\/` の文書と `docs\\/en\\/` の文書がある', function (this: JaWritingWorld) {
+// 項目名と比べる文書の定義のうち、URL で取得するガイドの 1 件
+function guideSource(file: string, sha256: string): Source {
+  return { name: 'guide', files: [{ url: pathToFileURL(file).href, sha256 }], license: 'test' }
+}
+
+Given('公式の文書に、日本語の文書と英語の文書がある', function (this: JaWritingWorld) {
   createRepository(this, { 'docs/ja/a.md': '## 日本語の見出し\n\n最初の行です。\n', 'docs/en/a.md': '## 英語の見出し\n' })
 })
 
-Given('定義に、そのリポジトリのコミットと、パス `\\/docs\\/ja\\/` を記載している', function (this: JaWritingWorld) {
-  this.sources.push({ name: 'docs', repository: `file://${this.repository}`, commit: this.commit, paths: ['/docs/ja/'], license: 'MIT' })
+Given('項目名と比べる文書が、今の版の日本語の文書に固定されている', function (this: JaWritingWorld) {
+  this.sources.push({ name: 'docs', repository: `file://${this.repository}`, commit: this.commit, paths: [DOCUMENTS], license: 'MIT' })
 })
 
-Given('定義のコミットの後に、`docs\\/ja\\/` の文書に行を追加したコミットがある', function (this: JaWritingWorld) {
+Given('固定した版の後に、日本語の文書に行が追加された', function (this: JaWritingWorld) {
   writeIn(this.repository, 'docs/ja/a.md', '## 日本語の見出し\n\n最初の行です。\n\n後の行です。\n')
   commitAll(this.repository, 'later')
 })
 
-Given('定義に、テキストのファイルの URL と、ファイルの内容と違う sha256 を記載している', function (this: JaWritingWorld) {
+Given('取得するガイドの内容が、固定した内容と違う', function (this: JaWritingWorld) {
   this.file = writeIn(this.directory, 'source/guide.txt', '取消処理\n')
   respondToCurl(this.fakeBin, this.file)
-  this.sources.push({ name: 'guide', files: [{ url: pathToFileURL(this.file).href, sha256: '0'.repeat(64) }], license: 'test' })
+  this.sources.push(guideSource(this.file, OTHER_SHA256))
 })
 
-Given('Git リポジトリの Markdown の文書に、題「クラスターの管理」、見出し「1.2 ノードの追加」、HTML の見出し「イベントの一覧」、箇条書きの先頭の太字「ポッド」がある', function (this: JaWritingWorld) {
+Given('公式の文書に、次の語句と文がある', function (this: JaWritingWorld, table: DataTable) {
+  const contents = contentsOf(table)
   this.repository = path.join(this.directory, 'origin')
-  writeIn(this.repository, 'docs/ja/a.md', MARKDOWN_ITEM_NAMES)
-})
-
-Given('同じ文書に、表のセル「`kubectl` の設定」と「長い説明の文です。」、本文の行「クラスターを 復元する。」、コードブロックの行「# コードの中のコメント」がある', function (this: JaWritingWorld) {
-  writeIn(this.repository, 'docs/ja/a.md', `${MARKDOWN_ITEM_NAMES}${MARKDOWN_TEXT}`)
-})
-
-Given('PO の文書に訳文「状態」と「失敗したすべてのテストを表示する。」が、JSON の文書に文字列「保存」と「ファイルを開きます。」がある', function (this: JaWritingWorld) {
-  writeIn(this.repository, 'docs/ja/b.po', PO)
-  writeIn(this.repository, 'docs/ja/c.json', JSON_TEXT)
-})
-
-Given('定義に、そのリポジトリのコミットと、文書のパスを記載している', function (this: JaWritingWorld) {
+  writeIn(this.repository, 'docs/ja/a.md', toMarkdown(contents))
+  writeIn(this.repository, 'docs/ja/b.po', toPo(contents))
+  writeIn(this.repository, 'docs/ja/c.json', toJson(contents))
   respondToGit(this)
   this.sources.push({ name: 'docs', repository: REPOSITORY_URL, commit: COMMIT, paths: [DOCUMENTS], license: 'MIT' })
 })
 
-Given('「取消処理」の行と、「帳票の出力項目を、発注者と開発者が合意する。」の行がある、テキストのファイルがある', function (this: JaWritingWorld) {
-  this.file = writeIn(this.directory, 'source/guide.txt', `${GUIDE_LINES.join('\n\n')}\n`)
-})
-
-Given('定義に、文書の名前 `guide` と、そのファイルの URL と sha256 を記載している', function (this: JaWritingWorld) {
-  this.sources.push({ name: 'guide', files: [{ url: pathToFileURL(this.file).href, sha256: sha256Of(this.file) }], license: 'test' })
+Given(/^ガイドに、「([^」]+)」の行がある$/u, function (this: JaWritingWorld, line: string) {
+  this.guideLines.push(line)
+  this.file = writeIn(this.directory, 'source/guide.txt', `${this.guideLines.join('\n\n')}\n`)
+  this.sources = [guideSource(this.file, sha256Of(this.file))]
 })
 
 // 導入のスクリプトを一時ディレクトリに複製し、定義を Scenario の定義に差し替えて実行する。導入先は一時ディレクトリにする
-function runSetup(world: JaWritingWorld, command: string): SpawnSyncReturns<string> {
+function runSetup(world: JaWritingWorld): SpawnSyncReturns<string> {
   const root = path.join(world.directory, 'repository')
   const project = path.join(root, 'libs', 'ja-writing')
   cpSync(path.join(PROJECT, 'bin'), path.join(project, 'bin'), { recursive: true })
   cpSync(path.join(PROJECT, 'src', 'resources'), path.join(project, 'src', 'resources'), { recursive: true })
   writeFileSync(path.join(project, 'src', 'resources', 'heading-terms-sources.json'), JSON.stringify({ sources: world.sources }))
-  const [program, ...rest] = command.trim().split(' ')
-  assert.ok(program !== undefined, command)
-  return spawnSync(program, rest, { cwd: root, encoding: 'utf8', env: world.environment })
+  return spawnSync('bash', SETUP, { cwd: root, encoding: 'utf8', env: world.environment })
 }
 
-Given('項目名と比べる文書の定義に、「取消処理」の行がある PDF のファイルがある', function (this: JaWritingWorld) {
-  this.sources.push({ name: 'guide', files: [{ url: pathToFileURL(GUIDE_PDF).href, sha256: sha256Of(GUIDE_PDF) }], license: 'test' })
-})
-
-Given('開発者が `{}` を実行した', function (this: JaWritingWorld, command: string) {
-  const run = runSetup(this, command)
+Given(/^項目名の一覧が、「([^」]+)」の行がある PDF のガイドから作成されている$/u, function (this: JaWritingWorld, line: string) {
+  this.sources.push(guideSource(GUIDE_PDF, sha256Of(GUIDE_PDF)))
+  const run = runSetup(this)
   assert.equal(run.status, 0, run.stderr)
+  assert.ok(linesOf(this, 'labels.txt').includes(line))
 })
 
-When('開発者が次のコマンドを実行する', function (this: JaWritingWorld, command: string) {
-  this.run = runSetup(this, command)
+When('開発者が、項目名の一覧を導入する', function (this: JaWritingWorld) {
+  this.run = runSetup(this)
 })
 
-Then('導入先の本文の一覧に、定義のコミットの `docs\\/ja\\/` の文書の行がある', function (this: JaWritingWorld) {
+Then('本文の一覧に、固定した版の日本語の文書の行がある', function (this: JaWritingWorld) {
   assert.equal(this.run?.status, 0, this.run?.stderr)
   assert.ok(linesOf(this, 'text.txt').includes('最初の行です。'))
 })
 
-Then('本文の一覧に、`docs\\/en\\/` の文書の行と、後のコミットで追加した行が無い', function (this: JaWritingWorld) {
-  const lines = linesOf(this, 'text.txt')
-  assert.deepEqual(lines.filter(line => line === '##英語の見出し' || line === '後の行です。'), [])
+Then('本文の一覧に、英語の文書の行が無い', function (this: JaWritingWorld) {
+  assert.equal(linesOf(this, 'text.txt').includes('##英語の見出し'), false)
 })
 
-Then('コマンドが 0 以外の終了コードで終了する', function (this: JaWritingWorld) {
+Then('本文の一覧に、後で追加された行が無い', function (this: JaWritingWorld) {
+  assert.equal(linesOf(this, 'text.txt').includes('後の行です。'), false)
+})
+
+Then('ガイドの内容が固定した内容と違うことが、エラーとして表示される', function (this: JaWritingWorld) {
   assert.ok(this.run?.status !== 0 && this.run?.status !== null, this.run?.stderr)
-})
-
-Then('標準エラーに、URL と、取得したファイルの sha256 と、定義の sha256 が表示される', function (this: JaWritingWorld) {
-  const expected = `sha256 of ${pathToFileURL(this.file).href} is ${sha256Of(this.file)}, not ${'0'.repeat(64)}`
+  const expected = `sha256 of ${pathToFileURL(this.file).href} is ${sha256Of(this.file)}, not ${OTHER_SHA256}`
   assert.ok(this.run?.stderr.includes(expected), this.run?.stderr)
 })
 
-Then('導入先に一覧が作成されない', function (this: JaWritingWorld) {
+Then('項目名の一覧が作成されない', function (this: JaWritingWorld) {
   assert.equal(existsSync(this.terms), false)
 })
 
-Then('導入先の項目名の一覧に、「クラスターの管理」「ノードの追加」「イベントの一覧」「ポッド」「kubectlの設定」「状態」「保存」がある', function (this: JaWritingWorld) {
+Then('項目名の一覧が、次の語句だけになる', function (this: JaWritingWorld, table: DataTable) {
   assert.equal(this.run?.status, 0, this.run?.stderr)
-  // 一覧の全体を比べる。step の 7 つのほかは、表の見出しの「項目」「説明」と、JSON の文字列の「開く」
-  const expected = ['kubectlの設定', 'イベントの一覧', 'クラスターの管理', 'ノードの追加', 'ポッド', '保存', '状態', '説明', '開く', '項目']
-  assert.deepEqual(linesOf(this, 'labels.txt'), expected)
+  assert.deepEqual(linesOf(this, 'labels.txt'), table.raw().flat())
 })
 
-Then('項目名の一覧に、「長い説明の文です。」「失敗したすべてのテストを表示する。」「ファイルを開きます。」が無い', function (this: JaWritingWorld) {
-  const labels = linesOf(this, 'labels.txt')
-  assert.deepEqual(['長い説明の文です。', '失敗したすべてのテストを表示する。', 'ファイルを開きます。'].filter(label => labels.includes(label)), [])
-})
-
-Then('本文の一覧に、「クラスターを復元する。」「#コードの中のコメント」「失敗したすべてのテストを表示する。」「ファイルを開きます。」の行がある', function (this: JaWritingWorld) {
+Then('本文の一覧に、次の行がある', function (this: JaWritingWorld, table: DataTable) {
   const lines = linesOf(this, 'text.txt')
-  const expected = ['クラスターを復元する。', '#コードの中のコメント', '失敗したすべてのテストを表示する。', 'ファイルを開きます。']
-  assert.deepEqual(expected.filter(line => !lines.includes(line)), [])
+  assert.deepEqual(table.raw().flat().filter(line => !lines.includes(line)), [])
 })
 
-Then('導入先の項目名の一覧に、「取消処理」があり、「帳票の出力項目を、発注者と開発者が合意する。」が無い', function (this: JaWritingWorld) {
+Then(/^項目名の一覧が、「([^」]+)」だけになる$/u, function (this: JaWritingWorld, label: string) {
   assert.equal(this.run?.status, 0, this.run?.stderr)
-  assert.deepEqual(linesOf(this, 'labels.txt'), ['取消処理'])
+  assert.deepEqual(linesOf(this, 'labels.txt'), [label])
 })
 
-Then('本文の一覧と、導入先の `guide.txt` に、2 つの行がある', function (this: JaWritingWorld) {
-  assert.deepEqual([linesOf(this, 'text.txt'), linesOf(this, 'guide.txt')], [GUIDE_LINES, GUIDE_LINES])
+Then('本文の一覧に、ガイドの 2 つの行がある', function (this: JaWritingWorld) {
+  assert.deepEqual(linesOf(this, 'text.txt'), this.guideLines)
+})
+
+Then('ガイドだけの本文の一覧に、ガイドの 2 つの行がある', function (this: JaWritingWorld) {
+  assert.deepEqual(linesOf(this, 'guide.txt'), this.guideLines)
 })
