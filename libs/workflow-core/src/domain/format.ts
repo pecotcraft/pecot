@@ -1,4 +1,4 @@
-// 出力フォーマット関数。ボード表示や Issue 一覧の整形を担当する。
+// ボードの一覧の応答を変換し、判定の入力にする。
 //
 // 入力は GitHub の GraphQL 応答（JSON）をそのまま受ける。
 // 入力の読み取りでは、キーが無いことと null を同じ「無い」として扱う。
@@ -10,25 +10,8 @@ import type { JsonObject } from './json.js'
 import { isJsonArray, pythonRepr } from './python-format.js'
 import type { JsonValue } from './python-format.js'
 
-// ステータスマッピング（表示ラベル → マッチパターン）
-const STATUS_PATTERNS: ReadonlyMap<string, readonly string[]> = new Map([
-  ['Active', ['Active']],
-  ['In Review', ['In Review']],
-  ['Blocked', ['Blocked']],
-  ['Ready', ['Ready']],
-  ['Pending', ['Pending']],
-  ['Backlog', ['Backlog']],
-  ['Archived', ['Archived']],
-])
-
-// 表示順序
-const STATUS_ORDER: readonly string[] = ['Active', 'In Review', 'Blocked', 'Ready', 'Pending', 'Backlog', 'Archived']
-
-// Archived は直近これだけ表示する
-const ARCHIVED_DISPLAY_LIMIT = 5
-
 /**
-transformItems の出力。formatBoardOutput は、欠けたキーを既定値で補って読む
+transformItems の出力
 */
 export interface BoardItem {
   readonly id?: JsonValue | undefined
@@ -158,11 +141,6 @@ function memberOrEmpty(value: JsonValue | undefined, key: string): JsonValue {
   return member(value, key) ?? ''
 }
 
-// 表に出す文字列（文字列はそのまま、他の値は Python の str と同じ書き方）
-function displayText(value: JsonValue): string {
-  return typeof value === 'string' ? value : pythonRepr(value)
-}
-
 /**
 GraphQL の戻り値をフォーマット用の形式に変換する。
 Draft Issue など content が無いアイテムは除く
@@ -225,79 +203,17 @@ export function readBoardProgress(rawItems: readonly JsonObject[], labelFieldNam
   return progress
 }
 
-/**
-1 アイテムを Markdown 表の行 `| Ref | Title |` にする。extraCells は、Title の後ろに足すセル。
-Ref は GitHub 慣習に倣い `owner/repo#N` で合成する。
-リポジトリ情報または番号が欠落している場合は可能な範囲で埋め、両方欠落しているときは `-` を表示する
-*/
-export function formatTableRow(item: BoardItem, extraCells: readonly string[] = []): string {
-  const { number } = item.content
-  const repository = item.content.repository ?? ''
-  const numberText = number === undefined || number === null ? '' : displayText(number)
-  let reference = '-'
-  if (repository !== '' && numberText !== '') reference = `${repository}#${numberText}`
-  else if (repository !== '') reference = repository
-  else if (numberText !== '') reference = `#${numberText}`
-  const { title } = item
-  const titleText = title === undefined || isEmptyValue(title) ? '-' : displayText(title)
-  return `| ${[reference, titleText, ...extraCells].join(' | ')} |`
-}
-
-function updatedAtOf(item: BoardItem): string {
-  return typeof item.updatedAt === 'string' ? item.updatedAt : ''
-}
-
-// updatedAt の新しい順。同じ値は元の順序を保つ
-function newestFirst(first: BoardItem, second: BoardItem): number {
-  const [a, b] = [updatedAtOf(first), updatedAtOf(second)]
-  if (a === b) return 0
-  return a < b ? 1 : -1
+// キーに使う文字列（文字列はそのまま、他の値は Python の str と同じ書き方）
+function displayText(value: JsonValue): string {
+  return typeof value === 'string' ? value : pythonRepr(value)
 }
 
 /**
-判定の文の表（readiness 引数）を引くキー。`owner/repo#N` の小文字で、issueReferenceKey と同じ形になる。
+アイテムごとの判定の表を引くキー。`owner/repo#N` の小文字で、issueReferenceKey と同じ形になる。
 リポジトリか番号が欠けたアイテムは undefined
 */
 export function boardItemKey(item: BoardItem): string | undefined {
   const { number } = item.content
   const repository = item.content.repository ?? ''
   return repository === '' || number === undefined || number === null ? undefined : `${repository}#${displayText(number)}`.toLowerCase()
-}
-
-// 判定の列を足す節（Ready・Blocked）
-const READINESS_STATUSES: ReadonlySet<string> = new Set(['Ready', 'Blocked'])
-
-function readinessCell(item: BoardItem, readiness: ReadonlyMap<string, string>): string {
-  const key = boardItemKey(item)
-  return (key === undefined ? undefined : readiness.get(key)) ?? '-'
-}
-
-/**
-プロジェクトボードを Markdown 形式で出力する。件数が 0 のステータスは出さない。
-Archived は 6 件以上あるとき、更新が新しい直近 5 件だけを出す。
-readiness（boardItemKey → 判定の文）を渡したときだけ、Ready と Blocked の節に Readiness の列を足す。
-表に無いアイテムのセルは `-`
-*/
-export function formatBoardOutput(items: readonly BoardItem[], readiness?: ReadonlyMap<string, string>): string {
-  const sections: (readonly string[])[] = []
-
-  for (const status of STATUS_ORDER) {
-    const patterns = STATUS_PATTERNS.get(status) ?? []
-    const statusItems = items.filter(item => typeof item.workflow === 'string' && patterns.includes(item.workflow))
-    const totalCount = statusItems.length
-    if (totalCount === 0) continue
-
-    const isTruncated = status === 'Archived' && totalCount > ARCHIVED_DISPLAY_LIMIT
-    const displayItems = isTruncated ? statusItems.toSorted(newestFirst).slice(0, ARCHIVED_DISPLAY_LIMIT) : statusItems
-    const heading = isTruncated ? `### ${status} (latest ${String(ARCHIVED_DISPLAY_LIMIT)} of ${String(totalCount)})` : `### ${status} (${String(totalCount)})`
-    if (readiness !== undefined && READINESS_STATUSES.has(status)) {
-      const rows = displayItems.map(item => formatTableRow(item, [readinessCell(item, readiness)]))
-      sections.push([heading, '| Ref | Title | Readiness |', '|-----|----------|-----------|', ...rows])
-    }
-    else {
-      sections.push([heading, '| Ref | Title |', '|-----|----------|', ...displayItems.map(item => formatTableRow(item))])
-    }
-  }
-
-  return sections.length === 0 ? '_No items_' : sections.map(section => section.join('\n')).join('\n\n')
 }

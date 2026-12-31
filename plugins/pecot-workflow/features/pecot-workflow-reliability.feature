@@ -56,3 +56,18 @@ Feature: 信頼性
       When Claude Code が、サーバとの接続を閉じる
       Then git のコマンドのプロセスと子プロセスが、終了する
       And サーバのプロセスが、終了する
+
+  @req-pecot-workflow-reliability-004
+  Rule: ツールは、GitHub の処理を待つ間、呼び出しがキャンセルされると、GitHub の読み取りを終了する
+
+    @component-integration @scenario-pecot-workflow-reliability-005
+    Scenario: 利用者が CI の完了の待ちをキャンセルすると、その後に PR を読み取らない
+      Given エージェントが、実行中の CI の完了を待っている
+      When 利用者が、待ちをキャンセルする
+      Then GitHub が、キャンセルの後に、PR の読み取りの要求を受信しない
+
+    @component-integration @scenario-pecot-workflow-reliability-006
+    Scenario: 利用者が PR への画像の添付をキャンセルすると、その後に添付のワークフローの状態を読み取らない
+      Given エージェントが、画像を PR に添付するワークフローの完了を待っている
+      When 利用者が、画像の添付をキャンセルする
+      Then GitHub が、キャンセルの後に、ワークフローの状態の読み取りの要求を受信しない

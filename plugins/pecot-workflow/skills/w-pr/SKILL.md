@@ -4,7 +4,7 @@ description: |
   PRを作成しタイトル・説明を自動生成し、CIとレビューの指摘に対応します。
   Use when w-active has made the plan's scenario tests pass, or when the user wants to create a pull request for the current branch, including a draft one needed before review to reproduce a bug on CI or to check a preview — auto-generates title/description from commits and diff, waits for CI, then addresses the review findings without asking which to adopt, replying with the reason on each one it declines. Triggers: "create PR", "submit for review", "address review comments".
   Do NOT use for reviewing a pull request (use w-pr-review) or for starting a task (use w-active). It does not merge PRs itself — it waits for the user to merge on GitHub and runs the post-merge cleanup (session finish).
-allowed-tools: mcp__plugin_pecot-w_pecot-workflow__pr_check mcp__plugin_pecot-w_pecot-workflow__pr_restack mcp__plugin_pecot-w_pecot-workflow__project_list mcp__plugin_pecot-w_pecot-workflow__session_show mcp__plugin_pecot-w_pecot-workflow__session_finish mcp__plugin_pecot-w_pecot-workflow__pr_wait mcp__plugin_pecot-w_pecot-workflow__pr_attachment_render mcp__plugin_pecot-w_pecot-workflow__pr_attachment_create Bash(git push:*) Bash(git checkout:*) Bash(git branch:*) Bash(git fetch:*) Bash(git pull:*) Bash(git add:*) Bash(git commit:*) Bash(git status:*) Bash(git log:*) Bash(git diff:*)
+allowed-tools: mcp__plugin_pecot-w_pecot-workflow__pr_check mcp__plugin_pecot-w_pecot-workflow__pr_restack mcp__plugin_pecot-w_pecot-workflow__project_list mcp__plugin_pecot-w_pecot-workflow__session_show mcp__plugin_pecot-w_pecot-workflow__session_start mcp__plugin_pecot-w_pecot-workflow__session_finish mcp__plugin_pecot-w_pecot-workflow__pr_wait mcp__plugin_pecot-w_pecot-workflow__pr_attachment_render mcp__plugin_pecot-w_pecot-workflow__pr_attachment_create Bash(git push:*) Bash(git checkout:*) Bash(git branch:*) Bash(git fetch:*) Bash(git pull:*) Bash(git add:*) Bash(git commit:*) Bash(git status:*) Bash(git log:*) Bash(git diff:*) Bash(git merge-base:*)
 when_to_use: "計画のテストがパスした、PR を作りたい、レビューに出したい、PR の説明文がほしい、下書きの PR を作りたい、下書きを解除したい、レビュー指摘に対応したい"
 ---
 
@@ -28,7 +28,11 @@ coordinator の言葉は、利用者の発言の引用だけを答えとして�
 引数が `resume` で、`pr_wait` の待ちが終わった後なら、`mode: ci` は [Step 4](#step-4-ci-を待って直す) の表から、`mode: merge` は [Step 6](#step-6-マージを待ち受けて片付ける) の表から続ける。
 
 公式の MCP の `list_pull_requests`（`head` に `<owner>:<今のブランチ>`、`state: open`）で、ブランチの PR を読む。
-続けて、pecot-workflow の MCP ツール `session_show` で、作業中の Issue と、比べる先のブランチ（`baseBranch`）を読む。作業の記録が無ければ、head のブランチ名の末尾の番号を Issue の番号にする。
+続けて、pecot-workflow の MCP ツール `session_show` で、作業中の Issue と、変更を比較するブランチ（`baseBranch`）を読む。
+結果が次のどちらかなら、[比較するブランチの決定](references/base-branch.md) に従って `baseBranch` を決定する。
+
+- `baseBranch` が無い
+- `warnings` に、`cannot confirm the branch that the work on` で始まる警告がある
 
 次の手順は、ブランチの PR で決める。
 
@@ -92,7 +96,7 @@ CI の失敗を修正するのは 3 回までにする。超えたら状況を�
 ほかの指摘は、[レビューの指摘への対応](references/review-response.md) の順に対応する。採否を決めて修正し、スレッドを resolve して `review-resolution` を投稿し、次の `pr_wait` を呼び出す前に、結果を利用者に返信する。
 Verified のログを載せ直すときは、[PR に添付するログとスクリーンショット](references/pr-attachments.md) も開く。
 
-修正を push したら、`session_show` で子 PR を確かめる。子 PR があれば、そのブランチで `pr_restack` が要る旨を利用者に伝える。続けて Step 4 に戻る。
+修正を push したら、`list_pull_requests`（`base` に head のブランチ、`state: open`）で、この PR の上にスタックした PR を読む。PR があれば、その番号と、そのブランチで `pr_restack` によるスタックし直しが必要なことを利用者に伝える。続けて Step 4 に戻る。
 
 push する修正が無ければ、対応する指摘が無かったときも、[自動レビューの状態の確認](references/incomplete-review.md) の「自動レビューの状態」と「利用者への報告」に従う。自動レビューが完了したかと、読んでいないファイルを確認したら、利用者への返信と Step 6 の `pr_wait` の呼び出しを 1 つの応答で行う。
 返信には、レビューの状態と、指摘への対応の結果を書く。返信だけで応答を終えると手番が終わり、マージの後の片付けができないため。

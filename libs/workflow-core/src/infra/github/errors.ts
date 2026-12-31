@@ -52,7 +52,10 @@ export class GitHubNotFoundError extends GitHubAPIError {}
 */
 export class GitHubRateLimitError extends GitHubAPIError {}
 
-function secondsText(epochMilliseconds: number): string {
+/**
+秒の単位に切り上げた、UTC の時刻の文
+*/
+export function secondsText(epochMilliseconds: number): string {
   return new Date(Math.ceil(epochMilliseconds / 1000) * 1000).toISOString().replace('.000Z', 'Z')
 }
 
@@ -60,8 +63,19 @@ function secondsText(epochMilliseconds: number): string {
 レート制限で、残りの要求を送信せずに終了する。Issue ごとの失敗として捕捉されないように、GitHubAPIError の子クラスにしない
 */
 export class RateLimitStop extends PecotError {
-  constructor(retryAtEpochMilliseconds: number) {
+  /**
+  要求を再び送信できる時刻（エポックからのミリ秒）
+  */
+  readonly retryAt: number
+  /**
+  retryAt が GitHub の応答の値なら true、応答に無いときの既定の値なら false
+  */
+  readonly isRetryAtFromResponse: boolean
+
+  constructor(retryAtEpochMilliseconds: number, isRetryAtFromResponse: boolean) {
     super(`GitHub API rate limit reached; the remaining requests were not sent; re-run this job after ${secondsText(retryAtEpochMilliseconds)}`)
+    this.retryAt = retryAtEpochMilliseconds
+    this.isRetryAtFromResponse = isRetryAtFromResponse
   }
 }
 

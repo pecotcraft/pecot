@@ -78,10 +78,7 @@ const [file, repository] = process.argv.slice(1)
 const lines = {
   'rev-parse --show-toplevel': repository + '\\n',
   'rev-parse --abbrev-ref HEAD': 'smoke-branch\\n',
-  'remote': '',
-  'worktree list': repository + '  aaaaaaa [smoke-branch]\\n',
-  'rev-parse --git-dir': '.git\\n',
-  'rev-parse --git-common-dir': '.git\\n'
+  'remote': ''
 }
 const responses = Object.fromEntries(Object.entries(lines).map(([line, stdout]) => [line, [{ stdout }]]))
 require('node:fs').writeFileSync(file, JSON.stringify(responses))

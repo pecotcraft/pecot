@@ -8,9 +8,14 @@ pecot-workflow の MCP ツール `issue_judge` に、公式の MCP で読んだ�
 
 1. ボードの owner と番号を、pecot-workflow の `project_list` で読む
 2. `projects_list` で、ボードの欄（`list_project_fields`）を読む
-3. `projects_list` で、カード（`list_project_items`）を全ページ読む。`fields` には、`pecot-status`・`Status`・`pecot-lane` の欄の ID を渡す
-4. `Ready`・`Blocked` の Issue とその前提を `issue_read`（`get`）で読む
-5. `Ready`・`Blocked` の Issue の前提を `issue_dependency_read`（`get_blocked_by`）で読む
+3. `projects_list` で、カード（`list_project_items`）を全ページ読む。`fields` には、`pecot-status` の欄の ID を渡す
+4. `Ready`・`Blocked` の Issue の前提を `issue_dependency_read`（`get_blocked_by`）で読む
+5. `Ready`・`Blocked` の Issue とその前提を `issue_read`（`get`）で読む
+6. 前提の Issue の `closed_by_pull_requests` にある `OPEN` の PR を、`pull_request_read`（`get`）で読む。PR の base が開発ブランチでなければ、base のブランチの PR も `list_pull_requests` で探して読む
+7. 読んだ結果を `issue_judge` に渡す
+8. `readiness.kind` が `unknown` の Issue があれば、`readiness.text` が案内する情報を読み、前に読んだ結果と一緒に、もう一度 `issue_judge` に渡す。新しく読める情報が無くなるまで繰り返す
+   - 開発ブランチの未設定を案内されたら、[設定ファイルへの設定の追加](config-edit.md) に従って設定する
+9. 最後の判定でも `unknown` の Issue は、候補から外れたことに利用者が気づけるよう、着手できるかを判定できない理由と一緒に、着手の候補とは別に表示する
 
 ## ステータスを変更する
 

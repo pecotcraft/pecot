@@ -185,16 +185,14 @@ entries:
     behaviors: []
   PW-ISSUE-JUDGE:
     arguments:
-      reads: '公式の MCP の読み取りの結果です。`items` にボードのカードの全ページを、`fields` にボードの欄を渡します。判定する Ready と Blocked の Issue は、Issue・blocked-by・前提・前提を閉じる PR も渡します。カードは、`projects_list` の `fields` に `pecot-status`・`Status`・`pecot-lane` の欄の ID を渡して読みます。'
+      reads: '公式の MCP の読み取りの結果です。`items` にボードのカードの全ページを、`fields` にボードの欄を指定します。カードは、`projects_list` の `fields` に `pecot-status` の欄の ID を指定して読み取ります。Ready と Blocked の Issue は、Issue・前提の一覧・前提の Issue・前提の Issue を閉じる開いた PR も指定します。'
     constraints: []
     stdin: none
     output:
       format: none
     mcp_output:
       fields:
-        board: 'ボードの状態です。`items` の配列を持ち、Backlog・Pending・Blocked・Ready・Active・In Review にある開いた項目が入ります。要素は `id`・`workflow`（列。無ければ `null`）・`lane`・`title`・`updatedAt`・`content`・`readiness` を持ちます。`content` は `number`・`state`・`url`・`labels`・`repository` を持ちます。`readiness` は、判定した Issue だけが `kind`・`stackOn`・`reason`・`text` を持ち、ほかの項目は `null` です。`kind` は `startable`・`stackable`・`blocked` のどれかです。`reads` に必要な読み取りが無い Issue では `unknown` になり、`reason` で足りない読み取りを伝えます。'
-        lanes: '`pecot-lane` の値ごとの Issue の数です。要素は `name`・`count`・`startable` を持ちます。選択肢の順に並び、値の無い組は `name` が `null` で末尾に来ます。ボードに `pecot-lane` が無ければ空の配列です。'
-        mismatches: '判定した Issue のうち、列と Status のどちらかが判定と食い違うものの件数です。1 件以上のときは、`pecot-board-sync` のワークフローを手動で起動すると、列と Status が修正されます。'
+        issues: 'Ready と Blocked の列にある、Epic と Tracker 以外の開いた Issue の判定です。要素は `number`・`repository`・`title`・`url`・`readiness` を持ちます。`readiness` は `kind`・`stackOn`・`reason`・`text` を持ちます。`kind` は、着手できる `startable`、スタックして着手できる `stackable`、着手できない `blocked`、判定に必要な読み取りが足りない `unknown` のどれかです。`stackOn` はスタック先の Issue とブランチ、`reason` は着手できない理由のコードです。`text` は、着手できない Issue では原因の前提の Issue と理由を、`unknown` の Issue では追加する読み取りを表示します。'
     diagnostics: default
     environment: []
     exit_status:
@@ -227,7 +225,7 @@ entries:
           reads:
             fields: '<list_project_fields の結果>'
             items: ['<list_project_items の結果>']
-        note: 'ボードの表を返します。`reads` には、公式の MCP で読んだカードと欄を渡します。'
+        note: 'Ready と Blocked の Issue の判定を返します。前提の一覧を `reads` に指定していない Issue は `unknown` になり、追加する読み取りを表示します。'
     default_notes: {}
     behaviors: []
   PW-PR-ATTACHMENT-CREATE:
@@ -504,8 +502,8 @@ entries:
   PW-PR-WAIT:
     arguments:
       pr_ref: '待つ PR です。`owner/repo/N`・番号だけの短い形 `N`・PR の URL のどれかを指定します。'
-      mode: '`ci` は、head の commit のチェックが終わるまで待ちます。`merge` は、PR がマージされるか閉じられるまで待ちます。どちらも、base とのコンフリクト・merge queue からの外れ・`allowed_failures` に無いチェックの失敗でも終わります。'
-      allowed_failures: '失敗しても待ちを続けるチェックの名前です。check run は名前、commit status は context を指定します。実行中のチェックは、完了まで待ちます。'
+      mode: '`ci` は、head の commit の CI が完了するまで待ちます。次の job のチェックがまだ作成されていなくても、GitHub Actions の実行が残っていれば待ちます。`merge` は、PR がマージされるか閉じられるまで待ちます。どちらも、base とのコンフリクト・merge queue からの外れ・`allowed_failures` に無いチェックかワークフローの開始の失敗でも終わります。同じ commit で再び実行されたチェックは、後の実行の結果で判定します。'
+      allowed_failures: '失敗しても待ちを続けるチェックの名前です。check run は名前、commit status は context、開始に失敗するワークフローはワークフローの名前を指定します。実行中のチェックは、完了まで待ちます。'
       interval_seconds: '読み直す間隔の秒数です。'
       limit_seconds: '`outcome` を `TIMEOUT` にするまでの秒数です。'
     constraints: []
@@ -514,8 +512,9 @@ entries:
       format: none
     mcp_output:
       fields:
-        outcome: '待ちを終えた理由です。`MERGED`・`CLOSED`・`CONFLICTING`・`DEQUEUED`・`CI_FAILED`・`CI_PASSED`・`NO_CHECKS`・`TIMEOUT` のどれかです。`DEQUEUED` は、待つ間に PR が merge queue から外れたことを示します。'
+        outcome: '待ちを終えた理由です。`MERGED`・`CLOSED`・`CONFLICTING`・`DEQUEUED`・`CI_FAILED`・`CI_PASSED`・`NO_CHECKS`・`TIMEOUT` のどれかです。`DEQUEUED` は、待つ間に PR が merge queue から外れたことを示します。`CI_FAILED` は、チェックの失敗か取り消しと、ワークフローの開始の失敗を示します。'
         pull_request: '読んだ PR（`owner/repo/N`）です。'
+        workflows_failed_to_start: '開始に失敗したワークフローの名前です。`allowed_failures` に指定した名前は含みません。該当するワークフローがあるときだけ返します。'
     diagnostics: default
     environment: []
     exit_status:
@@ -526,7 +525,7 @@ entries:
       - kind: github-not-found
         when: 'PR かリポが GitHub に存在しないか、トークンで読めません。'
       - kind: github-rate-limit
-        when: 'GitHub の API が rate limit の超過を返しました。'
+        when: 'GitHub の API のレート制限に達し、解除の時刻が `limit_seconds` より後です。失敗の文に、解除の時刻が含まれます。解除の時刻が応答に無いときは、1 分と 2 分待っても解除されなければ失敗します。失敗の文は、GitHub が解除の時刻を返さなかったことと、待ち直せる時刻を示します。'
       - kind: github-api
         when: 'GitHub の読み取りが続けて失敗しました。失敗の文は `cannot keep waiting` で始まります。'
       - kind: git-unresolved
@@ -542,9 +541,9 @@ entries:
         what: '環境変数にトークンが無いときは、`gh auth token` で gh のログインのトークンを読みます。'
       - target: github
         kind: read
-        what: 'PR、PR の timeline、head の commit の check run と commit status を、間隔ごとに読みます。'
+        what: 'PR、PR の timeline、head の commit の GitHub Actions の実行・check run・commit status を、間隔ごとに読みます。レート制限に達すると、解除の時刻まで読みません。'
     prerequisites:
-      - 'PR のリポを読めるトークンがあります。'
+      - 'PR のリポを読めるトークンがあります。GitHub App のトークンと fine-grained の PAT には、Actions の読み取りの権限も必要です。'
     idempotent: true
     examples:
       - arguments:
@@ -566,19 +565,7 @@ entries:
       allowed_failures: '省くと、どのチェックの失敗でも待ちを終えます。'
       interval_seconds: '60 です。'
       limit_seconds: 'クライアントが MCP の tasks に対応していれば 1500（25 分）、対応していなければ 840（14 分）です。'
-    behaviors:
-      - id: PW-PR-WAIT-01
-        pattern: event
-        statement: '`mode` に `ci` を渡すと、head の commit のチェックがすべて成功した PR で、`outcome` に `CI_PASSED` を返します'
-      - id: PW-PR-WAIT-02
-        pattern: event
-        statement: '`mode` に `merge` を渡すと、マージされた PR で、`outcome` に `MERGED` を返します'
-      - id: PW-PR-WAIT-03
-        pattern: unwanted
-        statement: 'もし `limit_seconds` を過ぎても待ちを終える状態にならないなら、`outcome` に `TIMEOUT` を返します'
-      - id: PW-PR-WAIT-04
-        pattern: unwanted
-        statement: 'もし GitHub の読み取りが 3 回続けて失敗したなら、待ちを中止して、`cannot keep waiting` で始まる失敗を返します'
+    behaviors: []
   PW-PROJECT-ACTIVATE:
     arguments:
       host: 'ボードがある GitHub のホストです。'
@@ -890,7 +877,6 @@ entries:
         statement: 'もし判定に要る読み取りが `reads` に無いなら、その Issue を判定せず、足りない読み取りを `warnings` で案内します'
   PW-SESSION-SHOW:
     arguments:
-      directory: '対象の Git リポジトリのパスです。絶対パスと相対パスのどちらも渡せます。'
       project: '`.pecot/config/projects` の下にある、プロジェクトの設定の名前です。`.json` を付けずに渡します。省くと、対象のリポを含む設定を使います。'
     constraints: []
     stdin: none
@@ -898,12 +884,11 @@ entries:
       format: none
     mcp_output:
       fields:
-        branch: '今のブランチです。読めなければ入りません。'
+        branch: '作業中のブランチです。rebase の途中では、rebase しているブランチです。読めなければ入りません。'
         repository: 'git remote のリポジトリ（`owner/repo`）です。読めなければ入りません。'
         activeIssue: '作業中の Issue です。`reference`（`owner/repo/N`）を持ちます。無ければ入りません。番号は、ブランチ名の最後の `/` より後ろの数字です。'
-        stack: '`.pecot-base` のスタックの記録です。`branch`・`stackedOn`（`owner/repo/N`）・`sha` を持ちます。スタックしていなければ入りません。'
-        baseBranch: '作業と比べる remote のブランチ（`<remote>/<branch>`）です。決められなければ入りません。`.pecot-base` に記録したブランチが remote にあれば記録のブランチ、ほかのときは開発ブランチです。決められないときは、理由を `warnings` に入れます。'
-        worktree: '`list`（`git worktree list` の出力）・`directoryName`（今のディレクトリの名前）・`isWorktree` を持ちます。`isWorktree` は linked worktree かどうかで、決められなければ入りません。'
+        stack: '前提の Issue のブランチと、前提の Issue です。`branch`・`stackedOn`（`owner/repo/N`）を持ちます。前提の Issue のブランチの上の作業でなければ入りません。'
+        baseBranch: '作業の変更と比較する remote のブランチ（`<remote>/<branch>`）です。作業を開始したブランチの記録があれば記録のブランチ、ほかのときは開発ブランチです。決められなければ入りません。決められないときの理由と次の操作は、`warnings` に入ります。'
     diagnostics: default
     environment: []
     exit_status:
@@ -921,38 +906,18 @@ entries:
     effects:
       - target: git
         kind: read
-        what: '今のブランチ・remote・worktree の一覧を読みます。`.pecot-base` の記録が開発ブランチ以外のブランチのときは、そのブランチが remote にあるかを `git ls-remote` で尋ねます。'
+        what: '今のブランチと remote を読みます。`.pecot-base` の記録が開発ブランチ以外のブランチのときは、そのブランチが remote にあるかを `git ls-remote` で尋ねます。'
       - target: file
         kind: read
-        what: '`.pecot/state/.pecot-base` と、プロジェクトの設定ファイルを読みます。'
+        what: '`.pecot/state/.pecot-base`・`.pecot/state/.pecot-session-title` と、プロジェクトの設定ファイルを読みます。'
     prerequisites: []
     idempotent: true
     examples:
-      - arguments:
-          directory: .
-        note: '今のディレクトリのセッションの状態を返します。'
+      - arguments: {}
+        note: 'セッションのリポジトリの作業の状態を返します。'
     default_notes:
-      directory: '省くと、今のディレクトリを読みます。'
       project: '省くと、対象のリポを含む設定を使います。2 つ以上あるときは、その中のアクティブな設定を使います。'
-    behaviors:
-      - id: PW-SESSION-SHOW-01
-        pattern: event
-        statement: '呼ぶと、GitHub を読まずに、今のブランチ・remote のリポジトリ・作業中の Issue の参照・`worktree` を返します'
-      - id: PW-SESSION-SHOW-02
-        pattern: state
-        statement: '`.pecot-base` がスタック先の Issue を指す間、`stack` にブランチ・Issue・コミットを入れます'
-      - id: PW-SESSION-SHOW-03
-        pattern: event
-        statement: '開発ブランチから着手したか、`.pecot-base` の記録が無いと、`baseBranch` に `<remote>/<develop_branch>` を入れます'
-      - id: PW-SESSION-SHOW-04
-        pattern: event
-        statement: '`.pecot-base` に記録した、開発ブランチ以外のブランチが remote にあると、`baseBranch` に `<remote>/<記録のブランチ>` を入れます。remote に無いと答えたときは `<remote>/<develop_branch>` を入れます'
-      - id: PW-SESSION-SHOW-05
-        pattern: unwanted
-        statement: 'もし `baseBranch` を決められないなら、`baseBranch` を入れず、`warnings` に理由を入れ、失敗を返しません'
-      - id: PW-SESSION-SHOW-06
-        pattern: unwanted
-        statement: 'もしブランチ名が番号で終わらないなら、`activeIssue` を入れません'
+    behaviors: []
   PW-SESSION-START:
     arguments:
       issue_ref: '作業の Issue の参照です。`owner/repo/N` の形で渡します。'
@@ -1018,7 +983,7 @@ entries:
     arguments:
       name: 'ワークフローの一覧の名前です。`board-sync`・`review`・`handoff`・`github-ops` のどれかです。'
       directory: '対象の Git リポジトリの中のディレクトリです。サブディレクトリでも、リポのルートを使います。絶対パスと相対パスのどちらも渡せます。省くと、セッションのディレクトリです。'
-      reads: 'github-ops の `workflow-doctor` の操作の結果を `settings` に渡します。`PECOT_RESULT` の行の JSON か、その `result` です。github-ops をまだ動かせないときは、省くか失敗の結果を渡します。このとき、secret と変数の項目は `skipped` になります。'
+      reads: 'github-ops の `workflow-doctor` の操作の結果を `settings` に渡します。`PECOT_RESULT` の行の JSON か、その `result` です。`workflow-doctor` は、`ref` に既定のブランチを指定して起動します。github-ops をまだ動かせないときは、省くか失敗の結果を渡します。このとき、項目は `skipped` になり、設定を読み取る方法を `detail` に入れます。'
     constraints: []
     stdin: none
     output:
@@ -1026,13 +991,15 @@ entries:
     mcp_output:
       fields:
         repository: 'git remote のリポジトリです。`owner/repo` の形です。'
-        items: '確かめた項目の一覧です。項目ごとに `name`（確かめたもの）と `state`（`ok`・`missing`・`outdated`・`skipped`）を持ちます。失敗のときも入ります。`skipped` は確認できなかった項目で、不足には数えません。'
-        ready: '`missing`・`outdated` の項目が無いかどうかです。'
+        items: '確かめた項目の一覧です。項目ごとに `name`（確かめたもの）と `state`（`ok`・`missing`・`outdated`・`skipped`）を持ちます。失敗のときも入ります。`skipped` は確認できなかった項目です。'
+        ready: 'すべての項目が `ok` かどうかです。`skipped` の項目があると、`false` になります。'
     diagnostics: default
     environment: []
     exit_status:
       - kind: repo-setting-missing
-        when: '`missing`・`outdated` の項目があります。`detail` が、その項目の数を示します。'
+        when: '`missing`・`outdated` の項目があります。`detail` が、その項目の数と、解消する手順を示します。'
+      - kind: not-ready
+        when: '`missing`・`outdated` の項目は無く、`skipped` の項目があります。`detail` が、確認する方法を示します。'
       - kind: invalid-input
         when: '名前がワークフローの一覧に無いか、`directory` が無いパス・ファイル・読めないディレクトリです。`reads.settings` が `workflow-doctor` の結果の形でないときと、ほかの引数の誤りも含みます。'
       - kind: git-unresolved
@@ -1041,16 +1008,16 @@ entries:
         when: 'ほかの名前に当たらない失敗です。ツールの想定外の例外も含みます。'
       - kind: session-directory-unresolved
         when: '`directory` を省き、セッションのディレクトリが Git リポジトリの外です。ツールを動かしません。サーバが起動時にセッションのディレクトリを決められず、`directory` に絶対パスを渡さないときも含みます。`directory` の Git リポジトリのルートへ移れないときも同じです。'
-    on_error: '`missing`・`outdated` の項目があるときは、`kind` が `repo-setting-missing` の失敗を返し、`detail` にその項目の数を入れます。App の権限の不足・前の名前の鍵・App の鍵の未登録があれば、対処の手順も `detail` に入れます。この失敗の結果にも、`repository`・`items`・`ready` が入ります。'
+    on_error: '`missing`・`outdated` の項目があるときは、`kind` が `repo-setting-missing` の失敗を返します。`skipped` の項目だけがあるときは、`not-ready` です。`detail` には、項目の数と、項目ごとの手順を入れます。この失敗の結果にも、`repository`・`items`・`ready` が入ります。'
     effects:
       - target: git
         kind: read
         what: '`directory` を含むリポのルートと、その remote の URL を読みます。'
       - target: file
         kind: read
-        what: 'リポのルートの下のワークフローのファイルと、同梱のワークフローを読みます。'
+        what: 'リポのルートの下のワークフローのファイルと、同梱のワークフローを読みます。リポのファイルは、pecot の action の版の判定と、案内する手順の選択に使います。'
     prerequisites:
-      - 'secret・変数・App のインストールの権限を確かめるには、先に github-ops の `workflow-doctor` を動かし、その結果を `reads.settings` に渡します。'
+      - '先に github-ops の `workflow-doctor` を動かし、その結果を `reads.settings` に渡します。渡さないと、どの項目も `skipped` になります。'
     idempotent: true
     examples:
       - arguments:
@@ -1058,64 +1025,7 @@ entries:
         note: '自動レビューのファイルと設定を確かめます。`reads.settings` に github-ops の `workflow-doctor` の結果を渡します。'
     default_notes:
       directory: 'セッションのディレクトリです。'
-    behaviors:
-      - id: PW-WORKFLOW-DOCTOR-01
-        pattern: event
-        statement: '呼ぶと、確かめた項目を、`name` と `state` の組で結果の `items` に入れます'
-      - id: PW-WORKFLOW-DOCTOR-02
-        pattern: unwanted
-        statement: 'もしワークフローのファイルが無いなら、その項目を `missing` にして失敗を返します'
-      - id: PW-WORKFLOW-DOCTOR-05
-        pattern: unwanted
-        statement: 'もしモデルの認証の secret も、4 つの変数のそろった組も無いなら、その項目を `missing` にして失敗を返します'
-      - id: PW-WORKFLOW-DOCTOR-06
-        pattern: event
-        statement: 'ファイルと設定がそろっていると、`ready` を `true` にして成功を返します'
-      - id: PW-WORKFLOW-DOCTOR-08
-        pattern: unwanted
-        statement: 'もし `reads.settings` の secret か変数の一覧が `complete` でないなら、その一覧に名前の見つからない項目を `skipped` で入れ、足りないと数えません'
-      - id: PW-WORKFLOW-DOCTOR-12
-        pattern: unwanted
-        statement: 'もし名前がワークフローの一覧に無いなら、一覧の名前を `detail` に入れて、`kind` が `invalid-input` の失敗を返します'
-      - id: PW-WORKFLOW-DOCTOR-13
-        pattern: unwanted
-        statement: 'もし Git リポジトリの外か、git remote からリポジトリを読めないなら、`kind` が `git-unresolved` の失敗を返します'
-      - id: PW-WORKFLOW-DOCTOR-14
-        pattern: event
-        statement: 'リポのサブディレクトリを `directory` に渡すと、リポのルートに置いたワークフローのファイルを見ます'
-      - id: PW-WORKFLOW-DOCTOR-17
-        pattern: unwanted
-        statement: 'もし `github-ops` で、App の Client ID の変数か秘密鍵の secret が無いなら、無いものの項目を `missing` にして失敗を返します'
-      - id: PW-WORKFLOW-DOCTOR-18
-        pattern: unwanted
-        statement: 'もし置いたファイルが npx で `@pecot/workflow-mcp` を呼ぶか、同梱のファイルが使う action を呼ばないなら、その項目を `outdated` にして失敗を返します'
-      - id: PW-WORKFLOW-DOCTOR-19
-        pattern: unwanted
-        statement: 'もし `board-sync` で、App の組と PAT の組のどちらもそろっていないなら、token の組の項目を `missing` にして失敗を返します'
-      - id: PW-WORKFLOW-DOCTOR-20
-        pattern: unwanted
-        statement: 'もし `reads.settings` が無いか失敗の結果なら、secret と変数の項目を `skipped` にし、足りないと数えません'
-      - id: PW-WORKFLOW-DOCTOR-21
-        pattern: unwanted
-        statement: 'もし `reads.settings` が `workflow-doctor` の結果の形でないなら、渡し方を `detail` に入れて、`kind` が `invalid-input` の失敗を返します'
-      - id: PW-WORKFLOW-DOCTOR-22
-        pattern: unwanted
-        statement: 'もし App のインストールの権限が manifest の権限に足りないなら、App の権限の項目を `missing` にし、足りない権限と追加の手順を `detail` に入れます'
-      - id: PW-WORKFLOW-DOCTOR-23
-        pattern: unwanted
-        statement: 'もし前の名前の `PECOT_AGENT_APP_*`・`PECOT_BOARD_SYNC_APP_*` が登録済みなら、その名前を報告します。`PECOT_WORKFLOW_APP_*` が無ければ移行の手順を `detail` に、あれば削除の手順を `warnings` に入れます'
-      - id: PW-WORKFLOW-DOCTOR-24
-        pattern: event
-        statement: '`board-sync` で PAT の組がそろっていると、App の権限の項目と、前の名前の報告を入れません'
-      - id: PW-WORKFLOW-DOCTOR-25
-        pattern: unwanted
-        statement: 'もし App の変数か secret が無く、前の名前も登録されていないなら、組織の鍵の公開先にリポを足す手順と `app_create` を `detail` に入れます'
-      - id: PW-WORKFLOW-DOCTOR-26
-        pattern: event
-        statement: '`reads.settings` に `registered` があると、一覧が `complete` でなくても、`registered` にある名前の登録の有無を決めます'
-      - id: PW-WORKFLOW-DOCTOR-27
-        pattern: unwanted
-        statement: 'もし `reads.settings` に `installation_error` があるなら、App の権限の項目を `skipped` にし、インストールを読めなかった理由を `warnings` に入れます'
+    behaviors: []
   PW-WORKFLOW-INSTALL:
     arguments:
       name: 'ワークフローの一覧の名前です。`board-sync`・`review`・`handoff`・`github-ops` のどれかです。ファイルは `.github/workflows/pecot-<名前>.yml` に書きます。'

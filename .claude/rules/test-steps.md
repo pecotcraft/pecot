@@ -49,12 +49,12 @@ step の名前の先頭の目印（`Given:` など）は、このリポ独自の
 - 新しい project は、eslint の設定で `scenarioStepsConfig` を読み込む
 
 ```ts
-it('Ready の Issue が 2 件あると、番号の順に並べて返す', async () => {
-  await explains('issue_judge の一覧の並びのテストです。Ready の Issue が複数ある場合に、番号の小さい順に返すことを確認します。')
+it('Ready の Issue が 2 件あると、判定をボードの順に並べて返す', async () => {
+  await explains('issue_judge の判定の並びのテストです。Ready の Issue が複数ある場合に、ボードの順に返すことを確認します。')
   const board = await givenStep('ボードに Ready の Issue が 2 件ある', () => makeBoard([12, 7]))
   const result = await whenStep('issue_judge を呼び出す', () => issueJudge(board))
-  await thenStep('2 件を番号の順に返す', () => {
-    expect(result.items.map((item) => item.number)).toEqual([7, 12])
+  await thenStep('2 件の判定をボードの順に返す', () => {
+    expect(result.issues.map((issue) => issue.number)).toEqual([12, 7])
   })
 })
 ```
