@@ -38691,6 +38691,9 @@ class GitHubNotFoundError extends GitHubAPIError {
 */
 class GitHubRateLimitError extends GitHubAPIError {
 }
+/**
+秒の単位に切り上げた、UTC の時刻の文
+*/
 function secondsText(epochMilliseconds) {
     return new Date(Math.ceil(epochMilliseconds / 1000) * 1000).toISOString().replace('.000Z', 'Z');
 }
@@ -38698,8 +38701,18 @@ function secondsText(epochMilliseconds) {
 レート制限で、残りの要求を送信せずに終了する。Issue ごとの失敗として捕捉されないように、GitHubAPIError の子クラスにしない
 */
 class RateLimitStop extends PecotError {
-    constructor(retryAtEpochMilliseconds) {
+    /**
+    要求を再び送信できる時刻（エポックからのミリ秒）
+    */
+    retryAt;
+    /**
+    retryAt が GitHub の応答の値なら true、応答に無いときの既定の値なら false
+    */
+    isRetryAtFromResponse;
+    constructor(retryAtEpochMilliseconds, isRetryAtFromResponse) {
         super(`GitHub API rate limit reached; the remaining requests were not sent; re-run this job after ${secondsText(retryAtEpochMilliseconds)}`);
+        this.retryAt = retryAtEpochMilliseconds;
+        this.isRetryAtFromResponse = isRetryAtFromResponse;
     }
 }
 /**
@@ -39836,12 +39849,12 @@ function headerSeconds(response, name) {
     return /^\d+$/u.test(value) ? Number(value) * 1000 : undefined;
 }
 // 順序は GitHub の公式の文書に従う（Best practices for using the REST API の Handle rate limit errors appropriately）
-function retryAtOf$1(response, receivedAt) {
+function rateLimitStopOf$1(response, receivedAt) {
     const retryAfter = headerSeconds(response, 'retry-after');
     if (retryAfter !== undefined)
-        return receivedAt + retryAfter;
+        return new RateLimitStop(receivedAt + retryAfter, true);
     const reset = hasNoRemainingRequests(response) ? headerSeconds(response, 'x-ratelimit-reset') : undefined;
-    return reset ?? receivedAt + DEFAULT_RATE_LIMIT_WAIT_MILLISECONDS;
+    return new RateLimitStop(reset ?? receivedAt + DEFAULT_RATE_LIMIT_WAIT_MILLISECONDS, reset !== undefined);
 }
 // gh auth token は手元の資格情報を読むだけで、ネットワークを使わない。
 // OS のキーチェーンの解錠待ちを見込んで 10 秒にする。それ以上かかるなら、無応答として認証エラーに倒す
@@ -39975,7 +39988,7 @@ or authenticate with the GitHub CLI:
     async send(method, url, headers, body, isMutation) {
         const response = await this.sendAtInterval(method, url, headers, body, isMutation);
         if (this.stopsAtRateLimit && isRateLimitResponse(response, url === this.graphqlUrl))
-            throw new RateLimitStop(retryAtOf$1(response, Date.now()));
+            throw rateLimitStopOf$1(response, Date.now());
         return response;
     }
     async sendAtInterval(method, url, headers, body, isMutation) {
@@ -42901,7 +42914,7 @@ REST API か GraphQL API の残りが 0 なら、ほかの要求を送信せず�
 async function requireRemainingRequests(client) {
     const reset = await readRateLimitReset(client);
     if (reset !== undefined)
-        throw new RateLimitStop(reset);
+        throw new RateLimitStop(reset, true);
 }
 /**
 gh api rate_limit の出力から、レート制限が解除される時刻（UNIX ミリ秒）を読む。残りがあるか、読めなければ undefined
@@ -42914,12 +42927,13 @@ function rateLimitResetOfText(text) {
         return undefined;
     }
 }
+// 待機の指示が無ければ undefined
 function retryAtOf(stderr, receivedAt) {
     const seconds = /retry after (\d+) second/iu.exec(stderr)?.[1];
     if (seconds !== undefined)
         return receivedAt + Number(seconds) * SECOND_MILLISECONDS;
     const date = Date.parse(/retry after ([A-Z][^()\n]* GMT)/iu.exec(stderr)?.[1] ?? '');
-    return Number.isNaN(date) ? receivedAt + DEFAULT_WAIT_MILLISECONDS : date;
+    return Number.isNaN(date) ? undefined : date;
 }
 /**
 gh の標準エラーがレート制限のエラーなら RateLimitStop を返す。
@@ -42927,7 +42941,10 @@ gh の標準エラーがレート制限のエラーなら RateLimitStop を返�
 */
 function rateLimitStopOf(stderr, receivedAt) {
     const isRateLimited = /rate limit|HTTP 429/iu.test(stderr) && !stderr.includes('HTTP 404');
-    return isRateLimited ? new RateLimitStop(retryAtOf(stderr, receivedAt)) : undefined;
+    if (!isRateLimited)
+        return undefined;
+    const retryAt = retryAtOf(stderr, receivedAt);
+    return new RateLimitStop(retryAt ?? receivedAt + DEFAULT_WAIT_MILLISECONDS, retryAt !== undefined);
 }
 
 // ワークフローの動く GitHub のホスト。起動のファイル（entry.ts）と commands の両方が使うので、ここに置く。
@@ -43344,7 +43361,7 @@ async function requireRemainingAttachRequests(context) {
     }
     const reset = rateLimitResetOfText(result.stdout);
     if (reset !== undefined)
-        throw new RateLimitStop(reset);
+        throw new RateLimitStop(reset, true);
 }
 // job の再実行か。再実行では、前の実行が添付した画像を重複して添付しない
 function isRerun() {

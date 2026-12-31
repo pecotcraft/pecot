@@ -27,7 +27,7 @@ REST API か GraphQL API の残りが 0 なら、ほかの要求を送信せず�
 */
 export async function requireRemainingRequests(client: GitHubClient): Promise<void> {
   const reset = await readRateLimitReset(client)
-  if (reset !== undefined) throw new RateLimitStop(reset)
+  if (reset !== undefined) throw new RateLimitStop(reset, true)
 }
 
 /**
@@ -42,11 +42,12 @@ export function rateLimitResetOfText(text: string): number | undefined {
   }
 }
 
-function retryAtOf(stderr: string, receivedAt: number): number {
+// 待機の指示が無ければ undefined
+function retryAtOf(stderr: string, receivedAt: number): number | undefined {
   const seconds = /retry after (\d+) second/iu.exec(stderr)?.[1]
   if (seconds !== undefined) return receivedAt + Number(seconds) * SECOND_MILLISECONDS
   const date = Date.parse(/retry after ([A-Z][^()\n]* GMT)/iu.exec(stderr)?.[1] ?? '')
-  return Number.isNaN(date) ? receivedAt + DEFAULT_WAIT_MILLISECONDS : date
+  return Number.isNaN(date) ? undefined : date
 }
 
 /**
@@ -55,5 +56,7 @@ gh の標準エラーがレート制限のエラーなら RateLimitStop を返�
 */
 export function rateLimitStopOf(stderr: string, receivedAt: number): RateLimitStop | undefined {
   const isRateLimited = /rate limit|HTTP 429/iu.test(stderr) && !stderr.includes('HTTP 404')
-  return isRateLimited ? new RateLimitStop(retryAtOf(stderr, receivedAt)) : undefined
+  if (!isRateLimited) return undefined
+  const retryAt = retryAtOf(stderr, receivedAt)
+  return new RateLimitStop(retryAt ?? receivedAt + DEFAULT_WAIT_MILLISECONDS, retryAt !== undefined)
 }

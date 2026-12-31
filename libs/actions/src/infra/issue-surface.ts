@@ -116,14 +116,15 @@ interface IssueSurfaceSources {
 }
 
 // 待機の秒数の指示が無いときは、GitHub の公式の文書のとおりに 1 分とする
-function retryAfterOf(response: Response): number {
+function rateLimitStopOf(response: Response, receivedAt: number): RateLimitStop {
   const value = response.headers.get('retry-after') ?? ''
-  return /^\d+$/u.test(value) ? Number(value) * 1000 : DEFAULT_RATE_LIMIT_WAIT_MS
+  const isSpecified = /^\d+$/u.test(value)
+  return new RateLimitStop(receivedAt + (isSpecified ? Number(value) * 1000 : DEFAULT_RATE_LIMIT_WAIT_MS), isSpecified)
 }
 
 async function fetchText(url: string): Promise<string> {
   const response = await fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) })
-  if (response.status === TOO_MANY_REQUESTS) throw new RateLimitStop(Date.now() + retryAfterOf(response))
+  if (response.status === TOO_MANY_REQUESTS) throw rateLimitStopOf(response, Date.now())
   if (!response.ok) throw new Error(`GET ${url} failed: ${String(response.status)} ${response.statusText}`)
   return response.text()
 }

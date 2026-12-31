@@ -505,7 +505,7 @@ async function requireRemainingAttachRequests(context: OperationContext): Promis
     return
   }
   const reset = rateLimitResetOfText(result.stdout)
-  if (reset !== undefined) throw new RateLimitStop(reset)
+  if (reset !== undefined) throw new RateLimitStop(reset, true)
 }
 
 // job の再実行か。再実行では、前の実行が添付した画像を重複して添付しない
