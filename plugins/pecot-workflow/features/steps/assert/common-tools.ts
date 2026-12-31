@@ -34,7 +34,7 @@ function getCall(arguments_: ToolCall['arguments'] = {}): ToolCall {
   return { name: 'project_get', arguments: arguments_ }
 }
 
-const SHOW: ToolCall = { name: 'session_show', arguments: { directory: '.' } }
+const SHOW: ToolCall = { name: 'session_show', arguments: {} }
 const AGGREGATION = { key: 'aggregation_repo' }
 
 agentCalls('プロジェクトの設定の一覧を取得する', () => [listCall()])
