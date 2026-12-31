@@ -507,7 +507,8 @@ entries:
   PW-PR-WAIT:
     arguments:
       pr_ref: '待つ PR です。`owner/repo/N`・番号だけの短い形 `N`・PR の URL のどれかを指定します。'
-      mode: '`ci` は、head の commit のチェックが終わるまで待ちます。`merge` は、PR がマージされるか閉じられるまで待ちます。どちらも、base とのコンフリクト・merge queue からの外れ・チェックの失敗でも終わります。'
+      mode: '`ci` は、head の commit のチェックが終わるまで待ちます。`merge` は、PR がマージされるか閉じられるまで待ちます。どちらも、base とのコンフリクト・merge queue からの外れ・`allowed_failures` に無いチェックの失敗でも終わります。'
+      allowed_failures: '失敗しても待ちを続けるチェックの名前です。check run は名前、commit status は context を指定します。実行中のチェックは、完了まで待ちます。'
       interval_seconds: '読み直す間隔の秒数です。'
       limit_seconds: '`outcome` を `TIMEOUT` にするまでの秒数です。'
     constraints: []
@@ -557,8 +558,15 @@ entries:
           pr_ref: acme/app/7
           mode: merge
         note: 'PR 7 がマージされるか閉じられるまで待ちます。'
+      - arguments:
+          pr_ref: acme/app/7
+          mode: merge
+          allowed_failures:
+            - review
+        note: 'チェック `review` が失敗していても、PR 7 がマージされるか閉じられるまで待ちます。'
     default_notes:
       pr_ref: '短い形の `N` は、引数 `repo` の値で補います。その値が無ければ、今のディレクトリの git remote で補います。'
+      allowed_failures: '省くと、どのチェックの失敗でも待ちを終えます。'
       interval_seconds: '60 です。'
       limit_seconds: 'クライアントが MCP の tasks に対応していれば 1500（25 分）、対応していなければ 840（14 分）です。'
     behaviors:
