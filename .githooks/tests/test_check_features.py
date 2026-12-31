@@ -152,6 +152,52 @@ def _scenario(name: str, *tags: str) -> tuple[str, ...]:
             "    Then 答えが届く",
         ),
         ("Feature: project_list", "", "  一覧を取得するツールです。"),
+        (
+            "@system",
+            "Feature: 注文",
+            "  Scenario: 注文を取り消す",
+            "    Given 購入者が本を注文している",
+            "    When 購入者が注文を取り消す",
+            "    And 購入者が注文の一覧を確認する",
+            "    Then 本の注文が表示されない",
+        ),
+        (
+            "@system",
+            "Feature: 注文",
+            "  Scenario: 商品を列挙する",
+            "    Given 購入者が買い物をしている",
+            "    * 買い物かごに卵が入っている",
+            "    And 買い物かごに牛乳が入っている",
+            "    * 買い物かごにパンが入っている",
+            "    When 購入者が買い物かごを確認する",
+            "    Then 卵が表示される",
+            "    * 牛乳が表示される",
+            "    But 水は表示されない",
+        ),
+        (
+            "@system",
+            "Feature: 注文",
+            "  Background:",
+            "    Given 購入者が買い物をしている",
+            "  Scenario: 商品を列挙する",
+            "    * 買い物かごに卵が入っている",
+            "    When 購入者が買い物かごを確認する",
+            "    Then 卵が表示される",
+        ),
+        (
+            "@system",
+            "Feature: ゲーム",
+            "  Scenario: ゲームを始める",
+            "    When 出題者がゲームを始める",
+            "    Then 出題者が回答者の参加を待つ",
+        ),
+        (
+            "@system",
+            "Feature: ゲーム",
+            "  Scenario: 1 人だけ生きている",
+            "    Given 忍者が 1 人だけ生きている",
+            "    Then その忍者が生き続ける",
+        ),
     ],
     ids=[
         "Given・When・Then がそろい、And で続けた文書",
@@ -165,10 +211,15 @@ def _scenario(name: str, *tags: str) -> tuple[str, ...]:
         "doc string が claude のエージェントを起動しないサブコマンドだけを打つ文書",
         "@eval の Scenario が子のエージェントを起動する文書",
         "説明文だけの文書",
+        "When とその後の And に doc string が無い文書",
+        "Given と Then の後に * と And・But を混ぜた文書",
+        "Background の Given の後に * で始まる Scenario の文書",
+        "Given が無い文書",
+        "When が無い文書",
     ],
 )
 def test_passes_a_feature_in_format(tmp_path: Path, lines: tuple[str, ...]) -> None:
-    """書式に合う `.feature` を hook に渡すテストです。終了コード 0 で終わり、何も出力しないことを確認します。渡すのは、Background・Rule・Scenario Outline・`@eval` などを含む形と、Scenario の無い Rule だけの形と、説明文だけの形です。"""
+    """書式に合う `.feature` を hook に渡すテストです。終了コード 0 で終わり、何も出力しないことを確認します。渡すのは、Background・Rule・Scenario Outline・`@eval` などを含む形と、Scenario の無い Rule だけの形と、説明文だけの形です。When に doc string が無い形、`*` の step がある形、Given か When が無い形も渡します。"""
     with given_step("書式に合う .feature がある"):
         target = _feature(tmp_path, lines)
     with when_step("hook を動かす"):
@@ -204,12 +255,16 @@ _TWO_SCENARIOS = (*_COMPLETE, "", *_scenario("2 つ目", "  @system"))
             ["5: cannot parse:"],
         ),
         (
-            ("@system", "Feature: w-help", "  Scenario: a", *_WHEN, "    Then 答えが届く"),
-            ["3: missing Given step"],
+            ("@system", "Feature: w-help", "  Scenario: a", _LOCAL, *_WHEN),
+            ["3: missing Then step"],
         ),
         (
             ("@system", "Feature: w-help", "  Scenario: a", _LOCAL),
-            ["3: missing When and Then steps"],
+            ["3: missing Then step"],
+        ),
+        (
+            ("@system", "Feature: w-help", "  Scenario: a", "    Then 答えが届く", *_WHEN),
+            ["3: steps out of order: Then, When; expected Given, When, Then"],
         ),
         (
             ("@system", "Feature: w-help", "  Scenario: a", _LOCAL, "    Then 答えが届く", *_WHEN),
@@ -238,37 +293,11 @@ _TWO_SCENARIOS = (*_COMPLETE, "", *_scenario("2 つ目", "  @system"))
                 "@system",
                 "Feature: w-help",
                 "  Scenario: a",
-                _LOCAL,
-                "    When 利用者が次の依頼を送る",
-                "    Then 答えが届く",
-            ),
-            ["5: When step 'When 利用者が次の依頼を送る' has no doc string"],
-        ),
-        (
-            (
-                "@system",
-                "Feature: w-help",
-                "  Scenario: a",
-                _LOCAL,
-                *_WHEN,
-                "    And 利用者が次のコマンドを実行する",
-                "    Then 答えが届く",
-            ),
-            ["9: When step 'And 利用者が次のコマンドを実行する' has no doc string"],
-        ),
-        (
-            (
-                "@system",
-                "Feature: w-help",
-                "  Scenario: a",
                 "    * 利用者が端末を開いている",
                 *_WHEN,
                 "    Then 答えが届く",
             ),
-            [
-                "3: missing Given step",
-                "4: step '* 利用者が端末を開いている' has no Given, When or Then kind",
-            ],
+            ["4: step '* 利用者が端末を開いている' has no Given, When or Then kind"],
         ),
         (
             (
@@ -367,14 +396,13 @@ _TWO_SCENARIOS = (*_COMPLETE, "", *_scenario("2 つ目", "  @system"))
         "説明文と Background だけの文書",
         "Feature が無い文書",
         "Gherkin として読めない文書",
-        "Given が無い文書",
-        "When と Then が無い文書",
+        "Then が無い文書",
+        "Given だけの文書",
+        "Then・When の順に並べた文書",
         "Then の後に When がある文書",
         "When・Then の後に When・Then をまた並べた文書",
         "Background の When が Scenario の Given より前に並ぶ文書",
-        "When に doc string が無い文書",
-        "When の後の And に doc string が無い文書",
-        "* で書いた step がある文書",
+        "* で始まる文書",
         "And で始まる文書",
         "テストレベルのタグが無い文書",
         "テストレベルのタグが 2 つある文書",
