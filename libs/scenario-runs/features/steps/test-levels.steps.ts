@@ -82,13 +82,21 @@ function featuresCommands(sandboxTargets: readonly string[]): readonly TargetCom
   return found
 }
 
-// target の command のうち cucumber-js を起動する部分を取り出し、--config だけをテスト用の設定に替える
-function withFixtureConfig(world: { readonly fixture: string }, target: TargetCommand): string {
+interface FixtureCommand {
+  readonly command: string
+  readonly environment: Readonly<Record<string, string>>
+}
+
+// target の command のうち cucumber-js を起動する部分を取り出し、--config だけをテスト用の設定に替える。
+// cucumber-js は --config の値を cwd に連結するので、FIXTURE_CONFIG は cwd からの相対パスにする
+function withFixtureConfig(world: { readonly fixture: string }, target: TargetCommand): FixtureCommand {
   const cucumber = target.command.split('&&').find(part => part.includes('cucumber-js'))
   if (cucumber === undefined) throw new Error(`${target.project} の command に cucumber-js がありません: ${target.command}`)
   if (!/--config\s+\S+/u.test(cucumber)) throw new Error(`${target.project} の command に --config がありません: ${cucumber}`)
-  const config = path.relative(target.cwd, path.join(world.fixture, 'cucumber.mjs'))
-  return cucumber.replace(/--config\s+\S+/u, () => `--config '${config}'`).trim()
+  return {
+    command: cucumber.replace(/--config\s+\S+/u, () => '--config "$FIXTURE_CONFIG"').trim(),
+    environment: { FIXTURE_CONFIG: path.relative(target.cwd, path.join(world.fixture, 'cucumber.mjs')) },
+  }
 }
 
 // テスト環境につなぐ target
@@ -98,8 +106,8 @@ When('開発者が、テスト環境につなぐ target がある ci 以外の�
   const targets = featuresCommands(SANDBOX_TARGETS)
   if (targets.length === 0) throw new Error(`${SANDBOX_TARGETS.join('・')} のどれかと ${FEATURES_TARGET} のある project がありません`)
   this.targetRuns = targets.map((item) => {
-    const command = withFixtureConfig(this, item)
-    const run = runCommand(this, command, item.cwd)
+    const { command, environment } = withFixtureConfig(this, item)
+    const run = runCommand(this, command, item.cwd, environment)
     this.attach(`$ ${command}\n${run.output}`, { mediaType: 'text/plain', fileName: `${item.project} の出力` })
     return { project: item.project, ...run }
   })
@@ -177,9 +185,14 @@ function runCiTarget(world: FeatureRunWorld, target: string): void {
   const options = Object.entries(json.targets).find(([name]) => name === target)?.[1]?.options
   if (options?.command === undefined) throw new Error(`ci に ${target} の target がありません`)
   const cwd = path.join(REPO_ROOT, options.cwd ?? '.')
-  const run = options.command.includes('cucumber-js')
-    ? runCommand(world, withFixtureConfig({ fixture: path.join(world.runDirectory, CI_FEATURES) }, { project: CI, command: options.command, cwd }), cwd)
-    : runCommand(world, options.command.replace('node libs/', () => `node ${REPO_ROOT}/libs/`), world.runDirectory)
+  let run: ReturnType<typeof runCommand>
+  if (options.command.includes('cucumber-js')) {
+    const { command, environment } = withFixtureConfig({ fixture: path.join(world.runDirectory, CI_FEATURES) }, { project: CI, command: options.command, cwd })
+    run = runCommand(world, command, cwd, environment)
+  }
+  else {
+    run = runCommand(world, options.command.replace('node libs/', () => 'node "$REPOSITORY_ROOT"/libs/'), world.runDirectory)
+  }
   world.output = run.output
   world.exitCode = run.exitCode
   world.attach(run.output, { mediaType: 'text/plain', fileName: 'コマンドの出力' })

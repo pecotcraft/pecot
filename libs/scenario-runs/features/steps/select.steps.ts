@@ -109,7 +109,7 @@ function runEvalTarget(world: FeatureRunWorld, project: string, repository: stri
   if (command === undefined) throw new Error(`test-features-eval のコマンドが、test-features.mjs の --eval の実行ではありません: ${file}`)
   cpSync(RUNNER, path.join(repository, FEATURES), { recursive: true })
   symlinkSync(path.join(REPO_ROOT, 'node_modules'), path.join(world.runDirectory, 'node_modules'))
-  runDeveloperCommand(world, ['node', path.join(REPO_ROOT, command), ...extra].join(' '), repository)
+  runDeveloperCommand(world, ['node', `"$REPOSITORY_ROOT"/${command}`, ...extra].join(' '), repository)
   if (world.exitCode !== 0) throw new Error(`コマンドが失敗しました:\n${world.output}`)
   const executed = path.join(repository, FEATURES, 'executed.txt')
   const features = existsSync(executed) ? readFileSync(executed, 'utf8').trim().split('\n') : []
