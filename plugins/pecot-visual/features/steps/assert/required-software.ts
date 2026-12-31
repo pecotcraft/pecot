@@ -298,10 +298,6 @@ Then('結果の `detail` に、`npm install` の失敗と、ネットワーク�
   assertDetail(this, /npm install/, /check network reachability/, /proxy settings/)
 })
 
-Then('結果の `detail` に、ネットワークとプロキシの設定の確認が記載される', function (this: AssertWorld) {
-  assertDetail(this, /check network reachability/, /proxy settings/)
-})
-
 Then('インストールしているソフトウェアの名前を記載した進捗の通知が届く', function (this: AssertWorld) {
   const notices = noticesOf(this)
   assert.deepEqual([/installing runtime dependencies \(@slidev\/cli/, /downloading Chromium/].filter(pattern => notices.every(notice => !pattern.test(notice))), [], notices.join('\n'))

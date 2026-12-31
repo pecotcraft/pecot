@@ -8,7 +8,7 @@ import path from 'node:path'
 import { PassThrough } from 'node:stream'
 import { setImmediate as nextTurn, setTimeout as delay } from 'node:timers/promises'
 
-import { Before, Given, Then, When } from '@cucumber/cucumber'
+import { Given, Then, When } from '@cucumber/cucumber'
 import { Client } from '@modelcontextprotocol/client'
 
 import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
@@ -24,8 +24,9 @@ import { listedToolsOf, startRawServer } from './external-interface.js'
 import type { RawServer } from './external-interface.js'
 import { connectInProcess, inWork, localizeInput } from './in-process-server.js'
 import { recordProjectFiles } from './project-files.js'
+import { specifyTarget } from './slide-operation.js'
 import { callTool, isRecord, resultOf, structuredOf, useCaller } from './tool-call.js'
-import { CALL_TIMEOUT_MS, createProjectDirectory, pluginEnvironment } from './visual.js'
+import { CALL_TIMEOUT_MS, createProjectDirectory, pluginEnvironment, isBuiltServerUsed } from './visual.js'
 
 const THEME_PACKAGE = 'slidev-theme-pecotv-test-declared'
 const RELEASE_TIMEOUT_MS = 15_000
@@ -33,6 +34,7 @@ const POLL_MS = 50
 const FIFTEEN_SECONDS_MS = 15_000
 const PLUGIN_ERROR = 'vite-plugins.ts の設定の誤り'
 const DEFAULT_PORT_LIMIT = 3034
+const PREVIEW_PORT = 4000
 
 // ---- ポート ----
 
@@ -121,12 +123,7 @@ interface FakeSlidev {
   waitedMs: number
 }
 
-const systemScenarios = new WeakSet<AssertWorld>()
 const fakes = new WeakMap<AssertWorld, FakeSlidev>()
-
-Before({ tags: '@system or @system-integration', name: 'build した MCP サーバを使用する Scenario を記録する' }, function (this: AssertWorld) {
-  systemScenarios.add(this)
-})
 
 function fakeOf(world: AssertWorld): FakeSlidev {
   const fake = fakes.get(world) ?? { previews: [], busyDefaultPorts: new Set<number>(), responds: true, waitedMs: 0 }
@@ -191,7 +188,7 @@ async function connectBuiltServer(world: AssertWorld): Promise<Client> {
 
 async function useSlideDev(world: AssertWorld): Promise<Client> {
   mkdirSync(world.childCwd, { recursive: true })
-  const client = systemScenarios.has(world) ? await connectBuiltServer(world) : await connectWithFakeSlidev(world)
+  const client = isBuiltServerUsed(world) ? await connectBuiltServer(world) : await connectWithFakeSlidev(world)
   useCaller(world, async (name, input) => {
     const port = input['port']
     const localized = { ...localizeInput(world, input), ...typeof port === 'number' && { port: await localPort(world, port) } }
@@ -232,69 +229,68 @@ function specifyTheme(world: AssertWorld, spec: string): void {
 
 // ---- 起動とポート ----
 
-Given(/^テーマを参照している Slidev のプロジェクト `\/work\/talk` があり、プレビューは起動していない$/, async function (this: AssertWorld) {
+Given('Slidev のプロジェクトがある', async function (this: AssertWorld) {
   await placeProject(this)
 })
 
-Given(/^Slidev のプロジェクト `\/work\/talk` のプレビューは起動していない$/, async function (this: AssertWorld) {
-  await placeProject(this)
+Given('プレビューが起動していない', function (this: AssertWorld) {
+  assert.deepEqual(fakeOf(this).previews, [])
 })
 
-Given(/^Slidev のプロジェクト `\/work\/talk` があり、ポート (\d+) はほかのプロセスが使用している$/, async function (this: AssertWorld, port: string) {
-  if (Number(port) <= DEFAULT_PORT_LIMIT) fakeOf(this).busyDefaultPorts.add(Number(port))
-  else await occupyPort(this, Number(port))
-  await placeProject(this)
+Given(/^ほかのプロセスが、ポート (\d+) を使用している$/, async function (this: AssertWorld, port: number) {
+  if (port <= DEFAULT_PORT_LIMIT) fakeOf(this).busyDefaultPorts.add(port)
+  else await occupyPort(this, port)
 })
 
-Given(/^Slidev のプロジェクト `\/work\/talk` のプレビューがポート (\d+) で起動している$/, async function (this: AssertWorld, port: string) {
-  await startPreview(this, Number(port))
+Given('Slidev のプロジェクトのプレビューが起動している', async function (this: AssertWorld) {
+  await startPreview(this, PREVIEW_PORT)
 })
 
-Given(/^Slidev のプロジェクト `\/work\/talk` のプレビューがポート (\d+) で起動し、ポート (\d+) はほかのプロセスが使用している$/, async function (this: AssertWorld, port: string, busyPort: string) {
-  await occupyPort(this, Number(busyPort))
-  await startPreview(this, Number(port))
+Given(/^Slidev のプロジェクトのプレビューが、ポート (\d+) で起動している$/, async function (this: AssertWorld, port: number) {
+  await startPreview(this, port)
 })
 
-Given(/^プレビューの起動の後に、`\/work\/talk\/package\.json` でテーマの指定を変更している$/, function (this: AssertWorld) {
+Given('package.json のテーマの指定が、プレビューの起動の後に変更されている', function (this: AssertWorld) {
   specifyTheme(this, copyFixtureTheme('with-declaration', path.join(this.childCwd, 'new-theme')).spec)
 })
 
-Then(/^結果の `event` が `([^`]+)`、`url` が `http:\/\/localhost:(\d+)` になる$/, function (this: AssertWorld, event: string, port: string) {
-  const structured = structuredOf(this)
-  assert.deepEqual({ event: structured['event'], url: structured['url'] }, { event, url: expectedUrl(this, port) })
+Then('プレビューが起動する', function (this: AssertWorld) {
+  assert.equal(structuredOf(this)['event'], 'slide.dev.started', JSON.stringify(structuredOf(this)))
 })
 
-Then('`url` に接続すると、Slidev のページが返る', async function (this: AssertWorld) {
+Then(/^プレビューの URL として、http:\/\/localhost:(\d+) が返る$/, function (this: AssertWorld, port: string) {
+  assert.equal(structuredOf(this)['url'], expectedUrl(this, port))
+})
+
+Then(/^プレビューのポートとして、(\d+) が返る$/, function (this: AssertWorld, port: string) {
+  assert.equal(structuredOf(this)['port'], expectedPort(this, port))
+})
+
+Then('返された URL に接続すると、Slidev のページが返る', async function (this: AssertWorld) {
   const response = await fetch(String(structuredOf(this)['url']))
   const html = await response.text()
   this.attach(html, { mediaType: 'text/html', fileName: 'プレビューのページ' })
   assert.deepEqual({ status: response.status, slidev: html.includes('slidev:version') }, { status: 200, slidev: true })
 })
 
-Then(/^結果の `port` が `(\d+)`、`url` が `http:\/\/localhost:(\d+)` になる$/, function (this: AssertWorld, port: string, urlPort: string) {
-  const structured = structuredOf(this)
-  assert.deepEqual({ port: structured['port'], url: structured['url'] }, { port: expectedPort(this, port), url: expectedUrl(this, urlPort) })
+Then('プレビューは起動しない', function (this: AssertWorld) {
+  assert.deepEqual(fakeOf(this).previews, [])
 })
 
-Then('結果の `detail` に、どのポートを使用するかを利用者に質問することが記載され、プレビューは起動しない', function (this: AssertWorld) {
-  const detail = String(structuredOf(this)['detail'])
-  assert.deepEqual({ asks: detail.includes('ask which port to use'), previews: fakeOf(this).previews }, { asks: true, previews: [] }, detail)
+Then('起動中のプレビューが再利用される', function (this: AssertWorld) {
+  assert.equal(structuredOf(this)['reused'], true)
 })
 
-Then(/^結果の `reused` が `true`、`url` が `http:\/\/localhost:(\d+)` になる$/, function (this: AssertWorld, port: string) {
-  const structured = structuredOf(this)
-  assert.deepEqual({ reused: structured['reused'], url: structured['url'] }, { reused: true, url: expectedUrl(this, port) })
+Then(/^ポート (\d+) のプレビューが停止する$/, async function (this: AssertWorld, port: string) {
+  assert.equal(await isReleased(expectedPort(this, port)), true)
 })
 
-Then(/^結果の `url` が `http:\/\/localhost:(\d+)` になり、ポート (\d+) のプレビューは停止する$/, async function (this: AssertWorld, port: string, stoppedPort: string) {
-  assert.deepEqual(
-    { url: structuredOf(this)['url'], released: await isReleased(expectedPort(this, stoppedPort)) },
-    { url: expectedUrl(this, port), released: true },
-  )
-})
-
-Then(/^`http:\/\/localhost:(\d+)` のプレビューは停止しない$/, function (this: AssertWorld, port: string) {
+Then(/^ポート (\d+) のプレビューは停止しない$/, function (this: AssertWorld, port: string) {
   assert.deepEqual(fakeOf(this).previews, [{ port: expectedPort(this, port), running: true }])
+})
+
+Given(/^Slidev のプロジェクト `\/work\/talk` のプレビューがポート (\d+) で起動している$/, async function (this: AssertWorld, port: string) {
+  await startPreview(this, Number(port))
 })
 
 Given(/^IP アドレスが `192\.0\.2\.10` の PC に、`package\.json` でテーマのバージョンを `([^`]+)` と指定した Slidev のプロジェクト `\/work\/talk` がある$/, async function (this: AssertWorld, version: string) {
@@ -315,9 +311,9 @@ function rawServerOf(world: AssertWorld): RawServer {
 }
 
 // SDK のクライアントは、接続を閉じるときに SIGTERM も送るので、標準入力だけを閉じられない
-Given(/^エージェントが `slide_dev` を呼び出し、ポート (\d+) でプレビューを起動している$/, async function (this: AssertWorld, featurePort: string) {
+Given(/^エージェントが、ポート (\d+) でプレビューを起動している$/, async function (this: AssertWorld, featurePort: number) {
   const directory = await createProjectDirectory(this)
-  const port = await localPort(this, Number(featurePort))
+  const port = await localPort(this, featurePort)
   const server = await startRawServer(this, pluginEnvironment(this))
   rawServers.set(this, server)
   server.send({ id: 2, method: 'tools/call', params: { name: 'slide_dev', arguments: { dir: directory, port } } })
@@ -329,76 +325,60 @@ Given(/^エージェントが `slide_dev` を呼び出し、ポート (\d+) で�
   if (!await isListening(port)) throw new Error(`プレビューを起動できませんでした: ${server.stdout()}`)
 })
 
+When('クライアントが、MCP サーバとの接続を閉じる', function (this: AssertWorld) {
+  rawServerOf(this).child.stdin.end()
+})
+
+When('クライアントが、MCP サーバを終了させる', function (this: AssertWorld) {
+  rawServerOf(this).child.kill('SIGTERM')
+})
+
+Then('プレビューを停止したことが返る', function (this: AssertWorld) {
+  assert.equal(structuredOf(this)['stopped'], true)
+})
+
+Then('停止するプレビューの無いことが、エラーではない結果で返る', function (this: AssertWorld) {
+  assert.deepEqual({ failed: 'isError' in resultOf(this), stopped: structuredOf(this)['stopped'] }, { failed: false, stopped: false })
+})
+
 async function hasExited(server: RawServer): Promise<boolean> {
   await server.exited
   return true
 }
 
-When('クライアントが MCP サーバの標準入力を閉じる', function (this: AssertWorld, _block: string) {
-  rawServerOf(this).child.stdin.end()
-})
-
-When('クライアントが MCP サーバのプロセスに `SIGTERM` を送信する', function (this: AssertWorld, _block: string) {
-  rawServerOf(this).child.kill('SIGTERM')
-})
-
-Then(/^結果の `stopped` が `true` になり、ポート (\d+) に接続できなくなる$/, async function (this: AssertWorld, port: string) {
-  assert.deepEqual({ stopped: structuredOf(this)['stopped'], released: await isReleased(expectedPort(this, port)) }, { stopped: true, released: true })
-})
-
-Then('結果に `isError` が無く、`stopped` が `false` になる', function (this: AssertWorld) {
-  assert.deepEqual({ failed: 'isError' in resultOf(this), stopped: structuredOf(this)['stopped'] }, { failed: false, stopped: false })
-})
-
 Then(/^ポート (\d+) に接続できなくなる$/, async function (this: AssertWorld, port: string) {
   assert.equal(await isReleased(expectedPort(this, port)), true)
 })
 
-Then(/^ポート (\d+) に接続できなくなり、MCP サーバのプロセスも終了する$/, async function (this: AssertWorld, port: string) {
+Then('MCP サーバが終了する', async function (this: AssertWorld) {
   const isServerExited = await Promise.race([
     hasExited(rawServerOf(this)),
     delay(RELEASE_TIMEOUT_MS, false, { ref: false }),
   ])
-  assert.deepEqual({ released: await isReleased(expectedPort(this, port)), exited: isServerExited }, { released: true, exited: true })
+  assert.equal(isServerExited, true)
 })
 
 // ---- 起動の失敗 ----
 
-Given(/^Slidev のプロジェクト `\/work\/talk` の `setup\/vite-plugins\.ts` は、実行すると例外を送出する$/, async function (this: AssertWorld) {
+Given('Slidev のプロジェクトの設定に、起動すると例外の発生する誤りがある', async function (this: AssertWorld) {
   await placeProject(this)
+  specifyTarget(this, { port: PREVIEW_PORT })
   mkdirSync(inWork(this, '/work/talk/setup'), { recursive: true })
   writeFileSync(inWork(this, '/work/talk/setup/vite-plugins.ts'), `export default () => {\n  throw new Error('${PLUGIN_ERROR}')\n}\n`)
 })
 
-Given(/^Slidev のプロジェクト `\/work\/talk` のプレビューは、起動してから 15 秒を経過しても応答しない$/, async function (this: AssertWorld) {
+Given('プレビューが、起動してから 15 秒を経過しても応答しない', async function (this: AssertWorld) {
   fakeOf(this).responds = false
   await placeProject(this)
 })
 
-Then('結果の `detail` に、Slidev のプロジェクトのルートを指定することが記載される', function (this: AssertWorld) {
-  assert.match(String(structuredOf(this)['detail']), /specify the root of a Slidev project/)
+Then('発生した例外の内容が返る', function (this: AssertWorld) {
+  assert.ok(JSON.stringify(structuredOf(this)['log']).includes(PLUGIN_ERROR), JSON.stringify(structuredOf(this)))
 })
 
-Then('結果の `detail` に、`slide_sync` の呼び出しが案内される', function (this: AssertWorld) {
-  assert.match(String(structuredOf(this)['detail']), /slide_sync/)
-})
-
-Then('結果の `log` に例外の内容が記載され、`detail` に、`log` の原因を修正してから `slide_dev` を呼び出すことが記載される', function (this: AssertWorld) {
-  const structured = structuredOf(this)
-  assert.deepEqual(
-    { logged: JSON.stringify(structured['log']).includes(PLUGIN_ERROR), explained: String(structured['detail']).includes('fix the cause shown in log, then call `slide_dev` again') },
-    { logged: true, explained: true },
-    JSON.stringify(structured),
-  )
-})
-
-Then('起動の途中のプレビューは停止する', function (this: AssertWorld) {
+Then('起動の途中のプレビューが停止する', function (this: AssertWorld) {
   const { previews, waitedMs } = fakeOf(this)
   assert.deepEqual({ waitedMs, running: previews.map(preview => preview.running) }, { waitedMs: FIFTEEN_SECONDS_MS, running: [false] })
-})
-
-Then(/^結果の `detail` に、`setup\/` の設定を確認してから `slide_dev` を呼び出すことが記載される$/, function (this: AssertWorld) {
-  assert.match(String(structuredOf(this)['detail']), /check the settings in setup\/ .*then call `slide_dev` again/)
 })
 
 // ---- ツールの説明 ----
@@ -407,14 +387,14 @@ function descriptionOf(world: AssertWorld): string {
   return String(listedToolsOf(world).find(tool => tool['name'] === 'slide_dev')?.['description'])
 }
 
-Then(/^`slide_dev` の説明に、起動した PC にネットワークで接続できるすべての端末から、`http:\/\/<IP アドレス>:<port>` で開けることの記載がある$/, function (this: AssertWorld) {
+Then('slide_dev の説明に、起動した PC にネットワークで接続できるすべての端末から、IP アドレスとポートを指定してプレビューを開けることが記載されている', function (this: AssertWorld) {
   assert.match(descriptionOf(this), /every device that can reach this machine over the network .*http:\/\/<IPv4 address>:<port>/)
 })
 
-Then('`slide_dev` の説明に、発表者用の画面をパスワード無しで開けることの記載がある', function (this: AssertWorld) {
+Then('slide_dev の説明に、発表者用の画面をパスワード無しで開けることが記載されている', function (this: AssertWorld) {
   assert.match(descriptionOf(this), /presenter view .*without a password/)
 })
 
-Then('`slide_dev` の説明に、ファイルを変更できるのは `localhost` で開いたときだけであることの記載がある', function (this: AssertWorld) {
+Then('slide_dev の説明に、ファイルを変更できるのは localhost で開いたときだけであることが記載されている', function (this: AssertWorld) {
   assert.match(descriptionOf(this), /files can be changed only from a preview opened at localhost/i)
 })

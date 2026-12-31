@@ -5,6 +5,7 @@ import path from 'node:path'
 
 import { defineEvalContext } from '../../../../../libs/scenario-runs/src/cucumber/eval/context.js'
 import type { EvalSetup } from '../../../../../libs/scenario-runs/src/cucumber/eval/context.js'
+import { parseHistory } from '../../../../../libs/scenario-runs/src/domain/eval-history.js'
 
 const SUPPORT = path.resolve(import.meta.dirname, '../../support')
 const FIXTURES = path.resolve(import.meta.dirname, '../../../cli/tests/fixtures')
@@ -37,9 +38,17 @@ defineEvalContext(/^作業ディレクトリの `screenshots\/` に、操作の�
   scaffold(setup, 'screenshots', `screenshots_directory=${quoted(path.join(SUPPORT, 'screenshots'))}\n`)
 })
 
-// scaffold の HOME は実行ごとの一時のディレクトリなので、slide_create が使う実行時の依存の置き場を、この環境の HOME で指す
-defineEvalContext(/^作業ディレクトリの `docs\/report\.md` に問い合わせの返信の遅れの調査の報告があり、`theme\/` のテーマを参照する Slidev のプロジェクトが `deck\/` にある$/, (setup) => {
+defineEvalContext(/^作業ディレクトリに、問い合わせの返信の遅れを調査した報告書がある$/, (setup) => {
   scaffold(setup, 'report')
+})
+
+// scaffold の HOME は実行ごとの一時のディレクトリなので、slide_create が使う実行時の依存の置き場を、この環境の HOME で指す
+defineEvalContext(/^作業ディレクトリに、テーマを参照する Slidev のプロジェクトがある$/, (setup) => {
   setup.addScaffold('theme', THEME_SCRIPT)
   setup.addScaffold('deck', `HOME=${quoted(homedir())} node ${quoted(path.join(SUPPORT, 'create-project-directory.mjs'))} "$PWD/deck" "$PWD/theme"\n`)
+})
+
+defineEvalContext(/^Claude が、5 枚のスライドのアウトラインの承認を利用者に依頼している$/, (setup, _captures, text) => {
+  if (text === undefined) throw new Error('前のやりとりを、入力のファイルに書いてください')
+  setup.addHistory(parseHistory(text))
 })

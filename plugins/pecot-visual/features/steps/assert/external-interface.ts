@@ -169,10 +169,18 @@ async function listRawTools(server: RawServer, request: Readonly<Record<string, 
   return tools.map((tool: unknown) => tool)
 }
 
-When(/^クライアントが `tools\/list` を呼び出す$/, async function (this: AssertWorld, block: string) {
-  const list = toolListers.get(this)
+async function listTools(world: AssertWorld, request: Readonly<Record<string, unknown>>): Promise<void> {
+  const list = toolListers.get(world)
   if (list === undefined) throw new Error('MCP サーバに接続する Given がありません')
-  recordTools(this, await list(parseInput(block)))
+  recordTools(world, await list(request))
+}
+
+When(/^クライアントが `tools\/list` を呼び出す$/, async function (this: AssertWorld, block: string) {
+  await listTools(this, parseInput(block))
+})
+
+When('クライアントが、ツールの一覧を取得する', async function (this: AssertWorld) {
+  await listTools(this, { method: 'tools/list' })
 })
 
 Then(/^ツールの一覧に(?: `([^`]+)` が含まれない|、`([^`]+)` が無い)$/, function (this: AssertWorld, excluded: string | null, missing: string | null) {
@@ -210,11 +218,19 @@ function textBlocks(world: AssertWorld): readonly string[] {
   return blocks.map(block => (isRecord(block) ? String(block['text']) : ''))
 }
 
-Given(/^テーマを参照していない Slidev のプロジェクト `\/work\/talk` がある$/, function (this: AssertWorld) {
-  const project = inWork(this, '/work/talk')
+function placeThemelessProject(world: AssertWorld): void {
+  const project = inWork(world, '/work/talk')
   mkdirSync(path.join(project, 'pages'), { recursive: true })
   writeFileSync(path.join(project, 'slides.md'), '---\ntheme: none\n---\n\n# 見出し\n')
-  useInProcess(this)
+  useInProcess(world)
+}
+
+Given(/^テーマを参照していない Slidev のプロジェクト `\/work\/talk` がある$/, function (this: AssertWorld) {
+  placeThemelessProject(this)
+})
+
+Given('テーマを参照していない Slidev のプロジェクトがある', function (this: AssertWorld) {
+  placeThemelessProject(this)
 })
 
 Then('結果の `content` に、`structuredContent` と同じ内容の JSON のテキストがある', function (this: AssertWorld) {

@@ -7,114 +7,93 @@ Feature: slide_theme
 
     @system
     Scenario: テーマを参照する Slidev のプロジェクトを指定すると、テーマの宣言とレイアウトの一覧を返す
-      Given Slidev のプロジェクト `/work/talk` のテーマは、書体・文字サイズ・図の枠の寸法を宣言している
-      And テーマに、選択できるレイアウトが 8 個と、`status` が `hidden` のレイアウト `scratch` がある
-      When エージェントが `slide_theme` を次の入力で呼び出す
-        """
-        {"dir": "/work/talk"}
-        """
-      Then 結果の `declaration` の `fonts`・`fontSizes`・`drawio.panels` が、テーマの宣言と同じ値になる
-      And 結果の `layouts` に、選択できる 8 個のレイアウトの名前・説明・提示カテゴリが記載され、`scratch` は記載されない
-      And 結果の `theme` にテーマの名前が、`categories` にテーマの提示カテゴリが記載され、結果に `lint` は無い
-      And `/work/talk` のファイルは、呼び出しの前と同じ内容になる
+      Given テーマが、書体・文字サイズ・図の枠の寸法を宣言している
+      And テーマに、選択できるレイアウトが 8 個ある
+      And テーマに、選択の対象外にしたレイアウトがある
+      When エージェントが、テーマの情報を取得する
+      Then テーマが宣言した書体・文字サイズ・図の枠の寸法が返る
+      And 選択できる 8 個のレイアウトの名前・説明・提示カテゴリが返る
+      And 選択の対象外にしたレイアウトは返らない
+      And テーマの名前が返る
+      And テーマのすべての提示カテゴリが返る
+      And スライドの検査の結果は返らない
+      And Slidev のプロジェクトのファイルは変更されない
 
     @component-integration
     Scenario: Slidev のプロジェクトとテーマの両方にレイアウトの仕様があると、プロジェクトの仕様の説明を返す
-      Given Slidev のプロジェクト `/work/talk` のテーマに、レイアウト `plain` がある
-      And `/work/talk/references/plain.yaml` に、利用者がテーマと異なる説明を記述している
-      When エージェントが `slide_theme` を次の入力で呼び出す
-        """
-        {"dir": "/work/talk"}
-        """
-      Then 結果の `layouts` に `plain` が 1 個だけあり、その説明は利用者が記述した説明になる
+      Given テーマに、レイアウトの仕様がある
+      And Slidev のプロジェクトに、テーマと説明の異なる、同じレイアウトの仕様がある
+      When エージェントが、テーマの情報を取得する
+      Then 同じレイアウトが 1 個だけ返る
+      And そのレイアウトの説明が、Slidev のプロジェクトの仕様の説明になる
 
   @req-slide_theme-002
   Rule: slide_theme は、テーマが宣言を省略した項目に、既定の値を返す
 
     @component-integration
-    Scenario: テーマに pecot-theme.json が無いと、既定の値を返し、警告する
-      Given Slidev のプロジェクト `/work/talk` のテーマに、`pecot-theme.json` が無い
-      When エージェントが `slide_theme` を次の入力で呼び出す
-        """
-        {"dir": "/work/talk"}
-        """
-      Then 結果はエラーにならず、`declaration` の `fonts.body` が `["sans-serif"]`、`fontSizes.body` が `12` になる
-      And 結果の `warnings` に、`pecot-theme.json` の無いテーマであることが記載される
+    Scenario: テーマに宣言が無いと、既定の値を返し、警告する
+      Given テーマの宣言が無い
+      When エージェントが、テーマの情報を取得する
+      Then 本文の書体に、既定の sans-serif が返る
+      And 本文の文字サイズに、既定の 12 が返る
+      And テーマに宣言の無いことが、警告で返る
 
   @req-slide_theme-003
   Rule: slide_theme は、テーマの宣言かレイアウトの仕様に誤りがあると、誤りの内容と修正の方法をエラーで返す
 
     @component-integration
-    Scenario: pecot-theme.json に誤りがあると、誤りのある項目の名前を返す
-      Given Slidev のプロジェクト `/work/talk` のテーマの `pecot-theme.json` で、`fontSizes.body` に `-1` を指定している
-      When エージェントが `slide_theme` を次の入力で呼び出す
-        """
-        {"dir": "/work/talk"}
-        """
-      Then 結果の `isError` が `true`、`kind` が `theme-invalid-shape` になる
-      And 結果の `detail` に、`fontSizes.body` の誤りと、`pecot-theme.json` の記述の方法を説明する文書のパスが記載される
-      And 結果の `detail` に、同じ文書の URI `skill://v-slidev/references/theme-declaration.md` が記載される
+    Scenario: テーマの宣言に誤りがあると、誤りのある項目の名前を返す
+      Given テーマの宣言で、本文の文字サイズに -1 が指定されている
+      When エージェントが、テーマの情報を取得する
+      Then テーマの宣言に誤りがあることを伝えるエラーになる
+      And 誤りのある項目の名前が返る
+      And テーマの宣言の記述の方法を説明する文書のパスが返る
+      And 同じ文書の URI が返る
 
     @component-integration
     Scenario: テーマのレイアウトの仕様に YAML の誤りがあると、誤りのあるファイルと修正の方法を返す
-      Given Slidev のプロジェクト `/work/talk` のテーマの `references/sales.yaml` に、`description: 売上: 前年比` と記述している
-      When エージェントが `slide_theme` を次の入力で呼び出す
-        """
-        {"dir": "/work/talk"}
-        """
-      Then 結果の `isError` が `true`、`kind` が `invalid-reference` になる
-      And 結果の `detail` に、誤りのある行番号と、テーマの名前と、テーマの `references/sales.yaml` を修正する案内が記載される
+      Given テーマのレイアウトの仕様の説明に、引用符の無い「売上: 前年比」が記述されている
+      When エージェントが、テーマの情報を取得する
+      Then レイアウトの仕様に誤りがあることを伝えるエラーになる
+      And 誤りのある行番号が返る
+      And テーマの名前とファイルのパスを示して、テーマのレイアウトの仕様の修正が案内される
 
     @component-integration
     Scenario: Slidev のプロジェクトのレイアウトの仕様に YAML の誤りがあると、プロジェクトのファイルの修正を案内する
-      Given Slidev のプロジェクト `/work/talk` の `references/sales.yaml` に、`description: 売上: 前年比` と記述している
-      When エージェントが `slide_theme` を次の入力で呼び出す
-        """
-        {"dir": "/work/talk"}
-        """
-      Then 結果の `isError` が `true`、`kind` が `invalid-reference` になる
-      And 結果の `detail` に、誤りのある行番号と、`/work/talk/references/sales.yaml` を修正する案内が記載される
+      Given Slidev のプロジェクトのレイアウトの仕様の説明に、引用符の無い「売上: 前年比」が記述されている
+      When エージェントが、テーマの情報を取得する
+      Then レイアウトの仕様に誤りがあることを伝えるエラーになる
+      And 誤りのある行番号が返る
+      And ファイルのパスを示して、Slidev のプロジェクトのレイアウトの仕様の修正が案内される
 
   @req-slide_theme-004
   Rule: slide_theme は、dir か、Slidev のプロジェクトのテーマの指定に問題があると、問題ごとの対処の方法をエラーで返す
 
     @component-integration
     Scenario: 存在しないディレクトリを指定すると、Slidev のプロジェクトの指定を案内する
-      Given ディレクトリ `/work/none` は存在しない
-      When エージェントが `slide_theme` を次の入力で呼び出す
-        """
-        {"dir": "/work/none"}
-        """
-      Then 結果の `isError` が `true`、`kind` が `dir-not-found` になる
-      And 結果の `detail` に、`slide_create` で作成したディレクトリを指定することが記載される
+      Given 指定するディレクトリが存在しない
+      When エージェントが、存在しないディレクトリを指定して、テーマの情報を取得する
+      Then ディレクトリが存在しないことを伝えるエラーになる
+      And 作成済みの Slidev のプロジェクトの指定が案内される
 
     @component-integration
     Scenario: slides.md が存在しないディレクトリを指定すると、Slidev のプロジェクトの指定を案内する
-      Given ディレクトリ `/work/empty` に `slides.md` が無い
-      When エージェントが `slide_theme` を次の入力で呼び出す
-        """
-        {"dir": "/work/empty"}
-        """
-      Then 結果の `isError` が `true`、`kind` が `not-slidev-project` になる
-      And 結果の `detail` に、`slide_create` で作成したディレクトリを指定することが記載される
+      Given 指定するディレクトリに、slides.md が無い
+      When エージェントが、slides.md の無いディレクトリを指定して、テーマの情報を取得する
+      Then slides.md が無いことを伝えるエラーになる
+      And 作成済みの Slidev のプロジェクトの指定が案内される
 
     @component-integration
     Scenario: テーマを参照していない Slidev のプロジェクトを指定すると、テーマを指定する方法を案内する
-      Given テーマを参照していない Slidev のプロジェクト `/work/talk` がある
-      When エージェントが `slide_theme` を次の入力で呼び出す
-        """
-        {"dir": "/work/talk"}
-        """
-      Then 結果の `isError` が `true`、`kind` が `theme-none` になる
-      And 結果の `detail` に、テーマを参照していないことと、テーマを指定する方法が記載される
+      Given テーマを参照していない Slidev のプロジェクトがある
+      When エージェントが、テーマの情報を取得する
+      Then テーマを参照していないことを伝えるエラーになる
+      And package.json と slides.md でのテーマの指定が案内される
 
     @component-integration
-    Scenario: テーマが node_modules に無い Slidev のプロジェクトを指定すると、slide_sync の呼び出しを案内する
-      Given Slidev のプロジェクト `/work/talk` の `node_modules` に、`slides.md` の `theme` に指定したテーマは無い
-      When エージェントが `slide_theme` を次の入力で呼び出す
-        """
-        {"dir": "/work/talk"}
-        """
-      Then 結果の `isError` が `true`、`kind` が `theme-unlinked` になる
-      And 結果の `detail` に、`slide_sync` の呼び出しが案内される
-      And `/work/talk` のファイルは、呼び出しの前と同じ内容になる
+    Scenario: テーマが node_modules に無い Slidev のプロジェクトを指定すると、Slidev のプロジェクトの同期を案内する
+      Given slides.md に指定したテーマが、node_modules に無い
+      When エージェントが、テーマの情報を取得する
+      Then テーマを読み込めないことを伝えるエラーになる
+      And Slidev のプロジェクトの同期が案内される
+      And Slidev のプロジェクトのファイルは変更されない

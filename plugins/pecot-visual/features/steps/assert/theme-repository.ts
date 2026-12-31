@@ -3,7 +3,7 @@
 // テストダブルの git と、認証を要求する HTTPS のサーバが返す、テーマの git のリポジトリ
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync } from 'node:fs'
 import { createServer } from 'node:https'
 import path from 'node:path'
 
@@ -13,8 +13,9 @@ import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber
 import { CLI_ROOT } from '../../../cli/tests/_helpers/mcp-stdio.js'
 import { FIXTURE_THEME_NAME } from '../../../cli/tests/_helpers/theme-repository.js'
 import { inWork } from './in-process-server.js'
-import { create, DIRECT_CONNECTION, edit, setThemeUrl, useBuiltServer } from './slidev-project.js'
-import { respondGit } from './system-doubles.js'
+import { layoutsNamed } from './layout-names.js'
+import { create, DIRECT_CONNECTION, edit, placeRepository, projectNamed, setThemeUrl, useBuiltServer } from './slidev-project.js'
+import { isSystem, respondGit } from './system-doubles.js'
 import { isRecord, structuredOf } from './tool-call.js'
 import { setupServer } from './visual.js'
 
@@ -59,28 +60,54 @@ function themeVersionOf(world: AssertWorld, project: string): unknown {
   return isRecord(manifest) ? manifest['version'] : undefined
 }
 
-Given('テーマのリポジトリのタグ `v2.0.0` に、`cover` と `end` のレイアウトの見本がある', function (this: AssertWorld) {
-  placeTags(this, ['v2.0.0'])
+// @system の Scenario では git のテストダブルが、ほかの Scenario では実物の git が、テーマを返す
+function placeThemeTags(world: AssertWorld, tags: readonly string[], change?: (theme: string) => void): void {
+  if (isSystem(world)) {
+    placeTags(world, tags, change)
+    return
+  }
+  placeRepository(world, tags, change)
+  useBuiltServer(world)
+}
+
+function themeSourceOf(world: AssertWorld, tag: string): string {
+  return isSystem(world) ? path.join(world.runDirectory, 'theme-tags', tag) : path.join(world.runDirectory, 'theme-src')
+}
+
+Given(/^テーマのリポジトリのタグ (v[\d.]+) に、(.+)のレイアウトの見本がある$/, function (this: AssertWorld, tag: string, names: string) {
+  placeThemeTags(this, [tag])
+  const references = path.join(themeSourceOf(this, tag), 'references')
+  assert.deepEqual(layoutsNamed(names).filter(layout => !existsSync(path.join(references, `${layout}.yaml`))), [])
 })
 
-Given('テーマのリポジトリに、タグ `v1.0.0` と `v2.0.0` がある', function (this: AssertWorld) {
-  placeTags(this, ['v1.0.0', 'v2.0.0'])
+Given(/^テーマのリポジトリに、タグ (v[\d.]+) と (v[\d.]+) がある$/, function (this: AssertWorld, first: string, second: string) {
+  placeThemeTags(this, [first, second])
 })
 
-Given('テーマのリポジトリに、タグ `v1.0.0` だけがある', function (this: AssertWorld) {
-  placeTags(this, ['v1.0.0'])
+Given(/^テーマのリポジトリに、タグ (v[\d.]+) だけがある$/, function (this: AssertWorld, tag: string) {
+  placeThemeTags(this, [tag])
 })
 
-Given('テーマのリポジトリのタグ `v1.0.0` のテーマに、npm のレジストリに無いパッケージへの依存がある', function (this: AssertWorld) {
-  placeTags(this, ['v1.0.0'], (theme) => {
+Given(/^テーマのリポジトリに、タグ (v[\d.]+) が無い$/, function (this: AssertWorld, tag: string) {
+  assert.notEqual(tag, 'v1.0.0')
+  placeThemeTags(this, ['v1.0.0'])
+})
+
+Given(/^タグ (v[\d.]+) のテーマに、npm のレジストリに無いパッケージへの依存がある$/, function (this: AssertWorld, tag: string) {
+  placeThemeTags(this, [tag], (theme) => {
     edit(path.join(theme, 'package.json'), text => text.replace('"dependencies": {', '"dependencies": {\n    "pecot-test-package-that-does-not-exist": "1.0.0",'))
   })
 })
 
-Given(/^(?:Slidev のプロジェクト )?`(\/work\/[^`]+)` は `(v[^`]+)` のテーマで作成されている$/, async function (this: AssertWorld, directory: string, tag: string) {
-  if (!existsSync(path.join(this.runDirectory, 'theme-tags', tag))) placeTags(this, [tag])
-  await create(this, directory, `git+<リポジトリの URL>#${tag}`)
-  assert.equal(themeVersionOf(this, directory), tag.slice(1))
+Given(/^(1 つ目の )?Slidev のプロジェクトが、タグ (v[\d.]+) のテーマで作成されている$/, async function (this: AssertWorld, order: string | undefined, tag: string) {
+  const project = projectNamed(order ?? '')
+  if (!existsSync(themeSourceOf(this, tag))) placeThemeTags(this, [tag])
+  await create(this, project, `git+<リポジトリの URL>#${tag}`)
+  if (isSystem(this)) assert.equal(themeVersionOf(this, project), tag.slice(1))
+})
+
+Given('テーマのリポジトリに、作成の後に接続できなくなっている', function (this: AssertWorld) {
+  renameSync(path.join(this.runDirectory, 'theme.git'), path.join(this.runDirectory, 'moved.git'))
 })
 
 Given('テーマのリポジトリのホストの名前を、解決できなくなっている', function (this: AssertWorld) {
@@ -124,11 +151,6 @@ Given('利用者の環境に、そのリポジトリの git の認証情報が�
   useBuiltServer(this, { HOME: home, GIT_CONFIG_NOSYSTEM: '1' })
 })
 
-Then(/^`(\/work\/[^`]+)\/node_modules` のテーマのバージョンが (\d+\.\d+\.\d+) (?:に|のままに)なる$/, function (this: AssertWorld, project: string, version: string) {
-  assert.equal(themeVersionOf(this, project), version, JSON.stringify(structuredOf(this)))
-})
-
-Then('結果の `theme` の `spec` が `git+<リポジトリの URL>#v2.0.0` になる', function (this: AssertWorld) {
-  const { theme } = structuredOf(this)
-  assert.equal(isRecord(theme) ? theme['spec'] : undefined, `git+${DOUBLED_URL}#v2.0.0`)
+Then(/^((?:[12] つ目の )?)Slidev のプロジェクトのテーマのバージョンが (\d+\.\d+\.\d+) (?:に|のままに)なる$/, function (this: AssertWorld, order: string, version: string) {
+  assert.equal(themeVersionOf(this, projectNamed(order)), version, JSON.stringify(structuredOf(this)))
 })

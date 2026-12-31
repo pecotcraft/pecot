@@ -4,6 +4,7 @@ import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
 
+import { Before } from '@cucumber/cucumber'
 import { Client } from '@modelcontextprotocol/client'
 
 import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
@@ -67,6 +68,19 @@ export function setupServer(world: AssertWorld, setup: ServerSetup): void {
 
 export function serverSetupOf(world: AssertWorld): ServerSetup | undefined {
   return setups.get(world)
+}
+
+const builtServerWorlds = new WeakSet<AssertWorld>()
+
+Before({ tags: '@system or @system-integration', name: 'build した MCP サーバを使用する Scenario を記録する' }, function (this: AssertWorld) {
+  builtServerWorlds.add(this)
+})
+
+/**
+build した MCP サーバを使用する、システムテストかシステム統合テストの Scenario
+*/
+export function isBuiltServerUsed(world: AssertWorld): boolean {
+  return builtServerWorlds.has(world)
 }
 
 export async function withServer<T>(world: AssertWorld, use: (client: Client) => Promise<T>, overrides: Readonly<Record<string, string>> = {}, entry?: string): Promise<T> {

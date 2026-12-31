@@ -8,12 +8,16 @@ import { Given, Then } from '@cucumber/cucumber'
 
 import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
 import { createProject } from './deck-lint.js'
+import { detailOf } from './failure-guidance.js'
 import { inWork } from './in-process-server.js'
 import { isRecord, resultOf, structuredOf } from './tool-call.js'
 
 const THEME_PACKAGE = 'slidev-theme-pecotv-test-declared'
 const SELECTABLE_LAYOUTS = ['cover', 'end', 'legacy-panel', 'link', 'marked', 'panel', 'plain', 'section']
 const PROJECT_DESCRIPTION = '利用者が記述した、文章だけのページの説明'
+const HIDDEN_LAYOUT = 'scratch'
+const PROJECT_REFERENCES = '/work/talk/references'
+const DECLARATION_DOCUMENT = 'v-slidev/references/theme-declaration.md'
 // 誤りのある description は 2 行目に書く
 const BROKEN_LINE = 2
 
@@ -43,11 +47,7 @@ function entriesIn(world: AssertWorld, key: string): readonly JsonObject[] {
 
 function writeReference(directory: string, layout: string, description: string): void {
   mkdirSync(directory, { recursive: true })
-  writeFileSync(path.join(directory, `${layout}.yaml`), `layout: ${layout}\n${description}\ncategory: text\n`)
-}
-
-function detailOf(world: AssertWorld): string {
-  return String(structuredOf(world)['detail'])
+  writeFileSync(path.join(directory, `${layout}.yaml`), `layout: ${layout}\ndescription: ${description}\ncategory: text\n`)
 }
 
 function assertExplained(world: AssertWorld, expected: readonly string[]): void {
@@ -57,87 +57,95 @@ function assertExplained(world: AssertWorld, expected: readonly string[]): void 
 
 // ---- 事前条件 ----
 
-Given(/^Slidev のプロジェクト `\/work\/talk` のテーマは、書体・文字サイズ・図の枠の寸法を宣言している$/, async function (this: AssertWorld) {
-  await createProject(this, 'built')
+async function placeUndeclaredTheme(world: AssertWorld): Promise<void> {
+  await createProject(world)
+  rmSync(inTheme(world, 'pecot-theme.json'))
+}
+
+Given(/^Slidev のプロジェクト `\/work\/talk` のテーマに、`pecot-theme\.json` が無い$/, async function (this: AssertWorld) {
+  await placeUndeclaredTheme(this)
+})
+
+Given('テーマの宣言が無い', async function (this: AssertWorld) {
+  await placeUndeclaredTheme(this)
+})
+
+Given('テーマが、書体・文字サイズ・図の枠の寸法を宣言している', async function (this: AssertWorld) {
+  await createProject(this)
   const declaration = readDeclaration(this)
   const sizes = [objectIn(declaration, 'fonts'), objectIn(declaration, 'fontSizes'), objectIn(objectIn(declaration, 'drawio'), 'panels')]
   assert.ok(sizes.every(value => Object.keys(value).length > 0))
 })
 
-Given('テーマに、選択できるレイアウトが {int} 個と、`status` が `hidden` のレイアウト `scratch` がある', function (this: AssertWorld, count: number) {
+Given('テーマに、選択できるレイアウトが {int} 個ある', function (this: AssertWorld, count: number) {
   const names = readdirSync(inTheme(this, 'references')).filter(name => !name.startsWith('_')).map(name => path.basename(name, '.yaml'))
   assert.equal(SELECTABLE_LAYOUTS.length, count)
-  assert.deepEqual(new Set(names), new Set([...SELECTABLE_LAYOUTS, 'scratch']))
-  assert.match(readFileSync(inTheme(this, 'references', 'scratch.yaml'), 'utf8'), /^status: '?hidden'?$/m)
+  assert.deepEqual(new Set(names), new Set([...SELECTABLE_LAYOUTS, HIDDEN_LAYOUT]))
 })
 
-Given(/^Slidev のプロジェクト `\/work\/talk` のテーマに、レイアウト `plain` がある$/, async function (this: AssertWorld) {
+Given('テーマに、選択の対象外にしたレイアウトがある', function (this: AssertWorld) {
+  assert.match(readFileSync(inTheme(this, 'references', `${HIDDEN_LAYOUT}.yaml`), 'utf8'), /^status: '?hidden'?$/m)
+})
+
+Given('テーマに、レイアウトの仕様がある', async function (this: AssertWorld) {
   await createProject(this)
   assert.ok(!readFileSync(inTheme(this, 'references', 'plain.yaml'), 'utf8').includes(PROJECT_DESCRIPTION))
 })
 
-Given(/^`\/work\/talk\/references\/plain\.yaml` に、利用者がテーマと異なる説明を記述している$/, function (this: AssertWorld) {
-  writeReference(inWork(this, '/work/talk/references'), 'plain', `description: ${PROJECT_DESCRIPTION}`)
+Given('Slidev のプロジェクトに、テーマと説明の異なる、同じレイアウトの仕様がある', function (this: AssertWorld) {
+  writeReference(inWork(this, PROJECT_REFERENCES), 'plain', PROJECT_DESCRIPTION)
 })
 
-Given(/^Slidev のプロジェクト `\/work\/talk` のテーマに、`pecot-theme\.json` が無い$/, async function (this: AssertWorld) {
-  await createProject(this)
-  rmSync(inTheme(this, 'pecot-theme.json'))
-})
-
-Given(/^Slidev のプロジェクト `\/work\/talk` のテーマの `pecot-theme\.json` で、`fontSizes\.body` に `-1` を指定している$/, async function (this: AssertWorld) {
+Given('テーマの宣言で、本文の文字サイズに {int} が指定されている', async function (this: AssertWorld, size: number) {
   await createProject(this)
   const declaration = readDeclaration(this)
-  writeFileSync(inTheme(this, 'pecot-theme.json'), JSON.stringify({ ...declaration, fontSizes: { ...objectIn(declaration, 'fontSizes'), body: -1 } }))
+  writeFileSync(inTheme(this, 'pecot-theme.json'), JSON.stringify({ ...declaration, fontSizes: { ...objectIn(declaration, 'fontSizes'), body: size } }))
 })
 
-Given(/^Slidev のプロジェクト `\/work\/talk` のテーマの `references\/sales\.yaml` に、`(description: [^`]+)` と記述している$/, async function (this: AssertWorld, description: string) {
+Given(/^(テーマ|Slidev のプロジェクト)のレイアウトの仕様の説明に、引用符の無い「([^」]+)」が記述されている$/, async function (this: AssertWorld, owner: string, description: string) {
   await createProject(this)
-  writeReference(inTheme(this, 'references'), 'sales', description)
-})
-
-Given(/^Slidev のプロジェクト `\/work\/talk` の `references\/sales\.yaml` に、`(description: [^`]+)` と記述している$/, async function (this: AssertWorld, description: string) {
-  await createProject(this)
-  writeReference(inWork(this, '/work/talk/references'), 'sales', description)
+  writeReference(owner === 'テーマ' ? inTheme(this, 'references') : inWork(this, PROJECT_REFERENCES), 'sales', description)
 })
 
 // ---- テーマの宣言 ----
 
-Then('結果の `declaration` の `fonts`・`fontSizes`・`drawio.panels` が、テーマの宣言と同じ値になる', function (this: AssertWorld) {
-  const valuesOf = (declaration: JsonObject): JsonObject => ({
-    fonts: declaration['fonts'],
-    fontSizes: declaration['fontSizes'],
-    panels: objectIn(declaration, 'drawio')['panels'],
-  })
-  const returned = objectIn(structuredOf(this), 'declaration')
-  assert.deepEqual(valuesOf(returned), valuesOf(readDeclaration(this)))
+function declarationIn(world: AssertWorld): JsonObject {
+  assert.notEqual(resultOf(world)['isError'], true, JSON.stringify(resultOf(world)))
+  return objectIn(structuredOf(world), 'declaration')
+}
+
+function valuesOf(declaration: JsonObject): JsonObject {
+  return { fonts: declaration['fonts'], fontSizes: declaration['fontSizes'], panels: objectIn(declaration, 'drawio')['panels'] }
+}
+
+Then('テーマが宣言した書体・文字サイズ・図の枠の寸法が返る', function (this: AssertWorld) {
+  assert.deepEqual(valuesOf(declarationIn(this)), valuesOf(readDeclaration(this)))
 })
 
-Then('結果の `theme` にテーマの名前が、`categories` にテーマの提示カテゴリが記載され、結果に `lint` は無い', function (this: AssertWorld) {
-  const structured = structuredOf(this)
-  assert.deepEqual(
-    { name: objectIn(structured, 'theme')['name'], categories: entriesIn(this, 'categories').map(category => category['label']), hasLint: 'lint' in structured },
-    { name: THEME_PACKAGE, categories: ['文章', '図'], hasLint: false },
-  )
+Then('テーマの名前が返る', function (this: AssertWorld) {
+  assert.equal(objectIn(structuredOf(this), 'theme')['name'], THEME_PACKAGE)
 })
 
-Then('結果はエラーにならず、`declaration` の `fonts.body` が `["sans-serif"]`、`fontSizes.body` が `{int}` になる', function (this: AssertWorld, size: number) {
-  assert.notEqual(resultOf(this)['isError'], true, JSON.stringify(resultOf(this)))
-  const declaration = objectIn(structuredOf(this), 'declaration')
-  assert.deepEqual(
-    { font: objectIn(declaration, 'fonts')['body'], size: objectIn(declaration, 'fontSizes')['body'] },
-    { font: ['sans-serif'], size },
-  )
+Then('スライドの検査の結果は返らない', function (this: AssertWorld) {
+  assert.equal('lint' in structuredOf(this), false)
 })
 
-Then('結果の `warnings` に、`pecot-theme.json` の無いテーマであることが記載される', function (this: AssertWorld) {
+Then(/^本文の書体に、既定の (\S+) が返る$/, function (this: AssertWorld, font: string) {
+  assert.deepEqual(objectIn(declarationIn(this), 'fonts')['body'], [font])
+})
+
+Then('本文の文字サイズに、既定の {int} が返る', function (this: AssertWorld, size: number) {
+  assert.equal(objectIn(declarationIn(this), 'fontSizes')['body'], size)
+})
+
+Then('テーマに宣言の無いことが、警告で返る', function (this: AssertWorld) {
   const { warnings } = structuredOf(this)
   assert.match(JSON.stringify(warnings), /has no pecot-theme\.json declaration/)
 })
 
 // ---- レイアウトの一覧 ----
 
-Then('結果の `layouts` に、選択できる {int} 個のレイアウトの名前・説明・提示カテゴリが記載され、`scratch` は記載されない', function (this: AssertWorld, count: number) {
+Then('選択できる {int} 個のレイアウトの名前・説明・提示カテゴリが返る', function (this: AssertWorld, count: number) {
   const layouts = entriesIn(this, 'layouts')
   const categories = new Set(entriesIn(this, 'categories').map(category => category['id']))
   const complete = layouts.filter(({ description, category }) => description !== '' && categories.has(category))
@@ -145,29 +153,44 @@ Then('結果の `layouts` に、選択できる {int} 個のレイアウトの�
   assert.deepEqual(new Set(layouts.map(({ layout }) => layout)), new Set(SELECTABLE_LAYOUTS))
 })
 
-Then('結果の `layouts` に `plain` が 1 個だけあり、その説明は利用者が記述した説明になる', function (this: AssertWorld) {
-  const found = entriesIn(this, 'layouts').filter(({ layout }) => layout === 'plain')
-  assert.deepEqual(found.map(({ description }) => description), [PROJECT_DESCRIPTION])
+Then('選択の対象外にしたレイアウトは返らない', function (this: AssertWorld) {
+  assert.deepEqual(entriesIn(this, 'layouts').filter(({ layout }) => layout === HIDDEN_LAYOUT), [])
 })
 
-// ---- 対処の方法 ----
+function plainDescriptions(world: AssertWorld): readonly unknown[] {
+  return entriesIn(world, 'layouts').filter(({ layout }) => layout === 'plain').map(({ description }) => description)
+}
 
-Then('結果の `detail` に、`fontSizes.body` の誤りと、`pecot-theme.json` の記述の方法を説明する文書のパスが記載される', function (this: AssertWorld) {
-  assert.match(detailOf(this), /fontSizes\.body[\s\S]*\/skills\/v-slidev\/references\/theme-declaration\.md/)
+Then('同じレイアウトが 1 個だけ返る', function (this: AssertWorld) {
+  assert.equal(plainDescriptions(this).length, 1)
 })
 
-Then(/^結果の `detail` に、同じ文書の URI `(skill:\/\/[^`]+)` が記載される$/, function (this: AssertWorld, uri: string) {
-  assertExplained(this, [uri])
+Then('そのレイアウトの説明が、Slidev のプロジェクトの仕様の説明になる', function (this: AssertWorld) {
+  assert.deepEqual(plainDescriptions(this), [PROJECT_DESCRIPTION])
 })
 
-Then('結果の `detail` に、誤りのある行番号と、テーマの名前と、テーマの `references\\/sales.yaml` を修正する案内が記載される', function (this: AssertWorld) {
-  assertExplained(this, [`at line ${String(BROKEN_LINE)},`, `(fix: correct references/sales.yaml in the source of theme ${THEME_PACKAGE}`, 'in quotes'])
+// ---- 誤りの位置と修正の案内 ----
+
+Then('誤りのある項目の名前が返る', function (this: AssertWorld) {
+  assertExplained(this, ['fontSizes.body'])
 })
 
-Then(/^結果の `detail` に、誤りのある行番号と、`(\/work\/talk\/references\/sales\.yaml)` を修正する案内が記載される$/, function (this: AssertWorld, file: string) {
-  assertExplained(this, [`at line ${String(BROKEN_LINE)},`, `(fix: correct ${inWork(this, file)}`, 'in quotes'])
+Then('テーマの宣言の記述の方法を説明する文書のパスが返る', function (this: AssertWorld) {
+  assertExplained(this, [`/skills/${DECLARATION_DOCUMENT}`])
 })
 
-Then('結果の `detail` に、テーマを参照していないことと、テーマを指定する方法が記載される', function (this: AssertWorld) {
-  assert.match(detailOf(this), /does not reference a theme[\s\S]*dependencies of package\.json, set theme in slides\.md/)
+Then('同じ文書の URI が返る', function (this: AssertWorld) {
+  assertExplained(this, [`skill://${DECLARATION_DOCUMENT}`])
+})
+
+Then('誤りのある行番号が返る', function (this: AssertWorld) {
+  assertExplained(this, [`at line ${String(BROKEN_LINE)},`])
+})
+
+Then('テーマの名前とファイルのパスを示して、テーマのレイアウトの仕様の修正が案内される', function (this: AssertWorld) {
+  assertExplained(this, [`(fix: correct references/sales.yaml in the source of theme ${THEME_PACKAGE}`, 'in quotes'])
+})
+
+Then('ファイルのパスを示して、Slidev のプロジェクトのレイアウトの仕様の修正が案内される', function (this: AssertWorld) {
+  assertExplained(this, [`(fix: correct ${path.join(inWork(this, PROJECT_REFERENCES), 'sales.yaml')}`, 'in quotes'])
 })

@@ -1,0 +1,8 @@
+{
+  "Claude が、5 枚のスライドのアウトラインの承認を利用者に依頼している": "outline-approval-request.md",
+  "利用者が、アウトラインを承認する": "request.md",
+  "スライドが、アウトラインの行の数と同じ 5 枚になる": "slide-count.md",
+  "各ページが、アウトラインの順に、アウトラインのレイアウトで作成され、メッセージの要点の語を含む": "layouts-and-messages-in-order.md",
+  "図の枠のページの図に、「受付」「振り分け」「担当」が描かれる": "diagram-content.md",
+  "図をブラウザで表示するファイルが作成される": "browser-diagram-file.md"
+}

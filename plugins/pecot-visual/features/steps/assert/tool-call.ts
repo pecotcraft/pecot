@@ -12,6 +12,7 @@ type CallTool = (name: string, input: Readonly<Record<string, unknown>>, onProgr
 
 const callers = new WeakMap<AssertWorld, CallTool>()
 const results = new WeakMap<AssertWorld, ToolCallResult>()
+const calledTools = new WeakMap<AssertWorld, string>()
 const notices = new WeakMap<AssertWorld, readonly string[]>()
 
 export function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
@@ -27,6 +28,7 @@ export function useCaller(world: AssertWorld, call: CallTool): void {
 
 export function recordResult(world: AssertWorld, name: string, result: ToolCallResult): void {
   results.set(world, result)
+  calledTools.set(world, name)
   world.attach(JSON.stringify(result, undefined, 2), { mediaType: 'application/json', fileName: `${name} の結果` })
 }
 
@@ -34,6 +36,15 @@ export function resultOf(world: AssertWorld): ToolCallResult {
   const result = results.get(world)
   if (result === undefined) throw new Error('先に When でツールを呼び出してください')
   return result
+}
+
+/**
+最後に結果を記録したツールの名前
+*/
+export function toolOf(world: AssertWorld): string {
+  const name = calledTools.get(world)
+  if (name === undefined) throw new Error('先に When でツールを呼び出してください')
+  return name
 }
 
 export function structuredOf(world: AssertWorld): Readonly<Record<string, unknown>> {
