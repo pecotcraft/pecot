@@ -106,3 +106,6 @@ Feature: w-active
 
   @req-w-active-036
   Rule: w-active は、計画のシナリオに、実装方法を変更しても変わらない振る舞いだけを記載する
+
+  @req-w-active-037
+  Rule: w-active は、もし着手できるかを判定できない Issue があるなら、足りない情報を読み取り、もう一度判定する
