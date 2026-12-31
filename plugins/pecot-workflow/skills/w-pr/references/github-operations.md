@@ -13,21 +13,23 @@ PR を書き込む前に、書き込みのツールに渡すのと同じ値と�
    - 親の PR が開いていないときと `head-issue` は、利用者に示して止まる
 4. 通した値を `create_pull_request` に渡す
 5. スタックしたブランチでは、[Actions でスタックに登録する](#actions-でスタックに登録する) の手順で、作った PR（`pr`）を親の PR（`parent_pr`）のスタックに登録する
-6. [ステータスを変更する](#ステータスを変更する) の手順で、カードを `In Review` へ動かす
+6. 下書きでない PR では、[カードを In Review に移動する](#カードを-in-review-に移動する) の手順に進む。下書きの PR では、カードを `Active` に残す
 
 書き換えは、`pull_request_read`（`get`）で PR を読み、`pr_check`（`method: update`）に通してから `update_pull_request` で行う。
 
-## ステータスを変更する
+## カードを In Review に移動する
+
+利用者がボードの `In Review` の列から、レビューできる PR のある Issue を見つけられるよう、下書きでない PR の Issue のカードを移動する。作業中の Issue が無い PR では、この手順を省く。
 
 1. ボードの owner と番号を pecot-workflow の `project_list` で読む。結果が 2 件以上なら、`.pecot/config/projects/<name>.json` の `repositories` に Issue のリポジトリがあるボードを使う。1 つに決まらなければ、書き込まずに、候補を利用者に示して止まる
-2. `projects_write` の `update_project_item` で書き込む。Issue は `item_owner`・`item_repo`・`issue_number` で指定する。`updated_field` は `{"name": "pecot-status", "value": "Active"}` のように、欄と選択肢の名前で指定する
-3. エラーが返ったら、次の表のとおりに進む
+2. `projects_write` の `update_project_item` で書き込む。Issue は `item_owner`・`item_repo`・`issue_number` で指定する。`updated_field` は `{"name": "pecot-status", "value": "In Review"}` にする
+3. 結果の `fields` で、`pecot-status` の値が `In Review` であることを確認する。値が異なるか、結果に無ければ、4 の「ほかのエラー」の行に従う
+4. エラーが返ったら、次の表のとおりに進む
 
    | エラー | 進め方 |
    |---|---|
    | Issue のカードがボードに無い（`item_not_in_project`） | 1 で選んだボードに `add_project_item` で追加し、2 と同じ値でもう一度書き込む |
-   | `Status` の選択肢がボードに無い（`option_not_found`） | 変更せずに、次の作業へ進む |
-   | ほかのエラー | エラーの内容を利用者に示して止まる |
+   | ほかのエラー（`In Review` の選択肢が無い `option_not_found` を含む） | カードを移動できなかったこと・その原因・PR の URL を利用者に伝えて、CI を待たずに止まる |
 
 ## Actions でスタックに登録する
 

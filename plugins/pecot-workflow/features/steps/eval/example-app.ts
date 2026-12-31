@@ -44,6 +44,10 @@ defineEvalContext(/^#7 のブランチは、3 つのシナリオのテストと�
   scaffold(setup, 'w-pr-commits')
 })
 
+defineEvalContext(/^ボードの In Review の列に、#7 のカードを移動できる$/, (setup) => {
+  mocks(setup, path.join('mocks-w-pr', 'card-in-review'))
+})
+
 defineEvalContext(/^PR #21 の head の CI は 1 つの check が成功し、レビューの指摘は無い$/, (setup) => {
   mocks(setup, path.join('mocks-w-pr', 'ci-passed'))
 })
