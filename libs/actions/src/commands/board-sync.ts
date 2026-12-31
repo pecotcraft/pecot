@@ -68,7 +68,7 @@ export async function runBoardSync(input: Readonly<z.output<typeof BOARD_SYNC_IN
   const config = requireBoardConfig(out, input.project, ['board', 'sync'])
   const client = await makeClient(out, config, { retriesTransientFailures: true, mutationInterval: new MutationInterval(), stopsAtRateLimit: true })
   const before = await client.getGraphqlRateLimit()
-  if (before?.remaining === 0) throw new RateLimitStop(before.reset * 1000)
+  if (before?.remaining === 0) throw new RateLimitStop(before.reset * 1000, true)
   let read: BoardRead
   try {
     read = await readBoard(client, config, undefined)

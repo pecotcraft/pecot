@@ -185,16 +185,14 @@ entries:
     behaviors: []
   PW-ISSUE-JUDGE:
     arguments:
-      reads: '公式の MCP の読み取りの結果です。`items` にボードのカードの全ページを、`fields` にボードの欄を渡します。判定する Ready と Blocked の Issue は、Issue・blocked-by・前提・前提を閉じる PR も渡します。カードは、`projects_list` の `fields` に `pecot-status`・`Status`・`pecot-lane` の欄の ID を渡して読みます。'
+      reads: '公式の MCP の読み取りの結果です。`items` にボードのカードの全ページを、`fields` にボードの欄を指定します。カードは、`projects_list` の `fields` に `pecot-status` の欄の ID を指定して読み取ります。Ready と Blocked の Issue は、Issue・前提の一覧・前提の Issue・前提の Issue を閉じる開いた PR も指定します。'
     constraints: []
     stdin: none
     output:
       format: none
     mcp_output:
       fields:
-        board: 'ボードの状態です。`items` の配列を持ち、Backlog・Pending・Blocked・Ready・Active・In Review にある開いた項目が入ります。要素は `id`・`workflow`（列。無ければ `null`）・`lane`・`title`・`updatedAt`・`content`・`readiness` を持ちます。`content` は `number`・`state`・`url`・`labels`・`repository` を持ちます。`readiness` は、判定した Issue だけが `kind`・`stackOn`・`reason`・`text` を持ち、ほかの項目は `null` です。`kind` は `startable`・`stackable`・`blocked` のどれかです。`reads` に必要な読み取りが無い Issue では `unknown` になり、`reason` で足りない読み取りを伝えます。'
-        lanes: '`pecot-lane` の値ごとの Issue の数です。要素は `name`・`count`・`startable` を持ちます。選択肢の順に並び、値の無い組は `name` が `null` で末尾に来ます。ボードに `pecot-lane` が無ければ空の配列です。'
-        mismatches: '判定した Issue のうち、列と Status のどちらかが判定と食い違うものの件数です。1 件以上のときは、`pecot-board-sync` のワークフローを手動で起動すると、列と Status が修正されます。'
+        issues: 'Ready と Blocked の列にある、Epic と Tracker 以外の開いた Issue の判定です。要素は `number`・`repository`・`title`・`url`・`readiness` を持ちます。`readiness` は `kind`・`stackOn`・`reason`・`text` を持ちます。`kind` は、着手できる `startable`、スタックして着手できる `stackable`、着手できない `blocked`、判定に必要な読み取りが足りない `unknown` のどれかです。`stackOn` はスタック先の Issue とブランチ、`reason` は着手できない理由のコードです。`text` は、着手できない Issue では原因の前提の Issue と理由を、`unknown` の Issue では追加する読み取りを表示します。'
     diagnostics: default
     environment: []
     exit_status:
@@ -227,7 +225,7 @@ entries:
           reads:
             fields: '<list_project_fields の結果>'
             items: ['<list_project_items の結果>']
-        note: 'ボードの表を返します。`reads` には、公式の MCP で読んだカードと欄を渡します。'
+        note: 'Ready と Blocked の Issue の判定を返します。前提の一覧を `reads` に指定していない Issue は `unknown` になり、追加する読み取りを表示します。'
     default_notes: {}
     behaviors: []
   PW-PR-ATTACHMENT-CREATE:
@@ -506,8 +504,8 @@ entries:
   PW-PR-WAIT:
     arguments:
       pr_ref: '待つ PR です。`owner/repo/N`・番号だけの短い形 `N`・PR の URL のどれかを指定します。'
-      mode: '`ci` は、head の commit のチェックが終わるまで待ちます。`merge` は、PR がマージされるか閉じられるまで待ちます。どちらも、base とのコンフリクト・merge queue からの外れ・`allowed_failures` に無いチェックの失敗でも終わります。'
-      allowed_failures: '失敗しても待ちを続けるチェックの名前です。check run は名前、commit status は context を指定します。実行中のチェックは、完了まで待ちます。'
+      mode: '`ci` は、head の commit の CI が完了するまで待ちます。次の job のチェックがまだ作成されていなくても、GitHub Actions の実行が残っていれば待ちます。`merge` は、PR がマージされるか閉じられるまで待ちます。どちらも、base とのコンフリクト・merge queue からの外れ・`allowed_failures` に無いチェックかワークフローの開始の失敗でも終わります。同じ commit で再び実行されたチェックは、後の実行の結果で判定します。'
+      allowed_failures: '失敗しても待ちを続けるチェックの名前です。check run は名前、commit status は context、開始に失敗するワークフローはワークフローの名前を指定します。実行中のチェックは、完了まで待ちます。'
       interval_seconds: '読み直す間隔の秒数です。'
       limit_seconds: '`outcome` を `TIMEOUT` にするまでの秒数です。'
     constraints: []
@@ -516,8 +514,9 @@ entries:
       format: none
     mcp_output:
       fields:
-        outcome: '待ちを終えた理由です。`MERGED`・`CLOSED`・`CONFLICTING`・`DEQUEUED`・`CI_FAILED`・`CI_PASSED`・`NO_CHECKS`・`TIMEOUT` のどれかです。`DEQUEUED` は、待つ間に PR が merge queue から外れたことを示します。'
+        outcome: '待ちを終えた理由です。`MERGED`・`CLOSED`・`CONFLICTING`・`DEQUEUED`・`CI_FAILED`・`CI_PASSED`・`NO_CHECKS`・`TIMEOUT` のどれかです。`DEQUEUED` は、待つ間に PR が merge queue から外れたことを示します。`CI_FAILED` は、チェックの失敗か取り消しと、ワークフローの開始の失敗を示します。'
         pull_request: '読んだ PR（`owner/repo/N`）です。'
+        workflows_failed_to_start: '開始に失敗したワークフローの名前です。`allowed_failures` に指定した名前は含みません。該当するワークフローがあるときだけ返します。'
     diagnostics: default
     environment: []
     exit_status:
@@ -528,7 +527,7 @@ entries:
       - kind: github-not-found
         when: 'PR かリポが GitHub に存在しないか、トークンで読めません。'
       - kind: github-rate-limit
-        when: 'GitHub の API が rate limit の超過を返しました。'
+        when: 'GitHub の API のレート制限に達し、解除の時刻が `limit_seconds` より後です。失敗の文に、解除の時刻が含まれます。解除の時刻が応答に無いときは、1 分と 2 分待っても解除されなければ失敗します。失敗の文は、GitHub が解除の時刻を返さなかったことと、待ち直せる時刻を示します。'
       - kind: github-api
         when: 'GitHub の読み取りが続けて失敗しました。失敗の文は `cannot keep waiting` で始まります。'
       - kind: git-unresolved
@@ -544,9 +543,9 @@ entries:
         what: '環境変数にトークンが無いときは、`gh auth token` で gh のログインのトークンを読みます。'
       - target: github
         kind: read
-        what: 'PR、PR の timeline、head の commit の check run と commit status を、間隔ごとに読みます。'
+        what: 'PR、PR の timeline、head の commit の GitHub Actions の実行・check run・commit status を、間隔ごとに読みます。レート制限に達すると、解除の時刻まで読みません。'
     prerequisites:
-      - 'PR のリポを読めるトークンがあります。'
+      - 'PR のリポを読めるトークンがあります。GitHub App のトークンと fine-grained の PAT には、Actions の読み取りの権限も必要です。'
     idempotent: true
     examples:
       - arguments:
@@ -568,19 +567,7 @@ entries:
       allowed_failures: '省くと、どのチェックの失敗でも待ちを終えます。'
       interval_seconds: '60 です。'
       limit_seconds: 'クライアントが MCP の tasks に対応していれば 1500（25 分）、対応していなければ 840（14 分）です。'
-    behaviors:
-      - id: PW-PR-WAIT-01
-        pattern: event
-        statement: '`mode` に `ci` を渡すと、head の commit のチェックがすべて成功した PR で、`outcome` に `CI_PASSED` を返します'
-      - id: PW-PR-WAIT-02
-        pattern: event
-        statement: '`mode` に `merge` を渡すと、マージされた PR で、`outcome` に `MERGED` を返します'
-      - id: PW-PR-WAIT-03
-        pattern: unwanted
-        statement: 'もし `limit_seconds` を過ぎても待ちを終える状態にならないなら、`outcome` に `TIMEOUT` を返します'
-      - id: PW-PR-WAIT-04
-        pattern: unwanted
-        statement: 'もし GitHub の読み取りが 3 回続けて失敗したなら、待ちを中止して、`cannot keep waiting` で始まる失敗を返します'
+    behaviors: []
   PW-PROJECT-ACTIVATE:
     arguments:
       host: 'ボードがある GitHub のホストです。'

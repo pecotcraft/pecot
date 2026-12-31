@@ -75,7 +75,7 @@ GitHub に読み書きするツールは置きません。読み書きは GitHub
 | ツール | GitHub に読み書きする処理 | 公式の MCP と github-ops に分けない理由 |
 |:---|:---|:---|
 | `app_create` | GitHub App の作成の一時コードの交換と、鍵の登録 | 秘密鍵を会話に通さないために、交換から登録までをツールの中で完結させる |
-| `pr_wait` | PR・timeline・チェックの読み取り | 25 分までの待ちを 1 回の呼び出しにする。エージェントが読み取りを繰り返さない |
+| `pr_wait` | PR・timeline・GitHub Actions の実行・チェックの読み取り | 25 分までの待ちを 1 回の呼び出しにする。エージェントが読み取りを繰り返さない |
 | `pr_attachment_render` | `pecot-github-ops.yml` の `markdown-render` の起動と、実行の読み取り | 一時ブランチへの push・起動・結果の取得を、1 回の呼び出しにする |
 | `pr_attachment_create` | `pecot-github-ops.yml` の `pr-attach` の起動と、実行の読み取り。PR の本文・`pecot-github-ops.yml` のファイル・一時ブランチの一覧の読み取り | 同上。添付できない画像は、送信する前に止める |
 

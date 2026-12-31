@@ -149,6 +149,15 @@ export interface HistoryTurn {
   利用者の発言が /<プラグイン>:<スキル> で読み込むスキル
   */
   readonly skill?: { readonly name: string, readonly args: string }
+  /**
+  Claude の発言の後に表示した決定のカード
+  */
+  readonly card?: HistoryCard
+}
+
+export interface HistoryCard {
+  readonly question: string
+  readonly options: readonly { readonly label: string, readonly consequence: string }[]
 }
 
 /**
@@ -277,6 +286,14 @@ export function historyTranscript(turns: readonly HistoryTurn[], skills: Readonl
   const entries: { type: HistoryTurn['role'], content: unknown, isMeta?: boolean }[] = []
   for (const turn of turns) {
     entries.push({ type: turn.role, content: turn.role === 'user' ? turn.text : [{ type: 'text', text: turn.text }] })
+    // カードを文で書くと、子がツールを呼び出さずに、カードを文で返信する
+    if (turn.card !== undefined) {
+      const id = `toolu_history_${String(entries.length)}`
+      entries.push(
+        { type: 'assistant', content: [{ type: 'tool_use', id, name: 'mcp__thread__request_decision', input: { ...turn.card, recommended: 0 } }] },
+        { type: 'user', content: [{ type: 'tool_result', tool_use_id: id, content: 'Card posted in this thread. The choice reaches you later as a new message. End the turn and wait for it.' }] },
+      )
+    }
     if (turn.skill === undefined) continue
     const skill = skills.get(turn.skill.name)
     if (skill === undefined) throw new Error(`前のやりとりで読み込むスキル ${turn.skill.name} が、読み込んだプラグインにありません`)
