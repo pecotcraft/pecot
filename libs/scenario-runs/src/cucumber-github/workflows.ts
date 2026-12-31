@@ -608,6 +608,22 @@ function issueComments(world: AssertWorld, number: number): Comment[] {
   return commentsOf(`repos/${target.repo}/issues/${String(number)}/comments`)
 }
 
+interface LineComment {
+  readonly login: string
+  readonly file: string
+  readonly start: number
+  readonly end: number
+}
+
+// PR の行へのコメント。1 行だけのコメントには start_line が無い
+function lineCommentsOf(world: AssertWorld, number: number): LineComment[] {
+  const comments = arrayIn(ghJson(['api', `repos/${sandboxOf(world).repo}/pulls/${String(number)}/comments?per_page=100`]), 'comments')
+  return comments.map((entry) => {
+    const end = Number(valueAt(entry, 'line') ?? 0)
+    return { login: textOf(valueAt(entry, 'user.login') ?? ''), file: textOf(valueAt(entry, 'path') ?? ''), start: Number(valueAt(entry, 'start_line') ?? end), end }
+  })
+}
+
 function isFindings(comment: Comment): boolean {
   return comment.body.trimStart().startsWith('## Findings')
 }
@@ -844,7 +860,11 @@ async function proposeChange(world: AssertWorld, title: string, input: Omit<Bran
   stateOf(world).proposal = { branch, title }
 }
 
-Given('指摘の対象になる変更のあるブランチがある', async function (this: AssertWorld) {
+// 添字が配列の長さを超える行
+const AVERAGE_FILE = 'cuj/average.js'
+const AVERAGE_ERROR_LINE = 4
+
+Given(/^(?:指摘の対象になる変更のある|平均の計算に誤りのある)ブランチがある$/, async function (this: AssertWorld) {
   const content = [
     '// 配列の平均を返す',
     'export function average(values) {',
@@ -854,7 +874,7 @@ Given('指摘の対象になる変更のあるブランチがある', async func
     '}',
     '',
   ].join('\n')
-  await proposeChange(this, '平均の計算を足す', { branch: 'review-average', file: 'cuj/average.js', content })
+  await proposeChange(this, '平均の計算を足す', { branch: 'review-average', file: AVERAGE_FILE, content })
 })
 
 Given('自動レビューのワークフローを変更するブランチがある', async function (this: AssertWorld) {
@@ -1187,10 +1207,6 @@ Then('PR の Issue を閉じる処理は成功する', { timeout: THEN_TIMEOUT }
   await requireJob(this, 'finish')
 })
 
-Then('レビューの結果の確認は成功する', async function (this: AssertWorld) {
-  await requireStep(this, 'Finish', 'success')
-})
-
 Then('レビューは取り消される', { timeout: THEN_TIMEOUT }, async function (this: AssertWorld) {
   await requireConclusion(this, 'cancelled')
 })
@@ -1425,9 +1441,20 @@ Then('PR に、指摘の一覧のコメントが `{}` で投稿される', funct
   }
 })
 
-Then('PR に、指摘の一覧と、レビューの停止を知らせるコメントは投稿されない', function (this: AssertWorld) {
-  const found = issueComments(this, numberOf(this, 'pr')).filter(comment => isFindings(comment) || isStopped(comment) || isNotPosted(comment))
-  if (found.length > 0) throw new Error(`検証用の PR に、レビューのコメントが付きました: ${found.map(comment => comment.body.slice(0, 80)).join(' / ')}`)
+Then('PR に、指摘の一覧のコメントが投稿される', { timeout: THEN_TIMEOUT }, async function (this: AssertWorld) {
+  await requireConclusion(this, 'success')
+  const comments = issueComments(this, numberOf(this, 'pr'))
+  if (comments.every(comment => !(comment.isBot && isFindings(comment)))) {
+    throw new Error(`検証用の PR に、bot の ## Findings のコメントがありません: ${comments.map(comment => `${comment.login}: ${comment.body.slice(0, 40)}`).join(' / ') || 'なし'}`)
+  }
+})
+
+Then('誤りのある行に、`{}` のコメントが投稿される', { timeout: THEN_TIMEOUT }, async function (this: AssertWorld, login: string) {
+  await requireConclusion(this, 'success')
+  const comments = lineCommentsOf(this, numberOf(this, 'pr'))
+  if (comments.every(comment => !(comment.login === login && comment.file === AVERAGE_FILE && comment.start <= AVERAGE_ERROR_LINE && AVERAGE_ERROR_LINE <= comment.end))) {
+    throw new Error(`検証用の PR の ${AVERAGE_FILE} の ${String(AVERAGE_ERROR_LINE)} 行目に、${login} のコメントがありません: ${JSON.stringify(comments)}`)
+  }
 })
 
 Then('PR に、レビューの停止を知らせるコメントが 1 つだけ投稿される', function (this: AssertWorld) {

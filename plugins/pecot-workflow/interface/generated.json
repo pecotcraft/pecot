@@ -315,7 +315,7 @@
     {
       "id": "PW-BRANCH-CHECK",
       "name": "branch_check",
-      "description": "Check the params for the link-branch operation of pecot-github-ops against the pecot rules before creating the branch: the Issue is open and its prerequisites allow starting, the base is given and, when the branch stacks on a prerequisite, is the branch of its pull request, the branch name ends with the Issue number, and the directory (the session directory when omitted) is in the repository of the Issue. Reads and writes nothing on GitHub; pass the results of the official reads in reads.",
+      "description": "Check the params for the link-branch operation of pecot-github-ops against the pecot rules before creating the branch: the Issue is open and its prerequisites allow starting, the base is given and, when the branch stacks on a prerequisite, is the branch of its pull request, a prerequisite in review is not in Pending on the board (pass its card), the branch name ends with the Issue number, and the directory (the session directory when omitted) is in the repository of the Issue. Reads and writes nothing on GitHub; pass the results of the official reads in reads.",
       "surfaces": {
         "mcp": {
           "tool": "branch_check"
@@ -383,8 +383,23 @@
               },
               "project_items": {
                 "type": "array",
-                "items": {},
-                "description": "Results of projects_list with method list_project_items (optional): the cards of the prerequisites, to tell a prerequisite in Pending"
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "issue": {
+                      "type": "string",
+                      "description": "The prerequisite whose card was read (owner/repo/N)"
+                    },
+                    "result": {
+                      "description": "Result of projects_list with method list_project_items, with the pecot-status field. A result without the card means that the prerequisite is not on the board"
+                    }
+                  },
+                  "required": [
+                    "issue",
+                    "result"
+                  ]
+                },
+                "description": "Results of projects_list with method list_project_items: the card of each prerequisite in review, to tell a prerequisite in Pending. Needed when the branch stacks on a prerequisite. When a result has more pages, add each page"
               },
               "pull_requests": {
                 "type": "array",
@@ -3089,7 +3104,7 @@
                 "properties": {
                   "name": {
                     "type": "string",
-                    "description": "What was checked: the workflow file, the template version, a secret or variable, the permissions of the installation of the GitHub App (only for a template that uses the App), or the Claude GitHub App (only for a template that uses it)"
+                    "description": "What was checked: the workflow file, the template version, a secret or variable, or the permissions of the installation of the GitHub App (only for a template that uses the App)"
                   },
                   "state": {
                     "type": "string",

@@ -68,6 +68,7 @@
         "{workspaceRoot}/libs/ci/src/sandbox-repo/**/*",
         "{workspaceRoot}/libs/ci/src/sandbox-repo-settings.json",
         "{workspaceRoot}/libs/ci/src/sandbox-repo-ruleset.json",
+        "{workspaceRoot}/libs/ci/src/sandbox-repo-variables.json",
         "{workspaceRoot}/libs/ci/src/sandbox-repo-config.json",
         "{workspaceRoot}/libs/ci/src/sandbox-ops.yml",
         "{workspaceRoot}/actions/workflows/pecot-github-ops.yml",

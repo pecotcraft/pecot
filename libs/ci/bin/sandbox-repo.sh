@@ -124,6 +124,10 @@ ruleset_created() {
         && grep -Fxq "$(jq -r '.name' "$SRC/sandbox-repo-ruleset.json")" <<< "$(body lookup)"
 }
 
+variable_created() {
+    maybe_created "$@" && request lookup "repos/$REPO/actions/variables/$VARIABLE"
+}
+
 already_linked() {
     grep -Eqi 'already (linked|exists)' "$WORK/api.err"
 }
@@ -172,6 +176,17 @@ write_main() {
         || fail "$REPO の main を更新できない: $(reason)"
 }
 
+# 配布物の写しのワークフローが読む変数を登録する。組織に登録すると、pecotcraft/pecot にも適用される。
+write_variables() {
+    local variables variable
+    variables="$(jq -c '.[]' "$SRC/sandbox-repo-variables.json")"
+    while IFS= read -r variable; do
+        VARIABLE="$(jq -r '.name' <<< "$variable")"
+        send variable_created -X POST "repos/$REPO/actions/variables" --input - <<< "$variable" > /dev/null \
+            || fail "$REPO に変数 $VARIABLE を作成できない: $(reason)"
+    done <<< "$variables"
+}
+
 link_board() {
     local board repo_id
     board="$(api graphql -f query='query($org: String!, $number: Int!) { organization(login: $org) { projectV2(number: $number) { id } } }' \
@@ -193,6 +208,7 @@ create() {
     write_main "$name"
     api -X PATCH "repos/$REPO" --input "$SRC/sandbox-repo-settings.json" > /dev/null || fail "$REPO の設定を変更できない: $(reason)"
     send ruleset_created -X POST "repos/$REPO/rulesets" --input "$SRC/sandbox-repo-ruleset.json" > /dev/null || fail "$REPO に ruleset を作成できない: $(reason)"
+    write_variables
     link_board
     printf 'repository=%s\nproject_number=%s\n' "$REPO" "$BOARD"
 }

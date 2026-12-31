@@ -91,7 +91,6 @@ describe('workflow_doctor', () => {
         { name: 'workflow template review', state: 'ok' },
         { name: ACTIONS_ITEM, state: 'ok' },
         { name: TOKEN_MISSING, state: 'ok' },
-        { name: 'Claude GitHub App', state: 'skipped' },
       ])
     })
   })
@@ -152,16 +151,6 @@ describe('workflow_doctor', () => {
       expect(result.isError).toBe(true)
       expect(result.structured).toMatchObject({ kind: 'repo-setting-missing', repository: 'acme/demo', ready: false })
       expect(itemsOf(result)).toContainEqual({ name: TOKEN_MISSING, state: 'missing' })
-    })
-  })
-
-  it('review では、Claude の App は確かめず、その項目を skipped で入れる', async (context) => {
-    await verifies(context, 'PW-WORKFLOW-DOCTOR-07')
-    await explains('ワークフロー `review` を診断した場合のテストです。Claude GitHub App の項目が確認されず、`skipped` として `items` に含まれることを確認します。')
-    const input = givenStepSync<Parameters<typeof doctor>[0]>('workflow_doctor に渡す入力がある', () => READY)
-    const result = await whenStep('workflow_doctor を呼ぶ', () => doctor(input))
-    await thenStep('Claude の App の項目が skipped になっている', () => {
-      expect(itemsOf(result)).toContainEqual({ name: 'Claude GitHub App', state: 'skipped' })
     })
   })
 
@@ -236,13 +225,12 @@ describe('workflow_doctor', () => {
     })
   })
 
-  it('name に handoff を渡すと、pecot-handoff.yml と、review と共通のエージェント用の認証を確かめ、Claude の App の項目を入れない', async (context) => {
+  it('name に handoff を渡すと、pecot-handoff.yml と、review と共通のエージェント用の認証を確かめ', async (context) => {
     await verifies(context, 'PW-WORKFLOW-DOCTOR-01')
-    await explains('`name` に `handoff` を指定した場合のテストです。pecot-handoff.yml と、`review` と同じエージェント用の認証が項目に含まれ、Claude GitHub App の項目は含まれないことを確認します。')
-    await verifies(context, 'PW-WORKFLOW-DOCTOR-16')
+    await explains('`name` に `handoff` を指定した場合のテストです。pecot-handoff.yml と、`review` と同じエージェント用の認証が項目に含まれることを確認します。')
     const input = givenStepSync<Parameters<typeof runTool>[0]>('workflow_doctor に渡す入力がある', () => ({ tool: 'workflow_doctor', arguments: doctorArguments('handoff', READY), files: { [HANDOFF_DESTINATION]: BUNDLED_HANDOFF }, config: false }))
     const result = await whenStep('workflow_doctor を呼ぶ', () => runTool(input))
-    await thenStep('pecot-handoff.yml と、review と共通のエージェント用の認証の項目が ok で、Claude の App の項目が無い', () => {
+    await thenStep('pecot-handoff.yml と、review と共通のエージェント用の認証の項目が ok になる', () => {
       expect(result.isError).toBe(false)
       expect(itemsOf(result)).toEqual([
         { name: HANDOFF_DESTINATION, state: 'ok' },
@@ -264,14 +252,13 @@ describe('workflow_doctor', () => {
     })
   })
 
-  it('もし github-ops で App の変数と secret が無いなら、その 2 つを missing にし、Claude の App の項目を入れずに失敗を返す', async (context) => {
+  it('もし github-ops で App の変数と secret が無いなら、その 2 つを missing にして失敗を返す', async (context) => {
     await verifies(context, 'PW-WORKFLOW-DOCTOR-17')
-    await explains('`name` に `github-ops` を指定し、App の変数と secret が存在しない場合のテストです。その 2 項目が `missing` になり、Claude GitHub App の項目は含まれず、失敗の結果が返ることを確認します。')
-    await verifies(context, 'PW-WORKFLOW-DOCTOR-16')
+    await explains('`name` に `github-ops` を指定し、App の変数と secret が存在しない場合のテストです。その 2 項目が `missing` になり、失敗の結果が返ることを確認します。')
     await verifies(context, 'PW-WORKFLOW-DOCTOR-25')
     const input = givenStepSync<Parameters<typeof runTool>[0]>('workflow_doctor に渡す入力がある', () => ({ tool: 'workflow_doctor', arguments: doctorArguments('github-ops'), files: { [GITHUB_OPS_DESTINATION]: BUNDLED_GITHUB_OPS }, config: false }))
     const result = await whenStep('workflow_doctor を呼ぶ', () => runTool(input))
-    await thenStep('その 2 つが missing になり、Claude の App の項目が無く、失敗が返る', () => {
+    await thenStep('その 2 つが missing になり、失敗が返る', () => {
       expect(result.isError).toBe(true)
       expect(itemsOf(result)).toEqual([
         { name: GITHUB_OPS_DESTINATION, state: 'ok' },
@@ -341,7 +328,6 @@ describe('workflow_doctor', () => {
         'ok: workflow template review',
         `ok: ${ACTIONS_ITEM}`,
         `ok: ${TOKEN_MISSING}`,
-        'skipped: Claude GitHub App',
         '',
       ].join('\n'))
     })

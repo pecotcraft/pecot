@@ -106,7 +106,7 @@ function pullRequestRead(issue: number, { number, state }: ClosingPullRequest): 
 /**
 ボードのカードの読み取り。カードが無ければ、空のボードの結果になる
 */
-function boardCards(world: World): Fields {
+export function boardCards(world: World): Fields {
   const { cards, hasNextPage } = boardOf(world)
   return { items: { items: cards.map(card => itemOf(card)), pageInfo: { hasNextPage } } }
 }
@@ -120,6 +120,30 @@ export function boardFields(world: World): unknown {
 
 function put(world: World, ...cards: readonly Card[]): void {
   boardOf(world).cards.push(...cards)
+}
+
+/**
+Issue のカードを、指定した列に 1 件だけ配置する。既にあるカードは、列を変更する
+*/
+export function placeCard(world: World, number: number, column: string): void {
+  removeCard(world, number)
+  put(world, { number, column })
+}
+
+/**
+Issue のカードを、読み取りの結果から除く
+*/
+export function removeCard(world: World, number: number): void {
+  const { cards } = boardOf(world)
+  const index = cards.findIndex(card => card.number === number)
+  if (index !== -1) cards.splice(index, 1)
+}
+
+/**
+ボードのカードの読み取りの結果があるか
+*/
+export function hasCards(world: World): boolean {
+  return boardOf(world).cards.length > 0
 }
 
 function setPrerequisite(world: World, number: number, prerequisite: Prerequisite): void {

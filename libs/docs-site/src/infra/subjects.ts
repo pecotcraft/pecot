@@ -22,7 +22,7 @@ async function tracked(root: string, pathspec: string): Promise<string[]> {
   return stdout.split('\0').filter(file => file !== '').toSorted((a, b) => a.localeCompare(b))
 }
 
-// 製品でない project。targets.json に無いプラグインは、「開発者向け」に載せないので除く
+// 製品でない project。製品でないプラグインは、「開発者向け」に載せないので除く
 async function loadProjects(root: string, products: ReadonlySet<string>): Promise<Subject[]> {
   const files = await tracked(root, '**/project.json')
   const projects = await Promise.all(files.map(async (file): Promise<Subject[]> => {
@@ -36,7 +36,7 @@ async function loadProjects(root: string, products: ReadonlySet<string>): Promis
   return projects.flat()
 }
 
-// サイトのページの主題を集める。製品は targets.json のキー、MCP のツールと Action は各製品の generated.json の name。
+// サイトのページの主題を集める。製品は targets.json のキーと、スキルのあるプラグイン、MCP のツールと Action は各製品の generated.json の name。
 // スキルは plugins/*/skills/<名前>/SKILL.md のディレクトリの名前、project は project.json の name。
 // pecot-actions のワークフローは actions/workflows/<名前>.yml のファイル名
 export async function loadSubjects(root: string): Promise<Subject[]> {
@@ -54,14 +54,18 @@ export async function loadSubjects(root: string): Promise<Subject[]> {
       subjects.push({ kind: 'item', product: name, name: entry.name, label })
     }
   }
+  const products = new Set(Object.keys(targets.plugins))
   const files = [...await tracked(root, 'plugins'), ...await tracked(root, 'actions/workflows')]
   for (const file of files) {
-    const match = SKILL.exec(file)
-    if (match?.[1] !== undefined && match[2] !== undefined) subjects.push({ kind: 'skill', product: match[1], name: match[2], label: 'skill' })
+    const [, plugin, skill] = SKILL.exec(file) ?? []
+    if (plugin !== undefined && skill !== undefined) {
+      if (!products.has(plugin)) subjects.push({ kind: 'product', product: plugin, name: plugin, label: 'product', root: `plugins/${plugin}` })
+      products.add(plugin)
+      subjects.push({ kind: 'skill', product: plugin, name: skill, label: 'skill' })
+    }
     const workflow = WORKFLOW.exec(file)?.[1]
     if (workflow !== undefined) subjects.push({ kind: 'workflow', product: 'pecot-actions', name: workflow, label: 'workflow' })
   }
-  const products = new Set(Object.keys(targets.plugins))
   const projects = await loadProjects(root, products)
   return [...subjects, ...projects]
 }

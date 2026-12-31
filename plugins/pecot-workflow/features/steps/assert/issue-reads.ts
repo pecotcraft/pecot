@@ -1,6 +1,8 @@
 // Issue と PR を公式の MCP で読み取った結果の前提。作業の Issue は `#7`、前提の Issue は `#5`、その PR は `#11`
 import { Given, type World } from '@cucumber/cucumber'
 
+import { placeCard } from './board-items.js'
+
 type Fields = Readonly<Record<string, unknown>>
 
 const DEMO = 'acme/demo'
@@ -16,7 +18,7 @@ interface IssueReads {
   repository: string
   readonly issues: Map<number, Fields>
   blockedBy: Fields | undefined
-  pullRequest: Fields | undefined
+  readonly pullRequests: Map<number, Fields>
   /**
   親 Epic の番号と sub-issue
   */
@@ -28,7 +30,7 @@ const READS = new WeakMap<World, IssueReads>()
 export function issueReadsOf(world: World): IssueReads {
   const found = READS.get(world)
   if (found !== undefined) return found
-  const created: IssueReads = { repository: DEMO, issues: new Map(), blockedBy: undefined, pullRequest: undefined, epic: undefined }
+  const created: IssueReads = { repository: DEMO, issues: new Map(), blockedBy: undefined, pullRequests: new Map(), epic: undefined }
   READS.set(world, created)
   return created
 }
@@ -64,12 +66,26 @@ function setEpic(world: World, number: number, titles: readonly string[]): void 
   issueReadsOf(world).epic = { number, subIssues: titles.map((title, index) => ({ id: 9001 + index, number: 101 + index, state: 'open', title, html_url: urlOf(DEMO, 'issues', 101 + index) })) }
 }
 
-function closedBy(state: 'MERGED' | 'OPEN'): Fields {
-  return { closed_by_pull_requests: { references: [{ number: 11, state, url: urlOf(DEMO, 'pull', 11) }] } }
+// 前提の Issue を閉じる PR の番号。`#5` の PR は `#11`、`#6` の PR は `#12` になる
+function pullRequestOf(prerequisite: number): number {
+  return prerequisite + 6
+}
+
+function closedBy(prerequisite: number, state: 'MERGED' | 'OPEN'): Fields {
+  const number = pullRequestOf(prerequisite)
+  return { closed_by_pull_requests: { references: [{ number, state, url: urlOf(DEMO, 'pull', number) }] } }
 }
 
 function branchOf(name: string): Fields {
   return { ref: name, sha: '0123456789abcdef0123456789abcdef01234567', repo: { full_name: DEMO } }
+}
+
+// 前提の Issue に開いた PR を追加し、カードを In Review の列に配置する
+function openPullRequest(world: World, prerequisite: number, head: string, base: string): void {
+  const number = pullRequestOf(prerequisite)
+  setIssue(world, DEMO, prerequisite, closedBy(prerequisite, 'OPEN'))
+  issueReadsOf(world).pullRequests.set(number, { number, title: `PR ${String(number)}`, state: 'open', draft: false, merged: false, html_url: urlOf(DEMO, 'pull', number), head: branchOf(head), base: branchOf(base) })
+  placeCard(world, prerequisite, 'In Review')
 }
 
 Given(/^`([\w/-]+)` に、前提の無い開いた Issue(?: `#7`)? がある$/u, function (this: World, repository: string) {
@@ -83,7 +99,7 @@ Given('`acme\\/demo` に、閉じた Issue がある', function (this: World) {
 })
 
 Given('Issue の前提の Issue が、PR のマージで閉じている', function (this: World) {
-  setPrerequisite(this, { state: 'closed', ...closedBy('MERGED') })
+  setPrerequisite(this, { state: 'closed', ...closedBy(PREREQUISITE, 'MERGED') })
 })
 
 Given('Issue の前提の Issue が、PR のマージ無しで閉じている', function (this: World) {
@@ -95,8 +111,21 @@ Given('Issue の前提の Issue が開いていて、PR が無い', function (th
 })
 
 Given('Issue の前提の Issue に、ブランチ `feat\\/5` から `main` への開いた PR がある', function (this: World) {
-  setPrerequisite(this, closedBy('OPEN'))
-  issueReadsOf(this).pullRequest = { number: 11, title: 'PR 11', state: 'open', draft: false, merged: false, html_url: urlOf(DEMO, 'pull', 11), head: branchOf('feat/5'), base: branchOf('main') }
+  setPrerequisite(this)
+  openPullRequest(this, PREREQUISITE, 'feat/5', 'main')
+})
+
+Given('Issue の前提の Issue が、`#5` と `#6` の 2 件ある', function (this: World) {
+  setIssue(this, DEMO, WORK)
+  setPrerequisites(this, DEMO, [PREREQUISITE, 6])
+})
+
+Given(/^`#(\d+)` に、ブランチ `([\w/-]+)` から `([\w/-]+)` への開いた PR がある$/u, function (this: World, prerequisite: string, head: string, base: string) {
+  openPullRequest(this, Number(prerequisite), head, base)
+})
+
+Given(/^前提の Issue が、ボードの (\w+) の列にある$/u, function (this: World, column: string) {
+  placeCard(this, PREREQUISITE, column)
 })
 
 Given('前提の Issue が開いていて、PR が無い', function (this: World) {
@@ -104,7 +133,7 @@ Given('前提の Issue が開いていて、PR が無い', function (this: World
 })
 
 Given('前提の Issue が、PR のマージで閉じている', function (this: World) {
-  setIssue(this, DEMO, PREREQUISITE, { state: 'closed', ...closedBy('MERGED') })
+  setIssue(this, DEMO, PREREQUISITE, { state: 'closed', ...closedBy(PREREQUISITE, 'MERGED') })
 })
 
 Given(/^Epic `#(\d+)` に、`([^`]+)` の sub-issue がある$/u, function (this: World, epic: string, title: string) {
