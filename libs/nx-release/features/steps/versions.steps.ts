@@ -13,7 +13,15 @@ const PROJECTS = ['plugins/pecot-workflow', 'plugins/pecot-visual', 'plugins/pec
 const PROJECT_FILES = ['project.json', 'package.json', '.claude-plugin/plugin.json', '.mcp.json']
 const WORKSPACE_FILES = ['nx.json', 'package.json', 'pnpm-workspace.yaml']
 const WORKFLOW_DIRECTORIES = ['actions/workflows', 'plugins/pecot-workflow/cli/workflows']
-const ACTIONS_MANIFEST = 'libs/actions/package.json'
+const NEXT_WORKFLOW = 'actions/workflows/pecot-next.yml'
+const MANIFESTS = new Map([
+  ['pecot-workflow', 'plugins/pecot-workflow/.claude-plugin/plugin.json'],
+  ['pecot-visual', 'plugins/pecot-visual/.claude-plugin/plugin.json'],
+  ['pecot-coordinator', 'plugins/pecot-coordinator/.claude-plugin/plugin.json'],
+  ['text-rules', 'libs/text-rules/package.json'],
+  ['workflow-core', 'libs/workflow-core/package.json'],
+  ['pecot-actions', 'libs/actions/package.json'],
+])
 const REFERENCE = /@pecot-actions\/v\d[\w.-]*/g
 
 // 実物の nx.json と各 project の設定をコピーしたワークスペースを、一度だけ作成する
@@ -70,11 +78,27 @@ function everyDirectory(reference: string): Map<string, string[]> {
   return new Map(WORKFLOW_DIRECTORIES.map(directory => [directory, [reference]]))
 }
 
-Given(/^`([^`]+)` のバージョンが (\S+) になっている$/, function (this: NxReleaseWorld, file: string, version: string) {
-  setVersion(this, file, version)
+function referenceTo(version: string): string {
+  return `@pecot-actions/v${version}`
+}
+
+// step にマニフェストの名前があれば、バージョンを記載するファイルの名前と比べる
+function manifestOf(name: string, manifest?: string): string {
+  const file = MANIFESTS.get(name)
+  if (file === undefined) throw new Error(`マニフェストを決めていない配布物: ${name}`)
+  assert.equal(path.basename(file), manifest ?? path.basename(file))
+  return file
+}
+
+Given(/^(\S+) のバージョンが、(\S+) になっている$/, function (this: NxReleaseWorld, name: string, version: string) {
+  setVersion(this, manifestOf(name), version)
 })
 
-Given(/^`nx\.json` のリリースグループの並びで、(\S+) が (\S+) より前にある$/, function (this: NxReleaseWorld, first: string, second: string) {
+Given(/^(\S+) の `([^`]+)` のバージョンが、(\S+) になっている$/, function (this: NxReleaseWorld, name: string, manifest: string, version: string) {
+  setVersion(this, manifestOf(name, manifest), version)
+})
+
+Given(/^リリースの設定で、(\S+) の順番が (\S+) より前になっている$/, function (this: NxReleaseWorld, first: string, second: string) {
   const nx = record(JSON.parse(read(this, 'nx.json')))
   const release = record(nx['release'])
   const groups = Object.entries(record(release['groups']))
@@ -90,45 +114,49 @@ Given(/^main に、(\S+) を (minor|patch) に指定した version plan (?:だ�
   writeFile(path.join(workspace(this), '.nx/version-plans', `${group}.md`), `---\n${group}: ${bump}\n---\n\n変更を記載。\n`)
 })
 
-Given(/^利用者に配布するワークフローが、`@pecot-actions\/v(\S+)` を参照している$/, function (this: NxReleaseWorld, version: string) {
-  setVersion(this, ACTIONS_MANIFEST, version)
-  const reference = `@pecot-actions/v${version}`
+Given(/^利用者に配布するワークフローが、action の (\S+) を参照している$/, function (this: NxReleaseWorld, version: string) {
+  const reference = referenceTo(version)
   for (const file of workflows(this)) writeFile(path.join(this.repository, file), read(this, file).replaceAll(REFERENCE, () => reference))
   assert.deepEqual(references(this), everyDirectory(reference))
 })
 
-Given(/^`actions\/workflows\/` のワークフローに、`(@pecot-actions\/v\S+)` への参照がある$/, function (this: NxReleaseWorld, reference: string) {
-  const file = path.join(workspace(this), 'actions/workflows/pecot-next.yml')
-  writeFile(file, `jobs:\n  next:\n    steps:\n      - uses: pecotcraft/pecot/actions/github-ops${reference}\n`)
-  this.values.set('NEXT', readFileSync(file, 'utf8'))
+Given(/^別のワークフローが、action の (\S+) を参照している$/, function (this: NxReleaseWorld, version: string) {
+  const text = `jobs:\n  next:\n    steps:\n      - uses: pecotcraft/pecot/actions/github-ops${referenceTo(version)}\n`
+  writeFile(path.join(workspace(this), NEXT_WORKFLOW), text)
+  this.values.set('NEXT', text)
 })
 
-When('開発者が、`release.yml` を本番で実行する', function (this: NxReleaseWorld, input: string) {
+When('開発者が、本番のリリースを開始する', function (this: NxReleaseWorld) {
   const repository = workspace(this)
   git(repository, ['init', '-q', '-b', 'main'])
-  this.values.set('SHA', commitFiles(repository, {}, 'chore: main\n'))
-  const inputs = record(JSON.parse(this.fill(input)))
-  assert.equal(inputs['dry-run'], false)
-  git(repository, ['checkout', '-q', '--detach', String(inputs['sha'])])
+  git(repository, ['checkout', '-q', '--detach', commitFiles(repository, {}, 'chore: main\n')])
   for (const file of git(repository, ['ls-files', '*.json']).split('\n')) this.before.set(file, read(this, file))
-  this.run(process.execPath, [path.join(REPOSITORY, 'node_modules/nx/dist/bin/nx.js'), 'release', 'version', '--verbose'])
+  const { status } = this.run(process.execPath, [path.join(REPOSITORY, 'node_modules/nx/dist/bin/nx.js'), 'release', 'version', '--verbose'])
+  assert.equal(status, 0, this.output)
 })
 
-Then(/^(?:リリースのコミット|同じコミット)で、`([^`]+)` のバージョンが (\S+) になる$/, function (this: NxReleaseWorld, file: string, version: string) {
-  assert.equal(versionOf(read(this, file)), version, this.output)
+Then(/^(\S+) のバージョンが、(\S+) になる$/, function (this: NxReleaseWorld, name: string, version: string) {
+  const text = read(this, manifestOf(name))
+  assert.equal(versionOf(text), version, this.output)
 })
 
-Then(/^`([^`]+)` のほかの項目が変更されない$/, function (this: NxReleaseWorld, file: string) {
+Then(/^(\S+) の `([^`]+)` のバージョンが、(\S+) になる$/, function (this: NxReleaseWorld, name: string, manifest: string, version: string) {
+  const text = read(this, manifestOf(name, manifest))
+  assert.equal(versionOf(text), version, this.output)
+})
+
+Then(/^(\S+) の `([^`]+)` のほかの項目が変わらない$/, function (this: NxReleaseWorld, name: string, manifest: string) {
+  const file = manifestOf(name, manifest)
   const { version: _before, ...before } = record(JSON.parse(this.before.get(file) ?? '{}'))
   const { version: _after, ...after } = record(JSON.parse(read(this, file)))
   assert.deepEqual(after, before)
 })
 
-Then(/^(?:リリースのコミット|同じコミット)で、利用者に配布するワークフローが、`(@pecot-actions\/v\S+)` を参照する$/, function (this: NxReleaseWorld, reference: string) {
-  assert.deepEqual(references(this), everyDirectory(reference), this.output)
+Then(/^利用者に配布するワークフローが、action の (\S+) を参照する$/, function (this: NxReleaseWorld, version: string) {
+  assert.deepEqual(references(this), everyDirectory(referenceTo(version)), this.output)
 })
 
-Then(/^`actions\/workflows\/` のワークフローの `(@pecot-actions\/v\S+)` への参照が変更されない$/, function (this: NxReleaseWorld, reference: string) {
-  const text = read(this, 'actions/workflows/pecot-next.yml')
-  assert.ok(text.includes(reference) && text === this.value('NEXT'), this.output)
+Then(/^別のワークフローが、action の (\S+) を参照したままになる$/, function (this: NxReleaseWorld, version: string) {
+  const text = read(this, NEXT_WORKFLOW)
+  assert.ok(text.includes(referenceTo(version)) && text === this.value('NEXT'), this.output)
 })
