@@ -1,13 +1,9 @@
 import { installFakeExecutable } from '../../../workflow-core/tests/_helpers/fake-executables.js'
 
 /**
-引数を空白でつないだ文字列が start で始まる呼び出しに、stdout を返す。completionFile を指定すると、完了のときにそのファイルを作成する
+引数を空白でつないだ文字列が start で始まる呼び出しに、stdout を返すか、sh の script を実行する
 */
-export interface ExecutableResponse {
-  readonly start: string
-  readonly stdout: string
-  readonly completionFile?: string
-}
+export type ExecutableResponse = { readonly start: string } & ({ readonly stdout: string } | { readonly script: string })
 
 function quote(value: string): string {
   return `'${value.replaceAll('\'', String.raw`'\''`)}'`
@@ -17,9 +13,9 @@ function quote(value: string): string {
 決めた呼び出しにだけ応答する実行ファイルのテストダブルを作成する。ほかの呼び出しは終了コード 1 になる
 */
 export function installExecutable(bin: string, name: string, responses: readonly ExecutableResponse[]): void {
-  const cases = responses.map(({ start, stdout, completionFile }) => {
-    const completion = completionFile === undefined ? '' : `: > ${quote(completionFile)}; `
-    return `  ${quote(start)}*) printf '%s\\n' ${quote(stdout)}; ${completion}exit 0 ;;\n`
+  const cases = responses.map((response) => {
+    const script = 'script' in response ? response.script : String.raw`printf '%s\n' ${quote(response.stdout)}`
+    return `  ${quote(response.start)}*) ${script}\nexit 0 ;;\n`
   }).join('')
   installFakeExecutable(bin, name, `case "$*" in\n${cases}esac\nprintf '%s\\n' "${name} のテストダブルに無い呼び出しです: $*" >&2\nexit 1\n`)
 }

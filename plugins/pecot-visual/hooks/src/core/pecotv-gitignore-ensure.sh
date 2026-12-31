@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# .pecotv/.gitignore を作成する。内容の定義はこのスクリプトだけに記載する。`--print` は、書かずに定義を標準出力に出す。
+# .pecotv/.gitignore を作成する。`--print` は、書かずに定義を標準出力に出す。
+# 内容は、MCP サーバの cli/src/infra/_shared/draft-ignore.ts と同じにする。draft-ignore.test.ts が一致を確認する。
 # git が追跡しているファイルは変更しない（利用者のブランチに差分を含めないため）。
 set -euo pipefail
 

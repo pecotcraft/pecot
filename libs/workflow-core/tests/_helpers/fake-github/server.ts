@@ -67,6 +67,10 @@ export interface ResponseRule {
   この応答を返せる回数。既定は 1
   */
   readonly times: number
+  /**
+  true なら、使われなくても unused に含めない
+  */
+  readonly isOptional?: boolean | undefined
 }
 
 export type RecordedRequest
@@ -341,7 +345,7 @@ async function launchFakeGithub(rules: readonly ResponseRule[], options: StartOp
     tokens: () => tokens,
     timings: () => timings,
     problems: () => problems,
-    unused: () => states.filter(({ rule, used }) => used < rule.times).map(state => describeRule(state)),
+    unused: () => states.filter(({ rule, used }) => rule.isOptional !== true && used < rule.times).map(state => describeRule(state)),
     close: () => new Promise<void>((resolve) => {
       server.close(() => {
         resolve()
