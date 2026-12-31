@@ -61,7 +61,8 @@ export function runFeaturesTarget(run: FeatureRun, projectFile: string): void {
   const command = targets['test-features']?.options?.command
   if (command === undefined) throw new Error(`${projectFile} に test-features のコマンドがありません`)
   // cucumber-js のコマンドと、共通の step 定義と同じ @cucumber/cucumber を読み込むようにする
-  symlinkSync(path.join(REPO_ROOT, 'node_modules'), path.join(run.runDirectory, 'node_modules'))
+  const modules = path.join(run.runDirectory, 'node_modules')
+  if (!existsSync(modules)) symlinkSync(path.join(REPO_ROOT, 'node_modules'), modules)
   const { output, exitCode } = runCommand(run, command, run.runDirectory)
   run.output = output
   run.exitCode = exitCode

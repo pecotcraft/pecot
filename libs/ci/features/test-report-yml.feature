@@ -68,3 +68,23 @@ Feature: test-report.yml
       When 開発者が、テストレポートのグラフを作成する
       Then テストピラミッドに、下から component・component-integration・system・system-integration の順にテストレベルが表示される
       And テストピラミッドのほかのグラフが表示される
+
+  @req-test-report-yml-006
+  Rule: テストレポートは、シナリオの結果に、シナリオの識別子と機能の識別子をタグで表示する
+
+    @component-integration @scenario-test-report-yml-009
+    Scenario: `issue_check.feature` に `@scenario-issue_check-001` のシナリオの結果があると、シナリオと機能の識別子のタグを表示する
+      Given `issue_check.feature` に、`@scenario-issue_check-001` のシナリオの結果がある
+      When 開発者が、テストレポートを作成する
+      Then シナリオの結果に、タグ `@scenario-issue_check-001` が表示される
+      And シナリオの結果に、タグ `@feature-issue_check` が表示される
+
+  @req-test-report-yml-007
+  Rule: リリース版のテストレポートは、シナリオの名前を変更されると、変更前の結果を、同じシナリオの履歴に表示する
+
+    @component-integration @scenario-test-report-yml-010
+    Scenario: 「注文を取り消すと、在庫を戻す」の名前を「注文を取り消すと、在庫の数を 1 つ戻す」に変更すると、変更前の結果を履歴に表示する
+      Given リリース版のテストレポートに、`@scenario-order-cancel-001` のシナリオ「注文を取り消すと、在庫を戻す」の結果がある
+      And 同じ識別子のシナリオの名前が、「注文を取り消すと、在庫の数を 1 つ戻す」に変更されている
+      When 開発者が、次のリリース版のテストレポートを作成する
+      Then 「注文を取り消すと、在庫の数を 1 つ戻す」の履歴に、変更前の結果が表示される
