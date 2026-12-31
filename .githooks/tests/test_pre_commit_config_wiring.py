@@ -123,7 +123,7 @@ def _hook_files_pattern(script_dir: Path, hook_id: str) -> re.Pattern[str]:
         "plugins/pecot-visual/cli/src/infra/drawio/pdf.ts",
         "plugins/pecot-visual/cli/tests/unit/infra/drawio/pdf.test.ts",
         "plugins/pecot-visual/cli/bin/catalog.mjs",
-        "plugins/pecot-visual/cli/tests/ci/text-violation-guidance.bats",
+        "plugins/pecot-visual/cli/tests/ci/references-path-existence.bats",
         "plugins/pecot-workflow/cli/src/cli.ts",
         "plugins/pecot-workflow/cli/tests/hooks/_helpers/run.ts",
         "nx.json",
@@ -230,7 +230,7 @@ _LONG_SENTENCE = "あ" * 101 + "。"
         "nx.json",
         "plugins/pecot-workflow/hooks/hooks.json",
         "libs/text-rules/package-lock.json",
-        "plugins/pecot-visual/cli/tests/ci/text-violation-guidance.bats",
+        "plugins/pecot-visual/cli/tests/ci/references-path-existence.bats",
         "plugins/pecot-workflow/features/w-ready.feature",
     ],
 )
