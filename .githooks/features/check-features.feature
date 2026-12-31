@@ -130,3 +130,64 @@ Feature: check-features
       Given `.feature` に、Given の「忍者が 1 人だけ生きている」と、Then の「その忍者が生き続ける」だけのシナリオがある
       When 開発者が、その `.feature` を commit する
       Then commit が作成される
+
+  @req-check-features-008
+  Rule: check-features は、もし `.feature` に識別子の無いシナリオがあるなら、commit を中止する
+
+    @component-integration
+    Scenario: 識別子が 002 までの `order-history.feature` に識別子の無いシナリオを追加すると、`@scenario-order-history-003` を表示し、commit を中止する
+      Given `order-history.feature` に、`@scenario-order-history-001` と `@scenario-order-history-002` のシナリオがある
+      And `order-history.feature` に、識別子の無いシナリオが追加されている
+      When 開発者が、`order-history.feature` を commit する
+      Then commit が中止される
+      And 追加したシナリオに付与できる識別子として、`@scenario-order-history-003` が表示される
+
+  @req-check-features-009
+  Rule: check-features は、もしシナリオの識別子が `@scenario-<.feature のファイル名>-<番号>` の形でないなら、commit を中止する
+
+    @component-integration
+    Scenario: `order-history.feature` のシナリオに `@scenario-returns-001` を付与すると、commit を中止する
+      Given `order-history.feature` に、`@scenario-returns-001` のシナリオがある
+      When 開発者が、`order-history.feature` を commit する
+      Then commit が中止される
+      And `@scenario-returns-001` の行に、識別子の形の誤りが表示される
+
+  @req-check-features-010
+  Rule: check-features は、もしシナリオの識別子が重複しているなら、commit を中止する
+
+    @component-integration
+    Scenario: 2 つのシナリオに `@scenario-order-history-001` を付与すると、commit を中止する
+      Given `order-history.feature` に、`@scenario-order-history-001` のシナリオが 2 つある
+      When 開発者が、`order-history.feature` を commit する
+      Then commit が中止される
+      And 重複している 2 つのシナリオの行が表示される
+
+  @req-check-features-011
+  Rule: check-features は、もしシナリオの識別子がシナリオ以外に付与されているなら、commit を中止する
+
+    @component-integration
+    Scenario: Rule に `@scenario-order-history-001` を付与すると、commit を中止する
+      Given `order-history.feature` の Rule に、`@scenario-order-history-001` を付与している
+      When 開発者が、`order-history.feature` を commit する
+      Then commit が中止される
+      And `@scenario-order-history-001` の行に、識別子はシナリオにだけ付与できることが表示される
+
+  @req-check-features-012
+  Rule: check-features は、もし 1 つのシナリオに識別子が 2 つ以上あるなら、commit を中止する
+
+    @component-integration
+    Scenario: 1 つのシナリオに `@scenario-order-history-001` と `@scenario-order-history-002` を付与すると、commit を中止する
+      Given `order-history.feature` の 1 つのシナリオに、`@scenario-order-history-001` と `@scenario-order-history-002` を付与している
+      When 開発者が、`order-history.feature` を commit する
+      Then commit が中止される
+      And シナリオの行に、付与できる識別子は 1 つだけであることが表示される
+
+  @req-check-features-013
+  Rule: check-features は、もしファイル名が同じ `.feature` が 2 つあるなら、commit を中止する
+
+    @component-integration
+    Scenario: 2 つの project に `order-history.feature` があると、commit を中止する
+      Given ある project に、`order-history.feature` がある
+      When 開発者が、別の project に `order-history.feature` を追加して commit する
+      Then commit が中止される
+      And ファイル名が重複している 2 つの `.feature` のパスが表示される

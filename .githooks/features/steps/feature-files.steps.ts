@@ -50,6 +50,17 @@ function simpleRule(tags: readonly string[], title: string): string[] {
   return ruleLines(tags, title, scenarioLines(`${title}の例`))
 }
 
+// シナリオの識別子を確認しない例が、識別子の違反で中止されないよう、シナリオの前の行に識別子を追加する
+function identified(file: string, lines: readonly string[]): string[] {
+  const stem = path.basename(file, '.feature')
+  let number = 0
+  return lines.flatMap((line) => {
+    if (!/^\s*Scenario(?: Outline)?:/u.test(line)) return line
+    number += 1
+    return [`    @scenario-${stem}-${String(number).padStart(3, '0')}`, line]
+  })
+}
+
 // .feature を書き、commit で check-features がそのファイルを確認するようにする
 function writeFeature(world: HookWorld, file: string, lines: readonly string[], options: readonly string[] = []): void {
   world.repository = path.join(world.directory, 'repository')
@@ -64,7 +75,8 @@ function writeFeature(world: HookWorld, file: string, lines: readonly string[], 
 
 // Rule を並べた .feature を書く。識別子の重複は、一時のリポジトリの中だけで探す
 function writeRules(world: HookWorld, file: string, rules: readonly string[], featureTags: readonly string[] = []): void {
-  writeFeature(world, file, [...featureTags, 'Feature: 試しの機能', '', ...rules], ['--root', path.join(world.directory, 'repository')])
+  const lines = identified(file, [...featureTags, 'Feature: 試しの機能', '', ...rules])
+  writeFeature(world, file, lines, ['--root', path.join(world.directory, 'repository')])
 }
 
 function linesOf(world: HookWorld): string[] {
@@ -104,7 +116,7 @@ Given(/^プラグインの `([\w-]+\.feature)` に、`(@req-[\w-]+)` を付与�
 
 // commit するのはプラグインの .feature なので、hook に渡すファイルは変更しない
 Given(/^ライブラリの `([\w-]+\.feature)` に、`(@req-[\w-]+)` を付与した Rule がある$/, function (this: HookWorld, name: string, tag: string) {
-  const lines = ['Feature: 試しの機能', '', ...simpleRule([tag], 'ライブラリの Rule')]
+  const lines = identified(name, ['Feature: 試しの機能', '', ...simpleRule([tag], 'ライブラリの Rule')])
   write(this, `${LIBRARY}/${name}`, `${lines.join('\n')}\n`)
 })
 
@@ -134,6 +146,54 @@ Given('`project_list.feature` に、機能の名前と説明文だけがある',
   writeFeature(this, 'project_list.feature', ['Feature: project_list', '', '  登録したプロジェクトの一覧を取得するツールです。'])
 })
 
+const ORDER_HISTORY = `${PLUGIN}/order-history.feature`
+
+// tags の要素ごとに、その要素のタグを付与したシナリオを 1 つ書く。識別子は追加しない
+function writeOrderHistory(world: HookWorld, tags: readonly string[], ruleTags: readonly string[] = []): void {
+  const scenarios = tags.flatMap((tag, index) => [
+    `    @component-integration ${tag}`.trimEnd(),
+    `    Scenario: 注文の履歴の例 ${String(index + 1)}`,
+    ...STEPS,
+    '',
+  ])
+  const lines = ['Feature: 注文の履歴', '', ...ruleLines(ruleTags, '注文を新しい順に表示する', scenarios)]
+  writeFeature(world, ORDER_HISTORY, lines, ['--root', path.join(world.directory, 'repository')])
+}
+
+Given('`order-history.feature` に、`@scenario-order-history-001` と `@scenario-order-history-002` のシナリオがある', function (this: HookWorld) {
+  writeOrderHistory(this, ['@scenario-order-history-001', '@scenario-order-history-002'])
+})
+
+Given('`order-history.feature` に、識別子の無いシナリオが追加されている', function (this: HookWorld) {
+  writeOrderHistory(this, ['@scenario-order-history-001', '@scenario-order-history-002', ''])
+})
+
+Given('`order-history.feature` に、`@scenario-returns-001` のシナリオがある', function (this: HookWorld) {
+  writeOrderHistory(this, ['@scenario-returns-001'])
+})
+
+Given('`order-history.feature` に、`@scenario-order-history-001` のシナリオが 2 つある', function (this: HookWorld) {
+  writeOrderHistory(this, ['@scenario-order-history-001', '@scenario-order-history-001'])
+})
+
+Given('`order-history.feature` の Rule に、`@scenario-order-history-001` を付与している', function (this: HookWorld) {
+  writeOrderHistory(this, ['@scenario-order-history-002'], ['@scenario-order-history-001'])
+})
+
+Given('`order-history.feature` の 1 つのシナリオに、`@scenario-order-history-001` と `@scenario-order-history-002` を付与している', function (this: HookWorld) {
+  writeOrderHistory(this, ['@scenario-order-history-001 @scenario-order-history-002'])
+})
+
+Given('ある project に、`order-history.feature` がある', function (this: HookWorld) {
+  this.repository = path.join(this.directory, 'repository')
+  write(this, `${LIBRARY}/order-history.feature`, 'Feature: 注文の履歴\n\n  注文の履歴を表示する画面です。\n')
+})
+
+When('開発者が、別の project に `order-history.feature` を追加して commit する', function (this: HookWorld) {
+  writeOrderHistory(this, ['@scenario-order-history-001'])
+  commit(this)
+})
+
 When(/^開発者が、(?:プラグインの )?`([\w-]+\.feature)` を commit する$/, function (this: HookWorld, name: string) {
   assert.equal(path.basename(this.subject), name)
   commit(this)
@@ -143,7 +203,7 @@ When(/^開発者が、(?:プラグインの )?`([\w-]+\.feature)` を commit す
 When(/^開発者が、(`@.+`) のタグがあるシナリオを commit する$/, function (this: HookWorld, names: string) {
   const tags = names.replaceAll('`', '').replace(' と ', ' ')
   const steps = STEPS.map(step => step.slice(2))
-  writeFeature(this, 'sample.feature', ['Feature: 試しの機能', '', `  ${tags}`, '  Scenario: 書式を確かめる例', ...steps])
+  writeFeature(this, 'sample.feature', identified('sample.feature', ['Feature: 試しの機能', '', `  ${tags}`, '  Scenario: 書式を確かめる例', ...steps]))
   commit(this)
 })
 
@@ -180,4 +240,35 @@ Then('使用できるテストレベルのタグの 4 つの名前が表示さ�
 
 Then(/^`(@eval|@github)` は `(@[a-z-]+)` と一緒にだけ使用できることが表示される$/, function (this: HookWorld, tag: string, level: string) {
   shown(this, [`${tag} is allowed only with ${level}`])
+})
+
+function scenarioLineNumbers(world: HookWorld): number[] {
+  return linesOf(world).flatMap((line, index) => /^\s*Scenario:/u.test(line) ? index + 1 : [])
+}
+
+Then('追加したシナリオに付与できる識別子として、`@scenario-order-history-003` が表示される', function (this: HookWorld) {
+  shownAtLines(this, scenarioLineNumbers(this).slice(-1), 'scenario has no id; add @scenario-order-history-003')
+})
+
+Then('`@scenario-returns-001` の行に、識別子の形の誤りが表示される', function (this: HookWorld) {
+  shownAtLines(this, [lineOf(this, '@scenario-returns-001')], 'scenario id must be @scenario-order-history-<number>')
+})
+
+Then('重複している 2 つのシナリオの行が表示される', function (this: HookWorld) {
+  const [first = 0, second = 0] = scenarioLineNumbers(this)
+  const used = 'scenario id \'@scenario-order-history-001\' is also used at line'
+  shownAtLines(this, [first], `${used} ${String(second)}`)
+  shownAtLines(this, [second], `${used} ${String(first)}`)
+})
+
+Then('`@scenario-order-history-001` の行に、識別子はシナリオにだけ付与できることが表示される', function (this: HookWorld) {
+  shownAtLines(this, [lineOf(this, '@scenario-order-history-001')], 'scenario id belongs on a Scenario')
+})
+
+Then('シナリオの行に、付与できる識別子は 1 つだけであることが表示される', function (this: HookWorld) {
+  shownAtLines(this, scenarioLineNumbers(this), 'scenario id must be 1 per Scenario')
+})
+
+Then(literal('ファイル名が重複している 2 つの `.feature` のパスが表示される'), function (this: HookWorld) {
+  shownAtLines(this, [1], `.feature name 'order-history.feature' is also used at ${LIBRARY}/order-history.feature`)
 })
