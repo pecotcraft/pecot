@@ -1,11 +1,15 @@
 import type { CreatedItem } from '../domain/stream.js'
 import type { SandboxTarget } from './sandbox-target.js'
+import type { Completed } from './server-error.js'
 
 /**
 公式の MCP のツールを呼ぶ口。GithubMcp と、テストダブルが満たす
 */
 export interface ToolCaller {
-  call(name: string, arguments_: Readonly<Record<string, unknown>>): Promise<unknown>
+  /**
+  completed は、エラーを返した呼び出しが完了しているかを確認する関数
+  */
+  call(name: string, arguments_: Readonly<Record<string, unknown>>, completed?: () => Completed<unknown> | undefined): Promise<unknown>
 }
 
 function repositoryName(target: SandboxTarget): string {

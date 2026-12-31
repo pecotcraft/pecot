@@ -1,7 +1,8 @@
-import { spawnSync } from 'node:child_process'
 import { createPrivateKey, sign } from 'node:crypto'
 import process from 'node:process'
 
+import type { GhRunner } from './github-requests.js'
+import { GhError, githubRequests } from './github-requests.js'
 import { sandboxRepositoryName } from './sandbox-target.js'
 
 const OWNER = 'pecotcraft'
@@ -51,23 +52,20 @@ export function appJwt(key: SandboxAppKey, nowMs: number): string {
 }
 
 /**
-子のプロセスを動かす口。spawnSync の結果のうち、読むところだけ
-*/
-export type GhRunner = (arguments_: readonly string[], options: { readonly input: string | undefined, readonly env: Readonly<Record<string, string | undefined>> }) => { readonly status: number | null, readonly stdout: string, readonly stderr: string, readonly error?: Error }
-
-const spawnGh: GhRunner = (arguments_, options) => spawnSync('gh', arguments_, { encoding: 'utf8', ...options })
-
-/**
 gh api で呼ぶ口を作る。gh はプロキシと CA の環境変数を読む。JWT は gh の付ける token の形でなく Bearer で送る
 */
-export function ghAppApi(run: GhRunner = spawnGh, environment: Readonly<Record<string, string | undefined>> = process.env): AppApi {
+export function ghAppApi(run?: GhRunner, environment: Readonly<Record<string, string | undefined>> = process.env, sleep?: (milliseconds: number) => void): AppApi {
   return (path, jwt, body) => {
+    const { gh } = githubRequests({ ...(run !== undefined && { run }), ...(sleep !== undefined && { sleep }), environment: () => ({ ...environment, GH_TOKEN: jwt }) })
     const arguments_ = ['api', '-H', `Authorization: Bearer ${jwt}`, '-H', 'Accept: application/vnd.github+json', path, ...(body === undefined ? [] : ['--method', 'POST', '--input', '-'])]
-    const result = run(arguments_, { input: body === undefined ? undefined : JSON.stringify(body), env: { ...environment, GH_TOKEN: jwt } })
-    // 例外の文に引数の JWT を載せないよう、gh の標準エラーだけを返す
-    if (result.status !== 0) throw new Error(`GitHub App のトークンを作れませんでした: gh api ${path}: ${result.error?.message ?? result.stderr.trim()}`)
-    const parsed: unknown = JSON.parse(result.stdout)
-    return parsed
+    try {
+      const parsed: unknown = JSON.parse(gh(arguments_, { input: body === undefined ? undefined : JSON.stringify(body) }).toString('utf8'))
+      return parsed
+    }
+    catch (error) {
+      if (!(error instanceof GhError)) throw error
+      throw new Error(`GitHub App のトークンを作れませんでした: gh api ${path}: ${error.stderr}`, { cause: error })
+    }
   }
 }
 

@@ -1,0 +1,88 @@
+Feature: 機能
+
+  @req-pecot-workflow-function-001
+  Rule: `pr_check` と `pr_restack` は、親の PR のマージ先のブランチが、そのブランチの PR のマージの後に削除されると、そのブランチの PR のマージ先を base とする
+
+    @component-integration
+    Scenario: `feat/demo/10` が `main` へマージされて削除された後に、`main` を base として指定すると、誤りを案内しない
+      Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
+      And ブランチ `feat/demo/12` の作業が、`feat/demo/11` の上にスタックして開始されている
+      And ブランチ `feat/demo/12` が、remote に push されている
+      And 親の PR が、`feat/demo/10` にマージされている
+      And `feat/demo/10` の PR が、`main` にマージされている
+      And ブランチ `feat/demo/10` が、remote から削除されている
+      When エージェントが、base が `main` の PR を作成する前に、内容の誤りを確認する
+      Then 誤りが案内されない
+
+    @component-integration
+    Scenario: `feat/demo/10` が `main` へマージされて削除された後に、`feat/demo/10` を base として指定すると、`main` を案内する
+      Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
+      And ブランチ `feat/demo/12` の作業が、`feat/demo/11` の上にスタックして開始されている
+      And ブランチ `feat/demo/12` が、remote に push されている
+      And 親の PR が、`feat/demo/10` にマージされている
+      And `feat/demo/10` の PR が、`main` にマージされている
+      And ブランチ `feat/demo/10` が、remote から削除されている
+      When エージェントが、base が `feat/demo/10` の PR を作成する前に、内容の誤りを確認する
+      Then base を `main` に変更するように案内される
+
+    @system-integration
+    Scenario: `feat/demo/10` が `main` へマージされて削除された後に、子のブランチをスタックし直すと、`main` へスタックし直す
+      Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
+      And `feat/demo/10`・`feat/demo/11`・`feat/demo/12` が、この順に 3 段でスタックされ、remote に push されている
+      And 親の PR が、squash で `feat/demo/10` にマージされている
+      And `feat/demo/10` の PR が、squash で `main` にマージされている
+      And ブランチ `feat/demo/10` が、remote から削除されている
+      When エージェントが、子のブランチをスタックし直す
+      Then 子のブランチが、`main` の新しい先頭にスタックし直される
+      And スタックし直したブランチが、remote に push される
+
+    @system
+    Scenario: `feat/demo/10` が開発ブランチ以外の `feat/demo/9` へマージされて削除された後に、子のブランチをスタックし直すと、`feat/demo/9` へスタックし直す
+      Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
+      And `feat/demo/9`・`feat/demo/10`・`feat/demo/11`・`feat/demo/12` が、この順に 4 段でスタックされ、remote に push されている
+      And 親の PR が、squash で `feat/demo/10` にマージされている
+      And `feat/demo/10` の PR が、squash で `feat/demo/9` にマージされている
+      And ブランチ `feat/demo/10` が、remote から削除されている
+      When エージェントが、子のブランチをスタックし直す
+      Then 子のブランチが、`feat/demo/9` の新しい先頭にスタックし直される
+      And スタックし直したブランチが、remote に push される
+
+    @system-integration
+    Scenario: `feat/demo/10` と `feat/demo/9` が順にマージされて削除された後に、子のブランチをスタックし直すと、`main` へスタックし直す
+      Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
+      And `feat/demo/9`・`feat/demo/10`・`feat/demo/11`・`feat/demo/12` が、この順に 4 段でスタックされ、remote に push されている
+      And 親の PR が、squash で `feat/demo/10` にマージされている
+      And `feat/demo/10` の PR が、squash で `feat/demo/9` にマージされている
+      And `feat/demo/9` の PR が、squash で `main` にマージされている
+      And ブランチ `feat/demo/10` が、remote から削除されている
+      And ブランチ `feat/demo/9` が、remote から削除されている
+      When エージェントが、子のブランチをスタックし直す
+      Then 子のブランチが、`main` の新しい先頭にスタックし直される
+      And スタックし直したブランチが、remote に push される
+
+  @req-pecot-workflow-function-002
+  Rule: `pr_check` と `pr_restack` は、もし親の PR のマージ先のブランチがマージ前に削除されたなら、base を推測せずに、そのブランチが未マージで利用者への確認が必要なことを返す
+
+    @component-integration
+    Scenario: `feat/demo/10` が PR のマージ前に削除された状態で、`main` を base として指定すると、`feat/demo/10` の PR がマージされていないことを案内する
+      Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
+      And ブランチ `feat/demo/12` の作業が、`feat/demo/11` の上にスタックして開始されている
+      And ブランチ `feat/demo/12` が、remote に push されている
+      And 親の PR が、`feat/demo/10` にマージされている
+      And `feat/demo/10` の PR が、マージされずに閉じている
+      And ブランチ `feat/demo/10` が、remote から削除されている
+      When エージェントが、base が `main` の PR を作成する前に、内容の誤りを確認する
+      Then `feat/demo/10` の PR がマージされずに、`feat/demo/10` が削除されたことが案内される
+      And `feat/demo/10` の変更の扱いを、利用者に確認するように案内される
+
+    @system-integration
+    Scenario: `feat/demo/10` が PR のマージ前に削除された状態で、子のブランチをスタックし直すと、ブランチを変更せずに失敗を返す
+      Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
+      And `feat/demo/10`・`feat/demo/11`・`feat/demo/12` が、この順に 3 段でスタックされ、remote に push されている
+      And 親の PR が、squash で `feat/demo/10` にマージされている
+      And `feat/demo/10` の PR が、マージされずに閉じている
+      And ブランチ `feat/demo/10` が、remote から削除されている
+      When エージェントが、子のブランチをスタックし直す
+      Then `feat/demo/10` の PR がマージされずに、`feat/demo/10` が削除されたことを理由に、失敗する
+      And `feat/demo/10` の変更の扱いを、利用者に確認するように案内される
+      And 手元の子のブランチが、変化しない

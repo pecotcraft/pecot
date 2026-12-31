@@ -1,6 +1,6 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのは一時 root 配下のみ */
 // pr_check の振る舞いを、MCP のツールの結果で確かめる。git は一時リポ（origin は bare）、設定は一時ディレクトリのファイルにする。
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { describe, expect, it } from 'vitest'
@@ -135,6 +135,15 @@ function listedLower(state: 'open' | 'closed', isMerged = false): Record<string,
     head: { ref: LOWER, repo: { full_name: 'acme/demo' } },
     base: { ref: 'main', repo: { full_name: 'acme/demo' } },
   }
+}
+
+function mergedInto(pullRequest: Readonly<Record<string, unknown>>, base: string): Record<string, unknown> {
+  return { ...pullRequest, base: { ref: base, repo: { full_name: 'acme/demo' } } }
+}
+
+// 親 PR のマージ先の feat/demo/10 を head に持ち、base へマージ済みの PR #10
+function listedBottom(base: string): Record<string, unknown> {
+  return mergedInto({ ...listedLower('closed', true), number: 10, html_url: `https://${HOST}/acme/demo/pull/10`, head: { ref: 'feat/demo/10', repo: { full_name: 'acme/demo' } } }, base)
 }
 
 // pull_request_read（method get）の結果。PR #21 の head は BRANCH
@@ -334,7 +343,8 @@ describe('pr_check', () => {
     it('親 PR が開発ブランチ以外のブランチへマージ済みで base に開発ブランチを渡すと、親 PR のマージ先を候補に base-mismatch の problem を返す', async () => {
       await explains('スタックの記録のある head で、親 PR が `feat/demo/10` へマージ済みの場合のテストです。`base` に開発ブランチを渡すと、マージ先を候補と理由の文に含む `base-mismatch` の問題を返すことを確認します。')
       const workspace = givenStepSync('親ブランチの上にスタックして push した子ブランチのある一時リポがある', () => openStackedUpper())
-      const lower = { ...listedLower('closed', true), base: { ref: 'feat/demo/10', repo: { full_name: 'acme/demo' } } }
+      givenStepSync('親 PR のマージ先の feat/demo/10 が remote にある', () => workspace.git(['push', '-q', 'origin', 'origin/main:refs/heads/feat/demo/10']))
+      const lower = mergedInto(listedLower('closed', true), 'feat/demo/10')
       const outcome = await whenStep('pr_check を呼ぶ', () => check(workspace, createArguments({ base: 'main', reads: { pull_requests: [lower] } })))
       await thenStep('結果が期待どおりになっている', () => {
         expect(problemsOf(outcome)).toStrictEqual([{
@@ -343,6 +353,49 @@ describe('pr_check', () => {
           message: `base must be feat/demo/10 (given: main): the PR of ${LOWER} is merged into feat/demo/10`,
           candidates: ['feat/demo/10'],
         }])
+      })
+    })
+
+    it('親 PR のマージ先のブランチがマージされて削除されていると、たどった順の理由と、削除されたブランチの PR のマージ先を候補に、base-mismatch の problem を返す', async () => {
+      await explains('親 PR のマージ先の `feat/demo/10` が、`main` へマージされて remote から削除されている場合のテストです。`base` に `feat/demo/10` を渡すと、`main` を候補に含み、マージ先をたどった順に理由を示す `base-mismatch` の問題を返すことを確認します。')
+      const workspace = givenStepSync('親ブランチの上にスタックして push した子ブランチのある一時リポがある', () => openStackedUpper())
+      const pullRequests = [mergedInto(listedLower('closed', true), 'feat/demo/10'), listedBottom('main')]
+      const outcome = await whenStep('pr_check を呼ぶ', () => check(workspace, createArguments({ base: 'feat/demo/10', reads: { pull_requests: pullRequests } })))
+      await thenStep('結果が期待どおりになっている', () => {
+        expect(problemsOf(outcome)).toStrictEqual([{
+          field: 'base',
+          code: 'base-mismatch',
+          message: `base must be main (given: feat/demo/10): the PR of ${LOWER} is merged into feat/demo/10, which is deleted after its PR was merged into main`,
+          candidates: ['main'],
+        }])
+      })
+    })
+
+    it('削除されたブランチの PR のマージ先が循環していると、候補の無い base-mismatch の problem を返す', async () => {
+      await explains('削除された 2 つのブランチの PR が、互いのブランチへマージ済みの場合のテストです。`base` を決めずに、利用者への確認を案内する `base-mismatch` の問題を返すことを確認します。')
+      const workspace = givenStepSync('親ブランチの上にスタックして push した子ブランチのある一時リポがある', () => openStackedUpper())
+      givenStepSync('親ブランチが remote から削除されている', () => workspace.remoteGit(['update-ref', '-d', `refs/heads/${LOWER}`]))
+      const pullRequests = [mergedInto(listedLower('closed', true), 'feat/demo/10'), listedBottom(LOWER)]
+      const outcome = await whenStep('pr_check を呼ぶ', () => check(workspace, createArguments({ base: 'main', reads: { pull_requests: pullRequests } })))
+      await thenStep('結果が期待どおりになっている', () => {
+        expect(problemsOf(outcome)).toStrictEqual([{
+          field: 'base',
+          code: 'base-mismatch',
+          message: `the PR of ${LOWER} is merged into feat/demo/10, which is deleted after its PR was merged into ${LOWER}, which is deleted: the merged PRs form a loop\nask the user which branch to use as the base`,
+        }])
+      })
+    })
+
+    it('remote に接続できないと、親 PR のマージ先を base として確認する', async () => {
+      await explains('remote に接続できない場合のテストです。親 PR のマージ先の `feat/demo/10` の有無を確認せずに、`feat/demo/10` を候補に含む `base-mismatch` の問題を返すことを確認します。')
+      const workspace = givenStepSync('親ブランチの上にスタックして push した子ブランチのある一時リポがある', () => openStackedUpper())
+      givenStepSync('remote に接続できない', () => {
+        rmSync(workspace.remoteGit(['rev-parse', '--absolute-git-dir']).trim(), { recursive: true })
+      })
+      const pullRequests = [mergedInto(listedLower('closed', true), 'feat/demo/10')]
+      const outcome = await whenStep('pr_check を呼ぶ', () => check(workspace, createArguments({ base: 'main', reads: { pull_requests: pullRequests } })))
+      await thenStep('結果が期待どおりになっている', () => {
+        expect(problemsOf(outcome)).toStrictEqual([expect.objectContaining({ field: 'base', code: 'base-mismatch', candidates: ['feat/demo/10'] })])
       })
     })
 

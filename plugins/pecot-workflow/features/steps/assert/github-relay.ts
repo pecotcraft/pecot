@@ -1,14 +1,13 @@
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- node:http の型は readonly にできない */
 // app_create の要求を実物の GitHub に転送する、127.0.0.1 の中継サーバと、登録された鍵の読み取りと削除。
 // CI のトークンと GitHub の画面の操作では得られない 2 つの応答（一時コードの交換と permissions.admin）だけを置き換える
-import { execFile } from 'node:child_process'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { createServer } from 'node:http'
 import { text } from 'node:stream/consumers'
-import { promisify } from 'node:util'
 
 import { z } from 'zod'
 
+import { githubRequests } from '../../../../../libs/scenario-runs/src/infra/github-requests.js'
 import { requireSandboxGhCall } from '../../../../../libs/scenario-runs/src/infra/sandbox-target.js'
 
 const API = 'https://api.github.com'
@@ -148,29 +147,29 @@ export async function startGithubRelay(fullName: string, names: KeyNames, code: 
   }
 }
 
-async function ghApi(arguments_: readonly string[]): Promise<string> {
-  const all = ['api', ...arguments_]
-  requireSandboxGhCall(all)
-  const { stdout } = await promisify(execFile)('gh', all, { encoding: 'utf8' })
-  return stdout
-}
+const github = githubRequests({
+  guard: (arguments_) => {
+    requireSandboxGhCall(arguments_)
+  },
+})
 
 /**
 リポの Actions の鍵。secret の値は GitHub から読めないので、有無だけを返す
 */
-export async function readRepositoryKeys(fullName: string, names: KeyNames): Promise<{ readonly hasSecret: boolean, readonly variable: string | undefined }> {
-  const [secrets, variables] = await Promise.all([ghApi([`repos/${fullName}/actions/secrets?per_page=100`]), ghApi([`repos/${fullName}/actions/variables?per_page=30`])])
+export function readRepositoryKeys(fullName: string, names: KeyNames): { readonly hasSecret: boolean, readonly variable: string | undefined } {
+  const secrets = github.send(`repos/${fullName}/actions/secrets?per_page=100`, 'GET')
+  const variables = github.send(`repos/${fullName}/actions/variables?per_page=30`, 'GET')
   return {
-    hasSecret: SECRETS.parse(JSON.parse(secrets)).secrets.some(({ name }) => name === names.secret),
-    variable: VARIABLES.parse(JSON.parse(variables)).variables.find(({ name }) => name === names.variable)?.value,
+    hasSecret: SECRETS.parse(secrets).secrets.some(({ name }) => name === names.secret),
+    variable: VARIABLES.parse(variables).variables.find(({ name }) => name === names.variable)?.value,
   }
 }
 
 /**
 リポの Actions から、登録されている 2 つの鍵を削除する
 */
-export async function deleteRepositoryKeys(fullName: string, names: KeyNames): Promise<void> {
-  const keys = await readRepositoryKeys(fullName, names)
-  if (keys.hasSecret) await ghApi(['-X', 'DELETE', `repos/${fullName}/actions/secrets/${names.secret}`])
-  if (keys.variable !== undefined) await ghApi(['-X', 'DELETE', `repos/${fullName}/actions/variables/${names.variable}`])
+export function deleteRepositoryKeys(fullName: string, names: KeyNames): void {
+  const keys = readRepositoryKeys(fullName, names)
+  if (keys.hasSecret) github.send(`repos/${fullName}/actions/secrets/${names.secret}`, 'DELETE')
+  if (keys.variable !== undefined) github.send(`repos/${fullName}/actions/variables/${names.variable}`, 'DELETE')
 }

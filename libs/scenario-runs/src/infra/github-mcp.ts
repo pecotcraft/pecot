@@ -77,14 +77,14 @@ export function sandboxToolCaller(client: ToolClient, sleep?: (milliseconds: num
   // このテストが create_project で作った project。検証用のボードのほかに書いてよい
   const createdProjects = new Set<number>()
   return {
-    async call(name, arguments_) {
+    async call(name, arguments_, completed) {
       requireSandboxToolCall(name, arguments_, createdProjects)
       const value = await retryOnServerError(async () => {
         const result = await client.callTool({ name, arguments: { ...arguments_ } }, { timeout: CALL_TIMEOUT_MS })
         const read = toolResultValue(result)
         if (result.isError === true) throw new Error(`公式の MCP の ${name} が失敗しました: ${typeof read === 'string' ? read : JSON.stringify(read)}`)
         return read
-      }, sleep)
+      }, sleep, undefined, completed)
       const created = name === 'projects_write' && arguments_['method'] === 'create_project' ? createdProjectNumber(value) : undefined
       if (typeof created === 'number') createdProjects.add(created)
       return value

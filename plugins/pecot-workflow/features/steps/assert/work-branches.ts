@@ -1,5 +1,6 @@
 // 作業のブランチと、親の PR の前提と、PR を作成する前の確認の呼び出し。ブランチは、origin につないだ一時の git リポに作成する
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのは一時のリポだけ */
+import assert from 'node:assert/strict'
 import { writeFileSync } from 'node:fs'
 import path from 'node:path'
 
@@ -60,6 +61,17 @@ export function setParentPullRequest(world: World, status: 'closed' | 'merged' |
   setParentReads(world, [{ number: parent.number, ...state, html_url: `https://ghes.example.com/acme/demo/pull/${String(parent.number)}`, head: branchEnd(parent.branch), base: branchEnd(base) }])
 }
 
+// `feat/demo/<番号>` の PR の番号
+const PULL_REQUEST_NUMBERS: ReadonlyMap<string, number> = new Map([['feat/demo/9', 8], ['feat/demo/10', 11], ['feat/demo/11', 21]])
+
+/**
+親のブランチより下のブランチの PR を、親の PR の list_pull_requests の結果に追加する
+*/
+export function addPullRequest(world: World, branch: string, status: 'closed' | 'merged', base = 'main'): void {
+  const number = PULL_REQUEST_NUMBERS.get(branch) ?? 0
+  setParentReads(world, [...parentReads(world) ?? [], { number, state: 'closed', ...status === 'merged' && { merged_at: '2026-11-02T00:00:00Z' }, html_url: `https://ghes.example.com/acme/demo/pull/${String(number)}`, head: branchEnd(branch), base: branchEnd(base) }])
+}
+
 function run(world: World, ...arguments_: readonly string[]): string {
   const sandbox = SANDBOXES.get(world)
   if (sandbox === undefined) throw new Error('作業リポジトリがありません')
@@ -108,6 +120,31 @@ function respondToCheck(world: World, branch: string, remotes: Readonly<Record<s
     status: { stdout: `${statusHead(branch, pushed, unpushedCount)}nothing to commit, working tree clean\n` },
   })
   useBuiltServer(world)
+}
+
+/**
+remote のブランチの先頭を問い合わせたときの、git のテストダブルの応答。sha が無ければ、ブランチは remote に無い
+*/
+export function remoteHeadResponse(branch: string, sha?: string): Record<string, GitResponse> {
+  return { [`ls-remote --exit-code origin refs/heads/${branch}`]: { ...sha === undefined ? { status: 2 } : { stdout: `${sha}\trefs/heads/${branch}\n` }, isOptional: true } }
+}
+
+// 同じプロセスのサーバには GIT_SSH が無いので、remote の代わりの ssh を clone の設定に登録する
+function connectRemote(world: World, sandbox: Readonly<Sandbox>): void {
+  run(world, 'config', 'core.sshCommand', path.join(sandbox.stubDir, 'fake-ssh'))
+  run(world, 'config', 'ssh.variant', 'simple')
+}
+
+// remote のブランチだけを削除する。手元の追跡参照は残る
+function deleteRemoteBranch(world: World, branch: string): void {
+  const sandbox = SANDBOXES.get(world)
+  if (sandbox === undefined) throw new Error('作業リポジトリがありません')
+  if (hasDoubles(world)) {
+    doublesOf(world).git.respond(sandbox.repositoryDirectory, remoteHeadResponse(branch))
+    return
+  }
+  connectRemote(world, sandbox)
+  git(path.join(sandbox.root, 'remotes', 'acme', 'demo.git'), ['update-ref', '-d', `refs/heads/${branch}`], baseEnvironment(sandbox))
 }
 
 function pushNewBranch(world: World, branch: string): void {
@@ -176,14 +213,12 @@ Given(/^ブランチ `([\w/-]+)` が、remote に push されている$/u, funct
   pushNewBranch(this, branch)
 })
 
-const PARENT_NUMBERS: ReadonlyMap<string, number> = new Map([['feat/demo/10', 11], ['feat/demo/11', 21]])
-
 Given(/^ブランチ `[\w/-]+` の作業が、`([\w/-]+)` の上にスタックして開始されている$/u, function (this: World, lower: string) {
   run(this, 'checkout', '-q', '-b', lower)
   commitFile(this, 'lower.txt')
   run(this, 'push', '-q', '-u', 'origin', lower)
   write(this, RECORD, `${lower} ${run(this, 'rev-parse', `origin/${lower}`)} acme/demo#10\n`)
-  setParent(this, PARENT_NUMBERS.get(lower) ?? 0, lower)
+  setParent(this, PULL_REQUEST_NUMBERS.get(lower) ?? 0, lower)
 })
 
 Given('親の PR が開いている', function (this: World) {
@@ -192,6 +227,28 @@ Given('親の PR が開いている', function (this: World) {
 
 Given(/^親の PR が、`([\w/-]+)` にマージされている$/u, function (this: World, base: string) {
   setParentPullRequest(this, 'merged', base)
+})
+
+Given(/^`([\w/-]+)` の PR が、`([\w/-]+)` にマージされている$/u, function (this: World, branch: string, base: string) {
+  addPullRequest(this, branch, 'merged', base)
+})
+
+Given(/^`([\w/-]+)` の PR が、マージされずに閉じている$/u, function (this: World, branch: string) {
+  addPullRequest(this, branch, 'closed')
+})
+
+Given(/^`([\w/-]+)` の PR が、1 件も無い$/u, function (this: World, branch: string) {
+  assert.equal(JSON.stringify(parentReads(this)).includes(`"head":{"ref":"${branch}"`), false)
+})
+
+Given(/^ブランチ `([\w/-]+)` が、remote にある$/u, function (this: World, branch: string) {
+  const sandbox = SANDBOXES.get(this)
+  if (sandbox !== undefined) connectRemote(this, sandbox)
+  run(this, 'push', '-q', 'origin', `main:refs/heads/${branch}`)
+})
+
+Given(/^ブランチ `([\w/-]+)` が、remote から削除されている$/u, function (this: World, branch: string) {
+  deleteRemoteBranch(this, branch)
 })
 
 Given('親の PR が、マージされずに閉じている', function (this: World) {
@@ -238,6 +295,10 @@ When('エージェントが、`octocat` の fork のブランチから PR を作
 
 When(/^エージェントが、base が `([\w/-]+)` の PR を作成する前に、内容の誤りを確認する$/u, async function (this: World, base: string) {
   await checkPullRequest(this, { base })
+})
+
+When(/^エージェントが、`[\w/-]+` の PR を読み取らずに、PR を作成する前に、内容の誤りを確認する$/u, async function (this: World) {
+  await checkPullRequest(this)
 })
 
 When(/^エージェントが、`([\w/-]+)` から PR を作成する前に、内容の誤りを確認する$/u, async function (this: World, head: string) {

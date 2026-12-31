@@ -204,13 +204,20 @@ export function imageBranch(): readonly ResponseRule[] {
 }
 
 /**
+実行を開始した人の、リポへの権限を読む要求への応答
+*/
+export function maintainerPermission(): ResponseRule {
+  return restRule('GET', `${OPS_REPO}/collaborators/maintainer/permission`, 200, { permission: 'write' })
+}
+
+/**
 レビューの停止を知らせるコメントの無い、開いている PR への、review-finish の action への応答
 */
 export function pullRequestWithoutStoppedComment(): readonly ResponseRule[] {
   const comments = `${OPS_REPO}/issues/${String(PULL_REQUEST)}/comments`
   return [
     restRule('GET', `${OPS_REPO}/pulls/${String(PULL_REQUEST)}`, 200, { number: PULL_REQUEST, state: 'open' }),
-    restRule('GET', `${OPS_REPO}/collaborators/maintainer/permission`, 200, { permission: 'write' }),
+    maintainerPermission(),
     restRule('GET', comments, 200, []),
     restRule('POST', comments, 201, { id: 701 }),
   ]

@@ -374,19 +374,19 @@ entries:
       repo: 'PR のリポの名前です。'
       title: '`create`・`update` で、PR の題です。書き込みのツールに渡すものと同じです。'
       head: '`create` で、PR にするブランチです。fork のブランチは `owner:branch` で書きます。'
-      base: '`create`・`update` で、PR の base のブランチです。'
+      base: '`create`・`update` で、PR の base のブランチです。親 PR がマージ済みなら、親 PR のマージ先のブランチを渡します。そのブランチが remote から削除されているときは、削除されたブランチの PR のマージ先を渡します。'
       draft: '`create` で、PR を下書きにするかどうかです。'
       body: '`create`・`update` で、PR の本文です。書き込みのツールに渡すものと同じです。'
       pullNumber: '`update` で、PR の番号です。'
       project: '`.pecot/config/projects` の下にある、プロジェクトの設定の名前です。`.json` を付けずに渡します。省くと、対象のリポを含む設定を使います。'
-      reads: '公式の MCP の読み取りの結果です。`pull_request` には PR の `pull_request_read`（`get`）を渡します。`pull_requests` には親ブランチの `list_pull_requests` を、`issue` にはブランチの Issue の `issue_read`（`get`）を渡します。'
+      reads: '公式の MCP の読み取りの結果です。`pull_request` には PR の `pull_request_read`（`get`）を渡します。`pull_requests` には親ブランチの `list_pull_requests` を、`issue` にはブランチの Issue の `issue_read`（`get`）を渡します。親 PR のマージ先のブランチが remote から削除されているときは、削除されたブランチの `list_pull_requests` の結果も、同じ配列に追加します。'
     constraints: []
     stdin: none
     output:
       format: none
     mcp_output:
       fields:
-        problems: '確認する項目に外れた所の配列です。要素は `field`・`code`・`message` を必ず持ちます。受け付ける値が決まっているときは `candidates` に入れます。空なら、値をそのまま書けます。開発ブランチから `release_branch` への PR では、本文が閉じる Issue・base・head の末尾の番号を確認しません。'
+        problems: '確認する項目に外れた所の配列です。要素は `field`・`code`・`message` を必ず持ちます。受け付ける値が決まっているときは `candidates` に入れます。空なら、値をそのまま書けます。親 PR のマージ先のブランチが PR のマージ前に削除されているときは、`candidates` を入れずに、利用者への確認を `message` で案内します。開発ブランチから `release_branch` への PR では、本文が閉じる Issue・base・head の末尾の番号を確認しません。'
     diagnostics: default
     environment: []
     exit_status:
@@ -413,7 +413,7 @@ entries:
         what: 'プロジェクトの設定ファイルと `.pecot/state/.pecot-base` を読みます。'
       - target: git
         kind: read
-        what: '`git status`・追跡参照との差を読みます。スタックして remote とずれたときは、親ブランチの remote の先頭を問い合わせます。'
+        what: '`git status`・追跡参照との差を読みます。スタックして remote とずれたときは、親ブランチの remote の先頭を問い合わせます。親 PR のマージ先が開発ブランチ以外のときは、マージ先のブランチが remote にあるかも問い合わせます。'
     prerequisites: []
     idempotent: true
     examples:
@@ -434,7 +434,7 @@ entries:
       continue: '衝突で止まったスタックし直しを、衝突を解いた後に続けます。衝突を解いたファイルを `git add` してから渡します。'
       abort: '衝突で止まったスタックし直しを取りやめ、スタックし直す前の位置に戻します。'
       project: '`.pecot/config/projects` の下にある、プロジェクトの設定の名前です。`.json` を付けずに渡します。省くと、対象のリポを含む設定を使います。'
-      reads: '公式の MCP の読み取りの結果です。`pull_requests` は、スタックしたブランチのときに渡します。親ブランチを head に持つ PR の `list_pull_requests`（`head` は `<owner>:<親ブランチ>`、`state` は `all`）の結果です。`pull_request` には、今のブランチの開いている PR の `pull_request_read`（`get`）の結果を渡します。'
+      reads: '公式の MCP の読み取りの結果です。`pull_requests` は、スタックしたブランチのときに渡します。親ブランチを head に持つ PR の `list_pull_requests`（`head` は `<owner>:<親ブランチ>`、`state` は `all`）の結果です。親 PR のマージ先のブランチが remote から削除されているときは、削除されたブランチの `list_pull_requests` の結果も、同じ配列に追加します。`pull_request` には、今のブランチの開いている PR の `pull_request_read`（`get`）の結果を渡します。'
     constraints: []
     stdin: none
     output:
@@ -442,7 +442,7 @@ entries:
     mcp_output:
       fields:
         branch: 'スタックし直すブランチです。'
-        base: 'スタックし直した後の base のブランチです。親 PR がマージ済みなら、親 PR のマージ先のブランチです。'
+        base: 'スタックし直した後の base のブランチです。親 PR がマージ済みなら、親 PR のマージ先のブランチです。そのブランチが remote から削除されているときは、削除されたブランチの PR のマージ先です。'
         outcome: '起きたことです。`up-to-date`・`restacked`・`synced`・`conflict`・`aborted` のどれかです。`up-to-date` は変更が不要だったこと、`synced` は push せずに remote のブランチに合わせたことを示します。'
         pushed: 'ブランチを push したかどうかです。`outcome` が `restacked` のときだけ入ります。remote に無いブランチは push しません。'
         conflicts: '衝突したファイルの一覧です。`outcome` が `conflict` のときだけ入ります。'
@@ -465,7 +465,7 @@ entries:
       - kind: content-invalid
         when: 'スタックした base の記録か、途中の記録の形が誤っています。'
       - kind: pr-state
-        when: '親ブランチが remote から消えていて、その PR がマージされていません。'
+        when: '親ブランチが remote から消えていて、その PR がマージされていません。親 PR のマージ先のブランチが、PR のマージ前に削除されているときも含みます。削除されたブランチの PR のマージ先が循環しているときも同じです。'
       - kind: github-mcp-shape
         when: '`reads` に渡した値が、公式の GitHub MCP の `list_pull_requests`・`pull_request_read` の結果の形と違います。'
       - kind: preflight-failed
@@ -473,7 +473,7 @@ entries:
       - kind: git-conflict
         when: 'スタックし直しが衝突しました。`continue` の後に、また衝突したときも含みます。`detail` が、衝突を解く手順と、`continue`・`abort` の呼び出しを案内します。'
       - kind: invalid-input
-        when: '`continue` と `abort` を同時に渡したか、途中のスタックし直しが無いのに `continue`・`abort` を渡しました。利用者が開始した rebase の途中のときと、スタックしたブランチで `reads.pull_requests` が無いとき、ほかの引数の誤りも含みます。'
+        when: '`continue` と `abort` を同時に渡したか、途中のスタックし直しが無いのに `continue`・`abort` を渡しました。利用者が開始した rebase の途中のときと、スタックしたブランチで `reads.pull_requests` が無いとき、ほかの引数の誤りも含みます。親 PR のマージ先のブランチが削除され、そのブランチの PR が `reads.pull_requests` に無いときも同じです。'
       - kind: project-root-not-found
         when: 'プロジェクトのルートを決められません。'
       - kind: other
@@ -1153,7 +1153,7 @@ entries:
     mcp_output:
       fields:
         repository: 'git remote のリポジトリです。`owner/repo` の形です。'
-        items: '確かめた項目の一覧です。項目ごとに `name`（確かめたもの）と `state`（`ok`・`missing`・`outdated`・`skipped`）を持ちます。失敗のときも入ります。`skipped` は確認できなかった項目で、不足には数えません。`review` の Claude の GitHub App の項目は、いつも `skipped` です。'
+        items: '確かめた項目の一覧です。項目ごとに `name`（確かめたもの）と `state`（`ok`・`missing`・`outdated`・`skipped`）を持ちます。失敗のときも入ります。`skipped` は確認できなかった項目で、不足には数えません。'
         ready: '`missing`・`outdated` の項目が無いかどうかです。'
     diagnostics: default
     environment: []
@@ -1201,9 +1201,6 @@ entries:
       - id: PW-WORKFLOW-DOCTOR-06
         pattern: event
         statement: 'ファイルと設定がそろっていると、`ready` を `true` にして成功を返します'
-      - id: PW-WORKFLOW-DOCTOR-07
-        pattern: event
-        statement: '`review` を確かめると、Claude の GitHub App は読まずに、その項目を `skipped` で入れます'
       - id: PW-WORKFLOW-DOCTOR-08
         pattern: unwanted
         statement: 'もし `reads.settings` の secret か変数の一覧が `complete` でないなら、その一覧に名前の見つからない項目を `skipped` で入れ、足りないと数えません'
@@ -1216,9 +1213,6 @@ entries:
       - id: PW-WORKFLOW-DOCTOR-14
         pattern: event
         statement: 'リポのサブディレクトリを `directory` に渡すと、リポのルートに置いたワークフローのファイルを見ます'
-      - id: PW-WORKFLOW-DOCTOR-16
-        pattern: event
-        statement: '`handoff`・`github-ops` のどちらかを確かめると、Claude の GitHub App の項目を入れません'
       - id: PW-WORKFLOW-DOCTOR-17
         pattern: unwanted
         statement: 'もし `github-ops` で、App の Client ID の変数か秘密鍵の secret が無いなら、無いものの項目を `missing` にして失敗を返します'

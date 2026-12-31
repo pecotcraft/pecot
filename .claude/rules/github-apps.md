@@ -48,7 +48,6 @@ App や鍵を足す・変えるときは、先にこのページの表を読み�
 | workflow | App（利用者が作る） | `PECOT_WORKFLOW_APP_CLIENT_ID`・`PECOT_WORKFLOW_APP_PRIVATE_KEY` | `pecot-github-ops.yml`（必須）・`pecot-board-sync.yml` |
 | board-sync | PAT（App の代わりに使うとき） | `PECOT_BOARD_SYNC_USE_PAT`・`PECOT_BOARD_SYNC_TOKEN` | `pecot-board-sync.yml` |
 | attach | fine-grained PAT | `PECOT_ATTACH_TOKEN` | `pecot-github-ops.yml` の `pr-attach` だけ |
-| review | Claude の GitHub App | 名前は登録しない。App をリポに入れるだけ | `pecot-review.yml` |
 | モデル | — | `CLAUDE_CODE_OAUTH_TOKEN` か、`PECOT_AGENT_ANTHROPIC_*` の 4 つ | `pecot-review.yml`・`pecot-handoff.yml` |
 | Context7 | API キー（任意） | `CONTEXT7_API_KEY` | `pecot-review.yml`。無ければキー無しでつなぐ |
 
@@ -60,7 +59,6 @@ App や鍵を足す・変えるときは、先にこのページの表を読み�
 |:---|:---|:---|:---|:---|
 | workflow | `pecot-workflow-pecotcraft` | `PECOT_WORKFLOW_APP_*` | 組織 | 配布物の写しの `pecot-github-ops.yml`・`pecot-board-sync.yml` |
 | attach | PAT | `PECOT_ATTACH_TOKEN` | 組織 | 配布物の写しの `pecot-github-ops.yml` の `pr-attach` |
-| review | Claude の GitHub App | 名前は登録しない | — | 配布物の写しの `pecot-review.yml` |
 | モデル | — | `CLAUDE_CODE_OAUTH_TOKEN` | 組織の secret | 配布物の写しの `pecot-review.yml`・`pecot-handoff.yml` |
 | Context7 | API キー | `CONTEXT7_API_KEY` | Actions は組織の secret で、公開先は `pecotcraft/pecot`・`pecotcraft/pecot-sandbox`。開発環境は、devcontainer の `containerEnv` がホストの環境変数から渡す。クラウドの環境は Network secrets（`cloud-environment.md`） | 配布物の写しの `pecot-review.yml`、pecot-workflow の `context7` |
 | release | `pecot-release` | `PECOT_RELEASE_APP_CLIENT_ID`・`PECOT_RELEASE_APP_PRIVATE_KEY` | Client ID は組織、秘密鍵は Environment `release-plan` | `release.yml`。ruleset `main`・`release-tags` の bypass |
@@ -81,12 +79,11 @@ Lambda の SSM の鍵は、Actions の鍵とは別に作った秘密鍵です。
 
 テスト環境は 2 種類あります。`pecotcraft/pecot-sandbox`（ボード 3）は、スレッドが確かめに使います。一時的なリポ（`pecotcraft/pecot-ci-tmp-*`、ボード 33）は、CI の job が作成し、テストの後に削除します。job は `system-integration.yml` と `test-report.yml` にあります。
 
-一時的なリポは run ごとに名前が変わるので、App の workflow・review と attach の PAT は、対象を「All repositories」にします。鍵の公開先は、5 番のとおり「All repositories」にします。
+一時的なリポは run ごとに名前が変わるので、App の workflow と attach の PAT は、対象を「All repositories」にします。鍵の公開先は、5 番のとおり「All repositories」にします。
 sandbox-ops の App と鍵は、`pecotcraft/pecot-sandbox` だけが対象です。一時的なリポには `sandbox-ops.yml` を置きません。
 
 | 役割 | App・PAT | 名前 | 置き場所 | 使うもの |
 |:---|:---|:---|:---|:---|
-| review | Claude の GitHub App | 名前は登録しない | App の対象を「All repositories」にする | `pecot-review.yml` の写し |
 | workflow | `pecot-workflow-pecotcraft` | `PECOT_WORKFLOW_APP_*` | 組織 | `pecot-github-ops.yml`・`pecot-board-sync.yml` の写し |
 | attach | PAT | `PECOT_ATTACH_TOKEN` | 組織 | `pecot-github-ops.yml` の写し |
 | モデル | — | `CLAUDE_CODE_OAUTH_TOKEN`・`PECOT_AGENT_ANTHROPIC_*` | 組織。`CLAUDE_CODE_OAUTH_TOKEN` は `pecotcraft/pecot` と同じ値 | 配布物の写し |

@@ -97,3 +97,14 @@ Feature: workflow_doctor
       When エージェントが、ボードの同期に必要な設定を確認する
       Then 必要な設定が、すべてあると判定される
       And App の登録の手順が、案内されない
+
+  @req-workflow_doctor-005
+  Rule: `workflow_doctor` は、確認するワークフローが使用しない設定を、確認の結果に含めない
+
+    @component-integration
+    Scenario: Claude の GitHub App を使用しない自動レビューの設定を確認すると、Claude の GitHub App の項目を返さない
+      Given リポジトリに、`pecot-review.yml` がある
+      And Claude Code の OAuth トークンが、登録されている
+      When エージェントが、自動レビューに必要な設定を確認する
+      Then 必要な設定が、すべてあると判定される
+      And Claude の GitHub App の項目は、返されない

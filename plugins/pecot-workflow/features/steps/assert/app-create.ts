@@ -639,9 +639,10 @@ Given('GitHub のリポジトリに、`PECOT_WORKFLOW_APP_*` が登録されて�
   const state = stateOf(this)
   const fullName = temporaryRepository()
   this.afterScenario.push(async () => {
-    await deleteRepositoryKeys(fullName, KEY_NAMES)
+    deleteRepositoryKeys(fullName, KEY_NAMES)
+    await Promise.resolve()
   })
-  await deleteRepositoryKeys(fullName, KEY_NAMES)
+  deleteRepositoryKeys(fullName, KEY_NAMES)
   state.relay = await startGithubRelay(fullName, KEY_NAMES, CODE)
   useApi(state, state.relay.url)
 })
@@ -659,18 +660,18 @@ When('ブラウザが、GitHub のリポジトリで使用する App の作成�
   await callAppCreate(this, temporaryRepositoryInput())
 })
 
-Then('GitHub のリポジトリに、secret `PECOT_WORKFLOW_APP_PRIVATE_KEY` が登録される', async function (this: World) {
-  const keys = await readRepositoryKeys(temporaryRepository(), KEY_NAMES)
+Then('GitHub のリポジトリに、secret `PECOT_WORKFLOW_APP_PRIVATE_KEY` が登録される', function (this: World) {
+  const keys = readRepositoryKeys(temporaryRepository(), KEY_NAMES)
   if (!keys.hasSecret) throw new Error(`secret が登録されていない: ${JSON.stringify(stateOf(this).results)}`)
 })
 
-Then('GitHub のリポジトリの variable `PECOT_WORKFLOW_APP_CLIENT_ID` の値が、App の client ID になる', async function (this: World) {
-  const { variable } = await readRepositoryKeys(temporaryRepository(), KEY_NAMES)
+Then('GitHub のリポジトリの variable `PECOT_WORKFLOW_APP_CLIENT_ID` の値が、App の client ID になる', function (this: World) {
+  const { variable } = readRepositoryKeys(temporaryRepository(), KEY_NAMES)
   if (variable !== CLIENT_ID) throw new Error(`variable が client ID の値で登録されていない: ${String(variable)}`)
 })
 
-Then('GitHub のリポジトリに、App の鍵が登録されない', async function (this: World) {
-  const keys = await readRepositoryKeys(temporaryRepository(), KEY_NAMES)
+Then('GitHub のリポジトリに、App の鍵が登録されない', function (this: World) {
+  const keys = readRepositoryKeys(temporaryRepository(), KEY_NAMES)
   if (keys.hasSecret || keys.variable !== undefined) throw new Error(`鍵が登録されている: ${JSON.stringify(keys)}`)
 })
 

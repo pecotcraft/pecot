@@ -45,6 +45,7 @@ const JOB = z.looseObject({
   'steps': z.array(STEP).optional(),
 })
 const APP_TOKEN_STEP = 'app-token'
+const RUN_TOKEN = 'token-of-the-run'
 const REPOSITORY = { owner: 'owner', name: 'repo' }
 const APP_VARIABLE = 'PECOT_WORKFLOW_APP_CLIENT_ID'
 const APP_SECRET = 'PECOT_WORKFLOW_APP_PRIVATE_KEY'
@@ -247,7 +248,7 @@ export function receiveEvent(world: World, create: EventFactory): void {
   const event = create(REPOSITORY)
   const triggers = Object.keys(state.workflow?.on ?? {})
   if (!triggers.includes(event.event_name)) throw new Error(`ワークフローの on に ${event.event_name} が無いので、ワークフローが実行されません`)
-  state.github = { ...event, repository: `${REPOSITORY.owner}/${REPOSITORY.name}`, repository_owner: REPOSITORY.owner, server_url: 'https://github.com', token: 'token-of-the-run' }
+  state.github = { ...event, repository: `${REPOSITORY.owner}/${REPOSITORY.name}`, repository_owner: REPOSITORY.owner, server_url: 'https://github.com', token: RUN_TOKEN }
 }
 
 /**
@@ -685,6 +686,18 @@ Then(/^(.+)の App のトークンの対象が、(組織のすべてのリポ|�
   const step = appTokenStep(state, APP_TOKEN_JOBS.get(name) ?? '')
   const repositories = target === 'このリポだけ' ? REPOSITORY.name : ''
   expectSame('App のトークンの owner と repositories', [inputOf(state, step, 'owner'), inputOf(state, step, 'repositories')], [REPOSITORY.owner, repositories])
+})
+
+// claude-code-action は、github_token が無いと、コードの書き込みの権限がある Claude の GitHub App のトークンを取得する
+Then(/^Claude Code のトークンの(コード| Issue | PR )の権限が、(読み取りだけ|書き込み)になる$/, function (this: World, target: string, access: string) {
+  const state = stateOf(this)
+  const job = jobOf(state, 'review')
+  const step = claudeStepOf(job)
+  if (step === undefined) throw new Error('review の job に、Claude Code を実行する step がありません')
+  expectSame('Claude Code のトークン', inputOf(state, step, 'github_token'), RUN_TOKEN)
+  const scope = SCOPES.get(target.trim()) ?? ''
+  const permissions = new Map(Object.entries(job.permissions ?? {}))
+  expectSame(`Claude Code のトークンの ${scope} の権限`, permissions.get(scope), access === '書き込み' ? 'write' : 'read')
 })
 
 Then('pecot 以外の action が、すべて 40 桁の commit SHA で固定されている', function (this: World) {
