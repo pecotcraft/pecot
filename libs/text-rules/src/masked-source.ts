@@ -9,12 +9,11 @@ interface Range {
 }
 
 // eslint-disable-next-line security/detect-unsafe-regex -- 選択肢の先頭の文字が重ならず、`<` で止まるので、バックトラックは増えない
-const COMMENT_OR_TAG = /<!--[\s\S]*?-->|<\/?[a-z](?:"[^"]*"|'[^']*'|[^"'<>])*>/gi
+const COMMENT_OR_TAG = /<!--(?:-?>|[\s\S]*?(?:-->|$))|<\/?[a-z](?:"[^"]*"|'[^']*'|[^"'<>])*>/gi
 
-// html の中の開始・終了タグの範囲。引用符の中の `>` は属性の値として読み、コメントは含めない。
-export function tagRangesOf(html: string): readonly Range[] {
+// html の中のタグとコメントの範囲。引用符の中の `>` は属性の値として読み、閉じていないコメントは html の末尾までとする。
+export function tagAndCommentRangesOf(html: string): readonly Range[] {
   return html.matchAll(COMMENT_OR_TAG)
-    .filter(match => !match[0].startsWith('<!--'))
     .map(match => ({ start: match.index, end: match.index + match[0].length }))
     .toArray()
 }
@@ -35,7 +34,7 @@ function maskedRangesOf(node: SourceNode, source: string, offset: number): reado
       return [{ start, end }]
     }
     return child.type === 'Html'
-      ? tagRangesOf(source.slice(start, end)).map(tag => ({ start: start + tag.start, end: start + tag.end }))
+      ? tagAndCommentRangesOf(source.slice(start, end)).map(range => ({ start: start + range.start, end: start + range.end }))
       : maskedRangesOf(child, source, offset)
   })
 }
@@ -64,7 +63,7 @@ function withMaskedReporter(reporter: TextlintRuleReporter): TextlintRuleReporte
   }
 }
 
-// 段落や項目の原文を読む規則に、コードと HTML のタグの中の文字を渡さない。
+// 段落や項目の原文を読む規則に、コード・HTML のタグ・HTML のコメントの中の文字を渡さない。
 // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- textlint の型を受け取るため
 export function withMaskedSource(rule: TextlintRuleModule): TextlintRuleModule {
   return typeof rule === 'function'

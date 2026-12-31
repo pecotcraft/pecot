@@ -1,7 +1,7 @@
 Feature: データ
 
   @req-text-rules-data-001
-  Rule: text-rules は、コードと HTML のタグの属性の中の違反を報告しない
+  Rule: text-rules は、検査する文章に含まれるコード・HTML のタグの属性・HTML のコメントの中の違反を報告しない
 
     @component-integration @scenario-text-rules-data-001
     Scenario: 文書のインラインコード・コードブロック・HTML のタグの属性だけに助詞「も」を 2 回含む文があると、違反を報告しない
@@ -33,6 +33,25 @@ Feature: データ
     @component-integration @scenario-text-rules-data-005
     Scenario: HTML のタグの属性に `✅ 完了` があると、違反を報告しない
       Given 箇条書きの項目の HTML のタグの属性に、`✅ 完了` がある
+      When 開発者が、文書を text-rules で検査する
+      Then 違反が 1 件も報告されない
+
+    @component-integration @scenario-text-rules-data-009
+    Scenario: 文末が「である」の項目の次の項目で、HTML のコメントに `設定します。` があると、違反を報告しない
+      Given 文書に、文末が「である」の箇条書きの項目がある
+      And 次の項目の HTML のコメントに、`設定します。` がある
+      When 開発者が、文書を text-rules で検査する
+      Then 違反が 1 件も報告されない
+
+    @component-integration @scenario-text-rules-data-010
+    Scenario: 箇条書きの項目の HTML のコメントに `✅ 完了` があると、違反を報告しない
+      Given 箇条書きの項目の HTML のコメントに、`✅ 完了` がある
+      When 開発者が、文書を text-rules で検査する
+      Then 違反が 1 件も報告されない
+
+    @component-integration @scenario-text-rules-data-011
+    Scenario: 段落の HTML のコメントに `**重要**: 値` があると、違反を報告しない
+      Given 段落の HTML のコメントに、`**重要**: 値` がある
       When 開発者が、文書を text-rules で検査する
       Then 違反が 1 件も報告されない
 

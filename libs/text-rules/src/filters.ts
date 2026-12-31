@@ -2,7 +2,7 @@ import { createRequire } from 'node:module'
 import type { TextlintKernelFilterRule } from '@textlint/kernel'
 import { moduleInterop } from '@textlint/module-interop'
 import type { TextlintFilterRuleReporter } from '@textlint/types'
-import { tagRangesOf } from './masked-source.js'
+import { tagAndCommentRangesOf } from './masked-source.js'
 
 // textlint-disable のコメントを読む公式のフィルター。CJS で型定義を同梱しないので、形を確認してから使う。
 const FILTER_NAME = 'textlint-filter-rule-comments'
@@ -40,11 +40,11 @@ function withLinearHtml(rule: TextlintFilterRuleReporter): TextlintFilterRuleRep
   }
 }
 
-// no-unmatched-pair は getSource を使わず AST の raw を読むので、HTML のタグの中の違反を位置で除く。
-const ignoreUnmatchedPairInTags: TextlintFilterRuleReporter = context => ({
+// no-unmatched-pair は getSource を使わず AST の raw を読むので、HTML のタグとコメントの中の違反を位置で除く。
+const ignoreUnmatchedPairInTagsAndComments: TextlintFilterRuleReporter = context => ({
   Html(node) {
-    const tags = tagRangesOf(context.getSource(node))
-    for (const { start, end } of tags) {
+    const ranges = tagAndCommentRangesOf(context.getSource(node))
+    for (const { start, end } of ranges) {
       context.shouldIgnore([node.range[0] + start, node.range[0] + end], { ruleId: 'no-unmatched-pair' })
     }
   },
@@ -52,7 +52,7 @@ const ignoreUnmatchedPairInTags: TextlintFilterRuleReporter = context => ({
 
 const FILTER_RULES: TextlintKernelFilterRule[] = [
   { ruleId: 'comments', rule: withLinearHtml(loadFilterRule(FILTER_NAME)), options: true },
-  { ruleId: 'unmatched-pair-in-tags', rule: ignoreUnmatchedPairInTags, options: true },
+  { ruleId: 'unmatched-pair-in-tags-and-comments', rule: ignoreUnmatchedPairInTagsAndComments, options: true },
 ]
 
 export function buildFilterRules(): TextlintKernelFilterRule[] {
