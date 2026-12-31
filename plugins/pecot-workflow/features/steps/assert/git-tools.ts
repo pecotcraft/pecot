@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { mkdirSync, renameSync } from 'node:fs'
 import path from 'node:path'
 
-import { type DataTable, Given, Then, When, type World } from '@cucumber/cucumber'
+import { Given, Then, When, type World } from '@cucumber/cucumber'
 import { z } from 'zod'
 
 import { repositoryReads } from '../../../../../libs/workflow-core/tests/_helpers/fake-git.js'
@@ -199,11 +199,13 @@ Given('GitHub.com にある `acme\\/demo` の clone で、開発ブランチが 
   commonStateOf(this).server = { cwd: sandbox.repositoryDirectory, environment: baseEnvironment(sandbox) }
 })
 
-Given('clone に、次の remote がある', function (this: World, table: DataTable) {
-  // origin は sandbox の作成のときに追加してある
-  for (const { 名前: name, URL: url } of table.hashes()) {
-    if (name !== undefined && url !== undefined && name !== 'origin') git(sandboxOf(this), ['remote', 'add', name, url])
-  }
+Given(/^clone に、`(https:[^`]+)` を指す remote `(\w+)` がある$/u, function (this: World, url: string, name: string) {
+  git(sandboxOf(this), ['remote', 'add', name, url])
+})
+
+Given('clone に、`octocat` のリポジトリを指す remote が無い', function (this: World) {
+  git(sandboxOf(this), ['remote', 'add', 'local', '/srv/git/x.git'])
+  assert.doesNotMatch(git(sandboxOf(this), ['remote', '-v']), /octocat/u)
 })
 
 Given('ブランチ `feat\\/demo\\/12` が、どの remote にも push されていない', function (this: World) {

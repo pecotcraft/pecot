@@ -167,9 +167,7 @@ async function pushFixHintFor(push: PushStatus, query: Readonly<PreflightQuery>,
   const record = reading === undefined ? undefined : baseRecordOf(reading, getDevelopBranch(config, location.owner, location.repository))
   if (record === undefined) return DIVERGED_FIX_HINT
   const read = await readRestackDecision({ cwd: directory, remote, record, lowerPullRequest, signal })
-  const decision = read.kind === 'decided' ? read.decision : undefined
-  // スタック先の Issue の無い記録のブランチが削除されていると、pr_restack はスタックし直さない
-  return record.stackedOn === undefined && decision?.kind === 'gone' ? DIVERGED_FIX_HINT : pushFixHintOf(decision)
+  return pushFixHintOf(read.kind === 'decided' ? read.decision : undefined)
 }
 
 interface PushCheck {

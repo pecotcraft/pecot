@@ -1,7 +1,7 @@
 // 作業のブランチと、親の PR の前提と、PR を作成する前の確認の呼び出し。ブランチは、origin につないだ一時の git リポに作成する
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのは一時のリポだけ */
 import assert from 'node:assert/strict'
-import { writeFileSync } from 'node:fs'
+import { existsSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { Given, Then, When, type World } from '@cucumber/cucumber'
@@ -11,8 +11,8 @@ import type { GitResponse } from '../../../../../libs/workflow-core/tests/_helpe
 import { baseEnvironment } from '../../../cli/tests/parity/setup.js'
 import type { Sandbox } from '../../../cli/tests/parity/setup.js'
 
-import { assertProblems } from './check-problems.js'
-import { callTools, configFiles, git, sandboxOf, stateOf, writeTree } from './common-tools-world.js'
+import { assertProblems, problemsOf } from './check-problems.js'
+import { callTools, configFiles, configJson, git, sandboxOf, stateOf, useFakeGit, writeTree } from './common-tools-world.js'
 import { doublesOf, hasDoubles } from './doubles.js'
 
 const RECORD = '.pecot/state/.pecot-base'
@@ -37,6 +37,19 @@ interface Parent {
 }
 
 const PARENTS = new WeakMap<World, Parent>()
+
+/**
+作業の Issue `#12`。type が無ければ、Issue の無い作業
+*/
+interface WorkIssue {
+  readonly type: string | undefined
+  isRead: boolean
+}
+
+const WORK_ISSUES = new WeakMap<World, WorkIssue>()
+
+// 開いている PR の、pull_request_read の結果
+const PULL_REQUESTS = new WeakMap<World, Readonly<Record<string, unknown>>>()
 
 export function setParent(world: World, number: number, branch: string): void {
   PARENTS.set(world, { number, branch, reads: undefined })
@@ -120,12 +133,10 @@ function statusHead(branch: string, pushed: string, unpushedCount: number): stri
 }
 
 // pr_check が読む、ブランチの先頭と、remote のブランチとの差と、作業ツリーの状態。pushed は、push 済みの remote の名前
-function respondToCheck(world: World, branch: string, remotes: Readonly<Record<string, string>>, pushed: string, unpushedCount: number): void {
-  const { git: double } = doublesOf(world)
-  const repository = stateOf(world).project
+function pushedResponses(repository: string, branch: string, remotes: Readonly<Record<string, string>>, pushed: string, unpushedCount: number): Record<string, GitResponse> {
   const isOptional = true
   const missing = Object.keys(remotes).map((name): [string, GitResponse] => [`rev-parse --verify ${name}/${branch}`, { stderr: 'fatal: Needed a single revision\n', status: 128, isOptional }])
-  double.respond(repository, {
+  return {
     ...repositoryReads(repository, { branch, remotes }),
     ...Object.fromEntries(missing),
     [`rev-parse --verify ${pushed}/${branch}`]: { stdout: `${PUSHED_SHA}\n`, isOptional },
@@ -133,7 +144,12 @@ function respondToCheck(world: World, branch: string, remotes: Readonly<Record<s
     [`rev-list --count ${pushed}/${branch}..${branch}`]: { stdout: `${String(unpushedCount)}\n` },
     [`rev-list --count ${branch}..${pushed}/${branch}`]: { stdout: '0\n' },
     status: { stdout: `${statusHead(branch, pushed, unpushedCount)}nothing to commit, working tree clean\n` },
-  })
+  }
+}
+
+function respondToCheck(world: World, branch: string, remotes: Readonly<Record<string, string>>, pushed: string, unpushedCount: number): void {
+  const repository = stateOf(world).project
+  doublesOf(world).git.respond(repository, pushedResponses(repository, branch, remotes, pushed, unpushedCount))
   useBuiltServer(world)
 }
 
@@ -193,8 +209,57 @@ Given('`acme\\/demo` の clone で、開発ブランチが `main` に設定さ�
   createClone(this)
 })
 
-Given(/^Task の Issue `#12` のブランチ `([\w/-]+)` が、remote に push されている$/u, function (this: World, branch: string) {
+Given('`acme\\/demo` の clone で、開発ブランチが `develop` に、リリースのブランチが `main` に設定されている', function (this: World) {
+  createClone(this, configFiles(configJson({ repositories: [{ owner: 'acme', name: 'demo', develop_branch: 'develop', release_branch: 'main' }] })))
+})
+
+Given(/^(Task|Epic) の Issue `#12` のブランチ `([\w/-]+)` が、remote に push されている$/u, function (this: World, type: string, branch: string) {
+  WORK_ISSUES.set(this, { type, isRead: true })
   pushNewBranch(this, branch)
+})
+
+Given(/^Issue の無い作業のブランチ `([\w/-]+)` が、remote に push されている$/u, function (this: World, branch: string) {
+  WORK_ISSUES.set(this, { type: undefined, isRead: false })
+  pushNewBranch(this, branch)
+})
+
+Given('エージェントが、`#12` を読み取っていない', function (this: World) {
+  const issue = WORK_ISSUES.get(this)
+  if (issue === undefined) throw new Error('作業の Issue がありません')
+  issue.isRead = false
+})
+
+Given('エージェントが、親の PR を読み取っていない', function (this: World) {
+  assert.equal(parentReads(this), undefined)
+})
+
+Given('ブランチ `feat\\/demo\\/12` の PR が開いている', function (this: World) {
+  pushNewBranch(this, UPPER)
+  PULL_REQUESTS.set(this, { number: 21, state: 'open', draft: false, merged: false, html_url: 'https://ghes.example.com/acme/demo/pull/21', head: branchEnd(UPPER), base: branchEnd('main') })
+})
+
+Given(/^作業ディレクトリで、`([\w/-]+)` がチェックアウトされている$/u, function (this: World, branch: string) {
+  run(this, 'checkout', '-q', branch)
+})
+
+Given('作業を開始したブランチの記録が無いブランチ `feat\\/demo\\/12` が、remote に push されている', function (this: World) {
+  pushNewBranch(this, UPPER)
+  const record = path.join(stateOf(this).project, RECORD)
+  assert.ok(!existsSync(record))
+})
+
+Given(/^作業ディレクトリが、(?:fork の )?`([\w/-]+)` の clone になっている$/u, function (this: World, slug: string) {
+  useFakeGit(this, slug)
+})
+
+Given(/^ブランチ `([\w/-]+)` が、`([\w/-]+)` の remote に push されている$/u, function (this: World, branch: string, slug: string) {
+  const state = stateOf(this)
+  const double = state.fakeGits.at(-1)
+  if (double === undefined) throw new Error('git のテストダブルがありません')
+  // 同じプロセスのサーバは、cwd の git を読む
+  const directory = process.cwd()
+  const responses = pushedResponses(directory, branch, { origin: `git@ghes.example.com:${slug}.git` }, 'origin', 0)
+  for (const [line, response] of Object.entries(responses)) double.respond(directory, { [line]: { ...response, isOptional: true } })
 })
 
 Given(/^ブランチ `([\w/-]+)` に、push していない commit がある$/u, function (this: World, branch: string) {
@@ -345,22 +410,51 @@ Given(/^ブランチ `[\w/-]+` (?:の作業が、`([\w/-]+)` から開始|が、
 
 const BODY = '見本の変更です。\n'
 
-async function checkPullRequest(world: World, changes: Readonly<Record<string, unknown>> = {}): Promise<void> {
+// 作業の Issue と親の PR の、公式の MCP の読み取りの結果
+function readsOf(world: World): Record<string, unknown> {
   const pullRequests = parentReads(world)
-  const pullRequest = { method: 'create', owner: 'acme', repo: 'demo', title: 'feat(demo): #12 見本の変更', head: UPPER, base: 'main', body: `${BODY}\nCloses #12\n` }
-  await callTools(world, [{ name: 'pr_check', arguments: { ...pullRequest, ...pullRequests !== undefined && { reads: { pull_requests: pullRequests } }, ...changes } }])
+  const issue = WORK_ISSUES.get(world)
+  return {
+    ...pullRequests !== undefined && { pull_requests: pullRequests },
+    ...issue?.isRead === true && { issue: { issue: { number: 12, html_url: 'https://ghes.example.com/acme/demo/issues/12', issue_type: issue.type } } },
+  }
 }
 
-When('エージェントが、PR を作成する前に、内容の誤りを確認する', async function (this: World) {
+async function checkPullRequest(world: World, changes: Readonly<Record<string, unknown>> = {}): Promise<void> {
+  const pullRequest = { method: 'create', owner: 'acme', repo: 'demo', title: 'feat(demo): #12 見本の変更', head: UPPER, base: 'main', body: `${BODY}\nCloses #12\n`, reads: readsOf(world) }
+  await callTools(world, [{ name: 'pr_check', arguments: { ...pullRequest, ...changes } }])
+}
+
+When(/^エージェントが、(?:`acme\/demo` の )?PR を作成する前に、内容の誤りを確認する$/u, async function (this: World) {
   await checkPullRequest(this)
 })
 
 When('エージェントが、本文に `Closes` の無い PR を作成する前に、内容の誤りを確認する', async function (this: World) {
-  const issue = { number: 12, html_url: 'https://ghes.example.com/acme/demo/issues/12', issue_type: 'Task' }
-  await checkPullRequest(this, { body: BODY, reads: { issue: { issue } } })
+  await checkPullRequest(this, { body: BODY })
 })
 
-When('エージェントが、`octocat` の fork のブランチから PR を作成する前に、内容の誤りを確認する', async function (this: World) {
+When(/^エージェントが、本文に `(Closes #\d+)` だけを記載した PR を作成する前に、内容の誤りを確認する$/u, async function (this: World, line: string) {
+  await checkPullRequest(this, { body: `${BODY}\n${line}\n` })
+})
+
+When('エージェントが、本文の無い PR を作成する前に、内容の誤りを確認する', async function (this: World) {
+  await checkPullRequest(this, { body: undefined })
+})
+
+When(/^エージェントが、本文に `Closes` の無い、`([\w/-]+)` から `([\w/-]+)` への PR を作成する前に、内容の誤りを確認する$/u, async function (this: World, head: string, base: string) {
+  await checkPullRequest(this, { head, base, body: BODY })
+})
+
+When(/^エージェントが、`([\w/-]+)` から base が `([\w/-]+)` の PR を作成する前に、内容の誤りを確認する$/u, async function (this: World, head: string, base: string) {
+  await checkPullRequest(this, { head, base })
+})
+
+When(/^エージェントが、本文に `(Closes #\d+)` を記載して PR を更新する前に、内容の誤りを確認する$/u, async function (this: World, line: string) {
+  const changes = { method: 'update', owner: 'acme', repo: 'demo', pullNumber: 21, body: `${BODY}\n${line}\n`, reads: { pull_request: PULL_REQUESTS.get(this) } }
+  await callTools(this, [{ name: 'pr_check', arguments: changes }])
+})
+
+When(/^エージェントが、`octocat` の fork のブランチから (?:`acme\/demo` への )?PR を作成する前に、内容の誤りを確認する$/u, async function (this: World) {
   await checkPullRequest(this, { head: `octocat:${UPPER}` })
 })
 
@@ -373,7 +467,8 @@ When(/^エージェントが、`[\w/-]+` の PR を読み取らずに、PR を�
 })
 
 When(/^エージェントが、`([\w/-]+)` から PR を作成する前に、内容の誤りを確認する$/u, async function (this: World, head: string) {
-  await checkPullRequest(this, { head })
+  const isIssueWork = WORK_ISSUES.get(this)?.type !== undefined || !WORK_ISSUES.has(this)
+  await checkPullRequest(this, { head, ...!isIssueWork && { title: 'docs: 誤字を修正する', body: BODY } })
 })
 
 // 確認
@@ -408,6 +503,38 @@ Then(/^base を `([\w/-]+)` に変更するように案内される$/u, function
 
 Then('Issue に紐づくブランチから PR を作成するように案内される', function (this: World) {
   assertProblems(this, [{ code: 'head-issue' }])
+})
+
+Then(/^`([\w/-]+)` の PR をもう一度開くか、新しく作成するように案内される$/u, function (this: World, branch: string) {
+  assertProblems(this, [{ code: 'base-mismatch', message: `base branch ${branch} has no open PR\nreopen the PR of ${branch}, or create a new one, then call pr_check again` }])
+})
+
+Then('remote の commit を `git pull --rebase` で取り込むように案内される', function (this: World) {
+  const messages = problemsOf(this).filter(problem => problem.code === 'unpushed-commits').map(problem => problem.message)
+  assert.equal(messages.length, 1, JSON.stringify(messages))
+  assert.match(messages[0] ?? '', /\(fix: git pull --rebase, or git push --force-with-lease if you rewrote pushed commits\)$/u)
+})
+
+Then('`acme\\/demo` の clone を指定するように案内される', function (this: World) {
+  assertProblems(this, [{ field: 'repo', code: 'repository-mismatch' }])
+  assert.match(problemsOf(this)[0]?.message ?? '', /call pr_check with directory: <path of a clone of acme\/demo>$/u)
+})
+
+Then(/^`([\w/-]+)` の PR を読み取るように案内される$/u, function (this: World, branch: string) {
+  assertProblems(this, [{ field: 'reads.pull_requests', code: 'read-required' }])
+  const message = problemsOf(this)[0]?.message ?? ''
+  assert.ok(message.includes('list_pull_requests') && message.includes(`head acme:${branch}, state all`), message)
+})
+
+Then('Issue `#12` を読み取るように案内される', function (this: World) {
+  assertProblems(this, [{ field: 'reads.issue', code: 'read-required' }])
+  assert.match(problemsOf(this)[0]?.message ?? '', /read acme\/demo#12 with issue_read \(method get\)/u)
+})
+
+Then(/^`([\w/-]+)` をチェックアウトした作業ディレクトリで確認するように案内される$/u, function (this: World, branch: string) {
+  assertProblems(this, [{ field: 'head', code: 'head-not-checked-out' }])
+  const message = problemsOf(this)[0]?.message ?? ''
+  assert.ok(message.includes(branch) && message.includes('directory: '), message)
 })
 
 Then(/^比較するブランチとして、remote の `([\w/-]+)` が表示される$/u, function (this: World, branch: string) {
