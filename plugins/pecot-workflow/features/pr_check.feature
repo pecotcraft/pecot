@@ -20,6 +20,20 @@ Feature: pr_check
       Then 本文に `Closes #12` を追加するように案内される
 
     @component-integration
+    Scenario: 本文の記載が `Closes: #12` だけだと、誤りを案内しない
+      Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
+      And Task の Issue `#12` のブランチ `feat/demo/12` が、remote に push されている
+      When エージェントが、本文に `Closes: #12` だけを記載した PR を作成する前に、内容の誤りを確認する
+      Then 誤りが案内されない
+
+    @component-integration
+    Scenario: 本文の記載が `Closes #12です` だけだと、`Closes #12` を追加するように案内する
+      Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
+      And Task の Issue `#12` のブランチ `feat/demo/12` が、remote に push されている
+      When エージェントが、本文に `Closes #12です` だけを記載した PR を作成する前に、内容の誤りを確認する
+      Then 本文に `Closes #12` を追加するように案内される
+
+    @component-integration
     Scenario: 本文を省略すると、`Closes #12` を追加するように案内する
       Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
       And Task の Issue `#12` のブランチ `feat/demo/12` が、remote に push されている

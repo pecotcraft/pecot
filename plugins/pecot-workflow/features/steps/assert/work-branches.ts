@@ -393,7 +393,7 @@ When('エージェントが、本文に `Closes` の無い PR を作成する前
   await checkPullRequest(this, { body: BODY })
 })
 
-When(/^エージェントが、本文に `(Closes #\d+)` だけを記載した PR を作成する前に、内容の誤りを確認する$/u, async function (this: World, line: string) {
+When(/^エージェントが、本文に `(Closes:? #\d+(?:です)?)` だけを記載した PR を作成する前に、内容の誤りを確認する$/u, async function (this: World, line: string) {
   await checkPullRequest(this, { body: `${BODY}\n${line}\n` })
 })
 
