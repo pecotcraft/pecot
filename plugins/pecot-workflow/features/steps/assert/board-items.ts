@@ -137,12 +137,20 @@ Given(/^ボードで、親 Epic の `pecot-lane` が `(\w+)` になっている$
   put(this, { number: 3, column: 'Backlog', title: '[Epic] 一覧', lane })
 })
 
-Given(/^ボードの (\w+) の列に、前提が (`#\d+`(?: と `#\d+`)*) の Issue(?: `#(\d+)`)? がある$/u, function (this: World, column: string, prerequisites: string, number: string | undefined) {
-  put(this, { number: Number(number ?? WORK), column, prerequisites: numbersIn(prerequisites) })
+Given(/^ボードの (\w+) の列に、前提が `#(\d+)` の Issue `#(\d+)` がある$/u, function (this: World, column: string, prerequisite: string, number: string) {
+  put(this, { number: Number(number), column, prerequisites: [Number(prerequisite)] })
 })
 
-Given(/^(?:ボード|1 ページ目)の (\w+) の列に、(?:前提の無い )?Issue(?: `#(\d+)`)? がある$/u, function (this: World, column: string, number: string | undefined) {
-  put(this, { number: Number(number ?? WORK), column })
+Given(/^ボードの (\w+) の列に、前提が `#(\d+)` と `#(\d+)` の Issue がある$/u, function (this: World, column: string, first: string, second: string) {
+  put(this, { number: WORK, column, prerequisites: [Number(first), Number(second)] })
+})
+
+Given(/^ボードの (\w+) の列に、(?:前提の無い )?Issue `#(\d+)` がある$/u, function (this: World, column: string, number: string) {
+  put(this, { number: Number(number), column })
+})
+
+Given(/^(?:ボード|1 ページ目)の (\w+) の列に、(?:前提の無い )?Issue がある$/u, function (this: World, column: string) {
+  put(this, { number: WORK, column })
 })
 
 Given(/^(?:ボード|1 ページ目)の (\w+) の列に、前提の Issue が設定された Issue がある$/u, function (this: World, column: string) {
@@ -165,8 +173,12 @@ Given(/^(?:`#(\d+)`|前提の Issue) が、PR のマージで閉じている$/u,
   setPrerequisite(this, Number(number ?? PREREQUISITE), { state: 'closed', pullRequest: { number: 105, state: 'MERGED', branch: 'feat/merged' } })
 })
 
-Given(/^前提の Issue に、(?:ブランチ `([^`]+)` から)?開発ブランチへの開いた PR がある$/u, function (this: World, branch: string | undefined) {
-  setPrerequisite(this, PREREQUISITE, { state: 'open', pullRequest: { number: 112, state: 'OPEN', branch: branch ?? 'feat/review' } })
+Given(/^前提の Issue に、ブランチ `([^`]+)` から開発ブランチへの開いた PR がある$/u, function (this: World, branch: string) {
+  setPrerequisite(this, PREREQUISITE, { state: 'open', pullRequest: { number: 112, state: 'OPEN', branch } })
+})
+
+Given('前提の Issue に、開発ブランチへの開いた PR がある', function (this: World) {
+  setPrerequisite(this, PREREQUISITE, { state: 'open', pullRequest: { number: 112, state: 'OPEN', branch: 'feat/review' } })
 })
 
 Given('ボードのカードが、2 ページに分かれている', function (this: World) {
@@ -276,7 +288,8 @@ Then(/^\w+ の列の Issue に、`([^`]+)` にスタックして着手できる�
 })
 
 Then(/^原因の前提として、`#(\d+)` だけが返される$/u, function (this: World, number: string) {
-  assert.deepEqual([...new Set(numbersIn(readinessOf(this).text))], [Number(number)])
+  const { text } = readinessOf(this)
+  assert.deepEqual([...new Set(numbersIn(text))], [Number(number)])
 })
 
 Then(/^理由として、`#(\d+)` の作業が開始されていないことが返される$/u, function (this: World, number: string) {
@@ -284,7 +297,7 @@ Then(/^理由として、`#(\d+)` の作業が開始されていないことが�
   assert.deepEqual({ reason, text }, { reason: 'not-in-review', text: `blocked by #${number} (not in review: #${number} (not started))` })
 })
 
-Then(/^(?:\w+ の列の )?Issue に着手できるかを判定できないと表示される$/u, function (this: World) {
+Then(/^(?:Blocked の列の )?Issue に着手できるかを判定できないと表示される$/u, function (this: World) {
   assert.equal(readinessOf(this).kind, 'unknown')
 })
 

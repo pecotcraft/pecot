@@ -100,7 +100,9 @@ async function judge(arguments_: Json): Promise<ToolOutcome> {
   return await callToolOnce([tool], 'issue_judge', arguments_)
 }
 
-const JUDGED = z.object({ issues: z.array(z.object({ number: z.number(), repository: z.string(), readiness: z.record(z.string(), z.unknown()) }).loose()) })
+const READINESS = z.record(z.string(), z.unknown())
+const JUDGED_ISSUE = z.looseObject({ number: z.number(), repository: z.string(), readiness: READINESS })
+const JUDGED = z.object({ issues: z.array(JUDGED_ISSUE) })
 
 function issuesOf(outcome: Readonly<ToolOutcome>): z.infer<typeof JUDGED>['issues'] {
   return JUDGED.parse(outcome.structured).issues
