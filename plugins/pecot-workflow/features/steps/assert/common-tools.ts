@@ -208,6 +208,7 @@ const FAILURES: Readonly<Record<string, string>> = {
   'リポジトリの設定の不足': 'repo-setting-missing',
   'ワークフローのエラー': 'github-api',
   'GitHub の要求の失敗': 'github-api',
+  'ファイルが既にあること': 'already-exists',
 }
 
 for (const [reason, kind] of Object.entries(FAILURES)) {
