@@ -88,7 +88,14 @@ const end = (...extra: string[]): string =>
   doc('---', 'layout: end', "title: 'END'", "bridgeText: 'x'", ...extra, '---');
 
 ruleTester.run('one-slide-per-file', oneSlidePerFile, {
-  valid: [{ name: '1 ファイルに 1 枚だけのスライドがあると、報告しない', code: end(), filename: page('ok.md') }],
+  valid: [
+    { name: '1 ファイルに 1 枚だけのスライドがあると、報告しない', code: end(), filename: page('ok.md') },
+    {
+      name: 'コードブロックの中に --- が 2 行あっても、multipleSlides を報告しない',
+      code: doc(end().trimEnd(), '```yaml', '---', 'name: x', '---', '```'),
+      filename: page('ok.md'),
+    },
+  ],
   invalid: [
     {
       name: '1 ファイルにスライドが 2 枚あると、multipleSlides を 1 行目で報告する',
@@ -119,6 +126,12 @@ ruleTester.run('no-triple-hyphen-in-frontmatter', noTripleHyphenInFrontmatter, {
       code: doc('---', 'layout: end', '---', "bridgeText: 'x'", '---'),
       filename: page('ok.md'),
       errors: [{ messageId: 'tripleHyphenInFrontmatter', line: 1 }],
+    },
+    {
+      name: '本文に ---- があると、その行と ---- を削除する案内を報告する',
+      code: doc(end().trimEnd(), '前半', '', '----', '', '後半'),
+      filename: page('ok.md'),
+      errors: [{ messageId: 'tripleHyphenInFrontmatter', data: { line: '8', separator: '----' }, line: 1 }],
     },
   ],
 });

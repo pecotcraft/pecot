@@ -73,7 +73,7 @@ export async function createProject(world: AssertWorld, server: 'built' | 'in-pr
   useRecordedCaller(world, server)
 }
 
-function violationsOf(world: AssertWorld): readonly Violation[] {
+export function violationsOf(world: AssertWorld): readonly Violation[] {
   const { violations } = structuredOf(world)
   const entries: readonly unknown[] = Array.isArray(violations) ? violations : []
   return entries.filter(entry => isRecord(entry)).map(entry => ({

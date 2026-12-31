@@ -160,6 +160,22 @@ layout: default
   });
 });
 
+const WITHOUT_CONTENT = [
+  { name: 'コードブロックの中に --- があり、frontmatter の無いページ', text: '```yaml\n---\na: 1\n---\n```\n' },
+  { name: '発表者ノートの中に --- があり、frontmatter の無いページ', text: '本文\n\n<!--\n前半\n\n---\n\n後半\n-->\n' },
+  { name: '本文に --- があり、frontmatter の無いページ', text: '前半\n\n---\n\n後半\n' },
+  { name: '先頭の yaml のコードブロックが frontmatter になるページ', text: '```yaml\nlayout: plain\n```\n\n---\nlayout: plain\n---\n' },
+];
+
+test.each(WITHOUT_CONTENT)('$name を渡すと、先頭に内容なしと判定する', async ({ name, text }) => {
+  await explains(`\`hasContentBeforeFrontmatter\` が、frontmatter より前の内容を判定するテストです。${name}の場合に、\`false\` を返すことを確認します。`);
+  const code = givenStepSync('--- の行を含むページがある', () => text);
+  const result = whenStepSync('ファイルの先頭の内容を判定する', () => hasContentBeforeFrontmatter(code));
+  thenStepSync('先頭に内容なしと判定する', () => {
+    assert.strictEqual(result, false);
+  });
+});
+
 test('ルールオブジェクトを読むと、問題の種類・メッセージ・create 関数を持つ', async () => {
   await explains('`no-content-before-frontmatter` ルールの定義のテストです。ルールオブジェクトが、問題の種類 `problem`、メッセージ `contentBeforeFrontmatter`、`create` 関数を持つことを確認します。');
   const rule = givenStepSync('no-content-before-frontmatter 規則がある', () => noContentBeforeFrontmatter);

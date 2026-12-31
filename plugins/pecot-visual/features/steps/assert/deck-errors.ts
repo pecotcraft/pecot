@@ -1,15 +1,15 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- パスはリポの外の実行のディレクトリ */
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- World は可変のクラスで、step が状態を書く */
 import assert from 'node:assert/strict'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
-import { Given } from '@cucumber/cucumber'
+import { Given, When } from '@cucumber/cucumber'
 
 import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
 import { createProject, registerPages } from './deck-lint.js'
 import { inWork } from './in-process-server.js'
-import { isRecord } from './tool-call.js'
+import { invokeTool, isRecord } from './tool-call.js'
 
 // 違反の文を 1 つの文字列で書くと、このファイルが文章の規則に違反する
 const HYPE = ['ゲーム', 'チェンジャー', 'となる基盤です。'].join('')
@@ -34,9 +34,10 @@ function drawioOf(world: AssertWorld): Readonly<Record<string, unknown>> {
   return drawio
 }
 
-function enableOnly(rule: string): (theme: string) => void {
+function enableOnly(...rules: readonly string[]): (theme: string) => void {
   return (theme) => {
-    writeFileSync(path.join(theme, 'pecot-theme.json'), JSON.stringify({ ...readDeclaration(theme), lint: { rules: { [rule]: 'error' } } }, undefined, 2))
+    const lint = { rules: Object.fromEntries(rules.map(rule => [rule, 'error'])) }
+    writeFileSync(path.join(theme, 'pecot-theme.json'), JSON.stringify({ ...readDeclaration(theme), lint }, undefined, 2))
   }
 }
 
@@ -51,6 +52,14 @@ export function writeProjectPage(world: AssertWorld, name: string, lines: readon
   const file = inWork(world, `/work/talk/pages/${name}`)
   mkdirSync(path.dirname(file), { recursive: true })
   writeFileSync(file, `${lines.join('\n')}\n`)
+}
+
+export function appendToSlides(world: AssertWorld, lines: readonly string[]): void {
+  appendFileSync(inWork(world, '/work/talk/slides.md'), `\n${lines.join('\n')}\n`)
+}
+
+export function salesPage(...body: readonly string[]): readonly string[] {
+  return ['---', 'layout: plain', 'heading: 売上の内訳', '---', '', ...body]
 }
 
 function placePage(world: AssertWorld, name: string, lines: readonly string[]): void {
@@ -82,6 +91,14 @@ function placeDiagram(world: AssertWorld, name: string, width: number, height: n
 
 Given(/^Slidev のプロジェクト `\/work\/talk` のテーマは、規則 `([^`]+)` を有効にしている$/, async function (this: AssertWorld, rule: string) {
   await createProject(this, 'in-process', enableOnly(rule))
+})
+
+Given('Slidev のプロジェクトのテーマは、ページの登録を検査する規則を有効にしている', async function (this: AssertWorld) {
+  await createProject(this, 'in-process', enableOnly('slidev-pages-lint/no-missing-page', 'slidev-pages-lint/require-slides-entry'))
+})
+
+Given('Slidev のプロジェクトのテーマは、ページの分割を検査する規則を有効にしている', async function (this: AssertWorld) {
+  await createProject(this, 'in-process', enableOnly('slidev-pages-lint/no-triple-hyphen-in-frontmatter', 'slidev-pages-lint/no-content-before-frontmatter', 'slidev-pages-lint/one-slide-per-file'))
 })
 
 Given('テーマのレイアウト `plain` には、`heading` と `body` の項目だけがある', function (this: AssertWorld) {
@@ -127,12 +144,33 @@ Given('`slides.md` に、`pages\\/draft.md` の `src:` が無い', function (thi
   assert.ok(!readText(this, '/work/talk/slides.md').includes('draft.md'))
 })
 
+Given('Slidev のプロジェクトに、`pages\\/draft.md` がある', function (this: AssertWorld) {
+  writeProjectPage(this, 'draft.md', ['---', 'layout: plain', 'heading: 下書きのページ', '---'])
+})
+
+Given('`slides.md` で、`pages\\/draft.md` の `src:` が HTML のコメントの中に記述されている', function (this: AssertWorld) {
+  appendToSlides(this, ['<!--', '---', 'src: ./pages/draft.md', '---', '-->'])
+})
+
+Given('Slidev のプロジェクトに、`pages\\/sample.md` が無い', function (this: AssertWorld) {
+  assert.equal(existsSync(inWork(this, '/work/talk/pages/sample.md')), false)
+})
+
+Given(/^ページ `pages\/([^`]+)` の登録が、`slides\.md` に `(src: [^`]+)` と記述されている$/, function (this: AssertWorld, name: string, source: string) {
+  writeProjectPage(this, name, ['---', 'layout: plain', 'heading: 売上の内訳', '---'])
+  appendToSlides(this, ['---', source, '---'])
+})
+
 Given(/^`\/work\/talk` に `pages\/none\.md` が無い$/, function (this: AssertWorld) {
   assert.equal(existsSync(inWork(this, '/work/talk/pages/none.md')), false)
 })
 
-Given('ページ `pages\\/sales.md` の 8 行目の本文は `---` になっている', function (this: AssertWorld) {
-  placePage(this, 'sales.md', ['---', 'layout: plain', 'heading: 売上の内訳', '---', '', '前半の文です。', '', '---', '', '後半の文です。'])
+Given(/^ページ `pages\/sales\.md` の 8 行目の本文は `(-+)` になっている$/, function (this: AssertWorld, separator: string) {
+  placePage(this, 'sales.md', salesPage('前半の文です。', '', separator, '', '後半の文です。'))
+})
+
+Given('ページ `pages\\/sales.md` のコードブロックの中に、`---` の行が 2 行ある', function (this: AssertWorld) {
+  placePage(this, 'sales.md', salesPage('```yaml', '---', 'name: sales', '---', '```'))
 })
 
 Given('レイアウトが `link` のページ `pages\\/links.md` に、{int} 件のカードがある', function (this: AssertWorld, cards: number) {
@@ -162,4 +200,10 @@ Given(/^`\/work\/talk\/public\/diagrams\/wide\.drawio` の図の大きさは、(
 
 Given('ページ `pages\\/sales.md` の項目 `body` に、誇張表現がある', function (this: AssertWorld) {
   placePage(this, 'sales.md', ['---', 'layout: plain', 'heading: 基盤の紹介', `body: ${HYPE}`, '---'])
+})
+
+// ---- 検査 ----
+
+When('エージェントが、Slidev のプロジェクトを検査する', async function (this: AssertWorld) {
+  await invokeTool(this, 'slide_lint', { dir: '/work/talk' })
 })

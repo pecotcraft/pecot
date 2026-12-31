@@ -72,8 +72,8 @@ layout: default
   });
 });
 
-test('余分な --- が 2 箇所（4 個の --- 行）あると、2 箇所とも検出する', async () => {
-  await explains('frontmatter の余分な `---` を検出する、`findExtraSeparators` のテストです。`---` の行が 4 つある場合に、余分な 2 か所の行番号（5 と 7）を返すことを確認します。');
+test('--- の行が 4 つあると、2 枚目のスライドの始まりの行だけを検出する', async () => {
+  await explains('別のスライドが始まる行を検出する、`findExtraSeparators` のテストです。`---` の行が 4 つある場合に、2 枚目のスライドが始まる行番号（5）だけを返すことを確認します。');
   const code = givenStepSync('--- の行を 4 つ持つ frontmatter がある', () => `---
 title: "test"
 ---
@@ -83,10 +83,8 @@ description: "more"
 ---
 `);
   const result = whenStepSync('findExtraSeparators を呼ぶ', () => findExtraSeparators(code));
-  thenStepSync('余分な 2 か所の行番号 5 と 7 を返す', () => {
-    assert.strictEqual(result.length, 2);
-    assert.strictEqual(result[0], 5);
-    assert.strictEqual(result[1], 7);
+  thenStepSync('2 枚目のスライドが始まる行番号 5 だけを返す', () => {
+    assert.deepStrictEqual(result, [5]);
   });
 });
 
@@ -105,12 +103,42 @@ layout: default
   });
 });
 
-test('"----"（4 ハイフン）だと、検出しない', async () => {
-  await explains('frontmatter の余分な `---` を検出する、`findExtraSeparators` のテストです。ハイフンが 4 つの行（`----`）の場合に、区切りとみなさず検出しないことを確認します。');
+test('frontmatter の中に "----"（4 ハイフン）があると、検出しない', async () => {
+  await explains('別のスライドが始まる行を検出する、`findExtraSeparators` のテストです。frontmatter の中にハイフンが 4 つの行（`----`）がある場合に、区切りとみなさず検出しないことを確認します。');
   const code = givenStepSync('ハイフンが 4 つの行を含む frontmatter がある', () => `---
 ----
 ---
 `);
+  const result = whenStepSync('findExtraSeparators を呼ぶ', () => findExtraSeparators(code));
+  thenStepSync('空配列を返す', () => {
+    assert.deepStrictEqual(result, []);
+  });
+});
+
+const SEPARATED = [
+  { name: '本文の ----', text: '---\nlayout: plain\n---\n前半\n\n----\n\n後半\n', lines: [6] },
+  { name: 'frontmatter の無いページの ---', text: '# 前半\n\n---\n\n後半\n', lines: [3] },
+  { name: '本文の 2 か所の ---', text: '前半\n\n---\n\n中間\n\n---\n\n後半\n', lines: [3, 7] },
+];
+
+test.each(SEPARATED)('$name があると、別のスライドが始まる行を検出する', async ({ name, text, lines }) => {
+  await explains(`別のスライドが始まる行を検出する、\`findExtraSeparators\` のテストです。${name}がある場合に、その行番号を返すことを確認します。`);
+  const code = givenStepSync('2 枚以上のスライドに分かれるページがある', () => text);
+  const result = whenStepSync('findExtraSeparators を呼ぶ', () => findExtraSeparators(code));
+  thenStepSync('別のスライドが始まる行番号を返す', () => {
+    assert.deepStrictEqual(result, lines);
+  });
+});
+
+const NOT_SEPARATED = [
+  { name: 'コードブロックの中の ---', text: '---\nlayout: plain\n---\n```yaml\n---\na: 1\n---\n```\n' },
+  { name: '発表者ノートの中の ---', text: '---\nlayout: plain\n---\n<!--\n前半\n\n---\n\n後半\n-->\n' },
+  { name: 'frontmatter の前にテキストがあるページの frontmatter の始まり', text: '前置き\n---\nlayout: plain\n---\n本文\n' },
+];
+
+test.each(NOT_SEPARATED)('$name は、検出しない', async ({ name, text }) => {
+  await explains(`別のスライドが始まる行を検出する、\`findExtraSeparators\` のテストです。${name}の場合に、空配列を返すことを確認します。`);
+  const code = givenStepSync('--- の行を含むページがある', () => text);
   const result = whenStepSync('findExtraSeparators を呼ぶ', () => findExtraSeparators(code));
   thenStepSync('空配列を返す', () => {
     assert.deepStrictEqual(result, []);

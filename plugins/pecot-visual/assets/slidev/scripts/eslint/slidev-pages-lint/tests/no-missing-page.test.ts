@@ -168,6 +168,43 @@ test('src: 行が無いファイルを渡すと、報告しない', async () => 
   });
 });
 
+function runOnSlides(content: string): MockReport[] {
+  const reports: MockReport[] = [];
+  const visitors = noMissingPageRule.create({
+    filename: slidesFile,
+    sourceCode: { getText: () => content },
+    report: (descriptor: MockReport) => reports.push(descriptor),
+  } as never) as unknown as { root: (n: unknown) => void };
+  visitors.root({});
+  return reports;
+}
+
+const EXISTING_SOURCES = [
+  { name: '引用符付きの src', source: 'src: "./pages/cover.md"' },
+  { name: '後にコメントがある src', source: 'src: ./pages/cover.md # 表紙' },
+  { name: 'スライドの番号がある src', source: 'src: ./pages/cover.md#1' },
+  { name: '/ で始まる src', source: 'src: /pages/cover.md' },
+  { name: '別の項目の中の src', source: 'image:\n  src: ./none.png' },
+];
+
+test.each(EXISTING_SOURCES)('$name だと、存在しないページとして報告しない', async ({ name, source }) => {
+  await explains(`\`no-missing-page\` ルールが \`src\` を読み取るテストです。${name}の場合に、報告が 0 件であることを確認します。`);
+  const content = givenStepSync('src を記述した slides.md がある', () => `---\n${source}\n---\n`);
+  const reports = whenStepSync('規則で slides.md を検証する', () => runOnSlides(content));
+  thenStepSync('報告しない', () => {
+    assert.deepStrictEqual(reports, []);
+  });
+});
+
+test('存在しないページの src にスライドの番号があると、番号を除いたパスを報告する', async () => {
+  await explains('`no-missing-page` ルールが、スライドの番号がある参照を検出するテストです。存在しないページを `#1` 付きで参照した場合に、番号を除いたパスを報告することを確認します。');
+  const content = givenStepSync('存在しないページを番号付きで参照する slides.md がある', () => '---\nsrc: "./pages/none.md#1"\n---\n');
+  const reports = whenStepSync('規則で slides.md を検証する', () => runOnSlides(content));
+  thenStepSync('番号を除いたパスを 1 件報告する', () => {
+    assert.deepStrictEqual(reports.map(({ data, loc }) => ({ filePath: data?.filePath, line: loc?.line })), [{ filePath: './pages/none.md', line: 2 }]);
+  });
+});
+
 test('getText が失敗すると、スキップする', async () => {
   await explains('`no-missing-page` ルールが本文の取得に失敗した場合のテストです。`getText` が例外を投げた場合に、検証をスキップして報告が 0 件であることを確認します。');
   const { reports, mockContext } = givenStepSync('getText が例外を投げる文脈がある', () => {
