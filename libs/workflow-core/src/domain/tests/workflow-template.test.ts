@@ -153,6 +153,12 @@ describe('keepUserFields', () => {
   })
 })
 
+const OLD_SHA = '1'.repeat(40)
+
+function actionLine(reference: string): string {
+  return `        uses: pecotcraft/pecot/actions/board-sync@${reference}`
+}
+
 describe('removedLines', () => {
   it('同じ内容の行は、件数の差だけを返す', async () => {
     await explains('更新で消した行を返す関数のテストです。同じ内容の行が更新で 3 行から 1 行に減る場合は、2 行だけを返すことを確認します。')
@@ -171,13 +177,16 @@ describe('removedLines', () => {
       expect(removed).toEqual([])
     })
   })
+
+  it('版を読み取れない pecot の action の行は、消した行として返す', async () => {
+    await explains('更新で消した行を返す関数のテストです。SHA の後のコメントが無く、版を読み取れない action の行を、消した行として返すことを確認します。')
+    const line = givenStepSync('版の記載の無い action の行がある', () => actionLine(OLD_SHA))
+    const removed = whenStepSync('同梱の action の行と比べる', () => removedLines(line, actionLine('pecot-actions/v10.0.0')))
+    thenStepSync('元の行を返す', () => {
+      expect(removed).toEqual([line])
+    })
+  })
 })
-
-const OLD_SHA = '1'.repeat(40)
-
-function actionLine(reference: string): string {
-  return `        uses: pecotcraft/pecot/actions/board-sync@${reference}`
-}
 
 describe('pecot の action の版', () => {
   it('タグと、SHA の後のコメントから版を読み取り、数値の順に、重複なく返す', async () => {

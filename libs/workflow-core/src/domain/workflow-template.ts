@@ -242,7 +242,8 @@ function userFields(lines: readonly string[]): ReadonlyMap<string, UserField> {
 
 /**
 同梱のワークフローの記入欄を、置いたファイルの同じ名前の記入欄の行に替える。
-既定の行を変更した記入欄もあるので、行を追加せずに、記入欄の全体を替える
+既定の行を変更した記入欄もあるので、行を追加せずに、記入欄の全体を替える。
+記入欄の既定の行を後の版で変更しても、置いたファイルには届かない。記入欄には、コメントと、利用者が値を設定する行だけを置く
 */
 export function keepUserFields(installed: string, bundled: string): string {
   const source = linesOf(installed)

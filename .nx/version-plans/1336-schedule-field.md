@@ -1,5 +1,6 @@
 ---
 pecot-actions: patch
+pecot-workflow: minor
 ---
 
 `workflow_install` での更新は、`pecot-board-sync.yml` の `schedule` の設定を引き継ぐ。

@@ -85,7 +85,7 @@ Feature: workflow_install
   Rule: workflow_install は、ファイルを更新すると、引き継がずに消した行を返す
 
     前の版から更新すると、新しい版で無くなった pecot の行も、消した行として返します。利用者が追加した行と区別する情報が、ファイルに無いためです。
-    action の行は、プラグインより新しい版を指定していたときだけ、消した行として返します。
+    action の行は、プラグインより新しい版を指定していたときと、版を読み取れないときだけ、消した行として返します。
 
     @component-integration
     Scenario: 実行環境を `self-hosted` に変更した `pecot-review.yml` を更新すると、`self-hosted` の行を返す
