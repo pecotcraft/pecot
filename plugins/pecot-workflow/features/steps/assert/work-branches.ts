@@ -224,7 +224,8 @@ Given(/^作業ディレクトリで、`([\w/-]+)` がチェックアウトされ
 
 Given('作業を開始したブランチの記録が無いブランチ `feat\\/demo\\/12` が、remote に push されている', function (this: World) {
   pushNewBranch(this, UPPER)
-  assert.equal(existsSync(path.join(stateOf(this).project, RECORD)), false)
+  const record = path.join(stateOf(this).project, RECORD)
+  assert.ok(!existsSync(record))
 })
 
 Given(/^作業ディレクトリが、(?:fork の )?`([\w/-]+)` の clone になっている$/u, function (this: World, slug: string) {
@@ -236,7 +237,9 @@ Given(/^ブランチ `([\w/-]+)` が、`([\w/-]+)` の remote に push されて
   const double = state.fakeGits.at(-1)
   if (double === undefined) throw new Error('git のテストダブルがありません')
   // 同じプロセスのサーバは、cwd の git を読む
-  double.respond(process.cwd(), Object.fromEntries(Object.entries(pushedResponses(process.cwd(), branch, { origin: `git@ghes.example.com:${slug}.git` }, 'origin', 0)).map(([line, response]) => [line, { ...response, isOptional: true }])))
+  const directory = process.cwd()
+  const responses = pushedResponses(directory, branch, { origin: `git@ghes.example.com:${slug}.git` }, 'origin', 0)
+  for (const [line, response] of Object.entries(responses)) double.respond(directory, { [line]: { ...response, isOptional: true } })
 })
 
 Given(/^ブランチ `([\w/-]+)` に、push していない commit がある$/u, function (this: World, branch: string) {
@@ -452,7 +455,8 @@ Then('`acme\\/demo` の clone を指定するように案内される', function
 
 Then(/^`([\w/-]+)` の PR を読み取るように案内される$/u, function (this: World, branch: string) {
   assertProblems(this, [{ field: 'reads.pull_requests', code: 'read-required' }])
-  assert.match(problemsOf(this)[0]?.message ?? '', new RegExp(`list_pull_requests \\(.*head acme:${branch}, state all\\)`, 'u'))
+  const message = problemsOf(this)[0]?.message ?? ''
+  assert.ok(message.includes('list_pull_requests') && message.includes(`head acme:${branch}, state all`), message)
 })
 
 Then('Issue `#12` を読み取るように案内される', function (this: World) {

@@ -19,13 +19,6 @@ const PYTHON_SPACE = String.raw`[\t\n\v\f\r\u{1C}-\u{20}\u{85}\u{A0}\u{1680}\u{2
 const CLOSING_KEYWORDS_PATTERN = new RegExp(String.raw`(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)${PYTHON_SPACE}+(?:([\w-]+)/([\w.-]+))?#(\p{Nd}+)`, 'giu')
 
 /**
-本文のコードと HTML コメントの外に、Issue を閉じる語（他のリポの `owner/repo#N` も含む）があるか
-*/
-export function hasClosingReference(body: string): boolean {
-  return maskCodeAndComments(body).matchAll(CLOSING_KEYWORDS_PATTERN).next().done !== true
-}
-
-/**
 本文のコードと HTML コメントの外の Closes / Fixes / Resolves に続く、repository の Issue 番号を、出てきた順に重複なしで返す。
 GitHub が既定ブランチ宛ての PR で数えない所は数えない
 */
@@ -201,10 +194,10 @@ export function forkPushFixHint(remote: string, branch: string, isDiverged: bool
 }
 
 /**
-スタックしたブランチが diverged のときの直し方。スタックし直しが要らなければ diverged の直し方、ほかは pr restack
+スタックしたブランチが diverged のときの直し方。スタックし直しが要らないか、親ブランチが削除されていて pr restack が失敗するなら diverged の直し方、ほかは pr restack
 */
 export function pushFixHintOf(decision: Readonly<RestackDecision> | undefined): HintedText {
-  return decision?.kind === 'up-to-date' || decision?.kind === 'not-stacked' ? DIVERGED_FIX_HINT : hinted`${commandHint(PR_RESTACK_PATH)}`
+  return decision?.kind === 'up-to-date' || decision?.kind === 'not-stacked' || decision?.kind === 'gone' ? DIVERGED_FIX_HINT : hinted`${commandHint(PR_RESTACK_PATH)}`
 }
 
 export interface PreflightFacts {
