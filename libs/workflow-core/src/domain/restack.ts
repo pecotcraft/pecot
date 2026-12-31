@@ -3,16 +3,15 @@
 import type { PullRequestReadout } from './issue-readout.js'
 import { pickLowerPullRequest } from './pull-request.js'
 import type { RepositoryReference } from './repository-resolver.js'
-import type { BaseReading } from './state.js'
+import type { BaseRecord } from './state.js'
 
 export interface RestackInput {
   /**
-  base の記録。形の誤りは呼び出し側が先に止める
+  開発ブランチ以外の base の記録（baseRecordOf で求めたもの）
   */
-  readonly reading: Exclude<BaseReading, { kind: 'malformed' }>
-  readonly developBranch: string
+  readonly record: Readonly<BaseRecord>
   /**
-  親ブランチを head に持つ PR（pickLowerPullRequest で選んだもの）
+  親ブランチを head に持つ PR（pickLowerPullRequest で選んだもの）。スタック先の Issue の無い記録では undefined
   */
   readonly lowerPullRequest: Readonly<PullRequestReadout> | undefined
   /**
@@ -22,8 +21,7 @@ export interface RestackInput {
 }
 
 export type RestackDecision
-  = | { readonly kind: 'not-stacked', readonly base: string }
-    | { readonly kind: 'up-to-date', readonly base: string }
+  = | { readonly kind: 'up-to-date', readonly base: string }
     | { readonly kind: 'moved', readonly base: string }
     | { readonly kind: 'merged', readonly base: string, readonly pullRequest: number }
     | { readonly kind: 'gone', readonly base: string, readonly pullRequest: number | undefined }
@@ -36,9 +34,7 @@ export type RestackDecision
 スタックし直す先を決める。base は、スタックし直した後の base のブランチ（merged なら親の PR のマージ先）
 */
 export function decideRestack(input: Readonly<RestackInput>): RestackDecision {
-  const { reading, developBranch, lowerPullRequest, lowerHead } = input
-  if (reading.kind === 'development') return { kind: 'not-stacked', base: developBranch }
-  const { branch, sha } = reading.record
+  const { record: { branch, sha }, lowerPullRequest, lowerHead } = input
   if (lowerPullRequest?.state === 'MERGED') return { kind: 'merged', base: lowerPullRequest.baseRefName, pullRequest: lowerPullRequest.number }
   if (lowerHead === undefined) return { kind: 'gone', base: branch, pullRequest: lowerPullRequest?.number }
   return { kind: lowerHead === sha ? 'up-to-date' : 'moved', base: branch }

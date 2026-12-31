@@ -103,8 +103,10 @@ git のテストダブルで、base の記録に書く commit
 */
 export const RECORDED_SHA = '1'.repeat(40)
 
+const PEEL_TO_COMMIT = '^{commit}'
+
 export function commitAt(reference: string, sha: string): Record<string, GitResponse> {
-  return { [`rev-parse --verify --quiet ${reference}^{commit}`]: { stdout: `${sha}\n`, isOptional: true } }
+  return { [`rev-parse --verify --quiet ${reference}${PEEL_TO_COMMIT}`]: { stdout: `${sha}\n`, isOptional: true } }
 }
 
 // git status の先頭。upstream があるのは、origin に push 済みのブランチだけにする

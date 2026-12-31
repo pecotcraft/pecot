@@ -2,7 +2,7 @@
 import type { PullRequestReadout } from '@pecot/workflow-core/domain/issue-readout.js'
 import { decideRestack, followDeletedBase } from '@pecot/workflow-core/domain/restack.js'
 import type { DeletedBaseStop, RestackDecision } from '@pecot/workflow-core/domain/restack.js'
-import type { BaseReading } from '@pecot/workflow-core/domain/state.js'
+import type { BaseRecord } from '@pecot/workflow-core/domain/state.js'
 import { isAncestor, remoteBranchHead, resolveCommit } from '@pecot/workflow-core/infra/git.js'
 
 export interface RestackTarget {
@@ -11,10 +11,12 @@ export interface RestackTarget {
   remote が無ければ undefined。そのときは remote に届かないのと同じに扱う
   */
   readonly remote: string | undefined
-  readonly reading: Extract<BaseReading, { kind: 'stacked' }>
-  readonly developBranch: string
   /**
-  親ブランチを head に持つ PR（pickLowerPullRequest で選んだもの）。無ければ undefined
+  開発ブランチ以外の base の記録（baseRecordOf で求めたもの）
+  */
+  readonly record: BaseRecord
+  /**
+  親ブランチを head に持つ PR（pickLowerPullRequest で選んだもの）。無いか、記録にスタック先の Issue が無ければ undefined
   */
   readonly lowerPullRequest: PullRequestReadout | undefined
   /**
@@ -79,22 +81,22 @@ export async function followMergedLower(target: Readonly<MergedLowerTarget>): Pr
 remote の先頭を尋ねて、スタックし直す先を決める。remote に届かなければ、その種類を返す
 */
 export async function readRestackDecision(target: Readonly<RestackTarget>): Promise<RestackReading> {
-  const { reading, remote, lowerPullRequest } = target
+  const { record, remote, lowerPullRequest } = target
   if (remote === undefined) return { kind: 'remote-unreachable' }
-  const lowerHead = await remoteBranchHead(target.cwd, remote, reading.record.branch, target.signal)
+  const lowerHead = await remoteBranchHead(target.cwd, remote, record.branch, target.signal)
   if (!lowerHead.isReachable) return { kind: 'remote-unreachable' }
-  const decision = decideRestack({ reading, developBranch: target.developBranch, lowerPullRequest, lowerHead: lowerHead.sha })
-  return { kind: 'decided', decision: withRebased(target.cwd, remote, reading, decision, lowerHead.sha) }
+  const decision = decideRestack({ record, lowerPullRequest, lowerHead: lowerHead.sha })
+  return { kind: 'decided', decision: withRebased(target.cwd, remote, record, decision, lowerHead.sha) }
 }
 
 // 新しい base の上に載り終えていれば rebased に替える。記録の位置が HEAD にあれば、それが新しい base の祖先であることも求める。
 // merge で base を取り込んだブランチと、親ブランチが古い位置へ戻されたブランチを、スタックし直し済みと見ないため
-function withRebased(cwd: string, remote: string, reading: Readonly<Extract<BaseReading, { kind: 'stacked' }>>, decision: RestackDecision, lowerHead: string | undefined): RestackDecision {
+function withRebased(cwd: string, remote: string, record: Readonly<BaseRecord>, decision: RestackDecision, lowerHead: string | undefined): RestackDecision {
   if (decision.kind !== 'moved' && decision.kind !== 'merged') return decision
   // moved は ls-remote の先頭を使う。fetch しない呼び出し元では、追跡参照が古い位置を指しうるため
   const newBase = decision.kind === 'moved' ? lowerHead : resolveCommit(cwd, `${remote}/${decision.base}`)
   if (newBase === undefined || !isAncestor(cwd, newBase, 'HEAD')) return decision
-  const { sha } = reading.record
+  const { sha } = record
   const isRecordLeftBehind = isAncestor(cwd, sha, 'HEAD') && !isAncestor(cwd, sha, newBase)
   return isRecordLeftBehind ? decision : { kind: 'rebased', base: decision.base }
 }
