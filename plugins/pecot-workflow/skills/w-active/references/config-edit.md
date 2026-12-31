@@ -1,6 +1,10 @@
 # 設定ファイルへの設定の追加
 
-Step 1 で `issue_judge` が開発ブランチの未設定を案内したときと、Step 2 で `branch_check` が開発ブランチの未設定か、リポジトリの未登録を返したときに読む。
+次のどれかに当てはまるときに読む。
+
+- Step 1 で、`issue_judge` が開発ブランチの未設定を案内した
+- Step 2 で、`branch_check` が開発ブランチの未設定か、リポジトリの未登録を返した
+- `project_list` が、リポジトリの未登録を返した
 
 1. `issue_judge` の `readiness.text` か、`branch_check` の `message` にある設定ファイルを開く。パスが無ければ、pecot-workflow の MCP ツール `project_get` を `key` なしで呼び、結果の `configPath` のファイルにする
 2. 次の表の内容を、決定のカードで聞く

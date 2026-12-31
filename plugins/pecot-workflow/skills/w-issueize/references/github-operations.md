@@ -2,6 +2,20 @@
 
 Step 3 で、Issue を一括で投稿するときに読む。
 
+## 使用するボードを決める
+
+Issue の進行の状態を、利用者が確認するボードに反映できるよう、カードを読み書きする前に、pecot-workflow の `project_list` でボードを決める。
+
+1. `project_list` の `repo` を、次の表のとおりに指定する
+
+   | 作業 | `repo` |
+   |---|---|
+   | Issue を作る | Issue の作成先のリポジトリ |
+   | 前提の Issue のカードを読む | Issue の作成先のリポジトリ |
+
+2. 結果の `board` にある `owner` と `project_number` を、ボードの owner と番号にする
+3. `board` が無ければ、カードの変更と Issue の作成をせずに、`warnings` の理由と対処方法を利用者に示して止まる
+
 ## Issue を作る
 
 1. resource `pecot-template://issue/<名前>` を `.pecot/tmp/output/` に写し、frontmatter と本文を埋める
@@ -9,7 +23,7 @@ Step 3 で、Issue を一括で投稿するときに読む。
 
    | 取得する情報 | 公式のツール |
    |---|---|
-   | ボードの owner と番号 | pecot-workflow の `project_list` |
+   | ボードの owner と番号 | pecot-workflow の `project_list`（[使用するボードを決める](#使用するボードを決める)） |
    | 親 Epic と sub-issue の題 | `issue_read`（`get`・`get_sub_issues`） |
    | 前提の Issue と、閉じる PR | `issue_read`（`get`） |
    | 前提の前提 | `issue_dependency_read`（`get_blocked_by`） |
