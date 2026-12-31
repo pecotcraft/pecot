@@ -21,7 +21,9 @@ async function nothingIgnored(): Promise<typeof isIgnored> {
 /* eslint-enable @typescript-eslint/require-await */
 
 function runBin(argv: readonly string[], cwd: string): CommandResult {
-  const run = spawnSync(process.execPath, [BIN, ...argv], { cwd, encoding: 'utf8' })
+  // nx が設定する FORCE_COLOR を渡さない。NO_COLOR と両方があると、Node.js が標準エラーに警告を出力する
+  const environment = Object.fromEntries(Object.entries(process.env).filter(([key]) => key !== 'FORCE_COLOR'))
+  const run = spawnSync(process.execPath, [BIN, ...argv], { cwd, env: environment, encoding: 'utf8' })
   assert.equal(run.error, undefined)
   return { stdout: run.stdout, stderr: run.stderr, exitCode: run.status ?? -1 }
 }
