@@ -15,7 +15,7 @@ Feature: 外部インタフェース
       And sync の job の App のトークンを発行する step が実行される
       And sync の job の app-token の step が、PECOT_WORKFLOW_APP_CLIENT_ID と PECOT_WORKFLOW_APP_PRIVATE_KEY を読む
 
-    @component-integration
+    @component-integration @sandbox-exclusive
     Scenario: `PECOT_WORKFLOW_APP_*` だけが登録されているリポで workflow-doctor を起動すると、secret と variable の名前の一覧を返す
       Given pecot-github-ops.yml があり、次の変数と secret だけが登録されている
         """

@@ -53,7 +53,7 @@ step 名は英語で、Actions でよく使う形にする。Actions の画面�
       作成したリポとボードの番号は、環境変数 `PECOT_SANDBOX_REPOSITORY`・`PECOT_SANDBOX_PROJECT_NUMBER` で渡す
     - テスト環境の名前に含める番号は、run の id にする
     - job は、同じリポで同時に実行できない Scenario のために、2 つ目のリポも作成する。2 つ目は `PECOT_SANDBOX_SECOND_REPOSITORY`・`PECOT_SANDBOX_SECOND_PROJECT_NUMBER` で渡す。
-      対象の Scenario は `libs/scenario-runs/src/cucumber-github/parallel.ts` の `ALONE`。作成できなければ、1 つのリポで順に実行する
+      対象は、`@sandbox-exclusive` のタグがある Scenario。作成できなければ、1 つのリポで順に実行する
     - 同じ run の 3 つの job がリポの名前を重ねないよう、連番は `pecot-workflow` が 1・2、`pecot-actions` が 3・4、`ci` が 5・6 にする
     - job は、テストの後に `sandbox-sweep.sh` でボードのカードを片付け、`sandbox-repo.sh delete` でリポを削除する。
       Scenario が作成したボードは、`pecot-actions` の job だけが閉じる。ボードの一覧はリポで限定できないので、`pecot-workflow` と `ci` の job は `--keep-boards` を指定する。

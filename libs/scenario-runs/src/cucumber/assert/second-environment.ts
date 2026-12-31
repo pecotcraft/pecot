@@ -6,7 +6,7 @@ import { environmentFor } from '../../domain/parallel-assign.js'
 import { secondEnvironment } from '../../infra/sandbox-target.js'
 
 interface Pickle {
-  readonly steps: readonly { readonly text: string }[]
+  readonly tags: readonly { readonly name: string }[]
 }
 
 // 書き先の環境変数は Scenario ごとに書き換えるので、読み込んだときの値を元にする

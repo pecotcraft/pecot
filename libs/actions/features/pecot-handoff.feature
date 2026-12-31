@@ -5,7 +5,7 @@ Feature: pecot-handoff
   @req-pecot-handoff-001
   Rule: 利用者のリポジトリで、同じリポジトリのブランチの PR がマージされると、pecot-handoff.yml は w-handoff スキルを GitHub Actions で実行する。スキルには、マージされた PR を指定する
 
-    @system-integration @github
+    @system-integration @github @sandbox-main-pecot-handoff
     Scenario: 同じリポのブランチの PR をマージすると、handoff の run が pull_request の契機で動き、成功する
       Given テスト環境のリポの main に、このブランチの pecot-handoff.yml をコミットする
       And テスト環境のリポにモデルの資格情報があり、main に pecot のプロジェクトの設定がある

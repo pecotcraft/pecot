@@ -5,7 +5,7 @@ Feature: pecot-board-sync
   @req-pecot-board-sync-001
   Rule: pecot-board-sync.yml は、PR か Issue の状態が変わったときと、利用者が手動で起動したときに、board-sync の action を実行する。マージされた PR のブランチの名前の末尾が `/` と番号のときは、board-sync の action の前に session-finish の action を実行する
 
-    @system-integration @github
+    @system-integration @github @sandbox-exclusive @sandbox-main-pecot-board-sync
     Scenario: 前提の Issue を閉じる PR をマージすると、board-sync が前提を待つ Issue を Ready に移す
       Given テスト環境のリポの main に、このブランチの pecot-board-sync.yml をコミットする
       And テスト環境のリポに変数 PECOT_WORKFLOW_APP_CLIENT_ID がある
@@ -22,7 +22,7 @@ Feature: pecot-board-sync
       And pecot-board-sync.yml の実行で、sync の job が success になる
       And 待っていた Issue の pecot-status が Ready になる
 
-    @system-integration @github
+    @system-integration @github @sandbox-exclusive @sandbox-main-pecot-board-sync
     Scenario: 前提の Issue を PR 無しで閉じると、board-sync が issues の契機で動き、待つ Issue を Blocked のままにし、札を Needs Attention にする
       Given テスト環境のリポの main に、このブランチの pecot-board-sync.yml をコミットする
       And テスト環境のボードに前提の Issue と、それを待つ Blocked の Issue がある
