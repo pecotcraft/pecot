@@ -58,7 +58,7 @@ export interface ResponseSpec {
 /**
 受けた要求から応答を作る関数。requests は、今の要求までの全部を受けた順に持つ
 */
-export type ResponseFactory = (requests: readonly RecordedRequest[]) => ResponseSpec
+export type ResponseFactory = (requests: readonly RecordedRequest[]) => ResponseSpec | Promise<ResponseSpec>
 
 export interface ResponseRule {
   readonly match: ResponseMatch
@@ -261,7 +261,7 @@ async function launchFakeGithub(rules: readonly ResponseRule[], options: StartOp
     readonly variables: unknown
     readonly body: unknown
     readonly apiVersion: string | undefined
-  }): ResponseSpec | undefined {
+  }): ResponseSpec | Promise<ResponseSpec> | undefined {
     const state = states.find(({ rule, used }) => {
       const { match } = rule
       return used < rule.times
@@ -317,7 +317,7 @@ async function launchFakeGithub(rules: readonly ResponseRule[], options: StartOp
       }
 
       const apiVersion = request.headers['x-github-api-version']
-      const spec = select({ method, path: url.pathname, operation, query, variables, body, apiVersion: typeof apiVersion === 'string' ? apiVersion : undefined })
+      const spec = await select({ method, path: url.pathname, operation, query, variables, body, apiVersion: typeof apiVersion === 'string' ? apiVersion : undefined })
       if (spec === undefined) {
         const label = isGraphql ? `GraphQL ${String(operation)}` : `${method} ${url.pathname}`
         problems.push(`どの応答にも当たらない要求を受けました: ${label}`)

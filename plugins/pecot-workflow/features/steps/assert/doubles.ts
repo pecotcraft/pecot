@@ -49,6 +49,35 @@ export function doublesOf(world: World): Doubles {
   return created
 }
 
+const TREE = '6'.repeat(40)
+
+/**
+git のテストダブルが作成する、一時的なブランチの commit
+*/
+export const PUSHED = '7'.repeat(40)
+
+/**
+作業リポのファイルだけを含む一時的なブランチを push する git の応答。push の前に止まることがあるツールでは、isOptional を true にする
+*/
+export function respondToPush(world: World, repositoryDirectory: string, operation: 'pr-attach' | 'markdown-render', names: readonly string[], isOptional = false): void {
+  const prefix = operation === 'pr-attach' ? 'pecot-attach' : 'pecot-render'
+  const outputs = new Map([
+    ['write-tree', `${TREE}\n`],
+    [`commit-tree ${TREE} -m ${operation} <ID> [skip ci]`, `${PUSHED}\n`],
+    [`push origin ${PUSHED}:refs/heads/${prefix}/<ID>`, ''],
+    [`update-ref -d refs/remotes/origin/${prefix}/<ID>`, ''],
+  ])
+  for (const [index, name] of names.entries()) {
+    const blob = String(index + 1).repeat(40)
+    outputs.set(`hash-object -w --no-filters -- ${path.join(repositoryDirectory, name)}`, `${blob}\n`)
+    outputs.set(`update-index --add --cacheinfo 100644,${blob},${name}`, '')
+  }
+  doublesOf(world).git.respond(repositoryDirectory, {
+    'rev-parse --absolute-git-dir': { stdout: `${path.join(repositoryDirectory, '.git')}\n`, isOptional: true },
+    ...Object.fromEntries(Array.from(outputs, ([line, stdout]) => [line, { stdout, isOptional }])),
+  })
+}
+
 /**
 origin が git@<host>:acme/demo.git の作業リポを、git のテストダブルで用意する
 */
