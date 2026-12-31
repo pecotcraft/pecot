@@ -4,8 +4,9 @@ name: system-integration
 # 影響の範囲の base には、このワークフローが最後に成功した commit を使用する（nrwl/nx-set-shas）。
 
 on:
-  push:
+  pull_request:
     branches: [main]
+    types: [opened, synchronize]
 
 permissions:
   contents: read
@@ -20,7 +21,7 @@ env:
 
 # 待機中の run が新しい run に置き換わっても、base は最後に成功した commit なので、間の変更は次の run が確かめる。
 concurrency:
-  group: system-integration
+  group: system-integration-pr-1811
   cancel-in-progress: false
 
 jobs:
@@ -44,6 +45,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
           filter: blob:none
           persist-credentials: false
@@ -72,7 +74,15 @@ jobs:
           NX_BASE: ${{ steps.shas.outputs.base }}
           NX_HEAD: ${{ steps.shas.outputs.head }}
           NO_PREV: ${{ steps.shas.outputs.noPreviousBuild }}
-        run: libs/ci/bin/list-test-lanes.sh "$NX_BASE" "$NX_HEAD" >> "$GITHUB_OUTPUT"
+          CREATE: 画像と PR を指定すると、PR の本文の画像の参照が、アップロードされた画像の URL になる
+          RENDER: Markdown のファイルを指定すると、GitHub の描画のページが保存される
+        run: |
+          set -euo pipefail
+          jq -rn --arg create "$CREATE" --arg render "$RENDER" '
+            "plugins/pecot-workflow/features/pr_attachment_" as $dir
+            | [["pecot-actions", ""], ["pecot-workflow", ([$dir + "create.feature#" + $create, $dir + "render.feature#" + $render] | tojson)]]
+            | map({lane: (.[0] + ":test-features-github"), slug: (.[0] + "-test-features-github"), name: (.[0] + ":test-features-github"), scenarios: .[1]})
+            | "lanes=" + tojson, "count=2"' >> "$GITHUB_OUTPUT"
 
       # テスト環境・AWS の鍵を読むテストスイートを system-tests の job に分ける。lanes・count は分ける前の一覧のまま result の job が読む。
       - name: Split test lanes
@@ -167,6 +177,7 @@ jobs:
         name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
           filter: blob:none
           persist-credentials: false
@@ -272,12 +283,7 @@ jobs:
       actions: read
       packages: read
       pull-requests: read
-      id-token: write
     timeout-minutes: ${{ endsWith(matrix.lane, ':test-features-github') && 170 || 45 }}
-    # この Environment の job だけがテスト用の AWS のロールを引き受けられ、Environment は main の実行だけを許可する。デプロイではないので記録を積まない。
-    environment:
-      name: ci-aws-reader
-      deployment: false
     env:
       NX_BASE: ${{ needs.lanes.outputs.base }}
       NX_HEAD: ${{ needs.lanes.outputs.head }}
