@@ -27,18 +27,13 @@ export function setPullRequest(world: World, pull: PullRequestScenario): void {
   SCENARIOS.set(world, pull)
 }
 
-/**
-Scenario でマージする PR
-*/
+export function findMergingPullRequest(world: World): PullRequestScenario | undefined {
+  return SCENARIOS.get(world)
+}
+
 export function mergingPullRequest(world: World): PullRequestScenario {
   const found = SCENARIOS.get(world)
   if (found === undefined) throw new Error('マージする PR を用意していません')
-  return found
-}
-
-export function pullRequestOf(world: World, number: number): PullRequestScenario {
-  const found = SCENARIOS.get(world)
-  if (found?.number !== number) throw new Error(`用意していない PR です: #${String(number)}`)
   return found
 }
 
@@ -61,8 +56,8 @@ function boardItemRead(card: Card): ResponseRule {
 /**
 PR をマージし、PR が閉じる Issue の状態をボードに反映して、session-finish の action への応答を返す
 */
-export function mergePullRequest(world: World, number: number, board: BoardScenario | undefined): readonly ResponseRule[] {
-  const pull = pullRequestOf(world, number)
+export function mergePullRequest(world: World, pull: PullRequestScenario, board: BoardScenario | undefined): readonly ResponseRule[] {
+  const { number } = pull
   const issues = closedIssues(pull)
   const open = OPEN_ISSUES.get(world) ?? []
   const missing = issues.filter(issue => !open.includes(issue))

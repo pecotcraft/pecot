@@ -10,11 +10,15 @@ import path from 'node:path'
 import { Evaluator, Lexer, Parser, data } from '@actions/expressions'
 import type { FunctionDefinition } from '@actions/expressions/funcs/info'
 import { truthy } from '@actions/expressions/result'
-import { After, Given, Then, When, type World } from '@cucumber/cucumber'
+import { After, Given, Then, type World } from '@cucumber/cucumber'
 import { parse } from 'yaml'
 import { z } from 'zod'
 
+import { operationValue, requireModelToken, requireNoPrivateKey, requireOperations, requireVariable } from '../../../../scenario-runs/src/cucumber-github/workflows.js'
 import { recordActionResult } from '../../support/action-results.js'
+import type { EventFactory } from '../../support/events.js'
+import { setStepLog } from '../../support/step-log.js'
+import { SANDBOX_TIMEOUT, sandboxWorldOf } from '../../support/test-methods.js'
 
 const TEMPLATES = path.resolve(import.meta.dirname, '../../../../../actions/workflows')
 const MANIFEST = path.resolve(import.meta.dirname, '../../../../../plugins/pecot-workflow/cli/templates/app/manifest.json')
@@ -41,6 +45,12 @@ const JOB = z.looseObject({
   'steps': z.array(STEP).optional(),
 })
 const APP_TOKEN_STEP = 'app-token'
+const REPOSITORY = { owner: 'owner', name: 'repo' }
+const APP_VARIABLE = 'PECOT_WORKFLOW_APP_CLIENT_ID'
+const APP_SECRET = 'PECOT_WORKFLOW_APP_PRIVATE_KEY'
+const APP_CLIENT_ID = 'Iv23li0000000000'
+const OAUTH_SECRET = 'CLAUDE_CODE_OAUTH_TOKEN'
+const OAUTH_TOKEN = 'secret-value'
 const WORKFLOW = z.looseObject({
   on: z.record(z.string(), z.unknown()),
   permissions: PERMISSIONS.optional(),
@@ -163,81 +173,137 @@ function appTokenStep(state: ConditionState, job: string): z.infer<typeof STEP> 
   return found
 }
 
-Given('{word}.yml があり、変数 {word} だけが登録されている', function (this: World, name: string, variable: string) {
-  const state = stateOf(this)
-  state.workflow = readTemplate(name)
-  state.variables = { [variable]: 'Iv23li0000000000' }
+/**
+利用者のリポに、配布するワークフローを配置する。name は拡張子を含まない
+*/
+export function placeTemplate(world: World, name: string): void {
+  stateOf(world).workflow = readTemplate(name)
+}
+
+function register(world: World, variables: Readonly<Record<string, string>>, secrets: Readonly<Record<string, string>> = {}): void {
+  const state = stateOf(world)
+  state.variables = { ...state.variables, ...variables }
+  state.secrets = { ...state.secrets, ...secrets }
+}
+
+export function registerApp(world: World): void {
+  register(world, { [APP_VARIABLE]: APP_CLIENT_ID }, { [APP_SECRET]: privateKey() })
+}
+
+Given('変数 `{word}` と secret `{word}` だけが登録されている', function (this: World, variable: string, secret: string) {
+  register(this, { [variable]: APP_CLIENT_ID }, { [secret]: privateKey() })
+  const { variables, secrets } = stateOf(this)
+  expectSame('登録されている変数と secret', [Object.keys(variables), Object.keys(secrets)], [[variable], [secret]])
 })
 
-Given('{word}.yml があり、変数 {word} と、true の {word} がある', function (this: World, name: string, variable: string, flag: string) {
-  const state = stateOf(this)
-  state.workflow = readTemplate(name)
-  state.variables = { [variable]: 'Iv23li0000000000', [flag]: 'true' }
+Given('変数 `{word}` が登録されている', function (this: World, variable: string) {
+  const sandbox = sandboxWorldOf(this)
+  if (sandbox !== undefined) {
+    requireVariable(sandbox, variable)
+    return
+  }
+  register(this, { [variable]: APP_CLIENT_ID })
 })
 
-Given('{word}.yml があり、board-sync の App の変数が設定されている', function (this: World, name: string) {
-  const state = stateOf(this)
-  state.workflow = readTemplate(name)
-  state.variables = { PECOT_WORKFLOW_APP_CLIENT_ID: 'Iv23li0000000000' }
+Given('変数 `{word}` が true になっている', function (this: World, variable: string) {
+  register(this, { [variable]: 'true' })
 })
 
-Given('{word}.yml がある', function (this: World, name: string) {
-  stateOf(this).workflow = readTemplate(name)
+Given('変数 `{word}` に、`{word}` が登録されている', function (this: World, variable: string, value: string) {
+  register(this, { [variable]: value })
 })
 
-Given('{word}.yml があり、変数 {word} に {word} を設定している', function (this: World, name: string, variable: string, value: string) {
-  const state = stateOf(this)
-  state.workflow = readTemplate(name)
-  state.variables = { [variable]: value }
+// 値は、名前の JSON の配列
+Given('変数 `{word}` に、`{word}` だけが登録されている', function (this: World, variable: string, name: string) {
+  register(this, { [variable]: JSON.stringify([name]) })
 })
 
-Given('{word}.yml があり、変数 {word} に次の JSON が登録されている', function (this: World, name: string, variable: string, value: string) {
-  const state = stateOf(this)
-  state.workflow = readTemplate(name)
-  state.variables = { [variable]: value }
+const TIMEOUT_VARIABLES = new Map([['レビュー', 'PECOT_REVIEW_TIMEOUT_MINUTES'], ['引き継ぎ', 'PECOT_HANDOFF_TIMEOUT_MINUTES']])
+
+Given(/^(レビュー|引き継ぎ)の制限時間の変数に、(\d+) が登録されている$/, function (this: World, target: string, minutes: number) {
+  register(this, { [TIMEOUT_VARIABLES.get(target) ?? '']: String(minutes) })
 })
 
-When(/^[^、]+、(\S+) の契機で run が起こる$/, function (this: World, event: string, github: string) {
-  const state = stateOf(this)
+Given('Claude Code の OAuth トークンが登録されている', function (this: World) {
+  const sandbox = sandboxWorldOf(this)
+  if (sandbox !== undefined) {
+    requireModelToken(sandbox)
+    return
+  }
+  register(this, {}, { [OAUTH_SECRET]: OAUTH_TOKEN })
+})
+
+Given('Claude Code の OAuth トークンだけが登録されている', function (this: World) {
+  register(this, {}, { [OAUTH_SECRET]: OAUTH_TOKEN })
+  const { variables, secrets } = stateOf(this)
+  expectSame('登録されている変数と secret', [Object.keys(variables), Object.keys(secrets)], [[], [OAUTH_SECRET]])
+})
+
+/**
+イベントを、ワークフローの式の文脈に設定する。イベントがワークフローの契機に当たらなければ失敗する
+*/
+export function receiveEvent(world: World, create: EventFactory): void {
+  const state = stateOf(world)
+  const event = create(REPOSITORY)
   const triggers = Object.keys(state.workflow?.on ?? {})
-  if (!triggers.includes(event)) throw new Error(`ワークフローの on に ${event} が無いので、run が起こりません`)
-  state.github = JSON.parse(github)
+  if (!triggers.includes(event.event_name)) throw new Error(`ワークフローの on に ${event.event_name} が無いので、ワークフローが実行されません`)
+  state.github = { ...event, repository: `${REPOSITORY.owner}/${REPOSITORY.name}`, repository_owner: REPOSITORY.owner, server_url: 'https://github.com', token: 'token-of-the-run' }
+}
+
+/**
+実行される job の github-ops の action を起動する
+*/
+export async function runGithubOpsAction(world: World): Promise<void> {
+  const state = stateOf(world)
+  const job = Object.keys(state.workflow?.jobs ?? {}).find(name => isJobRunning(state, name))
+  if (job === undefined) throw new Error('実行される job がありません')
+  state.outcome = await runGithubOps(state, job)
+  const { stdout, exitCode } = state.outcome
+  recordActionResult(world, { action: 'github-ops', log: stdout, exitCode })
+  setStepLog(world, stdout)
+  world.attach(stdout, { mediaType: 'text/plain', fileName: 'github-ops の action の出力' })
+}
+
+/**
+式を評価して、job が実行されるかを確認する
+*/
+export function requireJob(world: World, job: string, isExpected: boolean): void {
+  if (isJobRunning(stateOf(world), job) !== isExpected) throw new Error(`${job} の job の if が${isExpected ? '偽になり、job が実行されません' : '真になり、job が実行されます'}`)
+}
+
+const PROCESSES = new Map([['PR の Issue を閉じる処理', 'finish'], ['ボードの同期', 'sync'], ['sync の job', 'sync'], ['引き継ぎ', 'handoff']])
+
+Then(/^(PR の Issue を閉じる処理|ボードの同期|引き継ぎ|sync の job )(が実行される|は実行されない)$/, function (this: World, name: string, result: string) {
+  requireJob(this, PROCESSES.get(name.trim()) ?? '', result === 'が実行される')
 })
 
-Then('{word} の job の if が偽になり、{word} の job は動かない', function (this: World, job: string, again: string) {
-  if (job !== again) throw new Error(`job の名前が食い違います: ${job} と ${again}`)
-  if (isJobRunning(stateOf(this), job)) throw new Error(`${job} の job の if が真になり、job が動きます`)
+Then('操作は、`GITHUB_TOKEN` で実行される', function (this: World) {
+  requireJob(this, 'github-token', true)
 })
 
-Then('{word} の job の if が真になり、{word} の job が動く', function (this: World, job: string, again: string) {
-  if (job !== again) throw new Error(`job の名前が食い違います: ${job} と ${again}`)
-  if (!isJobRunning(stateOf(this), job)) throw new Error(`${job} の job の if が偽になり、job が動きません`)
-})
-
-Then('{word} の job の App のトークンを発行する step が実行される', function (this: World, job: string) {
+Then('ボードの同期は、変数 `{word}` と secret `{word}` で、App のトークンを発行する', function (this: World, variable: string, secret: string) {
   const state = stateOf(this)
-  const step = appTokenStep(state, job)
-  if (!isTrue(state, step.if)) throw new Error(`${job} の job の App のトークンを発行する step の if が偽になり、step がスキップされます: ${step.if ?? ''}`)
-})
-
-Then('{word} の job の app-token の step が、{word} と {word} を読む', function (this: World, job: string, variable: string, secret: string) {
-  const step = appTokenStep(stateOf(this), job)
+  const step = appTokenStep(state, 'sync')
+  if (!isTrue(state, step.if)) throw new Error(`sync の job の App のトークンを発行する step の if が偽になり、step がスキップされます: ${step.if ?? ''}`)
   const clientId = String(step.with?.['client-id'])
   if (clientId !== `\${{ vars.${variable} }}`) throw new Error(`client-id が変数 ${variable} を読みません: ${clientId}`)
-  const privateKey = String(step.with?.['private-key'])
-  if (privateKey !== `\${{ secrets.${secret} }}`) throw new Error(`private-key が secret ${secret} を読みません: ${privateKey}`)
+  const key = String(step.with?.['private-key'])
+  if (key !== `\${{ secrets.${secret} }}`) throw new Error(`private-key が secret ${secret} を読みません: ${key}`)
 })
 
-Then('{word} の job の App のトークンを発行する step がスキップされる', function (this: World, job: string) {
+// App のトークンを発行する step のある job は、実行されないか、その step をスキップする
+Then(/^(?:App のトークンは発行されない|トークンは、診断の処理だけが発行する)$/, function (this: World) {
   const state = stateOf(this)
-  const step = appTokenStep(state, job)
-  if (isTrue(state, step.if)) throw new Error(`${job} の job の App のトークンを発行する step の if が真になり、step が実行されます: ${step.if ?? ''}`)
+  const jobs = Object.entries(state.workflow?.jobs ?? {}).filter(([, job]) => job.steps?.some(step => step.id === APP_TOKEN_STEP) === true)
+  if (jobs.length === 0) throw new Error('ワークフローに、App のトークンを発行する step がありません')
+  const issuing = jobs.filter(([name]) => isJobRunning(state, name) && isTrue(state, appTokenStep(state, name).if)).map(([name]) => name)
+  expectSame('App のトークンを発行する job', issuing, [])
 })
 
-Then('{word} の job は、App のトークンが無い場合に secret {word} でボードを同期する', function (this: World, job: string, secret: string) {
-  const tokens = (jobOf(stateOf(this), job).steps ?? []).map(step => String(step.with?.['token'] ?? ''))
-  const expected = `\${{ steps.${APP_TOKEN_STEP}.outputs.token || secrets.${secret} }}`
-  if (!tokens.includes(expected)) throw new Error(`${job} の job に、token が ${expected} の step がありません: ${JSON.stringify(tokens)}`)
+Then('ボードの同期は、PAT でボードを更新する', function (this: World) {
+  const tokens = (jobOf(stateOf(this), 'sync').steps ?? []).map(step => String(step.with?.['token'] ?? ''))
+  const expected = `\${{ steps.${APP_TOKEN_STEP}.outputs.token || secrets.PECOT_BOARD_SYNC_TOKEN }}`
+  if (!tokens.includes(expected)) throw new Error(`sync の job に、token が ${expected} の step がありません: ${JSON.stringify(tokens)}`)
 })
 
 // github-ops の action を、ワークフローの式を評価した inputs で起動する確かめ
@@ -378,45 +444,70 @@ function valueAt(value: unknown, key: string): unknown {
   return current
 }
 
-Given('{word}.yml があり、次の変数と secret だけが登録されている', function (this: World, name: string, registered: string) {
+Given('App のインストールに、secret の読み取りの権限が無い', function (this: World) {
   const state = stateOf(this)
-  const names = z.object({ variables: z.array(z.string()), secrets: z.array(z.string()) }).parse(JSON.parse(registered))
-  state.workflow = readTemplate(name)
-  state.variables = Object.fromEntries(names.variables.map(variable => [variable, 'Iv23li0000000000']))
-  state.secrets = Object.fromEntries(names.secrets.map(secret => [secret, secret.endsWith('_PRIVATE_KEY') ? privateKey() : 'secret-value']))
-})
-
-Given('App のインストールに {word} の権限が無く、GitHub がトークンの発行の要求にエラーを返す', function (this: World, permission: string) {
-  const state = stateOf(this)
-  const permissions = Object.fromEntries(Object.entries(manifestPermissions()).filter(([name]) => name !== permission))
+  const permissions = Object.fromEntries(Object.entries(manifestPermissions()).filter(([name]) => name !== 'secrets'))
   state.tokenIssueFails = true
   state.installation = { status: 200, body: { id: INSTALLATION_ID, permissions: { ...permissions, metadata: 'read' } } }
 })
 
-Given('GitHub が App のインストールの取得の要求にだけ、{int} 回とも 500 のエラーを返す', function (this: World, count: number) {
+Given('GitHub が、App のインストールの取得の {int} 回の要求に、すべてエラーを返す', function (this: World, count: number) {
   stateOf(this).installationFailures = count
 })
 
-Then('{word} の job の github-ops の action が、PECOT_RESULT の ok が {word} の行を出力する', async function (this: World, job: string, expected: string) {
-  const state = stateOf(this)
-  state.outcome = await runGithubOps(state, job)
-  recordActionResult(this, { action: 'github-ops', log: state.outcome.stdout, exitCode: state.outcome.exitCode })
-  this.attach(state.outcome.stdout, { mediaType: 'text/plain', fileName: 'github-ops の action の出力' })
-  const actual = String(valueAt(state.outcome.result, 'ok'))
-  if (actual !== expected) throw new Error(`PECOT_RESULT の ok が ${expected} でありません: ${state.outcome.stdout}`)
+Then(/^(?:診断は成功する|操作の結果は、(失敗)になる)$/, { timeout: SANDBOX_TIMEOUT }, async function (this: World, failure: string | null) {
+  const sandbox = sandboxWorldOf(this)
+  if (sandbox !== undefined) {
+    await requireOperations(sandbox, failure === null)
+    return
+  }
+  expectSame('github-ops の結果の ok', valueAt(outcomeOf(this).result, 'ok'), failure === null)
 })
 
-Then('PECOT_RESULT の {word} の値が {word} になる', function (this: World, key: string, expected: string) {
-  const actual = String(valueAt(outcomeOf(this).result, key))
-  if (actual !== expected) throw new Error(`PECOT_RESULT の ${key} が ${expected} でありません: ${actual}`)
+function expectResult(world: World, key: string, expected: unknown): void {
+  const sandbox = sandboxWorldOf(world)
+  const actual = sandbox === undefined ? valueAt(outcomeOf(world).result, `result.${key}`) : operationValue(sandbox, `result.${key}`)
+  expectSame(`診断の結果の ${key}`, actual, expected)
+}
+
+Then('App のインストールの権限に、コードの書き込みが含まれる', function (this: World) {
+  expectResult(this, 'installation.permissions.contents', 'write')
 })
 
-Then('PECOT_RESULT の {word} に {word} が無い', function (this: World, key: string, name: string) {
-  const actual = valueAt(outcomeOf(this).result, `${key}.${name}`)
-  if (actual !== undefined) throw new Error(`PECOT_RESULT の ${key} に ${name} があります: ${JSON.stringify(actual)}`)
+Then('App のインストールの権限に、Issue の読み取りが含まれる', function (this: World) {
+  expectResult(this, 'installation.permissions.issues', 'read')
 })
 
-Then('github-ops の action の出力に、secret の値が含まれない', function (this: World) {
+Then('App のインストールの権限に、secret の読み取りが含まれる', function (this: World) {
+  expectResult(this, 'installation.permissions.secrets', 'read')
+})
+
+Then('App のインストールの権限に、secret の読み取りは含まれない', function (this: World) {
+  expectResult(this, 'installation.permissions.secrets', undefined)
+})
+
+Then('App のインストールの権限は返らない', function (this: World) {
+  expectResult(this, 'installation', undefined)
+})
+
+Then('GitHub App の変数が、登録済みとして返る', function (this: World) {
+  expectResult(this, `registered.variables.${APP_VARIABLE}`, true)
+})
+
+Then('GitHub App の secret が、登録済みとして返る', function (this: World) {
+  expectResult(this, `registered.secrets.${APP_SECRET}`, true)
+})
+
+Then(/^(secret |変数)の名前の一覧(が、すべて返る|は、不完全として返る)$/, function (this: World, target: string, result: string) {
+  expectResult(this, `${target === 'secret ' ? 'secrets' : 'variables'}.complete`, result === 'が、すべて返る')
+})
+
+Then('ログと結果に、secret の値は出力されない', function (this: World) {
+  const sandbox = sandboxWorldOf(this)
+  if (sandbox !== undefined) {
+    requireNoPrivateKey(sandbox)
+    return
+  }
   // ::add-mask:: の行は、runner が値を隠すために読んで捨てる
   const stdout = outcomeOf(this).stdout.split('\n').filter(line => !line.startsWith('::add-mask::')).join('\n')
   const leaked = Object.entries(stateOf(this).secrets).filter(([, value]) => stdout.includes(value) || stdout.includes('PRIVATE KEY')).map(([name]) => name)
@@ -427,25 +518,26 @@ function requestCount(world: World, route: string): number {
   return stateOf(world).requests.filter(request => request === route).length
 }
 
-Then('GitHub が、App のインストールの取得の要求を {int} 回受ける', function (this: World, expected: number) {
+Then('GitHub が、App のインストールの取得の要求を {int} 回受信する', function (this: World, expected: number) {
   const repository = EVENT.parse(stateOf(this).github).repository ?? ''
   const actual = requestCount(this, `GET /repos/${repository}/installation`)
   if (actual !== expected) throw new Error(`App のインストールの取得の要求が ${String(expected)} 回でありません: ${String(actual)} 回`)
 })
 
-Then('GitHub が、トークンの失効の要求を {int} 回受ける', function (this: World, expected: number) {
+Then('発行したトークンは、診断の後に失効する', function (this: World) {
+  const expected = 1
   const actual = requestCount(this, 'DELETE /installation/token')
   if (actual !== expected) throw new Error(`トークンの失効の要求が ${String(expected)} 回でありません: ${String(actual)} 回`)
 })
 
-Then('github-ops の action の出力に、発行したトークンの値が含まれない', function (this: World) {
+Then('ログと結果に、発行したトークンの値は出力されない', function (this: World) {
   const lines = outcomeOf(this).stdout.split('\n')
   if (!lines.includes(`::add-mask::${ISSUED_TOKEN}`)) throw new Error('github-ops の action が、発行したトークンをマスクしていません')
   const leaked = lines.filter(line => !line.startsWith('::add-mask::') && line.includes(ISSUED_TOKEN))
   if (leaked.length > 0) throw new Error(`github-ops の action の出力に、発行したトークンの値が含まれます: ${leaked.join(' / ')}`)
 })
 
-Then('github-ops の action の出力に、インストールの取得のエラーの内容が 1 行で出力される', function (this: World) {
+Then('ログに、インストールの取得のエラーの内容が 1 行で出力される', function (this: World) {
   const lines = outcomeOf(this).stdout.split('\n').filter(line => line.startsWith('workflow-doctor: the names of the secrets and variables were not read:'))
   if (lines.length !== 1) throw new Error(`名前の一覧を取得できなかった理由の行が 1 行でありません: ${outcomeOf(this).stdout}`)
   if (!lines[0]?.includes('500')) throw new Error(`名前の一覧を取得できなかった理由の行に、500 のエラーの内容がありません: ${lines[0] ?? ''}`)
@@ -478,10 +570,6 @@ function inOrder(names: readonly string[]): string[] {
 // 正規表現の 1 つ目のグループに一致した文字列の一覧
 function capturesOf(text: string, pattern: RegExp): string[] {
   return Array.from(text.matchAll(pattern), match => match[1] ?? '')
-}
-
-function quoted(text: string): string[] {
-  return capturesOf(text, /`([^`]+)`/g)
 }
 
 function jobsOf(state: ConditionState): Workflow['jobs'][string][] {
@@ -528,11 +616,12 @@ function appTokenPermissions(state: ConditionState, job: string): Record<string,
 
 const TEMPLATE_NAMES = ['pecot-board-sync', 'pecot-github-ops', 'pecot-handoff', 'pecot-review']
 
-Given('利用者のリポに、配布物の 4 つのワークフローが配置されている', function (this: World) {
+Given('そのリポに、利用者に配布する 4 つのワークフローがある', function (this: World) {
   for (const name of TEMPLATE_NAMES) stateOf(this).files[`.github/workflows/${name}.yml`] = readTemplateText(name)
 })
 
-Then('pecot の action の step は、どれも secret {word} の値を受け取らない', function (this: World, secret: string) {
+Then('pecot の action は、Claude Code の OAuth トークンを受け取らない', function (this: World) {
+  const secret = OAUTH_SECRET
   const state = stateOf(this)
   const value = new Map(Object.entries(state.secrets)).get(secret)
   if (value === undefined) throw new Error(`secret ${secret} が登録されていません`)
@@ -547,63 +636,82 @@ Then('pecot の action の step は、どれも secret {word} の値を受け取
   expectSame('secret の値を受け取る step', received.map(step => step.uses), [])
 })
 
-Then('{word} の job が、secret {word} だけを Claude Code の認証に使用する', function (this: World, job: string, secret: string) {
+Then(/^(レビュー|引き継ぎ)は、登録された OAuth トークンだけで Claude Code を実行する$/, function (this: World, name: string) {
+  const job = name === 'レビュー' ? 'review' : 'handoff'
   const state = stateOf(this)
   if (!isJobRunning(state, job)) throw new Error(`${job} の job の if が偽になり、job が動きません`)
   const step = claudeStepOf(jobOf(state, job))
   if (step === undefined) throw new Error(`${job} の job に、Claude Code を実行する step がありません`)
   const secrets = new Map(Object.entries(state.secrets))
-  expectSame('Claude Code の認証の token', inputOf(state, step, 'claude_code_oauth_token'), secrets.get(secret))
+  expectSame('Claude Code の認証の token', inputOf(state, step, 'claude_code_oauth_token'), secrets.get(OAUTH_SECRET))
   const federation = WORKFLOW_AUTHENTICATION.map(name => inputOf(state, step, name))
   expectSame('Workload Identity Federation の設定', federation, WORKFLOW_AUTHENTICATION.map(() => ''))
 })
 
-Then('{word} の job の GITHUB_TOKEN の権限が、次の権限だけになる', function (this: World, job: string, expected: string) {
+// step の文の権限の名前と、GitHub の権限の名前
+const SCOPES = new Map([['コード', 'contents'], ['Issue', 'issues'], ['PR', 'pull-requests'], ['ボード', 'organization-projects'], ['OIDC のトークン', 'id-token']])
+const ACCESSES = new Map([['書き込み', 'write'], ['読み取り', 'read'], ['発行', 'write']])
+
+// 「Issue の書き込みと、コード・PR の読み取り」を、権限の一覧に置き換える
+function permissionsIn(text: string): Record<string, string> {
+  return Object.fromEntries(text.split('と、').flatMap((phrase) => {
+    const [, targets = '', access = ''] = /^(.+)の(書き込み|読み取り|発行)$/.exec(phrase) ?? []
+    return targets.trim().split('・').map((target): [string, string] => {
+      const [scope, value] = [SCOPES.get(target), ACCESSES.get(access)]
+      if (scope === undefined || value === undefined) throw new Error(`GitHub の権限の名前が決まっていません: ${phrase}`)
+      return [scope, value]
+    })
+  }))
+}
+
+const TOKEN_JOBS = new Map([['PR の Issue を閉じる処理', 'finish'], ['GitHub の操作', 'github-token'], ['レビュー', 'review'], ['引き継ぎ', 'handoff']])
+const APP_TOKEN_JOBS = new Map([['ボードの同期', 'sync'], ['GitHub の操作', 'app']])
+
+Then(/^(.+)の `GITHUB_TOKEN` に、(.+)の権限だけがある$/, function (this: World, name: string, expected: string) {
   const state = stateOf(this)
+  const job = TOKEN_JOBS.get(name) ?? ''
   const permissions = jobOf(state, job).permissions ?? state.workflow?.permissions ?? {}
-  const expectedPermissions = PERMISSIONS.parse(parse(expected))
-  expectSame(`${job} の job の GITHUB_TOKEN の権限`, sorted(permissions), sorted(expectedPermissions))
+  expectSame(`${job} の job の GITHUB_TOKEN の権限`, sorted(permissions), sorted(permissionsIn(expected)))
 })
 
-Then('{word} の job が発行する App のトークンの権限が、次の権限だけになる', function (this: World, job: string, expected: string) {
-  const expectedPermissions = PERMISSIONS.parse(parse(expected))
+Then(/^(.+)の App のトークンに、(.+)の権限だけがある$/, function (this: World, name: string, expected: string) {
+  const job = APP_TOKEN_JOBS.get(name) ?? ''
   const permissions = appTokenPermissions(stateOf(this), job)
-  expectSame(`${job} の job が発行する App のトークンの権限`, sorted(permissions), sorted(expectedPermissions))
+  expectSame(`${job} の job が発行する App のトークンの権限`, sorted(permissions), sorted(permissionsIn(expected)))
 })
 
-Then('{word} の job が発行する App のトークンの対象が、{word} のすべてのリポジトリになる', function (this: World, job: string, owner: string) {
+Then(/^(.+)の App のトークンの対象が、(組織のすべてのリポ|このリポだけ)になる$/, function (this: World, name: string, target: string) {
   const state = stateOf(this)
-  const step = appTokenStep(state, job)
-  expectSame('App のトークンの owner と repositories', [inputOf(state, step, 'owner'), inputOf(state, step, 'repositories')], [owner, ''])
+  const step = appTokenStep(state, APP_TOKEN_JOBS.get(name) ?? '')
+  const repositories = target === 'このリポだけ' ? REPOSITORY.name : ''
+  expectSame('App のトークンの owner と repositories', [inputOf(state, step, 'owner'), inputOf(state, step, 'repositories')], [REPOSITORY.owner, repositories])
 })
 
-Then('{word} の job が発行する App のトークンの対象が、{word} の {word} のリポジトリだけになる', function (this: World, job: string, owner: string, repository: string) {
-  const state = stateOf(this)
-  const step = appTokenStep(state, job)
-  expectSame('App のトークンの owner と repositories', [inputOf(state, step, 'owner'), inputOf(state, step, 'repositories')], [owner, repository])
-})
-
-Then(/^`pecotcraft\/pecot` 以外の action の `uses:` が、どれも 40 桁の commit SHA を指定している$/, function (this: World) {
+Then('pecot 以外の action が、すべて 40 桁の commit SHA で固定されている', function (this: World) {
   const steps = jobsOf(stateOf(this)).flatMap(job => job.steps ?? [])
   const uses = steps.map(step => step.uses ?? '').filter(each => each !== '' && !each.startsWith(PECOT_USES))
   if (uses.length === 0) throw new Error('ワークフローに、pecot 以外の action の step がありません')
   expectSame('commit SHA を指定していない uses', uses.filter(each => !/@[\da-f]{40}$/.test(each)), [])
 })
 
-Then(/^`ghcr\.io\/github\/github-mcp-server` のイメージが、`@sha256:` のダイジェストで指定されている$/, function (this: World) {
+Then('公式の GitHub の MCP サーバのイメージが、ダイジェストで固定されている', function (this: World) {
   const images = JSON.stringify(stateOf(this).workflow).match(/ghcr\.io\/github\/github-mcp-server[^"\\\s,]*/g) ?? []
   if (images.length === 0) throw new Error('ワークフローに、公式の GitHub の MCP サーバのイメージがありません')
   expectSame('ダイジェストを指定していないイメージ', images.filter(image => !/@sha256:[\da-f]{64}$/.test(image)), [])
 })
 
-Then(/^Claude Code に、(.+) のツールが禁止されている$/, function (this: World, names: string) {
+const EDIT_TOOLS = ['Edit', 'Write', 'NotebookEdit']
+const GITHUB_TOOLS = ['issue_read', 'add_issue_comment', 'update_issue_comment', 'pull_request_read']
+const COMMANDS = ['gh pr diff', 'gh pr view']
+
+Then('Claude Code に、ファイルを編集するツールが禁止されている', function (this: World) {
   const disallowed = toolsOf(stateOf(this), 'disallowedTools')
-  expectSame('禁止されていないツール', quoted(names).filter(name => !disallowed.includes(name)), [])
+  expectSame('禁止されていないツール', EDIT_TOOLS.filter(name => !disallowed.includes(name)), [])
 })
 
-Then(/^公式の GitHub の MCP サーバのツールが、(.+) だけになる$/, function (this: World, names: string) {
+Then('Claude Code に許可される GitHub の操作が、Issue と PR の読み取りと、コメントの投稿と更新だけになる', function (this: World) {
   const state = stateOf(this)
-  const expected = inOrder(quoted(names))
+  const expected = inOrder(GITHUB_TOOLS)
   const tools = capturesOf(claudeArguments(state), /--mcp-config '([^']*)'/g).flatMap((config) => {
     const parsed = GITHUB_MCP_CONFIG.safeParse(JSON.parse(config))
     return parsed.success ? parsed.data.mcpServers['github-official'].env.GITHUB_TOOLS.split(',') : []
@@ -613,24 +721,39 @@ Then(/^公式の GitHub の MCP サーバのツールが、(.+) だけになる$
   expectSame('許可された公式の GitHub の MCP サーバのツール', inOrder(allowed), expected)
 })
 
-Then(/^Claude Code に許可されるコマンドが、(.+) だけになる$/, function (this: World, names: string) {
+Then('Claude Code に許可されるコマンドが、PR の差分と内容の表示だけになる', function (this: World) {
   const commands = toolsOf(stateOf(this), 'allowedTools').filter(tool => tool.startsWith('Bash('))
-  expectSame('許可されるコマンド', commands, quoted(names).map(name => `Bash(${name}:*)`))
+  expectSame('許可されるコマンド', commands, COMMANDS.map(name => `Bash(${name}:*)`))
 })
 
-Then('{word} の job の制限時間が {int} 分になる', function (this: World, job: string, expected: number) {
-  const state = stateOf(this)
+function timeoutOf(state: ConditionState, job: string): number {
   const value = jobOf(state, job)['timeout-minutes']
   if (value === undefined) throw new Error(`${job} の job に、制限時間がありません`)
-  const minutes = interpolate(state, String(value))
-  expectSame(`${job} の job の制限時間`, Number(minutes), expected)
+  return Number(interpolate(state, String(value)))
+}
+
+function jobNames(state: ConditionState): string[] {
+  const names = Object.keys(state.workflow?.jobs ?? {})
+  if (names.length === 0) throw new Error('ワークフローに job がありません')
+  return names
+}
+
+Then('どの job の制限時間も、{int} 分になる', function (this: World, expected: number) {
+  const state = stateOf(this)
+  for (const job of jobNames(state)) expectSame(`${job} の job の制限時間`, timeoutOf(state, job), expected)
 })
 
-Then('{word} の job の runner が {word} になる', function (this: World, job: string, expected: string) {
-  expectSame(`${job} の job の runner`, jobOf(stateOf(this), job)['runs-on'], expected)
+Then(/^(レビュー|引き継ぎ)の制限時間が、(\d+) 分になる$/, function (this: World, name: string, expected: number) {
+  const job = name === 'レビュー' ? 'review' : 'handoff'
+  expectSame(`${job} の job の制限時間`, timeoutOf(stateOf(this), job), expected)
 })
 
-Then('PECOT_RESULT の workflows の template と version が、4 つのワークフローの 1 行目の名前と版の番号と同じになる', function (this: World) {
+Then('どの job も、`{word}` の runner で実行される', function (this: World, expected: string) {
+  const state = stateOf(this)
+  for (const job of jobNames(state)) expectSame(`${job} の job の runner`, jobOf(state, job)['runs-on'], expected)
+})
+
+Then('4 つのワークフローの 1 行目にある名前と版の番号が、すべて返る', function (this: World) {
   const { workflows } = DOCTOR_RESULT.parse(outcomeOf(this).result).result
   const returned = TEMPLATE_NAMES.map((name) => {
     const found = workflows.find(workflow => workflow.path.endsWith(`/${name}.yml`))

@@ -5,7 +5,7 @@ import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSy
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 
-import { After, Given, Then, When, type World } from '@cucumber/cucumber'
+import { After, Given, Then, type World } from '@cucumber/cucumber'
 import { z } from 'zod'
 
 import { readFakeCalls, readFakeTokens } from '../../../../workflow-core/tests/_helpers/fake-executables.js'
@@ -15,11 +15,15 @@ import { startFakeGithub } from '../../../../workflow-core/tests/_helpers/fake-g
 import type { FakeGithub, RecordedRequest, ResponseRule } from '../../../../workflow-core/tests/_helpers/fake-github/server.js'
 import { boardRules, configFiles, factsOf, findBoardScenario, recordBoardRun } from '../../support/board.js'
 import type { BoardScenario } from '../../support/board.js'
-import { mergePullRequest } from '../../support/pull-request.js'
+import { createImageBranch, createMarkdownBranch, createStackPulls, createUnlinkedIssue, createWaitingIssue, postFindings, requireBranchCreated, requireBranchLinked, requireCurrentSettings, requireEyes, requireOnlyJob, requireSettingsUnchanged, requireSynced, requireWaitingColumn, requireWaitingFields } from '../../../../scenario-runs/src/cucumber-github/workflows.js'
+import { COMMENT_ID, dispatchEvent, MAINTAINER, pullRequestFactsOf, READER } from '../../support/events.js'
+import type { Event, EventFactory } from '../../support/events.js'
+import { findMergingPullRequest, mergePullRequest } from '../../support/pull-request.js'
 import { setServer } from '../../support/received-requests.js'
 import { addEarlierFindings, EARLIER_REVIEW_FILTER, earlierReviews, findReviewScenario, postReview, reviewRules, reviewScenarioOf } from '../../support/review.js'
 import type { ReviewScenario } from '../../support/review.js'
 import { setStepLog } from '../../support/step-log.js'
+import { SANDBOX_TIMEOUT, sandboxWorldOf, testMethodOf } from '../../support/test-methods.js'
 import { installExecutable, installGit } from '../../support/executables.js'
 import {
   boardForNewField,
@@ -47,19 +51,19 @@ import {
   TASK_BRANCH,
   WAITING_ITEM,
 } from '../../support/repository-responses.js'
-import { parseWorkflowFile, readWorkflowFile, WORKFLOWS } from '../../support/workflow-file.js'
+import { parseWorkflowFile, readWorkflowFile, templateOf, WORKFLOWS } from '../../support/workflow-file.js'
 import type { WorkflowFile } from '../../support/workflow-file.js'
 import { GITHUB_TOKEN, runWorkflow } from '../../support/workflow-runner.js'
 import type { ActionDouble, StepRun, WorkflowRun } from '../../support/workflow-runner.js'
+import { requireFailed } from './action-runs.js'
 
 const APP_TOKEN = 'app-installation-token'
 const APP_CLIENT_ID = 'Iv23li0000000000'
 const APP_PRIVATE_KEY = 'app-private-key'
 const ATTACH_TOKEN = 'github_pat_attach'
-const COMMENT_ID = 501
 const COMMIT_BEFORE_COMMENT = '2026-01-01T00:00:00Z'
 const COMMIT_AFTER_COMMENT = '2026-01-01T02:00:00Z'
-const PERMISSIONS = { maintainer: 'write', reader: 'read' }
+const PERMISSIONS = { [MAINTAINER]: 'write', [READER]: 'read' }
 
 const SYNC_STEP = 'Sync the board'
 const FINISH_STEP = 'Finish the merged PR'
@@ -113,15 +117,10 @@ jobs:
 // 並列に送信された要求を、GitHub のテストダブルが応答の前に受信するための時間
 const RESPONSE_DELAY_MILLISECONDS = 20
 
-const EVENT = z.object({ event_name: z.string(), actor: z.string(), event: z.record(z.string(), z.unknown()) })
-type Event = z.infer<typeof EVENT>
-const MANUAL_RUN: Event = { event_name: 'workflow_dispatch', actor: 'maintainer', event: { repository: { default_branch: 'main', name: 'demo' } } }
-
-interface PullRequest {
-  readonly state: 'open' | 'closed'
-  readonly draft: boolean
-  readonly head: string
-}
+const MANUAL_RUN = dispatchEvent()
+const RUNNER_REPOSITORY = { owner: 'acme', name: 'demo' }
+const GHE_URL = 'https://octocorp.ghe.com'
+const FIRST_LINE = /^# pecot-workflow-template: [\w-]+ \d+$/u
 
 interface RunState {
   readonly root: string
@@ -131,7 +130,6 @@ interface RunState {
   secrets: Record<string, string>
   hasWaitingIssue: boolean
   readonly responses: ResponseRule[]
-  pullRequest: PullRequest
   headCommitAt: string
   serverUrl: string
   runnerVariables: Record<string, string>
@@ -158,7 +156,6 @@ export function stateOf(world: World): RunState {
     secrets: { PECOT_WORKFLOW_APP_PRIVATE_KEY: APP_PRIVATE_KEY, CLAUDE_CODE_OAUTH_TOKEN: 'claude-code-oauth-token' },
     hasWaitingIssue: false,
     responses: [],
-    pullRequest: { state: 'open', draft: false, head: REPOSITORY },
     headCommitAt: COMMIT_BEFORE_COMMENT,
     serverUrl: 'https://github.com',
     runnerVariables: {},
@@ -185,137 +182,149 @@ After({ name: 'ワークフローの実行のテストダブルを片付ける' 
 
 // Given
 
-// 「利用者のリポに、`<ワークフロー>` と、… がある」の「…」
-const REPOSITORY_CONTENTS = new Map<string, (state: RunState) => void>([
-  ['紐づくブランチの無い Issue', (state) => { state.responses.push(...issueWithoutBranch()) }],
-  ['Markdown のファイルを置いた一時ブランチ', (state) => { state.responses.push(...markdownBranch()) }],
-  ['スタックに入っていない親と子の PR', (state) => { state.responses.push(...pullRequestsWithoutStack()) }],
-  ['同じリポのブランチの PR', () => { /* 既定の PR のまま */ }],
-  ['開いている PR', () => { /* 既定の PR のまま */ }],
-  ['同じリポのブランチから開かれた下書きの PR', (state) => { state.pullRequest = { ...state.pullRequest, draft: true } }],
-  ['開いている下書きの PR', (state) => { state.pullRequest = { ...state.pullRequest, draft: true } }],
-  ['閉じた PR', (state) => { state.pullRequest = { ...state.pullRequest, state: 'closed' } }],
-  ['fork のリポのブランチから開かれた PR', (state) => { state.pullRequest = { ...state.pullRequest, head: 'contributor/demo' } }],
-])
+/**
+利用者のリポに、配布するワークフローを配置する
+*/
+export async function placeWorkflow(world: World, file: string): Promise<void> {
+  const [firstLine = ''] = readFileSync(path.join(WORKFLOWS, file), 'utf8').split('\n', 1)
+  if (!FIRST_LINE.test(firstLine)) throw new Error(`${file} の 1 行目に、名前と版の番号がありません: ${firstLine}`)
+  stateOf(world).workflow = await readWorkflowFile(file)
+}
 
-Given(/^利用者のリポに、`([\w-]+\.yml)` がある$/, async function (this: World, file: string) {
-  const state = stateOf(this)
-  state.workflow = await readWorkflowFile(file)
-  if (file === 'pecot-github-ops.yml') state.responses.push(repositorySettings())
+export function requireAppRegistered(world: World): void {
+  const { variables, secrets } = stateOf(world)
+  expectEqual('GitHub App の設定', [variables['PECOT_WORKFLOW_APP_CLIENT_ID'], secrets['PECOT_WORKFLOW_APP_PRIVATE_KEY']], [APP_CLIENT_ID, APP_PRIVATE_KEY])
+}
+
+Given(/^GHE\.com のリポに、(.+)のワークフローがある$/, async function (this: World, name: string) {
+  stateOf(this).serverUrl = GHE_URL
+  await placeWorkflow(this, `${templateOf(name)}.yml`)
 })
 
-Given(/^利用者のリポに、`([\w-]+\.yml)` と、(.+?) ?がある$/, async function (this: World, file: string, content: string) {
-  const state = stateOf(this)
-  state.workflow = await readWorkflowFile(file)
-  const prepare = REPOSITORY_CONTENTS.get(content)
-  if (prepare === undefined) throw new Error(`用意の仕方が決まっていない前提です: ${content}`)
-  prepare(state)
+const PROJECT_HOST = z.object({ host: z.string() })
+
+Given('そのリポのプロジェクトの設定が、GHE.com のボードを指定している', function (this: World) {
+  const { content } = projectConfig(new URL(stateOf(this).serverUrl).hostname)
+  const { host } = PROJECT_HOST.parse(JSON.parse(content))
+  expectEqual('プロジェクトの設定の host', host, new URL(GHE_URL).hostname)
 })
 
-Given(/^acme\/demo に、1 行目のバージョンが `([\w-]+ \d+)` の `([\w-]+\.yml)` がある$/, async function (this: World, version: string, file: string) {
-  const [firstLine] = readFileSync(path.join(WORKFLOWS, file), 'utf8').split('\n', 1)
-  expectEqual(`${file} の 1 行目`, firstLine, `# pecot-workflow-template: ${version}`)
-  stateOf(this).workflow = await readWorkflowFile(file)
-})
-
-Given(/^acme\/demo に、下書きの PR #21 がある$/, function (this: World) {
+Given('GHE.com のリポのワークフローが、自動レビューの後に review-finish を実行する', async function (this: World) {
   const state = stateOf(this)
-  state.pullRequest = { ...state.pullRequest, draft: true }
-})
-
-Given(/^GHE\.com（`(\S+)`）のリポジトリに、`([\w-]+\.yml)` と、(.+?) ?がある$/, async function (this: World, serverUrl: string, file: string, content: string) {
-  const state = stateOf(this)
-  state.serverUrl = serverUrl
-  state.workflow = await readWorkflowFile(file)
-  const prepare = REPOSITORY_CONTENTS.get(content)
-  if (prepare === undefined) throw new Error(`用意の仕方が決まっていない前提です: ${content}`)
-  prepare(state)
-})
-
-Given(/^GHE\.com のリポジトリに、`([\w-]+\.yml)` と、ホストが `(\S+)` のプロジェクトの設定がある$/, async function (this: World, file: string, host: string) {
-  const state = stateOf(this)
-  state.serverUrl = `https://${host}`
-  state.workflow = await readWorkflowFile(file)
-})
-
-Given(/^GHE\.com（`(\S+)`）のリポジトリのワークフローが、自動レビューの step の後に review-finish の action を実行する$/, async function (this: World, serverUrl: string) {
-  const state = stateOf(this)
-  state.serverUrl = serverUrl
+  state.serverUrl = GHE_URL
   state.workflow = await parseWorkflowFile('review.yml', REVIEW_WORKFLOW)
   state.responses.push(...pullRequestWithoutStoppedComment())
 })
 
-Given('利用者が作成したワークフローは、PR がマージされると session-finish の action を実行する', async function (this: World) {
-  stateOf(this).workflow = await parseWorkflowFile('finish.yml', FINISH_WORKFLOW)
-})
-
-Given('そのワークフローは、session-finish の `token` に、ボードを変更できるトークンを指定している', function (this: World) {
+// session-finish の token には、ボードを変更できるトークンを指定する
+Given('利用者のワークフローは、PR がマージされると session-finish を実行する', async function (this: World) {
   const state = stateOf(this)
+  state.workflow = await parseWorkflowFile('finish.yml', FINISH_WORKFLOW)
   state.secrets = { ...state.secrets, BOARD_TOKEN: 'board-token' }
 })
 
-Given(/^runner の環境変数 `(\w+)` に `(\S+)` が設定されている$/, function (this: World, name: string, value: string) {
+Given(/^環境変数 `(\w+)` に、`(\S+)` が設定されている$/, function (this: World, name: string, value: string) {
   const state = stateOf(this)
   state.runnerVariables = { ...state.runnerVariables, [name]: value }
 })
 
-Given('モデルの認証の設定が無く、自動レビューの step が失敗する', function (this: World) {
-  removeModelAuthentication(stateOf(this), 'CLAUDE_CODE_OAUTH_TOKEN')
+Given('そのリポに、紐づくブランチの無い Issue がある', async function (this: World) {
+  const sandbox = sandboxWorldOf(this)
+  if (sandbox !== undefined) {
+    await createUnlinkedIssue(sandbox)
+    return
+  }
+  stateOf(this).responses.push(...issueWithoutBranch())
 })
 
-Given(/^利用者のリポに `([\w-]+\.yml)` があり、変数 `(\w+)` と `(\w+)` が無い$/, async function (this: World, file: string, first: string, second: string) {
-  const state = stateOf(this)
-  state.workflow = await readWorkflowFile(file)
-  state.variables = Object.fromEntries(Object.entries(state.variables).filter(([name]) => name !== first && name !== second))
+Given('そのリポに、Markdown のファイルを含む一時ブランチがある', function (this: World) {
+  const sandbox = sandboxWorldOf(this)
+  if (sandbox !== undefined) {
+    createMarkdownBranch(sandbox)
+    return
+  }
+  stateOf(this).responses.push(...markdownBranch())
 })
 
-Given(/^利用者のリポに `([\w-]+\.yml)` があり、利用者の GitHub App の Client ID と秘密鍵が登録されている$/, async function (this: World, file: string) {
-  const state = stateOf(this)
-  state.workflow = await readWorkflowFile(file)
-  state.responses.push(...boardForNewField('size', ['S', 'M']))
+Given('そのリポに、スタックに入っていない親と子の PR がある', async function (this: World) {
+  const sandbox = sandboxWorldOf(this)
+  if (sandbox !== undefined) {
+    await createStackPulls(sandbox)
+    return
+  }
+  stateOf(this).responses.push(...pullRequestsWithoutStack())
 })
 
-Given(/^利用者のリポに `([\w-]+\.yml)` があり、secret の (\w+) に fine-grained PAT が登録されている$/, async function (this: World, file: string, secret: string) {
-  const state = stateOf(this)
-  state.workflow = await readWorkflowFile(file)
-  state.secrets = { ...state.secrets, [secret]: ATTACH_TOKEN }
+Given('ボードに、作成する欄が無い', function (this: World) {
+  stateOf(this).responses.push(...boardForNewField('size', ['S', 'M']))
 })
 
-function removeModelAuthentication(state: RunState, secret: string): void {
-  state.secrets = Object.fromEntries(Object.entries(state.secrets).filter(([name]) => name !== secret))
-  state.variables = Object.fromEntries(Object.entries(state.variables).filter(([name]) => !name.startsWith('PECOT_AGENT_ANTHROPIC_')))
-}
-
-Given(/^secret `(\w+)` と変数 `PECOT_AGENT_ANTHROPIC_\*` は登録されていない$/, function (this: World, secret: string) {
-  removeModelAuthentication(stateOf(this), secret)
-})
-
-Given('ボードに、開いている Issue と、その Issue を待つ Blocked の Issue がある', function (this: World) {
-  stateOf(this).hasWaitingIssue = true
-})
-
-Given('本文に Issue を閉じるキーワードの無い PR があり、ブランチの名前が `\\/` と、開いている Issue の番号で終わる', function (this: World) {
-  stateOf(this).responses.push(...mergedPullRequest())
-})
-
-// session-finish が PR を読まないことを確認するので、PR の応答は用意しない。読めば、想定に無い要求として失敗する
-Given('`develop` ブランチから既定のブランチでないブランチへの PR があり、本文に Issue を閉じるキーワードがある', function (this: World) {
-  stateOf(this)
-})
-
-Given('画像を置いた一時ブランチと、その画像を本文で指す PR がある', function (this: World) {
+Given('PR の本文で指定した画像が、一時ブランチにある', async function (this: World) {
+  const sandbox = sandboxWorldOf(this)
+  if (sandbox !== undefined) {
+    await createImageBranch(sandbox)
+    return
+  }
   stateOf(this).responses.push(...imageBranch())
 })
 
-Given('その PR に、bot が投稿した `## Findings` で始まる指摘の一覧のコメントがある', function (this: World) {
+Given(/^変数 `(\w+)` と `(\w+)` が登録されていない$/, function (this: World, first: string, second: string) {
+  const state = stateOf(this)
+  state.variables = Object.fromEntries(Object.entries(state.variables).filter(([name]) => name !== first && name !== second))
+})
+
+Given(/^secret `(\w+)` に、fine-grained PAT が登録されている$/, function (this: World, secret: string) {
+  const state = stateOf(this)
+  state.secrets = { ...state.secrets, [secret]: ATTACH_TOKEN }
+})
+
+Given('モデルの認証の設定が登録されていない', function (this: World) {
+  const state = stateOf(this)
+  state.secrets = Object.fromEntries(Object.entries(state.secrets).filter(([name]) => name !== 'CLAUDE_CODE_OAUTH_TOKEN'))
+  state.variables = Object.fromEntries(Object.entries(state.variables).filter(([name]) => !name.startsWith('PECOT_AGENT_ANTHROPIC_')))
+})
+
+Given('ボードに、前提の Issue と、それを待つ Blocked の Issue がある', async function (this: World) {
+  const sandbox = sandboxWorldOf(this)
+  if (sandbox !== undefined) {
+    await createWaitingIssue(sandbox)
+    return
+  }
+  stateOf(this).hasWaitingIssue = true
+})
+
+Given('ブランチの名前が前提の Issue の番号で終わる PR がある', function (this: World) {
+  pullRequestFactsOf(this).branch = TASK_BRANCH
+})
+
+Given('その PR の本文に、Issue を閉じるキーワードは無い', function (this: World) {
+  stateOf(this).responses.push(...mergedPullRequest())
+})
+
+Given('ブランチの名前が番号で終わらない PR がある', function (this: World) {
+  Object.assign(pullRequestFactsOf(this), { branch: 'develop', base: 'release' })
+})
+
+// session-finish が PR を読まないことを確認するので、PR の応答は用意しない。読めば、想定に無い要求として失敗する
+Given('その PR の本文に、Issue を閉じるキーワードがある', function (this: World) {
+  stateOf(this)
+})
+
+Given('その PR に、bot の投稿した指摘の一覧のコメントがある', async function (this: World) {
+  const sandbox = sandboxWorldOf(this)
+  if (sandbox !== undefined) {
+    await postFindings(sandbox)
+    return
+  }
   addEarlierFindings(reviewScenarioOf(this), 'Bot')
 })
 
-Given('その PR には、人が投稿した `## Findings` で始まるコメントだけがある', function (this: World) {
+Given('その PR に、人の投稿した指摘の一覧のコメントだけがある', function (this: World) {
   addEarlierFindings(reviewScenarioOf(this), 'User')
 })
 
-Given('書き込みの権限を持つ人が、その PR に `@pecotbot review` とコメントした', function (this: World) {
+// コメントのイベントは、commit を push するかレビューを開始する When で送信する
+Given(/^書き込みの権限を持つ人が、(?:その )?PR に `@pecotbot review` とコメントした$/, function (this: World) {
   stateOf(this).headCommitAt = COMMIT_BEFORE_COMMENT
 })
 
@@ -359,10 +368,11 @@ function actionsWith(files: ReadonlyMap<string, string>, review?: ReviewScenario
   ])
 }
 
-function installExecutables(state: RunState, review: ReviewScenario | undefined): void {
-  const { pullRequest } = state
+function installExecutables(world: World, state: RunState, review: ReviewScenario | undefined): void {
+  const { state: pullState, isDraft, forkOwner } = pullRequestFactsOf(world)
+  const head = `${forkOwner ?? RUNNER_REPOSITORY.owner}/${RUNNER_REPOSITORY.name}`
   const repository = `repos/${REPOSITORY}`
-  const pull = { state: pullRequest.state, draft: pullRequest.draft, head: { sha: HEAD_SHA, repo: { full_name: pullRequest.head } } }
+  const pull = { state: pullState, draft: isDraft, head: { sha: HEAD_SHA, repo: { full_name: head } } }
   installExecutable(state.bin, 'gh', [
     { start: `api ${repository}/pulls/${String(PULL_REQUEST)}`, stdout: JSON.stringify(pull) },
     ...Object.entries(PERMISSIONS).map(([login, permission]) => ({ start: `api ${repository}/collaborators/${login}/permission --jq .permission`, stdout: permission })),
@@ -373,9 +383,9 @@ function installExecutables(state: RunState, review: ReviewScenario | undefined)
     { start: `pr edit ${String(PULL_REQUEST)} --attach ./shot.png`, stdout: '' },
   ])
   installExecutable(state.bin, 'jq', [
-    { start: '-r .head.repo.full_name // ""', stdout: pullRequest.head },
-    { start: '-r .draft', stdout: String(pullRequest.draft) },
-    { start: '-r .state', stdout: pullRequest.state },
+    { start: '-r .head.repo.full_name // ""', stdout: head },
+    { start: '-r .draft', stdout: String(isDraft) },
+    { start: '-r .state', stdout: pullState },
     { start: '-r .head.sha', stdout: HEAD_SHA },
     { start: '-r --arg effort', stdout: '実行の記録' },
   ])
@@ -441,18 +451,19 @@ async function runOnBoard(world: World, state: RunState, board: BoardScenario, w
 }
 
 /**
-input のイベントで、Given で決めたワークフローを実行する
+イベントを runner のテストダブルに渡し、ワークフローを最後まで実行する
 */
-export async function runEvent(world: World, input: string, merged?: number): Promise<void> {
+export async function runOnEvent(world: World, create: EventFactory): Promise<void> {
   const state = stateOf(world)
   const board = findBoardScenario(world)
   if (board !== undefined) state.workflow ??= await readWorkflowFile('pecot-board-sync.yml')
   const { workflow } = state
   if (workflow === undefined) throw new Error('ワークフローをまだ読んでいません')
-  const event = EVENT.parse(JSON.parse(input))
+  const event = create(RUNNER_REPOSITORY)
   const review = workflow.name === 'pecot-review.yml' ? reviewScenarioOf(world) : undefined
-  installExecutables(state, review)
-  if (merged !== undefined) state.responses.push(...mergePullRequest(world, merged, board))
+  installExecutables(world, state, review)
+  const merging = findMergingPullRequest(world)
+  if (merging !== undefined) state.responses.push(...mergePullRequest(world, merging, board))
   if (board === undefined) {
     const config = projectConfig(new URL(state.serverUrl).hostname)
     const responses = [...state.responses, ...boardResponses(state, event), ...review === undefined ? [] : reviewRules(review)]
@@ -460,7 +471,7 @@ export async function runEvent(world: World, input: string, merged?: number): Pr
   }
   else {
     for (let earlier = 0; earlier < board.earlierRuns; earlier += 1) {
-      await runOnBoard(world, state, board, workflow, MANUAL_RUN)
+      await runOnBoard(world, state, board, workflow, MANUAL_RUN(RUNNER_REPOSITORY))
       await finishRun(world)
     }
     const closed = event.event_name === 'issues' && event.event['action'] === 'closed' ? z.object({ number: z.number() }).parse(event.event['issue']).number : undefined
@@ -470,26 +481,19 @@ export async function runEvent(world: World, input: string, merged?: number): Pr
   world.attach(JSON.stringify(state.run?.jobs, undefined, 2), { mediaType: 'application/json', fileName: `${workflow.name} の job と step` })
 }
 
-When(/^(?:利用者|スキル|書き込みの権限を持つ人|読み取りの権限だけを持つ collaborator )が、.+(?<!た)$/, async function (this: World, input: string) {
-  await runEvent(this, input)
-})
+/**
+レビューが始まる前に、コメントより後の日時の commit を PR のブランチに追加する
+*/
+export function pushAfterComment(world: World): void {
+  stateOf(world).headCommitAt = COMMIT_AFTER_COMMENT
+}
 
-When(/^利用者が (?:acme\/demo のブランチから、下書きでない PR #21 を開く|PR #21 を下書きからレビュー可能にする)$/, async function (this: World, input: string) {
-  await runEvent(this, input)
-})
-
-When('開発者が、#{int} をマージする', async function (this: World, number: number, input: string) {
-  await runEvent(this, input, number)
-})
-
-When('開発者が PR を作成する', async function (this: World, input: string) {
-  await runEvent(this, input)
-})
-
-When('そのコメントによる `pecot-review.yml` の実行が PR を確認する前に、利用者がコメントより後の日時の commit を PR のブランチに push する', async function (this: World, input: string) {
-  stateOf(this).headCommitAt = COMMIT_AFTER_COMMENT
-  await runEvent(this, input)
-})
+/**
+repo-settings が読む、リポの設定の応答を用意する
+*/
+export function prepareRepositorySettings(world: World): void {
+  stateOf(world).responses.push(repositorySettings())
+}
 
 // Then
 
@@ -563,79 +567,124 @@ Then('PR の Issue が閉じる', function (this: World) {
   expectEqual('Issue を閉じる要求', bodyOf(request), { state: 'closed', state_reason: 'completed' })
 })
 
-Then('ボードで、待っていた Issue の pecot-status が Ready になる', function (this: World) {
+Then('待っていた Issue が、Ready の列に移動する', { timeout: SANDBOX_TIMEOUT }, async function (this: World) {
+  const sandbox = sandboxWorldOf(this)
+  if (sandbox !== undefined) {
+    await requireWaitingFields(sandbox, { 'pecot-status': 'Ready' })
+    return
+  }
   requireSuccess(this)
   expectEqual('ボードへの書き込み', boardWrites(this), [{ itemId: WAITING_ITEM, optionId: READY_OPTION }])
 })
 
-Then('ボードで、待っていた Issue の pecot-status は Blocked のまま、Status が Needs Attention になる', function (this: World) {
+Then('待っていた Issue は、Blocked の列に残る', async function (this: World) {
+  const sandbox = sandboxWorldOf(this)
+  if (sandbox !== undefined) {
+    await requireWaitingColumn(sandbox, 'Blocked')
+    return
+  }
   requireSuccess(this)
+  expectEqual('Status でない欄への書き込み', boardWrites(this).filter(({ optionId }) => optionId !== NEEDS_ATTENTION_OPTION), [])
+})
+
+Then('待っていた Issue の Status が、Needs Attention になる', { timeout: SANDBOX_TIMEOUT }, async function (this: World) {
+  const sandbox = sandboxWorldOf(this)
+  if (sandbox !== undefined) {
+    await requireWaitingFields(sandbox, { Status: 'Needs Attention' })
+    return
+  }
   expectEqual('ボードへの書き込み', boardWrites(this), [{ itemId: WAITING_ITEM, optionId: NEEDS_ATTENTION_OPTION }])
 })
 
-Then('本文のキーワードで指した Issue は、開いたままになる', function (this: World) {
+Then('本文のキーワードの Issue は、開いたまま残る', function (this: World) {
   expectEqual('session-finish の step の結果', stepOf(this, FINISH_STEP).outcome, 'skipped')
   expectEqual('Issue を閉じる要求', githubOf(this).requests().filter(request => request.type === 'rest' && request.method === 'PATCH'), [])
 })
 
+Then(/^(?:ボードの同期|board-sync の step )は(成功|失敗)する$/, { timeout: SANDBOX_TIMEOUT }, async function (this: World, result: string) {
+  const sandbox = sandboxWorldOf(this)
+  if (sandbox !== undefined) {
+    await requireSynced(sandbox)
+    return
+  }
+  if (result === '成功') requireSuccess(this)
+  expectEqual('board-sync の step の結果', stepOf(this, SYNC_STEP).outcome, result === '成功' ? 'success' : 'failure')
+})
+
 Then('session-finish の step は失敗する', function (this: World) {
-  expectEqual('session-finish の step の結果', stepOf(this, FINISH_STEP).outcome, 'failure')
+  if (testMethodOf(this) === 'action') requireFailed(this, 'session-finish')
+  else expectEqual('session-finish の step の結果', stepOf(this, FINISH_STEP).outcome, 'failure')
 })
 
-Then('board-sync の action が実行され、成功する', function (this: World) {
-  requireSuccess(this)
-  expectEqual('board-sync の step の結果', stepOf(this, SYNC_STEP).outcome, 'success')
+Then('finish と sync の job は実行されない', function (this: World) {
+  expectEqual('job の結果', runOf(this).jobs.map(job => [job.id, job.result]), [['finish', 'skipped'], ['sync', 'skipped']])
 })
 
-Then('finish と sync の job は skipped になり、pecot-board-sync.yml の実行は失敗にならない', function (this: World) {
-  const { conclusion, jobs } = runOf(this)
-  expectEqual('job の結果', jobs.map(job => [job.id, job.result]), [['finish', 'skipped'], ['sync', 'skipped']])
-  expectEqual('実行の結果', conclusion, 'skipped')
+Then('ワークフローの実行は、失敗にならない', function (this: World) {
+  expectEqual('実行の結果', runOf(this).conclusion, 'skipped')
 })
 
 Then('ボードは更新されない', function (this: World) {
   expectEqual('GitHub への要求', githubOf(this).requests(), [])
 })
 
+function requireSingleJob(world: World, job: string): void {
+  const sandbox = sandboxWorldOf(world)
+  if (sandbox !== undefined) {
+    requireOnlyJob(sandbox, job)
+    return
+  }
+  requireSuccess(world)
+  expectEqual('実行された job', runOf(world).jobs.filter(({ result }) => result !== 'skipped').map(({ id }) => id), [job])
+}
+
 Then('{word} の job だけが実行される', function (this: World, job: string) {
-  requireSuccess(this)
-  expectEqual('実行された job', runOf(this).jobs.filter(({ result }) => result !== 'skipped').map(({ id }) => id), [job])
+  requireSingleJob(this, job)
 })
 
-Then('渡した名前のブランチが作成され、Issue に紐づく', function (this: World) {
-  requireSuccess(this)
-  expectEqual('ブランチを作成する要求', mutations(this, 'CreateLinkedBranch'), [{ input: { issueId: 'I_12', oid: HEAD_SHA, name: TASK_BRANCH } }])
+Then(/^(描画|診断)の処理だけが実行される$/, function (this: World, name: string) {
+  requireSingleJob(this, name === '描画' ? 'render' : 'app')
 })
 
-const SENT_LINK = z.object({ input: z.object({ issueId: z.string(), name: z.string() }) })
+const SENT_LINK = z.object({ input: z.object({ name: z.string() }) })
 
 Then('指定した名前のブランチが作成される', function (this: World) {
+  const sandbox = sandboxWorldOf(this)
+  if (sandbox !== undefined) {
+    requireBranchCreated(sandbox)
+    return
+  }
   requireSuccess(this)
   expectEqual('作成されたブランチの名前', mutations(this, 'CreateLinkedBranch').map(sent => SENT_LINK.parse(sent).input.name), [TASK_BRANCH])
 })
 
 Then('作成されたブランチが、Issue に紐づく', function (this: World) {
-  expectEqual('ブランチを紐づけた Issue', mutations(this, 'CreateLinkedBranch').map(sent => SENT_LINK.parse(sent).input.issueId), ['I_12'])
+  const sandbox = sandboxWorldOf(this)
+  if (sandbox !== undefined) {
+    requireBranchLinked(sandbox)
+    return
+  }
+  expectEqual('ブランチを紐づけた Issue', mutations(this, 'CreateLinkedBranch'), [{ input: { issueId: 'I_12', oid: HEAD_SHA, name: TASK_BRANCH } }])
 })
 
-Then(/^見出しが `(.+)` で始まるコメントが、GHE\.com の PR に投稿される$/, function (this: World, heading: string) {
+Then(/^見出しが `(.+)` で始まるコメントが、PR に投稿される$/, function (this: World, heading: string) {
   const sent = bodyOf(restRequest(this, 'POST', `/repos/${REPOSITORY}/issues/${String(PULL_REQUEST)}/comments`))
   const { body } = z.object({ body: z.string() }).safeParse(sent).data ?? { body: '' }
   if (!body.startsWith(`## ${heading}`)) throw new Error(`見出しが ${heading} で始まるコメントが投稿されていません: ${JSON.stringify(sent)} / ${stepLogs(this).join(' / ')}`)
 })
 
-Then(/^[\w-]+ の action の(?: (REST|GraphQL) API の)?要求が、すべて `(\S+)` に届く$/, function (this: World, api: string | null, url: string) {
+Then(/^(?:(REST|GraphQL) API の要求が、すべて|すべての要求が、) ?`(\S+)` に届く$/, function (this: World, api: string | null, url: string) {
   const { relay } = stateOf(this)
   if (relay === undefined) throw new Error('GHE.com のリポジトリのワークフローを、まだ実行していません')
   requireRequestsTo(url, relay.urls(), api === 'REST' ? 'rest' : (api === 'GraphQL' ? 'graphql' : 'all'))
 })
 
-Then('結果の `ok` が true になり、作成されたブランチの名前が入る', function (this: World) {
+Then('操作の結果に、作成されたブランチの名前が入る', function (this: World) {
   const { ok, result } = pecotResult(this)
   expectEqual('結果', { ok, branch: result['branch'] }, { ok: true, branch: TASK_BRANCH })
 })
 
-Then('一時ブランチの新しい commit に、Markdown を描画した HTML のファイルが追加される', function (this: World) {
+Then('一時ブランチに、描画した HTML のファイルが追加される', function (this: World) {
   const git = `/repos/${REPOSITORY}/git`
   const sent = (method: string, name: string): unknown => bodyOf(restRequest(this, method, `${git}/${name}`))
   const { tree } = SENT_TREE.parse(sent('POST', 'trees'))
@@ -645,7 +694,7 @@ Then('一時ブランチの新しい commit に、Markdown を描画した HTML 
   expectEqual('一時ブランチの更新', sent('PATCH', `refs/heads/${RENDER_BRANCH}`), { sha: RENDERED_SHA, force: false })
 })
 
-Then('結果の `ok` が true になり、その commit の SHA と HTML のファイルの名前が入る', function (this: World) {
+Then('操作の結果に、追加された commit と HTML のファイルの名前が入る', function (this: World) {
   const { ok, result } = pecotResult(this)
   expectEqual('結果', { ok, sha: result['sha'], files: result['files'] }, { ok: true, sha: RENDERED_SHA, files: [{ markdown: 'notes.md', html: 'notes.html' }] })
 })
@@ -655,27 +704,37 @@ Then('親、子の順のスタックが 1 つ作成される', function (this: W
   expectEqual('スタックを作成する要求', writes, [{ pull_requests: [PARENT_PULL_REQUEST, PULL_REQUEST] }])
 })
 
-Then('利用者の GitHub App のトークンで、ボードに欄と選択肢が作成される', function (this: World) {
+Then('GitHub App のトークンで、ボードに欄と選択肢が作成される', function (this: World) {
   const [created] = z.array(SENT_FIELD).parse(mutations(this, 'CreateProjectField'))
   expectEqual('作成された欄', created, { name: 'size', options: [{ name: 'S' }, { name: 'M' }] })
   expectEqual('使用されたトークン', [...new Set(githubOf(this).tokens())], [APP_TOKEN])
 })
 
-Then('PECOT_ATTACH_TOKEN の PAT で、画像が PR の本文に添付される', function (this: World) {
+Then('`PECOT_ATTACH_TOKEN` の PAT で、画像が PR の本文に添付される', function (this: World) {
   const { bin } = stateOf(this)
   expectEqual('gh の呼び出し', readFakeCalls(bin, 'gh').at(-1), ['pr', 'edit', String(PULL_REQUEST), '--attach', './shot.png'])
   expectEqual('gh に渡されたトークン', [...new Set(readFakeTokens(bin, 'gh'))], [ATTACH_TOKEN])
   expectEqual('一時ブランチを読んだトークン', [...new Set(githubOf(this).tokens())], [GITHUB_TOKEN])
 })
 
-Then('結果の `delete_branch_on_merge` と `default_branch` が、リポの設定の値と同じになる', function (this: World) {
+Then('操作の結果が、リポの今の設定と同じになる', function (this: World) {
+  const sandbox = sandboxWorldOf(this)
+  if (sandbox !== undefined) {
+    requireCurrentSettings(sandbox)
+    return
+  }
   requireSuccess(this)
   const { result } = pecotResult(this)
   const { delete_branch_on_merge, default_branch } = REPOSITORY_SETTINGS
   expectEqual('結果', { delete_branch_on_merge: result['delete_branch_on_merge'], default_branch: result['default_branch'] }, { delete_branch_on_merge, default_branch })
 })
 
-Then('リポの設定は、起動する前から変わらない', function (this: World) {
+Then('リポの設定は変更されない', function (this: World) {
+  const sandbox = sandboxWorldOf(this)
+  if (sandbox !== undefined) {
+    requireSettingsUnchanged(sandbox)
+    return
+  }
   const writes = githubOf(this).requests().filter(request => request.type === 'graphql' || request.method !== 'GET')
   expectEqual('書き込みの要求', writes, [])
 })
@@ -685,23 +744,12 @@ function requireSkill(world: World, step: string, skill: string): void {
   expectEqual(`${skill} スキルを実行する prompt`, stepOf(world, step).inputs['prompt'], `/pecot-w:${skill} ${REPOSITORY}/${String(PULL_REQUEST)}`)
 }
 
-Then('w-handoff スキルが、マージされた PR のリポの名前と番号を指定して実行される', function (this: World) {
+Then('w-handoff スキルが、マージされた PR を指定して実行される', function (this: World) {
   requireSkill(this, 'Hand off', 'w-handoff')
 })
 
-/**
-w-pr-review スキルが、Scenario の PR を指定して実行されたことを確認する
-*/
-export function requireReview(world: World): void {
-  requireSkill(world, 'Review', 'w-pr-review')
-}
-
-Then(/^`\/pecot-w:w-pr-review acme\/demo\/21` が実行される$/, function (this: World) {
-  requireReview(this)
-})
-
 Then('w-pr-review スキルが、その PR を指定して実行される', function (this: World) {
-  requireReview(this)
+  requireSkill(this, 'Review', 'w-pr-review')
 })
 
 Then('レビューの停止を知らせるコメントは、PR に投稿されない', function (this: World) {
@@ -709,29 +757,39 @@ Then('レビューの停止を知らせるコメントは、PR に投稿され�
   expectEqual('PR に投稿されたコメント', reviewScenarioOf(this).notices, [])
 })
 
-Then(/^(?:そのコメントによる実行では、)?w-pr-review スキルは実行されない$/, function (this: World) {
-  requireSuccess(this)
-  expectEqual('Review の step の結果', stepOf(this, 'Review').outcome, 'skipped')
-})
+/**
+PR がレビューされたかを、w-pr-review スキルを実行する step の結果で確認する
+*/
+export function requireReviewed(world: World, isReviewed: boolean): void {
+  if (isReviewed) {
+    requireSkill(world, 'Review', 'w-pr-review')
+    return
+  }
+  requireSuccess(world)
+  expectEqual('Review の step の結果', stepOf(world, 'Review').outcome, 'skipped')
+}
 
 function reactions(world: World): (readonly string[])[] {
   return readFakeCalls(stateOf(world).bin, 'gh').filter(call => call.some(argument => argument.endsWith('/reactions')))
 }
 
-Then('そのコメントに eyes のリアクションが付く', function (this: World) {
+Then('そのコメントに、eyes のリアクションが付く', function (this: World) {
+  const sandbox = sandboxWorldOf(this)
+  if (sandbox !== undefined) {
+    requireEyes(sandbox)
+    return
+  }
   const endpoint = `repos/${REPOSITORY}/issues/comments/${String(COMMENT_ID)}/reactions`
   expectEqual('リアクションを付ける呼び出し', reactions(this), [['api', '-X', 'POST', endpoint, '-f', 'content=eyes', '--silent']])
 })
 
-Then('そのコメントに eyes のリアクションは付かない', function (this: World) {
+Then('そのコメントに、eyes のリアクションは付かない', function (this: World) {
   expectEqual('リアクションを付ける呼び出し', reactions(this), [])
 })
 
-Then(/^(\S+) の job の (\S+) と (\S+) の step は skipped になる$/, function (this: World, id: string, first: string, second: string) {
-  const job = runOf(this).jobs.find(each => each.id === id)
-  expectEqual(`${id} の job の結果`, job?.result, 'success')
-  const outcomes = [first, second].map(name => [name, job?.steps.find(step => step.name === name)?.outcome])
-  expectEqual('step の結果', outcomes, [[first, 'skipped'], [second, 'skipped']])
+Then('PR のコードは checkout されない', function (this: World) {
+  expectEqual('review の job の結果', runOf(this).jobs.find(each => each.id === 'review')?.result, 'success')
+  expectEqual('Checkout の step の結果', stepOf(this, 'Checkout').outcome, 'skipped')
 })
 
 Then('PR に、コメントとリアクションは追加されない', function (this: World) {
@@ -739,7 +797,7 @@ Then('PR に、コメントとリアクションは追加されない', function
   expectEqual('GitHub への要求', githubOf(this).requests(), [])
 })
 
-Then('board-sync の action が、`token` の値を、ログで隠す値として GitHub に登録する', function (this: World) {
+Then('指定されたトークンの値が、ログで隠す値として GitHub に登録される', function (this: World) {
   requireSuccess(this)
   const lines = stepOf(this, SYNC_STEP).log.split('\n', 1)
   if (!lines.includes(`::add-mask::${APP_TOKEN}`)) throw new Error(`board-sync の action が、token の値をマスクしていません: ${lines.join(' / ')}`)

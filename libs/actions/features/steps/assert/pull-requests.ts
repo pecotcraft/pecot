@@ -1,34 +1,38 @@
 // Scenario でマージする PR と、その PR が閉じる Issue を用意し、Issue の状態を確認する step
 import { Given, Then, type World } from '@cucumber/cucumber'
 
+import { pullRequestFactsOf } from '../../support/events.js'
 import { createErrorReply, failureOf } from '../../support/github-errors.js'
 import { issueNumbersIn } from '../../support/issue-numbers.js'
-import { mergingPullRequest, pullRequestOf, setOpenIssues, setPullRequest } from '../../support/pull-request.js'
+import { mergingPullRequest, setOpenIssues, setPullRequest } from '../../support/pull-request.js'
 import { receivedRequests } from '../../support/received-requests.js'
-import { REPOSITORY } from '../../support/repository-responses.js'
+import { PULL_REQUEST, REPOSITORY, TASK_BRANCH } from '../../support/repository-responses.js'
 
-Given('ブランチ `{word}` から、既定のブランチでない `{word}` への PR #{int} がある', function (this: World, head: string, base: string, number: number) {
-  setPullRequest(this, { number, head, base, body: '変更の説明です。\n' })
+const DESCRIPTION = '変更の説明です。\n'
+
+function addPullRequest(world: World, head: string, base: string): void {
+  setPullRequest(world, { number: PULL_REQUEST, head, base, body: DESCRIPTION })
+  Object.assign(pullRequestFactsOf(world), { branch: head, base })
+}
+
+Given('既定のブランチでないブランチへの PR がある', function (this: World) {
+  addPullRequest(this, TASK_BRANCH, 'develop')
 })
 
-Given('ブランチ `{word}` から既定のブランチへの PR #{int} がある', function (this: World, head: string, number: number) {
-  setPullRequest(this, { number, head, base: 'main', body: '変更の説明です。\n' })
+Given('既定のブランチへの、#{int} を閉じる PR がある', function (this: World, issue: number) {
+  addPullRequest(this, `feature/${String(issue)}`, 'main')
 })
 
-Given('#{int} の本文に、`Closes #{int}` がある', function (this: World, number: number, issue: number) {
-  pullRequestOf(this, number).body = `Closes #${String(issue)}\n`
-})
-
-Given('#{int} の本文に、`Closes #{int}` と `Closes #{int}` がある', function (this: World, number: number, first: number, second: number) {
-  pullRequestOf(this, number).body = `Closes #${String(first)}\nCloses #${String(second)}\n`
+Given(/^その PR の本文に、(#[\d と#]+) を閉じるキーワードがある$/u, function (this: World, issues: string) {
+  mergingPullRequest(this).body = issueNumbersIn(issues).map(issue => `Closes #${String(issue)}\n`).join('')
 })
 
 Given(/^Issue (#[\d・と #]+) が開いている$/u, function (this: World, issues: string) {
   setOpenIssues(this, issueNumbersIn(issues))
 })
 
-Given('GitHub が、#{int} を閉じる要求に、状態コード {int} と「{}」のエラーを返す', function (this: World, number: number, status: number, message: string) {
-  mergingPullRequest(this).rejectedClose = { number, reply: createErrorReply(this, failureOf(`${String(status)} ${message}`)) }
+Given('GitHub が、#{int} を閉じる要求を「{}」のエラーで拒否する', function (this: World, number: number, message: string) {
+  mergingPullRequest(this).rejectedClose = { number, reply: createErrorReply(this, failureOf(`403 ${message}`)) }
 })
 
 Then('#{int} と #{int} は開いたまま残る', function (this: World, first: number, second: number) {

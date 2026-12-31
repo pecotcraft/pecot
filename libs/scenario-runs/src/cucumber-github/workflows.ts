@@ -7,7 +7,7 @@ import path from 'node:path'
 import process from 'node:process'
 import { setTimeout as sleep } from 'node:timers/promises'
 
-import { After, BeforeStep, Given, Then, When } from '@cucumber/cucumber'
+import { After, Given, Then, When } from '@cucumber/cucumber'
 import { parse } from 'yaml'
 
 import type { AssertWorld } from '../cucumber/assert/world.js'
@@ -23,6 +23,7 @@ const REPO_ROOT = path.resolve(import.meta.dirname, '../../../..')
 const MINUTE = 60 * 1000
 const POLL = 20 * 1000
 const RUN_MINUTES = 45
+const THEN_TIMEOUT = (RUN_MINUTES + 5) * MINUTE
 const WORKFLOW_DIRECTORY = '.github/workflows'
 const ONE_PIXEL_PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
 // Markdown の画像の記法の先頭の文字。文の規則が文字列の感嘆符を止めるため、符号位置で書く
@@ -46,6 +47,15 @@ interface WorkflowRun {
   readonly updatedAt: string
 }
 
+// 利用者の操作が開始する実行。Then は、操作より後に開始した実行の終わりを待つ
+interface Operation {
+  readonly workflow: string
+  readonly event: string
+  readonly startedAt: number
+  readonly isMerge: boolean
+  runs: readonly WorkflowRun[] | undefined
+}
+
 interface OpsRun {
   readonly run: WorkflowRun
   readonly result: Json
@@ -63,19 +73,20 @@ pecot-actions のワークフロー・フック・導入の確かめが、1 つ�
 */
 interface WorkflowState {
   readonly requestId: string
-  readonly installed: Map<string, string>
   readonly cleanups: Cleanup[]
   readonly environment: Map<string, string | undefined>
   readonly numbers: Map<string, number>
-  readonly runs: Map<string, readonly WorkflowRun[]>
+  // 最後に配置したワークフローの、名前・内容・ref
+  installed: { readonly name: string, readonly content: string, readonly ref: string } | undefined
+  operation: Operation | undefined
+  opsRequests: number
   opsRuns: readonly OpsRun[]
-  ref: string | undefined
+  // PR を作成するブランチと、PR の題
+  proposal: { readonly branch: string, readonly title: string } | undefined
   branch: string | undefined
-  branchHead: string | undefined
 }
 
 const states = new WeakMap<AssertWorld, WorkflowState>()
-const whenStartedAt = new WeakMap<AssertWorld, number>()
 
 function isRecord(value: unknown): value is Json {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -94,21 +105,21 @@ function stateOf(world: AssertWorld): WorkflowState {
   if (existing !== undefined) return existing
   const state: WorkflowState = {
     requestId: `cuj-${randomBytes(4).toString('hex')}`,
-    installed: new Map(),
     cleanups: [],
     environment: new Map(),
     numbers: new Map(),
-    runs: new Map(),
+    installed: undefined,
+    operation: undefined,
+    opsRequests: 0,
     opsRuns: [],
-    ref: undefined,
+    proposal: undefined,
     branch: undefined,
-    branchHead: undefined,
   }
   states.set(world, state)
   return state
 }
 
-// 利用者のコマンドは process.env を受け継ぐ。値は CUJ_* の環境変数で渡し、After で元に戻す
+// pecot-workflow の step は、値を CUJ_* の環境変数で読む。After で元に戻す
 function exportValue(world: AssertWorld, name: string, value: string): void {
   const state = stateOf(world)
   // eslint-disable-next-line security/detect-object-injection -- name はこのファイルが決めた CUJ_* の名前
@@ -139,16 +150,14 @@ function sandboxOf(world: AssertWorld): SandboxTarget {
     exportValue(world, 'CUJ_REPO', target.repo)
     exportValue(world, 'CUJ_PREFIX', target.titlePrefix)
     exportValue(world, 'CUJ_CLONE', world.childCwd)
-    exportValue(world, 'CUJ_PECOT_ROOT', REPO_ROOT)
-    exportValue(world, 'CUJ_REQUEST_ID', state.requestId)
     exportValue(world, 'CUJ_WORK', work)
   }
   return target
 }
 
-function remember(world: AssertWorld, key: string, variable: string, value: number): void {
+function remember(world: AssertWorld, key: string, value: number): void {
   stateOf(world).numbers.set(key, value)
-  exportValue(world, variable, String(value))
+  if (key === 'pr') exportValue(world, 'CUJ_PR', String(value))
 }
 
 function numberOf(world: AssertWorld, key: string): number {
@@ -191,18 +200,6 @@ function arrayIn(result: unknown, key: string): readonly unknown[] {
   if (Array.isArray(result)) return result
   const value = valueAt(result, key)
   return Array.isArray(value) ? value : []
-}
-
-function requireCommandSucceeded(world: AssertWorld): void {
-  if (world.commandExitCode !== 0) {
-    throw new Error(`利用者のコマンドが終了コード ${String(world.commandExitCode)} で終わりました: ${world.commandOutput.slice(-2000)}`)
-  }
-}
-
-function whenStarted(world: AssertWorld): number {
-  const started = whenStartedAt.get(world)
-  if (started === undefined) throw new Error('When の step が動いていません')
-  return started
 }
 
 // テスト環境のリポに書き込む、このブランチのワークフロー
@@ -368,27 +365,35 @@ function restoreTemplate(world: AssertWorld, name: string, original: string | un
   return Promise.resolve()
 }
 
-async function installTemplate(world: AssertWorld, name: string, isOnMain: boolean, edit = (template: string): string => template): Promise<void> {
+// GitHub の操作のワークフローは、ref を指定して起動するので、ブランチに配置する。ほかは、契機のイベントが main のファイルを読む
+const BRANCH_TEMPLATE = 'pecot-github-ops'
+
+/**
+利用者のリポに、このブランチのワークフローを配置する
+*/
+export async function installWorkflow(world: AssertWorld, name: string): Promise<void> {
   const target = sandboxOf(world)
   const state = stateOf(world)
-  const sha = pushedHead()
   const file = `${WORKFLOW_DIRECTORY}/${name}.yml`
-  const content = edit(workingTreeTemplate(name, sha))
+  const content = workingTreeTemplate(name, pushedHead())
   const originalPath = path.join(world.childCwd, file)
   const original = existsSync(originalPath) ? readFileSync(originalPath, 'utf8') : undefined
-  state.installed.set(name, content)
   world.attach(content, { mediaType: 'text/plain', fileName: `このブランチの ${name}.yml` })
-  if (!isOnMain) {
+  if (name === BRANCH_TEMPLATE) {
     const branch = `${target.branchPrefix}/template-${name}`
     await branchWithFile(world, { branch, from: 'main', file, content, sha: original === undefined ? undefined : blobSha(original) })
-    state.ref = branch
-    exportValue(world, 'CUJ_REF', branch)
+    state.installed = { name, content, ref: branch }
     return
   }
   state.cleanups.push({ name: `${name}.yml を戻す`, run: () => restoreTemplate(world, name, original) })
   writeMainWorkflow(target.repo, file, content, `cuj: ${file} を置く`)
-  state.ref = 'main'
-  exportValue(world, 'CUJ_REF', 'main')
+  state.installed = { name, content, ref: 'main' }
+}
+
+function installedOf(world: AssertWorld): NonNullable<WorkflowState['installed']> {
+  const { installed } = stateOf(world)
+  if (installed === undefined) throw new Error('ワークフローをまだ配置していません')
+  return installed
 }
 
 // run と job
@@ -417,44 +422,50 @@ function describeRuns(runs: readonly WorkflowRun[]): string {
   return runs.map(run => `${String(run.id)} ${run.displayTitle} (${run.event}, ${run.status}, ${run.conclusion || '-'}) 作成 ${run.createdAt} 更新 ${run.updatedAt}`).join('; ') || 'なし'
 }
 
-// gh pr merge は merge queue に入れて戻るので、PR を作ったときの run を除くよう、GitHub の merged_at より後の run を選ぶ
-function mergedAt(world: AssertWorld): number | 'pending' | undefined {
-  if (world.commands.every(command => !command.includes('gh pr merge'))) return undefined
-  const target = sandboxOf(world)
-  const merged = gh(['api', `repos/${target.repo}/pulls/${String(numberOf(world, 'pr'))}`, '--jq', '.merged_at // ""']).trim()
-  return merged === '' ? 'pending' : Date.parse(merged)
+/**
+利用者の操作の開始を記録する。後の Then は、この時刻より後に、event で開始した workflow の実行を待つ
+*/
+export function beginOperation(world: AssertWorld, workflow: string, event: string, isMerge = false): void {
+  stateOf(world).operation = { workflow, event, startedAt: Date.now(), isMerge, runs: undefined }
 }
 
-function matchTemplateRuns(world: AssertWorld, name: string, event: string): WorkflowRun[] {
-  const target = sandboxOf(world)
-  const state = stateOf(world)
-  const merged = event === 'workflow_dispatch' ? undefined : mergedAt(world)
-  return merged === 'pending'
-    ? []
-    : listRuns(target.repo, `${name}.yml`, event, merged ?? whenStarted(world) - 5000).filter(run => (event === 'workflow_dispatch'
-        ? run.headBranch === state.ref
-        : run.displayTitle.includes(target.titlePrefix)))
+function operationOf(world: AssertWorld): Operation {
+  const { operation } = stateOf(world)
+  if (operation === undefined) throw new Error('ワークフローを開始する操作を、まだ実行していません')
+  return operation
 }
 
-async function waitTemplateRuns(world: AssertWorld, name: string, event: string): Promise<readonly WorkflowRun[]> {
+// マージは merge queue を通るので、PR を作成したときの実行を除くよう、GitHub の merged_at より後の実行を選ぶ
+function startOf(world: AssertWorld, operation: Operation): number | undefined {
+  if (!operation.isMerge) return operation.startedAt - 5000
+  const merged = gh(['api', `repos/${sandboxOf(world).repo}/pulls/${String(numberOf(world, 'pr'))}`, '--jq', '.merged_at // ""']).trim()
+  return merged === '' ? undefined : Date.parse(merged)
+}
+
+function matchOperationRuns(world: AssertWorld, operation: Operation): WorkflowRun[] {
+  const target = sandboxOf(world)
+  const since = startOf(world, operation)
+  if (since === undefined) return []
+  const runs = listRuns(target.repo, `${operation.workflow}.yml`, operation.event, since)
+  return runs.filter(operation.event === 'workflow_dispatch' ? run => run.headBranch === installedOf(world).ref : run => run.displayTitle.includes(target.titlePrefix))
+}
+
+async function finishedRuns(world: AssertWorld): Promise<readonly WorkflowRun[]> {
+  const operation = operationOf(world)
+  if (operation.runs !== undefined) return operation.runs
+  const { workflow, event } = operation
   const deadline = Date.now() + RUN_MINUTES * MINUTE
   let runs: WorkflowRun[] = []
   while (Date.now() < deadline) {
-    runs = matchTemplateRuns(world, name, event)
+    runs = matchOperationRuns(world, operation)
     if (runs.length > 0 && runs.every(run => run.status === 'completed')) break
     await sleep(POLL)
   }
   if (runs.length === 0 || runs.some(run => run.status !== 'completed')) {
-    throw new Error(`${name}.yml の実行が、契機 ${event} で ${String(RUN_MINUTES)} 分のうちに終わりません: ${describeRuns(runs)}`)
+    throw new Error(`${workflow}.yml の実行が、契機 ${event} で ${String(RUN_MINUTES)} 分のうちに終わりません: ${describeRuns(runs)}`)
   }
-  stateOf(world).runs.set(name, runs)
-  world.attach(describeRuns(runs), { mediaType: 'text/plain', fileName: `${name}.yml の実行` })
-  return runs
-}
-
-function storedRuns(world: AssertWorld, name: string): readonly WorkflowRun[] {
-  const runs = stateOf(world).runs.get(name)
-  if (runs === undefined) throw new Error(`${name}.yml の実行をまだ待っていません。先に実行の終わりを確かめる Then を置いてください`)
+  operation.runs = runs
+  world.attach(describeRuns(runs), { mediaType: 'text/plain', fileName: `${workflow}.yml の実行` })
   return runs
 }
 
@@ -470,26 +481,81 @@ function attachFailedSteps(world: AssertWorld, runs: readonly WorkflowRun[]): st
 
 // github-ops の結果
 
+/**
+github-ops の操作を起動する。終わりは待たない
+*/
+export function startOperation(world: AssertWorld, operation: string, parameters: Json): void {
+  const state = stateOf(world)
+  const { ref } = installedOf(world)
+  state.opsRequests += 1
+  dispatch(world, BRANCH_TEMPLATE, ref, { operation, request_id: `${state.requestId}-${String(state.opsRequests)}`, params: JSON.stringify(parameters) })
+}
+
+function dispatch(world: AssertWorld, workflow: string, reference: string, inputs: Readonly<Record<string, string>>): void {
+  const fields = Object.entries(inputs).flatMap(([name, value]) => ['-f', `inputs[${name}]=${value}`])
+  gh(['api', '-X', 'POST', `repos/${sandboxOf(world).repo}/actions/workflows/${workflow}.yml/dispatches`, '-f', `ref=${reference}`, ...fields])
+}
+
+// 起動した github-ops の実行が、すべて終わるまで待つ
+async function finishedOperations(world: AssertWorld): Promise<readonly OpsRun[]> {
+  const target = sandboxOf(world)
+  const state = stateOf(world)
+  const count = state.opsRequests
+  if (state.opsRuns.length === count) return state.opsRuns
+  const deadline = Date.now() + RUN_MINUTES * MINUTE
+  let runs: WorkflowRun[] = []
+  while (Date.now() < deadline) {
+    runs = listRuns(target.repo, `${BRANCH_TEMPLATE}.yml`, 'workflow_dispatch', Date.parse(world.startedAt)).filter(run => run.displayTitle.includes(state.requestId))
+    if (runs.length >= count && runs.every(run => run.status === 'completed')) break
+    await sleep(POLL)
+  }
+  if (runs.length !== count || runs.some(run => run.status !== 'completed')) {
+    throw new Error(`pecot-github-ops.yml の実行が ${String(count)} 件そろって終わりません: ${describeRuns(runs)}`)
+  }
+  state.opsRuns = runs.toSorted((left, right) => requestIndex(left) - requestIndex(right)).map(run => ({ run, result: pecotResult(world, run) }))
+  world.attach(JSON.stringify(state.opsRuns, undefined, 2), { mediaType: 'application/json', fileName: 'pecot-github-ops.yml の PECOT_RESULT' })
+  return state.opsRuns
+}
+
+/**
+起動した github-ops の操作が、すべて成功したか、すべて失敗したことを確認する。実行の結論と、結果の ok を比べる
+*/
+export async function requireOperations(world: AssertWorld, isSuccess: boolean): Promise<void> {
+  const conclusion = isSuccess ? 'success' : 'failure'
+  const finished = await finishedOperations(world)
+  const others = finished.filter(({ run, result }) => run.conclusion !== conclusion || result['ok'] !== isSuccess)
+  if (finished.length > 0 && others.length === 0) return
+  throw new Error(`pecot-github-ops.yml の実行に、${conclusion} でないものがあります: ${describeRuns(others.map(({ run }) => run))}${attachFailedSteps(world, others.map(({ run }) => run))}`)
+}
+
 function requestIndex(run: WorkflowRun): number {
   return Number(/-(\d+)$/.exec(run.displayTitle)?.[1] ?? '0')
 }
 
-function pecotResult(repository: string, run: WorkflowRun): Json {
+function pecotResult(world: AssertWorld, run: WorkflowRun): Json {
+  const repository = sandboxOf(world).repo
   // 開始しなかった job（skipped と、開始の前の cancelled）には step とログが無い
   const jobs = jobsOfRun(gh, repository, run.id).filter(job => job.steps.length > 0)
   const log = jobs.map(job => jobLog(gh, repository, job.id)).join('\n')
   const lines = log.split('\n').map(line => /PECOT_RESULT (\{.*\})\s*$/.exec(line)?.[1]).filter(line => line !== undefined)
   const last = lines.at(-1)
-  if (last === undefined) throw new Error(`pecot-github-ops.yml の実行 ${String(run.id)} のログに PECOT_RESULT の行がありません`)
+  if (last === undefined) throw new Error(`pecot-github-ops.yml の実行 ${String(run.id)} のログに PECOT_RESULT の行がありません${attachFailedSteps(world, [run])}`)
   const parsed: unknown = JSON.parse(last)
   if (!isRecord(parsed)) throw new Error(`PECOT_RESULT がオブジェクトでありません: ${last}`)
   return parsed
 }
 
-function opsResult(world: AssertWorld, index: number): Json {
-  const entry = stateOf(world).opsRuns[index - 1]
-  if (entry === undefined) throw new Error(`pecot-github-ops.yml の ${String(index)} 件目の実行がありません。終わった実行は ${String(stateOf(world).opsRuns.length)} 件です`)
-  return entry.result
+function opsRun(world: AssertWorld, index: number): OpsRun {
+  const entry = stateOf(world).opsRuns.at(index)
+  if (entry === undefined) throw new Error('pecot-github-ops.yml の実行の終わりを、まだ待っていません')
+  return entry
+}
+
+/**
+最後に起動した github-ops の操作の結果から、key の値を返す
+*/
+export function operationValue(world: AssertWorld, key: string): unknown {
+  return valueAt(opsRun(world, -1).result, key)
 }
 
 function valueAt(value: unknown, key: string): unknown {
@@ -504,16 +570,6 @@ function valueAt(value: unknown, key: string): unknown {
 }
 
 // PR とコメント
-
-function pullNumber(world: AssertWorld): number {
-  const stored = stateOf(world).numbers.get('pr')
-  if (stored !== undefined) return stored
-  const target = sandboxOf(world)
-  for (const match of world.commandOutput.matchAll(/github\.com\/([\w.-]+\/[\w.-]+)\/pulls?\/(\d+)/g)) {
-    if (match[1] === target.repo && match[2] !== undefined) return Number(match[2])
-  }
-  throw new Error(`利用者のコマンドの出力に、検証用の PR の URL がありません: ${world.commandOutput.slice(-1000)}`)
-}
 
 function commentsOf(endpoint: string): Comment[] {
   return arrayIn(ghJson(['api', `${endpoint}?per_page=100`]), 'comments').filter(entry => isRecord(entry)).map((entry) => {
@@ -584,10 +640,6 @@ async function closeScenario(world: AssertWorld, state: WorkflowState | undefine
   throw new Error(world.cleanupFailure)
 }
 
-BeforeStep(function (this: AssertWorld, { pickleStep }) {
-  if (String(pickleStep.type) === 'Action') whenStartedAt.set(this, Date.now())
-})
-
 // After は定義の逆の順に動く。共通の片付けより先に動き、共通の片付けが呼ぶ afterScenario に足す
 After({ name: 'ワークフロー・フックの確かめを片付ける' }, function (this: AssertWorld) {
   const state = states.get(this)
@@ -596,24 +648,6 @@ After({ name: 'ワークフロー・フックの確かめを片付ける' }, fun
 })
 
 // pecot-actions のワークフローの確かめの Given
-
-Given('テスト環境のリポの新しいブランチに、このブランチの {word}.yml をコミットする', async function (this: AssertWorld, name: string) {
-  await installTemplate(this, name, false)
-})
-
-// 組織の変数はリポの単位では外せず、空の値のリポの変数も GitHub が断る。変数の無いリポの代わりに、ワークフローが読む変数の名前を、値の無い名前に変える
-Given('テスト環境のリポの新しいブランチに、変数 {word} を値の無い名前に変えた {word}.yml をコミットする', async function (this: AssertWorld, variable: string, name: string) {
-  const unset = `${variable}_UNSET`
-  if (variableValue(sandboxOf(this).repo, unset) !== '') throw new Error(`テスト環境のリポの変数 ${unset} に値があります`)
-  await installTemplate(this, name, false, (template) => {
-    if (!template.includes(`vars.${variable}`)) throw new Error(`${name}.yml が変数 ${variable} を読んでいません`)
-    return template.split(`vars.${variable}`).join(`vars.${unset}`)
-  })
-})
-
-Given('テスト環境のリポの main に、このブランチの {word}.yml をコミットする', { timeout: 60 * MINUTE }, async function (this: AssertWorld, name: string) {
-  await installTemplate(this, name, true)
-})
 
 // 同じ名前の変数は、GitHub と同じくリポの値を組織の値より先に使う
 function variableValue(repository: string, name: string): string {
@@ -624,10 +658,20 @@ function variableValue(repository: string, name: string): string {
   return ''
 }
 
-Given('テスト環境のリポに変数 {word} がある', function (this: AssertWorld, name: string) {
-  const value = variableValue(sandboxOf(this).repo, name)
-  if (value === '') throw new Error(`テスト環境のリポの変数 ${name} が空です`)
-})
+/**
+変数が登録されていることを確認する
+*/
+export function requireVariable(world: AssertWorld, name: string): void {
+  if (variableValue(sandboxOf(world).repo, name) === '') throw new Error(`テスト環境のリポの変数 ${name} が空です`)
+}
+
+/**
+Claude Code の OAuth トークンの secret を読めることを確認する
+*/
+export function requireModelToken(world: AssertWorld): void {
+  const secrets = ghJson(['api', `repos/${sandboxOf(world).repo}/actions/organization-secrets`, '--jq', '[.secrets[].name]'])
+  if (!Array.isArray(secrets) || !secrets.includes('CLAUDE_CODE_OAUTH_TOKEN')) throw new Error(`テスト環境のリポから CLAUDE_CODE_OAUTH_TOKEN が読めません: ${JSON.stringify(secrets)}`)
+}
 
 // 前提の Issue と、前提を待つ Blocked の Issue を作成し、ボードに追加する。waitingBody は、待つ Issue の本文を前提の番号から作成する
 async function createWaitingIssues(world: AssertWorld, waitingBody: (prerequisite: number) => string): Promise<void> {
@@ -639,20 +683,23 @@ async function createWaitingIssues(world: AssertWorld, waitingBody: (prerequisit
     await callGithub(world, 'projects_write', { method: 'add_project_item', owner: target.owner, owner_type: 'org', project_number: target.projectNumber, item_owner: target.owner, item_repo: repositoryName(target), item_type: 'issue', issue_number: number })
   }
   await callGithub(world, 'projects_write', { method: 'update_project_item', owner: target.owner, owner_type: 'org', project_number: target.projectNumber, item_owner: target.owner, item_repo: repositoryName(target), issue_number: waiting, updated_field: { name: 'pecot-status', value: 'Blocked' } })
-  remember(world, 'prerequisite', 'CUJ_PREREQUISITE', prerequisite)
-  remember(world, 'waiting', 'CUJ_WAITING', waiting)
+  remember(world, 'prerequisite', prerequisite)
+  remember(world, 'waiting', waiting)
 }
 
 function waitingText(prerequisite: number): string {
   return `#${String(prerequisite)} を待つ、シナリオのテストの Issue です。`
 }
 
-Given('テスト環境のボードに前提の Issue と、それを待つ Blocked の Issue がある', async function (this: AssertWorld) {
-  await createWaitingIssues(this, waitingText)
-})
+/**
+ボードに、前提の Issue と、それを待つ Blocked の Issue を用意する
+*/
+export async function createWaitingIssue(world: AssertWorld): Promise<void> {
+  await createWaitingIssues(world, waitingText)
+}
 
 // 本文に `## Waits for merge` の節がある Issue は、前提の PR が開いている間は Ready に移動しない
-Given('テスト環境のボードに前提の Issue と、前提の PR のマージを待つ Blocked の Issue がある', async function (this: AssertWorld) {
+Given('ボードに、前提の Issue と、前提の PR のマージを待つ Blocked の Issue がある', async function (this: AssertWorld) {
   await createWaitingIssues(this, prerequisite => `${waitingText(prerequisite)}\n\n## Waits for merge\n\n- #${String(prerequisite)}: シナリオのテストで、前提の PR のマージを待つため`)
 })
 
@@ -662,7 +709,7 @@ async function createClosingPull(world: AssertWorld): Promise<number> {
   const branch = `${target.branchPrefix}/${String(prerequisite)}`
   await branchWithFile(world, { branch, from: 'main', file: `cuj/prerequisite-${String(prerequisite)}.md`, content: '# 前提\n\nシナリオの前提の変更です。\n' })
   const pull = await createPull(world, '前提の Issue を閉じる', branch, 'main', `Closes #${String(prerequisite)}`)
-  remember(world, 'pr', 'CUJ_PR', pull)
+  remember(world, 'pr', pull)
   return pull
 }
 
@@ -704,46 +751,43 @@ Given('前提の Issue を閉じる PR がある', async function (this: AssertW
   await createClosingPull(this)
 })
 
-Given('PR の作成で開始した {word}.yml の実行が完了している', { timeout: 60 * MINUTE }, async function (this: AssertWorld, name: string) {
-  await waitPullRuns(this, name, { pull: numberOf(this, 'pr'), events: ['pull_request'], startedBy: '作成', deadline: Date.now() + RUN_MINUTES * MINUTE, unmet: unmetOpenConditions })
+Given('PR の作成で開始したボードの同期が完了した', { timeout: 60 * MINUTE }, async function (this: AssertWorld) {
+  await waitPullRuns(this, 'pecot-board-sync', { pull: numberOf(this, 'pr'), events: ['pull_request'], startedBy: '作成', deadline: Date.now() + RUN_MINUTES * MINUTE, unmet: unmetOpenConditions })
 })
 
-Given('待っていた Issue が Blocked の列に残っている', async function (this: AssertWorld) {
-  const fields = await waitingFields(this, ['pecot-status'])
-  const status = fields.get('pecot-status') ?? ''
-  if (status !== 'Blocked') throw new Error(`待っていた Issue #${String(numberOf(this, 'waiting'))} が、PR のマージの前に Blocked の列にありません: ${status}`)
+Given('待っていた Issue は、Blocked の列に残っている', async function (this: AssertWorld) {
+  await requireWaitingColumn(this, 'Blocked')
 })
 
-Given('前提の Issue を閉じる PR がマージされ、待っていた Issue が Ready の列に移動している', { timeout: 60 * MINUTE }, async function (this: AssertWorld) {
-  const target = sandboxOf(this)
+Given('前提の Issue を閉じる PR がマージされた', { timeout: 60 * MINUTE }, async function (this: AssertWorld) {
   const pull = await createClosingPull(this)
   const deadline = Date.now() + RUN_MINUTES * MINUTE
-  gh(['pr', 'merge', String(pull), '-R', target.repo])
+  mergePull(this)
   await waitMergeRuns(this, 'pecot-board-sync', pull, deadline)
-  await waitForWaitingFields(this, { 'pecot-status': 'Ready' }, Math.max(deadline - Date.now(), MINUTE))
 })
 
-Given('待っていた Issue の Status を {string} にしてある', async function (this: AssertWorld, status: string) {
+Given('待っていた Issue が、Ready の列に移動した', { timeout: 15 * MINUTE }, async function (this: AssertWorld) {
+  await requireWaitingFields(this, { 'pecot-status': 'Ready' })
+})
+
+Given('待っていた Issue の Status は、Needs Attention になっている', async function (this: AssertWorld) {
   const target = sandboxOf(this)
-  await callGithub(this, 'projects_write', { method: 'update_project_item', owner: target.owner, owner_type: 'org', project_number: target.projectNumber, item_owner: target.owner, item_repo: repositoryName(target), issue_number: numberOf(this, 'waiting'), updated_field: { name: 'Status', value: status } })
+  await callGithub(this, 'projects_write', { method: 'update_project_item', owner: target.owner, owner_type: 'org', project_number: target.projectNumber, item_owner: target.owner, item_repo: repositoryName(target), issue_number: numberOf(this, 'waiting'), updated_field: { name: 'Status', value: 'Needs Attention' } })
 })
 
-Given('テスト環境のボードの Archived の列に、Issue のカードが {int} 件ある', { timeout: 15 * MINUTE }, async function (this: AssertWorld, count: number) {
+Given('ボードの Archived の列に、Issue のカードが {int} 件ある', { timeout: 15 * MINUTE }, async function (this: AssertWorld, count: number) {
   const target = sandboxOf(this)
   const item = { owner: target.owner, owner_type: 'org', project_number: target.projectNumber, item_owner: target.owner, item_repo: repositoryName(target) }
   for (let index = 0; index < count; index += 1) {
     const number = await createIssue(this, `Archived のカード ${String(index + 1)}`, 'シナリオのテストで、Archived の列に置く Issue です。')
     await callGithub(this, 'projects_write', { ...item, method: 'add_project_item', item_type: 'issue', issue_number: number })
     await callGithub(this, 'projects_write', { ...item, method: 'update_project_item', issue_number: number, updated_field: { name: 'pecot-status', value: 'Archived' } })
-    if (index === 0) remember(this, 'archived', 'CUJ_ARCHIVED', number)
+    if (index === 0) remember(this, 'archived', number)
   }
 })
 
-Given('テスト環境のリポにモデルの資格情報があり、main に pecot のプロジェクトの設定がある', function (this: AssertWorld) {
-  const target = sandboxOf(this)
-  const secrets = ghJson(['api', `repos/${target.repo}/actions/organization-secrets`, '--jq', '[.secrets[].name]'])
-  if (!Array.isArray(secrets) || !secrets.includes('CLAUDE_CODE_OAUTH_TOKEN')) throw new Error(`テスト環境のリポから CLAUDE_CODE_OAUTH_TOKEN が読めません: ${JSON.stringify(secrets)}`)
-  const configs = ghJson(['api', `repos/${target.repo}/contents/.pecot/config/projects?ref=main`, '--jq', '[.[].name]'])
+Given('そのリポに、プロジェクトの設定がある', function (this: AssertWorld) {
+  const configs = ghJson(['api', `repos/${sandboxOf(this).repo}/contents/.pecot/config/projects?ref=main`, '--jq', '[.[].name]'])
   if (!Array.isArray(configs) || configs.every(name => typeof name !== 'string' || !name.endsWith('.json'))) throw new Error(`テスト環境のリポの main に pecot のプロジェクトの設定がありません: ${JSON.stringify(configs)}`)
 })
 
@@ -752,35 +796,35 @@ Given('親の Epic の無い Issue と、それを閉じる PR がある', async
   const issue = await createIssue(this, '引き継ぎの Issue', 'シナリオのテストで、PR のマージで閉じる Issue です。親の Epic はありません。')
   const branch = `${target.branchPrefix}/${String(issue)}`
   await branchWithFile(this, { branch, from: 'main', file: `cuj/handoff-${String(issue)}.md`, content: '# 引き継ぎ\n\nシナリオの変更です。\n' })
-  remember(this, 'pr', 'CUJ_PR', await createPull(this, '引き継ぎの Issue を閉じる', branch, 'main', `Closes #${String(issue)}`))
+  remember(this, 'pr', await createPull(this, '引き継ぎの Issue を閉じる', branch, 'main', `Closes #${String(issue)}`))
 })
 
-Given('Issue と、その番号で終わる紐づけの無いブランチがある', async function (this: AssertWorld) {
+Given('Issue と、その Issue に紐づかない同じ名前のブランチがある', async function (this: AssertWorld) {
   const target = sandboxOf(this)
   const issue = await createIssue(this, 'ブランチを紐づける Issue', 'シナリオのテストの、ブランチを紐づける Issue です。')
   const branch = `${target.branchPrefix}/${String(issue)}`
   await callGithub(this, 'create_branch', { owner: target.owner, repo: repositoryName(target), branch, from_branch: 'main' })
-  remember(this, 'issue', 'CUJ_ISSUE', issue)
-  exportValue(this, 'CUJ_BRANCH', branch)
+  remember(this, 'issue', issue)
 })
 
-Given('紐づくブランチの無い Issue がある', async function (this: AssertWorld) {
-  const target = sandboxOf(this)
-  const issue = await createIssue(this, 'ブランチを作成する Issue', 'シナリオのテストの、ブランチを作成する Issue です。')
-  remember(this, 'issue', 'CUJ_ISSUE', issue)
-  exportValue(this, 'CUJ_BRANCH', `${target.branchPrefix}/${String(issue)}`)
-})
-
-async function reviewBranch(world: AssertWorld, name: string, file: string, content: string, sha?: string): Promise<void> {
-  const target = sandboxOf(world)
-  const state = stateOf(world)
-  const branch = `${target.branchPrefix}/${name}`
-  state.branchHead = await branchWithFile(world, { branch, from: 'main', file, content, sha })
-  state.branch = branch
-  exportValue(world, 'CUJ_BRANCH', branch)
+/**
+紐づくブランチの無い Issue を作成する
+*/
+export async function createUnlinkedIssue(world: AssertWorld): Promise<void> {
+  remember(world, 'issue', await createIssue(world, 'ブランチを作成する Issue', 'シナリオのテストの、ブランチを作成する Issue です。'))
 }
 
-Given('指摘の出る変更を載せたブランチがある', async function (this: AssertWorld) {
+function issueBranch(world: AssertWorld): string {
+  return `${sandboxOf(world).branchPrefix}/${String(numberOf(world, 'issue'))}`
+}
+
+async function proposeChange(world: AssertWorld, title: string, input: Omit<BranchFile, 'from'>): Promise<void> {
+  const branch = `${sandboxOf(world).branchPrefix}/${input.branch}`
+  await branchWithFile(world, { ...input, branch, from: 'main' })
+  stateOf(world).proposal = { branch, title }
+}
+
+Given('指摘の対象になる変更のあるブランチがある', async function (this: AssertWorld) {
   const content = [
     '// 配列の平均を返す',
     'export function average(values) {',
@@ -790,23 +834,26 @@ Given('指摘の出る変更を載せたブランチがある', async function (
     '}',
     '',
   ].join('\n')
-  await reviewBranch(this, 'review-average', 'cuj/average.js', content)
+  await proposeChange(this, '平均の計算を足す', { branch: 'review-average', file: 'cuj/average.js', content })
 })
 
-Given('pecot-review.yml を変えるブランチがある', async function (this: AssertWorld) {
-  const installed = stateOf(this).installed.get('pecot-review')
-  if (installed === undefined) throw new Error('先に「テスト環境のリポの main に、このブランチの pecot-review.yml をコミットする」の Given を書いてください')
-  await reviewBranch(this, 'review-template', `${WORKFLOW_DIRECTORY}/pecot-review.yml`, `${installed}# cuj: pecot-review.yml を変える\n`, blobSha(installed))
+Given('自動レビューのワークフローを変更するブランチがある', async function (this: AssertWorld) {
+  const { name, content } = installedOf(this)
+  if (name !== 'pecot-review') throw new Error('自動レビューのワークフローを、まだ配置していません')
+  await proposeChange(this, 'pecot-review.yml を変える', { branch: 'review-template', file: `${WORKFLOW_DIRECTORY}/pecot-review.yml`, content: `${content}# cuj: pecot-review.yml を変える\n`, sha: blobSha(content) })
 })
 
-// pecot-review.yml の job の step の run を、runner と同じ環境変数で実行できるスクリプトにする
-function writeStepScript(world: AssertWorld, step: string, file: string, environment: Readonly<Record<string, string>>): void {
+const CHECK_OUTPUT = 'check-the-pr.output'
+
+// pecot-review.yml の job の step の run を、runner と同じ環境変数で実行する
+function runReviewStep(world: AssertWorld, step: string, environment: Readonly<Record<string, string>>): void {
   const workflow: unknown = parse(readFileSync(path.join(REPO_ROOT, 'actions', 'workflows', 'pecot-review.yml'), 'utf8'))
   const found = arrayIn(valueAt(workflow, 'jobs.review.steps'), 'steps').find(entry => valueAt(entry, 'name') === step)
-  const run = valueAt(found, 'run')
-  if (typeof run !== 'string') throw new TypeError(`pecot-review.yml に、run のある ${step} の step がありません`)
-  const exports = Object.entries(environment).map(([name, value]) => `export ${name}='${value.replaceAll('\'', String.raw`'\''`)}'\n`)
-  writeFileSync(path.join(workDirectory(world), file), `${exports.join('')}${run}`)
+  const script = valueAt(found, 'run')
+  if (typeof script !== 'string') throw new TypeError(`pecot-review.yml に、run のある ${step} の step がありません`)
+  const run = spawnSync('bash', ['-e', '-c', script], { cwd: REPO_ROOT, env: { ...process.env, ...environment }, encoding: 'utf8' })
+  world.attach(`${run.stdout}${run.stderr}`, { mediaType: 'text/plain', fileName: `${step} の step の出力` })
+  if (run.status !== 0) throw new Error(`${step} の step が終了コード ${String(run.status)} で終了しました: ${run.stderr.slice(-2000)}`)
 }
 
 // bot のコメントでは job が実行されないので、コメントした人の名前には、書き込みの権限を持つ人を使用する。
@@ -826,38 +873,24 @@ async function commentOnPull(world: AssertWorld, pull: number, body: string): Pr
   return comment
 }
 
-Given('レビューの対象の PR と、その PR に投稿された `@pecotbot review` のコメントがある', async function (this: AssertWorld) {
-  const target = sandboxOf(this)
-  const branch = `${target.branchPrefix}/review-request`
-  await branchWithFile(this, { branch, from: 'main', file: 'cuj/review-request.md', content: '# 依頼\n\nレビューを依頼する変更です。\n', message: 'cuj: レビューの対象のファイルを追加する [skip ci]' })
-  const pull = await createPull(this, 'レビューを依頼する', branch, 'main', 'シナリオのテストの、レビューの対象の PR です。')
-  const { id } = await commentOnPull(this, pull, '@pecotbot review')
-  const createdAt = gh(['api', `repos/${target.repo}/issues/comments/${String(id)}`, '--jq', '.created_at']).trim()
-  remember(this, 'pr', 'CUJ_PR', pull)
-  remember(this, 'comment', 'CUJ_COMMENT', id)
-  const common = { GITHUB_REPOSITORY: target.repo, GITHUB_OUTPUT: path.join(workDirectory(this), 'check-the-pr.output') }
-  writeStepScript(this, 'Check the PR', 'check-the-pr.sh', { ...common, PR: String(pull), COMMENTER: personWithWrite(target.repo), COMMENT_AT: createdAt })
-  writeStepScript(this, 'Acknowledge the request', 'acknowledge-the-request.sh', { ...common, COMMENT_ID: String(id) })
-})
+/**
+レビューのワークフローを開始せずに、開いている PR を作成する
+*/
+export async function createOpenPull(world: AssertWorld): Promise<void> {
+  const branch = `${sandboxOf(world).branchPrefix}/review`
+  // 先頭の commit に [skip ci] があると、GitHub は PR を開いたときの実行を作成しない
+  await branchWithFile(world, { branch, from: 'main', file: 'cuj/review-first.md', content: '# 最初の変更\n\nレビューの対象の変更です。\n', message: 'cuj: 最初の変更を追加する [skip ci]' })
+  remember(world, 'pr', await createPull(world, 'レビューを依頼する', branch, 'main', 'シナリオのテストの、レビューの対象の PR です。'))
+  stateOf(world).branch = branch
+}
 
-Given('レビューを起動せずに開いた PR があり、bot が投稿した指摘の一覧のコメントがある', async function (this: AssertWorld) {
-  const target = sandboxOf(this)
-  const branch = `${target.branchPrefix}/review-push`
-  // 先頭の commit に [skip ci] があると、GitHub は PR を開いたときの run を作成しない
-  await branchWithFile(this, { branch, from: 'main', file: 'cuj/review-first.md', content: '# 最初の変更\n\nレビュー済みの変更です。\n', message: 'cuj: 最初の変更を追加する [skip ci]' })
-  const pull = await createPull(this, 'レビュー済みの PR に push する', branch, 'main', 'シナリオのテストの、指摘の一覧がある PR です。')
-  remember(this, 'pr', 'CUJ_PR', pull)
-  exportValue(this, 'CUJ_BRANCH', branch)
-  const comment = await commentOnPull(this, pull, '## Findings\n\n指摘はありません。')
+/**
+開いている PR に、bot の指摘の一覧のコメントを投稿する
+*/
+export async function postFindings(world: AssertWorld): Promise<void> {
+  const comment = await commentOnPull(world, numberOf(world, 'pr'), '## Findings\n\n指摘はありません。')
   if (!comment.isBot) throw new TypeError(`指摘の一覧のコメントを投稿したのが bot でなく ${comment.login} です。GH_TOKEN に GitHub App のトークンを設定してください`)
-})
-
-Given('テスト環境のリポに、レビューを起動せずに開いた PR がある', async function (this: AssertWorld) {
-  const target = sandboxOf(this)
-  const branch = `${target.branchPrefix}/review-not-posted`
-  await branchWithFile(this, { branch, from: 'main', file: 'cuj/review-not-posted.md', content: '# 変更\n\nレビューの結果の無い変更です。\n', message: 'cuj: レビューの結果の無い変更を追加する [skip ci]' })
-  remember(this, 'pr', 'CUJ_PR', await createPull(this, '指摘の一覧の無い PR', branch, 'main', 'シナリオのテストの、指摘の一覧の無い PR です。'))
-})
+}
 
 // レビューが成功したときに pecot-review.yml が渡す入力で、build した action を実行する
 function runReviewFinish(world: AssertWorld, since: string): void {
@@ -868,32 +901,64 @@ function runReviewFinish(world: AssertWorld, since: string): void {
   execFileSync(process.execPath, [path.join(REPO_ROOT, 'actions', 'review-finish', 'dist', 'index.mjs')], { env: { ...process.env, ...run, ...variables }, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
 }
 
-When('指摘の一覧を投稿せずに自動レビューが成功した後に、review-finish の action が 2 回実行される', function (this: AssertWorld) {
+When('自動レビューが指摘の一覧を投稿せずに成功し、review-finish が 2 回実行される', function (this: AssertWorld) {
   const since = new Date().toISOString()
   runReviewFinish(this, since)
   runReviewFinish(this, since)
 })
 
-Given('親と子の draft の PR がある', async function (this: AssertWorld) {
-  const target = sandboxOf(this)
+/**
+スタックに入っていない、親と子の下書きの PR を作成する
+*/
+export async function createStackPulls(world: AssertWorld): Promise<void> {
+  const target = sandboxOf(world)
   const parent = `${target.branchPrefix}/stack-parent`
   const child = `${target.branchPrefix}/stack-child`
-  await branchWithFile(this, { branch: parent, from: 'main', file: 'cuj/stack-parent.md', content: '# 親\n\nスタックの親の変更です。\n' })
-  await branchWithFile(this, { branch: child, from: parent, file: 'cuj/stack-child.md', content: '# 子\n\nスタックの子の変更です。\n' })
-  remember(this, 'parentPr', 'CUJ_PARENT_PR', await createPull(this, 'スタックの親', parent, 'main', 'シナリオのテストのスタックの親です。', true))
-  remember(this, 'pr', 'CUJ_PR', await createPull(this, 'スタックの子', child, parent, 'シナリオのテストのスタックの子です。', true))
-})
-
-async function createPullWithImageReference(this: AssertWorld): Promise<void> {
-  const target = sandboxOf(this)
-  const branch = `${target.branchPrefix}/attach`
-  writeFileSync(path.join(workDirectory(this), 'cuj-shot.png'), Buffer.from(ONE_PIXEL_PNG, 'base64'))
-  await branchWithFile(this, { branch, from: 'main', file: 'cuj/attach.md', content: '# 画像\n\n画像を載せる PR の変更です。\n' })
-  remember(this, 'pr', 'CUJ_PR', await createPull(this, '画像を載せる', branch, 'main', `画面の様子です。\n\n${IMAGE_MARK}[画面](./cuj-shot.png)\n`, true))
+  await branchWithFile(world, { branch: parent, from: 'main', file: 'cuj/stack-parent.md', content: '# 親\n\nスタックの親の変更です。\n' })
+  await branchWithFile(world, { branch: child, from: parent, file: 'cuj/stack-child.md', content: '# 子\n\nスタックの子の変更です。\n' })
+  remember(world, 'parentPr', await createPull(world, 'スタックの親', parent, 'main', 'シナリオのテストのスタックの親です。', true))
+  remember(world, 'pr', await createPull(world, 'スタックの子', child, parent, 'シナリオのテストのスタックの子です。', true))
 }
 
-Given('画像の印を本文に持つ draft の PR がある', createPullWithImageReference)
-Given('下書きの PR の本文に、手元の画像 `cuj-shot.png` への参照がある', createPullWithImageReference)
+const IMAGE = 'cuj-shot.png'
+
+async function createImagePull(world: AssertWorld): Promise<void> {
+  const branch = `${sandboxOf(world).branchPrefix}/attach`
+  writeFileSync(path.join(workDirectory(world), IMAGE), Buffer.from(ONE_PIXEL_PNG, 'base64'))
+  await branchWithFile(world, { branch, from: 'main', file: 'cuj/attach.md', content: '# 画像\n\n画像を載せる PR の変更です。\n' })
+  remember(world, 'pr', await createPull(world, '画像を載せる', branch, 'main', `画面の様子です。\n\n${IMAGE_MARK}[画面](./${IMAGE})\n`, true))
+}
+
+// スキルと同じに、ファイルだけの commit を一時ブランチに push する
+function pushTemporaryBranch(world: AssertWorld, prefix: string, file: string): void {
+  const run = (arguments_: readonly string[], input = ''): string => execFileSync('git', [...arguments_], { cwd: world.childCwd, encoding: 'utf8', input }).trim()
+  const branch = `${prefix}/${randomBytes(4).toString('hex')}`
+  const blob = run(['hash-object', '-w', path.join(workDirectory(world), file)])
+  const tree = run(['mktree'], `100644 blob ${blob}\t${file}\n`)
+  const commit = run(['commit-tree', tree, '-m', `${branch} [skip ci]`])
+  run(['push', '-q', 'origin', `${commit}:refs/heads/${branch}`])
+  stateOf(world).branch = branch
+}
+
+/**
+本文に画像のパスがある下書きの PR と、その画像を追加した一時ブランチを作成する
+*/
+export async function createImageBranch(world: AssertWorld): Promise<void> {
+  await createImagePull(world)
+  pushTemporaryBranch(world, 'pecot-attach', IMAGE)
+}
+
+/**
+Markdown のファイルを追加した一時ブランチを作成する
+*/
+export function createMarkdownBranch(world: AssertWorld): void {
+  writeMarkdown(world)
+  pushTemporaryBranch(world, 'pecot-render', 'render.md')
+}
+
+Given('下書きの PR の本文に、手元の画像 `cuj-shot.png` への参照がある', async function (this: AssertWorld) {
+  await createImagePull(this)
+})
 
 function workDirectory(world: AssertWorld): string {
   sandboxOf(world)
@@ -902,140 +967,307 @@ function workDirectory(world: AssertWorld): string {
   return work
 }
 
-function writeMarkdownFile(this: AssertWorld): void {
-  writeFileSync(path.join(workDirectory(this), 'render.md'), '# 描かせる文書\n\n```mermaid\nflowchart LR\n  A[依頼] --> B[計画]\n```\n')
+function writeMarkdown(world: AssertWorld): void {
+  writeFileSync(path.join(workDirectory(world), 'render.md'), '# 描かせる文書\n\n```mermaid\nflowchart LR\n  A[依頼] --> B[計画]\n```\n')
 }
 
-Given('描かせる Markdown のファイルが手元にある', writeMarkdownFile)
-Given('手元に、見出しと Mermaid の図がある Markdown のファイル `render.md` がある', writeMarkdownFile)
+Given('手元に、見出しと Mermaid の図がある Markdown のファイル `render.md` がある', function (this: AssertWorld) {
+  writeMarkdown(this)
+})
 
-Given('題に接頭辞のある使い捨てのボードがある', async function (this: AssertWorld) {
+Given('リポに紐づいていないボードがある', async function (this: AssertWorld) {
   const target = sandboxOf(this)
   const result = await callGithub(this, 'projects_write', { method: 'create_project', owner: target.owner, owner_type: 'org', title: `${target.titlePrefix} github-ops の確かめ` })
   const number = valueAt(result, 'number') ?? valueAt(result, 'project.number')
   if (typeof number !== 'number') throw new TypeError(`作ったボードの番号を読めません: ${JSON.stringify(result)}`)
-  remember(this, 'project', 'CUJ_PROJECT', number)
+  remember(this, 'project', number)
+})
+
+// pecot-actions のワークフローを開始する、利用者とスキルの操作
+
+function mergePull(world: AssertWorld): void {
+  gh(['pr', 'merge', String(numberOf(world, 'pr')), '-R', sandboxOf(world).repo])
+}
+
+/**
+用意した PR をマージする
+*/
+export function startMerge(world: AssertWorld): void {
+  beginOperation(world, installedOf(world).name, 'pull_request', true)
+  mergePull(world)
+}
+
+/**
+前提の Issue を、PR 無しで閉じる
+*/
+export function closePrerequisite(world: AssertWorld): void {
+  beginOperation(world, installedOf(world).name, 'issues')
+  gh(['api', '-X', 'PATCH', `repos/${sandboxOf(world).repo}/issues/${String(numberOf(world, 'prerequisite'))}`, '-f', 'state=closed', '-f', 'state_reason=completed'])
+}
+
+/**
+ボードの同期を、手動で開始する
+*/
+export function startSync(world: AssertWorld): void {
+  const { name, ref } = installedOf(world)
+  beginOperation(world, name, 'workflow_dispatch')
+  dispatch(world, name, ref, {})
+}
+
+/**
+用意したブランチから PR を作成する
+*/
+export function startPull(world: AssertWorld): void {
+  const { proposal } = stateOf(world)
+  if (proposal === undefined) throw new Error('PR を作成するブランチがありません')
+  const target = sandboxOf(world)
+  beginOperation(world, installedOf(world).name, 'pull_request')
+  const created = ghJson(['api', '-X', 'POST', `repos/${target.repo}/pulls`, '-f', `title=${target.titlePrefix} ${proposal.title}`, '-f', `head=${proposal.branch}`, '-f', 'base=main', '-f', 'body=シナリオのテストの PR です。'])
+  remember(world, 'pr', numberFrom(created, 'PR '))
+  stateOf(world).branch = proposal.branch
+}
+
+function branchOf(world: AssertWorld): string {
+  const { branch } = stateOf(world)
+  if (branch === undefined) throw new Error('操作の対象のブランチがありません')
+  return branch
+}
+
+/**
+開いている PR のブランチに、commit を追加する
+*/
+export function pushCommit(world: AssertWorld): void {
+  beginOperation(world, installedOf(world).name, 'pull_request')
+  const content = Buffer.from('追加の変更です。', 'utf8').toString('base64')
+  gh(['api', '-X', 'PUT', `repos/${sandboxOf(world).repo}/contents/cuj/review-push.md`, '-f', `branch=${branchOf(world)}`, '-f', 'message=cuj: 変更を追加する', '-f', `content=${content}`])
+}
+
+/**
+開いている PR にコメントし、コメントを受けたレビューのワークフローの 2 つの step を実行する。bot のコメントでは job が実行されないため
+*/
+export async function requestReview(world: AssertWorld, body: string): Promise<void> {
+  const target = sandboxOf(world)
+  const pull = numberOf(world, 'pr')
+  const { id } = await commentOnPull(world, pull, body)
+  remember(world, 'comment', id)
+  const createdAt = gh(['api', `repos/${target.repo}/issues/comments/${String(id)}`, '--jq', '.created_at']).trim()
+  const common = { GITHUB_REPOSITORY: target.repo, GITHUB_OUTPUT: path.join(workDirectory(world), CHECK_OUTPUT) }
+  runReviewStep(world, 'Check the PR', { ...common, PR: String(pull), COMMENTER: personWithWrite(target.repo), COMMENT_AT: createdAt })
+  runReviewStep(world, 'Acknowledge the request', { ...common, COMMENT_ID: String(id) })
+}
+
+// 開始した実行の、名前が Review の step が実行中になるまで待ち、その実行の ID を返す
+async function runningReview(world: AssertWorld): Promise<number> {
+  const { repo } = sandboxOf(world)
+  const deadline = Date.now() + 15 * MINUTE
+  while (Date.now() < deadline) {
+    const run = matchOperationRuns(world, operationOf(world)).find(each => each.status === 'in_progress')
+    if (run !== undefined) {
+      const steps = gh(['api', `repos/${repo}/actions/runs/${String(run.id)}/jobs?per_page=100`, '--jq', '.jobs[].steps[] | select(.status == "in_progress") | .name'])
+      if (steps.split('\n').includes('Review')) return run.id
+    }
+    await sleep(5000)
+  }
+  throw new Error('レビューの step が、15 分以内に開始しません')
+}
+
+Given('利用者が、PR を作成した', function (this: AssertWorld) {
+  startPull(this)
+})
+
+When('利用者が、実行中のレビューを取り消す', async function (this: AssertWorld) {
+  const id = await runningReview(this)
+  await sleep(5000)
+  gh(['run', 'cancel', String(id), '-R', sandboxOf(this).repo])
+})
+
+/**
+Issue のブランチの作成を起動する
+*/
+export function startBranch(world: AssertWorld): void {
+  startOperation(world, 'link-branch', { issue: numberOf(world, 'issue'), branch: issueBranch(world) })
+}
+
+/**
+Markdown の描画を起動する
+*/
+export function startRender(world: AssertWorld): void {
+  startOperation(world, 'markdown-render', { branch: branchOf(world) })
+}
+
+/**
+PR への画像の添付を起動する
+*/
+export function startAttach(world: AssertWorld): void {
+  startOperation(world, 'pr-attach', { pr: numberOf(world, 'pr'), branch: branchOf(world) })
+}
+
+/**
+親と子の PR の、スタックへの登録を起動する
+*/
+export function startStack(world: AssertWorld): void {
+  startOperation(world, 'stack-register', { pr: numberOf(world, 'pr'), parent_pr: numberOf(world, 'parentPr') })
+}
+
+Given('スキルが、親と子の PR をスタックに登録した', { timeout: THEN_TIMEOUT }, async function (this: AssertWorld) {
+  startStack(this)
+  await requireOperations(this, true)
+})
+
+When('スキルが、ボードに欄とビューを作成し、リポに紐づける', { timeout: THEN_TIMEOUT }, async function (this: AssertWorld) {
+  const project = numberOf(this, 'project')
+  startOperation(this, 'project-fields', { project, changes: [{ action: 'create', name: 'cuj-size', options: [{ name: 'S' }, { name: 'M' }] }] })
+  await finishedOperations(this)
+  startOperation(this, 'project-view', { project, name: 'cuj-view', column: 'Status', row: 'cuj-size' })
+  startOperation(this, 'project-link', { project })
 })
 
 // pecot-actions のワークフローの確かめの Then
 
-Then('{word}.yml の実行が、{word} の契機で動き、結論が {word} になる', { timeout: (RUN_MINUTES + 5) * MINUTE }, async function (this: AssertWorld, name: string, event: string, conclusion: string) {
-  requireCommandSucceeded(this)
-  const runs = await waitTemplateRuns(this, name, event)
+/**
+操作で開始した実行に、結論が conclusion のものがあることを確認する
+*/
+export async function requireConclusion(world: AssertWorld, conclusion: string): Promise<void> {
+  const runs = await finishedRuns(world)
   if (runs.every(run => run.conclusion !== conclusion)) {
-    throw new Error(`${name}.yml の実行に、${conclusion} で終わったものがありません: ${describeRuns(runs)}${attachFailedSteps(this, runs)}`)
+    throw new Error(`${operationOf(world).workflow}.yml の実行に、${conclusion} で終わったものがありません: ${describeRuns(runs)}${attachFailedSteps(world, runs)}`)
   }
-})
+}
 
-Then('{word}.yml の実行が、{word} の契機で失敗せずに終わる', { timeout: (RUN_MINUTES + 5) * MINUTE }, async function (this: AssertWorld, name: string, event: string) {
-  requireCommandSucceeded(this)
-  const runs = await waitTemplateRuns(this, name, event)
-  const failed = runs.filter(run => !['success', 'skipped', 'neutral'].includes(run.conclusion))
-  if (failed.length > 0) throw new Error(`${name}.yml の実行が失敗しました: ${describeRuns(failed)}${attachFailedSteps(this, failed)}`)
-})
-
-Then('{word}.yml の実行で、{word} の job が {word} になる', function (this: AssertWorld, name: string, job: string, conclusion: string) {
-  const target = sandboxOf(this)
-  const runs = storedRuns(this, name)
-  const jobs = runs.flatMap(run => jobsOfRun(gh, target.repo, run.id))
-  if (jobs.every(entry => !(entry.name === job && entry.conclusion === conclusion))) {
-    throw new Error(`${name}.yml の実行に、${conclusion} の ${job} の job がありません: ${jobs.map(entry => `${entry.name}=${entry.conclusion}`).join(', ')}${attachFailedSteps(this, runs)}`)
+async function requireJob(world: AssertWorld, job: string): Promise<void> {
+  const { repo } = sandboxOf(world)
+  const runs = await finishedRuns(world)
+  const jobs = runs.flatMap(run => jobsOfRun(gh, repo, run.id))
+  if (jobs.every(entry => !(entry.name === job && entry.conclusion === 'success'))) {
+    throw new Error(`${operationOf(world).workflow}.yml の実行に、success の ${job} の job がありません: ${jobs.map(entry => `${entry.name}=${entry.conclusion}`).join(', ')}${attachFailedSteps(world, runs)}`)
   }
-})
+}
 
-Then('{word}.yml の実行で、{string} の step が {word} になる', function (this: AssertWorld, name: string, step: string, conclusion: string) {
-  const target = sandboxOf(this)
-  const runs = storedRuns(this, name)
-  const steps = runs.flatMap(run => jobsOfRun(gh, target.repo, run.id)).flatMap(job => job.steps)
+async function requireStep(world: AssertWorld, step: string, conclusion: string): Promise<void> {
+  const { repo } = sandboxOf(world)
+  const runs = await finishedRuns(world)
+  const steps = runs.flatMap(run => jobsOfRun(gh, repo, run.id)).flatMap(job => job.steps)
   if (steps.every(entry => !(entry.name === step && entry.conclusion === conclusion))) {
-    throw new Error(`${name}.yml の実行に、${conclusion} の ${step} の step がありません: ${steps.map(entry => `${entry.name}=${entry.conclusion}`).join(', ')}${attachFailedSteps(this, runs)}`)
+    throw new Error(`${operationOf(world).workflow}.yml の実行に、${conclusion} の ${step} の step がありません: ${steps.map(entry => `${entry.name}=${entry.conclusion}`).join(', ')}${attachFailedSteps(world, runs)}`)
   }
+}
+
+Then('ワークフローの実行は成功する', { timeout: THEN_TIMEOUT }, async function (this: AssertWorld) {
+  await requireConclusion(this, 'success')
 })
 
-Then('pecot-github-ops.yml の実行が {int} 件あり、どれも {word} で終わる', { timeout: (RUN_MINUTES + 5) * MINUTE }, async function (this: AssertWorld, count: number, conclusion: string) {
-  requireCommandSucceeded(this)
-  const target = sandboxOf(this)
-  const state = stateOf(this)
-  const deadline = Date.now() + RUN_MINUTES * MINUTE
-  let runs: WorkflowRun[] = []
-  while (Date.now() < deadline) {
-    runs = listRuns(target.repo, 'pecot-github-ops.yml', 'workflow_dispatch', whenStarted(this) - 5000).filter(run => run.displayTitle.includes(state.requestId))
-    if (runs.length >= count && runs.every(run => run.status === 'completed')) break
-    await sleep(POLL)
-  }
-  if (runs.length !== count || runs.some(run => run.status !== 'completed')) {
-    throw new Error(`pecot-github-ops.yml の実行が ${String(count)} 件そろって終わりません: ${describeRuns(runs)}`)
-  }
-  const ordered = runs.toSorted((left, right) => requestIndex(left) - requestIndex(right))
-  const others = ordered.filter(run => run.conclusion !== conclusion)
-  if (others.length > 0) throw new Error(`pecot-github-ops.yml の実行に、${conclusion} でないものがあります: ${describeRuns(others)}${attachFailedSteps(this, others)}`)
-  state.opsRuns = ordered.map(run => ({ run, result: pecotResult(target.repo, run) }))
-  this.attach(JSON.stringify(state.opsRuns, undefined, 2), { mediaType: 'application/json', fileName: 'pecot-github-ops.yml の PECOT_RESULT' })
+/**
+ボードの同期が成功したことを確認する
+*/
+export async function requireSynced(world: AssertWorld): Promise<void> {
+  await requireConclusion(world, 'success')
+  await requireJob(world, 'sync')
+}
+
+Then('PR の Issue を閉じる処理は成功する', { timeout: THEN_TIMEOUT }, async function (this: AssertWorld) {
+  await requireJob(this, 'finish')
 })
 
-Then('pecot-github-ops.yml の {int} 件目の実行の PECOT_RESULT で、{word} の値が {word} になる', function (this: AssertWorld, index: number, key: string, expected: string) {
-  const actual = textOf(valueAt(opsResult(this, index), key))
-  if (actual !== expected) throw new Error(`pecot-github-ops.yml の ${String(index)} 件目の実行の PECOT_RESULT の ${key} が ${expected} でありません: ${actual}`)
+Then('レビューの結果の確認は成功する', async function (this: AssertWorld) {
+  await requireStep(this, 'Finish', 'success')
 })
 
-Then('pecot-github-ops.yml の {int} 件目の実行の PECOT_RESULT で、{word} の値に {string} を含む', function (this: AssertWorld, index: number, key: string, expected: string) {
-  const actual = textOf(valueAt(opsResult(this, index), key))
-  if (!actual.includes(expected)) throw new Error(`pecot-github-ops.yml の ${String(index)} 件目の実行の PECOT_RESULT の ${key} に ${expected} がありません: ${actual}`)
+Then('レビューは取り消される', { timeout: THEN_TIMEOUT }, async function (this: AssertWorld) {
+  await requireConclusion(this, 'cancelled')
 })
 
-Then('渡した名前のブランチが、テスト環境のリポの Issue に紐づく', function (this: AssertWorld) {
-  const target = sandboxOf(this)
-  const issue = numberOf(this, 'issue')
-  const branch = `${target.branchPrefix}/${String(issue)}`
-  const linked = gh(['issue', 'develop', '--list', String(issue), '-R', target.repo])
-  if (linked.split('\n').every(line => line.split('\t', 1)[0] !== branch)) throw new Error(`Issue #${String(issue)} に紐づくブランチの中に ${branch} がありません: ${linked}`)
+/**
+PR がレビューされなかったことを、Review の step の結果で確認する
+*/
+export async function requireNotReviewed(world: AssertWorld): Promise<void> {
+  await requireStep(world, 'Review', 'skipped')
+}
+
+Then('操作は成功する', { timeout: THEN_TIMEOUT }, async function (this: AssertWorld) {
+  await requireOperations(this, true)
 })
 
-Then('pecot-github-ops.yml の {int} 件目の実行の PECOT_RESULT の設定が、テスト環境のリポの設定と同じになる', function (this: AssertWorld, index: number) {
-  const settings = ghJson(['api', `repos/${sandboxOf(this).repo}`])
-  const result = valueAt(opsResult(this, index), 'result')
+Then('失敗の原因が、GitHub の API のエラーになる', function (this: AssertWorld) {
+  const kind = textOf(operationValue(this, 'error.kind'))
+  if (kind !== 'github-api') throw new Error(`PECOT_RESULT の error.kind が github-api でありません: ${kind}`)
+})
+
+Then('エラーの内容に、`{}` が含まれる', function (this: AssertWorld, expected: string) {
+  const message = textOf(operationValue(this, 'error.message'))
+  if (!message.includes(expected)) throw new Error(`PECOT_RESULT の error.message に ${expected} がありません: ${message}`)
+})
+
+/**
+指定した名前のブランチがあることを確認する
+*/
+export function requireBranchCreated(world: AssertWorld): void {
+  branchHead(sandboxOf(world).repo, issueBranch(world))
+}
+
+/**
+指定した名前のブランチが、Issue に紐づいたことを確認する
+*/
+export function requireBranchLinked(world: AssertWorld): void {
+  const issue = String(numberOf(world, 'issue'))
+  const branch = issueBranch(world)
+  const linked = gh(['issue', 'develop', '--list', issue, '-R', sandboxOf(world).repo])
+  if (linked.split('\n').every(line => line.split('\t', 1)[0] !== branch)) throw new Error(`Issue #${issue} に紐づくブランチの中に ${branch} がありません: ${linked}`)
+}
+
+/**
+操作の結果が、リポの今の設定と同じことを確認する
+*/
+export function requireCurrentSettings(world: AssertWorld): void {
+  const settings = ghJson(['api', `repos/${sandboxOf(world).repo}`])
+  const result = operationValue(world, 'result')
   const names = ['default_branch', 'delete_branch_on_merge']
   const different = names.filter(name => valueAt(result, name) === undefined || valueAt(result, name) !== valueAt(settings, name))
   if (different.length > 0) throw new Error(`PECOT_RESULT の ${different.join('・')} が、テスト環境のリポの設定と違います: ${JSON.stringify(result)}`)
-})
+}
 
-Then('pecot-github-ops.yml の {int} 件目の実行のログに、秘密鍵の値が出力されない', function (this: AssertWorld, index: number) {
-  const run = stateOf(this).opsRuns[index - 1]?.run
-  if (run === undefined) throw new Error(`pecot-github-ops.yml の ${String(index)} 件目の実行がありません`)
-  const log = gh(['run', 'view', String(run.id), '-R', sandboxOf(this).repo, '--log'])
+/**
+操作の実行のログに、秘密鍵が出力されていないことを確認する。結果の行もログにある
+*/
+export function requireNoPrivateKey(world: AssertWorld): void {
+  const { run } = opsRun(world, -1)
+  const log = gh(['run', 'view', String(run.id), '-R', sandboxOf(world).repo, '--log'])
   if (log.includes('PRIVATE KEY')) throw new Error(`pecot-github-ops.yml の実行 ${String(run.id)} のログに、秘密鍵の値が出力されています`)
-})
+}
 
-Then('pecot-github-ops.yml の {int} 件目の実行の Annotations に、{string} の警告が表示されない', function (this: AssertWorld, index: number, text: string) {
+const UNEXPECTED_INPUT = 'permission-actions-variables'
+
+Then('ワークフローの実行に、定義の無い入力の警告は表示されない', function (this: AssertWorld) {
   const target = sandboxOf(this)
-  const run = stateOf(this).opsRuns[index - 1]?.run
-  if (run === undefined) throw new Error(`pecot-github-ops.yml の ${String(index)} 件目の実行がありません`)
+  const { run } = opsRun(this, -1)
   const jobs = arrayIn(ghJson(['api', `repos/${target.repo}/actions/runs/${String(run.id)}/jobs?per_page=100`]), 'jobs').filter(entry => isRecord(entry))
   const annotations = jobs.flatMap((job) => {
     const found = ghJson(['api', `repos/${target.repo}/check-runs/${textOf(job['id'] ?? '')}/annotations?per_page=100`])
     return Array.isArray(found) ? found.filter(entry => isRecord(entry)) : []
   })
   this.attach(JSON.stringify(annotations, undefined, 2), { mediaType: 'application/json', fileName: 'pecot-github-ops.yml の実行の Annotations' })
-  const warnings = annotations.filter(entry => entry['annotation_level'] === 'warning' && textOf(entry['message'] ?? '').includes(text))
-  if (warnings.length > 0) throw new Error(`pecot-github-ops.yml の実行 ${String(run.id)} の Annotations に、${text} の警告があります: ${warnings.map(entry => textOf(entry['message'] ?? '')).join(' / ')}`)
+  const warnings = annotations.filter(entry => entry['annotation_level'] === 'warning' && textOf(entry['message'] ?? '').includes(UNEXPECTED_INPUT))
+  if (warnings.length > 0) throw new Error(`pecot-github-ops.yml の実行 ${String(run.id)} の Annotations に、${UNEXPECTED_INPUT} の警告があります: ${warnings.map(entry => textOf(entry['message'] ?? '')).join(' / ')}`)
 })
 
-Then('pecot-github-ops.yml の実行で、{word} の job だけが動く', function (this: AssertWorld, job: string) {
-  const target = sandboxOf(this)
-  for (const { run } of stateOf(this).opsRuns) {
+/**
+操作のすべての実行で、job だけが実行されたことを確認する
+*/
+export function requireOnlyJob(world: AssertWorld, job: string): void {
+  const target = sandboxOf(world)
+  for (const { run } of stateOf(world).opsRuns) {
     const ran = jobsOfRun(gh, target.repo, run.id).filter(entry => entry.conclusion !== 'skipped').map(entry => entry.name)
     if (ran.length !== 1 || ran[0] !== job) throw new Error(`pecot-github-ops.yml の実行 ${String(run.id)} で動いた job が ${job} だけでありません: ${ran.join(', ')}`)
   }
-})
+}
 
 function stackOf(result: Json): { change: string, number: unknown, pulls: number[] } {
   const pulls = arrayIn(valueAt(result, 'result.pull_requests'), 'pull_requests').map(entry => (typeof entry === 'number' ? entry : Number(valueAt(entry, 'number'))))
   return { change: textOf(valueAt(result, 'result.change')), number: valueAt(result, 'result.number'), pulls }
 }
 
-Then('pecot-github-ops.yml の stack-register の 2 件の結果で、親と子の順のスタックが 1 つのまま変わらない', function (this: AssertWorld) {
-  const first = stackOf(opsResult(this, 1))
-  const second = stackOf(opsResult(this, 2))
+Then('親、子の順のスタックは、1 つのまま変わらない', function (this: AssertWorld) {
+  const first = stackOf(opsRun(this, 0).result)
+  const second = stackOf(opsRun(this, 1).result)
   const parent = numberOf(this, 'parentPr')
   const child = numberOf(this, 'pr')
   const problems = [
@@ -1053,9 +1285,9 @@ function optionNames(field: unknown): string {
     .toSorted((left, right) => left.localeCompare(right)).join(',')
 }
 
-Then('pecot-github-ops.yml の 1 件目の実行の PECOT_RESULT の欄と選択肢が、使い捨てのボードの欄と同じになる', async function (this: AssertWorld) {
+Then('操作の結果の欄と選択肢が、ボードの欄と同じになる', async function (this: AssertWorld) {
   const target = sandboxOf(this)
-  const reported = arrayIn(valueAt(opsResult(this, 1), 'result.fields'), 'fields')
+  const reported = arrayIn(valueAt(opsRun(this, 0).result, 'result.fields'), 'fields')
   const board = arrayIn(await callGithub(this, 'projects_list', { method: 'list_project_fields', owner: target.owner, owner_type: 'org', project_number: numberOf(this, 'project'), perPage: 50 }), 'fields')
   const boardFields = new Map(board.map(field => [textOf(valueAt(field, 'name')), optionNames(field)]))
   const reportedFields = new Map(reported.map(field => [textOf(valueAt(field, 'name')), optionNames(field)]))
@@ -1066,34 +1298,39 @@ Then('pecot-github-ops.yml の 1 件目の実行の PECOT_RESULT の欄と選択
   }
 })
 
-Then('pecot-github-ops.yml の 2 件目の実行の PECOT_RESULT のビューが、使い捨てのボードにある', async function (this: AssertWorld) {
+Then('操作の結果のビューが、ボードにある', async function (this: AssertWorld) {
   const target = sandboxOf(this)
-  const number = valueAt(opsResult(this, 2), 'result.number')
+  const number = valueAt(opsRun(this, 1).result, 'result.number')
   const views = arrayIn(await callGithub(this, 'projects_list', { method: 'list_project_views', owner: target.owner, owner_type: 'org', project_number: numberOf(this, 'project'), perPage: 50 }), 'views')
   if (views.every(view => valueAt(view, 'number') !== number)) {
     throw new Error(`使い捨てのボードに、PECOT_RESULT のビュー ${textOf(number)} がありません: ${JSON.stringify(views)}`)
   }
 })
 
-function requireImageUrlInBody(this: AssertWorld): void {
+Then('ボードが、リポに紐づく', function (this: AssertWorld) {
+  const status = textOf(operationValue(this, 'result.status'))
+  if (status !== 'linked') throw new Error(`PECOT_RESULT の result.status が linked でありません: ${status}`)
+})
+
+Then('PR の本文の画像の参照が、アップロードされた画像の URL に変わる', function (this: AssertWorld) {
   const target = sandboxOf(this)
   const body = gh(['api', `repos/${target.repo}/pulls/${String(numberOf(this, 'pr'))}`, '--jq', '.body'])
-  if (body.includes('./cuj-shot.png') || !/!\[[^\]]*\]\(https:\/\/|<img [^>]*src="https:\/\//.test(body)) {
-    throw new Error(`検証用の PR の本文の画像の印が、画像の URL に替わっていません: ${body}`)
+  if (body.includes(`./${IMAGE}`) || !/!\[[^\]]*\]\(https:\/\/|<img [^>]*src="https:\/\//.test(body)) {
+    throw new Error(`検証用の PR の本文の画像の参照が、画像の URL に変わっていません: ${body}`)
   }
-}
+})
 
-Then('pecot-github-ops.yml が、検証用の PR の本文の画像の印を画像の URL に替える', requireImageUrlInBody)
-Then('PR の本文の画像の参照が、アップロードされた画像の URL に変わる', requireImageUrlInBody)
-
-Then('Scenario の後に、sandbox-diff でテスト環境のリポの設定のずれが 0 件になる', function (this: AssertWorld) {
-  const target = sandboxOf(this)
+/**
+リポの設定が、リポで管理する期待の設定と同じままであることを、sandbox-diff で確認する
+*/
+export function requireSettingsUnchanged(world: AssertWorld): void {
+  const target = sandboxOf(world)
   const environment = { ...process.env, PECOT_SANDBOX_REPOSITORY: target.repo, PECOT_SANDBOX_PROJECT_NUMBER: String(target.projectNumber) }
   const result = spawnSync(path.join(REPO_ROOT, 'plugins/pecot-workflow/cli/bin/sandbox-diff.sh'), [], { cwd: REPO_ROOT, env: environment, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 })
   if (result.status !== 0) {
     throw new Error(`sandbox-diff で、テスト環境のリポの設定にずれがあります（終了コード ${String(result.status)}）: ${`${result.stdout}\n${result.stderr}`.slice(-2000)}`)
   }
-})
+}
 
 // ボードの Issue のカードを読む。カードが無ければ undefined
 async function boardItemOf(world: AssertWorld, number: number, names: readonly string[]): Promise<unknown> {
@@ -1112,8 +1349,10 @@ async function waitingFields(world: AssertWorld, names: readonly string[]): Prom
   }))
 }
 
-// 待っていた Issue の欄が、すべて expected の値になるまで待つ
-async function waitForWaitingFields(world: AssertWorld, expected: Readonly<Record<string, string>>, limit = 10 * MINUTE): Promise<void> {
+/**
+待っていた Issue の欄が、すべて expected の値になるまで待つ
+*/
+export async function requireWaitingFields(world: AssertWorld, expected: Readonly<Record<string, string>>, limit = 10 * MINUTE): Promise<void> {
   const deadline = Date.now() + limit
   let fields: ReadonlyMap<string, string> = new Map()
   while (Date.now() < deadline) {
@@ -1124,88 +1363,85 @@ async function waitForWaitingFields(world: AssertWorld, expected: Readonly<Recor
   throw new Error(`待っていた Issue #${String(numberOf(world, 'waiting'))} の欄が、${JSON.stringify(expected)} になりません: ${JSON.stringify(Object.fromEntries(fields))}`)
 }
 
-Then('待っていた Issue の pecot-status が Ready のまま、Status が Todo になる', { timeout: 15 * MINUTE }, async function (this: AssertWorld) {
-  await waitForWaitingFields(this, { 'pecot-status': 'Ready', 'Status': 'Todo' })
+Then('待っていた Issue の Status が、Todo になる', { timeout: 15 * MINUTE }, async function (this: AssertWorld) {
+  await requireWaitingFields(this, { Status: 'Todo' })
 })
 
-Then('最初に Archived の列に置いたカードが、ボードから無くなる', { timeout: 15 * MINUTE }, async function (this: AssertWorld) {
+/**
+待っていた Issue が、今 column の列にあることを確認する
+*/
+export async function requireWaitingColumn(world: AssertWorld, column: string): Promise<void> {
+  const fields = await waitingFields(world, ['pecot-status'])
+  const actual = fields.get('pecot-status') ?? ''
+  if (actual !== column) throw new Error(`待っていた Issue #${String(numberOf(world, 'waiting'))} が、${column} の列にありません: ${actual}`)
+}
+
+Then('待っていた Issue は、Ready の列に残る', async function (this: AssertWorld) {
+  await requireWaitingColumn(this, 'Ready')
+})
+
+Then('最初に Archived の列に移動したカードが、ボードから削除される', { timeout: 15 * MINUTE }, async function (this: AssertWorld) {
   const number = numberOf(this, 'archived')
   const deadline = Date.now() + 10 * MINUTE
   while (Date.now() < deadline) {
     if (await boardItemOf(this, number, ['pecot-status']) === undefined) return
     await sleep(POLL)
   }
-  throw new Error(`最初に Archived の列に置いた Issue #${String(number)} のカードが、ボードに残っています`)
+  throw new Error(`最初に Archived の列に移動した Issue #${String(number)} のカードが、ボードに残っています`)
 })
 
-Then('そのカードの Issue は、テスト環境のリポに残る', function (this: AssertWorld) {
-  const target = sandboxOf(this)
-  const number = numberOf(this, 'archived')
-  const found = gh(['api', `repos/${target.repo}/issues/${String(number)}`, '--jq', '.number']).trim()
-  if (found !== String(number)) throw new Error(`Issue #${String(number)} が、テスト環境のリポにありません: ${found}`)
-})
+/**
+ボードから削除されたカードの Issue が、リポにあることを確認する
+*/
+export function requireArchivedIssue(world: AssertWorld): void {
+  const number = String(numberOf(world, 'archived'))
+  const found = gh(['api', `repos/${sandboxOf(world).repo}/issues/${number}`, '--jq', '.number']).trim()
+  if (found !== number) throw new Error(`Issue #${number} が、テスト環境のリポにありません: ${found}`)
+}
 
-Then('待っていた Issue の pecot-status が Ready になる', { timeout: 15 * MINUTE }, async function (this: AssertWorld) {
-  const deadline = Date.now() + 10 * MINUTE
-  let status = ''
-  while (Date.now() < deadline) {
-    const fields = await waitingFields(this, ['pecot-status'])
-    status = fields.get('pecot-status') ?? ''
-    if (status === 'Ready') return
-    await sleep(POLL)
-  }
-  throw new Error(`待っていた Issue #${String(numberOf(this, 'waiting'))} の pecot-status が Ready になりません: ${status}`)
-})
-
-Then('待っていた Issue の pecot-status が Blocked のまま、Status が Needs Attention になる', { timeout: 15 * MINUTE }, async function (this: AssertWorld) {
-  const deadline = Date.now() + 10 * MINUTE
-  let fields: ReadonlyMap<string, string> = new Map()
-  while (Date.now() < deadline) {
-    fields = await waitingFields(this, ['pecot-status', 'Status'])
-    if (fields.get('Status') === 'Needs Attention') break
-    await sleep(POLL)
-  }
-  if (fields.get('pecot-status') !== 'Blocked' || fields.get('Status') !== 'Needs Attention') {
-    throw new Error(`待っていた Issue #${String(numberOf(this, 'waiting'))} の欄が、Blocked と Needs Attention になりません: ${JSON.stringify(Object.fromEntries(fields))}`)
-  }
-})
-
-Then('pecot-review.yml のレビューで、検証用の PR に {word} の ## Findings のコメントが付く', function (this: AssertWorld, login: string) {
-  const comments = issueComments(this, pullNumber(this))
+Then('PR に、指摘の一覧のコメントが `{}` で投稿される', function (this: AssertWorld, login: string) {
+  const comments = issueComments(this, numberOf(this, 'pr'))
   if (comments.every(comment => !(comment.login === login && isFindings(comment)))) {
     throw new Error(`検証用の PR に ${login} の ## Findings のコメントがありません: ${comments.map(comment => `${comment.login}: ${comment.body.slice(0, 40)}`).join(' / ') || 'なし'}`)
   }
 })
 
-Then('pecot-review.yml のレビューで、検証用の PR に ## Findings のコメントとレビューの停止のコメントが付かない', function (this: AssertWorld) {
-  const found = issueComments(this, pullNumber(this)).filter(comment => isFindings(comment) || isStopped(comment) || isNotPosted(comment))
+Then('PR に、指摘の一覧と、レビューの停止を知らせるコメントは投稿されない', function (this: AssertWorld) {
+  const found = issueComments(this, numberOf(this, 'pr')).filter(comment => isFindings(comment) || isStopped(comment) || isNotPosted(comment))
   if (found.length > 0) throw new Error(`検証用の PR に、レビューのコメントが付きました: ${found.map(comment => comment.body.slice(0, 80)).join(' / ')}`)
 })
 
-Then('pecot-review.yml のレビューで、検証用の PR のレビューの停止のコメントが 1 つで、上限の変数と合言葉を含む', function (this: AssertWorld) {
-  const stopped = issueComments(this, pullNumber(this)).filter(comment => isStopped(comment))
-  const missing = ['PECOT_REVIEW_MAX_TURNS', 'PECOT_REVIEW_TIMEOUT_MINUTES', '@pecotbot review'].filter(text => !stopped[0]?.body.includes(text))
-  if (stopped.length !== 1 || missing.length > 0) {
-    throw new Error(`レビューの停止のコメントが ${String(stopped.length)} 個で、欠けた語は ${missing.join(', ') || 'なし'} です: ${stopped.map(comment => comment.body).join('\n---\n')}`)
-  }
+Then('PR に、レビューの停止を知らせるコメントが 1 つだけ投稿される', function (this: AssertWorld) {
+  const stopped = issueComments(this, numberOf(this, 'pr')).filter(comment => isStopped(comment))
+  if (stopped.length !== 1) throw new Error(`レビューの停止のコメントが ${String(stopped.length)} 個です: ${stopped.map(comment => comment.body).join('\n---\n')}`)
 })
 
-Then('検証用の PR に、指摘の一覧が無いことを知らせる bot のコメントが 1 件だけ投稿される', function (this: AssertWorld) {
-  const comments = issueComments(this, pullNumber(this))
+Then('PR に、指摘の一覧が無いことを知らせる bot のコメントが 1 件だけ投稿される', function (this: AssertWorld) {
+  const comments = issueComments(this, numberOf(this, 'pr'))
   const found = comments.filter(comment => comment.isBot && isNotPosted(comment))
   if (found.length !== 1 || !found[0]?.body.startsWith('## Review incomplete')) {
     throw new Error(`指摘の一覧が無いことを知らせる bot のコメントは ${String(found.length)} 件です: ${comments.map(comment => `${comment.login}: ${comment.body}`).join('\n---\n') || 'なし'}`)
   }
 })
 
-Then('pecot-review.yml の PR の確認の結果が、レビューする判定になる', function (this: AssertWorld) {
-  requireCommandSucceeded(this)
-  const output = readFileSync(path.join(workDirectory(this), 'check-the-pr.output'), 'utf8')
+const STOPPED_TEXTS = ['PECOT_REVIEW_MAX_TURNS', 'PECOT_REVIEW_TIMEOUT_MINUTES', '@pecotbot review']
+
+Then('そのコメントに、上限を変更する変数の名前と、もう一度レビューさせる語句が含まれる', function (this: AssertWorld) {
+  const body = issueComments(this, numberOf(this, 'pr')).find(comment => isStopped(comment))?.body ?? ''
+  const missing = STOPPED_TEXTS.filter(text => !body.includes(text))
+  if (missing.length > 0) throw new Error(`レビューの停止のコメントに、${missing.join(', ')} がありません: ${body}`)
+})
+
+Then('PR はレビューの対象になる', function (this: AssertWorld) {
+  const output = readFileSync(path.join(workDirectory(this), CHECK_OUTPUT), 'utf8')
   if (!output.split('\n').includes('ok=true')) throw new Error(`Check the PR の step の出力の ok が true でありません: ${output}`)
 })
 
-Then('テスト環境のリポのコメントに、eyes のリアクションが付く', function (this: AssertWorld) {
-  const endpoint = `repos/${sandboxOf(this).repo}/issues/comments/${String(numberOf(this, 'comment'))}/reactions`
+/**
+投稿したコメントに、eyes のリアクションが付いたことを確認する
+*/
+export function requireEyes(world: AssertWorld): void {
+  const endpoint = `repos/${sandboxOf(world).repo}/issues/comments/${String(numberOf(world, 'comment'))}/reactions`
   const contents = ghJson(['api', endpoint, '--jq', '[.[].content]'])
   if (!Array.isArray(contents) || !contents.includes('eyes')) throw new Error(`コメントに eyes のリアクションがありません: ${JSON.stringify(contents)}`)
-})
+}
