@@ -57,19 +57,10 @@ function withMaskedReporter(reporter: TextlintRuleReporter): TextlintRuleReporte
       const source = context.getSource(node, beforeCount, afterCount)
       return node === undefined ? source : masked(source, maskedRangesOf(node, source, Math.max(node.range[0] - (beforeCount ?? 0), 0)))
     }
-    // context の値は prototype の getter なので、スプレッドでは写せない。
-    return reporter({
-      id: context.id,
-      severity: context.severity,
-      Syntax: context.Syntax,
-      RuleError: context.RuleError,
-      fixer: context.fixer,
-      locator: context.locator,
-      report: context.report,
-      getFilePath: context.getFilePath,
-      getConfigBaseDir: context.getConfigBaseDir,
-      getSource,
-    }, options)
+    // context は凍結されているので、継承した context で getSource だけを置き換える。
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- Object.create の戻り値の型は any
+    const inherited: TextlintRuleContext = Object.create(context, { getSource: { value: getSource } })
+    return reporter(inherited, options)
   }
 }
 

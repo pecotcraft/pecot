@@ -1,7 +1,11 @@
+import { TextlintKernel } from '@textlint/kernel'
+import type { TextlintRuleReporter } from '@textlint/types'
 import { describe, expect, it } from 'vitest'
 import { buildRules } from '../index.js'
 import { lintText } from '../src/lint-text.js'
 import type { TextFinding } from '../src/lint-text.js'
+import { withMaskedSource } from '../src/masked-source.js'
+import { loadMarkdownPlugin } from '../src/plugins/load.js'
 import { givenStepSync, thenStepSync, whenStep } from '../../living-docs/src/vitest/step.js'
 import { explains } from './helpers/explains.js'
 import { lintAll } from './helpers/strings.js'
@@ -69,6 +73,23 @@ function placesOf(findings: readonly Readonly<TextFinding>[]): readonly string[]
   return findings.map(({ line, column, ruleId }) => `${String(line)}:${String(column)} ${ruleId}`)
 }
 
+function keysOf(value: object): readonly string[] {
+  const prototype: unknown = Object.getPrototypeOf(value)
+  return [...Object.keys(value), ...Object.getOwnPropertyNames(prototype)].filter(name => name !== 'constructor')
+}
+
+function comparingRule(changed: Map<string, boolean>): TextlintRuleReporter {
+  return (context, options) => {
+    const compared = withMaskedSource((received) => {
+      for (const name of keysOf(context)) {
+        changed.set(name, Reflect.get(received, name) !== Reflect.get(context, name))
+      }
+      return {}
+    })
+    return typeof compared === 'function' ? compared(context, options) : {}
+  }
+}
+
 describe('コードと HTML のタグの中の違反', () => {
   it('文の長さの規則を除くすべての規則に、違反になる文字列の例がある', async () => {
     await explains('このファイルの表のテストです。文の長さの規則 `sentence-length` を除き、検査に使用するすべての規則の例が表にあることを確認します。')
@@ -120,6 +141,19 @@ describe('コードと HTML のタグの中の違反', () => {
     const findings = await whenStep('文書を検査する', () => lintText(text, 'markdown'))
     thenStepSync('違反が報告されない', () => {
       expect(placesOf(findings)).toEqual([])
+    })
+  })
+
+  it('規則が使用する context のうち、getSource だけを置き換える', async () => {
+    await explains('規則の context のテストです。textlint が作成する context と、規則が受け取る context を比べ、getSource のほかの値がすべて同じことを確認します。')
+    const changed = new Map<string, boolean>()
+    const rule = givenStepSync('2 つの context の値を比べる規則がある', () => comparingRule(changed))
+    await whenStep('文書を検査する', async () => {
+      await new TextlintKernel().lintText('値\n', { ext: '.md', plugins: [{ pluginId: 'markdown', plugin: loadMarkdownPlugin() }], rules: [{ ruleId: 'compare', rule }] })
+    })
+    thenStepSync('getSource だけが異なる', () => {
+      expect(changed.size).toBeGreaterThan(1)
+      expect([...changed].filter(([, isChanged]) => isChanged)).toEqual([['getSource', true]])
     })
   })
 
