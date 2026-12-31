@@ -2,6 +2,7 @@ import { createRequire } from 'node:module'
 import { moduleInterop } from '@textlint/module-interop'
 import type { TextlintKernelRule } from '@textlint/kernel'
 import type { TextlintRuleModule, TextlintRuleOptions } from '@textlint/types'
+import { withMaskedSource } from './masked-source.js'
 
 // preset は CJS で、型定義を同梱しないものがある。textlint 自身の config-loader と同じく
 // require で読み、moduleInterop で exports.default を剥がし、形を確認してから使う。
@@ -44,7 +45,7 @@ function toKernelRules(name: string): TextlintKernelRule[] {
   const config = Object.entries(preset.rulesConfig)
   return Object.entries(preset.rules)
     .filter(([ruleId]) => !EXCLUDED_RULE_IDS.has(ruleId))
-    .flatMap(([ruleId, rule]) => config.filter(([id]) => id === ruleId).map(([, options]) => ({ ruleId, rule, options })))
+    .flatMap(([ruleId, rule]) => config.filter(([id]) => id === ruleId).map(([, options]) => ({ ruleId, rule: withMaskedSource(rule), options })))
 }
 
 // kernel は preset を展開しないので手で展開する。モジュール初期化で 1 度だけ作り、同じ配列を返す。

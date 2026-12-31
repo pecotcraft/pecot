@@ -596,6 +596,11 @@ function isStopped(comment: Comment): boolean {
   return comment.body.includes('<!-- pecot-review-stopped')
 }
 
+// 自動レビューの後に、指摘の一覧の無いことを知らせるコメント
+function isNotPosted(comment: Comment): boolean {
+  return comment.body.includes('<!-- pecot-review-not-posted')
+}
+
 // 片付け
 
 function openPrefixedItems(target: SandboxTarget, since: string): CreatedItem[] {
@@ -886,6 +891,21 @@ export async function postFindings(world: AssertWorld): Promise<void> {
   const comment = await commentOnPull(world, numberOf(world, 'pr'), '## Findings\n\n指摘はありません。')
   if (!comment.isBot) throw new TypeError(`指摘の一覧のコメントを投稿したのが bot でなく ${comment.login} です。GH_TOKEN に GitHub App のトークンを設定してください`)
 }
+
+// レビューが成功したときに pecot-review.yml が渡す入力で、build した action を実行する
+function runReviewFinish(world: AssertWorld, since: string): void {
+  const token = process.env['GH_TOKEN'] ?? gh(['auth', 'token']).trim()
+  const inputs = { 'token': token, 'pr': String(numberOf(world, 'pr')), 'job-status': 'success', 'review-outcome': 'success', 'review-conclusion': 'success', 'review-has-token': 'true', since }
+  const variables = Object.fromEntries(Object.entries(inputs).map(([name, value]) => [`INPUT_${name.toUpperCase()}`, value]))
+  const run = { GITHUB_REPOSITORY: sandboxOf(world).repo, GITHUB_SERVER_URL: 'https://github.com', GITHUB_RUN_ID: stateOf(world).requestId, GITHUB_RUN_ATTEMPT: '1' }
+  execFileSync(process.execPath, [path.join(REPO_ROOT, 'actions', 'review-finish', 'dist', 'index.mjs')], { env: { ...process.env, ...run, ...variables }, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
+}
+
+When('自動レビューが指摘の一覧を投稿せずに成功し、review-finish が 2 回実行される', function (this: AssertWorld) {
+  const since = new Date().toISOString()
+  runReviewFinish(this, since)
+  runReviewFinish(this, since)
+})
 
 /**
 スタックに入っていない、親と子の下書きの PR を作成する
@@ -1395,13 +1415,21 @@ Then('PR に、指摘の一覧のコメントが `{}` で投稿される', funct
 })
 
 Then('PR に、指摘の一覧と、レビューの停止を知らせるコメントは投稿されない', function (this: AssertWorld) {
-  const found = issueComments(this, numberOf(this, 'pr')).filter(comment => isFindings(comment) || isStopped(comment))
+  const found = issueComments(this, numberOf(this, 'pr')).filter(comment => isFindings(comment) || isStopped(comment) || isNotPosted(comment))
   if (found.length > 0) throw new Error(`検証用の PR に、レビューのコメントが付きました: ${found.map(comment => comment.body.slice(0, 80)).join(' / ')}`)
 })
 
 Then('PR に、レビューの停止を知らせるコメントが 1 つだけ投稿される', function (this: AssertWorld) {
   const stopped = issueComments(this, numberOf(this, 'pr')).filter(comment => isStopped(comment))
   if (stopped.length !== 1) throw new Error(`レビューの停止のコメントが ${String(stopped.length)} 個です: ${stopped.map(comment => comment.body).join('\n---\n')}`)
+})
+
+Then('PR に、指摘の一覧が無いことを知らせる bot のコメントが 1 件だけ投稿される', function (this: AssertWorld) {
+  const comments = issueComments(this, numberOf(this, 'pr'))
+  const found = comments.filter(comment => comment.isBot && isNotPosted(comment))
+  if (found.length !== 1 || !found[0]?.body.startsWith('## Review incomplete')) {
+    throw new Error(`指摘の一覧が無いことを知らせる bot のコメントは ${String(found.length)} 件です: ${comments.map(comment => `${comment.login}: ${comment.body}`).join('\n---\n') || 'なし'}`)
+  }
 })
 
 const STOPPED_TEXTS = ['PECOT_REVIEW_MAX_TURNS', 'PECOT_REVIEW_TIMEOUT_MINUTES', '@pecotbot review']

@@ -20,6 +20,8 @@ import { COMMENT_ID, dispatchEvent, MAINTAINER, pullRequestFactsOf, READER } fro
 import type { Event, EventFactory } from '../../support/events.js'
 import { findMergingPullRequest, mergePullRequest } from '../../support/pull-request.js'
 import { setServer } from '../../support/received-requests.js'
+import { addEarlierFindings, EARLIER_REVIEW_FILTER, earlierReviews, findReviewScenario, postReview, reviewRules, reviewScenarioOf } from '../../support/review.js'
+import type { ReviewScenario } from '../../support/review.js'
 import { setStepLog } from '../../support/step-log.js'
 import { SANDBOX_TIMEOUT, sandboxWorldOf, testMethodOf } from '../../support/test-methods.js'
 import { installExecutable, installGit } from '../../support/executables.js'
@@ -128,7 +130,6 @@ interface RunState {
   secrets: Record<string, string>
   hasWaitingIssue: boolean
   readonly responses: ResponseRule[]
-  hasBotFindings: boolean
   headCommitAt: string
   serverUrl: string
   runnerVariables: Record<string, string>
@@ -140,7 +141,7 @@ interface RunState {
 // World は scenario-runs の AssertWorld を共有するので、この step の状態は World ごとの WeakMap で持つ
 const STATES = new WeakMap<World, RunState>()
 
-function stateOf(world: World): RunState {
+export function stateOf(world: World): RunState {
   const found = STATES.get(world)
   if (found !== undefined) return found
   const prefix = path.join(tmpdir(), 'pecot-workflow-run-')
@@ -155,7 +156,6 @@ function stateOf(world: World): RunState {
     secrets: { PECOT_WORKFLOW_APP_PRIVATE_KEY: APP_PRIVATE_KEY, CLAUDE_CODE_OAUTH_TOKEN: 'claude-code-oauth-token' },
     hasWaitingIssue: false,
     responses: [],
-    hasBotFindings: false,
     headCommitAt: COMMIT_BEFORE_COMMENT,
     serverUrl: 'https://github.com',
     runnerVariables: {},
@@ -173,8 +173,9 @@ After({ name: 'ワークフローの実行のテストダブルを片付ける' 
   if (state === undefined) return
   rmSync(state.root, { recursive: true, force: true })
   await state.github?.close()
-  // ボードの状態から作成した応答は、action が読まないものも含むので、使われなかった応答を確認しない
-  const unused = findBoardScenario(this) === undefined ? state.github?.unused() ?? [] : []
+  // ボードと PR のコメントの状態から作成した応答は、action が読まないものも含むので、使われなかった応答を確認しない
+  const isStateful = findBoardScenario(this) !== undefined || findReviewScenario(this) !== undefined
+  const unused = isStateful ? [] : state.github?.unused() ?? []
   const problems = [...state.github?.problems() ?? [], ...unused]
   if (problems.length > 0) throw new Error(`GitHub への要求が、想定と違います: ${problems.join(' / ')}`)
 })
@@ -315,15 +316,15 @@ Given('その PR に、bot の投稿した指摘の一覧のコメントがあ�
     await postFindings(sandbox)
     return
   }
-  stateOf(this).hasBotFindings = true
+  addEarlierFindings(reviewScenarioOf(this), 'Bot')
 })
 
-// bot のコメントだけを選ぶのは gh に渡す jq のフィルタなので、gh のテストダブルは空の一覧を返す
 Given('その PR に、人の投稿した指摘の一覧のコメントだけがある', function (this: World) {
-  stateOf(this).hasBotFindings = false
+  addEarlierFindings(reviewScenarioOf(this), 'User')
 })
 
-Given('書き込みの権限を持つ人が、その PR に `@pecotbot review` とコメントした', function (this: World) {
+// コメントのイベントは、commit を push するかレビューを開始する When で送信する
+Given(/^書き込みの権限を持つ人が、(?:その )?PR に `@pecotbot review` とコメントした$/, function (this: World) {
   stateOf(this).headCommitAt = COMMIT_BEFORE_COMMENT
 })
 
@@ -340,13 +341,16 @@ function checkoutWith(files: ReadonlyMap<string, string>): ActionDouble {
   }
 }
 
-const claudeCode: ActionDouble = (inputs, { temporary }) => {
-  const credentials = [inputs['claude_code_oauth_token'], inputs['anthropic_federation_rule_id']]
-  const isAuthenticated = credentials.some(value => value !== undefined && value !== '')
-  if (!isAuthenticated) return { isSuccess: false, outputs: { github_token: 'claude-app-token' } }
-  const executionFile = path.join(temporary, 'execution.json')
-  writeFileSync(executionFile, '[]\n')
-  return { isSuccess: true, outputs: { conclusion: 'success', execution_file: executionFile, github_token: 'claude-app-token' } }
+function claudeCodeWith(review: ReviewScenario | undefined): ActionDouble {
+  return (inputs, { temporary }) => {
+    const credentials = [inputs['claude_code_oauth_token'], inputs['anthropic_federation_rule_id']]
+    const isAuthenticated = credentials.some(value => value !== undefined && value !== '')
+    if (!isAuthenticated) return { isSuccess: false, outputs: { github_token: 'claude-app-token' } }
+    if (review !== undefined) postReview(review)
+    const executionFile = path.join(temporary, 'execution.json')
+    writeFileSync(executionFile, '[]\n')
+    return { isSuccess: true, outputs: { conclusion: 'success', execution_file: executionFile, github_token: 'claude-app-token' } }
+  }
 }
 
 const createAppToken: ActionDouble = (inputs) => {
@@ -355,16 +359,16 @@ const createAppToken: ActionDouble = (inputs) => {
   return { isSuccess: true, outputs: { token: APP_TOKEN } }
 }
 
-function actionsWith(files: ReadonlyMap<string, string>): ReadonlyMap<string, ActionDouble> {
+function actionsWith(files: ReadonlyMap<string, string>, review?: ReviewScenario): ReadonlyMap<string, ActionDouble> {
   return new Map<string, ActionDouble>([
     ['actions/checkout', checkoutWith(files)],
     ['actions/setup-node', () => ({ isSuccess: true, outputs: {} })],
     ['actions/create-github-app-token', createAppToken],
-    ['anthropics/claude-code-action', claudeCode],
+    ['anthropics/claude-code-action', claudeCodeWith(review)],
   ])
 }
 
-function installExecutables(world: World, state: RunState): void {
+function installExecutables(world: World, state: RunState, review: ReviewScenario | undefined): void {
   const { state: pullState, isDraft, forkOwner } = pullRequestFactsOf(world)
   const head = `${forkOwner ?? RUNNER_REPOSITORY.owner}/${RUNNER_REPOSITORY.name}`
   const repository = `repos/${REPOSITORY}`
@@ -373,7 +377,7 @@ function installExecutables(world: World, state: RunState): void {
     { start: `api ${repository}/pulls/${String(PULL_REQUEST)}`, stdout: JSON.stringify(pull) },
     ...Object.entries(PERMISSIONS).map(([login, permission]) => ({ start: `api ${repository}/collaborators/${login}/permission --jq .permission`, stdout: permission })),
     { start: `api ${repository}/commits/${HEAD_SHA} --jq .commit.committer.date`, stdout: state.headCommitAt },
-    { start: `api --paginate ${repository}/issues/${String(PULL_REQUEST)}/comments --jq `, stdout: state.hasBotFindings ? '601' : '' },
+    { start: `api --paginate ${repository}/issues/${String(PULL_REQUEST)}/comments --jq ${EARLIER_REVIEW_FILTER}`, stdout: earlierReviews(review) },
     { start: `api -X POST ${repository}/issues/comments/${String(COMMENT_ID)}/reactions -f content=eyes --silent`, stdout: '' },
     { start: `pr view ${String(PULL_REQUEST)} --json body --jq .body`, stdout: '![shot](./shot.png)' },
     { start: `pr edit ${String(PULL_REQUEST)} --attach ./shot.png`, stdout: '' },
@@ -429,6 +433,16 @@ async function execute(world: World, state: RunState, workflow: WorkflowFile, ev
   return github
 }
 
+/**
+1 つの Scenario で 2 回以上実行するときに、次の実行の前に、GitHub のテストダブルを終了して想定に無い要求を確認する
+*/
+export async function finishRun(world: World): Promise<void> {
+  const { github } = stateOf(world)
+  await github?.close()
+  const problems = github?.problems() ?? []
+  if (problems.length > 0) throw new Error(`GitHub への要求が、想定と違います: ${problems.join(' / ')}`)
+}
+
 // Scenario のボードの状態から応答を作成して実行し、action の書き込みをボードの状態に反映する
 async function runOnBoard(world: World, state: RunState, board: BoardScenario, workflow: WorkflowFile, event: Event): Promise<void> {
   const github = await execute(world, state, withInputs(workflow, board.with), event, [...state.responses, ...boardRules(board)], actionsWith(configFiles(board)))
@@ -446,19 +460,19 @@ export async function runOnEvent(world: World, create: EventFactory): Promise<vo
   const { workflow } = state
   if (workflow === undefined) throw new Error('ワークフローをまだ読んでいません')
   const event = create(RUNNER_REPOSITORY)
-  installExecutables(world, state)
+  const review = workflow.name === 'pecot-review.yml' ? reviewScenarioOf(world) : undefined
+  installExecutables(world, state, review)
   const merging = findMergingPullRequest(world)
   if (merging !== undefined) state.responses.push(...mergePullRequest(world, merging, board))
   if (board === undefined) {
     const config = projectConfig(new URL(state.serverUrl).hostname)
-    await execute(world, state, workflow, event, [...state.responses, ...boardResponses(state, event)], actionsWith(new Map([[config.path, config.content]])))
+    const responses = [...state.responses, ...boardResponses(state, event), ...review === undefined ? [] : reviewRules(review)]
+    await execute(world, state, workflow, event, responses, actionsWith(new Map([[config.path, config.content]]), review))
   }
   else {
     for (let earlier = 0; earlier < board.earlierRuns; earlier += 1) {
       await runOnBoard(world, state, board, workflow, MANUAL_RUN(RUNNER_REPOSITORY))
-      await state.github?.close()
-      const problems = state.github?.problems() ?? []
-      if (problems.length > 0) throw new Error(`GitHub への要求が、想定と違います: ${problems.join(' / ')}`)
+      await finishRun(world)
     }
     const closed = event.event_name === 'issues' && event.event['action'] === 'closed' ? z.object({ number: z.number() }).parse(event.event['issue']).number : undefined
     if (closed !== undefined) factsOf(board, closed).state = 'CLOSED'
@@ -740,7 +754,7 @@ Then('w-pr-review スキルが、その PR を指定して実行される', func
 
 Then('レビューの停止を知らせるコメントは、PR に投稿されない', function (this: World) {
   expectEqual('Finish の step の結果', stepOf(this, 'Finish').outcome, 'success')
-  expectEqual('GitHub への要求', githubOf(this).requests(), [])
+  expectEqual('PR に投稿されたコメント', reviewScenarioOf(this).notices, [])
 })
 
 /**

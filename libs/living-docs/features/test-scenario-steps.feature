@@ -4,51 +4,41 @@ Feature: test-scenario/steps
   Rule: `test-scenario/steps` は、テストが Given・When・Then のステップを、この順に 1 つ以上ずつ持たないと報告する
 
     @component
-    Scenario: Given・When・Then のステップをこの順に持つテストは、報告しない
-      Given 規則 `test-scenario/steps` を有効にしている
-      When 開発者が、次のテストのファイルを ESLint で検査する
-        """
-        it('t', () => { givenStepSync('g', () => {}); whenStepSync('w', () => {}); thenStepSync('t', () => {}) })
-        """
-      Then 何も報告しない
+    Scenario: テストに Given・When・Then のステップがこの順にあると、何も報告しない
+      Given 規則 `test-scenario/steps` が有効になっている
+      And テストに、Given・When・Then のステップが、この順にある
+      When 開発者が、テストのファイルを ESLint で検査する
+      Then 何も報告されない
 
     @component
-    Scenario: Then のステップが無いテストは、不足しているステップを報告する
-      Given 規則 `test-scenario/steps` を有効にしている
-      When 開発者が、次のテストのファイルを ESLint で検査する
-        """
-        it('t', () => { givenStepSync('g', () => {}); whenStepSync('w', () => {}) })
-        """
-      Then `missing Then step` を含む報告が 1 件ある
+    Scenario: テストに Then のステップが無いと、Then のステップの不足を報告する
+      Given 規則 `test-scenario/steps` が有効になっている
+      And テストに、Given と When のステップだけが、この順にある
+      When 開発者が、テストのファイルを ESLint で検査する
+      Then 不足しているステップとして、Then だけが報告される
 
     @component
-    Scenario: When を Given より前に記述したテストは、順序を報告する
-      Given 規則 `test-scenario/steps` を有効にしている
-      When 開発者が、次のテストのファイルを ESLint で検査する
-        """
-        it('t', () => { whenStepSync('w', () => {}); givenStepSync('g', () => {}); thenStepSync('t', () => {}) })
-        """
-      Then `steps out of order: When, Given, Then; expected Given, When, Then` を含む報告が 1 件ある
+    Scenario: When のステップが Given のステップより前にあると、ステップの順序を報告する
+      Given 規則 `test-scenario/steps` が有効になっている
+      And テストに、When・Given・Then のステップが、この順にある
+      When 開発者が、テストのファイルを ESLint で検査する
+      Then ステップの順序が When・Given・Then になっていることだけが報告される
 
   @req-test-scenario-steps-002
   Rule: `test-scenario/steps` は、テストが呼び出す関数の中のステップも数え、中を確認できない関数は、名前を報告に含める
 
     @component
-    Scenario: 同じファイルの関数の中のステップを数え、報告しない
-      Given 規則 `test-scenario/steps` を有効にしている
-      When 開発者が、次のテストのファイルを ESLint で検査する
-        """
-        function runCase(row) { givenStepSync('g', () => {}); whenStepSync('w', () => {}); thenStepSync('t', () => {}) }
-        it.for(rows)('$name を読む', (row) => runCase(row))
-        """
-      Then 何も報告しない
+    Scenario: 同じファイルの関数の中に Given・When・Then のステップがこの順にあると、何も報告しない
+      Given 規則 `test-scenario/steps` が有効になっている
+      And テストが、同じファイルの関数だけを呼び出している
+      And その関数の中に、Given・When・Then のステップが、この順にある
+      When 開発者が、テストのファイルを ESLint で検査する
+      Then 何も報告されない
 
     @component
-    Scenario: ほかのファイルから import した関数だけを呼び出すテストは、その関数の名前を報告に含める
-      Given 規則 `test-scenario/steps` を有効にしている
-      When 開発者が、次のテストのファイルを ESLint で検査する
-        """
-        import { runCase } from './cases.js'
-        it.for(rows)('$name を読む', (row) => runCase(row))
-        """
-      Then `missing Given, When and Then steps; cannot read function 'runCase' in this file` を含む報告が 1 件ある
+    Scenario: テストがほかのファイルの関数 runCase だけを呼び出すと、runCase の名前を報告に含める
+      Given 規則 `test-scenario/steps` が有効になっている
+      And テストが、ほかのファイルの関数 runCase だけを呼び出している
+      When 開発者が、テストのファイルを ESLint で検査する
+      Then 不足しているステップとして、Given・When・Then が報告される
+      And 中を確認できない関数として、runCase の名前が報告に含まれる

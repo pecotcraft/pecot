@@ -125,3 +125,14 @@ export function mergeRecordsOfTwoPulls(repository: string, records: readonly [Sc
   git(repository, 'switch', '--quiet', 'main')
   for (const branch of branches) mergeTakingTheirs(repository, branch)
 }
+
+/**
+最初のコミットから作成したブランチで記録を 1 つ作成し、main へマージする
+*/
+export function mergeRecordOfPull(repository: string, branch: string, record: ScenarioRecord): void {
+  const initial = git(repository, 'rev-list', '--max-parents=0', 'main').trim()
+  git(repository, 'switch', '--quiet', '--create', branch, initial)
+  commitRecord(repository, record)
+  git(repository, 'switch', '--quiet', 'main')
+  mergeTakingTheirs(repository, branch)
+}

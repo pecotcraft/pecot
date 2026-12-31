@@ -27,6 +27,8 @@ export class JaWritingWorld extends World {
   repository = ''
   commit = ''
   file = ''
+  // ガイドの行
+  readonly guideLines: string[] = []
   run: SpawnSyncReturns<string> | undefined
   // システムテストで、外部のシステムのテストダブルを配置するディレクトリ。空なら実物を使用する
   fakeBin = ''

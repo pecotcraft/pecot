@@ -261,7 +261,7 @@ entries:
       pr: 'PR の参照です。ワークフローが動くリポの PR の番号 `N` か、`owner/repo/N` で渡します。'
       job-status: 'job の終わり方（`job.status`）です。`success`・`failure`・`cancelled` のどれかです。'
       execution-file: 'claude-code-action の出力 `execution_file` のパスです。'
-      since: '自動レビューの step を始めた時刻です。ISO 8601 で渡します。この時刻より後のインラインコメントから、止まった場所を決めます。空なら渡さないのと同じです。このとき、コメントには止まった場所を「分からない」と書きます。'
+      since: '自動レビューの step を始めた時刻です。ISO 8601 で渡します。この時刻より後のインラインコメントから、止まった場所と指摘の投稿先を決めます。この時刻より後に作成か更新された指摘の一覧だけを、今回のレビューの一覧とみなします。空なら渡さないのと同じです。このとき、コメントには止まった場所と指摘の投稿先を「分からない」と書き、PR にある指摘の一覧をすべて今回の一覧とみなします。'
       review-outcome: '自動レビューの step の `outcome` です。`success`・`failure`・`cancelled`・`skipped` のどれかです。'
       review-conclusion: 'claude-code-action の出力 `conclusion` です。Claude Code を動かさなかった run では空なので、空のまま渡します。'
       review-has-token: 'claude-code-action の出力 `github_token` があるかどうかです。`true` か `false` で渡し、トークンの値は受け取りません。'
@@ -269,12 +269,12 @@ entries:
     stdin: none
     output:
       format: none
-    diagnostics: 'コメントを書いたときは、その URL を標準出力に出します。標準エラーに、書いたときは `created` の行を、書かなかったときは理由を添えた `skipped` の行を出します。権限を読めないときは `warning` の行を出して書きます。job が成功したときは書きません。PR のブランチでワークフローを変更したために、レビューが飛ばされたときも同じです。'
+    diagnostics: 'コメントを書いたときは、その URL を標準出力に出します。標準エラーに、書いたときは `created` の行を、書かなかったときは理由を添えた `skipped` の行を出します。権限を読めないときは `warning` の行を出して書きます。自動レビューが成功で終了し、指摘の一覧を投稿していないときは、一覧が無いことを知らせるコメントを書き、step を成功にします。一覧を投稿したときと、自動レビューの step を動かさなかったときは書きません。PR のブランチでワークフローを変更したために、レビューが飛ばされたときも同じです。'
     environment:
       - name: GITHUB_SERVER_URL
         effect: 'PR を読み、コメントを書く GitHub のホストです。`token` も、このホストに渡します。無いか空なら `github.com` にします。'
       - name: GITHUB_RUN_ID
-        effect: '目印に入れる実行の ID です。無いか空なら、目印を付けず、既にあるコメントも読みません。'
+        effect: '目印に入れる実行の ID です。無いか空なら、目印を付けず、同じ実行のコメントがあるかを確かめません。'
       - name: GITHUB_RUN_ATTEMPT
         effect: '目印に入れる試行の番号です。無いか空なら `1` にします。'
       - name: GITHUB_ACTOR
@@ -302,7 +302,7 @@ entries:
     effects:
       - target: github
         kind: write
-        what: 'PR に、止まったことを知らせるコメントを 1 つ書きます。'
+        what: 'PR に、レビューが止まったことか、指摘の一覧が無いことを知らせるコメントを 1 つ書きます。'
       - target: github
         kind: read
         what: 'PR の状態、PR のコメント、行のコメント、起動した人の権限を読みます。'
@@ -348,7 +348,7 @@ entries:
         statement: 'もし step が `conclusion` の空の `failure` で、起動した人に `write` の権限が無いなら、書かずに `skipped` の行を出します'
       - id: PA-REVIEW-FINISH-09
         pattern: event
-        statement: 'job が `success` だと、PR を読まず、書かずに `skipped` の行を出します'
+        statement: 'job が `success` で自動レビューの step が `skipped` だと、PR を読まず、書かずに `skipped` の行を出します'
       - id: PA-REVIEW-FINISH-10
         pattern: unwanted
         statement: 'もし PR が閉じているなら、書かずに `skipped` の行を出します'
@@ -357,7 +357,7 @@ entries:
         statement: '`since` より後に `**F-NN**` で始まるインラインコメントがあると、止まった場所を「インラインコメントを投稿した後」と書きます'
       - id: PA-REVIEW-FINISH-12
         pattern: state
-        statement: '`GITHUB_RUN_ID` が無い間、目印を付けず、PR のコメントを読みません'
+        statement: '`GITHUB_RUN_ID` が無い間、目印を付けず、同じ実行のコメントがあるかを確かめません'
       - id: PA-REVIEW-FINISH-13
         pattern: unwanted
         statement: 'もし要る input が無いか、値が選べるもののどれでもないか、`since` が ISO 8601 でないなら、何も読まずに step を失敗にします'
@@ -373,6 +373,12 @@ entries:
       - id: PA-REVIEW-FINISH-19
         pattern: event
         statement: '自動レビューの step が `success` で `conclusion` が空だと、PR を読まずに、ワークフローの食い違いを理由に添えた `skipped` の行を出します'
+      - id: PA-REVIEW-FINISH-20
+        pattern: event
+        statement: 'job と自動レビューの step が `success` で、`since` 以降に作成か更新された bot の `## Findings` のコメントがあると、書かずに `skipped` の行を出します'
+      - id: PA-REVIEW-FINISH-21
+        pattern: unwanted
+        statement: 'もし job と自動レビューの step が `success` で、今回の指摘の一覧が無いなら、一覧が無いことを知らせるコメントを PR に 1 つ書き、step を成功にします'
   PA-TRACKER-SYNC:
     arguments:
       token: 'PR か alert を読み、Tracker とボードに書くトークンです。ワークフローの App のトークンか PAT を渡します。'

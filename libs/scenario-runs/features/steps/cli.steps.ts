@@ -6,15 +6,16 @@ import path from 'node:path'
 import { After, Given, Then, When } from '@cucumber/cucumber'
 
 import { printNul } from '../../../workflow-core/tests/_helpers/fake-executables.js'
+import { recordPath } from '../../src/domain/projects.js'
 import type { ScenarioRecord } from '../../src/domain/record.js'
 import { readRunRecords, writeScenarioRecord } from '../../src/infra/files.js'
 import { AT_10, AT_11, blobOf, commitAll, commitRecord, createSkillRepository, evalRunRecord, git, placeRecord, PR_FEATURE, PR_SCENARIO, PR_SKILL, WORKFLOW_FEATURES, write, writeSkillFiles } from './run-records.js'
-import { installGit, runDeveloperCommand } from './world.js'
+import { installGit, REPO_ROOT, runDeveloperCommand } from './world.js'
 import type { FeatureRunWorld } from './world.js'
 
 const SKILL_TEXT = 'w-pr のスキル\n'
 const REMOVED_SCENARIO = '.feature から削除したシナリオ'
-const ASSERT_SCENARIO = 'eval でないシナリオ'
+const ASSERT_SCENARIO = 'システムテストの例'
 const AFTER_MERGE = 'plugins/pecot-workflow/skills/w-pr/references/after-merge.md'
 // git のテストダブルが答える SHA
 const COMMIT = 'c'.repeat(40)
@@ -94,55 +95,60 @@ Given('開発者が、git のリポジトリの外のディレクトリにいる
   this.commandDirectory = state.outside
 })
 
-Given('開発者が、git のリポジトリの中のディレクトリにいる', function (this: FeatureRunWorld) {
+Given('開発者が、git のリポジトリのディレクトリにいる', function (this: FeatureRunWorld) {
   const { repository } = stateOf(this)
   mkdirSync(repository, { recursive: true })
   installGit(this)
   this.commandDirectory = repository
 })
 
-Given('開発者が、eval のシナリオを 1 つ持つ git のリポジトリの中のディレクトリにいる', function (this: FeatureRunWorld) {
+Given('開発者が、eval のシナリオが 1 つある git のリポジトリのディレクトリにいる', function (this: FeatureRunWorld) {
   skillDirectory(this)
 })
 
-Given('一時のリポジトリに、実行の記録の無い w-pr の eval のシナリオがある', function (this: FeatureRunWorld) {
+Given('リポジトリに、実行の記録が無い w-pr の eval がある', function (this: FeatureRunWorld) {
   skillDirectory(this)
 })
 
-Given('一時のリポジトリの w-pr の eval に実行の記録があり、記録の後に、読み込まれた SKILL.md を変更している', function (this: FeatureRunWorld) {
+Given('リポジトリに、w-pr のスキルを読み込んだ w-pr の eval の記録がある', function (this: FeatureRunWorld) {
   const repository = skillRepository(this)
   commitRecord(repository, skillRecord(repository, AT_10, SKILL_TEXT))
+})
+
+Given('記録の後に、開発者が w-pr のスキルを変更している', function (this: FeatureRunWorld) {
+  const { repository } = stateOf(this)
   write(path.join(repository, PR_SKILL), '変更したスキル\n')
   commitAll(repository, 'skill')
 })
 
-Given('一時のリポジトリの w-pr の eval に、読み込まれたファイルを不明と記載した記録が 1 つある', function (this: FeatureRunWorld) {
+Given('リポジトリに、読み込まれたファイルが不明と記載された w-pr の eval の記録だけがある', function (this: FeatureRunWorld) {
   const repository = skillDirectory(this)
   placeRecord(repository, { ...evalRunRecord({ commit: COMMIT, executedAt: AT_10 }), read_files: { known: false, files: [] } })
 })
 
-Given('一時のリポジトリの w-pr の eval に記録が 2 つあり、10 時の記録は現在のファイルと一致し、11 時の記録は現在の SKILL.md と一致しない', function (this: FeatureRunWorld) {
-  const repository = skillRepository(this)
-  commitRecord(repository, skillRecord(repository, AT_10, SKILL_TEXT))
-  commitRecord(repository, skillRecord(repository, AT_11, '別のスキル\n'))
+Given(/^リポジトリに、現在のファイルと一致(する|しない)、w-pr の eval の (\d+) 時の記録がある$/u, function (this: FeatureRunWorld, match: string, hour: number) {
+  const { placed, repository } = stateOf(this)
+  if (placed.size === 0) skillRepository(this)
+  const record = skillRecord(repository, hour === 10 ? AT_10 : AT_11, match === 'する' ? SKILL_TEXT : '別のスキル\n')
+  placed.set(hour, recordPath(PR_FEATURE, PR_SCENARIO, record.executed_at, record.commit))
+  commitRecord(repository, record)
 })
 
-Given('一時のリポジトリに、実行の記録の無い w-pr の eval のシナリオと、eval でない @system のシナリオがある', function (this: FeatureRunWorld) {
-  const repository = skillDirectory(this)
-  write(path.join(repository, WORKFLOW_FEATURES, 'w-help.feature'), ['Feature: w-help', '', '  @system', `  Scenario: ${ASSERT_SCENARIO}`, '    Given 前提がある', ''].join('\n'))
+Given('リポジトリに、実行の記録が無いシステムテストのシナリオがある', function (this: FeatureRunWorld) {
+  write(path.join(stateOf(this).repository, WORKFLOW_FEATURES, 'w-help.feature'), ['Feature: w-help', '', '  @system', `  Scenario: ${ASSERT_SCENARIO}`, '    Given 前提がある', ''].join('\n'))
 })
 
-Given('リポジトリに、SKILL.md と `references\\/after-merge.md` を読み込んだ w-pr の eval の記録がある', function (this: FeatureRunWorld) {
+Given('リポジトリに、w-pr のスキルとその手順書を読み込んだ w-pr の eval の記録がある', function (this: FeatureRunWorld) {
   const repository = skillDirectory(this, [{ pattern: '\'hash-object --stdin-paths\'', body: `[ "$(cat)" = '${PR_SKILL}' ] || exit 1\necho ${SKILL_BLOB}` }])
   write(path.join(repository, AFTER_MERGE), 'マージ後の手順\n')
   placeRecord(repository, evalRunRecord({ commit: COMMIT, executedAt: AT_10, files: [{ path: PR_SKILL, blob: SKILL_BLOB }, { path: AFTER_MERGE, blob: OTHER_BLOB }] }))
 })
 
-Given('記録の後に、開発者が `references\\/after-merge.md` を削除した', function (this: FeatureRunWorld) {
+Given('記録の後に、開発者が w-pr のスキルの手順書を削除している', function (this: FeatureRunWorld) {
   rmSync(path.join(stateOf(this).repository, AFTER_MERGE))
 })
 
-Given(/^リポジトリに、コミットされた SKILL\.md と一致(する|しない)、w-pr の eval の (\d+) 時の記録がある$/u, function (this: FeatureRunWorld, match: string, hour: number) {
+Given(/^リポジトリに、コミットされたファイルと一致(する|しない)、w-pr の eval の (\d+) 時の記録がある$/u, function (this: FeatureRunWorld, match: string, hour: number) {
   const state = stateOf(this)
   if (state.placed.size === 0) {
     const entries = [[PR_FEATURE, OTHER_BLOB], [PR_SKILL, SKILL_BLOB]].map(([file, blob]) => `100644 blob ${String(blob)}\t${String(file)}`)
@@ -166,40 +172,69 @@ Given(/^リポジトリに、`\.feature` から削除したシナリオの記録
   }
 })
 
-When('開発者が次のコマンドを、一時のリポジトリで実行する', function (this: FeatureRunWorld, command: string) {
-  const line = command.trim()
-  if (!line.startsWith('scenario-runs ')) throw new Error(`scenario-runs のコマンドではありません: ${command}`)
-  runDeveloperCommand(this, line.replace('scenario-runs', 'node "$SCENARIO_RUNS"'), stateOf(this).repository)
+// scenario-runs のコマンドを、開発者のいるディレクトリで実行する
+function runScenarioRuns(world: FeatureRunWorld, arguments_: string): void {
+  runDeveloperCommand(world, `node "$SCENARIO_RUNS" ${arguments_}`, world.commandDirectory ?? REPO_ROOT)
+}
+
+When('開発者が、シナリオの一覧を取得する', function (this: FeatureRunWorld) {
+  runScenarioRuns(this, 'list')
 })
 
-Then('標準出力には何も出力されない', function (this: FeatureRunWorld) {
+When('開発者が、pecot-workflow のシナリオの一覧を取得する', function (this: FeatureRunWorld) {
+  runScenarioRuns(this, 'list --project pecot-workflow')
+})
+
+When('開発者が、存在しないコマンドを実行する', function (this: FeatureRunWorld) {
+  runScenarioRuns(this, 'show')
+})
+
+When('開発者が、再実行が必要な eval の一覧を取得する', function (this: FeatureRunWorld) {
+  runScenarioRuns(this, 'select --project pecot-workflow')
+})
+
+When('開発者が、不要な実行の記録を削除する', function (this: FeatureRunWorld) {
+  runScenarioRuns(this, 'prune')
+})
+
+Then('標準出力に、何も出力されない', function (this: FeatureRunWorld) {
   if (this.stdout !== '') throw new Error(`標準出力に出力があります:\n${this.stdout}`)
 })
 
-Then('標準エラー出力に、`scenario-runs:` で始まる 1 行だけが出力される', function (this: FeatureRunWorld) {
-  if (!/^scenario-runs: .+\n$/u.test(this.stderr)) throw new Error(`標準エラー出力が 1 行ではありません:\n${this.stderr}`)
+function requireOneErrorLine(world: FeatureRunWorld): void {
+  if (!/^scenario-runs: .+\n$/u.test(world.stderr)) throw new Error(`標準エラー出力が 1 行ではありません:\n${world.stderr}`)
+}
+
+Then('標準エラー出力に、失敗の理由が 1 行だけ出力される', function (this: FeatureRunWorld) {
+  requireOneErrorLine(this)
 })
 
-Then(/^終了コードは (\d+) になる$/u, function (this: FeatureRunWorld, code: string) {
-  if (this.exitCode !== Number(code)) throw new Error(`終了コードは ${String(this.exitCode)} です:\n${this.output}`)
+const USAGE = 'コマンドが違います。使い方: '
+
+Then('標準エラー出力に、コマンドの使い方が 1 行だけ出力される', function (this: FeatureRunWorld) {
+  requireOneErrorLine(this)
+  if (!this.stderr.includes(USAGE)) throw new Error(`標準エラー出力に使い方がありません:\n${this.stderr}`)
 })
 
-Then('標準出力は JSON として読み取れる', function (this: FeatureRunWorld) {
+Then('終了コードが {int} になる', function (this: FeatureRunWorld, code: number) {
+  if (this.exitCode !== code) throw new Error(`終了コードは ${String(this.exitCode)} です:\n${this.output}`)
+})
+
+Then('標準出力に、シナリオ 1 件の一覧が JSON で出力される', function (this: FeatureRunWorld) {
   const parsed: unknown = JSON.parse(this.stdout)
   if (!Array.isArray(parsed) || parsed.length !== 1) throw new Error(`シナリオの 1 件の一覧ではありません:\n${this.stdout}`)
 })
 
-Then(/^(?:出力に、w-pr の eval が理由 `([\w-]+)` で含まれる|w-pr の eval が、理由 `([\w-]+)` とともに出力される)$/u, function (this: FeatureRunWorld, included: string | undefined, printed: string | undefined) {
-  const reason = included ?? printed ?? ''
+Then(/^w-pr の eval が、理由 `([\w-]+)` とともに出力される$/u, function (this: FeatureRunWorld, reason: string) {
   const found = selected(this)
   if (JSON.stringify(found.map(entry => [entry.name, entry.reason])) !== JSON.stringify([[PR_SCENARIO, reason]])) throw new Error(`出力が違います:\n${this.stdout}`)
 })
 
-Then('出力に、w-pr の eval は含まれない', function (this: FeatureRunWorld) {
+Then('w-pr の eval が出力されない', function (this: FeatureRunWorld) {
   if (selected(this).length > 0) throw new Error(`出力にシナリオがあります:\n${this.stdout}`)
 })
 
-Then('出力に、eval でないシナリオは含まれない', function (this: FeatureRunWorld) {
+Then('w-pr の eval だけが出力される', function (this: FeatureRunWorld) {
   const names = selected(this).map(entry => entry.name)
   if (JSON.stringify(names) !== JSON.stringify([PR_SCENARIO])) throw new Error(`出力が違います:\n${this.stdout}`)
 })

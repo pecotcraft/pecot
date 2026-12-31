@@ -121,7 +121,7 @@ Feature: pecot-review
       And そのコメントに、eyes のリアクションが付く
 
   @req-pecot-review-004
-  Rule: PR のブランチに commit が push されたとき、`pecot-review.yml` は、bot が投稿した指摘の一覧かレビューの停止を知らせるコメントが PR に無いときだけレビューする
+  Rule: `pecot-review.yml` は、bot の指摘の一覧と、レビューの停止を知らせるコメントのどちらも PR に無い間、PR のブランチに commit が push されると、PR をレビューする
 
     @system
     Scenario: bot の指摘の一覧がある PR に commit を push しても、PR はレビューされない
@@ -138,6 +138,12 @@ Feature: pecot-review
       And その PR に、人の投稿した指摘の一覧のコメントだけがある
       When 利用者が、その PR のブランチに commit を push する
       Then PR がレビューされる
+
+    @system
+    Scenario: 指摘の一覧が無いことを知らせるコメントだけがある PR に commit を push すると、PR をもう一度レビューする
+      Given PR に、「自動レビューが指摘の一覧を投稿せずに終了した」という bot のコメントだけがある
+      When 開発者が、PR のブランチに commit を push する
+      Then PR のレビューが、もう一度実行される
 
     @system-integration @github @sandbox-main-pecot-review
     Scenario: bot の指摘の一覧がある PR に commit を push すると、PR はレビューされずに、ワークフローの実行が成功する
