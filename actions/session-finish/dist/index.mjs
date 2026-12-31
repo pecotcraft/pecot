@@ -21878,6 +21878,8 @@ function findCodeRegions(body) {
     }
     return { blockLines, spans };
 }
+// 消した文字の代わりに置く記号。空白にすると、コードや HTML コメントの前後の語がつながって読める
+const MASK = '\u{FFFC}';
 /**
 フェンスとインデントのコードブロック・インラインコード・HTML コメントの中身を消した本文を返す。行の数は変えない
 */
@@ -21886,12 +21888,12 @@ function maskCodeAndComments(body) {
     let spanMasked = '';
     let position = 0;
     for (const { start, end } of regions.spans) {
-        spanMasked += body.slice(position, start) + body.slice(start, end).replaceAll(/[^\n\r]/gu, ' ');
+        spanMasked += body.slice(position, start) + body.slice(start, end).replaceAll(/[^\n\r]/gu, () => MASK);
         position = end;
     }
     spanMasked += body.slice(position);
     return spanMasked.split('\n').map((line, index) => (regions.blockLines.has(index) ? '' : line)).join('\n')
-        .replaceAll(HTML_COMMENT_PATTERN, comment => comment.replaceAll(/[^\n]/gu, ' '));
+        .replaceAll(HTML_COMMENT_PATTERN, comment => comment.replaceAll(/[^\n]/gu, () => MASK));
 }
 
 // lib と actions の処理が案内で名指しする pr_restack の形。cli の registry.test.ts がツールの定義と比べる。
@@ -21903,21 +21905,29 @@ const PR_RESTACK_HINT = {
 registerHintCommands([PR_RESTACK_HINT]);
 
 // PR の決まりのうち、入出力を持たない関数。閉じる Issue の抽出、base の判断、preflight の警告の判定。
-// Python の `\s`（str.isspace）と同じ空白
-const PYTHON_SPACE = String.raw `[\t\n\v\f\r\u{1C}-\u{20}\u{85}\u{A0}\u{1680}\u{2000}-\u{200A}\u{2028}\u{2029}\u{202F}\u{205F}\u{3000}]`;
-// GitHub が認識する close・fix・resolve と、それぞれの -s / -es / -d 付きの形。`owner/repo#N` の形も受ける
+// 閉じる語と Issue の参照の間の空白。GitHub は、改行を挟んだ参照を読み取らない
+const BLANK = String.raw `[\t\p{Zs}]`;
+const WORD_CHARACTER = String.raw `[\p{L}\p{N}_]`;
+// `#12`・`owner/repo#12`・`GH-12`
+const SHORT_REFERENCE = String.raw `(?:(?:(?<owner>[\w-]+)/(?<name>[\w.-]+))?#|GH-)(?<number>\d+)(?!${WORD_CHARACTER})`;
+// Issue か PR の URL。`<URL>` と `[文字](URL)` の形も受ける
+const URL_REFERENCE = String.raw `(?:\[[^[\]\n]*\]\()?<?(?<origin>https://[^/\s]+)/(?<urlOwner>[\w-]+)/(?<urlName>[\w.-]+)/(?:issues|pull)/(?<urlNumber>\d+)`;
+// GitHub が認識する close・fix・resolve と、それぞれの -s / -es / -d 付きの形。語の後のコロンは半角の 1 つだけで、後ろに空白が要る
 // eslint-disable-next-line security/detect-non-literal-regexp -- 固定の文字列から組み立てる
-const CLOSING_KEYWORDS_PATTERN = new RegExp(String.raw `(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)${PYTHON_SPACE}+(?:([\w-]+)/([\w.-]+))?#(\p{Nd}+)`, 'giu');
+const CLOSING_KEYWORDS_PATTERN = new RegExp(`(?<!${WORD_CHARACTER})(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)(?:${BLANK}*:)?${BLANK}+(?:${SHORT_REFERENCE}|${URL_REFERENCE})`, 'giu');
 /**
 本文のコードと HTML コメントの外の Closes / Fixes / Resolves に続く、repository の Issue 番号を、出てきた順に重複なしで返す。
-GitHub が既定ブランチ宛ての PR で数えない所は数えない
+GitHub が既定ブランチ宛ての PR で数えない所は数えない。host は、Issue の URL を照合する GitHub のホスト
 */
-function extractClosingIssueNumbers(body, repository) {
+function extractClosingIssueNumbers(body, repository, host) {
     const numbers = [];
-    for (const match of maskCodeAndComments(body).matchAll(CLOSING_KEYWORDS_PATTERN)) {
-        const [, owner, name = '', digits = ''] = match;
+    for (const { groups = {} } of maskCodeAndComments(body).matchAll(CLOSING_KEYWORDS_PATTERN)) {
+        const { origin, number = groups['urlNumber'], owner = groups['urlOwner'], name = groups['urlName'] ?? '' } = groups;
+        // GitHub は、大文字で書いた https とホストを URL として読み取らない
+        if (origin !== undefined && origin !== `https://${host}`)
+            continue;
         if (owner === undefined || isSameRepository({ owner, repository: name }, repository))
-            numbers.push(Number(parsePythonInteger(digits)));
+            numbers.push(Number(number));
     }
     return [...new Set(numbers)];
 }
@@ -26499,10 +26509,10 @@ async function requireMergedPullRequest(out, config, location) {
 /**
 PR が閉じる Issue の番号。GitHub はキーワードを既定ブランチ宛ての PR でだけ解釈するので、そのときは closing issues だけを使う
 */
-function collectClosingIssueNumbers(pr, location) {
+function collectClosingIssueNumbers(pr, location, host) {
     const numbers = new Set(pr.closing_issues.filter(issue => isSameRepository(issue, location)).map(issue => issue.number));
     if (pr.base_ref !== pr.default_branch) {
-        for (const number of extractClosingIssueNumbers(pr.body, location))
+        for (const number of extractClosingIssueNumbers(pr.body, location, host))
             numbers.add(number);
     }
     const branchNumber = extractIssueNumberFromBranch(pr.head_ref);
@@ -26646,7 +26656,7 @@ async function updateWaitingIssues(context, source) {
 async function finishOnGithub(context, config, merged) {
     const { out } = context;
     const { client, pr, location, number } = merged;
-    const closingNumbers = collectClosingIssueNumbers(pr, location);
+    const closingNumbers = collectClosingIssueNumbers(pr, location, config.host);
     const issues = await classifyClosingIssues(client, location, closingNumbers, out);
     out.count('Issues to close', issues.open.size);
     await closeRelatedIssues(context, client, location, issues);

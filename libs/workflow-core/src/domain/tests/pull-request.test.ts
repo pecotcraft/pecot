@@ -109,6 +109,7 @@ describe('extractClosingIssueNumbers', () => {
     ['Closes `x`#1', []],
     ['Closes <!-- x --> #1', []],
     ['Closes [#1](https://example.com/)', []],
+    // eslint-disable-next-line unicorn/prefer-https -- GitHub が読み取らない http の URL を確認する
     ['Closes http://github.com/owner/repo/issues/1', []],
     ['Closes HTTPS://GitHub.com/owner/repo/issues/1', []],
     ['Closes https://example.com/owner/repo/issues/1', []],

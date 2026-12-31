@@ -25,4 +25,17 @@ describe('maskCodeAndComments', () => {
       expect(masked.split('\n', 4)[3]).toBe('Closes #1')
     })
   })
+
+  it.each([
+    ['インラインコード', 'fix: `code` #1'],
+    ['HTML コメント', 'Closes <!-- x --> #1'],
+  ])('%s を、空白でない文字に置き換える（#1700）', async (name, body) => {
+    await explains(`\`maskCodeAndComments\` のテストです。語と番号の間に${name}がある本文で、語と番号が空白だけを挟んで並ばないことを確認します。`)
+    const text = givenStepSync(`本文 ${body} がある`, () => body)
+    const masked = whenStepSync('コードと HTML コメントの中身を消す', () => maskCodeAndComments(text))
+    thenStepSync('長さを保ち、語と番号の間に空白でない文字が残る', () => {
+      expect(masked).toHaveLength(body.length)
+      expect(masked).not.toMatch(/^\S+\s+#1$/u)
+    })
+  })
 })
