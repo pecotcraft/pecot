@@ -22480,7 +22480,7 @@ function decideBoardMove(input) {
 // eslint-disable-next-line unicorn/no-null -- JSON の null を表す唯一の定数
 const JSON_NULL = null;
 
-// 出力フォーマット関数。ボード表示や Issue 一覧の整形を担当する。
+// ボードの一覧の応答を変換し、判定の入力にする。
 //
 // 入力は GitHub の GraphQL 応答（JSON）をそのまま受ける。
 // 入力の読み取りでは、キーが無いことと null を同じ「無い」として扱う。
@@ -22520,12 +22520,12 @@ GraphQL の戻り値から、ID の合う単一選択のフィールドの値を
 function extractFieldValueById(item, fieldId) {
     return valueName(findFieldValue(item, field => stringMember(field, 'id') === fieldId));
 }
-// 表に出す文字列（文字列はそのまま、他の値は Python の str と同じ書き方）
+// キーに使う文字列（文字列はそのまま、他の値は Python の str と同じ書き方）
 function displayText(value) {
     return typeof value === 'string' ? value : pythonRepr(value);
 }
 /**
-判定の文の表（readiness 引数）を引くキー。`owner/repo#N` の小文字で、issueReferenceKey と同じ形になる。
+アイテムごとの判定の表を引くキー。`owner/repo#N` の小文字で、issueReferenceKey と同じ形になる。
 リポジトリか番号が欠けたアイテムは undefined
 */
 function boardItemKey(item) {
@@ -23690,9 +23690,8 @@ function readIssueReference(node) {
     };
 }
 
-// pecot-lane（利用者が Issue を分類するのに使う任意の欄）の名前と、一覧の集計。
 /**
-分類の欄のフィールド名
+pecot-lane（利用者が Issue を分類するのに使う任意の欄）のフィールド名
 */
 const LANE_FIELD_NAME = 'pecot-lane';
 

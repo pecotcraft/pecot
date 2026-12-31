@@ -146,6 +146,22 @@ describe('evalCaseFiles', () => {
     })
   })
 
+  it('決定のカードのある Claude の発言の後に、カードを表示するツールの呼び出しと結果を transcript に書く', async () => {
+    await explains('eval のケースの作り方のテストです。前のやりとりの Claude の発言に決定のカードがある場合、本番のスレッドと同じく、発言の後に request_decision の呼び出しと結果を書くことを確認します。')
+    const card = { question: '何文字で切りますか', options: [{ label: '50 文字', consequence: '50 文字で切ります' }, { label: '20 文字', consequence: '20 文字で切ります' }] }
+    const turns = givenStepSync('決定のカードのある Claude の発言と、利用者の返信がある', (): HistoryTurn[] => [
+      { role: 'user', text: '直してください' },
+      { role: 'assistant', text: 'カードで伺います。', card },
+      { role: 'user', text: '50 文字を選びました' },
+    ])
+    const lines = whenStepSync('transcript を作る', () => historyTranscript(turns).trim().split('\n').map(line => transcriptLine(line)))
+    thenStepSync('Claude の発言・カードの呼び出し・結果・利用者の返信の順に並べる', () => {
+      expect(lines.map(line => line.type)).toEqual(['user', 'assistant', 'assistant', 'user', 'user'])
+      expect(lines[2]?.message.content).toEqual([{ type: 'tool_use', id: 'toolu_history_2', name: 'mcp__thread__request_decision', input: { ...card, recommended: 0 } }])
+      expect(lines[3]?.message.content).toEqual([expect.objectContaining({ type: 'tool_result', tool_use_id: 'toolu_history_2' })])
+    })
+  })
+
   it('スキルを読み込む利用者の発言の後に、スキルの呼び出しと本文を transcript に書く', async () => {
     await explains('eval のケースの作り方のテストです。前のやりとりの利用者の発言がスキルを読み込む場合、その発言の後に Skill の呼び出しと結果、スキルの本文の発言を書くことを確認します。前のターンで読み込んだスキルの本文が、本番と同じく続きのターンの文脈に残ります。')
     const turns = givenStepSync('/pecot-w:w-active で始まる発言と、Claude の返信がある', (): HistoryTurn[] => [
