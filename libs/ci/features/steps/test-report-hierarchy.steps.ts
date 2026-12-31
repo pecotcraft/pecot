@@ -237,7 +237,7 @@ Given(literal('機能 `issue_check` の 2 つの Rule に、シナリオの結�
     ]),
   ].join('\n'))
   const config = path.relative(REPO_ROOT, path.join(directory, 'cucumber.mjs'))
-  const run = runCommand(state, `pnpm exec cucumber-js --config ${JSON.stringify(config)}`)
+  const run = runCommand(state, 'pnpm exec cucumber-js --config "$CONFIG"', REPO_ROOT, { CONFIG: config })
   if (run.exitCode !== 0) throw new Error(`Cucumber.js の実行が失敗しました:\n${run.output}`)
   suitesOf(this).add('pecot-workflow:test-features')
   writeRepository(this)
@@ -264,10 +264,10 @@ Then(literal('2 件の結果が、pecot-workflow の features にある 1 つの
 Given(literal(`pecot-tools の \`${PUBLISH_FILE}\` に、見出しの無いテストの結果が 1 件ある`), function (this: CiWorld) {
   const results = resultsOf(this, 'pecot-tools', 'test-release')
   const script = [
-    `source ${JSON.stringify(path.join(TEST_REPORT, 'allure-result.sh'))}`,
-    'allure_result_write "$1" "$2" bats passed 公開のテスト "" 1700000000000 1700000000010 "" "" "" ""',
+    'source "$1"',
+    'allure_result_write "$2" "$3" bats passed 公開のテスト "" 1700000000000 1700000000010 "" "" "" ""',
   ].join('\n')
-  execFileSync('bash', ['-c', script, 'bash', results, `plugins/pecot-tools/${PUBLISH_FILE}`], { env: { ...process.env, NX_TASK_TARGET_PROJECT: 'pecot-tools', NX_TASK_TARGET_TARGET: 'test-release' } })
+  execFileSync('bash', ['-c', script, 'bash', path.join(TEST_REPORT, 'allure-result.sh'), results, `plugins/pecot-tools/${PUBLISH_FILE}`], { env: { ...process.env, NX_TASK_TARGET_PROJECT: 'pecot-tools', NX_TASK_TARGET_TARGET: 'test-release' } })
   suitesOf(this).add('pecot-tools:test-release')
   writeRepository(this)
 })
@@ -314,7 +314,7 @@ When(literal('GitHub が、開発版のテストレポートを作成する'), f
   const state = featureRun(this)
   const over = this.subdirectory('no-overlay')
   const results = resultsOf(this, 'pecot-workflow', OUTSIDE_TARGET)
-  const run = runCommand(state, `python3 ${JSON.stringify(OVERLAY)} "$BASE" "$OVER" "$RULES" && python3 "$FIXTURE/generate-local.py" --output "$REPORT"`, REPO_ROOT, { BASE: results, OVER: over, RULES: scenarioRules(this) })
+  const run = runCommand(state, 'python3 "$OVERLAY" "$BASE" "$OVER" "$RULES" && python3 "$FIXTURE/generate-local.py" --output "$REPORT"', REPO_ROOT, { OVERLAY, BASE: results, OVER: over, RULES: scenarioRules(this) })
   state.output = run.output
   state.exitCode = run.exitCode
 })
