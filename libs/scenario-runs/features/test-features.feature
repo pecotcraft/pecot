@@ -322,3 +322,13 @@ Feature: test-features
       When 開発者が、ワークフローの実行を確認するシナリオを実行する
       Then 実行の結論として、失敗が出力される
       And ログを取得できない理由として、GitHub にログの無いことが出力される
+
+  @req-test-features-011
+  Rule: `test-features` とテスト環境につなぐ target は、シナリオの実行が完了すると、結果を Cucumber Messages で出力する
+
+    @component-integration @scenario-test-features-043
+    Scenario: 成功するシナリオと失敗するシナリオを実行すると、2 つのシナリオの識別子と状態を、Cucumber Messages で出力する
+      Given project に、成功するシナリオと失敗するシナリオが 1 つずつある
+      When 開発者が、project の `test-features` を実行する
+      Then 出力された Cucumber Messages に、2 つのシナリオの識別子がある
+      And 成功したシナリオの状態が PASSED に、失敗したシナリオの状態が FAILED になる
