@@ -266,6 +266,11 @@ Then('図を描画した PNG が、HTML と拡張子だけが異なる名前で�
   )
 })
 
+Then('PNG が作成される', function (this: AssertWorld) {
+  const { pngFailed } = structuredOf(this)
+  assert.deepEqual({ pngFailed, created: existsSync(pngPath(this)) }, { pngFailed: false, created: true }, JSON.stringify(resultOf(this)))
+})
+
 Then('PNG は作成されない', function (this: AssertWorld) {
   assert.equal(existsSync(pngPath(this)), false)
 })

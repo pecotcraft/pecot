@@ -207,7 +207,7 @@ Then('PDF が作成される', function (this: AssertWorld) {
 
 Then(/^図と同じディレクトリに、(SVG|PDF) が作成される$/, function (this: AssertWorld, format: string) {
   const file = inWork(this, `${diagramOf(this)}.${format.toLowerCase()}`)
-  assert.ok(existsSync(file), JSON.stringify(resultOf(this)))
+  assert.deepEqual({ failed: resultOf(this)['isError'] === true, created: existsSync(file) }, { failed: false, created: true }, JSON.stringify(resultOf(this)))
 })
 
 Then('作成した SVG と PDF のパスが返る', function (this: AssertWorld) {

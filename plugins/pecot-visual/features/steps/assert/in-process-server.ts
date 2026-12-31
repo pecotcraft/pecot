@@ -104,10 +104,6 @@ Given('draw.io の図が保存されている', function (this: AssertWorld) {
   else useInProcess(this)
 })
 
-Given(/^ディレクトリ `(\/work\/[^`]+)` がある$/, function (this: AssertWorld, directory: string) {
-  mkdirSync(inWork(this, directory), { recursive: true })
-})
-
 Then(/^`(\/work\/[^`]+)` が作成される$/, function (this: AssertWorld, file: string) {
   assert.ok(existsSync(inWork(this, file)), JSON.stringify(resultOf(this)))
 })
@@ -116,10 +112,16 @@ Then(/^`(\/work\/[^`]+)` は作成されない$/, function (this: AssertWorld, f
   assert.equal(existsSync(inWork(this, file)), false)
 })
 
-Then('結果はエラーにならない', function (this: AssertWorld) {
-  assert.notEqual(resultOf(this)['isError'], true, JSON.stringify(resultOf(this)['content']))
+Then('Slidev のプロジェクトが作成される', function (this: AssertWorld) {
+  const project = inWork(this, '/work/talk')
+  assert.deepEqual({ failed: resultOf(this)['isError'] === true, created: existsSync(project) }, { failed: false, created: true }, JSON.stringify(resultOf(this)))
 })
 
-Then('結果に `isError` が無い', function (this: AssertWorld) {
-  assert.equal('isError' in resultOf(this), false)
+Then('Slidev のプロジェクトは作成されない', function (this: AssertWorld) {
+  const project = inWork(this, '/work/talk')
+  assert.equal(existsSync(project), false)
+})
+
+Then('結果はエラーにならない', function (this: AssertWorld) {
+  assert.notEqual(resultOf(this)['isError'], true, JSON.stringify(resultOf(this)['content']))
 })

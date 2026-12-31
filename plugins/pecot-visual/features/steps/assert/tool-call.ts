@@ -29,6 +29,11 @@ const TOOL_ERRORS: ReadonlyMap<string, string> = new Map([
   ['図の書き出しに失敗したこと', 'export-failed'],
   ['図の参照先のアイコンが無いこと', 'icon-unresolved'],
   ['スキルのファイルが無いこと', 'skill-resource-not-found'],
+  ['テーマを参照していないこと', 'theme-none'],
+  ['実行時依存をインストールできないこと', 'runtime-install-failed'],
+  ['ブラウザをインストールできないこと', 'chromium-install-failed'],
+  ['OS のライブラリが不足していること', 'chromium-host-deps-missing'],
+  ['パスを変換できないこと', 'invalid-path'],
 ])
 
 defineParameterType({
@@ -70,7 +75,7 @@ export function structuredOf(world: AssertWorld): Readonly<Record<string, unknow
 */
 export function noticesOf(world: AssertWorld): readonly string[] {
   const received = notices.get(world)
-  if (received === undefined) throw new Error('先に When で progressToken を指定してツールを呼び出してください')
+  if (received === undefined) throw new Error('先に When で、進捗の通知を指定してツールを呼び出してください')
   return received
 }
 
@@ -101,17 +106,20 @@ export async function invokeTool(world: AssertWorld, name: string, input: Readon
   recordResult(world, name, await callTool(world, name, input))
 }
 
-When(/^エージェントが(?:同じ接続で)? ?`([^`]+)` を次の入力で呼び出す$/, async function (this: AssertWorld, name: string, block: string) {
-  await invokeTool(this, name, parseInput(block))
-})
-
-When(/^エージェントが、`progressToken` を指定して、`([^`]+)` を次の入力で呼び出す$/, async function (this: AssertWorld, name: string, block: string) {
+/**
+進捗の通知を受け取りながらツールを呼び出し、結果と通知を記録する
+*/
+export async function invokeToolWithProgress(world: AssertWorld, name: string, input: Readonly<Record<string, unknown>>): Promise<void> {
   const received: string[] = []
-  recordResult(this, name, await callTool(this, name, parseInput(block), ({ message = '' }) => {
+  recordResult(world, name, await callTool(world, name, input, ({ message = '' }) => {
     received.push(message)
   }))
-  notices.set(this, received)
-  this.attach(received.join('\n'), { mediaType: 'text/plain', fileName: '進捗の通知' })
+  notices.set(world, received)
+  world.attach(received.join('\n'), { mediaType: 'text/plain', fileName: '進捗の通知' })
+}
+
+When(/^エージェントが `([^`]+)` を次の入力で呼び出す$/, async function (this: AssertWorld, name: string, block: string) {
+  await invokeTool(this, name, parseInput(block))
 })
 
 function assertFailed(world: AssertWorld, kind: string): void {

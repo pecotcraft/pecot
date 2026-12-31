@@ -17,16 +17,26 @@ const INHERITED = /^(?:GIT_|CLAUDE_|PECOTV_|XDG_CONFIG_HOME$)/u
 const EXACT_MATCHER = /^[\w\s,|-]*$/u
 const IGNORE_FILE = path.join('.pecotv', '.gitignore')
 const DIAGRAM_DRAFT = path.join('.pecotv', 'work', 'drawio', 'web-db.drawio')
+const EVIDENCE_DRAFT = path.join('.pecotv', 'work', 'evidence', 'login.xlsx')
+const CHANGED_IGNORE = 'tmp/\n'
+const DIAGRAM_REQUEST = 'Web サーバーと DB の構成図を作成して'
 
 interface HooksFile { readonly hooks: Readonly<Record<string, readonly HookGroup[]>> }
 interface HookGroup { readonly matcher?: string, readonly hooks: readonly { readonly type: string, readonly command?: string }[] }
-interface HookInput { readonly hook_event_name: string, readonly tool_name?: string, readonly command_name?: string, readonly source?: string }
+interface HookInput {
+  readonly hook_event_name: string
+  readonly tool_name?: string
+  readonly command_name?: string
+  readonly source?: string
+  readonly [name: string]: unknown
+}
 
 interface State {
   readonly root: string
-  // doc string の名前が指すディレクトリ
-  readonly places: Map<string, string>
+  repositories: readonly string[]
+  // セッションを開始したディレクトリと、Claude の作業ディレクトリ
   projectDirectory: string
+  workingDirectory: string
   output: string
 }
 
@@ -37,7 +47,7 @@ function stateOf(world: AssertWorld): State {
   if (found !== undefined) return found
   const prefix = path.join(tmpdir(), 'pecotv-draft-files-')
   const root = realpathSync(mkdtempSync(prefix))
-  const created: State = { root, places: new Map(), projectDirectory: root, output: '' }
+  const created: State = { root, repositories: [], projectDirectory: root, workingDirectory: root, output: '' }
   states.set(world, created)
   return created
 }
@@ -62,38 +72,51 @@ function git(state: State, directory: string, ...arguments_: string[]): string {
   return child.stdout
 }
 
-function placeOf(state: State, name: string): string {
-  const found = state.places.get(name)
-  assert.ok(found !== undefined, `Given で用意していないディレクトリ: ${name}`)
-  return found
+// Scenario が 1 つだけ用意したリポジトリ
+function repositoryOf(state: State): string {
+  const [repository] = state.repositories
+  assert.ok(repository !== undefined, 'Given でリポジトリを用意していません')
+  return repository
 }
 
-function createDirectory(state: State, name: string, ...segments: readonly string[]): string {
+function createDirectory(state: State, ...segments: readonly string[]): string {
   const directory = path.join(state.root, ...segments)
   mkdirSync(directory, { recursive: true })
-  state.places.set(name, directory)
   return directory
 }
 
-function createRepository(state: State, name: string, ...segments: readonly string[]): string {
-  const repository = createDirectory(state, name, ...segments)
+function createRepository(state: State, ...segments: readonly string[]): string {
+  const repository = createDirectory(state, ...segments)
   git(state, repository, 'init', '--quiet', '--initial-branch=main')
   writeFileSync(path.join(repository, 'index.html'), '<title>acme</title>\n')
   git(state, repository, 'add', 'index.html')
   git(state, repository, 'commit', '--quiet', '-m', 'first')
+  state.repositories = [...state.repositories, repository]
   return repository
+}
+
+function startSession(state: State, directory: string): void {
+  state.projectDirectory = directory
+  state.workingDirectory = directory
 }
 
 function sessionRepository(world: AssertWorld): string {
   const state = stateOf(world)
-  state.projectDirectory = createRepository(state, '<リポジトリ>', 'repository')
-  return state.projectDirectory
+  const repository = createRepository(state, 'repository')
+  startSession(state, repository)
+  return repository
 }
 
 function write(directory: string, file: string, content: string): void {
   const target = path.join(directory, file)
   mkdirSync(path.dirname(target), { recursive: true })
   writeFileSync(target, content)
+}
+
+function trackIgnoreFile(state: State, repository: string, content: string): void {
+  write(repository, IGNORE_FILE, content)
+  git(state, repository, 'add', '--force', IGNORE_FILE)
+  git(state, repository, 'commit', '--quiet', '-m', 'track')
 }
 
 // matcher の判定は、公式の文書の Matcher patterns と同じにする
@@ -114,20 +137,29 @@ function commandsFor(input: HookInput): string[] {
     .flatMap(group => group.hooks.flatMap(({ command }) => command ?? []))
 }
 
-function runHooks(world: AssertWorld, payload: string): void {
+function runHooks(world: AssertWorld, event: HookInput): void {
   const state = stateOf(world)
-  const names = state.places.keys().toArray().toSorted((a, b) => b.length - a.length)
-  let block = payload
-  for (const name of names) block = block.replaceAll(`"cwd": "${name}`, () => `"cwd": "${placeOf(state, name)}`)
+  const input = JSON.stringify({ ...event, cwd: state.workingDirectory })
   const environment: NodeJS.ProcessEnv = { ...environmentOf(state), ...doubledEnvironment(world), CLAUDE_PLUGIN_ROOT: PLUGIN, CLAUDE_PROJECT_DIR: state.projectDirectory }
-  // eslint-disable-next-line no-restricted-syntax -- Scenario の doc string に記載した、フックの入力
-  const commands = commandsFor(JSON.parse(block) as HookInput)
+  const commands = commandsFor(event)
   for (const command of commands) {
-    const child = spawnSync('bash', ['-c', command], { cwd: state.projectDirectory, encoding: 'utf8', input: block, env: environment, timeout: 60_000 })
+    const child = spawnSync('bash', ['-c', command], { cwd: state.projectDirectory, encoding: 'utf8', input, env: environment, timeout: 60_000 })
     world.attach(`$ ${command}\nexit: ${String(child.status)}\nstdout:\n${child.stdout}\nstderr:\n${child.stderr}`, { mediaType: 'text/plain', fileName: 'フックの出力' })
     assert.equal(child.status, 0, child.stderr)
     state.output += child.stdout
   }
+}
+
+// 利用者が、スラッシュコマンドで v-drawio を実行する
+function expandPrompt(world: AssertWorld, command: string, request: string): void {
+  runHooks(world, {
+    hook_event_name: 'UserPromptExpansion',
+    expansion_type: 'slash_command',
+    command_name: 'pecot-v:v-drawio',
+    command_args: request,
+    command_source: 'plugin',
+    prompt: [command, request].filter(text => text !== '').join(' '),
+  })
 }
 
 function assertCreated(directory: string, isExpected: boolean, file = IGNORE_FILE): void {
@@ -144,121 +176,131 @@ Given('Git リポジトリに `.pecotv` のディレクトリが無い', functio
   assertCreated(sessionRepository(this), false, '.pecotv')
 })
 
-Given('利用者がリポジトリのルートで Claude Code を起動した', function (this: AssertWorld) {
+Given('利用者が、リポジトリのルートで Claude Code を起動した', function (this: AssertWorld) {
   sessionRepository(this)
 })
 
 Given('Claude が、同じリポジトリの worktree に移動した', function (this: AssertWorld) {
   const state = stateOf(this)
-  const worktree = path.join(state.root, 'worktree')
-  git(state, placeOf(state, '<リポジトリ>'), 'worktree', 'add', '--quiet', '-b', 'feature', worktree)
-  state.places.set('<worktree>', worktree)
+  state.workingDirectory = path.join(state.root, 'worktree')
+  git(state, repositoryOf(state), 'worktree', 'add', '--quiet', '-b', 'feature', state.workingDirectory)
 })
 
-Given('利用者がリポジトリのサブディレクトリ `web` で Claude Code を起動した', function (this: AssertWorld) {
+Given('利用者が、リポジトリのサブディレクトリで Claude Code を起動した', function (this: AssertWorld) {
   const state = stateOf(this)
-  state.projectDirectory = createDirectory(state, 'web', 'repository', 'web')
+  startSession(state, createDirectory(state, 'repository', 'web'))
   if (!isSystem(this)) {
-    createRepository(state, '<リポジトリ>', 'repository')
+    createRepository(state, 'repository')
     return
   }
-  const repository = createDirectory(state, '<リポジトリ>', 'repository')
+  const repository = createDirectory(state, 'repository')
+  state.repositories = [repository]
   respondGit(this, { [`-C ${state.projectDirectory} rev-parse --show-toplevel`]: [{ stdout: `${repository}\n` }] })
 })
 
-Given(/^Claude が、Git リポジトリの外の `\/tmp\/export` に移動した$/u, function (this: AssertWorld) {
+Given('Claude が、Git リポジトリの外のディレクトリに移動した', function (this: AssertWorld) {
   const state = stateOf(this)
-  const directory = createDirectory(state, '/tmp/export', 'export')
-  respondGit(this, { [`-C ${directory} rev-parse --show-toplevel`]: [{ status: 128, stderr: 'fatal: not a git repository (or any of the parent directories): .git\n' }] })
+  state.workingDirectory = createDirectory(state, 'export')
+  respondGit(this, { [`-C ${state.workingDirectory} rev-parse --show-toplevel`]: [{ status: 128, stderr: 'fatal: not a git repository (or any of the parent directories): .git\n' }] })
 })
 
-Given(/^リポジトリに、前に作成した図のドラフトの `\.pecotv\/work\/drawio\/web-db\.drawio` がある$/u, function (this: AssertWorld) {
+Given('リポジトリに、前に作成した図のドラフトがある', function (this: AssertWorld) {
   write(sessionRepository(this), DIAGRAM_DRAFT, '<mxfile/>\n')
 })
 
-Given(/^ブランチの切り替えで、`\.pecotv\/\.gitignore` が削除された$/u, function (this: AssertWorld) {
+Given('ブランチの切り替えで、`.pecotv\\/.gitignore` が削除された', function (this: AssertWorld) {
   const state = stateOf(this)
-  const repository = placeOf(state, '<リポジトリ>')
+  const repository = repositoryOf(state)
   git(state, repository, 'switch', '--quiet', '-c', 'tracked')
-  write(repository, IGNORE_FILE, '*\n')
-  git(state, repository, 'add', '--force', IGNORE_FILE)
-  git(state, repository, 'commit', '--quiet', '-m', 'track')
+  trackIgnoreFile(state, repository, '*\n')
   git(state, repository, 'switch', '--quiet', 'main')
   assertCreated(repository, false)
 })
 
-Given(/^ディレクトリ `\/home\/user` は Git リポジトリでなく、直下にリポジトリ `app` と `docs` がある$/u, function (this: AssertWorld) {
+Given('利用者が、直下に 2 つのリポジトリがあるディレクトリで Claude Code を起動した', function (this: AssertWorld) {
   const state = stateOf(this)
-  state.projectDirectory = createDirectory(state, '/home/user', 'home-user')
-  for (const name of ['app', 'docs']) createRepository(state, name, 'home-user', name)
+  startSession(state, createDirectory(state, 'home-user'))
+  for (const name of ['app', 'docs']) createRepository(state, 'home-user', name)
 })
 
-Given(/^ディレクトリ `\/home\/user\/notes` は Git リポジトリでなく、直下に Git リポジトリが無い$/u, function (this: AssertWorld) {
+Given('利用者が、直下に Git リポジトリが無いディレクトリで Claude Code を起動した', function (this: AssertWorld) {
   const state = stateOf(this)
-  state.projectDirectory = createDirectory(state, '/home/user/notes', 'home-user', 'notes')
+  startSession(state, createDirectory(state, 'home-user', 'notes'))
   mkdirSync(path.join(state.projectDirectory, 'drafts'))
 })
 
-Given(/^内容が `tmp\/` の 1 行の `\.pecotv\/\.gitignore` を、git が追跡している$/u, function (this: AssertWorld) {
-  const state = stateOf(this)
+Given('そのディレクトリは、Git リポジトリではない', function (this: AssertWorld) {
+  assertCreated(stateOf(this).projectDirectory, false, '.git')
+})
+
+Given('利用者が変更した `.pecotv\\/.gitignore` を、git が追跡している', function (this: AssertWorld) {
   const repository = sessionRepository(this)
-  write(repository, IGNORE_FILE, 'tmp/\n')
-  git(state, repository, 'add', '--force', IGNORE_FILE)
-  git(state, repository, 'commit', '--quiet', '-m', 'track')
+  trackIgnoreFile(stateOf(this), repository, CHANGED_IGNORE)
 })
 
-When(/^利用者が .*`\/(?:pecot-v:)?v-drawio.*` を実行する$/u, function (this: AssertWorld, payload: string) {
-  runHooks(this, payload)
+When('利用者が、v-drawio のスキルを実行する', function (this: AssertWorld) {
+  expandPrompt(this, '/pecot-v:v-drawio', '')
 })
 
-When(/^Claude が `pecot-v:[a-z-]+` のスキルを実行する$/u, function (this: AssertWorld, payload: string) {
-  runHooks(this, payload)
+When('利用者が、短い名前の `\\/v-drawio` で、図の作成を依頼する', function (this: AssertWorld) {
+  expandPrompt(this, '/v-drawio', DIAGRAM_REQUEST)
 })
 
-When('利用者が、そのリポジトリでセッションを開始する', function (this: AssertWorld, payload: string) {
-  runHooks(this, payload)
+When(/^Claude が、(v-drawio|v-evidence) のスキルを実行する$/u, function (this: AssertWorld, skill: string) {
+  runHooks(this, { hook_event_name: 'PreToolUse', tool_name: 'Skill', tool_input: { skill: `pecot-v:${skill}` } })
 })
 
-Then(/^v-(?:drawio|evidence) が作成したドラフトの `([^`]+)` が、(`git status`|worktree の `git status`) に表示されない$/u, function (this: AssertWorld, file: string, command: string) {
+When('利用者が、そのリポジトリでセッションを開始する', function (this: AssertWorld) {
+  runHooks(this, { hook_event_name: 'SessionStart', source: 'startup' })
+})
+
+Then('v-evidence が作成したエビデンスのドラフトが、worktree の `git status` に表示されない', function (this: AssertWorld) {
   const state = stateOf(this)
-  const repository = placeOf(state, command.startsWith('worktree') ? '<worktree>' : '<リポジトリ>')
-  write(repository, file, 'draft\n')
-  assertUntrackedHidden(state, repository, file)
+  write(state.workingDirectory, EVIDENCE_DRAFT, 'draft\n')
+  assertUntrackedHidden(state, state.workingDirectory, EVIDENCE_DRAFT)
 })
 
-Then(/^`\.pecotv\/work\/drawio\/web-db\.drawio` が、`git status` に表示されない$/u, function (this: AssertWorld) {
+Then('v-drawio が作成した図のドラフトが、`git status` に表示されない', function (this: AssertWorld) {
   const state = stateOf(this)
-  assertUntrackedHidden(state, placeOf(state, '<リポジトリ>'), DIAGRAM_DRAFT)
+  write(repositoryOf(state), DIAGRAM_DRAFT, 'draft\n')
+  assertUntrackedHidden(state, repositoryOf(state), DIAGRAM_DRAFT)
 })
 
-Then(/^`\.pecotv\/\.gitignore` の(?:コミット|修正)の案内が、Claude に表示されない$/u, function (this: AssertWorld) {
+Then('前に作成した図のドラフトが、`git status` に表示されない', function (this: AssertWorld) {
+  const state = stateOf(this)
+  assertUntrackedHidden(state, repositoryOf(state), DIAGRAM_DRAFT)
+})
+
+Then(/^`\.pecotv\/\.gitignore` の(?:コミット|修正)は案内されない$/u, function (this: AssertWorld) {
   assert.doesNotMatch(stateOf(this).output, /\.pecotv\/\.gitignore/u)
 })
 
-Then(/^(?:リポジトリのルートに )?`\.pecotv\/\.gitignore` が作成される$/u, function (this: AssertWorld) {
-  assertCreated(placeOf(stateOf(this), '<リポジトリ>'), true)
+Then('リポジトリのルートに `.pecotv\\/.gitignore` が作成される', function (this: AssertWorld) {
+  assertCreated(repositoryOf(stateOf(this)), true)
 })
 
-Then(/^`\.pecotv\/README\.md` と `\.pecotv\/CHANGELOG\.md` が作成されない$/u, function (this: AssertWorld) {
-  const repository = placeOf(stateOf(this), '<リポジトリ>')
+Then('両方のリポジトリに `.pecotv\\/.gitignore` が作成される', function (this: AssertWorld) {
+  const { repositories } = stateOf(this)
+  assert.equal(repositories.length, 2)
+  for (const repository of repositories) assertCreated(repository, true)
+})
+
+Then('`.pecotv` に、README.md と CHANGELOG.md は作成されない', function (this: AssertWorld) {
+  const repository = repositoryOf(stateOf(this))
   for (const name of ['README.md', 'CHANGELOG.md']) assertCreated(repository, false, path.join('.pecotv', name))
 })
 
-Then(/^`(web|\/home\/user)` に `\.pecotv` のディレクトリが作成されない$/u, function (this: AssertWorld, name: string) {
-  assertCreated(placeOf(stateOf(this), name), false, '.pecotv')
+Then('Claude Code を起動したディレクトリに、`.pecotv` のディレクトリは作成されない', function (this: AssertWorld) {
+  assertCreated(stateOf(this).projectDirectory, false, '.pecotv')
 })
 
-Then(/^`app` と `docs` に `\.pecotv\/\.gitignore` が作成される$/u, function (this: AssertWorld) {
-  for (const name of ['app', 'docs']) assertCreated(placeOf(stateOf(this), name), true)
+Then('Claude Code を起動したディレクトリに、`.pecotv\\/.gitignore` は作成されない', function (this: AssertWorld) {
+  assertCreated(stateOf(this).projectDirectory, false)
 })
 
-Then(/^`\/home\/user\/notes` に `\.pecotv\/\.gitignore` が作成されない$/u, function (this: AssertWorld) {
-  assertCreated(placeOf(stateOf(this), '/home/user/notes'), false)
-})
-
-Then(/^`\.pecotv\/\.gitignore` の内容が、`tmp\/` の 1 行のままになる$/u, function (this: AssertWorld) {
-  const repository = placeOf(stateOf(this), '<リポジトリ>')
-  assert.equal(readFileSync(path.join(repository, IGNORE_FILE), 'utf8'), 'tmp/\n')
+Then('`.pecotv\\/.gitignore` の内容は変わらない', function (this: AssertWorld) {
+  const file = path.join(repositoryOf(stateOf(this)), IGNORE_FILE)
+  assert.equal(readFileSync(file, 'utf8'), CHANGED_IGNORE)
 })
 
 After(function (this: AssertWorld) {

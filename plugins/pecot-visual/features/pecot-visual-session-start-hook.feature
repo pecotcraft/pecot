@@ -5,11 +5,8 @@ Feature: pecot-visual-session-start-hook
 
     @system-integration
     Scenario: ブランチの切り替えで `.pecotv/.gitignore` が削除されていると、前に作成した図のドラフトを `git status` に表示させない
-      Given リポジトリに、前に作成した図のドラフトの `.pecotv/work/drawio/web-db.drawio` がある
-      And ブランチの切り替えで、`.pecotv/.gitignore` が削除された
-      When 利用者が、そのリポジトリでセッションを開始する
-        """
-        {"hook_event_name": "SessionStart", "source": "startup", "cwd": "<リポジトリ>"}
-        """
-      Then `.pecotv/work/drawio/web-db.drawio` が、`git status` に表示されない
-      And `.pecotv/.gitignore` のコミットの案内が、Claude に表示されない
+        Given リポジトリに、前に作成した図のドラフトがある
+        And ブランチの切り替えで、`.pecotv/.gitignore` が削除された
+        When 利用者が、そのリポジトリでセッションを開始する
+        Then 前に作成した図のドラフトが、`git status` に表示されない
+        And `.pecotv/.gitignore` のコミットは案内されない
