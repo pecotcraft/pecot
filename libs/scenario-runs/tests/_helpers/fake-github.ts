@@ -17,6 +17,14 @@ export interface FakeGithub {
   「メソッド 送信先」の要求が届いた回数
   */
   readonly count: (request: string) => number
+  /**
+  届いた要求の「メソッド 送信先」を、届いた順に返す
+  */
+  readonly requests: () => readonly string[]
+  /**
+  GET の応答を、value に変更する。value が undefined なら、404 に変更する
+  */
+  readonly change: (endpoint: string, value: unknown) => void
 }
 
 interface Reply {
@@ -101,6 +109,11 @@ class State {
     return { status: 201, body: entry }
   }
 
+  change(endpoint: string, value: unknown): void {
+    if (value === undefined) this.#resources.delete(endpoint)
+    else this.#resources.set(endpoint, value)
+  }
+
   leaveStarter(): void {
     this.#assets.push({ id: 39, name: 'a.tgz', state: 'starter' })
   }
@@ -123,6 +136,10 @@ export function fakeGithub(faults: ReadonlyMap<string, readonly Fault[]>): FakeG
   const received: string[] = []
   return {
     count: request => received.filter(entry => entry === request).length,
+    requests: () => [...received],
+    change: (endpoint, value) => {
+      state.change(endpoint, value)
+    },
     run: (arguments_, { input = '{}' }) => {
       const request = `${optionOf(arguments_, ['-X', '--method']) ?? 'GET'} ${endpointOf(arguments_)}`
       received.push(request)
