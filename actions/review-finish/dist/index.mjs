@@ -18572,6 +18572,7 @@ const QUERY_GET_PULL_REQUEST_FOR_FINISH = `query ($owner: String!, $repo: String
       headRefName
       baseRefName
       isDraft
+      mergedAt
       closingIssuesReferences(first: 10) {
         nodes {
           number
@@ -20251,6 +20252,7 @@ class PullsApi extends IssuesApi {
     */
     async getPullRequestForFinish(owner, repository, number) {
         const pullRequest = await this.fetchPullRequest(QUERY_GET_PULL_REQUEST_FOR_FINISH, owner, repository, number);
+        const mergedAt = jsonField(pullRequest, 'mergedAt');
         const defaultBranch = jsonField(jsonField(jsonField(pullRequest, 'baseRepository'), 'defaultBranchRef'), 'name');
         return {
             state: requireString(jsonField(pullRequest, 'state'), 'pullRequest.state'),
@@ -20258,6 +20260,7 @@ class PullsApi extends IssuesApi {
             head_ref: requireString(jsonField(pullRequest, 'headRefName'), 'pullRequest.headRefName'),
             base_ref: requireString(jsonField(pullRequest, 'baseRefName'), 'pullRequest.baseRefName'),
             is_draft: requiresBoolean(jsonField(pullRequest, 'isDraft'), 'pullRequest.isDraft'),
+            ...typeof mergedAt === 'string' && { merged_at: mergedAt },
             closing_issues: truthyNodes(jsonField(pullRequest, 'closingIssuesReferences')).map((issue) => {
                 const issueRepository = jsonField(issue, 'repository');
                 return {

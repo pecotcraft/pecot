@@ -130,8 +130,8 @@ export interface RawReads {
   readonly branch_pull_requests?: readonly { readonly repository: string, readonly branch: string, readonly result: unknown }[] | undefined
 }
 
-// perPage を指定しない読み取りの 1 ページの件数。これ以上あれば、続きがあるとみなす
-const DEFAULT_PAGE_SIZE = 30
+// 案内する perPage。最後のページにこの件数があれば、続きがあるとみなす
+const BRANCH_PAGE_SIZE = 100
 
 function branchKey(repository: string, branch: string): string {
   return `${repository.toLowerCase()}:${branch}`
@@ -143,7 +143,7 @@ function readBranchPullRequests(output: Readonly<Output>, entries: NonNullable<R
     const read = parseOfficial(output, 'list_pull_requests', BRANCH_PULL_REQUESTS, result, `reads.branch_pull_requests[${String(index)}].result`)
     const key = branchKey(repository, branch)
     const pullRequests = pullRequestReadoutsOf(read).map(pullRequest => toIssuePullRequest(pullRequest))
-    branches.set(key, { pullRequests: [...branches.get(key)?.pullRequests ?? [], ...pullRequests], isPartial: (read ?? []).length >= DEFAULT_PAGE_SIZE })
+    branches.set(key, { pullRequests: [...branches.get(key)?.pullRequests ?? [], ...pullRequests], isPartial: (read ?? []).length >= BRANCH_PAGE_SIZE })
   }
   return branches
 }
@@ -301,9 +301,9 @@ function pullRequestHint(pullRequests: readonly MergeablePullRequest[]): string 
 }
 
 function branchHint({ owner, repository }: RepositoryReference, { branch, isPartial }: UnreadBranch): string {
-  const query = `list_pull_requests (head: ${JSON.stringify(`${owner}:${branch}`)}, state: "all", perPage: 100)`
+  const query = `list_pull_requests (head: ${JSON.stringify(`${owner}:${branch}`)}, state: "all", perPage: ${String(BRANCH_PAGE_SIZE)}${isPartial ? ', page: <the number after the last page read>' : ''})`
   return isPartial
-    ? `the pull requests from ${branch} of ${owner}/${repository} may have more pages: read the next page with ${query} and add it to reads.branch_pull_requests, until a page has fewer than ${String(DEFAULT_PAGE_SIZE)} pull requests`
+    ? `the pull requests from ${branch} of ${owner}/${repository} may have more pages: read the next page with ${query} and add it to reads.branch_pull_requests, until a page has fewer than ${String(BRANCH_PAGE_SIZE)} pull requests`
     : `pass the result of ${query} for ${owner}/${repository} in reads.branch_pull_requests with branch ${branch} to decide it`
 }
 

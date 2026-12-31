@@ -196,7 +196,7 @@ interface WaitingSource {
 }
 
 function mergedPullRequestOf(location: RepositoryReference, number: number, pr: Readonly<PullRequestForFinish>): IssuePullRequest {
-  return { repository: location, number, state: 'merged', headRefName: pr.head_ref, baseRefName: pr.base_ref, isDraft: pr.is_draft, isCrossRepository: false }
+  return { repository: location, number, state: 'merged', headRefName: pr.head_ref, baseRefName: pr.base_ref, isDraft: pr.is_draft, isCrossRepository: false, mergedAt: pr.merged_at }
 }
 
 // 閉じた Issue のうち、判定に出ている前提がすべて済んでいるか

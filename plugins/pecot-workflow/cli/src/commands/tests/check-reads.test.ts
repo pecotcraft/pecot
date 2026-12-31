@@ -172,11 +172,11 @@ describe('parseReads', () => {
   })
 
   it('ブランチの PR の複数のページを 1 つにまとめ、最後のページの件数で続きの有無を決める', async () => {
-    await explains('`parseReads` のテストです。同じブランチの PR のページが複数ある場合に、すべてのページの PR をまとめることを確認します。続きの有無は、最後のページの件数が 30 件以上かどうかで決まります。')
-    const reads = givenStepSync('feat/4 の 30 件と 1 件のページ、feat/3 の 30 件のページ、feat/2 の空の結果を用意する', () => ({ branch_pull_requests: [branchEntry('feat/4', page(30, 100)), branchEntry('feat/4', page(1, 200)), branchEntry('feat/3', page(30, 300)), branchEntry('feat/2', null)] }))
+    await explains('`parseReads` のテストです。同じブランチの PR のページが複数ある場合に、すべてのページの PR をまとめることを確認します。続きの有無は、最後のページの件数が、`perPage` の 100 件かどうかで決まります。')
+    const reads = givenStepSync('feat/4 の 100 件と 1 件のページ、feat/3 の 100 件のページ、feat/2 の 99 件のページ、feat/1 の空の結果を用意する', () => ({ branch_pull_requests: [branchEntry('feat/4', page(100, 100)), branchEntry('feat/4', page(1, 200)), branchEntry('feat/3', page(100, 300)), branchEntry('feat/2', page(99, 400)), branchEntry('feat/1', null)] }))
     const parsed = whenStepSync('読み取りを解釈する', () => parseReads(output(), reads, CONFIG).branchPullRequests)
     thenStepSync('ブランチごとの件数と、続きの有無がそろう', () => {
-      expect(Array.from(parsed, ([key, { pullRequests, isPartial }]) => [key, pullRequests.length, isPartial])).toEqual([['acme/app:feat/4', 31, false], ['acme/app:feat/3', 30, true], ['acme/app:feat/2', 0, false]])
+      expect(Array.from(parsed, ([key, { pullRequests, isPartial }]) => [key, pullRequests.length, isPartial])).toEqual([['acme/app:feat/4', 101, false], ['acme/app:feat/3', 100, true], ['acme/app:feat/2', 99, false], ['acme/app:feat/1', 0, false]])
       expect(parsed.get('acme/app:feat/4')?.pullRequests[0]).toMatchObject({ state: 'merged', mergedAt: '2026-01-02T00:00:00Z' })
     })
   })
@@ -253,7 +253,7 @@ describe('stackUndecidedHint', () => {
   it.for<{ name: string, undecided: StackUndecided, expected: string }>([
     { name: '読んでいない PR', undecided: { kind: 'unread-pull-requests', pullRequests: [pullRequest] }, expected: 'pass the result of pull_request_read (method get) for acme/app#9 in reads.pull_requests to decide it' },
     { name: 'マージ済みの PR と、マージ先のブランチの PR', undecided: { kind: 'unread-merges', repository: HOME, pullRequests: [pullRequest], branches: [{ branch: 'feat/4', isPartial: false }] }, expected: 'pass the result of pull_request_read (method get) for acme/app#9 in reads.pull_requests to decide it; pass the result of list_pull_requests (head: "acme:feat/4", state: "all", perPage: 100) for acme/app in reads.branch_pull_requests with branch feat/4 to decide it' },
-    { name: 'マージ先のブランチの PR の続きのページ', undecided: { kind: 'unread-merges', repository: HOME, pullRequests: [], branches: [{ branch: 'feat/4', isPartial: true }] }, expected: 'the pull requests from feat/4 of acme/app may have more pages: read the next page with list_pull_requests (head: "acme:feat/4", state: "all", perPage: 100) and add it to reads.branch_pull_requests, until a page has fewer than 30 pull requests' },
+    { name: 'マージ先のブランチの PR の続きのページ', undecided: { kind: 'unread-merges', repository: HOME, pullRequests: [], branches: [{ branch: 'feat/4', isPartial: true }] }, expected: 'the pull requests from feat/4 of acme/app may have more pages: read the next page with list_pull_requests (head: "acme:feat/4", state: "all", perPage: 100, page: <the number after the last page read>) and add it to reads.branch_pull_requests, until a page has fewer than 100 pull requests' },
     { name: '見つからない base', undecided: { kind: 'missing-bases', branches: ['a', 'b'] }, expected: 'find the open pull request whose head is a, b (list_pull_requests with head) and pass its pull_request_read (method get) result in reads.pull_requests to decide it' },
     { name: '開発ブランチの未設定', undecided: { kind: 'no-develop-branch', repository: HOME }, expected: 'develop_branch is not set for acme/app in the project config' },
   ])('$name のとき、足りない読み取りの案内を返す', async (row) => {
