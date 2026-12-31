@@ -22,6 +22,7 @@ import {
   sheetPartName,
 } from '../../domain/evidence-xlsx/ooxml.js'
 import type { EvidenceLog, NormalizedEvidenceSpec } from '../../domain/evidence-xlsx/spec-schema.js'
+import { ignoreDrafts } from '../_shared/draft-ignore.js'
 import { errnoCode } from './errno.js'
 import type { AnalyzedLog, LogReading } from './log-reader.js'
 import { analyzeLog, readLog } from './log-reader.js'
@@ -187,6 +188,7 @@ export async function writeEvidenceWorkbook(
       'output-write-failed',
     )
   }
+  await ignoreDrafts(outPath)
 
   return {
     outPath,

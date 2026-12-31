@@ -20,6 +20,7 @@ import { generateDrawioUrl, generateDrawioViewerUrl, prepareDrawioXml, renderRed
 import { themeErrorReason } from '../../domain/slidev-theme/error-reason.js'
 import type { ThemeFiles } from '../../domain/slidev-theme/ports.js'
 import { pluginDependencyRoot } from '../../infra/_shared/dependency-root.js'
+import { ignoreDrafts } from '../../infra/_shared/draft-ignore.js'
 import { resolvePluginRoot } from '../../infra/_shared/plugin-root.js'
 import { createIconResolver, defaultIconRoot } from '../../infra/drawio/icons.js'
 import { capturePng } from '../../infra/drawio/screenshot.js'
@@ -366,12 +367,12 @@ export function drawioUrlDefaultDependencies(): DrawioUrlDependencies {
     stdout: process.stdout,
     stderr: process.stderr,
     readFile: (filePath: string) => readFile(filePath, 'utf8'),
-    // 出力先ディレクトリは利用検知 hook が作る。
-    // hook が動かない環境でも書き込めるよう、capturePng (screenshot.ts) と同様に親ディレクトリを補う。
+    // 出力先のディレクトリが無くても書き込めるよう、capturePng (screenshot.ts) と同様に親ディレクトリを作成する。
     // mkdir / writeFile のどちらが失敗しても、呼び出し元で output-write-failed に包まれる。
     writeFile: async (filePath: string, content: string) => {
       await mkdir(path.dirname(filePath), { recursive: true })
       await writeFile(filePath, content, 'utf8')
+      await ignoreDrafts(filePath)
     },
     capturePng: (xmlString: string, outputPath: string, fonts: readonly string[]) => capturePng(xmlString, outputPath, fonts),
     lintText: defaultLintText,
