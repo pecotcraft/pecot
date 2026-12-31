@@ -64,10 +64,6 @@ function recordFile(commit: string, executedAt: string): string {
   return recordPath(W_PR_FEATURE, 'w-pr の Scenario', executedAt, commit)
 }
 
-function words(block: string): string[] {
-  return block.trim().split(/\s+/u)
-}
-
 function chosenFeatures(state: SelectState): string {
   return JSON.stringify(state.chosen.map(entry => entry.feature))
 }
@@ -120,54 +116,57 @@ function runEvalTarget(world: FeatureRunWorld, project: string, repository: stri
   return features.map(feature => ({ feature, name: feature, line: 0, kind: 'eval' }))
 }
 
-Given('main から `libs\\/workflow-core` と `cli\\/templates` のファイルだけを変更したブランチがある', function (this: FeatureRunWorld) {
+Given('main から分岐したブランチで、スキル以外のファイルだけを変更している', function (this: FeatureRunWorld) {
   branchDirectory(this, ['libs/workflow-core/src/domain/template-violations.ts', 'plugins/pecot-workflow/cli/templates/comment/plan.md'])
 })
 
-Given('main から `plugins\\/pecot-workflow\\/skills\\/w-pr\\/` の下のファイルだけを変更したブランチがある', function (this: FeatureRunWorld) {
+Given('main から分岐したブランチで、w-pr のスキルの手順書だけを変更している', function (this: FeatureRunWorld) {
   branchDirectory(this, ['plugins/pecot-workflow/skills/w-pr/references/pr-attachments.md'])
 })
 
-// main で書いた記録の上に、ブランチで書いた記録を重ねる。記録の commit は、記録を書いたときの HEAD
-Given('w-pr のディレクトリを変更したブランチで、w-pr の @eval の記録を書いた', function (this: FeatureRunWorld) {
+// main で実行した記録の上に、ブランチで実行した記録を重ねる。記録の commit は、記録を書いたときの HEAD
+Given('w-pr のスキルを変更したブランチに、そのブランチで実行した w-pr の eval の記録がある', function (this: FeatureRunWorld) {
   addSkillScenarios(this)
   const state = stateOf(this)
-  state.changedFiles = ['plugins/pecot-workflow/skills/w-pr/SKILL.md']
+  state.changedFiles = [PR_SKILL]
   const onMain = recordFile(MAIN_COMMIT, '2026-12-01T00:00:00.000Z')
   state.baseRecordFiles.add(onMain)
   state.records.set(W_PR_FEATURE, [onMain, recordFile(BRANCH_COMMIT, '2026-12-14T00:00:00.000Z')])
 })
 
-// 載せ直すと記録の commit はどのブランチからも辿れなくなるが、記録のファイルは変わらない
-Given('ブランチを main の先頭に載せ直し、記録の commit がブランチの上から無くなった', function (this: FeatureRunWorld) {
+// rebase すると記録の commit はどのブランチからも辿れなくなるが、記録のファイルは変わらない
+Given('記録の後に、ブランチを main の先頭に rebase している', function (this: FeatureRunWorld) {
   const state = stateOf(this)
   const merged = recordFile('c'.repeat(40), '2026-12-10T00:00:00.000Z')
   state.baseRecordFiles.add(merged)
   state.records.get(W_PR_FEATURE)?.push(merged)
 })
 
-Given('w-pr のディレクトリを変更したブランチに、main で書いた w-pr の @eval の記録がある', function (this: FeatureRunWorld) {
+Given('w-pr のスキルを変更したブランチに、main で実行した w-pr の eval の記録だけがある', function (this: FeatureRunWorld) {
   addSkillScenarios(this)
   const state = stateOf(this)
-  state.changedFiles = ['plugins/pecot-workflow/skills/w-pr/SKILL.md']
+  state.changedFiles = [PR_SKILL]
   const record = recordFile(MAIN_COMMIT, '2026-12-01T00:00:00.000Z')
   state.baseRecordFiles.add(record)
   state.records.set(W_PR_FEATURE, [record])
 })
 
-Given('w-pr のディレクトリを変更したブランチで、w-pr の @eval の記録を commit している', function (this: FeatureRunWorld) {
-  const repository = path.join(this.runDirectory, 'select-repository')
+// main とのマージを確かめるシナリオのために、w-pr のスキルの変更と記録を commit したブランチを、git の実物で作る
+function recordedBranchRepository(world: FeatureRunWorld): string {
+  const state = stateOf(world)
+  if (!state.records.has(W_PR_FEATURE)) throw new Error('先に、ブランチの記録を用意してください')
+  const repository = path.join(world.runDirectory, 'select-repository')
   createSkillRepository(repository)
   git(repository, 'switch', '--quiet', '--create', 'feature')
   write(path.join(repository, PR_SKILL), 'このブランチのスキル\n')
   commitAll(repository, 'skill')
   commitRecord(repository, evalRunRecord({ commit: git(repository, 'rev-parse', 'HEAD').trim(), executedAt: AT_10 }))
-  stateOf(this).repository = repository
-})
+  state.repository = repository
+  return repository
+}
 
-Given('別の PR がこのブランチの記録より後に実行した w-pr の @eval の記録が main にマージされ、ブランチがその main を取り込んでいる', function (this: FeatureRunWorld) {
-  const { repository } = stateOf(this)
-  if (repository === undefined) throw new Error('先にブランチの記録を置いてください')
+Given('別の PR で後から実行した w-pr の eval の記録が、main にマージされている', function (this: FeatureRunWorld) {
+  const repository = recordedBranchRepository(this)
   git(repository, 'switch', '--quiet', '--create', 'other', 'main')
   write(path.join(repository, path.dirname(PR_SKILL), 'references', 'other.md'), '別の PR\n')
   commitAll(repository, 'other skill')
@@ -175,6 +174,11 @@ Given('別の PR がこのブランチの記録より後に実行した w-pr の
   git(repository, 'switch', '--quiet', 'main')
   git(repository, 'merge', '--quiet', '--no-ff', '--no-edit', 'other')
   git(repository, 'switch', '--quiet', 'feature')
+})
+
+Given('ブランチに、main を取り込んでいる', function (this: FeatureRunWorld) {
+  const { repository } = stateOf(this)
+  if (repository === undefined) throw new Error('先に、main にマージされた記録を用意してください')
   mergeTakingTheirs(repository, 'main')
 })
 
@@ -204,33 +208,38 @@ Given('分岐の後に、main で w-active のスキルを変更してコミッ�
   git(repository, 'switch', '--quiet', 'feature')
 })
 
-Given('main から分岐したブランチの作業ツリーで、w-pr のスキルに未追跡のファイルを追加している', function (this: FeatureRunWorld) {
+Given('main から分岐したブランチの w-pr のスキルに、未追跡のファイルがある', function (this: FeatureRunWorld) {
   const repository = branchRepository(this)
   write(path.join(repository, path.dirname(PR_SKILL), 'references', 'new.md'), '未追跡のファイル\n')
 })
 
-Given('main から、どのスキルも変更していないブランチがある', function (this: FeatureRunWorld) {
+Given('main から分岐したブランチで、どのスキルも変更していない', function (this: FeatureRunWorld) {
   addSkillScenarios(this)
 })
 
-Given('記録の無い @eval の Scenario と、@eval の無い @system の Scenario が 1 つずつある', function (this: FeatureRunWorld) {
+Given('pecot-workflow に、実行の記録が無い eval のシナリオがある', function (this: FeatureRunWorld) {
   addScenario(this, 'w-pr', 'eval')
+})
+
+Given('pecot-workflow に、システムテストのシナリオがある', function (this: FeatureRunWorld) {
   addScenario(this, 'w-help', 'assert')
 })
 
-// pnpm exec nx run <p>:test-features-eval [-- --rerun] を、eval のシナリオの選び方と profile の分け方の関数で求める
-When('開発者が eval のコマンドを実行する', function (this: FeatureRunWorld, block: string) {
-  const [command = '', rest = ''] = block.trim().split(' -- ', 2)
-  const match = /^pnpm exec nx run ([\w-]+):test-features-eval$/u.exec(command)
-  if (match?.[1] === undefined) throw new Error(`pnpm exec nx run <p>:test-features-eval [-- <引数>] ではありません: ${block}`)
-  const project = scenarioProject(match[1])
-  const arguments_ = words(rest)
-  const state = stateOf(this)
+const PROJECT = scenarioProject('pecot-workflow')
+
+interface EvalArguments {
+  // <feature>:<line>
+  readonly positionals?: readonly string[]
+  readonly rerun?: boolean
+}
+
+// test-features-eval を、一時のリポがあれば起動し、無ければ eval のシナリオの選び方と profile の分け方の関数で求める
+function runEval(world: FeatureRunWorld, { positionals = [], rerun = false }: EvalArguments): void {
+  const state = stateOf(world)
   if (state.repository !== undefined) {
-    state.chosen = runEvalTarget(this, project.project, state.repository, arguments_)
+    state.chosen = runEvalTarget(world, PROJECT.project, state.repository, [...rerun ? ['--rerun'] : [], ...positionals])
     return
   }
-  const positionals = arguments_.filter(argument => argument !== '' && !argument.startsWith('--'))
   state.chosen = chooseScenarios({ mode: 'eval', positionals, all: false }, {
     at: (argument) => {
       const found = state.scenarios.find(entry => `${entry.feature}:${String(entry.line)}` === argument)
@@ -240,54 +249,58 @@ When('開発者が eval のコマンドを実行する', function (this: Feature
     list: () => state.scenarios,
     selectEval: () => selectEvalScenarios({
       scenarios: state.scenarios,
-      project,
+      project: PROJECT,
       changedFiles: state.changedFiles,
       recordFilesOf: feature => state.records.get(feature) ?? [],
       baseRecordFiles: state.baseRecordFiles,
-      rerun: arguments_.includes('--rerun'),
+      rerun,
     }),
   })
-  state.runs = profileRuns(state.chosen, `${featuresDirectory(project)}/cucumber.mjs`, '/repository')
+  state.runs = profileRuns(state.chosen, `${featuresDirectory(PROJECT)}/cucumber.mjs`, '/repository')
+}
+
+When('開発者が、変更したスキルの eval を実行する', function (this: FeatureRunWorld) {
+  runEval(this, {})
 })
 
-// pnpm exec nx run <p>:test-features-github か test-features-aws を、シナリオの選び方と profile の分け方の関数で求める
-When('開発者が次のコマンドでシナリオを実行する', function (this: FeatureRunWorld, block: string) {
-  const match = /^pnpm exec nx run ([\w-]+):test-features-(?:github|aws)$/u.exec(block.trim())
-  if (match?.[1] === undefined) throw new Error(`pnpm exec nx run <p>:test-features-github か test-features-aws ではありません: ${block}`)
-  const project = scenarioProject(match[1])
+When('開発者が、再実行を指定して、変更したスキルの eval を実行する', function (this: FeatureRunWorld) {
+  runEval(this, { rerun: true })
+})
+
+When('開発者が、w-pr のシナリオを指定して、eval を実行する', function (this: FeatureRunWorld) {
+  runEval(this, { positionals: [`${W_PR_FEATURE}:4`] })
+})
+
+// test-features-github を、シナリオの選び方と profile の分け方の関数で求める
+When('開発者が、pecot-workflow のテスト環境につなぐ target を実行する', function (this: FeatureRunWorld) {
   const state = stateOf(this)
   state.chosen = chooseScenarios({ mode: 'system', positionals: [], all: false }, {
     at: (argument) => { throw new Error(`<feature>:<line> は渡していません: ${argument}`) },
     list: () => state.scenarios,
-    selectEval: () => { throw new Error('@eval の無い Scenario の実行は、eval の選択を使いません') },
+    selectEval: () => { throw new Error('eval 以外のシナリオの実行は、eval の選択を使いません') },
   })
-  state.runs = profileRuns(state.chosen, `${featuresDirectory(project)}/cucumber.mjs`, '/repository')
+  state.runs = profileRuns(state.chosen, `${featuresDirectory(PROJECT)}/cucumber.mjs`, '/repository')
 })
 
-Then('選ばれる @eval は 0 本になる', function (this: FeatureRunWorld) {
+Then('eval が 1 つも実行されない', function (this: FeatureRunWorld) {
   const state = stateOf(this)
-  if (state.chosen.length > 0) throw new Error(`@eval が選ばれました: ${chosenFeatures(state)}`)
+  if (state.chosen.length > 0) throw new Error(`eval が選ばれました: ${chosenFeatures(state)}`)
 })
 
-Then('`claude plugin eval` は呼ばれない', function (this: FeatureRunWorld) {
+Then('Claude による評価が開始されない', function (this: FeatureRunWorld) {
   const evalRuns = stateOf(this).runs.filter(run => run.profile === 'eval')
   if (evalRuns.length > 0) throw new Error(`eval の profile の実行があります: ${JSON.stringify(evalRuns)}`)
   const calls = readFakeCalls(this.fakeBin, 'claude')
   if (calls.length > 0) throw new Error(`claude が起動されました: ${JSON.stringify(calls)}`)
 })
 
-Then('w-pr の @eval の 1 本だけが選ばれる', function (this: FeatureRunWorld) {
-  const state = stateOf(this)
-  if (chosenFeatures(state) !== JSON.stringify([W_PR_FEATURE])) throw new Error(`選ばれた @eval が違います: ${chosenFeatures(state)}`)
-})
-
-Then('選ばれる eval は、w-pr の 1 本だけになる', function (this: FeatureRunWorld) {
+Then('w-pr の eval だけが実行される', function (this: FeatureRunWorld) {
   const state = stateOf(this)
   if (chosenFeatures(state) !== JSON.stringify([W_PR_FEATURE])) throw new Error(`選ばれた eval が違います: ${chosenFeatures(state)}`)
 })
 
-Then('@eval の無い Scenario だけが実行される', function (this: FeatureRunWorld) {
+Then('システムテストのシナリオだけが実行される', function (this: FeatureRunWorld) {
   const state = stateOf(this)
   const paths = state.runs.flatMap(run => run.paths)
-  if (JSON.stringify(paths) !== JSON.stringify([`${FEATURES}/w-help.feature:4`])) throw new Error(`実行される Scenario が違います: ${JSON.stringify(paths)}`)
+  if (JSON.stringify(paths) !== JSON.stringify([`${FEATURES}/w-help.feature:4`])) throw new Error(`実行されるシナリオが違います: ${JSON.stringify(paths)}`)
 })

@@ -18,11 +18,25 @@ when_to_use: "自動レビューのワークフローが PR をレビューす�
 このスキルは指摘の投稿までを行う。コードの修正と指摘への対応は、PR を作成した側が w-pr の Step 5 で実施する。
 このスキルはボードの設定を使わないので、引数の `project=<名前>` は読み飛ばす。
 
+このワークフローには、質問に答える人がいない。PR への投稿は、このスキルを起動したワークフローが許可している。どの場合も、`review-findings` を投稿してからレビューを終了する。
+
+- diff の一部しか読めなかったときは、読んだ範囲の結果と、読んでいないファイルを記載して投稿する。PR の作成者は、その記載で、レビューが済んでいない範囲を判断する
+- 判断に迷う事項は、`review-findings` に記載する
+- `CLAUDE.md` などの決まりが指定するスキルの実行を拒否されたら、そのスキルを使用せずにレビューを続行する
+
 ### Step 1: PR 情報を取得
 
 公式の MCP の `pull_request_read` で、引数の PR と既存のレビューを読む。PR は `get`、レビューは `get_reviews`、行コメントのスレッドは `get_review_comments` で読む。
 
-diff は `gh pr diff <PR番号> --repo <owner/repo>` で読む。長い diff がファイルとして渡されたときは、そのファイルを `Read` で読む。
+変更されたファイルの一覧と diff は、次のコマンドで読む。一覧は、diff を読んでいないファイルの特定に、Step 4 で使用する。
+
+```bash
+gh pr diff <PR番号> --repo <owner/repo> --name-only
+gh pr diff <PR番号> --repo <owner/repo>
+```
+
+長い diff はファイルに保存される。保存されたファイルは、`Read` の `offset` を進めながら、最後の行まで読む。
+diff が GitHub の上限を超えて `gh pr diff` が失敗したら、一覧と diff を、公式の MCP の `pull_request_read`（`get_files`）の全ページから読む。
 
 PR の本文の閉じるキーワード（`Closes #N`・`Fixes #N`・`Resolves #N` など）が指す Issue を、読む。公式の MCP の `issue_read`（`get`・`get_comments`）を使う。
 コメントに `## Story` と `## Rules` の 2 つの見出しがあれば、Issue ごとに最も新しいものを計画とする。
@@ -65,3 +79,5 @@ action に同梱の MCP ツール `create_inline_comment` で、1 件ずつ投�
 
 pecot-workflow の MCP サーバの resource `pecot-template://comment/review-findings` を読み、ガイドに従って本文を書く。このワークフローにはファイルを書く許可が無いので、本文は公式の MCP の `add_issue_comment` に直接渡す。
 指摘が 0 件でも投稿する。2 巡目以降は、Step 2 の結果を `### 前回の指摘` の節に並べる。
+
+Step 1 の一覧に、diff を読んでいないファイルが残っていても投稿する。`### 読んでいないファイル` の節に、1 行に 1 ファイルずつ、残ったファイルのパスをすべて記載する。diff の一部だけを読んだファイルと、`get_files` の結果に diff が無いファイルも含める。

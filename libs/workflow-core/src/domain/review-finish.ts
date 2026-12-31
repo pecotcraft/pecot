@@ -1,4 +1,4 @@
-// review finish の結果の決め方と、止まったことを知らせるコメントの本文。決まりは actions の定義書（`libs/actions/interface/authored.yaml`）の review-finish。
+// review finish の結果の決め方と、レビューの停止か、指摘の一覧が無いことを知らせるコメントの本文。決まりは actions の定義書（`libs/actions/interface/authored.yaml`）の review-finish。
 // GitHub を読む・書くのは libs/actions/src/commands/review-finish.ts が受け持つ。
 import { isJsonObject, jsonField, tryParseJsonText } from './json.js'
 import { isJsonArray } from './python-format.js'
@@ -48,6 +48,8 @@ export type SkipReason = 'job-succeeded' | 'workflow-mismatch'
 
 export type FinishDecision
   = | { readonly action: 'skip', readonly reason: SkipReason }
+    // レビューが成功で終了した。PR のコメントに指摘の一覧が無ければ、一覧が無いことを知らせるコメントを書く
+    | { readonly action: 'check-findings' }
     | {
       readonly action: 'write'
       readonly result: StoppedResult
@@ -109,7 +111,7 @@ export function decideReviewFinish(input: Readonly<FinishInput>): FinishDecision
   // PR のブランチでワークフローを変えた run は、Claude の App がトークンを出さず、action がレビューを飛ばして step を成功で終える
   if (input.reviewOutcome === 'success' && input.reviewConclusion === '') return { action: 'skip', reason: 'workflow-mismatch' }
   switch (input.jobStatus) {
-    case 'success': { return { action: 'skip', reason: 'job-succeeded' } }
+    case 'success': { return input.reviewOutcome === 'success' ? { action: 'check-findings' } : { action: 'skip', reason: 'job-succeeded' } }
     // 時間の上限と、人が run を取り消したときは同じ cancelled で、見分けない
     case 'cancelled': { return write('limit', 'limit') }
     case 'failure': { return decideFailure(input) }
@@ -148,18 +150,26 @@ export function stoppedMarker(run: Readonly<RunIdentity>): string {
   return `<!-- pecot-review-stopped run=${run.runId} attempt=${run.attempt} -->`
 }
 
+/**
+指摘の一覧が無いことを知らせるコメントの目印の行。pecot-review.yml は stoppedMarker の目印だけを数えるので、次の push でもう一度レビューする
+*/
+export function notPostedMarker(run: Readonly<RunIdentity>): string {
+  return `<!-- pecot-review-not-posted run=${run.runId} attempt=${run.attempt} -->`
+}
+
 export interface IssueCommentReading {
   readonly body: string
   readonly userType: string
 }
 
 /**
-コメント 1 つの、本文・書き手の種類に加えて、書いた人・書いた人とリポの関係・作った時刻・URL
+コメント 1 つの、本文・書き手の種類に加えて、書いた人・書いた人とリポの関係・作った時刻・更新した時刻・URL
 */
 export interface IssueCommentRecord extends IssueCommentReading {
   readonly login: string
   readonly authorAssociation: string
   readonly createdAt: string
+  readonly updatedAt: string
   readonly url: string
 }
 
@@ -167,8 +177,39 @@ export interface IssueCommentRecord extends IssueCommentReading {
 同じ実行の目印を持つコメントがあるか。人が目印を書き込んで記録を消せないよう、Bot のコメントだけを見る
 */
 export function hasStoppedMarker(comments: readonly Readonly<IssueCommentReading>[], run: Readonly<RunIdentity>): boolean {
-  const marker = stoppedMarker(run)
-  return comments.some(comment => comment.userType === 'Bot' && comment.body.includes(marker))
+  return hasBotText(comments, stoppedMarker(run))
+}
+
+export function hasNotPostedMarker(comments: readonly Readonly<IssueCommentReading>[], run: Readonly<RunIdentity>): boolean {
+  return hasBotText(comments, notPostedMarker(run))
+}
+
+function hasBotText(comments: readonly Readonly<IssueCommentReading>[], text: string): boolean {
+  return comments.some(comment => comment.userType === 'Bot' && comment.body.includes(text))
+}
+
+// w-pr-review の指摘の一覧の見出し。pecot-review.yml の Check for an earlier review の step と同じ形で数える
+const FINDINGS_HEAD = /^\s*## Findings/u
+
+function isFindingsList(comment: Readonly<IssueCommentReading>): boolean {
+  return comment.userType === 'Bot' && FINDINGS_HEAD.test(comment.body)
+}
+
+/**
+since 以降に作成または更新された、bot の指摘の一覧の有無。since が無ければ、時刻を比べない
+*/
+export function hasPostedFindings(comments: readonly Readonly<Pick<IssueCommentRecord, 'body' | 'userType' | 'createdAt' | 'updatedAt'>>[], since: Readonly<Date> | undefined): boolean {
+  const lists = comments.filter(comment => isFindingsList(comment))
+  if (since === undefined) return lists.length > 0
+  const sinceTime = since.getTime()
+  return lists.some(({ createdAt, updatedAt }) => Date.parse(createdAt) >= sinceTime || Date.parse(updatedAt) >= sinceTime)
+}
+
+/**
+次の push で、pecot-review.yml がもう一度レビューするか。レビューするのは、bot の指摘の一覧とレビューの停止のコメントのどちらも無い PR だけ
+*/
+export function willReviewOnPush(comments: readonly Readonly<IssueCommentReading>[]): boolean {
+  return comments.every(comment => !isFindingsList(comment)) && !hasBotText(comments, '<!-- pecot-review-stopped ')
 }
 
 // テンプレートのプレースホルダ。libs/actions/src/templates/review-stopped.md の本文と同じ文字列
@@ -232,4 +273,35 @@ export function renderReviewStopped(templateBody: string, values: Readonly<Revie
     .replace(REVIEW_STOPPED_PLACEHOLDERS.next, () => nextLine(values.next, values.triggerPhrase))
     .trim()
   return values.run === undefined ? `${filled}\n` : `${filled}\n\n${stoppedMarker(values.run)}\n`
+}
+
+// テンプレートのプレースホルダ。libs/actions/src/templates/review-not-posted.md の本文と同じ文字列
+export const REVIEW_NOT_POSTED_PLACEHOLDERS: Readonly<Record<'findings' | 'next', string>> = {
+  findings: '<指摘の投稿先>',
+  next: '<次にすること>',
+}
+
+const FINDINGS_LINES: Readonly<Record<StopLocation, string>> = {
+  'before-findings': '指摘は投稿されていない',
+  'after-inline': '行へのコメントだけに投稿されている',
+  'unknown': '分からない',
+}
+
+export interface ReviewNotPostedValues {
+  readonly location: StopLocation
+  readonly isReviewedOnPush: boolean
+  readonly triggerPhrase: string
+  readonly run?: RunIdentity
+}
+
+/**
+renderReviewStopped と同じ方法で、指摘の一覧が無いことを知らせるコメントの本文を作る
+*/
+export function renderReviewNotPosted(templateBody: string, values: Readonly<ReviewNotPostedValues>): string {
+  const push = values.isReviewedOnPush ? 'PR のブランチに commit を push するか、' : ''
+  const filled = templateBody
+    .replace(REVIEW_NOT_POSTED_PLACEHOLDERS.findings, () => FINDINGS_LINES[values.location])
+    .replace(REVIEW_NOT_POSTED_PLACEHOLDERS.next, () => `${push}PR に ${code(values.triggerPhrase)} とコメントして、もう一度レビューする`)
+    .trim()
+  return values.run === undefined ? `${filled}\n` : `${filled}\n\n${notPostedMarker(values.run)}\n`
 }

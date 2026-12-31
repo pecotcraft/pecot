@@ -11,7 +11,6 @@ import { requireSandboxGhCall } from '../../src/infra/sandbox-target.js'
 import type { SandboxTarget } from '../../src/infra/sandbox-target.js'
 import type { FeatureRunWorld } from './world.js'
 
-const COMMAND = /^pnpm exec nx run [\w-]+:test-features-github$/u
 const OWNER = 'pecotcraft'
 const REPO = 'pecot-sandbox'
 const CREATED_PROJECT = 77
@@ -30,6 +29,8 @@ interface WriteState {
   // ツールの名前ごとの、順に返す応答。無くなると成功を返す
   readonly responses: Map<string, Response[]>
   readonly caller: ToolCaller
+  // 終了時に閉じる、シナリオが作成した Issue と PR
+  readonly created: CreatedItem[]
   // シナリオの step の処理
   step?: () => Promise<unknown>
   error?: string
@@ -58,7 +59,7 @@ function stateOf(world: FeatureRunWorld): WriteState {
   const caller = sandboxToolCaller(client, async () => {
     await Promise.resolve()
   })
-  const created: WriteState = { sent, responses, caller, isDone: false, sandbox: process.env['PECOT_SANDBOX_REPOSITORY'] }
+  const created: WriteState = { sent, responses, caller, created: [], isDone: false, sandbox: process.env['PECOT_SANDBOX_REPOSITORY'] }
   states.set(world, created)
   return created
 }
@@ -85,34 +86,34 @@ After(function (this: FeatureRunWorld) {
   else process.env['PECOT_SANDBOX_REPOSITORY'] = state.sandbox
 })
 
-Given(/^テスト環境のリポに `([\w-]+\/[\w.-]+)` を指定している$/u, function (this: FeatureRunWorld, repository: string) {
+Given('テスト環境のリポジトリが指定されている', function (this: FeatureRunWorld) {
   stateOf(this)
-  process.env['PECOT_SANDBOX_REPOSITORY'] = repository
+  process.env['PECOT_SANDBOX_REPOSITORY'] = `${OWNER}/${REPO}`
 })
 
-Given(/^シナリオの step が、公式の GitHub MCP サーバの `issue_write` で、`pecotcraft\/pecot` に Issue を作成する$/u, function (this: FeatureRunWorld) {
+Given('シナリオに、GitHub MCP サーバで、テスト環境でないリポジトリに Issue を作成する操作がある', function (this: FeatureRunWorld) {
   const state = stateOf(this)
   state.step = async () => state.caller.call('issue_write', { method: 'create', owner: OWNER, repo: 'pecot', title: 'Issue' })
 })
 
-Given(/^シナリオの step が、`gh api -X POST repos\/pecotcraft\/pecot\/issues` を実行する$/u, function (this: FeatureRunWorld) {
+Given('シナリオに、gh で、テスト環境でないリポジトリに Issue を作成する操作がある', function (this: FeatureRunWorld) {
   stateOf(this).step = async () => {
     requireSandboxGhCall(['api', '-X', 'POST', 'repos/pecotcraft/pecot/issues'])
     await Promise.resolve()
   }
 })
 
-Given('シナリオの step が、公式の GitHub MCP サーバの `add_issue_comment` を、owner を指定せずに呼び出す', function (this: FeatureRunWorld) {
+Given('シナリオに、書き込み先のリポジトリの owner を指定せずに、Issue にコメントを投稿する操作がある', function (this: FeatureRunWorld) {
   const state = stateOf(this)
   state.step = async () => state.caller.call('add_issue_comment', { repo: REPO, issue_number: 1, body: 'コメント' })
 })
 
-Given(/^シナリオの step が、公式の GitHub MCP サーバの `issue_read` で、`pecotcraft\/pecot` の Issue を読み取る$/u, function (this: FeatureRunWorld) {
+Given('シナリオに、テスト環境でないリポジトリの Issue を読み取る操作がある', function (this: FeatureRunWorld) {
   const state = stateOf(this)
   state.step = async () => state.caller.call('issue_read', { method: 'get', owner: OWNER, repo: 'pecot', issue_number: 1 })
 })
 
-Given('シナリオの step が、公式の GitHub MCP サーバの `projects_write` でボードを作成し、そのボードに項目を追加する', function (this: FeatureRunWorld) {
+Given('シナリオに、ボードを作成し、そのボードに項目を追加する操作がある', function (this: FeatureRunWorld) {
   const state = stateOf(this)
   state.step = async () => {
     await state.caller.call('projects_write', { method: 'create_project', owner: OWNER, owner_type: 'org', title: 'ボード' })
@@ -120,24 +121,22 @@ Given('シナリオの step が、公式の GitHub MCP サーバの `projects_wr
   }
 })
 
-Given('テスト環境のリポに、シナリオが題に実行ごとの接頭辞を付けて作成した Issue と PR が 1 件ずつある', function (this: FeatureRunWorld) {
-  const state = stateOf(this)
-  const target: SandboxTarget = { owner: OWNER, repo: `${OWNER}/${REPO}`, projectNumber: 3, issue: 1, titlePrefix: '[cuj 1-abcd]', branchPrefix: 'cuj/1-abcd' }
-  const created: CreatedItem[] = [
-    { kind: 'issue', number: 11, title: '[cuj 1-abcd] Issue' },
-    { kind: 'pull', number: 12, title: '[cuj 1-abcd] PR' },
-  ]
-  state.step = async () => {
-    const failures = await closeCreated(state.caller, target, created)
-    if (failures.length > 0) throw new Error(failures.join('\n'))
-  }
+// 実行ごとの接頭辞
+const TITLE_PREFIX = '[cuj 1-abcd]'
+
+Given('テスト環境に、シナリオが題に実行ごとの接頭辞を付けて作成した Issue がある', function (this: FeatureRunWorld) {
+  stateOf(this).created.push({ kind: 'issue', number: 11, title: `${TITLE_PREFIX} Issue` })
+})
+
+Given('テスト環境に、シナリオが題に実行ごとの接頭辞を付けて作成した PR がある', function (this: FeatureRunWorld) {
+  stateOf(this).created.push({ kind: 'pull', number: 12, title: `${TITLE_PREFIX} PR` })
 })
 
 Given('GitHub が、PR の作成に、1 回目は 502 を、2 回目は成功を返す', function (this: FeatureRunWorld) {
   createPull(this, [{ isError: true, text: BAD_GATEWAY }])
 })
 
-Given('GitHub が、PR の作成に、3 回続けて 502 を返す', function (this: FeatureRunWorld) {
+Given('GitHub が、PR の作成に、3 回連続で 502 を返す', function (this: FeatureRunWorld) {
   createPull(this, [{ isError: true, text: BAD_GATEWAY }, { isError: true, text: BAD_GATEWAY }, { isError: true, text: BAD_GATEWAY }])
 })
 
@@ -145,16 +144,15 @@ Given('GitHub が、PR の作成に 404 を返す', function (this: FeatureRunWo
   createPull(this, [{ isError: true, text: NOT_FOUND }])
 })
 
-Given('シナリオの step が、公式の GitHub MCP サーバの `projects_write` で、テスト環境でないボードに項目を追加する', function (this: FeatureRunWorld) {
+Given('シナリオに、テスト環境でないボードに項目を追加する操作がある', function (this: FeatureRunWorld) {
   const state = stateOf(this)
   state.step = async () => state.caller.call('projects_write', { method: 'add_project_item', owner: OWNER, project_number: OTHER_PROJECT, item_owner: OWNER, item_repo: REPO, issue_number: 1 })
 })
 
-// doc string のコマンドの代わりに、Given で用意した step の処理を、GitHub のテストダブルにつないで実行する
-When('開発者が次のコマンドで、テスト環境に書き込むシナリオを実行する', async function (this: FeatureRunWorld, command: string) {
-  if (!COMMAND.test(command.trim())) throw new Error(`pnpm exec nx run <p>:test-features-github ではありません: ${command}`)
+// Given で用意した操作を、GitHub のテストダブルにつないで実行する
+When('開発者が、テスト環境に書き込むシナリオを実行する', async function (this: FeatureRunWorld) {
   const state = stateOf(this)
-  if (state.step === undefined) throw new Error('先に、シナリオの step を用意してください')
+  if (state.step === undefined) throw new Error('先に、シナリオの操作を用意してください')
   try {
     await state.step()
     state.isDone = true
@@ -164,39 +162,68 @@ When('開発者が次のコマンドで、テスト環境に書き込むシナ�
   }
 })
 
-Then(/^`(issue_write|add_issue_comment|projects_write)` は GitHub に送られない$/u, function (this: FeatureRunWorld, tool: string) {
-  if (sentCount(this, tool) > 0) throw new Error(`${tool} が GitHub に送られました`)
+// テスト環境に書き込むシナリオの After と同じ処理を実行する
+When('テスト環境に書き込むシナリオが終了する', async function (this: FeatureRunWorld) {
+  const state = stateOf(this)
+  const target: SandboxTarget = { owner: OWNER, repo: `${OWNER}/${REPO}`, projectNumber: 3, issue: 1, titlePrefix: TITLE_PREFIX, branchPrefix: 'cuj/1-abcd' }
+  const failures = await closeCreated(state.caller, target, state.created)
+  if (failures.length > 0) state.error = failures.join('\n')
 })
 
-Then('step は、テスト環境の外に書き込もうとしたことを表示して失敗する', function (this: FeatureRunWorld) {
+function requireNotSent(world: FeatureRunWorld, tool: string): void {
+  if (sentCount(world, tool) > 0) throw new Error(`${tool} が GitHub に送信されました`)
+}
+
+Then('Issue の作成が、GitHub に送信されない', function (this: FeatureRunWorld) {
+  requireNotSent(this, 'issue_write')
+})
+
+Then('コメントの投稿が、GitHub に送信されない', function (this: FeatureRunWorld) {
+  requireNotSent(this, 'add_issue_comment')
+})
+
+Then('項目の追加が、GitHub に送信されない', function (this: FeatureRunWorld) {
+  requireNotSent(this, 'projects_write')
+})
+
+Then('シナリオが、テスト環境の外への書き込みを理由に失敗する', function (this: FeatureRunWorld) {
   expectFailure(this, 'の外へ書き込もうとしたので止めました')
 })
 
-Then('step は、gh を実行する前に、テスト環境の外に書き込もうとしたことを表示して失敗する', function (this: FeatureRunWorld) {
+Then('シナリオが、gh の実行の前に、テスト環境の外への書き込みを理由に失敗する', function (this: FeatureRunWorld) {
   expectFailure(this, 'の外へ gh で書き込もうとしたので止めました')
 })
 
-Then('step は、owner が無いことを表示して失敗する', function (this: FeatureRunWorld) {
+Then('シナリオが、owner が指定されていないことを理由に失敗する', function (this: FeatureRunWorld) {
   expectFailure(this, 'owner がありません')
 })
 
-Then('`issue_read` は GitHub に送られ、step は成功する', function (this: FeatureRunWorld) {
-  const state = stateOf(this)
-  if (!state.isDone || sentCount(this, 'issue_read') !== 1) throw new Error(`issue_read が送られていないか、step が失敗しました: ${String(state.error)}`)
+Then('Issue の読み取りが、GitHub に送信される', function (this: FeatureRunWorld) {
+  const { sent } = stateOf(this)
+  if (JSON.stringify(sent) !== JSON.stringify(['issue_read'])) throw new Error(`送信された要求が違います: ${JSON.stringify(sent)}`)
 })
 
-Then('2 つの `projects_write` は、どちらも GitHub に送られる', function (this: FeatureRunWorld) {
-  const state = stateOf(this)
-  if (!state.isDone || sentCount(this, 'projects_write') !== 2) throw new Error(`projects_write は ${String(sentCount(this, 'projects_write'))} 回送られました: ${String(state.error)}`)
+Then('ボードの作成と項目の追加が、どちらも GitHub に送信される', function (this: FeatureRunWorld) {
+  const { sent } = stateOf(this)
+  if (JSON.stringify(sent) !== JSON.stringify(['projects_write', 'projects_write'])) throw new Error(`送信された要求が違います: ${JSON.stringify(sent)}`)
 })
 
-Then('Issue と PR を閉じる要求が、1 件ずつ GitHub に送られる', function (this: FeatureRunWorld) {
+Then('作成した Issue と PR が、どちらも閉じられる', function (this: FeatureRunWorld) {
   const { sent, error } = stateOf(this)
-  if (JSON.stringify(sent) !== JSON.stringify(['issue_write', 'update_pull_request'])) throw new Error(`送られた要求が違います: ${JSON.stringify(sent)} ${String(error)}`)
+  if (error !== undefined || JSON.stringify(sent) !== JSON.stringify(['issue_write', 'update_pull_request'])) throw new Error(`送信された要求が違います: ${JSON.stringify(sent)} ${String(error)}`)
 })
 
-Then(/^PR の作成は (\d) 回(?:だけ)?呼び出され、step は(成功|失敗)する$/u, function (this: FeatureRunWorld, count: string, result: string) {
-  const state = stateOf(this)
+Then(/^PR の作成が、(\d) 回(?:だけ)?送信される$/u, function (this: FeatureRunWorld, count: string) {
   const sent = sentCount(this, 'create_pull_request')
-  if (sent !== Number(count) || state.isDone !== (result === '成功')) throw new Error(`PR の作成は ${String(sent)} 回呼び出され、step は${state.isDone ? '成功' : '失敗'}しました: ${String(state.error)}`)
+  if (sent !== Number(count)) throw new Error(`PR の作成は ${String(sent)} 回送信されました: ${String(stateOf(this).error)}`)
+})
+
+Then('シナリオが成功する', function (this: FeatureRunWorld) {
+  const state = stateOf(this)
+  if (!state.isDone) throw new Error(`シナリオが失敗しました: ${String(state.error)}`)
+})
+
+Then('シナリオが失敗する', function (this: FeatureRunWorld) {
+  const state = stateOf(this)
+  if (state.isDone || state.error === undefined) throw new Error('シナリオが失敗していません')
 })

@@ -1,10 +1,10 @@
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- GitHubClient は内部の状態を持つ */
-// review-finish の本体。自動レビューが止まったときだけ、止まったことを知らせるコメントを PR に 1 つ書く。
+// review-finish の本体。自動レビューが止まったときと、指摘の一覧を投稿せずに終了したときだけ、PR にコメントを 1 つ書く。
 import { z } from 'zod'
 
 import { isJsonObject, jsonField } from '@pecot/workflow-core/domain/json.js'
 import { stripFrontmatter, stripLeadingHtmlComment } from '@pecot/workflow-core/domain/frontmatter.js'
-import { decideReviewFinish, hasStoppedMarker, renderReviewStopped, stopLocationOf } from '@pecot/workflow-core/domain/review-finish.js'
+import { decideReviewFinish, hasNotPostedMarker, hasPostedFindings, hasStoppedMarker, renderReviewNotPosted, renderReviewStopped, stopLocationOf, willReviewOnPush } from '@pecot/workflow-core/domain/review-finish.js'
 import { isWritePermission } from '@pecot/workflow-core/domain/write-permission.js'
 import type { ExecutionReading, FinishDecision, FinishInput, ReviewCommentReading, RunIdentity, StopLocation } from '@pecot/workflow-core/domain/review-finish.js'
 import type { JsonValue } from '@pecot/workflow-core/domain/python-format.js'
@@ -20,17 +20,19 @@ import type { Operation, Output } from '@pecot/workflow-core/commands-shared/out
 import { parseReference } from '@pecot/workflow-core/commands-shared/pr-reference.js'
 import { serverHost } from '../infra/server-host.js'
 import { nonEmpty, readExecutionFile } from './execution-file.js'
+import REVIEW_NOT_POSTED_TEMPLATE from '../templates/review-not-posted.md?raw'
 import REVIEW_STOPPED_TEMPLATE from '../templates/review-stopped.md?raw'
 
 const PATH = ['review', 'finish']
 const DEFAULT_TRIGGER_PHRASE = '@pecotbot review'
 
-type SkipReason = 'job-succeeded' | 'workflow-mismatch' | 'closed' | 'already-written' | 'actor-without-write'
+type SkipReason = 'job-succeeded' | 'workflow-mismatch' | 'findings-posted' | 'closed' | 'already-written' | 'actor-without-write'
 
 function skipText(reason: SkipReason): string {
   switch (reason) {
     case 'job-succeeded': { return 'the job succeeded' }
     case 'workflow-mismatch': { return 'the workflow file differs from the default branch, so the action skipped the review; a review started by a comment does not run on this PR either' }
+    case 'findings-posted': { return 'the review posted its list of findings' }
     case 'closed': { return 'the PR is closed' }
     case 'already-written': { return 'this run already posted one' }
     case 'actor-without-write': { return 'the actor has no write permission' }
@@ -89,8 +91,10 @@ function runIdentity(): RunIdentity | undefined {
   return runId === undefined ? undefined : { runId, attempt: nonEmpty(process.env['GITHUB_RUN_ATTEMPT']) ?? '1' }
 }
 
-function skip(out: FinishOutput, target: Readonly<Target>, reason: SkipReason): void {
-  const line: Operation = { verb: 'skip', target: `stopped-review comment on ${displayOf(target)} (${skipText(reason)})` }
+type CommentKind = 'stopped-review' | 'missing-findings'
+
+function skip(out: FinishOutput, target: Readonly<Target>, reason: SkipReason, kind: CommentKind = 'stopped-review'): void {
+  const line: Operation = { verb: 'skip', target: `${kind} comment on ${displayOf(target)} (${skipText(reason)})` }
   out.done(line)
 }
 
@@ -131,13 +135,17 @@ async function stopLocation(out: FinishOutput, client: GitHubClient, target: Rea
   return stopLocationOf(comments.filter(comment => isJsonObject(comment)).map(comment => reviewCommentOf(comment)), since)
 }
 
+function triggerPhrase(): string {
+  return nonEmpty(process.env['PECOT_REVIEW_TRIGGER_PHRASE']) ?? DEFAULT_TRIGGER_PHRASE
+}
+
 function renderBody(decision: Extract<FinishDecision, { action: 'write' }>, location: StopLocation, run: RunIdentity | undefined): string {
   const templateBody = stripLeadingHtmlComment(stripFrontmatter(REVIEW_STOPPED_TEMPLATE))
   const body = renderReviewStopped(templateBody, {
     result: decision.result,
     next: decision.next,
     location,
-    triggerPhrase: nonEmpty(process.env['PECOT_REVIEW_TRIGGER_PHRASE']) ?? DEFAULT_TRIGGER_PHRASE,
+    triggerPhrase: triggerPhrase(),
     ...run !== undefined && { run },
   })
   return body
@@ -154,6 +162,41 @@ function makeDefaultClient(out: FinishOutput): GitHubClient {
   }
 }
 
+async function post(out: FinishOutput, client: GitHubClient, target: Readonly<Target>, label: string, body: string): Promise<void> {
+  let comment
+  try {
+    comment = await client.addIssueComment(target.owner, target.repository, target.number, body)
+  }
+  catch (error: unknown) {
+    if (!(error instanceof GitHubAPIError)) throw error
+    return stopWith(out, `could not create a comment on ${displayOf(target)}: ${error.message}`, kindOfFailure(error))
+  }
+  out.done({ verb: 'create', target: `${label} on ${displayOf(target)}` })
+  const url = jsonField(comment, 'html_url')
+  if (typeof url === 'string') out.data(url)
+}
+
+// レビューは成功で終了した。今回の指摘の一覧が PR に無ければ、無いことを知らせるコメントを書く
+async function reportMissingFindings(out: FinishOutput, client: GitHubClient, target: Readonly<Target>, since: Date | undefined): Promise<void> {
+  const comments = await readOrStop(out, `the comments of ${displayOf(target)}`, async () => await client.listIssueCommentRecords(target.owner, target.repository, target.number))
+  if (hasPostedFindings(comments, since)) {
+    skip(out, target, 'findings-posted', 'missing-findings')
+    return
+  }
+  const run = runIdentity()
+  if (run !== undefined && hasNotPostedMarker(comments, run)) {
+    skip(out, target, 'already-written', 'missing-findings')
+    return
+  }
+  const body = renderReviewNotPosted(stripLeadingHtmlComment(stripFrontmatter(REVIEW_NOT_POSTED_TEMPLATE)), {
+    location: await stopLocation(out, client, target, since),
+    isReviewedOnPush: willReviewOnPush(comments),
+    triggerPhrase: triggerPhrase(),
+    ...run !== undefined && { run },
+  })
+  await post(out, client, target, 'missing-findings comment', body)
+}
+
 async function finish(out: FinishOutput, input: Readonly<Input>): Promise<void> {
   const since = parseSince(out, input.since)
   const target = parseReference(input.pr_ref, undefined, out)
@@ -166,7 +209,11 @@ async function finish(out: FinishOutput, input: Readonly<Input>): Promise<void> 
   const client = makeDefaultClient(out)
   const state = await readOrStop(out, displayOf(target), async () => await client.getPullRequestState(target.owner, target.repository, target.number))
   if (state !== 'open') {
-    skip(out, target, 'closed')
+    skip(out, target, 'closed', decision.action === 'check-findings' ? 'missing-findings' : 'stopped-review')
+    return
+  }
+  if (decision.action === 'check-findings') {
+    await reportMissingFindings(out, client, target, since)
     return
   }
   if (decision.shouldCheckActor && !await canActorWrite(out, client, target)) {
@@ -182,22 +229,11 @@ async function finish(out: FinishOutput, input: Readonly<Input>): Promise<void> 
     }
   }
   const location = await stopLocation(out, client, target, since)
-  const body = renderBody(decision, location, run)
-  let comment
-  try {
-    comment = await client.addIssueComment(target.owner, target.repository, target.number, body)
-  }
-  catch (error: unknown) {
-    if (!(error instanceof GitHubAPIError)) throw error
-    return stopWith(out, `could not create a comment on ${displayOf(target)}: ${error.message}`, kindOfFailure(error))
-  }
-  out.done({ verb: 'create', target: `stopped-review comment (${decision.result}) on ${displayOf(target)}` })
-  const url = jsonField(comment, 'html_url')
-  if (typeof url === 'string') out.data(url)
+  await post(out, client, target, `stopped-review comment (${decision.result})`, renderBody(decision, location, run))
 }
 
 /**
-自動レビューの後始末。job の結果から止まったかを決め、止まっていれば PR にコメントを 1 つ書く
+自動レビューの後始末。レビューが止まったか、指摘の一覧を投稿せずに終了したら、PR にコメントを 1 つ書く
 */
 export async function runReviewFinish(input: Readonly<Input>, io: CommandIo): Promise<number> {
   await finish(createOutput(false, io), input)

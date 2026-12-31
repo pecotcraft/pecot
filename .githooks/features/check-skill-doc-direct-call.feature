@@ -5,10 +5,8 @@ Feature: check-skill-doc-direct-call
 
     @system-integration
     Scenario: SKILL.md に `uv run` の表記を追加すると、commit を中止する
-      Given 開発者が、pecot-visual の SKILL.md に `uv run tool.py` の行を追加している
-      When 開発者が `git commit` を実行する
-        """
-        .githooks/pre-commit/check-skill-doc-direct-call.sh
-        """
+      Given 開発者が、pecot-visual の SKILL.md に `uv run` の表記を追加している
+      When 開発者が commit する
       Then commit が中止される
-      And 「SKILL.md に直叩き表記を検出」と、ファイルと行の番号が表示される
+      And 「SKILL.md に直叩き表記を検出」が表示される
+      And 違反したファイルのパスと行の番号が表示される

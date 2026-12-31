@@ -25,16 +25,26 @@ export class CoreWorld extends World {
   savedEnvironment: NodeJS.ProcessEnv = {}
   currentStack: Stack | undefined
   // スタックを使わない Scenario の作業ディレクトリ
-  directories: readonly string[] = []
+  directory: string | undefined
+  // 先頭を確認するか fetch する remote
+  remote = 'origin'
+  // 先頭を確認するか、SHA を取得するブランチ
+  branch = 'lower'
+  // コミットの一覧から除外する、base のブランチ
+  excludedBase = 'origin/lower'
+  // push の前にツールが確認した、remote の子ブランチの先頭
+  confirmedSha: string | undefined
+  // push と GitHub への要求の制限時間。省略すると、製品の既定値
+  timeoutMilliseconds: number | undefined
   // プロジェクトのルートの期待結果にするディレクトリ
   expectedRoot = ''
   // remote の子ブランチだけに追加したコミット
   suggestion = ''
   // スタックし直しか push の前の状態
   before: Snapshot | undefined
-  outcomes: readonly Outcome[] = []
-  startedAt = 0
-  elapsed = 0
+  outcome: Outcome | undefined
+  // When の操作の経過時間。計測していなければ undefined
+  elapsed: number | undefined
   hookPidFile = ''
   pendingPush: PendingPush | undefined
   readonly github = new GithubState()
@@ -47,6 +57,10 @@ export class CoreWorld extends World {
   get stack(): Stack {
     if (this.currentStack === undefined) throw new Error('スタックしたブランチを作成する Given の step が実行されていない')
     return this.currentStack
+  }
+
+  get workingDirectory(): string {
+    return this.directory ?? this.stack.upper
   }
 
   temporaryDirectory(): string {

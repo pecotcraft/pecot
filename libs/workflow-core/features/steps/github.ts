@@ -47,7 +47,11 @@ export class GithubState {
   // GraphQL のすべての要求に返す応答。省略すると、issues と blockedBy から作成した応答
   graphql: RestReply | undefined
   rest: RestResponder = () => ({ status: 404, body: { message: 'Not Found' } })
-  token = 'test_token'
+  token = 'ghp_secret_for_test'
+  // 読み取る対象のリポジトリとブランチの名前、Issue の番号
+  repository = 'demo'
+  branch = 'main'
+  issueNumber = 12
   api: HttpDouble | undefined
   other: HttpDouble | undefined
 

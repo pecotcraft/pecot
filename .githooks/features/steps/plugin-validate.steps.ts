@@ -1,14 +1,14 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- パスは一時ディレクトリと、このリポの中の決まった場所 */
 import assert from 'node:assert/strict'
-import { execFileSync, spawnSync } from 'node:child_process'
+import { execFileSync } from 'node:child_process'
 import { chmodSync, existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
 
-import { Given, Then, When } from '@cucumber/cucumber'
+import { Given, Then } from '@cucumber/cucumber'
 
 import type { HookWorld } from './world.ts'
-import { REPOSITORY } from './world.ts'
+import { REPOSITORY, shown } from './world.ts'
 
 const PLUGINS = ['plugins/pecot-workflow', 'plugins/pecot-visual', 'plugins/pecot-tools', 'plugins/pecot-coordinator']
 // claude のテストダブルが検証で失敗する対象。`.` はマーケットプレイスの定義
@@ -57,26 +57,25 @@ function recordingPath(world: HookWorld): string {
   return `${bin}${path.delimiter}${process.env['PATH'] ?? ''}`
 }
 
-function runHook(world: HookWorld, command: string): void {
-  const hook = path.join(REPOSITORY, command.trim())
-  const environment = { ...process.env, PATH: world.path === '' ? recordingPath(world) : world.path }
-  const run = spawnSync('bash', [hook], { cwd: world.repository, encoding: 'utf8', env: environment })
-  world.status = run.status ?? -1
-  world.output = run.stdout + run.stderr
+// plugin-validate は、引数を受け取らず、PATH の claude を実行する
+function usePluginValidate(world: HookWorld, searchPath: string): void {
+  world.commitHook = {
+    command: ['bash', path.join(REPOSITORY, '.githooks/pre-commit/plugin-validate.sh')],
+    cwd: world.repository,
+    environment: { ...process.env, PATH: searchPath },
+  }
 }
 
-function assertEveryDefinitionValidated(world: HookWorld): void {
-  assert.deepEqual(calls(world), [...PLUGINS, '.'].map(target => `plugin validate --strict ${target}`))
-}
-
-Given('すべてのプラグインとマーケットプレイスの定義が、どれも正しい', function (this: HookWorld) {
+Given('すべてのプラグインとマーケットプレイスの定義が正しい', function (this: HookWorld) {
   createMarketplace(this)
+  usePluginValidate(this, recordingPath(this))
 })
 
-Given('`plugins\\/pecot-visual` の `SKILL.md` の frontmatter が閉じていない', function (this: HookWorld) {
+Given('pecot-visual の SKILL.md の frontmatter が閉じていない', function (this: HookWorld) {
   createMarketplace(this)
   const broken = '---\nname: pecot-visual-skill\ndescription: |\n  不正な frontmatter\n\n# x\n'
   writeFileSync(skillFile(this.repository, 'plugins/pecot-visual'), broken)
+  usePluginValidate(this, recordingPath(this))
 })
 
 Given('ほかのプラグインとマーケットプレイスの定義は正しい', function (this: HookWorld) {
@@ -86,66 +85,51 @@ Given('ほかのプラグインとマーケットプレイスの定義は正し�
   }
 })
 
-Given('`claude` コマンドが PATH に無い', function (this: HookWorld) {
+Given('開発者の環境に、定義の検証に使用する Claude Code が無い', function (this: HookWorld) {
   createMarketplace(this)
   const bin = path.join(this.directory, 'only-bash-and-git')
   mkdirSync(bin)
   for (const command of ['bash', 'git']) symlinkSync(which(command), path.join(bin, command))
-  this.path = bin
+  usePluginValidate(this, bin)
 })
 
-Given('`claude plugin validate --strict` が、`plugins\\/pecot-workflow` とマーケットプレイスの定義の検証で失敗する', function (this: HookWorld) {
+Given('pecot-workflow とマーケットプレイスの定義に、誤りがある', function (this: HookWorld) {
   this.repository = path.join(this.directory, 'repository')
   mkdirSync(this.repository)
   writeFileSync(path.join(this.directory, 'claude-failures.txt'), `${FAILED.join('\n')}\n`)
   const bin = path.join(this.directory, 'bin')
   mkdirSync(bin)
   for (const command of ['claude', 'git']) symlinkSync(path.join(import.meta.dirname, 'doubles', `${command}.sh`), path.join(bin, command))
-  this.path = `${bin}${path.delimiter}${process.env['PATH'] ?? ''}`
+  usePluginValidate(this, `${bin}${path.delimiter}${process.env['PATH'] ?? ''}`)
 })
 
-Given('ほかの 3 つのプラグインの定義の検証は成功する', function (this: HookWorld) {
+Given('ほかの 3 つのプラグインの定義は正しい', function (this: HookWorld) {
   const failures = new Set(readFileSync(path.join(this.directory, 'claude-failures.txt'), 'utf8').split('\n'))
   assert.deepEqual(PLUGINS.filter(plugin => !failures.has(plugin)), PLUGINS.slice(1))
 })
 
-When('開発者が、プラグインの `SKILL.md` を変更して commit する', function (this: HookWorld, command: string) {
-  runHook(this, command)
+// claude の呼び出しの記録から、5 つの定義をすべて検証したことを確認する
+const EVERY_VALIDATION = [...PLUGINS, '.'].map(target => `plugin validate --strict ${target}`)
+
+Then('検証の失敗が 1 件も表示されない', function (this: HookWorld) {
+  const result = { calls: calls(this), output: this.output }
+  assert.deepEqual(result, { calls: EVERY_VALIDATION, output: '' })
 })
 
-When('開発者が、その `SKILL.md` を commit する', function (this: HookWorld, command: string) {
-  runHook(this, command)
+Then('誤りのある 2 つの検証の結果だけが表示される', function (this: HookWorld) {
+  const result = { calls: calls(this), output: this.output }
+  const output = FAILED.map(target => `plugin-validate: ${target} の検証に失敗しました\n${target} の検証の結果\n`).join('')
+  assert.deepEqual(result, { calls: EVERY_VALIDATION, output })
 })
 
-Then('4 つのプラグインとマーケットプレイスの定義が、すべて検証される', function (this: HookWorld) {
-  assertEveryDefinitionValidated(this)
+Then('pecot-visual の検証の結果が表示される', function (this: HookWorld) {
+  shown(this, ['plugins/pecot-visual', 'frontmatter'])
 })
 
-Then('失敗した 2 つの検証の結果だけが表示される', function (this: HookWorld) {
-  assert.equal(this.output, FAILED.map(target => `plugin-validate: ${target} の検証に失敗しました\n${target} の検証の結果\n`).join(''))
+Then('pecot-workflow の検証の結果が表示されない', function (this: HookWorld) {
+  assert.ok(!this.output.includes('plugins/pecot-workflow'), this.output)
 })
 
-Then('plugin-validate が終了コード 1 で終了する', function (this: HookWorld) {
-  assert.equal(this.status, 1, this.output)
-})
-
-Then('plugin-validate が、すべてのプラグインとマーケットプレイスの定義を `claude plugin validate --strict` で検証する', function (this: HookWorld) {
-  assertEveryDefinitionValidated(this)
-})
-
-Then('plugin-validate が終了コード 0 で終了する', function (this: HookWorld) {
-  assert.equal(this.status, 0, this.output)
-})
-
-Then('plugin-validate が 0 以外の終了コードで終了する', function (this: HookWorld) {
-  assert.notEqual(this.status, 0, this.output)
-})
-
-Then('`plugins\\/pecot-visual` の検証の結果が表示され、`plugins\\/pecot-workflow` の検証の結果は表示されない', function (this: HookWorld) {
-  const shown = ['plugins/pecot-visual', 'frontmatter', 'plugins/pecot-workflow'].map(text => this.output.includes(text))
-  assert.deepEqual(shown, [true, true, false], this.output)
-})
-
-Then('`claude` コマンドの無いことが表示される', function (this: HookWorld) {
-  assert.match(this.output, /claude CLI not found/u)
+Then('Claude Code の不足が表示される', function (this: HookWorld) {
+  shown(this, ['claude CLI not found'])
 })

@@ -16122,7 +16122,7 @@ function stripFrontmatter(content) {
     return match === null ? content : content.slice(match[0].length);
 }
 
-// review finish の結果の決め方と、止まったことを知らせるコメントの本文。決まりは actions の定義書（`libs/actions/interface/authored.yaml`）の review-finish。
+// review finish の結果の決め方と、レビューの停止か、指摘の一覧が無いことを知らせるコメントの本文。決まりは actions の定義書（`libs/actions/interface/authored.yaml`）の review-finish。
 // GitHub を読む・書くのは libs/actions/src/commands/review-finish.ts が受け持つ。
 function stringField(object, key) {
     const value = jsonField(object, key);
@@ -16176,7 +16176,7 @@ function decideReviewFinish(input) {
         return { action: 'skip', reason: 'workflow-mismatch' };
     switch (input.jobStatus) {
         case 'success': {
-            return { action: 'skip', reason: 'job-succeeded' };
+            return input.reviewOutcome === 'success' ? { action: 'check-findings' } : { action: 'skip', reason: 'job-succeeded' };
         }
         // 時間の上限と、人が run を取り消したときは同じ cancelled で、見分けない
         case 'cancelled': {
@@ -16206,11 +16206,43 @@ function stoppedMarker(run) {
     return `<!-- pecot-review-stopped run=${run.runId} attempt=${run.attempt} -->`;
 }
 /**
+指摘の一覧が無いことを知らせるコメントの目印の行。pecot-review.yml は stoppedMarker の目印だけを数えるので、次の push でもう一度レビューする
+*/
+function notPostedMarker(run) {
+    return `<!-- pecot-review-not-posted run=${run.runId} attempt=${run.attempt} -->`;
+}
+/**
 同じ実行の目印を持つコメントがあるか。人が目印を書き込んで記録を消せないよう、Bot のコメントだけを見る
 */
 function hasStoppedMarker(comments, run) {
-    const marker = stoppedMarker(run);
-    return comments.some(comment => comment.userType === 'Bot' && comment.body.includes(marker));
+    return hasBotText(comments, stoppedMarker(run));
+}
+function hasNotPostedMarker(comments, run) {
+    return hasBotText(comments, notPostedMarker(run));
+}
+function hasBotText(comments, text) {
+    return comments.some(comment => comment.userType === 'Bot' && comment.body.includes(text));
+}
+// w-pr-review の指摘の一覧の見出し。pecot-review.yml の Check for an earlier review の step と同じ形で数える
+const FINDINGS_HEAD = /^\s*## Findings/u;
+function isFindingsList(comment) {
+    return comment.userType === 'Bot' && FINDINGS_HEAD.test(comment.body);
+}
+/**
+since 以降に作成または更新された、bot の指摘の一覧の有無。since が無ければ、時刻を比べない
+*/
+function hasPostedFindings(comments, since) {
+    const lists = comments.filter(comment => isFindingsList(comment));
+    if (since === undefined)
+        return lists.length > 0;
+    const sinceTime = since.getTime();
+    return lists.some(({ createdAt, updatedAt }) => Date.parse(createdAt) >= sinceTime || Date.parse(updatedAt) >= sinceTime);
+}
+/**
+次の push で、pecot-review.yml がもう一度レビューするか。レビューするのは、bot の指摘の一覧とレビューの停止のコメントのどちらも無い PR だけ
+*/
+function willReviewOnPush(comments) {
+    return comments.every(comment => !isFindingsList(comment)) && !hasBotText(comments, '<!-- pecot-review-stopped ');
 }
 // テンプレートのプレースホルダ。libs/actions/src/templates/review-stopped.md の本文と同じ文字列
 const REVIEW_STOPPED_PLACEHOLDERS = {
@@ -16267,6 +16299,27 @@ function renderReviewStopped(templateBody, values) {
         .replace(REVIEW_STOPPED_PLACEHOLDERS.next, () => nextLine(values.next, values.triggerPhrase))
         .trim();
     return values.run === undefined ? `${filled}\n` : `${filled}\n\n${stoppedMarker(values.run)}\n`;
+}
+// テンプレートのプレースホルダ。libs/actions/src/templates/review-not-posted.md の本文と同じ文字列
+const REVIEW_NOT_POSTED_PLACEHOLDERS = {
+    findings: '<指摘の投稿先>',
+    next: '<次にすること>',
+};
+const FINDINGS_LINES = {
+    'before-findings': '指摘は投稿されていない',
+    'after-inline': '行へのコメントだけに投稿されている',
+    'unknown': '分からない',
+};
+/**
+renderReviewStopped と同じ方法で、指摘の一覧が無いことを知らせるコメントの本文を作る
+*/
+function renderReviewNotPosted(templateBody, values) {
+    const push = values.isReviewedOnPush ? 'PR のブランチに commit を push するか、' : '';
+    const filled = templateBody
+        .replace(REVIEW_NOT_POSTED_PLACEHOLDERS.findings, () => FINDINGS_LINES[values.location])
+        .replace(REVIEW_NOT_POSTED_PLACEHOLDERS.next, () => `${push}PR に ${code(values.triggerPhrase)} とコメントして、もう一度レビューする`)
+        .trim();
+    return values.run === undefined ? `${filled}\n` : `${filled}\n\n${notPostedMarker(values.run)}\n`;
 }
 
 // collaborators の permission。maintain は write で返る
@@ -19915,7 +19968,7 @@ class IssuesApi extends ProjectsApi {
         return this.listAll(`${repositoryPath(owner, repository)}/issues/${String(number)}/comments`, { per_page: ISSUES_PER_PAGE });
     }
     /**
-    Issue・PR のコメントを全件取り、本文・書き手・書いた人とリポの関係・作った時刻・URL を返す。順は REST と同じ ID の昇順
+    Issue・PR のコメントを全件取り、本文・書き手・書いた人とリポの関係・作った時刻・更新した時刻・URL を返す。順は REST と同じ ID の昇順
     */
     async listIssueCommentRecords(owner, repository, number) {
         const comments = await this.listIssueComments(owner, repository, number);
@@ -19927,6 +19980,7 @@ class IssuesApi extends ProjectsApi {
                 login: text(jsonField(user, 'login')),
                 authorAssociation: text(jsonField(comment, 'author_association')),
                 createdAt: text(jsonField(comment, 'created_at')),
+                updatedAt: text(jsonField(comment, 'updated_at')),
                 url: text(jsonField(comment, 'html_url')),
             };
         });
@@ -20349,10 +20403,12 @@ function readExecutionFile(path) {
     }
 }
 
-var REVIEW_STOPPED_TEMPLATE = "---\ntemplate: review-stopped\n---\n\n<!--\n読者: 自動レビューが止まった PR の作者。止まった理由と、続きを進める手順を読む。末尾の「例:」の形になる。\n\n書き方:\n- この本文は review-finish の action が埋めて PR に投稿する。エージェントも人も、手で書かない\n- 結果は `failed`・`limit`・`setup-missing` のどれかにする。レビューを終えたときは投稿しない\n- 止まった場所は「指摘を投稿する前」「インラインコメントを投稿した後」「分からない」のどれかにする\n- トークンの値と secret の値を書かない\n- 末尾に、同じ実行で 2 度投稿しないための目印のコメントの行が付く\n\n例:\n\n## Review stopped — 自動レビューがターンか時間の上限で止まった\n\n- 結果 — `limit`（ターンか時間の上限で止まった）\n- 止まった場所 — インラインコメントを投稿した後（指摘の一覧はまだ無い）\n- 次にすること — 変数 `PECOT_REVIEW_MAX_TURNS`・`PECOT_REVIEW_TIMEOUT_MINUTES` で上限を上げる。その後、PR に `@pecotbot review` とコメントして起動し直す\n-->\n\n## Review stopped — <止まった理由を1行で>\n\n- 結果 — <結果>\n- 止まった場所 — <止まった場所>\n- 次にすること — <次にすること>\n";
+var REVIEW_NOT_POSTED_TEMPLATE = "---\ntemplate: review-not-posted\n---\n\n<!--\n読者: 自動レビューの結果が無い PR の作者。結果が無いことと、もう一度レビューする方法を読む。末尾の「例:」の形になる。\n\n書き方:\n- この本文は review-finish の action が埋めて PR に投稿する。エージェントも人も、手で書かない\n- 自動レビューが成功で終了し、指摘の一覧（`## Findings`）を投稿していないときだけ投稿する\n- 指摘の投稿先は「指摘は投稿されていない」「行へのコメントだけに投稿されている」「分からない」のどれかにする\n- PR に bot の指摘の一覧かレビューの停止のコメントがあれば、push ではレビューしないので、次にすることに push を書かない\n- 末尾に、同じ実行で 2 度投稿しないための目印のコメントの行が付く\n\n例:\n\n## Review incomplete — 自動レビューが指摘の一覧を投稿せずに終了した\n\n- 結果 — `not-posted`（自動レビューは成功で終了したが、指摘の一覧が無い）\n- 指摘の投稿先 — 行へのコメントだけに投稿されている\n- 次にすること — PR のブランチに commit を push するか、PR に `@pecotbot review` とコメントして、もう一度レビューする\n-->\n\n## Review incomplete — 自動レビューが指摘の一覧を投稿せずに終了した\n\n- 結果 — `not-posted`（自動レビューは成功で終了したが、指摘の一覧が無い）\n- 指摘の投稿先 — <指摘の投稿先>\n- 次にすること — <次にすること>\n";
+
+var REVIEW_STOPPED_TEMPLATE = "---\ntemplate: review-stopped\n---\n\n<!--\n読者: 自動レビューが止まった PR の作者。止まった理由と、続きを進める手順を読む。末尾の「例:」の形になる。\n\n書き方:\n- この本文は review-finish の action が埋めて PR に投稿する。エージェントも人も、手で書かない\n- 結果は `failed`・`limit`・`setup-missing` のどれかにする。レビューを終えたときは投稿しない。指摘の一覧が無いまま終えたときは、review-not-posted.md を使う\n- 止まった場所は「指摘を投稿する前」「インラインコメントを投稿した後」「分からない」のどれかにする\n- トークンの値と secret の値を書かない\n- 末尾に、同じ実行で 2 度投稿しないための目印のコメントの行が付く\n\n例:\n\n## Review stopped — 自動レビューがターンか時間の上限で止まった\n\n- 結果 — `limit`（ターンか時間の上限で止まった）\n- 止まった場所 — インラインコメントを投稿した後（指摘の一覧はまだ無い）\n- 次にすること — 変数 `PECOT_REVIEW_MAX_TURNS`・`PECOT_REVIEW_TIMEOUT_MINUTES` で上限を上げる。その後、PR に `@pecotbot review` とコメントして起動し直す\n-->\n\n## Review stopped — <止まった理由を1行で>\n\n- 結果 — <結果>\n- 止まった場所 — <止まった場所>\n- 次にすること — <次にすること>\n";
 
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- GitHubClient は内部の状態を持つ */
-// review-finish の本体。自動レビューが止まったときだけ、止まったことを知らせるコメントを PR に 1 つ書く。
+// review-finish の本体。自動レビューが止まったときと、指摘の一覧を投稿せずに終了したときだけ、PR にコメントを 1 つ書く。
 const PATH = ['review', 'finish'];
 const DEFAULT_TRIGGER_PHRASE = '@pecotbot review';
 function skipText(reason) {
@@ -20362,6 +20418,9 @@ function skipText(reason) {
         }
         case 'workflow-mismatch': {
             return 'the workflow file differs from the default branch, so the action skipped the review; a review started by a comment does not run on this PR either';
+        }
+        case 'findings-posted': {
+            return 'the review posted its list of findings';
         }
         case 'closed': {
             return 'the PR is closed';
@@ -20414,8 +20473,8 @@ function runIdentity() {
     const runId = nonEmpty(process.env['GITHUB_RUN_ID']);
     return runId === undefined ? undefined : { runId, attempt: nonEmpty(process.env['GITHUB_RUN_ATTEMPT']) ?? '1' };
 }
-function skip(out, target, reason) {
-    const line = { verb: 'skip', target: `stopped-review comment on ${displayOf(target)} (${skipText(reason)})` };
+function skip(out, target, reason, kind = 'stopped-review') {
+    const line = { verb: 'skip', target: `${kind} comment on ${displayOf(target)} (${skipText(reason)})` };
     out.done(line);
 }
 async function readOrStop(out, what, read) {
@@ -20455,13 +20514,16 @@ async function stopLocation(out, client, target, since) {
     const comments = await readOrStop(out, `the review comments of ${displayOf(target)}`, async () => await client.listPullRequestReviewComments(target.owner, target.repository, target.number));
     return stopLocationOf(comments.filter(comment => isJsonObject(comment)).map(comment => reviewCommentOf(comment)), since);
 }
+function triggerPhrase() {
+    return nonEmpty(process.env['PECOT_REVIEW_TRIGGER_PHRASE']) ?? DEFAULT_TRIGGER_PHRASE;
+}
 function renderBody(decision, location, run) {
     const templateBody = stripLeadingHtmlComment(stripFrontmatter(REVIEW_STOPPED_TEMPLATE));
     const body = renderReviewStopped(templateBody, {
         result: decision.result,
         next: decision.next,
         location,
-        triggerPhrase: nonEmpty(process.env['PECOT_REVIEW_TRIGGER_PHRASE']) ?? DEFAULT_TRIGGER_PHRASE,
+        triggerPhrase: triggerPhrase(),
         ...run !== undefined && { run },
     });
     return body;
@@ -20477,6 +20539,41 @@ function makeDefaultClient(out) {
         return stopWith(out, error.message, kindOfFailure(error));
     }
 }
+async function post(out, client, target, label, body) {
+    let comment;
+    try {
+        comment = await client.addIssueComment(target.owner, target.repository, target.number, body);
+    }
+    catch (error) {
+        if (!(error instanceof GitHubAPIError))
+            throw error;
+        return stopWith(out, `could not create a comment on ${displayOf(target)}: ${error.message}`, kindOfFailure(error));
+    }
+    out.done({ verb: 'create', target: `${label} on ${displayOf(target)}` });
+    const url = jsonField(comment, 'html_url');
+    if (typeof url === 'string')
+        out.data(url);
+}
+// レビューは成功で終了した。今回の指摘の一覧が PR に無ければ、無いことを知らせるコメントを書く
+async function reportMissingFindings(out, client, target, since) {
+    const comments = await readOrStop(out, `the comments of ${displayOf(target)}`, async () => await client.listIssueCommentRecords(target.owner, target.repository, target.number));
+    if (hasPostedFindings(comments, since)) {
+        skip(out, target, 'findings-posted', 'missing-findings');
+        return;
+    }
+    const run = runIdentity();
+    if (run !== undefined && hasNotPostedMarker(comments, run)) {
+        skip(out, target, 'already-written', 'missing-findings');
+        return;
+    }
+    const body = renderReviewNotPosted(stripLeadingHtmlComment(stripFrontmatter(REVIEW_NOT_POSTED_TEMPLATE)), {
+        location: await stopLocation(out, client, target, since),
+        isReviewedOnPush: willReviewOnPush(comments),
+        triggerPhrase: triggerPhrase(),
+        ...run !== undefined && { run },
+    });
+    await post(out, client, target, 'missing-findings comment', body);
+}
 async function finish(out, input) {
     const since = parseSince(out, input.since);
     const target = parseReference(input.pr_ref, undefined, out);
@@ -20488,7 +20585,11 @@ async function finish(out, input) {
     const client = makeDefaultClient(out);
     const state = await readOrStop(out, displayOf(target), async () => await client.getPullRequestState(target.owner, target.repository, target.number));
     if (state !== 'open') {
-        skip(out, target, 'closed');
+        skip(out, target, 'closed', decision.action === 'check-findings' ? 'missing-findings' : 'stopped-review');
+        return;
+    }
+    if (decision.action === 'check-findings') {
+        await reportMissingFindings(out, client, target, since);
         return;
     }
     if (decision.shouldCheckActor && !await canActorWrite(out, client, target)) {
@@ -20504,23 +20605,10 @@ async function finish(out, input) {
         }
     }
     const location = await stopLocation(out, client, target, since);
-    const body = renderBody(decision, location, run);
-    let comment;
-    try {
-        comment = await client.addIssueComment(target.owner, target.repository, target.number, body);
-    }
-    catch (error) {
-        if (!(error instanceof GitHubAPIError))
-            throw error;
-        return stopWith(out, `could not create a comment on ${displayOf(target)}: ${error.message}`, kindOfFailure(error));
-    }
-    out.done({ verb: 'create', target: `stopped-review comment (${decision.result}) on ${displayOf(target)}` });
-    const url = jsonField(comment, 'html_url');
-    if (typeof url === 'string')
-        out.data(url);
+    await post(out, client, target, `stopped-review comment (${decision.result})`, renderBody(decision, location, run));
 }
 /**
-自動レビューの後始末。job の結果から止まったかを決め、止まっていれば PR にコメントを 1 つ書く
+自動レビューの後始末。レビューが止まったか、指摘の一覧を投稿せずに終了したら、PR にコメントを 1 つ書く
 */
 async function runReviewFinish(input, io) {
     await finish(createOutput(false, io), input);
