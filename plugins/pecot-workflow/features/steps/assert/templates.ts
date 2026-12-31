@@ -1,5 +1,4 @@
 // 本文のテンプレートの resource の読み取りと確認
-/* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- World は mutable */
 import assert from 'node:assert/strict'
 
 import { Given, Then, When, type World } from '@cucumber/cucumber'
