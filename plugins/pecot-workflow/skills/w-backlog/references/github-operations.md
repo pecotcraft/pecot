@@ -2,9 +2,23 @@
 
 Step 1 でボードのカードを読むときと、ボードに無い列を足すとき、Step 7 で Epic を起票するときに読む。
 
+## 使用するボードを決める
+
+Issue の進行の状態を、利用者が確認するボードに反映できるよう、カードを読み書きする前に、pecot-workflow の `project_list` でボードを決める。
+
+1. `project_list` の `repo` を、次の表のとおりに指定する
+
+   | 作業 | `repo` |
+   |---|---|
+   | ボードのカードを読む | 省略する |
+   | Issue を作る | Issue の作成先のリポジトリ |
+
+2. 結果の `board` にある `owner` と `project_number` を、ボードの owner と番号にする
+3. `board` が無ければ、カードの変更と Issue の作成をせずに、`warnings` の理由と対処方法を利用者に示して止まる
+
 ## ボードのカードを読む
 
-1. ボードの owner と番号を、pecot-workflow の `project_list` で読む
+1. [使用するボードを決める](#使用するボードを決める) の手順で、ボードを決める
 2. `projects_list` で、ボードの欄（`list_project_fields`）を読む
 3. `projects_list` で、カード（`list_project_items`）を全ページ読む。`fields` には、`pecot-status` の欄の ID を渡す
 
@@ -15,7 +29,7 @@ Step 1 でボードのカードを読むときと、ボードに無い列を足�
 
    | 取得する情報 | 公式のツール |
    |---|---|
-   | ボードの owner と番号 | pecot-workflow の `project_list` |
+   | ボードの owner と番号 | pecot-workflow の `project_list`（[使用するボードを決める](#使用するボードを決める)） |
    | ボードのフィールド | `projects_list`（`list_project_fields`） |
 
 3. `issue_check` に、`method: create`、frontmatter の値と本文、読んだ結果（`reads`）を渡す。外れた項目は、直して通し直す

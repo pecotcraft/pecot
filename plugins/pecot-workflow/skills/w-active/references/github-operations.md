@@ -2,11 +2,27 @@
 
 Step 1 で着手できる Issue を調べるとき、Step 2 のブランチ作成、Step 6・7 のカードの移動で読む。
 
+## 使用するボードを決める
+
+Issue の進行の状態を、利用者が確認するボードに反映できるよう、カードを読み書きする前に、pecot-workflow の `project_list` でボードを決める。
+
+1. `project_list` の `repo` を、次の表のとおりに指定する
+
+   | 作業 | `repo` |
+   |---|---|
+   | 着手できる Issue を調べる | 省略する |
+   | Issue のカードを変更する | その Issue のリポジトリ |
+   | 前提の Issue のカードを読む | 作業の Issue のリポジトリ |
+
+2. 結果の `board` にある `owner` と `project_number` を、ボードの owner と番号にする
+3. `board` が無ければ、カードを変更せずに、`warnings` の理由と対処方法を利用者に示して止まる
+   - リポジトリがどの設定ファイルにも登録されていないとき（`is not in any project config`）は、[設定ファイルへの設定の追加](config-edit.md) に従って利用者に聞く。追加先は、`warnings` に示された設定ファイルとする。2 つ以上あれば、登録先のボードも聞く。登録したら、`project_list` を呼び直す
+
 ## 着手できる Issue を調べる
 
 pecot-workflow の MCP ツール `issue_judge` に、公式の MCP で読んだものを `reads` で渡す。
 
-1. ボードの owner と番号を、pecot-workflow の `project_list` で読む
+1. [使用するボードを決める](#使用するボードを決める) の手順で、ボードを決める
 2. `projects_list` で、ボードの欄（`list_project_fields`）を読む
 3. `projects_list` で、カード（`list_project_items`）を全ページ読む。`fields` には、`pecot-status` の欄の ID を渡す
 4. `Ready`・`Blocked` の Issue の前提を `issue_dependency_read`（`get_blocked_by`）で読む
@@ -19,7 +35,7 @@ pecot-workflow の MCP ツール `issue_judge` に、公式の MCP で読んだ�
 
 ## ステータスを変更する
 
-1. ボードの owner と番号を pecot-workflow の `project_list` で読む。結果が 2 件以上なら、`.pecot/config/projects/<name>.json` の `repositories` に Issue のリポジトリがあるボードを使う。1 つに決まらなければ、書き込まずに、候補を利用者に示して止まる
+1. [使用するボードを決める](#使用するボードを決める) の手順で、ボードを決める
 2. `projects_write` の `update_project_item` で書き込む。Issue は `item_owner`・`item_repo`・`issue_number` で指定する。`updated_field` は `{"name": "pecot-status", "value": "Active"}` のように、欄と選択肢の名前で指定する
 3. エラーが返ったら、次の表のとおりに進む
 
@@ -33,7 +49,7 @@ pecot-workflow の MCP ツール `issue_judge` に、公式の MCP で読んだ�
 
 1. `issue_read`（`get`）で作業の Issue と前提の Issue を、`issue_dependency_read`（`get_blocked_by`）で作業の Issue の前提を読む
    - 開いた PR のある前提の Issue ごとに、カードも読む
-     - ボードの owner と番号は、`project_list` で読む
+     - ボードは、[使用するボードを決める](#使用するボードを決める) の手順で決める
      - カードは、`projects_list`（`list_project_items`）で読む
      - `query` に `repo:<owner/repo> is:issue <番号>`、`field_names` に `["pecot-status"]` を渡す
      - 結果に続きのページがあれば、最後のページまで読む
