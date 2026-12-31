@@ -214,6 +214,20 @@ describe('placeProjectConfig', () => {
       expect(io.err.join('')).toBe('error: several config files point to project #1:\n  - a.json\n  - b.json\n  remove all but one, then run again; the one left is named github.com_acme_1.json\n')
     })
   })
+
+  it('標準の名前の設定ファイルが別のボードを指していると、何も変更せずに止める', async () => {
+    await explains('標準の名前（`github.com_acme_3.json`）のファイルが、別の番号のボードを指している場合のテストです。そのボードの設定が失われないよう、ファイルを変更せずに、`CommandExit` で止まることを確認します。')
+    const directory = givenStepSync('プロジェクトの設定の置き場所がある', () => useProjectRoot())
+    const file = givenStepSync('ボード 1 を指す github.com_acme_3.json がある', () => writeConfig(directory, 'github.com_acme_3.json', boardConfig([{ owner: 'acme', name: 'demo' }])))
+    const before = givenStepSync('設定ファイルの内容を控えている', () => readFileSync(file, 'utf8'))
+    const { io, out } = givenStepSync('出力を捕捉している', () => captured())
+    const outcome = whenStepSync('ボード 3 の値を同期する', () => outcomeOf(() => syncProjectConfig(out, { ...board([workflowField()]), number: 3 }, { owner: 'acme', host: HOST })))
+    thenStepSync('ファイルが指すボードを示して止め、ファイルの内容は変わらない', () => {
+      expect(() => replay(outcome)).toThrow(CommandExit)
+      expect(io.err.join('')).toBe('error: config file github.com_acme_3.json is for project #1 of acme on github.com, not project #3 of acme on github.com\n  rename or remove it, then run again\n')
+      expect(readFileSync(file, 'utf8')).toBe(before)
+    })
+  })
 })
 
 describe('reportConfigMove', () => {

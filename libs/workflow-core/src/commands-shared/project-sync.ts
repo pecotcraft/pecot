@@ -195,11 +195,14 @@ export interface ConfigPlacement {
 }
 
 /**
-ボードの設定ファイルのパスと、移す元を決める。同じボードの設定ファイルが 2 つ以上あれば、何も書かずに止める
+ボードの設定ファイルのパスと、移す元を決める。同じボードの設定ファイルが 2 つ以上あるか、置き場所に別のボードの設定ファイルがあれば、何も書かずに止める
 */
 export function placeProjectConfig(out: Readonly<Output>, board: Readonly<BoardIdentity>): ConfigPlacement {
   const directory = projectsDirectory()
-  const { to, existing } = planConfigMove(board, listProjectConfigEntries())
+  const { to, existing, conflict } = planConfigMove(board, listProjectConfigEntries())
+  if (conflict !== undefined) {
+    return stopWith(out, `config file ${to} is for project #${String(conflict.number)} of ${conflict.owner} on ${conflict.host}, not project #${String(board.number)} of ${board.owner} on ${board.host}\nrename or remove it, then run again`, 'config-invalid')
+  }
   if (existing.length > 1) {
     const names = existing.map(fileName => `- ${fileName}`).join('\n')
     return stopWith(out, `several config files point to project #${String(board.number)}:\n${names}\nremove all but one, then run again; the one left is named ${to}`, 'config-invalid')

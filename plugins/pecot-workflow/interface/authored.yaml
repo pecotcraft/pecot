@@ -612,7 +612,7 @@ entries:
       - kind: not-initialized
         when: 'ボードに `pecot-status` の欄が無いなど、プロジェクトが初期化されていません。`project_check` の `fields` で、足りない欄と選択肢を確認します。'
       - kind: config-invalid
-        when: '`.pecot/config/projects/` に、読み取れない設定ファイルがあります。同じボードの設定ファイルが 2 つ以上あるときも含みます。'
+        when: '`.pecot/config/projects/` に、読み取れない設定ファイルがあります。同じボードの設定ファイルが 2 つ以上あるときと、標準の名前の設定ファイルが別のボードを指しているときも含みます。'
       - kind: invalid-input
         when: '`project` が無いか、知らない引数など、ほかの引数の誤りがあります。'
       - kind: project-root-not-found

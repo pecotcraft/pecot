@@ -46,13 +46,21 @@ describe('planConfigMove', () => {
     { name: '別の名前のファイル 2 つと標準の名前のファイルがある', entries: [entry('team.json'), entry('board.json'), entry('github.com_acme_3.json')], existing: ['board.json', 'github.com_acme_3.json', 'team.json'] },
     { name: '所有者の大文字と小文字だけが異なるファイルがある', entries: [entry('github.com_Acme_3.json', 3, 'Acme')], existing: ['github.com_Acme_3.json'] },
     { name: '所有者が異なるファイルだけがある', entries: [entry('x.json', 3, 'other')], existing: [] },
-    { name: '標準の名前のファイルが別のボードを指している', entries: [entry('github.com_acme_3.json', 5)], existing: ['github.com_acme_3.json'] },
   ])('$name とき、標準の名前と、そのボードの設定ファイルを名前順に返す', async ({ name, entries, existing }) => {
     await explains(`ボードの設定ファイルの名前と、今ある設定ファイルを求める \`planConfigMove\` のテストです。${name}場合に、標準の名前（\`github.com_acme_3.json\`）と、同じボードの設定ファイルだけを返すことを確認します。`)
     const files = givenStepSync(name, () => entries)
     const plan = whenStepSync('ボードの設定ファイルを求める', () => planConfigMove({ host: 'github.com', owner: 'acme', number: 3 }, files))
     thenStepSync('標準の名前と、今ある設定ファイルの名前を返す', () => {
-      expect(plan).toEqual({ to: 'github.com_acme_3.json', existing })
+      expect(plan).toEqual({ to: 'github.com_acme_3.json', existing, conflict: undefined })
+    })
+  })
+
+  it('標準の名前のファイルが別のボードを指していると、そのボードの設定ファイルに含めず、別のボードのファイルとして返す', async () => {
+    await explains('ボードの設定ファイルの名前と、今ある設定ファイルを求める `planConfigMove` のテストです。標準の名前のファイルが別の番号のボードを指している場合に、そのファイルを `existing` に含めず、`conflict` として返すことを確認します。')
+    const other = givenStepSync('標準の名前で、別の番号のボードを指すファイルがある', () => entry('github.com_acme_3.json', 5))
+    const plan = whenStepSync('ボードの設定ファイルを求める', () => planConfigMove({ host: 'github.com', owner: 'acme', number: 3 }, [other]))
+    thenStepSync('そのファイルを、別のボードのファイルとして返す', () => {
+      expect(plan).toEqual({ to: 'github.com_acme_3.json', existing: [], conflict: other })
     })
   })
 })

@@ -42,15 +42,24 @@ export interface BoardIdentity {
 }
 
 /**
-ボードの設定ファイルの名前（to）と、今あるそのボードの設定ファイル（名前順）。GitHub のホストと所有者の名前は、大文字と小文字を区別しない
+to は、ボードの設定ファイルの名前。existing は今あるそのボードの設定ファイル（名前順）、conflict は to の名前で別のボードを指すファイル
 */
-export function planConfigMove(target: Readonly<BoardIdentity>, files: readonly ConfigFileEntry[]): { readonly to: string, readonly existing: readonly string[] } {
+export interface ConfigMovePlan {
+  readonly to: string
+  readonly existing: readonly string[]
+  readonly conflict: ConfigFileEntry | undefined
+}
+
+/**
+ボードの設定ファイルを、今あるファイルから探す。GitHub のホストと所有者の名前は、大文字と小文字を区別しない
+*/
+export function planConfigMove(target: Readonly<BoardIdentity>, files: readonly ConfigFileEntry[]): ConfigMovePlan {
   const to = projectConfigFileName(target.host, target.owner, target.number)
   const existing = files
-    .filter(file => file.fileName === to || isSameBoard(file, target))
+    .filter(file => isSameBoard(file, target))
     .map(file => file.fileName)
     .toSorted(compareStrings)
-  return { to, existing }
+  return { to, existing, conflict: files.find(file => file.fileName === to && !isSameBoard(file, target)) }
 }
 
 function isSameBoard(left: Readonly<BoardIdentity>, right: Readonly<BoardIdentity>): boolean {
