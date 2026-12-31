@@ -41,15 +41,32 @@ function runIds(github: GithubRequests, { runs, title }: Dispatch): ReadonlySet<
   return new Set(entries.flatMap(entry => typeof entry === 'object' && entry !== null && 'id' in entry && 'display_title' in entry && entry.display_title === title ? [entry.id] : []))
 }
 
+// eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- Buffer は mutable
+function outputOf({ status, stdout, stderr, error }: ReturnType<GhRunner>): GhOutput {
+  return { status: status ?? NOT_STARTED, stdout, stderr: error === undefined ? stderr : `${error.message}\n` }
+}
+
+// 起動の前にある実行。一覧を読めなければ undefined
+function runIdsBefore(github: GithubRequests, dispatch: Dispatch): ReadonlySet<unknown> | undefined {
+  try {
+    return runIds(github, dispatch)
+  }
+  catch {
+    return undefined
+  }
+}
+
 /**
-gh を実行し、最後の実行の出力と終了コードを返す。ワークフローの起動は、再送の前に実行の一覧を読み、起動されていれば再送しない
+gh を実行し、最後の実行の出力と終了コードを返す。ワークフローの起動は、再送の前に実行の一覧を読み、起動されていれば再送しない。
+起動の前に一覧を読めなければ、起動されたかを確認できないので、gh を 1 回だけ実行する
 */
 export function runRetryingGh(arguments_: readonly string[], options: Pick<GithubRequestOptions, 'run' | 'environment' | 'sleep'> = {}): GhOutput {
-  const { run = spawnGh, ...others } = options
+  const { run = spawnGh, environment = () => process.env, ...others } = options
   const target = arguments_.join('\0')
   let last: ReturnType<GhRunner> | undefined
   const github = githubRequests({
     ...others,
+    environment,
     run: (called, given) => {
       const done = run(called, given)
       if (called.join('\0') === target) last = done
@@ -57,7 +74,8 @@ export function runRetryingGh(arguments_: readonly string[], options: Pick<Githu
     },
   })
   const dispatch = dispatchOf(arguments_)
-  const before = dispatch === undefined ? undefined : runIds(github, dispatch)
+  const before = dispatch === undefined ? undefined : runIdsBefore(github, dispatch)
+  if (dispatch !== undefined && before === undefined) return outputOf(run(arguments_, { input: undefined, env: environment() }))
   const started = (): Completed<Buffer> | undefined => dispatch !== undefined && [...runIds(github, dispatch)].some(id => before?.has(id) === false) ? { value: Buffer.from('') } : undefined
   try {
     const stdout = github.gh(arguments_, { completed: started })
@@ -65,7 +83,7 @@ export function runRetryingGh(arguments_: readonly string[], options: Pick<Githu
   }
   catch (error) {
     if (last === undefined) throw error
-    return { status: last.status ?? NOT_STARTED, stdout: last.stdout, stderr: last.error === undefined ? last.stderr : `${last.error.message}\n` }
+    return outputOf(last)
   }
 }
 

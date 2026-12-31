@@ -36,6 +36,16 @@ function fixed(done: ReturnType<GhRunner>): GhRunner {
   return () => done
 }
 
+// 実行の一覧の読み取りにだけ 401 を返す gh のテストダブル。
+// eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- 呼び出しを記録する
+function withoutRunList(calls: string[], done: ReturnType<GhRunner>): GhRunner {
+  return (arguments_) => {
+    if (arguments_[0] === 'api') return { status: 1, stdout: Buffer.from(''), stderr: 'gh: Bad credentials (HTTP 401)\n' }
+    calls.push(arguments_.slice(0, 2).join(' '))
+    return done
+  }
+}
+
 // gh のテストダブル。最初の 1 回だけ、起動の前か後に 502 を返す
 function fakeGh(fault?: 'before' | 'after', runs: string[] = []): FakeGh {
   const calls: string[] = []
@@ -97,6 +107,20 @@ describe('runRetryingGh', () => {
       expect(output.status).toBe(0)
       expect(gh.calls).toHaveLength(expected)
       expect(gh.runs).toHaveLength(2)
+    })
+  })
+
+  it.each([
+    { case: '成功', done: { status: 0, stdout: Buffer.from('created\n'), stderr: '' } },
+    { case: '502', done: { status: 1, stdout: Buffer.from(''), stderr: SERVER_ERROR } },
+  ])('ワークフローの起動の前に実行の一覧を読めないと、gh を 1 回だけ実行し、$case の結果をそのまま返す', async ({ done }) => {
+    await explains('gh を実行し直す関数のテストです。起動が完了したかを確認できないときは、実行を重ねて作成しないよう、起動を再送しないことを確認します。')
+    const calls: string[] = []
+    const run = givenStepSync('実行の一覧の読み取りに 401 を返す gh がある', () => withoutRunList(calls, done))
+    const output = whenStepSync('ワークフローを起動する', () => runRetryingGh(DISPATCH, { run, sleep: noWait }))
+    thenStepSync('1 回だけ実行し、実物の結果を返す', () => {
+      expect(calls).toEqual(['workflow run'])
+      expect(output).toEqual(done)
     })
   })
 })
