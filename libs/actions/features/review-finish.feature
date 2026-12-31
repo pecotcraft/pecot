@@ -27,3 +27,9 @@ Feature: review finish
       Then 「自動レビューが指摘の一覧を投稿せずに終了した」というコメントが、PR に投稿される
       And コメントに、`@pecotbot review` のコメントで、もう一度レビューできることが表示される
       But コメントに、commit の push でレビューできるという案内は表示されない
+
+    @system-integration @github
+    Scenario: テスト環境のリポで、1 つの実行が review-finish を 2 回起動しても、指摘の一覧が無いことを 1 件だけ PR にコメントする
+      Given テスト環境のリポに、レビューを起動せずに開いた PR がある
+      When 指摘の一覧を投稿せずに自動レビューが成功した後に、review-finish の action が 2 回実行される
+      Then 検証用の PR に、指摘の一覧が無いことを知らせる bot のコメントが 1 件だけ投稿される
