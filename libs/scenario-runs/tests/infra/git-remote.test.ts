@@ -9,7 +9,8 @@ function noWait(): void {
   // テストでは待たない
 }
 
-// execFileSync と同じく、標準エラー出力を stderr に持つ例外を 1 回だけ送出する
+// execFileSync と同じく、標準エラー出力を stderr に持つ例外を 1 回だけ送出する。
+// eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- 呼び出しを記録する
 function failingOnce(calls: string[], stderr: string): () => string {
   return () => {
     calls.push('git')

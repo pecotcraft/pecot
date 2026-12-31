@@ -51,7 +51,7 @@ function registerStack(world: FeatureRunWorld, faults: readonly OpsFault[]): voi
     runs.start(OPERATION, { pr: 2, parent_pr: 1 }, 'main')
     const finished = await runs.finish()
     const unexpected = unexpectedOperations(finished, true)
-    if (unexpected.length > 0 || !finished.every(run => isStackRegistered(run))) throw new Error(`登録が失敗しました: ${JSON.stringify(finished)}`)
+    if (unexpected.length > 0 || finished.some(run => !isStackRegistered(run))) throw new Error(`登録が失敗しました: ${JSON.stringify(finished)}`)
   }
 }
 
@@ -83,7 +83,7 @@ Then('スタックが、1 つだけ作成される', function (this: FeatureRunW
 
 function requireAttached(world: FeatureRunWorld, text: string): void {
   const { attached } = opsOf(world)
-  if (!attached.some(entry => entry.includes(text))) throw new Error(`テストの結果に「${text}」がありません: ${JSON.stringify(attached)}`)
+  if (attached.every(entry => !entry.includes(text))) throw new Error(`テストの結果に「${text}」がありません: ${JSON.stringify(attached)}`)
 }
 
 Then('テストの結果に、1 回目の実行の URL が表示される', function (this: FeatureRunWorld) {

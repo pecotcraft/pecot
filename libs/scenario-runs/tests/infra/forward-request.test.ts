@@ -15,15 +15,17 @@ function noWait(): Promise<void> {
   return Promise.resolve()
 }
 
-// outcomes の順に応答する fetch のテストダブル。送信された要求を sent に残す
+// outcomes の順に応答する fetch のテストダブル。送信された要求を sent に残す。
+// eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- 送信された要求を sent に追加する
 function fetchOf(sent: string[], outcomes: readonly Outcome[]): typeof fetch {
-  return async (input, init) => {
+  // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- fetch の型に合わせる
+  return async (...[input, init]: Parameters<typeof fetch>) => {
     const outcome = outcomes.at(sent.length)
     sent.push(`${init?.method ?? 'GET'} ${input instanceof Request ? input.url : String(input)}`)
     await noWait()
     if (outcome === undefined) throw new Error('応答が足りません')
     if (outcome instanceof Error) throw outcome
-    return new Response(outcome.body === undefined ? null : JSON.stringify(outcome.body), { status: outcome.status, headers: { 'x-test': 'kept', 'connection': 'close' } })
+    return new Response(outcome.body === undefined ? undefined : JSON.stringify(outcome.body), { status: outcome.status, headers: { 'x-test': 'kept', 'connection': 'close' } })
   }
 }
 

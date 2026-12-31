@@ -35,7 +35,7 @@ interface Run {
   readonly id: number
   readonly title: string
   readonly status: string
-  readonly conclusion: string | null
+  readonly conclusion: string | undefined
   readonly log: string
 }
 
@@ -61,18 +61,48 @@ function recordOf(text: string): Json {
 }
 
 function inputsOf(arguments_: readonly string[]): ReadonlyMap<string, string> {
-  return new Map(arguments_.flatMap((argument) => {
+  return new Map(arguments_.flatMap((argument): readonly (readonly [string, string])[] => {
     const [, name, value] = /^inputs\[(\w+)\]=(.*)$/su.exec(argument) ?? []
-    return name === undefined || value === undefined ? [] : [[name, value] as const]
+    return name === undefined || value === undefined ? [] : [[name, value]]
   }))
 }
 
 // github-ops の操作のうち、書き込みと結果の値だけを同じにする
 class Repository {
+  #isLinked = false
   readonly branches = new Map([['pecot-render/1', PUSHED_SHA], ['pecot-attach/1', PUSHED_SHA]])
   readonly stacks: number[] = []
   readonly fields = new Set(['Status'])
-  #isLinked = false
+
+  #register(): Json {
+    const change = this.stacks.length === 0 ? 'created' : 'unchanged'
+    if (change === 'created') this.stacks.push(1)
+    return { change, number: 1, pull_requests: [1, 2] }
+  }
+
+  #changeFields(changes: unknown): Json {
+    const entries = Array.isArray(changes) ? changes.filter(entry => isRecord(entry)) : []
+    for (const change of entries) {
+      const name = String(change['name'])
+      const isExisting = this.fields.has(name)
+      if (isExisting && change['action'] === 'create') throw new Refused('already-exists', `field already exists on the board: ${name}`)
+      if (!isExisting && change['action'] === 'set-options') throw new Refused('github-not-found', `field not found on the board: ${name}`)
+      this.fields.add(name)
+    }
+    return { fields: [...this.fields].map(name => ({ name })) }
+  }
+
+  #head(branch: string): string {
+    const head = this.branches.get(branch)
+    if (head === undefined) throw new Refused('github-not-found', `branch not found: ${branch}`)
+    return head
+  }
+
+  #render(branch: string): Json {
+    if (this.#head(branch) === RENDERED_SHA) throw new Refused('invalid-input', `${branch} has entries that cannot be rendered: render.html is not a .md file`)
+    this.branches.set(branch, RENDERED_SHA)
+    return { branch, sha: RENDERED_SHA }
+  }
 
   perform(operation: string, parameters: Json): Json {
     switch (operation) {
@@ -100,37 +130,9 @@ class Repository {
       }
     }
   }
-
-  #register(): Json {
-    const change = this.stacks.length === 0 ? 'created' : 'unchanged'
-    if (change === 'created') this.stacks.push(1)
-    return { change, number: 1, pull_requests: [1, 2] }
-  }
-
-  #changeFields(changes: unknown): Json {
-    for (const change of Array.isArray(changes) ? changes.filter(entry => isRecord(entry)) : []) {
-      const name = String(change['name'])
-      const isExisting = this.fields.has(name)
-      if (change['action'] === 'create' && isExisting) throw new Refused('already-exists', `field already exists on the board: ${name}`)
-      if (change['action'] === 'set-options' && !isExisting) throw new Refused('github-not-found', `field not found on the board: ${name}`)
-      this.fields.add(name)
-    }
-    return { fields: [...this.fields].map(name => ({ name })) }
-  }
-
-  #head(branch: string): string {
-    const head = this.branches.get(branch)
-    if (head === undefined) throw new Refused('github-not-found', `branch not found: ${branch}`)
-    return head
-  }
-
-  #render(branch: string): Json {
-    if (this.#head(branch) === RENDERED_SHA) throw new Refused('invalid-input', `${branch} has entries that cannot be rendered: render.html is not a .md file`)
-    this.branches.set(branch, RENDERED_SHA)
-    return { branch, sha: RENDERED_SHA }
-  }
 }
 
+// eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- 操作が、リポの状態を変更する
 function outcomeOf(repository: Repository, operation: string, parameters: Json, fault: OpsFault | undefined): Json {
   const failed = { ok: false, error: { kind: fault?.kind ?? 'github-api', message: fault?.message } }
   if (fault?.when === 'before') {
@@ -178,7 +180,7 @@ export function fakeOps(faults: ReadonlyMap<string, readonly OpsFault[]> = new M
       id: FIRST_RUN + runs.length,
       title: `pecot github-ops ${operation} ${inputs.get('request_id') ?? ''}`,
       status: isRunning ? 'in_progress' : 'completed',
-      conclusion: isRunning ? null : conclusion,
+      conclusion: isRunning ? undefined : conclusion,
       log: `${unread}2026-12-31T15:55:06.0193914Z PECOT_RESULT ${JSON.stringify(outcome)}\n`,
     })
   }
@@ -214,8 +216,7 @@ export function fakeOps(faults: ReadonlyMap<string, readonly OpsFault[]> = new M
         return reply()
       }
       const body = recordOf(input)
-      if (method === 'POST') return setBranch(String(body['ref']), body['sha'])
-      return setBranch(endpoint, body['sha'])
+      return setBranch(method === 'POST' ? String(body['ref']) : endpoint, body['sha'])
     },
   }
 }

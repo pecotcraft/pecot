@@ -15,6 +15,7 @@ import { StdioClientTransport } from '@modelcontextprotocol/client/stdio'
 import { serveStdio } from '@modelcontextprotocol/server/stdio'
 import { z } from 'zod'
 
+import { repeatOnTemporaryError, toolErrorOf } from '../../../../../libs/scenario-runs/src/infra/operation-error.js'
 import { getEnvironmentVariableName } from '../../../../../libs/workflow-core/src/infra/github/auth.js'
 import { createGheRelay, GHE_HOST, requireRequestsTo } from '../../../../../libs/workflow-core/tests/_helpers/fake-github/ghe-relay.js'
 import type { GheRelay } from '../../../../../libs/workflow-core/tests/_helpers/fake-github/ghe-relay.js'
@@ -32,6 +33,8 @@ import { createDoubleSandbox, doublesOf } from './doubles.js'
 import { callWithOpsRuns, hasOpsRuns } from './ops-runs.js'
 
 const MINUTE = 60 * 1000
+// 添付のツールでは、すべての呼び出しの合計の上限。step の上限（25 分）より短くする
+const TOOL_TIMEOUT = 20 * MINUTE
 const HEAD_SHA = '1111111111111111111111111111111111111111'
 // 並列に送信された要求を、GitHub のテストダブルが応答の前に受信するための時間
 const RESPONSE_DELAY_MILLISECONDS = 20
@@ -194,10 +197,14 @@ async function callTool(world: World, name: string, input: Readonly<Record<strin
   const client = new Client({ name: 'test-client', version: '0.0.0' }, { ...tasks !== undefined && { extensions: [tasks] }, versionNegotiation: { mode: { pin: '2026-07-28' } } })
   await (state.isGhe ? connectOnTerminal(world, client) : connect(state, client, typeof directory === 'string' ? directory : undefined))
   if (tasks === undefined) {
-    const raw = await client.callTool({ name, arguments: input }, { timeout: 20 * MINUTE })
-    world.attach(JSON.stringify(raw, undefined, 2), { mediaType: 'application/json', fileName: `${name} の結果` })
-    state.result = RESULT.parse(raw)
-    commonStateOf(world).results.push(COMMON_RESULT.parse(raw))
+    const call = async (timeout: number): Promise<Result> => {
+      const raw = await client.callTool({ name, arguments: input }, { timeout })
+      world.attach(JSON.stringify(raw, undefined, 2), { mediaType: 'application/json', fileName: `${name} の結果` })
+      return RESULT.parse(raw)
+    }
+    // 添付のツールは、呼び出しごとに新しい一時ブランチを作成する
+    state.result = await (name.startsWith('pr_attachment_') ? repeatOnTemporaryError(call, toolErrorOf, TOOL_TIMEOUT) : call(TOOL_TIMEOUT))
+    commonStateOf(world).results.push(COMMON_RESULT.parse(state.result))
     return
   }
   state.tasks = tasks

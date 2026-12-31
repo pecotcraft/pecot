@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { repeatOnTemporaryError } from '../../src/infra/operation-error.js'
+import { repeatOnTemporaryError, toolErrorOf } from '../../src/infra/operation-error.js'
 import { explains } from '../_helpers/explains.js'
 import { givenStepSync, thenStepSync, whenStep } from '../_helpers/step.js'
 
@@ -52,6 +52,21 @@ describe('repeatOnTemporaryError', () => {
     thenStepSync('1 回だけ呼び出し、エラーを返す', () => {
       expect(calls.timeouts).toEqual([LIMIT])
       expect(result).toBe(TEMPORARY)
+    })
+  })
+})
+
+describe('toolErrorOf', () => {
+  it.each([
+    { case: 'エラーの結果', result: { isError: true, content: [{ text: 'pr-attach stopped' }, { text: 'HTTP 502' }, {}] }, expected: 'pr-attach stopped\nHTTP 502\n' },
+    { case: '本文の無いエラーの結果', result: { isError: true }, expected: '' },
+    { case: '成功の結果', result: { content: [{ text: 'HTTP 502' }] }, expected: undefined },
+  ])('$case から、エラーの文だけを取り出す', async ({ result, expected }) => {
+    await explains('MCP ツールの結果を読む関数のテストです。エラーの結果の本文だけをつなげ、成功の結果ではエラーの文を返さないことを確認します。')
+    const given = givenStepSync('ツールの結果がある', () => result)
+    const error = await whenStep('toolErrorOf を呼び出す', () => toolErrorOf(given))
+    thenStepSync('エラーの文を返す', () => {
+      expect(error).toBe(expected)
     })
   })
 })

@@ -30,6 +30,12 @@ interface FakeGh {
   readonly runs: string[]
 }
 
+// 常に同じ結果を返す gh のテストダブル。
+// eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- Buffer は mutable
+function fixed(done: ReturnType<GhRunner>): GhRunner {
+  return () => done
+}
+
 // gh のテストダブル。最初の 1 回だけ、起動の前か後に 502 を返す
 function fakeGh(fault?: 'before' | 'after', runs: string[] = []): FakeGh {
   const calls: string[] = []
@@ -62,7 +68,7 @@ describe('runRetryingGh', () => {
   it('gh が一時的でないエラーで失敗すると、実物と同じ出力と終了コードを返す', async () => {
     await explains('gh を実行し直す関数のテストです。失敗の終了コード・標準出力・標準エラー出力を、変更せずに返すことを確認します。')
     const failure = { status: 4, stdout: Buffer.from('partial\n'), stderr: 'release not found\n' }
-    const run = givenStepSync('終了コード 4 で失敗する gh がある', (): GhRunner => () => failure)
+    const run = givenStepSync('終了コード 4 で失敗する gh がある', (): GhRunner => fixed(failure))
     const output = whenStepSync('runRetryingGh を呼び出す', () => runRetryingGh(VIEW, { run, sleep: noWait }))
     thenStepSync('実物の結果を返す', () => {
       expect(output).toEqual(failure)
@@ -71,7 +77,8 @@ describe('runRetryingGh', () => {
 
   it('gh を起動できないと、理由を標準エラー出力に返し、終了コード 127 で失敗する', async () => {
     await explains('gh を実行し直す関数のテストです。PATH に gh が無いときも、シェルと同じ終了コードで失敗することを確認します。')
-    const run = givenStepSync('起動できない gh がある', (): GhRunner => () => ({ status: null, stdout: Buffer.from(''), stderr: '', error: new Error('spawn gh ENOENT') }))
+    // eslint-disable-next-line unicorn/no-null -- 起動できないとき、spawnSync は status に null を返す
+    const run = givenStepSync('起動できない gh がある', (): GhRunner => fixed({ status: null, stdout: Buffer.from(''), stderr: '', error: new Error('spawn gh ENOENT') }))
     const output = whenStepSync('runRetryingGh を呼び出す', () => runRetryingGh(VIEW, { run, sleep: noWait }))
     thenStepSync('終了コード 127 と理由を返す', () => {
       expect(output.status).toBe(127)
@@ -79,10 +86,10 @@ describe('runRetryingGh', () => {
     })
   })
 
-  it.each([
+  it.each<{ readonly case: string, readonly fault: 'before' | 'after', readonly expected: number }>([
     { case: '起動の前', fault: 'before', expected: 2 },
     { case: '起動の完了の後', fault: 'after', expected: 1 },
-  ] as const)('ワークフローの $case に 502 が返ると、新しい実行を 1 つだけ作成する', async ({ fault, expected }) => {
+  ])('ワークフローの $case に 502 が返ると、新しい実行を 1 つだけ作成する', async ({ fault, expected }) => {
     await explains('gh を実行し直す関数のテストです。ワークフローの起動を再送する前に実行の一覧を読み、同じタグの実行を重ねて作成しないことを確認します。')
     const gh = givenStepSync('前からある同じ表示名の実行を返す gh を用意する', () => fakeGh(fault, [`publish-npm ${TAG}`]))
     const output = whenStepSync('ワークフローを起動する', () => runRetryingGh(DISPATCH, { run: gh.run, sleep: noWait }))
@@ -100,7 +107,9 @@ describe('installRetryingGh', () => {
     const { directory, real } = givenStepSync('実物の gh と、配置した gh がある', () => {
       const root = mkdtempSync(path.join(tmpdir(), 'gh-retry-'))
       const folders = { directory: path.join(root, 'retry'), real: path.join(root, 'real') }
+      // eslint-disable-next-line security/detect-non-literal-fs-filename -- テストの一時ディレクトリの中
       mkdirSync(folders.directory)
+      // eslint-disable-next-line security/detect-non-literal-fs-filename -- テストの一時ディレクトリの中
       mkdirSync(folders.real)
       installFakeExecutable(folders.real, 'gh', 'printf \'%s|\' "$@"\n')
       installRetryingGh(folders.directory)

@@ -13,7 +13,10 @@ import { parse } from 'yaml'
 import type { AssertWorld } from '../cucumber/assert/world.js'
 import { unmetMergeConditions, unmetOpenConditions } from '../domain/merge-runs.js'
 import type { CreatedItem } from '../domain/stream.js'
-import { failedStepLogs, jobLog, jobsOfRun, withoutRunnerCommands } from '../infra/run-logs.js'
+import { failedStepLogs, jobsOfRun, withoutRunnerCommands } from '../infra/run-logs.js'
+import { retryGitRemote } from '../infra/git-remote.js'
+import { githubOpsRuns, isProjectLinked, isStackRegistered, unexpectedOperations } from '../infra/github-ops-runs.js'
+import type { OpsRun, OpsRuns } from '../infra/github-ops-runs.js'
 import { githubRequests } from '../infra/github-requests.js'
 import { readRepositorySettings, requireSameSettings } from '../infra/repository-settings.js'
 import type { RepositorySettings } from '../infra/repository-settings.js'
@@ -21,6 +24,8 @@ import { closeCreated } from '../infra/sandbox-snapshot.js'
 import { requireSandboxGhCall } from '../infra/sandbox-target.js'
 import type { SandboxTarget } from '../infra/sandbox-target.js'
 import type { Completed } from '../infra/server-error.js'
+import { describeRuns, listRuns } from '../infra/workflow-runs.js'
+import type { WorkflowRun } from '../infra/workflow-runs.js'
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '../../../..')
 const MINUTE = 60 * 1000
@@ -39,17 +44,6 @@ interface Cleanup {
   readonly run: () => Promise<void>
 }
 
-interface WorkflowRun {
-  readonly id: number
-  readonly displayTitle: string
-  readonly event: string
-  readonly status: string
-  readonly conclusion: string
-  readonly headBranch: string
-  readonly createdAt: string
-  readonly updatedAt: string
-}
-
 // 利用者の操作が開始する実行。Then は、操作より後に開始した実行の終わりを待つ
 interface Operation {
   readonly workflow: string
@@ -57,11 +51,6 @@ interface Operation {
   readonly startedAt: number
   readonly isMerge: boolean
   runs: readonly WorkflowRun[] | undefined
-}
-
-interface OpsRun {
-  readonly run: WorkflowRun
-  readonly result: Json
 }
 
 interface Comment {
@@ -82,7 +71,8 @@ interface WorkflowState {
   // 最後に配置したワークフローの、名前・内容・ref
   installed: { readonly name: string, readonly content: string, readonly ref: string } | undefined
   operation: Operation | undefined
-  opsRequests: number
+  // 起動した pecot-github-ops.yml の操作
+  ops: OpsRuns | undefined
   opsRuns: readonly OpsRun[]
   // 操作を起動する前の、リポジトリの設定
   settings: RepositorySettings | undefined
@@ -115,7 +105,7 @@ function stateOf(world: AssertWorld): WorkflowState {
     numbers: new Map(),
     installed: undefined,
     operation: undefined,
-    opsRequests: 0,
+    ops: undefined,
     opsRuns: [],
     settings: undefined,
     proposal: undefined,
@@ -416,30 +406,6 @@ function installedOf(world: AssertWorld): NonNullable<WorkflowState['installed']
 
 // run と job
 
-function parseRun(entry: unknown): WorkflowRun | undefined {
-  if (!isRecord(entry) || typeof entry['id'] !== 'number') return undefined
-  return {
-    id: entry['id'],
-    displayTitle: textOf(entry['display_title'] ?? ''),
-    event: textOf(entry['event'] ?? ''),
-    status: textOf(entry['status'] ?? ''),
-    conclusion: typeof entry['conclusion'] === 'string' ? entry['conclusion'] : '',
-    headBranch: textOf(entry['head_branch'] ?? ''),
-    createdAt: textOf(entry['created_at'] ?? ''),
-    updatedAt: textOf(entry['updated_at'] ?? ''),
-  }
-}
-
-function listRuns(repository: string, workflow: string, event: string, since: number): WorkflowRun[] {
-  const created = new Date(since).toISOString().replace(/\.\d+Z$/, 'Z')
-  const result = ghJson(['api', '-X', 'GET', `repos/${repository}/actions/workflows/${workflow}/runs`, '-f', `event=${event}`, '-f', 'per_page=50', '-f', `created=>=${created}`])
-  return arrayIn(result, 'workflow_runs').map(entry => parseRun(entry)).filter(run => run !== undefined)
-}
-
-function describeRuns(runs: readonly WorkflowRun[]): string {
-  return runs.map(run => `${String(run.id)} ${run.displayTitle} (${run.event}, ${run.status}, ${run.conclusion || '-'}) 作成 ${run.createdAt} 更新 ${run.updatedAt}`).join('; ') || 'なし'
-}
-
 /**
 利用者の操作の開始を記録する。後の Then は、この時刻より後に、event で開始した workflow の実行を待つ
 */
@@ -464,7 +430,7 @@ function matchOperationRuns(world: AssertWorld, operation: Operation): WorkflowR
   const target = sandboxOf(world)
   const since = startOf(world, operation)
   if (since === undefined) return []
-  const runs = listRuns(target.repo, `${operation.workflow}.yml`, operation.event, since)
+  const runs = listRuns(github, target.repo, `${operation.workflow}.yml`, operation.event, since)
   return runs.filter(operation.event === 'workflow_dispatch' ? run => run.headBranch === installedOf(world).ref : run => run.displayTitle.includes(target.titlePrefix))
 }
 
@@ -499,15 +465,34 @@ function attachFailedSteps(world: AssertWorld, runs: readonly WorkflowRun[]): st
 
 // github-ops の結果
 
+// 使い捨てのボードの欄の名前
+async function boardFieldNames(world: AssertWorld, project: number): Promise<readonly string[]> {
+  const fields = await callGithub(world, 'projects_list', { method: 'list_project_fields', owner: sandboxOf(world).owner, owner_type: 'org', project_number: project, perPage: 50 })
+  return arrayIn(fields, 'fields').map(field => textOf(valueAt(field, 'name') ?? ''))
+}
+
+function opsOf(world: AssertWorld): OpsRuns {
+  const state = stateOf(world)
+  state.ops ??= githubOpsRuns({
+    github,
+    repository: sandboxOf(world).repo,
+    requestId: state.requestId,
+    since: Date.parse(world.startedAt),
+    attach: (text) => {
+      world.attach(withoutRunnerCommands(text, `pecot-${randomBytes(8).toString('hex')}`), { mediaType: 'text/plain', fileName: '再実行した pecot-github-ops.yml の操作' })
+    },
+    boardFields: async project => boardFieldNames(world, project),
+    describeFailure: run => attachFailedSteps(world, [run]),
+    limit: RUN_MINUTES * MINUTE,
+  })
+  return state.ops
+}
+
 /**
 github-ops の操作を起動する。終わりは待たない
 */
 export function startOperation(world: AssertWorld, operation: string, parameters: Json): void {
-  const state = stateOf(world)
-  const { ref } = installedOf(world)
-  state.opsRequests += 1
-  const requestId = `${state.requestId}-${String(state.opsRequests)}`
-  dispatch(world, BRANCH_TEMPLATE, ref, { operation, request_id: requestId, params: JSON.stringify(parameters) }, () => startedRun(world, requestId))
+  opsOf(world).start(operation, parameters, installedOf(world).ref)
 }
 
 /**
@@ -518,34 +503,17 @@ export function startSettings(world: AssertWorld): void {
   startOperation(world, 'repo-settings', {})
 }
 
-// request_id は、実行の表示名の末尾に入る
-function startedRun(world: AssertWorld, requestId: string): Completed<Buffer> | undefined {
-  const runs = listRuns(sandboxOf(world).repo, `${BRANCH_TEMPLATE}.yml`, 'workflow_dispatch', Date.parse(world.startedAt))
-  return runs.some(run => run.displayTitle.endsWith(` ${requestId}`)) ? { value: Buffer.from('') } : undefined
-}
-
-function dispatch(world: AssertWorld, workflow: string, reference: string, inputs: Readonly<Record<string, string>>, completed?: () => Completed<Buffer> | undefined): void {
+function dispatch(world: AssertWorld, workflow: string, reference: string, inputs: Readonly<Record<string, string>>): void {
   const fields = Object.entries(inputs).flatMap(([name, value]) => ['-f', `inputs[${name}]=${value}`])
-  github.gh(['api', '-X', 'POST', `repos/${sandboxOf(world).repo}/actions/workflows/${workflow}.yml/dispatches`, '-f', `ref=${reference}`, ...fields], { ...(completed !== undefined && { completed }) })
+  github.gh(['api', '-X', 'POST', `repos/${sandboxOf(world).repo}/actions/workflows/${workflow}.yml/dispatches`, '-f', `ref=${reference}`, ...fields])
 }
 
 // 起動した github-ops の実行が、すべて終わるまで待つ
 async function finishedOperations(world: AssertWorld): Promise<readonly OpsRun[]> {
-  const target = sandboxOf(world)
   const state = stateOf(world)
-  const count = state.opsRequests
-  if (state.opsRuns.length === count) return state.opsRuns
-  const deadline = Date.now() + RUN_MINUTES * MINUTE
-  let runs: WorkflowRun[] = []
-  while (Date.now() < deadline) {
-    runs = listRuns(target.repo, `${BRANCH_TEMPLATE}.yml`, 'workflow_dispatch', Date.parse(world.startedAt)).filter(run => run.displayTitle.includes(state.requestId))
-    if (runs.length >= count && runs.every(run => run.status === 'completed')) break
-    await sleep(POLL)
-  }
-  if (runs.length !== count || runs.some(run => run.status !== 'completed')) {
-    throw new Error(`pecot-github-ops.yml の実行が ${String(count)} 件そろって終わりません: ${describeRuns(runs)}`)
-  }
-  state.opsRuns = runs.toSorted((left, right) => requestIndex(left) - requestIndex(right)).map(run => ({ run, result: pecotResult(world, run) }))
+  const finished = await opsOf(world).finish()
+  if (state.opsRuns.length === finished.length) return state.opsRuns
+  state.opsRuns = finished
   world.attach(JSON.stringify(state.opsRuns, undefined, 2), { mediaType: 'application/json', fileName: 'pecot-github-ops.yml の PECOT_RESULT' })
   return state.opsRuns
 }
@@ -556,26 +524,9 @@ async function finishedOperations(world: AssertWorld): Promise<readonly OpsRun[]
 export async function requireOperations(world: AssertWorld, isSuccess: boolean): Promise<void> {
   const conclusion = isSuccess ? 'success' : 'failure'
   const finished = await finishedOperations(world)
-  const others = finished.filter(({ run, result }) => run.conclusion !== conclusion || result['ok'] !== isSuccess)
+  const others = unexpectedOperations(finished, isSuccess)
   if (finished.length > 0 && others.length === 0) return
   throw new Error(`pecot-github-ops.yml の実行に、${conclusion} でないものがあります: ${describeRuns(others.map(({ run }) => run))}${attachFailedSteps(world, others.map(({ run }) => run))}`)
-}
-
-function requestIndex(run: WorkflowRun): number {
-  return Number(/-(\d+)$/.exec(run.displayTitle)?.[1] ?? '0')
-}
-
-function pecotResult(world: AssertWorld, run: WorkflowRun): Json {
-  const repository = sandboxOf(world).repo
-  // 開始しなかった job（skipped と、開始の前の cancelled）には step とログが無い
-  const jobs = jobsOfRun(gh, repository, run.id).filter(job => job.steps.length > 0)
-  const log = jobs.map(job => jobLog(gh, repository, job.id)).join('\n')
-  const lines = log.split('\n').map(line => /PECOT_RESULT (\{.*\})\s*$/.exec(line)?.[1]).filter(line => line !== undefined)
-  const last = lines.at(-1)
-  if (last === undefined) throw new Error(`pecot-github-ops.yml の実行 ${String(run.id)} のログに PECOT_RESULT の行がありません${attachFailedSteps(world, [run])}`)
-  const parsed: unknown = JSON.parse(last)
-  if (!isRecord(parsed)) throw new Error(`PECOT_RESULT がオブジェクトでありません: ${last}`)
-  return parsed
 }
 
 function opsRun(world: AssertWorld, index: number): OpsRun {
@@ -777,7 +728,7 @@ async function waitPullRuns(world: AssertWorld, name: string, wait: PullRunsWait
     const found = ghJson(['api', `repos/${target.repo}/pulls/${String(wait.pull)}`])
     const mergedAt = valueAt(found, 'merged_at')
     const createdAt = Date.parse(textOf(valueAt(found, 'created_at')))
-    const runs = wait.events.flatMap(event => listRuns(target.repo, `${name}.yml`, event, createdAt)).filter(run => run.displayTitle.includes(target.titlePrefix))
+    const runs = wait.events.flatMap(event => listRuns(github, target.repo, `${name}.yml`, event, createdAt)).filter(run => run.displayTitle.includes(target.titlePrefix))
     const unmet = wait.unmet(runs, typeof mergedAt === 'string' ? mergedAt : undefined)
     if (unmet.length === 0) {
       world.attach(describeRuns(runs), { mediaType: 'text/plain', fileName: `PR の${wait.startedBy}で開始した ${name}.yml の実行` })
@@ -989,7 +940,7 @@ function pushTemporaryBranch(world: AssertWorld, prefix: string, file: string): 
   const blob = run(['hash-object', '-w', path.join(workDirectory(world), file)])
   const tree = run(['mktree'], `100644 blob ${blob}\t${file}\n`)
   const commit = run(['commit-tree', tree, '-m', `${branch} [skip ci]`])
-  run(['push', '-q', 'origin', `${commit}:refs/heads/${branch}`])
+  retryGitRemote(() => run(['push', '-q', 'origin', `${commit}:refs/heads/${branch}`]))
   stateOf(world).branch = branch
 }
 
@@ -1319,7 +1270,7 @@ Then('親、子の順のスタックは、1 つのまま変わらない', functi
   const parent = numberOf(this, 'parentPr')
   const child = numberOf(this, 'pr')
   const problems = [
-    ...(['created', 'added'].includes(first.change) ? [] : [`1 件目の change が created・added でない: ${first.change}`]),
+    ...(isStackRegistered(opsRun(this, 0)) ? [] : [`1 件目の change が created・added でない: ${first.change}`]),
     ...(second.change === 'unchanged' ? [] : [`2 件目の change が unchanged でない: ${second.change}`]),
     ...(first.number === second.number ? [] : [`スタックの番号が変わった: ${textOf(first.number)} → ${textOf(second.number)}`]),
     ...(first.pulls.includes(parent) && first.pulls.indexOf(parent) < first.pulls.indexOf(child) ? [] : [`親 #${String(parent)}・子 #${String(child)} の順に並ばない: ${first.pulls.join(', ')}`]),
@@ -1356,8 +1307,7 @@ Then('操作の結果のビューが、ボードにある', async function (this
 })
 
 Then('ボードが、リポに紐づく', function (this: AssertWorld) {
-  const status = textOf(operationValue(this, 'result.status'))
-  if (status !== 'linked') throw new Error(`PECOT_RESULT の result.status が linked でありません: ${status}`)
+  if (!isProjectLinked(opsRun(this, -1))) throw new Error(`PECOT_RESULT の result.status が linked でありません: ${textOf(operationValue(this, 'result.status'))}`)
 })
 
 Then('PR の本文の画像の参照が、アップロードされた画像の URL に変わる', function (this: AssertWorld) {

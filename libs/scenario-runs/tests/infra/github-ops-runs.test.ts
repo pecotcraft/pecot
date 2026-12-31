@@ -14,7 +14,7 @@ const FIELD_CHANGES = { project: 7, changes: [{ action: 'create', name: 'cuj-siz
 interface Opened {
   readonly ops: FakeOps
   readonly runs: OpsRuns
-  readonly attached: string[]
+  readonly attached: readonly string[]
 }
 
 function openRuns(faults: Readonly<Record<string, readonly OpsFault[]>>, limit?: number): Opened {
@@ -74,11 +74,11 @@ describe('githubOpsRuns', () => {
     })
   })
 
-  it.each([
+  it.each<{ readonly case: string, readonly fault: OpsFault }>([
     { case: '同じ名前がある', fault: { when: 'before', message: 'field already exists on the board: cuj-size', kind: 'already-exists' } },
     { case: '権限の不足', fault: { when: 'before', message: 'GitHub API error: 403: Resource not accessible by integration' } },
     { case: '種類が github-api でない、5xx を含む', fault: { when: 'before', message: SERVER_ERROR, kind: 'invalid-input' } },
-  ] as const)('$case エラーで操作が失敗すると、再実行せずに失敗を返す', async ({ fault }) => {
+  ])('$case エラーで操作が失敗すると、再実行せずに失敗を返す', async ({ fault }) => {
     await explains('pecot-github-ops.yml の操作を起動して待つ関数のテストです。一時的でないエラーで失敗した操作を、再実行しないことを確認します。')
     const opened = givenStepSync('一時的でないエラーで失敗する操作がある', () => openRuns({ 'project-fields': [fault] }))
     const finished = await whenStep('操作を起動し、完了を待つ', () => finishedAfter(opened, [['project-fields', FIELD_CHANGES]]))
