@@ -4,184 +4,141 @@ Feature: session-start-hook
   Rule: SessionStart フックは、`git-sync` が有効なら、セッションが開始されると、対象のリポジトリで `git pull` を実行する
 
     @system-integration
-    Scenario: 未コミットの変更が存在しないと、git pull を実行し、同期したブランチ名を Claude Code に返す
-      Given リポジトリの hooks の設定で、`git-sync` が true に設定されている
-      Given リポジトリのブランチ `main` に未コミットの変更が無く、remote の `main` に新しいコミットがある
-      When Claude Code がセッションの開始で SessionStart のフックを起動する
-        """
-        {"hook_event_name": "SessionStart", "source": "startup", "cwd": "<リポジトリ>"}
-        """
-      Then ローカルの `main` の先頭が remote の `main` の先頭のコミットになる
-      Then フックの出力の additionalContext が `synced the branch with the remote (branch: main)` を含む
+    Scenario: 未コミットの変更が無いと、remote の新しいコミットを取り込み、同期したブランチ `main` を Claude に伝える
+      Given リポジトリの `hooks-config.json` で、`git-sync` が有効になっている
+      And remote の `main` に、新しいコミットがある
+      And リポジトリに、未コミットの変更が無い
+      When 利用者が、Claude Code のセッションを開始する
+      Then リポジトリの `main` が、remote の `main` と同じコミットになる
+      And `main` を remote と同期したことが、Claude に伝わる
 
     @system-integration
-    Scenario: 未コミットの変更が存在すると、git pull を実行しない
-      Given リポジトリの hooks の設定で、`git-sync` が true に設定されている
-      Given remote の `main` に新しいコミットがあり、git が追跡しているファイルに未コミットの変更がある
-      When Claude Code がセッションの開始で SessionStart のフックを起動する
-        """
-        {"hook_event_name": "SessionStart", "source": "startup", "cwd": "<リポジトリ>"}
-        """
-      Then ローカルの `main` の先頭のコミットが変化しない
-      Then フックの出力が `synced the branch with the remote` を含まない
+    Scenario: ステージしていない変更があると、remote の新しいコミットを取り込まない
+      Given リポジトリの `hooks-config.json` で、`git-sync` が有効になっている
+      And remote の `main` に、新しいコミットがある
+      And リポジトリに、ステージしていない変更がある
+      When 利用者が、Claude Code のセッションを開始する
+      Then リポジトリの `main` のコミットが、変化しない
+      And remote と同期したことが、Claude に伝わらない
 
     @system-integration
-    Scenario: ステージした変更だけが存在するときも、git pull を実行しない
-      Given リポジトリの hooks の設定で、`git-sync` が true に設定されている
-      Given remote の `main` に新しいコミットがあり、git が追跡しているファイルに、ステージした変更だけがある
-      When Claude Code がセッションの開始で SessionStart のフックを起動する
-        """
-        {"hook_event_name": "SessionStart", "source": "startup", "cwd": "<リポジトリ>"}
-        """
-      Then ローカルの `main` の先頭のコミットが変化しない
-      Then フックの出力が `synced the branch with the remote` を含まない
+    Scenario: ステージした変更だけがあっても、remote の新しいコミットを取り込まない
+      Given リポジトリの `hooks-config.json` で、`git-sync` が有効になっている
+      And remote の `main` に、新しいコミットがある
+      And リポジトリに、ステージした変更だけがある
+      When 利用者が、Claude Code のセッションを開始する
+      Then リポジトリの `main` のコミットが、変化しない
+      And remote と同期したことが、Claude に伝わらない
 
     @system-integration
-    Scenario: remote に接続できないと、失敗の理由を標準エラーに出力し、終了コード 0 で終了する
-      Given リポジトリの hooks の設定で、`git-sync` が true に設定されている
-      Given `origin` の URL が存在しないリポジトリを指している
-      When Claude Code がセッションの開始で SessionStart のフックを起動する
-        """
-        {"hook_event_name": "SessionStart", "source": "startup", "cwd": "<リポジトリ>"}
-        """
-      Then フックが git の失敗の理由を標準エラーに出力し、終了コード 0 で終了する
-      Then フックの出力が `synced the branch with the remote` を含まない
+    Scenario: remote に接続できなくても、接続できなかった理由を出力し、セッションを開始する
+      Given リポジトリの `hooks-config.json` で、`git-sync` が有効になっている
+      And remote の URL が、存在しないリポジトリを指している
+      When 利用者が、Claude Code のセッションを開始する
+      Then remote に接続できなかった理由が出力される
+      And セッションが開始される
+      And remote と同期したことが、Claude に伝わらない
 
     @system-integration
-    Scenario: git-sync を設定していないと、git pull を実行しない
-      Given リポジトリに、hooks の設定ファイルが無い
-      Given remote の `main` に新しいコミットがある
-      When Claude Code がセッションの開始で SessionStart のフックを起動する
-        """
-        {"hook_event_name": "SessionStart", "source": "startup", "cwd": "<リポジトリ>"}
-        """
-      Then ローカルの `main` の先頭のコミットが変化しない
+    Scenario: `git-sync` を設定していないと、remote の新しいコミットを取り込まない
+      Given リポジトリに、`hooks-config.json` が無い
+      And remote の `main` に、新しいコミットがある
+      When 利用者が、Claude Code のセッションを開始する
+      Then リポジトリの `main` のコミットが、変化しない
 
     @system-integration
-    Scenario: コンパクションの後の SessionStart では、git pull を実行しない
-      Given リポジトリの hooks の設定で、`git-sync` が true に設定されている
-      Given remote の `main` に新しいコミットがある
-      When Claude Code が入力の source を `compact` にして SessionStart のフックを起動する
-        """
-        {"hook_event_name": "SessionStart", "source": "compact", "cwd": "<リポジトリ>"}
-        """
-      Then ローカルの `main` の先頭のコミットが変化しない
+    Scenario: 会話をコンパクションすると、remote の新しいコミットを取り込まない
+      Given リポジトリの `hooks-config.json` で、`git-sync` が有効になっている
+      And remote の `main` に、新しいコミットがある
+      When Claude Code が、会話をコンパクションする
+      Then リポジトリの `main` のコミットが、変化しない
 
     @system-integration
-    Scenario: 2 つのリポジトリをつないだスレッドで、片方の `git-sync` を true にすると、そのリポジトリだけを最新にする
-      Given ディレクトリ `/home/user` は Git リポジトリでなく、直下にリポジトリ `app` と `docs` がある
-      Given `app` の `.pecot/config/hooks-config.json` で、`git-sync` が true に設定されている
-      Given `docs` に `.pecot/config/hooks-config.json` が無い
-      Given `app` と `docs` の remote の `main` に、新しいコミットがある
-      When Claude Code が `/home/user` でセッションを開始する
-        """
-        {"hook_event_name": "SessionStart", "source": "startup", "cwd": "/home/user"}
-        """
-      Then `app` の `main` の先頭が、remote の `main` の先頭のコミットになる
-      Then `docs` の `main` の先頭のコミットが変化しない
+    Scenario: 2 つのリポジトリがあるディレクトリで、`app` だけの `git-sync` を有効にすると、`app` だけを最新にする
+      Given Git リポジトリでないディレクトリ `/home/user` の直下に、リポジトリ `app` と `docs` がある
+      And `app` の `hooks-config.json` で、`git-sync` が有効になっている
+      And `docs` に、`hooks-config.json` が無い
+      And `app` と `docs` の remote の `main` に、新しいコミットがある
+      When 利用者が、`/home/user` で Claude Code のセッションを開始する
+      Then `app` の `main` が、remote の `main` と同じコミットになる
+      And `docs` の `main` のコミットが、変化しない
 
     @system
-    Scenario: 作業中のブランチ feat/demo/12 で起動すると、git pull を 1 回実行し、そのブランチ名を Claude Code に返す
-      Given リポジトリの hooks の設定で、`git-sync` が true に設定されている
-      Given ブランチ `feat/demo/12` をチェックアウトしていて、未コミットの変更が無い
-      When Claude Code がセッションの開始で SessionStart のフックを起動する
-        """
-        {"hook_event_name": "SessionStart", "source": "startup", "cwd": "<リポジトリ>"}
-        """
-      Then `git pull` が 1 回実行される
-      Then フックの出力の additionalContext が `synced the branch with the remote (branch: feat/demo/12)` を含む
+    Scenario: 作業中のブランチ `feat/demo/12` でセッションを開始すると、`git pull` を 1 回実行し、同期したブランチを Claude に伝える
+      Given リポジトリの `hooks-config.json` で、`git-sync` が有効になっている
+      And リポジトリで、ブランチ `feat/demo/12` がチェックアウトされている
+      And リポジトリに、未コミットの変更が無い
+      When 利用者が、Claude Code のセッションを開始する
+      Then リポジトリで、`git pull` が 1 回実行される
+      And `feat/demo/12` を remote と同期したことが、Claude に伝わる
 
     @system
-    Scenario: ステージした変更だけがあると、git pull を実行しない
-      Given リポジトリの hooks の設定で、`git-sync` が true に設定されている
-      Given ステージした変更があり、ステージしていない変更は無い
-      When Claude Code がセッションの開始で SessionStart のフックを起動する
-        """
-        {"hook_event_name": "SessionStart", "source": "startup", "cwd": "<リポジトリ>"}
-        """
-      Then `git pull` が実行されない
-      Then フックの出力が `synced the branch with the remote` を含まない
+    Scenario: ステージした変更だけがあると、`git pull` を実行しない
+      Given リポジトリの `hooks-config.json` で、`git-sync` が有効になっている
+      And リポジトリに、ステージした変更だけがある
+      When 利用者が、Claude Code のセッションを開始する
+      Then リポジトリで、`git pull` が実行されない
+      And remote と同期したことが、Claude に伝わらない
 
   @req-session-start-hook-002
   Rule: SessionStart フックは、`session-start-common` が有効なら、`.pecot` の下のファイルのうち、プロジェクトとフックの設定だけを git の管理の対象にする
 
     @system-integration
-    Scenario: `.pecot/config/hooks-config.json` を作成すると、git が無視しない
-      Given Git リポジトリに `.pecot` のディレクトリがあり、`.pecot/.gitignore` が無い
-      Given Claude Code がそのリポジトリでセッションを開始した
-      When 利用者が `.pecot/config/hooks-config.json` を作成し、`git status` を実行する
-        """
-        git status --porcelain --untracked-files=all
-        """
-      Then `.pecot/config/hooks-config.json` が、追跡していないファイルとして表示される
-      Then `.pecot/config/hooks-config.json.sample` が表示されない
+    Scenario: フックの設定ファイル `hooks-config.json` を作成すると、git の管理の対象になる
+      Given リポジトリに、`.pecot` のディレクトリがある
+      And 利用者が、Claude Code のセッションを開始した
+      And リポジトリの `.pecot/config` に、`hooks-config.json.sample` がある
+      When 利用者が、リポジトリに `.pecot/config/hooks-config.json` を作成する
+      Then git の追跡していないファイルの一覧に、`.pecot/config/hooks-config.json` が表示される
+      And git の追跡していないファイルの一覧に、`hooks-config.json.sample` が表示されない
 
     @system-integration
-    Scenario: .pecot の下のファイルのうち、プロジェクトの設定の JSON は git が無視せず、ほかのファイルは無視する
-      Given Git リポジトリに `.pecot` のディレクトリがあり、`.pecot/.gitignore` が無い
-      When Claude Code がセッションの開始で SessionStart のフックを起動する
-        """
-        {"hook_event_name": "SessionStart", "source": "startup", "cwd": "<リポジトリ>"}
-        """
-      Then `.pecot/.gitignore` が作成される
-      Then `.pecot/config/projects/x.json` は、git が無視しない
-      Then `.pecot` の下の次のパスは、git が無視する
-        """
-        tmp/debug/plan-post-flow.log
-        tmp/.session-start-common.lock
-        state/x.json
-        README.md
-        CHANGELOG.md
-        config/hooks-config.json.sample
-        config/hosts.json
-        config/.env
-        config/projects/.active
-        .gitignore
-        work（別のディレクトリへのシンボリックリンク）
-        """
+    Scenario: `.pecot` のディレクトリがあると、プロジェクトの設定ファイルを管理の対象にし、作業ファイルとログを対象から外す
+      Given リポジトリに、`.pecot` のディレクトリがある
+      When 利用者が、Claude Code のセッションを開始する
+      Then リポジトリに、`.pecot/.gitignore` が作成される
+      And プロジェクトの設定ファイル `.pecot/config/projects/x.json` を、git が無視しない
+      And `.pecot` の次のパスを、git が無視する
+        | パス                            | 種類               |
+        | tmp/debug/plan-post-flow.log    | ファイル           |
+        | tmp/.session-start-common.lock  | ファイル           |
+        | state/x.json                    | ファイル           |
+        | README.md                       | ファイル           |
+        | CHANGELOG.md                    | ファイル           |
+        | config/hooks-config.json.sample | ファイル           |
+        | config/hosts.json               | ファイル           |
+        | config/.env                     | ファイル           |
+        | config/projects/.active         | ファイル           |
+        | .gitignore                      | ファイル           |
+        | work                            | シンボリックリンク |
 
     @system-integration
-    Scenario: .pecot のディレクトリが存在しないと、.pecot を作成しない
-      Given Git リポジトリに、`.pecot` のディレクトリが無い
-      When Claude Code がセッションの開始で SessionStart のフックを起動する
-        """
-        {"hook_event_name": "SessionStart", "source": "startup", "cwd": "<リポジトリ>"}
-        """
-      Then リポジトリに `.pecot` のディレクトリが作成されない
+    Scenario: `.pecot` のディレクトリが無いと、`.pecot` を作成しない
+      Given リポジトリに、`.pecot` のディレクトリが無い
+      When 利用者が、Claude Code のセッションを開始する
+      Then リポジトリに、`.pecot` のディレクトリが作成されない
 
     @system-integration
-    Scenario: コンパクションの後の SessionStart でも、.pecot/.gitignore を作成する
-      Given Git リポジトリに `.pecot` のディレクトリがあり、`.pecot/.gitignore` が無い
-      When Claude Code が入力の source を `compact` にして SessionStart のフックを起動する
-        """
-        {"hook_event_name": "SessionStart", "source": "compact", "cwd": "<リポジトリ>"}
-        """
-      Then `.pecot/.gitignore` が作成される
+    Scenario: 会話をコンパクションしても、`.pecot/.gitignore` を作成する
+      Given リポジトリに、`.pecot` のディレクトリがある
+      When Claude Code が、会話をコンパクションする
+      Then リポジトリに、`.pecot/.gitignore` が作成される
 
     @system-integration
-    Scenario: git が追跡していない .pecot/.gitignore は、上書きする
-      Given Git リポジトリに、内容が `state/` と `/.gitignore` の 2 行の、git が追跡していない `.pecot/.gitignore` がある
-      When Claude Code がセッションの開始で SessionStart のフックを起動する
-        """
-        {"hook_event_name": "SessionStart", "source": "startup", "cwd": "<リポジトリ>"}
-        """
-      Then `.pecot/.gitignore` に `state/` と `/.gitignore` の行が無く、`!/config/` の行がある
+    Scenario: 設定ファイルを管理の対象にしていない、git が追跡していない `.pecot/.gitignore` があると、上書きする
+      Given リポジトリに、設定ファイルを管理の対象にしていない、git が追跡していない `.pecot/.gitignore` がある
+      When 利用者が、Claude Code のセッションを開始する
+      Then リポジトリの `.pecot/.gitignore` が、設定ファイルを管理する内容に変わる
 
     @system-integration
-    Scenario: git が追跡している .pecot/.gitignore は、変更しない
-      Given Git リポジトリに、内容が `stale` の 1 行で、git が追跡している `.pecot/.gitignore` がある
-      When Claude Code がセッションの開始で SessionStart のフックを起動する
-        """
-        {"hook_event_name": "SessionStart", "source": "startup", "cwd": "<リポジトリ>"}
-        """
-      Then `.pecot/.gitignore` の内容が `stale` の 1 行のままになる
-      Then `git status` が変更を表示しない
+    Scenario: git が追跡している `.pecot/.gitignore` があると、変更しない
+      Given リポジトリに、git が追跡している `.pecot/.gitignore` がある
+      When 利用者が、Claude Code のセッションを開始する
+      Then リポジトリの `.pecot/.gitignore` の内容が、変化しない
+      And git の変更の一覧に、何も表示されない
 
     @system
-    Scenario: コンパクションの後の SessionStart でも、git が追跡している .pecot/.gitignore は、変更しない
-      Given Git リポジトリに、内容が `stale` の 1 行で、git が追跡している `.pecot/.gitignore` がある
-      When Claude Code が入力の source を `compact` にして SessionStart のフックを起動する
-        """
-        {"hook_event_name": "SessionStart", "source": "compact", "cwd": "<リポジトリ>"}
-        """
-      Then `.pecot/.gitignore` の内容が `stale` の 1 行のままになる
+    Scenario: 会話をコンパクションしても、git が追跡している `.pecot/.gitignore` を変更しない
+      Given リポジトリに、git が追跡している `.pecot/.gitignore` がある
+      When Claude Code が、会話をコンパクションする
+      Then リポジトリの `.pecot/.gitignore` の内容が、変化しない

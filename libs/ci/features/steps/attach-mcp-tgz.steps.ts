@@ -8,7 +8,7 @@ import process from 'node:process'
 import { Given, Then, When } from '@cucumber/cucumber'
 
 import { respondAudit, useAdvisoryRegistry } from './mcp-audit.steps.ts'
-import { assetPath, createPublishRepository, failureLog, ghCalls, git, isRecord, isSystem, linkModules, publishEnvironment, resultOf, runShell, stateOf, tagHead } from './mcp-release-repository.ts'
+import { assetPath, createPublishRepository, ghCalls, git, isRecord, isSystem, linkModules, publishEnvironment, resultOf, runShell, stateOf, tagHead } from './mcp-release-repository.ts'
 import { createSandboxRelease } from './sandbox-release.ts'
 import { createRun, expand, finishRun, isEnabled, runWorkflowJob, setEvent } from './workflow-run.ts'
 import type { Step, Values, WorkflowRun } from './workflow-run.ts'
@@ -52,26 +52,26 @@ async function runInContainer(world: CiWorld, run: WorkflowRun, inputs: Step, cw
   return done.status
 }
 
-Given(/^タグ `([^`]+)` の Release に、npm パッケージが添付されていない$/, async function (this: CiWorld, tag: string) {
-  await createTaggedRelease(this, tag, '1.2.3')
+Given('pecot-tools 1.2.3 の Release に、npm パッケージが添付されていない', async function (this: CiWorld) {
+  await createTaggedRelease(this, TAG, '1.2.3')
 })
 
-Given(/^main に、タグ `[^`]+` より後の、pecot-tools の npm パッケージの README の変更がある$/, function (this: CiWorld) {
+Given('main に、pecot-tools 1.2.3 のリリースより後の、npm パッケージの README の変更がある', function (this: CiWorld) {
   appendFileSync(path.join(stateOf(this).repository, README), '\nタグの後の変更\n')
   git(this, 'commit', '--quiet', '--all', '--message', 'README の変更')
 })
 
-Given('タグ `pecot-coordinator-v1.2.3` の Release がある', async function (this: CiWorld) {
+Given('pecot-coordinator 1.2.3 の Release がある', async function (this: CiWorld) {
   await createTaggedRelease(this, 'pecot-coordinator-v1.2.3', '1.2.3')
 })
 
-Given(/^タグ `([^`]+)` の commit で、pecot-tools のバージョンが ([\d.]+) になっている$/, async function (this: CiWorld, tag: string, version: string) {
-  await createTaggedRelease(this, tag, version)
+Given(/^pecot-tools 1\.2\.3 のタグの commit で、pecot-tools のバージョンが ([\d.]+) になっている$/, async function (this: CiWorld, version: string) {
+  await createTaggedRelease(this, TAG, version)
 })
 
-When(/^開発者が `tag` に `[^`]+` を指定して `attach-mcp-tgz\.yml` を起動する$/, async function (this: CiWorld, input: string) {
+When(/^開発者が、(pecot-tools|pecot-coordinator) ([\d.]+) の Release への npm パッケージの添付を開始する$/, async function (this: CiWorld, plugin: string, version: string) {
   const run = createRun()
-  setEvent(run, input)
+  setEvent(run, { event_name: 'workflow_dispatch', ref: 'refs/heads/main', inputs: { tag: `${plugin}-v${version}` } })
   const state = stateOf(this)
   run.context.set('github.repository', state.originSlug)
   if (state.isGithubReal) run.context.set('github.token', process.env['GH_TOKEN'] ?? '')
@@ -93,18 +93,14 @@ When(/^開発者が `tag` に `[^`]+` を指定して `attach-mcp-tgz\.yml` を�
   finishRun(this, run)
 })
 
-Then('添付された npm パッケージの README が、タグの commit の npm パッケージの README と一致する', function (this: CiWorld) {
+Then('添付された npm パッケージの README が、リリースの時点の README と一致する', function (this: CiWorld) {
   const attached = execFileSync('tar', ['-xzOf', assetPath(this, 'pecot-tools-mcp-1.2.3.tgz'), 'package/README.md'], { encoding: 'utf8' })
   assert.equal(attached, git(this, 'show', `${TAG}:${README}`))
   assert.notEqual(attached, git(this, 'show', `main:${README}`))
 })
 
-Then('失敗として終了する', function (this: CiWorld) {
-  assert.equal(resultOf(this).status, 1, failureLog(resultOf(this).output))
-})
-
-Then(/^指定できるタグの形式として、(`[^`]+`・`[^`]+`・`[^`]+`) が表示される$/, function (this: CiWorld, forms: string) {
-  assert.ok(resultOf(this).output.includes(forms.replaceAll('`', '')), resultOf(this).output)
+Then('MCP サーバのあるプラグインのタグの形式が表示される', function (this: CiWorld) {
+  assert.ok(resultOf(this).output.includes('pecot-visual-v<version>・pecot-tools-v<version>・pecot-workflow-v<version>'), resultOf(this).output)
 })
 
 Then('タグと pecot-tools のバージョンの不一致が表示される', function (this: CiWorld) {

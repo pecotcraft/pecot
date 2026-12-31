@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
 
-import { Given, Then } from '@cucumber/cucumber'
+import { Given, Then, When } from '@cucumber/cucumber'
 
+import { activeIssueOf } from '../../src/infra/git.js'
 import { createRepository, git } from './git.js'
-import { resultOf } from './tool.js'
+import { resultOf, runTool } from './tool.js'
 import { literal } from './world.js'
 import type { CoreWorld } from './world.js'
 
@@ -22,37 +23,37 @@ function repositoryWith(world: CoreWorld, state: RepositoryState): string {
   return directory
 }
 
+// Scenario Outline の「作業ディレクトリの状態」の列の値ごとの、作業ディレクトリ
 const DIRECTORIES = new Map<string, (world: CoreWorld) => string>(Object.entries({
-  'origin の URL が invalid で、現在のブランチが feat/x/387 の Git リポジトリ': (world: CoreWorld) => repositoryWith(world, { origin: 'invalid', branch: 'feat/x/387' }),
-  'remote が無く、現在のブランチが feat/x/387 の Git リポジトリ': (world: CoreWorld) => repositoryWith(world, { branch: 'feat/x/387' }),
-  'origin があり、現在のブランチが main の Git リポジトリ': (world: CoreWorld) => repositoryWith(world, { origin: ORIGIN, branch: 'main' }),
-  'origin があり、ブランチをチェックアウトしていない（detached HEAD）Git リポジトリ': (world: CoreWorld) => repositoryWith(world, { origin: ORIGIN }),
-  'Git リポジトリでないディレクトリ': (world: CoreWorld) => world.temporaryDirectory(),
+  'remote の URL から、リポジトリの名前を読み取れない': (world: CoreWorld) => repositoryWith(world, { origin: 'invalid', branch: 'feat/x/387' }),
+  'remote が無い': (world: CoreWorld) => repositoryWith(world, { branch: 'feat/x/387' }),
+  '現在のブランチの名前の末尾に、番号が無い': (world: CoreWorld) => repositoryWith(world, { origin: ORIGIN, branch: 'main' }),
+  'ブランチをチェックアウトしていない': (world: CoreWorld) => repositoryWith(world, { origin: ORIGIN }),
+  'Git リポジトリではない': (world: CoreWorld) => world.temporaryDirectory(),
 }))
 
-Given(/^`origin` の URL が `(.+)` になっている$/, function (this: CoreWorld, url: string) {
-  this.directories = [repositoryWith(this, { origin: url, branch: 'main' })]
+Given(literal('remote が、リポジトリ owner/repo を指している'), function (this: CoreWorld) {
+  this.directory = repositoryWith(this, { origin: ORIGIN, branch: 'main' })
 })
 
-Given(/^現在のブランチが `(.+)` になっている$/, function (this: CoreWorld, branch: string) {
-  const [directory] = this.directories
-  assert.ok(directory, 'Git リポジトリを作成する Given の step が実行されていない')
-  git(directory, ['switch', '-q', '-c', branch])
+Given(/^現在のブランチが (\S+) になっている$/, function (this: CoreWorld, branch: string) {
+  git(this.workingDirectory, ['switch', '-q', '-c', branch])
 })
 
-Given(literal('作業ディレクトリが次のどれかになっている'), function (this: CoreWorld, documentString: string) {
-  this.directories = documentString.split('\n').map((line) => {
-    const create = DIRECTORIES.get(line)
-    assert.ok(create, `作業ディレクトリの作成の方法が無い: ${line}`)
-    return create(this)
-  })
+Given(/^作業ディレクトリが、「(.+)」の状態になっている$/, function (this: CoreWorld, state: string) {
+  const create = DIRECTORIES.get(state)
+  assert.ok(create, `作業ディレクトリの状態が一覧に無い: ${state}`)
+  this.directory = create(this)
 })
 
-Then(literal('作業中の Issue が `owner/repo` の 387 番になる'), function (this: CoreWorld) {
+When(literal('ツールが、作業中の Issue を取得する'), async function (this: CoreWorld) {
+  await runTool(this, () => activeIssueOf(this.workingDirectory))
+})
+
+Then(literal('owner/repo の Issue #387 が返る'), function (this: CoreWorld) {
   assert.deepEqual(resultOf(this), { repository: { owner: 'owner', repository: 'repo' }, number: 387 })
 })
 
-Then(literal('どの作業ディレクトリでも、作業中の Issue が「無い」になる'), function (this: CoreWorld) {
-  assert.equal(this.outcomes.length, this.directories.length)
-  assert.deepEqual(this.outcomes, this.directories.map(() => ({ value: undefined })))
+Then(literal('作業中の Issue が「無い」になる'), function (this: CoreWorld) {
+  assert.equal(resultOf(this), undefined)
 })

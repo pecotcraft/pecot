@@ -10,7 +10,7 @@ import { After, Given, Then, When } from '@cucumber/cucumber'
 
 import { sandboxSlug } from './sandbox-github.ts'
 import type { CiWorld, Run } from './world.ts'
-import { commandPath, commitFile, doesGitSucceed, DOUBLES, git, literal, PEELED, record, REPOSITORY, respondGit, runScript, text, workflowStep, writeFile } from './world.ts'
+import { commandPath, commitFile, doesGitSucceed, DOUBLES, git, PEELED, record, REPOSITORY, respondGit, runScript, text, workflowStep, writeFile } from './world.ts'
 
 const REPO = 'owner/repo'
 const RUN_ID = '7'
@@ -33,6 +33,8 @@ interface State {
   deploys: number
   // Given が決める、When の run の出どころ（workflow_run の項目）
   origin: Record<string, unknown>
+  // Given が決める、When の開発版の commit の値の名前
+  head: string
   // ドキュメントサイトのテストダブルのプロセス
   server: ChildProcess | undefined
   redeploys: number
@@ -43,7 +45,7 @@ interface State {
 const states = new WeakMap<CiWorld, State>()
 
 function state(world: CiWorld): State {
-  const found = states.get(world) ?? { openPulls: [], closedPulls: [], artifact: undefined, storeBefore: new Map(), deploys: 0, origin: {}, server: undefined, redeploys: 0, doubledMain: undefined }
+  const found = states.get(world) ?? { openPulls: [], closedPulls: [], artifact: undefined, storeBefore: new Map(), deploys: 0, origin: {}, head: 'C1', server: undefined, redeploys: 0, doubledMain: undefined }
   states.set(world, found)
   return found
 }
@@ -247,11 +249,10 @@ function runDeploySteps(world: CiWorld, history: string, environment: Readonly<R
   return done
 }
 
-function deploy(world: CiWorld, input: string, artifact: ((directory: string) => void) | undefined): Run {
+function deploy(world: CiWorld, input: Readonly<Record<string, unknown>>, artifact: ((directory: string) => void) | undefined): Run {
   const { history, gh } = createScene(world)
   const current = state(world)
-  const event: unknown = JSON.parse(world.fill(input))
-  const run = { ...record(record(event)['workflow_run']), ...current.origin }
+  const run: Record<string, unknown> = { ...input, ...current.origin }
   const kind = run['path'] === BUILD ? 'site' : 'report'
   const name = run['event'] === 'pull_request' ? `pages-side-pr-${String(run['pull_request'])}` : (kind === 'site' ? 'pages-side-dev' : 'test-report-dev')
   const build = artifact ?? (kind === 'site' ? siteTar(`site-${String(current.deploys)}`) : reportTar(`report-${String(current.deploys)}`))
@@ -269,14 +270,12 @@ function sandboxClone(world: CiWorld): string {
 }
 
 // GitHub の実行の artifact を取得し、テスト環境のリポの保管用のブランチに保管する
-function deployFromSandbox(world: CiWorld, input: string): void {
-  const event: unknown = JSON.parse(world.fill(input))
-  const run = record(record(event)['workflow_run'])
-  runDeploySteps(world, sandboxClone(world), { REPO: sandboxSlug(), RUN_ID: String(run['id']) })
+function deployFromSandbox(world: CiWorld): void {
+  runDeploySteps(world, sandboxClone(world), { REPO: sandboxSlug(), RUN_ID: world.value('RUN_ID') })
 }
 
 function seed(world: CiWorld, run: Record<string, unknown>): void {
-  const done = deploy(world, JSON.stringify({ workflow_run: run }), undefined)
+  const done = deploy(world, run, undefined)
   assert.equal(done.status, 0, done.stdout + done.stderr)
 }
 
@@ -295,33 +294,31 @@ function setOrigin(world: CiWorld, origin: Readonly<Record<string, unknown>>): v
     seed(world, { path: BUILD, event: 'push', head_sha: world.value('C1') })
     remember(world)
   }
+  state(world).head = 'C2'
   Object.assign(state(world).origin, origin)
 }
 
-Given(literal('`pages-build.yml` の実行の `head_repository` が、fork のリポジトリになっている'), function (this: CiWorld) {
+Given('fork のリポジトリの実行が、開発版のドキュメントサイトを作成している', function (this: CiWorld) {
   setOrigin(this, { head_repository: 'fork/repo' })
 })
 
-Given(literal('実行のワークフローの名前が、`pages-build` になっている'), function (this: CiWorld) {
-  setOrigin(this, { name: 'pages-build' })
+Given('ドキュメントサイトのワークフローと同じ名前の、別のワークフローの実行が、開発版を作成している', function (this: CiWorld) {
+  setOrigin(this, { name: 'pages-build', path: '.github/workflows/other.yml' })
 })
 
-Given(literal('そのワークフローのファイルが、`pages-build.yml` と `test-report.yml` のどちらでもない'), function (this: CiWorld) {
-  setOrigin(this, { path: '.github/workflows/other.yml' })
-})
-
-Given('別の開発版の commit が、main から分岐したブランチにだけある', function (this: CiWorld) {
+Given('別の開発版の commit が、main に無い', function (this: CiWorld) {
   const { history } = createScene(this)
   git(history, ['checkout', '-q', '-b', 'topic'])
   git(history, ['commit', '-q', '--allow-empty', '-m', 'topic'])
   this.values.set('TOPIC', git(history, ['rev-parse', 'HEAD']))
+  state(this).head = 'TOPIC'
 })
 
-Given('リモートのリポジトリに、保管用のブランチが無い', function (this: CiWorld) {
+Given('保管用のブランチが無い', function (this: CiWorld) {
   assert.equal(git(createScene(this).remote, ['branch', '--list']), '')
 })
 
-Given('`pages-deploy.yml` が保管用のブランチを取得した後、push する前に、別の保管が PR #9 のプレビューを保管する', function (this: CiWorld) {
+Given('開発版の保管の途中で、保管用のブランチに PR #9 のプレビューが追加される', function (this: CiWorld) {
   const { remote } = createScene(this)
   state(this).openPulls = [9]
   seed(this, { path: BUILD, event: 'push', head_sha: this.value('C0') })
@@ -343,64 +340,56 @@ Given('`pages-deploy.yml` が保管用のブランチを取得した後、push �
   this.prependPath(bin)
 })
 
-Given('`pages-deploy.yml` の 1 回目の push の直前に、PR #9 のプレビューが保管される', function (this: CiWorld) {
+Given('開発版の 1 回目の保管の途中で、保管用のブランチに PR #9 のプレビューが追加される', function (this: CiWorld) {
   createDoubledScene(this)
   state(this).openPulls = [9, 10]
   seed(this, { path: BUILD, event: 'push', head_sha: this.value('C0') })
   storePreviewBeforePush(this, 9)
 })
 
-Given('`pages-deploy.yml` の 2 回目の push の直前に、PR #10 のプレビューが保管される', function (this: CiWorld) {
+Given('開発版の 2 回目の保管の途中で、保管用のブランチに PR #10 のプレビューが追加される', function (this: CiWorld) {
   storePreviewBeforePush(this, 10)
 })
 
-for (const step of ['保管用のブランチに、main の新しい commit の開発版が保管されている', '保管用のブランチに、main の commit の開発版が保管されている']) {
-  Given(step, function (this: CiWorld) {
-    createScene(this)
-    seed(this, { path: BUILD, event: 'push', head_sha: this.value('C2') })
-    remember(this)
-  })
-}
-
-Given('保管用のブランチに、新しい commit の開発版の定義書が保管されている', function (this: CiWorld) {
+Given('保管用のブランチに、main の新しい commit の開発版が保管されている', function (this: CiWorld) {
   createScene(this)
   seed(this, { path: BUILD, event: 'push', head_sha: this.value('C2') })
+  remember(this)
 })
 
-Given('開発版のテストレポートは、まだ保管されていない', function (this: CiWorld) {
+Given('保管用のブランチに、開発版のテストレポートが無い', function (this: CiWorld) {
   assert.equal(storeFiles(this).has('dev/test-report/name.txt'), false)
 })
 
-Given('保管用のブランチに、開発版と PR #5 のプレビューが保管されている', function (this: CiWorld) {
+Given('保管用のブランチに、開発版が保管されている', function (this: CiWorld) {
   createScene(this)
   state(this).openPulls = [5, 12]
   seed(this, { path: BUILD, event: 'push', head_sha: this.value('C1') })
+})
+
+Given('保管用のブランチに、PR #5 のプレビューが保管されている', function (this: CiWorld) {
   seed(this, { path: BUILD, event: 'pull_request', head_sha: this.value('C0'), pull_request: 5 })
   remember(this)
   assert.ok(state(this).storeBefore.has('pr/5/index.html'))
 })
 
-Given('オープンの PR が #12 だけになっている', function (this: CiWorld) {
+Given('開いている PR が、PR #12 だけになっている', function (this: CiWorld) {
   Object.assign(state(this), { openPulls: [12], closedPulls: [5] })
 })
 
-Given('保管用のブランチに、PR #4 のプレビューが保管されている', function (this: CiWorld) {
+Given('保管用のブランチに、開いている PR のプレビューが保管されている', function (this: CiWorld) {
   createScene(this)
   state(this).openPulls = [4]
   seed(this, { path: BUILD, event: 'pull_request', head_sha: this.value('C1'), pull_request: 4 })
   assert.ok(storeFiles(this).has('pr/4/index.html'))
 })
 
-Given('PR #4 がクローズされている', function (this: CiWorld) {
-  Object.assign(state(this), { openPulls: [], closedPulls: [4] })
-})
-
-Given('開発版の定義書に、保管用のブランチに無い PR のプレビューへのリンクがある', function (this: CiWorld) {
+Given('開発版に、公開されていないプレビューへのリンクがある', function (this: CiWorld) {
   createScene(this)
   state(this).artifact = siteTar('broken', ['/pecot/pr/77/'])
 })
 
-Given('定義書の tar に、シンボリックリンクが含まれている', function (this: CiWorld) {
+Given('開発版に、シンボリックリンクがある', function (this: CiWorld) {
   createScene(this)
   state(this).artifact = (directory) => {
     const tree = path.join(directory, 'tree')
@@ -410,32 +399,40 @@ Given('定義書の tar に、シンボリックリンクが含まれている',
   }
 })
 
-for (const step of [
-  '`pages-deploy.yml` が、その開発版を受け取る',
-  '`pages-deploy.yml` が、開発版の定義書を保管する',
-  '`pages-deploy.yml` が、その開発版を保管する',
-  '`pages-deploy.yml` が、その tar を受け取る',
-  '`pages-deploy.yml` が、それより古い commit の開発版を保管する',
-  '`pages-deploy.yml` が、定義書より古い commit の開発版のテストレポートを保管する',
-  '`pages-deploy.yml` が、PR #12 のプレビューを保管する',
-  'PR #4 のクローズで起動した `pages-build.yml` が完了し、`pages-deploy.yml` が起動する',
-  '`pages-deploy.yml` が、その実行の完了を受け取る',
-]) {
-  When(literal(step), function (this: CiWorld, input: string) {
-    if (existsSync(sandboxClone(this))) deployFromSandbox(this, input)
-    else deploy(this, input, state(this).artifact)
+// 保管を開始するイベント。commit は、値の名前で指定する
+function startDeploy(world: CiWorld, head: string, run: Readonly<Record<string, unknown>>): void {
+  deploy(world, { ...run, head_sha: world.value(head) }, state(world).artifact)
+}
+
+for (const step of ['GitHub が、開発版の保管を開始する', 'GitHub が、その commit の開発版の保管を開始する', 'GitHub が、それより古い commit の開発版の保管を開始する']) {
+  When(step, function (this: CiWorld) {
+    if (existsSync(sandboxClone(this))) deployFromSandbox(this)
+    else startDeploy(this, state(this).head, { path: BUILD, event: 'push' })
   })
 }
 
-Then('開発版の commit が main の祖先でないことが、概要に表示される', function (this: CiWorld) {
+When('GitHub が、それより古い commit のテストレポートの保管を開始する', function (this: CiWorld) {
+  startDeploy(this, 'C1', { path: '.github/workflows/test-report.yml', event: 'workflow_run' })
+})
+
+When('GitHub が、PR #12 のプレビューの保管を開始する', function (this: CiWorld) {
+  startDeploy(this, 'C2', { path: BUILD, event: 'pull_request', pull_request: 12 })
+})
+
+When('開発者が、その PR をクローズする', function (this: CiWorld) {
+  Object.assign(state(this), { openPulls: [], closedPulls: [4] })
+  startDeploy(this, 'C1', { path: BUILD, event: 'pull_request', pull_request: 4 })
+})
+
+Then('開発版の commit が main に無いことが表示される', function (this: CiWorld) {
   assert.ok(this.last.stdout.includes(`- 理由: head_sha ${this.value('TOPIC').slice(0, 7)} が main の祖先ではありません`), this.last.stdout)
 })
 
-Then('「head_repository がこのリポではありません」と概要に表示される', function (this: CiWorld) {
+Then('このリポジトリの実行でないことが表示される', function (this: CiWorld) {
   assert.ok(this.last.stdout.includes('- 理由: head_repository がこのリポではありません'), this.last.stdout + this.last.stderr)
 })
 
-Then('「workflow の path が」で始まる理由が、概要に表示される', function (this: CiWorld) {
+Then('ドキュメントサイトのワークフローの実行でないことが表示される', function (this: CiWorld) {
   assert.ok(this.last.stdout.includes('- 理由: workflow の path が '), this.last.stdout + this.last.stderr)
 })
 
@@ -443,26 +440,20 @@ Then('保管用のブランチが作成されない', function (this: CiWorld) {
   assert.equal(git(scene(this).remote, ['branch', '--list']), '')
 })
 
-Then('保管用のブランチに、PR #9 のプレビューと新しい開発版の両方がある', function (this: CiWorld) {
-  const files = storeFiles(this)
+Then('{int} 回目の試行で、開発版が保管される', function (this: CiWorld, times: number) {
   assert.deepEqual(
-    { status: this.last.status, preview: files.get('pr/9/index.html'), dev: record(storeRecord(this)['dev'])['sha'], second: this.last.stdout.includes('（2 回目の push）') },
-    { status: 0, preview: 'pr9', dev: this.value('C1'), second: true },
-  )
-})
-
-Then('保管用のブランチに、PR #9 と PR #10 のプレビューと、新しい開発版がある', function (this: CiWorld) {
-  const files = storeFiles(this)
-  assert.deepEqual(
-    { status: this.last.status, previews: [files.get('pr/9/index.html'), files.get('pr/10/index.html')], dev: record(storeRecord(this)['dev'])['sha'], third: this.last.stdout.includes('（3 回目の push）') },
-    { status: 0, previews: ['pr9', 'pr10'], dev: this.value('C1'), third: true },
+    { status: this.last.status, dev: record(storeRecord(this)['dev'])['sha'], shown: this.last.stdout.includes(`（${String(times)} 回目の push）`) },
+    { status: 0, dev: this.value('C1'), shown: true },
     this.last.stderr,
   )
 })
 
-Then('終了コード 0 で終了し、開発版を保管しない理由が概要に表示される', function (this: CiWorld) {
-  const reason = `- 理由: 開発版: 保管中の ${this.value('C2').slice(0, 7)} より古い run です`
-  assert.deepEqual({ status: this.last.status, shown: this.last.stdout.includes(reason) }, { status: 0, shown: true }, this.last.stdout + this.last.stderr)
+Then('PR #{int} のプレビューが、保管用のブランチに残る', function (this: CiWorld, number: number) {
+  assert.equal(storeFiles(this).get(`pr/${String(number)}/index.html`), `pr${String(number)}`)
+})
+
+Then('保管済みの開発版より古いことが表示される', function (this: CiWorld) {
+  assert.ok(this.last.stdout.includes(`- 理由: 開発版: 保管中の ${this.value('C2').slice(0, 7)} より古い run です`), this.last.stdout + this.last.stderr)
 })
 
 Then('保管用のブランチの内容が変わらない', function (this: CiWorld) {
@@ -477,28 +468,33 @@ Then('テストレポートが保管される', function (this: CiWorld) {
   )
 })
 
-Then(literal('保管用のブランチに `pr/12/` があり、`pr/5/` が無い'), function (this: CiWorld) {
-  const previews = storeFiles(this).keys().filter(file => file.startsWith('pr/')).toArray()
-  assert.deepEqual({ status: this.last.status, previews }, { status: 0, previews: ['pr/12/index.html', 'pr/12/sub/page.html'] }, this.last.stderr)
+function previews(world: CiWorld): readonly string[] {
+  return storeFiles(world).keys().filter(file => file.startsWith('pr/')).toArray()
+}
+
+Then('PR #12 のプレビューが保管される', function (this: CiWorld) {
+  const stored = previews(this).filter(file => file.startsWith('pr/12/'))
+  assert.deepEqual({ status: this.last.status, stored }, { status: 0, stored: ['pr/12/index.html', 'pr/12/sub/page.html'] }, this.last.stderr)
+})
+
+Then('PR #5 のプレビューが削除される', function (this: CiWorld) {
+  assert.deepEqual(previews(this).filter(file => !file.startsWith('pr/12/')), [])
 })
 
 Then('開発版の内容が変わらない', function (this: CiWorld) {
   assert.deepEqual(developmentFiles(storeFiles(this)), developmentFiles(state(this).storeBefore))
 })
 
-Then(literal('保管用のブランチから `pr/4/` が削除される'), function (this: CiWorld) {
-  const previews = storeFiles(this).keys().filter(file => file.startsWith('pr/')).toArray()
-  assert.deepEqual({ status: this.last.status, previews }, { status: 0, previews: [] }, this.last.stderr)
+Then('その PR のプレビューが削除される', function (this: CiWorld) {
+  assert.deepEqual({ status: this.last.status, previews: previews(this) }, { status: 0, previews: [] }, this.last.stderr)
 })
 
-Then('終了コード 1 で終了し、リンク先の無いリンクがログに表示される', function (this: CiWorld) {
-  const isShown = this.last.stderr.includes('`/pecot/pr/77/` の先がありません')
-  assert.deepEqual({ status: this.last.status, shown: isShown }, { status: 1, shown: true }, this.last.stderr)
+Then('リンク先の無いリンクが表示される', function (this: CiWorld) {
+  assert.ok(this.last.stderr.includes('`/pecot/pr/77/` の先がありません'), this.last.stderr)
 })
 
-Then('終了コード 1 で終了し、誤りの内容がログに表示される', function (this: CiWorld) {
-  const isShown = this.last.stderr.includes('`./link`: シンボリックリンクです')
-  assert.deepEqual({ status: this.last.status, shown: isShown }, { status: 1, shown: true }, this.last.stderr)
+Then('シンボリックリンクがあることを示すメッセージが表示される', function (this: CiWorld) {
+  assert.ok(this.last.stderr.includes('`./link`: シンボリックリンクです'), this.last.stderr)
 })
 
 // --- pages-publish.yml の deploy の job ---
@@ -507,11 +503,11 @@ After(function (this: CiWorld) {
   states.get(this)?.server?.kill()
 })
 
-Given('GitHub Pages が公開の成功を返している', function (this: CiWorld) {
+Given('GitHub Pages が、公開の要求に成功を返す', function (this: CiWorld) {
   state(this).redeploys = 0
 })
 
-Given('ドキュメントサイトの URL が、前の公開の内容を返し続ける', async function (this: CiWorld) {
+Given('ドキュメントサイトが、前に公開した内容を返し続ける', async function (this: CiWorld) {
   const server = spawn('node', [path.join(DOUBLES, 'pages-server.mjs'), 'old-version'], { stdio: ['ignore', 'pipe', 'inherit'] })
   state(this).server = server
   const received: unknown[] = await once(server.stdout, 'data')
@@ -528,11 +524,14 @@ function isMet(expression: unknown, steps: ReadonlyMap<string, ReadonlyMap<strin
   return operator === '==' ? actual === expected : actual !== expected
 }
 
+// 公開した内容のバージョン。ドキュメントサイトのテストダブルは、別のバージョンを返す
+const PUBLISHED_VERSION = 'new-version'
+
 // deploy の job の、公開の後の step を、ワークフローと同じ順に実行する。公開し直す action は、成功として数える
-When(literal('`pages-publish.yml` が、公開した内容の配信を確認する'), function (this: CiWorld, input: string) {
-  const event = record(JSON.parse(this.fill(input)))
+When('GitHub が、公開した内容の配信の確認を開始する', function (this: CiWorld) {
+  const pageUrl = this.value('PAGE_URL')
   const current = state(this)
-  const steps = new Map<string, Map<string, string>>([['deployment', new Map([['outcome', 'success'], ['page_url', text(event['page_url'])]])]])
+  const steps = new Map<string, Map<string, string>>([['deployment', new Map([['outcome', 'success'], ['page_url', pageUrl]])]])
   const { names, index } = workflowStep('pages-publish.yml', 'deploy', 'Check served')
   const last = workflowStep('pages-publish.yml', 'deploy', 'Check redeployed')['index']
   if (typeof index !== 'number' || typeof last !== 'number' || !Array.isArray(names)) throw new TypeError('step の一覧が無い')
@@ -544,7 +543,7 @@ When(literal('`pages-publish.yml` が、公開した内容の配信を確認す�
     if (typeof step['id'] === 'string') steps.set(step['id'], result)
     if (typeof step['uses'] === 'string') {
       current.redeploys += 1
-      result.set('page_url', text(event['page_url']))
+      result.set('page_url', pageUrl)
       continue
     }
     const script = text(step['run'])
@@ -554,7 +553,7 @@ When(literal('`pages-publish.yml` が、公開した内容の配信を確認す�
     // 待ち時間だけを 0 秒にして、1 回の読み出しで判定させる
     const done = this.run('bash', ['-c', `${script} --timeout 0 --interval 0 --settle 0`], REPOSITORY, {
       PAGE_URL: steps.get(text(step['name']) === 'Check served' ? 'deployment' : 'redeploy')?.get('page_url') ?? '',
-      VERSION: text(event['version']),
+      VERSION: PUBLISHED_VERSION,
       GITHUB_OUTPUT: output,
     })
     for (const [key, value] of outputs(output)) result.set(key, value)
@@ -566,9 +565,12 @@ Then('公開が 1 回やり直される', function (this: CiWorld) {
   assert.equal(state(this).redeploys, 1, this.runs.map(run => run.stdout + run.stderr).join('\n'))
 })
 
-Then('やり直した後も古い内容のままなので、公開の job が失敗する', function (this: CiWorld) {
-  const shown = this.runs.map(run => run.stdout.includes('出そろわなかった（期待した値 new-version）'))
-  assert.deepEqual({ statuses: this.runs.map(run => run.status), shown }, { statuses: [0, 1], shown: [true, true] })
+Then('ドキュメントサイトの公開が失敗する', function (this: CiWorld) {
+  assert.deepEqual(this.runs.map(run => run.status), [0, 1])
+})
+
+Then('公開した内容が配信されないことを示すメッセージが表示される', function (this: CiWorld) {
+  assert.deepEqual(this.runs.map(run => run.stdout.includes(`出そろわなかった（期待した値 ${PUBLISHED_VERSION}）`)), [true, true])
 })
 
 // --- release_sources.py ---
@@ -608,7 +610,7 @@ function output(world: CiWorld): Record<string, unknown> {
   return record(JSON.parse(world.last.stdout))
 }
 
-Given('プラグイン `a` の最新のタグが、main から分岐したブランチの commit を指している', function (this: CiWorld) {
+Given('プラグイン A の最新のリリースのタグが、main に無い commit を指している', function (this: CiWorld) {
   const directory = root(this)
   commitUnits(this, { a: {} }, { a: group('a') })
   git(directory, ['checkout', '-q', '-b', 'side'])
@@ -616,7 +618,7 @@ Given('プラグイン `a` の最新のタグが、main から分岐したブラ
   git(directory, ['tag', 'a-v1.0.0'])
 })
 
-Given(literal('プラグイン `a` に、タグ `a-v1.9.0` と `a-v2.0.0-rc.1` がある'), function (this: CiWorld) {
+Given('プラグイン A に、正式版の 1.9.0 とプレリリースの 2.0.0-rc.1 のタグがある', function (this: CiWorld) {
   const directory = root(this)
   this.values.set('FIRST', commitUnits(this, { a: {}, b: {} }, { a: group('a'), b: group('b') }))
   git(directory, ['tag', 'a-v1.9.0'])
@@ -625,7 +627,7 @@ Given(literal('プラグイン `a` に、タグ `a-v1.9.0` と `a-v2.0.0-rc.1` �
   git(directory, ['tag', 'a-v2.0.0-rc.1'])
 })
 
-Given(literal('プラグイン `a` に、タグ `a-v1.9.0` と `a-v1.10.0` がある'), function (this: CiWorld) {
+Given('プラグイン A に、正式版の 1.9.0 と 1.10.0 のタグがある', function (this: CiWorld) {
   const directory = this.subdirectory('repository')
   this.values.set('ROOT', directory)
   writeUnits(directory, { a: {} }, { a: group('a') })
@@ -641,15 +643,15 @@ Given(literal('プラグイン `a` に、タグ `a-v1.9.0` と `a-v1.10.0` が�
   })
 })
 
-Given(literal('プラグイン `b` に、タグ `b-v0.1.0` と `b-v0.2.0` がある'), function (this: CiWorld) {
+Given('プラグイン B に、正式版の 0.1.0 と 0.2.0 のタグがある', function (this: CiWorld) {
   git(root(this), ['tag', '-a', '-m', 'b', 'b-v0.2.0'])
 })
 
-Given(literal('`acts` のタグの形式が、`acts/v<バージョン>` に設定されている'), function (this: CiWorld) {
+Given('pecot-actions のタグの形式が、プラグインのタグと異なる形式に設定されている', function (this: CiWorld) {
   this.values.set('FIRST', commitUnits(this, { acts: { root: 'actions' } }, { acts: group('acts', '{releaseGroupName}/v{version}') }))
 })
 
-Given(literal('タグ `acts/v1.0.0` と `acts-v9.0.0` がある'), function (this: CiWorld) {
+Given('pecot-actions に、設定された形式の 1.0.0 と、プラグインと同じ形式の 9.0.0 のタグがある', function (this: CiWorld) {
   const directory = root(this)
   git(directory, ['tag', 'acts/v1.0.0'])
   commitFile(directory, 'actions/x.txt', 'x', 'second')
@@ -659,7 +661,7 @@ Given(literal('タグ `acts/v1.0.0` と `acts-v9.0.0` がある'), function (thi
 const LANES = 'libs/ci/src/test_report/report-lanes.json'
 const LANE = { project: 'a', target: 'test-mcp', plugin: 'a', results: 'a/test-results/test-mcp/allure-results' }
 
-Given('プラグイン `a` の最新のタグの commit に、`report-lanes.json` がある', function (this: CiWorld) {
+Given('プラグイン A の最新のリリースに、テストレポートの対象のテストスイートの一覧がある', function (this: CiWorld) {
   const directory = root(this)
   commitUnits(this, { a: {}, b: {} }, { a: group('a'), b: group('b') })
   git(directory, ['tag', 'b-v1.0.0'])
@@ -667,39 +669,58 @@ Given('プラグイン `a` の最新のタグの commit に、`report-lanes.json
   git(directory, ['tag', 'a-v1.0.0'])
 })
 
-Given('プラグイン `b` の最新のタグの commit には、`report-lanes.json` が無い', function (this: CiWorld) {
+Given('プラグイン B の最新のリリースに、テストレポートの対象のテストスイートの一覧が無い', function (this: CiWorld) {
   assert.equal(doesGitSucceed(root(this), ['cat-file', '-e', `b-v1.0.0:${LANES}`]), false)
 })
 
-for (const step of ['`pages-build.yml` が、リリース版の定義書の内容を決定する', '`test-report.yml` が、リリース版のテストレポートのテストスイートを決定する']) {
-  When(literal(step), function (this: CiWorld, command: string) {
-    const [program = '', script = '', ...arguments_] = this.fill(command).trim().split(' ')
-    this.run(program, [path.join(REPOSITORY, script), ...arguments_], this.directory)
+const RELEASE_SOURCES = 'python3 libs/ci/src/pages_site/release_sources.py --root $ROOT --main main'
+
+When('GitHub が、リリース版のドキュメントサイトの作成を開始する', function (this: CiWorld) {
+  runScript(this, RELEASE_SOURCES, this.directory)
+})
+
+When('GitHub が、リリース版のテストレポートの作成を開始する', function (this: CiWorld) {
+  runScript(this, `${RELEASE_SOURCES} --report release`, this.directory)
+})
+
+Then('プラグイン A のタグと commit が表示される', function (this: CiWorld) {
+  assert.ok(this.last.stderr.includes(`ERROR: a-v1.0.0（${this.value('SIDE')}）が main の祖先ではありません`), this.last.stderr)
+})
+
+// Given が nx.json に設定した、リリースの対象の名前
+function releasedPlugins(world: CiWorld): ReadonlySet<string> {
+  const file = path.join(world.value('ROOT'), 'nx.json')
+  const parsed: unknown = JSON.parse(readFileSync(file, 'utf8'))
+  const release = record(record(parsed)['release'])
+  const groups = record(release['groups'])
+  return new Set(Object.keys(groups))
+}
+
+// ページの名前とバージョンごとの、タグと commit の値の名前
+const PAGES = [
+  { page: 'プラグイン A', version: '1.9.0', name: 'a', tag: 'a-v1.9.0', commit: 'FIRST' },
+  { page: 'プラグイン A', version: '1.10.0', name: 'a', tag: 'a-v1.10.0', commit: 'SECOND' },
+  { page: 'プラグイン B', version: '0.2.0', name: 'b', tag: 'b-v0.2.0', commit: 'SECOND' },
+  { page: 'pecot-actions', version: '1.0.0', name: 'acts', tag: 'acts/v1.0.0', commit: 'FIRST' },
+  { page: 'pecot-coordinator', version: '0.7.0', name: 'pecot-coordinator', tag: 'pecot-coordinator-v0.7.0', commit: 'SECOND' },
+]
+for (const { page: title, version, name, tag, commit } of PAGES) {
+  Then(`${title} のページが、${version} の commit から作成される`, function (this: CiWorld) {
+    const { tags, commits, skeleton } = output(this)
+    const plugins = releasedPlugins(this)
+    const released = record(tags)
+    const actual = [tags, commits].map(values => new Map(Object.entries(record(values))).get(name))
+    assert.deepEqual({ actual, plugins: new Set(Object.keys(released)) }, { actual: [tag, this.value(commit)], plugins })
+    // プラグインが 1 つだけのときは、共通のページも同じ commit から作成される
+    if (plugins.size === 1) assert.equal(skeleton, this.value(commit))
   })
 }
 
-Then('終了コード 1 で終了し、タグの名前と commit が表示される', function (this: CiWorld) {
-  const isShown = this.last.stderr.includes(`ERROR: a-v1.0.0（${this.value('SIDE')}）が main の祖先ではありません`)
-  assert.deepEqual({ status: this.last.status, shown: isShown }, { status: 1, shown: true }, this.last.stderr)
+Then('プラグインに共通のページが、最も新しい 0.2.0 の commit から作成される', function (this: CiWorld) {
+  assert.equal(output(this)['skeleton'], this.value('SECOND'))
 })
 
-Then(literal('`a` は `a-v1.9.0`、`b` は `b-v0.2.0` の commit の内容になる'), function (this: CiWorld) {
-  assert.deepEqual(output(this), {
-    tags: { a: 'a-v1.9.0', b: 'b-v0.2.0' },
-    commits: { a: this.value('FIRST'), b: this.value('SECOND') },
-    skeleton: this.value('SECOND'),
-  })
-})
-
-Then(literal('`a` は `a-v1.10.0` の commit の内容になる'), function (this: CiWorld) {
-  assert.deepEqual(output(this), { tags: { a: 'a-v1.10.0' }, commits: { a: this.value('SECOND') }, skeleton: this.value('SECOND') })
-})
-
-Then(literal('`acts` は `acts/v1.0.0` の commit の内容になる'), function (this: CiWorld) {
-  assert.deepEqual(output(this), { tags: { acts: 'acts/v1.0.0' }, commits: { acts: this.value('FIRST') }, skeleton: this.value('FIRST') })
-})
-
-Then('`a` のテストスイートが、タグの commit の `report-lanes.json` のとおりになる', function (this: CiWorld) {
+Then('プラグイン A のテストの結果が、最新のリリースの一覧のとおりに含まれる', function (this: CiWorld) {
   const job = { lane: 'a:test-mcp', slug: 'a-test-mcp', results: LANE.results, commit: this.value('SECOND') }
   assert.deepEqual(
     { runs: record(output(this)['sources'])['runs'], matrix: output(this)['matrix'] },
@@ -707,7 +728,7 @@ Then('`a` のテストスイートが、タグの commit の `report-lanes.json`
   )
 })
 
-Then('`b` が、テストレポートに含めないプラグインとして出力される', function (this: CiWorld) {
+Then('プラグイン B が、テストレポートの対象から除外される', function (this: CiWorld) {
   assert.deepEqual(record(output(this)['sources'])['missing'], ['b'])
 })
 
@@ -737,24 +758,14 @@ function prepareCoordinator(world: CiWorld): void {
   })
 }
 
-Given(literal('main の commit に、`pecot-coordinator-v0.6.1` と `pecot-coordinator-v0.7.0` のタグがある'), function (this: CiWorld) {
+Given('pecot-coordinator に、正式版の 0.6.1 と 0.7.0 のタグがある', function (this: CiWorld) {
   prepareCoordinator(this)
 })
 
-Given(literal('`pecot-coordinator-v0.7.0` の commit の `report-lanes.json` に、pecot-coordinator のテストスイートがある'), function (this: CiWorld) {
+Given('pecot-coordinator 0.7.0 に、テストレポートの対象のテストスイートの一覧がある', function (this: CiWorld) {
   prepareCoordinator(this)
 })
 
-for (const step of ['開発者が、リリース版のドキュメントサイトの内容を決定する', '開発者が、リリース版のテストレポートの内容を決定する']) {
-  When(literal(step), function (this: CiWorld, command: string) {
-    runScript(this, command, this.directory)
-  })
-}
-
-Then(literal('リリース版の pecot-coordinator のページの内容が、`pecot-coordinator-v0.7.0` の commit の内容になる'), function (this: CiWorld) {
-  assert.equal(record(output(this)['commits'])['pecot-coordinator'], this.value('SECOND'))
-})
-
-Then(literal('pecot-coordinator のテストの結果が、`pecot-coordinator-v0.7.0` の commit の結果になる'), function (this: CiWorld) {
+Then('pecot-coordinator のテストの結果が、0.7.0 の結果になる', function (this: CiWorld) {
   assert.deepEqual(record(output(this)['sources'])['runs'], [{ commit: this.value('SECOND'), lanes: [`${COORDINATOR}:test-skills`] }])
 })

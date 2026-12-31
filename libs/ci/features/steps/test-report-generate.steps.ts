@@ -3,11 +3,11 @@ import { execFileSync, spawnSync } from 'node:child_process'
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
-import { Given, Then } from '@cucumber/cucumber'
+import { Given, Then, When } from '@cucumber/cucumber'
 
 import type { ScenarioRecord } from '../../../scenario-runs/src/domain/record.ts'
 import { writeScenarioRecord } from '../../../scenario-runs/src/infra/files.ts'
-import { featureRun, REPO_ROOT } from '../../../scenario-runs/features/steps/feature-run.ts'
+import { featureRun, REPO_ROOT, runCommand } from '../../../scenario-runs/features/steps/feature-run.ts'
 import type { FeatureRun } from '../../../scenario-runs/features/steps/feature-run.ts'
 import type { CiWorld } from './world.ts'
 
@@ -56,17 +56,32 @@ function allureResult(index: number, tag: string): Record<string, unknown> {
   }
 }
 
-Given('Allure の結果に、`@req-a-001` のタグの結果が 2 件、`@requirement` のタグの結果が 1 件あり、`@req-a-002` の結果が無い', function (this: CiWorld) {
+function writeResults(world: FeatureRun, tags: readonly string[]): void {
+  mkdirSync(world.results, { recursive: true })
+  const written = readdirSync(world.results).length
+  for (const [index, tag] of tags.entries()) {
+    const content = allureResult(written + index, tag)
+    writeFileSync(path.join(world.results, `${String(content['uuid'])}-result.json`), JSON.stringify(content))
+  }
+}
+
+Given('要件 `req-a-001` のテストの結果が、2 件ある', function (this: CiWorld) {
   const state = featureRun(this)
   writeGenerateWrapper(state)
-  mkdirSync(state.results, { recursive: true })
-  for (const [index, tag] of ['@req-a-001', '@req-a-001', '@requirement'].entries()) {
-    const content = allureResult(index, tag)
-    writeFileSync(path.join(state.results, `${String(content['uuid'])}-result.json`), JSON.stringify(content))
-  }
+  writeResults(state, ['@req-a-001', '@req-a-001'])
 })
 
-Given('`@req-sample-001` の Rule の配下の `@eval` のシナリオに、実行の記録がある', function (this: CiWorld) {
+Given('要件の識別子ではないタグのテストの結果が、1 件ある', function (this: CiWorld) {
+  writeResults(featureRun(this), ['@requirement'])
+})
+
+Given('要件 `req-a-002` のテストの結果が無い', function (this: CiWorld) {
+  const { results } = featureRun(this)
+  const contents = readdirSync(results).map(file => readFileSync(path.join(results, file), 'utf8'))
+  if (contents.some(content => content.includes('req-a-002'))) throw new Error('req-a-002 の結果があります')
+})
+
+Given('要件 `req-sample-001` の @eval のシナリオに、実行の記録がある', function (this: CiWorld) {
   const state = featureRun(this)
   writeGenerateWrapper(state)
   // 実行の記録を Allure の結果にするのは @eval の Scenario だけ
@@ -92,6 +107,25 @@ Given('`@req-sample-001` の Rule の配下の `@eval` のシナリオに、実�
   writeScenarioRecord(state.fixture, RECORDED_FEATURE, RECORDED_SCENARIO, record)
 })
 
+function execute(world: CiWorld, command: string): void {
+  const state = featureRun(world)
+  const run = runCommand(state, command)
+  state.output = run.output
+  state.exitCode = run.exitCode
+  world.attach(state.output, { mediaType: 'text/plain', fileName: 'コマンドの出力' })
+}
+
+const GENERATE_REPORT = 'python3 "$FIXTURE/generate-local.py" --output "$REPORT"'
+const IMPORT_RECORDS = `(cd "$FIXTURE" && node "$OLDPWD/libs/scenario-runs/bin/scenario-runs.mjs" allure --project ${PROJECT} --out "$RESULTS")`
+
+When('開発者が、テストレポートを作成する', function (this: CiWorld) {
+  execute(this, GENERATE_REPORT)
+})
+
+When('開発者が、@eval のシナリオの記録を含むテストレポートを作成する', function (this: CiWorld) {
+  execute(this, `${IMPORT_RECORDS} &&\n${GENERATE_REPORT}`)
+})
+
 function requirements(world: FeatureRun): unknown {
   const file = path.join(world.report, 'requirements.json')
   if (!readdirSync(world.report).includes('requirements.json')) throw new Error(`${file} がありません。出力:\n${world.output}`)
@@ -103,14 +137,23 @@ function expectEqual(actual: unknown, expected: unknown, what: string): void {
   if (JSON.stringify(actual) !== JSON.stringify(expected)) throw new Error(`${what}が違います: ${JSON.stringify(actual)}（期待: ${JSON.stringify(expected)}）`)
 }
 
-Then('テストレポートの `requirements.json` が次の内容になる', function (this: CiWorld, block: string) {
-  const state = featureRun(this)
-  // eslint-disable-next-line no-restricted-syntax -- doc string の JSON
-  const expected = JSON.parse(block) as unknown
-  expectEqual(requirements(state), expected, 'requirements.json ')
+// requirements.json の、要件ごとの件数
+function requirementCounts(world: FeatureRun): ReadonlyMap<string, unknown> {
+  const parsed = requirements(world)
+  if (typeof parsed !== 'object' || parsed === null) throw new TypeError(`requirements.json がオブジェクトではありません: ${JSON.stringify(parsed)}`)
+  return new Map(Object.entries(parsed))
+}
+
+Then('`requirements.json` の `{word}` の件数が、{int} 件になる', function (this: CiWorld, requirement: string, count: number) {
+  expectEqual(requirementCounts(featureRun(this)).get(requirement), count, `${requirement} の件数`)
 })
 
-Then('実行の記録の結果の `tag` のラベルが `@req-sample-001` になる', function (this: CiWorld) {
+Then('`requirements.json` に、ほかの要件の件数が無い', function (this: CiWorld) {
+  const others = requirementCounts(featureRun(this)).keys().filter(requirement => requirement !== 'req-a-001').toArray()
+  expectEqual(others, [], 'ほかの要件')
+})
+
+Then('実行の記録の結果が、要件 `req-sample-001` の結果として記録される', function (this: CiWorld) {
   const state = featureRun(this)
   const names = readdirSync(state.results).filter(name => name.endsWith('-result.json'))
   // eslint-disable-next-line no-restricted-syntax -- scenario-runs allure が書いた Allure の結果の JSON を読む
@@ -118,13 +161,6 @@ Then('実行の記録の結果の `tag` のラベルが `@req-sample-001` にな
   const found = results.find(entry => entry.name === RECORDED_SCENARIO)
   if (found === undefined) throw new Error(`${RECORDED_SCENARIO} の Allure の結果がありません（${PROJECT}）:\n${state.output}`)
   expectEqual(found.labels.filter(entry => entry.name === 'tag').map(entry => entry.value).includes('@req-sample-001'), true, 'tag のラベルに @req-sample-001 を含むか ')
-})
-
-Then('テストレポートの `requirements.json` の `req-sample-001` が 1 になる', function (this: CiWorld) {
-  const state = featureRun(this)
-  // eslint-disable-next-line no-restricted-syntax -- requirements.json の形を読む
-  const counts = requirements(state) as Record<string, unknown>
-  expectEqual(counts['req-sample-001'], 1, 'req-sample-001 ')
 })
 
 const LEVELS: readonly string[] = ['component', 'component-integration', 'system', 'system-integration']
@@ -139,12 +175,12 @@ function writeProject(world: FeatureRun, table: string): void {
   writeFileSync(path.join(project, TEST_FILE), '')
 }
 
-Given('project の test-levels.txt に、テストのファイルのテストレベルを system とする行がある', function (this: CiWorld) {
+Given('テストのファイルのテストレベルが、system に設定されている', function (this: CiWorld) {
   const state = featureRun(this)
   writeProject(state, `component tests/\nsystem ${TEST_FILE}\n`)
 })
 
-Given('$RESULTS に、4 つのテストレベルのテストの結果が 1 件ずつある', function (this: CiWorld) {
+Given('4 つのテストレベルのテストの結果が、1 件ずつある', function (this: CiWorld) {
   const state = featureRun(this)
   mkdirSync(state.results, { recursive: true })
   for (const [index, level] of LEVELS.entries()) {
@@ -164,7 +200,15 @@ Given('$RESULTS に、4 つのテストレベルのテストの結果が 1 件�
   }
 })
 
-Then('layer のラベルの値として system を出力する', function (this: CiWorld) {
+When('開発者が、そのファイルのテストの結果を記録する', function (this: CiWorld) {
+  execute(this, `source libs/ci/src/test_report/allure-result.sh && allure_result_layer alpha/${TEST_FILE} "$FIXTURE"`)
+})
+
+When('開発者が、テストレポートのグラフを作成する', function (this: CiWorld) {
+  execute(this, 'pnpm exec allure generate --config libs/ci/src/test_report/allurerc.mjs --output "$REPORT" --clean "$RESULTS"')
+})
+
+Then('テストの結果のテストレベルが、system になる', function (this: CiWorld) {
   const state = featureRun(this)
   if (state.exitCode !== 0 || state.output !== 'system') throw new Error(`終了コード ${String(state.exitCode)}。出力:\n${state.output}`)
 })
@@ -181,7 +225,7 @@ function charts(report: string): readonly Chart[] {
   return Object.values(widget.general)
 }
 
-Then('テストピラミッドのグラフのデータが、下から component・component-integration・system・system-integration の 4 段になる', function (this: CiWorld) {
+Then('テストピラミッドに、下から component・component-integration・system・system-integration の順にテストレベルが表示される', function (this: CiWorld) {
   const state = featureRun(this)
   if (state.exitCode !== 0) throw new Error(`allure generate が失敗しました。出力:\n${state.output}`)
   const pyramids = charts(state.report).filter(chart => chart.type === 'testingPyramid')
@@ -200,7 +244,7 @@ function otherCharts(report: string): string {
 }
 
 // 設定ファイルを渡さない allure generate は、Allure の既定のグラフを作る
-Then('Allure の既定のほかのグラフも生成される', function (this: CiWorld) {
+Then('テストピラミッドのほかのグラフが表示される', function (this: CiWorld) {
   const state = featureRun(this)
   const defaults = path.join(state.runDirectory, 'default-report')
   const run = spawnSync('pnpm', ['exec', 'allure', 'generate', '--output', defaults, '--clean', state.results], { cwd: REPO_ROOT, encoding: 'utf8' })

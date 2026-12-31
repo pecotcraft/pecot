@@ -1,20 +1,64 @@
-// 作業のブランチと、その Issue・PR の読み取りの結果の前提。ブランチは、origin につないだ一時の git リポに作成する
+// 作業のブランチと、親の PR の前提と、PR を作成する前の確認の呼び出し。ブランチは、origin につないだ一時の git リポに作成する
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのは一時のリポだけ */
 import { writeFileSync } from 'node:fs'
 import path from 'node:path'
 
-import { Given, type World } from '@cucumber/cucumber'
+import { Given, Then, When, type World } from '@cucumber/cucumber'
 
 import { repositoryReads } from '../../../../../libs/workflow-core/tests/_helpers/fake-git.js'
 import type { GitResponse } from '../../../../../libs/workflow-core/tests/_helpers/fake-git.js'
 import { baseEnvironment } from '../../../cli/tests/parity/setup.js'
 import type { Sandbox } from '../../../cli/tests/parity/setup.js'
 
+import { assertProblems } from './check-problems.js'
+import { callTools, configFiles, git, sandboxOf, stateOf, writeTree } from './common-tools-world.js'
 import { doublesOf, hasDoubles } from './doubles.js'
-import { configFiles, git, sandboxOf, stateOf, writeTree } from './common-tools-world.js'
 
 const RECORD = '.pecot/state/.pecot-base'
+const UPPER = 'feat/demo/12'
 const SANDBOXES = new WeakMap<World, Sandbox>()
+
+/**
+Given が作成した `acme/demo` の clone
+*/
+export function cloneOf(world: World): Sandbox | undefined {
+  return SANDBOXES.get(world)
+}
+
+/**
+親の PR。reads は、親のブランチの list_pull_requests の結果
+*/
+interface Parent {
+  readonly number: number
+  readonly branch: string
+  reads: readonly unknown[] | undefined
+}
+
+const PARENTS = new WeakMap<World, Parent>()
+
+export function setParent(world: World, number: number, branch: string): void {
+  PARENTS.set(world, { number, branch, reads: undefined })
+}
+
+export function parentReads(world: World): readonly unknown[] | undefined {
+  return PARENTS.get(world)?.reads
+}
+
+function setParentReads(world: World, reads: readonly unknown[]): void {
+  const parent = PARENTS.get(world)
+  if (parent === undefined) throw new Error('親のブランチがありません')
+  parent.reads = reads
+}
+
+/**
+親の PR の状態を、list_pull_requests の結果にする
+*/
+export function setParentPullRequest(world: World, status: 'closed' | 'merged' | 'open', base = 'main'): void {
+  const parent = PARENTS.get(world)
+  if (parent === undefined) throw new Error('親のブランチがありません')
+  const state = status === 'open' ? { state: 'open' } : { state: 'closed', ...status === 'merged' && { merged_at: '2026-11-01T00:00:00Z' } }
+  setParentReads(world, [{ number: parent.number, ...state, html_url: `https://ghes.example.com/acme/demo/pull/${String(parent.number)}`, head: branchEnd(parent.branch), base: branchEnd(base) }])
+}
 
 function run(world: World, ...arguments_: readonly string[]): string {
   const sandbox = SANDBOXES.get(world)
@@ -23,7 +67,7 @@ function run(world: World, ...arguments_: readonly string[]): string {
 }
 
 // システム統合テストは 4 本まで同時に実行し、その worker は process.chdir() を使えないので、build したサーバを子プロセスで起動する
-function useBuiltServer(world: World): void {
+export function useBuiltServer(world: World): void {
   const sandbox = SANDBOXES.get(world)
   if (sandbox !== undefined) stateOf(world).server = { cwd: sandbox.repositoryDirectory, environment: baseEnvironment(sandbox) }
 }
@@ -77,7 +121,7 @@ function branchEnd(reference: string): Record<string, unknown> {
   return { ref: reference, repo: { full_name: 'acme/demo' } }
 }
 
-Given('プロジェクトの設定に `acme\\/demo` があり、開発ブランチが `main` になっている', function (this: World) {
+Given('`acme\\/demo` の clone で、開発ブランチが `main` に設定されている', function (this: World) {
   const sandbox = sandboxOf(this, 'ghes.example.com')
   SANDBOXES.set(this, sandbox)
   const state = stateOf(this)
@@ -88,13 +132,11 @@ Given('プロジェクトの設定に `acme\\/demo` があり、開発ブラン�
   writeTree(state.project, configFiles())
 })
 
-Given(/^`acme\/demo` の `#(\d+)` が Task で、ブランチ `([\w/-]+)` を push してある$/u, function (this: World, number: string, branch: string) {
+Given(/^Task の Issue `#12` のブランチ `([\w/-]+)` が、remote に push されている$/u, function (this: World, branch: string) {
   pushNewBranch(this, branch)
-  const issue = { number: Number(number), html_url: `https://ghes.example.com/acme/demo/issues/${number}`, issue_type: 'Task' }
-  stateOf(this).names.set(`<#${number} の読み取りの結果>`, { issue })
 })
 
-Given(/^ブランチ `([\w/-]+)` に、push していない commit が 1 件ある$/u, function (this: World, branch: string) {
+Given(/^ブランチ `([\w/-]+)` に、push していない commit がある$/u, function (this: World, branch: string) {
   if (hasDoubles(this)) {
     respondToCheck(this, branch, { origin: ORIGIN }, 'origin', 1)
     return
@@ -105,13 +147,18 @@ Given(/^ブランチ `([\w/-]+)` に、push していない commit が 1 件あ�
 })
 
 Given('作業ツリーに、commit していないファイルがある', function (this: World) {
-  const status = `${statusHead('feat/demo/12', 'origin', 1)}Untracked files:\n  (use "git add <file>..." to include in what will be committed)\n\tuncommitted.txt\n\nnothing added to commit but untracked files present (use "git add" to track)\n`
+  if (!hasDoubles(this)) {
+    write(this, 'uncommitted.txt', 'x\n')
+    useBuiltServer(this)
+    return
+  }
+  const status = `${statusHead(UPPER, 'origin', 1)}Untracked files:\n  (use "git add <file>..." to include in what will be committed)\n\tuncommitted.txt\n\nnothing added to commit but untracked files present (use "git add" to track)\n`
   doublesOf(this).git.respond(stateOf(this).project, { status: { stdout: status } })
 })
 
 const REMOTES = new WeakMap<World, Readonly<Record<string, string>>>()
 
-Given(/^Git リポジトリに、`acme\/demo` を指す remote `origin` と、`octocat\/demo` を指す remote `fork` がある$/u, function (this: World) {
+Given('clone に、`octocat\\/demo` を指す remote `fork` がある', function (this: World) {
   REMOTES.set(this, { fork: 'git@ghes.example.com:octocat/demo.git', origin: ORIGIN })
 })
 
@@ -119,64 +166,114 @@ Given(/^ブランチ `([\w/-]+)` が、`(\w+)` だけに push されている$/u
   respondToCheck(this, branch, REMOTES.get(this) ?? {}, pushed, 0)
 })
 
-Given(/^ブランチ `([\w/-]+)` を push してあり、作業ツリーに commit していないファイルがある$/u, function (this: World, branch: string) {
-  pushNewBranch(this, branch)
-  write(this, 'uncommitted.txt', 'x\n')
-  useBuiltServer(this)
-})
-
-Given(/^ブランチ `([\w/-]+)` を push してあり、着手の前の変更が stash に 1 件ある$/u, function (this: World, branch: string) {
+Given('作業の開始の前の変更が、stash に残っている', function (this: World) {
   writeFileSync(path.join(stateOf(this).project, 'README.md'), 'before\n')
   run(this, 'stash', 'push', '-q')
-  pushNewBranch(this, branch)
   useBuiltServer(this)
 })
 
-Given(/^`#\d+` の作業を、`([\w/-]+)` の上にスタックして `session_start` で記録してある$/u, function (this: World, lower: string) {
+Given(/^ブランチ `([\w/-]+)` が、remote に push されている$/u, function (this: World, branch: string) {
+  pushNewBranch(this, branch)
+})
+
+const PARENT_NUMBERS: ReadonlyMap<string, number> = new Map([['feat/demo/10', 11], ['feat/demo/11', 21]])
+
+Given(/^ブランチ `[\w/-]+` の作業が、`([\w/-]+)` の上にスタックして開始されている$/u, function (this: World, lower: string) {
   run(this, 'checkout', '-q', '-b', lower)
   commitFile(this, 'lower.txt')
   run(this, 'push', '-q', '-u', 'origin', lower)
   write(this, RECORD, `${lower} ${run(this, 'rev-parse', `origin/${lower}`)} acme/demo#10\n`)
+  setParent(this, PARENT_NUMBERS.get(lower) ?? 0, lower)
 })
 
-Given(/^ブランチ `([\w/-]+)` をチェックアウトして push してある$/u, function (this: World, branch: string) {
-  pushNewBranch(this, branch)
+Given('親の PR が開いている', function (this: World) {
+  setParentPullRequest(this, 'open')
 })
 
-// list_pull_requests の結果の 1 件を、読み取りの結果の名前で保存する
-function listPullRequest(world: World, number: string, head: string, base: string, state: Readonly<Record<string, unknown>>): void {
-  const pullRequest = { number: Number(number), ...state, html_url: `https://ghes.example.com/acme/demo/pull/${number}`, head: branchEnd(head), base: branchEnd(base) }
-  stateOf(world).names.set(`<#${number} の読み取りの結果>`, [pullRequest])
-}
-
-const MERGED = { state: 'closed', merged_at: '2026-11-01T00:00:00Z' }
-
-Given(/^`([\w/-]+)` の PR `#(\d+)` が(開いている|マージ済みになっている)$/u, function (this: World, branch: string, number: string, status: string) {
-  listPullRequest(this, number, branch, 'main', status === '開いている' ? { state: 'open' } : MERGED)
+Given(/^親の PR が、`([\w/-]+)` にマージされている$/u, function (this: World, base: string) {
+  setParentPullRequest(this, 'merged', base)
 })
 
-Given(/^`([\w/-]+)` の PR `#(\d+)` が `([\w/-]+)` へマージ済みになっている$/u, function (this: World, branch: string, number: string, base: string) {
-  listPullRequest(this, number, branch, base, MERGED)
+Given('親の PR が、マージされずに閉じている', function (this: World) {
+  setParentPullRequest(this, 'closed')
+})
+
+Given('親のブランチの PR が、1 件も無い', function (this: World) {
+  setParentReads(this, [])
 })
 
 // スタック先の Issue の無い記録。開発ブランチ以外からの着手と、番号の無いブランチへのスタックし直しが、同じ形で保存する
-function recordWithoutIssue(world: World, base: string): void {
-  run(world, 'checkout', '-q', '-b', base)
-  commitFile(world, 'base.txt')
-  run(world, 'push', '-q', '-u', 'origin', base)
-  write(world, RECORD, `${base} ${run(world, 'rev-parse', `origin/${base}`)}\n`)
+Given(/^ブランチ `[\w/-]+` (?:の作業が、`([\w/-]+)` から開始|が、親の PR のマージ先の `([\w/-]+)` へスタックし直)されている$/u, function (this: World, started: string | null, restacked: string | null) {
+  const base = started ?? restacked ?? 'main'
+  if (base !== 'main') {
+    run(this, 'checkout', '-q', '-b', base)
+    commitFile(this, 'base.txt')
+    run(this, 'push', '-q', '-u', 'origin', base)
+  }
+  write(this, RECORD, `${base} ${run(this, 'rev-parse', `origin/${base}`)}\n`)
+})
+
+// 呼び出し
+
+const BODY = '見本の変更です。\n'
+
+async function checkPullRequest(world: World, changes: Readonly<Record<string, unknown>> = {}): Promise<void> {
+  const pullRequests = parentReads(world)
+  const pullRequest = { method: 'create', owner: 'acme', repo: 'demo', title: 'feat(demo): #12 見本の変更', head: UPPER, base: 'main', body: `${BODY}\nCloses #12\n` }
+  await callTools(world, [{ name: 'pr_check', arguments: { ...pullRequest, ...pullRequests !== undefined && { reads: { pull_requests: pullRequests } }, ...changes } }])
 }
 
-Given(/^`#\d+` の作業を、`([\w/-]+)` から着手して `session_start` で記録してある$/u, function (this: World, base: string) {
-  recordWithoutIssue(this, base)
+When('エージェントが、PR を作成する前に、内容の誤りを確認する', async function (this: World) {
+  await checkPullRequest(this)
 })
 
-Given(/^エージェントが、`([\w/-]+)` を `pr_restack` で `([\w/-]+)` へスタックし直して push してある$/u, function (this: World, branch: string, base: string) {
-  recordWithoutIssue(this, base)
-  pushNewBranch(this, branch)
+When('エージェントが、本文に `Closes` の無い PR を作成する前に、内容の誤りを確認する', async function (this: World) {
+  const issue = { number: 12, html_url: 'https://ghes.example.com/acme/demo/issues/12', issue_type: 'Task' }
+  await checkPullRequest(this, { body: BODY, reads: { issue: { issue } } })
 })
 
-Given(/^Issue の作業を `session_start` で記録してあり、ブランチ `([\w/-]+)` を push してある$/u, function (this: World, branch: string) {
-  write(this, RECORD, `main ${run(this, 'rev-parse', 'origin/main')}\n`)
-  pushNewBranch(this, branch)
+When('エージェントが、`octocat` の fork のブランチから PR を作成する前に、内容の誤りを確認する', async function (this: World) {
+  await checkPullRequest(this, { head: `octocat:${UPPER}` })
+})
+
+When(/^エージェントが、base が `([\w/-]+)` の PR を作成する前に、内容の誤りを確認する$/u, async function (this: World, base: string) {
+  await checkPullRequest(this, { base })
+})
+
+When(/^エージェントが、`([\w/-]+)` から PR を作成する前に、内容の誤りを確認する$/u, async function (this: World, head: string) {
+  await checkPullRequest(this, { head })
+})
+
+// 確認
+
+Then(/^本文に `(Closes #\d+)` を追加するように案内される$/u, function (this: World, line: string) {
+  assertProblems(this, [{ code: 'missing-closes', candidates: [line] }])
+})
+
+Then('commit を push するように案内される', function (this: World) {
+  assertProblems(this, [{ code: 'unpushed-commits' }])
+})
+
+Then('変更を commit するように案内される', function (this: World) {
+  assertProblems(this, [{ code: 'uncommitted-changes' }])
+})
+
+Then('push していない commit と、commit していない変更の 2 件が案内される', function (this: World) {
+  assertProblems(this, [{ code: 'unpushed-commits' }, { code: 'uncommitted-changes' }])
+})
+
+Then(/^`git push (\w+) ([\w/-]+)` で push するように案内される$/u, function (this: World, remote: string, branch: string) {
+  assertProblems(this, [{ field: 'head', code: 'unpushed-commits', message: `Push Status: ${remote}/${branch} does not exist (not pushed) (fix: git push ${remote} ${branch})` }])
+})
+
+Then(/^`(git remote add [^`]+)` で remote を追加するように案内される$/u, function (this: World, command: string) {
+  assertProblems(this, [{ field: 'head', code: 'unpushed-commits', message: `Push Status: no git remote points to a repository of octocat on github.com (fix: ${command})` }])
+})
+
+Then(/^base を `([\w/-]+)` に変更するように案内される$/u, function (this: World, base: string) {
+  assertProblems(this, [{ code: 'base-mismatch', candidates: [base] }])
+})
+
+Then('Issue に紐づくブランチから PR を作成するように案内される', function (this: World) {
+  assertProblems(this, [{ code: 'head-issue' }])
 })

@@ -1,16 +1,20 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- パスは一時ディレクトリの中 */
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 
 import { After, Before, setDefaultTimeout, setWorldConstructor, World } from '@cucumber/cucumber'
 
-import type { TextFinding } from '../../index.js'
-import type { Hit } from '../../tests/helpers/strings.js'
-
 // コマンドは textlint を起動するので、既定の 5 秒では足りない
 setDefaultTimeout(2 * 60 * 1000)
+
+export interface Violation {
+  readonly file: string
+  readonly line: number
+  readonly column: number
+  readonly ruleId: string
+}
 
 export interface CommandResult {
   readonly stdout: string
@@ -18,34 +22,31 @@ export interface CommandResult {
   readonly exitCode: number
 }
 
+export interface Report {
+  readonly violations: readonly Violation[]
+  // コマンドで検査したときだけある
+  readonly command?: CommandResult
+}
+
+export type Level = 'component' | 'component-integration' | 'system'
+
 export class TextRulesWorld extends World {
   private readonly temporaryDirectories: string[] = []
   private root = ''
-  private commandResult: CommandResult | undefined
-  // @system の Scenario は、ビルドしたコマンドを子プロセスで実行する
-  isSystem = false
-  // lintText に渡す文字列。前提の step が用意し、When の doc string と一致することを確かめる
+  // シナリオのテストレベルのタグ。検査の方法を決める
+  level: Level | undefined
+  // 検査するファイルの、作業ディレクトリからのパス
+  readonly targets: string[] = []
+  // BOM の有無と改行の文字。文書を作成する step が使用する
+  documentFormat = { file: 'docs/bad.md', byteOrderMark: '', newline: '\n' }
   slideText = ''
-  // Markdown の文書と Python の文字列の両方に記載する内容
-  content = ''
-  findings: readonly TextFinding[] = []
-
-  featureText = ''
-  hits: readonly Hit[] = []
-  error: unknown = undefined
+  // ファイルの検査と、スライドの検査の結果
+  fileReport: Report | undefined
+  slideReport: Report | undefined
 
   get directory(): string {
     if (this.root === '') this.root = this.temporaryDirectory()
     return this.root
-  }
-
-  get result(): CommandResult {
-    assert.ok(this.commandResult, 'コマンドを実行する When の step が実行されていない')
-    return this.commandResult
-  }
-
-  set result(result: CommandResult) {
-    this.commandResult = result
   }
 
   temporaryDirectory(): string {
@@ -61,6 +62,23 @@ export class TextRulesWorld extends World {
     writeFileSync(target, text)
   }
 
+  read(file: string): string {
+    return readFileSync(path.join(this.directory, file), 'utf8')
+  }
+
+  // 検査するファイルを作成する
+  writeTarget(file: string, text: string): void {
+    this.write(file, text)
+    if (!this.targets.includes(file)) this.targets.push(file)
+  }
+
+  // 前の step で作成した、検査するファイルの内容を変更する
+  editTarget(edit: (text: string) => string): void {
+    const file = this.targets.at(-1)
+    assert.ok(file !== undefined, '検査するファイルを作成する Given の step が実行されていない')
+    this.write(file, edit(this.read(file)))
+  }
+
   removeTemporaryDirectories(): void {
     for (const directory of this.temporaryDirectories.splice(0)) rmSync(directory, { recursive: true, force: true })
   }
@@ -68,9 +86,13 @@ export class TextRulesWorld extends World {
 
 setWorldConstructor(TextRulesWorld)
 
-Before({ tags: '@system' }, function (this: TextRulesWorld) {
-  this.isSystem = true
-})
+const LEVELS: readonly Level[] = ['component', 'component-integration', 'system']
+
+for (const level of LEVELS) {
+  Before({ tags: `@${level}` }, function (this: TextRulesWorld) {
+    this.level = level
+  })
+}
 
 After(function (this: TextRulesWorld) {
   this.removeTemporaryDirectories()

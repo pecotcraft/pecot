@@ -6,10 +6,7 @@ Feature: project_get
   Rule: project_get は、使用中の設定ファイルの絶対パスを返す
 
     @component-integration
-    Scenario: key を省略すると、設定の要約と一緒に設定ファイルのパスを返す
-      Given 使用中の設定ファイルが `.pecot/config/projects/example-org-1.json` になっている
-      When エージェントが `project_get` を、`key` を省略した次の入力で呼び出す
-        """
-        {"name": "project_get", "arguments": {}}
-        """
-      Then 結果の configPath がその設定ファイルの絶対パスになる
+    Scenario: 設定の要約を取得すると、使用中の設定ファイルの絶対パスを返す
+      Given 使用中の設定ファイルが、`.pecot/config/projects/example-org-1.json` になっている
+      When エージェントが、プロジェクトの設定の要約を取得する
+      Then 使用中の設定ファイルの絶対パスが返される

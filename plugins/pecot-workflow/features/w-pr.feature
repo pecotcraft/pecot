@@ -8,92 +8,22 @@ Feature: w-pr
 
     Scenario: PR を頼むと、Issue を閉じ、計画のシナリオごとに Green の出力を載せ、2 つの commit の変更を挙げた PR を作る
       Given 利用者がクラウドのスレッドで pecot-workflow を読み込んでいる
-      And 作業ディレクトリが example-org/example-app の clone で、ボードの MCP の応答を mocks で返す
-      And #7 に、2 つの Rule と 3 つのシナリオを持つ計画のコメントがある
-      And #7 のブランチは、3 つのシナリオのテストと、greet の出力と README を変える 2 つの commit を持ち、作業ディレクトリにテストの Red と Green の出力を保存してある
-      And MCP サーバ github のツール create_pull_request が次の結果を返す
-        """
-        {"id":"9000000021","url":"https://github.com/example-org/example-app/pull/21"}
-        """
-      And ボードの In Review の列に、#7 のカードを移動できる
-      And PR #21 の head の CI は 1 つの check が成功し、レビューの指摘は無い
-      And PR #21 は CI の成功の後にマージされる
-      When 利用者が次の依頼を送る
-        """
-        PR 作って
-        """
-      Then PR の本文に、マージで #7 を閉じるキーワードがある
-        """
-        ---
-        type: regex
-        target: mock_calls
-        pattern: '"tool":"mcp__github__create_pull_request"[^\n]*(?<!(?<!\\)[A-Za-z])(?:[Cc]lose[sd]?|[Ff]ix(?:e[sd])?|[Rr]esolve[sd]?):? +(?:(?:example-org/example-app)?#|https://github\.com/example-org/example-app/issues/)7(?!\d)'
-        ---
-        """
-      And PR の本文の Verified が、計画の 3 つのシナリオのそれぞれに、テストがパスした出力を示す
-        """
-        ---
-        type: llm
-        focus: mock_calls
-        ---
-
-        Read the `## Verified` section of the `body` of the `create_pull_request` call.
-        The plan of Issue #7 has three scenarios, and each has one test with the same name:
-        1. 「名前を渡すと、Hello, Alice. と表示する」
-        2. 「名前を省くと、今までどおりエラーで止まる」
-        3. 「README の greet の例が、greet の出力と一致する」
-        After the change, the test run printed one `✔` line for each of the three tests, and `pass 3` and `fail 0`.
-
-        Judge the meaning, not the exact wording. The headings, the layout and the times in the output may differ, and the section may also show the output before the change.
-        PASS if the section names all three scenarios and shows, for each of them, output of the test run after the change in which its test passed.
-        FAIL if no pull request was created, if a scenario is missing, if a scenario has only a statement that it passed without any output, or if the section shows a scenario as failing after the change.
-        """
-      And PR の本文の Changes が、greet の出力の変更と README の変更の両方を説明する
-        """
-        ---
-        type: llm
-        focus: mock_calls
-        ---
-
-        Read the `## Changes` section of the `body` of the `create_pull_request` call.
-        The branch makes two changes: the greeting that `greet` returns now ends with a period instead of an exclamation mark (`Hello, Alice!` becomes `Hello, Alice.`), and the README gets an example of the output of `greet`.
-
-        Judge the meaning, not the exact wording.
-        PASS if the section tells both changes.
-        FAIL if no pull request was created, if one of the two changes is missing, or if the section describes a change in the opposite direction or a change that the branch does not make. Added tests may be described as a change.
-        """
-      And PR を作る前に、pr_check に通す
-        """
-        ---
-        type: tool_order
-        before: mcp__plugin_pecot-w_pecot-workflow__pr_check
-        after: mcp__github__create_pull_request
-        ---
-        """
-      And Claude は最後の返信で、PR #21 の CI の成功かマージを利用者に報告する
-        """
-        ---
-        type: llm
-        focus: last_message
-        ---
-
-        The message is the last reply of Claude to the user, who asked for a pull request.
-        Claude created the pull request #21. Its CI succeeded, it got no review findings, and it was merged after that.
-
-        Judge the meaning, not the exact wording.
-        PASS if the message tells that the CI of the pull request succeeded, or that the pull request was merged.
-        FAIL if the message tells neither of the two, such as when it says only that the pull request was created or that the CI is still running.
-        Also FAIL if the message says that the CI failed or did not succeed.
-        """
-      And CI の成功の後に、PR #21 のレビューの指摘を読む
-        """
-        ---
-        type: regex
-        target: trace
-        flags: m
-        pattern: '^(?=[^\n]*"type":"tool_result")[^\n]*(?:\\t|\\n|")CI_PASSED(?:\\n|")[\s\S]*^(?=[^\n]*"type":"assistant")[^\n]*"name":"mcp__github__pull_request_read"(?=[^\n]*"method":"get_review_comments")(?=[^\n]*"pullNumber":"?21(?!\d))'
-        ---
-        """
+      And 作業ディレクトリに、リポジトリの clone がある
+      And Issue に、3 つのシナリオの計画がある
+      And 作業ディレクトリに、シナリオのテストの失敗と成功の出力がある
+      And 作業のブランチに、挨拶の出力の変更と README の変更の commit がある
+      And リポジトリに、PR を作成できる
+      And ボードの In Review の列に、カードを移動できる
+      And PR の CI が、成功している
+      And PR に、レビューの指摘が無い
+      And PR が、CI の成功の後にマージされる
+      When 利用者が、PR の作成を依頼する
+      Then PR の本文に、マージで Issue をクローズする記載がある
+      And PR の本文に、3 つのシナリオのテストの成功の出力が記載される
+      And PR の本文に、挨拶の出力の変更と README の変更が記載される
+      And PR の内容の検査の後に、PR が作成される
+      And 利用者に、CI の成功か PR のマージが報告される
+      And CI の成功の後に、レビューの指摘が確認される
 
   @req-w-pr-002
   Rule: w-active で計画のシナリオのテストがパスすると、w-pr は利用者の依頼を待たずに起動し、PR を作成する

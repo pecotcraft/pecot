@@ -1,0 +1,7 @@
+{
+  "自動レビューのワークフローが、PR のレビューを開始する": "request.md",
+  "一覧の件数を指定する行に、インラインコメントが投稿される": "inline-comment-on-page-size.md",
+  "名前の表示のファイルに、インラインコメントが投稿されない": "no-inline-comment-on-name-format.md",
+  "PR の指摘の一覧に、件数が計画の 50 件と異なることが記載される": "findings-name-page-size.md",
+  "PR の内容の確認の後に、指摘の一覧が投稿される": "read-pull-request-before-posting.md"
+}

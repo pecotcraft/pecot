@@ -11,10 +11,9 @@ import { Given, Then, When } from '@cucumber/cucumber'
 
 import type { World } from '@cucumber/cucumber'
 
-import { failureLog, assetPath, commandEnvironment, createRepository, createWorkspace, git, isRecord, pluginVersion, readJson, recordPassedAudit, REPO_ROOT, resultOf, runShell, stateOf } from './mcp-release-repository.ts'
+import { failureLog, assetPath, commandEnvironment, createRepository, createWorkspace, git, isRecord, pluginVersion, readJson, recordPassedAudit, REPO_ROOT, resultOf, runShell, saveResult, stateOf } from './mcp-release-repository.ts'
 import type { Plugin } from './mcp-release-repository.ts'
 import { runReleaseAudit } from './mcp-audit.steps.ts'
-import { literal } from './world.ts'
 import type { CiWorld } from './world.ts'
 
 const RESPONSE_TIMEOUT_MS = 120_000
@@ -174,60 +173,58 @@ async function startUpdatedRegistry(world: World): Promise<string> {
   return `http://127.0.0.1:${String(address.port)}`
 }
 
-Given(new RegExp(`^リリースの処理で作成した ${PLUGIN} の npm パッケージが、空のディレクトリに \`npm install\` でインストールされている$`), async function (this: CiWorld, plugin: Plugin) {
+Given(new RegExp(`^リリースの処理で作成した ${PLUGIN} の npm パッケージが、空のディレクトリにインストールされている$`), async function (this: CiWorld, plugin: Plugin) {
   const tarball = await createPackage(this, plugin)
   await installPackage(this, tarball)
 })
 
-Given(literal('pecot-tools に、MCP サーバの build の出力先 `cli/dist` が存在しない'), function (this: World) {
+Given('pecot-tools に、MCP サーバの build の結果が無い', function (this: World) {
   createWorkspace(this, 'pecot-tools')
   const { repository } = stateOf(this)
   assert.equal(existsSync(path.join(repository, 'plugins/pecot-tools/cli/dist')), false)
 })
 
-Given('リリースの処理が、その状態から pecot-tools の npm パッケージを作成した', async function (this: CiWorld) {
+Given('その状態から作成した pecot-tools の npm パッケージが、空のディレクトリにインストールされている', async function (this: CiWorld) {
   git(this, 'tag', `pecot-tools-v${pluginVersion(this, 'pecot-tools')}`, 'HEAD')
   await runReleaseAudit(this, 'pecot-tools')
-  await publishPackage(this, 'pecot-tools')
+  await installPackage(this, await publishPackage(this, 'pecot-tools'))
 })
 
-Given(literal('その npm パッケージが、空のディレクトリに `npm install` でインストールされている'), async function (this: World) {
-  const tarball = assetPath(this, tarballName(this, 'pecot-tools'))
-  await installPackage(this, tarball)
+Given(new RegExp(`^リリースの処理で作成した ${PLUGIN} の npm パッケージがある$`), async function (this: CiWorld, plugin: Plugin) {
+  await createPackage(this, plugin)
 })
 
-Given('リリースの処理で作成した pecot-tools の npm パッケージがある', async function (this: CiWorld) {
-  await createPackage(this, 'pecot-tools')
-})
-
-Given('npm パッケージの公開の後に、依存するパッケージのバージョンが npm で更新されている', async function (this: World) {
+Given('npm パッケージの公開の後に、依存するパッケージの新しいバージョンが npm に公開された', async function (this: World) {
   stateOf(this).registry = await startUpdatedRegistry(this)
 })
 
-When('利用者が、空のディレクトリで、npm 12 の `npm install` で npm パッケージをインストールする', async function (this: World, commandLine: string) {
+When('利用者が、pecot-tools の npm パッケージをインストールする', async function (this: CiWorld) {
   const state = stateOf(this)
   assert.ok(state.registry !== undefined)
-  const result = await runShell(this, commandLine, state.installDirectory, { PACKAGE: assetPath(this, tarballName(this, 'pecot-tools')), REGISTRY: state.registry })
-  state.result = result
-  this.attach(result.output, 'text/plain')
+  const result = await runShell(this, 'npx --yes npm@12 install "$PACKAGE" --registry="$REGISTRY"', state.installDirectory, { PACKAGE: assetPath(this, tarballName(this, 'pecot-tools')), REGISTRY: state.registry })
+  saveResult(this, result)
 })
 
-When(new RegExp(`^クライアントが \`node_modules/\\.bin/${PLUGIN}-mcp\` を起動し、\`tools/list\` を呼び出す$`), async function (this: World, _plugin: string, commandLine: string) {
+// インストールした npm パッケージの、MCP サーバを起動するコマンド
+function installedServer(world: World, plugin: string): string {
+  return path.join(stateOf(world).installDirectory, `node_modules/.bin/${plugin}-mcp`)
+}
+
+When(new RegExp(`^クライアントが、${PLUGIN} の MCP サーバからツールの一覧を取得する$`), async function (this: World, plugin: string) {
   const state = stateOf(this)
-  state.toolNames = await listTools(path.join(state.installDirectory, commandLine.trim()), state.installDirectory)
+  state.toolNames = await listTools(installedServer(this, plugin), state.installDirectory)
   this.attach(JSON.stringify(state.toolNames, undefined, 2), 'application/json')
 })
 
 const initializeResults = new WeakMap<World, unknown>()
 
-When(literal('クライアントが `node_modules/.bin/pecot-tools-mcp` を起動し、`initialize` を呼び出す'), async function (this: World, commandLine: string) {
-  const { installDirectory } = stateOf(this)
-  const [initialized] = await callServer(path.join(installDirectory, commandLine.trim()), installDirectory, [])
+When('クライアントが、pecot-tools の MCP サーバに接続する', async function (this: World) {
+  const [initialized] = await callServer(installedServer(this, 'pecot-tools'), stateOf(this).installDirectory, [])
   initializeResults.set(this, initialized)
   this.attach(JSON.stringify(initialized, undefined, 2), 'application/json')
 })
 
-Then(/^`serverInfo` の `name` が `(pecot-tools|pecot-visual)` の応答が返る$/, function (this: World, name: string) {
+Then(/^(pecot-tools|pecot-visual) の MCP サーバが応答する$/, function (this: World, name: string) {
   const initialized = initializeResults.get(this)
   assert.ok(isRecord(initialized) && isRecord(initialized['serverInfo']), JSON.stringify(initialized))
   assert.equal(initialized['serverInfo']['name'], name)
@@ -262,12 +259,8 @@ async function startWithNpx(world: World): Promise<void> {
   world.attach(JSON.stringify(initialized, undefined, 2), 'application/json')
 }
 
-Given('リリースの処理が pecot-visual の npm パッケージを作成した', async function (this: CiWorld) {
-  await createPackage(this, 'pecot-visual')
-})
-
 // --prefix を指定しない npx が失敗することを確認し、devEngines が npx に影響するリポジトリであることを保証する
-Given(literal('利用者のリポジトリの `package.json` の `devEngines` に、`pnpm` が指定されている'), async function (this: World) {
+Given('利用者のリポジトリの devEngines に、pnpm が指定されている', async function (this: World) {
   const directory = userRepository(this)
   mkdirSync(directory)
   writeFileSync(path.join(directory, 'package.json'), `${JSON.stringify({ name: 'user-repository', private: true, devEngines: DEV_ENGINES })}\n`)
@@ -276,13 +269,12 @@ Given(literal('利用者のリポジトリの `package.json` の `devEngines` �
   assert.match(refused.output, /EBADDEVENGINES/)
 })
 
-Given('Claude Code がそのリポジトリで同じコマンドを 1 回実行した', async function (this: World) {
+Given('Claude Code が、そのリポジトリで pecot-visual の MCP サーバに 1 回接続した', async function (this: World) {
   await startWithNpx(this)
   initializeResults.delete(this)
 })
 
-When(literal('Claude Code がそのリポジトリで `npx --prefix=${CLAUDE_PLUGIN_DATA} -y @pecot/visual-mcp@<バージョン>` を実行して接続する'), async function (this: World, commandLine: string) {
-  assert.equal(commandLine.trim(), 'npx --prefix=${CLAUDE_PLUGIN_DATA} -y @pecot/visual-mcp@<バージョン>')
+When('Claude Code が、そのリポジトリで pecot-visual の MCP サーバに接続する', async function (this: World) {
   await startWithNpx(this)
 })
 
@@ -303,14 +295,13 @@ function committedSkills(world: World): ReadonlyMap<string, unknown> {
 
 const readSkills = new WeakMap<World, ReadonlyMap<string, unknown>>()
 
-When(/^クライアントが `node_modules\/\.bin\/pecot-visual-mcp` を起動し、スキルのすべてのファイルを `resources\/read` で読む$/, async function (this: World, commandLine: string) {
-  const { installDirectory } = stateOf(this)
+When('クライアントが、スキルのすべてのファイルを読み取る', async function (this: World) {
   const uris = committedSkills(this).keys().toArray()
-  const [, ...results] = await callServer(path.join(installDirectory, commandLine.trim()), installDirectory, uris.map(uri => ({ method: 'resources/read', params: { uri } })))
+  const [, ...results] = await callServer(installedServer(this, 'pecot-visual'), stateOf(this).installDirectory, uris.map(uri => ({ method: 'resources/read', params: { uri } })))
   readSkills.set(this, new Map(results.map((result, index) => [uris.at(index) ?? '', stringsOf(isRecord(result) ? result['contents'] : undefined, ['text'])[0]])))
 })
 
-Then(/^どのファイルの内容も、npm パッケージを作成した commit の `plugins\/pecot-visual\/skills\/` のファイルと一致する$/, function (this: World) {
+Then('npm パッケージを作成した commit のスキルと同じ内容が返る', function (this: World) {
   const committed = committedSkills(this)
   assert.ok(committed.size > 0)
   assert.deepEqual(readSkills.get(this), committed)
@@ -318,19 +309,18 @@ Then(/^どのファイルの内容も、npm パッケージを作成した commi
 
 const readTemplates = new WeakMap<World, string | undefined>()
 
-When(/^クライアントが `node_modules\/\.bin\/pecot-workflow-mcp` を起動し、`(pecot-template:[^`]+)` を `resources\/read` で読む$/, async function (this: World, uri: string, commandLine: string) {
-  const { installDirectory } = stateOf(this)
-  const [, result] = await callServer(path.join(installDirectory, commandLine.trim()), installDirectory, [{ method: 'resources/read', params: { uri } }])
+When('クライアントが、計画のコメントのテンプレートを読み取る', async function (this: World) {
+  const [, result] = await callServer(installedServer(this, 'pecot-workflow'), stateOf(this).installDirectory, [{ method: 'resources/read', params: { uri: 'pecot-template://comment/plan' } }])
   readTemplates.set(this, stringsOf(isRecord(result) ? result['contents'] : undefined, ['text'])[0])
 })
 
-Then(/^npm パッケージを作成した commit の `(plugins\/pecot-workflow\/[^`]+)` と同じ内容が返る$/, function (this: World, file: string) {
-  const committed = git(this, 'show', `pecot-workflow-v${pluginVersion(this, 'pecot-workflow')}:${file}`)
+Then('npm パッケージを作成した commit のテンプレートと同じ内容が返る', function (this: World) {
+  const committed = git(this, 'show', `pecot-workflow-v${pluginVersion(this, 'pecot-workflow')}:plugins/pecot-workflow/cli/templates/comment/plan.md`)
   assert.ok(committed.length > 0)
   assert.equal(readTemplates.get(this), committed)
 })
 
-Then('インストールされた依存のバージョンが、公開の時点で解決したバージョンと同じになる', function (this: World) {
+Then('公開の時点のバージョンの依存がインストールされる', function (this: CiWorld) {
   assert.equal(resultOf(this).status, 0, resultOf(this).output)
   const state = stateOf(this)
   const installed = path.join(state.installDirectory, 'node_modules/@pecot/tools-mcp')

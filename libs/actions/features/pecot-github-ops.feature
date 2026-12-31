@@ -103,7 +103,7 @@ Feature: pecot-github-ops
       When スキルが、PR に画像を添付する
       Then 操作は成功する
       And attach の job だけが実行される
-      And PR の本文の画像のパスが、画像の URL に変わる
+      And PR の本文の画像の参照が、アップロードされた画像の URL に変わる
 
     @system
     Scenario: PR に画像を添付すると、attach の job だけが実行され、`PECOT_ATTACH_TOKEN` の PAT で画像が PR に添付される

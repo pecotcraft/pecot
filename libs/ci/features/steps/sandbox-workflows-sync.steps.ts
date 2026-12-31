@@ -8,7 +8,7 @@ import process from 'node:process'
 import { Given, Then, When } from '@cucumber/cucumber'
 
 import type { CiWorld } from './world.ts'
-import { installGh, literal, record, REPOSITORY, runScript, text, writeFile } from './world.ts'
+import { installGh, record, REPOSITORY, runScript, text, writeFile } from './world.ts'
 
 const SOURCE = 'repos/pecotcraft/pecot'
 const SANDBOX = 'repos/pecotcraft/pecot-sandbox'
@@ -69,7 +69,7 @@ function calls(world: CiWorld): string[] {
   return existsSync(file) ? readFileSync(file, 'utf8').trim().split('\n') : []
 }
 
-Given('テスト環境の `pecot-review.yml` が、main から作成した内容と異なる', function (this: CiWorld) {
+Given('テスト環境の自動レビューのワークフローの写しが、main から作成した内容と異なる', function (this: CiWorld) {
   prepare(this, ['pecot-review.yml'])
 })
 
@@ -83,20 +83,19 @@ Given('テスト環境の 5 つの写しが、main から作成した内容と�
 })
 
 const STARTS = [
-  '`pecot-review.yml` のテンプレートを変更する PR が、main にマージされる',
-  '開発者が `sandbox-workflows-sync.yml` を起動する',
+  '開発者が、自動レビューのワークフローのテンプレートを変更する PR を main にマージする',
+  '開発者が、テスト環境の写しの更新を開始する',
 ]
 for (const step of STARTS) {
-  When(step, function (this: CiWorld, command: string) {
-    // ワークフローの step が実行するコマンドと、doc string のコマンドが同じことを確認してから実行する
+  When(step, function (this: CiWorld) {
+    // ワークフローの step が同じコマンドを実行することを確認してから実行する
     const workflow = readFileSync(path.join(REPOSITORY, '.github/workflows/sandbox-workflows-sync.yml'), 'utf8')
-    assert.ok(workflow.includes(`run: ${command.trim().replace(/^bash /, '')}`), command)
-    assert.equal(command.trim(), COMMAND)
-    runScript(this, command, this.directory)
+    assert.ok(workflow.includes(`run: ${COMMAND.replace(/^bash /, '')}`), COMMAND)
+    runScript(this, COMMAND, this.directory)
   })
 }
 
-Then(literal('テスト環境の main に、`pecot-review.yml` だけを変更する commit が 1 つ作成される'), function (this: CiWorld) {
+Then('テスト環境の main に、自動レビューのワークフローの写しだけを更新する commit が 1 つ追加される', function (this: CiWorld) {
   const tree = inputs(this.environment['GH_DOUBLE'] ?? '').find(input => input['route'] === `${SANDBOX}/git/trees`)
   const entries: unknown = record(tree?.['body'])['tree']
   assert.deepEqual(
@@ -114,6 +113,6 @@ Then(literal('テスト環境の main に、`pecot-review.yml` だけを変更�
   )
 })
 
-Then('テスト環境の main に、commit は作成されない', function (this: CiWorld) {
+Then('テスト環境の main に、commit が追加されない', function (this: CiWorld) {
   assert.deepEqual({ status: this.last.status, calls: calls(this) }, { status: 0, calls: [] }, this.last.stdout + this.last.stderr)
 })

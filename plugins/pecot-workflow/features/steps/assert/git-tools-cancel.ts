@@ -179,7 +179,8 @@ async function startCall(world: World, tool: string): Promise<void> {
   state.pending = { controller, settled, id, pids, before }
 }
 
-Given('MCP のクライアントが protocolVersion が {int}-{int}-{int} の接続で、サーバに接続している', async function (this: World, year: number, month: number, day: number) {
+// ping は、2025-11-25 の版のプロトコルにだけある
+Given(/^(ping に対応する )?MCP のクライアントが、サーバに接続している$/u, async function (this: World, ping: string | null) {
   const sandbox = createRepository(this, { branches: [{ name: LOWER, commits: [{ message: 'lower', files: { 'lower.txt': '1\n' } }] }] })
   writeProjectConfig(sandbox)
   git(sandbox, ['checkout', '-q', '-b', BRANCH, `origin/${LOWER}`])
@@ -189,80 +190,83 @@ Given('MCP のクライアントが protocolVersion が {int}-{int}-{int} の接
   })
   const state = stateOf(this)
   state.sandbox = sandbox
-  const expected = [year, String(month).padStart(2, '0'), String(Math.abs(day)).padStart(2, '0')].join('-')
-  // ping のある 2025-11-25 は、古い版の交渉でつなぐ
-  state.connection = await connect(this, sandbox, sandbox.repositoryDirectory, { versionNegotiation: { mode: expected === '2025-11-25' ? 'legacy' : { pin: expected } } })
+  const expected = ping === null ? '2026-07-28' : '2025-11-25'
+  state.connection = await connect(this, sandbox, sandbox.repositoryDirectory, { versionNegotiation: { mode: ping === null ? { pin: expected } : 'legacy' } })
   const negotiated = state.connection.client.getNegotiatedProtocolVersion()
   if (negotiated !== expected) throw new Error(`protocolVersion が ${expected} でない: ${String(negotiated)}`)
 })
 
-Given('git の remote への接続が応答を返さず、終了もしない', function (this: World) {
+Given('git の remote が、接続に応答しない', function (this: World) {
   const { sandbox } = prepared(this)
   if (baseEnvironment(sandbox)['GIT_SSH'] !== path.join(sandbox.stubDir, 'fake-ssh')) throw new Error('GIT_SSH がテストダブルでない')
   hangRemote(sandbox)
 })
 
-Given(/^クライアントが呼び出した `(pr_restack|pr_check|session_finish)` が、`(git [\w-]+)` の終了を待っている$/u, async function (this: World, tool: string, command: string) {
-  await startCall(this, tool)
-  const { pids } = pendingOf(this)
-  const [, subcommand = ''] = command.split(' ', 2)
-  const lines = pids.map(pid => commandLine(pid))
-  if (lines.every(line => !line.split(' ').includes(subcommand))) throw new Error(`${command} を待っていない: ${JSON.stringify(lines)}`)
-})
+// 処理ごとの、呼び出すツール
+const TOOL_NAMES: Readonly<Record<string, string>> = {
+  'スタックしたブランチの更新': 'pr_restack',
+  'PR を作成する前の確認': 'pr_check',
+  'マージの後の片付け': 'session_finish',
+}
 
-Given(/^クライアントが呼び出した `(pr_restack|pr_check|session_finish)` が、git のコマンドの終了を待っている$/u, async function (this: World, tool: string) {
-  await startCall(this, tool)
-})
+for (const [operation, tool] of Object.entries(TOOL_NAMES)) {
+  Given(`エージェントが開始した、${operation}が、git のコマンドの終了を待っている`, async function (this: World) {
+    await startCall(this, tool)
+  })
+  for (const subcommand of ['fetch', 'ls-remote', 'pull']) {
+    Given(`エージェントが開始した、${operation}が、\`git ${subcommand}\` の終了を待っている`, async function (this: World) {
+      await startCall(this, tool)
+      const lines = pendingOf(this).pids.map(pid => commandLine(pid))
+      if (lines.every(line => !line.split(' ').includes(subcommand))) throw new Error(`git ${subcommand} を待っていない: ${JSON.stringify(lines)}`)
+    })
+  }
+}
 
-When('クライアントが同じ接続で ping を送る', async function (this: World, input: string) {
+When('MCP のクライアントが、同じ接続で ping を送信する', async function (this: World) {
   const { connection, state } = prepared(this)
-  if (input.trim() !== '{"method": "ping"}') throw new Error(`ping でない入力: ${input}`)
   state.isPinged = await didSucceed(connection.client.ping({ timeout: GONE_MILLISECONDS }))
 })
 
-When('クライアントが同じ接続で `tools\\/list` を送る', async function (this: World, input: string) {
+When('MCP のクライアントが、同じ接続でツールの一覧を要求する', async function (this: World) {
   const { connection, state } = prepared(this)
-  if (input.trim() !== '{"method": "tools/list"}') throw new Error(`tools/list でない入力: ${input}`)
   state.isListed = await didSucceed(connection.client.listTools(undefined, { timeout: GONE_MILLISECONDS }))
 })
 
-When('ホストが、サーバとの接続を閉じる', async function (this: World, input: string) {
+When('Claude Code が、サーバとの接続を閉じる', async function (this: World) {
   const { connection, state } = prepared(this)
-  this.attach(input, 'text/plain')
   const { pid } = connection.transport
   if (pid === null) throw new Error('サーバのプロセスが無い')
   await connection.transport.close()
   state.isServerGone = await didBecome(() => !isAlive(pid), GONE_MILLISECONDS)
 })
 
-When('クライアントがその呼び出しをキャンセルする', async function (this: World, input: string) {
-  if (input.trim() !== '{"method": "notifications/cancelled"}') throw new Error(`取り消しでない入力: ${input}`)
+When('MCP のクライアントが、その呼び出しをキャンセルする', async function (this: World) {
   const { controller, settled } = pendingOf(this)
   controller.abort('cancelled by the scenario')
   if (await settled) throw new Error('取り消した呼び出しが結果を返した')
 })
 
-Then('サーバが git のコマンドの終了を待たずに、ping に応答する', function (this: World) {
+Then('git のコマンドの終了の前に、ping の応答が返される', function (this: World) {
   const actual = [stateOf(this).isPinged, pendingOf(this).pids.every(pid => isAlive(pid))]
   if (!isDeepStrictEqual(actual, [true, true])) throw new Error(`ping の応答と git のプロセスの実行中が違う: ${JSON.stringify(actual)}`)
 })
 
-Then('サーバが `git fetch` の終了を待たずに、ツールの一覧を返す', function (this: World) {
+Then('`git fetch` の終了の前に、ツールの一覧が返される', function (this: World) {
   const actual = [stateOf(this).isListed, pendingOf(this).pids.every(pid => isAlive(pid))]
   if (!isDeepStrictEqual(actual, [true, true])) throw new Error(`tools/list の応答と git のプロセスの実行中が違う: ${JSON.stringify(actual)}`)
 })
 
-Then('サーバのプロセスが終了する', function (this: World) {
+Then('サーバのプロセスが、終了する', function (this: World) {
   if (!stateOf(this).isServerGone) throw new Error('サーバのプロセスが残っている')
 })
 
-Then('git のコマンドのプロセスと、その子プロセスが終了する', async function (this: World) {
+Then('git のコマンドのプロセスと子プロセスが、終了する', async function (this: World) {
   const { pids } = pendingOf(this)
   const isGone = await didBecome(() => pids.every(pid => !isAlive(pid)), GONE_MILLISECONDS)
   if (!isGone) throw new Error(`プロセスが残っている: ${JSON.stringify(pids.filter(pid => isAlive(pid)))}`)
 })
 
-Then('サーバがキャンセルされた呼び出しに応答を返さない', async function (this: World) {
+Then('キャンセルした呼び出しの結果が、返されない', async function (this: World) {
   const { connection, state } = prepared(this)
   await connection.client.ping({ timeout: GONE_MILLISECONDS })
   // ping の応答が記録されていないと、応答の無さを確かめたことにならない
@@ -270,14 +274,14 @@ Then('サーバがキャンセルされた呼び出しに応答を返さない',
   if (state.answered.includes(pendingOf(this).id)) throw new Error('取り消した呼び出しに応答した')
 })
 
-Then('ブランチと、pecot の状態のファイルが、呼び出しの前から変化しない', function (this: World) {
+Then('ブランチと pecot の状態のファイルが、呼び出しの前から変化しない', function (this: World) {
   const { sandbox } = prepared(this)
   const { before } = pendingOf(this)
   const after = snapshotOf(sandbox)
   if (after !== before) throw new Error(`変化した: ${before} → ${after}`)
 })
 
-Then('同じ接続で `session_show` を `\\{"directory": "."}` で呼び出すと、結果を返す', async function (this: World) {
+Then('同じ接続で、作業の状態を取得できる', async function (this: World) {
   const { connection, state } = prepared(this)
   const result = await callTool(this, connection.client, 'session_show', { directory: '.' })
   const actual = [result.isError === true, state.answered.includes(pendingOf(this).id)]

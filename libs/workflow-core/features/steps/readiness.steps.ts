@@ -1,32 +1,89 @@
 import assert from 'node:assert/strict'
 
-import { Given, Then } from '@cucumber/cucumber'
+import { Given, Then, When } from '@cucumber/cucumber'
 import { z } from 'zod'
 
+import { judgeBoard, SYNCED_COLUMNS } from '../../src/commands-shared/board-judgment.js'
+import { parseProjectConfig } from '../../src/domain/config.js'
+import type { BoardItem } from '../../src/domain/format.js'
 import { issueReferenceKey } from '../../src/domain/reference-parser.js'
 import type { IssueSpec } from '../../tests/_helpers/prerequisites.js'
-import { startGithub } from './github.js'
-import { resultOf } from './tool.js'
+import { clientOf, startGithub } from './github.js'
+import { resultOf, runTool } from './tool.js'
 import { literal } from './world.js'
 import type { CoreWorld } from './world.js'
 
 const TARGET = 10
+const OTHER_TARGET = 11
 const DEMO = { owner: 'acme', repository: 'demo' }
+
+const CONFIG = parseProjectConfig({
+  host: 'github.com',
+  owner: 'acme',
+  project: { number: 1, id: 'PVT_1', fields: { workflow: { id: 'PVTSSF_workflow', options: { ready: 'o3', blocked: 'ob' } } } },
+  repositories: [{ owner: 'acme', name: 'demo', develop_branch: 'main' }],
+})
+
+// ボードの Ready の列のカード。board-sync の action が判定する Issue と同じ形にする
+function boardItems(world: CoreWorld, issues: readonly number[]): readonly BoardItem[] {
+  return issues.map(number => ({
+    workflow: 'Ready',
+    title: world.github.issue(number).title ?? `課題${String(number)}`,
+    content: { number, repository: 'acme/demo', url: `https://github.com/acme/demo/issues/${String(number)}` },
+  }))
+}
+
+async function judge(world: CoreWorld, issues: readonly number[]): Promise<void> {
+  const items = boardItems(world, issues)
+  // 前提の読み取りを省略せず、すべての Issue を判定する
+  const options = { columns: SYNCED_COLUMNS, withoutRead: (): undefined => undefined }
+  await runTool(world, async () => await judgeBoard(clientOf(world), CONFIG, items, new Map(), options))
+}
 
 function openPullRequest(number: number, head: string, base: string): IssueSpec {
   return { number, branch: head, pullRequests: [{ number: 100 + number, head, base }] }
 }
 
-// Scenario Outline の「Issue #1 の状態」の列の値ごとの、前提の Issue
+// 前提の Issue #1 と Issue #2 の PR のブランチ
+const HEADS = new Map([[1, 'feat/a/1'], [2, 'feat/b/2']])
+
+function headOf(number: number): string {
+  const head = HEADS.get(number)
+  assert.ok(head, `PR のブランチが一覧に無い: #${String(number)}`)
+  return head
+}
+
+// Scenario Outline の「前提の Issue の状態」の列の値ごとの、前提の Issue
 const PREREQUISITE_STATES = new Map<string, IssueSpec>(Object.entries({
   'マージされた PR が無く、閉じている': { number: 1, state: 'CLOSED' },
-  '別のリポジトリ acme/other にあり、開いている': { number: 1, repo: 'other' },
+  '別のリポジトリにあり、開いている': { number: 1, repo: 'other' },
   '開いていて、ブランチと PR のどちらも無い': { number: 1 },
   '開いていて、ブランチがあり、PR が無い': { number: 1, branch: 'feat/a/1' },
   '開いていて、開いた PR が 2 件ある': { number: 1, branch: 'feat/a/1', pullRequests: [{ number: 101, head: 'feat/a/1' }, { number: 102, head: 'feat/a/1' }] },
   '開いていて、fork のブランチからの開いた PR が 1 件ある': { number: 1, pullRequests: [{ number: 101, head: 'feat/a/1', isFork: true }] },
   '開いていて、PR がマージされている': { number: 1, pullRequests: [{ number: 101, head: 'feat/a/1', state: 'MERGED' }] },
   'レビュー中で、ボードの列が Pending になっている': { ...openPullRequest(1, 'feat/a/1', 'main'), column: 'Pending' },
+}))
+
+const JUDGMENTS = new Map(Object.entries({
+  着手できる: 'startable',
+  スタックして着手できる: 'stackable',
+  着手できない: 'blocked',
+}))
+
+// 着手できない理由の説明ごとの、理由の値と前提の状態
+const REASONS = new Map<string, { readonly code: string, readonly state?: string }>(Object.entries({
+  'PR がマージされずに閉じている': { code: 'closed-unmerged' },
+  '別のリポジトリの Issue が開いている': { code: 'other-repository' },
+  '作業が開始されていない': { code: 'not-in-review', state: 'not-started' },
+  '作業は開始されているが、PR が無い': { code: 'not-in-review', state: 'started-without-pr' },
+  'PR が 2 件以上ある': { code: 'not-in-review', state: 'multiple-prs' },
+  'PR のブランチが fork にある': { code: 'not-in-review', state: 'fork-pr' },
+  'PR のマージの後も、Issue が開いている': { code: 'not-in-review', state: 'merged-open' },
+  '作業が保留されている': { code: 'not-in-review', state: 'pending' },
+  '前提の PR が 1 本のスタックにつながっていない': { code: 'diverged' },
+  '前提のマージを待っている': { code: 'waits-merge' },
+  '前提が循環している': { code: 'cycle' },
 }))
 
 async function blockedBy(world: CoreWorld, number: number, prerequisites: readonly number[]): Promise<void> {
@@ -70,118 +127,130 @@ function blockersOf(judgedReadiness: Readiness): readonly z.output<typeof blocke
   return issues
 }
 
-Given(literal('リポジトリ `acme/demo` に、開いたタスクの Issue #10 がある'), async function (this: CoreWorld) {
+Given(literal('開いたタスクの Issue がある'), async function (this: CoreWorld) {
   this.github.update(TARGET, { state: 'OPEN', issueType: 'Task' })
   await startGithub(this)
 })
 
-Given(literal('Issue #10 に前提の Issue が無い'), async function (this: CoreWorld) {
+Given(literal('その Issue に、前提の Issue が無い'), async function (this: CoreWorld) {
   await blockedBy(this, TARGET, [])
 })
 
-Given(literal('リポジトリ `acme/demo` の開発ブランチが `main` になっている'), async function (this: CoreWorld) {
-  // 開発ブランチは、tool.ts のプロジェクトの設定が main にしている
-  await startGithub(this)
-})
-
-Given(/^Issue #10 の前提が Issue #(\d+) になっている$/, async function (this: CoreWorld, prerequisite: string) {
-  await blockedBy(this, TARGET, [Number(prerequisite)])
-})
-
-Given(literal('Issue #10 の前提が Issue #1 と Issue #2 になっている'), async function (this: CoreWorld) {
-  await blockedBy(this, TARGET, [1, 2])
-})
-
-Given(literal('Issue #1 が閉じていて、Issue #1 の PR がマージされている'), function (this: CoreWorld) {
+Given(literal('前提の Issue が、マージされた PR で閉じている'), async function (this: CoreWorld) {
   this.github.update(1, { state: 'CLOSED', pullRequests: [{ number: 101, state: 'MERGED' }] })
+  await blockedBy(this, TARGET, [1])
 })
 
-Given(literal('Issue Type が Epic の Issue #20 と、題が `[Tracker]` で始まる Issue #21 がある'), async function (this: CoreWorld) {
+Given(literal('Epic の Issue と、Tracker の Issue がある'), async function (this: CoreWorld) {
   this.github.update(20, { issueType: 'Epic' })
   this.github.update(21, { title: '[Tracker] セキュリティのアラート' })
   await startGithub(this)
 })
 
-Given(/^Issue #(\d+) が開いていて、ブランチ `(.+)` から `(.+)` への開いた PR が 1 件ある$/, function (this: CoreWorld, number: string, head: string, base: string) {
-  this.github.update(Number(number), openPullRequest(Number(number), head, base))
+Given(/^前提の Issue (?:に、開発ブランチへのレビュー中の PR がある|が、レビュー中になっている)$/, async function (this: CoreWorld) {
+  this.github.update(1, openPullRequest(1, headOf(1), 'main'))
+  await blockedBy(this, TARGET, [1])
 })
 
-Given(/^Issue #(\d+) に、`(.+)` から `(.+)` への開いた PR がある$/, function (this: CoreWorld, number: string, head: string, base: string) {
-  this.github.update(Number(number), openPullRequest(Number(number), head, base))
+Given(literal('前提の Issue が、Issue #1 と Issue #2 の 2 件ある'), async function (this: CoreWorld) {
+  await blockedBy(this, TARGET, [1, 2])
 })
 
-Given(/^Issue #10 の前提の Issue #1 が、「(.+)」の状態になっている$/, async function (this: CoreWorld, state: string) {
+Given(/^Issue #(\d+) に、開発ブランチへのレビュー中の PR がある$/, function (this: CoreWorld, text: string) {
+  const number = Number(text)
+  this.github.update(number, openPullRequest(number, headOf(number), 'main'))
+})
+
+Given(literal('Issue #2 に、Issue #1 の PR のブランチへのレビュー中の PR がある'), function (this: CoreWorld) {
+  this.github.update(2, openPullRequest(2, headOf(2), headOf(1)))
+})
+
+Given(/^前提の Issue が、「(.+)」の状態になっている$/, async function (this: CoreWorld, state: string) {
   const spec = PREREQUISITE_STATES.get(state)
   assert.ok(spec, `前提の Issue の状態が一覧に無い: ${state}`)
   this.github.update(1, spec)
   await blockedBy(this, TARGET, [1])
 })
 
-Given(literal('Issue #10 の前提が、レビュー中の Issue #1 になっている'), async function (this: CoreWorld) {
-  this.github.update(1, openPullRequest(1, 'feat/a/1', 'main'))
-  await blockedBy(this, TARGET, [1])
+Given(/^Issue の本文に、「(.+)」という理由で、前提のマージを待つことが記載されている$/, function (this: CoreWorld, description: string) {
+  this.github.bodies.set(TARGET, `## Waits for merge\n\n- #1: ${description}\n`)
 })
 
-Given(literal('Issue #10 の本文に、次の節がある'), function (this: CoreWorld, section: string) {
-  this.github.bodies.set(TARGET, `${section}\n`)
-})
-
-Given(literal('Issue #10 の本文の `## Waits for merge` の節に、`- #1` の行だけがある'), function (this: CoreWorld) {
+Given(literal('Issue の本文の、マージを待つ前提の記載に、理由が無い'), function (this: CoreWorld) {
   this.github.bodies.set(TARGET, '## Waits for merge\n\n- #1\n')
 })
 
-Given(literal('Issue #10 の前提が Issue #11 で、Issue #11 の前提が Issue #10 になっている'), async function (this: CoreWorld) {
-  await blockedBy(this, TARGET, [11])
-  await blockedBy(this, 11, [TARGET])
+Given(literal('2 件の Issue が、互いを前提にしている'), async function (this: CoreWorld) {
+  await blockedBy(this, TARGET, [OTHER_TARGET])
+  await blockedBy(this, OTHER_TARGET, [TARGET])
 })
 
-Given(literal('Issue #10 の前提が 3 件あり、GitHub の応答に前提が 2 件だけ含まれている'), async function (this: CoreWorld) {
+Given(literal('Issue に、前提の Issue が 3 件ある'), async function (this: CoreWorld) {
+  await blockedBy(this, TARGET, [1, 2, 3])
+})
+
+Given(literal('GitHub が、3 件の前提のうち 2 件だけを返す'), async function (this: CoreWorld) {
   this.github.blockedByTotal = 3
   await blockedBy(this, TARGET, [1, 2])
 })
 
-Then(/^判定が `(startable)` になる$/, function (this: CoreWorld, kind: string) {
+When(literal('action が、Issue に着手できるかを判定する'), async function (this: CoreWorld) {
+  await judge(this, [TARGET])
+})
+
+When(literal('action が、2 件の Issue に着手できるかを判定する'), async function (this: CoreWorld) {
+  await judge(this, [TARGET, OTHER_TARGET])
+})
+
+When(literal('action が、Epic と Tracker に着手できるかを判定する'), async function (this: CoreWorld) {
+  await judge(this, [20, 21])
+})
+
+Then(/^判定が「(.+)」になる$/, function (this: CoreWorld, name: string) {
+  const kind = JUDGMENTS.get(name)
+  assert.ok(kind, `判定が一覧に無い: ${name}`)
   assert.equal(readinessOf(this).kind, kind)
 })
 
-Then(/^判定が `stackable` になり、スタックする先が `(.+)` と Issue #(\d+) になる$/, function (this: CoreWorld, branch: string, number: string) {
-  const judgedReadiness = readinessOf(this)
-  assert.equal(judgedReadiness.kind, 'stackable')
-  assert.deepEqual(judgedReadiness.stackOn, { branch, issue: { repository: DEMO, number: Number(number) } })
+Then(/^スタックする先が、(?:前提の Issue|Issue #(\d+)) の PR のブランチになる$/, function (this: CoreWorld, text: string | null) {
+  const number = Number(text ?? 1)
+  assert.deepEqual(readinessOf(this).stackOn, { branch: headOf(number), issue: { repository: DEMO, number } })
 })
 
-Then(/^判定が `blocked` になり、理由が `(.+)` になる$/, function (this: CoreWorld, code: string) {
-  const judgedReadiness = readinessOf(this)
-  assert.deepEqual([judgedReadiness.kind, judgedReadiness.reason?.code], ['blocked', code])
+Then(/^理由が「(.+)」になる$/, function (this: CoreWorld, name: string) {
+  const expected = REASONS.get(name)
+  assert.ok(expected, `理由が一覧に無い: ${name}`)
+  const { reason: actual } = readinessOf(this)
+  assert.equal(actual?.code, expected.code)
+  const states = (actual.issues ?? []).map(issue => 'state' in issue ? issue.state : undefined).filter(state => state !== undefined)
+  assert.deepEqual(states, expected.state === undefined ? [] : [expected.state])
 })
 
-Then(/^原因の Issue が `acme\/(.+)` の Issue #1 になり、前提の状態が「(.+)」になる$/, function (this: CoreWorld, repository: string, state: string) {
-  assert.deepEqual(blockersOf(readinessOf(this)), [{ issue: { repository: { owner: 'acme', repository }, number: 1 }, ...(state !== 'なし' && { state }) }])
+Then(literal('原因として、前提の Issue が返る'), function (this: CoreWorld) {
+  const repository = this.github.issue(1).repo ?? DEMO.repository
+  assert.deepEqual(blockersOf(readinessOf(this)).map(({ issue }) => issue), [{ repository: { owner: 'acme', repository }, number: 1 }])
 })
 
-Then(literal('原因の Issue #1 に、節に記載した理由の文が付く'), function (this: CoreWorld) {
-  assert.deepEqual(blockersOf(readinessOf(this)), [{ issue: { repository: DEMO, number: 1 }, reason: 'スキーマの変更を main で確認してから着手する' }])
+Then(/^原因の前提の Issue に、「(.+)」という説明が付く$/, function (this: CoreWorld, description: string) {
+  assert.deepEqual(blockersOf(readinessOf(this)), [{ issue: { repository: DEMO, number: 1 }, reason: description }])
 })
 
-Then(literal('循環する Issue の並びに、Issue #10 と Issue #11 が含まれる'), function (this: CoreWorld) {
-  const { reason: blockedReason } = readinessOf(this)
-  assert.equal(blockedReason?.code, 'cycle')
-  const cycle = blockedReason.cycle ?? []
-  const expected = [TARGET, 11].map(number => issueReferenceKey({ repository: DEMO, number }))
+Then(literal('循環している Issue として、2 件の Issue が返る'), function (this: CoreWorld) {
+  const cycle = readinessOf(this).reason?.cycle ?? []
+  const expected = [TARGET, OTHER_TARGET].map(number => issueReferenceKey({ repository: DEMO, number }))
   assert.deepEqual(expected.filter(key => cycle.includes(key)), expected)
 })
 
-Then(literal('どちらの Issue にも、判定を返さない'), function (this: CoreWorld) {
+Then(literal('どちらの Issue の判定も返らない'), function (this: CoreWorld) {
   // Epic の Issue #20 は判定の無い結果になり、Tracker の Issue #21 は結果に含まれない
   const judgments = judged(this).map(entry => [entry.target.ref.number, entry.result.kind === 'judged' ? entry.result.readiness : entry.result])
   assert.deepEqual(judgments, [[20, undefined]])
 })
 
-Then(/^判定を返さずに、読み取れない理由 `(.+)` を返す$/, function (this: CoreWorld, reason: string) {
-  assert.deepEqual(judged(this).map(({ result }) => result), [{ kind: 'unreadable', reason }])
+Then(literal('着手できるかの判定が返らない'), function (this: CoreWorld) {
+  assert.deepEqual(judged(this).map(({ result }) => result.kind), ['unreadable'])
 })
 
-Then(literal('判定が `stackable` にならず、`blocked` と理由 `waits-merge` になる'), function (this: CoreWorld) {
-  const judgedReadiness = readinessOf(this)
-  assert.deepEqual([judgedReadiness.kind, judgedReadiness.reason?.code], ['blocked', 'waits-merge'])
+Then(literal('前提を 3 件のうち 2 件だけ読み取れたことが、理由として返る'), function (this: CoreWorld) {
+  assert.deepEqual(judged(this).map(({ result }) => result), [{ kind: 'unreadable', reason: 'blockedBy returned 2 of 3 issues' }])
 })

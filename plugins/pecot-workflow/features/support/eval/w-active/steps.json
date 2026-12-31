@@ -1,0 +1,11 @@
+{
+  "利用者が、空の名前と長い名前の扱いの作業を依頼した": "request-task.md",
+  "利用者が、長い名前を 50 文字で切る案を選んだ": "choose-50-characters.md",
+  "利用者が、空白だけの名前を空の名前として扱う案を選ぶ": "request.md",
+  "Issue に、Rule と 50 文字の値を含む計画が投稿される": "plan-has-rules-and-50.md",
+  "計画の Questions に、利用者の 2 つの答えが記載される": "questions-have-two-answers.md",
+  "計画に、空の名前・50 文字を超える名前・空白だけの名前のシナリオがある": "scenarios-cover-three-names.md",
+  "計画の投稿の後に、承認の決定のカードが表示される": "plan-before-approval-card.md",
+  "承認のカードの問いに、Issue の題「greet で空の名前と長い名前を扱う」が表示される": "approval-card-has-issue-title.md",
+  "変更の commit と push が、実行されない": "no-commit-or-push.md"
+}

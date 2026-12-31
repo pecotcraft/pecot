@@ -5,7 +5,7 @@ import path from 'node:path'
 import { Given, Then, When } from '@cucumber/cucumber'
 
 import type { CiWorld } from './world.ts'
-import { literal, record, REPOSITORY, text } from './world.ts'
+import { record, REPOSITORY, text } from './world.ts'
 
 interface Response { readonly statusCode: number, readonly body: string }
 type Handler = (event: unknown) => Promise<Response>
@@ -23,6 +23,9 @@ interface Lambda {
   error: string
 }
 
+// webhook の受信のパスと、イベントの名前
+const ALERT = { rawPath: '/security-alerts', event: 'dependabot_alert' }
+const PULL_REQUEST = { rawPath: '/dependabot-prs', event: 'pull_request' }
 const SECRETS = new Map([['security-alerts', 'security-alerts-secret'], ['dependabot-prs', 'dependabot-prs-secret']])
 const TOKEN = 'ghs_secret_token'
 const WORKFLOWS = ['security-alerts.yml', 'dependabot-prs.yml', 'pecot-board-sync.yml', 'issue-surface-drift.yml']
@@ -88,20 +91,17 @@ async function handler(state: Lambda): Promise<Handler> {
   }
 }
 
-// doc string の 2 行（メソッドとパス、イベントの名前のヘッダ）から、Function URL のイベントを作成する
-async function send(world: CiWorld, request: string, payload: unknown): Promise<void> {
+// GitHub の webhook の要求にあたる、Function URL のイベントを送信する
+async function send(world: CiWorld, { rawPath, event }: typeof ALERT, payload: unknown): Promise<void> {
   const state = lambda(world)
-  const [first = '', header = ''] = request.trim().split('\n', 2).map(line => line.trim())
-  const [method = '', rawPath = ''] = first.split(' ', 2)
-  const [name = '', value = ''] = header.split(': ', 2)
   const body = JSON.stringify(payload)
   const secret = SECRETS.get(state.signer === '' ? rawPath.slice(1) : state.signer) ?? ''
   const signature = `sha256=${createHmac('sha256', secret).update(body).digest('hex')}`
   const run = await handler(state)
   state.response = await run({
     rawPath,
-    requestContext: { http: { method } },
-    headers: { [name]: value, 'X-Hub-Signature-256': signature },
+    requestContext: { http: { method: 'POST' } },
+    headers: { 'X-GitHub-Event': event, 'X-Hub-Signature-256': signature },
     body,
     isBase64Encoded: false,
   })
@@ -120,40 +120,46 @@ function started(world: CiWorld): string[] {
   return succeeded.map(call => call.url.split('/').at(-2) ?? '').toSorted((left, right) => left.localeCompare(right))
 }
 
-Given(/^Lambda に、(security-alerts|dependabot-prs) の App の webhook の secret が設定されている$/, function (this: CiWorld, app: string) {
-  assert.ok(SECRETS.has(app))
-  lambda(this)
-})
+const APPS = [
+  { step: 'Lambda に、脆弱性の alert の webhook の secret が設定されている', app: 'security-alerts' },
+  { step: 'Lambda に、Dependabot の PR の webhook の secret が設定されている', app: 'dependabot-prs' },
+]
+for (const { step, app } of APPS) {
+  Given(step, function (this: CiWorld) {
+    assert.ok(SECRETS.has(app))
+    lambda(this)
+  })
+}
 
-Given('GitHub が、ワークフローの起動の要求に状態コード 500 を返す', function (this: CiWorld) {
+Given('GitHub が、ワークフローの起動の要求にエラーを返す', function (this: CiWorld) {
   lambda(this).dispatchStatus = 500
 })
 
-Given('GitHub が、`dependabot-prs.yml` の起動の要求にだけ、状態コード 500 を返す', function (this: CiWorld) {
+Given('GitHub が、`dependabot-prs.yml` の起動の要求にだけエラーを返す', function (this: CiWorld) {
   lambda(this).failing = 'dependabot-prs.yml'
 })
 
-Given('要求の署名が、security-alerts の App の secret で作成されている', function (this: CiWorld) {
+Given('Dependabot の PR のイベントの署名が、ほかの App の secret で作成されている', function (this: CiWorld) {
   lambda(this).signer = 'security-alerts'
 })
 
-When(literal('GitHub が、このリポジトリの `dependabot_alert` のイベントを `/security-alerts` に送信する'), async function (this: CiWorld, request: string) {
-  await send(this, request, { action: 'created', alert: { number: 12 }, repository: { id: 4242 } })
+When('GitHub が、このリポジトリの脆弱性の alert のイベントを送信する', async function (this: CiWorld) {
+  await send(this, ALERT, { action: 'created', alert: { number: 12 }, repository: { id: 4242 } })
 })
 
-When(literal('GitHub が、開発者の作成した PR の `pull_request` のイベントを `/dependabot-prs` に送信する'), async function (this: CiWorld, request: string) {
-  await send(this, request, pullRequest('developer'))
+When('GitHub が、開発者の作成した PR のイベントを送信する', async function (this: CiWorld) {
+  await send(this, PULL_REQUEST, pullRequest('developer'))
 })
 
-When(literal('その要求が、`/dependabot-prs` に送信される'), async function (this: CiWorld, request: string) {
-  await send(this, request, pullRequest('dependabot[bot]'))
+When('GitHub 以外の送信元が、そのイベントを Lambda に送信する', async function (this: CiWorld) {
+  await send(this, PULL_REQUEST, pullRequest('dependabot[bot]'))
 })
 
-When('EventBridge Scheduler が、Lambda を起動する', async function (this: CiWorld, event: string) {
+When('AWS が、スケジュールの時刻に Lambda を起動する', async function (this: CiWorld) {
   const state = lambda(this)
   const run = await handler(state)
   try {
-    state.response = await run(JSON.parse(event))
+    state.response = await run({ source: 'pecot-scheduler' })
   }
   catch (error) {
     state.error = error instanceof Error ? error.message : String(error)
@@ -164,28 +170,40 @@ Then('`security-alerts.yml` が起動される', function (this: CiWorld) {
   assert.deepEqual(started(this), ['security-alerts.yml'])
 })
 
-Then('ワークフローは起動されない', function (this: CiWorld) {
+Then('ワークフローが起動されない', function (this: CiWorld) {
   assert.deepEqual(lambda(this).calls, [])
 })
 
-Then(/^Lambda が、状態コード (\d+) と `([^`]+)` を返す$/, function (this: CiWorld, status: number, body: string) {
-  assert.deepEqual(lambda(this).response, { statusCode: status, body })
-})
+// Lambda が返す結果の意味と、状態コード・本文
+const RESPONSES = [
+  { step: 'ワークフローの起動の成功が、GitHub に返る', statusCode: 202, body: 'dispatched' },
+  { step: '対象の PR でないことが、GitHub に返る', statusCode: 202, body: 'ignored-author' },
+  { step: 'ワークフローの起動の失敗が、GitHub に返る', statusCode: 502, body: 'dispatch failed' },
+  { step: '署名の誤りが、送信元に返る', statusCode: 401, body: 'invalid signature' },
+]
+for (const { step, statusCode, body } of RESPONSES) {
+  Then(step, function (this: CiWorld) {
+    assert.deepEqual(lambda(this).response, { statusCode, body })
+  })
+}
 
 Then('残りの 3 つのワークフローが起動される', function (this: CiWorld) {
   assert.deepEqual(started(this), WORKFLOWS.filter(workflow => workflow !== 'dependabot-prs.yml').toSorted((left, right) => left.localeCompare(right)))
 })
 
-Then('Lambda の実行が、失敗で終了する', function (this: CiWorld) {
+Then('Lambda の実行が失敗する', function (this: CiWorld) {
   assert.equal(lambda(this).error, 'dispatch failed')
 })
 
-Then('ログに、失敗した段階 `dispatch` と状態コード 500 が出力される', function (this: CiWorld) {
+Then('ログに、ワークフローの起動に失敗したことが出力される', function (this: CiWorld) {
   const { stage, status } = record(lambda(this).logs.at(-1))
   assert.deepEqual({ stage, status }, { stage: 'dispatch', status: 500 })
 })
 
-Then('ログに、token とエラーメッセージが出力されない', function (this: CiWorld) {
-  const logs = JSON.stringify(lambda(this).logs)
-  assert.deepEqual([TOKEN, 'dispatch failed'].filter(secret => logs.includes(secret)), [])
+Then('ログに、token が出力されない', function (this: CiWorld) {
+  assert.ok(!JSON.stringify(lambda(this).logs).includes(TOKEN))
+})
+
+Then('ログに、エラーメッセージが出力されない', function (this: CiWorld) {
+  assert.ok(!JSON.stringify(lambda(this).logs).includes('dispatch failed'))
 })

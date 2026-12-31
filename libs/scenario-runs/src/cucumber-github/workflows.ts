@@ -956,7 +956,7 @@ export function createMarkdownBranch(world: AssertWorld): void {
   pushTemporaryBranch(world, 'pecot-render', 'render.md')
 }
 
-Given('画像の印を本文に持つ draft の PR がある', async function (this: AssertWorld) {
+Given('下書きの PR の本文に、手元の画像 `cuj-shot.png` への参照がある', async function (this: AssertWorld) {
   await createImagePull(this)
 })
 
@@ -971,7 +971,7 @@ function writeMarkdown(world: AssertWorld): void {
   writeFileSync(path.join(workDirectory(world), 'render.md'), '# 描かせる文書\n\n```mermaid\nflowchart LR\n  A[依頼] --> B[計画]\n```\n')
 }
 
-Given('描かせる Markdown のファイルが手元にある', function (this: AssertWorld) {
+Given('手元に、見出しと Mermaid の図がある Markdown のファイル `render.md` がある', function (this: AssertWorld) {
   writeMarkdown(this)
 })
 
@@ -1312,20 +1312,12 @@ Then('ボードが、リポに紐づく', function (this: AssertWorld) {
   if (status !== 'linked') throw new Error(`PECOT_RESULT の result.status が linked でありません: ${status}`)
 })
 
-function requireImageUrl(world: AssertWorld): void {
-  const target = sandboxOf(world)
-  const body = gh(['api', `repos/${target.repo}/pulls/${String(numberOf(world, 'pr'))}`, '--jq', '.body'])
+Then('PR の本文の画像の参照が、アップロードされた画像の URL に変わる', function (this: AssertWorld) {
+  const target = sandboxOf(this)
+  const body = gh(['api', `repos/${target.repo}/pulls/${String(numberOf(this, 'pr'))}`, '--jq', '.body'])
   if (body.includes(`./${IMAGE}`) || !/!\[[^\]]*\]\(https:\/\/|<img [^>]*src="https:\/\//.test(body)) {
-    throw new Error(`検証用の PR の本文の画像の印が、画像の URL に替わっていません: ${body}`)
+    throw new Error(`検証用の PR の本文の画像の参照が、画像の URL に変わっていません: ${body}`)
   }
-}
-
-Then('PR の本文の画像のパスが、画像の URL に変わる', function (this: AssertWorld) {
-  requireImageUrl(this)
-})
-
-Then('pecot-github-ops.yml が、検証用の PR の本文の画像の印を画像の URL に替える', function (this: AssertWorld) {
-  requireImageUrl(this)
 })
 
 /**

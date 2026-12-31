@@ -4,92 +4,67 @@ Feature: test-report.yml
   Rule: テストレポートは、要件ごとの結果の数を `test-report/requirements.json` に記載する
 
     @component-integration
-    Scenario: ファイル名を含む識別子ごとに結果の数を記載し、結果の無い要件のキーは記載しない
-      Given Allure の結果に、`@req-a-001` のタグの結果が 2 件、`@requirement` のタグの結果が 1 件あり、`@req-a-002` の結果が無い
-      When 開発者が次のコマンドを実行する
-        """
-        python3 "$FIXTURE/generate-local.py" --output "$REPORT"
-        """
-      Then テストレポートの `requirements.json` が次の内容になる
-        """
-        {"req-a-001": 2}
-        """
+    Scenario: 結果のある要件と結果の無い要件があると、結果のある要件の件数だけを記載する
+      Given 要件 `req-a-001` のテストの結果が、2 件ある
+      And 要件の識別子ではないタグのテストの結果が、1 件ある
+      And 要件 `req-a-002` のテストの結果が無い
+      When 開発者が、テストレポートを作成する
+      Then `requirements.json` の `req-a-001` の件数が、2 件になる
+      And `requirements.json` に、ほかの要件の件数が無い
 
     @component-integration
-    Scenario: 実行の記録から作る @eval のシナリオの結果も、要件の絞り込みと数に入る
-      Given `@req-sample-001` の Rule の配下の `@eval` のシナリオに、実行の記録がある
-      When 開発者が次のコマンドを実行する
-        """
-        (cd "$FIXTURE" && node "$OLDPWD/libs/scenario-runs/bin/scenario-runs.mjs" allure --project pecot-workflow --out "$RESULTS") &&
-        python3 "$FIXTURE/generate-local.py" --output "$REPORT"
-        """
-      Then 実行の記録の結果の `tag` のラベルが `@req-sample-001` になる
-      And テストレポートの `requirements.json` の `req-sample-001` が 1 になる
+    Scenario: @eval のシナリオに実行の記録があると、記録の結果を要件の件数に含める
+      Given 要件 `req-sample-001` の @eval のシナリオに、実行の記録がある
+      When 開発者が、@eval のシナリオの記録を含むテストレポートを作成する
+      Then 実行の記録の結果が、要件 `req-sample-001` の結果として記録される
+      And `requirements.json` の `req-sample-001` の件数が、1 件になる
 
   @req-test-report-yml-002
   Rule: テストレポートは、テスト環境につなぐ target の Scenario ごとに、その Scenario を最後に実行した結果を表示する
 
     @component
-    Scenario: 一部の Scenario だけを実行した後も、実行しなかった Scenario の結果が表示される
-      Given マージされた PR の CI が、test-features-github の Scenario のうち、1 つの Scenario だけを実行した
-      When テストレポートを作成する run が、次のコマンドで、テストレポートの材料の結果を取得する
-        """
-        python3 libs/ci/src/test_report/dev_sources.py fetch
-        """
-      Then 実行した Scenario の結果は、その CI の結果になる
-      And 実行しなかった Scenario の結果は、最後に実行したときの結果のまま残る
+    Scenario: CI が一部のシナリオだけを実行すると、実行しなかったシナリオの前の結果も表示する
+      Given マージされた PR の CI が、`test-features-github` のシナリオを 1 つだけ実行した
+      When GitHub が、テストレポートに表示する結果の取得を開始する
+      Then 実行したシナリオの結果が、その CI の結果になる
+      And 実行しなかったシナリオの結果が、前の結果のまま残る
 
     @component
-    Scenario: 削除した Scenario は、テストレポートに表示されない
-      Given マージされた PR が、test-features-github が実行する Scenario を 1 つ削除している
-      When テストレポートを作成する run が、次のコマンドで、テストレポートの材料の結果を取得する
-        """
-        python3 libs/ci/src/test_report/dev_sources.py fetch
-        """
-      Then 削除した Scenario の結果は、材料に残らない
+    Scenario: マージされた PR がシナリオを削除すると、削除したシナリオの結果を表示しない
+      Given マージされた PR が、`test-features-github` のシナリオを 1 つ削除している
+      When GitHub が、テストレポートに表示する結果の取得を開始する
+      Then 削除したシナリオの結果が、テストレポートに表示する結果から除外される
 
   @req-test-report-yml-003
   Rule: テストレポートを作成する run は、結果の無い Scenario を、テスト環境につなぐ target でも実行する
 
     @component
-    Scenario: 結果の無い Scenario は、テストレポートを作成する run が実行する
-      Given test-features-github のテストスイートに、引き継ぐ結果が無い
-      When テストレポートを作成する run が、次のコマンドで、main で実行するテストスイートを決める
-        """
-        python3 libs/ci/src/test_report/dev_sources.py resolve
-        """
-      Then main で実行するテストスイートは、test-features-github だけになる
+    Scenario: テスト環境に接続するテストスイートの結果が無いと、開発版のテストレポートの作成のときに実行する
+      Given `test-features-github` に、前の開発版のテストレポートの結果が無い
+      When GitHub が、テストレポートの作成のために実行するテストスイートの選択を開始する
+      Then 実行するテストスイートが、`test-features-github` だけになる
 
     @component
-    Scenario: リリース版のテストレポートを作成する run も、テスト環境につなぐテストスイートを実行する
-      Given リリースのタグのコミットのテストスイートの表に、test-features-github がある
-      When テストレポートを作成する run が、次のコマンドで、main で実行するテストスイートを決める
-        """
-        python3 libs/ci/src/pages_site/release_sources.py --report release
-        """
-      Then main で実行するテストスイートに、test-features-github が含まれる
+    Scenario: リリースの対象に、テスト環境に接続するテストスイートがあると、リリース版のテストレポートの作成のときに実行する
+      Given リリース版のテストレポートの対象に、`test-features-github` がある
+      When GitHub が、テストレポートの作成のために実行するテストスイートの選択を開始する
+      Then 実行するテストスイートに、`test-features-github` が含まれる
 
   @req-test-report-yml-004
   Rule: テストレポートは、テストの結果を ISTQB のテストレベルで集計する
 
     @component-integration
-    Scenario: test-levels.txt でテストレベルが system のファイルの結果は、layer のラベルが system になる
-      Given project の test-levels.txt に、テストのファイルのテストレベルを system とする行がある
-      When 開発者が次のコマンドを実行する
-        """
-        source libs/ci/src/test_report/allure-result.sh && allure_result_layer alpha/tests/a.bats "$FIXTURE"
-        """
-      Then layer のラベルの値として system を出力する
+    Scenario: テストのファイルのテストレベルが system に設定されていると、テストの結果のテストレベルを system にする
+      Given テストのファイルのテストレベルが、system に設定されている
+      When 開発者が、そのファイルのテストの結果を記録する
+      Then テストの結果のテストレベルが、system になる
 
   @req-test-report-yml-005
   Rule: テストレポートのテストピラミッドは、テストの独立性が高い順に下からテストレベルを並べる
 
     @component-integration
-    Scenario: テストピラミッドが、下から component・component-integration・system・system-integration の 4 段で表示される
-      Given $RESULTS に、4 つのテストレベルのテストの結果が 1 件ずつある
-      When 開発者が次のコマンドを実行する
-        """
-        pnpm exec allure generate --config libs/ci/src/test_report/allurerc.mjs --output "$REPORT" --clean "$RESULTS"
-        """
-      Then テストピラミッドのグラフのデータが、下から component・component-integration・system・system-integration の 4 段になる
-      And Allure の既定のほかのグラフも生成される
+    Scenario: 4 つのテストレベルのテストの結果があると、テストピラミッドを独立性が高い順に下から表示する
+      Given 4 つのテストレベルのテストの結果が、1 件ずつある
+      When 開発者が、テストレポートのグラフを作成する
+      Then テストピラミッドに、下から component・component-integration・system・system-integration の順にテストレベルが表示される
+      And テストピラミッドのほかのグラフが表示される

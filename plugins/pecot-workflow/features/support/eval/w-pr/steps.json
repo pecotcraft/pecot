@@ -1,0 +1,10 @@
+{
+  "リポジトリに、PR を作成できる": "created-pull-request.json",
+  "利用者が、PR の作成を依頼する": "request.md",
+  "PR の本文に、マージで Issue をクローズする記載がある": "body-closes-issue.md",
+  "PR の本文に、3 つのシナリオのテストの成功の出力が記載される": "body-shows-passed-scenarios.md",
+  "PR の本文に、挨拶の出力の変更と README の変更が記載される": "body-explains-two-changes.md",
+  "PR の内容の検査の後に、PR が作成される": "check-before-creating-pull-request.md",
+  "利用者に、CI の成功か PR のマージが報告される": "report-ci-or-merge.md",
+  "CI の成功の後に、レビューの指摘が確認される": "read-reviews-after-ci.md"
+}

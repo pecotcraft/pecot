@@ -5,9 +5,10 @@ import path from 'node:path'
 
 import { Given, Then, When } from '@cucumber/cucumber'
 
+import { FAILURE_STATUS } from './outcome.steps.ts'
 import { addFile, branchHead, cleanUpLater, cloneSandbox, deleteBranchLater, limitedToken, removeFile, requireTemporaryRepository, sandboxSlug, waitForCompletedRun } from './sandbox-github.ts'
 import type { CiWorld, GitResponse } from './world.ts'
-import { commandPath, commitFile, DOUBLES, git, doesGitSucceed, gitCalls, installGh, literal, PEELED, record, REPOSITORY, respondGit, runScript, text, workflowStep, writeExecutable, writeFile } from './world.ts'
+import { commandPath, commitFile, DOUBLES, git, doesGitSucceed, gitCalls, installGh, PEELED, record, REPOSITORY, respondGit, runScript, text, workflowStep, writeExecutable, writeFile } from './world.ts'
 
 const BRANCH = 'release/run-1-1'
 const SHA_STEPS = ['Check sha input', 'Verify sha', 'Check system integration tests']
@@ -179,15 +180,14 @@ function respondIntegration(world: CiWorld, runs: readonly IntegrationRun[]): vo
 }
 
 // release.yml の sha の確認の step と Run release の runCmd を、ワークフローと同じ順に実行する
-function runWorkflow(world: CiWorld, input: string): void {
+function runWorkflow(world: CiWorld, isDryRun: boolean, sha: string): void {
   const { work } = createScene(world)
-  const inputs = record(JSON.parse(world.fill(input)))
-  const environment = { DRY_RUN: String(inputs['dry-run']), INPUT_SHA: text(inputs['sha']), GITHUB_REPOSITORY: REPOSITORY_SLUG }
+  const environment = { DRY_RUN: String(isDryRun), INPUT_SHA: sha, GITHUB_REPOSITORY: REPOSITORY_SLUG }
   // リリースを止める Given が無ければ、main の先頭の commit で成功している
   if (world.environment['GH_DOUBLE'] === undefined) respondIntegration(world, [{ number: 1, commit: originReference(world, 'refs/heads/main'), status: 'completed', conclusion: 'success' }])
   for (const name of SHA_STEPS) {
     const step = workflowStep('release.yml', 'release', name)
-    if (step['if'] === '${{ !inputs.dry-run }}' && environment.DRY_RUN === 'true') continue
+    if (isDryRun && step['if'] === '${{ !inputs.dry-run }}') continue
     const source = text(step['run'])
     const run = world.run('bash', ['-e', stepScript(world, name, source)], work, environment)
     if (run.status !== 0) {
@@ -212,13 +212,13 @@ function runWorkflow(world: CiWorld, input: string): void {
   })
 }
 
-Given('開発者が、`sha` に、origin の main に無い commit の完全な SHA を指定している', function (this: CiWorld) {
+Given('リリースの対象に指定する commit が、main に無い', function (this: CiWorld) {
   const { work } = createScene(this)
   git(work, ['switch', '-q', '-c', 'local-only'])
   this.values.set('SHA', commitFile(work, 'x.txt', 'x\n', 'feat: not pushed'))
 })
 
-Given('開発者が、`sha` に main の commit の SHA の先頭 7 桁を指定している', function (this: CiWorld) {
+Given('リリースの対象に指定する commit の SHA が、先頭の 7 桁だけになっている', function (this: CiWorld) {
   createScene(this)
   this.values.set('SHA', this.value('BASE').slice(0, 7))
 })
@@ -227,32 +227,34 @@ Given('main に、リリースする変更がある', function (this: CiWorld) {
   createScene(this)
 })
 
-Given('リリースの実行中に、main に commit が追加されない', function (this: CiWorld) {
+Given('リリースの途中で、main に commit が追加されない', function (this: CiWorld) {
   assert.equal(originReference(this, 'refs/heads/main'), this.value('BASE'))
 })
 
-Given('nx release が、一時ブランチとタグを push した後に、終了コード 3 で失敗する', function (this: CiWorld) {
+Given('リリースのコミットを一時ブランチへ追加した後に、リリースの処理でエラーが発生する', function (this: CiWorld) {
   createScene(this)
   this.environment['NX_MODE'] = 'fail-after'
+  // nx のテストダブルは、終了コード 3 で終了する
+  this.values.set(FAILURE_STATUS, '3')
 })
 
-Given('nx release が、一時ブランチを push する前に失敗する', function (this: CiWorld) {
+Given('リリースのコミットを一時ブランチへ追加する前に、リリースの処理でエラーが発生する', function (this: CiWorld) {
   createScene(this)
   this.environment['NX_MODE'] = 'fail-before'
 })
 
-Given('リリースのコミットの作成の後に、origin の main に commit が 1 件追加されている', function (this: CiWorld) {
+Given('リリースのコミットの作成の後に、main に commit が追加された', function (this: CiWorld) {
   release(this)
   this.values.set('ADDED', advanceMain(this, 'other.txt', 'o\n'))
 })
 
-Given('`release.yml` が main を取得した後、push する前に、origin の main に commit が 1 件追加される', function (this: CiWorld) {
+Given('リリースのコミットを反映する直前に、main に commit が追加される', function (this: CiWorld) {
   release(this)
   advanceBeforePush(this, 1)
 })
 
 // origin の update hook で main を進める。hook は、push の検査の後、ref のロックの前に実行される
-Given('origin が `release.yml` の push を受け付けている間に、origin の main に commit が 1 件追加される', function (this: CiWorld) {
+Given('リモートのリポジトリが反映を受け付けている間に、main に commit が追加される', function (this: CiWorld) {
   release(this)
   const { origin, other } = scene(this)
   git(other, ['checkout', '-q', '--detach', 'origin/main'])
@@ -269,54 +271,54 @@ Given('origin が `release.yml` の push を受け付けている間に、origin
   ].join('\n'))
 })
 
-Given('`release.yml` が push するたびに、その直前に origin の main に commit が追加される', function (this: CiWorld) {
+Given('リリースのコミットを反映する直前に、毎回 main に commit が追加される', function (this: CiWorld) {
   release(this)
   advanceBeforePush(this, 99)
 })
 
-Given('一時ブランチの先頭が、リリースの起点の commit のままになっている', function (this: CiWorld) {
+Given('リリース用の一時ブランチに、リリースのコミットが無い', function (this: CiWorld) {
   release(this, 'version.txt', false)
   assert.equal(originReference(this, `refs/heads/${BRANCH}`), this.value('BASE'))
 })
 
-Given('origin の main に追加された commit とリリースのコミットが、同じファイルを別の内容に変更している', function (this: CiWorld) {
+Given('main に追加された変更とリリースのコミットが、同じファイルを別の内容に変更している', function (this: CiWorld) {
   release(this, 'CHANGELOG.md')
   this.values.set('MAIN', advanceMain(this, 'CHANGELOG.md', 'conflicting\n'))
 })
 
-Given('origin のリポジトリが、main への push を拒否する', function (this: CiWorld) {
+Given('リモートのリポジトリが、main への反映を拒否する', function (this: CiWorld) {
   release(this)
   writeExecutable(path.join(scene(this).origin, 'hooks/pre-receive'), '#!/bin/sh\necho \'denied: fetch first\' >&2\nexit 1\n')
 })
 
-Given('origin の main の先頭が、リリースの起点の commit のままになっている', function (this: CiWorld) {
+Given('リリースのコミットの作成の後に、main に commit が追加されていない', function (this: CiWorld) {
   respondRelease(this, [])
   respondGit(this, { [pushLine(this.value('RELEASE'))]: [{ stdout: 'Done\n' }] })
 })
 
-Given('GitHub が、main への push を、権限の不足による 403 のエラーで拒否する', function (this: CiWorld) {
+Given('GitHub が、権限の不足を理由に、main への反映を拒否する', function (this: CiWorld) {
   respondRelease(this, [])
   respondGit(this, { [pushLine(this.value('RELEASE'))]: [{ status: 128, stderr: FORBIDDEN }] })
 })
 
-Given('main への 1 回目と 2 回目の push の直前に、origin の main に commit が 1 件ずつ追加され、push が「fetch first」で拒否される', function (this: CiWorld) {
+Given('リリースのコミットの 1 回目と 2 回目の反映の直前に、main に commit が追加される', function (this: CiWorld) {
   respondRelease(this, ADVANCED_MAINS)
   const [first = ''] = MERGES
   respondGit(this, Object.fromEntries([this.value('RELEASE'), first].map(target => [pushLine(target), [rejectedPush(target)]])))
 })
 
-Given('3 回目の push の直前には、origin の main に commit が追加されない', function (this: CiWorld) {
+Given('リリースのコミットの 3 回目の反映の直前に、main に commit が追加されない', function (this: CiWorld) {
   const [, second = ''] = MERGES
   respondGit(this, { [pushLine(second)]: [{ stdout: 'Done\n' }] })
 })
 
-Given('ほかの push が origin の main を更新している途中で、`release.yml` の push が拒否される', function (this: CiWorld) {
+Given('main のほかの更新の途中で、リリースのコミットの反映が拒否される', function (this: CiWorld) {
   respondRelease(this, [])
   const target = this.value('RELEASE')
   respondGit(this, { [pushLine(target)]: [rejectedPush(target, '[remote rejected] (atomic transaction failed)')] })
 })
 
-Given('拒否の後に、origin の main に commit が 1 件追加される', function (this: CiWorld) {
+Given('反映の拒否の後に、main に commit が追加される', function (this: CiWorld) {
   const [added = ''] = ADVANCED_MAINS
   const [merged = ''] = MERGES
   const base = this.value('BASE')
@@ -329,7 +331,7 @@ Given('拒否の後に、origin の main に commit が 1 件追加される', f
   })
 })
 
-Given('GitHub のリポジトリに、リリースのコミットの一時ブランチがある', function (this: CiWorld) {
+Given('GitHub に、リリースのコミットの一時ブランチがある', function (this: CiWorld) {
   requireTemporaryRepository()
   const { work } = scene(this)
   cloneSandbox(work)
@@ -340,7 +342,7 @@ Given('GitHub のリポジトリに、リリースのコミットの一時ブラ
   git(work, ['push', '-q', 'origin', BRANCH])
 })
 
-Given('`release.yml` のトークンの権限が、リポジトリの読み取りだけになっている', function (this: CiWorld) {
+Given('リリースの処理の権限が、リポジトリの読み取りだけになっている', function (this: CiWorld) {
   this.environment['GH_TOKEN'] = limitedToken({ contents: 'read' })
 })
 
@@ -353,21 +355,21 @@ Given('main の先頭の commit で、システム統合テストの最新の実
   ])
 })
 
-Given('main の先頭の commit のシステム統合テストが実行中になっている', function (this: CiWorld) {
+Given('main の先頭の commit のシステム統合テストが、実行中になっている', function (this: CiWorld) {
   const { work } = createScene(this)
   this.values.set('BEFORE', this.value('BASE'))
   this.values.set('BASE', commitFile(work, 'feature.txt', 'feature\n', 'feat: feature'))
   git(work, ['push', '-q', 'origin', 'main'])
 })
 
-Given('1 つ前の commit のシステム統合テストが成功している', function (this: CiWorld) {
+Given('1 つ前の commit のシステム統合テストが、成功している', function (this: CiWorld) {
   respondIntegration(this, [
     { number: 7, commit: this.value('BASE'), status: 'in_progress' },
     { number: 6, commit: this.value('BEFORE'), status: 'completed', conclusion: 'success' },
   ])
 })
 
-Given('GitHub のリポジトリの main で、システム統合テストのワークフローの最新の実行が失敗している', async function (this: CiWorld) {
+Given('GitHub の main で、システム統合テストの最新の実行が失敗している', async function (this: CiWorld) {
   requireTemporaryRepository()
   const content = 'name: system-integration\non:\n  push:\n    branches: [main]\njobs:\n  tests:\n    runs-on: ubuntu-latest\n    steps:\n      - name: Fail\n        run: exit 1\n'
   cleanUpLater(this, () => {
@@ -380,73 +382,77 @@ Given('GitHub のリポジトリの main で、システム統合テストのワ
   this.values.set('RUN_URL', text(run['html_url']))
 })
 
-When('`release.yml` が、システム統合テストの結果を確認する', function (this: CiWorld, command: string) {
-  runScript(this, `bash ${command.trim()}`, REPOSITORY, { GITHUB_REPOSITORY: sandboxSlug() })
+// リリースの前の確認のうち、システム統合テストの確認で失敗したことを確認する
+function expectIntegrationFailure(world: CiWorld): void {
+  assert.equal(world.values.get('FAILED_STEP'), 'Check system integration tests', world.last.stdout + world.last.stderr)
+}
+
+When('GitHub が、システム統合テストの結果の確認を開始する', function (this: CiWorld) {
+  runScript(this, 'bash libs/ci/bin/check-main-system-integration.sh $SHA', REPOSITORY, { GITHUB_REPOSITORY: sandboxSlug() })
 })
 
-When('開発者が、`sha` に main の先頭の commit の完全な SHA を指定して、`release.yml` を本番で実行する', function (this: CiWorld, input: string) {
-  runWorkflow(this, input)
+When('開発者が、main の commit のリリースを開始する', function (this: CiWorld) {
+  runWorkflow(this, false, this.value('BASE'))
 })
 
-When('`release.yml` が、リリースのコミットを main に反映する', function (this: CiWorld, command: string) {
-  const [script = '', ...arguments_] = this.fill(command).trim().split(' ')
-  this.run('bash', [path.join(REPOSITORY, script), ...arguments_], scene(this).work)
+When('開発者が、指定した commit のリリースを開始する', function (this: CiWorld) {
+  runWorkflow(this, false, this.value('SHA'))
 })
 
-When('開発者が、`release.yml` を本番で実行する', function (this: CiWorld, input: string) {
-  runWorkflow(this, input)
+When('開発者が、リリースせずに、リリースの計画を確認する', function (this: CiWorld) {
+  runWorkflow(this, true, '')
 })
 
-When('開発者が、main の commit の完全な SHA を指定して、`release.yml` を本番で実行する', function (this: CiWorld, input: string) {
-  runWorkflow(this, input)
+When('GitHub が、リリースのコミットの main への反映を開始する', function (this: CiWorld) {
+  runScript(this, `bash libs/ci/bin/release-land.sh $BASE ${BRANCH}`, scene(this).work)
 })
 
-When('開発者が、`sha` を指定せずに、`release.yml` を dry-run で実行する', function (this: CiWorld, input: string) {
-  runWorkflow(this, input)
-})
-
-Then('`sha` の確認が失敗し、リリースが実行されない', function (this: CiWorld) {
+Then('リリースが開始されない', function (this: CiWorld) {
   const failed = workflowStep('release.yml', 'release', this.value('FAILED_STEP'))
   const release_ = workflowStep('release.yml', 'release', 'Run release')
+  const calls = path.join(this.directory, 'gh/calls.log')
   assert.deepEqual(
-    { status: this.last.status, before: Number(failed['index']) < Number(release_['index']), nx: doubleLog(this), main: originReference(this, 'refs/heads/main') },
-    { status: 1, before: true, nx: '', main: this.value('BASE') },
+    {
+      before: Number(failed['index']) < Number(release_['index']),
+      nx: doubleLog(this),
+      tags: git(scene(this).origin, ['tag', '--list']),
+      requests: existsSync(calls) ? readFileSync(calls, 'utf8') : '',
+      main: originReference(this, 'refs/heads/main'),
+    },
+    { before: true, nx: '', tags: '', requests: '', main: this.value('BASE') },
   )
 })
 
-Then('origin の main の先頭がリリースのコミットになり、リリースのタグがそのコミットを指す', function (this: CiWorld) {
-  const released = originReference(this, 'refs/tags/v1.0.0^{commit}')
-  assert.deepEqual(
-    { status: this.last.status, main: originReference(this, 'refs/heads/main'), subject: git(scene(this).origin, ['log', '-1', '--format=%s', 'main']) },
-    { status: 0, main: released, subject: 'chore(release): publish' },
-  )
+Then('main の先頭が、リリースのコミットになる', function (this: CiWorld) {
+  const subject = git(scene(this).origin, ['log', '-1', '--format=%s', 'main'])
+  assert.deepEqual({ status: this.last.status, subject }, { status: 0, subject: 'chore(release): publish' }, this.last.stderr)
 })
 
-Then('一時ブランチが削除される', function (this: CiWorld) {
+for (const step of ['リリースのタグが、リリースのコミットを指す', 'リリースのコミットが、main に反映される']) {
+  Then(step, function (this: CiWorld) {
+    const released = originReference(this, 'refs/tags/v1.0.0^{commit}')
+    assert.notEqual(released, '')
+    assert.equal(originReference(this, 'refs/heads/main'), released)
+  })
+}
+
+Then('リリース用の一時ブランチが削除される', function (this: CiWorld) {
   assert.equal(originReference(this, `refs/heads/${BRANCH}`), '')
 })
 
-Then('一時ブランチが残る', function (this: CiWorld) {
-  assert.notEqual(originReference(this, `refs/heads/${BRANCH}`), '')
+Then('リリース用の一時ブランチが作成されない', function (this: CiWorld) {
+  assert.equal(git(scene(this).origin, ['for-each-ref', '--format=%(refname)', 'refs/heads']), 'refs/heads/main')
 })
 
-Then('origin の main の先頭がマージのコミットになり、その親が、追加された commit とリリースのコミットになる', function (this: CiWorld) {
-  const { origin } = scene(this)
-  assert.deepEqual(
-    { status: this.last.status, parents: git(origin, ['log', '-1', '--format=%P', 'main']).split(' ') },
-    { status: 0, parents: [this.value('ADDED'), this.value('RELEASE')] },
-  )
+Then('main の内容が変わらない', function (this: CiWorld) {
+  assert.equal(originReference(this, 'refs/heads/main'), this.values.get('MAIN') ?? this.value('BASE'))
 })
 
-Then('origin の main の先頭がマージのコミットになり、その親に、追加された commit が含まれる', function (this: CiWorld) {
-  const { origin } = scene(this)
-  assert.deepEqual(
-    { status: this.last.status, second: git(origin, ['rev-parse', 'main^2']), added: git(origin, ['show', 'main^1:adv-0.txt']) },
-    { status: 0, second: this.value('RELEASE'), added: '0' },
-  )
+Then('リリースのコミットが、リモートのリポジトリの一時ブランチに残る', function (this: CiWorld) {
+  assert.equal(originReference(this, `refs/heads/${BRANCH}`), this.value('RELEASE'))
 })
 
-Then('origin の main の先頭がマージのコミットになる', function (this: CiWorld) {
+Then('リリースのコミットが、main にマージされる', function (this: CiWorld) {
   const { origin } = scene(this)
   const [merged = ''] = MERGES
   const isDouble = !existsSync(origin)
@@ -454,108 +460,87 @@ Then('origin の main の先頭がマージのコミットになる', function (
   assert.deepEqual({ status: this.last.status, main }, { status: 0, main: isDouble ? pushLine(merged) : this.value('RELEASE') })
 })
 
-Then('マージのコミットの親に、追加された commit が含まれる', function (this: CiWorld) {
+Then('追加された commit が、main に残る', function (this: CiWorld) {
   const { origin } = scene(this)
+  const added = this.values.get('ADDED')
+  if (added === undefined) {
+    // git-before-push.sh が、push の直前に追加した commit
+    assert.equal(git(origin, ['show', 'main^1:adv-0.txt']), '0')
+    return
+  }
   if (existsSync(origin)) {
-    assert.equal(git(origin, ['rev-parse', 'main^1']), this.value('ADDED'))
+    assert.equal(git(origin, ['log', '-1', '--format=%P', 'main']).split(' ', 1)[0], added)
     return
   }
   const calls = gitCalls(this)
   const merge = calls.indexOf(mergeLine(this))
-  assert.equal(calls.at(merge - 1), `checkout --quiet --detach ${this.value('ADDED')}`)
+  assert.equal(calls.at(merge - 1), `checkout --quiet --detach ${added}`)
 })
 
-Then('リリースのコミットを作成しなかったことが表示される', function (this: CiWorld) {
-  assert.deepEqual({ status: this.last.status, output: this.last.stdout.trim() }, { status: 0, output: 'skipped: no release commit' })
+Then('リリースのコミットが無いことを示すメッセージが表示される', function (this: CiWorld) {
+  assert.equal(this.last.stdout.trim(), 'skipped: no release commit')
 })
 
-Then('origin の main が変わらず、一時ブランチが削除される', function (this: CiWorld) {
-  assert.deepEqual(
-    { main: originReference(this, 'refs/heads/main'), branch: originReference(this, `refs/heads/${BRANCH}`) },
-    { main: this.value('BASE'), branch: '' },
-  )
-})
-
-Then('nx release が dry-run で実行され、その出力がログに表示される', function (this: CiWorld) {
+Then('リリースの計画が表示される', function (this: CiWorld) {
   assert.deepEqual(
     { status: this.last.status, nx: doubleLog(this).trim(), shown: this.last.stdout.includes('dry-run plan') },
     { status: 0, nx: 'exec nx release --dry-run --verbose --yes', shown: true },
   )
 })
 
-Then('origin の main が変わらず、一時ブランチも作成されない', function (this: CiWorld) {
-  assert.deepEqual(
-    { main: originReference(this, 'refs/heads/main'), branches: git(scene(this).origin, ['for-each-ref', '--format=%(refname)', 'refs/heads']) },
-    { main: this.value('BASE'), branches: 'refs/heads/main' },
-  )
+Then('リリースのコミットを main に反映できない理由が表示される', function (this: CiWorld) {
+  const errors = this.last.stderr.split('\n').filter(line => line.startsWith('error:'))
+  assert.deepEqual(errors, [`error: failed to merge main into the release commit (branch: ${BRANCH})`])
 })
 
-Then('終了コード 1 で終了し、リリースのコミットを main に反映できない理由が表示される', function (this: CiWorld) {
-  assert.deepEqual(
-    { status: this.last.status, errors: this.last.stderr.split('\n').filter(line => line.startsWith('error:')) },
-    { status: 1, errors: [`error: failed to merge main into the release commit (branch: ${BRANCH})`] },
-  )
+Then('main への反映が 5 回試行される', function (this: CiWorld) {
+  assert.equal(pushes(this), 5)
 })
 
-Then('origin の main が変わらず、一時ブランチが残る', function (this: CiWorld) {
-  assert.deepEqual(
-    { main: originReference(this, 'refs/heads/main'), branch: originReference(this, `refs/heads/${BRANCH}`) },
-    { main: this.values.get('MAIN') ?? this.value('BASE'), branch: this.value('RELEASE') },
-  )
+Then('main への反映が再試行されない', function (this: CiWorld) {
+  assert.ok(!this.last.stderr.includes('retry:'), this.last.stderr)
 })
 
-Then('push を 5 回実行した後に、終了コード 1 で終了する', function (this: CiWorld) {
-  assert.deepEqual({ status: this.last.status, pushes: pushes(this) }, { status: 1, pushes: 5 })
-})
-
-Then('push を再試行せずに、終了コード 1 で終了する', function (this: CiWorld) {
-  assert.deepEqual({ status: this.last.status, retried: this.last.stderr.includes('retry:') }, { status: 1, retried: false })
-})
-
-Then('origin の main に、リリースのコミットが反映される', function (this: CiWorld) {
-  assert.equal(originReference(this, 'refs/heads/main'), originReference(this, 'refs/tags/v1.0.0^{commit}'))
-})
-
-Then(literal('終了コード 1 で終了し、origin の main が変わらない'), function (this: CiWorld) {
-  assert.deepEqual({ status: this.last.status, main: originReference(this, 'refs/heads/main') }, { status: 1, main: this.value('BASE') })
-})
-
-Then('リリースのコミットが、マージのコミットを作成せずに main へ push される', function (this: CiWorld) {
+Then('リリースのコミットが、マージのコミットを作成せずに、main に反映される', function (this: CiWorld) {
   assert.deepEqual(
     { status: this.last.status, pushes: pushCalls(this), merges: gitCalls(this).filter(line => line.startsWith('merge ')) },
     { status: 0, pushes: [pushLine(this.value('RELEASE'))], merges: [] },
   )
 })
 
-Then('同じ push で、一時ブランチが削除される', function (this: CiWorld) {
+Then('反映と同時に、リリース用の一時ブランチが削除される', function (this: CiWorld) {
   assert.deepEqual(pushCalls(this).map(line => line.split(' ').includes(`:refs/heads/${BRANCH}`)), [true])
 })
 
-Then('反映した commit の SHA と `fast-forward` が表示される', function (this: CiWorld) {
+Then('main に反映した commit が表示される', function (this: CiWorld) {
   assert.equal(this.last.stdout, `landed: ${this.value('RELEASE')} (fast-forward)\n`)
 })
 
-Then('push が 1 回だけ実行され、終了コード 1 で終了する', function (this: CiWorld) {
-  assert.deepEqual({ status: this.last.status, pushes: pushCalls(this) }, { status: 1, pushes: [pushLine(this.value('RELEASE'))] })
+Then('main への反映が 1 回だけ試行される', function (this: CiWorld) {
+  assert.deepEqual(pushCalls(this), [pushLine(this.value('RELEASE'))])
 })
 
-Then('GitHub のエラーが表示される', function (this: CiWorld) {
+Then('権限の不足のエラーが表示される', function (this: CiWorld) {
   assert.ok(this.last.stderr.includes(FORBIDDEN), this.last.stderr)
 })
 
-Then('GitHub の 403 のエラーが表示される', function (this: CiWorld) {
+Then('GitHub の権限の不足のエラーが表示される', function (this: CiWorld) {
   assert.match(this.last.stderr, /^\s*fatal: unable to access '.+': The requested URL returned error: 403$/mv)
 })
 
-Then('GitHub の main が変わらず、一時ブランチが残る', function (this: CiWorld) {
-  assert.deepEqual({ main: branchHead('main'), branch: branchHead(BRANCH) }, { main: this.value('BASE'), branch: this.value('RELEASE') })
+Then('GitHub の main の内容が変わらない', function (this: CiWorld) {
+  assert.equal(branchHead('main'), this.value('BASE'))
 })
 
-Then('一時ブランチを削除する push が、再実行されない', function (this: CiWorld) {
+Then('リリースのコミットが、GitHub の一時ブランチに残る', function (this: CiWorld) {
+  assert.equal(branchHead(BRANCH), this.value('RELEASE'))
+})
+
+Then('リリース用の一時ブランチの削除が試行されない', function (this: CiWorld) {
   assert.deepEqual(gitCalls(this).filter(line => line === `push origin :refs/heads/${BRANCH}`), [])
 })
 
-Then('push が拒否されるたびに、取得し直した main の先頭とリリースのコミットのマージのコミットが作成される', function (this: CiWorld) {
+Then('反映が拒否されるたびに、リリースのコミットが main の最新の commit とマージされる', function (this: CiWorld) {
   const calls = gitCalls(this)
   const steps = calls.filter(line => ['fetch', 'checkout', 'merge', 'push'].includes(line.split(' ', 1)[0] ?? ''))
   const fetched = 'fetch --quiet origin +refs/heads/main:refs/remotes/origin/main'
@@ -563,7 +548,7 @@ Then('push が拒否されるたびに、取得し直した main の先頭とリ
   assert.deepEqual(steps, [fetched, `checkout --quiet --detach ${this.value('RELEASE')}`, pushLine(this.value('RELEASE')), ...attempts])
 })
 
-Then('3 回目の push で、マージのコミットが main に反映される', function (this: CiWorld) {
+Then('3 回目の試行で、リリースのコミットが main に反映される', function (this: CiWorld) {
   const [, main = ''] = ADVANCED_MAINS
   const [, merged = ''] = MERGES
   assert.deepEqual(
@@ -572,26 +557,16 @@ Then('3 回目の push で、マージのコミットが main に反映される
   )
 })
 
-Then('`release.yml` の実行が失敗する', function (this: CiWorld) {
-  assert.deepEqual({ status: this.last.status, step: this.values.get('FAILED_STEP') }, { status: 1, step: 'Check system integration tests' }, this.last.stdout + this.last.stderr)
-})
-
-Then('タグと Release が作成されない', function (this: CiWorld) {
-  const calls = path.join(this.directory, 'gh/calls.log')
-  assert.deepEqual(
-    { tags: git(scene(this).origin, ['tag', '--list']), nx: doubleLog(this), requests: existsSync(calls) ? readFileSync(calls, 'utf8') : '' },
-    { tags: '', nx: '', requests: '' },
-  )
-})
-
 Then('失敗したシステム統合テストの実行の URL が表示される', function (this: CiWorld) {
+  expectIntegrationFailure(this)
   assert.ok(this.last.stdout.includes(runUrl(7)), this.last.stdout)
 })
 
 Then('対象の commit のシステム統合テストが終了していないことが表示される', function (this: CiWorld) {
+  expectIntegrationFailure(this)
   assert.ok(this.last.stdout.includes(`${this.value('BASE')} のシステム統合テストが終了していません`), this.last.stdout + this.last.stderr)
 })
 
-Then('失敗した実行の URL が表示される', function (this: CiWorld) {
+Then('失敗した GitHub の実行の URL が表示される', function (this: CiWorld) {
   assert.ok(this.last.stdout.includes(this.value('RUN_URL')), this.last.stdout + this.last.stderr)
 })

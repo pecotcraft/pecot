@@ -4,78 +4,55 @@ Feature: 情報セキュリティ
   Rule: GitHub の API の要求は、トークンを、GitHub の API のホストだけに送信する
 
     @component-integration
-    Scenario: 応答がほかのホストへのリダイレクトだと、リダイレクト先に要求を送信しない
-      Given GitHub の API が、状態コード 301 と、ほかのホストの URL の `Location` を返す
-      When ツールが、GitHub の API に REST の要求を送信する
-        """
-        getBranchSha {"owner": "acme", "repository": "demo", "branch": "main"}
-        """
-      Then 失敗の種別が `github-api` になる
+    Scenario: GitHub の応答がほかのホストへのリダイレクトだと、リダイレクト先に要求を送信しない
+      Given GitHub の応答が、ほかのホストへのリダイレクトになっている
+      When ツールが、GitHub からブランチを読み取る
+      Then 失敗の種別が「そのほかの API の失敗」になる
       And ほかのホストは、要求を 1 件も受信しない
 
     @component-integration
-    Scenario: 一覧の次のページの URL がほかのホストだと、要求を送信しない
-      Given GitHub の API の一覧の応答の `Link` ヘッダーで、次のページの URL がほかのホストになっている
-      When ツールが、一覧の次のページを読み取る
-        """
-        listOpenDependabotAlerts {"owner": "acme", "repository": "demo"}
-        """
-      Then 失敗の種別が `github-api` になる
+    Scenario: 一覧の次のページがほかのホストにあると、要求を送信しない
+      Given GitHub の応答で、一覧の次のページがほかのホストを指している
+      When ツールが、GitHub から一覧のすべてのページを読み取る
+      Then 失敗の種別が「そのほかの API の失敗」になる
       And ほかのホストは、要求を 1 件も受信しない
 
     @component
-    Scenario: 環境変数 PECOT_GITHUB_API_URL にほかのホストを指定すると、要求を送信しない
-      Given 環境変数 `PECOT_GITHUB_API_URL` が `https://example.com` になっている
+    Scenario: GitHub の API の接続先の設定がほかのホストだと、要求を送信しない
+      Given GitHub の API の接続先の設定が、https://example.com になっている
       When ツールが、GitHub の API の接続先を決定する
-        """
-        resolveApiUrlOverride {}
-        """
-      Then 失敗の種別が `invalid-input` になる
-      And エラーメッセージに、受け付ける URL の `http://127.0.0.1` と `http://localhost` が含まれる
+      Then 入力の誤りとして失敗する
+      And エラーメッセージに、接続先に設定できる URL が含まれる
 
   @req-workflow-core-information-security-002
   Rule: GitHub の API の要求は、リポジトリとブランチの名前で、要求の対象と異なる API のパスを指定できない
 
     @component-integration
     Scenario: リポジトリの名前が `..` だと、要求を送信せずに失敗する
-      Given リポジトリの owner が `acme` で、名前が `..` になっている
-      When ツールが、リポジトリの API に REST の要求を送信する
-        """
-        getBranchSha {"owner": "acme", "repository": "..", "branch": "main"}
-        """
-      Then 失敗の種別が `github-api` になる
-      And GitHub の API は、要求を 1 件も受信しない
+      Given リポジトリの名前が `..` になっている
+      When ツールが、GitHub からブランチを読み取る
+      Then 失敗の種別が「そのほかの API の失敗」になる
+      And GitHub は、要求を 1 件も受信しない
 
     @component-integration
-    Scenario: ブランチの名前の `?` と `#` は、パスの文字として送信する
+    Scenario: ブランチの名前に `?` と `#` があると、名前の文字として送信する
       Given ブランチの名前が `feat/a?b#c` になっている
-      When ツールが、ブランチの API に REST の要求を送信する
-        """
-        getBranchSha {"owner": "acme", "repository": "demo", "branch": "feat/a?b#c"}
-        """
-      Then GitHub の API が受信する要求のパスの末尾が `feat/a%3Fb%23c` になる
-      And 要求にクエリが付かない
+      When ツールが、GitHub からブランチを読み取る
+      Then GitHub は、ブランチ `feat/a?b#c` を読み取る要求を受信する
 
   @req-workflow-core-information-security-003
   Rule: GitHub の API の失敗のエラーメッセージは、トークンの値を含まない
 
     @component-integration
-    Scenario: 認証の失敗のエラーメッセージに、トークンの値が含まれない
-      Given トークンの値が `ghp_secret_for_test` になっている
-      And `gh auth token` がトークンを返さない
-      And GitHub の API が 401 を返す
-      When ツールが、GitHub の API に REST の要求を送信する
-        """
-        getBranchSha {"owner": "acme", "repository": "demo", "branch": "main"}
-        """
-      Then エラーメッセージに `ghp_secret_for_test` が含まれない
+    Scenario: 認証に失敗すると、トークンの値を含まないエラーメッセージを返す
+      Given GitHub が、「トークンが正しくない」と応答する
+      When ツールが、GitHub からブランチを読み取る
+      Then ブランチの読み取りが失敗する
+      And エラーメッセージに、トークンの値が含まれない
 
     @component-integration
-    Scenario: 接続の失敗のエラーメッセージに、トークンの値が含まれない
-      Given トークンの値が `ghp_secret_for_test` になっている
-      And GitHub の API の接続先が、接続を拒否する
-      When ツールが、GitHub の API に REST の要求を送信する
-        """
-        getBranchSha {"owner": "acme", "repository": "demo", "branch": "main"}
-        """
-      Then エラーメッセージに `ghp_secret_for_test` が含まれない
+    Scenario: GitHub に接続できないと、トークンの値を含まないエラーメッセージを返す
+      Given ツールが、GitHub に接続できない
+      When ツールが、GitHub からブランチを読み取る
+      Then ブランチの読み取りが失敗する
+      And エラーメッセージに、トークンの値が含まれない

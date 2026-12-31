@@ -36,7 +36,7 @@ function statusesOf(world: FeatureRun): Map<string, string> {
   return statuses
 }
 
-Given('マージされた PR の CI が、test-features-github の Scenario のうち、1 つの Scenario だけを実行した', function (this: CiWorld) {
+Given('マージされた PR の CI が、`test-features-github` のシナリオを 1 つだけ実行した', function (this: CiWorld) {
   const state = featureRun(this)
   const { base, over, keys } = directoriesOf(state)
   writeResult(base, '1', '実行した Scenario', 'failed')
@@ -45,7 +45,7 @@ Given('マージされた PR の CI が、test-features-github の Scenario の�
   writeFileSync(keys, JSON.stringify([keyOf('実行した Scenario'), keyOf('実行しなかった Scenario')]))
 })
 
-Given('マージされた PR が、test-features-github が実行する Scenario を 1 つ削除している', function (this: CiWorld) {
+Given('マージされた PR が、`test-features-github` のシナリオを 1 つ削除している', function (this: CiWorld) {
   const state = featureRun(this)
   const { base, over, keys } = directoriesOf(state)
   writeResult(base, '1', '残した Scenario', 'passed')
@@ -54,27 +54,26 @@ Given('マージされた PR が、test-features-github が実行する Scenario
   writeFileSync(keys, JSON.stringify([keyOf('残した Scenario')]))
 })
 
-When('テストレポートを作成する run が、次のコマンドで、テストレポートの材料の結果を取得する', function (this: CiWorld, command: string) {
-  if (!command.includes('dev_sources.py fetch')) throw new Error(`dev_sources.py fetch ではありません: ${command}`)
+When('GitHub が、テストレポートに表示する結果の取得を開始する', function (this: CiWorld) {
   const state = featureRun(this)
   const { base, over, keys } = directoriesOf(state)
   const run = spawnSync('python3', [SCRIPT, base, over, keys], { encoding: 'utf8' })
   if (run.status !== 0) throw new Error(`結果を重ねる処理が失敗しました: ${run.stderr}`)
 })
 
-Then('実行した Scenario の結果は、その CI の結果になる', function (this: CiWorld) {
+Then('実行したシナリオの結果が、その CI の結果になる', function (this: CiWorld) {
   const state = featureRun(this)
   const status = statusesOf(state).get('実行した Scenario')
   if (status !== 'passed') throw new Error(`実行した Scenario の結果が CI の結果ではありません: ${String(status)}`)
 })
 
-Then('実行しなかった Scenario の結果は、最後に実行したときの結果のまま残る', function (this: CiWorld) {
+Then('実行しなかったシナリオの結果が、前の結果のまま残る', function (this: CiWorld) {
   const state = featureRun(this)
   const statuses = statusesOf(state)
   if (statuses.get('実行しなかった Scenario') !== 'passed' || statuses.size !== 2) throw new Error(`結果が違います: ${JSON.stringify(Object.fromEntries(statuses))}`)
 })
 
-Then('削除した Scenario の結果は、材料に残らない', function (this: CiWorld) {
+Then('削除したシナリオの結果が、テストレポートに表示する結果から除外される', function (this: CiWorld) {
   const state = featureRun(this)
   const names = Object.keys(Object.fromEntries(statusesOf(state)))
   if (names.join('\n') !== '残した Scenario') throw new Error(`残った結果が違います: ${names.join(', ')}`)

@@ -4,12 +4,8 @@ Feature: 情報システム稼働環境
   Rule: 実行するリポジトリに textlint の設定ファイルがあっても、その設定を使用せずに、同じ規則で検査する
 
     @system
-    Scenario: 利用者のリポジトリの設定が規則を無効にしていても、違反を報告する
-      Given 利用者のリポジトリの `.textlintrc.json` が、`no-doubled-joshi` を無効にしている
-      And 同じリポジトリの `docs/bad.md` に、助詞「も」を 2 回含む文がある
-      When `file_lint` が、そのリポジトリのルートを作業ディレクトリにして `pecot-text-lint docs/bad.md` を実行する
-        """
-        pecot-text-lint docs/bad.md
-        """
-      Then `no-doubled-joshi` の違反が出力される
-      And 終了コード 1 で終了する
+    Scenario: 利用者のリポジトリの textlint の設定で助詞の重複の規則が無効になっていると、その設定を使用せずに、助詞の重複の違反を報告する
+      Given 利用者のリポジトリの textlint の設定で、助詞の重複の規則が無効になっている
+      And 同じリポジトリの文書に、助詞「も」を 2 回含む文がある
+      When pecot-visual のファイルの検査が、文書を text-rules で検査する
+      Then 2 つ目の「も」に、助詞の重複の違反が報告される

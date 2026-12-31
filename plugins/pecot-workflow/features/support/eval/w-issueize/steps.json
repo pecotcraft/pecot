@@ -1,0 +1,9 @@
+{
+  "利用者が、実装計画のフェーズの Issue の作成を依頼する": "request.md",
+  "フェーズ 1 の Issue に、フェーズ 1 のタスクだけが記載される": "phase-1-tasks.md",
+  "フェーズ 2 の Issue に、フェーズ 2 のタスクだけが記載される": "phase-2-tasks.md",
+  "フェーズ 3 の Issue に、フェーズ 3 のタスクと、フェーズ 2 のマージを待つことが記載される": "phase-3-tasks.md",
+  "フェーズ 2 の Issue の前提に、フェーズ 1 の Issue が設定される": "phase-2-blocked-by-phase-1.md",
+  "フェーズ 1 の Issue が Ready の列に、フェーズ 3 の Issue が Blocked の列に配置される": "cards-in-ready-and-blocked.md",
+  "起票の内容の検査の後に、Issue が作成される": "check-before-creating-issue.md"
+}

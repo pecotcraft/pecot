@@ -5,8 +5,9 @@ import path from 'node:path'
 
 import type { World } from '@cucumber/cucumber'
 
-import { isRecord, runShell, stateOf } from './mcp-release-repository.ts'
+import { isRecord, runShell, saveResult, stateOf } from './mcp-release-repository.ts'
 import { workflowJob } from './world.ts'
+import type { CiWorld } from './world.ts'
 
 export type Values = ReadonlyMap<string, string>
 export type Step = Readonly<Record<string, unknown>>
@@ -63,9 +64,7 @@ function readAssignments(file: string): Record<string, string> {
 }
 
 // 起動のイベントの値を、式の値にする
-export function setEvent(run: WorkflowRun, input: string): void {
-  const event: unknown = JSON.parse(input)
-  assert.ok(isRecord(event))
+export function setEvent(run: WorkflowRun, event: Readonly<Record<string, unknown>>): void {
   for (const [key, value] of Object.entries(event)) {
     if (!isRecord(value)) run.context.set(`github.${key}`, String(value))
   }
@@ -105,8 +104,7 @@ async function runScript(world: World, run: WorkflowRun, script: string, cwd: st
   return done.status
 }
 
-export function finishRun(world: World, run: WorkflowRun): void {
-  const result = { status: run.failed.length === 0 ? 0 : 1, output: run.output.join('\n') }
-  stateOf(world).result = result
-  world.attach(`${result.output}\n失敗した step: ${run.failed.join(', ')}`, 'text/plain')
+export function finishRun(world: CiWorld, run: WorkflowRun): void {
+  saveResult(world, { status: run.failed.length === 0 ? 0 : 1, output: run.output.join('\n') })
+  world.attach(`失敗した step: ${run.failed.join(', ')}`, 'text/plain')
 }

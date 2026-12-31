@@ -4,103 +4,78 @@ Feature: 性能
   Rule: CI は、テストスイートか lint の入力が前回の成功した実行から変わっていない間、そのテストスイートか lint を実行せずに、前回の結果を使用する
 
     @system-integration
-    Scenario: 空の commit を追加して push し直すと、すべてのテストスイートが前回の結果を使用する
+    Scenario: 空の commit を push すると、すべてのテストスイートが前回の結果を使用する
       Given すべてのテストスイートが、前回の CI の実行で成功している
-      And 開発者が、空の commit を 1 件追加して push している
-      When CI が、テストスイートを実行する
-        """
-        libs/ci/bin/run-affected-tests.sh
-        """
+      And 開発者が、空の commit を push した
+      When GitHub が、テストスイートの実行を開始する
       Then すべてのテストスイートが、実行されずに前回の結果を使用する
 
     @system-integration
-    Scenario: 1 つのテストスイートのソースを変更すると、そのテストスイートだけを実行する
+    Scenario: 1 つのテストスイートのソースコードを変更すると、そのテストスイートだけを実行する
       Given すべてのテストスイートが、前回の CI の実行で成功している
-      And 開発者が、pecot-tools のテストスイートのソースを変更して push している
-      When CI が、テストスイートを実行する
-        """
-        libs/ci/bin/run-affected-tests.sh
-        """
-      Then pecot-tools のテストスイートだけが実行され、ほかのテストスイートは前回の結果を使用する
+      And 開発者が、pecot-tools のテストスイートのソースコードの変更を push した
+      When GitHub が、テストスイートの実行を開始する
+      Then pecot-tools のテストスイートだけが実行される
+      And ほかのテストスイートが、実行されずに前回の結果を使用する
 
     @system-integration
-    Scenario: すべてのテストスイートの入力に宣言した環境変数を変更すると、すべてのテストスイートを実行する
+    Scenario: すべてのテストスイートの入力の環境変数を変更すると、すべてのテストスイートを実行する
       Given すべてのテストスイートが、前回の CI の実行で成功している
-      And すべてのテストスイートの入力に宣言した環境変数の値が、前回の実行から変わっている
-      When CI が、テストスイートを実行する
-        """
-        libs/ci/bin/run-affected-tests.sh
-        """
+      And すべてのテストスイートの入力の環境変数が、前回の実行から変わっている
+      When GitHub が、テストスイートの実行を開始する
       Then すべてのテストスイートが実行される
 
     @system-integration
-    Scenario: aws コマンドのバージョンを変更すると、そのバージョンを入力に宣言したテストスイートだけを実行する
+    Scenario: aws コマンドのバージョンを変更すると、pecot-tools のテストスイートだけを実行する
       Given すべてのテストスイートが、前回の CI の実行で成功している
-      And `aws --version` の出力のバージョンが、前回の実行から変わっている
-      When CI が、テストスイートを実行する
-        """
-        libs/ci/bin/run-affected-tests.sh
-        """
-      Then pecot-tools のテストスイートだけが実行され、ほかのテストスイートは前回の結果を使用する
+      And aws コマンドのバージョンが、前回の実行から変わっている
+      When GitHub が、テストスイートの実行を開始する
+      Then pecot-tools のテストスイートだけが実行される
+      And ほかのテストスイートが、実行されずに前回の結果を使用する
 
     @system-integration
-    Scenario: aws コマンドをインストールすると、aws コマンドのバージョンを入力に宣言した pecot-tools のテストスイートだけを実行する
+    Scenario: aws コマンドをインストールすると、pecot-tools のテストスイートだけを実行する
       Given すべてのテストスイートが、aws コマンドの無い環境で成功している
-      And その後、環境に aws コマンドがインストールされている
-      When CI が、テストスイートを実行する
-        """
-        libs/ci/bin/run-affected-tests.sh
-        """
+      And その後に、aws コマンドが環境にインストールされた
+      When GitHub が、テストスイートの実行を開始する
       Then pecot-tools のテストスイートだけが実行される
-      And ほかのテストスイートは、前回の結果を使用する
+      And ほかのテストスイートが、実行されずに前回の結果を使用する
 
     @system-integration
     Scenario: 入力を変更せずに lint をもう一度実行すると、前回の結果を使用する
       Given lint が、前回の CI の実行で成功している
-      When CI が、入力を変更せずに lint をもう一度実行する
-        """
-        libs/ci/bin/run-affected-lint.sh lane-lint/src.txt
-        """
+      When GitHub が、lint の実行を開始する
       Then lint が、実行されずに前回の結果を使用する
 
     @system-integration
-    Scenario: lint の入力を変更すると、lint をもう一度実行する
+    Scenario: lint の対象のファイルを変更すると、lint をもう一度実行する
       Given lint が、前回の CI の実行で成功している
-      And 開発者が、lint の対象のファイルを変更して push している
-      When CI が、lint を実行する
-        """
-        libs/ci/bin/run-affected-lint.sh lane-lint/src.txt
-        """
+      And 開発者が、lint の対象のファイルの変更を push した
+      When GitHub が、lint の実行を開始する
       Then lint が実行される
+      And lint が成功する
 
     @system
-    Scenario: 入力を変更していないテストスイートを実行すると、前回の結果を使用する
+    Scenario: 入力を変更せずにテストスイートをもう一度実行すると、前回の結果を使用する
       Given テストスイートが、前回の CI の実行で成功している
       And テストスイートの入力が、前回の実行から変わっていない
-      When CI が、テストスイートを実行する
-        """
-        libs/ci/bin/run-affected-tests.sh
-        """
-      Then テストスイートが、実行されずに前回の結果を使用する
+      When GitHub が、テストスイートの実行を開始する
+      Then すべてのテストスイートが、実行されずに前回の結果を使用する
 
   @req-ci-performance-002
   Rule: 失敗した実行の結果は使用せず、入力を変更しなくても実行し直す
 
     @system-integration
-    Scenario: 失敗したテストスイートは、空の commit を追加して push し直しても、実行し直す
-      Given あるテストスイートが、前回の CI の実行で失敗している
-      And 開発者が、空の commit を 1 件追加して push している
-      When CI が、テストスイートを実行する
-        """
-        libs/ci/bin/run-affected-tests.sh
-        """
-      Then そのテストスイートが実行され、0 以外の終了コードで終了する
+    Scenario: テストスイートが失敗した後に空の commit を push すると、そのテストスイートをもう一度実行する
+      Given 1 つのテストスイートが、前回の CI の実行で失敗している
+      And 開発者が、空の commit を push した
+      When GitHub が、テストスイートの実行を開始する
+      Then 前回失敗したテストスイートが実行される
+      And テストスイートの実行が失敗する
 
     @system-integration
-    Scenario: 失敗した lint は、入力を変更しなくても、実行し直す
+    Scenario: lint が失敗した後に入力を変更せずに実行すると、lint をもう一度実行する
       Given lint が、前回の CI の実行で失敗している
-      When CI が、入力を変更せずに lint をもう一度実行する
-        """
-        libs/ci/bin/run-affected-lint.sh lane-lint/src.txt
-        """
-      Then lint が実行され、0 以外の終了コードで終了する
+      When GitHub が、lint の実行を開始する
+      Then lint が実行される
+      And lint が失敗する

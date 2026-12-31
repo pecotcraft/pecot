@@ -5,18 +5,13 @@ Feature: 性能
 
     @system-integration
     Scenario: remote が応答しないと、ブランチの先頭の確認が 10 秒で終了する
-      Given `origin` の URL が、接続を受け付けた後に応答しないサーバを指している
-      When ツールが、`origin` の `lower` の先頭を確認する
-        """
-        remoteBranchHead {"cwd": "$DIRECTORY", "remote": "origin", "branch": "lower"}
-        """
-      Then 10 秒から 15 秒の間に、接続できないことを返す
+      Given remote が、接続を受け付けた後に応答しない
+      When ツールが、remote のブランチの先頭を確認する
+      Then 10 秒から 15 秒の間に、remote に接続できないことが返る
 
     @component-integration
     Scenario: GitHub の API が応答しないと、制限時間で要求が失敗する
-      Given GitHub の API が、接続を受け付けた後に応答しない
-      When ツールが、制限時間を 2 秒にして REST の要求を送信する
-        """
-        getBranchSha {"owner": "acme", "repository": "demo", "branch": "main", "timeoutMilliseconds": 2000}
-        """
-      Then 5 秒以内に接続の失敗を返し、エラーメッセージが `timed out` になる
+      Given GitHub が、接続を受け付けた後に応答しない
+      And GitHub への要求の制限時間が、2 秒になっている
+      When ツールが、GitHub からブランチを読み取る
+      Then 5 秒以内に、時間切れで読み取りが失敗する
