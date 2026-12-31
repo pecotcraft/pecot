@@ -54,19 +54,19 @@ function stopAt(time: string): Readonly<Record<string, unknown>> {
 }
 
 describe('stopsAtRateLimit を指定したクライアント', () => {
-  it.for<{ name: string, headers: Headers, expected: string }>([
-    { name: 'retry-after が 120', headers: { 'retry-after': '120' }, expected: '2026-12-31T00:02:01Z' },
-    { name: 'retry-after が 120 で、x-ratelimit-remaining が 0', headers: { 'retry-after': '120', 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': RESET }, expected: '2026-12-31T00:02:01Z' },
-    { name: 'x-ratelimit-remaining が 0', headers: { 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': RESET }, expected: '2026-12-31T00:30:00Z' },
-    { name: 'x-ratelimit-remaining が 1', headers: { 'x-ratelimit-remaining': '1', 'x-ratelimit-reset': RESET }, expected: '2026-12-31T00:01:01Z' },
-    { name: 'x-ratelimit-remaining が 0 で、x-ratelimit-reset が無い', headers: { 'x-ratelimit-remaining': '0' }, expected: '2026-12-31T00:01:01Z' },
-    { name: 'retry-after が整数でない', headers: { 'retry-after': 'soon' }, expected: '2026-12-31T00:01:01Z' },
-  ])('$name のレート制限の応答を受信すると、再実行できる時刻は $expected になる', async ({ name, headers, expected }) => {
-    await explains(`レート制限の応答を受信すると停止するクライアントのテストです。応答のヘッダーが「${name}」の場合に、秒未満を切り上げた ${expected} を、再実行できる時刻として例外の文に含めることを確認します。`)
+  it.for<{ name: string, headers: Headers, expected: string, fromResponse: boolean }>([
+    { name: 'retry-after が 120', headers: { 'retry-after': '120' }, expected: '2026-12-31T00:02:01Z', fromResponse: true },
+    { name: 'retry-after が 120 で、x-ratelimit-remaining が 0', headers: { 'retry-after': '120', 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': RESET }, expected: '2026-12-31T00:02:01Z', fromResponse: true },
+    { name: 'x-ratelimit-remaining が 0', headers: { 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': RESET }, expected: '2026-12-31T00:30:00Z', fromResponse: true },
+    { name: 'x-ratelimit-remaining が 1', headers: { 'x-ratelimit-remaining': '1', 'x-ratelimit-reset': RESET }, expected: '2026-12-31T00:01:01Z', fromResponse: false },
+    { name: 'x-ratelimit-remaining が 0 で、x-ratelimit-reset が無い', headers: { 'x-ratelimit-remaining': '0' }, expected: '2026-12-31T00:01:01Z', fromResponse: false },
+    { name: 'retry-after が整数でない', headers: { 'retry-after': 'soon' }, expected: '2026-12-31T00:01:01Z', fromResponse: false },
+  ])('$name のレート制限の応答を受信すると、再実行できる時刻は $expected になる', async ({ name, headers, expected, fromResponse }) => {
+    await explains(`レート制限の応答を受信すると停止するクライアントのテストです。応答のヘッダーが「${name}」の場合に、秒未満を切り上げた ${expected} を、再実行できる時刻として例外の文に含めることを確認します。時刻が応答の値かどうかの区別も確認します。`)
     await givenStep(`${name} のレート制限の応答を返すサーバがある`, async () => await startReply(get, restError(403, LIMITED, headers)))
     const error = await whenStep('REST の要求を送信する', async () => await failureOf(get, true))
     thenStepSync(`再実行できる時刻が ${expected} の RateLimitStop をスローする`, () => {
-      expect(error).toMatchObject(stopAt(expected))
+      expect(error).toMatchObject({ ...stopAt(expected), isRetryAtFromResponse: fromResponse })
     })
   })
 

@@ -16,6 +16,8 @@ import type { JobState, Moment, PullRequestDouble, WorkflowRun } from './pull-re
 const SECOND = 1000
 const MINUTE = 60 * SECOND
 const INTERVAL_SECONDS = 0.2
+// 待ちが終わらない不具合を、step の時間切れの前に検出する上限
+const LIMIT_SECONDS = 10
 const CI_MILLISECONDS = 2 * SECOND
 // GitHub Actions の job が、次の job の作成の前に完了する時間を含めて読み取る間隔
 const GITHUB_INTERVAL_SECONDS = 1
@@ -29,7 +31,7 @@ function doubleOf(world: World): PullRequestDouble {
   const state = stateOf(world)
   if (hasDoubles(world)) state.sandbox = createDoubleSandbox(world, 'github.com')
   state.rules.push(...double.rules)
-  state.input = { pr_ref: `https://github.com/${REPOSITORY}/pull/7`, interval_seconds: INTERVAL_SECONDS }
+  state.input = { pr_ref: `https://github.com/${REPOSITORY}/pull/7`, interval_seconds: INTERVAL_SECONDS, limit_seconds: LIMIT_SECONDS }
   return double
 }
 

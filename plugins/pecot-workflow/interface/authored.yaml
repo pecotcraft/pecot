@@ -504,8 +504,8 @@ entries:
   PW-PR-WAIT:
     arguments:
       pr_ref: '待つ PR です。`owner/repo/N`・番号だけの短い形 `N`・PR の URL のどれかを指定します。'
-      mode: '`ci` は、head の commit のチェックが終わるまで待ちます。`merge` は、PR がマージされるか閉じられるまで待ちます。どちらも、base とのコンフリクト・merge queue からの外れ・`allowed_failures` に無いチェックの失敗でも終わります。'
-      allowed_failures: '失敗しても待ちを続けるチェックの名前です。check run は名前、commit status は context を指定します。実行中のチェックは、完了まで待ちます。'
+      mode: '`ci` は、head の commit の CI が完了するまで待ちます。次の job のチェックがまだ作成されていなくても、GitHub Actions の実行が残っていれば待ちます。`merge` は、PR がマージされるか閉じられるまで待ちます。どちらも、base とのコンフリクト・merge queue からの外れ・`allowed_failures` に無いチェックかワークフローの開始の失敗でも終わります。同じ commit で再び実行されたチェックは、後の実行の結果で判定します。'
+      allowed_failures: '失敗しても待ちを続けるチェックの名前です。check run は名前、commit status は context、開始に失敗するワークフローはワークフローの名前を指定します。実行中のチェックは、完了まで待ちます。'
       interval_seconds: '読み直す間隔の秒数です。'
       limit_seconds: '`outcome` を `TIMEOUT` にするまでの秒数です。'
     constraints: []
@@ -514,8 +514,9 @@ entries:
       format: none
     mcp_output:
       fields:
-        outcome: '待ちを終えた理由です。`MERGED`・`CLOSED`・`CONFLICTING`・`DEQUEUED`・`CI_FAILED`・`CI_PASSED`・`NO_CHECKS`・`TIMEOUT` のどれかです。`DEQUEUED` は、待つ間に PR が merge queue から外れたことを示します。'
+        outcome: '待ちを終えた理由です。`MERGED`・`CLOSED`・`CONFLICTING`・`DEQUEUED`・`CI_FAILED`・`CI_PASSED`・`NO_CHECKS`・`TIMEOUT` のどれかです。`DEQUEUED` は、待つ間に PR が merge queue から外れたことを示します。`CI_FAILED` は、チェックの失敗か取り消しと、ワークフローの開始の失敗を示します。'
         pull_request: '読んだ PR（`owner/repo/N`）です。'
+        workflows_failed_to_start: '開始に失敗したワークフローの名前です。`allowed_failures` に指定した名前は含みません。該当するワークフローがあるときだけ返します。'
     diagnostics: default
     environment: []
     exit_status:
@@ -526,7 +527,7 @@ entries:
       - kind: github-not-found
         when: 'PR かリポが GitHub に存在しないか、トークンで読めません。'
       - kind: github-rate-limit
-        when: 'GitHub の API が rate limit の超過を返しました。'
+        when: 'GitHub の API のレート制限に達し、解除の時刻が `limit_seconds` より後です。失敗の文に、解除の時刻が含まれます。解除の時刻が応答に無いときは、1 分と 2 分待っても解除されなければ失敗します。'
       - kind: github-api
         when: 'GitHub の読み取りが続けて失敗しました。失敗の文は `cannot keep waiting` で始まります。'
       - kind: git-unresolved
@@ -542,9 +543,9 @@ entries:
         what: '環境変数にトークンが無いときは、`gh auth token` で gh のログインのトークンを読みます。'
       - target: github
         kind: read
-        what: 'PR、PR の timeline、head の commit の check run と commit status を、間隔ごとに読みます。'
+        what: 'PR、PR の timeline、head の commit の GitHub Actions の実行・check run・commit status を、間隔ごとに読みます。レート制限に達すると、解除の時刻まで読みません。'
     prerequisites:
-      - 'PR のリポを読めるトークンがあります。'
+      - 'PR のリポを読めるトークンがあります。GitHub App のトークンと fine-grained の PAT には、Actions の読み取りの権限も必要です。'
     idempotent: true
     examples:
       - arguments:
@@ -566,19 +567,7 @@ entries:
       allowed_failures: '省くと、どのチェックの失敗でも待ちを終えます。'
       interval_seconds: '60 です。'
       limit_seconds: 'クライアントが MCP の tasks に対応していれば 1500（25 分）、対応していなければ 840（14 分）です。'
-    behaviors:
-      - id: PW-PR-WAIT-01
-        pattern: event
-        statement: '`mode` に `ci` を渡すと、head の commit のチェックがすべて成功した PR で、`outcome` に `CI_PASSED` を返します'
-      - id: PW-PR-WAIT-02
-        pattern: event
-        statement: '`mode` に `merge` を渡すと、マージされた PR で、`outcome` に `MERGED` を返します'
-      - id: PW-PR-WAIT-03
-        pattern: unwanted
-        statement: 'もし `limit_seconds` を過ぎても待ちを終える状態にならないなら、`outcome` に `TIMEOUT` を返します'
-      - id: PW-PR-WAIT-04
-        pattern: unwanted
-        statement: 'もし GitHub の読み取りが 3 回続けて失敗したなら、待ちを中止して、`cannot keep waiting` で始まる失敗を返します'
+    behaviors: []
   PW-PROJECT-ACTIVATE:
     arguments:
       host: 'ボードがある GitHub のホストです。'
