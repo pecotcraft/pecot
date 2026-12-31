@@ -1213,7 +1213,7 @@ def test_footer_has_logo_links_and_copyright(
             "GitHub": "https://github.com/pecotcraft/pecot",
             "ライセンス": "https://github.com/pecotcraft/pecot/blob/main/LICENSE",
         }
-        assert "© 2026 pecotcraft" in text_of(footer)
+        assert "© 2026-2027 pecotcraft" in text_of(footer)
 
 
 # ---------------------------------------------------------------- テストレポートへのリンク
