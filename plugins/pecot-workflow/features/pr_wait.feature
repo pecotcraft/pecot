@@ -22,3 +22,13 @@ Feature: pr_wait
       When エージェントが、PR の CI の完了を待つ
       Then CI の完了の前に、task が返される
       And 完了した task の結果として、CI の成功が返される
+
+  @req-pr_wait-003
+  Rule: pr_wait は、GitHub への要求を順番に送信する
+
+    @component-integration
+    Scenario: PR の CI の完了を待つと、GitHub が、pr_wait の各要求を、前の要求への応答の後に受信する
+      Given PR の CI が、成功している
+      When エージェントが、PR の CI の完了を待つ
+      Then GitHub が、チェックの読み取りと commit の status の読み取りの要求を受信する
+      And GitHub が、各要求を、前の要求への応答の後に受信する

@@ -18,6 +18,7 @@ import { z } from 'zod'
 import { getEnvironmentVariableName } from '../../../../../libs/workflow-core/src/infra/github/auth.js'
 import { createGheRelay, GHE_HOST, requireRequestsTo } from '../../../../../libs/workflow-core/tests/_helpers/fake-github/ghe-relay.js'
 import type { GheRelay } from '../../../../../libs/workflow-core/tests/_helpers/fake-github/ghe-relay.js'
+import { overlappedPositions } from '../../../../../libs/workflow-core/tests/_helpers/fake-github/request-order.js'
 import { API_PLACEHOLDER, startFakeGithub } from '../../../../../libs/workflow-core/tests/_helpers/fake-github/server.js'
 import type { FakeGithub, RecordedRequest, ResponseRule } from '../../../../../libs/workflow-core/tests/_helpers/fake-github/server.js'
 import { TOOLS } from '../../../cli/src/commands/registry.js'
@@ -32,6 +33,8 @@ import { callWithOpsRuns, hasOpsRuns } from './ops-runs.js'
 
 const MINUTE = 60 * 1000
 const HEAD_SHA = '1111111111111111111111111111111111111111'
+// 並列に送信された要求を、GitHub のテストダブルが応答の前に受信するための時間
+const RESPONSE_DELAY_MILLISECONDS = 20
 
 const STRUCTURED = z.looseObject({ outcome: z.string().optional(), pages: z.array(z.string()).optional(), attached: z.array(z.string()).optional(), run_url: z.string().optional() })
 const TEXT = z.looseObject({ text: z.string().optional() })
@@ -111,7 +114,7 @@ function snapshotOf(directory: string): string {
 }
 
 async function useFakeGithub(state: PrToolsState): Promise<void> {
-  state.github = await startFakeGithub(state.rules)
+  state.github = await startFakeGithub(state.rules, { responseDelayMilliseconds: RESPONSE_DELAY_MILLISECONDS })
   const tokenName = getEnvironmentVariableName('github.com')
   // eslint-disable-next-line security/detect-object-injection -- tokenName は製品が読む環境変数の名前
   const saved = { path: process.env['PATH'], api: process.env['PECOT_GITHUB_API_URL'], token: process.env[tokenName] }
@@ -380,6 +383,24 @@ Then('すべての要求が、`https:\\/\\/api.octocorp.ghe.com` に届く', fun
 Then('CI の成功が返される', function (this: World) {
   const outcome = resultOf(this).structuredContent?.outcome
   if (outcome !== 'CI_PASSED') throw new Error(`outcome が CI_PASSED でない: ${JSON.stringify(stateOf(this).result)}`)
+})
+
+function receivedPaths(world: World): readonly string[] {
+  const requests = stateOf(world).github?.requests() ?? []
+  return requests.map(request => request.type === 'rest' ? `${request.method} ${request.path}` : request.operation)
+}
+
+Then('GitHub が、チェックの読み取りと commit の status の読み取りの要求を受信する', function (this: World) {
+  resultOf(this)
+  const paths = receivedPaths(this)
+  const missing = ['check-runs', 'status'].map(kind => `GET /repos/acme/app/commits/${HEAD_SHA}/${kind}`).filter(expected => !paths.includes(expected))
+  if (missing.length > 0) throw new Error(`GitHub が受信していない要求があります: ${missing.join(' / ')}、実際: ${paths.join(' / ')}`)
+})
+
+Then('GitHub が、各要求を、前の要求への応答の後に受信する', function (this: World) {
+  const paths = receivedPaths(this)
+  const overlapped = overlappedPositions(stateOf(this).github?.timings() ?? []).map(position => paths.at(position))
+  if (overlapped.length > 0) throw new Error(`前の要求への応答より前に受信した要求が ${String(overlapped.length)} 件あります: ${overlapped.join(' / ')}`)
 })
 
 Then('CI の完了の前に、task が返される', function (this: World) {

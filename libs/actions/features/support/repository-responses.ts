@@ -24,6 +24,9 @@ export const MARKDOWN = '# 見出し\n'
 export const HTML = '<h1>見出し</h1>\n'
 export const HEAD_SHA = 'c'.repeat(40)
 export const RENDERED_SHA = 'e'.repeat(40)
+const INSTALLATION = 1
+export const TOKEN_ISSUE_PATH = `/app/installations/${String(INSTALLATION)}/access_tokens`
+export const TOKEN_REVOKE_PATH = '/installation/token'
 export const REPOSITORY_SETTINGS = { default_branch: 'main', delete_branch_on_merge: true, owner: { type: 'Organization' } }
 
 export const FIELDS = {
@@ -154,12 +157,16 @@ export function issueWithoutBranch(): readonly ResponseRule[] {
   ]
 }
 
-export function markdownBranch(): readonly ResponseRule[] {
+/**
+names の Markdown のファイルを含む一時ブランチへの、markdown-render の応答。ファイルの内容はどれも MARKDOWN にする
+*/
+export function markdownBranch(names: readonly string[] = ['notes.md']): readonly ResponseRule[] {
+  const files = names.map((name, index) => file(name, `b${String(index + 1)}`))
   return [
     ...opsBranches([], [[RENDER_BRANCH, HEAD_SHA]]),
-    treeOf(HEAD_SHA, [file('notes.md', 'b1')]),
-    blob('b1', MARKDOWN),
-    { match: { method: 'POST', path: '/markdown', body: { text: MARKDOWN } }, respond: { status: 200, text: HTML, headers: { 'Content-Type': 'text/html;charset=utf-8' } }, times: 1 },
+    treeOf(HEAD_SHA, files),
+    ...files.map((_file, index) => blob(`b${String(index + 1)}`, MARKDOWN)),
+    { match: { method: 'POST', path: '/markdown', body: { text: MARKDOWN } }, respond: { status: 200, text: HTML, headers: { 'Content-Type': 'text/html;charset=utf-8' } }, times: names.length },
     commitAt(HEAD_SHA, 0),
     restRule('POST', `${OPS_REPO}/git/trees`, 201, { sha: 'f'.repeat(40), tree: [] }),
     restRule('POST', `${OPS_REPO}/git/commits`, 201, { sha: RENDERED_SHA }),
@@ -177,16 +184,19 @@ export function pullRequestsWithoutStack(): readonly ResponseRule[] {
 }
 
 /**
-欄を 1 つ作成する前と後の、組織のボードへの応答
+単一選択の欄を names の順に 1 つずつ作成するときの、組織のボードへの応答。欄は、作成の前と後に読まれる
 */
-export function boardForNewField(name: string, options: readonly string[]): readonly ResponseRule[] {
-  const field = { id: 'F_new', name, options: options.map((option, index) => ({ id: `n${String(index)}`, name: option })) }
+export function boardForNewFields(names: readonly string[], options: readonly string[]): readonly ResponseRule[] {
+  const fields = names.map((name, position) => ({ id: `F_new${String(position)}`, name, options: options.map((option, index) => ({ id: `n${String(position)}${String(index)}`, name: option })) }))
   const title = { id: 'F_title', name: 'Title' }
-  const read = (fields: readonly unknown[]): ResponseRule[] => [
+  const read = (existing: readonly unknown[]): ResponseRule[] => [
     graphqlRule('GetProjectFieldsUser', { user: null }),
-    graphqlRule('GetProjectFieldsOrg', { organization: { projectV2: { id: 'PVT_3', title: 'board', url: 'https://github.com/orgs/acme/projects/3', views: { nodes: [] }, fields: { nodes: fields } } } }),
+    graphqlRule('GetProjectFieldsOrg', { organization: { projectV2: { id: 'PVT_3', title: 'board', url: 'https://github.com/orgs/acme/projects/3', views: { nodes: [] }, fields: { nodes: existing } } } }),
   ]
-  return [...read([title]), graphqlRule('CreateProjectField', { createProjectV2Field: { projectV2Field: field } }), ...read([title, field])]
+  return [
+    ...read([title]),
+    ...fields.flatMap((field, index) => [graphqlRule('CreateProjectField', { createProjectV2Field: { projectV2Field: field } }, { name: field.name }), ...read([title, ...fields.slice(0, index + 1)])]),
+  ]
 }
 
 export function imageBranch(): readonly ResponseRule[] {
@@ -203,6 +213,20 @@ export function pullRequestWithoutStoppedComment(): readonly ResponseRule[] {
     restRule('GET', `${OPS_REPO}/collaborators/maintainer/permission`, 200, { permission: 'write' }),
     restRule('GET', comments, 200, []),
     restRule('POST', comments, 201, { id: 701 }),
+  ]
+}
+
+/**
+導入の設定の診断で読む、リポの持ち主・App のインストール・secret と変数の名前と、トークンの発行と失効への応答
+*/
+export function workflowSetup(ownerType: 'Organization' | 'User'): readonly ResponseRule[] {
+  const kinds = [['secrets', 'secrets'], ['variables', 'variables'], ...ownerType === 'Organization' ? [['organization-secrets', 'secrets'], ['organization-variables', 'variables']] : []]
+  return [
+    restRule('GET', `${OPS_REPO}/installation`, 200, { id: INSTALLATION, permissions: { secrets: 'read', actions_variables: 'read', metadata: 'read' } }),
+    restRule('POST', TOKEN_ISSUE_PATH, 201, { token: 'ghs_issuedInstallationToken', expires_at: '2099-01-01T00:00:00Z' }),
+    restRule('GET', OPS_REPO, 200, { default_branch: 'main', owner: { type: ownerType } }),
+    ...kinds.map(([kind = '', key = '']) => restRule('GET', `${OPS_REPO}/actions/${kind}`, 200, { total_count: 0, [key]: [] })),
+    restRule('DELETE', TOKEN_REVOKE_PATH, 204),
   ]
 }
 

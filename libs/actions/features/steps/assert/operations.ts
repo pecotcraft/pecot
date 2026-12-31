@@ -8,7 +8,7 @@ import { ATTACH_BRANCH, ISSUE, PARENT_PULL_REQUEST, PULL_REQUEST, RENDER_BRANCH,
 import { SANDBOX_TIMEOUT, sandboxWorldOf, testMethodOf } from '../../support/test-methods.js'
 import { templateOf } from '../../support/workflow-file.js'
 import { placeTemplate, receiveEvent, registerApp, requireJob, runGithubOpsAction } from './workflow-conditions.js'
-import { placeWorkflow, prepareRepositorySettings, pushAfterComment, requireAppRegistered, requireReviewed, runOnEvent } from './workflow-runs.js'
+import { FIELD_OPTIONS, NEW_FIELDS, placeWorkflow, prepareRepositorySettings, prepareWorkflowSetup, pushAfterComment, requireAppRegistered, requireReviewed, runOnEvent } from './workflow-runs.js'
 
 const DEPENDABOT_BRANCH = 'dependabot/npm_and_yarn/x'
 const RENOVATE = 'renovate[bot]'
@@ -186,6 +186,7 @@ When('スキルが、導入の設定を診断する', async function (this: Worl
     startOperation(sandbox, 'workflow-doctor', {})
     return
   }
+  if (testMethodOf(this) === 'runner') prepareWorkflowSetup(this)
   await operate(this, 'workflow-doctor', '{}')
 })
 
@@ -220,9 +221,17 @@ When('スキルが、親と子の PR をスタックに登録する', async func
   await operate(this, 'stack-register', JSON.stringify({ pr: PULL_REQUEST, parent_pr: PARENT_PULL_REQUEST }))
 })
 
+async function createFields(world: World, names: readonly string[]): Promise<void> {
+  const changes = names.map(name => ({ action: 'create', name, options: FIELD_OPTIONS.map(option => ({ name: option })) }))
+  await operate(world, 'project-fields', JSON.stringify({ project: 3, changes }))
+}
+
 When('スキルが、ボードに欄を作成する', async function (this: World) {
-  const change = { action: 'create', name: 'size', options: [{ name: 'S' }, { name: 'M' }] }
-  await operate(this, 'project-fields', JSON.stringify({ project: 3, changes: [change] }))
+  await createFields(this, ['size'])
+})
+
+When('スキルが、ボードに 2 つの欄を作成する', async function (this: World) {
+  await createFields(this, NEW_FIELDS)
 })
 
 When('スキルが、PR に画像を添付する', async function (this: World) {
