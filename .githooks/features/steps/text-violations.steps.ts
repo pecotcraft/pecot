@@ -82,5 +82,5 @@ Given(/^ブランチの commit に、(.+)で助詞「も」を 2 回使用した
 
 Then('助詞の重複が表示される', function (this: HookWorld) {
   const places = this.output.matchAll(/^(\S+:\d+):\d+ no-doubled-joshi /gm).map(match => match[1] ?? '')
-  assert.ok(this.place !== '' && places.some(place => place.endsWith(this.place)), this.output)
+  assert.ok(this.subject !== '' && places.some(place => place.endsWith(this.subject)), this.output)
 })

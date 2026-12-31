@@ -1,13 +1,15 @@
 import { Given, Then } from '@cucumber/cucumber'
 
 import type { HookWorld } from './world.ts'
-import { shownAtPlace, stage, useCommitHook } from './world.ts'
+import { shownAtSubject, stage, useCommitHook } from './world.ts'
 
 const BATS = 'sample.bats'
 const PYTEST = 'test_sample.py'
 
 Given('開発者が、`@allure.title` の無い pytest のテストを追加している', function (this: HookWorld) {
+  const message = '文字列を渡す @allure.title（題）が無い'
   this.subject = 'test_sample'
+  this.lines.set(message, `${this.subject}: ${message}`)
   stage(this, PYTEST, 'def test_sample():\n    """説明です。"""\n    assert True\n')
   useCommitHook(this, '.githooks/pre-commit/check-pytest-titles.py', PYTEST)
 })
@@ -40,5 +42,5 @@ Given('開発者が、Given と When の step だけを記載した bats のテ�
 })
 
 Then(/^(When|Then) の step の不足が表示される$/, function (this: HookWorld, keyword: string) {
-  shownAtPlace(this, `missing ${keyword} step`)
+  shownAtSubject(this, `missing ${keyword} step`)
 })

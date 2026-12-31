@@ -6,7 +6,7 @@ import process from 'node:process'
 import { Given, Then } from '@cucumber/cucumber'
 
 import type { HookWorld } from './world.ts'
-import { git, REPOSITORY, shownAtPlace, write } from './world.ts'
+import { git, REPOSITORY, shownAtSubject, write } from './world.ts'
 
 Given('project の test-levels.txt に、テストレベルが `e2e` の行がある', function (this: HookWorld) {
   this.repository = path.join(this.directory, 'repository')
@@ -25,5 +25,5 @@ Given('project の test-levels.txt に、テストレベルが `e2e` の行が�
 })
 
 Then('使用できる 4 つのテストレベルが表示される', function (this: HookWorld) {
-  shownAtPlace(this, 'test level \'e2e\' is not one of component, component-integration, system-integration, system')
+  shownAtSubject(this, 'test level \'e2e\' is not one of component, component-integration, system-integration, system')
 })

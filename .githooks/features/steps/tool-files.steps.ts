@@ -1,7 +1,7 @@
 import { Given, Then } from '@cucumber/cucumber'
 
 import type { HookWorld } from './world.ts'
-import { createRepository, literal, shownAtPlace, stage, useCommitHook } from './world.ts'
+import { createRepository, literal, shownAtSubject, stage, useCommitHook } from './world.ts'
 
 const HOOK = '.githooks/pre-commit/check-tool-files.mjs'
 const TOOLS = 'plugins/pecot-visual/cli/src/mcp/tools'
@@ -34,15 +34,17 @@ Given('開発者が、ツールの件数を 2 と比較するテストを、プ�
 })
 
 Given('開発者が、「3 個のツールを返す」という名前のテストを、プラグインに追加している', function (this: HookWorld) {
+  const count = '3 個のツール'
   this.subject = `${TEST}:1`
-  stage(this, TEST, 'it(\'3 個のツールを返す\', () => {})\n')
+  this.lines.set(count, `${this.subject}: ${count}`)
+  stage(this, TEST, `it('${count}を返す', () => {})\n`)
   useCommitHook(this, HOOK)
 })
 
 Then('そのファイルのツールの `slide_lint` と `slide_fix` が表示される', function (this: HookWorld) {
-  shownAtPlace(this, 'slide_lint, slide_fix')
+  shownAtSubject(this, 'slide_lint, slide_fix')
 })
 
 Then('件数を比較する式が表示される', function (this: HookWorld) {
-  shownAtPlace(this, COUNT)
+  shownAtSubject(this, COUNT)
 })

@@ -6,7 +6,7 @@ import path from 'node:path'
 import { Given, Then, When } from '@cucumber/cucumber'
 
 import type { HookWorld } from './world.ts'
-import { commit, createRepository, git, literal, push, REPOSITORY, shown, shownAtPlace, stage, useCommitHook, useMessageHook, write } from './world.ts'
+import { commit, createRepository, git, literal, push, REPOSITORY, shown, stage, useCommitHook, useMessageHook, write } from './world.ts'
 
 const DIRECT_COMMIT = '.githooks/commit-msg/check-direct-commit.sh'
 
@@ -132,12 +132,11 @@ const PLACES = [
 for (const step of PLACES) {
   Then(literal(step), function (this: HookWorld) {
     assert.ok(this.subject !== '' && this.output.includes(this.subject), this.output)
-    this.place = this.subject
   })
 }
 
 Then(/^「([^」]+)」が表示される$/, function (this: HookWorld, message: string) {
-  shownAtPlace(this, message)
+  shown(this, [this.lines.get(message) ?? message])
 })
 
 Then('`PECOT_SAMPLE_FLAG` が表示される', function (this: HookWorld) {

@@ -32,8 +32,8 @@ export class HookWorld extends World {
   pushHook = ''
   // Given が用意した、Then が表示を確認する位置。ファイルのパス・行の番号・テストの名前など、hook が表示する形で書く
   subject = ''
-  // Then が表示を確認した位置。次の Then は、この位置と違反の内容が 1 行に表示されることを確認する
-  place = ''
+  // シナリオの「」の文と、hook がその文を表示する行。位置と違反の内容を 1 行に表示する hook で、Given が指定する
+  readonly lines = new Map<string, string>()
   status = -1
   output = ''
 }
@@ -159,9 +159,10 @@ export function shown(world: HookWorld, texts: readonly string[]): void {
   assert.deepEqual(missing, [], world.output)
 }
 
-// 違反の位置が表示されていれば、その位置と違反の内容が 1 行に表示されていることを確認する
-export function shownAtPlace(world: HookWorld, text: string): void {
-  shown(world, [world.place === '' ? text : `${world.place}: ${text}`])
+// Given が用意した位置と、違反の内容が、1 行に表示されていることを確認する
+export function shownAtSubject(world: HookWorld, text: string): void {
+  if (world.subject === '') throw new Error('表示を確認する位置を、Given が指定していません')
+  shown(world, [`${world.subject}: ${text}`])
 }
 
 // Cucumber Expression は `/`・`()`・`{}` を特別に読むので、step の文を正規表現にして、文字どおりに一致させる
