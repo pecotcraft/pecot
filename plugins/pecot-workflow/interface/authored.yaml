@@ -581,11 +581,10 @@ entries:
         statement: 'もし GitHub の読み取りが 3 回続けて失敗したなら、待ちを中止して、`cannot keep waiting` で始まる失敗を返します'
   PW-PROJECT-ACTIVATE:
     arguments:
-      host: 'GitHub のホストです。'
+      host: 'ボードがある GitHub のホストです。'
       owner: 'ボードの所有者です。'
-      owner_type: '所有者の種類です。個人は `user`、organization は `org` で、`projects_get` に渡した値と同じです。'
-      project: 'ボードの番号か名前です。設定ファイルのパスかファイル名でも渡せます。所有者のボードは、公式の MCP の `projects_list`（`list_projects`）で一覧します。'
-      reads: 'ボードを公式の MCP で読んだ結果です。`project` は `projects_get` の `get_project`、`projects` は `projects_list` の `list_projects` のすべてのページの結果です。`fields` と `views` は、`projects_list` の `list_project_fields` と `list_project_views` の結果です。`project` に番号を渡すときは `project` が、名前を渡すときは `projects` が必要です。どちらのときも `fields` が必要です。`views` を渡すと、設定ファイルの `board_url` を最初のビューの URL にします。'
+      project: 'ボードの番号か、設定ファイルの名前です。名前の `.json` は省略できます。'
+      reads: 'ボードを公式の MCP で読み取った結果です。`project` は `projects_get` の `get_project` の結果、`fields` は `projects_list` の `list_project_fields` の結果です。どちらも必要です。'
     constraints: []
     stdin: none
     output:
@@ -600,17 +599,17 @@ entries:
     environment: []
     exit_status:
       - kind: invalid-input
-        when: 'プロジェクトの番号か名前を渡したのに、`host` か `owner` がありません。'
+        when: '`project` にボードの番号を指定したのに、`host` か `owner` がありません。'
       - kind: invalid-input
-        when: '要る読み取りの結果が `reads` に無いか、`list_project_fields` の結果に次のページがあります。所有者の種類が決まらないときも含みます。'
+        when: '`reads` に `project` か `fields` が無いか、`list_project_fields` の結果に次のページがあります。`reads.project` のボードが、指定したボードと異なるときも含みます。'
       - kind: github-mcp-shape
         when: '`reads` に渡した値が、公式の GitHub MCP の結果の形と違います。'
       - kind: project-not-found
-        when: '`reads.projects` に、名前のボードがありません。'
+        when: '指定した名前の設定ファイルがありません。'
       - kind: not-initialized
         when: 'ボードに `pecot-status` の欄が無いなど、プロジェクトが初期化されていません。`project_check` の `fields` で、足りない欄と選択肢を確認します。'
       - kind: config-invalid
-        when: '設定ファイルを読み込めません。同じプロジェクトを指す、別の名前の設定ファイルが 2 つ以上あるときも含みます。'
+        when: '`.pecot/config/projects/` に、読み取れない設定ファイルがあります。同じボードの設定ファイルが 2 つ以上あるときと、標準の名前の設定ファイルが別のボードを指しているときも含みます。'
       - kind: invalid-input
         when: '`project` が無いか、知らない引数など、ほかの引数の誤りがあります。'
       - kind: project-root-not-found
@@ -637,82 +636,11 @@ entries:
           project: '1'
           host: github.com
           owner: example-org
-          owner_type: org
         note: '番号でプロジェクトをアクティブにします。`reads` に `get_project` と `list_project_fields` の結果を渡します。'
     default_notes:
-      owner: 'プロジェクトの番号か名前を渡すときは必須です。設定ファイルを渡したときは、ファイルに記録した所有者を使い、`owner` は使いません。'
-      owner_type: '`projects_get` の結果か、設定ファイルの `board_url` から決めます。'
-      host: 'プロジェクトの番号か名前を渡すときは必須です。設定ファイルを渡したときは、ファイルに記録したホストを使います。'
-    behaviors:
-      - id: PW-PROJECT-ACTIVATE-04
-        pattern: event
-        statement: '`project` にプロジェクトの番号か名前を渡すと、読み取りの結果からそのプロジェクトの設定ファイルを作ります'
-      - id: PW-PROJECT-ACTIVATE-05
-        pattern: event
-        statement: '`project` にプロジェクトの番号か名前を渡すと、そのプロジェクトをアクティブにします'
-      - id: PW-PROJECT-ACTIVATE-06
-        pattern: event
-        statement: '`project` に設定ファイルのパスかファイル名を渡すと、`host` を渡さなくても設定ファイルの `host` で同期します'
-      - id: PW-PROJECT-ACTIVATE-08
-        pattern: event
-        statement: '既存の設定ファイルがあるプロジェクトを同期すると、リポジトリごとの `branches` を引き継ぎます'
-      - id: PW-PROJECT-ACTIVATE-09
-        pattern: event
-        statement: '既存の設定ファイルがあるプロジェクトを同期すると、`aggregation_repo` を引き継ぎます'
-      - id: PW-PROJECT-ACTIVATE-12
-        pattern: unwanted
-        statement: 'もし `host` が要る場面で渡していないなら、`kind` が `invalid-input` の失敗を返します'
-      - id: PW-PROJECT-ACTIVATE-13
-        pattern: unwanted
-        statement: 'もし名前で指定したプロジェクトが `reads.projects` に無いなら、`kind` が `project-not-found` の失敗を返します'
-      - id: PW-PROJECT-ACTIVATE-14
-        pattern: unwanted
-        statement: 'もし指定したプロジェクトが初期化されていないなら、`project_check` を案内して、`kind` が `not-initialized` の失敗を返します'
-      - id: PW-PROJECT-ACTIVATE-16
-        pattern: unwanted
-        statement: 'もし渡した設定ファイルを読めないなら、`kind` が `config-invalid` の失敗を返します'
-      - id: PW-PROJECT-ACTIVATE-17
-        pattern: unwanted
-        statement: 'もし `host` が渡した設定ファイルの `host` と違うなら、`warnings` に 1 つ入れます'
-      - id: PW-PROJECT-ACTIVATE-18
-        pattern: unwanted
-        statement: 'もし `host` が渡した設定ファイルの `host` と違うなら、設定ファイルの `host` で同期します'
-      - id: PW-PROJECT-ACTIVATE-19
-        pattern: unwanted
-        statement: 'もし進行の欄に Blocked が無いなら、止めずに同期し、設定ファイルに `blocked` のキーを書きません'
-      - id: PW-PROJECT-ACTIVATE-20
-        pattern: event
-        statement: 'Blocked・Needs Attention がボードにあると、同期でその id を設定ファイルに書きます'
-      - id: PW-PROJECT-ACTIVATE-21
-        pattern: unwanted
-        statement: 'もし Status のフィールドが無いなら、設定ファイルに `fields.status` を書きません'
-      - id: PW-PROJECT-ACTIVATE-22
-        pattern: unwanted
-        statement: 'もし進行の欄に必須の値（Blocked を除く 6 つ）が欠けているなら、`kind` が `not-initialized` の失敗を返します'
-      - id: PW-PROJECT-ACTIVATE-24
-        pattern: event
-        statement: '`pecot-status` と旧い名前の進行の欄が両方あるボードを渡すと、`pecot-status` の欄で同期します'
-      - id: PW-PROJECT-ACTIVATE-25
-        pattern: event
-        statement: '同期した中身が既存の設定ファイルと同じだと、ファイルを書き換えずに `change` を `unchanged` にし、そのプロジェクトをアクティブにします'
-      - id: PW-PROJECT-ACTIVATE-26
-        pattern: event
-        statement: '同じプロジェクトを指す別の名前の設定ファイルがあると、それを新しい名前に移してアクティブにし、移した元と先を `config_moved` に入れます'
-      - id: PW-PROJECT-ACTIVATE-27
-        pattern: event
-        statement: '旧い名前の進行の欄だけがあるボードを渡すと、初期化済みとして同期します'
-      - id: PW-PROJECT-ACTIVATE-28
-        pattern: event
-        statement: '設定ファイルに `fields.priority`・`fields.size` が残っていると、内容がボードと同じでも設定ファイルを書き直して 2 つを消します'
-      - id: PW-PROJECT-ACTIVATE-29
-        pattern: event
-        statement: '所有者の種類が決まると、`board_url` を個人か organization のボードの URL にし、`reads.views` があれば最初のビューを指します'
-      - id: PW-PROJECT-ACTIVATE-30
-        pattern: unwanted
-        statement: 'もし要る読み取りの結果が `reads` に無いか、`list_project_fields` の結果に次のページがあるなら、読み方を案内して `kind` が `invalid-input` の失敗を返します'
-      - id: PW-PROJECT-ACTIVATE-31
-        pattern: unwanted
-        statement: 'もし `reads` の値が公式の MCP の結果の形でないなら、`kind` が `github-mcp-shape` の失敗を返します'
+      owner: '`project` にボードの番号を指定するときは必須です。設定ファイルの名前を指定したときは、設定ファイルの所有者を使用し、`owner` は使用しません。'
+      host: '`project` にボードの番号を指定するときは必須です。設定ファイルの名前を指定したときは、設定ファイルのホストを使用します。'
+    behaviors: []
   PW-PROJECT-CHECK:
     arguments:
       method: '`create` か `fields` です。`create` は `create_project` の前に、`fields` は `project-fields` の前か、ボードに足りない欄を見るときに通します。'

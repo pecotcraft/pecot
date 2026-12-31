@@ -125,5 +125,5 @@ export function warnOldFieldName(out: Readonly<Output>, config: ProjectConfig, r
   const unused = read.unusedFieldNames.length > 0 ? `still has fields pecot does not use: ${read.unusedFieldNames.join(', ')}` : undefined
   const findings = [legacy, unused].filter(finding => finding !== undefined)
   if (findings.length === 0) return
-  out.warning(hinted`this board ${findings.join(' and ')}\n${RUN_COLON}${boardFieldsHint({ owner: config.owner, number: config.project.number })}`)
+  out.warning(hinted`this board ${findings.join(' and ')}\n${RUN_COLON}${boardFieldsHint({ host: config.host, owner: config.owner, number: config.project.number })}`)
 }

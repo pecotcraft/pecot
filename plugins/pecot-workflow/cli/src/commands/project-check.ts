@@ -191,7 +191,7 @@ function fieldsCheck(output: Readonly<Output>, input: Readonly<ProjectCheckInput
   }
   const parsed = parseOfficial(output, 'projects_list', PROJECTS_LIST_FIELDS, read, 'reads.fields')
   if (parseOfficial(output, 'projects_list', PROJECT_FIELDS_PAGE, read, 'reads.fields').fields.pageInfo?.hasNextPage === true) {
-    required.push(unreadProblem('reads.fields', 'list_project_fields has a next page; read it with per_page 50, or with after, and pass all the fields'))
+    required.push(unreadProblem('reads.fields', 'list_project_fields has a next page; read it with perPage 50, or with after, and pass all the fields'))
   }
   const fields: BoardField[] = projectFieldsOf(parsed).map(field => ({ name: field.name, dataType: field.dataType, options: field.options.map(option => option.name) }))
   const changeProblems = applyChanges(fields, input.changes ?? [])

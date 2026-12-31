@@ -329,7 +329,7 @@ export const STRUCTURED_FIELDS = { fields: { fields: FIELDS, pageInfo: { hasNext
 
 export function boardReads(fields: unknown = STRUCTURED_FIELDS): Record<string, unknown> {
   const project = { id: 1, node_id: 'PVT_1', number: 1, title: 'board', owner: { login: 'acme' } }
-  return { project: { project }, fields, views: { views: { views: [{ number: 1, name: 'View 1' }] } } }
+  return { project: { project }, fields }
 }
 
 // content の text の形は、欄に project_url が付き、pageInfo が最上位に並ぶ

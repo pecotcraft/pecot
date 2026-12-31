@@ -6632,7 +6632,7 @@ function hintedTextOf(error) {
 const PROJECT_ACTIVATE_PATH = ['project', 'activate'];
 const PROJECT_ACTIVATE_HINT = {
     name: 'project_activate',
-    inputs: ['project', 'owner', 'owner_type', 'host', 'reads', 'repo', 'directory'],
+    inputs: ['project', 'owner', 'host', 'reads', 'repo', 'directory'],
 };
 registerHintCommands([PROJECT_ACTIVATE_HINT]);
 
@@ -7199,7 +7199,6 @@ const ProjectFieldsSchema = model('ProjectFields', {
 const ProjectSchema = model('Project', {
     number: laxInteger,
     id: string$2(),
-    board_url: optionalString,
     fields: ProjectFieldsSchema,
 }).readonly();
 const RepositorySchema = model('Repository', {
@@ -26043,7 +26042,7 @@ function kindOfFailure(error) {
 
 // project の各コマンドが共有する部分。失敗の行、フィールドの検証、読んだボードからの設定ファイルの同期。
 /**
-ボードの欄を直し、設定ファイルに読み直す手順の案内。owner と number が分かれば添える
+ボードの欄を直し、設定ファイルに読み直す手順の案内。ボードが分かれば、その host・owner・number を添える
 */
 function boardFieldsHint(board) {
     const check = { method: 'fields' } ;
