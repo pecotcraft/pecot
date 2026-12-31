@@ -186,3 +186,6 @@ Feature: w-active
 
   @req-w-active-034
   Rule: w-active は、計画の下書きを作成すると、計画の投稿の前に w-plan-review で計画をレビューする
+
+  @req-w-active-035
+  Rule: w-active は、実装の途中で PR が必要になると、w-pr で下書きの PR を作成する

@@ -88,7 +88,9 @@ Skill ツールで `pecot-w:w-plan-review` を、計画のファイルのパス�
      - テストレベルは、同じページの「シナリオごとのテストの選び方」で決める
    - エージェントが指示として読む文書のシナリオは、変更した文書を読み込んだ子の Claude Code に、When の依頼を渡して確かめる
    - GitHub など外から見えるものに書き込むシナリオは、プロジェクトの指示にあるテスト環境で実行する。指示に無ければ作業中のリポで実行し、作成したものの URL も保存する
+   - 実装の途中で PR が必要になったら、Skill ツールで `pecot-w:w-pr` を起動し、下書きの PR を作成する。CI の結果か利用者の確認を受けたら、実装を続ける
+     - 例: CI で不具合を再現する、利用者が PR のプレビューを確認する
    - コマンドと出力は、`session_start` の結果の `workDirectory` に保存する。w-pr が PR の Verified に載せる
 3. Issue の Artifacts に、同じリポの speckit の一式（`specs/<ディレクトリ>/`）があれば、この Issue のタスクを tasks.md で `[x]` にする
    - tasks.md に未完了のタスク（`- [ ]`）が残っていなければ、[実装と spec の比較](references/speckit-converge.md) の手順で `/speckit.converge` を実行する
-4. Skill ツールで `pecot-w:w-pr` を起動し、PR を作成する
+4. Skill ツールで `pecot-w:w-pr` を起動し、PR を作成する。下書きの PR が既にあれば、w-pr が下書きを解除する

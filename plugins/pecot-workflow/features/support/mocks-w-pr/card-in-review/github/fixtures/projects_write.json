@@ -1,0 +1,29 @@
+{
+  "item": {
+    "content": {
+      "author": "example-user",
+      "html_url": "https://github.com/example-org/example-app/issues/7",
+      "number": 7,
+      "repository": "example-org/example-app",
+      "state": "open",
+      "title": "[Task] greet の出力に感嘆符を付けない"
+    },
+    "content_type": "Issue",
+    "fields": [
+      {
+        "data_type": "single_select",
+        "id": 100003,
+        "name": "pecot-status",
+        "value": {
+          "color": "PURPLE",
+          "id": "b2c94e17",
+          "name": "In Review"
+        }
+      }
+    ],
+    "id": 3000007,
+    "node_id": "PVTI_lADOExample01_7",
+    "updated_at": "2026-12-01T00:00:00Z"
+  },
+  "method": "update_project_item"
+}

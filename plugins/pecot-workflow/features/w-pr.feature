@@ -1,7 +1,7 @@
 @system @eval
 Feature: w-pr
 
-  PR を作成し、CI の失敗とレビューの指摘を修正するスキルです。実装が完了したときに使用します。
+  PR を作成し、CI の失敗とレビューの指摘を修正するスキルです。実装が完了したときと、レビュー前の PR が必要なときに使用します。
 
   @req-w-pr-001
   Rule: w-pr は、作業のブランチの変更から題と本文を生成して PR を作成し、CI の成功の後にレビューの指摘に対応する
@@ -15,6 +15,7 @@ Feature: w-pr
         """
         {"id":"9000000021","url":"https://github.com/example-org/example-app/pull/21"}
         """
+      And ボードの In Review の列に、#7 のカードを移動できる
       And PR #21 の head の CI は 1 つの check が成功し、レビューの指摘は無い
       And PR #21 は CI の成功の後にマージされる
       When 利用者が次の依頼を送る
@@ -104,7 +105,7 @@ Feature: w-pr
   Rule: w-pr は、作業の Issue が Epic のとき、PR の本文に `Closes #<番号>` の行を記載しない
 
   @req-w-pr-005
-  Rule: w-pr は、CI が失敗すると、PR の変更が原因の失敗だけを修正して push し、CI の結果を待ち直す。修正して push する回数の上限は 3 回とする
+  Rule: w-pr は、CI が失敗すると、不具合を再現するための失敗を除いて、PR の変更が原因の失敗を修正する
 
   @req-w-pr-006
   Rule: w-pr は、PR が base とコンフリクトすると、PR を直して push し、CI の結果を待ち直す。別のブランチの上にスタックした PR は pr_restack でスタックし直し、スタックしていない PR は base の新しい先頭に rebase する
@@ -123,3 +124,30 @@ Feature: w-pr
 
   @req-w-pr-011
   Rule: w-pr は、対応不要の指摘の報告で、指摘・計画の Rule・リポジトリの決まりを、番号と名前だけでなく内容でも説明する
+
+  @req-w-pr-012
+  Rule: w-pr は、作業の Issue の PR がレビューできる状態になると、Issue のカードを In Review の列に移動する
+
+  @req-w-pr-013
+  Rule: w-pr は、もし Issue のカードを In Review の列に移動できないなら、CI の結果を待たずに、失敗の内容を利用者に報告する
+
+  @req-w-pr-014
+  Rule: w-pr は、変更がレビューできない状態の間、PR の作成を依頼されると、下書きの PR を作成する
+
+  @req-w-pr-015
+  Rule: w-pr は、不具合の再現かプレビューの確認のために作成した下書きの PR の変更がレビューできる状態になると、下書きを解除する
+
+  @req-w-pr-016
+  Rule: w-pr は、利用者が下書きにした PR の変更がレビューできる状態になると、下書きを解除してよいかを利用者に質問する
+
+  @req-w-pr-017
+  Rule: w-pr は、下書きの PR の変更がレビューできる状態になると、PR の題と本文を、今の変更の内容に更新する
+
+  @req-w-pr-018
+  Rule: w-pr は、PR が下書きの間、CI が完了すると、マージを待たずに CI の結果を利用者に報告する
+
+  @req-w-pr-019
+  Rule: w-pr は、CI の失敗の修正を push すると、CI の結果を待ち直す
+
+  @req-w-pr-020
+  Rule: w-pr は、もし CI の失敗の修正を 3 回 push しても CI が失敗するなら、状況を利用者に報告して停止する

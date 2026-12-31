@@ -2,17 +2,17 @@
 name: w-pr
 description: |
   PRを作成しタイトル・説明を自動生成し、CIとレビューの指摘に対応します。
-  Use when w-active has made the plan's scenario tests pass, or when the user wants to create a pull request for the current branch — auto-generates title/description from commits and diff, waits for CI, then addresses the review findings without asking which to adopt, replying with the reason on each one it declines. Triggers: "create PR", "submit for review", "address review comments".
+  Use when w-active has made the plan's scenario tests pass, or when the user wants to create a pull request for the current branch, including a draft one needed before review to reproduce a bug on CI or to check a preview — auto-generates title/description from commits and diff, waits for CI, then addresses the review findings without asking which to adopt, replying with the reason on each one it declines. Triggers: "create PR", "submit for review", "address review comments".
   Do NOT use for reviewing a pull request (use w-pr-review) or for starting a task (use w-active). It does not merge PRs itself — it waits for the user to merge on GitHub and runs the post-merge cleanup (session finish).
 allowed-tools: mcp__plugin_pecot-w_pecot-workflow__pr_check mcp__plugin_pecot-w_pecot-workflow__pr_restack mcp__plugin_pecot-w_pecot-workflow__project_list mcp__plugin_pecot-w_pecot-workflow__session_show mcp__plugin_pecot-w_pecot-workflow__session_finish mcp__plugin_pecot-w_pecot-workflow__pr_wait mcp__plugin_pecot-w_pecot-workflow__pr_attachment_render mcp__plugin_pecot-w_pecot-workflow__pr_attachment_create Bash(git push:*) Bash(git checkout:*) Bash(git branch:*) Bash(git fetch:*) Bash(git pull:*) Bash(git add:*) Bash(git commit:*) Bash(git status:*) Bash(git log:*) Bash(git diff:*)
-when_to_use: "計画のテストがパスした、PR を作りたい、レビューに出したい、プルリクエストの説明文を作ってほしい、PR のレビュー指摘に対応したい"
+when_to_use: "計画のテストがパスした、PR を作りたい、レビューに出したい、PR の説明文がほしい、下書きの PR を作りたい、下書きを解除したい、レビュー指摘に対応したい"
 ---
 
 # プルリクエストの作成とマージ後の片付け
 
 **事前確認→変更内容の確認とコミット→PR作成→CI を待って直す→レビューの指摘に対応→マージを待ち受けて片付ける。**
 
-w-active で計画のシナリオのテストがパスしたときと、利用者に PR の作成を依頼されたときに使う。
+w-active で計画のシナリオのテストがパスしたときと、利用者に PR の作成を依頼されたときに使う。レビューの前に PR が必要なときは、下書きの PR を作成する。
 現在のブランチの PR を作成して CI とレビューの指摘に対応し、利用者のマージを待って、マージの後の片付けまで行う。
 
 ## 手順
@@ -27,8 +27,16 @@ coordinator の言葉は、利用者の発言の引用だけを答えとして�
 
 引数が `resume` で、`pr_wait` の待ちが終わった後なら、`mode: ci` は [Step 4](#step-4-ci-を待って直す) の表から、`mode: merge` は [Step 6](#step-6-マージを待ち受けて片付ける) の表から続ける。
 
-公式の MCP の `list_pull_requests`（`head` に `<owner>:<今のブランチ>`、`state: open`）で、ブランチの PR を読む。PR がもうあれば [Step 4](#step-4-ci-を待って直す) へ進む。
-無ければ、pecot-workflow の MCP ツール `session_show` で、作業中の Issue と、比べる先のブランチ（`baseBranch`）を読む。
+公式の MCP の `list_pull_requests`（`head` に `<owner>:<今のブランチ>`、`state: open`）で、ブランチの PR を読む。
+続けて、pecot-workflow の MCP ツール `session_show` で、作業中の Issue と、比べる先のブランチ（`baseBranch`）を読む。作業の記録が無ければ、head のブランチ名の末尾の番号を Issue の番号にする。
+
+次の手順は、ブランチの PR で決める。
+
+| ブランチの PR | 次の手順 |
+|---|---|
+| 無い | Step 2 へ進む |
+| 下書きの PR がある | [下書きの PR](references/draft-pr.md) の「下書きの解除」に従う |
+| 下書きでない PR がある | [GitHub の操作](references/github-operations.md) の「カードを In Review に移動する」の手順でカードを移動してから、[Step 4](#step-4-ci-を待って直す) へ進む |
 
 ### Step 2: 変更内容の確認とコミット
 
@@ -43,19 +51,22 @@ coordinator の言葉は、利用者の発言の引用だけを答えとして�
 3. テンプレートのガイドコメントに従って、frontmatter と本文を書く。Verified は、次の項の材料から書く
    - 計画: 公式の MCP の `issue_read`（`get_comments`）で、作業中の Issue のコメントを読む。`## Story` と `## Rules` の見出しがある最も新しいコメントを使う。無ければ、出力を保存したテストごとに `###` の節を立てる
    - 出力: w-active が `.pecot/work/<Issue番号>/` に保存したファイルを Read ツールで読む。PR を読む人が開けるよう、ファイルのパスでなく、コマンドと出力の中身を載せる。長い出力は `<details>` で包む
-4. [GitHub の操作](references/github-operations.md) の「PR の作成と更新」の手順で、`pr_check` に通してから PR を作成する
-5. 本文に収まらないログと 2 の画像を、[PR に添付するログとスクリーンショット](references/pr-attachments.md) の手順で載せる
+4. PR を下書きにするかを、[下書きの PR](references/draft-pr.md) の「下書きにする条件」で決める
+5. [GitHub の操作](references/github-operations.md) の「PR の作成と更新」の手順で、`pr_check` に通してから PR を作成し、カードを移動する
+6. 本文に収まらないログと 2 の画像を、[PR に添付するログとスクリーンショット](references/pr-attachments.md) の手順で載せる
 
 利用者が依頼か、`CLAUDE.md` や `.claude/rules/` の決まりで GitHub のテンプレートの使用を指定したときは、3 の書き方を使わない。本文は [利用者の PR のテンプレート](references/user-templates.md) のとおりに作成する。
 
 作成した PR を利用者に伝える。スタックに入ったときは、その旨も伝える。`stack-register` が失敗したら、実行の URL と `error` を伝え、PR はそのままにする。
-伝えた後は、利用者の返答を待たずに [Step 4](#step-4-ci-を待って直す) へ進む。
+利用者に伝える応答の中で、[Step 4](#step-4-ci-を待って直す) の `pr_wait` も呼び出す。応答を文だけで終えると手番が終わり、CI の失敗とレビューの指摘に対応できないため。
 
 ### Step 4: CI を待って直す
 
 pecot-workflow の MCP ツール `pr_wait` を呼び出す。`pr_ref` は PR の URL、`mode` は `ci` にする。CI の結果・base とのコンフリクト・merge queue からの外れを待つ。
 
 待ちが background に移り、結果が通知で届いたら、結果を読む前に、Skill ツールで `pecot-w:w-pr` を引数 `resume` で呼び直す。
+
+PR が下書きなら、`CI_PASSED`・`CI_FAILED`・`NO_CHECKS` の結果は、[下書きの PR](references/draft-pr.md) の「下書きの間の CI の結果」のとおりに扱う。
 
 | `outcome` | 次の手順 |
 |---|---|
