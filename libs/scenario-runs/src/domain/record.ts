@@ -134,6 +134,9 @@ function parseScenario(value: unknown): ScenarioRecord | undefined {
 */
 export function parseRunRecord(value: unknown, source: string): RunRecord {
   const invalid = new Error(`実行の記録の形ではありません: ${source}`)
+  if (isObject(value) && value['schema'] === 3) {
+    throw new Error(`実行の記録の schema が 3 です。scenario の値をシナリオの識別子に、記録のファイル名の末尾を識別子の番号に、schema の値を 4 に変更してください: ${source}`)
+  }
   if (!isObject(value) || value['schema'] !== 4 || typeof value['feature'] !== 'string' || typeof value['scenario'] !== 'string') throw invalid
   const parsed = parseScenario(value)
   if (parsed === undefined) throw invalid

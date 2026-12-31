@@ -1,4 +1,3 @@
-import { calculateParametersHash, calculateRetryHash, calculateTestCaseHash } from '@allurereport/core-api'
 import { describe, expect, it } from 'vitest'
 
 import { scenarioIdentity } from '../../src/domain/scenario-identity.js'
@@ -6,10 +5,9 @@ import type { IdentifiedResult } from '../../src/domain/scenario-identity.js'
 import { explains } from '../_helpers/explains.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
 
-function result(name: string, tags: readonly string[], testCaseId?: string): IdentifiedResult {
+function result(name: string, tags: readonly string[]): IdentifiedResult {
   return {
     fullName: `sample:features/order-cancel.feature#${name}`,
-    ...(testCaseId !== undefined && { testCaseId }),
     labels: [{ name: 'feature', value: '@scenario-other-001' }, ...tags.map(tag => ({ name: 'tag', value: tag }))],
     parameters: [{ name: '数', value: '1' }, { name: 'commit', value: 'c0ffee', excluded: true }],
   }
@@ -27,15 +25,21 @@ describe('scenarioIdentity', () => {
     })
   })
 
+  // key は、識別子の無い結果から Allure 3.33.0 が作成した history.jsonl のキー
   it.for([
-    { title: 'testCaseId のある結果', testCaseId: 'name-based' },
-    { title: 'testCaseId の無い結果', testCaseId: undefined },
-  ])('$title の historyId を、識別子を付与する前の履歴のキーにする', async ({ testCaseId }) => {
-    await explains('識別子を付与する前の履歴を引き継ぐ処理のテストです。`historyId` が、識別子を使用しないときに Allure が計算する履歴のキーと一致することを確認します。')
-    const item = givenStepSync('識別子のある結果がある', () => result('在庫を戻す', ['@scenario-order-cancel-001'], testCaseId))
+    { title: 'testCaseId のある結果', testCaseId: '13e285d21641041ae6187ce94e079e94', key: '10030629f6bf81df16ae8fcdff937e79.d41d8cd98f00b204e9800998ecf8427e' },
+    { title: 'testCaseId の無い結果', testCaseId: undefined, key: '13e285d21641041ae6187ce94e079e94.d41d8cd98f00b204e9800998ecf8427e' },
+  ])('$title の historyId を、識別子を付与する前の履歴のキーにする', async ({ testCaseId, key }) => {
+    await explains('識別子を付与する前の履歴を引き継ぐ処理のテストです。`historyId` が、同じ名前で識別子の無い結果から Allure が作成した履歴のキーと一致することを確認します。')
+    const item = givenStepSync('識別子のある結果がある', (): IdentifiedResult => ({
+      fullName: 'features/order-cancel.feature#注文を取り消すと、在庫を戻す',
+      ...(testCaseId !== undefined && { testCaseId }),
+      labels: [{ name: 'tag', value: '@scenario-order-cancel-001' }],
+      parameters: [],
+    }))
     const identity = whenStepSync('結果の ID を計算する', () => scenarioIdentity(item))
-    thenStepSync('Allure が名前から計算するキーと一致する', () => {
-      expect(identity?.historyId).toBe(calculateRetryHash({ testCaseHash: calculateTestCaseHash(testCaseId, item.fullName), parametersHash: calculateParametersHash([{ name: '数', value: '1' }]) }))
+    thenStepSync('識別子の無い結果の履歴のキーと一致する', () => {
+      expect(identity?.historyId).toBe(key)
     })
   })
 

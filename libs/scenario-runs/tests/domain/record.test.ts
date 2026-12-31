@@ -126,7 +126,7 @@ describe('parseRunRecord', () => {
   const evalSummaryOf = { runs: 3, pass_rate: 1, threshold: 1, previous_pass_rate: null }
   it.each([
     { case: 'オブジェクトでない', value: [] },
-    { case: 'schema が 3', value: { ...valid, schema: 3 } },
+    { case: 'schema が 5', value: { ...valid, schema: 5 } },
     { case: 'scenario が無い', value: { ...valid, scenario: undefined } },
     { case: 'kind が cuj', value: { ...valid, kind: 'cuj' } },
     { case: 'ファイルの blob が無い', value: { ...valid, read_files: { known: true, files: [{ path: 'a' }] } } },
@@ -138,6 +138,15 @@ describe('parseRunRecord', () => {
     const message = whenStepSync('記録を読み込む', () => thrownMessage(() => parseRunRecord(json, 'runs/a/broken.json')))
     thenStepSync('記録のファイルのパスを含むエラーを投げる', () => {
       expect(message).toBe('実行の記録の形ではありません: runs/a/broken.json')
+    })
+  })
+
+  it('schema 3 の記録は、schema 4 への変更の方法を示して例外にする', async () => {
+    await explains('識別子を付与する前の形の記録を読み込むテストです。main を取り込んだブランチに schema 3 の記録が残っている場合に、変更する項目と記録のファイルのパスを含むエラーを投げることを確認します。')
+    const json = givenStepSync('シナリオの名前を記載した schema 3 の記録がある', () => ({ ...valid, schema: 3, scenario: '在庫を戻す' }))
+    const message = whenStepSync('記録を読み込む', () => thrownMessage(() => parseRunRecord(json, 'runs/a/old.json')))
+    thenStepSync('変更の方法とパスを含むエラーを投げる', () => {
+      expect(message).toBe('実行の記録の schema が 3 です。scenario の値をシナリオの識別子に、記録のファイル名の末尾を識別子の番号に、schema の値を 4 に変更してください: runs/a/old.json')
     })
   })
 })

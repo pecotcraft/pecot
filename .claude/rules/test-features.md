@@ -94,7 +94,10 @@ Feature の単位・ファイル名・Rule を記載する Feature の決め方�
 - 識別子は、Scenario と Scenario Outline にだけ付与する。Feature・Rule・Examples には付与しない
 - 機能の識別子は、`.feature` のファイル名にする。`.feature` には記載しない
   - テストレポートには、タグ `@feature-<ファイル名>` を表示する。`libs/scenario-runs/src/domain/scenario-identity.ts` が、シナリオの識別子から作成する
-- 履歴を照合する ID も、同じファイルがシナリオの識別子から計算する。`cucumber.mjs` の `format` に `libs/scenario-runs/src/cucumber/allure-reporter.mjs` を指定すると、結果に設定される
+- 履歴を照合する 2 つの ID も、同じファイルが計算する
+  - `testCaseId` は、シナリオの識別子から計算する。名前を変更したシナリオの履歴を引き継ぐため
+  - `historyId` は、シナリオの名前とパラメータから計算する。識別子を付与する前の履歴を引き継ぐため
+- 2 つの ID を結果に設定するには、`cucumber.mjs` の `format` に `libs/scenario-runs/src/cucumber/allure-reporter.mjs` を指定する
 - `.feature` の名前を変更すると、シナリオの識別子も変わるので、テストレポートの履歴は途切れる
 - 削除したシナリオの番号が、次に追加するシナリオに付くことはある。その履歴には、削除したシナリオの結果も表示される
 
