@@ -8,6 +8,7 @@ import { Client, InMemoryTransport } from '@modelcontextprotocol/client'
 import { After, Given, Then, When, type World } from '@cucumber/cucumber'
 import { z } from 'zod'
 
+import { readTemplateVersion } from '../../../../../libs/workflow-core/src/domain/workflow-template.js'
 import { tool } from '../../../cli/src/commands/workflow-doctor.js'
 import { createMcpServer } from '../../../cli/src/mcp/server.js'
 
@@ -42,7 +43,7 @@ interface DoctorState {
 }
 
 const GITHUB_OPS = 'pecot-github-ops.yml'
-const VERSION_MARKER = /^(# pecot-workflow-template: (\S+)) (\d+)/u
+const VERSION_MARKER = /^(# pecot-workflow-template: \S+) (\d+)/u
 
 // World は scenario-runs の AssertWorld を共有するので、この step の状態は World ごとの WeakMap で持つ
 const STATES = new WeakMap<World, DoctorState>()
@@ -77,10 +78,11 @@ After(function (this: World) {
 // 同梱のファイルの版を offset だけ変えた内容
 function workflowText(file: string, offset: number): string {
   const bundled = readFileSync(path.join(WORKFLOWS, file), 'utf8')
-  return bundled.replace(VERSION_MARKER, (_match, head: string, _name: string, version: string) => `${head} ${String(Number(version) + offset)}`)
+  return bundled.replace(VERSION_MARKER, (_match, head: string, version: string) => `${head} ${String(Number(version) + offset)}`)
 }
 
-function createRepository(state: DoctorState): string {
+function createRepository(world: World): string {
+  const state = stateOf(world)
   const directory = mkdtempSync(path.join(os.tmpdir(), 'workflow-doctor-'))
   state.directory = directory
   git(directory, ['init', '-q', '-b', 'main'])
@@ -101,22 +103,23 @@ function requireAbsent(files: ReadonlyMap<string, number>, file: string): void {
   if (files.has(file)) throw new Error(`${file} があります`)
 }
 
-function releasedWorkflow(state: DoctorState, file: string): Record<string, unknown> {
-  const offset = state.released.get(file)
+function releasedWorkflow(world: World, file: string): Record<string, unknown> {
+  const offset = stateOf(world).released.get(file)
   if (offset === undefined) return { path: `.github/workflows/${file}`, present: false }
-  const [, , template = '', version = ''] = VERSION_MARKER.exec(workflowText(file, offset)) ?? []
-  return { path: `.github/workflows/${file}`, present: true, template, version: Number(version) }
+  const version = readTemplateVersion(workflowText(file, offset))
+  return { path: `.github/workflows/${file}`, present: true, template: version?.name, version: version?.version }
 }
 
 // github-ops の workflow-doctor が出す PECOT_RESULT の行の JSON
-function settingsOf(state: DoctorState): Record<string, unknown> {
+function settingsOf(world: World): Record<string, unknown> {
+  const state = stateOf(world)
   return {
     ok: true,
     operation: 'workflow-doctor',
     result: {
       secrets: { names: state.secrets, complete: true },
       variables: { names: state.variables, complete: true },
-      workflows: ['pecot-board-sync.yml', 'pecot-review.yml', 'pecot-handoff.yml', GITHUB_OPS].map(file => releasedWorkflow(state, file)),
+      workflows: ['pecot-board-sync.yml', 'pecot-review.yml', 'pecot-handoff.yml', GITHUB_OPS].map(file => releasedWorkflow(world, file)),
       ...state.permissions !== undefined && { installation: { permissions: state.permissions } },
       ...state.installationError !== undefined && { installation_error: state.installationError },
     },
@@ -145,9 +148,13 @@ function isInOrder(text: string, parts: readonly string[]): boolean {
   return true
 }
 
-Given(/^既定のブランチに、`([\w-]+\.yml)`(?: と `([\w-]+\.yml)`)? がある$/u, function (this: World, first: string, second: string | null) {
-  release(this, first)
-  if (second !== null) release(this, second)
+Given('既定のブランチに、`{word}.yml` がある', function (this: World, name: string) {
+  release(this, `${name}.yml`)
+})
+
+Given('既定のブランチに、`{word}.yml` と `{word}.yml` がある', function (this: World, first: string, second: string) {
+  release(this, `${first}.yml`)
+  release(this, `${second}.yml`)
 })
 
 Given(/^作業中のブランチに、`([\w-]+\.yml)` がある$/u, function (this: World, file: string) {
@@ -214,7 +221,9 @@ const REGISTRATIONS: Readonly<Record<string, readonly ['secrets' | 'variables', 
 
 for (const [sentence, [list, name]] of Object.entries(REGISTRATIONS)) {
   Given(sentence, function (this: World) {
-    stateOf(this)[list].push(name)
+    const { secrets, variables } = stateOf(this)
+    const names = list === 'secrets' ? secrets : variables
+    names.push(name)
   })
 }
 
@@ -264,7 +273,7 @@ const WORKFLOW_NAMES = new Map([['ボードの同期', 'board-sync'], ['自動�
 
 When(/^エージェントが、(github-ops |ボードの同期|自動レビュー|引き継ぎ|github-ops とボードの同期)に必要な設定を確認する$/u, async function (this: World, targets: string) {
   const state = stateOf(this)
-  const directory = createRepository(state)
+  const directory = createRepository(this)
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair()
   const server = createMcpServer([tool])
   const client = new Client({ name: 'workflow-doctor-settings', version: '0.0.0' })
@@ -273,7 +282,7 @@ When(/^エージェントが、(github-ops |ボードの同期|自動レビュ�
   try {
     for (const target of targets.trim().split(/(?<=github-ops) と/u)) {
       const name = WORKFLOW_NAMES.get(target) ?? target
-      const raw = await client.callTool({ name: 'workflow_doctor', arguments: { name, directory, ...state.isRead && { reads: { settings: settingsOf(state) } } } })
+      const raw = await client.callTool({ name: 'workflow_doctor', arguments: { name, directory, ...state.isRead && { reads: { settings: settingsOf(this) } } } })
       this.attach(JSON.stringify(raw, undefined, 2), { mediaType: 'application/json', fileName: `workflow_doctor（${name}）の結果` })
       state.results.set(name, RESULT.parse(raw))
     }
