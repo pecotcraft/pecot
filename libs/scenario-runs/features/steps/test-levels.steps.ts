@@ -108,7 +108,8 @@ When('開発者が、テスト環境につなぐ target がある ci 以外の�
   this.targetRuns = targets.map((item) => {
     const { command, environment } = withFixtureConfig(this, item)
     const run = runCommand(this, command, item.cwd, environment)
-    this.attach(`$ ${command}\n${run.output}`, { mediaType: 'text/plain', fileName: `${item.project} の出力` })
+    const variables = Object.entries(environment).map(([name, value]) => `${name}=${value}`).join('\n')
+    this.attach(`${variables}\n$ ${command}\n${run.output}`, { mediaType: 'text/plain', fileName: `${item.project} の出力` })
     return { project: item.project, ...run }
   })
 })
