@@ -42,13 +42,26 @@ export interface BoardIdentity {
 }
 
 /**
-同じボードを指す、新しい名前と違う設定ファイル（名前順）。2 つ以上なら、移す元が決まらない
+to は、ボードの設定ファイルの名前。existing は今あるそのボードの設定ファイル（名前順）、conflict は to の名前で別のボードを指すファイル
 */
-export function planConfigMove(target: Readonly<BoardIdentity>, files: readonly ConfigFileEntry[]): { readonly to: string, readonly from: readonly string[] } {
+export interface ConfigMovePlan {
+  readonly to: string
+  readonly existing: readonly string[]
+  readonly conflict: ConfigFileEntry | undefined
+}
+
+/**
+ボードの設定ファイルを、今あるファイルから探す。GitHub のホストと所有者の名前は、大文字と小文字を区別しない
+*/
+export function planConfigMove(target: Readonly<BoardIdentity>, files: readonly ConfigFileEntry[]): ConfigMovePlan {
   const to = projectConfigFileName(target.host, target.owner, target.number)
-  const from = files
-    .filter(file => file.fileName !== to && file.host === target.host && file.owner === target.owner && file.number === target.number)
+  const existing = files
+    .filter(file => isSameBoard(file, target))
     .map(file => file.fileName)
     .toSorted(compareStrings)
-  return { to, from }
+  return { to, existing, conflict: files.find(file => file.fileName === to && !isSameBoard(file, target)) }
+}
+
+function isSameBoard(left: Readonly<BoardIdentity>, right: Readonly<BoardIdentity>): boolean {
+  return left.number === right.number && left.host.toLowerCase() === right.host.toLowerCase() && left.owner.toLowerCase() === right.owner.toLowerCase()
 }

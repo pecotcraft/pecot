@@ -59,7 +59,7 @@ agentCalls('PR に対する操作に `delete` を指定して、内容の誤り�
 agentCalls('Issue のブランチ `feat\\/7` から PR を作成する前に、内容の誤りを確認する', () => [{ name: 'pr_check', arguments: { method: 'create', owner: 'acme', repo: 'demo', title: 'feat: #7 一覧に状態を表示する', head: 'feat/7', base: 'main' } }])
 agentCalls('`acme\\/a` と `other\\/b` に使用する GitHub App を作成する', () => [{ name: 'app_create', arguments: { repos: ['acme/a', 'other/b'] } }])
 
-const BOARD = { project: '1', host: 'ghes.example.com', owner: 'acme', owner_type: 'user' }
+const BOARD = { project: '1', host: 'ghes.example.com', owner: 'acme' }
 
 agentCalls('プロジェクトをアクティブにする', () => [{ name: 'project_activate', arguments: { ...BOARD, reads: boardReads() } }])
 agentCalls('host に `github.com` を指定して、プロジェクトをアクティブにする', () => [{ name: 'project_activate', arguments: { project: 'ghes.example.com_acme_1', host: 'github.com', reads: boardReads() } }])

@@ -1869,23 +1869,15 @@
         "properties": {
           "host": {
             "type": "string",
-            "description": "GitHub host (required unless project is a config file)"
+            "description": "GitHub host (required unless project is a project config)"
           },
           "owner": {
             "type": "string",
-            "description": "Owner of the board (required unless project is a config file)"
-          },
-          "owner_type": {
-            "type": "string",
-            "enum": [
-              "user",
-              "org"
-            ],
-            "description": "Whether the owner is a user or an organization, as passed to projects_get (required unless list_projects or the config gives it)"
+            "description": "Owner of the board (required unless project is a project config)"
           },
           "project": {
             "type": "string",
-            "description": "Board number or title, or config file path/file name"
+            "description": "Board number, or name of a project config (.json can be left out)"
           },
           "reads": {
             "type": "object",
@@ -1894,17 +1886,10 @@
                 "description": "Result of projects_list with method list_project_fields for the board"
               },
               "project": {
-                "description": "Result of projects_get with method get_project for the board (when project is a number or a config file)"
-              },
-              "projects": {
-                "type": "array",
-                "items": {},
-                "description": "Results of projects_list with method list_projects for the owner, every page (when project is a title)"
-              },
-              "views": {
-                "description": "Result of projects_list with method list_project_views for the board; the board URL in the config opens its first view (omit it for a URL without a view)"
+                "description": "Result of projects_get with method get_project for the board"
               }
             },
+            "additionalProperties": false,
             "description": "Results of the official GitHub MCP reads of the board"
           }
         },
