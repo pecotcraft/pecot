@@ -22424,6 +22424,9 @@ class GitHubNotFoundError extends GitHubAPIError {
 */
 class GitHubRateLimitError extends GitHubAPIError {
 }
+/**
+秒の単位に切り上げた、UTC の時刻の文
+*/
 function secondsText(epochMilliseconds) {
     return new Date(Math.ceil(epochMilliseconds / 1000) * 1000).toISOString().replace('.000Z', 'Z');
 }
@@ -22431,8 +22434,18 @@ function secondsText(epochMilliseconds) {
 レート制限で、残りの要求を送信せずに終了する。Issue ごとの失敗として捕捉されないように、GitHubAPIError の子クラスにしない
 */
 class RateLimitStop extends PecotError {
-    constructor(retryAtEpochMilliseconds) {
+    /**
+    要求を再び送信できる時刻（エポックからのミリ秒）
+    */
+    retryAt;
+    /**
+    retryAt が GitHub の応答の値なら true、応答に無いときの既定の値なら false
+    */
+    isRetryAtFromResponse;
+    constructor(retryAtEpochMilliseconds, isRetryAtFromResponse) {
         super(`GitHub API rate limit reached; the remaining requests were not sent; re-run this job after ${secondsText(retryAtEpochMilliseconds)}`);
+        this.retryAt = retryAtEpochMilliseconds;
+        this.isRetryAtFromResponse = isRetryAtFromResponse;
     }
 }
 /**
@@ -22587,7 +22600,7 @@ function decideBoardMove(input) {
 // eslint-disable-next-line unicorn/no-null -- JSON の null を表す唯一の定数
 const JSON_NULL = null;
 
-// 出力フォーマット関数。ボード表示や Issue 一覧の整形を担当する。
+// ボードの一覧の応答を変換し、判定の入力にする。
 //
 // 入力は GitHub の GraphQL 応答（JSON）をそのまま受ける。
 // 入力の読み取りでは、キーが無いことと null を同じ「無い」として扱う。
@@ -22627,12 +22640,12 @@ GraphQL の戻り値から、ID の合う単一選択のフィールドの値を
 function extractFieldValueById(item, fieldId) {
     return valueName(findFieldValue(item, field => stringMember(field, 'id') === fieldId));
 }
-// 表に出す文字列（文字列はそのまま、他の値は Python の str と同じ書き方）
+// キーに使う文字列（文字列はそのまま、他の値は Python の str と同じ書き方）
 function displayText(value) {
     return typeof value === 'string' ? value : pythonRepr(value);
 }
 /**
-判定の文の表（readiness 引数）を引くキー。`owner/repo#N` の小文字で、issueReferenceKey と同じ形になる。
+アイテムごとの判定の表を引くキー。`owner/repo#N` の小文字で、issueReferenceKey と同じ形になる。
 リポジトリか番号が欠けたアイテムは undefined
 */
 function boardItemKey(item) {
@@ -23800,9 +23813,8 @@ function readIssueReference(node) {
     };
 }
 
-// pecot-lane（利用者が Issue を分類するのに使う任意の欄）の名前と、一覧の集計。
 /**
-分類の欄のフィールド名
+pecot-lane（利用者が Issue を分類するのに使う任意の欄）のフィールド名
 */
 const LANE_FIELD_NAME = 'pecot-lane';
 
@@ -23830,17 +23842,28 @@ function environmentValue(name) {
     // interface-env: PECOT_GITHUB_*_TOKEN GITHUB_COM_TOKEN
     return new Map(Object.entries(process.env)).get(name);
 }
+// checkout の前に動く action には、プロジェクトルートが無い
+function hostsFilePath() {
+    try {
+        return path$1.join(configDirectory(), 'hosts.json');
+    }
+    catch (error) {
+        if (error instanceof ProjectRootNotFoundError)
+            return undefined;
+        throw error;
+    }
+}
 /**
 ホスト設定をロードする（キャッシュ付き）。
-設定ディレクトリの hosts.json を読む。ファイルが無ければ空の設定。
+設定ディレクトリの hosts.json を読む。ファイルが無いか、プロジェクトルートが無ければ空の設定。
 最上位が JSON のオブジェクトでないときは、空の設定として扱う
 */
 function loadHostsConfig() {
     if (hostsCache.value !== undefined)
         return hostsCache.value;
-    const hostsFile = path$1.join(configDirectory(), 'hosts.json');
+    const hostsFile = hostsFilePath();
     let loaded = { hosts: {} };
-    if (existsSync(hostsFile)) {
+    if (hostsFile !== undefined && existsSync(hostsFile)) {
         const parsed = parseJsonText(readTextFile(hostsFile));
         loaded = isJsonObject(parsed) ? parsed : {};
     }
@@ -24294,12 +24317,12 @@ function headerSeconds(response, name) {
     return /^\d+$/u.test(value) ? Number(value) * 1000 : undefined;
 }
 // 順序は GitHub の公式の文書に従う（Best practices for using the REST API の Handle rate limit errors appropriately）
-function retryAtOf(response, receivedAt) {
+function rateLimitStopOf(response, receivedAt) {
     const retryAfter = headerSeconds(response, 'retry-after');
     if (retryAfter !== undefined)
-        return receivedAt + retryAfter;
+        return new RateLimitStop(receivedAt + retryAfter, true);
     const reset = hasNoRemainingRequests(response) ? headerSeconds(response, 'x-ratelimit-reset') : undefined;
-    return reset ?? receivedAt + DEFAULT_RATE_LIMIT_WAIT_MILLISECONDS;
+    return new RateLimitStop(reset ?? receivedAt + DEFAULT_RATE_LIMIT_WAIT_MILLISECONDS, reset !== undefined);
 }
 // gh auth token は手元の資格情報を読むだけで、ネットワークを使わない。
 // OS のキーチェーンの解錠待ちを見込んで 10 秒にする。それ以上かかるなら、無応答として認証エラーに倒す
@@ -24433,7 +24456,7 @@ or authenticate with the GitHub CLI:
     async send(method, url, headers, body, isMutation) {
         const response = await this.sendAtInterval(method, url, headers, body, isMutation);
         if (this.stopsAtRateLimit && isRateLimitResponse(response, url === this.graphqlUrl))
-            throw new RateLimitStop(retryAtOf(response, Date.now()));
+            throw rateLimitStopOf(response, Date.now());
         return response;
     }
     async sendAtInterval(method, url, headers, body, isMutation) {
@@ -25983,7 +26006,7 @@ async function judgeAssuming(client, config, judged, assume, cache) {
 const PROJECT_CHECK_PATH = ['project', 'check'];
 const PROJECT_CHECK_HINT = {
     name: 'project_check',
-    inputs: ['method', 'owner', 'owner_type', 'title', 'project', 'changes', 'lanes', 'reads', 'repo', 'directory'],
+    inputs: ['owner', 'project', 'changes', 'lanes', 'reads', 'repo', 'directory'],
 };
 registerHintCommands([PROJECT_CHECK_HINT]);
 
@@ -26045,7 +26068,7 @@ function kindOfFailure(error) {
 ボードの欄を直し、設定ファイルに読み直す手順の案内。ボードが分かれば、その host・owner・number を添える
 */
 function boardFieldsHint(board) {
-    const check = { method: 'fields' } ;
+    const check = {} ;
     const activate = {} ;
     return hinted `${commandHint(PROJECT_CHECK_PATH, check)} and apply the changes it asks for with the project-fields operation of github-ops, then ${commandHint(PROJECT_ACTIVATE_PATH, activate)} to read the board into the project config`;
 }
@@ -55542,7 +55565,7 @@ const ACTION_HINT_COMMANDS = [
     { name: 'board_sync', inputs: ['project'] },
     { name: 'review_finish', inputs: ['pr', 'job_status', 'execution_file', 'since', 'review_outcome', 'review_conclusion', 'review_has_token'] },
     { name: 'tracker_sync', inputs: ['source', 'surface_file', 'project', 'dry_run'] },
-    { name: 'release_check', inputs: ['project', 'log_file'] },
+    { name: 'release_check', inputs: ['log_file'] },
 ];
 /**
 actions/ の形を、案内の描き方に登録する。actions/ の処理は、案内を描く前にこれを呼ぶ

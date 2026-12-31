@@ -4,9 +4,6 @@ inputs:
   token:
     description: Token to read the alerts (the App token of the workflow)
     required: false
-  project:
-    description: Name of the project config under .pecot/config/projects (without .json). Without it, the config that includes the target repository; when several do, the active one among them
-    required: false
   log-file:
     description: File to write the output lines to as well (overwritten). The directory is created
     required: false

@@ -41,7 +41,7 @@ project_fields: []
   ```
   - 書く先は `issue_dependency_write`（`type: blocked_by`）
 - project_fields: ボードの欄を `[{name, value}]` で書く。書く先は `projects_write` の `update_project_item`
-  - `pecot-lane` は、分類したいときだけ書く。書かなければ親 Epic の値にそろえる
+  - `pecot-lane` は、分類したいときだけ書く
   - 置く列（設定の workflow の欄）は、前提があれば `Blocked`、無ければ `Ready`
 
 例:

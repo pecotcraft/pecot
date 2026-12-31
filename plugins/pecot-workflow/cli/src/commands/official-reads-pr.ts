@@ -4,7 +4,7 @@ import { z } from 'zod'
 
 import type { IssueKind } from '@pecot/workflow-core/domain/issue-kind.js'
 import type { PullRequestReadout } from '@pecot/workflow-core/domain/issue-readout.js'
-import { issueGetResult, referenceFromUrl } from './official-reads.js'
+import { issueGetResult, referenceFromUrl, SUB_ISSUES_SUMMARY } from './official-reads.js'
 
 const BRANCH = z.looseObject({
   ref: z.string(),
@@ -35,8 +35,6 @@ export const LISTED_PULL_REQUESTS = z.array(LISTED_PULL_REQUEST).nullable()
 export const BRANCH_PULL_REQUESTS = z.array(LISTED_PULL_REQUEST.extend({ state: z.string(), head: BRANCH, base: BRANCH })).nullable()
 
 export type ListedPullRequests = z.infer<typeof LISTED_PULL_REQUESTS>
-
-const SUB_ISSUES_SUMMARY = z.looseObject({ total: z.number().int() })
 
 /**
 issue_read（method: get）の structuredContent か、content の text の JSON のうち、Epic かを決める項目

@@ -70,7 +70,7 @@
 # Dependabot can update it when .github/dependabot.yml has the github-actions ecosystem.
 #
 # Keep your own lines between the pecot-review:*:begin and :end markers.
-# `workflow_install` with `force: true` shows them before it overwrites this file.
+# `workflow_install` with `force: true` keeps them and replaces the rest of this file.
 #
 # actionlint 1.7.12 does not know concurrency.queue yet and reports it. GitHub accepts it.
 name: pecot review
@@ -283,7 +283,7 @@ jobs:
 
       - name: Finish
         if: ${{ always() && steps.first.outputs.ok != 'false' }}
-        uses: pecotcraft/pecot/actions/review-finish@pecot-actions/v4.0.1
+        uses: pecotcraft/pecot/actions/review-finish@pecot-actions/v4.0.2
         env:
           PECOT_REVIEW_TRIGGER_PHRASE: ${{ vars.PECOT_REVIEW_TRIGGER_PHRASE }}
         with:

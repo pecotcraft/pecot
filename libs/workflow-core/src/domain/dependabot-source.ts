@@ -37,9 +37,9 @@ export type DependabotAlert = JsonValue
 
 export interface DependabotSource {
   /**
-  open な alert を全件取得する。alerts が無効なとき等は forbidden
+  open な alert を全件取得する。応答の本文が無効を示すときは undefined。無効とも権限不足とも分からない 403 は forbidden
   */
-  readonly listOpenAlerts: (owner: string, repository: string) => Promise<DependabotResult<readonly DependabotAlert[]>>
+  readonly listOpenAlerts: (owner: string, repository: string) => Promise<DependabotResult<readonly DependabotAlert[] | undefined>>
   /**
   alerts が有効かを取得する。有効なら true、無効（404）なら false。それ以外の応答は ok にしない
   */

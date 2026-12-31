@@ -5,6 +5,7 @@
 import type { DependabotAlert, DependabotFailure, DependabotResult, DependabotSource } from '../../domain/dependabot-source.js'
 import { TransportFailure } from './client.js'
 import { GitHubAPIError, GitHubRateLimitError } from './errors.js'
+import { responseMessage } from './response-message.js'
 
 const FORBIDDEN = 403
 
@@ -32,12 +33,27 @@ async function capture<T>(action: () => Promise<T>): Promise<DependabotResult<T>
   }
 }
 
+function isDisabled(error: unknown): boolean {
+  return error instanceof GitHubAPIError && error.statusCode === FORBIDDEN && responseMessage(error).includes('dependabot alerts are disabled')
+}
+
+// 403 は権限不足でも起きるので、本文が無効を示すときだけ undefined にする
+async function openAlertsOf(client: DependabotClient, owner: string, repository: string): Promise<readonly DependabotAlert[] | undefined> {
+  try {
+    return await client.listOpenDependabotAlerts(owner, repository)
+  }
+  catch (error: unknown) {
+    if (isDisabled(error)) return undefined
+    throw error
+  }
+}
+
 /**
 GitHub のクライアントから DependabotSource を作る
 */
 export function createDependabotSource(client: DependabotClient): DependabotSource {
   return {
-    listOpenAlerts: async (owner, repository) => capture(async () => client.listOpenDependabotAlerts(owner, repository)),
+    listOpenAlerts: async (owner, repository) => capture(async () => openAlertsOf(client, owner, repository)),
     isAlertsEnabled: async (owner, repository) => capture(async () => client.isDependabotAlertsEnabled(owner, repository)),
   }
 }

@@ -30,6 +30,11 @@ useIsolatedEnvironment()
 beforeEach(clearHostsConfigCache)
 afterEach(clearHostsConfigCache)
 
+const startingDirectory = process.cwd()
+afterEach(() => {
+  process.chdir(startingDirectory)
+})
+
 const ENTERPRISE_HOST = {
   env_var: 'PECOT_GITHUB_GHES_TOKEN',
   token_url: 'https://ghes.example.com/settings/tokens',
@@ -203,6 +208,18 @@ describe('ホスト設定', () => {
     const name = whenStepSync('環境変数名を求める', () => getEnvironmentVariableName('github.com'))
     thenStepSync('hosts.json の env_var の名前を返す', () => {
       expect(name).toBe('MY_TOKEN')
+    })
+  })
+
+  it('プロジェクトルートが無ければ、既定の名前を返す', async () => {
+    await explains('環境変数名を求める関数のテストです。checkout の前のように git リポジトリの外で実行した場合に、`hosts.json` を読まずに既定の名前を返すことを確認します。')
+    givenStepSync('git リポジトリの外のディレクトリで実行している', () => {
+      setEnvironment({ CLAUDE_PROJECT_DIR: undefined })
+      process.chdir(makeTemporaryDirectory('pecot-nogit-'))
+    })
+    const name = whenStepSync('環境変数名を求める', () => getEnvironmentVariableName('github.com'))
+    thenStepSync('既定の名前を返す', () => {
+      expect(name).toBe('PECOT_GITHUB_COM_TOKEN')
     })
   })
 

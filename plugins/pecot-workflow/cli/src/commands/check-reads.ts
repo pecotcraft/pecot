@@ -20,7 +20,7 @@ import { cardsOf, ISSUE_READ_GET, issueFactsOf, parseOfficial, PROJECTS_LIST_FIE
 import { BRANCH_PULL_REQUESTS, pullRequestReadoutsOf } from './official-reads-pr.js'
 import type { ReadCard, ReadIssue, ReadProjectField } from './official-reads.js'
 
-export const READ_ISSUES = z.array(z.unknown()).optional().describe('Results of issue_read with method get (the structuredContent { issue: ... }, or the Issue object in its text content): the parent, prerequisites and, with update, the target')
+export const READ_ISSUES = z.array(z.unknown()).optional().describe('Results of issue_read with method get (the structuredContent { issue: ... }, or the Issue object in its text content): the parent Epic and the prerequisites')
 export const READ_BLOCKED_BY = z.array(z.object({
   issue: z.string().describe('The Issue whose blocked-by was read (owner/repo/N)'),
   result: z.unknown().describe('Result of issue_dependency_read with method get_blocked_by'),

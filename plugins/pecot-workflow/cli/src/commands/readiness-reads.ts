@@ -66,7 +66,10 @@ function readBlockedByOf(reference: IssueReference, reads: ReadonlyMap<string, I
   return { read }
 }
 
-function workKindOf(title: string): IssueWorkKind {
+/**
+題の接頭辞から、Epic・Tracker・Task を決める
+*/
+export function workKindOf(title: string): IssueWorkKind {
   if (title.startsWith('[Epic]')) return 'epic'
   return title.startsWith(TRACKER_TITLE_PREFIX) ? 'tracker' : 'task'
 }

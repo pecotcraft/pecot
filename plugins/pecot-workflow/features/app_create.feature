@@ -178,6 +178,19 @@ Feature: app_create
       And GitHub のリポジトリの variable `PECOT_WORKFLOW_APP_CLIENT_ID` の値が、App の client ID になる
       And 鍵の登録先が、1 件返される
 
+  @req-app_create-020
+  Rule: `app_create` は、GitHub への変更の要求の間隔を、1 秒以上にする
+
+    @component-integration
+    Scenario: `acme/a` と `acme/b` を登録先に指定すると、GitHub が受信する 5 件の変更の要求の間隔が、どれも 1 秒以上になる
+      Given 組織 acme が、有料のプランになっている
+      And 利用者が、`acme/a` と `acme/b` の admin になっている
+      And `acme/a`・`acme/b` に、`PECOT_WORKFLOW_APP_*` が登録されていない
+      When 利用者が、鍵の登録先にリポジトリを指定して、`acme/a` と `acme/b` で使用する App を、GitHub の作成画面で作成する
+      Then GitHub が、App の鍵の取得の要求を 1 件受信する
+      And GitHub が、secret と variable の登録の要求を、`acme/a` と `acme/b` で 2 件ずつ受信する
+      And 5 件の要求の間隔が、どれも 1 秒以上になる
+
   @req-app_create-006
   Rule: `app_create` は、App の秘密鍵を、GitHub に登録する暗号化した secret だけに出力する
 

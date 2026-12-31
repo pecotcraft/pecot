@@ -13,7 +13,7 @@ Step 3 で、Issue を一括で投稿するときに読む。
    | 親 Epic と sub-issue の題 | `issue_read`（`get`・`get_sub_issues`） |
    | 前提の Issue と、閉じる PR | `issue_read`（`get`） |
    | 前提の前提 | `issue_dependency_read`（`get_blocked_by`） |
-   | 親と前提のカード | `projects_list`（`list_project_items`。query は `repo:<owner/repo> is:issue <番号>`） |
+   | 前提のカード | `projects_list`（`list_project_items`。query は `repo:<owner/repo> is:issue <番号>`） |
    | ボードのフィールド | `projects_list`（`list_project_fields`） |
 
 3. `issue_check` に、`method: create`、frontmatter の値と本文、読んだ結果（`reads`）を渡す。外れた項目は、直して通し直す。全部の Issue を 1 回で通す

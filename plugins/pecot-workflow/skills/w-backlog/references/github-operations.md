@@ -1,6 +1,12 @@
 # GitHub の操作
 
-Step 1 でボードに無い列を足すときと、Step 7 で Epic を起票するときに読む。
+Step 1 でボードのカードを読むときと、ボードに無い列を足すとき、Step 7 で Epic を起票するときに読む。
+
+## ボードのカードを読む
+
+1. ボードの owner と番号を、pecot-workflow の `project_list` で読む
+2. `projects_list` で、ボードの欄（`list_project_fields`）を読む
+3. `projects_list` で、カード（`list_project_items`）を全ページ読む。`fields` には、`pecot-status` の欄の ID を渡す
 
 ## Issue を作る
 
@@ -22,10 +28,14 @@ Step 1 でボードに無い列を足すときと、Step 7 で Epic を起票す
 ## ボードのフィールドを追加・修正する
 
 1. `projects_list`（`list_project_fields`）で、ボードの欄を読む
-2. pecot-workflow の `project_check` に、`method: "fields"`・`owner`・`project`（ボードの番号）・`reads.fields` を渡す。`pecot-lane` を使うボードでは `lanes` も渡す
-3. `problems` の欄と選択肢を `project-fields` の `changes` の形にして、`problems` が空になるまで通し直す
-4. [Actions でボードの欄を変更する](#actions-でボードの欄を変更する) の手順で、`params` に `project` と `changes` を指定して起動する
-5. 欄を読み直して `project_activate` に渡す
+2. pecot-workflow の `project_check` に、`owner`・`project`（ボードの番号）・`reads.fields` を渡す。`pecot-lane` を使うボードでは `lanes` も渡す
+3. `problems` の欄と選択肢を `project-fields` の `changes` の形にして、`project_check` に通し直す。`problems` が空になるか、カードの値が失われる変更（`code` が `option-removed`・`field-removed`）だけになるまで繰り返す
+   - 既存の選択肢の書き漏れで `option-removed` が返ったら、書き漏れた選択肢を `changes` に加える
+4. カードの値を失う変更が残ったら、ボードを変更してよいかを決定のカードで聞く。承認を得られなければ、ボードを変更せずに止まる
+   - カードを出す前に、`projects_list`（`list_project_items`、`field_names` に変更する欄の名前）で、全ページのカードを読む。返信には、失われる値を Issue ごとに示す
+   - 例: `pecot-status` の欄を作成し直すと、すべてのカードから `pecot-status` の値が失われ、元に戻せない
+5. [Actions でボードの欄を変更する](#actions-でボードの欄を変更する) の手順で、`params` に `project` と `changes` を指定して起動する
+6. 欄を読み直して `project_activate` に渡す
 
 ## Actions でボードの欄を変更する
 

@@ -8,6 +8,7 @@ type Fields = Readonly<Record<string, unknown>>
 const DEMO = 'acme/demo'
 export const WORK = 7
 export const PREREQUISITE = 5
+const EPIC = 3
 const TASK_BODY = '## Goal — 一覧画面から状態を確認できる\n\n利用者が一覧画面で各項目の状態を確認できる。\n'
 
 interface IssueReads {
@@ -23,9 +24,9 @@ interface IssueReads {
   */
   readonly branchPullRequests: Map<string, readonly Fields[]>
   /**
-  Epic の sub-issue の読み取り
+  親 Epic の番号と sub-issue
   */
-  subIssues: { readonly epic: number, readonly read: Fields } | undefined
+  epic: { readonly number: number, readonly subIssues: readonly Fields[] } | undefined
 }
 
 const READS = new WeakMap<World, IssueReads>()
@@ -33,7 +34,7 @@ const READS = new WeakMap<World, IssueReads>()
 export function issueReadsOf(world: World): IssueReads {
   const found = READS.get(world)
   if (found !== undefined) return found
-  const created: IssueReads = { repository: DEMO, issues: new Map(), blockedBy: undefined, pullRequests: new Map(), branchPullRequests: new Map(), subIssues: undefined }
+  const created: IssueReads = { repository: DEMO, issues: new Map(), blockedBy: undefined, pullRequests: new Map(), branchPullRequests: new Map(), epic: undefined }
   READS.set(world, created)
   return created
 }
@@ -59,6 +60,16 @@ function setPrerequisite(world: World, extra: Fields = {}): void {
   setPrerequisites(world, DEMO, [PREREQUISITE])
 }
 
+function subIssueTitles(epic: number, count: number): readonly string[] {
+  return Array.from({ length: count }, (_, index) => `[Task] #${String(epic)}-${String(index + 1).padStart(2, '0')}: 一覧の項目 ${String(index + 1)}`)
+}
+
+// 親 Epic の読み取りと、その sub-issue。sub-issue の番号は 101 から順に付ける
+function setEpic(world: World, number: number, titles: readonly string[]): void {
+  setIssue(world, DEMO, number, { title: '[Epic] 一覧', has_children: titles.length > 0, sub_issues_summary: { total: titles.length, completed: 0, percent_completed: 0 } })
+  issueReadsOf(world).epic = { number, subIssues: titles.map((title, index) => ({ id: 9001 + index, number: 101 + index, state: 'open', title, html_url: urlOf(DEMO, 'issues', 101 + index) })) }
+}
+
 // 前提の Issue を閉じる PR の番号。`#5` の PR は `#11`、`#6` の PR は `#12` になる
 function pullRequestOf(prerequisite: number): number {
   return prerequisite + 6
@@ -76,7 +87,7 @@ function branchOf(name: string): Fields {
 // 前提の Issue の PR を、base へマージした状態にする
 function mergePullRequest(world: World, state: 'closed' | 'open', base: string): void {
   const number = pullRequestOf(PREREQUISITE)
-  setPrerequisite(world, { state, ...closedBy(PREREQUISITE, 'MERGED') })
+  setIssue(world, DEMO, PREREQUISITE, { state, ...closedBy(PREREQUISITE, 'MERGED') })
   issueReadsOf(world).pullRequests.set(number, { number, title: `PR ${String(number)}`, state: 'closed', draft: false, merged: true, merged_at: '2026-01-02T00:00:00Z', html_url: urlOf(DEMO, 'pull', number), head: branchOf(`feat/${String(PREREQUISITE)}`), base: branchOf(base) })
 }
 
@@ -100,10 +111,14 @@ Given('`acme\\/demo` に、閉じた Issue がある', function (this: World) {
 
 Given('Issue の前提の Issue が、PR のマージで閉じている', function (this: World) {
   mergePullRequest(this, 'closed', 'main')
+  setIssue(this, DEMO, WORK)
+  setPrerequisites(this, DEMO, [PREREQUISITE])
 })
 
 Given(/^Issue の前提の Issue が(閉じて|開いて)いて、その PR が `([\w/-]+)` へマージされている$/u, function (this: World, state: string, base: string) {
   mergePullRequest(this, state === '閉じて' ? 'closed' : 'open', base)
+  setIssue(this, DEMO, WORK)
+  setPrerequisites(this, DEMO, [PREREQUISITE])
 })
 
 Given('`feat\\/4` が、`main` へマージされていない', function (this: World) {
@@ -140,9 +155,20 @@ Given('前提の Issue が開いていて、PR が無い', function (this: World
   setIssue(this, DEMO, PREREQUISITE)
 })
 
+Given('前提の Issue が、PR のマージで閉じている', function (this: World) {
+  mergePullRequest(this, 'closed', 'main')
+})
+
 Given(/^Epic `#(\d+)` に、`([^`]+)` の sub-issue がある$/u, function (this: World, epic: string, title: string) {
-  const result = { sub_issues: [{ number: 9, state: 'open', title }] }
-  issueReadsOf(this).subIssues = { epic: Number(epic), read: { parent: `${DEMO}/${epic}`, result } }
+  setEpic(this, Number(epic), [title])
+})
+
+Given(/^Epic `#(\d+)` に、`([^`]+)` から `([^`]+)` までの (\d+) 件の sub-issue がある$/u, function (this: World, epic: string, first: string, last: string, count: string) {
+  setEpic(this, Number(epic), [first, ...subIssueTitles(Number(epic), Number(count)).slice(1, -1), last])
+})
+
+Given(/^Epic に、(\d+) 件の sub-issue がある$/u, function (this: World, count: string) {
+  setEpic(this, EPIC, subIssueTitles(EPIC, Number(count)))
 })
 
 Given('Issue の本文の「Waits for merge」の節に、前提の Issue が記載されている', function (this: World) {

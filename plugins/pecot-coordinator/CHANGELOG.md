@@ -1,3 +1,24 @@
+## 0.7.0 (2026-12-31)
+
+### 🚀 Features
+
+- c-patrol は、PR のマージの後に、Issue の番号が無い作業中のスレッドの名前を変更する。 ([#1727](https://github.com/pecotcraft/pecot/pull/1727), [#1651](https://github.com/pecotcraft/pecot/issues/1651))
+  変更後の名前は、`#24 ログインの修正` のように Issue の番号で始まる。
+
+- c-start は、作業中のスレッドがある Issue の作業を依頼されると、新しいスレッドを立てる代わりに、作業中のスレッドに依頼を送る。 ([#1864](https://github.com/pecotcraft/pecot/pull/1864), [#1661](https://github.com/pecotcraft/pecot/issues/1661))
+  Issue の無い作業の依頼と、スレッドの報告・質問が届いたときにも、c-start が動作する。
+  ドキュメントサイトに、すべてのスキルに共通する要件のページを追加する。
+
+
+### 🩹 Fixes
+
+- ドキュメントサイトに、スキルのページを追加する。ページには、何をするスキルかといつ使用するかの説明、要件、eval の結果へのリンクを表示する。 ([#1765](https://github.com/pecotcraft/pecot/pull/1765), [#1221](https://github.com/pecotcraft/pecot/issues/1221))
+  配布物の動作は変わらない。
+
+### ❤️ Thank You
+
+- Kohei Hayakawa @kouhei0831
+
 ## 0.6.1 (2026-12-28)
 
 ### 🩹 Fixes
