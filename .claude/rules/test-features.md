@@ -29,7 +29,7 @@ feature-files.md の「変更するものの種類ごとのシナリオとテス
   - `@sandbox-main-<ワークフロー>`: テスト環境のリポの main に、そのワークフローのファイルをコミットする Scenario。`<ワークフロー>` は、拡張子を除いたファイル名
 - step は Given・When・Then の順に書く。Then は 1 つ以上書き、Given と When は省略できる（[Example](https://cucumber.io/docs/gherkin/reference/)）
 - `And`・`But`・`*` は、直前の step と同じ種類に数える。同じ種類の step を列挙するときは `*` を使用できる。Scenario の先頭の step には、Given・When・Then のどれかを書く
-- step の文には、起点に入力するコマンドの行・依頼の文・JSON を書かず、操作の目的を書く。入力は step 定義に書く
+- step の文には、起点に入力するコマンドの行・依頼の文・JSON を書かず、操作の目的を書く。入力は step 定義に書く。`@eval` の Scenario の入力だけは、「eval」の節で決めたファイルに書く
   - doc string は、メールの本文のように、step の文章が 1 行に収まらないときだけ使用する（[Doc Strings](https://cucumber.io/docs/gherkin/reference/)）
 - step が子のエージェントを起動する Scenario には、`@eval` を付与する。`@eval` は `@system` と、`@github` は `@system-integration` と一緒にだけ付与する。step 定義に記載したエージェントの起動は、hook が検出しないので、Scenario の作成者が確認する
 - step 定義は Cucumber.js の `Given`・`When`・`Then` で書き、包む層を作らない
