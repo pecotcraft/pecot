@@ -20,14 +20,18 @@ import { PUSH_TIMEOUT_MILLISECONDS } from '@pecot/workflow-core/infra/git.js'
 
 useIsolatedEnvironment()
 
-// 30 秒かかる pre-push のフックを置き、そのパスを返す。時間切れの後にすぐ返らないと、テストの時間切れで落ちる
-function installSlowPrePush(workspace: Readonly<Workspace>): string {
+function installHook(workspace: Readonly<Workspace>, name: string, script: string): string {
   const hooks = path.resolve(workspace.directory, workspace.git(['rev-parse', '--git-path', 'hooks']).trim())
   mkdirSync(hooks, { recursive: true })
-  const hook = path.join(hooks, 'pre-push')
-  writeFileSync(hook, '#!/bin/sh\nexec sleep 30\n')
+  const hook = path.join(hooks, name)
+  writeFileSync(hook, script)
   chmodSync(hook, 0o755)
   return hook
+}
+
+// 30 秒かかる pre-push のフックを置き、そのパスを返す。時間切れの後にすぐ返らないと、テストの時間切れで落ちる
+function installSlowPrePush(workspace: Readonly<Workspace>): string {
+  return installHook(workspace, 'pre-push', '#!/bin/sh\nexec sleep 30\n')
 }
 
 // 親ブランチは Issue #11 の feat/demo/11、子ブランチは Issue #12 の feat/demo/12
@@ -105,6 +109,12 @@ function recordLowerBase(workspace: Readonly<Workspace>): void {
   writeFileSync(target, `${LOWER} ${head(workspace, `origin/${LOWER}`)} acme/demo#11\n`)
 }
 
+// 親ブランチから着手した、スタック先の Issue の無い記録を書く
+function recordWithoutIssue(workspace: Readonly<Workspace>): void {
+  writeFileSync(path.join(workspace.directory, BASE_FILE), `${LOWER} ${head(workspace, `origin/${LOWER}`)}\n`)
+  lowerStates.delete(workspace)
+}
+
 interface StackedOptions {
   /**
   親 PR の状態。既定は OPEN
@@ -131,6 +141,16 @@ function openStacked(options: Readonly<StackedOptions> = {}): Workspace {
   recordLowerBase(workspace)
   lowerStates.set(workspace, 'lower' in options ? options.lower : 'OPEN')
   return workspace
+}
+
+// 追跡参照を記録の位置へ戻し、fetch が追跡参照を更新した直後に、親ブランチを remote から削除する
+function deleteLowerAfterFetch(workspace: Readonly<Workspace>, recorded: string): void {
+  const remoteDirectory = workspace.remoteGit(['rev-parse', '--absolute-git-dir']).trim()
+  workspace.git(['update-ref', `refs/remotes/origin/${LOWER}`, recorded])
+  installHook(workspace, 'reference-transaction', `#!/bin/sh
+[ "$1" = committed ] && grep -q 'refs/remotes/origin/${LOWER}$' && git --git-dir='${remoteDirectory}' update-ref -d 'refs/heads/${LOWER}'
+exit 0
+`)
 }
 
 // 別のブランチでコミットを作り、origin の target へ push して、子ブランチに戻る
@@ -585,6 +605,71 @@ describe('pr_restack', () => {
         thenStepSync('structuredContent とブランチの位置が期待どおりになっている', () => {
           expect(restacked.structured).toStrictEqual({ branch: UPPER, base: 'main', outcome: 'up-to-date' })
           expect(head(workspace, 'origin/main')).toBe(tracked)
+        })
+      })
+
+      it('スタック先の Issue の無い記録のブランチが進んでいると、親 PR を読み取らずに、そのブランチへスタックし直し、記録に Issue を書かない', async () => {
+        await explains('スタック先の Issue を含まずに `feat/demo/11` を記録した場合の、MCP の `pr_restack` のテストです。`reads.pull_requests` が無くても `feat/demo/11` の新しい先頭へスタックし直し、記録に Issue を書かないことを確認します。')
+        const workspace = givenStepSync('親ブランチの上の子ブランチと、Issue の無い記録がある', () => openStacked())
+        givenStepSync('記録のブランチが進んでいる', () => {
+          recordWithoutIssue(workspace)
+          pushTo(workspace, `origin/${LOWER}`, LOWER, 'lower-fix.txt', 'fix\n')
+        })
+        const outcome = await whenStep('pr_restack を呼ぶ', () => callTool(workspace, {}))
+        thenStepSync('記録のブランチの新しい先頭へスタックし直されている', () => {
+          expect(outcome.structured).toStrictEqual({ branch: UPPER, base: LOWER, outcome: 'restacked', pushed: true })
+          expect(subjectsBetween(workspace, `origin/${LOWER}`, 'HEAD')).toStrictEqual(['upper'])
+          expect(workspace.remoteGit(['rev-parse', UPPER]).trim()).toBe(head(workspace))
+          expect(workspace.read(BASE_FILE)).toBe(`${LOWER} ${head(workspace, `origin/${LOWER}`)}`)
+        })
+      })
+
+      it('スタック先の Issue の無い記録のブランチが remote から削除されていると、commit していない変更があっても、開発ブランチを base にして up-to-date を返す', async () => {
+        await explains('スタック先の Issue を含まずに記録した `feat/demo/11` が、remote に存在しない場合の、MCP の `pr_restack` のテストです。ブランチを変更せずに、`base` が `main` の `up-to-date` を返すことを確認します。')
+        const workspace = givenStepSync('親ブランチの上の子ブランチと、Issue の無い記録がある', () => openStacked())
+        const before = givenStepSync('記録のブランチが remote から削除され、commit していない変更がある', () => {
+          recordWithoutIssue(workspace)
+          workspace.remoteGit(['update-ref', '-d', `refs/heads/${LOWER}`])
+          writeFileSync(path.join(workspace.directory, 'upper.txt'), 'uncommitted\n')
+          return head(workspace)
+        })
+        const outcome = await whenStep('pr_restack を呼ぶ', () => callTool(workspace, {}))
+        thenStepSync('base が main の up-to-date が返り、ブランチが変化していない', () => {
+          expect(outcome.structured).toStrictEqual({ branch: UPPER, base: 'main', outcome: 'up-to-date' })
+          expect(head(workspace)).toBe(before)
+        })
+      })
+
+      it('スタック先の Issue の無い記録のブランチが fetch の直後に remote から削除されると、読み取った先頭へスタックし直す', async () => {
+        await explains('スタック先の Issue を含まずに記録した `feat/demo/11` が、`git fetch` の直後に remote から削除された場合の、MCP の `pr_restack` のテストです。失敗を返さずに、`fetch` で読み取った先頭へスタックし直すことを確認します。')
+        const workspace = givenStepSync('親ブランチの上の子ブランチと、Issue の無い記録がある', () => openStacked())
+        const advanced = givenStepSync('記録のブランチが進み、fetch の直後に remote から削除される', () => {
+          recordWithoutIssue(workspace)
+          const recorded = head(workspace, `origin/${LOWER}`)
+          pushTo(workspace, `origin/${LOWER}`, LOWER, 'lower-fix.txt', 'fix\n')
+          const sha = head(workspace, `origin/${LOWER}`)
+          deleteLowerAfterFetch(workspace, recorded)
+          return sha
+        })
+        const outcome = await whenStep('pr_restack を呼ぶ', () => callTool(workspace, {}))
+        thenStepSync('読み取った先頭へスタックし直されている', () => {
+          expect(outcome.structured).toStrictEqual({ branch: UPPER, base: LOWER, outcome: 'restacked', pushed: true })
+          expect(subjectsBetween(workspace, advanced, 'HEAD')).toStrictEqual(['upper'])
+          expect(workspace.remoteGit(['branch', '--list', LOWER])).toBe('')
+        })
+      })
+
+      it('スタック先の Issue の無い記録があり、remote に接続できないと、kind が git-unresolved の失敗を返す', async () => {
+        await explains('スタック先の Issue を含まずに `feat/demo/11` を記録していて、remote に接続できない場合の、MCP の `pr_restack` のテストです。`main` を base とせずに、種別 `git-unresolved` の失敗を返すことを確認します。')
+        const workspace = givenStepSync('親ブランチの上の子ブランチと、Issue の無い記録がある', () => openStacked())
+        givenStepSync('remote に接続できない', () => {
+          recordWithoutIssue(workspace)
+          rmSync(workspace.remoteGit(['rev-parse', '--absolute-git-dir']).trim(), { recursive: true })
+        })
+        const outcome = await whenStep('pr_restack を呼ぶ', () => callTool(workspace, {}))
+        thenStepSync('git-unresolved の失敗が返る', () => {
+          expect(outcome.isError).toBe(true)
+          expect(outcome.structured).toMatchObject({ kind: 'git-unresolved', detail: `cannot reach origin to read the base branch ${LOWER}` })
         })
       })
 

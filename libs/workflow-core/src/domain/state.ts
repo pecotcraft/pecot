@@ -57,11 +57,14 @@ export interface BaseRecord {
   readonly branch: string
   readonly sha: string
   /**
-  スタック先の Issue。開発ブランチから着手したときは undefined
+  スタック先の Issue。前提の Issue のブランチの上でなければ undefined
   */
   readonly stackedOn: IssueReference | undefined
 }
 
+/**
+development は、スタック先の Issue の無い記録。開発ブランチ以外のブランチの記録も含むので、base は baseRecordOf で求める
+*/
 export type BaseReading
   = | { readonly kind: 'development', readonly record: BaseRecord | undefined }
     | { readonly kind: 'stacked', readonly record: BaseRecord, readonly stackedOn: IssueReference }
@@ -99,6 +102,16 @@ export function interpretBaseRecord(content: string | undefined): BaseReading {
   if (issue === undefined) return { kind: 'development', record: { branch, sha, stackedOn: undefined } }
   const stackedOn = parseStackedOn(issue)
   return stackedOn === undefined ? { kind: 'malformed', content } : { kind: 'stacked', record: { branch, sha, stackedOn }, stackedOn }
+}
+
+/**
+開発ブランチ以外の base の記録。開発ブランチの上の作業か、記録が無ければ undefined。
+開発ブランチが未設定なら、スタック先の Issue がある記録だけを返す
+*/
+export function baseRecordOf(reading: Readonly<BaseReading>, developBranch: string | undefined): BaseRecord | undefined {
+  if (reading.kind === 'malformed') return undefined
+  if (reading.kind === 'stacked') return reading.record
+  return developBranch === undefined || developBranch === '' || reading.record?.branch === developBranch ? undefined : reading.record
 }
 
 /**

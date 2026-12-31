@@ -434,7 +434,7 @@ entries:
       continue: '衝突で止まったスタックし直しを、衝突を解いた後に続けます。衝突を解いたファイルを `git add` してから渡します。'
       abort: '衝突で止まったスタックし直しを取りやめ、スタックし直す前の位置に戻します。'
       project: '`.pecot/config/projects` の下にある、プロジェクトの設定の名前です。`.json` を付けずに渡します。省くと、対象のリポを含む設定を使います。'
-      reads: '公式の MCP の読み取りの結果です。`pull_requests` は、スタックしたブランチのときに渡します。親ブランチを head に持つ PR の `list_pull_requests`（`head` は `<owner>:<親ブランチ>`、`state` は `all`）の結果です。親 PR のマージ先のブランチが remote から削除されているときは、削除されたブランチの `list_pull_requests` の結果も、同じ配列に追加します。`pull_request` には、今のブランチの開いている PR の `pull_request_read`（`get`）の結果を渡します。'
+      reads: '公式の MCP の読み取りの結果です。`pull_requests` は、前提の Issue のブランチの上にスタックしたブランチのときに渡します。親ブランチを head に持つ PR の `list_pull_requests`（`head` は `<owner>:<親ブランチ>`、`state` は `all`）の結果です。親 PR のマージ先のブランチが remote から削除されているときは、削除されたブランチの `list_pull_requests` の結果も、同じ配列に追加します。`pull_request` には、今のブランチの開いている PR の `pull_request_read`（`get`）の結果を渡します。'
     constraints: []
     stdin: none
     output:
@@ -442,7 +442,7 @@ entries:
     mcp_output:
       fields:
         branch: 'スタックし直すブランチです。'
-        base: 'スタックし直した後の base のブランチです。親 PR がマージ済みなら、親 PR のマージ先のブランチです。そのブランチが remote から削除されているときは、削除されたブランチの PR のマージ先です。'
+        base: 'スタックし直した後の base のブランチです。親 PR がマージ済みなら、親 PR のマージ先のブランチです。そのブランチが remote から削除されているときは、削除されたブランチの PR のマージ先です。`.pecot-base` の記録にスタック先の Issue が無いときは、記録のブランチです。記録のブランチが remote に無ければ、開発ブランチです。'
         outcome: '起きたことです。`up-to-date`・`restacked`・`synced`・`conflict`・`aborted` のどれかです。`up-to-date` は変更が不要だったこと、`synced` は push せずに remote のブランチに合わせたことを示します。'
         pushed: 'ブランチを push したかどうかです。`outcome` が `restacked` のときだけ入ります。remote に無いブランチは push しません。'
         conflicts: '衝突したファイルの一覧です。`outcome` が `conflict` のときだけ入ります。'
@@ -490,7 +490,7 @@ entries:
         what: '`.pecot/state/.pecot-base` を書き直します。衝突で止まる間は `.pecot/state/.pecot-restack` を置き、終わるか取りやめると消します。'
     prerequisites:
       - '対象のリポを `repositories` か `aggregation_repo` に持つプロジェクトの設定が要ります。2 つ以上あるときは、アクティブなプロジェクトか `project` で選びます。'
-      - 'スタックして着手した作業ディレクトリで呼びます（`session_start` が base の記録を書きます）。'
+      - '開発ブランチ以外のブランチから着手した作業ディレクトリで呼びます（`session_start` が base の記録を書きます）。'
     idempotent: true
     examples:
       - arguments: {}
@@ -1029,7 +1029,7 @@ entries:
         repository: 'git remote のリポジトリ（`owner/repo`）です。読めなければ入りません。'
         activeIssue: '作業中の Issue です。`reference`（`owner/repo/N`）を持ちます。無ければ入りません。番号は、ブランチ名の最後の `/` より後ろの数字です。'
         stack: '`.pecot-base` のスタックの記録です。`branch`・`stackedOn`（`owner/repo/N`）・`sha` を持ちます。スタックしていなければ入りません。'
-        baseBranch: '作業と比べる remote のブランチ（`<remote>/<branch>`）です。決められなければ入りません。スタックしたブランチでは親ブランチ、ほかのブランチでは開発ブランチです。決められないときは、理由を `warnings` に入れます。'
+        baseBranch: '作業と比べる remote のブランチ（`<remote>/<branch>`）です。決められなければ入りません。`.pecot-base` に記録したブランチが remote にあれば記録のブランチ、ほかのときは開発ブランチです。決められないときは、理由を `warnings` に入れます。'
         worktree: '`list`（`git worktree list` の出力）・`directoryName`（今のディレクトリの名前）・`isWorktree` を持ちます。`isWorktree` は linked worktree かどうかで、決められなければ入りません。'
     diagnostics: default
     environment: []
@@ -1048,7 +1048,7 @@ entries:
     effects:
       - target: git
         kind: read
-        what: '今のブランチ・remote・worktree の一覧を読み、スタックしているときは親ブランチが remote にあるかを `git ls-remote` で尋ねます。'
+        what: '今のブランチ・remote・worktree の一覧を読みます。`.pecot-base` の記録が開発ブランチ以外のブランチのときは、そのブランチが remote にあるかを `git ls-remote` で尋ねます。'
       - target: file
         kind: read
         what: '`.pecot/state/.pecot-base` と、プロジェクトの設定ファイルを読みます。'
@@ -1070,10 +1070,10 @@ entries:
         statement: '`.pecot-base` がスタック先の Issue を指す間、`stack` にブランチ・Issue・コミットを入れます'
       - id: PW-SESSION-SHOW-03
         pattern: event
-        statement: 'スタックしていないと、`baseBranch` に `<remote>/<develop_branch>` を入れます'
+        statement: '開発ブランチから着手したか、`.pecot-base` の記録が無いと、`baseBranch` に `<remote>/<develop_branch>` を入れます'
       - id: PW-SESSION-SHOW-04
         pattern: event
-        statement: 'スタックしていて親ブランチが remote にあると、`baseBranch` に `<remote>/<親ブランチ>` を入れます。remote に無いと答えたときは `<remote>/<develop_branch>` を入れます'
+        statement: '`.pecot-base` に記録した、開発ブランチ以外のブランチが remote にあると、`baseBranch` に `<remote>/<記録のブランチ>` を入れます。remote に無いと答えたときは `<remote>/<develop_branch>` を入れます'
       - id: PW-SESSION-SHOW-05
         pattern: unwanted
         statement: 'もし `baseBranch` を決められないなら、`baseBranch` を入れず、`warnings` に理由を入れ、失敗を返しません'

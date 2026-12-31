@@ -8,6 +8,7 @@ import type { ProjectConfig } from '@pecot/workflow-core/domain/config.js'
 import type { RemoteLocation } from '@pecot/workflow-core/domain/git-url.js'
 import { pythonStrip } from '@pecot/workflow-core/domain/python-format.js'
 import { issueReferenceToCliReference, issueReferenceToString } from '@pecot/workflow-core/domain/reference-parser.js'
+import { baseRecordOf } from '@pecot/workflow-core/domain/state.js'
 import type { BaseReading } from '@pecot/workflow-core/domain/state.js'
 import { configLookupFailure, findConfigFor } from '@pecot/workflow-core/infra/config-store.js'
 import { activeIssueOf, gitCurrentBranch, gitStdout, gitToplevel, primaryRemoteName, primaryRemoteRepository, remoteBranchHead, runGit } from '@pecot/workflow-core/infra/git.js'
@@ -45,7 +46,7 @@ const SESSION_SHOW_OUTPUT = z.strictObject({
   repository: z.string().optional().describe('Repository of the git remote (owner/repo; omitted when it cannot be read)'),
   activeIssue: ACTIVE_ISSUE_DATA.optional().describe('Work Issue of the session (omitted when there is none)'),
   stack: STACK_DATA.optional().describe('Base the work was stacked on, from .pecot-base (omitted when not stacked)'),
-  baseBranch: z.string().optional().describe('Remote branch to compare the work against (remote/branch): the stack branch while it is on the remote, else the develop branch (omitted when it cannot be decided)'),
+  baseBranch: z.string().optional().describe('Remote branch to compare the work against (remote/branch): the branch recorded in .pecot-base (the stack branch or the branch the work started from) while it is on the remote, else the develop branch (omitted when it cannot be decided)'),
   worktree: WORKTREE_DATA.describe('Worktree information'),
 })
 
@@ -84,6 +85,8 @@ async function baseBranchOf(reading: BaseReading, location: Readonly<RemoteLocat
     out.warning(`baseBranch is not decided: ${missingDevelopBranchHint(config, { owner: location.owner, repository: location.repository })}`)
     return undefined
   }
+  const record = reading.kind === 'stacked' ? undefined : baseRecordOf(reading, developBranch)
+  if (record !== undefined && await isOnRemote(record.branch, cwd, remote, out)) return `${remote}/${record.branch}`
   const branchName = `${remote}/${developBranch}`
   if (hasBranch(branchName, cwd)) return branchName
   out.warning(`baseBranch is not decided: branch ${branchName} does not exist\ncheck the remote branches with: git branch -r`)
@@ -114,7 +117,7 @@ export const order = 80
 export const tool = defineTool({
   name: 'session_show',
   title: 'Show session',
-  description: 'Show the branch, repository, work Issue, stack record, the base branch to compare against and the worktree of the session. Calls no GitHub API; on a stacked branch, connects to the git remote to read the head of the base branch. Read the Issue and the PRs stacked above with the official GitHub MCP',
+  description: 'Show the branch, repository, work Issue, stack record, the base branch to compare against and the worktree of the session. Calls no GitHub API; when .pecot-base records a branch other than the develop branch, connects to the git remote to read the head of that branch. Read the Issue and the PRs stacked above with the official GitHub MCP',
   hasOwnDirectory: true,
   input: z.object({ directory: directorySchema, project: PROJECT_INPUT }),
   output: SESSION_SHOW_OUTPUT,
