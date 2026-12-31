@@ -672,7 +672,7 @@ class IfaceDefs(_Base):
     def run(self) -> list[nodes.Node]:
         plugin = self.arguments[0]
         only = self.arguments[1] if len(self.arguments) > 1 else None
-        plan = self._plan(plugin)
+        plan = self._common_plan(plugin) if only == COMMON else self._plan(plugin)
         for message in plan.warnings:
             logger.warning(message, location=(self.env.docname, self.lineno))
         if only not in (None, COMMON) and only not in {c.id for c in plan.commands}:
@@ -708,6 +708,11 @@ class IfaceDefs(_Base):
                 out += self._requirement(r, None, source)
             out += self._category_sections(rows, plugin)
         return out
+
+    def _common_plan(self, plugin: str) -> Plan:
+        """定義書の無いプラグイン（スキルだけのプラグイン）は、要件だけを出すので空にする。"""
+        has_interface = plugin in interface_plugins(Path(self.config.iface_root))
+        return self._plan(plugin) if has_interface else Plan()
 
     def _category_sections(
         self, rows: list[Requirement], plugin: str | None = None

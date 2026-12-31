@@ -44,7 +44,7 @@ Feature: ドキュメントサイト
 
   @req-site-002
   Rule: ドキュメントサイトは、Feature の名前が製品・ツール・スキル・action・ワークフローの名前と同じ要件を、そのページの「機能要件」に表示する
-    製品は、`targets.json` に名前のある project にする。
+    製品は、`targets.json` に名前のある project と、スキルのあるプラグインにする。
     ツールと action の名前は、各製品の `generated.json` の `name` にする。
     スキルの名前は、`plugins/*/skills/<名前>/SKILL.md` のディレクトリの名前にする。
     ワークフローの名前は、`actions/workflows/<名前>.yml` のファイル名から `.yml` を除いた名前にする。
