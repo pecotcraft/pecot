@@ -1,4 +1,4 @@
-# pecot-workflow-template: board-sync 4
+# pecot-workflow-template: board-sync 5
 #
 # Place this file at .github/workflows/pecot-board-sync.yml in your repository.
 # `workflow_install` (name: board-sync) places it and pins the pecot actions to a commit SHA.
@@ -47,8 +47,11 @@ on:
   workflow_dispatch:
   # Optional periodic run. Choose the interval and uncomment.
   # Actions minutes are billed for private repositories.
+  # `workflow_install` with `force: true` keeps the lines between the :begin and :end markers.
+  # pecot-board-sync:schedule:begin
   # schedule:
   #   - cron: "0 * * * *"
+  # pecot-board-sync:schedule:end
 
 permissions:
   contents: read

@@ -20,6 +20,19 @@ const BLOCKED_SPEC: OptionSpec = {
   placement: [{ after: 'Backlog' }, { before: 'Ready' }],
 }
 
+// 色と説明は、GitHub が新しいボードに作成する選択肢と同じ値
+const TODO_SPEC: OptionSpec = {
+  option: { name: 'Todo', color: 'GREEN', description: 'This item hasn\'t been started' },
+  isOptional: true,
+  placement: [{ before: 'In Progress' }, { before: 'Done' }],
+}
+
+const IN_PROGRESS_SPEC: OptionSpec = {
+  option: { name: 'In Progress', color: 'YELLOW', description: 'This is actively being worked on' },
+  isOptional: true,
+  placement: [{ after: 'Todo' }, { before: 'Done' }],
+}
+
 /**
 人の判断を待つ Issue の札。既定の Status の末尾に足す
 */
@@ -32,6 +45,11 @@ export const NEEDS_ATTENTION_SPEC: OptionSpec = {
 既定の Status のフィールド名
 */
 export const STATUS_FIELD_NAME = 'Status'
+
+/**
+既定の Status の選択肢のうち、スキルとボードの同期が書くもの
+*/
+export const STATUS_FIELD_SPECS: readonly OptionSpec[] = [TODO_SPEC, IN_PROGRESS_SPEC, NEEDS_ATTENTION_SPEC]
 
 /**
 workflow フィールドの選択肢の定義。作る順でもある
@@ -47,6 +65,6 @@ export const WORKFLOW_FIELD_SPECS: readonly OptionSpec[] = [
 ]
 
 /**
-pecot が使わない欄。project_check の fields が deletable に挙げる
+pecot が使わない欄。project_check が deletable に挙げる
 */
 export const UNUSED_FIELD_NAMES: readonly string[] = ['pecot-priority', 'pecot-size']

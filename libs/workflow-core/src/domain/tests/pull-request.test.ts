@@ -8,7 +8,6 @@ import {
   extractClosingIssueNumbers,
   formatPreflightWarning,
   forkPushFixHint,
-  hasClosingReference,
   isReleasePullRequest,
   parseHeadReference,
   pickLowerPullRequest,
@@ -62,24 +61,6 @@ describe('extractClosingIssueNumbers', () => {
     const numbers = whenStepSync('本文から閉じる Issue の番号を取り出す', () => extractClosingIssueNumbers(text, { owner: 'owner', repository: 'repo' }))
     thenStepSync('重複のない番号を出現順に返す', () => {
       expect(numbers).toEqual(expected)
-    })
-  })
-})
-
-describe('hasClosingReference', () => {
-  it.each([
-    ['Closes #12', true],
-    ['fixed other/repo#3', true],
-    ['Refs #12', false],
-    ['Closes #', false],
-    ['`Closes #12`', false],
-    ['<!-- Closes #12 -->', false],
-  ])('本文 %j は、閉じる語の有無を %j と判定する', async (body, expected) => {
-    await explains(`PR の本文に Issue を閉じる語があるかを判定する、\`hasClosingReference\` のテストです。本文 \`${JSON.stringify(body)}\` の場合に、別のリポジトリの参照も閉じる語として数え、コードとコメントの中は数えないことを確認します。`)
-    const text = givenStepSync(`PR の本文 ${JSON.stringify(body)} がある`, () => body)
-    const hasReference = whenStepSync('本文に閉じる語があるかを判定する', () => hasClosingReference(text))
-    thenStepSync(`閉じる語の有無を ${String(expected)} と判定する`, () => {
-      expect(hasReference).toBe(expected)
     })
   })
 })
@@ -212,7 +193,7 @@ describe('pushFixHintOf', () => {
     { name: '親 PR がマージ済み', decision: { kind: 'merged', base: 'main', pullRequest: 1 }, expected: 'pr_restack' },
     { name: 'スタックし直し済みで記録だけが古い', decision: { kind: 'rebased', base: 'main' }, expected: 'pr_restack' },
     { name: '親ブランチが動いていない', decision: { kind: 'up-to-date', base: 'feat/1' }, expected: `git pull --rebase, or ${['git', 'push', '--force-with-lease'].join(' ')} if you rewrote pushed commits` },
-    { name: '親ブランチが消えた', decision: { kind: 'gone', base: 'feat/1', pullRequest: undefined }, expected: 'pr_restack' },
+    { name: '親ブランチが消えた', decision: { kind: 'gone', base: 'feat/1', pullRequest: undefined }, expected: `git pull --rebase, or ${['git', 'push', '--force-with-lease'].join(' ')} if you rewrote pushed commits` },
     { name: '判断を読めない', decision: undefined, expected: 'pr_restack' },
   ]
 

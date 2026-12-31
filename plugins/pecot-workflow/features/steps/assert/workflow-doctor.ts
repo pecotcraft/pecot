@@ -27,11 +27,11 @@ const RESULT = z.looseObject({ isError: z.boolean().optional(), structuredConten
 
 type Result = z.infer<typeof RESULT>
 
-interface DoctorState {
+export interface DoctorState {
   directory: string | undefined
-  // 作業中のブランチのファイルの版と、既定のブランチのファイルの版。同梱の版との差で持つ
-  readonly working: Map<string, number>
-  readonly released: Map<string, number>
+  // 作業中のブランチのファイルの内容と、既定のブランチのファイルの内容
+  readonly working: Map<string, string>
+  readonly released: Map<string, string>
   readonly secrets: string[]
   readonly variables: string[]
   // App のインストールの権限と、読めなかった理由。どちらも無ければ、結果に App の権限の項目が無い
@@ -48,13 +48,13 @@ const VERSION_MARKER = /^(# pecot-workflow-template: \S+) (\d+)/u
 // World は scenario-runs の AssertWorld を共有するので、この step の状態は World ごとの WeakMap で持つ
 const STATES = new WeakMap<World, DoctorState>()
 
-function stateOf(world: World): DoctorState {
+export function stateOf(world: World): DoctorState {
   const found = STATES.get(world)
   if (found !== undefined) return found
   const created: DoctorState = {
     directory: undefined,
     working: new Map(),
-    released: new Map([[GITHUB_OPS, 0]]),
+    released: new Map([[GITHUB_OPS, workflowText(GITHUB_OPS)]]),
     secrets: [],
     variables: [],
     permissions: manifestPermissions(),
@@ -76,37 +76,37 @@ After(function (this: World) {
 })
 
 // 同梱のファイルの版を offset だけ変えた内容
-function workflowText(file: string, offset: number): string {
+function workflowText(file: string, offset = 0): string {
   const bundled = readFileSync(path.join(WORKFLOWS, file), 'utf8')
   return bundled.replace(VERSION_MARKER, (_match, head: string, version: string) => `${head} ${String(Number(version) + offset)}`)
 }
 
-function createRepository(world: World): string {
+export function createRepository(world: World): string {
   const state = stateOf(world)
   const directory = mkdtempSync(path.join(os.tmpdir(), 'workflow-doctor-'))
   state.directory = directory
   git(directory, ['init', '-q', '-b', 'main'])
   git(directory, ['remote', 'add', 'origin', 'https://github.com/acme/demo.git'])
   mkdirSync(path.join(directory, '.github/workflows'), { recursive: true })
-  for (const [file, offset] of state.working) writeFileSync(path.join(directory, '.github/workflows', file), workflowText(file, offset))
+  for (const [file, text] of state.working) writeFileSync(path.join(directory, '.github/workflows', file), text)
   return directory
 }
 
 // 既定のブランチにあるファイルは、そこから作成した作業中のブランチにもある
-function release(world: World, file: string, offset = 0): void {
+export function release(world: World, file: string, text = workflowText(file)): void {
   const { working, released } = stateOf(world)
-  working.set(file, offset)
-  released.set(file, offset)
+  working.set(file, text)
+  released.set(file, text)
 }
 
-function requireAbsent(files: ReadonlyMap<string, number>, file: string): void {
+function requireAbsent(files: ReadonlyMap<string, string>, file: string): void {
   if (files.has(file)) throw new Error(`${file} があります`)
 }
 
 function releasedWorkflow(world: World, file: string): Record<string, unknown> {
-  const offset = stateOf(world).released.get(file)
-  if (offset === undefined) return { path: `.github/workflows/${file}`, present: false }
-  const version = readTemplateVersion(workflowText(file, offset))
+  const text = stateOf(world).released.get(file)
+  if (text === undefined) return { path: `.github/workflows/${file}`, present: false }
+  const version = readTemplateVersion(text)
   return { path: `.github/workflows/${file}`, present: true, template: version?.name, version: version?.version }
 }
 
@@ -158,7 +158,7 @@ Given('既定のブランチに、`{word}.yml` と `{word}.yml` がある', func
 })
 
 Given(/^作業中のブランチに、`([\w-]+\.yml)` がある$/u, function (this: World, file: string) {
-  stateOf(this).working.set(file, 0)
+  stateOf(this).working.set(file, workflowText(file))
 })
 
 // github-ops のファイルが既定のブランチに無いと、github-ops を起動できず、設定を読み取れない
@@ -182,11 +182,11 @@ Given(/^リポジトリのどのブランチにも、`([\w-]+\.yml)` が無い$/
 })
 
 Given('既定のブランチの `pecot-handoff.yml` が、プラグインの版の 1 つ前の版になっている', function (this: World) {
-  release(this, 'pecot-handoff.yml', -1)
+  release(this, 'pecot-handoff.yml', workflowText('pecot-handoff.yml', -1))
 })
 
 Given('既定のブランチに、App の権限を読み取らない以前の版の `pecot-github-ops.yml` がある', function (this: World) {
-  release(this, GITHUB_OPS, -1)
+  release(this, GITHUB_OPS, workflowText(GITHUB_OPS, -1))
   stateOf(this).permissions = undefined
 })
 
@@ -273,7 +273,7 @@ const WORKFLOW_NAMES = new Map([['ボードの同期', 'board-sync'], ['自動�
 
 When(/^エージェントが、(github-ops |ボードの同期|自動レビュー|引き継ぎ|github-ops とボードの同期)に必要な設定を確認する$/u, async function (this: World, targets: string) {
   const state = stateOf(this)
-  const directory = createRepository(this)
+  const directory = stateOf(this).directory ?? createRepository(this)
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair()
   const server = createMcpServer([tool])
   const client = new Client({ name: 'workflow-doctor-settings', version: '0.0.0' })
@@ -302,7 +302,6 @@ Then('必要な設定が、すべてあると判定されない', function (this
 })
 
 const REVIEW = '.github/workflows/pecot-review.yml'
-const HANDOFF_VERSION = 'workflow template handoff'
 const CLIENT_ID = 'variable PECOT_WORKFLOW_APP_CLIENT_ID'
 const PRIVATE_KEY = 'secret PECOT_WORKFLOW_APP_PRIVATE_KEY'
 const CLAUDE_AUTHENTICATION = 'secret CLAUDE_CODE_OAUTH_TOKEN or variables PECOT_AGENT_ANTHROPIC_*'
@@ -311,7 +310,6 @@ const APP_PERMISSIONS = 'GitHub App installation permissions'
 // 判定の文ごとの、その state の項目の名前。文に「だけ」があれば、ほかの項目が無いことも確かめる
 const ITEMS: Readonly<Record<string, readonly [string, readonly string[]]>> = {
   '`pecot-review.yml` が、不足していると判定される': ['missing', [REVIEW]],
-  '`pecot-handoff.yml` の更新が必要と判定される': ['outdated', [HANDOFF_VERSION]],
   '`CLAUDE_CODE_OAUTH_TOKEN` か、Claude Platform の認証の variable 4 つが、不足していると判定される': ['missing', [CLAUDE_AUTHENTICATION]],
   '`PECOT_WORKFLOW_APP_CLIENT_ID` と `PECOT_WORKFLOW_APP_PRIVATE_KEY` が、不足していると判定される': ['missing', [CLIENT_ID, PRIVATE_KEY]],
   '`PECOT_WORKFLOW_APP_PRIVATE_KEY` だけが、不足していると判定される': ['missing', [PRIVATE_KEY]],

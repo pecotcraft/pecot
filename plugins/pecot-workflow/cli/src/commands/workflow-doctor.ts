@@ -1,7 +1,7 @@
 // workflow_doctor。置いたワークフローの版と、要る設定を確かめる。GitHub は読まず、読んだ結果を reads に受ける。
 import { z } from 'zod'
 
-import { activeRequirements, APP_SETTINGS, areSettingsPresent, evaluateRequirements, findWorkflowTemplate, isOutdated, isSettingPresent, isTemplateVersionOutdated, PREVIOUS_APP_SETTINGS, readTemplateVersion } from '@pecot/workflow-core/domain/workflow-template.js'
+import { activeRequirements, APP_SETTINGS, areSettingsPresent, evaluateRequirements, findWorkflowTemplate, isOutdated, isSettingPresent, isTemplateVersionOutdated, outdatedPecotActionVersions, PREVIOUS_APP_SETTINGS, readTemplateVersion } from '@pecot/workflow-core/domain/workflow-template.js'
 import type { PreviousSetting, SettingName, WorkflowTemplate } from '@pecot/workflow-core/domain/workflow-template.js'
 import { primaryRemoteRepository } from '@pecot/workflow-core/infra/git.js'
 import { readAppManifestTemplate } from '../infra/app-manifest-file.js'
@@ -69,7 +69,7 @@ function fileGuidance(template: Readonly<WorkflowTemplate>, subject: string, wor
   return joinHinted([subject, hinted`${step}: ${installHint(template.name, working !== undefined)}, then ${MERGE}`])
 }
 
-// 既定のブランチのファイルの有無と版。作業中のブランチのファイルは、案内を選ぶためだけに使う
+// 既定のブランチのファイルの有無と版。作業中のブランチのファイルは、action の版の判定と案内の選択に使う
 function fileReport(template: Readonly<WorkflowTemplate>, settings: Readonly<DoctorSettings>, working: string | undefined): Report {
   const { destination, name } = template
   const versionItem = `workflow template ${name}`
@@ -81,10 +81,16 @@ function fileReport(template: Readonly<WorkflowTemplate>, settings: Readonly<Doc
     return { items: [{ name: destination, state: 'skipped' }], guidance }
   }
   if (!released.present) return { items: [{ name: destination, state: 'missing' }], guidance: [fileGuidance(template, `the default branch does not have ${destination}`, working, bundled)] }
-  if (!isTemplateVersionOutdated(released.version, readTemplateVersion(bundled))) return { items: [{ name: destination, state: 'ok' }, { name: versionItem, state: 'ok' }], guidance: [] }
+  const isOldVersion = isTemplateVersionOutdated(released.version, readTemplateVersion(bundled))
+  // SHA で固定した action の版は読み取りの結果に無いので、作業中のブランチのファイルで判定する
+  const oldActions = working === undefined ? [] : outdatedPecotActionVersions(working, bundled)
+  if (!isOldVersion && oldActions.length === 0) return { items: [{ name: destination, state: 'ok' }, { name: versionItem, state: 'ok' }], guidance: [] }
+  const subject = isOldVersion
+    ? `${destination} on the default branch is older than the version of the plugin`
+    : `${destination} calls the pecot actions of version ${oldActions.join(' and ')}, which is older than the version of the plugin`
   return {
     items: [{ name: destination, state: 'ok' }, { name: versionItem, state: 'outdated' }],
-    guidance: [fileGuidance(template, `${destination} on the default branch is older than the version of the plugin`, working, bundled)],
+    guidance: [fileGuidance(template, subject, working, bundled)],
   }
 }
 

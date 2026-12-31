@@ -30,12 +30,14 @@ function bundledWorkflow(destination: string): string {
 
 const BUNDLED = bundledWorkflow(DESTINATION)
 const OLD = BUNDLED.replace(/^# pecot-workflow-template: review \d+/u, '# pecot-workflow-template: review 0')
+const OLD_ACTION = BUNDLED.replaceAll(/@pecot-actions\/v\S+/gu, () => `@${'1'.repeat(40)} # pecot-actions/v3.0.0`)
 
 function releasedFile(destination: string): Readonly<Record<string, unknown>> {
   const [, template, version] = /^# pecot-workflow-template: (\S+) (\d+)/u.exec(bundledWorkflow(destination)) ?? []
   return { path: destination, present: true, template, version: Number(version) }
 }
 
+const RELEASED_REVIEW = releasedFile(DESTINATION)
 const RELEASED = [DESTINATION, GITHUB_OPS_DESTINATION, BOARD_SYNC_DESTINATION].map(destination => releasedFile(destination))
 
 interface Settings {
@@ -200,6 +202,7 @@ describe('workflow_doctor', () => {
   it.for([
     { name: '既定のブランチのファイルに版の記載が無い', released: { path: DESTINATION, present: true }, working: OLD, step: 'update it: call workflow_install with name: "review", force: true' },
     { name: '作業中のブランチのファイルは更新済みで、既定のブランチのファイルが古い', released: { path: DESTINATION, present: true, template: 'review', version: 0 }, working: BUNDLED, step: `the working tree has ${DESTINATION} of the current version; merge it into the default branch` },
+    { name: 'action の版だけが古い', released: RELEASED_REVIEW, working: OLD_ACTION, step: `${DESTINATION} calls the pecot actions of version 3.0.0, which is older than the version of the plugin\n  update it: call workflow_install with name: "review", force: true` },
   ])('$name と、版の項目を outdated にし、次の手順を返す', async (row) => {
     await explains(`\`workflow_doctor\` の、ワークフローのファイルの版の判定のテストです。${row.name}場合に、版の項目を \`outdated\` にし、作業中のブランチのファイルに合う手順を返すことを確認します。`)
     const settings = givenStepSync<Settings>(row.name, () => ({ ...READY, workflows: [row.released] }))
