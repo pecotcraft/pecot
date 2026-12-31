@@ -1,4 +1,4 @@
-"""sandbox-repo.sh のテスト。gh のテストダブルは、組織のリポと run の状態を state.json に持つ。"""
+"""sandbox-repo.sh のテスト。gh のテストダブルは、組織のリポと run の状態と、返すエラーを state.json に持つ。"""
 
 from __future__ import annotations
 
@@ -19,15 +19,21 @@ from attach import run_attached  # noqa: E402
 TEMPLATES = "plugins/pecot-workflow/cli/workflows"
 COPIED = ["pecot-board-sync.yml", "pecot-github-ops.yml", "pecot-handoff.yml", "pecot-review.yml"]
 NAME = "pecot-ci-tmp-700-2-1"
+REPO = f"repos/pecotcraft/{NAME}"
+CREATE_REPO = "POST orgs/pecotcraft/repos"
+CREATE_RULESET = f"POST {REPO}/rulesets"
+LINK = "POST graphql link"
+OUTPUT = f"repository=pecotcraft/{NAME}\nproject_number=33\n"
+EMPTY = "unexpected end of JSON input"
 
 _FAKE_GH = r"""#!/usr/bin/env python3
-import json, os, sys
+import json, os, re, sys
 from pathlib import Path
 
 path = Path(__file__).resolve().parent.parent / "fake" / "state.json"
 state = json.loads(path.read_text())
 args = sys.argv[2:]
-method, url, body, fields = "GET", "", None, {}
+method, url, body, fields, include = "", "", None, {}, False
 i = 0
 while i < len(args):
     a = args[i]
@@ -35,6 +41,8 @@ while i < len(args):
         method = args[i + 1]; i += 2
     elif a in ("-H", "--jq"):
         i += 2
+    elif a == "-i":
+        include = True; i += 1
     elif a in ("-f", "-F"):
         key, _, value = args[i + 1].partition("="); fields[key] = value; i += 2
     elif a == "--input":
@@ -42,17 +50,39 @@ while i < len(args):
         body = json.loads(sys.stdin.read() if source == "-" else Path(source).read_text()); i += 2
     else:
         url = a; i += 1
-state["calls"].append(f"{method} {url}")
+method = method or ("POST" if fields else "GET")
+call = f"{method} {url}" + (" link" if "linkProjectV2ToRepository" in fields.get("query", "") else "")
+state["calls"].append(call)
+failure = next((f for f in state["failures"] if f["request"] == call and f["times"] != 0), None)
+if failure:
+    failure["times"] -= 1
 
-def done(out="", code=0):
+def respond(status, out, error, code):
     path.write_text(json.dumps(state))
-    print(out, file=sys.stderr if code else sys.stdout)
+    if include and status:
+        sys.stdout.write(f"HTTP/2.0 {status} Status\nContent-Type: application/json\r\n\r\n")
+    sys.stdout.write(out)
+    if error:
+        print(error, file=sys.stderr)
     sys.exit(code)
 
-if state.get("fail") and state["fail"] in f"{method} {url}":
-    done("gh: Server Error (HTTP 500)", 1)
+def respond_failure():
+    respond(failure["status"], failure["body"], failure["error"], failure["code"])
+
+def done(out="", code=0, status=200):
+    if failure:
+        respond_failure()
+    if code:
+        found = re.search(r"HTTP (\d+)", out)
+        respond(int(found[1]) if found else status, '{"message": "error"}', out, code)
+    respond(status, out + "\n", "", 0)
+
+if failure and not failure["applied"]:
+    respond_failure()
 pecot = "repos/pecotcraft/pecot/"
 if url == "orgs/pecotcraft/repos" and method == "POST":
+    if fields["name"] in state["repos"]:
+        done("gh: Repository creation failed. (HTTP 422)\nname already exists on this account", 1)
     state["repos"][fields["name"]] = {"created_at": "2026-01-01T00:00:00Z", "fields": fields}
     done("{}")
 if url.startswith("orgs/pecotcraft/repos?"):
@@ -63,13 +93,15 @@ if url == pecot + "commits/main":
     done("abcdef1234567890")
 if url.startswith(pecot + "contents/"):
     name = url[len(pecot + "contents/"):].split("?")[0]
-    sys.stdout.write(state["source"][name]); path.write_text(json.dumps(state)); sys.exit(0)
+    respond(200, state["source"][name], "", 0)
 if url.startswith(pecot + "actions/runs/"):
     status = state["runs"].get(url[len(pecot + "actions/runs/"):])
     assert os.environ["GH_TOKEN"] == "run"
     done(status, 0) if status else done("gh: Not Found (HTTP 404)", 1)
 if url == "graphql":
     if "linkProjectV2ToRepository" in fields["query"]:
+        if state.get("linked"):
+            done("gh: Repository is already linked to this project", 1)
         state["linked"] = [fields["project"], fields["repo"]]
         done("{}")
     assert fields["number"] == "33"
@@ -105,9 +137,17 @@ if rest == "git/refs/heads/main" and method == "PATCH":
     done("{}")
 if rest == "rulesets" and method == "POST":
     assert repo.get("main") == "main-1"
+    if "ruleset" in repo:
+        done("gh: Validation Failed (HTTP 422)\nName must be unique", 1)
     repo["ruleset"] = body
     done("{}")
+if rest == "rulesets?includes_parents=false":
+    done(repo["ruleset"]["name"] if "ruleset" in repo else "")
 done(f"unexpected: {method} {url}", 1)
+"""
+
+_FAKE_SLEEP = """#!/usr/bin/env bash
+echo "$1" >> "$(dirname "$0")/../fake/sleeps"
 """
 
 
@@ -119,6 +159,9 @@ class Env:
         gh.parent.mkdir()
         gh.write_text(_FAKE_GH)
         gh.chmod(0o755)
+        sleep = gh.parent / "sleep"
+        sleep.write_text(_FAKE_SLEEP)
+        sleep.chmod(0o755)
         self.bin = gh.parent
         self.script = script
         workflow = "jobs:\n  run:\n    steps:\n      - uses: pecotcraft/pecot/actions/ops@pecot-actions/v2.2.0\n"
@@ -128,7 +171,34 @@ class Env:
             "runs": {},
             "blobs": [],
             "calls": [],
+            "failures": [],
         }
+
+    def fail(
+        self,
+        request: str,
+        error: str = "gh: Bad Gateway (HTTP 502)",
+        *,
+        status: int | None = 502,
+        body: str = '{"message": "Bad Gateway"}',
+        code: int = 1,
+        times: int = 1,
+        applied: bool = False,
+    ) -> None:
+        """request に返すエラーを追加する。times が負の値なら返し続け、applied なら処理の完了の後に返す。"""
+        self.state["failures"].append(
+            {
+                "request": request, "error": error, "status": status, "body": body,
+                "code": code, "times": times, "applied": applied,
+            }
+        )  # fmt: skip
+
+    def count(self, request: str) -> int:
+        return self.state["calls"].count(request)
+
+    def sleeps(self) -> list[str]:
+        path = self.fake / "sleeps"
+        return path.read_text().split() if path.exists() else []
 
     def go(self, *args: str, run: bool = True):
         (self.fake / "state.json").write_text(json.dumps(self.state))
@@ -168,7 +238,7 @@ def test_create_writes_main_settings_and_ruleset(env: Env) -> None:
         r = env.go("create", "1")
     with then_step("リポを作成し、main・設定・ruleset を書き込み、リポとボードを出力する"):
         assert r.returncode == 0, r.stderr
-        assert r.stdout == f"repository=pecotcraft/{NAME}\nproject_number=33\n"
+        assert r.stdout == OUTPUT
         repo = env.state["repos"][NAME]
         assert repo["fields"]["visibility"] == "public"
         files = env.files(NAME)
@@ -187,13 +257,201 @@ def test_create_writes_main_settings_and_ruleset(env: Env) -> None:
 def test_create_fails_when_repository_cannot_be_created(env: Env) -> None:
     """リポを作成する `sandbox-repo.sh create` のテストです。リポの作成の要求が失敗した場合に、リポの名前を出力せずに終了コード 1 で終了することを確認します。"""
     with given_step("リポの作成の要求が失敗する"):
-        env.state["fail"] = "POST orgs/pecotcraft/repos"
+        env.fail(CREATE_REPO, times=-1)
     with when_step("create に連番 1 を渡して実行する"):
         r = env.go("create", "1")
     with then_step("何も出力せずに終了コード 1 で終了する"):
         assert r.returncode == 1
         assert r.stdout == ""
         assert "作成できない" in r.stderr
+
+
+@allure.title("create は、{case}と、同じ要求を 1 秒後に再送して作成を完了する")
+@pytest.mark.parametrize(
+    ("case", "request_name", "failure"),
+    [
+        (
+            "ruleset の作成に本文の無い 502 が 1 回返る",
+            CREATE_RULESET,
+            {"error": EMPTY, "body": ""},
+        ),
+        ("tree の作成に JSON の 502 が 1 回返る", f"POST {REPO}/git/trees", {}),
+        (
+            "blob の作成に本文を読めない 201 が 1 回返る",
+            f"POST {REPO}/git/blobs",
+            {"error": EMPTY, "status": 201, "body": ""},
+        ),
+        (
+            "main の読み取りに 409 が 1 回返る",
+            f"GET {REPO}/git/ref/heads/main",
+            {"error": "gh: Git Repository is empty. (HTTP 409)", "status": 409},
+        ),
+        (
+            "commit の作成で接続が 1 回失敗する",
+            f"POST {REPO}/git/commits",
+            {"error": "error connecting to api.github.com", "status": None, "body": ""},
+        ),
+        (
+            "ボードの読み取りに GraphQL の一時的なエラーが 1 回返る",
+            "POST graphql",
+            {
+                "error": "gh: Something went wrong while executing your query on 2026-12-31.",
+                "status": 200,
+                "body": '{"errors": []}',
+            },
+        ),
+    ],
+    ids=["ruleset-502", "tree-502", "blob-201", "ref-409", "commit-connection", "graphql"],
+)
+def test_create_resends_after_transient_error(
+    env: Env, case: str, request_name: str, failure: dict
+) -> None:
+    """リポを作成する `sandbox-repo.sh create` の、要求の再送のテストです。GitHub が一時的なエラーを 1 回返した場合に、1 秒後に同じ要求を再送し、main・ruleset・ボードへのリンクの書き込みを完了することを確認します。"""
+    with given_step(case):
+        env.fail(request_name, **failure)
+    with when_step("create に連番 1 を渡して実行する"):
+        r = env.go("create", "1")
+    with then_step("1 秒後に 1 回だけ再送し、リポとボードを出力する"):
+        assert r.returncode == 0, r.stderr
+        assert r.stdout == OUTPUT
+        assert env.sleeps() == ["1"]
+        assert env.state["repos"][NAME]["main"] == "main-1"
+        assert env.state["repos"][NAME]["ruleset"]["name"] == "main"
+        assert env.state["linked"] == ["board-33", "node-1"]
+
+
+@allure.title(
+    "create は、{target}の作成の完了の後に 502 が返ると、作成済みであることを確認し、再送せずに続行する"
+)
+@pytest.mark.parametrize(
+    ("target", "request_name"),
+    [("リポ", CREATE_REPO), ("ruleset", CREATE_RULESET)],
+    ids=["repository", "ruleset"],
+)
+def test_create_continues_when_already_created(env: Env, target: str, request_name: str) -> None:
+    """リポを作成する `sandbox-repo.sh create` の、作成の確認のテストです。GitHub が作成を完了した後に 502 を返した場合に、作成の要求を 1 回だけ送信して、残りの処理を完了することを確認します。"""
+    with given_step(f"{target}の作成の完了の後に 502 が返る"):
+        env.fail(request_name, applied=True)
+    with when_step("create に連番 1 を渡して実行する"):
+        r = env.go("create", "1")
+    with then_step("作成の要求を再送せずに、リポとボードを出力する"):
+        assert r.returncode == 0, r.stderr
+        assert r.stdout == OUTPUT
+        assert env.count(request_name) == 1
+        assert env.sleeps() == []
+
+
+@allure.title(
+    "create は、{target}の作成の再送に 422 が返ると、作成済みであることを確認して続行する"
+)
+@pytest.mark.parametrize(
+    ("target", "request_name", "lookup"),
+    [
+        ("リポ", CREATE_REPO, f"GET {REPO}"),
+        ("ruleset", CREATE_RULESET, f"GET {REPO}/rulesets?includes_parents=false"),
+    ],
+    ids=["repository", "ruleset"],
+)
+def test_create_continues_when_resend_is_rejected_as_duplicate(
+    env: Env, target: str, request_name: str, lookup: str
+) -> None:
+    """リポを作成する `sandbox-repo.sh create` の、作成の再送のテストです。作成の完了の後のエラーと、作成済みかの確認のエラーが続いた場合に、再送への 422 を失敗とせず、もう一度確認して残りの処理を完了することを確認します。"""
+    with given_step(f"{target}の作成の完了の後に 502 が返り、作成済みかの確認にも 502 が返る"):
+        env.fail(request_name, applied=True)
+        env.fail(lookup)
+    with when_step("create に連番 1 を渡して実行する"):
+        r = env.go("create", "1")
+    with then_step("再送への 422 の後に作成済みであることを確認し、リポとボードを出力する"):
+        assert r.returncode == 0, r.stderr
+        assert r.stdout == OUTPUT
+        assert env.count(request_name) == 2
+
+
+@allure.title(
+    "create は、ボードへのリンクの再送に、リンク済みのエラーが返ると、リンクを完了として終了する"
+)
+def test_create_accepts_already_linked_board(env: Env) -> None:
+    """リポを作成する `sandbox-repo.sh create` の、ボードへのリンクのテストです。リンクの完了の後に 502 が返り、再送にリンク済みのエラーが返った場合に、終了コード 0 で終了することを確認します。"""
+    with given_step("ボードへのリンクの完了の後に 502 が返る"):
+        env.fail(LINK, applied=True)
+    with when_step("create に連番 1 を渡して実行する"):
+        r = env.go("create", "1")
+    with then_step("リンクを 1 回再送し、リポとボードを出力する"):
+        assert r.returncode == 0, r.stderr
+        assert r.stdout == OUTPUT
+        assert env.count(LINK) == 2
+
+
+@allure.title(
+    "create は、{target}の作成に 502 が返り続けると、3 回再送した後に、作成できなかったものとステータスコードを出力して失敗する"
+)
+@pytest.mark.parametrize(
+    ("target", "request_name"),
+    [
+        ("リポ", CREATE_REPO),
+        ("blob", f"POST {REPO}/git/blobs"),
+        ("tree", f"POST {REPO}/git/trees"),
+        ("commit", f"POST {REPO}/git/commits"),
+        ("ruleset", CREATE_RULESET),
+    ],
+    ids=["repository", "blob", "tree", "commit", "ruleset"],
+)
+def test_create_fails_after_three_resends(env: Env, target: str, request_name: str) -> None:
+    """リポを作成する `sandbox-repo.sh create` の、再送の上限のテストです。本文の無い 502 が返り続ける場合に、1 秒後・4 秒後・9 秒後に再送し、作成できなかったものの名前とステータスコードを標準エラー出力に出力して、終了コード 1 で終了することを確認します。"""
+    with given_step(f"{target}の作成に、本文の無い 502 が返り続ける"):
+        env.fail(request_name, EMPTY, body="", times=-1)
+    with when_step("create に連番 1 を渡して実行する"):
+        r = env.go("create", "1")
+    with then_step("4 回目の要求の後に、名前とステータスコードを出力して失敗する"):
+        assert r.returncode == 1
+        assert r.stdout == ""
+        assert env.count(request_name) == 4
+        assert env.sleeps() == ["1", "4", "9"]
+        [error] = [line for line in r.stderr.splitlines() if line.startswith("error: ")]
+        assert "作成できない" in error
+        assert (NAME if target == "リポ" else target) in error
+        assert f"{EMPTY} (HTTP 502)" in error
+
+
+@allure.title("create は、リポの作成に{case}が返ると、再送せずに失敗する")
+@pytest.mark.parametrize(
+    ("case", "failure"),
+    [
+        ("422 ", {"error": "gh: Validation Failed (HTTP 422)", "status": 422}),
+        ("429 ", {"error": "gh: Too Many Requests (HTTP 429)", "status": 429}),
+        (
+            "認証のエラー",
+            {"error": "To get started with GitHub CLI", "status": None, "body": "", "code": 4},
+        ),
+    ],
+    ids=["422", "429", "auth"],
+)
+def test_create_does_not_resend_permanent_error(env: Env, case: str, failure: dict) -> None:
+    """リポを作成する `sandbox-repo.sh create` の、再送しないエラーのテストです。再送しても結果の変わらないエラーと、レート制限のエラーが返った場合に、作成の要求を 1 回だけ送信して終了コード 1 で終了することを確認します。"""
+    with given_step(f"リポの作成に{case}が返る"):
+        env.fail(CREATE_REPO, times=-1, **failure)
+    with when_step("create に連番 1 を渡して実行する"):
+        r = env.go("create", "1")
+    with then_step("再送せずに、エラーの内容を出力して失敗する"):
+        assert r.returncode == 1
+        assert env.state["calls"] == [CREATE_REPO]
+        assert failure["error"] in r.stderr
+
+
+@allure.title(
+    "create は、ボードへのリンクに一時的でない GraphQL のエラーが返ると、再送せずに失敗する"
+)
+def test_create_does_not_resend_graphql_error(env: Env) -> None:
+    """リポを作成する `sandbox-repo.sh create` の、GraphQL のエラーのテストです。ステータスコードが 200 で、権限の不足のエラーが返った場合に、リンクの要求を 1 回だけ送信して終了コード 1 で終了することを確認します。"""
+    with given_step("ボードへのリンクに、権限の不足のエラーが返る"):
+        error = "gh: Resource not accessible by integration"
+        env.fail(LINK, error, status=200, times=-1)
+    with when_step("create に連番 1 を渡して実行する"):
+        r = env.go("create", "1")
+    with then_step("再送せずに、エラーの内容を出力して失敗する"):
+        assert r.returncode == 1
+        assert env.count(LINK) == 1
+        assert "Resource not accessible by integration" in r.stderr
 
 
 @allure.title("delete は、リポを削除し、存在しないリポでも終了コード 0 で終了する")
@@ -248,3 +506,35 @@ def test_sweep_deletes_only_finished_repositories(env: Env) -> None:
             "pecot-ci-tmp-600-1-2",
             "pecot-ci-tmp-900-1-1",
         ]
+
+
+@allure.title(
+    "sweep は、削除の完了の後に 502 が返り、再送に 404 が返ると、削除を完了として終了する"
+)
+def test_sweep_accepts_missing_repository_after_resend(env: Env) -> None:
+    """残ったリポを削除する `sandbox-repo.sh sweep` の、削除の再送のテストです。削除の完了の後に 502 が返り、再送に 404 が返った場合に、終了コード 0 で終了することを確認します。"""
+    with given_step("終了した run のリポがあり、削除の完了の後に 502 が返る"):
+        env.state["repos"][NAME] = {"created_at": "2026-01-01T00:00:00Z"}
+        env.state["runs"] = {"700/attempts/2": "completed"}
+        env.fail(f"DELETE {REPO}", applied=True)
+    with when_step("sweep を実行する"):
+        r = env.go("sweep", run=False)
+    with then_step("削除を 1 回再送し、終了コード 0 で終了する"):
+        assert r.returncode == 0, r.stderr
+        assert env.state["repos"] == {}
+        assert env.count(f"DELETE {REPO}") == 2
+
+
+@allure.title("sweep は、run の読み取りに 502 が 1 回返っても、実行中の run の古いリポを削除しない")
+def test_sweep_keeps_running_repository_after_transient_error(env: Env) -> None:
+    """残ったリポを削除する `sandbox-repo.sh sweep` の、run の読み取りのテストです。作成から 3 時間たったリポで、run の読み取りが 1 回失敗した場合に、読み取りを再送し、実行中の run のリポを残すことを確認します。"""
+    with given_step("実行中の run の古いリポがあり、run の読み取りに 502 が 1 回返る"):
+        env.state["repos"][NAME] = {"created_at": "2026-01-01T00:00:00Z"}
+        env.state["runs"] = {"700/attempts/2": "in_progress"}
+        env.fail("GET repos/pecotcraft/pecot/actions/runs/700/attempts/2")
+    with when_step("sweep を実行する"):
+        r = env.go("sweep", run=False)
+    with then_step("リポを削除せずに、終了コード 0 で終了する"):
+        assert r.returncode == 0, r.stderr
+        assert list(env.state["repos"]) == [NAME]
+        assert env.count(f"DELETE {REPO}") == 0
