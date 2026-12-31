@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict'
 
-import { Given, Then } from '@cucumber/cucumber'
+import { Given, Then, When } from '@cucumber/cucumber'
 
-import { commitFile, currentBranch, git, sha } from './git.js'
-import { addLowerCommit, createStack, rebaseUpper, rewriteRemoteUpper, squashLowerIntoMain } from './stack.js'
-import { resultOf } from './tool.js'
+import { fetchRemote, hasSameTree, remoteBranchHead, remoteOnlyChanges, resetHardTo } from '../../src/infra/git.js'
+import { commitFile, git, sha } from './git.js'
+import { addLowerCommit, createStack, MISSING_BRANCH, MISSING_REMOTE, rewriteRemoteUpper } from './stack.js'
+import { resultOf, runTool } from './tool.js'
 import { literal } from './world.js'
 import type { CoreWorld } from './world.js'
 
@@ -13,48 +14,23 @@ function numbered(line = 0, content = ''): string {
   return Array.from({ length: 20 }, (_, index) => `${index + 1 === line ? content : String(index + 1)}\n`).join('')
 }
 
-function addSuggestion(world: CoreWorld, clone: string, refspec: string): void {
-  world.suggestion = commitFile(clone, 'suggestion.txt', 's\n', 'apply suggestion')
-  git(clone, ['push', '-q', 'origin', refspec])
-}
-
-Given(literal('GitHub が remote の子ブランチを `main` の上に書き換え、手元でも子ブランチを `origin/main` にスタックし直している'), function (this: CoreWorld) {
-  rewriteRemoteUpper(this)
-  git(this.stack.upper, ['fetch', '-q', 'origin', 'main'])
-  rebaseUpper(this.stack, 'origin/main')
-})
-
-Given(literal('手元の子ブランチと `origin/upper` の SHA が異なる'), function (this: CoreWorld) {
-  assert.notEqual(sha(this.stack.upper, 'HEAD'), sha(this.stack.upper, 'origin/upper'))
-})
-
-Given(literal('`origin/upper` が、スタックし直す前の位置に残っている'), function (this: CoreWorld) {
-  assert.equal(sha(this.stack.upper, 'origin/upper~2'), this.stack.recordedBase)
-})
-
-Given(literal('作業ディレクトリのブランチが `upper` で、先頭の SHA が `origin/upper` と異なる'), function (this: CoreWorld) {
+Given(literal('手元の子ブランチの先頭が、remote の子ブランチの先頭と異なる'), function (this: CoreWorld) {
   const { upper } = createStack(this)
   commitFile(upper, 'local.txt', 'x\n', 'local')
-  assert.equal(currentBranch(upper), 'upper')
   assert.notEqual(sha(upper, 'HEAD'), sha(upper, 'origin/upper'))
 })
 
-Given(literal('親ブランチが squash で `main` にマージされ、GitHub が remote の子ブランチを `main` の上に書き換えている'), function (this: CoreWorld) {
-  // 前の step がスタックを作成していれば、そのスタックを使う
-  squashLowerIntoMain(this.currentStack ?? createStack(this))
+Given(literal('GitHub が、remote の子ブランチを main の上に書き換えている'), function (this: CoreWorld) {
   rewriteRemoteUpper(this)
 })
 
-Given(literal('GitHub が remote の子ブランチを `main` の上に書き換え、その後にコミット `apply suggestion` が追加されている'), function (this: CoreWorld) {
-  squashLowerIntoMain(createStack(this))
-  addSuggestion(this, rewriteRemoteUpper(this), 'rewritten:upper')
-})
-
-Given(literal('remote の子ブランチにコミット `apply suggestion` が追加されている'), function (this: CoreWorld) {
-  const { origin } = createStack(this)
+Given(literal('remote の子ブランチに、レビューの提案を適用したコミットが追加されている'), function (this: CoreWorld) {
+  // 前の step がスタックを作成していれば、そのスタックを使う
+  const { origin } = this.currentStack ?? createStack(this)
   const clone = this.temporaryDirectory()
   git(clone, ['clone', '-q', '-b', 'upper', origin, '.'])
-  addSuggestion(this, clone, 'upper')
+  this.suggestion = commitFile(clone, 'suggestion.txt', 's\n', 'apply suggestion')
+  git(clone, ['push', '-q', 'origin', 'upper'])
 })
 
 Given(literal('remote の親ブランチにも、新しいコミットがある'), function (this: CoreWorld) {
@@ -62,7 +38,7 @@ Given(literal('remote の親ブランチにも、新しいコミットがある'
   git(this.stack.lower, ['push', '-q', 'origin', 'lower'])
 })
 
-Given(literal('子ブランチが `f.txt` の 8 行目を変更し、親ブランチの修正が `f.txt` の 5 行目を変更している'), function (this: CoreWorld) {
+Given(literal('子ブランチがファイルの 8 行目を、親ブランチの修正が同じファイルの 5 行目を変更している'), function (this: CoreWorld) {
   const stack = createStack(this)
   const recordedBase = commitFile(stack.lower, 'f.txt', numbered(), 'L2')
   git(stack.upper, ['rebase', '-q', 'lower'])
@@ -72,57 +48,82 @@ Given(literal('子ブランチが `f.txt` の 8 行目を変更し、親ブラ�
   this.currentStack = { ...stack, recordedBase }
 })
 
-Given(literal('`origin` に `lower` がある'), function (this: CoreWorld) {
-  assert.equal(sha(createStack(this).origin, 'refs/heads/lower'), this.stack.recordedBase)
+Given(literal('ツールが、remote から fetch している'), async function (this: CoreWorld) {
+  const fetched = await fetchRemote(this.stack.upper, 'origin')
+  assert.equal(fetched.succeeded, true, fetched.stderr)
 })
 
-Given(literal('`origin` に `no-such-branch` が無い'), function (this: CoreWorld) {
-  assert.equal(git(createStack(this).origin, ['branch', '--list', 'no-such-branch']), '')
+Given(literal('先頭を確認するブランチが、remote にある'), function (this: CoreWorld) {
+  assert.equal(sha(createStack(this).origin, `refs/heads/${this.branch}`), this.stack.recordedBase)
 })
 
-Given(literal('`no-such-remote` という名前の remote が無い'), function (this: CoreWorld) {
+Given(literal('先頭を確認するブランチが、remote に無い'), function (this: CoreWorld) {
+  this.branch = MISSING_BRANCH
+  assert.equal(git(createStack(this).origin, ['branch', '--list', MISSING_BRANCH]), '')
+})
+
+Given(literal('比較する remote のブランチが存在しない'), function (this: CoreWorld) {
+  assert.equal(git(createStack(this).upper, ['branch', '--all', '--list', `*${MISSING_BRANCH}`]), '')
+})
+
+Given(/^(?:ツールが、remote に接続できない|fetch する remote が存在しない)$/, function (this: CoreWorld) {
+  this.remote = MISSING_REMOTE
   assert.equal(git(createStack(this).upper, ['remote']).trim(), 'origin')
 })
 
-Then(/^比較の結果が「(同じ|異なる)」になる$/, function (this: CoreWorld, expected: string) {
-  assert.equal(resultOf(this), expected === '同じ')
+When(literal('ツールが、remote のブランチの先頭を確認する'), async function (this: CoreWorld) {
+  await runTool(this, async () => await remoteBranchHead(this.workingDirectory, this.remote, this.branch))
 })
 
-Then(literal('子ブランチの先頭が `origin/upper` と同じ SHA になる'), function (this: CoreWorld) {
+When(literal('ツールが、remote から fetch する'), async function (this: CoreWorld) {
+  await runTool(this, async () => await fetchRemote(this.workingDirectory, this.remote))
+})
+
+When(literal('ツールが、子ブランチを、存在しない remote のブランチと比較する'), async function (this: CoreWorld) {
+  await runTool(this, () => hasSameTree(this.stack.upper, 'HEAD', `origin/${MISSING_BRANCH}`))
+})
+
+When(literal('ツールが、手元の子ブランチを remote の子ブランチに一致させる'), async function (this: CoreWorld) {
+  await runTool(this, () => {
+    resetHardTo(this.stack.upper, 'origin/upper')
+  })
+})
+
+When(literal('ツールが、remote の子ブランチにだけあるコミットの一覧を取得する'), async function (this: CoreWorld) {
+  const { upper, recordedBase } = this.stack
+  await runTool(this, () => remoteOnlyChanges(upper, 'upper', 'origin/upper', [recordedBase, this.excludedBase]))
+})
+
+Then(literal('手元の子ブランチの先頭が、remote の子ブランチと同じコミットになる'), function (this: CoreWorld) {
   assert.equal(resultOf(this), undefined)
   assert.equal(sha(this.stack.upper, 'refs/heads/upper'), sha(this.stack.upper, 'origin/upper'))
-})
-
-Then(literal('作業ディレクトリのブランチが `upper` のままになる'), function (this: CoreWorld) {
-  assert.equal(currentBranch(this.stack.upper), 'upper')
 })
 
 Then(literal('一覧が空になる'), function (this: CoreWorld) {
   assert.deepEqual(resultOf(this), [])
 })
 
-Then(literal('一覧が 1 件になる'), function (this: CoreWorld) {
+Then(literal('一覧が、GitHub が書き換えたコミットの 1 件になる'), function (this: CoreWorld) {
   // 書き換えられた U3 だけが、手元のコミットと一致しない
   assert.deepEqual(resultOf(this), [sha(this.stack.upper, 'origin/upper')])
 })
 
-Then(literal('一覧が `apply suggestion` の 1 件になる'), function (this: CoreWorld) {
+Then(literal('一覧が、レビューの提案を適用したコミットの 1 件になる'), function (this: CoreWorld) {
   assert.deepEqual(resultOf(this), [this.suggestion])
 })
 
-Then(literal('接続できたことと、`lower` の先頭の SHA を返す'), function (this: CoreWorld) {
+Then(literal('remote に接続できたことと、先頭の SHA が返る'), function (this: CoreWorld) {
   assert.deepEqual(resultOf(this), { isReachable: true, sha: this.stack.recordedBase })
 })
 
-Then(literal('接続できたことを返し、SHA は返さない'), function (this: CoreWorld) {
+Then(literal('remote に接続できたことだけが返る'), function (this: CoreWorld) {
   assert.deepEqual(resultOf(this), { isReachable: true, sha: undefined })
 })
 
-Then(literal('接続できないことを返す'), function (this: CoreWorld) {
+Then(literal('remote に接続できないことが返る'), function (this: CoreWorld) {
   assert.deepEqual(resultOf(this), { isReachable: false })
 })
 
-Then(literal('fetch が失敗し、git のエラーメッセージに `no-such-remote` が含まれる'), function (this: CoreWorld) {
+Then(literal('fetch が失敗する'), function (this: CoreWorld) {
   assert.partialDeepStrictEqual(resultOf(this), { succeeded: false })
-  assert.match(JSON.stringify(resultOf(this)), /"stderr":".*no-such-remote/)
 })

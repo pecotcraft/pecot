@@ -9,7 +9,7 @@ import { CancelledError } from '../../src/domain/errors.js'
 import { pushWithLease } from '../../src/infra/git.js'
 import { commitFile, git, sha } from './git.js'
 import { createStack, snapshot } from './stack.js'
-import { errorOf, resultOf } from './tool.js'
+import { elapsedOf, errorOf, resultOf, runTool } from './tool.js'
 import { literal, outcomeOf, waitUntil } from './world.js'
 import type { CoreWorld } from './world.js'
 
@@ -31,7 +31,8 @@ function isRunning(pid: number): boolean {
 }
 
 function assertReturnedBeforeHook(world: CoreWorld): void {
-  assert.ok(world.elapsed < HOOK_SECONDS * 1000 / 2, `終了までに ${String(world.elapsed)} ミリ秒かかった`)
+  const elapsed = elapsedOf(world)
+  assert.ok(elapsed < HOOK_SECONDS * 1000 / 2, `終了までに ${String(elapsed)} ミリ秒かかった`)
 }
 
 // 失敗した Scenario のフックのプロセスを残さない。一時ディレクトリを削除する After より先に実行される
@@ -41,7 +42,23 @@ After(function (this: CoreWorld) {
 })
 
 Given(literal('子ブランチに、push していないコミットがある'), function (this: CoreWorld) {
-  commitFile(createStack(this).upper, 'local.txt', 'x\n', 'local')
+  const { origin, upper } = createStack(this)
+  commitFile(upper, 'local.txt', 'x\n', 'local')
+  this.confirmedSha = sha(origin, 'refs/heads/upper')
+})
+
+Given(literal('remote の子ブランチの先頭が、ツールが確認したコミットと一致する'), function (this: CoreWorld) {
+  this.confirmedSha = sha(this.stack.origin, 'refs/heads/upper')
+})
+
+Given(literal('remote の子ブランチの先頭が、ツールが確認したコミットと異なる'), function (this: CoreWorld) {
+  const { origin, recordedBase } = this.stack
+  assert.notEqual(sha(origin, 'refs/heads/upper'), recordedBase)
+  this.confirmedSha = recordedBase
+})
+
+Given(literal('push の制限時間が、2 秒になっている'), function (this: CoreWorld) {
+  this.timeoutMilliseconds = 2000
 })
 
 Given(literal('子ブランチのリポジトリに、終了まで 30 秒かかる pre-push のフックがある'), function (this: CoreWorld) {
@@ -54,7 +71,7 @@ Given(literal('子ブランチのリポジトリに、終了まで 30 秒かか�
   chmodSync(hook, 0o755)
 })
 
-Given(literal('ツールが子ブランチの push を開始し、フックが実行されている'), async function (this: CoreWorld) {
+Given(literal('子ブランチの push が、フックの終了を待っている'), async function (this: CoreWorld) {
   const { upper } = this.stack
   const before = snapshot(this.stack)
   const controller = new AbortController()
@@ -66,36 +83,44 @@ Given(literal('ツールが子ブランチの push を開始し、フックが�
   await waitUntil(() => hookPid(this) !== undefined, 'pre-push のフックが起動しない')
 })
 
-When(literal('ツールが push をキャンセルする'), async function (this: CoreWorld, documentString: string) {
-  assert.equal(documentString, 'abort {"reason": "stop"}')
-  assert.ok(this.pendingPush, 'push を開始する Given の step が実行されていない')
-  const started = Date.now()
-  this.pendingPush.controller.abort('stop')
-  this.outcomes = [await this.pendingPush.outcome]
-  this.elapsed = Date.now() - started
+When(literal('ツールが、子ブランチを push する'), async function (this: CoreWorld) {
+  const { confirmedSha, timeoutMilliseconds } = this
+  assert.ok(confirmedSha !== undefined, 'ツールが確認したコミットを決める Given の step が実行されていない')
+  await runTool(this, async () => await pushWithLease(this.stack.upper, 'origin', 'upper', confirmedSha, { timeoutMilliseconds }))
+})
+
+When(literal('ツールが、push をキャンセルする'), async function (this: CoreWorld) {
+  const { pendingPush } = this
+  assert.ok(pendingPush, 'push を開始する Given の step が実行されていない')
+  await runTool(this, async () => {
+    pendingPush.controller.abort('stop')
+    const outcome = await pendingPush.outcome
+    if ('error' in outcome) throw outcome.error
+    return outcome.value
+  })
 })
 
 Then(literal('push が成功する'), function (this: CoreWorld) {
   assert.deepEqual(resultOf(this), { pushed: true })
 })
 
-Then(literal('`origin` の `upper` の先頭が、手元の子ブランチの先頭と同じ SHA になる'), function (this: CoreWorld) {
+Then(literal('remote の子ブランチの先頭が、手元の子ブランチと同じコミットになる'), function (this: CoreWorld) {
   const { origin, upper } = this.stack
   assert.equal(sha(origin, 'refs/heads/upper'), sha(upper, 'refs/heads/upper'))
   assert.notEqual(sha(origin, 'refs/heads/upper'), this.before?.remoteUpper)
 })
 
-Then(literal('push が失敗し、理由が `rejected` で、git のエラーメッセージに `stale info` が含まれる'), function (this: CoreWorld) {
+Then(literal('push が拒否される'), function (this: CoreWorld) {
   assert.partialDeepStrictEqual(resultOf(this), { pushed: false, reason: 'rejected' })
   assert.match(JSON.stringify(resultOf(this)), /"stderr":".*stale info/)
 })
 
-Then(literal('フックの終了を待たずに push が失敗し、理由が `timed-out` になる'), function (this: CoreWorld) {
+Then(literal('フックの終了を待たずに、時間切れで push が失敗する'), function (this: CoreWorld) {
   assert.partialDeepStrictEqual(resultOf(this), { pushed: false, reason: 'timed-out' })
   assertReturnedBeforeHook(this)
 })
 
-Then(literal('フックの終了を待たずに、キャンセルを示すエラーになる'), function (this: CoreWorld) {
+Then(literal('フックの終了を待たずに、push がキャンセルで終了する'), function (this: CoreWorld) {
   const error = errorOf(this)
   assert.ok(error instanceof CancelledError, String(error))
   assert.equal(error.message, 'stop')
@@ -108,6 +133,6 @@ Then(literal('フックのプロセスが終了している'), async function (t
   await waitUntil(() => !isRunning(pid), 'pre-push のフックのプロセスが残っている')
 })
 
-Then(literal('`origin` の `upper` の先頭が、push の前と一致する'), function (this: CoreWorld) {
+Then(literal('remote の子ブランチの先頭が、push の前と一致する'), function (this: CoreWorld) {
   assert.equal(sha(this.stack.origin, 'refs/heads/upper'), this.before?.remoteUpper)
 })
