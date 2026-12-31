@@ -4,9 +4,12 @@ import assert from 'node:assert/strict'
 import { Given, Then, When } from '@cucumber/cucumber'
 
 import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
-import { awscliCalls, callLines, callTool, installFakeOutput, lastCallOf, sessionOf, structuredOf } from './session.js'
-import { fill } from './tools.js'
+import { accountBucketUri } from './all-operations.js'
+import { useAccountProfile } from './aws-profiles.js'
+import { awscliCalls, callTool, installFakeOutput, lastCallOf, sessionOf, structuredOf } from './session.js'
+import { lookUpAccount } from './sts.js'
 
+const TOOL = 'aws_s3_ls'
 const MODIFIED_AT = '2026-09-01 10:00:00'
 /**
 `s3 ls` が、オブジェクトの行の日時とサイズに使う桁数。プレフィックスの行は、この桁数に `PRE` を右寄せする
@@ -51,39 +54,58 @@ function assertListing(world: AssertWorld, listing: Listing): void {
   )
 }
 
-Given(/^S3 の `(s3:\/\/[^`]+)` の直下に、オブジェクト `([^`]+)` とプレフィックス `([^`]+)` だけがある$/, function (this: AssertWorld, uri: string, object: string, prefix: string) {
+Given(/^S3 のバケット ([\w-]+) の (\S+) の直下に、オブジェクト (\S+) とプレフィックス (\S+) だけがある$/, function (this: AssertWorld, bucket: string, parent: string, object: string, prefix: string) {
   installListing(this, {
-    uri,
+    uri: `s3://${bucket}/${parent}`,
     rows: [`${'PRE'.padStart(PREFIX_LABEL_WIDTH)} ${prefix}`, `${MODIFIED_AT} ${'1024'.padStart(10)} ${object}`],
   })
 })
 
 // awscli は、キーを指定して一致するものが無いとき、何も出力せずに終了コード 1 で終了する（awscli 2.39.4 で採取）
-Given(/^S3 のバケット `([^`]+)` に、キーが `([^`]+)` で始まるオブジェクトが無い$/, function (this: AssertWorld, bucket: string, prefix: string) {
+Given(/^S3 のバケット ([\w-]+) に、(\S+) で始まるオブジェクトが無い$/, function (this: AssertWorld, bucket: string, prefix: string) {
   installListing(this, { uri: `s3://${bucket}/${prefix}`, rows: [], exitCode: 1 })
 })
 
+Given('S3 に、エージェントが一覧を取得できるバケットがある', function (this: AssertWorld) {
+  useAccountProfile(sessionOf(this))
+})
+
 // テスト用アカウントのバケットには Athena のクエリの結果だけがあり、キーはクエリの ID で始まる
-Given(/^テスト用アカウントのバケットに、キーが `([^`]+)` で始まるオブジェクトが無い$/, function (this: AssertWorld, key: string) {
+Given(/^そのバケットに、(\S+) で始まるオブジェクトが無い$/, function (this: AssertWorld, key: string) {
   assert.doesNotMatch(key, /^[\da-f]{8}-/)
 })
 
-When('利用者のエージェントが、MCP のクライアントから、テスト用アカウントのバケットを指定した次の入力でツールを呼び出す', async function (this: AssertWorld, block: string) {
-  const session = sessionOf(this)
-  const identity = structuredOf(await callTool(session, 'aws_sts_get_caller_identity', { profile: 'pecot' }))
-  const account = identity['Account']
-  if (typeof account !== 'string') throw new TypeError(`アカウントの ID を読めません: ${JSON.stringify(identity)}`)
-  await callLines(session, fill(block, { now: new Date(), account }))
+When('エージェントが、バケットの一覧を取得する', async function (this: AssertWorld) {
+  await callTool(sessionOf(this), TOOL, {})
 })
 
-Then(/^結果の structuredContent の `lines` が (\d+) 要素になる$/, function (this: AssertWorld, count: string) {
+When(/^エージェントが、プロファイル ([\w-]+) で、バケットの一覧を取得する$/, async function (this: AssertWorld, profile: string) {
+  await callTool(sessionOf(this), TOOL, { profile })
+})
+
+When(/^エージェントが、プロファイル ([\w-]+) で、アカウント・ロググループ・バケット・インスタンスの情報を、1 つずつ取得する$/, async function (this: AssertWorld, profile: string) {
+  for (const name of ['aws_sts_get_caller_identity', 'aws_logs_describe_log_groups', TOOL, 'aws_ec2_describe_instances']) {
+    await callTool(sessionOf(this), name, { profile })
+  }
+})
+
+When(/^エージェントが、バケット ([\w-]+) の (\S+) の一覧を取得する$/, async function (this: AssertWorld, bucket: string, prefix: string) {
+  await callTool(sessionOf(this), TOOL, { s3_uri: `s3://${bucket}/${prefix}` })
+})
+
+When(/^エージェントが、そのバケットの (\S+) の一覧を取得する$/, async function (this: AssertWorld, key: string) {
+  const session = sessionOf(this)
+  await callTool(session, TOOL, { s3_uri: `${accountBucketUri(await lookUpAccount(session))}${key}` })
+})
+
+Then('一覧が、{int} 件になる', function (this: AssertWorld, count: number) {
   const listing = listings.get(this)
   if (listing === undefined) throw new Error('Given で S3 の一覧を用意していません')
-  assert.equal(listing.rows.length, Number(count))
+  assert.equal(listing.rows.length, count)
   assertListing(this, listing)
 })
 
-Then('結果の structuredContent の `lines` が、空の配列になる', function (this: AssertWorld) {
+Then('一覧が、空になる', function (this: AssertWorld) {
   assert.deepEqual(linesOf(this), [])
   // AWS のバケットを使用する Scenario には、テストダブルの一覧が無い
   const listing = listings.get(this)
@@ -101,10 +123,10 @@ function lineContaining(world: AssertWorld, name: string): string {
   return line
 }
 
-Then(/^`lines` の 1 つの要素が `([^`]+)` を含む$/, function (this: AssertWorld, name: string) {
+Then(/^一覧の 1 件に、(\S+) が含まれる$/, function (this: AssertWorld, name: string) {
   matchedLines.set(this, lineContaining(this, name))
 })
 
-Then(/^`lines` の別の要素が `([^`]+)` を含む$/, function (this: AssertWorld, name: string) {
+Then(/^一覧の別の 1 件に、(\S+) が含まれる$/, function (this: AssertWorld, name: string) {
   assert.notEqual(lineContaining(this, name), matchedLines.get(this))
 })

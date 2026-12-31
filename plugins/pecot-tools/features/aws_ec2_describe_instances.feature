@@ -6,13 +6,8 @@ Feature: aws_ec2_describe_instances
   Rule: aws_ec2_describe_instances は、指定した条件に合う EC2 のインスタンスの情報を返す
 
     @component-integration
-    Scenario: インスタンスの ID を指定すると、その ID のインスタンスの情報だけを返す
-      Given EC2 に、`stopped` のインスタンス `i-0b2c3d4e5f6071829` と、ほかのインスタンスがある
-      When 利用者のエージェントが、MCP のクライアントから、次の入力でツールを 1 行ずつ呼び出す
-        """
-        {"name": "aws_ec2_describe_instances", "arguments": {"instance_ids": ["i-0b2c3d4e5f6071829"]}}
-        """
-      Then 結果の structuredContent の `Reservations` にあるインスタンスは、次の ID と状態の 1 件になる
-        """
-        i-0b2c3d4e5f6071829 stopped
-        """
+    Scenario: インスタンス i-0b2c3d4e5f6071829 の情報を取得すると、停止中のそのインスタンスだけを返す
+      Given EC2 に、停止中のインスタンス i-0b2c3d4e5f6071829 と、ほかのインスタンスがある
+      When エージェントが、インスタンス i-0b2c3d4e5f6071829 の情報を取得する
+      Then インスタンス i-0b2c3d4e5f6071829 の 1 件だけが返る
+      Then インスタンス i-0b2c3d4e5f6071829 の状態が、停止中になる

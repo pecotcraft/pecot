@@ -1,12 +1,11 @@
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- World は可変のクラスで、step が状態を書く */
 import assert from 'node:assert/strict'
 
-import { Given, Then } from '@cucumber/cucumber'
+import { Given, Then, When } from '@cucumber/cucumber'
 
 import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
-import { isRecord } from '../../../cli/tests/_helpers/records.js'
-import { installFakeOutput, sessionOf } from './session.js'
-import { structuredValue } from './structured-content.js'
+import { callTool, installFakeOutput, sessionOf } from './session.js'
+import { structuredRecords } from './structured-content.js'
 
 interface DatabaseCluster {
   readonly DBClusterIdentifier: string
@@ -21,29 +20,28 @@ function clustersOutput(clusters: readonly DatabaseCluster[]): { readonly stdout
   return { stdout: JSON.stringify({ DBClusters: clusters }) }
 }
 
-/**
-結果の DBClusters の要素
-*/
-function returnedClusters(world: AssertWorld): readonly Readonly<Record<string, unknown>>[] {
-  const clusters: unknown = structuredValue(world, 'DBClusters')
-  assert.ok(Array.isArray(clusters), 'DBClusters が配列ではありません')
-  return clusters.filter(cluster => isRecord(cluster))
+const STATUSES = new Map([['利用可能', 'available'], ['停止中', 'stopped']])
+
+function statusOf(state: string): string {
+  const status = STATUSES.get(state)
+  assert.ok(status !== undefined, `step 定義に、この状態がありません: ${state}`)
+  return status
 }
 
-function returnedIdentifiers(world: AssertWorld): readonly unknown[] {
-  return returnedClusters(world).map(cluster => cluster['DBClusterIdentifier'])
-}
-
-Given(/^RDS に、状態が `(\w+)` の DB クラスター `([\w-]+)` と、状態が `(\w+)` の DB クラスター `([\w-]+)` がある$/, function (this: AssertWorld, firstStatus: string, first: string, secondStatus: string, second: string) {
-  const clusters = [databaseCluster(first, firstStatus), databaseCluster(second, secondStatus)]
+Given(/^RDS に、(利用可能な|停止中の) DB クラスター ([\w-]+) と、(利用可能な|停止中の) DB クラスター ([\w-]+) がある$/, function (this: AssertWorld, firstState: string, first: string, secondState: string, second: string) {
+  const clusters = [databaseCluster(first, statusOf(firstState.slice(0, -1))), databaseCluster(second, statusOf(secondState.slice(0, -1)))]
   installFakeOutput(sessionOf(this), clustersOutput(clusters))
 })
 
-Then(/^結果の `DBClusters` の `DBClusterIdentifier` が、`([\w-]+)` と `([\w-]+)` の 2 件になる$/, function (this: AssertWorld, first: string, second: string) {
-  assert.deepEqual(returnedIdentifiers(this), [first, second])
+When('エージェントが、DB クラスターの一覧を取得する', async function (this: AssertWorld) {
+  await callTool(sessionOf(this), 'aws_rds_describe_db_clusters', {})
 })
 
-Then(/^結果の `DBClusters` の `([\w-]+)` の `Status` が `(\w+)` になる$/, function (this: AssertWorld, identifier: string, status: string) {
-  const cluster = returnedClusters(this).find(item => item['DBClusterIdentifier'] === identifier)
-  assert.equal(cluster?.['Status'], status)
+Then(/^DB クラスター ([\w-]+) と ([\w-]+) の 2 件が返る$/, function (this: AssertWorld, first: string, second: string) {
+  assert.deepEqual(structuredRecords(this, 'DBClusters').map(cluster => cluster['DBClusterIdentifier']), [first, second])
+})
+
+Then(/^DB クラスター ([\w-]+) の状態が、(利用可能|停止中)になる$/, function (this: AssertWorld, identifier: string, state: string) {
+  const cluster = structuredRecords(this, 'DBClusters').find(item => item['DBClusterIdentifier'] === identifier)
+  assert.equal(cluster?.['Status'], statusOf(state))
 })

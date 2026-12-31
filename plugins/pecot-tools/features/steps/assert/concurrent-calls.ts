@@ -8,7 +8,7 @@ import { Given, Then, When } from '@cucumber/cucumber'
 
 import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
 import { REQUEST_TIMEOUT_MS, waitFor } from './server-process.js'
-import { awscliCalls, callLines, callsOf, fakeOf, installFakeAws, resultOf, sessionOf, type Session } from './session.js'
+import { awscliCalls, callsOf, callTool, fakeOf, installFakeAws, resultOf, sessionOf, type Session } from './session.js'
 
 // 上限を超える awscli が遅れて起動しても検出できるように、上限に達してから待つ時間
 const SETTLE_MS = 1000
@@ -22,23 +22,23 @@ function startedCount(session: Session): number {
   return awscliCalls(session).filter(arguments_ => arguments_[0] === 'sts').length
 }
 
-Given('awscli が、すぐには応答を返さない', function (this: AssertWorld) {
+Given('AWS の操作が、すぐには応答を返さない', function (this: AssertWorld) {
   installFakeAws(sessionOf(this), { exitWhenFile: true })
 })
 
-When('クライアントが、次の入力の呼び出しを、同時に {int} 件送る', function (this: AssertWorld, count: number, block: string) {
+When('エージェントが、アカウントの確認を、同時に {int} 件要求する', function (this: AssertWorld, count: number) {
   const session = sessionOf(this)
-  pendingCalls.set(this, Promise.all(Array.from({ length: count }, async () => callLines(session, block))))
+  pendingCalls.set(this, Promise.all(Array.from({ length: count }, async () => callTool(session, 'aws_sts_get_caller_identity', {}))))
 })
 
-Then('awscli が応答を返すまでの間、実行中の awscli は {int} 件だけになる', async function (this: AssertWorld, limit: number) {
+Then('AWS の応答を待つ間、実行中の操作が {int} 件だけになる', async function (this: AssertWorld, limit: number) {
   const session = sessionOf(this)
   await waitFor(`awscli が ${String(limit)} 件起動しません`, REQUEST_TIMEOUT_MS, () => startedCount(session) >= limit || undefined)
   await sleep(SETTLE_MS)
   assert.equal(startedCount(session), limit)
 })
 
-Then('awscli が応答を返すと、{int} 件すべての結果が返り、どの結果にも isError が無い', async function (this: AssertWorld, count: number) {
+Then('AWS が応答を返すと、{int} 件すべての確認が成功する', async function (this: AssertWorld, count: number) {
   const session = sessionOf(this)
   writeFileSync(fakeOf(session).releasePath, '')
   await pendingCalls.get(this)

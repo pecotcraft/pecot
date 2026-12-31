@@ -4,122 +4,95 @@ Feature: 信頼性
   Rule: クライアントが aws_sso_login 以外の呼び出しをキャンセルすると、pecot-tools は awscli のプロセスを終了させる
 
     @system
-    Scenario: protocolVersion が 2025-11-25 の接続で、awscli の実行中にキャンセルすると、awscli のプロセスが終了し、その後の呼び出しに応答する
-      Given クライアントが、protocolVersion が 2025-11-25 の接続で、サーバに接続している
-      Given awscli が、応答を返さず、終了もしない
-      Given クライアントの `aws_sts_get_caller_identity` の呼び出しが、awscli の終了を待っている
-      When クライアントが、その呼び出しをキャンセルする
-        """
-        notifications/cancelled
-        """
-      Then awscli のプロセスが 5 秒以内に終了する
-      Then 同じ接続で `aws_sso_login_status` を `{}` で呼び出すと、kind が invalid-input の結果を返す
+    Scenario: プロトコルのバージョン 2025-11-25 で実行中の呼び出しをキャンセルすると、awscli のプロセスが終了し、次の操作に応答する
+      Given クライアントが、プロトコルのバージョン 2025-11-25 で接続している
+      Given AWS の操作が、応答を返さない
+      Given エージェントのアカウントの確認が、AWS の応答を待っている
+      When クライアントが、実行中の呼び出しをキャンセルする
+      Then awscli のプロセスが終了する
+      Then 同じ接続で、エージェントの次の操作に応答する
 
     @system
-    Scenario: protocolVersion が 2026-07-28 の接続で、awscli の実行中にキャンセルすると、awscli のプロセスが終了し、その後の呼び出しに応答する
-      Given クライアントが、protocolVersion が 2026-07-28 の接続で、サーバに接続している
-      Given awscli が、応答を返さず、終了もしない
-      Given クライアントの `aws_sts_get_caller_identity` の呼び出しが、awscli の終了を待っている
-      When クライアントが、その呼び出しをキャンセルする
-        """
-        notifications/cancelled
-        """
-      Then awscli のプロセスが 5 秒以内に終了する
-      Then 同じ接続で `aws_sso_login_status` を `{}` で呼び出すと、kind が invalid-input の結果を返す
+    Scenario: プロトコルのバージョン 2026-07-28 で実行中の呼び出しをキャンセルすると、awscli のプロセスが終了し、次の操作に応答する
+      Given クライアントが、プロトコルのバージョン 2026-07-28 で接続している
+      Given AWS の操作が、応答を返さない
+      Given エージェントのアカウントの確認が、AWS の応答を待っている
+      When クライアントが、実行中の呼び出しをキャンセルする
+      Then awscli のプロセスが終了する
+      Then 同じ接続で、エージェントの次の操作に応答する
 
   @req-pecot-tools-reliability-002
   Rule: pecot-tools は、SIGTERM を受信すると、awscli のプロセスを終了させて終了する
 
     @system
-    Scenario: SIGTERM を受信すると、終了コード 143 で終了する
-      Given サーバが、クライアントの `initialize` に応答している
-      When クライアントが、サーバに SIGTERM を送る
-        """
-        SIGTERM
-        """
-      Then サーバが終了コード 143 で終了する
+    Scenario: 実行中の操作の無いサーバが SIGTERM を受信すると、サーバが終了する
+      Given サーバが、クライアントの接続に応答している
+      When クライアントが、サーバに SIGTERM を送信する
+      Then サーバが、SIGTERM を受信したことを示して終了する
 
     @system
-    Scenario: awscli の実行中に SIGTERM を受信すると、awscli のプロセスも終了する
-      Given `aws_sts_get_caller_identity` の呼び出しが、応答を返さない awscli の終了を待っている
-      When クライアントが、サーバに SIGTERM を送る
-        """
-        SIGTERM
-        """
-      Then サーバが終了コード 143 で終了する
-      Then awscli のプロセスが 5 秒以内に終了する
+    Scenario: AWS の応答を待つサーバが SIGTERM を受信すると、awscli のプロセスも終了する
+      Given AWS の操作が、応答を返さない
+      Given エージェントのアカウントの確認が、AWS の応答を待っている
+      When クライアントが、サーバに SIGTERM を送信する
+      Then サーバが、SIGTERM を受信したことを示して終了する
+      Then awscli のプロセスが終了する
 
     @system
-    Scenario: SSO のログインの承認を待つ間に SIGTERM を受信すると、ログインの awscli のプロセスも終了する
-      Given `aws_sso_login` が承認待ちの状態を返し、`aws sso login` のプロセスが承認を待っている
-      When クライアントが、サーバに SIGTERM を送る
-        """
-        SIGTERM
-        """
-      Then サーバが終了コード 143 で終了する
-      Then `aws sso login` のプロセスが 5 秒以内に終了する
+    Scenario: ログインの承認を待つサーバが SIGTERM を受信すると、ログインの awscli のプロセスも終了する
+      Given エージェントの開始したログインが、利用者の承認を待っている
+      When クライアントが、サーバに SIGTERM を送信する
+      Then サーバが、SIGTERM を受信したことを示して終了する
+      Then awscli のプロセスが終了する
 
   @req-pecot-tools-reliability-003
   Rule: クライアントが接続を閉じると、pecot-tools は awscli のプロセスを終了させて終了する
 
     @system
-    Scenario: クライアントが接続を閉じると、SIGTERM を待たずに終了する
-      Given MCP のクライアントが、pecot-tools のサーバに接続している
-      When クライアントが、サーバの標準入力を閉じる
-        """
-        EOF
-        """
-      Then サーバが 2 秒未満で、終了コード 0 で終了する
+    Scenario: 実行中の操作の無いサーバとの接続を閉じると、サーバがすぐに終了する
+      Given クライアントが、pecot-tools に接続している
+      When クライアントが、接続を閉じる
+      Then サーバが、すぐ正常に終了する
 
     @system
-    Scenario: SSO のログインの承認を待つ間に接続を閉じても、ログインの awscli のプロセスを終了させてから、終了する
-      Given `aws_sso_login` が承認待ちの状態を返し、`aws sso login` のプロセスが承認を待っている
-      When クライアントが、サーバの標準入力を閉じる
-        """
-        EOF
-        """
-      Then サーバが 2 秒未満で、終了コード 0 で終了する
-      Then `aws sso login` のプロセスが 5 秒以内に終了する
+    Scenario: ログインの承認を待つサーバとの接続を閉じると、ログインの awscli のプロセスとサーバが終了する
+      Given エージェントの開始したログインが、利用者の承認を待っている
+      When クライアントが、接続を閉じる
+      Then サーバが、すぐ正常に終了する
+      Then awscli のプロセスが終了する
 
   @req-pecot-tools-reliability-004
   Rule: pecot-tools は、120 秒を超えた awscli の実行を打ち切る
 
     @component-integration
-    Scenario: awscli の実行が 120 秒を超えると、awscli のプロセスが終了し、timeout になる
-      Given awscli が、応答を返さず、終了もしない
-      When クライアントが、`aws_sts_get_caller_identity` を呼び出し、120 秒が過ぎる
-        """
-        {"name": "aws_sts_get_caller_identity", "arguments": {}}
-        """
-      Then isError が true で、kind が timeout になる
+    Scenario: AWS の応答が無いまま 120 秒を過ぎると、awscli のプロセスが終了し、タイムアウトを伝えるエラーになる
+      Given AWS の操作が、応答を返さない
+      When エージェントが、アカウントを確認し、120 秒が過ぎる
+      Then タイムアウトを伝えるエラーになる
       Then awscli のプロセスが終了する
 
   @req-pecot-tools-reliability-005
   Rule: pecot-tools は、呼び出しがエラーになっても接続を閉じない
 
     @component-integration
-    Scenario: awscli-missing と auth-expired の失敗と、256 KiB を超える出力の後でも、その後の呼び出しが成功する
-      Given 同じ接続で、kind が awscli-missing の失敗、kind が auth-expired の失敗、truncated が true の結果が、順に返っている
-      When awscli が JSON を出力する状態にしてから、クライアントが `aws_sts_get_caller_identity` を呼び出す
-        """
-        {"name": "aws_sts_get_caller_identity", "arguments": {}}
-        """
-      Then 結果に isError が無い
+    Scenario: awscli の不足・認証情報の期限切れ・出力の上限の超過が発生した後でも、アカウントを確認できる
+      Given 同じ接続で、awscli の不足・認証情報の期限切れ・出力の上限の超過が、順に発生している
+      Given AWS の操作が、応答を返す状態に戻っている
+      When エージェントが、アカウントを確認する
+      Then 操作が成功する
 
     @component-integration
-    Scenario: timeout の失敗の後でも、その後の呼び出しが成功する
-      Given 同じ接続で、kind が timeout の失敗が返っている
-      When awscli が JSON を出力する状態にしてから、クライアントが `aws_sts_get_caller_identity` を呼び出す
-        """
-        {"name": "aws_sts_get_caller_identity", "arguments": {}}
-        """
-      Then 結果に isError が無い
+    Scenario: タイムアウトが発生した後でも、アカウントを確認できる
+      Given 同じ接続で、タイムアウトが発生している
+      Given AWS の操作が、応答を返す状態に戻っている
+      When エージェントが、アカウントを確認する
+      Then 操作が成功する
 
     @component-integration
-    Scenario: aws_sso_login が失敗しても、もう一度呼び出すと承認待ちの状態を返す
-      Given `aws_sso_login` が、kind が auth-missing の失敗を返している
-      When クライアントが、同じ接続で `aws_sso_login` をもう一度呼び出す
-        """
-        {"name": "aws_sso_login", "arguments": {}}
-        """
-      Then isError が無く、state が pending で、userCode を返す
+    Scenario: 認証情報の不足でログインが失敗した後でも、ログインをもう一度開始すると、承認待ちになる
+      Given 同じ接続で、ログインの開始が、認証情報の不足で失敗している
+      Given IAM Identity Center が、承認の URL とコードを発行できる状態に戻っている
+      When エージェントが、ログインを開始する
+      Then 操作が成功する
+      Then ログインが、利用者の承認待ちになる
+      Then コード ABCD-EFGH が返る

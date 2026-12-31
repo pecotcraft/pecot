@@ -5,7 +5,7 @@ import { Then } from '@cucumber/cucumber'
 
 import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
 import { isRecord } from '../../../cli/tests/_helpers/records.js'
-import { lastCallOf, sessionOf, structuredOf } from './session.js'
+import { callsOf, lastCallOf, resultOf, sessionOf, structuredOf, type ToolCall } from './session.js'
 
 /**
 structuredContent の中の値。path は `QueryExecution.Status.State` のように、キーを `.` でつないだもの
@@ -16,10 +16,44 @@ export function structuredValue(world: AssertWorld, path: string): unknown {
   return value
 }
 
-Then(/^結果の structuredContent の `([\w.]+)` が `([^`]+)` になる$/, function (this: AssertWorld, path: string, expected: string) {
-  assert.equal(String(structuredValue(this, path)), expected)
+/**
+structuredContent の中の、オブジェクトの配列
+*/
+export function structuredRecords(world: AssertWorld, path: string): readonly Readonly<Record<string, unknown>>[] {
+  const value = structuredValue(world, path)
+  assert.ok(Array.isArray(value), `${path} が配列になりません: ${JSON.stringify(value)}`)
+  assert.ok(value.every(item => isRecord(item)), `${path} に、オブジェクトでない要素があります: ${JSON.stringify(value)}`)
+  return value
+}
+
+export function assertSucceeded(call: ToolCall): void {
+  assert.equal(resultOf(call).isError, undefined, JSON.stringify(call.result))
+}
+
+Then('操作が成功する', function (this: AssertWorld) {
+  assertSucceeded(lastCallOf(sessionOf(this)))
 })
 
-Then(/^結果の structuredContent の `([\w.]+)` が `([^`]+)` を含む$/, function (this: AssertWorld, path: string, expected: string) {
-  assert.ok(String(structuredValue(this, path)).includes(expected))
+Then('どの操作も成功する', function (this: AssertWorld) {
+  const calls = callsOf(sessionOf(this))
+  for (const call of calls) assertSucceeded(call)
+})
+
+Then('結果が途中までであることが通知される', function (this: AssertWorld) {
+  assert.equal(structuredValue(this, 'truncated'), true)
+})
+
+Then('どの操作でも、結果が途中までであることが通知される', function (this: AssertWorld) {
+  const calls = callsOf(sessionOf(this))
+  for (const call of calls) assert.equal(structuredOf(call)['truncated'], true, call.name)
+})
+
+Then('続きのトークンが返る', function (this: AssertWorld) {
+  const token = structuredValue(this, 'nextToken')
+  assert.ok(typeof token === 'string' && token !== '', String(token))
+})
+
+Then('続きのトークンが返らない', function (this: AssertWorld) {
+  const structured = structuredOf(lastCallOf(sessionOf(this)))
+  assert.ok(!Object.hasOwn(structured, 'nextToken'), JSON.stringify(structured))
 })

@@ -6,10 +6,7 @@ Feature: aws_logs_describe_log_groups
   Rule: aws_logs_describe_log_groups は、ロググループの一覧を返す
 
     @component-integration
-    Scenario: 名前の接頭辞を指定すると、接頭辞に一致するロググループだけを返す
-      Given CloudWatch Logs に、`/aws/lambda/` で始まるロググループ `/aws/lambda/order-notifier` と、ほかのロググループ `/ecs/web` がある
-      When 利用者のエージェントが、MCP のクライアントから、次の入力でツールを 1 行ずつ呼び出す
-        """
-        {"name": "aws_logs_describe_log_groups", "arguments": {"log_group_name_prefix": "/aws/lambda/"}}
-        """
-      Then 結果の structuredContent の `logGroups` の `logGroupName` が、`/aws/lambda/order-notifier` だけになる
+    Scenario: 名前が /aws/lambda/ で始まるロググループを検索すると、名前が一致するロググループだけを返す
+      Given CloudWatch Logs に、ロググループ /aws/lambda/order-notifier と /ecs/web がある
+      When エージェントが、名前が /aws/lambda/ で始まるロググループを検索する
+      Then ロググループ /aws/lambda/order-notifier だけが返る
