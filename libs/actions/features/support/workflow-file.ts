@@ -56,6 +56,7 @@ export interface WorkflowJob {
   readonly id: string
   readonly needs: readonly string[]
   readonly condition: string
+  readonly timeoutMinutes: WorkflowValue | undefined
   readonly env: ReadonlyMap<string, WorkflowValue>
   readonly concurrency: JobConcurrency | undefined
   readonly steps: readonly WorkflowStep[]
@@ -177,7 +178,16 @@ export async function parseWorkflowFile(name: string, yaml: string): Promise<Wor
         uses: textIn(stepFields, 'uses'),
       }
     })
-    return { id: job.id.value, needs: (job.needs ?? []).map(need => need.value), condition: job.if.expression, env: valuesOf(jobFields.get('env')), concurrency: concurrencyOf(jobFields.get('concurrency'), `job ${job.id.value} の concurrency`), steps }
+    const timeout = jobFields.get('timeout-minutes')
+    return {
+      id: job.id.value,
+      needs: (job.needs ?? []).map(need => need.value),
+      condition: job.if.expression,
+      timeoutMinutes: timeout === undefined ? undefined : valueOf(timeout),
+      env: valuesOf(jobFields.get('env')),
+      concurrency: concurrencyOf(jobFields.get('concurrency'), `job ${job.id.value} の concurrency`),
+      steps,
+    }
   })
   return { name, triggers: triggersOf(fields.get('on')), inputDefaults: inputDefaultsOf(fields.get('on')), jobs }
 }

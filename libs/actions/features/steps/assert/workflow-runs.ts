@@ -60,7 +60,7 @@ import {
 import { parseWorkflowFile, readWorkflowFile, templateOf, WORKFLOWS } from '../../support/workflow-file.js'
 import type { WorkflowFile } from '../../support/workflow-file.js'
 import { GITHUB_TOKEN, runWorkflow } from '../../support/workflow-runner.js'
-import type { ActionDouble, RunRequest, StepRun, WorkflowRun } from '../../support/workflow-runner.js'
+import type { ActionDouble, ActionResult, RunRequest, StepRun, WorkflowRun } from '../../support/workflow-runner.js'
 import { requireFailed } from './action-runs.js'
 
 const APP_TOKEN = 'app-installation-token'
@@ -407,6 +407,20 @@ function checkoutWith(files: ReadonlyMap<string, string>): ActionDouble {
   }
 }
 
+const MAX_TURNS = /--max-turns (\d+)/u
+
+// ターンの上限を超えると、claude-code-action は成功の結果を実行のファイルに書き、conclusion を出力せずに失敗する
+function endReview(review: ReviewScenario | undefined, inputs: Readonly<Record<string, string>>, temporary: string, token: string): ActionResult {
+  const ending = review?.ending ?? { kind: 'finished', turns: 1 }
+  if (ending.kind === 'interrupted') return { isSuccess: false, outputs: { conclusion: 'failure', github_token: token }, minutes: ending.minutes }
+  const executionFile = path.join(temporary, 'execution.json')
+  writeFileSync(executionFile, JSON.stringify([{ type: 'result', subtype: 'success', is_error: false, num_turns: ending.turns }]))
+  const limit = MAX_TURNS.exec(inputs['claude_args'] ?? '')?.[1]
+  const outputs = { execution_file: executionFile, github_token: token }
+  const isOverLimit = limit !== undefined && ending.turns > Number(limit)
+  return isOverLimit ? { isSuccess: false, outputs } : { isSuccess: true, outputs: { ...outputs, conclusion: 'success' } }
+}
+
 // claude-code-action と同じく、github_token の入力を使用する。入力が無ければ、Claude の GitHub App のトークンを取得する
 function claudeCodeWith({ isAppInstalled, isReady }: ClaudeCodeEnvironment, review: ReviewScenario | undefined): ActionDouble {
   return (inputs, { temporary }) => {
@@ -417,9 +431,7 @@ function claudeCodeWith({ isAppInstalled, isReady }: ClaudeCodeEnvironment, revi
     const isAuthenticated = credentials.some(value => value !== undefined && value !== '')
     if (!isAuthenticated) return { isSuccess: false, outputs: { github_token: token } }
     if (review !== undefined) postReview(review)
-    const executionFile = path.join(temporary, 'execution.json')
-    writeFileSync(executionFile, '[]\n')
-    return { isSuccess: true, outputs: { conclusion: 'success', execution_file: executionFile, github_token: token } }
+    return endReview(review, inputs, temporary, token)
   }
 }
 
