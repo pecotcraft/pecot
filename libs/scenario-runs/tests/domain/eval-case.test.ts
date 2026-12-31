@@ -162,6 +162,22 @@ describe('evalCaseFiles', () => {
     })
   })
 
+  it('Claude の発言の後に呼び出したスキルは、呼び出しと結果を transcript に並べ、決定のカードより前にする', async () => {
+    await explains('eval のケースの作り方のテストです。前のやりとりの Claude の発言に、サブエージェントで実行するスキルの呼び出しと決定のカードがある場合、発言・スキル・カードの順に書くことを確認します。呼び出しの記録が無いと、子がスキルをもう一度呼び出すためです。')
+    const card = { question: '直しますか', options: [{ label: '直す', consequence: '直します' }, { label: 'やめる', consequence: '直しません' }] }
+    const turns = givenStepSync('スキルの呼び出しと決定のカードのある Claude の発言がある', (): HistoryTurn[] => [
+      { role: 'user', text: '直してください' },
+      { role: 'assistant', text: 'レビューします。', fork: { name: 'pecot-w:w-plan-review', args: 'plan-7.md', result: '指摘は 1 件です。' }, card },
+    ])
+    const lines = whenStepSync('transcript を作る', () => historyTranscript(turns).trim().split('\n').map(line => transcriptLine(line)))
+    thenStepSync('発言・スキルの呼び出し・結果・カードの呼び出し・結果の順に並べる', () => {
+      expect(lines.map(line => line.type)).toEqual(['user', 'assistant', 'assistant', 'user', 'assistant', 'user'])
+      expect(lines[2]?.message.content).toEqual([{ type: 'tool_use', id: 'toolu_history_2', name: 'Skill', input: { skill: 'pecot-w:w-plan-review', args: 'plan-7.md' } }])
+      expect(lines[3]?.message.content).toEqual([{ type: 'tool_result', tool_use_id: 'toolu_history_2', content: 'Skill "pecot-w:w-plan-review" completed (forked execution).\n\nResult:\n指摘は 1 件です。' }])
+      expect(lines[4]?.message.content).toEqual([expect.objectContaining({ type: 'tool_use', name: 'mcp__thread__request_decision' })])
+    })
+  })
+
   it('スキルを読み込む利用者の発言の後に、スキルの呼び出しと本文を transcript に書く', async () => {
     await explains('eval のケースの作り方のテストです。前のやりとりの利用者の発言がスキルを読み込む場合、その発言の後に Skill の呼び出しと結果、スキルの本文の発言を書くことを確認します。前のターンで読み込んだスキルの本文が、本番と同じく続きのターンの文脈に残ります。')
     const turns = givenStepSync('/pecot-w:w-active で始まる発言と、Claude の返信がある', (): HistoryTurn[] => [
