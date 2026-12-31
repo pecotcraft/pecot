@@ -19,6 +19,9 @@ comment_id: null
 
 ## Rules
 
+新しく作成する .feature: `features/greet.feature`
+説明文（`features/greet.feature`）: 名前に挨拶を表示するコマンドです。利用者が、名前を指定して挨拶を確認するときに使用します。
+
 ### 機能要件
 
 #### Rule 1. 新規: 空の名前を渡すと、「名無し」に挨拶する

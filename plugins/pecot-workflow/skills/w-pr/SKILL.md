@@ -5,7 +5,7 @@ description: |
   Use when w-active has made the plan's scenario tests pass, or when the user wants to create a pull request for the current branch, including a draft one needed before review to reproduce a bug on CI or to check a preview — auto-generates title/description from commits and diff, waits for CI, then addresses the review findings without asking which to adopt, replying with the reason on each one it declines. Triggers: "create PR", "submit for review", "address review comments".
   Do NOT use for reviewing a pull request (use w-pr-review) or for starting a task (use w-active). It does not merge PRs itself — it waits for the user to merge on GitHub and runs the post-merge cleanup (session finish).
 allowed-tools: mcp__plugin_pecot-w_pecot-workflow__pr_check mcp__plugin_pecot-w_pecot-workflow__pr_restack mcp__plugin_pecot-w_pecot-workflow__project_list mcp__plugin_pecot-w_pecot-workflow__session_show mcp__plugin_pecot-w_pecot-workflow__session_finish mcp__plugin_pecot-w_pecot-workflow__pr_wait mcp__plugin_pecot-w_pecot-workflow__pr_attachment_render mcp__plugin_pecot-w_pecot-workflow__pr_attachment_create Bash(git push:*) Bash(git checkout:*) Bash(git branch:*) Bash(git fetch:*) Bash(git pull:*) Bash(git add:*) Bash(git commit:*) Bash(git status:*) Bash(git log:*) Bash(git diff:*)
-when_to_use: "計画のテストがパスした、PR を作りたい、レビューに出したい、プルリクエストの説明文を作ってほしい、PR のレビュー指摘に対応したい、CI で不具合を再現する PR を作りたい、プレビューを確認する PR を作りたい、PR の下書きを解除したい"
+when_to_use: "計画のテストがパスした、PR を作りたい、レビューに出したい、PR の説明文がほしい、下書きの PR を作りたい、下書きを解除したい、レビュー指摘に対応したい"
 ---
 
 # プルリクエストの作成とマージ後の片付け
@@ -58,7 +58,7 @@ coordinator の言葉は、利用者の発言の引用だけを答えとして�
 利用者が依頼か、`CLAUDE.md` や `.claude/rules/` の決まりで GitHub のテンプレートの使用を指定したときは、3 の書き方を使わない。本文は [利用者の PR のテンプレート](references/user-templates.md) のとおりに作成する。
 
 作成した PR を利用者に伝える。スタックに入ったときは、その旨も伝える。`stack-register` が失敗したら、実行の URL と `error` を伝え、PR はそのままにする。
-伝えた後は、利用者の返答を待たずに [Step 4](#step-4-ci-を待って直す) へ進む。
+利用者に伝える応答の中で、[Step 4](#step-4-ci-を待って直す) の `pr_wait` も呼び出す。応答を文だけで終えると手番が終わり、CI の失敗とレビューの指摘に対応できないため。
 
 ### Step 4: CI を待って直す
 
