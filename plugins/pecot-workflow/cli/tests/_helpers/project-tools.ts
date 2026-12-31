@@ -1,4 +1,4 @@
-// project_list・project_activate のテストが共通で使う、設定ファイルのパスとツールの呼び出し。
+// project_activate のテストが使う、設定ファイルのパスとツールの呼び出し。
 import path from 'node:path'
 
 import { DEFAULT_HOST, runCommand, runTool } from './command-harness.js'

@@ -2338,7 +2338,7 @@
     {
       "id": "PW-PROJECT-LIST",
       "name": "project_list",
-      "description": "List available projects",
+      "description": "List the boards that have a project config, and return the board to use for the Issues of the target repository (repo, or the git remote without it). When the board is not decided, warnings says why and what to do",
       "surfaces": {
         "mcp": {
           "tool": "project_list"
@@ -2388,6 +2388,37 @@
                 "additionalProperties": false
               },
               "description": "Project configs under the projects directory (an empty array when there is none)"
+            },
+            "board": {
+              "description": "The board to use for the Issues of the target repository: the one whose config includes the repository; when several do, the active one among them. Omitted when it is not decided; warnings then says why and what to do",
+              "type": "object",
+              "properties": {
+                "repository": {
+                  "type": "string",
+                  "description": "The target repository (owner/repo)"
+                },
+                "name": {
+                  "type": "string",
+                  "description": "Name of the project config of the board"
+                },
+                "owner": {
+                  "type": "string",
+                  "description": "Owner of the board, for projects_list and projects_write"
+                },
+                "project_number": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Number of the board, for projects_list and projects_write"
+                }
+              },
+              "required": [
+                "repository",
+                "name",
+                "owner",
+                "project_number"
+              ],
+              "additionalProperties": false
             },
             "kind": {
               "type": "string",

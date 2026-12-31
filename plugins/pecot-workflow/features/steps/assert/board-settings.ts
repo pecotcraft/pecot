@@ -1,5 +1,6 @@
 // ボードに登録された設定の Scenario の設定ファイルと、取得の呼び出し・確認
 import assert from 'node:assert/strict'
+import { existsSync } from 'node:fs'
 import path from 'node:path'
 
 import { Given, Then, When, type World } from '@cucumber/cucumber'
@@ -63,7 +64,7 @@ function activate(world: World, number: number): void {
 
 // ボードの登録
 
-Given(/^(?:ボード `#1` に、`acme\/demo` が登録されている|設定ファイルが、`acme\/demo` だけを登録した `github\.com_acme_1` の 1 つだけになっている|`acme\/demo` を登録した設定ファイルが、`github\.com_acme_1\.json` だけになっている|ボードの設定に、`acme\/demo` だけが登録されている)$/u, function (this: World) {
+Given(/^(?:設定ファイルが、`acme\/demo` だけを登録した `github\.com_acme_1` の 1 つだけになっている|`acme\/demo` を登録した設定ファイルが、`github\.com_acme_1\.json` だけになっている|ボードの設定に、`acme\/demo` だけが登録されている)$/u, function (this: World) {
   register(this, 1, { repositories: [DEMO] })
 })
 
@@ -71,11 +72,11 @@ Given('ボード `#2` に、`acme\\/web` だけが登録されている', functi
   register(this, 2, { repositories: [WEB] })
 })
 
-Given(/^(?:ボード `#1` と `#2` の両方に、`acme\/demo` が登録されている|`acme\/demo` を登録した設定ファイルとして、`github\.com_acme_1` と `github\.com_acme_2` がある)$/u, function (this: World) {
+Given('`acme\\/demo` を登録した設定ファイルとして、`github.com_acme_1` と `github.com_acme_2` がある', function (this: World) {
   for (const number of [1, 2]) register(this, number, { repositories: [DEMO] })
 })
 
-Given(/^(?:ボード `#1` に|ボードの設定に)、Epic を作成するリポジトリとして `acme\/roadmap` が登録されている$/u, function (this: World) {
+Given('ボードの設定に、Epic を作成するリポジトリとして `acme\\/roadmap` が登録されている', function (this: World) {
   register(this, 1, { aggregation_repo: ROADMAP })
 })
 
@@ -101,12 +102,8 @@ Given('別のボードの設定ファイル `team-board.json` の JSON が、途
 
 // アクティブなプロジェクト
 
-Given('ボード `#2` のプロジェクトがアクティブになっている', function (this: World) {
-  activate(this, 2)
-})
-
 Given('アクティブなプロジェクトが存在しない', function (this: World) {
-  assert.ok(SETTINGS.get(this)?.has(1))
+  assert.equal(existsSync(path.join(stateOf(this).project, PROJECTS, '.active')), false)
 })
 
 Given('`acme\\/roadmap` を登録していないボード `#2` のプロジェクトが、アクティブになっている', function (this: World) {
@@ -230,16 +227,6 @@ Then('ボードの設定が返されない', function (this: World) {
   assert.deepEqual(Object.keys(result.structuredContent).filter(key => Object.hasOwn(RETURNED.shape, key)), [])
 })
 
-Then('`acme\\/demo` が 2 つのボードに登録されていることが、理由として返される', function (this: World) {
-  assert.match(detailOf(this, 'no-active-project'), /^acme\/demo is in 2 project configs, and none of them is active$/mu)
-})
-
-Then('`github.com_acme_1` か `github.com_acme_2` をアクティブにするように案内される', function (this: World) {
-  const detail = detailOf(this, 'no-active-project')
-  assert.match(detail, /call project_activate with project: <NAME>/u)
-  assert.match(detail, /^\s*available: github\.com_acme_1, github\.com_acme_2$/mu)
-})
-
 Then('`acme\\/new` がどのボードにも登録されていないことが、理由として返される', function (this: World) {
   assert.match(detailOf(this, 'repo-not-in-project'), /^acme\/new is not in any project config/u)
 })
@@ -250,14 +237,6 @@ Then('`github.com_acme_1` の設定ファイルに、`acme\\/new` を登録す�
   assert.ok(detail.includes(file), detail)
   assert.match(detail, /repositories/u)
   assert.match(detail, /"owner": ?"acme", ?"name": ?"new"/u)
-})
-
-Then('対象のリポジトリを決定できないことが、理由として返される', function (this: World) {
-  assert.match(detailOf(this, 'git-unresolved'), /^cannot determine the target repository: /u)
-})
-
-Then('リポジトリを指定するように案内される', function (this: World) {
-  assert.match(detailOf(this, 'git-unresolved'), /pass repo: <owner\/repo>/u)
 })
 
 Then('`team-board.json` のパスと、JSON の誤りが返される', function (this: World) {

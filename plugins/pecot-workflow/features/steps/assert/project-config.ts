@@ -1,4 +1,4 @@
-// project_activate の Scenario のボード・設定ファイルと、呼び出し・確認
+// project_activate と project_list の Scenario のボード・設定ファイルと、呼び出し・確認
 /* eslint-disable security/detect-non-literal-fs-filename -- 読み書きするのは Scenario の一時ディレクトリの下だけ */
 import assert from 'node:assert/strict'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
@@ -9,7 +9,7 @@ import { z } from 'zod'
 
 import { compareStrings } from '../../../../../libs/workflow-core/src/domain/python-format.js'
 
-import { callTools, projectDirectory, PROJECTS, stateOf, writeTree } from './common-tools-world.js'
+import { callTools, projectDirectory, PROJECTS, stateOf, useFakeGit, writeTree } from './common-tools-world.js'
 
 const COLUMNS = ['Backlog', 'Pending', 'Blocked', 'Ready', 'Active', 'In Review', 'Archived']
 const REQUIRED = COLUMNS.filter(name => name !== 'Blocked')
@@ -182,8 +182,8 @@ Given('リポジトリに、ボード `#1` と `#2` の設定ファイルがあ�
   prepare(this, { [BOARD_CONFIG]: configText(boardOf()), 'github.com_acme_2.json': configText(boardOf({ number: 2 })) })
 })
 
-Given('ボード `#1` のプロジェクトがアクティブになっている', function (this: World) {
-  writeTree(stateOf(this).project, { [`${PROJECTS}/.active`]: 'github.com_acme_1.json\n' })
+Given(/^ボード `#(\d)` のプロジェクトがアクティブになっている$/u, function (this: World, number: string) {
+  writeTree(stateOf(this).project, { [`${PROJECTS}/.active`]: `${configFileOf(number)}\n` })
 })
 
 Given('リポジトリに、設定ファイル `github.com_acme_1` だけがある', function (this: World) {
@@ -218,7 +218,82 @@ Given('ボード `#1` の設定ファイルが、`team-board.json` と `github.c
   prepare(this, { [TEAM_BOARD]: configText(boardOf(), { repositories: [DEMO] }), [BOARD_CONFIG]: configText(boardOf()) })
 })
 
+// 2 つ以上のボードの設定ファイルを、1 つずつ足す前提
+
+function configFileOf(number: string): string {
+  return `github.com_acme_${number}.json`
+}
+
+function addConfig(world: World, number: string, text: string): void {
+  if (stateOf(world).project === '') projectDirectory(world)
+  writeTree(stateOf(world).project, { [`${PROJECTS}/${configFileOf(number)}`]: text })
+}
+
+function configWith(number: string, extra: Readonly<Record<string, unknown>> = {}): string {
+  return configText(boardOf({ number: Number(number) }), extra)
+}
+
+function registering(slug: string): Readonly<Record<string, unknown>> {
+  const [owner, name] = slug.split('/', 2)
+  return { repositories: [{ owner, name, develop_branch: 'main' }] }
+}
+
+Given(/^リポジトリに、(?:`acme` の)?ボード `#(\d)` の設定ファイル(?: `github\.com_acme_\d` )?がある$/u, function (this: World, number: string) {
+  addConfig(this, number, configWith(number))
+})
+
+Given(/^ボード `#(\d)` に、`(acme\/\w+)` が登録されている$/u, function (this: World, number: string, slug: string) {
+  addConfig(this, number, configWith(number, registering(slug)))
+})
+
+Given('ボード `#1` と `#2` の両方に、`acme\\/demo` が登録されている', function (this: World) {
+  for (const number of ['1', '2']) addConfig(this, number, configWith(number, registering('acme/demo')))
+})
+
+Given('リポジトリに、`acme\\/web` だけを登録したボード `#1` の設定ファイルがある', function (this: World) {
+  addConfig(this, '1', configWith('1', registering('acme/web')))
+})
+
+Given('ボード `#1` に、Epic を作成するリポジトリとして `acme\\/roadmap` が登録されている', function (this: World) {
+  addConfig(this, '1', configWith('1', { aggregation_repo: 'acme/roadmap' }))
+})
+
+Given('リポジトリに、`acme\\/roadmap` を登録していないボード `#2` の設定ファイルがある', function (this: World) {
+  addConfig(this, '2', configWith('2', registering('acme/web')))
+})
+
+Given('ボード `#2` の設定ファイルの JSON が、途中で終わっている', function (this: World) {
+  addConfig(this, '2', configWith('2').slice(0, 40))
+})
+
+Given('アクティブなプロジェクトが無い', function (this: World) {
+  const active = path.join(stateOf(this).project, PROJECTS, '.active')
+  assert.equal(existsSync(active), false)
+})
+
+// remote の無いクローンで project_list を呼ぶ Scenario
+const WITHOUT_REMOTE = new WeakSet<World>()
+
+Given('GitHub の remote が無い Git リポジトリに、ボード `#1` の設定ファイルがある', function (this: World) {
+  addConfig(this, '1', configWith('1', registering('acme/demo')))
+  WITHOUT_REMOTE.add(this)
+})
+
 // 呼び出し
+
+async function listProjects(world: World, input: Readonly<Record<string, unknown>> = {}): Promise<void> {
+  useFakeGit(world)
+  if (WITHOUT_REMOTE.has(world)) stateOf(world).fakeGits.at(-1)?.respond(process.cwd(), { remote: { stdout: '', isOptional: true } })
+  await callTools(world, [{ name: 'project_list', arguments: input }])
+}
+
+When(/^エージェントが、(?:`acme\/demo` のクローンで、|リポジトリを指定せずに、)?プロジェクトの一覧を取得する$/u, async function (this: World) {
+  await listProjects(this)
+})
+
+When(/^エージェントが、(?:`acme\/demo` のクローンで )?`(acme\/\w+)` を指定して、プロジェクトの一覧を取得する$/u, async function (this: World, repository: string) {
+  await listProjects(this, { repo: repository })
+})
 
 // read のボードを読み取り、同じボードを指定する。changes は、read と異なる入力
 async function activate(world: World, read: Board, changes: Readonly<Record<string, unknown>> = {}): Promise<void> {
@@ -427,3 +502,95 @@ for (const [sentence, change] of Object.entries(CHANGES)) {
     assert.equal(succeeded(this)['change'], change)
   })
 }
+
+// project_list の結果
+
+const BOARD_ROW = z.looseObject({ name: z.string(), active: z.boolean(), owner: z.string().optional(), project_number: z.number().optional() })
+const WARNINGS = z.array(z.string()).default([])
+
+function rowsOf(world: World): readonly z.infer<typeof BOARD_ROW>[] {
+  return z.array(BOARD_ROW).parse(succeeded(world)['projects'])
+}
+
+// project_list は警告で、project_get はエラーで、理由を返す
+function undecidedReason(world: World): string {
+  const result = stateOf(world).results.at(-1)
+  if (result?.isError === true) return String(result.structuredContent?.['detail'])
+  const reasons = WARNINGS.parse(succeeded(world)['warnings']).filter(text => text.startsWith('board is not decided: '))
+  assert.equal(reasons.length, 1, '使用するボードを決定できない理由が 1 件でない')
+  return reasons.join('')
+}
+
+function configPathOf(world: World, number: string): string {
+  return path.join(stateOf(world).project, PROJECTS, configFileOf(number))
+}
+
+Then(/^`(github\.com_acme_\d)` のボードとして、`acme` の `#(\d)` が返される$/u, function (this: World, name: string, number: string) {
+  const row = rowsOf(this).find(project => project.name === name)
+  assert.deepEqual([row?.owner, row?.project_number], ['acme', Number(number)])
+})
+
+Then('ボード `#2` のプロジェクトだけが、アクティブとして返される', function (this: World) {
+  assert.deepEqual(rowsOf(this).map(({ project_number: number, active }) => [number, active]), [[1, false], [2, true]])
+})
+
+Then('ボード `#1` が一覧に含まれる', function (this: World) {
+  assert.ok(rowsOf(this).some(({ owner, project_number: number }) => owner === 'acme' && number === 1))
+})
+
+Then(/^`(acme\/\w+)` の Issue に使用するボードとして、`#(\d)` が返される$/u, function (this: World, repository: string, number: string) {
+  assert.deepEqual(succeeded(this)['board'], { repository, name: `github.com_acme_${number}`, owner: 'acme', project_number: Number(number) })
+})
+
+Then(/^(?:`acme\/demo` の Issue に)?使用するボードが返されない$/u, function (this: World) {
+  assert.equal(Object.hasOwn(succeeded(this), 'board'), false)
+})
+
+Then('`acme\\/demo` が 2 つのボードに登録されていることが、理由として返される', function (this: World) {
+  assert.match(undecidedReason(this), /acme\/demo is in 2 project configs, and none of them is active/u)
+})
+
+Then('`github.com_acme_1` か `github.com_acme_2` をアクティブにするように案内される', function (this: World) {
+  assert.match(undecidedReason(this), /call project_activate with project: <NAME>\n\s*available: github\.com_acme_1, github\.com_acme_2$/u)
+})
+
+Then('`acme\\/demo` がどのボードにも登録されていないことが、理由として返される', function (this: World) {
+  assert.match(undecidedReason(this), /acme\/demo is not in any project config/u)
+})
+
+Then('ボード `#1` の設定ファイルに、`acme\\/demo` を登録するように案内される', function (this: World) {
+  const text = undecidedReason(this)
+  assert.match(text, /add an entry with "owner": "acme", "name": "demo" and "develop_branch" to repositories/u)
+  assert.ok(text.includes(configPathOf(this, '1')), text)
+})
+
+Then('設定ファイルの無いことが、理由として返される', function (this: World) {
+  assert.match(undecidedReason(this), /no project config exists/u)
+})
+
+Then('`project_activate` で、ボードの設定ファイルを作成するように案内される', function (this: World) {
+  assert.match(undecidedReason(this), /create one: call project_activate with project: <NUMBER>, host: <HOST>, owner: <OWNER>$/u)
+})
+
+Then('対象のリポジトリを決定できないことが、理由として返される', function (this: World) {
+  assert.match(undecidedReason(this), /repository is ambiguous|cannot determine the target repository/u)
+})
+
+Then('リポジトリを指定するように案内される', function (this: World) {
+  assert.match(undecidedReason(this), /pass repo: <owner\/repo>$/u)
+})
+
+Then('ボード `#2` に登録されたリポジトリを読み取れないことが、理由として返される', function (this: World) {
+  assert.match(undecidedReason(this), /the repositories of github\.com_acme_2 cannot be read/u)
+})
+
+Then('ボード `#2` の設定ファイルを修正するように案内される', function (this: World) {
+  const text = undecidedReason(this)
+  assert.match(text, /fix the config file/u)
+  assert.ok(text.includes(configPathOf(this, '2')), text)
+})
+
+Then('ボード `#2` の設定ファイルのパスと、JSON の誤りが返される', function (this: World) {
+  const texts = WARNINGS.parse(succeeded(this)['warnings'])
+  assert.ok(texts.some(text => text.startsWith(`invalid config file: ${configPathOf(this, '2')}: `) && text.includes('JSON')), texts.join('\n'))
+})

@@ -158,3 +158,6 @@ Feature: 機能
       Given リポジトリに、版の記載の無い `pecot-review.yml` がある
       When エージェントが、自動レビューのワークフローの更新が必要かを確認する
       Then `pecot-review.yml` の更新が必要と判定される
+
+  @req-pecot-workflow-function-005
+  Rule: pecot-workflow は、Issue のリポジトリに使用するボードのカードだけを追加・変更する

@@ -12,7 +12,7 @@ import { issueReferenceKey, issueReferenceToCliReference } from '@pecot/workflow
 import type { IssueReference } from '@pecot/workflow-core/domain/reference-parser.js'
 import { repositoryFullName } from '@pecot/workflow-core/domain/repository-resolver.js'
 import type { RepositoryReference } from '@pecot/workflow-core/domain/repository-resolver.js'
-import { configLookupFailure, configSourcePath, findConfigFor } from '@pecot/workflow-core/infra/config-store.js'
+import { configLookupFailure, configSourcePath, findConfigFor, repositoryEntryHint } from '@pecot/workflow-core/infra/config-store.js'
 import type { Output } from '@pecot/workflow-core/commands-shared/output.js'
 import type { CheckProblem } from './check-result.js'
 import { cardsOf, ISSUE_READ_GET, issueFactsOf, parseOfficial, PROJECTS_LIST_FIELDS, PROJECTS_LIST_ITEMS, projectFieldsOf, PULL_REQUEST_READ_GET, readIssueOf, readPullRequestOf } from './official-reads.js'
@@ -238,7 +238,7 @@ export function missingDevelopBranchHint(config: ProjectConfig | undefined, { ow
   const source = config === undefined ? undefined : configSourcePath(config)
   if (config === undefined || source === undefined) return `develop_branch is not set for ${name} in the project config`
   const change = findRepository(config, owner, repository) === undefined
-    ? `an entry with "owner": "${owner}", "name": "${repository}" and "develop_branch" to repositories`
+    ? repositoryEntryHint({ owner, repository })
     : `"develop_branch" to the entry of ${name} in repositories`
   return `develop_branch is not set for ${name}: add ${change} of ${source}`
 }
