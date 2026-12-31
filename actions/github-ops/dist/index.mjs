@@ -42789,6 +42789,10 @@ const AGENT_ANTHROPIC_VARIABLES = ['FEDERATION_RULE_ID', 'ORGANIZATION_ID', 'SER
     .map(suffix => ({ kind: 'variable', name: `PECOT_AGENT_ANTHROPIC_${suffix}` }));
 const APP_CLIENT_ID = { kind: 'variable', name: 'PECOT_WORKFLOW_APP_CLIENT_ID' };
 const APP_PRIVATE_KEY = { kind: 'secret', name: 'PECOT_WORKFLOW_APP_PRIVATE_KEY' };
+/**
+ワークフローが読む App の鍵の組
+*/
+const APP_SETTINGS = [APP_CLIENT_ID, APP_PRIVATE_KEY];
 const MODEL_AUTH_REQUIREMENT = {
     type: 'anyOf',
     options: [[{ kind: 'secret', name: 'CLAUDE_CODE_OAUTH_TOKEN' }], AGENT_ANTHROPIC_VARIABLES],
@@ -42805,17 +42809,21 @@ const GITHUB_OPS_REQUIREMENTS = [
     { type: 'anyOf', options: [[APP_CLIENT_ID]], missing: 'variable PECOT_WORKFLOW_APP_CLIENT_ID' },
     { type: 'anyOf', options: [[APP_PRIVATE_KEY]], missing: 'secret PECOT_WORKFLOW_APP_PRIVATE_KEY' },
 ];
+const BOARD_SYNC_USE_PAT = { kind: 'variable', name: 'PECOT_BOARD_SYNC_USE_PAT' };
+const BOARD_SYNC_TOKEN = { kind: 'secret', name: 'PECOT_BOARD_SYNC_TOKEN' };
+const BOARD_SYNC_PAT_SETTINGS = [BOARD_SYNC_USE_PAT, BOARD_SYNC_TOKEN];
 /**
-ボードの同期は App か PAT のどちらかの組を使う（ワークフローの先頭のコメント）
+ボードの同期は App か PAT のどちらかの組を使う。両方があれば PAT を使う（ワークフローの先頭のコメント）
 */
 const BOARD_SYNC_REQUIREMENTS = [
     {
         type: 'anyOf',
         options: [
-            [{ kind: 'variable', name: 'PECOT_WORKFLOW_APP_CLIENT_ID' }, { kind: 'secret', name: 'PECOT_WORKFLOW_APP_PRIVATE_KEY' }],
-            [{ kind: 'variable', name: 'PECOT_BOARD_SYNC_USE_PAT' }, { kind: 'secret', name: 'PECOT_BOARD_SYNC_TOKEN' }],
+            APP_SETTINGS,
+            BOARD_SYNC_PAT_SETTINGS,
         ],
         missing: 'variable PECOT_WORKFLOW_APP_CLIENT_ID and secret PECOT_WORKFLOW_APP_PRIVATE_KEY, or variable PECOT_BOARD_SYNC_USE_PAT and secret PECOT_BOARD_SYNC_TOKEN',
+        exclusive: { when: BOARD_SYNC_USE_PAT, option: BOARD_SYNC_PAT_SETTINGS, missing: 'secret PECOT_BOARD_SYNC_TOKEN' },
     },
 ];
 /**

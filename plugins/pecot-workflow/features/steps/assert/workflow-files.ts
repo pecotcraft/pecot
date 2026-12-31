@@ -14,7 +14,7 @@ import { createMcpServer } from '../../../cli/src/mcp/server.js'
 
 import { RESULT, stateOf as commonStateOf } from './common-tools-world.js'
 import type { Result } from './common-tools-world.js'
-import { createRepository, stateOf as doctorStateOf } from './workflow-doctor.js'
+import { createRepository, release, stateOf as doctorStateOf } from './workflow-doctor.js'
 
 const WORKFLOWS = path.resolve(import.meta.dirname, '../../../cli/workflows')
 const TAG_SHA = 'c0ffee'.padEnd(40, '0')
@@ -88,7 +88,8 @@ function readWorkflow(world: World, name: string): string {
 }
 
 function place(world: World, name: string, content: string): void {
-  if (doctorStateOf(world).directory === undefined) createRepository(world, [])
+  if (doctorStateOf(world).directory === undefined) createRepository(world)
+  release(world, `${name}.yml`, content)
   writeFileSync(fileOf(world, name), content)
   stateOf(world).before.set(name, content)
 }
@@ -121,7 +122,7 @@ function removedLines(world: World): readonly string[] {
 }
 
 Given('リポジトリに、pecot-actions のワークフローが無い', function (this: World) {
-  createRepository(this, [])
+  createRepository(this)
 })
 
 Given('エージェントが、action の版のタグのコミットを読み取っている', function (this: World) {
