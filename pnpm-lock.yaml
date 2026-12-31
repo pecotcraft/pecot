@@ -1373,8 +1373,8 @@ importers:
   plugins/pecot-visual/assets/slidev/scripts/eslint/_shared:
     dependencies:
       js-yaml:
-        specifier: ^5.5.0
-        version: 5.5.0
+        specifier: ^5.5.1
+        version: 5.5.1
 
   plugins/pecot-visual/assets/slidev/scripts/eslint/asset-path:
     devDependencies:
@@ -1400,8 +1400,8 @@ importers:
         specifier: workspace:*
         version: link:../_shared
       js-yaml:
-        specifier: ^5.5.0
-        version: 5.5.0
+        specifier: ^5.5.1
+        version: 5.5.1
       yaml:
         specifier: ^2.9.1
         version: 2.9.1
@@ -1422,8 +1422,8 @@ importers:
         specifier: workspace:*
         version: link:../_shared
       js-yaml:
-        specifier: ^5.5.0
-        version: 5.5.0
+        specifier: ^5.5.1
+        version: 5.5.1
       synckit:
         specifier: ^0.12.3
         version: 0.12.3
@@ -1444,8 +1444,8 @@ importers:
         specifier: ^8.20.0
         version: 8.20.0
       js-yaml:
-        specifier: ^5.5.0
-        version: 5.5.0
+        specifier: ^5.5.1
+        version: 5.5.1
 
   plugins/pecot-visual/cli:
     dependencies:
@@ -6436,12 +6436,12 @@ packages:
     resolution: {integrity: sha512-SFNOvSJ+Dgf/9An904Yx+CgSlIPCkIpao4qo51lpee25TIRejdH3rhR4EZMGoNx3/TP3O+wzWuiTFl4sqbltzA==}
     hasBin: true
 
-  js-yaml@5.5.0:
-    resolution: {integrity: sha512-paNr4LFIFPjeeSmwNYdrb8FafLLG/Cr2Af3GjbsHJ5CxIjH4r0c2emlmRdAtpPAieP1gRVzk6buBbVP5gBMGAg==}
+  js-yaml@5.5.1:
+    resolution: {integrity: sha512-yGfcrUmqLe9gF2XWYmoS05HHltnn8w+OW/F7EYBUXXTnqTRjOcliEcSQ/K4joI5ioKhwkAemxHAnxMNuwT5JLg==}
     hasBin: true
 
-  js-yaml@5.6.1:
-    resolution: {integrity: sha512-4JvNA7WykflevZVCbqF7eXF6rlAf6MJnjaHtglP4ZL5IILblKtqDvlrQPoGZ9UayRXn+C8SRMCMj7YV7YJlPrw==}
+  js-yaml@5.6.2:
+    resolution: {integrity: sha512-sdRI1lX9CcF2TGbGBgpzy7A4+IBwOKVtasPmXuU/L/vrW2IJABgSUpsZu0+N1OoSSsIgarWLaFCR7VvqQv2/5w==}
     hasBin: true
 
   jsdoc-type-pratt-parser@9.4.0:
@@ -11326,7 +11326,7 @@ snapshots:
       '@textlint/resolver': 16.2.4
       '@textlint/types': 16.2.4
       debug: 4.4.3(supports-color@7.2.0)
-      js-yaml: 5.6.1
+      js-yaml: 5.6.2
     transitivePeerDependencies:
       - supports-color
 
@@ -13808,7 +13808,7 @@ snapshots:
       globals: 15.15.0
       globrex: 0.1.2
       ignore: 5.3.2
-      js-yaml: 5.5.0
+      js-yaml: 5.5.1
       semver: 7.8.6
     optionalDependencies:
       ts-declaration-location: 1.0.7(@typescript/typescript6@6.0.2)
@@ -13824,7 +13824,7 @@ snapshots:
       globals: 15.15.0
       globrex: 0.1.2
       ignore: 5.3.2
-      js-yaml: 5.5.0
+      js-yaml: 5.5.1
       semver: 7.8.6
     optionalDependencies:
       ts-declaration-location: 1.0.7(@typescript/typescript6@6.0.2)
@@ -14817,11 +14817,11 @@ snapshots:
     dependencies:
       argparse: 2.0.1
 
-  js-yaml@5.5.0:
+  js-yaml@5.5.1:
     dependencies:
       argparse: 3.0.3
 
-  js-yaml@5.6.1:
+  js-yaml@5.6.2:
     dependencies:
       argparse: 3.0.3
 
@@ -16479,7 +16479,7 @@ snapshots:
   rc-config-loader@4.2.0(supports-color@7.2.0):
     dependencies:
       debug: 4.4.3(supports-color@7.2.0)
-      js-yaml: 5.5.0
+      js-yaml: 5.5.1
       json5: 2.2.3
       require-from-string: 2.0.2
     transitivePeerDependencies:
