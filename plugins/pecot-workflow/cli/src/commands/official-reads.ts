@@ -458,10 +458,10 @@ export function subIssueTitlesOf(read: IssueReadSubIssues): readonly { readonly 
 }
 
 /**
-get_sub_issues の結果の sub-issue を見分ける値。ページをまたぐ重複を数えないために使う
+get_sub_issues の結果の sub-issue を見分ける値。ページをまたぐ重複を数えないために使う。html_url と id が無ければ番号で見分ける
 */
 export function subIssueIdsOf(read: IssueReadSubIssues): readonly (number | string)[] {
-  return (read.sub_issues ?? []).flatMap(sub => sub?.html_url ?? sub?.id ?? [])
+  return (read.sub_issues ?? []).flatMap(sub => sub?.html_url ?? sub?.id ?? sub?.number ?? [])
 }
 
 /**

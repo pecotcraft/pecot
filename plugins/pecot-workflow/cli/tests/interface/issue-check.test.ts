@@ -677,6 +677,7 @@ describe('issue_check', () => {
       { name: '130 件のうち 100 件', total: 130, pages: [subIssuePage(1, 100)], message: 'has 100 of the 130 sub-issues of acme/demo/3: read the rest with issue_read (method get_sub_issues, page 2, perPage 100)' },
       { name: '41 件のうち、重複する 2 つのページの 30 件', total: 41, pages: [subIssuePage(1, 20), subIssuePage(11, 30)], message: 'has 30 of the 41 sub-issues' },
       { name: 'URL の無い 41 件のうち、重複する 2 つのページの 30 件', total: 41, pages: [subIssuePage(1, 20, order => ({ id: 9000 + order })), subIssuePage(11, 30, order => ({ id: 9000 + order }))], message: 'has 30 of the 41 sub-issues' },
+      { name: 'URL と ID の無い 41 件のうち、重複する 2 つのページの 30 件', total: 41, pages: [subIssuePage(1, 20, () => ({})), subIssuePage(11, 30, () => ({}))], message: 'has 30 of the 41 sub-issues' },
     ])('$name だけを渡すと、続きのページを案内し、番号の候補と番号の案を返さない', async ({ name, total, pages, message }) => {
       await explains(`親 Epic の sub-issue の${name}だけを \`reads.sub_issues\` に渡し、番号の無い題を確認するテストです。続きのページの読み取りを案内し、番号の候補と \`plan\` の \`order\` を返さないことを確認します。`)
       givenStepSync('プロジェクトの設定がある', () => {
