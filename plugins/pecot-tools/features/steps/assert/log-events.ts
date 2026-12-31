@@ -1,12 +1,16 @@
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- World は可変のクラスで、step が状態を書く */
 import assert from 'node:assert/strict'
 
-import { Given, Then } from '@cucumber/cucumber'
+import { Given, Then, When } from '@cucumber/cucumber'
 
 import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
 import { isRecord } from '../../../cli/tests/_helpers/records.js'
-import { awscliCalls, installFakeOutput, lastCallOf, sessionOf, structuredOf } from './session.js'
+import { guidanceOf } from './failure-guidance.js'
+import { awscliCalls, callTool, installFakeOutput, lastCallOf, sessionOf } from './session.js'
 import { structuredValue } from './structured-content.js'
+
+const FILTER_TOOL = 'aws_logs_filter_log_events'
+const GET_TOOL = 'aws_logs_get_log_events'
 
 interface LogEvent {
   readonly logStreamName: string
@@ -72,31 +76,41 @@ function assertMessages(world: AssertWorld, messages: readonly string[]): void {
   )
 }
 
-Given(/^ロググループ `([^`]+)` に、フィルタパターン `([^`]+)` に合うログイベント `([^`]+)` がある$/, function (this: AssertWorld, group: string, pattern: string, message: string) {
-  installLogEvents(this, { '--log-group-name': group, '--filter-pattern': pattern }, [
+Given(/^ロググループ (\S+) に、「([^」]+)」のログがある$/, function (this: AssertWorld, group: string, message: string) {
+  installLogEvents(this, { '--log-group-name': group, '--filter-pattern': 'ERROR' }, [
     { logStreamName: DEFAULT_STREAM_NAME, timestamp: DEFAULT_TIMESTAMP, message },
   ])
 })
 
-Given(/^ロググループ `([^`]+)` のログストリーム `([^`]+)` に、メッセージが `([^`]+)` と `([^`]+)` のイベントがある$/, function (this: AssertWorld, group: string, stream: string, first: string, second: string) {
+Given(/^ロググループ (\S+) のログストリーム (\S+) に、「([^」]+)」と「([^」]+)」のログがある$/, function (this: AssertWorld, group: string, stream: string, first: string, second: string) {
   installStreamEvents(this, group, stream, [first, second])
 })
 
-Then(/^結果の structuredContent の `events` のメッセージが、`([^`]+)`、`([^`]+)` の順に並ぶ$/, function (this: AssertWorld, first: string, second: string) {
+When(/^エージェントが、ロググループ (\S+) の (\w+) を含むログを検索する$/, async function (this: AssertWorld, group: string, pattern: string) {
+  await callTool(sessionOf(this), FILTER_TOOL, { log_group_name: group, filter_pattern: pattern })
+})
+
+When(/^エージェントが、ロググループ (\S+) のログストリーム (\S+) のログを取得する$/, async function (this: AssertWorld, group: string, stream: string) {
+  await callTool(sessionOf(this), GET_TOOL, { log_group_name: group, log_stream_name: stream })
+})
+
+When('エージェントが、ログストリームの名前と、名前の先頭の文字を同時に指定して、ログを検索する', async function (this: AssertWorld) {
+  await callTool(sessionOf(this), FILTER_TOOL, { log_group_name: '/aws/lambda/order-api', log_stream_names: ['a'], log_stream_name_prefix: '2026/09' })
+})
+
+Then(/^「([^」]+)」と「([^」]+)」のログが、この順に返る$/, function (this: AssertWorld, first: string, second: string) {
   assertMessages(this, [first, second])
 })
 
-Then('結果の structuredContent に、`nextForwardToken` と `nextBackwardToken` がある', function (this: AssertWorld) {
-  const structured = structuredOf(lastCallOf(sessionOf(this)))
-  assert.deepEqual([typeof structured['nextForwardToken'], typeof structured['nextBackwardToken']], ['string', 'string'])
+Then('後のログと前のログの、それぞれの続きのトークンが返る', function (this: AssertWorld) {
+  assert.deepEqual([typeof structuredValue(this, 'nextForwardToken'), typeof structuredValue(this, 'nextBackwardToken')], ['string', 'string'])
 })
 
-Then(/^結果の structuredContent の `events` が、メッセージが `([^`]+)` のログイベント 1 件になる$/, function (this: AssertWorld, message: string) {
+Then(/^「([^」]+)」のログが 1 件返る$/, function (this: AssertWorld, message: string) {
   assertMessages(this, [message])
 })
 
-Then(/^結果の detail が、`(\w+)` と `(\w+)` の両方の名前を含む$/, function (this: AssertWorld, first: string, second: string) {
-  const structured = structuredOf(lastCallOf(sessionOf(this)))
-  const detail = String(structured['detail'])
-  assert.deepEqual([first, second].filter(name => !detail.includes(name)), [], detail)
+Then('同時に指定したログストリームの 2 つの条件が案内される', function (this: AssertWorld) {
+  const guidance = guidanceOf(lastCallOf(sessionOf(this)))
+  assert.deepEqual(['log_stream_names', 'log_stream_name_prefix'].filter(name => !guidance.includes(name)), [], guidance)
 })

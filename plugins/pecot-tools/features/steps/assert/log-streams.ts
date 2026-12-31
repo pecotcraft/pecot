@@ -1,12 +1,11 @@
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- World は可変のクラスで、step が状態を書く */
 import assert from 'node:assert/strict'
 
-import { Given, Then } from '@cucumber/cucumber'
+import { Given, Then, When } from '@cucumber/cucumber'
 
 import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
-import { isRecord } from '../../../cli/tests/_helpers/records.js'
-import { awscliCalls, installFakeOutput, sessionOf } from './session.js'
-import { structuredValue } from './structured-content.js'
+import { awscliCalls, callTool, installFakeOutput, sessionOf } from './session.js'
+import { structuredRecords } from './structured-content.js'
 
 const GROUP_OPTION = '--log-group-name'
 
@@ -31,21 +30,24 @@ function receivedArguments(world: AssertWorld): readonly string[] {
 テストダブルはロググループを判定しないので、結果の名前と一緒に、awscli が受け取ったロググループも比べる
 */
 function assertStreams(world: AssertWorld, names: readonly string[]): void {
-  const streams = structuredValue(world, 'logStreams')
   const received = receivedArguments(world)
   assert.deepEqual(
     {
-      names: Array.isArray(streams) ? streams.map((stream: unknown) => (isRecord(stream) ? stream['logStreamName'] : stream)) : streams,
+      names: structuredRecords(world, 'logStreams').map(stream => stream['logStreamName']),
       group: received[received.indexOf(GROUP_OPTION) + 1],
     },
     { names, group: expectedGroups.get(world) },
   )
 }
 
-Given(/^ロググループ `([^`]+)` に、ログストリーム `([^`]+)` と `([^`]+)` がある$/, function (this: AssertWorld, group: string, first: string, second: string) {
+Given(/^ロググループ (\S+) に、ログストリーム (\S+) と (\S+) がある$/, function (this: AssertWorld, group: string, first: string, second: string) {
   installLogStreams(this, group, [first, second])
 })
 
-Then(/^結果の structuredContent の `logStreams` が 2 件で、`logStreamName` が `([^`]+)` と `([^`]+)` になる$/, function (this: AssertWorld, first: string, second: string) {
+When(/^エージェントが、ロググループ (\S+) のログストリームの一覧を取得する$/, async function (this: AssertWorld, group: string) {
+  await callTool(sessionOf(this), 'aws_logs_describe_log_streams', { log_group_name: group })
+})
+
+Then(/^ログストリーム (\S+) と (\S+) の 2 件が返る$/, function (this: AssertWorld, first: string, second: string) {
   assertStreams(this, [first, second])
 })

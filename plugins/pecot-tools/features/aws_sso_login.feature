@@ -6,109 +6,85 @@ Feature: aws_sso_login
   Rule: pecot-tools の aws_sso_login は、IAM Identity Center のデバイス認証を始め、承認待ちの状態と承認の URL を返す
 
     @system-integration
-    Scenario: aws_sso_login を呼ぶと、承認待ちの状態と承認の URL を返す
-      Given sso のプロファイルに、テスト用アカウントの IAM Identity Center の設定がある
-      When build した pecot-tools のサーバのツールを、MCP のクライアントから次の入力で呼ぶ
-        """
-        {"name": "aws_sso_login", "arguments": {"profile": "sso"}}
-        """
-      Then 状態が pending で、承認の URL を返す
-      And 続けて aws_sso_login_status を呼ぶと、状態が pending で返る
+    Scenario: IAM Identity Center を設定したプロファイルのログインを開始すると、承認待ちの状態と承認の URL を返す
+      Given プロファイル sso に、IAM Identity Center の設定がある
+      When エージェントが、プロファイル sso のログインを開始する
+      Then ログインが、利用者の承認待ちになる
+      Then 承認の URL が返る
+      Then ログインの状態を確認しても、利用者の承認待ちになっている
 
     @component-integration
-    Scenario: 利用者の承認を待たずに、承認の URL とコードを返す
-      Given awscli が承認の URL `https://example.awsapps.com/start/#/device` とコード `ABCD-EFGH` を出力し、利用者の承認を待つ
-      Given awscli がコードを含む承認の URL `https://example.awsapps.com/start/#/device?user_code=ABCD-EFGH` も出力する
-      When 利用者のエージェントが、MCP のクライアントから、次の入力でツールを 1 行ずつ呼び出す
-        """
-        {"name": "aws_sso_login", "arguments": {"profile": "dev"}}
-        """
-      Then 結果の structuredContent の `state` が `pending` になる
-      Then 結果の structuredContent の `verificationUrl` が `https://example.awsapps.com/start/#/device` になる
-      Then 結果の structuredContent の `userCode` が `ABCD-EFGH` になる
-      Then 結果の `verificationUrlComplete` が `https://example.awsapps.com/start/#/device?user_code=ABCD-EFGH` になる
+    Scenario: プロファイル dev のログインを開始すると、利用者の承認を待たずに、承認の URL とコード ABCD-EFGH を返す
+      Given IAM Identity Center が、承認の URL とコード ABCD-EFGH を発行し、利用者の承認を待つ
+      Given IAM Identity Center が、コードを入力せずに承認できる URL も発行する
+      When エージェントが、プロファイル dev のログインを開始する
+      Then ログインが、利用者の承認待ちになる
+      Then 承認の URL が返る
+      Then コード ABCD-EFGH が返る
+      Then コードを入力せずに承認できる URL が返る
 
   @req-aws_sso_login-002
   Rule: aws_sso_login は、承認待ちのプロファイルでは、認証を重複して開始しない
 
     @component-integration
-    Scenario: 承認待ちのプロファイルを指定して再度呼び出すと、最初の呼び出しと同じ URL とコードを返す
-      Given プロファイル `dev` の `aws_sso_login` が承認の URL とコードを返し、利用者の承認を待っている
-      When 利用者のエージェントが、MCP のクライアントから、次の入力でツールを 1 行ずつ呼び出す
-        """
-        {"name": "aws_sso_login", "arguments": {"profile": "dev"}}
-        """
-      Then 結果の structuredContent の `verificationUrl` と `userCode` が、最初の呼び出しの結果と一致する
-      Then `aws sso login` の起動は最初の呼び出しの 1 件だけになる
+    Scenario: 承認を待っているプロファイル dev のログインをもう一度開始すると、最初と同じ URL とコードを返す
+      Given プロファイル dev のログインが、利用者の承認を待っている
+      When エージェントが、プロファイル dev のログインをもう一度開始する
+      Then 最初のログインと同じ承認の URL とコードが返る
+      Then 新しいログインは開始されない
 
   @req-aws_sso_login-003
   Rule: aws_sso_login は、SSO を設定していないプロファイルでは、SSO の設定方法を案内する
 
     @component-integration
-    Scenario: SSO を設定していないプロファイルを指定すると、auth-missing になり、aws configure sso の実行を案内する
-      Given プロファイル `plain` に、SSO の設定が無い
-      When 利用者のエージェントが、MCP のクライアントから、次の入力でツールを 1 行ずつ呼び出す
-        """
-        {"name": "aws_sso_login", "arguments": {"profile": "plain"}}
-        """
-      Then isError が true で、kind が auth-missing になる
-      Then 結果の structuredContent の `detail` が `aws configure sso` を含む
+    Scenario: SSO を設定していないプロファイル plain のログインを開始すると、認証情報の不足を伝え、SSO の設定を案内する
+      Given プロファイル plain に、SSO の設定が無い
+      When エージェントが、プロファイル plain のログインを開始する
+      Then 認証情報の不足を伝えるエラーになる
+      Then SSO を設定するよう案内される
 
   @req-aws_sso_login-004
   Rule: aws_sso_login は、awscli が承認の URL を出力せずに正常終了すると、認証の完了を返す
 
     @component-integration
-    Scenario: awscli が URL とコードを出力せずに終了コード 0 で終了すると、state が completed になる
-      Given awscli の `aws sso login` が、承認の URL とコードを出力せずに、終了コード 0 で終了する
-      When 利用者のエージェントが、MCP のクライアントから、次の入力でツールを 1 行ずつ呼び出す
-        """
-        {"name": "aws_sso_login", "arguments": {"profile": "dev"}}
-        """
-      Then 結果に isError が無い
-      Then 結果の structuredContent の `state` が `completed` になる
-      Then 結果の structuredContent に `verificationUrl` と `userCode` が無い
+    Scenario: 以前の承認が有効なプロファイル dev のログインを開始すると、承認を求めずに、ログインの完了を返す
+      Given プロファイル dev の以前のログインの承認が、まだ有効になっている
+      When エージェントが、プロファイル dev のログインを開始する
+      Then 操作が成功する
+      Then ログインが完了している
+      Then 承認の URL とコードは返らない
 
   @req-aws_sso_login-005
   Rule: aws_sso_login は、awscli が承認の URL を出力せず、終了もしないと、タイムアウトのエラーを返す
 
     @component-integration
-    Scenario: 承認の URL が出力されないまま 15 秒が経過すると、timeout になり、awscli のプロセスが終了する
-      Given awscli の `aws sso login` が、承認の URL とコードを出力せず、終了もしない
-      When 利用者のエージェントが、MCP のクライアントから、次の入力でツールを呼び出し、15 秒が過ぎる
-        """
-        {"name": "aws_sso_login", "arguments": {"profile": "dev"}}
-        """
-      Then isError が true で、kind が timeout になる
-      Then 結果の detail が、`aws_sso_login` をもう一度呼び出す案内を含む
-      Then `aws sso login` のプロセスが終了する
+    Scenario: 承認の URL が発行されないまま制限時間が過ぎると、タイムアウトを伝え、開始したログインを終了する
+      Given IAM Identity Center が、承認の URL を発行しない
+      When エージェントが、プロファイル dev のログインを開始し、制限時間が過ぎる
+      Then タイムアウトを伝えるエラーになる
+      Then ログインをもう一度開始するよう案内される
+      Then 開始したログインが終了する
 
   @req-aws_sso_login-006
   Rule: aws_sso_login は、複数のプロファイルのログインを並行して実行する
 
     @component-integration
-    Scenario: 承認待ちのプロファイルがあっても、ほかのプロファイルのログインを実行できる
-      Given プロファイル `dev` の `aws_sso_login` が承認の URL とコード `ABCD-EFGH` を返し、利用者の承認を待っている
-      When 利用者のエージェントが、MCP のクライアントから、次の入力でツールを 1 行ずつ呼び出す
-        """
-        {"name": "aws_sso_login", "arguments": {"profile": "stg"}}
-        {"name": "aws_sso_login_status", "arguments": {"profile": "dev"}}
-        """
-      Then `stg` の `aws_sso_login` の結果が、状態 pending と、`dev` と異なるコード `JKLM-NPQR` を返す
-      Then `dev` の `aws_sso_login_status` の結果が、状態 pending とコード `ABCD-EFGH` を返す
+    Scenario: プロファイル dev のログインの承認を待つ間も、プロファイル stg のログインを開始できる
+      Given プロファイル dev のログインが、コード ABCD-EFGH の承認を待っている
+      When エージェントが、プロファイル stg のログインを開始する
+      When エージェントが、プロファイル dev のログインの状態を確認する
+      Then プロファイル stg の開始したログインが、dev と異なるコード JKLM-NPQR の承認待ちになる
+      Then プロファイル dev の確認したログインが、コード ABCD-EFGH の承認待ちになる
 
   @req-aws_sso_login-007
   Rule: aws_sso_login は、呼び出しがキャンセルされても、ログインを継続する
 
     @component-integration
-    Scenario: 承認の URL が出力される前にキャンセルしても、aws_sso_login_status で URL とコードを取得できる
-      Given クライアントの `aws_sso_login` の呼び出しが、awscli が承認の URL とコードを出力するのを待っている
-      When クライアントが、その呼び出しをキャンセルする
-        """
-        notifications/cancelled
-        """
-      When awscli が URL とコードを出力した後に、クライアントが、同じ接続で `aws_sso_login_status` を呼び出す
-        """
-        {"name": "aws_sso_login_status", "arguments": {}}
-        """
-      Then 結果が、状態 pending と、その URL とコードを返す
-      Then `aws sso login` のプロセスは終了していない
+    Scenario: 承認の URL の発行の前にログインの開始をキャンセルしても、ログインの状態から URL とコードを取得できる
+      Given エージェントの開始したログインが、承認の URL とコードの発行を待っている
+      When クライアントが、実行中の呼び出しをキャンセルする
+      When エージェントが、承認の URL とコードの発行の後に、ログインの状態を確認する
+      Then ログインが、利用者の承認待ちになる
+      Then 承認の URL が返る
+      Then コード ABCD-EFGH が返る
+      Then 開始したログインは終了していない

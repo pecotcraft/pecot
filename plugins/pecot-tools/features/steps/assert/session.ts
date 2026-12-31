@@ -34,6 +34,18 @@ export interface ToolCall {
   readonly error?: Error
 }
 
+/**
+エラーの名前と、そのエラーを発生させる awscli のテストダブルの設定
+*/
+export interface AwscliFailure {
+  readonly name: string
+  /**
+  エラーの出力に含まれる、AWS のエラーの文
+  */
+  readonly message: string
+  readonly install: () => void
+}
+
 interface RunningCall {
   readonly controller: AbortController
   /**
@@ -52,12 +64,24 @@ export interface Session {
   readonly connectionErrors: Error[]
   readonly calls: ToolCall[]
   /**
-  呼び出しごとに切り替える awscli のエラー
+  エラーごとの呼び出しで、順に発生させる awscli のエラー
   */
-  readonly failures: { readonly fixture: string, readonly kind: string }[]
+  readonly failures: AwscliFailure[]
   readonly originalEnvironment: Map<string, string | undefined>
   protocolVersion: string | undefined
   timeoutMs: number | undefined
+  /**
+  クライアントが、ツールの呼び出しの結果を待つ制限時間
+  */
+  callTimeoutMs: number
+  /**
+  AWS の操作に指定するプロファイル。無ければ指定しない
+  */
+  profile: string | undefined
+  /**
+  awscli が json の形式で出力するエラーを確かめる Scenario か
+  */
+  isJsonErrorExpected: boolean
   /**
   ログインの承認を待つ制限時間。無ければ製品の既定値
   */
@@ -99,6 +123,9 @@ Before(function (this: AssertWorld, { pickle }) {
     originalEnvironment: new Map(),
     protocolVersion: undefined,
     timeoutMs: undefined,
+    callTimeoutMs: AWSCLI_CALL_TIMEOUT_MS,
+    profile: undefined,
+    isJsonErrorExpected: false,
     loginTimeoutMs: undefined,
     promptTimeoutMs: undefined,
     launch: {},
@@ -216,6 +243,13 @@ export function awscliCalls(session: Session): readonly (readonly string[])[] {
   return readCallLog(fakeOf(session).callLogPath)
 }
 
+/**
+版の確認を除く、awscli の呼び出し
+*/
+export function operationCalls(session: Session): readonly (readonly string[])[] {
+  return awscliCalls(session).filter(arguments_ => arguments_[0] !== '--version')
+}
+
 export function serverOf(session: Session): ServerProcess {
   if (session.server !== undefined) return session.server
   // awscli のテストダブルは bash のスクリプトなので、PATH に node と coreutils も残す
@@ -300,11 +334,12 @@ export async function clientOf(session: Session): Promise<Client> {
   return session.client
 }
 
-export async function callTool(session: Session, name: string, arguments_: Readonly<Record<string, unknown>>): Promise<ToolCall> {
+export async function callTool(session: Session, name: string, input: Readonly<Record<string, unknown>>): Promise<ToolCall> {
   const client = await clientOf(session)
+  const arguments_ = { ...input, ...(session.profile !== undefined && { profile: session.profile }) }
   let call: ToolCall
   try {
-    call = { name, arguments: arguments_, result: await client.callTool({ name, arguments: { ...arguments_ } }, { timeout: AWSCLI_CALL_TIMEOUT_MS }) }
+    call = { name, arguments: arguments_, result: await client.callTool({ name, arguments: arguments_ }, { timeout: session.callTimeoutMs }) }
   }
   catch (error: unknown) {
     if (!(error instanceof Error)) throw error
@@ -319,15 +354,20 @@ export async function callTool(session: Session, name: string, arguments_: Reado
 }
 
 /**
-doc string の {"name": ..., "arguments": ...} の行を、上から順に呼び出す
+同じツールを、入力の順に呼び出す
 */
-export async function callLines(session: Session, block: string): Promise<void> {
-  for (const line of block.split('\n')) {
-    const request: unknown = JSON.parse(line)
-    if (!isRecord(request) || typeof request['name'] !== 'string' || !isRecord(request['arguments'])) {
-      throw new Error(`name と arguments がありません: ${line}`)
-    }
-    await callTool(session, request['name'], request['arguments'])
+export async function callInOrder(session: Session, name: string, inputs: readonly Readonly<Record<string, unknown>>[]): Promise<void> {
+  for (const input of inputs) await callTool(session, name, input)
+}
+
+/**
+Given で決めたエラーを順に発生させ、エラーごとにツールを呼び出す
+*/
+export async function callForEachFailure(session: Session, name: string, input: Readonly<Record<string, unknown>>): Promise<void> {
+  assert.notEqual(session.failures.length, 0, 'Given で awscli のエラーを決めていません')
+  for (const { install } of session.failures) {
+    install()
+    await callTool(session, name, input)
   }
 }
 
@@ -379,10 +419,14 @@ export async function recordAwscliProcess(session: Session, isTarget: (arguments
   session.awscliPid = pid
 }
 
+/**
+記録した awscli のプロセスが終了するまで待つ。記録が無ければ、最後に起動したプロセスを確かめる
+*/
 export async function assertAwscliTerminated(session: Session): Promise<void> {
-  const { awscliPid } = session
-  if (awscliPid === undefined) throw new Error('awscli のプロセスを記録していません')
-  await waitFor(`awscli のプロセス ${String(awscliPid)} が動いています`, EXIT_TIMEOUT_MS, () => isTerminated(awscliPid) || undefined)
+  assert.notEqual(operationCalls(session).length, 0, 'awscli の操作が起動していません')
+  const pid = session.awscliPid ?? readPidFile(fakeOf(session).pidFilePath)
+  if (pid === undefined) throw new Error('awscli が起動していません')
+  await waitFor(`awscli のプロセス ${String(pid)} が動いています`, EXIT_TIMEOUT_MS, () => isTerminated(pid) || undefined)
 }
 
 /**

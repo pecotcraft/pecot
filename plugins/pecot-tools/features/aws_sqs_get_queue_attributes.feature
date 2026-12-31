@@ -6,23 +6,17 @@ Feature: aws_sqs_get_queue_attributes
   Rule: aws_sqs_get_queue_attributes は、指定した URL のキューの属性を返す
 
     @component-integration
-    Scenario: 属性の名前を指定すると、指定した属性だけを返す
-      Given SQS のキュー `order-events` に、処理を待つメッセージが 3 件ある
-      When 利用者のエージェントが、MCP のクライアントから、次の入力でツールを 1 行ずつ呼び出す
-        """
-        {"name": "aws_sqs_get_queue_attributes", "arguments": {"queue_url": "https://sqs.ap-northeast-1.amazonaws.com/123456789012/order-events", "attribute_names": ["ApproximateNumberOfMessages"]}}
-        """
-      Then 結果の structuredContent の `Attributes` の属性が、`ApproximateNumberOfMessages` だけになる
-      Then 結果の structuredContent の `Attributes.ApproximateNumberOfMessages` が `3` になる
+    Scenario: キュー order-events の処理を待つメッセージの件数だけを取得すると、3 件を返す
+      Given SQS のキュー order-events に、処理を待つメッセージが 3 件ある
+      When エージェントが、キュー order-events の処理を待つメッセージの件数だけを取得する
+      Then 処理を待つメッセージの件数だけが返る
+      Then 処理を待つメッセージが、3 件になる
 
   @req-aws_sqs_get_queue_attributes-002
   Rule: aws_sqs_get_queue_attributes は、属性の名前を省略すると、すべての属性を返す
 
     @component-integration
-    Scenario: キューの URL だけを指定すると、キューのすべての属性を返す
-      Given SQS に、`ApproximateNumberOfMessages` が `3`、`VisibilityTimeout` が `30` のキュー `order-events` がある
-      When 利用者のエージェントが、MCP のクライアントから、次の入力でツールを 1 行ずつ呼び出す
-        """
-        {"name": "aws_sqs_get_queue_attributes", "arguments": {"queue_url": "https://sqs.ap-northeast-1.amazonaws.com/123456789012/order-events"}}
-        """
-      Then 結果の structuredContent の `Attributes` が、キューの 2 つの属性と一致する
+    Scenario: 属性を指定せずにキュー order-events の属性を取得すると、すべての属性を返す
+      Given SQS に、処理を待つメッセージが 3 件で、可視性タイムアウトが 30 秒のキュー order-events がある
+      When エージェントが、属性を指定せずに、キュー order-events の属性を取得する
+      Then メッセージの件数と可視性タイムアウトの、2 つの属性がすべて返る

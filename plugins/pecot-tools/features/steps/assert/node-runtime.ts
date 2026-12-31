@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- World は可変のクラスで、step が状態を書く */
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { Given, Then, When } from '@cucumber/cucumber'
@@ -8,6 +9,8 @@ import { Given, Then, When } from '@cucumber/cucumber'
 import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
 import { MINIMUM_NODE_VERSIONS } from '../../../cli/src/node-runtime.js'
 
+const REGISTRATION = path.resolve(import.meta.dirname, '../../../.mcp.json')
+const LAUNCH_COMMAND = '"command": "npx", "args": [ "--prefix=${CLAUDE_PLUGIN_DATA}", "-y", "@pecot/tools-mcp@'
 const MAIN = path.resolve(import.meta.dirname, '../../../cli/src/main.ts')
 const TSX_REGISTER = path.resolve(import.meta.dirname, '../../../../../libs/scenario-runs/src/cucumber/tsx-register.mjs')
 const LAUNCH_TIMEOUT_MS = 60_000
@@ -58,8 +61,10 @@ Given(/^利用者の環境の Node\.js が、(\d+) 系の最小バージョン�
   launches.set(this, { version: versionBefore(major), exitCode: undefined, stderr: '' })
 })
 
-When('Claude Code が、次のコマンドで pecot-tools の MCP サーバを起動する', function (this: AssertWorld, command: string) {
-  assert.ok(command.includes('@pecot/tools-mcp'))
+When('Claude Code が、pecot-tools の MCP サーバを起動する', function (this: AssertWorld) {
+  // Claude Code は、この登録のコマンドで起動する。Scenario では、コマンドが実行する main に Node.js のバージョンを渡す
+  const registration = readFileSync(REGISTRATION, 'utf8').replaceAll(/\s+/g, ' ')
+  assert.ok(registration.includes(LAUNCH_COMMAND), registration)
   const launch = launchOf(this)
   const child = spawnSync(process.execPath, ['--import', TSX_REGISTER, '--input-type=module', '-e', LAUNCH_SCRIPT, MAIN, launch.version], {
     encoding: 'utf8',
@@ -70,7 +75,7 @@ When('Claude Code が、次のコマンドで pecot-tools の MCP サーバを�
   launch.stderr = child.stderr
 })
 
-Then('MCP サーバが終了コード 1 で終了する', function (this: AssertWorld) {
+Then('MCP サーバが、起動に失敗して終了する', function (this: AssertWorld) {
   const launch = launchOf(this)
   assert.equal(launch.exitCode, 1, launch.stderr)
 })

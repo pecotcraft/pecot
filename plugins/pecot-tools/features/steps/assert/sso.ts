@@ -9,11 +9,17 @@ import { Given, Then, When } from '@cucumber/cucumber'
 
 import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
 import { SSO_PROMPT_TIMEOUT_MS } from '../../../cli/src/infra/sso/login-registry.js'
-import { readPidFile } from '../../../cli/tests/_helpers/fake-aws.js'
 import { isTerminated } from '../../../cli/tests/_helpers/process.js'
-import { assertAwscliTerminated, awscliCalls, callLines, callsOf, callTool, fakeOf, installFakeAws, lastCallOf, scenarioDirectory, sessionOf, startCall, structuredOf, type Session } from './session.js'
+import { writeSsoProfile } from './aws-profiles.js'
+import { assertAwscliTerminated, awscliCalls, callsOf, callTool, installFakeAws, installFakeOutput, lastCallOf, recordAwscliProcess, scenarioDirectory, sessionOf, startCall, structuredOf, type Session } from './session.js'
+import { assertSucceeded } from './structured-content.js'
 
 const VERIFICATION_URL = 'https://example.awsapps.com/start/#/device'
+const COMPLETE_URL = `${VERIFICATION_URL}?user_code=ABCD-EFGH`
+const FIRST_CODE = 'ABCD-EFGH'
+const LOGIN_TOOL = 'aws_sso_login'
+const STATUS_TOOL = 'aws_sso_login_status'
+const PROMPT_TIMEOUT_SECONDS = 15
 const FIXTURE = 'pending-login'
 // 15 秒の代わりに使う制限時間
 const SHORT_PROMPT_TIMEOUT_MS = 1000
@@ -22,8 +28,8 @@ const PROMPT_DELAY_SECONDS = 1
 const PROMPT_WAIT_MS = 5000
 const POLL_INTERVAL_MS = 50
 
-function promptOutput(url: string, code: string): string {
-  return `Browser will not be automatically opened.\nPlease visit the following URL:\n\n${url}\n\nThen enter the code:\n\n${code}\n`
+function promptOutput(code: string): string {
+  return `Browser will not be automatically opened.\nPlease visit the following URL:\n\n${VERIFICATION_URL}\n\nThen enter the code:\n\n${code}\n`
 }
 
 function fixturePath(session: Session, name: string): string {
@@ -31,18 +37,18 @@ function fixturePath(session: Session, name: string): string {
 }
 
 /**
-承認の URL を待つ制限時間を短縮する。seconds は製品の既定値
+承認の URL を待つ制限時間を短縮する
 */
-export function shortenPromptTimeout(world: AssertWorld, seconds: number): void {
-  assert.equal(SSO_PROMPT_TIMEOUT_MS, seconds * 1000)
+function shortenPromptTimeout(world: AssertWorld): void {
+  assert.equal(SSO_PROMPT_TIMEOUT_MS, PROMPT_TIMEOUT_SECONDS * 1000)
   sessionOf(world).promptTimeoutMs = SHORT_PROMPT_TIMEOUT_MS
-  world.log(`制限時間を ${String(seconds)} 秒から ${String(SHORT_PROMPT_TIMEOUT_MS)} ミリ秒に短縮して呼び出します`)
+  world.log(`制限時間を ${String(PROMPT_TIMEOUT_SECONDS)} 秒から ${String(SHORT_PROMPT_TIMEOUT_MS)} ミリ秒に短縮して呼び出します`)
 }
 
 /**
 承認の URL とコードを出力せず、終了もしない awscli のテストダブルにする
 */
-export function installLoginWithoutUrl(session: Session): void {
+function installLoginWithoutUrl(session: Session): void {
   installFakeAws(session, { fixture: 'sso-login.no-url', hang: true })
 }
 
@@ -70,46 +76,77 @@ function installPendingLogin(session: Session, outputs: readonly string[], sleep
   })
 }
 
-Given(/^awscli が承認の URL `(\S+)` とコード `([\w-]+)` を出力し、利用者の承認を待つ$/, function (this: AssertWorld, url: string, code: string) {
-  installPendingLogin(sessionOf(this), [promptOutput(url, code)])
+Given(/^IAM Identity Center が、承認の URL とコード ([\w-]+) を発行し、利用者の承認を待つ$/, function (this: AssertWorld, code: string) {
+  installPendingLogin(sessionOf(this), [promptOutput(code)])
 })
 
-Given(/^awscli がコードを含む承認の URL `(\S+)` も出力する$/, function (this: AssertWorld, url: string) {
+Given('IAM Identity Center が、コードを入力せずに承認できる URL も発行する', function (this: AssertWorld) {
   appendFileSync(
     fixturePath(sessionOf(this), `${FIXTURE}.1.stdout`),
-    `\nAlternatively, you may visit the following URL which will autofill the code upon loading:\n${url}\n`,
+    `\nAlternatively, you may visit the following URL which will autofill the code upon loading:\n${COMPLETE_URL}\n`,
   )
 })
 
 async function startPendingLogin(session: Session, profile: string, code: string): Promise<void> {
   // 2 回目の起動は異なるコードを出力するので、認証を重複して開始すると結果が変わる
-  installPendingLogin(session, [promptOutput(VERIFICATION_URL, code), promptOutput(VERIFICATION_URL, 'JKLM-NPQR')])
-  const call = await callTool(session, 'aws_sso_login', { profile })
+  installPendingLogin(session, [promptOutput(code), promptOutput('JKLM-NPQR')])
+  const call = await callTool(session, LOGIN_TOOL, { profile })
   assert.equal(structuredOf(call)['state'], 'pending')
   assert.equal(structuredOf(call)['userCode'], code)
 }
 
-Given(/^プロファイル `([\w-]+)` の `aws_sso_login` が承認の URL とコードを返し、利用者の承認を待っている$/, async function (this: AssertWorld, profile: string) {
-  await startPendingLogin(sessionOf(this), profile, 'ABCD-EFGH')
+Given(/^プロファイル ([\w-]+) のログインが、利用者の承認を待っている$/, async function (this: AssertWorld, profile: string) {
+  await startPendingLogin(sessionOf(this), profile, FIRST_CODE)
 })
 
-Given(/^プロファイル `([\w-]+)` の `aws_sso_login` が承認の URL とコード `([\w-]+)` を返し、利用者の承認を待っている$/, async function (this: AssertWorld, profile: string, code: string) {
+Given(/^プロファイル ([\w-]+) のログインが、コード ([\w-]+) の承認を待っている$/, async function (this: AssertWorld, profile: string, code: string) {
   await startPendingLogin(sessionOf(this), profile, code)
 })
 
-Given('プロファイル `plain` に、SSO の設定が無い', function (this: AssertWorld) {
+Given(/^プロファイル ([\w-]+) に、IAM Identity Center の設定がある$/, function (this: AssertWorld, profile: string) {
+  writeSsoProfile(sessionOf(this), profile)
+})
+
+Given('エージェントの開始したログインが、利用者の承認を待っている', async function (this: AssertWorld) {
+  const session = sessionOf(this)
+  installFakeAws(session, { hang: true })
+  const call = await callTool(session, LOGIN_TOOL, {})
+  assert.equal(structuredOf(call)['state'], 'pending')
+  await recordAwscliProcess(session, isLoginCall)
+})
+
+Given('同じ接続で、ログインの開始が、認証情報の不足で失敗している', async function (this: AssertWorld) {
+  const session = sessionOf(this)
+  installFakeAws(session, { fixture: 'sso-login.no-config' })
+  const call = await callTool(session, LOGIN_TOOL, {})
+  assert.equal(structuredOf(call)['kind'], 'auth-missing')
+})
+
+Given('IAM Identity Center が、承認の URL とコードを発行できる状態に戻っている', function (this: AssertWorld) {
+  installFakeAws(sessionOf(this), { hang: true })
+})
+
+Given('利用者の環境から、IAM Identity Center に接続できない', function (this: AssertWorld) {
+  installFakeOutput(sessionOf(this), {
+    stderr: '\naws: [ERROR]: Could not connect to the endpoint URL: "https://oidc.ap-northeast-9.amazonaws.com/client/register"\n',
+    exitCode: 255,
+  })
+})
+
+Given(/^プロファイル [\w-]+ に、SSO の設定が無い$/, function (this: AssertWorld) {
   installFakeAws(sessionOf(this), { fixture: 'sso-login.no-config' })
 })
 
-Given('awscli の `aws sso login` が、承認の URL とコードを出力せずに、終了コード 0 で終了する', function (this: AssertWorld) {
+// 以前の承認が有効なら、awscli は URL とコードを出力せずに終了コード 0 で終了する
+Given(/^プロファイル [\w-]+ の以前のログインの承認が、まだ有効になっている$/, function (this: AssertWorld) {
   installFakeAws(sessionOf(this), { fixture: 'sso-login.cached' })
 })
 
-Then(/^結果の `verificationUrlComplete` が `(\S+)` になる$/, function (this: AssertWorld, expected: string) {
-  assert.equal(lastStructured(this)['verificationUrlComplete'], expected)
+Then('コードを入力せずに承認できる URL が返る', function (this: AssertWorld) {
+  assert.equal(lastStructured(this)['verificationUrlComplete'], COMPLETE_URL)
 })
 
-Then('結果の structuredContent の `verificationUrl` と `userCode` が、最初の呼び出しの結果と一致する', function (this: AssertWorld) {
+Then('最初のログインと同じ承認の URL とコードが返る', function (this: AssertWorld) {
   const calls = callsOf(sessionOf(this))
   assert.equal(calls.length, 2)
   const [first, second] = calls.map((call) => {
@@ -119,67 +156,108 @@ Then('結果の structuredContent の `verificationUrl` と `userCode` が、最
   assert.deepEqual(second, first)
 })
 
-Then('`aws sso login` の起動は最初の呼び出しの 1 件だけになる', function (this: AssertWorld) {
+Then('新しいログインは開始されない', function (this: AssertWorld) {
   const logins = awscliCalls(sessionOf(this)).filter(arguments_ => isLoginCall(arguments_))
   assert.equal(logins.length, 1)
 })
 
-Then('結果の structuredContent に `verificationUrl` と `userCode` が無い', function (this: AssertWorld) {
+Then('ログインは開始されない', function (this: AssertWorld) {
+  assert.deepEqual(awscliCalls(sessionOf(this)), [['--version']])
+})
+
+Then('承認の URL とコードは返らない', function (this: AssertWorld) {
   const structured = lastStructured(this)
   assert.ok(!('verificationUrl' in structured))
   assert.ok(!('userCode' in structured))
 })
 
-Given('awscli の `aws sso login` が、承認の URL とコードを出力せず、終了もしない', function (this: AssertWorld) {
+Given('IAM Identity Center が、承認の URL を発行しない', function (this: AssertWorld) {
   installLoginWithoutUrl(sessionOf(this))
 })
 
-Given('クライアントの `aws_sso_login` の呼び出しが、awscli が承認の URL とコードを出力するのを待っている', async function (this: AssertWorld) {
+Given('エージェントの開始したログインが、承認の URL とコードの発行を待っている', async function (this: AssertWorld) {
   const session = sessionOf(this)
-  installPendingLogin(session, [promptOutput(VERIFICATION_URL, 'ABCD-EFGH')], PROMPT_DELAY_SECONDS)
-  await startCall(session, 'aws_sso_login', isLoginCall)
+  installPendingLogin(session, [promptOutput(FIRST_CODE)], PROMPT_DELAY_SECONDS)
+  await startCall(session, LOGIN_TOOL, isLoginCall)
 })
 
-When('利用者のエージェントが、MCP のクライアントから、次の入力でツールを呼び出し、{int} 秒が過ぎる', async function (this: AssertWorld, seconds: number, block: string) {
-  shortenPromptTimeout(this, seconds)
-  await callLines(sessionOf(this), block)
+When(/^エージェントが、プロファイル ([\w-]+) のログインを(?:もう一度)?開始する$/, async function (this: AssertWorld, profile: string) {
+  await callTool(sessionOf(this), LOGIN_TOOL, { profile })
 })
 
-When('awscli が URL とコードを出力した後に、クライアントが、同じ接続で `aws_sso_login_status` を呼び出す', async function (this: AssertWorld, block: string) {
+When('エージェントが、ログインを開始する', async function (this: AssertWorld) {
+  await callTool(sessionOf(this), LOGIN_TOOL, {})
+})
+
+When(/^エージェントが、プロファイル ([\w-]+) のログインを開始し、制限時間が過ぎる$/, async function (this: AssertWorld, profile: string) {
+  shortenPromptTimeout(this)
+  await callTool(sessionOf(this), LOGIN_TOOL, { profile })
+})
+
+When('エージェントが、ログインを開始し、制限時間が過ぎる', async function (this: AssertWorld) {
+  shortenPromptTimeout(this)
+  await callTool(sessionOf(this), LOGIN_TOOL, {})
+})
+
+When('エージェントが、承認の URL とコードの発行の後に、ログインの状態を確認する', async function (this: AssertWorld) {
   const session = sessionOf(this)
   const deadline = performance.now() + PROMPT_WAIT_MS
   for (;;) {
-    await callLines(session, block)
+    await callTool(session, STATUS_TOOL, {})
     const { state, userCode } = lastStructured(this)
     if (state !== 'pending' || userCode !== undefined || performance.now() > deadline) return
     await sleep(POLL_INTERVAL_MS)
   }
 })
 
-Then('結果の detail が、`aws_sso_login` をもう一度呼び出す案内を含む', function (this: AssertWorld) {
-  assert.match(String(lastStructured(this)['detail']), /Call aws_sso_login again/)
-})
-
-Then('`aws sso login` のプロセスが終了する', async function (this: AssertWorld) {
+Then('開始したログインが終了する', async function (this: AssertWorld) {
   const session = sessionOf(this)
   assert.ok(awscliCalls(session).some(arguments_ => isLoginCall(arguments_)), '`aws sso login` が起動していません')
-  session.awscliPid = readPidFile(fakeOf(session).pidFilePath)
   await assertAwscliTerminated(session)
 })
 
-Then(/^`([\w-]+)` の `(\w+)` の結果が、状態 pending と.*コード `([\w-]+)` を返す$/, function (this: AssertWorld, profile: string, tool: string, code: string) {
-  const call = callsOf(sessionOf(this)).findLast(({ name, arguments: input }) => name === tool && input['profile'] === profile)
+/**
+tool をプロファイルに指定した最後の呼び出しが、コードの承認待ちを返したことを確かめる
+*/
+function assertPending(world: AssertWorld, tool: string, profile: string, code: string): void {
+  const call = callsOf(sessionOf(world)).findLast(({ name, arguments: input }) => name === tool && input['profile'] === profile)
   assert.ok(call !== undefined, `${tool} を ${profile} で呼び出していません`)
   const { state, userCode } = structuredOf(call)
   assert.deepEqual({ state, userCode }, { state: 'pending', userCode: code })
+}
+
+Then(/^プロファイル ([\w-]+) の開始したログインが、[\w-]+ と異なるコード ([\w-]+) の承認待ちになる$/, function (this: AssertWorld, profile: string, code: string) {
+  assertPending(this, LOGIN_TOOL, profile, code)
 })
 
-Then('結果が、状態 pending と、その URL とコードを返す', function (this: AssertWorld) {
-  const { state, verificationUrl, userCode } = lastStructured(this)
-  assert.deepEqual({ state, verificationUrl, userCode }, { state: 'pending', verificationUrl: VERIFICATION_URL, userCode: 'ABCD-EFGH' })
+Then(/^プロファイル ([\w-]+) の確認したログインが、コード ([\w-]+) の承認待ちになる$/, function (this: AssertWorld, profile: string, code: string) {
+  assertPending(this, STATUS_TOOL, profile, code)
 })
 
-Then('`aws sso login` のプロセスは終了していない', function (this: AssertWorld) {
+Then('ログインが、利用者の承認待ちになる', function (this: AssertWorld) {
+  assert.equal(lastStructured(this)['state'], 'pending')
+})
+
+Then('承認の URL が返る', function (this: AssertWorld) {
+  const session = sessionOf(this)
+  const url = String(lastStructured(this)['verificationUrl'])
+  // 実物の IAM Identity Center が発行する URL は、実行のたびに変わる
+  if (session.level === '@system-integration') assert.ok(url.startsWith('https://'), url)
+  else assert.equal(url, VERIFICATION_URL)
+})
+
+Then(/^コード ([\w-]+) が返る$/, function (this: AssertWorld, code: string) {
+  assert.equal(lastStructured(this)['userCode'], code)
+})
+
+Then('ログインの状態を確認しても、利用者の承認待ちになっている', async function (this: AssertWorld) {
+  const session = sessionOf(this)
+  const call = await callTool(session, STATUS_TOOL, { profile: lastCallOf(session).arguments['profile'] })
+  assertSucceeded(call)
+  assert.equal(structuredOf(call)['state'], 'pending')
+})
+
+Then('開始したログインは終了していない', function (this: AssertWorld) {
   const { awscliPid } = sessionOf(this)
   assert.ok(awscliPid !== undefined && !isTerminated(awscliPid), `aws sso login のプロセスが終了しています: ${String(awscliPid)}`)
 })

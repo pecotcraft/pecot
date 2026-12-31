@@ -1,12 +1,13 @@
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- World は可変のクラスで、step が状態を書く */
 import assert from 'node:assert/strict'
 
-import { Given, Then } from '@cucumber/cucumber'
+import { Given, Then, When } from '@cucumber/cucumber'
 
 import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
-import { isRecord } from '../../../cli/tests/_helpers/records.js'
-import { installFakeOutput, sessionOf } from './session.js'
-import { structuredValue } from './structured-content.js'
+import { callTool, installFakeOutput, sessionOf } from './session.js'
+import { structuredRecords } from './structured-content.js'
+
+const STATUSES = new Map([['利用可能', 'available'], ['停止中', 'stopped']])
 
 interface DatabaseInstance {
   readonly DBInstanceIdentifier: string
@@ -20,13 +21,13 @@ function outputOf(instances: readonly DatabaseInstance[]): { readonly stdout: st
   return { stdout: JSON.stringify({ DBInstances: instances }) }
 }
 
-function returnedInstances(world: AssertWorld): readonly Readonly<Record<string, unknown>>[] {
-  const value = structuredValue(world, 'DBInstances')
-  assert.ok(Array.isArray(value), `DBInstances が配列になりません: ${JSON.stringify(value)}`)
-  return value.filter(item => isRecord(item))
+function returnedInstance(world: AssertWorld, identifier: string): Readonly<Record<string, unknown>> | undefined {
+  return structuredRecords(world, 'DBInstances').find(item => item['DBInstanceIdentifier'] === identifier)
 }
 
-Given(/^RDS に、クラス `([\w.]+)`、状態 `([\w-]+)` の DB インスタンス `([\w-]+)` がある$/, function (this: AssertWorld, instanceClass: string, status: string, identifier: string) {
+Given(/^RDS に、クラスが ([\w.]+) で、(利用可能な|停止中の) DB インスタンス ([\w-]+) がある$/, function (this: AssertWorld, instanceClass: string, state: string, identifier: string) {
+  const status = STATUSES.get(state.slice(0, -1))
+  assert.ok(status !== undefined)
   const instances = [
     ...(databaseInstances.get(this) ?? []),
     { DBInstanceIdentifier: identifier, DBInstanceClass: instanceClass, DBInstanceStatus: status },
@@ -35,13 +36,18 @@ Given(/^RDS に、クラス `([\w.]+)`、状態 `([\w-]+)` の DB インスタ�
   installFakeOutput(sessionOf(this), outputOf(instances))
 })
 
-Then(/^結果の structuredContent の `DBInstances` が、(`.+`) の (\d+) 件になる$/, function (this: AssertWorld, names: string, count: string) {
-  const expected = names.split(' と ').map(name => name.replaceAll('`', ''))
-  assert.equal(expected.length, Number(count))
-  assert.deepEqual(returnedInstances(this).map(instance => instance['DBInstanceIdentifier']), expected)
+When('エージェントが、DB インスタンスの一覧を取得する', async function (this: AssertWorld) {
+  await callTool(sessionOf(this), 'aws_rds_describe_db_instances', {})
 })
 
-Then(/^結果の structuredContent の `DBInstances` で、`([\w-]+)` の `(\w+)` が `([^`]+)` になる$/, function (this: AssertWorld, identifier: string, key: string, expected: string) {
-  const instance = returnedInstances(this).find(item => item['DBInstanceIdentifier'] === identifier)
-  assert.equal(new Map(Object.entries(instance ?? {})).get(key), expected)
+Then(/^DB インスタンス ([\w-]+) と ([\w-]+) の 2 件が返る$/, function (this: AssertWorld, first: string, second: string) {
+  assert.deepEqual(structuredRecords(this, 'DBInstances').map(instance => instance['DBInstanceIdentifier']), [first, second])
+})
+
+Then(/^DB インスタンス ([\w-]+) のクラスが、([\w.]+) になる$/, function (this: AssertWorld, identifier: string, expected: string) {
+  assert.equal(returnedInstance(this, identifier)?.['DBInstanceClass'], expected)
+})
+
+Then(/^DB インスタンス ([\w-]+) の状態が、(利用可能|停止中)になる$/, function (this: AssertWorld, identifier: string, state: string) {
+  assert.equal(returnedInstance(this, identifier)?.['DBInstanceStatus'], STATUSES.get(state))
 })
