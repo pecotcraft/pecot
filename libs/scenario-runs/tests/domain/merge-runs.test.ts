@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { unmetMergeConditions, unmetOpenConditions } from '../../src/domain/merge-runs.js'
-import type { TriggeredRun } from '../../src/domain/merge-runs.js'
+import { unmetCreationConditions, unmetMergeConditions, unmetOpenConditions } from '../../src/domain/merge-runs.js'
+import type { BranchRun, TriggeredRun } from '../../src/domain/merge-runs.js'
 import { explains } from '../_helpers/explains.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
 
@@ -38,6 +38,26 @@ describe('unmetOpenConditions', () => {
     await explains('PR の作成で開始したワークフローの実行を待つ処理の、終了の判定のテストです。満たしていない条件が無い場合だけ、待機を終了できることを確認します。')
     const given = givenStepSync('PR の作成以後の、実行の一覧がある', () => runs)
     const unmet = whenStepSync('満たしていない条件を求める', () => unmetOpenConditions(given))
+    thenStepSync('期待した条件だけを返す', () => {
+      expect(unmet).toEqual(expected)
+    })
+  })
+})
+
+describe('unmetCreationConditions', () => {
+  const branch = 'cuj/1-abcd/31'
+  const closed: BranchRun = { ...CLOSED, status: 'queued', headBranch: branch }
+  const issues: BranchRun = { ...ISSUES, status: 'queued', headBranch: 'main' }
+  it.for<{ readonly name: string, readonly runs: readonly BranchRun[], readonly mergedAt: string | undefined, readonly expected: readonly string[] }>([
+    { name: 'PR がマージされていない', runs: [], mergedAt: undefined, expected: ['PR がマージされていません'] },
+    { name: '実行が 1 つも無い', runs: [], mergedAt: MERGED_AT, expected: ['マージ以後の pull_request の実行がありません', 'マージ以後の issues の実行がありません'] },
+    { name: 'pull_request の実行が別のブランチにだけある', runs: [{ ...closed, headBranch: 'cuj/1-abcd/30' }, issues], mergedAt: MERGED_AT, expected: ['マージ以後の pull_request の実行がありません'] },
+    { name: 'pull_request の実行がマージより前にだけある', runs: [{ ...closed, createdAt: OPENED.createdAt }, issues], mergedAt: MERGED_AT, expected: ['マージ以後の pull_request の実行がありません'] },
+    { name: '完了していない実行がそろっている', runs: [closed, issues], mergedAt: MERGED_AT, expected: [] },
+  ])('$name とき、満たしていない条件として $expected を返す', async ({ runs, mergedAt, expected }) => {
+    await explains('PR のマージの後に、ワークフローの実行が作成されたかを判定する関数のテストです。実行の完了を待たず、対象の PR の実行があるかだけを判定することを確認します。')
+    const given = givenStepSync('PR のマージの日時と、実行の一覧がある', () => ({ runs, mergedAt }))
+    const unmet = whenStepSync('満たしていない条件を求める', () => unmetCreationConditions(given.runs, { mergedAt: given.mergedAt, headBranch: branch, events: ['pull_request', 'issues'] }))
     thenStepSync('期待した条件だけを返す', () => {
       expect(unmet).toEqual(expected)
     })

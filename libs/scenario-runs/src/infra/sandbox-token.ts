@@ -6,7 +6,7 @@ import { GhError, githubRequests } from './github-requests.js'
 import { sandboxRepositoryName } from './sandbox-target.js'
 
 const OWNER = 'pecotcraft'
-// 1 つの Scenario は github-mcp-server を最初のトークンのまま使い続ける。step の上限（30 分）より長く残るトークンだけを使い回す
+// 残りが 30 分未満のトークンは作り直す。Scenario の途中では、World の refreshToken が更新し、公式の MCP サーバに接続し直す
 const REUSE_MARGIN_MS = 30 * 60 * 1000
 
 /**
