@@ -25,7 +25,7 @@ function expectEqual(what: string, actual: unknown, expected: unknown): void {
 }
 
 // 番号を書かない Issue の番号。列ごとに変えて、記録で列を区別できるようにする
-const ONLY_ISSUE = new Map([['Ready', 1], ['Active', 2], ['Blocked', 4], ['Backlog', 7], ['Pending', 8]])
+const ONLY_ISSUE = new Map([['Ready', 1], ['Active', 2], ['In Review', 3], ['Blocked', 4], ['Backlog', 7], ['Pending', 8]])
 const [PULL_REQUEST_CARD, TRACKER_CARD, EPIC_CARD] = [10, 11, 12]
 const UNSTARTED_PREREQUISITE = 9
 
@@ -47,7 +47,7 @@ Given(/^ボードの (\w+) の列に、`acme\/(\w+)` の Issue #(\d+) がある$
   addCard(scenario, boardOf(scenario), column, number, { repository })
 })
 
-Given(/^(?:`(\w+)` の)?ボードの (\w+) の列に、(?:前提・ブランチ・PR の無い|前提の無い) Issue がある$/u, function (this: World, name: string | null, column: string) {
+Given(/^(?:`(\w+)` の)?ボードの (\w+(?: \w+)?) の列に、(?:前提・ブランチ・PR の無い |前提の無い )?Issue がある$/u, function (this: World, name: string | null, column: string) {
   const scenario = boardScenarioOf(this)
   addCard(scenario, boardOf(scenario, name ?? undefined), column, onlyNumberOf(column))
 })
@@ -122,10 +122,10 @@ Given('#{int} は、マージされた PR の無いまま閉じられている',
   Object.assign(factsOf(boardScenarioOf(this), number), { state: 'CLOSED', pullRequests: [] })
 })
 
-Given('その Issue は、閉じられている', function (this: World) {
+Given('その Issue は、PR のマージで閉じられている', function (this: World) {
   const scenario = boardScenarioOf(this)
   const { number } = onlyCard(scenario)
-  factsOf(scenario, number).state = 'CLOSED'
+  Object.assign(factsOf(scenario, number), { state: 'CLOSED', pullRequests: [{ number: number * 10, state: 'MERGED' }] })
 })
 
 Given('#{int} の PR が、レビュー中になっている', function (this: World, number: number) {
@@ -324,7 +324,7 @@ Then(/^(#\d+(?: と #\d+)?) は、(\w+) の列に残る$/u, function (this: Worl
   for (const number of issueNumbersIn(issues)) requireStaying(this, cardOf(boardScenarioOf(this), number), column)
 })
 
-Then('その Issue は、{word} の列に残る', function (this: World, column: string) {
+Then(/^その Issue は、(\w+(?: \w+)?) の列に残る$/u, function (this: World, column: string) {
   requireStaying(this, onlyCard(boardScenarioOf(this)), column)
 })
 

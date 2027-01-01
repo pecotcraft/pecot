@@ -40,7 +40,7 @@ entries:
     stdin: none
     output:
       format: none
-    diagnostics: '実行のログに、移動ごとの結果の行（`moved`）と、Status の書き込みごとの結果の行（`set`）と、削除した Archived の項目の結果の行（`deleted`）を出します。`warning` の行を出すのは、次のときです。ブランチか PR のある Issue が blocked のとき。判定を読めない Issue があるとき。書き込みに失敗したとき。Archived の項目を削除できなかったとき（項目ごとに、Issue か PR の番号とエラーの内容を出します）。ボードが定義していない値があるとき。GitHub Enterprise Server が Issue の依存関係に対応していないとき。進行の欄が旧い名前のときか、`pecot-priority`・`pecot-size` が残っているとき。`count` の行には、使った GraphQL の点数と残りを出します。rate limit を読んだ後にエラーで止まったときも出します。ただし、GitHub API のレート制限が原因で終了したときは、`count` の行を出しません。原因と、再実行できる時刻を `error` の行で出します。最後に、書き込みに失敗した Issue の数を `error` の行で出します。削除できなかった Archived の項目の数も、別の `error` の行で出します。閉じた Issue と、ブランチか PR のある Issue と、Backlog・Pending・Archived の列の Issue は動かしません。'
+    diagnostics: '実行のログに、移動ごとの結果の行（`moved`）と、Status の書き込みごとの結果の行（`set`）と、削除した Archived の項目の結果の行（`deleted`）を出します。`warning` の行を出すのは、次のときです。ブランチか PR のある Issue が blocked のとき。判定を読めない Issue があるとき。書き込みに失敗したとき。Archived の項目を削除できなかったとき（項目ごとに、Issue か PR の番号とエラーの内容を出します）。ボードが定義していない値があるとき。GitHub Enterprise Server が Issue の依存関係に対応していないとき。進行の欄が旧い名前のときか、`pecot-priority`・`pecot-size` が残っているとき。`count` の行には、使った GraphQL の点数と残りを出します。rate limit を読んだ後にエラーで止まったときも出します。ただし、GitHub API のレート制限が原因で終了したときは、`count` の行を出しません。原因と、再実行できる時刻を `error` の行で出します。最後に、書き込みに失敗した Issue の数を `error` の行で出します。削除できなかった Archived の項目の数も、別の `error` の行で出します。ブランチか PR のある Issue と、Backlog・Pending・Archived の列の Issue は動かしません。PR のマージで閉じた Issue のカードは、In Review の列に残ります。利用者が、そのカードを Archived の列に移動します。'
     environment:
       - name: GITHUB_SERVER_URL
         effect: '`token` を渡す先の GitHub のホストです。無いか空なら `github.com` にします。'
