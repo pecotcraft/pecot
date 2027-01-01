@@ -2,9 +2,25 @@
 
 Step 1・2 でボードのカードを読むとき、Step 4 の起票、既存の Issue に前提を追加するときに読む。
 
+## 使用するボードを決める
+
+Issue の進行の状態を、利用者が確認するボードに反映できるよう、カードを読み書きする前に、pecot-workflow の `project_list` でボードを決める。
+
+1. `project_list` の `repo` を、次の表のとおりに指定する
+
+   | 作業 | `repo` |
+   |---|---|
+   | ボードのカードを読む | 省略する |
+   | Issue を作る | Issue の作成先のリポジトリ |
+   | 前提の Issue のカードを読む | Issue の作成先のリポジトリ |
+   | 既存の Issue のカードを変更する | 既存の Issue のリポジトリ |
+
+2. 結果の `board` にある `owner` と `project_number` を、ボードの owner と番号にする
+3. `board` が無ければ、カードの変更と Issue の作成をせずに、`warnings` の理由と対処方法を利用者に示して止まる
+
 ## ボードのカードを読む
 
-1. ボードの owner と番号を、pecot-workflow の `project_list` で読む
+1. [使用するボードを決める](#使用するボードを決める) の手順で、ボードを決める
 2. `projects_list` で、ボードの欄（`list_project_fields`）を読む
 3. `projects_list` で、カード（`list_project_items`）を全ページ読む。`fields` には、`pecot-status`・`Status`・`pecot-lane` の欄の ID を渡す
 
@@ -15,7 +31,7 @@ Step 1・2 でボードのカードを読むとき、Step 4 の起票、既存�
 
    | 取得する情報 | 公式のツール |
    |---|---|
-   | ボードの owner と番号 | pecot-workflow の `project_list` |
+   | ボードの owner と番号 | pecot-workflow の `project_list`（[使用するボードを決める](#使用するボードを決める)） |
    | 親 Epic と sub-issue の題 | `issue_read`（`get`・`get_sub_issues`） |
    | 前提の Issue と、閉じる PR | `issue_read`（`get`） |
    | 前提の前提 | `issue_dependency_read`（`get_blocked_by`） |
@@ -40,7 +56,7 @@ Step 1・2 でボードのカードを読むとき、Step 4 の起票、既存�
    - 行は `- #N: 理由` の形にする。前提が別のリポにあれば `- owner/repo#N: 理由` にする
    - 節が無ければ、本文の末尾に見出しと行を追加する
    - 節に、この形と異なる行があれば、本文を変更せず、その行を利用者に提示する
-3. 既存の Issue のカードの `pecot-status` が `Ready` なら、`projects_write`（`update_project_item`）で `Blocked` に変更する。ほかの列なら変更しない
+3. [使用するボードを決める](#使用するボードを決める) の手順でボードを決める。既存の Issue のカードの `pecot-status` が `Ready` なら、`projects_write`（`update_project_item`）で `Blocked` に変更する。ほかの列なら変更しない
 
 ## 公式の MCP をつなぐ
 

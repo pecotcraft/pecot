@@ -669,32 +669,30 @@ entries:
     default_notes: {}
     behaviors: []
   PW-PROJECT-GET:
-    arguments:
-      key: '設定のキーです。今のキーは `aggregation_repo`（Epic を集めるリポジトリ）だけです。省くと要約を返します。'
     constraints: []
     stdin: none
     output:
       format: none
     mcp_output:
       fields:
-        key: '`key` を渡したときだけ入ります。読んだ設定のキーです。今は `aggregation_repo` だけです。'
-        value: 'キーの値です。未設定のときと、`key` を省いたときは入りません。'
-        project: '`key` を省いたときだけ入ります。設定の名前（`name`）・`host`・`owner`・`number`・`aggregation_repo`（未設定は `null`）です。'
-        repositories: '`key` を省いたときだけ入ります。登録したリポジトリの配列です。要素は `full_name`・`develop_branch`・`release_branch` を持ちます。ブランチの未設定は `null` です。'
-        configPath: '`key` を省いたときだけ入ります。使用中の設定ファイルの絶対パスです。'
+        project: '対象のリポジトリを登録したボードです。設定の名前（`name`）・`host`・`owner`・`number`・`aggregation_repo`（Epic を作成するリポジトリ。未登録は `null`）です。'
+        repositories: 'ボードに登録したリポジトリの配列です。要素は `full_name`・`develop_branch`・`release_branch` を持ちます。ブランチが未登録か、名前が空のときは `null` です。'
+        configPath: '設定を読み取った設定ファイルの絶対パスです。'
     diagnostics: default
     environment: []
     exit_status:
       - kind: no-active-project
-        when: 'アクティブなプロジェクトがありません。'
+        when: '設定ファイルが 1 つもありません。または、対象のリポジトリを登録した 2 つ以上のボードの中に、アクティブなボードがありません。'
       - kind: config-invalid
-        when: 'アクティブな設定ファイルの内容が不正です。'
+        when: '読み取れない設定ファイルがあります。対象のリポジトリを登録していない設定ファイルも含みます。'
+      - kind: repo-not-in-project
+        when: '対象のリポジトリが、どのボードの設定ファイルにも登録されていません。'
       - kind: invalid-input
-        when: '`key` が `aggregation_repo` ではありません。知らない引数などほかの引数の誤りも含みます。'
+        when: '知らない引数など、引数の誤りがあります。'
       - kind: project-root-not-found
         when: 'プロジェクトのルートを決められません。'
       - kind: git-unresolved
-        when: '`directory` が Git リポジトリの外です。'
+        when: '`directory` が Git リポジトリの外です。`repo` を省き、remote の URL から対象のリポジトリを読み取れないときも含みます。'
       - kind: other
         when: 'ほかの名前に当たらない失敗です。ツールの想定外の例外も含みます。'
       - kind: session-directory-unresolved
@@ -703,31 +701,18 @@ entries:
     effects:
       - target: file
         kind: read
-        what: 'アクティブな設定ファイルを読みます。'
+        what: 'すべてのプロジェクトの設定ファイルと、アクティブなプロジェクトの記録を読みます。'
+      - target: git
+        kind: read
+        what: '`repo` を省いたとき、git remote の URL を読みます。'
     prerequisites:
-      - 'アクティブなプロジェクトが要ります（`project_activate` で決めます）。'
+      - '対象のリポジトリを `repositories` か `aggregation_repo` に持つプロジェクトの設定が要ります。2 つ以上あるときは、`project_activate` でどれか 1 つをアクティブにします。'
     idempotent: true
     examples:
-      - arguments:
-          key: aggregation_repo
-        note: 'Epic を集めるリポジトリを返します。'
+      - arguments: {}
+        note: '作業ディレクトリのリポジトリを登録したボードの設定を返します。'
     default_notes: {}
-    behaviors:
-      - id: PW-PROJECT-GET-01
-        pattern: event
-        statement: '値を設定していると、その値を結果の `value` に入れます'
-      - id: PW-PROJECT-GET-02
-        pattern: event
-        statement: '未設定だと、結果に `value` を入れずに成功を返します'
-      - id: PW-PROJECT-GET-03
-        pattern: unwanted
-        statement: 'もしアクティブなプロジェクトが無いなら、`kind` が `no-active-project` の失敗を返します'
-      - id: PW-PROJECT-GET-04
-        pattern: unwanted
-        statement: 'もし `aggregation_repo` でないキーを渡したなら、`kind` が `invalid-input` の失敗を返します'
-      - id: PW-PROJECT-GET-05
-        pattern: event
-        statement: '`key` を省いて呼ぶと、アクティブなプロジェクトの要約を `project` に、登録したリポジトリのブランチを `repositories` に入れます'
+    behaviors: []
   PW-PROJECT-LIST:
     constraints: []
     stdin: none
@@ -735,7 +720,8 @@ entries:
       format: none
     mcp_output:
       fields:
-        projects: 'projects ディレクトリにあるプロジェクトの設定の配列です。1 つも無ければ空です。要素は `name`（`.json` を除いたファイル名）と `active`（アクティブな設定か）を持ちます。'
+        projects: 'projects ディレクトリにあるプロジェクトの設定の配列です。1 つも無ければ空です。要素は `name`（`.json` を除いたファイル名）・`active`（アクティブな設定か）・`owner`・`project_number`（ボードの所有者と番号）を持ちます。読み取れない設定の要素は `name` と `active` だけを持ち、誤りを `warnings` に入れます。'
+        board: '対象のリポジトリの Issue に使用するボードです。`repository`・`name`・`owner`・`project_number` を持ちます。決められないときは入りません。理由と対処方法を `warnings` に入れます。'
     diagnostics: default
     environment: []
     exit_status:
@@ -754,22 +740,16 @@ entries:
       - target: file
         kind: read
         what: '`.pecot/config/projects/` の下の設定ファイルと、アクティブなプロジェクトの設定を読みます。'
+      - target: git
+        kind: read
+        what: '`repo` を省くと、remote の URL を読み、対象のリポジトリを決めます。'
     prerequisites: []
     idempotent: true
     examples:
       - arguments: {}
-        note: '設定ファイルとアクティブなプロジェクトを返します。'
+        note: 'ボードの一覧と、作業ディレクトリのリポジトリの Issue に使用するボードを返します。'
     default_notes: {}
-    behaviors:
-      - id: PW-PROJECT-LIST-01
-        pattern: event
-        statement: '設定ファイルがあると、ファイル名の順で `projects` に並べます'
-      - id: PW-PROJECT-LIST-02
-        pattern: event
-        statement: 'アクティブなプロジェクトの設定ファイルがあると、その要素の `active` を `true` にします'
-      - id: PW-PROJECT-LIST-03
-        pattern: event
-        statement: '設定ファイルが 1 つも無いと、`projects` を空の配列にして返します'
+    behaviors: []
   PW-SESSION-FINISH:
     arguments:
       pr_ref: 'PR の参照です。`owner/repo/N` か、番号だけの短い形 `N` で渡します。'
