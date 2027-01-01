@@ -2201,7 +2201,7 @@
     {
       "id": "PW-PROJECT-GET",
       "name": "project_get",
-      "description": "Show the value of a key of the project config (aggregation_repo: the Epic aggregation repository), or without key, the overview of the active project, its registered repositories with their branches, and the path of the config file",
+      "description": "Get the project config of the board that the target repository is registered to: the repository where Epics are created, the registered repositories with their develop and release branches, and the path of the config file. When several boards include the repository, the active one among them is used. Settings that are not registered are null",
       "surfaces": {
         "mcp": {
           "tool": "project_get"
@@ -2211,15 +2211,7 @@
       "deprecated": false,
       "input": {
         "type": "object",
-        "properties": {
-          "key": {
-            "type": "string",
-            "enum": [
-              "aggregation_repo"
-            ],
-            "description": "Key of the project config (aggregation_repo: the Epic aggregation repository)"
-          }
-        },
+        "properties": {},
         "required": [],
         "additionalProperties": false
       },
@@ -2228,19 +2220,7 @@
         "output": {
           "type": "object",
           "properties": {
-            "key": {
-              "description": "Key that was read (omitted when key was not given)",
-              "type": "string",
-              "enum": [
-                "aggregation_repo"
-              ]
-            },
-            "value": {
-              "description": "Value of the key (omitted when it is not set, or when key was not given)",
-              "type": "string"
-            },
             "project": {
-              "description": "Overview of the active project (only when key was not given)",
               "type": "object",
               "properties": {
                 "name": {
@@ -2262,7 +2242,7 @@
                   "description": "Number of the board"
                 },
                 "aggregation_repo": {
-                  "description": "Epic aggregation repository (null when not set)",
+                  "description": "Repository where Epics are created (null when not set)",
                   "type": [
                     "string",
                     "null"
@@ -2276,10 +2256,10 @@
                 "number",
                 "aggregation_repo"
               ],
-              "additionalProperties": false
+              "additionalProperties": false,
+              "description": "Board that the target repository is registered to"
             },
             "repositories": {
-              "description": "Registered repositories, in registration order (only when key was not given)",
               "type": "array",
               "items": {
                 "type": "object",
@@ -2309,11 +2289,12 @@
                   "release_branch"
                 ],
                 "additionalProperties": false
-              }
+              },
+              "description": "Registered repositories, in registration order"
             },
             "configPath": {
-              "description": "Absolute path of the project config file (only when key was not given)",
-              "type": "string"
+              "type": "string",
+              "description": "Absolute path of the config file that was read"
             },
             "kind": {
               "type": "string",
@@ -2335,7 +2316,22 @@
               "description": "Warning messages; continuation lines of a message are indented by two spaces (omitted when there is none)"
             }
           },
-          "additionalProperties": false
+          "additionalProperties": false,
+          "anyOf": [
+            {
+              "required": [
+                "project",
+                "repositories",
+                "configPath"
+              ]
+            },
+            {
+              "required": [
+                "kind",
+                "detail"
+              ]
+            }
+          ]
         },
         "annotations": {
           "readOnlyHint": true,
@@ -2346,7 +2342,7 @@
     {
       "id": "PW-PROJECT-LIST",
       "name": "project_list",
-      "description": "List available projects",
+      "description": "List the boards that have a project config, and return the board to use for the Issues of the target repository (repo, or the git remote without it). When the board is not decided, warnings says why and what to do",
       "surfaces": {
         "mcp": {
           "tool": "project_list"
@@ -2396,6 +2392,37 @@
                 "additionalProperties": false
               },
               "description": "Project configs under the projects directory (an empty array when there is none)"
+            },
+            "board": {
+              "description": "The board to use for the Issues of the target repository: the one whose config includes the repository; when several do, the active one among them. Omitted when it is not decided; warnings then says why and what to do",
+              "type": "object",
+              "properties": {
+                "repository": {
+                  "type": "string",
+                  "description": "The target repository (owner/repo)"
+                },
+                "name": {
+                  "type": "string",
+                  "description": "Name of the project config of the board"
+                },
+                "owner": {
+                  "type": "string",
+                  "description": "Owner of the board, for projects_list and projects_write"
+                },
+                "project_number": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Number of the board, for projects_list and projects_write"
+                }
+              },
+              "required": [
+                "repository",
+                "name",
+                "owner",
+                "project_number"
+              ],
+              "additionalProperties": false
             },
             "kind": {
               "type": "string",

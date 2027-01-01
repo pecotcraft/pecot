@@ -14,7 +14,7 @@ import { diffPptxSnapshots, snapshotPptx } from '../../../cli/tests/_helpers/ppt
 import { colorBounds, CONVERT_TIMEOUT_MS, ppmToPng, rasterize, readPpm } from '../../../cli/tests/_helpers/raster.js'
 import { readZipEntries } from '../../../cli/tests/_helpers/zip-entries.js'
 import { CHANGED_BODY, DIAGRAM_FILE, diagramSvg, REPLACED_IMAGE } from './converted-project.js'
-import { compareImages, screenshotSvg } from './image-comparison.js'
+import { compareImages, drawSvg } from './image-comparison.js'
 import { inWork } from './in-process-server.js'
 import { callTool, structuredOf } from './tool-call.js'
 
@@ -219,8 +219,8 @@ Then(/^PPTX のスライドの図に、「([^」]+)」の文字が表示され�
   const image = entries.get(targetOf(entries, 'ppt/slides/slide1.xml', 'image') ?? '')
   assert.ok(image !== undefined, 'PPTX の 1 枚目に画像がありません')
   this.attach(image, { mediaType: 'image/png', fileName: 'PPTX の図' })
-  const [labeled, unlabeled] = [await screenshotSvg(diagramSvg(label)), await screenshotSvg(diagramSvg(''))]
-  this.attach(labeled, { mediaType: 'image/png', fileName: 'Chromium で表示した図' })
+  const [labeled, unlabeled] = [await drawSvg(diagramSvg(label)), await drawSvg(diagramSvg(''))]
+  this.attach(labeled, { mediaType: 'image/png', fileName: 'canvas に描画した図' })
   const difference = { labeled: await compareImages(image, labeled), unlabeled: await compareImages(image, unlabeled) }
   assert.ok(difference.labeled * 4 < difference.unlabeled, `異なる画素の割合: ${JSON.stringify(difference)}`)
 })

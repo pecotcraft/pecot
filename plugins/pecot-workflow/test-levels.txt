@@ -3,6 +3,8 @@ component cli/src/
 component-integration cli/src/commands/tests/branch-check.test.ts
 component-integration cli/src/commands/tests/directory-option.test.ts
 component-integration cli/src/commands/tests/flag-hint.test.ts
+component-integration cli/src/commands/tests/project-get.test.ts
+component-integration cli/src/commands/tests/project-list.test.ts
 component-integration cli/src/commands/tests/work-target.test.ts
 component-integration cli/src/infra/tests/
 component cli/src/infra/tests/state-store.test.ts

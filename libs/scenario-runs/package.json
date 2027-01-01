@@ -52,7 +52,6 @@
     ],
     "ignoreExportsUsedInFile": true,
     "ignoreBinaries": [
-      "allure",
       "nx"
     ]
   },

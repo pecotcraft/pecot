@@ -227,9 +227,9 @@ function requireMerged(out: Readonly<Output>, raw: unknown, reference: Readonly<
 }
 
 // PR が閉じる Issue。本文の閉じる語と、head ブランチの末尾の番号
-function closingReferences(merged: Readonly<MergedPullRequest>): readonly IssueReference[] {
+function closingReferences(merged: Readonly<MergedPullRequest>, host: string): readonly IssueReference[] {
   const { pullRequest } = merged
-  const numbers = new Set(extractClosingIssueNumbers(merged.body, pullRequest.repository))
+  const numbers = new Set(extractClosingIssueNumbers(merged.body, pullRequest.repository, host))
   const branchNumber = extractIssueNumberFromBranch(pullRequest.headRefName)
   if (isPositive(branchNumber)) numbers.add(branchNumber)
   return [...numbers].toSorted((a, b) => a - b).map(number => createIssueReference(pullRequest.repository, number))
@@ -333,7 +333,7 @@ async function finish(input: FinishInput, context: Readonly<FinishContext>): Pro
   const config = requireConfigFor(out, location, input.project, ['session', 'finish']).config
   const merged = requireMerged(out, input.reads.pull_request, reference)
   context.record.hasStarted = true
-  const heads = closingReferences(merged)
+  const heads = closingReferences(merged, config.host)
   judgeAfterMerge(context, input, config, merged, heads)
   await localCleanupAfterMerge(context, merged.pullRequest.headRefName, config, location)
   removeActiveFlags(out, new Set(heads.map(head => head.number)))

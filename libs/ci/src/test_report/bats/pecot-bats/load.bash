@@ -34,7 +34,7 @@ _pecot_bats_step() { # <関数名> <種類> <名前>
     printf '# pecot-step: %s %s: %s\n' "$(allure_result_now_ms)" "$kind" "$1" >&3
 }
 
-# severity <段階>: 場所から決まる重大度の代わりに、この @test にこの段階を付ける。本体の explains の後で呼ぶ。
+# severity <段階>: project とテストの分類で決まる重大度の代わりに、この @test にこの段階を付ける。本体の explains の後で呼ぶ。
 severity() {
     case "${1:-}" in
         blocker | critical | normal | minor | trivial) ;;

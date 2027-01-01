@@ -28,7 +28,7 @@ pnpm exec allure open .pecot/work/670/report
 
 - 結果のディレクトリに `*-result.json` がある。JUnit XML は、今までと同じ場所に同じ中身である
 - `generate.py` は、動かしていないレーンの名前を出して続ける
-- レポートのテストの一覧が、テストに書いた題で並ぶ。`epic`・`feature`・`story`（#811）で木になっている
+- レポートのテストの一覧が、テストに書いた題で並ぶ。`epic`・`category`・`feature`・`story`（#1890）で木になっている
 - 落ちたテストを 1 つ用意して動かすと、理由とスタックが出る
 
 pytest のレーンも同じに確かめる。
@@ -41,7 +41,7 @@ ls .githooks/test-results/test-nx-cache/allure-results | head
 ## 2. 要件の ID のつながり（US2）
 
 ```bash
-# verifies が tag を残すこと
+# verifies が annotation を残すこと
 pnpm exec vitest run --root libs/living-docs tests/verifies.test.ts
 
 # サイトを作り、項目のリンクを見る
@@ -56,7 +56,7 @@ pnpm exec vitest run --root libs/interface-spec --config vitest.site.config.ts t
 
 - 開発版のサイトの振る舞いの項目に、`test-report/index.html?tags=<ID>` のリンクがある。合否の表示は無い
 - `PECOT_SITE_SIDE` を付けずに作ると、項目のリンクもフッターのリンクも無い
-- レポートのテストを開くと、要件の ID の tag がある。サイトへのリンクは無い
+- レポートのテストを開くと、要件の ID も、サイトへのリンクも無い（2026-12-31 に改めた。#1890）
 
 ## 3. 添付（US1 の 6）
 

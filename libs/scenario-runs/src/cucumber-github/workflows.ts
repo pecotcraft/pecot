@@ -14,6 +14,7 @@ import type { AssertWorld } from '../cucumber/assert/world.js'
 import { unmetMergeConditions, unmetOpenConditions } from '../domain/merge-runs.js'
 import type { CreatedItem } from '../domain/stream.js'
 import { failedStepLogs, jobsOfRun, withoutRunnerCommands } from '../infra/run-logs.js'
+import type { Job } from '../infra/run-logs.js'
 import { retryGitRemote } from '../infra/git-remote.js'
 import { githubOpsRuns, isProjectLinked, isStackRegistered, unexpectedOperations } from '../infra/github-ops-runs.js'
 import type { OpsRun, OpsRuns } from '../infra/github-ops-runs.js'
@@ -71,6 +72,8 @@ interface WorkflowState {
   readonly cleanups: Cleanup[]
   readonly environment: Map<string, string | undefined>
   readonly numbers: Map<string, number>
+  // 同時に開始したボードの同期の、契機ごとの実行の ID
+  readonly syncs: Map<string, readonly number[]>
   // 最後に配置したワークフローの、名前・内容・ref
   installed: { readonly name: string, readonly content: string, readonly ref: string } | undefined
   operation: Operation | undefined
@@ -106,6 +109,7 @@ function stateOf(world: AssertWorld): WorkflowState {
     cleanups: [],
     environment: new Map(),
     numbers: new Map(),
+    syncs: new Map(),
     installed: undefined,
     operation: undefined,
     ops: undefined,
@@ -745,7 +749,7 @@ async function waitPullRuns(world: AssertWorld, name: string, wait: PullRunsWait
 }
 
 // 待っていた Issue は PR の作成の時点で Ready に移動するので、列の移動だけでは、マージで開始した実行の完了を確認できない。
-// 完了の前に手動で起動すると、同じ concurrency の group に後から加わる実行が、手動の実行を取り消す
+// 完了の前に手動で起動すると、手動の実行が、マージで開始した実行の完了まで待機する
 async function waitMergeRuns(world: AssertWorld, name: string, pull: number, deadline: number): Promise<void> {
   await waitPullRuns(world, name, { pull, events: ['pull_request', 'issues'], startedBy: '作成とマージ', deadline, unmet: unmetMergeConditions })
 }
@@ -1083,6 +1087,120 @@ export function startPull(world: AssertWorld): void {
   remember(world, 'pr', numberFrom(created, 'PR '))
   stateOf(world).branch = proposal.branch
 }
+
+type SyncEvent = 'workflow_dispatch' | 'pull_request' | 'issues'
+
+// 1 件の同期は十数秒で完了することがあるので、手動の同期を 3 件開始し、PR の同期が待機する時間を長くする
+const SYNC_COUNTS: Readonly<Record<SyncEvent, number>> = { workflow_dispatch: 3, pull_request: 1, issues: 1 }
+
+// エラーに表示する、契機ごとの同期の名前
+const SYNC_NAMES: Readonly<Record<SyncEvent, string>> = { workflow_dispatch: '手動の同期', pull_request: 'PR の同期', issues: 'Issue の同期' }
+
+function syncJobs(world: AssertWorld, event: SyncEvent): Job[] {
+  return (stateOf(world).syncs.get(event) ?? []).flatMap(run => jobsOfRun(gh, sandboxOf(world).repo, run)).filter(job => job.name === 'sync')
+}
+
+function describeSyncs(event: SyncEvent, jobs: readonly Job[]): string {
+  const states = jobs.map(job => `${job.status} ${job.conclusion || '-'} 作成 ${job.createdAt} 開始 ${job.startedAt} 完了 ${job.completedAt}`)
+  // eslint-disable-next-line security/detect-object-injection -- event は SYNC_NAMES のキーだけ
+  return `${SYNC_NAMES[event]}: ${states.join('; ') || 'job がありません'}`
+}
+
+interface SyncWait {
+  readonly minutes: number
+  readonly interval: number
+}
+
+// 実行中と待機中の状態は十数秒で変わるので短い間隔で読み、要求の回数が増えないよう上限を短くする
+const STATE_WAIT: SyncWait = { minutes: 10, interval: 2000 }
+const COMPLETION_WAIT: SyncWait = { minutes: RUN_MINUTES, interval: POLL }
+
+// 直前の操作で開始した同期の実行を記録し、sync の job が条件を満たすまで待つ
+async function waitSyncJobs(world: AssertWorld, event: SyncEvent, { minutes, interval }: SyncWait, isMet: (jobs: readonly Job[]) => boolean): Promise<Job[]> {
+  // eslint-disable-next-line security/detect-object-injection -- event は SYNC_COUNTS のキーだけ
+  const count = SYNC_COUNTS[event]
+  const deadline = Date.now() + minutes * MINUTE
+  for (;;) {
+    const { syncs } = stateOf(world)
+    if (!syncs.has(event)) {
+      const runs = matchOperationRuns(world, operationOf(world))
+      if (runs.length === count) syncs.set(event, runs.map(run => run.id))
+    }
+    const jobs = syncJobs(world, event)
+    if (jobs.length === count && isMet(jobs)) return jobs
+    if (Date.now() >= deadline) throw new Error(`ボードの同期が期待した状態になるまでの上限の ${String(minutes)} 分を超えました。${describeSyncs(event, jobs)}`)
+    await sleep(interval)
+  }
+}
+
+function isStarted(job: Job): boolean {
+  return job.status === 'in_progress' || (job.status === 'completed' && job.conclusion !== 'cancelled')
+}
+
+// 同期の実行時間は短いので、PR のブランチと、閉じる Issue を先に作成する
+Given('手動で開始した 3 件のボードの同期のうち、1 件が、実行中になっている', { timeout: THEN_TIMEOUT }, async function (this: AssertWorld) {
+  remember(this, 'unrelated', await createIssue(this, 'PR と無関係な Issue', 'シナリオのテストで、PR の同期の待機中に閉じる Issue です。'))
+  await proposeChange(this, '同期の待機を確認する', { branch: 'sync-waiting', file: 'cuj/sync-waiting.md', content: '# 同期の待機\n\nシナリオの変更です。\n' })
+  const { name, ref } = installedOf(this)
+  beginOperation(this, name, 'workflow_dispatch')
+  for (let index = 0; index < SYNC_COUNTS.workflow_dispatch; index += 1) dispatch(this, name, ref, {})
+  await waitSyncJobs(this, 'workflow_dispatch', STATE_WAIT, jobs => jobs.some(job => job.status === 'in_progress'))
+})
+
+/**
+PR を作成し、手動の同期の完了より先に、PR の同期が待機中になったことを確認する
+*/
+export async function startWaitingPull(world: AssertWorld): Promise<void> {
+  startPull(world)
+  const pulls = await waitSyncJobs(world, 'pull_request', STATE_WAIT, () => true)
+  const manual = syncJobs(world, 'workflow_dispatch')
+  if (pulls.some(job => isStarted(job)) || manual.every(job => job.status === 'completed')) {
+    throw new Error(`手動の同期の実行中、PR の同期が待機していません。${describeSyncs('workflow_dispatch', manual)}、${describeSyncs('pull_request', pulls)}`)
+  }
+}
+
+Given('その PR と無関係な Issue が、開いている', function (this: AssertWorld) {
+  const issue = String(numberOf(this, 'unrelated'))
+  const state = gh(['api', `repos/${sandboxOf(this).repo}/issues/${issue}`, '--jq', '.state']).trim()
+  if (state !== 'open') throw new Error(`Issue #${issue} が開いていません: ${state}`)
+})
+
+// Issue の同期の開始より先に PR の同期が開始すると、待機中の同期が残ることを確認できない
+When('利用者が、その Issue を閉じる', { timeout: THEN_TIMEOUT }, async function (this: AssertWorld) {
+  beginOperation(this, installedOf(this).name, 'issues')
+  gh(['api', '-X', 'PATCH', `repos/${sandboxOf(this).repo}/issues/${String(numberOf(this, 'unrelated'))}`, '-f', 'state=closed', '-f', 'state_reason=completed'])
+  await waitSyncJobs(this, 'issues', STATE_WAIT, () => true)
+  const pulls = syncJobs(this, 'pull_request')
+  if (pulls.some(job => isStarted(job))) throw new Error(`Issue の同期の作成より先に、PR の同期が開始しました。${describeSyncs('pull_request', pulls)}`)
+})
+
+async function requireSyncJobs(world: AssertWorld, event: SyncEvent): Promise<Job[]> {
+  const jobs = await waitSyncJobs(world, event, COMPLETION_WAIT, each => each.every(job => job.status === 'completed'))
+  if (jobs.some(job => job.conclusion !== 'success')) throw new Error(`ボードの同期が成功していません。${describeSyncs(event, jobs)}`)
+  return jobs
+}
+
+/**
+PR の作成で開始した同期のチェックが、成功になったことを確認する
+*/
+export async function requirePullSynced(world: AssertWorld): Promise<void> {
+  await requireSyncJobs(world, 'pull_request')
+}
+
+Then('Issue を閉じて開始した同期が、成功になる', { timeout: THEN_TIMEOUT }, async function (this: AssertWorld) {
+  await requireSyncJobs(this, 'issues')
+})
+
+Then('5 件の同期の実行時間が、互いに重ならない', { timeout: THEN_TIMEOUT }, async function (this: AssertWorld) {
+  const manual = await requireSyncJobs(this, 'workflow_dispatch')
+  const pulls = await requireSyncJobs(this, 'pull_request')
+  const issues = await requireSyncJobs(this, 'issues')
+  const text = [describeSyncs('workflow_dispatch', manual), describeSyncs('pull_request', pulls), describeSyncs('issues', issues)].join('\n')
+  this.attach(text, { mediaType: 'text/plain', fileName: '同期の実行時間' })
+  const sorted = [...manual, ...pulls, ...issues].toSorted((left, right) => Date.parse(left.startedAt) - Date.parse(right.startedAt))
+  const isOverlapping = sorted.some((job, index) => index > 0 && Date.parse(job.startedAt) < Date.parse(sorted[index - 1]?.completedAt ?? ''))
+  if (isOverlapping) throw new Error(`同期の実行時間が重なっています。${text}`)
+})
 
 function branchOf(world: AssertWorld): string {
   const { branch } = stateOf(world)

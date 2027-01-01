@@ -20,7 +20,7 @@ const NOT_TOOLS: ReadonlySet<string> = new Set()
 
 // GitHub の公式の MCP のツール・引数・feature の名前と、それに合わせたテンプレートの鍵
 const OFFICIAL_MCP_NAMES: ReadonlySet<string> = new Set([
-  'issue_read', 'issue_write', 'issue_dependency_read', 'issue_dependency_write', 'issue_dependencies', 'issue_fields', 'issue_number', 'project_fields', 'workflow_id', 'workflow_runs_filter',
+  'issue_read', 'issue_write', 'issue_dependency_read', 'issue_dependency_write', 'issue_dependencies', 'issue_fields', 'issue_number', 'project_fields', 'project_number', 'workflow_id', 'workflow_runs_filter',
 ])
 
 const GROUP_WORDS = COMMAND_GROUPS.map(group => group.name).join('|')

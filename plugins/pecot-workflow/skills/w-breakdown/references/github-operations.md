@@ -2,6 +2,21 @@
 
 Step 4 の分解タスクの作成と、作業の開始で読む。
 
+## 使用するボードを決める
+
+Issue の進行の状態を、利用者が確認するボードに反映できるよう、カードを読み書きする前に、pecot-workflow の `project_list` でボードを決める。
+
+1. `project_list` の `repo` を、次の表のとおりに指定する
+
+   | 作業 | `repo` |
+   |---|---|
+   | Issue を作る | Issue の作成先のリポジトリ |
+   | Issue のカードを変更する | その Issue のリポジトリ |
+   | 前提の Issue のカードを読む | 作業の Issue のリポジトリ |
+
+2. 結果の `board` にある `owner` と `project_number` を、ボードの owner と番号にする
+3. `board` が無ければ、カードの変更と Issue の作成をせずに、`warnings` の理由と対処方法を利用者に示して止まる
+
 ## Issue を作る
 
 1. resource `pecot-template://issue/<名前>` を `.pecot/tmp/output/` に写し、frontmatter と本文を埋める
@@ -9,7 +24,7 @@ Step 4 の分解タスクの作成と、作業の開始で読む。
 
    | 取得する情報 | 公式のツール |
    |---|---|
-   | ボードの owner と番号 | pecot-workflow の `project_list` |
+   | ボードの owner と番号 | pecot-workflow の `project_list`（[使用するボードを決める](#使用するボードを決める)） |
    | 親 Epic と sub-issue の題 | `issue_read`（`get`・`get_sub_issues`） |
    | ボードのフィールド | `projects_list`（`list_project_fields`） |
 
@@ -23,7 +38,7 @@ Step 4 の分解タスクの作成と、作業の開始で読む。
 
 ## ステータスを変更する
 
-1. ボードの owner と番号を pecot-workflow の `project_list` で読む。結果が 2 件以上なら、`.pecot/config/projects/<name>.json` の `repositories` に Issue のリポジトリがあるボードを使う。1 つに決まらなければ、書き込まずに、候補を利用者に示して止まる
+1. [使用するボードを決める](#使用するボードを決める) の手順で、ボードを決める
 2. `projects_write` の `update_project_item` で書き込む。Issue は `item_owner`・`item_repo`・`issue_number` で指定する。`updated_field` は `{"name": "pecot-status", "value": "Active"}` のように、欄と選択肢の名前で指定する
 3. エラーが返ったら、次の表のとおりに進む
 
@@ -37,7 +52,7 @@ Step 4 の分解タスクの作成と、作業の開始で読む。
 
 1. `issue_read`（`get`）で作業の Issue と前提の Issue を、`issue_dependency_read`（`get_blocked_by`）で作業の Issue の前提を読む
    - 開いた PR のある前提の Issue ごとに、カードも読む
-     - ボードの owner と番号は、`project_list` で読む
+     - ボードは、[使用するボードを決める](#使用するボードを決める) の手順で決める
      - カードは、`projects_list`（`list_project_items`）で読む
      - `query` に `repo:<owner/repo> is:issue <番号>`、`field_names` に `["pecot-status"]` を渡す
      - 結果に続きのページがあれば、最後のページまで読む

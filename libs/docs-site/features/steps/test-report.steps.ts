@@ -23,7 +23,7 @@ const GENERATE_LOCAL = [
   'main = runpy.run_path(script)["main"]',
   'sys.exit(main(["generate.py", "--local", "--output", output], root=Path(root), lanes_path=Path(lanes)))',
 ].join('\n')
-const RESULTS = 'sample/test-results/test/allure-results'
+const RESULTS = 'sample/test-results/test-features/allure-results'
 // 要件の ID と、テストの tag になる識別子。片方の識別子が、もう片方の識別子に前方一致する
 const TAGS: Readonly<Record<string, string>> = { 'REQ-100': '@req-a-100', 'REQ-1000': '@req-a-1000' }
 const UNTAGGED = 'tag の無いテスト'
@@ -71,10 +71,9 @@ function result(index: number, name: string, tag: string | undefined): TestResul
     stop: start + 10,
     labels: [
       { name: 'project', value: 'sample' },
-      { name: 'lane', value: 'test' },
-      { name: 'epic', value: 'sample' },
+      { name: 'lane', value: 'test-features' },
       { name: 'feature', value: 'sample' },
-      { name: 'story', value: tag ?? 'features/sample.feature' },
+      { name: 'story', value: tag ?? 'タグの無い Rule' },
       { name: 'suite', value: 'sample.feature' },
       ...(tag === undefined ? [] : [{ name: 'tag', value: tag }]),
     ],
@@ -121,7 +120,7 @@ async function buildReport(): Promise<Report> {
     writeFileSync(path.join(results, `${content.uuid}-result.json`), JSON.stringify(content))
   }
   const lanes = path.join(directory, 'report-lanes.json')
-  writeFileSync(lanes, JSON.stringify([{ project: 'sample', target: 'test', results: RESULTS }]))
+  writeFileSync(lanes, JSON.stringify([{ project: 'sample', target: 'test-features', results: RESULTS }]))
   const output = path.join(directory, 'report')
   execFileSync('python3', ['-c', GENERATE_LOCAL, GENERATE, directory, lanes, output], { cwd: REPO_ROOT, stdio: ['ignore', 'inherit', 'inherit'] })
   return { directory, tests: tests.map(({ name }) => name), ...await serve(output) }

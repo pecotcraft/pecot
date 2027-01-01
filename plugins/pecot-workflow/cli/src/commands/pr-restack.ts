@@ -165,18 +165,19 @@ async function finishRestack(out: RestackOutput, cwd: string, progress: Readonly
 interface RelinkTarget {
   readonly location: RepositoryReference
   readonly developBranch: string
+  readonly host: string
 }
 
 // 開発ブランチへスタックし直した PR の本文を、保存し直すよう返す。GitHub は base の付け替えでは Closes を読み直さず、Issue とリンクしない
 function reportRelink(out: RestackOutput, target: Readonly<RelinkTarget>, progress: Readonly<RestackProgress>, read: unknown): void {
-  const { location, developBranch } = target
+  const { location, developBranch, host } = target
   if (progress.ontoBranch !== developBranch) return
   if (read === undefined) {
     out.warning(`${progress.branch} is now on ${developBranch}: pass the open PR of the branch as reads.pull_request (pull_request_read, method get) to learn whether its body must be saved again to link its closing Issues`)
     return
   }
   const pullRequest = parseOfficial(out, 'pull_request_read', PULL_REQUEST_READ_GET, read, 'reads.pull_request')
-  if (pullRequest.state !== 'open' || pullRequest.merged || pullRequest.head.ref !== progress.branch || (extractClosingIssueNumbers(pullRequest.body ?? '', location).length === 0)) return
+  if (pullRequest.state !== 'open' || pullRequest.merged || pullRequest.head.ref !== progress.branch || (extractClosingIssueNumbers(pullRequest.body ?? '', location, host).length === 0)) return
   const name = `PR #${String(pullRequest.number)}`
   const rebase = pullRequest.base.ref === developBranch ? '' : ` with base ${developBranch}`
   const reason = `GitHub links the closing Issues of ${name} only when its body is saved while the PR goes to ${developBranch}: call update_pull_request for ${name}${rebase}, passing its body unchanged`
@@ -189,8 +190,9 @@ function relinkTargetOf(cwd: string, project: string | undefined): RelinkTarget 
   if (location === undefined) return undefined
   const lookup = findConfigFor(location, project)
   if (lookup.kind !== 'found') return undefined
-  const developBranch = getDevelopBranch(lookup.found.config, location.owner, location.repository)
-  return developBranch === undefined || developBranch === '' ? undefined : { location, developBranch }
+  const { config } = lookup.found
+  const developBranch = getDevelopBranch(config, location.owner, location.repository)
+  return developBranch === undefined || developBranch === '' ? undefined : { location, developBranch, host: config.host }
 }
 
 // 途中の rebase が、記録の pr_restack の rebase か。利用者が開始した rebase は、ブランチか移動先が記録と異なる
@@ -354,7 +356,7 @@ async function runRestack(input: Readonly<RestackInput>, io: Readonly<CommandIo>
   }
 
   const target: StackedTarget = { remote, location, record, developBranch }
-  const relinkTarget: RelinkTarget = { location, developBranch }
+  const relinkTarget: RelinkTarget = { location, developBranch, host: config.host }
   const decision = await decideFor(out, cwd, target, input.reads)
   if (decision.kind === 'gone') return stopWith(out, describeGone(decision), 'pr-state')
   if (decision.kind === 'rebased') {
