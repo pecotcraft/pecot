@@ -198,11 +198,13 @@ export async function loadSecretsFromSsm(env, appName, sdk) {
   const names = [env[`${prefix}SSM_PRIVATE_KEY_NAME`]];
   if (path) names.push(env[`${prefix}SSM_WEBHOOK_SECRET_NAME`]);
   const client = new SSMClient({
-    requestHandler: { requestTimeout: SSM_TIMEOUT_MS, connectionTimeout: SSM_CONNECT_TIMEOUT_MS },
+    requestHandler: { connectionTimeout: SSM_CONNECT_TIMEOUT_MS },
     maxAttempts: SSM_MAX_ATTEMPTS,
   });
+  // SDK の requestTimeout は、既定では警告だけを出力し、応答の本文の受信も対象にしない。
   const result = await client.send(
     new GetParametersCommand({ Names: names, WithDecryption: true }),
+    { abortSignal: AbortSignal.timeout(SSM_TIMEOUT_MS) },
   );
   const values = new Map((result.Parameters ?? []).map((p) => [p.Name, p.Value]));
   const privateKeyPem = values.get(names[0]);

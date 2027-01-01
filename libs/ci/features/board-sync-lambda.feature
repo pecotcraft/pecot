@@ -62,7 +62,7 @@ Feature: ボードを同期する Lambda
       Then ログに、`dependabot-prs.yml`・`pecot-board-sync.yml`・`issue-surface-drift.yml` を起動できなかったことが出力される
       And ログに、3 つのワークフローを起動できなかった原因として、レート制限が出力される
 
-    @system @scenario-board-sync-lambda-017
+    @system @scenario-board-sync-lambda-019
     Scenario: 脆弱性の alert のイベントで `security-alerts.yml` の起動が状態コード 500 で失敗すると、名前と状態コードをログに出力する
       Given GitHub が、`security-alerts.yml` の起動の要求に、状態コード 500 のエラーを返す
       When GitHub が、脆弱性の alert のイベントを送信する
@@ -70,57 +70,75 @@ Feature: ボードを同期する Lambda
       And ログに、`security-alerts.yml` を起動できなかった原因として、状態コード 500 が出力される
 
   @req-board-sync-lambda-007
-  Rule: ボードを同期する Lambda は、GitHub の応答を待つ間、次の要求を GitHub に送信しない
+  Rule: ボードを同期する Lambda は、もし SSM からの秘密鍵の取得がタイムアウトを超えたなら、取得を中止する
 
     @system @scenario-board-sync-lambda-008
+    Scenario: alert のイベントの処理で SSM が 3 秒を超えても応答しないと、ワークフローを起動せずに、GitHub にエラーを返す
+      Given SSM が、秘密鍵の取得の要求に、3 秒を超えても応答しない
+      When GitHub が、このリポジトリの脆弱性の alert のイベントを送信する
+      Then ワークフローが起動されない
+      And 秘密鍵の取得の失敗が、GitHub に返る
+
+    @system @scenario-board-sync-lambda-009
+    Scenario: スケジュールの実行で SSM が 3 秒を超えても応答しないと、4 つのワークフローを起動できなかったことをログに出力する
+      Given SSM が、秘密鍵の取得の要求に、3 秒を超えても応答しない
+      When AWS が、スケジュールの時刻に Lambda を起動する
+      Then ログに、`security-alerts.yml` と `dependabot-prs.yml` を起動できなかったことが出力される
+      And ログに、`pecot-board-sync.yml` と `issue-surface-drift.yml` を起動できなかったことが出力される
+      And Lambda の実行が失敗する
+
+  @req-board-sync-lambda-008
+  Rule: ボードを同期する Lambda は、GitHub の応答を待つ間、次の要求を GitHub に送信しない
+
+    @system @scenario-board-sync-lambda-010
     Scenario: 脆弱性の alert のイベントを同時に 3 件受信すると、3 件の起動の要求を順番に送信する
       Given GitHub が、ワークフローの起動の要求を受け付ける
       When GitHub が、脆弱性の alert のイベントを同時に 3 件送信する
       Then `security-alerts.yml` が 3 回起動される
       And GitHub が、各要求を、前の要求への応答の後に受信する
 
-    @system @scenario-board-sync-lambda-009
+    @system @scenario-board-sync-lambda-011
     Scenario: スケジュールの実行の間に脆弱性の alert のイベントを受信すると、5 件の起動の要求を順番に送信する
       Given AWS が、スケジュールの時刻に Lambda を起動した
       When GitHub が、スケジュールの実行の間に、脆弱性の alert のイベントを送信する
       Then GitHub が、5 件の起動の要求を受信する
       And GitHub が、各要求を、前の要求への応答の後に受信する
 
-    @system-integration @aws @scenario-board-sync-lambda-010
+    @system-integration @aws @scenario-board-sync-lambda-012
     Scenario: GitHub が 1 件目の起動の要求に応答していない間に 2 件目のイベントを受信すると、応答の後に 2 件目の要求を送信する
       Given GitHub が、1 件目のイベントの起動の要求に応答していない
       When GitHub が、2 件目の脆弱性の alert のイベントを送信する
       Then GitHub が、1 件目の要求に応答するまで、2 件目の起動の要求を受信しない
       And GitHub が、1 件目の要求への応答の後に、2 件目の起動の要求を受信する
 
-  @req-board-sync-lambda-008
+  @req-board-sync-lambda-009
   Rule: ボードを同期する Lambda は、ワークフローを起動するイベントを受信すると、起動の完了を待たずに、受信の成功を GitHub に返す
 
-    @system @scenario-board-sync-lambda-011
+    @system @scenario-board-sync-lambda-013
     Scenario: GitHub が起動の要求に応答していないとき、脆弱性の alert のイベントを受信すると、受信の成功を返す
       Given GitHub が、ワークフローの起動の要求に応答していない
       When GitHub が、脆弱性の alert のイベントを送信する
       Then イベントの受信の成功が、GitHub に返る
 
-    @system @scenario-board-sync-lambda-012
+    @system @scenario-board-sync-lambda-014
     Scenario: `security-alerts.yml` の起動が状態コード 500 で失敗すると、受信の成功を返す
       Given GitHub が、`security-alerts.yml` の起動の要求に、状態コード 500 のエラーを返す
       When GitHub が、脆弱性の alert のイベントを送信する
       Then イベントの受信の成功が、GitHub に返る
 
-  @req-board-sync-lambda-009
+  @req-board-sync-lambda-010
   Rule: ボードを同期する Lambda は、もし受信したイベントを保存できなかったなら、受信の失敗を GitHub に返す
 
-    @system @scenario-board-sync-lambda-013
+    @system @scenario-board-sync-lambda-015
     Scenario: AWS がイベントの保存の要求にエラーを返すと、受信の失敗を返す
       Given AWS が、イベントの保存の要求にエラーを返す
       When GitHub が、脆弱性の alert のイベントを送信する
       Then イベントの受信の失敗が、GitHub に返る
 
-  @req-board-sync-lambda-010
+  @req-board-sync-lambda-011
   Rule: ボードを同期する Lambda は、もし GitHub がレート制限のエラーを返したなら、待機の時間が経過するまで、次の要求を GitHub に送信しない
 
-    @system @scenario-board-sync-lambda-014
+    @system @scenario-board-sync-lambda-016
     Scenario: GitHub が 120 秒の待機を指定したレート制限のエラーを返すと、120 秒の経過の後に次のイベントのワークフローを起動する
       Given GitHub が、`security-alerts.yml` の起動を、120 秒の待機を指定したレート制限のエラーで拒否する
       When GitHub が、脆弱性の alert のイベントと、Dependabot の PR のイベントを続けて送信する
@@ -128,14 +146,14 @@ Feature: ボードを同期する Lambda
       And 120 秒の経過の後に、`dependabot-prs.yml` が起動される
       And GitHub が、`security-alerts.yml` の起動の要求を 1 回だけ受信する
 
-    @system @scenario-board-sync-lambda-015
+    @system @scenario-board-sync-lambda-017
     Scenario: GitHub が待機の時間を指定しないレート制限のエラーを返すと、60 秒の経過の後に次のイベントのワークフローを起動する
       Given GitHub が、`security-alerts.yml` の起動を、待機の時間を指定しないレート制限のエラーで拒否する
       When GitHub が、脆弱性の alert のイベントと、Dependabot の PR のイベントを続けて送信する
       Then GitHub が、60 秒が経過するまで、`dependabot-prs.yml` の起動の要求を受信しない
       And 60 秒の経過の後に、`dependabot-prs.yml` が起動される
 
-    @system-integration @aws @scenario-board-sync-lambda-016
+    @system-integration @aws @scenario-board-sync-lambda-018
     Scenario: GitHub が 5 秒の待機を指定したレート制限のエラーを返すと、5 秒の経過の後に次のイベントのワークフローを起動する
       Given GitHub が、`security-alerts.yml` の起動を、5 秒の待機を指定したレート制限のエラーで拒否する
       When GitHub が、脆弱性の alert のイベントと、Dependabot の PR のイベントを続けて送信する

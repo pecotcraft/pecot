@@ -465,7 +465,10 @@ importers:
   libs/ci:
     devDependencies:
       '@aws-sdk/client-sqs':
-        specifier: ^3.1200.0
+        specifier: 3.1200.0
+        version: 3.1200.0
+      '@aws-sdk/client-ssm':
+        specifier: 3.1200.0
         version: 3.1200.0
       '@cucumber/cucumber':
         specifier: 13.3.0
@@ -1837,6 +1840,10 @@ packages:
 
   '@aws-sdk/client-sqs@3.1200.0':
     resolution: {integrity: sha512-KZZDjJAU/aM9YwLUGZn6RjmNQG6CUZ/CAqosxKyOiHNdsO6s4os6imdOhRbomlwE7v/Ad8sZDCluEgrbyDFyow==}
+    engines: {node: '>=20.0.0'}
+
+  '@aws-sdk/client-ssm@3.1200.0':
+    resolution: {integrity: sha512-aDYkP+NxxF3/6tss7EbrtJCpQcuOe6xvuQHFPymuOQGOVSlIsVRDn9ZZp8jHXLRL2wNFV/C0Zji6HQxuv3ywuQ==}
     engines: {node: '>=20.0.0'}
 
   '@aws-sdk/core@3.982.5':
@@ -9406,6 +9413,17 @@ snapshots:
       '@aws-sdk/core': 3.982.5
       '@aws-sdk/credential-provider-node': 3.973.5
       '@aws-sdk/middleware-sdk-sqs': 3.972.55
+      '@aws-sdk/types': 3.975.3
+      '@smithy/core': 3.44.0
+      '@smithy/fetch-http-handler': 5.8.1
+      '@smithy/node-http-handler': 4.14.3
+      '@smithy/types': 4.22.0
+      tslib: 2.9.1
+
+  '@aws-sdk/client-ssm@3.1200.0':
+    dependencies:
+      '@aws-sdk/core': 3.982.5
+      '@aws-sdk/credential-provider-node': 3.973.5
       '@aws-sdk/types': 3.975.3
       '@smithy/core': 3.44.0
       '@smithy/fetch-http-handler': 5.8.1
