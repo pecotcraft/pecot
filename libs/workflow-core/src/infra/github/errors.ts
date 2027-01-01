@@ -48,15 +48,14 @@ export class GitHubAuthError extends GitHubAPIError {}
 export class GitHubNotFoundError extends GitHubAPIError {}
 
 /**
-レート制限エラー（403 Forbidden で rate limit を超えたとき）
-*/
-export class GitHubRateLimitError extends GitHubAPIError {}
-
-/**
 秒の単位に切り上げた、UTC の時刻の文
 */
 export function secondsText(epochMilliseconds: number): string {
   return new Date(Math.ceil(epochMilliseconds / 1000) * 1000).toISOString().replace('.000Z', 'Z')
+}
+
+function stopText(action: string, retryAt: number): string {
+  return `GitHub API rate limit reached; the remaining requests were not sent; ${action} after ${secondsText(retryAt)}`
 }
 
 /**
@@ -73,9 +72,16 @@ export class RateLimitStop extends PecotError {
   readonly isRetryAtFromResponse: boolean
 
   constructor(retryAtEpochMilliseconds: number, isRetryAtFromResponse: boolean) {
-    super(`GitHub API rate limit reached; the remaining requests were not sent; re-run this job after ${secondsText(retryAtEpochMilliseconds)}`)
+    super(stopText('re-run this job', retryAtEpochMilliseconds))
     this.retryAt = retryAtEpochMilliseconds
     this.isRetryAtFromResponse = isRetryAtFromResponse
+  }
+
+  /**
+  ツールの呼び出しに返す文。message は job のログに出力する文
+  */
+  get toolMessage(): string {
+    return stopText('try again', this.retryAt)
   }
 }
 

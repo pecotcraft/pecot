@@ -14,7 +14,7 @@ import type { CommandIo } from '@pecot/workflow-core/commands-shared/command-def
 import { readSettingNames } from '@pecot/workflow-core/commands-shared/actions-setting-names.js'
 import { kindOfFailure } from '@pecot/workflow-core/commands-shared/failure.js'
 import type { FailureKind } from '@pecot/workflow-core/commands-shared/failure-kind.js'
-import { createGitHubClient } from '@pecot/workflow-core/commands-shared/github-client.js'
+import { createGitHubClient, requireRemainingRequests } from '@pecot/workflow-core/commands-shared/github-client.js'
 import { linkIssueBranch } from '@pecot/workflow-core/commands-shared/link-branch.js'
 import { createOutput } from '@pecot/workflow-core/commands-shared/output.js'
 import type { Output } from '@pecot/workflow-core/commands-shared/output.js'
@@ -37,8 +37,9 @@ import { jsonField } from '@pecot/workflow-core/domain/json.js'
 import type { JsonObject } from '@pecot/workflow-core/domain/json.js'
 import type { JsonValue } from '@pecot/workflow-core/domain/python-format.js'
 import { runProcess } from '@pecot/workflow-core/infra/process-run.js'
-import type { ProcessOptions } from '@pecot/workflow-core/infra/process-run.js'
-import { rateLimitResetOfText, rateLimitStopOf, requireRemainingRequests } from '../infra/rate-limit.js'
+import type { ProcessOptions, ProcessResult } from '@pecot/workflow-core/infra/process-run.js'
+import { runGhWithRetries } from '../infra/gh-retry.js'
+import { exportRateLimited, rateLimitResetOfText, rateLimitStopOf } from '../infra/rate-limit.js'
 import { serverHost } from '../infra/server-host.js'
 
 export const GITHUB_OPS_INPUT = z.strictObject({
@@ -188,19 +189,25 @@ export function mergeOptions(existing: readonly JsonValue[], given: readonly Fie
   })
 }
 
-async function applyFieldChange(client: GitHubClient, board: BoardFields, change: FieldChange): Promise<void> {
+async function applyFieldChange(client: GitHubClient, owner: string, project: number, change: FieldChange): Promise<void> {
+  const board = await readBoardFields(client, owner, project)
+  const findField = async (name: string): Promise<JsonObject | undefined> => {
+    const { fields } = await readBoardFields(client, owner, project)
+    return fields.find(field => field['name'] === name)
+  }
   switch (change.action) {
     case 'create': {
       if (board.fields.some(field => field['name'] === change.name)) throw new OperationRefused('already-exists', `field already exists on the board: ${change.name}`)
-      await client.createProjectField(board.projectId, change.name, mergeOptions([], change.options))
+      await client.createProjectField(board.projectId, change.name, mergeOptions([], change.options), async () => await findField(change.name))
       return
     }
     case 'rename': {
-      await client.renameProjectField(requireString(fieldNamed(board.fields, change.name)['id'], 'field.id'), change.to)
+      await client.renameProjectField(requireString(fieldNamed(board.fields, change.name)['id'], 'field.id'), change.to, async () => await findField(change.to))
       return
     }
     case 'delete': {
-      await client.deleteProjectField(requireString(fieldNamed(board.fields, change.name)['id'], 'field.id'))
+      const field = fieldNamed(board.fields, change.name)
+      await client.deleteProjectField(requireString(field['id'], 'field.id'), async () => (await findField(change.name) === undefined ? field : undefined))
       return
     }
     case 'set-options': {
@@ -223,7 +230,7 @@ function fieldSummary(field: JsonObject): JsonValue {
 async function changeProjectFields(parameters: Readonly<{ project: number, changes: readonly FieldChange[] }>, context: OperationContext): Promise<JsonValue> {
   const { client, owner } = context
   // 1 つ書くたびに読み直し、次の変更が前の変更の後の欄を名前で引けるようにする
-  for (const change of parameters.changes) await applyFieldChange(client, await readBoardFields(client, owner, parameters.project), change)
+  for (const change of parameters.changes) await applyFieldChange(client, owner, parameters.project, change)
   const after = await readBoardFields(client, owner, parameters.project)
   return { project: parameters.project, applied: parameters.changes.length, fields: after.fields.map(field => fieldSummary(field)) }
 }
@@ -307,7 +314,7 @@ function registeredOf(text: string): z.output<typeof REGISTERED> | undefined {
 // App の JWT のクライアント。JWT は runner の中で署名し、GitHub に送るのは JWT だけ
 async function appClientOf(context: OperationContext): Promise<GitHubClient> {
   const { token } = await createAppAuth({ appId: context.app.clientId, privateKey: context.app.privateKey })({ type: 'app' })
-  return new GitHubClient({ host: serverHost(), token, bearer: true, stopsAtRateLimit: true, mutationInterval: context.mutationInterval, diagnostics: context.output, signal: context.output.signal })
+  return new GitHubClient({ host: serverHost(), token, bearer: true, mutationInterval: context.mutationInterval, diagnostics: context.output, signal: context.output.signal })
 }
 
 type Read<Value> = { readonly ok: true, readonly value: Value } | { readonly ok: false, readonly error: unknown }
@@ -323,31 +330,13 @@ async function attempt<Value>(read: () => Promise<Value>): Promise<Read<Value>> 
   }
 }
 
-const APP_REQUEST_ATTEMPTS = 3
-const APP_REQUEST_WAIT_MILLISECONDS = 1000
-const SERVER_ERROR = 500
-
-function isTemporaryFailure(error: unknown): boolean {
-  return error instanceof TransportFailure || (error instanceof GitHubAPIError && error.statusCode !== undefined && error.statusCode >= SERVER_ERROR)
-}
-
-// GitHub の側の一時的な失敗（5xx と通信の失敗）のときだけ、3 回まで要求する
-async function attemptAppRequest<Value>(request: () => Promise<Value>): Promise<Read<Value>> {
-  let result = await attempt(request)
-  for (let count = 1; count < APP_REQUEST_ATTEMPTS && !result.ok && isTemporaryFailure(result.error); count += 1) {
-    await new Promise(resolve => setTimeout(resolve, APP_REQUEST_WAIT_MILLISECONDS * count))
-    result = await attempt(request)
-  }
-  return result
-}
-
 // インストールのトークンを発行して名前の一覧を読み、読んだ後にトークンを失効させる。レート制限のエラーの後は、失効の要求も送信しない。トークンは、このリポと 2 つの権限だけに届く
 async function readSettingNamesWithAppToken(appClient: GitHubClient, installationId: number, context: OperationContext): Promise<Read<SettingNames>> {
   const { owner, repository, mutationInterval, output } = context
-  const issued = await attemptAppRequest(async () => await appClient.createInstallationToken(installationId, [repository], WORKFLOW_DOCTOR_TOKEN_PERMISSIONS))
+  const issued = await attempt(async () => await appClient.createInstallationToken(installationId, [repository], WORKFLOW_DOCTOR_TOKEN_PERMISSIONS))
   if (!issued.ok) return issued
   setSecret(issued.value)
-  const namesClient = new GitHubClient({ host: serverHost(), token: issued.value, bearer: true, stopsAtRateLimit: true, mutationInterval, diagnostics: output, signal: output.signal })
+  const namesClient = new GitHubClient({ host: serverHost(), token: issued.value, bearer: true, mutationInterval, diagnostics: output, signal: output.signal })
   const warnNotRevoked = (error: unknown): void => {
     output.warning(`the token that read the names of the secrets and variables was not revoked: ${failureOf(error).message}`)
   }
@@ -383,7 +372,7 @@ async function readWorkflowSetup(_parameters: Readonly<Record<string, never>>, c
   if (context.hasToken) await requireRemainingRequests(context.client)
   const hasApp = context.app.clientId !== '' && context.app.privateKey !== ''
   const appClient = hasApp ? await attempt(async () => await appClientOf(context)) : undefined
-  const installation = appClient?.ok === true ? await attemptAppRequest(async () => await appClient.value.getRepositoryInstallation(owner, repository)) : appClient
+  const installation = appClient?.ok === true ? await attempt(async () => await appClient.value.getRepositoryInstallation(owner, repository)) : appClient
   const names = await readNames(context, appClient, installation)
   if (registered === undefined && names?.ok === false && installation?.ok !== true) throw names.error
   if (names?.ok === false && !context.hasToken) context.log(`workflow-doctor: the names of the secrets and variables were not read: ${failureOf(names.error).message.replaceAll(/\s*\n\s*/gu, ' ')}`)
@@ -486,9 +475,8 @@ function oneLine(text: string): string {
   return text.trim().replaceAll(/\s*\n\s*/gu, ' ')
 }
 
-// gh を実行し、標準出力を返す。レート制限のエラーは、gh の標準エラーを警告に出力してから RateLimitStop にする
-async function runGh(name: string, arguments_: readonly string[], options: Readonly<ProcessOptions>, output: Output): Promise<string> {
-  const result = await runProcess('gh', arguments_, options)
+// gh の標準出力を返す。レート制限のエラーは、gh の標準エラーを警告に出力してから RateLimitStop にする
+function outputOf(name: string, result: Readonly<ProcessResult>, output: Output): string {
   if (result.exitCode === 0) return result.stdout
   const stop = rateLimitStopOf(result.stderr, Date.now())
   if (stop !== undefined) {
@@ -498,9 +486,14 @@ async function runGh(name: string, arguments_: readonly string[], options: Reado
   throw ghFailure(name, result.exitCode, result.stderr)
 }
 
+async function readPullRequestBody(pullRequest: string, options: Readonly<ProcessOptions>, output: Output): Promise<string> {
+  const result = await runGhWithRetries(async () => await runProcess('gh', ['pr', 'view', pullRequest, '--json', 'body', '--jq', '.body'], options))
+  return outputOf('gh pr view', result, output).replace(/\n$/u, '')
+}
+
 // PAT のレート制限の残りを確認する。レート制限が無効の GHES は 404 を返すので、残りを読めなければ続ける
 async function requireRemainingAttachRequests(context: OperationContext): Promise<void> {
-  const result = await runProcess('gh', ['api', 'rate_limit'], { env: attachEnvironment(context) })
+  const result = await runGhWithRetries(async () => await runProcess('gh', ['api', 'rate_limit'], { env: attachEnvironment(context) }))
   if (result.exitCode !== 0) {
     const stop = rateLimitStopOf(result.stderr, Date.now())
     if (stop !== undefined) throw stop
@@ -532,8 +525,7 @@ async function uploadAttachments(parameters: Readonly<{ pr: number, branch: stri
     // gh は本文の ./<名前> を cwd から解くので、画像のディレクトリで起こす
     const options = { cwd: directory, env: attachEnvironment(context) }
     const pullRequest = String(parameters.pr)
-    const view = await runGh('gh pr view', ['pr', 'view', pullRequest, '--json', 'body', '--jq', '.body'], options, output)
-    const current = view.replace(/\n$/u, '')
+    const current = await readPullRequestBody(pullRequest, options, output)
     const all = entries.map(entry => entry.path)
     const restored = restoreImageMarks(current, all)
     const names = isRerun() ? referencedNames(restored, all) : all
@@ -543,7 +535,11 @@ async function uploadAttachments(parameters: Readonly<{ pr: number, branch: stri
     // 1 回に 1 件だけ添付する。まとめて渡すと、レート制限のエラーの後に gh が本文の更新の要求を送信する
     for (const [index, name] of names.entries()) {
       const bodyArguments = index === 0 && restored !== current ? ['--body-file', `./${ATTACH_BODY}`] : []
-      await context.mutationInterval.run(async () => await runGh('gh pr edit', ['pr', 'edit', pullRequest, ...bodyArguments, '--attach', `./${name}`], options, output))
+      const edit = async (): Promise<ProcessResult> => await runProcess('gh', ['pr', 'edit', pullRequest, ...bodyArguments, '--attach', `./${name}`], options)
+      // 本文に参照が無かった画像は、添付が完了したかを判定できないので再送しない
+      const isReferenced = referencedNames(restored, [name]).length > 0
+      const isAttached = async (): Promise<boolean> => referencedNames(await readPullRequestBody(pullRequest, options, output), [name]).length === 0
+      await context.mutationInterval.run(async () => outputOf('gh pr edit', isReferenced ? await runGhWithRetries(edit, isAttached) : await edit(), output))
     }
     return names
   }
@@ -584,7 +580,10 @@ async function attachToPullRequest(parameters: Readonly<{ pr: number, branch: st
     return { pr: parameters.pr, files: [...attached.value.files], deleted_branches: [...attached.value.stale, parameters.branch] }
   }
   catch (error: unknown) {
-    if (error instanceof RateLimitStop) output.warning(`the temporary branch ${parameters.branch} was not deleted: ${error.message}`)
+    if (error instanceof RateLimitStop) {
+      exportRateLimited()
+      output.warning(`the temporary branch ${parameters.branch} was not deleted: ${error.message}`)
+    }
     // 先の失敗があれば、そちらを返す
     throw attached?.ok === false ? attached.error : error
   }
@@ -702,7 +701,7 @@ async function perform(input: Readonly<z.output<typeof GITHUB_OPS_INPUT>>, io: C
   if (repository === undefined) return { ok: false, error: invalidInput('GITHUB_REPOSITORY is not owner/repo') }
   const output = createOutput(false, io)
   const mutationInterval = new MutationInterval()
-  const client = createGitHubClient(output, serverHost(), { mutationInterval, stopsAtRateLimit: true })
+  const client = createGitHubClient(output, serverHost(), { mutationInterval })
   const context: OperationContext = {
     client,
     mutationInterval,
@@ -722,6 +721,7 @@ async function perform(input: Readonly<z.output<typeof GITHUB_OPS_INPUT>>, io: C
     return { ok: true, result: await selected.run(parameters.data, context) }
   }
   catch (error: unknown) {
+    if (error instanceof RateLimitStop) exportRateLimited()
     return { ok: false, error: failureOf(error) }
   }
 }

@@ -6,8 +6,6 @@ import { z } from 'zod'
 
 import { APP_CLIENT_ID_NAME as CLIENT_ID_NAME, APP_PRIVATE_KEY_NAME as PRIVATE_KEY_NAME, buildAppManifest, defaultAppName } from '@pecot/workflow-core/domain/app-manifest.js'
 import { formatHinted } from '@pecot/workflow-core/domain/command-hint.js'
-import { TransportFailure } from '@pecot/workflow-core/infra/github/client.js'
-import { GitHubAPIError } from '@pecot/workflow-core/infra/github/errors.js'
 import { GitHubClient } from '@pecot/workflow-core/infra/github/index.js'
 import { MutationInterval } from '@pecot/workflow-core/infra/github/mutation-interval.js'
 import { cancelledBy } from '@pecot/workflow-core/infra/process-run.js'
@@ -15,6 +13,7 @@ import { defineTool, InputRequired } from '@pecot/workflow-core/commands-shared/
 import type { CommandInputs } from '@pecot/workflow-core/commands-shared/command-definition.js'
 import { commandHint, runAgain } from '@pecot/workflow-core/commands-shared/command-hint.js'
 import { stopWith } from '@pecot/workflow-core/commands-shared/command-stop.js'
+import { toolFailureMessage } from '@pecot/workflow-core/commands-shared/github-client.js'
 import { AbortedError, createOutput } from '@pecot/workflow-core/commands-shared/output.js'
 import type { Output } from '@pecot/workflow-core/commands-shared/output.js'
 import { USAGE_EXIT_CODE } from '@pecot/workflow-core/commands-shared/usage-error.js'
@@ -204,8 +203,7 @@ async function convert(out: AppCreateOut, client: Readonly<GitHubClient>, code: 
     return await convertManifestCode(client, code)
   }
   catch (error: unknown) {
-    if (!(error instanceof GitHubAPIError) && !(error instanceof TransportFailure)) throw error
-    return stopWithProblem(out, 'conversion-failed', `the App was created on GitHub, but its code could not be exchanged for its keys (${error.message}), so no keys were set: delete the App in ${settingsUrl}, then ${again()}`, 'github-api')
+    return stopWithProblem(out, 'conversion-failed', `the App was created on GitHub, but its code could not be exchanged for its keys (${toolFailureMessage(error)}), so no keys were set: delete the App in ${settingsUrl}, then ${again()}`, 'github-api')
   }
 }
 

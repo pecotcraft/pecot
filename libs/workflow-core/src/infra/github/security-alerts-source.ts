@@ -5,7 +5,7 @@ import type { JsonValue } from '../../domain/python-format.js'
 import type { ScanAlertSource, ScanListResult } from '../../domain/security-alerts-source.js'
 import { TransportFailure } from './client.js'
 import { describeApiError } from '../../domain/api-error-detail.js'
-import { GitHubAPIError, GitHubRateLimitError } from './errors.js'
+import { GitHubAPIError } from './errors.js'
 import { responseMessage } from './response-message.js'
 
 const FORBIDDEN = 403
@@ -24,7 +24,7 @@ export interface ScanAlertClient {
 403 の本文が Code Security・Advanced Security・code scanning の未有効を示すときだけ無効とみなす。権限不足は含めない
 */
 function isCodeScanningDisabled(error: Readonly<GitHubAPIError>): boolean {
-  if (error.statusCode !== FORBIDDEN || error instanceof GitHubRateLimitError) return false
+  if (error.statusCode !== FORBIDDEN) return false
   const message = responseMessage(error)
   return message.includes('code security must be enabled') || message.includes('advanced security') || message.includes('not enabled')
 }

@@ -15,6 +15,8 @@ const RESULT_PREFIX = 'PECOT_RESULT '
 const ID_ALPHABET = '0123456789abcdefghijklmnopqrstuvwxyz'
 const ID_LENGTH = 8
 const RUNS_PER_PAGE = 30
+// 開始していない実行の名前は、run-name ではなくワークフローの名前になる
+const UNSTARTED_RUN_NAME = 'pecot github-ops'
 const LOG_TIMEOUT_MILLISECONDS = 30_000
 // この版から、起動の応答が実行の ID を含む。GitHub Enterprise Server の 3.20 までは対応していない
 const RUN_ID_API_VERSION = '2026-03-10'
@@ -107,10 +109,21 @@ function textOf(value: JsonValue | undefined): string {
   return typeof value === 'string' || typeof value === 'number' ? String(value) : ''
 }
 
-async function findRun(client: Client, repository: Readonly<OpsRepository>, name: string): Promise<JsonObject | undefined> {
+function runNameOf({ operation, requestId }: Readonly<Dispatch>): string {
+  return `${UNSTARTED_RUN_NAME} ${operation} ${requestId}`
+}
+
+function isNamed(run: JsonObject, name: string): boolean {
+  return run['name'] === name || run['display_title'] === name
+}
+
+function isUnnamed(run: JsonObject): boolean {
+  return (run['display_title'] ?? run['name']) === UNSTARTED_RUN_NAME
+}
+
+async function listRuns(client: Client, repository: Readonly<OpsRepository>): Promise<readonly JsonObject[]> {
   const listed = await client.restObject('GET', `${workflowPath(repository)}/runs`, { params: { event: 'workflow_dispatch', per_page: RUNS_PER_PAGE } })
-  const run = asArray(listed['workflow_runs']).find(candidate => jsonField(candidate, 'name') === name || jsonField(candidate, 'display_title') === name)
-  return run === undefined ? undefined : asObject(run)
+  return asArray(listed['workflow_runs']).map(run => asObject(run))
 }
 
 // GitHub は job のログを、署名付きの URL への 302 で返す。client はリダイレクトをたどらないので、Location を認証なしで読む
@@ -173,25 +186,64 @@ async function outcomeOf(waiting: Readonly<Waiting>, run: JsonObject): Promise<O
   return result?.['ok'] === true ? { kind: 'ok', result: asObject(result['result']), runUrl } : stoppedBy(result, runUrl)
 }
 
-// 起動の応答の本文を返す。GitHub が起動を受け付けなければ、止まる理由を返す
-async function start(waiting: Readonly<Waiting>, apiVersion?: string): Promise<Stopped | { readonly kind: 'started', readonly text: string }> {
+async function findRun(client: Client, repository: Readonly<OpsRepository>, name: string): Promise<JsonObject | undefined> {
+  const runs = await listRuns(client, repository)
+  return runs.find(run => isNamed(run, name))
+}
+
+// 起動の要求が作成した可能性のある実行。開始していない実行は名前で区別できないので、要求の後に作成されたものをすべて返す
+async function findDispatched({ client, repository, dispatch }: Readonly<Waiting>, sentAfter: number): Promise<readonly JsonObject[]> {
+  const runs = await listRuns(client, repository)
+  const named = runs.filter(run => isNamed(run, runNameOf(dispatch)))
+  return named.length > 0 ? named : runs.filter(run => isUnnamed(run) && Date.parse(textOf(run['created_at'])) >= sentAfter)
+}
+
+// 実行は遅れて一覧に現れることがあるので、無ければ時間を空けてもう一度読み取る
+async function findCompletedDispatch(waiting: Readonly<Waiting>, sentAfter: number): Promise<readonly JsonObject[] | undefined> {
+  let runs = await findDispatched(waiting, sentAfter)
+  if (runs.length === 0) {
+    await sleep(waiting.timing.startMilliseconds, waiting.signal)
+    runs = await findDispatched(waiting, sentAfter)
+  }
+  return runs.length === 0 ? undefined : runs
+}
+
+interface Started {
+  readonly kind: 'started'
+  /**
+  起動の応答の本文。起動の要求が一時的なエラーになり、一覧で実行を見つけたときは無い
+  */
+  readonly text?: string
+  /**
+  一覧で見つけた実行
+  */
+  readonly found: readonly JsonObject[]
+}
+
+// GitHub が起動を受け付けなければ、止まる理由を返す
+async function start(waiting: Readonly<Waiting>, apiVersion?: string): Promise<Stopped | Started> {
   const { client, repository, dispatch } = waiting
   const fullName = `${repository.owner}/${repository.repository}`
   const inputs = { operation: dispatch.operation, request_id: dispatch.requestId, params: JSON.stringify(dispatch.params) }
-  const started = await client.restRequest('POST', `${workflowPath(repository)}/dispatches`, { json: { ref: waiting.reference, inputs }, apiVersion })
+  const started = await client.mutateOnce<Awaited<ReturnType<Client['restRequest']>> | readonly JsonObject[]>(
+    async beforeRetry => await client.restRequest('POST', `${workflowPath(repository)}/dispatches`, { json: { ref: waiting.reference, inputs }, apiVersion, beforeRetry }),
+    async sentAfter => await findCompletedDispatch(waiting, sentAfter),
+  )
+  if (!('statusCode' in started)) return { kind: 'started', found: started }
   if (started.statusCode === 404) return { kind: 'stopped', code: 'workflow-missing', message: `${fullName} has no ${WORKFLOW_FILE} on its default branch` }
   if (started.statusCode === 422) return { kind: 'stopped', code: 'operation-unknown', message: `the ${WORKFLOW_FILE} of ${fullName} did not accept the operation ${dispatch.operation} (${started.text.trim()})` }
   if (!started.isSuccess) client.handleHttpError(started)
-  return { kind: 'started', text: started.text }
+  return { kind: 'started', text: started.text, found: [] }
 }
 
 // 起動の応答が実行の ID を含まない GitHub Enterprise Server では、実行を名前で探す
 async function runByName(waiting: Readonly<Waiting>): Promise<OpsOutcome> {
   const { client, repository, dispatch, timing } = waiting
   const deadline = Date.now() + timing.limitMilliseconds
+  client.limitRetriesUntil(performance.now() + timing.limitMilliseconds)
   const started = await start(waiting)
   if (started.kind === 'stopped') return started
-  const name = `pecot github-ops ${dispatch.operation} ${dispatch.requestId}`
+  const name = runNameOf(dispatch)
   let run: JsonObject | undefined
   for (;;) {
     run = run === undefined ? await findRun(client, repository, name) : await client.restObject('GET', runPath(repository, textOf(run['id'])))
@@ -209,6 +261,11 @@ interface DispatchedRun {
   readonly id: string
   readonly url: string
   readonly dispatchedAt: number
+  /**
+  false なら、別の起動で作成された可能性がある。開始した後に、実行の名前で確認する
+  */
+  isIdentified: boolean
+  isForeign: boolean
   hasStarted: boolean
   failure: Stopped | undefined
 }
@@ -218,15 +275,34 @@ async function hasJobs(waiting: Readonly<Waiting>, target: string): Promise<bool
   return asArray(listed['jobs']).length > 0
 }
 
-async function dispatchRun(waiting: Readonly<Waiting>): Promise<DispatchedRun | Stopped> {
-  const dispatchedAt = Date.now()
+async function dispatchRun(waiting: Readonly<Waiting>): Promise<readonly DispatchedRun[] | Stopped> {
   const started = await start(waiting, RUN_ID_API_VERSION)
   if (started.kind === 'stopped') return started
+  const dispatchedAt = Date.now()
+  if (started.text === undefined) {
+    return started.found.map(run => ({
+      id: textOf(run['id']),
+      url: textOf(run['html_url']),
+      dispatchedAt,
+      isIdentified: isNamed(run, runNameOf(waiting.dispatch)),
+      isForeign: false,
+      hasStarted: false,
+      failure: undefined,
+    }))
+  }
   const body = tryParseJsonText(started.text)
   const id = body === undefined ? '' : textOf(jsonField(body, 'workflow_run_id'))
   return id === ''
     ? { kind: 'stopped', code: 'run-not-found', message: `GitHub accepted the ${waiting.dispatch.operation} operation but returned no run id` }
-    : { id, url: textOf(jsonField(body, 'html_url')), dispatchedAt, hasStarted: false, failure: undefined }
+    : [{ id, url: textOf(jsonField(body, 'html_url')), dispatchedAt, isIdentified: true, isForeign: false, hasStarted: false, failure: undefined }]
+}
+
+// 開始した実行の名前で、この起動が作成した実行かを判定する。
+// eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- 判定の結果を書き込む
+function identify(dispatched: DispatchedRun, run: JsonObject, name: string): void {
+  if (dispatched.isIdentified) return
+  dispatched.isIdentified = isNamed(run, name)
+  dispatched.isForeign = !dispatched.isIdentified && (run['status'] === 'completed' || !isUnnamed(run))
 }
 
 // 起動の直後は 404 になることがあるので、開始を確かめる前の 404 は、開始されていない実行として扱う。
@@ -235,6 +311,8 @@ async function readRun(waiting: Readonly<Waiting>, dispatched: DispatchedRun): P
   const target = runPath(waiting.repository, dispatched.id)
   try {
     const run = await waiting.client.restObject('GET', target)
+    identify(dispatched, run, runNameOf(waiting.dispatch))
+    if (dispatched.isForeign) return undefined
     // runner を待つ実行も queued だが、job がある
     dispatched.hasStarted ||= run['status'] !== 'queued' || await hasJobs(waiting, target)
     return run
@@ -249,7 +327,7 @@ async function readRun(waiting: Readonly<Waiting>, dispatched: DispatchedRun): P
 // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- 失敗した結果を書き込む
 async function firstSuccess(waiting: Readonly<Waiting>, runs: readonly DispatchedRun[]): Promise<OpsOutcome | undefined> {
   for (const dispatched of runs) {
-    if (dispatched.failure !== undefined) continue
+    if (dispatched.failure !== undefined || dispatched.isForeign) continue
     const run = await readRun(waiting, dispatched)
     if (run?.['status'] !== 'completed') continue
     const outcome = await outcomeOf(waiting, run)
@@ -270,19 +348,23 @@ function neverStarted(timing: Readonly<OpsTiming>, runs: readonly Readonly<Dispa
 async function runById(waiting: Readonly<Waiting>): Promise<OpsOutcome> {
   const { timing } = waiting
   const deadline = Date.now() + timing.limitMilliseconds
-  const runs: DispatchedRun[] = []
+  waiting.client.limitRetriesUntil(performance.now() + timing.limitMilliseconds)
+  const found: DispatchedRun[] = []
+  let dispatchCount = 0
   for (;;) {
-    const success = await firstSuccess(waiting, runs)
+    const success = await firstSuccess(waiting, found)
     if (success !== undefined) return success
+    const runs = found.filter(run => !run.isForeign)
     const started = runs.filter(run => run.hasStarted)
     const [failure] = started.map(run => run.failure)
     if (failure !== undefined && started.every(run => run.failure !== undefined)) return failure
     const isOverdue = Date.now() - (runs.at(-1)?.dispatchedAt ?? 0) >= timing.startMilliseconds
     if (isOverdue && started.length === 0) {
-      if (runs.length === DISPATCH_LIMIT) return neverStarted(timing, runs)
+      if (dispatchCount === DISPATCH_LIMIT) return neverStarted(timing, runs)
       const dispatched = await dispatchRun(waiting)
       if ('kind' in dispatched) return dispatched
-      runs.push(dispatched)
+      dispatchCount += 1
+      found.push(...dispatched.filter(run => found.every(known => known.id !== run.id)))
       continue
     }
     if (Date.now() >= deadline) return started[0] === undefined ? neverStarted(timing, runs) : timedOut(waiting, started[0].url)

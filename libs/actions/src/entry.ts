@@ -10,7 +10,9 @@ import { FAILURE_EXIT_CODE, isReportableFailure, reportFailure } from '@pecot/wo
 import { registerHintCatalog } from '@pecot/workflow-core/commands-shared/hint-catalog.js'
 import { getEnvironmentVariableName } from '@pecot/workflow-core/infra/github/auth.js'
 import { TransportFailure } from '@pecot/workflow-core/infra/github/client.js'
+import { RateLimitStop } from '@pecot/workflow-core/infra/github/errors.js'
 
+import { exportRateLimited } from './infra/rate-limit.js'
 import { serverHost } from './infra/server-host.js'
 
 /**
@@ -119,6 +121,7 @@ export async function runAction<Input extends z.ZodType>(command: Readonly<Actio
 // 設定の誤り・トークンの不足などは、CLI と同じく error の行にする。それ以外はプログラムの誤りなので伝える
 function exitCodeOf(error: unknown, io: CommandIo): number {
   if (error instanceof CommandExit) return error.exitCode
+  if (error instanceof RateLimitStop) exportRateLimited()
   if (error instanceof TransportFailure) {
     io.stderr(`error: ${error.message}\n`)
     return FAILURE_EXIT_CODE

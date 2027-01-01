@@ -8,13 +8,13 @@ import { fetchCodeScanningStatus, fetchSecretScanningStatus, SecurityAlertError 
 import type { ScanAlertStatus, ScanAvailability } from '../domain/security-alerts.js'
 import { TransportFailure } from '../infra/github/client.js'
 import { createDependabotSource } from '../infra/github/dependabot-source.js'
-import { GitHubAPIError } from '../infra/github/errors.js'
+import { GitHubAPIError, RateLimitStop } from '../infra/github/errors.js'
 import type { GitHubClient } from '../infra/github/index.js'
 import { createScanAlertSource } from '../infra/github/security-alerts-source.js'
 import { CommandExit } from './command-definition.js'
 import type { CommandIo } from './command-definition.js'
 import { hinted } from './command-hint.js'
-import { createAuthenticatedGitHubClient } from './github-client.js'
+import { createAuthenticatedGitHubClient, requireRemainingRequests } from './github-client.js'
 import { createOutput } from './output.js'
 import type { Output } from './output.js'
 
@@ -29,7 +29,9 @@ export interface ReleaseCheckTarget {
 }
 
 async function clientFor(out: Readonly<Output>, target: ReleaseCheckTarget): Promise<GitHubClient> {
-  return await createAuthenticatedGitHubClient(out, target.host, { token: target.token })
+  const client = await createAuthenticatedGitHubClient(out, target.host, { token: target.token })
+  await requireRemainingRequests(client)
+  return client
 }
 
 function alertLabel(number: number, packageName: string | undefined, severity: string | undefined): string {
@@ -44,10 +46,10 @@ function warnAlertsUnavailable(out: Readonly<Output>, reason: string): void {
 }
 
 // open の Dependabot alert は警告だけで、リリースを止めない。読めた状態を返し、読めなければ undefined
-async function checkDependabotAlerts(out: Readonly<Output>, target: ReleaseCheckTarget, skip: (check: string) => void): Promise<DependabotAlertStatus | undefined> {
+async function checkDependabotAlerts(out: Readonly<Output>, target: ReleaseCheckTarget, client: () => Promise<GitHubClient>, skip: (check: string) => void): Promise<DependabotAlertStatus | undefined> {
   let status
   try {
-    status = await fetchDependabotAlertStatus(createDependabotSource(await clientFor(out, target)), target.host, target.owner, target.repository)
+    status = await fetchDependabotAlertStatus(createDependabotSource(await client()), target.host, target.owner, target.repository)
   }
   catch (error: unknown) {
     if (error instanceof DependabotAlertError) {
@@ -120,9 +122,11 @@ interface AlertChecks {
 }
 
 /**
-3 種を確かめる。1 つが失敗しても残りを続け、最後に成否を返す
+3 種を確かめる。レート制限以外で 1 つが失敗しても残りを続け、最後に成否を返す
 */
 async function checkAlerts(out: Readonly<Output>, target: ReleaseCheckTarget): Promise<AlertChecks> {
+  let created: Promise<GitHubClient> | undefined
+  const client = async (): Promise<GitHubClient> => await (created ??= clientFor(out, target))
   const skipped: string[] = []
   const skip = (check: string): void => {
     out.done({ verb: 'skip', target: check, aside: true })
@@ -131,11 +135,11 @@ async function checkAlerts(out: Readonly<Output>, target: ReleaseCheckTarget): P
   let dependabot: DependabotAlertStatus | undefined
   const checks: readonly (() => Promise<boolean>)[] = [
     async () => {
-      dependabot = await checkDependabotAlerts(out, target, skip)
+      dependabot = await checkDependabotAlerts(out, target, client, skip)
       return true
     },
-    async () => await isScanningPassed(out, 'code scanning', async () => await fetchCodeScanningStatus(createScanAlertSource(await clientFor(out, target)), target.host, target.owner, target.repository), skip),
-    async () => await isScanningPassed(out, 'secret scanning', async () => await fetchSecretScanningStatus(createScanAlertSource(await clientFor(out, target)), target.host, target.owner, target.repository), skip),
+    async () => await isScanningPassed(out, 'code scanning', async () => await fetchCodeScanningStatus(createScanAlertSource(await client()), target.host, target.owner, target.repository), skip),
+    async () => await isScanningPassed(out, 'secret scanning', async () => await fetchSecretScanningStatus(createScanAlertSource(await client()), target.host, target.owner, target.repository), skip),
   ]
   let isPassed = true
   for (const check of checks) {
@@ -143,7 +147,7 @@ async function checkAlerts(out: Readonly<Output>, target: ReleaseCheckTarget): P
       if (!await check()) isPassed = false
     }
     catch (error: unknown) {
-      if (!(error instanceof PecotError) && !(error instanceof TransportFailure)) throw error
+      if (error instanceof RateLimitStop || (!(error instanceof PecotError) && !(error instanceof TransportFailure))) throw error
       out.error(`could not check alerts: ${error.message}`)
       isPassed = false
     }

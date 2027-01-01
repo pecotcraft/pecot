@@ -4,12 +4,12 @@ import { z } from 'zod'
 import { defineTool } from '@pecot/workflow-core/commands-shared/command-definition.js'
 import type { CommandIo } from '@pecot/workflow-core/commands-shared/command-definition.js'
 import { stopWith } from '@pecot/workflow-core/commands-shared/command-stop.js'
-import { apiFailureMessage, createAuthenticatedGitHubClient } from '@pecot/workflow-core/commands-shared/github-client.js'
+import { toolFailureMessage, createAuthenticatedGitHubClient } from '@pecot/workflow-core/commands-shared/github-client.js'
 import { createOutput } from '@pecot/workflow-core/commands-shared/output.js'
 import type { Output } from '@pecot/workflow-core/commands-shared/output.js'
 import { USAGE_EXIT_CODE } from '@pecot/workflow-core/commands-shared/usage-error.js'
 import { referencedFiles } from '@pecot/workflow-core/domain/attachments.js'
-import { GitHubNotFoundError, GitHubRateLimitError } from '@pecot/workflow-core/infra/github/errors.js'
+import { GitHubNotFoundError, RateLimitStop } from '@pecot/workflow-core/infra/github/errors.js'
 import type { GitHubClient } from '@pecot/workflow-core/infra/github/index.js'
 import { hasOpsBranch, readOpsSupport, readPullBody } from '../infra/attachment-target.js'
 import { DEFAULT_OPS_TIMING, WORKFLOW_FILE } from '../infra/github-ops-run.js'
@@ -79,7 +79,7 @@ async function validateTarget(out: Readonly<CreateOutput>, target: AttachTarget)
 // 失敗の後に、添付できた画像と、リモートに残った一時ブランチを結果に入れる。レート制限の後は要求を送らない。
 // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- GitHubClient は状態を持つ
 async function reportFailure(out: Readonly<CreateOutput>, { client, repository, number, reference, names }: AttachTarget, branch: string, cause: unknown): Promise<void> {
-  if (cause instanceof GitHubRateLimitError) {
+  if (cause instanceof RateLimitStop) {
     out.warning(`GitHub was not read after the rate limit: check the body of ${reference} for the images that were attached`)
     out.warning(`the temporary branch ${branch} may remain`)
     return
@@ -89,13 +89,17 @@ async function reportFailure(out: Readonly<CreateOutput>, { client, repository, 
     out.result({ attached: names.filter(name => !referenced.includes(name)) })
   }
   catch (error: unknown) {
-    out.warning(`cannot read the body of ${reference} after the failure (${apiFailureMessage(error)}): check it for the images that were attached`)
+    out.warning(`cannot read the body of ${reference} after the failure (${toolFailureMessage(error)}): check it for the images that were attached`)
+    if (error instanceof RateLimitStop) {
+      out.warning(`the temporary branch ${branch} may remain`)
+      return
+    }
   }
   try {
     if (await hasOpsBranch(client, repository, branch)) out.result({ branch })
   }
   catch (error: unknown) {
-    out.warning(`cannot read the branches of ${repository.owner}/${repository.repository} (${apiFailureMessage(error)}): the temporary branch ${branch} may remain`)
+    out.warning(`cannot read the branches of ${repository.owner}/${repository.repository} (${toolFailureMessage(error)}): the temporary branch ${branch} may remain`)
   }
 }
 
@@ -116,7 +120,7 @@ export async function runCreate(input: CreateInput & { readonly repo?: string | 
   const files = absoluteFiles(out, 'pr-attach', cwd, input.files)
   const repository = { owner: target.owner, repository: target.repository }
   try {
-    const client = await createAuthenticatedGitHubClient(out, context.location.host)
+    const client = await createAuthenticatedGitHubClient(out, context.location.host, { usesConditionalRequests: true })
     const attached = [...files].map(([name]) => name)
     const attachTarget: AttachTarget = { client, repository, number: target.number, reference, names: attached }
     await validateTarget(out, attachTarget)

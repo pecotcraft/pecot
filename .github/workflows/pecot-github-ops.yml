@@ -1,4 +1,4 @@
-# pecot-workflow-template: github-ops 9
+# pecot-workflow-template: github-ops 10
 #
 # Place this file at .github/workflows/pecot-github-ops.yml in your repository.
 # `workflow_install` (name: github-ops) places it and pins the pecot actions to a commit SHA.
@@ -152,6 +152,8 @@ jobs:
           repositories: ${{ inputs.operation != 'project-link' && github.event.repository.name || '' }}
           permission-organization-projects: ${{ contains(fromJSON('["project-fields","project-view","project-link"]'), inputs.operation) && 'write' || '' }}
           permission-contents: ${{ inputs.operation == 'project-link' && 'write' || '' }}
+          # Evaluated again when the job ends. After a rate limit, no more requests are sent, and the token expires in an hour.
+          skip-token-revoke: ${{ env.PECOT_RATE_LIMITED == 'true' }}
 
       - name: Run the operation
         uses: ./actions/github-ops

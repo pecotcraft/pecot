@@ -8,19 +8,17 @@ import type { Alert, TrackerEntry, TrackerPlan } from '@pecot/workflow-core/doma
 import { findTracker } from '@pecot/workflow-core/domain/tracker-body.js'
 import type { TrackerIssue } from '@pecot/workflow-core/domain/tracker-body.js'
 import { createDependabotSource } from '@pecot/workflow-core/infra/github/dependabot-source.js'
-import { MutationInterval } from '@pecot/workflow-core/infra/github/mutation-interval.js'
 import { requireNumber } from '@pecot/workflow-core/infra/github/payload.js'
 import { createScanAlertSource } from '@pecot/workflow-core/infra/github/security-alerts-source.js'
 import { CommandExit } from '@pecot/workflow-core/commands-shared/command-definition.js'
 import type { CommandIo } from '@pecot/workflow-core/commands-shared/command-definition.js'
 import { stopWith } from '@pecot/workflow-core/commands-shared/command-stop.js'
 import { kindOfFailure } from '@pecot/workflow-core/commands-shared/failure.js'
-import { makeClient } from '@pecot/workflow-core/commands-shared/github-client.js'
+import { makeClient, requireRemainingRequests } from '@pecot/workflow-core/commands-shared/github-client.js'
 import { createIssue, putOnBoard } from '@pecot/workflow-core/commands-shared/issue-board.js'
 import { createOutput, settle } from '@pecot/workflow-core/commands-shared/output.js'
 import type { Operation, Output } from '@pecot/workflow-core/commands-shared/output.js'
 import { apiErrorDetail, isBodyUnchanged, todayUtc, warnExtraTrackers } from '@pecot/workflow-core/commands-shared/tracker-shared.js'
-import { requireRemainingRequests } from '../infra/rate-limit.js'
 import { loadTarget } from './tracker-sync.js'
 import type { SyncApplyContext, SyncStages, TrackerSyncInput } from './tracker-sync.js'
 
@@ -136,7 +134,7 @@ tracker-sync の source security の本体。Tracker の open security alerts �
 export async function runSecuritySync(input: Readonly<TrackerSyncInput>, io: CommandIo): Promise<0> {
   const out = createOutput(input.dry_run, io)
   const { config, owner, repository } = loadTarget(out, input.project)
-  const client = await makeClient(out, config, { mutationInterval: new MutationInterval(), stopsAtRateLimit: true })
+  const client = await makeClient(out, config)
   await requireRemainingRequests(client)
 
   const sources: AlertSources = { scan: createScanAlertSource(client), dependabot: createDependabotSource(client) }

@@ -10,7 +10,7 @@ import { JSON_NULL } from '../../domain/json-null.js'
 import { isJsonArray } from '../../domain/python-format.js'
 import type { JsonValue } from '../../domain/python-format.js'
 import { LANE_FIELD_NAME } from '../../domain/lanes.js'
-import type { GraphqlOutcome, PathPredicate } from './client.js'
+import type { FindCompleted, GraphqlOutcome, PathPredicate } from './client.js'
 import { asNotFoundError, GitHubAPIError, GitHubNotFoundError, isSchemaError } from './errors.js'
 import { asArray, asObject, isTruthy, requireString, truthyNodes } from './payload.js'
 import { MUTATION_ADD_TO_PROJECT, MUTATION_CREATE_PROJECT_FIELD, MUTATION_DELETE_PROJECT_FIELD, MUTATION_DELETE_PROJECT_ITEM, MUTATION_LINK_PROJECT_REPOSITORY, MUTATION_RENAME_PROJECT_FIELD, MUTATION_UPDATE_PROJECT_FIELD, MUTATION_UPDATE_PROJECT_ITEM_FIELD, QUERY_GET_ISSUE_BOARD_ITEM, QUERY_GET_ISSUE_PROJECT_ITEMS, QUERY_GET_PROJECT_FIELDS_ORG, QUERY_GET_PROJECT_FIELDS_USER, QUERY_GET_PROJECT_ID_ORG, QUERY_GET_PROJECT_ID_USER, QUERY_GET_PROJECT_VIEW_TARGET, QUERY_LIST_PROJECT_ITEMS, QUERY_LIST_PROJECT_ITEMS_LEGACY } from './queries.js'
@@ -120,8 +120,7 @@ function objectsOf(items: readonly JsonValue[]): readonly JsonObject[] {
 }
 
 export class ProjectsApi extends ReposApi {
-  // user のクエリ。GitHub の失敗は、認証エラーとレート制限も含めて undefined にし、org のクエリへ進む。
-  // Python と同じ動き
+  // user のクエリ。レート制限以外の GitHub の失敗は、認証エラーも含めて undefined にし、org のクエリへ進む
   private async queryAsUser(query: string, variables: Readonly<Record<string, JsonValue>>): Promise<JsonObject | undefined> {
     try {
       return await this.executeGraphql(query, variables)
@@ -244,7 +243,18 @@ export class ProjectsApi extends ReposApi {
   プロジェクトボードからアイテムを削除し、削除したアイテムの ID を返す
   */
   async deleteProjectItem(projectId: string, itemId: string): Promise<string> {
-    const result = await this.executeGraphql(MUTATION_DELETE_PROJECT_ITEM, { projectId, itemId })
+    let retryCount = 0
+    let result: JsonObject
+    try {
+      result = await this.executeGraphql(MUTATION_DELETE_PROJECT_ITEM, { projectId, itemId }, async () => {
+        await Promise.resolve()
+        retryCount += 1
+      })
+    }
+    catch (error: unknown) {
+      if (retryCount > 0 && error instanceof GitHubAPIError && error.errorType === 'NOT_FOUND') return itemId
+      throw error
+    }
     const deletedId = jsonField(jsonField(result, 'deleteProjectV2Item'), 'deletedItemId')
     if (!isTruthy(deletedId)) throw new GitHubAPIError('failed to delete the project item')
     return requireString(deletedId, 'deletedItemId')
@@ -360,33 +370,39 @@ export class ProjectsApi extends ReposApi {
   }
 
   /**
-  プロジェクトに SingleSelect フィールドを作り、作ったフィールド（id・name・options）を返す
+  プロジェクトに SingleSelect フィールドを作り、作ったフィールド（id・name・options）を返す。findCompleted は、ボードにある同じ名前のフィールドを返す
   */
-  async createProjectField(projectId: string, name: string, options: readonly ProjectFieldOption[]): Promise<JsonObject> {
-    const result = await this.executeGraphql(MUTATION_CREATE_PROJECT_FIELD, { projectId, name, options })
-    const created = jsonField(jsonField(result, 'createProjectV2Field'), 'projectV2Field')
-    if (!isTruthy(created)) throw new GitHubAPIError('failed to create the field')
-    return asObject(created)
+  async createProjectField(projectId: string, name: string, options: readonly ProjectFieldOption[], findCompleted: FindCompleted<JsonObject>): Promise<JsonObject> {
+    return await this.mutateOnce(async (beforeRetry) => {
+      const result = await this.executeGraphql(MUTATION_CREATE_PROJECT_FIELD, { projectId, name, options }, beforeRetry)
+      const created = jsonField(jsonField(result, 'createProjectV2Field'), 'projectV2Field')
+      if (!isTruthy(created)) throw new GitHubAPIError('failed to create the field')
+      return asObject(created)
+    }, findCompleted)
   }
 
   /**
-  フィールドの名前だけを変え、更新後のフィールド（id・name）を返す
+  フィールドの名前だけを変え、更新後のフィールド（id・name）を返す。findCompleted は、ボードにある変更後の名前のフィールドを返す
   */
-  async renameProjectField(fieldId: string, name: string): Promise<JsonObject> {
-    const result = await this.executeGraphql(MUTATION_RENAME_PROJECT_FIELD, { fieldId, name })
-    const updated = jsonField(jsonField(result, 'updateProjectV2Field'), 'projectV2Field')
-    if (!isTruthy(updated)) throw new GitHubAPIError('failed to rename the field')
-    return asObject(updated)
+  async renameProjectField(fieldId: string, name: string, findCompleted: FindCompleted<JsonObject>): Promise<JsonObject> {
+    return await this.mutateOnce(async (beforeRetry) => {
+      const result = await this.executeGraphql(MUTATION_RENAME_PROJECT_FIELD, { fieldId, name }, beforeRetry)
+      const updated = jsonField(jsonField(result, 'updateProjectV2Field'), 'projectV2Field')
+      if (!isTruthy(updated)) throw new GitHubAPIError('failed to rename the field')
+      return asObject(updated)
+    }, findCompleted)
   }
 
   /**
-  フィールドを消し、消したフィールド（id・name）を返す。各 Item の値も消え、戻らない
+  フィールドを消し、消したフィールド（id・name）を返す。各 Item の値も消え、戻らない。findCompleted は、ボードにフィールドが無ければ、消したフィールドを返す
   */
-  async deleteProjectField(fieldId: string): Promise<JsonObject> {
-    const result = await this.executeGraphql(MUTATION_DELETE_PROJECT_FIELD, { fieldId })
-    const deleted = jsonField(jsonField(result, 'deleteProjectV2Field'), 'projectV2Field')
-    if (!isTruthy(deleted)) throw new GitHubAPIError('failed to delete the field')
-    return asObject(deleted)
+  async deleteProjectField(fieldId: string, findCompleted: FindCompleted<JsonObject>): Promise<JsonObject> {
+    return await this.mutateOnce(async (beforeRetry) => {
+      const result = await this.executeGraphql(MUTATION_DELETE_PROJECT_FIELD, { fieldId }, beforeRetry)
+      const deleted = jsonField(jsonField(result, 'deleteProjectV2Field'), 'projectV2Field')
+      if (!isTruthy(deleted)) throw new GitHubAPIError('failed to delete the field')
+      return asObject(deleted)
+    }, findCompleted)
   }
 
   /**
@@ -420,6 +436,12 @@ export class ProjectsApi extends ReposApi {
       ownerPath = `/users/${String(target.userId)}`
     }
     const json = { name: body.name, layout: body.layout, vertical_group_by: [...body.vertical_group_by], group_by: [...body.group_by] }
-    return this.restObject('POST', `${ownerPath}/projectsV2/${String(target.number)}/views`, { json })
+    return await this.mutateOnce(
+      async beforeRetry => await this.restObject('POST', `${ownerPath}/projectsV2/${String(target.number)}/views`, { json, beforeRetry }),
+      async () => {
+        const { views } = await this.getProjectViewTarget(target.owner, target.number)
+        return views.find(view => view.name === body.name)
+      },
+    )
   }
 }

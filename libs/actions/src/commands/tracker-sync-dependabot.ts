@@ -18,18 +18,16 @@ import { jsonField } from '@pecot/workflow-core/domain/json.js'
 import type { JsonObject } from '@pecot/workflow-core/domain/json.js'
 import { findTracker } from '@pecot/workflow-core/domain/tracker-body.js'
 import type { TrackerIssue } from '@pecot/workflow-core/domain/tracker-body.js'
-import { MutationInterval } from '@pecot/workflow-core/infra/github/mutation-interval.js'
 import { requireNumber } from '@pecot/workflow-core/infra/github/payload.js'
 import type { CommandIo } from '@pecot/workflow-core/commands-shared/command-definition.js'
 import { CommandExit } from '@pecot/workflow-core/commands-shared/command-definition.js'
 import { stopWith } from '@pecot/workflow-core/commands-shared/command-stop.js'
 import { kindOfFailure } from '@pecot/workflow-core/commands-shared/failure.js'
-import { makeClient } from '@pecot/workflow-core/commands-shared/github-client.js'
+import { makeClient, requireRemainingRequests } from '@pecot/workflow-core/commands-shared/github-client.js'
 import { createIssue, putOnBoard } from '@pecot/workflow-core/commands-shared/issue-board.js'
 import { createOutput } from '@pecot/workflow-core/commands-shared/output.js'
 import type { Operation, Output } from '@pecot/workflow-core/commands-shared/output.js'
 import { apiErrorDetail, isBodyUnchanged, todayUtc, warnExtraTrackers } from '@pecot/workflow-core/commands-shared/tracker-shared.js'
-import { requireRemainingRequests } from '../infra/rate-limit.js'
 import { loadTarget } from './tracker-sync.js'
 import type { SyncApplyContext, SyncStages, TrackerSyncInput } from './tracker-sync.js'
 
@@ -140,7 +138,7 @@ tracker-sync の source dependabot の本体。Tracker の Dependabot PRs waitin
 export async function runDependabotSync(input: Readonly<TrackerSyncInput>, io: CommandIo): Promise<0> {
   const out = createOutput(input.dry_run, io)
   const { config, owner, repository } = loadTarget(out, input.project)
-  const client = await makeClient(out, config, { mutationInterval: new MutationInterval(), stopsAtRateLimit: true })
+  const client = await makeClient(out, config)
   await requireRemainingRequests(client)
 
   let pullRequests

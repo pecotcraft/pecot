@@ -18,15 +18,13 @@ export interface DependabotFailure {
 /**
 結果の種類は kind で判別する。
 - ok は、取得できた。
-- forbidden は、403 のうちレート制限ではないもの。
-- rateLimited は、レート制限による 403。
+- forbidden は、403。
 - failure は、上記以外の API エラー。
 - network は、通信の失敗（応答を得られなかった）。
 */
 export type DependabotResult<T>
   = | { readonly kind: 'ok', readonly value: T }
     | { readonly kind: 'forbidden', readonly failure: DependabotFailure }
-    | { readonly kind: 'rateLimited', readonly failure: DependabotFailure }
     | { readonly kind: 'failure', readonly failure: DependabotFailure }
     | { readonly kind: 'network', readonly message: string }
 

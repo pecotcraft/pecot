@@ -73,7 +73,7 @@ function unwrap(result: ScanListResult, kind: ScanKind, owner: string, repositor
   }
 }
 
-// forbidden は呼び出し側が分けて扱う。ここに来る forbidden は、有効 / 無効の判定の応答（レート制限以外の 403 は ok にならない）
+// forbidden は呼び出し側が分けて扱う。ここに来る forbidden は、有効 / 無効の判定の応答（403 は ok にならない）
 function unwrapDependabot<T>(result: DependabotResult<T>, owner: string, repository: string): T {
   switch (result.kind) {
     case 'ok': {
@@ -83,7 +83,6 @@ function unwrapDependabot<T>(result: DependabotResult<T>, owner: string, reposit
       throw new SecurityAlertError(`${owner}/${repository}: request failed: ${result.message}`)
     }
     case 'forbidden':
-    case 'rateLimited':
     case 'failure': {
       throw new SecurityAlertError(`${owner}/${repository}: ${kindLabel('dependabot')}: ${describeApiError(result.failure)}`)
     }

@@ -3,15 +3,14 @@
 import { z } from 'zod'
 
 import { homeRepositoryOf } from '@pecot/workflow-core/domain/config.js'
-import { GitHubAPIError, RateLimitStop } from '@pecot/workflow-core/infra/github/errors.js'
-import { MutationInterval } from '@pecot/workflow-core/infra/github/mutation-interval.js'
+import { GitHubAPIError } from '@pecot/workflow-core/infra/github/errors.js'
 import type { GraphqlRateLimit } from '@pecot/workflow-core/infra/github/repos.js'
 import { applyJudgedMoves, judgeBoard, SYNCED_COLUMNS } from '@pecot/workflow-core/commands-shared/board-judgment.js'
 import type { BoardContext } from '@pecot/workflow-core/commands-shared/board-judgment.js'
 import type { BoardMoveLine } from '@pecot/workflow-core/commands-shared/issue-board.js'
 import type { CommandIo } from '@pecot/workflow-core/commands-shared/command-definition.js'
 import { requireBoardConfig } from '@pecot/workflow-core/commands-shared/command-stop.js'
-import { makeClient } from '@pecot/workflow-core/commands-shared/github-client.js'
+import { makeClient, requireRemainingRequests } from '@pecot/workflow-core/commands-shared/github-client.js'
 import { createOutput } from '@pecot/workflow-core/commands-shared/output.js'
 import type { Output } from '@pecot/workflow-core/commands-shared/output.js'
 import { pruneArchivedItems, readBoard, warnOldFieldName } from '@pecot/workflow-core/commands-shared/board-view.js'
@@ -66,9 +65,9 @@ function deleteFailureMessage(failures: number): string {
 export async function runBoardSync(input: Readonly<z.output<typeof BOARD_SYNC_INPUT>>, io: CommandIo): Promise<number> {
   const out = createOutput(false, io)
   const config = requireBoardConfig(out, input.project, ['board', 'sync'])
-  const client = await makeClient(out, config, { retriesTransientFailures: true, mutationInterval: new MutationInterval(), stopsAtRateLimit: true })
+  const client = await makeClient(out, config)
+  await requireRemainingRequests(client)
   const before = await client.getGraphqlRateLimit()
-  if (before?.remaining === 0) throw new RateLimitStop(before.reset * 1000, true)
   let read: BoardRead
   try {
     read = await readBoard(client, config, undefined)
