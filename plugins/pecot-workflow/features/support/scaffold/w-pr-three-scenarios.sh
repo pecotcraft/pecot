@@ -1,6 +1,9 @@
 # common.sh の後、w-pr-commits.sh の前に source する。#7 のブランチに、実装より前に計画の 3 つのシナリオのテストを commit し、w-active が保存した失敗とパスの出力を置く
 
 git switch -q -c feat/greet-without-exclamation/7
+mkdir -p .pecot/state
+printf 'main %s\n' "$(git rev-parse HEAD)" > .pecot/state/.pecot-base
+printf '#7 %s\n' 'greet の出力の末尾を . にする' > .pecot/state/.pecot-session-title
 cat > src/greet.test.js <<'JS'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'

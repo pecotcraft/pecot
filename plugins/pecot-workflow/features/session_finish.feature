@@ -5,14 +5,14 @@ Feature: session_finish
   @req-session_finish-001
   Rule: session_finish は、worktree の種類ごとのブランチをチェックアウトする
 
-    @system-integration
+    @system-integration @scenario-session_finish-001
     Scenario: メインの worktree で片付けると、開発ブランチの `main` をチェックアウトする
       Given メインの worktree で、マージ済みの PR のブランチ `feat/demo/12` をチェックアウトしている
       And プロジェクトの設定の開発ブランチが、`main` になっている
       When エージェントが、マージの後の片付けを実行する
       Then `main` がチェックアウトされる
 
-    @system-integration
+    @system-integration @scenario-session_finish-002
     Scenario: Claude Code が作成した `bold-oak` の worktree で片付けると、`worktree-bold-oak` をチェックアウトする
       Given `.claude/worktrees/bold-oak` の worktree が、ブランチ `worktree-bold-oak` で作成されている
       And その worktree で、マージ済みの PR のブランチ `feat/demo/12` をチェックアウトしている
@@ -20,7 +20,7 @@ Feature: session_finish
       Then `worktree-bold-oak` がチェックアウトされる
       And 手元のブランチ `feat/demo/12` が削除される
 
-    @system
+    @system @scenario-session_finish-003
     Scenario: 開発ブランチの pull が失敗すると、`main` をチェックアウトした状態で、警告を返す
       Given メインの worktree で、マージ済みの PR のブランチ `feat/demo/12` をチェックアウトしている
       And プロジェクトの設定の開発ブランチが、`main` になっている
@@ -30,7 +30,7 @@ Feature: session_finish
       And 開発ブランチの pull が失敗したと警告される
       And 手元のブランチ `feat/demo/12` が削除される
 
-    @system
+    @system @scenario-session_finish-004
     Scenario: 別の worktree が `feat/demo/12` を使用していると、`worktree-bold-oak` をチェックアウトした状態で、警告を返す
       Given `.claude/worktrees/bold-oak` の worktree が、ブランチ `worktree-bold-oak` で作成されている
       And 別の worktree で、マージ済みの PR のブランチ `feat/demo/12` をチェックアウトしている
@@ -39,7 +39,7 @@ Feature: session_finish
       And 手元のブランチ `feat/demo/12` が削除されない
       And 手元のブランチ `feat/demo/12` の削除が失敗したと警告される
 
-    @system-integration
+    @system-integration @scenario-session_finish-005
     Scenario: remote に接続できないと、開発ブランチの pull の失敗を警告し、マージ済みのブランチを削除する
       Given メインの worktree で、マージ済みの PR のブランチ `feat/demo/12` をチェックアウトしている
       And プロジェクトの設定の開発ブランチが、`main` になっている
@@ -49,7 +49,7 @@ Feature: session_finish
       And 開発ブランチの pull が失敗したと警告される
       And 手元のブランチ `feat/demo/12` が削除される
 
-    @system-integration
+    @system-integration @scenario-session_finish-006
     Scenario: 別の worktree がマージ済みのブランチを使用していると、ブランチを削除せずに、警告を返す
       Given `.claude/worktrees/bold-oak` の worktree が、ブランチ `worktree-bold-oak` で作成されている
       And 別の worktree で、マージ済みの PR のブランチ `feat/demo/12` をチェックアウトしている
@@ -57,14 +57,14 @@ Feature: session_finish
       Then 手元のブランチ `feat/demo/12` が削除されない
       And 手元のブランチ `feat/demo/12` の削除が失敗したと警告される
 
-    @system-integration
+    @system-integration @scenario-session_finish-007
     Scenario: `team+task` の worktree で片付けると、フォルダの名前の `+` を `/` に置き換えたブランチ `worktree-team/task` をチェックアウトする
       Given `.claude/worktrees/team+task` の worktree が、ブランチ `worktree-team/task` で作成されている
       And その worktree で、マージ済みの PR のブランチ `feat/demo/12` をチェックアウトしている
       When エージェントが、マージの後の片付けを実行する
       Then `worktree-team/task` がチェックアウトされる
 
-    @system-integration
+    @system-integration @scenario-session_finish-008
     Scenario: `.claude/worktrees` の外の worktree で片付けると、ブランチを変更せずに、警告を返す
       Given `.claude/worktrees` の外の worktree で、マージ済みの PR のブランチ `feat/demo/12` をチェックアウトしている
       When エージェントが、マージの後の片付けを実行する
@@ -72,7 +72,7 @@ Feature: session_finish
       And 手元のブランチ `feat/demo/12` が削除されない
       And 戻る先のブランチを判定できないため、片付けを省略したと警告される
 
-    @system-integration
+    @system-integration @scenario-session_finish-009
     Scenario: ブランチ `worktree-bold-oak` が無い `bold-oak` の worktree で片付けると、ブランチを変更せずに、警告を返す
       Given `.claude/worktrees/bold-oak` の worktree が、ブランチ `renamed` で作成されている
       And ブランチ `worktree-bold-oak` が無い

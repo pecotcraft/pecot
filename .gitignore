@@ -61,3 +61,6 @@ plugins/pecot-workflow/cli/test-results/
 
 # テストスイートが残す Allure の結果（<project>/test-results/<target>/allure-results）
 allure-results
+
+# シナリオの結果の Cucumber Messages（<project>/test-results/<target>/cucumber-messages）
+cucumber-messages

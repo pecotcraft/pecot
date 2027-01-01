@@ -1,6 +1,12 @@
 # GitHub の操作
 
-Step 1 でボードに無い列を足すときと、Step 7 で Epic を起票するときに読む。
+Step 1 でボードのカードを読むときと、ボードに無い列を足すとき、Step 7 で Epic を起票するときに読む。
+
+## ボードのカードを読む
+
+1. ボードの owner と番号を、pecot-workflow の `project_list` で読む
+2. `projects_list` で、ボードの欄（`list_project_fields`）を読む
+3. `projects_list` で、カード（`list_project_items`）を全ページ読む。`fields` には、`pecot-status` の欄の ID を渡す
 
 ## Issue を作る
 

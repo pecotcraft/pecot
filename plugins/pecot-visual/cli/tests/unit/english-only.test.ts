@@ -27,6 +27,7 @@ interface Allowed {
 }
 
 // 例外: エージェントへの文言でなく、利用者に渡す帳票（evidence の xlsx）のシート名とセルに入る中身。
+// 例外: 利用者のリポジトリに作成する `.pecotv/.gitignore` のコメント。フックが作成する内容と同じにする。
 // 例外: このリポのテストの題の規則（.claude/rules/test-titles.md）。slidev の scripts のテストにだけ当たり、slide_lint を通らない。
 const ALLOWED: readonly Allowed[] = [
   { file: 'cli/src/domain/evidence-xlsx/layout.ts', text: '作成日' },
@@ -41,6 +42,7 @@ const ALLOWED: readonly Allowed[] = [
   { file: 'cli/src/domain/evidence-xlsx/log-table.ts', text: '行番号' },
   { file: 'cli/src/domain/evidence-xlsx/log-table.ts', text: '内容' },
   { file: 'cli/src/domain/evidence-xlsx/log-table.ts', text: '（続き）' },
+  { file: 'cli/src/infra/_shared/draft-ignore.ts', text: '# pecotv の生成物を管理外にする許可の一覧。追跡する設定は無い。\n*\n' },
   { file: 'assets/slidev/eslint.config.js', text: '題に日本語が無い（.claude/rules/test-titles.md）' },
   { file: 'assets/slidev/eslint.config.js', text: '題が句点で終わる（.claude/rules/test-titles.md）' },
   { file: 'assets/slidev/eslint.config.js', text: '。$' },

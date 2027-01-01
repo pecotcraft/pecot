@@ -15,7 +15,10 @@ type Environment = Readonly<Record<string, string | undefined>>
 */
 export type GhRunner = (arguments_: readonly string[], options: { readonly input: string | undefined, readonly env: Environment }) => { readonly status: number | null, readonly stdout: Buffer, readonly stderr: string, readonly error?: Error }
 
-const spawnGh: GhRunner = (arguments_, options) => {
+/**
+PATH の gh を起動する
+*/
+export const spawnGh: GhRunner = (arguments_, options) => {
   const done = spawnSync('gh', arguments_, { ...options, maxBuffer: MAX_BUFFER })
   // gh を起動できないと、標準エラーも無い
   return done.error === undefined ? { status: done.status, stdout: done.stdout, stderr: done.stderr.toString('utf8') } : { status: done.status, stdout: done.stdout, stderr: '', error: done.error }

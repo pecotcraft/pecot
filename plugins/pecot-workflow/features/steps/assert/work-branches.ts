@@ -16,6 +16,7 @@ import { callTools, configFiles, configJson, git, sandboxOf, stateOf, useFakeGit
 import { doublesOf, hasDoubles } from './doubles.js'
 
 const RECORD = '.pecot/state/.pecot-base'
+const SESSION_TITLE = '.pecot/state/.pecot-session-title'
 const UPPER = 'feat/demo/12'
 const SANDBOXES = new WeakMap<World, Sandbox>()
 
@@ -105,7 +106,10 @@ export function addPullRequest(world: World, branch: string, status: 'closed' | 
   LISTED.set(world, [...LISTED.get(world) ?? [], { number, ...closedAt(time, status), html_url: `https://ghes.example.com/acme/demo/pull/${String(number)}`, head: branchEnd(branch), base: branchEnd(base) }])
 }
 
-function run(world: World, ...arguments_: readonly string[]): string {
+/**
+Given が作成した clone で git を実行し、標準出力を返す
+*/
+export function run(world: World, ...arguments_: readonly string[]): string {
   const sandbox = SANDBOXES.get(world)
   if (sandbox === undefined) throw new Error('作業リポジトリがありません')
   return git(sandbox.repositoryDirectory, arguments_, baseEnvironment(sandbox)).trim()
@@ -121,7 +125,7 @@ function write(world: World, file: string, content: string): void {
   writeTree(stateOf(world).project, { [file]: content })
 }
 
-function commitFile(world: World, file: string): void {
+export function commitFile(world: World, file: string): void {
   write(world, file, `${file}\n`)
   run(world, 'add', file)
   run(world, 'commit', '-q', '-m', `change ${file}`)
@@ -177,13 +181,13 @@ export function remoteHeadResponse(branch: string, sha?: string): Record<string,
 }
 
 // 同じプロセスのサーバには GIT_SSH が無いので、remote の代わりの ssh を clone の設定に登録する
-function connectRemote(world: World, sandbox: Readonly<Sandbox>): void {
+export function connectRemote(world: World, sandbox: Readonly<Sandbox>): void {
   run(world, 'config', 'core.sshCommand', path.join(sandbox.stubDir, 'fake-ssh'))
   run(world, 'config', 'ssh.variant', 'simple')
 }
 
 // remote のブランチだけを削除する。手元の追跡参照は残る
-function deleteRemoteBranch(world: World, branch: string): void {
+export function deleteRemoteBranch(world: World, branch: string): void {
   const sandbox = SANDBOXES.get(world)
   if (sandbox === undefined) throw new Error('作業リポジトリがありません')
   if (hasDoubles(world)) {
@@ -195,7 +199,8 @@ function deleteRemoteBranch(world: World, branch: string): void {
 }
 
 function pushNewBranch(world: World, branch: string): void {
-  run(world, 'checkout', '-q', '-b', branch)
+  // 作業の開始の Given が、同じ名前のブランチを作成していることがある
+  run(world, 'checkout', '-q', '-B', branch)
   commitFile(world, 'feature.txt')
   run(world, 'push', '-q', '-u', 'origin', branch)
 }
@@ -205,7 +210,10 @@ function branchEnd(reference: string): { readonly ref: string, readonly repo: Re
   return { ref: reference, repo: { full_name: 'acme/demo' } }
 }
 
-function openClone(world: World, config?: string): void {
+/**
+`acme/demo` の clone を作成し、プロジェクトの設定のファイルを書き込む
+*/
+export function createClone(world: World, files: Readonly<Record<string, string>> = configFiles()): Sandbox {
   const sandbox = sandboxOf(world, 'ghes.example.com')
   SANDBOXES.set(world, sandbox)
   const state = stateOf(world)
@@ -213,15 +221,16 @@ function openClone(world: World, config?: string): void {
   state.server = undefined
   state.project = sandbox.repositoryDirectory
   state.callDirectory = sandbox.repositoryDirectory
-  writeTree(state.project, configFiles(config))
+  writeTree(state.project, files)
+  return sandbox
 }
 
 Given('`acme\\/demo` の clone で、開発ブランチが `main` に設定されている', function (this: World) {
-  openClone(this)
+  createClone(this)
 })
 
 Given('`acme\\/demo` の clone で、開発ブランチが `develop` に、リリースのブランチが `main` に設定されている', function (this: World) {
-  openClone(this, configJson({ repositories: [{ owner: 'acme', name: 'demo', develop_branch: 'develop', release_branch: 'main' }] }))
+  createClone(this, configFiles(configJson({ repositories: [{ owner: 'acme', name: 'demo', develop_branch: 'develop', release_branch: 'main' }] })))
 })
 
 Given(/^(Task|Epic) の Issue `#12` のブランチ `([\w/-]+)` が、remote に push されている$/u, function (this: World, type: string, branch: string) {
@@ -371,23 +380,54 @@ Given('親のブランチの PR が、1 件も無い', function (this: World) {
   LISTED.set(this, [])
 })
 
-// スタック先の Issue の無い記録。開発ブランチ以外からの着手と、番号の無いブランチへのスタックし直しが、同じ形で保存する
-Given(/^ブランチ `[\w/-]+` (?:の作業が、`([\w/-]+)` から開始|が、親の PR のマージ先の `([\w/-]+)` へスタックし直)されている$/u, function (this: World, started: string | null, restacked: string | null) {
-  const base = started ?? restacked ?? 'main'
-  const sandbox = SANDBOXES.get(this)
-  if (sandbox === undefined) throw new Error('作業リポジトリがありません')
-  if (hasDoubles(this)) {
-    doublesOf(this).git.respond(sandbox.repositoryDirectory, { ...remoteHeadResponse(base, RECORDED_SHA), ...commitAt(`origin/${base}`, RECORDED_SHA) })
-    write(this, RECORD, `${base} ${RECORDED_SHA}\n`)
+export interface WorkStart {
+  /**
+  作業を開始したブランチ
+  */
+  readonly base: string
+  /**
+  前提の Issue の番号。前提の Issue のブランチから開始していなければ省略する
+  */
+  readonly stackedOn?: number
+}
+
+/**
+`feat/demo/12` の作業の記録を、session_start と同じ形で書き込む
+*/
+export function recordStart(world: World, { base, stackedOn }: WorkStart, sha: string): void {
+  write(world, RECORD, `${base} ${sha}${stackedOn === undefined ? '' : ` acme/demo#${String(stackedOn)}`}\n`)
+  write(world, SESSION_TITLE, '#12 見本の変更\n')
+}
+
+/**
+base から `feat/demo/12` を作成してチェックアウトし、作業の開始を記録する
+*/
+export function startWork(world: World, start: WorkStart): void {
+  const { base } = start
+  const sandbox = SANDBOXES.get(world) ?? createClone(world)
+  if (hasDoubles(world)) {
+    doublesOf(world).git.respond(sandbox.repositoryDirectory, {
+      'rev-parse --abbrev-ref HEAD': { stdout: `${UPPER}\n`, isOptional: true },
+      ...remoteHeadResponse(base, RECORDED_SHA),
+      ...commitAt(`origin/${base}`, RECORDED_SHA),
+      [`rev-parse --verify origin/${base}`]: { stdout: `${RECORDED_SHA}\n`, isOptional: true },
+    })
+    recordStart(world, start, RECORDED_SHA)
     return
   }
-  connectRemote(this, sandbox)
+  connectRemote(world, sandbox)
   if (base !== 'main') {
-    run(this, 'checkout', '-q', '-b', base)
-    commitFile(this, 'base.txt')
-    run(this, 'push', '-q', '-u', 'origin', base)
+    run(world, 'checkout', '-q', '-b', base)
+    commitFile(world, 'base.txt')
+    run(world, 'push', '-q', '-u', 'origin', base)
   }
-  write(this, RECORD, `${base} ${run(this, 'rev-parse', `origin/${base}`)}\n`)
+  recordStart(world, start, run(world, 'rev-parse', `origin/${base}`))
+  run(world, 'checkout', '-q', '-b', UPPER)
+}
+
+// スタック先の Issue の無い記録。開発ブランチ以外からの着手と、番号の無いブランチへのスタックし直しが、同じ形で保存する
+Given(/^ブランチ `[\w/-]+` (?:の作業が、`([\w/-]+)` から開始|が、親の PR のマージ先の `([\w/-]+)` へスタックし直)されている$/u, function (this: World, started: string | null, restacked: string | null) {
+  startWork(this, { base: started ?? restacked ?? 'main' })
 })
 
 // 呼び出し

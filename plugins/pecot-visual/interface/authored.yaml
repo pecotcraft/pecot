@@ -106,6 +106,9 @@ entries:
       - target: file
         kind: destructive
         what: '表示用の HTML を `out_path` に書きます。PNG の書き出し先は、拡張子を `.png` に替えたパスです。同じパスにファイルがあれば、置き換えます。'
+      - target: file
+        kind: write
+        what: '出力先が Git リポジトリの `.pecotv` の下で、`.pecotv/.gitignore` が無ければ、作成します。既にあるファイルは変更しません。'
       - target: process
         kind: write
         what: 'PNG を描くために Chromium を起動します。Chromium は、ネットワークから viewer.diagrams.net のスクリプトと図形の画像、Google Fonts のテーマの書体、図に URL で指定した外部の画像を読みます。図のテキストと外部の画像の URL は、diagrams.net に送信しません。'
@@ -181,6 +184,9 @@ entries:
       - target: file
         kind: destructive
         what: 'SVG を `out_path` に書きます。PDF の書き出し先は、拡張子を `.pdf` に替えたパスです。同じパスにファイルがあれば、置き換えます。'
+      - target: file
+        kind: write
+        what: '出力先が Git リポジトリの `.pecotv` の下で、`.pecotv/.gitignore` が無ければ、作成します。既にあるファイルは変更しません。'
       - target: process
         kind: write
         what: 'Chromium を起動し、SVG を書き出して PDF を印刷します。Chromium は、ネットワークから embed.diagrams.net のスクリプトと図形の画像、図に URL で指定した外部の画像を読みます。図のテキストと外部の画像の URL は、diagrams.net に送信しません。'
@@ -271,6 +277,9 @@ entries:
       - target: file
         kind: destructive
         what: 'xlsx を `out_path` に書きます。出力先のディレクトリが無ければ、作成します。同じパスにファイルがあれば、置き換えます。'
+      - target: file
+        kind: write
+        what: '出力先が Git リポジトリの `.pecotv` の下で、`.pecotv/.gitignore` が無ければ、作成します。既にあるファイルは変更しません。'
     prerequisites: []
     idempotent: true
     examples:

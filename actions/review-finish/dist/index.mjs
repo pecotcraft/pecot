@@ -16154,11 +16154,15 @@ function isAuthenticationFailure(last) {
 function write(result, next, shouldCheckActor = false) {
     return { action: 'write', result, next, shouldCheckActor };
 }
+// ターンの上限を超えると、claude-code-action は成功の結果を書いた後に、conclusion を出力せずに step を失敗にする
+function hasExceededMaxTurns(input, last) {
+    return input.reviewOutcome === 'failure' && input.reviewConclusion !== 'success' && last?.subtype === 'success' && !last.isError;
+}
 function decideFailure(input) {
     const last = input.execution.kind === 'read' ? input.execution.last : undefined;
     if (last?.isError === true && last.terminalReason === 'api_error')
         return write('failed', isAuthenticationFailure(last) ? 'auth' : 'retry');
-    if (last?.subtype === 'error_max_turns')
+    if (last?.subtype === 'error_max_turns' || hasExceededMaxTurns(input, last))
         return write('limit', 'limit');
     // action は、Claude の App のトークンを受け取れずに止めたときも、空の github_token を出力する
     if (input.reviewOutcome === 'failure' && !input.hasToken)
@@ -16245,44 +16249,40 @@ function willReviewOnPush(comments) {
 }
 // テンプレートのプレースホルダ。libs/actions/src/templates/review-stopped.md の本文と同じ文字列
 const REVIEW_STOPPED_PLACEHOLDERS = {
-    summary: '<止まった理由を1行で>',
-    result: '<結果>',
-    location: '<止まった場所>',
-    next: '<次にすること>',
+    cause: '<原因>',
+    findings: '<指摘の一覧>',
+    remedy: '<対処方法>',
 };
-const SUMMARIES = {
-    'failed': '自動レビューが途中で失敗して止まった',
-    'limit': '自動レビューがターンか時間の上限で止まった',
-    'setup-missing': '自動レビューに要る設定が足りずに止まった',
+const CAUSES = {
+    'retry': '実行中にエラーが発生しました。',
+    'auth': 'モデルの認証に失敗しました。',
+    'app-token': 'Claude の GitHub App のトークンを取得できませんでした。',
+    'limit': 'ターン数または実行時間の上限に達しました。',
 };
-const RESULT_LINES = {
-    'failed': '`failed`（途中で失敗した）',
-    'limit': '`limit`（ターンか時間の上限で止まった）',
-    'setup-missing': '`setup-missing`（要る権限か設定が足りない）',
-};
-const LOCATION_LINES = {
-    'before-findings': '指摘を投稿する前',
-    'after-inline': 'インラインコメントを投稿した後（指摘の一覧はまだ無い）',
-    'unknown': '分からない',
+const FINDINGS_STATES = {
+    'before-findings': '未投稿',
+    'after-inline': '未投稿（インラインコメントは投稿済み）',
+    'after-findings': '投稿済み',
+    'unknown': '不明',
 };
 // 利用者の値をコードの書き方の中に入れる。改行とバッククォートで書き方が崩れないよう、空白と引用符に替える
 function code(text) {
     return `\`${text.replaceAll(/\s+/gu, ' ').replaceAll('`', '\'')}\``;
 }
-function nextLine(next, triggerPhrase) {
-    const retry = `PR に ${code(triggerPhrase)} とコメントして起動し直す`;
+function remedyText(next, triggerPhrase) {
+    const review = `その後、PR に ${code(triggerPhrase)} とコメントしてください。`;
     switch (next) {
         case 'retry': {
-            return `実行の記録で原因を確かめてから、${retry}`;
+            return `GitHub Actions の実行ログでエラーの内容を確認してください。${review}`;
         }
         case 'auth': {
-            return `モデルの認証に失敗した。${code('claude setup-token')} でトークンを作り直し、secret ${code('CLAUDE_CODE_OAUTH_TOKEN')} に登録し直す。その後、${retry}`;
+            return `${code('claude setup-token')} でトークンを作成し、secret ${code('CLAUDE_CODE_OAUTH_TOKEN')} に登録してください。${review}`;
         }
         case 'app-token': {
-            return `リポに Claude の GitHub App を入れてから、${retry}`;
+            return `リポジトリに Claude の GitHub App をインストールしてください。${review}`;
         }
         case 'limit': {
-            return `変数 ${code('PECOT_REVIEW_MAX_TURNS')}・${code('PECOT_REVIEW_TIMEOUT_MINUTES')} で上限を上げる。その後、PR に ${code(triggerPhrase)} とコメントして起動し直す`;
+            return `変数 ${code('PECOT_REVIEW_MAX_TURNS')}（ターン数）または ${code('PECOT_REVIEW_TIMEOUT_MINUTES')}（分）の値を大きくしてください。${review}`;
         }
     }
 }
@@ -16292,22 +16292,16 @@ run があれば、末尾に目印の行を足す
 */
 function renderReviewStopped(templateBody, values) {
     const filled = templateBody
-        .replace(REVIEW_STOPPED_PLACEHOLDERS.summary, () => SUMMARIES[values.result])
-        .replace(REVIEW_STOPPED_PLACEHOLDERS.result, () => RESULT_LINES[values.result])
-        .replace(REVIEW_STOPPED_PLACEHOLDERS.location, () => LOCATION_LINES[values.location])
-        .replace(REVIEW_STOPPED_PLACEHOLDERS.next, () => nextLine(values.next, values.triggerPhrase))
+        .replace(REVIEW_STOPPED_PLACEHOLDERS.cause, () => CAUSES[values.next])
+        .replace(REVIEW_STOPPED_PLACEHOLDERS.findings, () => FINDINGS_STATES[values.location])
+        .replace(REVIEW_STOPPED_PLACEHOLDERS.remedy, () => remedyText(values.next, values.triggerPhrase))
         .trim();
     return values.run === undefined ? `${filled}\n` : `${filled}\n\n${stoppedMarker(values.run)}\n`;
 }
 // テンプレートのプレースホルダ。libs/actions/src/templates/review-not-posted.md の本文と同じ文字列
 const REVIEW_NOT_POSTED_PLACEHOLDERS = {
-    findings: '<指摘の投稿先>',
-    next: '<次にすること>',
-};
-const FINDINGS_LINES = {
-    'before-findings': '指摘は投稿されていない',
-    'after-inline': '行へのコメントだけに投稿されている',
-    'unknown': '分からない',
+    findings: '<指摘の一覧>',
+    remedy: '<対処方法>',
 };
 /**
 renderReviewStopped と同じ方法で、指摘の一覧が無いことを知らせるコメントの本文を作る
@@ -16315,8 +16309,8 @@ renderReviewStopped と同じ方法で、指摘の一覧が無いことを知ら
 function renderReviewNotPosted(templateBody, values) {
     const push = values.isReviewedOnPush ? 'PR のブランチに commit を push するか、' : '';
     const filled = templateBody
-        .replace(REVIEW_NOT_POSTED_PLACEHOLDERS.findings, () => FINDINGS_LINES[values.location])
-        .replace(REVIEW_NOT_POSTED_PLACEHOLDERS.next, () => `${push}PR に ${code(values.triggerPhrase)} とコメントして、もう一度レビューする`)
+        .replace(REVIEW_NOT_POSTED_PLACEHOLDERS.findings, () => values.location === 'unknown' ? '未投稿（インラインコメントは不明）' : FINDINGS_STATES[values.location])
+        .replace(REVIEW_NOT_POSTED_PLACEHOLDERS.remedy, () => `${push}PR に ${code(values.triggerPhrase)} とコメントしてください。`)
         .trim();
     return values.run === undefined ? `${filled}\n` : `${filled}\n\n${notPostedMarker(values.run)}\n`;
 }
@@ -16360,6 +16354,9 @@ class GitHubNotFoundError extends GitHubAPIError {
 */
 class GitHubRateLimitError extends GitHubAPIError {
 }
+/**
+秒の単位に切り上げた、UTC の時刻の文
+*/
 function secondsText(epochMilliseconds) {
     return new Date(Math.ceil(epochMilliseconds / 1000) * 1000).toISOString().replace('.000Z', 'Z');
 }
@@ -16367,8 +16364,18 @@ function secondsText(epochMilliseconds) {
 レート制限で、残りの要求を送信せずに終了する。Issue ごとの失敗として捕捉されないように、GitHubAPIError の子クラスにしない
 */
 class RateLimitStop extends PecotError {
-    constructor(retryAtEpochMilliseconds) {
+    /**
+    要求を再び送信できる時刻（エポックからのミリ秒）
+    */
+    retryAt;
+    /**
+    retryAt が GitHub の応答の値なら true、応答に無いときの既定の値なら false
+    */
+    isRetryAtFromResponse;
+    constructor(retryAtEpochMilliseconds, isRetryAtFromResponse) {
         super(`GitHub API rate limit reached; the remaining requests were not sent; re-run this job after ${secondsText(retryAtEpochMilliseconds)}`);
+        this.retryAt = retryAtEpochMilliseconds;
+        this.isRetryAtFromResponse = isRetryAtFromResponse;
     }
 }
 /**
@@ -17672,12 +17679,12 @@ function headerSeconds(response, name) {
     return /^\d+$/u.test(value) ? Number(value) * 1000 : undefined;
 }
 // 順序は GitHub の公式の文書に従う（Best practices for using the REST API の Handle rate limit errors appropriately）
-function retryAtOf(response, receivedAt) {
+function rateLimitStopOf(response, receivedAt) {
     const retryAfter = headerSeconds(response, 'retry-after');
     if (retryAfter !== undefined)
-        return receivedAt + retryAfter;
+        return new RateLimitStop(receivedAt + retryAfter, true);
     const reset = hasNoRemainingRequests(response) ? headerSeconds(response, 'x-ratelimit-reset') : undefined;
-    return reset ?? receivedAt + DEFAULT_RATE_LIMIT_WAIT_MILLISECONDS;
+    return new RateLimitStop(reset ?? receivedAt + DEFAULT_RATE_LIMIT_WAIT_MILLISECONDS, reset !== undefined);
 }
 // gh auth token は手元の資格情報を読むだけで、ネットワークを使わない。
 // OS のキーチェーンの解錠待ちを見込んで 10 秒にする。それ以上かかるなら、無応答として認証エラーに倒す
@@ -17811,7 +17818,7 @@ or authenticate with the GitHub CLI:
     async send(method, url, headers, body, isMutation) {
         const response = await this.sendAtInterval(method, url, headers, body, isMutation);
         if (this.stopsAtRateLimit && isRateLimitResponse(response, url === this.graphqlUrl))
-            throw new RateLimitStop(retryAtOf(response, Date.now()));
+            throw rateLimitStopOf(response, Date.now());
         return response;
     }
     async sendAtInterval(method, url, headers, body, isMutation) {
@@ -19037,7 +19044,7 @@ function readIssueReference(node) {
     };
 }
 
-// 出力フォーマット関数。ボード表示や Issue 一覧の整形を担当する。
+// ボードの一覧の応答を変換し、判定の入力にする。
 //
 // 入力は GitHub の GraphQL 応答（JSON）をそのまま受ける。
 // 入力の読み取りでは、キーが無いことと null を同じ「無い」として扱う。
@@ -19078,11 +19085,25 @@ function extractFieldValueById(item, fieldId) {
     return valueName(findFieldValue(item, field => stringMember(field, 'id') === fieldId));
 }
 
-// pecot-lane（利用者が Issue を分類するのに使う任意の欄）の名前と、一覧の集計。
 /**
-分類の欄のフィールド名
+pecot-lane（利用者が Issue を分類するのに使う任意の欄）のフィールド名
 */
 const LANE_FIELD_NAME = 'pecot-lane';
+
+// GET /rate_limit の応答から、レート制限が解除される時刻を読む。クライアントと、gh api の出力を読む処理が共有する。
+const RESOURCES = ['core', 'graphql'];
+/**
+REST API（core）か GraphQL API の残りが 0 なら、レート制限が解除される時刻（UNIX ミリ秒）を返す。両方が 0 なら、遅いほうの時刻を返す。
+残りがあるか、応答の形が違うときは undefined
+*/
+function rateLimitResetOf(body) {
+    const resources = jsonField(body, 'resources');
+    const resets = RESOURCES.map(name => jsonField(resources, name))
+        .filter(resource => jsonField(resource, 'remaining') === 0)
+        .map(resource => jsonField(resource, 'reset'))
+        .filter(reset => typeof reset === 'number');
+    return resets.length === 0 ? undefined : Math.max(...resets) * 1000;
+}
 
 // REST の URL に連結するパスの符号化。owner・リポジトリ名・ブランチ名は、セグメントごとに符号化する。
 // `.` と `..` のセグメントは、`%2E` で書いても URL の解釈でパスを辿る意味になる。
@@ -19136,6 +19157,17 @@ class ReposApi extends GitHubClientBase {
         }
         return items.map(item => jsonField(item, 'name')).filter(name => typeof name === 'string');
     }
+    // レート制限が無効の GHES は 404 を返すので、エラーは undefined にする
+    async readRateLimit() {
+        try {
+            return await this.restJson('GET', '/rate_limit');
+        }
+        catch (error) {
+            if (error instanceof GitHubAPIError)
+                return undefined;
+            throw error;
+        }
+    }
     // GitHub は同じ名前のブランチがあっても errors を返さず linkedBranch を null にするので、作り先のリポを読んで理由を書く
     async linkedBranchFailure(id, name) {
         let repository;
@@ -19180,21 +19212,19 @@ class ReposApi extends GitHubClientBase {
     GraphQL の点数の上限・使用量・残り・窓の切り替わり（REST の /rate_limit。点数を使わない）。読めない・形が違うときは undefined
     */
     async getGraphqlRateLimit() {
-        let body;
-        try {
-            body = await this.restJson('GET', '/rate_limit');
-        }
-        catch (error) {
-            if (error instanceof GitHubAPIError)
-                return undefined;
-            throw error;
-        }
-        const graphql = jsonField(jsonField(body, 'resources'), 'graphql');
+        const graphql = jsonField(jsonField(await this.readRateLimit(), 'resources'), 'graphql');
         const limit = jsonField(graphql, 'limit');
         const used = jsonField(graphql, 'used');
         const remaining = jsonField(graphql, 'remaining');
         const reset = jsonField(graphql, 'reset');
         return typeof limit === 'number' && typeof used === 'number' && typeof remaining === 'number' && typeof reset === 'number' ? { limit, used, remaining, reset } : undefined;
+    }
+    /**
+    REST API か GraphQL API の残りが 0 なら、レート制限が解除される時刻（UNIX ミリ秒）。残りがあるか、読めなければ undefined
+    */
+    async getRateLimitReset() {
+        const body = await this.readRateLimit();
+        return body === undefined ? undefined : rateLimitResetOf(body);
     }
     /**
     リポジトリの GraphQL Node ID。見つからなければ GitHubNotFoundError
@@ -19979,13 +20009,6 @@ class IssuesApi extends ProjectsApi {
         });
     }
     /**
-    Issue・PR のコメントを全件取り、本文と書き手の種類（`user.type`）だけを返す。順は REST と同じ ID の昇順
-    */
-    async listIssueCommentReadings(owner, repository, number) {
-        const records = await this.listIssueCommentRecords(owner, repository, number);
-        return records.map(({ body, userType }) => ({ body, userType }));
-    }
-    /**
     Issue・PR からラベルを外す。付いていなければ（404）'absent'、ほかの失敗は GitHubAPIError
     */
     async removeIssueLabel(owner, repository, number, name) {
@@ -20396,9 +20419,9 @@ function readExecutionFile(path) {
     }
 }
 
-var REVIEW_NOT_POSTED_TEMPLATE = "---\ntemplate: review-not-posted\n---\n\n<!--\n読者: 自動レビューの結果が無い PR の作者。結果が無いことと、もう一度レビューする方法を読む。末尾の「例:」の形になる。\n\n書き方:\n- この本文は review-finish の action が埋めて PR に投稿する。エージェントも人も、手で書かない\n- 自動レビューが成功で終了し、指摘の一覧（`## Findings`）を投稿していないときだけ投稿する\n- 指摘の投稿先は「指摘は投稿されていない」「行へのコメントだけに投稿されている」「分からない」のどれかにする\n- PR に bot の指摘の一覧かレビューの停止のコメントがあれば、push ではレビューしないので、次にすることに push を書かない\n- 末尾に、同じ実行で 2 度投稿しないための目印のコメントの行が付く\n\n例:\n\n## Review incomplete — 自動レビューが指摘の一覧を投稿せずに終了した\n\n- 結果 — `not-posted`（自動レビューは成功で終了したが、指摘の一覧が無い）\n- 指摘の投稿先 — 行へのコメントだけに投稿されている\n- 次にすること — PR のブランチに commit を push するか、PR に `@pecotbot review` とコメントして、もう一度レビューする\n-->\n\n## Review incomplete — 自動レビューが指摘の一覧を投稿せずに終了した\n\n- 結果 — `not-posted`（自動レビューは成功で終了したが、指摘の一覧が無い）\n- 指摘の投稿先 — <指摘の投稿先>\n- 次にすること — <次にすること>\n";
+var REVIEW_NOT_POSTED_TEMPLATE = "---\ntemplate: review-not-posted\n---\n\n<!--\n読者: 自動レビューの結果が無い PR の作者。結果が無いことと対処方法を読む。末尾の「例:」の形になる。\n\n書き方:\n- この本文は review-finish の action が埋めて PR に投稿する。エージェントも人も、手で書かない\n- 自動レビューが成功で終了し、指摘の一覧（`## Findings`）を投稿していないときだけ投稿する\n- 見出しの `Review incomplete` は、w-pr のスキルがコメントを見分けるために読むので変えない\n- 指摘の一覧は「未投稿」「未投稿（インラインコメントは投稿済み）」「未投稿（インラインコメントは不明）」のどれかにする\n- PR に bot の指摘の一覧かレビューの停止のコメントがあれば、push ではレビューしないので、push の案内を書かない\n- 末尾に、同じ実行で 2 度投稿しないための目印のコメントの行が付く\n\n例:\n\n## Review incomplete — 自動レビューが指摘の一覧を投稿せずに終了しました\n\n- 指摘の一覧: 未投稿（インラインコメントは投稿済み）\n- 対処方法: PR のブランチに commit を push するか、PR に `@pecotbot review` とコメントしてください。\n-->\n\n## Review incomplete — 自動レビューが指摘の一覧を投稿せずに終了しました\n\n- 指摘の一覧: <指摘の一覧>\n- 対処方法: <対処方法>\n";
 
-var REVIEW_STOPPED_TEMPLATE = "---\ntemplate: review-stopped\n---\n\n<!--\n読者: 自動レビューが止まった PR の作者。止まった理由と、続きを進める手順を読む。末尾の「例:」の形になる。\n\n書き方:\n- この本文は review-finish の action が埋めて PR に投稿する。エージェントも人も、手で書かない\n- 結果は `failed`・`limit`・`setup-missing` のどれかにする。レビューを終えたときは投稿しない。指摘の一覧が無いまま終えたときは、review-not-posted.md を使う\n- 止まった場所は「指摘を投稿する前」「インラインコメントを投稿した後」「分からない」のどれかにする\n- トークンの値と secret の値を書かない\n- 末尾に、同じ実行で 2 度投稿しないための目印のコメントの行が付く\n\n例:\n\n## Review stopped — 自動レビューがターンか時間の上限で止まった\n\n- 結果 — `limit`（ターンか時間の上限で止まった）\n- 止まった場所 — インラインコメントを投稿した後（指摘の一覧はまだ無い）\n- 次にすること — 変数 `PECOT_REVIEW_MAX_TURNS`・`PECOT_REVIEW_TIMEOUT_MINUTES` で上限を上げる。その後、PR に `@pecotbot review` とコメントして起動し直す\n-->\n\n## Review stopped — <止まった理由を1行で>\n\n- 結果 — <結果>\n- 止まった場所 — <止まった場所>\n- 次にすること — <次にすること>\n";
+var REVIEW_STOPPED_TEMPLATE = "---\ntemplate: review-stopped\n---\n\n<!--\n読者: 自動レビューが停止した PR の作者。原因と対処方法を読む。末尾の「例:」の形になる。\n\n書き方:\n- この本文は review-finish の action が埋めて PR に投稿する。エージェントも人も、手で書かない\n- 指摘の一覧は「投稿済み」「未投稿」「未投稿（インラインコメントは投稿済み）」「不明」のどれかにする\n- レビューが完了したときは投稿しない。指摘の一覧を投稿せずに終了したときは、review-not-posted.md を使う\n- 見出しの `Review stopped` は、w-pr のスキルがコメントを見分けるために読むので変えない\n- トークンの値と secret の値を書かない\n- 末尾に、同じ実行で 2 度投稿しないための目印のコメントの行が付く\n\n例:\n\n## Review stopped — 自動レビューが停止しました\n\n- 原因: ターン数または実行時間の上限に達しました。\n- 指摘の一覧: 投稿済み\n- 対処方法: 変数 `PECOT_REVIEW_MAX_TURNS`（ターン数）または `PECOT_REVIEW_TIMEOUT_MINUTES`（分）の値を大きくしてください。その後、PR に `@pecotbot review` とコメントしてください。\n-->\n\n## Review stopped — 自動レビューが停止しました\n\n- 原因: <原因>\n- 指摘の一覧: <指摘の一覧>\n- 対処方法: <対処方法>\n";
 
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- GitHubClient は内部の状態を持つ */
 // review-finish の本体。自動レビューが止まったときと、指摘の一覧を投稿せずに終了したときだけ、PR にコメントを 1 つ書く。
@@ -20443,7 +20466,7 @@ function displayOf(target) {
     return `PR ${target.owner}/${target.repository}#${String(target.number)}`;
 }
 function parseSince(out, since) {
-    // ワークフローの出力が空のときも、止まった場所が分からないとして書く
+    // ワークフローの出力が空のときも、指摘の一覧を不明として書く
     const value = nonEmpty(since);
     if (value === undefined)
         return undefined;
@@ -20507,13 +20530,19 @@ async function stopLocation(out, client, target, since) {
     const comments = await readOrStop(out, `the review comments of ${displayOf(target)}`, async () => await client.listPullRequestReviewComments(target.owner, target.repository, target.number));
     return stopLocationOf(comments.filter(comment => isJsonObject(comment)).map(comment => reviewCommentOf(comment)), since);
 }
+async function stoppedLocation(out, client, target, since, comments) {
+    const isListPosted = since !== undefined && hasPostedFindings(comments, since);
+    return isListPosted ? 'after-findings' : await stopLocation(out, client, target, since);
+}
+async function readComments(out, client, target) {
+    return await readOrStop(out, `the comments of ${displayOf(target)}`, async () => await client.listIssueCommentRecords(target.owner, target.repository, target.number));
+}
 function triggerPhrase() {
     return nonEmpty(process.env['PECOT_REVIEW_TRIGGER_PHRASE']) ?? DEFAULT_TRIGGER_PHRASE;
 }
 function renderBody(decision, location, run) {
     const templateBody = stripLeadingHtmlComment(stripFrontmatter(REVIEW_STOPPED_TEMPLATE));
     const body = renderReviewStopped(templateBody, {
-        result: decision.result,
         next: decision.next,
         location,
         triggerPhrase: triggerPhrase(),
@@ -20549,7 +20578,7 @@ async function post(out, client, target, label, body) {
 }
 // レビューは成功で終了した。今回の指摘の一覧が PR に無ければ、無いことを知らせるコメントを書く
 async function reportMissingFindings(out, client, target, since) {
-    const comments = await readOrStop(out, `the comments of ${displayOf(target)}`, async () => await client.listIssueCommentRecords(target.owner, target.repository, target.number));
+    const comments = await readComments(out, client, target);
     if (hasPostedFindings(comments, since)) {
         skip(out, target, 'findings-posted', 'missing-findings');
         return;
@@ -20590,14 +20619,12 @@ async function finish(out, input) {
         return;
     }
     const run = runIdentity();
-    if (run !== undefined) {
-        const comments = await readOrStop(out, `the comments of ${displayOf(target)}`, async () => await client.listIssueCommentReadings(target.owner, target.repository, target.number));
-        if (hasStoppedMarker(comments, run)) {
-            skip(out, target, 'already-written');
-            return;
-        }
+    const comments = await readComments(out, client, target);
+    if (run !== undefined && hasStoppedMarker(comments, run)) {
+        skip(out, target, 'already-written');
+        return;
     }
-    const location = await stopLocation(out, client, target, since);
+    const location = await stoppedLocation(out, client, target, since, comments);
     await post(out, client, target, `stopped-review comment (${decision.result})`, renderBody(decision, location, run));
 }
 /**

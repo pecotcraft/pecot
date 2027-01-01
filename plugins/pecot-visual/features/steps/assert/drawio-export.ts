@@ -79,7 +79,7 @@ function diagramXml(labels: readonly string[]): string {
 }
 
 // SVG と PDF の作成と、Chromium の有無のテストダブル。ファイルの読み書きと削除は実物を使う
-function doubledDependencies(): DrawioExportToolDependencies {
+export function doubledDependencies(): DrawioExportToolDependencies {
   return {
     chromium: {
       ...chromiumDefaultDependencies(),

@@ -1,5 +1,5 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのは mkdtemp で作った一時ディレクトリの下だけ */
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 
@@ -44,6 +44,23 @@ describe('runProfile', () => {
     const codes = whenStepSync('それぞれを実行する', () => runs.map(run => runProfile(run)))
     thenStepSync('定義の無い step を実行したときだけ 1 を返す', () => {
       expect(codes).toEqual([1, 0, 0, 0])
+    })
+  })
+
+  it('default の profile だけが、Allure の結果の隣に Cucumber Messages を書く', { timeout: 60_000 }, async () => {
+    await explains('Cucumber Messages の出力先のテストです。default の profile を実行すると、`resultsDir` の隣に、実行した Scenario の結果のファイルが作成されることを確認します。eval の profile の実行では、ファイルが作成されないことも確認します。')
+    const { target, evalTarget } = givenStepSync('cucumber.mjs が 2 つある', () => ({ target: features(), evalTarget: features() }))
+    givenStepSync('resultsDir は、cucumber.mjs のディレクトリの下にある', () => {
+      for (const directory of [target, evalTarget]) writeFileSync(path.join(directory, 'cucumber.mjs'), CONFIG.replace('format: []', () => 'format: [], formatOptions: { resultsDir: import.meta.dirname + \'/results/allure-results\' }'))
+    })
+    whenStepSync('一方は default の profile を、他方は eval の profile を実行する', () => {
+      runProfile({ config: 'cucumber.mjs', profile: 'default', tags: '@system', paths: ['b.feature:4'], cwd: target })
+      runProfile({ config: 'cucumber.mjs', profile: 'eval', tags: '@system', paths: [], cwd: evalTarget })
+    })
+    thenStepSync('default の profile の結果だけが書かれる', () => {
+      const messages = 'results/cucumber-messages/messages.ndjson'
+      expect(readFileSync(path.join(target, messages), 'utf8')).toContain('"testCaseFinished"')
+      expect(existsSync(path.join(evalTarget, messages))).toBe(false)
     })
   })
 })

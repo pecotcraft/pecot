@@ -20,7 +20,7 @@ feature-files.md の「変更するものの種類ごとのシナリオとテス
   - 説明文は、ドキュメントサイトのページの紹介文になる。形は `.claude/rules/pages-site.md` の「ページの紹介文」に従う
   - 説明文の有無と言語は、`docs-site:lint-defs` が確かめる。スキルでは言語を確かめず、`SKILL.md` の `description` と同じ文が無いことを確かめる
 - ほかの `.feature` には、`Feature:` の下に説明文を記載しない。説明文をサイトのページの紹介文に使用するため、このリポだけの規則にする
-- 1 つのファイルに複数の Scenario を書いてよい。Scenario の名前は、1 つのファイルの中で重ねない。実行の記録とテストレポートが名前で Scenario を区別するため、このリポだけの規則にする
+- 1 つのファイルに複数の Scenario を書いてよい。Scenario の名前は、1 つのファイルの中で重ねない。テストレポートが名前で Scenario を区別するため、このリポだけの規則にする
 - Scenario か Feature に、テストレベルのタグを 1 つ付与する。CI が実行する Scenario をタグで選択するため、このリポだけの規則にする
   - タグは `@component`・`@component-integration`・`@system`・`@system-integration` のどれか
   - 決め方は `.claude/rules/test-levels.md` にある
@@ -83,6 +83,29 @@ Feature の単位・ファイル名・Rule を記載する Feature の決め方�
 - 計画の区分が「変更」の Rule は、`Rule:` の文を書き換え、識別子は変更しない。`.feature` の名前を変更したときは、その中の識別子のファイル名も変更する。「廃止」の Rule は、`Rule:` と一緒に識別子も削除する。廃止した番号が、次に足す Rule に付くことはある
 - 識別子は、計画・決定のカード・利用者への報告に記載しない
 
+## シナリオと機能の識別子
+
+テストレポートと eval の実行の記録は、名前を変更したシナリオを識別子で同じシナリオと判定します。
+
+- シナリオを追加するときは、シナリオの直前のタグの行に、識別子 `@scenario-<ファイル名>-<番号>` を 1 つ付与する
+  - ファイル名と番号の形は、要件の識別子と同じにする。番号は、その `.feature` のシナリオの識別子の最大の番号に 1 を足した値にする
+  - 識別子の無いシナリオを commit すると、`check-features` が付与する識別子を表示する
+- シナリオの名前・step・`Rule:` を変更しても、識別子は変更しない。別の `.feature` に移動したシナリオには、移動先の `.feature` の番号で識別子を付与し直す
+- 識別子は、Scenario と Scenario Outline にだけ付与する。Feature・Rule・Examples には付与しない
+- 機能の識別子は、`.feature` のファイル名にする。`.feature` には記載しない
+  - テストレポートには、タグ `@feature-<ファイル名>` を表示する。`libs/scenario-runs/src/domain/scenario-identity.ts` が、シナリオの識別子から作成する
+- 履歴を照合する 2 つの ID も、同じファイルが計算する
+  - `testCaseId` は、シナリオの識別子から計算する。名前を変更したシナリオの履歴を引き継ぐため
+  - `historyId` は、シナリオの名前とパラメータから計算する。識別子を付与する前の履歴を引き継ぐため
+- 2 つの ID を結果に設定するには、`cucumber.mjs` の `format` に `libs/scenario-runs/src/cucumber/allure-reporter.mjs` を指定する
+- `.feature` の名前を変更すると、シナリオの識別子も変わるので、テストレポートの履歴は途切れる
+- 削除したシナリオの番号が、次に追加するシナリオに付くことはある。その履歴には、削除したシナリオの結果も表示される
+
+```gherkin
+    @system @scenario-order-history-003
+    Scenario: 5 月 1 日と 5 月 2 日の注文があると、5 月 2 日の注文を先に表示する
+```
+
 ## eval
 
 - `@eval` の Scenario は、スキルごとに 1 本だけ置く。スキルの最も重要な 1 区間を通し、スキルの目的を果たしたかで合否を決める
@@ -110,6 +133,9 @@ Feature の単位・ファイル名・Rule を記載する Feature の決め方�
   - `.feature` は `inputs` に含めない。`libs/scenario-runs/bin/system-pickles.mjs` が、実行する Scenario を base と head で比べる。`Rule:` の文と、実行しない Scenario だけの変更では実行しない。`.feature` だけを変更した PR では、変更した Scenario だけを実行する
   - 入力が前の実行と同じなら、nx が前の結果を使用し、Scenario を実行し直さない。失敗した実行の結果は、nx が保存しない
   - `PECOT_TEST_FEATURES_CACHE_ONLY=1` を渡すと、Scenario を実行せずに終了コード 75 で終了する。テスト環境を確保する前に、nx が前の結果を使用できるかを確かめるために渡す。CI のワークフローは渡さない
+- `test-features` とテスト環境につなぐ target は、結果を [Cucumber Messages](https://github.com/cucumber/messages) でも出力する。出力先は `<project>/test-results/<target>/cucumber-messages/messages.ndjson` にする
+  - `test-features` は `project.json` のコマンドの `--format` で、テスト環境につなぐ target は `run-profile.mjs` で出力先を指定する。`cucumber.mjs` には記載しない
+  - 新しい target には、`outputs` に `cucumber-messages` のディレクトリも記載する
 - pecot-visual・workflow-core・scenario-runs・githooks の `test-features` は、`@eval` の無い Scenario をすべて実行する
   - text-rules・ja-writing・docs-site・living-docs・nx-release の `test-features` も同じにする
 - `test-features-eval` は、main との分岐点から `skills/<スキル>/` の下が変わったスキルの `@eval` を、1 度だけ実行する
@@ -120,6 +146,7 @@ Feature の単位・ファイル名・Rule を記載する Feature の決め方�
 - `eval-records` は、`@eval` の Scenario の実行の記録を Allure の結果にする。シナリオは実行せず、記録の無い Scenario は skipped になる
   - `@eval` の Scenario が 1 つも無い project では失敗する。その project には、この target と `report-lanes.json` の項目を追加しない
 - 実行の記録は、1 回の実行ごとに 1 つのファイルに書く
-  - パスは `features/runs/<名前>/<実行の日時>-<commit の先頭 7 桁>-<Scenario の名前の sha1 の先頭 8 桁>.json` にする
+  - パスは `features/runs/<名前>/<実行の日時>-<commit の先頭 7 桁>-<シナリオの識別子の番号>.json` にする
+  - `scenario` には、シナリオの識別子を記載する。名前を変更した Scenario の記録も、同じ Scenario の記録として照合する
   - 同じ Scenario の記録のうち、main との分岐点の commit に無いファイルは、次の記録を書くときに削除する
   - リリースの版上げは `scenario-runs prune` を実行し、Scenario ごとに 1 つを残して記録を削除する

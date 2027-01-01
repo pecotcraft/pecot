@@ -94,8 +94,9 @@ function withFixtureConfig(world: { readonly fixture: string }, target: TargetCo
   if (cucumber === undefined) throw new Error(`${target.project} の command に cucumber-js がありません: ${target.command}`)
   if (!/--config\s+\S+/u.test(cucumber)) throw new Error(`${target.project} の command に --config がありません: ${cucumber}`)
   return {
-    command: cucumber.replace(/--config\s+\S+/u, () => '--config "$FIXTURE_CONFIG"').trim(),
-    environment: { FIXTURE_CONFIG: path.relative(target.cwd, path.join(world.fixture, 'cucumber.mjs')) },
+    command: cucumber.replace(/--config\s+\S+/u, () => '--config "$FIXTURE_CONFIG"').replace(/--format message:\S+/u, () => '--format "message:$FIXTURE_MESSAGES"').trim(),
+    // project のディレクトリにある結果を上書きしないように、Cucumber Messages も試しの実行のディレクトリに書く
+    environment: { FIXTURE_CONFIG: path.relative(target.cwd, path.join(world.fixture, 'cucumber.mjs')), FIXTURE_MESSAGES: path.join(world.fixture, 'messages.ndjson') },
   }
 }
 

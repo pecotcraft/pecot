@@ -2,7 +2,7 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- パスは Scenario が作った一時のディレクトリの中 */
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -15,6 +15,7 @@ import { StdioClientTransport } from '@modelcontextprotocol/client/stdio'
 import { serveStdio } from '@modelcontextprotocol/server/stdio'
 import { z } from 'zod'
 
+import { repeatOnTemporaryError, toolErrorOf } from '../../../../../libs/scenario-runs/src/infra/operation-error.js'
 import { getEnvironmentVariableName } from '../../../../../libs/workflow-core/src/infra/github/auth.js'
 import { createGheRelay, GHE_HOST, requireRequestsTo } from '../../../../../libs/workflow-core/tests/_helpers/fake-github/ghe-relay.js'
 import type { GheRelay } from '../../../../../libs/workflow-core/tests/_helpers/fake-github/ghe-relay.js'
@@ -32,17 +33,19 @@ import { createDoubleSandbox, doublesOf } from './doubles.js'
 import { callWithOpsRuns, hasOpsRuns } from './ops-runs.js'
 
 const MINUTE = 60 * 1000
+// 添付のツールの、すべての呼び出しの合計の上限。step の上限（25 分）より短くする
+const ATTACHMENT_TIMEOUT = 20 * MINUTE
 const HEAD_SHA = '1111111111111111111111111111111111111111'
 // 並列に送信された要求を、GitHub のテストダブルが応答の前に受信するための時間
 const RESPONSE_DELAY_MILLISECONDS = 20
 
-const STRUCTURED = z.looseObject({ outcome: z.string().optional(), pages: z.array(z.string()).optional(), attached: z.array(z.string()).optional(), run_url: z.string().optional() })
+const STRUCTURED = z.looseObject({ outcome: z.string().optional(), workflows_failed_to_start: z.array(z.string()).optional(), pages: z.array(z.string()).optional(), attached: z.array(z.string()).optional(), run_url: z.string().optional() })
 const TEXT = z.looseObject({ text: z.string().optional() })
 const RESULT = z.looseObject({ isError: z.boolean().optional(), structuredContent: STRUCTURED.optional(), content: z.array(TEXT).optional() })
 
 type Result = z.infer<typeof RESULT>
 
-interface PrToolsState {
+export interface PrToolsState {
   /**
   git のテストダブルで用意した作業リポ。無ければ、実物の git を使う
   */
@@ -51,7 +54,6 @@ interface PrToolsState {
   input: Readonly<Record<string, unknown>> | undefined
   rules: ResponseRule[]
   declaresTasks: boolean
-  hidesGh: boolean
   isGhe: boolean
   github: FakeGithub | undefined
   relay: GheRelay | undefined
@@ -67,10 +69,10 @@ interface PrToolsState {
 // World は scenario-runs の AssertWorld を共有するので、この step の状態は World ごとの WeakMap で持つ
 const STATES = new WeakMap<World, PrToolsState>()
 
-function stateOf(world: World): PrToolsState {
+export function stateOf(world: World): PrToolsState {
   const found = STATES.get(world)
   if (found !== undefined) return found
-  const created: PrToolsState = { sandbox: undefined, input: undefined, rules: [], declaresTasks: false, hidesGh: false, isGhe: false, github: undefined, relay: undefined, result: undefined, outcome: undefined, tasks: undefined, clone: undefined, temporary: [], closers: [], restore: undefined }
+  const created: PrToolsState = { sandbox: undefined, input: undefined, rules: [], declaresTasks: false, isGhe: false, github: undefined, relay: undefined, result: undefined, outcome: undefined, tasks: undefined, clone: undefined, temporary: [], closers: [], restore: undefined }
   STATES.set(world, created)
   return created
 }
@@ -81,26 +83,9 @@ function temporaryDirectory(state: PrToolsState, prefix: string): string {
   return directory
 }
 
-function get(path_: string, body: unknown, times = 100): ResponseRule {
-  return { match: { method: 'GET', path: path_ }, respond: { status: 200, body }, times }
+function get(path_: string, body: unknown): ResponseRule {
+  return { match: { method: 'GET', path: path_ }, respond: { status: 200, body }, times: 100 }
 }
-
-// open でコンフリクトの無い PR と、チェックの一覧。checkRuns は、読むたびに先頭から 1 つずつ返す
-function pullRequestRules(reference: string, checkRuns: readonly (readonly unknown[])[]): readonly ResponseRule[] {
-  const [repository = '', number = ''] = reference.split('#', 2)
-  const last = checkRuns.at(-1) ?? []
-  return [
-    get(`/repos/${repository}/issues/${number}/timeline`, []),
-    get(`/repos/${repository}/pulls/${number}`, { number: Number(number), state: 'open', merged: false, mergeable: true, head: { sha: HEAD_SHA } }),
-    ...checkRuns.slice(0, -1).map(runs => get(`/repos/${repository}/commits/${HEAD_SHA}/check-runs`, { total_count: runs.length, check_runs: runs }, 1)),
-    get(`/repos/${repository}/commits/${HEAD_SHA}/check-runs`, { total_count: last.length, check_runs: last }),
-    get(`/repos/${repository}/commits/${HEAD_SHA}/status`, { state: 'pending', statuses: [] }),
-  ]
-}
-
-const PASSED = [{ name: 'ci-result', status: 'completed', conclusion: 'success' }]
-const RUNNING = [{ name: 'ci-result', status: 'in_progress' }]
-const REVIEW_FAILED = [...PASSED, { name: 'review', status: 'completed', conclusion: 'failure' }]
 
 // テスト環境のリポの Given が用意した PR・ファイル・clone
 function preparedInTemporaryRepository(): { readonly pullRequest: string, readonly work: string, readonly directory: string } {
@@ -118,17 +103,11 @@ async function useFakeGithub(state: PrToolsState): Promise<void> {
   state.github = await startFakeGithub(state.rules, { responseDelayMilliseconds: RESPONSE_DELAY_MILLISECONDS })
   const tokenName = getEnvironmentVariableName('github.com')
   // eslint-disable-next-line security/detect-object-injection -- tokenName は製品が読む環境変数の名前
-  const saved = { path: process.env['PATH'], api: process.env['PECOT_GITHUB_API_URL'], token: process.env[tokenName] }
+  const saved = { api: process.env['PECOT_GITHUB_API_URL'], token: process.env[tokenName] }
   process.env['PECOT_GITHUB_API_URL'] = state.github.url
   Reflect.set(process.env, tokenName, 'ghs_faketoken')
-  if (state.hidesGh) {
-    // git だけがあり、gh の無い PATH にする
-    const bin = temporaryDirectory(state, 'pecot-pr-tools-bin-')
-    symlinkSync(execFileSync('which', ['git'], { encoding: 'utf8' }).trim(), path.join(bin, 'git'))
-    process.env['PATH'] = bin
-  }
   state.restore = () => {
-    const values: readonly (readonly [string, string | undefined])[] = [['PATH', saved.path], ['PECOT_GITHUB_API_URL', saved.api], [tokenName, saved.token]]
+    const values: readonly (readonly [string, string | undefined])[] = [['PECOT_GITHUB_API_URL', saved.api], [tokenName, saved.token]]
     for (const [name, value] of values) {
       if (value === undefined) Reflect.deleteProperty(process.env, name)
       else Reflect.set(process.env, name, value)
@@ -184,7 +163,7 @@ async function connect(state: PrToolsState, client: Client, directory: string | 
   await client.connect(new StdioClientTransport({ command: process.execPath, args: [BUILT_SERVER], env: { ...definedEnvironment(), NODE_USE_ENV_PROXY: '1' }, cwd: directory, stderr: 'inherit' }))
 }
 
-async function callTool(world: World, name: string, input: Readonly<Record<string, unknown>>): Promise<void> {
+export async function callTool(world: World, name: string, input: Readonly<Record<string, unknown>>, signal?: AbortSignal): Promise<void> {
   const state = stateOf(world)
   if (state.sandbox !== undefined) state.github = await startFakeGithub(state.rules)
   else if (state.rules.length > 0 && !state.isGhe) await useFakeGithub(state)
@@ -194,10 +173,14 @@ async function callTool(world: World, name: string, input: Readonly<Record<strin
   const client = new Client({ name: 'test-client', version: '0.0.0' }, { ...tasks !== undefined && { extensions: [tasks] }, versionNegotiation: { mode: { pin: '2026-07-28' } } })
   await (state.isGhe ? connectOnTerminal(world, client) : connect(state, client, typeof directory === 'string' ? directory : undefined))
   if (tasks === undefined) {
-    const raw = await client.callTool({ name, arguments: input }, { timeout: 20 * MINUTE })
-    world.attach(JSON.stringify(raw, undefined, 2), { mediaType: 'application/json', fileName: `${name} の結果` })
-    state.result = RESULT.parse(raw)
-    commonStateOf(world).results.push(COMMON_RESULT.parse(raw))
+    const call = async (timeout: number): Promise<Result> => {
+      const raw = await client.callTool({ name, arguments: input }, { timeout, ...signal !== undefined && { signal } })
+      world.attach(JSON.stringify(raw, undefined, 2), { mediaType: 'application/json', fileName: `${name} の結果` })
+      return RESULT.parse(raw)
+    }
+    // 添付のツールは、呼び出しごとに新しい一時ブランチを作成する
+    state.result = await (name.startsWith('pr_attachment_') ? repeatOnTemporaryError(call, toolErrorOf, ATTACHMENT_TIMEOUT) : call(30 * MINUTE))
+    commonStateOf(world).results.push(COMMON_RESULT.parse(state.result))
     return
   }
   state.tasks = tasks
@@ -205,7 +188,7 @@ async function callTool(world: World, name: string, input: Readonly<Record<strin
   world.attach(JSON.stringify(state.outcome, undefined, 2), { mediaType: 'application/json', fileName: `${name} の呼び出しの結果` })
 }
 
-function resultOf(world: World): Result {
+export function resultOf(world: World): Result {
   const { result } = stateOf(world)
   if (result === undefined) throw new Error('ツールの結果がありません')
   if (result.isError === true) throw new Error(`ツールが失敗しました: ${JSON.stringify(result)}`)
@@ -215,44 +198,6 @@ function resultOf(world: World): Result {
 function savedPage(): string {
   return path.join(process.env['CUJ_WORK'] ?? '', 'pages', 'render.html')
 }
-
-const PULL_REQUEST = 'acme/app#7'
-const PULL_REQUEST_URL = 'https://github.com/acme/app/pull/7'
-
-Given('PR の CI が、成功している', function (this: World) {
-  const state = stateOf(this)
-  state.rules.push(...pullRequestRules(PULL_REQUEST, [PASSED]))
-  state.input = { mode: 'ci', pr_ref: PULL_REQUEST_URL }
-})
-
-Given('PR の CI が、実行中になっている', function (this: World) {
-  const state = stateOf(this)
-  state.rules.push(...pullRequestRules(PULL_REQUEST, [RUNNING, RUNNING, PASSED]))
-  state.input = { mode: 'ci', pr_ref: PULL_REQUEST_URL, interval_seconds: 0.2 }
-})
-
-Given('PR の CI のうち、自動レビューだけが失敗している', function (this: World) {
-  const state = stateOf(this)
-  state.rules.push(...pullRequestRules(PULL_REQUEST, [REVIEW_FAILED]))
-  state.input = { pr_ref: PULL_REQUEST_URL, interval_seconds: 0.2 }
-})
-
-// 1 回目の読み取りでは open の PR を、2 回目からはマージされた PR を返す
-Given('PR が、待っている間にマージされる', function (this: World) {
-  const pullRequest = { number: 7, state: 'open', merged: false, mergeable: true, head: { sha: HEAD_SHA } }
-  stateOf(this).rules.unshift(get('/repos/acme/app/pulls/7', pullRequest, 1), get('/repos/acme/app/pulls/7', { ...pullRequest, state: 'closed', merged: true }))
-})
-
-Given('環境変数に GitHub のトークンがあり、`gh` は導入されていない', function (this: World) {
-  stateOf(this).hidesGh = true
-})
-
-Given('GHE.com のリポジトリ `octocorp.ghe.com\\/acme\\/demo` に、CI が成功した PR がある', function (this: World) {
-  const state = stateOf(this)
-  state.isGhe = true
-  state.rules.push(...pullRequestRules('acme/demo#21', [PASSED]))
-  state.input = { mode: 'ci', pr_ref: 'https://octocorp.ghe.com/acme/demo/pull/21', limit_seconds: 10 }
-})
 
 Given('MCP のクライアントが、tasks に対応している', function (this: World) {
   stateOf(this).declaresTasks = true
@@ -353,26 +298,6 @@ Given('リポジトリに、Markdown のファイル `plan.md` と `body.md` が
   })
 })
 
-When('エージェントが、PR の CI の完了を待つ', { timeout: MINUTE }, async function (this: World) {
-  const { input } = stateOf(this)
-  if (input === undefined) throw new Error('PR がありません')
-  await callTool(this, 'pr_wait', input)
-})
-
-async function waitAllowingReviewFailure(world: World, mode: 'ci' | 'merge'): Promise<void> {
-  const { input } = stateOf(world)
-  if (input === undefined) throw new Error('PR がありません')
-  await callTool(world, 'pr_wait', { ...input, mode, allowed_failures: ['review'] })
-}
-
-When('エージェントが、自動レビューの失敗を許可して、PR の CI の完了を待つ', { timeout: MINUTE }, async function (this: World) {
-  await waitAllowingReviewFailure(this, 'ci')
-})
-
-When('エージェントが、自動レビューの失敗を許可して、PR のマージを待つ', { timeout: MINUTE }, async function (this: World) {
-  await waitAllowingReviewFailure(this, 'merge')
-})
-
 When('エージェントが、PR に画像を添付する', { timeout: 25 * MINUTE }, async function (this: World) {
   const name = 'pr_attachment_create'
   if (hasOpsRuns(this)) {
@@ -407,11 +332,6 @@ Then('すべての要求が、`https:\\/\\/api.octocorp.ghe.com` に届く', fun
   requireRequestsTo('https://api.octocorp.ghe.com', relay.urls(), 'all')
 })
 
-Then('CI の成功が返される', function (this: World) {
-  const outcome = resultOf(this).structuredContent?.outcome
-  if (outcome !== 'CI_PASSED') throw new Error(`outcome が CI_PASSED でない: ${JSON.stringify(stateOf(this).result)}`)
-})
-
 function receivedPaths(world: World): readonly string[] {
   const requests = stateOf(world).github?.requests() ?? []
   return requests.map(request => request.type === 'rest' ? `${request.method} ${request.path}` : request.operation)
@@ -428,10 +348,6 @@ Then('GitHub が、各要求を、前の要求への応答の後に受信する'
   const paths = receivedPaths(this)
   const overlapped = overlappedPositions(stateOf(this).github?.timings() ?? []).map(position => paths.at(position))
   if (overlapped.length > 0) throw new Error(`前の要求への応答より前に受信した要求が ${String(overlapped.length)} 件あります: ${overlapped.join(' / ')}`)
-})
-
-Then('PR のマージが返される', function (this: World) {
-  assert.equal(resultOf(this).structuredContent?.outcome, 'MERGED')
 })
 
 Then('CI の完了の前に、task が返される', function (this: World) {
