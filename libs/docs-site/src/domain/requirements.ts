@@ -82,7 +82,8 @@ export interface Requirements {
   readonly problems: readonly string[]
 }
 
-const REQUIREMENT = /^@(req-[\d_a-z-]+-\d{3,})$/u
+// 開発ツールの要件は <製品>-<適用する範囲>-<機能>-<番号>、ほかの要件は req-<ファイル名>-<番号>
+const REQUIREMENT = /^@((?:req-[\d_a-z-]+|[A-Z]+-[A-Z]+-[\dA-Z_]+)-\d{3,})$/u
 const LEVELS = new Set(['component', 'component-integration', 'system-integration', 'system'])
 
 interface Found {

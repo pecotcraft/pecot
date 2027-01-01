@@ -45,20 +45,25 @@ export function recordDirectory(feature: string): string {
   return path.posix.join(path.posix.dirname(feature), 'runs', path.posix.basename(feature, '.feature'))
 }
 
-const SCENARIO_ID = /^@scenario-[\da-z_-]+-(\d{3,})$/u
+// 開発ツールのシナリオは要件の番号とシナリオの番号、ほかのシナリオはシナリオの番号を、記録のファイル名に使用する
+const SCENARIO_IDS = [/^@scenario-[\da-z_-]+-(\d{3,})$/u, /^@[A-Z]+-[A-Z]+-[\dA-Z_]+-(\d{3,}-\d{3,})$/u]
+
+function scenarioNumber(tag: string): string | undefined {
+  return SCENARIO_IDS.map(pattern => pattern.exec(tag)?.[1]).find(number => number !== undefined)
+}
 
 /**
-タグの中の、シナリオの識別子（@scenario-<.feature の名前>-<番号>）。無ければ undefined
+タグの中の、シナリオの識別子（@scenario-<.feature の名前>-<番号> か、@<製品>-<適用する範囲>-<機能>-<要件の番号>-<番号>）。無ければ undefined
 */
 export function scenarioIdOf(tags: Iterable<string>): string | undefined {
-  return [...tags].find(tag => SCENARIO_ID.test(tag))
+  return [...tags].find(tag => scenarioNumber(tag) !== undefined)
 }
 
 /**
 1 回の実行の記録のファイルのパス。名前は <実行の日時>-<commit の先頭 7 桁>-<シナリオの識別子の番号>.json
 */
 export function recordPath(feature: string, id: string, executedAt: string, commit: string): string {
-  const number = SCENARIO_ID.exec(id)?.[1]
+  const number = scenarioNumber(id)
   if (number === undefined) throw new Error(`シナリオの識別子の形ではありません: ${id}`)
   const executed = executedAt.replaceAll(/[-:.]/gu, '')
   return path.posix.join(recordDirectory(feature), `${executed}-${commit.slice(0, 7)}-${number}.json`)

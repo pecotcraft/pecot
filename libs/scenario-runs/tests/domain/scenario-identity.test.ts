@@ -25,6 +25,15 @@ describe('scenarioIdentity', () => {
     })
   })
 
+  it('開発ツールのシナリオには、製品・適用する範囲・機能を含む機能のタグを返す', async () => {
+    await explains('開発ツールのシナリオの識別子のテストです。機能のタグの値が、識別子から番号を除いたものと同じことを確認します。')
+    const item = givenStepSync('開発ツールの識別子を付与した結果がある', () => result('版を更新する', ['@REPO-WORKFLOW-DOCS_SITE-001', '@component', '@REPO-WORKFLOW-DOCS_SITE-001-002']))
+    const identity = whenStepSync('結果の ID を計算する', () => scenarioIdentity(item))
+    thenStepSync('機能のタグが、番号を除いた識別子になる', () => {
+      expect(identity?.featureTag).toEqual({ name: 'tag', value: '@REPO-WORKFLOW-DOCS_SITE' })
+    })
+  })
+
   // key は、識別子の無い結果から Allure 3.33.0 が作成した history.jsonl のキー
   it.for([
     { title: 'testCaseId のある結果', testCaseId: '13e285d21641041ae6187ce94e079e94', key: '10030629f6bf81df16ae8fcdff937e79.d41d8cd98f00b204e9800998ecf8427e' },

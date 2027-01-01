@@ -77,6 +77,18 @@ describe('buildRequirements', () => {
     })
   })
 
+  it('開発ツールの要件の識別子は、省略せずに要件の ID にする', async () => {
+    await explains('`.feature` の Rule から要件を集める `buildRequirements` のテストです。開発ツールの要件の識別子を ID にし、シナリオの識別子と同じ形のタグだけの Rule は要件にしないことを確認します。')
+    const files = givenStepSync('開発ツールの要件の識別子と、シナリオの識別子の形のタグがある', () => [
+      file('libs/text-rules/features/a.feature', ['@REPO-WORKFLOW-DOCS_SITE-001'], '文字の規則'),
+      file('libs/text-rules/features/b.feature', ['@REPO-WORKFLOW-DOCS_SITE-001-001'], '文字の規則'),
+    ])
+    const result = whenStepSync('要件を集める', () => buildRequirements(files, SUBJECTS))
+    thenStepSync('要件の識別子だけを ID にする', () => {
+      expect(result.requirements.map(({ id }) => id)).toEqual(['REPO-WORKFLOW-DOCS_SITE-001'])
+    })
+  })
+
   it('製品でない project の要件は、その project の主題にし、Feature の名前を残す', async () => {
     await explains('`.feature` の Rule から要件を集める `buildRequirements` のテストです。Feature の名前が project の名前と同じかどうかによらず、`.feature` に最も近い project が要件の主題になることを確認します。')
     const files = givenStepSync('libs/text-rules/ に、Feature の名前が違う 2 つの Rule がある', () => [

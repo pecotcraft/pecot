@@ -1,6 +1,7 @@
 import { calculateParametersHash, calculateRetryHash, calculateTestCaseHash, md5Utf8 } from '@allurereport/core-api'
 
-const SCENARIO_ID = /^@scenario-(?<feature>[a-z0-9_-]+)-\d{3,}$/
+// 開発ツールのシナリオは <製品>-<適用する範囲>-<機能>-<要件の番号>-<番号>、ほかのシナリオは scenario-<ファイル名>-<番号>
+const SCENARIO_ID = /^@(?:scenario-(?<file>[a-z0-9_-]+)-\d{3,}|(?<feature>[A-Z]+-[A-Z]+-[A-Z0-9_]+)-\d{3,}-\d{3,})$/
 
 interface Label {
   readonly name: string
@@ -37,10 +38,11 @@ historyId は、識別子を付与する前の履歴のキーにする。Allure 
 */
 export function scenarioIdentity(result: IdentifiedResult): ScenarioIdentity | undefined {
   const match = result.labels.filter(label => label.name === 'tag').map(label => SCENARIO_ID.exec(label.value)).find(found => found !== null)
-  const feature = match?.groups?.['feature']
-  if (match === undefined || feature === undefined) return undefined
+  const { file, feature } = match?.groups ?? {}
+  const name = file === undefined ? feature : `feature-${file}`
+  if (match === undefined || name === undefined) return undefined
   return {
-    featureTag: { name: 'tag', value: `@feature-${feature}` },
+    featureTag: { name: 'tag', value: `@${name}` },
     testCaseId: md5Utf8(match[0]),
     historyId: calculateRetryHash({
       testCaseHash: calculateTestCaseHash(result.testCaseId, result.fullName),

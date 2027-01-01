@@ -656,11 +656,13 @@ def main(
     return code
 
 
-_REQUIREMENT_TAG = re.compile(r"@req-[a-z0-9_-]+-(?:\d{3}|[1-9]\d{3,})")
+_REQUIREMENT_TAG = re.compile(
+    r"@(?:req-[a-z0-9_-]+|[A-Z]+-[A-Z]+-[A-Z0-9_]+)-(?:\d{3}|[1-9]\d{3,})"
+)
 
 
 def requirement_counts(results: list[Path]) -> dict[str, int]:
-    """結果の `tag` のラベルのうち `@req-<ファイル名>-<番号>` の形ごとに、結果の数を数える。キーは `@` を除いた値。"""
+    """結果の `tag` のラベルのうち、要件の識別子ごとに、結果の数を数える。キーは `@` を除いた値。"""
     counts: dict[str, int] = {}
     for directory in results:
         for file in sorted(directory.glob("*-result.json")):

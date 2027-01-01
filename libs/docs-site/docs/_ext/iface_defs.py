@@ -541,7 +541,8 @@ def workflow_names(root: Path) -> list[str]:
 # ---------------------------------------------------------------- 要件
 
 REQUIREMENTS_CLASS = "iface-requirements"
-_REQUIREMENT_ID = re.compile(r"req-[a-z0-9_-]+-\d{3,}")
+# 開発ツールの要件は <製品>-<適用する範囲>-<機能>-<番号>、ほかの要件は req-<ファイル名>-<番号>
+_REQUIREMENT_ID = re.compile(r"(?:req-[a-z0-9_-]+|[A-Z]+-[A-Z]+-[A-Z0-9_]+)-\d{3,}")
 
 
 # 要件の種類（interface-spec requirements の category）と、その見出し。並びは表示の順
@@ -618,7 +619,9 @@ def load_requirements(path: Path) -> list[Requirement]:
 
 
 def requirement_label(requirement_id: str) -> str:
-    """表に出す要件の ID。表は Feature ごとに分かれるので、ファイル名を省いても行を区別できる。"""
+    """表に表示する要件の ID。``req-<ファイル名>-<番号>`` は、表が Feature ごとに分かれるので、番号だけで区別できる。"""
+    if not requirement_id.startswith("req-"):
+        return requirement_id
     return "REQ-" + requirement_id.rsplit("-", 1)[1]
 
 

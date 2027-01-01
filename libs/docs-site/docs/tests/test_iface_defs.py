@@ -27,6 +27,7 @@ from iface_defs import (  # noqa: E402
     interface_dir,
     interface_plugins,
     render_sections,
+    requirement_label,
     requirement_link,
     requirement_result,
     site_plugins,
@@ -1236,13 +1237,15 @@ def report_links(page: str) -> dict[str, str]:
     return {
         row_id: href
         for row_id, body in rows
-        if (href := links_of(body).get(f"REQ-{row_id[-3:]}")) is not None
+        if (href := links_of(body).get(requirement_label(row_id))) is not None
     }
 
 
 def id_cells(page: str) -> dict[str, str]:
     """要件の表の行の ID → その行の ID の列の文字。"""
-    rows = re.findall(r'<tr[^>]*id="(req-[^"]+)"[^>]*>\s*<td[^>]*>(.*?)</td>', page, flags=re.S)
+    rows = re.findall(
+        r'<tr[^>]*id="((?:req-|REPO-)[^"]+)"[^>]*>\s*<td[^>]*>(.*?)</td>', page, flags=re.S
+    )
     return {row_id: text_of(cell) for row_id, cell in rows}
 
 
@@ -1303,6 +1306,24 @@ def test_id_column_shows_the_number_linked_to_the_report(
             "req-a-004": "REQ-004",
         }
         assert report_links(page)["req-a-003"] == f"{REPORT}?tags=%40req-a-003"
+
+
+@allure.title("開発ツールの要件の ID の列には、識別子を省略せずに表示する")
+def test_id_column_shows_the_whole_id_of_development_tool_requirements(
+    tmp_path: Path, capfd: pytest.CaptureFixture[str]
+) -> None:
+    """開発ツールの要件の識別子がある場合のテストです。ID の列に識別子の全体を表示し、リンクの先のタグも同じ識別子になることを確認します。"""
+    requirement_id = "REPO-WORKFLOW-DOCS_SITE-001"
+    with given_step("開発ツールの要件と、`iface-defs` だけを使うページがある"):
+        files = {"index.rst": DEFS_ONLY}
+        requirements = [_requirement(requirement_id, "開発ツールの要件", "item", "one run")]
+    with when_step("開発版の環境変数を指定して、Sphinx でドキュメントをビルドする"):
+        built = build(tmp_path, capfd, files=files, site=DEV, requirements=requirements)
+    with then_step("ID の列とリンクの先のタグに、識別子の全体がある"):
+        assert built.code == 0, built.warnings
+        page = built.html()
+        assert id_cells(page) == {requirement_id: requirement_id}
+        assert report_links(page) == {requirement_id: f"{REPORT}?tags=%40{requirement_id}"}
 
 
 @allure.title("生成したページからテストレポートへのリンクは、側のルートを基準とする相対パスで表す")

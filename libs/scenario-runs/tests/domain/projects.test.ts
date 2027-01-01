@@ -17,6 +17,18 @@ describe('recordPath', () => {
       ])
     })
   })
+
+  it('開発ツールのシナリオの記録の名前には、要件とシナリオの番号を含める', async () => {
+    await explains('開発ツールのシナリオの記録のパスのテストです。要件の番号の異なる 2 つのシナリオの記録に、別の名前を使用することを確認します。')
+    const ids = givenStepSync('要件の番号だけが異なる 2 つのシナリオがある', () => ['@REPO-COMMAND-EVAL-001-001', '@REPO-COMMAND-EVAL-002-001'])
+    const paths = whenStepSync('記録のパスを求める', () => ids.map(id => recordPath('p/features/repo-command-eval.feature', id, '2026-12-08T09:12:08.000Z', '0123456789')))
+    thenStepSync('要件の番号で、名前を区別できる', () => {
+      expect(paths).toEqual([
+        'p/features/runs/repo-command-eval/20261208T091208000Z-0123456-001-001.json',
+        'p/features/runs/repo-command-eval/20261208T091208000Z-0123456-002-001.json',
+      ])
+    })
+  })
 })
 
 describe('scenarioProject', () => {
