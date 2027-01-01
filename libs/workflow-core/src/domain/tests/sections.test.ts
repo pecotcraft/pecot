@@ -25,4 +25,16 @@ describe('maskCodeAndComments', () => {
       expect(masked.split('\n', 4)[3]).toBe('Closes #1')
     })
   })
+
+  it.each([
+    ['インラインコード', 'fix: `code` #1', `fix: ${'\u{FFFC}'.repeat(6)} #1`],
+    ['HTML コメント', 'Closes <!-- x --> #1', `Closes ${'\u{FFFC}'.repeat(10)} #1`],
+  ])('%s を、同じ長さの記号に置き換える（#1700）', async (name, body, expected) => {
+    await explains(`\`maskCodeAndComments\` のテストです。語と番号の間に${name}がある本文で、${name}だけが同じ長さの記号に変わることを確認します。`)
+    const text = givenStepSync(`本文 ${body} がある`, () => body)
+    const masked = whenStepSync('コードと HTML コメントの中身を消す', () => maskCodeAndComments(text))
+    thenStepSync(`${name}だけを記号に置き換えた本文を返す`, () => {
+      expect(masked).toBe(expected)
+    })
+  })
 })

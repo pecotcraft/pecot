@@ -3,7 +3,7 @@
 import { commandHint, hinted, joinHinted } from './command-hint.js'
 import type { HintedText } from './command-hint.js'
 import type { PullRequestReadout } from './issue-readout.js'
-import { parsePythonInteger, pythonStrip } from './python-format.js'
+import { pythonStrip } from './python-format.js'
 import { maskCodeAndComments } from './sections.js'
 import { isSameRepository } from './repository-resolver.js'
 import type { RepositoryReference } from './repository-resolver.js'
@@ -11,22 +11,30 @@ import type { BaseReading } from './state.js'
 import { PR_RESTACK_PATH } from './tool-hints/pr-restack.js'
 import type { RestackDecision } from './restack.js'
 
-// Python の `\s`（str.isspace）と同じ空白
-const PYTHON_SPACE = String.raw`[\t\n\v\f\r\u{1C}-\u{20}\u{85}\u{A0}\u{1680}\u{2000}-\u{200A}\u{2028}\u{2029}\u{202F}\u{205F}\u{3000}]`
+// 閉じる語と Issue の参照の間の空白。GitHub は、改行を挟んだ参照を読み取らない
+const BLANK = String.raw`[\t\p{Zs}]`
+const WORD_CHARACTER = String.raw`[\p{L}\p{N}_]`
+// `#12`・`owner/repo#12`・`GH-12`
+const SHORT_REFERENCE = String.raw`(?:(?:(?<owner>[\w-]+)/(?<name>[\w.-]+))?#|GH-)(?<number>\d+)(?!${WORD_CHARACTER})`
+// Issue か PR の URL。`<URL>` と `[文字](URL)` の形も受ける。
+const URL_REFERENCE = String.raw`(?:\[[^[\]\n]*\]\()?<?(?<origin>https://[^/\s]+)/(?<urlOwner>[\w-]+)/(?<urlName>[\w.-]+)/(?:issues|pull)/(?<urlNumber>\d+)`
 
-// GitHub が認識する close・fix・resolve と、それぞれの -s / -es / -d 付きの形。`owner/repo#N` の形も受ける
+// GitHub が認識する close・fix・resolve と、それぞれの -s / -es / -d 付きの形。
+// 語の後のコロンは、半角の 1 つだけを受ける。コロンの後には空白が要る。
 // eslint-disable-next-line security/detect-non-literal-regexp -- 固定の文字列から組み立てる
-const CLOSING_KEYWORDS_PATTERN = new RegExp(String.raw`(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)${PYTHON_SPACE}+(?:([\w-]+)/([\w.-]+))?#(\p{Nd}+)`, 'giu')
+const CLOSING_KEYWORDS_PATTERN = new RegExp(`(?<!${WORD_CHARACTER})(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)(?:${BLANK}*:)?${BLANK}+(?:${SHORT_REFERENCE}|${URL_REFERENCE})`, 'giu')
 
 /**
 本文のコードと HTML コメントの外の Closes / Fixes / Resolves に続く、repository の Issue 番号を、出てきた順に重複なしで返す。
-GitHub が既定ブランチ宛ての PR で数えない所は数えない
+GitHub が既定ブランチ宛ての PR で数えない所は数えない。host は、Issue の URL を照合する GitHub のホスト
 */
-export function extractClosingIssueNumbers(body: string, repository: Readonly<RepositoryReference>): readonly number[] {
+export function extractClosingIssueNumbers(body: string, repository: Readonly<RepositoryReference>, host: string): readonly number[] {
   const numbers: number[] = []
-  for (const match of maskCodeAndComments(body).matchAll(CLOSING_KEYWORDS_PATTERN)) {
-    const [, owner, name = '', digits = ''] = match
-    if (owner === undefined || isSameRepository({ owner, repository: name }, repository)) numbers.push(Number(parsePythonInteger(digits)))
+  for (const { groups = {} } of maskCodeAndComments(body).matchAll(CLOSING_KEYWORDS_PATTERN)) {
+    const { origin, number = groups['urlNumber'], owner = groups['urlOwner'], name = groups['urlName'] ?? '' } = groups
+    // GitHub は、大文字で書いた https とホストを URL として読み取らない
+    if (origin !== undefined && origin !== `https://${host.toLowerCase()}`) continue
+    if (owner === undefined || isSameRepository({ owner, repository: name }, repository)) numbers.push(Number(number))
   }
   return [...new Set(numbers)]
 }
