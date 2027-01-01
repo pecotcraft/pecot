@@ -46,6 +46,15 @@ function answerGit(answers: Readonly<Record<string, string>>): void {
   prependToPath(bin)
 }
 
+/**
+git を、どの引数でも exitCode で終了するテストダブルに替える
+*/
+function exitGitWith(exitCode: number): void {
+  const bin = makeTemporaryDirectory()
+  installFakeExecutable(bin, 'git', `exit ${String(exitCode)}\n`)
+  prependToPath(bin)
+}
+
 describe('runGit', () => {
   it('git に引数を渡して実行すると、標準出力と終了コードを返す', async () => {
     await explains('git を実行する `runGit` のテストです。git が `status --short` に未追跡のファイルを返す場合に、終了コード 0 と標準出力（`?? b.txt`）を返すことを確認します。')
@@ -249,14 +258,28 @@ describe('filesChangedInMerge', () => {
 })
 
 describe('mergedTree', () => {
-  it('git が --merge-base に対応していない場合は、undefined を返す', async () => {
-    await explains('2 つのコミットをマージした木を求める `mergedTree` のテストです。`git merge-tree` が失敗する場合に、`undefined` を返すことを確認します。')
-    givenStepSync('merge-tree に失敗する git のテストダブルがある', () => {
-      answerGit({})
+  it.for([
+    { name: 'コンフリクトした', exitCode: 1 },
+    { name: 'git が --merge-base に対応していない', exitCode: 129 },
+  ])('$name 場合は、undefined を返す', async ({ exitCode }) => {
+    await explains('2 つのコミットをマージした木を求める `mergedTree` のテストです。コンフリクトと、オプションに対応していない古い git の終了コードで、`undefined` を返すことを確認します。')
+    givenStepSync('merge-tree が失敗する git のテストダブルがある', () => {
+      exitGitWith(exitCode)
     })
     const tree = whenStepSync('マージした木を求める', () => mergedTree('.', 'a', 'b', 'c'))
     thenStepSync('undefined を返す', () => {
       expect(tree).toBeUndefined()
+    })
+  })
+
+  it('git がほかの理由で失敗した場合は、GitCommandError を発生させる', async () => {
+    await explains('2 つのコミットをマージした木を求める `mergedTree` のテストです。コンフリクトでも、古い git でもない失敗では、`GitCommandError` を発生させることを確認します。')
+    givenStepSync('終了コード 128 で失敗する git のテストダブルがある', () => {
+      exitGitWith(128)
+    })
+    const outcome = whenStepSync('マージした木を求める', () => outcomeOf(() => mergedTree('.', 'a', 'b', 'c')))
+    thenStepSync('GitCommandError が発生する', () => {
+      expect(() => replay(outcome)).toThrow(GitCommandError)
     })
   })
 })

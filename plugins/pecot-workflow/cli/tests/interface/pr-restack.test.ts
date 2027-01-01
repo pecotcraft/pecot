@@ -794,7 +794,7 @@ describe('pr_restack', () => {
         const outcome = await whenStep('pr_restack を呼ぶ', () => callTool(workspace, {}))
         thenStepSync('記録の案内が返り、ブランチの位置は変わらない', () => {
           expect(outcome.structured).toStrictEqual({
-            kind: 'git-unresolved',
+            kind: 'not-ready',
             detail: `cannot confirm the branch that the work on ${UPPER} started from: .pecot-base has no record\n  to record the branch the work started from, call session_start with issue_ref: "acme/demo/12", base: <BRANCH>, sha: <COMMIT>, title: <TITLE>`,
           })
           expect(head(workspace)).toBe(before)
@@ -1265,6 +1265,24 @@ describe('pr_restack', () => {
           expect(outcome.structured).toMatchObject({ kind })
           expect(detailOf(outcome)).toContain(detail)
           expect(head(workspace)).toBe(before)
+        })
+      })
+
+      it('マージ済みかを確認できない commit があるときにコンフリクトすると、削除する commit を停止の案内に含める', async () => {
+        await explains('親の PR のマージの前に commit が書き換えられていて、スタックし直しがコンフリクトする場合の、MCP の `pr_restack` のテストです。削除する commit を、警告ではなく停止の案内に表示することを確認します。')
+        const workspace = givenStepSync('親ブランチに commit が 2 件あるスタックがある', () => openTwoCommitStack())
+        const sha = givenStepSync('書き換えた親の PR がマージされ、main の upper.txt が子の変更とコンフリクトする', () => {
+          const rewritten = workspace.remoteGit(['commit-tree', `${head(workspace, LOWER_TIP)}:`, '-p', head(workspace, 'origin/main'), '-m', 'rewritten']).trim()
+          workspace.remoteGit(['update-ref', 'refs/pull/20/head', rewritten])
+          squashOnMain(workspace, { 'first.txt': '1\n2\n3\n', 'upper.txt': 'main\n' })
+          return rewritten
+        })
+        const outcome = await whenStep('PR の読み取りを渡して pr_restack を呼ぶ', () => callTool(workspace, withPullRequests(mergedPullRequest({ number: 20, sha }))))
+        thenStepSync('停止の案内に commit があり、削除した commit の警告は無い', () => {
+          expect(outcome.structured).toMatchObject({ kind: 'git-conflict', conflicts: ['upper.txt'] })
+          expect(detailOf(outcome)).toContain(`the restack removes these commits from ${UPPER}, and they cannot be confirmed as merged into main:`)
+          expect(detailOf(outcome)).toContain(`${head(workspace, LOWER_TIP).slice(0, 7)} second 2`)
+          expect(JSON.stringify(outcome)).not.toContain('removed from')
         })
       })
 

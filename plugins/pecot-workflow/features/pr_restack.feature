@@ -719,6 +719,17 @@ Feature: pr_restack
       Then 子のブランチが、`main` の新しい先頭にスタックし直される
       And 子のブランチから削除した commit として、書き換えの前の commit が、警告に表示される
 
+    @system-integration @scenario-pr_restack-067
+    Scenario: PR のマージの前に `integration/demo` の commit が書き換えられていると、`main` へスタックし直し、書き換えの前の commit を警告に表示する
+      Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
+      And ブランチ `feat/demo/12` の作業が、`integration/demo` から開始され、remote に push されている
+      And `integration/demo` の commit が、強制 push で書き換えられている
+      And 書き換えの後に、`integration/demo` の PR が、squash で `main` にマージされている
+      And ブランチ `integration/demo` が、remote から削除されている
+      When エージェントが、ブランチをスタックし直す
+      Then 子のブランチが、`main` の新しい先頭にスタックし直される
+      And 子のブランチから削除した commit として、書き換えの前の commit が、警告に表示される
+
   @req-pr_restack-019
   Rule: `pr_restack` は、もしマージコミットだけにある変更がスタックし直しで失われるなら、push の前に、変更のあるファイルを案内する
 

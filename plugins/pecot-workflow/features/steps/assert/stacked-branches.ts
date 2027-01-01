@@ -17,6 +17,7 @@ import { doublesOf, hasDoubles, isComponentIntegration } from './doubles.js'
 import { addPullRequest, cloneOf, commitAt, connectRemote, createPushedBranch, hasBranch, listedPullRequests, listedWithout, RECORDED_SHA, recordStart, remoteHeadResponse, setParent, setParentPullRequest, useBuiltServer } from './work-branches.js'
 
 const LOWER = 'feat/demo/11'
+const INTEGRATION = 'integration/demo'
 const UPPER = 'feat/demo/12'
 const RECORD = '.pecot/state/.pecot-base'
 const SHORT_PUSH_TIMEOUT = path.resolve(import.meta.dirname, '../../preload/short-push-timeout.mjs')
@@ -40,6 +41,7 @@ const ONLY_IN_MERGE = 'only-in-merge.txt'
 const AFTER_MERGE = '2026-11-03T00:00:00Z'
 const PARENT_PULL_REQUEST = 20
 const SECOND_PULL_REQUEST = 22
+const INTEGRATION_PULL_REQUEST = 11
 
 interface Commit {
   readonly sha: string
@@ -106,6 +108,17 @@ function bareOf(world: World): string {
 function remote(world: World, ...arguments_: readonly string[]): string {
   const { sandbox } = repositoryOf(world)
   return git(bareOf(world), arguments_, baseEnvironment(sandbox)).trim()
+}
+
+// ほかの作業者の clone。手元の clone に無い commit を、remote に push する
+function otherOf(world: World): string {
+  return path.join(repositoryOf(world).sandbox.root, 'other')
+}
+
+function runInOther(world: World, ...arguments_: readonly string[]): string {
+  const directory = otherOf(world)
+  mkdirSync(directory, { recursive: true })
+  return git(directory, arguments_, baseEnvironment(repositoryOf(world).sandbox)).trim()
 }
 
 function attempt(action: () => string): string | undefined {
@@ -517,7 +530,7 @@ Given(/^(?:追加された|新しい) commit の上にスタックしたブラ�
 })
 
 Given('ブランチ `feat\\/demo\\/12` の作業が、追加された commit の上から開始され、remote に push されている', function (this: World) {
-  stackOnDropped(this, 'integration/demo')
+  stackOnDropped(this, INTEGRATION)
 })
 
 Given('`feat\\/demo\\/11` の 2 件目の PR が、マージされずに閉じている', function (this: World) {
@@ -535,13 +548,45 @@ Given('ブランチ `feat\\/demo\\/10` とブランチ `feat\\/demo\\/11` が、
   for (const branch of ['feat/demo/10', LOWER]) remote(this, 'update-ref', '-d', `refs/heads/${branch}`)
 })
 
-Given('`feat\\/demo\\/11` の commit が、強制 push で書き換えられている', function (this: World) {
-  repositoryOf(this).dropped = { sha: SHA.lowerAtStack, subject: 'lower' }
+Given('ブランチ `feat\\/demo\\/12` の作業が、`integration\\/demo` から開始され、remote に push されている', function (this: World) {
+  const current = repositoryOf(this)
+  createPushedBranch(this, INTEGRATION, 'main')
+  recordStart(this, { base: INTEGRATION }, run(this, 'rev-parse', INTEGRATION))
+  run(this, 'checkout', '-q', '-b', UPPER)
+  commitFile(this, 'upper.txt', 'upper\n', 'upper')
+  run(this, 'push', '-q', '-u', 'origin', UPPER)
+  current.isStacked = true
+  current.origin = localHead(this)
 })
 
-Given('書き換えの後に、`feat\\/demo\\/11` の PR が、squash で `main` にマージされている', function (this: World) {
+Given(/^`([\w/-]+)` の commit が、強制 push で書き換えられている$/u, function (this: World, branch: string) {
+  const current = repositoryOf(this)
+  if (hasDoubles(this)) {
+    current.dropped = { sha: SHA.lowerAtStack, subject: 'lower' }
+    return
+  }
+  current.dropped = lastCommit(this, branch)
+  runInOther(this, 'clone', '-q', '--branch', branch, bareOf(this), '.')
+  writeFileSync(path.join(otherOf(this), 'rewritten.txt'), 'rewritten\n')
+  runInOther(this, 'add', 'rewritten.txt')
+  runInOther(this, 'commit', '-q', '--amend', '-m', 'rewritten')
+  runInOther(this, 'push', '-q', '--force', 'origin', branch)
+})
+
+Given(/^書き換えの後に、`([\w/-]+)` の PR が、squash で `main` にマージされている$/u, function (this: World, branch: string) {
   const { dropped } = repositoryOf(this)
   if (dropped === undefined) throw new Error('書き換えの前の commit がありません')
+  if (!hasDoubles(this)) {
+    const headSha = remoteHead(this, branch)
+    runInOther(this, 'checkout', '-q', '--detach', 'origin/main')
+    runInOther(this, 'merge', '-q', '--squash', `origin/${branch}`)
+    runInOther(this, 'commit', '-q', '-m', `squash ${branch}`)
+    runInOther(this, 'push', '-q', 'origin', 'HEAD:refs/heads/main')
+    // GitHub は、ブランチの削除の後も、PR の head を refs/pull に残す
+    remote(this, 'update-ref', `refs/pull/${String(INTEGRATION_PULL_REQUEST)}/head`, headSha ?? '')
+    addPullRequest(this, branch, 'merged', 'main', { number: INTEGRATION_PULL_REQUEST, headSha })
+    return
+  }
   respondToRebase(this, 'main', SHA.merged, SHA.main)
   respondToDropped(this, dropped, { mergedHead: SHA.lowerRewritten, isAfterMergedHead: false, committedAt: '2026-01-01T00:00:00Z' })
   respond(this, FORCED_PUSH)

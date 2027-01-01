@@ -383,7 +383,7 @@ entries:
       format: none
     mcp_output:
       fields:
-        problems: '確認する項目に外れた所の配列です。要素は `field`・`code`・`message` を必ず持ちます。受け付ける値が決まっているときは `candidates` に入れます。空なら、値をそのまま書けます。親 PR のブランチ以外の base が、PR のマージ前に削除されているときは、`candidates` を入れずに、利用者への確認を `message` で案内します。作業ディレクトリが PR のリポの clone でも fork の clone でもないときは、`repository-mismatch` を返し、git の状態を確認しません。`create` と、`base` を渡した `update` で、head をチェックアウトしていないときは、base を確認できないので `head-not-checked-out` を返します。今の作業の記録が無いか、別の Issue の作業の記録があるときは、base を確認せずに `start-unknown` を返します。`message` は、作業を開始したブランチを `session_start` で記録するよう案内します。fork の PR では、`head-not-checked-out` と `start-unknown` を返しません。開発ブランチから `release_branch` への PR では、本文が閉じる Issue・base・head の末尾の番号を確認しません。'
+        problems: '確認する項目に外れた所の配列です。要素は `field`・`code`・`message` を必ず持ちます。受け付ける値が決まっているときは `candidates` に入れます。空なら、値をそのまま書けます。親 PR のブランチ以外の base が、PR のマージ前に削除されているときは、`candidates` を入れずに、利用者への確認を `message` で案内します。作業ディレクトリが PR のリポの clone でも fork の clone でもないときは、`repository-mismatch` を返し、git の状態を確認しません。`create` と、`base` を渡した `update` で、head をチェックアウトしていないときは、base を確認できないので `head-not-checked-out` を返します。末尾に Issue の番号があるブランチで今の作業の記録が無いか、別の Issue の作業の記録があるときは、`start-unknown` を返します。このときは、base を確認しません。`message` は、作業を開始したブランチを `session_start` で記録するよう案内します。fork の PR では、`head-not-checked-out` と `start-unknown` を返しません。開発ブランチから `release_branch` への PR では、本文が閉じる Issue・base・head の末尾の番号を確認しません。'
     diagnostics: default
     environment: []
     exit_status:
@@ -448,7 +448,9 @@ entries:
     environment: []
     exit_status:
       - kind: git-unresolved
-        when: 'ディレクトリが git のリポジトリではありません。git remote が無いときと、今のブランチかリポジトリを決められないときも含みます。今の作業の記録が無いか、別の Issue の作業の記録があるときも同じです。'
+        when: 'ディレクトリが git のリポジトリではありません。git remote が無いときと、今のブランチかリポジトリを決められないときも含みます。'
+      - kind: not-ready
+        when: '作業を開始したブランチを確認できません。末尾に Issue の番号があるブランチで今の作業の記録が無いか、別の Issue の作業の記録があるときです。`detail` は、作業を開始したブランチを `session_start` で記録するよう案内します。'
       - kind: git-unresolved
         when: '`git fetch` が失敗したか、remote に届きません。スタックし直す先のブランチが手元の追跡参照に無いときも含みます。remote のブランチにだけあるコミットがあるときと、push が拒まれたか、時間切れのときも同じです。マージ済みの PR の head を取得できないときと、マージコミットだけにある変更がスタックし直しで失われるときも含みます。'
       - kind: no-active-project
@@ -468,7 +470,7 @@ entries:
       - kind: preflight-failed
         when: '未コミットの変更があります。`continue`・`abort` では確かめません。'
       - kind: git-conflict
-        when: 'スタックし直しが衝突しました。`continue` の後に、また衝突したときも含みます。`detail` が、衝突を解く手順と、`continue`・`abort` の呼び出しを案内します。'
+        when: 'スタックし直しが衝突しました。`continue` の後に、また衝突したときも含みます。`detail` が、衝突を解く手順と、`continue`・`abort` の呼び出しを案内します。スタックし直しで削除するコミットのうち、マージ済みかを確認できないものも示します。'
       - kind: invalid-input
         when: '`continue` と `abort` を同時に渡したか、途中のスタックし直しが無いのに `continue`・`abort` を渡しました。利用者が開始した rebase の途中のときと、スタックしたブランチで `reads.pull_requests` が無いとき、ほかの引数の誤りも含みます。親 PR のマージ先か、前提の Issue の無い記録のブランチが削除され、そのブランチの PR が `reads.pull_requests` に無いときも同じです。マージ済みの PR の `head.sha` が必要なのに、読み取りの結果に無いときも含みます。'
       - kind: project-root-not-found
@@ -482,6 +484,9 @@ entries:
       - target: git
         kind: destructive
         what: '`git fetch` で追跡参照を進め、手元に無いマージ済みの PR の head を取得します。今のブランチを rebase で書き換え、`--force-with-lease` で remote のブランチを置き換えます。remote に合わせるときは、今のブランチを remote のブランチの位置に動かします。'
+      - target: file
+        kind: read
+        what: 'プロジェクトの設定ファイルと、`.pecot/state` の `.pecot-base`・`.pecot-session-title` を読みます。'
       - target: file
         kind: destructive
         what: '`.pecot/state/.pecot-base` を書き直します。衝突で止まる間は `.pecot/state/.pecot-restack` を置き、終わるか取りやめると消します。'

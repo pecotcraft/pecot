@@ -101,8 +101,17 @@ function describeMergeOnly(files: readonly string[], originalSha: string): strin
   return `changes only in merge commits, which the restack does not keep: ${files.join(', ')}\nthese files before the restack are in commit ${originalSha}`
 }
 
+function commitLines(commits: readonly CommitSummary[]): readonly string[] {
+  return commits.map(({ sha, subject }) => `${sha.slice(0, 7)} ${subject}`)
+}
+
+// スタックし直しの途中か前の停止で案内する、マージ済みかを確認できない commit
+function describeUnconfirmed(commits: DroppedCommits['unconfirmed'], { branch, ontoBranch }: Readonly<RestackProgress>): readonly string[] {
+  return commits.length === 0 ? [] : [`the restack removes these commits from ${branch}, and they cannot be confirmed as merged into ${ontoBranch}:`, ...commitLines(commits)]
+}
+
 // 衝突したファイルと、続行・取りやめの案内を出して、終了コード 3 で止まる。途中の記録は残す
-function stopOnConflict(out: RestackOutput, cwd: string, progress: Readonly<RestackProgress>): never {
+function stopOnConflict(out: RestackOutput, cwd: string, progress: Readonly<RestackProgress>, unconfirmed: DroppedCommits['unconfirmed'] = []): never {
   const conflicts = conflictedFiles(cwd)
   const { originalSha, ontoSha } = progress
   const mergeOnly = filesOnlyInMerges(cwd, { originalSha, ontoSha, startSha: recordShaOf(progress) }).filter(file => !conflicts.includes(file))
@@ -111,7 +120,11 @@ function stopOnConflict(out: RestackOutput, cwd: string, progress: Readonly<Rest
   const message = conflicts.length === 0
     ? hinted`the rebase stopped without conflicted files (a commit may have become empty)\nskip the commit with: ${SKIP_COMMAND}, then ${RUN_COLON}${commandHint(PR_RESTACK_PATH, { continue: true })}\nor go back to the position before the restack: ${commandHint(PR_RESTACK_PATH, { abort: true })}`
     : hinted`conflict in ${conflicts.join(', ')}\nresolve the conflicts and git add the files, then ${RUN_COLON}${commandHint(PR_RESTACK_PATH, { continue: true })}\nor go back to the position before the restack: ${commandHint(PR_RESTACK_PATH, { abort: true })}`
-  return stopWith(out, mergeOnly.length === 0 ? message : joinHinted([message, describeMergeOnly(mergeOnly, originalSha), 'commit their changes again after the restack']), 'git-conflict', CONFLICT_EXIT_CODE)
+  return stopWith(out, joinHinted([
+    message,
+    ...mergeOnly.length === 0 ? [] : [describeMergeOnly(mergeOnly, originalSha), 'commit their changes again after the restack'],
+    ...describeUnconfirmed(unconfirmed, progress),
+  ]), 'git-conflict', CONFLICT_EXIT_CODE)
 }
 
 function isRemoteAhead(cwd: string, progress: Readonly<RestackProgress>, remoteBranch: string): boolean {
@@ -140,7 +153,7 @@ function describePushFailure(push: Readonly<Extract<PushResult, { pushed: false 
 }
 
 // rebase が終わった後。remote がスタックし直し済みで木が同じなら合わせ、違えば push し、base の記録を書き直す
-async function finishRestack(out: RestackOutput, cwd: string, progress: Readonly<RestackProgress>, signal: Readonly<AbortSignal> | undefined): Promise<void> {
+async function finishRestack(out: RestackOutput, cwd: string, progress: Readonly<RestackProgress>, signal: Readonly<AbortSignal> | undefined, unconfirmed: DroppedCommits['unconfirmed'] = []): Promise<void> {
   const { remote, branch, ontoBranch, leaseSha } = progress
   const remoteBranch = `${remote}/${branch}`
   if (leaseSha !== undefined && isRemoteAhead(cwd, progress, remoteBranch)) {
@@ -148,6 +161,8 @@ async function finishRestack(out: RestackOutput, cwd: string, progress: Readonly
     removeFlag(FLAG_PECOT_RESTACK)
     stopWith(out, hinted`${remoteBranch} has commits that are not in ${branch}\n${branch} is back at the position before the restack\nrebase or merge them into ${branch} first, then ${runAgain(commandHint(PR_RESTACK_PATH))}`, 'git-unresolved')
   }
+  // push が失敗しても、手元の commit は削除したままなので、push の前に出す
+  if (unconfirmed.length > 0) out.warning(`these commits, removed from ${branch} by the restack, cannot be confirmed as merged into ${ontoBranch}:\n${commitLines(unconfirmed).join('\n')}\nif the work needs one of them, restore it with git cherry-pick`)
   const isSynced = isSyncedWithRemote(cwd, progress)
   if (isSynced) resetHardTo(cwd, remoteBranch)
   else if (leaseSha !== undefined) {
@@ -359,10 +374,6 @@ function rebaseStartOf(out: RestackOutput, cwd: string, target: Readonly<Stacked
   return start ?? stopWith(out, `cannot find where HEAD forked from ${branch}`, 'git-unresolved')
 }
 
-function commitLines(commits: readonly CommitSummary[]): readonly string[] {
-  return commits.map(({ sha, subject }) => `${sha.slice(0, 7)} ${subject}`)
-}
-
 interface RebasePlan {
   readonly target: Readonly<StackedTarget>
   readonly progress: Readonly<RestackProgress>
@@ -399,9 +410,17 @@ async function unconfirmedCommitsOf(out: RestackOutput, cwd: string, { target, p
 }
 
 // マージコミットだけにある変更が rebase で失われたら、push の前に、スタックし直す前の位置へ戻して停止する
-function stopOnLostMergeChanges(out: RestackOutput, cwd: string, { progress, startSha }: Readonly<RebasePlan>): void {
+function stopOnLostMergeChanges(out: RestackOutput, cwd: string, { progress, startSha }: Readonly<RebasePlan>, unconfirmed: DroppedCommits['unconfirmed']): void {
   const { branch, originalSha, ontoSha } = progress
-  const files = filesLostInRebase(cwd, { ontoSha, startSha, originalSha })
+  let files: readonly string[]
+  try {
+    files = filesLostInRebase(cwd, { ontoSha, startSha, originalSha })
+  }
+  catch (error: unknown) {
+    // 確認できないまま残すと、次の呼び出しが、失われた変更を確認せずに push する
+    resetHardTo(cwd, originalSha)
+    throw error
+  }
   if (files.length === 0) return
   resetHardTo(cwd, originalSha)
   stopWith(out, joinHinted([
@@ -409,6 +428,7 @@ function stopOnLostMergeChanges(out: RestackOutput, cwd: string, { progress, sta
     `${branch} is back at the position before the restack`,
     `restack it by hand: ${REBASE_ONTO_COMMAND} ${ontoSha} ${startSha}`,
     'then commit the changes of these files again',
+    ...describeUnconfirmed(unconfirmed, progress),
     hinted`then ${RUN_COLON}${commandHint(PR_RESTACK_PATH)}`,
   ]), 'git-unresolved')
 }
@@ -435,7 +455,7 @@ async function runRestack(input: Readonly<RestackInput>, io: Readonly<CommandIo>
   const reading = readBaseRecord()
   const developBranch = getDevelopBranch(config, location.owner, location.repository)
   const start = pullRequestStartOf(branch, developBranch, location, { reading, issueNumber: readSessionTitleNumber() })
-  if (start.kind === 'unknown') return stopWith(out, start.guidance, 'git-unresolved')
+  if (start.kind === 'unknown') return stopWith(out, start.guidance, 'not-ready')
   if (start.kind === 'malformed') stopOnMalformedRecord(reading, out)
   if (developBranch === undefined || developBranch === '') return stopWith(out, missingDevelopBranchHint(config, { owner: location.owner, repository: location.repository }), 'repo-setting-missing')
 
@@ -474,13 +494,12 @@ async function runRestack(input: Readonly<RestackInput>, io: Readonly<CommandIo>
   const plan: RebasePlan = { target, progress, startSha: rebaseStartOf(out, cwd, target, progress.ontoSha) }
   const unconfirmed = decision.kind === 'merged' ? await unconfirmedCommitsOf(out, cwd, plan, pullRequests) : []
   const outcome = rebaseOnto(cwd, progress.ontoSha, plan.startSha)
-  if (unconfirmed.length > 0) out.warning(`these commits, removed from ${branch} by the restack, cannot be confirmed as merged into ${progress.ontoBranch}:\n${commitLines(unconfirmed).join('\n')}\nif the work needs one of them, restore it with git cherry-pick`)
   if (outcome === 'conflict') {
     writeFlag(FLAG_PECOT_RESTACK, formatRestackProgress(progress))
-    stopOnConflict(out, cwd, progress)
+    stopOnConflict(out, cwd, progress, unconfirmed)
   }
-  stopOnLostMergeChanges(out, cwd, plan)
-  await finishRestack(out, cwd, progress, io.signal)
+  stopOnLostMergeChanges(out, cwd, plan, unconfirmed)
+  await finishRestack(out, cwd, progress, io.signal, unconfirmed)
   reportRelink(out, relinkTarget, progress, input.reads?.pull_request)
 }
 

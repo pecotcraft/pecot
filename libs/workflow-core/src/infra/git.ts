@@ -384,7 +384,7 @@ function filesFromNulls(text: string): readonly string[] {
 */
 export function filesChangedInMerge(cwd: string, merge: string): readonly string[] {
   const remerged = runGit(['show', '--remerge-diff', '--format=', '--name-only', '-z', merge, '--'], { cwd })
-  // git 2.35 より前は remerge-diff が無いので、どの親とも異なるファイルにする
+  // git 2.36 より前は remerge-diff が無いので、どの親とも異なるファイルにする
   const changed = remerged.exitCode === 0 ? remerged : runGit(['diff-tree', '-r', '-c', '--name-only', '--no-commit-id', '-z', merge, '--'], { cwd, check: true })
   return filesFromNulls(changed.stdout)
 }
@@ -397,11 +397,15 @@ export function differingFiles(cwd: string, a: string, b: string): readonly stri
 }
 
 /**
-base からの ours と theirs の変更を、作業ツリーを変更せずにマージした木。コンフリクトしたか、git が 2.40 より前なら undefined
+base からの ours と theirs の変更を、作業ツリーを変更せずにマージした木。コンフリクトしたか、git が --merge-base に対応していなければ undefined
 */
 export function mergedTree(cwd: string, base: string, ours: string, theirs: string): string | undefined {
-  const result = runGit(['merge-tree', '--write-tree', '--no-messages', `--merge-base=${base}`, ours, theirs], { cwd })
-  return result.exitCode === 0 ? pythonStrip(result.stdout) : undefined
+  const arguments_ = ['merge-tree', '--write-tree', '--no-messages', `--merge-base=${base}`, ours, theirs]
+  const result = runGit(arguments_, { cwd })
+  if (result.exitCode === 0) return pythonStrip(result.stdout)
+  // 1 はコンフリクト、129 は git 2.40 より前の、使用方法の誤り
+  if (result.exitCode === 1 || result.exitCode === 129) return undefined
+  throw new GitCommandError(arguments_, result)
 }
 
 export interface CommitSummary {

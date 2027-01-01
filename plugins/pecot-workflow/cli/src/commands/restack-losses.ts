@@ -141,12 +141,13 @@ export function filesOnlyInMerges(cwd: string, { ontoSha, startSha, originalSha 
 }
 
 /**
-完了した rebase で変更が失われた、マージコミットだけで変更したファイル。残るはずの内容は、起点からの 3-way マージの結果から求める
+完了した rebase で変更が失われた、マージコミットだけで変更したファイル。起点からの 3-way マージの結果と比べ、比べられなければすべてのファイルを返す
 */
 export function filesLostInRebase(cwd: string, range: Readonly<RebasedRange & { startSha: string }>): readonly string[] {
   const files = filesOnlyInMerges(cwd, range)
   if (files.length === 0) return []
-  const expected = mergedTree(cwd, range.startSha, range.ontoSha, range.originalSha) ?? range.originalSha
+  const expected = mergedTree(cwd, range.startSha, range.ontoSha, range.originalSha)
+  if (expected === undefined) return files
   const differing = new Set(differingFiles(cwd, expected, 'HEAD'))
   return files.filter(file => differing.has(file))
 }
