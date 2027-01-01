@@ -8,6 +8,7 @@ import { explains } from '../../../tests/_helpers/explains.js'
 import { capture } from '../../../tests/_helpers/captured-io.js'
 import type { CapturedIo } from '../../../tests/_helpers/captured-io.js'
 import { setEnvironment } from '../../../tests/_helpers/environment.js'
+import { delay, useFakeDelay } from '../../../tests/_helpers/fake-delay.js'
 import { prerequisitesRule } from '../../../tests/_helpers/prerequisites.js'
 import type { IssueSpec } from '../../../tests/_helpers/prerequisites.js'
 import type { ResponseRule } from '../../../tests/_helpers/fake-github/server.js'
@@ -25,12 +26,10 @@ import type { RemoteFinishRecord } from '../session-finish-remote.js'
 import '../../../tests/_helpers/hint-commands.js'
 
 // 時計のテストダブルは HTTP の待ちも進めてしまうので、読み直しの前の待ちだけを即座に終える
-const { delay } = vi.hoisted(() => ({ delay: vi.fn(async (): Promise<void> => {
-  await Promise.resolve()
-}) }))
-vi.mock('node:timers/promises', () => ({ setTimeout: delay }))
+vi.mock('node:timers/promises', async () => await import('../../../tests/_helpers/fake-delay.js'))
 
 useFakeGithub()
+useFakeDelay()
 
 const HOME = createRepositoryReference('acme', 'demo')
 const BRANCH = 'feat/demo/12'

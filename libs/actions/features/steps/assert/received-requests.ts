@@ -8,6 +8,7 @@ import { readFakeCalls } from '../../../../workflow-core/tests/_helpers/fake-exe
 import { requireInterval } from '../../../../workflow-core/tests/_helpers/fake-github/request-interval.js'
 import { overlappedPositions } from '../../../../workflow-core/tests/_helpers/fake-github/request-order.js'
 import { ATTACH_BRANCH, FIELDS, REPOSITORY, TOKEN_ISSUE_PATH, TOKEN_REVOKE_PATH } from '../../support/repository-responses.js'
+import { boardScenarioOf, onlyCard } from '../../support/board.js'
 import { receivedRequests } from '../../support/received-requests.js'
 import type { ReceivedRequest } from '../../support/received-requests.js'
 import { TRACKER } from '../../support/tracker.js'
@@ -43,6 +44,11 @@ Then('GitHub が、#{int} の列と Status を変更する 2 件の要求を受�
   const { workflow, status } = FIELDS
   const options = [workflow.options.blocked, status.options.needs_attention]
   requireReceived(this, label => label.startsWith('UpdateProjectItemField '), options.map(option => `UpdateProjectItemField PVTI_${String(number)} ${option}`))
+})
+
+Then('GitHub が、カードの変更の要求と、再送の要求を受信する', function (this: World) {
+  const change = `UpdateProjectItemField PVTI_${String(onlyCard(boardScenarioOf(this)).number)} ${FIELDS.workflow.options.ready}`
+  requireOnly(this, [change, change])
 })
 
 Then(/^GitHub が、カードの削除の要求を (\d+) 件(?:だけ)?受信する$/u, function (this: World, count: number) {

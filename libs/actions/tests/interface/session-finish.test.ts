@@ -6,13 +6,11 @@ import path from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 
 // 時計のテストダブルは HTTP の待ちも進めてしまうので、読み直しの前の待ちだけを即座に終える
-const { delay } = vi.hoisted(() => ({ delay: vi.fn(async (): Promise<void> => {
-  await Promise.resolve()
-}) }))
-vi.mock('node:timers/promises', () => ({ setTimeout: delay }))
+vi.mock('node:timers/promises', async () => await import('../../../workflow-core/tests/_helpers/fake-delay.js'))
 
 import { main } from '../../src/session-finish.js'
 import { useIsolatedEnvironment } from '../../../workflow-core/tests/_helpers/environment.js'
+import { delay, useFakeDelay } from '../../../workflow-core/tests/_helpers/fake-delay.js'
 import type { RecordedRequest, ResponseRule } from '../../../workflow-core/tests/_helpers/fake-github/server.js'
 import { gitForTest } from '../../../workflow-core/tests/_helpers/git-repository.js'
 import { prerequisitesRule } from '../../../workflow-core/tests/_helpers/prerequisites.js'
@@ -25,6 +23,7 @@ import type { ActionResult, ProjectFixture, RunningGithub } from '../_helpers/ac
 import { graphqlRule, requestLabels, restRule, STALE_OPTION_TEXT, staleOptionUpdate } from '../_helpers/github-rules.js'
 
 useIsolatedEnvironment()
+useFakeDelay()
 
 type Inputs = Readonly<Record<string, string | undefined>>
 

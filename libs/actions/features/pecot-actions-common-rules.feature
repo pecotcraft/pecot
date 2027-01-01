@@ -230,6 +230,14 @@ Feature: 共通ルール
       Then GitHub が、画像の添付の完了の後に、一時ブランチの削除の要求を受信する
       And 添付の完了から削除の要求までの間隔が、1 秒以上になる
 
+    @system @scenario-pecot-actions-common-rules-030
+    Scenario: GitHub がカードの変更の要求に「Something went wrong」のエラーを 1 回返すと、変更の要求と再送の要求の間隔が、1 秒以上になる
+      Given ボードの Blocked の列に、前提・ブランチ・PR の無い Issue がある
+      And GitHub が、カードの変更の 1 回目の要求にだけ、「Something went wrong while executing your query」のエラーを返す
+      When 利用者が、ボードの同期を手動で開始する
+      Then GitHub が、カードの変更の要求と、再送の要求を受信する
+      And 2 件の要求の間隔が、1 秒以上になる
+
   @req-pecot-actions-common-rules-007
   Rule: pecot の action は、GitHub への要求を順番に送信する
 
