@@ -22,6 +22,7 @@ Claude Code 向けプラグインの monorepo（nx workspace）。1 ディレク
 | `.githooks` | commit と push のときに動く hook と、そのテスト | `githooks` | `test-hooks` / `test-features` |
 | `.claude/skills` | このリポの開発だけで使用するスキルと、その要件の `.feature`（`features/`） | `repo-skills` | なし |
 | `libs/ci` | CI・リリース・テストレポート・ドキュメントサイトの処理と、そのテスト。配布しない | `ci` | `test-nx-cache` / `test-nx-affected` / `test-lib` / `test-features` / `test-features-github` / `test-repo` |
+| `libs/repo` | 開発ツール（`.githooks`・`.claude/skills` と、`actions`・`text-rules`・`workflow-core` を除く `libs/`）の共通ルールと、全体に適用する非機能要件の `.feature`。処理のコードは配置しない。配布しない | `repo` | `test-features` |
 | `libs/nx-release` | nx release で project ごとに版を更新する処理（`VersionActions`）と、dependabot の PR の commit から version plan を生成する処理。配布しない | `nx-release` | `test-lib` / `test-features` |
 
 - テストの target の名前は `test-<分類>` にする。`test` だけの名前の target は作成しない

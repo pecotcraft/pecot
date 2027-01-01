@@ -125,8 +125,8 @@ paths:
 | 開発版 | `https://pecotcraft.github.io/pecot/dev/test-report/` | main の先頭の commit の `system-integration.yml` の完了の後 |
 
 - 定義書の振る舞いの項目は、サイトに表示しない。テストレポートにも、項目の ID を記録しない
-- 要件の表の列は「ID」と「要件」にする。ID の列には、`REQ-<番号>` を表示し、識別子のファイル名を省く。ID のリンクは `test-report/index.html?tags=%40req-<ファイル名>-<番号>` を開き、その要件のテストだけを表示する
-- 要件の表は、`.feature` の Rule に付けた `@req-<ファイル名>-<番号>` から作る。Feature の名前が製品・MCP のツール・Action・スキル・pecot-actions のワークフローの名前と同じ要件は、そのページに表示する
+- 要件の表の列は「ID」と「要件」にする。ID の列には、開発ツールの要件では識別子の全体を、ほかの要件では識別子のファイル名を省いた `REQ-<番号>` を表示する。ID のリンクは `test-report/index.html?tags=%40<要件の識別子>` を開き、その要件のテストだけを表示する
+- 要件の表は、`.feature` の Rule に付与した要件の識別子から作成する。識別子の形は、`.claude/rules/test-features.md` の「要件の識別子」にある。Feature の名前が製品・MCP のツール・Action・スキル・pecot-actions のワークフローの名前と同じ要件は、そのページに表示する
   - 製品の名前は、`targets.json` のキーと、スキルのあるプラグインの名前で、共通仕様のページに表示する。スキルだけのプラグイン（pecot-coordinator）には、定義書が無い
   - MCP のツールと Action の名前は `generated.json` の `name` で、そのページに出す
   - スキルの名前は `plugins/*/skills/<名前>/` の名前で、そのスキルのページに表示する。ページは `docs/_ext/iface_defs.py` が `SKILL.md` ごとに作成する
@@ -139,6 +139,7 @@ paths:
   - `interface-spec requirements` は、重複した ID と、2 つ以上のページの名前と同じ Feature の名前で、終了コード 1 で終了する。`targets.json` に無く、スキルも無いプラグインの `.feature` で、Feature の名前がどのページの名前でもないときも同じ。`lint-defs` も同じ確かめを行う
   - 共通仕様のページと、「開発者向け」にある project ごとのページでは、表を「機能要件」と「非機能要件」の見出しの下に分けて表示する。要件の無い種類の見出しは表示しない
     - 非機能要件は、Feature の名前が、w-active のスキルの `requirement-items.md` の「非機能要件」の 18 項目のどれかと同じ要件にする。ほかの要件は機能要件にする
+    - 開発ツールで 1 つの機能だけに適用する要件は、性能や情報セキュリティの内容でも、機能要件に表示される
     - 18 項目は `libs/docs-site/src/domain/requirements.ts` にも記載する。`requirement-items.md` の項目を変更するときは、同じ変更で修正する
   - MCP のツール・Action・ワークフロー・スキルのページの見出しは「機能要件」にする。要件の無いページには、見出しと表を出さない
   - MCP のツール・Action・ワークフローのページでは、表の前の文に、ID のリンクからテストの結果を確認できることを記載する

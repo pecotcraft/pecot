@@ -59,65 +59,124 @@ Feature の単位・ファイル名・Rule を記載する Feature の決め方�
 - `feature-files.md`: Feature の単位と置き場所、Rule の記載先の決め方、テストレベルの選び方
 - `requirement-items.md`: 共通ルールに記載する基準と制約、非機能要件の項目と定義、ファイル名に使う英語の名前
 
-このリポでは、次のとおりにします。
+このリポでは、製品を次のとおりに決めます。
 
-- 製品は、nx の project にする。Feature は project ごとに 1 セット作成し、`.feature` は Rule の対象の project の `features/` に配置する
+- `.githooks`・`.claude/skills` と `libs/` の project は、開発ツールという 1 つの製品にする。`libs/actions`・`libs/text-rules`・`libs/workflow-core` は除く
+- ほかの project は、project ごとに 1 つの製品にする。製品の単位は、#1944 でプラグインと pecot-actions に変更する
+
+`check-features` は、製品と project の対応を `.githooks/src/requirement-products.json` から読み取ります。project を追加する PR では、このファイルに製品を追加します。
+
+どの製品でも、次のとおりにします。
+
+- Rule が 1 つも無い共通ルールと非機能要件の Feature は作成しない
+  - MCP サーバのツール・action・pecot-actions のワークフロー・`plugins/*/skills/` のスキルは、Rule が無くても、説明文だけの `.feature` を作成する
+- 非機能要件の Rule は、例で結果を確かめられる振る舞いとして記載する
+
+### 開発ツールの Feature
+
+Feature は、開発者が使う機能ごとに 1 つ作成します。機能は、次の表の種類に分類します。
+
+| 種類 | 対象 |
+|:---|:---|
+| `SKILL` | スキル |
+| `WORKFLOW` | GitHub Actions のワークフロー |
+| `HOOK` | commit と push のときに動作するフック |
+| `COMMAND` | 端末で実行するコマンドとスクリプト。例: テストの実行、lint |
+| `SCREEN` | 画面 |
+| `FUNCTION` | クラウドがイベントで起動する関数 |
+
+- 種類を追加するには、ユーザーの明示の同意が要る
+- ツールが読み込む設定とコードの要件は、そのツールを使う機能の Feature に記載する
+  - 例: ESLint の規則の要件は lint、リリースのときにバージョンを更新するコードの要件はリリースのワークフローに記載する
+- 1 つの機能だけの要件は、性能や情報セキュリティの内容でも、その機能の Feature に記載する
+  - w-active のスキルの決まりでは、非機能要件の Feature に記載する。開発ツールでは、この決まりを使用しない
+- 共通ルールと、開発ツールの全体に適用する非機能要件は、開発ツールの全体で 1 セットにする。lib ごとには作成しない
+
+ファイル名は、番号を除いた要件の識別子を小文字に変換し、`_` を `-` に置き換えた名前を使用します。例外はありません。
+
+| 要件 | 識別子 | 配置先 |
+|:---|:---|:---|
+| 1 つの機能の要件 | `REPO-<種類>-<機能>-<番号>` | 処理のある project の `features/` |
+| 種類ごとの共通ルール | `REPO-<種類>-COMMON-<番号>` | `libs/repo/features/` |
+| 開発ツールの全体に適用する要件 | `REPO-ALL-<項目>-<番号>` | `libs/repo/features/` |
+
+- 例: `REPO-WORKFLOW-DOCS_SITE-001` の `.feature` は、`repo-workflow-docs-site.feature` にする
+- 機能の名前は、英語の大文字にし、単語の間を `_` でつなぐ。種類と同じ意味の語は含めない
+  - スキルは、スキルの名前をそのまま使用する
+
+### ほかの project の Feature
+
+- Feature は project ごとに 1 セット作成し、`.feature` は Rule の対象の project の `features/` に配置する
 - 共通ルールの `.feature` は、`<nx の project の名前>-common-rules.feature` にする。非機能要件の `.feature` は、`<nx の project の名前>-<項目の英語の名前>.feature` にする
-- 機能は、スキル・エージェント・MCP サーバのツール・Claude Code のフック・GitHub Actions の action とワークフロー・Git の hook・CLI のコマンドにする
+- 機能は、スキル・エージェント・MCP サーバのツール・Claude Code のフック・GitHub Actions の action とワークフロー・CLI のコマンドにする
   - 次の project では、表の対象も機能にする
 
     | project | 機能 |
     |:---|:---|
-    | docs-site | ドキュメントサイト |
-    | living-docs | ESLint の規則・vitest のレポーター・テストの記録のヘルパー |
-    | ci | ボードを同期する Lambda |
     | text-rules | `lintText` |
     | workflow-core | 着手の判定・スタックし直し・remote のブランチの操作・手元のブランチの読み取り |
     | pecot-workflow | 本文のテンプレートの resource |
     | pecot-visual | MCP サーバによるスキルの提供 |
 
   - 機能の `.feature` は、`<機能の名前>.feature` にする。機能の名前の空白と `/` は、`-` に置き換える
-  - 機能の名前が日本語のときは、ファイル名を英語の名前にする。ドキュメントサイトは `site.feature`、テストの記録のヘルパーは `test-record-helpers.feature` にする
-    - 本文のテンプレートの resource は `pecot-template.feature` にする
+  - 機能の名前が日本語のときは、ファイル名を英語の名前にする。本文のテンプレートの resource は `pecot-template.feature` にする
   - 1 つの機能の一部だけの Feature と、製品の名前の Feature は作成しない
-- project に Rule が 1 つも無い共通ルールと項目の Feature は作成しない
-  - MCP サーバのツール・action・pecot-actions のワークフロー・`plugins/*/skills/` のスキルは、Rule が無くても、説明文だけの `.feature` を作成する
-- 非機能要件の Rule は、例で結果を確かめられる振る舞いとして記載する
 
 ## 要件の識別子
 
 `.feature` の Rule は、ドキュメントサイトの要件になります。サイトの要件は、その Rule のシナリオのテストの結果にリンクします。
 
-- 計画で合意した Rule を `.feature` に足すときは、`Rule:` の行の直前の行に、要件の識別子 `@req-<ファイル名>-<番号>` を 1 つ付ける
-  - ファイル名は、Rule を足す `.feature` の名前から `.feature` を除いたもの。使える文字は英小文字・数字・`_`・`-` だけ
-  - 番号は 3 桁以上の数（足りない桁は先頭を 0 で埋める）で、その `.feature` の中の Rule に付いた識別子の最大の番号に 1 を足した値にする。ほかの `.feature` の番号は数えない
-  - 最大の番号は、`Rule:` の行の直前のタグの行だけから求める。doc string と step の文の中の `@req-…` は数えない
+計画で合意した Rule を `.feature` に追加するときは、`Rule:` の行の直前の行に、要件の識別子を 1 つ付与します。
+
+| 対象 | 形 | 例 |
+|:---|:---|:---|
+| 開発ツール | `@REPO-<適用する範囲>-<機能>-<番号>` | `@REPO-WORKFLOW-RELEASE-001` |
+| ほかの project | `@req-<ファイル名>-<番号>` | `@req-w-active-007` |
+
+- 適用する範囲は、機能の種類にする。開発ツールの全体に適用する共通ルールと非機能要件では、`ALL` にする
+- ファイル名は、Rule を追加する `.feature` の名前から `.feature` を除いたもの。文字は英小文字・数字・`_`・`-` だけにする
+- 番号は 3 桁以上の数にし、足りない桁は先頭を 0 で埋める。ほかの `.feature` の番号は数えない
+  - 開発ツールでは、今までに付与した最大の番号に 1 を足す。削除した要件の番号は、使用しない
+    - 識別子の無い Rule を commit すると、`check-features` が、main の履歴にある番号も確認し、付与する識別子を表示する
+  - ほかの project では、その `.feature` にある最大の番号に 1 を足す。廃止した番号が、次に追加する Rule に付くことはある
 - 識別子はリポで一意にする。名前が同じ `.feature` が 2 つあると識別子が重なりうるので、`.feature` の名前はリポで重ねない
-- Rule は、「Feature の単位と名前」の決まりで選んだ Feature の `.feature` に足す。ドキュメントサイトで要件を表示するページの決まりは、`.claude/rules/pages-site.md` の「要件の表」の項目にある
-- 計画の区分が「変更」の Rule は、`Rule:` の文を書き換え、識別子は変更しない。`.feature` の名前を変更したときは、その中の識別子のファイル名も変更する。「廃止」の Rule は、`Rule:` と一緒に識別子も削除する。廃止した番号が、次に足す Rule に付くことはある
+- Rule は、「Feature の単位と名前」の決まりで選んだ Feature の `.feature` に追加する。ドキュメントサイトで要件を表示するページの決まりは、`.claude/rules/pages-site.md` の「要件の表」の項目にある
+- 計画の区分が「変更」の Rule は、`Rule:` の文を書き換え、識別子は変更しない。「廃止」の Rule は、`Rule:` と一緒に識別子も削除する
+- 別の `.feature` に移動した Rule と、名前を変更した `.feature` の Rule には、新しいファイル名の識別子を付与し直す
+  - 開発ツールの `.feature` は、別の lib に移動しても名前が変わらないので、識別子も変更しない
 - 識別子は、計画・決定のカード・利用者への報告に記載しない
 
 ## シナリオと機能の識別子
 
 テストレポートと eval の実行の記録は、名前を変更したシナリオを識別子で同じシナリオと判定します。
 
-- シナリオを追加するときは、シナリオの直前のタグの行に、識別子 `@scenario-<ファイル名>-<番号>` を 1 つ付与する
-  - ファイル名と番号の形は、要件の識別子と同じにする。番号は、その `.feature` のシナリオの識別子の最大の番号に 1 を足した値にする
+シナリオを追加するときは、シナリオの直前のタグの行に、シナリオの識別子を 1 つ付与します。
+
+| 対象 | 形 | 例 |
+|:---|:---|:---|
+| 開発ツール | `<要件の識別子>-<番号>` | `@REPO-WORKFLOW-RELEASE-001-001` |
+| ほかの project | `@scenario-<ファイル名>-<番号>` | `@scenario-order-history-003` |
+
+- 番号の桁数と決め方は、要件の識別子と同じにする。開発ツールでは要件ごとに、ほかの project では `.feature` ごとに数える
   - 識別子の無いシナリオを commit すると、`check-features` が付与する識別子を表示する
-- シナリオの名前・step・`Rule:` を変更しても、識別子は変更しない。別の `.feature` に移動したシナリオには、移動先の `.feature` の番号で識別子を付与し直す
+- シナリオの名前・step・`Rule:` を変更しても、識別子は変更しない
+- 開発ツールで別の Rule に移動したシナリオと、別の `.feature` に移動したシナリオには、移動先の番号で識別子を付与し直す
 - 識別子は、Scenario と Scenario Outline にだけ付与する。Feature・Rule・Examples には付与しない
-- 機能の識別子は、`.feature` のファイル名にする。`.feature` には記載しない
-  - テストレポートには、タグ `@feature-<ファイル名>` を表示する。`libs/scenario-runs/src/domain/scenario-identity.ts` が、シナリオの識別子から作成する
+- 機能の識別子は、開発ツールでは番号を除いた要件の識別子、ほかの project では `.feature` のファイル名にする。`.feature` には記載しない
+  - テストレポートには、タグ `@REPO-<適用する範囲>-<機能>` か `@feature-<ファイル名>` を表示する。`libs/scenario-runs/src/domain/scenario-identity.ts` が、シナリオの識別子から作成する
 - 履歴を照合する 2 つの ID も、同じファイルが計算する
   - `testCaseId` は、シナリオの識別子から計算する。名前を変更したシナリオの履歴を引き継ぐため
   - `historyId` は、シナリオの名前とパラメータから計算する。識別子を付与する前の履歴を引き継ぐため
 - 2 つの ID を結果に設定するには、`cucumber.mjs` の `format` に `libs/scenario-runs/src/cucumber/allure-reporter.mjs` を指定する
-- `.feature` の名前を変更すると、シナリオの識別子も変わるので、テストレポートの履歴は途切れる
-- 削除したシナリオの番号が、次に追加するシナリオに付くことはある。その履歴には、削除したシナリオの結果も表示される
+- シナリオの識別子を変更すると、テストレポートの履歴は途切れる
+- 開発ツール以外では、削除したシナリオの番号が、次に追加するシナリオに付くことはある。その履歴には、前に同じ番号を付与したシナリオの結果も表示される
 
 ```gherkin
-    @system @scenario-order-history-003
-    Scenario: 5 月 1 日と 5 月 2 日の注文があると、5 月 2 日の注文を先に表示する
+    @REPO-WORKFLOW-RELEASE-001
+    Rule: release.yml は、開発者が完全な SHA で指定した main の commit からプラグインをリリースし、リリースのコミットを main に反映する
+
+      @system-integration @REPO-WORKFLOW-RELEASE-001-001
+      Scenario: main の commit のリリースを開始すると、リリースのコミットが main の先頭になる
 ```
 
 ## eval
@@ -151,7 +210,7 @@ Feature の単位・ファイル名・Rule を記載する Feature の決め方�
   - `test-features` は `project.json` のコマンドの `--format` で、テスト環境につなぐ target は `run-profile.mjs` で出力先を指定する。`cucumber.mjs` には記載しない
   - 新しい target には、`outputs` に `cucumber-messages` のディレクトリも記載する
 - pecot-visual・workflow-core・scenario-runs・githooks の `test-features` は、`@eval` の無い Scenario をすべて実行する
-  - text-rules・ja-writing・docs-site・living-docs・nx-release の `test-features` も同じにする
+  - text-rules・ja-writing・docs-site・living-docs・nx-release・repo の `test-features` も同じにする
 - `test-features-eval` は、main との分岐点から `skills/<スキル>/` の下が変わったスキルの `@eval` を、1 度だけ実行する
   - main との分岐点の commit に無い記録を持つ Scenario は、このブランチで実行済みとして選ばない
   - 実行し直すのは、利用者が指示したときだけにする（`--rerun`）。全件は `--all` で実行する（モデルを変えたときなど）
@@ -161,6 +220,7 @@ Feature の単位・ファイル名・Rule を記載する Feature の決め方�
   - `@eval` の Scenario が 1 つも無い project では失敗する。その project には、この target と `report-lanes.json` の項目を追加しない
 - 実行の記録は、1 回の実行ごとに 1 つのファイルに書く
   - パスは `features/runs/<名前>/<実行の日時>-<commit の先頭 7 桁>-<シナリオの識別子の番号>.json` にする
+    - 開発ツールの番号は、`001-001` のように、要件の番号も含める
   - `scenario` には、シナリオの識別子を記載する。名前を変更した Scenario の記録も、同じ Scenario の記録として照合する
   - 同じ Scenario の記録のうち、main との分岐点の commit に無いファイルは、次の記録を書くときに削除する
   - リリースの版上げは `scenario-runs prune` を実行し、Scenario ごとに 1 つを残して記録を削除する
