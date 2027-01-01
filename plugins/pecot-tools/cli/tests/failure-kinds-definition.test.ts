@@ -8,8 +8,8 @@ import { z } from 'zod'
 
 import { FAILURE_KINDS, type FailureKind } from '../src/domain/allowlist.js'
 import { ALLOWLIST } from '../src/mcp/tools/index.js'
-import { explains } from '../tests/_helpers/explains.js'
-import { givenStepSync, thenStepSync, whenStepSync } from '../tests/_helpers/step.js'
+import { explains } from '_helpers/explains.js'
+import { givenStepSync, thenStepSync, whenStepSync } from '_helpers/step.js'
 
 const AUTHORED_PATH = path.resolve(import.meta.dirname, '../../interface/authored.yaml')
 const ExitStatusSchema = z.object({ kind: z.string() })

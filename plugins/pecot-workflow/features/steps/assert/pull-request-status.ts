@@ -5,8 +5,8 @@ import { setTimeout as sleep } from 'node:timers/promises'
 
 import { Given, Then, When, type World } from '@cucumber/cucumber'
 
-import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
-import { createWorkflowPull, unfinishedJobs } from '../../../../../libs/scenario-runs/src/cucumber-github/workflows.js'
+import type { AssertWorld } from '../../../../../libs/repo/scenario-runs/src/cucumber/assert/world.js'
+import { createWorkflowPull, unfinishedJobs } from '../../../../../libs/repo/scenario-runs/src/cucumber-github/workflows.js'
 
 import { createDoubleSandbox, hasDoubles } from './doubles.js'
 import { callTool, resultOf, stateOf } from './pr-tools.js'

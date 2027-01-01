@@ -9,10 +9,10 @@ import { setTimeout as sleep } from 'node:timers/promises'
 
 import { Given, type World } from '@cucumber/cucumber'
 
-import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
-import { retryGitRemote } from '../../../../../libs/scenario-runs/src/infra/git-remote.js'
-import { githubRequests, type GithubRequests } from '../../../../../libs/scenario-runs/src/infra/github-requests.js'
-import { organizationToken, sandboxTokenSource } from '../../../../../libs/scenario-runs/src/infra/sandbox-token.js'
+import type { AssertWorld } from '../../../../../libs/repo/scenario-runs/src/cucumber/assert/world.js'
+import { retryGitRemote } from '../../../../../libs/repo/scenario-runs/src/infra/git-remote.js'
+import { githubRequests, type GithubRequests } from '../../../../../libs/repo/scenario-runs/src/infra/github-requests.js'
+import { organizationToken, sandboxTokenSource } from '../../../../../libs/repo/scenario-runs/src/infra/sandbox-token.js'
 
 import { attachmentsOf } from './attachment-target.js'
 import type { NewRepository } from './attachment-target.js'

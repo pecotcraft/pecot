@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { useFakeAws } from '../_helpers/fake-aws.js'
-import { explains } from '../../tests/_helpers/explains.js'
+import { explains } from '../_helpers/explains.js'
 import { commandCallCount, useSsoSession } from '../_helpers/sso-session.js'
 import { givenStep, thenStepSync, whenStep } from '../_helpers/step.js'
 

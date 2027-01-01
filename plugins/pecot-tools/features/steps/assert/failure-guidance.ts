@@ -6,7 +6,7 @@ import path from 'node:path'
 
 import { defineParameterType, Given, Then, type DataTable } from '@cucumber/cucumber'
 
-import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
+import type { AssertWorld } from '../../../../../libs/repo/scenario-runs/src/cucumber/assert/world.js'
 import type { FailureKind } from '../../../cli/src/domain/allowlist.js'
 import { FAKE_AWS_FIXTURE_DIR } from '../../../cli/tests/_helpers/fake-aws.js'
 import { callsOf, installFakeAws, installFakeOutput, lastCallOf, resultOf, sessionOf, structuredOf, textsOf, type AwscliFailure, type Session, type ToolCall } from './session.js'

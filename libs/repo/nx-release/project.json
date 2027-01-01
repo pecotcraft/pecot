@@ -1,0 +1,233 @@
+{
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "name": "nx-release",
+  "projectType": "library",
+  "tags": [
+    "type:release",
+    "scope:repo"
+  ],
+  "targets": {
+    "lint": {
+      "executor": "nx:noop",
+      "dependsOn": [
+        "lint-types",
+        "lint-eslint"
+      ],
+      "metadata": {
+        "description": "CI の nx-affected-lint が起動する起点。target（lint-*）を dependsOn で束ねる。"
+      }
+    },
+    "lint-types": {
+      "executor": "nx:run-commands",
+      "inputs": [
+        "default",
+        "runtime",
+        "env",
+        {
+          "runtime": "node -p \"require('typescript7/package.json').version\""
+        },
+        {
+          "runtime": "node -p \"require('nx/package.json').version\""
+        },
+        {
+          "runtime": "node -p \"require('@nx/devkit/package.json').version\""
+        },
+        {
+          "runtime": "node -p \"require('@types/node/package.json').version\""
+        }
+      ],
+      "dependsOn": [
+        {
+          "projects": [
+            "pecot"
+          ],
+          "target": "install"
+        }
+      ],
+      "metadata": {
+        "description": "typescript7 の tsc で src/ の JSDoc 型と、features/ の step 定義の型を確かめる。nx・@nx/devkit・@types/node の実体の版も runtime 入力で見る（root の lock は入力から外れるため）。"
+      },
+      "options": {
+        "command": "node bin/tsc.mjs -p . && node bin/tsc.mjs -p tsconfig.features.json",
+        "cwd": "libs/repo/nx-release"
+      }
+    },
+    "lint-eslint": {
+      "executor": "nx:run-commands",
+      "inputs": [
+        "default",
+        "runtime",
+        "env",
+        {
+          "runtime": "node -p \"require('eslint/package.json').version\""
+        },
+        "{workspaceRoot}/libs/repo/living-docs/src/eslint/describe-title.ts",
+        "{workspaceRoot}/libs/repo/living-docs/src/eslint/table-key.ts",
+        "{workspaceRoot}/libs/repo/living-docs/src/eslint/test-description.ts",
+        "{workspaceRoot}/libs/repo/living-docs/src/eslint/scenario-steps.ts"
+      ],
+      "dependsOn": [
+        {
+          "projects": [
+            "pecot"
+          ],
+          "target": "install"
+        }
+      ],
+      "metadata": {
+        "description": "eslint（警告も失敗）。"
+      },
+      "options": {
+        "command": "eslint --max-warnings=0 .",
+        "cwd": "libs/repo/nx-release"
+      }
+    },
+    "test-lib": {
+      "executor": "nx:run-commands",
+      "dependsOn": [
+        {
+          "projects": [
+            "text-rules"
+          ],
+          "target": "build"
+        }
+      ],
+      "inputs": [
+        { "env": "PECOT_TEST_LEVELS" },
+        "default",
+        "runtime",
+        "env",
+        {
+          "runtime": "node -p \"require('nx/package.json').version\""
+        },
+        "{workspaceRoot}/package.json",
+        "{workspaceRoot}/pnpm-workspace.yaml",
+        "{workspaceRoot}/plugins/pecot-workflow/project.json",
+        "{workspaceRoot}/plugins/pecot-visual/project.json",
+        "{workspaceRoot}/plugins/pecot-visual/package.json",
+        "{workspaceRoot}/plugins/pecot-tools/project.json",
+        "{workspaceRoot}/plugins/pecot-coordinator/project.json",
+        "{workspaceRoot}/libs/text-rules/project.json",
+        "{workspaceRoot}/libs/text-rules/package.json",
+        "{workspaceRoot}/libs/text-rules/index.ts",
+        "{workspaceRoot}/libs/text-rules/src/**/*",
+        "{workspaceRoot}/libs/text-rules/bin/**/*",
+        "{workspaceRoot}/libs/workflow-core/project.json",
+        "{workspaceRoot}/libs/workflow-core/package.json",
+        "{workspaceRoot}/libs/actions/project.json",
+        "{workspaceRoot}/libs/repo/scenario-runs/bin/**/*",
+        "{workspaceRoot}/libs/repo/scenario-runs/src/**/*",
+        "{workspaceRoot}/libs/repo/scenario-runs/package.json",
+        "{workspaceRoot}/.githooks/pre-commit/check-version-plan-format.sh",
+        "{workspaceRoot}/.githooks/pre-commit/check-text.sh",
+        "{workspaceRoot}/.githooks/src/text-rules-ready.sh",
+        "{workspaceRoot}/plugins/pecot-workflow/.claude-plugin/plugin.json",
+        "{workspaceRoot}/plugins/pecot-visual/.claude-plugin/plugin.json",
+        "{workspaceRoot}/plugins/pecot-tools/.claude-plugin/plugin.json",
+        "{workspaceRoot}/plugins/pecot-coordinator/.claude-plugin/plugin.json",
+        "{workspaceRoot}/libs/repo/living-docs/src/vitest/unique-titles.ts",
+        "{workspaceRoot}/libs/repo/living-docs/src/vitest/allure-reporter.ts",
+        "{workspaceRoot}/libs/repo/living-docs/src/vitest/report-labels.ts",
+        "{workspaceRoot}/libs/repo/living-docs/src/vitest/test-levels.ts",
+        "{workspaceRoot}/libs/repo/living-docs/src/vitest/explains.ts",
+        "{workspaceRoot}/libs/repo/living-docs/src/vitest/step.ts",
+        "{workspaceRoot}/libs/repo/living-docs/src/vitest/outcome.ts",
+        "{workspaceRoot}/libs/workflow-core/tests/_helpers/fake-executables.ts",
+        "{workspaceRoot}/libs/workflow-core/tests/_helpers/step.ts",
+        "{workspaceRoot}/libs/repo/ci/src/test_report/step-gate.mjs",
+        "{workspaceRoot}/libs/repo/ci/src/test_report/step-gate.sh",
+        "{workspaceRoot}/libs/repo/ci/bin/run-pnpm.sh"
+      ],
+      "outputs": [
+        "{projectRoot}/test-results/test-lib/allure-results"
+      ],
+      "metadata": {
+        "description": "PecotVersionActions と dependabot-plans のテスト。inputs は、nx の実体の版を runtime 入力（node -p）で見る。root の pnpm-lock.yaml は .nxignore で入力から外れるため、lock ではなく実体を見る (#1225)。",
+        "systemIntegrationTests": ["libs/repo/nx-release/tests/prune-run-records.test.mjs"]
+      },
+      "options": {
+        "command": "rm -rf test-results/test-lib/allure-results && vitest run && bash ../ci/src/test_report/step-gate.sh test-results/test-lib/allure-results",
+        "cwd": "libs/repo/nx-release"
+      }
+    },
+    "test-features": {
+      "executor": "nx:run-commands",
+      "dependsOn": [
+        {
+          "projects": [
+            "pecot"
+          ],
+          "target": "install"
+        },
+        {
+          "projects": [
+            "text-rules"
+          ],
+          "target": "build"
+        }
+      ],
+      "inputs": [
+        { "env": "PECOT_TEST_LEVELS" },
+        "default",
+        "{workspaceRoot}/libs/repo/features/repo-command-dependabot-plans.feature",
+        "{workspaceRoot}/libs/repo/scenario-runs/src/cucumber/tsx-register.mjs",
+        "{workspaceRoot}/libs/repo/scenario-runs/src/cucumber/layer-label.ts",
+        "{workspaceRoot}/libs/repo/scenario-runs/src/cucumber/test-levels.mjs",
+        "{workspaceRoot}/libs/repo/scenario-runs/src/cucumber/allure-reporter.mjs",
+        "{workspaceRoot}/libs/repo/scenario-runs/src/domain/scenario-identity.ts",
+        "{workspaceRoot}/nx.json",
+        "{workspaceRoot}/package.json",
+        "{workspaceRoot}/pnpm-workspace.yaml",
+        "{workspaceRoot}/plugins/pecot-workflow/project.json",
+        "{workspaceRoot}/plugins/pecot-visual/project.json",
+        "{workspaceRoot}/plugins/pecot-tools/project.json",
+        "{workspaceRoot}/plugins/pecot-coordinator/project.json",
+        "{workspaceRoot}/libs/text-rules/project.json",
+        "{workspaceRoot}/libs/workflow-core/project.json",
+        "{workspaceRoot}/libs/actions/project.json",
+        "{workspaceRoot}/plugins/pecot-tools/package.json",
+        "{workspaceRoot}/plugins/pecot-workflow/package.json",
+        "{workspaceRoot}/plugins/pecot-coordinator/package.json",
+        "{workspaceRoot}/libs/text-rules/package.json",
+        "{workspaceRoot}/libs/workflow-core/package.json",
+        "{workspaceRoot}/libs/actions/package.json",
+        "{workspaceRoot}/plugins/pecot-workflow/.claude-plugin/plugin.json",
+        "{workspaceRoot}/plugins/pecot-visual/.claude-plugin/plugin.json",
+        "{workspaceRoot}/plugins/pecot-tools/.claude-plugin/plugin.json",
+        "{workspaceRoot}/plugins/pecot-coordinator/.claude-plugin/plugin.json",
+        "{workspaceRoot}/plugins/pecot-visual/cli/bin/dist-manifest.mjs",
+        "{workspaceRoot}/plugins/pecot-visual/cli/src/self-exec.mjs",
+        "{workspaceRoot}/plugins/pecot-visual/**/package.json",
+        "{workspaceRoot}/libs/text-rules/index.ts",
+        "{workspaceRoot}/libs/text-rules/src/**/*",
+        "{workspaceRoot}/libs/text-rules/bin/**/*",
+        "{workspaceRoot}/libs/repo/scenario-runs/bin/**/*",
+        "{workspaceRoot}/libs/repo/scenario-runs/src/**/*",
+        "{workspaceRoot}/libs/repo/scenario-runs/package.json",
+        "{workspaceRoot}/.githooks/pre-commit/check-version-plan-format.sh",
+        "{workspaceRoot}/.githooks/pre-commit/check-text.sh",
+        "{workspaceRoot}/.githooks/src/text-rules-ready.sh",
+        "{workspaceRoot}/libs/repo/ci/bin/run-pnpm.sh",
+        "runtime",
+        "env",
+        {
+          "runtime": "git --version"
+        },
+        {
+          "runtime": "node -p \"require('nx/package.json').version\""
+        }
+      ],
+      "outputs": [
+        "{projectRoot}/test-results/test-features/allure-results",
+        "{projectRoot}/test-results/test-features/cucumber-messages"
+      ],
+      "metadata": {
+        "description": "features/ の Scenario をすべて Cucumber.js で実行する。git の実物は一時ディレクトリのリポジトリだけで使用し、GitHub には接続しないので、@system-integration の Scenario も実行する。"
+      },
+      "options": {
+        "command": "rm -rf test-results/test-features/allure-results test-results/test-features/cucumber-messages && pnpm exec cucumber-js --config features/cucumber.mjs --format message:test-results/test-features/cucumber-messages/messages.ndjson",
+        "cwd": "libs/repo/nx-release"
+      }
+    }
+  }
+}

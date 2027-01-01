@@ -17,7 +17,7 @@ Given(/^開発者が、ルート直下に `([^`]+)` のディレクトリを追�
 })
 
 // `scripts` という名前のディレクトリを追加する場所
-const PARENTS = new Map([['ci の project', 'libs/ci'], ['Spec Kit の `.specify/`', '.specify']])
+const PARENTS = new Map([['ci の project', 'libs/repo/ci'], ['Spec Kit の `.specify/`', '.specify']])
 
 Given(/^開発者が、(ci の project|Spec Kit の `\.specify\/`) に `scripts` という名前のディレクトリを追加している$/, function (this: HookWorld, place: string) {
   this.subject = `${PARENTS.get(place) ?? ''}/scripts/`

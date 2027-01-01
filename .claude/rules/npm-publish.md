@@ -3,10 +3,10 @@ paths:
   - ".github/workflows/publish-npm.yml"
   - "plugins/*/cli/bin/publish-mcp-dist.sh"
   - "plugins/*/cli/bin/finalize-dist.mjs"
-  - "libs/ci/src/mcp-publish-common.sh"
-  - "libs/ci/bin/dev-version.mjs"
-  - "libs/ci/bin/dev-superseded.mjs"
-  - "libs/ci/bin/dev-targets.mjs"
+  - "libs/repo/ci/src/mcp-publish-common.sh"
+  - "libs/repo/ci/bin/dev-version.mjs"
+  - "libs/repo/ci/bin/dev-superseded.mjs"
+  - "libs/repo/ci/bin/dev-targets.mjs"
 ---
 
 # 新しい @pecot/<name>-mcp を初めて npm に出す
@@ -33,7 +33,7 @@ trusted publisher は、レジストリにあるパッケージにしか登録�
 1. 配布ツリーを placeholder の版で作る。先に、開発版の脆弱性を確認する。確認の記録が無いと、`publish-mcp-dist.sh` は終了コード 1 で終了する。
 
    ```bash
-   bash libs/ci/bin/audit-mcp-dist.sh --plugin=<plugin> --dev
+   bash libs/repo/ci/bin/audit-mcp-dist.sh --plugin=<plugin> --dev
    bash plugins/<plugin>/cli/bin/publish-mcp-dist.sh --dry-run --version=0.0.0-placeholder.0 --out-dir="$(mktemp -d)"
    ```
 

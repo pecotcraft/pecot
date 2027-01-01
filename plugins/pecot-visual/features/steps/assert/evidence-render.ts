@@ -7,7 +7,7 @@ import path from 'node:path'
 
 import { Given, Then } from '@cucumber/cucumber'
 
-import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
+import type { AssertWorld } from '../../../../../libs/repo/scenario-runs/src/cucumber/assert/world.js'
 import type { Annotation, EvidenceItem } from '../../../cli/src/domain/evidence-xlsx/spec-schema.js'
 import { SofficePdfConverter } from '../../../cli/src/infra/pptx-ooxml/soffice.js'
 import type { PixelRegion, PpmImage } from '../../../cli/tests/_helpers/raster.js'

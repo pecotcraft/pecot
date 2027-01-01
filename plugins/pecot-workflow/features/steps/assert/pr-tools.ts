@@ -15,7 +15,7 @@ import { StdioClientTransport } from '@modelcontextprotocol/client/stdio'
 import { serveStdio } from '@modelcontextprotocol/server/stdio'
 import { z } from 'zod'
 
-import { repeatOnTemporaryError, toolErrorOf } from '../../../../../libs/scenario-runs/src/infra/operation-error.js'
+import { repeatOnTemporaryError, toolErrorOf } from '../../../../../libs/repo/scenario-runs/src/infra/operation-error.js'
 import { getEnvironmentVariableName } from '../../../../../libs/workflow-core/src/infra/github/auth.js'
 import { createGheRelay, GHE_HOST, requireRequestsTo } from '../../../../../libs/workflow-core/tests/_helpers/fake-github/ghe-relay.js'
 import type { GheRelay } from '../../../../../libs/workflow-core/tests/_helpers/fake-github/ghe-relay.js'

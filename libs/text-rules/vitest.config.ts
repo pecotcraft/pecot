@@ -2,7 +2,7 @@ import path from 'node:path'
 
 import { configDefaults, defineConfig } from 'vitest/config'
 
-import { allureReporter } from '../living-docs/src/vitest/allure-reporter.js'
+import { allureReporter } from '../repo/living-docs/src/vitest/allure-reporter.js'
 
 export default defineConfig({
   test: {
@@ -15,7 +15,7 @@ export default defineConfig({
     exclude: ['node_modules/**', 'dist/**'],
     // CI の 4 CPU の runner で、既定の 5 秒を超えたテストがあった（#131）。
     testTimeout: 30_000,
-    setupFiles: [path.resolve(import.meta.dirname, '../living-docs/src/vitest/unique-titles.ts')],
+    setupFiles: [path.resolve(import.meta.dirname, '../repo/living-docs/src/vitest/unique-titles.ts')],
     coverage: {
       provider: 'v8',
       reporter: ['text', 'lcov'],

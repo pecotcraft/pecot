@@ -5,8 +5,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { DrawioGeometryError } from '@v-slidev/eslint-shared';
 import { loadModel } from '../lib/utils/drawio-model.ts';
-import { explains } from '../../../../../../../../libs/living-docs/src/vitest/explains.js';
-import { givenStepSync, thenStepSync, whenStepSync } from '../../../../../../../../libs/living-docs/src/vitest/step.js';
+import { explains } from '../../../../../../../../libs/repo/living-docs/src/vitest/explains.js';
+import { givenStepSync, thenStepSync, whenStepSync } from '../../../../../../../../libs/repo/living-docs/src/vitest/step.js';
 
 // 図の解析は _shared の drawio-geometry を使う。テーマの utils を上方に探さないので、テーマの外の dir でも動く。
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'drawio-model-'));

@@ -2,7 +2,7 @@
 paths:
   - "**/*.bats"
   - "**/*.test.ts"
-  - "libs/nx-release/tests/*.test.mjs"
+  - "libs/repo/nx-release/tests/*.test.mjs"
   - "**/test_*.py"
 ---
 
@@ -37,8 +37,8 @@ setup() {
 - `setup_file`・`setup` の失敗は、そのまま落とす。ファイルの単位の失敗は broken になる
 - `@test` は、bats の `--jobs` で同時に動く。ほかの `@test` の結果や動く順に頼らない
 - 書き込みは `$BATS_TEST_TMPDIR` にする。ファイルのすべての `@test` の後の確かめは `teardown_file` に書く
-- `libs/ci/src/test_report/bats/run.sh <ファイル>...` で動かす。`--jobs` に要る GNU parallel は、dev container に入っている
-- `bats`・`bats-assert`・`bats-support` の版を上げたら、`libs/ci/tests/test_bats_report.py` を全量で動かす
+- `libs/repo/ci/src/test_report/bats/run.sh <ファイル>...` で動かす。`--jobs` に要る GNU parallel は、dev container に入っている
+- `bats`・`bats-assert`・`bats-support` の版を上げたら、`libs/repo/ci/tests/test_bats_report.py` を全量で動かす
   - formatter が bats の拡張 TAP を読むため
 
 ### 添付

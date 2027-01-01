@@ -90,7 +90,7 @@ sandbox-ops の App と鍵は、`pecotcraft/pecot-sandbox` だけが対象です
 | モデル | — | `CLAUDE_CODE_OAUTH_TOKEN`・`PECOT_AGENT_ANTHROPIC_*` | 組織。`CLAUDE_CODE_OAUTH_TOKEN` は `pecotcraft/pecot` と同じ値 | 配布物の写し |
 | Context7 | API キー | `CONTEXT7_API_KEY` | 組織の secret で、`pecotcraft/pecot` と同じ値 | `pecot-review.yml` の写し |
 | sandbox-ops | `pecot-sandbox-ops` | `PECOT_SANDBOX_OPS_APP_CLIENT_ID`・`PECOT_SANDBOX_OPS_APP_PRIVATE_KEY` | 組織 | テスト環境だけの `sandbox-ops.yml` |
-| 振る舞いの変数 | — | `PECOT_REVIEW_*`・`PECOT_HANDOFF_*` | テスト環境のリポの variable。`pecotcraft/pecot-sandbox` には `gh` で登録し、一時的なリポには `sandbox-repo.sh create` が登録する。値は `libs/ci/src/sandbox-repo-variables.json` と同じにする | `pecot-review.yml`・`pecot-handoff.yml` の写し |
+| 振る舞いの変数 | — | `PECOT_REVIEW_*`・`PECOT_HANDOFF_*` | テスト環境のリポの variable。`pecotcraft/pecot-sandbox` には `gh` で登録し、一時的なリポには `sandbox-repo.sh create` が登録する。値は `libs/repo/ci/src/sandbox-repo-variables.json` と同じにする | `pecot-review.yml`・`pecot-handoff.yml` の写し |
 
 ## 使い捨てのリポ（`pecotcraft/cuj-<Issue番号>-<乱数>`）
 

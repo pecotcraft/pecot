@@ -8,7 +8,7 @@ import path from 'node:path'
 import { Given, Then, When, type World } from '@cucumber/cucumber'
 import type { CallToolOutcome } from '@modelcontextprotocol/client/ext/tasks'
 
-import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
+import type { AssertWorld } from '../../../../../libs/repo/scenario-runs/src/cucumber/assert/world.js'
 import { baseEnvironment } from '../../../cli/tests/parity/setup.js'
 import type { Sandbox } from '../../../cli/tests/parity/setup.js'
 

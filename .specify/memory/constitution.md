@@ -2,10 +2,10 @@
   =========================================================================
   Sync Impact Report
   =========================================================================
-  Version change: 8.2.0 → 8.2.1
-  Modified principles: なし（III. の「公開サイト」を「ドキュメントサイト」に、検証する project の名前を今の名前に置き換える。
+  Version change: 8.2.1 → 8.2.2
+  Modified principles: なし（I. と II. のライブラリの配置先に、開発ツールの `libs/repo/<name>` を追加する。
     原則の意味は変わらないので PATCH にする）
-  Reason: サイトの呼び方と project の名前を、掲載している内容に合わせる（#1688）
+  Reason: 利用者に配布する製品の部品と、このリポの開発ツールのディレクトリを分ける（#1933）
   Backward compatibility: 原則の変更は無い
   Added principles: なし
   Removed principles: なし
@@ -14,7 +14,7 @@
     - .specify/templates/spec-template.md ✅ 更新不要
     - .specify/templates/tasks-template.md ✅ 更新不要
     - .specify/templates/checklist-template.md ✅ 更新不要
-    - CLAUDE.md ✅ 更新不要
+    - CLAUDE.md ✅ 構成の表を更新済み
   Follow-up TODOs: なし
 -->
 
@@ -30,7 +30,7 @@ IV〜VI は、Spec Kit がプロジェクトに任せている枠に置く pecot
 ### I. ライブラリ優先
 
 すべての機能は、独立したライブラリとして作り始めなければならない（MUST）。
-ライブラリの単位は nx project（`libs/<name>`・`plugins/<name>`）とする。
+ライブラリの単位は nx project（`libs/<name>`・`libs/repo/<name>`・`plugins/<name>`）とする。
 
 - ライブラリは自己完結し、単独でテストでき、文書を持たなければならない（MUST）
 - ライブラリには明確な目的が必要である。整理のためだけのライブラリは作らない
@@ -43,7 +43,7 @@ IV〜VI は、Spec Kit がプロジェクトに任せている枠に置く pecot
 
 - プラグインの機能は MCP のツールで公開し、同じ機能の CLI の入口を別に置かない
 - Actions のプロジェクト（`actions/`）は、GitHub Actions の action で公開する
-- ライブラリ（`libs/<name>`）の機能は、ライブラリ自身のコマンドラインか、取り込むプロジェクトの MCP のツール・action で公開する
+- ライブラリ（`libs/<name>`・`libs/repo/<name>`）の機能は、ライブラリ自身のコマンドラインか、取り込むプロジェクトの MCP のツール・action で公開する
 - 入力はテキストで受け取る（コマンドラインは標準入力・引数・ファイル、MCP のツールは引数、action は `inputs`）
 - 出力はテキストで返す（コマンドラインは標準出力、MCP のツールは結果、action は `outputs` とログ）
 - 構造のあるデータのやり取りには JSON を使えるようにする。MCP のツールの構造化した結果は、定義書の `outputSchema` と一致させる
@@ -132,13 +132,13 @@ IV〜VI は、Spec Kit がプロジェクトに任せている枠に置く pecot
 守っているかは、次の方法で確かめる。
 
 - lint が止めるもの
-  - TS の CLI（pecot-tools・pecot-visual・pecot-workflow の `cli/` と `libs/docs-site`）は、
+  - TS の CLI（pecot-tools・pecot-visual・pecot-workflow の `cli/` と `libs/repo/docs-site`）は、
     各 `eslint.config.js` の `import-x/no-restricted-paths` が層の向きを止める
   - pecot-workflow の `cli/` は、`src/domain/` からの I/O の import（`node:fs`・`node:child_process` など）と、
     グローバルの `fetch`・`process` を止める
 - PR のレビューで確かめるもの（SHOULD）
   - 循環 import（`no-cycle` はどのプロジェクトにも無い）
-  - pecot-tools・pecot-visual の `cli/` と `libs/docs-site` の、domain からの I/O
+  - pecot-tools・pecot-visual の `cli/` と `libs/repo/docs-site` の、domain からの I/O
 
 ### VII. シンプルさ
 
@@ -183,4 +183,4 @@ Spec Kit の成果物（仕様・計画・タスク・チェックリスト）�
 - **版**: セマンティック バージョニング（MAJOR.MINOR.PATCH）に従う。
   MAJOR は原則の削除・再定義、MINOR は追加・拡張、PATCH は明確化・誤字の修正とする
 
-**Version**: 8.2.1 | **Ratified**: 2026-02-21 | **Last Amended**: 2026-12-27
+**Version**: 8.2.2 | **Ratified**: 2026-02-21 | **Last Amended**: 2027-01-01

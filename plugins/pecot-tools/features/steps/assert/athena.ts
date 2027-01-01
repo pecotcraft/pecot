@@ -5,7 +5,7 @@ import { isDeepStrictEqual } from 'node:util'
 
 import { Given, Then, When } from '@cucumber/cucumber'
 
-import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
+import type { AssertWorld } from '../../../../../libs/repo/scenario-runs/src/cucumber/assert/world.js'
 import { isRecord } from '../../../cli/tests/_helpers/records.js'
 import { RESOURCE_PREFIX, useAccountProfile } from './aws-profiles.js'
 import { guidanceOf } from './failure-guidance.js'

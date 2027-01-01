@@ -6,7 +6,7 @@ import path from 'node:path'
 
 import { Given, Then, When } from '@cucumber/cucumber'
 
-import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
+import type { AssertWorld } from '../../../../../libs/repo/scenario-runs/src/cucumber/assert/world.js'
 import { TOOL_TIMEOUT_MS } from '../../../cli/src/mcp/tools/_shared.js'
 import { compareStrings } from '../../../cli/tests/_helpers/compare-strings.js'
 import { FAKE_AWS_FIXTURE_DIR } from '../../../cli/tests/_helpers/fake-aws.js'

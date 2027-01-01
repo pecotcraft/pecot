@@ -23,7 +23,7 @@ const COPIED = [
   '.github/workflows',
   'plugins/pecot-workflow/cli/workflows',
   'plugins/pecot-workflow/interface/github-issue-surface.json',
-  'libs/ci/src/sandbox-ops.yml',
+  'libs/repo/ci/src/sandbox-ops.yml',
   `${PROJECT}/bin`,
   `${PROJECT}/interface`,
   `${PROJECT}/package.json`,
@@ -31,7 +31,7 @@ const COPIED = [
 ]
 
 // 一時ディレクトリからリンクするディレクトリ。コマンドが import するソースと依存
-const LINKED = ['node_modules', `${PROJECT}/node_modules`, `${PROJECT}/src`, 'libs/docs-site', 'libs/workflow-core']
+const LINKED = ['node_modules', `${PROJECT}/node_modules`, `${PROJECT}/src`, 'libs/repo/docs-site', 'libs/workflow-core']
 
 export interface CommandResult {
   readonly status: number | null

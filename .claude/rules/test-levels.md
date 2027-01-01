@@ -1,7 +1,7 @@
 ---
 paths:
   - "**/*.test.ts"
-  - "libs/nx-release/tests/*.test.mjs"
+  - "libs/repo/nx-release/tests/*.test.mjs"
   - "**/test_*.py"
   - "**/*.bats"
   - "**/features/*.feature"

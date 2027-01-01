@@ -11,7 +11,7 @@ import { SOURCE, writeCopies } from './sync-plugin-templates.js'
 const ROOT = path.resolve(import.meta.dirname, '..', '..', '..')
 export const WORKFLOWS = path.join(ROOT, '.github', 'workflows')
 // テスト環境に写す sandbox-ops.yml の元。Dependabot が見ない場所にあるので、ci.yml と system-integration.yml の版を書き写す。
-export const SANDBOX_OPS = path.join(ROOT, 'libs', 'ci', 'src', 'sandbox-ops.yml')
+export const SANDBOX_OPS = path.join(ROOT, 'libs', 'repo', 'ci', 'src', 'sandbox-ops.yml')
 export const SANDBOX_OPS_PINS: readonly string[] = ['system-integration.yml', 'ci.yml'].map(name => path.join(WORKFLOWS, name))
 
 const USES_LINE = /^(\s*(?:- )?uses: )([^@\s]+)@(\S.*)$/u

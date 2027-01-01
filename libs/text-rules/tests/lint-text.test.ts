@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { buildRules, EXCLUDED_RULE_IDS, lintText } from '../index.js'
 import type { TextMode } from '../index.js'
 import { sentence } from './helpers/strings.js'
-import { givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../living-docs/src/vitest/step.js'
+import { givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../repo/living-docs/src/vitest/step.js'
 import { explains } from './helpers/explains.js'
 
 const modes: readonly TextMode[] = ['fragment', 'markdown']

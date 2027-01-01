@@ -1,7 +1,7 @@
 ---
 paths:
   - "**/*.test.ts"
-  - "libs/nx-release/tests/*.test.mjs"
+  - "libs/repo/nx-release/tests/*.test.mjs"
   - "**/test_*.py"
   - "**/*.bats"
 ---
@@ -39,7 +39,7 @@ it.for([
 | 3 | `feature` | ファイル。project のディレクトリからのパスで表示し、project の外のファイルはリポジトリのルートからのパスで表示する。分類が `features` のときは機能の名前 |
 | 4 | `story` | 見出し。vitest は `describe`、pytest はクラス、分類が `features` のときは Rule の文。見出しの無いテストと bats のテストは、ファイルのすぐ下に表示する |
 
-値は、`libs/ci/src/test_report/hierarchy.py` がテストの場所から決め、`generate.py` がレポートを作成するときに設定します。テストのコードでは `epic()`・`feature()`・`story()` を呼び出しません。
+値は、`libs/repo/ci/src/test_report/hierarchy.py` がテストの場所から決め、`generate.py` がレポートを作成するときに設定します。テストのコードでは `epic()`・`feature()`・`story()` を呼び出しません。
 
 ## 重大度
 

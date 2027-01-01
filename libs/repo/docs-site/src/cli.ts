@@ -1,0 +1,81 @@
+import { realpathSync } from 'node:fs'
+import path from 'node:path'
+import process from 'node:process'
+import { fileURLToPath } from 'node:url'
+import { buildRequirements } from './domain/requirements.js'
+import { loadFeatures } from './infra/features.js'
+import { loadSubjects } from './infra/subjects.js'
+import { LoadError } from './infra/load.js'
+import { linkRepository } from './links-repository.js'
+import { validateRepository } from './validate-repository.js'
+
+export interface Output {
+  readonly stdout: (text: string) => void
+  readonly stderr: (text: string) => void
+}
+
+const USAGE = 'usage: interface-spec validate [--root <dir>]\n       interface-spec links [--root <dir>]\n       interface-spec requirements [--root <dir>]'
+
+export function defaultRoot(): string {
+  return path.resolve(import.meta.dirname, '../../../..')
+}
+
+function parseArguments(rest: readonly string[]): { root: string } | undefined {
+  let root = defaultRoot()
+  for (let index = 0; index < rest.length; index++) {
+    const argument = rest[index] ?? ''
+    if (argument === '--root') {
+      const value = rest[index + 1]
+      if (value === undefined) return undefined
+      root = path.resolve(value)
+      index++
+    }
+    else return undefined
+  }
+  return { root }
+}
+
+export async function run(argv: readonly string[], output: Output): Promise<number> {
+  const [command, ...rest] = argv
+  const parsed = command === 'validate' || command === 'links' || command === 'requirements'
+    ? parseArguments(rest)
+    : undefined
+  if (parsed === undefined) {
+    output.stderr(`${USAGE}\n`)
+    return 2
+  }
+  try {
+    if (command === 'requirements') {
+      const { requirements, features, problems } = buildRequirements(await loadFeatures(parsed.root), await loadSubjects(parsed.root))
+      for (const line of problems) output.stderr(`${line}\n`)
+      if (problems.length > 0) return 1
+      output.stdout(`${JSON.stringify({ requirements, features }, undefined, 2)}\n`)
+      return 0
+    }
+    const lines = await check(command, parsed.root)
+    for (const line of lines) output.stderr(`${line}\n`)
+    return lines.length === 0 ? 0 : 1
+  }
+  catch (error) {
+    output.stderr(`error: ${describeFailure(error)}\n`)
+    return 2
+  }
+}
+
+async function check(command: string | undefined, root: string): Promise<string[]> {
+  return command === 'validate' ? validateRepository(root) : linkRepository(root)
+}
+
+// 読み込みの失敗は LoadError が `<path>: <code>` を持つ。終了コード 1（指摘あり）と見分けるため 2 で終わる。
+function describeFailure(error: unknown): string {
+  if (error instanceof LoadError) return error.message
+  if (error instanceof Error && 'code' in error && typeof error.code === 'string') return error.code
+  return error instanceof Error ? (error.message.split('\n', 1)[0] ?? 'unknown') : 'unknown'
+}
+
+if (process.argv[1] !== undefined && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  process.exitCode = await run(process.argv.slice(2), {
+    stdout: text => process.stdout.write(text),
+    stderr: text => process.stderr.write(text),
+  })
+}

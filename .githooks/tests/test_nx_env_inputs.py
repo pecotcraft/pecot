@@ -29,47 +29,47 @@ _EXEMPT: dict[str, str] = {
         "組織の変数で決まり、PR の変更では変わらない"
     ),
     "GH_TOKEN": (
-        "libs/ci/tests/test_sandbox_repo.py の gh のテストダブルが読む。テストが必ず上書きして渡す値で、"
+        "libs/repo/ci/tests/test_sandbox_repo.py の gh のテストダブルが読む。テストが必ず上書きして渡す値で、"
         "外の値は結果を左右しない"
     ),
     "GH_DOUBLE": (
-        "libs/ci/features/ の gh のテストダブルが読む。step 定義が必ず設定して渡す値で、"
+        "libs/repo/ci/features/ の gh のテストダブルが読む。step 定義が必ず設定して渡す値で、"
         "外の値は結果を左右しない"
     ),
     "NPM_TEST_DOUBLE_DIR": (
-        "libs/ci/features/ の npm のテストダブルが読む。step 定義が必ず設定して渡す値で、"
+        "libs/repo/ci/features/ の npm のテストダブルが読む。step 定義が必ず設定して渡す値で、"
         "外の値は結果を左右しない"
     ),
     "NPM_SHARED_CACHE": (
-        "libs/ci/features/ の npm のテストダブルが読む。step 定義が必ず設定して渡す値で、"
+        "libs/repo/ci/features/ の npm のテストダブルが読む。step 定義が必ず設定して渡す値で、"
         "外の値は結果を左右しない"
     ),
     "REAL_NPM": (
-        "libs/ci/features/ の npm のテストダブルが読む。step 定義が必ず設定して渡す値で、"
+        "libs/repo/ci/features/ の npm のテストダブルが読む。step 定義が必ず設定して渡す値で、"
         "外の値は結果を左右しない"
     ),
     "GIT_DOUBLE_RESPONSES": (
-        "libs/ci/tests/git_double.py の git のテストダブルが読む。テストが必ず設定して渡す値で、"
+        "libs/repo/ci/tests/git_double.py の git のテストダブルが読む。テストが必ず設定して渡す値で、"
         "外の値は結果を左右しない"
     ),
     "GIT_DOUBLE": (
-        "libs/ci/features/ の git のテストダブルが読む。step 定義が設定して渡す値で、"
+        "libs/repo/ci/features/ の git のテストダブルが読む。step 定義が設定して渡す値で、"
         "外の値は結果を左右しない"
     ),
     "GIT_DOUBLE_REMOTES": (
-        "libs/ci/tests/git_double.py の git のテストダブルが読む。step 定義が設定して渡す値で、"
+        "libs/repo/ci/tests/git_double.py の git のテストダブルが読む。step 定義が設定して渡す値で、"
         "外の値は結果を左右しない"
     ),
     "GIT_DOUBLE_BEFORE_PUSH": (
-        "libs/ci/tests/git_double.py の git のテストダブルが読む。step 定義が設定して渡す値で、"
+        "libs/repo/ci/tests/git_double.py の git のテストダブルが読む。step 定義が設定して渡す値で、"
         "外の値は結果を左右しない"
     ),
     "NPM_TEST_DOUBLE_PACK": (
-        "libs/ci/features/ の npm のテストダブルが読む。step 定義が設定して渡す値で、"
+        "libs/repo/ci/features/ の npm のテストダブルが読む。step 定義が設定して渡す値で、"
         "外の値は結果を左右しない"
     ),
     "NPM_TEST_DOUBLE_INSTALL": (
-        "libs/ci/features/ の npm のテストダブルが読む。step 定義と bats のテストが必ず設定して渡す値で、"
+        "libs/repo/ci/features/ の npm のテストダブルが読む。step 定義と bats のテストが必ず設定して渡す値で、"
         "外の値は結果を左右しない"
     ),
     "AWS_SESSION_TOKEN": (
@@ -120,7 +120,7 @@ _EXEMPT: dict[str, str] = {
     "CLAUDE_CODE_PLUGIN_DIRS": (
         "run-claude.test.ts が vi.stubEnv で上書きし、claude のテストダブルが子の env に残っていないことを読む。外の値は読まれない"
     ),
-    "GITHUB_OUTPUT": "libs/ci の pages_site の CLI が step の出力先として読む。テストが一時ファイルを渡すか、外してから呼ぶ",
+    "GITHUB_OUTPUT": "libs/repo/ci の pages_site の CLI が step の出力先として読む。テストが一時ファイルを渡すか、外してから呼ぶ",
     "GITHUB_STEP_SUMMARY": "generate.py が job summary の出力先として読む。テストが一時ファイルを渡すか、外してから呼ぶ",
     "NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN": "nx-cache-server.mjs が読む。pecot_fixtures.py が外し、テストが子プロセスに必ず渡す",
     "PECOT_REPORT_HISTORY": "generate.py が allure generate の子プロセスに必ず渡し、allurerc.mjs が読む。外の値は読まれない",
@@ -233,7 +233,7 @@ _PY_ASSIGN = re.compile(
 _PKG_ASSIGN = re.compile(rf"(?:^|[;&|(\s])({_ENV_NAME})=")
 _PY_INTERFACE_ENV = re.compile(r"^[ \t]*#[ \t]*interface-env:(.*)$", re.MULTILINE)
 _JS_INTERFACE_ENV = re.compile(r"^[ \t]*(?://|/\*)[ \t]*interface-env:(.*)$", re.MULTILINE)
-# libs/docs-site の isValidEnvironmentName と同じ形。
+# libs/repo/docs-site の isValidEnvironmentName と同じ形。
 _INTERFACE_ENV_NAME = re.compile(r"[A-Za-z_]\w*|[A-Z0-9_]+\*[A-Z0-9_]+")
 
 _JS_SUFFIXES = {".ts", ".tsx", ".mts", ".cts", ".mjs", ".cjs", ".js"}
@@ -367,7 +367,7 @@ def _tracked_plugin_files() -> list[str]:
         for line in out.splitlines()
         if "/node_modules/" not in line
         and not line.startswith(
-            ("libs/docs-site/tests/fixtures/", "libs/living-docs/tests/fixtures/")
+            ("libs/repo/docs-site/tests/fixtures/", "libs/repo/living-docs/tests/fixtures/")
         )
         and not re.match(r"actions/[^/]+/dist/", line)
     ]
@@ -404,13 +404,13 @@ _BUNDLED_LIBS = {"libs/workflow-core": "pecot-workflow", "libs/actions": "pecot-
 
 
 def _plugin_of(rel: str) -> str:
-    """ファイルの持ち主。プラグインはディレクトリ名、ライブラリは `libs/<name>`、actions/ と libs/actions/ は `pecot-actions`。同梱するライブラリはプラグイン。"""
+    """ファイルの持ち主。プラグインはディレクトリ名、ライブラリは `libs/<name>` か `libs/repo/<name>`、actions/ と libs/actions/ は `pecot-actions`。同梱するライブラリはプラグイン。"""
     parts = rel.split("/")
     if parts[0] == "plugins":
         return parts[1]
     if parts[0] == "actions":
         return "pecot-actions"
-    lib = "/".join(parts[:2])
+    lib = "/".join(parts[: 3 if rel.startswith("libs/repo/") else 2])
     return _BUNDLED_LIBS.get(lib, lib)
 
 

@@ -3,8 +3,8 @@ import assert from 'node:assert';
 import noContentBeforeFrontmatter, {
   hasContentBeforeFrontmatter,
 } from '../lib/rules/no-content-before-frontmatter.ts';
-import { explains } from '../../../../../../../../libs/living-docs/src/vitest/explains.js';
-import { givenStepSync, whenStepSync, thenStepSync } from '../../../../../../../../libs/living-docs/src/vitest/step.js';
+import { explains } from '../../../../../../../../libs/repo/living-docs/src/vitest/explains.js';
+import { givenStepSync, whenStepSync, thenStepSync } from '../../../../../../../../libs/repo/living-docs/src/vitest/step.js';
 
 test('frontmatter が先頭にあると、先頭に内容なしと判定する', async () => {
   await explains('`hasContentBeforeFrontmatter` が、frontmatter より前の内容を判定するテストです。frontmatter が先頭にある場合は、内容なしとして `false` を返すことを確認します。');

@@ -7,7 +7,7 @@ import path from 'node:path'
 
 import { Given, Then } from '@cucumber/cucumber'
 
-import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
+import type { AssertWorld } from '../../../../../libs/repo/scenario-runs/src/cucumber/assert/world.js'
 import { drawioExportDefaultDependencies } from '../../../cli/src/commands/drawio/export.js'
 import { drawioUrlDefaultDependencies } from '../../../cli/src/commands/drawio/url.js'
 import { slideCreateDefaultDependencies } from '../../../cli/src/commands/slidev-project/create.js'

@@ -1,7 +1,7 @@
 ---
 paths:
   - "**/*.test.ts"
-  - "libs/nx-release/tests/*.test.mjs"
+  - "libs/repo/nx-release/tests/*.test.mjs"
   - "**/test_*.py"
   - "**/*.bats"
 ---
@@ -74,7 +74,7 @@ vitest・pytest・bats のすべてのテストが従います。
   - valid と invalid に、決まった説明と step が付く
 - 新しい project は、eslint の設定で `describeTitleConfig`・`testDescriptionConfig`・`tableKeyConfig` を読み込む
 - vitest の設定を足すときは、`setupFiles` に `unique-titles.ts` を書く
-  - ファイルは `libs/living-docs/src/vitest/unique-titles.ts`
+  - ファイルは `libs/repo/living-docs/src/vitest/unique-titles.ts`
 
 ```ts
 it('バケット名に大文字があると、awscli を呼ばずに入力エラーを返す', async (ctx) => {

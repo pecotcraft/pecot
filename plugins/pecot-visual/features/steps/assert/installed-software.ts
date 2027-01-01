@@ -8,7 +8,7 @@ import path from 'node:path'
 
 import { Given, Then } from '@cucumber/cucumber'
 
-import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
+import type { AssertWorld } from '../../../../../libs/repo/scenario-runs/src/cucumber/assert/world.js'
 import { CLI_ROOT } from '../../../cli/tests/_helpers/mcp-stdio.js'
 import { FIXTURE_THEME_NAME } from '../../../cli/tests/_helpers/theme-repository.js'
 import { inWork } from './in-process-server.js'

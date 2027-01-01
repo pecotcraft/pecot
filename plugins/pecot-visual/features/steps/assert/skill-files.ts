@@ -9,7 +9,7 @@ import { Given, Then, When } from '@cucumber/cucumber'
 import { Client } from '@modelcontextprotocol/client'
 import { SKILLS_EXTENSION_ID, SkillsClient, type Skill } from '@modelcontextprotocol/client/ext/skills'
 
-import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
+import type { AssertWorld } from '../../../../../libs/repo/scenario-runs/src/cucumber/assert/world.js'
 import { CLI_ROOT, drainStderr, makeTransport, serverEnvironment } from '../../../cli/tests/_helpers/mcp-stdio.js'
 import { sourceSkills } from '../../../cli/tests/_helpers/skill-files.js'
 import { assertNotListed, listedToolsOf, recordTools, useToolLister } from './external-interface.js'

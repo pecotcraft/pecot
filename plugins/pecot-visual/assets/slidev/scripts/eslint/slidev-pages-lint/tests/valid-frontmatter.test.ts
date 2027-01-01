@@ -1,8 +1,8 @@
 import { test } from 'vitest';
 import assert from 'node:assert';
 import validFrontmatterRule from '../lib/rules/valid-frontmatter.ts';
-import { explains } from '../../../../../../../../libs/living-docs/src/vitest/explains.js';
-import { givenStepSync, whenStepSync, thenStepSync } from '../../../../../../../../libs/living-docs/src/vitest/step.js';
+import { explains } from '../../../../../../../../libs/repo/living-docs/src/vitest/explains.js';
+import { givenStepSync, whenStepSync, thenStepSync } from '../../../../../../../../libs/repo/living-docs/src/vitest/step.js';
 
 interface Report {
   messageId: string;

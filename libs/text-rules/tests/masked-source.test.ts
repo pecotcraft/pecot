@@ -6,7 +6,7 @@ import { lintText } from '../src/lint-text.js'
 import type { TextFinding } from '../src/lint-text.js'
 import { withMaskedSource } from '../src/masked-source.js'
 import { loadMarkdownPlugin } from '../src/plugins/load.js'
-import { givenStepSync, thenStepSync, whenStep } from '../../living-docs/src/vitest/step.js'
+import { givenStepSync, thenStepSync, whenStep } from '../../repo/living-docs/src/vitest/step.js'
 import { explains } from './helpers/explains.js'
 import { lintAll } from './helpers/strings.js'
 

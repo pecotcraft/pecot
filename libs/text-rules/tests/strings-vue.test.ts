@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { documentOf } from '../src/plugins/inline-spans.js'
 import strings, { stringParagraphs } from '../src/plugins/strings.js'
 import { at, lint, lintAll, sentence } from './helpers/strings.js'
-import { givenStepSync, thenStepSync, whenStep } from '../../living-docs/src/vitest/step.js'
+import { givenStepSync, thenStepSync, whenStep } from '../../repo/living-docs/src/vitest/step.js'
 import { explains } from './helpers/explains.js'
 
 const template = (body: string): string => `<template>\n${body}\n</template>\n`

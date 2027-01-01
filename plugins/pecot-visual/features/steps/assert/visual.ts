@@ -7,7 +7,7 @@ import process from 'node:process'
 import { Before } from '@cucumber/cucumber'
 import { Client } from '@modelcontextprotocol/client'
 
-import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
+import type { AssertWorld } from '../../../../../libs/repo/scenario-runs/src/cucumber/assert/world.js'
 import { CLI_ROOT, drainStderr, makeTransport } from '../../../cli/tests/_helpers/mcp-stdio.js'
 import { doubledEnvironment } from './system-doubles.js'
 

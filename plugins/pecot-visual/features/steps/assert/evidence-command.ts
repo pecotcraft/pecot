@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 
 import { Given, Then } from '@cucumber/cucumber'
 
-import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
+import type { AssertWorld } from '../../../../../libs/repo/scenario-runs/src/cucumber/assert/world.js'
 import type { EvidenceLayout } from '../../../cli/src/domain/evidence-xlsx/layout.js'
 import { OOXML_NS, parsePart } from '../../../cli/tests/_helpers/ooxml-parts.js'
 import { entryText } from '../../../cli/tests/_helpers/zip-entries.js'

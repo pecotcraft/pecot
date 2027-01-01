@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 
 import { Given, Then } from '@cucumber/cucumber'
 
-import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
+import type { AssertWorld } from '../../../../../libs/repo/scenario-runs/src/cucumber/assert/world.js'
 import { CALLOUT_GAP_PX, CALLOUT_INSET_Y_PX, CALLOUT_LINE_HEIGHT_PX, CALLOUT_WIDTH_PX } from '../../../cli/src/domain/evidence-xlsx/layout.js'
 import type { Annotation } from '../../../cli/src/domain/evidence-xlsx/spec-schema.js'
 import type { PixelRegion, PpmImage } from '../../../cli/tests/_helpers/raster.js'

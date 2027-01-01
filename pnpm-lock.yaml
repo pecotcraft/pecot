@@ -246,10 +246,10 @@ importers:
         version: 24.0.7(nx@24.0.7(@typescript/typescript6@6.0.2))
       '@pecot/scenario-runs-src':
         specifier: workspace:*
-        version: link:libs/scenario-runs
+        version: link:libs/repo/scenario-runs
       '@pecot/textlint-rule-preset-ja-writing':
         specifier: workspace:*
-        version: link:libs/ja-writing
+        version: link:libs/repo/ja-writing
       '@types/node':
         specifier: ^26.6.11
         version: 26.6.11
@@ -462,7 +462,7 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.11)(@vitest/coverage-v8@5.1.2)(jsdom@31.0.1)(vite@8.3.8(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
 
-  libs/ci:
+  libs/repo/ci:
     devDependencies:
       '@cucumber/cucumber':
         specifier: 13.3.0
@@ -525,7 +525,7 @@ importers:
         specifier: 2.9.1
         version: 2.9.1
 
-  libs/docs-site:
+  libs/repo/docs-site:
     dependencies:
       '@cucumber/gherkin':
         specifier: 42.0.1
@@ -613,7 +613,7 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.11)(@vitest/coverage-v8@5.1.2)(jsdom@31.0.1)(vite@8.3.8(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
 
-  libs/ja-writing:
+  libs/repo/ja-writing:
     dependencies:
       kuromojin:
         specifier: 3.0.1
@@ -695,7 +695,7 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.11)(@vitest/coverage-v8@5.1.2)(jsdom@31.0.1)(vite@8.3.8(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
 
-  libs/living-docs:
+  libs/repo/living-docs:
     devDependencies:
       '@cucumber/cucumber':
         specifier: 13.3.0
@@ -770,7 +770,7 @@ importers:
         specifier: 4.6.7
         version: 4.6.7
 
-  libs/nx-release:
+  libs/repo/nx-release:
     devDependencies:
       '@cucumber/cucumber':
         specifier: 13.3.0
@@ -836,7 +836,7 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.11)(@vitest/coverage-v8@5.1.2)(jsdom@31.0.1)(vite@8.3.8(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
 
-  libs/scenario-runs:
+  libs/repo/scenario-runs:
     dependencies:
       '@allurereport/core-api':
         specifier: 3.33.0

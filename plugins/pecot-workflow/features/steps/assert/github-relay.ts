@@ -7,10 +7,10 @@ import { text } from 'node:stream/consumers'
 
 import { z } from 'zod'
 
-import { forwardRequest } from '../../../../../libs/scenario-runs/src/infra/forward-request.js'
-import type { ForwardedAnswer } from '../../../../../libs/scenario-runs/src/infra/forward-request.js'
-import { githubRequests } from '../../../../../libs/scenario-runs/src/infra/github-requests.js'
-import { requireSandboxGhCall } from '../../../../../libs/scenario-runs/src/infra/sandbox-target.js'
+import { forwardRequest } from '../../../../../libs/repo/scenario-runs/src/infra/forward-request.js'
+import type { ForwardedAnswer } from '../../../../../libs/repo/scenario-runs/src/infra/forward-request.js'
+import { githubRequests } from '../../../../../libs/repo/scenario-runs/src/infra/github-requests.js'
+import { requireSandboxGhCall } from '../../../../../libs/repo/scenario-runs/src/infra/sandbox-target.js'
 
 const API = 'https://api.github.com'
 const TEMPORARY_REPOSITORY = /^pecotcraft\/pecot-ci-tmp-[\w-]+$/u

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { Given, Then, When } from '@cucumber/cucumber'
 import { AjvJsonSchemaValidator } from '@modelcontextprotocol/client/validators/ajv'
 
-import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
+import type { AssertWorld } from '../../../../../libs/repo/scenario-runs/src/cucumber/assert/world.js'
 import { ALLOWLIST } from '../../../cli/src/mcp/tools/index.js'
 import { compareStrings } from '../../../cli/tests/_helpers/compare-strings.js'
 import { SSO_TOOL_NAMES } from '../../../cli/tests/_helpers/sso-tool-names.js'

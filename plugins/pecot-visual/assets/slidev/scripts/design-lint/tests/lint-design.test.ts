@@ -10,9 +10,9 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'n
 import { tmpdir } from 'node:os';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { attachOutput } from '../../../../../../../libs/living-docs/src/vitest/attach.js';
-import { explains } from '../../../../../../../libs/living-docs/src/vitest/explains.js';
-import { givenStepSync, thenStepSync, whenStep } from '../../../../../../../libs/living-docs/src/vitest/step.js';
+import { attachOutput } from '../../../../../../../libs/repo/living-docs/src/vitest/attach.js';
+import { explains } from '../../../../../../../libs/repo/living-docs/src/vitest/explains.js';
+import { givenStepSync, thenStepSync, whenStep } from '../../../../../../../libs/repo/living-docs/src/vitest/step.js';
 
 const SLIDEV_ROOT = new URL('../../../', import.meta.url);
 /** 退行テストで壊す元にする、汎用の最小の DESIGN.md（lint が通る） */

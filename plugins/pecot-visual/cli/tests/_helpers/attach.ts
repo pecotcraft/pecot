@@ -5,4 +5,4 @@ export {
   attachJsonInTest,
   attachOutput,
   readOutput,
-} from '../../../../../libs/living-docs/src/vitest/attach.js'
+} from '../../../../../libs/repo/living-docs/src/vitest/attach.js'

@@ -14,7 +14,7 @@ import { serveStdio } from '@modelcontextprotocol/server/stdio'
 import sodium from 'libsodium-wrappers'
 import { z } from 'zod'
 
-import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
+import type { AssertWorld } from '../../../../../libs/repo/scenario-runs/src/cucumber/assert/world.js'
 import { installFakeExecutable } from '../../../../../libs/workflow-core/tests/_helpers/fake-executables.js'
 import { requireInterval } from '../../../../../libs/workflow-core/tests/_helpers/fake-github/request-interval.js'
 import { startFakeGithub } from '../../../../../libs/workflow-core/tests/_helpers/fake-github/server.js'

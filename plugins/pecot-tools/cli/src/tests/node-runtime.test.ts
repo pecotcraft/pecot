@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 
 import { describe, expect, it } from 'vitest'
 
-import { attachOutput } from '../../../../../libs/living-docs/src/vitest/attach.js'
+import { attachOutput } from '../../../../../libs/repo/living-docs/src/vitest/attach.js'
 import { checkNodeRuntime, MINIMUM_NODE_VERSIONS, nodeRuntimeGuidance, suggestedNodeVersion } from '../node-runtime.js'
 import { explains } from '../../tests/_helpers/explains.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../tests/_helpers/step.js'
@@ -137,7 +137,7 @@ describe('最低版の記述の整合', () => {
     await explains('Node.js の最低版を記載した複数の箇所が、一致していることのテストです。`pecot-tools` 配下で git が追跡するすべての `package.json` の `engines.node` が、最低版の表から組み立てた範囲指定と一致することを確認します。')
     // pecot-tools は pre-commit フックの対象外のため、ここで確かめる。
     const root = givenStepSync('pecot-tools のルートのディレクトリがある', () =>
-      fileURLToPath(new URL('../../../../pecot-tools/', import.meta.url)))
+      fileURLToPath(new URL('../../../', import.meta.url)))
     // git のフック（pre-push）から実行されると GIT_DIR 等が設定され、cwd がリポジトリの
     // ルート扱いになって列挙の基準がずれる。GIT_* を外して cwd から解決させる。
     // interface-env: none

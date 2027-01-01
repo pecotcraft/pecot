@@ -16,8 +16,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # --out-dir の前方一致のため、REPO_ROOT も物理パス (pwd -P) にそろえる。
 REPO_ROOT="$(cd "$SCRIPT_DIR/../../../.." && pwd -P)"
 WORKFLOW_ROOT="$REPO_ROOT/plugins/pecot-workflow"
-# shellcheck source=../../../../libs/ci/src/mcp-publish-common.sh
-. "$REPO_ROOT/libs/ci/src/mcp-publish-common.sh"
+# shellcheck source=../../../../libs/repo/ci/src/mcp-publish-common.sh
+. "$REPO_ROOT/libs/repo/ci/src/mcp-publish-common.sh"
 mcp_publish_sanitize_env
 
 mcp_publish_defaults

@@ -32,6 +32,6 @@ pecot-tools・pecot-workflow・pecot-visual の version を作る前に、プラ
 
 - 対象は、プラグインの配布ツリー（`@pecot/<name>-mcp`）。pecot-visual は、永続層も対象にする
 - どちらかで high 以上の脆弱性を検出したときと、監査の結果を得られなかったときは、version の前で止まる。commit・タグ・push はできない
-- high 以上でも止めない advisory は、`libs/ci/src/audit-exceptions.json` に並べている
+- high 以上でも止めない advisory は、`libs/repo/ci/src/audit-exceptions.json` に並べている
   - 期限で失効しないので、リリースのたびに各項目の `reevaluate` を読む
   - 上流に修正版が出ていれば、依存を上げて項目を消す

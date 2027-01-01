@@ -49,20 +49,20 @@
       "inputs": [
         "default",
         "!{projectRoot}/features/**/*.feature",
-        "{workspaceRoot}/libs/scenario-runs/src/**/*",
+        "{workspaceRoot}/libs/repo/scenario-runs/src/**/*",
         "{workspaceRoot}/actions/**/*",
         "{workspaceRoot}/libs/workflow-core/tests/_helpers/**/*",
         "^production",
         "runtime",
         "env",
-        "{workspaceRoot}/libs/living-docs/src/eslint/describe-title.ts",
-        "{workspaceRoot}/libs/living-docs/src/eslint/table-key.ts",
-        "{workspaceRoot}/libs/living-docs/src/eslint/scenario-steps.ts",
-        "{workspaceRoot}/libs/living-docs/src/eslint/test-description.ts",
-        "{workspaceRoot}/libs/living-docs/src/vitest/allure-reporter.ts",
-        "{workspaceRoot}/libs/living-docs/src/vitest/report-labels.ts",
-        "{workspaceRoot}/libs/living-docs/src/vitest/explains.ts",
-        "{workspaceRoot}/libs/living-docs/src/vitest/step.ts"
+        "{workspaceRoot}/libs/repo/living-docs/src/eslint/describe-title.ts",
+        "{workspaceRoot}/libs/repo/living-docs/src/eslint/table-key.ts",
+        "{workspaceRoot}/libs/repo/living-docs/src/eslint/scenario-steps.ts",
+        "{workspaceRoot}/libs/repo/living-docs/src/eslint/test-description.ts",
+        "{workspaceRoot}/libs/repo/living-docs/src/vitest/allure-reporter.ts",
+        "{workspaceRoot}/libs/repo/living-docs/src/vitest/report-labels.ts",
+        "{workspaceRoot}/libs/repo/living-docs/src/vitest/explains.ts",
+        "{workspaceRoot}/libs/repo/living-docs/src/vitest/step.ts"
       ],
       "dependsOn": [
         "install",
@@ -141,9 +141,9 @@
             "targets.lint-interface.options"
           ]
         },
-        "{workspaceRoot}/libs/docs-site/src/domain/diff.ts",
-        "{workspaceRoot}/libs/docs-site/src/domain/schema.ts",
-        "{workspaceRoot}/libs/docs-site/src/domain/utility.ts",
+        "{workspaceRoot}/libs/repo/docs-site/src/domain/diff.ts",
+        "{workspaceRoot}/libs/repo/docs-site/src/domain/schema.ts",
+        "{workspaceRoot}/libs/repo/docs-site/src/domain/utility.ts",
         "runtime",
         "env"
       ],
@@ -161,15 +161,15 @@
     "test-lib": {
       "executor": "nx:run-commands",
       "inputs": [
-        "{workspaceRoot}/libs/living-docs/src/vitest/report-labels.ts",
-        "{workspaceRoot}/libs/living-docs/src/vitest/unique-titles.ts",
-        "{workspaceRoot}/libs/living-docs/src/vitest/allure-reporter.ts",
-        "{workspaceRoot}/libs/living-docs/src/vitest/report-labels.ts",
-        "{workspaceRoot}/libs/living-docs/src/vitest/explains.ts",
-        "{workspaceRoot}/libs/living-docs/src/vitest/step.ts",
-        "{workspaceRoot}/libs/ci/src/test_report/step-gate.mjs",
-        "{workspaceRoot}/libs/ci/src/test_report/step-gate.sh",
-        "{workspaceRoot}/libs/ci/bin/run-pnpm.sh",
+        "{workspaceRoot}/libs/repo/living-docs/src/vitest/report-labels.ts",
+        "{workspaceRoot}/libs/repo/living-docs/src/vitest/unique-titles.ts",
+        "{workspaceRoot}/libs/repo/living-docs/src/vitest/allure-reporter.ts",
+        "{workspaceRoot}/libs/repo/living-docs/src/vitest/report-labels.ts",
+        "{workspaceRoot}/libs/repo/living-docs/src/vitest/explains.ts",
+        "{workspaceRoot}/libs/repo/living-docs/src/vitest/step.ts",
+        "{workspaceRoot}/libs/repo/ci/src/test_report/step-gate.mjs",
+        "{workspaceRoot}/libs/repo/ci/src/test_report/step-gate.sh",
+        "{workspaceRoot}/libs/repo/ci/bin/run-pnpm.sh",
         "{workspaceRoot}/plugins/pecot-workflow/interface/github-issue-surface.json",
         "default",
         "!{projectRoot}/features/**/*",
@@ -193,7 +193,7 @@
         "description": "vitest のテスト。カバレッジ閾値は 90%。一時リポで git を起動するテストがあるので、git のバージョンを runtime 入力に置く。"
       },
       "options": {
-        "command": "rm -rf test-results/test-lib/allure-results && pnpm exec vitest run --coverage && bash ../ci/src/test_report/step-gate.sh test-results/test-lib/allure-results",
+        "command": "rm -rf test-results/test-lib/allure-results && pnpm exec vitest run --coverage && bash ../repo/ci/src/test_report/step-gate.sh test-results/test-lib/allure-results",
         "cwd": "libs/actions"
       }
     },
@@ -212,13 +212,13 @@
         "{workspaceRoot}/libs/workflow-core/src/domain/errors.ts",
         "{workspaceRoot}/libs/workflow-core/src/domain/python-format.ts",
         "{workspaceRoot}/libs/workflow-core/tests/_helpers/**/*",
-        "{workspaceRoot}/libs/living-docs/src/vitest/allure-reporter.ts",
-        "{workspaceRoot}/libs/living-docs/src/vitest/outcome.ts",
-        "{workspaceRoot}/libs/living-docs/src/vitest/report-labels.ts",
-        "{workspaceRoot}/libs/living-docs/src/vitest/step.ts",
+        "{workspaceRoot}/libs/repo/living-docs/src/vitest/allure-reporter.ts",
+        "{workspaceRoot}/libs/repo/living-docs/src/vitest/outcome.ts",
+        "{workspaceRoot}/libs/repo/living-docs/src/vitest/report-labels.ts",
+        "{workspaceRoot}/libs/repo/living-docs/src/vitest/step.ts",
         "{projectRoot}/tests/_helpers/**/*",
-        "{workspaceRoot}/libs/scenario-runs/src/**/*",
-        "{workspaceRoot}/libs/scenario-runs/package.json",
+        "{workspaceRoot}/libs/repo/scenario-runs/src/**/*",
+        "{workspaceRoot}/libs/repo/scenario-runs/package.json",
         "sharedGlobals",
         "runtime",
         "env"
@@ -271,14 +271,14 @@
         "{projectRoot}/tsconfig.json",
         "{projectRoot}/interface/**/*",
         "{workspaceRoot}/plugins/pecot-workflow/cli/bin/sandbox-sweep.sh",
-        "{workspaceRoot}/libs/ci/bin/sandbox-workflows-sync.sh",
-        "{workspaceRoot}/libs/ci/bin/sandbox-repo.sh",
-        "{workspaceRoot}/libs/ci/src/sandbox-repo/**/*",
-        "{workspaceRoot}/libs/ci/src/sandbox-repo-settings.json",
-        "{workspaceRoot}/libs/ci/src/sandbox-repo-ruleset.json",
-        "{workspaceRoot}/libs/ci/src/sandbox-repo-variables.json",
-        "{workspaceRoot}/libs/ci/src/sandbox-repo-config.json",
-        "{workspaceRoot}/libs/ci/src/sandbox-ops.yml",
+        "{workspaceRoot}/libs/repo/ci/bin/sandbox-workflows-sync.sh",
+        "{workspaceRoot}/libs/repo/ci/bin/sandbox-repo.sh",
+        "{workspaceRoot}/libs/repo/ci/src/sandbox-repo/**/*",
+        "{workspaceRoot}/libs/repo/ci/src/sandbox-repo-settings.json",
+        "{workspaceRoot}/libs/repo/ci/src/sandbox-repo-ruleset.json",
+        "{workspaceRoot}/libs/repo/ci/src/sandbox-repo-variables.json",
+        "{workspaceRoot}/libs/repo/ci/src/sandbox-repo-config.json",
+        "{workspaceRoot}/libs/repo/ci/src/sandbox-ops.yml",
         "{workspaceRoot}/actions/workflows/**/*",
         "!{workspaceRoot}/actions/workflows/**/*.md",
         "{workspaceRoot}/actions/*/action.yml",
@@ -287,19 +287,19 @@
         "{workspaceRoot}/.github/workflows/ci.yml",
         "{workspaceRoot}/.github/workflows/system-integration.yml",
         "{workspaceRoot}/plugins/pecot-workflow/cli/workflows/**/*",
-        "{workspaceRoot}/libs/docs-site/src/domain/**/*",
+        "{workspaceRoot}/libs/repo/docs-site/src/domain/**/*",
         "{workspaceRoot}/libs/workflow-core/src/**/*",
         "!{workspaceRoot}/libs/workflow-core/src/**/tests/**/*",
-        "{workspaceRoot}/libs/scenario-runs/src/**/*",
-        "{workspaceRoot}/libs/scenario-runs/bin/**/*",
+        "{workspaceRoot}/libs/repo/scenario-runs/src/**/*",
+        "{workspaceRoot}/libs/repo/scenario-runs/bin/**/*",
         "{workspaceRoot}/libs/workflow-core/tests/_helpers/**/*",
-        "{workspaceRoot}/libs/living-docs/src/vitest/allure-reporter.ts",
-        "{workspaceRoot}/libs/living-docs/src/vitest/outcome.ts",
-        "{workspaceRoot}/libs/living-docs/src/vitest/report-labels.ts",
-        "{workspaceRoot}/libs/living-docs/src/vitest/step.ts",
+        "{workspaceRoot}/libs/repo/living-docs/src/vitest/allure-reporter.ts",
+        "{workspaceRoot}/libs/repo/living-docs/src/vitest/outcome.ts",
+        "{workspaceRoot}/libs/repo/living-docs/src/vitest/report-labels.ts",
+        "{workspaceRoot}/libs/repo/living-docs/src/vitest/step.ts",
         "{projectRoot}/tests/_helpers/**/*",
-        "{workspaceRoot}/libs/scenario-runs/package.json",
-        { "runtime": "node libs/scenario-runs/bin/system-pickles.mjs hash libs/actions/features" },
+        "{workspaceRoot}/libs/repo/scenario-runs/package.json",
+        { "runtime": "node libs/repo/scenario-runs/bin/system-pickles.mjs hash libs/actions/features" },
         { "runtime": "git --version" },
         { "env": "PECOT_TEST_FEATURES_SCENARIOS" },
         "sharedGlobals",
@@ -311,7 +311,7 @@
         "description": "features/ の @system と @system-integration の Scenario を Cucumber.js で実行する。@system は GitHub に接続しない。開発者向けのコマンドの Scenario は、bin のコマンドを一時ディレクトリで実行する。@system-integration は、@github があればテスト環境のリポで、無ければ一時の Git リポジトリで実行する。<feature>:<line> で Scenario を指定できる。.feature は、実行する Scenario の中身のハッシュ（system-pickles.mjs）を入力にする。CI は、PECOT_TEST_FEATURES_SCENARIOS で、変更した Scenario だけを実行させる。"
       },
       "options": {
-        "command": "node libs/scenario-runs/bin/test-features.mjs --project pecot-actions"
+        "command": "node libs/repo/scenario-runs/bin/test-features.mjs --project pecot-actions"
       }
     },
     "nx-release-publish": {
@@ -327,7 +327,7 @@
   },
   "release": {
     "version": {
-      "versionActions": "./libs/nx-release/src/actions-version-actions.js",
+      "versionActions": "./libs/repo/nx-release/src/actions-version-actions.js",
       "manifestRootsToUpdate": [
         {
           "path": "{projectRoot}"

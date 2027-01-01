@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { EXCLUDED_RULE_IDS, PRESET_NAMES } from '../index.js'
-import { givenStepSync, thenStepSync, whenStepSync } from '../../living-docs/src/vitest/step.js'
+import { givenStepSync, thenStepSync, whenStepSync } from '../../repo/living-docs/src/vitest/step.js'
 import { explains } from './helpers/explains.js'
 
 describe('公開 API の定数', () => {

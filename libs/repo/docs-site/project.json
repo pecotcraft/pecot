@@ -1,0 +1,226 @@
+{
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "name": "docs-site",
+  "projectType": "library",
+  "tags": [
+    "type:lib",
+    "scope:libs"
+  ],
+  "targets": {
+    "install": {
+      "executor": "nx:noop",
+      "cache": false,
+      "dependsOn": [
+        {
+          "projects": [
+            "pecot"
+          ],
+          "target": "install"
+        }
+      ],
+      "metadata": {
+        "description": "依存の導入は、root の project の install（pnpm install --frozen-lockfile）が行う。このターゲットは何もせず、root の install の後に動く順序だけを lint / lint-defs / test に与える。root の pnpm-lock.yaml は入力にしないので、lock だけの更新では affected に入らない。"
+      }
+    },
+    "lint": {
+      "executor": "nx:run-commands",
+      "inputs": [
+        "default",
+        "runtime",
+        "env",
+        "{projectRoot}/pyrightconfig.json",
+        "{projectRoot}/bin/lint-py.sh",
+        "{projectRoot}/docs/pyproject.toml",
+        "{projectRoot}/docs/uv.lock",
+        "{workspaceRoot}/libs/repo/living-docs/src/eslint/scenario-steps.ts",
+        "{workspaceRoot}/libs/repo/living-docs/src/eslint/table-key.ts",
+        "{workspaceRoot}/libs/repo/living-docs/src/eslint/test-description.ts",
+        "{workspaceRoot}/libs/repo/living-docs/src/vitest/allure-reporter.ts",
+        "{workspaceRoot}/libs/repo/living-docs/src/vitest/explains.ts",
+        "{workspaceRoot}/libs/repo/living-docs/src/vitest/report-labels.ts",
+        "{workspaceRoot}/libs/repo/living-docs/src/vitest/step.ts",
+        "{workspaceRoot}/libs/repo/living-docs/src/vitest/unique-titles.ts",
+        "{workspaceRoot}/libs/repo/ci/src/test_report/pytest/scenario.py"
+      ],
+      "dependsOn": [
+        "install"
+      ],
+      "metadata": {
+        "description": "型チェック（typescript7 の tsc --noEmit）と eslint（警告も失敗）と、fixture の Python への pyright strict。"
+      },
+      "options": {
+        "command": "pnpm run lint",
+        "cwd": "libs/repo/docs-site"
+      }
+    },
+    "lint-defs": {
+      "executor": "nx:run-commands",
+      "inputs": [
+        "runtime",
+        "{projectRoot}/src/**/*",
+        "{projectRoot}/targets.json",
+        "{projectRoot}/package.json",
+        "{workspaceRoot}/plugins/*/interface/**/*",
+        "{workspaceRoot}/libs/actions/interface/**/*",
+        "{workspaceRoot}/libs/actions/src/*.ts",
+        "{workspaceRoot}/libs/actions/src/commands/*.ts",
+        "{workspaceRoot}/plugins/pecot-tools/cli/src/**/*.ts",
+        "{workspaceRoot}/plugins/pecot-visual/cli/src/**/*.ts",
+        "{workspaceRoot}/plugins/pecot-workflow/hooks/**/*.sh",
+        "{workspaceRoot}/plugins/pecot-workflow/cli/src/*.ts",
+        "{workspaceRoot}/plugins/pecot-workflow/cli/src/commands/*.ts",
+        "{workspaceRoot}/plugins/pecot-workflow/cli/src/domain/*.ts",
+        "{workspaceRoot}/plugins/pecot-workflow/cli/src/infra/*.ts",
+        "{workspaceRoot}/plugins/pecot-workflow/cli/src/mcp/*.ts",
+        "{workspaceRoot}/libs/workflow-core/src/commands-shared/*.ts",
+        "{workspaceRoot}/libs/workflow-core/src/domain/*.ts",
+        "{workspaceRoot}/libs/workflow-core/src/domain/tool-hints/*.ts",
+        "{workspaceRoot}/libs/workflow-core/src/infra/*.ts",
+        "{workspaceRoot}/libs/workflow-core/src/infra/github/*.ts",
+        "{workspaceRoot}/libs/workflow-core/src/infra/github/errors.ts",
+        "{workspaceRoot}/libs/workflow-core/src/infra/github/payload.ts",
+        "{workspaceRoot}/plugins/pecot-tools/cli/tests/**/*.ts",
+        "{workspaceRoot}/plugins/pecot-tools/cli/src/**/tests/**/*.ts",
+        "{workspaceRoot}/plugins/pecot-visual/cli/tests/**/*.ts",
+        "{workspaceRoot}/plugins/pecot-visual/cli/src/**/tests/**/*.ts",
+        "{workspaceRoot}/plugins/pecot-workflow/cli/tests/**/*.ts",
+        "{workspaceRoot}/plugins/pecot-workflow/cli/src/**/tests/**/*.ts",
+        "{workspaceRoot}/libs/actions/tests/**/*.ts",
+        "{workspaceRoot}/plugins/**/features/*.feature",
+        "{workspaceRoot}/libs/**/features/*.feature",
+        "{workspaceRoot}/plugins/*/project.json",
+        "{workspaceRoot}/libs/*/project.json",
+        "{workspaceRoot}/libs/repo/*/project.json",
+        "{workspaceRoot}/.githooks/project.json",
+        "{workspaceRoot}/plugins/*/skills/*/SKILL.md",
+        "{workspaceRoot}/actions/workflows/*.yml",
+        "env"
+      ],
+      "dependsOn": [
+        "install"
+      ],
+      "metadata": {
+        "description": "plugins/*/interface/ の定義書が形式に合うかを確かめる。定義書に無い ID を書いたテストも止める（links）。失敗は 1 件 1 行で標準エラーに出す。プラグインのソース（targets.json の sources）は inputs に足してある。プラグインを足すときは、その sources の glob も足す。sources はプラグインからの相対で、../../ の下の同梱するライブラリも指せる。tests の glob も inputs に足す。 requirements は、要件の識別子の重複と、要件を表示するページが 1 つに決まるかを確かめる。そのため .feature・project.json・SKILL.md・ワークフローのファイルを inputs に置く。"
+      },
+      "options": {
+        "command": "pnpm exec tsx src/cli.ts validate && pnpm exec tsx src/cli.ts links && pnpm exec tsx src/cli.ts requirements > /dev/null",
+        "cwd": "libs/repo/docs-site"
+      }
+    },
+    "test-lib": {
+      "executor": "nx:run-commands",
+      "inputs": [
+        "default",
+        "runtime",
+        "{workspaceRoot}/libs/repo/living-docs/src/vitest/allure-reporter.ts",
+        "{workspaceRoot}/libs/repo/living-docs/src/vitest/explains.ts",
+        "{workspaceRoot}/libs/repo/living-docs/src/vitest/report-labels.ts",
+        "{workspaceRoot}/libs/repo/living-docs/src/vitest/step.ts",
+        "{workspaceRoot}/libs/repo/living-docs/src/vitest/unique-titles.ts",
+        "{workspaceRoot}/plugins/pecot-workflow/cli/tests/interface-export/node-sample.json",
+        "{workspaceRoot}/plugins/pecot-workflow/skills/w-active/references/requirement-items.md",
+        "{workspaceRoot}/plugins/*/interface/generated.json",
+        "{workspaceRoot}/plugins/*/skills/*/SKILL.md",
+        "{workspaceRoot}/libs/repo/ci/src/test_report/step-gate.mjs",
+        "{workspaceRoot}/libs/repo/ci/src/test_report/step-gate.sh",
+        "{workspaceRoot}/libs/repo/ci/src/test_report/pytest/scenario.py",
+        "{workspaceRoot}/libs/repo/ci/bin/run-pnpm.sh",
+        "env"
+      ],
+      "outputs": ["{projectRoot}/test-results/test-lib/allure-results"],
+      "dependsOn": [
+        "install"
+      ],
+      "metadata": {
+        "description": "vitest のテスト。カバレッジ閾値は 90%。pecot-workflow の書き出しの見本（cli/tests/interface-export/）を形式の検証に読むので、inputs に足してある。 tests/names.test.ts は pecot-visual・pecot-tools の定義書を材料に借りるだけなので、inputs に足さない。定義書が names に合うかは lint-defs が確かめる。 docs/tests の pytest（iface_defs 拡張）も動かす。"
+      },
+      "options": {
+        "command": "rm -rf test-results/test-lib/allure-results && pnpm exec vitest run --coverage && uv run --locked --project docs pytest -c docs/pyproject.toml docs/tests -q --alluredir test-results/test-lib/allure-results -o pecot_report_project=docs-site -o pecot_report_lane=test-lib && bash ../ci/src/test_report/step-gate.sh test-results/test-lib/allure-results",
+        "cwd": "libs/repo/docs-site"
+      }
+    },
+    "test-features": {
+      "executor": "nx:run-commands",
+      "inputs": [
+        { "env": "PECOT_TEST_LEVELS" },
+        "{projectRoot}/src/cli.ts",
+        "{projectRoot}/src/domain/**/*",
+        "{projectRoot}/src/infra/**/*",
+        "{projectRoot}/src/links-repository.ts",
+        "{projectRoot}/src/validate-repository.ts",
+        "{projectRoot}/features/**/*",
+        "{workspaceRoot}/libs/repo/features/repo-screen-*.feature",
+        "{workspaceRoot}/libs/repo/features/repo-command-interface-spec.feature",
+        "{projectRoot}/tests/fixtures/**/*",
+        "{projectRoot}/tests/helpers/descriptions.ts",
+        "{projectRoot}/test-levels.txt",
+        "{projectRoot}/package.json",
+        "{projectRoot}/docs/**/*",
+        "!{projectRoot}/docs/_build/**/*",
+        "!{projectRoot}/docs/.venv/**/*",
+        "!{projectRoot}/docs/_generated/**/*",
+        "!{projectRoot}/docs/tests/**/*",
+        "{workspaceRoot}/libs/repo/scenario-runs/src/cucumber/tsx-register.mjs",
+        "{workspaceRoot}/libs/repo/scenario-runs/src/cucumber/layer-label.ts",
+        "{workspaceRoot}/libs/repo/scenario-runs/src/cucumber/test-levels.mjs",
+        "{workspaceRoot}/libs/repo/scenario-runs/src/cucumber/allure-reporter.mjs",
+        "{workspaceRoot}/libs/repo/scenario-runs/src/domain/scenario-identity.ts",
+        "{workspaceRoot}/libs/workflow-core/tests/_helpers/fake-executables.ts",
+        "{projectRoot}/targets.json",
+        "{workspaceRoot}/plugins/*/interface/generated.json",
+        "{workspaceRoot}/plugins/*/interface/authored.yaml",
+        "{workspaceRoot}/libs/actions/interface/generated.json",
+        "{workspaceRoot}/libs/actions/interface/authored.yaml",
+        "{workspaceRoot}/plugins/**/features/*.feature",
+        "{workspaceRoot}/libs/**/features/*.feature",
+        "{workspaceRoot}/plugins/*/project.json",
+        "{workspaceRoot}/libs/*/project.json",
+        "{workspaceRoot}/libs/repo/*/project.json",
+        "{workspaceRoot}/.githooks/project.json",
+        "{workspaceRoot}/plugins/*/skills/*/SKILL.md",
+        "{workspaceRoot}/actions/workflows/*.yml",
+        "{workspaceRoot}/.github/assets/**/*",
+        "{workspaceRoot}/libs/repo/ci/src/test_report/generate.py",
+        "{workspaceRoot}/libs/repo/ci/src/test_report/hierarchy.py",
+        "{workspaceRoot}/libs/repo/ci/src/test_report/lanes.py",
+        "{workspaceRoot}/libs/repo/ci/src/test_report/allurerc.mjs",
+        "runtime",
+        "env",
+        {
+          "runtime": "git --version"
+        }
+      ],
+      "outputs": ["{projectRoot}/test-results/test-features/allure-results", "{projectRoot}/test-results/test-features/cucumber-messages"],
+      "dependsOn": [
+        "install"
+      ],
+      "metadata": {
+        "description": "features/ の Scenario をすべて Cucumber.js で実行する。コマンドとドキュメントサイトの要件を確かめる。@system の Scenario は、git をテストダブルに置き換えてコマンドを実行する。サイトの作成に Sphinx を動かすので、docs の入力を inputs に置く。一時のリポに写す targets.json・project.json と定義書も inputs に置く。 画面のシナリオは、このリポの定義書のサイトを開発版として作成し、Chromium で全ページを開いて測定する。Chromium は pecot-visual と同じ playwright の版のものを使う。docs の target と同じく interface-spec requirements の出力を作成するので、要件の材料を inputs に置く。 テストレポートのシナリオは、一時の結果から test_report/generate.py でレポートを作成し、URL の tags で開く。fake-executables.ts が step の名前を付けるために読み込む libs/repo/living-docs の補助は、判定に影響しないので inputs に含めない。"
+      },
+      "options": {
+        "command": "rm -rf test-results/test-features/allure-results test-results/test-features/cucumber-messages && pnpm exec cucumber-js --config features/cucumber.mjs --format message:test-results/test-features/cucumber-messages/messages.ndjson",
+        "cwd": "libs/repo/docs-site"
+      }
+    },
+    "docs": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "dependsOn": [
+        "install"
+      ],
+      "metadata": {
+        "description": "定義書の HTML を docs/_build に作る。作る前に、interface-spec requirements の出力を docs/_generated/requirements.json に書く（各ページの要件の表の材料）。ドキュメントサイト（pages-build.yml）もこれで作る。PR の必須のテストスイートではない。 ページの上の版の知らせは、PECOT_SITE_SIDE・PECOT_SITE_PR で決まる。渡さなければ、ローカルの知らせが出る。"
+      },
+      "options": {
+        "commands": [
+          "rm -rf docs/_build",
+          "mkdir -p docs/_generated",
+          "pnpm exec tsx src/cli.ts requirements > docs/_generated/requirements.json",
+          "uv run --locked --project docs sphinx-build -W -b html docs docs/_build"
+        ],
+        "parallel": false,
+        "cwd": "libs/repo/docs-site"
+      }
+    }
+  }
+}

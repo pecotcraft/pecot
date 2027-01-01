@@ -4,8 +4,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import noScaledDrawioRule from '../lib/rules/no-scaled-drawio.ts';
-import { explains } from '../../../../../../../../libs/living-docs/src/vitest/explains.js';
-import { givenStepSync, whenStepSync, thenStepSync } from '../../../../../../../../libs/living-docs/src/vitest/step.js';
+import { explains } from '../../../../../../../../libs/repo/living-docs/src/vitest/explains.js';
+import { givenStepSync, whenStepSync, thenStepSync } from '../../../../../../../../libs/repo/living-docs/src/vitest/step.js';
 
 type Panels = Record<string, { width: number; height: number }>;
 

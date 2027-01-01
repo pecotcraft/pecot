@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 
 import { Given, Then, When } from '@cucumber/cucumber'
 
-import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
+import type { AssertWorld } from '../../../../../libs/repo/scenario-runs/src/cucumber/assert/world.js'
 import { callForEachFailure, callInOrder, callTool, installFakeOutput, sessionOf } from './session.js'
 import { structuredRecords } from './structured-content.js'
 

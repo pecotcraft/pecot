@@ -4,8 +4,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import noMissingMarkerCellRule from '../lib/rules/no-missing-marker-cell.ts';
-import { explains } from '../../../../../../../../libs/living-docs/src/vitest/explains.js';
-import { givenStepSync, whenStepSync, thenStepSync } from '../../../../../../../../libs/living-docs/src/vitest/step.js';
+import { explains } from '../../../../../../../../libs/repo/living-docs/src/vitest/explains.js';
+import { givenStepSync, whenStepSync, thenStepSync } from '../../../../../../../../libs/repo/living-docs/src/vitest/step.js';
 
 // fixture deck を Slidev のプロジェクトとして使う（slides.md と public/assets/diagrams/order-api.drawio がある）
 const templatesDir = path.resolve(import.meta.dirname, '../../_shared/tests/fixtures/deck');

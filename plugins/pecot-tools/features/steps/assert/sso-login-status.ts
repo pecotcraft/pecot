@@ -6,7 +6,7 @@ import { setTimeout as sleep } from 'node:timers/promises'
 
 import { Given, Then, When } from '@cucumber/cucumber'
 
-import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
+import type { AssertWorld } from '../../../../../libs/repo/scenario-runs/src/cucumber/assert/world.js'
 import { SSO_LOGIN_TIMEOUT_MS } from '../../../cli/src/infra/sso/login-registry.js'
 import { callsOf, callTool, fakeOf, installFakeAws, sessionOf, structuredOf, type Session } from './session.js'
 import { structuredValue } from './structured-content.js'

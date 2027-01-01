@@ -5,11 +5,11 @@ import path from 'node:path'
 
 import { Given, Then, When } from '@cucumber/cucumber'
 
-import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
+import type { AssertWorld } from '../../../../../libs/repo/scenario-runs/src/cucumber/assert/world.js'
 import { MINIMUM_NODE_VERSIONS } from '../../../cli/src/node-runtime.js'
 
 const MAIN = path.resolve(import.meta.dirname, '../../../cli/src/main.ts')
-const TSX_REGISTER = path.resolve(import.meta.dirname, '../../../../../libs/scenario-runs/src/cucumber/tsx-register.mjs')
+const TSX_REGISTER = path.resolve(import.meta.dirname, '../../../../../libs/repo/scenario-runs/src/cucumber/tsx-register.mjs')
 const LAUNCH_TIMEOUT_MS = 60_000
 // 起動ファイルの main に、Scenario が指定したバージョンを渡す。起動を許可するバージョンでは、標準入力が閉じているのでサーバが終了コード 0 で終了する
 const LAUNCH_SCRIPT = [

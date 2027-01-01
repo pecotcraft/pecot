@@ -3,7 +3,7 @@
 // callTool・listTools が返した結果の全体を、呼び出し側が確かめる前に Allure へ添付する MCP クライアント。beforeAll の tools/list は、使うテストが添付する。
 import { Client } from '@modelcontextprotocol/client'
 
-import { attachJson, attachJsonInTest } from '../../../../../libs/living-docs/src/vitest/attach.js'
+import { attachJson, attachJsonInTest } from '../../../../../libs/repo/living-docs/src/vitest/attach.js'
 
 export class AttachingClient extends Client {
   override async callTool(...arguments_: Parameters<Client['callTool']>): ReturnType<Client['callTool']> {

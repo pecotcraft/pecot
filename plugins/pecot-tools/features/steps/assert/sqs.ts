@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 
 import { Given, Then, When } from '@cucumber/cucumber'
 
-import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
+import type { AssertWorld } from '../../../../../libs/repo/scenario-runs/src/cucumber/assert/world.js'
 import { LIMIT_BYTES } from './limits.js'
 import { awscliCalls, callTool, installFakeOutput, lastCallOf, sessionOf, structuredOf } from './session.js'
 import { startSqsServer, writeMockProfile } from './sqs-server.js'

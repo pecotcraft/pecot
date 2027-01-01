@@ -36,7 +36,7 @@ Step 1 で設定を比べるときと、Step 6 で片付けるときに読む。
 
 token は、テスト環境のリポだけに入れた App `pecot-sandbox-ops` で作る。このリポは公開されているので、同じ token で読める。マージの設定は GraphQL で読む。
 
-テスト環境の `sandbox-ops.yml` の元は、このリポの `libs/ci/src/sandbox-ops.yml` にある。`sandbox-ops.yml` を修正するときは、このファイルを修正する。マージの後に、「ワークフローの写しの更新」の仕組みがテスト環境の `sandbox-ops.yml` を更新する。
+テスト環境の `sandbox-ops.yml` の元は、このリポの `libs/repo/ci/src/sandbox-ops.yml` にある。`sandbox-ops.yml` を修正するときは、このファイルを修正する。マージの後に、「ワークフローの写しの更新」の仕組みがテスト環境の `sandbox-ops.yml` を更新する。
 
 ## ずれの修正
 
@@ -52,7 +52,7 @@ diff のログの項目の名前で、直し方が決まる。直したら、も
 
 ## ワークフローの写しの更新
 
-`libs/ci/bin/sandbox-workflows-sync.sh` が、テスト環境の `main` の次の 5 つを、このリポの `main` の中身に更新する。
+`libs/repo/ci/bin/sandbox-workflows-sync.sh` が、テスト環境の `main` の次の 5 つを、このリポの `main` の中身に更新する。
 
 - 写し 4 つ（`pecot-board-sync.yml`・`pecot-github-ops.yml`・`pecot-handoff.yml`・`pecot-review.yml`）
 - `sandbox-ops.yml`
@@ -62,7 +62,7 @@ diff のログの項目の名前で、直し方が決まる。直したら、も
 
 | テスト環境 | 写しを更新する時点 | 手で更新する方法 |
 |:---|:---|:---|
-| `pecotcraft/pecot-sandbox` | このリポの `main` に、写しの元か `libs/ci/src/sandbox-ops.yml` を変更する commit が push された時点。このリポの `sandbox-workflows-sync.yml` が更新する | `actions_run_trigger`（`run_workflow`）で、`pecotcraft/pecot` の `sandbox-workflows-sync.yml` を `ref` を `main` にして起動する |
+| `pecotcraft/pecot-sandbox` | このリポの `main` に、写しの元か `libs/repo/ci/src/sandbox-ops.yml` を変更する commit が push された時点。このリポの `sandbox-workflows-sync.yml` が更新する | `actions_run_trigger`（`run_workflow`）で、`pecotcraft/pecot` の `sandbox-workflows-sync.yml` を `ref` を `main` にして起動する |
 
 `pecotcraft/pecot-sandbox` の写しを確かめのために一時的に置き換えている間に、写しの元を変更する PR がこのリポでマージされると、写しは `main` の中身に戻る。
 そのため、確かめの結果を読む前に、テスト環境の `main` の写しが自分の置き換えた中身のままかを確認する。

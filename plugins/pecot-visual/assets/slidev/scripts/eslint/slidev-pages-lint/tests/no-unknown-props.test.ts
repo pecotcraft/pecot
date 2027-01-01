@@ -12,8 +12,8 @@ import {
 } from '@v-slidev/eslint-shared';
 import { collectUnknownProps } from '../lib/utils/prop-tree-walker.ts';
 import noUnknownPropsRule, { SLIDEV_STANDARD_KEYS } from '../lib/rules/no-unknown-props.ts';
-import { explains } from '../../../../../../../../libs/living-docs/src/vitest/explains.js';
-import { givenStepSync, whenStepSync, thenStepSync } from '../../../../../../../../libs/living-docs/src/vitest/step.js';
+import { explains } from '../../../../../../../../libs/repo/living-docs/src/vitest/explains.js';
+import { givenStepSync, whenStepSync, thenStepSync } from '../../../../../../../../libs/repo/living-docs/src/vitest/step.js';
 
 test('props セクションがあると、キーの一覧を取得する', async () => {
   await explains('`getLayoutProps` が `props` セクションからキーを取得するテストです。`props` セクションがある場合に、キーの一覧が返ることを確認します。');

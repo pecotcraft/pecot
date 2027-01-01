@@ -74,7 +74,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           INPUT_SHA: ${{ inputs.sha }}
-        run: libs/ci/bin/check-main-system-integration.sh "$INPUT_SHA"
+        run: libs/repo/ci/bin/check-main-system-integration.sh "$INPUT_SHA"
 
       - name: Generate GitHub App token
         id: app-token
@@ -157,7 +157,7 @@ jobs:
             if [ "$DRY_RUN" = true ]; then
               rc=0
               run nx pnpm exec nx release --dry-run --verbose --yes || rc=$?
-              libs/ci/bin/release-scenarios.sh "$d/scenarios"
+              libs/repo/ci/bin/release-scenarios.sh "$d/scenarios"
               exit "$rc"
             else
               git config user.name "$BOT_NAME" &&
@@ -172,7 +172,7 @@ jobs:
               ls_out=$(git ls-remote --exit-code origin "refs/heads/$branch" 2>&1)
               ls_rc=$?
               if [ "$ls_rc" -eq 0 ]; then
-                run land libs/ci/bin/release-land.sh "$base" "$branch" || land_rc=$?
+                run land libs/repo/ci/bin/release-land.sh "$base" "$branch" || land_rc=$?
               elif [ "$ls_rc" -ne 2 ]; then
                 { echo "error: git ls-remote failed with exit code $ls_rc (branch: $branch)"; printf '%s\n' "$ls_out" | sed 's/^/  /'; } > "$d/land.log"
                 cat "$d/land.log"

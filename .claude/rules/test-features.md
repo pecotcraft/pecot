@@ -27,7 +27,7 @@ feature-files.md の「変更するものの種類ごとのシナリオとテス
 - Scenario か Feature に、テストレベルのタグを 1 つ付与する。CI が実行する Scenario をタグで選択するため、このリポだけの規則にする
   - タグは `@component`・`@component-integration`・`@system`・`@system-integration` のどれか
   - 決め方は `.claude/rules/test-levels.md` にある
-- 同時に実行できない `@github` の Scenario には、次のタグを付与する。判定は `libs/scenario-runs/src/domain/parallel-assign.ts` にある
+- 同時に実行できない `@github` の Scenario には、次のタグを付与する。判定は `libs/repo/scenario-runs/src/domain/parallel-assign.ts` にある
   - `@sandbox-exclusive`: テスト環境の設定やファイル全体を読む、リポに鍵を登録する、または main の `pecot-board-sync.yml` の実行を待つ Scenario
   - `@sandbox-main-<ワークフロー>`: テスト環境のリポの main に、そのワークフローのファイルをコミットする Scenario。`<ワークフロー>` は、拡張子を除いたファイル名
 - step は Given・When・Then の順に書く。Then は 1 つ以上書き、Given と When は省略できる（[Example](https://cucumber.io/docs/gherkin/reference/)）
@@ -62,7 +62,7 @@ Feature の単位・ファイル名・Rule を記載する Feature の決め方�
 
 このリポでは、製品を次のとおりに決めます。
 
-- `.githooks`・`.claude/skills` と `libs/` の project は、開発ツールという 1 つの製品にする。`libs/actions`・`libs/text-rules`・`libs/workflow-core` は除く
+- `libs/repo/` の下の project と、`.githooks`・`.claude/skills` は、開発ツールという 1 つの製品にする
 - ほかの project は、project ごとに 1 つの製品にする。製品の単位は、#1944 でプラグインと pecot-actions に変更する
 
 `check-features` は、製品の `.feature` の配置先を `.githooks/src/requirement-products.json` から読み取ります。プラグインか pecot-actions の project を追加する PR では、このファイルに配置先を追加します。開発ツールの配置先は `libs/repo` だけにし、追加しません。
@@ -176,11 +176,11 @@ Feature は、開発者が使う機能ごとに 1 つ作成します。機能は
 - 開発ツールで別の Rule に移動したシナリオと、別の `.feature` に移動したシナリオには、移動先の番号で識別子を付与し直す
 - 識別子は、Scenario と Scenario Outline にだけ付与する。Feature・Rule・Examples には付与しない
 - 機能の識別子は、開発ツールでは番号を除いた要件の識別子、ほかの project では `.feature` のファイル名にする。`.feature` には記載しない
-  - テストレポートには、タグ `@REPO-<適用する範囲>-<機能>` か `@feature-<ファイル名>` を表示する。`libs/scenario-runs/src/domain/scenario-identity.ts` が、シナリオの識別子から作成する
+  - テストレポートには、タグ `@REPO-<適用する範囲>-<機能>` か `@feature-<ファイル名>` を表示する。`libs/repo/scenario-runs/src/domain/scenario-identity.ts` が、シナリオの識別子から作成する
 - 履歴を照合する 2 つの ID も、同じファイルが計算する
   - `testCaseId` は、シナリオの識別子から計算する。名前を変更したシナリオの履歴を引き継ぐため
   - `historyId` は、シナリオの名前とパラメータから計算する。識別子を付与する前の履歴を引き継ぐため
-- 2 つの ID を結果に設定するには、`cucumber.mjs` の `format` に `libs/scenario-runs/src/cucumber/allure-reporter.mjs` を指定する
+- 2 つの ID は、`libs/repo/scenario-runs/src/cucumber/allure-reporter.mjs` が結果に設定する。`cucumber.mjs` の `format` に指定する
 - シナリオの識別子を変更すると、テストレポートの履歴は途切れる
 - 開発ツール以外では、削除したシナリオの番号が、次に追加するシナリオに付くことはある。その履歴には、前に同じ番号を付与したシナリオの結果も表示される
 
@@ -216,7 +216,7 @@ Feature は、開発者が使う機能ごとに 1 つ作成します。機能は
   - `inputs` のファイルか、実行する Scenario が変わったときに実行する
   - PR の CI とマージキューは、`@system-integration` 以外の Scenario を実行する。`@system-integration` の Scenario は、main へのマージの後に `system-integration.yml` が実行する。決まりは `.claude/rules/test-levels.md` の「実行する時期」にある
   - テストレポートを作成する `test-report.yml` は、開発版の引き継ぎに使える結果が無いときと、リリース版で、`system-tests` の job で実行する
-  - `.feature` は `inputs` に含めない。`libs/scenario-runs/bin/system-pickles.mjs` が、実行する Scenario を base と head で比べる。`Rule:` の文と、実行しない Scenario だけの変更では実行しない。`.feature` だけを変更した PR では、変更した Scenario だけを実行する
+  - `.feature` は `inputs` に含めない。`libs/repo/scenario-runs/bin/system-pickles.mjs` が、実行する Scenario を base と head で比べる。`Rule:` の文と、実行しない Scenario だけの変更では実行しない。`.feature` だけを変更した PR では、変更した Scenario だけを実行する
   - 入力が前の実行と同じなら、nx が前の結果を使用し、Scenario を実行し直さない。失敗した実行の結果は、nx が保存しない
   - `PECOT_TEST_FEATURES_CACHE_ONLY=1` を渡すと、Scenario を実行せずに終了コード 75 で終了する。テスト環境を確保する前に、nx が前の結果を使用できるかを確かめるために渡す。CI のワークフローは渡さない
 - `test-features` とテスト環境につなぐ target は、結果を [Cucumber Messages](https://github.com/cucumber/messages) でも出力する。出力先は `<project>/test-results/<target>/cucumber-messages/messages.ndjson` にする

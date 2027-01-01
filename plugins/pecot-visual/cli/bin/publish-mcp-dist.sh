@@ -11,7 +11,7 @@
 #   --skip-build     cli / eslint プラグイン / text-rules の build を省略する。既に build 済みの場合に使う。
 #   --audit-record=<path>
 #                    監査記録の読み込み元。既定は <repo>/.nx/release-audit/pecot-visual-audit.json。
-#                    env PECOT_AUDIT_RECORD でも指定できる。libs/ci/bin/audit-mcp-dist.sh が version の前に書く。
+#                    env PECOT_AUDIT_RECORD でも指定できる。libs/repo/ci/bin/audit-mcp-dist.sh が version の前に書く。
 #
 # 環境変数 NX_DRY_RUN=true|1 でも dry-run になる。nx release --dry-run からの伝播を受ける。
 set -euo pipefail
@@ -20,8 +20,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # --out-dir の前方一致のため、REPO_ROOT も物理パス (pwd -P) にそろえる。
 REPO_ROOT="$(cd "$SCRIPT_DIR/../../../.." && pwd -P)"
 PECOTV_ROOT="$REPO_ROOT/plugins/pecot-visual"
-# shellcheck source=../../../../libs/ci/src/mcp-publish-common.sh
-. "$REPO_ROOT/libs/ci/src/mcp-publish-common.sh"
+# shellcheck source=../../../../libs/repo/ci/src/mcp-publish-common.sh
+. "$REPO_ROOT/libs/repo/ci/src/mcp-publish-common.sh"
 mcp_publish_sanitize_env
 # eslint プラグインの置き場所。テストは一時の写しを指し、並行するテストが読む実ツリーの dist を消さない。
 ESLINT_PLUGINS_DIR="${PECOTV_ESLINT_PLUGINS_DIR:-$PECOTV_ROOT/assets/slidev/scripts/eslint}"

@@ -5,7 +5,7 @@ import path from 'node:path'
 
 import { afterEach, describe, expect, it } from 'vitest'
 
-import { attachOutput } from '../../../../../libs/living-docs/src/vitest/attach.js'
+import { attachOutput } from '../../../../../libs/repo/living-docs/src/vitest/attach.js'
 import { compareStrings } from './baseline.js'
 import { parseScenario } from './scenario.js'
 import type { Sandbox } from './setup.js'

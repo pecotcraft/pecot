@@ -261,21 +261,21 @@ _IGNORED_TEXT_PATHS = [
     "plugins/pecot-visual/CHANGELOG.md",
     "plugins/pecot-workflow/cli/tests/parity/golden/pr-create-ok.json",
     "libs/workflow-core/tests/python-output/sections.json",
-    "libs/nx-release/tests/_fixtures/dependabot-real.json",
+    "libs/repo/nx-release/tests/_fixtures/dependabot-real.json",
     ".specify/templates/spec-template.md",
     ".claude/skills/speckit-plan/SKILL.md",
     ".claude/skills/speckit-notes.md",
     ".claude/skills/yomiyasu/references/slop-catalog.md",
     ".claude/rules/aws-agent-rules.md",
     "specs/026-pre-merge-test-env/spec.md",
-    "libs/ja-writing/tests/fixtures/issue-1039-terms.json",
+    "libs/repo/ja-writing/tests/fixtures/issue-1039-terms.json",
 ]
 _KEPT_TEXT_PATHS = [
     "README.md",
     "plugins/pecot-workflow/docs-guide.md",
     "plugins/pecot-workflow/cli/tests/parity/run.ts",
     "plugins/pecot-workflow/cli/src/python-output/x.ts",
-    "libs/nx-release/tests/dependabot-plans.test.mjs",
+    "libs/repo/nx-release/tests/dependabot-plans.test.mjs",
     "plugins/pecot-workflow/specs/x.md",
 ]
 
@@ -467,7 +467,7 @@ def test_local_hooks_use_unsupported_languages(script_dir: Path) -> None:
 #
 # hook の実体が `pre-commit/`・`commit-msg/`・`pre-push/` の直下にあるとき、
 # そのディレクトリ名がその hook の stages と一致する。
-# `libs/ci/bin/` 直下に実体がある hook は manual で動く。
+# `libs/repo/ci/bin/` 直下に実体がある hook は manual で動く。
 
 _STAGE_DIRS = ("pre-commit", "commit-msg", "pre-push")
 
@@ -571,17 +571,18 @@ def test_stage_dir_matches_stages(script_dir: Path) -> None:
         assert mismatched == []
 
 
-@allure.title("`libs/ci/bin/` 直下のスクリプトを使う hook は、manual の stage だけで動く")
+@allure.title("`libs/repo/ci/bin/` 直下のスクリプトを使う hook は、manual の stage だけで動く")
 def test_ci_dir_hooks_run_only_in_manual(script_dir: Path) -> None:
-    """`libs/ci/bin/` 直下にスクリプトを置く local hook のテストです。1 件以上存在し、すべての `stages` が `manual` だけであることを確認します。"""
+    """`libs/repo/ci/bin/` 直下にスクリプトを置く local hook のテストです。1 件以上存在し、すべての `stages` が `manual` だけであることを確認します。"""
     with given_step(".pre-commit-config.yaml がある"):
         config_dir = script_dir
-    with when_step("libs/ci/bin/ 直下のスクリプトを使う hook を集める"):
+    with when_step("libs/repo/ci/bin/ 直下のスクリプトを使う hook を集める"):
         blocks = _local_hook_blocks(_config_text(config_dir))
         ci_hooks = {
             hook_id: script
             for hook_id, script in _local_scripts(config_dir).items()
-            if (parts := Path(script).parts)[:3] == ("libs", "ci", "bin") and len(parts) == 4
+            if (parts := Path(script).parts)[:4] == ("libs", "repo", "ci", "bin")
+            and len(parts) == 5
         }
     with then_step("1 件以上存在し、どれも stages は manual だけになる"):
         assert ci_hooks

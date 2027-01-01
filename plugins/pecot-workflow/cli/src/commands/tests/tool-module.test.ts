@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { defineTool } from '@pecot/workflow-core/commands-shared/command-definition.js'
 import type { ToolDefinition } from '@pecot/workflow-core/commands-shared/command-definition.js'
 
-import { outcomeOf, replay } from '../../../../../../libs/living-docs/src/vitest/outcome.js'
+import { outcomeOf, replay } from '../../../../../../libs/repo/living-docs/src/vitest/outcome.js'
 import { explains } from '../../../tests/_helpers/explains.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 import { isToolFile, sortToolModules, toolModuleOf } from '../tool-module.js'

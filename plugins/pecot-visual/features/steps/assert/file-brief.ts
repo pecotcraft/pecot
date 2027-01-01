@@ -6,7 +6,7 @@ import path from 'node:path'
 
 import { Given, Then, When } from '@cucumber/cucumber'
 
-import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
+import type { AssertWorld } from '../../../../../libs/repo/scenario-runs/src/cucumber/assert/world.js'
 import { assertNotWaited } from './concurrency.js'
 import { assertNoticed, editOf, editPage, editProjectFile, ensureProject, projectOf, runHook } from './hook-notice.js'
 import { isRecord, resultOf, structuredOf } from './tool-call.js'
