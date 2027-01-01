@@ -1,7 +1,8 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- パスはリポの外の実行のディレクトリ */
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- World は可変のクラスで、step が状態を書く */
 import assert from 'node:assert/strict'
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import path from 'node:path'
 
 import { Given, When } from '@cucumber/cucumber'
@@ -14,13 +15,13 @@ import { syncGeneratedFiles } from '../../../cli/src/infra/slidev-project/fs.js'
 import type { ToolDefinition } from '../../../cli/src/mcp/server.js'
 import { slideConvertTool } from '../../../cli/src/mcp/tools/slide-convert.js'
 import { createCachePipeline, spawnSuccess } from '../../../cli/tests/_helpers/conversion-doubles.js'
-import { buildPng } from '../../../cli/tests/_helpers/image-fixture.js'
+import { buildPng, encodeTruecolorPng } from '../../../cli/tests/_helpers/image-fixture.js'
 import { connectInProcess, inWork, localizeInput } from './in-process-server.js'
 import { recordProjectFiles } from './project-files.js'
 import { chromiumDoubles, createSoftware, recordSoftware, runtimeDoubles, startBrowser, type Software } from './required-software.js'
 import { specifyTarget } from './slide-operation.js'
 import { callTool, invokeToolWithProgress, isRecord, useCaller, type ToolCallResult } from './tool-call.js'
-import { CALL_TIMEOUT_MS, copyTheme, createProjectDirectory, isBuiltServerUsed, withServer } from './visual.js'
+import { CALL_TIMEOUT_MS, copyTheme, createProjectDirectory, isBuiltServerUsed, PLUGIN_ROOT, withServer } from './visual.js'
 
 const PROJECT = '/work/talk'
 const RED: readonly [number, number, number] = [220, 20, 20]
@@ -347,6 +348,63 @@ Given('2 枚目のスライドだけに、draw.io の図の SVG がある', func
 
 Given(/^図に、「([^」]+)」の文字がある$/, function (this: AssertWorld, label: string) {
   placeDiagram(this, label)
+})
+
+// ---- 背景の写真 ----
+
+// 位置と大きさの違いも比べられるように、左半分を赤、右半分を青にする
+export const PHOTO = encodeTruecolorPng(400, 200, Buffer.concat(Array.from({ length: 400 * 200 }, (_value, index) => Buffer.from(index % 400 < 200 ? RED : BLUE))))
+
+interface Background {
+  readonly width: number
+  readonly height: number
+  readonly overlay: string
+  readonly style: string
+}
+
+// @slidev/theme-default の cover レイアウトが、スライドの全体に指定する背景
+export const COVER_BACKGROUND: Background = { width: 960, height: 540, overlay: 'linear-gradient(#0005, #0008)', style: 'background-size: cover; background-position: center; background-repeat: no-repeat' }
+export const BODY_BACKGROUND: Background = { width: 400, height: 240, overlay: 'radial-gradient(#0003, #000c)', style: 'background-size: 50%; background-position: center; background-repeat: no-repeat' }
+
+/**
+写真を背景に指定した領域の HTML。overlay を省略すると、写真に色を重ねない
+*/
+export function photoArea({ width, height, style }: Background, url: string, overlay?: string): string {
+  return `<div style="width: ${String(width)}px; height: ${String(height)}px; background-image: ${overlay === undefined ? '' : `${overlay}, `}url(${url}); ${style}"></div>`
+}
+
+function placePhoto(world: AssertWorld): void {
+  const file = path.join(projectOf(world).directory, 'public', 'photo.png')
+  mkdirSync(path.dirname(file), { recursive: true })
+  writeFileSync(file, PHOTO)
+}
+
+Given('表紙のスライドの背景に、写真が指定されている', async function (this: AssertWorld) {
+  await createProject(this, [{ layout: 'cover', heading: HEADINGS[0], frontmatter: ['background: /photo.png'], body: `# ${HEADINGS[0]}` }], 'theme')
+  placePhoto(this)
+})
+
+Given('表紙のレイアウトが、背景の写真に半透明の黒を重ねる', function (this: AssertWorld) {
+  const source = path.dirname(createRequire(path.join(PLUGIN_ROOT, 'assets/slidev/runtime/package.json')).resolve('@slidev/theme-default/package.json'))
+  for (const name of ['layouts/cover.vue', 'layoutHelper.ts']) cpSync(path.join(source, name), inWork(this, `/work/theme/${name}`))
+  cpSync(path.join(source, 'styles/layouts.css'), inWork(this, '/work/theme/styles/index.css'))
+})
+
+Given('スライドの本文に、写真を背景に指定した領域がある', async function (this: AssertWorld) {
+  await createProject(this, [{ layout: 'plain', heading: HEADINGS[0], body: photoArea(BODY_BACKGROUND, '/photo.png') }])
+  placePhoto(this)
+})
+
+Given('領域の写真に、外側ほど濃い半透明の黒が重なっている', function (this: AssertWorld) {
+  changeSlide(this, 1, slide => ({ ...slide, body: photoArea(BODY_BACKGROUND, '/photo.png', BODY_BACKGROUND.overlay) }))
+})
+
+// 写真のほかの画像を含めないように、すべてのスライドを plain のレイアウトにする
+Given('2 枚目のスライドだけに、半透明の黒を重ねた写真がある', function (this: AssertWorld) {
+  const project = projectOf(this)
+  const body = photoArea(BODY_BACKGROUND, '/photo.png', COVER_BACKGROUND.overlay)
+  writeProject(this, { ...project, slides: project.slides.map((slide, index) => ({ ...slide, layout: 'plain', ...(index === 1 && { body }) })) })
+  placePhoto(this)
 })
 
 Given('スライドが、ローカルのテーマのレイアウトを使用している', async function (this: AssertWorld) {

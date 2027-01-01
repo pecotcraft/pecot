@@ -215,12 +215,12 @@ export async function convertSlide(
 
     // foreignObject のある SVG を http の URL から canvas に描画すると、toDataURL が失敗し、
     // dom-to-pptx の変換が完了しない。data: の URL の SVG では失敗しない（#1879）
-    const inlineSvg = async (url: string): Promise<string> => {
+    const inlineImage = async (url: string, imageType = /^image\/svg\+xml\s*(?:;|$)/): Promise<string> => {
       if (url === '' || url.startsWith('data:')) return url
       try {
         const response = await fetch(url)
         const image = await response.blob()
-        if (!/^image\/svg\+xml\s*(?:;|$)/.test(image.type)) return url
+        if (!response.ok || !imageType.test(image.type)) return url
         const dataUrl = await new Promise<string>((resolve, reject) => {
           // eslint-disable-next-line unicorn/isolated-functions -- ページのグローバル
           const reader = new FileReader()
@@ -239,7 +239,7 @@ export async function convertSlide(
       }
     }
     for (const image of slide.querySelectorAll('img')) {
-      const source = await inlineSvg(image.src)
+      const source = await inlineImage(image.src)
       if (source === image.src) continue
       image.src = source
       try {
@@ -249,14 +249,41 @@ export async function convertSlide(
         // 読み込めない画像は、dom-to-pptx が PPTX から除く
       }
     }
+    // dom-to-pptx は、グラデーションと画像を重ねた背景の変換に失敗するか、グラデーションを PPTX に含めない。
+    // ブラウザが描画した背景と同じ 1 つの SVG の画像に置き換える（#1893）
+    const flattenBackground = (element: HTMLElement, style: CSSStyleDeclaration, layers: string): void => {
+      const copy = globalThis.document.createElement('div')
+      // element.style に代入すると、shorthand への直列化が background-size などの値を失う
+      copy.setAttribute('style', [
+        ...[...style].filter(name => /^(?:background|border|padding)-/.test(name)).map(name => `${name}: ${style.getPropertyValue(name)}`),
+        `background-image: ${layers}`,
+        'box-sizing: border-box',
+        `width: ${element.offsetWidth.toString()}px`,
+        `height: ${element.offsetHeight.toString()}px`,
+      ].join('; '))
+      // eslint-disable-next-line unicorn/isolated-functions -- ページのグローバル
+      const html = new XMLSerializer().serializeToString(copy)
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${element.offsetWidth.toString()}" height="${element.offsetHeight.toString()}"><foreignObject width="100%" height="100%">${html}</foreignObject></svg>`
+      const bytes = new TextEncoder().encode(svg)
+      let binary = ''
+      for (const byte of bytes) binary += String.fromCharCode(byte)
+      element.style.setProperty('background-image', `url("data:image/svg+xml;base64,${btoa(binary)}")`, 'important')
+      element.style.setProperty('background-size', '100% 100%', 'important')
+      element.style.setProperty('background-position', '0 0', 'important')
+    }
     for (const element of [slide as HTMLElement, ...slide.querySelectorAll<HTMLElement>('*')]) {
-      const background = globalThis.getComputedStyle(element).backgroundImage
+      const style = globalThis.getComputedStyle(element)
+      const background = style.backgroundImage
+      // svg の要素は offsetWidth を持たない
+      const isLayered = background.includes('gradient(') && background.includes('url("') && style.backgroundClip !== 'text' && 'offsetWidth' in element
       let inlined = background
       for (const [, url = ''] of background.matchAll(/url\("([^"]*)"\)/g)) {
-        const source = await inlineSvg(url)
+        const source = await inlineImage(url, isLayered ? /^image\// : undefined)
         inlined = inlined.replace(url, () => source)
       }
-      if (inlined !== background) element.style.setProperty('background-image', inlined, 'important')
+      // 画像として表示する SVG は外部の URL を読み込まないので、data: にできない画像があれば置き換えない
+      if (isLayered && !/url\("(?!data:)/.test(inlined)) flattenBackground(element, style, inlined)
+      else if (inlined !== background) element.style.setProperty('background-image', inlined, 'important')
     }
 
     const blob = await (globalThis.window as unknown as {

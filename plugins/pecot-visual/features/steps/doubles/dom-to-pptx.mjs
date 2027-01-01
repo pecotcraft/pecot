@@ -65,11 +65,22 @@ function partsOf(shapes, images) {
 // 実物は、foreignObject のある SVG を http の URL から描画すると、変換を完了しない
 async function readImage(project, source) {
   if (source.startsWith('data:')) return Buffer.from(source.slice(source.indexOf(',') + 1), 'base64')
-  const file = path.join(project, 'public', source)
+  const file = path.join(project, 'public', new URL(source, 'http://localhost').pathname)
   if (!existsSync(file)) return
   const content = readFileSync(file)
   if (file.endsWith('.svg') && content.includes('<foreignObject')) await Promise.withResolvers().promise
   return content
+}
+
+// 実物は、グラデーションと画像の両方がある背景を 1 つのグラデーションとして扱い、失敗する
+function backgroundSources(slide) {
+  const { getComputedStyle } = slide.ownerDocument.defaultView
+  return [slide, ...slide.querySelectorAll('*')].flatMap((element) => {
+    const background = getComputedStyle(element).backgroundImage
+    const url = /url\("([^"]*)"\)/u.exec(background)?.[1]
+    if (url !== undefined && background.includes('linear-gradient')) throw new Error('ERROR! Unable to load image (image.onerror)')
+    return url === undefined ? [] : [url]
+  })
 }
 
 /**
@@ -81,7 +92,7 @@ export function domToPptx(project) {
       const shapes = [...slide.querySelectorAll('h1, p, div, a')]
         .filter(element => element.children.length === 0 && element.textContent.trim() !== '')
         .map(element => ({ text: element.textContent.trim(), preset: presetOf(element) }))
-      const sources = [...slide.querySelectorAll('img')].map(image => image.getAttribute('src'))
+      const sources = [...[...slide.querySelectorAll('img')].map(image => image.getAttribute('src')), ...backgroundSources(slide)]
       const contents = await Promise.all(sources.map(source => readImage(project, source)))
       const images = contents.filter(content => content !== undefined)
       const zip = new ZipFile()
