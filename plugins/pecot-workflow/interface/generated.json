@@ -1435,7 +1435,7 @@
         "properties": {
           "base": {
             "type": "string",
-            "description": "With create and update: base branch of the PR. When the PR of the branch the head is stacked on is merged, the branch it was merged into; when that branch is deleted from the remote, the branch the PR of the deleted branch was merged into"
+            "description": "With create and update: base branch of the PR. When the PR of the branch the head is stacked on is merged, the branch it was merged into. When .pecot-base records a branch with no stacked Issue, that branch. When either branch is deleted from the remote, the branch the PR of the deleted branch was merged into"
           },
           "body": {
             "type": "string",
@@ -1481,7 +1481,7 @@
                 "description": "With update: the result of pull_request_read with method get for the PR"
               },
               "pull_requests": {
-                "description": "The result of list_pull_requests (head owner:<branch>) for the branch the PR is stacked on, which is the base recorded for the head (state all). When the branch its PR was merged into is deleted from the remote, add the PRs of the deleted branch to the same array"
+                "description": "The result of list_pull_requests (head owner:<branch>) for the branch the PR is stacked on, which is the base recorded for the head (state all). When the branch its PR was merged into, or the recorded branch with no stacked Issue, is deleted from the remote, add the PRs of the deleted branch to the same array"
               }
             },
             "description": "Results of the official GitHub MCP reads the check needs"
@@ -1621,7 +1621,7 @@
                 "description": "The result of pull_request_read with method get for the open PR of the current branch; it decides relink"
               },
               "pull_requests": {
-                "description": "For a branch stacked on the branch of a prerequisite Issue: the result of list_pull_requests (head owner:<base branch in .pecot-base>, state all) for the branch it is stacked on. When the branch the lower PR was merged into is deleted from the remote, add the PRs of the deleted branch to the same array"
+                "description": "For a branch stacked on the branch of a prerequisite Issue: the result of list_pull_requests (head owner:<base branch in .pecot-base>, state all) for the branch it is stacked on. When the branch the lower PR was merged into, or the recorded branch with no stacked Issue, is deleted from the remote, add the PRs of the deleted branch to the same array"
               }
             },
             "description": "Results of the official GitHub MCP reads the restack needs"
@@ -1641,7 +1641,7 @@
             },
             "base": {
               "type": "string",
-              "description": "Base branch after the restack. When the lower PR is merged, the branch it was merged into; when that branch is deleted from the remote, the branch the PR of the deleted branch was merged into. When .pecot-base records a branch with no stacked Issue, that branch while it is on the remote, else the develop branch"
+              "description": "Base branch after the restack. When the lower PR is merged, the branch it was merged into; when that branch is deleted from the remote, the branch the PR of the deleted branch was merged into. When .pecot-base records a branch with no stacked Issue, that branch while it is on the remote, else the branch its PR was merged into"
             },
             "outcome": {
               "type": "string",

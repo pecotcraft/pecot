@@ -34,7 +34,7 @@ import {
   resetHardTo,
   resolveCommit,
 } from '@pecot/workflow-core/infra/git.js'
-import type { PushResult, RebaseInProgress } from '@pecot/workflow-core/infra/git.js'
+import type { PushResult, RebaseInProgress, RemoteHead } from '@pecot/workflow-core/infra/git.js'
 import { findConfigFor } from '@pecot/workflow-core/infra/config-store.js'
 import { readBaseRecord, readFlag, removeFlag, writeBaseRecord, writeFlag } from '../infra/state-store.js'
 import { defineTool } from '@pecot/workflow-core/commands-shared/command-definition.js'
@@ -49,7 +49,8 @@ import { missingDevelopBranchHint } from './check-reads.js'
 import { parseOfficial, PULL_REQUEST_READ_GET } from './official-reads.js'
 import { LISTED_PULL_REQUESTS, pullRequestReadoutsOf } from './official-reads-pr.js'
 import { primaryRemote, stopOnMalformedRecord, validatePullRequestContext } from './pr-preflight.js'
-import { followMergedLower, readRestackDecision } from './restack-reading.js'
+import { followDeletedRecord, followMergedLower, readRestackDecision } from './restack-reading.js'
+import type { MergedLower } from './restack-reading.js'
 import { USAGE_EXIT_CODE } from '@pecot/workflow-core/commands-shared/usage-error.js'
 
 const CONFLICT_EXIT_CODE = 3
@@ -62,7 +63,7 @@ const ABORT_COMMAND = ['git', 'rebase', '--abort'].join(' ')
 
 const PR_RESTACK_OUTPUT = z.strictObject({
   branch: z.string().describe('Branch that is restacked'),
-  base: z.string().describe('Base branch after the restack. When the lower PR is merged, the branch it was merged into; when that branch is deleted from the remote, the branch the PR of the deleted branch was merged into. When .pecot-base records a branch with no stacked Issue, that branch while it is on the remote, else the develop branch'),
+  base: z.string().describe('Base branch after the restack. When the lower PR is merged, the branch it was merged into; when that branch is deleted from the remote, the branch the PR of the deleted branch was merged into. When .pecot-base records a branch with no stacked Issue, that branch while it is on the remote, else the branch its PR was merged into'),
   outcome: z.enum(['up-to-date', 'restacked', 'synced', 'conflict', 'aborted']).describe('What happened'),
   pushed: z.boolean().optional().describe('Whether the branch was pushed (only when restacked)'),
   conflicts: z.array(z.string()).optional().describe('Files with conflicts (only on conflict)'),
@@ -80,7 +81,7 @@ const RestackInputSchema = z.strictObject({
   abort: z.boolean().default(false).describe('Abort a restack that stopped on conflicts and go back to the position before it'),
   project: PROJECT_INPUT,
   reads: z.object({
-    pull_requests: z.unknown().optional().describe('For a branch stacked on the branch of a prerequisite Issue: the result of list_pull_requests (head owner:<base branch in .pecot-base>, state all) for the branch it is stacked on. When the branch the lower PR was merged into is deleted from the remote, add the PRs of the deleted branch to the same array'),
+    pull_requests: z.unknown().optional().describe('For a branch stacked on the branch of a prerequisite Issue: the result of list_pull_requests (head owner:<base branch in .pecot-base>, state all) for the branch it is stacked on. When the branch the lower PR was merged into, or the recorded branch with no stacked Issue, is deleted from the remote, add the PRs of the deleted branch to the same array'),
     pull_request: z.unknown().optional().describe('The result of pull_request_read with method get for the open PR of the current branch; it decides relink'),
   }).optional().describe('Results of the official GitHub MCP reads the restack needs'),
 })
@@ -249,6 +250,10 @@ interface StackedTarget {
   開発ブランチ以外の base の記録
   */
   readonly record: BaseRecord
+  /**
+  スタック先の Issue の無い記録のブランチが、remote から削除されているか
+  */
+  readonly isRecordDeleted: boolean
   readonly developBranch: string
 }
 
@@ -256,38 +261,50 @@ function stopOnUnreachable(out: RestackOutput, remote: string, branch: string): 
   return stopWith(out, `cannot reach ${remote} to read the base branch ${branch}`, 'git-unresolved')
 }
 
-// スタックし直す対象の記録。スタック先の Issue の無い記録のブランチが、remote から削除されていれば undefined
-async function restackableRecord(out: RestackOutput, cwd: string, remote: string, record: BaseRecord | undefined): Promise<BaseRecord | undefined> {
-  if (record === undefined || record.stackedOn !== undefined) return record
+// スタック先の Issue の無い記録のブランチが、remote から削除されているか。追跡参照は、fetch の後も削除されずに残るので使わない
+async function isRecordDeleted(out: RestackOutput, cwd: string, remote: string, record: BaseRecord): Promise<boolean> {
+  if (record.stackedOn !== undefined) return false
   const head = await remoteBranchHead(cwd, remote, record.branch, out.signal)
-  if (!head.isReachable) return stopOnUnreachable(out, remote, record.branch)
-  return head.sha === undefined ? undefined : record
+  return head.isReachable ? head.sha === undefined : stopOnUnreachable(out, remote, record.branch)
 }
 
-// 親ブランチの PR。マージ済みなら、remote にあるマージ先まで base をたどる
+// 記録のブランチの PR。マージ済みなら、remote にあるマージ先まで base をたどる
 async function lowerPullRequestOf(out: RestackOutput, cwd: string, target: Readonly<StackedTarget>, reads: RestackInput['reads']): Promise<PullRequestReadout | undefined> {
-  const { remote, location, developBranch, record: { branch } } = target
-  if (reads?.pull_requests === undefined) {
+  const { remote, location, developBranch, record: { branch, stackedOn } } = target
+  const isWithoutIssue = stackedOn === undefined
+  if (!isWithoutIssue && reads?.pull_requests === undefined) {
     return stopWith(out, `${currentBranch(cwd) ?? 'the branch'} is stacked on ${branch}: read its PRs with list_pull_requests (owner ${location.owner}, repo ${location.repository}, head ${location.owner}:${branch}, state all) and pass its result as reads.pull_requests`, 'invalid-input', USAGE_EXIT_CODE)
   }
-  const listed = parseOfficial(out, 'list_pull_requests', LISTED_PULL_REQUESTS, reads.pull_requests, 'reads.pull_requests')
+  const listed = parseOfficial(out, 'list_pull_requests', LISTED_PULL_REQUESTS, reads?.pull_requests ?? [], 'reads.pull_requests')
   const pullRequests = pullRequestReadoutsOf(listed)
-  const picked = pickLowerPullRequest(pullRequests.filter(pullRequest => pullRequest.headRefName === branch))
-  const { lowerPullRequest, bases, stop } = await followMergedLower({ cwd, remote, developBranch, lowerPullRequest: picked, pullRequests, signal: out.signal })
+  const follow = { cwd, remote, developBranch, pullRequests, signal: out.signal }
+  const merged: MergedLower = isWithoutIssue
+    ? await followDeletedRecord({ ...follow, branch })
+    : await followMergedLower({ ...follow, lowerPullRequest: pickLowerPullRequest(pullRequests.filter(pullRequest => pullRequest.headRefName === branch)) })
+  const { lowerPullRequest, bases, stop } = merged
   if (stop !== undefined) {
-    const message = describeDeletedBase(stop, { lower: branch, bases, repository: location })
+    const message = describeDeletedBase(stop, { lower: branch, isWithoutIssue, bases }, location)
     return stop.kind === 'unread' ? stopWith(out, message, 'invalid-input', USAGE_EXIT_CODE) : stopWith(out, message, 'pr-state')
   }
   return lowerPullRequest
 }
 
-// 読み取りの結果の親 PR と、remote の先頭から、スタックし直す先を決める。
-// スタック先の Issue の無い記録では、親 PR を使わない。restackableRecord が remote を確認済みなので、先頭は fetch の結果から読む
+// スタック先の Issue の無い記録のブランチの先頭。isRecordDeleted が remote を確認済みなので、fetch の結果から読む。スタックの記録では undefined
+function recordHeadOf(cwd: string, target: Readonly<StackedTarget>): RemoteHead | undefined {
+  const { remote, record } = target
+  if (record.stackedOn !== undefined) return undefined
+  if (target.isRecordDeleted) return { isReachable: true, sha: undefined }
+  const sha = resolveCommit(cwd, `${remote}/${record.branch}`)
+  return sha === undefined ? undefined : { isReachable: true, sha }
+}
+
+// 読み取りの結果の PR と、remote の先頭から、スタックし直す先を決める。
+// スタック先の Issue の無い記録のブランチが remote にあれば、PR を使わない
 async function decideFor(out: RestackOutput, cwd: string, target: Readonly<StackedTarget>, reads: RestackInput['reads']): Promise<RestackDecision> {
   const { remote, record } = target
-  const isWithoutIssue = record.stackedOn === undefined
-  const lowerPullRequest = isWithoutIssue ? undefined : await lowerPullRequestOf(out, cwd, target, reads)
-  const lowerHead = isWithoutIssue ? resolveCommit(cwd, `${remote}/${record.branch}`) : undefined
+  const isPullRequestUsed = record.stackedOn !== undefined || target.isRecordDeleted
+  const lowerPullRequest = isPullRequestUsed ? await lowerPullRequestOf(out, cwd, target, reads) : undefined
+  const lowerHead = recordHeadOf(cwd, target)
   const read = await readRestackDecision({ cwd, remote, record, lowerPullRequest, lowerHead, signal: out.signal })
   return read.kind === 'decided' ? read.decision : stopOnUnreachable(out, remote, record.branch)
 }
@@ -342,12 +359,13 @@ async function runRestack(input: Readonly<RestackInput>, io: Readonly<CommandIo>
   const developBranch = getDevelopBranch(config, location.owner, location.repository)
   if (developBranch === undefined || developBranch === '') return stopWith(out, missingDevelopBranchHint(config, { owner: location.owner, repository: location.repository }), 'repo-setting-missing')
 
-  const record = await restackableRecord(out, cwd, remote, baseRecordOf(reading, developBranch))
+  const record = baseRecordOf(reading, developBranch)
   if (record === undefined) {
     out.result({ branch, base: developBranch, outcome: 'up-to-date' })
     out.done({ verb: 'unchanged', target: `${branch} is up to date` })
     return
   }
+  const isDeleted = await isRecordDeleted(out, cwd, remote, record)
   if (hasUncommittedChanges(cwd)) stopWith(out, 'working tree has uncommitted changes', 'preflight-failed', UNCOMMITTED_EXIT_CODE)
   const fetchResult = await fetchRemote(cwd, remote, out.signal)
   if (!fetchResult.succeeded) {
@@ -355,7 +373,7 @@ async function runRestack(input: Readonly<RestackInput>, io: Readonly<CommandIo>
     stopWith(out, gitFailureText(`cannot fetch ${remote}: `, fetchResult.stderr.trim()), 'git-unresolved')
   }
 
-  const target: StackedTarget = { remote, location, record, developBranch }
+  const target: StackedTarget = { remote, location, record, isRecordDeleted: isDeleted, developBranch }
   const relinkTarget: RelinkTarget = { location, developBranch, host: config.host }
   const decision = await decideFor(out, cwd, target, input.reads)
   if (decision.kind === 'gone') return stopWith(out, describeGone(decision), 'pr-state')

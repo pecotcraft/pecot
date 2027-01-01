@@ -54,7 +54,8 @@ export interface PullRequestBaseInput {
   readonly base: string
   readonly developBranch: string
   /**
-  親ブランチを head に持つ PR（pickLowerPullRequest で選んだもの）。スタックの記録のときだけ見る
+  記録のブランチを head に持つ PR。スタックの記録なら pickLowerPullRequest で選んだもの、
+  スタック先の Issue の無い記録なら、記録のブランチが remote から削除されているときだけ渡す
   */
   readonly lowerPullRequest?: Readonly<PullRequestReadout> | undefined
 }
@@ -84,14 +85,17 @@ export type PullRequestBaseDecision = PullRequestBaseStop | PullRequestBaseUse
 
 /**
 base の記録と親 PR の状態から、PR の base にするブランチとスタックへの登録を決める。
-スタックしていなければ記録のブランチ（記録が無ければ開発ブランチ）、親 PR が開いていれば親ブランチ、マージ済みなら親 PR のマージ先
+スタックしていなければ記録のブランチ（その PR がマージ済みならマージ先、記録が無ければ開発ブランチ）、親 PR が開いていれば親ブランチ、マージ済みなら親 PR のマージ先
 */
 export function decidePullRequestBase(input: Readonly<PullRequestBaseInput>): PullRequestBaseDecision {
   const { reading, base, developBranch } = input
   if (reading.kind === 'malformed') return { kind: 'stop', reason: 'malformed', content: reading.content }
-  if (reading.kind === 'development') return { kind: 'use', base: reading.record?.branch ?? developBranch, stackOn: undefined, stackedBase: undefined }
-  const { branch } = reading.record
   const lower = input.lowerPullRequest
+  if (reading.kind === 'development') {
+    const recorded = lower?.state === 'MERGED' ? lower.baseRefName : reading.record?.branch
+    return { kind: 'use', base: recorded ?? developBranch, stackOn: undefined, stackedBase: undefined }
+  }
+  const { branch } = reading.record
   if (lower === undefined || lower.state === 'CLOSED') return { kind: 'stop', reason: 'no-open-pr', branch }
   if (lower.state === 'MERGED') return { kind: 'use', base: lower.baseRefName, stackOn: undefined, stackedBase: branch }
   if (base === developBranch) return { kind: 'stop', reason: 'lower-open', branch, pullRequest: lower.number, base }

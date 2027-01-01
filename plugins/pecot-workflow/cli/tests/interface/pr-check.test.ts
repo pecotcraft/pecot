@@ -431,6 +431,7 @@ describe('pr_check', () => {
       await explains('スタック先の Issue が無く、`integration/demo` から着手した記録を持つ head のテストです。`base` に開発ブランチを渡すと、記録のブランチを候補と理由の文に含む `base-mismatch` の問題を返すことを確認します。')
       const workspace = givenStepSync('integration/demo から着手した記録と、push 済みのブランチのある一時リポがある', () => {
         const opened = pushedBranch()
+        opened.git(['push', '-q', 'origin', 'origin/main:refs/heads/integration/demo'])
         writeRecord(opened, `integration/demo ${opened.git(['rev-parse', 'HEAD']).trim()}\n`)
         return opened
       })
@@ -442,6 +443,44 @@ describe('pr_check', () => {
           message: 'base must be integration/demo (given: main): .pecot-base records integration/demo as the branch the work started from, with no stacked Issue',
           candidates: ['integration/demo'],
         }])
+      })
+    })
+
+    it.for([
+      {
+        name: 'マージ先の feat/demo/10 も、マージされて削除されている',
+        bottomBase: 'main',
+        expected: { message: `base must be main (given: ${LOWER}): .pecot-base records ${LOWER}, which is deleted after its PR was merged into feat/demo/10, which is deleted after its PR was merged into main`, candidates: ['main'] },
+      },
+      {
+        name: 'マージ先が循環している',
+        bottomBase: LOWER,
+        expected: { message: `.pecot-base records ${LOWER}, which is deleted after its PR was merged into feat/demo/10, which is deleted after its PR was merged into ${LOWER}, which is deleted: the merged PRs form a loop\nask the user which branch to use as the base` },
+      },
+    ])('スタック先の Issue の無い記録のブランチがマージされて削除され、$name と、たどった順の理由を添えて base-mismatch の problem を返す', async (row) => {
+      await explains(`スタック先の Issue を含まずに記録した \`${LOWER}\` が、\`feat/demo/10\` へマージされて削除された場合のテストです。${row.name}と、マージ先をたどった順に理由を示す \`base-mismatch\` の問題を返すことを確認します。`)
+      const workspace = givenStepSync('親ブランチの上にスタックして push した子ブランチのある一時リポがある', () => openStackedUpper())
+      givenStepSync('スタック先の Issue の無い記録のブランチが、remote から削除されている', () => {
+        writeRecord(workspace, `${LOWER} ${workspace.git(['rev-parse', `origin/${LOWER}`]).trim()}\n`)
+        workspace.remoteGit(['update-ref', '-d', `refs/heads/${LOWER}`])
+      })
+      const pullRequests = [mergedInto(listedLower('closed', true), 'feat/demo/10'), listedBottom(row.bottomBase)]
+      const outcome = await whenStep('pr_check を呼ぶ', () => check(workspace, createArguments({ base: LOWER, reads: { pull_requests: pullRequests } })))
+      await thenStep('結果が期待どおりになっている', () => {
+        expect(problemsOf(outcome)).toStrictEqual([{ field: 'base', code: 'base-mismatch', ...row.expected }])
+      })
+    })
+
+    it('スタック先の Issue の無い記録があり、remote に接続できないと、記録のブランチを base として確認する', async () => {
+      await explains('スタック先の Issue を含まずに `integration/demo` を記録していて、remote に接続できない場合のテストです。PR の読み取りを案内せずに、`integration/demo` を候補に含む `base-mismatch` の問題を返すことを確認します。')
+      const workspace = givenStepSync('integration/demo から着手した記録と、push 済みのブランチのある一時リポがある', () => pushedBranch())
+      givenStepSync('remote に接続できない', () => {
+        writeRecord(workspace, `integration/demo ${workspace.git(['rev-parse', 'HEAD']).trim()}\n`)
+        rmSync(workspace.remoteGit(['rev-parse', '--absolute-git-dir']).trim(), { recursive: true })
+      })
+      const outcome = await whenStep('pr_check を呼ぶ', () => check(workspace, createArguments({ base: 'main' })))
+      await thenStep('結果が期待どおりになっている', () => {
+        expect(problemsOf(outcome)).toStrictEqual([expect.objectContaining({ field: 'base', code: 'base-mismatch', candidates: ['integration/demo'] })])
       })
     })
 
@@ -461,8 +500,9 @@ describe('pr_check', () => {
     })
 
     it.for([
-      { name: '記録のブランチが動いている', isDeleted: false, expected: /\(fix: pr_restack\)$/u, hint: 'pr_restack' },
-      { name: '記録のブランチが remote から削除されている', isDeleted: true, expected: /\(fix: git pull --rebase, or /u, hint: 'git pull --rebase' },
+      { name: '記録のブランチが動いている', isDeleted: false, reads: undefined, codes: ['unpushed-commits'], expected: /\(fix: pr_restack\)$/u, hint: 'pr_restack' },
+      { name: '記録のブランチが削除され、PR を読み取っていない', isDeleted: true, reads: undefined, codes: ['read-required', 'unpushed-commits'], expected: /\(fix: pr_restack\)$/u, hint: 'pr_restack' },
+      { name: '記録のブランチが、マージされずに削除されている', isDeleted: true, reads: { pull_requests: [listedLower('closed')] }, codes: ['base-mismatch', 'unpushed-commits'], expected: /\(fix: git pull --rebase, or /u, hint: 'git pull --rebase' },
     ])('スタック先の Issue の無い記録を持つブランチが remote とずれ、$name と、Push Status の直し方を $hint にする', async (row) => {
       await explains(`スタック先の Issue を含まずに \`feat/demo/11\` を記録したブランチが、remote と異なる場合のテストです。${row.name}と、\`unpushed-commits\` の問題の直し方が \`${row.hint}\` になることを確認します。`)
       const workspace = givenStepSync('親ブランチの上にスタックして push した子ブランチのある一時リポがある', () => openStackedUpper())
@@ -472,11 +512,11 @@ describe('pr_check', () => {
         restackUpperOnRemote(workspace, `origin/${LOWER}`)
         if (row.isDeleted) workspace.remoteGit(['update-ref', '-d', `refs/heads/${LOWER}`])
       })
-      const outcome = await whenStep('pr_check を呼ぶ', () => check(workspace, createArguments({ base: LOWER })))
+      const outcome = await whenStep('pr_check を呼ぶ', () => check(workspace, createArguments({ base: LOWER, reads: row.reads })))
       await thenStep('結果が期待どおりになっている', () => {
         const problems = problemsOf(outcome)
-        expect(problems.map(problem => problem['code'])).toStrictEqual(['unpushed-commits'])
-        expect(problems[0]?.['message']).toMatch(row.expected)
+        expect(problems.map(problem => problem['code'])).toStrictEqual(row.codes)
+        expect(problems.at(-1)?.['message']).toMatch(row.expected)
       })
     })
 

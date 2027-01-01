@@ -624,8 +624,8 @@ describe('pr_restack', () => {
         })
       })
 
-      it('スタック先の Issue の無い記録のブランチが remote から削除されていると、commit していない変更があっても、開発ブランチを base にして up-to-date を返す', async () => {
-        await explains('スタック先の Issue を含まずに記録した `feat/demo/11` が、remote に存在しない場合の、MCP の `pr_restack` のテストです。ブランチを変更せずに、`base` が `main` の `up-to-date` を返すことを確認します。')
+      it('スタック先の Issue の無い記録のブランチが remote から削除され、commit していない変更があると、ブランチを変更せずに preflight-failed の失敗を返す', async () => {
+        await explains('スタック先の Issue を含まずに記録した `feat/demo/11` が、remote に存在せず、commit していない変更がある場合の、MCP の `pr_restack` のテストです。ブランチを変更せずに、種別 `preflight-failed` の失敗を返すことを確認します。')
         const workspace = givenStepSync('親ブランチの上の子ブランチと、Issue の無い記録がある', () => openStacked())
         const before = givenStepSync('記録のブランチが remote から削除され、commit していない変更がある', () => {
           recordWithoutIssue(workspace)
@@ -634,8 +634,44 @@ describe('pr_restack', () => {
           return head(workspace)
         })
         const outcome = await whenStep('pr_restack を呼ぶ', () => callTool(workspace, {}))
-        thenStepSync('base が main の up-to-date が返り、ブランチが変化していない', () => {
-          expect(outcome.structured).toStrictEqual({ branch: UPPER, base: 'main', outcome: 'up-to-date' })
+        thenStepSync('preflight-failed の失敗が返り、ブランチが変化していない', () => {
+          expect(outcome.structured).toStrictEqual({ kind: 'preflight-failed', detail: 'working tree has uncommitted changes' })
+          expect(head(workspace)).toBe(before)
+        })
+      })
+
+      it('スタック先の Issue の無い記録のブランチがマージされて削除され、マージ先も削除されていると、remote にあるマージ先までたどってスタックし直す', async () => {
+        await explains('スタック先の Issue を含まずに記録した `feat/demo/11` と、そのマージ先の `feat/demo/10` が、順にマージされて削除された場合のテストです。`main` へスタックし直し、base の記録も `main` に書き直すことを確認します。')
+        const workspace = givenStepSync('親ブランチの上の子ブランチと、Issue の無い記録がある', () => openStacked())
+        const merged = givenStepSync('記録のブランチと feat/demo/10 が squash で順にマージされ、remote と追跡参照から削除されている', () => {
+          recordWithoutIssue(workspace)
+          mergeLower(workspace)
+          workspace.git(['fetch', '-q', '--prune', 'origin'])
+          const [lower] = lowerPullRequests('MERGED')
+          return [{ ...lower, base: branchEnd(BOTTOM) }, { ...lower, number: 19, html_url: 'https://ghes.example.com/acme/demo/pull/19', head: branchEnd(BOTTOM), base: branchEnd('main') }]
+        })
+        const outcome = await whenStep('2 つの PR を渡して pr_restack を呼ぶ', () => callTool(workspace, { reads: { pull_requests: merged, pull_request: upperPullRequest({ body: 'upper' }) } }))
+        thenStepSync('structuredContent と base の記録が期待どおりになっている', () => {
+          expect(outcome.structured).toStrictEqual({ branch: UPPER, base: 'main', outcome: 'restacked', pushed: true })
+          expect(workspace.read(BASE_FILE)).toBe(`main ${head(workspace, 'origin/main')}`)
+          expect(subjectsBetween(workspace, 'origin/main', `origin/${UPPER}`)).toStrictEqual(['upper'])
+        })
+      })
+
+      it.for([
+        { name: 'PR を読み取っていない', reads: {}, kind: 'invalid-input', detail: `.pecot-base records ${LOWER}, which is deleted: read its PRs with list_pull_requests (owner acme, repo demo, head acme:${LOWER}, state all) and add them to the PRs in reads.pull_requests\n  if it returns no PR, ask the user which branch to use as the base` },
+        { name: 'PR がマージされていない', reads: { pull_requests: lowerPullRequests('CLOSED') }, kind: 'pr-state', detail: `.pecot-base records ${LOWER}, which is deleted although its PR #20 was not merged\n  ask the user how to handle the changes of ${LOWER}, and which branch to use as the base` },
+      ])('スタック先の Issue の無い記録のブランチが remote から削除され、$name と、ブランチを変更せずに $kind の失敗を返す', async (row) => {
+        await explains(`スタック先の Issue を含まずに記録した \`feat/demo/11\` が remote から削除された場合の、MCP の \`pr_restack\` のテストです。${row.name}と、ブランチを変更せずに、次の操作を案内する失敗を返すことを確認します。`)
+        const workspace = givenStepSync('親ブランチの上の子ブランチと、Issue の無い記録がある', () => openStacked())
+        const before = givenStepSync('記録のブランチが remote から削除されている', () => {
+          recordWithoutIssue(workspace)
+          workspace.remoteGit(['update-ref', '-d', `refs/heads/${LOWER}`])
+          return head(workspace)
+        })
+        const outcome = await whenStep('pr_restack を呼ぶ', () => callTool(workspace, { reads: row.reads }))
+        thenStepSync('失敗の kind と detail が期待どおりになり、ブランチが変化していない', () => {
+          expect(outcome.structured).toStrictEqual({ kind: row.kind, detail: row.detail })
           expect(head(workspace)).toBe(before)
         })
       })

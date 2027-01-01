@@ -158,6 +158,29 @@ Feature: pr_check
       When エージェントが、base が `integration/demo` の PR を作成する前に、内容の誤りを確認する
       Then ブランチをスタックし直すように案内される
 
+    @system-integration @scenario-pr_check-038
+    Scenario: `integration/demo` の削除の後に、`main` へのスタックし直しの push が拒否されていると、ブランチをスタックし直すように案内する
+      Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
+      And ブランチ `feat/demo/12` の作業が、`integration/demo` から開始されている
+      And ブランチ `feat/demo/12` が、remote に push されている
+      And `integration/demo` の PR が、squash で `main` にマージされている
+      And ブランチ `integration/demo` が、remote から削除されている
+      And 前回のスタックし直しの push が、remote に拒否されている
+      When エージェントが、base が `main` の PR を作成する前に、内容の誤りを確認する
+      Then ブランチをスタックし直すように案内される
+
+    @system-integration @scenario-pr_check-039
+    Scenario: `main` へのスタックし直しの push が拒否された後に、`integration/demo` の PR を読み取らずに PR の内容を確認すると、PR の読み取りとスタックし直しを案内する
+      Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
+      And ブランチ `feat/demo/12` の作業が、`integration/demo` から開始されている
+      And ブランチ `feat/demo/12` が、remote に push されている
+      And `integration/demo` の PR が、squash で `main` にマージされている
+      And ブランチ `integration/demo` が、remote から削除されている
+      And 前回のスタックし直しの push が、remote に拒否されている
+      When エージェントが、`integration/demo` の PR を読み取らずに、PR を作成する前に、内容の誤りを確認する
+      Then `integration/demo` の PR を、`list_pull_requests` で読み取るように案内される
+      And ブランチをスタックし直すように案内される
+
   @req-pr_check-005
   Rule: pr_check は、もし base が、作業を開始したブランチと親の PR の状態で決まるマージ先と異なるなら、正しいマージ先を返す
 
@@ -311,7 +334,7 @@ Feature: pr_check
       Then 誤りが案内されない
 
   @req-pr_check-011
-  Rule: `pr_check` は、もし親の PR のマージ先のブランチが削除され、そのブランチの PR の読み取りの結果が reads に無いなら、読み取りに使用するツールと入力を返す
+  Rule: `pr_check` は、もし base のブランチが削除され、そのブランチの PR の読み取りの結果が reads に無いなら、読み取りに使用するツールと入力を返す
 
     @component-integration @scenario-pr_check-034
     Scenario: `feat/demo/10` の PR を読み取らずに PR の内容を確認すると、`feat/demo/10` の PR の読み取りを案内する
@@ -323,8 +346,17 @@ Feature: pr_check
       When エージェントが、`feat/demo/10` の PR を読み取らずに、PR を作成する前に、内容の誤りを確認する
       Then `feat/demo/10` の PR を、`list_pull_requests` で読み取るように案内される
 
+    @component-integration @scenario-pr_check-040
+    Scenario: `integration/demo` の PR を読み取らずに PR の内容を確認すると、`integration/demo` の PR の読み取りを案内する
+      Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
+      And ブランチ `feat/demo/12` が、親の PR のマージ先の `integration/demo` へスタックし直されている
+      And ブランチ `feat/demo/12` が、remote に push されている
+      And ブランチ `integration/demo` が、remote から削除されている
+      When エージェントが、`integration/demo` の PR を読み取らずに、PR を作成する前に、内容の誤りを確認する
+      Then `integration/demo` の PR を、`list_pull_requests` で読み取るように案内される
+
   @req-pr_check-012
-  Rule: `pr_check` は、親の PR のマージ先のブランチが、そのブランチの PR のマージの後に削除されると、そのブランチの PR のマージ先を base とする
+  Rule: `pr_check` は、base のブランチが、そのブランチの PR のマージの後に削除されると、そのブランチの PR のマージ先を base とする
 
     @component-integration @scenario-pr_check-035
     Scenario: `feat/demo/10` が `main` へマージされて削除された後に、`main` を base として指定すると、誤りを案内しない
@@ -348,8 +380,28 @@ Feature: pr_check
       When エージェントが、base が `feat/demo/10` の PR を作成する前に、内容の誤りを確認する
       Then base を `main` に変更するように案内される
 
+    @component-integration @scenario-pr_check-041
+    Scenario: `integration/demo` が `main` へマージされて削除された後に、`main` を base として指定すると、誤りを案内しない
+      Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
+      And ブランチ `feat/demo/12` が、親の PR のマージ先の `integration/demo` へスタックし直されている
+      And ブランチ `feat/demo/12` が、remote に push されている
+      And `integration/demo` の PR が、`main` にマージされている
+      And ブランチ `integration/demo` が、remote から削除されている
+      When エージェントが、base が `main` の PR を作成する前に、内容の誤りを確認する
+      Then 誤りが案内されない
+
+    @component-integration @scenario-pr_check-042
+    Scenario: `integration/demo` が `main` へマージされて削除された後に、`integration/demo` を base として指定すると、`main` を案内する
+      Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
+      And ブランチ `feat/demo/12` が、親の PR のマージ先の `integration/demo` へスタックし直されている
+      And ブランチ `feat/demo/12` が、remote に push されている
+      And `integration/demo` の PR が、`main` にマージされている
+      And ブランチ `integration/demo` が、remote から削除されている
+      When エージェントが、base が `integration/demo` の PR を作成する前に、内容の誤りを確認する
+      Then base を `main` に変更するように案内される
+
   @req-pr_check-013
-  Rule: `pr_check` は、もし親の PR のマージ先のブランチがマージ前に削除されたなら、base を推測せずに、そのブランチが未マージで利用者への確認が必要なことを返す
+  Rule: `pr_check` は、もし親の PR のブランチ以外の base がマージ前に削除されたなら、base を推測せずに、そのブランチが未マージで利用者への確認が必要なことを返す
 
     @component-integration @scenario-pr_check-037
     Scenario: `feat/demo/10` が PR のマージ前に削除された状態で、`main` を base として指定すると、`feat/demo/10` の PR がマージされていないことを案内する
@@ -362,3 +414,14 @@ Feature: pr_check
       When エージェントが、base が `main` の PR を作成する前に、内容の誤りを確認する
       Then `feat/demo/10` の PR がマージされずに、`feat/demo/10` が削除されたことが案内される
       And `feat/demo/10` の変更の扱いを、利用者に確認するように案内される
+
+    @component-integration @scenario-pr_check-043
+    Scenario: `integration/demo` が PR のマージ前に削除された状態で、`main` を base として指定すると、`integration/demo` の PR がマージされていないことを案内する
+      Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
+      And ブランチ `feat/demo/12` が、親の PR のマージ先の `integration/demo` へスタックし直されている
+      And ブランチ `feat/demo/12` が、remote に push されている
+      And `integration/demo` の PR が、マージされずに閉じている
+      And ブランチ `integration/demo` が、remote から削除されている
+      When エージェントが、base が `main` の PR を作成する前に、内容の誤りを確認する
+      Then `integration/demo` の PR がマージされずに、`integration/demo` が削除されたことが案内される
+      And `integration/demo` の変更の扱いを、利用者に確認するように案内される

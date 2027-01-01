@@ -155,19 +155,24 @@ export interface PreflightQuery {
   */
   readonly reading: BaseReading | undefined
   /**
-  読み取りの結果の親 PR。スタックしていなければ undefined
+  読み取りの結果の、記録のブランチの PR。マージ先が削除されていれば、base をたどった先に替えたもの。
+  開発ブランチの上の作業か、スタック先の Issue の無い記録のブランチが remote にあれば undefined
   */
   readonly lowerPullRequest: PullRequestReadout | undefined
 }
 
-// diverged のときの Push Status の直し方。開発ブランチ以外の base の上なら、スタックし直しが要るかを親 PR と remote の先頭で決める
+// diverged のときの Push Status の直し方。開発ブランチ以外の base の上なら、スタックし直しが要るかを、記録のブランチの PR と remote の先頭で決める。
+// スタック先の Issue の無い記録のブランチが削除され、その PR を読み取っていなければ、読み取りを案内する pr_restack にする
 async function pushFixHintFor(push: PushStatus, query: Readonly<PreflightQuery>, remote: string, signal: Readonly<AbortSignal> | undefined): Promise<HintedText | undefined> {
   if (!push.isDiverged) return undefined
   const { reading, config, location, directory, lowerPullRequest } = query
   const record = reading === undefined ? undefined : baseRecordOf(reading, getDevelopBranch(config, location.owner, location.repository))
   if (record === undefined) return DIVERGED_FIX_HINT
   const read = await readRestackDecision({ cwd: directory, remote, record, lowerPullRequest, signal })
-  return pushFixHintOf(read.kind === 'decided' ? read.decision : undefined)
+  if (read.kind !== 'decided') return pushFixHintOf(undefined)
+  const { decision } = read
+  const isUnread = decision.kind === 'gone' && record.stackedOn === undefined && lowerPullRequest === undefined
+  return pushFixHintOf(isUnread ? undefined : decision)
 }
 
 interface PushCheck {
