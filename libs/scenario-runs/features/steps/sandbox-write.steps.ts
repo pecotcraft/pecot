@@ -22,6 +22,9 @@ const BOARD = 3
 const BAD_GATEWAY = 'failed to create pull request: POST https://api.github.com/repos/pecotcraft/pecot-sandbox/pulls: 502'
 const RELEASES = `repos/${OWNER}/pecot-ci-tmp-1-1-1/releases`
 const GRAPHQL_ERROR = 'failed to add a project item: Something went wrong while executing your query on 2026-12-31T16:09:38Z. Please include `B26B:27D064` when reporting this issue.'
+const ITEM_NOT_FOUND = JSON.stringify({ error: 'item_not_in_project', name: `${OWNER}/${REPO}#1`, hint: 'the issue exists but is not an item on the named project; add it first via add_project_item' })
+const CARD_ADDITION = 'projects_write add_project_item'
+const CARD_MOVE = 'projects_write update_project_item'
 const NOT_FOUND = 'failed to create pull request: POST https://api.github.com/repos/pecotcraft/pecot-sandbox/pulls: 404 Not Found'
 
 interface Response {
@@ -29,10 +32,18 @@ interface Response {
   readonly text: string
 }
 
+// GitHub に届いた要求。operation は、ツールの名前と method の組
+interface SentRequest {
+  readonly operation: string
+  readonly arguments: Readonly<Record<string, unknown>>
+  readonly isError: boolean
+}
+
 export interface WriteState {
   // GitHub に届いた要求のツールの名前
   readonly sent: string[]
-  // ツールの名前ごとの、順に返す応答。無くなると成功を返す
+  readonly requests: SentRequest[]
+  // ツールの名前と method の組ごとの、順に返す応答。無くなると成功を返す
   readonly responses: Map<string, Response[]>
   readonly caller: ToolCaller
   // gh で送信する要求に答える GitHub
@@ -48,15 +59,24 @@ export interface WriteState {
 
 const states = new WeakMap<FeatureRunWorld, WriteState>()
 
+// method の無いツールは、ツールの名前だけにする
+function operationOf(name: string, arguments_: Readonly<Record<string, unknown>>): string {
+  const { method } = arguments_
+  return typeof method === 'string' ? `${name} ${method}` : name
+}
+
 export function stateOf(world: FeatureRunWorld): WriteState {
   const found = states.get(world)
   if (found !== undefined) return found
   const sent: string[] = []
+  const requests: SentRequest[] = []
   const responses = new Map<string, Response[]>()
   const client: ToolClient = {
     callTool(request) {
       sent.push(request.name)
-      const response = responses.get(request.name)?.shift() ?? { text: request.name === 'projects_write' ? JSON.stringify({ number: CREATED_PROJECT }) : '{}' }
+      const operation = operationOf(request.name, request.arguments)
+      const response: Response = responses.get(operation)?.shift() ?? { text: request.name === 'projects_write' ? JSON.stringify({ number: CREATED_PROJECT }) : '{}' }
+      requests.push({ operation, arguments: request.arguments, isError: response.isError === true })
       return Promise.resolve({ isError: response.isError, content: [{ type: 'text', text: response.text }] })
     },
     async close() {
@@ -67,13 +87,17 @@ export function stateOf(world: FeatureRunWorld): WriteState {
   const caller = sandboxToolCaller(client, async () => {
     await Promise.resolve()
   })
-  const created: WriteState = { sent, responses, caller, created: [], isDone: false, sandbox: process.env['PECOT_SANDBOX_REPOSITORY'] }
+  const created: WriteState = { sent, requests, responses, caller, created: [], isDone: false, sandbox: process.env['PECOT_SANDBOX_REPOSITORY'] }
   states.set(world, created)
   return created
 }
 
 function sentCount(world: FeatureRunWorld, tool: string): number {
   return stateOf(world).sent.filter(name => name === tool).length
+}
+
+function operationCount(world: FeatureRunWorld, operation: string): number {
+  return stateOf(world).requests.filter(request => request.operation === operation).length
 }
 
 function expectFailure(world: FeatureRunWorld, text: string): void {
@@ -187,8 +211,25 @@ Given('シナリオに、テスト環境でないボードに項目を追加す�
 
 Given('GitHub が、カードの追加に、1 回目は「Something went wrong while executing your query」のエラーを、2 回目は成功を返す', function (this: FeatureRunWorld) {
   const state = stateOf(this)
-  state.responses.set('projects_write', [{ isError: true, text: GRAPHQL_ERROR }])
+  state.responses.set(CARD_ADDITION, [{ isError: true, text: GRAPHQL_ERROR }])
   state.step = async () => state.caller.call('projects_write', { method: 'add_project_item', owner: OWNER, project_number: BOARD, item_owner: OWNER, item_repo: REPO, issue_number: 1 })
+})
+
+Given('シナリオに、ボードにカードを追加し、そのカードを Archived の列に移動する操作がある', function (this: FeatureRunWorld) {
+  const state = stateOf(this)
+  const card = { owner: OWNER, project_number: BOARD, item_owner: OWNER, item_repo: REPO, issue_number: 1 }
+  state.step = async () => {
+    await state.caller.call('projects_write', { ...card, method: 'add_project_item', item_type: 'issue' })
+    return state.caller.call('projects_write', { ...card, method: 'update_project_item', updated_field: { name: 'pecot-status', value: 'Archived' } })
+  }
+})
+
+Given('ボードに追加した直後のカードが、1 回目の移動では見つからず、2 回目の移動では見つかる', function (this: FeatureRunWorld) {
+  stateOf(this).responses.set(CARD_MOVE, [{ isError: true, text: ITEM_NOT_FOUND }])
+})
+
+Given('ボードに追加した直後のカードが、3 回連続で見つからない', function (this: FeatureRunWorld) {
+  stateOf(this).responses.set(CARD_MOVE, [{ isError: true, text: ITEM_NOT_FOUND }, { isError: true, text: ITEM_NOT_FOUND }, { isError: true, text: ITEM_NOT_FOUND }])
 })
 
 /**
@@ -267,8 +308,18 @@ Then(/^PR の作成が、(\d) 回(?:だけ)?送信される$/u, function (this: 
 })
 
 Then('カードの追加が、{int} 回送信される', function (this: FeatureRunWorld, count: number) {
-  const sent = sentCount(this, 'projects_write')
+  const sent = operationCount(this, CARD_ADDITION)
   if (sent !== count) throw new Error(`カードの追加は ${String(sent)} 回送信されました: ${String(stateOf(this).error)}`)
+})
+
+Then('カードの移動が、{int} 回送信される', function (this: FeatureRunWorld, count: number) {
+  const sent = operationCount(this, CARD_MOVE)
+  if (sent !== count) throw new Error(`カードの移動は ${String(sent)} 回送信されました: ${String(stateOf(this).error)}`)
+})
+
+Then('カードが、Archived の列に移動する', function (this: FeatureRunWorld) {
+  const moved = stateOf(this).requests.filter(request => request.operation === CARD_MOVE && !request.isError).map(request => request.arguments['updated_field'])
+  if (JSON.stringify(moved) !== JSON.stringify([{ name: 'pecot-status', value: 'Archived' }])) throw new Error(`カードの移動の結果が違います: ${JSON.stringify(moved)}`)
 })
 
 Then(/^Release の作成が、(\d) 回(?:だけ)?送信される$/u, function (this: FeatureRunWorld, count: string) {
@@ -280,6 +331,10 @@ Then(/^Release の作成が、(\d) 回(?:だけ)?送信される$/u, function (t
 Then('シナリオが成功する', function (this: FeatureRunWorld) {
   const state = stateOf(this)
   if (!state.isDone) throw new Error(`シナリオが失敗しました: ${String(state.error)}`)
+})
+
+Then('シナリオのエラーに、`item_not_in_project` が表示される', function (this: FeatureRunWorld) {
+  expectFailure(this, 'item_not_in_project')
 })
 
 Then('シナリオが失敗する', function (this: FeatureRunWorld) {

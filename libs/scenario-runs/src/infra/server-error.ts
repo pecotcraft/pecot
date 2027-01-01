@@ -1,9 +1,12 @@
-// GitHub の 5xx と、gh の「本文を最後まで読めない」「接続できない」の文と、GraphQL の処理の失敗の文
+// GitHub の 5xx と、gh の「本文を最後まで読めない」「接続できない」の文と、GraphQL の処理の失敗の文。
+// item_not_in_project は、ボードに Issue のカードが無いと、公式の MCP サーバが返す。
+// カードをボードに追加した直後は、カードがあっても返ることがあるので、再送する
 const SERVER_ERRORS: readonly RegExp[] = [
   /\bHTTP 5\d\d\b|https?:\/\/\S+: 5\d\d\b|\b5\d\d (?:Internal Server Error|Bad Gateway|Service Unavailable|Gateway Timeout)\b/u,
   /unexpected end of JSON input|unexpected EOF/u,
   /error connecting to |\b(?:Get|Post|Put|Patch|Delete) "https:\/\/(?:api|uploads)\.github\.com\/[^"]*": /u,
   /Something went wrong while executing your query/u,
+  /"error":"item_not_in_project"/u,
 ]
 /**
 呼び直しの前に待つ時間（ミリ秒）
@@ -29,7 +32,8 @@ export function failureText(error: unknown): string {
 
 /**
 GitHub の一時的なエラーか。gh の「(HTTP 502)」と、github-mcp-server（go-github）の「<URL>: 502」を読む。
-gh が本文を最後まで読めない失敗と、接続の失敗と、GraphQL の処理の失敗も含める
+gh が本文を最後まで読めない失敗と、接続の失敗と、GraphQL の処理の失敗も含める。
+公式の MCP サーバの item_not_in_project も、カードを追加した直後に返ることがあるので含める
 */
 export function isServerError(error: unknown): boolean {
   const text = failureText(error)
