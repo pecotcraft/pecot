@@ -211,6 +211,8 @@ export async function callWithOpsRuns(world: World, name: string): Promise<void>
   const handle = serveStdio(() => createMcpServer(TOOLS), { transport: serverTransport })
   await client.connect(clientTransport)
   mock.timers.enable({ apis: ['setTimeout', 'Date'], now: Date.now() })
+  // 変更の要求の間隔は performance.now で測定するので、進めた時刻にそろえる
+  const elapsed = mock.method(performance, 'now', () => Date.now())
   try {
     const call = client.callTool({ name, arguments: input }, { timeout: REQUEST_TIMEOUT })
     await advanceUntilDone(stateOf(world), github, call)
@@ -219,6 +221,7 @@ export async function callWithOpsRuns(world: World, name: string): Promise<void>
     commonStateOf(world).results.push(RESULT.parse(raw))
   }
   finally {
+    elapsed.mock.restore()
     mock.timers.reset()
     await client.close()
     await handle.close()

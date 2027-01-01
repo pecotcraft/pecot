@@ -172,7 +172,11 @@ export const DEFAULT_API_VERSION = '2022-11-28'
 /**
 送信の失敗（接続できない・時間切れ）。Python の httpx の例外に当たり、PecotError ではない
 */
-export class TransportFailure extends BaseError {}
+export class TransportFailure extends BaseError {
+  get isTimeout(): boolean {
+    return this.cause instanceof Error && this.cause.name === 'TimeoutError'
+  }
+}
 
 function errorCode(error: unknown): string | undefined {
   return error instanceof Error && 'code' in error && typeof error.code === 'string' ? error.code : undefined
@@ -436,6 +440,10 @@ export interface GitHubClientOptions {
   */
   readonly timeoutMilliseconds?: number | undefined
   /**
+  true なら、時間切れになった要求も再送する。既定の false では、制限時間を超えた要求をすぐに失敗にする
+  */
+  readonly retriesTimeouts?: boolean | undefined
+  /**
   変更の要求の間隔。同じインスタンスを指定したクライアントの間でも、間隔を 1 秒以上にする。既定はクライアントごとの間隔
   */
   readonly mutationInterval?: Readonly<MutationInterval> | undefined
@@ -559,6 +567,7 @@ export class GitHubClientBase {
   // GitHub の時計による、最後の応答の時刻
   private respondedAt: number | undefined
   private retryDeadline = Infinity
+  private readonly retriesTimeouts: boolean
   readonly host: string
   token: string
   readonly timeoutMilliseconds: number
@@ -570,6 +579,7 @@ export class GitHubClientBase {
     this.diagnostics = options.diagnostics
     this.host = options.host ?? 'github.com'
     this.bearer = options.bearer ?? false
+    this.retriesTimeouts = options.retriesTimeouts ?? false
     this.mutationInterval = options.mutationInterval ?? new MutationInterval()
     this.cachedResponses = options.usesConditionalRequests === true ? new Map() : undefined
     this.ghTimeoutMilliseconds = options.ghTimeoutMilliseconds ?? DEFAULT_GH_TIMEOUT_MILLISECONDS
@@ -688,7 +698,7 @@ or authenticate with the GitHub CLI:
         if (request.permanentStatuses?.includes(outcome.statusCode) === true || !isTransientFailure(outcome, request.url === this.graphqlUrl)) return outcome
       }
       catch (error: unknown) {
-        if (!(error instanceof TransportFailure)) throw error
+        if (!(error instanceof TransportFailure) || (error.isTimeout && !this.retriesTimeouts)) throw error
         outcome = error
       }
       const failedAt = performance.now()

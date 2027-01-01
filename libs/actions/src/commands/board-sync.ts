@@ -65,7 +65,7 @@ function deleteFailureMessage(failures: number): string {
 export async function runBoardSync(input: Readonly<z.output<typeof BOARD_SYNC_INPUT>>, io: CommandIo): Promise<number> {
   const out = createOutput(false, io)
   const config = requireBoardConfig(out, input.project, ['board', 'sync'])
-  const client = await makeClient(out, config)
+  const client = await makeClient(out, config, { retriesTimeouts: true })
   await requireRemainingRequests(client)
   const before = await client.getGraphqlRateLimit()
   let read: BoardRead

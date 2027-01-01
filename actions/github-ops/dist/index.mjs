@@ -39698,6 +39698,9 @@ const DEFAULT_API_VERSION = '2022-11-28';
 送信の失敗（接続できない・時間切れ）。Python の httpx の例外に当たり、PecotError ではない
 */
 class TransportFailure extends BaseError {
+    get isTimeout() {
+        return this.cause instanceof Error && this.cause.name === 'TimeoutError';
+    }
 }
 function errorCode(error) {
     return error instanceof Error && 'code' in error && typeof error.code === 'string' ? error.code : undefined;
@@ -39980,6 +39983,7 @@ class GitHubClientBase {
     // GitHub の時計による、最後の応答の時刻
     respondedAt;
     retryDeadline = Infinity;
+    retriesTimeouts;
     host;
     token;
     timeoutMilliseconds;
@@ -39990,6 +39994,7 @@ class GitHubClientBase {
         this.diagnostics = options.diagnostics;
         this.host = options.host ?? 'github.com';
         this.bearer = options.bearer ?? false;
+        this.retriesTimeouts = options.retriesTimeouts ?? false;
         this.mutationInterval = options.mutationInterval ?? new MutationInterval();
         this.cachedResponses = options.usesConditionalRequests === true ? new Map() : undefined;
         this.ghTimeoutMilliseconds = options.ghTimeoutMilliseconds ?? DEFAULT_GH_TIMEOUT_MILLISECONDS;
@@ -40105,7 +40110,7 @@ or authenticate with the GitHub CLI:
                     return outcome;
             }
             catch (error) {
-                if (!(error instanceof TransportFailure))
+                if (!(error instanceof TransportFailure) || (error.isTimeout && !this.retriesTimeouts))
                     throw error;
                 outcome = error;
             }
@@ -40363,7 +40368,7 @@ or authenticate with the GitHub CLI:
         this.retryDeadline = deadline;
     }
     /**
-    再送すると重複する変更を実行する。send は、受け取った beforeRetry を要求に渡す。
+    再送すると重複する変更の要求を送信する。send は、受け取った beforeRetry を要求に渡す。
     再送の前に findCompleted で GitHub を読み取り、完了した変更があれば、再送せずにその結果を返す。sentAfter は、最初の要求を送信する前の GitHub の時刻（エポックからのミリ秒）
     */
     async mutateOnce(send, findCompleted) {

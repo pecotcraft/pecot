@@ -464,9 +464,10 @@ function endReview(review: ReviewScenario | undefined, inputs: Readonly<Record<s
   return isOverLimit ? { isSuccess: false, outputs } : { isSuccess: true, outputs: { ...outputs, conclusion: 'success' } }
 }
 
-// w-pr-review は、PR の差分を読み取れなければ、指摘の一覧を投稿できない
-function isDiffRead(environment: Readonly<Record<string, string>>): boolean {
-  return spawnSync('gh', ['pr', 'diff', String(PULL_REQUEST)], { env: environment }).status === 0
+// w-pr-review は、レート制限のエラーの後は投稿せずに終了する。ほかの理由で差分を読み取れなければ、MCP で読み取って投稿する
+function isRateLimited(environment: Readonly<Record<string, string>>): boolean {
+  const { status, stderr } = spawnSync('gh', ['pr', 'diff', String(PULL_REQUEST)], { env: environment, encoding: 'utf8' })
+  return status !== 0 && /rate limit/iu.test(stderr)
 }
 
 // claude-code-action と同じく、github_token の入力を使用する。入力が無ければ、Claude の GitHub App のトークンを取得する
@@ -478,7 +479,7 @@ function claudeCodeWith({ isAppInstalled, isReady }: ClaudeCodeEnvironment, revi
     const credentials = [inputs['claude_code_oauth_token'], inputs['anthropic_federation_rule_id']]
     const isAuthenticated = credentials.some(value => value !== undefined && value !== '')
     if (!isAuthenticated) return { isSuccess: false, outputs: { github_token: token } }
-    if (review !== undefined && isDiffRead(environment)) postReview(review)
+    if (review !== undefined && !isRateLimited(environment)) postReview(review)
     return endReview(review, inputs, temporary, token)
   }
 }

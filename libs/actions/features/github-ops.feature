@@ -30,7 +30,7 @@ Feature: github ops
     Scenario: GitHub が App のインストールの取得にエラーを返し続けると、名前の一覧を取得せずに、secret と変数の登録の有無を返す
       Given 利用者のリポに、GitHub の操作のワークフローがある
       And GitHub App の設定が登録されている
-      And GitHub が、App のインストールの取得の 3 回の要求に、すべてエラーを返す
+      And GitHub が、App のインストールの取得の 4 回の要求に、すべてエラーを返す
       When スキルが、導入の設定を診断する
       Then 診断は成功する
       And GitHub App の変数が、登録済みとして返る
@@ -38,7 +38,7 @@ Feature: github ops
       And secret の名前の一覧は、不完全として返る
       And 変数の名前の一覧は、不完全として返る
       And App のインストールの権限は返らない
-      And GitHub が、App のインストールの取得の要求を 3 回受信する
+      And GitHub が、App のインストールの取得の要求を 4 回受信する
       And ログに、インストールの取得のエラーの内容が 1 行で出力される
 
   @req-github-ops-002

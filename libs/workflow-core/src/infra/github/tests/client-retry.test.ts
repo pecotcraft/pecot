@@ -14,6 +14,7 @@ import { CancelledError } from '../../../domain/errors.js'
 import { JSON_NULL } from '../../../domain/json-null.js'
 import type { JsonObject } from '../../../domain/json.js'
 import { GitHubClientBase } from '../client.js'
+import type { GitHubClientOptions } from '../client.js'
 import { QUERY_GET_PROJECT_ID_USER } from '../queries.js'
 import { startServer, useFakeGithub } from './fake-client.js'
 
@@ -29,8 +30,8 @@ function graphqlError(type: string, message: string): ResponseSpec {
   return { status: 200, body: { data: JSON_NULL, errors: [{ type, message }] } }
 }
 
-function createClient(timeoutMilliseconds?: number): GitHubClientBase {
-  return new GitHubClientBase({ diagnostics: ignoredDiagnostics, token: 't', timeoutMilliseconds })
+function createClient(options: Readonly<Pick<GitHubClientOptions, 'retriesTimeouts' | 'timeoutMilliseconds'>> = {}): GitHubClientBase {
+  return new GitHubClientBase({ diagnostics: ignoredDiagnostics, token: 't', ...options })
 }
 
 async function runQuery(client: GitHubClientBase): Promise<JsonObject> {
@@ -165,30 +166,44 @@ describe('時間切れの再送', () => {
     for (const close of closers.splice(0)) close()
   })
 
-  it('1 回目の要求が時間切れになると、時間切れまでの時間を計り直して再送する', async () => {
-    await explains('クライアントのテストです。1 回目の要求が時間切れになる場合、2 回目の要求は時間を計り直して送信し、成功した結果を返すことを確認します。')
-    const received = await givenStep('1 回目の要求だけ、応答を返さないサーバがある', async () => {
-      const urls: (string | undefined)[] = []
-      const server = createServer((request, response) => {
-        urls.push(request.url)
-        if (urls.length > 1) response.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(FOUND.body))
-      })
-      closers.push(() => {
-        server.close()
-        server.closeAllConnections()
-      })
-      await new Promise<void>((resolve) => {
-        server.listen(0, '127.0.0.1', resolve)
-      })
-      const address = server.address()
-      const port = typeof address === 'object' ? address?.port : undefined
-      setEnvironment({ PECOT_GITHUB_API_URL: `http://127.0.0.1:${String(port)}` })
-      return urls
+  // 1 回目の要求だけ、応答を返さないサーバ。受信した要求の URL を返す
+  async function startUnresponsive(): Promise<readonly (string | undefined)[]> {
+    const urls: (string | undefined)[] = []
+    const server = createServer((request, response) => {
+      urls.push(request.url)
+      if (urls.length > 1) response.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(FOUND.body))
     })
-    const result = await whenStep('時間切れの短いクライアントで GraphQL のクエリを実行する', async () => await runQuery(createClient(500)))
+    closers.push(() => {
+      server.close()
+      server.closeAllConnections()
+    })
+    await new Promise<void>((resolve) => {
+      server.listen(0, '127.0.0.1', resolve)
+    })
+    const address = server.address()
+    const port = typeof address === 'object' ? address?.port : undefined
+    setEnvironment({ PECOT_GITHUB_API_URL: `http://127.0.0.1:${String(port)}` })
+    return urls
+  }
+
+  it('時間切れの再送を有効にすると、時間切れまでの時間を計り直して再送する', async () => {
+    await explains('クライアントのテストです。時間切れの再送を有効にし、1 回目の要求が時間切れになる場合、2 回目の要求は時間を計り直して送信し、成功した結果を返すことを確認します。')
+    const received = await givenStep('1 回目の要求だけ、応答を返さないサーバがある', startUnresponsive)
+    const result = await whenStep('時間切れの再送を有効にしたクライアントで GraphQL のクエリを実行する', async () => await runQuery(createClient({ timeoutMilliseconds: 500, retriesTimeouts: true })))
     thenStepSync('2 回目の要求の結果を返す', () => {
       expect(result).toEqual({ user: { id: 'U' } })
       expect(received).toHaveLength(2)
+    })
+  })
+
+  it('既定では、時間切れになった要求を再送せずに失敗する', async () => {
+    await explains('クライアントのテストです。1 回目の要求が時間切れになる場合、既定のクライアントは、再送せずに時間切れの例外を発生させることを確認します。')
+    const received = await givenStep('1 回目の要求だけ、応答を返さないサーバがある', startUnresponsive)
+    const outcome = await whenStep('既定のクライアントで GraphQL のクエリを実行する', async () => await settledOf(async () => await runQuery(createClient({ timeoutMilliseconds: 500 }))))
+    await thenStep('1 回だけ送信し、時間切れの例外を発生させる', async () => {
+      await expect(replayAsync(outcome)).rejects.toThrow('timed out')
+      expect(received).toHaveLength(1)
+      expect(waits()).toEqual([])
     })
   })
 })
