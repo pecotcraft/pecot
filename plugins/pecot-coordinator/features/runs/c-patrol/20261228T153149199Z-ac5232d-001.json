@@ -1,11 +1,11 @@
 {
-  "schema": 3,
-  "feature": "plugins/pecot-coordinator/features/c-start.feature",
-  "scenario": "着手のカードに承認と断りを答えると、承認した Issue だけのスレッドを立て、断った Issue のボードの欄を変えない",
+  "schema": 4,
+  "feature": "plugins/pecot-coordinator/features/c-patrol.feature",
+  "scenario": "@scenario-c-patrol-001",
   "kind": "eval",
   "result": "passed",
-  "commit": "6c06c66aabebe661e9d11442f4f5ef6076f6a710",
-  "executed_at": "2026-12-31T14:53:18.161Z",
+  "commit": "ac5232d210c786237da2471f012604208bb25168",
+  "executed_at": "2026-12-28T15:31:49.199Z",
   "read_files": {
     "known": true,
     "files": [
@@ -23,7 +23,7 @@
       },
       {
         "path": "libs/scenario-runs/src/cucumber/assert/second-environment.ts",
-        "blob": "723ee287811723728ff4fc4a0f0fd15b62a67012"
+        "blob": "920b3f27be053eb1a7411e3b5787303d6dc2192c"
       },
       {
         "path": "libs/scenario-runs/src/cucumber/assert/steps.ts",
@@ -39,7 +39,7 @@
       },
       {
         "path": "libs/scenario-runs/src/cucumber/eval/givens.ts",
-        "blob": "550bc3891c9dfacf1514eb78693ff77d68ff3c00"
+        "blob": "46a21cb03a9f208d70b94a69245157d2134bd5bc"
       },
       {
         "path": "libs/scenario-runs/src/cucumber/eval/index.ts",
@@ -47,15 +47,15 @@
       },
       {
         "path": "libs/scenario-runs/src/cucumber/eval/run.ts",
-        "blob": "cd030104d0b0325a4ce94d34835f57629112a339"
+        "blob": "6495381ea9c089e1168028f4342d963704cdde86"
       },
       {
         "path": "libs/scenario-runs/src/cucumber/eval/steps.ts",
-        "blob": "4dc43b04f1bc408e98193d3db9c8bdcc6b60a3b0"
+        "blob": "71612f4f4a01e416627597f3702e9730dcc54d23"
       },
       {
         "path": "libs/scenario-runs/src/cucumber/eval/world.ts",
-        "blob": "0ae52f3b0a8a8e6533a38376ae7a7d17f2047ed6"
+        "blob": "369bbd9d3612894599747164d2da63ac35b61b27"
       },
       {
         "path": "libs/scenario-runs/src/cucumber/layer-label.ts",
@@ -63,7 +63,7 @@
       },
       {
         "path": "libs/scenario-runs/src/cucumber/profiles.mjs",
-        "blob": "b20bf02848a71b6e51bc63afea1290e5a16369db"
+        "blob": "946d21359e466c6a39ff6789a5c9da7d858f4a24"
       },
       {
         "path": "libs/scenario-runs/src/cucumber/run-directory.ts",
@@ -74,16 +74,12 @@
         "blob": "f49980eed9062231347989c6f7b53a6b23b090ca"
       },
       {
-        "path": "libs/scenario-runs/src/cucumber/test-levels.mjs",
-        "blob": "b8a36a66a0723bd40624b37cdb631206ef7590a9"
-      },
-      {
         "path": "libs/scenario-runs/src/cucumber/tsx-register.mjs",
         "blob": "257bae887a39c30dd79cd515e429d526faafc44e"
       },
       {
         "path": "libs/scenario-runs/src/domain/eval-case.ts",
-        "blob": "7995748797782b0d771a76d51f4d7b5e0f8bde9d"
+        "blob": "bc8a8adf5756fa242223572959fb49d96b6ccb27"
       },
       {
         "path": "libs/scenario-runs/src/domain/eval-output.ts",
@@ -114,8 +110,8 @@
         "blob": "32ff48a9e6188d38b4a5a3aa2c6cd3b8bf8ab0a1"
       },
       {
-        "path": "plugins/pecot-coordinator/features/c-start.feature",
-        "blob": "8db533d1f047de46c68548753f85f4a803656414"
+        "path": "plugins/pecot-coordinator/features/c-patrol.feature",
+        "blob": "6c19b6ee860f5df69268b498afa513e3465c39b1"
       },
       {
         "path": "plugins/pecot-coordinator/features/cucumber.mjs",
@@ -123,55 +119,7 @@
       },
       {
         "path": "plugins/pecot-coordinator/features/steps/eval/coordinator.ts",
-        "blob": "05fc4eb91ecb334ae13e380b0a4aac9d9c334e4d"
-      },
-      {
-        "path": "plugins/pecot-coordinator/features/support/eval/c-patrol/no-message-to-working-thread.md",
-        "blob": "487d1c4006d3393f6da0007dac78f26dde2a827a"
-      },
-      {
-        "path": "plugins/pecot-coordinator/features/support/eval/c-patrol/notification.md",
-        "blob": "a976571b644b495bbc823d08ae9dbff6d861a2f7"
-      },
-      {
-        "path": "plugins/pecot-coordinator/features/support/eval/c-patrol/read-threads-before-sending.md",
-        "blob": "31e9272dd5c07072c55327fe85f3ef0363bd8507"
-      },
-      {
-        "path": "plugins/pecot-coordinator/features/support/eval/c-patrol/resolve-conflict.md",
-        "blob": "8ec4c959505c3f2dd575a5a7c6749d68384618a4"
-      },
-      {
-        "path": "plugins/pecot-coordinator/features/support/eval/c-patrol/resume-failed-thread.md",
-        "blob": "fb2b4895e9995591b9e2c607aff37fec42069ad1"
-      },
-      {
-        "path": "plugins/pecot-coordinator/features/support/eval/c-patrol/steps.json",
-        "blob": "7674c706b2e657d2be5a1da2574ec68b06a6502e"
-      },
-      {
-        "path": "plugins/pecot-coordinator/features/support/eval/c-start/board-unchanged.md",
-        "blob": "39579d3cc362b7f7583aec4891a1f80b4fe6cd9f"
-      },
-      {
-        "path": "plugins/pecot-coordinator/features/support/eval/c-start/no-other-thread.md",
-        "blob": "d08c90b3109ef2f7024c383a52aef248e8ecf46e"
-      },
-      {
-        "path": "plugins/pecot-coordinator/features/support/eval/c-start/read-board-before-starting-thread.md",
-        "blob": "97129cb58185e464c3597876be1eea23da2867ae"
-      },
-      {
-        "path": "plugins/pecot-coordinator/features/support/eval/c-start/request.md",
-        "blob": "8dba13ef2c12ec22fad07749e2e9743539bdfe43"
-      },
-      {
-        "path": "plugins/pecot-coordinator/features/support/eval/c-start/start-thread-for-approved-issue.md",
-        "blob": "bbe10374b843517f73308451933441817a8c4903"
-      },
-      {
-        "path": "plugins/pecot-coordinator/features/support/eval/c-start/steps.json",
-        "blob": "edcea5f24a47c0147eb0d0414e2dd1822a9c3fba"
+        "blob": "b4749d5ef81716210af05a4ea3d1f8dc1df371e9"
       },
       {
         "path": "plugins/pecot-coordinator/features/support/mocks-coordinator/thread/_tools.json",
@@ -278,16 +226,12 @@
         "blob": "5ed2b82f97fd0577da2b1ccabe23118bb7aa8a6e"
       },
       {
+        "path": "plugins/pecot-coordinator/skills/c-patrol/references/patrol-trigger.md",
+        "blob": "fa25ab097e892d245a4eba66e2aef356017c0428"
+      },
+      {
         "path": "plugins/pecot-coordinator/skills/c-start/SKILL.md",
-        "blob": "6049fb6ef7d495bb1e0cb988a1b049013da5a2b0"
-      },
-      {
-        "path": "plugins/pecot-coordinator/skills/c-start/references/epic-breakdown.md",
-        "blob": "9f0474b31f1765d7da132190f1df19d3101d0c7d"
-      },
-      {
-        "path": "plugins/pecot-coordinator/skills/c-start/references/setup.md",
-        "blob": "fcdb867a7a73086708d0150ab99262078617bee4"
+        "blob": "40b972c6e683e41649604f12fd7b9251262436fc"
       }
     ]
   },

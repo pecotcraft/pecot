@@ -459,6 +459,7 @@ def test_tests_switch_to_report_commit_before_the_dev_container() -> None:
             "Restore workspace owner",
             "Stage results",
             "Upload results",
+            "Upload Cucumber Messages",
         ]
         switch = _step("tests", "Check out report commit")
         assert 'git checkout --force "$COMMIT"' in switch["run"]
@@ -509,9 +510,9 @@ def test_tests_upload_results_with_hidden_files() -> None:
     with given_step("test-report.yml の Upload results の step がある"):
         pass
     with when_step("結果の upload の step を読む"):
-        (upload,) = _uses("tests", "actions/upload-artifact")
+        upload = _step("tests", "Upload results")
     with then_step("隠しファイルを含めて artifact として上げる"):
-        assert upload["name"] == "Upload results"
+        assert upload["uses"].startswith("actions/upload-artifact@")
         assert upload["with"] == {
             "name": "allure-results-${{ matrix.slug }}",
             "path": "${{ runner.temp }}/test-report-results/",
@@ -522,6 +523,35 @@ def test_tests_upload_results_with_hidden_files() -> None:
             "if-no-files-found": "error",
         }
         assert _job("tests")["env"]["RESULTS"] == "${{ matrix.results }}"
+
+
+@allure.title("Cucumber Messages は、3 つのワークフローのどのテストの job でも、同じ設定で保存する")
+def test_cucumber_messages_are_uploaded_the_same_way() -> None:
+    """`Upload Cucumber Messages` の step のテストです。`ci.yml`・`system-integration.yml`・`test-report.yml` のシナリオを実行する 5 つの job で、内容が同じことを確認します。条件が `!cancelled()` だけで、保存できなくても job を失敗させず、保存期間が 30 日であることも確認します。"""
+    with given_step("シナリオを実行する 5 つの job がある"):
+        jobs = [
+            ("tests", _CI),
+            *((job, path) for path in (_MAIN, _REPORT) for job in ("tests", "system-tests")),
+        ]
+    with when_step("Cucumber Messages を保存する step を読む"):
+        first, *others = [_step(job, "Upload Cucumber Messages", path) for job, path in jobs]
+    with then_step("どの job でも、テストが失敗しても 30 日間保存する"):
+        assert all(step == first for step in others)
+        assert first["if"] == "${{ !cancelled() }}"
+        assert first["continue-on-error"] is True
+        assert first["uses"].startswith("actions/upload-artifact@")
+        assert first["with"] == {
+            "name": "cucumber-messages-${{ matrix.slug }}",
+            "path": "".join(
+                f"{root}/test-results/*/cucumber-messages/messages.ndjson\n"
+                for root in (".githooks", "libs/*", "plugins/*")
+            ),
+            "retention-days": 30,
+            "overwrite": True,
+            # 無いと .githooks/ の下のテストスイートの結果が外れる。
+            "include-hidden-files": True,
+            "if-no-files-found": "ignore",
+        }
 
 
 def _stage_repo(tmp_path: Path) -> tuple[Path, str]:

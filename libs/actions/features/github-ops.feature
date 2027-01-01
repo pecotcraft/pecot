@@ -5,7 +5,7 @@ Feature: github ops
   @req-github-ops-001
   Rule: github-ops の workflow-doctor は、App のインストールの権限を返す
 
-    @system-integration @github
+    @system-integration @github @scenario-github-ops-001
     Scenario: 導入の設定を診断すると、App のインストールの権限を返す
       Given 利用者のリポに、GitHub の操作のワークフローがある
       And GitHub App の設定が登録されている
@@ -15,7 +15,7 @@ Feature: github ops
       And App のインストールの権限に、secret の読み取りが含まれる
       And ログと結果に、secret の値は出力されない
 
-    @component-integration
+    @component-integration @scenario-github-ops-002
     Scenario: secret の読み取りの権限が無い App でも、インストールの権限を返す
       Given 利用者のリポに、GitHub の操作のワークフローがある
       And GitHub App の設定が登録されている
@@ -26,7 +26,7 @@ Feature: github ops
       And App のインストールの権限に、secret の読み取りは含まれない
       And ログと結果に、secret の値は出力されない
 
-    @component-integration @sandbox-exclusive
+    @component-integration @sandbox-exclusive @scenario-github-ops-003
     Scenario: GitHub が App のインストールの取得にエラーを返し続けると、名前の一覧を取得せずに、secret と変数の登録の有無を返す
       Given 利用者のリポに、GitHub の操作のワークフローがある
       And GitHub App の設定が登録されている
@@ -44,7 +44,7 @@ Feature: github ops
   @req-github-ops-002
   Rule: github-ops の workflow-doctor は、`Unexpected input(s)` の警告を出力せずに、secret と variable の名前の一覧を返す
 
-    @system-integration @github @sandbox-exclusive
+    @system-integration @github @sandbox-exclusive @scenario-github-ops-004
     Scenario: 導入の設定を診断すると、警告が表示されずに、secret と変数の名前の一覧を返す
       Given 利用者のリポに、GitHub の操作のワークフローがある
       And GitHub App の設定が登録されている
@@ -58,7 +58,7 @@ Feature: github ops
   @req-github-ops-003
   Rule: github-ops は、もしレート制限が原因で一時ブランチの削除かトークンの失効を省略したなら、省略した処理をログに警告する
 
-    @system
+    @system @scenario-github-ops-005
     Scenario: GitHub が添付する画像の取得に「API rate limit exceeded」のエラーを返すと、一時ブランチの名前を警告に出力する
       Given 利用者のリポに、GitHub の操作のワークフローがある
       And そのリポに、画像を含む一時ブランチがある
@@ -66,7 +66,7 @@ Feature: github ops
       When スキルが、PR に画像を添付する
       Then ログに、一時ブランチの名前を含む `warning:` の行が出力される
 
-    @system
+    @system @scenario-github-ops-006
     Scenario: GitHub が secret の名前の取得に「API rate limit exceeded」のエラーを返すと、トークンを失効させていないという警告を出力する
       Given 利用者のリポに、GitHub の操作のワークフローがある
       And GitHub App の設定が登録されている
@@ -77,7 +77,7 @@ Feature: github ops
   @req-github-ops-004
   Rule: github-ops の pr-attach は、再実行されると、PR の本文に参照がある画像だけを添付する
 
-    @system
+    @system @scenario-github-ops-007
     Scenario: after.png を添付した後に停止した job を再実行すると、残りの before.png だけを添付する
       Given 利用者のリポに、GitHub の操作のワークフローがある
       And PR の本文に、before.png と after.png の参照がある
@@ -90,7 +90,7 @@ Feature: github ops
   @req-github-ops-005
   Rule: github-ops の pr-attach は、再実行されると、添付しない画像の名前をログに警告する
 
-    @system
+    @system @scenario-github-ops-008
     Scenario: screen.png を参照していない PR の job を再実行すると、screen.png を警告に出力する
       Given 利用者のリポに、GitHub の操作のワークフローがある
       And そのリポに、screen.png を含む一時ブランチがある

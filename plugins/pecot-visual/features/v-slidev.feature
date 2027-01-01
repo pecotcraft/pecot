@@ -6,6 +6,7 @@ Feature: v-slidev
   @req-v-slidev-001
   Rule: v-slidev は、利用者が指定した文書の内容から、Slidev のスライドを作成する。ページは利用者が承認したアウトライン表のとおりに作成し、図の枠のページには draw.io の図を描く
 
+    @scenario-v-slidev-001
     Scenario: アウトラインを承認すると、表の行の順に、表のレイアウトとメッセージでページを作り、図の枠のページの図を描く
       Given 利用者がクラウドのスレッドで pecot-visual を読み込んでいる
       And Claude はスレッドの返信と決定のカードで利用者に伝える

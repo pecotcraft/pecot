@@ -1,7 +1,7 @@
 {
-  "schema": 3,
+  "schema": 4,
   "feature": "plugins/pecot-workflow/features/w-pr.feature",
-  "scenario": "PR を頼むと、Issue を閉じ、計画のシナリオごとに Green の出力を載せ、2 つの commit の変更を挙げた PR を作る",
+  "scenario": "@scenario-w-pr-001",
   "kind": "eval",
   "result": "passed",
   "commit": "1c08bab43340447af7ed6473ef6f6b6e83b82556",

@@ -6,6 +6,7 @@ Feature: c-patrol
   @req-c-patrol-001
   Rule: c-patrol は、巡回の通知が届くと Issue の作業を担当するスレッドをヘルスチェックし、停止したスレッドに作業の再開を、main とコンフリクトした PR のスレッドに rebase を頼む
 
+    @scenario-c-patrol-001
     Scenario: 巡回の通知が届くと、止まったスレッドに続きを、コンフリクトした PR のスレッドに rebase を頼み、作業中のスレッドには送らない
       Given coordinator が、pecot-coordinator を読み込んでいる
       And プロジェクトに、リポジトリをつないでいる

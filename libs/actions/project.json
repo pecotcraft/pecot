@@ -223,7 +223,7 @@
         "runtime",
         "env"
       ],
-      "outputs": ["{projectRoot}/test-results/test-features/allure-results"],
+      "outputs": ["{projectRoot}/test-results/test-features/allure-results", "{projectRoot}/test-results/test-features/cucumber-messages"],
       "dependsOn": [
         "install",
         {
@@ -237,7 +237,7 @@
         "description": "features/ の Scenario のうち、@system と @system-integration の無いものを Cucumber.js で実行する。step 定義は actions/workflows/ のワークフローと、commit した actions/github-ops/dist を読み込む。"
       },
       "options": {
-        "command": "rm -rf test-results/test-features/allure-results && pnpm exec cucumber-js --config features/cucumber.mjs --parallel 0 --tags 'not @system and not @system-integration' --format-options '{\"resultsDir\":\"test-results/test-features/allure-results\"}'",
+        "command": "rm -rf test-results/test-features/allure-results test-results/test-features/cucumber-messages && pnpm exec cucumber-js --config features/cucumber.mjs --format message:test-results/test-features/cucumber-messages/messages.ndjson --parallel 0 --tags 'not @system and not @system-integration' --format-options '{\"resultsDir\":\"test-results/test-features/allure-results\"}'",
         "cwd": "libs/actions"
       }
     },
@@ -306,7 +306,7 @@
         "runtime",
         "env"
       ],
-      "outputs": ["{projectRoot}/test-results/test-features-github/allure-results"],
+      "outputs": ["{projectRoot}/test-results/test-features-github/allure-results", "{projectRoot}/test-results/test-features-github/cucumber-messages"],
       "metadata": {
         "description": "features/ の @system と @system-integration の Scenario を Cucumber.js で実行する。@system は GitHub に接続しない。開発者向けのコマンドの Scenario は、bin のコマンドを一時ディレクトリで実行する。@system-integration は、@github があればテスト環境のリポで、無ければ一時の Git リポジトリで実行する。<feature>:<line> で Scenario を指定できる。.feature は、実行する Scenario の中身のハッシュ（system-pickles.mjs）を入力にする。CI は、PECOT_TEST_FEATURES_SCENARIOS で、変更した Scenario だけを実行させる。"
       },

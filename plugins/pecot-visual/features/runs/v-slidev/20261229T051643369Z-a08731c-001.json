@@ -1,7 +1,7 @@
 {
-  "schema": 3,
+  "schema": 4,
   "feature": "plugins/pecot-visual/features/v-slidev.feature",
-  "scenario": "アウトラインを承認すると、表の行の順に、表のレイアウトとメッセージでページを作り、図の枠のページの図を描く",
+  "scenario": "@scenario-v-slidev-001",
   "kind": "eval",
   "result": "passed",
   "commit": "a08731c1750207fc1775b2ff458e468b030f95b4",

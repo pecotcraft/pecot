@@ -23,7 +23,7 @@ const KNOWN = assertRecord({ known: true, files: [{ path: FEATURE, blob: 'aaa' }
 
 function input(scenarios: readonly ScenarioEntry[], records: Readonly<Record<string, ScenarioRecord>>, blobs: ReadonlyMap<string, string>): SelectInput {
   const byName = new Map(Object.entries(records))
-  return { scenarios, recordsOf: (_feature, name) => [byName.get(name)].filter(record => record !== undefined), currentBlobs: blobs }
+  return { scenarios, recordsOf: ({ name }) => [byName.get(name)].filter(record => record !== undefined), currentBlobs: blobs }
 }
 
 describe('location', () => {
@@ -128,7 +128,7 @@ function evalInput(current: readonly string[], base: readonly string[], isRerun 
     scenarios: [evalEntry(W_PR), evalEntry(W_ACTIVE), { feature: W_PR, name: 'assert', line: 9, kind: 'assert' }],
     project: scenarioProject('pecot-workflow'),
     changedFiles: ['plugins/pecot-workflow/skills/w-pr/SKILL.md'],
-    recordFilesOf: feature => (feature === W_PR ? current : []),
+    recordFilesOf: ({ feature }) => (feature === W_PR ? current : []),
     baseRecordFiles: new Set(base),
     rerun: isRerun,
   }
