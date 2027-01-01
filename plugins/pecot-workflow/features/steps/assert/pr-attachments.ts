@@ -82,7 +82,8 @@ async function attach(world: AssertWorld, names: readonly string[], reference?: 
   const input = { pr_ref: reference ?? target.reference, files: names.map(name => target.pathOf(name)), ...target.directory !== undefined && { directory: target.directory } }
   const { tasks } = stateOf(world)
   if (tasks === undefined) {
-    await callTools(world, [{ name: TOOL, arguments: input }], CALL_TIMEOUT)
+    // timeout を渡すと、一時的なエラーで呼び出し直す。テストダブルのエラーは、Scenario が確認する結果なので渡さない
+    await callTools(world, [{ name: TOOL, arguments: input }], world.sandbox === undefined ? undefined : CALL_TIMEOUT)
     return
   }
   await connect(world)

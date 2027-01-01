@@ -1,0 +1,19 @@
+{
+  "schema": 4,
+  "feature": "plugins/pecot-workflow/features/w-issueize.feature",
+  "scenario": "@scenario-w-issueize-001",
+  "kind": "eval",
+  "result": "failed",
+  "commit": "381c1cbc6a98f8c8c04842c0fde1a16d2c3d2b98",
+  "executed_at": "2026-12-31T14:56:25.800Z",
+  "read_files": {
+    "known": false,
+    "files": []
+  },
+  "eval": {
+    "runs": 3,
+    "pass_rate": 0.9444444444444445,
+    "threshold": 1,
+    "previous_pass_rate": 1
+  }
+}

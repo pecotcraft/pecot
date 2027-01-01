@@ -5,7 +5,7 @@ Feature: aws_lambda_list_event_source_mappings
   @req-aws_lambda_list_event_source_mappings-001
   Rule: aws_lambda_list_event_source_mappings は、イベントソースと関数のマッピングの一覧を返す
 
-    @component-integration
+    @component-integration @scenario-aws_lambda_list_event_source_mappings-001
     Scenario: 関数を起動するキューの一覧を取得すると、2 組のキューと関数をすべて返す
       Given Lambda に、キュー order-events が関数 order-notifier を起動する設定がある
       Given Lambda に、キュー refund-events が関数 refund-notifier を起動する設定がある

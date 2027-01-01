@@ -9,12 +9,13 @@ import { printNul } from '../../../workflow-core/tests/_helpers/fake-executables
 import { recordPath } from '../../src/domain/projects.js'
 import type { ScenarioRecord } from '../../src/domain/record.js'
 import { readRunRecords, writeScenarioRecord } from '../../src/infra/files.js'
-import { AT_10, AT_11, blobOf, commitAll, commitRecord, createSkillRepository, evalRunRecord, git, placeRecord, PR_FEATURE, PR_SCENARIO, PR_SKILL, WORKFLOW_FEATURES, write, writeSkillFiles } from './run-records.js'
+import { AT_10, AT_11, blobOf, commitAll, commitRecord, createSkillRepository, evalRunRecord, git, placeRecord, PR_FEATURE, PR_SCENARIO, PR_SCENARIO_ID, PR_SKILL, WORKFLOW_FEATURES, write, writeSkillFiles } from './run-records.js'
 import { installGit, REPO_ROOT, runDeveloperCommand } from './world.js'
 import type { FeatureRunWorld } from './world.js'
 
 const SKILL_TEXT = 'w-pr のスキル\n'
-const REMOVED_SCENARIO = '.feature から削除したシナリオ'
+// .feature に無いシナリオの識別子
+const REMOVED_SCENARIO_ID = '@scenario-w-pr-002'
 const ASSERT_SCENARIO = 'システムテストの例'
 const AFTER_MERGE = 'plugins/pecot-workflow/skills/w-pr/references/after-merge.md'
 // git のテストダブルが答える SHA
@@ -130,7 +131,7 @@ Given(/^リポジトリに、現在のファイルと一致(する|しない)、
   const { placed, repository } = stateOf(this)
   if (placed.size === 0) skillRepository(this)
   const record = skillRecord(repository, hour === 10 ? AT_10 : AT_11, match === 'する' ? SKILL_TEXT : '別のスキル\n')
-  placed.set(hour, recordPath(PR_FEATURE, PR_SCENARIO, record.executed_at, record.commit))
+  placed.set(hour, recordPath(PR_FEATURE, PR_SCENARIO_ID, record.executed_at, record.commit))
   commitRecord(repository, record)
 })
 
@@ -167,7 +168,7 @@ Given(/^リポジトリに、`\.feature` から削除したシナリオの記録
   const state = stateOf(this)
   const { repository } = state
   for (const executedAt of [AT_10, AT_11]) {
-    state.deleted.push(writeScenarioRecord(repository, PR_FEATURE, REMOVED_SCENARIO, skillRecord(repository, executedAt, SKILL_TEXT)))
+    state.deleted.push(writeScenarioRecord(repository, PR_FEATURE, REMOVED_SCENARIO_ID, skillRecord(repository, executedAt, SKILL_TEXT)))
     commitAll(repository, `removed ${executedAt}`)
   }
 })
@@ -246,8 +247,8 @@ Then(/^`\.feature` から削除したシナリオの記録が、2 つとも削�
 })
 
 Then('w-pr の eval の記録が削除されない', function (this: FeatureRunWorld) {
-  const names = readRunRecords(stateOf(this).repository, PR_FEATURE).map(found => found.record.scenario)
-  if (JSON.stringify(names) !== JSON.stringify([PR_SCENARIO])) throw new Error(`残った記録が違います: ${JSON.stringify(names)}`)
+  const ids = readRunRecords(stateOf(this).repository, PR_FEATURE).map(found => found.record.scenario)
+  if (JSON.stringify(ids) !== JSON.stringify([PR_SCENARIO_ID])) throw new Error(`残った記録が違います: ${JSON.stringify(ids)}`)
 })
 
 Then(/^(\d+) 時の記録が削除され(る|ない)$/u, function (this: FeatureRunWorld, hour: number, expected: string) {

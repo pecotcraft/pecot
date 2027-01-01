@@ -29,6 +29,7 @@ step 名は英語で、Actions でよく使う形にする。Actions の画面�
     - `checks (lint-<組>)`: 組の project の lint を実行する。組は `pecot-workflow`・`pecot-visual`・`others`
   - tests の job は job 内に nx リモートキャッシュのサーバを持ち、同じ PR の前の run で成功したテストスイートの結果だけを取り込む
   - 同じリポの PR とマージキューの run は、成功したテストスイートの Allure の結果を `allure-results-<slug>`（30 日）に上げる。マージキューの lanes の job は、変更が届いたテストスイートと結果を持つ run を `lane-sources` に上げる。どちらも開発版のテストレポートの材料
+  - シナリオの結果の Cucumber Messages を、テストが失敗しても `cucumber-messages-<slug>`（30 日）にアップロードする。fork の PR の run も同じ。`system-integration.yml`・`test-report.yml` のテストの job も同じ step を持つ。ほかのツールで結果を読むための artifact で、サイトには掲載しない
   - ドキュメントサイトは作らない
   - `lanes` と `tests` の job は `PECOT_TEST_LEVELS: exclude-system-integration` を設定し、システム統合テストを実行しない。システム統合テストは、マージの後に `system-integration.yml` が実行する
     - 一部のテストだけがシステム統合テストのテストスイートでは、ほかのテストを実行する。システム統合テストだけのテストスイートは、一覧に含めない

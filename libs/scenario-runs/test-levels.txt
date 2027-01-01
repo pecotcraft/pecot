@@ -2,6 +2,7 @@
 component tests/
 component-integration tests/cli.test.ts
 component-integration tests/commands.test.ts
+component-integration tests/cucumber-config.test.ts
 component-integration tests/infra/
 system-integration tests/infra/git.test.ts
 component-integration tests/test-features.test.ts

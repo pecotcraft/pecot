@@ -13,7 +13,7 @@ import { installFakeResponses, printNul, unexpectedFakeCalls } from '../../../li
 
 const require = createRequire(import.meta.url)
 const MODULES = ['version-actions.js', 'package-version-actions.js', 'actions-version-actions.js']
-const RECORD = 'plugins/pecot-workflow/features/runs/gone/20261201T000000000Z-ccccccc-00000000.json'
+const RECORD = 'plugins/pecot-workflow/features/runs/gone/20261201T000000000Z-ccccccc-001.json'
 
 // Scenario の無くなった記録のあるディレクトリ。git は、ルートと HEAD のファイルの一覧だけを答える
 function directoryWithOrphan() {
@@ -24,7 +24,7 @@ function directoryWithOrphan() {
     rmSync(root, { recursive: true, force: true })
   })
   mkdirSync(path.dirname(path.join(root, RECORD)), { recursive: true })
-  writeFileSync(path.join(root, RECORD), JSON.stringify({ schema: 3, feature: 'f', scenario: 's', kind: 'eval', result: 'passed', commit: 'c', executed_at: 't', read_files: { known: true, files: [] }, eval: null }))
+  writeFileSync(path.join(root, RECORD), JSON.stringify({ schema: 4, feature: 'f', scenario: '@scenario-gone-001', kind: 'eval', result: 'passed', commit: 'c', executed_at: 't', read_files: { known: true, files: [] }, eval: null }))
   const bin = path.join(root, 'bin')
   mkdirSync(bin)
   installFakeResponses(bin, 'git', [

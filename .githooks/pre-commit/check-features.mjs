@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // .feature の各 Scenario が、Then の step とテストレベルのタグを持ち、step を Given・When・Then の順に並べているかを確かめる。
-// 決まりは .claude/rules/test-features.md の「書き方」。Cucumber.js が実行する単位の pickle で判定する。
+// 要件とシナリオの識別子と、.feature のファイル名の重複も確かめる。
+// 決まりは .claude/rules/test-features.md の「書き方」。step とテストレベルは、Cucumber.js が実行する単位の pickle で判定する。
 
 import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
@@ -57,19 +58,25 @@ const parse = (source, uri) => {
 
 // 要件の識別子（contracts/requirement-tag.md）。Rule にだけ、リポで一意の @req-<.feature のファイル名>-<番号> を 1 つ付与できる
 const REQ_PREFIX = /^@req-/i;
-const REQ_NUMBER = /^(?:\d{3}|[1-9]\d{3,})$/;
+// 番号と .feature の名前の形は、要件の識別子とシナリオの識別子で同じにする
+const ID_NUMBER = /^(?:\d{3}|[1-9]\d{3,})$/;
 // 識別子を読む docs-site・test_report の正規表現と同じ文字
-const REQ_STEM = /^[\d_a-z-]+$/;
+const ID_STEM = /^[\d_a-z-]+$/;
 const FEATURE_FILE = /(^|\/)features\/.*\.feature$/;
 const SKIPPED_DIRECTORIES = new Set([".git", "node_modules", ".nx", ".pnpm-store", "dist"]);
 
 const isRequirement = (tag) => REQ_PREFIX.test(tag.name);
 
+// シナリオの識別子。シナリオにだけ、@scenario-<.feature のファイル名>-<番号> を 1 つ付与できる
+const SCENARIO_PREFIX = /^@scenario-/i;
+
+const isScenarioId = (tag) => SCENARIO_PREFIX.test(tag.name);
+
 // 場所は feature・rule・scenario・examples の AST のタグで見る。
 const requirementProblems = (feature, path) => {
   const stem = basename(path, ".feature");
   const prefix = `@req-${stem}-`;
-  const isId = (name) => name.startsWith(prefix) && REQ_NUMBER.test(name.slice(prefix.length));
+  const isId = (name) => name.startsWith(prefix) && ID_NUMBER.test(name.slice(prefix.length));
   const problems = [];
   const ids = [];
   const outside = (tags) => {
@@ -80,7 +87,7 @@ const requirementProblems = (feature, path) => {
       if (child.rule) {
         const tags = child.rule.tags.filter(isRequirement);
         for (const tag of tags) {
-          if (!REQ_STEM.test(stem)) problems.push([tag.location.line, "requirement id needs a .feature name of a-z, 0-9, _ and -"]);
+          if (!ID_STEM.test(stem)) problems.push([tag.location.line, "requirement id needs a .feature name of a-z, 0-9, _ and -"]);
           else if (isId(tag.name)) ids.push({ id: tag.name, line: tag.location.line });
           else problems.push([tag.location.line, `requirement id must be @req-${stem}-<number>`]);
         }
@@ -95,6 +102,52 @@ const requirementProblems = (feature, path) => {
   outside(feature.tags);
   visit(feature.children);
   return { problems, ids };
+};
+
+// 識別子の有無と重複は、pickle ではなく AST の Scenario で判定する。Scenario Outline は、Examples の行ごとの pickle に同じタグがあるため
+const scenarioIdProblems = (feature, path) => {
+  const stem = basename(path, ".feature");
+  const prefix = `@scenario-${stem}-`;
+  const problems = [];
+  const ids = new Map();
+  const missing = [];
+  const outside = (tags) => {
+    for (const tag of tags.filter(isScenarioId)) problems.push([tag.location.line, "scenario id belongs on a Scenario"]);
+  };
+  const checkScenario = (scenario) => {
+    const line = scenario.location.line;
+    const tags = scenario.tags.filter(isScenarioId);
+    for (const tag of tags) {
+      const number = tag.name.startsWith(prefix) ? tag.name.slice(prefix.length) : "";
+      if (!ID_STEM.test(stem)) problems.push([tag.location.line, "scenario id needs a .feature name of a-z, 0-9, _ and -"]);
+      else if (ID_NUMBER.test(number)) ids.set(tag.name, [...(ids.get(tag.name) ?? []), line]);
+      else problems.push([tag.location.line, `scenario id must be @scenario-${stem}-<number>`]);
+    }
+    if (tags.length > 1) problems.push([line, "scenario id must be 1 per Scenario"]);
+    if (tags.length === 0) missing.push(line);
+    for (const examples of scenario.examples) outside(examples.tags);
+  };
+  const visit = (children) => {
+    for (const child of children) {
+      if (child.rule) {
+        outside(child.rule.tags);
+        visit(child.rule.children);
+      } else if (child.scenario) checkScenario(child.scenario);
+    }
+  };
+  outside(feature.tags);
+  visit(feature.children);
+  for (const [id, lines] of ids) {
+    for (const line of lines) {
+      const other = lines.find((each) => each !== line);
+      if (other !== undefined) problems.push([line, `scenario id '${id}' is also used at line ${other}`]);
+    }
+  }
+  const last = Math.max(0, ...[...ids.keys()].map((id) => Number(id.slice(prefix.length))));
+  for (const [index, line] of missing.entries()) {
+    problems.push([line, `scenario has no id; add ${prefix}${String(last + 1 + index).padStart(3, "0")}`]);
+  }
+  return problems;
 };
 
 const parseFeature = (path) => {
@@ -148,9 +201,9 @@ const defaultRoot = () => {
 };
 
 // 識別子を持つすべての Rule の場所。キーは識別子
-const collectOccurrences = (root, display) => {
+const collectOccurrences = (allFiles, display) => {
   const occurrences = new Map();
-  for (const file of featureFiles(root).sort()) {
+  for (const file of allFiles) {
     const feature = parseFeature(file);
     if (!feature) continue;
     for (const { id, line } of requirementProblems(feature, file).ids) {
@@ -182,7 +235,7 @@ const check = (path) => {
   const problems = [];
   const names = new Map();
   for (const pickle of parsed.pickles) problems.push(...checkPickle(pickle, steps, names));
-  problems.push(...requirementProblems(feature, path).problems);
+  problems.push(...requirementProblems(feature, path).problems, ...scenarioIdProblems(feature, path));
   return problems;
 };
 
@@ -230,7 +283,8 @@ const checkPickle = (pickle, steps, names) => {
 const { files, root: rootOption } = parseOptions(process.argv.slice(2));
 const root = rootOption === undefined ? defaultRoot() : resolve(rootOption);
 const display = (file) => (rootOption === undefined ? relative(process.cwd(), file) : join(rootOption, relative(root, file)));
-const occurrences = collectOccurrences(root, display);
+const allFeatureFiles = featureFiles(root).sort();
+const occurrences = collectOccurrences(allFeatureFiles, display);
 
 const duplicateProblems = (path) => {
   const feature = parseFeature(path);
@@ -243,9 +297,17 @@ const duplicateProblems = (path) => {
   return problems;
 };
 
+// シナリオの識別子と機能の識別子は、.feature のファイル名で決まる。ファイル名が重なると、識別子も重なる
+const nameProblems = (path) => {
+  const name = basename(path);
+  return allFeatureFiles
+    .filter((file) => basename(file) === name && resolve(file) !== resolve(path))
+    .map((file) => [1, `.feature name '${name}' is also used at ${display(file)}`]);
+};
+
 let failed = false;
 for (const path of files) {
-  const found = [...check(path), ...duplicateProblems(path)].sort((a, b) => a[0] - b[0]);
+  const found = [...check(path), ...duplicateProblems(path), ...nameProblems(path)].sort((a, b) => a[0] - b[0]);
   for (const [line, problem] of found) {
     failed = true;
     console.error(`error: ${path}:${line}: ${problem} ${CONVENTION}`);

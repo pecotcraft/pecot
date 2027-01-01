@@ -84,7 +84,7 @@
         "env",
         "pecotPluginEnv"
       ],
-      "outputs": ["{projectRoot}/test-results/test-features-github/allure-results"],
+      "outputs": ["{projectRoot}/test-results/test-features-github/allure-results", "{projectRoot}/test-results/test-features-github/cucumber-messages"],
       "metadata": {
         "description": "features/ の @system と @system-integration の Scenario のうち、@eval の無いものをすべて Cucumber.js で実行する。<feature>:<line> で Scenario を指定できる。.feature は、実行する Scenario の中身のハッシュ（system-pickles.mjs）を入力にする。Rule: の文と、実行しない Scenario の変更では実行し直さない。CI は、PECOT_TEST_FEATURES_SCENARIOS で、変更した Scenario だけを実行させる。MCP サーバのソース（cli/src）は、Scenario がツールを呼び出すので inputs に入れる。app_create の manifest のひな形と、workflow-core の GitHub のクライアントも、GitHub への要求を決めるので inputs に入れる。git・gh・GitHub のテストダブルと、workflow-core の infra/git.ts は、workflow-core:test-lib が確かめるので inputs に入れない。cli/assets は test-features が確かめるので inputs に入れない。スキルは、テストの材料として借りるだけで、test-skills・test-features-eval が確かめるので inputs に入れない。"
       },
@@ -149,13 +149,13 @@
         "env",
         "pecotPluginEnv"
       ],
-      "outputs": ["{projectRoot}/test-results/test-features/allure-results"],
+      "outputs": ["{projectRoot}/test-results/test-features/allure-results", "{projectRoot}/test-results/test-features/cucumber-messages"],
       "dependsOn": ["install", { "projects": ["workflow-core"], "target": "build" }],
       "metadata": {
         "description": "features/ の Scenario のうち、@system と @system-integration の無いものを Cucumber.js で実行する。step 定義は cli/src を直に読み、cli/src が読む dist は workflow-core:build が作る。"
       },
       "options": {
-        "command": "rm -rf test-results/test-features/allure-results && pnpm exec cucumber-js --config features/cucumber.mjs --parallel 0 --tags 'not @system and not @system-integration' --format-options '{\"resultsDir\":\"test-results/test-features/allure-results\"}'",
+        "command": "rm -rf test-results/test-features/allure-results test-results/test-features/cucumber-messages && pnpm exec cucumber-js --config features/cucumber.mjs --format message:test-results/test-features/cucumber-messages/messages.ndjson --parallel 0 --tags 'not @system and not @system-integration' --format-options '{\"resultsDir\":\"test-results/test-features/allure-results\"}'",
         "cwd": "plugins/pecot-workflow"
       }
     },

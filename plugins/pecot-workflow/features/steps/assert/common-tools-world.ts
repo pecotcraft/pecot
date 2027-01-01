@@ -13,6 +13,7 @@ import { StdioClientTransport } from '@modelcontextprotocol/client/stdio'
 import { serveStdio } from '@modelcontextprotocol/server/stdio'
 import { z } from 'zod'
 
+import { repeatOnTemporaryError, toolErrorOf } from '../../../../../libs/scenario-runs/src/infra/operation-error.js'
 import { installFakeGit, repositoryReads } from '../../../../../libs/workflow-core/tests/_helpers/fake-git.js'
 import type { FakeGit } from '../../../../../libs/workflow-core/tests/_helpers/fake-git.js'
 import { TOOLS } from '../../../cli/src/commands/registry.js'
@@ -287,7 +288,7 @@ export interface ToolCall {
   readonly arguments: Readonly<Record<string, unknown>>
 }
 
-// 呼び出しの配列を、繰り返しの回ごとに順に送る
+// 呼び出しの配列を、繰り返しの回ごとに順に送る。timeout を渡すと、GitHub の一時的なエラーで、合計が timeout になるまで呼び出し直す
 export async function callTools(world: World, calls: readonly ToolCall[], timeout?: number): Promise<void> {
   const state = stateOf(world)
   const client = await connect(world)
@@ -295,9 +296,12 @@ export async function callTools(world: World, calls: readonly ToolCall[], timeou
   for (const prepare of rounds) {
     prepare?.()
     for (const call of calls) {
-      const raw = await callIn(state.server === undefined ? state.callDirectory : undefined, async () => await client.callTool({ name: call.name, arguments: { ...call.arguments } }, timeout === undefined ? undefined : { timeout }))
-      world.attach(JSON.stringify(raw, undefined, 2), { mediaType: 'application/json', fileName: `${call.name} の結果` })
-      state.results.push(RESULT.parse(raw))
+      const send = async (limit?: number): Promise<Result> => {
+        const raw = await callIn(state.server === undefined ? state.callDirectory : undefined, async () => await client.callTool({ name: call.name, arguments: { ...call.arguments } }, limit === undefined ? undefined : { timeout: limit }))
+        world.attach(JSON.stringify(raw, undefined, 2), { mediaType: 'application/json', fileName: `${call.name} の結果` })
+        return RESULT.parse(raw)
+      }
+      state.results.push(await (timeout === undefined ? send() : repeatOnTemporaryError(send, toolErrorOf, timeout)))
       state.afterCall?.()
     }
   }

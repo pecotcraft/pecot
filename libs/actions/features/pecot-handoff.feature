@@ -5,7 +5,7 @@ Feature: pecot-handoff
   @req-pecot-handoff-001
   Rule: 利用者のリポジトリで、同じリポジトリのブランチの PR がマージされると、pecot-handoff.yml は w-handoff スキルを GitHub Actions で実行する。スキルには、マージされた PR を指定する
 
-    @system-integration @github @sandbox-main-pecot-handoff
+    @system-integration @github @sandbox-main-pecot-handoff @scenario-pecot-handoff-001
     Scenario: 同じリポのブランチの PR をマージすると、ワークフローの実行が成功する
       Given 利用者のリポに、引き継ぎのワークフローがある
       And Claude Code の OAuth トークンが登録されている
@@ -15,14 +15,14 @@ Feature: pecot-handoff
       When 利用者が、その PR をマージする
       Then ワークフローの実行は成功する
 
-    @component
+    @component @scenario-pecot-handoff-002
     Scenario: 人が作成した PR をマージすると、引き継ぎが実行される
       Given 利用者のリポに、引き継ぎのワークフローがある
       And 人の作成した PR がある
       When 利用者が、その PR をマージする
       Then 引き継ぎが実行される
 
-    @system
+    @system @scenario-pecot-handoff-003
     Scenario: PR をマージすると、w-handoff スキルが、マージされた PR を指定して実行される
       Given 利用者のリポに、引き継ぎのワークフローがある
       When 利用者が、PR をマージする
@@ -31,14 +31,14 @@ Feature: pecot-handoff
   @req-pecot-handoff-002
   Rule: bot が作成した PR がマージされたときは、pecot-handoff.yml は w-handoff スキルを実行しない。ただし、変数 `PECOT_HANDOFF_ALLOWED_BOTS` に名前を記載した bot の PR では実行する
 
-    @component
+    @component @scenario-pecot-handoff-004
     Scenario: bot が作成した PR をマージしても、引き継ぎは実行されない
       Given 利用者のリポに、引き継ぎのワークフローがある
       And bot の作成した PR がある
       When 利用者が、その PR をマージする
       Then 引き継ぎは実行されない
 
-    @component
+    @component @scenario-pecot-handoff-005
     Scenario: `PECOT_HANDOFF_ALLOWED_BOTS` に名前のある bot が作成した PR をマージすると、引き継ぎが実行される
       Given 利用者のリポに、引き継ぎのワークフローがある
       And 変数 `PECOT_HANDOFF_ALLOWED_BOTS` に、`my-app[bot]` だけが登録されている

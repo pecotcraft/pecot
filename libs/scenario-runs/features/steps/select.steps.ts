@@ -61,7 +61,7 @@ function addSkillScenarios(world: FeatureRunWorld): void {
 const W_PR_FEATURE = `${FEATURES}/w-pr.feature`
 
 function recordFile(commit: string, executedAt: string): string {
-  return recordPath(W_PR_FEATURE, 'w-pr の Scenario', executedAt, commit)
+  return recordPath(W_PR_FEATURE, '@scenario-w-pr-001', executedAt, commit)
 }
 
 function chosenFeatures(state: SelectState): string {
@@ -73,7 +73,7 @@ const ACTIVE_SKILL = 'plugins/pecot-workflow/skills/w-active/SKILL.md'
 
 // w-active の eval のシナリオとスキルを書く
 function writeActiveFiles(repository: string): void {
-  write(path.join(repository, ACTIVE_FEATURE), ['Feature: w-active', '', '  @system @eval', '  Scenario: 計画を承認すると、実装を始める', '    Given 計画がある', ''].join('\n'))
+  write(path.join(repository, ACTIVE_FEATURE), ['Feature: w-active', '', '  @system @eval @scenario-w-active-001', '  Scenario: 計画を承認すると、実装を始める', '    Given 計画がある', ''].join('\n'))
   write(path.join(repository, ACTIVE_SKILL), 'w-active のスキル\n')
 }
 
@@ -251,7 +251,7 @@ function runEval(world: FeatureRunWorld, { positionals = [], rerun = false }: Ev
       scenarios: state.scenarios,
       project: PROJECT,
       changedFiles: state.changedFiles,
-      recordFilesOf: feature => state.records.get(feature) ?? [],
+      recordFilesOf: ({ feature }) => state.records.get(feature) ?? [],
       baseRecordFiles: state.baseRecordFiles,
       rerun,
     }),
