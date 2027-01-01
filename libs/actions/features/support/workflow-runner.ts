@@ -7,6 +7,7 @@ import path from 'node:path'
 import { parse } from 'yaml'
 import { z } from 'zod'
 
+import { ConcurrencyGroups } from './concurrency-groups.js'
 import { isConditionMet, evaluateText } from './expression.js'
 import type { Contexts, JobStatus } from './expression.js'
 import type { WorkflowFile, WorkflowJob, WorkflowStep, WorkflowValue } from './workflow-file.js'
@@ -29,7 +30,7 @@ type Values = Readonly<Record<string, string>>
 /**
 pecot の action でない action のテストダブル。渡された with を受け、step の結果と outputs を返す
 */
-export type ActionDouble = (inputs: Values, directories: RunDirectories) => ActionResult
+export type ActionDouble = (inputs: Values, directories: RunDirectories) => ActionResult | Promise<ActionResult>
 
 export interface ActionResult {
   readonly isSuccess: boolean
@@ -95,6 +96,10 @@ export interface RunRequest {
   GitHub への要求を、テストダブルに届ける環境変数
   */
   readonly githubEnvironment: Values
+  /**
+  同時に実行するワークフローが共有する、concurrency の group。指定しなければ、ほかの実行と共有しない
+  */
+  readonly groups?: ConcurrencyGroups
   /**
   作業ディレクトリと RUNNER_TEMP を作成するディレクトリ
   */
@@ -249,7 +254,7 @@ async function runStep(step: WorkflowStep, scope: JobScope): Promise<Outcome> {
   if (pecotAction !== undefined) return await runPecotAction(pecotAction, inputs, scope, environment)
   const double = scope.request.actions.get(uses.split('@', 1)[0] ?? '')
   if (double === undefined) throw new Error(`テストダブルの無い action です: ${uses}`)
-  return { ...double(inputs, scope.directories), inputs, log: '' }
+  return { ...await double(inputs, scope.directories), inputs, log: '' }
 }
 
 function conclusionOf(step: WorkflowStep, outcome: JobStatus): JobStatus {
@@ -300,6 +305,19 @@ async function runJob(job: WorkflowJob, request: RunRequest, contexts: Contexts)
   return { id: job.id, result: status, steps: runs }
 }
 
+async function runInGroup(job: WorkflowJob, request: RunRequest, contexts: Contexts, groups: ConcurrencyGroups): Promise<JobRun> {
+  if (job.concurrency === undefined) return await runJob(job, request, contexts)
+  const { group } = job.concurrency
+  const name = 'expression' in group ? evaluateText(group.expression, contexts, 'success') : group.text
+  if (!await groups.enter(name, job.concurrency)) return { id: job.id, result: 'cancelled', steps: [] }
+  try {
+    return await runJob(job, request, contexts)
+  }
+  finally {
+    groups.leave(name)
+  }
+}
+
 function runConclusion(jobs: readonly JobRun[]): JobStatus {
   if (jobs.some(job => job.result === 'failure')) return 'failure'
   if (jobs.some(job => job.result === 'cancelled')) return 'cancelled'
@@ -312,6 +330,7 @@ function runConclusion(jobs: readonly JobRun[]): JobStatus {
 export async function runWorkflow(request: RunRequest): Promise<WorkflowRun | undefined> {
   if (!isTriggered(request)) return undefined
   const contexts = { github: githubContext(request), inputs: inputsContext(request), vars: request.variables, secrets: request.secrets }
+  const groups = request.groups ?? new ConcurrencyGroups()
   const finished = new Map<string, JobRun>()
   const pending = [...request.workflow.jobs]
   while (pending.length > 0) {
@@ -323,7 +342,7 @@ export async function runWorkflow(request: RunRequest): Promise<WorkflowRun | un
     const results = job.needs.map(need => finished.get(need)?.result)
     const status = results.every(result => result === 'success') ? 'success' : (results.includes('failure') ? 'failure' : 'skipped')
     const isRunning = isConditionMet(job.condition, { ...contexts, needs }, status)
-    finished.set(job.id, isRunning ? await runJob(job, request, { ...contexts, needs }) : { id: job.id, result: 'skipped', steps: [] })
+    finished.set(job.id, isRunning ? await runInGroup(job, request, { ...contexts, needs }, groups) : { id: job.id, result: 'skipped', steps: [] })
   }
   const jobs = [...finished].map(([, job]) => job)
   return { conclusion: runConclusion(jobs), jobs }
