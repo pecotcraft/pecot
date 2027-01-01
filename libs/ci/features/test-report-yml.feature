@@ -88,3 +88,40 @@ Feature: test-report.yml
       And 同じ識別子のシナリオの名前が、「注文を取り消すと、在庫の数を 1 つ戻す」に変更されている
       When 開発者が、次のリリース版のテストレポートを作成する
       Then 「注文を取り消すと、在庫の数を 1 つ戻す」の履歴に、変更前の結果が表示される
+
+  @req-test-report-yml-008
+  Rule: test-report.yml は、もしテストスイートの結果の commit が main に無いなら、テストレポートを作成せずに失敗として終了する
+
+    @system-integration @scenario-test-report-yml-011
+    Scenario: 1 つのテストスイートの結果の commit が main に無いと、そのテストスイートだけを表示して失敗する
+      Given テストスイート A の結果の commit が、main に無い
+      And テストスイート B の結果の commit が、main にある
+      When GitHub が、開発版のテストレポートの作成を開始する
+      Then テストレポートの作成が失敗する
+      And テストスイート A の名前と commit だけが表示される
+      And テストレポートが作成されない
+
+    @system @scenario-test-report-yml-012
+    Scenario: 2 つのテストスイートの結果の commit が main に無いと、両方のテストスイートを表示して失敗する
+      Given テストスイート A と B の結果の commit が、どちらも main に無い
+      When GitHub が、開発版のテストレポートの作成を開始する
+      Then テストレポートの作成が失敗する
+      And テストスイート A と B の名前と commit が表示される
+      And テストレポートが作成されない
+
+  @req-test-report-yml-009
+  Rule: test-report.yml は、リリース版のテストレポートを、プラグインと pecot-actions ごとに、正式版の最新のバージョンのタグの commit から作成する
+
+    @system-integration @scenario-test-report-yml-013
+    Scenario: 最新のリリースにテストスイートの一覧の無いプラグインがあると、そのプラグインをリリース版のテストレポートから除外する
+      Given プラグイン A の最新のリリースに、テストレポートの対象のテストスイートの一覧がある
+      And プラグイン B の最新のリリースに、テストレポートの対象のテストスイートの一覧が無い
+      When GitHub が、リリース版のテストレポートの作成を開始する
+      Then プラグイン A のテストの結果が、最新のリリースの一覧のとおりに含まれる
+      And プラグイン B が、テストレポートの対象から除外される
+
+    @system @scenario-test-report-yml-014
+    Scenario: スキルだけの pecot-coordinator の最新のリリースにテストスイートの一覧があると、そのリリースのテストの結果を含める
+      Given pecot-coordinator 0.7.0 に、テストレポートの対象のテストスイートの一覧がある
+      When GitHub が、リリース版のテストレポートの作成を開始する
+      Then pecot-coordinator のテストの結果が、0.7.0 の結果になる

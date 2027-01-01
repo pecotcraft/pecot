@@ -342,3 +342,14 @@ Feature: evidence_create
       When 利用者が、画像を作業のエビデンスの xlsx にまとめる
       Then 貼り付けられる画像が無いことを伝えるエラーになる
       And 前回作成した xlsx の内容は変わらない
+
+  @req-evidence_create-016
+  Rule: evidence_create は、`.pecotv/.gitignore` が無い間、`.pecotv` の下にファイルを作成すると、`.pecotv` の下のファイルを git の管理の対象から外す
+
+    @component-integration @scenario-evidence_create-038
+    Scenario: スクリーンショットを `.pecotv` の下の xlsx にまとめると、仕様 JSON と xlsx が `git status` に表示されない
+        Given 利用者が、プラグインを導入していないクライアントに、pecot-visual の MCP サーバだけを追加している
+        And Git リポジトリに、`.pecotv/.gitignore` が無い
+        And Git リポジトリの `.pecotv/work/evidence` に、エビデンスの仕様 JSON がある
+        When エージェントが、スクリーンショットを、同じディレクトリの xlsx にまとめる
+        Then 仕様 JSON と xlsx が、`git status` に表示されない

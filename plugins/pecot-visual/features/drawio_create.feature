@@ -147,3 +147,31 @@ Feature: drawio_create
       When エージェントが、テーマを指定して、図を HTML と PNG に変換する
       Then 日本語の書体の代わりにほかの書体で描画したことが、警告に記載される
       And 本文の書体は、書体の警告に記載されない
+
+  @req-drawio_create-011
+  Rule: drawio_create は、`.pecotv/.gitignore` が無い間、`.pecotv` の下にファイルを作成すると、`.pecotv` の下のファイルを git の管理の対象から外す
+
+    @component-integration @scenario-drawio_create-014
+    Scenario: 図のドラフトを `.pecotv` の下で HTML と PNG に変換すると、3 つのファイルが `git status` に表示されない
+        Given 利用者が、プラグインを導入していないクライアントに、pecot-visual の MCP サーバだけを追加している
+        And Git リポジトリに、`.pecotv/.gitignore` が無い
+        And Git リポジトリの `.pecotv/work/drawio` に、図のドラフトがある
+        When エージェントが、図のドラフトを、同じディレクトリの HTML と PNG に変換する
+        Then 図のドラフト・HTML・PNG が、`git status` に表示されない
+
+    @component-integration @scenario-drawio_create-015
+    Scenario: 図のドラフトをサブディレクトリ `web` の `.pecotv` の下で HTML と PNG に変換すると、3 つのファイルが `git status` に表示されない
+        Given 利用者が、プラグインを導入していないクライアントに、pecot-visual の MCP サーバだけを追加している
+        And Git リポジトリのサブディレクトリ `web` に、`.pecotv/.gitignore` が無い
+        And `web` の `.pecotv/work/drawio` に、図のドラフトがある
+        When エージェントが、図のドラフトを、同じディレクトリの HTML と PNG に変換する
+        Then 図のドラフト・HTML・PNG が、`git status` に表示されない
+
+  @req-drawio_create-012
+  Rule: drawio_create は、.drawio ファイルの icon:// の参照を、アイコンの画像のデータに変換する
+
+    @component-integration @scenario-drawio_create-016
+    Scenario: icon:// の参照がある図を変換すると、アイコンの画像のデータを含む URL を返す
+        Given draw.io の図が、pecot-visual に同梱のアイコンを `icon://` で参照している
+        When エージェントが、出力先を指定せずに、図を変換する
+        Then draw.io の URL に含まれる図では、`icon://` の参照がすべてアイコンの画像のデータに変換されている
