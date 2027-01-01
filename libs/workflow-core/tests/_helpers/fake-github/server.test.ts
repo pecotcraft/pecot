@@ -151,6 +151,17 @@ describe('REST', () => {
     })
   })
 
+  it('isOptional のルールは、使われなくても unused の一覧に返さない', async () => {
+    await explains('`isOptional` のテストです。使われなくてもよいルールが `unused` の一覧に含まれず、要求を受けた場合は応答を返すことを確認します。')
+    const server = await givenStep('isOptional のルールを持つサーバのテストダブルがある', async () => await start([{ ...rule({ method: 'GET', path: '/a' }, 200, { a: 1 }), isOptional: true }]))
+    const unused = whenStepSync('要求を送る前の unused の一覧を読む', () => server.unused())
+    await thenStep('一覧は空で、要求を送ると応答を返す', async () => {
+      expect(unused).toEqual([])
+      const response = await get(server, '/a')
+      expect(await response.json()).toEqual({ a: 1 })
+    })
+  })
+
   it('応答の本文とヘッダの {{GITHUB_API}} を、サーバ自身の URL に置き換える。text は本文より優先する', async () => {
     await explains('応答のプレースホルダのテストです。本文とヘッダの `{{GITHUB_API}}` がサーバ自身の URL に置き換わり、`text` を指定した場合は本文より優先して返されることを確認します。')
     const server = await givenStep('プレースホルダを含む本文・ヘッダと text のルールを持つサーバのテストダブルがある', async () => await start([

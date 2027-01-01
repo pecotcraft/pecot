@@ -6,6 +6,7 @@ Feature: w-handoff
   @req-w-handoff-001
   Rule: PR がマージされると、w-handoff は、PR の変更と計画との違いを、PR がクローズする Issue の親 Epic にコメントで記載する。また、その変更の影響を受ける後続の Issue に、PR がマージされたことをコメントで知らせる
 
+    @scenario-w-handoff-001
     Scenario: 引き継ぎのワークフローが起動すると、計画との違いを Epic に書き、変更の影響を受ける後続の Issue にだけ知らせる
       Given 利用者がクラウドのスレッドで pecot-workflow を読み込んでいる
       And 作業ディレクトリに、リポジトリの clone がある

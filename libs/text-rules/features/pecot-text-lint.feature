@@ -3,19 +3,19 @@ Feature: pecot-text-lint
   @req-pecot-text-lint-001
   Rule: .feature の題・説明・step の文・コメントを、ほかのテストの文字列と同じ文の規則で検査する
 
-    @component
+    @component @scenario-pecot-text-lint-001
     Scenario: 3 行目の Scenario の名前に助詞「も」が 2 回あると、2 つ目の「も」に違反を報告する
       Given .feature の 3 行目の Scenario の名前に、助詞「も」を 2 回含む文がある
       When 開発者が、.feature を text-rules で検査する
       Then 3 行目の 2 つ目の「も」に、助詞の重複の違反が報告される
 
-    @component
+    @component @scenario-pecot-text-lint-002
     Scenario: 4 行目の step に 101 字の文があると、4 行目に文の長さの違反を報告する
       Given .feature の 4 行目の step に、101 字の文がある
       When 開発者が、.feature を text-rules で検査する
       Then 4 行目に、文の長さの違反が報告される
 
-    @component
+    @component @scenario-pecot-text-lint-003
     Scenario: 2 行目の Feature の説明と 4 行目のコメントに冗長な表現があると、両方の行に違反を報告する
       Given .feature の 2 行目の Feature の説明に、冗長な表現がある
       And .feature の 4 行目のコメントに、冗長な表現がある
@@ -26,13 +26,13 @@ Feature: pecot-text-lint
   @req-pecot-text-lint-002
   Rule: doc string と表のセルの中身は、テストが製品に渡す入力なので検査しない
 
-    @component
+    @component @scenario-pecot-text-lint-004
     Scenario: doc string に 101 字の文があると、違反を報告しない
       Given .feature の doc string に、101 字の文がある
       When 開発者が、.feature を text-rules で検査する
       Then 違反が 1 件も報告されない
 
-    @component
+    @component @scenario-pecot-text-lint-005
     Scenario: 表のセルに 101 字の文があると、違反を報告しない
       Given .feature の表のセルに、101 字の文がある
       When 開発者が、.feature を text-rules で検査する
@@ -41,7 +41,7 @@ Feature: pecot-text-lint
   @req-pecot-text-lint-003
   Rule: コードのファイルは、コメントと日本語を含む文字列を検査する。識別子と、JSON と YAML のキーは検査しない
 
-    @component-integration
+    @component-integration @scenario-pecot-text-lint-006
     Scenario: コードのコメント・文字列・変数の名前に助詞「も」が 2 回ずつあると、コメントと文字列の違反だけを報告する
       Given コードのコメントに、助詞「も」を 2 回含む文がある
       And 同じコードの文字列に、助詞「も」を 2 回含む文がある
@@ -49,7 +49,7 @@ Feature: pecot-text-lint
       When 開発者が、コードを text-rules で検査する
       Then コメントと文字列だけに、助詞の重複の違反が報告される
 
-    @component-integration
+    @component-integration @scenario-pecot-text-lint-007
     Scenario: JSON と YAML のキーと値に助詞「も」が 2 回ずつあると、値の違反だけを報告する
       Given JSON のキーと値のそれぞれに、助詞「も」を 2 回含む文がある
       And YAML のキーと値のそれぞれに、助詞「も」を 2 回含む文がある
@@ -59,7 +59,7 @@ Feature: pecot-text-lint
   @req-pecot-text-lint-004
   Rule: .textlintignore に記載したファイルは検査しない
 
-    @system
+    @system @scenario-pecot-text-lint-008
     Scenario: .textlintignore に記載した仕様書を相対パスと絶対パスで指定すると、どちらの仕様書の違反も報告しない
       Given .textlintignore に、仕様書のディレクトリが記載されている
       And 仕様書のディレクトリに、違反のある仕様書が 2 つある
@@ -70,21 +70,21 @@ Feature: pecot-text-lint
   @req-pecot-text-lint-005
   Rule: textlint-disable のコメントから textlint-enable のコメントまでは、違反を報告しない。規則の名前を記載すると、その規則だけを無効にする
 
-    @system
+    @system @scenario-pecot-text-lint-009
     Scenario: 文書の 1 つ目の文をコメントで検査の対象外にすると、2 つ目の文の違反だけを報告する
       Given 文書に、違反のある文が 2 つある
       And 1 つ目の文が、textlint-disable のコメントと textlint-enable のコメントの間にある
       When 開発者が、文書を text-rules で検査する
       Then 2 つ目の文の違反だけが報告される
 
-    @system
+    @system @scenario-pecot-text-lint-010
     Scenario: TypeScript・Vue・.feature の 1 つ目の文をコメントで検査の対象外にすると、2 つ目の文の違反だけを報告する
       Given TypeScript・Vue・.feature のファイルのそれぞれに、違反のある文が 2 つある
       And どのファイルでも、1 つ目の文が、textlint-disable のコメントと textlint-enable のコメントの間にある
       When 開発者が、3 つのファイルを text-rules で検査する
       Then どのファイルでも、2 つ目の文の違反だけが報告される
 
-    @system
+    @system @scenario-pecot-text-lint-011
     Scenario: 助詞の重複の規則だけをコメントで無効にすると、同じ文の文の長さの違反だけを報告する
       Given 文書に、助詞「も」を 2 回含む、100 字を超える文がある
       And 文の前に、助詞の重複の規則の名前を記載した textlint-disable のコメントがある
@@ -94,7 +94,7 @@ Feature: pecot-text-lint
   @req-pecot-text-lint-006
   Rule: --commit-msg を指定すると、git のコミットメッセージのファイルから、コメントと差分、件名の先頭の type(scope): を除いて検査する
 
-    @component-integration
+    @component-integration @scenario-pecot-text-lint-012
     Scenario: コミットメッセージのコメント・本文・差分に違反があると、本文の違反だけを報告する
       Given コミットメッセージの件名が、scope が 5 つある type(scope): で始まっている
       And コミットメッセージの 3 行目のコメントに、違反のある文がある

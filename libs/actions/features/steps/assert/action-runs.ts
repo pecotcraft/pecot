@@ -148,10 +148,6 @@ Then('出力先のファイルに、前の実行の alert の番号 {int} が残
   if (alertNumbersIn(saved, 'code scanning').includes(number)) throw new Error(`出力先のファイルに、前の実行の alert の番号 ${String(number)} が残っています: ${saved}`)
 })
 
-Then('github-ops の step は失敗する', function (this: World) {
-  requireFailed(this, 'github-ops')
-})
-
 /**
 action を直接起動した結果が、失敗であることを確認する
 */

@@ -5,7 +5,7 @@ Feature: aws_cloudwatch_get_metric_statistics
   @req-aws_cloudwatch_get_metric_statistics-001
   Rule: aws_cloudwatch_get_metric_statistics は、指定したメトリクスの統計を返す
 
-    @component-integration
+    @component-integration @scenario-aws_cloudwatch_get_metric_statistics-001
     Scenario: キュー order-events の 2 時間の送信数を 1 時間ごとに取得すると、12 件と 30 件を返す
       Given CloudWatch に、キュー order-events の 2026 年 9 月 1 日 0 時からの送信数が、1 時間ごとに 12 件と 30 件ある
       When エージェントが、キュー order-events の 0 時から 2 時までの送信数の合計を、1 時間ごとに取得する

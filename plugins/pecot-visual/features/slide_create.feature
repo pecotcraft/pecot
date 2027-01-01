@@ -5,7 +5,7 @@ Feature: slide_create
   @req-slide_create-001
   Rule: slide_create は、指定したテーマを参照し、テーマの見本から作成したページがある Slidev のプロジェクトを作成する
 
-    @system-integration
+    @system-integration @scenario-slide_create-001
     Scenario: git のテーマをタグで指定すると、テーマの見本のページを表示できる Slidev のプロジェクトを作成する
       Given テーマのリポジトリのタグ v1.0.0 に、表紙・章の見出し・結びのレイアウトの見本がある
       When エージェントが、タグ v1.0.0 のテーマで Slidev のプロジェクトを作成する
@@ -14,14 +14,14 @@ Feature: slide_create
       And slides.md が、表紙・章の見出し・結びのページをこの順に参照する
       And Slidev のプロジェクトをビルドすると、3 枚のページがテーマのレイアウトで出力される
 
-    @component-integration
+    @component-integration @scenario-slide_create-002
     Scenario: ローカルのテーマを指定すると、そのディレクトリを直接参照する Slidev のプロジェクトを作成する
       Given ローカルのディレクトリに、見本のあるテーマがある
       When エージェントが、テーマを指定して Slidev のプロジェクトを作成する
       Then Slidev のプロジェクトが作成される
       And Slidev のプロジェクトが、テーマの複製ではなく、指定したディレクトリのテーマを参照する
 
-    @system
+    @system @scenario-slide_create-003
     Scenario: git のテーマのタグ v2.0.0 を指定すると、v2.0.0 のテーマを参照する Slidev のプロジェクトを作成する
       Given テーマのリポジトリのタグ v2.0.0 に、表紙・結びのレイアウトの見本がある
       When エージェントが、タグ v2.0.0 のテーマで Slidev のプロジェクトを作成する
@@ -33,7 +33,7 @@ Feature: slide_create
   @req-slide_create-002
   Rule: slide_create は、git のテーマを、指定したタグの版で Slidev のプロジェクトごとに使用する
 
-    @system-integration
+    @system-integration @scenario-slide_create-004
     Scenario: 別の版のテーマで Slidev のプロジェクトを追加しても、既存の Slidev のプロジェクトのテーマの版は変わらない
       Given テーマのリポジトリに、タグ v1.0.0 と v1.0.1 がある
       And 1 つ目の Slidev のプロジェクトが、タグ v1.0.0 のテーマで作成されている
@@ -41,7 +41,7 @@ Feature: slide_create
       Then 2 つ目の Slidev のプロジェクトをビルドすると、v1.0.1 のレイアウトで出力される
       And 1 つ目の Slidev のプロジェクトをビルドすると、v1.0.0 のレイアウトで出力される
 
-    @system
+    @system @scenario-slide_create-005
     Scenario: v1.0.0 の Slidev のプロジェクトがある環境で v2.0.0 を指定すると、既存のプロジェクトのテーマは v1.0.0 のままになる
       Given テーマのリポジトリに、タグ v1.0.0 と v2.0.0 がある
       And 1 つ目の Slidev のプロジェクトが、タグ v1.0.0 のテーマで作成されている
@@ -52,14 +52,14 @@ Feature: slide_create
   @req-slide_create-003
   Rule: slide_create は、取得済みの版のテーマを、テーマのリポジトリに接続できなくても使用する
 
-    @system-integration
+    @system-integration @scenario-slide_create-006
     Scenario: 取得済みの版のテーマを指定すると、リポジトリに接続できなくても Slidev のプロジェクトを作成する
       Given 1 つ目の Slidev のプロジェクトが、タグ v1.0.0 のテーマで作成されている
       And テーマのリポジトリに、作成の後に接続できなくなっている
       When エージェントが、タグ v1.0.0 のテーマで 2 つ目の Slidev のプロジェクトを作成する
       Then 2 つ目の Slidev のプロジェクトが作成される
 
-    @system
+    @system @scenario-slide_create-007
     Scenario: 取得済みの v2.0.0 を指定すると、リポジトリのホストの名前を解決できなくても Slidev のプロジェクトを作成する
       Given 1 つ目の Slidev のプロジェクトが、タグ v2.0.0 のテーマで作成されている
       And テーマのリポジトリのホストの名前を、解決できなくなっている
@@ -69,7 +69,7 @@ Feature: slide_create
   @req-slide_create-004
   Rule: slide_create は、テーマの提示カテゴリと、選択できるレイアウトの一覧を、提示カテゴリの順で返す
 
-    @component-integration
+    @component-integration @scenario-slide_create-008
     Scenario: 非推奨のレイアウトがあると、同じ提示カテゴリの最後に返す
       Given テーマに、提示カテゴリ「文章」と「図」がこの順にある
       And 「図」に、推奨のレイアウトと非推奨のレイアウトがある
@@ -81,14 +81,14 @@ Feature: slide_create
   @req-slide_create-005
   Rule: slide_create は、Slidev のプロジェクトを作成できると、lint の違反とテーマの設定の不足を、成功の結果に含める
 
-    @component-integration
+    @component-integration @scenario-slide_create-009
     Scenario: テーマの見本に lint の違反があると、Slidev のプロジェクトを作成し、違反の内容を返す
       Given テーマの表紙の見本に、レイアウトに無いプロパティがある
       When エージェントが、テーマを指定して Slidev のプロジェクトを作成する
       Then Slidev のプロジェクトが作成される
       And レイアウトに無いプロパティの違反が、ページのパスと一緒に返る
 
-    @component-integration
+    @component-integration @scenario-slide_create-010
     Scenario: テーマにリンクの色の設定が無いと、Slidev のプロジェクトを作成し、PPTX への影響を警告で返す
       Given テーマに、リンクの色の設定が無い
       When エージェントが、テーマを指定して Slidev のプロジェクトを作成する
@@ -99,20 +99,20 @@ Feature: slide_create
   @req-slide_create-006
   Rule: slide_create は、project_dir が既にあるとエラーを返し、force に true を指定したときだけ、新しい Slidev のプロジェクトに置き換える
 
-    @component-integration
+    @component-integration @scenario-slide_create-011
     Scenario: 既存の Slidev のプロジェクトを指定すると、何も変更せずに、作成先が既に存在することを伝えるエラーを返す
       Given 作成先に、利用者が編集したページのある Slidev のプロジェクトがある
       When エージェントが、テーマを指定して Slidev のプロジェクトを作成する
       Then 作成先が既に存在することを伝えるエラーになる
       And Slidev のプロジェクトのファイルは変更されない
 
-    @component-integration
+    @component-integration @scenario-slide_create-012
     Scenario: 既存のプロジェクトの上書きを指定すると、既存の Slidev のプロジェクトを、新しい Slidev のプロジェクトに置き換える
       Given 作成先に、利用者が追加したページのある Slidev のプロジェクトがある
       When エージェントが、既存のプロジェクトの上書きを指定して、Slidev のプロジェクトを作成する
       Then Slidev のプロジェクトのページが、テーマの見本から作成したページだけになる
 
-    @component-integration
+    @component-integration @scenario-slide_create-013
     Scenario: 指定したテーマが作成先の中にあると、既存のプロジェクトの上書きを指定しても、何も削除せずにエラーを返す
       Given 作成先に、Slidev のプロジェクトがある
       And 指定するテーマが、作成先の中にある
@@ -124,7 +124,7 @@ Feature: slide_create
   @req-slide_create-007
   Rule: slide_create は、もしテーマか project_dir に問題があるなら、Slidev のプロジェクトを作成せずに、問題ごとの対処の方法をエラーで返す
 
-    @system-integration
+    @system-integration @scenario-slide_create-014
     Scenario: 既存のプロジェクトの上書きを指定しても、作成に失敗すると、既存の Slidev のプロジェクトを変更しない
       Given 作成先に、利用者が編集したページのある Slidev のプロジェクトがある
       And テーマのリポジトリに接続できない
@@ -132,7 +132,7 @@ Feature: slide_create
       Then テーマのリポジトリに接続できないことを伝えるエラーになる
       And Slidev のプロジェクトのファイルは変更されない
 
-    @component-integration
+    @component-integration @scenario-slide_create-015
     Scenario: git の URL にタグを指定しないと、タグの追加を案内する
       Given 作成先のディレクトリが存在しない
       When エージェントが、タグを指定せずに、git のテーマで Slidev のプロジェクトを作成する
@@ -140,7 +140,7 @@ Feature: slide_create
       And タグの追加が案内される
       And Slidev のプロジェクトは作成されない
 
-    @system-integration
+    @system-integration @scenario-slide_create-016
     Scenario: リポジトリに無いタグを指定すると、タグの名前の確認を案内する
       Given テーマのリポジトリに、タグ v9.9.9 が無い
       When エージェントが、タグ v9.9.9 のテーマで Slidev のプロジェクトを作成する
@@ -148,7 +148,7 @@ Feature: slide_create
       And タグの名前の確認が案内される
       And Slidev のプロジェクトは作成されない
 
-    @system-integration
+    @system-integration @scenario-slide_create-017
     Scenario: テーマの依存をインストールできないと、テーマの依存の確認を案内する
       Given タグ v1.0.0 のテーマに、npm のレジストリに無いパッケージへの依存がある
       When エージェントが、タグ v1.0.0 のテーマで Slidev のプロジェクトを作成する
@@ -157,7 +157,7 @@ Feature: slide_create
       And ネットワークの確認が案内される
       And Slidev のプロジェクトは作成されない
 
-    @component-integration
+    @component-integration @scenario-slide_create-018
     Scenario: テーマではないディレクトリを指定すると、テーマのディレクトリの指定を案内する
       Given テーマとして指定するディレクトリに、package.json が無い
       When エージェントが、package.json の無いディレクトリをテーマに指定して、Slidev のプロジェクトを作成する
@@ -165,14 +165,14 @@ Feature: slide_create
       And package.json のあるテーマのディレクトリの指定が案内される
       And Slidev のプロジェクトは作成されない
 
-    @component-integration
+    @component-integration @scenario-slide_create-019
     Scenario: 書き込みの権限が無くて作成先を作成できないと、別の場所の指定を案内する
       Given 作成先の親のディレクトリに、書き込みの権限が無い
       When エージェントが、テーマを指定して Slidev のプロジェクトを作成する
       Then 作成先に書き込めないことを伝えるエラーになる
       And 書き込みの権限があるディレクトリの中の作成先の指定が案内される
 
-    @system
+    @system @scenario-slide_create-020
     Scenario: リポジトリに存在しないタグ v1.0.1 を指定すると、タグが無いことを伝えるエラーを返す
       Given テーマのリポジトリに、タグ v1.0.0 だけがある
       When エージェントが、タグ v1.0.1 のテーマで Slidev のプロジェクトを作成する
@@ -180,7 +180,7 @@ Feature: slide_create
       And タグの名前の確認が案内される
       And Slidev のプロジェクトは作成されない
 
-    @system
+    @system @scenario-slide_create-021
     Scenario: テーマの依存のインストールが失敗すると、依存をインストールできないことを伝えるエラーを返す
       Given タグ v1.0.0 のテーマに、npm のレジストリに無いパッケージへの依存がある
       When エージェントが、タグ v1.0.0 のテーマで Slidev のプロジェクトを作成する
@@ -188,7 +188,7 @@ Feature: slide_create
       And テーマの依存の確認が案内される
       And Slidev のプロジェクトは作成されない
 
-    @system
+    @system @scenario-slide_create-022
     Scenario: 上書きを指定しても、リポジトリが接続を拒否すると、既存の Slidev のプロジェクトを変更せずに、接続できないことを伝えるエラーを返す
       Given 作成先に、利用者が編集したページのある Slidev のプロジェクトがある
       And テーマのリポジトリが接続を拒否する
@@ -196,7 +196,7 @@ Feature: slide_create
       Then テーマのリポジトリに接続できないことを伝えるエラーになる
       And Slidev のプロジェクトのファイルは変更されない
 
-    @system
+    @system @scenario-slide_create-023
     Scenario: git の認証情報を設定せずに、認証の必要なリポジトリを指定すると、認証に失敗したことを伝えるエラーを返し、認証の設定を案内する
       Given テーマのリポジトリが認証を要求する
       And 利用者の環境に、そのリポジトリの git の認証情報が無い
@@ -205,7 +205,7 @@ Feature: slide_create
       And git の認証情報の設定が案内される
       And Slidev のプロジェクトは作成されない
 
-    @system-integration
+    @system-integration @scenario-slide_create-024
     Scenario: HTTPS のリポジトリが 401 を返すと、認証に失敗したことを伝えるエラーを返す
       Given テーマのリポジトリの HTTPS のサーバが、認証情報の無い要求に 401 を返す
       And 利用者の環境に、そのリポジトリの git の認証情報が無い

@@ -8430,7 +8430,7 @@ function headerSeconds(response, name) {
     return /^\d+$/u.test(value) ? Number(value) * 1000 : undefined;
 }
 // 順序は GitHub の公式の文書に従う（Best practices for using the REST API の Handle rate limit errors appropriately）
-function rateLimitStopOf(response, receivedAt) {
+function rateLimitStopOf$1(response, receivedAt) {
     const retryAfter = headerSeconds(response, 'retry-after');
     if (retryAfter !== undefined)
         return new RateLimitStop(receivedAt + retryAfter, true);
@@ -8569,7 +8569,7 @@ or authenticate with the GitHub CLI:
     async send(method, url, headers, body, isMutation) {
         const response = await this.sendAtInterval(method, url, headers, body, isMutation);
         if (this.stopsAtRateLimit && isRateLimitResponse(response, url === this.graphqlUrl))
-            throw rateLimitStopOf(response, Date.now());
+            throw rateLimitStopOf$1(response, Date.now());
         return response;
     }
     async sendAtInterval(method, url, headers, body, isMutation) {
@@ -19435,6 +19435,21 @@ pecot-lane（利用者が Issue を分類するのに使う任意の欄）のフ
 */
 const LANE_FIELD_NAME = 'pecot-lane';
 
+// GET /rate_limit の応答から、レート制限が解除される時刻を読む。クライアントと、gh api の出力を読む処理が共有する。
+const RESOURCES = ['core', 'graphql'];
+/**
+REST API（core）か GraphQL API の残りが 0 なら、レート制限が解除される時刻（UNIX ミリ秒）を返す。両方が 0 なら、遅いほうの時刻を返す。
+残りがあるか、応答の形が違うときは undefined
+*/
+function rateLimitResetOf(body) {
+    const resources = jsonField(body, 'resources');
+    const resets = RESOURCES.map(name => jsonField(resources, name))
+        .filter(resource => jsonField(resource, 'remaining') === 0)
+        .map(resource => jsonField(resource, 'reset'))
+        .filter(reset => typeof reset === 'number');
+    return resets.length === 0 ? undefined : Math.max(...resets) * 1000;
+}
+
 // REST の URL に連結するパスの符号化。owner・リポジトリ名・ブランチ名は、セグメントごとに符号化する。
 // `.` と `..` のセグメントは、`%2E` で書いても URL の解釈でパスを辿る意味になる。
 // だから送らず、GitHubAPIError で止める。
@@ -19487,6 +19502,17 @@ class ReposApi extends GitHubClientBase {
         }
         return items.map(item => jsonField(item, 'name')).filter(name => typeof name === 'string');
     }
+    // レート制限が無効の GHES は 404 を返すので、エラーは undefined にする
+    async readRateLimit() {
+        try {
+            return await this.restJson('GET', '/rate_limit');
+        }
+        catch (error) {
+            if (error instanceof GitHubAPIError)
+                return undefined;
+            throw error;
+        }
+    }
     // GitHub は同じ名前のブランチがあっても errors を返さず linkedBranch を null にするので、作り先のリポを読んで理由を書く
     async linkedBranchFailure(id, name) {
         let repository;
@@ -19531,21 +19557,19 @@ class ReposApi extends GitHubClientBase {
     GraphQL の点数の上限・使用量・残り・窓の切り替わり（REST の /rate_limit。点数を使わない）。読めない・形が違うときは undefined
     */
     async getGraphqlRateLimit() {
-        let body;
-        try {
-            body = await this.restJson('GET', '/rate_limit');
-        }
-        catch (error) {
-            if (error instanceof GitHubAPIError)
-                return undefined;
-            throw error;
-        }
-        const graphql = jsonField(jsonField(body, 'resources'), 'graphql');
+        const graphql = jsonField(jsonField(await this.readRateLimit(), 'resources'), 'graphql');
         const limit = jsonField(graphql, 'limit');
         const used = jsonField(graphql, 'used');
         const remaining = jsonField(graphql, 'remaining');
         const reset = jsonField(graphql, 'reset');
         return typeof limit === 'number' && typeof used === 'number' && typeof remaining === 'number' && typeof reset === 'number' ? { limit, used, remaining, reset } : undefined;
+    }
+    /**
+    REST API か GraphQL API の残りが 0 なら、レート制限が解除される時刻（UNIX ミリ秒）。残りがあるか、読めなければ undefined
+    */
+    async getRateLimitReset() {
+        const body = await this.readRateLimit();
+        return body === undefined ? undefined : rateLimitResetOf(body);
     }
     /**
     リポジトリの GraphQL Node ID。見つからなければ GitHubNotFoundError
@@ -20805,6 +20829,28 @@ async function putOnBoard(out, client, config, owner, repository, issueNumber, o
     return 0;
 }
 
+// GitHub のレート制限の残りの確認と、gh が受信したレート制限のエラーの判定。
+/* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- GitHubClient は内部の状態を持つ */
+// 通信の失敗と、JSON でない応答は、残りを読めなかった場合として undefined にする。job の取り消しは、そのまま投げる
+async function readRateLimitReset(client) {
+    try {
+        return await client.getRateLimitReset();
+    }
+    catch (error) {
+        if (error instanceof TransportFailure || error instanceof InvalidValueError)
+            return undefined;
+        throw error;
+    }
+}
+/**
+REST API か GraphQL API の残りが 0 なら、ほかの要求を送信せずに終了する。残りを読めなければ続ける
+*/
+async function requireRemainingRequests(client) {
+    const reset = await readRateLimitReset(client);
+    if (reset !== undefined)
+        throw new RateLimitStop(reset, true);
+}
+
 // tracker-sync の source dependabot の本体。
 // 判断を待つ dependabot の PR を、open の Tracker の一覧に反映する。載せる PR が無くなったら、一覧を none にして Tracker を閉じる。
 function textOrEmpty(value) {
@@ -20912,7 +20958,8 @@ tracker-sync の source dependabot の本体。Tracker の Dependabot PRs waitin
 async function runDependabotSync(input, io) {
     const out = createOutput(input.dry_run, io);
     const { config, owner, repository } = loadTarget(out, input.project);
-    const client = await makeClient(out, config, { mutationInterval: new MutationInterval() });
+    const client = await makeClient(out, config, { mutationInterval: new MutationInterval(), stopsAtRateLimit: true });
+    await requireRemainingRequests(client);
     let pullRequests;
     let issues;
     try {
@@ -23008,6 +23055,8 @@ function getTokenKindDesc(kind) {
 const GRAPHQL_SCHEMA_URL = 'https://docs.github.com/public/fpt/schema.docs.graphql';
 const REST_DESCRIPTION_BASE = 'https://raw.githubusercontent.com/github/rest-api-description/main/descriptions/api.github.com';
 const FETCH_TIMEOUT_MS = 120_000;
+const DEFAULT_RATE_LIMIT_WAIT_MS = 60_000;
+const TOO_MANY_REQUESTS = 429;
 const INPUT_TYPES = ['CreateIssueInput', 'UpdateIssueInput', 'ProjectV2FieldValue'];
 const ENUM_TYPES = new Set(['ProjectV2FieldType', 'ProjectV2CustomFieldType', 'IssueFieldDataType']);
 const CREATE_ISSUE_PATH = '/repos/{owner}/{repo}/issues';
@@ -23091,8 +23140,16 @@ function extractIssueSurface(sdl, openapi) {
 function restDescriptionUrl(apiVersion) {
     return `${REST_DESCRIPTION_BASE}/api.github.com.${apiVersion}.json`;
 }
+// 待機の秒数の指示が無いときは、GitHub の公式の文書のとおりに 1 分とする
+function rateLimitStopOf(response, receivedAt) {
+    const value = response.headers.get('retry-after') ?? '';
+    const isSpecified = /^\d+$/u.test(value);
+    return new RateLimitStop(receivedAt + (isSpecified ? Number(value) * 1000 : DEFAULT_RATE_LIMIT_WAIT_MS), isSpecified);
+}
 async function fetchText(url) {
     const response = await fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+    if (response.status === TOO_MANY_REQUESTS)
+        throw rateLimitStopOf(response, Date.now());
     if (!response.ok)
         throw new Error(`GET ${url} failed: ${String(response.status)} ${response.statusText}`);
     return response.text();
@@ -23141,7 +23198,7 @@ async function currentSurface(out) {
         return { items: extractIssueSurface(sdl, openapi), names: { graphql: sources.graphql, rest: sources.rest } };
     }
     catch (error) {
-        if (!(error instanceof Error))
+        if (!(error instanceof Error) || error instanceof RateLimitStop)
             throw error;
         return stopWith(out, `could not read the current GitHub schema: ${error.message}`, 'other');
     }
@@ -23206,7 +23263,8 @@ async function runIssueSurfaceSync(input, io) {
     // 入力の schema が、source が issue-surface のときに surface_file を求める
     const snapshot = readSnapshot(out, input.surface_file ?? '');
     const target = loadTarget(out, input.project);
-    const client = await makeClient(out, target.config, { mutationInterval: new MutationInterval() });
+    const client = await makeClient(out, target.config, { mutationInterval: new MutationInterval(), stopsAtRateLimit: true });
+    await requireRemainingRequests(client);
     const current = await currentSurface(out);
     let issues;
     try {
@@ -23950,7 +24008,8 @@ tracker-sync の source security の本体。Tracker の open security alerts �
 async function runSecuritySync(input, io) {
     const out = createOutput(input.dry_run, io);
     const { config, owner, repository } = loadTarget(out, input.project);
-    const client = await makeClient(out, config, { mutationInterval: new MutationInterval() });
+    const client = await makeClient(out, config, { mutationInterval: new MutationInterval(), stopsAtRateLimit: true });
+    await requireRemainingRequests(client);
     const sources = { scan: createScanAlertSource(client), dependabot: createDependabotSource(client) };
     const { alerts, failed, disabled } = await fetchOpenAlerts(out, sources, config.host, owner, repository);
     let issues;

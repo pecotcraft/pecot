@@ -63,6 +63,18 @@ Given(/^箇条書きの項目の HTML のタグの属性に、`(.+)` がある$/
   this.writeTarget('docs/sample.md', `- <span title="${text}">値</span> を入力する\n`)
 })
 
+Given(/^次の項目の HTML のコメントに、`(.+)` がある$/, function (this: TextRulesWorld, comment: string) {
+  this.editTarget(text => `${text}- 名前は文字列${DEARU}。<!-- ${comment} -->\n`)
+})
+
+Given(/^箇条書きの項目の HTML のコメントに、`(.+)` がある$/, function (this: TextRulesWorld, comment: string) {
+  this.writeTarget('docs/sample.md', `- <!-- ${comment} --> 値を入力する\n`)
+})
+
+Given(/^段落の HTML のコメントに、`(.+)` がある$/, function (this: TextRulesWorld, comment: string) {
+  this.writeTarget('docs/sample.md', `値を入力します。<!-- ${comment} -->\n`)
+})
+
 Given('文書に、120 字の URL を含めると 100 字を超え、除くと 100 字以内になる文がある', function (this: TextRulesWorld) {
   this.writeTarget('docs/url.md', `設定の値は ${'https://example.com/'.padEnd(120, 'a')} の一覧を参照します。\n`)
 })

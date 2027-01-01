@@ -422,6 +422,22 @@ jobs:
           include-hidden-files: true
           if-no-files-found: ignore
 
+      # シナリオの結果を、ほかのツールが読む Cucumber Messages の形式でも保存する。レポートの材料にはしない。
+      - name: Upload Cucumber Messages
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cucumber-messages-${{ matrix.slug }}
+          path: |
+            .githooks/test-results/*/cucumber-messages/messages.ndjson
+            libs/*/test-results/*/cucumber-messages/messages.ndjson
+            plugins/*/test-results/*/cucumber-messages/messages.ndjson
+          retention-days: 30
+          overwrite: true
+          include-hidden-files: true
+          if-no-files-found: ignore
+
   version-plan:
     runs-on: ubuntu-latest
     timeout-minutes: 45

@@ -11,9 +11,11 @@ import type { Failure } from '../../support/github-errors.js'
 import { issueNumbersIn } from '../../support/issue-numbers.js'
 import { stepLogOf } from '../../support/step-log.js'
 import { sandboxWorldOf } from '../../support/test-methods.js'
+import { stateOf } from './workflow-runs.js'
 
 const ARCHIVED_KEPT = 20
 const SECOND = 1000
+const HOUR_SECONDS = 3600
 // 要求への応答から action の受信までの時間と、秒未満の切り上げの差
 const TIME_TOLERANCE_MILLISECONDS = 5 * SECOND
 
@@ -170,6 +172,7 @@ function rejectCard(world: World, operation: string, card: Card, failure: Failur
 }
 
 const CHANGE = 'UpdateProjectItemField'
+const GITHUB_OPS_WORKFLOW = 'pecot-github-ops.yml'
 const DELETION = 'DeleteProjectItem'
 
 Given('GitHub が、カードの変更を「{}」のエラーで拒否する', function (this: World, message: string) {
@@ -206,7 +209,8 @@ Given('GitHub が、カードの一覧の 1 回目の要求にだけ、502 の�
 })
 
 Given(/^GitHub の(?: GraphQL API の)?レート制限の残りが (\d+) になっている$/u, function (this: World, remaining: number) {
-  boardScenarioOf(this).rateLimit.remaining = remaining
+  if (stateOf(this).workflow?.name === GITHUB_OPS_WORKFLOW) stateOf(this).remaining.graphql = remaining
+  else boardScenarioOf(this).rateLimit.remaining = remaining
 })
 
 Given(/^そのレート制限の解除の時刻が (\S+Z) になっている$/u, function (this: World, time: string) {
@@ -386,12 +390,21 @@ Then(/^その行に、(?:「(.+)」|`(.+)` )が含まれる$/u, function (this: 
   if (line?.includes(text) !== true) throw new Error(`ログの行に、「${text}」がありません: ${line ?? ''}`)
 })
 
-Then('その行の時刻が、エラーを受信した時刻の {int} 秒後になる', function (this: World, seconds: number) {
-  const time = /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z/u.exec(FOUND_LINES.get(this) ?? '')?.[0]
-  const { sentAt } = errorReplyOf(this)
-  if (time === undefined || sentAt === undefined) throw new Error(`行に時刻が無いか、GitHub がエラーを返していません: ${FOUND_LINES.get(this) ?? ''}`)
+// 直前の「から始まる行が出力される」の行の時刻を、エラーを受信した時刻と比べる
+function requireTimeAfterError(world: World, seconds: number): void {
+  const time = /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z/u.exec(FOUND_LINES.get(world) ?? '')?.[0]
+  const { sentAt } = errorReplyOf(world)
+  if (time === undefined || sentAt === undefined) throw new Error(`行に時刻が無いか、GitHub がエラーを返していません: ${FOUND_LINES.get(world) ?? ''}`)
   const difference = Date.parse(time) - sentAt - seconds * SECOND
   if (difference < 0 || difference > TIME_TOLERANCE_MILLISECONDS) throw new Error(`行の時刻が、エラーを受信した時刻の ${String(seconds)} 秒後と ${String(difference)} ミリ秒違います: ${time}`)
+}
+
+Then('その行の時刻が、エラーを受信した時刻の {int} 秒後になる', function (this: World, seconds: number) {
+  requireTimeAfterError(this, seconds)
+})
+
+Then('その行の時刻が、エラーを受信した時刻の 1 時間後になる', function (this: World) {
+  requireTimeAfterError(this, HOUR_SECONDS)
 })
 
 Then(/^ログに、`(.+)` から始まる行は出力されない$/u, function (this: World, start: string) {
