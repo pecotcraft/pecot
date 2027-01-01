@@ -883,13 +883,13 @@ entries:
       - kind: order-conflict
         when: '`stack-register` で、親が一番上でないスタックにあるか、子が別のスタックにあります。書かずに、step を失敗にします。'
       - kind: github-auth
-        when: 'GitHub トークンが見つからないか、GitHub がトークンを拒みました。`repo-settings` で `delete_branch_on_merge` が返らないときも含みます。`pr-attach` で `attach-token` が空のときも含みます。step は失敗になります。'
+        when: 'GitHub トークンが見つからないか、GitHub がトークンを拒みました。`repo-settings` で `delete_branch_on_merge` が返らないときも含みます。`pr-attach` で、`attach-token` が空のときと、`attach-token` の PAT の期限が切れているか権限が足りないときも含みます。step は失敗になります。'
       - kind: github-not-found
         when: 'ボード・欄・Issue・ブランチが GitHub に見つかりません。step は失敗になります。'
       - kind: github-rate-limit
         when: 'GitHub API がレート制限のエラーを返したか、REST API か GraphQL API の残りの要求の数が 0 でした。`pr-attach` で gh がレート制限のエラーで終わったときも含みます。残りの要求を送信せずに、step を失敗にします。'
       - kind: github-api
-        when: 'GitHub API がほかのエラーを返しました。`project-link` でつなげなかったときも含みます。レート制限のほかの理由で、`pr-attach` の gh が失敗したときも含み、gh の標準エラーを `message` に入れます。step は失敗になります。'
+        when: 'GitHub API がほかのエラーを返しました。`project-link` でつなげなかったときも含みます。`pr-attach` の gh が、レート制限・PAT の期限切れ・権限の不足のほかの理由で失敗したときも含み、gh の標準エラーを `message` に入れます。step は失敗になります。'
       - kind: other
         when: 'ほかの名前に当たらない失敗です。step は失敗になります。'
     on_error: '失敗した操作は、そこで止めます。`project-fields` で途中の変更が失敗したときは、書いた変更を巻き戻しません。`pr-attach` で gh が一部の画像を上げた後に失敗したときも、本文に載った分は戻しません。`pr-attach` は、失敗しても渡されたブランチを消します。`markdown-render` は、失敗しても渡されたブランチを消しません。GitHub API がレート制限のエラーを返したときは、どの操作も残りの要求を送信しません。`pr-attach` はブランチを残し、`workflow-doctor` は発行したトークンを失効させません。残ったトークンは、発行から 1 時間で期限が切れます。`pr-attach` の job を再実行すると、残りの画像を上げてから、ブランチを消します。`project-fields` は、書いた変更があると、同じ `params` の再実行が失敗します。ボードの欄を確かめ、残りの変更だけを渡して、もう一度呼びます。成否にかかわらず、結果の行を 1 つ出します。'

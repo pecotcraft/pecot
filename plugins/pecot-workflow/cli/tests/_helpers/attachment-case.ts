@@ -1,7 +1,10 @@
 // pr_attachment_render と pr_attachment_create のテストが共通で使う、GitHub のテストダブルと一時のリポ。
 // 一時ブランチの ID は、各テストのファイルが newOpsId を差し替えて OPS_ID に固定する。
+import { readFileSync } from 'node:fs'
+
 import { afterEach } from 'vitest'
 
+import { JSON_NULL } from '@pecot/workflow-core/domain/json-null.js'
 import { getEnvironmentVariableName } from '@pecot/workflow-core/infra/github/auth.js'
 import { setEnvironment } from '../../../../../libs/workflow-core/tests/_helpers/environment.js'
 import { startFakeGithub } from '../../../../../libs/workflow-core/tests/_helpers/fake-github/server.js'
@@ -32,6 +35,26 @@ export function finishedRun(operation: string, resultLine: string): readonly Res
 }
 
 export const DISPATCH = `${WORKFLOW}/dispatches`
+
+// eslint-disable-next-line security/detect-non-literal-fs-filename -- リポにあるワークフローのパスだけを読む
+const CURRENT_WORKFLOW = readFileSync(new URL('../../workflows/pecot-github-ops.yml', import.meta.url)).toString('base64')
+
+/**
+画像を送る前に読む、PR 7 の本文と、既定のブランチの pecot-github-ops.yml。本文が空の PR では、GitHub は body を null にする
+*/
+export function attachable(body?: string): readonly ResponseRule[] {
+  return [
+    rule('GET', `${BASE}/pulls/7`, 200, { number: 7, body: body ?? JSON_NULL }),
+    rule('GET', `${BASE}/contents/.github/workflows/pecot-github-ops.yml`, 200, { type: 'file', encoding: 'base64', content: CURRENT_WORKFLOW }),
+  ]
+}
+
+/**
+一時ブランチの一覧。names のブランチが remote に残っている
+*/
+export function remaining(names: readonly string[]): ResponseRule {
+  return rule('GET', `${BASE}/git/matching-refs/heads/pecot-attach/`, 200, names.map(name => ({ ref: `refs/heads/${name}`, object: { sha: 'a'.repeat(40) } })))
+}
 
 // 既定のブランチに pecot-github-ops.yml が無いリポ
 export const WITHOUT_WORKFLOW: readonly ResponseRule[] = [

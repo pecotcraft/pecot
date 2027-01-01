@@ -203,6 +203,7 @@ const FAILURES: Readonly<Record<string, string>> = {
   'リポジトリの設定の不足': 'repo-setting-missing',
   'ワークフローのエラー': 'github-api',
   'GitHub の要求の失敗': 'github-api',
+  'GitHub の認証の失敗': 'github-auth',
   'ファイルが既にあること': 'already-exists',
 }
 

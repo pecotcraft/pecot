@@ -267,13 +267,29 @@ describe('github ops', () => {
   it('pr-attach で gh pr view が失敗すると、gh pr edit を起こさずに github-api を返し、ブランチを消す', async (context) => {
     await verifies(context, 'PA-GITHUB-OPS-18')
     await explains('`pr-attach` の本文の読み取りの失敗のテストです。`gh pr view` が 0 以外で終わった場合に、`gh pr edit` を起こさず、`github-api` を返してブランチを消すことを確認します。')
-    const gh = givenStepSync('gh のテストダブルを作成する', () => fakeGh({ stderr: 'HTTP 401: Bad credentials', viewExitCode: 1 }))
+    const gh = givenStepSync('gh のテストダブルを作成する', () => fakeGh({ stderr: 'HTTP 502: Bad Gateway', viewExitCode: 1 }))
     const { result } = await attach([...opsBranches([[BRANCH, HEAD]], []), treeOf(HEAD, [file('shot.png', 'b1')]), blob('b1', 'PNG-A'), deleted(BRANCH)], gh)
     await thenStep('終了コード 1 で、gh pr view の失敗を含む github-api を返し、ブランチを消す', () => {
       expect(result.code).toBe(1)
       expect(result.line).toMatchObject({ ok: false, error: { kind: 'github-api' } })
-      expect(result.message).toContain('gh pr view failed (exit 1): HTTP 401: Bad credentials')
+      expect(result.message).toContain('gh pr view failed (exit 1): HTTP 502: Bad Gateway')
       expect(readFakeCalls(gh.bin, 'gh').map(call => call[1])).toEqual(['rate_limit', 'view'])
+      expect(writesOf(result.github.requests())).toEqual([`DELETE ${REPO}/git/refs/heads/${BRANCH}`])
+    })
+  })
+
+  it.for([
+    { stderr: 'HTTP 401: Bad credentials', exits: { viewExitCode: 1 }, guidance: 'update the secret PECOT_ATTACH_TOKEN' },
+    { stderr: 'attaching files requires write access to the repository', exits: { exitCode: 1 }, guidance: 'check the permissions of the personal access token' },
+  ])('pr-attach で gh が「$stderr」で失敗すると、PAT の対処を案内する github-auth を返し、ブランチを消す', async ({ stderr, exits, guidance }) => {
+    await explains('`pr-attach` の PAT の失敗のテストです。gh が PAT の期限切れか権限の不足で失敗した場合に、`PECOT_ATTACH_TOKEN` の対処を案内する `github-auth` を返すことを確認します。')
+    const gh = givenStepSync('gh のテストダブルを作成する', () => fakeGh({ stderr, ...exits }))
+    const { result } = await attach([...opsBranches([[BRANCH, HEAD]], []), treeOf(HEAD, [file('shot.png', 'b1')]), blob('b1', 'PNG-A'), deleted(BRANCH)], gh)
+    await thenStep('終了コード 1 で、gh の標準エラーと PAT の対処を含む github-auth を返し、ブランチを消す', () => {
+      expect(result.code).toBe(1)
+      expect(result.line).toMatchObject({ ok: false, error: { kind: 'github-auth' } })
+      expect(result.message).toContain(stderr)
+      expect(result.message).toContain(guidance)
       expect(writesOf(result.github.requests())).toEqual([`DELETE ${REPO}/git/refs/heads/${BRANCH}`])
     })
   })

@@ -140,6 +140,8 @@
         "{projectRoot}/hooks/**/*",
         "{projectRoot}/cli/tests/parity/setup.ts",
         "{projectRoot}/cli/tests/parity/scenario.ts",
+        "{workspaceRoot}/actions/workflows/pecot-github-ops.yml",
+        "{workspaceRoot}/actions/github-ops/dist/**/*",
         "{workspaceRoot}/libs/scenario-runs/src/**/*",
         "{workspaceRoot}/libs/scenario-runs/package.json",
         "^production",

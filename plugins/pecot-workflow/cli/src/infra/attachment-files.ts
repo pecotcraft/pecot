@@ -4,6 +4,7 @@
 import { mkdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
+import { ATTACH_LIMIT, attachNameProblem, attachSizeProblem } from '@pecot/workflow-core/domain/attachments.js'
 import { PecotError } from '@pecot/workflow-core/domain/errors.js'
 import { NON_INTERACTIVE_GIT, PUSH_TIMEOUT_MILLISECONDS, REMOTE_TIMEOUT_MILLISECONDS, runGit, runGitAsync } from '@pecot/workflow-core/infra/git.js'
 import { readTextFile } from '@pecot/workflow-core/infra/text-file.js'
@@ -35,17 +36,21 @@ function git(cwd: string, arguments_: readonly string[], environment?: Readonly<
 }
 
 /**
-渡されたファイルを、commit に入れる名前（ファイル名）と対にする。ファイルでないもの・同じ名前・markdown-render の .md 以外は止める
+渡されたファイルを、commit に入れる名前（ファイル名）と対にする。ファイルでないもの・同じ名前・operation が受けないファイルは止める
 */
 export function namedFiles(operation: OpsOperation, files: readonly string[]): ReadonlyMap<string, string> {
   if (files.length === 0) throw new AttachmentFilesError('files is empty: pass one or more file paths')
+  if (operation === 'pr-attach' && files.length > ATTACH_LIMIT) throw new AttachmentFilesError(`files has ${String(files.length)} paths: at most ${String(ATTACH_LIMIT)} files can be attached at once`)
   const names = new Map<string, string>()
   for (const file of files) {
-    if (statSync(file, { throwIfNoEntry: false })?.isFile() !== true) throw new AttachmentFilesError(`not a file: ${file}`)
+    const stats = statSync(file, { throwIfNoEntry: false })
+    if (stats?.isFile() !== true) throw new AttachmentFilesError(`not a file: ${file}`)
     if (operation === 'markdown-render' && path.extname(file) !== MARKDOWN_EXTENSION) throw new AttachmentFilesError(`only ${MARKDOWN_EXTENSION} files can be rendered: ${file}`)
     const name = path.basename(file)
     const same = names.get(name)
     if (same !== undefined) throw new AttachmentFilesError(`two files have the same name: ${same} and ${file}`)
+    const problem = operation === 'pr-attach' ? attachNameProblem(name) ?? attachSizeProblem(name, stats.size) : undefined
+    if (problem !== undefined) throw new AttachmentFilesError(`the file cannot be attached: ${problem}`)
     names.set(name, file)
   }
   return names

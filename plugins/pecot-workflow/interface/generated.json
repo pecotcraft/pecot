@@ -1235,7 +1235,7 @@
     {
       "id": "PW-PR-ATTACHMENT-CREATE",
       "name": "pr_attachment_create",
-      "description": "Put images into the body of a pull request: each ./<file name> reference in the body becomes the URL of the uploaded image. Pushes the files as a temporary branch (pecot-attach/<id>) without changing the working tree, the index or HEAD, starts the pr-attach operation of pecot-github-ops with the GitHub REST API and waits for the run. The repository needs the secret PECOT_ATTACH_TOKEN",
+      "description": "Put images into the body of a pull request: each ./<file name> reference in the body becomes the URL of the uploaded image. Attaches nothing when the body has no reference to one of the images. Pushes the files as a temporary branch (pecot-attach/<id>) without changing the working tree, the index or HEAD, starts the pr-attach operation of pecot-github-ops with the GitHub REST API and waits for the run. The repository needs the secret PECOT_ATTACH_TOKEN",
       "surfaces": {
         "mcp": {
           "tool": "pr_attachment_create"
@@ -1278,11 +1278,15 @@
               "items": {
                 "type": "string"
               },
-              "description": "File names of the attached images"
+              "description": "File names of the attached images. On a failure after the images were sent, the images attached before the failure (omitted after a rate limit or when the body cannot be read). Omitted when the tool stops before sending"
             },
             "run_url": {
               "type": "string",
               "description": "URL of the pecot-github-ops run that attached the images"
+            },
+            "branch": {
+              "description": "Temporary branch that is still on the remote (failure only). A later run of pecot-github-ops deletes it 24 hours after its commit",
+              "type": "string"
             },
             "kind": {
               "type": "string",

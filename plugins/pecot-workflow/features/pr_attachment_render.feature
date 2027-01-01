@@ -40,3 +40,12 @@ Feature: pr_attachment_render
       And GitHub の要求の失敗を理由に、失敗する
       And GitHub が 3 回の実行をどれも開始しなかったことが、理由として返される
       And 3 回の実行の URL が返される
+
+  @req-pr_attachment_render-004
+  Rule: pr_attachment_render は、手元のブランチとコミットしていない変更を、呼び出しの前の状態に維持する
+
+  @req-pr_attachment_render-005
+  Rule: pr_attachment_render は、処理が完了すると、ファイルの送信に使用した一時的なブランチを GitHub に残さない
+
+  @req-pr_attachment_render-006
+  Rule: pr_attachment_render は、MCP の tasks に対応するクライアントから呼び出されると、結果を task で返す

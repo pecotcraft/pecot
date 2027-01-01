@@ -322,7 +322,7 @@ Feature: 共通ルール
       And `workflow_install` に `github-ops` を指定して呼び出すように案内される
 
   @req-pecot-workflow-common-rules-011
-  Rule: ツールは、変更の途中で失敗すると、失敗の結果に、失敗までに変更した内容の項目を含める
+  Rule: ツールは、もし変更の途中で失敗したなら、失敗の結果に、失敗までに変更した内容の項目を含める
 
     @system-integration @scenario-pecot-workflow-common-rules-037
     Scenario: スタックし直しが `upper.txt` のコンフリクトで停止すると、停止までの結果を返す
@@ -334,6 +334,22 @@ Feature: 共通ルール
       And 停止までの結果として、ブランチの `feat/demo/12` と、スタックする先の `feat/demo/11` が返される
       And コンフリクトしたファイルとして、`upper.txt` が返される
       And コンフリクトを解消して続行するか、スタックし直しを中止するように案内される
+
+    @component-integration @scenario-pecot-workflow-common-rules-073
+    Scenario: `after.png` の添付の後に `before.png` のアップロードが失敗すると、添付した画像として `after.png` を返す
+      Given PR の本文に、手元の画像 `before.png` と `after.png` の参照がある
+      And GitHub が、`before.png` のアップロードを拒否する
+      When エージェントが、PR に 2 つの画像を添付する
+      Then 画像の添付が失敗する
+      And 添付した画像として、`after.png` だけが返される
+
+    @component-integration @scenario-pecot-workflow-common-rules-074
+    Scenario: 画像を送信した後に GitHub がワークフローの起動を拒否すると、リポジトリに残った一時的なブランチの名前を返す
+      Given PR の本文に、手元の画像 `screen.png` の参照がある
+      And GitHub が、ワークフローの起動をサーバのエラーで拒否する
+      When エージェントが、PR に `screen.png` を添付する
+      Then 画像の添付が失敗する
+      And リポジトリに残った一時的なブランチの名前が返される
 
   @req-pecot-workflow-common-rules-012
   Rule: ツールは、成功すると、content の最初の text に結果の要約の 1 行を、structuredContent に結果の項目を返す

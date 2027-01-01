@@ -17,14 +17,19 @@ describe('namedFiles', () => {
     { name: '存在しないパスを渡す', isRender: false, files: ['missing.png'], message: /not a file/u },
     { name: '描画に .md でないファイルを渡す', isRender: true, files: ['a/shot.png'], message: /only \.md files can be rendered/u },
     { name: '同じ名前のファイルを 2 つ渡す', isRender: false, files: ['a/shot.png', 'b/shot.png'], message: /two files have the same name/u },
+    { name: '添付にログのファイルを渡す', isRender: false, files: ['a/note.log'], message: /note\.log is not one of \.png/u },
+    { name: '添付に空の画像を渡す', isRender: false, files: ['a/empty.png'], message: /empty\.png is empty/u },
+    { name: '添付に 51 件の画像を渡す', isRender: false, files: Array.from({ length: 51 }, () => 'a/shot.png'), message: /at most 50 files/u },
   ])('$name と、理由を示す失敗を投げる', async ({ name, isRender, files, message }) => {
     await explains(`push するファイルの確認のテストです。条件が「${name}」の場合に、理由を示す失敗を投げることを確認します。`)
-    const root = givenStepSync('2 つのディレクトリに、同じ名前の画像がある', () => {
+    const root = givenStepSync('2 つのディレクトリに同じ名前の画像があり、片方にログと空の画像もある', () => {
       const created = makeTemporaryDirectory()
       for (const directory of ['a', 'b']) {
         mkdirSync(path.join(created, directory))
         writeFileSync(path.join(created, directory, 'shot.png'), 'image')
       }
+      writeFileSync(path.join(created, 'a', 'note.log'), 'started')
+      writeFileSync(path.join(created, 'a', 'empty.png'), '')
       return created
     })
     const naming = whenStepSync('ファイルを、commit に入れる名前と対にする', () => outcomeOf(() => namedFiles(isRender ? 'markdown-render' : 'pr-attach', files.map(file => path.join(root, file)))))

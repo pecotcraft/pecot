@@ -14,6 +14,8 @@ import { retryGitRemote } from '../../../../../libs/scenario-runs/src/infra/git-
 import { githubRequests, type GithubRequests } from '../../../../../libs/scenario-runs/src/infra/github-requests.js'
 import { organizationToken, sandboxTokenSource } from '../../../../../libs/scenario-runs/src/infra/sandbox-token.js'
 
+import { attachmentsOf } from './attachment-target.js'
+import type { NewRepository } from './attachment-target.js'
 import { stateOf, temporaryDirectory } from './common-tools-world.js'
 import { temporaryRepository } from './github-relay.js'
 
@@ -27,7 +29,10 @@ const REGISTRATION_ATTEMPTS = 30
 const TWO_SECONDS = 2000
 const FIVE_MINUTES = 5 * 60_000
 
-function requestsWith(token: string): GithubRequests {
+/**
+token で GitHub に要求を送信する
+*/
+export function requestsWith(token: string): GithubRequests {
   return githubRequests({ environment: () => ({ ...process.env, GH_TOKEN: token }) })
 }
 
@@ -36,7 +41,10 @@ function definedEnvironment(token?: string): Record<string, string> {
   return Object.fromEntries(Object.entries(values).flatMap(([name, value]) => value === undefined ? [] : [[name, value]]))
 }
 
-function useClone(world: World, directory: string, token?: string): void {
+/**
+clone で動く子プロセスのサーバを使う
+*/
+export function useClone(world: World, directory: string, token?: string): void {
   stateOf(world).server = { cwd: directory, environment: definedEnvironment(token) }
 }
 
@@ -53,8 +61,10 @@ function newRepositoryName(): string {
   return `${prefix}${String(randomInt(1000, 1_000_000_000))}`
 }
 
-// README だけがあるリポを作成し、そのリポだけに書けるトークンで clone する
-function createRepository(world: World): { readonly fullName: string, readonly token: string } {
+/**
+README だけがあるリポを作成し、そのリポだけに書けるトークンで clone する
+*/
+export function createRepository(world: World): NewRepository {
   const key = { clientId: process.env['PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID'] ?? '', privateKey: process.env['PECOT_CI_SANDBOX_WRITER_APP_PRIVATE_KEY'] ?? '' }
   if (key.clientId === '' || key.privateKey === '') throw new Error('App pecot-ci-sandbox-writer の鍵がありません')
   const repositoryName = newRepositoryName()
@@ -78,8 +88,10 @@ Given('リポジトリに、文字コードが Shift_JIS の `report.md` があ�
   useClone(this, this.childCwd)
 })
 
-Given('GitHub のリポジトリの既定のブランチに、`pecot-github-ops.yml` が無い', { timeout: FIVE_MINUTES }, function (this: World) {
-  createRepository(this)
+// `@github` でない Scenario では、GitHub のテストダブルを使う
+Given('GitHub のリポジトリの既定のブランチに、`pecot-github-ops.yml` が無い', { timeout: FIVE_MINUTES }, function (this: AssertWorld) {
+  if (this.sandbox === undefined) attachmentsOf(this).workflow = 'missing'
+  else attachmentsOf(this).repository = createRepository(this)
 })
 
 Given('GitHub のリポジトリの `pecot-github-ops.yml` が、Markdown の変換に対応していない古い内容になっている', { timeout: FIVE_MINUTES }, async function (this: World) {

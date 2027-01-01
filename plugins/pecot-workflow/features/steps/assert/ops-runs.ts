@@ -2,7 +2,7 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- パスは Scenario が作った一時のディレクトリの中 */
 // pecot-github-ops.yml の実行を GitHub が開始しない状態の Scenario。git と GitHub をテストダブルに替え、時刻を進めて待ちを終わらせる
 import assert from 'node:assert/strict'
-import { writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { mock } from 'node:test'
 
@@ -28,6 +28,7 @@ const REPOSITORY = '/repos/acme/app'
 const WORKFLOW = `${REPOSITORY}/actions/workflows/pecot-github-ops.yml`
 const FIRST_RUN = 101
 const MAX_RUNS = 3
+const CURRENT_WORKFLOW = path.resolve(import.meta.dirname, '../../../../../actions/workflows/pecot-github-ops.yml')
 const COMMIT = '1111111111111111111111111111111111111111'
 const TOKEN_NAME = getEnvironmentVariableName('github.com')
 
@@ -96,6 +97,14 @@ function dispatchRules(): readonly ResponseRule[] {
   ]
 }
 
+// 起動の前のワークフローの確認と、失敗の後の一時的なブランチの確認に答える
+function attachmentReads(): readonly ResponseRule[] {
+  return [
+    get(`${REPOSITORY}/contents/.github/workflows/pecot-github-ops.yml`, { type: 'file', encoding: 'base64', content: readFileSync(CURRENT_WORKFLOW).toString('base64') }),
+    get(`${REPOSITORY}/git/matching-refs/heads/pecot-attach/`, []),
+  ]
+}
+
 function installFakeGit(world: World, directory: string): void {
   const bin = temporaryDirectory(world)
   const output = (text: string): string => String.raw`printf '%s\n' ${shellQuote(text)}`
@@ -121,7 +130,7 @@ async function openRepository(world: World): Promise<FakeGithub> {
   const { closers } = commonStateOf(world)
   const directory = temporaryDirectory(world)
   for (const file of state.files) writeFileSync(path.join(directory, file), file)
-  const github = await startFakeGithub([get(REPOSITORY, { full_name: 'acme/app', default_branch: 'main' }), ...dispatchRules(), ...state.rules])
+  const github = await startFakeGithub([get(REPOSITORY, { full_name: 'acme/app', default_branch: 'main' }), ...attachmentReads(), ...dispatchRules(), ...state.rules])
   state.github = github
   const names = ['PATH', 'PECOT_GITHUB_API_URL', TOKEN_NAME]
   const saved = new Map<string, unknown>(names.map(name => [name, Reflect.get(process.env, name)]))
@@ -230,12 +239,19 @@ function requireDispatches(world: World, expected: readonly string[]): void {
 
 function prepareImage(state: OpsRunsState): void {
   state.files.push('shot.png')
-  state.rules.push(get(`${REPOSITORY}/pulls/7`, { number: 7, state: 'open', body: '<img src="./shot.png">' }))
+  state.rules.push(get(`${REPOSITORY}/pulls/7`, { number: 7, state: 'open', body: '![shot](./shot.png)' }))
   state.input = { pr_ref: 'acme/app/7', files: ['shot.png'] }
 }
 
 Given('PR の本文に、画像 `shot.png` への参照がある', function (this: World) {
   prepareImage(stateOf(this))
+})
+
+Given('画像を添付するワークフローの実行が、開始から 10 分が経過しても完了しない', function (this: World) {
+  const state = stateOf(this)
+  state.files.push('screen.png')
+  state.rules.push(get(`${REPOSITORY}/pulls/7`, { number: 7, state: 'open', body: '![screen](./screen.png)' }), ...runRules(FIRST_RUN, { name: 'pecot github-ops pr-attach', status: 'in_progress' }, [{ id: 1, status: 'in_progress' }]))
+  state.input = { pr_ref: 'acme/app/7', files: ['screen.png'] }
 })
 
 Given('リポジトリに、Markdown のファイル `body.md` がある', function (this: World) {
@@ -268,6 +284,14 @@ Then('`markdown-render` が、3 回起動される', function (this: World) {
 
 Then('2 回目の実行の URL が返される', function (this: World) {
   assert.equal(structuredOf(this)['run_url'], runUrl(FIRST_RUN + 1))
+})
+
+Then('実行の URL が返される', function (this: World) {
+  assert.ok(String(structuredOf(this)['detail']).includes(runUrl(FIRST_RUN)), JSON.stringify(structuredOf(this)))
+})
+
+Then('画像が後から添付されることもあると案内される', function (this: World) {
+  assert.ok(String(structuredOf(this)['detail']).includes('the images can still be attached later'), JSON.stringify(structuredOf(this)))
 })
 
 Then('GitHub が 3 回の実行をどれも開始しなかったことが、理由として返される', function (this: World) {

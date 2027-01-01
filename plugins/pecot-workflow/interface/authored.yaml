@@ -231,7 +231,7 @@ entries:
   PW-PR-ATTACHMENT-CREATE:
     arguments:
       pr_ref: '画像を添付する PR です。`owner/repo/N`・番号だけの短い形 `N`・PR の URL のどれかを指定します。'
-      files: '添付する画像のパスです。絶対パスか、対象の Git リポジトリからの相対パスを渡します。PR の本文は、それぞれの画像を `./<ファイル名>` で参照します。'
+      files: '添付する画像のパスです。絶対パスか、対象の Git リポジトリからの相対パスを渡します。PR の本文は、それぞれの画像を `![説明](./<ファイル名>)` か `[説明](./<ファイル名>)` で参照します。画像（PNG・JPEG・GIF・WebP・SVG）は 10 MB まで、動画（MP4・MOV・WebM）は 100 MB までです。1 回に 50 件まで渡せます。ファイル名に使用できる文字は、英数字と `_`・`.`・`-` です。'
     constraints: []
     stdin: none
     output:
@@ -239,23 +239,24 @@ entries:
     mcp_output:
       fields:
         pull_request: '画像を添付した PR（`owner/repo/N`）です。'
-        attached: '添付した画像のファイル名です。'
+        attached: '添付した画像のファイル名です。画像を送信した後に失敗したときは、失敗の前に添付した画像の名前です。レート制限の後か、PR の本文を読み直せないときは、省きます。画像を送信する前に停止したときも、省きます。'
         run_url: '画像を添付した `pecot-github-ops.yml` の実行の URL です。'
+        branch: '失敗の後に、リモートのリポジトリに残った一時的なブランチの名前です。残っていなければ省きます。残ったブランチは、commit から 24 時間が経過した後の `pr-attach` か `markdown-render` の実行が削除します。'
     diagnostics: default
     environment: []
     exit_status:
       - kind: invalid-input
-        when: '`files` が空か、ファイルでないパスか、同じ名前のファイルを含みます。PR が `directory` のリポと違うリポにあるときと、ほかの引数の誤りも含みます。'
+        when: '`files` が空か、ファイルでないパス・同じ名前のファイル・添付できないファイルを含みます。PR が `directory` のリポと違うリポにあるときと、PR の本文に参照の無い画像を渡したときも含みます。ほかの引数の誤りも含みます。画像は 1 件も送信しません。'
       - kind: repo-setting-missing
-        when: 'リポに `pecot-github-ops.yml` が無いか、`pr-attach` の operation を持たない古い版です。失敗の文に `workflow_install` の案内を含めます。'
+        when: 'リポに `pecot-github-ops.yml` が無いか、`pr-attach` の operation を持たない古い版です。画像を送信せずに、`workflow_install` の案内を返します。'
       - kind: github-auth
-        when: 'GitHub の認証に失敗しました。'
+        when: 'GitHub の認証に失敗しました。secret `PECOT_ATTACH_TOKEN` の PAT が、未登録か、期限切れか、権限の不足で使用できないときも含みます。'
       - kind: github-not-found
-        when: 'PR かリポが GitHub に存在しないか、トークンで読めません。'
+        when: 'PR かリポが GitHub に存在しないか、トークンで読めません。PR が無いときは、画像を送信しません。'
       - kind: github-rate-limit
         when: 'GitHub の API が rate limit の超過を返しました。'
       - kind: github-api
-        when: '`pr-attach` の起動に失敗したか、起動した実行を GitHub が開始しなかったか、実行が 10 分で終わらないか、実行が `ok: false` を返しました。1 分間 job が作成されない実行は、合計 3 回まで起動し直します。GitHub が後から実行を開始することもあります。GitHub Enterprise Server では起動し直さず、実行が見つからないときも含みます。'
+        when: '`pr-attach` の起動に失敗したか、起動した実行を GitHub が開始しなかったか、実行が 10 分で終わらないか、実行が PAT 以外の理由の `ok: false` を返しました。10 分で終わらない実行は続いているので、画像が後から添付されることもあります。1 分間 job が作成されない実行は、合計 3 回まで起動し直します。GitHub が後から実行を開始することもあります。GitHub Enterprise Server では起動し直さず、実行が見つからないときも含みます。'
       - kind: git-unresolved
         when: '`directory` が Git リポジトリの外か、一時ブランチの push か fetch に失敗しました。'
       - kind: other
@@ -275,8 +276,15 @@ entries:
         what: 'REST API で `pecot-github-ops.yml` の `pr-attach` を起動します。`pr-attach` が画像をアップロードし、PR の本文を書き換えます。'
       - target: github
         kind: read
+        what: '画像を送信する前に、PR の本文と、既定のブランチの `pecot-github-ops.yml` を読みます。'
+      - target: github
+        kind: read
         what: '`pecot-github-ops.yml` の実行と job のログを、完了まで 5 秒おきに読みます。'
+      - target: github
+        kind: read
+        what: '画像を送信した後に失敗すると、PR の本文と、`pecot-attach/` で始まるブランチの一覧を読みます。'
     prerequisites:
+      - 'リポが GitHub Enterprise Server のものではありません。GitHub Enterprise Server は、画像のアップロードに対応していません。'
       - 'リポの既定のブランチに `pecot-github-ops.yml` があります。'
       - 'リポに secret `PECOT_ATTACH_TOKEN` があります。'
       - 'リポに push でき、Actions を起動できるトークンがあります。'
@@ -288,13 +296,7 @@ entries:
         note: '`shot.png` を PR 7 の本文に添付します。'
     default_notes:
       pr_ref: '短い形の `N` は、引数 `repo` の値で補います。その値が無ければ、今のディレクトリの git remote で補います。'
-    behaviors:
-      - id: PW-PR-ATTACHMENT-CREATE-01
-        pattern: unwanted
-        statement: 'もし PR が `directory` のリポと違うリポにあるなら、画像を push せずに、`kind` が `invalid-input` の失敗を返します'
-      - id: PW-PR-ATTACHMENT-CREATE-02
-        pattern: event
-        statement: '画像を渡すと、一時ブランチ `pecot-attach/<ID>` へ push し、PR の番号と一時ブランチを params に渡して `pr-attach` を起動します。リポに `pecot-github-ops.yml` が無いと、`workflow_install` の案内を含む `repo-setting-missing` の失敗を返します'
+    behaviors: []
   PW-PR-ATTACHMENT-RENDER:
     arguments:
       files: '描画する Markdown（`.md`）のパスです。絶対パスか、対象の Git リポジトリからの相対パスを渡します。'

@@ -8,6 +8,7 @@ import path from 'node:path'
 
 import { After, type World } from '@cucumber/cucumber'
 import { Client, InMemoryTransport } from '@modelcontextprotocol/client'
+import type { TasksClientExtension } from '@modelcontextprotocol/client/ext/tasks'
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio'
 import { serveStdio } from '@modelcontextprotocol/server/stdio'
 import { z } from 'zod'
@@ -60,6 +61,10 @@ export interface CommonState {
   callDirectory: string | undefined
   client: Client | undefined
   /**
+  クライアントが tasks に対応しているときの拡張
+  */
+  tasks: TasksClientExtension | undefined
+  /**
   呼び出しを繰り返す回ごとの準備。空なら 1 回だけ呼ぶ
   */
   variants: (() => void)[]
@@ -77,7 +82,7 @@ const STATES = new WeakMap<World, CommonState>()
 export function stateOf(world: World): CommonState {
   const found = STATES.get(world)
   if (found !== undefined) return found
-  const created: CommonState = { paths: new Map(), results: [], closers: [], server: undefined, project: '', callDirectory: undefined, client: undefined, variants: [], afterCall: undefined, saved: [], fakeGits: [] }
+  const created: CommonState = { paths: new Map(), results: [], closers: [], server: undefined, project: '', callDirectory: undefined, client: undefined, tasks: undefined, variants: [], afterCall: undefined, saved: [], fakeGits: [] }
   STATES.set(world, created)
   return created
 }
@@ -241,7 +246,7 @@ export function useFakeGit(world: World, slug?: string): void {
 export async function connect(world: World): Promise<Client> {
   const state = stateOf(world)
   if (state.client !== undefined) return state.client
-  const client = new Client({ name: 'test-client', version: '0.0.0' }, { versionNegotiation: { mode: { pin: '2026-07-28' } } })
+  const client = new Client({ name: 'test-client', version: '0.0.0' }, { ...state.tasks !== undefined && { extensions: [state.tasks] }, versionNegotiation: { mode: { pin: '2026-07-28' } } })
   if (state.server === undefined) {
     const previous = process.env['CLAUDE_PROJECT_DIR']
     process.env['CLAUDE_PROJECT_DIR'] = state.project

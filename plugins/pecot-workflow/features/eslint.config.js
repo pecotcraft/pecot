@@ -13,7 +13,7 @@ export default [
   },
   {
     // GitHub の REST API を呼ぶツールを、テストダブルで確かめる step 定義
-    files: ['steps/assert/app-create.ts', 'steps/assert/ops-runs.ts', 'steps/assert/pr-tools.ts', 'steps/assert/pull-request-double.ts'],
+    files: ['steps/assert/app-create.ts', 'steps/assert/attachment-target.ts', 'steps/assert/ops-runs.ts', 'steps/assert/pr-tools.ts', 'steps/assert/pull-request-double.ts'],
     rules: { 'no-restricted-imports': 'off' },
   },
 ]

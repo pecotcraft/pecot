@@ -152,7 +152,7 @@ export default defineConfig(
     rules: { 'no-restricted-imports': 'off' },
   },
   {
-    files: ['src/infra/app-conversion.ts', 'src/infra/repository-settings.ts', 'src/infra/pr-status.ts', 'src/infra/github-ops-run.ts'],
+    files: ['src/infra/app-conversion.ts', 'src/infra/repository-settings.ts', 'src/infra/pr-status.ts', 'src/infra/github-ops-run.ts', 'src/infra/attachment-target.ts'],
     rules: { 'no-restricted-imports': ['error', { patterns: [infraLibraryPattern] }] },
   },
   {

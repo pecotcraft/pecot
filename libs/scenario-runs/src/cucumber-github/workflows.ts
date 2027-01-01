@@ -34,7 +34,10 @@ const POLL = 20 * 1000
 const RUN_MINUTES = 45
 const THEN_TIMEOUT = (RUN_MINUTES + 5) * MINUTE
 const WORKFLOW_DIRECTORY = '.github/workflows'
-const ONE_PIXEL_PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
+/**
+1 ピクセルの PNG（base64）
+*/
+export const ONE_PIXEL_PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
 // Markdown の画像の記法の先頭の文字。文の規則が文字列の感嘆符を止めるため、符号位置で書く
 const IMAGE_MARK = String.fromCodePoint(0x21)
 
@@ -978,11 +981,17 @@ export function unfinishedJobs(world: AssertWorld, jobs: readonly string[]): rea
 
 const IMAGE = 'cuj-shot.png'
 
-async function createImagePull(world: AssertWorld): Promise<void> {
+/**
+本文が body の下書きの PR と、手元の画像を作成する。directory は、画像のディレクトリ
+*/
+export async function createAttachmentPull(world: AssertWorld, images: readonly string[], body: string): Promise<{ readonly number: number, readonly directory: string }> {
   const branch = `${sandboxOf(world).branchPrefix}/attach`
-  writeFileSync(path.join(workDirectory(world), IMAGE), Buffer.from(ONE_PIXEL_PNG, 'base64'))
+  const directory = workDirectory(world)
+  for (const image of images) writeFileSync(path.join(directory, image), Buffer.from(ONE_PIXEL_PNG, 'base64'))
   await branchWithFile(world, { branch, from: 'main', file: 'cuj/attach.md', content: '# 画像\n\n画像を載せる PR の変更です。\n' })
-  remember(world, 'pr', await createPull(world, '画像を載せる', branch, 'main', `画面の様子です。\n\n${IMAGE_MARK}[画面](./${IMAGE})\n`, true))
+  const number = await createPull(world, '画像を載せる', branch, 'main', body, true)
+  remember(world, 'pr', number)
+  return { number, directory }
 }
 
 // スキルと同じに、ファイルだけの commit を一時ブランチに push する
@@ -1000,7 +1009,7 @@ function pushTemporaryBranch(world: AssertWorld, prefix: string, file: string): 
 本文に画像のパスがある下書きの PR と、その画像を追加した一時ブランチを作成する
 */
 export async function createImageBranch(world: AssertWorld): Promise<void> {
-  await createImagePull(world)
+  await createAttachmentPull(world, [IMAGE], `画面の様子です。\n\n${IMAGE_MARK}[画面](./${IMAGE})\n`)
   pushTemporaryBranch(world, 'pecot-attach', IMAGE)
 }
 
@@ -1011,10 +1020,6 @@ export function createMarkdownBranch(world: AssertWorld): void {
   writeMarkdown(world)
   pushTemporaryBranch(world, 'pecot-render', 'render.md')
 }
-
-Given('下書きの PR の本文に、手元の画像 `cuj-shot.png` への参照がある', async function (this: AssertWorld) {
-  await createImagePull(this)
-})
 
 function workDirectory(world: AssertWorld): string {
   sandboxOf(world)
