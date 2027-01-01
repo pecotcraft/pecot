@@ -259,15 +259,5 @@
     "project": "ci",
     "target": "test-repo",
     "results": "tools/ci/test-results/test-repo/allure-results"
-  },
-  {
-    "project": "nx-release",
-    "target": "test-features",
-    "results": "tools/nx-release/test-results/test-features/allure-results"
-  },
-  {
-    "project": "nx-release",
-    "target": "test-lib",
-    "results": "tools/nx-release/test-results/test-lib/allure-results"
   }
 ]

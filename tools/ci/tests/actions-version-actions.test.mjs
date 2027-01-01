@@ -8,7 +8,7 @@ import { givenStepSync, thenStepSync, whenStep } from "../../living-docs/src/vit
 
 // src は CommonJS なので、Node の require で読む。
 const require = createRequire(import.meta.url);
-const { PecotActionsVersionActions } = require("../src/actions-version-actions");
+const { PecotActionsVersionActions } = require("../src/release/actions-version-actions.cjs");
 
 const MANIFEST = "libs/actions/package.json";
 const TEMPLATE = "actions/workflows/pecot-board-sync.yml";

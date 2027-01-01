@@ -90,6 +90,14 @@ After(function (this: CiWorld) {
   if (this.directory !== '') rmSync(this.directory, { recursive: true, force: true })
 })
 
+// 製品の nx が、実行中の nx の task の変数を読まないようにする。After が元に戻す
+export function clearNxVariables(): void {
+  for (const name of Object.keys(process.env)) {
+    if (name.startsWith('NX_')) Reflect.deleteProperty(process.env, name)
+  }
+  process.env['NX_DAEMON'] = 'false'
+}
+
 // 準備と確認に使う git
 export function git(cwd: string, arguments_: readonly string[]): string {
   return execFileSync('git', arguments_, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim()

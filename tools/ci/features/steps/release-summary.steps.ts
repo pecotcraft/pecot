@@ -141,10 +141,10 @@ function writeReleaseWorkspace(repository: string): void {
   write(path.join(repository, 'plugins', NX_RELEASE_PROJECT, 'project.json'), JSON.stringify({ name: NX_RELEASE_PROJECT, release: project.release, targets: { 'nx-release-publish': { executor: 'nx:noop' } } }))
   write(path.join(repository, 'plugins', NX_RELEASE_PROJECT, '.claude-plugin', 'plugin.json'), `${JSON.stringify({ name: NX_RELEASE_PROJECT, version: '1.0.0' })}\n`)
   write(path.join(repository, '.nx/version-plans/fix.md'), `---\n${NX_RELEASE_PROJECT}: patch\n---\n\n不具合を直す。\n`)
-  write(path.join(repository, '.gitignore'), ['node_modules', '.pecot/', '.nx/cache', '.nx/workspace-data', 'tools/nx-release', 'tools/scenario-runs', ''].join('\n'))
+  write(path.join(repository, '.gitignore'), ['node_modules', '.pecot/', '.nx/cache', '.nx/workspace-data', 'tools/ci/src/release', 'tools/scenario-runs', ''].join('\n'))
   symlinkSync(path.join(REPO_ROOT, 'node_modules'), path.join(repository, 'node_modules'))
-  mkdirSync(path.join(repository, 'tools/scenario-runs'), { recursive: true })
-  const links = ['tools/nx-release', 'tools/scenario-runs/bin', 'tools/scenario-runs/src', 'tools/scenario-runs/package.json', 'tools/scenario-runs/node_modules']
+  for (const directory of ['tools/ci/src', 'tools/scenario-runs']) mkdirSync(path.join(repository, directory), { recursive: true })
+  const links = ['tools/ci/src/release', 'tools/scenario-runs/bin', 'tools/scenario-runs/src', 'tools/scenario-runs/package.json', 'tools/scenario-runs/node_modules']
   for (const link of links) symlinkSync(path.join(REPO_ROOT, link), path.join(repository, link))
 }
 

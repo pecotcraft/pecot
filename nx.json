@@ -93,7 +93,6 @@
       "{workspaceRoot}/plugins/**/project.json",
       "{workspaceRoot}/libs/**/project.json",
       "{workspaceRoot}/tools/**/project.json",
-      "{workspaceRoot}/tools/nx-release/project.json",
       "{workspaceRoot}/libs/*/package.json",
       "{workspaceRoot}/tools/*/package.json",
       "{workspaceRoot}/.githooks/package.json",

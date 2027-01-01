@@ -47,7 +47,7 @@ pecot-visual=plugins/pecot-visual
 pecot-tools=plugins/pecot-tools
 text-rules=libs/text-rules
 workflow-core=libs/workflow-core
-nx-release=tools/nx-release
+ci=tools/ci
 docs-site=tools/docs-site
 pecot-workflowx=plugins/pecot-workflowx"""
 
@@ -186,7 +186,6 @@ def vpr_repo(git_repo: Callable[..., Path], mock_bin, git, git_rev_parse) -> _Vp
         "plugins/pecot-tools/cli",
         "libs/text-rules/tests",
         ".nx/version-plans",
-        "tools/nx-release",
     ):
         (repo / d).mkdir(parents=True, exist_ok=True)
     (repo / "README.md").write_text("main\n")
@@ -471,6 +470,7 @@ def _authored_feature(h: _VprRepo, authors: list[str]) -> str:
 
 
 _DIST_FILES = (
+    "tools/ci/bin/dependabot-plans.cjs",
     "plugins/pecot-visual/cli/bin/dist-manifest.mjs",
     "plugins/pecot-visual/cli/src/self-exec.mjs",
     "plugins/pecot-visual/cli/package.json",
@@ -493,10 +493,10 @@ updated-dependencies:
 
 
 def _install_real_plans(h: _VprRepo) -> None:
-    """本物の dependabot-plans.js と、その依存（dist-manifest と package.json）を temp repo へ写す。"""
+    """本物の dependabot-plans.cjs と、その依存（dist-manifest と package.json）を temp repo へ写す。"""
     shutil.copytree(
-        _REPO_ROOT / "tools/nx-release/src",
-        h.repo / "tools/nx-release/src",
+        _REPO_ROOT / "tools/ci/src/release",
+        h.repo / "tools/ci/src/release",
         dirs_exist_ok=True,
     )
     for rel in _DIST_FILES:
@@ -551,9 +551,9 @@ def _commit_plan_as_actions(h: _VprRepo) -> str:
 
 def _stub_plans_ok(h: _VprRepo) -> None:
     """--check が常に通るスタブ。author 判定の分岐だけを見るテストで使う。"""
-    src = h.repo / "tools/nx-release/src"
-    src.mkdir(parents=True, exist_ok=True)
-    (src / "dependabot-plans.js").write_text("process.exit(0);\n")
+    bin_dir = h.repo / "tools/ci/bin"
+    bin_dir.mkdir(parents=True, exist_ok=True)
+    (bin_dir / "dependabot-plans.cjs").write_text("process.exit(0);\n")
 
 
 @allure.title(
@@ -598,12 +598,12 @@ def test_38_pass_dependabot_with_plan(script_dir: Path, vpr_repo: _VprRepo, run_
 
 @allure.title("dependabot の判定には、base と head の commit を引数で渡す")
 def test_38b_check_receives_base_and_head(script_dir: Path, vpr_repo: _VprRepo, run_script) -> None:
-    """`dependabot-plans.js` を、引数を記録するスタブに差し替える場合のテストです。`--check --base <main の SHA> --head <push する SHA>` の引数で呼ばれることを確認します。"""
-    with given_step("引数を記録する dependabot-plans.js のスタブと、dependabot の commit がある"):
+    """`dependabot-plans.cjs` を、引数を記録するスタブに差し替える場合のテストです。`--check --base <main の SHA> --head <push する SHA>` の引数で呼ばれることを確認します。"""
+    with given_step("引数を記録する dependabot-plans.cjs のスタブと、dependabot の commit がある"):
         sha = _authored_feature(vpr_repo, [_DEPENDABOT])
-        src = vpr_repo.repo / "tools/nx-release/src"
-        src.mkdir(parents=True, exist_ok=True)
-        (src / "dependabot-plans.js").write_text(
+        bin_dir = vpr_repo.repo / "tools/ci/bin"
+        bin_dir.mkdir(parents=True, exist_ok=True)
+        (bin_dir / "dependabot-plans.cjs").write_text(
             'require("node:fs").writeFileSync("argv.txt", process.argv.slice(2).join(" "));'
         )
     with when_step("check-version-plan-required.sh を実行する"):
@@ -614,13 +614,13 @@ def test_38b_check_receives_base_and_head(script_dir: Path, vpr_repo: _VprRepo, 
         assert argv == f"--check --base {vpr_repo.main_sha} --head {sha}"
 
 
-@allure.title("dependabot-plans.js が存在しないと、通常は警告で成功し、strict では失敗する")
+@allure.title("dependabot-plans.cjs が存在しないと、通常は警告で成功し、strict では失敗する")
 def test_38c_strict_fails_without_plans_script(
     script_dir: Path, vpr_repo: _VprRepo, run_script
 ) -> None:
-    """`dependabot-plans.js` が存在しない一時のリポジトリで、dependabot の commit を判定する場合のテストです。通常は終了コード 0 で終わって警告を出力し、`PECOT_VERSION_PLAN_STRICT=1` では終了コード 1 で終わることを確認します。"""
+    """`dependabot-plans.cjs` が存在しない一時のリポジトリで、dependabot の commit を判定する場合のテストです。通常は終了コード 0 で終わって警告を出力し、`PECOT_VERSION_PLAN_STRICT=1` では終了コード 1 で終わることを確認します。"""
     with given_step(
-        "dependabot-plans.js が存在せず、dependabot の commit だけの feature ブランチがある"
+        "dependabot-plans.cjs が存在せず、dependabot の commit だけの feature ブランチがある"
     ):
         sha = _authored_feature(vpr_repo, [_DEPENDABOT])
     with when_step("strict なしと strict ありで、check-version-plan-required.sh を実行する"):
@@ -628,7 +628,7 @@ def test_38c_strict_fails_without_plans_script(
         strict = _run(script_dir, vpr_repo, run_script, to_ref=sha, env=_STRICT)
     with then_step("strict なしは WARN を出力して終了コード 0、strict ありは終了コード 1 で終わる"):
         assert normal.returncode == 0
-        assert "dependabot-plans.js が見つからない" in normal.stderr
+        assert "dependabot-plans.cjs が見つからない" in normal.stderr
         assert strict.returncode == 1
         assert "PECOT_VERSION_PLAN_STRICT=1" in strict.stderr
 
@@ -826,9 +826,9 @@ def test_12_pass_files_outside_projects(script_dir: Path, vpr_repo: _VprRepo, ru
 
 @allure.title("release group に入っていない project だけを変更した場合は、成功する")
 def test_13_pass_project_outside_groups(script_dir: Path, vpr_repo: _VprRepo, run_script) -> None:
-    """`tools/nx-release` の `nx-release` だけを変更する場合のテストです。group に入っていない project のため、終了コード 0 で終わることを確認します。"""
+    """`tools/ci` の `ci` だけを変更する場合のテストです。group に入っていない project のため、終了コード 0 で終わることを確認します。"""
     with given_step("group に入らない project だけを変更した feature ブランチがある"):
-        feature_sha = _commit_feature(vpr_repo, {"tools/nx-release/src/probe.js": "// probe\n"})
+        feature_sha = _commit_feature(vpr_repo, {"tools/ci/src/probe.js": "// probe\n"})
         vpr_repo.stub_nx()
     with when_step("check-version-plan-required.sh を実行する"):
         result = _run(script_dir, vpr_repo, run_script, to_ref=feature_sha)

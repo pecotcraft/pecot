@@ -7,7 +7,6 @@
     "tools/docs-site",
     "tools/ja-writing",
     "tools/living-docs",
-    "tools/nx-release",
     "tools/scenario-runs"
   ],
   "fileNameForm": [

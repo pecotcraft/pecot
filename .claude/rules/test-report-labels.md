@@ -1,7 +1,7 @@
 ---
 paths:
   - "**/*.test.ts"
-  - "tools/nx-release/tests/*.test.mjs"
+  - "tools/ci/tests/*.test.mjs"
   - "**/test_*.py"
   - "**/*.bats"
 ---
@@ -49,7 +49,7 @@ it.for([
 | 順 | 段階 | 当てるテスト |
 |---|---|---|
 | 1 | minor | リポの開発のためだけのテスト。project が `ci`・`docs-site`・`githooks`・`ja-writing`・`living-docs`・`scenario-runs` |
-| 2 | blocker | 落ちると配れないテスト。分類が `release`、project が `nx-release` |
+| 2 | blocker | 落ちると配れないテスト。分類が `release` |
 | 3 | normal | 配布物のそのほかのテスト |
 | — | critical・trivial | テストのコードに指定したテストだけ |
 

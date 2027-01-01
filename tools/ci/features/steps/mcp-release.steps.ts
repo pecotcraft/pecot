@@ -125,10 +125,6 @@ function changeFile(world: World, mark: ' M' | '??', file: string): void {
   state.statusLines.push(state.changedLine)
 }
 
-Given(sentence(`${PLUGIN} のバージョンが、${VERSION} になっている`), function (this: World, plugin: Plugin, version: string) {
-  createPublishRepository(this, plugin, version)
-})
-
 Given('開発版を公開する環境に、main の最新の commit だけがある', function (this: World) {
   createPublishRepository(this, 'pecot-tools')
   keepLatestCommit(this)
@@ -426,11 +422,6 @@ Then(sentence(`(${PLUGIN.slice(1, -1)}|pecot-coordinator) のリリースのコ�
   assert.equal(git(this, 'tag', '--list', `${plugin}-v*`).trim(), '')
   assert.equal(git(this, 'status', '--porcelain', '--', `plugins/${plugin}`).trim(), '')
   assert.equal(git(this, 'log', '--format=%s', '-1').trim(), 'version plan')
-})
-
-Then(sentence(`pecot-tools のバージョンが、${VERSION} になる`), function (this: CiWorld, version: string) {
-  assert.equal(resultOf(this).status, 0, resultOf(this).output)
-  assert.equal(pluginVersion(this, 'pecot-tools'), version)
 })
 
 Then(sentence(`pecot-tools が起動する npm パッケージのバージョンが、${VERSION} になる`), function (this: World, version: string) {

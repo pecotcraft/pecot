@@ -12,12 +12,12 @@ import { givenStepSync, thenStepSync, whenStep } from '../../living-docs/src/vit
 import { installFakeResponses, printNul, unexpectedFakeCalls } from '../../../libs/workflow-core/tests/_helpers/fake-executables.js'
 
 const require = createRequire(import.meta.url)
-const MODULES = ['version-actions.js', 'package-version-actions.js', 'actions-version-actions.js']
+const MODULES = ['version-actions.cjs', 'package-version-actions.cjs', 'actions-version-actions.cjs']
 const RECORD = 'plugins/pecot-workflow/features/runs/gone/20261201T000000000Z-ccccccc-001.json'
 
 // Scenario の無くなった記録のあるディレクトリ。git は、ルートと HEAD のファイルの一覧だけを答える
 function directoryWithOrphan() {
-  const root = mkdtempSync(path.join(tmpdir(), 'nx-release-prune-'))
+  const root = mkdtempSync(path.join(tmpdir(), 'ci-prune-'))
   const before = process.env.PATH
   onTestFinished(() => {
     process.env.PATH = before
@@ -38,7 +38,7 @@ function directoryWithOrphan() {
 describe('afterAllProjectsVersioned と git のテストダブル', () => {
   it.each(MODULES)('%s は、Scenario の無くなった記録を削除し、削除したファイルを 1 回だけ返す', async (name) => {
     await explains('バージョンの更新の後の処理のテストです。`.feature` に無い Scenario の記録がある場合に、記録を削除してパスを返すことを確認します。もう一度呼び出すと、削除するものが無いので空で返します。')
-    const { afterAllProjectsVersioned } = require(`../src/${name}`)
+    const { afterAllProjectsVersioned } = require(`../src/release/${name}`)
     const { root, bin } = givenStepSync('Scenario の無くなった記録と、git のテストダブルがある', () => directoryWithOrphan())
     const results = await whenStep('2 回呼び出す', async () => [
       await afterAllProjectsVersioned(root, { dryRun: false }),
@@ -53,7 +53,7 @@ describe('afterAllProjectsVersioned と git のテストダブル', () => {
 
   it('dry-run を指定すると、記録を削除せず、git も起動しない', async () => {
     await explains('バージョンの更新の後の処理のテストです。dry-run の場合に、git を起動せず、記録を残したまま空の結果を返すことを確認します。')
-    const { afterAllProjectsVersioned } = require('../src/version-actions.js')
+    const { afterAllProjectsVersioned } = require('../src/release/version-actions.cjs')
     const { root, bin } = givenStepSync('Scenario の無くなった記録と、git のテストダブルがある', () => directoryWithOrphan())
     const result = await whenStep('dry-run で呼び出す', () => afterAllProjectsVersioned(root, { dryRun: true }))
     thenStepSync('記録が残り、git を起動していない', () => {

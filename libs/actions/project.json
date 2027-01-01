@@ -327,7 +327,7 @@
   },
   "release": {
     "version": {
-      "versionActions": "./tools/nx-release/src/actions-version-actions.js",
+      "versionActions": "./tools/ci/src/release/actions-version-actions.cjs",
       "manifestRootsToUpdate": [
         {
           "path": "{projectRoot}"

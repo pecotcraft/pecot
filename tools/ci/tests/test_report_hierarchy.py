@@ -79,7 +79,6 @@ def test_category_of_target(target: str, expected: str) -> None:
         ("ja-writing", "features", "minor"),
         ("living-docs", "lib", "minor"),
         ("scenario-runs", "lib", "minor"),
-        ("nx-release", "lib", "blocker"),
         ("pecot-tools", "release", "blocker"),
         ("pecot-tools", "mcp", "normal"),
         ("text-rules", "lib", "normal"),

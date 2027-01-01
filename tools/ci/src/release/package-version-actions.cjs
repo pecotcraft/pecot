@@ -9,10 +9,10 @@
  * 親クラスの init() が `validManifestFilenames=["package.json"]` を first-match で展開する。
  * 既定の versionActions（@nx/js）は root に入っていないため、PecotVersionActions を継承して使う。
  *
- * リグレッションテスト: `tools/nx-release/tests/version-actions.test.mjs`。
+ * リグレッションテスト: `tools/ci/tests/version-actions.test.mjs`。
  */
 
-const { PecotVersionActions, afterAllProjectsVersioned } = require("./version-actions");
+const { PecotVersionActions, afterAllProjectsVersioned } = require("./version-actions.cjs");
 
 class PecotPackageVersionActions extends PecotVersionActions {
   /** @param {ConstructorParameters<typeof PecotVersionActions>} args */

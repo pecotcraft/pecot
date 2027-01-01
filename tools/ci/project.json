@@ -20,12 +20,36 @@
         "{projectRoot}/package.json",
         "{projectRoot}/tsconfig.json",
         "{projectRoot}/eslint.config.js",
+        "{projectRoot}/src/release/**/*",
+        "{projectRoot}/bin/dependabot-plans.cjs",
+        "{projectRoot}/tests/*.test.mjs",
+        "{projectRoot}/vitest.config.mjs",
+        "{projectRoot}/tsconfig.release.json",
         "{workspaceRoot}/tools/scenario-runs/bin/tsc.mjs",
+        "{workspaceRoot}/tools/living-docs/src/eslint/describe-title.ts",
+        "{workspaceRoot}/tools/living-docs/src/eslint/table-key.ts",
+        "{workspaceRoot}/tools/living-docs/src/eslint/test-description.ts",
+        "{workspaceRoot}/tools/living-docs/src/eslint/scenario-steps.ts",
         "runtime",
-        "env"
+        "env",
+        {
+          "runtime": "node -p \"require('typescript7/package.json').version\""
+        },
+        {
+          "runtime": "node -p \"require('eslint/package.json').version\""
+        },
+        {
+          "runtime": "node -p \"require('nx/package.json').version\""
+        },
+        {
+          "runtime": "node -p \"require('@nx/devkit/package.json').version\""
+        },
+        {
+          "runtime": "node -p \"require('@types/node/package.json').version\""
+        }
       ],
       "metadata": {
-        "description": "pages_site・test_report の Python の型を確認する（pyright --strict）。features/ の step 定義は、型チェック（typescript7 の tsc --noEmit）と eslint（警告も失敗）で確認する。"
+        "description": "pages_site・test_report の Python の型を確認する（pyright --strict）。features/ の step 定義と src/release/ の型は typescript7 の tsc --noEmit で確認する。同じファイルと vitest のテストの書式は eslint で確認し、警告も失敗にする。"
       },
       "options": {
         "command": "bash tools/ci/bin/run-lint.sh && pnpm --dir tools/ci run lint"
@@ -105,6 +129,9 @@
     "test-lib": {
       "executor": "nx:run-commands",
       "inputs": [
+        {
+          "env": "PECOT_TEST_LEVELS"
+        },
         "githooksTestGlobals",
         "{projectRoot}/tests/test_run_pr_checks.py",
         "{projectRoot}/tests/test_run_affected_tests.py",
@@ -134,6 +161,7 @@
         "{projectRoot}/tests/test_step_gate.py",
         "{projectRoot}/tests/test_bats_report.py",
         "{projectRoot}/tests/test_report_pytest_scenario.py",
+        "{projectRoot}/tests/test_run_test_lib.py",
         "{workspaceRoot}/tools/docs-site/docs/tests/conftest.py",
         "{projectRoot}/src/pages_site/**/*",
         "{projectRoot}/src/test_report/**/*",
@@ -162,7 +190,40 @@
         "{projectRoot}/src/sandbox-repo-config.json",
         "{projectRoot}/src/sandbox-ops.yml",
         "{projectRoot}/src/pr-run.sh",
-        "{workspaceRoot}/.githooks/pre-push/check-version-plan-required.sh"
+        "{workspaceRoot}/.githooks/pre-push/check-version-plan-required.sh",
+        "{projectRoot}/bin/run-test-lib.sh",
+        "{projectRoot}/bin/dependabot-plans.cjs",
+        "{projectRoot}/src/release/**/*",
+        "{projectRoot}/tests/*.test.mjs",
+        "{projectRoot}/tests/fixtures/dependabot-*.json",
+        "{projectRoot}/vitest.config.mjs",
+        "{projectRoot}/package.json",
+        {
+          "runtime": "node -p \"require('nx/package.json').version\""
+        },
+        "{workspaceRoot}/package.json",
+        "{workspaceRoot}/pnpm-workspace.yaml",
+        "{workspaceRoot}/plugins/pecot-visual/package.json",
+        "{workspaceRoot}/plugins/*/.claude-plugin/plugin.json",
+        "{workspaceRoot}/libs/text-rules/package.json",
+        "{workspaceRoot}/libs/text-rules/index.ts",
+        "{workspaceRoot}/libs/text-rules/src/**/*",
+        "{workspaceRoot}/libs/text-rules/bin/**/*",
+        "{workspaceRoot}/libs/workflow-core/package.json",
+        "{workspaceRoot}/libs/workflow-core/tests/_helpers/fake-executables.ts",
+        "{workspaceRoot}/libs/workflow-core/tests/_helpers/step.ts",
+        "{workspaceRoot}/tools/scenario-runs/bin/**/*",
+        "{workspaceRoot}/tools/scenario-runs/src/**/*",
+        "{workspaceRoot}/tools/scenario-runs/package.json",
+        "{workspaceRoot}/.githooks/pre-commit/check-version-plan-format.sh",
+        "{workspaceRoot}/.githooks/pre-commit/check-text.sh",
+        "{workspaceRoot}/tools/living-docs/src/vitest/unique-titles.ts",
+        "{workspaceRoot}/tools/living-docs/src/vitest/allure-reporter.ts",
+        "{workspaceRoot}/tools/living-docs/src/vitest/report-labels.ts",
+        "{workspaceRoot}/tools/living-docs/src/vitest/test-levels.ts",
+        "{workspaceRoot}/tools/living-docs/src/vitest/explains.ts",
+        "{workspaceRoot}/tools/living-docs/src/vitest/step.ts",
+        "{workspaceRoot}/tools/living-docs/src/vitest/outcome.ts"
       ],
       "outputs": [
         "{projectRoot}/test-results/test-lib/allure-results"
@@ -173,13 +234,22 @@
             "pecot"
           ],
           "target": "install"
+        },
+        {
+          "projects": [
+            "text-rules"
+          ],
+          "target": "build"
         }
       ],
       "metadata": {
-        "description": "CI のスクリプト（run-pr-checks・run-affected-*・キャッシュ・dev-container・pages_site・test_report）のテスト。"
+        "description": "CI の処理（run-pr-checks・run-affected-*・キャッシュ・dev-container・pages_site・test_report）のテストは pytest で実行する。nx release のバージョンの更新と dependabot-plans のテストは vitest で実行する。",
+        "systemIntegrationTests": [
+          "tools/ci/tests/prune-run-records.test.mjs"
+        ]
       },
       "options": {
-        "command": "tools/ci/bin/run-pytest.sh tools/ci/tests/test_run_pr_checks.py tools/ci/tests/test_run_affected_tests.py tools/ci/tests/test_run_affected_lint.py tools/ci/tests/test_list_test_lanes.py tools/ci/tests/test_fetch_pr_nx_cache.py tools/ci/tests/test_find_pr_ci_base.py tools/ci/tests/test_sandbox_workflows_sync.py tools/ci/tests/test_sandbox_repo.py tools/ci/tests/test_pr_run.py tools/ci/tests/test_nx_cache_server.py tools/ci/tests/test_dev_container.py tools/ci/tests/test_check_ci_result.py tools/ci/tests/test_pages_provenance.py tools/ci/tests/test_pages_release.py tools/ci/tests/test_pages_store.py tools/ci/tests/test_pages_verify.py tools/ci/tests/test_pages_served.py tools/ci/tests/test_pages_previews.py tools/ci/tests/test_report_lanes.py tools/ci/tests/test_report_generate.py tools/ci/tests/test_report_hierarchy.py tools/ci/tests/test_report_dev_sources.py tools/ci/tests/test_allure_report_labels.py tools/ci/tests/test_attach.py tools/ci/tests/test_step_gate.py tools/ci/tests/test_bats_report.py tools/ci/tests/test_report_pytest_scenario.py",
+        "command": "tools/ci/bin/run-test-lib.sh tools/ci/tests/test_run_pr_checks.py tools/ci/tests/test_run_affected_tests.py tools/ci/tests/test_run_affected_lint.py tools/ci/tests/test_list_test_lanes.py tools/ci/tests/test_fetch_pr_nx_cache.py tools/ci/tests/test_find_pr_ci_base.py tools/ci/tests/test_sandbox_workflows_sync.py tools/ci/tests/test_sandbox_repo.py tools/ci/tests/test_pr_run.py tools/ci/tests/test_nx_cache_server.py tools/ci/tests/test_dev_container.py tools/ci/tests/test_check_ci_result.py tools/ci/tests/test_pages_provenance.py tools/ci/tests/test_pages_release.py tools/ci/tests/test_pages_store.py tools/ci/tests/test_pages_verify.py tools/ci/tests/test_pages_served.py tools/ci/tests/test_pages_previews.py tools/ci/tests/test_report_lanes.py tools/ci/tests/test_report_generate.py tools/ci/tests/test_report_hierarchy.py tools/ci/tests/test_report_dev_sources.py tools/ci/tests/test_allure_report_labels.py tools/ci/tests/test_attach.py tools/ci/tests/test_step_gate.py tools/ci/tests/test_bats_report.py tools/ci/tests/test_report_pytest_scenario.py tools/ci/tests/test_run_test_lib.py",
         "cwd": "."
       }
     },
@@ -246,7 +316,16 @@
         "{workspaceRoot}/.github/workflows/publish-npm.yml",
         "{workspaceRoot}/.github/workflows/attach-mcp-tgz.yml",
         "{workspaceRoot}/nx.json",
-        "{workspaceRoot}/tools/nx-release/src/**/*",
+        "{projectRoot}/src/release/**/*",
+        "{projectRoot}/bin/dependabot-plans.cjs",
+        "{projectRoot}/bin/run-pnpm.sh",
+        "{workspaceRoot}/.githooks/pre-commit/check-version-plan-format.sh",
+        "{workspaceRoot}/.githooks/pre-commit/check-text.sh",
+        "{workspaceRoot}/actions/workflows/**/*",
+        "{workspaceRoot}/libs/actions/project.json",
+        "{workspaceRoot}/libs/actions/package.json",
+        "{workspaceRoot}/plugins/pecot-coordinator/project.json",
+        "{workspaceRoot}/plugins/pecot-coordinator/package.json",
         "{workspaceRoot}/plugins/pecot-coordinator/.claude-plugin/**/*",
         "{workspaceRoot}/plugins/pecot-tools/.claude-plugin/**/*",
         "{workspaceRoot}/plugins/pecot-tools/package.json",
@@ -299,7 +378,6 @@
         "{projectRoot}/src/test_report/allurerc.mjs",
         "{projectRoot}/src/test_report/report-lanes.json",
         "{workspaceRoot}/nx.json",
-        "{workspaceRoot}/tools/nx-release/src/**/*",
         "{workspaceRoot}/plugins/pecot-workflow/project.json",
         "sharedGlobals",
         "runtime",
@@ -344,10 +422,16 @@
             "pecot-visual"
           ],
           "target": "build-slidev"
+        },
+        {
+          "projects": [
+            "text-rules"
+          ],
+          "target": "build"
         }
       ],
       "metadata": {
-        "description": "features/ の Scenario のうち、@github と @aws の無いものを Cucumber.js で実行する。git の実物は一時ディレクトリのリポジトリだけで使用し、GitHub と AWS には接続しないので、ほかの @system-integration の Scenario も実行する。MCP サーバのリリースの処理の Scenario は、一時ディレクトリのリポジトリを使用する。3 つのプラグインの publish-mcp-dist.sh と、audit-mcp-dist.sh・nx release version を実行する。publish-npm.yml と attach-mcp-tgz.yml の job の step も実行する。gh と npm の view・publish はテストダブルに置き換え、npm の実物で依存を解決するので、npm のレジストリに接続する。build した 3 つのプラグインの dist を npm パッケージに入れるので、build-cli と build-slidev の後に実行する。"
+        "description": "features/ の Scenario のうち、@github と @aws の無いものを Cucumber.js で実行する。git の実物は一時ディレクトリのリポジトリだけで使用し、GitHub と AWS には接続しないので、ほかの @system-integration の Scenario も実行する。MCP サーバのリリースの処理の Scenario は、一時ディレクトリのリポジトリを使用する。3 つのプラグインの publish-mcp-dist.sh と、audit-mcp-dist.sh・nx release version を実行する。publish-npm.yml と attach-mcp-tgz.yml の job の step も実行する。gh と npm の view・publish はテストダブルに置き換え、npm の実物で依存を解決するので、npm のレジストリに接続する。build した 3 つのプラグインの dist を npm パッケージに入れるので、build-cli と build-slidev の後に実行する。バージョンの更新の Scenario は、nx.json と各 project の設定をコピーした一時ディレクトリで nx release version を実行する。"
       },
       "options": {
         "command": "rm -rf test-results/test-features/allure-results test-results/test-features/cucumber-messages && pnpm exec cucumber-js --config features/cucumber.mjs --format message:test-results/test-features/cucumber-messages/messages.ndjson --tags 'not @github and not @aws' --format-options '{\"resultsDir\":\"test-results/test-features/allure-results\"}'",
@@ -528,7 +612,7 @@
         "{workspaceRoot}/actions/workflows/pecot-review.yml",
         "{workspaceRoot}/actions/workflows/pecot-handoff.yml",
         "{workspaceRoot}/actions/workflows/pecot-github-ops.yml",
-        "{workspaceRoot}/tools/nx-release/src/dependabot-plans.js",
+        "{projectRoot}/bin/dependabot-plans.cjs",
         "{workspaceRoot}/.github/rulesets/*.json",
         "{projectRoot}/src/board-sync/**/*",
         "{projectRoot}/tests/board-sync/**/*",

@@ -1,7 +1,7 @@
 ---
 paths:
   - "**/*.test.ts"
-  - "tools/nx-release/tests/*.test.mjs"
+  - "tools/ci/tests/*.test.mjs"
   - "**/test_*.py"
   - "**/*.bats"
 ---
@@ -29,7 +29,7 @@ vitest・pytest・bats のすべてのテストが従います。
   - 例: `describe('aws_s3_ls', …)`、`describe('board sync', …)`
 - 今の公開面のテストは、`tests/interface/` に移さない
 - 定義書を持たない project の `tests/interface/` に `describe` を足すと、どの題も lint で止まる
-  - text-rules・ja-writing・workflow-core・slidev・nx-release・pecot-coordinator が当たる
+  - text-rules・ja-writing・workflow-core・slidev・ci・pecot-coordinator が当たる
 - ほかのファイルの `describe` の題は、関数名のままでよい
 
 ### 表を回すテストの題
