@@ -41,6 +41,7 @@ const SSM_TIMEOUT_MS = 3000;
 const SSM_CONNECT_TIMEOUT_MS = 1000;
 const SSM_MAX_ATTEMPTS = 2;
 const TOKEN_MARGIN_MS = 60_000;
+const RATE_LIMIT_REASON = "rate-limit";
 // GitHub の文書上、この 2 つの action では code_scanning_alert の ref が空になる。
 const REF_LESS_ACTIONS = new Set(["closed_by_user", "reopened_by_user"]);
 
@@ -118,6 +119,20 @@ const githubHeaders = (authorization) => ({
   "X-GitHub-Api-Version": "2022-11-28",
 });
 
+/** GitHub の文書（Exceeding the rate limit）が示す、レート制限のエラーかを判定する。 */
+const isRateLimited = ({ status, headers }, body) =>
+  status === 429 ||
+  (status === 403 && (/rate limit/i.test(body) || headers.get("x-ratelimit-remaining") === "0"));
+
+/** 応答の本文は判定だけに使い、例外には入れない。 */
+const requestError = async (message, response) => {
+  const body = await response.text().catch(() => "");
+  return Object.assign(new Error(`${message}: ${response.status}`), {
+    status: response.status,
+    rateLimited: isRateLimited(response, body),
+  });
+};
+
 /** installation token を発行する。要求は対象リポと actions: write に絞る。 */
 export async function requestInstallationToken({ fetchFn, jwt, installationId, repoName }) {
   const response = await fetchFn(`${API_BASE}/app/installations/${installationId}/access_tokens`, {
@@ -126,11 +141,7 @@ export async function requestInstallationToken({ fetchFn, jwt, installationId, r
     body: JSON.stringify({ repositories: [repoName], permissions: { actions: "write" } }),
     signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
   });
-  if (!response.ok) {
-    throw Object.assign(new Error(`token request failed: ${response.status}`), {
-      status: response.status,
-    });
-  }
+  if (!response.ok) throw await requestError("token request failed", response);
   const data = await response.json();
   return { token: data.token, expiresAtMs: Date.parse(data.expires_at) };
 }
@@ -146,11 +157,7 @@ export async function dispatchWorkflow({ fetchFn, token, repository, workflowFil
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     },
   );
-  if (!response.ok) {
-    throw Object.assign(new Error(`dispatch failed: ${response.status}`), {
-      status: response.status,
-    });
-  }
+  if (!response.ok) throw await requestError("dispatch failed", response);
   try {
     const data = await response.json();
     return data?.workflow_run_id ?? null;
@@ -217,7 +224,6 @@ export function createHandler(deps = {}) {
   // App ごとに、コールドスタートで 1 回だけ鍵を読む。失敗は持ち越さない。
   const secretsPromises = new Map();
   const cachedTokens = new Map();
-  const tokenPromises = new Map();
 
   const getSecrets = (appName) => {
     if (!secretsPromises.has(appName)) {
@@ -239,24 +245,14 @@ export function createHandler(deps = {}) {
     const nowMs = now();
     const cached = cachedTokens.get(appName);
     if (cached && nowMs < cached.expiresAtMs - TOKEN_MARGIN_MS) return cached.token;
-    // 並列の呼び出しが同じ発行を待てるよう、発行中の Promise を await の前に登録する。
-    if (!tokenPromises.has(appName)) {
-      const jwt = createAppJwt(privateKey, config.clientId, nowMs);
-      const repoName = config.repository.split("/")[1];
-      const pending = requestInstallationToken({
-        fetchFn,
-        jwt,
-        installationId: config.installationId,
-        repoName,
-      })
-        .then((fresh) => {
-          cachedTokens.set(appName, fresh);
-          return fresh.token;
-        })
-        .finally(() => tokenPromises.delete(appName));
-      tokenPromises.set(appName, pending);
-    }
-    return tokenPromises.get(appName);
+    const fresh = await requestInstallationToken({
+      fetchFn,
+      jwt: createAppJwt(privateKey, config.clientId, nowMs),
+      installationId: config.installationId,
+      repoName: config.repository.split("/")[1],
+    });
+    cachedTokens.set(appName, fresh);
+    return fresh.token;
   };
 
   const dispatchFor = async (appName, secrets, workflowFile) => {
@@ -276,10 +272,7 @@ export function createHandler(deps = {}) {
           }),
         );
       } catch (error) {
-        // 別の呼び出しが取り直した token は捨てない。
-        if (error?.status === 401 && cachedTokens.get(appName)?.token === token) {
-          cachedTokens.delete(appName);
-        }
+        if (error?.status === 401) cachedTokens.delete(appName);
         throw error;
       }
     };
@@ -292,33 +285,37 @@ export function createHandler(deps = {}) {
     }
   };
 
-  // 並列に起こす。非同期の起動では返り値が Errors に数えられないので、全部終えてから throw する。
+  // GitHub の文書（Avoid concurrent requests）に従い、1 件ずつ送信する。
+  // 非同期の起動では返り値が Errors に数えられないので、最後に throw する。
   const handleScheduler = async () => {
-    const results = await Promise.allSettled(
-      SCHEDULED.map(async ({ app, workflowEnv }) => {
+    let failed = false;
+    let rateLimited = false;
+    for (const { app, workflowEnv } of SCHEDULED) {
+      const workflow = env[workflowEnv];
+      const base = { via: "scheduler", app, ...(workflow ? { workflow } : { workflowEnv }) };
+      if (rateLimited) {
+        log({ ...base, result: "skipped", reason: RATE_LIMIT_REASON });
+        continue;
+      }
+      try {
         // 空のまま進めると、dispatchFor が App の既定の workflow を起こす。
-        if (!env[workflowEnv]) {
+        if (!workflow) {
           throw Object.assign(new Error(`${workflowEnv} is not set`), { stage: "config" });
         }
         const secrets = await withStage("secrets", () => getSecrets(app));
-        const runId = await dispatchFor(app, secrets, env[workflowEnv]);
-        log({ via: "scheduler", app, workflow: env[workflowEnv], run: runId, result: "dispatched" });
-      }),
-    );
-    let failed = false;
-    results.forEach((outcome, i) => {
-      if (outcome.status === "fulfilled") return;
-      failed = true;
-      const { app, workflowEnv } = SCHEDULED[i];
-      const { reason } = outcome;
-      log({
-        via: "scheduler",
-        app,
-        ...(env[workflowEnv] ? { workflow: env[workflowEnv] } : { workflowEnv }),
-        result: "dispatch-error",
-        ...failureFields(reason?.stage ?? "dispatch", reason),
-      });
-    });
+        const runId = await dispatchFor(app, secrets, workflow);
+        log({ ...base, run: runId, result: "dispatched" });
+      } catch (error) {
+        failed = true;
+        rateLimited = error?.rateLimited === true;
+        log({
+          ...base,
+          result: "dispatch-error",
+          ...failureFields(error?.stage ?? "dispatch", error),
+          ...(rateLimited ? { reason: RATE_LIMIT_REASON } : {}),
+        });
+      }
+    }
     if (failed) throw new Error("dispatch failed");
     return respond(200, "dispatched");
   };
