@@ -5,7 +5,7 @@ Feature: pecot-board-sync
   @req-pecot-board-sync-001
   Rule: pecot-board-sync.yml は、PR か Issue の状態が変わったときと、利用者が手動で起動したときに、board-sync の action を実行する。マージされた PR のブランチの名前の末尾が `/` と番号のときは、board-sync の action の前に session-finish の action を実行する
 
-    @system-integration @github @sandbox-exclusive @sandbox-main-pecot-board-sync
+    @system-integration @github @sandbox-exclusive @sandbox-main-pecot-board-sync @scenario-pecot-board-sync-001
     Scenario: 前提の Issue を閉じる PR をマージすると、マージを待っていた Issue が Ready の列に移動する
       Given 利用者のリポに、ボードの同期のワークフローがある
       And GitHub App の設定が登録されている
@@ -18,7 +18,7 @@ Feature: pecot-board-sync
       And ボードの同期は成功する
       And 待っていた Issue が、Ready の列に移動する
 
-    @system-integration @github @sandbox-exclusive @sandbox-main-pecot-board-sync
+    @system-integration @github @sandbox-exclusive @sandbox-main-pecot-board-sync @scenario-pecot-board-sync-002
     Scenario: 前提の Issue を PR 無しで閉じると、ボードの同期が成功し、待っていた Issue の Status が Needs Attention になる
       Given 利用者のリポに、ボードの同期のワークフローがある
       And ボードに、前提の Issue と、それを待つ Blocked の Issue がある
@@ -27,7 +27,7 @@ Feature: pecot-board-sync
       And 待っていた Issue の Status が、Needs Attention になる
       And 待っていた Issue は、Blocked の列に残る
 
-    @system
+    @system @scenario-pecot-board-sync-003
     Scenario: ブランチの名前が Issue の番号で終わる PR をマージすると、PR の Issue が閉じ、その Issue を待っていた Issue が Ready になる
       Given 利用者のリポに、ボードの同期のワークフローがある
       And ボードに、前提の Issue と、それを待つ Blocked の Issue がある
@@ -37,7 +37,7 @@ Feature: pecot-board-sync
       Then PR の Issue が閉じる
       And 待っていた Issue が、Ready の列に移動する
 
-    @system
+    @system @scenario-pecot-board-sync-004
     Scenario: ブランチの名前が番号で終わらない PR をマージすると、本文のキーワードの Issue を閉じずに、ボードの同期だけを実行する
       Given 利用者のリポに、ボードの同期のワークフローがある
       And ブランチの名前が番号で終わらない PR がある
@@ -46,7 +46,7 @@ Feature: pecot-board-sync
       Then 本文のキーワードの Issue は、開いたまま残る
       And ボードの同期は成功する
 
-    @system
+    @system @scenario-pecot-board-sync-005
     Scenario: 前提の Issue を PR 無しで閉じると、待っていた Issue は Blocked のまま残り、Status が Needs Attention になる
       Given 利用者のリポに、ボードの同期のワークフローがある
       And ボードに、前提の Issue と、それを待つ Blocked の Issue がある
@@ -57,7 +57,7 @@ Feature: pecot-board-sync
   @req-pecot-board-sync-002
   Rule: 変数 `PECOT_WORKFLOW_APP_CLIENT_ID` が無く、`PECOT_BOARD_SYNC_USE_PAT` も `true` でないと、finish と sync の job を実行しない。この場合も、pecot-board-sync.yml の実行は失敗にならない
 
-    @system
+    @system @scenario-pecot-board-sync-006
     Scenario: `PECOT_WORKFLOW_APP_CLIENT_ID` と `PECOT_BOARD_SYNC_USE_PAT` の無いリポでボードの同期を開始すると、job を実行せず、失敗にならない
       Given 利用者のリポに、ボードの同期のワークフローがある
       And 変数 `PECOT_WORKFLOW_APP_CLIENT_ID` と `PECOT_BOARD_SYNC_USE_PAT` が登録されていない
@@ -69,7 +69,7 @@ Feature: pecot-board-sync
   @req-pecot-board-sync-004
   Rule: Dependabot の操作で起動されたときは、pecot-board-sync.yml は sync の job を実行しない
 
-    @component
+    @component @scenario-pecot-board-sync-007
     Scenario: Dependabot が PR を作成しても、sync の job は実行されない
       Given 利用者のリポに、ボードの同期のワークフローがある
       And GitHub App の設定が登録されている
@@ -79,7 +79,7 @@ Feature: pecot-board-sync
   @req-pecot-board-sync-005
   Rule: 変数 `PECOT_BOARD_SYNC_USE_PAT` が true の場合、変数 `PECOT_WORKFLOW_APP_CLIENT_ID` があっても、ボードの同期は PAT でボードを更新する
 
-    @component
+    @component @scenario-pecot-board-sync-008
     Scenario: App と PAT の両方の設定があるリポで PR をマージすると、App のトークンを発行せずに、PAT でボードを同期する
       Given 利用者のリポに、ボードの同期のワークフローがある
       And 変数 `PECOT_WORKFLOW_APP_CLIENT_ID` が登録されている

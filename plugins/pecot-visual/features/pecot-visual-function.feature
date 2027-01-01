@@ -3,13 +3,13 @@ Feature: 機能
   @req-pecot-visual-function-001
   Rule: drawio_create と drawio_export は、.drawio ファイルの icon:// の参照を、アイコンの画像のデータに変換する
 
-    @component-integration
+    @component-integration @scenario-pecot-visual-function-001
     Scenario: icon:// の参照がある図を変換すると、アイコンの画像のデータを含む URL を返す
         Given draw.io の図が、pecot-visual に同梱のアイコンを `icon://` で参照している
         When エージェントが、出力先を指定せずに、図を変換する
         Then draw.io の URL に含まれる図では、`icon://` の参照がすべてアイコンの画像のデータに変換されている
 
-    @system-integration
+    @system-integration @scenario-pecot-visual-function-002
     Scenario: icon:// の参照がある図を書き出すと、アイコンの画像のデータを含む SVG を作成する
         Given draw.io の図が、pecot-visual に同梱のアイコンを `icon://` で参照している
         When エージェントが、出力先を指定せずに、図を書き出す
@@ -18,7 +18,7 @@ Feature: 機能
   @req-pecot-visual-function-002
   Rule: slide_lint と file_lint は、テーマの規則が有効なら、もし slides.md に登録されたページと pages/ のファイルが一致しないなら、違反を返す
 
-    @component-integration
+    @component-integration @scenario-pecot-visual-function-003
     Scenario: pages/draft.md を slides.md に登録していないと、slides.md への登録を案内する違反を返す
         Given Slidev のプロジェクトのテーマは、検査の規則を既定のままにしている
         And Slidev のプロジェクトに、`pages/draft.md` がある
@@ -26,7 +26,7 @@ Feature: 機能
         When エージェントが、Slidev のプロジェクトを検査する
         Then `pages/draft.md` の違反に、`slides.md` に `src:` を追加する案内が記載される
 
-    @component-integration
+    @component-integration @scenario-pecot-visual-function-004
     Scenario: slides.md で参照する pages/none.md が無いと、pages/none.md が無いことを違反で返す
         Given Slidev のプロジェクトのテーマは、検査の規則を既定のままにしている
         And Slidev のプロジェクトに、`pages/none.md` が無い
@@ -34,7 +34,7 @@ Feature: 機能
         And フックが、`slides.md` を検査する
         Then 登録したページのファイルの不在が、エージェントに通知される
 
-    @component-integration
+    @component-integration @scenario-pecot-visual-function-005
     Scenario: 引用符・コメント・スライドの番号・先頭の / のどれかがある src: でページを登録していると、違反を返さない
         Given Slidev のプロジェクトのテーマは、ページの登録を検査する規則を有効にしている
         And ページ `pages/quoted.md` の登録が、`slides.md` に `src: "./pages/quoted.md"` と記述されている
@@ -44,7 +44,7 @@ Feature: 機能
         When エージェントが、Slidev のプロジェクトを検査する
         Then 違反が 1 件も返されない
 
-    @component-integration
+    @component-integration @scenario-pecot-visual-function-006
     Scenario: slides.md の見出しの後のコードブロックに、存在しない pages/sample.md の src: の例があると、違反を返さない
         Given Slidev のプロジェクトのテーマは、ページの登録を検査する規則を有効にしている
         And Slidev のプロジェクトに、`pages/sample.md` が無い
@@ -52,7 +52,7 @@ Feature: 機能
         And フックが、`slides.md` を検査する
         Then 違反が 1 件も返されない
 
-    @component-integration
+    @component-integration @scenario-pecot-visual-function-007
     Scenario: pages/draft.md の登録をコメントアウトしていると、slides.md への登録を案内する違反を返す
         Given Slidev のプロジェクトのテーマは、ページの登録を検査する規則を有効にしている
         And Slidev のプロジェクトに、`pages/draft.md` がある
@@ -63,28 +63,28 @@ Feature: 機能
   @req-pecot-visual-function-003
   Rule: slide_lint と file_lint は、テーマの規則が有効なら、もし 1 つのページが複数のスライドに分割されるなら、違反を返す
 
-    @component-integration
+    @component-integration @scenario-pecot-visual-function-008
     Scenario: 本文の 8 行目に --- があると、8 行目の --- の削除を案内する違反を返す
         Given Slidev のプロジェクトのテーマは、検査の規則を既定のままにしている
         And ページ `pages/sales.md` の 8 行目の本文は `---` になっている
         When エージェントが、Slidev のプロジェクトを検査する
         Then `pages/sales.md` の違反に、8 行目の `---` を削除する案内が記載される
 
-    @component-integration
+    @component-integration @scenario-pecot-visual-function-009
     Scenario: コードブロックの中に --- が 2 行あると、違反を返さない
         Given Slidev のプロジェクトのテーマは、ページの分割を検査する規則を有効にしている
         And ページ `pages/sales.md` のコードブロックの中に、`---` の行が 2 行ある
         When エージェントが、Slidev のプロジェクトを検査する
         Then 違反が 1 件も返されない
 
-    @component-integration
+    @component-integration @scenario-pecot-visual-function-010
     Scenario: 発表者ノートの中に --- があると、違反を返さない
         Given Slidev のプロジェクトのテーマは、ページの分割を検査する規則を有効にしている
         When エージェントが、`pages/sales.md` の発表者ノートの中に `---` の行を記述する
         And フックが、ページを検査する
         Then 違反が 1 件も返されない
 
-    @component-integration
+    @component-integration @scenario-pecot-visual-function-011
     Scenario: 本文の 8 行目に ---- があると、ページの分割を違反で返す
         Given Slidev のプロジェクトのテーマは、ページの分割を検査する規則を有効にしている
         And ページ `pages/sales.md` の 8 行目の本文は `----` になっている
@@ -92,7 +92,7 @@ Feature: 機能
         Then `pages/sales.md` の違反に、8 行目の `----` から別のスライドになることが記載される
         And `pages/sales.md` の違反に、8 行目の `----` を削除する案内が記載される
 
-    @component-integration
+    @component-integration @scenario-pecot-visual-function-012
     Scenario: frontmatter の前にテキストがあると、ページの分割を違反で返す
         Given Slidev のプロジェクトのテーマは、ページの分割を検査する規則を有効にしている
         When エージェントが、frontmatter の前にテキストがある `pages/sales.md` を作成する
@@ -103,7 +103,7 @@ Feature: 機能
   @req-pecot-visual-function-004
   Rule: slide_lint と file_lint は、テーマの規則が有効なら、もしページの項目の一部がレイアウトの仕様か図と合わずに表示されないなら、違反を返す
 
-    @component-integration
+    @component-integration @scenario-pecot-visual-function-013
     Scenario: レイアウトに無い項目 summary を記述すると、レイアウトで使用できる項目を違反で返す
         Given Slidev のプロジェクトのテーマは、レイアウトに無い項目を検査する規則を有効にしている
         And テーマのレイアウト `plain` には、`heading` と `body` の項目だけがある
@@ -112,7 +112,7 @@ Feature: 機能
         Then `summary` が `plain` に無いことが、エージェントに通知される
         And 使用できる項目の `heading` と `body` が、エージェントに通知される
 
-    @component-integration
+    @component-integration @scenario-pecot-visual-function-014
     Scenario: カードを 3 件ずつ表示するレイアウトに 4 件のカードがあると、必要な clicks の値 1 を違反で返す
         Given Slidev のプロジェクトのテーマは、クリックの回数を検査する規則を有効にしている
         And テーマのレイアウト `link` は、カードを 3 件ずつ表示すると定めている
@@ -121,7 +121,7 @@ Feature: 機能
         When エージェントが、Slidev のプロジェクトを検査する
         Then `pages/links.md` の違反に、`clicks: 1` が必要なことが記載される
 
-    @component-integration
+    @component-integration @scenario-pecot-visual-function-015
     Scenario: 印の対象の図形 none が図に無いと、図形 none が無いことを違反で返す
         Given Slidev のプロジェクトのテーマは、印の対象の図形を検査する規則を有効にしている
         And テーマのレイアウト `marked` は、draw.io の図の図形に印を表示するレイアウトとして定められている
@@ -133,7 +133,7 @@ Feature: 機能
   @req-pecot-visual-function-005
   Rule: slide_lint と file_lint は、テーマの規則が有効なら、もしページの項目の文字数か件数がレイアウトの仕様に違反しているなら、違反を返す
 
-    @component-integration
+    @component-integration @scenario-pecot-visual-function-016
     Scenario: 上限が 20 文字の見出しが 26 文字だと、文字数と上限を違反で返す
         Given Slidev のプロジェクトのテーマは、項目の文字数と件数を検査する規則を有効にしている
         And テーマのレイアウト `plain` は、`heading` の上限を 20 文字と定めている
@@ -141,7 +141,7 @@ Feature: 機能
         When エージェントが、Slidev のプロジェクトを検査する
         Then `pages/long.md` の違反に、`heading` の文字数 26 と上限 20 が記載される
 
-    @component-integration
+    @component-integration @scenario-pecot-visual-function-017
     Scenario: 上限が 6 件のカードが 7 件あると、件数と上限を違反で返す
         Given Slidev のプロジェクトのテーマは、項目の文字数と件数を検査する規則を有効にしている
         And テーマのレイアウト `link` は、`cards` の上限を 6 件と定めている
@@ -149,7 +149,7 @@ Feature: 機能
         When エージェントが、Slidev のプロジェクトを検査する
         Then `pages/links.md` の違反に、`cards` の件数 7 と上限 6 が記載される
 
-    @component-integration
+    @component-integration @scenario-pecot-visual-function-018
     Scenario: カードが 1 件で分類が 2 件だと、2 つの件数の不一致を違反で返す
         Given Slidev のプロジェクトのテーマは、項目の件数の一致を検査する規則を有効にしている
         And テーマのレイアウト `link` は、`labels` の件数を `cards` の件数と同じにすると定めている
@@ -160,7 +160,7 @@ Feature: 機能
   @req-pecot-visual-function-006
   Rule: slide_lint と file_lint は、テーマの規則が有効なら、もし draw.io の図がレイアウトの枠に縮小して表示されるなら、違反を返す
 
-    @component-integration
+    @component-integration @scenario-pecot-visual-function-019
     Scenario: 400×300px の枠に幅 801px の図を指定すると、上限 340×240px と縮小の割合 46% を違反で返す
         Given Slidev のプロジェクトのテーマは、図の大きさを検査する規則を有効にしている
         And テーマのレイアウト `panel` は、図の枠を 400×300px と定めている
@@ -174,7 +174,7 @@ Feature: 機能
   @req-pecot-visual-function-007
   Rule: slide_lint と file_lint は、テーマの規則が有効なら、スライドの検査を開始すると、ページの項目・本文・発表者ノートを textlint で検査して違反を返す
 
-    @component-integration
+    @component-integration @scenario-pecot-visual-function-020
     Scenario: 項目 body に誇張表現があると、項目の名前と修正の案内を違反で返す
         Given Slidev のプロジェクトのテーマは、検査の規則を既定のままにしている
         And ページ `pages/sales.md` の項目 `body` に、誇張表現がある
@@ -182,7 +182,7 @@ Feature: 機能
         Then `pages/sales.md` の違反に、項目の名前 `body` が記載される
         And その項目の違反に、具体的な変化を説明する案内が記載される
 
-    @component-integration
+    @component-integration @scenario-pecot-visual-function-021
     Scenario: 本文の 7 行目と発表者ノートの 10 行目に誇張表現があると、2 つの行番号を違反で返す
         Given Slidev のプロジェクトのテーマは、検査の規則を既定のままにしている
         When エージェントが、本文の 7 行目と発表者ノートの 10 行目に誇張表現があるページを作成する

@@ -14,6 +14,7 @@ import { startFakeGithub } from '../../../workflow-core/tests/_helpers/fake-gith
 import type { FakeGithub, RecordedRequest, ResponseRule } from '../../../workflow-core/tests/_helpers/fake-github/server.js'
 import { createGitRepository } from '../../../workflow-core/tests/_helpers/git-repository.js'
 import { makeTemporaryDirectory, writeTree } from '../../../workflow-core/tests/_helpers/temporary.js'
+import { remainingRequests } from './github-rules.js'
 
 const startingDirectory = process.cwd()
 const servers: FakeGithub[] = []
@@ -110,10 +111,10 @@ export interface RunningGithub {
 
 /**
 GitHub サーバのテストダブルを始め、PECOT_GITHUB_API_URL をそこへ向ける。止めるのはテストの後（afterEach）。
-表に無い要求と、使われなかった応答があれば、そのテストは失敗になる
+表に無い要求と、使われなかった応答があれば、そのテストは失敗になる。レート制限の残りの取得には、rules に応答が無ければ、残りがあるという応答を返す
 */
 export async function startGithub(rules: readonly ResponseRule[]): Promise<RunningGithub> {
-  const server = await startFakeGithub(rules)
+  const server = await startFakeGithub([...rules, remainingRequests()])
   servers.push(server)
   const bin = makeTemporaryDirectory('pecot-gh-')
   installFakeGh(bin)

@@ -58,8 +58,18 @@ function partsOf(shapes, images) {
     ['ppt/slides/_rels/slide1.xml.rels', relationships([['rIdNotes', 'notesSlide', '../notesSlides/notesSlide1.xml'], ...images.map((_image, index) => [`rIdImage${index + 1}`, 'image', `../media/image${index + 1}.png`])])],
     ['ppt/notesSlides/notesSlide1.xml', `<p:notes ${NAMESPACES}><p:cSld><p:spTree><p:sp><p:nvSpPr><p:cNvPr id="3" name="Notes"/><p:cNvSpPr/><p:nvPr><p:ph type="body" idx="1"/></p:nvPr></p:nvSpPr><p:spPr/><p:txBody><a:bodyPr/><a:p/></p:txBody></p:sp></p:spTree></p:cSld></p:notes>`],
     ['ppt/notesSlides/_rels/notesSlide1.xml.rels', relationships([['rId1', 'slide', '../slides/slide1.xml']])],
-    ...images.map((image, index) => [`ppt/media/image${index + 1}.png`, readFileSync(image)]),
+    ...images.map((image, index) => [`ppt/media/image${index + 1}.png`, image]),
   ]
+}
+
+// 実物は、foreignObject のある SVG を http の URL から描画すると、変換を完了しない
+async function readImage(project, source) {
+  if (source.startsWith('data:')) return Buffer.from(source.slice(source.indexOf(',') + 1), 'base64')
+  const file = path.join(project, 'public', source)
+  if (!existsSync(file)) return
+  const content = readFileSync(file)
+  if (file.endsWith('.svg') && content.includes('<foreignObject')) await Promise.withResolvers().promise
+  return content
 }
 
 /**
@@ -71,7 +81,9 @@ export function domToPptx(project) {
       const shapes = [...slide.querySelectorAll('h1, p, div, a')]
         .filter(element => element.children.length === 0 && element.textContent.trim() !== '')
         .map(element => ({ text: element.textContent.trim(), preset: presetOf(element) }))
-      const images = [...slide.querySelectorAll('img')].map(image => path.join(project, 'public', image.getAttribute('src'))).filter(file => existsSync(file))
+      const sources = [...slide.querySelectorAll('img')].map(image => image.getAttribute('src'))
+      const contents = await Promise.all(sources.map(source => readImage(project, source)))
+      const images = contents.filter(content => content !== undefined)
       const zip = new ZipFile()
       for (const [name, content] of partsOf(shapes, images)) zip.addBuffer(Buffer.from(content), name)
       zip.end()

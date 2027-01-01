@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto'
 import path from 'node:path'
 
 export interface ScenarioProject {
@@ -46,13 +45,23 @@ export function recordDirectory(feature: string): string {
   return path.posix.join(path.posix.dirname(feature), 'runs', path.posix.basename(feature, '.feature'))
 }
 
+const SCENARIO_ID = /^@scenario-[\da-z_-]+-(\d{3,})$/u
+
 /**
-1 回の実行の記録のファイルのパス。名前は <実行の日時>-<commit の先頭 7 桁>-<Scenario の名前の sha1 の先頭 8 桁>.json
+タグの中の、シナリオの識別子（@scenario-<.feature の名前>-<番号>）。無ければ undefined
 */
-export function recordPath(feature: string, scenario: string, executedAt: string, commit: string): string {
+export function scenarioIdOf(tags: Iterable<string>): string | undefined {
+  return [...tags].find(tag => SCENARIO_ID.test(tag))
+}
+
+/**
+1 回の実行の記録のファイルのパス。名前は <実行の日時>-<commit の先頭 7 桁>-<シナリオの識別子の番号>.json
+*/
+export function recordPath(feature: string, id: string, executedAt: string, commit: string): string {
+  const number = SCENARIO_ID.exec(id)?.[1]
+  if (number === undefined) throw new Error(`シナリオの識別子の形ではありません: ${id}`)
   const executed = executedAt.replaceAll(/[-:.]/gu, '')
-  const hash = createHash('sha1').update(scenario).digest('hex').slice(0, 8)
-  return path.posix.join(recordDirectory(feature), `${executed}-${commit.slice(0, 7)}-${hash}.json`)
+  return path.posix.join(recordDirectory(feature), `${executed}-${commit.slice(0, 7)}-${number}.json`)
 }
 
 /**

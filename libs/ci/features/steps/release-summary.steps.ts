@@ -1,7 +1,6 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- パスはリポの外の実行のディレクトリ */
 import { chmodSync, cpSync, existsSync, mkdirSync, readFileSync, symlinkSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
-import { createHash } from 'node:crypto'
 import path from 'node:path'
 import process from 'node:process'
 
@@ -10,7 +9,7 @@ import { parse } from 'yaml'
 
 import type { ScenarioRecord } from '../../../scenario-runs/src/domain/record.ts'
 import { writeScenarioRecord } from '../../../scenario-runs/src/infra/files.ts'
-import { AT_10, AT_11, blobOf, commitAll, createSkillRepository, evalRunRecord, git, mergeRecordsOfTwoPulls, PR_SCENARIO, PR_SKILL, WORKFLOW_FEATURES, write } from '../../../scenario-runs/features/steps/run-records.ts'
+import { AT_10, AT_11, blobOf, commitAll, createSkillRepository, evalRunRecord, git, mergeRecordsOfTwoPulls, PR_SKILL, WORKFLOW_FEATURES, write } from '../../../scenario-runs/features/steps/run-records.ts'
 import { featureRun, REPO_ROOT } from '../../../scenario-runs/features/steps/feature-run.ts'
 import type { FeatureRun } from '../../../scenario-runs/features/steps/feature-run.ts'
 import type { CiWorld } from './world.ts'
@@ -67,13 +66,14 @@ function assertRecord(file: string, blob: string, kind: 'assert' | 'eval'): Scen
   }
 }
 
-function writeRecord(repository: string, features: string, name: string, record: ScenarioRecord): void {
-  writeScenarioRecord(repository, `${features}/sample.feature`, name, record)
+function writeRecord(repository: string, features: string, id: string, record: ScenarioRecord): void {
+  writeScenarioRecord(repository, `${features}/sample.feature`, id, record)
 }
 
 // 2 つの Given が 1 つずつ追加する、pecot-workflow のシナリオ
 const UNRECORDED_SCENARIO = ['Feature: 試しの機能', '', '  @system', '  Scenario: 記録の無いシナリオ', '    Given 前提がある', '']
-const EVAL_SCENARIO = ['  @system @eval', '  Scenario: スキルを読むシナリオ', '    Given 前提がある', '']
+const EVAL_SCENARIO_ID = '@scenario-sample-002'
+const EVAL_SCENARIO = [`  @system @eval ${EVAL_SCENARIO_ID}`, '  Scenario: スキルを読むシナリオ', '    Given 前提がある', '']
 
 function writeWorkflowFeature(repository: string, lines: readonly string[]): void {
   write(path.join(repository, WORKFLOW_FEATURES, 'sample.feature'), lines.join('\n'))
@@ -88,15 +88,15 @@ Given('pecot-workflow に、実行の記録の後にスキルが変更された 
   const { repository } = repositoryOf(featureRun(this))
   writeWorkflowFeature(repository, [...UNRECORDED_SCENARIO, ...EVAL_SCENARIO])
   write(path.join(repository, SKILL), '書き換えたスキル\n')
-  writeRecord(repository, WORKFLOW_FEATURES, 'スキルを読むシナリオ', assertRecord(SKILL, blobOf(repository, '前のスキル\n'), 'eval'))
+  writeRecord(repository, WORKFLOW_FEATURES, EVAL_SCENARIO_ID, assertRecord(SKILL, blobOf(repository, '前のスキル\n'), 'eval'))
 })
 
 Given('pecot-tools のすべての @system のシナリオに、実行の記録がある', function (this: CiWorld) {
   const state = featureRun(this)
   const { repository } = repositoryOf(state)
-  write(path.join(repository, TOOLS_FEATURES, 'sample.feature'), ['Feature: 試しの機能', '', '  @system', '  Scenario: 記録のあるシナリオ', '    Given 前提がある', ''].join('\n'))
+  write(path.join(repository, TOOLS_FEATURES, 'sample.feature'), ['Feature: 試しの機能', '', '  @system @scenario-sample-001', '  Scenario: 記録のあるシナリオ', '    Given 前提がある', ''].join('\n'))
   write(path.join(repository, TOOLS_SKILL), TOOLS_CONTENT)
-  writeRecord(repository, TOOLS_FEATURES, '記録のあるシナリオ', assertRecord(TOOLS_SKILL, blobOf(repository, TOOLS_CONTENT), 'assert'))
+  writeRecord(repository, TOOLS_FEATURES, '@scenario-sample-001', assertRecord(TOOLS_SKILL, blobOf(repository, TOOLS_CONTENT), 'assert'))
 })
 
 Given('pecot-tools のファイルが、実行の記録の後に変更されていない', function (this: CiWorld) {
@@ -359,10 +359,9 @@ Then('再実行の残ったシナリオに、w-pr の @eval のシナリオが�
   if (JSON.stringify(lines) !== JSON.stringify(['なし'])) throw new Error(`pecot-workflow の下の行が「なし」ではありません: ${JSON.stringify(lines)}`)
 })
 
-// 記録のファイルの名前は <実行の日時>-<commit の先頭 7 桁>-<Scenario の名前の sha1 の先頭 8 桁>.json
+// 記録のファイルの名前は <実行の日時>-<commit の先頭 7 桁>-<シナリオの識別子の番号>.json
 function recordFile(executedAt: string, commit: string): string {
-  const scenario = createHash('sha1').update(PR_SCENARIO).digest('hex').slice(0, 8)
-  return `${WORKFLOW_FEATURES}/runs/w-pr/${executedAt.replaceAll(/[-:.]/gu, '')}-${commit.repeat(7)}-${scenario}.json`
+  return `${WORKFLOW_FEATURES}/runs/w-pr/${executedAt.replaceAll(/[-:.]/gu, '')}-${commit.repeat(7)}-001.json`
 }
 
 // リリースの commit（版の tag）に残った記録のファイル

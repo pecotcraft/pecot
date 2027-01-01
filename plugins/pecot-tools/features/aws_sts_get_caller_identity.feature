@@ -5,7 +5,7 @@ Feature: aws_sts_get_caller_identity
   @req-aws_sts_get_caller_identity-001
   Rule: aws_sts_get_caller_identity は、使用した認証情報のアカウント・ユーザー ID・ARN を返す
 
-    @component-integration
+    @component-integration @scenario-aws_sts_get_caller_identity-001
     Scenario: IAM ユーザー dev の認証情報でアカウントを確認すると、アカウント 123456789012 と IAM ユーザー dev の情報を返す
       Given 既定のプロファイルに、アカウント 123456789012 の IAM ユーザー dev の認証情報がある
       When エージェントが、アカウントを確認する

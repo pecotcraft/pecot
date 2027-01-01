@@ -16,6 +16,21 @@ export function restRule(method: string, requestPath: string, status: number, bo
   return { match: { method, path: requestPath }, respond: { status, ...payload }, times: 1 }
 }
 
+export interface RemainingRequests {
+  core: number
+  graphql: number
+}
+
+const REQUESTS_LIMIT = 5000
+
+/**
+レート制限の残りの取得への応答。読み取らない action もあるので、使用されなくても誤りにしない
+*/
+export function remainingRequests({ core = REQUESTS_LIMIT, graphql = REQUESTS_LIMIT }: Readonly<Partial<RemainingRequests>> = {}): ResponseRule {
+  const resource = (remaining: number): unknown => ({ limit: REQUESTS_LIMIT, used: REQUESTS_LIMIT - remaining, remaining, reset: 1_800_000_000 })
+  return { ...restRule('GET', '/rate_limit', 200, { resources: { core: resource(core), graphql: resource(graphql) } }), times: Number.MAX_SAFE_INTEGER, isOptional: true }
+}
+
 const STALE_OPTION_ERROR = { type: 'VALIDATION', message: 'The single select option Id does not belong to the field' }
 
 /**

@@ -18,15 +18,8 @@ import { slideVisibleFunctionSource } from '../../domain/slidev-to-pptx/visibili
 import { readSlidesTitleFromFile } from './slides-title-reader.js'
 
 /**
-dom-to-pptx がクラス名から認識する既知アニメーション名の一覧（entrance 17 件 + exit 16 件）。
-
-出典は、dom-to-pptx 2.1.1 の `src/animations/css-parser.js` の `ENTRANCE_NAMES` / `EXIT_NAMES`。
-配布物では、`dist/dom-to-pptx.mjs.map` の sourcesContent から読める。
-同ライブラリ同梱の `skills/dom-to-pptx-skill/reference/ANIMATIONS_WHITELIST.md` が文書化している、
-利用者向けの指定方法も、このクラス名。
-
-dom-to-pptx の版を上げるときは、上記 2 定数と比較し、差分をここへ反映する。
-反映抜けは、利用者の明示指定を通知なしに落とす退行を招く。
+dom-to-pptx 2.1.1 の `src/animations/css-parser.js` の `ENTRANCE_NAMES` と `EXIT_NAMES` の写し。
+dom-to-pptx の版を上げるときは比較して反映する。反映しないと、クラス名で指定したアニメーションが PPTX から失われる。
 */
 const knownAnimationNames: readonly string[] = [
   // ENTRANCE_NAMES
@@ -119,9 +112,8 @@ export interface ConvertSlideResult {
 
 export interface ConvertSlideOptions {
   /**
-  変換対象の `.slidev-page` を指すセレクタ。省略時は「最初の可視 `.slidev-page`」を使う
-  （1 ステップ 1 ページの現行方式）。1 パス方式は print ページの全ステップが同時に
-  可視なため、対象コンテナ内の `.slidev-page` をこれで指定する。
+  変換する `.slidev-page` のセレクタ。省略すると、最初に表示されている `.slidev-page` を変換する。
+  すべてのスライドを同時に表示する print のページでは、必ず指定する。
   */
   readonly targetSelector?: string
 }
@@ -181,43 +173,8 @@ export async function convertSlide(
       }
     }
 
-    // 当該スライドが「明示指定のアニメーション」を持つかを判定する（#1070）。この値が真の
-    // スライドだけ pptx の `p:timing` を残す。方針の本文（何を消し何を残すか・粒度・
-    // 要素単位にしない理由）は commands/slidev-to-pptx/convert.ts の除去箇所に置く。
-    //
-    // 判定は上流 `parseAnimation`（css-parser.js）の名前解決をそのままなぞり、装飾由来の分岐だけを外す。
-    // 上流の優先順位は次のとおり。
-    //   1. `data-pptx-animation` → `data-pptx-animation-type` 属性。
-    //   2. 1 が空のときだけ、カスタムプロパティ `--pptx-animation-name` → `--pptx-animation`。
-    //   3. 2 までが空か `none` のとき、computed の `animation-name`。
-    //   4. なお空なら、classList を既知アニメーション名と比較する。
-    // このうち 3 だけを除外する。
-    // Slidev のテーマや装飾クラスの与えるアニメーションが、ここに乗る。
-    // すると、装飾しか無いスライドが明示ありに倒れるため。
-    // 4 のクラス名の分岐は残す。
-    // ライブラリ同梱の ANIMATIONS_WHITELIST.md が、利用者向けに文書化している指定方法だからだ。
-    // 落とすと、文書どおりに書かれた明示指定が全て消える。
-    // クラスが書かれた時点で作者の意図は明示なので、computed `animation-name` の値に関わらず明示と扱う。
-    // 次のユーティリティクラスは名前を与えないので、単独のマーカーにはしない。
-    // `animate-duration-*` / `animate-delay-*` / `animate-trigger-*` / `animate-build-*`。
-    // 名前を別途与えたうえでの尺・遅延・発火順の指定としては、従来どおりライブラリ側で働く。
-    //
-    // 1 と 2 は先勝ち。上流は `||` の OR チェーンで名前を解決する。
-    // そのため `data-pptx-animation="none"` は truthy として採用され、カスタムプロパティは参照されない。
-    // この先勝ちを写すことで、属性で打ち消した要素が、カスタムプロパティで明示ありに戻らない。
-    //
-    // カスタムプロパティは CSS のデフォルトで継承される。
-    // スライド外の祖先（`:root` / `body` 等）に `--pptx-animation-name` を置くと、全スライドが明示ありになる。
-    // その状況では、上流の parseAnimation も同じ優先順位 2 で全要素を拾い、実際にアニメーションを生成する。
-    // よって全スライドの timing を残すのは、上流の挙動と一致した、意図どおりの結果。
-    //
-    // 判定は属性・クラスの有無だけを見る。
-    // そのため `display:none` の要素や図形化されない要素にマーカーがあっても、そのスライドは明示ありになる。
-    // 上流はそれらに効果を生成しないため、残るのは装飾由来の timing だけ。
-    // 明示指定を誤って消す側には倒れない。
-    //
-    // v-click と併用したスライドは、クリック段階ごとに別スライドへ変換される。
-    // そのため明示アニメーションは、各段階のスライドに重複して載る。
+    // dom-to-pptx の parseAnimation と同じ順に名前を探し、スライドに明示のアニメーションがあるかを判定する（#1070）。
+    // computed の animation-name は、テーマの装飾の CSS アニメーションも含むので、判定に使用しない
     const attributeSelector = '[data-pptx-animation], [data-pptx-animation-type]'
     const attributeName = (element: Element): string => {
       const direct = (element.getAttribute('data-pptx-animation') ?? '').trim().toLowerCase()
@@ -256,12 +213,56 @@ export async function convertSlide(
       }
     }
 
+    // foreignObject のある SVG を http の URL から canvas に描画すると、toDataURL が失敗し、
+    // dom-to-pptx の変換が完了しない。data: の URL の SVG では失敗しない（#1879）
+    const inlineSvg = async (url: string): Promise<string> => {
+      if (url === '' || url.startsWith('data:')) return url
+      try {
+        const response = await fetch(url)
+        const image = await response.blob()
+        if (!/^image\/svg\+xml\s*(?:;|$)/.test(image.type)) return url
+        const dataUrl = await new Promise<string>((resolve, reject) => {
+          // eslint-disable-next-line unicorn/isolated-functions -- ページのグローバル
+          const reader = new FileReader()
+          reader.addEventListener('load', () => {
+            resolve(reader.result as string)
+          })
+          reader.addEventListener('error', () => {
+            reject(new Error(`failed to read ${url}`))
+          })
+          reader.readAsDataURL(image)
+        })
+        return dataUrl + new URL(url, globalThis.document.baseURI).hash
+      }
+      catch {
+        return url
+      }
+    }
+    for (const image of slide.querySelectorAll('img')) {
+      const source = await inlineSvg(image.src)
+      if (source === image.src) continue
+      image.src = source
+      try {
+        await image.decode()
+      }
+      catch {
+        // 読み込めない画像は、dom-to-pptx が PPTX から除く
+      }
+    }
+    for (const element of [slide as HTMLElement, ...slide.querySelectorAll<HTMLElement>('*')]) {
+      const background = globalThis.getComputedStyle(element).backgroundImage
+      let inlined = background
+      for (const [, url = ''] of background.matchAll(/url\("([^"]*)"\)/g)) {
+        const source = await inlineSvg(url)
+        inlined = inlined.replace(url, () => source)
+      }
+      if (inlined !== background) element.style.setProperty('background-image', inlined, 'important')
+    }
+
     const blob = await (globalThis.window as unknown as {
       domToPptx: { exportToPptx: (slide: Element, opts: Record<string, unknown>) => Promise<Blob> }
     }).domToPptx.exportToPptx(slide, {
-      // spread を先頭に置き、呼び出しごとに決まる fileName / skipDownload を後勝ちで固定する。
-      // excess property check は変数経由の代入に働かない。
-      // そのため exportOptions に skipDownload が紛れ込むと、ページ側でダウンロードが動く。
+      // exportOptions に skipDownload があってもページでダウンロードを始めないように、後の値で上書きする
       ...exportOptionsInner,
       fileName: `${prefix}${slideNumInner.toString()}.pptx`,
       skipDownload: true,

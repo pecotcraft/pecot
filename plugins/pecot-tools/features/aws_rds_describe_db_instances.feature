@@ -5,7 +5,7 @@ Feature: aws_rds_describe_db_instances
   @req-aws_rds_describe_db_instances-001
   Rule: aws_rds_describe_db_instances は、DB インスタンスの構成と状態を返す
 
-    @component-integration
+    @component-integration @scenario-aws_rds_describe_db_instances-001
     Scenario: DB インスタンスの一覧を取得すると、order-db と report-db の構成と状態を返す
       Given RDS に、クラスが db.t4g.medium で、利用可能な DB インスタンス order-db がある
       Given RDS に、クラスが db.t4g.large で、停止中の DB インスタンス report-db がある

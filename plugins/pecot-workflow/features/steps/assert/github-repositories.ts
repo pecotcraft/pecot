@@ -10,6 +10,7 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import { Given, type World } from '@cucumber/cucumber'
 
 import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
+import { retryGitRemote } from '../../../../../libs/scenario-runs/src/infra/git-remote.js'
 import { githubRequests, type GithubRequests } from '../../../../../libs/scenario-runs/src/infra/github-requests.js'
 import { organizationToken, sandboxTokenSource } from '../../../../../libs/scenario-runs/src/infra/sandbox-token.js'
 
@@ -67,7 +68,7 @@ function createRepository(world: World): { readonly fullName: string, readonly t
   const directory = path.join(temporaryDirectory(world), 'clone')
   const environment = definedEnvironment(token)
   const helper = 'credential.https://github.com.helper=!gh auth git-credential'
-  execFileSync('git', ['clone', '--quiet', '--config', helper, '--config', 'user.name=pecot-ci', '--config', 'user.email=pecot-ci@users.noreply.github.com', `https://github.com/${fullName}.git`, directory], { env: environment, stdio: 'pipe' })
+  retryGitRemote(() => execFileSync('git', ['clone', '--quiet', '--config', helper, '--config', 'user.name=pecot-ci', '--config', 'user.email=pecot-ci@users.noreply.github.com', `https://github.com/${fullName}.git`, directory], { env: environment, stdio: 'pipe' }))
   useClone(world, directory, token)
   return { fullName, token }
 }

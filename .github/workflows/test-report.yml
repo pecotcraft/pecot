@@ -234,6 +234,23 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
 
+      # シナリオの結果を、ほかのツールが読む Cucumber Messages の形式でも保存する。レポートの材料にはしない。
+      - &upload-cucumber-messages
+        name: Upload Cucumber Messages
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cucumber-messages-${{ matrix.slug }}
+          path: |
+            .githooks/test-results/*/cucumber-messages/messages.ndjson
+            libs/*/test-results/*/cucumber-messages/messages.ndjson
+            plugins/*/test-results/*/cucumber-messages/messages.ndjson
+          retention-days: 30
+          overwrite: true
+          include-hidden-files: true
+          if-no-files-found: ignore
+
   # テスト環境の鍵と id-token は、この job だけに渡す。step は system-integration.yml の system-tests の写しで、test_report_system_tests_copy.py が比べる。
   system-tests:
     needs: side
@@ -415,6 +432,7 @@ jobs:
       - *restore-owner
       - *stage-results
       - *upload-results
+      - *upload-cucumber-messages
 
   # S3 の履歴を取る。取れなくても成功で終え、state を unreadable にして history-put を止める（FR-021）。
   history-get:

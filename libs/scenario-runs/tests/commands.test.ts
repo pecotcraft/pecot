@@ -9,7 +9,7 @@ import { recordEval } from '../src/commands.js'
 import { evalOutcome } from '../src/domain/eval-output.js'
 import type { EvalOutcome } from '../src/domain/eval-output.js'
 import { readRunRecords, writeScenarioRecord } from '../src/infra/files.js'
-import { evalRepository, FEATURES, FIXTURE_CASE, headBlob, outputWithTraces, PLUGIN, setScore, W_READY, W_READY_RECORDS, W_READY_SCENARIO, writeTrace } from './_helpers/eval-run.js'
+import { evalRepository, FEATURES, FIXTURE_CASE, headBlob, outputWithTraces, PLUGIN, setScore, W_READY, W_READY_RECORDS, W_READY_SCENARIO_ID, writeTrace } from './_helpers/eval-run.js'
 import { explains } from './_helpers/explains.js'
 import type { TemporaryRepository } from './_helpers/repository.js'
 import { thrownMessage } from './_helpers/thrown.js'
@@ -26,12 +26,12 @@ function outcomeOf(traces: readonly string[], edit?: (output: unknown) => void):
 }
 
 function evalRecord(repository: TemporaryRepository, outcome: EvalOutcome): ReturnType<typeof recordEval> {
-  return recordEval({ repositoryRoot: repository.root, feature: W_READY, name: W_READY_SCENARIO, outcome, executedAt: EXECUTED_AT })
+  return recordEval({ repositoryRoot: repository.root, feature: W_READY, id: W_READY_SCENARIO_ID, outcome, executedAt: EXECUTED_AT })
 }
 
 // 通過率 0.33 の前の記録。読み込まれたファイルは不明として書く
 function previousRecord(repository: TemporaryRepository): void {
-  writeScenarioRecord(repository.root, W_READY, W_READY_SCENARIO, {
+  writeScenarioRecord(repository.root, W_READY, W_READY_SCENARIO_ID, {
     kind: 'eval',
     result: 'failed',
     commit: repository.git('rev-parse', 'HEAD').trim(),
@@ -60,7 +60,7 @@ describe('recordEval', () => {
         executed_at: EXECUTED_AT,
         eval: { runs: 1, pass_rate: 1, threshold: 1, previous_pass_rate: null },
       })
-      expect(records(repository)).toEqual([{ schema: 3, feature: W_READY, scenario: W_READY_SCENARIO, ...record }])
+      expect(records(repository)).toEqual([{ schema: 4, feature: W_READY, scenario: W_READY_SCENARIO_ID, ...record }])
     })
   })
 
@@ -137,7 +137,7 @@ describe('recordEval の記録の書き込み', () => {
   it('features の外の .feature は記録しない', async () => {
     await explains('@eval の Scenario の記録のテストです。project の `features/` の外の .feature の場合に、記録のファイルを書かず、undefined を返すことを確認します。')
     const repository = givenStepSync('@eval の Scenario のあるリポがある', () => evalRepository())
-    const record = whenStepSync('features の外の .feature を記録する', () => recordEval({ repositoryRoot: repository.root, feature: 'docs/a.feature', name: 'a', outcome: outcomeOf([writeTrace(repository)]), executedAt: EXECUTED_AT }))
+    const record = whenStepSync('features の外の .feature を記録する', () => recordEval({ repositoryRoot: repository.root, feature: 'docs/a.feature', id: '@scenario-a-001', outcome: outcomeOf([writeTrace(repository)]), executedAt: EXECUTED_AT }))
     thenStepSync('undefined を返し、何も書かない', () => {
       expect(record).toBeUndefined()
       expect(existsSync(path.join(repository.root, 'docs/runs/a.json'))).toBe(false)
