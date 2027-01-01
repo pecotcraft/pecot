@@ -53,7 +53,7 @@ const DEFAULT_RATE_LIMIT_WAIT_SECONDS = 60;
 // 可視性タイムアウトの上限は、受信から 12 時間。Lambda の実行の時間の分だけ短くする。
 const MAX_VISIBILITY_SECONDS = 43_000;
 const RATE_LIMIT_REASON = "rate-limit";
-const INCOMPLETE_REASON = "previous-delivery-incomplete";
+const REDELIVERED_REASON = "redelivered";
 // GitHub の文書上、この 2 つの action では code_scanning_alert の ref が空になる。
 const REF_LESS_ACTIONS = new Set(["closed_by_user", "reopened_by_user"]);
 
@@ -385,6 +385,7 @@ export function createHandler(deps = {}) {
         failure = error;
         log({ ...base, ...dispatchErrorFields(error) });
       }
+      if (!failure?.rateLimited) await sleep(DISPATCH_INTERVAL_MS);
     }
     return failure;
   };
@@ -414,10 +415,11 @@ export function createHandler(deps = {}) {
       return;
     }
     if (Number(attributes?.ApproximateReceiveCount) > 1) {
-      const workflows = isScheduled
+      // 前の配信で起動したワークフローも含む。起動の結果は、前の配信のログにある。
+      const unsentWorkflows = isScheduled
         ? scheduledWorkflows(env).map(({ workflow, workflowEnv }) => workflow ?? workflowEnv)
         : [readConfig(env, message.app).workflowFile];
-      log({ via: "queue", workflows, result: "not-retried", reason: INCOMPLETE_REASON });
+      log({ via: "queue", unsentWorkflows, result: "not-retried", reason: REDELIVERED_REASON });
       return;
     }
     const failure = await (isScheduled ? runScheduled() : runWebhook(message));

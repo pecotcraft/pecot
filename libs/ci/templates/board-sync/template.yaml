@@ -134,7 +134,7 @@ Resources:
         - arm64
       Handler: handler.handler
       MemorySize: 256
-      # Scheduler のメッセージの処理では、SSM・GitHub・SQS への要求で最長 69 秒かかる（handler.test.mjs が確かめる）。
+      # Scheduler のメッセージの処理では、SSM・GitHub・SQS への要求と待機で最長 73 秒かかる（handler.test.mjs が確かめる）。
       # GitHub の 10 秒の期限は webhook だけに掛かる。
       Timeout: 90
       Role:

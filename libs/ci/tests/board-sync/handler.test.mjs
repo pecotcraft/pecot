@@ -872,6 +872,21 @@ for (const [name, respondWith] of Object.entries(OTHER_ERROR_RESPONSES)) {
   });
 }
 
+test("Scheduler は、起動の要求ごとに 1 秒待ってから、次の要求を送信する", async () => {
+  const { deps } = makeDeps();
+  const order = [];
+  const inner = deps.fetch;
+  deps.fetch = async (url, init) => {
+    if (url.endsWith("/dispatches")) order.push("dispatch");
+    return inner(url, init);
+  };
+  deps.sleep = async (ms) => {
+    order.push(ms);
+  };
+  await createHandler(deps)(SCHEDULER_EVENT);
+  assert.deepEqual(order, Array.from({ length: 4 }, () => ["dispatch", 1000]).flat());
+});
+
 test("Scheduler は、token の発行でレート制限のエラーを受けると、ほかの要求を送信しない", async () => {
   const { deps, calls, logs } = makeDeps({ tokenStatus: 429 });
   await assert.rejects(createHandler(deps)(SCHEDULER_EVENT), /dispatch failed/);
@@ -903,23 +918,23 @@ const SCHEDULER_KEY = { parameters: [{ Name: "/pecot/sch/key", Value: privateKey
 const WORST_CASES = {
   "SSM からの秘密鍵の取得が 4 回ともタイムアウトする": {
     ssm: { fail: timeoutError() },
-    seconds: 14,
+    seconds: 18,
   },
   "4 つの起動の要求がどれもタイムアウトする": {
     respondToDispatch: () => {
       throw timeoutError();
     },
-    seconds: 25,
+    seconds: 29,
   },
   "4 つの起動のすべてで、token の失効のエラーが続く": {
     respondToDispatch: () => jsonResponse(401, {}),
-    seconds: 69,
+    seconds: 73,
   },
 };
 
 for (const [name, { respondToDispatch, ssm = SCHEDULER_KEY, seconds }] of Object.entries(WORST_CASES)) {
-  test(`Lambda のタイムアウトは、${name}ときの、SSM・GitHub・SQS への要求の最長の時間より長い`, async (t) => {
-    const { deps } = makeDeps();
+  test(`Lambda のタイムアウトは、${name}ときの、SSM・GitHub・SQS への要求と待機の最長の時間より長い`, async (t) => {
+    const { deps, sleeps } = makeDeps();
     const inner = deps.fetch;
     deps.fetch = async (url, init) =>
       url.endsWith("/dispatches") ? respondToDispatch() : inner(url, init);
@@ -931,7 +946,7 @@ for (const [name, { respondToDispatch, ssm = SCHEDULER_KEY, seconds }] of Object
     });
     await assert.rejects(createHandler(deps)(SCHEDULER_EVENT), /dispatch failed/);
 
-    const longest = limits.reduce((total, ms) => total + ms, 0) / 1000;
+    const longest = [...limits, ...sleeps].reduce((total, ms) => total + ms, 0) / 1000;
     assert.equal(longest, seconds);
     const timeout = Number(/^ {6}Timeout: (\d+)$/m.exec(TEMPLATE)?.[1]);
     assert.ok(longest < timeout, `${longest} 秒 < ${timeout} 秒`);
@@ -1129,7 +1144,7 @@ test("レート制限のエラーの後は、メッセージの可視性タイ�
         VisibilityTimeout: 120,
       },
     ]);
-    assert.deepEqual(sleeps, []);
+    assert.deepEqual(sleeps, message === SCHEDULER_MESSAGE ? [1000] : []);
     const failure = logs.find((l) => l.result === "dispatch-error");
     assert.equal(failure.reason, "rate-limit");
   }
@@ -1170,7 +1185,7 @@ test("2 回目に配信されたメッセージは、GitHub に要求を送信�
     assert.equal(calls.length, 0);
     assert.equal(queue.hidden.length, 0);
     assert.deepEqual(logs, [
-      { via: "queue", workflows, result: "not-retried", reason: "previous-delivery-incomplete" },
+      { via: "queue", unsentWorkflows: workflows, result: "not-retried", reason: "redelivered" },
     ]);
   }
 });
