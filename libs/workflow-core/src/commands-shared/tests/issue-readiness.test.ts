@@ -57,6 +57,17 @@ function stackedOnFeature(): ResponseRule {
   return prerequisitesRule({ number: 1, column: 'Blocked', blockedBy: [{ number: 2, column: 'Active', branch: 'feat/2', pullRequests }] })
 }
 
+// 前提の #2 が閉じていて、その PR が feat/3 へマージされている
+function mergedIntoFeature(): ResponseRule {
+  return prerequisitesRule({ number: 1, column: 'Blocked', blockedBy: [{ number: 2, state: 'CLOSED', pullRequests: [{ number: 20, state: 'MERGED', head: 'feat/2', base: 'feat/3' }] }] })
+}
+
+// head のブランチの PR が 1 本あり、base へマージされている
+function mergedFrom(head: string, base: string, mergedAt: string): ResponseRule {
+  const node = { number: 40, state: 'MERGED', headRefName: head, baseRefName: base, isDraft: false, isCrossRepository: false, mergedAt, repository: { owner: { login: 'acme' }, name: 'demo' } }
+  return { match: { operation: 'ListPullRequestsByHead', variables: { headRefName: head } }, respond: { status: 200, body: { data: { repository: { pullRequests: { pageInfo: { hasNextPage: false }, nodes: [node] } } } } }, times: 1 }
+}
+
 function judgedOf(result: IssueReadiness): JudgedIssue {
   if (result.kind === 'unreadable') throw new Error(`not judged: ${result.reason}`)
   return result
@@ -210,6 +221,24 @@ describe('judgeSnapshot', () => {
     const second = await whenStep('同じキャッシュで Issue の着手可否を 2 回目に判定する', async () => judgedOf(await readIssueReadiness(client, cache)))
     thenStepSync('2 回目はキャッシュを再利用し、1 回目と同じ判定になる', () => {
       expect(second.readiness).toEqual(first.readiness)
+    })
+  })
+
+  it('閉じた前提のマージ先を、開発ブランチに届くまで順に取得する', async () => {
+    await explains('閉じた前提の PR が開発ブランチ以外へマージされた場合のテストです。マージ先のブランチの PR を順に取得し、開発ブランチに届くと着手できる（`startable`）と判定することを確認します。')
+    const rules = givenStepSync('前提の PR が feat/3 へ、feat/3 が feat/2 へ、feat/2 が main へ順にマージされた応答がある', () => [mergedIntoFeature(), mergedFrom('feat/3', 'feat/2', '2026-01-03T00:00:00Z'), mergedFrom('feat/2', 'main', '2026-01-04T00:00:00Z')])
+    const { readiness } = await whenStep('Issue の着手可否を判定する', async () => await readJudged(rules))
+    thenStepSync('startable と判定する', () => {
+      expect(readiness?.kind).toBe('startable')
+    })
+  })
+
+  it('マージ先のブランチの PR の一覧に次のページがあり、開発ブランチに届くかが決まらない場合は、判定不能（unreadable）にする', async () => {
+    await explains('マージ先のブランチの PR の一覧に、次のページがある場合のテストです。着手できると判定せず、理由を持つ `unreadable` を返すことを確認します。')
+    const { client } = await givenStep('feat/3 の PR の一覧に次のページがある GitHub のテストダブルのサーバがある', async () => await startClient([mergedIntoFeature(), byHead([], true)]))
+    const result = await whenStep('Issue の着手可否を判定する', async () => await readIssueReadiness(client, createReadinessCache()))
+    thenStepSync('前提の番号を含む理由で、unreadable を返す', () => {
+      expect(result.kind === 'unreadable' ? result.reason : result).toBe('could not trace whether the merged pull requests of #2 are in main: too many pull requests or branches to read')
     })
   })
 

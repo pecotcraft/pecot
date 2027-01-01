@@ -135,11 +135,11 @@ function repositoryMismatch(input: Readonly<PrCheckInput>, forkOwner: string | u
   return { field: 'repo', code: 'repository-mismatch', message: `the repository of the PR (${name}) differs from the git remotes of the directory (${found})\ncall pr_check with directory: <path of a clone of ${name}>` }
 }
 
-function closesProblems(output: Readonly<Output>, input: Readonly<PrCheckInput>, head: HeadReference): readonly CheckProblem[] {
+function closesProblems(output: Readonly<Output>, input: Readonly<PrCheckInput>, head: HeadReference, host: string): readonly CheckProblem[] {
   const issueNumber = extractIssueNumberFromBranch(head.branch)
   // update で省いた本文は変更されないので、確認しない
   const body = input.method === 'create' ? input.body ?? '' : input.body
-  if (issueNumber === undefined || issueNumber === 0 || body === undefined || extractClosingIssueNumbers(body, { owner: input.owner, repository: input.repo }).includes(issueNumber)) return []
+  if (issueNumber === undefined || issueNumber === 0 || body === undefined || extractClosingIssueNumbers(body, { owner: input.owner, repository: input.repo }, host).includes(issueNumber)) return []
   const name = `${input.owner}/${input.repo}#${String(issueNumber)}`
   const read = input.reads?.issue
   if (read === undefined) return [unreadProblem('reads.issue', `the body does not close #${String(issueNumber)}: read ${name} with issue_read (method get) and pass its result as reads.issue; it decides whether the body must close it`)]
@@ -237,15 +237,22 @@ interface FeatureCheck {
   readonly lowerPullRequest: PullRequestReadout | undefined
 }
 
+interface CheckoutSettings {
+  readonly directory: string
+  readonly developBranch: string
+  readonly host: string
+}
+
 // Issue・スタックの決まり。リリース PR には当てない
-async function featureProblems(output: Readonly<Output>, input: Readonly<PrCheckInput>, target: WriteTarget, directory: string, developBranch: string): Promise<FeatureCheck> {
+async function featureProblems(output: Readonly<Output>, input: Readonly<PrCheckInput>, target: WriteTarget, checkout: Readonly<CheckoutSettings>): Promise<FeatureCheck> {
   const { head } = target
+  const { directory, developBranch, host } = checkout
   const reading = target.forkOwner === undefined ? readHeadBase(directory, head.branch, output) : undefined
   const baseCheck = await stackedBaseCheck(output, input, target, { reading, directory, developBranch })
   const headProblems = headIssueProblems(input, head, directory)
   const isBaseUnchecked = reading === undefined && target.forkOwner === undefined && (input.method === 'create' || input.base !== undefined)
-  const checkout = isBaseUnchecked && headProblems.length === 0 ? [notCheckedOut(head.branch)] : []
-  const problems = [...headProblems, ...checkout, ...closesProblems(output, input, head), ...baseCheck.problems]
+  const unchecked = isBaseUnchecked && headProblems.length === 0 ? [notCheckedOut(head.branch)] : []
+  const problems = [...headProblems, ...unchecked, ...closesProblems(output, input, head, host), ...baseCheck.problems]
   return { problems, reading, lowerPullRequest: baseCheck.lowerPullRequest }
 }
 
@@ -262,10 +269,10 @@ async function writeProblems(output: Readonly<Output>, input: Readonly<PrCheckIn
   const directory = process.cwd()
   const isRelease = isReleasePullRequest(base, head.branch, settings.developBranch, releaseBranch)
   const mismatch = repositoryMismatch(input, target.forkOwner, directory)
-  if (mismatch !== undefined) return [mismatch, ...isRelease ? [] : closesProblems(output, input, head)]
+  if (mismatch !== undefined) return [mismatch, ...isRelease ? [] : closesProblems(output, input, head, config.host)]
   const checked = isRelease
     ? RELEASE_CHECK
-    : await featureProblems(output, input, target, directory, requireDevelopBranch(settings, input, output))
+    : await featureProblems(output, input, target, { directory, developBranch: requireDevelopBranch(settings, input, output), host: config.host })
   const location = { owner: input.owner, repository: input.repo }
   const warnings = input.method === 'create' ? await preflightWarnings({ config, location, directory, head, reading: checked.reading, lowerPullRequest: checked.lowerPullRequest }, output) : []
   return [

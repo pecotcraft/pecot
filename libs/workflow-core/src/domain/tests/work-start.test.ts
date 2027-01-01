@@ -40,6 +40,15 @@ describe('decideStart', () => {
     })
   })
 
+  it('open の前提の PR のマージ先が分からない場合は、変更が開発ブランチにあれば close するよう案内する', async () => {
+    await explains('着手の可否を決める関数のテストです。マージ先が読まれていない PR を持つ open の前提で止める場合に、変更が開発ブランチにあることを条件として、Issue を close するよう案内することを確認します。')
+    const prerequisite = givenStepSync('マージ先が空のマージ済みの PR を持つ open の前提がある', (): Prerequisite => ({ ...mergedOpen, issue: { ...mergedOpen.issue, pullRequests: [{ ...mergedPullRequest, baseRefName: '' }] } }))
+    const text = whenStepSync('着手の可否を決める', () => blockedText(prerequisite))
+    thenStepSync('条件を付けて、Issue を close するよう案内する', () => {
+      expect(text).toContain('#3 has a merged PR: if its change is in the develop branch, close #3, or retry once it closes')
+    })
+  })
+
   it('スタックできない前提でも PR がマージ済みの場合は、マージ済みと表示し、スタックへ切り替える案内を表示しない', async () => {
     await explains('着手の可否を決める関数のテストです。スタックできない前提でも PR がマージ済みの場合に、マージ済みと表示し、スタックへ切り替える案内を表示しないことを確認します。')
     const prerequisite = givenStepSync('スタックできないが、PR がマージ済みの前提がある', (): Prerequisite => ({ ...mergedOpen, wait: 'merge', reason: '理由' }))

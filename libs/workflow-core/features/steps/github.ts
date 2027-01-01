@@ -7,8 +7,8 @@ import process from 'node:process'
 
 import { z } from 'zod'
 
-import { prerequisitesData } from '../../tests/_helpers/prerequisites.js'
-import type { IssueSpec, TargetSpec } from '../../tests/_helpers/prerequisites.js'
+import { prerequisitesData, pullRequestNode } from '../../tests/_helpers/prerequisites.js'
+import type { IssueSpec, PullRequestSpec, TargetSpec } from '../../tests/_helpers/prerequisites.js'
 import { ignoredDiagnostics } from '../../tests/_helpers/recording-diagnostics.js'
 import { GitHubClient } from '../../src/infra/github/index.js'
 import type { CoreWorld } from './world.js'
@@ -41,6 +41,8 @@ export class GithubState {
   readonly issues = new Map<number, IssueSpec>()
   readonly blockedBy = new Map<number, readonly number[]>()
   readonly bodies = new Map<number, string>()
+  // Issue に関連付けない PR。前提の PR のマージ先のブランチからの PR に使う
+  readonly pullRequests: PullRequestSpec[] = []
   // 前提の件数として応答に記載する値。省略すると、応答に含めた件数
   blockedByTotal: number | undefined
   graphqlErrorMessage: string | undefined
@@ -114,22 +116,9 @@ function prerequisitesOf(state: GithubState, number: number): unknown {
 }
 
 function pullRequestsByHead(state: GithubState, head: string): unknown {
-  const nodes: unknown[] = []
-  for (const issue of state.issues.values()) {
-    const pullRequests = issue.pullRequests ?? []
-    for (const pullRequest of pullRequests) {
-      if (pullRequest.head !== head) continue
-      nodes.push({
-        number: pullRequest.number,
-        state: pullRequest.state ?? 'OPEN',
-        headRefName: head,
-        baseRefName: pullRequest.base ?? 'main',
-        isDraft: false,
-        isCrossRepository: pullRequest.isFork ?? false,
-        repository: { owner: { login: issue.owner ?? 'acme' }, name: issue.repo ?? 'demo' },
-      })
-    }
-  }
+  const linked = [...state.issues].flatMap(([, { owner = 'acme', repo: repository = 'demo', pullRequests = [] }]) => pullRequests.map(pullRequest => ({ owner, repository, pullRequest })))
+  const others = state.pullRequests.map(pullRequest => ({ owner: 'acme', repository: 'demo', pullRequest }))
+  const nodes = [...linked, ...others].filter(({ pullRequest }) => pullRequest.head === head).map(({ owner, repository, pullRequest }) => pullRequestNode(pullRequest, owner, repository))
   return { repository: { pullRequests: { pageInfo: { hasNextPage: false }, nodes } } }
 }
 

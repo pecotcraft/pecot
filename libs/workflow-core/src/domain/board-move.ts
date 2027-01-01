@@ -104,6 +104,7 @@ function blockingIssues(readiness: Readiness): readonly IssueReference[] {
       return reason.issues
     }
     case 'waits-merge':
+    case 'not-in-development':
     case 'not-in-review': {
       return reason.issues.map(({ issue }) => issue)
     }

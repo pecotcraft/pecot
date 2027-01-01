@@ -4,14 +4,25 @@ import { launchChromium } from '../../../cli/src/infra/playwright/launch.js'
 const SIZE = { width: 480, height: 270 }
 
 /**
-SVG を、画像として Chromium で表示して撮影する
+SVG を canvas に描画し、PNG を返す。
+画面の撮影は OS のフォントの設定で文字の輪郭が変わり、等倍の canvas にもヒンティングの差が残る（#1928）
 */
-export async function screenshotSvg(svg: string): Promise<Buffer> {
+export async function drawSvg(svg: string): Promise<Buffer> {
   const browser = await launchChromium()
   try {
-    const page = await browser.newPage({ viewport: SIZE })
-    await page.setContent(`<body style="margin: 0"><img src="data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}" style="display: block; width: 100vw; height: 100vh"></body>`)
-    return await page.screenshot()
+    const page = await browser.newPage()
+    const url = await page.evaluate(async ({ source, width, height }) => {
+      const image = new globalThis.Image()
+      image.src = source
+      await image.decode()
+      const canvas = globalThis.document.createElement('canvas')
+      Object.assign(canvas, { width, height })
+      const context = canvas.getContext('2d')
+      if (context === null) throw new Error('canvas を作成できませんでした')
+      context.drawImage(image, 0, 0, width, height)
+      return canvas.toDataURL('image/png')
+    }, { source: `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`, width: SIZE.width * 4, height: SIZE.height * 4 })
+    return Buffer.from(url.slice(url.indexOf(',') + 1), 'base64')
   }
   finally {
     await browser.close()

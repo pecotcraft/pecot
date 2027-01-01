@@ -32,7 +32,7 @@ const OPERATION_TABLE: readonly (readonly [string, string])[] = [
   // 構造は GetIssueSlim から blockedBy を除いたもの。query に書いた名前で引く。識別子は重ならない
   ['repository.issue{number,state,title,body,comments,parent,subIssues,linkedBranches,timelineItems}|commentLimit,number,owner,repo#named', 'GetIssueSlimWithoutBlockedBy'],
   ['repository.issue.subIssues{nodes,pageInfo}|after,number,owner,repo', 'GetSubIssuesPage'],
-  ['repository.pullRequest{number,state,body,headRefName,baseRefName,isDraft,closingIssuesReferences,baseRepository}|number,owner,repo', 'GetPullRequestForFinish'],
+  ['repository.pullRequest{number,state,body,headRefName,baseRefName,isDraft,mergedAt,closingIssuesReferences,baseRepository}|number,owner,repo', 'GetPullRequestForFinish'],
   ['repository.pullRequests{pageInfo,nodes}|after,owner,repo', 'ListOpenPullRequests'],
   ['addBlockedBy{issue,blockingIssue}|blockingIssueId,issueId', 'AddBlockedBy'],
   ['removeBlockedBy{issue,blockingIssue}|blockingIssueId,issueId', 'RemoveBlockedBy'],

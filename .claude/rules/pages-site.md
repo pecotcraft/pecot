@@ -124,7 +124,7 @@ paths:
 | リリース版 | `https://pecotcraft.github.io/pecot/test-report/` | 本番のリリースの land の後（release.yml が `side=release` で起こす） |
 | 開発版 | `https://pecotcraft.github.io/pecot/dev/test-report/` | main の先頭の commit の `system-integration.yml` の完了の後 |
 
-- 定義書の振る舞いの項目は、サイトに表示しない。レポートでは、項目の ID をテストの tag として記録し、サイトへのリンクは追加しない
+- 定義書の振る舞いの項目は、サイトに表示しない。テストレポートにも、項目の ID を記録しない
 - 要件の表の列は「ID」と「要件」にする。ID の列には、`REQ-<番号>` を表示し、識別子のファイル名を省く。ID のリンクは `test-report/index.html?tags=%40req-<ファイル名>-<番号>` を開き、その要件のテストだけを表示する
 - 要件の表は、`.feature` の Rule に付けた `@req-<ファイル名>-<番号>` から作る。Feature の名前が製品・MCP のツール・Action・スキル・pecot-actions のワークフローの名前と同じ要件は、そのページに表示する
   - 製品の名前は、`targets.json` のキーと、スキルのあるプラグインの名前で、共通仕様のページに表示する。スキルだけのプラグイン（pecot-coordinator）には、定義書が無い
@@ -262,7 +262,7 @@ pnpm exec allure open <作業ディレクトリ>
 | `libs/docs-site/features/site.feature` の、要件のテストの結果を開くシナリオ | `?tags=` の絞り込みを、作ったレポートを Chromium で開いて確かめる |
 | `libs/ci/tests/test_report_generate.py` の `test_real_allure_keeps_history_of_a_test_name_with_line_separator` | 3.33.0 は、U+2028・U+2029 を含む履歴を次の回に読めない。`generate.py` がエスケープしている |
 | `generate.py` の `read_history`・`_LINE_BREAK`・`_JS_TRIM` | Allure の履歴の読み方（readline と `trim()`）を写している。`test-report.yml` の history-get の確かめも使う |
-| `allurerc.mjs` の `groupBy`・`reportLanguage`・`historyLimit` | 木の段・画面の言葉・履歴の数が変わりうる |
+| `allurerc.mjs` の `groupBy`・`defaultSortBy`・`reportLanguage`・`historyLimit` | 木の段・並び順・画面の言葉・履歴の数が変わりうる |
 | `allurerc.mjs` の `categories` と、`libs/ci/tests/test_report_generate.py` の `test_real_allure_sorts_failures_into_categories_by_epic` | 規則の形（`matchers`）と当てる順、結果の無い既定の分類を出さない扱いが変わりうる |
 | `libs/ci/tests/test_report_generate.py` の `test_real_allure_shows_only_environment_values_shared_by_all_lanes`・`test_real_allure_shows_no_environment_when_no_key_is_shared` | `generate.py` の環境の情報のまとめは、Allure の読み方に頼っている。結果のディレクトリを渡した順に読み、`environment.properties` を読むたびにメタデータを置き換え、コメントだけのファイルで空にする |
 | `libs/ci/src/test_report/allure-result.sh` と、`test_bats_report.py` の `test_real_allure_reads_the_results` | bash のテストの結果のファイルは手で書いている。Allure の読み手が読む欄が変わりうる |

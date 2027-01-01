@@ -834,18 +834,44 @@ def drop_removed(directory: Path, keys: list[str]) -> list[str]:
     return sorted(removed.values())
 
 
+def _with_story(result: Mapping[str, object], rule: str) -> dict[str, object]:
+    labels = [
+        label for label in _list(result.get("labels")) if _str(_map(label), "name") != "story"
+    ]
+    return {**result, "labels": [*labels, *([{"name": "story", "value": rule}] if rule else [])]}
+
+
+def apply_scenarios(directory: Path, rules: Mapping[str, str]) -> list[str]:
+    """今の .feature に無い Scenario の結果を消し、残した結果の Rule の文を今の文にする。消した fullName を返す。
+
+    rules は、今の Scenario のキーから Rule の文を引く表。Rule の外の Scenario は空の文字列。
+    Rule の文だけの変更では Scenario を実行し直さないので、前の結果に変更前の文が残る。
+    """
+    removed = drop_removed(directory, list(rules))
+    for file, result in _read_results(directory).items():
+        tail = (_str(result, "fullName") or "").partition(":")[2]
+        rule = next(
+            (rule for key, rule in rules.items() if tail and f"/{key}".endswith(f"/{tail}")), None
+        )
+        if rule is not None:
+            file.write_text(
+                json.dumps(_with_story(result, rule), ensure_ascii=False), encoding="utf-8"
+            )
+    return removed
+
+
 def fetch(
     sources: SourcesFile,
     root: Path,
     gh: GitHub,
     log: Log = lambda line: None,
     *,
-    scenarios: Mapping[str, list[str]] | None = None,
+    scenarios: Mapping[str, Mapping[str, str]] | None = None,
 ) -> None:
     """テストスイートの結果を取り出し元ごとに取り、ルートの同じ場所に写して source.json を書く。
 
     overlays を持つテストスイートは、土台の結果に、一部だけを実行した結果を古い順に重ねる。
-    scenarios は、テストスイートごとの今の Scenario のキー。キーのあるテストスイートから、今は無い Scenario の結果を消す。
+    scenarios は、テストスイートごとの、今の Scenario のキーと Rule の文。あるテストスイートでは、今は無い Scenario の結果を消し、Rule の文を今の文にする。
     """
     results = _results_of(root)
     groups: dict[tuple[int, str], list[Latest]] = {}
@@ -884,9 +910,9 @@ def fetch(
             log(
                 f"run {overlay.run_id} の {overlay.artifact} から、{entry.lane} の {count} 個のテストの結果を重ねる"
             )
-        keys = (scenarios or {}).get(entry.lane)
-        if keys is not None:
-            removed = drop_removed(root / path, keys)
+        rules = (scenarios or {}).get(entry.lane)
+        if rules is not None:
+            removed = apply_scenarios(root / path, rules)
             if removed:
                 log(f"{entry.lane}: 今の .feature に無い Scenario の結果を外す: {_names(removed)}")
 
@@ -1073,11 +1099,11 @@ def _cmd_fetch(args: argparse.Namespace) -> int:
     work = Path(tempfile.mkdtemp(prefix="dev-sources-", dir=work_dir(root)))
     try:
         gh = GitHub(args.repo, gh_api(root), gh_download(root, args.repo), work)
-        scenarios: dict[str, list[str]] | None = None
+        scenarios: dict[str, dict[str, str]] | None = None
         if args.scenarios is not None:
             scenarios = {
-                lane: _str_list(keys) or []
-                for lane, keys in _map(_read_json(args.scenarios)).items()
+                lane: {key: str(rule) for key, rule in _map(rules).items()}
+                for lane, rules in _map(_read_json(args.scenarios)).items()
             }
         fetch(sources, root, gh, _log, scenarios=scenarios)
     finally:
@@ -1107,7 +1133,9 @@ def main(argv: list[str]) -> int:
     p_fetch.add_argument("--repo", required=True, type=_repo_arg)
     p_fetch.add_argument("--root", required=True, type=Path)
     p_fetch.add_argument(
-        "--scenarios", type=Path, help="system-pickles.mjs scenarios の出力（今の Scenario のキー）"
+        "--scenarios",
+        type=Path,
+        help="system-pickles.mjs scenarios の出力（今の Scenario のキーと Rule の文）",
     )
     p_fetch.set_defaults(handler=_cmd_fetch)
 

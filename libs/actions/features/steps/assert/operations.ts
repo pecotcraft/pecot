@@ -1,14 +1,14 @@
 // 利用者とスキルの操作で、ワークフローを実行する step。実行の方法は、Scenario のテストレベルで決まる
 import { Given, Then, When, type World } from '@cucumber/cucumber'
 
-import { closePrerequisite, createOpenPull, installWorkflow, pushCommit, requestReview, requireNotReviewed, requireVariable, startAttach, startBranch, startMerge, startOperation, startPull, startRender, startSettings, startStack, startSync } from '../../../../scenario-runs/src/cucumber-github/workflows.js'
+import { closePrerequisite, createOpenPull, installWorkflow, pushCommit, requestReview, requireNotReviewed, requireVariable, requirePullSynced, startAttach, startBranch, startMerge, startOperation, startPull, startRender, startSettings, startStack, startSync, startWaitingPull } from '../../../../scenario-runs/src/cucumber-github/workflows.js'
 import { commentEvent, CONTRIBUTOR, DEPENDABOT, dispatchEvent, issueClosedEvent, MAINTAINER, pullRequestEvent, pullRequestFactsOf, READER } from '../../support/events.js'
 import type { EventFactory } from '../../support/events.js'
 import { ATTACH_BRANCH, ISSUE, PARENT_PULL_REQUEST, PULL_REQUEST, RENDER_BRANCH, TASK_BRANCH } from '../../support/repository-responses.js'
 import { SANDBOX_TIMEOUT, sandboxWorldOf, testMethodOf } from '../../support/test-methods.js'
 import { templateOf } from '../../support/workflow-file.js'
 import { placeTemplate, receiveEvent, registerApp, requireJob, runGithubOpsAction } from './workflow-conditions.js'
-import { FIELD_OPTIONS, NEW_FIELDS, placeWorkflow, prepareRepositorySettings, prepareWorkflowSetup, pushAfterComment, requireAppRegistered, requireReviewed, runOnEvent } from './workflow-runs.js'
+import { FIELD_OPTIONS, NEW_FIELDS, placeWorkflow, prepareRepositorySettings, prepareWorkflowSetup, pushAfterComment, requireAppRegistered, requireConcurrentSync, requireReviewed, runOnEvent, startManualSync, startOtherSync, startWaitingSync } from './workflow-runs.js'
 
 const DEPENDABOT_BRANCH = 'dependabot/npm_and_yarn/x'
 const RENOVATE = 'renovate[bot]'
@@ -81,6 +81,19 @@ Given('`{word}` の作成した PR がある', function (this: World, login: str
   setBot(this, login)
 })
 
+Given('手動で開始したボードの同期が、実行中になっている', async function (this: World) {
+  await startManualSync(this)
+})
+
+Given('PR の作成で開始したボードの同期が、待機中になっている', { timeout: SANDBOX_TIMEOUT }, async function (this: World) {
+  const sandbox = sandboxWorldOf(this)
+  if (sandbox !== undefined) {
+    await startWaitingPull(sandbox)
+    return
+  }
+  startWaitingSync(this)
+})
+
 // When
 
 When('利用者が、PR を作成する', async function (this: World) {
@@ -90,6 +103,10 @@ When('利用者が、PR を作成する', async function (this: World) {
     return
   }
   await start(this, pullRequestEvent('opened', MAINTAINER, pullRequestFactsOf(this)))
+})
+
+When('利用者が、別の PR を作成する', async function (this: World) {
+  await startOtherSync(this)
 })
 
 When('利用者が、下書きの PR を作成する', async function (this: World) {
@@ -254,6 +271,19 @@ When('スキルが、リポの設定を取得する', async function (this: Worl
 })
 
 // Then
+
+Then(/^(?:先に作成した )?PR の同期のチェックが、成功になる$/, { timeout: SANDBOX_TIMEOUT }, async function (this: World) {
+  const sandbox = sandboxWorldOf(this)
+  if (sandbox !== undefined) {
+    await requirePullSynced(sandbox)
+    return
+  }
+  await requireConcurrentSync(this, 'pull')
+})
+
+Then('別の PR の同期のチェックが、成功になる', async function (this: World) {
+  await requireConcurrentSync(this, 'other-pull')
+})
 
 Then(/^PR (がレビューされる|はレビューされない)$/, { timeout: SANDBOX_TIMEOUT }, async function (this: World, result: string) {
   const sandbox = sandboxWorldOf(this)

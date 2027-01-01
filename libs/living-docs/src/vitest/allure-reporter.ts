@@ -12,7 +12,7 @@ const OS_RELEASE_FILES = ['/etc/os-release', '/usr/lib/os-release'] as const
 const OS_RELEASE_LINE = /^(?<name>\w+)=(?<quote>["']?)(?<value>.*)\k<quote>$/u
 const OS_RELEASE_ESCAPE = /\\([\\$"'`])/gu
 
-// generated.json の表を、reporter を作り直しても読み直さないように、1 つを使い回す。
+// テストレベルの表を、reporter を作り直しても読み直さないように、1 つを使い回す。
 const LABELS_LISTENER = reportLabelsListener()
 
 // Python の platform.freedesktop_os_release() と同じ読み方にする。外側のクオートを外し、5 つの記号のエスケープを外す。
@@ -43,7 +43,7 @@ export function osName(readFile: (file: string) => string = file => readFileSync
   return (content === undefined ? undefined : prettyName(content)) ?? `${os.type()} ${os.release()}`
 }
 
-// reporter を足すかどうか。verifies も同じ条件で Allure の runtime を呼ぶ。
+// reporter を足すかどうか。
 export function isAllureEnabled(environment: Readonly<NodeJS.ProcessEnv>): boolean {
   const target = environment['NX_TASK_TARGET_TARGET']
   return target !== undefined && target !== ''
@@ -58,7 +58,6 @@ export function allureReporterConfig(projectRoot: string, environment: NodeJS.Pr
     globalLabels: [
       { name: 'project', value: project },
       { name: 'lane', value: target },
-      { name: 'epic', value: project },
       // 版はテストスイートで違いうるので、テストごとにも残す。パラメータにすると木の全行に出る。
       { name: 'Node.js', value: process.version },
     ],

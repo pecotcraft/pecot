@@ -53,14 +53,22 @@ _LANES = [
 
 
 class Recorder:
-    """allure の起動の代わり。受けたコマンドと環境を残し、決めた終了コードを返す。"""
+    """allure の起動の代わり。受けたコマンドと環境と、渡された結果のファイルを残し、決めた終了コードを返す。"""
 
     def __init__(self, code: int = 0) -> None:
         self.code = code
         self.calls: list[tuple[list[str], dict[str, str]]] = []
+        self.files: list[str] = []
 
     def __call__(self, command: list[str], env: dict[str, str]) -> int:
         self.calls.append((command, env))
+        # 渡されるのは一時の写しなので、起動が終わる前に、結果のファイルの名前を渡された順に残す
+        directories = [Path(directory) for directory in command[command.index("--clean") + 1 :]]
+        self.files = [
+            path.name
+            for directory in directories
+            for path in sorted(directory.glob("*-result.json"))
+        ]
         return self.code
 
 
@@ -104,6 +112,10 @@ def _results(root: Path, lane: str, *, count: int = 1, commit: str | None = None
         source = {"lane": lane, "commit": commit}
         (path.parent / "source.json").write_text(json.dumps(source), encoding="utf-8")
     return path
+
+
+_ALPHA_FILE = "alpha-test-hooks-0-result.json"
+_BETA_FILE = "beta-test-0-result.json"
 
 
 def _sources(tmp_path: Path, runs: list[dict[str, Any]], side: str = "release") -> Path:
@@ -164,7 +176,7 @@ def test_local_names_missing_lanes_and_builds_from_the_rest(
 ) -> None:
     """`generate.py` を `--local` で実行し、1 つのテストスイートの結果だけが存在する場合のテストです。終了コードが 0 で、`allure generate` が存在するテストスイートの結果だけを受け取り、不足したテストスイートの名前が標準エラー出力に表示されることを確認します。"""
     with given_step("一部のテストスイートだけに結果がある"):
-        alpha = _results(root, "alpha:test-hooks")
+        _results(root, "alpha:test-hooks")
 
     with when_step("ローカルで生成する"):
         code, run = _main(root, "--local", "--output", str(tmp_path / "out"))
@@ -172,9 +184,7 @@ def test_local_names_missing_lanes_and_builds_from_the_rest(
     with then_step("終了コードと allure の引数と欠けたテストスイートの出力が期待どおりになる"):
         assert code == 0
         assert len(run.calls) == 1
-        command = run.calls[0][0]
-        assert command[-1] == str(alpha)
-        assert str(root / _LANES[1]["results"]) not in command
+        assert run.files == [_ALPHA_FILE]
         assert "beta:test" in capsys.readouterr().err
 
 
@@ -194,7 +204,7 @@ def test_local_counts_a_lane_without_result_files_as_missing(
 
     with then_step("空のテストスイートが欠けとして数えられる"):
         assert code == 0
-        assert str(empty) not in run.calls[0][0]
+        assert run.files == [_ALPHA_FILE]
         assert "beta:test" in capsys.readouterr().err
 
 
@@ -253,8 +263,8 @@ def test_command_lists_config_output_clean_and_results_in_lane_order(
 ) -> None:
     """`--sources` で `generate.py` を実行した場合のテストです。`allure generate` の引数で、`--config`・`--output`・`--clean` の後に結果のディレクトリが並ぶことを確認します。並びは `report-lanes.json` のテストスイートの順です。"""
     with given_step("2 つのテストスイートの結果と元の指定がある"):
-        beta = _results(root, "beta:test", commit=SHA_A)
-        alpha = _results(root, "alpha:test-hooks", commit=SHA_A)
+        _results(root, "beta:test", commit=SHA_A)
+        _results(root, "alpha:test-hooks", commit=SHA_A)
         sources = _sources(
             tmp_path, [{"commit": SHA_A, "lanes": ["beta:test", "alpha:test-hooks"]}]
         )
@@ -265,13 +275,13 @@ def test_command_lists_config_output_clean_and_results_in_lane_order(
     with then_step("allure の引数に設定・出力・clean・テストスイート順の結果が並ぶ"):
         assert code == 0
         command, env = run.calls[0]
-        assert command == [
+        assert command[: command.index("--clean") + 1] == [
             "pnpm", "exec", "allure", "generate",
             "--config", str(_CONFIG),
             "--output", str(tmp_path / "out"),
             "--clean",
-            str(alpha), str(beta),
         ]  # fmt: skip
+        assert run.files == [_ALPHA_FILE, _BETA_FILE]
         assert generate.HISTORY_ENV not in env
 
 
@@ -518,7 +528,7 @@ def test_sources_with_matching_source_json_build_only_the_listed_lanes(
 ) -> None:
     """2 つのテストスイートの結果があり、材料に 1 つのテストスイートだけが載っている場合の、`--sources` のテストです。`allure generate` が、材料に載ったテストスイートの結果だけを受け取ることを確認します。"""
     with given_step("元の指定に一致する source.json を持つ結果がある"):
-        alpha = _results(root, "alpha:test-hooks", commit=SHA_A)
+        _results(root, "alpha:test-hooks", commit=SHA_A)
         _results(root, "beta:test", commit=SHA_A)
         sources = _sources(tmp_path, [{"commit": SHA_A, "lanes": ["alpha:test-hooks"]}])
 
@@ -527,8 +537,7 @@ def test_sources_with_matching_source_json_build_only_the_listed_lanes(
 
     with then_step("載せたテストスイートだけで作られる"):
         assert code == 0
-        assert run.calls[0][0][-1] == str(alpha)
-        assert str(root / _LANES[1]["results"]) not in run.calls[0][0]
+        assert run.files == [_ALPHA_FILE]
 
 
 @allure.title("`source.json` が {param_id} のとき、テストスイートの名前を表示して失敗する")
@@ -666,10 +675,7 @@ def test_dev_sources_build_from_runs_and_latest(root: Path, tmp_path: Path) -> N
 
     with then_step("終了コード 0 で、allure に渡る結果と祖先の確認が期待どおりになる"):
         assert code == 0
-        assert run.calls[0][0][-2:] == [
-            str(root / _LANES[0]["results"]),
-            str(root / _LANES[1]["results"]),
-        ]
+        assert run.files == [_ALPHA_FILE, _BETA_FILE]
         assert ancestry.calls == [(root, SHA_A), (root, SHA_B)]
 
 
@@ -714,8 +720,7 @@ def test_dev_sources_with_only_latest_build(root: Path, tmp_path: Path) -> None:
 
     with then_step("両方のテストスイートの結果で作られる"):
         assert code == 0
-        assert str(root / _LANES[0]["results"]) in run.calls[0][0]
-        assert str(root / _LANES[1]["results"]) in run.calls[0][0]
+        assert run.files == [_ALPHA_FILE, _BETA_FILE]
 
 
 @allure.title(
@@ -921,9 +926,9 @@ def _lane_results(root: Path, entry: dict[str, str], commit: str) -> Path:
 def test_release_sources_read_lanes_from_each_run_commit(root: Path, tmp_path: Path) -> None:
     """今の `report-lanes.json` から消えたテストスイートを、タグのコミットで動かしたリリース版の材料のテストです。同じコミットの run が 2 つあっても表は 1 回だけ読むことを確認します。消えたテストスイートの結果も `allure generate` に渡します。"""
     with given_step("タグのコミットにだけあるテストスイートを含む、リリース版の材料がある"):
-        old = _lane_results(root, _OLD_LANE, SHA_A)
-        cli = _results(root, "beta:test", commit=SHA_A)
-        alpha = _results(root, "alpha:test-hooks", commit=SHA_B)
+        _lane_results(root, _OLD_LANE, SHA_A)
+        _results(root, "beta:test", commit=SHA_A)
+        _results(root, "alpha:test-hooks", commit=SHA_B)
         lanes_at = TagLanes({SHA_A: [*_LANES, _OLD_LANE], SHA_B: _LANES})
         sources = _sources(
             tmp_path,
@@ -942,8 +947,7 @@ def test_release_sources_read_lanes_from_each_run_commit(root: Path, tmp_path: P
     with then_step("消えたテストスイートを含む 3 つの結果で allure が動く"):
         assert code == 0
         assert lanes_at.calls == [SHA_A, SHA_B]
-        command = run.calls[0][0]
-        assert {str(alpha), str(cli), str(old)} <= set(command)
+        assert run.files == [_ALPHA_FILE, _BETA_FILE, "beta-test-old-0-result.json"]
 
 
 @allure.title("リリース版で run のコミットの表が {param_id} のとき、コミットを示して失敗する")
@@ -1424,8 +1428,8 @@ def test_main_passes_merged_environment_last_and_removes_it(
 ) -> None:
     """2 つのテストスイートが `environment.properties` を持ち、`Node.js` の値だけが違う場合の、`generate.py` のテストです。`allure generate` が最後に受け取るディレクトリが `--output` の外にあって共通の値だけを持ち、実行の後で削除され、値の違うキーが表示されることを確認します。"""
     with given_step("値の一部が違う環境の情報を持つ 2 つのテストスイートがある"):
-        alpha = _results(root, "alpha:test-hooks")
-        beta = _results(root, "beta:test")
+        _results(root, "alpha:test-hooks")
+        _results(root, "beta:test")
         _environment(root, "alpha:test-hooks", "OS=Ubuntu\nNode.js=v24\n")
         _environment(root, "beta:test", "OS=Ubuntu\nNode.js=v22\n")
         output = tmp_path / "reports/out"
@@ -1438,8 +1442,8 @@ def test_main_passes_merged_environment_last_and_removes_it(
         assert code == 0
         command = recorder.calls[0][0]
         merged = Path(command[-1])
-        assert command[-3:-1] == [str(alpha), str(beta)]
-        assert merged.parent == output.parent
+        assert recorder.files == [_ALPHA_FILE, _BETA_FILE]
+        assert merged.is_relative_to(output.parent)
         assert not merged.is_relative_to(output)
         assert recorder.environment == "OS=Ubuntu"
         assert not merged.exists()
@@ -1496,15 +1500,17 @@ def test_main_passes_no_extra_directory_without_environment_files(
 ) -> None:
     """どのテストスイートも `environment.properties` を持たない場合の、`generate.py` のテストです。`allure generate` に、テストスイートの結果のディレクトリだけが渡され、値の違うキーの通知も表示されないことを確認します。"""
     with given_step("環境の情報の無い 2 つのテストスイートがある"):
-        alpha = _results(root, "alpha:test-hooks")
-        beta = _results(root, "beta:test")
+        _results(root, "alpha:test-hooks")
+        _results(root, "beta:test")
 
     with when_step("ローカルで生成する"):
         code, run = _main(root, "--local", "--output", str(tmp_path / "out"))
 
     with then_step("結果のディレクトリはテストスイートの分だけになる"):
         assert code == 0
-        assert run.calls[0][0][-3:] == ["--clean", str(alpha), str(beta)]
+        command = run.calls[0][0]
+        assert len(command[command.index("--clean") + 1 :]) == 2
+        assert run.files == [_ALPHA_FILE, _BETA_FILE]
         assert "メタデータ" not in capsys.readouterr().err
 
 
@@ -1553,7 +1559,7 @@ def _base_env() -> dict[str, str]:
 
 @allure.title("allurerc.mjs は、グループの順・言語・履歴の上限などを期待する値で設定する")
 def test_config_values() -> None:
-    """`allurerc.mjs` の設定のテストです。`awesome` プラグインの `groupBy`・`reportLanguage`・テストのピラミッドの段が、期待する値であることを確認します。Allure が解いた名前・履歴の上限・不安定なテストの検出・失敗の分類の設定も確認します。"""
+    """`allurerc.mjs` の設定のテストです。`awesome` プラグインの `groupBy`・`defaultSortBy`・`reportLanguage`・安定性のグラフの集計のラベル・テストのピラミッドの段が、期待する値であることを確認します。Allure が解いた名前・履歴の上限・不安定なテストの検出・失敗の分類の設定も確認します。"""
     with given_step("allure の設定を読む環境変数がある"):
         pass
     with when_step("設定を読む"):
@@ -1561,7 +1567,8 @@ def test_config_values() -> None:
 
     with then_step("設定の値が期待どおりになる"):
         options = config["raw"]["plugins"]["awesome"]["options"]
-        assert options["groupBy"] == ["epic", "feature", "story"]
+        assert options["groupBy"] == ["epic", "category", "feature", "story"]
+        assert options["defaultSortBy"] == "name,asc"
         assert options["reportLanguage"] == "ja"
         pyramids = [c for c in options["charts"] if c["type"] == "testingPyramid"]
         assert pyramids == [
@@ -1570,6 +1577,12 @@ def test_config_values() -> None:
                 "title": "Testing pyramid",
                 "layers": ["component", "component-integration", "system", "system-integration"],
             }
+        ]
+        stability = [c for c in options["charts"] if c["type"] == "stabilityDistribution"]
+        assert [(chart["title"], chart["groupBy"]) for chart in stability] == [
+            ("Stability distribution by features", "label-name:chartFeature"),
+            ("Stability distribution by epics", "epic"),
+            ("Stability distribution by stories", "label-name:chartStory"),
         ]
         assert config["resolved"] == {
             "name": "pecot テストレポート",
@@ -1734,6 +1747,42 @@ def real_build(root: Path, tmp_path: Path) -> tuple[Callable[[], int], Path]:
 
 
 _needs_pnpm = pytest.mark.skipif(shutil.which("pnpm") is None, reason="pnpm が要る")
+
+
+@allure.title("本物の allure が、同じパスのファイルの安定性を project ごとに集計する")
+@_needs_pnpm
+def test_real_allure_groups_stability_by_project(root: Path, tmp_path: Path) -> None:
+    """2 つの project に同じパスのファイルと同じ見出しがある結果から、本物の `allure generate` でレポートを作る場合のテストです。`widgets/charts.json` の安定性のグラフの項目が、project ごとに分かれることを確認します。"""
+    with given_step(
+        "同じパスのファイルに、同じ見出しの不安定なテストの結果が、2 つの project にある"
+    ):
+        for lane in _LANES[:2]:
+            name = lane["project"]
+            result = _allure_result(name) | {
+                "historyId": f"h-{name}",
+                "testCaseId": f"t-{name}",
+                "statusDetails": {"flaky": True},
+                "labels": [
+                    {"name": "framework", "value": "vitest"},
+                    {"name": "parentSuite", "value": "tests/a.test.ts"},
+                    {"name": "suite", "value": "見出し"},
+                ],
+            }
+            _write_result(root / lane["results"], result)
+    with when_step("本物の allure でレポートを作る"):
+        code = _build_local(root, tmp_path / "report")
+    with then_step("グラフの項目の名前が、project ごとに分かれる"):
+        assert code == 0
+        widget = json.loads((tmp_path / "report/widgets/charts.json").read_text(encoding="utf-8"))
+        charts = {chart["title"]: chart for chart in widget["general"].values()}
+        names = {
+            by: set(charts[f"Stability distribution by {by}"]["keys"].values())
+            for by in ("features", "stories")
+        }
+        assert names == {
+            "features": {"alpha: tests/a.test.ts", "beta: tests/a.test.ts"},
+            "stories": {"alpha: tests/a.test.ts: 見出し", "beta: tests/a.test.ts: 見出し"},
+        }
 
 
 @allure.title("本物の allure でレポートを作るたびに、履歴を 1 行ずつ追記する")
@@ -1999,13 +2048,13 @@ def _leaves(nodes: dict[str, Any], node_id: str) -> set[str]:
 
 
 @allure.title(
-    "本物の allure で、失敗を不安定なテスト・製品の不具合・テストの不具合に分け、epic ごとに並べる"
+    "本物の allure で、失敗を不安定なテスト・製品の不具合・テストの不具合に分け、project ごとに並べる"
 )
 @_needs_pnpm
 def test_real_allure_sorts_failures_into_categories_by_epic(root: Path, tmp_path: Path) -> None:
-    """failed・broken・不安定な failed と、不安定な passed の結果から、本物の `allure generate` でレポートを作る場合のテストです。`widgets/categories.json` で、各結果が決めた日本語の分類の epic ごとの枝に入り、passed の結果と英語の既定の分類が出ないことを確認します。"""
-    with given_step("状態と epic の違う結果がある"):
-        results = root / _LANES[0]["results"]
+    """failed・broken・不安定な failed と、不安定な passed の結果から、本物の `allure generate` でレポートを作る場合のテストです。`widgets/categories.json` で、各結果が決めた日本語の分類の project ごとの枝に入り、passed の結果と英語の既定の分類が出ないことを確認します。"""
+    with given_step("状態と project の違う結果がある"):
+        directories = {lane["project"]: root / lane["results"] for lane in _LANES[:2]}
         cases = [
             ("assert が落ちる", "alpha", "failed", False),
             ("beta の assert が落ちる", "beta", "failed", False),
@@ -2013,10 +2062,10 @@ def test_real_allure_sorts_failures_into_categories_by_epic(root: Path, tmp_path
             ("揺れて落ちる", "alpha", "failed", True),
             ("揺れて通る", "alpha", "passed", True),
         ]
-        for i, (name, epic, status, flaky) in enumerate(cases):
+        for i, (name, project, status, flaky) in enumerate(cases):
             base = _allure_result(f"c{i}")
             _write_result(
-                results,
+                directories[project],
                 base
                 | {
                     "historyId": f"h-c{i}",
@@ -2025,14 +2074,13 @@ def test_real_allure_sorts_failures_into_categories_by_epic(root: Path, tmp_path
                     "fullName": f"alpha/case.test.ts#{name}",
                     "status": status,
                     "statusDetails": {"message": f"{name}の理由", "flaky": flaky},
-                    "labels": [*base["labels"], {"name": "epic", "value": epic}],
                 },
             )
 
     with when_step("本物の allure でレポートを作る"):
         code = _build_local(root, tmp_path / "report")
 
-    with then_step("分類と epic の枝ごとに、入った結果の名前が期待どおりになる"):
+    with then_step("分類と project の枝ごとに、入った結果の名前が期待どおりになる"):
         assert code == 0
         widget = json.loads(
             (tmp_path / "report/widgets/categories.json").read_text(encoding="utf-8")

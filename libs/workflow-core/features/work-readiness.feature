@@ -1,7 +1,7 @@
 Feature: 着手の判定
 
   @req-work-readiness-001
-  Rule: タスクの Issue は、前提の Issue が無いか、すべての前提の Issue がマージされた PR で閉じていると、着手できる
+  Rule: 着手の判定は、前提の Issue が無いか、すべての前提の Issue が閉じていて変更が開発ブランチにある間、着手できると判定する
 
     @component-integration @scenario-work-readiness-001
     Scenario: 前提の Issue が無いと、着手できると判定する
@@ -15,6 +15,21 @@ Feature: 着手の判定
       Given 前提の Issue が、マージされた PR で閉じている
       When action が、Issue に着手できるかを判定する
       Then 判定が「着手できる」になる
+
+    @component-integration @scenario-work-readiness-012
+    Scenario: 前提の PR が `feat/4` へマージされ、`feat/4` が開発ブランチへマージされていないと、着手できないと判定する
+      Given 前提の Issue が閉じていて、その PR が `feat/4` へマージされている
+      And `feat/4` が、開発ブランチへマージされていない
+      When action が、Issue に着手できるかを判定する
+      Then 判定が「着手できない」になる
+
+    @component-integration @scenario-work-readiness-013
+    Scenario: `feat/4` が開発ブランチへマージされた後に、前提の PR が `feat/4` へマージされると、着手できないと判定する
+      Given `feat/4` が、開発ブランチへマージされた
+      And その後に、前提の Issue の PR が `feat/4` へマージされた
+      And 前提の Issue が閉じている
+      When action が、Issue に着手できるかを判定する
+      Then 判定が「着手できない」になる
 
     @component-integration @scenario-work-readiness-003
     Scenario: Epic と Tracker に着手できるかを確認すると、どちらの判定も返さない

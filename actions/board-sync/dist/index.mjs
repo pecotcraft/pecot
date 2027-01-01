@@ -7237,6 +7237,57 @@ function isEpicIssue(issueKind) {
     return isEpicType || isFallback;
 }
 
+// マージ済みの PR の変更が開発ブランチまで届いたかを、マージ先のブランチからの PR をたどって調べる。I/O を持たない純関数だけを置く。
+// 時刻が分からない PR は、後にマージされたものとして扱う
+function isMergedSince(pullRequest, since) {
+    return since === undefined || pullRequest.mergedAt === undefined || pullRequest.mergedAt >= since;
+}
+/**
+1 本のマージ済みの PR から、マージ先のブランチの PR を、マージの時刻の順にたどる
+*/
+function traceMerge(start, { targets, repository, byHead }) {
+    if (start.baseRefName === '')
+        return { kind: 'unread', pullRequests: [start], branches: [] };
+    const arrivals = new Map();
+    const unread = new Map();
+    const pending = [start];
+    for (let current = pending.shift(); current !== undefined; current = pending.shift()) {
+        const { baseRefName: branch, mergedAt } = current;
+        if (targets.has(branch))
+            return { kind: 'reached' };
+        // 前より早く届いたときだけ、条件に合う PR が増える
+        if (arrivals.has(branch)) {
+            const earlier = arrivals.get(branch);
+            if (earlier === undefined || (mergedAt !== undefined && mergedAt >= earlier))
+                continue;
+        }
+        arrivals.set(branch, mergedAt);
+        const listed = byHead.get(branch);
+        if (listed?.isPartial !== false)
+            unread.set(branch, { branch, isPartial: listed !== undefined });
+        pending.push(...(listed?.pullRequests ?? []).filter(pullRequest => pullRequest.state === 'merged'
+            && pullRequest.headRefName === branch
+            && !pullRequest.isCrossRepository
+            && isSameRepository(pullRequest.repository, repository)
+            && isMergedSince(pullRequest, mergedAt)));
+    }
+    return unread.size > 0
+        ? { kind: 'unread', pullRequests: [], branches: Array.from(unread, ([, value]) => value) }
+        : { kind: 'stopped', branches: Array.from(arrivals, ([branch]) => branch) };
+}
+/**
+1 つの Issue のマージ済みの PR のうち、1 本でも届けば reached にする
+*/
+function traceMerges(pullRequests, input) {
+    const traces = pullRequests.map(pullRequest => traceMerge(pullRequest, input));
+    if (traces.some(({ kind }) => kind === 'reached'))
+        return { kind: 'reached' };
+    const unread = traces.filter(trace => trace.kind === 'unread');
+    return unread.length > 0
+        ? { kind: 'unread', pullRequests: unread.flatMap(trace => trace.pullRequests), branches: unread.flatMap(trace => trace.branches) }
+        : { kind: 'stopped', branches: traces.flatMap(trace => (trace.kind === 'stopped' ? trace.branches : [])) };
+}
+
 // Issue / PR 参照のパーサー。
 //
 // `owner/repo/N` 形式を IssueReference にする。短縮形 `N` は基準リポ（baseRepository）で補う。
@@ -7267,7 +7318,10 @@ const TRACKER_TITLE_PREFIX = '[Tracker]';
 function openPullRequests(issue) {
     return issue.pullRequests.filter(pullRequest => pullRequest.state === 'open');
 }
-function isDone(issue) {
+/**
+閉じていて、マージ済みの PR がある。変更が開発ブランチに入ったかは見ない
+*/
+function isClosedByMerge(issue) {
     return issue.state === 'closed' && issue.pullRequests.some(pullRequest => pullRequest.state === 'merged');
 }
 /**
@@ -7282,6 +7336,12 @@ open で、open の PR が無く、merged の PR がある。マージから `Cl
 */
 function isMergedOpen(issue) {
     return issue.state === 'open' && openPullRequests(issue).length === 0 && issue.pullRequests.some(pullRequest => pullRequest.state === 'merged');
+}
+/**
+前提の状態が `merged-open` になり、Issue を閉じれば済む。列が Pending なら `pending` を先に出すので含めない
+*/
+function isAwaitingCloseAfterMerge(issue) {
+    return isMergedOpen(issue) && !isPending(issue);
 }
 function hasStarted(issue) {
     return issue.branches.length > 0 || issue.pullRequests.length > 0;
@@ -7321,11 +7381,11 @@ function headsToDevelopment(start, byHead, developmentBranch) {
     }
     return reached;
 }
-// 済んでいない前提はすべて PR 中なので、open の PR がちょうど 1 本ある
-// 辿る PR も、対象と同じリポのものだけにする
-function findStackTarget(unfinished, input) {
+// inReview の前提は、open の PR がちょうど 1 本ある。辿る PR も、対象と同じリポのものだけにする
+// carriers は、変更が開発ブランチに届いていない前提ごとの、変更が入ったブランチ
+function findStackTarget(inReview, input, carriers) {
     const targetRepository = input.target.ref.repository;
-    const entries = unfinished.flatMap(({ issue }) => {
+    const entries = inReview.flatMap(({ issue }) => {
         const [pullRequest] = openPullRequests(issue);
         return pullRequest === undefined ? [] : { issue: issue.ref, pullRequest };
     });
@@ -7334,14 +7394,41 @@ function findStackTarget(unfinished, input) {
         byHead.set(pullRequest.headRefName, pullRequest);
     for (const start of entries) {
         const reached = headsToDevelopment(start.pullRequest, byHead, input.developmentBranch);
-        if (reached !== undefined && entries.every(other => reached.has(other.pullRequest.headRefName))) {
+        if (reached !== undefined && entries.every(other => reached.has(other.pullRequest.headRefName)) && carriers.every(branches => branches.some(branch => reached.has(branch)))) {
             return { branch: start.pullRequest.headRefName, issue: start.issue };
         }
     }
     return undefined;
 }
+// 開発ブランチが未設定か、PR が別のリポにあると、マージ先をたどれないので、届いたとみなす
+function settleMerges(prerequisites, input) {
+    const { target, developmentBranch, startBranch, mergedByHead = new Map() } = input;
+    const { repository } = target.ref;
+    const targets = new Set(startBranch === undefined ? [developmentBranch] : [developmentBranch, startBranch]);
+    const traces = new Map(prerequisites.flatMap((prerequisite) => {
+        const { issue } = prerequisite;
+        if (!isClosedByMerge(issue) && !isAwaitingCloseAfterMerge(issue))
+            return [];
+        const merged = issue.pullRequests.filter(pullRequest => pullRequest.state === 'merged');
+        const isUntraceable = developmentBranch === '' || merged.some(pullRequest => !isSameRepository(pullRequest.repository, repository));
+        return [[prerequisite, isUntraceable ? { kind: 'reached' } : traceMerges(merged, { targets, repository, byHead: mergedByHead })]];
+    }));
+    return { traces, isUndelivered: prerequisite => traces.get(prerequisite)?.kind === 'stopped' };
+}
+function undeliveredOf(prerequisites, { traces }, developmentBranch) {
+    const issues = prerequisites.flatMap((prerequisite) => {
+        const trace = traces.get(prerequisite);
+        const branch = trace?.kind === 'stopped' ? trace.branches.at(-1) : undefined;
+        return branch === undefined ? [] : { issue: prerequisite.issue.ref, branch };
+    });
+    return issues.length === 0 ? undefined : { developmentBranch, issues };
+}
+function unreadMergesOf({ traces }) {
+    return [...traces].flatMap(([{ issue }, trace]) => (trace.kind === 'unread' ? { issue: issue.ref, pullRequests: trace.pullRequests, branches: trace.branches } : []));
+}
 function result(kind, fields) {
-    return { kind, stackOn: fields.stackOn, reason: fields.reason, needsReview: fields.needsReview, attention: fields.attention };
+    const { stackOn, reason, ...rest } = fields;
+    return { kind, stackOn, reason, ...rest };
 }
 /**
 data-model.md の 3 の表を上から当てはめる。Epic と Tracker には判定を出さず undefined を返す
@@ -7353,35 +7440,50 @@ function judgeReadiness(input) {
     if (prerequisites === 'read-failed') {
         return result('blocked', { reason: { code: 'unreadable' }, needsReview: false, attention: [] });
     }
-    const unfinished = prerequisites.filter(({ issue }) => !isDone(issue));
-    const closedUnmerged = unfinished.filter(({ issue }) => issue.state === 'closed');
+    const merges = settleMerges(prerequisites, input);
+    const { isUndelivered } = merges;
+    const undelivered = undeliveredOf(prerequisites, merges, input.developmentBranch);
+    const unreadMerges = unreadMergesOf(merges);
+    const unfinished = prerequisites.filter(prerequisite => !isClosedByMerge(prerequisite.issue) || isUndelivered(prerequisite));
+    const closedUnmerged = unfinished.filter(({ issue }) => issue.state === 'closed' && !isClosedByMerge(issue));
     const isNeedsReview = closedUnmerged.length > 0;
     const attention = unfinished.filter(({ issue }) => issue.label === NEEDS_ATTENTION_LABEL).map(({ issue }) => issue.ref);
-    const blocked = (reason) => result('blocked', { reason, needsReview: isNeedsReview, attention });
+    const notes = { needsReview: isNeedsReview, attention, ...undelivered !== undefined && { undelivered }, ...unreadMerges.length > 0 && { unreadMerges } };
+    const blocked = (reason) => result('blocked', { ...notes, reason });
     if (cycle !== undefined)
         return blocked({ code: 'cycle', cycle });
     if (isNeedsReview)
         return blocked({ code: 'closed-unmerged', issues: closedUnmerged.map(({ issue }) => issue.ref) });
     // PR がマージ済みなら、スタック不可の前提でも待つものが無いので、順 7 の状態で示す
-    const waitsMerge = unfinished.filter(({ issue, wait }) => wait === 'merge' && !isMergedOpen(issue));
+    const remaining = unfinished.filter(prerequisite => !isUndelivered(prerequisite));
+    const waitsMerge = remaining.filter(({ issue, wait }) => wait === 'merge' && !isMergedOpen(issue));
     if (waitsMerge.length > 0) {
         return blocked({ code: 'waits-merge', issues: waitsMerge.map(({ issue, reason }) => ({ issue: issue.ref, reason })) });
     }
     if (unfinished.length === 0)
-        return result('startable', { needsReview: isNeedsReview, attention });
+        return result('startable', notes);
     // 前提の Issue か、その PR が別のリポにあると、スタック先のブランチを対象のリポで引けない
-    const otherRepository = unfinished.filter(({ issue }) => !isSameRepository(issue.ref.repository, target.ref.repository)
+    const otherRepository = remaining.filter(({ issue }) => !isSameRepository(issue.ref.repository, target.ref.repository)
         || (isInReview(issue) && openPullRequests(issue).some(pullRequest => !isSameRepository(pullRequest.repository, target.ref.repository))));
     if (otherRepository.length > 0)
         return blocked({ code: 'other-repository', issues: otherRepository.map(({ issue }) => issue.ref) });
-    const notInReview = unfinished.filter(({ issue }) => !isStackable(issue));
+    const notInReview = remaining.filter(({ issue }) => !isStackable(issue));
     if (notInReview.length > 0) {
         return blocked({ code: 'not-in-review', issues: notInReview.map(({ issue }) => ({ issue: issue.ref, state: notInReviewState(issue) })) });
     }
-    const stackOn = findStackTarget(unfinished, input);
-    return stackOn === undefined
-        ? blocked({ code: 'diverged', issues: unfinished.map(({ issue }) => issue.ref) })
-        : result('stackable', { stackOn, needsReview: isNeedsReview, attention });
+    if (undelivered !== undefined && remaining.length === 0)
+        return blocked({ code: 'not-in-development', ...undelivered });
+    const carriers = unfinished.flatMap((prerequisite) => {
+        const trace = merges.traces.get(prerequisite);
+        return trace?.kind === 'stopped' ? [trace.branches] : [];
+    });
+    const stackOn = findStackTarget(remaining, input, carriers);
+    if (stackOn !== undefined)
+        return result('stackable', { ...notes, stackOn });
+    // レビュー中の前提だけならスタックできるときは、変更が届いていない前提が理由になる
+    return blocked(undelivered === undefined || findStackTarget(remaining, input, []) === undefined
+        ? { code: 'diverged', issues: remaining.map(({ issue }) => issue.ref) }
+        : { code: 'not-in-development', ...undelivered });
 }
 // localeCompare は環境で順が変わるので、コード単位の順にする
 function compareKeys(left, right) {
@@ -7458,6 +7560,16 @@ const NOT_IN_REVIEW_TEXT = new Map([
     ['fork-pr', 'PR from fork'],
     ['pending', 'in Pending'],
 ]);
+function undeliveredBranchOf(undelivered, issue) {
+    const key = issueReferenceKey(issue);
+    return undelivered?.issues.find(entry => issueReferenceKey(entry.issue) === key)?.branch;
+}
+/**
+判定で済んでいないとした前提
+*/
+function unfinishedPrerequisites(readiness, prerequisites) {
+    return prerequisites.filter(({ issue }) => !isClosedByMerge(issue) || undeliveredBranchOf(readiness.undelivered, issue.ref) !== undefined);
+}
 function describeReason(reason, targetRepository) {
     const show = (reference) => displayReference(reference, targetRepository);
     switch (reason.code) {
@@ -7479,6 +7591,9 @@ function describeReason(reason, targetRepository) {
         case 'not-in-review': {
             return `not in review: ${reason.issues.map(({ issue, state }) => `${show(issue)} (${NOT_IN_REVIEW_TEXT.get(state) ?? state})`).join(', ')}`;
         }
+        case 'not-in-development': {
+            return `not in ${reason.developmentBranch}: ${reason.issues.map(({ issue, branch }) => `${show(issue)} (merged into ${branch})`).join(', ')}`;
+        }
         case 'cycle': {
             const prefix = `${repositoryFullName(targetRepository).toLowerCase()}#`;
             return `cycle: ${reason.cycle.map(key => (key.startsWith(prefix) ? `#${key.slice(prefix.length)}` : key)).join(' -> ')}`;
@@ -7495,12 +7610,15 @@ function describeReadiness(readiness, prerequisites, targetRepository) {
     if (readiness.kind === 'stackable') {
         return readiness.stackOn === undefined ? 'stackable' : `stackable on ${displayReference(readiness.stackOn.issue, targetRepository)}`;
     }
-    const unfinished = prerequisites.filter(({ issue }) => !isDone(issue)).map(({ issue }) => displayReference(issue.ref, targetRepository));
+    const unfinished = unfinishedPrerequisites(readiness, prerequisites).map(({ issue }) => displayReference(issue.ref, targetRepository));
     const reason = readiness.reason === undefined ? '' : ` (${describeReason(readiness.reason, targetRepository)})`;
     return `blocked${unfinished.length === 0 ? '' : ` by ${unfinished.join(', ')}`}${reason}`;
 }
 const LOWER_STATE = { OPEN: 'open', MERGED: 'merged', CLOSED: 'closed' };
-function toPullRequest(readout) {
+/**
+infra が読み取った PR を、判定の PR にする
+*/
+function toIssuePullRequest(readout) {
     return {
         repository: readout.repository,
         number: readout.number,
@@ -7509,6 +7627,7 @@ function toPullRequest(readout) {
         baseRefName: readout.baseRefName,
         isDraft: readout.isDraft,
         isCrossRepository: readout.isCrossRepository,
+        ...readout.mergedAt !== undefined && { mergedAt: readout.mergedAt },
     };
 }
 // スタック PR は開いている間 Development 欄に載らず、マージ済みの PR はブランチが消えるので、2 つの読み口を合わせる。
@@ -7527,7 +7646,7 @@ function collectPullRequests(readout) {
         seen.add(key);
         return true;
     })
-        .map(source => toPullRequest(source));
+        .map(source => toIssuePullRequest(source));
 }
 function workKind(readout) {
     if (isEpicIssue({ issue_type: readout.issueType, sub_issues_total: readout.subIssuesTotal }))
@@ -7603,6 +7722,7 @@ function blockingIssues(readiness) {
             return reason.issues;
         }
         case 'waits-merge':
+        case 'not-in-development':
         case 'not-in-review': {
             return reason.issues.map(({ issue }) => issue);
         }
@@ -8503,6 +8623,7 @@ const QUERY_GET_PULL_REQUEST_FOR_FINISH = `query ($owner: String!, $repo: String
       headRefName
       baseRefName
       isDraft
+      mergedAt
       closingIssuesReferences(first: 10) {
         nodes {
           number
@@ -8630,6 +8751,7 @@ const PULL_REQUEST_FIELDS = `fragment PullRequestFields on PullRequest {
   baseRefName
   isDraft
   isCrossRepository
+  mergedAt
   repository {
     owner {
       login
@@ -8869,6 +8991,7 @@ function readPullRequest(node) {
     if (!isTruthy(node))
         return undefined;
     const path = 'pullRequest';
+    const mergedAt = jsonField(node, 'mergedAt');
     return {
         number: requireNumber(jsonField(node, 'number'), `${path}.number`),
         repository: readRepository(node, path),
@@ -8877,6 +9000,7 @@ function readPullRequest(node) {
         baseRefName: requireString(jsonField(node, 'baseRefName'), `${path}.baseRefName`),
         isDraft: jsonField(node, 'isDraft') === true,
         isCrossRepository: jsonField(node, 'isCrossRepository') === true,
+        ...typeof mergedAt === 'string' && { mergedAt },
     };
 }
 function readPullRequests(nodes) {
@@ -11473,7 +11597,7 @@ const UNUSED_FIELD_NAMES = ['pecot-priority', 'pecot-size'];
 // Issue の着手の可否の読み取り。前提を読み、判定する。board sync・session finish が使う。
 // 流れは getIssuePrerequisites → readWaitsForMerge → toIssueFacts → judgeReadiness。
 /**
-順 8 で base をたどる段数の上限
+PR の base かマージ先をたどる段数の上限
 */
 const MAX_STACK_TRACE_STEPS = 10;
 /**
@@ -11549,33 +11673,37 @@ Issue の前提の辺（対象のキー → 前提のキー）。輪の検出に
 function prerequisiteKeys(snapshot) {
     return snapshot.prerequisites.map(({ issue }) => issueReferenceKey(issue.ref));
 }
-function toIssuePullRequest(readout) {
-    return {
-        repository: readout.repository,
-        number: readout.number,
-        state: readout.state === 'OPEN' ? 'open' : (readout.state === 'MERGED' ? 'merged' : 'closed'),
-        headRefName: readout.headRefName,
-        baseRefName: readout.baseRefName,
-        isDraft: readout.isDraft,
-        isCrossRepository: readout.isCrossRepository,
-    };
+function cachedPullRequests(client, cache, repository, head) {
+    const key = `${repositoryFullName(repository)}:${head}`.toLowerCase();
+    const cached = cache.get(key);
+    if (cached !== undefined)
+        return cached;
+    const pending = client.listPullRequestsByHead(repository.owner, repository.repository, head);
+    cache.set(key, pending);
+    return pending;
 }
 // head のブランチを持つ PR が、open で fork からでないものちょうど 1 本なら返す。2 本以上か続きがあれば足さない
-async function lookUpByHead(client, repository, head) {
-    const found = await client.listPullRequestsByHead(repository.owner, repository.repository, head);
+async function lookUpByHead(client, cache, repository, head) {
+    const found = await cachedPullRequests(client, cache, repository, head);
     if (found.hasNextPage)
         return undefined;
     const candidates = found.pullRequests.map(pullRequest => toIssuePullRequest(pullRequest)).filter(pullRequest => pullRequest.state === 'open' && !pullRequest.isCrossRepository);
     return candidates.length === 1 ? candidates[0] : undefined;
 }
-function cachedLookUp(client, cache, repository, head) {
-    const key = `${repositoryFullName(repository)}:${head}`.toLowerCase();
-    const cached = cache.get(key);
-    if (cached !== undefined)
-        return cached;
-    const pending = lookUpByHead(client, repository, head);
-    cache.set(key, pending);
-    return pending;
+// マージ済みの PR のマージ先が開発ブランチに届くか途切れるまで、ブランチの PR の一覧を引き足す
+async function traceMergedBranches(client, repository, cache, mergedByHead, judge) {
+    let readiness = judge();
+    for (let step = 0; step < MAX_STACK_TRACE_STEPS; step += 1) {
+        const missing = new Set((readiness?.unreadMerges ?? []).flatMap(({ branches }) => branches).filter(({ isPartial }) => !isPartial).map(({ branch }) => branch));
+        if (missing.size === 0)
+            break;
+        for (const branch of missing) {
+            const found = await cachedPullRequests(client, cache, repository, branch);
+            mergedByHead.set(branch, { pullRequests: found.pullRequests.map(pullRequest => toIssuePullRequest(pullRequest)), isPartial: found.hasNextPage });
+        }
+        readiness = judge();
+    }
+    return readiness;
 }
 // 前提の open で fork からでない PR
 function prerequisitePullRequests(prerequisites) {
@@ -11593,7 +11721,7 @@ async function traceStacks(client, snapshot, cache, byHead, first, judge, branch
             break;
         for (const pullRequest of missing) {
             traced.add(`${repositoryFullName(pullRequest.repository)}:${pullRequest.baseRefName}`.toLowerCase());
-            const base = await cachedLookUp(client, cache, pullRequest.repository, pullRequest.baseRefName);
+            const base = await lookUpByHead(client, cache, pullRequest.repository, pullRequest.baseRefName);
             if (base !== undefined)
                 byHead.set(base.headRefName, base);
         }
@@ -11605,25 +11733,31 @@ async function traceStacks(client, snapshot, cache, byHead, first, judge, branch
 前提を判定する。cycle は呼ぶ側が findCycle で求めた輪。
 develop_branch が無いときと、PR の引き足しの API が失敗したときは、読み取り結果を添えた unreadable を返す。
 DependenciesUnsupportedError はそのまま投げる。
-前提の PR が開発ブランチに届かないときだけ、base のブランチを head に持つ PR を引き足して、判定をやり直す
+前提の PR が開発ブランチに届かないときだけ、base かマージ先のブランチを head に持つ PR を引き足して、判定をやり直す
 */
 async function judgeSnapshot(client, snapshot, cache, cycle) {
     const { developmentBranch, prerequisites, target } = snapshot;
-    const hasUnfinished = prerequisites.some(({ issue }) => !(issue.state === 'closed' && issue.pullRequests.some(pullRequest => pullRequest.state === 'merged')));
+    const hasUnfinished = prerequisites.some(({ issue }) => !isClosedByMerge(issue));
     if (hasUnfinished && (developmentBranch === undefined || developmentBranch === '')) {
         return unreadable(`develop_branch is not set for ${repositoryFullName(snapshot.ref.repository)}`, snapshot);
     }
     const branch = developmentBranch ?? '';
     const byHead = new Map();
-    const judge = () => judgeReadiness({ target, prerequisites, cycle, pullRequestsByHead: byHead, developmentBranch: branch });
-    let readiness = judge();
+    const mergedByHead = new Map();
+    const judge = () => judgeReadiness({ target, prerequisites, cycle, pullRequestsByHead: byHead, developmentBranch: branch, mergedByHead });
+    let readiness;
     try {
+        readiness = await traceMergedBranches(client, snapshot.ref.repository, cache, mergedByHead, judge);
         readiness = await traceStacks(client, snapshot, cache, byHead, readiness, judge, branch);
     }
     catch (error) {
         if (isApiFailure(error))
             return unreadable(error.message, snapshot);
         throw error;
+    }
+    const [unread] = readiness === undefined || readiness.kind === 'blocked' ? [] : readiness.unreadMerges ?? [];
+    if (unread !== undefined) {
+        return unreadable(`could not trace whether the merged pull requests of ${displayReference(unread.issue, snapshot.ref.repository)} are in ${branch}: too many pull requests or branches to read`, snapshot);
     }
     return {
         kind: 'judged',
@@ -12256,6 +12390,7 @@ class PullsApi extends IssuesApi {
     */
     async getPullRequestForFinish(owner, repository, number) {
         const pullRequest = await this.fetchPullRequest(QUERY_GET_PULL_REQUEST_FOR_FINISH, owner, repository, number);
+        const mergedAt = jsonField(pullRequest, 'mergedAt');
         const defaultBranch = jsonField(jsonField(jsonField(pullRequest, 'baseRepository'), 'defaultBranchRef'), 'name');
         return {
             state: requireString(jsonField(pullRequest, 'state'), 'pullRequest.state'),
@@ -12263,6 +12398,7 @@ class PullsApi extends IssuesApi {
             head_ref: requireString(jsonField(pullRequest, 'headRefName'), 'pullRequest.headRefName'),
             base_ref: requireString(jsonField(pullRequest, 'baseRefName'), 'pullRequest.baseRefName'),
             is_draft: requiresBoolean(jsonField(pullRequest, 'isDraft'), 'pullRequest.isDraft'),
+            ...typeof mergedAt === 'string' && { merged_at: mergedAt },
             closing_issues: truthyNodes(jsonField(pullRequest, 'closingIssuesReferences')).map((issue) => {
                 const issueRepository = jsonField(issue, 'repository');
                 return {

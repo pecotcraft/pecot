@@ -8,7 +8,7 @@ import { explains } from '../../../tests/_helpers/explains.js'
 import { capture } from '../../../tests/_helpers/captured-io.js'
 import type { CapturedIo } from '../../../tests/_helpers/captured-io.js'
 import { setEnvironment } from '../../../tests/_helpers/environment.js'
-import { prerequisitesRule } from '../../../tests/_helpers/prerequisites.js'
+import { prerequisitesRule, pullRequestNode } from '../../../tests/_helpers/prerequisites.js'
 import type { IssueSpec } from '../../../tests/_helpers/prerequisites.js'
 import type { ResponseRule } from '../../../tests/_helpers/fake-github/server.js'
 import { parseProjectConfig } from '../../domain/config.js'
@@ -152,7 +152,7 @@ describe('collectClosingIssueNumbers', () => {
   ])('PR が次のとき（$name）、閉じる Issue の番号を集める', async (row) => {
     await explains(`閉じる Issue の番号を集める \`collectClosingIssueNumbers\` のテストです。PR の宛先とブランチ名の場合（\`${row.name}\`）に、閉じる対象の Issue の番号を返すことを確認します。`)
     const sample = givenStepSync(`${row.name}の PR がある`, (): Partial<PullRequestForFinish> => ({ body: 'Closes #11\n', closing_issues: [{ owner: 'acme', repository: 'demo', number: 10 }, { owner: 'acme', repository: 'other', number: 13 }], ...row.sample }))
-    const numbers = whenStepSync('閉じる Issue の番号を集める', () => [...collectClosingIssueNumbers(pullRequest(sample), HOME)].toSorted((a, b) => a - b))
+    const numbers = whenStepSync('閉じる Issue の番号を集める', () => [...collectClosingIssueNumbers(pullRequest(sample), HOME, 'github.com')].toSorted((a, b) => a - b))
     thenStepSync(`閉じる対象の番号 ${row.expected.join('・')} を返す`, () => {
       expect(numbers).toEqual(row.expected)
     })
@@ -255,6 +255,23 @@ describe('finishOnGithub', () => {
     thenStepSync('1500 ミリ秒待って読み直し、列を動かさず pecot-board-sync のワークフローを案内する', () => {
       expect(delay).toHaveBeenCalledWith(1500)
       expect(finished.io.err.join('')).toBe('count: Issues to close: 1\nclosed: Issue #12\nwarning: could not confirm that GitHub reflects the close of #12 in the readiness of #13; its column was not moved; run the pecot-board-sync workflow (Run workflow on its page in the Actions tab) later to move it\n')
+    })
+  })
+
+  it('dry-run で、`feat/4` がマージより前に main へマージされていると、待つ Issue を startable と判定しない', async () => {
+    await explains('マージ後の GitHub 側の片付けを行う `finishOnGithub` のテストです。`dry-run` で、前提の Issue に PR がリンクされていない場合に、PR のマージの時刻と、`feat/4` から `main` への PR のマージの時刻を比べて判定することを確認します。')
+    const unlinked: IssueSpec = { number: 12 }
+    const earlier = pullRequestNode({ number: 20, state: 'MERGED', head: 'feat/4', base: 'main', mergedAt: '2026-01-01T00:00:00Z' }, 'acme', 'demo')
+    const started = await givenStep('`feat/4` が、PR のマージより前に main へマージされている', async () => await startClient([
+      kindRule(12),
+      blockingRule([13]),
+      boardItemRule(13),
+      prerequisitesRule({ number: 13, blockedBy: [unlinked] }),
+      graphql('ListPullRequestsByHead', { repository: { pullRequests: { pageInfo: { hasNextPage: false }, nodes: [earlier] } } }, { headRefName: 'feat/4' }),
+    ]))
+    const finished = await whenStep('dry-run で GitHub 側の片付けを行う', async () => await finish(started, { base_ref: 'feat/4', merged_at: '2026-01-02T00:00:00Z' }, true))
+    thenStepSync('待つ Issue を startable と判定しない', () => {
+      expect(finished.io.err.join('')).toBe('count: Issues to close: 1\ndry-run: would close Issue #12\n')
     })
   })
 

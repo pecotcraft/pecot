@@ -32,17 +32,17 @@ Allure の結果（`<uuid>-result.json`）に、このリポが足すもの。vi
 |---|---|---|---|
 | ラベル | `project` | nx の project の名前 | vitest は reporter の `globalLabels`、pytest は `conftest.py`、bash は `allure-result.sh`（bats の formatter と `run.sh` が呼ぶ） |
 | ラベル | `lane` | nx の target の名前 | 同上 |
-| ラベル | `epic` | nx の project の名前（#811） | vitest は reporter の `globalLabels`、pytest は `conftest.py`、bash は `allure-result.sh`（bats の formatter と `run.sh` が呼ぶ） |
-| ラベル | `feature` | 要件の ID を持つテストは、ID の属する定義書の項目の `name`（`<接頭辞>-COMMON-NN` は `<プラグイン> 共通`）。持たないテストは、ファイルのディレクトリ（リポのルートからのパス）（#811） | vitest は reporter の `listeners` の `beforeTestResultWrite`、pytest は `conftest.py`、bash は `allure-result.sh`（bats の formatter と `run.sh` が呼ぶ） |
-| ラベル | `story` | 要件の ID を持つテストは、その ID。持たないテストは、ファイル（リポのルートからのパス）（#811） | 同上 |
+| ラベル | `epic` | nx の project の名前（#811） | `generate.py` が、レポートを作成するときに結果の写しに設定する（`hierarchy.py`、#1890） |
+| ラベル | `category` | テストの分類。target の名前から決める（#1890） | 同上 |
+| ラベル | `feature` | 分類が `features` のテストは、機能の名前。ほかのテストは、ファイル（project のディレクトリからのパス）（#1890） | 同上。機能の名前は、Cucumber のアダプタと `eval-records` が結果に記録した値を使用する |
+| ラベル | `story` | 分類が `features` のテストは、Rule の文。ほかのテストは、`describe` かクラスの見出し。見出しの無いテストには設定しない（#1890） | 同上。Rule の文は、`layer-label.ts` と `eval-records` が結果に記録した値を使用する |
+| ラベル | `chartFeature`・`chartStory` | `feature`・`story` の前に、project の名前などの上の段の値をつないだ値（#1890） | 同上。グラフの集計だけに使用する |
 | ラベル | `layer` | `unit`・`integration`・`e2e`。テストのファイルの属する project の `test-layers.txt` で決める（#813） | vitest は reporter の `listeners` の `beforeTestResultWrite`、pytest は `conftest.py`、bash は `allure-result.sh` の `allure_result_layer` |
-| ラベル | `severity` | テストに書いた段階。無ければ project・lane と要件の ID の有無から決めた段階（`.claude/rules/test-conventions.md` の「重大度」）（#812） | vitest は reporter の `listeners` の `beforeTestResultWrite`（`severityOf`）、pytest は `conftest.py`（minor）、bash は bats の `severity` で書いた段階か、`allure-result.sh` の `allure_result_severity_default` |
-| ラベル | `tag` | 要件の ID（`PW-…-01` など） | `verifies` |
+| ラベル | `severity` | テストのコードに指定した段階。指定が無ければ、project と分類から決めた段階（`.claude/rules/test-report-labels.md` の「重大度」）（#1890） | 指定した段階は、テストの実行中に結果に記録する。ほかの段階は `generate.py` が設定する |
 | 添付 | テストが決める名前 | 判定に使った画面の画像か成果物 | 対象のテスト（research R11） |
 
-- 1 つのテストが複数の ID を `verifies` で書いたら、tag を ID の数だけ持つ
-  - `feature`・`story` は 1 組だけ持つ。COMMON でない ID のうち最初のもの、無ければ最初の COMMON の ID で決める。Allure の木は値の直積で作るので、全部持たせると実在しない組ができる
-- `feature`・`story` の値は、グラフが epic をまたいで値だけで集めるので、project をまたいで重ならない形にする
+- `verifies` の ID は、結果のラベルに記録しない（#1890）
+- `feature`・`story` の値は、別の project の値と重なることがある。グラフは値だけで集めるので、`chartFeature`・`chartStory` で集計する
 - `layer` は、テストのピラミッドと層ごとの時間のグラフが集める。テストが自分で `layer` を付けたら、表の層を足さない
 - bash のテストにはアダプタが無いので、`.githooks/scripts/test_report/allure-result.sh` が結果のファイルを書く
   - 呼ぶのは、bats の report formatter（`bats/allure-formatter.sh`）と、読み込めなかったファイルの結果を書く `bats/run.sh`。bats 用の Allure の連携は、公式の物も第三者の物も無い（2026-11-27 に検索した）
@@ -57,9 +57,8 @@ Allure の結果（`<uuid>-result.json`）に、このリポが足すもの。vi
 | `description` | `explains` に渡した説明 |
 | `start`・`stop` | 整数のミリ秒。`start` は `stop` から bats の `-T` の時間を引いた値 |
 | ラベル `parentSuite` | リポのルートからのファイルのパス。vitest の結果と同じ段 |
-| ラベル `epic`・`feature`・`story` | `$NX_TASK_TARGET_PROJECT`・ファイルのディレクトリ・ファイル（どちらもリポのルートからのパス） |
 | ラベル `layer` | ファイルの属する project の `test-layers.txt` で引いた層。引けなければ書かない |
-| ラベル `severity` | `@test` で `severity` を呼べば、その段階。ほかは `$NX_TASK_TARGET_PROJECT`・`$NX_TASK_TARGET_TARGET` から決めた段階 |
+| ラベル `severity` | `@test` で `severity` を呼べば、その段階。呼び出しが無ければ、結果に記録しない |
 | ラベル `host`・`thread`・`language`・`framework` | `$HOSTNAME`・formatter の PID・`bash`・`bats` |
 
 ## レポートの材料（ReportSources）

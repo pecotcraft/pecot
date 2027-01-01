@@ -28,7 +28,7 @@ import { defineTool } from '@pecot/workflow-core/commands-shared/command-definit
 import type { CommandIo, GlobalInput } from '@pecot/workflow-core/commands-shared/command-definition.js'
 import { isPositive, parseReference, PR_REFERENCE_DESCRIPTION } from '@pecot/workflow-core/commands-shared/pr-reference.js'
 import { USAGE_EXIT_CODE } from '@pecot/workflow-core/commands-shared/usage-error.js'
-import { boardShapeOf, developmentBranchOf, parseReads, READ_BLOCKED_BY, READ_ISSUES, READ_PROJECT_FIELDS, READ_PROJECT_ITEMS, READ_PULL_REQUESTS } from './check-reads.js'
+import { boardShapeOf, developmentBranchOf, parseReads, READ_BLOCKED_BY, READ_BRANCH_PULL_REQUESTS, READ_ISSUES, READ_PROJECT_FIELDS, READ_PROJECT_ITEMS, READ_PULL_REQUESTS, undecidedText } from './check-reads.js'
 import type { ParsedReads } from './check-reads.js'
 import { blockedByOf, LIST_PULL_REQUESTS, listedPullRequestsOf, parseOfficial, PULL_REQUEST_READ_GET, readPullRequestOf } from './official-reads.js'
 import type { IssueDependencyRead } from './official-reads.js'
@@ -202,6 +202,7 @@ const FinishInputSchema = z.strictObject({
     issues: READ_ISSUES.describe('Results of issue_read with method get: each open Issue in blocking and its prerequisites, to judge their readiness'),
     blocked_by: READ_BLOCKED_BY.describe('Results of issue_dependency_read with method get_blocked_by ({ issue, result }): each open Issue in blocking'),
     pull_requests: READ_PULL_REQUESTS,
+    branch_pull_requests: READ_BRANCH_PULL_REQUESTS,
     project_items: READ_PROJECT_ITEMS.describe('Results of projects_list with method list_project_items (every page): the cards of the waiting Issues and their prerequisites'),
     project_fields: READ_PROJECT_FIELDS,
   }).describe('Results of the official GitHub MCP reads'),
@@ -227,9 +228,9 @@ function requireMerged(out: Readonly<Output>, raw: unknown, reference: Readonly<
 }
 
 // PR が閉じる Issue。本文の閉じる語と、head ブランチの末尾の番号
-function closingReferences(merged: Readonly<MergedPullRequest>): readonly IssueReference[] {
+function closingReferences(merged: Readonly<MergedPullRequest>, host: string): readonly IssueReference[] {
   const { pullRequest } = merged
-  const numbers = new Set(extractClosingIssueNumbers(merged.body, pullRequest.repository))
+  const numbers = new Set(extractClosingIssueNumbers(merged.body, pullRequest.repository, host))
   const branchNumber = extractIssueNumberFromBranch(pullRequest.headRefName)
   if (isPositive(branchNumber)) numbers.add(branchNumber)
   return [...numbers].toSorted((a, b) => a - b).map(number => createIssueReference(pullRequest.repository, number))
@@ -282,7 +283,11 @@ function recordWaiting(context: Readonly<FinishContext>, query: Readonly<Waiting
     }
     const { readiness: from } = before.judged
     const { readiness: to } = after.judged
-    if (from !== undefined && to !== undefined && hasReadinessChanged(from, to)) {
+    const { stackUndecided } = after.judged
+    if (stackUndecided?.kind === 'unread-merges') {
+      out.warning(`the readiness of ${name} is not judged: ${undecidedText('the Issue', stackUndecided, config)}`)
+    }
+    else if (from !== undefined && to !== undefined && hasReadinessChanged(from, to)) {
       record.readinessChanges.push({ issue: name, from: describeReadinessChange(from, reference.repository), to: describeReadinessChange(to, reference.repository) })
     }
     if (!isStackedOn(after.target, after.prerequisites, heads)) continue
@@ -333,7 +338,7 @@ async function finish(input: FinishInput, context: Readonly<FinishContext>): Pro
   const config = requireConfigFor(out, location, input.project, ['session', 'finish']).config
   const merged = requireMerged(out, input.reads.pull_request, reference)
   context.record.hasStarted = true
-  const heads = closingReferences(merged)
+  const heads = closingReferences(merged, config.host)
   judgeAfterMerge(context, input, config, merged, heads)
   await localCleanupAfterMerge(context, merged.pullRequest.headRefName, config, location)
   removeActiveFlags(out, new Set(heads.map(head => head.number)))

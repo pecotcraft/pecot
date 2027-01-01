@@ -54,12 +54,16 @@ function repositoryOf({ targets, features = {} }: Suites): string {
   return root
 }
 
-function suitesOf(root: string, targets: readonly string[]): unknown {
+function outputOf(command: string, root: string, targets: readonly string[]): unknown {
   const bin = path.join(root, 'bin')
-  const done = spawnSync(process.execPath, [COMMAND, 'suites', ...targets], { cwd: root, encoding: 'utf8', env: { ...process.env, PATH: `${bin}${path.delimiter}${process.env['PATH'] ?? ''}` } })
+  const done = spawnSync(process.execPath, [COMMAND, command, ...targets], { cwd: root, encoding: 'utf8', env: { ...process.env, PATH: `${bin}${path.delimiter}${process.env['PATH'] ?? ''}` } })
   expect(done.stderr).toBe('')
   expect(unexpectedFakeCalls(bin, 'git')).toEqual([])
   return JSON.parse(done.stdout)
+}
+
+function suitesOf(root: string, targets: readonly string[]): unknown {
+  return outputOf('suites', root, targets)
 }
 
 const OUTSIDE = { inputs: [{ runtime: 'node libs/scenario-runs/bin/system-pickles.mjs hash libs/sample/features @github' }] }
@@ -109,6 +113,53 @@ describe('suites', () => {
     const suites = whenStepSync('範囲の一覧を求める', () => suitesOf(root, ['test-features']))
     thenStepSync('すべての範囲を出力する', () => {
       expect(suites).toEqual({ 'sample:test-features': [EXCLUDE, ONLY] })
+    })
+  })
+})
+
+describe('scenarios', () => {
+  it('テスト環境につなぐ target が実行するシナリオのキーごとに、そのシナリオの Rule の文を出力する', async () => {
+    await explains('今あるシナリオの一覧のテストです。Rule の中のシナリオと Scenario Outline には Rule の文を、Rule の外のシナリオには空の文字列を出力し、target が実行しないシナリオは出力しないことを確認します。')
+    const root = givenStepSync('Rule の中と外にシナリオのある .feature を持つ project がある', () => repositoryOf({
+      targets: { 'test-features-github': OUTSIDE },
+      features: {
+        'sample.feature': [
+          'Feature: 試しの機能',
+          '',
+          '  @system @github',
+          '  Scenario: Rule の外',
+          '    Given 前提',
+          '',
+          '  Rule: 決まり',
+          '',
+          '    @system-integration @github',
+          '    Scenario: Rule の中',
+          '      Given 前提',
+          '',
+          '    @system @github',
+          '    Scenario Outline: 値が <値> の例',
+          '      Given <値> がある',
+          '',
+          '      Examples:',
+          '        | 値 |',
+          '        | 1  |',
+          '',
+          '    @component',
+          '    Scenario: 実行しない',
+          '      Given 前提',
+          '',
+        ].join('\n'),
+      },
+    }))
+    const scenarios = whenStepSync('シナリオの一覧を求める', () => outputOf('scenarios', root, ['test-features-github']))
+    thenStepSync('シナリオのキーごとに Rule の文を出力する', () => {
+      expect(scenarios).toEqual({
+        'sample:test-features-github': {
+          'libs/sample/features/sample.feature#Rule の外': '',
+          'libs/sample/features/sample.feature#Rule の中': '決まり',
+          'libs/sample/features/sample.feature#値が 1 の例': '決まり',
+        },
+      })
     })
   })
 })
