@@ -17,7 +17,11 @@ export interface JobStep {
 export interface Job {
   readonly id: number
   readonly name: string
+  readonly status: string
   readonly conclusion: string
+  readonly createdAt: string
+  readonly startedAt: string
+  readonly completedAt: string
   readonly steps: readonly JobStep[]
 }
 
@@ -49,7 +53,11 @@ export function jobsOfRun(gh: GhCall, repository: string, runId: number): Job[] 
   return recordsOf(isRecord(result) ? result['jobs'] : undefined).map(job => ({
     id: Number(job['id']),
     name: textOf(job['name']),
+    status: textOf(job['status']),
     conclusion: textOf(job['conclusion']),
+    createdAt: textOf(job['created_at']),
+    startedAt: textOf(job['started_at']),
+    completedAt: textOf(job['completed_at']),
     steps: recordsOf(job['steps']).map(step => ({
       name: textOf(step['name']),
       conclusion: textOf(step['conclusion']),

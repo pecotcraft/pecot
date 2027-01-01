@@ -43,12 +43,22 @@ export interface WorkflowStep {
   readonly uses: string | undefined
 }
 
+/**
+同じ group の job を 1 件ずつ実行する設定
+*/
+export interface JobConcurrency {
+  readonly group: WorkflowValue
+  readonly cancelsInProgress: boolean
+  readonly queue: 'single' | 'max'
+}
+
 export interface WorkflowJob {
   readonly id: string
   readonly needs: readonly string[]
   readonly condition: string
   readonly timeoutMinutes: WorkflowValue | undefined
   readonly env: ReadonlyMap<string, WorkflowValue>
+  readonly concurrency: JobConcurrency | undefined
   readonly steps: readonly WorkflowStep[]
 }
 
@@ -66,10 +76,11 @@ export interface WorkflowFile {
 }
 
 // runner のテストダブルが動作に反映しない設定が書かれたら、無視せずに例外を投げる
-const SUPPORTED: Readonly<Record<'workflow' | 'trigger' | 'job' | 'step', readonly string[]>> = {
+const SUPPORTED: Readonly<Record<'workflow' | 'trigger' | 'job' | 'concurrency' | 'step', readonly string[]>> = {
   workflow: ['name', 'run-name', 'on', 'permissions', 'jobs'],
   trigger: ['types', 'inputs'],
   job: ['needs', 'if', 'runs-on', 'timeout-minutes', 'concurrency', 'permissions', 'env', 'steps'],
+  concurrency: ['group', 'cancel-in-progress', 'queue'],
   step: ['id', 'name', 'if', 'continue-on-error', 'env', 'with', 'run', 'uses'],
 }
 
@@ -107,6 +118,14 @@ function valueOf(token: TemplateToken): WorkflowValue {
 
 function valuesOf(token: TemplateToken | undefined): Map<string, WorkflowValue> {
   return new Map([...entriesOf(token)].map(([key, value]) => [key, valueOf(value)]))
+}
+
+function concurrencyOf(token: TemplateToken | undefined, where: string): JobConcurrency | undefined {
+  if (!(token instanceof MappingToken)) return undefined
+  const fields = fieldsOf('concurrency', token, where)
+  const group = fields.get('group')
+  if (group === undefined) throw new Error(`${where} に group がありません`)
+  return { group: valueOf(group), cancelsInProgress: textIn(fields, 'cancel-in-progress') === 'true', queue: textIn(fields, 'queue') === 'max' ? 'max' : 'single' }
 }
 
 function triggersOf(token: TemplateToken | undefined): Map<string, readonly string[] | undefined> {
@@ -160,7 +179,15 @@ export async function parseWorkflowFile(name: string, yaml: string): Promise<Wor
       }
     })
     const timeout = jobFields.get('timeout-minutes')
-    return { id: job.id.value, needs: (job.needs ?? []).map(need => need.value), condition: job.if.expression, timeoutMinutes: timeout === undefined ? undefined : valueOf(timeout), env: valuesOf(jobFields.get('env')), steps }
+    return {
+      id: job.id.value,
+      needs: (job.needs ?? []).map(need => need.value),
+      condition: job.if.expression,
+      timeoutMinutes: timeout === undefined ? undefined : valueOf(timeout),
+      env: valuesOf(jobFields.get('env')),
+      concurrency: concurrencyOf(jobFields.get('concurrency'), `job ${job.id.value} の concurrency`),
+      steps,
+    }
   })
   return { name, triggers: triggersOf(fields.get('on')), inputDefaults: inputDefaultsOf(fields.get('on')), jobs }
 }
