@@ -9,6 +9,7 @@ import { installFakeExecutable, prependToPath } from '../../../tests/_helpers/fa
 import { setEnvironment, useIsolatedEnvironment } from '../../../tests/_helpers/environment.js'
 import { makeTemporaryDirectory } from '../../../tests/_helpers/temporary.js'
 import {
+  filesChangedInMerge,
   GIT_TIMED_OUT,
   GitCommandError,
   gitCurrentBranch,
@@ -16,6 +17,7 @@ import {
   gitRunnerFor,
   gitStdout,
   gitToplevel,
+  mergedTree,
   primaryRemoteName,
   primaryRemoteRepository,
   rebaseInProgress,
@@ -41,6 +43,15 @@ function answerGit(answers: Readonly<Record<string, string>>): void {
   const cases = Object.entries(answers).map(([arguments_, stdout]) => `'${arguments_}') printf '%s\\n' '${stdout}' ;;\n`).join('')
   const bin = makeTemporaryDirectory()
   installFakeExecutable(bin, 'git', `case "$*" in\n${cases}*) echo 'fatal: not a git repository' >&2; exit 128 ;;\nesac\n`)
+  prependToPath(bin)
+}
+
+/**
+git を、どの引数でも exitCode で終了するテストダブルに替える
+*/
+function exitGitWith(exitCode: number): void {
+  const bin = makeTemporaryDirectory()
+  installFakeExecutable(bin, 'git', `exit ${String(exitCode)}\n`)
   prependToPath(bin)
 }
 
@@ -229,6 +240,46 @@ describe('rebaseInProgress', () => {
     const result = whenStepSync('途中の rebase を読む', () => rebaseInProgress('.'))
     thenStepSync('ブランチと移動先を undefined で返す', () => {
       expect(result).toEqual({ branch: undefined, onto: undefined })
+    })
+  })
+})
+
+describe('filesChangedInMerge', () => {
+  it('git が --remerge-diff に対応していない場合は、どの親とも異なるファイルを返す', async () => {
+    await explains('マージコミットで変更したファイルを求める `filesChangedInMerge` のテストです。`git show --remerge-diff` が失敗する古い git では、`git diff-tree -c` の結果のファイルを返すことを確認します。')
+    givenStepSync('--remerge-diff に対応していない git のテストダブルがある', () => {
+      answerGit({ 'diff-tree -r -c --name-only --no-commit-id -z abc --': 'f.txt' })
+    })
+    const files = whenStepSync('マージコミットで変更したファイルを求める', () => filesChangedInMerge('.', 'abc'))
+    thenStepSync('どの親とも異なるファイルを返す', () => {
+      expect(files.map(file => file.trim()).filter(file => file !== '')).toStrictEqual(['f.txt'])
+    })
+  })
+})
+
+describe('mergedTree', () => {
+  it.for([
+    { name: 'コンフリクトした', exitCode: 1 },
+    { name: 'git が --merge-base に対応していない', exitCode: 129 },
+  ])('$name 場合は、undefined を返す', async ({ exitCode }) => {
+    await explains('2 つのコミットをマージした木を求める `mergedTree` のテストです。コンフリクトと、オプションに対応していない古い git の終了コードで、`undefined` を返すことを確認します。')
+    givenStepSync('merge-tree が失敗する git のテストダブルがある', () => {
+      exitGitWith(exitCode)
+    })
+    const tree = whenStepSync('マージした木を求める', () => mergedTree('.', 'a', 'b', 'c'))
+    thenStepSync('undefined を返す', () => {
+      expect(tree).toBeUndefined()
+    })
+  })
+
+  it('git がほかの理由で失敗した場合は、GitCommandError を発生させる', async () => {
+    await explains('2 つのコミットをマージした木を求める `mergedTree` のテストです。コンフリクトでも、古い git でもない失敗では、`GitCommandError` を発生させることを確認します。')
+    givenStepSync('終了コード 128 で失敗する git のテストダブルがある', () => {
+      exitGitWith(128)
+    })
+    const outcome = whenStepSync('マージした木を求める', () => outcomeOf(() => mergedTree('.', 'a', 'b', 'c')))
+    thenStepSync('GitCommandError が発生する', () => {
+      expect(() => replay(outcome)).toThrow(GitCommandError)
     })
   })
 })

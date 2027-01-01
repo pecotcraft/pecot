@@ -109,13 +109,15 @@ Feature: pr_restack
       And 手元の子のブランチが、変化しない
       And remote の子のブランチが、変化しない
 
-    @system-integration @scenario-pr_restack-011
-    Scenario: 作業の開始が記録されていないブランチをスタックし直すと、ブランチを変更せずに up-to-date を返す
-      Given ブランチ `feat/demo/12` が、作業の開始を記録せずに、`feat/demo/11` から作成されている
-      And remote の `feat/demo/11` に commit が 1 件追加されている
+    @component-integration @scenario-pr_restack-057
+    Scenario: `feat/demo/12` の作業の途中で `main` をチェックアウトしてスタックし直すと、スタックし直した先として `main` を返す
+      Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
+      And ブランチ `feat/demo/12` の作業が、前提の Issue のブランチ `feat/demo/11` から開始されている
+      And 同じ worktree で、`main` がチェックアウトされている
       When エージェントが、ブランチをスタックし直す
       Then `up-to-date` が返される
-      And 手元の子のブランチが、変化しない
+      And スタックし直した先として、`main` が返される
+      And 手元の `main` が、変化しない
 
   @req-pr_restack-004
   Rule: pr_restack は、追跡しているファイルに commit していない変更があると、変更を失わないように、スタックし直しを開始しない
@@ -132,14 +134,26 @@ Feature: pr_restack
       And 手元の子のブランチが、変化しない
 
   @req-pr_restack-005
-  Rule: pr_restack は、remote の子のブランチが手元に無い commit を持つと、強制 push で消さずに、スタックし直す前の位置へ戻して停止する
+  Rule: `pr_restack` は、もし remote の子のブランチが手元に無い変更を持つなら、強制 push で消さずに、スタックし直す前の位置へ戻して停止する
 
-    @system-integration @scenario-pr_restack-013
+    @system @scenario-pr_restack-013
     Scenario: remote の子のブランチに、手元に無い commit があると、push せずに、手元をスタックし直す前の位置に戻す
       Given `feat/demo/11` の上にスタックしたブランチ `feat/demo/12` が、remote に push されている
       And 親の PR が開いている
       And remote の `feat/demo/11` に commit が 1 件追加されている
       And remote の `feat/demo/12` に、手元に無い commit が 1 件追加されている
+      When エージェントが、子のブランチをスタックし直す
+      Then remote の子のブランチに、手元に無い commit があることを理由に、失敗する
+      And remote の子のブランチが、変化しない
+      And 手元の子のブランチが、スタックし直す前の位置に戻る
+
+    @system-integration @scenario-pr_restack-066
+    Scenario: remote の子のブランチに、`only-in-merge.txt` を変更したマージコミットが追加されていると、push せずに、手元をスタックし直す前の位置に戻す
+      Given `feat/demo/11` の上にスタックしたブランチ `feat/demo/12` が、remote に push されている
+      And 親の PR が開いている
+      And remote の `feat/demo/11` に commit が 1 件追加されている
+      And remote の `feat/demo/12` に、`main` をマージしたマージコミットが追加されている
+      And 追加されたマージコミットだけに、`only-in-merge.txt` の変更がある
       When エージェントが、子のブランチをスタックし直す
       Then remote の子のブランチに、手元に無い commit があることを理由に、失敗する
       And remote の子のブランチが、変化しない
@@ -583,3 +597,162 @@ Feature: pr_restack
       When エージェントが、ブランチをスタックし直す
       Then 子のブランチが、`feat/demo/10` の新しい先頭にスタックし直される
       And スタックし直したブランチが、remote に push される
+
+  @req-pr_restack-016
+  Rule: `pr_restack` は、開発ブランチ以外で作業している間、もし別のブランチの作業の記録があるか Issue のブランチに記録が無いなら、ブランチを変更せずに作業を開始したブランチの記録を案内する
+
+    @component-integration @scenario-pr_restack-053
+    Scenario: `feat/demo/12` の作業の途中で `feat/demo/11` をチェックアウトしてスタックし直すと、`feat/demo/11` の作業を開始したブランチの記録を案内する
+      Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
+      And ブランチ `feat/demo/11` が、`feat/demo/10` から作成され、remote に push されている
+      And ブランチ `feat/demo/12` の作業が、前提の Issue のブランチ `feat/demo/11` から開始されている
+      And 同じ worktree で、`feat/demo/11` がチェックアウトされている
+      When エージェントが、ブランチをスタックし直す
+      Then `feat/demo/11` の作業を開始したブランチを記録するように案内される
+      And 手元の `feat/demo/11` が、変化しない
+
+    @component-integration @scenario-pr_restack-054
+    Scenario: `feat/demo/12` の作業の途中で、`main` から作成した `feat/demo/30` をチェックアウトしてスタックし直すと、`feat/demo/30` の作業を開始したブランチの記録を案内する
+      Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
+      And ブランチ `feat/demo/30` が、`main` から作成され、remote に push されている
+      And ブランチ `feat/demo/12` の作業が、前提の Issue のブランチ `feat/demo/11` から開始されている
+      And 同じ worktree で、`feat/demo/30` がチェックアウトされている
+      When エージェントが、ブランチをスタックし直す
+      Then `feat/demo/30` の作業を開始したブランチを記録するように案内される
+      And 手元の `feat/demo/30` が、変化しない
+
+    @component-integration @scenario-pr_restack-055
+    Scenario: 作業の開始が記録されていない `feat/demo/12` をスタックし直すと、作業を開始したブランチの記録を案内する
+      Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
+      And ブランチ `feat/demo/12` が、作業の開始を記録せずに、`feat/demo/11` から作成されている
+      And remote の `feat/demo/11` に commit が 1 件追加されている
+      When エージェントが、ブランチをスタックし直す
+      Then `feat/demo/12` の作業を開始したブランチを記録するように案内される
+      And 手元の `feat/demo/12` が、変化しない
+
+    @component-integration @scenario-pr_restack-056
+    Scenario: `feat/demo/12` の作業の途中で、番号の無い `topic` をチェックアウトしてスタックし直すと、作業を開始したブランチの記録を案内する
+      Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
+      And ブランチ `feat/demo/12` の作業が、前提の Issue のブランチ `feat/demo/11` から開始されている
+      And 同じ worktree で、`topic` がチェックアウトされている
+      When エージェントが、ブランチをスタックし直す
+      Then 作業を開始したブランチを記録するように案内される
+      And 手元の `topic` が、変化しない
+
+  @req-pr_restack-017
+  Rule: `pr_restack` は、もし base の PR のマージ先へのスタックし直しで未マージの commit が失われるなら、ブランチを変更せずに、commit の扱いを利用者に確認するように案内する
+
+    @system-integration @scenario-pr_restack-058
+    Scenario: `feat/demo/11` の PR のマージの後に、`feat/demo/11` に commit が追加されていると、追加された commit の扱いを利用者に確認するように案内する
+      Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
+      And `feat/demo/11` の PR が、squash で `main` にマージされている
+      And PR のマージの後に、`feat/demo/11` に commit が 1 件追加されている
+      And 追加された commit の上にスタックしたブランチ `feat/demo/12` が、remote に push されている
+      And ブランチ `feat/demo/11` が、remote から削除されている
+      When エージェントが、子のブランチをスタックし直す
+      Then 未マージの commit として、追加された commit が案内される
+      And 未マージの commit の扱いを、利用者に確認するように案内される
+      And 手元の子のブランチが、変化しない
+      And remote の子のブランチが、変化しない
+
+    @system @scenario-pr_restack-059
+    Scenario: `integration/demo` の PR のマージの後に、`integration/demo` に commit が追加されていると、追加された commit の扱いを利用者に確認するように案内する
+      Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
+      And `integration/demo` の PR が、squash で `main` にマージされている
+      And PR のマージの後に、`integration/demo` に commit が 1 件追加されている
+      And ブランチ `feat/demo/12` の作業が、追加された commit の上から開始され、remote に push されている
+      And ブランチ `integration/demo` が、remote から削除されている
+      When エージェントが、ブランチをスタックし直す
+      Then 未マージの commit として、追加された commit が案内される
+      And 未マージの commit の扱いを、利用者に確認するように案内される
+      And 手元の子のブランチが、変化しない
+      And remote の子のブランチが、変化しない
+
+    @system @scenario-pr_restack-060
+    Scenario: 追加された commit の PR がマージされずに閉じていると、追加された commit の扱いを利用者に確認するように案内する
+      Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
+      And `feat/demo/11` の 1 件目の PR が、squash で `main` にマージされている
+      And 1 件目の PR のマージの後に、`feat/demo/11` に commit が 1 件追加されている
+      And 追加された commit の上にスタックしたブランチ `feat/demo/12` が、remote に push されている
+      And `feat/demo/11` の 2 件目の PR が、マージされずに閉じている
+      And ブランチ `feat/demo/11` が、remote から削除されている
+      When エージェントが、子のブランチをスタックし直す
+      Then 未マージの commit として、追加された commit が案内される
+      And 未マージの commit の扱いを、利用者に確認するように案内される
+      And 手元の子のブランチが、変化しない
+
+    @system-integration @scenario-pr_restack-061
+    Scenario: PR のマージの後に、`feat/demo/11` が `main` の上の新しい commit に書き換えられていると、新しい commit の扱いを利用者に確認するように案内する
+      Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
+      And `feat/demo/11` の PR が、squash で `main` にマージされている
+      And PR のマージの後に、`feat/demo/11` が、強制 push で `main` の上の新しい commit に書き換えられている
+      And 新しい commit の上にスタックしたブランチ `feat/demo/12` が、remote に push されている
+      And ブランチ `feat/demo/11` が、remote から削除されている
+      When エージェントが、子のブランチをスタックし直す
+      Then 未マージの commit として、新しい commit が案内される
+      And 未マージの commit の扱いを、利用者に確認するように案内される
+      And 手元の子のブランチが、変化しない
+
+    @system-integration @scenario-pr_restack-062
+    Scenario: `feat/demo/10` のマージの後に `feat/demo/11` が `feat/demo/10` へマージされていると、`feat/demo/11` の commit の扱いを利用者に確認するよう案内する
+      Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
+      And `feat/demo/10`・`feat/demo/11`・`feat/demo/12` が、この順に 3 段でスタックされ、remote に push されている
+      And `feat/demo/10` の PR が、squash で `main` にマージされている
+      And `feat/demo/10` の PR のマージの後に、`feat/demo/11` の PR が、`feat/demo/10` にマージされている
+      And ブランチ `feat/demo/10` とブランチ `feat/demo/11` が、remote から削除されている
+      When エージェントが、子のブランチをスタックし直す
+      Then 未マージの commit として、`feat/demo/11` の commit が案内される
+      And 未マージの commit の扱いを、利用者に確認するように案内される
+      And 手元の子のブランチが、変化しない
+
+  @req-pr_restack-018
+  Rule: `pr_restack` は、もしスタックし直しで子のブランチから削除した commit がマージ済みかを特定できないなら、削除した commit を警告に表示する
+
+    @system @scenario-pr_restack-063
+    Scenario: PR のマージの前に `feat/demo/11` の commit が書き換えられていると、`main` へスタックし直し、書き換えの前の commit を警告に表示する
+      Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
+      And `feat/demo/11` の上にスタックしたブランチ `feat/demo/12` が、remote に push されている
+      And `feat/demo/11` の commit が、強制 push で書き換えられている
+      And 書き換えの後に、`feat/demo/11` の PR が、squash で `main` にマージされている
+      And ブランチ `feat/demo/11` が、remote から削除されている
+      When エージェントが、子のブランチをスタックし直す
+      Then 子のブランチが、`main` の新しい先頭にスタックし直される
+      And 子のブランチから削除した commit として、書き換えの前の commit が、警告に表示される
+
+    @system-integration @scenario-pr_restack-067
+    Scenario: PR のマージの前に `integration/demo` の commit が書き換えられていると、`main` へスタックし直し、書き換えの前の commit を警告に表示する
+      Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
+      And ブランチ `feat/demo/12` の作業が、`integration/demo` から開始され、remote に push されている
+      And `integration/demo` の commit が、強制 push で書き換えられている
+      And 書き換えの後に、`integration/demo` の PR が、squash で `main` にマージされている
+      And ブランチ `integration/demo` が、remote から削除されている
+      When エージェントが、ブランチをスタックし直す
+      Then 子のブランチが、`main` の新しい先頭にスタックし直される
+      And 子のブランチから削除した commit として、書き換えの前の commit が、警告に表示される
+
+  @req-pr_restack-019
+  Rule: `pr_restack` は、もしマージコミットだけにある変更がスタックし直しで失われるなら、push の前に、変更のあるファイルを案内する
+
+    @system-integration @scenario-pr_restack-064
+    Scenario: `main` をマージしたマージコミットだけに `only-in-merge.txt` の変更があると、手元をスタックし直す前の位置に戻し、`only-in-merge.txt` を案内する
+      Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
+      And `feat/demo/11` の上にスタックしたブランチ `feat/demo/12` で、`main` をマージしたマージコミットが作成されている
+      And マージコミットだけに、`only-in-merge.txt` の変更がある
+      And 親の PR が、squash で `main` にマージされている
+      And 親のブランチ `feat/demo/11` が、remote から削除されている
+      When エージェントが、子のブランチをスタックし直す
+      Then マージコミットだけに変更があるファイルとして、`only-in-merge.txt` が案内される
+      And 手動でスタックし直し、`only-in-merge.txt` の変更を commit してから、もう一度スタックし直すように案内される
+      And 手元の子のブランチが、スタックし直す前の位置に戻る
+      And remote の子のブランチが、変化しない
+
+    @system @scenario-pr_restack-065
+    Scenario: `upper.txt` のコンフリクトで停止したときに、マージコミットだけに `only-in-merge.txt` の変更があると、`only-in-merge.txt` も案内する
+      Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
+      And `feat/demo/11` の上にスタックしたブランチ `feat/demo/12` で、`main` をマージしたマージコミットが作成されている
+      And マージコミットだけに、`only-in-merge.txt` の変更がある
+      And 親の PR が開いている
+      And remote の `feat/demo/11` に、`upper.txt` の別の変更が追加されている
+      When エージェントが、子のブランチをスタックし直す
+      Then コンフリクトしたファイルとして、`upper.txt` が返される
+      And マージコミットだけに変更があるファイルとして、`only-in-merge.txt` が案内される

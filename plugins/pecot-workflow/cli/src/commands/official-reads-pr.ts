@@ -75,6 +75,7 @@ export function pullRequestReadoutsOf(read: ListedPullRequests): readonly PullRe
       isDraft: pull.draft ?? false,
       isCrossRepository: headRepository !== undefined && baseRepository !== undefined && headRepository !== baseRepository,
       closedAt: pull.closed_at ?? undefined,
+      headSha: pull.head.sha,
       ...typeof pull.merged_at === 'string' && pull.merged_at !== '' && { mergedAt: pull.merged_at },
     }
   })

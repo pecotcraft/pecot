@@ -1,27 +1,26 @@
 // session_show。ブランチ・remote・作業の Issue・作業を開始したブランチの記録・比較するブランチを手元で読む。GitHub を読まない
 import { z } from 'zod'
 
-import { activeIssueFromBranch, extractIssueNumberFromBranch } from '@pecot/workflow-core/domain/branch-name.js'
+import { activeIssueFromBranch } from '@pecot/workflow-core/domain/branch-name.js'
 import { getDevelopBranch } from '@pecot/workflow-core/domain/config.js'
 import type { RemoteLocation } from '@pecot/workflow-core/domain/git-url.js'
 import { issueReferenceToCliReference, issueReferenceToString } from '@pecot/workflow-core/domain/reference-parser.js'
 import type { IssueReference } from '@pecot/workflow-core/domain/reference-parser.js'
-import { baseRecordOf } from '@pecot/workflow-core/domain/state.js'
-import type { BaseRecord } from '@pecot/workflow-core/domain/state.js'
 import { configLookupFailure, findConfigFor } from '@pecot/workflow-core/infra/config-store.js'
 import { gitCurrentBranch, primaryRemoteName, primaryRemoteRepository, rebaseInProgress, remoteBranchHead, runGit } from '@pecot/workflow-core/infra/git.js'
 import { defineTool } from '@pecot/workflow-core/commands-shared/command-definition.js'
 import type { CommandIo } from '@pecot/workflow-core/commands-shared/command-definition.js'
-import { commandHint, hinted, joinHinted, placeholder, RUN } from '@pecot/workflow-core/commands-shared/command-hint.js'
+import { commandHint, hinted, joinHinted, RUN } from '@pecot/workflow-core/commands-shared/command-hint.js'
 import type { HintedText } from '@pecot/workflow-core/commands-shared/command-hint.js'
 import { PROJECT_INPUT } from '@pecot/workflow-core/commands-shared/command-stop.js'
 import { createOutput } from '@pecot/workflow-core/commands-shared/output.js'
 import type { Output } from '@pecot/workflow-core/commands-shared/output.js'
 import { readBaseRecord, readSessionTitleNumber } from '../infra/state-store.js'
 import { missingDevelopBranchHint } from './check-reads.js'
+import { startHint, unknownStartReason, workStartOf } from './work-start.js'
+import type { WorkStart } from './work-start.js'
 
 const SHOW_PATH = ['session', 'show']
-const START_PATH = ['session', 'start']
 const RESTACK_PATH = ['pr', 'restack']
 const UNDECIDED = 'baseBranch is not decided: '
 const DETACHED = 'HEAD'
@@ -64,24 +63,9 @@ function developmentOf(location: Readonly<RemoteLocation>, project: string | und
   return branch === undefined || branch === '' ? { problem: missingDevelopBranchHint(config, repository) } : { branch }
 }
 
-/**
-作業を開始したブランチ。recorded は開発ブランチ以外の記録、unknown は、今のブランチの記録を読めないもの
-*/
-type Start
-  = | { readonly kind: 'develop' }
-    | { readonly kind: 'recorded', readonly record: BaseRecord }
-    | { readonly kind: 'unknown', readonly reason: string }
-
-function startOf(branch: string, development: Development | undefined): Start {
+function startOf(branch: string, development: Development | undefined): WorkStart {
   const developBranch = development === undefined || 'problem' in development ? undefined : development.branch
-  if (branch === developBranch) return { kind: 'develop' }
-  const reading = readBaseRecord()
-  if (reading.kind === 'malformed') return { kind: 'unknown', reason: `.pecot-base is malformed: ${reading.content}` }
-  if (reading.record === undefined) return { kind: 'unknown', reason: '.pecot-base has no record' }
-  const recordedNumber = readSessionTitleNumber()
-  if (recordedNumber !== undefined && recordedNumber !== extractIssueNumberFromBranch(branch)) return { kind: 'unknown', reason: `.pecot-base records the work on #${String(recordedNumber)}` }
-  const record = baseRecordOf(reading, developBranch)
-  return record === undefined ? { kind: 'develop' } : { kind: 'recorded', record }
+  return workStartOf(branch, developBranch, { reading: readBaseRecord(), issueNumber: readSessionTitleNumber() })
 }
 
 // 追跡参照は fetch --prune まで残るので、remote に尋ねてから使う
@@ -112,8 +96,7 @@ function developBaseOf(development: Development, remote: string, out: Readonly<O
 }
 
 function unknownStart(branch: string, issue: Readonly<IssueReference> | undefined, reason: string): HintedText {
-  const start = commandHint(START_PATH, { issue_ref: issue === undefined ? placeholder('ISSUE') : issueReferenceToCliReference(issue), base: placeholder('BRANCH'), sha: placeholder('COMMIT'), title: placeholder('TITLE') })
-  return hinted`cannot confirm the branch that the work on ${branch} started from: ${reason}\nbaseBranch is the develop branch; to record the branch the work started from, ${RUN} ${start}`
+  return hinted`${unknownStartReason(branch, reason)}\nbaseBranch is the develop branch; ${startHint(issue)}`
 }
 
 export const order = 80
@@ -131,7 +114,7 @@ export const tool = defineTool({
     const remote = primaryRemoteName()
     const active = activeIssueFromBranch(origin, branch)
     const development = origin === undefined ? undefined : developmentOf(origin, input.project)
-    const start: Start = branch === undefined ? { kind: 'develop' } : startOf(branch, development)
+    const start: WorkStart = branch === undefined ? { kind: 'develop' } : startOf(branch, development)
     const record = start.kind === 'recorded' ? start.record : undefined
     const baseBranch = remote === undefined || development === undefined ? undefined : await (record === undefined ? developBaseOf(development, remote, output) : recordedBaseOf(record.branch, remote, output))
     if (branch !== undefined && baseBranch !== undefined && start.kind === 'unknown') output.warning(unknownStart(branch, active, start.reason))

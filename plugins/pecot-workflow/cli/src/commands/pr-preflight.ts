@@ -19,8 +19,9 @@ import type { HintedText } from '@pecot/workflow-core/commands-shared/command-hi
 import { stopWith } from '@pecot/workflow-core/commands-shared/command-stop.js'
 import type { Output } from '@pecot/workflow-core/commands-shared/output.js'
 import { readRemoteLocations } from '../infra/remote-config.js'
-import { readBaseRecordAt } from '../infra/state-store.js'
+import { readBaseRecordAt, readSessionTitleNumberAt } from '../infra/state-store.js'
 import { readRestackDecision } from './restack-reading.js'
+import { pullRequestStartOf } from './work-start.js'
 
 // 主の remote
 
@@ -84,18 +85,29 @@ export function hasWorkRecord(directory: string): boolean {
 }
 
 /**
-head が今のブランチなら、その worktree の base の記録を読む。今のブランチでなければ undefined。
-形が誤っているか、記録の位置が head の履歴に無ければ止める（別のブランチの記録か、手でスタックし直した後の古い記録）
+head の作業を開始したブランチの記録。今の作業の記録を確認できなければ、記録の案内
 */
-export function readHeadBase(directory: string, head: string, out: Readonly<Output>): BaseReading | undefined {
+export type HeadBase = { readonly kind: 'read', readonly reading: BaseReading } | { readonly kind: 'unknown', readonly guidance: HintedText }
+
+const DEVELOP_START: HeadBase = { kind: 'read', reading: { kind: 'development', record: undefined } }
+
+/**
+head が今のブランチなら、その worktree の base の記録を読む。今のブランチでなければ undefined。
+形が誤っているか、記録の位置が head の履歴に無ければ止める（手でスタックし直した後の古い記録）
+*/
+export function readHeadBase(directory: string, head: string, developBranch: string, location: RepositoryReference, out: Readonly<Output>): HeadBase | undefined {
   const toplevel = gitToplevel({ cwd: directory })
   if (toplevel === undefined || head !== gitCurrentBranch(directory)) return undefined
   const reading = readBaseRecordAt(toplevel)
+  const start = pullRequestStartOf(head, developBranch, location, { reading, issueNumber: readSessionTitleNumberAt(toplevel) })
+  if (start.kind === 'unknown') return start
+  if (head === developBranch) return DEVELOP_START
   stopOnMalformedRecord(reading, out)
-  if (reading.kind !== 'stacked') return reading
+  const found: HeadBase = { kind: 'read', reading }
+  if (reading.kind !== 'stacked') return found
   const { branch, sha } = reading.record
   // 手元が知らないコミットは、履歴に無いと決められないので止めない
-  if (resolveCommit(directory, sha) === undefined || isAncestor(directory, sha, head)) return reading
+  if (resolveCommit(directory, sha) === undefined || isAncestor(directory, sha, head)) return found
   return stopWith(out, joinHinted([
     `.pecot-base records ${branch} at ${sha.slice(0, 7)}, which is not in the history of ${head}`,
     hinted`if ${head} was restacked by hand, rewrite the record with: ${commandHint(PR_RESTACK_PATH)}`,
@@ -151,7 +163,7 @@ export interface PreflightQuery {
   readonly directory: string
   readonly head: HeadReference
   /**
-  head の base の記録。今のブランチでなければ undefined
+  head の base の記録。今のブランチでないか、今の作業の記録を確認できなければ undefined
   */
   readonly reading: BaseReading | undefined
   /**

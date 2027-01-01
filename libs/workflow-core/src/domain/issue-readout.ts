@@ -33,6 +33,11 @@ export interface PullRequestReadout {
   マージの時刻。マージしていなければ省く
   */
   readonly mergedAt?: string
+
+  /**
+  head の commit。マージ済みの PR では、マージした時点の head。読み取りの結果に無ければ undefined
+  */
+  readonly headSha?: string | undefined
 }
 
 /**

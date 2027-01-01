@@ -13,7 +13,7 @@ import { describeDeletedBase, describeGone } from '@pecot/workflow-core/domain/r
 import { PR_RESTACK_PATH } from '@pecot/workflow-core/domain/tool-hints/pr-restack.js'
 import type { RestackDecision } from '@pecot/workflow-core/domain/restack.js'
 import type { PullRequestReadout } from '@pecot/workflow-core/domain/issue-readout.js'
-import { baseRecordOf, FLAG_PECOT_RESTACK, formatRestackProgress, interpretRestackProgress } from '@pecot/workflow-core/domain/state.js'
+import { FLAG_PECOT_RESTACK, formatRestackProgress, interpretRestackProgress } from '@pecot/workflow-core/domain/state.js'
 import type { BaseRecord, RestackProgress } from '@pecot/workflow-core/domain/state.js'
 import {
   abortRebase,
@@ -30,16 +30,15 @@ import {
   rebaseInProgress,
   rebaseOnto,
   remoteBranchHead,
-  remoteOnlyChanges,
   resetHardTo,
   resolveCommit,
 } from '@pecot/workflow-core/infra/git.js'
-import type { PushResult, RebaseInProgress, RemoteHead } from '@pecot/workflow-core/infra/git.js'
+import type { CommitSummary, PushResult, RebaseInProgress, RemoteHead } from '@pecot/workflow-core/infra/git.js'
 import { findConfigFor } from '@pecot/workflow-core/infra/config-store.js'
-import { readBaseRecord, readFlag, removeFlag, writeBaseRecord, writeFlag } from '../infra/state-store.js'
+import { readBaseRecord, readFlag, readSessionTitleNumber, removeFlag, writeBaseRecord, writeFlag } from '../infra/state-store.js'
 import { defineTool } from '@pecot/workflow-core/commands-shared/command-definition.js'
 import type { CommandIo } from '@pecot/workflow-core/commands-shared/command-definition.js'
-import { commandHint, hinted, RUN_COLON, runAgain } from '@pecot/workflow-core/commands-shared/command-hint.js'
+import { commandHint, hinted, joinHinted, RUN_COLON, runAgain } from '@pecot/workflow-core/commands-shared/command-hint.js'
 import type { HintedText } from '@pecot/workflow-core/commands-shared/command-hint.js'
 import { gitFailureText } from '@pecot/workflow-core/domain/git-output.js'
 import { PROJECT_INPUT, requireConfigFor, stopWith } from '@pecot/workflow-core/commands-shared/command-stop.js'
@@ -51,6 +50,9 @@ import { LISTED_PULL_REQUESTS, pullRequestReadoutsOf } from './official-reads-pr
 import { primaryRemote, stopOnMalformedRecord, validatePullRequestContext } from './pr-preflight.js'
 import { followDeletedRecord, followMergedLower, readRestackDecision } from './restack-reading.js'
 import type { MergedLower } from './restack-reading.js'
+import { filesLostInRebase, filesOnlyInMerges, readDroppedCommits, remoteOnlyCommits } from './restack-losses.js'
+import type { DroppedCommits } from './restack-losses.js'
+import { pullRequestStartOf } from './work-start.js'
 import { USAGE_EXIT_CODE } from '@pecot/workflow-core/commands-shared/usage-error.js'
 
 const CONFLICT_EXIT_CODE = 3
@@ -58,6 +60,7 @@ const UNCOMMITTED_EXIT_CODE = 2
 const MILLISECONDS_PER_SECOND = 1000
 // 文の中にロングオプションを書けない（lint）ので、git の引数から組む
 const SKIP_COMMAND = ['git', 'rebase', '--skip'].join(' ')
+const REBASE_ONTO_COMMAND = ['git', 'rebase', '--onto'].join(' ')
 const CONTINUE_COMMAND = ['git', 'rebase', '--continue'].join(' ')
 const ABORT_COMMAND = ['git', 'rebase', '--abort'].join(' ')
 
@@ -81,34 +84,53 @@ const RestackInputSchema = z.strictObject({
   abort: z.boolean().default(false).describe('Abort a restack that stopped on conflicts and go back to the position before it'),
   project: PROJECT_INPUT,
   reads: z.object({
-    pull_requests: z.unknown().optional().describe('For a branch stacked on the branch of a prerequisite Issue: the result of list_pull_requests (head owner:<base branch in .pecot-base>, state all) for the branch it is stacked on. When the branch the lower PR was merged into, or the recorded branch with no stacked Issue, is deleted from the remote, add the PRs of the deleted branch to the same array'),
+    pull_requests: z.unknown().optional().describe('For a branch stacked on the branch of a prerequisite Issue: the result of list_pull_requests (head owner:<base branch in .pecot-base>, state all, without fields because the restack needs head.sha) for the branch it is stacked on. When the branch the lower PR was merged into, or the recorded branch with no stacked Issue, is deleted from the remote, add the PRs of the deleted branch to the same array'),
     pull_request: z.unknown().optional().describe('The result of pull_request_read with method get for the open PR of the current branch; it decides relink'),
   }).optional().describe('Results of the official GitHub MCP reads the restack needs'),
 })
 
 type RestackInput = z.output<typeof RestackInputSchema>
 
+// 古い版の途中の記録は、記録の位置を持たないので .pecot-base から読む
+function recordShaOf(progress: Readonly<RestackProgress>): string | undefined {
+  const reading = progress.recordSha === undefined ? readBaseRecord() : undefined
+  return progress.recordSha ?? (reading?.kind === 'stacked' ? reading.record.sha : undefined)
+}
+
+function describeMergeOnly(files: readonly string[], originalSha: string): string {
+  return `changes only in merge commits, which the restack does not keep: ${files.join(', ')}\nthese files before the restack are in commit ${originalSha}`
+}
+
+function commitLines(commits: readonly CommitSummary[]): readonly string[] {
+  return commits.map(({ sha, subject }) => `${sha.slice(0, 7)} ${subject}`)
+}
+
+// スタックし直しの途中か前の停止で案内する、マージ済みかを確認できない commit
+function describeUnconfirmed(commits: DroppedCommits['unconfirmed'], { branch, ontoBranch }: Readonly<RestackProgress>): readonly string[] {
+  return commits.length === 0 ? [] : [`the restack removes these commits from ${branch}, and they cannot be confirmed as merged into ${ontoBranch}:`, ...commitLines(commits)]
+}
+
 // 衝突したファイルと、続行・取りやめの案内を出して、終了コード 3 で止まる。途中の記録は残す
-function stopOnConflict(out: RestackOutput, cwd: string, progress: Readonly<RestackProgress>): never {
+function stopOnConflict(out: RestackOutput, cwd: string, progress: Readonly<RestackProgress>, unconfirmed: DroppedCommits['unconfirmed'] = []): never {
   const conflicts = conflictedFiles(cwd)
+  const { originalSha, ontoSha } = progress
+  const mergeOnly = filesOnlyInMerges(cwd, { originalSha, ontoSha, startSha: recordShaOf(progress) }).filter(file => !conflicts.includes(file))
   out.result({ branch: progress.branch, base: progress.ontoBranch, outcome: 'conflict', conflicts: [...conflicts] })
   // 衝突したファイルが無いのに止まるのは、解いた結果が空のコミットになったとき
   const message = conflicts.length === 0
     ? hinted`the rebase stopped without conflicted files (a commit may have become empty)\nskip the commit with: ${SKIP_COMMAND}, then ${RUN_COLON}${commandHint(PR_RESTACK_PATH, { continue: true })}\nor go back to the position before the restack: ${commandHint(PR_RESTACK_PATH, { abort: true })}`
     : hinted`conflict in ${conflicts.join(', ')}\nresolve the conflicts and git add the files, then ${RUN_COLON}${commandHint(PR_RESTACK_PATH, { continue: true })}\nor go back to the position before the restack: ${commandHint(PR_RESTACK_PATH, { abort: true })}`
-  return stopWith(out, message, 'git-conflict', CONFLICT_EXIT_CODE)
+  return stopWith(out, joinHinted([
+    message,
+    ...mergeOnly.length === 0 ? [] : [describeMergeOnly(mergeOnly, originalSha), 'commit their changes again after the restack'],
+    ...describeUnconfirmed(unconfirmed, progress),
+  ]), 'git-conflict', CONFLICT_EXIT_CODE)
 }
 
-// remote のブランチにだけあるコミット。patch-id は前後の行も含むので、スタックし直す前と後のどちらとも合わないものだけを数える
-function remoteOnlyCommits(cwd: string, progress: Readonly<RestackProgress>, remoteBranch: string): readonly string[] {
-  // 古い版の途中の記録は、記録の位置を持たないので .pecot-base から読む
-  const reading = progress.recordSha === undefined ? readBaseRecord() : undefined
-  const recordSha = progress.recordSha ?? (reading?.kind === 'stacked' ? reading.record.sha : undefined)
-  const excluded = [progress.ontoSha, ...recordSha === undefined ? [] : [recordSha]]
-  const before = remoteOnlyChanges(cwd, progress.originalSha, remoteBranch, excluded)
-  if (before.length === 0) return []
-  const after = new Set(remoteOnlyChanges(cwd, 'HEAD', remoteBranch, excluded))
-  return before.filter(sha => after.has(sha))
+function isRemoteAhead(cwd: string, progress: Readonly<RestackProgress>, remoteBranch: string): boolean {
+  const { branch, originalSha, ontoSha } = progress
+  const recordSha = recordShaOf(progress)
+  return remoteOnlyCommits(cwd, { branch, originalSha, remoteBranch, excluded: [ontoSha, ...recordSha === undefined ? [] : [recordSha]] }).length > 0
 }
 
 // remote のブランチが新しい base の上にあり、木が手元と同じか。木が同じでも、remote が新しい base の上に無ければ古い履歴のままなので合わせない
@@ -131,14 +153,16 @@ function describePushFailure(push: Readonly<Extract<PushResult, { pushed: false 
 }
 
 // rebase が終わった後。remote がスタックし直し済みで木が同じなら合わせ、違えば push し、base の記録を書き直す
-async function finishRestack(out: RestackOutput, cwd: string, progress: Readonly<RestackProgress>, signal: Readonly<AbortSignal> | undefined): Promise<void> {
+async function finishRestack(out: RestackOutput, cwd: string, progress: Readonly<RestackProgress>, signal: Readonly<AbortSignal> | undefined, unconfirmed: DroppedCommits['unconfirmed'] = []): Promise<void> {
   const { remote, branch, ontoBranch, leaseSha } = progress
   const remoteBranch = `${remote}/${branch}`
-  if (leaseSha !== undefined && remoteOnlyCommits(cwd, progress, remoteBranch).length > 0) {
+  if (leaseSha !== undefined && isRemoteAhead(cwd, progress, remoteBranch)) {
     resetHardTo(cwd, progress.originalSha)
     removeFlag(FLAG_PECOT_RESTACK)
     stopWith(out, hinted`${remoteBranch} has commits that are not in ${branch}\n${branch} is back at the position before the restack\nrebase or merge them into ${branch} first, then ${runAgain(commandHint(PR_RESTACK_PATH))}`, 'git-unresolved')
   }
+  // push が失敗しても、手元の commit は削除したままなので、push の前に出す
+  if (unconfirmed.length > 0) out.warning(`these commits, removed from ${branch} by the restack, cannot be confirmed as merged into ${ontoBranch}:\n${commitLines(unconfirmed).join('\n')}\nif the work needs one of them, restore it with git cherry-pick`)
   const isSynced = isSyncedWithRemote(cwd, progress)
   if (isSynced) resetHardTo(cwd, remoteBranch)
   else if (leaseSha !== undefined) {
@@ -268,8 +292,18 @@ async function isRecordDeleted(out: RestackOutput, cwd: string, remote: string, 
   return head.isReachable ? head.sha === undefined : stopOnUnreachable(out, remote, record.branch)
 }
 
+interface LowerRead {
+  readonly lowerPullRequest: PullRequestReadout | undefined
+  /**
+  読み取りの結果のすべての PR
+  */
+  readonly pullRequests: readonly PullRequestReadout[]
+}
+
+const PULL_REQUESTS_UNUSED: LowerRead = { lowerPullRequest: undefined, pullRequests: [] }
+
 // 記録のブランチの PR。マージ済みなら、remote にあるマージ先まで base をたどる
-async function lowerPullRequestOf(out: RestackOutput, cwd: string, target: Readonly<StackedTarget>, reads: RestackInput['reads']): Promise<PullRequestReadout | undefined> {
+async function lowerPullRequestOf(out: RestackOutput, cwd: string, target: Readonly<StackedTarget>, reads: RestackInput['reads']): Promise<LowerRead> {
   const { remote, location, developBranch, record: { branch, stackedOn } } = target
   const isWithoutIssue = stackedOn === undefined
   if (!isWithoutIssue && reads?.pull_requests === undefined) {
@@ -286,7 +320,7 @@ async function lowerPullRequestOf(out: RestackOutput, cwd: string, target: Reado
     const message = describeDeletedBase(stop, { lower: branch, isWithoutIssue, bases }, location)
     return stop.kind === 'unread' ? stopWith(out, message, 'invalid-input', USAGE_EXIT_CODE) : stopWith(out, message, 'pr-state')
   }
-  return lowerPullRequest
+  return { lowerPullRequest, pullRequests }
 }
 
 // スタック先の Issue の無い記録のブランチの先頭。isRecordDeleted が remote を確認済みなので、fetch の結果から読む。スタックの記録では undefined
@@ -298,15 +332,20 @@ function recordHeadOf(cwd: string, target: Readonly<StackedTarget>): RemoteHead 
   return sha === undefined ? undefined : { isReachable: true, sha }
 }
 
+interface Decided {
+  readonly decision: RestackDecision
+  readonly pullRequests: readonly PullRequestReadout[]
+}
+
 // 読み取りの結果の PR と、remote の先頭から、スタックし直す先を決める。
 // スタック先の Issue の無い記録のブランチが remote にあれば、PR を使わない
-async function decideFor(out: RestackOutput, cwd: string, target: Readonly<StackedTarget>, reads: RestackInput['reads']): Promise<RestackDecision> {
+async function decideFor(out: RestackOutput, cwd: string, target: Readonly<StackedTarget>, reads: RestackInput['reads']): Promise<Decided> {
   const { remote, record } = target
   const isPullRequestUsed = record.stackedOn !== undefined || target.isRecordDeleted
-  const lowerPullRequest = isPullRequestUsed ? await lowerPullRequestOf(out, cwd, target, reads) : undefined
+  const { lowerPullRequest, pullRequests } = isPullRequestUsed ? await lowerPullRequestOf(out, cwd, target, reads) : PULL_REQUESTS_UNUSED
   const lowerHead = recordHeadOf(cwd, target)
   const read = await readRestackDecision({ cwd, remote, record, lowerPullRequest, lowerHead, signal: out.signal })
-  return read.kind === 'decided' ? read.decision : stopOnUnreachable(out, remote, record.branch)
+  return read.kind === 'decided' ? { decision: read.decision, pullRequests } : stopOnUnreachable(out, remote, record.branch)
 }
 
 // スタックし直した後のスタック先の Issue。開発ブランチなら無く、親のブランチなら記録のまま、親の PR のマージ先のブランチならその名前の末尾の番号（番号が無ければ無い）
@@ -335,6 +374,65 @@ function rebaseStartOf(out: RestackOutput, cwd: string, target: Readonly<Stacked
   return start ?? stopWith(out, `cannot find where HEAD forked from ${branch}`, 'git-unresolved')
 }
 
+interface RebasePlan {
+  readonly target: Readonly<StackedTarget>
+  readonly progress: Readonly<RestackProgress>
+  readonly startSha: string
+}
+
+// スタックし直しで未マージの commit が失われるなら、ブランチを変更せずに停止する。マージ済みかを特定できない commit は返す
+async function unconfirmedCommitsOf(out: RestackOutput, cwd: string, { target, progress, startSha }: Readonly<RebasePlan>, pullRequests: readonly PullRequestReadout[]): Promise<DroppedCommits['unconfirmed']> {
+  const { remote, location, record } = target
+  const { branch, ontoBranch, ontoSha } = progress
+  const read = await readDroppedCommits({ cwd, remote, recordBranch: record.branch, base: ontoBranch, ontoSha, startSha, pullRequests, signal: out.signal })
+  switch (read.kind) {
+    case 'head-missing': {
+      const names = read.pullRequests.map(number => `#${String(number)}`).join(', ')
+      return stopWith(out, `reads.pull_requests has no head.sha for the merged PRs ${names}: read them again with list_pull_requests (owner ${location.owner}, repo ${location.repository}, head ${location.owner}:<branch of the PR>, state all) without fields, and pass the results as reads.pull_requests`, 'invalid-input', USAGE_EXIT_CODE)
+    }
+    case 'fetch-failed': {
+      return stopWith(out, gitFailureText(`cannot fetch the heads of the merged PRs from ${remote}: `, read.stderr.trim()), 'git-unresolved')
+    }
+    case 'read': {
+      const { unmerged, unconfirmed, keepFrom } = read.dropped
+      if (unmerged.length === 0) return unconfirmed
+      return stopWith(out, joinHinted([
+        `restacking ${branch} onto ${ontoBranch} would remove commits that are not merged into ${ontoBranch}:`,
+        ...commitLines(unmerged),
+        ...unconfirmed.length === 0 ? [] : ['and commits that cannot be confirmed as merged:', ...commitLines(unconfirmed)],
+        `ask the user whether to keep these commits in ${branch}`,
+        ...keepFrom === undefined ? [] : [`to keep them: ${REBASE_ONTO_COMMAND} ${ontoSha} ${keepFrom}`],
+        `to remove them: ${REBASE_ONTO_COMMAND} ${ontoSha} ${startSha}`,
+        hinted`then ${RUN_COLON}${commandHint(PR_RESTACK_PATH)}`,
+      ]), 'pr-state')
+    }
+  }
+}
+
+// マージコミットだけにある変更が rebase で失われたら、push の前に、スタックし直す前の位置へ戻して停止する
+function stopOnLostMergeChanges(out: RestackOutput, cwd: string, { progress, startSha }: Readonly<RebasePlan>, unconfirmed: DroppedCommits['unconfirmed']): void {
+  const { branch, originalSha, ontoSha } = progress
+  let files: readonly string[]
+  try {
+    files = filesLostInRebase(cwd, { ontoSha, startSha, originalSha })
+  }
+  catch (error: unknown) {
+    // 確認できないまま残すと、次の呼び出しが、失われた変更を確認せずに push する
+    resetHardTo(cwd, originalSha)
+    throw error
+  }
+  if (files.length === 0) return
+  resetHardTo(cwd, originalSha)
+  stopWith(out, joinHinted([
+    describeMergeOnly(files, originalSha),
+    `${branch} is back at the position before the restack`,
+    `restack it by hand: ${REBASE_ONTO_COMMAND} ${ontoSha} ${startSha}`,
+    'then commit the changes of these files again',
+    ...describeUnconfirmed(unconfirmed, progress),
+    hinted`then ${RUN_COLON}${commandHint(PR_RESTACK_PATH)}`,
+  ]), 'git-unresolved')
+}
+
 async function runRestack(input: Readonly<RestackInput>, io: Readonly<CommandIo>): Promise<void> {
   const out = createOutput<PrRestackData>(false, io)
   if (input.continue && input.abort) stopWith(out, 'give only one of continue and abort', 'invalid-input', USAGE_EXIT_CODE)
@@ -355,11 +453,13 @@ async function runRestack(input: Readonly<RestackInput>, io: Readonly<CommandIo>
   }
   const config = requireConfigFor(out, location, input.project, PR_RESTACK_PATH).config
   const reading = readBaseRecord()
-  stopOnMalformedRecord(reading, out)
   const developBranch = getDevelopBranch(config, location.owner, location.repository)
+  const start = pullRequestStartOf(branch, developBranch, location, { reading, issueNumber: readSessionTitleNumber() })
+  if (start.kind === 'unknown') return stopWith(out, start.guidance, 'not-ready')
+  if (start.kind === 'malformed') stopOnMalformedRecord(reading, out)
   if (developBranch === undefined || developBranch === '') return stopWith(out, missingDevelopBranchHint(config, { owner: location.owner, repository: location.repository }), 'repo-setting-missing')
 
-  const record = baseRecordOf(reading, developBranch)
+  const record = start.kind === 'recorded' ? start.record : undefined
   if (record === undefined) {
     out.result({ branch, base: developBranch, outcome: 'up-to-date' })
     out.done({ verb: 'unchanged', target: `${branch} is up to date` })
@@ -375,7 +475,7 @@ async function runRestack(input: Readonly<RestackInput>, io: Readonly<CommandIo>
 
   const target: StackedTarget = { remote, location, record, isRecordDeleted: isDeleted, developBranch }
   const relinkTarget: RelinkTarget = { location, developBranch, host: config.host }
-  const decision = await decideFor(out, cwd, target, input.reads)
+  const { decision, pullRequests } = await decideFor(out, cwd, target, input.reads)
   if (decision.kind === 'gone') return stopWith(out, describeGone(decision), 'pr-state')
   if (decision.kind === 'rebased') {
     // スタックし直し済みなので rebase をせず、push と記録の書き直しだけを行う
@@ -391,11 +491,15 @@ async function runRestack(input: Readonly<RestackInput>, io: Readonly<CommandIo>
   }
 
   const progress = progressOf(out, cwd, branch, target, decision)
-  if (rebaseOnto(cwd, progress.ontoSha, rebaseStartOf(out, cwd, target, progress.ontoSha)) === 'conflict') {
+  const plan: RebasePlan = { target, progress, startSha: rebaseStartOf(out, cwd, target, progress.ontoSha) }
+  const unconfirmed = decision.kind === 'merged' ? await unconfirmedCommitsOf(out, cwd, plan, pullRequests) : []
+  const outcome = rebaseOnto(cwd, progress.ontoSha, plan.startSha)
+  if (outcome === 'conflict') {
     writeFlag(FLAG_PECOT_RESTACK, formatRestackProgress(progress))
-    stopOnConflict(out, cwd, progress)
+    stopOnConflict(out, cwd, progress, unconfirmed)
   }
-  await finishRestack(out, cwd, progress, io.signal)
+  stopOnLostMergeChanges(out, cwd, plan, unconfirmed)
+  await finishRestack(out, cwd, progress, io.signal, unconfirmed)
   reportRelink(out, relinkTarget, progress, input.reads?.pull_request)
 }
 
