@@ -214,7 +214,8 @@ Given('GitHub に、GitHub Actions が CI を実行中の PR がある', { timeo
 Given('GitHub に、GitHub Actions の CI が 20 秒以上実行中になる PR がある', { timeout: 5 * MINUTE }, async function (this: AssertWorld) {
   await createWorkflowPull(this, ['test'])
   const state = stateOf(this)
-  state.readRelay = await startGithubReadRelay(process.env['CUJ_REPO'] ?? '')
+  const { CUJ_REPO: repository = '' } = process.env
+  state.readRelay = await startGithubReadRelay(repository)
   state.closers.push(state.readRelay.close)
 })
 
