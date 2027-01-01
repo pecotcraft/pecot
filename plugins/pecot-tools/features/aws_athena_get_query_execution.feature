@@ -5,7 +5,7 @@ Feature: aws_athena_get_query_execution
   @req-aws_athena_get_query_execution-001
   Rule: aws_athena_get_query_execution は、指定した ID のクエリの実行情報を返す
 
-    @component-integration
+    @component-integration @scenario-aws_athena_get_query_execution-001
     Scenario: データを 1,048,576 バイトスキャンしたクエリの状態を取得すると、完了の状態とスキャンした量を返す
       Given Athena に、データを 1,048,576 バイトスキャンして完了したクエリがある
       When エージェントが、完了したクエリの状態を取得する

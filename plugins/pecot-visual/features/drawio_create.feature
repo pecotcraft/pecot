@@ -5,7 +5,7 @@ Feature: drawio_create
   @req-drawio_create-001
   Rule: drawio_create は、出力先のパスを指定されると、.drawio ファイルを、ブラウザで開くと draw.io で表示される HTML と PNG の画像に変換する
 
-    @system-integration
+    @system-integration @scenario-drawio_create-001
     Scenario: 日本語のラベルがある図と HTML の出力先を指定すると、HTML と、拡張子だけが異なる PNG を作成する
       Given 日本語のラベルを含む draw.io の図が保存されている
       And 利用者の環境に、Chromium がインストールされている
@@ -16,7 +16,7 @@ Feature: drawio_create
       And 作成した HTML のパスが返る
       And 作成した PNG のパスが返る
 
-    @system
+    @system @scenario-drawio_create-002
     Scenario: 出力先に architecture.html を指定すると、同じディレクトリに architecture.png も作成する
       Given draw.io の図が保存されている
       And 図の出力先のディレクトリがある
@@ -29,7 +29,7 @@ Feature: drawio_create
   @req-drawio_create-002
   Rule: drawio_create は、出力先のパスを省略すると、ファイルを作成せずに、図を表示する draw.io の URL を返す
 
-    @component-integration
+    @component-integration @scenario-drawio_create-003
     Scenario: 出力先を指定しないと、draw.io の URL を返し、ファイルを作成しない
       Given draw.io の図が保存されている
       When エージェントが、出力先を指定せずに、図を変換する
@@ -39,7 +39,7 @@ Feature: drawio_create
   @req-drawio_create-004
   Rule: drawio_create は、PNG を作成しない指定があると、Chromium が無くても HTML だけを作成する
 
-    @component-integration
+    @component-integration @scenario-drawio_create-004
     Scenario: Chromium がインストールされていなくても、PNG を作成しない指定があると、警告を返さずに HTML だけを作成する
       Given 警告の対象にならない draw.io の図が保存されている
       And 利用者の環境に、Chromium がインストールされていない
@@ -52,7 +52,7 @@ Feature: drawio_create
   @req-drawio_create-005
   Rule: drawio_create は、PNG を作成できなくても HTML を作成し、成功の結果で PNG の失敗を知らせる
 
-    @component-integration
+    @component-integration @scenario-drawio_create-005
     Scenario: ブラウザをダウンロードできないと、HTML だけを作成し、対処の方法を警告で返す
       Given draw.io の図が保存されている
       And 利用者の環境に、ブラウザがインストールされていない
@@ -64,7 +64,7 @@ Feature: drawio_create
       And ブラウザのダウンロードの失敗が、警告に記載される
       And ネットワークとプロキシの設定の確認が、警告で案内される
 
-    @component-integration
+    @component-integration @scenario-drawio_create-006
     Scenario: PNG の描画に失敗すると、HTML だけを作成し、失敗の理由を警告で返す
       Given 警告の対象にならない draw.io の図が保存されている
       And PNG の描画が失敗する
@@ -77,7 +77,7 @@ Feature: drawio_create
   @req-drawio_create-006
   Rule: drawio_create は、もし図を作成する前の textlint の検査でラベルに違反があるなら、ファイルを作成せずに、違反をすべて返す
 
-    @component-integration
+    @component-integration @scenario-drawio_create-007
     Scenario: 4 つのラベルのうち 3 つが textlint の規則に違反していると、3 件の違反を返し、ファイルを作成しない
       Given draw.io の図に、textlint の規則に違反するラベルが 3 つある
       And 同じ図に、textlint の規則に違反しないラベルが 1 つある
@@ -90,14 +90,14 @@ Feature: drawio_create
   @req-drawio_create-007
   Rule: drawio_create は、入力か出力先の指定が誤っていると、ファイルを作成せずにエラーを返す
 
-    @component-integration
+    @component-integration @scenario-drawio_create-008
     Scenario: 出力先の拡張子が .html でないと、エラーを返し、ファイルを作成しない
       Given draw.io の図が保存されている
       When エージェントが、出力先に `flow.drawio.url` を指定して、図を変換する
       Then 出力先の拡張子が誤っていることを伝えるエラーになる
       And ファイルは作成されない
 
-    @component-integration
+    @component-integration @scenario-drawio_create-009
     Scenario: 図のファイルが無いと、エラーを返し、ファイルを作成しない
       Given 変換する図のファイルが存在しない
       When エージェントが、図を HTML と PNG に変換する
@@ -107,7 +107,7 @@ Feature: drawio_create
   @req-drawio_create-008
   Rule: drawio_create は、図のフォントの確認に使用したテーマと、テーマの取得元を、結果の theme で返す
 
-    @component-integration
+    @component-integration @scenario-drawio_create-010
     Scenario: Slidev のプロジェクトにある図を変換すると、プロジェクトが参照するテーマと、テーマの取得元を返す
       Given テーマを参照する Slidev のプロジェクトに、draw.io の図が保存されている
       When エージェントが、出力先を指定せずに、図を変換する
@@ -117,7 +117,7 @@ Feature: drawio_create
   @req-drawio_create-009
   Rule: drawio_create は、ラベルにテーマの書体が指定されていると、PNG の文字をその書体で描画する
 
-    @system-integration
+    @system-integration @scenario-drawio_create-011
     Scenario: テーマの本文の書体が実行環境に無くても、PNG の文字をその書体で描画する
       Given テーマが、本文の書体に、公開されている書体を宣言している
       And 本文の書体が、実行環境にインストールされていない
@@ -128,7 +128,7 @@ Feature: drawio_create
   @req-drawio_create-010
   Rule: drawio_create は、もしラベルに指定されたテーマの書体を読み込めないなら、書体の名前を警告で返す
 
-    @system-integration
+    @system-integration @scenario-drawio_create-012
     Scenario: 本文の書体を読み込めないと、PNG を作成し、本文の書体の名前を警告で返す
       Given テーマが、本文の書体に、公開されていない書体を宣言している
       And 本文の書体が、インターネットと実行環境のどちらにも無い
@@ -138,7 +138,7 @@ Feature: drawio_create
       And 変換の結果が、エラーではなく成功になる
       And 本文の書体の代わりにほかの書体で描画したことが、警告に記載される
 
-    @system-integration
+    @system-integration @scenario-drawio_create-013
     Scenario: 日本語の書体だけを読み込めないと、日本語の書体の名前だけを警告で返す
       Given テーマが、本文の書体に、公開されている書体を宣言している
       And テーマが、日本語の書体に、公開されていない書体を宣言している

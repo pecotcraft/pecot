@@ -12,7 +12,7 @@ export function featureProfiles({ directory, resultsDir, parallel }) {
   const formatOptions = {}
   if (resultsDir !== undefined) {
     // allure の reporter は結果を resultsDir に書き、標準出力には何も書かない
-    format.push(['allure-cucumberjs/reporter', devNull])
+    format.push([path.join(shared, 'allure-reporter.mjs'), devNull])
     Object.assign(formatOptions, { resultsDir })
   }
   const profile = (kind, tags) => ({

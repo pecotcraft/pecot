@@ -6,7 +6,7 @@ Feature: pages-deploy
   @req-pages-deploy-002
   Rule: `pages-publish.yml` は、公開したプレビューのすべての PR に、成功の `pages / preview` を表示する
 
-    @system-integration @github
+    @system-integration @github @scenario-pages-deploy-001
     Scenario: `pages / preview` の無い PR のプレビューを公開すると、PR に成功の `pages / preview` を表示する
       Given GitHub に、`pages / preview` の無い、開いている PR がある
       When GitHub が、その PR のプレビューの公開を開始する
@@ -19,7 +19,7 @@ Feature: pages-deploy
   @req-pages-deploy-004
   Rule: 定義書かテストレポートの内容が、公開の前の検査で誤りと判定されると、`pages-deploy` の実行を失敗にし、誤りの内容をログに表示する
 
-    @system-integration
+    @system-integration @scenario-pages-deploy-002
     Scenario: リンク先の無いリンクが開発版にあると、開発版を保管せずに失敗する
       Given 開発版に、公開されていないプレビューへのリンクがある
       And 保管用のブランチが無い
@@ -28,7 +28,7 @@ Feature: pages-deploy
       And リンク先の無いリンクが表示される
       And 保管用のブランチが作成されない
 
-    @system-integration
+    @system-integration @scenario-pages-deploy-003
     Scenario: シンボリックリンクが開発版にあると、開発版を保管せずに失敗する
       Given 開発版に、シンボリックリンクがある
       And 保管用のブランチが無い
@@ -40,7 +40,7 @@ Feature: pages-deploy
   @req-pages-deploy-005
   Rule: ドキュメントサイトの開発版を、公開済みの commit より古い commit の内容に戻さない
 
-    @system-integration
+    @system-integration @scenario-pages-deploy-004
     Scenario: 保管済みの開発版より古い commit の開発版の保管を開始すると、保管せずに正常に終了する
       Given 保管用のブランチに、main の新しい commit の開発版が保管されている
       When GitHub が、それより古い commit の開発版の保管を開始する
@@ -48,7 +48,7 @@ Feature: pages-deploy
       And 保管済みの開発版より古いことが表示される
       And 保管用のブランチの内容が変わらない
 
-    @system-integration
+    @system-integration @scenario-pages-deploy-005
     Scenario: テストレポートが保管されていないと、保管済みの定義書より古い commit のテストレポートも保管する
       Given 保管用のブランチに、main の新しい commit の開発版が保管されている
       And 保管用のブランチに、開発版のテストレポートが無い
@@ -58,7 +58,7 @@ Feature: pages-deploy
   @req-pages-deploy-006
   Rule: マージかクローズした PR のプレビューを、ドキュメントサイトから削除する
 
-    @system-integration
+    @system-integration @scenario-pages-deploy-006
     Scenario: クローズした PR のプレビューがあるときにほかの PR のプレビューを保管すると、クローズした PR のプレビューを削除する
       Given 保管用のブランチに、開発版が保管されている
       And 保管用のブランチに、PR #5 のプレビューが保管されている
@@ -68,7 +68,7 @@ Feature: pages-deploy
       And PR #5 のプレビューが削除される
       And 開発版の内容が変わらない
 
-    @system-integration
+    @system-integration @scenario-pages-deploy-007
     Scenario: PR をクローズすると、その PR のプレビューを削除する
       Given 保管用のブランチに、開いている PR のプレビューが保管されている
       When 開発者が、その PR をクローズする
@@ -77,7 +77,7 @@ Feature: pages-deploy
   @req-pages-deploy-007
   Rule: ドキュメントサイトの公開は、公開した内容が配信されたことを確認してから、成功で終了する
 
-    @system
+    @system @scenario-pages-deploy-008
     Scenario: 公開した内容が配信されないと、公開を 1 回やり直して失敗する
       Given GitHub Pages が、公開の要求に成功を返す
       And ドキュメントサイトが、前に公開した内容を返し続ける

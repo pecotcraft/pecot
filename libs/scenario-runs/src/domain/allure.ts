@@ -1,4 +1,5 @@
 import type { ScenarioRecord } from './record.js'
+import { scenarioIdentity } from './scenario-identity.js'
 import type { ScenarioEntry } from './select.js'
 
 export interface ScenarioStep {
@@ -35,6 +36,8 @@ export interface AllureResult {
   readonly uuid: string
   readonly name: string
   readonly fullName: string
+  readonly testCaseId?: string
+  readonly historyId?: string | undefined
   readonly status: 'passed' | 'failed' | 'skipped'
   readonly statusDetails: { readonly message?: string }
   readonly stage: 'finished'
@@ -109,18 +112,22 @@ export function allureResult(input: AllureInput): AllureResult {
     ...scenario.tags.map(tag => ({ name: 'tag', value: tag })),
   ]
   const message = messageOf(record)
+  const parameters = parametersOf(record)
+  // allure-cucumberjs と同じ <project>:<.feature のパス>#<Scenario の名前>
+  const fullName = `${project}:${scenario.feature}#${scenario.name}`
+  const { featureTag, ...ids } = scenarioIdentity({ fullName, labels, parameters }) ?? {}
   return {
     uuid: input.uuid,
     name: scenario.name,
-    // allure-cucumberjs と同じ <project>:<.feature のパス>#<Scenario の名前>
-    fullName: `${project}:${scenario.feature}#${scenario.name}`,
+    fullName,
+    ...ids,
     status,
     statusDetails: message === undefined ? {} : { message },
     stage: 'finished',
     start: time,
     stop: time,
-    labels,
-    parameters: parametersOf(record),
+    labels: featureTag === undefined ? labels : [...labels, featureTag],
+    parameters,
     steps: scenario.steps.map(step => ({ name: `${step.keyword}: ${step.text}`, status: stepStatus(status), stage: 'finished', start: time, stop: time })),
   }
 }

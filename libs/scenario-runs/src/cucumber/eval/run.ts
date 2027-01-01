@@ -7,6 +7,7 @@ import { After, setDefaultTimeout, Status } from '@cucumber/cucumber'
 import { recordEval } from '../../commands.js'
 import { allowedTools, EVAL_THRESHOLD, evalCaseFiles, executionLimits } from '../../domain/eval-case.js'
 import { evalOutcome } from '../../domain/eval-output.js'
+import { scenarioIdOf } from '../../domain/projects.js'
 import type { HistorySkill } from '../../domain/eval-case.js'
 import type { EvalOutcome } from '../../domain/eval-output.js'
 import { readJsonFile } from '../../infra/files.js'
@@ -61,6 +62,8 @@ After({ name: 'claude plugin eval で判定する', tags: '@eval' }, function (t
   if (plugin === undefined || others.length > 0) throw new Error('@eval の Scenario は、プラグインを読み込む Given を 1 つ持ちます')
   if (this.request === undefined) throw new Error('@eval の Scenario には、依頼の文のある When が要ります')
   if (this.outcomes.length === 0) throw new Error('@eval の Scenario には、採点の基準の Then が要ります')
+  const id = scenarioIdOf(pickle.tags.map(tag => tag.name))
+  if (id === undefined) throw new Error('@eval の Scenario には、シナリオの識別子のタグが要ります')
   const caseName = path.basename(pickle.uri, '.feature')
   writeCase(this, plugin, caseName)
   const output = path.join(this.runDirectory, 'eval.json')
@@ -85,7 +88,7 @@ After({ name: 'claude plugin eval で判定する', tags: '@eval' }, function (t
     const feature = repositoryFeature(pickle.uri)
     const record = feature === undefined
       ? undefined
-      : recordEval({ repositoryRoot: REPO_ROOT, feature, name: pickle.name, outcome, executedAt: this.startedAt })
+      : recordEval({ repositoryRoot: REPO_ROOT, feature, id, outcome, executedAt: this.startedAt })
     if (record !== undefined) this.attach(JSON.stringify(record, undefined, 2), { mediaType: 'application/json', fileName: '実行の記録' })
   })
   if (outcome === undefined) throw new Error('claude plugin eval の出力を読めませんでした')

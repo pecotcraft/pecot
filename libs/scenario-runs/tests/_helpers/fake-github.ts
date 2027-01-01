@@ -40,13 +40,18 @@ function isRecord(value: unknown): value is Json {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
-function optionOf(arguments_: readonly string[], names: readonly string[]): string | undefined {
+/**
+gh の引数から、names のどれかのフラグの値を返す
+*/
+export function optionOf(arguments_: readonly string[], names: readonly string[]): string | undefined {
   const index = arguments_.findIndex(argument => names.includes(argument))
   return index === -1 ? undefined : arguments_.at(index + 1)
 }
 
-// 値を取るフラグと値を除いた、最初の引数
-function endpointOf(arguments_: readonly string[]): string {
+/**
+gh api の送信先。値を取るフラグと値を除いた、最初の引数
+*/
+export function endpointOf(arguments_: readonly string[]): string {
   const rest = arguments_.slice(1)
   return rest.find((argument, index) => !argument.startsWith('-') && !(index > 0 && rest.at(index - 1)?.startsWith('-') === true)) ?? ''
 }

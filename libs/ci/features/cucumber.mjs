@@ -13,7 +13,7 @@ export default {
   ],
   paths: [path.join(import.meta.dirname, '**/*.feature')],
   tags: takeTestLevelTags(),
-  format: ['progress', ['allure-cucumberjs/reporter', devNull]],
+  format: ['progress', [path.join(shared, 'allure-reporter.mjs'), devNull]],
   formatOptions: {
     resultsDir: path.resolve(import.meta.dirname, '../test-results/test-features-github/allure-results'),
   },

@@ -6,6 +6,7 @@ Feature: c-start
   @req-c-start-001
   Rule: c-start は、claude.ai のプロジェクトの coordinator として、ボードで Ready の Issue ごとに作業を始めるかを利用者に聞く。利用者が始めると答えた Issue の作業を、新しいスレッドで開始させる
 
+    @scenario-c-start-001
     Scenario: 着手のカードに承認と断りを答えると、承認した Issue だけのスレッドを立て、断った Issue のボードの欄を変えない
       Given coordinator が、pecot-coordinator を読み込んでいる
       And プロジェクトに、リポジトリをつないでいる

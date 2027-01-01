@@ -19,16 +19,18 @@ const FEATURES = 'plugins/pecot-workflow/features'
 const FEATURE = `${FEATURES}/w-help.feature`
 const ASSERT = '使い方を尋ねると w-help で答える'
 const EVAL = 'w-help の手順で答える'
+const ASSERT_ID = '@scenario-w-help-001'
+const EVAL_ID = '@scenario-w-help-002'
 const GHERKIN = [
   'Feature: w-help',
   '',
-  '  @system',
+  `  @system ${ASSERT_ID}`,
   `  Scenario: ${ASSERT}`,
   '    Given 利用者がいる',
   '    When 依頼を送る',
   '    Then 答える',
   '',
-  '  @system @eval',
+  `  @system @eval ${EVAL_ID}`,
   `  Scenario: ${EVAL}`,
   '    Given 利用者がいる',
   '    When 依頼を送る',
@@ -74,7 +76,7 @@ function committedRepository(): TemporaryRepository {
 function record(repository: TemporaryRepository): void {
   const blobs = headBlobs(repository.root)
   const files = [FEATURE, `${FEATURES}/steps/w-help.ts`].map(file => ({ path: file, blob: blobs.get(file) ?? '' }))
-  writeScenarioRecord(repository.root, FEATURE, EVAL, {
+  writeScenarioRecord(repository.root, FEATURE, EVAL_ID, {
     kind: 'eval',
     result: 'passed',
     commit: repository.git('rev-parse', 'HEAD').trim(),
@@ -96,8 +98,8 @@ describe('scenario-runs list', () => {
     thenStepSync('2 つの Scenario を null の結果で返す', () => {
       expect(run.code).toBe(0)
       expect(parsed(run.stdout)).toEqual([
-        { feature: FEATURE, name: ASSERT, line: 4, kind: 'assert', result: null, commit: null, executed_at: null },
-        { feature: FEATURE, name: EVAL, line: 10, kind: 'eval', result: null, commit: null, executed_at: null },
+        { feature: FEATURE, id: ASSERT_ID, name: ASSERT, line: 4, kind: 'assert', result: null, commit: null, executed_at: null },
+        { feature: FEATURE, id: EVAL_ID, name: EVAL, line: 10, kind: 'eval', result: null, commit: null, executed_at: null },
       ])
     })
   })
@@ -113,8 +115,8 @@ describe('scenario-runs list', () => {
     thenStepSync('記録のある Scenario だけに結果を返す', () => {
       expect(run.code).toBe(0)
       expect(parsed(run.stdout)).toEqual([
-        { feature: FEATURE, name: ASSERT, line: 4, kind: 'assert', result: null, commit: null, executed_at: null },
-        { feature: FEATURE, name: EVAL, line: 10, kind: 'eval', result: 'passed', commit: repository.git('rev-parse', 'HEAD').trim(), executed_at: '2026-12-08T09:00:00.000Z' },
+        { feature: FEATURE, id: ASSERT_ID, name: ASSERT, line: 4, kind: 'assert', result: null, commit: null, executed_at: null },
+        { feature: FEATURE, id: EVAL_ID, name: EVAL, line: 10, kind: 'eval', result: 'passed', commit: repository.git('rev-parse', 'HEAD').trim(), executed_at: '2026-12-08T09:00:00.000Z' },
       ])
     })
   })
@@ -128,7 +130,7 @@ describe('scenario-runs select', () => {
     thenStepSync('@eval の Scenario だけを no-record で選ぶ', () => {
       expect(run.code).toBe(0)
       expect(parsed(run.stdout)).toEqual([
-        { feature: FEATURE, name: EVAL, line: 10, kind: 'eval', reason: 'no-record' },
+        { feature: FEATURE, id: EVAL_ID, name: EVAL, line: 10, kind: 'eval', reason: 'no-record' },
       ])
     })
   })
@@ -159,7 +161,7 @@ describe('scenario-runs select', () => {
     const run = whenStepSync('select を実行する', () => runCli(repository.root, ['select', '--project', 'pecot-workflow']))
     thenStepSync('changed で選ぶ', () => {
       expect(parsed(run.stdout)).toEqual([
-        { feature: FEATURE, name: EVAL, line: 10, kind: 'eval', reason: 'changed' },
+        { feature: FEATURE, id: EVAL_ID, name: EVAL, line: 10, kind: 'eval', reason: 'changed' },
       ])
     })
   })
@@ -202,7 +204,7 @@ describe('scenario-runs prune', () => {
     const given = givenStepSync('一致する記録、後の一致しない記録、無くなった Scenario の記録を commit したリポがある', () => {
       const repository = committedRepository()
       const blobs = headBlobs(repository.root)
-      const write = (name: string, executedAt: string, blob: string): string => writeScenarioRecord(repository.root, FEATURE, name, {
+      const write = (id: string, executedAt: string, blob: string): string => writeScenarioRecord(repository.root, FEATURE, id, {
         kind: 'eval',
         result: 'passed',
         commit: repository.git('rev-parse', 'HEAD').trim(),
@@ -210,10 +212,10 @@ describe('scenario-runs prune', () => {
         read_files: { known: true, files: [{ path: FEATURE, blob }] },
         eval: { runs: 3, pass_rate: 1, threshold: 1, previous_pass_rate: null },
       })
-      const matching = write(EVAL, '2026-12-08T09:00:00.000Z', blobs.get(FEATURE) ?? '')
+      const matching = write(EVAL_ID, '2026-12-08T09:00:00.000Z', blobs.get(FEATURE) ?? '')
       repository.commit('matching')
-      const later = write(EVAL, '2026-12-09T09:00:00.000Z', 'old')
-      const orphan = write('削除した Scenario', '2026-12-09T09:00:00.000Z', blobs.get(FEATURE) ?? '')
+      const later = write(EVAL_ID, '2026-12-09T09:00:00.000Z', 'old')
+      const orphan = write('@scenario-w-help-003', '2026-12-09T09:00:00.000Z', blobs.get(FEATURE) ?? '')
       repository.commit('records')
       repository.write(FEATURE, `${GHERKIN}\n# 版の書き換え\n`)
       return { root: repository.root, matching, later, orphan }

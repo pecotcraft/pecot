@@ -6,14 +6,14 @@ import { thrownMessage } from '../_helpers/thrown.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
 
 describe('recordPath', () => {
-  it('1 回の実行の記録は、runs の下の .feature の名前のディレクトリの、実行の日時・commit・Scenario の名前から決まる名前にする', async () => {
-    await explains('記録のファイルのパスのテストです。`runs/<.feature の名前>/` の下に、実行の日時・commit の先頭 7 桁・Scenario の名前の sha1 の先頭 8 桁を `-` でつないだ JSON を返すことを確認します。')
+  it('1 回の実行の記録は、runs の下の .feature の名前のディレクトリの、実行の日時・commit・シナリオの識別子から決まる名前にする', async () => {
+    await explains('記録のファイルのパスのテストです。`runs/<.feature の名前>/` の下に、実行の日時・commit の先頭 7 桁・シナリオの識別子の番号を `-` でつないだ JSON を返すことを確認します。')
     const features = givenStepSync('features の直下と下のディレクトリに .feature がある', () => ['p/features/w-help.feature', 'p/features/sub/plan.feature'])
-    const paths = whenStepSync('記録のパスを求める', () => features.map(feature => recordPath(feature, 'abc', '2026-12-08T09:12:08.000Z', '0123456789')))
+    const paths = whenStepSync('記録のパスを求める', () => features.map(feature => recordPath(feature, '@scenario-w-help-012', '2026-12-08T09:12:08.000Z', '0123456789')))
     thenStepSync('runs の下の実行ごとの名前になる', () => {
       expect(paths).toEqual([
-        'p/features/runs/w-help/20261208T091208000Z-0123456-a9993e36.json',
-        'p/features/sub/runs/plan/20261208T091208000Z-0123456-a9993e36.json',
+        'p/features/runs/w-help/20261208T091208000Z-0123456-012.json',
+        'p/features/sub/runs/plan/20261208T091208000Z-0123456-012.json',
       ])
     })
   })

@@ -381,7 +381,8 @@ Then('差は無いと判定される', function (this: World) {
 })
 
 Then('差を知らせる Issue は作成されない', function (this: World) {
-  const requests = stateOf(this).github?.requests() ?? []
+  // どの実行も最初に送信する、レート制限の残りの取得を除く
+  const requests = (stateOf(this).github?.requests() ?? []).filter(request => request.type === 'graphql' || request.path !== '/rate_limit')
   const lists = requests.filter(request => request.type === 'rest' && request.method === 'GET')
   const writes = requests.filter(request => !(request.type === 'rest' && request.method === 'GET'))
   if (lists.length !== 1 || writes.length > 0) throw new Error(`GitHub が受けた要求は、Issue の一覧の 1 件だけではありません: ${JSON.stringify(requests)}`)
