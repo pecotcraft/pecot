@@ -31,6 +31,15 @@ Feature: 信頼性
       Then カードの追加が、2 回送信される
       And シナリオが成功する
 
+    @component-integration @scenario-scenario-runs-reliability-019
+    Scenario: ボードに追加した直後のカードが 1 回見つからないと、カードの移動を再送し、シナリオを続行する
+      Given シナリオに、ボードにカードを追加し、そのカードを Archived の列に移動する操作がある
+      And ボードに追加した直後のカードが、1 回目の移動では見つからず、2 回目の移動では見つかる
+      When 開発者が、テスト環境に書き込むシナリオを実行する
+      Then カードの移動が、2 回送信される
+      And カードが、Archived の列に移動する
+      And シナリオが成功する
+
   @req-scenario-runs-reliability-002
   Rule: `scenario-runs` は、もし 2 回再送した要求も一時的なエラーになったなら、シナリオを失敗にする
 
@@ -40,6 +49,15 @@ Feature: 信頼性
       When 開発者が、テスト環境に書き込むシナリオを実行する
       Then PR の作成が、3 回送信される
       And シナリオが失敗する
+
+    @component-integration @scenario-scenario-runs-reliability-020
+    Scenario: ボードに追加した直後のカードが 3 回連続で見つからないと、カードの移動を 3 回送信して失敗する
+      Given シナリオに、ボードにカードを追加し、そのカードを Archived の列に移動する操作がある
+      And ボードに追加した直後のカードが、3 回連続で見つからない
+      When 開発者が、テスト環境に書き込むシナリオを実行する
+      Then カードの移動が、3 回送信される
+      And シナリオが失敗する
+      And シナリオのエラーに、`item_not_in_project` が表示される
 
   @req-scenario-runs-reliability-003
   Rule: `scenario-runs` は、もし要求が一時的でないエラーになったなら、再送せずにシナリオを失敗にする
