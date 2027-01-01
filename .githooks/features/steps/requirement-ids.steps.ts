@@ -7,7 +7,7 @@ import { lineOf, ruleLines, scenarioLineNumbers, shownAtLines, STEPS } from './f
 import type { HookWorld } from './world.ts'
 import { createRepository, git, literal, shown, stage, useCommitHook, write } from './world.ts'
 
-const DIRECTORY = 'libs/ci/features'
+const DIRECTORY = 'libs/repo/features'
 const RELEASE = `${DIRECTORY}/repo-workflow-release.feature`
 const FIRST = '@REPO-WORKFLOW-RELEASE-001'
 const SECOND = '@REPO-WORKFLOW-RELEASE-002'
@@ -66,8 +66,12 @@ Given(/^`repo-workflow-release\.feature` に、`(@[\w-]+)` を付与した要件
   stageFeature(this, RELEASE, releaseFeature([...complete(FIRST, SECOND), { tag, scenarios: [] }]))
 })
 
-Given(/^`libs\/ci` に、`([\w-]+\.feature)` が追加されている$/u, function (this: HookWorld, name: string) {
+Given(/^`libs\/repo` に、`([\w-]+\.feature)` が追加されている$/u, function (this: HookWorld, name: string) {
   stageFeature(this, `${DIRECTORY}/${name}`, releaseFeature([{ tag: '', scenarios: [] }]))
+})
+
+Given(literal('`.claude/skills/features/` に、`repo-skill-release.feature` が追加されている'), function (this: HookWorld) {
+  stageFeature(this, '.claude/skills/features/repo-skill-release.feature', releaseFeature([{ tag: '@REPO-SKILL-RELEASE-001', scenarios: [] }]))
 })
 
 Given('`repo-workflow-release.feature` に、番号が 001 と 002 の要件がある', function (this: HookWorld) {
@@ -139,6 +143,10 @@ Then(literal('`link-check.feature` のパスの行に、正しい形の `repo-<�
 
 Then(literal('`repo-yml-release.feature` のパスの行に、使用できる種類の一覧が表示される'), function (this: HookWorld) {
   shownAtLines(this, [1], '.feature name has an unknown scope \'yml\'; use one of skill, workflow, hook, command, screen, function, all')
+})
+
+Then(literal('`repo-skill-release.feature` のパスの行に、配置先の `libs/repo/features/` が表示される'), function (this: HookWorld) {
+  shownAtLines(this, [1], '.feature of REPO must be in libs/repo/features/')
 })
 
 Then('追加した要件に付与できる識別子として、`@REPO-WORKFLOW-RELEASE-003` が表示される', function (this: HookWorld) {

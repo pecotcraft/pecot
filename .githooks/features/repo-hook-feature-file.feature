@@ -21,15 +21,15 @@ Feature: .feature の検査
   Rule: check-features は、もし開発ツールの `.feature` のファイル名が `repo-<適用する範囲>-<機能>.feature` の形でないなら、commit を中止する
 
     @component-integration @REPO-HOOK-FEATURE_FILE-002-001
-    Scenario: `libs/ci` に `link-check.feature` を追加すると、commit を中止する
-      Given `libs/ci` に、`link-check.feature` が追加されている
+    Scenario: `libs/repo` に `link-check.feature` を追加すると、commit を中止する
+      Given `libs/repo` に、`link-check.feature` が追加されている
       When 開発者が、`link-check.feature` を commit する
       Then commit が中止される
       And `link-check.feature` のパスの行に、正しい形の `repo-<適用する範囲>-<機能>.feature` が表示される
 
     @component-integration @REPO-HOOK-FEATURE_FILE-002-002
     Scenario: 種類の一覧に無い `yml` を使用した `repo-yml-release.feature` を追加すると、commit を中止する
-      Given `libs/ci` に、`repo-yml-release.feature` が追加されている
+      Given `libs/repo` に、`repo-yml-release.feature` が追加されている
       When 開発者が、`repo-yml-release.feature` を commit する
       Then commit が中止される
       And `repo-yml-release.feature` のパスの行に、使用できる種類の一覧が表示される
@@ -304,3 +304,13 @@ Feature: .feature の検査
       Given `.feature` に、Given の「忍者が 1 人だけ生きている」と、Then の「その忍者が生き続ける」だけのシナリオがある
       When 開発者が、その `.feature` を commit する
       Then commit が作成される
+
+  @REPO-HOOK-FEATURE_FILE-024
+  Rule: check-features は、もし開発ツールの `.feature` が `libs/repo/features/` 以外に配置されているなら、commit を中止する
+
+    @component-integration @REPO-HOOK-FEATURE_FILE-024-001
+    Scenario: `.claude/skills/features/` に `repo-skill-release.feature` を追加すると、commit を中止する
+      Given `.claude/skills/features/` に、`repo-skill-release.feature` が追加されている
+      When 開発者が、`repo-skill-release.feature` を commit する
+      Then commit が中止される
+      And `repo-skill-release.feature` のパスの行に、配置先の `libs/repo/features/` が表示される

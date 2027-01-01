@@ -25,6 +25,12 @@ Given(/^開発者が、(ci の project|Spec Kit の `\.specify\/`) に `scripts`
   useCommitHook(this, '.githooks/pre-commit/check-project-layout.sh')
 })
 
+Given(/^`(libs\/repo\/link-check|\.claude\/skills)\/` に、`project\.json` が追加されている$/, function (this: HookWorld, directory: string) {
+  this.subject = `${directory}/project.json`
+  stage(this, this.subject, '{"name": "sample"}\n')
+  useCommitHook(this, '.githooks/pre-commit/check-project-layout.sh')
+})
+
 Given(literal('開発者が、ルート直下の `tmp/` のファイルを `git add -f` で追加している'), function (this: HookWorld) {
   this.subject = 'tmp/memo.txt'
   createRepository(this, { '.gitignore': 'work/\ntmp/\n' })
@@ -91,6 +97,7 @@ const COMMITS = [
   '開発者が、プラグインのスキルを変更して commit する',
   '開発者が、その SKILL.md を commit する',
   '開発者が、その test-levels.txt を commit する',
+  '開発者が、`project.json` を commit する',
 ]
 for (const step of COMMITS) {
   When(step, function (this: HookWorld) {
@@ -128,6 +135,7 @@ const PLACES = [
   '追加したディレクトリのパスが表示される',
   'その CHANGELOG のパスが表示される',
   'その `.pecot/` のパスが表示される',
+  '`.claude/skills/project.json` のパスが表示される',
 ]
 for (const step of PLACES) {
   Then(literal(step), function (this: HookWorld) {
@@ -137,6 +145,10 @@ for (const step of PLACES) {
 
 Then(/^「([^」]+)」が表示される$/, function (this: HookWorld, message: string) {
   shown(this, [this.lines.get(message) ?? message])
+})
+
+Then(literal('`project.json` を配置できる場所として、`libs/repo/<名前>/` が表示される'), function (this: HookWorld) {
+  shown(this, ['libs/repo/<名前>/'])
 })
 
 Then('`PECOT_SAMPLE_FLAG` が表示される', function (this: HookWorld) {

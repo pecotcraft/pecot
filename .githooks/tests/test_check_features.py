@@ -588,7 +588,7 @@ def test_reports_only_the_files_out_of_format(tmp_path: Path) -> None:
         assert result.stderr == f"error: {bad}:3: {_ONE_LEVEL}; found none {_SEE}\n"
 
 
-_RELEASE = "libs/ci/features/repo-workflow-release.feature"
+_RELEASE = "libs/repo/features/repo-workflow-release.feature"
 _RULE_ID = "@REPO-WORKFLOW-RELEASE-001"
 _FORM = f"requirement id must be {_RULE_ID[:-3]}<number>"
 _SCENARIO_FORM = f"scenario id must be {_RULE_ID}-<number>"
@@ -660,12 +660,19 @@ def _rule(tag: str, scenario_tag: str) -> tuple[str, ...]:
             id="識別子の重なるシナリオがある",
         ),
         pytest.param(
-            "libs/new-tool/features/repo-command-new.feature",
-            _rule("@REPO-COMMAND-NEW-001", "@REPO-COMMAND-NEW-001-001"),
+            "libs/new-tool/features/new.feature",
+            _rule("@req-new-001", "@scenario-new-001"),
             1,
             "project 'libs/new-tool' has no product; "
             "add it to .githooks/src/requirement-products.json",
             id="製品の一覧に無い project の .feature がある",
+        ),
+        pytest.param(
+            "libs/actions/features/repo-command-new.feature",
+            _rule("@REPO-COMMAND-NEW-001", "@REPO-COMMAND-NEW-001-001"),
+            1,
+            ".feature of REPO must be in libs/repo/features/",
+            id="ほかの製品の project に開発ツールの .feature がある",
         ),
     ],
 )

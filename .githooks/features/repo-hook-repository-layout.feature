@@ -10,7 +10,7 @@ Feature: リポジトリの構成の検査
       Then commit が作成される
 
   @REPO-HOOK-REPOSITORY_LAYOUT-002
-  Rule: check-project-layout は、project の中のディレクトリの決まりに違反するファイルがあると、commit を中止する。確認する決まりは 3 つで、`project.json` の場所と、`scripts`・`lib` という名前のディレクトリと、プラグインの直下の `bin/` を対象にする
+  Rule: check-project-layout は、もし project の中のディレクトリの規約に違反するファイルがあるなら、commit を中止する
 
     @system-integration @REPO-HOOK-REPOSITORY_LAYOUT-002-001
     Scenario: ci の project に `scripts` という名前のディレクトリを追加すると、commit を中止する
@@ -25,6 +25,20 @@ Feature: リポジトリの構成の検査
       Given 開発者が、Spec Kit の `.specify/` に `scripts` という名前のディレクトリを追加している
       When 開発者が commit する
       Then commit が作成される
+
+    @system-integration @REPO-HOOK-REPOSITORY_LAYOUT-002-003
+    Scenario: `libs/repo/link-check/` に `project.json` を追加すると、commit を作成する
+      Given `libs/repo/link-check/` に、`project.json` が追加されている
+      When 開発者が、`project.json` を commit する
+      Then commit が作成される
+
+    @system-integration @REPO-HOOK-REPOSITORY_LAYOUT-002-004
+    Scenario: `.claude/skills/` に `project.json` を追加すると、commit を中止する
+      Given `.claude/skills/` に、`project.json` が追加されている
+      When 開発者が、`project.json` を commit する
+      Then commit が中止される
+      And `.claude/skills/project.json` のパスが表示される
+      And `project.json` を配置できる場所として、`libs/repo/<名前>/` が表示される
 
   @REPO-HOOK-REPOSITORY_LAYOUT-003
   Rule: check-forbidden-dirs は、ルート直下の `work/` と `tmp/` のファイルを含む commit を中止する。`git add -f` で追加したファイルも中止する
