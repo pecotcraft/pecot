@@ -282,7 +282,7 @@ describe('convertSlide', () => {
     await explains('`convertSlide` が `exportToPptx` に渡す画像の URL のテストです。`img` 要素と `background-image` の SVG だけを `data:` の URL に置き換え、URL の `#` より後の指定は維持することを確認します。ほかの画像と取得できない画像の URL は変更しません。')
     const received: string[] = []
     givenStepSync('同じ画像を img と背景に指定したスライドがある', () => {
-      vi.stubGlobal('fetch', () => type === undefined ? Promise.reject(new TypeError('Failed to fetch')) : Promise.resolve({ blob: () => Promise.resolve(new Blob(['<svg/>'], { type })) }))
+      vi.stubGlobal('fetch', () => type === undefined ? Promise.reject(new TypeError('Failed to fetch')) : Promise.resolve({ ok: true, blob: () => Promise.resolve(new Blob(['<svg/>'], { type })) }))
       vi.stubGlobal('domToPptx', {
         // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- DOM 要素の test 内 stub
         exportToPptx: (slide: Readonly<Element>): Promise<Blob> => {
@@ -295,6 +295,45 @@ describe('convertSlide', () => {
     await whenStep('スライドを変換する', async () => await convertSlide(new FakePage().asPage(), 1, 'slide-', outDir, makeLogger(), defaultExportToPptxOptions))
     thenStepSync('img と背景の URL が、期待する URL になっている', () => {
       expect(received).toStrictEqual([expected, `url("${expected}")`])
+    })
+  })
+
+  it.for([
+    { name: '写真', ok: true, type: 'image/png', source: 'data:image/png;base64,cA==' },
+    { name: 'HTML のエラーページ', ok: true, type: 'text/html', source: 'https://example.invalid/photo' },
+    { name: '404 の応答の画像', ok: false, type: 'image/png', source: 'https://example.invalid/photo' },
+  ])('グラデーションを重ねた背景の URL が $name を返すと、背景を 1 つの SVG にして exportToPptx へ渡す', async ({ ok, type, source }) => {
+    await explains('グラデーションと画像を重ねた `background-image` を、`convertSlide` が 1 つの SVG の画像に置き換えるテストです。取得した画像だけを `data:` の URL で SVG に含め、画像でない応答とエラーの応答では元の URL を維持することを確認します。')
+    const received: string[] = []
+    givenStepSync('グラデーションと画像を重ねた背景の要素がある', () => {
+      vi.stubGlobal('fetch', () => Promise.resolve({ ok, blob: () => Promise.resolve(new Blob(['p'], { type })) }))
+      vi.stubGlobal('domToPptx', {
+        // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- DOM 要素の test 内 stub
+        exportToPptx: (slide: Readonly<Element>): Promise<Blob> => {
+          received.push(slide.querySelector('div')?.style.backgroundImage ?? '')
+          return Promise.resolve(new Blob([new Uint8Array([1])]))
+        },
+      })
+      document.body.innerHTML = '<div class="slidev-page" style="display:block"><div style="background-image: linear-gradient(#0003, #000b), url(https://example.invalid/photo)"></div></div>'
+    })
+    await whenStep('スライドを変換する', async () => await convertSlide(new FakePage().asPage(), 1, 'slide-', outDir, makeLogger(), defaultExportToPptxOptions))
+    thenStepSync('背景が、グラデーションと期待する URL を含む 1 つの SVG になっている', () => {
+      const svg = atob(/^url\("data:image\/svg\+xml;base64,([^"]+)"\)$/.exec(received[0] ?? '')?.[1] ?? '')
+      expect(svg).toContain('linear-gradient(')
+      expect(svg).toContain(`url(&quot;${source}&quot;)`)
+    })
+  })
+
+  it('svg 要素の背景にグラデーションと画像を重ねても、エラーにせず PPTX を書き出す', async () => {
+    await explains('`offsetWidth` を持たない `svg` 要素の背景のテストです。この要素の背景でグラデーションと画像を重ねても、`convertSlide` が例外を発生させず、PPTX ファイルを書き出すことを確認します。')
+    givenStepSync('グラデーションと画像を重ねた背景の svg 要素がある', () => {
+      vi.stubGlobal('fetch', () => Promise.resolve({ ok: true, blob: () => Promise.resolve(new Blob(['p'], { type: 'image/png' })) }))
+      document.body.innerHTML = '<div class="slidev-page" style="display:block"><svg style="background-image: linear-gradient(#0003, #000b), url(https://example.invalid/photo)"></svg></div>'
+    })
+    const result = await whenStep('スライドを変換する', async () => await convertSlide(new FakePage().asPage(), 8, 'slide-', outDir, makeLogger(), defaultExportToPptxOptions))
+    const written = await whenStep('書き出された PPTX を読む', async () => await readFile(result.pptxPath))
+    thenStepSync('PPTX の中身が空でない', () => {
+      expect(written.length).toBeGreaterThan(0)
     })
   })
 
