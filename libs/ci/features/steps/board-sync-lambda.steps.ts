@@ -208,7 +208,7 @@ Given('SSM が、秘密鍵の取得の要求に、3 秒を超えても応答し�
   if (address === null || typeof address === 'string') throw new TypeError('SSM のポートが無い')
   lambda(this).ssm = ssm
   Object.assign(process.env, {
-    AWS_ENDPOINT_URL_SSM: `http://127.0.0.1:${address.port}`,
+    AWS_ENDPOINT_URL_SSM: `http://127.0.0.1:${String(address.port)}`,
     AWS_REGION: 'ap-southeast-2',
     AWS_ACCESS_KEY_ID: 'test',
     AWS_SECRET_ACCESS_KEY: 'test',
