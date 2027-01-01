@@ -1,6 +1,6 @@
 // 2 つの GitHub App の webhook と EventBridge Scheduler の起動を受け、Tracker とボードをそろえる workflow を起こす。
 // webhook を受けた分は受けた役割の App、Scheduler の起動の分はすべて scheduler の App の token で dispatch する。
-// 依存は標準の crypto と fetch、Lambda のランタイムに同梱の SSM の SDK だけ。
+// 依存は標準の crypto と fetch、package-board-sync.sh がデプロイパッケージに含める SSM の SDK だけ。
 import { createHmac, createPrivateKey, sign, timingSafeEqual } from "node:crypto";
 
 const ALERT_EVENTS = new Set(["dependabot_alert", "code_scanning_alert", "secret_scanning_alert"]);
@@ -166,7 +166,7 @@ export async function dispatchWorkflow({ fetchFn, token, repository, workflowFil
   }
 }
 
-/** SSM から App の鍵と、webhook を受ける役割なら webhook の secret を読む。SDK は読み出すときに初めて import する。 */
+/** SSM から App の鍵と、webhook を受ける役割なら webhook の secret を読む。SDK は、テストで差し替えるために引数でも受け取る。 */
 export async function loadSecretsFromSsm(env, appName, sdk) {
   const { SSMClient, GetParametersCommand } = sdk ?? (await import("@aws-sdk/client-ssm"));
   const { prefix, path } = APPS[appName];
