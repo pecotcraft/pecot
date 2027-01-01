@@ -22,3 +22,19 @@ Feature: pr_attachment_create
       And `pr-attach` が、1 回起動される
       And 添付した画像として、`before.png` と `after.png` が返される
       And `pr-attach` の実行の URL が返される
+
+  @req-pr_attachment_create-002
+  Rule: `pr_attachment_create` は、もし `pecot-github-ops.yml` の実行が開始されないなら、合計 3 回まで起動する
+
+    @system @scenario-pr_attachment_create-003
+    Scenario: 1 回目の `pr-attach` の実行が 1 分間開始されないと、もう一度起動し、2 回目の実行の結果を返す
+      Given PR の本文に、画像 `shot.png` への参照がある
+      And 1 回目の `pr-attach` の実行が、開始されない
+      And 2 回目の `pr-attach` の実行が、成功する
+      When エージェントが、PR に画像を添付する
+      Then 1 回目の起動の 1 分後に、`pr-attach` がもう一度起動される
+      And 添付した画像として、`shot.png` が返される
+      And 2 回目の実行の URL が返される
+
+  @req-pr_attachment_create-003
+  Rule: `pr_attachment_create` は、もし 3 回の実行がどれも開始されないなら、GitHub が実行を開始しなかったことを失敗の理由として返す

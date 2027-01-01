@@ -194,3 +194,53 @@ Feature: release.yml
       Then リリースの処理が失敗する
       And リリースが開始されない
       And 対象の commit のシステム統合テストが終了していないことが表示される
+
+  @req-release-yml-008
+  Rule: release.yml は、もし指定された commit が main に無いなら、リリースせずに失敗として終了する
+
+    @system-integration @scenario-release-yml-022
+    Scenario: main に無い commit のリリースを開始すると、リリースせずに失敗する
+      Given リリースの対象に指定する commit が、main に無い
+      When 開発者が、指定した commit のリリースを開始する
+      Then リリースの処理が失敗する
+      And リリースが開始されない
+
+  @req-release-yml-009
+  Rule: release.yml は、リリースのコミットを main に反映すると、同時に追加されたほかの変更を上書きしない
+
+    @system-integration @scenario-release-yml-023
+    Scenario: リリースのコミットの作成の後に、main に commit が追加されると、追加された commit を残してリリースのコミットを反映する
+      Given リリースのコミットの作成の後に、main に commit が追加された
+      When GitHub が、リリースのコミットの main への反映を開始する
+      Then リリースのコミットが、main にマージされる
+      And 追加された commit が、main に残る
+
+    @system-integration @scenario-release-yml-024
+    Scenario: 反映の直前に、main に commit が追加されると、追加された commit を残して反映をやり直す
+      Given リリースのコミットを反映する直前に、main に commit が追加される
+      When GitHub が、リリースのコミットの main への反映を開始する
+      Then リリースのコミットが、main にマージされる
+      And 追加された commit が、main に残る
+
+    @system-integration @scenario-release-yml-025
+    Scenario: 反映の受け付けの間に、main に commit が追加されると、追加された commit を残して反映をやり直す
+      Given リモートのリポジトリが反映を受け付けている間に、main に commit が追加される
+      When GitHub が、リリースのコミットの main への反映を開始する
+      Then リリースのコミットが、main にマージされる
+      And 追加された commit が、main に残る
+
+    @system @scenario-release-yml-026
+    Scenario: 反映の直前に、main に commit が 2 回連続して追加されると、3 回目の試行で反映する
+      Given リリースのコミットの 1 回目と 2 回目の反映の直前に、main に commit が追加される
+      And リリースのコミットの 3 回目の反映の直前に、main に commit が追加されない
+      When GitHub が、リリースのコミットの main への反映を開始する
+      Then 反映が拒否されるたびに、リリースのコミットが main の最新の commit とマージされる
+      And 3 回目の試行で、リリースのコミットが main に反映される
+
+    @system @scenario-release-yml-027
+    Scenario: main のほかの更新の途中で反映が拒否されると、追加された commit を残して反映をやり直す
+      Given main のほかの更新の途中で、リリースのコミットの反映が拒否される
+      And 反映の拒否の後に、main に commit が追加される
+      When GitHub が、リリースのコミットの main への反映を開始する
+      Then リリースのコミットが、main にマージされる
+      And 追加された commit が、main に残る
