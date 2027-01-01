@@ -122,6 +122,12 @@ Given('#{int} は、マージされた PR の無いまま閉じられている',
   Object.assign(factsOf(boardScenarioOf(this), number), { state: 'CLOSED', pullRequests: [] })
 })
 
+Given('その Issue は、閉じられている', function (this: World) {
+  const scenario = boardScenarioOf(this)
+  const { number } = onlyCard(scenario)
+  factsOf(scenario, number).state = 'CLOSED'
+})
+
 Given('#{int} の PR が、レビュー中になっている', function (this: World, number: number) {
   const branch = `feat/${String(number)}`
   Object.assign(factsOf(boardScenarioOf(this), number), { state: 'OPEN', branch, pullRequests: [{ number: number * 10, state: 'OPEN', head: branch, base: 'main' }] })
