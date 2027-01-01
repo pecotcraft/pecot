@@ -15,7 +15,6 @@ packages:
   - libs/actions
   - libs/ci
   - libs/nx-release
-  - libs/repo
   - .githooks
   - plugins/pecot-workflow
   - plugins/pecot-tools

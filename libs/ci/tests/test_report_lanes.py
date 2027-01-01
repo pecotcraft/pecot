@@ -71,7 +71,6 @@ _INCLUDED = [
     "pecot-workflow:test-mcp",
     "pecot-workflow:test-release",
     "pecot-workflow:test-skills",
-    "repo:test-features",
     "scenario-runs:test-features",
     "scenario-runs:test-lib",
     "text-rules:test-features",

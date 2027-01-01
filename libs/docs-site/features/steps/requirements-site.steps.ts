@@ -46,9 +46,10 @@ const PROJECTS: Readonly<Record<string, string>> = {
   'text-rules': 'libs/text-rules',
   'workflow-core': 'libs/workflow-core',
   'githooks': '.githooks',
+  'repo': 'libs/repo',
 }
 // 「開発者向け」にページのある project
-const DEVELOPER_PROJECTS = new Set(['text-rules', 'workflow-core', 'githooks'])
+const DEVELOPER_PROJECTS = new Set(['text-rules', 'workflow-core', 'githooks', 'repo'])
 const SKILLS = new Set(['w-active', 'w-breakdown'])
 
 // Feature の名前と、`.feature` のファイル名
@@ -216,7 +217,7 @@ Given(/^(\S+) に、名前が `([^`]+)` の Feature がある$/u, function (this
 Given(literal('`repo-hook-commit.feature` に、要件 `REPO-HOOK-COMMIT-001` がある'), function (this: RequirementsWorld) {
   const id = 'REPO-HOOK-COMMIT-001'
   const requirement: SiteRequirement = { label: id, id, rule: 'hook の規則の Rule', scenario: 'component' }
-  this.features = [...this.features, { project: 'githooks', name: 'hook の規則', file: '.githooks/features/repo-hook-commit.feature', requirements: [requirement] }]
+  this.features = [...this.features, { project: 'repo', name: 'commit の検査', file: 'libs/repo/features/repo-hook-commit.feature', requirements: [requirement] }]
 })
 
 Given(literal('pecot-visual に、名前が `性能` の Feature だけがある'), function (this: RequirementsWorld) {
@@ -278,10 +279,10 @@ When(literal('開発者が、開発版のドキュメントサイトを作成す
   createSite(this, 'dev')
 })
 
-When(literal('利用者が、githooks のページを開く'), function (this: RequirementsWorld) {
+When(literal('利用者が、repo のページを開く'), function (this: RequirementsWorld) {
   createSite(this, 'dev')
   succeeded(this)
-  this.openedPage = pagePath('「開発者向け」にある githooks のページ')
+  this.openedPage = pagePath('「開発者向け」にある repo のページ')
 })
 
 Then(literal('ドキュメントサイトの作成が成功する'), function (this: RequirementsWorld) {

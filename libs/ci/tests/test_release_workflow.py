@@ -1,6 +1,6 @@
 """release.yml の静的な確認と、git をテストダブルに替えた release-land.sh・runCmd の確認。
 
-git の実物を使用する確認は、libs/ci/features/ の repo-workflow-release.feature にある。
+git の実物を使用する確認は、libs/repo/features/ の repo-workflow-release.feature にある。
 """
 
 from __future__ import annotations

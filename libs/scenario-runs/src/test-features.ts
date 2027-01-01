@@ -144,7 +144,7 @@ function runProject(options: ProjectOptions, cwd: string, run: RunProfile): numb
     process.stdout.write(`${options.project.project}: ${options.mode === 'eval' ? '流す @eval はありません' : '実行するシナリオはありません'}\n`)
     return 0
   }
-  const config = path.posix.join(featuresDirectory(options.project), 'cucumber.mjs')
+  const config = path.posix.join(options.project.root, 'features/cucumber.mjs')
   const statuses = profileRuns(scenarios, config, repositoryRoot).map(profileRun => run(profileRun))
   return statuses.find(status => status !== 0) ?? 0
 }

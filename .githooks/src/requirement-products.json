@@ -5,16 +5,8 @@
     }
   },
   "projects": {
-    ".claude/skills": "REPO",
-    ".githooks": "REPO",
     "libs/actions": null,
-    "libs/ci": "REPO",
-    "libs/docs-site": "REPO",
-    "libs/ja-writing": "REPO",
-    "libs/living-docs": "REPO",
-    "libs/nx-release": "REPO",
     "libs/repo": "REPO",
-    "libs/scenario-runs": "REPO",
     "libs/text-rules": null,
     "libs/workflow-core": null,
     "plugins/pecot-coordinator": null,

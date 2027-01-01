@@ -11,7 +11,7 @@ export default {
     path.join(shared, 'layer-label.ts'),
     path.join(import.meta.dirname, 'steps/**/*.ts'),
   ],
-  paths: [path.join(import.meta.dirname, '**/*.feature')],
+  paths: [path.resolve(import.meta.dirname, '../../libs/repo/features/repo-hook-*.feature')],
   tags: takeTestLevelTags(),
   format: ['progress', [path.join(shared, 'allure-reporter.mjs'), devNull]],
   formatOptions: {

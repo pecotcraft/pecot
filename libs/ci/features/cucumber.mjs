@@ -11,7 +11,7 @@ export default {
     path.join(shared, 'layer-label.ts'),
     path.join(import.meta.dirname, 'steps/**/*.ts'),
   ],
-  paths: [path.join(import.meta.dirname, '**/*.feature')],
+  paths: ['repo-workflow-*.feature', 'repo-function-*.feature', 'repo-command-environment-setup.feature', 'repo-command-pecot-rc.feature'].map(name => path.resolve(import.meta.dirname, '../../repo/features', name)),
   tags: takeTestLevelTags(),
   format: ['progress', [path.join(shared, 'allure-reporter.mjs'), devNull]],
   formatOptions: {

@@ -154,12 +154,12 @@ def test_build_paths_cover_requirement_sources() -> None:
     ):
         features = sorted(
             str(p.relative_to(_REPO_ROOT))
-            for base in ("plugins", "libs", ".githooks", ".claude/skills")
+            for base in ("plugins", "libs")
             for p in (_REPO_ROOT / base).glob("**/features/*.feature")
             if "node_modules" not in p.parts
         )
         assert features
-        projects = [".githooks/project.json", ".claude/skills/project.json"] + sorted(
+        projects = [".githooks/project.json"] + sorted(
             str(p.relative_to(_REPO_ROOT))
             for base in ("plugins", "libs")
             for p in (_REPO_ROOT / base).glob("*/project.json")
@@ -177,7 +177,6 @@ def test_build_paths_cover_requirement_sources() -> None:
         files = [
             *features,
             *projects,
-            ".githooks/features/a.feature",
             *skills,
             *workflows,
             "libs/docs-site/src/domain/requirements.ts",

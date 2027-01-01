@@ -790,6 +790,11 @@ def _full_names(directory: Path) -> dict[Path, str]:
     return {file: name for file, name in names.items() if name is not None}
 
 
+def _scenario_tail(full_name: str) -> str:
+    """fullName の、package の名前より後ろ。package の外の .feature のパスは、先頭の ../ を省く。"""
+    return re.sub(r"^(?:\.\./)+", "", full_name.partition(":")[2])
+
+
 def _levels_of(result: Mapping[str, object]) -> str:
     """結果のテストレベルが入る範囲。"""
     labels = [_map(label) for label in _list(result.get("labels"))]
@@ -823,7 +828,7 @@ def drop_removed(directory: Path, keys: list[str]) -> list[str]:
     current = set(keys)
 
     def is_current(name: str) -> bool:
-        tail = name.partition(":")[2] or name
+        tail = _scenario_tail(name) or name
         return tail in current or any(key.endswith(f"/{tail}") for key in current)
 
     removed = {file: name for file, name in names.items() if not is_current(name)}
@@ -849,7 +854,7 @@ def apply_scenarios(directory: Path, rules: Mapping[str, str]) -> list[str]:
     """
     removed = drop_removed(directory, list(rules))
     for file, result in _read_results(directory).items():
-        tail = (_str(result, "fullName") or "").partition(":")[2]
+        tail = _scenario_tail(_str(result, "fullName") or "")
         rule = next(
             (rule for key, rule in rules.items() if tail and f"/{key}".endswith(f"/{tail}")), None
         )

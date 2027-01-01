@@ -25,6 +25,11 @@ const isScenarioLike = (name) => SCENARIO_LIKE.test(name);
 // root からの .feature のパスの project と、その製品。今の形の識別子を使用する project の製品は null
 export const productOf = (path) => {
   const project = path.split("/features/")[0];
+  const named = Object.keys(products).find((each) => basename(path).startsWith(`${each.toLowerCase()}-`));
+  const homes = Object.keys(projects).filter((each) => named && projects[each] === named);
+  if (named && !homes.includes(project)) {
+    return { problem: `.feature of ${named} must be in ${homes.map((each) => `${each}/features/`).join(" or ")}` };
+  }
   const product = Object.hasOwn(projects, project) ? projects[project] : undefined;
   if (product !== undefined) return { product };
   return { problem: `project '${project}' has no product; add it to ${PRODUCTS_FILE}` };

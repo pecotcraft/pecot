@@ -11,8 +11,8 @@ import { GENERATE, writeGenerateWrapper } from './test-report-generate.ts'
 import type { CiWorld } from './world.ts'
 
 // cucumber.mjs とコマンドの実物を使用する project
-const PROJECT = 'libs/living-docs'
-const LANE = 'living-docs:test-features'
+const PROJECT = 'libs/workflow-core'
+const LANE = 'workflow-core:test-features'
 const RESULTS = 'test-results/test-features/allure-results'
 const COMMIT = 'a'.repeat(40)
 const NAME_BEFORE = '注文を取り消すと、在庫を戻す'
@@ -46,7 +46,7 @@ function runScenario(world: CiWorld, feature: string, scenario: { readonly id: s
 function generateRelease(world: CiWorld): void {
   const run = runOf(world)
   const root = path.join(world.directory, 'repository')
-  writeFileSync(path.join(root, 'report-lanes.json'), JSON.stringify([{ project: 'living-docs', target: 'test-features', results: `${PROJECT}/${RESULTS}` }]))
+  writeFileSync(path.join(root, 'report-lanes.json'), JSON.stringify([{ project: 'workflow-core', target: 'test-features', results: `${PROJECT}/${RESULTS}` }]))
   writeFileSync(path.join(root, 'sources.json'), JSON.stringify({ side: 'release', runs: [{ commit: COMMIT, lanes: [LANE] }], missing: [] }))
   writeFileSync(path.join(run.runDirectory, RESULTS, '../source.json'), JSON.stringify({ lane: LANE, commit: COMMIT }))
   writeFileSync(path.join(root, 'generate-release.py'), [

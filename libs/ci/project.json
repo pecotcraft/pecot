@@ -188,6 +188,10 @@
       "inputs": [
         { "env": "PECOT_TEST_LEVELS" },
         "{projectRoot}/features/**/*",
+        "{workspaceRoot}/libs/repo/features/repo-workflow-*.feature",
+        "{workspaceRoot}/libs/repo/features/repo-function-*.feature",
+        "{workspaceRoot}/libs/repo/features/repo-command-environment-setup.feature",
+        "{workspaceRoot}/libs/repo/features/repo-command-pecot-rc.feature",
         "{projectRoot}/package.json",
         "{projectRoot}/bin/release-land.sh",
         "{projectRoot}/bin/run-affected-tests.sh",
@@ -277,7 +281,8 @@
         "{workspaceRoot}/plugins/pecot-visual/skills/**/*",
         "{workspaceRoot}/libs/workflow-core/**/*",
         "!{workspaceRoot}/libs/workflow-core/**/tests/**/*",
-        "!{workspaceRoot}/libs/workflow-core/features/**/*",
+        "!{workspaceRoot}/libs/workflow-core/features/**/*.feature",
+        "!{workspaceRoot}/libs/workflow-core/features/steps/**/*",
         "!{workspaceRoot}/libs/workflow-core/test-levels.txt",
         "{workspaceRoot}/libs/text-rules/**/*",
         "!{workspaceRoot}/libs/text-rules/**/tests/**/*",
@@ -292,7 +297,6 @@
         "{workspaceRoot}/libs/scenario-runs/package.json",
         "{workspaceRoot}/libs/scenario-runs/features/steps/feature-run.ts",
         "{workspaceRoot}/libs/scenario-runs/features/steps/cucumber-messages.ts",
-        "{workspaceRoot}/libs/living-docs/features/cucumber.mjs",
         "{workspaceRoot}/libs/living-docs/project.json",
         "{workspaceRoot}/libs/scenario-runs/features/steps/run-records.ts",
         "{projectRoot}/bin/release-scenarios.sh",
@@ -362,7 +366,6 @@
       "inputs": [
         { "env": "PECOT_TEST_LEVELS" },
         "{projectRoot}/features/**/*",
-        "!{projectRoot}/features/**/*.feature",
         "{projectRoot}/package.json",
         "{projectRoot}/bin/release-land.sh",
         "{projectRoot}/bin/attach-mcp-tgz.sh",
@@ -408,7 +411,7 @@
         "runtime",
         "env",
         {
-          "runtime": "node libs/scenario-runs/bin/system-pickles.mjs hash libs/ci/features @github"
+          "runtime": "node libs/scenario-runs/bin/system-pickles.mjs hash libs/repo/features @github"
         },
         {
           "runtime": "git --version"

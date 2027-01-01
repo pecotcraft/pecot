@@ -211,9 +211,9 @@ Feature: ドキュメントサイト
   Rule: ドキュメントサイトは、開発ツールの要件の ID に、`.feature` の要件の識別子を省略せずに表示する
 
     @component-integration @REPO-SCREEN-DOCS_SITE-004-001
-    Scenario: 要件 `REPO-HOOK-COMMIT-001` があると、githooks のページに `REPO-HOOK-COMMIT-001` を表示する
+    Scenario: 要件 `REPO-HOOK-COMMIT-001` があると、repo のページに `REPO-HOOK-COMMIT-001` を表示する
       Given `repo-hook-commit.feature` に、要件 `REPO-HOOK-COMMIT-001` がある
-      When 利用者が、githooks のページを開く
+      When 利用者が、repo のページを開く
       Then 「機能要件」の表の ID に、`REPO-HOOK-COMMIT-001` が表示される
 
   @REPO-SCREEN-DOCS_SITE-005

@@ -70,6 +70,8 @@
         { "env": "PECOT_TEST_LEVELS" },
         "{projectRoot}/src/**/*",
         "{projectRoot}/features/**/*",
+        "{workspaceRoot}/libs/repo/features/repo-command-lint.feature",
+        "{workspaceRoot}/libs/repo/features/repo-command-test-run.feature",
         "{projectRoot}/tests/fixtures/**/*",
         "{projectRoot}/test-levels.txt",
         "{projectRoot}/package.json",

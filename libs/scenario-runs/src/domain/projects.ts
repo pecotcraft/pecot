@@ -3,6 +3,9 @@ import path from 'node:path'
 export interface ScenarioProject {
   readonly project: string
   readonly root: string
+  /**
+  .feature の配置先。step 定義と cucumber.mjs は、root の features/ に配置する
+  */
   readonly features: string
   /**
   テスト環境につなぐ target が実行する Scenario のタグ。無ければ、@system と @system-integration のすべて
@@ -10,15 +13,14 @@ export interface ScenarioProject {
   readonly outsideTag?: '@github'
 }
 
-// シナリオは project の直下の features/ の .feature に書く。pecot のサーバの名前は root のディレクトリの名前と同じ
+// シナリオは project の直下の features/ の .feature に書く。開発ツールの ci だけは、libs/repo/features/ の .feature に書く。pecot のサーバの名前は root のディレクトリの名前と同じ
 export const SCENARIO_PROJECTS: readonly ScenarioProject[] = [
   { project: 'pecot-workflow', root: 'plugins/pecot-workflow', features: 'plugins/pecot-workflow/features' },
   { project: 'pecot-visual', root: 'plugins/pecot-visual', features: 'plugins/pecot-visual/features' },
   { project: 'pecot-tools', root: 'plugins/pecot-tools', features: 'plugins/pecot-tools/features' },
   { project: 'pecot-coordinator', root: 'plugins/pecot-coordinator', features: 'plugins/pecot-coordinator/features' },
   { project: 'pecot-actions', root: 'libs/actions', features: 'libs/actions/features' },
-  { project: 'scenario-runs', root: 'libs/scenario-runs', features: 'libs/scenario-runs/features' },
-  { project: 'ci', root: 'libs/ci', features: 'libs/ci/features', outsideTag: '@github' },
+  { project: 'ci', root: 'libs/ci', features: 'libs/repo/features', outsideTag: '@github' },
 ]
 
 /**

@@ -1,7 +1,7 @@
 """通過済みテストスイートを nx の task cache で省く設定のリグレッションテスト（#1225）。
 
 リポ実体の nx（node_modules/.bin/nx）を NX_DAEMON=false で起動し、各 test / lint target の入力の宣言を、nx の解決結果で確認する。
-前回の結果を使用する振る舞いの確認は、libs/ci/features/repo-workflow-ci.feature にある。
+前回の結果を使用する振る舞いの確認は、libs/repo/features/repo-workflow-ci.feature にある。
 """
 
 from __future__ import annotations
@@ -445,7 +445,7 @@ _RUNTIME_OUTPUT_PATTERNS = {
     "node libs/scenario-runs/bin/system-pickles.mjs hash plugins/pecot-workflow/features": _PICKLES_HASH,
     "node libs/scenario-runs/bin/system-pickles.mjs hash plugins/pecot-tools/features": _PICKLES_HASH,
     "node libs/scenario-runs/bin/system-pickles.mjs hash libs/actions/features": _PICKLES_HASH,
-    "node libs/scenario-runs/bin/system-pickles.mjs hash libs/ci/features @github": _PICKLES_HASH,
+    "node libs/scenario-runs/bin/system-pickles.mjs hash libs/repo/features @github": _PICKLES_HASH,
     "dpkg-query -W -f='${Package}=${Version}\\n'": re.compile(r"^\S+=\S+$", re.M),
 }
 

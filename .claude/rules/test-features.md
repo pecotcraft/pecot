@@ -15,6 +15,7 @@ feature-files.md の「変更するものの種類ごとのシナリオとテス
 - project の直下の `features/` に置く。step 定義は `features/steps/` に置く
   - MCP サーバを提供するプラグインも、`cli/` の中ではなく、プラグインの直下に置く（例: `plugins/pecot-workflow/features/`）
   - action と pecot-actions のワークフローの `.feature` は、`libs/actions/features/` に配置する
+  - 開発ツールの `.feature` は、すべて `libs/repo/features/` に配置する。step 定義は、シナリオを実行する project の `features/steps/` に配置する
 - `Rule:` の文・Scenario の名前・step の構文は、feature-files.md の「Rule とシナリオの書き方」に従う
 - MCP サーバのツール・action・pecot-actions のワークフロー・`plugins/*/skills/` のスキルの `.feature` には、`Feature:` の下に説明文を記載する
   - 説明文は、ドキュメントサイトのページの紹介文になる。形は `.claude/rules/pages-site.md` の「ページの紹介文」に従う
@@ -64,7 +65,7 @@ Feature の単位・ファイル名・Rule を記載する Feature の決め方�
 - `.githooks`・`.claude/skills` と `libs/` の project は、開発ツールという 1 つの製品にする。`libs/actions`・`libs/text-rules`・`libs/workflow-core` は除く
 - ほかの project は、project ごとに 1 つの製品にする。製品の単位は、#1944 でプラグインと pecot-actions に変更する
 
-`check-features` は、製品と project の対応を `.githooks/src/requirement-products.json` から読み取ります。project を追加する PR では、このファイルに製品を追加します。
+`check-features` は、製品の `.feature` の配置先を `.githooks/src/requirement-products.json` から読み取ります。プラグインか pecot-actions の project を追加する PR では、このファイルに配置先を追加します。開発ツールの配置先は `libs/repo` だけにし、追加しません。
 
 どの製品でも、次のとおりにします。
 
@@ -90,19 +91,31 @@ Feature は、開発者が使う機能ごとに 1 つ作成します。機能は
   - 例: ESLint の規則の要件は lint、リリースのときにバージョンを更新するコードの要件はリリースのワークフローに記載する
 - 1 つの機能だけの要件は、性能や情報セキュリティの内容でも、その機能の Feature に記載する
   - w-active のスキルの決まりでは、非機能要件の Feature に記載する。開発ツールでは、この決まりを使用しない
-- 共通ルールと、開発ツールの全体に適用する非機能要件は、開発ツールの全体で 1 セットにする。lib ごとには作成しない
+- 種類ごとの共通ルール・全体の共通ルール・全体の非機能要件は、開発ツールの全体で 1 セットにする。lib ごとには作成しない
 
 ファイル名は、番号を除いた要件の識別子を小文字に変換し、`_` を `-` に置き換えた名前を使用します。例外はありません。
 
-| 要件 | 識別子 | 配置先 |
-|:---|:---|:---|
-| 1 つの機能の要件 | `REPO-<種類>-<機能>-<番号>` | 処理のある project の `features/` |
-| 種類ごとの共通ルール | `REPO-<種類>-COMMON-<番号>` | `libs/repo/features/` |
-| 開発ツールの全体に適用する要件 | `REPO-ALL-<項目>-<番号>` | `libs/repo/features/` |
+`.feature` は、スキルと共通ルールのものも、すべて `libs/repo/features/` に配置します。
+
+| 要件 | 識別子 |
+|:---|:---|
+| 1 つの機能の要件 | `REPO-<種類>-<機能>-<番号>` |
+| 種類ごとの共通ルール | `REPO-<種類>-COMMON-<番号>` |
+| 開発ツールの全体の共通ルール | `REPO-ALL-COMMON-<番号>` |
+| 開発ツールの全体の非機能要件 | `REPO-ALL-<項目>-<番号>` |
 
 - 例: `REPO-WORKFLOW-DOCS_SITE-001` の `.feature` は、`repo-workflow-docs-site.feature` にする
 - 機能の名前は、英語の大文字にし、単語の間を `_` でつなぐ。種類と同じ意味の語は含めない
   - スキルは、スキルの名前をそのまま使用する
+
+シナリオは、要件の対象の処理がある project の `test-features` が実行します。
+例えば、`repo-workflow-*.feature` は `ci`、`repo-hook-*.feature` は `githooks` が実行します。
+
+- 実行する `.feature` は、project の次の 2 か所に記載する
+  - `features/cucumber.mjs` の `paths`
+  - `project.json` の `test-features` の `inputs`
+- `scenario-runs:test-lib` は、2 か所の記載の一致を確認する。どの project も実行しないシナリオがあると、失敗する
+- このリポだけで使用するスキルの `.feature` には、要件だけを記載する。シナリオを実行する project は無い
 
 ### ほかの project の Feature
 
@@ -143,7 +156,7 @@ Feature は、開発者が使う機能ごとに 1 つ作成します。機能は
 - Rule は、「Feature の単位と名前」の決まりで選んだ Feature の `.feature` に追加する。ドキュメントサイトで要件を表示するページの決まりは、`.claude/rules/pages-site.md` の「要件の表」の項目にある
 - 計画の区分が「変更」の Rule は、`Rule:` の文を書き換え、識別子は変更しない。「廃止」の Rule は、`Rule:` と一緒に識別子も削除する
 - 別の `.feature` に移動した Rule と、名前を変更した `.feature` の Rule には、新しいファイル名の識別子を付与し直す
-  - 開発ツールの `.feature` は、別の lib に移動しても名前が変わらないので、識別子も変更しない
+  - 開発ツールでは、シナリオを実行する project を変更しても、識別子は変更しない
 - 識別子は、計画・決定のカード・利用者への報告に記載しない
 
 ## シナリオと機能の識別子
@@ -210,7 +223,7 @@ Feature は、開発者が使う機能ごとに 1 つ作成します。機能は
   - `test-features` は `project.json` のコマンドの `--format` で、テスト環境につなぐ target は `run-profile.mjs` で出力先を指定する。`cucumber.mjs` には記載しない
   - 新しい target には、`outputs` に `cucumber-messages` のディレクトリも記載する
 - pecot-visual・workflow-core・scenario-runs・githooks の `test-features` は、`@eval` の無い Scenario をすべて実行する
-  - text-rules・ja-writing・docs-site・living-docs・nx-release・repo の `test-features` も同じにする
+  - text-rules・ja-writing・docs-site・living-docs・nx-release の `test-features` も同じにする
 - `test-features-eval` は、main との分岐点から `skills/<スキル>/` の下が変わったスキルの `@eval` を、1 度だけ実行する
   - main との分岐点の commit に無い記録を持つ Scenario は、このブランチで実行済みとして選ばない
   - 実行し直すのは、利用者が指示したときだけにする（`--rerun`）。全件は `--all` で実行する（モデルを変えたときなど）

@@ -34,7 +34,7 @@ describe('recordPath', () => {
 describe('scenarioProject', () => {
   it('シナリオを持つ project の名前から tests の場所を返し、ほかの名前は一覧を添えて例外にする', async () => {
     await explains('project の引き当てのテストです。シナリオを持つ project の名前の場合に tests のパスと features のディレクトリを返し、ほかの名前の場合に選べる名前を含むエラーを投げることを確認します。')
-    const names = givenStepSync('プラグインと scenario-runs と、ほかのライブラリの名前がある', () => ({ plugin: 'pecot-coordinator', library: 'scenario-runs', other: 'workflow-core' }))
+    const names = givenStepSync('プラグインと ci と、ほかのライブラリの名前がある', () => ({ plugin: 'pecot-coordinator', library: 'ci', other: 'workflow-core' }))
     const found = whenStepSync('名前を引き当てる', () => ({
       plugin: featuresDirectory(scenarioProject(names.plugin)),
       library: featuresDirectory(scenarioProject(names.library)),
@@ -42,8 +42,8 @@ describe('scenarioProject', () => {
     }))
     thenStepSync('シナリオを持つ project は features を返し、ほかは例外にする', () => {
       expect(found.plugin).toBe('plugins/pecot-coordinator/features')
-      expect(found.library).toBe('libs/scenario-runs/features')
-      const projects = ['pecot-workflow', 'pecot-visual', 'pecot-tools', 'pecot-coordinator', 'pecot-actions', 'scenario-runs', 'ci'].join('・')
+      expect(found.library).toBe('libs/repo/features')
+      const projects = ['pecot-workflow', 'pecot-visual', 'pecot-tools', 'pecot-coordinator', 'pecot-actions', 'ci'].join('・')
       expect(found.other).toBe(`シナリオを持つ project ではありません: workflow-core（${projects}）`)
     })
   })
@@ -65,10 +65,10 @@ describe('featureProject', () => {
 
   it('features の下の階層の深い .feature からも、その project を返す', async () => {
     await explains('.feature の project の引き当てのテストです。`features/` の下のディレクトリの `.feature` の場合も、その project を返すことを確認します。')
-    const features = givenStepSync('pecot-workflow と scenario-runs の .feature がある', () => ['plugins/pecot-workflow/features/sub/w-help.feature', 'libs/scenario-runs/features/repo-command-scenario-run.feature'])
+    const features = givenStepSync('pecot-workflow と ci の .feature がある', () => ['plugins/pecot-workflow/features/sub/w-help.feature', 'libs/repo/features/repo-workflow-release.feature'])
     const projects = whenStepSync('project を求める', () => features.map(feature => featureProject(feature)?.project))
     thenStepSync('それぞれの project を返す', () => {
-      expect(projects).toEqual(['pecot-workflow', 'scenario-runs'])
+      expect(projects).toEqual(['pecot-workflow', 'ci'])
     })
   })
 })
