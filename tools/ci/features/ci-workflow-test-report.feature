@@ -214,3 +214,13 @@ Feature: テストレポート
       Given ja-writing に、テストの結果が 1 件ある
       When 開発者が、テストレポートを作成する
       Then テストの結果の重大度が、minor になる
+
+  @CI-WORKFLOW-TEST_REPORT-013
+  Rule: テストレポートは、もし step の名前が絵文字の途中で切り詰められているなら、そのテストの結果を、ほかのテストの結果と一緒に表示する
+
+    @component-integration @CI-WORKFLOW-TEST_REPORT-013-001
+    Scenario: 1 件のテストの step の名前が「😀」の途中で切り詰められていると、2 件のテストの結果をどちらも表示する
+      Given テストの結果が 2 件ある
+      And 1 件のテストの step の名前が、「😀」の途中で切り詰められている
+      When 開発者が、テストレポートを作成する
+      Then 2 件のテストの結果が、どちらも表示される

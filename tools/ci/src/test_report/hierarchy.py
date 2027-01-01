@@ -199,8 +199,7 @@ def copy_results(source: Path, output: Path, suite: Suite) -> None:
                 result = None
         if isinstance(result, dict):
             labelled = relabel(cast("dict[str, object]", result), suite)
-            (output / file.name).write_text(
-                json.dumps(labelled, ensure_ascii=False), encoding="utf-8"
-            )
+            # UTF-8 に変換できない文字を含む結果があるので、json.dumps の既定のエスケープで保存する
+            (output / file.name).write_text(json.dumps(labelled), encoding="utf-8")
         else:
             _copy(file, output / file.name)

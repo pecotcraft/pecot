@@ -33,11 +33,18 @@ interface Label {
   readonly value: string
 }
 
+interface Step {
+  readonly name: string
+  readonly status: string
+}
+
 interface Result {
   readonly name: string
   readonly fullName: string
   readonly labels: readonly Label[]
   readonly titlePath?: readonly string[]
+  readonly steps?: readonly Step[]
+  readonly uuid?: string
 }
 
 // シナリオごとの、結果のあるテストスイート（<project>:<target>）
@@ -76,13 +83,14 @@ function writeRepository(world: CiWorld): void {
   ].join('\n'))
 }
 
+// 同じ uuid の結果があれば、置き換える
 function addResult(world: CiWorld, project: string, target: string, result: Result): void {
   const suite = suitesOf(world)
   suite.add(`${project}:${target}`)
   const directory = resultsOf(world, project, target)
   const start = FIRST_START + (existsSync(directory) ? readdirSync(directory).length : 0) + suite.size * 1000
-  const uuid = randomUUID()
-  writeFile(path.join(directory, `${uuid}-result.json`), JSON.stringify({ uuid, status: 'passed', stage: 'finished', start, stop: start + 10, ...result }))
+  const { uuid = randomUUID() } = result
+  writeFile(path.join(directory, `${uuid}-result.json`), JSON.stringify({ status: 'passed', stage: 'finished', start, stop: start + 10, ...result, uuid }))
   writeRepository(world)
 }
 
@@ -105,8 +113,8 @@ function addScenario(world: CiWorld, project: string, target: string, scenario: 
 }
 
 // allure-vitest が残す結果。fullName とラベルのパスは、package.json のディレクトリからのパスになる
-function addVitest(world: CiWorld, project: string, target: string, test: { readonly file: string, readonly heading?: string, readonly name: string, readonly labels?: readonly Label[] }): void {
-  const { file, heading, name, labels = [] } = test
+function addVitest(world: CiWorld, project: string, target: string, test: { readonly file: string, readonly heading?: string, readonly name: string, readonly labels?: readonly Label[], readonly steps?: readonly Step[], readonly uuid?: string }): void {
+  const { file, heading, name, labels = [], ...rest } = test
   const root = file.startsWith('cli/') ? 'cli' : '.'
   const packageName = `@pecot/${project}${root === 'cli' ? '-cli' : '-plugin'}`
   const relative = path.posix.relative(root, file)
@@ -120,6 +128,7 @@ function addVitest(world: CiWorld, project: string, target: string, test: { read
       ...(heading === undefined ? [] : [{ name: 'suite', value: heading }]),
       ...labels,
     ],
+    ...rest,
   })
 }
 
@@ -408,4 +417,23 @@ Then(literal('3 件の結果の重大度が、すべて normal になる'), func
 
 Then(literal('テストの結果の重大度が、minor になる'), function (this: CiWorld) {
   expectSeverities(this, ['minor'])
+})
+
+const TRUNCATED = { file: 'cli/tests/a.test.ts', name: 'step の名前が切り詰められたテスト', uuid: randomUUID() }
+const COMPLETE = { file: 'cli/tests/b.test.ts', name: 'ほかのテスト' }
+
+Given(literal('テストの結果が 2 件ある'), function (this: CiWorld) {
+  for (const test of [TRUNCATED, COMPLETE]) addVitest(this, 'pecot-workflow', 'test-mcp', test)
+})
+
+// allure-vitest は、expect の値を slice で切り詰めて step の名前にする。JSON.stringify は、絵文字の前半だけの文字を \ud83d と書く
+Given(literal('1 件のテストの step の名前が、「😀」の途中で切り詰められている'), function (this: CiWorld) {
+  const steps = [{ name: `expect("${'😀'.slice(0, 1)}... <truncated>")`, status: 'passed' }]
+  addVitest(this, 'pecot-workflow', 'test-mcp', { ...TRUNCATED, steps })
+})
+
+Then(literal('2 件のテストの結果が、どちらも表示される'), function (this: CiWorld) {
+  const shown = Object.values(treeOf(featureRun(this)).leavesById).map(leaf => leaf.name).toSorted((left, right) => left.localeCompare(right))
+  const expected = [TRUNCATED.name, COMPLETE.name].toSorted((left, right) => left.localeCompare(right))
+  if (shown.join(',') !== expected.join(',')) throw new Error(`一覧のテストが ${expected.join(', ')} ではありません: ${shown.join(', ')}`)
 })
