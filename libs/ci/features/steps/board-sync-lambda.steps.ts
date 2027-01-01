@@ -1,25 +1,30 @@
 import assert from 'node:assert/strict'
 import { createHmac, generateKeyPairSync } from 'node:crypto'
 import path from 'node:path'
+import { setImmediate } from 'node:timers/promises'
 
 import { Given, Then, When } from '@cucumber/cucumber'
 
 import type { CiWorld } from './world.ts'
 import { record, REPOSITORY, text } from './world.ts'
 
-interface Response { readonly statusCode: number, readonly body: string }
-type Handler = (event: unknown) => Promise<Response>
+interface LambdaResponse { readonly statusCode: number, readonly body: string }
+type Handler = (event: unknown) => Promise<LambdaResponse>
+interface Failure { readonly status: number, readonly message: string }
 interface Call { readonly url: string, readonly status: number }
 
 interface Lambda {
   dispatchStatus: number
-  // 起動の要求に 500 を返すワークフロー
-  failing: string
+  // ワークフローごとの、起動の要求に返すエラー
+  readonly failures: Map<string, Failure>
   // 署名に使う secret の App
   signer: string
   readonly calls: Call[]
+  // GitHub が処理中の要求の件数と、その最大
+  active: number
+  peak: number
   readonly logs: unknown[]
-  response: Response | undefined
+  response: LambdaResponse | undefined
   error: string
 }
 
@@ -28,6 +33,8 @@ const ALERT = { rawPath: '/security-alerts', event: 'dependabot_alert' }
 const PULL_REQUEST = { rawPath: '/dependabot-prs', event: 'pull_request' }
 const SECRETS = new Map([['security-alerts', 'security-alerts-secret'], ['dependabot-prs', 'dependabot-prs-secret']])
 const TOKEN = 'ghs_secret_token'
+const TOKEN_PATH = '/access_tokens'
+const RATE_LIMIT_MESSAGE = 'You have exceeded a secondary rate limit'
 const WORKFLOWS = ['security-alerts.yml', 'dependabot-prs.yml', 'pecot-board-sync.yml', 'issue-surface-drift.yml']
 const ENVIRONMENT = {
   GITHUB_REPOSITORY_ID: '4242',
@@ -55,9 +62,13 @@ const lambdas = new WeakMap<CiWorld, Lambda>()
 function lambda(world: CiWorld): Lambda {
   const found = lambdas.get(world)
   if (found !== undefined) return found
-  const created: Lambda = { dispatchStatus: 200, failing: '', signer: '', calls: [], logs: [], response: undefined, error: '' }
+  const created: Lambda = { dispatchStatus: 200, failures: new Map(), signer: '', calls: [], active: 0, peak: 0, logs: [], response: undefined, error: '' }
   lambdas.set(world, created)
   return created
+}
+
+function workflowOf(url: string): string {
+  return url.split('/').at(-2) ?? ''
 }
 
 // GitHub の API と SSM をテストダブルにした Lambda の handler
@@ -67,13 +78,24 @@ async function handler(state: Lambda): Promise<Handler> {
   const create = record(loaded)['createHandler']
   if (typeof create !== 'function') throw new TypeError('createHandler が無い')
   const now = Date.parse('2026-11-09T00:00:00Z')
-  const respond = (status: number, data: unknown) => ({ ok: status >= 200 && status < 300, status, json: () => Promise.resolve(data) })
+  const respond = (url: string): Response => {
+    if (url.endsWith(TOKEN_PATH)) {
+      state.calls.push({ url, status: 201 })
+      return Response.json({ token: TOKEN, expires_at: new Date(now + 3_600_000).toISOString() }, { status: 201 })
+    }
+    const failure = state.failures.get(workflowOf(url))
+    const status = failure?.status ?? state.dispatchStatus
+    state.calls.push({ url, status })
+    return Response.json(failure === undefined ? { workflow_run_id: 9001 } : { message: failure.message }, { status })
+  }
   const dependencies = {
-    fetch: (url: string) => {
-      if (url.endsWith('/access_tokens')) return Promise.resolve(respond(201, { token: TOKEN, expires_at: new Date(now + 3_600_000).toISOString() }))
-      const status = state.failing !== '' && url.includes(state.failing) ? 500 : state.dispatchStatus
-      state.calls.push({ url, status })
-      return Promise.resolve(respond(status, { workflow_run_id: 9001 }))
+    fetch: async (url: string) => {
+      state.active += 1
+      state.peak = Math.max(state.peak, state.active)
+      const response = respond(url)
+      await setImmediate()
+      state.active -= 1
+      return response
     },
     now: () => now,
     env: ENVIRONMENT,
@@ -115,9 +137,22 @@ function pullRequest(login: string): unknown {
   }
 }
 
+function sorted(names: readonly string[]): string[] {
+  return names.toSorted((left, right) => left.localeCompare(right))
+}
+
 function started(world: CiWorld): string[] {
-  const succeeded = lambda(world).calls.filter(call => call.status === 200)
-  return succeeded.map(call => call.url.split('/').at(-2) ?? '').toSorted((left, right) => left.localeCompare(right))
+  return sorted(lambda(world).calls.filter(call => call.status === 200).map(call => workflowOf(call.url)))
+}
+
+// GitHub が起動の要求を受信したワークフロー
+function received(world: CiWorld): string[] {
+  return lambda(world).calls.filter(call => !call.url.endsWith(TOKEN_PATH)).map(call => workflowOf(call.url))
+}
+
+// 起動できなかったワークフローのログ
+function unstarted(world: CiWorld): Record<string, unknown>[] {
+  return lambda(world).logs.map(entry => record(entry)).filter(entry => entry['result'] !== 'dispatched')
 }
 
 const APPS = [
@@ -135,8 +170,16 @@ Given('GitHub が、ワークフローの起動の要求にエラーを返す', 
   lambda(this).dispatchStatus = 500
 })
 
-Given('GitHub が、`dependabot-prs.yml` の起動の要求にだけエラーを返す', function (this: CiWorld) {
-  lambda(this).failing = 'dependabot-prs.yml'
+Given('GitHub が、ワークフローの起動の要求を受け付ける', function (this: CiWorld) {
+  lambda(this).dispatchStatus = 200
+})
+
+Given('GitHub が、`dependabot-prs.yml` の起動の要求にだけ、レート制限以外のエラーを返す', function (this: CiWorld) {
+  lambda(this).failures.set('dependabot-prs.yml', { status: 500, message: 'Server Error' })
+})
+
+Given('GitHub が、`dependabot-prs.yml` の起動を「You have exceeded a secondary rate limit」のエラーで拒否する', function (this: CiWorld) {
+  lambda(this).failures.set('dependabot-prs.yml', { status: 403, message: RATE_LIMIT_MESSAGE })
 })
 
 Given('Dependabot の PR のイベントの署名が、ほかの App の secret で作成されている', function (this: CiWorld) {
@@ -188,7 +231,34 @@ for (const { step, statusCode, body } of RESPONSES) {
 }
 
 Then('残りの 3 つのワークフローが起動される', function (this: CiWorld) {
-  assert.deepEqual(started(this), WORKFLOWS.filter(workflow => workflow !== 'dependabot-prs.yml').toSorted((left, right) => left.localeCompare(right)))
+  assert.deepEqual(started(this), sorted(WORKFLOWS.filter(workflow => workflow !== 'dependabot-prs.yml')))
+})
+
+Then('GitHub が、`security-alerts.yml` と `dependabot-prs.yml` の起動の要求を受信する', function (this: CiWorld) {
+  assert.deepEqual(received(this).slice(0, 2), ['security-alerts.yml', 'dependabot-prs.yml'])
+})
+
+Then('GitHub が、`pecot-board-sync.yml` と `issue-surface-drift.yml` の起動の要求を受信する', function (this: CiWorld) {
+  assert.deepEqual(received(this).slice(2), ['pecot-board-sync.yml', 'issue-surface-drift.yml'])
+})
+
+Then('GitHub が、各要求を、前の要求への応答の後に受信する', function (this: CiWorld) {
+  assert.equal(lambda(this).peak, 1)
+})
+
+Then('GitHub が、`dependabot-prs.yml` の起動の要求の後に、ほかの要求を受信しない', function (this: CiWorld) {
+  const { calls } = lambda(this)
+  const rejected = calls.findIndex(call => workflowOf(call.url) === 'dependabot-prs.yml')
+  assert.notEqual(rejected, -1)
+  assert.deepEqual(calls.slice(rejected + 1), [])
+})
+
+Then('ログに、`dependabot-prs.yml`・`pecot-board-sync.yml`・`issue-surface-drift.yml` を起動できなかったことが出力される', function (this: CiWorld) {
+  assert.deepEqual(unstarted(this).map(entry => entry['workflow']), ['dependabot-prs.yml', 'pecot-board-sync.yml', 'issue-surface-drift.yml'])
+})
+
+Then('ログに、3 つのワークフローを起動できなかった原因として、レート制限が出力される', function (this: CiWorld) {
+  assert.deepEqual(unstarted(this).map(entry => entry['reason']), ['rate-limit', 'rate-limit', 'rate-limit'])
 })
 
 Then('Lambda の実行が失敗する', function (this: CiWorld) {
