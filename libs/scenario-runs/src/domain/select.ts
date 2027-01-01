@@ -11,6 +11,10 @@ export type Reason = 'no-record' | 'unknown-files' | 'changed'
 */
 export interface ScenarioEntry {
   readonly feature: string
+  /**
+  シナリオの識別子。実行の記録と照合する
+  */
+  readonly id?: string | undefined
   readonly name: string
   readonly line: number
   readonly kind: Kind
@@ -23,9 +27,9 @@ export interface Selection extends ScenarioEntry {
 export interface SelectInput {
   readonly scenarios: readonly ScenarioEntry[]
   /**
-  .feature のパスと Scenario の名前から、その記録をパスの順に求める
+  Scenario の記録を、パスの順に求める
   */
-  readonly recordsOf: (feature: string, name: string) => readonly ScenarioRecord[]
+  readonly recordsOf: (entry: ScenarioEntry) => readonly ScenarioRecord[]
   /**
   作業ツリーのファイルの blob の SHA。無いパスは、ファイルが無い
   */
@@ -56,7 +60,7 @@ function reasonOf(records: readonly ScenarioRecord[], currentBlobs: ReadonlyMap<
 export function selectScenarios(input: SelectInput): Selection[] {
   const selected: Selection[] = []
   for (const entry of input.scenarios) {
-    const reason = reasonOf(input.recordsOf(entry.feature, entry.name), input.currentBlobs)
+    const reason = reasonOf(input.recordsOf(entry), input.currentBlobs)
     if (reason !== undefined) selected.push({ ...entry, reason })
   }
   return selected
@@ -72,7 +76,7 @@ export interface SelectEvalInput {
   /**
   作業ツリーの、Scenario の記録のファイルのパス
   */
-  readonly recordFilesOf: (feature: string, name: string) => readonly string[]
+  readonly recordFilesOf: (entry: ScenarioEntry) => readonly string[]
   /**
   main との分岐点の commit にある記録のファイルのパス
   */
@@ -102,6 +106,6 @@ export function selectEvalScenarios(input: SelectEvalInput): Selection[] {
       const directory = `${evalSkillDirectory(entry, input.project)}/`
       return input.changedFiles.some(file => file.startsWith(directory))
     })
-    .filter(entry => input.rerun || !isRecordedOnBranch(input.recordFilesOf(entry.feature, entry.name), input.baseRecordFiles))
+    .filter(entry => input.rerun || !isRecordedOnBranch(input.recordFilesOf(entry), input.baseRecordFiles))
     .map((entry): Selection => ({ ...entry, reason: 'changed' }))
 }

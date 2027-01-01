@@ -13,6 +13,7 @@ import { stateOf as commonStateOf } from './common-tools-world.js'
 import { doublesOf, hasDoubles } from './doubles.js'
 import { BRANCH, callTool, connect, createRepository, git, mergedReads, writeProjectConfig } from './git-tools-sandbox.js'
 import type { RepositorySetup, Result } from './git-tools-sandbox.js'
+import { cloneOf } from './work-branches.js'
 
 const STRINGS = z.array(z.string())
 
@@ -88,7 +89,7 @@ Given('メインの worktree で、マージ済みの PR のブランチ `feat\\
 
 Given('remote に接続できない', function (this: World) {
   if (!hasDoubles(this)) {
-    const bare = path.join(sandboxOf(this).root, 'remotes', 'acme', 'demo.git')
+    const bare = path.join((cloneOf(this) ?? sandboxOf(this)).root, 'remotes', 'acme', 'demo.git')
     // eslint-disable-next-line security/detect-non-literal-fs-filename -- 一時ディレクトリの remote
     renameSync(bare, `${bare}.moved`)
     return

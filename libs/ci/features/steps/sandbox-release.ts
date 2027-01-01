@@ -8,6 +8,7 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import { Before } from '@cucumber/cucumber'
 import type { World } from '@cucumber/cucumber'
 
+import { installRetryingGh } from '../../../scenario-runs/src/infra/gh-retry.ts'
 import { sandboxTokenSource } from '../../../scenario-runs/src/infra/sandbox-token.ts'
 import { isRecord, stateOf } from './mcp-release-repository.ts'
 import { github, requestGithub, sandboxSlug } from './sandbox-github.ts'
@@ -28,12 +29,13 @@ const releases = new WeakMap<World, SandboxRelease>()
 // CI が GH_TOKEN で渡すトークンは 1 時間で失効するので、App の鍵があれば作成し直す
 const tokenSource = sandboxTokenSource({ clientId: process.env['PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID'], privateKey: process.env['PECOT_CI_SANDBOX_WRITER_APP_PRIVATE_KEY'] })
 
-// GitHub の実物を使用する Scenario では、gh のテストダブルを削除し、origin をテスト環境のリポにする
+// GitHub の実物を使用する Scenario では、gh のテストダブルを、一時的なエラーで実物の gh を実行し直す gh に置き換え、origin をテスト環境のリポにする
 Before({ tags: '@github' }, function (this: World) {
   const renewed = tokenSource()
   if (renewed !== undefined) process.env['GH_TOKEN'] = renewed
   const state = stateOf(this)
   rmSync(path.join(state.root, 'bin/gh'))
+  installRetryingGh(path.join(state.root, 'bin'))
   state.originSlug = sandboxSlug()
   state.isGithubReal = true
 })

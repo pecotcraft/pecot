@@ -9,12 +9,13 @@ import type { ScenarioRecord } from '../../../scenario-runs/src/domain/record.ts
 import { writeScenarioRecord } from '../../../scenario-runs/src/infra/files.ts'
 import { featureRun, REPO_ROOT, runCommand } from '../../../scenario-runs/features/steps/feature-run.ts'
 import type { FeatureRun } from '../../../scenario-runs/features/steps/feature-run.ts'
+import { writeGenerateWrapper } from './test-report-generate.ts'
 import type { CiWorld } from './world.ts'
 
-const GENERATE = path.join(REPO_ROOT, 'libs/ci/src/test_report/generate.py')
 const PROJECT = 'pecot-workflow'
 const RECORDED_FEATURE = 'plugins/pecot-workflow/features/sample.feature'
 const RECORDED_SCENARIO = '記録のあるシナリオ'
+const RECORDED_SCENARIO_ID = '@scenario-sample-001'
 const COMMIT = 'c'.repeat(40)
 const EXECUTED_AT = '2026-12-10T03:04:05.000Z'
 
@@ -23,21 +24,6 @@ function writeFeature(world: FeatureRun, relative: string, lines: readonly strin
   mkdirSync(path.dirname(file), { recursive: true })
   writeFileSync(file, `${lines.join('\n')}\n`)
   return file
-}
-
-// テストレポートを作る。generate.py の main() を、一時のリポの root と report-lanes.json で呼ぶ。結果のディレクトリは world.results
-function writeGenerateWrapper(world: FeatureRun): void {
-  mkdirSync(world.fixture, { recursive: true })
-  writeFileSync(path.join(world.fixture, 'report-lanes.json'), `${JSON.stringify([{ project: 'sample', target: 'test', results: 'allure-results' }])}\n`)
-  writeFileSync(path.join(world.fixture, 'generate-local.py'), [
-    'import runpy, sys',
-    'from pathlib import Path',
-    '',
-    'here = Path(__file__).resolve().parent',
-    `main = runpy.run_path(${JSON.stringify(GENERATE)})["main"]`,
-    'sys.exit(main(["generate.py", "--local", *sys.argv[1:]], root=here.parent, lanes_path=here / "report-lanes.json"))',
-    '',
-  ].join('\n'))
 }
 
 function allureResult(index: number, tag: string): Record<string, unknown> {
@@ -92,6 +78,7 @@ Given('要件 `req-sample-001` の @eval のシナリオに、実行の記録が
     '  @req-sample-001',
     '  Rule: 記録のある Rule',
     '',
+    `    ${RECORDED_SCENARIO_ID}`,
     `    Scenario: ${RECORDED_SCENARIO}`,
     '      Given 前提がある',
     '      When 利用者が次のコマンドを実行する',
@@ -104,7 +91,7 @@ Given('要件 `req-sample-001` の @eval のシナリオに、実行の記録が
   const record: ScenarioRecord = { kind: 'eval', result: 'passed', commit: COMMIT, executed_at: EXECUTED_AT, read_files: { known: true, files: [] }, eval: { runs: 3, pass_rate: 1, threshold: 1, previous_pass_rate: null } }
   // scenario-runs は git のリポの中で動く
   execFileSync('git', ['init', '--quiet'], { cwd: state.fixture })
-  writeScenarioRecord(state.fixture, RECORDED_FEATURE, RECORDED_SCENARIO, record)
+  writeScenarioRecord(state.fixture, RECORDED_FEATURE, RECORDED_SCENARIO_ID, record)
 })
 
 function execute(world: CiWorld, command: string): void {

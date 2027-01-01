@@ -6,6 +6,7 @@ Feature: w-active
   @req-w-active-001
   Rule: 利用者がカードで答えた内容に従った計画を Issue に投稿し、承認を得てから実装を始める
 
+    @scenario-w-active-001
     Scenario: 計画のレビューの最後の問いに答えると、答えに従った計画を投稿し、承認のカードを出す
       Given 利用者がクラウドのスレッドで pecot-workflow を読み込んでいる
       And 作業ディレクトリに、リポジトリの clone がある

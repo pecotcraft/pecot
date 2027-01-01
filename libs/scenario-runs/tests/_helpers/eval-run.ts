@@ -9,7 +9,7 @@ import { FAKE_PNPM, fixtureText, REPOSITORY_FILES, TRACE } from './eval-files.js
 import { temporaryRepository } from './repository.js'
 import type { TemporaryRepository } from './repository.js'
 
-export { FEATURES, FIXTURE_CASE, outputWithTraces, PLUGIN, setScore, W_READY, W_READY_RECORDS, W_READY_SCENARIO } from './eval-files.js'
+export { FEATURES, FIXTURE_CASE, outputWithTraces, PLUGIN, setScore, W_READY, W_READY_RECORDS, W_READY_SCENARIO_ID } from './eval-files.js'
 
 /**
 eval のケースと、pnpm のテストダブルを置いたリポ。テストの後に消す

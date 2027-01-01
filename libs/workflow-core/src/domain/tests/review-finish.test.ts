@@ -10,7 +10,7 @@ import { decideReviewFinish, hasNotPostedMarker, hasPostedFindings, hasStoppedMa
 import type { ExecutionReading, FinishInput, JobStatus, NextStep, ReviewNotPostedValues, ReviewOutcome, ReviewStoppedValues, StopLocation, StoppedResult } from '../review-finish.js'
 
 // libs/actions/src/templates/review-stopped.md を写す。実物がプレースホルダを持つことは、actions の review-stopped-template.test.ts が確かめる
-const TEMPLATE = '---\ntemplate: review-stopped\n---\n\n## Review stopped — <止まった理由を1行で>\n\n- 結果 — <結果>\n- 止まった場所 — <止まった場所>\n- 次にすること — <次にすること>\n'
+const TEMPLATE = '---\ntemplate: review-stopped\n---\n\n## Review stopped — 自動レビューが停止しました\n\n- 原因: <原因>\n- 指摘の一覧: <指摘の一覧>\n- 対処方法: <対処方法>\n'
 const TEMPLATE_BODY = stripLeadingHtmlComment(stripFrontmatter(TEMPLATE))
 
 function resultLine(fields: Readonly<Record<string, unknown>>): string {
@@ -43,6 +43,8 @@ function executionOf(fields: Readonly<Record<string, unknown>>): ExecutionReadin
 }
 
 const MAX_TURNS = executionOf({ subtype: 'error_max_turns', is_error: true, terminal_reason: 'max_turns' })
+// 上限を超えても、claude-code-action は成功の結果を書いてから step を失敗にする
+const OVER_MAX_TURNS = executionOf({ subtype: 'success', is_error: false, num_turns: 69 })
 const AUTH_FAILURE = executionOf({ subtype: 'success', is_error: true, terminal_reason: 'api_error', result: 'API Error: Token exchange failed with status 401: {"error":{"type":"authentication_error"}}' })
 const SUCCESS_WITH_API_ERROR = executionOf({ subtype: 'success', is_error: true, terminal_reason: 'api_error', result: 'error 4012 tokens' })
 
@@ -92,7 +94,9 @@ describe('decideReviewFinish', () => {
     ['自動レビューより前の step が落ちた', finishInput({ outcome: 'skipped', conclusion: '', hasToken: false }), 'failed', 'retry', false],
     ['execution_file を読めない', finishInput({ execution: { kind: 'unreadable' } }), 'failed', 'retry', false],
     ['result の行が無い', finishInput({ execution: { kind: 'read', last: undefined } }), 'failed', 'retry', false],
-    ['subtype が success でも、api_error でない（上限を超えたターン数）', finishInput({ execution: executionOf({ subtype: 'success', is_error: false, num_turns: 99 }) }), 'failed', 'retry', false],
+    ['ターンの上限を超え、成功の結果で終わった', finishInput({ conclusion: '', execution: OVER_MAX_TURNS }), 'limit', 'limit', false],
+    ['成功の結果の後に、保留したインラインコメントの投稿で失敗した', finishInput({ conclusion: 'success', execution: OVER_MAX_TURNS }), 'failed', 'retry', false],
+    ['成功の結果の後に、自動レビューより後の step が落ちた', finishInput({ outcome: 'success', conclusion: 'success', execution: OVER_MAX_TURNS }), 'failed', 'retry', false],
     ['ほかの subtype', finishInput({ execution: executionOf({ subtype: 'error_during_execution', is_error: true }) }), 'failed', 'retry', false],
   ])('%s の場合は、表のとおりの結果と次にすることを決める', async (name, input, result, next, shouldCheckActor) => {
     await explains('自動レビューの終了時に、書く内容を決める `decideReviewFinish` のテストです。job と step の結果、Claude Code の実行結果の組み合わせごとに、表のとおりの結果・次にすること・実行者の確認の要否を返すことを確認します。')
@@ -114,12 +118,12 @@ describe('decideReviewFinish', () => {
 
   it('上限と認証の失敗は、トークンが存在しない場合より先に判定する', async () => {
     await explains('判定の優先順位のテストです。トークンがない場合でも、ターン数の上限なら `limit`、認証の失敗なら `failed` と `auth` を返し、トークンの不足を理由にしないことを確認します。')
-    const maxTurns = givenStepSync('トークンが無く、ターン数の上限で止まった実行結果がある', () => finishInput({ hasToken: false, execution: MAX_TURNS }))
+    const maxTurns = givenStepSync('トークンが無く、ターン数の上限で止まった 2 種類の実行結果がある', () => [MAX_TURNS, OVER_MAX_TURNS].map(execution => finishInput({ conclusion: '', hasToken: false, execution })))
     const authFailure = givenStepSync('トークンが無く、認証に失敗した実行結果がある', () => finishInput({ hasToken: false, execution: AUTH_FAILURE }))
-    const maxTurnsDecision = whenStepSync('ターン数の上限の場合の、書く内容を決める', () => decideReviewFinish(maxTurns))
+    const maxTurnsDecisions = whenStepSync('ターン数の上限の場合の、書く内容を決める', () => maxTurns.map(input => decideReviewFinish(input)))
     const authFailureDecision = whenStepSync('認証の失敗の場合の、書く内容を決める', () => decideReviewFinish(authFailure))
     thenStepSync('上限は limit、認証の失敗は failed と auth を返す', () => {
-      expect(maxTurnsDecision).toMatchObject({ result: 'limit' })
+      expect(maxTurnsDecisions).toMatchObject([{ result: 'limit' }, { result: 'limit' }])
       expect(authFailureDecision).toMatchObject({ result: 'failed', next: 'auth' })
     })
   })
@@ -279,14 +283,14 @@ describe('willReviewOnPush', () => {
 
 describe('renderReviewNotPosted', () => {
   // libs/actions/src/templates/review-not-posted.md の、プレースホルダのある行を写す
-  const template = '- 指摘の投稿先 — <指摘の投稿先>\n- 次にすること — <次にすること>\n'
+  const template = '- 指摘の一覧: <指摘の一覧>\n- 対処方法: <対処方法>\n'
 
-  it('指摘の投稿先・次にすることと目印を、本文に書く', async () => {
+  it('指摘の一覧・対処方法・目印を、本文に書く', async () => {
     await explains('指摘の一覧が無いことを知らせる本文を作る `renderReviewNotPosted` のテストです。次の push でレビューする場合に、push とコメントの 2 つの方法と、目印の行を出力することを確認します。')
-    const values = givenStepSync('次の push でレビューする PR と、行へのコメントだけの指摘がある', () => ({ location: 'after-inline', isReviewedOnPush: true, triggerPhrase: '@my-bot review', run: { runId: '7', attempt: '2' } }) satisfies ReviewNotPostedValues)
+    const values = givenStepSync('次の push でレビューする PR と、インラインコメントだけの指摘がある', () => ({ location: 'after-inline', isReviewedOnPush: true, triggerPhrase: '@my-bot review', run: { runId: '7', attempt: '2' } }) satisfies ReviewNotPostedValues)
     const body = whenStepSync('コメントの本文を作る', () => renderReviewNotPosted(template, values))
-    thenStepSync('指摘の投稿先・次にすること・目印の行を返す', () => {
-      expect(body).toBe('- 指摘の投稿先 — 行へのコメントだけに投稿されている\n- 次にすること — PR のブランチに commit を push するか、PR に `@my-bot review` とコメントして、もう一度レビューする\n\n<!-- pecot-review-not-posted run=7 attempt=2 -->\n')
+    thenStepSync('指摘の一覧・対処方法・目印の行を返す', () => {
+      expect(body).toBe('- 指摘の一覧: 未投稿（インラインコメントは投稿済み）\n- 対処方法: PR のブランチに commit を push するか、PR に `@my-bot review` とコメントしてください。\n\n<!-- pecot-review-not-posted run=7 attempt=2 -->\n')
       expect(hasNotPostedMarker([{ body, userType: 'Bot' }], values.run)).toBe(true)
       expect(hasStoppedMarker([{ body, userType: 'Bot' }], values.run)).toBe(false)
     })
@@ -313,17 +317,17 @@ describe('renderReviewStopped', () => {
     })
   })
 
-  it('結果・止まった場所・次にすることと目印を、本文に書く', async () => {
-    await explains('上限で止まった場合の本文のテストです。見出し・結果・止まった場所・次にすること・目印の行が、期待どおりの文面で出力されることを確認します。')
-    const values = givenStepSync('上限で止まり、インラインコメントの投稿後だった状況がある', (): ReviewStoppedValues => ({ result: 'limit', next: 'limit', location: 'after-inline', triggerPhrase: '@my-bot review', run: { runId: '7', attempt: '2' } }))
+  it('原因・指摘の一覧・対処方法・目印を、本文に書く', async () => {
+    await explains('上限で止まった場合の本文のテストです。見出し・原因・指摘の一覧・対処方法・目印の行が、期待どおりの文面で出力されることを確認します。')
+    const values = givenStepSync('上限で止まり、インラインコメントの投稿後だった状況がある', (): ReviewStoppedValues => ({ next: 'limit', location: 'after-inline', triggerPhrase: '@my-bot review', run: { runId: '7', attempt: '2' } }))
     const body = whenStepSync('コメントの本文を作る', () => renderReviewStopped(TEMPLATE_BODY, values))
-    thenStepSync('見出し・結果・止まった場所・次にすること・目印の行を、この順に並べた本文を返す', () => {
+    thenStepSync('見出し・原因・指摘の一覧・対処方法・目印の行を、この順に並べた本文を返す', () => {
       expect(body).toBe([
-        '## Review stopped — 自動レビューがターンか時間の上限で止まった',
+        '## Review stopped — 自動レビューが停止しました',
         '',
-        '- 結果 — `limit`（ターンか時間の上限で止まった）',
-        '- 止まった場所 — インラインコメントを投稿した後（指摘の一覧はまだ無い）',
-        '- 次にすること — 変数 `PECOT_REVIEW_MAX_TURNS`・`PECOT_REVIEW_TIMEOUT_MINUTES` で上限を上げる。その後、PR に `@my-bot review` とコメントして起動し直す',
+        '- 原因: ターン数または実行時間の上限に達しました。',
+        '- 指摘の一覧: 未投稿（インラインコメントは投稿済み）',
+        '- 対処方法: 変数 `PECOT_REVIEW_MAX_TURNS`（ターン数）または `PECOT_REVIEW_TIMEOUT_MINUTES`（分）の値を大きくしてください。その後、PR に `@my-bot review` とコメントしてください。',
         '',
         '<!-- pecot-review-stopped run=7 attempt=2 -->',
         '',
@@ -333,10 +337,10 @@ describe('renderReviewStopped', () => {
 
   it('合言葉の改行と続く空白を 1 つの空白にまとめ、バッククォートを引用符に替えて、1 行のコードとして書く', async () => {
     await explains('改行とバッククォートを含む合言葉の本文のテストです。改行と続く空白を 1 つの空白にまとめ、バッククォートを引用符に替えた 1 行のコードとして、本文に含めることを確認します。')
-    const values = givenStepSync('改行とバッククォートを含む合言葉がある', (): ReviewStoppedValues => ({ result: 'failed', next: 'retry', location: 'before-findings', triggerPhrase: '@my-bot\n  `review`' }))
+    const values = givenStepSync('改行とバッククォートを含む合言葉がある', (): ReviewStoppedValues => ({ next: 'retry', location: 'before-findings', triggerPhrase: '@my-bot\n  `review`' }))
     const body = whenStepSync('コメントの本文を作る', () => renderReviewStopped(TEMPLATE_BODY, values))
     thenStepSync('合言葉を 1 行のコードとして含める', () => {
-      expect(body).toContain('PR に `@my-bot \'review\'` とコメントして起動し直す')
+      expect(body).toContain('PR に `@my-bot \'review\'` とコメントしてください')
     })
   })
 })

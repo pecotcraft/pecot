@@ -26,6 +26,7 @@ const PROJECT = '/work/talk'
 const RED: readonly [number, number, number] = [220, 20, 20]
 const BLUE: readonly [number, number, number] = [20, 20, 220]
 export const REPLACED_IMAGE = buildPng(400, 200, BLUE)
+export const DIAGRAM_FILE = `${PROJECT}/public/flow.svg`
 const HEADINGS: readonly [string, string, string] = ['売上の概要', '売上の内訳', '今後の予定']
 const TITLE = '売上の報告'
 export const CHANGED_BODY = '来月の予定を追加した。'
@@ -307,6 +308,45 @@ Given('3 枚のスライドのうち、2 枚目だけが public\\/ の画像を�
   await createProject(this, HEADINGS.map(heading => ({ layout: 'plain', heading })))
   changeSlide(this, 2, slide => ({ ...slide, body: '<img src="/chart.png" width="400" height="200">' }))
   placeImage(this, 'chart.png')
+})
+
+// draw.io が書き出す SVG と同じように、図の文字を foreignObject の中の HTML で表示する
+export function diagramSvg(label: string): string {
+  return '<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="480px" height="270px" viewBox="0 0 480 270">'
+    + '<rect x="60" y="75" width="360" height="120" rx="12" ry="12" fill="#dae8fc" stroke="#6c8ebf"/>'
+    + '<switch><foreignObject style="overflow: visible; text-align: left;" pointer-events="none" width="100%" height="100%">'
+    + '<div xmlns="http://www.w3.org/1999/xhtml" style="display: flex; align-items: center; justify-content: center; width: 358px; height: 1px; padding-top: 135px; margin-left: 61px;">'
+    + `<div style="font-size: 48px; font-family: sans-serif; color: #000000; white-space: nowrap;">${label}</div></div></foreignObject>`
+    + `<text x="240" y="150" fill="#000000" font-family="sans-serif" font-size="48px" text-anchor="middle">${label}</text></switch></svg>`
+}
+
+function placeDiagram(world: AssertWorld, label: string): void {
+  const file = inWork(world, DIAGRAM_FILE)
+  mkdirSync(path.dirname(file), { recursive: true })
+  writeFileSync(file, diagramSvg(label))
+}
+
+const DIAGRAM_BODY = '<img src="/flow.svg" width="400">'
+
+Given('スライドの本文に、draw.io の図の SVG がある', async function (this: AssertWorld) {
+  await createProject(this, [{ layout: 'plain', heading: '受注の流れ', body: DIAGRAM_BODY }])
+  placeDiagram(this, '')
+})
+
+Given('画像を全面に表示するレイアウトのスライドに、draw.io の図の SVG が指定されている', async function (this: AssertWorld) {
+  await createProject(this, [{ layout: 'image', heading: '受注の流れ', frontmatter: ['image: /flow.svg'] }])
+  placeDiagram(this, '')
+})
+
+// 図のほかの画像を含めないように、すべてのスライドを plain のレイアウトにする
+Given('2 枚目のスライドだけに、draw.io の図の SVG がある', function (this: AssertWorld) {
+  const project = projectOf(this)
+  writeProject(this, { ...project, slides: project.slides.map((slide, index) => ({ ...slide, layout: 'plain', ...(index === 1 && { body: DIAGRAM_BODY }) })) })
+  placeDiagram(this, '')
+})
+
+Given(/^図に、「([^」]+)」の文字がある$/, function (this: AssertWorld, label: string) {
+  placeDiagram(this, label)
 })
 
 Given('スライドが、ローカルのテーマのレイアウトを使用している', async function (this: AssertWorld) {

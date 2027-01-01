@@ -36,11 +36,13 @@ describe('isServerError', () => {
     { case: 'Put の接続の失敗', error: new Error('Put "https://api.github.com/repos/a/b/contents/c": EOF'), expected: true },
     { case: 'Patch の接続の失敗', error: new Error('Patch "https://api.github.com/repos/a/b/pulls/1": EOF'), expected: true },
     { case: 'Delete の接続の失敗', error: new Error('Delete "https://api.github.com/repos/a/b": EOF'), expected: true },
+    { case: 'GraphQL の一時的なエラー', error: new Error('failed to add a project item: Something went wrong while executing your query on 2026-12-31T16:09:38Z.'), expected: true },
+    { case: 'GraphQL の対象が無いエラー', error: new Error('Could not resolve to a node with the global id of \'PVT_1\'.'), expected: false },
     { case: 'gh の HTTP 422', error: new Error('gh: Validation Failed (HTTP 422)'), expected: false },
     { case: 'gh の HTTP 404', error: Object.assign(new Error('Command failed: gh api'), { stderr: 'gh: Not Found (HTTP 404)' }), expected: false },
     { case: '数字の 500 を含むだけの文', error: new Error('issue 500 is closed'), expected: false },
   ])('$case は $expected を返す', async ({ error, expected }) => {
-    await explains('GitHub の一時的なエラーかを判定する関数のテストです。5xx・途中で切れた本文・接続の失敗だけを、一時的なエラーと判定することを確認します。')
+    await explains('GitHub の一時的なエラーかを判定する関数のテストです。5xx・途中で切れた本文・接続の失敗・GraphQL の処理の失敗だけを、一時的なエラーと判定することを確認します。')
     const given = givenStepSync('失敗がある', () => error)
     const isServer = whenStepSync('isServerError を呼び出す', () => isServerError(given))
     thenStepSync('判定を返す', () => {

@@ -5,7 +5,7 @@ Feature: aws_athena_get_query_results
   @req-aws_athena_get_query_results-001
   Rule: aws_athena_get_query_results は、指定した ID のクエリの結果を返す
 
-    @component-integration
+    @component-integration @scenario-aws_athena_get_query_results-001
     Scenario: 注文番号 4711 の行を返したクエリの結果を取得すると、注文番号の列と 4711 の行を返す
       Given Athena に、注文番号 4711 の行を 1 件返して完了したクエリがある
       When エージェントが、完了したクエリの結果を取得する

@@ -19,6 +19,9 @@ const ACTION_FILE = z.looseObject({
   runs: z.looseObject({ main: z.string() }),
 })
 
+// timeout-minutes を指定しない job の上限
+const DEFAULT_TIMEOUT_MINUTES = 360
+
 export const GITHUB_TOKEN = 'github-token-of-the-run'
 
 type Values = Readonly<Record<string, string>>
@@ -31,6 +34,10 @@ export type ActionDouble = (inputs: Values, directories: RunDirectories) => Acti
 export interface ActionResult {
   readonly isSuccess: boolean
   readonly outputs: Values
+  /**
+  action の実行にかかった時間（分）。job の timeout-minutes に達すると、step は取り消しになる
+  */
+  readonly minutes?: number
 }
 
 export interface RunDirectories {
@@ -92,11 +99,13 @@ export interface RunRequest {
   作業ディレクトリと RUNNER_TEMP を作成するディレクトリ
   */
   readonly root: string
+  /**
+  job の実行の回数。最初の実行は 1
+  */
+  readonly attempt: number
 }
 
-interface Outcome {
-  readonly isSuccess: boolean
-  readonly outputs: Values
+interface Outcome extends ActionResult {
   readonly inputs: Values
   readonly log: string
 }
@@ -109,10 +118,12 @@ interface JobScope {
   readonly directories: RunDirectories
 }
 
+function resolveValue(value: WorkflowValue, contexts: Contexts, status: JobStatus): string {
+  return 'expression' in value ? evaluateText(value.expression, contexts, status) : value.text
+}
+
 function resolveValues(values: ReadonlyMap<string, WorkflowValue>, contexts: Contexts, status: JobStatus): Values {
-  const resolved = new Map<string, string>()
-  for (const [name, value] of values) resolved.set(name, 'expression' in value ? evaluateText(value.expression, contexts, status) : value.text)
-  return Object.fromEntries(resolved)
+  return Object.fromEntries([...values].map(([name, value]) => [name, resolveValue(value, contexts, status)]))
 }
 
 function isTriggered(request: RunRequest): boolean {
@@ -133,7 +144,7 @@ function githubContext(request: RunRequest): Readonly<Record<string, unknown>> {
     event_name: request.eventName,
     repository: request.repository,
     repository_owner: request.repository.split('/', 1)[0],
-    run_attempt: '1',
+    run_attempt: String(request.attempt),
     run_id: '1',
     server_url: request.serverUrl,
     token: GITHUB_TOKEN,
@@ -155,7 +166,7 @@ function runnerEnvironment(request: RunRequest, directories: RunDirectories): Va
     GITHUB_ACTOR: request.actor,
     GITHUB_EVENT_NAME: request.eventName,
     GITHUB_REPOSITORY: request.repository,
-    GITHUB_RUN_ATTEMPT: '1',
+    GITHUB_RUN_ATTEMPT: String(request.attempt),
     GITHUB_RUN_ID: '1',
     GITHUB_SERVER_URL: request.serverUrl,
     GITHUB_WORKSPACE: directories.workspace,
@@ -262,6 +273,8 @@ async function runJob(job: WorkflowJob, request: RunRequest, contexts: Contexts)
   const directories = createDirectories(request.root, job.id)
   const environment = resolveValues(job.env, contexts, 'success')
   const runs: StepRun[] = []
+  const timeout = job.timeoutMinutes === undefined ? DEFAULT_TIMEOUT_MINUTES : Number(resolveValue(job.timeoutMinutes, contexts, 'success'))
+  let elapsed = 0
   let status: JobStatus = 'success'
   for (const step of job.steps) {
     const scope: JobScope = {
@@ -275,17 +288,21 @@ async function runJob(job: WorkflowJob, request: RunRequest, contexts: Contexts)
       runs.push({ name: step.name, outcome: 'skipped', conclusion: 'skipped', outputs: {}, inputs: {}, log: '' })
       continue
     }
-    const { isSuccess, outputs, inputs, log } = await runStep(step, scope)
-    const outcome = isSuccess ? 'success' : 'failure'
+    const { isSuccess, outputs, inputs, log, minutes = 0 } = await runStep(step, scope)
+    elapsed += minutes
+    const isTimedOut = status !== 'cancelled' && elapsed >= timeout
+    const outcome = isTimedOut ? 'cancelled' : (isSuccess ? 'success' : 'failure')
     const conclusion = conclusionOf(step, outcome)
     runs.push({ name: step.name, outcome, conclusion, outputs, inputs, log })
-    if (conclusion === 'failure') status = 'failure'
+    // 取り消しの後の step が失敗しても、job は取り消しのままになる
+    if (status !== 'cancelled' && conclusion !== 'success') status = conclusion
   }
   return { id: job.id, result: status, steps: runs }
 }
 
 function runConclusion(jobs: readonly JobRun[]): JobStatus {
   if (jobs.some(job => job.result === 'failure')) return 'failure'
+  if (jobs.some(job => job.result === 'cancelled')) return 'cancelled'
   return jobs.every(job => job.result === 'skipped') ? 'skipped' : 'success'
 }
 

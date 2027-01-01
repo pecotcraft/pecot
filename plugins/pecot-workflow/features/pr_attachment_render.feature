@@ -5,7 +5,7 @@ Feature: pr_attachment_render
   @req-pr_attachment_render-001
   Rule: pr_attachment_render は、Markdown を github-ops で描画し、github-markdown-css 付きのページとして保存する
 
-    @system-integration @github
+    @system-integration @github @scenario-pr_attachment_render-001
     Scenario: Markdown のファイル `render.md` を変換すると、GitHub が描画した本文のページ `render.html` を保存する
       Given 手元に、見出しと Mermaid の図がある Markdown のファイル `render.md` がある
       When エージェントが、Markdown のファイルを HTML のページに変換する
@@ -15,7 +15,7 @@ Feature: pr_attachment_render
       And `render.html` に、github-markdown-css のスタイルがある
       And 手元の clone のファイル・index・HEAD が、変化しない
 
-    @system
+    @system @scenario-pr_attachment_render-002
     Scenario: Markdown のファイル `plan.md` と `body.md` を変換すると、ファイルごとのページを保存する
       Given `acme/demo` の既定のブランチに、`pecot-github-ops.yml` がある
       And リポジトリに、Markdown のファイル `plan.md` と `body.md` がある

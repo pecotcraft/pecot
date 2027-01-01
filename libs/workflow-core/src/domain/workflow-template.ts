@@ -15,6 +15,10 @@ export interface SettingRequirement {
   readonly type: 'anyOf'
   readonly options: readonly (readonly SettingName[])[]
   readonly missing: string
+  /**
+  この設定が登録されていると、ワークフローはほかの候補を使わず、この組だけを読む
+  */
+  readonly exclusive?: { readonly when: SettingName, readonly option: readonly SettingName[], readonly missing: string }
 }
 
 export interface WorkflowTemplate {
@@ -73,17 +77,22 @@ const GITHUB_OPS_REQUIREMENTS: readonly SettingRequirement[] = [
   { type: 'anyOf', options: [[APP_PRIVATE_KEY]], missing: 'secret PECOT_WORKFLOW_APP_PRIVATE_KEY' },
 ]
 
+const BOARD_SYNC_USE_PAT: SettingName = { kind: 'variable', name: 'PECOT_BOARD_SYNC_USE_PAT' }
+const BOARD_SYNC_TOKEN: SettingName = { kind: 'secret', name: 'PECOT_BOARD_SYNC_TOKEN' }
+const BOARD_SYNC_PAT_SETTINGS: readonly SettingName[] = [BOARD_SYNC_USE_PAT, BOARD_SYNC_TOKEN]
+
 /**
-ボードの同期は App か PAT のどちらかの組を使う（ワークフローの先頭のコメント）
+ボードの同期は App か PAT のどちらかの組を使う。両方があれば PAT を使う（ワークフローの先頭のコメント）
 */
 const BOARD_SYNC_REQUIREMENTS: readonly SettingRequirement[] = [
   {
     type: 'anyOf',
     options: [
-      [{ kind: 'variable', name: 'PECOT_WORKFLOW_APP_CLIENT_ID' }, { kind: 'secret', name: 'PECOT_WORKFLOW_APP_PRIVATE_KEY' }],
-      [{ kind: 'variable', name: 'PECOT_BOARD_SYNC_USE_PAT' }, { kind: 'secret', name: 'PECOT_BOARD_SYNC_TOKEN' }],
+      APP_SETTINGS,
+      BOARD_SYNC_PAT_SETTINGS,
     ],
     missing: 'variable PECOT_WORKFLOW_APP_CLIENT_ID and secret PECOT_WORKFLOW_APP_PRIVATE_KEY, or variable PECOT_BOARD_SYNC_USE_PAT and secret PECOT_BOARD_SYNC_TOKEN',
+    exclusive: { when: BOARD_SYNC_USE_PAT, option: BOARD_SYNC_PAT_SETTINGS, missing: 'secret PECOT_BOARD_SYNC_TOKEN' },
   },
 ]
 
@@ -315,8 +324,20 @@ function allPresent(names: Readonly<SettingNames>, settings: readonly SettingNam
 
 function stateOf(names: Readonly<SettingNames>, requirement: Readonly<SettingRequirement>): RequirementState {
   const found = new Set(requirement.options.map(option => allPresent(names, option)))
+  const { exclusive } = requirement
+  // ほかの候補がそろっていても、exclusive の設定の有無が分からなければ、読まれる組が決まらない
+  if (exclusive !== undefined && found.has(true) && isSettingPresent(names, exclusive.when) === undefined) return 'skipped'
   if (found.has(true)) return 'ok'
   return found.has(undefined) ? 'skipped' : 'missing'
+}
+
+/**
+登録の状態で候補が 1 つに決まる要件を、その候補だけの要件にする
+*/
+export function activeRequirements(requirements: readonly SettingRequirement[], names: Readonly<SettingNames>): readonly SettingRequirement[] {
+  return requirements.map(requirement => requirement.exclusive !== undefined && isSettingPresent(names, requirement.exclusive.when) === true
+    ? { type: 'anyOf', options: [requirement.exclusive.option], missing: requirement.exclusive.missing }
+    : requirement)
 }
 
 /**
@@ -330,7 +351,7 @@ export function areSettingsPresent(names: Readonly<SettingNames>, settings: read
 要件ごとに、そろっているか（ok）・足りないか（missing）・読めない一覧に頼るので決まらないか（skipped）を返す
 */
 export function evaluateRequirements(requirements: readonly SettingRequirement[], names: Readonly<SettingNames>): readonly RequirementResult[] {
-  return requirements.map(requirement => ({ name: requirement.missing, state: stateOf(names, requirement) }))
+  return activeRequirements(requirements, names).map(requirement => ({ name: requirement.missing, state: stateOf(names, requirement) }))
 }
 
 /**

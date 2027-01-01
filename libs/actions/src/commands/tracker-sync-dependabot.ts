@@ -29,6 +29,7 @@ import { createIssue, putOnBoard } from '@pecot/workflow-core/commands-shared/is
 import { createOutput } from '@pecot/workflow-core/commands-shared/output.js'
 import type { Operation, Output } from '@pecot/workflow-core/commands-shared/output.js'
 import { apiErrorDetail, isBodyUnchanged, todayUtc, warnExtraTrackers } from '@pecot/workflow-core/commands-shared/tracker-shared.js'
+import { requireRemainingRequests } from '../infra/rate-limit.js'
 import { loadTarget } from './tracker-sync.js'
 import type { SyncApplyContext, SyncStages, TrackerSyncInput } from './tracker-sync.js'
 
@@ -139,7 +140,8 @@ tracker-sync の source dependabot の本体。Tracker の Dependabot PRs waitin
 export async function runDependabotSync(input: Readonly<TrackerSyncInput>, io: CommandIo): Promise<0> {
   const out = createOutput(input.dry_run, io)
   const { config, owner, repository } = loadTarget(out, input.project)
-  const client = await makeClient(out, config, { mutationInterval: new MutationInterval() })
+  const client = await makeClient(out, config, { mutationInterval: new MutationInterval(), stopsAtRateLimit: true })
+  await requireRemainingRequests(client)
 
   let pullRequests
   let issues

@@ -172,6 +172,8 @@
         "{workspaceRoot}/libs/scenario-runs/src/cucumber/tsx-register.mjs",
         "{workspaceRoot}/libs/scenario-runs/src/cucumber/layer-label.ts",
         "{workspaceRoot}/libs/scenario-runs/src/cucumber/test-levels.mjs",
+        "{workspaceRoot}/libs/scenario-runs/src/cucumber/allure-reporter.mjs",
+        "{workspaceRoot}/libs/scenario-runs/src/domain/scenario-identity.ts",
         "{workspaceRoot}/nx.json",
         "{workspaceRoot}/package.json",
         "{workspaceRoot}/pnpm-workspace.yaml",
@@ -217,13 +219,14 @@
         }
       ],
       "outputs": [
-        "{projectRoot}/test-results/test-features/allure-results"
+        "{projectRoot}/test-results/test-features/allure-results",
+        "{projectRoot}/test-results/test-features/cucumber-messages"
       ],
       "metadata": {
         "description": "features/ の Scenario をすべて Cucumber.js で実行する。git の実物は一時ディレクトリのリポジトリだけで使用し、GitHub には接続しないので、@system-integration の Scenario も実行する。バージョンの更新の Scenario は、nx.json と各 project の設定をコピーした一時ディレクトリで nx release version を実行する。"
       },
       "options": {
-        "command": "rm -rf test-results/test-features/allure-results && pnpm exec cucumber-js --config features/cucumber.mjs",
+        "command": "rm -rf test-results/test-features/allure-results test-results/test-features/cucumber-messages && pnpm exec cucumber-js --config features/cucumber.mjs --format message:test-results/test-features/cucumber-messages/messages.ndjson",
         "cwd": "libs/nx-release"
       }
     }

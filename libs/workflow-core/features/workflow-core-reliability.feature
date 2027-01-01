@@ -3,7 +3,7 @@ Feature: 信頼性
   @req-workflow-core-reliability-001
   Rule: push が時間切れになるかキャンセルされると、git と、git が起動した子プロセスを終了させる
 
-    @system-integration
+    @system-integration @scenario-workflow-core-reliability-001
     Scenario: push の制限時間を超えると、pre-push のフックも終了させ、時間切れを返す
       Given 子ブランチに、push していないコミットがある
       And 子ブランチのリポジトリに、終了まで 30 秒かかる pre-push のフックがある
@@ -13,7 +13,7 @@ Feature: 信頼性
       And フックのプロセスが終了している
       And remote の子ブランチの先頭が、push の前と一致する
 
-    @system-integration
+    @system-integration @scenario-workflow-core-reliability-002
     Scenario: push をキャンセルすると、pre-push のフックも終了させる
       Given 子ブランチに、push していないコミットがある
       And 子ブランチのリポジトリに、終了まで 30 秒かかる pre-push のフックがある
