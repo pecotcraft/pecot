@@ -373,10 +373,14 @@ export function photoArea({ width, height, style }: Background, url: string, ove
   return `<div style="width: ${String(width)}px; height: ${String(height)}px; background-image: ${overlay === undefined ? '' : `${overlay}, `}url(${url}); ${style}"></div>`
 }
 
-function placePhoto(world: AssertWorld): void {
-  const file = path.join(projectOf(world).directory, 'public', 'photo.png')
+function placePublicFile(world: AssertWorld, name: string, content: Buffer): void {
+  const file = path.join(projectOf(world).directory, 'public', name)
   mkdirSync(path.dirname(file), { recursive: true })
-  writeFileSync(file, PHOTO)
+  writeFileSync(file, content)
+}
+
+function placePhoto(world: AssertWorld): void {
+  placePublicFile(world, 'photo.png', PHOTO)
 }
 
 Given('表紙のスライドの背景に、写真が指定されている', async function (this: AssertWorld) {
@@ -405,6 +409,89 @@ Given('2 枚目のスライドだけに、半透明の黒を重ねた写真が�
   const body = photoArea(BODY_BACKGROUND, '/photo.png', COVER_BACKGROUND.overlay)
   writeProject(this, { ...project, slides: project.slides.map((slide, index) => ({ ...slide, layout: 'plain', ...(index === 1 && { body }) })) })
   placePhoto(this)
+})
+
+// ---- 装飾（CSS の ::before と ::after）の背景の画像 ----
+
+export const HEADING_DECORATION = { width: 120, height: 60 }
+export const LIST_TEXT_COLOR: readonly [number, number, number] = [20, 140, 20]
+export const ICON_COLOR = RED
+const LIST_ITEM = '地域ごとの売上の合計を、前の年の同じ月の合計と比べる'
+
+function decoratedArea(overlay?: string): string {
+  const { width, height, style } = BODY_BACKGROUND
+  return [
+    '<div class="area"></div>',
+    '',
+    '<style>',
+    `.area { position: relative; width: ${String(width)}px; height: ${String(height)}px }`,
+    `.area::before { content: ""; position: absolute; inset: 0; background-image: ${overlay === undefined ? '' : `${overlay}, `}url(/photo.png); ${style} }`,
+    '</style>',
+  ].join('\n')
+}
+
+function listOf(text: string, decoration: string): string {
+  const color = `rgb(${LIST_TEXT_COLOR.join(', ')})`
+  return [
+    `<ul class="items"><li>${text}</li></ul>`,
+    '',
+    '<style>',
+    `.items li { list-style: none; width: 400px; margin: 0; padding: 0; font-size: 20px; color: ${color} }`,
+    decoration,
+    '</style>',
+  ].join('\n')
+}
+
+const ICON_STYLE = 'content: ""; display: inline-block; width: 20px; height: 20px; margin-right: 8px; background: url(/icon.png) center / contain no-repeat'
+const LIST_DECORATION = `.items li::before { ${ICON_STYLE} }`
+
+Given('スライドの見出しに、写真を背景に指定した装飾がある', async function (this: AssertWorld) {
+  const { width, height } = HEADING_DECORATION
+  const body = [
+    '<h2 class="decorated">地域ごとの売上</h2>',
+    '',
+    '<style>',
+    `.decorated { position: relative; margin: 0; padding-left: ${String(width + 20)}px; line-height: ${String(height)}px }`,
+    `.decorated::before { content: ""; position: absolute; left: 0; top: 0; width: ${String(width)}px; height: ${String(height)}px; background: url(/photo.png) center / cover }`,
+    '</style>',
+  ].join('\n')
+  await createProject(this, [{ layout: 'plain', heading: HEADINGS[0], body }])
+  placePhoto(this)
+})
+
+Given('スライドの本文に、写真を背景に指定した装飾がある', async function (this: AssertWorld) {
+  await createProject(this, [{ layout: 'plain', heading: HEADINGS[0], body: decoratedArea() }])
+  placePhoto(this)
+})
+
+Given('装飾の写真に、半透明の黒が重なっている', function (this: AssertWorld) {
+  changeSlide(this, 1, slide => ({ ...slide, body: decoratedArea(COVER_BACKGROUND.overlay) }))
+})
+
+Given('スライドの本文に、記号の無い箇条書きがある', async function (this: AssertWorld) {
+  await createProject(this, [{ layout: 'plain', heading: HEADINGS[0], body: listOf('売上', '') }])
+})
+
+Given('箇条書きの項目の先頭に、アイコンの画像を背景に指定した装飾がある', function (this: AssertWorld) {
+  changeSlide(this, 1, slide => ({ ...slide, body: listOf('売上', LIST_DECORATION) }))
+  placePublicFile(this, 'icon.png', buildPng(40, 40, ICON_COLOR))
+})
+
+Given('項目の文字が、2 行に折り返している', function (this: AssertWorld) {
+  changeSlide(this, 1, slide => ({ ...slide, body: listOf(LIST_ITEM, LIST_DECORATION) }))
+})
+
+// 写真のほかの画像を含めないように、すべてのスライドを plain のレイアウトにする
+Given('2 枚目のスライドだけに、写真を背景に指定した装飾がある', function (this: AssertWorld) {
+  const project = projectOf(this)
+  writeProject(this, { ...project, slides: project.slides.map((slide, index) => ({ ...slide, layout: 'plain', ...(index === 1 && { body: decoratedArea() }) })) })
+  placePhoto(this)
+})
+
+Given('スライドの文の途中に、アイコンの画像を背景に指定した装飾が、文字と同じ行に並んでいる', async function (this: AssertWorld) {
+  const body = `<p>今月の売上は、<span class="trend">前年の同じ月</span>を上回った。</p>\n\n<style>\n.trend::before { ${ICON_STYLE} }\n</style>`
+  await createProject(this, [{ layout: 'plain', heading: HEADINGS[0], body }])
+  placePublicFile(this, 'icon.png', buildPng(40, 40, ICON_COLOR))
 })
 
 Given('スライドが、ローカルのテーマのレイアウトを使用している', async function (this: AssertWorld) {
