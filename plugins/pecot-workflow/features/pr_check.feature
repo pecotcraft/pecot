@@ -144,7 +144,7 @@ Feature: pr_check
       When エージェントが、base が `integration/demo` の PR を作成する前に、内容の誤りを確認する
       Then ブランチをスタックし直すように案内される
 
-    @system-integration
+    @system-integration @scenario-pr_check-034
     Scenario: `integration/demo` の削除の後に、`main` へのスタックし直しの push が拒否されていると、ブランチをスタックし直すように案内する
       Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
       And ブランチ `feat/demo/12` の作業が、`integration/demo` から開始されている
@@ -155,7 +155,7 @@ Feature: pr_check
       When エージェントが、base が `main` の PR を作成する前に、内容の誤りを確認する
       Then ブランチをスタックし直すように案内される
 
-    @system-integration
+    @system-integration @scenario-pr_check-035
     Scenario: `main` へのスタックし直しの push が拒否された後に、`integration/demo` の PR を読み取らずに PR の内容を確認すると、PR の読み取りとスタックし直しを案内する
       Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
       And ブランチ `feat/demo/12` の作業が、`integration/demo` から開始されている

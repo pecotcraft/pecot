@@ -60,7 +60,7 @@ Feature: 機能
       Then 子のブランチが、`main` の新しい先頭にスタックし直される
       And スタックし直したブランチが、remote に push される
 
-    @component-integration
+    @component-integration @scenario-pecot-workflow-function-016
     Scenario: `integration/demo` が `main` へマージされて削除された後に、`main` を base として指定すると、誤りを案内しない
       Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
       And ブランチ `feat/demo/12` が、親の PR のマージ先の `integration/demo` へスタックし直されている
@@ -70,7 +70,7 @@ Feature: 機能
       When エージェントが、base が `main` の PR を作成する前に、内容の誤りを確認する
       Then 誤りが案内されない
 
-    @component-integration
+    @component-integration @scenario-pecot-workflow-function-017
     Scenario: `integration/demo` が `main` へマージされて削除された後に、`integration/demo` を base として指定すると、`main` を案内する
       Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
       And ブランチ `feat/demo/12` が、親の PR のマージ先の `integration/demo` へスタックし直されている
@@ -80,7 +80,7 @@ Feature: 機能
       When エージェントが、base が `integration/demo` の PR を作成する前に、内容の誤りを確認する
       Then base を `main` に変更するように案内される
 
-    @system-integration
+    @system-integration @scenario-pecot-workflow-function-018
     Scenario: `integration/demo` へスタックし直した後に、`integration/demo` が `main` へマージされて削除されていると、`main` へスタックし直す
       Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
       And ブランチ `feat/demo/12` が、親の PR のマージ先の `integration/demo` へスタックし直されている
@@ -91,7 +91,7 @@ Feature: 機能
       Then 子のブランチが、`main` の新しい先頭にスタックし直される
       And スタックし直したブランチが、remote に push される
 
-    @system
+    @system @scenario-pecot-workflow-function-019
     Scenario: `integration/demo` から開始した作業で、`integration/demo` が `main` へマージされて削除されていると、`main` へスタックし直す
       Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
       And ブランチ `feat/demo/12` の作業が、`integration/demo` から開始されている
@@ -129,7 +129,7 @@ Feature: 機能
       And `feat/demo/10` の変更の扱いを、利用者に確認するように案内される
       And 手元の子のブランチが、変化しない
 
-    @component-integration
+    @component-integration @scenario-pecot-workflow-function-020
     Scenario: `integration/demo` が PR のマージ前に削除された状態で、`main` を base として指定すると、`integration/demo` の PR がマージされていないことを案内する
       Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
       And ブランチ `feat/demo/12` が、親の PR のマージ先の `integration/demo` へスタックし直されている
@@ -140,7 +140,7 @@ Feature: 機能
       Then `integration/demo` の PR がマージされずに、`integration/demo` が削除されたことが案内される
       And `integration/demo` の変更の扱いを、利用者に確認するように案内される
 
-    @system-integration
+    @system-integration @scenario-pecot-workflow-function-021
     Scenario: `integration/demo` が PR のマージ前に削除された状態で、子のブランチをスタックし直すと、ブランチを変更せずに失敗を返す
       Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
       And ブランチ `feat/demo/12` が、親の PR のマージ先の `integration/demo` へスタックし直されている
@@ -152,7 +152,7 @@ Feature: 機能
       And `integration/demo` の変更の扱いを、利用者に確認するように案内される
       And 手元の子のブランチが、変化しない
 
-    @system
+    @system @scenario-pecot-workflow-function-022
     Scenario: `integration/demo` の過去の PR が `main` へマージされていても、最新の PR がマージされずに閉じていると、ブランチを変更せずに失敗を返す
       Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
       And ブランチ `feat/demo/12` が、親の PR のマージ先の `integration/demo` へスタックし直されている

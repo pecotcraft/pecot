@@ -676,7 +676,7 @@ Feature: 外部インタフェース
       And 読み取りの結果が空なら、利用者に確認するように案内される
       And 手元の子のブランチが、変化しない
 
-    @component-integration
+    @component-integration @scenario-pecot-workflow-external-interface-073
     Scenario: `integration/demo` の PR を読み取らずに PR の内容を確認すると、`integration/demo` の PR の読み取りを案内する
       Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
       And ブランチ `feat/demo/12` が、親の PR のマージ先の `integration/demo` へスタックし直されている
@@ -685,7 +685,7 @@ Feature: 外部インタフェース
       When エージェントが、`integration/demo` の PR を読み取らずに、PR を作成する前に、内容の誤りを確認する
       Then `integration/demo` の PR を、`list_pull_requests` で読み取るように案内される
 
-    @system
+    @system @scenario-pecot-workflow-external-interface-074
     Scenario: `integration/demo` の PR を読み取らずにスタックし直すと、ブランチを変更せずに、`integration/demo` の PR の読み取りを案内する
       Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
       And ブランチ `feat/demo/12` が、親の PR のマージ先の `integration/demo` へスタックし直されている
@@ -695,7 +695,7 @@ Feature: 外部インタフェース
       Then `integration/demo` の PR を、`list_pull_requests` で読み取るように案内される
       And 手元の子のブランチが、変化しない
 
-    @system
+    @system @scenario-pecot-workflow-external-interface-075
     Scenario: `integration/demo` の PR が 1 件も無いと、ブランチを変更せずに、`integration/demo` の PR の読み取りと、利用者への確認を案内する
       Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
       And ブランチ `feat/demo/12` が、親の PR のマージ先の `integration/demo` へスタックし直されている
