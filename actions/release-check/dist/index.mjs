@@ -7937,6 +7937,16 @@ function isSchemaError(error) {
     return error instanceof GitHubAPIError && SCHEMA_ERROR_PHRASES.some(phrase => error.message.includes(phrase));
 }
 
+// 変更の要求の間隔。1 つのインスタンスを、複数のクライアントと gh の実行で共有できる。
+/**
+startedAt（performance.now のミリ秒）から milliseconds が経過するまで待つ。setTimeout は指定した時間より早く完了することがあるので、経過した時間を確認し、不足すればもう一度待つ
+*/
+async function waitSince(startedAt, milliseconds) {
+    const remaining = () => milliseconds - (performance.now() - startedAt);
+    for (let rest = remaining(); rest > 0; rest = remaining())
+        await setTimeout$1(Math.ceil(rest));
+}
+
 // JSON の null を表す定数。GraphQL の変数や JSON の出力に null が要る箇所は、これを使う。
 // `unicorn/no-null` を外すのはここ 1 か所だけにする。
 // eslint-disable-next-line unicorn/no-null -- JSON の null を表す唯一の定数
@@ -8516,7 +8526,7 @@ or authenticate with the GitHub CLI:
                 if (!(error instanceof TransportFailure))
                     throw error;
             }
-            await setTimeout$1(retryDelayMilliseconds(retryCount));
+            await waitSince(performance.now(), retryDelayMilliseconds(retryCount));
         }
         return this.sendOnce(method, url, headers, body);
     }

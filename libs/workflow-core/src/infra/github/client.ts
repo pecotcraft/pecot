@@ -7,7 +7,6 @@
 // - 失敗の文は httpx と gql の文言を写す。
 
 import path from 'node:path'
-import { setTimeout as delay } from 'node:timers/promises'
 
 import { isJsonObject, parseJsonText } from '../../domain/json.js'
 import type { JsonObject } from '../../domain/json.js'
@@ -42,6 +41,7 @@ import {
   GitHubRateLimitError,
   RateLimitStop,
 } from './errors.js'
+import { waitSince } from './mutation-interval.js'
 import type { MutationInterval } from './mutation-interval.js'
 import { asObject, isTruthy } from './payload.js'
 
@@ -653,7 +653,7 @@ or authenticate with the GitHub CLI:
       catch (error: unknown) {
         if (!(error instanceof TransportFailure)) throw error
       }
-      await delay(retryDelayMilliseconds(retryCount))
+      await waitSince(performance.now(), retryDelayMilliseconds(retryCount))
     }
     return this.sendOnce(method, url, headers, body)
   }

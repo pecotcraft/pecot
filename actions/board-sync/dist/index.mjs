@@ -7197,16 +7197,21 @@ function isSchemaError(error) {
 // GitHub の公式の文書の推奨値（Rate limits and query limits for the GraphQL API）
 const MUTATION_INTERVAL_MILLISECONDS = 1000;
 /**
+startedAt（performance.now のミリ秒）から milliseconds が経過するまで待つ。setTimeout は指定した時間より早く完了することがあるので、経過した時間を確認し、不足すればもう一度待つ
+*/
+async function waitSince(startedAt, milliseconds) {
+    const remaining = () => milliseconds - (performance.now() - startedAt);
+    for (let rest = remaining(); rest > 0; rest = remaining())
+        await setTimeout$1(Math.ceil(rest));
+}
+/**
 変更の要求の間隔を 1 秒以上にする。要求を 1 件ずつ送信する呼び出し側だけが使用する
 */
 class MutationInterval {
     lastCompletedAt;
     async wait() {
-        if (this.lastCompletedAt === undefined)
-            return;
-        const remaining = Math.ceil(this.lastCompletedAt + MUTATION_INTERVAL_MILLISECONDS - performance.now());
-        if (remaining > 0)
-            await setTimeout$1(remaining);
+        if (this.lastCompletedAt !== undefined)
+            await waitSince(this.lastCompletedAt, MUTATION_INTERVAL_MILLISECONDS);
     }
     /**
     前の変更の要求の完了から 1 秒が経過するまで待ち、send を実行する。send が失敗しても、完了の時刻を記録する
@@ -10122,7 +10127,7 @@ or authenticate with the GitHub CLI:
                 if (!(error instanceof TransportFailure))
                     throw error;
             }
-            await setTimeout$1(retryDelayMilliseconds(retryCount));
+            await waitSince(performance.now(), retryDelayMilliseconds(retryCount));
         }
         return this.sendOnce(method, url, headers, body);
     }
