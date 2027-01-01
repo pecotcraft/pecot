@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import Any
 
@@ -30,6 +31,8 @@ _MAIN_ONLY_VARIABLES = {
     "PECOT_TEST_LEVELS",
     "PECOT_TEST_FEATURES_SCENARIOS",
 }
+# 8: CI の処理のディレクトリ。リリースのコミットで場所が違うので、変数で参照する。
+_CI_SCRIPT = re.compile(r'bash "\$CI_DIR/(bin/[a-z-]+\.sh)"')
 
 
 def _job(workflow: str) -> dict[str, Any]:
@@ -55,7 +58,9 @@ def _compared(name: str, step: dict[str, Any]) -> dict[str, Any]:
     return {
         "uses": step.get("uses"),
         "with": step.get("with"),
-        "run": None if name in _DIFFERENT_RUN else step.get("run"),
+        "run": None
+        if name in _DIFFERENT_RUN
+        else _CI_SCRIPT.sub(r"libs/repo/ci/\1", step.get("run", "")),
         "env": step.get("env", {}),
         "if": step.get("if"),
         "continue-on-error": step.get("continue-on-error"),

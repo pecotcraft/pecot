@@ -440,6 +440,7 @@ def test_cli_fails_when_unit_has_no_release_group(
 
 D = "d" * 40
 _REPORT_LANES = "libs/repo/ci/src/test_report/report-lanes.json"
+_OLD_REPORT_LANES = "libs/ci/src/test_report/report-lanes.json"
 
 
 def _rlane(
@@ -696,6 +697,7 @@ def test_cli_report_release_without_report_lanes_has_empty_matrix(
                 f"merge-base --is-ancestor {A} main": {},
                 f"merge-base --is-ancestor {A} {A}": {},
                 f"rev-parse --verify --quiet {A}:{_REPORT_LANES}": {"code": 1},
+                f"rev-parse --verify --quiet {A}:{_OLD_REPORT_LANES}": {"code": 1},
             },
         )
     with when_step("--report release を付けて release_sources.py を実行する"):
@@ -721,6 +723,27 @@ def test_git_reader_returns_none_without_the_path(
         read = release_sources._git_reader(repo, _REPORT_LANES)(A)
     with then_step("例外を発生させず、None を返す"):
         assert read is None
+
+
+@allure.title("git のリーダーは、1 つ目のパスが存在しない commit では、2 つ目のパスを読む")
+def test_git_reader_falls_back_to_the_old_path(
+    repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """`_git_reader` に 2 つのパスを渡す場合のテストです。開発ツールのディレクトリを移動する前のリリースの commit では、移動する前の場所の `report-lanes.json` を読むことを確認します。"""
+    with given_step("2 つ目のパスだけがある commit を応答する git のテストダブルがある"):
+        _git_responds(
+            tmp_path,
+            monkeypatch,
+            {
+                f"rev-parse --verify --quiet {A}:{_REPORT_LANES}": {"code": 1},
+                f"rev-parse --verify --quiet {A}:{_OLD_REPORT_LANES}": {},
+                f"show {A}:{_OLD_REPORT_LANES}": {"stdout": '[{"project": "a"}]'},
+            },
+        )
+    with when_step("その commit から 2 つのパスを順に読む"):
+        read = release_sources._git_reader(repo, _REPORT_LANES, _OLD_REPORT_LANES)(A)
+    with then_step("2 つ目のパスの内容を返す"):
+        assert read == [{"project": "a"}]
 
 
 @allure.title("git のリーダーは、パスが存在しない場合と、blob を読めない場合を区別する")
@@ -909,6 +932,22 @@ def test_build_runs_steps_in_order(
         }
         # 呼ぶスクリプトは、作業ツリーの外の写しを使う。
         assert (temp / "pages-release-tools/dev-container.sh").is_file()
+
+
+@allure.title("移動する前のコミットを骨組みにすると、libs/docs-site/ のサイトを梱包する")
+def test_build_packs_the_site_of_the_old_directory(
+    tmp_path: Path, workspace: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """開発ツールのディレクトリを移動する前のリリースの commit を、骨組みにする場合のテストです。サイトの出力先の `libs/docs-site/docs/_build` を梱包することを確認します。"""
+    with given_step("サイトの出力が libs/docs-site/ にある"):
+        runner = FakeRunner(workspace)
+        (workspace / "libs/docs-site/docs/_build").mkdir(parents=True)
+    with when_step("リリース版の build を実行する"):
+        rc, _, out = _main(tmp_path, workspace, runner)
+    with then_step("libs/docs-site/docs/_build を梱包する"):
+        assert rc == 0, capsys.readouterr().err
+        build = f"{workspace}/libs/docs-site/docs/_build"
+        assert runner.calls[-1] == ("tar", "-C", build, "-cf", f"{out}/site.tar", ".")
 
 
 @allure.title(

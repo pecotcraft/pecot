@@ -123,7 +123,11 @@ class Build:
     def pack(self) -> None:
         self._restore_owner()
         self.out.mkdir(parents=True, exist_ok=True)
-        build_dir = self.workspace / "libs/repo/docs-site/docs/_build"
+        # #1933 より前のリリースのコミットを骨組みにすると、docs-site は libs/docs-site/ にある。
+        found = [
+            self.workspace / d / "docs/_build" for d in ("libs/repo/docs-site", "libs/docs-site")
+        ]
+        build_dir = next((d for d in found if d.is_dir()), found[0])
         self._must(["tar", "-C", str(build_dir), "-cf", str(self.out / "site.tar"), "."])
         (self.out / "release-sources.json").write_text(
             json.dumps(self.sources.record(), ensure_ascii=False, indent=2) + "\n", encoding="utf-8"

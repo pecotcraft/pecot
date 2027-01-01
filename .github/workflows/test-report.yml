@@ -175,6 +175,7 @@ jobs:
           persist-credentials: false
 
       # dev container の取得と起動より前に替え、そのコミットの .devcontainer の定義で動かす。
+      # #1933 より前のリリースのコミットでは、CI の処理が libs/ci/ にある。
       - &report-commit
         name: Check out report commit
         run: |
@@ -184,27 +185,30 @@ jobs:
             exit 1
           fi
           git checkout --force "$COMMIT"
+          ci_dir=libs/repo/ci
+          [ -d "$ci_dir" ] || ci_dir=libs/ci
+          echo "CI_DIR=$ci_dir" >> "$GITHUB_ENV"
 
       - &prefetch
         name: Start pulling dev container image
-        run: libs/repo/ci/bin/dev-container.sh prefetch
+        run: bash "$CI_DIR/bin/dev-container.sh" prefetch
 
       - &up
         name: Start dev container
         id: up
-        run: libs/repo/ci/bin/dev-container.sh up
+        run: bash "$CI_DIR/bin/dev-container.sh" up
 
       # テストが落ちても結果を上げ、レポートに載せる。
       - name: Run tests
         continue-on-error: true
         run: |
           # shellcheck disable=SC2016
-          libs/repo/ci/bin/dev-container.sh exec -- 'cd /workspaces/base/pecot && pnpm exec nx run "$CHECKS_LANE" --skip-nx-cache'
+          bash "$CI_DIR/bin/dev-container.sh" exec -- 'cd /workspaces/base/pecot && pnpm exec nx run "$CHECKS_LANE" --skip-nx-cache'
 
       - &restore-owner
         name: Restore workspace owner
         if: always()
-        run: libs/repo/ci/bin/dev-container.sh restore-owner
+        run: bash "$CI_DIR/bin/dev-container.sh" restore-owner
 
       # 結果が無くても source.json は上げる。欠けたことは report の ResultsCheck がテストスイートの名前を出して落とす。
       - &stage-results
@@ -328,7 +332,7 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.sandbox-token.outputs.token }}
           PECOT_RUN_TOKEN: ${{ github.token }}
-        run: libs/repo/ci/bin/sandbox-repo.sh sweep
+        run: bash "$CI_DIR/bin/sandbox-repo.sh" sweep
 
       - name: Create sandbox repository
         id: sandbox-repo
@@ -337,7 +341,7 @@ jobs:
           GH_TOKEN: ${{ steps.sandbox-token.outputs.token }}
         run: |
           set -euo pipefail
-          libs/repo/ci/bin/sandbox-repo.sh create "$((SANDBOX_INDEX_BASE + 1))" > "$RUNNER_TEMP/sandbox-repo"
+          bash "$CI_DIR/bin/sandbox-repo.sh" create "$((SANDBOX_INDEX_BASE + 1))" > "$RUNNER_TEMP/sandbox-repo"
           cat "$RUNNER_TEMP/sandbox-repo" >> "$GITHUB_OUTPUT"
           sed -e 's/^repository=/PECOT_SANDBOX_REPOSITORY=/' -e 's/^project_number=/PECOT_SANDBOX_PROJECT_NUMBER=/' "$RUNNER_TEMP/sandbox-repo" >> "$GITHUB_ENV"
 
@@ -350,7 +354,7 @@ jobs:
           GH_TOKEN: ${{ steps.sandbox-token.outputs.token }}
         run: |
           set -euo pipefail
-          libs/repo/ci/bin/sandbox-repo.sh create "$((SANDBOX_INDEX_BASE + 2))" > "$RUNNER_TEMP/sandbox-repo-second"
+          bash "$CI_DIR/bin/sandbox-repo.sh" create "$((SANDBOX_INDEX_BASE + 2))" > "$RUNNER_TEMP/sandbox-repo-second"
           cat "$RUNNER_TEMP/sandbox-repo-second" >> "$GITHUB_OUTPUT"
           sed -e 's/^repository=/PECOT_SANDBOX_SECOND_REPOSITORY=/' -e 's/^project_number=/PECOT_SANDBOX_SECOND_PROJECT_NUMBER=/' "$RUNNER_TEMP/sandbox-repo-second" >> "$GITHUB_ENV"
 
@@ -390,7 +394,7 @@ jobs:
           PECOT_CI_AWS_READER_SSO_ROLE_NAME: ${{ matrix.lane == 'pecot-tools:test-features-aws' && (secrets.PECOT_CI_AWS_READER_SSO_ROLE_NAME || vars.PECOT_CI_AWS_READER_SSO_ROLE_NAME) || '' }}
         run: |
           # shellcheck disable=SC2016
-          libs/repo/ci/bin/dev-container.sh exec -- 'cd /workspaces/base/pecot && pnpm exec nx run "$CHECKS_LANE" --skip-nx-cache'
+          bash "$CI_DIR/bin/dev-container.sh" exec -- 'cd /workspaces/base/pecot && pnpm exec nx run "$CHECKS_LANE" --skip-nx-cache'
 
       # テストの間に最初のトークンが切れていても片付けられるよう、片付けの前に作り直す。
       - name: Create cleanup token
@@ -427,8 +431,8 @@ jobs:
           GH_TOKEN: ${{ steps.cleanup-token.outputs.token }}
         run: |
           set -euo pipefail
-          libs/repo/ci/bin/sandbox-repo.sh delete "pecotcraft/pecot-ci-tmp-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$((SANDBOX_INDEX_BASE + 1))"
-          libs/repo/ci/bin/sandbox-repo.sh delete "pecotcraft/pecot-ci-tmp-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$((SANDBOX_INDEX_BASE + 2))"
+          bash "$CI_DIR/bin/sandbox-repo.sh" delete "pecotcraft/pecot-ci-tmp-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$((SANDBOX_INDEX_BASE + 1))"
+          bash "$CI_DIR/bin/sandbox-repo.sh" delete "pecotcraft/pecot-ci-tmp-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$((SANDBOX_INDEX_BASE + 2))"
 
       - *restore-owner
       - *stage-results

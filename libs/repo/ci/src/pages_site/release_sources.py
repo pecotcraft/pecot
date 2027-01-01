@@ -22,6 +22,8 @@ from types import ModuleType
 from typing import cast
 
 REPORT_LANES = "libs/repo/ci/src/test_report/report-lanes.json"
+# #1933 より前のリリースのコミットでの場所。
+OLD_REPORT_LANES = "libs/ci/src/test_report/report-lanes.json"
 TARGETS = "libs/repo/docs-site/targets.json"
 NX_JSON = "nx.json"
 _SHA = re.compile(r"[0-9a-f]{40}")
@@ -356,12 +358,17 @@ def _git_ancestor(root: Path) -> Callable[[str, str], bool]:
     return is_ancestor
 
 
-def _git_reader(root: Path, path: str) -> Callable[[str], object | None]:
-    """コミットの path を JSON で読む。ファイルが無ければ None。"""
+def _git_reader(root: Path, *paths: str) -> Callable[[str], object | None]:
+    """コミットの paths のうち、最初にあるファイルを JSON で読む。どのファイルも無ければ None。"""
+
+    def has(commit: str, path: str) -> bool:
+        # blob の無い clone では show が blob を取りに行くので、パスの有無は tree だけで引く。
+        done = _git(root, "rev-parse", "--verify", "--quiet", f"{commit}:{path}")
+        return done.returncode == 0
 
     def read(commit: str) -> object | None:
-        # blob の無い clone では show が blob を取りに行くので、パスの有無は tree だけで引く。
-        if _git(root, "rev-parse", "--verify", "--quiet", f"{commit}:{path}").returncode != 0:
+        path = next((path for path in paths if has(commit, path)), None)
+        if path is None:
             return None
         text = _git_out(root, "show", f"{commit}:{path}")
         try:
@@ -398,7 +405,7 @@ def resolve_report_git(root: Path, *, main: str) -> ReportSources:
         units(root).values(),
         commit_of=_git_commit_of(root),
         is_ancestor=_git_ancestor(root),
-        read_lanes=_git_reader(root, REPORT_LANES),
+        read_lanes=_git_reader(root, REPORT_LANES, OLD_REPORT_LANES),
         main=main,
         log=_log,
     )

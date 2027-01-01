@@ -467,6 +467,35 @@ def test_tests_switch_to_report_commit_before_the_dev_container() -> None:
 
 
 @allure.title(
+    "レポートのコミットで CI の処理が {ci_dir} にあると、後の step はその場所の処理を使う"
+)
+@pytest.mark.parametrize("ci_dir", ["libs/repo/ci", "libs/ci"])
+def test_report_commit_finds_the_ci_directory(tmp_path: Path, ci_dir: str) -> None:
+    """`Check out report commit` の step を、git をテストダブルに替えて実行するテストです。開発ツールのディレクトリを移動する前のリリースのコミットでも、`CI_DIR` が、CI の処理のあるディレクトリになることを確認します。"""
+    with given_step(f"CI の処理が {ci_dir} にあるコミットの作業ツリーがある"):
+        repo, commands = tmp_path / "repo", tmp_path / "commands"
+        (repo / ci_dir).mkdir(parents=True)
+        commands.mkdir()
+        (commands / "git").write_text("#!/bin/sh\n", encoding="utf-8")
+        (commands / "git").chmod(0o755)
+        variables = tmp_path / "github-env"
+    with when_step("step の run を実行する"):
+        run_attached(
+            ["bash", "-c", _step("tests", "Check out report commit")["run"]],
+            cwd=repo,
+            env={
+                **os.environ,
+                "PATH": f"{commands}{os.pathsep}{os.environ['PATH']}",
+                "COMMIT": "a" * 40,
+                "GITHUB_ENV": str(variables),
+            },
+            check=True,
+        )
+    with then_step("CI_DIR が、そのディレクトリになる"):
+        assert read_output(variables) == f"CI_DIR={ci_dir}\n"
+
+
+@allure.title(
     "tests の job は、1 つのテストスイートを実行し、テストが失敗しても job は失敗させない"
 )
 def test_tests_run_one_lane_without_failing_the_job() -> None:
@@ -485,7 +514,7 @@ def test_tests_run_one_lane_without_failing_the_job() -> None:
         for name in ("Restore workspace owner", "Stage results", "Upload results"):
             assert _step("tests", name)["if"] == "always()", name
         assert _step("tests", "Restore workspace owner")["run"] == (
-            "libs/repo/ci/bin/dev-container.sh restore-owner"
+            'bash "$CI_DIR/bin/dev-container.sh" restore-owner'
         )
 
 

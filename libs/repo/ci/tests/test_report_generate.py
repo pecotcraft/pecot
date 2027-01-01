@@ -30,6 +30,7 @@ _REPO = Path(__file__).resolve().parents[4]
 _CONFIG = _REPO / "libs/repo/ci/src/test_report/allurerc.mjs"
 SHA_A = "a" * 40
 SHA_B = "b" * 40
+SHA_C = "c" * 40
 
 _LANES = [
     {
@@ -1030,27 +1031,30 @@ def _git_responds(
 def test_git_lanes_at_reads_the_file_of_a_commit(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """`git_lanes_at` のテストです。`git show` が中身を返すコミットからは `report-lanes.json` を読みます。`git show` が失敗するコミットでは、7 桁のコミットを含む `InputError` が発生することを確認します。"""
+    """`git_lanes_at` のテストです。`git show` が中身を返すコミットからは `report-lanes.json` を読みます。`git show` が失敗するコミットでは、7 桁のコミットを含む `InputError` が発生することを確認します。開発ツールのディレクトリを移動する前のコミットからは、移動する前の場所の `report-lanes.json` を読みます。"""
     with given_step("コミットごとに `git show` の結果を応答する git のテストダブルがある"):
+        missing: dict[str, object] = {"code": 128, "stderr": "fatal: path does not exist\n"}
         _git_responds(
             tmp_path,
             monkeypatch,
             {
                 f"show {SHA_A}:{generate.LANES_IN_REPO}": {"stdout": json.dumps(_LANES)},
-                f"show {SHA_B}:{generate.LANES_IN_REPO}": {
-                    "code": 128,
-                    "stderr": "fatal: path does not exist\n",
-                },
+                f"show {SHA_B}:{generate.LANES_IN_REPO}": missing,
+                f"show {SHA_B}:{generate.OLD_LANES_IN_REPO}": missing,
+                f"show {SHA_C}:{generate.LANES_IN_REPO}": missing,
+                f"show {SHA_C}:{generate.OLD_LANES_IN_REPO}": {"stdout": json.dumps(_LANES)},
             },
         )
 
     with when_step("それぞれのコミットから report-lanes.json を読む"):
         lanes = generate.git_lanes_at(tmp_path, SHA_A)
+        old = generate.git_lanes_at(tmp_path, SHA_C)
         with pytest.raises(generate.InputError) as raised:
             generate.git_lanes_at(tmp_path, SHA_B)
 
     with then_step("あるコミットは中身を返し、無いコミットは読めないと伝える"):
-        assert (lanes, str(raised.value)) == (
+        assert (lanes, old, str(raised.value)) == (
+            _LANES,
             _LANES,
             f"{SHA_B[:7]} の report-lanes.json を読めません: fatal: path does not exist",
         )

@@ -42,6 +42,8 @@ else:
 REPO_ROOT = _HERE.parents[4]
 DEFAULT_LANES = _HERE / "report-lanes.json"
 LANES_IN_REPO = DEFAULT_LANES.relative_to(REPO_ROOT).as_posix()
+# #1933 より前のリリースのコミットでの場所。
+OLD_LANES_IN_REPO = "libs/ci/src/test_report/report-lanes.json"
 CONFIG = _HERE / "allurerc.mjs"
 HISTORY_ENV = "PECOT_REPORT_HISTORY"
 VARIABLES_ENV = "PECOT_REPORT_VARIABLES"
@@ -97,16 +99,19 @@ def lane_table(raw: object, file: str = "report-lanes.json") -> LaneTable:
 
 def git_lanes_at(root: Path, commit: str) -> object:
     """コミットの report-lanes.json を git から読む。"""
-    done = subprocess.run(
-        ["git", "show", f"{commit}:{LANES_IN_REPO}"],
-        cwd=root,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    if done.returncode != 0:
-        raise InputError(f"{commit[:7]} の report-lanes.json を読めません: {done.stderr.strip()}")
-    return json.loads(done.stdout)
+    error = ""
+    for path in (LANES_IN_REPO, OLD_LANES_IN_REPO):
+        done = subprocess.run(
+            ["git", "show", f"{commit}:{path}"],
+            cwd=root,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if done.returncode == 0:
+            return json.loads(done.stdout)
+        error = done.stderr.strip()
+    raise InputError(f"{commit[:7]} の report-lanes.json を読めません: {error}")
 
 
 def _check_lane(name: object, where: str, table: LaneTable) -> str:
