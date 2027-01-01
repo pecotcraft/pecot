@@ -281,7 +281,8 @@ export async function convertSlide(
         const source = await inlineImage(url, isLayered ? /^image\// : undefined)
         inlined = inlined.replace(url, () => source)
       }
-      if (isLayered) flattenBackground(element, style, inlined)
+      // 画像として表示する SVG は外部の URL を読み込まないので、data: にできない画像があれば置き換えない
+      if (isLayered && !/url\("(?!data:)/.test(inlined)) flattenBackground(element, style, inlined)
       else if (inlined !== background) element.style.setProperty('background-image', inlined, 'important')
     }
 

@@ -299,11 +299,12 @@ describe('convertSlide', () => {
   })
 
   it.for([
-    { name: '写真', ok: true, type: 'image/png', source: 'data:image/png;base64,cA==' },
-    { name: 'HTML のエラーページ', ok: true, type: 'text/html', source: 'https://example.invalid/photo' },
-    { name: '404 の応答の画像', ok: false, type: 'image/png', source: 'https://example.invalid/photo' },
-  ])('グラデーションを重ねた背景の URL が $name を返すと、背景を 1 つの SVG にして exportToPptx へ渡す', async ({ ok, type, source }) => {
-    await explains('グラデーションと画像を重ねた `background-image` を、`convertSlide` が 1 つの SVG の画像に置き換えるテストです。取得した画像だけを `data:` の URL で SVG に含め、画像でない応答とエラーの応答では元の URL を維持することを確認します。')
+    { name: '写真', ok: true, type: 'image/png', expected: 'url(&quot;data:image/png;base64,cA==&quot;)' },
+    { name: 'HTML のエラーページ', ok: true, type: 'text/html', expected: undefined },
+    { name: '404 の応答の画像', ok: false, type: 'image/png', expected: undefined },
+  ])('グラデーションを重ねた背景の URL が $name を返すと、画像を取得できたときだけ、背景を 1 つの SVG にして exportToPptx へ渡す', async ({ ok, type, expected }) => {
+    await explains('グラデーションと画像を重ねた `background-image` を、`convertSlide` が 1 つの SVG の画像に置き換えるテストです。画像を取得できた場合だけ置き換え、画像でない応答とエラーの応答では、元の背景を維持することを確認します。')
+    const layers = 'linear-gradient(rgba(0, 0, 0, 0.2), rgba(0, 0, 0, 0.7)), url("https://example.invalid/photo")'
     const received: string[] = []
     givenStepSync('グラデーションと画像を重ねた背景の要素がある', () => {
       vi.stubGlobal('fetch', () => Promise.resolve({ ok, blob: () => Promise.resolve(new Blob(['p'], { type })) }))
@@ -314,26 +315,34 @@ describe('convertSlide', () => {
           return Promise.resolve(new Blob([new Uint8Array([1])]))
         },
       })
-      document.body.innerHTML = '<div class="slidev-page" style="display:block"><div style="background-image: linear-gradient(#0003, #000b), url(https://example.invalid/photo)"></div></div>'
+      document.body.innerHTML = `<div class="slidev-page" style="display:block"><div style='background-image: ${layers}'></div></div>`
     })
     await whenStep('スライドを変換する', async () => await convertSlide(new FakePage().asPage(), 1, 'slide-', outDir, makeLogger(), defaultExportToPptxOptions))
-    thenStepSync('背景が、グラデーションと期待する URL を含む 1 つの SVG になっている', () => {
-      const svg = atob(/^url\("data:image\/svg\+xml;base64,([^"]+)"\)$/.exec(received[0] ?? '')?.[1] ?? '')
-      expect(svg).toContain('linear-gradient(')
-      expect(svg).toContain(`url(&quot;${source}&quot;)`)
+    thenStepSync('画像を取得できたときは画像を含む SVG に、ほかのときは元の背景になっている', () => {
+      const svg = /^url\("data:image\/svg\+xml;base64,([^"]+)"\)$/.exec(received[0] ?? '')?.[1]
+      if (expected === undefined) expect(received).toStrictEqual([layers])
+      else expect(atob(svg ?? '')).toContain(expected)
     })
   })
 
-  it('svg 要素の背景にグラデーションと画像を重ねても、エラーにせず PPTX を書き出す', async () => {
-    await explains('`offsetWidth` を持たない `svg` 要素の背景のテストです。この要素の背景でグラデーションと画像を重ねても、`convertSlide` が例外を発生させず、PPTX ファイルを書き出すことを確認します。')
+  it('svg 要素の背景にグラデーションと画像を重ねても、エラーにせず、元の背景のまま exportToPptx へ渡す', async () => {
+    await explains('`offsetWidth` を持たない `svg` 要素の背景のテストです。この要素の背景でグラデーションと画像を重ねても、`convertSlide` が例外を発生させず、背景を置き換えないことを確認します。')
+    const layers = 'linear-gradient(rgba(0, 0, 0, 0.2), rgba(0, 0, 0, 0.7)), url("https://example.invalid/photo")'
+    const received: string[] = []
     givenStepSync('グラデーションと画像を重ねた背景の svg 要素がある', () => {
       vi.stubGlobal('fetch', () => Promise.resolve({ ok: true, blob: () => Promise.resolve(new Blob(['p'], { type: 'image/png' })) }))
-      document.body.innerHTML = '<div class="slidev-page" style="display:block"><svg style="background-image: linear-gradient(#0003, #000b), url(https://example.invalid/photo)"></svg></div>'
+      vi.stubGlobal('domToPptx', {
+        // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- DOM 要素の test 内 stub
+        exportToPptx: (slide: Readonly<Element>): Promise<Blob> => {
+          received.push(slide.querySelector('svg')?.style.backgroundImage ?? '')
+          return Promise.resolve(new Blob([new Uint8Array([1])]))
+        },
+      })
+      document.body.innerHTML = `<div class="slidev-page" style="display:block"><svg style='background-image: ${layers}'></svg></div>`
     })
-    const result = await whenStep('スライドを変換する', async () => await convertSlide(new FakePage().asPage(), 8, 'slide-', outDir, makeLogger(), defaultExportToPptxOptions))
-    const written = await whenStep('書き出された PPTX を読む', async () => await readFile(result.pptxPath))
-    thenStepSync('PPTX の中身が空でない', () => {
-      expect(written.length).toBeGreaterThan(0)
+    await whenStep('スライドを変換する', async () => await convertSlide(new FakePage().asPage(), 8, 'slide-', outDir, makeLogger(), defaultExportToPptxOptions))
+    thenStepSync('svg 要素の背景が、元の背景のままになっている', () => {
+      expect(received).toStrictEqual([layers])
     })
   })
 
