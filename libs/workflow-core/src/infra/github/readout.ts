@@ -40,6 +40,7 @@ PR なのに number が無ければ GitHubAPIError
 export function readPullRequest(node: JsonValue | undefined): PullRequestReadout | undefined {
   if (!isTruthy(node)) return undefined
   const path = 'pullRequest'
+  const mergedAt = jsonField(node, 'mergedAt')
   return {
     number: requireNumber(jsonField(node, 'number'), `${path}.number`),
     repository: readRepository(node, path),
@@ -48,6 +49,7 @@ export function readPullRequest(node: JsonValue | undefined): PullRequestReadout
     baseRefName: requireString(jsonField(node, 'baseRefName'), `${path}.baseRefName`),
     isDraft: jsonField(node, 'isDraft') === true,
     isCrossRepository: jsonField(node, 'isCrossRepository') === true,
+    ...typeof mergedAt === 'string' && { mergedAt },
   }
 }
 

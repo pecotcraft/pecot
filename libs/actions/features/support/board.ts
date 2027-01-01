@@ -5,7 +5,7 @@ import type { World } from '@cucumber/cucumber'
 import { z } from 'zod'
 
 import type { RecordedRequest, ResponseRule, ResponseSpec } from '../../../workflow-core/tests/_helpers/fake-github/server.js'
-import { prerequisitesRule } from '../../../workflow-core/tests/_helpers/prerequisites.js'
+import { prerequisitesRule, pullRequestNode } from '../../../workflow-core/tests/_helpers/prerequisites.js'
 import type { IssueSpec, PullRequestSpec } from '../../../workflow-core/tests/_helpers/prerequisites.js'
 import { graphqlRule, restRule } from '../../tests/_helpers/github-rules.js'
 import { respondWithError } from './github-errors.js'
@@ -108,6 +108,10 @@ export interface BoardScenario {
   active: string | undefined
   repositories: { readonly name: string, developBranch: string | undefined }[]
   readonly facts: Map<number, IssueFacts>
+  /**
+  head のブランチの名前ごとの PR。前提の PR のマージ先のブランチから作成した PR に使う
+  */
+  readonly branchPullRequests: Map<string, readonly PullRequestSpec[]>
   readonly rejected: Rejection[]
   /**
   GraphQL API のレート制限の残りと、解除の時刻（epoch の秒）
@@ -142,6 +146,7 @@ export function boardScenarioOf(world: World): BoardScenario {
     active: undefined,
     repositories: [{ name: 'demo', developBranch: 'main' }],
     facts: new Map(),
+    branchPullRequests: new Map(),
     rejected: [],
     rateLimit: { remaining: 4900, reset: 1_800_000_000 },
     deletedByOther: undefined,
@@ -301,7 +306,11 @@ export function boardRules(scenario: BoardScenario): readonly ResponseRule[] {
     const list = graphqlRule('ListProjectItems', { node: { items: { nodes, pageInfo: { hasNextPage: false, endCursor: null } } } }, { projectId: board.projectId })
     return [lenient(list), ...board.cards.flatMap(card => cardRules(scenario, board, card))]
   })
-  return [...rejectionRules(scenario), rateLimit, ...boards]
+  const branches = Array.from(scenario.branchPullRequests, ([head, pullRequests]) => {
+    const nodes = pullRequests.map(pullRequest => pullRequestNode({ ...pullRequest, head }, OWNER, 'demo'))
+    return lenient(graphqlRule('ListPullRequestsByHead', { repository: { pullRequests: { pageInfo: { hasNextPage: false }, nodes } } }, { headRefName: head }))
+  })
+  return [...rejectionRules(scenario), rateLimit, ...branches, ...boards]
 }
 
 function nameOf(names: ReadonlyMap<string, string>, options: Readonly<Record<string, string>>, optionId: string): string | undefined {
@@ -354,7 +363,7 @@ function apply(scenario: BoardScenario, change: BoardChange): void {
 }
 
 function isOtherWrite(request: RecordedRequest): boolean {
-  return request.type === 'rest' ? request.method !== 'GET' : !['ListProjectItems', 'GetIssuePrerequisites', 'UpdateProjectItemField', DELETION].includes(request.operation)
+  return request.type === 'rest' ? request.method !== 'GET' : !['ListProjectItems', 'GetIssuePrerequisites', 'ListPullRequestsByHead', 'UpdateProjectItemField', DELETION].includes(request.operation)
 }
 
 /**

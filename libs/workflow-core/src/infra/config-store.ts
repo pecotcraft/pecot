@@ -254,6 +254,22 @@ export function configLookupFailure(lookup: Exclude<ConfigLookup, { readonly kin
 }
 
 /**
+設定ファイルの repositories に追加する項目の案内
+*/
+export function repositoryEntryHint(target: Readonly<RepositoryReference>): string {
+  return `an entry with "owner": "${target.owner}", "name": "${target.repository}" and "develop_branch" to repositories`
+}
+
+/**
+対象のリポをどの設定も含まないときの、登録の案内。projects/ のすべての設定ファイルの絶対パスを添える
+*/
+export function registrationHint(target: Readonly<RepositoryReference>): string {
+  const directory = projectsDirectory()
+  const files = listProjectConfigNames().map(name => path.join(directory, `${name}.json`))
+  return `add ${repositoryEntryHint(target)} of the config file of its board: ${files.join(', ')}`
+}
+
+/**
 設定が 2 つ以上あって選べないときの文。`project` の入力の案内と候補の名前を添える
 */
 export function ambiguousMessage(headline: string, names: readonly string[], commandPath: readonly string[]): HintedText {

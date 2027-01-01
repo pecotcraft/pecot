@@ -18,7 +18,7 @@ import {
   findCycle,
   hasReadinessChanged,
   hasStarted,
-  isDone,
+  isClosedByMerge,
   isInReview,
   isStackedOn,
   judgeReadiness,
@@ -95,18 +95,18 @@ function judge(prerequisites: readonly Prerequisite[] | 'read-failed', over: { t
   return result
 }
 
-describe('isDone・isInReview・hasStarted', () => {
+describe('isClosedByMerge・isInReview・hasStarted', () => {
   it('PR を持たない closed の Issue と、merged の PR だけを持つ open の Issue は、済んだとみなさない', async () => {
-    await explains('Issue が済んだ状態かどうかを判定する、`isDone` のテストです。PR を持たない closed の Issue や、merged の PR だけを持つ open の Issue が、済んだ状態にならないことを確認します。')
+    await explains('Issue が済んだ状態かどうかを判定する、`isClosedByMerge` のテストです。PR を持たない closed の Issue や、merged の PR だけを持つ open の Issue が、済んだ状態にならないことを確認します。')
     const facts = givenStepSync('PR を持たない closed の Issue と、merged の PR だけを持つ open の Issue と、済んだ Issue がある', () => ({
       closedWithoutPullRequest: issue(1, { state: 'closed' }),
       mergedOpen: issue(1, { pullRequests: [pullRequest(1, 'a', DEV, { state: 'merged' })] }),
       done: merged(1),
     }))
     const judged = whenStepSync('それぞれを済んだ状態かどうかで判定する', () => ({
-      closedWithoutPullRequest: isDone(facts.closedWithoutPullRequest),
-      mergedOpen: isDone(facts.mergedOpen),
-      done: isDone(facts.done),
+      closedWithoutPullRequest: isClosedByMerge(facts.closedWithoutPullRequest),
+      mergedOpen: isClosedByMerge(facts.mergedOpen),
+      done: isClosedByMerge(facts.done),
     }))
     thenStepSync('済んだ Issue だけを済んだ状態と判定する', () => {
       expect(judged.closedWithoutPullRequest).toBe(false)
@@ -899,7 +899,7 @@ describe('toIssueFacts', () => {
       return { first, second, third }
     })
     thenStepSync('それぞれ済んだ・PR 中・着手済みの状態になる', () => {
-      expect(first && isDone(first)).toBe(true)
+      expect(first && isClosedByMerge(first)).toBe(true)
       expect(first?.branches).toEqual(['b1'])
       expect(second && isInReview(second)).toBe(true)
       expect(second?.pullRequests[0]?.isDraft).toBe(true)

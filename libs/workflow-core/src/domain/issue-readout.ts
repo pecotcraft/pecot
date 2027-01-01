@@ -24,6 +24,10 @@ export interface PullRequestReadout {
   readonly baseRefName: string
   readonly isDraft: boolean
   readonly isCrossRepository: boolean
+  /**
+  マージの時刻。マージしていなければ省く
+  */
+  readonly mergedAt?: string
 }
 
 /**

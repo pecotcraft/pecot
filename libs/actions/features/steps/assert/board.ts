@@ -110,6 +110,14 @@ Given('#{int} は、マージされた PR で閉じられている', function (t
   Object.assign(factsOf(boardScenarioOf(this), number), { state: 'CLOSED', pullRequests: [{ number: number * 10, state: 'MERGED' }] })
 })
 
+Given(/^#(\d+) は閉じられていて、その PR が `([\w/-]+)` へマージされている$/u, function (this: World, number: number, base: string) {
+  Object.assign(factsOf(boardScenarioOf(this), number), { state: 'CLOSED', pullRequests: [{ number: number * 10, state: 'MERGED', base }] })
+})
+
+Given(/^`([\w/-]+)` は、開発ブランチの `main` へマージされていない$/u, function (this: World, branch: string) {
+  boardScenarioOf(this).branchPullRequests.set(branch, [])
+})
+
 Given('#{int} は、マージされた PR の無いまま閉じられている', function (this: World, number: number) {
   Object.assign(factsOf(boardScenarioOf(this), number), { state: 'CLOSED', pullRequests: [] })
 })

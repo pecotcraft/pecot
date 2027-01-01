@@ -209,11 +209,11 @@ Feature: 共通ルール
   Rule: ツールは、入力が定義に合わない呼び出しでは、手元のリポジトリと GitHub を変更せずに、定義に合わない入力の名前と理由を返す
 
     @component-integration @scenario-pecot-workflow-common-rules-023
-    Scenario: 設定の項目に、定義に無い `foo` を指定すると、`key` に指定できる値を返す
+    Scenario: ワークフローの名前に、定義に無い `foo` を指定すると、指定できる名前を返す
       Given アクティブなプロジェクトがある
-      When エージェントが、定義に無い項目 `foo` の設定を取得する
+      When エージェントが、定義に無い名前 `foo` を指定して、ワークフローを配置する
       Then 入力の誤りを理由に、失敗する
-      And `key` に指定できる値として、`aggregation_repo` が返される
+      And 指定できるワークフローの名前として、`github-ops` が返される
 
     @component-integration @scenario-pecot-workflow-common-rules-024
     Scenario: 必須の入力 `branch` を省略すると、`branch` が無いことを返す
@@ -283,7 +283,7 @@ Feature: 共通ルール
     @component-integration @scenario-pecot-workflow-common-rules-032
     Scenario: アクティブなプロジェクトの設定ファイルに `owner` と `project` が無いと、2 つの項目の不足を理由として返す
       Given アクティブなプロジェクトの設定ファイルに、必須の項目の `owner` と `project` が無い
-      When エージェントが、Epic を作成するリポジトリの設定を取得する
+      When エージェントが、プロジェクトの設定を取得する
       Then 設定ファイルの形式の誤りを理由に、失敗する
       And 設定ファイルに不足している項目として、`owner` と `project` が返される
 
@@ -299,11 +299,11 @@ Feature: 共通ルール
   Rule: ツールは、もし次の操作の決まる失敗が発生したなら、detail に、次の操作をツールの名前と入力の名前で記載する
 
     @component-integration @scenario-pecot-workflow-common-rules-034
-    Scenario: アクティブなプロジェクトが存在しないと、`project_activate` の呼び出しを案内する
+    Scenario: プロジェクトの設定ファイルが無いと、`project_activate` の呼び出しを案内する
       Given リポジトリに、プロジェクトの設定ファイルが無い
-      When エージェントが、Epic を作成するリポジトリの設定と、プロジェクトの設定の要約を 1 回ずつ取得する
-      Then どちらの呼び出しも、アクティブなプロジェクトが無いことを理由に、失敗する
-      And どちらの呼び出しでも、`project_activate` に `project` を指定して呼び出すように案内される
+      When エージェントが、プロジェクトの設定を取得する
+      Then アクティブなプロジェクトが無いことを理由に、失敗する
+      And `project_activate` に `project` を指定して呼び出すように案内される
 
     @system-integration @github @scenario-pecot-workflow-common-rules-035
     Scenario: 既定のブランチに `pecot-github-ops.yml` が無いと、`workflow_install` の呼び出しを案内する
@@ -339,16 +339,11 @@ Feature: 共通ルール
   Rule: ツールは、成功すると、content の最初の text に結果の要約の 1 行を、structuredContent に結果の項目を返す
 
     @component-integration @scenario-pecot-workflow-common-rules-038
-    Scenario Outline: Epic を作成するリポジトリの設定を取得すると、最初の text に設定の値の 1 行を返す（<設定>）
-      Given Epic を作成するリポジトリの設定が、<設定>になっている
-      When エージェントが、Epic を作成するリポジトリの設定を取得する
-      Then 最初の text に、`<要約>` が表示される
-      And 結果の項目として、<項目>が返される
-
-      Examples:
-        | 設定           | 要約         | 項目             |
-        | `acme/roadmap` | acme/roadmap | `key` と `value` |
-        | 未設定         | none         | `key` だけ       |
+    Scenario: プロジェクトの設定を取得すると、最初の text にボードの 1 行を返す
+      Given プロジェクトの設定 `ghes.example.com_acme_board_acme` に、`acme/demo` だけが登録されている
+      When エージェントが、プロジェクトの設定を取得する
+      Then 最初の text に、`project: ghes.example.com_acme_board_acme (ghes.example.com, acme #1)` が表示される
+      And 結果の項目として、ボードの番号の `1` が返される
 
     @system @scenario-pecot-workflow-common-rules-039
     Scenario: プロジェクトの設定の一覧と作業の状態を取得すると、最初の text に見出しを返す
@@ -377,7 +372,7 @@ Feature: 共通ルール
     @component-integration @scenario-pecot-workflow-common-rules-042
     Scenario: 呼び出しが失敗しても、最後の text に structuredContent と同じ内容を返す
       Given リポジトリに、プロジェクトの設定ファイルが無い
-      When エージェントが、Epic を作成するリポジトリの設定を取得する
+      When エージェントが、プロジェクトの設定を取得する
       Then アクティブなプロジェクトが無いことを理由に、失敗する
       And 最後の text に、structuredContent と同じ内容が返される
 
@@ -534,7 +529,7 @@ Feature: 共通ルール
     @system-integration @scenario-pecot-workflow-common-rules-059
     Scenario: 読み取りのツールを呼び出しても、リポジトリのファイルとブランチが変化しない
       Given セッションのディレクトリが、開発ブランチを `main` に設定した `acme/demo` の clone になっている
-      When エージェントが、プロジェクトの設定の一覧・Epic を作成するリポジトリの設定・作業の状態を 1 回ずつ取得する
+      When エージェントが、プロジェクトの設定の一覧・プロジェクトの設定・作業の状態を 1 回ずつ取得する
       Then リポジトリのファイルが、`.pecot` の下も含めて、変化しない
       And リポジトリのブランチが、変化しない
 
@@ -650,3 +645,9 @@ Feature: 共通ルール
       When Claude が、`gh` で PR を作成する
       Then `hooks-config.json` を読み取れなかったことの警告が、標準エラーに出力される
       And コマンドが拒否される
+
+  @req-pecot-workflow-common-rules-028
+  Rule: pecot-workflow は、pecot のテンプレートで本文を作成すると、会話と手元のファイルにだけある根拠の内容を、本文に記載する
+
+  @req-pecot-workflow-common-rules-029
+  Rule: pecot-workflow は、pecot のテンプレートで本文を作成すると、GitHub が同じ画面に表示する情報を、本文に記載しない

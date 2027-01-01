@@ -236,13 +236,8 @@ Given('リポジトリに、プロジェクトの設定ファイルが無い', f
 
 Given('アクティブなプロジェクトの設定ファイルに、必須の項目の `owner` と `project` が無い', function (this: World) {
   const directory = projectDirectory(this, configFiles('{"host":"github.com"}'))
+  useFakeGit(this)
   stateOf(this).paths.set('config', path.join(directory, CONFIG_FILE))
-})
-
-Given(/^Epic を作成するリポジトリの設定が、(未設定|`[^`]+`)になっている$/u, function (this: World, value: string) {
-  const extra = value === '未設定' ? {} : { aggregation_repo: value.slice(1, -1) }
-  const config = configJson(extra)
-  projectDirectory(this, configFiles(config))
 })
 
 Given('アクティブなプロジェクトの設定ファイルの host が、`ghes.example.com` になっている', function (this: World) {
@@ -269,12 +264,6 @@ Given('`acme\\/demo` の設定に、開発ブランチが無い', function (this
   const directory = projectDirectory(this, configFiles(configJson({ repositories: [{ owner: 'acme', name: 'demo' }] })))
   useFakeGit(this)
   stateOf(this).paths.set('config', path.join(directory, CONFIG_FILE))
-})
-
-Given('使用中の設定ファイルが、`.pecot\\/config\\/projects\\/example-org-1.json` になっている', function (this: World) {
-  const file = `${PROJECTS}/example-org-1.json`
-  const directory = projectDirectory(this, { [file]: configJson(), [`${PROJECTS}/.active`]: 'example-org-1.json\n' })
-  stateOf(this).paths.set('config', path.join(directory, file))
 })
 
 Given('作業ディレクトリが、`acme\\/other` のクローンになっている', function (this: World) {

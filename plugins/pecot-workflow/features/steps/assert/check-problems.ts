@@ -70,13 +70,14 @@ function assertFirstLine(world: World, field: string, code: string, line: string
 作業の Issue のブランチを確認する呼び出し。Given が用意した読み取りの結果を、すべて reads に指定する
 */
 export function branchCall(world: World, changes: Fields = {}, readChanges: Fields = {}): ToolCall {
-  const { repository, issues, blockedBy, pullRequests } = issueReadsOf(world)
+  const { repository, issues, blockedBy, pullRequests, branchPullRequests } = issueReadsOf(world)
   const [owner, name] = repository.split('/', 2)
   const prerequisites = [...issues].map(([number]) => number).filter(number => number !== WORK)
   const reads = {
     issues: Array.from(issues.values(), issue => ({ issue })),
     ...blockedBy !== undefined && { blocked_by: [blockedBy] },
     ...pullRequests.size > 0 && { pull_requests: Array.from(pullRequests, ([, read]) => read) },
+    ...branchPullRequests.size > 0 && { branch_pull_requests: Array.from(branchPullRequests, ([branch, result]) => ({ repository: 'acme/demo', branch, result })) },
     ...hasCards(world) && { project_items: prerequisites.map(number => ({ issue: `${repository}/${String(number)}`, result: boardCards(world) })) },
     ...readChanges,
   }
@@ -105,6 +106,11 @@ When(/^エージェントが、Issue とその前提のどちらも読み取ら�
 
 When(/^エージェントが、前提の Issue の PR を読み取らずに、Issue のブランチを `([\w/-]+)` から作成できるかを確認する$/u, async function (this: World, base: string) {
   issueReadsOf(this).pullRequests.clear()
+  await callTools(this, [branchCall(this, { base })])
+})
+
+When(/^エージェントが、`([\w/-]+)` の PR を読み取らずに、Issue のブランチを `([\w/-]+)` から作成できるかを確認する$/u, async function (this: World, branch: string, base: string) {
+  issueReadsOf(this).branchPullRequests.delete(branch)
   await callTools(this, [branchCall(this, { base })])
 })
 
@@ -144,6 +150,23 @@ Then('前提の Issue の作業が開始されていないため、作業を開�
 
 Then('前提の Issue が PR のマージ無しで閉じたため、作業を開始できないと判定される', function (this: World) {
   assertFirstLine(this, 'issue', 'prerequisite-open', '#7 is blocked by #5 (closed without merge: #5)')
+})
+
+Then('前提の変更が `main` に含まれていないため、作業を開始できないと判定される', function (this: World) {
+  assertFirstLine(this, 'issue', 'prerequisite-open', '#7 is blocked by #5 (not in main: #5 (merged into feat/4))')
+})
+
+Then(/^前提の変更があるブランチとして、`([\w/-]+)` が表示される$/u, function (this: World, branch: string) {
+  const { message } = assertProblem(this, { field: 'issue', code: 'prerequisite-open' })
+  assert.ok(message.includes(`- #5: merged into ${branch}, not in main`), message)
+})
+
+Then('作成元に指定するブランチが案内されない', function (this: World) {
+  assert.deepEqual(problemsOf(this).flatMap(({ candidates }) => candidates ?? []), [])
+})
+
+Then('前提の Issue を閉じる案内が表示されない', function (this: World) {
+  assert.ok(problemsOf(this).every(({ message }) => !/\bclose #5\b/u.test(message)), JSON.stringify(problemsOf(this)))
 })
 
 Then('前提の Issue の PR のマージを待つため、作業を開始できないと判定される', function (this: World) {
@@ -186,8 +209,13 @@ Then('前提の Issue のカードを、公式の MCP のツール `projects_lis
 })
 
 Then('前提の Issue の PR を、公式の MCP のツール `pull_request_read` で読み取るように案内される', function (this: World) {
-  const message = 'whether the branch can stack on its prerequisites is not decided: pass the result of pull_request_read (method get) for acme/demo#11 in reads.pull_requests to decide it'
-  assertProblems(this, [{ field: 'base', code: 'read-required', message }])
+  const { message } = assertProblem(this, { field: 'base', code: 'read-required' })
+  assert.ok(message.endsWith(' is not decided: pass the result of pull_request_read (method get) for acme/demo#11 in reads.pull_requests to decide it'), message)
+})
+
+Then(/^`([\w/-]+)` の PR を、公式の MCP のツール `list_pull_requests` で読み取るように案内される$/u, function (this: World, branch: string) {
+  const { message } = assertProblem(this, { field: 'base', code: 'read-required' })
+  assert.ok(message.includes(`list_pull_requests (head: "acme:${branch}", state: "all"`), message)
 })
 
 // issue_check
@@ -207,7 +235,11 @@ async function checkTask(world: World, changes: Fields, reads: Fields = {}, stat
 }
 
 function readIssues(world: World): Fields {
-  return { issues: Array.from(issueReadsOf(world).issues.values(), issue => ({ issue })) }
+  const { issues, pullRequests } = issueReadsOf(world)
+  return {
+    issues: Array.from(issues.values(), issue => ({ issue })),
+    ...pullRequests.size > 0 && { pull_requests: Array.from(pullRequests, ([, read]) => read) },
+  }
 }
 
 interface SubIssueCheck {

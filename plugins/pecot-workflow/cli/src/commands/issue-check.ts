@@ -22,7 +22,7 @@ import { defineTool } from '@pecot/workflow-core/commands-shared/command-definit
 import { PROJECT_INPUT } from '@pecot/workflow-core/commands-shared/command-stop.js'
 import { createOutput } from '@pecot/workflow-core/commands-shared/output.js'
 import type { Output } from '@pecot/workflow-core/commands-shared/output.js'
-import { columnNames, configFor, developmentBranchOf, issueText, judgeMove, parseReads, prerequisiteFacts, READ_ISSUES, READ_PROJECT_FIELDS, READ_PROJECT_ITEMS, READ_PULL_REQUESTS, stackUndecidedHint, unreadProblem } from './check-reads.js'
+import { columnNames, configFor, developmentBranchOf, issueText, judgeMove, parseReads, prerequisiteFacts, READ_BRANCH_PULL_REQUESTS, READ_ISSUES, READ_PROJECT_FIELDS, READ_PROJECT_ITEMS, READ_PULL_REQUESTS, undecidedText, unreadProblem } from './check-reads.js'
 import type { BoardShape, ParsedReads } from './check-reads.js'
 import { CHECK_RESULT_SHAPE } from './check-result.js'
 import type { CheckProblem } from './check-result.js'
@@ -93,6 +93,7 @@ const ISSUE_CHECK_INPUT = z.object({
     project_items: READ_PROJECT_ITEMS.describe('Results of projects_list with method list_project_items (every page): the cards of the prerequisites, to tell a prerequisite in Pending'),
     project_fields: READ_PROJECT_FIELDS,
     pull_requests: READ_PULL_REQUESTS,
+    branch_pull_requests: READ_BRANCH_PULL_REQUESTS,
   }).optional().describe('Results of the official GitHub MCP reads the check needs'),
 })
 
@@ -476,10 +477,11 @@ function expectedColumns(target: Readonly<Target>, prerequisites: readonly Resol
     hasPrerequisites: true,
     board,
     pullRequests: context.parsed.pullRequests,
+    branchPullRequests: context.parsed.branchPullRequests,
     developmentBranch: developmentBranchOf(context.config, target.home),
   })
   if (judged.stackUndecided !== undefined) {
-    findings.warn(target, `whether the Issue can stack on its prerequisites is not decided: ${stackUndecidedHint(judged.stackUndecided, context.config)}; Ready and Blocked are both accepted`)
+    findings.warn(target, `${undecidedText('the Issue', judged.stackUndecided, context.config)}; Ready and Blocked are both accepted`)
     return [name('ready', 'Ready'), blocked]
   }
   return [judged.move?.column?.to === 'Ready' ? name('ready', 'Ready') : blocked]
