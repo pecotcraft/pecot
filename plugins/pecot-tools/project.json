@@ -51,12 +51,12 @@
         "runtime",
         "env"
       ],
-      "outputs": ["{projectRoot}/test-results/test-features/allure-results"],
+      "outputs": ["{projectRoot}/test-results/test-features/allure-results", "{projectRoot}/test-results/test-features/cucumber-messages"],
       "metadata": {
         "description": "features/ の Scenario のうち、@system と @system-integration の無いものを Cucumber.js で実行する。step 定義は cli/src を直に読み、awscli の代わりに cli/tests の awscli のテストダブルを起動する。"
       },
       "options": {
-        "command": "rm -rf test-results/test-features/allure-results && pnpm exec cucumber-js --config features/cucumber.mjs --tags 'not @system and not @system-integration' --format-options '{\"resultsDir\":\"test-results/test-features/allure-results\"}'",
+        "command": "rm -rf test-results/test-features/allure-results test-results/test-features/cucumber-messages && pnpm exec cucumber-js --config features/cucumber.mjs --format message:test-results/test-features/cucumber-messages/messages.ndjson --tags 'not @system and not @system-integration' --format-options '{\"resultsDir\":\"test-results/test-features/allure-results\"}'",
         "cwd": "plugins/pecot-tools"
       }
     },
@@ -81,7 +81,7 @@
         "runtime",
         "env"
       ],
-      "outputs": ["{projectRoot}/test-results/test-features-aws/allure-results"],
+      "outputs": ["{projectRoot}/test-results/test-features-aws/allure-results", "{projectRoot}/test-results/test-features-aws/cucumber-messages"],
       "metadata": {
         "description": "features/ の @system と @system-integration の Scenario のうち、@eval の無いものをすべて Cucumber.js で実行する。<feature>:<line> で Scenario を指定できる。.feature は、実行する Scenario の中身のハッシュ（system-pickles.mjs）を入力にする。Rule: の文と、実行しない Scenario の変更では実行し直さない。CI は、PECOT_TEST_FEATURES_SCENARIOS で、変更した Scenario だけを実行させる。"
       },

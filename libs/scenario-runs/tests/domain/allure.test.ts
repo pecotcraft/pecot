@@ -63,6 +63,17 @@ describe('allureResult', () => {
     })
   })
 
+  it('識別子のある Scenario の結果に、機能のタグと、識別子から計算した testCaseId を付ける', async () => {
+    await explains('記録を Allure の結果にする処理のテストです。識別子のある Scenario の場合に、機能の識別子のタグと、`testCaseId`・`historyId` を付けることを確認します。')
+    const scenario = givenStepSync('識別子のある Scenario がある', () => ({ ...SCENARIO, tags: ['@system', '@scenario-w-help-001'] }))
+    const result = whenStepSync('Allure の結果にする', () => allureResult({ project: 'pecot-workflow', scenario, record: record('passed'), uuid: 'u5', now: NOW }))
+    thenStepSync('タグと ID がある', () => {
+      expect(result.labels.filter(label => label.name === 'tag').map(label => label.value)).toEqual(['@system', '@scenario-w-help-001', '@feature-w-help'])
+      expect(result.testCaseId).toMatch(/^[0-9a-f]{32}$/)
+      expect(result.historyId).toMatch(/^[0-9a-f]{32}\.[0-9a-f]{32}$/)
+    })
+  })
+
   it('failed の assert の記録は、step を unknown にして commit を理由に書く', async () => {
     await explains('記録を Allure の結果にする処理のテストです。failed の assert の記録の場合に、落ちた step が分からないので step を `unknown` にし、理由に commit を書くことを確認します。')
     const given = givenStepSync('failed の記録がある', () => record('failed'))

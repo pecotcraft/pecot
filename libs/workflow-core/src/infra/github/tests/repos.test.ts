@@ -929,3 +929,32 @@ describe('getRepositorySettings', () => {
     })
   })
 })
+
+function resource(remaining: number, reset: number): { readonly remaining: number, readonly reset: number } {
+  return { remaining, reset }
+}
+
+describe('getRateLimitReset', () => {
+  it.each([
+    { name: 'REST API の残りが 0', core: resource(0, 100), graphql: resource(1, 200), reset: 100_000 },
+    { name: 'GraphQL API の残りが 0', core: resource(1, 300), graphql: resource(0, 200), reset: 200_000 },
+    { name: '両方の残りが 0', core: resource(0, 300), graphql: resource(0, 200), reset: 300_000 },
+    { name: '両方に残りがある', core: resource(1, 300), graphql: resource(1, 200), reset: undefined },
+  ])('$name のとき、解除の時刻を決める', async ({ core, graphql, reset }) => {
+    await explains('レート制限が解除される時刻を読む `getRateLimitReset` のテストです。残りが 0 の API の `reset` をミリ秒で返し、両方が 0 なら遅いほうを返すことを確認します。残りがあれば `undefined` を返します。')
+    const { client } = await givenStep('レート制限の残りを返す GitHub サーバのテストダブルとクライアントがある', async () => await startClient([restResponse('GET', '/rate_limit', { status: 200, body: { resources: { core, graphql } } })]))
+    const result = await whenStep('解除の時刻を取得する', async () => await client.getRateLimitReset())
+    await thenStep('残りが 0 の API の解除の時刻を返す', () => {
+      expect(result).toBe(reset)
+    })
+  })
+
+  it('レート制限が無効の GHES が 404 を返すと、undefined を返す', async () => {
+    await explains('`getRateLimitReset` のテストです。レート制限が無効の GitHub Enterprise Server が 404 を返す場合に、例外を発生させず `undefined` を返すことを確認します。')
+    const { client } = await givenStep('404 を返す GitHub サーバのテストダブルとクライアントがある', async () => await startClient([restResponse('GET', '/rate_limit', { status: 404, body: { message: 'Rate limiting is not enabled.' } })]))
+    const result = await whenStep('解除の時刻を取得する', async () => await client.getRateLimitReset())
+    await thenStep('undefined を返す', () => {
+      expect(result).toBeUndefined()
+    })
+  })
+})

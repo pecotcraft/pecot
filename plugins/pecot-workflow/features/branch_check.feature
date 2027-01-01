@@ -6,6 +6,7 @@ Feature: branch_check
   @req-branch_check-005
   Rule: branch_check は、もし Issue が閉じているなら、Issue を再び開くように案内する
 
+    @scenario-branch_check-001
     Scenario: Issue が閉じていると、Issue を再び開くように案内する
       Given `acme/demo` の開発ブランチが `main` に設定されている
       And `acme/demo` に、閉じた Issue がある
@@ -15,18 +16,21 @@ Feature: branch_check
   @req-branch_check-011
   Rule: branch_check は、もし前提の Issue の完了を待つ必要があるなら、作業を開始できない理由を返す
 
+    @scenario-branch_check-002
     Scenario: 前提の Issue に PR が無いと、前提の Issue の作業が開始されていないことを理由として返す
       Given `acme/demo` の開発ブランチが `main` に設定されている
       And Issue の前提の Issue が開いていて、PR が無い
       When エージェントが、Issue のブランチを `main` から作成できるかを確認する
       Then 前提の Issue の作業が開始されていないため、作業を開始できないと判定される
 
+    @scenario-branch_check-003
     Scenario: 前提の Issue が PR のマージ無しで閉じていると、前提の Issue が完了していないことを理由として返す
       Given `acme/demo` の開発ブランチが `main` に設定されている
       And Issue の前提の Issue が、PR のマージ無しで閉じている
       When エージェントが、Issue のブランチを `main` から作成できるかを確認する
       Then 前提の Issue が PR のマージ無しで閉じたため、作業を開始できないと判定される
 
+    @scenario-branch_check-004
     Scenario: Waits for merge に前提の Issue を記載すると、その PR がレビュー中でも、マージ待ちを理由として返す
       Given `acme/demo` の開発ブランチが `main` に設定されている
       And Issue の前提の Issue に、ブランチ `feat/5` から `main` への開いた PR がある
@@ -34,6 +38,7 @@ Feature: branch_check
       When エージェントが、Issue のブランチを `feat/5` から作成できるかを確認する
       Then 前提の Issue の PR のマージを待つため、作業を開始できないと判定される
 
+    @scenario-branch_check-005
     Scenario: 前提の Issue が Pending の列にあると、その PR がレビュー中でも、保留されていることを理由として返す
       Given `acme/demo` の開発ブランチが `main` に設定されている
       And Issue の前提の Issue に、ブランチ `feat/5` から `main` への開いた PR がある
@@ -44,12 +49,14 @@ Feature: branch_check
   @req-branch_check-002
   Rule: branch_check は、スタックできる前提の Issue の PR がレビュー中の間、前提の変更を含むその PR のブランチから作業を開始するように案内する
 
+    @scenario-branch_check-006
     Scenario: 開発ブランチの `main` を作成元にすると、前提の Issue の PR のブランチ `feat/5` を案内する
       Given `acme/demo` の開発ブランチが `main` に設定されている
       And Issue の前提の Issue に、ブランチ `feat/5` から `main` への開いた PR がある
       When エージェントが、Issue のブランチを `main` から作成できるかを確認する
       Then 前提の Issue の PR のブランチ `feat/5` を、作成元に指定するように案内される
 
+    @scenario-branch_check-007
     Scenario: 前提の 2 件の PR がスタックになっていると、両方の変更を含む上の PR のブランチ `feat/6` を案内する
       Given `acme/demo` の開発ブランチが `main` に設定されている
       And Issue の前提の Issue が、`#5` と `#6` の 2 件ある
@@ -61,6 +68,7 @@ Feature: branch_check
   @req-branch_check-012
   Rule: branch_check は、スタックできる前提の Issue の PR がレビュー中の間、スタック先の前提の Issue を返す
 
+    @scenario-branch_check-008
     Scenario: 前提の Issue の PR のブランチ `feat/5` を作成元にすると、スタック先として前提の Issue を返す
       Given `acme/demo` の開発ブランチが `main` に設定されている
       And Issue の前提の Issue に、ブランチ `feat/5` から `main` への開いた PR がある
@@ -71,12 +79,14 @@ Feature: branch_check
   @req-branch_check-001
   Rule: branch_check は、前提の Issue が無いか、すべて完了している間、開発ブランチから作業を開始できると判定する
 
+    @scenario-branch_check-009
     Scenario: 前提の Issue が無いと、開発ブランチの `main` からブランチを作成できると判定する
       Given `acme/demo` の開発ブランチが `main` に設定されている
       And `acme/demo` に、前提の無い開いた Issue がある
       When エージェントが、Issue のブランチを `main` から作成できるかを確認する
       Then 問題が無いと判定される
 
+    @scenario-branch_check-010
     Scenario: 前提の Issue の PR がマージ済みだと、開発ブランチの `main` からブランチを作成できると判定する
       Given `acme/demo` の開発ブランチが `main` に設定されている
       And Issue の前提の Issue が、PR のマージで閉じている
@@ -87,6 +97,7 @@ Feature: branch_check
   @req-branch_check-003
   Rule: branch_check は、前提の Issue が無いか、すべて完了している間、開発ブランチ以外のブランチからも作業を開始できると判定する
 
+    @scenario-branch_check-011
     Scenario: 前提の Issue が無いと、リリースのブランチ `release` からもブランチを作成できると判定する
       Given `acme/demo` の開発ブランチが `main` に設定されている
       And `acme/demo` に、前提の無い開いた Issue がある
@@ -96,12 +107,14 @@ Feature: branch_check
   @req-branch_check-004
   Rule: branch_check は、もし作成元のブランチが指定されていないなら、作業を開始するブランチを案内する
 
+    @scenario-branch_check-012
     Scenario: 前提の Issue が無いと、開発ブランチの `main` を案内する
       Given `acme/demo` の開発ブランチが `main` に設定されている
       And `acme/demo` に、前提の無い開いた Issue がある
       When エージェントが、作成元を決めずに、Issue のブランチを作成できるかを確認する
       Then 作成元に指定するブランチとして、`main` が案内される
 
+    @scenario-branch_check-013
     Scenario: 前提の Issue の PR がレビュー中だと、その PR のブランチ `feat/5` を案内する
       Given `acme/demo` の開発ブランチが `main` に設定されている
       And Issue の前提の Issue に、ブランチ `feat/5` から `main` への開いた PR がある
@@ -111,18 +124,21 @@ Feature: branch_check
   @req-branch_check-006
   Rule: branch_check は、もしブランチの名前が「<接頭辞>/<Issue の番号>」の形式でないなら、Issue を特定できる名前を例示する
 
+    @scenario-branch_check-014
     Scenario: Issue の番号を含まない `feat/list-status` を指定すると、`feat/7` の形式を案内する
       Given `acme/demo` の開発ブランチが `main` に設定されている
       And `acme/demo` に、前提の無い開いた Issue `#7` がある
       When エージェントが、`#7` のブランチを `feat/list-status` の名前で作成できるかを確認する
       Then ブランチの名前を `feat/7` の形式にするように案内される
 
+    @scenario-branch_check-015
     Scenario: ほかの Issue の番号の `feat/17` を指定すると、`feat/7` の形式を案内する
       Given `acme/demo` の開発ブランチが `main` に設定されている
       And `acme/demo` に、前提の無い開いた Issue `#7` がある
       When エージェントが、`#7` のブランチを `feat/17` の名前で作成できるかを確認する
       Then ブランチの名前を `feat/7` の形式にするように案内される
 
+    @scenario-branch_check-016
     Scenario: 番号をハイフンでつないだ `feat/list-status-7` を指定すると、`feat/7` の形式を案内する
       Given `acme/demo` の開発ブランチが `main` に設定されている
       And `acme/demo` に、前提の無い開いた Issue `#7` がある
@@ -132,6 +148,7 @@ Feature: branch_check
   @req-branch_check-007
   Rule: branch_check は、もし作業ディレクトリが Issue のリポジトリのクローンでないなら、Issue のリポジトリのクローンを指定するように案内する
 
+    @scenario-branch_check-017
     Scenario: `acme/other` のクローンで `acme/demo` の Issue を確認すると、`acme/demo` のクローンを指定するように案内する
       Given `acme/demo` の開発ブランチが `main` に設定されている
       And 作業ディレクトリが、`acme/other` のクローンになっている
@@ -142,6 +159,7 @@ Feature: branch_check
   @req-branch_check-008
   Rule: branch_check は、もし Issue のリポジトリがプロジェクトの設定に登録されていないなら、リポジトリを登録する設定ファイルの候補を返す
 
+    @scenario-branch_check-018
     Scenario: 登録されていない `acme/other` の Issue を指定すると、`acme/demo` を登録した設定ファイルの名前を返す
       Given プロジェクトの設定 `ghes.example.com_acme_board_acme` に、`acme/demo` だけが登録されている
       And 作業ディレクトリが、`acme/other` のクローンになっている
@@ -153,6 +171,7 @@ Feature: branch_check
   @req-branch_check-009
   Rule: branch_check は、もし確認に必要な読み取りの結果が不足しているなら、推測で判定せずに、読み取りに使用するツールを返す
 
+    @scenario-branch_check-019
     Scenario: Issue とその前提のどちらも読み取っていないと、両方の読み取りに使用するツールを返す
       Given `acme/demo` の開発ブランチが `main` に設定されている
       And `acme/demo` に、前提の無い開いた Issue がある
@@ -160,12 +179,14 @@ Feature: branch_check
       Then Issue の前提を、公式の MCP のツール `issue_dependency_read` で読み取るように案内される
       And Issue を、公式の MCP のツール `issue_read` で読み取るように案内される
 
+    @scenario-branch_check-020
     Scenario: 前提の Issue の PR を読み取っていないと、PR の読み取りに使用するツールを返す
       Given `acme/demo` の開発ブランチが `main` に設定されている
       And Issue の前提の Issue に、ブランチ `feat/5` から `main` への開いた PR がある
       When エージェントが、前提の Issue の PR を読み取らずに、Issue のブランチを `main` から作成できるかを確認する
       Then 前提の Issue の PR を、公式の MCP のツール `pull_request_read` で読み取るように案内される
 
+    @scenario-branch_check-021
     Scenario: レビュー中の前提の Issue のカードを読み取っていないと、カードの読み取りに使用するツールを返す
       Given `acme/demo` の開発ブランチが `main` に設定されている
       And Issue の前提の Issue に、ブランチ `feat/5` から `main` への開いた PR がある
@@ -175,6 +196,7 @@ Feature: branch_check
   @req-branch_check-010
   Rule: branch_check は、もし問題が 2 件以上あるなら、すべての問題を 1 回の結果で返す
 
+    @scenario-branch_check-022
     Scenario: ブランチの名前の形式が異なり、作成元も決めていないと、両方の問題を返す
       Given `acme/demo` の開発ブランチが `main` に設定されている
       And `acme/demo` に、前提の無い開いた Issue `#7` がある
@@ -182,6 +204,7 @@ Feature: branch_check
       Then ブランチの名前を `feat/7` の形式にするように案内される
       And 作成元に指定するブランチとして、`main` が案内される
 
+    @scenario-branch_check-023
     Scenario: Issue が閉じていて、作成元も決めていないと、両方の問題を返す
       Given `acme/demo` の開発ブランチが `main` に設定されている
       And `acme/demo` に、閉じた Issue がある

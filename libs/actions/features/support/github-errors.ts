@@ -6,9 +6,9 @@ import type { World } from '@cucumber/cucumber'
 import type { ResponseFactory, ResponseSpec } from '../../../workflow-core/tests/_helpers/fake-github/server.js'
 
 /**
-GitHub が返すエラー。disconnect は、応答せずに接続を切断する。secondary-rate-limit-forbidden は、状態コード 403 で返す
+GitHub が返すエラー。disconnect は、応答せずに接続を切断する。名前が rate-limit-forbidden で終わるエラーは、状態コード 403 で返す
 */
-export type Failure = 'bad-gateway' | 'disconnect' | 'forbidden' | 'primary-rate-limit' | 'secondary-rate-limit' | 'secondary-rate-limit-forbidden' | 'something-went-wrong'
+export type Failure = 'bad-gateway' | 'disconnect' | 'forbidden' | 'primary-rate-limit' | 'primary-rate-limit-forbidden' | 'secondary-rate-limit' | 'secondary-rate-limit-forbidden' | 'something-went-wrong'
 
 export interface ErrorReply {
   readonly failure: Failure
@@ -30,6 +30,7 @@ const RESPONSES: ReadonlyMap<Failure, ResponseSpec> = new Map<Failure, ResponseS
   ['disconnect', { status: 0, disconnect: true }],
   ['forbidden', { status: 200, body: { data: null, errors: [{ type: 'FORBIDDEN', message: 'Resource not accessible by integration' }] } }],
   ['primary-rate-limit', { status: 200, headers: { 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': '1800000000' }, body: { errors: [{ type: 'RATE_LIMITED', message: PRIMARY_LIMIT }] } }],
+  ['primary-rate-limit-forbidden', { status: 403, headers: { 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': '1800000000' }, body: { message: PRIMARY_LIMIT, documentation_url: 'https://docs.github.com/rest/overview/rate-limits-for-the-rest-api' } }],
   ['secondary-rate-limit', { status: 200, body: { data: null, errors: [{ message: SECONDARY_LIMIT }] } }],
   ['secondary-rate-limit-forbidden', { status: 403, body: { message: SECONDARY_LIMIT, documentation_url: 'https://docs.github.com/graphql/overview/rate-limits-and-query-limits-for-the-graphql-api' } }],
   ['something-went-wrong', { status: 200, body: { data: null, errors: [{ message: 'Something went wrong while executing your query. Please include `0000:0000:0000` when reporting this issue.' }] } }],
@@ -53,6 +54,13 @@ export function errorReplyOf(world: World): ErrorReply {
 }
 
 /**
+Scenario の GitHub が、エラーを返すかを判定する
+*/
+export function hasErrorReply(world: World): boolean {
+  return REPLIES.has(world)
+}
+
+/**
 エラーの応答を、サーバのテストダブルの応答にする
 */
 export function respondWithError(reply: ErrorReply): ResponseFactory {
@@ -70,6 +78,7 @@ const FAILURES = new Map<string, Failure>([
   ['Something went wrong while executing your query', 'something-went-wrong'],
   ['API rate limit exceeded', 'primary-rate-limit'],
   ['You have exceeded a secondary rate limit', 'secondary-rate-limit'],
+  ['403 API rate limit exceeded', 'primary-rate-limit-forbidden'],
   ['403 You have exceeded a secondary rate limit', 'secondary-rate-limit-forbidden'],
 ])
 

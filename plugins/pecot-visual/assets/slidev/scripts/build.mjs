@@ -19,7 +19,7 @@ const assetRoot = resolve(__dirname, "..");
 // PECOTV_SKIP_LIB_BUILD=1 のときは飛ばす。同じ dist を並行して消し、作り直すのを避けるため。
 if (process.env.PECOTV_SKIP_LIB_BUILD !== "1") {
   const textRules = resolve(assetRoot, "../../vendor/text-rules");
-  const textRulesBuild = spawnSync(process.execPath, [join(textRules, "scripts/build.mjs")], {
+  const textRulesBuild = spawnSync(process.execPath, [join(textRules, "bin/build.mjs")], {
     cwd: textRules,
     stdio: "inherit",
   });

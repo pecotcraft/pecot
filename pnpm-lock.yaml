@@ -835,6 +835,9 @@ importers:
 
   libs/scenario-runs:
     dependencies:
+      '@allurereport/core-api':
+        specifier: 3.33.0
+        version: 3.33.0
       '@cucumber/gherkin':
         specifier: 42.0.1
         version: 42.0.1
@@ -854,9 +857,6 @@ importers:
         specifier: 2.9.1
         version: 2.9.1
     devDependencies:
-      '@allurereport/core-api':
-        specifier: 3.33.0
-        version: 3.33.0
       '@cucumber/cucumber':
         specifier: 13.3.0
         version: 13.3.0
