@@ -203,6 +203,7 @@
         "{projectRoot}/bin/sandbox-repo.sh",
         "{projectRoot}/bin/sandbox-workflows-sync.sh",
         "{projectRoot}/src/sandbox-ops.yml",
+        "{projectRoot}/src/gh/gh",
         "{projectRoot}/bin/claude-worktree-setup.sh",
         "{projectRoot}/src/board-sync/**/*",
         "{projectRoot}/templates/board-sync/template.yaml",
@@ -277,6 +278,13 @@
         "!{workspaceRoot}/libs/workflow-core/**/tests/**/*",
         "!{workspaceRoot}/libs/workflow-core/features/**/*",
         "!{workspaceRoot}/libs/workflow-core/test-levels.txt",
+        "{workspaceRoot}/libs/workflow-core/tests/_helpers/fake-github/**/*",
+        "{workspaceRoot}/packages/pecot-actions/features/support/concurrency-groups.ts",
+        "{workspaceRoot}/packages/pecot-actions/features/support/expression.ts",
+        "{workspaceRoot}/packages/pecot-actions/features/support/workflow-file.ts",
+        "{workspaceRoot}/packages/pecot-actions/features/support/workflow-runner.ts",
+        "{workspaceRoot}/packages/pecot-actions/package.json",
+        "{workspaceRoot}/packages/pecot-actions/release-check/**/*",
         "{workspaceRoot}/libs/text-rules/**/*",
         "!{workspaceRoot}/libs/text-rules/**/tests/**/*",
         "!{workspaceRoot}/libs/text-rules/features/**/*",
@@ -500,6 +508,7 @@
         "{projectRoot}/src/pages_site/served.py",
         "{projectRoot}/bin/sync-playwright-deps.mjs",
         "{projectRoot}/src/sandbox-ops.yml",
+        "{projectRoot}/src/gh/gh",
         "{projectRoot}/bin/sync-runtime-overrides.mjs",
         "{projectRoot}/bin/run-pnpm.sh",
         "{projectRoot}/bin/release-land.sh",
@@ -557,7 +566,7 @@
         "description": "ワークフロー・開発環境・ルートの設定の整合のテスト。"
       },
       "options": {
-        "command": "tools/ci/bin/run-pytest.sh tools/ci/tests/test_board_sync.py tools/ci/tests/test_board_sync_workflow_copy.py tools/ci/tests/test_review_workflow_copy.py tools/ci/tests/test_handoff_workflow_copy.py tools/ci/tests/test_github_ops_workflow_copy.py tools/ci/tests/test_devcontainer_playwright_version.py tools/ci/tests/test_devcontainer_actionlint_feature.py tools/ci/tests/test_tsc_mjs_consistency.py tools/ci/tests/test_pytest_lanes.py tools/ci/tests/test_root_package_manifest.py tools/ci/tests/test_ruleset_main.py tools/ci/tests/test_run_pnpm.py tools/ci/tests/test_cli_output_lines_match.py tools/ci/tests/test_sync_playwright_deps.py tools/ci/tests/test_sync_runtime_overrides.py tools/ci/tests/test_dependabot_commit_workflow.py tools/ci/tests/test_release_workflow.py tools/ci/tests/test_publish_npm_workflow.py tools/ci/tests/test_pages_workflows.py tools/ci/tests/test_report_workflow.py tools/ci/tests/test_report_system_tests_copy.py tools/ci/tests/test_system_integration_workflow.py tools/ci/tests/test_issue_surface_workflow.py tools/ci/tests/test_pecot_rc.py tools/ci/tests/test_pecot_open_rc.py tools/ci/tests/test_workflow_checkouts.py tools/ci/tests/test_ci_report_results.py tools/ci/tests/test_cloud_setup.py tools/ci/tests/test_claude_worktree_setup.py",
+        "command": "tools/ci/bin/run-pytest.sh tools/ci/tests/test_board_sync.py tools/ci/tests/test_board_sync_workflow_copy.py tools/ci/tests/test_review_workflow_copy.py tools/ci/tests/test_handoff_workflow_copy.py tools/ci/tests/test_github_ops_workflow_copy.py tools/ci/tests/test_devcontainer_playwright_version.py tools/ci/tests/test_devcontainer_actionlint_feature.py tools/ci/tests/test_tsc_mjs_consistency.py tools/ci/tests/test_pytest_lanes.py tools/ci/tests/test_root_package_manifest.py tools/ci/tests/test_ruleset_main.py tools/ci/tests/test_run_pnpm.py tools/ci/tests/test_cli_output_lines_match.py tools/ci/tests/test_sync_playwright_deps.py tools/ci/tests/test_sync_runtime_overrides.py tools/ci/tests/test_dependabot_commit_workflow.py tools/ci/tests/test_gh_command.py tools/ci/tests/test_release_workflow.py tools/ci/tests/test_publish_npm_workflow.py tools/ci/tests/test_pages_workflows.py tools/ci/tests/test_report_workflow.py tools/ci/tests/test_report_system_tests_copy.py tools/ci/tests/test_system_integration_workflow.py tools/ci/tests/test_issue_surface_workflow.py tools/ci/tests/test_pecot_rc.py tools/ci/tests/test_pecot_open_rc.py tools/ci/tests/test_workflow_checkouts.py tools/ci/tests/test_ci_report_results.py tools/ci/tests/test_cloud_setup.py tools/ci/tests/test_claude_worktree_setup.py",
         "cwd": "."
       }
     }

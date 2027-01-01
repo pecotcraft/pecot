@@ -5,7 +5,7 @@ import { setTimeout as setTimeout$1 } from 'node:timers/promises';
 import process$1 from 'node:process';
 import * as os from 'os';
 import os__default from 'os';
-import 'crypto';
+import * as crypto from 'crypto';
 import * as fs from 'fs';
 import { promises } from 'fs';
 import 'path';
@@ -7606,7 +7606,6 @@ function unwrap$1(result, owner, repository) {
             throw new DependabotAlertError(`${owner}/${repository}: request failed: ${result.message}`);
         }
         case 'forbidden':
-        case 'rateLimited':
         case 'failure': {
             throw new DependabotAlertError(`${owner}/${repository}: ${describeApiError(result.failure)}`);
         }
@@ -7888,15 +7887,13 @@ class GitHubAuthError extends GitHubAPIError {
 class GitHubNotFoundError extends GitHubAPIError {
 }
 /**
-レート制限エラー（403 Forbidden で rate limit を超えたとき）
-*/
-class GitHubRateLimitError extends GitHubAPIError {
-}
-/**
 秒の単位に切り上げた、UTC の時刻の文
 */
 function secondsText(epochMilliseconds) {
     return new Date(Math.ceil(epochMilliseconds / 1000) * 1000).toISOString().replace('.000Z', 'Z');
+}
+function stopText(action, retryAt) {
+    return `GitHub API rate limit reached; the remaining requests were not sent; ${action} after ${secondsText(retryAt)}`;
 }
 /**
 レート制限で、残りの要求を送信せずに終了する。Issue ごとの失敗として捕捉されないように、GitHubAPIError の子クラスにしない
@@ -7911,9 +7908,15 @@ class RateLimitStop extends PecotError {
     */
     isRetryAtFromResponse;
     constructor(retryAtEpochMilliseconds, isRetryAtFromResponse) {
-        super(`GitHub API rate limit reached; the remaining requests were not sent; re-run this job after ${secondsText(retryAtEpochMilliseconds)}`);
+        super(stopText('re-run this job', retryAtEpochMilliseconds));
         this.retryAt = retryAtEpochMilliseconds;
         this.isRetryAtFromResponse = isRetryAtFromResponse;
+    }
+    /**
+    ツールの呼び出しに返す文。message は job のログに出力する文
+    */
+    get toolMessage() {
+        return stopText('try again', this.retryAt);
     }
 }
 /**
@@ -7938,13 +7941,44 @@ function isSchemaError(error) {
 }
 
 // 変更の要求の間隔。1 つのインスタンスを、複数のクライアントと gh の実行で共有できる。
+// GitHub の公式の文書の推奨値（Rate limits and query limits for the GraphQL API）
+const MUTATION_INTERVAL_MILLISECONDS = 1000;
 /**
-startedAt（performance.now のミリ秒）から milliseconds が経過するまで待つ。setTimeout は指定した時間より早く完了することがあるので、経過した時間を確認し、不足すればもう一度待つ
+startedAt（performance.now のミリ秒）から milliseconds が経過するまで待つ。setTimeout は指定した時間より早く完了することがあるので、経過した時間を確認し、不足すればもう一度待つ。
+signal を取り消すと、AbortError をスローする
 */
-async function waitSince(startedAt, milliseconds) {
+async function waitSince(startedAt, milliseconds, signal) {
     const remaining = () => milliseconds - (performance.now() - startedAt);
     for (let rest = remaining(); rest > 0; rest = remaining())
-        await setTimeout$1(Math.ceil(rest));
+        await setTimeout$1(Math.ceil(rest), undefined, { signal });
+}
+/**
+変更の要求を 1 件ずつ実行し、間隔を 1 秒以上にする
+*/
+class MutationInterval {
+    lastCompletedAt;
+    last = Promise.resolve();
+    async wait() {
+        if (this.lastCompletedAt !== undefined)
+            await waitSince(this.lastCompletedAt, MUTATION_INTERVAL_MILLISECONDS);
+    }
+    /**
+    前の変更の要求の完了から 1 秒が経過するまで待ち、send を実行する。send が失敗しても、完了の時刻を記録する
+    */
+    async run(send) {
+        const previous = this.last;
+        const { promise, resolve } = Promise.withResolvers();
+        this.last = promise;
+        await previous;
+        try {
+            await this.wait();
+            return await send();
+        }
+        finally {
+            this.lastCompletedAt = performance.now();
+            resolve(undefined);
+        }
+    }
 }
 
 // JSON の null を表す定数。GraphQL の変数や JSON の出力に null が要る箇所は、これを使う。
@@ -8125,6 +8159,9 @@ const DEFAULT_API_VERSION = '2022-11-28';
 送信の失敗（接続できない・時間切れ）。Python の httpx の例外に当たり、PecotError ではない
 */
 class TransportFailure extends BaseError {
+    get isTimeout() {
+        return this.cause instanceof Error && this.cause.name === 'TimeoutError';
+    }
 }
 function errorCode(error) {
     return error instanceof Error && 'code' in error && typeof error.code === 'string' ? error.code : undefined;
@@ -8269,12 +8306,10 @@ gql の例外に当たる。分類には文ではなく、応答の状態コー�
 class GraphqlFailure extends BaseError {
     statusCode;
     errorType;
-    responseBody;
     constructor(message, detail = {}) {
         super(message, detail.cause === undefined ? undefined : { cause: detail.cause });
         this.statusCode = detail.statusCode;
         this.errorType = detail.errorType;
-        this.responseBody = detail.responseBody;
     }
 }
 // errors[0] が辞書で type が文字列なら、その type
@@ -8313,17 +8348,30 @@ function isUnauthorized(failure) {
 function isRateLimited(signal) {
     return signal.statusCode === 429 || signal.errorType === 'RATE_LIMITED' || signal.text.toLowerCase().includes('rate limit');
 }
-function toGraphqlFailure(error) {
-    if (error instanceof GraphqlFailure)
-        return error;
-    return new GraphqlFailure(error instanceof Error ? error.message : pythonRepr(String(error)), { cause: error });
-}
 const DEFAULT_TIMEOUT_MILLISECONDS = 30_000;
 // 再送の回数・間隔・対象は @octokit/plugin-retry 8.1.1 の既定に合わせる
+/**
+一時的なエラーの後に再送する回数の上限
+*/
 const MAX_RETRIES = 3;
 const PERMANENT_STATUSES = new Set([400, 401, 403, 404, 410, 422, 451]);
 const TRANSIENT_GRAPHQL_MESSAGE = 'Something went wrong while executing your query';
 const DEFAULT_RATE_LIMIT_WAIT_MILLISECONDS = 60_000;
+// 再送の前の確認で、変更の完了を検出した
+class MutationCompleted extends BaseError {
+}
+const NOT_MODIFIED = 304;
+const DEFAULT_PER_PAGE = 30;
+// GitHub の etag は本文だけで決まり、304 は Link を含まない。満杯の最後のページは、次のページが増えても 304 になる
+function isFullLastPage(response, url) {
+    if (response.links.has('next'))
+        return false;
+    const items = tryParseJsonText(response.text);
+    return isJsonArray(items) && items.length >= Number(new URL(url).searchParams.get('per_page') ?? DEFAULT_PER_PAGE);
+}
+/**
+再送の前に待つ時間（ミリ秒）。retryCount は、それまでに再送した回数
+*/
 function retryDelayMilliseconds(retryCount) {
     return (retryCount + 1) ** 2 * 1000;
 }
@@ -8391,9 +8439,12 @@ class GitHubClientBase {
     signal;
     ghToken;
     bearer;
-    retriesTransientFailures;
     mutationInterval;
-    stopsAtRateLimit;
+    cachedResponses;
+    // GitHub の時計による、最後の応答の時刻
+    respondedAt;
+    retryDeadline = Infinity;
+    retriesTimeouts;
     host;
     token;
     timeoutMilliseconds;
@@ -8404,9 +8455,9 @@ class GitHubClientBase {
         this.diagnostics = options.diagnostics;
         this.host = options.host ?? 'github.com';
         this.bearer = options.bearer ?? false;
-        this.retriesTransientFailures = options.retriesTransientFailures ?? false;
-        this.mutationInterval = options.mutationInterval;
-        this.stopsAtRateLimit = options.stopsAtRateLimit ?? false;
+        this.retriesTimeouts = options.retriesTimeouts ?? false;
+        this.mutationInterval = options.mutationInterval ?? new MutationInterval();
+        this.cachedResponses = options.usesConditionalRequests === true ? new Map() : undefined;
         this.ghTimeoutMilliseconds = options.ghTimeoutMilliseconds ?? DEFAULT_GH_TIMEOUT_MILLISECONDS;
         this.signal = options.signal;
         // gh auth token は子プロセスを待つので、構築では読まず ensureToken に回す。空はまだ読んでいない印
@@ -8504,33 +8555,52 @@ or authenticate with the GitHub CLI:
         this.token = newToken;
         return true;
     }
-    async send(method, url, headers, body, isMutation) {
-        const response = await this.sendAtInterval(method, url, headers, body, isMutation);
-        if (this.stopsAtRateLimit && isRateLimitResponse(response, url === this.graphqlUrl))
+    async send(request) {
+        const sendRequest = async () => await this.sendWithRetries(request);
+        const response = request.isMutation ? await this.mutationInterval.run(sendRequest) : await sendRequest();
+        if (isRateLimitResponse(response, request.url === this.graphqlUrl))
             throw rateLimitStopOf(response, Date.now());
         return response;
     }
-    async sendAtInterval(method, url, headers, body, isMutation) {
-        const sendRequest = async () => await this.sendWithRetries(method, url, headers, body);
-        return isMutation && this.mutationInterval !== undefined ? await this.mutationInterval.run(sendRequest) : await sendRequest();
-    }
-    async sendWithRetries(method, url, headers, body) {
-        const retries = this.retriesTransientFailures ? MAX_RETRIES : 0;
-        for (let retryCount = 0; retryCount < retries; retryCount += 1) {
+    async sendWithRetries(request) {
+        for (let retryCount = 0; retryCount < MAX_RETRIES; retryCount += 1) {
+            let outcome;
             try {
-                const response = await this.sendOnce(method, url, headers, body);
-                if (!isTransientFailure(response, url === this.graphqlUrl))
-                    return response;
+                outcome = await this.sendOnce(request);
+                if (request.permanentStatuses?.includes(outcome.statusCode) === true || !isTransientFailure(outcome, request.url === this.graphqlUrl))
+                    return outcome;
             }
             catch (error) {
-                if (!(error instanceof TransportFailure))
+                if (!(error instanceof TransportFailure) || (error.isTimeout && !this.retriesTimeouts))
                     throw error;
+                outcome = error;
             }
-            await waitSince(performance.now(), retryDelayMilliseconds(retryCount));
+            const failedAt = performance.now();
+            const delay = retryDelayMilliseconds(retryCount);
+            let canRetry = failedAt + delay <= this.retryDeadline;
+            if (canRetry) {
+                await this.waitToRetry(failedAt, delay);
+                await request.beforeRetry?.();
+                canRetry = performance.now() <= this.retryDeadline;
+            }
+            if (canRetry)
+                continue;
+            if (outcome instanceof TransportFailure)
+                throw outcome;
+            return outcome;
         }
-        return this.sendOnce(method, url, headers, body);
+        return this.sendOnce(request);
     }
-    async sendOnce(method, url, headers, body) {
+    async waitToRetry(failedAt, milliseconds) {
+        try {
+            await waitSince(failedAt, milliseconds, this.signal);
+        }
+        catch (error) {
+            this.throwIfCancelled();
+            throw error;
+        }
+    }
+    async sendOnce({ method, url, headers, body }) {
         try {
             const response = await fetch(url, {
                 method,
@@ -8542,6 +8612,9 @@ or authenticate with the GitHub CLI:
                     : AbortSignal.any([AbortSignal.timeout(this.timeoutMilliseconds), this.signal]),
             });
             const text = await response.text();
+            const respondedAt = Date.parse(response.headers.get('date') ?? '');
+            if (!Number.isNaN(respondedAt))
+                this.respondedAt = respondedAt;
             return new RestResponse({
                 statusCode: response.status,
                 statusText: response.statusText,
@@ -8560,28 +8633,49 @@ or authenticate with the GitHub CLI:
         if (this.signal?.aborted === true)
             throw cancelledBy(this.signal);
     }
-    // GraphQL の失敗に変換しない例外は、そのままスローする
-    throwIfStopped(error) {
-        this.throwIfCancelled();
-        if (error instanceof RateLimitStop)
-            throw error;
-    }
     async sendRest(method, url, options) {
         await this.ensureToken();
         const { json } = options;
         const base = this.requestHeaders(options.apiVersion);
-        const headers = json === undefined ? base : { ...base, 'Content-Type': 'application/json' };
-        return this.send(method, url, headers, json === undefined ? undefined : JSON.stringify(json), method !== 'GET');
+        const key = `${options.apiVersion ?? DEFAULT_API_VERSION} ${url}`;
+        const cached = method === 'GET' ? this.cachedResponses?.get(key) : undefined;
+        const response = await this.send({
+            method,
+            url,
+            headers: {
+                ...base,
+                ...json !== undefined && { 'Content-Type': 'application/json' },
+                ...cached !== undefined && { 'If-None-Match': cached.etag },
+            },
+            body: json === undefined ? undefined : JSON.stringify(json),
+            isMutation: method !== 'GET',
+            beforeRetry: options.beforeRetry,
+            permanentStatuses: options.permanentStatuses,
+        });
+        if (cached !== undefined && response.statusCode === NOT_MODIFIED)
+            return cached.response;
+        const etag = response.header('etag');
+        if (etag !== undefined && method === 'GET' && response.isSuccess && !isFullLastPage(response, url))
+            this.cachedResponses?.set(key, { etag, response });
+        return response;
     }
     // gql の HTTPXTransport.execute と同じ 4 つの失敗の文を作る。成功したら data と、許した errors
-    async sendGraphql(query, variables, isTolerated) {
+    async sendGraphql(query, variables, { isTolerated, beforeRetry }) {
         let response;
         try {
-            response = await this.send('POST', this.graphqlUrl, { ...this.requestHeaders(), 'Content-Type': 'application/json' }, JSON.stringify({ query, variables }), /^\s*mutation\b/u.test(query));
+            response = await this.send({
+                method: 'POST',
+                url: this.graphqlUrl,
+                headers: { ...this.requestHeaders(), 'Content-Type': 'application/json' },
+                body: JSON.stringify({ query, variables }),
+                isMutation: /^\s*mutation\b/u.test(query),
+                beforeRetry,
+            });
         }
         catch (error) {
-            this.throwIfStopped(error);
-            throw new GraphqlFailure(error instanceof Error ? error.message : String(error), { cause: error });
+            if (!(error instanceof TransportFailure))
+                throw error;
+            throw new GraphqlFailure(error.message, { cause: error });
         }
         const { statusCode } = response;
         // JSON でない応答。2xx 以外は httpx の状態の文、2xx は gql の文
@@ -8592,7 +8686,7 @@ or authenticate with the GitHub CLI:
                     statusText: response.statusText,
                     url: response.url,
                     location: response.header('location'),
-                }), { statusCode, responseBody: response.text });
+                }), { statusCode });
             }
             throw new GraphqlFailure(`Server did not return a GraphQL result: ${reason}: ${response.text}`, { statusCode });
         };
@@ -8624,33 +8718,28 @@ or authenticate with the GitHub CLI:
     classifyGraphqlFailure(failure) {
         const { message } = failure;
         const detail = { cause: failure, errorType: failure.errorType };
-        if (isUnauthorized(failure))
-            return new GitHubAuthError(`GraphQL authentication error: ${message}`, detail);
-        // 本文を参照するのは 403 だけにする。secondary rate limit は、errors の無い 403 で返ることがある
-        const body = failure.statusCode === 403 ? failure.responseBody ?? '' : '';
-        return isRateLimited({ statusCode: failure.statusCode, errorType: failure.errorType, text: `${message}\n${body}` })
-            ? new GitHubRateLimitError(`GraphQL rate limit error: ${message}`, detail)
-            : new GitHubAPIError(`GraphQL query error: ${message}`, detail);
+        return isUnauthorized(failure) ? new GitHubAuthError(`GraphQL authentication error: ${message}`, detail) : new GitHubAPIError(`GraphQL query error: ${message}`, detail);
     }
-    async runGraphql(query, variables, isTolerated) {
+    async runGraphql(query, variables, options) {
         // 認証の失敗と取り消しを、GraphQL の失敗に包まないよう try の外で待つ
         await this.ensureToken();
         try {
-            return await this.sendGraphql(query, variables, isTolerated);
+            return await this.sendGraphql(query, variables, options);
         }
         catch (error) {
-            this.throwIfStopped(error);
-            const failure = toGraphqlFailure(error);
-            if (!isUnauthorized(failure))
-                throw this.classifyGraphqlFailure(failure);
+            if (!(error instanceof GraphqlFailure))
+                throw error;
+            if (!isUnauthorized(error))
+                throw this.classifyGraphqlFailure(error);
             if (!await this.retryWithFallbackToken())
-                throw new GitHubAuthError(`GraphQL authentication error: ${failure.message}`, { cause: failure });
+                throw new GitHubAuthError(`GraphQL authentication error: ${error.message}`, { cause: error });
             try {
-                return await this.sendGraphql(query, variables, isTolerated);
+                return await this.sendGraphql(query, variables, options);
             }
             catch (retryError) {
-                this.throwIfStopped(retryError);
-                throw this.classifyGraphqlFailure(toGraphqlFailure(retryError));
+                if (!(retryError instanceof GraphqlFailure))
+                    throw retryError;
+                throw this.classifyGraphqlFailure(retryError);
             }
         }
     }
@@ -8681,7 +8770,9 @@ or authenticate with the GitHub CLI:
         this.assertSameOrigin(target);
         const url = buildUrl(this.apiUrl, target, options.params);
         const response = await this.sendRest(method, url, options);
-        return response.statusCode === 401 && await this.retryWithFallbackToken() ? this.sendRest(method, url, options) : response;
+        if (response.statusCode !== 401 || options.usesFallbackToken === false)
+            return response;
+        return await this.retryWithFallbackToken() ? this.sendRest(method, url, options) : response;
     }
     /**
     REST の要求を送り、成功した応答の JSON を返す。失敗の応答は handleHttpError の例外にする。
@@ -8710,9 +8801,6 @@ or authenticate with the GitHub CLI:
         if (response.statusCode === 404) {
             throw new GitHubNotFoundError(`resource not found: ${response.url}`, detail);
         }
-        if (response.statusCode === 429 || (response.statusCode === 403 && isRateLimited({ statusCode: 403, text: response.text }))) {
-            throw new GitHubRateLimitError('API rate limit reached', detail);
-        }
         if (response.statusCode === 403) {
             throw new GitHubAPIError('access denied', detail);
         }
@@ -8721,10 +8809,10 @@ or authenticate with the GitHub CLI:
     /**
     GraphQL を実行する。失敗は応答の状態コードと errors の type で分類する。
     状態が 401（または type が UNAUTHORIZED）は GitHubAuthError。gh auth token に 1 回切り替えて再試行する。
-    レート制限は GitHubRateLimitError、それ以外は GitHubAPIError
+    レート制限は RateLimitStop、それ以外は GitHubAPIError
     */
-    async executeGraphql(query, variables = {}) {
-        const { data } = await this.runGraphql(query, variables);
+    async executeGraphql(query, variables = {}, beforeRetry) {
+        const { data } = await this.runGraphql(query, variables, { beforeRetry });
         return data;
     }
     /**
@@ -8732,7 +8820,33 @@ or authenticate with the GitHub CLI:
     それ以外の errors は executeGraphql と同じ例外になる
     */
     async executeGraphqlTolerating(query, variables, isTolerated) {
-        return this.runGraphql(query, variables, isTolerated);
+        return this.runGraphql(query, variables, { isTolerated });
+    }
+    /**
+    deadline（performance.now のミリ秒）を過ぎる再送をしない
+    */
+    limitRetriesUntil(deadline) {
+        this.retryDeadline = deadline;
+    }
+    /**
+    再送すると重複する変更の要求を送信する。send は、受け取った beforeRetry を要求に渡す。
+    再送の前に findCompleted で GitHub を読み取り、完了した変更があれば、再送せずにその結果を返す。sentAfter は、最初の要求を送信する前の GitHub の時刻（エポックからのミリ秒）
+    */
+    async mutateOnce(send, findCompleted) {
+        const sentAfter = this.respondedAt ?? Date.now();
+        let completed;
+        try {
+            return await send(async () => {
+                completed = await findCompleted(sentAfter);
+                if (completed !== undefined)
+                    throw new MutationCompleted('the mutation was already completed');
+            });
+        }
+        catch (error) {
+            if (completed !== undefined && error instanceof MutationCompleted)
+                return completed;
+            throw error;
+        }
     }
 }
 
@@ -8747,8 +8861,8 @@ function responseMessage(error) {
 }
 
 // Dependabot alert の取得元を、GitHub の REST で満たす実体。型は domain/dependabot-source.ts の DependabotSource。
-// 例外を結果の種類（kind）に直す。レート制限は rateLimited、その他の 403 は forbidden、他の API エラーは failure。
-// 通信の失敗は network にする。
+// 例外を結果の種類（kind）に直す。403 は forbidden、他の API エラーは failure。
+// 通信の失敗は network にする。レート制限の RateLimitStop は変換しない。
 const FORBIDDEN$2 = 403;
 function failureOf(error) {
     return { message: error.message, statusCode: error.statusCode, responseBody: error.responseBody };
@@ -8758,8 +8872,6 @@ async function capture(action) {
         return { kind: 'ok', value: await action() };
     }
     catch (error) {
-        if (error instanceof GitHubRateLimitError)
-            return { kind: 'rateLimited', failure: failureOf(error) };
         if (error instanceof GitHubAPIError)
             return { kind: error.statusCode === FORBIDDEN$2 ? 'forbidden' : 'failure', failure: failureOf(error) };
         if (error instanceof TransportFailure)
@@ -8799,7 +8911,7 @@ const NOT_FOUND$1 = 404;
 403 の本文が Code Security・Advanced Security・code scanning の未有効を示すときだけ無効とみなす。権限不足は含めない
 */
 function isCodeScanningDisabled(error) {
-    if (error.statusCode !== FORBIDDEN$1 || error instanceof GitHubRateLimitError)
+    if (error.statusCode !== FORBIDDEN$1)
         return false;
     const message = responseMessage(error);
     return message.includes('code security must be enabled') || message.includes('advanced security') || message.includes('not enabled');
@@ -9955,6 +10067,7 @@ const ALERTS_PER_PAGE = 100;
 const SECRETS_PER_PAGE = 100;
 const VARIABLES_PER_PAGE = 30;
 const NO_CONTENT = 204;
+const UNAUTHORIZED = 401;
 const FORBIDDEN = 403;
 const NOT_FOUND = 404;
 class ReposApi extends GitHubClientBase {
@@ -9965,7 +10078,7 @@ class ReposApi extends GitHubClientBase {
             items = await this.listAll(path, { per_page: perPage }, itemsKey);
         }
         catch (error) {
-            if (error instanceof GitHubAPIError && (error.statusCode === FORBIDDEN || error.statusCode === NOT_FOUND) && !(error instanceof GitHubRateLimitError))
+            if (error instanceof GitHubAPIError && (error.statusCode === FORBIDDEN || error.statusCode === NOT_FOUND))
                 return undefined;
             throw error;
         }
@@ -9979,6 +10092,17 @@ class ReposApi extends GitHubClientBase {
         catch (error) {
             if (error instanceof GitHubAPIError)
                 return undefined;
+            throw error;
+        }
+    }
+    async hasBranch(owner, repository, branch) {
+        try {
+            await this.getBranchSha(owner, repository, branch);
+            return true;
+        }
+        catch (error) {
+            if (error instanceof GitHubNotFoundError)
+                return false;
             throw error;
         }
     }
@@ -10076,20 +10200,22 @@ class ReposApi extends GitHubClientBase {
     }
     /**
     Issue に紐づいたブランチを作り、その名前を返す（gh issue develop と同等）。
-    repositoryId を省くと、Issue と同じリポジトリになる
+    repositoryId を省くと、Issue と同じリポジトリになる。findCompleted は、Issue につながった同じ名前のブランチを返す
     */
-    async createLinkedBranch(issueId, oid, name, repositoryId) {
+    async createLinkedBranch(issueId, oid, name, findCompleted, repositoryId) {
         const input = {
             issueId,
             oid,
             name,
             ...(repositoryId !== undefined && repositoryId !== '' && { repositoryId }),
         };
-        const result = await this.executeGraphql(MUTATION_CREATE_LINKED_BRANCH, { input });
-        const linkedBranch = jsonField(jsonField(result, 'createLinkedBranch'), 'linkedBranch');
-        if (!isTruthy(linkedBranch))
-            throw new GitHubAPIError(await this.linkedBranchFailure(repositoryId === undefined || repositoryId === '' ? issueId : repositoryId, name));
-        return requireString(jsonField(jsonField(linkedBranch, 'ref'), 'name'), 'linkedBranch.ref.name');
+        return await this.mutateOnce(async (beforeRetry) => {
+            const result = await this.executeGraphql(MUTATION_CREATE_LINKED_BRANCH, { input }, beforeRetry);
+            const linkedBranch = jsonField(jsonField(result, 'createLinkedBranch'), 'linkedBranch');
+            if (!isTruthy(linkedBranch))
+                throw new GitHubAPIError(await this.linkedBranchFailure(repositoryId === undefined || repositoryId === '' ? issueId : repositoryId, name));
+            return requireString(jsonField(jsonField(linkedBranch, 'ref'), 'name'), 'linkedBranch.ref.name');
+        }, findCompleted);
     }
     /**
     名前が prefix で始まるブランチと先頭の SHA（REST の git/matching-refs）。prefix は `pecot-attach/` のように `/` で終える
@@ -10165,9 +10291,12 @@ class ReposApi extends GitHubClientBase {
     ブランチを削除する。保護されたブランチなどは GitHubAPIError
     */
     async deleteBranch(owner, repository, branch) {
-        const response = await this.restRequest('DELETE', `${repositoryPath(owner, repository)}/git/refs/heads/${encodePath(branch)}`);
-        if (!response.isSuccess)
-            this.handleHttpError(response);
+        await this.mutateOnce(async (beforeRetry) => {
+            const response = await this.restRequest('DELETE', `${repositoryPath(owner, repository)}/git/refs/heads/${encodePath(branch)}`, { beforeRetry });
+            if (!response.isSuccess)
+                this.handleHttpError(response);
+            return true;
+        }, async () => await this.hasBranch(owner, repository, branch) ? undefined : true);
     }
     /**
     base と head の分かれ目の commit の SHA（REST の compare の merge_base_commit）
@@ -10213,7 +10342,17 @@ class ReposApi extends GitHubClientBase {
     このクライアントのインストールのトークンを失効させる
     */
     async revokeInstallationToken() {
-        const response = await this.restRequest('DELETE', '/installation/token');
+        let retryCount = 0;
+        const response = await this.restRequest('DELETE', '/installation/token', {
+            // gh のトークンは job のトークンのことがあるので、切り替えて失効させない
+            usesFallbackToken: false,
+            beforeRetry: async () => {
+                await Promise.resolve();
+                retryCount += 1;
+            },
+        });
+        if (retryCount > 0 && response.statusCode === UNAUTHORIZED)
+            return;
         if (!response.isSuccess)
             this.handleHttpError(response);
     }
@@ -10330,8 +10469,7 @@ function objectsOf(items) {
     return items.filter(item => isJsonObject(item));
 }
 class ProjectsApi extends ReposApi {
-    // user のクエリ。GitHub の失敗は、認証エラーとレート制限も含めて undefined にし、org のクエリへ進む。
-    // Python と同じ動き
+    // user のクエリ。レート制限以外の GitHub の失敗は、認証エラーも含めて undefined にし、org のクエリへ進む
     async queryAsUser(query, variables) {
         try {
             return await this.executeGraphql(query, variables);
@@ -10452,7 +10590,19 @@ class ProjectsApi extends ReposApi {
     プロジェクトボードからアイテムを削除し、削除したアイテムの ID を返す
     */
     async deleteProjectItem(projectId, itemId) {
-        const result = await this.executeGraphql(MUTATION_DELETE_PROJECT_ITEM, { projectId, itemId });
+        let retryCount = 0;
+        let result;
+        try {
+            result = await this.executeGraphql(MUTATION_DELETE_PROJECT_ITEM, { projectId, itemId }, async () => {
+                await Promise.resolve();
+                retryCount += 1;
+            });
+        }
+        catch (error) {
+            if (retryCount > 0 && error instanceof GitHubAPIError && error.errorType === 'NOT_FOUND')
+                return itemId;
+            throw error;
+        }
         const deletedId = jsonField(jsonField(result, 'deleteProjectV2Item'), 'deletedItemId');
         if (!isTruthy(deletedId))
             throw new GitHubAPIError('failed to delete the project item');
@@ -10566,34 +10716,40 @@ class ProjectsApi extends ReposApi {
         return isTruthy(organizationProject) ? asObject(organizationProject) : undefined;
     }
     /**
-    プロジェクトに SingleSelect フィールドを作り、作ったフィールド（id・name・options）を返す
+    プロジェクトに SingleSelect フィールドを作り、作ったフィールド（id・name・options）を返す。findCompleted は、ボードにある同じ名前のフィールドを返す
     */
-    async createProjectField(projectId, name, options) {
-        const result = await this.executeGraphql(MUTATION_CREATE_PROJECT_FIELD, { projectId, name, options });
-        const created = jsonField(jsonField(result, 'createProjectV2Field'), 'projectV2Field');
-        if (!isTruthy(created))
-            throw new GitHubAPIError('failed to create the field');
-        return asObject(created);
+    async createProjectField(projectId, name, options, findCompleted) {
+        return await this.mutateOnce(async (beforeRetry) => {
+            const result = await this.executeGraphql(MUTATION_CREATE_PROJECT_FIELD, { projectId, name, options }, beforeRetry);
+            const created = jsonField(jsonField(result, 'createProjectV2Field'), 'projectV2Field');
+            if (!isTruthy(created))
+                throw new GitHubAPIError('failed to create the field');
+            return asObject(created);
+        }, findCompleted);
     }
     /**
-    フィールドの名前だけを変え、更新後のフィールド（id・name）を返す
+    フィールドの名前だけを変え、更新後のフィールド（id・name）を返す。findCompleted は、ボードにある変更後の名前のフィールドを返す
     */
-    async renameProjectField(fieldId, name) {
-        const result = await this.executeGraphql(MUTATION_RENAME_PROJECT_FIELD, { fieldId, name });
-        const updated = jsonField(jsonField(result, 'updateProjectV2Field'), 'projectV2Field');
-        if (!isTruthy(updated))
-            throw new GitHubAPIError('failed to rename the field');
-        return asObject(updated);
+    async renameProjectField(fieldId, name, findCompleted) {
+        return await this.mutateOnce(async (beforeRetry) => {
+            const result = await this.executeGraphql(MUTATION_RENAME_PROJECT_FIELD, { fieldId, name }, beforeRetry);
+            const updated = jsonField(jsonField(result, 'updateProjectV2Field'), 'projectV2Field');
+            if (!isTruthy(updated))
+                throw new GitHubAPIError('failed to rename the field');
+            return asObject(updated);
+        }, findCompleted);
     }
     /**
-    フィールドを消し、消したフィールド（id・name）を返す。各 Item の値も消え、戻らない
+    フィールドを消し、消したフィールド（id・name）を返す。各 Item の値も消え、戻らない。findCompleted は、ボードにフィールドが無ければ、消したフィールドを返す
     */
-    async deleteProjectField(fieldId) {
-        const result = await this.executeGraphql(MUTATION_DELETE_PROJECT_FIELD, { fieldId });
-        const deleted = jsonField(jsonField(result, 'deleteProjectV2Field'), 'projectV2Field');
-        if (!isTruthy(deleted))
-            throw new GitHubAPIError('failed to delete the field');
-        return asObject(deleted);
+    async deleteProjectField(fieldId, findCompleted) {
+        return await this.mutateOnce(async (beforeRetry) => {
+            const result = await this.executeGraphql(MUTATION_DELETE_PROJECT_FIELD, { fieldId }, beforeRetry);
+            const deleted = jsonField(jsonField(result, 'deleteProjectV2Field'), 'projectV2Field');
+            if (!isTruthy(deleted))
+                throw new GitHubAPIError('failed to delete the field');
+            return asObject(deleted);
+        }, findCompleted);
     }
     /**
     SingleSelect フィールドの選択肢を、渡した一覧に置き換え、更新後のフィールド（id・name・options）を返す。
@@ -10627,13 +10783,26 @@ class ProjectsApi extends ReposApi {
             ownerPath = `/users/${String(target.userId)}`;
         }
         const json = { name: body.name, layout: body.layout, vertical_group_by: [...body.vertical_group_by], group_by: [...body.group_by] };
-        return this.restObject('POST', `${ownerPath}/projectsV2/${String(target.number)}/views`, { json });
+        return await this.mutateOnce(async (beforeRetry) => await this.restObject('POST', `${ownerPath}/projectsV2/${String(target.number)}/views`, { json, beforeRetry }), async () => {
+            const { views } = await this.getProjectViewTarget(target.owner, target.number);
+            return views.find(view => view.name === body.name);
+        });
     }
 }
 
 // Issue 操作の API。cli/core/github/issues.py の移植。
 // 返す値のキー名は、Python の辞書と同じ snake_case にする（CLI の JSON 出力がそのまま使う）。
 const ISSUES_PER_PAGE = 100;
+const SECOND_MILLISECONDS = 1000;
+// created_at は秒の単位なので、sentAfter も秒に切り捨てて比べる
+function isCreatedSince(issue, sentAfter) {
+    const createdAt = issue['created_at'];
+    return typeof createdAt === 'string' && Date.parse(createdAt) >= Math.floor(sentAfter / SECOND_MILLISECONDS) * SECOND_MILLISECONDS;
+}
+function hasLabels(issue, labels) {
+    const names = new Set(asArray(issue['labels']).map(label => jsonField(label, 'name')));
+    return labels.every(label => names.has(label));
+}
 const DEFAULT_COMMENT_LIMIT = 5;
 /**
 前提を 1 回で読む件数の上限
@@ -10790,13 +10959,17 @@ class IssuesApi extends ProjectsApi {
             ...(extras.milestone !== undefined && { milestone: extras.milestone }),
             ...(extras.type !== undefined && { type: extras.type }),
         };
-        return this.restObject('POST', `${repositoryPath(owner, repository)}/issues`, { json: data });
+        const path = `${repositoryPath(owner, repository)}/issues`;
+        return await this.mutateOnce(async (beforeRetry) => await this.restObject('POST', path, { json: data, beforeRetry }), async (sentAfter) => {
+            const issues = await this.restJson('GET', path, { params: { state: 'all', sort: 'created', direction: 'desc', per_page: ISSUES_PER_PAGE } });
+            return asArray(issues).filter(issue => isJsonObject(issue)).find(issue => issue['title'] === title && isCreatedSince(issue, sentAfter) && hasLabels(issue, labels ?? []));
+        });
     }
     /**
-    Issue にコメントを足す
+    Issue にコメントを足す。findCompleted は、投稿が完了したコメントを返す
     */
-    async addIssueComment(owner, repository, number, body) {
-        return this.restObject('POST', `${repositoryPath(owner, repository)}/issues/${String(number)}/comments`, { json: { body } });
+    async addIssueComment(owner, repository, number, body, findCompleted) {
+        return await this.mutateOnce(async (beforeRetry) => await this.restObject('POST', `${repositoryPath(owner, repository)}/issues/${String(number)}/comments`, { json: { body }, beforeRetry }), findCompleted);
     }
     /**
     Issue・PR のコメントを全件取る（REST）
@@ -10826,9 +10999,15 @@ class IssuesApi extends ProjectsApi {
     Issue・PR からラベルを外す。付いていなければ（404）'absent'、ほかの失敗は GitHubAPIError
     */
     async removeIssueLabel(owner, repository, number, name) {
-        const response = await this.restRequest('DELETE', `${repositoryPath(owner, repository)}/issues/${String(number)}/labels/${encodePathSegment(name)}`);
+        let retryCount = 0;
+        const response = await this.restRequest('DELETE', `${repositoryPath(owner, repository)}/issues/${String(number)}/labels/${encodePathSegment(name)}`, {
+            beforeRetry: async () => {
+                await Promise.resolve();
+                retryCount += 1;
+            },
+        });
         if (response.statusCode === 404)
-            return 'absent';
+            return retryCount > 0 ? 'removed' : 'absent';
         if (!response.isSuccess)
             this.handleHttpError(response);
         return 'removed';
@@ -11053,6 +11232,12 @@ class PullsApi extends IssuesApi {
             throw new GitHubNotFoundError(`PR not found: ${owner}/${repository}/${String(number)}`);
         return requireValue(pullRequest, 'pullRequest');
     }
+    // 指定した PR をすべて含むスタック
+    async findStackOfAll(owner, repository, pullRequestNumbers) {
+        const last = pullRequestNumbers.at(-1);
+        const stack = last === undefined ? undefined : await this.getStackOfPullRequest(owner, repository, last);
+        return stack !== undefined && pullRequestNumbers.every(number => stack.pullRequests.includes(number)) ? stack : undefined;
+    }
     /**
     head のブランチ名で PR を引く（open・closed・merged。新しい順に先頭 20 件）。
     20 件に収まらないときは hasNextPage が真。リポが無ければ GitHubNotFoundError
@@ -11112,19 +11297,21 @@ class PullsApi extends IssuesApi {
     スタックを作る。pullRequestNumbers は親から子の順
     */
     async createStack(owner, repository, pullRequestNumbers) {
-        return readStack(await this.restJson('POST', `${repositoryPath(owner, repository)}/stacks`, {
+        return await this.mutateOnce(async (beforeRetry) => readStack(await this.restJson('POST', `${repositoryPath(owner, repository)}/stacks`, {
             json: { pull_requests: [...pullRequestNumbers] },
             apiVersion: STACKS_API_VERSION,
-        }));
+            beforeRetry,
+        })), async () => await this.findStackOfAll(owner, repository, pullRequestNumbers));
     }
     /**
     既にあるスタックの一番上に PR を足す。pullRequestNumbers は下からの順
     */
     async addToStack(owner, repository, stackNumber, pullRequestNumbers) {
-        return readStack(await this.restJson('POST', `${repositoryPath(owner, repository)}/stacks/${String(stackNumber)}/add`, {
+        return await this.mutateOnce(async (beforeRetry) => readStack(await this.restJson('POST', `${repositoryPath(owner, repository)}/stacks/${String(stackNumber)}/add`, {
             json: { pull_requests: [...pullRequestNumbers] },
             apiVersion: STACKS_API_VERSION,
-        }));
+            beforeRetry,
+        })), async () => await this.findStackOfAll(owner, repository, pullRequestNumbers));
     }
     /**
     PR の state（REST の `open`・`closed`）
@@ -11203,12 +11390,12 @@ const FAILURE_EXIT_CODE = 1;
 function isReportableFailure(error) {
     return error instanceof PecotError || error instanceof InvalidValueError || error instanceof OsError;
 }
-function reportFailure(error, io) {
+function reportFailure(error, io, text = error.message) {
     const out = createOutput(false, io);
     const log = logOf(error);
     if (log !== undefined)
         out.log(log);
-    out.error(hintedTextOf(error) ?? error.message);
+    out.error(hintedTextOf(error) ?? text);
 }
 
 /**
@@ -11225,10 +11412,31 @@ async function createAuthenticatedGitHubClient(out, host, behavior = {}) {
     await client.ensureToken();
     return client;
 }
+// 通信の失敗と、JSON でない応答は、残りを読めなかった場合として undefined にする。取り消しは、そのまま投げる
+async function readRateLimitReset(client) {
+    try {
+        return await client.getRateLimitReset();
+    }
+    catch (error) {
+        if (error instanceof TransportFailure || error instanceof InvalidValueError)
+            return undefined;
+        throw error;
+    }
+}
+/**
+REST API か GraphQL API の残りが 0 なら、ほかの要求を送信せずに終了する。残りを読めなければ続ける
+*/
+async function requireRemainingRequests(client) {
+    const reset = await readRateLimitReset(client);
+    if (reset !== undefined)
+        throw new RateLimitStop(reset, true);
+}
 
 // リリース前の確認の判定。pecot-actions の release-check が使う
 async function clientFor(out, target) {
-    return await createAuthenticatedGitHubClient(out, target.host, { token: target.token });
+    const client = await createAuthenticatedGitHubClient(out, target.host, { token: target.token });
+    await requireRemainingRequests(client);
+    return client;
 }
 function alertLabel(number, packageName, severity) {
     const detail = [packageName, severity].filter(value => value !== undefined && value !== '').join(', ');
@@ -11240,10 +11448,10 @@ function warnAlertsUnavailable(out, reason) {
     out.warning(`could not check Dependabot alerts. The release is not blocked.\nreason: ${first.trim().replace(/\.+$/u, '').trimEnd()}`);
 }
 // open の Dependabot alert は警告だけで、リリースを止めない。読めた状態を返し、読めなければ undefined
-async function checkDependabotAlerts(out, target, skip) {
+async function checkDependabotAlerts(out, target, client, skip) {
     let status;
     try {
-        status = await fetchDependabotAlertStatus(createDependabotSource(await clientFor(out, target)), target.host, target.owner, target.repository);
+        status = await fetchDependabotAlertStatus(createDependabotSource(await client()), target.host, target.owner, target.repository);
     }
     catch (error) {
         if (error instanceof DependabotAlertError) {
@@ -11301,9 +11509,11 @@ async function isScanningPassed(out, name, fetchStatus, skip) {
     return false;
 }
 /**
-3 種を確かめる。1 つが失敗しても残りを続け、最後に成否を返す
+3 種を確かめる。レート制限以外で 1 つが失敗しても残りを続け、最後に成否を返す
 */
 async function checkAlerts(out, target) {
+    let created;
+    const client = async () => await (created ??= clientFor(out, target));
     const skipped = [];
     const skip = (check) => {
         out.done({ verb: 'skip', target: check, aside: true });
@@ -11312,11 +11522,11 @@ async function checkAlerts(out, target) {
     let dependabot;
     const checks = [
         async () => {
-            dependabot = await checkDependabotAlerts(out, target, skip);
+            dependabot = await checkDependabotAlerts(out, target, client, skip);
             return true;
         },
-        async () => await isScanningPassed(out, 'code scanning', async () => await fetchCodeScanningStatus(createScanAlertSource(await clientFor(out, target)), target.host, target.owner, target.repository), skip),
-        async () => await isScanningPassed(out, 'secret scanning', async () => await fetchSecretScanningStatus(createScanAlertSource(await clientFor(out, target)), target.host, target.owner, target.repository), skip),
+        async () => await isScanningPassed(out, 'code scanning', async () => await fetchCodeScanningStatus(createScanAlertSource(await client()), target.host, target.owner, target.repository), skip),
+        async () => await isScanningPassed(out, 'secret scanning', async () => await fetchSecretScanningStatus(createScanAlertSource(await client()), target.host, target.owner, target.repository), skip),
     ];
     let isPassed = true;
     for (const check of checks) {
@@ -11325,7 +11535,7 @@ async function checkAlerts(out, target) {
                 isPassed = false;
         }
         catch (error) {
-            if (!(error instanceof PecotError) && !(error instanceof TransportFailure))
+            if (error instanceof RateLimitStop || (!(error instanceof PecotError) && !(error instanceof TransportFailure)))
                 throw error;
             out.error(`could not check alerts: ${error.message}`);
             isPassed = false;
@@ -11478,6 +11688,36 @@ function escapeProperty(s) {
         .replace(/\n/g, '%0A')
         .replace(/:/g, '%3A')
         .replace(/,/g, '%2C');
+}
+
+// For internal use, subject to change.
+// We use any as a valid input type
+/* eslint-disable @typescript-eslint/no-explicit-any */
+function issueFileCommand(command, message) {
+    const filePath = process.env[`GITHUB_${command}`];
+    if (!filePath) {
+        throw new Error(`Unable to find environment variable for file command ${command}`);
+    }
+    if (!fs.existsSync(filePath)) {
+        throw new Error(`Missing file at path: ${filePath}`);
+    }
+    fs.appendFileSync(filePath, `${toCommandValue(message)}${os.EOL}`, {
+        encoding: 'utf8'
+    });
+}
+function prepareKeyValueMessage(key, value) {
+    const delimiter = `ghadelimiter_${crypto.randomUUID()}`;
+    const convertedValue = toCommandValue(value);
+    // These should realistically never happen, but just in case someone finds a
+    // way to exploit uuid generation let's not allow keys or values that contain
+    // the delimiter.
+    if (key.includes(delimiter)) {
+        throw new Error(`Unexpected input: name should not contain the delimiter "${delimiter}"`);
+    }
+    if (convertedValue.includes(delimiter)) {
+        throw new Error(`Unexpected input: value should not contain the delimiter "${delimiter}"`);
+    }
+    return `${key}<<${delimiter}${os.EOL}${convertedValue}${os.EOL}${delimiter}`;
 }
 
 var commonjsGlobal = typeof globalThis !== 'undefined' ? globalThis : typeof window !== 'undefined' ? window : typeof global !== 'undefined' ? global : typeof self !== 'undefined' ? self : {};
@@ -40024,6 +40264,24 @@ var ExitCode;
      */
     ExitCode[ExitCode["Failure"] = 1] = "Failure";
 })(ExitCode || (ExitCode = {}));
+//-----------------------------------------------------------------------
+// Variables
+//-----------------------------------------------------------------------
+/**
+ * Sets env variable for this action and future actions in the job
+ * @param name the name of the variable to set
+ * @param val the value of the variable. Non-string values will be converted to a string via JSON.stringify
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function exportVariable(name, val) {
+    const convertedVal = toCommandValue(val);
+    process.env[name] = convertedVal;
+    const filePath = process.env['GITHUB_ENV'] || '';
+    if (filePath) {
+        return issueFileCommand('ENV', prepareKeyValueMessage(name, val));
+    }
+    issueCommand('set-env', { name }, convertedVal);
+}
 /**
  * Registers a secret which will get masked from logs
  *
@@ -40107,6 +40365,16 @@ function registerHintCatalog() {
     registerHintCommands(ACTION_HINT_COMMANDS);
 }
 
+// レート制限で停止したことの後の step への通知と、gh が受信したレート制限のエラーの判定。
+/**
+レート制限で停止したことを、job の後の step に伝える。ワークフローは、この変数が true なら、残りの要求とトークンの失効を省く
+*/
+function exportRateLimited() {
+    // GITHUB_ENV が無いと、@actions/core は廃止された set-env コマンドを標準出力に書く
+    if (process.env['GITHUB_ENV'] !== undefined)
+        exportVariable('PECOT_RATE_LIMITED', 'true');
+}
+
 // ワークフローの動く GitHub のホスト。起動のファイル（entry.ts）と commands の両方が使うので、ここに置く。
 /**
 ワークフローの動く GitHub（GITHUB_SERVER_URL）のホスト。無いか URL でなければ github.com
@@ -40174,6 +40442,8 @@ async function runAction(command, raw, io = actionIo()) {
 function exitCodeOf(error, io) {
     if (error instanceof CommandExit)
         return error.exitCode;
+    if (error instanceof RateLimitStop)
+        exportRateLimited();
     if (error instanceof TransportFailure) {
         io.stderr(`error: ${error.message}\n`);
         return FAILURE_EXIT_CODE;

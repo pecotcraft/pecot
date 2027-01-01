@@ -26,6 +26,9 @@ _WORKFLOWS = Path(__file__).resolve().parents[3] / ".github/workflows"
 _MAIN = "system-integration.yml"
 _CI = "ci.yml"
 
+# system-tests の job だけが、コンテナの中の gh に、レート制限エラーの後の要求を停止させる
+_GH_IN_CONTAINER = 'export PATH="$PWD/tools/ci/src/gh:$PATH" PECOT_RATE_LIMIT_FILE="$PWD/.pecot/tmp/pecot-rate-limited" PECOT_GH_RETRY=false && '
+
 
 def _load(workflow: str = _MAIN) -> dict[Any, Any]:
     return yaml.safe_load((_WORKFLOWS / workflow).read_text(encoding="utf-8"))
@@ -228,7 +231,8 @@ def test_run_checks_passes_scenario_app_keys() -> None:
             "${{ endsWith(matrix.lane, ':test-features-github')"
             " && secrets.PECOT_CI_SANDBOX_WRITER_APP_PRIVATE_KEY || '' }}"
         )
-        assert _step("tests", "Run checks")["run"] == _step("system-tests", "Run checks")["run"]
+        run = _step("system-tests", "Run checks")["run"]
+        assert run.replace(_GH_IN_CONTAINER, "") == _step("tests", "Run checks")["run"]
 
 
 def _split(tmp_path: Path, lanes: list[dict[str, str]]) -> dict[str, str]:

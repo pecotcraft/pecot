@@ -11,10 +11,11 @@ import { useIsolatedEnvironment } from '../../../../libs/workflow-core/tests/_he
 import type { ResponseRule } from '../../../../libs/workflow-core/tests/_helpers/fake-github/server.js'
 import { prerequisitesRule } from '../../../../libs/workflow-core/tests/_helpers/prerequisites.js'
 import { explains } from '../_helpers/explains.js'
+import { notStopped, runLimitedAtEach } from '../_helpers/rate-limit-case.js'
 import { givenStep, givenStepSync, thenStep, whenStep } from '../_helpers/step.js'
 import { runActionCase, setUpProject, startGithub } from '../_helpers/action-case.js'
 import type { ActionResult, ProjectFixture, RunningGithub } from '../_helpers/action-case.js'
-import { graphqlRule, requestLabels, restRule, STALE_OPTION_TEXT, staleOptionUpdate } from '../_helpers/github-rules.js'
+import { graphqlRule, remainingRequests, requestLabels, restRule, STALE_OPTION_TEXT, staleOptionUpdate } from '../_helpers/github-rules.js'
 
 useIsolatedEnvironment()
 
@@ -75,6 +76,8 @@ const write = (itemId: string, optionId: string): ResponseRule => graphqlRule('U
 const FORBIDDEN = { status: 200, body: { errors: [{ type: 'FORBIDDEN', message: 'Resource not accessible by integration' }] } }
 const failedWrite = (optionId: string): ResponseRule => ({ match: { operation: 'UpdateProjectItemField', variables: { itemId: 'PVTI_1', optionId } }, respond: FORBIDDEN, times: 1 })
 const rateLimit = (used: number, reset = RESET): ResponseRule => restRule('GET', '/rate_limit', 200, { resources: { graphql: { limit: 5000, used, remaining: 5000 - used, reset } } })
+// 実行の前に、残りの確認と点数の記録の 2 回読み取る
+const rateLimitBefore = (used: number): ResponseRule => ({ ...rateLimit(used), times: 2 })
 const RATE_NOTE = 'count: GraphQL points used: 30\ncount: GraphQL points remaining: 4870\n'
 const NO_POINTS_USED = 'count: GraphQL points used: 0\ncount: GraphQL points remaining: 4900\n'
 const FORBIDDEN_TEXT = 'GraphQL query error: {\'type\': \'FORBIDDEN\', \'message\': \'Resource not accessible by integration\'}'
@@ -105,12 +108,12 @@ function removeDefaultConfig(project: Readonly<ProjectFixture>, files: Readonly<
 const writes = (run: Readonly<SyncRun>): string[] => requestLabels(run.github.requests()).filter(label => label === 'UpdateProjectItemField')
 
 // Blocked の #4 を Ready へ動かす 1 回分の応答
-const blockedToReadyRules = (): ResponseRule[] => [rateLimit(100), board(item('PVTI_4', 4, 'Blocked')), prerequisitesRule({ number: 4 }), write('PVTI_4', 'o3'), rateLimit(130)]
+const blockedToReadyRules = (): ResponseRule[] => [rateLimitBefore(100), board(item('PVTI_4', 4, 'Blocked')), prerequisitesRule({ number: 4 }), write('PVTI_4', 'o3'), rateLimit(130)]
 
 describe('board sync', () => {
   it('進行の欄が旧い名前のボードでも、同じ Issue を動かし、旧い名前の警告と project_check の案内を出す', async () => {
     await explains('`board-sync` の action のテストです。進行の欄が旧い名前（`pecot-workflow-acme`）のボードでも同じ Issue を移動し、旧い名前の警告と `project_check` の案内を出力することを確認します。')
-    const result = await sync([rateLimit(100), board(item('PVTI_4', 4, 'Blocked', { field: 'pecot-workflow-acme' })), prerequisitesRule({ number: 4 }), write('PVTI_4', 'o3'), rateLimit(130)])
+    const result = await sync([rateLimitBefore(100), board(item('PVTI_4', 4, 'Blocked', { field: 'pecot-workflow-acme' })), prerequisitesRule({ number: 4 }), write('PVTI_4', 'o3'), rateLimit(130)])
     await thenStep('旧い名前の警告と project_check の案内と moved の行を標準エラーに出す', () => {
       expect(result.code).toBe(0)
       expect(result.stderr).toBe(`warning: this board uses the old field name pecot-workflow-acme\n  call project_check with owner: "acme", project: 1 and apply the changes it asks for with the project-fields operation of github-ops, then project_activate with project: "1", owner: "acme", host: "github.com" to read the board into the project config\nmoved: #4 Blocked -> Ready (startable)\n${RATE_NOTE}`)
@@ -119,7 +122,7 @@ describe('board sync', () => {
 
   it('Item の値に pecot-priority・pecot-size が残るボードでは、同じ Issue を動かし、残った名前と project_check の案内を出す', async () => {
     await explains('`board-sync` の action のテストです。Item の値に `pecot-priority` と `pecot-size` が残るボードでも Issue を移動し、残った名前と `project_check` の案内を出力することを確認します。')
-    const result = await sync([rateLimit(100), board(item('PVTI_4', 4, 'Blocked', { others: ['pecot-priority'] }), item('PVTI_5', 5, 'Archived', { state: 'CLOSED', others: ['pecot-size', 'pecot-priority'] })), prerequisitesRule({ number: 4 }), write('PVTI_4', 'o3'), rateLimit(130)])
+    const result = await sync([rateLimitBefore(100), board(item('PVTI_4', 4, 'Blocked', { others: ['pecot-priority'] }), item('PVTI_5', 5, 'Archived', { state: 'CLOSED', others: ['pecot-size', 'pecot-priority'] })), prerequisitesRule({ number: 4 }), write('PVTI_4', 'o3'), rateLimit(130)])
     await thenStep('残った欄の警告と project_check の案内と moved の行を標準エラーに出す', () => {
       expect(result.code).toBe(0)
       expect(result.stderr).toBe(`warning: this board still has fields pecot does not use: pecot-priority, pecot-size\n  call project_check with owner: "acme", project: 1 and apply the changes it asks for with the project-fields operation of github-ops, then project_activate with project: "1", owner: "acme", host: "github.com" to read the board into the project config\nmoved: #4 Blocked -> Ready (startable)\n${RATE_NOTE}`)
@@ -128,7 +131,7 @@ describe('board sync', () => {
 
   it('旧い名前の欄と pecot-priority・pecot-size が残るボードでは、1 つの warning で project_check を案内する', async () => {
     await explains('`board-sync` の action のテストです。旧い名前の欄と使わないフィールドの両方が残るボードの場合に、1 つの warning にまとめて `project_check` を案内することを確認します。')
-    const result = await sync([rateLimit(100), board(item('PVTI_4', 4, 'Blocked', { field: 'pecot-workflow-acme', others: ['pecot-size', 'pecot-priority'] })), prerequisitesRule({ number: 4 }), write('PVTI_4', 'o3'), rateLimit(130)])
+    const result = await sync([rateLimitBefore(100), board(item('PVTI_4', 4, 'Blocked', { field: 'pecot-workflow-acme', others: ['pecot-size', 'pecot-priority'] })), prerequisitesRule({ number: 4 }), write('PVTI_4', 'o3'), rateLimit(130)])
     await thenStep('旧い名前と残った欄をまとめた 1 つの警告と project_check の案内を標準エラーに出す', () => {
       expect(result.code).toBe(0)
       expect(result.stderr).toBe(`warning: this board uses the old field name pecot-workflow-acme and still has fields pecot does not use: pecot-priority, pecot-size\n  call project_check with owner: "acme", project: 1 and apply the changes it asks for with the project-fields operation of github-ops, then project_activate with project: "1", owner: "acme", host: "github.com" to read the board into the project config\nmoved: #4 Blocked -> Ready (startable)\n${RATE_NOTE}`)
@@ -137,7 +140,7 @@ describe('board sync', () => {
 
   it('Backlog と Pending の Issue は、前提を読まず、動かさない', async () => {
     await explains('`board-sync` の action のテストです。Backlog と Pending の Issue は、前提を読み込まず、移動もしないことを確認します。')
-    const result = await sync([rateLimit(100), board(item('PVTI_7', 7, 'Backlog'), item('PVTI_8', 8, 'Pending')), rateLimit(130)])
+    const result = await sync([rateLimitBefore(100), board(item('PVTI_7', 7, 'Backlog'), item('PVTI_8', 8, 'Pending')), rateLimit(130)])
     await thenStep('点数の行だけを出し、前提を読まず、書き込まない', () => {
       expect(result.stderr).toBe(RATE_NOTE)
       expect(requestLabels(result.github.requests())).not.toContain('GetIssuePrerequisites')
@@ -147,7 +150,7 @@ describe('board sync', () => {
 
   it('列の書き込みが成功し札の書き込みだけ失敗すると、move の行の後に warning を出し、終了コード 1 で終わる', async () => {
     await explains('`board-sync` の action のテストです。列の書き込みが成功し、Status の書き込みだけが失敗した場合に、`moved` の行の後に warning を出力し、step を失敗にすることを確認します。')
-    const result = await sync([rateLimit(100), board(item('PVTI_1', 1, 'Ready')), prerequisitesRule({ number: 1, blockedBy: [{ number: 5, state: 'CLOSED' }] }), write('PVTI_1', 'ob'), failedWrite('st4'), rateLimit(130)])
+    const result = await sync([rateLimitBefore(100), board(item('PVTI_1', 1, 'Ready')), prerequisitesRule({ number: 1, blockedBy: [{ number: 5, state: 'CLOSED' }] }), write('PVTI_1', 'ob'), failedWrite('st4'), rateLimit(130)])
     await thenStep('終了コード 1 で、moved の行の後に warning と error の行を出す', () => {
       expect(result.code).toBe(1)
       expect(result.stderr).toBe(`moved: #1 Ready -> Blocked (blocked by #5 (closed without merge: #5))\nwarning: could not move #1: ${FORBIDDEN_TEXT}\n${RATE_NOTE}error: could not write 1 Issue to the board\n`)
@@ -157,7 +160,7 @@ describe('board sync', () => {
 
   it('選択肢の ID が古くて 2 件の書き込みに失敗すると、warning を 2 行と ID を読み直す案内を 1 回出し、終了コード 1 で終わる', async () => {
     await explains('`board-sync` の action のテストです。選択肢の ID が古く、2 件の書き込みが失敗した場合に、warning を 2 行と ID を読み直す案内を 1 回だけ出力することを確認します。')
-    const result = await sync([rateLimit(100), board(item('PVTI_1', 1, 'Ready'), item('PVTI_3', 3, 'Ready')), prerequisitesRule({ number: 1, blockedBy: [notStarted] }), prerequisitesRule({ number: 3, blockedBy: [notStarted] }), staleOptionUpdate(2), rateLimit(130)])
+    const result = await sync([rateLimitBefore(100), board(item('PVTI_1', 1, 'Ready'), item('PVTI_3', 3, 'Ready')), prerequisitesRule({ number: 1, blockedBy: [notStarted] }), prerequisitesRule({ number: 3, blockedBy: [notStarted] }), staleOptionUpdate(2), rateLimit(130)])
     await thenStep('終了コード 1 で、warning を 2 行と ID を読み直す案内を 1 回と error の行を出す', () => {
       expect(result.code).toBe(1)
       expect(result.stderr).toBe([
@@ -173,7 +176,7 @@ describe('board sync', () => {
 
   it('一覧で前提が 0 件の Ready の Issue だけ、前提を個別に読まない', async () => {
     await explains('`board-sync` の action のテストです。一覧の応答で前提が 0 件と分かる Ready の Issue だけは、前提を個別に読み込まないことを確認します。')
-    const result = await sync([rateLimit(100), board(item('PVTI_1', 1, 'Ready', { blockedBy: 0 }), item('PVTI_4', 4, 'Blocked', { blockedBy: 0 }), item('PVTI_2', 2, 'Active', { blockedBy: 0 })), prerequisitesRule({ number: 4 }), prerequisitesRule({ number: 2, branch: 'feat/2' }), write('PVTI_4', 'o3'), rateLimit(130)])
+    const result = await sync([rateLimitBefore(100), board(item('PVTI_1', 1, 'Ready', { blockedBy: 0 }), item('PVTI_4', 4, 'Blocked', { blockedBy: 0 }), item('PVTI_2', 2, 'Active', { blockedBy: 0 })), prerequisitesRule({ number: 4 }), prerequisitesRule({ number: 2, branch: 'feat/2' }), write('PVTI_4', 'o3'), rateLimit(130)])
     await thenStep('moved の行を出し、前提を個別に読むのは 2 件だけにする', () => {
       expect(result.stderr).toBe(`moved: #4 Blocked -> Ready (startable)\n${RATE_NOTE}`)
       expect(requestLabels(result.github.requests()).filter(label => label === 'GetIssuePrerequisites')).toHaveLength(2)
@@ -183,7 +186,7 @@ describe('board sync', () => {
   it('動かす先の値がボードに無いと、動かさず、warning を 1 回出す', async () => {
     await explains('`board-sync` の action のテストです。進行の欄に `Blocked` の選択肢が存在しない場合に、Issue を移動せず、warning を 1 回だけ出力することを確認します。')
     const withoutBlocked = Object.fromEntries(Object.entries(FULL_WORKFLOW).filter(([name]) => name !== 'blocked'))
-    const result = await sync([rateLimit(100), board(item('PVTI_1', 1, 'Ready'), item('PVTI_3', 3, 'Ready')), prerequisitesRule({ number: 1, blockedBy: [notStarted] }), prerequisitesRule({ number: 3, blockedBy: [notStarted] }), rateLimit(130)], {}, boardConfig(withoutBlocked))
+    const result = await sync([rateLimitBefore(100), board(item('PVTI_1', 1, 'Ready'), item('PVTI_3', 3, 'Ready')), prerequisitesRule({ number: 1, blockedBy: [notStarted] }), prerequisitesRule({ number: 3, blockedBy: [notStarted] }), rateLimit(130)], {}, boardConfig(withoutBlocked))
     await thenStep('終了コード 0 で、warning を 1 回出し、書き込まない', () => {
       expect(result.code).toBe(0)
       expect(result.stderr).toBe(`warning: the board has no option Blocked; add it with project_check and apply the changes it asks for with the project-fields operation of github-ops, then project_activate to read the board into the project config\n${RATE_NOTE}`)
@@ -194,7 +197,7 @@ describe('board sync', () => {
   it('Issue の依存関係に対応しない GHES では、warning を 1 回出し、終了コード 0 で終わる', async () => {
     await explains('`board-sync` の action のテストです。Issue の依存関係（`blockedBy`）に対応しない GitHub Enterprise Server の場合に、warning を 1 回だけ出力し、何も移動せずに成功することを確認します。')
     const unsupported: ResponseRule = { match: { operation: 'GetIssuePrerequisites' }, respond: { status: 200, body: { errors: [{ message: 'Field \'blockedBy\' doesn\'t exist on type \'Issue\'' }] } }, times: 1 }
-    const result = await sync([rateLimit(100), board(item('PVTI_1', 1, 'Ready')), unsupported, rateLimit(100)])
+    const result = await sync([rateLimitBefore(100), board(item('PVTI_1', 1, 'Ready')), unsupported, rateLimit(100)])
     await thenStep('終了コード 0 で、依存関係に対応しない warning を出し、書き込まない', () => {
       expect(result.code).toBe(0)
       expect(result.stderr).toBe(`${UNSUPPORTED}${NO_POINTS_USED}`)
@@ -206,7 +209,7 @@ describe('board sync', () => {
     await explains('`board-sync` の action のテストです。一覧の新しいクエリがスキーマのエラーで拒否された場合に、古いクエリで読み直し、前提は読み込まずに成功することを確認します。')
     const rejected: ResponseRule = { match: { operation: 'ListProjectItems' }, respond: { status: 200, body: { errors: [{ message: 'Field \'blockedBy\' doesn\'t exist on type \'Issue\'' }] } }, times: 1 }
     const legacy = graphqlRule('ListProjectItemsLegacy', { node: { items: { nodes: [item('PVTI_1', 1, 'Ready')], pageInfo: { hasNextPage: false, endCursor: null } } } })
-    const result = await sync([rateLimit(100), rejected, legacy, rateLimit(100)])
+    const result = await sync([rateLimitBefore(100), rejected, legacy, rateLimit(100)])
     await thenStep('終了コード 0 で、依存関係に対応しない warning を出し、前提を読まない', () => {
       expect(result.code).toBe(0)
       expect(result.stderr).toBe(`${UNSUPPORTED}${NO_POINTS_USED}`)
@@ -216,7 +219,7 @@ describe('board sync', () => {
 
   it('点数の使用量と残りを、実行の前後の差で、count の行で出す', async () => {
     await explains('`board-sync` の action のテストです。GraphQL の点数について、実行の前後の差から使用量と残りを `count` の行として出力することを確認します。')
-    const result = await sync([rateLimit(100), board(), rateLimit(130)])
+    const result = await sync([rateLimitBefore(100), board(), rateLimit(130)])
     await thenStep('点数の使用量と残りの count の行を標準エラーに出す', () => {
       expect(result.stderr).toBe(RATE_NOTE)
     })
@@ -224,7 +227,7 @@ describe('board sync', () => {
 
   it('点数の差が負なら、使用量の行を省く', async () => {
     await explains('`board-sync` の action のテストです。GraphQL の点数の差が負の値の場合に、使用量の行を省き、残りの行だけを出力することを確認します。')
-    const result = await sync([rateLimit(4990), board(), rateLimit(10)])
+    const result = await sync([rateLimitBefore(4990), board(), rateLimit(10)])
     await thenStep('残りの行だけを標準エラーに出す', () => {
       expect(result.stderr).toBe('count: GraphQL points remaining: 4990\n')
     })
@@ -232,7 +235,7 @@ describe('board sync', () => {
 
   it('点数の窓が実行の途中で切り替わると、差が正でも使用量の行を省く', async () => {
     await explains('`board-sync` の action のテストです。GraphQL の点数の窓が実行の途中で切り替わった場合に、差が正の値でも使用量の行を省くことを確認します。')
-    const result = await sync([rateLimit(100), board(), rateLimit(130, RESET + 3600)])
+    const result = await sync([rateLimitBefore(100), board(), rateLimit(130, RESET + 3600)])
     await thenStep('残りの行だけを標準エラーに出す', () => {
       expect(result.stderr).toBe('count: GraphQL points remaining: 4870\n')
     })
@@ -240,7 +243,7 @@ describe('board sync', () => {
 
   it('点数を読めなくても、その行を省いて続ける', async () => {
     await explains('`board-sync` の action のテストです。GraphQL の点数の取得が失敗した場合に、点数の行を省いて処理を続けることを確認します。')
-    const missing: ResponseRule = { match: { method: 'GET', path: '/rate_limit' }, respond: { status: 404, body: { message: 'Not Found' } }, times: 2 }
+    const missing: ResponseRule = { match: { method: 'GET', path: '/rate_limit' }, respond: { status: 404, body: { message: 'Not Found' } }, times: 3 }
     const result = await sync([missing, board(item('PVTI_4', 4, 'Blocked')), prerequisitesRule({ number: 4 }), write('PVTI_4', 'o3')])
     await thenStep('終了コード 0 で、点数の行を省いた moved の行を標準エラーに出す', () => {
       expect(result.code).toBe(0)
@@ -250,7 +253,7 @@ describe('board sync', () => {
 
   it('レート制限が無効の GitHub Enterprise Server でも、同期を続ける', async () => {
     await explains('`board-sync` の action のテストです。レート制限が無効の GitHub Enterprise Server が `GET /rate_limit` に 404 を返す場合に、レート制限のエラーと判定せず、同期を続けることを確認します。')
-    const disabled: ResponseRule = { match: { method: 'GET', path: '/rate_limit' }, respond: { status: 404, body: { message: 'Rate limiting is not enabled.' } }, times: 2 }
+    const disabled: ResponseRule = { match: { method: 'GET', path: '/rate_limit' }, respond: { status: 404, body: { message: 'Rate limiting is not enabled.' } }, times: 3 }
     const result = await sync([disabled, board(item('PVTI_4', 4, 'Blocked')), prerequisitesRule({ number: 4 }), write('PVTI_4', 'o3')])
     await thenStep('終了コード 0 で、点数の行を省いた moved の行を標準エラーに出す', () => {
       expect(result.code).toBe(0)
@@ -260,7 +263,7 @@ describe('board sync', () => {
 
   it('ボードの取得で GitHub API がエラーを返すと、点数の行を出し、終了コード 1 で終わる', async () => {
     await explains('`board-sync` の action のテストです。ボードの取得で GitHub API がエラーを返した場合に、点数の行とエラーを出力し、step を失敗にすることを確認します。')
-    const result = await sync([rateLimit(100), { match: { operation: 'ListProjectItems' }, respond: FORBIDDEN, times: 1 }, rateLimit(101)])
+    const result = await sync([rateLimitBefore(100), { match: { operation: 'ListProjectItems' }, respond: FORBIDDEN, times: 1 }, rateLimit(101)])
     await thenStep('終了コード 1 で、点数の行と error の行を標準エラーに出す', () => {
       expect(result.code).toBe(1)
       expect(result.stdout).toBe('')
@@ -320,6 +323,29 @@ describe('board sync', () => {
         expect(result.stderr).toContain(file)
         expect(result.github.requests()).toEqual([])
       })
+    })
+  })
+
+  it('どの要求にレート制限のエラーが返っても、次の要求を送信せずに失敗する', async () => {
+    await explains('`board-sync` のレート制限のテストです。Blocked の Issue を Ready に移動する実行の要求の 1 件ずつにレート制限のエラーを返します。どの場合も、後の要求を送信せずに終了コード 1 と再実行の案内を返すことを確認します。')
+    givenStepSync('プロジェクトの設定を持つ一時のリポを作成する', () => setUpProject({ files: { [`${PROJECTS_DIRECTORY}/${CONFIG_NAME}.json`]: contentOf(boardConfig()) } }))
+    const runs = await whenStep('エラーを返す要求を 1 件ずつ変えて、action を呼び出す', async () => await runLimitedAtEach(blockedToReadyRules, async (each) => {
+      const github = await startGithub(each)
+      return { ...await runActionCase(main, { token: 'dummy-token' }), github }
+    }))
+    await thenStep('どの実行も、エラーの後に要求を送信せず、終了コード 1 と再実行の案内を返す', () => {
+      expect(notStopped(runs)).toEqual([])
+      expect(runs.length).toBeGreaterThanOrEqual(blockedToReadyRules().length)
+    })
+  })
+
+  it('REST API のレート制限の残りが 0 だと、ボードを読まずに失敗し、解除の時刻を出す', async () => {
+    await explains('`board-sync` のレート制限の残りの確認のテストです。GraphQL API の残りがあっても REST API の残りが 0 の場合に、ボードを読まずに、解除の時刻を出力して終了コード 1 を返すことを確認します。')
+    const result = await sync([{ ...remainingRequests({ core: 0 }), times: 1 }])
+    await thenStep('終了コード 1 で解除の時刻を出し、残りのほかを読まない', () => {
+      expect(result.code).toBe(1)
+      expect(result.stderr).toContain('error: GitHub API rate limit reached; the remaining requests were not sent; re-run this job after 2027-01-15T08:00:00Z')
+      expect(requestLabels(result.github.requests())).toEqual(['GET /rate_limit'])
     })
   })
 })

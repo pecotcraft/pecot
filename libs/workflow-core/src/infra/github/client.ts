@@ -8,14 +8,13 @@
 
 import path from 'node:path'
 
-import { isJsonObject, parseJsonText } from '../../domain/json.js'
+import { isJsonObject, parseJsonText, tryParseJsonText } from '../../domain/json.js'
 import type { JsonObject } from '../../domain/json.js'
 import { BaseError, CancelledError, InvalidValueError } from '../../domain/errors.js'
 import type { JsonValue } from '../../domain/python-format.js'
 import {
   formatHttpStatusError,
   isJsonArray,
-  pythonRepr,
   pythonStrip,
   pythonTypeName,
   splitCodePoints,
@@ -38,11 +37,9 @@ import {
   GitHubAPIError,
   GitHubAuthError,
   GitHubNotFoundError,
-  GitHubRateLimitError,
   RateLimitStop,
 } from './errors.js'
-import { waitSince } from './mutation-interval.js'
-import type { MutationInterval } from './mutation-interval.js'
+import { MutationInterval, waitSince } from './mutation-interval.js'
 import { asObject, isTruthy } from './payload.js'
 
 const LOOPBACK_HOSTS: ReadonlySet<string> = new Set(['127.0.0.1', 'localhost'])
@@ -139,6 +136,16 @@ export type HttpMethod = 'DELETE' | 'GET' | 'PATCH' | 'POST' | 'PUT'
 */
 export type QueryValue = boolean | number | string | undefined
 
+/**
+完了した変更の結果を GitHub から読み取る。完了していなければ undefined
+*/
+export type FindCompleted<Result> = (sentAfter: number) => Promise<Result | undefined>
+
+/**
+再送の前に呼び出す処理。スローした例外は、再送をやめて呼び出し側に渡す
+*/
+export type BeforeRetry = () => Promise<void>
+
 export interface RestRequestOptions {
   readonly params?: Readonly<Record<string, QueryValue>> | undefined
   /**
@@ -149,6 +156,15 @@ export interface RestRequestOptions {
   X-GitHub-Api-Version の値。省略すると DEFAULT_API_VERSION
   */
   readonly apiVersion?: string | undefined
+  readonly beforeRetry?: BeforeRetry | undefined
+  /**
+  再送しない状態コードの追加。呼び出し側が、応答の意味を決めている状態コードを指定する
+  */
+  readonly permanentStatuses?: readonly number[] | undefined
+  /**
+  false なら、401 のときに gh auth token へ切り替えない。既定は true
+  */
+  readonly usesFallbackToken?: boolean | undefined
 }
 
 export const DEFAULT_API_VERSION = '2022-11-28'
@@ -156,7 +172,11 @@ export const DEFAULT_API_VERSION = '2022-11-28'
 /**
 送信の失敗（接続できない・時間切れ）。Python の httpx の例外に当たり、PecotError ではない
 */
-export class TransportFailure extends BaseError {}
+export class TransportFailure extends BaseError {
+  get isTimeout(): boolean {
+    return this.cause instanceof Error && this.cause.name === 'TimeoutError'
+  }
+}
 
 function errorCode(error: unknown): string | undefined {
   return error instanceof Error && 'code' in error && typeof error.code === 'string' ? error.code : undefined
@@ -313,10 +333,6 @@ interface GraphqlFailureDetail {
   errors[0] の type（GitHub が付ける種類）
   */
   readonly errorType?: string | undefined
-  /**
-  errors の無いエラーの応答の本文
-  */
-  readonly responseBody?: string | undefined
   readonly cause?: unknown
 }
 
@@ -326,13 +342,11 @@ gql の例外に当たる。分類には文ではなく、応答の状態コー�
 class GraphqlFailure extends BaseError {
   readonly statusCode: number | undefined
   readonly errorType: string | undefined
-  readonly responseBody: string | undefined
 
   constructor(message: string, detail: Readonly<GraphqlFailureDetail> = {}) {
     super(message, detail.cause === undefined ? undefined : { cause: detail.cause })
     this.statusCode = detail.statusCode
     this.errorType = detail.errorType
-    this.responseBody = detail.responseBody
   }
 }
 
@@ -389,9 +403,19 @@ function isRateLimited(signal: Readonly<{ statusCode?: number | undefined, error
   return signal.statusCode === 429 || signal.errorType === 'RATE_LIMITED' || signal.text.toLowerCase().includes('rate limit')
 }
 
-function toGraphqlFailure(error: unknown): GraphqlFailure {
-  if (error instanceof GraphqlFailure) return error
-  return new GraphqlFailure(error instanceof Error ? error.message : pythonRepr(String(error)), { cause: error })
+interface GraphqlOptions {
+  readonly isTolerated?: PathPredicate | undefined
+  readonly beforeRetry?: BeforeRetry | undefined
+}
+
+interface SentRequest {
+  readonly method: HttpMethod
+  readonly url: string
+  readonly headers: Readonly<Record<string, string>>
+  readonly body: string | undefined
+  readonly isMutation: boolean
+  readonly beforeRetry: BeforeRetry | undefined
+  readonly permanentStatuses?: readonly number[] | undefined
 }
 
 export interface GitHubClientOptions {
@@ -416,17 +440,17 @@ export interface GitHubClientOptions {
   */
   readonly timeoutMilliseconds?: number | undefined
   /**
-  true なら、GitHub の一時的なエラーか接続の失敗で失敗した要求を、最大 3 回再送する。既定は false
+  true なら、時間切れになった要求も再送する。既定の false では、制限時間を超えた要求をすぐに失敗にする
   */
-  readonly retriesTransientFailures?: boolean | undefined
+  readonly retriesTimeouts?: boolean | undefined
   /**
-  変更の要求の間隔。同じインスタンスを指定したクライアントの間でも、間隔を 1 秒以上にする。要求を 1 件ずつ送信する呼び出し側だけが指定する。既定は待たない
+  変更の要求の間隔。同じインスタンスを指定したクライアントの間でも、間隔を 1 秒以上にする。既定はクライアントごとの間隔
   */
   readonly mutationInterval?: Readonly<MutationInterval> | undefined
   /**
-  true なら、レート制限の応答を受信すると RateLimitStop をスローする。既定は false
+  true なら、GET の応答と etag を保持し、同じ GET を条件付きリクエストにする。既定は false
   */
-  readonly stopsAtRateLimit?: boolean | undefined
+  readonly usesConditionalRequests?: boolean | undefined
   /**
   gh auth token の時間切れ（ミリ秒）。既定は 10000
   */
@@ -439,13 +463,37 @@ export interface GitHubClientOptions {
 
 const DEFAULT_TIMEOUT_MILLISECONDS = 30_000
 // 再送の回数・間隔・対象は @octokit/plugin-retry 8.1.1 の既定に合わせる
-const MAX_RETRIES = 3
+/**
+一時的なエラーの後に再送する回数の上限
+*/
+export const MAX_RETRIES = 3
 const PERMANENT_STATUSES: ReadonlySet<number> = new Set([400, 401, 403, 404, 410, 422, 451])
 const TRANSIENT_GRAPHQL_MESSAGE = 'Something went wrong while executing your query'
 
 const DEFAULT_RATE_LIMIT_WAIT_MILLISECONDS = 60_000
 
-function retryDelayMilliseconds(retryCount: number): number {
+// 再送の前の確認で、変更の完了を検出した
+class MutationCompleted extends BaseError {}
+
+interface CachedResponse {
+  readonly etag: string
+  readonly response: RestResponse
+}
+
+const NOT_MODIFIED = 304
+const DEFAULT_PER_PAGE = 30
+
+// GitHub の etag は本文だけで決まり、304 は Link を含まない。満杯の最後のページは、次のページが増えても 304 になる
+function isFullLastPage(response: RestResponse, url: string): boolean {
+  if (response.links.has('next')) return false
+  const items = tryParseJsonText(response.text)
+  return isJsonArray(items) && items.length >= Number(new URL(url).searchParams.get('per_page') ?? DEFAULT_PER_PAGE)
+}
+
+/**
+再送の前に待つ時間（ミリ秒）。retryCount は、それまでに再送した回数
+*/
+export function retryDelayMilliseconds(retryCount: number): number {
   return (retryCount + 1) ** 2 * 1000
 }
 
@@ -514,9 +562,12 @@ export class GitHubClientBase {
   private readonly signal: Readonly<AbortSignal> | undefined
   private ghToken: Promise<void> | undefined
   private readonly bearer: boolean
-  private readonly retriesTransientFailures: boolean
-  private readonly mutationInterval: Readonly<MutationInterval> | undefined
-  private readonly stopsAtRateLimit: boolean
+  private readonly mutationInterval: Readonly<MutationInterval>
+  private readonly cachedResponses: Map<string, CachedResponse> | undefined
+  // GitHub の時計による、最後の応答の時刻
+  private respondedAt: number | undefined
+  private retryDeadline = Infinity
+  private readonly retriesTimeouts: boolean
   readonly host: string
   token: string
   readonly timeoutMilliseconds: number
@@ -528,9 +579,9 @@ export class GitHubClientBase {
     this.diagnostics = options.diagnostics
     this.host = options.host ?? 'github.com'
     this.bearer = options.bearer ?? false
-    this.retriesTransientFailures = options.retriesTransientFailures ?? false
-    this.mutationInterval = options.mutationInterval
-    this.stopsAtRateLimit = options.stopsAtRateLimit ?? false
+    this.retriesTimeouts = options.retriesTimeouts ?? false
+    this.mutationInterval = options.mutationInterval ?? new MutationInterval()
+    this.cachedResponses = options.usesConditionalRequests === true ? new Map() : undefined
     this.ghTimeoutMilliseconds = options.ghTimeoutMilliseconds ?? DEFAULT_GH_TIMEOUT_MILLISECONDS
     this.signal = options.signal
     // gh auth token は子プロセスを待つので、構築では読まず ensureToken に回す。空はまだ読んでいない印
@@ -632,33 +683,50 @@ or authenticate with the GitHub CLI:
     return true
   }
 
-  private async send(method: HttpMethod, url: string, headers: Readonly<Record<string, string>>, body: string | undefined, isMutation: boolean): Promise<RestResponse> {
-    const response = await this.sendAtInterval(method, url, headers, body, isMutation)
-    if (this.stopsAtRateLimit && isRateLimitResponse(response, url === this.graphqlUrl)) throw rateLimitStopOf(response, Date.now())
+  private async send(request: Readonly<SentRequest>): Promise<RestResponse> {
+    const sendRequest = async (): Promise<RestResponse> => await this.sendWithRetries(request)
+    const response = request.isMutation ? await this.mutationInterval.run(sendRequest) : await sendRequest()
+    if (isRateLimitResponse(response, request.url === this.graphqlUrl)) throw rateLimitStopOf(response, Date.now())
     return response
   }
 
-  private async sendAtInterval(method: HttpMethod, url: string, headers: Readonly<Record<string, string>>, body: string | undefined, isMutation: boolean): Promise<RestResponse> {
-    const sendRequest = async (): Promise<RestResponse> => await this.sendWithRetries(method, url, headers, body)
-    return isMutation && this.mutationInterval !== undefined ? await this.mutationInterval.run(sendRequest) : await sendRequest()
-  }
-
-  private async sendWithRetries(method: HttpMethod, url: string, headers: Readonly<Record<string, string>>, body: string | undefined): Promise<RestResponse> {
-    const retries = this.retriesTransientFailures ? MAX_RETRIES : 0
-    for (let retryCount = 0; retryCount < retries; retryCount += 1) {
+  private async sendWithRetries(request: Readonly<SentRequest>): Promise<RestResponse> {
+    for (let retryCount = 0; retryCount < MAX_RETRIES; retryCount += 1) {
+      let outcome: RestResponse | TransportFailure
       try {
-        const response = await this.sendOnce(method, url, headers, body)
-        if (!isTransientFailure(response, url === this.graphqlUrl)) return response
+        outcome = await this.sendOnce(request)
+        if (request.permanentStatuses?.includes(outcome.statusCode) === true || !isTransientFailure(outcome, request.url === this.graphqlUrl)) return outcome
       }
       catch (error: unknown) {
-        if (!(error instanceof TransportFailure)) throw error
+        if (!(error instanceof TransportFailure) || (error.isTimeout && !this.retriesTimeouts)) throw error
+        outcome = error
       }
-      await waitSince(performance.now(), retryDelayMilliseconds(retryCount))
+      const failedAt = performance.now()
+      const delay = retryDelayMilliseconds(retryCount)
+      let canRetry = failedAt + delay <= this.retryDeadline
+      if (canRetry) {
+        await this.waitToRetry(failedAt, delay)
+        await request.beforeRetry?.()
+        canRetry = performance.now() <= this.retryDeadline
+      }
+      if (canRetry) continue
+      if (outcome instanceof TransportFailure) throw outcome
+      return outcome
     }
-    return this.sendOnce(method, url, headers, body)
+    return this.sendOnce(request)
   }
 
-  private async sendOnce(method: HttpMethod, url: string, headers: Readonly<Record<string, string>>, body: string | undefined): Promise<RestResponse> {
+  private async waitToRetry(failedAt: number, milliseconds: number): Promise<void> {
+    try {
+      await waitSince(failedAt, milliseconds, this.signal)
+    }
+    catch (error: unknown) {
+      this.throwIfCancelled()
+      throw error
+    }
+  }
+
+  private async sendOnce({ method, url, headers, body }: Readonly<SentRequest>): Promise<RestResponse> {
     try {
       const response = await fetch(url, {
         method,
@@ -670,6 +738,8 @@ or authenticate with the GitHub CLI:
           : AbortSignal.any([AbortSignal.timeout(this.timeoutMilliseconds), this.signal]),
       })
       const text = await response.text()
+      const respondedAt = Date.parse(response.headers.get('date') ?? '')
+      if (!Number.isNaN(respondedAt)) this.respondedAt = respondedAt
       return new RestResponse({
         statusCode: response.status,
         statusText: response.statusText,
@@ -689,29 +759,47 @@ or authenticate with the GitHub CLI:
     if (this.signal?.aborted === true) throw cancelledBy(this.signal)
   }
 
-  // GraphQL の失敗に変換しない例外は、そのままスローする
-  private throwIfStopped(error: unknown): void {
-    this.throwIfCancelled()
-    if (error instanceof RateLimitStop) throw error
-  }
-
   private async sendRest(method: HttpMethod, url: string, options: Readonly<RestRequestOptions>): Promise<RestResponse> {
     await this.ensureToken()
     const { json } = options
     const base = this.requestHeaders(options.apiVersion)
-    const headers = json === undefined ? base : { ...base, 'Content-Type': 'application/json' }
-    return this.send(method, url, headers, json === undefined ? undefined : JSON.stringify(json), method !== 'GET')
+    const key = `${options.apiVersion ?? DEFAULT_API_VERSION} ${url}`
+    const cached = method === 'GET' ? this.cachedResponses?.get(key) : undefined
+    const response = await this.send({
+      method,
+      url,
+      headers: {
+        ...base,
+        ...json !== undefined && { 'Content-Type': 'application/json' },
+        ...cached !== undefined && { 'If-None-Match': cached.etag },
+      },
+      body: json === undefined ? undefined : JSON.stringify(json),
+      isMutation: method !== 'GET',
+      beforeRetry: options.beforeRetry,
+      permanentStatuses: options.permanentStatuses,
+    })
+    if (cached !== undefined && response.statusCode === NOT_MODIFIED) return cached.response
+    const etag = response.header('etag')
+    if (etag !== undefined && method === 'GET' && response.isSuccess && !isFullLastPage(response, url)) this.cachedResponses?.set(key, { etag, response })
+    return response
   }
 
   // gql の HTTPXTransport.execute と同じ 4 つの失敗の文を作る。成功したら data と、許した errors
-  private async sendGraphql(query: string, variables: Readonly<Record<string, JsonValue>>, isTolerated?: PathPredicate): Promise<GraphqlOutcome> {
+  private async sendGraphql(query: string, variables: Readonly<Record<string, JsonValue>>, { isTolerated, beforeRetry }: Readonly<GraphqlOptions>): Promise<GraphqlOutcome> {
     let response: RestResponse
     try {
-      response = await this.send('POST', this.graphqlUrl, { ...this.requestHeaders(), 'Content-Type': 'application/json' }, JSON.stringify({ query, variables }), /^\s*mutation\b/u.test(query))
+      response = await this.send({
+        method: 'POST',
+        url: this.graphqlUrl,
+        headers: { ...this.requestHeaders(), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query, variables }),
+        isMutation: /^\s*mutation\b/u.test(query),
+        beforeRetry,
+      })
     }
     catch (error: unknown) {
-      this.throwIfStopped(error)
-      throw new GraphqlFailure(error instanceof Error ? error.message : String(error), { cause: error })
+      if (!(error instanceof TransportFailure)) throw error
+      throw new GraphqlFailure(error.message, { cause: error })
     }
     const { statusCode } = response
 
@@ -723,7 +811,7 @@ or authenticate with the GitHub CLI:
           statusText: response.statusText,
           url: response.url,
           location: response.header('location'),
-        }), { statusCode, responseBody: response.text })
+        }), { statusCode })
       }
       throw new GraphqlFailure(`Server did not return a GraphQL result: ${reason}: ${response.text}`, { statusCode })
     }
@@ -758,31 +846,25 @@ or authenticate with the GitHub CLI:
   private classifyGraphqlFailure(failure: Readonly<GraphqlFailure>): GitHubAPIError {
     const { message } = failure
     const detail = { cause: failure, errorType: failure.errorType }
-    if (isUnauthorized(failure)) return new GitHubAuthError(`GraphQL authentication error: ${message}`, detail)
-    // 本文を参照するのは 403 だけにする。secondary rate limit は、errors の無い 403 で返ることがある
-    const body = failure.statusCode === 403 ? failure.responseBody ?? '' : ''
-    return isRateLimited({ statusCode: failure.statusCode, errorType: failure.errorType, text: `${message}\n${body}` })
-      ? new GitHubRateLimitError(`GraphQL rate limit error: ${message}`, detail)
-      : new GitHubAPIError(`GraphQL query error: ${message}`, detail)
+    return isUnauthorized(failure) ? new GitHubAuthError(`GraphQL authentication error: ${message}`, detail) : new GitHubAPIError(`GraphQL query error: ${message}`, detail)
   }
 
-  private async runGraphql(query: string, variables: Readonly<Record<string, JsonValue>>, isTolerated?: PathPredicate): Promise<GraphqlOutcome> {
+  private async runGraphql(query: string, variables: Readonly<Record<string, JsonValue>>, options: Readonly<GraphqlOptions>): Promise<GraphqlOutcome> {
     // 認証の失敗と取り消しを、GraphQL の失敗に包まないよう try の外で待つ
     await this.ensureToken()
     try {
-      return await this.sendGraphql(query, variables, isTolerated)
+      return await this.sendGraphql(query, variables, options)
     }
     catch (error: unknown) {
-      this.throwIfStopped(error)
-      const failure = toGraphqlFailure(error)
-      if (!isUnauthorized(failure)) throw this.classifyGraphqlFailure(failure)
-      if (!await this.retryWithFallbackToken()) throw new GitHubAuthError(`GraphQL authentication error: ${failure.message}`, { cause: failure })
+      if (!(error instanceof GraphqlFailure)) throw error
+      if (!isUnauthorized(error)) throw this.classifyGraphqlFailure(error)
+      if (!await this.retryWithFallbackToken()) throw new GitHubAuthError(`GraphQL authentication error: ${error.message}`, { cause: error })
       try {
-        return await this.sendGraphql(query, variables, isTolerated)
+        return await this.sendGraphql(query, variables, options)
       }
       catch (retryError: unknown) {
-        this.throwIfStopped(retryError)
-        throw this.classifyGraphqlFailure(toGraphqlFailure(retryError))
+        if (!(retryError instanceof GraphqlFailure)) throw retryError
+        throw this.classifyGraphqlFailure(retryError)
       }
     }
   }
@@ -813,7 +895,8 @@ or authenticate with the GitHub CLI:
     this.assertSameOrigin(target)
     const url = buildUrl(this.apiUrl, target, options.params)
     const response = await this.sendRest(method, url, options)
-    return response.statusCode === 401 && await this.retryWithFallbackToken() ? this.sendRest(method, url, options) : response
+    if (response.statusCode !== 401 || options.usesFallbackToken === false) return response
+    return await this.retryWithFallbackToken() ? this.sendRest(method, url, options) : response
   }
 
   /**
@@ -844,9 +927,6 @@ or authenticate with the GitHub CLI:
     if (response.statusCode === 404) {
       throw new GitHubNotFoundError(`resource not found: ${response.url}`, detail)
     }
-    if (response.statusCode === 429 || (response.statusCode === 403 && isRateLimited({ statusCode: 403, text: response.text }))) {
-      throw new GitHubRateLimitError('API rate limit reached', detail)
-    }
     if (response.statusCode === 403) {
       throw new GitHubAPIError('access denied', detail)
     }
@@ -856,10 +936,10 @@ or authenticate with the GitHub CLI:
   /**
   GraphQL を実行する。失敗は応答の状態コードと errors の type で分類する。
   状態が 401（または type が UNAUTHORIZED）は GitHubAuthError。gh auth token に 1 回切り替えて再試行する。
-  レート制限は GitHubRateLimitError、それ以外は GitHubAPIError
+  レート制限は RateLimitStop、それ以外は GitHubAPIError
   */
-  async executeGraphql(query: string, variables: Readonly<Record<string, JsonValue>> = {}): Promise<JsonObject> {
-    const { data } = await this.runGraphql(query, variables)
+  async executeGraphql(query: string, variables: Readonly<Record<string, JsonValue>> = {}, beforeRetry?: BeforeRetry): Promise<JsonObject> {
+    const { data } = await this.runGraphql(query, variables, { beforeRetry })
     return data
   }
 
@@ -868,6 +948,32 @@ or authenticate with the GitHub CLI:
   それ以外の errors は executeGraphql と同じ例外になる
   */
   async executeGraphqlTolerating(query: string, variables: Readonly<Record<string, JsonValue>>, isTolerated: PathPredicate): Promise<GraphqlOutcome> {
-    return this.runGraphql(query, variables, isTolerated)
+    return this.runGraphql(query, variables, { isTolerated })
+  }
+
+  /**
+  deadline（performance.now のミリ秒）を過ぎる再送をしない
+  */
+  limitRetriesUntil(deadline: number): void {
+    this.retryDeadline = deadline
+  }
+
+  /**
+  再送すると重複する変更の要求を送信する。send は、受け取った beforeRetry を要求に渡す。
+  再送の前に findCompleted で GitHub を読み取り、完了した変更があれば、再送せずにその結果を返す。sentAfter は、最初の要求を送信する前の GitHub の時刻（エポックからのミリ秒）
+  */
+  async mutateOnce<Result>(send: (beforeRetry: BeforeRetry) => Promise<Result>, findCompleted: FindCompleted<Result>): Promise<Result> {
+    const sentAfter = this.respondedAt ?? Date.now()
+    let completed: Result | undefined
+    try {
+      return await send(async () => {
+        completed = await findCompleted(sentAfter)
+        if (completed !== undefined) throw new MutationCompleted('the mutation was already completed')
+      })
+    }
+    catch (error: unknown) {
+      if (completed !== undefined && error instanceof MutationCompleted) return completed
+      throw error
+    }
   }
 }

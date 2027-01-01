@@ -36,8 +36,6 @@ const FORBIDDEN: DependabotFailure = {
 
 const FORBIDDEN_RESULT: DependabotResult<never> = { kind: 'forbidden', failure: FORBIDDEN }
 
-const RATE_LIMITED: DependabotFailure = { message: 'API rate limit reached', statusCode: 403, responseBody: 'rate limit' }
-
 interface FakeSource {
   readonly source: DependabotSource
   readonly enabledCalls: readonly (readonly [string, string])[]
@@ -217,26 +215,6 @@ describe('一覧が 403', () => {
     const error = await whenStep('alert の状況を取得して、発生した例外を受ける', async () => await fetchError(fake))
     thenStepSync('判定の失敗の文と応答本文の message をつないだメッセージで例外が発生する', () => {
       expect(error).toHaveProperty('message', 'owner/repo: access denied Resource not accessible')
-    })
-  })
-
-  it('有効かどうかの判定がレート制限の場合は、エラーにする', async () => {
-    await explains('Dependabot の alert の状況を取得する、`fetchDependabotAlertStatus` のテストです。一覧の取得が 403 で、有効かどうかの判定がレート制限だった場合に、レート制限を示すメッセージで例外が発生することを確認します。')
-    const fake = givenStepSync('一覧の取得が 403 で、有効かどうかの判定がレート制限を返す取得元がある', () => fakeSource(FORBIDDEN_RESULT, { kind: 'rateLimited', failure: RATE_LIMITED }))
-    const error = await whenStep('alert の状況を取得して、発生した例外を受ける', async () => await fetchError(fake))
-    thenStepSync('レート制限を示すメッセージで例外が発生する', () => {
-      expect(error).toHaveProperty('message', 'owner/repo: API rate limit reached')
-    })
-  })
-
-  it('一覧の取得がレート制限の場合は、有効かどうかの判定を呼ばず、エラーとして扱う', async () => {
-    await explains('Dependabot の alert の状況を取得する、`fetchDependabotAlertStatus` のテストです。一覧の取得がレート制限だった場合に、無効や権限不足の分類をせず、有効かどうかの判定も呼ばず、`rate limit` を含むメッセージで例外が発生することを確認します。')
-    const fake = givenStepSync('一覧の取得がレート制限を返す取得元がある', () => fakeSource({ kind: 'rateLimited', failure: RATE_LIMITED }))
-    const error = await whenStep('alert の状況を取得して、発生した例外を受ける', async () => await fetchError(fake))
-    thenStepSync('有効かどうかの判定を呼ばず、rate limit を含むメッセージで例外が発生する', () => {
-      expect(error).toBeInstanceOf(DependabotAlertError)
-      expect(error).toHaveProperty('message', expect.stringContaining('rate limit'))
-      expect(fake.enabledCalls).toStrictEqual([])
     })
   })
 

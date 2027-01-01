@@ -5,7 +5,7 @@ import { InputRequired } from '@pecot/workflow-core/commands-shared/command-defi
 import type { CommandInputs, InputAnswer } from '@pecot/workflow-core/commands-shared/command-definition.js'
 import { registerToolHints } from '@pecot/workflow-core/commands-shared/command-hint.js'
 import { AbortedError } from '@pecot/workflow-core/commands-shared/output.js'
-import { GitHubAPIError } from '@pecot/workflow-core/infra/github/errors.js'
+import { GitHubAPIError, RateLimitStop } from '@pecot/workflow-core/infra/github/errors.js'
 
 import { explains } from '../../../tests/_helpers/explains.js'
 import { givenStep, givenStepSync, thenStepSync, whenStep } from '../../../tests/_helpers/step.js'
@@ -336,6 +336,19 @@ describe('app_create の呼び直し', () => {
       expect(problemOf(observed)['code']).toBe('conversion-failed')
       expect(problemOf(observed)['message']).toContain('GitHub API error: 404')
       expect(doubles.registerKeys).not.toHaveBeenCalled()
+    })
+  })
+
+  it('一時コードの交換がレート制限で停止すると、再開できる時刻を conversion-failed の文に入れる', async () => {
+    await explains('一時コードの交換のレート制限のテストです。App を削除する画面の案内に、再開できる時刻を追加することを確認します。')
+    const { state } = await givenStep('一時コードの交換がレート制限で停止する', async () => {
+      doubles.convertManifestCode.mockRejectedValue(new RateLimitStop(Date.parse('2026-12-31T01:00:00Z'), true))
+      return await begin(ORGANIZATION)
+    })
+    const observed = await whenStep('呼び直す', async () => await call(ORGANIZATION, { state, answer: ACCEPTED }))
+    thenStepSync('conversion-failed・時刻・App を削除する画面を返す', () => {
+      expect(problemOf(observed)['code']).toBe('conversion-failed')
+      expect(problemOf(observed)['message']).toMatch(/try again after 2026-12-31T01:00:00Z.*delete the App in https:/u)
     })
   })
 

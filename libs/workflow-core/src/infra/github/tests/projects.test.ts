@@ -7,7 +7,7 @@ import { givenStep, replayAsync, settledOf, thenStep, whenStep } from '../../../
 import { JSON_NULL } from '../../../domain/json-null.js'
 import { GitHubAPIError, GitHubNotFoundError } from '../errors.js'
 import type { ProjectViewBody, ProjectViewTarget } from '../projects.js'
-import { failure, graphqlData, graphqlError, graphqlRequests, restRequests, restResponse, startClient, useFakeGithub } from './fake-client.js'
+import { failure, graphqlData, graphqlError, graphqlRequests, notCompleted, restRequests, restResponse, startClient, useFakeGithub } from './fake-client.js'
 
 useFakeGithub()
 
@@ -374,19 +374,18 @@ describe('user のクエリの失敗の扱い', () => {
     })
   })
 
-  it('レート制限でも organization のクエリへ進み、そちらも同じ場合は GitHubRateLimitError が発生する', async () => {
-    await explains('`getProjectId` のテストです。`user` のクエリがレート制限になる場合も、`organization` のクエリへ進み、そちらも同じであれば `GitHubRateLimitError` が発生することを確認します。')
+  it('user のクエリがレート制限になると、organization のクエリを送信せずに RateLimitStop が発生する', async () => {
+    await explains('`getProjectId` のテストです。`user` のクエリがレート制限のエラーになる場合、`organization` のクエリを送信せず、`RateLimitStop` が発生することを確認します。')
     const { client, server } = await givenStep('GraphQL のエラーを返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client, server } = await startClient([
         graphqlError('GetProjectIdUser', 'API rate limit exceeded'),
-        graphqlError('GetProjectIdOrg', 'API rate limit exceeded'),
       ])
       return { client, server }
     })
     const outcome = await whenStep('プロジェクトの ID を取得しようとする', async () => await settledOf(async () => await client.getProjectId('o', 1)))
-    await thenStep('GitHubRateLimitError を発生させ、user と organization の順に問い合わせる', async () => {
-      await expect(replayAsync(outcome)).rejects.toMatchObject({ name: 'GitHubRateLimitError' })
-      expect(graphqlRequests(server).map(({ operation }) => operation)).toEqual(['GetProjectIdUser', 'GetProjectIdOrg'])
+    await thenStep('RateLimitStop を発生させ、user だけに問い合わせる', async () => {
+      await expect(replayAsync(outcome)).rejects.toMatchObject({ name: 'RateLimitStop' })
+      expect(graphqlRequests(server).map(({ operation }) => operation)).toEqual(['GetProjectIdUser'])
     })
   })
 })
@@ -714,7 +713,7 @@ describe('createProjectField', () => {
       const { client, server } = await startClient([graphqlData('CreateProjectField', { createProjectV2Field: { projectV2Field: created } })])
       return { created, client, server }
     })
-    const result = await whenStep('プロジェクトのフィールドを作成する', async () => await client.createProjectField('PVT_test123', 'pecot-workflow', options))
+    const result = await whenStep('プロジェクトのフィールドを作成する', async () => await client.createProjectField('PVT_test123', 'pecot-workflow', options, notCompleted))
     await thenStep('projectId・name・options を変数として送信する', () => {
       expect(result).toEqual(created)
       expect(graphqlRequests(server)).toEqual([{ operation: 'CreateProjectField', variables: { projectId: 'PVT_test123', name: 'pecot-workflow', options } }])
@@ -727,7 +726,7 @@ describe('createProjectField', () => {
       const { client } = await startClient([graphqlData('CreateProjectField', { createProjectV2Field: { projectV2Field: JSON_NULL } })])
       return { client }
     })
-    const outcome = await whenStep('プロジェクトのフィールドを作成しようとする', async () => await settledOf(async () => await client.createProjectField('PVT_test123', 'pecot-workflow', options)))
+    const outcome = await whenStep('プロジェクトのフィールドを作成しようとする', async () => await settledOf(async () => await client.createProjectField('PVT_test123', 'pecot-workflow', options, notCompleted)))
     await thenStep('GitHubAPIError が発生する', async () => {
       await expect(replayAsync(outcome)).rejects.toMatchObject(failure(GitHubAPIError, 'failed to create the field'))
     })
@@ -739,7 +738,7 @@ describe('createProjectField', () => {
       const { client } = await startClient([graphqlError('CreateProjectField', 'GraphQL error')])
       return { client }
     })
-    const outcome = await whenStep('プロジェクトのフィールドを作成しようとする', async () => await settledOf(async () => await client.createProjectField('PVT_test123', 'pecot-workflow', options)))
+    const outcome = await whenStep('プロジェクトのフィールドを作成しようとする', async () => await settledOf(async () => await client.createProjectField('PVT_test123', 'pecot-workflow', options, notCompleted)))
     await thenStep('GraphQL のエラー文を含む GitHubAPIError が発生する', async () => {
       await expect(replayAsync(outcome)).rejects.toMatchObject(
         failure(GitHubAPIError, 'GraphQL query error: {\'message\': \'GraphQL error\'}'),
@@ -756,7 +755,7 @@ describe('renameProjectField', () => {
       const { client, server } = await startClient([graphqlData('RenameProjectField', { updateProjectV2Field: { projectV2Field: renamed } })])
       return { renamed, client, server }
     })
-    const result = await whenStep('プロジェクトのフィールドの名前を変える', async () => await client.renameProjectField('PVTSSF_f1', 'pecot-status'))
+    const result = await whenStep('プロジェクトのフィールドの名前を変える', async () => await client.renameProjectField('PVTSSF_f1', 'pecot-status', notCompleted))
     await thenStep('fieldId と name だけを送信して選択肢は送信しない', () => {
       expect(result).toEqual(renamed)
       expect(graphqlRequests(server)).toEqual([{ operation: 'RenameProjectField', variables: { fieldId: 'PVTSSF_f1', name: 'pecot-status' } }])
@@ -769,7 +768,7 @@ describe('renameProjectField', () => {
       const { client } = await startClient([graphqlData('RenameProjectField', { updateProjectV2Field: { projectV2Field: JSON_NULL } })])
       return { client }
     })
-    const outcome = await whenStep('プロジェクトのフィールドの名前を変えようとする', async () => await settledOf(async () => await client.renameProjectField('PVTSSF_f1', 'pecot-status')))
+    const outcome = await whenStep('プロジェクトのフィールドの名前を変えようとする', async () => await settledOf(async () => await client.renameProjectField('PVTSSF_f1', 'pecot-status', notCompleted)))
     await thenStep('GitHubAPIError が発生する', async () => {
       await expect(replayAsync(outcome)).rejects.toMatchObject(failure(GitHubAPIError, 'failed to rename the field'))
     })
@@ -784,7 +783,7 @@ describe('deleteProjectField', () => {
       const { client, server } = await startClient([graphqlData('DeleteProjectField', { deleteProjectV2Field: { projectV2Field: deleted } })])
       return { deleted, client, server }
     })
-    const result = await whenStep('プロジェクトのフィールドを削除する', async () => await client.deleteProjectField('PVTSSF_p'))
+    const result = await whenStep('プロジェクトのフィールドを削除する', async () => await client.deleteProjectField('PVTSSF_p', notCompleted))
     await thenStep('fieldId だけを送信する', () => {
       expect(result).toEqual(deleted)
       expect(graphqlRequests(server)).toEqual([{ operation: 'DeleteProjectField', variables: { fieldId: 'PVTSSF_p' } }])
@@ -797,7 +796,7 @@ describe('deleteProjectField', () => {
       const { client } = await startClient([graphqlData('DeleteProjectField', { deleteProjectV2Field: { projectV2Field: JSON_NULL } })])
       return { client }
     })
-    const outcome = await whenStep('プロジェクトのフィールドを削除しようとする', async () => await settledOf(async () => await client.deleteProjectField('PVTSSF_p')))
+    const outcome = await whenStep('プロジェクトのフィールドを削除しようとする', async () => await settledOf(async () => await client.deleteProjectField('PVTSSF_p', notCompleted)))
     await thenStep('GitHubAPIError が発生する', async () => {
       await expect(replayAsync(outcome)).rejects.toMatchObject(failure(GitHubAPIError, 'failed to delete the field'))
     })

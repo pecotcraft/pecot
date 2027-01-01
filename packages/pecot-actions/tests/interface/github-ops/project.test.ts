@@ -1,10 +1,9 @@
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- サーバのテストダブルの応答は readonly にしない */
 /* eslint-disable unicorn/no-null -- サーバのテストダブルの応答に JSON の null を使う */
 // github-ops の project-fields・project-view・project-link を確かめる。ボードは組織 acme の #3。
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 import { useIsolatedEnvironment } from '../../../../../libs/workflow-core/tests/_helpers/environment.js'
-import { useFakeDelay } from '../../../../../libs/workflow-core/tests/_helpers/fake-delay.js'
 import type { RecordedRequest, ResponseRule } from '../../../../../libs/workflow-core/tests/_helpers/fake-github/server.js'
 import { explains } from '../../_helpers/explains.js'
 import { givenStep, thenStep, whenStep } from '../../_helpers/step.js'
@@ -12,11 +11,7 @@ import { verifies } from '../../_helpers/verifies.js'
 import { graphqlRule, restRule } from '../../_helpers/github-rules.js'
 import { callOperation, startOperation, writesOf } from '../../_helpers/github-ops-case.js'
 
-// 変更の要求の間隔の待機を、待たずに終える
-vi.mock('node:timers/promises', async () => await import('../../../../../libs/workflow-core/tests/_helpers/fake-delay.js'))
-
 useIsolatedEnvironment()
-useFakeDelay()
 
 type Field = Record<string, unknown>
 
@@ -42,6 +37,9 @@ function viewTarget(views: readonly Field[]): ResponseRule {
 }
 
 const projectId = [graphqlRule('GetProjectIdUser', { user: null }), graphqlRule('GetProjectIdOrg', { organization: { projectV2: { id: 'PVT_3' } } })]
+
+const LANE: Field = { id: 'F_lane', name: 'pecot-lane', options: [{ id: 'l1', name: 'cli' }] }
+const failsOnce = (operation: string): ResponseRule => ({ match: { operation }, respond: { status: 502, body: { message: 'Bad Gateway' } }, times: 1 })
 
 describe('github ops', () => {
   it('project-fields に changes を渡すと、並べた順に欄を作り・名前を変え・消し、書いた後の欄と選択肢の ID を返す', async (context) => {
@@ -184,6 +182,36 @@ describe('github ops', () => {
       expect(result.code).toBe(1)
       expect(result.line).toMatchObject({ ok: false, error: { kind: 'github-api' } })
       expect(result.message).toContain('Resource not accessible by integration')
+    })
+  })
+
+  it.for([
+    { name: '作成', operation: 'CreateProjectField', change: { action: 'create', name: 'pecot-lane', options: [{ name: 'cli' }] }, before: [], after: [LANE] },
+    { name: '名前の変更', operation: 'RenameProjectField', change: { action: 'rename', name: 'pecot-lane', to: 'Lane' }, before: [LANE], after: [{ ...LANE, name: 'Lane' }] },
+    { name: '削除', operation: 'DeleteProjectField', change: { action: 'delete', name: 'pecot-lane' }, before: [LANE], after: [] },
+  ])('欄の $name に 502 が返っても、ボードに変更が反映されていれば、要求を再送せずに成功する', async ({ operation, change, before, after }) => {
+    await explains('`project-fields` の再送のテストです。変更の要求に 502 が返り、ボードには変更が反映されている場合に、欄を読み直して完了と判定し、同じ要求を再送しないことを確認します。')
+    const github = await givenStep('変更を反映した後に 502 を返す GitHub のテストダブルを起動する', async () => await startOperation([...boardRead(before), failsOnce(operation), ...boardRead(after), ...boardRead(after)]))
+    const result = await whenStep('project-fields を呼び出す', async () => await callOperation('project-fields', { project: 3, changes: [change] }, github))
+    await thenStep('終了コード 0 で、変更の要求を 1 回だけ送信する', () => {
+      expect(result.code).toBe(0)
+      expect(writesOf(result.github.requests())).toEqual([operation])
+    })
+  })
+
+  it('欄の作成に 502 が返り、ボードに欄が無ければ、作成の要求を再送する', async () => {
+    await explains('`project-fields` の再送のテストです。作成の要求に 502 が返り、ボードに欄が無い場合に、同じ要求を再送して欄を作成することを確認します。')
+    const github = await givenStep('1 回目の作成だけに 502 を返す GitHub のテストダブルを起動する', async () => await startOperation([
+      ...boardRead([]),
+      failsOnce('CreateProjectField'),
+      ...boardRead([]),
+      graphqlRule('CreateProjectField', { createProjectV2Field: { projectV2Field: LANE } }),
+      ...boardRead([LANE]),
+    ]))
+    const result = await whenStep('project-fields を呼び出す', async () => await callOperation('project-fields', { project: 3, changes: [{ action: 'create', name: 'pecot-lane', options: [{ name: 'cli' }] }] }, github))
+    await thenStep('終了コード 0 で、作成の要求を 2 回送信する', () => {
+      expect(result.code).toBe(0)
+      expect(writesOf(result.github.requests())).toEqual(['CreateProjectField', 'CreateProjectField'])
     })
   })
 })

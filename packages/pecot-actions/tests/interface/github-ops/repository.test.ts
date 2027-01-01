@@ -3,10 +3,9 @@ import { generateKeyPairSync } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 import { useIsolatedEnvironment } from '../../../../../libs/workflow-core/tests/_helpers/environment.js'
-import { useFakeDelay } from '../../../../../libs/workflow-core/tests/_helpers/fake-delay.js'
 import { makeTemporaryDirectory, writeTree } from '../../../../../libs/workflow-core/tests/_helpers/temporary.js'
 import type { ResponseRule } from '../../../../../libs/workflow-core/tests/_helpers/fake-github/server.js'
 import { explains } from '../../_helpers/explains.js'
@@ -15,11 +14,7 @@ import { verifies } from '../../_helpers/verifies.js'
 import { requestLabels, restRule } from '../../_helpers/github-rules.js'
 import { callOperation, startOperation } from '../../_helpers/github-ops-case.js'
 
-// 変更の要求の間隔の待機を、待たずに終える
-vi.mock('node:timers/promises', async () => await import('../../../../../libs/workflow-core/tests/_helpers/fake-delay.js'))
-
 useIsolatedEnvironment()
-useFakeDelay()
 
 const REPO = '/repos/acme/demo'
 const TEMPLATES = path.join(import.meta.dirname, '../../../../../packages/pecot-actions/workflows')
@@ -186,33 +181,33 @@ describe('github ops', () => {
     })
   })
 
-  it('もし空の token の workflow-doctor でインストールの取得が 3 回とも 500 なら、名前の一覧を返さず、理由を 1 行で出力する', async (context) => {
+  it('もし空の token の workflow-doctor でインストールの取得が 4 回とも 500 なら、名前の一覧を返さず、理由を 1 行で出力する', async (context) => {
     await verifies(context, 'PA-GITHUB-OPS-31')
-    await explains('`workflow-doctor` の、インストールの取得の失敗のテストです。`token` が空で、インストールの取得が 3 回とも 500 の場合に、成功のまま、secret と variable を `complete: false` で返すことを確認します。トークンは発行せず、理由を標準エラーに 1 行で出力します。')
+    await explains('`workflow-doctor` の、インストールの取得の失敗のテストです。`token` が空で、インストールの取得が 4 回とも 500 の場合に、成功のまま、secret と variable を `complete: false` で返すことを確認します。トークンは発行せず、理由を標準エラーに 1 行で出力します。')
     const setup = givenStepSync('空の作業ディレクトリと、空の token・App の鍵・registered がある', () => ({ ...emptyWorkspace(), inputs: { token: '', registered: JSON.stringify(REGISTERED), ...appInputs() } }))
-    const github = await givenStep('インストールの取得に 500 を返す GitHub のテストダブルを起動する', async () => await startOperation([{ ...restRule('GET', INSTALLATION, 500, { message: 'Server Error' }), times: 3 }], setup))
+    const github = await givenStep('インストールの取得に 500 を返す GitHub のテストダブルを起動する', async () => await startOperation([restRule('GET', INSTALLATION, 500, { message: 'Server Error' })], setup))
     const result = await whenStep('workflow-doctor を呼び出す', async () => await callOperation('workflow-doctor', {}, github, setup))
-    await thenStep('終了コード 0 で、名前の一覧を complete: false にし、取得を 3 回だけ要求して、理由を 1 行で出力する', () => {
+    await thenStep('終了コード 0 で、名前の一覧を complete: false にし、取得を 4 回だけ要求して、理由を 1 行で出力する', () => {
       expect(result.code).toBe(0)
       expect(result.result).toMatchObject({ secrets: { names: [], complete: false }, variables: { names: [], complete: false }, registered: REGISTERED, installation_error: ANY_TEXT })
-      expect(requestLabels(result.github.requests())).toEqual([`GET ${INSTALLATION}`, `GET ${INSTALLATION}`, `GET ${INSTALLATION}`])
+      expect(requestLabels(result.github.requests())).toEqual(Array.from({ length: 4 }, () => `GET ${INSTALLATION}`))
       expect(result.stderr.split('\n').filter(line => line.startsWith('workflow-doctor: the names of the secrets and variables were not read:'))).toEqual([expect.stringContaining('500')])
     })
   })
 
-  it('もし空の token の workflow-doctor でトークンの発行が 3 回とも 500 なら、名前の一覧を返さず、理由を 1 行で出力する', async (context) => {
+  it('もし空の token の workflow-doctor でトークンの発行が 4 回とも 500 なら、名前の一覧を返さず、理由を 1 行で出力する', async (context) => {
     await verifies(context, 'PA-GITHUB-OPS-32')
-    await explains('`workflow-doctor` の、トークンの発行の失敗のテストです。`token` が空で、トークンの発行が 3 回とも 500 の場合に、成功のまま、secret と variable を `complete: false` で返すことを確認します。発行は 3 回だけ要求し、理由を標準エラーに 1 行で出力します。')
+    await explains('`workflow-doctor` の、トークンの発行の失敗のテストです。`token` が空で、トークンの発行が 4 回とも 500 の場合に、成功のまま、secret と variable を `complete: false` で返すことを確認します。発行は 4 回だけ要求し、理由を標準エラーに 1 行で出力します。')
     const setup = givenStepSync('空の作業ディレクトリと、空の token・App の鍵・registered がある', () => ({ ...emptyWorkspace(), inputs: { token: '', registered: JSON.stringify(REGISTERED), ...appInputs() } }))
     const github = await givenStep('トークンの発行に 500 を返す GitHub のテストダブルを起動する', async () => await startOperation([
       restRule('GET', INSTALLATION, 200, { id: 7, permissions: PERMISSIONS }),
-      { ...restRule('POST', TOKENS, 500, { message: 'Server Error' }), times: 3 },
+      restRule('POST', TOKENS, 500, { message: 'Server Error' }),
     ], setup))
     const result = await whenStep('workflow-doctor を呼び出す', async () => await callOperation('workflow-doctor', {}, github, setup))
-    await thenStep('終了コード 0 で、名前の一覧を complete: false にし、発行を 3 回だけ要求して、理由を 1 行で出力する', () => {
+    await thenStep('終了コード 0 で、名前の一覧を complete: false にし、発行を 4 回だけ要求して、理由を 1 行で出力する', () => {
       expect(result.code).toBe(0)
       expect(result.result).toMatchObject({ secrets: { names: [], complete: false }, variables: { names: [], complete: false }, installation: { permissions: PERMISSIONS } })
-      expect(requestLabels(result.github.requests())).toEqual([`GET ${INSTALLATION}`, `POST ${TOKENS}`, `POST ${TOKENS}`, `POST ${TOKENS}`])
+      expect(requestLabels(result.github.requests())).toEqual([`GET ${INSTALLATION}`, ...Array.from({ length: 4 }, () => `POST ${TOKENS}`)])
       expect(result.stderr.split('\n').filter(line => line.startsWith('workflow-doctor: the names of the secrets and variables were not read:'))).toEqual([expect.stringContaining('500')])
     })
   })

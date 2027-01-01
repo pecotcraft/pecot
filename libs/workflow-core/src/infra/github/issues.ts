@@ -7,7 +7,7 @@ import type { BlockedByReference, BlockedByReferences, IssuePrerequisitesReadout
 import { JSON_NULL } from '../../domain/json-null.js'
 import type { JsonValue } from '../../domain/python-format.js'
 import type { IssueCommentRecord } from '../../domain/review-finish.js'
-import type { GraphqlOutcome } from './client.js'
+import type { FindCompleted, GraphqlOutcome } from './client.js'
 import { DependenciesUnsupportedError, GitHubAPIError, GitHubNotFoundError, isSchemaError } from './errors.js'
 import { asArray, asObject, isTruthy, numberOrNull, requireNumber, requireString, requireValue, stringOrNull, subIssuesTotal, truthyNodes } from './payload.js'
 import { MUTATION_ADD_BLOCKED_BY, MUTATION_ADD_SUB_ISSUE, MUTATION_REMOVE_BLOCKED_BY, QUERY_GET_ISSUE_BLOCKING_REFERENCES, QUERY_GET_ISSUE_KIND, QUERY_GET_ISSUE_KIND_PHASE1, QUERY_GET_ISSUE_LINKED_BRANCHES, QUERY_GET_ISSUE_NODE_ID, QUERY_GET_ISSUE_PREREQUISITES, QUERY_GET_ISSUE_SLIM, QUERY_GET_ISSUE_SLIM_WITHOUT_BLOCKED_BY } from './queries.js'
@@ -16,6 +16,18 @@ import { ProjectsApi } from './projects.js'
 import { encodePathSegment, repositoryPath } from './rest-path.js'
 
 const ISSUES_PER_PAGE = 100
+const SECOND_MILLISECONDS = 1000
+
+// created_at は秒の単位なので、sentAfter も秒に切り捨てて比べる
+function isCreatedSince(issue: JsonObject, sentAfter: number): boolean {
+  const createdAt = issue['created_at']
+  return typeof createdAt === 'string' && Date.parse(createdAt) >= Math.floor(sentAfter / SECOND_MILLISECONDS) * SECOND_MILLISECONDS
+}
+
+function hasLabels(issue: JsonObject, labels: readonly string[]): boolean {
+  const names = new Set(asArray(issue['labels']).map(label => jsonField(label, 'name')))
+  return labels.every(label => names.has(label))
+}
 
 export interface IssueNodeIdAndTitle {
   readonly id: string
@@ -266,14 +278,21 @@ export class IssuesApi extends ProjectsApi {
       ...(extras.milestone !== undefined && { milestone: extras.milestone }),
       ...(extras.type !== undefined && { type: extras.type }),
     }
-    return this.restObject('POST', `${repositoryPath(owner, repository)}/issues`, { json: data })
+    const path = `${repositoryPath(owner, repository)}/issues`
+    return await this.mutateOnce(
+      async beforeRetry => await this.restObject('POST', path, { json: data, beforeRetry }),
+      async (sentAfter) => {
+        const issues = await this.restJson('GET', path, { params: { state: 'all', sort: 'created', direction: 'desc', per_page: ISSUES_PER_PAGE } })
+        return asArray(issues).filter(issue => isJsonObject(issue)).find(issue => issue['title'] === title && isCreatedSince(issue, sentAfter) && hasLabels(issue, labels ?? []))
+      },
+    )
   }
 
   /**
-  Issue にコメントを足す
+  Issue にコメントを足す。findCompleted は、投稿が完了したコメントを返す
   */
-  async addIssueComment(owner: string, repository: string, number: number, body: string): Promise<JsonObject> {
-    return this.restObject('POST', `${repositoryPath(owner, repository)}/issues/${String(number)}/comments`, { json: { body } })
+  async addIssueComment(owner: string, repository: string, number: number, body: string, findCompleted: FindCompleted<JsonObject>): Promise<JsonObject> {
+    return await this.mutateOnce(async beforeRetry => await this.restObject('POST', `${repositoryPath(owner, repository)}/issues/${String(number)}/comments`, { json: { body }, beforeRetry }), findCompleted)
   }
 
   /**
@@ -306,8 +325,14 @@ export class IssuesApi extends ProjectsApi {
   Issue・PR からラベルを外す。付いていなければ（404）'absent'、ほかの失敗は GitHubAPIError
   */
   async removeIssueLabel(owner: string, repository: string, number: number, name: string): Promise<'removed' | 'absent'> {
-    const response = await this.restRequest('DELETE', `${repositoryPath(owner, repository)}/issues/${String(number)}/labels/${encodePathSegment(name)}`)
-    if (response.statusCode === 404) return 'absent'
+    let retryCount = 0
+    const response = await this.restRequest('DELETE', `${repositoryPath(owner, repository)}/issues/${String(number)}/labels/${encodePathSegment(name)}`, {
+      beforeRetry: async () => {
+        await Promise.resolve()
+        retryCount += 1
+      },
+    })
+    if (response.statusCode === 404) return retryCount > 0 ? 'removed' : 'absent'
     if (!response.isSuccess) this.handleHttpError(response)
     return 'removed'
   }

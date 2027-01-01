@@ -4,9 +4,10 @@ import { z } from 'zod'
 
 import { isJsonObject, jsonField } from '@pecot/workflow-core/domain/json.js'
 import { stripFrontmatter, stripLeadingHtmlComment } from '@pecot/workflow-core/domain/frontmatter.js'
-import { decideReviewFinish, hasNotPostedMarker, hasPostedFindings, hasStoppedMarker, renderReviewNotPosted, renderReviewStopped, stopLocationOf, willReviewOnPush } from '@pecot/workflow-core/domain/review-finish.js'
+import { decideReviewFinish, hasNotPostedMarker, hasPostedFindings, hasStoppedMarker, notPostedMarker, renderReviewNotPosted, renderReviewStopped, stoppedMarker, stopLocationOf, willReviewOnPush } from '@pecot/workflow-core/domain/review-finish.js'
 import { isWritePermission } from '@pecot/workflow-core/domain/write-permission.js'
 import type { ExecutionReading, FinishDecision, FinishInput, IssueCommentRecord, ReviewCommentReading, RunIdentity, StopLocation, StoppedLocation } from '@pecot/workflow-core/domain/review-finish.js'
+import type { JsonObject } from '@pecot/workflow-core/domain/json.js'
 import type { JsonValue } from '@pecot/workflow-core/domain/python-format.js'
 import type { GitHubClient } from '@pecot/workflow-core/infra/github/index.js'
 import { GitHubAPIError } from '@pecot/workflow-core/infra/github/errors.js'
@@ -14,7 +15,7 @@ import type { CommandIo } from '@pecot/workflow-core/commands-shared/command-def
 import { hinted, inputNameHint } from '@pecot/workflow-core/commands-shared/command-hint.js'
 import { stopWith } from '@pecot/workflow-core/commands-shared/command-stop.js'
 import { kindOfFailure } from '@pecot/workflow-core/commands-shared/failure.js'
-import { createGitHubClient } from '@pecot/workflow-core/commands-shared/github-client.js'
+import { createGitHubClient, requireRemainingRequests } from '@pecot/workflow-core/commands-shared/github-client.js'
 import { createOutput } from '@pecot/workflow-core/commands-shared/output.js'
 import type { Operation, Output } from '@pecot/workflow-core/commands-shared/output.js'
 import { parseReference } from '@pecot/workflow-core/commands-shared/pr-reference.js'
@@ -170,10 +171,27 @@ function makeDefaultClient(out: FinishOutput): GitHubClient {
   }
 }
 
-async function post(out: FinishOutput, client: GitHubClient, target: Readonly<Target>, label: string, body: string): Promise<void> {
+interface Comment {
+  readonly label: string
+  readonly body: string
+  /**
+  投稿が完了したかを判定する、本文の中の文字列
+  */
+  readonly marker: string
+}
+
+async function findPosted(client: GitHubClient, target: Readonly<Target>, marker: string): Promise<JsonObject | undefined> {
+  const comments = await client.listIssueComments(target.owner, target.repository, target.number)
+  return comments.filter(comment => isJsonObject(comment)).find((comment) => {
+    const body = comment['body']
+    return typeof body === 'string' && body.includes(marker)
+  })
+}
+
+async function post(out: FinishOutput, client: GitHubClient, target: Readonly<Target>, { label, body, marker }: Readonly<Comment>): Promise<void> {
   let comment
   try {
-    comment = await client.addIssueComment(target.owner, target.repository, target.number, body)
+    comment = await client.addIssueComment(target.owner, target.repository, target.number, body, async () => await findPosted(client, target, marker))
   }
   catch (error: unknown) {
     if (!(error instanceof GitHubAPIError)) throw error
@@ -202,7 +220,7 @@ async function reportMissingFindings(out: FinishOutput, client: GitHubClient, ta
     triggerPhrase: triggerPhrase(),
     ...run !== undefined && { run },
   })
-  await post(out, client, target, 'missing-findings comment', body)
+  await post(out, client, target, { label: 'missing-findings comment', body, marker: run === undefined ? body.trim() : notPostedMarker(run) })
 }
 
 async function finish(out: FinishOutput, input: Readonly<Input>): Promise<void> {
@@ -215,6 +233,7 @@ async function finish(out: FinishOutput, input: Readonly<Input>): Promise<void> 
   }
 
   const client = makeDefaultClient(out)
+  await requireRemainingRequests(client)
   const state = await readOrStop(out, displayOf(target), async () => await client.getPullRequestState(target.owner, target.repository, target.number))
   if (state !== 'open') {
     skip(out, target, 'closed', decision.action === 'check-findings' ? 'missing-findings' : 'stopped-review')
@@ -235,7 +254,8 @@ async function finish(out: FinishOutput, input: Readonly<Input>): Promise<void> 
     return
   }
   const location = await stoppedLocation(out, client, target, since, comments)
-  await post(out, client, target, `stopped-review comment (${decision.result})`, renderBody(decision, location, run))
+  const body = renderBody(decision, location, run)
+  await post(out, client, target, { label: `stopped-review comment (${decision.result})`, body, marker: run === undefined ? body.trim() : stoppedMarker(run) })
 }
 
 /**

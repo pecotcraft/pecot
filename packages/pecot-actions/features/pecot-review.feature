@@ -212,3 +212,35 @@ Feature: pecot-review
 
   @req-pecot-review-006
   Rule: `pecot-review.yml` は、同じ PR のレビューを 1 つずつ順に実行し、待っているレビューを取り消さない
+
+  @req-pecot-review-009
+  Rule: pecot-review.yml は、もし GitHub がレビューの前の要求にレート制限エラーを返したなら、レビューを開始せずに、失敗として終了する
+
+    @system @scenario-pecot-review-026
+    Scenario: GitHub が PR の取得に「You have exceeded a secondary rate limit」のエラーを返すと、レビューを開始せず、PR にもコメントせずに終了する
+      Given 書き込みの権限を持つ人が、PR に `@pecotbot review` とコメントした
+      And GitHub が、PR の取得を「You have exceeded a secondary rate limit」のエラーで拒否する
+      When GitHub が、自動レビューのワークフローを開始する
+      Then GitHub が、PR の取得の要求の後に、ほかの要求を受信しない
+      And ワークフローの実行は失敗する
+
+  @req-pecot-review-010
+  Rule: pecot-review.yml は、もし GitHub がレビューの途中でレート制限エラーを返したなら、PR へのコメントを投稿せずに、失敗として終了する
+
+    @system @scenario-pecot-review-027
+    Scenario: レビューの途中で GitHub が PR の差分の取得に「API rate limit exceeded」のエラーを返すと、停止のコメントを投稿せずに、ワークフローの実行は失敗する
+      Given PR の自動レビューが実行されている
+      And GitHub が、PR の差分の取得を「API rate limit exceeded」のエラーで拒否する
+      When 自動レビューが終了する
+      Then PR に、レビューの停止のコメントが表示されない
+      And ワークフローの実行は失敗する
+
+  @req-pecot-review-011
+  Rule: pecot-review.yml は、もし GitHub がレビューの前の情報の取得に一時的なエラーを返したなら、同じ要求を最大 3 回再送する
+
+    @system @scenario-pecot-review-028
+    Scenario: GitHub が PR の取得に 502 のエラーを 1 回返すと、取得の要求を再送し、レビューを開始する
+      Given 書き込みの権限を持つ人が、PR に `@pecotbot review` とコメントした
+      And GitHub が、PR の 1 回目の取得にだけ、502 のエラーを返す
+      When GitHub が、自動レビューのワークフローを開始する
+      Then PR のレビューが開始される

@@ -14,7 +14,7 @@ import type { WorkflowFile, WorkflowJob, WorkflowStep, WorkflowValue } from './w
 
 const REPOSITORY_ROOT = path.resolve(import.meta.dirname, '../../../..')
 // 5.0.0 のリリースまで、配布するワークフローは前のパス（actions/<処理>）を指定する
-const PECOT_ACTION = /^pecotcraft\/pecot\/(?:packages\/pecot-)?actions\/([\w-]+)@/u
+const PECOT_ACTION = /^(?:pecotcraft\/pecot|\.)\/(?:packages\/pecot-)?actions\/([\w-]+)(?:@|$)/u
 const ACTION_INPUT = z.looseObject({ default: z.string().optional() })
 const ACTION_FILE = z.looseObject({
   inputs: z.record(z.string(), ACTION_INPUT).default({}),
@@ -29,9 +29,9 @@ export const GITHUB_TOKEN = 'github-token-of-the-run'
 type Values = Readonly<Record<string, string>>
 
 /**
-pecot の action でない action のテストダブル。渡された with を受け、step の結果と outputs を返す
+pecot の action でない action のテストダブル。渡された with と環境変数を受け、step の結果と outputs を返す
 */
-export type ActionDouble = (inputs: Values, directories: RunDirectories) => ActionResult | Promise<ActionResult>
+export type ActionDouble = (inputs: Values, directories: RunDirectories, environment: Values) => ActionResult | Promise<ActionResult>
 
 export interface ActionResult {
   readonly isSuccess: boolean
@@ -40,6 +40,10 @@ export interface ActionResult {
   action の実行にかかった時間（分）。job の timeout-minutes に達すると、step は取り消しになる
   */
   readonly minutes?: number
+  /**
+  job の終了時に実行する処理。runner は、with の式を評価し直して渡す
+  */
+  readonly atJobEnd?: (inputs: Values) => Promise<void>
 }
 
 export interface RunDirectories {
@@ -114,6 +118,10 @@ export interface RunRequest {
 interface Outcome extends ActionResult {
   readonly inputs: Values
   readonly log: string
+  /**
+  GITHUB_ENV と GITHUB_PATH に書き込まれた、後の step の環境変数と PATH の先頭のディレクトリ
+  */
+  readonly exported?: { readonly variables: Values, readonly paths: readonly string[] }
 }
 
 interface JobScope {
@@ -148,6 +156,7 @@ function githubContext(request: RunRequest): Readonly<Record<string, unknown>> {
     actor: request.actor,
     event: request.event,
     event_name: request.eventName,
+    ref: 'refs/heads/main',
     repository: request.repository,
     repository_owner: request.repository.split('/', 1)[0],
     run_attempt: String(request.attempt),
@@ -165,7 +174,7 @@ function inputsContext(request: RunRequest): Values {
   return { ...Object.fromEntries(request.workflow.inputDefaults), ...given }
 }
 
-function runnerEnvironment(request: RunRequest, directories: RunDirectories): Values {
+function runnerEnvironment(request: RunRequest, directories: RunDirectories, paths: readonly string[]): Values {
   return {
     CI: 'true',
     GITHUB_ACTIONS: 'true',
@@ -177,13 +186,13 @@ function runnerEnvironment(request: RunRequest, directories: RunDirectories): Va
     GITHUB_SERVER_URL: request.serverUrl,
     GITHUB_WORKSPACE: directories.workspace,
     HOME: directories.temporary,
-    PATH: `${request.bin}${path.delimiter}${process.env['PATH'] ?? ''}`,
+    PATH: [...paths, request.bin, process.env['PATH'] ?? ''].join(path.delimiter),
     RUNNER_TEMP: directories.temporary,
     ...request.githubEnvironment,
   }
 }
 
-// GITHUB_OUTPUT の行。1 行の `名前=値` と、複数行の `名前<<区切り` の 2 つの形がある
+// GITHUB_OUTPUT と GITHUB_ENV の行。1 行の `名前=値` と、複数行の `名前<<区切り` の 2 つの形がある
 function readOutputs(file: string): Values {
   const lines = readFileSync(file, 'utf8').split('\n')
   const outputs = new Map<string, string>()
@@ -204,14 +213,14 @@ function readOutputs(file: string): Values {
 
 async function runProcess(command: string, arguments_: readonly string[], scope: JobScope, environment: Values): Promise<Omit<Outcome, 'inputs'>> {
   const directory = mkdtempSync(path.join(scope.directories.temporary, 'step-'))
-  const output = path.join(directory, 'output')
-  const summary = path.join(directory, 'summary')
-  writeFileSync(output, '')
-  writeFileSync(summary, '')
-  const childEnvironment = { ...scope.environment, ...environment, GITHUB_OUTPUT: output, GITHUB_STEP_SUMMARY: summary }
+  const [output, summary, variables, paths] = ['output', 'summary', 'env', 'path'].map(name => path.join(directory, name))
+  if (output === undefined || summary === undefined || variables === undefined || paths === undefined) throw new Error('step のファイルを作成できません')
+  for (const file of [output, summary, variables, paths]) writeFileSync(file, '')
+  const childEnvironment = { ...scope.environment, ...environment, GITHUB_OUTPUT: output, GITHUB_STEP_SUMMARY: summary, GITHUB_ENV: variables, GITHUB_PATH: paths }
   return await new Promise((resolve) => {
     execFile(command, arguments_, { cwd: scope.directories.workspace, env: childEnvironment }, (error, stdout, stderr) => {
-      resolve({ isSuccess: error === null, outputs: readOutputs(output), log: `${stdout}${stderr}` })
+      const exported = { variables: readOutputs(variables), paths: readFileSync(paths, 'utf8').split('\n').filter(line => line !== '').toReversed() }
+      resolve({ isSuccess: error === null, outputs: readOutputs(output), log: `${stdout}${stderr}`, exported })
     })
   })
 }
@@ -255,7 +264,7 @@ async function runStep(step: WorkflowStep, scope: JobScope): Promise<Outcome> {
   if (pecotAction !== undefined) return await runPecotAction(pecotAction, inputs, scope, environment)
   const double = scope.request.actions.get(uses.split('@', 1)[0] ?? '')
   if (double === undefined) throw new Error(`テストダブルの無い action です: ${uses}`)
-  return { ...await double(inputs, scope.directories), inputs, log: '' }
+  return { ...await double(inputs, scope.directories, { ...scope.environment, ...environment }), inputs, log: '' }
 }
 
 function conclusionOf(step: WorkflowStep, outcome: JobStatus): JobStatus {
@@ -277,24 +286,30 @@ function createDirectories(root: string, job: string): RunDirectories {
 
 async function runJob(job: WorkflowJob, request: RunRequest, contexts: Contexts): Promise<JobRun> {
   const directories = createDirectories(request.root, job.id)
-  const environment = resolveValues(job.env, contexts, 'success')
+  let environment = resolveValues(job.env, contexts, 'success')
+  let paths: readonly string[] = []
   const runs: StepRun[] = []
+  const endings: { readonly step: WorkflowStep, readonly atJobEnd: NonNullable<ActionResult['atJobEnd']> }[] = []
   const timeout = job.timeoutMinutes === undefined ? DEFAULT_TIMEOUT_MINUTES : Number(resolveValue(job.timeoutMinutes, contexts, 'success'))
   let elapsed = 0
   let status: JobStatus = 'success'
+  const scopeOf = (): JobScope => ({
+    request,
+    contexts: { ...contexts, env: environment, job: { status }, steps: stepsContext(job.steps, runs) },
+    status,
+    environment: { ...runnerEnvironment(request, directories, paths), ...environment },
+    directories,
+  })
   for (const step of job.steps) {
-    const scope: JobScope = {
-      request,
-      contexts: { ...contexts, env: environment, job: { status }, steps: stepsContext(job.steps, runs) },
-      status,
-      environment: { ...runnerEnvironment(request, directories), ...environment },
-      directories,
-    }
+    const scope = scopeOf()
     if (!isConditionMet(step.condition, scope.contexts, status)) {
       runs.push({ name: step.name, outcome: 'skipped', conclusion: 'skipped', outputs: {}, inputs: {}, log: '' })
       continue
     }
-    const { isSuccess, outputs, inputs, log, minutes = 0 } = await runStep(step, scope)
+    const { isSuccess, outputs, inputs, log, minutes = 0, exported, atJobEnd } = await runStep(step, scope)
+    environment = { ...environment, ...exported?.variables }
+    paths = [...exported?.paths ?? [], ...paths]
+    if (atJobEnd !== undefined) endings.unshift({ step, atJobEnd })
     elapsed += minutes
     const isTimedOut = status !== 'cancelled' && elapsed >= timeout
     const outcome = isTimedOut ? 'cancelled' : (isSuccess ? 'success' : 'failure')
@@ -303,6 +318,7 @@ async function runJob(job: WorkflowJob, request: RunRequest, contexts: Contexts)
     // 取り消しの後の step が失敗しても、job は取り消しのままになる
     if (status !== 'cancelled' && conclusion !== 'success') status = conclusion
   }
+  for (const { step, atJobEnd } of endings) await atJobEnd(resolveValues(step.with, scopeOf().contexts, status))
   return { id: job.id, result: status, steps: runs }
 }
 

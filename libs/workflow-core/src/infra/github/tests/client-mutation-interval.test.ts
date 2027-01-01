@@ -25,7 +25,7 @@ const query: Send = async client => await client.executeGraphql(QUERY_GET_PROJEC
 const patch: Send = async client => await client.restJson('PATCH', '/repos/acme/demo/issues/1', { json: { state: 'closed' } })
 const get: Send = async client => await client.restJson('GET', '/user')
 
-function createClient(options: Readonly<{ mutationInterval?: MutationInterval, retriesTransientFailures?: boolean }>): GitHubClientBase {
+function createClient(options: Readonly<{ mutationInterval?: MutationInterval }>): GitHubClientBase {
   return new GitHubClientBase({ diagnostics: ignoredDiagnostics, token: 't', ...options })
 }
 
@@ -48,12 +48,12 @@ describe('変更の要求の間隔', () => {
     { name: '応答の 300.4 ミリ秒後', elapsed: 300.4, expected: [700] },
     { name: '応答の 1 秒後', elapsed: 1000, expected: [] },
   ])('前の変更の要求への$name に次の変更の要求を送信すると、1 秒の残りの時間だけ待つ', async ({ name, elapsed, expected }) => {
-    await explains(`間隔を空ける指定のクライアントのテストです。前の変更の要求への${name}に次の変更の要求を送信する場合に、応答から 1 秒が経過するまでの残りの時間だけ待つことを確認します。`)
+    await explains(`続けて要求を送信するクライアントのテストです。前の変更の要求への${name}に次の変更の要求を送信する場合に、応答から 1 秒が経過するまでの残りの時間だけ待つことを確認します。`)
     await givenStep('変更の要求を 2 件受けるサーバがある', async () => {
       await startMutations([DELETED, DELETED])
     })
     await whenStep('時間を空けて、変更の要求を 2 件送信する', async () => {
-      const client = createClient({ mutationInterval: new MutationInterval() })
+      const client = createClient({})
       await mutate(client)
       clock.now += elapsed
       await mutate(client)
@@ -64,13 +64,13 @@ describe('変更の要求の間隔', () => {
   })
 
   it('待機のタイマーが 1 ミリ秒早く完了すると、1 秒が経過するまでもう一度待ち、次の変更の要求を送信する', async () => {
-    await explains('間隔を空ける指定のクライアントのテストです。Node.js の `setTimeout` は、指定した時間より早く完了することがあります。待機のタイマーが 1 ミリ秒早く完了しても、前の変更の要求の完了から 1 秒が経過した後に、次の変更の要求を送信することを確認します。')
+    await explains('続けて要求を送信するクライアントのテストです。Node.js の `setTimeout` は、指定した時間より早く完了することがあります。待機のタイマーが 1 ミリ秒早く完了しても、前の変更の要求の完了から 1 秒が経過した後に、次の変更の要求を送信することを確認します。')
     await givenStep('変更の要求を 2 件受けるサーバがあり、次のタイマーが 1 ミリ秒早く完了する', async () => {
       await startMutations([DELETED, DELETED])
       completeNextDelayEarly(1)
     })
     await whenStep('変更の要求を 2 件続けて送信する', async () => {
-      const client = createClient({ mutationInterval: new MutationInterval() })
+      const client = createClient({})
       await mutate(client)
       await mutate(client)
     })
@@ -81,12 +81,12 @@ describe('変更の要求の間隔', () => {
   })
 
   it('GraphQL の変更の要求の後に、REST の GET 以外の要求を送信すると、1 秒待つ', async () => {
-    await explains('間隔を空ける指定のクライアントのテストです。REST の `PATCH` の要求も変更の要求として扱い、GraphQL の `mutation` の要求との間隔を空けることを確認します。')
+    await explains('続けて要求を送信するクライアントのテストです。REST の `PATCH` の要求も変更の要求として扱い、GraphQL の `mutation` の要求との間隔を空けることを確認します。')
     await givenStep('GraphQL と REST の変更の要求を受けるサーバがある', async () => {
       await startMutations([DELETED], [patch])
     })
     await whenStep('GraphQL の変更の要求の後に、REST の変更の要求を送信する', async () => {
-      const client = createClient({ mutationInterval: new MutationInterval() })
+      const client = createClient({})
       await mutate(client)
       await patch(client)
     })
@@ -111,12 +111,12 @@ describe('変更の要求の間隔', () => {
   })
 
   it('変更の要求の後に読み取りの要求を送信しても、待たない', async () => {
-    await explains('間隔を空ける指定のクライアントのテストです。GraphQL の `query` と REST の `GET` は変更の要求ではないため、変更の要求の直後でも待たないことを確認します。')
+    await explains('続けて要求を送信するクライアントのテストです。GraphQL の `query` と REST の `GET` は変更の要求ではないため、変更の要求の直後でも待たないことを確認します。')
     await givenStep('変更の要求を 1 件と、読み取りの要求を 2 件受けるサーバがある', async () => {
       await startMutations([DELETED], [query, get])
     })
     await whenStep('変更の要求の後に、読み取りの要求を 2 件送信する', async () => {
-      const client = createClient({ mutationInterval: new MutationInterval() })
+      const client = createClient({})
       await mutate(client)
       await query(client)
       await get(client)
@@ -127,12 +127,12 @@ describe('変更の要求の間隔', () => {
   })
 
   it('変更の要求が失敗しても、次の変更の要求まで 1 秒待つ', async () => {
-    await explains('間隔を空ける指定のクライアントのテストです。GitHub がエラーを返した変更の要求も数え、次の変更の要求まで 1 秒待つことを確認します。')
+    await explains('続けて要求を送信するクライアントのテストです。GitHub がエラーを返した変更の要求も数え、次の変更の要求まで 1 秒待つことを確認します。')
     await givenStep('1 件目の変更の要求にだけエラーを返すサーバがある', async () => {
       await startMutations([{ status: 200, body: { errors: [{ type: 'FORBIDDEN', message: 'no' }] } }, DELETED])
     })
     const first = await whenStep('変更の要求を 2 件送信する', async () => {
-      const client = createClient({ mutationInterval: new MutationInterval() })
+      const client = createClient({})
       const outcome = await settledOf(async () => await mutate(client))
       await mutate(client)
       return outcome
@@ -144,12 +144,12 @@ describe('変更の要求の間隔', () => {
   })
 
   it('一時的なエラーの再送の間隔は変わらず、再送の完了から次の変更の要求まで 1 秒待つ', async () => {
-    await explains('間隔と再送の両方を指定したクライアントのテストです。再送の前の待機は 1 秒のままで、間隔の待機を加えないことと、次の変更の要求は再送の完了から 1 秒待つことを確認します。')
+    await explains('再送するクライアントのテストです。再送の前の待機は 1 秒のままで、間隔の待機を加えないことと、次の変更の要求は再送の完了から 1 秒待つことを確認します。')
     await givenStep('1 回目の変更の要求にだけ 502 を返すサーバがある', async () => {
       await startMutations([{ status: 502, text: '' }, DELETED, DELETED])
     })
     await whenStep('変更の要求を 2 件送信する', async () => {
-      const client = createClient({ mutationInterval: new MutationInterval(), retriesTransientFailures: true })
+      const client = createClient({})
       await mutate(client)
       await mutate(client)
     })
@@ -158,8 +158,8 @@ describe('変更の要求の間隔', () => {
     })
   })
 
-  it('間隔を指定しないクライアントは、変更の要求の前に待たない', async () => {
-    await explains('間隔を指定しないクライアントのテストです。ほかのツールと action の動作を変更しないように、変更の要求を続けて送信しても待たないことを確認します。')
+  it('間隔を指定しないクライアントも、次の変更の要求まで 1 秒待つ', async () => {
+    await explains('間隔を指定しないクライアントのテストです。クライアントごとの間隔を使用し、続けて送信する変更の要求の間に 1 秒待つことを確認します。')
     await givenStep('変更の要求を 2 件受けるサーバがある', async () => {
       await startMutations([DELETED, DELETED])
     })
@@ -168,8 +168,22 @@ describe('変更の要求の間隔', () => {
       await mutate(client)
       await mutate(client)
     })
-    thenStepSync('待たない', () => {
-      expect(waits()).toEqual([])
+    thenStepSync('1 秒待つ', () => {
+      expect(waits()).toEqual([1000])
+    })
+  })
+
+  it('変更の要求を同時に 3 件送信すると、1 件ずつ 1 秒の間隔を空けて送信する', async () => {
+    await explains('変更の要求を同時に送信するクライアントのテストです。前の要求の完了を待ってから次の要求を送信し、要求の間に 1 秒ずつ待つことを確認します。')
+    await givenStep('変更の要求を 3 件受けるサーバがある', async () => {
+      await startMutations([DELETED, DELETED, DELETED])
+    })
+    await whenStep('変更の要求を同時に 3 件送信する', async () => {
+      const client = createClient({})
+      await Promise.all([mutate(client), mutate(client), mutate(client)])
+    })
+    thenStepSync('1 秒ずつ 2 回待つ', () => {
+      expect(waits()).toEqual([1000, 1000])
     })
   })
 })

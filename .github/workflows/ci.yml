@@ -160,6 +160,9 @@ jobs:
           overwrite: true
           if-no-files-found: error
 
+      - name: Set up gh
+        run: echo "$GITHUB_WORKSPACE/tools/ci/src/gh" >> "$GITHUB_PATH"
+
       # 失敗しても pr_main が空になるだけで、全テストスイートを動かす側に倒れる。
       - name: Find PR CI base
         id: prbase
@@ -304,6 +307,9 @@ jobs:
           persist-credentials: false
 
       - *prefetch
+
+      - name: Set up gh
+        run: echo "$GITHUB_WORKSPACE/tools/ci/src/gh" >> "$GITHUB_PATH"
 
       # 取り込むのは同じ repo の同じ PR の run の artifact だけにする。fork の PR や対象外の event の判定はスクリプトに任せる。
       # 取り込めないときは、キャッシュなしで動かす。
@@ -481,6 +487,9 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      - name: Set up gh
+        run: echo "$GITHUB_WORKSPACE/tools/ci/src/gh" >> "$GITHUB_PATH"
 
       # 取り消された matrix の job があっても、needs.checks.result が success になる報告がある
       # （community discussion #211624）。そのため、job の conclusion を直接確かめる。

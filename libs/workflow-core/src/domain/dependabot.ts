@@ -95,7 +95,6 @@ function unwrap<T>(result: DependabotResult<T>, owner: string, repository: strin
       throw new DependabotAlertError(`${owner}/${repository}: request failed: ${result.message}`)
     }
     case 'forbidden':
-    case 'rateLimited':
     case 'failure': {
       throw new DependabotAlertError(`${owner}/${repository}: ${describeApiError(result.failure)}`)
     }

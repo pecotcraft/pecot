@@ -1,4 +1,4 @@
-# pecot-workflow-template: board-sync 6
+# pecot-workflow-template: board-sync 7
 #
 # Place this file at .github/workflows/pecot-board-sync.yml in your repository.
 # `workflow_install` (name: board-sync) places it and pins the pecot actions to a commit SHA.
@@ -138,6 +138,8 @@ jobs:
           permission-issues: read
           permission-pull-requests: read
           permission-contents: read
+          # Evaluated again when the job ends. After a rate limit, no more requests are sent, and the token expires in an hour.
+          skip-token-revoke: ${{ env.PECOT_RATE_LIMITED == 'true' }}
 
       # このリポだけの step。packages/pecot-actions/ がまだ無い既定のブランチでは、前のパスの action を移動する
       - name: Use the previous path of the pecot actions

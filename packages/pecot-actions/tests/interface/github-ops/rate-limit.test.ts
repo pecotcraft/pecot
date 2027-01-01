@@ -2,10 +2,9 @@
 // github-ops のすべての operation が、レート制限のエラーの後に要求を送信しないことを確かめる。
 import { generateKeyPairSync } from 'node:crypto'
 
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 import { useIsolatedEnvironment } from '../../../../../libs/workflow-core/tests/_helpers/environment.js'
-import { useFakeDelay } from '../../../../../libs/workflow-core/tests/_helpers/fake-delay.js'
 import { installFakeResponses } from '../../../../../libs/workflow-core/tests/_helpers/fake-executables.js'
 import type { ResponseRule, ResponseSpec } from '../../../../../libs/workflow-core/tests/_helpers/fake-github/server.js'
 import { makeTemporaryDirectory } from '../../../../../libs/workflow-core/tests/_helpers/temporary.js'
@@ -15,14 +14,10 @@ import { callOperation, startOperation } from '../../_helpers/github-ops-case.js
 import type { OpsSetup } from '../../_helpers/github-ops-case.js'
 import { graphqlRule, requestLabels, restRule } from '../../_helpers/github-rules.js'
 import { blob, commitAt, deleted, file, OPS_REPO, opsBranches, treeOf } from '../../_helpers/ops-branch-rules.js'
-import { runLimitedAtEach } from '../../_helpers/rate-limit-case.js'
+import { notStopped, runLimitedAtEach } from '../../_helpers/rate-limit-case.js'
 import { givenStep, givenStepSync, thenStep, whenStep } from '../../_helpers/step.js'
 
-// 変更の要求の間隔の待機を、待たずに終える
-vi.mock('node:timers/promises', async () => await import('../../../../../libs/workflow-core/tests/_helpers/fake-delay.js'))
-
 useIsolatedEnvironment()
-useFakeDelay()
 
 const HEAD = 'c'.repeat(40)
 const OLD = 'd'.repeat(40)
@@ -186,7 +181,7 @@ describe('github ops', () => {
       return await callOperation(operation, parameters, github, prepared)
     }))
     await thenStep('どの実行も、エラーの後に要求を送信せず、終了コード 1 と再実行の案内を返す', () => {
-      expect(runs.filter(run => run.later.length > 0 || run.code !== 1 || !run.stderr.includes('error: GitHub API rate limit reached'))).toEqual([])
+      expect(notStopped(runs)).toEqual([])
       expect(runs.length).toBeGreaterThanOrEqual(rules().length)
     })
   })

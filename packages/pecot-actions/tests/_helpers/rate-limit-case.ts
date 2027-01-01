@@ -42,6 +42,13 @@ export interface CaseRun {
 }
 
 /**
+エラーの後に次の要求を送信したか、再実行の案内を出力して失敗しなかった実行
+*/
+export function notStopped(runs: readonly LimitedRun[]): readonly LimitedRun[] {
+  return runs.filter(run => run.later.length > 0 || run.code !== 1 || !run.stderr.includes('error: GitHub API rate limit reached'))
+}
+
+/**
 エラーの無い実行で要求の件数を数え、要求の位置ごとに、その要求にエラーを返す実行の結果を返す
 */
 export async function runLimitedAtEach(rules: () => readonly ResponseRule[], run: (rules: readonly ResponseRule[]) => Promise<CaseRun>): Promise<readonly LimitedRun[]> {

@@ -1,6 +1,6 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのは一時ディレクトリ配下のみ */
 // review-finish の action を、inputs を置いてプロセス内で呼んで確かめる。GitHub はサーバのテストダブルにする。
-import { writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { describe, expect, it } from 'vitest'
@@ -10,6 +10,7 @@ import { setEnvironment, useIsolatedEnvironment } from '../../../../libs/workflo
 import { makeTemporaryDirectory } from '../../../../libs/workflow-core/tests/_helpers/temporary.js'
 import type { RecordedRequest, ResponseRule } from '../../../../libs/workflow-core/tests/_helpers/fake-github/server.js'
 import { explains } from '../_helpers/explains.js'
+import { notStopped, runLimitedAtEach } from '../_helpers/rate-limit-case.js'
 import { givenStep, givenStepSync, thenStep, whenStep } from '../_helpers/step.js'
 import { verifies } from '../_helpers/verifies.js'
 import { runActionCase, startGithub } from '../_helpers/action-case.js'
@@ -533,8 +534,8 @@ describe('review finish', () => {
   })
 
   it.for([
-    { name: 'PR の読み取り', rules: [{ match: { method: 'GET', path: PR }, respond: { status: 500, body: { message: 'boom' } }, times: 1 }], line: 'could not read PR acme/demo#11: ' },
-    { name: 'コメントの作成', rules: [pullRequest(), comments(), { match: { method: 'POST', path: COMMENTS }, respond: { status: 500, body: { message: 'boom' } }, times: 1 }], line: 'could not create a comment on PR acme/demo#11: ' },
+    { name: 'PR の読み取り', rules: [{ match: { method: 'GET', path: PR }, respond: { status: 500, body: { message: 'boom' } }, times: 4 }], line: 'could not read PR acme/demo#11: ' },
+    { name: 'コメントの作成', rules: [pullRequest(), comments(), { match: { method: 'POST', path: COMMENTS }, respond: { status: 422, body: { message: 'boom' } }, times: 1 }], line: 'could not create a comment on PR acme/demo#11: ' },
   ])('$name が GitHub の失敗で止まると、PR を示して止まる', async ({ rules, line }) => {
     await explains('`review-finish` の action の GitHub API の失敗のテストです。PR の取得またはコメントの作成が GitHub の失敗で止まった場合に、対象の PR を示すエラーを表示して step を失敗にすることを確認します。')
     givenStepSync('GitHub Actions の実行の環境変数を設定する', () => prepare())
@@ -558,6 +559,58 @@ describe('review finish', () => {
     const outcome = await finish(CANCELLED_RUN)
     await thenStep('終了コード 1 と JSON の解析の error の行を返す', () => {
       expect(outcome).toEqual({ code: 1, stdout: '', stderr: 'error: Unexpected end of JSON input\n' })
+    })
+  })
+
+  it.for([
+    { name: '停止のコメントを投稿する実行', inputs: { ...NOT_STARTED_RUN, since: '2026-11-17T10:00:00Z' }, rules: () => [pullRequest(), permission('write'), comments(), reviewComments(), POSTED] },
+    { name: '指摘の一覧が無いことのコメントを投稿する実行', inputs: { ...SUCCEEDED_RUN, since: '2026-11-17T10:00:00Z' }, rules: () => [pullRequest(), comments(), reviewComments(), POSTED] },
+  ])('$name のどの要求にレート制限のエラーが返っても、次の要求を送信せずに失敗する', async ({ inputs, rules }) => {
+    await explains('`review-finish` のレート制限のテストです。正常な実行が送信する要求の 1 件ずつにレート制限のエラーを返し、どの場合も、後の要求を送信せずに終了コード 1 と再実行の案内を返すことを確認します。')
+    givenStepSync('GitHub Actions の実行の環境変数を設定する', () => prepare())
+    const runs = await whenStep('エラーを返す要求を 1 件ずつ変えて、action を呼び出す', async () => await runLimitedAtEach(rules, async (each) => {
+      const github = await startGithub(each)
+      return { ...await runActionCase(main, { token: TOKEN, pr: '11', ...inputs }), github }
+    }))
+    await thenStep('どの実行も、エラーの後に要求を送信せず、終了コード 1 と再実行の案内を返す', () => {
+      expect(notStopped(runs)).toEqual([])
+      expect(runs.length).toBeGreaterThanOrEqual(rules().length)
+    })
+  })
+
+  it('レート制限のエラーで停止すると、後の step が参照する変数 PECOT_RATE_LIMITED に true を設定する', async () => {
+    await explains('レート制限で停止したことを job の後の step に伝える変数のテストです。PR の読み取りにレート制限のエラーが返った場合に、`GITHUB_ENV` のファイルに `PECOT_RATE_LIMITED` と `true` を書くことを確認します。')
+    const file = givenStepSync('GITHUB_ENV のファイルと、実行の環境変数を設定する', () => {
+      const file = path.join(makeTemporaryDirectory('pecot-review-finish-'), 'github-env')
+      writeFileSync(file, '')
+      prepare({ GITHUB_ENV: file })
+      return file
+    })
+    await givenStep('PR の読み取りにレート制限のエラーを返す GitHub のテストダブルを起動する', async () => await startGithub([{ match: { method: 'GET', path: PR }, respond: { status: 429, headers: { 'retry-after': '60' }, body: { message: 'rate limited' } }, times: 1 }]))
+    const outcome = await finish(CANCELLED_RUN)
+    await thenStep('終了コード 1 で、PECOT_RATE_LIMITED に true を設定する', () => {
+      expect(outcome.code).toBe(1)
+      expect(readFileSync(file, 'utf8')).toMatch(/^PECOT_RATE_LIMITED<<(\S+)\ntrue\n\1\n$/u)
+    })
+  })
+
+  it.for([
+    { name: '投稿が完了していれば、投稿の要求を再送せず', found: [{ body: 'x\n<!-- pecot-review-stopped run=500 attempt=1 -->', html_url: COMMENT_URL, user: { type: 'Bot' } }], rest: [], posts: 1 },
+    { name: '投稿が完了していなければ、投稿の要求を 1 回だけ再送し', found: [], rest: [POSTED], posts: 2 },
+  ])('コメントの投稿に 502 が返ると、$name 、URL を標準出力に出す', async ({ found, rest, posts }) => {
+    await explains('`review-finish` のコメントの投稿の再送のテストです。投稿の要求に 502 が返った場合に、同じ実行の印のあるコメントの有無を読み取り、コメントが重複しないように再送を決めることを確認します。')
+    givenStepSync('GitHub Actions の実行の環境変数を設定する', () => prepare())
+    const github = await givenStep('1 回目の投稿に 502 を返す GitHub のテストダブルを起動する', async () => await startGithub([
+      pullRequest(),
+      comments(),
+      { match: { method: 'POST', path: COMMENTS }, respond: { status: 502, body: { message: 'Bad Gateway' } }, times: 1 },
+      comments(found),
+      ...rest,
+    ]))
+    const outcome = await finish(CANCELLED_RUN)
+    await thenStep('終了コード 0 で URL を標準出力に出し、投稿の要求の回数が合う', () => {
+      expect({ code: outcome.code, stdout: outcome.stdout }).toEqual({ code: 0, stdout: `${COMMENT_URL}\n` })
+      expect(github.requests().filter(request => request.type === 'rest' && request.method === 'POST')).toHaveLength(posts)
     })
   })
 })

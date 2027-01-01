@@ -1,4 +1,4 @@
-# pecot-workflow-template: review 15
+# pecot-workflow-template: review 16
 #
 # Place this file at .github/workflows/pecot-review.yml in your repository.
 #
@@ -140,6 +140,49 @@ jobs:
         id: start
         run: echo "time=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
 
+      # The steps below and Claude Code run gh through this script.
+      # After a rate limit error it sends no more requests. It retries a read after a temporary error.
+      - name: Set up gh
+        run: |
+          mkdir -p "$RUNNER_TEMP/pecot-bin"
+          {
+            printf '#!/usr/bin/env bash\ngh=%q\nstopped=%q\n' "$(command -v gh)" "$RUNNER_TEMP/pecot-rate-limited"
+            cat <<'SCRIPT'
+          delays=(1 4 9)
+          case "$1 $2" in
+            "pr diff" | "pr view") ;;
+            "api "*) for argument in "$@"; do case "$argument" in -X* | --method* | -f* | -F* | --field* | --raw-field* | --input*) delays=() ;; esac; done ;;
+            *) delays=() ;;
+          esac
+          output=$(mktemp)
+          error=$(mktemp)
+          trap 'rm -f "$output" "$error"' EXIT
+          attempt=0
+          while :; do
+            if [ -e "$stopped" ]; then
+              echo "error: GitHub API rate limit reached; the remaining requests were not sent" >&2
+              exit 1
+            fi
+            code=0
+            "$gh" "$@" > "$output" 2> "$error" || code=$?
+            [ "$code" -ne 0 ] || break
+            if grep -Eqi 'rate limit|HTTP 429' "$error" && ! grep -q 'HTTP 404' "$error"; then
+              : > "$stopped"
+              break
+            fi
+            [ "$attempt" -lt "${#delays[@]}" ] || break
+            grep -Eqi 'HTTP 5[0-9][0-9]|error connecting to|connection (refused|reset)|timeout|unexpected EOF|Something went wrong while executing your query' "$error" || break
+            sleep "${delays[$attempt]}"
+            attempt=$((attempt + 1))
+          done
+          cat "$output"
+          cat "$error" >&2
+          exit "$code"
+          SCRIPT
+          } > "$RUNNER_TEMP/pecot-bin/gh"
+          chmod +x "$RUNNER_TEMP/pecot-bin/gh"
+          echo "$RUNNER_TEMP/pecot-bin" >> "$GITHUB_PATH"
+
       # A push reviews only a PR that has no review yet, such as one opened with a merge conflict.
       # Count the findings lists and the stopped notices that bots posted. People cannot forge them.
       - name: Check for an earlier review
@@ -181,13 +224,13 @@ jobs:
           echo "ok=$ok" >> "$GITHUB_OUTPUT"
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
 
+      # Only a rate limit error fails the job here. The review starts without the reaction after other errors.
       - name: Acknowledge the request
         if: ${{ github.event_name == 'issue_comment' && steps.pr.outputs.ok == 'true' }}
-        continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
           COMMENT_ID: ${{ github.event.comment.id }}
-        run: gh api -X POST "repos/$GITHUB_REPOSITORY/issues/comments/$COMMENT_ID/reactions" -f content=eyes --silent
+        run: gh api -X POST "repos/$GITHUB_REPOSITORY/issues/comments/$COMMENT_ID/reactions" -f content=eyes --silent || [ ! -e "$RUNNER_TEMP/pecot-rate-limited" ]
 
       # Read the PR head, not the merge ref, so that review lines match the diff.
       - name: Checkout
@@ -281,8 +324,18 @@ jobs:
                     (.[] | "| \(.tool_name | cell) | \(.tool_input | target | cell) |")) end)
           ' "$EXECUTION_FILE" >> "$GITHUB_STEP_SUMMARY"
 
+      # Claude Code can end with success after a rate limit error, so this step fails the job.
+      - name: Check the rate limit
+        if: ${{ always() }}
+        run: |
+          if [ -e "$RUNNER_TEMP/pecot-rate-limited" ]; then
+            echo "PECOT_RATE_LIMITED=true" >> "$GITHUB_ENV"
+            echo "::error::GitHub API rate limit reached; the remaining requests were not sent"
+            exit 1
+          fi
+
       - name: Finish
-        if: ${{ always() && steps.first.outputs.ok != 'false' }}
+        if: ${{ always() && steps.first.outputs.ok != 'false' && env.PECOT_RATE_LIMITED != 'true' }}
         uses: pecotcraft/pecot/actions/review-finish@pecot-actions/v4.0.2
         env:
           PECOT_REVIEW_TRIGGER_PHRASE: ${{ vars.PECOT_REVIEW_TRIGGER_PHRASE }}

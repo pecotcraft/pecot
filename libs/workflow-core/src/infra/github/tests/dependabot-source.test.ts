@@ -2,16 +2,20 @@
 // 例外を結果の種類に直す分類と、domain/dependabot.ts の fetchDependabotAlertStatus につないだときの結果を確かめる。
 // 対応する Python のテストは cli/tests/core/test_dependabot.py の domain 側と、test_github.py の Dependabot の 5 件。
 // 後者は repos.test.ts に置いた。
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { useFakeDelay } from '../../../../tests/_helpers/fake-delay.js'
 import { givenStep, givenStepSync, replayAsync, settledOf, thenStep, whenStep } from '../../../../tests/_helpers/step.js'
 
 import { DependabotAlertError, fetchDependabotAlertStatus } from '../../../domain/dependabot.js'
 import { httpQueryOutput } from '../../../../tests/_helpers/python-output.js'
 import { createDependabotSource } from '../dependabot-source.js'
-import { restResponse, startClient, useFakeGithub } from './fake-client.js'
+import { rejection, restResponse, startClient, useFakeGithub } from './fake-client.js'
+
+vi.mock('node:timers/promises', async () => await import('../../../../tests/_helpers/fake-delay.js'))
 
 useFakeGithub()
+useFakeDelay()
 
 const ALERTS = '/repos/owner/repo/dependabot/alerts'
 // REST の要求に付くクエリ文字列。Python の httpx が作る形（tests/python-output/http-query.json）
@@ -50,15 +54,12 @@ describe('listOpenAlerts', () => {
     })
   })
 
-  it('レート制限の 403 は、rateLimited に分類する', async () => {
-    await explains('Dependabot の alert の一覧を取得する関数のテストです。レート制限の 403 が返った場合に、`rateLimited` に分類することを確認します。')
+  it('レート制限の 403 は、結果の種類へ変換せず、RateLimitStop をスローする', async () => {
+    await explains('Dependabot の alert の一覧を取得する関数のテストです。レート制限の 403 が返った場合に、結果の種類に変換せず、`RateLimitStop` をスローすることを確認します。')
     const { client } = await givenStep('レート制限の 403 を返す GitHub のテストダブルとクライアントがある', async () => await startClient([restResponse('GET', ALERTS, { status: 403, text: 'API rate limit exceeded' })]))
-    const outcome = await whenStep('alert の一覧を取得する', async () => await createDependabotSource(client).listOpenAlerts('owner', 'repo'))
-    await thenStep('rateLimited に分類する', () => {
-      expect(outcome).toEqual({
-        kind: 'rateLimited',
-        failure: { message: 'API rate limit reached', statusCode: 403, responseBody: 'API rate limit exceeded' },
-      })
+    const outcome = await whenStep('alert の一覧を取得する', async () => await rejection(createDependabotSource(client).listOpenAlerts('owner', 'repo')))
+    await thenStep('RateLimitStop をスローする', () => {
+      expect(outcome).toMatchObject({ name: 'RateLimitStop' })
     })
   })
 
@@ -209,14 +210,14 @@ describe('fetchDependabotAlertStatus につないだとき', () => {
     })
   })
 
-  it('レート制限の場合は、分類せずに DependabotAlertError が発生し、本文の message をメッセージに含める', async () => {
-    await explains('`fetchDependabotAlertStatus` に接続したときのテストです。レート制限の場合に、分類せずに `DependabotAlertError` が発生し、本文の `message` がメッセージに含まれることを確認します。')
+  it('レート制限の場合は、DependabotAlertError へ変換せず、RateLimitStop が発生する', async () => {
+    await explains('`fetchDependabotAlertStatus` に接続したときのテストです。レート制限の場合に、`DependabotAlertError` に変換せず、`RateLimitStop` が発生することを確認します。')
     const { client } = await givenStep('レート制限を返す GitHub のテストダブルとクライアントがある', async () => await startClient([restResponse('GET', ALERTS, { status: 403, text: '{"message":"API rate limit exceeded"}' })]))
     const source = givenStepSync('Dependabot の取得元がある', () => createDependabotSource(client))
     const outcome = await whenStep('alert の状態を取得する', async () => await settledOf(async () => await fetchDependabotAlertStatus(source, 'github.com', 'owner', 'repo')))
-    await thenStep('分類せずに DependabotAlertError を発生させ、本文の message をメッセージに含める', async () => {
+    await thenStep('RateLimitStop を発生させる', async () => {
       await expect(replayAsync(outcome)).rejects.toMatchObject({
-        message: 'owner/repo: API rate limit reached API rate limit exceeded',
+        name: 'RateLimitStop',
       })
     })
   })

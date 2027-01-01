@@ -11,12 +11,13 @@ import { setEnvironment } from '../../../tests/_helpers/environment.js'
 import { delay, useFakeDelay } from '../../../tests/_helpers/fake-delay.js'
 import { prerequisitesRule, pullRequestNode } from '../../../tests/_helpers/prerequisites.js'
 import type { IssueSpec } from '../../../tests/_helpers/prerequisites.js'
+import { timesOf } from '../../../tests/_helpers/fake-github/server.js'
 import type { ResponseRule } from '../../../tests/_helpers/fake-github/server.js'
 import { parseProjectConfig } from '../../domain/config.js'
 import type { ProjectConfig } from '../../domain/config.js'
 import { createRepositoryReference } from '../../domain/repository-resolver.js'
 import type { PullRequestForFinish } from '../../infra/github/pulls.js'
-import { graphqlRequests, rejection, restRequests, startClient, startServer, useFakeGithub } from '../../infra/github/tests/fake-client.js'
+import { graphqlRequests, rejection, remainingRequests, restRequests, startClient, startServer, useFakeGithub } from '../../infra/github/tests/fake-client.js'
 import { CommandExit } from '../command-definition.js'
 import { createOutput } from '../output.js'
 import type { Output } from '../output.js'
@@ -48,7 +49,7 @@ function config(): ProjectConfig {
 }
 
 const graphql = (operation: string, data: unknown, variables?: Readonly<Record<string, unknown>>): ResponseRule => ({ match: { operation, ...variables !== undefined && { variables } }, respond: { status: 200, body: { data } }, times: 1 })
-const rest = (method: string, path: string, status: number, body: unknown): ResponseRule => ({ match: { method, path }, respond: { status, body }, times: 1 })
+const rest = (method: string, path: string, status: number, body: unknown): ResponseRule => ({ match: { method, path }, respond: { status, body }, times: timesOf({ status }) })
 
 function pullRequest(sample: Partial<PullRequestForFinish> = {}): PullRequestForFinish {
   return { state: 'MERGED', body: '', head_ref: BRANCH, base_ref: 'main', is_draft: false, closing_issues: [], default_branch: 'main', ...sample }
@@ -109,7 +110,7 @@ describe('requireMergedPullRequest', () => {
   it('マージ済みの PR を読むと、PR と場所を返す', async () => {
     await explains('マージ済みの PR を読み取る `requireMergedPullRequest` のテストです。マージ済みの PR の場合に、PR の内容とリポジトリの場所、PR の番号を返すことを確認します。')
     await givenStep('マージ済みの PR を返す GitHub のサーバのテストダブルがある', async () => {
-      await startServer([graphql('GetPullRequestForFinish', pullRequestData())])
+      await startServer([remainingRequests(), graphql('GetPullRequestForFinish', pullRequestData())])
     })
     givenStepSync('GitHub のトークンの環境変数がある', () => {
       setEnvironment({ PECOT_GITHUB_COM_TOKEN: 'test_token' })
@@ -123,11 +124,11 @@ describe('requireMergedPullRequest', () => {
   it.for([
     { name: 'マージされていない', rule: graphql('GetPullRequestForFinish', pullRequestData('OPEN')), expected: /^error: PR #21 is not merged yet \(state: OPEN\); merge it on GitHub first\n$/u, kind: 'pr-state' },
     { name: 'PR が無い', rule: graphql('GetPullRequestForFinish', { repository: { pullRequest: null } }), expected: /^error: PR not found: acme\/demo\/21\n$/u, kind: 'github-not-found' },
-    { name: 'PR を読めない', rule: { match: { operation: 'GetPullRequestForFinish' }, respond: BOOM, times: 1 }, expected: /^error: GraphQL query error: /u, kind: 'github-api' },
+    { name: 'PR を読めない', rule: { match: { operation: 'GetPullRequestForFinish' }, respond: BOOM, times: timesOf(BOOM) }, expected: /^error: GraphQL query error: /u, kind: 'github-api' },
   ])('PR が次のとき（$name）、error の行を出して止める', async (row) => {
     await explains(`マージ済みの PR を読み取る \`requireMergedPullRequest\` のテストです。PR が使えない場合（\`${row.name}\`）に、\`error\` の行を出力して止めることを確認します。`)
     await givenStep(`${row.name}場合の応答を返す GitHub のサーバのテストダブルがある`, async () => {
-      await startServer([row.rule])
+      await startServer([remainingRequests(), row.rule])
     })
     givenStepSync('GitHub のトークンの環境変数がある', () => {
       setEnvironment({ PECOT_GITHUB_COM_TOKEN: 'test_token' })
@@ -165,7 +166,7 @@ describe('finishOnGithub', () => {
     const started = await givenStep('Epic・閉じた Issue・読めない Issue・開いた Issue を返す GitHub のサーバのテストダブルがある', async () => await startClient([
       kindRule(10, { issueType: 'Epic' }),
       kindRule(11, { state: 'CLOSED' }),
-      { match: { operation: 'GetIssueKind', variables: { number: 12 } }, respond: BOOM, times: 1 },
+      { match: { operation: 'GetIssueKind', variables: { number: 12 } }, respond: BOOM, times: timesOf(BOOM) },
       kindRule(13),
       closeRule(13),
       blockingRule([], 11),

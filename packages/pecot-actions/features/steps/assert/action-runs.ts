@@ -10,11 +10,14 @@ import { After, Given, Then, When, type World } from '@cucumber/cucumber'
 import { startFakeGithub } from '../../../../../libs/workflow-core/tests/_helpers/fake-github/server.js'
 import type { FakeGithub, ResponseRule } from '../../../../../libs/workflow-core/tests/_helpers/fake-github/server.js'
 import { launchAction } from '../../support/action-launch.js'
-import { actionResultOf, recordActionResult } from '../../support/action-results.js'
+import { actionResultOf, recordActionResult, requireFailed } from '../../support/action-results.js'
+import { remainingRequests } from '../../../tests/_helpers/github-rules.js'
+import { setServer } from '../../support/received-requests.js'
 import { projectConfig } from '../../support/repository-responses.js'
 import { ALERT_REPOSITORY, alertResponses, alertsOf } from '../../support/security-alerts.js'
 import { alertNumbersIn } from '../../support/alert-log.js'
 import { setStepLog } from '../../support/step-log.js'
+import { stateOf } from './workflow-runs.js'
 
 const TOKEN = 'token-of-the-workflow'
 const INVALID_INPUT = { 'dry-run': 'yes' }
@@ -73,7 +76,9 @@ function writeInWorkspace(run: DirectRun, file: string, content: string): void {
 
 async function launch(world: World, action: string, inputs: Readonly<Record<string, string>>, repository: string, responses: readonly ResponseRule[]): Promise<void> {
   const run = runOf(world)
-  run.github = await startFakeGithub(responses)
+  const { rejections, remaining } = stateOf(world)
+  run.github = await startFakeGithub([...rejections, ...responses, remainingRequests(remaining)])
+  setServer(world, run.github)
   const result = await launchAction({ action, inputs, repository, workspace: workspaceOf(run), githubUrl: run.github.url })
   world.attach(result.log, { mediaType: 'text/plain', fileName: `${action} の action の出力` })
   recordActionResult(world, { action, ...result })
@@ -119,7 +124,7 @@ function checkOut(run: DirectRun): void {
   writeInWorkspace(run, file, content)
 }
 
-When('リリースのワークフローが、`release-check` を実行する', async function (this: World) {
+When(/^リリースのワークフローが、(?:`release-check` を実行|残っている alert を確認)する$/u, async function (this: World) {
   checkOut(runOf(this))
   await launch(this, 'release-check', { token: TOKEN, ...runOf(this).specified }, ALERT_REPOSITORY, alertResponses(alertsOf(this)))
 })
@@ -147,14 +152,6 @@ Then('出力先のファイルに、前の実行の alert の番号 {int} が残
   const saved = releaseLogOf(this)
   if (alertNumbersIn(saved, 'code scanning').includes(number)) throw new Error(`出力先のファイルに、前の実行の alert の番号 ${String(number)} が残っています: ${saved}`)
 })
-
-/**
-action を直接起動した結果が、失敗であることを確認する
-*/
-export function requireFailed(world: World, action: string): void {
-  const { exitCode, log } = actionResultOf(world, action)
-  if (exitCode === 0) throw new Error(`${action} の action が終了コード 0 で終了し、step が成功します: ${log}`)
-}
 
 Then('GitHub は、要求を受信しない', function (this: World) {
   const { github } = runOf(this)

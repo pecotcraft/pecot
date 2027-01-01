@@ -73,7 +73,9 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
-          sparse-checkout: tools/ci/src/pages_site
+          sparse-checkout: |
+            tools/ci/src/gh
+            tools/ci/src/pages_site
           persist-credentials: false
 
       # 直前の deploy の処理中は作成を断られる。断られても、待って deploy し直す。
@@ -110,6 +112,9 @@ jobs:
           PAGE_URL: ${{ steps.redeploy.outputs.page_url }}
           VERSION: ${{ needs.upload.outputs.version }}
         run: python3 tools/ci/src/pages_site/served.py --page-url "$PAGE_URL" --expect "$VERSION" --require
+
+      - name: Set up gh
+        run: echo "$GITHUB_WORKSPACE/tools/ci/src/gh" >> "$GITHUB_PATH"
 
       # 開いたときに中身があるように、公開の確かめの後に付ける。取り消された公開の run の PR にも、ここで付く。
       - name: Set preview statuses

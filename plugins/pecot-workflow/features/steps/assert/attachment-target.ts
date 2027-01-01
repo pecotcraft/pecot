@@ -12,7 +12,7 @@ import { z } from 'zod'
 import { getEnvironmentVariableName } from '../../../../../libs/workflow-core/src/infra/github/auth.js'
 import { installFakeExecutable, shellQuote } from '../../../../../libs/workflow-core/tests/_helpers/fake-executables.js'
 import { startFakeGithub } from '../../../../../libs/workflow-core/tests/_helpers/fake-github/server.js'
-import type { RecordedRequest, ResponseRule, ResponseSpec } from '../../../../../libs/workflow-core/tests/_helpers/fake-github/server.js'
+import type { FakeGithub, RecordedRequest, ResponseRule, ResponseSpec } from '../../../../../libs/workflow-core/tests/_helpers/fake-github/server.js'
 import { baseEnvironment } from '../../../cli/tests/parity/setup.js'
 import type { Sandbox } from '../../../cli/tests/parity/setup.js'
 
@@ -27,7 +27,12 @@ const CURRENT_WORKFLOW = path.join(ROOT, 'packages/pecot-actions/workflows/pecot
 const GITHUB_OPS = path.join(ROOT, 'packages/pecot-actions/github-ops/dist/index.mjs')
 const GH = path.resolve(import.meta.dirname, '../doubles/gh-attach.mjs')
 const OPERATION = '          - pr-attach\n'
+/**
+実行の状態の取得の要求のパス
+*/
+export const RUN = `${REPOSITORY}/actions/runs/5`
 const RUN_URL = 'https://github.com/acme/demo/actions/runs/5'
+const COMPLETED_RUN = { id: 5, status: 'completed', html_url: RUN_URL }
 const NUMBER = 21
 const MAX_BUFFER = 64 * 1024 * 1024
 const PREFIXES = ['pecot-attach/', 'pecot-render/']
@@ -52,6 +57,14 @@ export interface AttachmentSetup {
   */
   upload: 'ok' | 'expired' | 'forbidden' | 'unregistered' | `${string}.png`
   rejectsDispatch: boolean
+  /**
+  ワークフローを実行した後に、起動の要求へ 502 のエラーを返すか
+  */
+  failsAfterDispatch: boolean
+  /**
+  実行の状態の read 回目の取得の応答。undefined を返すと、完了した実行を返す
+  */
+  runAnswer: ((read: number) => ResponseSpec | undefined) | undefined
 }
 
 /**
@@ -78,7 +91,7 @@ const STATES = new WeakMap<World, Attachments>()
 export function attachmentsOf(world: World): Attachments {
   const found = STATES.get(world)
   if (found !== undefined) return found
-  const created: Attachments = { body: undefined, workflow: 'current', upload: 'ok', rejectsDispatch: false, isPrepared: false, repository: undefined, target: undefined, bodyBefore: undefined }
+  const created: Attachments = { body: undefined, workflow: 'current', upload: 'ok', rejectsDispatch: false, failsAfterDispatch: false, runAnswer: undefined, isPrepared: false, repository: undefined, target: undefined, bodyBefore: undefined }
   STATES.set(world, created)
   return created
 }
@@ -106,6 +119,10 @@ export interface AttachmentTarget {
   GitHub に残っている一時的なブランチの名前
   */
   readonly branches: () => readonly string[]
+  /**
+  GitHub のテストダブル。GitHub の PR では無い
+  */
+  readonly github?: FakeGithub
 }
 
 interface Branch {
@@ -159,6 +176,8 @@ interface GithubState {
   readonly removed: Set<string>
   url: string
   log: string
+  // pr-attach の実行の一覧。起動のたびに 1 件追加する
+  readonly runs: Record<string, unknown>[]
 }
 
 function remaining(state: GithubState): readonly Branch[] {
@@ -234,9 +253,15 @@ async function dispatch(state: GithubState, requests: readonly RecordedRequest[]
   const { inputs } = DISPATCH.parse(request?.type === 'rest' ? request.body : undefined)
   if (state.setup.workflow === 'missing') return NOT_FOUND
   if (state.setup.workflow === 'old') return { status: 422, body: { message: `Provided value '${inputs.operation}' for input 'operation' not in the list of allowed values` } }
-  if (state.setup.rejectsDispatch) return { status: 502, body: { message: 'Server Error' } }
+  if (state.setup.rejectsDispatch) return { status: 403, body: { message: 'Resource not accessible by integration' } }
+  state.runs.push({ ...COMPLETED_RUN, name: `pecot github-ops ${inputs.operation} ${inputs.request_id}`, created_at: new Date().toISOString() })
   await runGithubOps(state, inputs)
-  return { status: 200, body: { workflow_run_id: 5, html_url: RUN_URL } }
+  return state.setup.failsAfterDispatch ? { status: 502, body: { message: 'Server Error' } } : { status: 200, body: { workflow_run_id: 5, html_url: RUN_URL } }
+}
+
+function runAnswerOf({ setup }: GithubState, requests: readonly RecordedRequest[]): ResponseSpec {
+  const reads = requests.filter(request => request.type === 'rest' && request.path === RUN)
+  return setup.runAnswer?.(reads.length) ?? { status: 200, body: COMPLETED_RUN }
 }
 
 function rulesOf(state: GithubState): readonly ResponseRule[] {
@@ -246,8 +271,9 @@ function rulesOf(state: GithubState): readonly ResponseRule[] {
     get(`${REPOSITORY}/pulls/${String(NUMBER)}`, readBody),
     get(`${REPOSITORY}/contents/${WORKFLOW_FILE}`, () => workflowFile(state.setup)),
     { match: { method: 'POST', path: `${WORKFLOW}/dispatches` }, respond: async requests => await dispatch(state, requests), times: 3 },
-    get(`${REPOSITORY}/actions/runs/5`, { status: 200, body: { id: 5, status: 'completed', html_url: RUN_URL } }),
-    get(`${REPOSITORY}/actions/runs/5/jobs`, { status: 200, body: { jobs: [{ id: 9, conclusion: 'success' }] } }),
+    get(`${WORKFLOW}/runs`, () => ({ status: 200, body: { workflow_runs: state.runs } })),
+    get(RUN, requests => runAnswerOf(state, requests)),
+    get(`${RUN}/jobs`, { status: 200, body: { jobs: [{ id: 9, conclusion: 'success' }] } }),
     get(`${REPOSITORY}/actions/jobs/9/logs`, () => ({ status: 200, text: state.log })),
     ...PREFIXES.map(prefix => get(`${REPOSITORY}/git/matching-refs/heads/${prefix}`, () => ({ status: 200, body: remaining(state).filter(({ name }) => name.startsWith(prefix)).map(({ name, sha }) => ({ ref: `refs/heads/${name}`, object: { sha, type: 'commit' } })) }))),
     { match: {}, respond: requests => gitData(state, requests), times: 1000 },
@@ -289,7 +315,7 @@ export async function openTarget(world: World, sandbox: Sandbox, names: readonly
   installFakeExecutable(bin, 'gh', `exec ${[process.execPath, GH, bodyFile, setup.upload].map(part => shellQuote(part)).join(' ')} "$@"\n`)
   if (hasDoubles(world)) respondToPush(world, sandbox.repositoryDirectory, 'pr-attach', names, true)
   const remote = hasDoubles(world) ? doubleRemote(world, sandbox) : bareRemote(sandbox)
-  const state: GithubState = { world, setup, remote, bodyFile, runnerTemporary, removed: new Set(), url: '', log: '' }
+  const state: GithubState = { world, setup, remote, bodyFile, runnerTemporary, removed: new Set(), url: '', log: '', runs: [] }
   const github = await startFakeGithub(rulesOf(state))
   state.url = github.url
   common.closers.push(async () => {
@@ -313,5 +339,6 @@ export async function openTarget(world: World, sandbox: Sandbox, names: readonly
     isUploadedUrl: (url, name) => url === `https://github.com/user-attachments/assets/${name}`,
     sentFiles: () => remote.pushed().flatMap(({ sha }) => Array.from(remote.filesOf(sha), ([name]) => name)),
     branches: () => remaining(state).map(({ name }) => name),
+    github,
   }
 }

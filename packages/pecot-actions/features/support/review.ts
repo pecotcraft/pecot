@@ -37,6 +37,10 @@ export interface ReviewScenario {
   自動レビューが、PR の行にコメントする指摘の件数
   */
   inlineFindings: number
+  /**
+  GitHub が、コメントの投稿の完了の後に 502 のエラーを返すか
+  */
+  failsAfterPosting: boolean
   ending: ReviewEnding
 }
 
@@ -49,7 +53,7 @@ export function findReviewScenario(world: World): ReviewScenario | undefined {
 export function reviewScenarioOf(world: World): ReviewScenario {
   const found = SCENARIOS.get(world)
   if (found !== undefined) return found
-  const created: ReviewScenario = { comments: [], inlineComments: [], notices: [], isListPosted: true, inlineFindings: 0, ending: { kind: 'finished', turns: 1 } }
+  const created: ReviewScenario = { comments: [], inlineComments: [], notices: [], isListPosted: true, inlineFindings: 0, failsAfterPosting: false, ending: { kind: 'finished', turns: 1 } }
   SCENARIOS.set(world, created)
   return created
 }
@@ -97,7 +101,7 @@ export function reviewRules(review: ReviewScenario): readonly ResponseRule[] {
         const { body } = SENT_COMMENT.parse(sent?.type === 'rest' ? sent.body : undefined)
         review.comments.push({ body, author: 'Bot', at: now() })
         review.notices.push(body)
-        return { status: 201, body: { id: 701 } }
+        return review.failsAfterPosting ? { status: 502, body: { message: 'Bad Gateway' } } : { status: 201, body: { id: 701 } }
       },
       times: ANY_TIMES,
     },

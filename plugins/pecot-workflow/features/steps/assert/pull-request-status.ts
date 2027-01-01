@@ -9,6 +9,7 @@ import type { AssertWorld } from '../../../../../tools/scenario-runs/src/cucumbe
 import { createWorkflowPull, unfinishedJobs } from '../../../../../tools/scenario-runs/src/cucumber-github/workflows.js'
 
 import { createDoubleSandbox, hasDoubles } from './doubles.js'
+import { startGithubReadRelay } from './github-relay.js'
 import { callTool, resultOf, stateOf } from './pr-tools.js'
 import { addRun, changePull, createPullRequestDouble, findPullRequestDouble, setPullRequestDouble, singleCheck } from './pull-request-double.js'
 import type { JobState, Moment, PullRequestDouble, WorkflowRun } from './pull-request-double.js'
@@ -208,6 +209,14 @@ Given('GitHub のレート制限に達していて、1 時間後に解除され�
 
 Given('GitHub に、GitHub Actions が CI を実行中の PR がある', { timeout: 5 * MINUTE }, async function (this: AssertWorld) {
   await createWorkflowPull(this, ['test'])
+})
+
+Given('GitHub に、GitHub Actions の CI が 20 秒以上実行中になる PR がある', { timeout: 5 * MINUTE }, async function (this: AssertWorld) {
+  await createWorkflowPull(this, ['test'])
+  const state = stateOf(this)
+  const { CUJ_REPO: repository = '' } = process.env
+  state.readRelay = await startGithubReadRelay(repository)
+  state.closers.push(state.readRelay.close)
 })
 
 Given('GitHub に、GitHub Actions が `test` の成功の後に `deploy` を実行する PR がある', { timeout: 5 * MINUTE }, async function (this: AssertWorld) {

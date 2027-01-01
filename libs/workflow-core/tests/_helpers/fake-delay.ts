@@ -3,7 +3,8 @@ import { afterEach, beforeEach, vi } from 'vitest'
 
 export const clock = { now: 0 }
 
-export const delay = vi.fn<(milliseconds: number) => Promise<void>>(async (milliseconds) => {
+export const delay = vi.fn<(milliseconds: number, value?: unknown, options?: Readonly<{ signal?: Readonly<AbortSignal> | undefined }>) => Promise<void>>(async (milliseconds, _value, options) => {
+  options?.signal?.throwIfAborted()
   await Promise.resolve()
   clock.now += milliseconds
 })

@@ -81,6 +81,7 @@ async function sleep(milliseconds: number, signal: Readonly<AbortSignal> | undef
 // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- GitHubClient は状態を持つ
 async function waitForOutcome(client: GitHubClient, target: Readonly<PullRequestTarget>, plan: Readonly<WaitPlan>, signal: Readonly<AbortSignal> | undefined): Promise<WaitResult> {
   const deadline = Date.now() + plan.limitMilliseconds
+  client.limitRetriesUntil(performance.now() + plan.limitMilliseconds)
   let failures = 0
   let unknownLimits = 0
   let emptyReads = 0
@@ -147,7 +148,7 @@ async function runWait(input: WaitInput, io: CommandIo): Promise<0> {
   const plan: WaitPlan = { mode: input.mode, allowedFailures: input.allowed_failures ?? [], intervalMilliseconds: (input.interval_seconds ?? DEFAULT_INTERVAL_SECONDS) * 1000, limitMilliseconds: limitSeconds * 1000 }
   try {
     // .env のトークンは作業ディレクトリから読むので、待つ前に読み終える
-    const client = await createAuthenticatedGitHubClient(out, target.host, { stopsAtRateLimit: true })
+    const client = await createAuthenticatedGitHubClient(out, target.host, { usesConditionalRequests: true })
     const wait = async (): Promise<WaitResult> => await waitForOutcome(client, target, plan, io.signal)
     const { outcome, workflowsFailedToStart: workflows } = io.background === undefined ? await wait() : await io.background(wait)
     out.result({ outcome, pull_request: reference, ...workflows.length > 0 && { workflows_failed_to_start: [...workflows] } })

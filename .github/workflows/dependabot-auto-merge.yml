@@ -43,7 +43,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           QUERY: "query($url:URI!){resource(url:$url){... on PullRequest{isMergeQueueEnabled}}}"
         run: |
-          enabled=$(gh api graphql -f query="$QUERY" -f url="$PR_URL" --jq .data.resource.isMergeQueueEnabled)
+          for wait in 1 4 9 0; do
+            ! enabled=$(gh api graphql -f query="$QUERY" -f url="$PR_URL" --jq .data.resource.isMergeQueueEnabled 2> "$RUNNER_TEMP/error") || break
+            cat "$RUNNER_TEMP/error" >&2
+            [ "$wait" -gt 0 ] && grep -Eqi 'HTTP 5[0-9][0-9]|error connecting to|connection (refused|reset)|timeout|unexpected EOF|Something went wrong while executing your query' "$RUNNER_TEMP/error" || exit 1
+            sleep "$wait"
+          done
           case "$enabled" in
             true) echo "enabled=true" >> "$GITHUB_OUTPUT" ;;
             false) echo "::notice::merge queue is disabled, skipping auto-merge" ;;
@@ -59,9 +64,15 @@ jobs:
           private-key: ${{ secrets.PECOT_DEPENDABOT_UPDATE_APP_PRIVATE_KEY }}
           permission-contents: write
           permission-pull-requests: write
+          skip-token-revoke: ${{ env.PECOT_RATE_LIMITED == 'true' }}
 
       - name: Enable auto-merge
         if: ${{ steps.queue.outputs.enabled == 'true' }}
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
-        run: gh pr merge --auto --squash "$PR_URL"
+        run: |
+          if ! gh pr merge --auto --squash "$PR_URL" 2> "$RUNNER_TEMP/error"; then
+            cat "$RUNNER_TEMP/error" >&2
+            ! grep -Eqi 'rate limit|HTTP 429' "$RUNNER_TEMP/error" || echo "PECOT_RATE_LIMITED=true" >> "$GITHUB_ENV"
+            exit 1
+          fi

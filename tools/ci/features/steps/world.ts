@@ -128,6 +128,24 @@ export function installGh(world: CiWorld, responses: Readonly<Record<string, unk
   return directory
 }
 
+// step が GITHUB_PATH に出力したディレクトリを、後の step の PATH に追加する
+export function addPaths(world: CiWorld, file: string): void {
+  const added = readFileSync(file, 'utf8').split('\n').filter(line => line !== '')
+  for (const directory of added) world.prependPath(directory)
+  writeFile(file, '')
+}
+
+// gh のテストダブルに、指定した回数だけ返すエラーを用意する。キーは `<メソッド> <route>`
+export function failGh(directory: string, failures: Readonly<Record<string, { readonly status: number, readonly message: string, readonly times: number }>>): void {
+  writeFile(path.join(directory, 'failures.json'), JSON.stringify(failures))
+}
+
+// gh のテストダブルが受けた要求の一覧。`<メソッド> <route>` の形
+export function ghRequests(directory: string): readonly string[] {
+  const log = path.join(directory, 'requests.log')
+  return existsSync(log) ? readFileSync(log, 'utf8').split('\n').filter(line => line !== '') : []
+}
+
 // 参照を commit に解決する、git の引数の接尾辞
 export const PEELED = '^{commit}'
 
@@ -181,6 +199,11 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 export function record(value: unknown): Record<string, unknown> {
   if (!isRecord(value)) throw new TypeError(`オブジェクトではない: ${JSON.stringify(value)}`)
+  return value
+}
+
+export function list(value: unknown): readonly unknown[] {
+  if (!Array.isArray(value)) throw new TypeError(`配列ではない: ${JSON.stringify(value)}`)
   return value
 }
 

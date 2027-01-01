@@ -212,8 +212,25 @@ Given('GitHub が、`before.png` のアップロードを拒否する', function
   attachmentsOf(this).upload = 'before.png'
 })
 
-Given('GitHub が、ワークフローの起動をサーバのエラーで拒否する', function (this: World) {
+Given('GitHub が、ワークフローの起動を権限の不足で拒否する', function (this: World) {
   attachmentsOf(this).rejectsDispatch = true
+})
+
+Given('画像を添付するワークフローが、読み取りの 2 回目まで実行中のまま変わらない', function (this: World) {
+  attachmentsOf(this).runAnswer = read => read <= 2 ? { status: 200, body: { id: 5, status: 'in_progress' } } : undefined
+})
+
+Given('GitHub が、実行の状態の 1 回目の取得にだけ、502 のエラーを返す', function (this: World) {
+  attachmentsOf(this).runAnswer = read => read === 1 ? { status: 502, body: { message: 'Server Error' } } : undefined
+})
+
+Given('GitHub が、画像を添付するワークフローを開始した後に、502 のエラーを返す', function (this: World) {
+  attachmentsOf(this).failsAfterDispatch = true
+})
+
+Given(/^GitHub が、実行の状態の取得を、解除の時刻が (\S+) のレート制限エラーで拒否する$/u, function (this: World, release: string) {
+  const headers = { 'x-ratelimit-limit': '5000', 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': String(Date.parse(release) / 1000) }
+  attachmentsOf(this).runAnswer = () => ({ status: 403, headers, body: { message: 'API rate limit exceeded for user ID 1.' } })
 })
 
 // 呼び出し
@@ -241,11 +258,30 @@ When('エージェントが、PR に画像を添付する', STEP_TIMEOUT, async 
 
 // 添付の結果
 
-Then(/^本文の `([\w.-]+)` の参照が、アップロードされた `\1` の URL に変わる$/u, function (this: World, name: string) {
-  const { readBody, isUploadedUrl } = targetOf(this)
+function requireUploaded(world: World, name: string): void {
+  const { readBody, isUploadedUrl } = targetOf(world)
   const body = readBody() ?? ''
   const url = body.split(`${IMAGE_MARK}[${name}](`, 2)[1]?.split(')', 1)[0] ?? ''
-  assert.ok(isUploadedUrl(url, name), `${body}\n${JSON.stringify(resultOf(this))}`)
+  assert.ok(isUploadedUrl(url, name), `${body}\n${JSON.stringify(resultOf(world))}`)
+}
+
+Then(/^本文の `([\w.-]+)` の参照が、アップロードされた `\1` の URL に変わる$/u, function (this: World, name: string) {
+  requireUploaded(this, name)
+})
+
+Then('本文の `before.png` の参照が、アップロードされた画像の URL に変わる', function (this: World) {
+  requireUploaded(this, 'before.png')
+  assert.notEqual(resultOf(this).isError, true, JSON.stringify(resultOf(this)))
+})
+
+Then('画像を添付するワークフローが、1 回だけ実行される', function (this: World) {
+  const dispatches = (targetOf(this).github?.requests() ?? []).filter(request => request.type === 'rest' && request.path.endsWith('/dispatches'))
+  assert.equal(dispatches.length, 1)
+})
+
+Then(/^処理を再開できる時刻として、(\S+) が返される$/u, function (this: World, time: string) {
+  assert.equal(resultOf(this).structuredContent['kind'], 'github-rate-limit', JSON.stringify(resultOf(this)))
+  requireDetail(this, `try again after ${time}`)
 })
 
 Then(/^添付した画像として、(`[\w.-]+`|`before\.png` と `after\.png`) が返される$/u, function (this: World, names: string) {

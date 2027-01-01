@@ -148,7 +148,10 @@ def test_pages_release_build_is_triggered_after_land_in_production_only() -> Non
         assert names.index("Run release") < names.index("Trigger pages release build")
         assert names.index("Trigger pages release build") < names.index("Write job summary")
         # nx が落ちても land が済んでいれば起こすので、step の成否ではなく land.log を見る。
-        assert step["if"] == "${{ !cancelled() && !inputs.dry-run }}"
+        assert (
+            step["if"]
+            == "${{ !cancelled() && !inputs.dry-run && env.PECOT_RATE_LIMITED != 'true' }}"
+        )
         assert step["env"]["GH_TOKEN"] == "${{ steps.app-token.outputs.token }}"
         assert "grep -q '^landed:' .pecot/tmp/release/land.log" in step["run"]
         assert (

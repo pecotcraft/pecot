@@ -15,14 +15,13 @@ import type { RepositoryReference } from '../domain/repository-resolver.js'
 import { PR_RESTACK_PATH } from '../domain/tool-hints/pr-restack.js'
 import type { GitHubClient } from '../infra/github/index.js'
 import { GitHubAPIError, GitHubNotFoundError, isClosedByAnotherRequest } from '../infra/github/errors.js'
-import { MutationInterval } from '../infra/github/mutation-interval.js'
 import type { PullRequestForFinish } from '../infra/github/pulls.js'
 import { BOARD_SYNC_WORKFLOW } from './board-judgment.js'
 import type { BoardContext } from './board-judgment.js'
 import { commandHint, hinted, RUN } from './command-hint.js'
 import { stopWith } from './command-stop.js'
 import { kindOfFailure } from './failure.js'
-import { createGitHubClient } from './github-client.js'
+import { createGitHubClient, requireRemainingRequests } from './github-client.js'
 import { createReadinessCache, judgeAssuming } from './issue-readiness.js'
 import type { JudgedIssue, ReadinessCache } from './issue-readiness.js'
 import { settle } from './output.js'
@@ -86,7 +85,8 @@ export async function requireMergedPullRequest(out: Readonly<Output>, config: Re
   let client: GitHubClient
   let pr: PullRequestForFinish
   try {
-    client = createGitHubClient(out, config.host, { mutationInterval: new MutationInterval(), stopsAtRateLimit: true })
+    client = createGitHubClient(out, config.host)
+    await requireRemainingRequests(client)
     pr = await client.getPullRequestForFinish(location.owner, location.repository, location.number)
   }
   catch (error: unknown) {

@@ -67,6 +67,9 @@ jobs:
             exit 1
           fi
 
+      - name: Set up gh
+        run: echo "$GITHUB_WORKSPACE/tools/ci/src/gh" >> "$GITHUB_PATH"
+
       # main のシステム統合テストが失敗しているか、sha の分が終わっていなければ、鍵を使う前に止める。
       - name: Check system integration tests
         id: system-integration
@@ -88,6 +91,7 @@ jobs:
           permission-vulnerability-alerts: read
           permission-security-events: read
           permission-secret-scanning-alerts: read
+          skip-token-revoke: ${{ env.PECOT_RATE_LIMITED == 'true' }}
 
       - name: Resolve bot identity
         id: bot
@@ -153,7 +157,12 @@ jobs:
           runCmd: |
             cd /workspaces/base/pecot &&
             d=.pecot/tmp/release &&
-            run() { n=$1; shift; "$@" > "$d/$n.log" 2>&1; rc=$?; cat "$d/$n.log"; return $rc; } &&
+            export PATH="$PWD/tools/ci/src/gh:$PATH" PECOT_RATE_LIMIT_FILE="$PWD/.pecot/tmp/pecot-rate-limited" &&
+            run() {
+              n=$1; shift; "$@" > "$d/$n.log" 2>&1; rc=$?; cat "$d/$n.log"
+              if [ "$rc" -ne 0 ] && grep -Eqi 'API rate limit exceeded|secondary rate limit' "$d/$n.log"; then : > "$PECOT_RATE_LIMIT_FILE"; fi
+              return $rc
+            } &&
             if [ "$DRY_RUN" = true ]; then
               rc=0
               run nx pnpm exec nx release --dry-run --verbose --yes || rc=$?
@@ -183,9 +192,17 @@ jobs:
             fi
           env: *release-env
 
+      # コンテナの中からは GITHUB_ENV に出力できないので、ファイルから変数を出力する。
+      - name: Record the rate limit
+        if: always()
+        run: |
+          if [ -e .pecot/tmp/pecot-rate-limited ]; then
+            echo "PECOT_RATE_LIMITED=true" >> "$GITHUB_ENV"
+          fi
+
       # タグのコミットが main の祖先になるのは land の後。nx が落ちても land が済めば起こす。
       - name: Trigger pages release build
-        if: ${{ !cancelled() && !inputs.dry-run }}
+        if: ${{ !cancelled() && !inputs.dry-run && env.PECOT_RATE_LIMITED != 'true' }}
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           REPO: ${{ github.repository }}
@@ -196,7 +213,7 @@ jobs:
 
       # タグのコミットでレポートのテストスイートを動かす。起こす条件は pages-build と同じ。
       - name: Trigger test report release run
-        if: ${{ !cancelled() && !inputs.dry-run }}
+        if: ${{ !cancelled() && !inputs.dry-run && env.PECOT_RATE_LIMITED != 'true' }}
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           REPO: ${{ github.repository }}

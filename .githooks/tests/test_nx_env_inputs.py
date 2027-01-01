@@ -153,6 +153,11 @@ _EXEMPT: dict[str, str] = {
     "GITHUB_SERVER_URL": "GITHUB_RUN_ID と同じ",
     "GITHUB_API_URL": "GITHUB_RUN_ID と同じ",
     "GITHUB_GRAPHQL_URL": "GITHUB_RUN_ID と同じ",
+    "GITHUB_ENV": "action が、レート制限で停止したことを書く先として読む。GITHUB_RUN_ID と同じく、useIsolatedEnvironment が外す",
+    "PECOT_RATE_LIMIT_FILE": (
+        "test-features-github のテストダブルが、レート制限で停止したことを記録するファイルのパスとして読む。"
+        "CI の job が渡す値で、PR の変更では変わらない"
+    ),
     "RUNNER_TEMP": "github-ops の action の pr-attach が読む。GITHUB_RUN_ID と同じく、useIsolatedEnvironment が外し、テストが自分で渡す",
     "GITHUB_WORKSPACE": "github-ops の action の workflow-doctor が読む。RUNNER_TEMP と同じく、useIsolatedEnvironment が外し、テストが自分で渡す",
     "PECOT_GITHUB_API_URL": (

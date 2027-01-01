@@ -130,6 +130,7 @@ describe('pecot-github-ops.yml', () => {
         'repositories': '${{ inputs.operation != \'project-link\' && github.event.repository.name || \'\' }}',
         'permission-organization-projects': '${{ contains(fromJSON(\'["project-fields","project-view","project-link"]\'), inputs.operation) && \'write\' || \'\' }}',
         'permission-contents': '${{ inputs.operation == \'project-link\' && \'write\' || \'\' }}',
+        'skip-token-revoke': '${{ env.PECOT_RATE_LIMITED == \'true\' }}',
       })
     })
   })

@@ -37,6 +37,7 @@ export const ISOLATED_ENVIRONMENT: readonly (string | RegExp)[] = [
   'GITHUB_API_URL',
   'GITHUB_GRAPHQL_URL',
   'GITHUB_OUTPUT',
+  'GITHUB_ENV',
   'RUNNER_TEMP',
   'GITHUB_WORKSPACE',
   'CLAUDE_PROJECT_DIR',

@@ -2,6 +2,7 @@
 // board-sync と session-finish を除く action の Scenario で、GitHub がエラーを返す要求
 import type { ResponseMatch, ResponseRule } from '../../../../libs/workflow-core/tests/_helpers/fake-github/server.js'
 import { ALERT_PATHS } from '../../tests/_helpers/security-alert-rules.js'
+import { MAINTAINER } from './events.js'
 import { failureOf, respondWithError } from './github-errors.js'
 import type { ErrorReply, Failure } from './github-errors.js'
 import { REPOSITORY } from './repository-responses.js'
@@ -10,6 +11,11 @@ import { TRACKER } from './tracker.js'
 // Scenario の文の対象と、その要求。画像は 1 件目のファイル
 const TARGETS = new Map<string, ResponseMatch>([
   ['Dependabot alert の一覧の取得', { method: 'GET', path: ALERT_PATHS.dependabot }],
+  ['code scanning の alert の一覧の取得', { method: 'GET', path: ALERT_PATHS.codeScanning }],
+  ['secret scanning の alert の一覧の取得', { method: 'GET', path: ALERT_PATHS.secretScanning }],
+  ['権限の取得', { method: 'GET', path: `/repos/${REPOSITORY}/collaborators/${MAINTAINER}/permission` }],
+  ['ボードの欄の取得', { operation: 'GetProjectFieldsUser' }],
+  ['カードの一覧の取得', { operation: 'ListProjectItems' }],
   ['Tracker の本文の更新', { method: 'PATCH', path: `/repos/${REPOSITORY}/issues/${String(TRACKER)}` }],
   ['画像の取得', { method: 'GET', path: `/repos/${REPOSITORY}/git/blobs/b1` }],
   ['secret の名前の取得', { method: 'GET', path: `/repos/${REPOSITORY}/actions/secrets` }],

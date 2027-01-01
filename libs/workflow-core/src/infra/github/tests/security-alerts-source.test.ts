@@ -1,14 +1,18 @@
 // createScanAlertSource のテスト。GitHub はサーバのテストダブル（tests/fake-github）にする。
 // 対応する Python のテストは cli/tests/core/test_security_alerts.py の list_open_alerts と preflight の判定。
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { fetchCodeScanningStatus, fetchSecretScanningStatus } from '../../../domain/security-alerts.js'
 import { createScanAlertSource } from '../security-alerts-source.js'
-import { restRequests, restResponse, startClient, useFakeGithub } from './fake-client.js'
+import { rejection, restRequests, restResponse, startClient, useFakeGithub } from './fake-client.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { useFakeDelay } from '../../../../tests/_helpers/fake-delay.js'
 import { givenStep, givenStepSync, replayAsync, settledOf, thenStep, whenStep } from '../../../../tests/_helpers/step.js'
 
+vi.mock('node:timers/promises', async () => await import('../../../../tests/_helpers/fake-delay.js'))
+
 useFakeGithub()
+useFakeDelay()
 
 const CODE = '/repos/owner/repo/code-scanning/alerts'
 const SECRET = '/repos/owner/repo/secret-scanning/alerts'
@@ -49,12 +53,12 @@ describe('code scanning', () => {
     })
   })
 
-  it('レート制限による 403 は、本文に not enabled を含んでいても失敗として返す', async () => {
-    await explains('code scanning の `listOpenAlerts` のテストです。レート制限による 403 の本文に `not enabled` が含まれる場合でも、`disabled` ではなく `failure` を返すことを確認します。')
+  it('レート制限による 403 は、本文に not enabled を含んでいても、結果へ変換せず、RateLimitStop が発生する', async () => {
+    await explains('code scanning の `listOpenAlerts` のテストです。レート制限による 403 の本文に `not enabled` が含まれる場合でも、`disabled` などの結果に変換せず、`RateLimitStop` が発生することを確認します。')
     const { client } = await givenStep('レート制限の 403 を返す GitHub のテストダブルとクライアントがある', async () => await startClient([restResponse('GET', CODE, { status: 403, text: 'API rate limit exceeded: not enabled' })]))
-    const outcome = await whenStep('code scanning の alert を取得する', async () => await createScanAlertSource(client).listOpenAlerts('code-scanning', 'owner', 'repo'))
-    await thenStep('disabled ではなく failure を返す', () => {
-      expect(outcome).toMatchObject({ kind: 'failure' })
+    const outcome = await whenStep('code scanning の alert を取得する', async () => await rejection(createScanAlertSource(client).listOpenAlerts('code-scanning', 'owner', 'repo')))
+    await thenStep('RateLimitStop を発生させる', () => {
+      expect(outcome).toMatchObject({ name: 'RateLimitStop' })
     })
   })
 

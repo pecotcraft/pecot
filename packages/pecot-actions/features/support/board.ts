@@ -10,7 +10,7 @@ import type { IssueSpec, PullRequestSpec } from '../../../../libs/workflow-core/
 import { graphqlRule, restRule } from '../../tests/_helpers/github-rules.js'
 import { respondWithError } from './github-errors.js'
 import type { ErrorReply } from './github-errors.js'
-import { FIELDS } from './repository-responses.js'
+import { FIELDS, TOKEN_REVOKE_PATH } from './repository-responses.js'
 
 const HOST = 'github.com'
 const OWNER = 'acme'
@@ -300,7 +300,8 @@ function cardRules(scenario: BoardScenario, board: Board, card: Card): ResponseR
 */
 export function boardRules(scenario: BoardScenario): readonly ResponseRule[] {
   const { remaining, reset } = scenario.rateLimit
-  const rateLimit = lenient(restRule('GET', '/rate_limit', 200, { resources: { graphql: { limit: POINTS_LIMIT, used: POINTS_LIMIT - remaining, remaining, reset } } }))
+  const resource = (left: number): unknown => ({ limit: POINTS_LIMIT, used: POINTS_LIMIT - left, remaining: left, reset })
+  const rateLimit = lenient(restRule('GET', '/rate_limit', 200, { resources: { core: resource(POINTS_LIMIT), graphql: resource(remaining) } }))
   const boards = scenario.boards.flatMap((board) => {
     const nodes = board.cards.map(card => listedItem(card, factsOf(scenario, card.number).state))
     const list = graphqlRule('ListProjectItems', { node: { items: { nodes, pageInfo: { hasNextPage: false, endCursor: null } } } }, { projectId: board.projectId })
@@ -363,7 +364,7 @@ function apply(scenario: BoardScenario, change: BoardChange): void {
 }
 
 function isOtherWrite(request: RecordedRequest): boolean {
-  return request.type === 'rest' ? request.method !== 'GET' : !['ListProjectItems', 'GetIssuePrerequisites', 'ListPullRequestsByHead', 'UpdateProjectItemField', DELETION].includes(request.operation)
+  return request.type === 'rest' ? request.method !== 'GET' && request.path !== TOKEN_REVOKE_PATH : !['ListProjectItems', 'GetIssuePrerequisites', 'ListPullRequestsByHead', 'UpdateProjectItemField', DELETION].includes(request.operation)
 }
 
 /**

@@ -41,6 +41,7 @@ jobs:
           permission-pull-requests: read
           permission-checks: read
           permission-statuses: read
+          skip-token-revoke: ${{ env.PECOT_RATE_LIMITED == 'true' }}
 
       - name: Sync dependabot PRs
         uses: ./packages/pecot-actions/tracker-sync

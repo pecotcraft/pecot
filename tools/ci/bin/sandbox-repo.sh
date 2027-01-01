@@ -30,6 +30,8 @@ log() {
     echo "$*" >&2
 }
 
+# 再送は send が行う
+export PECOT_GH_RETRY=false
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 

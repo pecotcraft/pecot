@@ -1,4 +1,4 @@
-# pecot-workflow-template: board-sync 6
+# pecot-workflow-template: board-sync 7
 #
 # Place this file at .github/workflows/pecot-board-sync.yml in your repository.
 # `workflow_install` (name: board-sync) places it and pins the pecot actions to a commit SHA.
@@ -138,6 +138,8 @@ jobs:
           permission-issues: read
           permission-pull-requests: read
           permission-contents: read
+          # Evaluated again when the job ends. After a rate limit, no more requests are sent, and the token expires in an hour.
+          skip-token-revoke: ${{ env.PECOT_RATE_LIMITED == 'true' }}
 
       - name: Sync the board
         uses: pecotcraft/pecot/actions/board-sync@pecot-actions/v4.0.2

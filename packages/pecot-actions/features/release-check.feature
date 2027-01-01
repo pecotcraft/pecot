@@ -88,7 +88,7 @@ Feature: release check
       And 警告に、Dependabot の alert の一覧の URL が表示される
 
   @req-release-check-005
-  Rule: `release-check` は、もし有効な Dependabot の alert を確認できないなら、step を失敗とせず、理由を警告としてログに出力する
+  Rule: `release-check` は、もし有効な Dependabot の alert をレート制限以外の原因で確認できないなら、step を失敗とせず、理由を警告としてログに出力する
 
     @system @scenario-release-check-011
     Scenario: トークンが Dependabot の alert の読み取りを許可されていないと、step を失敗とせず、アクセスの拒否を警告する
@@ -99,7 +99,7 @@ Feature: release check
       And GitHub がアクセスを拒否したことが、警告に表示される
 
   @req-release-check-006
-  Rule: `release-check` は、もし step を失敗にする原因を検出したなら、残りの種類の alert も確認する
+  Rule: `release-check` は、もしレート制限以外の原因で step を失敗にするなら、残りの種類の alert も確認する
 
     @system @scenario-release-check-012
     Scenario: code scanning の alert と secret scanning の alert が残っていると、1 回の実行で両方の alert の番号を出力する

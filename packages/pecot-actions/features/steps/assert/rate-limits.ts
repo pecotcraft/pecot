@@ -2,6 +2,7 @@
 import { Given, Then, When, type World } from '@cucumber/cucumber'
 
 import { attachmentRejectedAt, displayedTimes, pullRequestBody } from '../../support/attachments.js'
+import { requireFailed } from '../../support/action-results.js'
 import { createErrorReply, failureOf } from '../../support/github-errors.js'
 import { dispatchEvent } from '../../support/events.js'
 import { failureFor, rejectionOf } from '../../support/rejections.js'
@@ -10,8 +11,7 @@ import { ATTACH_BRANCH, PULL_REQUEST, REPOSITORY, withoutImageBranch } from '../
 import { stepLogOf } from '../../support/step-log.js'
 import { testMethodOf } from '../../support/test-methods.js'
 import { TRACKER_STEP } from '../../support/tracker.js'
-import { requireFailed } from './action-runs.js'
-import { finishRun, prepareImageBranch, requireStepFailure, runOnEvent, stateOf } from './workflow-runs.js'
+import { finishRun, prepareImageBranch, requireStepFailure, requireStepSuccess, runOnEvent, stateOf } from './workflow-runs.js'
 
 const OPERATION_STEP = 'Run the operation'
 const IMAGES = ['before.png', 'after.png']
@@ -20,9 +20,21 @@ const ATTACH_BRANCH_PATH = `/repos/${REPOSITORY}/git/refs/heads/${ATTACH_BRANCH}
 
 // Given
 
-Given(/^GitHub が、(Dependabot alert の一覧の取得|Tracker の本文の更新|画像の取得|secret の名前の取得|ブランチの作成)を「(.+)」のエラーで拒否する$/u, function (this: World, target: string, message: string) {
+Given(/^GitHub が、(Dependabot alert の一覧の取得|secret scanning の alert の一覧の取得|Tracker の本文の更新|画像の取得|secret の名前の取得|ブランチの作成|ボードの欄の取得|カードの一覧の取得)を「(.+)」のエラーで拒否する$/u, function (this: World, target: string, message: string) {
   const failure = failureFor(target, message)
   stateOf(this).rejections.push(rejectionOf(target, createErrorReply(this, failure)))
+})
+
+// review-finish は、Claude Code が実行されずに失敗したときだけ、レビューを依頼した人の権限を読む
+Given('GitHub が、レビューを依頼した人の権限の取得を「{}」のエラーで拒否する', function (this: World, message: string) {
+  const state = stateOf(this)
+  state.claudeCode = { ...state.claudeCode, isReady: false }
+  const failure = failureFor('権限の取得', message)
+  state.rejections.push(rejectionOf('権限の取得', createErrorReply(this, failure)))
+})
+
+Given('GitHub が、code scanning の alert の一覧の 1 回目の要求にだけ、502 のエラーを返す', function (this: World) {
+  stateOf(this).rejections.push({ ...rejectionOf('code scanning の alert の一覧の取得', createErrorReply(this, 'bad-gateway')), times: 1 })
 })
 
 function rejectAttachment(world: World, name: string, message: string): void {
@@ -87,6 +99,15 @@ When('利用者が、停止した job を再実行する', async function (this:
 
 Then('tracker-sync の step は失敗する', function (this: World) {
   requireStepFailure(this, TRACKER_STEP)
+})
+
+Then('github-ops の step は成功する', function (this: World) {
+  requireStepSuccess(this, OPERATION_STEP)
+})
+
+Then(/^`review-finish` の step は(成功|失敗)する$/u, function (this: World, result: string) {
+  if (result === '成功') requireStepSuccess(this, 'Finish')
+  else requireStepFailure(this, 'Finish')
 })
 
 Then('github-ops の step は失敗する', function (this: World) {

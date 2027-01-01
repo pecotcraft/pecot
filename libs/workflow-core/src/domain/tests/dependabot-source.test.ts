@@ -29,13 +29,12 @@ describe('DependabotSource', () => {
     })
   })
 
-  it('取得に失敗した場合は、forbidden・rateLimited・failure が failure を、network が message を持つ', async () => {
-    await explains('Dependabot の alert の取得元（`DependabotSource`）が返す、失敗の結果のテストです。`forbidden`・`rateLimited`・`failure` は失敗の情報を、`network` は `message` を持ち、渡した結果がそのまま返ることを確認します。')
-    const kinds = givenStepSync('失敗の 4 種類の結果がある', (): readonly DependabotResult<boolean>[] => {
+  it('取得に失敗した場合は、forbidden・failure が failure を、network が message を持つ', async () => {
+    await explains('Dependabot の alert の取得元（`DependabotSource`）が返す、失敗の結果のテストです。`forbidden`・`failure` は失敗の情報を、`network` は `message` を持ち、渡した結果がそのまま返ることを確認します。')
+    const kinds = givenStepSync('失敗の 3 種類の結果がある', (): readonly DependabotResult<boolean>[] => {
       const failure = { message: 'x', statusCode: 403, responseBody: undefined }
       return [
         { kind: 'forbidden', failure },
-        { kind: 'rateLimited', failure },
         { kind: 'failure', failure },
         { kind: 'network', message: 'timeout' },
       ]
@@ -49,8 +48,8 @@ describe('DependabotSource', () => {
       return fetched
     })
     thenStepSync('渡した結果がそのまま返り、失敗の種類が順に並ぶ', () => {
-      expect(results.map((result, index) => result === kinds.at(index))).toEqual([true, true, true, true])
-      expect(results.map(result => result.kind)).toEqual(['forbidden', 'rateLimited', 'failure', 'network'])
+      expect(results.map((result, index) => result === kinds.at(index))).toEqual([true, true, true])
+      expect(results.map(result => result.kind)).toEqual(['forbidden', 'failure', 'network'])
     })
   })
 })

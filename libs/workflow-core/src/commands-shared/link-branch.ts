@@ -30,6 +30,9 @@ export async function linkIssueBranch(client: GitHubClient, target: Readonly<Lin
     return { issue: target.issue, branch: target.branch, base, sha: await client.getMergeBase(owner, repository, base, target.branch) }
   }
   const sha = await client.getBranchSha(owner, repository, base)
-  const branch = await client.createLinkedBranch(issue.id, sha, target.branch)
+  const branch = await client.createLinkedBranch(issue.id, sha, target.branch, async () => {
+    const { branches } = await client.getIssueLinkedBranches(owner, repository, target.issue)
+    return branches.find(name => name === target.branch)
+  })
   return { issue: target.issue, branch, base, sha }
 }

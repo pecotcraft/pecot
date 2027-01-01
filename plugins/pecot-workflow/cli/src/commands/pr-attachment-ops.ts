@@ -2,15 +2,16 @@
 // push・起動・結果の取得を 1 回の呼び出しにするため、ツールの中で GitHub に読み書きする（.claude/rules/pecot-workflow-tools.md の例外）
 import path from 'node:path'
 
-import { GitHubAPIError } from '@pecot/workflow-core/infra/github/errors.js'
+import { GitHubAPIError, RateLimitStop } from '@pecot/workflow-core/infra/github/errors.js'
 import type { GitHubClient } from '@pecot/workflow-core/infra/github/index.js'
 import type { CommandIo } from '@pecot/workflow-core/commands-shared/command-definition.js'
 import { commandHint } from '@pecot/workflow-core/commands-shared/command-hint.js'
 import { stopWith } from '@pecot/workflow-core/commands-shared/command-stop.js'
 import { hinted } from '@pecot/workflow-core/domain/command-hint.js'
 import { CancelledError } from '@pecot/workflow-core/domain/errors.js'
+import type { FailureKind } from '@pecot/workflow-core/commands-shared/failure-kind.js'
 import { kindOfFailure } from '@pecot/workflow-core/commands-shared/failure.js'
-import { apiFailureMessage } from '@pecot/workflow-core/commands-shared/github-client.js'
+import { toolFailureMessage } from '@pecot/workflow-core/commands-shared/github-client.js'
 import type { Output } from '@pecot/workflow-core/commands-shared/output.js'
 import { USAGE_EXIT_CODE } from '@pecot/workflow-core/commands-shared/usage-error.js'
 import { AttachmentFilesError, namedFiles, pushOpsBranch } from '../infra/attachment-files.js'
@@ -62,9 +63,13 @@ export function stopOnWorkflow(out: Readonly<Output>, code: 'workflow-missing' |
   return stopWith(out, code === 'workflow-missing' ? hinted`${message}\nput it there: ${install}` : hinted`${message}\nthe workflow file is older than this operation; put the current one there: ${install}`, 'repo-setting-missing')
 }
 
+function outcomeKind(operation: OpsOperation, errorKind: string | undefined): FailureKind {
+  if (errorKind === 'github-rate-limit') return errorKind
+  return operation === 'pr-attach' && errorKind === 'github-auth' ? errorKind : 'github-api'
+}
+
 function stopOnOutcome(out: Readonly<Output>, operation: OpsOperation, outcome: Extract<OpsOutcome, { readonly kind: 'stopped' }>, fullName: string): never {
-  if (outcome.code === 'workflow-missing' || outcome.code === 'operation-unknown') return stopOnWorkflow(out, outcome.code, outcome.message, fullName)
-  return stopWith(out, `${operation} stopped: ${outcome.message}`, operation === 'pr-attach' && outcome.errorKind === 'github-auth' ? 'github-auth' : 'github-api')
+  return outcome.code === 'workflow-missing' || outcome.code === 'operation-unknown' ? stopOnWorkflow(out, outcome.code, outcome.message, fullName) : stopWith(out, `${operation} stopped: ${outcome.message}`, outcomeKind(operation, outcome.errorKind))
 }
 
 /**
@@ -96,6 +101,6 @@ export async function pushAndRun(out: Readonly<Output>, io: CommandIo, client: G
 }
 
 export function stopOnApiFailure(out: Readonly<Output>, operation: OpsOperation, error: unknown): never {
-  const message = apiFailureMessage(error)
-  return stopWith(out, `${operation} stopped: ${message}`, error instanceof GitHubAPIError ? kindOfFailure(error) : 'github-api')
+  const message = toolFailureMessage(error)
+  return stopWith(out, `${operation} stopped: ${message}`, error instanceof GitHubAPIError || error instanceof RateLimitStop ? kindOfFailure(error) : 'github-api')
 }

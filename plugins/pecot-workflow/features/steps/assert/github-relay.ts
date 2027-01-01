@@ -14,7 +14,7 @@ import { requireSandboxGhCall } from '../../../../../tools/scenario-runs/src/inf
 
 const API = 'https://api.github.com'
 const TEMPORARY_REPOSITORY = /^pecotcraft\/pecot-ci-tmp-[\w-]+$/u
-const REQUEST_HEADERS = ['accept', 'authorization', 'content-type', 'user-agent', 'x-github-api-version']
+const REQUEST_HEADERS = ['accept', 'authorization', 'content-type', 'if-none-match', 'user-agent', 'x-github-api-version']
 
 const REPOSITORY = z.looseObject({ permissions: z.record(z.string(), z.boolean()).optional() })
 const SECRET = z.looseObject({ name: z.string() })
@@ -28,6 +28,21 @@ const VARIABLES = z.looseObject({ variables: z.array(VARIABLE) })
 export interface KeyNames {
   readonly variable: string
   readonly secret: string
+}
+
+export interface RelayedRead {
+  readonly path: string
+  readonly status: number
+  readonly body: string
+}
+
+/**
+GET の要求だけを転送し、応答を記録する中継サーバ
+*/
+export interface GithubReadRelay {
+  readonly url: string
+  readonly reads: () => readonly RelayedRead[]
+  readonly close: () => Promise<void>
 }
 
 export interface GithubRelay {
@@ -77,12 +92,64 @@ function upstreamsOf(fullName: string, names: KeyNames, code: string): ReadonlyM
   return new Map(requests.map(([kind, method, path]) => [`${method} ${path}`, { kind, method, url: `${API}${path}` }]))
 }
 
-async function forward(upstream: Upstream, request: IncomingMessage, body: string): Promise<ForwardedAnswer> {
+async function forward(upstream: Pick<Upstream, 'method' | 'url'>, request: IncomingMessage, body: string): Promise<ForwardedAnswer> {
   const headers = Object.fromEntries(REQUEST_HEADERS.flatMap((name) => {
     const value = Object.entries(request.headers).find(([key]) => key === name)?.[1]
     return typeof value === 'string' ? [[name, value]] : []
   }))
   return await forwardRequest({ method: upstream.method, url: upstream.url, headers, body })
+}
+
+type Handle = (request: IncomingMessage, response: ServerResponse) => Promise<void>
+
+async function listen(handle: Handle): Promise<{ readonly url: string, readonly close: () => Promise<void> }> {
+  async function answerRequest(request: IncomingMessage, response: ServerResponse): Promise<void> {
+    try {
+      await handle(request, response)
+    }
+    catch (error: unknown) {
+      send(response, 502, JSON.stringify({ message: `the relay could not reach GitHub: ${error instanceof Error ? error.message : String(error)}` }))
+    }
+  }
+
+  const server = createServer((request, response) => {
+    void answerRequest(request, response)
+  })
+  await new Promise<void>((resolve) => {
+    server.listen(0, '127.0.0.1', resolve)
+  })
+  const address = server.address()
+  if (address === null || typeof address === 'string') throw new Error('中継サーバのポートを取得できません')
+  return {
+    url: `http://127.0.0.1:${String(address.port)}`,
+    close: async () => {
+      server.closeAllConnections()
+      await new Promise<void>((resolve) => {
+        server.close(() => {
+          resolve()
+        })
+      })
+    },
+  }
+}
+
+/**
+fullName のリポの読み取りを GitHub に転送する中継サーバを起動する
+*/
+export async function startGithubReadRelay(fullName: string): Promise<GithubReadRelay> {
+  const reads: RelayedRead[] = []
+  const { url, close } = await listen(async (request, response) => {
+    const target = request.url ?? ''
+    const { pathname, search } = new URL(target, API)
+    if (request.method !== 'GET' || !pathname.startsWith(`/repos/${fullName}/`)) {
+      send(response, 500, JSON.stringify({ message: `the relay does not forward ${request.method ?? ''} ${target}` }))
+      return
+    }
+    const answer = await forward({ method: 'GET', url: `${API}${pathname}${search}` }, request, '')
+    reads.push({ path: `${pathname}${search}`, status: answer.status, body: answer.text })
+    send(response, answer.status, answer.text, answer.headers)
+  })
+  return { url, reads: () => reads, close }
 }
 
 /**
@@ -113,36 +180,13 @@ export async function startGithubRelay(fullName: string, names: KeyNames, code: 
     send(response, answer.status, answer.text, answer.headers)
   }
 
-  async function answerRequest(request: IncomingMessage, response: ServerResponse): Promise<void> {
-    try {
-      await handle(request, response)
-    }
-    catch (error: unknown) {
-      send(response, 502, JSON.stringify({ message: `the relay could not reach GitHub: ${error instanceof Error ? error.message : String(error)}` }))
-    }
-  }
-
-  const server = createServer((request, response) => {
-    void answerRequest(request, response)
-  })
-  await new Promise<void>((resolve) => {
-    server.listen(0, '127.0.0.1', resolve)
-  })
-  const address = server.address()
-  if (address === null || typeof address === 'string') throw new Error('中継サーバのポートを取得できません')
+  const { url, close } = await listen(handle)
   return {
-    url: `http://127.0.0.1:${String(address.port)}`,
+    url,
     convertTo: (app) => {
       converted = app
     },
-    close: async () => {
-      server.closeAllConnections()
-      await new Promise<void>((resolve) => {
-        server.close(() => {
-          resolve()
-        })
-      })
-    },
+    close,
   }
 }
 

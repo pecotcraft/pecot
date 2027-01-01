@@ -2,12 +2,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { useIsolatedEnvironment } from '../../../../libs/workflow-core/tests/_helpers/environment.js'
-import { useFakeDelay } from '../../../../libs/workflow-core/tests/_helpers/fake-delay.js'
 import type { ResponseRule } from '../../../../libs/workflow-core/tests/_helpers/fake-github/server.js'
 import { startGithub } from '../_helpers/action-case.js'
 import { explains } from '../_helpers/explains.js'
 import { requestLabels } from '../_helpers/github-rules.js'
-import { runLimitedAtEach } from '../_helpers/rate-limit-case.js'
+import { notStopped, runLimitedAtEach } from '../_helpers/rate-limit-case.js'
 import { givenStep, givenStepSync, thenStep, whenStep } from '../_helpers/step.js'
 import { boardRules, createdTracker, freezeClock, prepareSync, runSync } from '../_helpers/tracker-sync-case.js'
 import * as dependabot from '../_helpers/tracker-sync-dependabot-case.js'
@@ -15,11 +14,7 @@ import * as surface from '../_helpers/tracker-sync-issue-surface-case.js'
 import * as security from '../_helpers/tracker-sync-security-case.js'
 import { GRAPHQL_SCHEMA_URL } from '../../src/infra/issue-surface.js'
 
-// 変更の要求の間隔の待機を、待たずに終える
-vi.mock('node:timers/promises', async () => await import('../../../../libs/workflow-core/tests/_helpers/fake-delay.js'))
-
 useIsolatedEnvironment()
-useFakeDelay()
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -59,7 +54,7 @@ describe('tracker sync', () => {
       return { ...result, github }
     }))
     await thenStep('どの実行も、エラーの後に要求を送信せず、終了コード 1 と再実行の案内を返す', () => {
-      expect(runs.filter(run => run.later.length > 0 || run.code !== 1 || !run.stderr.includes('error: GitHub API rate limit reached'))).toEqual([])
+      expect(notStopped(runs)).toEqual([])
       expect(runs.length).toBeGreaterThanOrEqual(rules().length)
     })
   })

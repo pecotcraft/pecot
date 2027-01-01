@@ -1,9 +1,8 @@
 // github-ops の link-branch と stack-register を確かめる。
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 import { JSON_NULL } from '@pecot/workflow-core/domain/json-null.js'
 import { useIsolatedEnvironment } from '../../../../../libs/workflow-core/tests/_helpers/environment.js'
-import { useFakeDelay } from '../../../../../libs/workflow-core/tests/_helpers/fake-delay.js'
 import type { ResponseRule } from '../../../../../libs/workflow-core/tests/_helpers/fake-github/server.js'
 import { explains } from '../../_helpers/explains.js'
 import { givenStep, thenStep, whenStep } from '../../_helpers/step.js'
@@ -11,11 +10,7 @@ import { verifies } from '../../_helpers/verifies.js'
 import { graphqlRule, requestLabels, restRule } from '../../_helpers/github-rules.js'
 import { callOperation, REPOSITORY, SHA, startOperation, writesOf } from '../../_helpers/github-ops-case.js'
 
-// 変更の要求の間隔の待機を、待たずに終える
-vi.mock('node:timers/promises', async () => await import('../../../../../libs/workflow-core/tests/_helpers/fake-delay.js'))
-
 useIsolatedEnvironment()
-useFakeDelay()
 
 const linkedTo = (names: readonly string[]): ResponseRule => {
   const nodes = names.map(name => ({ ref: { name, repository: { nameWithOwner: REPOSITORY } } }))

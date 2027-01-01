@@ -758,12 +758,13 @@ def test_deploy_checks_served_and_redeploys_once() -> None:
             "Wait before redeploy",
             "Redeploy to GitHub Pages",
             "Check redeployed",
+            "Set up gh",
             "Set preview statuses",
         ]
     with then_step("served.py だけを取る checkout になる"):
         assert by_name["Checkout"]["with"] == {
             "ref": "main",
-            "sparse-checkout": "tools/ci/src/pages_site",
+            "sparse-checkout": "tools/ci/src/gh\ntools/ci/src/pages_site\n",
             "persist-credentials": False,
         }
     with then_step("最初の deploy だけが失敗で止めない"):

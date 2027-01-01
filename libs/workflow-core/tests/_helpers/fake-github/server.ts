@@ -2,6 +2,7 @@
 // GitHub サーバのテストダブル。127.0.0.1 の空きポートで待ち受け、シナリオの応答の列どおりに返す。
 // REST は <URL><パス> で受ける。GraphQL は <URL>/graphql で受ける。
 // この組み立ては、Python の PECOT_GITHUB_API_URL の処理と同じにする。
+import { createHash } from 'node:crypto'
 import type { IncomingMessage, Server, ServerResponse } from 'node:http'
 import { createServer } from 'node:http'
 import { setTimeout as delay } from 'node:timers/promises'
@@ -97,6 +98,15 @@ export interface RequestTiming {
   readonly respondedAt: number | undefined
 }
 
+const TRANSIENT_ATTEMPTS = 4
+
+/**
+クライアントが、応答を受信するまでに同じ要求を送信する回数。一時的なエラー（5xx と接続の切断）は、最初の 1 回の後に 3 回再送する
+*/
+export function timesOf(respond: ResponseSpec): number {
+  return respond.disconnect === true || respond.status >= 500 ? TRANSIENT_ATTEMPTS : 1
+}
+
 export interface FakeGithub {
   readonly url: string
   /**
@@ -111,6 +121,10 @@ export interface FakeGithub {
   受けた要求の時刻。requests() と同じ順
   */
   readonly timings: () => readonly RequestTiming[]
+  /**
+  応答の状態コード。requests() と同じ順で、応答を返さない要求は 0
+  */
+  readonly statuses: () => readonly number[]
   /**
   誤りの一覧: 表に無い operation、どの応答にも当たらない要求
   */
@@ -240,21 +254,31 @@ async function launchFakeGithub(rules: readonly ResponseRule[], options: StartOp
   const states: RuleState[] = rules.map((rule, index) => ({ rule, number: index + 1, used: 0 }))
   const recorded: RecordedRequest[] = []
   const tokens: string[] = []
-  const timings: { readonly receivedAt: number, respondedAt: number | undefined }[] = []
+  const timings: { readonly receivedAt: number, respondedAt: number | undefined, status: number }[] = []
   const problems: string[] = []
 
   let baseUrl = ''
 
-  function respond(response: ServerResponse, spec: ResponseSpec): void {
+  // GitHub と同じく、GET の成功の応答に etag を付け、内容が変わらなければ 304 を返す。返した状態コードを答える
+  function respond(request: IncomingMessage, response: ServerResponse, spec: ResponseSpec): number {
     if (spec.disconnect === true) {
       response.socket?.destroy()
-      return
+      return 0
     }
     const headers = { 'content-type': 'application/json', ...spec.headers }
     const restored = Object.fromEntries(Object.entries(headers).map(([key, value]) => [key, substitute(value, baseUrl)]))
-    const payload = spec.text ?? JSON.stringify(spec.body ?? {})
+    const payload = substitute(spec.text ?? JSON.stringify(spec.body ?? {}), baseUrl)
+    if (request.method === 'GET' && spec.status === 200) {
+      const etag = `"${createHash('sha256').update(payload).digest('hex')}"`
+      if (request.headers['if-none-match'] === etag) {
+        response.writeHead(304, { etag }).end()
+        return 304
+      }
+      response.setHeader('etag', etag)
+    }
     response.writeHead(spec.status, restored)
-    response.end(substitute(payload, baseUrl))
+    response.end(payload)
+    return spec.status
   }
 
   function select(candidate: {
@@ -288,12 +312,12 @@ async function launchFakeGithub(rules: readonly ResponseRule[], options: StartOp
       const text = await readBody(request)
       const method = (request.method ?? 'GET').toUpperCase()
       const url = new URL(request.url ?? '/', 'http://127.0.0.1')
-      const timing: typeof timings[number] = { receivedAt: performance.now(), respondedAt: undefined }
+      const timing: typeof timings[number] = { receivedAt: performance.now(), respondedAt: undefined, status: 0 }
       timings.push(timing)
       const answer = async (spec: ResponseSpec): Promise<void> => {
         if (options.responseDelayMilliseconds !== undefined) await delay(options.responseDelayMilliseconds)
         timing.respondedAt = performance.now()
-        respond(response, spec)
+        timing.status = respond(request, response, spec)
       }
       const [auth = '', token = ''] = (request.headers.authorization ?? '').split(' ', 2)
       tokens.push(token)
@@ -344,6 +368,7 @@ async function launchFakeGithub(rules: readonly ResponseRule[], options: StartOp
     requests: () => recorded,
     tokens: () => tokens,
     timings: () => timings,
+    statuses: () => timings.map(({ status }) => status),
     problems: () => problems,
     unused: () => states.filter(({ rule, used }) => rule.isOptional !== true && used < rule.times).map(state => describeRule(state)),
     close: () => new Promise<void>((resolve) => {
