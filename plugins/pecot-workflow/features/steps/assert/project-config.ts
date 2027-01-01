@@ -560,8 +560,7 @@ Then('`acme\\/demo` がどのボードにも登録されていないことが、
 
 Then('ボード `#1` の設定ファイルに、`acme\\/demo` を登録するように案内される', function (this: World) {
   const text = undecidedReason(this)
-  assert.match(text, /add an entry with "owner": "acme", "name": "demo" and "develop_branch" to repositories/u)
-  assert.ok(text.includes(configPathOf(this, '1')), text)
+  assert.ok(text.includes('add an entry with "owner": "acme", "name": "demo" and "develop_branch" to repositories') && text.includes(configPathOf(this, '1')), text)
 })
 
 Then('設定ファイルの無いことが、理由として返される', function (this: World) {
@@ -586,8 +585,7 @@ Then('ボード `#2` に登録されたリポジトリを読み取れないこ�
 
 Then('ボード `#2` の設定ファイルを修正するように案内される', function (this: World) {
   const text = undecidedReason(this)
-  assert.match(text, /fix the config file/u)
-  assert.ok(text.includes(configPathOf(this, '2')), text)
+  assert.ok(text.includes('fix the config file') && text.includes(configPathOf(this, '2')), text)
 })
 
 Then('ボード `#2` の設定ファイルのパスと、JSON の誤りが返される', function (this: World) {

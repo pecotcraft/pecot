@@ -19,3 +19,6 @@ Feature: w-breakdown
 
   @req-w-breakdown-006
   Rule: w-breakdown は、もし `pecot-github-ops.yml` の 3 回の実行がどれも開始されないなら、GitHub が実行を開始していないことを利用者に伝える
+
+  @req-w-breakdown-007
+  Rule: w-breakdown は、Issue のリポジトリに使用するボードのカードだけを追加・変更する

@@ -16,7 +16,10 @@ Issue の進行の状態を、利用者が確認するボードに反映でき�
 
 2. 結果の `board` にある `owner` と `project_number` を、ボードの owner と番号にする
 3. `board` が無ければ、カードを変更せずに、`warnings` の理由と対処方法を利用者に示して止まる
-   - リポジトリがどの設定ファイルにも登録されていないとき（`is not in any project config`）は、[設定ファイルへの設定の追加](config-edit.md) に従って利用者に聞く。追加先は、`warnings` に示された設定ファイルとする。2 つ以上あれば、登録先のボードも聞く。登録したら、`project_list` を呼び直す
+   - リポジトリがどの設定ファイルにも登録されていないとき（`is not in any project config`）は、[設定ファイルへの設定の追加](config-edit.md) に従って利用者に聞く
+     - 手順 2 から始め、表の `not-in-project` の行を使う
+     - 追加先は、手順 1 で決めずに、`warnings` に示された設定ファイルとする。2 つ以上あれば、登録先のボードも聞く
+     - 登録したら、`project_list` を呼び直す
 
 ## 着手できる Issue を調べる
 
