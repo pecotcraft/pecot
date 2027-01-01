@@ -8,6 +8,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { basename, join, relative, resolve } from "node:path";
 import { AstBuilder, compile, GherkinClassicTokenMatcher, Parser } from "@cucumber/gherkin";
 import { IdGenerator, PickleStepType } from "@cucumber/messages";
+import { historyProblems, inspect, projectOf } from "../src/requirement-ids.mjs";
 
 const CONVENTION = '(see "書き方" in .claude/rules/test-features.md)';
 const KIND = {
@@ -150,6 +151,23 @@ const scenarioIdProblems = (feature, path) => {
   return problems;
 };
 
+// 要件の識別子を、Rule の行と一緒に返す
+const requirementIds = (feature, path) => {
+  const { name } = projectOf(relative(root, resolve(path)));
+  if (!name) return requirementProblems(feature, path).ids;
+  return inspect(feature, path, name).targets.filter(({ kind, id }) => kind === "requirement" && id).map(({ id, idLine }) => ({ id, line: idLine }));
+};
+
+const identifierProblems = (feature, path) => {
+  const { name, problem } = projectOf(relative(root, resolve(path)));
+  if (problem) return [[1, problem]];
+  if (name) {
+    const found = inspect(feature, path, name);
+    return [...found.problems, ...historyProblems(found, path, root)];
+  }
+  return [...requirementProblems(feature, path).problems, ...scenarioIdProblems(feature, path)];
+};
+
 const parseFeature = (path) => {
   try {
     return parse(readFileSync(path, "utf8"), path).document.feature;
@@ -206,7 +224,7 @@ const collectOccurrences = (allFiles, display) => {
   for (const file of allFiles) {
     const feature = parseFeature(file);
     if (!feature) continue;
-    for (const { id, line } of requirementProblems(feature, file).ids) {
+    for (const { id, line } of requirementIds(feature, file)) {
       if (!occurrences.has(id)) occurrences.set(id, []);
       occurrences.get(id).push({ file: resolve(file), line, shown: display(file) });
     }
@@ -235,7 +253,7 @@ const check = (path) => {
   const problems = [];
   const names = new Map();
   for (const pickle of parsed.pickles) problems.push(...checkPickle(pickle, steps, names));
-  problems.push(...requirementProblems(feature, path).problems, ...scenarioIdProblems(feature, path));
+  problems.push(...identifierProblems(feature, path));
   return problems;
 };
 
@@ -292,7 +310,7 @@ const duplicateProblems = (path) => {
   const feature = parseFeature(path);
   if (!feature) return [];
   const problems = [];
-  for (const { id, line } of requirementProblems(feature, path).ids) {
+  for (const { id, line } of requirementIds(feature, path)) {
     const other = occurrences.get(id)?.find((each) => !(each.file === resolve(path) && each.line === line));
     if (other) problems.push([line, `requirement id '${id}' is also used at ${other.shown}:${other.line}`]);
   }

@@ -6,7 +6,7 @@ import path from 'node:path'
 
 import { Then } from '@cucumber/cucumber'
 
-import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
+import type { AssertWorld } from '../../../../../tools/scenario-runs/src/cucumber/assert/world.js'
 import { readZipEntries } from '../../../cli/tests/_helpers/zip-entries.js'
 import { inWork } from './in-process-server.js'
 import { targetOf } from './slide-operation.js'

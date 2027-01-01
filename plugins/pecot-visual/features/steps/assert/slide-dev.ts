@@ -11,7 +11,7 @@ import { setImmediate as nextTurn, setTimeout as delay } from 'node:timers/promi
 import { Given, Then, When } from '@cucumber/cucumber'
 import { Client } from '@modelcontextprotocol/client'
 
-import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
+import type { AssertWorld } from '../../../../../tools/scenario-runs/src/cucumber/assert/world.js'
 import { ensureProjectThemeLinked, linkedThemeDefaultDependencies } from '../../../cli/src/commands/slidev-project/linked-theme.js'
 import { pluginDependencyRoot } from '../../../cli/src/infra/_shared/dependency-root.js'
 import { createDevServerRegistry, devServerDefaultDependencies } from '../../../cli/src/mcp/dev-server-registry.js'

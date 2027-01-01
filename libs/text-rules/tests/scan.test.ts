@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { frontmatterOf, jsonStrings, pythonStrings, shellStrings, yamlStrings } from '../src/plugins/scan.js'
 import type { Segment } from '../src/plugins/scan.js'
-import { givenStepSync, thenStepSync, whenStepSync } from '../../living-docs/src/vitest/step.js'
+import { givenStepSync, thenStepSync, whenStepSync } from '../../../tools/living-docs/src/vitest/step.js'
 import { explains } from './helpers/explains.js'
 
 type Scanner = (text: string) => readonly Segment[]

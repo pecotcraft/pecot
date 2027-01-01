@@ -12,7 +12,7 @@ Step 3 で、`@pecot/ja-writing/no-polysemous-verb` の報告を処理すると�
 - [基にした資源](#基にした資源)
 
 規則「多義的な動詞の使用」に違反する可能性のある動詞を、textlint の規則 `@pecot/ja-writing/no-polysemous-verb` が報告する。
-規則の本体は `libs/ja-writing` の textlint のプリセットで、リポのルートの `.textlintrc.json` が有効にする。
+規則の本体は `tools/ja-writing` の textlint のプリセットで、リポのルートの `.textlintrc.json` が有効にする。
 規則の文は、Step 1 で読む「日本語スタイルガイド」の「3. 多義的な動詞の使用」にある。
 
 ## 報告の対象

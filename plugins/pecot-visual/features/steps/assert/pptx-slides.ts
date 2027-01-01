@@ -6,7 +6,7 @@ import path from 'node:path'
 
 import { Then } from '@cucumber/cucumber'
 
-import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
+import type { AssertWorld } from '../../../../../tools/scenario-runs/src/cucumber/assert/world.js'
 import type { XmlDocument } from '../../../cli/src/domain/_shared/ports.js'
 import { SofficePdfConverter } from '../../../cli/src/infra/pptx-ooxml/soffice.js'
 import { parsePart } from '../../../cli/tests/_helpers/ooxml-parts.js'

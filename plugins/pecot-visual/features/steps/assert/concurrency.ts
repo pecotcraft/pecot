@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 
 import { Given, Then } from '@cucumber/cucumber'
 
-import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
+import type { AssertWorld } from '../../../../../tools/scenario-runs/src/cucumber/assert/world.js'
 import { occupiedOf, occupy } from './external-interface.js'
 import { assertNoticed } from './hook-notice.js'
 import { useInProcess } from './in-process-server.js'

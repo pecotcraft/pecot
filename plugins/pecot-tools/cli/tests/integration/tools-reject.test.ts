@@ -3,7 +3,7 @@
 
 import { beforeEach, describe, expect, it } from 'vitest'
 
-import { explains } from '../../tests/_helpers/explains.js'
+import { explains } from '../_helpers/explains.js'
 import { givenStepSync, thenStepSync, whenStep } from '../_helpers/step.js'
 import { useToolSession, type RawResult } from '../_helpers/tool-session.js'
 import { verifies } from '../_helpers/verifies.js'

@@ -6,7 +6,7 @@ import { setTimeout as sleep } from 'node:timers/promises'
 
 import { Given, Then, When } from '@cucumber/cucumber'
 
-import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
+import type { AssertWorld } from '../../../../../tools/scenario-runs/src/cucumber/assert/world.js'
 import { REQUEST_TIMEOUT_MS, waitFor } from './server-process.js'
 import { awscliCalls, callsOf, callTool, fakeOf, installFakeAws, resultOf, sessionOf, type Session } from './session.js'
 

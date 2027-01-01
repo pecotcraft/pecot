@@ -5,7 +5,7 @@ import { existsSync, readdirSync } from 'node:fs'
 
 import { defineParameterType, Then } from '@cucumber/cucumber'
 
-import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
+import type { AssertWorld } from '../../../../../tools/scenario-runs/src/cucumber/assert/world.js'
 
 export type ToolCallResult = Readonly<Record<string, unknown>>
 export type OnProgress = (progress: { readonly message?: string | undefined }) => void

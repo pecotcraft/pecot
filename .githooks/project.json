@@ -26,7 +26,7 @@
         "{workspaceRoot}/.pre-commit-config.yaml",
         "{workspaceRoot}/.textlintignore",
         "{workspaceRoot}/.gitlint",
-        "{workspaceRoot}/libs/nx-release/src/dependabot-plans.js",
+        "{workspaceRoot}/tools/nx-release/src/dependabot-plans.js",
         "{workspaceRoot}/.claude-plugin/marketplace.json",
         "{workspaceRoot}/.claude/rules/repo-root-layout.md",
         "{workspaceRoot}/pyproject.toml",
@@ -55,7 +55,7 @@
         "description": "hook のテスト。実リポ全体を読む test_check_root_entries・test_check_project_layout は、入力に入れない。checks (hooks) の check-root-entries・check-project-layout が受け持つため。test_nx_env_inputs の走査範囲も nx-env-inputs が受け持つ。"
       },
       "options": {
-        "command": "libs/ci/bin/run-pytest.sh .githooks/tests/test_check_direct_commit.py .githooks/tests/test_check_engines_node_drift.py .githooks/tests/test_check_forbidden_dirs.py .githooks/tests/test_check_misplaced_pecot.py .githooks/tests/test_check_release_group_changelog.py .githooks/tests/test_check_root_entries.py .githooks/tests/test_check_project_layout.py .githooks/tests/test_check_tool_files.py .githooks/tests/test_check_skill_doc_direct_call.py .githooks/tests/test_check_pytest_titles.py .githooks/tests/test_check_pytest_scenarios.py .githooks/tests/test_check_bats_explains.py .githooks/tests/test_check_bats_scenarios.py .githooks/tests/test_check_features.py .githooks/tests/test_check_test_levels.py .githooks/tests/test_check_text.py .githooks/tests/test_check_version_plan_format.py .githooks/tests/test_entry_point_linter.py .githooks/tests/test_gitlint_japanese_rule.py .githooks/tests/test_nx_env_inputs.py .githooks/tests/test_pre_commit_config_wiring.py .githooks/tests/test_check_version_plan_required.py .githooks/tests/test_with_timing.py .githooks/tests/test_push_range_env_isolation.py",
+        "command": "tools/ci/bin/run-pytest.sh .githooks/tests/test_check_direct_commit.py .githooks/tests/test_check_engines_node_drift.py .githooks/tests/test_check_forbidden_dirs.py .githooks/tests/test_check_misplaced_pecot.py .githooks/tests/test_check_release_group_changelog.py .githooks/tests/test_check_root_entries.py .githooks/tests/test_check_project_layout.py .githooks/tests/test_check_tool_files.py .githooks/tests/test_check_skill_doc_direct_call.py .githooks/tests/test_check_pytest_titles.py .githooks/tests/test_check_pytest_scenarios.py .githooks/tests/test_check_bats_explains.py .githooks/tests/test_check_bats_scenarios.py .githooks/tests/test_check_features.py .githooks/tests/test_check_test_levels.py .githooks/tests/test_check_text.py .githooks/tests/test_check_version_plan_format.py .githooks/tests/test_entry_point_linter.py .githooks/tests/test_gitlint_japanese_rule.py .githooks/tests/test_nx_env_inputs.py .githooks/tests/test_pre_commit_config_wiring.py .githooks/tests/test_check_version_plan_required.py .githooks/tests/test_with_timing.py .githooks/tests/test_push_range_env_isolation.py",
         "cwd": "."
       }
     },
@@ -79,10 +79,10 @@
         },
         "{projectRoot}/src/**/*",
         "{workspaceRoot}/.pre-commit-config.yaml",
-        "{workspaceRoot}/libs/scenario-runs/src/**/*",
-        "{workspaceRoot}/libs/scenario-runs/bin/**/*",
-        "{workspaceRoot}/libs/scenario-runs/package.json",
-        "{workspaceRoot}/libs/scenario-runs/features/steps/feature-run.ts",
+        "{workspaceRoot}/tools/scenario-runs/src/**/*",
+        "{workspaceRoot}/tools/scenario-runs/bin/**/*",
+        "{workspaceRoot}/tools/scenario-runs/package.json",
+        "{workspaceRoot}/tools/scenario-runs/features/steps/feature-run.ts",
         "sharedGlobals",
         "runtime",
         "env",
@@ -131,7 +131,7 @@
         "{projectRoot}/package.json",
         "{projectRoot}/tsconfig.json",
         "{projectRoot}/eslint.config.js",
-        "{workspaceRoot}/libs/scenario-runs/bin/tsc.mjs",
+        "{workspaceRoot}/tools/scenario-runs/bin/tsc.mjs",
         "runtime",
         "env"
       ],

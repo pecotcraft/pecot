@@ -8,7 +8,7 @@ import process from 'node:process'
 
 import { Given, Then, When } from '@cucumber/cucumber'
 
-import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
+import type { AssertWorld } from '../../../../../tools/scenario-runs/src/cucumber/assert/world.js'
 import { hypePage, linkPage, salesPage } from './deck-errors.js'
 import { violationsOf } from './deck-lint.js'
 import { inWork, localizeInput, useInProcess } from './in-process-server.js'

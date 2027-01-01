@@ -4,11 +4,11 @@ paths:
   - ".github/workflows/pages-deploy.yml"
   - ".github/workflows/pages-publish.yml"
   - ".github/workflows/test-report.yml"
-  - "libs/ci/src/pages_site/**"
-  - "libs/ci/src/test_report/**"
+  - "tools/ci/src/pages_site/**"
+  - "tools/ci/src/test_report/**"
   - ".github/rulesets/pages-store.json"
   - ".github/rulesets/release-tags.json"
-  - "libs/docs-site/docs/**"
+  - "tools/docs-site/docs/**"
 ---
 
 # ドキュメントサイトの起動・やり直しと、管理者の設定
@@ -68,7 +68,7 @@ paths:
   - job summary は API で読めない。手元で読むときは、同じ判定を次のコマンドで出す
 
     ```bash
-    python3 libs/ci/src/pages_site/verify.py --run-id <run> --repo pecotcraft/pecot --out .pecot/work/<Issue番号>/verify
+    python3 tools/ci/src/pages_site/verify.py --run-id <run> --repo pecotcraft/pecot --out .pecot/work/<Issue番号>/verify
     ```
 
   - 受ける run なら、artifact を `--out` の親の `pages-raw` に落とし（前の中身は消す）、`--out` に写す。`--out` は、上のように `.pecot/work/<Issue番号>/` の 1 段下にする
@@ -112,7 +112,7 @@ paths:
 ## テストレポート
 
 テストレポートは Allure Report で、`test-report.yml` がレポートのテストスイートを動かして作る。
-レポートのテストスイートは、`libs/ci/src/test_report/report-lanes.json` の `results` を持つ 44 本。
+レポートのテストスイートは、`tools/ci/src/test_report/report-lanes.json` の `results` を持つ 44 本。
 テスト環境につなぐ `test-features-github`・`test-features-aws` も、ほかのテストスイートと同じ扱いにする。
 開発版は結果が無ければ実行し、リリース版は毎回実行する。どちらも `test-report.yml` の `system-tests` の job が実行する。
 この job は、`system-integration.yml` の同じ名前の job と同じ手順で、テスト用のリポを作成して終了後に削除する。
@@ -125,8 +125,8 @@ paths:
 | 開発版 | `https://pecotcraft.github.io/pecot/dev/test-report/` | main の先頭の commit の `system-integration.yml` の完了の後 |
 
 - 定義書の振る舞いの項目は、サイトに表示しない。テストレポートにも、項目の ID を記録しない
-- 要件の表の列は「ID」と「要件」にする。ID の列には、`REQ-<番号>` を表示し、識別子のファイル名を省く。ID のリンクは `test-report/index.html?tags=%40req-<ファイル名>-<番号>` を開き、その要件のテストだけを表示する
-- 要件の表は、`.feature` の Rule に付けた `@req-<ファイル名>-<番号>` から作る。Feature の名前が製品・MCP のツール・Action・スキル・pecot-actions のワークフローの名前と同じ要件は、そのページに表示する
+- 要件の表の列は「ID」と「要件」にする。ID の列には、開発ツールと開発スキルの要件では識別子の全体を、ほかの要件では識別子のファイル名を省いた `REQ-<番号>` を表示する。ID のリンクは `test-report/index.html?tags=%40<要件の識別子>` を開き、その要件のテストだけを表示する
+- 要件の表は、`.feature` の Rule に付与した要件の識別子から作成する。識別子の形は、`.claude/rules/test-features.md` の「要件の識別子」にある。Feature の名前が製品・MCP のツール・Action・スキル・pecot-actions のワークフローの名前と同じ要件は、そのページに表示する
   - 製品の名前は、`targets.json` のキーと、スキルのあるプラグインの名前で、共通仕様のページに表示する。スキルだけのプラグイン（pecot-coordinator）には、定義書が無い
   - MCP のツールと Action の名前は `generated.json` の `name` で、そのページに出す
   - スキルの名前は `plugins/*/skills/<名前>/` の名前で、そのスキルのページに表示する。ページは `docs/_ext/iface_defs.py` が `SKILL.md` ごとに作成する
@@ -134,12 +134,16 @@ paths:
   - ほかの Feature の要件は、`.feature` を配置した project のページに、Feature の名前の見出しの下の表に表示する。project は、`.feature` のパスに最も近い `project.json` で決める
     - `targets.json` に名前のある project と、スキルのあるプラグインは製品で、共通仕様のページに表示する
     - ほかの project の要件は、「開発者向け」にある project ごとのページに表示する。要件の無い project のページは作成しない
+      - 「開発者向け」は、次の 3 つに分ける
+        - 「開発ツール」: `tools/` の下の project と `.githooks` のページ
+        - 「開発スキル」: `.claude/skills` の project `dev-skills` の 1 ページ
+        - 「ライブラリ」: `libs/` の下の project のページ
   - `docs` target が `interface-spec requirements` を実行し、`docs/_generated/requirements.json` を書く。JSON には、要件（`requirements`）と、`.feature` の説明文（`features`）がある
     - `docs/_ext/iface_defs.py` が、`iface_requirements` の設定の JSON を読み、要件の表とページの紹介文を表示する
   - `interface-spec requirements` は、重複した ID と、2 つ以上のページの名前と同じ Feature の名前で、終了コード 1 で終了する。`targets.json` に無く、スキルも無いプラグインの `.feature` で、Feature の名前がどのページの名前でもないときも同じ。`lint-defs` も同じ確かめを行う
   - 共通仕様のページと、「開発者向け」にある project ごとのページでは、表を「機能要件」と「非機能要件」の見出しの下に分けて表示する。要件の無い種類の見出しは表示しない
     - 非機能要件は、Feature の名前が、w-active のスキルの `requirement-items.md` の「非機能要件」の 18 項目のどれかと同じ要件にする。ほかの要件は機能要件にする
-    - 18 項目は `libs/docs-site/src/domain/requirements.ts` にも記載する。`requirement-items.md` の項目を変更するときは、同じ変更で修正する
+    - 18 項目は `tools/docs-site/src/domain/requirements.ts` にも記載する。`requirement-items.md` の項目を変更するときは、同じ変更で修正する
   - MCP のツール・Action・ワークフロー・スキルのページの見出しは「機能要件」にする。要件の無いページには、見出しと表を出さない
   - MCP のツール・Action・ワークフローのページでは、表の前の文に、ID のリンクからテストの結果を確認できることを記載する
   - スキルのページでは、`@eval` のシナリオのある要件の ID だけにリンクを付け、表の前の文に、ID のリンクから eval の結果を確認できることを記載する。`@eval` のシナリオが 1 つも無いスキルのページには、eval が無いことを記載する
@@ -211,11 +215,11 @@ paths:
 
   ```bash
   # side の job と同じ判定（リリース版の材料）
-  python3 libs/ci/src/pages_site/release_sources.py --report release --main origin/main
+  python3 tools/ci/src/pages_site/release_sources.py --report release --main origin/main
   # side の job と同じ判定（開発版の材料。API を読むだけ）
-  python3 libs/ci/src/test_report/dev_sources.py resolve --head origin/main --repo pecotcraft/pecot
+  python3 tools/ci/src/test_report/dev_sources.py resolve --head origin/main --repo pecotcraft/pecot
   # verify の job と同じ判定
-  python3 libs/ci/src/pages_site/verify.py --run-id <test-report.yml の run> --repo pecotcraft/pecot --out .pecot/work/<Issue番号>/verify
+  python3 tools/ci/src/pages_site/verify.py --run-id <test-report.yml の run> --repo pecotcraft/pecot --out .pecot/work/<Issue番号>/verify
   ```
 
 - 保管の push は、`store.py` が出力を捨てるので、GitHub が出す 50 MB 超の警告はログに出ない。大きさは次のコマンドで読む。手元の clone は `pages-store` を取らないので、API で読む
@@ -246,7 +250,7 @@ S3 の `release/history.jsonl` は、`history-get` の job が取り、`history-
 ```bash
 # 見たいテストスイートを動かす（例: pecot-tools:test-mcp）
 pnpm exec nx run pecot-tools:test-mcp
-python3 libs/ci/src/test_report/generate.py --local --output <作業ディレクトリ>
+python3 tools/ci/src/test_report/generate.py --local --output <作業ディレクトリ>
 pnpm exec allure open <作業ディレクトリ>
 ```
 
@@ -259,13 +263,13 @@ pnpm exec allure open <作業ディレクトリ>
 
 | 見る所 | 理由 |
 |---|---|
-| `libs/docs-site/features/site.feature` の、要件のテストの結果を開くシナリオ | `?tags=` の絞り込みを、作ったレポートを Chromium で開いて確かめる |
-| `libs/ci/tests/test_report_generate.py` の `test_real_allure_keeps_history_of_a_test_name_with_line_separator` | 3.33.0 は、U+2028・U+2029 を含む履歴を次の回に読めない。`generate.py` がエスケープしている |
+| `tools/docs-site/features/docs-site-screen-docs-site.feature` の、要件のテストの結果を開くシナリオ | `?tags=` の絞り込みを、作ったレポートを Chromium で開いて確かめる |
+| `tools/ci/tests/test_report_generate.py` の `test_real_allure_keeps_history_of_a_test_name_with_line_separator` | 3.33.0 は、U+2028・U+2029 を含む履歴を次の回に読めない。`generate.py` がエスケープしている |
 | `generate.py` の `read_history`・`_LINE_BREAK`・`_JS_TRIM` | Allure の履歴の読み方（readline と `trim()`）を写している。`test-report.yml` の history-get の確かめも使う |
 | `allurerc.mjs` の `groupBy`・`defaultSortBy`・`reportLanguage`・`historyLimit` | 木の段・並び順・画面の言葉・履歴の数が変わりうる |
-| `allurerc.mjs` の `categories` と、`libs/ci/tests/test_report_generate.py` の `test_real_allure_sorts_failures_into_categories_by_epic` | 規則の形（`matchers`）と当てる順、結果の無い既定の分類を出さない扱いが変わりうる |
-| `libs/ci/tests/test_report_generate.py` の `test_real_allure_shows_only_environment_values_shared_by_all_lanes`・`test_real_allure_shows_no_environment_when_no_key_is_shared` | `generate.py` の環境の情報のまとめは、Allure の読み方に頼っている。結果のディレクトリを渡した順に読み、`environment.properties` を読むたびにメタデータを置き換え、コメントだけのファイルで空にする |
-| `libs/ci/src/test_report/allure-result.sh` と、`test_bats_report.py` の `test_real_allure_reads_the_results` | bash のテストの結果のファイルは手で書いている。Allure の読み手が読む欄が変わりうる |
+| `allurerc.mjs` の `categories` と、`tools/ci/tests/test_report_generate.py` の `test_real_allure_sorts_failures_into_categories_by_epic` | 規則の形（`matchers`）と当てる順、結果の無い既定の分類を出さない扱いが変わりうる |
+| `tools/ci/tests/test_report_generate.py` の `test_real_allure_shows_only_environment_values_shared_by_all_lanes`・`test_real_allure_shows_no_environment_when_no_key_is_shared` | `generate.py` の環境の情報のまとめは、Allure の読み方に頼っている。結果のディレクトリを渡した順に読み、`environment.properties` を読むたびにメタデータを置き換え、コメントだけのファイルで空にする |
+| `tools/ci/src/test_report/allure-result.sh` と、`test_bats_report.py` の `test_real_allure_reads_the_results` | bash のテストの結果のファイルは手で書いている。Allure の読み手が読む欄が変わりうる |
 | `@allurereport/web-commons` の `generateTestingPyramidChart` の `DEFAULT_LAYERS` と、`@allurereport/charts-api` の `defaultChartsConfig` の `groupBy: "layer"` | テストのピラミッドと、`layer` でまとめる時間のグラフは、`layer` の値（`test-levels.txt` のテストレベル）で集める。`allurerc.mjs` の `charts` は `defaultChartsConfig` の写しに、ピラミッドの `layers` を足したもの。既定のグラフが変わったら、`charts` も合わせる |
 
 ## 管理者の設定

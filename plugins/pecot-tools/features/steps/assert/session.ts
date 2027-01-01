@@ -8,7 +8,7 @@ import { PassThrough } from 'node:stream'
 import { After, Before } from '@cucumber/cucumber'
 import { Client, InMemoryTransport, type CallToolResult, type Tool, type Transport } from '@modelcontextprotocol/client'
 
-import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
+import type { AssertWorld } from '../../../../../tools/scenario-runs/src/cucumber/assert/world.js'
 import { killRunningAwscli, resetAwscliProbe } from '../../../cli/src/infra/awscli.js'
 import { createLoginRegistry } from '../../../cli/src/infra/sso/login-registry.js'
 import { runMcpServe } from '../../../cli/src/mcp/serve.js'

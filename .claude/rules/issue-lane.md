@@ -21,7 +21,7 @@ Epic と、Epic の子でない Issue のレーンは、変更の対象で決め
 | `libs/text-rules`（pecot-visual に同梱） | `pecot-visual` | |
 | `plugins/pecot-tools` | `pecot-tools` | #48 |
 | 複数のプラグイン | `repo` | #1071 |
-| 利用者に配布しない `libs`（`ja-writing`・`docs-site`・`living-docs`・`scenario-runs`） | `repo` | #1214 |
+| `tools` の下（利用者に配布しない開発ツール） | `repo` | #1214 |
 | このリポジトリの開発の仕組み（ツールチェーン・CI・テストレポート・ドキュメントサイト） | `repo` | #46・#645・#1214 |
 
 `pecot-coordinator` のレーンはありません。coordinator は pecot-workflow の流れの Issue を割り振るプラグインなので、`pecot-workflow` にします。

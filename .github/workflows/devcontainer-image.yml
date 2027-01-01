@@ -42,12 +42,12 @@ jobs:
 
       - &install-cli
         name: Install devcontainer CLI
-        run: libs/ci/bin/dev-container.sh install-cli
+        run: tools/ci/bin/dev-container.sh install-cli
 
       - name: Build image
         env:
           PECOT_CI_IMAGE_REPO: ghcr.io/pecotcraft/pecot-devcontainer
-        run: libs/ci/bin/dev-container.sh publish
+        run: tools/ci/bin/dev-container.sh publish
 
   publish:
     if: ${{ github.event_name != 'pull_request' }}
@@ -82,4 +82,4 @@ jobs:
           if [ "$NO_CACHE" = true ]; then
             args+=(--no-cache)
           fi
-          libs/ci/bin/dev-container.sh publish "${args[@]}"
+          tools/ci/bin/dev-container.sh publish "${args[@]}"

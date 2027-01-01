@@ -1,9 +1,9 @@
 import { devNull } from 'node:os'
 import path from 'node:path'
 
-import { takeTestLevelTags } from '../../libs/scenario-runs/src/cucumber/test-levels.mjs'
+import { takeTestLevelTags } from '../../tools/scenario-runs/src/cucumber/test-levels.mjs'
 
-const shared = path.resolve(import.meta.dirname, '../../libs/scenario-runs/src/cucumber')
+const shared = path.resolve(import.meta.dirname, '../../tools/scenario-runs/src/cucumber')
 
 export default {
   import: [

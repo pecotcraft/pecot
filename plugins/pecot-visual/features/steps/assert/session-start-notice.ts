@@ -7,7 +7,7 @@ import path from 'node:path'
 
 import { Then, When } from '@cucumber/cucumber'
 
-import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
+import type { AssertWorld } from '../../../../../tools/scenario-runs/src/cucumber/assert/world.js'
 import { launchOf, minimumLines } from './node-runtime.js'
 
 const SESSION_START = path.resolve(import.meta.dirname, '../../../hooks/session-start.sh')

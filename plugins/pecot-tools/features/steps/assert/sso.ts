@@ -7,7 +7,7 @@ import { setTimeout as sleep } from 'node:timers/promises'
 
 import { Given, Then, When } from '@cucumber/cucumber'
 
-import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
+import type { AssertWorld } from '../../../../../tools/scenario-runs/src/cucumber/assert/world.js'
 import { SSO_PROMPT_TIMEOUT_MS } from '../../../cli/src/infra/sso/login-registry.js'
 import { isTerminated } from '../../../cli/tests/_helpers/process.js'
 import { writeSsoProfile } from './aws-profiles.js'

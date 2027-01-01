@@ -1,7 +1,7 @@
 name: test-report
 
 # Allure Report を artifact test-report-<side> に上げる。開発版は、main の system-integration の完了の後に、ci と system-integration の結果を拾い、結果の無いテストスイートだけを動かす。リリース版は全テストスイートを動かし、履歴を S3 で読み書きする。
-# 契機と出力の決まりは specs/030-allure-test-report/contracts/test-report.md。形は libs/ci/tests/test_report_workflow.py が固定する。
+# 契機と出力の決まりは specs/030-allure-test-report/contracts/test-report.md。形は tools/ci/tests/test_report_workflow.py が固定する。
 
 on:
   workflow_run:
@@ -111,9 +111,9 @@ jobs:
         run: |
           set -euo pipefail
           if [ "$SIDE" = "dev" ]; then
-            out=$(python3 libs/ci/src/test_report/dev_sources.py resolve --head "$SHA" --repo "$REPO")
+            out=$(python3 tools/ci/src/test_report/dev_sources.py resolve --head "$SHA" --repo "$REPO")
           else
-            out=$(python3 libs/ci/src/pages_site/release_sources.py --report release --main origin/main)
+            out=$(python3 tools/ci/src/pages_site/release_sources.py --report release --main origin/main)
           fi
           split=$(printf '%s' "$out" | jq -c '
             ["pecot-workflow:test-features-github", "pecot-actions:test-features-github", "ci:test-features-github", "ci:test-features-aws", "pecot-tools:test-features-aws"] as $outside
@@ -175,6 +175,7 @@ jobs:
           persist-credentials: false
 
       # dev container の取得と起動より前に替え、そのコミットの .devcontainer の定義で動かす。
+      # #1933 より前のリリースのコミットでは、CI の処理が libs/ci/ にある。
       - &report-commit
         name: Check out report commit
         run: |
@@ -184,27 +185,30 @@ jobs:
             exit 1
           fi
           git checkout --force "$COMMIT"
+          ci_dir=tools/ci
+          [ -d "$ci_dir" ] || ci_dir=libs/ci
+          echo "CI_DIR=$ci_dir" >> "$GITHUB_ENV"
 
       - &prefetch
         name: Start pulling dev container image
-        run: libs/ci/bin/dev-container.sh prefetch
+        run: bash "$CI_DIR/bin/dev-container.sh" prefetch
 
       - &up
         name: Start dev container
         id: up
-        run: libs/ci/bin/dev-container.sh up
+        run: bash "$CI_DIR/bin/dev-container.sh" up
 
       # テストが落ちても結果を上げ、レポートに載せる。
       - name: Run tests
         continue-on-error: true
         run: |
           # shellcheck disable=SC2016
-          libs/ci/bin/dev-container.sh exec -- 'cd /workspaces/base/pecot && pnpm exec nx run "$CHECKS_LANE" --skip-nx-cache'
+          bash "$CI_DIR/bin/dev-container.sh" exec -- 'cd /workspaces/base/pecot && pnpm exec nx run "$CHECKS_LANE" --skip-nx-cache'
 
       - &restore-owner
         name: Restore workspace owner
         if: always()
-        run: libs/ci/bin/dev-container.sh restore-owner
+        run: bash "$CI_DIR/bin/dev-container.sh" restore-owner
 
       # 結果が無くても source.json は上げる。欠けたことは report の ResultsCheck がテストスイートの名前を出して落とす。
       - &stage-results
@@ -245,6 +249,7 @@ jobs:
           path: |
             .githooks/test-results/*/cucumber-messages/messages.ndjson
             libs/*/test-results/*/cucumber-messages/messages.ndjson
+            tools/*/test-results/*/cucumber-messages/messages.ndjson
             plugins/*/test-results/*/cucumber-messages/messages.ndjson
           retention-days: 30
           overwrite: true
@@ -327,7 +332,7 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.sandbox-token.outputs.token }}
           PECOT_RUN_TOKEN: ${{ github.token }}
-        run: libs/ci/bin/sandbox-repo.sh sweep
+        run: bash "$CI_DIR/bin/sandbox-repo.sh" sweep
 
       - name: Create sandbox repository
         id: sandbox-repo
@@ -336,7 +341,7 @@ jobs:
           GH_TOKEN: ${{ steps.sandbox-token.outputs.token }}
         run: |
           set -euo pipefail
-          libs/ci/bin/sandbox-repo.sh create "$((SANDBOX_INDEX_BASE + 1))" > "$RUNNER_TEMP/sandbox-repo"
+          bash "$CI_DIR/bin/sandbox-repo.sh" create "$((SANDBOX_INDEX_BASE + 1))" > "$RUNNER_TEMP/sandbox-repo"
           cat "$RUNNER_TEMP/sandbox-repo" >> "$GITHUB_OUTPUT"
           sed -e 's/^repository=/PECOT_SANDBOX_REPOSITORY=/' -e 's/^project_number=/PECOT_SANDBOX_PROJECT_NUMBER=/' "$RUNNER_TEMP/sandbox-repo" >> "$GITHUB_ENV"
 
@@ -349,7 +354,7 @@ jobs:
           GH_TOKEN: ${{ steps.sandbox-token.outputs.token }}
         run: |
           set -euo pipefail
-          libs/ci/bin/sandbox-repo.sh create "$((SANDBOX_INDEX_BASE + 2))" > "$RUNNER_TEMP/sandbox-repo-second"
+          bash "$CI_DIR/bin/sandbox-repo.sh" create "$((SANDBOX_INDEX_BASE + 2))" > "$RUNNER_TEMP/sandbox-repo-second"
           cat "$RUNNER_TEMP/sandbox-repo-second" >> "$GITHUB_OUTPUT"
           sed -e 's/^repository=/PECOT_SANDBOX_SECOND_REPOSITORY=/' -e 's/^project_number=/PECOT_SANDBOX_SECOND_PROJECT_NUMBER=/' "$RUNNER_TEMP/sandbox-repo-second" >> "$GITHUB_ENV"
 
@@ -360,7 +365,7 @@ jobs:
           role-to-assume: ${{ secrets.PECOT_CI_AWS_READER_ROLE_ARN || vars.PECOT_CI_AWS_READER_ROLE_ARN }}
           aws-region: ${{ secrets.PECOT_CI_AWS_READER_REGION || vars.PECOT_CI_AWS_READER_REGION }}
 
-      # 期限切れの一時の認証情報。テスト用アカウントの Lambda 関数が毎日発行し、SSM のパラメータに保存する（libs/ci/templates/ci-aws-reader/template.yaml）。
+      # 期限切れの一時の認証情報。テスト用アカウントの Lambda 関数が毎日発行し、SSM のパラメータに保存する（tools/ci/templates/ci-aws-reader/template.yaml）。
       - name: Get expired AWS credentials
         if: matrix.lane == 'pecot-tools:test-features-aws'
         env:
@@ -389,7 +394,7 @@ jobs:
           PECOT_CI_AWS_READER_SSO_ROLE_NAME: ${{ matrix.lane == 'pecot-tools:test-features-aws' && (secrets.PECOT_CI_AWS_READER_SSO_ROLE_NAME || vars.PECOT_CI_AWS_READER_SSO_ROLE_NAME) || '' }}
         run: |
           # shellcheck disable=SC2016
-          libs/ci/bin/dev-container.sh exec -- 'cd /workspaces/base/pecot && pnpm exec nx run "$CHECKS_LANE" --skip-nx-cache'
+          bash "$CI_DIR/bin/dev-container.sh" exec -- 'cd /workspaces/base/pecot && pnpm exec nx run "$CHECKS_LANE" --skip-nx-cache'
 
       # テストの間に最初のトークンが切れていても片付けられるよう、片付けの前に作り直す。
       - name: Create cleanup token
@@ -426,8 +431,8 @@ jobs:
           GH_TOKEN: ${{ steps.cleanup-token.outputs.token }}
         run: |
           set -euo pipefail
-          libs/ci/bin/sandbox-repo.sh delete "pecotcraft/pecot-ci-tmp-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$((SANDBOX_INDEX_BASE + 1))"
-          libs/ci/bin/sandbox-repo.sh delete "pecotcraft/pecot-ci-tmp-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$((SANDBOX_INDEX_BASE + 2))"
+          bash "$CI_DIR/bin/sandbox-repo.sh" delete "pecotcraft/pecot-ci-tmp-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$((SANDBOX_INDEX_BASE + 1))"
+          bash "$CI_DIR/bin/sandbox-repo.sh" delete "pecotcraft/pecot-ci-tmp-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$((SANDBOX_INDEX_BASE + 2))"
 
       - *restore-owner
       - *stage-results
@@ -456,7 +461,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
-          sparse-checkout: libs/ci/src/test_report
+          sparse-checkout: tools/ci/src/test_report
           persist-credentials: false
 
       - name: Configure AWS credentials
@@ -489,7 +494,7 @@ jobs:
             reason=$MSG_NO_CREDENTIALS
           elif aws s3api get-object --bucket "$BUCKET" --key release/history.jsonl \
             --query ETag --output text "$history" > "$RUNNER_TEMP/history-etag" 2> "$RUNNER_TEMP/history-error"; then
-            if python3 -c 'import sys; sys.path.insert(0, "libs/ci/src/test_report"); from generate import read_history; sys.exit(3 if read_history(open(sys.argv[1], "rb").read()) else 0)' "$history"; then
+            if python3 -c 'import sys; sys.path.insert(0, "tools/ci/src/test_report"); from generate import read_history; sys.exit(3 if read_history(open(sys.argv[1], "rb").read()) else 0)' "$history"; then
               state=found
             else
               code=$?
@@ -583,9 +588,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          node libs/scenario-runs/bin/system-pickles.mjs scenarios test-features-github test-features-aws \
+          node tools/scenario-runs/bin/system-pickles.mjs scenarios test-features-github test-features-aws \
             > "$RUNNER_TEMP/test-report/scenarios.json"
-          python3 libs/ci/src/test_report/dev_sources.py fetch \
+          python3 tools/ci/src/test_report/dev_sources.py fetch \
             --sources "$RUNNER_TEMP/test-report/report-sources.json" --repo "$REPO" --root . \
             --scenarios "$RUNNER_TEMP/test-report/scenarios.json"
 
@@ -626,7 +631,7 @@ jobs:
           work="$RUNNER_TEMP/test-report"
           args=(--sources "$work/report-sources.json" --output "$work/site")
           [ "$SIDE" = "dev" ] || args+=(--history "$work/history.jsonl")
-          python3 libs/ci/src/test_report/generate.py "${args[@]}"
+          python3 tools/ci/src/test_report/generate.py "${args[@]}"
 
       # 履歴は allure generate --clean に消されないよう出力の外で書かせ、tar には入れない。
       - name: Pack report
@@ -666,7 +671,7 @@ jobs:
           RUN_ID: ${{ github.run_id }}
         run: |
           set -euo pipefail
-          python3 libs/ci/src/test_report/dev_sources.py pack \
+          python3 tools/ci/src/test_report/dev_sources.py pack \
             --sources "$RUNNER_TEMP/test-report/report-sources.json" --root . \
             --out "$RUNNER_TEMP/lane-latest" --commit "$SHA" --run-id "$RUN_ID"
 

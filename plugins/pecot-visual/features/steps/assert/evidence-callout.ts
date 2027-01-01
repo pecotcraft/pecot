@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 
 import { Given, Then } from '@cucumber/cucumber'
 
-import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
+import type { AssertWorld } from '../../../../../tools/scenario-runs/src/cucumber/assert/world.js'
 import type { CalloutShape, EvidenceLayout, ImagePlacement } from '../../../cli/src/domain/evidence-xlsx/layout.js'
 import { EMU_PER_PIXEL, ROW_HEIGHT_PX } from '../../../cli/src/domain/evidence-xlsx/layout.js'
 import { PART_DRAWING } from '../../../cli/src/domain/evidence-xlsx/ooxml.js'

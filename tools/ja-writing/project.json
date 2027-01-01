@@ -1,0 +1,112 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "ja-writing",
+  "projectType": "library",
+  "tags": [
+    "type:lib",
+    "scope:libs"
+  ],
+  "targets": {
+    "install": {
+      "executor": "nx:noop",
+      "cache": false,
+      "dependsOn": [
+        {
+          "projects": [
+            "pecot"
+          ],
+          "target": "install"
+        }
+      ],
+      "metadata": {
+        "description": "依存の導入は、root の project の install（pnpm install --frozen-lockfile）が行う。このターゲットは何もせず、root の install の後に動く順序だけを build / lint / test に与える。cache: false は明示的な宣言で、何もしないので、キャッシュしても省ける処理が無い。"
+      }
+    },
+    "lint": {
+      "executor": "nx:run-commands",
+      "inputs": [
+        "default",
+        "runtime",
+        "env",
+        "{workspaceRoot}/tools/living-docs/src/eslint/describe-title.ts",
+        "{workspaceRoot}/tools/living-docs/src/eslint/table-key.ts",
+        "{workspaceRoot}/tools/living-docs/src/eslint/scenario-steps.ts",
+        "{workspaceRoot}/tools/living-docs/src/eslint/test-description.ts",
+        "{workspaceRoot}/tools/living-docs/src/vitest/allure-reporter.ts",
+        "{workspaceRoot}/tools/living-docs/src/vitest/report-labels.ts",
+        "{workspaceRoot}/tools/living-docs/src/vitest/attach.ts",
+        "{workspaceRoot}/tools/living-docs/src/vitest/explains.ts",
+        "{workspaceRoot}/tools/living-docs/src/vitest/step.ts"
+      ],
+      "dependsOn": [
+        "install"
+      ],
+      "metadata": {
+        "description": "型チェック（typescript7 の tsc --noEmit）と eslint（警告も失敗）と、導入のスクリプトの構文の確認。"
+      },
+      "options": {
+        "command": "pnpm run lint",
+        "cwd": "tools/ja-writing"
+      }
+    },
+    "test-lib": {
+      "executor": "nx:run-commands",
+      "inputs": [
+        "{workspaceRoot}/tools/living-docs/src/vitest/unique-titles.ts",
+        "{workspaceRoot}/tools/living-docs/src/vitest/allure-reporter.ts",
+        "{workspaceRoot}/tools/living-docs/src/vitest/report-labels.ts",
+        "{workspaceRoot}/tools/living-docs/src/vitest/attach.ts",
+        "{workspaceRoot}/tools/living-docs/src/vitest/explains.ts",
+        "{workspaceRoot}/tools/living-docs/src/vitest/step.ts",
+        "{workspaceRoot}/tools/ci/src/test_report/step-gate.mjs",
+        "{workspaceRoot}/tools/ci/src/test_report/step-gate.sh",
+        "{workspaceRoot}/tools/ci/bin/run-pnpm.sh",
+        "default",
+        "runtime",
+        "env"
+      ],
+      "outputs": [
+        "{projectRoot}/test-results/test-lib/allure-results"
+      ],
+      "dependsOn": [
+        "install"
+      ],
+      "metadata": {
+        "description": "vitest のテスト。KNP の実行は記録した出力に差し替える。カバレッジ閾値は 90%。"
+      },
+      "options": {
+        "command": "rm -rf test-results/test-lib/allure-results && pnpm exec vitest run --coverage && bash ../ci/src/test_report/step-gate.sh test-results/test-lib/allure-results",
+        "cwd": "tools/ja-writing"
+      }
+    },
+    "test-features": {
+      "executor": "nx:run-commands",
+      "inputs": [
+        { "env": "PECOT_TEST_LEVELS" },
+        "default",
+        "{workspaceRoot}/tools/scenario-runs/src/cucumber/tsx-register.mjs",
+        "{workspaceRoot}/tools/scenario-runs/src/cucumber/layer-label.ts",
+        "{workspaceRoot}/tools/scenario-runs/src/cucumber/test-levels.mjs",
+        "{workspaceRoot}/tools/scenario-runs/src/cucumber/allure-reporter.mjs",
+        "{workspaceRoot}/tools/scenario-runs/src/domain/scenario-identity.ts",
+        "{workspaceRoot}/libs/workflow-core/tests/_helpers/fake-executables.ts",
+        "runtime",
+        "env"
+      ],
+      "outputs": [
+        "{projectRoot}/test-results/test-features/allure-results",
+        "{projectRoot}/test-results/test-features/cucumber-messages"
+      ],
+      "dependsOn": [
+        "install"
+      ],
+      "metadata": {
+        "description": "features/ の Scenario を、システム統合テストも含めて Cucumber.js で実行する。項目名の一覧は、参照する文書の代わりの、一時ディレクトリのファイルと Git リポジトリから作成する。@system の Scenario は、git・curl・pdftotext をテストダブルに置き換える。fake-executables.ts が step の名前を付けるために読み込む tools/living-docs の補助は、判定に影響しないので inputs に含めない。"
+      },
+      "options": {
+        "command": "rm -rf test-results/test-features/allure-results test-results/test-features/cucumber-messages && pnpm exec cucumber-js --config features/cucumber.mjs --format message:test-results/test-features/cucumber-messages/messages.ndjson",
+        "cwd": "tools/ja-writing"
+      }
+    }
+  }
+}

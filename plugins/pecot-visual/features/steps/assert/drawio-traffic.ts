@@ -6,7 +6,7 @@ import path from 'node:path'
 
 import { Given, Then } from '@cucumber/cucumber'
 
-import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
+import type { AssertWorld } from '../../../../../tools/scenario-runs/src/cucumber/assert/world.js'
 import { drawioExportDefaultDependencies } from '../../../cli/src/commands/drawio/export.js'
 import { exportPdf } from '../../../cli/src/infra/drawio/pdf.js'
 import { capturePng, exportViaEmbed } from '../../../cli/src/infra/drawio/screenshot.js'

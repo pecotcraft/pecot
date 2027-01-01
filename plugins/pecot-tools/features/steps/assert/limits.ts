@@ -6,7 +6,7 @@ import path from 'node:path'
 
 import { Given, Then, When, type DataTable } from '@cucumber/cucumber'
 
-import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
+import type { AssertWorld } from '../../../../../tools/scenario-runs/src/cucumber/assert/world.js'
 import { assertGuides } from './failure-guidance.js'
 import { callsOf, callTool, clientOf, fakeOf, installFakeAws, installFakeOutput, lastCallOf, removeAws, resultOf, sessionOf, structuredOf, textsOf } from './session.js'
 import { structuredValue } from './structured-content.js'

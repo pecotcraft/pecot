@@ -3,7 +3,7 @@ import strings, { stringParagraphs } from '../src/plugins/strings.js'
 import { typescriptStrings } from '../src/plugins/typescript.js'
 import type { Grammar } from '../src/plugins/typescript.js'
 import { at, lint, lintAll, sentence } from './helpers/strings.js'
-import { givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../living-docs/src/vitest/step.js'
+import { givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../../tools/living-docs/src/vitest/step.js'
 import { explains } from './helpers/explains.js'
 
 describe('strings plugin: TypeScript / JavaScript', () => {

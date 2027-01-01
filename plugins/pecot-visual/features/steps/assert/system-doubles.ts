@@ -7,11 +7,11 @@ import process from 'node:process'
 
 import { Before } from '@cucumber/cucumber'
 
-import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
+import type { AssertWorld } from '../../../../../tools/scenario-runs/src/cucumber/assert/world.js'
 
 const DOUBLES = path.resolve(import.meta.dirname, '../doubles')
 const COMMANDS: ReadonlyMap<string, string> = new Map([
-  ['git', path.resolve(import.meta.dirname, '../../../../../libs/ci/features/steps/doubles/git.mjs')],
+  ['git', path.resolve(import.meta.dirname, '../../../../../tools/ci/features/steps/doubles/git.mjs')],
   ['jq', path.join(DOUBLES, 'jq.mjs')],
   ['npm', path.join(DOUBLES, 'npm.mjs')],
   ['pnpm', path.join(DOUBLES, 'pnpm.mjs')],

@@ -1,7 +1,7 @@
 ---
 paths:
   - "**/*.test.ts"
-  - "libs/nx-release/tests/*.test.mjs"
+  - "tools/nx-release/tests/*.test.mjs"
   - "**/test_*.py"
   - "**/*.bats"
 ---
@@ -13,17 +13,18 @@ paths:
 
 ## step
 
-- vitest は `step`・`stepSync`（`libs/living-docs/src/vitest/step.ts`）、pytest は `with allure.step("…"):` で書く
+- vitest は `step`・`stepSync`（`tools/living-docs/src/vitest/step.ts`）、pytest は `with allure.step("…"):` で書く
 - 名前は「何を・どうする」の日本語にする（例: 「git のリポを用意する」「標準出力を比べる」）
 - 名前に、実行ごとに変わる値（一時のパス・時刻）を入れない
 - 操作（準備・動かす・呼ぶ）と確かめは、分けられるなら別の step にする。1 行のテストは 1 つの step でよい
 - `expect`・`assert` は、確かめの step の中に置く
-- テストが共通で呼ぶ関数は、関数の中に step を持つ（例: `libs/ci/src/test_report/pytest/pecot_fixtures.py` の `run_script`・`git`）
+- テストが共通で呼ぶ関数は、関数の中に step を持つ。
+  例: `tools/ci/src/test_report/pytest/pecot_fixtures.py` の `run_script`・`git`
 - pytest の fixture の中で呼んだ step は、レポートの「セットアップ」に出て、テストの step に数えない。テストの本体にも step を書く
 - vitest の `beforeAll`・`beforeEach` の中では step を呼ばない。allure-vitest はそこで呼んだ step をテストの step に数え、`beforeAll` ならすべてのテストに写る
 - Allure の runtime を差し替えて確かめるテストでは、差し替えの間の step が本物の reporter に届かない。step は差し替えの外で書く
 - 名前の付いた step を持たない passed のテストがあると、テストスイートの最後で step gate が落とす
-  - step gate は `libs/ci/src/test_report/step-gate.sh`
+  - step gate は `tools/ci/src/test_report/step-gate.sh`
   - 名前が `expect(` で始まる step は数えない
 - step gate の無いテストスイートは、テストに step を書き終えたら、コマンドの最後に step gate を足す
 
@@ -36,16 +37,16 @@ step の名前の先頭の目印（`Given:` など）は、このリポ独自の
 
   | テスト | 補助 |
   |---|---|
-  | vitest | `libs/living-docs/src/vitest/step.ts` の `givenStep`・`whenStep`・`thenStep`。同期の版は `givenStepSync` など |
-  | pytest | `libs/ci/src/test_report/pytest/scenario.py` の `given_step`・`when_step`・`then_step`（`from scenario import given_step`） |
-  | bats | `libs/ci/src/test_report/bats/pecot-bats/load.bash` の `given_step`・`when_step`・`then_step`。呼んだ所から、次の目印かテストの終わりまでが 1 つの step になる |
+  | vitest | `tools/living-docs/src/vitest/step.ts` の `givenStep`・`whenStep`・`thenStep`。同期の版は `givenStepSync` など |
+  | pytest | `tools/ci/src/test_report/pytest/scenario.py` の `given_step`・`when_step`・`then_step`（`from scenario import given_step`） |
+  | bats | `tools/ci/src/test_report/bats/pecot-bats/load.bash` の `given_step`・`when_step`・`then_step`。呼んだ所から、次の目印かテストの終わりまでが 1 つの step になる |
 
 - 3 種類の step を 1 つ以上ずつ、Given・When・Then の順に置く。同じ種類の step は続けて置いてよい
 - Then の後に When を置くテストは、2 つのテストに分ける
 - 目印の付いた step の中に、`step`・`stepSync`・`allure.step` の step を入れ子にできる。入れ子の step には目印を付けない
 - 目印の後の文は、題と同じく、コードの中の名前を知らなくても読める日本語にする
 - 本体が同じファイルの関数を呼ぶだけのテスト（表を回すテストの共通の関数など）は、その関数の中で補助を呼ぶ。ほかのファイルの関数の中の補助は、lint と hook が読めずに止める
-- 例外を確かめる vitest のテストは、When で `outcomeOf`・`settledOf` を使い、結果か例外を値として受ける。Then で `replay`・`replayAsync` に渡し、今の matcher で確かめる（`libs/living-docs/src/vitest/outcome.ts`）
+- 例外を確かめる vitest のテストは、When で `outcomeOf`・`settledOf` を使い、結果か例外を値として受ける。Then で `replay`・`replayAsync` に渡し、今の matcher で確かめる（`tools/living-docs/src/vitest/outcome.ts`）
 - 新しい project は、eslint の設定で `scenarioStepsConfig` を読み込む
 
 ```ts

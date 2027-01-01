@@ -1,7 +1,7 @@
 import path from 'node:path'
 
-import { defineEvalContext, type EvalSetup } from '../../../../../libs/scenario-runs/src/cucumber/eval/context.js'
-import { readJsonFile } from '../../../../../libs/scenario-runs/src/infra/files.js'
+import { defineEvalContext, type EvalSetup } from '../../../../../tools/scenario-runs/src/cucumber/eval/context.js'
+import { readJsonFile } from '../../../../../tools/scenario-runs/src/infra/files.js'
 
 const SUPPORT = path.resolve(import.meta.dirname, '../../support')
 

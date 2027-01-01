@@ -5,7 +5,7 @@ import path from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
-import { replayAsync, settledOf } from '../../../../../../libs/living-docs/src/vitest/outcome.js'
+import { replayAsync, settledOf } from '../../../../../../tools/living-docs/src/vitest/outcome.js'
 import { useIsolatedEnvironment } from '../../../../../../libs/workflow-core/tests/_helpers/environment.js'
 import { prependToPath } from '../../../../../../libs/workflow-core/tests/_helpers/fake-executables.js'
 import { installFakeGit } from '../../../../../../libs/workflow-core/tests/_helpers/fake-git.js'

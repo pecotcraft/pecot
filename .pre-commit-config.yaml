@@ -124,12 +124,12 @@ repos:
         language: unsupported_script
         pass_filenames: false
         # test_nx_env_inputs.py の走査範囲と、その確認が読む nx.json。未宣言の変数だけを足した push でも確認を起動する (#1225)。
-        files: ^(nx\.json$|(plugins|libs)/.*\.(sh|bats|ts|tsx|mts|cts|mjs|cjs|js|py)$|(plugins|libs)/([^/]+/)*package\.json$|plugins/[^/]+/bin/)
+        files: ^(nx\.json$|(plugins|libs|tools)/.*\.(sh|bats|ts|tsx|mts|cts|mjs|cjs|js|py)$|(plugins|libs|tools)/([^/]+/)*package\.json$|plugins/[^/]+/bin/)
         stages: [pre-push]
 
       - id: nx-affected-tests
         name: nx affected tests
-        entry: .githooks/src/with-timing.sh nx-affected-tests libs/ci/bin/run-affected-tests.sh
+        entry: .githooks/src/with-timing.sh nx-affected-tests tools/ci/bin/run-affected-tests.sh
         language: unsupported_script
         pass_filenames: false
         always_run: true
@@ -140,7 +140,7 @@ repos:
 
       - id: nx-affected-lint
         name: nx affected lint
-        entry: .githooks/src/with-timing.sh nx-affected-lint libs/ci/bin/run-affected-lint.sh
+        entry: .githooks/src/with-timing.sh nx-affected-lint tools/ci/bin/run-affected-lint.sh
         language: unsupported_script
         require_serial: true
         # commit では実行しない。CI の lint の job（run-pr-checks.sh の lint）が、この id を指定して実行する
@@ -270,13 +270,13 @@ repos:
       # v0.17 の ruff-format は初期設定で Markdown も対象にするため、従来どおり Python に限る
       - id: ruff-check
         types_or: [python, pyi]
-        exclude: ^libs/docs-site/tests/fixtures/
+        exclude: ^tools/docs-site/tests/fixtures/
         args: ['--fix', '--config', 'pyproject.toml']
       # docs-site の fixture は、--fix で書き換えると期待の行番号が崩れるので、チェックだけにする
       - id: ruff-check
         alias: ruff-check-docs-site-fixtures
         name: ruff check (docs-site fixtures, no fix)
-        files: ^libs/docs-site/tests/fixtures/
+        files: ^tools/docs-site/tests/fixtures/
         types_or: [python, pyi]
         args: ['--config', 'pyproject.toml']
       - id: ruff-format
@@ -307,4 +307,4 @@ repos:
     rev: v1.7.12
     hooks:
       - id: actionlint-system
-        files: ^((\.github/workflows|plugins/pecot-workflow/cli/workflows)/.*\.ya?ml|libs/ci/src/sandbox-ops\.yml)$
+        files: ^((\.github/workflows|plugins/pecot-workflow/cli/workflows)/.*\.ya?ml|tools/ci/src/sandbox-ops\.yml)$

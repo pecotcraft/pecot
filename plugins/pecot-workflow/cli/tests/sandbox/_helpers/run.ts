@@ -4,7 +4,7 @@ import { spawnSync } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
-import { attachOutput } from '../../../../../../libs/living-docs/src/vitest/attach.js'
+import { attachOutput } from '../../../../../../tools/living-docs/src/vitest/attach.js'
 import { installFakeExecutable } from '../../../../../../libs/workflow-core/tests/_helpers/fake-executables.js'
 import { makeTemporaryDirectory } from '../../../../../../libs/workflow-core/tests/_helpers/temporary.js'
 import { pluginRoot } from '../../skills/_helpers/documents.js'

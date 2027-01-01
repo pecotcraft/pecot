@@ -9,8 +9,8 @@ import {
   collectMatchingLengthDeclarations,
 } from '@v-slidev/eslint-shared';
 import requireMatchingLengthRule from '../lib/rules/require-matching-length.ts';
-import { explains } from '../../../../../../../../libs/living-docs/src/vitest/explains.js';
-import { givenStepSync, whenStepSync, thenStepSync } from '../../../../../../../../libs/living-docs/src/vitest/step.js';
+import { explains } from '../../../../../../../../tools/living-docs/src/vitest/explains.js';
+import { givenStepSync, whenStepSync, thenStepSync } from '../../../../../../../../tools/living-docs/src/vitest/step.js';
 
 const referencesDir = path.resolve(import.meta.dirname, '../../_shared/tests/fixtures/deck/pages/_references');
 

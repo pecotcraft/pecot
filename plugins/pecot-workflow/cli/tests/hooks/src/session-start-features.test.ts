@@ -13,7 +13,7 @@ import { hooksDirectory } from '../_helpers/paths.js'
 import { run } from '../_helpers/run.js'
 import type { RunResult } from '../_helpers/run.js'
 import { jsonDumps, parseJson } from '../_helpers/text.js'
-import { readOutput } from '../../../../../../libs/living-docs/src/vitest/attach.js'
+import { readOutput } from '../../../../../../tools/living-docs/src/vitest/attach.js'
 import { explains } from '../../_helpers/explains.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../_helpers/step.js'
 

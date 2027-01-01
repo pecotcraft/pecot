@@ -10,7 +10,7 @@ import { promisify } from 'node:util'
 
 import { Then, When } from '@cucumber/cucumber'
 
-import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
+import type { AssertWorld } from '../../../../../tools/scenario-runs/src/cucumber/assert/world.js'
 import { expectedPort } from './slide-dev.js'
 import { callsOf } from './system-doubles.js'
 

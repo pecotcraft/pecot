@@ -3,7 +3,7 @@
 Step 3 で、`@pecot/ja-writing/no-omitted-argument` の報告を処理するときに読む。
 
 規則「連体修飾節での項の省略の禁止」の違反の候補を、textlint の規則 `@pecot/ja-writing/no-omitted-argument` が報告する。
-規則の本体は `libs/ja-writing` の textlint のプリセットで、リポのルートの `.textlintrc.json` が有効にする。
+規則の本体は `tools/ja-writing` の textlint のプリセットで、リポのルートの `.textlintrc.json` が有効にする。
 
 ## 候補の出し方
 

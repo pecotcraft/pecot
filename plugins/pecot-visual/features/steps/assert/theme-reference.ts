@@ -6,7 +6,7 @@ import path from 'node:path'
 
 import { Given, Then } from '@cucumber/cucumber'
 
-import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
+import type { AssertWorld } from '../../../../../tools/scenario-runs/src/cucumber/assert/world.js'
 import { FIXTURE_THEME_NAME } from '../../../cli/tests/_helpers/theme-repository.js'
 import { createProject, placeUserLayout } from './deck-lint.js'
 import { inWork } from './in-process-server.js'

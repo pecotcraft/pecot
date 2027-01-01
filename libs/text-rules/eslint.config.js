@@ -10,10 +10,10 @@ import { configs as regexpConfigs } from 'eslint-plugin-regexp'
 import security from 'eslint-plugin-security'
 import vitest from '@vitest/eslint-plugin'
 import stylistic from '@stylistic/eslint-plugin'
-import { describeTitleConfig } from '../living-docs/src/eslint/describe-title.ts'
-import { tableKeyConfig } from '../living-docs/src/eslint/table-key.ts'
-import { scenarioStepsConfig } from '../living-docs/src/eslint/scenario-steps.ts'
-import { testDescriptionConfig } from '../living-docs/src/eslint/test-description.ts'
+import { describeTitleConfig } from '../../tools/living-docs/src/eslint/describe-title.ts'
+import { tableKeyConfig } from '../../tools/living-docs/src/eslint/table-key.ts'
+import { scenarioStepsConfig } from '../../tools/living-docs/src/eslint/scenario-steps.ts'
+import { testDescriptionConfig } from '../../tools/living-docs/src/eslint/test-description.ts'
 
 const JA = String.raw`[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]`
 const NO_JA = '題に日本語が無い（.claude/rules/test-titles.md）'
@@ -94,10 +94,10 @@ export default defineConfig(
     },
   },
   // tests/interface/ のいちばん外の describe の題が、定義書の name にあるかを確かめる。
-  // 規則は libs/living-docs/src/eslint/describe-title.ts にある。
+  // 規則は tools/living-docs/src/eslint/describe-title.ts にある。
   // text-rules は定義書を持たないので、tests/interface/ に describe を足すと、どの題も止まる。
   describeTitleConfig([]),
-  // 表の題の $キー が、キーとして読める形かを確かめる。規則は libs/living-docs/src/eslint/table-key.ts にある。
+  // 表の題の $キー が、キーとして読める形かを確かめる。規則は tools/living-docs/src/eslint/table-key.ts にある。
   tableKeyConfig(['**/*.test.ts']),
   testDescriptionConfig(['**/*.test.ts']),
   scenarioStepsConfig(['**/*.test.ts']),

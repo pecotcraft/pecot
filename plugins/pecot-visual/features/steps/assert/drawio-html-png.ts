@@ -7,7 +7,7 @@ import { pathToFileURL } from 'node:url'
 
 import { Given, Then, When } from '@cucumber/cucumber'
 
-import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
+import type { AssertWorld } from '../../../../../tools/scenario-runs/src/cucumber/assert/world.js'
 import { decodeData } from '../../../cli/src/domain/drawio/url.js'
 import { launchChromium } from '../../../cli/src/infra/playwright/launch.js'
 import { drawioCreateTool, drawioCreateToolDefaultDependencies, handleDrawioCreate } from '../../../cli/src/mcp/tools/drawio-create.js'

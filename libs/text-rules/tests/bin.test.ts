@@ -10,7 +10,7 @@ import { formatMessage, main, parseArgv, REAL_DEPS, relativeToCwd, stripCommitCo
 import type { IgnoreCheck, MainDependencies } from '../src/main.js'
 import { buildRules } from '../src/rules.js'
 import { sentence } from './helpers/strings.js'
-import { givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../living-docs/src/vitest/step.js'
+import { givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../../tools/living-docs/src/vitest/step.js'
 import { explains } from './helpers/explains.js'
 
 // 感嘆符の literal は日本語の文字列で no-exclamation-question-mark に止められるので、入力例は日本語を含まない定数に置く。

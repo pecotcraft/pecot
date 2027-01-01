@@ -14,7 +14,7 @@ import { After, Given, Then, type World } from '@cucumber/cucumber'
 import { parse } from 'yaml'
 import { z } from 'zod'
 
-import { operationValue, requireModelToken, requireNoPrivateKey, requireOperations, requireVariable } from '../../../../scenario-runs/src/cucumber-github/workflows.js'
+import { operationValue, requireModelToken, requireNoPrivateKey, requireOperations, requireVariable } from '../../../../../tools/scenario-runs/src/cucumber-github/workflows.js'
 import { recordActionResult } from '../../support/action-results.js'
 import type { EventFactory } from '../../support/events.js'
 import { setStepLog } from '../../support/step-log.js'

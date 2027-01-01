@@ -2,7 +2,7 @@ import path from 'node:path'
 
 import { configDefaults, defineConfig } from 'vitest/config'
 
-import { allureReporter } from '../../../../libs/living-docs/src/vitest/allure-reporter.js'
+import { allureReporter } from '../../../../tools/living-docs/src/vitest/allure-reporter.js'
 
 const testDirectories = [
   'scripts/eslint/2layer/tests',
@@ -29,7 +29,7 @@ export default defineConfig({
     include: testDirectories.map(directory => `${directory}/**/*.test.ts`),
     exclude: ['**/node_modules/**', '**/dist/**'],
     setupFiles: [
-      path.resolve(import.meta.dirname, '../../../../libs/living-docs/src/vitest/unique-titles.ts'),
+      path.resolve(import.meta.dirname, '../../../../tools/living-docs/src/vitest/unique-titles.ts'),
       path.resolve(import.meta.dirname, 'vitest.setup.ts'),
     ],
     // 子プロセスや実際の ESLint を起動するテストがある。cli の設定と同じ上限にする。

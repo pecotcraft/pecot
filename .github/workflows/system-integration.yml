@@ -72,7 +72,7 @@ jobs:
           NX_BASE: ${{ steps.shas.outputs.base }}
           NX_HEAD: ${{ steps.shas.outputs.head }}
           NO_PREV: ${{ steps.shas.outputs.noPreviousBuild }}
-        run: libs/ci/bin/list-test-lanes.sh "$NX_BASE" "$NX_HEAD" >> "$GITHUB_OUTPUT"
+        run: tools/ci/bin/list-test-lanes.sh "$NX_BASE" "$NX_HEAD" >> "$GITHUB_OUTPUT"
 
       # テスト環境・AWS の鍵を読むテストスイートを system-tests の job に分ける。lanes・count は分ける前の一覧のまま result の job が読む。
       - name: Split test lanes
@@ -173,13 +173,13 @@ jobs:
 
       - &prefetch
         name: Start pulling dev container image
-        run: libs/ci/bin/dev-container.sh prefetch
+        run: tools/ci/bin/dev-container.sh prefetch
 
       # GITHUB_ACTIONS は nx の ::group:: で切り出しが崩れるため、env に渡さない。
       - &tests-up
         name: Start dev container
         id: up
-        run: libs/ci/bin/dev-container.sh up
+        run: tools/ci/bin/dev-container.sh up
 
       # exec の cwd は /workspaces/base のため、cd してから動かす。
       - name: Run checks
@@ -188,12 +188,12 @@ jobs:
           PECOT_CI_IMAGE: ${{ steps.up.outputs.image }}
         run: &tests-run |
           # shellcheck disable=SC2016
-          libs/ci/bin/dev-container.sh exec -- 'cd /workspaces/base/pecot && libs/ci/bin/run-pr-checks.sh --part=tests --lane="$CHECKS_LANE" "$NX_BASE" "$NX_HEAD"'
+          tools/ci/bin/dev-container.sh exec -- 'cd /workspaces/base/pecot && tools/ci/bin/run-pr-checks.sh --part=tests --lane="$CHECKS_LANE" "$NX_BASE" "$NX_HEAD"'
 
       - &restore-owner
         name: Restore workspace owner
         if: always()
-        run: libs/ci/bin/dev-container.sh restore-owner
+        run: tools/ci/bin/dev-container.sh restore-owner
 
       # チェックが途中で止まると完了の印が付かないため、印が無ければ失敗にする。
       - &job-summary
@@ -202,7 +202,7 @@ jobs:
         env:
           UP_OUTCOME: ${{ steps.up.outcome }}
           PECOT_CI_IMAGE: ${{ steps.up.outputs.image }}
-        run: libs/ci/bin/finish-ci-summary.sh
+        run: tools/ci/bin/finish-ci-summary.sh
 
       - &upload-test-logs
         name: Upload logs
@@ -222,7 +222,7 @@ jobs:
           MSG_NO_RESULTS: "テストは成功しましたが、テストレポートの結果が 1 件もありません。"
         run: |
           set -euo pipefail
-          results=$(jq -r --arg lane "$CHECKS_LANE" '.[] | select("\(.project):\(.target)" == $lane) | .results // empty' libs/ci/src/test_report/report-lanes.json)
+          results=$(jq -r --arg lane "$CHECKS_LANE" '.[] | select("\(.project):\(.target)" == $lane) | .results // empty' tools/ci/src/test_report/report-lanes.json)
           if [ -n "$results" ] && ! compgen -G "$results/*-result.json" > /dev/null; then
             echo "::error::$CHECKS_LANE: $MSG_NO_RESULTS ($results)"
             exit 1
@@ -239,7 +239,7 @@ jobs:
           stage="$RUNNER_TEMP/ci-results"
           partial="$RUNNER_TEMP/ci-results.partial"
           rm -rf "$stage" "$partial"
-          results=$(python3 libs/ci/src/test_report/lanes.py | jq -r --arg lane "$CHECKS_LANE" '.[] | select(.lane == $lane) | .results')
+          results=$(python3 tools/ci/src/test_report/lanes.py | jq -r --arg lane "$CHECKS_LANE" '.[] | select(.lane == $lane) | .results')
           if [ -n "$results" ] && [ -d "$results" ]; then
             mkdir -p "$partial/$(dirname "$results")"
             cp -R "$results" "$partial/$(dirname "$results")/"
@@ -271,6 +271,7 @@ jobs:
           path: |
             .githooks/test-results/*/cucumber-messages/messages.ndjson
             libs/*/test-results/*/cucumber-messages/messages.ndjson
+            tools/*/test-results/*/cucumber-messages/messages.ndjson
             plugins/*/test-results/*/cucumber-messages/messages.ndjson
           retention-days: 30
           overwrite: true
@@ -364,7 +365,7 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.sandbox-token.outputs.token }}
           PECOT_RUN_TOKEN: ${{ github.token }}
-        run: libs/ci/bin/sandbox-repo.sh sweep
+        run: tools/ci/bin/sandbox-repo.sh sweep
 
       - name: Create sandbox repository
         id: sandbox-repo
@@ -373,7 +374,7 @@ jobs:
           GH_TOKEN: ${{ steps.sandbox-token.outputs.token }}
         run: |
           set -euo pipefail
-          libs/ci/bin/sandbox-repo.sh create "$((SANDBOX_INDEX_BASE + 1))" > "$RUNNER_TEMP/sandbox-repo"
+          tools/ci/bin/sandbox-repo.sh create "$((SANDBOX_INDEX_BASE + 1))" > "$RUNNER_TEMP/sandbox-repo"
           cat "$RUNNER_TEMP/sandbox-repo" >> "$GITHUB_OUTPUT"
           sed -e 's/^repository=/PECOT_SANDBOX_REPOSITORY=/' -e 's/^project_number=/PECOT_SANDBOX_PROJECT_NUMBER=/' "$RUNNER_TEMP/sandbox-repo" >> "$GITHUB_ENV"
 
@@ -386,7 +387,7 @@ jobs:
           GH_TOKEN: ${{ steps.sandbox-token.outputs.token }}
         run: |
           set -euo pipefail
-          libs/ci/bin/sandbox-repo.sh create "$((SANDBOX_INDEX_BASE + 2))" > "$RUNNER_TEMP/sandbox-repo-second"
+          tools/ci/bin/sandbox-repo.sh create "$((SANDBOX_INDEX_BASE + 2))" > "$RUNNER_TEMP/sandbox-repo-second"
           cat "$RUNNER_TEMP/sandbox-repo-second" >> "$GITHUB_OUTPUT"
           sed -e 's/^repository=/PECOT_SANDBOX_SECOND_REPOSITORY=/' -e 's/^project_number=/PECOT_SANDBOX_SECOND_PROJECT_NUMBER=/' "$RUNNER_TEMP/sandbox-repo-second" >> "$GITHUB_ENV"
 
@@ -397,7 +398,7 @@ jobs:
           role-to-assume: ${{ secrets.PECOT_CI_AWS_READER_ROLE_ARN || vars.PECOT_CI_AWS_READER_ROLE_ARN }}
           aws-region: ${{ secrets.PECOT_CI_AWS_READER_REGION || vars.PECOT_CI_AWS_READER_REGION }}
 
-      # 期限切れの一時の認証情報。テスト用アカウントの Lambda 関数が毎日発行し、SSM のパラメータに保存する（libs/ci/templates/ci-aws-reader/template.yaml）。
+      # 期限切れの一時の認証情報。テスト用アカウントの Lambda 関数が毎日発行し、SSM のパラメータに保存する（tools/ci/templates/ci-aws-reader/template.yaml）。
       - name: Get expired AWS credentials
         if: matrix.lane == 'pecot-tools:test-features-aws'
         env:
@@ -461,8 +462,8 @@ jobs:
           GH_TOKEN: ${{ steps.cleanup-token.outputs.token }}
         run: |
           set -euo pipefail
-          libs/ci/bin/sandbox-repo.sh delete "pecotcraft/pecot-ci-tmp-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$((SANDBOX_INDEX_BASE + 1))"
-          libs/ci/bin/sandbox-repo.sh delete "pecotcraft/pecot-ci-tmp-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$((SANDBOX_INDEX_BASE + 2))"
+          tools/ci/bin/sandbox-repo.sh delete "pecotcraft/pecot-ci-tmp-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$((SANDBOX_INDEX_BASE + 1))"
+          tools/ci/bin/sandbox-repo.sh delete "pecotcraft/pecot-ci-tmp-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$((SANDBOX_INDEX_BASE + 2))"
 
       - *restore-owner
       - *job-summary
@@ -493,4 +494,4 @@ jobs:
           LANES_COUNT: ${{ needs.lanes.outputs.count }}
           LANES_JSON: ${{ needs.lanes.outputs.lanes }}
           GH_TOKEN: ${{ github.token }}
-        run: libs/ci/bin/check-ci-result.sh
+        run: tools/ci/bin/check-ci-result.sh

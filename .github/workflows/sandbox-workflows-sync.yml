@@ -6,8 +6,8 @@ on:
     branches: [main]
     paths:
       - plugins/pecot-workflow/cli/workflows/pecot-*.yml
-      - libs/ci/src/sandbox-ops.yml
-      - libs/ci/bin/sandbox-workflows-sync.sh
+      - tools/ci/src/sandbox-ops.yml
+      - tools/ci/bin/sandbox-workflows-sync.sh
       - .github/workflows/sandbox-workflows-sync.yml
   workflow_dispatch:
 
@@ -43,4 +43,4 @@ jobs:
       - name: Sync sandbox workflows
         env:
           GH_TOKEN: ${{ steps.sandbox-token.outputs.token }}
-        run: libs/ci/bin/sandbox-workflows-sync.sh pecotcraft/pecot-sandbox 3
+        run: tools/ci/bin/sandbox-workflows-sync.sh pecotcraft/pecot-sandbox 3

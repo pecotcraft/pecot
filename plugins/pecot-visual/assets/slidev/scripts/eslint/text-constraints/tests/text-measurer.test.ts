@@ -8,8 +8,8 @@ import {
   hasBoldEmphasis,
   hasDisallowedEmTag,
 } from '@v-slidev/eslint-shared';
-import { explains } from '../../../../../../../../libs/living-docs/src/vitest/explains.js';
-import { givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../../../../../../../libs/living-docs/src/vitest/step.js';
+import { explains } from '../../../../../../../../tools/living-docs/src/vitest/explains.js';
+import { givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../../../../../../../tools/living-docs/src/vitest/step.js';
 
 describe('stripHtmlTags', () => {
   it('<strong> タグを含む文字列を渡すと、タグを除いた文字列を返す', async () => {

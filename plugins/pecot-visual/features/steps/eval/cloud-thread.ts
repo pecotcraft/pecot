@@ -1,7 +1,7 @@
 import { homedir } from 'node:os'
 import path from 'node:path'
 
-import { defineEvalContext } from '../../../../../libs/scenario-runs/src/cucumber/eval/context.js'
+import { defineEvalContext } from '../../../../../tools/scenario-runs/src/cucumber/eval/context.js'
 
 function quoted(value: string): string {
   return JSON.stringify(value)

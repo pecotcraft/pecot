@@ -7,7 +7,7 @@ import path from 'node:path'
 import { Given, Then, When } from '@cucumber/cucumber'
 import { isCallToolResult } from '@modelcontextprotocol/client'
 
-import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
+import type { AssertWorld } from '../../../../../tools/scenario-runs/src/cucumber/assert/world.js'
 import { ALLOWLIST } from '../../../cli/src/mcp/tools/index.js'
 import { loadVersionFromPluginJson } from '../../../cli/src/version.js'
 import { CLI_DIST, PLUGIN_MANIFEST } from '../../../cli/tests/_helpers/mcp-stdio.js'

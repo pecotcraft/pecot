@@ -2,7 +2,7 @@
 // 振る舞いの項目の ID を、vitest の verifies の呼び出しの引数から集める。コメントの中の ID は数えない。
 import { globSync, readFileSync } from 'node:fs'
 
-import { compareText } from '../../../../../libs/docs-site/src/domain/utility.js'
+import { compareText } from '../../../../../tools/docs-site/src/domain/utility.js'
 
 const ID = /(?<![\w\-])PW-[A-Z0-9\-]+-\d{2}(?![\w\-])/gv
 // 2 つ目の引数が文字列のリテラルでない verifies の呼び出し

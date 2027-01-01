@@ -6,7 +6,7 @@ import path from 'node:path'
 
 import { Given, Then, When } from '@cucumber/cucumber'
 
-import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
+import type { AssertWorld } from '../../../../../tools/scenario-runs/src/cucumber/assert/world.js'
 import { MOUNT_ROOT_ENV } from '../../../cli/src/mcp/windows-path.js'
 import { buildPng } from '../../../cli/tests/_helpers/image-fixture.js'
 import { invokeTool, resultOf, useCaller } from './tool-call.js'

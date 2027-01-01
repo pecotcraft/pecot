@@ -73,7 +73,7 @@ nx_graph_json() {
 }
 
 # CI のテストスイートとキャッシュの対象にしない target。claude plugin eval で子のエージェントを呼ぶので、手で起動する（cache: false）。
-# libs/ci/tests の lane_targets.py が、下の 3 つの変数の行を読む。
+# tools/ci/tests の lane_targets.py が、下の 3 つの変数の行を読む。
 NX_LANE_EXCLUDED_TARGETS="test-features-eval"
 # 名前が test で始まらないが、CI のテストスイートと同じく実行する target。@eval の実行の記録を Allure の結果にする。
 NX_LANE_EXTRA_TEST_TARGETS="eval-records"

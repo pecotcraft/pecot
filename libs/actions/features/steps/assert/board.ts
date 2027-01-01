@@ -3,7 +3,7 @@
 // Scenario のボードのカードと Issue を用意し、board-sync の action が変更した結果を確認する step
 import { Before, Given, Then, When, type World } from '@cucumber/cucumber'
 
-import { requireArchivedIssue } from '../../../../scenario-runs/src/cucumber-github/workflows.js'
+import { requireArchivedIssue } from '../../../../../tools/scenario-runs/src/cucumber-github/workflows.js'
 import { addCard, boardOf, boardRunOf, boardScenarioOf, cardOf, factsOf, onlyCard } from '../../support/board.js'
 import type { Board, BoardChange, BoardScenario, Card } from '../../support/board.js'
 import { createErrorReply, errorReplyOf, failureOf } from '../../support/github-errors.js'

@@ -1,7 +1,7 @@
 // Scenario の実行の方法。同じ文の step を、テストレベルごとの方法で実行するために使用する
 import type { World } from '@cucumber/cucumber'
 
-import { AssertWorld } from '../../../scenario-runs/src/cucumber/assert/world.js'
+import { AssertWorld } from '../../../../tools/scenario-runs/src/cucumber/assert/world.js'
 
 /**
 実物の GitHub の実行の終わりを待つ step の上限（ミリ秒）

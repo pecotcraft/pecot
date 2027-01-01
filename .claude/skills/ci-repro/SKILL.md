@@ -69,13 +69,13 @@ PR の CI の job が失敗したときに使い、Step 4 で失敗したテス�
 - pytest のテスト（githooks と ci）。リポジトリのルートで実行する
 
   ```bash
-  libs/ci/bin/run-pytest.sh <テストのファイル>::<テストの関数の名前>
+  tools/ci/bin/run-pytest.sh <テストのファイル>::<テストの関数の名前>
   ```
 
 - bats のテスト。リポジトリのルートで、失敗したテストのファイルを 1 つ指定する
 
   ```bash
-  BATS_LIB_PATH="$PWD/libs/ci/src/test_report/bats:$PWD/node_modules" node_modules/.bin/bats <テストのファイル>
+  BATS_LIB_PATH="$PWD/tools/ci/src/test_report/bats:$PWD/node_modules" node_modules/.bin/bats <テストのファイル>
   ```
 
 - `.feature` の Scenario。target が `test-features` のときは、Scenario の名前を指定する。Cucumber.js は、名前を正規表現として読む

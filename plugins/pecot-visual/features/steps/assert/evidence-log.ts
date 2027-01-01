@@ -7,7 +7,7 @@ import path from 'node:path'
 
 import { Given, Then } from '@cucumber/cucumber'
 
-import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
+import type { AssertWorld } from '../../../../../tools/scenario-runs/src/cucumber/assert/world.js'
 import type { EvidenceItem } from '../../../cli/src/domain/evidence-xlsx/spec-schema.js'
 import { OOXML_NS, parsePart } from '../../../cli/tests/_helpers/ooxml-parts.js'
 import { captionRow, cellAt, cellsOf, hyperlinksOf, linkBelowCaption, sheetLocation, sheetXml, type Cell } from './evidence-command.js'

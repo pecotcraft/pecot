@@ -6,7 +6,7 @@ import path from 'node:path'
 
 import { Given, When } from '@cucumber/cucumber'
 
-import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
+import type { AssertWorld } from '../../../../../tools/scenario-runs/src/cucumber/assert/world.js'
 import { createProject, registerPages } from './deck-lint.js'
 import { inWork } from './in-process-server.js'
 import { targetOf } from './slide-operation.js'

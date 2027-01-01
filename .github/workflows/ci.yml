@@ -50,7 +50,7 @@ jobs:
 
       - &prefetch
         name: Start pulling dev container image
-        run: libs/ci/bin/dev-container.sh prefetch
+        run: tools/ci/bin/dev-container.sh prefetch
 
       - name: Derive base and head SHAs
         id: shas
@@ -63,7 +63,7 @@ jobs:
         id: up
         env:
           NO_PREV: ${{ steps.shas.outputs.noPreviousBuild }}
-        run: libs/ci/bin/dev-container.sh up
+        run: tools/ci/bin/dev-container.sh up
 
       # exec の cwd は /workspaces/base のため、cd してから動かす。
       - name: Run checks
@@ -73,12 +73,12 @@ jobs:
           PECOT_CI_IMAGE: ${{ steps.up.outputs.image }}
         run: |
           # shellcheck disable=SC2016
-          libs/ci/bin/dev-container.sh exec -- 'cd /workspaces/base/pecot && libs/ci/bin/run-pr-checks.sh --part="$CHECKS_PART" "$NX_BASE" "$NX_HEAD"'
+          tools/ci/bin/dev-container.sh exec -- 'cd /workspaces/base/pecot && tools/ci/bin/run-pr-checks.sh --part="$CHECKS_PART" "$NX_BASE" "$NX_HEAD"'
 
       - &restore-owner
         name: Restore workspace owner
         if: always()
-        run: libs/ci/bin/dev-container.sh restore-owner
+        run: tools/ci/bin/dev-container.sh restore-owner
 
       # チェックが途中で止まると完了の印が付かないため、印が無ければ失敗にする。
       - &job-summary
@@ -87,7 +87,7 @@ jobs:
         env:
           UP_OUTCOME: ${{ steps.up.outcome }}
           PECOT_CI_IMAGE: ${{ steps.up.outputs.image }}
-        run: libs/ci/bin/finish-ci-summary.sh
+        run: tools/ci/bin/finish-ci-summary.sh
 
       - name: Upload logs
         if: always()
@@ -171,7 +171,7 @@ jobs:
           REPO: ${{ github.repository }}
           QUEUE_BASE: ${{ github.event.merge_group.base_sha }}
           QUEUE_HEAD: ${{ github.event.merge_group.head_sha }}
-        run: libs/ci/bin/find-pr-ci-base.sh >> "$GITHUB_OUTPUT"
+        run: tools/ci/bin/find-pr-ci-base.sh >> "$GITHUB_OUTPUT"
 
       # fork の PR では、テスト環境につなぐ target を外し、警告に残す。
       - name: List test lanes
@@ -193,7 +193,7 @@ jobs:
             args+=("--skip-target=test-features-github,test-features-aws")
             echo "::warning::$MSG_FORK_SKIP"
           fi
-          libs/ci/bin/list-test-lanes.sh "${args[@]}" "$NX_BASE" "$NX_HEAD" >> "$GITHUB_OUTPUT"
+          tools/ci/bin/list-test-lanes.sh "${args[@]}" "$NX_BASE" "$NX_HEAD" >> "$GITHUB_OUTPUT"
 
       # 一部の Scenario だけを実行するテストスイートと、その Scenario。テストレポートが、実行しなかった Scenario の結果を前の結果から補う。
       - name: Write lane scenarios
@@ -231,7 +231,7 @@ jobs:
           SKIPPED: ${{ steps.list.outputs.skipped }}
         run: |
           set -euo pipefail
-          source libs/ci/src/pr-run.sh
+          source tools/ci/src/pr-run.sh
           pr=""
           if [[ "$PR_RUN" =~ ^[0-9]+$ ]] && [[ "$PR_HEAD" =~ ^[0-9a-f]{40}$ ]]; then
             pr=$(pr_number_from_head_ref "$HEAD_REF") || pr=""
@@ -317,7 +317,7 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
           HEAD_REF: ${{ github.event.merge_group.head_ref }}
           REPO: ${{ github.repository }}
-        run: libs/ci/bin/fetch-pr-nx-cache.sh
+        run: tools/ci/bin/fetch-pr-nx-cache.sh
 
       - name: Download nx cache
         id: nxdl
@@ -337,12 +337,12 @@ jobs:
           REPO: ${{ github.repository }}
           SRC_RUN_ID: ${{ steps.nxsrc.outputs.run_id }}
           ARTIFACT_NAME: nx-cache-tests-${{ matrix.slug }}
-        run: libs/ci/bin/fetch-pr-nx-cache.sh --download-failed
+        run: tools/ci/bin/fetch-pr-nx-cache.sh --download-failed
 
       # GITHUB_ACTIONS は nx の ::group:: で切り出しが崩れるため、env に渡さない。
       - name: Start dev container
         id: up
-        run: libs/ci/bin/dev-container.sh up
+        run: tools/ci/bin/dev-container.sh up
 
       # exec の cwd は /workspaces/base のため、cd してから動かす。
       - name: Run checks
@@ -351,7 +351,7 @@ jobs:
           PECOT_CI_IMAGE: ${{ steps.up.outputs.image }}
         run: |
           # shellcheck disable=SC2016
-          libs/ci/bin/dev-container.sh exec -- 'cd /workspaces/base/pecot && libs/ci/bin/run-pr-checks.sh --part=tests --lane="$CHECKS_LANE" "$NX_BASE" "$NX_HEAD"'
+          tools/ci/bin/dev-container.sh exec -- 'cd /workspaces/base/pecot && tools/ci/bin/run-pr-checks.sh --part=tests --lane="$CHECKS_LANE" "$NX_BASE" "$NX_HEAD"'
 
       - *restore-owner
 
@@ -386,7 +386,7 @@ jobs:
           MSG_NO_RESULTS: "テストは成功しましたが、テストレポートの結果が 1 件もありません。"
         run: |
           set -euo pipefail
-          results=$(jq -r --arg lane "$CHECKS_LANE" '.[] | select("\(.project):\(.target)" == $lane) | .results // empty' libs/ci/src/test_report/report-lanes.json)
+          results=$(jq -r --arg lane "$CHECKS_LANE" '.[] | select("\(.project):\(.target)" == $lane) | .results // empty' tools/ci/src/test_report/report-lanes.json)
           if [ -n "$results" ] && ! compgen -G "$results/*-result.json" > /dev/null; then
             echo "::error::$CHECKS_LANE: $MSG_NO_RESULTS ($results)"
             exit 1
@@ -402,7 +402,7 @@ jobs:
           stage="$RUNNER_TEMP/ci-results"
           partial="$RUNNER_TEMP/ci-results.partial"
           rm -rf "$stage" "$partial"
-          results=$(python3 libs/ci/src/test_report/lanes.py | jq -r --arg lane "$CHECKS_LANE" '.[] | select(.lane == $lane) | .results')
+          results=$(python3 tools/ci/src/test_report/lanes.py | jq -r --arg lane "$CHECKS_LANE" '.[] | select(.lane == $lane) | .results')
           if [ -n "$results" ] && [ -d "$results" ]; then
             mkdir -p "$partial/$(dirname "$results")"
             cp -R "$results" "$partial/$(dirname "$results")/"
@@ -432,6 +432,7 @@ jobs:
           path: |
             .githooks/test-results/*/cucumber-messages/messages.ndjson
             libs/*/test-results/*/cucumber-messages/messages.ndjson
+            tools/*/test-results/*/cucumber-messages/messages.ndjson
             plugins/*/test-results/*/cucumber-messages/messages.ndjson
           retention-days: 30
           overwrite: true
@@ -467,7 +468,7 @@ jobs:
           PRE_COMMIT_TO_REF: HEAD
           PECOT_VERSION_PLAN_BASE: origin/main
           PECOT_VERSION_PLAN_STRICT: "1"
-        run: libs/ci/bin/check-version-plan.sh
+        run: tools/ci/bin/check-version-plan.sh
 
   ci-result:
     needs: [checks, lanes, tests]
@@ -491,4 +492,4 @@ jobs:
           LINT_MODE: ${{ needs.lanes.outputs.lint }}
           LANES_JSON: ${{ needs.lanes.outputs.lanes }}
           GH_TOKEN: ${{ github.token }}
-        run: libs/ci/bin/check-ci-result.sh
+        run: tools/ci/bin/check-ci-result.sh

@@ -7,7 +7,7 @@ import path from 'node:path'
 import { Given, Then } from '@cucumber/cucumber'
 import type { Client } from '@modelcontextprotocol/client'
 
-import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
+import type { AssertWorld } from '../../../../../tools/scenario-runs/src/cucumber/assert/world.js'
 import { slideSyncTool } from '../../../cli/src/mcp/tools/slide-sync.js'
 import { connectInProcess, inWork, localizeInput, useInProcess } from './in-process-server.js'
 import { recordProjectFiles } from './project-files.js'

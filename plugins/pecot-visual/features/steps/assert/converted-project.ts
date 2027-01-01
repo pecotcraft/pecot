@@ -7,7 +7,7 @@ import path from 'node:path'
 
 import { Given, When } from '@cucumber/cucumber'
 
-import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
+import type { AssertWorld } from '../../../../../tools/scenario-runs/src/cucumber/assert/world.js'
 import { ensureProjectThemeLinked, linkedThemeDefaultDependencies } from '../../../cli/src/commands/slidev-project/linked-theme.js'
 import { slideConvertDefaultDependencies } from '../../../cli/src/commands/slidev-to-pptx/convert.js'
 import { pluginDependencyRoot } from '../../../cli/src/infra/_shared/dependency-root.js'

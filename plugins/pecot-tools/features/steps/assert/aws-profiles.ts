@@ -7,13 +7,13 @@ import { createServer } from 'node:http'
 
 import { Given } from '@cucumber/cucumber'
 
-import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
+import type { AssertWorld } from '../../../../../tools/scenario-runs/src/cucumber/assert/world.js'
 import { isRecord } from '../../../cli/tests/_helpers/records.js'
 import { awsConfigPath, awsCredentialsPath } from './awscli-environment.js'
 import { scenarioDirectory, sessionOf, type Session } from './session.js'
 
 const ACCOUNT_CALL_TIMEOUT_MS = 120_000
-// テスト用アカウントの資源の名前（libs/ci/templates/ci-aws-reader/template.yaml）
+// テスト用アカウントの資源の名前（tools/ci/templates/ci-aws-reader/template.yaml）
 export const RESOURCE_PREFIX = 'pecot-ci-aws-reader-'
 const DEFAULT_REGION = 'ap-northeast-1'
 // AWS に存在しないアクセスキー

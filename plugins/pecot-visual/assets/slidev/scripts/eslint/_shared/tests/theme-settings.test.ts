@@ -2,8 +2,8 @@ import { describe, it } from 'vitest';
 import assert from 'node:assert/strict';
 
 import { readThemeSettings } from '../lib/theme-settings.ts';
-import { explains } from '../../../../../../../../libs/living-docs/src/vitest/explains.js';
-import { givenStepSync, thenStepSync, whenStepSync } from '../../../../../../../../libs/living-docs/src/vitest/step.js';
+import { explains } from '../../../../../../../../tools/living-docs/src/vitest/explains.js';
+import { givenStepSync, thenStepSync, whenStepSync } from '../../../../../../../../tools/living-docs/src/vitest/step.js';
 
 describe('readThemeSettings', () => {
   it('settings が無いと、空の値を返す', async () => {

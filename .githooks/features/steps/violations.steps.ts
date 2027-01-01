@@ -17,11 +17,16 @@ Given(/^開発者が、ルート直下に `([^`]+)` のディレクトリを追�
 })
 
 // `scripts` という名前のディレクトリを追加する場所
-const PARENTS = new Map([['ci の project', 'libs/ci'], ['Spec Kit の `.specify/`', '.specify']])
+const PARENTS = new Map([['ci の project', 'tools/ci'], ['Spec Kit の `.specify/`', '.specify']])
 
 Given(/^開発者が、(ci の project|Spec Kit の `\.specify\/`) に `scripts` という名前のディレクトリを追加している$/, function (this: HookWorld, place: string) {
   this.subject = `${PARENTS.get(place) ?? ''}/scripts/`
   stage(this, `${this.subject}run.sh`, '#!/bin/sh\n')
+  useCommitHook(this, '.githooks/pre-commit/check-project-layout.sh')
+})
+
+Given(literal('`tools/link-check/` に、`project.json` が追加されている'), function (this: HookWorld) {
+  stage(this, 'tools/link-check/project.json', '{"name": "sample"}\n')
   useCommitHook(this, '.githooks/pre-commit/check-project-layout.sh')
 })
 
@@ -91,6 +96,7 @@ const COMMITS = [
   '開発者が、プラグインのスキルを変更して commit する',
   '開発者が、その SKILL.md を commit する',
   '開発者が、その test-levels.txt を commit する',
+  '開発者が、`project.json` を commit する',
 ]
 for (const step of COMMITS) {
   When(step, function (this: HookWorld) {

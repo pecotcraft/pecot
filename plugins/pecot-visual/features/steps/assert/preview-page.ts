@@ -7,7 +7,7 @@ import { createServer } from 'node:http'
 
 import { Given, Then, When } from '@cucumber/cucumber'
 
-import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
+import type { AssertWorld } from '../../../../../tools/scenario-runs/src/cucumber/assert/world.js'
 import { launchChromium, type launchHeadless } from '../../../cli/src/infra/playwright/launch.js'
 import { inWork } from './in-process-server.js'
 import { localUrl, recordResponse } from './preview-request.js'
