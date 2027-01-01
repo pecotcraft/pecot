@@ -92,7 +92,7 @@ Feature: pecot-board-sync
   @req-pecot-board-sync-006
   Rule: pecot-board-sync.yml は、ボードの同期の実行の間、次の同期が開始されると、100 件までの待機中の同期を、取り消さずに 1 件ずつ実行する
 
-    @system-integration @github @sandbox-exclusive @sandbox-main-pecot-board-sync
+    @system-integration @github @sandbox-exclusive @sandbox-main-pecot-board-sync @scenario-pecot-board-sync-009
     Scenario: PR の同期の待機中に Issue を閉じると、PR の同期のチェックが成功になる
       Given 利用者のリポに、ボードの同期のワークフローがある
       And 手動で開始した 3 件のボードの同期のうち、1 件が、実行中になっている
@@ -103,7 +103,7 @@ Feature: pecot-board-sync
       And Issue を閉じて開始した同期が、成功になる
       And 5 件の同期の実行時間が、互いに重ならない
 
-    @system
+    @system @scenario-pecot-board-sync-010
     Scenario: PR の同期の待機中に別の PR を作成すると、2 件の PR の同期のチェックが成功になる
       Given 利用者のリポに、ボードの同期のワークフローがある
       And 手動で開始したボードの同期が、実行中になっている
