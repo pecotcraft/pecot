@@ -354,7 +354,94 @@ remoteBranch にあり、local に同じ変更（patch-id）の無いコミッ�
 */
 export function remoteOnlyChanges(cwd: string, local: string, remoteBranch: string, excluded: readonly string[]): readonly string[] {
   const arguments_ = ['rev-list', '--right-only', '--cherry-pick', '--no-merges', `${local}...${remoteBranch}`, ...excluded.map(reference => `^${reference}`), '--']
+  return outputLines(arguments_, cwd)
+}
+
+function outputLines(arguments_: readonly string[], cwd: string): readonly string[] {
   return runGit(arguments_, { cwd, check: true }).stdout.split('\n').filter(line => line !== '')
+}
+
+/**
+head から届き、excluded のどれからも届かないコミットの SHA
+*/
+export function commitsReachableOnlyFrom(cwd: string, heads: readonly string[], excluded: readonly string[]): readonly string[] {
+  return outputLines(['rev-list', ...heads, ...excluded.map(reference => `^${reference}`), '--'], cwd)
+}
+
+/**
+head から届き、excluded のどれからも届かないマージコミットの SHA
+*/
+export function mergeCommits(cwd: string, head: string, excluded: readonly string[]): readonly string[] {
+  return outputLines(['rev-list', '--merges', head, ...excluded.map(reference => `^${reference}`), '--'], cwd)
+}
+
+function filesFromNulls(text: string): readonly string[] {
+  return text.split('\0').filter(file => file !== '')
+}
+
+/**
+マージコミットで、自動のマージの結果から変更したファイル。コンフリクトを解消したファイルも含む
+*/
+export function filesChangedInMerge(cwd: string, merge: string): readonly string[] {
+  const remerged = runGit(['show', '--remerge-diff', '--format=', '--name-only', '-z', merge, '--'], { cwd })
+  // git 2.36 より前は remerge-diff が無いので、どの親とも異なるファイルにする
+  const changed = remerged.exitCode === 0 ? remerged : runGit(['diff-tree', '-r', '-c', '--name-only', '--no-commit-id', '-z', merge, '--'], { cwd, check: true })
+  return filesFromNulls(changed.stdout)
+}
+
+/**
+2 つの ref で内容が異なるファイル
+*/
+export function differingFiles(cwd: string, a: string, b: string): readonly string[] {
+  return filesFromNulls(runGit(['diff-tree', '-r', '--name-only', '--no-renames', '-z', a, b, '--'], { cwd, check: true }).stdout)
+}
+
+/**
+base からの ours と theirs の変更を、作業ツリーを変更せずにマージした木。コンフリクトしたか、git が --merge-base に対応していなければ undefined
+*/
+export function mergedTree(cwd: string, base: string, ours: string, theirs: string): string | undefined {
+  const arguments_ = ['merge-tree', '--write-tree', '--no-messages', `--merge-base=${base}`, ours, theirs]
+  const result = runGit(arguments_, { cwd })
+  if (result.exitCode === 0) return pythonStrip(result.stdout)
+  // 1 はコンフリクト、129 は git 2.40 より前の、使用方法の誤り
+  if (result.exitCode === 1 || result.exitCode === 129) return undefined
+  throw new GitCommandError(arguments_, result)
+}
+
+export interface CommitSummary {
+  readonly sha: string
+  /**
+  コミットした日時（ISO 8601）
+  */
+  readonly committedAt: string
+  readonly subject: string
+}
+
+/**
+コミットの日時と件名。shas の順に返す
+*/
+export function commitSummaries(cwd: string, shas: readonly string[]): readonly CommitSummary[] {
+  return shas.length === 0
+    ? []
+    : outputLines(['log', '--no-walk=unsorted', '--format=%H%x09%cI%x09%s', ...shas, '--'], cwd).map((line): CommitSummary => {
+        const [sha = '', committedAt = '', ...subject] = line.split('\t')
+        return { sha, committedAt, subject: subject.join('\t') }
+      })
+}
+
+/**
+手元の branch が、これまでに指したコミット。reflog が無ければ空
+*/
+export function pastPositions(cwd: string, branch: string): readonly string[] {
+  return (gitStdout(['reflog', 'show', '--format=%H', `refs/heads/${branch}`], { cwd }) ?? '').split('\n').filter(line => line !== '')
+}
+
+/**
+PR の head を取得する。PR の番号ごとの refs/pull/<N>/head は、ブランチの削除と強制 push の後も GitHub に残る
+*/
+export async function fetchPullRequestHeads(cwd: string, remote: string, numbers: readonly number[], signal?: Readonly<AbortSignal>): Promise<FetchResult> {
+  const result = await runGitAsync(['fetch', remote, ...numbers.map(number => `refs/pull/${String(number)}/head`)], { cwd, env: NON_INTERACTIVE_GIT, timeoutMilliseconds: REMOTE_TIMEOUT_MILLISECONDS, signal })
+  return { succeeded: result.exitCode === 0, stderr: result.stderr }
 }
 
 /**

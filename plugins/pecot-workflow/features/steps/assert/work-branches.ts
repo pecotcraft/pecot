@@ -1,7 +1,7 @@
 // 作業のブランチと、親の PR の前提と、PR を作成する前の確認の呼び出し。ブランチは、origin につないだ一時の git リポに作成する
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのは一時のリポだけ */
 import assert from 'node:assert/strict'
-import { existsSync, writeFileSync } from 'node:fs'
+import { writeFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { Given, Then, When, type World } from '@cucumber/cucumber'
@@ -13,7 +13,7 @@ import type { Sandbox } from '../../../cli/tests/parity/setup.js'
 
 import { assertProblems, problemsOf } from './check-problems.js'
 import { callTools, configFiles, configJson, git, sandboxOf, stateOf, useFakeGit, writeTree } from './common-tools-world.js'
-import { doublesOf, hasDoubles } from './doubles.js'
+import { doublesOf, hasDoubles, isComponentIntegration } from './doubles.js'
 
 const RECORD = '.pecot/state/.pecot-base'
 const SESSION_TITLE = '.pecot/state/.pecot-session-title'
@@ -85,11 +85,11 @@ function closedAt(time: string, status: 'closed' | 'merged'): Record<string, unk
 /**
 親の PR の状態を、list_pull_requests の結果にする
 */
-export function setParentPullRequest(world: World, status: 'closed' | 'merged' | 'open', base = 'main'): void {
+export function setParentPullRequest(world: World, status: 'closed' | 'merged' | 'open', base = 'main', headSha?: string): void {
   const parent = PARENTS.get(world)
   if (parent === undefined) throw new Error('親のブランチがありません')
   const state = status === 'open' ? { state: 'open' } : closedAt('2026-11-01T00:00:00Z', status)
-  LISTED.set(world, [{ number: parent.number, ...state, html_url: `https://ghes.example.com/acme/demo/pull/${String(parent.number)}`, head: branchEnd(parent.branch), base: branchEnd(base) }])
+  LISTED.set(world, [{ number: parent.number, ...state, html_url: `https://ghes.example.com/acme/demo/pull/${String(parent.number)}`, head: branchEnd(parent.branch, headSha), base: branchEnd(base) }])
 }
 
 // ブランチの最新の PR の番号
@@ -98,12 +98,22 @@ const PULL_REQUEST_NUMBERS: ReadonlyMap<string, number> = new Map([['feat/demo/9
 const LATEST = '2026-11-02T00:00:00Z'
 const PAST = { number: 5, time: '2026-10-01T00:00:00Z' }
 
+export interface PullRequestDetails {
+  readonly number?: number
+  /**
+  閉じた日時。省略すると、最新の PR の日時にする
+  */
+  readonly time?: string
+  readonly headSha?: string | undefined
+}
+
 /**
-base のブランチの PR を、list_pull_requests の結果に追加する。past を渡さなければ、最新の PR にする
+base のブランチの PR を、list_pull_requests の結果に追加する。同じ番号の PR があれば置き換える
 */
-export function addPullRequest(world: World, branch: string, status: 'closed' | 'merged', base = 'main', past?: Readonly<typeof PAST>): void {
-  const { number, time } = past ?? { number: PULL_REQUEST_NUMBERS.get(branch) ?? 0, time: LATEST }
-  LISTED.set(world, [...LISTED.get(world) ?? [], { number, ...closedAt(time, status), html_url: `https://ghes.example.com/acme/demo/pull/${String(number)}`, head: branchEnd(branch), base: branchEnd(base) }])
+export function addPullRequest(world: World, branch: string, status: 'closed' | 'merged', base = 'main', details: PullRequestDetails = {}): void {
+  const { number = PULL_REQUEST_NUMBERS.get(branch) ?? 0, time = LATEST, headSha } = details
+  const others = LISTED.get(world)?.filter(pullRequest => pullRequest['number'] !== number) ?? []
+  LISTED.set(world, [...others, { number, ...closedAt(time, status), html_url: `https://ghes.example.com/acme/demo/pull/${String(number)}`, head: branchEnd(branch, headSha), base: branchEnd(base) }])
 }
 
 /**
@@ -118,7 +128,7 @@ export function run(world: World, ...arguments_: readonly string[]): string {
 // システム統合テストは 4 本まで同時に実行し、その worker は process.chdir() を使えないので、build したサーバを子プロセスで起動する
 export function useBuiltServer(world: World): void {
   const sandbox = SANDBOXES.get(world)
-  if (sandbox !== undefined) stateOf(world).server = { cwd: sandbox.repositoryDirectory, environment: baseEnvironment(sandbox) }
+  if (sandbox !== undefined && !isComponentIntegration(world)) stateOf(world).server = { cwd: sandbox.repositoryDirectory, environment: baseEnvironment(sandbox) }
 }
 
 function write(world: World, file: string, content: string): void {
@@ -206,8 +216,20 @@ function pushNewBranch(world: World, branch: string): void {
 }
 
 // list_pull_requests の結果の head と base
-function branchEnd(reference: string): { readonly ref: string, readonly repo: Record<string, unknown> } {
-  return { ref: reference, repo: { full_name: 'acme/demo' } }
+function branchEnd(reference: string, sha?: string): { readonly ref: string, readonly sha?: string, readonly repo: Record<string, unknown> } {
+  return { ref: reference, ...sha !== undefined && { sha }, repo: { full_name: 'acme/demo' } }
+}
+
+export function hasBranch(world: World, branch: string): boolean {
+  return run(world, 'branch', '--list', branch) !== ''
+}
+
+// from から branch を作成し、commit を 1 件追加して push する。from が無ければ、main から作成する
+export function createPushedBranch(world: World, branch: string, from: string): void {
+  if (!hasBranch(world, from)) createPushedBranch(world, from, 'main')
+  run(world, 'checkout', '-q', '-b', branch, from)
+  commitFile(world, `${path.basename(branch)}.txt`)
+  run(world, 'push', '-q', '-u', 'origin', branch)
 }
 
 /**
@@ -262,10 +284,8 @@ Given(/^作業ディレクトリで、`([\w/-]+)` がチェックアウトされ
   run(this, 'checkout', '-q', branch)
 })
 
-Given('作業を開始したブランチの記録が無いブランチ `feat\\/demo\\/12` が、remote に push されている', function (this: World) {
-  pushNewBranch(this, UPPER)
-  const record = path.join(stateOf(this).project, RECORD)
-  assert.ok(!existsSync(record))
+Given(/^ブランチ `([\w/-]+)` が、`([\w/-]+)` から作成され、remote に push されている$/u, function (this: World, branch: string, from: string) {
+  createPushedBranch(this, branch, from)
 })
 
 Given(/^作業ディレクトリが、(?:fork の )?`([\w/-]+)` の clone になっている$/u, function (this: World, slug: string) {
@@ -416,8 +436,9 @@ export function startWork(world: World, start: WorkStart): void {
     return
   }
   connectRemote(world, sandbox)
-  if (base !== 'main') {
-    run(world, 'checkout', '-q', '-b', base)
+  if (hasBranch(world, base)) run(world, 'checkout', '-q', base)
+  else {
+    run(world, 'checkout', '-q', '-b', base, 'main')
     commitFile(world, 'base.txt')
     run(world, 'push', '-q', '-u', 'origin', base)
   }
@@ -470,7 +491,7 @@ When(/^エージェントが、本文に `Closes` の無い、`([\w/-]+)` から
 })
 
 When(/^エージェントが、`([\w/-]+)` から base が `([\w/-]+)` の PR を作成する前に、内容の誤りを確認する$/u, async function (this: World, head: string, base: string) {
-  await checkPullRequest(this, { head, base })
+  await checkPullRequest(this, { head, base, body: `${BODY}\nCloses #${/\/(\d+)$/u.exec(head)?.[1] ?? '12'}\n` })
 })
 
 When(/^エージェントが、本文に `(Closes #\d+)` を記載して PR を更新する前に、内容の誤りを確認する$/u, async function (this: World, line: string) {
@@ -523,6 +544,30 @@ Then(/^`(git remote add [^`]+)` で remote を追加するように案内され�
 
 Then(/^base を `([\w/-]+)` に変更するように案内される$/u, function (this: World, base: string) {
   assertProblems(this, [{ code: 'base-mismatch', candidates: [base] }])
+})
+
+// 作業を開始したブランチの記録の案内。pr_check は誤りの文、pr_restack は失敗の理由の文で返す
+function startGuidance(world: World): string {
+  const result = stateOf(world).results.at(-1)
+  return result?.isError === true ? String(result.structuredContent['detail']) : problemsOf(world).map(problem => problem.message).join('\n')
+}
+
+function assertStartGuidance(world: World, branch: string, issue: string): void {
+  const guidance = startGuidance(world)
+  assert.ok(guidance.includes(`cannot confirm the branch that the work on ${branch} started from`), guidance)
+  assert.ok(guidance.includes(`call session_start with issue_ref: ${issue}, base: <BRANCH>, sha: <COMMIT>, title: <TITLE>`), guidance)
+}
+
+Then(/^`([\w/-]+)` の作業を開始したブランチを記録するように案内される$/u, function (this: World, branch: string) {
+  assertStartGuidance(this, branch, `"acme/demo/${path.basename(branch)}"`)
+})
+
+Then('作業を開始したブランチを記録するように案内される', function (this: World) {
+  assertStartGuidance(this, 'topic', '<ISSUE>')
+})
+
+Then('base の変更が案内されない', function (this: World) {
+  assert.deepEqual(problemsOf(this).filter(problem => problem.code === 'base-mismatch'), [])
 })
 
 Then('Issue に紐づくブランチから PR を作成するように案内される', function (this: World) {

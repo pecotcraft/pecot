@@ -715,6 +715,35 @@ describe('pr_check', () => {
       })
     })
 
+    it.for([
+      { name: 'base を省いた update', input: { method: 'update', pullNumber: 21, reads: { pull_request: readPullRequest() } } },
+      { name: 'fork の PR の update', input: { method: 'update', pullNumber: 21, base: 'main', reads: { pull_request: readForkPullRequest() } } },
+    ])('別の Issue の作業の記録があっても、$name では start-unknown を返さない', async ({ input }) => {
+      await explains('別の Issue の作業の記録がある作業ディレクトリで、`base` を確認しない呼び出しをするテストです。作業を開始したブランチの記録を案内せず、問題の無い結果を返すことを確認します。')
+      const workspace = givenStepSync('push 済みのブランチと、別の Issue の作業の記録がある', () => {
+        const opened = pushedBranch()
+        writeFileSync(path.join(opened.directory, stateFile('.pecot-session-title')), '#99 other\n')
+        return opened
+      })
+      const outcome = await whenStep('pr_check を呼ぶ', () => check(workspace, { owner: 'acme', repo: 'demo', ...input }))
+      await thenStep('問題の無い結果が返る', () => {
+        expect(outcome.structured).toStrictEqual({ problems: [] })
+      })
+    })
+
+    it('別の Issue の作業の記録があると、create では base を判定せずに start-unknown だけを返す', async () => {
+      await explains('別の Issue の作業の記録がある作業ディレクトリで、`base` に `release` を渡す `create` のテストです。`base-mismatch` を返さずに、作業を開始したブランチの記録を案内することを確認します。')
+      const workspace = givenStepSync('push 済みのブランチと、別の Issue の作業の記録がある', () => {
+        const opened = pushedBranch()
+        writeFileSync(path.join(opened.directory, stateFile('.pecot-session-title')), '#99 other\n')
+        return opened
+      })
+      const outcome = await whenStep('pr_check を呼ぶ', () => check(workspace, createArguments({ base: 'release' })))
+      await thenStep('start-unknown だけが返る', () => {
+        expect(codesOf(outcome)).toStrictEqual([['base', 'start-unknown']])
+      })
+    })
+
     it('fork の PR の update で base を指定しても、head-not-checked-out を返さない', async () => {
       await explains('`main` をチェックアウトした作業ディレクトリで、fork の PR の `base` を変更するテストです。fork の PR の `base` は確認しないため、問題の無い結果を返すことを確認します。')
       const workspace = givenStepSync('main をチェックアウトした一時リポがある', () => pushedBranch({ branch: 'main' }))

@@ -31,6 +31,19 @@ export function hasDoubles(world: World): boolean {
   return SYSTEM.has(world)
 }
 
+const COMPONENT_INTEGRATION = new WeakSet<World>()
+
+Before({ tags: '@component-integration' }, function (this: World) {
+  COMPONENT_INTEGRATION.add(this)
+})
+
+/**
+`@component-integration` の Scenario か。同じプロセスのサーバを呼び出す
+*/
+export function isComponentIntegration(world: World): boolean {
+  return COMPONENT_INTEGRATION.has(world)
+}
+
 function jqProblems(doubles: Doubles): string {
   return path.join(doubles.bin, 'jq.problems')
 }

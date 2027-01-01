@@ -16,6 +16,7 @@ import { describeDeletedBase, describeMergePath } from '@pecot/workflow-core/dom
 import { baseRecordOf } from '@pecot/workflow-core/domain/state.js'
 import type { BaseReading } from '@pecot/workflow-core/domain/state.js'
 import { joinHinted } from '@pecot/workflow-core/commands-shared/command-hint.js'
+import type { HintedText } from '@pecot/workflow-core/commands-shared/command-hint.js'
 import { PROJECT_INPUT, stopWith } from '@pecot/workflow-core/commands-shared/command-stop.js'
 import { defineTool } from '@pecot/workflow-core/commands-shared/command-definition.js'
 import { createOutput } from '@pecot/workflow-core/commands-shared/output.js'
@@ -164,9 +165,13 @@ function notCheckedOut(branch: string): CheckProblem {
   return { field: 'head', code: 'head-not-checked-out', message: `${branch} is not checked out in the directory, so its base cannot be checked: check out ${branch}, or call pr_check with directory: <path of the worktree where ${branch} is checked out>` }
 }
 
-interface HeadBase {
+function unknownStart(guidance: HintedText): CheckProblem {
+  return { field: 'base', code: 'start-unknown', message: formatHinted(guidance) }
+}
+
+interface HeadRecord {
   /**
-  head の base の記録。今のブランチでなければ undefined
+  head の base の記録。今のブランチでないか、今の作業の記録を確認できなければ undefined
   */
   readonly reading: BaseReading | undefined
   readonly directory: string
@@ -201,7 +206,7 @@ function baseReason(reading: BaseReading, bases: readonly string[], expected: st
 const BASE_ON_REMOTE: MergedLower = { lowerPullRequest: undefined, bases: [], stop: undefined }
 
 // スタックの記録の親の PR と、そのマージ先
-async function stackedLowerOf(output: Readonly<Output>, input: Readonly<PrCheckInput>, head: Readonly<HeadBase>, branch: string): Promise<MergedLower | CheckProblem> {
+async function stackedLowerOf(output: Readonly<Output>, input: Readonly<PrCheckInput>, head: Readonly<HeadRecord>, branch: string): Promise<MergedLower | CheckProblem> {
   const { directory, developBranch } = head
   const pullRequests = readPullRequestsOf(output, input, branch)
   if (isProblem(pullRequests)) return pullRequests
@@ -210,7 +215,7 @@ async function stackedLowerOf(output: Readonly<Output>, input: Readonly<PrCheckI
 }
 
 // スタック先の Issue の無い記録のブランチの PR と、そのマージ先。ブランチが remote にあるか、remote に届かなければ、PR を読まない
-async function recordedLowerOf(output: Readonly<Output>, input: Readonly<PrCheckInput>, head: Readonly<HeadBase>, branch: string): Promise<MergedLower> {
+async function recordedLowerOf(output: Readonly<Output>, input: Readonly<PrCheckInput>, head: Readonly<HeadRecord>, branch: string): Promise<MergedLower> {
   const { directory, developBranch } = head
   const remote = primaryRemote(directory)?.name
   if (remote === undefined || !await isDeletedFromRemote(directory, remote, branch, output.signal)) return BASE_ON_REMOTE
@@ -219,7 +224,7 @@ async function recordedLowerOf(output: Readonly<Output>, input: Readonly<PrCheck
 }
 
 // 記録のブランチの PR と、そのマージ先。読み取りが足りないか、base を決められなければ problem
-async function mergedLowerOf(output: Readonly<Output>, input: Readonly<PrCheckInput>, head: Readonly<HeadBase>): Promise<MergedLower | BaseCheck> {
+async function mergedLowerOf(output: Readonly<Output>, input: Readonly<PrCheckInput>, head: Readonly<HeadRecord>): Promise<MergedLower | BaseCheck> {
   const { reading, developBranch } = head
   const record = reading === undefined ? undefined : baseRecordOf(reading, developBranch)
   if (record === undefined) return BASE_ON_REMOTE
@@ -235,7 +240,7 @@ async function mergedLowerOf(output: Readonly<Output>, input: Readonly<PrCheckIn
 }
 
 // head が今のブランチでなければ、記録を読めないので base を決めない
-async function stackedBaseCheck(output: Readonly<Output>, input: Readonly<PrCheckInput>, target: WriteTarget, head: Readonly<HeadBase>): Promise<BaseCheck> {
+async function stackedBaseCheck(output: Readonly<Output>, input: Readonly<PrCheckInput>, target: WriteTarget, head: Readonly<HeadRecord>): Promise<BaseCheck> {
   const { base } = target
   const { reading, developBranch } = head
   if (reading === undefined) return { problems: [], lowerPullRequest: undefined }
@@ -268,11 +273,12 @@ interface CheckoutSettings {
 async function featureProblems(output: Readonly<Output>, input: Readonly<PrCheckInput>, target: WriteTarget, checkout: Readonly<CheckoutSettings>): Promise<FeatureCheck> {
   const { head } = target
   const { directory, developBranch, host } = checkout
-  const reading = target.forkOwner === undefined ? readHeadBase(directory, head.branch, output) : undefined
-  const baseCheck = await stackedBaseCheck(output, input, target, { reading, directory, developBranch })
+  const headBase = target.forkOwner === undefined ? readHeadBase(directory, head.branch, developBranch, createRepositoryReference(input.owner, input.repo), output) : undefined
   const headProblems = headIssueProblems(input, head, directory)
+  const reading = headBase?.kind === 'read' ? headBase.reading : undefined
+  const baseCheck = await stackedBaseCheck(output, input, target, { reading, directory, developBranch })
   const isBaseUnchecked = reading === undefined && target.forkOwner === undefined && (input.method === 'create' || input.base !== undefined)
-  const unchecked = isBaseUnchecked && headProblems.length === 0 ? [notCheckedOut(head.branch)] : []
+  const unchecked = isBaseUnchecked && headProblems.length === 0 ? [headBase?.kind === 'unknown' ? unknownStart(headBase.guidance) : notCheckedOut(head.branch)] : []
   const problems = [...headProblems, ...unchecked, ...closesProblems(output, input, head, host), ...baseCheck.problems]
   return { problems, reading, lowerPullRequest: baseCheck.lowerPullRequest }
 }
