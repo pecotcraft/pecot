@@ -24,29 +24,64 @@ Feature: ボードを同期する Lambda
       Then ワークフローの起動の失敗が、GitHub に返る
 
   @REPO-FUNCTION-BOARD_SYNC-002
-  Rule: ボードを同期する Lambda は、スケジュールで起動されると、4 つのワークフローを起動する。4 つは、`security-alerts.yml`・`dependabot-prs.yml`・`pecot-board-sync.yml`・`issue-surface-drift.yml`。1 つの起動に失敗しても、残りの 3 つを起動し、実行を失敗で終了する
+  Rule: ボードを同期する Lambda は、スケジュールで起動されると、4 つのワークフローの起動の要求を、GitHub へ順番に送信する
 
     @system @REPO-FUNCTION-BOARD_SYNC-002-001
-    Scenario: 1 つのワークフローの起動に失敗すると、残りの 3 つを起動してから失敗する
-      Given GitHub が、`dependabot-prs.yml` の起動の要求にだけエラーを返す
+    Scenario: スケジュールの時刻になると、GitHub が、4 つのワークフローの起動の要求を順番に受信する
+      Given GitHub が、ワークフローの起動の要求を受け付ける
+      When AWS が、スケジュールの時刻に Lambda を起動する
+      Then GitHub が、`security-alerts.yml` と `dependabot-prs.yml` の起動の要求を受信する
+      And GitHub が、`pecot-board-sync.yml` と `issue-surface-drift.yml` の起動の要求を受信する
+      And GitHub が、各要求を、前の要求への応答の後に受信する
+
+  @REPO-FUNCTION-BOARD_SYNC-003
+  Rule: ボードを同期する Lambda は、スケジュールの実行の間、もしレート制限以外の原因でワークフローの起動に失敗したなら、残りのワークフローを起動する
+
+    @system @REPO-FUNCTION-BOARD_SYNC-003-001
+    Scenario: `dependabot-prs.yml` の起動がレート制限以外のエラーで失敗すると、残りの 3 つを起動してから失敗する
+      Given GitHub が、`dependabot-prs.yml` の起動の要求にだけ、レート制限以外のエラーを返す
       When AWS が、スケジュールの時刻に Lambda を起動する
       Then 残りの 3 つのワークフローが起動される
       And Lambda の実行が失敗する
 
-  @REPO-FUNCTION-BOARD_SYNC-003
+  @REPO-FUNCTION-BOARD_SYNC-004
+  Rule: ボードを同期する Lambda は、スケジュールの実行の間、もしワークフローの起動に失敗したなら、実行を失敗で終了する
+
+  @REPO-FUNCTION-BOARD_SYNC-005
+  Rule: ボードを同期する Lambda は、スケジュールの実行の間、もし GitHub がレート制限のエラーを返したなら、残りの要求を送信しない
+
+    @system @REPO-FUNCTION-BOARD_SYNC-005-001
+    Scenario: `dependabot-prs.yml` の起動が「You have exceeded a secondary rate limit」のエラーで失敗すると、残りの 2 つの起動の要求を送信せずに失敗する
+      Given GitHub が、`dependabot-prs.yml` の起動を「You have exceeded a secondary rate limit」のエラーで拒否する
+      When AWS が、スケジュールの時刻に Lambda を起動する
+      Then `security-alerts.yml` が起動される
+      And GitHub が、`dependabot-prs.yml` の起動の要求の後に、ほかの要求を受信しない
+      And Lambda の実行が失敗する
+
+  @REPO-FUNCTION-BOARD_SYNC-006
+  Rule: ボードを同期する Lambda は、スケジュールの実行の間、もしレート制限が原因でワークフローを起動できなかったなら、起動できなかったワークフローの名前と原因をログに出力する
+
+    @system @REPO-FUNCTION-BOARD_SYNC-006-001
+    Scenario: `dependabot-prs.yml` の起動が「You have exceeded a secondary rate limit」のエラーで失敗すると、起動できない 3 つの名前と原因をログに出力する
+      Given GitHub が、`dependabot-prs.yml` の起動を「You have exceeded a secondary rate limit」のエラーで拒否する
+      When AWS が、スケジュールの時刻に Lambda を起動する
+      Then ログに、`dependabot-prs.yml`・`pecot-board-sync.yml`・`issue-surface-drift.yml` を起動できなかったことが出力される
+      And ログに、3 つのワークフローを起動できなかった原因として、レート制限が出力される
+
+  @REPO-FUNCTION-BOARD_SYNC-007
   Rule: ボードを同期する Lambda は、署名が webhook の secret と一致しない要求では、ワークフローを起動しない
 
-    @system @REPO-FUNCTION-BOARD_SYNC-003-001
+    @system @REPO-FUNCTION-BOARD_SYNC-007-001
     Scenario: ほかの App の secret で署名した要求を受信すると、ワークフローを起動しない
       Given Dependabot の PR のイベントの署名が、ほかの App の secret で作成されている
       When GitHub 以外の送信元が、そのイベントを Lambda に送信する
       Then ワークフローが起動されない
       And 署名の誤りが、送信元に返る
 
-  @REPO-FUNCTION-BOARD_SYNC-004
+  @REPO-FUNCTION-BOARD_SYNC-008
   Rule: ボードを同期する Lambda は、token・エラーメッセージ・webhook の本文を、ログに出力しない。本文のうち、`action` と alert の番号だけは出力する
 
-    @system @REPO-FUNCTION-BOARD_SYNC-004-001
+    @system @REPO-FUNCTION-BOARD_SYNC-008-001
     Scenario: ワークフローの起動に失敗すると、token とエラーメッセージを除いて、失敗をログに出力する
       Given GitHub が、ワークフローの起動の要求にエラーを返す
       When GitHub が、このリポジトリの脆弱性の alert のイベントを送信する

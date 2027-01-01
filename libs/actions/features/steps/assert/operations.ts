@@ -1,7 +1,7 @@
 // 利用者とスキルの操作で、ワークフローを実行する step。実行の方法は、Scenario のテストレベルで決まる
 import { Given, Then, When, type World } from '@cucumber/cucumber'
 
-import { closePrerequisite, createOpenPull, installWorkflow, pushCommit, requestReview, requireNotReviewed, requireVariable, requirePullSynced, startAttach, startBranch, startMerge, startOperation, startPull, startRender, startSettings, startStack, startSync, startWaitingPull } from '../../../../scenario-runs/src/cucumber-github/workflows.js'
+import { closePrerequisite, createOpenPull, installWorkflow, MERGE_TIMEOUT, pushCommit, requestReview, requireNotReviewed, requireVariable, requirePullSynced, startAttach, startBranch, startMerge, startOperation, startPull, startRender, startSettings, startStack, startSync, startWaitingPull } from '../../../../scenario-runs/src/cucumber-github/workflows.js'
 import { commentEvent, CONTRIBUTOR, DEPENDABOT, dispatchEvent, issueClosedEvent, MAINTAINER, pullRequestEvent, pullRequestFactsOf, READER } from '../../support/events.js'
 import type { EventFactory } from '../../support/events.js'
 import { ATTACH_BRANCH, ISSUE, PARENT_PULL_REQUEST, PULL_REQUEST, RENDER_BRANCH, TASK_BRANCH } from '../../support/repository-responses.js'
@@ -148,10 +148,10 @@ When('利用者が、その PR のブランチに commit を push する', async
   await start(this, pullRequestEvent('synchronize', MAINTAINER, pullRequestFactsOf(this)))
 })
 
-When(/^利用者が、(?:その )?PR をマージする$/, async function (this: World) {
+When(/^利用者が、(?:その )?PR をマージする$/, { timeout: MERGE_TIMEOUT }, async function (this: World) {
   const sandbox = sandboxWorldOf(this)
   if (sandbox !== undefined) {
-    startMerge(sandbox)
+    await startMerge(sandbox)
     return
   }
   await start(this, pullRequestEvent('closed', MAINTAINER, pullRequestFactsOf(this)))

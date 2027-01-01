@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { createHmac, createPublicKey, generateKeyPairSync, verify } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import {
@@ -53,11 +54,7 @@ const NOW = Date.parse("2026-11-09T00:00:00Z");
 const sign = (body, secret = SECRET) =>
   `sha256=${createHmac("sha256", secret).update(body).digest("hex")}`;
 
-const jsonResponse = (status, data) => ({
-  ok: status >= 200 && status < 300,
-  status,
-  json: async () => data,
-});
+const jsonResponse = (status, data, headers) => Response.json(data, { status, headers });
 
 /** fetch の呼び出しを記録し、URL に応じた応答を返す。 */
 function makeDeps({
@@ -482,17 +479,15 @@ test("Scheduler の固定の値で、署名なしに 4 つの workflow を起こ
   const { deps, calls, logs } = makeDeps();
   const res = await createHandler(deps)(SCHEDULER_EVENT);
   assert.equal(res.statusCode, 200);
-  // 同じ App の 3 本は token を待つ間に前後するので、順は問わない。
   assert.deepEqual(
-    new Set(dispatchCalls(calls).map((c) => c.url)),
-    new Set([
+    dispatchCalls(calls).map((c) => c.url),
+    [
       SECURITY_WORKFLOW_URL,
       DEPENDABOT_WORKFLOW_URL,
       BOARD_SYNC_WORKFLOW_URL,
       ISSUE_SURFACE_WORKFLOW_URL,
-    ]),
+    ],
   );
-  assert.equal(dispatchCalls(calls).length, 4);
   const dispatched = (app, workflow) => ({
     via: "scheduler",
     app,
@@ -500,12 +495,11 @@ test("Scheduler の固定の値で、署名なしに 4 つの workflow を起こ
     run: RUN_IDS[workflow],
     result: "dispatched",
   });
-  const byWorkflow = (a, b) => a.workflow.localeCompare(b.workflow);
-  assert.deepEqual(logs.toSorted(byWorkflow), [
-    dispatched("scheduler", "dependabot-prs.yml"),
-    dispatched("scheduler", "issue-surface-drift.yml"),
-    dispatched("scheduler", "pecot-board-sync.yml"),
+  assert.deepEqual(logs, [
     dispatched("scheduler", "security-alerts.yml"),
+    dispatched("scheduler", "dependabot-prs.yml"),
+    dispatched("scheduler", "pecot-board-sync.yml"),
+    dispatched("scheduler", "issue-surface-drift.yml"),
   ]);
 });
 
@@ -620,7 +614,7 @@ test("Scheduler の 1 回の起動で、scheduler の App の SSM の読み出�
   assert.deepEqual(urls, ["https://api.github.com/app/installations/999/access_tokens"]);
 });
 
-test("Scheduler の 4 本が同じ失効した token で 401 を受けても、token の取り直しは 1 回だけ", async () => {
+test("Scheduler は、失効した token で 401 を受けると token を 1 回だけ取り直し、2 つ目の workflow から新しい token を使う", async () => {
   const { deps, calls } = makeDeps();
   let issued = 0;
   const dispatchTokens = [];
@@ -641,8 +635,10 @@ test("Scheduler の 4 本が同じ失効した token で 401 を受けても、t
   assert.equal(res.statusCode, 200);
   const schedulerTokens = calls.filter((c) => c.url.endsWith("/999/access_tokens")).length;
   assert.equal(schedulerTokens, 2);
-  assert.equal(dispatchTokens.filter((t) => t === "Bearer ghs_token_sch_1").length, 4);
-  assert.equal(dispatchTokens.filter((t) => t !== "Bearer ghs_token_sch_1").length, 4);
+  assert.deepEqual(dispatchTokens, [
+    "Bearer ghs_token_sch_1",
+    ...Array(4).fill("Bearer ghs_token_sch_2"),
+  ]);
 });
 
 test("Scheduler でも webhook でもない event は、何もせずログだけ残す", async () => {
@@ -663,7 +659,7 @@ test("Scheduler のログにも token が出ない", async () => {
 
 const timeoutError = () => new DOMException("The operation timed out.", "TimeoutError");
 
-test("Scheduler は 4 つの workflow を並列に起こす", async () => {
+test("Scheduler は、GitHub への要求を 1 件ずつ、前の応答の後に送信する", async () => {
   const { deps } = makeDeps();
   let active = 0;
   let peak = 0;
@@ -680,8 +676,159 @@ test("Scheduler は 4 つの workflow を並列に起こす", async () => {
   };
   const res = await createHandler(deps)(SCHEDULER_EVENT);
   assert.equal(res.statusCode, 200);
-  assert.equal(peak, 4);
+  assert.equal(peak, 1);
 });
+
+/** dependabot-prs.yml の起動にだけ、指定した応答を返す。 */
+const respondToDependabotPrs = (deps, respondWith) => {
+  const inner = deps.fetch;
+  deps.fetch = async (url, init) => {
+    const response = await inner(url, init);
+    return url === DEPENDABOT_WORKFLOW_URL ? respondWith() : response;
+  };
+};
+
+const RATE_LIMIT_RESPONSES = {
+  "403 で、本文に secondary rate limit がある": () =>
+    jsonResponse(403, { message: "You have exceeded a secondary rate limit." }),
+  "403 で、本文に API rate limit がある": () =>
+    jsonResponse(403, { message: "API rate limit exceeded for installation ID 999." }),
+  "403 で、x-ratelimit-remaining が 0": () =>
+    jsonResponse(403, { message: "Forbidden" }, { "x-ratelimit-remaining": "0" }),
+  "429": () => jsonResponse(429, {}),
+};
+
+for (const [name, respondWith] of Object.entries(RATE_LIMIT_RESPONSES)) {
+  test(`Scheduler は、レート制限のエラー（${name}）を受けると、残りの要求を送信せずに throw する`, async () => {
+    const { deps, calls, logs } = makeDeps();
+    respondToDependabotPrs(deps, respondWith);
+    await assert.rejects(createHandler(deps)(SCHEDULER_EVENT), /dispatch failed/);
+    assert.deepEqual(
+      calls.map((c) => c.url),
+      [
+        "https://api.github.com/app/installations/999/access_tokens",
+        SECURITY_WORKFLOW_URL,
+        DEPENDABOT_WORKFLOW_URL,
+      ],
+    );
+    const base = { via: "scheduler", app: "scheduler" };
+    assert.deepEqual(logs.slice(1), [
+      {
+        ...base,
+        workflow: "dependabot-prs.yml",
+        result: "dispatch-error",
+        stage: "dispatch",
+        status: respondWith().status,
+        reason: "rate-limit",
+      },
+      { ...base, workflow: "pecot-board-sync.yml", result: "skipped", reason: "rate-limit" },
+      { ...base, workflow: "issue-surface-drift.yml", result: "skipped", reason: "rate-limit" },
+    ]);
+  });
+}
+
+const unreadableBody = (status) =>
+  new Response(
+    new ReadableStream({
+      start(controller) {
+        controller.error(new Error("connection reset"));
+      },
+    }),
+    { status },
+  );
+
+const OTHER_ERROR_RESPONSES = {
+  "403 で、残りの要求の件数が 0 でない": () =>
+    jsonResponse(
+      403,
+      { message: "Resource not accessible by integration" },
+      { "x-ratelimit-remaining": "4999" },
+    ),
+  "500 で、x-ratelimit-remaining が 0": () =>
+    jsonResponse(500, { message: "Server Error" }, { "x-ratelimit-remaining": "0" }),
+  "403 で、本文を読み取れない": () => unreadableBody(403),
+};
+
+for (const [name, respondWith] of Object.entries(OTHER_ERROR_RESPONSES)) {
+  test(`Scheduler は、レート制限以外のエラー（${name}）なら、残りの workflow を起動する`, async () => {
+    const { deps, calls, logs } = makeDeps();
+    respondToDependabotPrs(deps, respondWith);
+    await assert.rejects(createHandler(deps)(SCHEDULER_EVENT), /dispatch failed/);
+    assert.equal(dispatchCalls(calls).length, 4);
+    assert.deepEqual(
+      logs.filter((l) => l.result !== "dispatched"),
+      [
+        {
+          via: "scheduler",
+          app: "scheduler",
+          workflow: "dependabot-prs.yml",
+          result: "dispatch-error",
+          stage: "dispatch",
+          status: respondWith().status,
+        },
+      ],
+    );
+  });
+}
+
+test("Scheduler は、token の発行でレート制限のエラーを受けると、ほかの要求を送信しない", async () => {
+  const { deps, calls, logs } = makeDeps({ tokenStatus: 429 });
+  await assert.rejects(createHandler(deps)(SCHEDULER_EVENT), /dispatch failed/);
+  assert.equal(calls.length, 1);
+  assert.deepEqual(
+    logs.map((l) => [l.workflow, l.result, l.stage, l.reason]),
+    [
+      ["security-alerts.yml", "dispatch-error", "token", "rate-limit"],
+      ["dependabot-prs.yml", "skipped", undefined, "rate-limit"],
+      ["pecot-board-sync.yml", "skipped", undefined, "rate-limit"],
+      ["issue-surface-drift.yml", "skipped", undefined, "rate-limit"],
+    ],
+  );
+});
+
+test("Scheduler は、レート制限のエラーの本文をログに出力しない", async () => {
+  const { deps, logs } = makeDeps();
+  respondToDependabotPrs(deps, () => jsonResponse(403, { message: "rate limit SENSITIVE-VALUE" }));
+  await assert.rejects(createHandler(deps)(SCHEDULER_EVENT));
+  assert.ok(!JSON.stringify(logs).includes("SENSITIVE-VALUE"));
+});
+
+const WORST_CASES = {
+  "4 つの起動の要求がどれもタイムアウトする": {
+    respondToDispatch: () => {
+      throw timeoutError();
+    },
+    seconds: 20,
+  },
+  "4 つの起動のすべてで、token の失効のエラーが続く": {
+    respondToDispatch: () => jsonResponse(401, {}),
+    seconds: 64,
+  },
+};
+
+for (const [name, { respondToDispatch, seconds }] of Object.entries(WORST_CASES)) {
+  test(`Lambda のタイムアウトは、${name}ときの GitHub への要求の最長の時間より長い`, async (t) => {
+    const { deps } = makeDeps();
+    const inner = deps.fetch;
+    deps.fetch = async (url, init) =>
+      url.endsWith("/dispatches") ? respondToDispatch() : inner(url, init);
+    const limits = [];
+    t.mock.method(AbortSignal, "timeout", (ms) => {
+      limits.push(ms);
+      return new AbortController().signal;
+    });
+    await assert.rejects(createHandler(deps)(SCHEDULER_EVENT), /dispatch failed/);
+
+    const longest = limits.reduce((total, ms) => total + ms, 0) / 1000;
+    assert.equal(longest, seconds);
+    const template = readFileSync(
+      new URL("../../templates/board-sync/template.yaml", import.meta.url),
+      "utf8",
+    );
+    const timeout = Number(/^ {6}Timeout: (\d+)$/m.exec(template)?.[1]);
+    assert.ok(longest < timeout, `${longest} 秒 < ${timeout} 秒`);
+  });
+}
 
 test("失敗のログに stage と数値の status が出て、token と message は出ない", async () => {
   const dispatch = makeDeps({ dispatchStatus: 500 });
