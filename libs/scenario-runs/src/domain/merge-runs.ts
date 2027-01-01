@@ -36,3 +36,31 @@ export function unmetMergeConditions(runs: readonly TriggeredRun[], mergedAt: st
     ...unfinishedRuns(runs),
   ]
 }
+
+/**
+ブランチの名前で PR を区別できる実行
+*/
+export interface BranchRun extends TriggeredRun {
+  readonly headBranch: string
+}
+
+export interface MergedPull {
+  readonly mergedAt: string | undefined
+  readonly headBranch: string
+  /**
+  マージの後に、実行が作成されるイベント
+  */
+  readonly events: readonly string[]
+}
+
+/**
+マージの後に、イベントごとの実行が作成されるまでの、満たしていない条件。実行の完了は条件にしない。空なら待機を終了できる
+*/
+export function unmetCreationConditions(runs: readonly BranchRun[], pull: MergedPull): readonly string[] {
+  const { mergedAt, headBranch, events } = pull
+  if (mergedAt === undefined) return ['PR がマージされていません']
+  const merged = Date.parse(mergedAt)
+  // issues の実行の head_branch は既定のブランチなので、pull_request の実行だけをブランチで選ぶ
+  const isCreated = (event: string): boolean => runs.some(run => run.event === event && Date.parse(run.createdAt) >= merged && (event !== 'pull_request' || run.headBranch === headBranch))
+  return events.filter(event => !isCreated(event)).map(event => `マージ以後の ${event} の実行がありません`)
+}

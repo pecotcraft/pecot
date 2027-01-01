@@ -19,6 +19,7 @@ import { retryGitRemote } from '../infra/git-remote.js'
 import { githubOpsRuns, isProjectLinked, isStackRegistered, unexpectedOperations } from '../infra/github-ops-runs.js'
 import type { OpsRun, OpsRuns } from '../infra/github-ops-runs.js'
 import { githubRequests } from '../infra/github-requests.js'
+import { mergePull } from '../infra/pull-merge.js'
 import { readRepositorySettings, requireSameSettings } from '../infra/repository-settings.js'
 import type { RepositorySettings } from '../infra/repository-settings.js'
 import { closeCreated } from '../infra/sandbox-snapshot.js'
@@ -33,6 +34,10 @@ const MINUTE = 60 * 1000
 const POLL = 20 * 1000
 const RUN_MINUTES = 45
 const THEN_TIMEOUT = (RUN_MINUTES + 5) * MINUTE
+/**
+PR をマージする step の上限。2 回分のマージの待機（40 分）と、作成し直した PR の同期の完了の待機を含む
+*/
+export const MERGE_TIMEOUT = (40 + RUN_MINUTES + 5) * MINUTE
 const WORKFLOW_DIRECTORY = '.github/workflows'
 /**
 1 ピクセルの PNG（base64）
@@ -72,6 +77,8 @@ interface WorkflowState {
   readonly cleanups: Cleanup[]
   readonly environment: Map<string, string | undefined>
   readonly numbers: Map<string, number>
+  // PR を準備した Given の処理。マージのやり直しで、同じ順に実行する
+  readonly preparations: (() => Promise<void>)[]
   // 同時に開始したボードの同期の、契機ごとの実行の ID
   readonly syncs: Map<string, readonly number[]>
   // 最後に配置したワークフローの、名前・内容・ref
@@ -109,6 +116,7 @@ function stateOf(world: AssertWorld): WorkflowState {
     cleanups: [],
     environment: new Map(),
     numbers: new Map(),
+    preparations: [],
     syncs: new Map(),
     installed: undefined,
     operation: undefined,
@@ -426,18 +434,26 @@ function operationOf(world: AssertWorld): Operation {
   return operation
 }
 
-// マージは merge queue を通るので、PR を作成したときの実行を除くよう、GitHub の merged_at より後の実行を選ぶ
-function startOf(world: AssertWorld, operation: Operation): number | undefined {
-  if (!operation.isMerge) return operation.startedAt - 5000
-  const merged = gh(['api', `repos/${sandboxOf(world).repo}/pulls/${String(numberOf(world, 'pr'))}`, '--jq', '.merged_at // ""']).trim()
-  return merged === '' ? undefined : Date.parse(merged)
+interface RunSelection {
+  readonly since: number
+  // undefined なら、ブランチで選ばない
+  readonly headBranch: string | undefined
+}
+
+// マージは merge queue を通るので、PR を作成したときの実行を除くよう、GitHub の merged_at より後の、PR のブランチの実行を選ぶ
+function selectionOf(world: AssertWorld, operation: Operation): RunSelection | undefined {
+  if (!operation.isMerge) return { since: operation.startedAt - 5000, headBranch: undefined }
+  const pull = github.send(`repos/${sandboxOf(world).repo}/pulls/${String(numberOf(world, 'pr'))}`, 'GET')
+  const merged = valueAt(pull, 'merged_at')
+  return typeof merged === 'string' ? { since: Date.parse(merged), headBranch: textOf(valueAt(pull, 'head.ref')) } : undefined
 }
 
 function matchOperationRuns(world: AssertWorld, operation: Operation): WorkflowRun[] {
   const target = sandboxOf(world)
-  const since = startOf(world, operation)
-  if (since === undefined) return []
-  const runs = listRuns(github, target.repo, `${operation.workflow}.yml`, operation.event, since)
+  const selection = selectionOf(world, operation)
+  if (selection === undefined) return []
+  const { since, headBranch } = selection
+  const runs = listRuns(github, target.repo, `${operation.workflow}.yml`, operation.event, since).filter(run => headBranch === undefined || run.headBranch === headBranch)
   return runs.filter(operation.event === 'workflow_dispatch' ? run => run.headBranch === installedOf(world).ref : run => run.displayTitle.includes(target.titlePrefix))
 }
 
@@ -448,6 +464,7 @@ async function finishedRuns(world: AssertWorld): Promise<readonly WorkflowRun[]>
   const deadline = Date.now() + RUN_MINUTES * MINUTE
   let runs: WorkflowRun[] = []
   while (Date.now() < deadline) {
+    if (operation.isMerge) await world.refreshToken()
     runs = matchOperationRuns(world, operation)
     if (runs.length > 0 && runs.every(run => run.status === 'completed')) break
     await sleep(POLL)
@@ -680,6 +697,11 @@ export function requireModelToken(world: AssertWorld): void {
   if (!Array.isArray(secrets) || !secrets.includes('CLAUDE_CODE_OAUTH_TOKEN')) throw new Error(`テスト環境のリポから CLAUDE_CODE_OAUTH_TOKEN が読めません: ${JSON.stringify(secrets)}`)
 }
 
+async function prepare(world: AssertWorld, run: () => Promise<void>): Promise<void> {
+  stateOf(world).preparations.push(run)
+  await run()
+}
+
 // 前提の Issue と、前提を待つ Blocked の Issue を作成し、ボードに追加する。waitingBody は、待つ Issue の本文を前提の番号から作成する
 async function createWaitingIssues(world: AssertWorld, waitingBody: (prerequisite: number) => string): Promise<void> {
   const target = sandboxOf(world)
@@ -702,22 +724,20 @@ function waitingText(prerequisite: number): string {
 ボードに、前提の Issue と、それを待つ Blocked の Issue を用意する
 */
 export async function createWaitingIssue(world: AssertWorld): Promise<void> {
-  await createWaitingIssues(world, waitingText)
+  await prepare(world, async () => createWaitingIssues(world, waitingText))
 }
 
 // 本文に `## Waits for merge` の節がある Issue は、前提の PR が開いている間は Ready に移動しない
 Given('ボードに、前提の Issue と、前提の PR のマージを待つ Blocked の Issue がある', async function (this: AssertWorld) {
-  await createWaitingIssues(this, prerequisite => `${waitingText(prerequisite)}\n\n## Waits for merge\n\n- #${String(prerequisite)}: シナリオのテストで、前提の PR のマージを待つため`)
+  await prepare(this, async () => createWaitingIssues(this, prerequisite => `${waitingText(prerequisite)}\n\n## Waits for merge\n\n- #${String(prerequisite)}: シナリオのテストで、前提の PR のマージを待つため`))
 })
 
-async function createClosingPull(world: AssertWorld): Promise<number> {
+async function createClosingPull(world: AssertWorld): Promise<void> {
   const target = sandboxOf(world)
   const prerequisite = numberOf(world, 'prerequisite')
   const branch = `${target.branchPrefix}/${String(prerequisite)}`
   await branchWithFile(world, { branch, from: 'main', file: `cuj/prerequisite-${String(prerequisite)}.md`, content: '# 前提\n\nシナリオの前提の変更です。\n' })
-  const pull = await createPull(world, '前提の Issue を閉じる', branch, 'main', `Closes #${String(prerequisite)}`)
-  remember(world, 'pr', pull)
-  return pull
+  remember(world, 'pr', await createPull(world, '前提の Issue を閉じる', branch, 'main', `Closes #${String(prerequisite)}`))
 }
 
 interface PullRunsWait {
@@ -732,10 +752,13 @@ interface PullRunsWait {
 async function waitPullRuns(world: AssertWorld, name: string, wait: PullRunsWait): Promise<void> {
   const target = sandboxOf(world)
   for (;;) {
+    await world.refreshToken()
     const found = ghJson(['api', `repos/${target.repo}/pulls/${String(wait.pull)}`])
+    const headBranch = valueAt(found, 'head.ref')
     const mergedAt = valueAt(found, 'merged_at')
     const createdAt = Date.parse(textOf(valueAt(found, 'created_at')))
-    const runs = wait.events.flatMap(event => listRuns(github, target.repo, `${name}.yml`, event, createdAt)).filter(run => run.displayTitle.includes(target.titlePrefix))
+    const runs = wait.events.flatMap(event => listRuns(github, target.repo, `${name}.yml`, event, createdAt))
+      .filter(run => run.displayTitle.includes(target.titlePrefix) && (run.event !== 'pull_request' || run.headBranch === headBranch))
     const unmet = wait.unmet(runs, typeof mergedAt === 'string' ? mergedAt : undefined)
     if (unmet.length === 0) {
       world.attach(describeRuns(runs), { mediaType: 'text/plain', fileName: `PR の${wait.startedBy}で開始した ${name}.yml の実行` })
@@ -750,27 +773,49 @@ async function waitPullRuns(world: AssertWorld, name: string, wait: PullRunsWait
 
 // 待っていた Issue は PR の作成の時点で Ready に移動するので、列の移動だけでは、マージで開始した実行の完了を確認できない。
 // 完了の前に手動で起動すると、手動の実行が、マージで開始した実行の完了まで待機する
-async function waitMergeRuns(world: AssertWorld, name: string, pull: number, deadline: number): Promise<void> {
-  await waitPullRuns(world, name, { pull, events: ['pull_request', 'issues'], startedBy: '作成とマージ', deadline, unmet: unmetMergeConditions })
+async function waitMergeRuns(world: AssertWorld, name: string): Promise<void> {
+  await waitPullRuns(world, name, { pull: numberOf(world, 'pr'), events: ['pull_request', 'issues'], startedBy: '作成とマージ', deadline: Date.now() + RUN_MINUTES * MINUTE, unmet: unmetMergeConditions })
+}
+
+// 用意した PR をマージし、マージの後の実行が作成されるまで待つ。作成されなければ、PR を準備した Given の処理をもう一度実行し、マージをやり直す
+async function mergePreparedPull(world: AssertWorld, workflow: string, events: readonly string[]): Promise<void> {
+  const target = sandboxOf(world)
+  await mergePull({
+    github,
+    repository: target.repo,
+    workflow,
+    events,
+    titlePrefix: target.titlePrefix,
+    prepare: async () => {
+      await world.refreshToken()
+      for (const run of stateOf(world).preparations) await run()
+      return numberOf(world, 'pr')
+    },
+    attach: (text) => {
+      world.attach(text, { mediaType: 'text/plain', fileName: 'マージをやり直した PR' })
+    },
+    log: (text) => {
+      process.stdout.write(`\n${text}\n`)
+    },
+  }, numberOf(world, 'pr'))
 }
 
 Given('前提の Issue を閉じる PR がある', async function (this: AssertWorld) {
-  await createClosingPull(this)
+  await prepare(this, async () => createClosingPull(this))
 })
 
 Given('PR の作成で開始したボードの同期が完了した', { timeout: 60 * MINUTE }, async function (this: AssertWorld) {
-  await waitPullRuns(this, 'pecot-board-sync', { pull: numberOf(this, 'pr'), events: ['pull_request'], startedBy: '作成', deadline: Date.now() + RUN_MINUTES * MINUTE, unmet: unmetOpenConditions })
+  await prepare(this, async () => waitPullRuns(this, 'pecot-board-sync', { pull: numberOf(this, 'pr'), events: ['pull_request'], startedBy: '作成', deadline: Date.now() + RUN_MINUTES * MINUTE, unmet: unmetOpenConditions }))
 })
 
 Given('待っていた Issue は、Blocked の列に残っている', async function (this: AssertWorld) {
-  await requireWaitingColumn(this, 'Blocked')
+  await prepare(this, async () => requireWaitingColumn(this, 'Blocked'))
 })
 
-Given('前提の Issue を閉じる PR がマージされた', { timeout: 60 * MINUTE }, async function (this: AssertWorld) {
-  const pull = await createClosingPull(this)
-  const deadline = Date.now() + RUN_MINUTES * MINUTE
-  mergePull(this)
-  await waitMergeRuns(this, 'pecot-board-sync', pull, deadline)
+Given('前提の Issue を閉じる PR がマージされた', { timeout: MERGE_TIMEOUT + RUN_MINUTES * MINUTE }, async function (this: AssertWorld) {
+  await prepare(this, async () => createClosingPull(this))
+  await mergePreparedPull(this, 'pecot-board-sync', ['pull_request', 'issues'])
+  await waitMergeRuns(this, 'pecot-board-sync')
 })
 
 Given('待っていた Issue が、Ready の列に移動した', { timeout: 15 * MINUTE }, async function (this: AssertWorld) {
@@ -798,12 +843,16 @@ Given('そのリポに、プロジェクトの設定がある', function (this: 
   if (!Array.isArray(configs) || configs.every(name => typeof name !== 'string' || !name.endsWith('.json'))) throw new Error(`テスト環境のリポの main に pecot のプロジェクトの設定がありません: ${JSON.stringify(configs)}`)
 })
 
-Given('親の Epic の無い Issue と、それを閉じる PR がある', async function (this: AssertWorld) {
-  const target = sandboxOf(this)
-  const issue = await createIssue(this, '引き継ぎの Issue', 'シナリオのテストで、PR のマージで閉じる Issue です。親の Epic はありません。')
+async function createHandoffPull(world: AssertWorld): Promise<void> {
+  const target = sandboxOf(world)
+  const issue = await createIssue(world, '引き継ぎの Issue', 'シナリオのテストで、PR のマージで閉じる Issue です。親の Epic はありません。')
   const branch = `${target.branchPrefix}/${String(issue)}`
-  await branchWithFile(this, { branch, from: 'main', file: `cuj/handoff-${String(issue)}.md`, content: '# 引き継ぎ\n\nシナリオの変更です。\n' })
-  remember(this, 'pr', await createPull(this, '引き継ぎの Issue を閉じる', branch, 'main', `Closes #${String(issue)}`))
+  await branchWithFile(world, { branch, from: 'main', file: `cuj/handoff-${String(issue)}.md`, content: '# 引き継ぎ\n\nシナリオの変更です。\n' })
+  remember(world, 'pr', await createPull(world, '引き継ぎの Issue を閉じる', branch, 'main', `Closes #${String(issue)}`))
+}
+
+Given('親の Epic の無い Issue と、それを閉じる PR がある', async function (this: AssertWorld) {
+  await prepare(this, async () => createHandoffPull(this))
 })
 
 Given('Issue と、その Issue に紐づかない同じ名前のブランチがある', async function (this: AssertWorld) {
@@ -1046,16 +1095,13 @@ Given('リポに紐づいていないボードがある', async function (this: 
 
 // pecot-actions のワークフローを開始する、利用者とスキルの操作
 
-function mergePull(world: AssertWorld): void {
-  gh(['pr', 'merge', String(numberOf(world, 'pr')), '-R', sandboxOf(world).repo])
-}
-
 /**
-用意した PR をマージする
+用意した PR をマージし、マージの後の実行が作成されるまで待つ。実行の完了は待たない
 */
-export function startMerge(world: AssertWorld): void {
-  beginOperation(world, installedOf(world).name, 'pull_request', true)
-  mergePull(world)
+export async function startMerge(world: AssertWorld): Promise<void> {
+  const { name } = installedOf(world)
+  beginOperation(world, name, 'pull_request', true)
+  await mergePreparedPull(world, name, ['pull_request'])
 }
 
 /**
