@@ -13,7 +13,7 @@ import { parsePart } from '../../../cli/tests/_helpers/ooxml-parts.js'
 import { diffPptxSnapshots, snapshotPptx } from '../../../cli/tests/_helpers/pptx-snapshot.js'
 import { colorBounds, CONVERT_TIMEOUT_MS, ppmToPng, type PpmImage, rasterize, readPpm } from '../../../cli/tests/_helpers/raster.js'
 import { readZipEntries } from '../../../cli/tests/_helpers/zip-entries.js'
-import { BODY_BACKGROUND, CHANGED_BODY, COVER_BACKGROUND, DIAGRAM_FILE, diagramSvg, HEADING_DECORATION, ICON_COLOR, LIST_TEXT_COLOR, PHOTO, photoArea, REPLACED_IMAGE } from './converted-project.js'
+import { BODY_BACKGROUND, CHANGED_BODY, COVER_BACKGROUND, DIAGRAM_FILE, diagramSvg, HEADING_DECORATION, ICON_COLOR, PHOTO, photoArea, REPLACED_IMAGE, TEXT_COLOR } from './converted-project.js'
 import { compareImages, drawSvg, screenshotHtml } from './image-comparison.js'
 import { inWork } from './in-process-server.js'
 import { callTool, structuredOf } from './tool-call.js'
@@ -286,23 +286,26 @@ async function renderFirstSlide(world: AssertWorld): Promise<PpmImage> {
   return page
 }
 
-// Slidev のスライドの幅は 980px。写真は、左半分が赤、右半分が青
+// Slidev のスライドの幅は 980px。写真は、左半分が赤、右半分が青。位置は、見出しの文字と比べる
 Then('PPTX の見出しの装飾に、写真が表示される', async function (this: AssertWorld) {
   const page = await renderFirstSlide(this)
   const scale = page.width / 980
   const [red, blue] = [colorBounds(page, [220, 20, 20], 24), colorBounds(page, [20, 20, 220], 24)]
-  const isNear = (actual: number, expected: number): boolean => Math.abs(actual - expected * scale) <= 3
+  const text = colorBounds(page, TEXT_COLOR, 24)
+  const isNear = (actual: number, expected: number, tolerance = 2): boolean => Math.abs(actual - expected * scale) <= tolerance * scale
   assert.deepEqual({
     redWidth: isNear(red.maxX - red.minX, HEADING_DECORATION.width / 2),
     blueWidth: isNear(blue.maxX - blue.minX, HEADING_DECORATION.width / 2),
     height: isNear(red.maxY - red.minY, HEADING_DECORATION.height),
     adjacent: isNear(blue.minX - red.maxX, 0),
-  }, { redWidth: true, blueWidth: true, height: true, adjacent: true }, JSON.stringify({ red, blue, scale }))
+    leftOfText: isNear(text.minX - red.minX, HEADING_DECORATION.width + HEADING_DECORATION.gap, 5),
+    middleOfText: isNear((text.minY + text.maxY) / 2 - (red.minY + red.maxY) / 2, 0, 5),
+  }, { redWidth: true, blueWidth: true, height: true, adjacent: true, leftOfText: true, middleOfText: true }, JSON.stringify({ red, blue, text, scale }))
 })
 
 Then('PPTX の項目の文字の左に、アイコンが表示される', async function (this: AssertWorld) {
   const page = await renderFirstSlide(this)
-  const [icon, text] = [colorBounds(page, ICON_COLOR, 24), colorBounds(page, LIST_TEXT_COLOR, 24)]
+  const [icon, text] = [colorBounds(page, ICON_COLOR, 24), colorBounds(page, TEXT_COLOR, 24)]
   assert.ok(icon.pixels > 500 && text.pixels > 500 && icon.maxX < text.minX && icon.minY < text.maxY && icon.maxY > text.minY, JSON.stringify({ icon, text }))
 })
 
@@ -310,10 +313,10 @@ Then('PPTX の項目の文字の左に、アイコンが表示される', async 
 Then('項目の 1 行目と 2 行目の文字の左端が、アイコンの右でそろう', async function (this: AssertWorld) {
   const page = await renderFirstSlide(this)
   const icon = colorBounds(page, ICON_COLOR, 24)
-  const text = colorBounds(page, LIST_TEXT_COLOR, 24)
+  const text = colorBounds(page, TEXT_COLOR, 24)
   const middle = (text.minY + text.maxY) / 2
-  const first = colorBounds(page, LIST_TEXT_COLOR, 24, { ...text, maxY: middle })
-  const second = colorBounds(page, LIST_TEXT_COLOR, 24, { ...text, minY: middle })
+  const first = colorBounds(page, TEXT_COLOR, 24, { ...text, maxY: middle })
+  const second = colorBounds(page, TEXT_COLOR, 24, { ...text, minY: middle })
   const isAligned = Math.abs(first.minX - second.minX) < page.width / 980 * 10
   assert.ok(isAligned && icon.maxX >= 0 && icon.maxX < Math.min(first.minX, second.minX), JSON.stringify({ icon, first, second }))
 })

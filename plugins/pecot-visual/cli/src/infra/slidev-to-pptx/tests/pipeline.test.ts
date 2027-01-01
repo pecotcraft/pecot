@@ -455,6 +455,29 @@ describe('convertToPptx', () => {
     })
   })
 
+  it('クリックのステップがあるスライドで同じ要素のエラーが重複しても、スライドごとに 1 件だけを errors に追加する', async () => {
+    await explains('スライドのクリックのステップごとに、worker が同じ `elementErrors` を返す場合のテストです。`errors` には、スライドごとに 1 件だけを追加することを確認します。')
+    const elementError = { selector: 'span.icon::before', message: 'left out' }
+    const { config, deps } = givenStepSync('クリックのステップがあるスライドと、無いスライドに、同じセレクタの表示できない装飾がある', () => {
+      const config: PipelineConfig = { ...baseConfig(presDir) }
+      const scanPage = new FakePage({ url: 'http://127.0.0.1:4001/1' })
+      scanPage.urlQueue = ['http://127.0.0.1:4001/1?clicks=1', 'http://127.0.0.1:4001/2']
+      const browser = new FakeBrowser({ pages: [scanPage] })
+      const deps: PipelineDependencies = {
+        createBrowser: async () => browser.asBrowser(),
+        createServer: async () => fakeServer(),
+        resolveDomToPptx: () => '/lib.js',
+        slideWorkerRunner: async (_b, step) => ({ ...makeWorkerResult(step.slideNumber, step.clickStep), elementErrors: [elementError] }),
+      }
+      return { config, deps }
+    })
+    const result = await whenStep('スライドを変換する', async () => await convertToPptx(config, deps))
+    thenStepSync('1 枚目と 2 枚目のエラーが、1 件ずつ返る', () => {
+      expect(result.slideCount).toBe(3)
+      expect(result.errors).toStrictEqual([1, 2].map(slideNumber => ({ level: 'element', slideNumber, ...elementError })))
+    })
+  })
+
   it('変換が終わった後の集計ログに、スライドの失敗と要素のエラーの内訳を出力する', async () => {
     await explains('スライドの失敗と要素のエラーが両方ある場合の、集計ログのテストです。失敗したスライドの件数、要素のエラーの件数と、それぞれの詳細が出力され、`no errors or warnings` は出力されないことを確認します。')
     const { config, logger, deps } = givenStepSync('変換の設定と、ブラウザ・サーバー・worker のテストダブルの依存がある', () => {

@@ -289,6 +289,13 @@ export async function convertSlide(
     const setStyles = (element: HTMLElement, styles: Readonly<Record<string, string>>): void => {
       for (const [name, value] of Object.entries(styles)) element.style.setProperty(name, value, 'important')
     }
+    const wrapText = (nodes: readonly ChildNode[], display: string): HTMLElement => {
+      const text = globalThis.document.createElement('div')
+      nodes[0]?.before(text)
+      text.append(...nodes)
+      setStyles(text, { all: 'unset', display })
+      return text
+    }
     interface Decoration { box: HTMLElement, isOutOfFlow: boolean, isInFlow: boolean, space: number, side: string }
     const elementErrors: { selector: string, message: string }[] = []
     // content の計算値は CSS の文字列。/ の後は代替テキスト
@@ -310,8 +317,10 @@ export async function convertSlide(
       const { position, display, transform, transformOrigin } = style
       const isOutOfFlow = /^(?:absolute|fixed)$/.test(position)
       if (!isOutOfFlow && !canMove) {
+        // eslint-disable-next-line unicorn/isolated-functions -- ページのグローバル
+        const classNames = [...host.classList].map(name => CSS.escape(name))
         elementErrors.push({
-          selector: `${[host.tagName.toLowerCase(), ...host.classList].join('.')}${pseudo}`,
+          selector: `${[host.tagName.toLowerCase(), ...classNames].join('.')}${pseudo}`,
           message: `the background image of this pseudo-element was left out of the PPTX because it is placed on the same line as text; give it position: absolute, or use an img element outside the text (element text: "${(host.textContent ?? '').trim().slice(0, 40)}")`,
         })
         host.setAttribute(`data-pecotv-plain-${pseudo.slice(2)}`, '')
@@ -323,11 +332,18 @@ export async function convertSlide(
       box.setAttribute('style', [...style]
         .filter(name => !/^(?:content|animation|transition)/.test(name))
         .map(name => `${name}: ${style.getPropertyValue(name)} !important`).join('; '))
-      box.textContent = content
       const space = [style.marginLeft, style.marginRight].reduce((sum, margin) => sum + Number(margin.replace('px', '')), 0)
       host.setAttribute(`data-pecotv-hidden-${pseudo.slice(2)}`, '')
       if (pseudo === '::before') host.prepend(box)
       else host.append(box)
+      if (content !== '') {
+        // 幅に余裕の無い 1 行の文字は、PPTX で折り返すことがあるので、折り返しを無効にする
+        box.textContent = content
+        const text = wrapText([...box.childNodes], 'inline')
+        const lines = text.getClientRects()
+        setStyles(text, { display: display === 'inline' ? 'inline-block' : 'block' })
+        if (lines.length === 1 && text.offsetWidth - (lines[0]?.width ?? 0) < 2) setStyles(text, { 'white-space': 'nowrap' })
+      }
       const image = globalThis.document.createElement('img')
       image.src = backgroundImageOf(box, globalThis.getComputedStyle(box), layers, /^(?:background|border|padding)-|^(?:clip-path|filter|opacity)$/)
       setStyles(image, { 'all': 'initial', 'position': 'absolute', 'z-index': '-1', 'left': `${(-box.clientLeft).toString()}px`, 'top': `${(-box.clientTop).toString()}px`, 'width': `${box.offsetWidth.toString()}px`, 'height': `${box.offsetHeight.toString()}px`, transform, 'transform-origin': transformOrigin })
@@ -362,15 +378,9 @@ export async function convertSlide(
         && rest.every(child => child.nodeType !== 1 || isInline(child as Element))
       if (isText || list) {
         const moved = replaced.filter(({ isInFlow }) => !isInFlow).map(item => ({ item, from: item.box.getBoundingClientRect() }))
-        const text = globalThis.document.createElement('div')
-        if (isText) {
-          rest[0]?.before(text)
-          text.append(...rest)
-          text.style.setProperty('all', 'unset', 'important')
-          setStyles(text, { display: 'block' })
-        }
+        const text = isText ? wrapText(rest, 'block') : undefined
         for (const { item, from } of moved) {
-          if (item.space !== 0) setStyles(text, { [item.side]: `${item.space.toString()}px` })
+          if (text && item.space !== 0) setStyles(text, { [item.side]: `${item.space.toString()}px` })
           moveOut(parent, item, from)
         }
       }

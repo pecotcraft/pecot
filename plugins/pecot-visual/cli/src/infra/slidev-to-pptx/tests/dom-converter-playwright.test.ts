@@ -366,6 +366,9 @@ describe('convertSlide', () => {
 
   describe('::before と ::after の背景の画像', () => {
     const photo = 'data:image/png;base64,cA=='
+    afterEach(() => {
+      vi.restoreAllMocks()
+    })
     const decoration = `content: ""; position: absolute; left: 0; top: 0; width: 40px; height: 16px; background-image: url("${photo}")`
 
     it.for([
@@ -384,6 +387,23 @@ describe('convertSlide', () => {
         expect([...heading?.childNodes ?? []].map(child => child.textContent)).toStrictEqual(['売上の内訳', expected])
         expect(heading?.querySelector(':scope > div:last-child > img')?.getAttribute('src')).toMatch(/^data:image\/svg\+xml;base64,/)
         expect(result.elementErrors).toStrictEqual([])
+      })
+    })
+
+    it.for([
+      { name: '幅に余裕の無い 1 行の文字', outcome: '折り返しを無効にする', lines: [20], width: 20, expected: 'nowrap' },
+      { name: '幅に余裕のある 1 行の文字', outcome: '折り返しの指定を変更しない', lines: [20], width: 50, expected: 'unset' },
+      { name: '2 行に折り返す文字', outcome: '折り返しの指定を変更しない', lines: [80, 40], width: 80, expected: 'unset' },
+    ])('装飾の content が $name のとき、$outcome', async ({ lines, width, expected }) => {
+      await explains('装飾の `content` の文字を、PPTX でもスライドと同じ行数にするテストです。テキストボックスの幅に余裕が無い 1 行の文字だけに `white-space: nowrap` を指定し、幅に余裕のある文字と、折り返す文字の配置は維持することを確認します。')
+      const slideOf = givenStepSync('文字のある装飾に、画像を背景に指定している', () => {
+        vi.spyOn(HTMLElement.prototype, 'getClientRects').mockReturnValue(lines.map(line => new DOMRect(0, 0, line, 16)) as unknown as DOMRectList)
+        vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(width)
+        return captureSlide('<h2>売上</h2>', `h2 { position: relative } h2::before { ${decoration}; content: "05" }`)
+      })
+      await whenStep('スライドを変換する', async () => await convertSlide(new FakePage().asPage(), 1, 'slide-', outDir, makeLogger(), defaultExportToPptxOptions))
+      thenStepSync('装飾の文字の要素の white-space が、期待する値になっている', () => {
+        expect(slideOf().querySelector<HTMLElement>(':scope h2 > div:last-child > div')?.style.whiteSpace).toBe(expected)
       })
     })
 
@@ -421,7 +441,7 @@ describe('convertSlide', () => {
     })
 
     it.for([
-      { name: '文の途中の語', html: '<p>売上は<span class="trend up">前年</span>を上回った</p>', css: 'span::before', selector: 'span.trend.up::before', text: '前年' },
+      { name: '文の途中の語', html: '<p>売上は<span class="trend w-1/2">前年</span>を上回った</p>', css: 'span::before', selector: String.raw`span.trend.w-1\/2::before`, text: '前年' },
       { name: '番号のあるリストの項目', html: '<ol><li>売上</li></ol>', css: 'li { list-style-type: decimal } li::before', selector: 'li::before', text: '売上' },
     ])('$name の、文字と同じ行に並ぶ装飾は置き換えず、背景の画像を無効にして、セレクタと理由を返す', async ({ html, css, selector, text }) => {
       await explains('dom-to-pptx が PPTX に表示できない装飾のテストです。装飾が文字と同じ行に並ぶ場合は要素を追加せず、文を 1 つの段落のまま維持することを確認します。背景の画像を無効にし、`elementErrors` に装飾のセレクタと理由を返すことも確認します。')

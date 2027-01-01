@@ -413,8 +413,8 @@ Given('2 枚目のスライドだけに、半透明の黒を重ねた写真が�
 
 // ---- 装飾（CSS の ::before と ::after）の背景の画像 ----
 
-export const HEADING_DECORATION = { width: 120, height: 60 }
-export const LIST_TEXT_COLOR: readonly [number, number, number] = [20, 140, 20]
+export const HEADING_DECORATION = { width: 120, height: 60, gap: 20 }
+export const TEXT_COLOR: readonly [number, number, number] = [20, 140, 20]
 export const ICON_COLOR = RED
 const LIST_ITEM = '地域ごとの売上の合計を、前の年の同じ月の合計と比べる'
 
@@ -429,7 +429,7 @@ function decoratedArea(overlay?: string): string {
 }
 
 function listOf(text: string, decoration: string): string {
-  const color = `rgb(${LIST_TEXT_COLOR.join(', ')})`
+  const color = `rgb(${TEXT_COLOR.join(', ')})`
   return [
     `<ul class="items"><li>${text}</li></ul>`,
     '',
@@ -444,12 +444,12 @@ const ICON_STYLE = 'content: ""; display: inline-block; width: 20px; height: 20p
 const LIST_DECORATION = `.items li::before { ${ICON_STYLE} }`
 
 Given('スライドの見出しに、写真を背景に指定した装飾がある', async function (this: AssertWorld) {
-  const { width, height } = HEADING_DECORATION
+  const { width, height, gap } = HEADING_DECORATION
   const body = [
     '<h2 class="decorated">地域ごとの売上</h2>',
     '',
     '<style>',
-    `.decorated { position: relative; margin: 0; padding-left: ${String(width + 20)}px; line-height: ${String(height)}px }`,
+    `.decorated { position: relative; margin: 0; padding: 16px 0 16px ${String(width + gap)}px; color: rgb(${TEXT_COLOR.join(', ')}); font-size: 24px; line-height: ${String(height - 32)}px }`,
     `.decorated::before { content: ""; position: absolute; left: 0; top: 0; width: ${String(width)}px; height: ${String(height)}px; background: url(/photo.png) center / cover }`,
     '</style>',
   ].join('\n')
