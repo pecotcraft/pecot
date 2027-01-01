@@ -20,6 +20,10 @@ export interface MergePlan {
   timeline とチェックの読み取りが 404 になる
   */
   readonly isUnreadable?: boolean
+  /**
+  timeline の読み取りにかかる分
+  */
+  readonly readMinutes?: number
 }
 
 export interface FakeMerges {
@@ -104,6 +108,7 @@ export function fakeMerges(plans: readonly MergePlan[]): FakeMerges {
     if (pulls.at(-1)?.plan.isUnreadable === true && !endpoint.includes(MERGE_WORKFLOW)) return NOT_FOUND
     if (endpoint.startsWith(`${BASE}/issues/${String(number)}/timeline`)) {
       const pull = find(number)
+      time += (pull.plan.readMinutes ?? 0) * MINUTE
       const queued = after(pull, pull.plan.queuedAfter)
       return reply([{ event: 'committed' }, ...queued === undefined ? [] : [{ event: 'added_to_merge_queue', created_at: iso(queued) }]])
     }

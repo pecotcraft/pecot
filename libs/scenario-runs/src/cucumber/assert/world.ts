@@ -1,4 +1,5 @@
 import path from 'node:path'
+import process from 'node:process'
 
 import { setWorldConstructor, World } from '@cucumber/cucumber'
 
@@ -7,6 +8,7 @@ import type { GithubMcp } from '../../infra/github-mcp.js'
 import type { ToolCaller } from '../../infra/sandbox-snapshot.js'
 import type { SandboxTarget } from '../../infra/sandbox-target.js'
 import { newRunDirectory } from '../run-directory.js'
+import { sandboxToken } from './sandbox-tokens.js'
 
 /**
 @eval の無い Scenario の実行の状態。GitHub の読み書きは、公式の GitHub MCP サーバで行う
@@ -35,6 +37,16 @@ export class AssertWorld extends World {
   github(): Promise<ToolCaller> {
     this.#github ??= connectGithubMcp()
     return this.#github
+  }
+
+  /**
+  残りが短い GH_TOKEN を更新する。更新したら、次の github() が新しいトークンで接続し直す
+  */
+  async refreshToken(): Promise<void> {
+    const fresh = sandboxToken()
+    if (fresh === undefined || fresh === process.env['GH_TOKEN']) return
+    process.env['GH_TOKEN'] = fresh
+    await this.closeGithub()
   }
 
   /**
