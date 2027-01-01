@@ -171,6 +171,14 @@ Feature: リポジトリの構成の検査
   @GITHOOKS-HOOK-REPOSITORY_LAYOUT-012
   Rule: nx-env-inputs は、もし宣言されていない環境変数が理由とともに免除の一覧にあるなら、push を中止しない
 
+    @system-integration @GITHOOKS-HOOK-REPOSITORY_LAYOUT-012-001
+    Scenario: 免除の一覧に理由とともにある環境変数を使用する処理を追加すると、push を中止しない
+      Given ブランチで、環境変数 `PECOT_SAMPLE_FLAG` を使用する処理を pecot-tools に追加している
+      And nx の `inputs` に、`PECOT_SAMPLE_FLAG` の宣言が無い
+      And 免除の一覧に、`PECOT_SAMPLE_FLAG` と、免除の理由がある
+      When 開発者が、ブランチを push する
+      Then push が完了する
+
   @GITHOOKS-HOOK-REPOSITORY_LAYOUT-011
   Rule: plugin-validate は、プラグインかマーケットプレイスの定義を変更する commit で定義を検証し、誤りを含む commit を中止する
 

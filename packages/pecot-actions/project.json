@@ -50,7 +50,6 @@
         "default",
         "!{projectRoot}/features/**/*.feature",
         "{workspaceRoot}/tools/scenario-runs/src/**/*",
-        "{workspaceRoot}/packages/pecot-actions/**/*",
         "{workspaceRoot}/libs/workflow-core/tests/_helpers/**/*",
         "^production",
         "runtime",
@@ -85,7 +84,6 @@
       "executor": "nx:run-commands",
       "inputs": [
         "default",
-        "{workspaceRoot}/packages/pecot-actions/**/*",
         "^production",
         "runtime",
         "env"
@@ -173,7 +171,6 @@
         "{workspaceRoot}/plugins/pecot-workflow/interface/github-issue-surface.json",
         "default",
         "!{projectRoot}/features/**/*",
-        "{workspaceRoot}/packages/pecot-actions/**/*",
         "^production",
         "runtime",
         "env",

@@ -14,7 +14,7 @@ import type { WorkflowFile, WorkflowJob, WorkflowStep, WorkflowValue } from './w
 
 const REPOSITORY_ROOT = path.resolve(import.meta.dirname, '../../../..')
 // 5.0.0 のリリースまで、配布するワークフローは前のパス（actions/<処理>）を指定する
-const PECOT_ACTION = /^(?:pecotcraft\/pecot|\.)\/(?:packages\/pecot-)?actions\/([\w-]+)(?:@|$)/u
+const PECOT_ACTION = /^(?:pecotcraft\/pecot\/(?:packages\/pecot-)?|\.\/packages\/pecot-)actions\/([\w-]+)(?:@|$)/u
 const ACTION_INPUT = z.looseObject({ default: z.string().optional() })
 const ACTION_FILE = z.looseObject({
   inputs: z.record(z.string(), ACTION_INPUT).default({}),

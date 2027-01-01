@@ -114,9 +114,11 @@ for (const step of ['commit が中止される', 'push が中止される']) {
   })
 }
 
-Then('commit が作成される', function (this: HookWorld) {
-  assert.equal(this.status, 0, this.output)
-})
+for (const step of ['commit が作成される', 'push が完了する']) {
+  Then(step, function (this: HookWorld) {
+    assert.equal(this.status, 0, this.output)
+  })
+}
 
 Then('違反が 1 件も表示されない', function (this: HookWorld) {
   assert.equal(this.output.trim(), '')

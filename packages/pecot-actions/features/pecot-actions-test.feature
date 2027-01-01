@@ -73,15 +73,12 @@ Feature: テスト
       And 利用者に配布する写しは、変更の前のまま残っている
       When 開発者が、`lint-workflows` を実行する
       Then `lint-workflows` が失敗する
-      And `pecot-review.yml` が表示される
-      And `pnpm --dir packages/pecot-actions run sync-templates --write` が表示される
 
     @system @scenario-pecot-actions-test-010
     Scenario: 写しにだけあるファイルが残っていると、`lint-workflows` が失敗する
       Given 利用者に配布する写しとして、元のワークフローの無い `pecot-old.yml` がある
       When 開発者が、`lint-workflows` を実行する
       Then `lint-workflows` が失敗する
-      And `pecot-old.yml` が表示される
 
     @system @scenario-pecot-actions-test-011
     Scenario: 表示されたコマンドで写しを更新すると、`lint-workflows` が成功する
@@ -101,6 +98,21 @@ Feature: テスト
   @req-pecot-actions-test-005
   Rule: `lint-workflows` は、もし `workflows/` のワークフローと pecot-workflow が利用者に配布する写しが異なるなら、異なるファイルの名前と写しを更新するコマンドを表示する
 
+    @system @scenario-pecot-actions-test-015
+    Scenario: ワークフローを変更して写しを更新していないと、`pecot-review.yml` と、写しを更新するコマンドを表示する
+      Given 開発者が、レビューのワークフローを変更した
+      And 利用者に配布する写しは、変更の前のまま残っている
+      When 開発者が、`lint-workflows` を実行する
+      Then `pecot-review.yml` が表示される
+      And `pnpm --dir packages/pecot-actions run sync-templates --write` が表示される
+
+    @system @scenario-pecot-actions-test-016
+    Scenario: 写しにだけあるファイルが残っていると、`pecot-old.yml` と、写しを更新するコマンドを表示する
+      Given 利用者に配布する写しとして、元のワークフローの無い `pecot-old.yml` がある
+      When 開発者が、`lint-workflows` を実行する
+      Then `pecot-old.yml` が表示される
+      And `pnpm --dir packages/pecot-actions run sync-templates --write` が表示される
+
   @req-pecot-actions-test-003
   Rule: `lint-interface` は、もし `generated.json` が、`action.yml` から作成し直した結果と異なるなら、失敗する
 
@@ -110,8 +122,6 @@ Feature: テスト
       And `generated.json` は、変更の前のまま残っている
       When 開発者が、`lint-interface` を実行する
       Then `lint-interface` が失敗する
-      And `is stale` が表示される
-      And `pnpm --dir packages/pecot-actions exec tsx bin/export-interface.ts --write` が表示される
 
     @system @scenario-pecot-actions-test-014
     Scenario: 表示されたコマンドで `generated.json` を更新すると、`lint-interface` が成功する
@@ -122,3 +132,11 @@ Feature: テスト
 
   @req-pecot-actions-test-006
   Rule: `lint-interface` は、もし `generated.json` が、`action.yml` から作成し直した結果と異なるなら、`generated.json` を更新するコマンドを表示する
+
+    @system @scenario-pecot-actions-test-017
+    Scenario: action の入力の説明を変更して `generated.json` を更新していないと、`generated.json` を更新するコマンドを表示する
+      Given 開発者が、action の入力の説明を変更した
+      And `generated.json` は、変更の前のまま残っている
+      When 開発者が、`lint-interface` を実行する
+      Then `is stale` が表示される
+      And `pnpm --dir packages/pecot-actions exec tsx bin/export-interface.ts --write` が表示される

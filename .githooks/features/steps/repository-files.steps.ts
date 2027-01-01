@@ -104,13 +104,24 @@ Given(/^ブランチで、環境変数 `PECOT_SAMPLE_FLAG` を使用する処理
   this.pushHook = '.githooks/pre-push/check-nx-env-inputs.sh'
 })
 
+// 免除の一覧と、免除の理由があるファイル
+const EXEMPTIONS = '.githooks/tests/test_nx_env_inputs.py'
+
 // 環境変数の宣言が無いことを確認するファイル
 const DECLARATIONS = [
   { step: 'nx の `inputs` に、`PECOT_SAMPLE_FLAG` の宣言が無い', file: 'nx.json' },
-  { step: '免除の一覧に、`PECOT_SAMPLE_FLAG` が無い', file: '.githooks/tests/test_nx_env_inputs.py' },
+  { step: '免除の一覧に、`PECOT_SAMPLE_FLAG` が無い', file: EXEMPTIONS },
 ]
 for (const { step, file } of DECLARATIONS) {
   Given(step, function (this: HookWorld) {
     assert.ok(!readFileSync(path.join(this.repository, file), 'utf8').includes('PECOT_SAMPLE_FLAG'), file)
   })
 }
+
+Given('免除の一覧に、`PECOT_SAMPLE_FLAG` と、免除の理由がある', function (this: HookWorld) {
+  const opening = '_EXEMPT: dict[str, str] = {\n'
+  const source = readFileSync(path.join(this.repository, EXEMPTIONS), 'utf8')
+  assert.ok(source.includes(opening), EXEMPTIONS)
+  write(this, EXEMPTIONS, source.replace(opening, () => `${opening}    "PECOT_SAMPLE_FLAG": "値が変わっても、テストの結果は変わらない",\n`))
+  git(this, ['commit', '-q', '-a', '-m', 'test: exempt the flag'])
+})
