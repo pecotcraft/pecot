@@ -16,3 +16,6 @@ Feature: w-plan-review
 
   @req-w-plan-review-005
   Rule: w-plan-review は、もし計画の実装方法によって既存の機能が動作しなくなるなら、既存の機能を動作させる修正案を提示する
+
+  @req-w-plan-review-006
+  Rule: w-plan-review は、もし同じ問題がある箇所の修正が計画に無いなら、その箇所の Rule とシナリオを提示する

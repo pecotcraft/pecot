@@ -2,10 +2,10 @@
   =========================================================================
   Sync Impact Report
   =========================================================================
-  Version change: 8.2.0 → 8.2.1
-  Modified principles: なし（III. の「公開サイト」を「ドキュメントサイト」に、検証する project の名前を今の名前に置き換える。
-    原則の意味は変わらないので PATCH にする）
-  Reason: サイトの呼び方と project の名前を、掲載している内容に合わせる（#1688）
+  Version change: 8.2.1 → 8.2.2
+  Modified principles: なし（III. に、子の Claude Code での確認の方法を記載した rule の場所を追記し、IX. のテストレベルの役割の参照先を
+    変更する。原則の意味は変わらないので PATCH にする）
+  Reason: テストレベルの定義と役割を w-active の references に、このリポだけの確認の方法を rule に移動する（#1954）
   Backward compatibility: 原則の変更は無い
   Added principles: なし
   Removed principles: なし
@@ -14,7 +14,7 @@
     - .specify/templates/spec-template.md ✅ 更新不要
     - .specify/templates/tasks-template.md ✅ 更新不要
     - .specify/templates/checklist-template.md ✅ 更新不要
-    - CLAUDE.md ✅ 更新不要
+    - CLAUDE.md ✅ 更新済み（`.claude/rules/agent-documents.md` への案内を追加）
   Follow-up TODOs: なし
 -->
 
@@ -65,6 +65,7 @@ IV〜VI は、Spec Kit がプロジェクトに任せている枠に置く pecot
   `.claude/rules/`）で変わる Rule のシナリオは、計画で利用者と合意するが、テストケースを作成せず、`.feature` にも記載しない。
   この Rule は、ドキュメントサイトの要件のページにも出ない。
   この Rule のシナリオは実装の後に、変更した文書を読み込んだ子の Claude Code を 1 度起動して確かめ、起動のコマンドと出力を PR に記録する（MUST）。
+  確認の方法と記録の形は `.claude/rules/agent-documents.md` にある。
   これらの文書を読むテストは文書の外で決まる値（リンク先のファイル・ツール名・frontmatter のキー）との照合だけを作成する。
   計画に Rule とシナリオを書かなくてよいのは、変更がすべて「Rules が不要な変更」の一覧にある Issue と、
   `.claude/rules/pecot-tools-requirements.md` に従って pecot-tools のツールの説明文だけを変更する Issue だけとする。
@@ -158,7 +159,7 @@ IV〜VI は、Spec Kit がプロジェクトに任せている枠に置く pecot
 ### IX. 実物でテストする
 
 製品が外部のシステムとやり取りする機能は、外部のシステムの実物かテスト環境とつなぐシステム統合テストで、必ず確かめなければならない（MUST）。
-テストレベルの役割は `.claude/rules/test-levels.md` の「テストレベルの決め方」に従う。
+テストレベルの定義と役割は、`plugins/pecot-workflow/skills/w-active/references/feature-files.md` の「テストレベル」に従う。
 
 - 業務の処理・データの変換・パースは、実際の入力と出力でテストする（MUST）
 - 実際の結果は、具体的な期待結果と比べる（MUST）。値があること・型が合うこと・空でないことだけを確かめない
@@ -183,4 +184,4 @@ Spec Kit の成果物（仕様・計画・タスク・チェックリスト）�
 - **版**: セマンティック バージョニング（MAJOR.MINOR.PATCH）に従う。
   MAJOR は原則の削除・再定義、MINOR は追加・拡張、PATCH は明確化・誤字の修正とする
 
-**Version**: 8.2.1 | **Ratified**: 2026-02-21 | **Last Amended**: 2026-12-27
+**Version**: 8.2.2 | **Ratified**: 2026-02-21 | **Last Amended**: 2027-01-01
