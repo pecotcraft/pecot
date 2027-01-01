@@ -25,7 +25,7 @@ import type { RemoteFinishRecord } from '../session-finish-remote.js'
 // 案内のコマンドの形を登録する
 import '../../../tests/_helpers/hint-commands.js'
 
-// 時計のテストダブルは HTTP の待ちも進めてしまうので、読み直しの前の待ちだけを即座に終える
+// vi.useFakeTimers は HTTP の待ちも進めてしまうので、待機だけを fake-delay のテストダブルに替える
 vi.mock('node:timers/promises', async () => await import('../../../tests/_helpers/fake-delay.js'))
 
 useFakeGithub()

@@ -5,7 +5,7 @@ import path from 'node:path'
 
 import { describe, expect, it, vi } from 'vitest'
 
-// 時計のテストダブルは HTTP の待ちも進めてしまうので、読み直しの前の待ちだけを即座に終える
+// vi.useFakeTimers は HTTP の待ちも進めてしまうので、待機だけを fake-delay のテストダブルに替える
 vi.mock('node:timers/promises', async () => await import('../../../workflow-core/tests/_helpers/fake-delay.js'))
 
 import { main } from '../../src/session-finish.js'
