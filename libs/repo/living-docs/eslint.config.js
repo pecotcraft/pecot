@@ -74,7 +74,7 @@ export default defineConfig(
     files: ['src/eslint/**/*.ts'],
     rules: {
       'no-restricted-imports': ['error', {
-        patterns: [{ group: ['./*', '../../*'], message: 'eslint の規則のファイルは相対の import を持たない（Node の型の除去が .js を .ts に読み替えない）' }],
+        patterns: [{ group: ['./*', '../*'], message: 'eslint の規則のファイルは相対の import を持たない（Node の型の除去が .js を .ts に読み替えない）' }],
       }],
     },
   },
