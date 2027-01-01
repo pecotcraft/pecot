@@ -650,3 +650,9 @@ Feature: 共通ルール
       When Claude が、`gh` で PR を作成する
       Then `hooks-config.json` を読み取れなかったことの警告が、標準エラーに出力される
       And コマンドが拒否される
+
+  @req-pecot-workflow-common-rules-028
+  Rule: pecot-workflow は、pecot のテンプレートで本文を作成すると、会話と手元のファイルにだけある根拠の内容を、本文に記載する
+
+  @req-pecot-workflow-common-rules-029
+  Rule: pecot-workflow は、pecot のテンプレートで本文を作成すると、GitHub が同じ画面に表示する情報を、本文に記載しない
