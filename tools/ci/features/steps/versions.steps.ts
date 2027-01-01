@@ -4,11 +4,10 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, symlinkSync }
 import path from 'node:path'
 import process from 'node:process'
 
-import { Before, Given, Then, When } from '@cucumber/cucumber'
-import type { ITestCaseHookParameter } from '@cucumber/cucumber'
+import { Given, Then, When } from '@cucumber/cucumber'
 
-import { createPublishRepository, PLUGINS, pluginVersion, resultOf } from './mcp-release-repository.ts'
-import type { Plugin } from './mcp-release-repository.ts'
+import { resultOf } from './mcp-release-repository.ts'
+import { declaredVersions, declareVersion, readReleasedVersionsWith, releasedVersion } from './release-versions.ts'
 import type { CiWorld } from './world.ts'
 import { clearNxVariables, git, record, REPOSITORY, writeFile } from './world.ts'
 
@@ -27,22 +26,8 @@ const MANIFESTS = new Map([
 ])
 const REFERENCE = /@pecot-actions\/v\d[\w.-]*/g
 
-const RELEASE = '開発者が、本番のリリースを開始する'
-
-// バージョンの更新だけを実行する Scenario。ほかの Scenario は、npm パッケージを公開するリポジトリのバージョンを読む
-const releases = new WeakSet<CiWorld>()
 // バージョンを確認するファイルの、リリースの前の内容
 const beforeRelease = new WeakMap<CiWorld, ReadonlyMap<string, string>>()
-
-Before(function (this: CiWorld, { pickle }: ITestCaseHookParameter) {
-  if (pickle.steps.some(({ text }) => text === RELEASE)) releases.add(this)
-})
-
-function publishedPlugin(name: string): Plugin {
-  const plugin = PLUGINS.find(candidate => candidate === name)
-  if (plugin === undefined) throw new Error(`npm パッケージの無い配布物: ${name}`)
-  return plugin
-}
 
 function repositoryOf(world: CiWorld): string {
   return path.join(world.directory, 'repository')
@@ -116,8 +101,7 @@ function manifestOf(name: string, manifest?: string): string {
 }
 
 Given(/^(\S+) のバージョンが、(\S+) になっている$/, function (this: CiWorld, name: string, version: string) {
-  if (releases.has(this)) setVersion(this, manifestOf(name), version)
-  else createPublishRepository(this, publishedPlugin(name), version)
+  declareVersion(this, name, version)
 })
 
 Given(/^(\S+) の `([^`]+)` のバージョンが、(\S+) になっている$/, function (this: CiWorld, name: string, manifest: string, version: string) {
@@ -152,8 +136,10 @@ Given(/^別のワークフローが、action の (\S+) を参照している$/, 
   this.values.set('NEXT', text)
 })
 
-When(RELEASE, function (this: CiWorld) {
+When('開発者が、本番のリリースを開始する', function (this: CiWorld) {
   const repository = workspace(this)
+  for (const [name, version] of declaredVersions(this)) setVersion(this, manifestOf(name), version)
+  readReleasedVersionsWith(this, name => versionOf(read(this, manifestOf(name))))
   git(repository, ['init', '-q', '-b', 'main'])
   git(repository, ['add', '-A'])
   git(repository, ['commit', '-q', '-m', 'chore: main'])
@@ -166,8 +152,7 @@ When(RELEASE, function (this: CiWorld) {
 
 Then(/^(\S+) のバージョンが、(\S+) になる$/, function (this: CiWorld, name: string, version: string) {
   assert.equal(resultOf(this).status, 0, resultOf(this).output)
-  const updated = releases.has(this) ? versionOf(read(this, manifestOf(name))) : pluginVersion(this, publishedPlugin(name))
-  assert.equal(updated, version, resultOf(this).output)
+  assert.equal(releasedVersion(this, name), version, resultOf(this).output)
 })
 
 Then(/^(\S+) の `([^`]+)` のバージョンが、(\S+) になる$/, function (this: CiWorld, name: string, manifest: string, version: string) {

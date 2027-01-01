@@ -9,6 +9,7 @@ import { After, Before, setDefaultTimeout } from '@cucumber/cucumber'
 import type { World } from '@cucumber/cucumber'
 
 import { HEAD_COMMIT, PARENT_COMMIT, publishGitResponses } from './doubles/publish-git.ts'
+import { declaredVersions } from './release-versions.ts'
 import { respondGit } from './world.ts'
 import type { CiWorld } from './world.ts'
 
@@ -549,6 +550,21 @@ export function createPublishRepository(world: World, plugin: Plugin, version?: 
   stateOf(world).plugin = plugin
   if (systemWorlds.has(world)) createPublishSources(world, plugin, version)
   else createRepository(world, [plugin], version === undefined ? {} : { [plugin]: version })
+}
+
+function publishedPlugin(name: string): Plugin {
+  const plugin = PLUGINS.find(candidate => candidate === name)
+  if (plugin === undefined) throw new Error(`npm パッケージの無い配布物: ${name}`)
+  return plugin
+}
+
+// リポジトリが無ければ作成する。Given がプラグインのバージョンを指定していれば、引数より優先する
+export function ensurePublishRepository(world: World, plugin: Plugin, version?: string): void {
+  if (stateOf(world).repository !== '') return
+  const [declared, ...others] = declaredVersions(world)
+  if (others.length > 0) throw new Error('npm パッケージを公開するリポジトリには、1 つのプラグインのバージョンだけを指定する')
+  if (declared === undefined) createPublishRepository(world, plugin, version)
+  else createPublishRepository(world, publishedPlugin(declared[0]), declared[1])
 }
 
 // 脆弱性の確認が、指紋の依存に high 以上の脆弱性が無いと記録した状態にする。指紋は、確認を省略した記録で dry-run を実行して求める

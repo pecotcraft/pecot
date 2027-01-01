@@ -10,8 +10,9 @@ import type { World } from '@cucumber/cucumber'
 
 import type { CiWorld } from './world.ts'
 import { respondGit } from './world.ts'
-import { assetPath, auditedCommit, auditRecordPath, createPublishRepository, createWorkspace, failureLog, ghCalls, git, isRecord, isSystem, keepLatestCommit, pluginManifestPath, pluginVersion, readJson, recordPassedAudit, REPO_ROOT, resultOf, runCommandLine, runPublish, runShell, saveResult, setLatestVersion, stateOf, tagHead, writeJson } from './mcp-release-repository.ts'
+import { assetPath, auditedCommit, auditRecordPath, createPublishRepository, createWorkspace, ensurePublishRepository, failureLog, ghCalls, git, isRecord, isSystem, keepLatestCommit, pluginManifestPath, pluginVersion, readJson, recordPassedAudit, REPO_ROOT, resultOf, runCommandLine, runPublish, runShell, saveResult, setLatestVersion, stateOf, tagHead, writeJson } from './mcp-release-repository.ts'
 import type { Plugin } from './mcp-release-repository.ts'
+import { readReleasedVersionsWith } from './release-versions.ts'
 import { assertNoSandboxRelease, assertNothingPublishedToSandbox, assertSandboxWorkflowStarted, createSandboxRelease, createSandboxTag, sandboxAssets, uploadSandboxAsset } from './sandbox-release.ts'
 import { runReleaseAudit, useAdvisoryRegistry } from './mcp-audit.steps.ts'
 
@@ -147,12 +148,12 @@ Given('pecot-tools の依存に、macOS だけで動作する fsevents が含ま
 })
 
 Given(sentence(`${PLUGIN}${OPTIONAL_VERSION} のリリースのタグ${ONLY}がある`), function (this: World, plugin: Plugin, version: string | null) {
-  if (stateOf(this).repository === '') createPublishRepository(this, plugin, version ?? undefined)
+  ensurePublishRepository(this, plugin, version ?? undefined)
   tagHead(this, `${plugin}-v${version ?? pluginVersion(this, plugin)}`)
 })
 
 Given('pecot-tools のリリースのタグが無い', function (this: World) {
-  if (stateOf(this).repository === '') createPublishRepository(this, 'pecot-tools')
+  ensurePublishRepository(this, 'pecot-tools')
   assert.equal(git(this, 'tag', '--points-at', 'HEAD').trim(), '')
 })
 
@@ -247,7 +248,7 @@ Given('脆弱性の確認の後に、一緒にインストールされるパッ�
 })
 
 Given(/^main に、(pecot-tools|pecot-workflow) の(?: |バージョンを patch で更新する )version plan がある$/, function (this: World, plugin: Plugin) {
-  if (stateOf(this).repository === '') createPublishRepository(this, plugin)
+  ensurePublishRepository(this, plugin)
   writeVersionPlan(this, [plugin])
 })
 
@@ -267,6 +268,7 @@ When('開発者が、npm パッケージを公開せずに、公開の内容を�
 
 // nx release のうち、バージョンの更新までを実行する。続く changelog と publish は、GitHub と npm に接続する
 When('開発者が、version plan のあるプラグインのリリースを開始する', async function (this: CiWorld) {
+  readReleasedVersionsWith(this, name => pluginVersion(this, name))
   const result = await runShell(this, 'node_modules/.bin/nx release version --verbose', stateOf(this).repository, { PECOT_AUDIT_REGISTRY: await useAdvisoryRegistry(this) })
   saveResult(this, result)
 })

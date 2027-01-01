@@ -8,7 +8,7 @@ import { Given, Then, When } from '@cucumber/cucumber'
 import type { World } from '@cucumber/cucumber'
 
 import { useAdvisoryRegistry } from './mcp-audit.steps.ts'
-import { failureLog, assetPath, createRepository, git, isRecord, PLUGINS, readJson, REPO_ROOT, resultOf, runShell, stateOf, writeJson } from './mcp-release-repository.ts'
+import { failureLog, assetPath, createRepository, ensurePublishRepository, git, isRecord, PLUGINS, readJson, REPO_ROOT, resultOf, runShell, stateOf, writeJson } from './mcp-release-repository.ts'
 import { createRun, expand, finishRun, runWorkflowJob, setEvent } from './workflow-run.ts'
 import type { JobResult, Step, Values, WorkflowRun } from './workflow-run.ts'
 import { workflowJob } from './world.ts'
@@ -195,6 +195,7 @@ Given('リポジトリが、非公開になっている', function (this: World)
 })
 
 When('開発者が、pecot-tools だけの変更を main に追加する', async function (this: CiWorld) {
+  ensurePublishRepository(this, 'pecot-tools')
   setRegistryEntry(this, packageOf('pecot-tools'), [RELEASED, NEXT_BEFORE], { latest: RELEASED, next: NEXT_BEFORE })
   commitChange(this, 'plugins/pecot-tools/cli/docs/mcp-dist-README.md')
   await publishDevelopment(this)
