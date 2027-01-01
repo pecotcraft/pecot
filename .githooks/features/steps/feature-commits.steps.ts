@@ -7,7 +7,7 @@ const FILE = 'plugins/shop/features/shop.feature'
 
 // テストレベルのタグが 1 つあるシナリオを 1 つ持つ .feature を、ステージする
 function stageScenario(world: HookWorld, steps: readonly string[]): void {
-  const lines = ['Feature: 買い物', '', '  @system', '  Scenario: 例', ...steps.map(step => `    ${step}`)]
+  const lines = ['Feature: 買い物', '', '  @system @scenario-shop-001', '  Scenario: 例', ...steps.map(step => `    ${step}`)]
   stage(world, FILE, `${lines.join('\n')}\n`)
 }
 

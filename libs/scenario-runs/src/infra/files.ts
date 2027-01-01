@@ -7,7 +7,7 @@ import { IdGenerator } from '@cucumber/messages'
 import type { Pickle } from '@cucumber/messages'
 
 import type { ScenarioDefinition, ScenarioStep } from '../domain/allure.js'
-import { featuresDirectory, recordDirectory, recordPath } from '../domain/projects.js'
+import { featuresDirectory, recordDirectory, recordPath, scenarioIdOf } from '../domain/projects.js'
 import type { ScenarioProject } from '../domain/projects.js'
 import { byCodePoint, parseRunRecord } from '../domain/record.js'
 import type { RunRecord, ScenarioRecord } from '../domain/record.js'
@@ -32,7 +32,7 @@ export function featureScenarios(file: string, feature: string): (ScenarioEntry 
   const entries: (ScenarioEntry & { readonly tags: ReadonlySet<string> })[] = []
   const add = (scenario: Tagged & { readonly name: string, readonly location: { readonly line: number } }, ...parents: readonly Tagged[]): void => {
     const tags = tagNames(...parents, scenario)
-    entries.push({ feature, name: scenario.name, line: scenario.location.line, kind: tags.has('@eval') ? 'eval' : 'assert', tags })
+    entries.push({ feature, id: scenarioIdOf(tags), name: scenario.name, line: scenario.location.line, kind: tags.has('@eval') ? 'eval' : 'assert', tags })
   }
   for (const child of document.children) {
     if (child.scenario !== undefined) add(child.scenario, document)
@@ -70,7 +70,7 @@ project の features/ の下の .feature から、@system と @system-integratio
 export function listScenarios(repositoryRoot: string, project: ScenarioProject): ScenarioEntry[] {
   return featureFiles(repositoryRoot, project).flatMap(file => featureScenarios(file.absolute, file.feature)
     .filter(entry => isOutsideScenario(entry.tags, project))
-    .map(({ feature, name: scenario, line, kind }) => ({ feature, name: scenario, line, kind })))
+    .map(({ feature, id, name: scenario, line, kind }) => ({ feature, id, name: scenario, line, kind })))
 }
 
 const STEP_KEYWORDS = new Map<string, ScenarioStep['keyword']>([['Context', 'Given'], ['Action', 'When'], ['Outcome', 'Then']])
@@ -103,7 +103,7 @@ export function scenarioDefinitions(repositoryRoot: string, project: ScenarioPro
           keyword = STEP_KEYWORDS.get(step.type ?? '') ?? keyword
           return { keyword, text: step.text }
         })
-        return { feature: entry.feature, name: entry.name, line: entry.line, kind: entry.kind, featureName, tags: pickle.tags.map(tag => tag.name), steps }
+        return { feature: entry.feature, id: entry.id, name: entry.name, line: entry.line, kind: entry.kind, featureName, tags: pickle.tags.map(tag => tag.name), steps }
       })
   })
 }
@@ -173,13 +173,13 @@ export function readProjectRunRecords(repositoryRoot: string, project: ScenarioP
 1 回の実行の記録のファイルを書き込み、同じ Scenario の記録のうち main との分岐点に無いものを削除する。
 分岐点の記録を削除すると、ほかのブランチの記録とのマージが rename/rename のコンフリクトになる
 */
-export function writeScenarioRecord(repositoryRoot: string, feature: string, name: string, record: ScenarioRecord): string {
-  const file = recordPath(feature, name, record.executed_at, record.commit)
-  const others = readRunRecords(repositoryRoot, feature).filter(found => found.record.scenario === name && found.file !== file)
+export function writeScenarioRecord(repositoryRoot: string, feature: string, id: string, record: ScenarioRecord): string {
+  const file = recordPath(feature, id, record.executed_at, record.commit)
+  const others = readRunRecords(repositoryRoot, feature).filter(found => found.record.scenario === id && found.file !== file)
   const base = others.length === 0 ? new Set<string>() : filesAtMainBase(repositoryRoot, [recordDirectory(feature)])
   const absolute = path.join(repositoryRoot, file)
   mkdirSync(path.dirname(absolute), { recursive: true })
-  const content: RunRecord = { schema: 3, feature, scenario: name, ...record }
+  const content: RunRecord = { schema: 4, feature, scenario: id, ...record }
   writeFileSync(absolute, `${JSON.stringify(content, undefined, 2)}\n`)
   for (const other of others) {
     if (!base.has(other.file)) removeFile(repositoryRoot, other.file)

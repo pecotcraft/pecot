@@ -271,6 +271,34 @@ def test_results_is_in_outputs(entry: dict[str, Any]) -> None:
         )
 
 
+def _scenario_targets() -> list[tuple[str, str]]:
+    # @eval の Scenario だけを実行する target は、Cucumber Messages を書かない。
+    return [
+        key
+        for key, (_, definition) in sorted(_test_targets().items())
+        if "features/cucumber.mjs" in (command := definition["options"]["command"])
+        or ("test-features.mjs" in command and "--eval" not in command)
+    ]
+
+
+@allure.title(
+    "テストスイート {param_id} の Cucumber Messages の出力先は、target の outputs に含まれる"
+)
+@pytest.mark.parametrize("key", _scenario_targets(), ids=":".join)
+def test_scenario_targets_write_cucumber_messages(key: tuple[str, str]) -> None:
+    """シナリオを実行する各 target の Cucumber Messages の出力先のテストです。`outputs` に `test-results/<target>/cucumber-messages` が含まれることを確認します。`cucumber-js` を直接実行するコマンドでは、前の結果の削除と `--format` の出力先も、同じ場所であることを確認します。"""
+    with given_step("シナリオを実行する target がある"):
+        _, definition = _test_targets()[key]
+    with when_step("コマンドと outputs を読む"):
+        directory = f"test-results/{key[1]}/cucumber-messages"
+        command, outputs = definition["options"]["command"], definition["outputs"]
+    with then_step("Cucumber Messages の出力先が、outputs に含まれる"):
+        assert f"{{projectRoot}}/{directory}" in outputs
+        if "cucumber-js" in command:
+            assert command.startswith(f"rm -rf test-results/{key[1]}/allure-results {directory} &&")
+            assert f"--format message:{directory}/messages.ndjson" in command
+
+
 @allure.title("テストスイート {param_id} の results は、project のルート配下の決まった形にする")
 @pytest.mark.parametrize(
     "entry",

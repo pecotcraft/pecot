@@ -6,6 +6,7 @@ Feature: w-pr
   @req-w-pr-001
   Rule: w-pr は、作業のブランチの変更から題と本文を生成して PR を作成し、CI の成功の後にレビューの指摘に対応する
 
+    @scenario-w-pr-001
     Scenario: PR を頼むと、Issue を閉じ、計画のシナリオごとに Green の出力を載せ、2 つの commit の変更を挙げた PR を作る
       Given 利用者がクラウドのスレッドで pecot-workflow を読み込んでいる
       And 作業ディレクトリに、リポジトリの clone がある

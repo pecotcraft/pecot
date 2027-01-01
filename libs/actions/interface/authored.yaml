@@ -13,7 +13,7 @@ environment:
   - name: GITHUB_RUN_ID
     effect: 'ワークフローの実行の ID です。コメントの目印に使います。'
   - name: GITHUB_RUN_ATTEMPT
-    effect: 'ワークフローの実行の試行の回数です。コメントの目印に使います。省くと `1` です。'
+    effect: 'ワークフローの実行の試行の回数です。コメントの目印と、github-ops の `pr-attach` が再実行かどうかの判定に使います。省くと `1` です。'
   - name: GITHUB_ACTOR
     effect: 'review-finish だけが読みます。ワークフローを起こした利用者です。この利用者がリポに書けないときは、コメントを書きません。名前が `[bot]` で終わるときと値が無いときは、書ける利用者とみなします。'
   - name: GITHUB_WORKSPACE
@@ -390,7 +390,7 @@ entries:
     stdin: none
     output:
       format: none
-    diagnostics: '`dependabot` では、`count` の行で、open の Dependabot の PR の数、判断を待つ PR の数、判断を待つ PR のうち検証の結果が無いものの数を出します。変更ごとに結果の行（`created`・`added`・`removed`・`updated`・`unchanged`・`closed`・`skipped`）を出します。`dry-run` が `true` のときは、代わりに `dry-run` の行を出します。open の Tracker が複数あるときは、`warning` の行を出します。失敗ごとに `error` の行を出します。`security` では、変更ごとに結果の行（`created`・`added`・`removed`・`updated`・`unchanged`・`skipped`）を出します。`dry-run` が `true` のときは、代わりに `dry-run` の行を出します。open の Tracker が複数あるときは、`warning` の行を出します。失敗ごとに `error` の行を出します。一覧を取れなかった種類ごとの行も含みます。`issue-surface` では、変更ごとに結果の行（`created`・`updated`・`unchanged`・`closed`・`skipped`）を出します。`dry-run` が `true` のときは、代わりに `dry-run` の行を出します。open の Tracker が複数あるときは、`warning` の行を出します。失敗ごとに `error` の行を出します。`security` の Tracker には、機能が無効の種類に `disabled`、読めなかった種類に `unavailable`、alert の無い種類に `none` と書きます。alert がすべて無くなっても、Tracker は閉じません。'
+    diagnostics: '`dependabot` では、`count` の行で、open の Dependabot の PR の数、判断を待つ PR の数、判断を待つ PR のうち検証の結果が無いものの数を出します。変更ごとに結果の行（`created`・`added`・`removed`・`updated`・`unchanged`・`closed`・`skipped`）を出します。`dry-run` が `true` のときは、代わりに `dry-run` の行を出します。open の Tracker が複数あるときは、`warning` の行を出します。失敗ごとに `error` の行を出します。`security` では、変更ごとに結果の行（`created`・`added`・`removed`・`updated`・`unchanged`・`skipped`）を出します。`dry-run` が `true` のときは、代わりに `dry-run` の行を出します。open の Tracker が複数あるときは、`warning` の行を出します。失敗ごとに `error` の行を出します。一覧を取れなかった種類ごとの行も含みます。GitHub のレート制限が原因で終了したときは、どの `source` でも、原因と、再実行できる時刻を `error` の行で出します。`issue-surface` では、変更ごとに結果の行（`created`・`updated`・`unchanged`・`closed`・`skipped`）を出します。`dry-run` が `true` のときは、代わりに `dry-run` の行を出します。open の Tracker が複数あるときは、`warning` の行を出します。失敗ごとに `error` の行を出します。`security` の Tracker には、機能が無効の種類に `disabled`、読めなかった種類に `unavailable`、alert の無い種類に `none` と書きます。alert がすべて無くなっても、Tracker は閉じません。'
     environment:
       - name: GITHUB_REPOSITORY
         effect: '対象のリポの `owner/repo` です。この形でなければ、step を失敗にします。'
@@ -412,12 +412,12 @@ entries:
       - kind: github-not-found
         when: 'GitHub に対象が見つかりません。'
       - kind: github-rate-limit
-        when: 'GitHub API のレート制限に当たりました。'
+        when: 'GitHub がレート制限のエラーを返したか、REST API か GraphQL API の残りの要求の数が 0 でした。残りの要求を送信せずに、step を失敗にします。'
       - kind: github-api
         when: 'GitHub API がほかのエラーを返しました。'
       - kind: other
         when: '`GITHUB_REPOSITORY` が `owner/repo` の形でありません。`issue-surface` で、`surface-file` を読めないときと、今のスキーマを取れないか読めないときも含みます。ほかの名前に当たらない失敗も含みます。'
-    on_error: '`dependabot` と `issue-surface` では、作った Tracker は、ボードへの配置に失敗しても GitHub に open のまま残り、次の実行でボードに置きます。本文の書き直しに失敗したときは、本文は元のままで、Tracker は open のままです。クローズに失敗したときは、一覧は none のまま、Tracker は open のままで、次の実行で閉じます。`security` では、作った Tracker は、ボードへの配置に失敗しても GitHub に open のまま残り、次の実行でボードに置きます。本文の書き直しに失敗したときは、本文は元のままで、次の実行でやり直します。どちらも、済んだ変更は巻き戻さず、step を失敗にします。'
+    on_error: '`dependabot` と `issue-surface` では、作った Tracker は、ボードへの配置に失敗しても GitHub に open のまま残り、次の実行でボードに置きます。本文の書き直しに失敗したときは、本文は元のままで、Tracker は open のままです。クローズに失敗したときは、一覧は none のまま、Tracker は open のままで、次の実行で閉じます。`security` では、作った Tracker は、ボードへの配置に失敗しても GitHub に open のまま残り、次の実行でボードに置きます。本文の書き直しに失敗したときは、本文は元のままで、次の実行でやり直します。どちらも、済んだ変更は巻き戻さず、step を失敗にします。ただし、GitHub がレート制限のエラーを返したときは、残りの取得・書き込みを続けずに、step を失敗にします。最初に読んだレート制限の残りが 0 のときは、ほかの要求を送信せずに、step を失敗にします。job を再実行すると、最初からやり直します。'
     effects:
       - target: github
         kind: read
@@ -857,7 +857,7 @@ entries:
     output:
       format: text
       description: 'outputs はありません。実行のログに、`PECOT_RESULT ` に続けて JSON を書いた行を 1 つ出します。JSON は `operation`・`request_id`・`ok` と、成功なら `result`、失敗なら `error`（`kind`・`message`）を持ちます。'
-    diagnostics: '失敗したときは、結果の行に加えて、標準エラーに `error:` の行を出します。'
+    diagnostics: '失敗したときは、結果の行に加えて、標準エラーに `error:` の行を出します。GitHub API のレート制限が原因のときは、原因と、再実行できる時刻をこの行で出します。レート制限が原因で、一時ブランチを消さなかったときと、発行したトークンを失効させなかったときは、`warning:` の行も出します。gh がレート制限のエラーで終わったときは、gh の標準エラーも `warning:` の行に出します。`pr-attach` の再実行で上げなかった画像の名前も、`warning:` の行に出します。'
     environment:
       - name: GITHUB_REPOSITORY
         effect: '操作するリポジトリです。ボードの持ち主にもします。'
@@ -867,6 +867,8 @@ entries:
         effect: '`workflow-doctor` だけが読みます。checkout したリポのディレクトリです。無ければ作業ディレクトリを使います。'
       - name: RUNNER_TEMP
         effect: '`pr-attach` だけが読みます。この下に、画像を書くディレクトリを作ります。無いか空なら、`invalid-input` になります。'
+      - name: GITHUB_RUN_ATTEMPT
+        effect: '`pr-attach` だけが読みます。`2` 以上なら job の再実行とみなし、PR の本文に `./<名前>` の参照が残る画像だけを上げます。'
       - name: PATH
         effect: '`pr-attach` だけが読みます。gh の実行ファイルを探す場所です。gh は v2.99.0 以上が要ります。'
     exit_status:
@@ -885,12 +887,12 @@ entries:
       - kind: github-not-found
         when: 'ボード・欄・Issue・ブランチが GitHub に見つかりません。step は失敗になります。'
       - kind: github-rate-limit
-        when: 'GitHub API のレート制限に当たりました。step は失敗になります。'
+        when: 'GitHub API がレート制限のエラーを返したか、REST API か GraphQL API の残りの要求の数が 0 でした。`pr-attach` で gh がレート制限のエラーで終わったときも含みます。残りの要求を送信せずに、step を失敗にします。'
       - kind: github-api
-        when: 'GitHub API がほかのエラーを返しました。`project-link` でつなげなかったときも含みます。`pr-attach` で gh が 0 以外で終わったときも含み、gh の標準エラーを `message` に入れます。step は失敗になります。'
+        when: 'GitHub API がほかのエラーを返しました。`project-link` でつなげなかったときも含みます。レート制限のほかの理由で、`pr-attach` の gh が失敗したときも含み、gh の標準エラーを `message` に入れます。step は失敗になります。'
       - kind: other
         when: 'ほかの名前に当たらない失敗です。step は失敗になります。'
-    on_error: '失敗した操作は、そこで止めます。`project-fields` で途中の変更が失敗したときは、書いた変更を巻き戻しません。`pr-attach` で gh が一部の画像を上げた後に失敗したときも、本文に載った分は戻しません。`pr-attach` は、失敗しても渡されたブランチを消します。`markdown-render` は、失敗しても渡されたブランチを消しません。成否にかかわらず、結果の行を 1 つ出します。'
+    on_error: '失敗した操作は、そこで止めます。`project-fields` で途中の変更が失敗したときは、書いた変更を巻き戻しません。`pr-attach` で gh が一部の画像を上げた後に失敗したときも、本文に載った分は戻しません。`pr-attach` は、失敗しても渡されたブランチを消します。`markdown-render` は、失敗しても渡されたブランチを消しません。GitHub API がレート制限のエラーを返したときは、どの操作も残りの要求を送信しません。`pr-attach` はブランチを残し、`workflow-doctor` は発行したトークンを失効させません。残ったトークンは、発行から 1 時間で期限が切れます。`pr-attach` の job を再実行すると、残りの画像を上げてから、ブランチを消します。`project-fields` は、書いた変更があると、同じ `params` の再実行が失敗します。ボードの欄を確かめ、残りの変更だけを渡して、もう一度呼びます。成否にかかわらず、結果の行を 1 つ出します。'
     effects:
       - target: github
         kind: write
@@ -903,7 +905,7 @@ entries:
         what: '`pr-attach` は、画像を user-attachments に上げ、PR の本文の `./<名前>` の参照を、その URL に書き換えます。'
       - target: github
         kind: destructive
-        what: '`pr-attach` は、渡された `pecot-attach/` のブランチと、commit が 24 時間より古い `pecot-attach/*`・`pecot-render/*` のブランチを消します。'
+        what: '`pr-attach` は、渡された `pecot-attach/` のブランチと、commit が 24 時間より古い `pecot-attach/*`・`pecot-render/*` のブランチを消します。レート制限が原因で終了したときは、渡されたブランチを消しません。'
       - target: github
         kind: write
         what: '`markdown-render` は、描いた HTML を足した commit を作り、渡された `pecot-render/` のブランチの先頭をそこへ進めます。'
@@ -915,7 +917,7 @@ entries:
         what: '`repo-settings` はリポの設定を、`workflow-doctor` は secret と variable の名前と、App のインストールの権限を読みます。'
       - target: github
         kind: write
-        what: '`workflow-doctor` は、`token` が空で `client-id` と `private-key` があると、インストールのトークンを 1 つ発行し、名前の一覧を読んだ後に失効させます。'
+        what: '`workflow-doctor` は、`token` が空で `client-id` と `private-key` があると、インストールのトークンを 1 つ発行し、名前の一覧を読んだ後に失効させます。レート制限が原因で終了したときは、失効させません。'
       - target: file
         kind: read
         what: '`workflow-doctor` は、checkout したリポの `.github/workflows` の下の pecot のワークフローを読みます。'
@@ -1033,7 +1035,7 @@ entries:
         statement: '`pr-attach` を呼ぶと、渡されたブランチのほかの `pecot-attach/*`・`pecot-render/*` のうち、commit が 24 時間より古いものだけを消します'
       - id: PA-GITHUB-OPS-18
         pattern: unwanted
-        statement: 'もし `pr-attach` が、画像の形の誤り・空の `attach-token`・gh の失敗のどれかで止まったなら、`ok: false` を返し、渡されたブランチを消します'
+        statement: 'もし `pr-attach` が、画像の形の誤り・空の `attach-token`・レート制限のほかの gh の失敗のどれかで止まったなら、`ok: false` を返し、渡されたブランチを消します'
       - id: PA-GITHUB-OPS-19
         pattern: unwanted
         statement: 'もし `pr-attach` の `branch` が `pecot-attach/` で始まらないなら、GitHub を呼ばず、ブランチを消さずに `invalid-input` を返します'
@@ -1078,4 +1080,4 @@ entries:
         statement: 'もし `token` が空でトークンの発行が 3 回とも 5xx なら、`ok: true` のまま、名前の一覧を `complete: false` にして、理由をログに出します'
       - id: PA-GITHUB-OPS-33
         pattern: unwanted
-        statement: 'もし発行したトークンの失効に失敗するなら、結果を変えずに、warning を 1 行出します'
+        statement: 'もし発行したトークンの失効に、レート制限のほかの理由で失敗するなら、結果を変えずに、warning を 1 行出します'

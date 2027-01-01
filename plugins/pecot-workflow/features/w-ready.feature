@@ -6,6 +6,7 @@ Feature: w-ready
   @req-w-ready-001
   Rule: w-ready は、依頼された作業か、Epic か Tracker の次のサブタスクを 1 件計画し、Issue に起票する
 
+    @scenario-w-ready-001
     Scenario: 起票の内容のカードで「起票する」を選ぶと、カードに示した題と本文で Epic のサブタスクを作り、開いた前提を付けて Blocked に置く
       Given 利用者がクラウドのスレッドで pecot-workflow を読み込んでいる
       And 作業ディレクトリに、リポジトリの clone がある

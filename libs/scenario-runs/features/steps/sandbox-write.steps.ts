@@ -18,8 +18,10 @@ const OWNER = 'pecotcraft'
 const REPO = 'pecot-sandbox'
 const CREATED_PROJECT = 77
 const OTHER_PROJECT = 1
+const BOARD = 3
 const BAD_GATEWAY = 'failed to create pull request: POST https://api.github.com/repos/pecotcraft/pecot-sandbox/pulls: 502'
 const RELEASES = `repos/${OWNER}/pecot-ci-tmp-1-1-1/releases`
+const GRAPHQL_ERROR = 'failed to add a project item: Something went wrong while executing your query on 2026-12-31T16:09:38Z. Please include `B26B:27D064` when reporting this issue.'
 const NOT_FOUND = 'failed to create pull request: POST https://api.github.com/repos/pecotcraft/pecot-sandbox/pulls: 404 Not Found'
 
 interface Response {
@@ -27,7 +29,7 @@ interface Response {
   readonly text: string
 }
 
-interface WriteState {
+export interface WriteState {
   // GitHub に届いた要求のツールの名前
   readonly sent: string[]
   // ツールの名前ごとの、順に返す応答。無くなると成功を返す
@@ -46,7 +48,7 @@ interface WriteState {
 
 const states = new WeakMap<FeatureRunWorld, WriteState>()
 
-function stateOf(world: FeatureRunWorld): WriteState {
+export function stateOf(world: FeatureRunWorld): WriteState {
   const found = states.get(world)
   if (found !== undefined) return found
   const sent: string[] = []
@@ -183,9 +185,17 @@ Given('シナリオに、テスト環境でないボードに項目を追加す�
   state.step = async () => state.caller.call('projects_write', { method: 'add_project_item', owner: OWNER, project_number: OTHER_PROJECT, item_owner: OWNER, item_repo: REPO, issue_number: 1 })
 })
 
-// Given で用意した操作を、GitHub のテストダブルにつないで実行する
-When('開発者が、テスト環境に書き込むシナリオを実行する', async function (this: FeatureRunWorld) {
+Given('GitHub が、カードの追加に、1 回目は「Something went wrong while executing your query」のエラーを、2 回目は成功を返す', function (this: FeatureRunWorld) {
   const state = stateOf(this)
+  state.responses.set('projects_write', [{ isError: true, text: GRAPHQL_ERROR }])
+  state.step = async () => state.caller.call('projects_write', { method: 'add_project_item', owner: OWNER, project_number: BOARD, item_owner: OWNER, item_repo: REPO, issue_number: 1 })
+})
+
+/**
+Given で用意した操作を、GitHub のテストダブルにつないで実行する
+*/
+export async function runStep(world: FeatureRunWorld): Promise<void> {
+  const state = stateOf(world)
   if (state.step === undefined) throw new Error('先に、シナリオの操作を用意してください')
   try {
     await state.step()
@@ -194,12 +204,16 @@ When('開発者が、テスト環境に書き込むシナリオを実行する',
   catch (error) {
     state.error = error instanceof Error ? error.message : String(error)
   }
+}
+
+When('開発者が、テスト環境に書き込むシナリオを実行する', async function (this: FeatureRunWorld) {
+  await runStep(this)
 })
 
 // テスト環境に書き込むシナリオの After と同じ処理を実行する
 When('テスト環境に書き込むシナリオが終了する', async function (this: FeatureRunWorld) {
   const state = stateOf(this)
-  const target: SandboxTarget = { owner: OWNER, repo: `${OWNER}/${REPO}`, projectNumber: 3, issue: 1, titlePrefix: TITLE_PREFIX, branchPrefix: 'cuj/1-abcd' }
+  const target: SandboxTarget = { owner: OWNER, repo: `${OWNER}/${REPO}`, projectNumber: BOARD, issue: 1, titlePrefix: TITLE_PREFIX, branchPrefix: 'cuj/1-abcd' }
   const failures = await closeCreated(state.caller, target, state.created)
   if (failures.length > 0) state.error = failures.join('\n')
 })
@@ -250,6 +264,11 @@ Then('作成した Issue と PR が、どちらも閉じられる', function (th
 Then(/^PR の作成が、(\d) 回(?:だけ)?送信される$/u, function (this: FeatureRunWorld, count: string) {
   const sent = sentCount(this, 'create_pull_request')
   if (sent !== Number(count)) throw new Error(`PR の作成は ${String(sent)} 回送信されました: ${String(stateOf(this).error)}`)
+})
+
+Then('カードの追加が、{int} 回送信される', function (this: FeatureRunWorld, count: number) {
+  const sent = sentCount(this, 'projects_write')
+  if (sent !== count) throw new Error(`カードの追加は ${String(sent)} 回送信されました: ${String(stateOf(this).error)}`)
 })
 
 Then(/^Release の作成が、(\d) 回(?:だけ)?送信される$/u, function (this: FeatureRunWorld, count: string) {

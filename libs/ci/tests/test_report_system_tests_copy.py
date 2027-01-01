@@ -18,7 +18,7 @@ _REPORT_ONLY_STEPS = {"Check out report commit"}
 # 3: 名前だけが違う step（system-integration.yml の名前: test-report.yml の名前）。
 _RENAMED = {"Run checks": "Run tests"}
 # 4: tests の job と同じ形にする step。test_report_workflow.py が確かめる。
-_SAME_AS_TESTS_JOB = {"Checkout", "Stage results", "Upload results"}
+_SAME_AS_TESTS_JOB = {"Checkout", "Stage results", "Upload results", "Upload Cucumber Messages"}
 # 5: run が違う step。テストは nx run で実行する。
 _DIFFERENT_RUN = {"Run tests"}
 # 6: テストが失敗しても job を失敗させず、結果をレポートに載せる。

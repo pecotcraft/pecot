@@ -5,7 +5,7 @@ Feature: pr_restack
   @req-pr_restack-001
   Rule: pr_restack は、別の PR の上にスタックしたブランチを、PR の差分が子の変更だけになるように、親のブランチの新しい先頭へスタックし直して push する
 
-    @system-integration
+    @system-integration @scenario-pr_restack-001
     Scenario: 親のブランチ `feat/demo/11` に commit が追加されていると、子の commit を `feat/demo/11` の新しい先頭に移動して push する
       Given `feat/demo/11` の上にスタックしたブランチ `feat/demo/12` が、remote に push されている
       And 親の PR が開いている
@@ -14,7 +14,7 @@ Feature: pr_restack
       Then 子のブランチが、`feat/demo/11` の新しい先頭にスタックし直される
       And スタックし直したブランチが、remote に push される
 
-    @system-integration
+    @system-integration @scenario-pr_restack-002
     Scenario: 子のブランチ `feat/demo/12` が remote に無いと、手元だけでスタックし直し、push しない
       Given `feat/demo/11` の上にスタックしたブランチ `feat/demo/12` が、remote に push されていない
       And 親の PR が開いている
@@ -23,7 +23,7 @@ Feature: pr_restack
       Then 子のブランチが、`feat/demo/11` の新しい先頭にスタックし直される
       And 子のブランチが、remote に作成されない
 
-    @system
+    @system @scenario-pr_restack-003
     Scenario: 親のブランチ `feat/demo/11` が強制 push で書き換えられていると、子の commit だけを `feat/demo/11` の新しい先頭に移動して push する
       Given `feat/demo/11` の上にスタックしたブランチ `feat/demo/12` が、remote に push されている
       And 親の PR が開いている
@@ -35,7 +35,7 @@ Feature: pr_restack
   @req-pr_restack-002
   Rule: pr_restack は、親の PR がマージされると、マージ済みの親の commit を PR の差分に残さず、子のブランチをマージ先のブランチへスタックし直す
 
-    @system-integration
+    @system-integration @scenario-pr_restack-004
     Scenario: 親の PR が squash で開発ブランチの `main` にマージされていると、親の commit を除いて、`main` へスタックし直す
       Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
       And `feat/demo/11` の上にスタックしたブランチ `feat/demo/12` が、remote に push されている
@@ -45,7 +45,7 @@ Feature: pr_restack
       Then 子のブランチが、`main` の新しい先頭にスタックし直される
       And スタックし直したブランチが、remote に push される
 
-    @system-integration
+    @system-integration @scenario-pr_restack-005
     Scenario: 親の PR のマージの後に、GitHub が remote の子のブランチを `main` の上に書き換えていると、push せずに、手元を remote のブランチに一致させる
       Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
       And `feat/demo/11` の上にスタックしたブランチ `feat/demo/12` が、remote に push されている
@@ -57,7 +57,7 @@ Feature: pr_restack
       And スタックし直した先として、`main` が返される
       And remote の子のブランチが、変化しない
 
-    @system-integration
+    @system-integration @scenario-pr_restack-006
     Scenario: 親の PR が開発ブランチ以外の `feat/demo/10` にマージされていると、`feat/demo/10` へスタックし直す
       Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
       And `feat/demo/10`・`feat/demo/11`・`feat/demo/12` が、この順に 3 段でスタックされ、remote に push されている
@@ -67,7 +67,7 @@ Feature: pr_restack
       Then 子のブランチが、`feat/demo/10` の新しい先頭にスタックし直される
       And スタックし直したブランチが、remote に push される
 
-    @system
+    @system @scenario-pr_restack-007
     Scenario: 親の PR のマージの後に、GitHub が remote の子のブランチを `integration/demo` の上に書き換えていると、push せずに、手元を remote のブランチに一致させる
       Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
       And `feat/demo/11` の上にスタックしたブランチ `feat/demo/12` が、remote に push されている
@@ -81,7 +81,7 @@ Feature: pr_restack
   @req-pr_restack-003
   Rule: pr_restack は、スタックし直しが要らないブランチを変更せずに、up-to-date を返す
 
-    @system-integration
+    @system-integration @scenario-pr_restack-008
     Scenario: 親のブランチに commit が追加されていないと、ブランチを変更せずに up-to-date を返す
       Given `feat/demo/11` の上にスタックしたブランチ `feat/demo/12` が、remote に push されている
       And 親の PR が開いている
@@ -91,7 +91,7 @@ Feature: pr_restack
       And 手元の子のブランチが、変化しない
       And remote の子のブランチが、変化しない
 
-    @system-integration
+    @system-integration @scenario-pr_restack-009
     Scenario: スタックし直した後にもう一度スタックし直すと、up-to-date を返す
       Given `feat/demo/11` の上にスタックしたブランチ `feat/demo/12` が、remote に push されている
       And remote の `feat/demo/11` に commit が 1 件追加されている
@@ -99,7 +99,7 @@ Feature: pr_restack
       When エージェントが、子のブランチをスタックし直す
       Then `up-to-date` が返される
 
-    @system-integration
+    @system-integration @scenario-pr_restack-010
     Scenario: 開発ブランチの `main` から作成したブランチをスタックし直すと、ブランチを変更せずに up-to-date を返す
       Given ブランチ `feat/demo/12` が、開発ブランチの `main` から作成され、remote に push されている
       And remote の `main` に commit が 1 件追加されている
@@ -109,7 +109,7 @@ Feature: pr_restack
       And 手元の子のブランチが、変化しない
       And remote の子のブランチが、変化しない
 
-    @system-integration
+    @system-integration @scenario-pr_restack-011
     Scenario: 作業の開始が記録されていないブランチをスタックし直すと、ブランチを変更せずに up-to-date を返す
       Given ブランチ `feat/demo/12` が、作業の開始を記録せずに、`feat/demo/11` から作成されている
       And remote の `feat/demo/11` に commit が 1 件追加されている
@@ -120,7 +120,7 @@ Feature: pr_restack
   @req-pr_restack-004
   Rule: pr_restack は、追跡しているファイルに commit していない変更があると、変更を失わないように、スタックし直しを開始しない
 
-    @system-integration
+    @system-integration @scenario-pr_restack-012
     Scenario: 追跡している `upper.txt` に commit していない変更があると、変更を維持して失敗を返す
       Given `feat/demo/11` の上にスタックしたブランチ `feat/demo/12` が、remote に push されている
       And 親の PR が開いている
@@ -134,7 +134,7 @@ Feature: pr_restack
   @req-pr_restack-005
   Rule: pr_restack は、remote の子のブランチが手元に無い commit を持つと、強制 push で消さずに、スタックし直す前の位置へ戻して停止する
 
-    @system-integration
+    @system-integration @scenario-pr_restack-013
     Scenario: remote の子のブランチに、手元に無い commit があると、push せずに、手元をスタックし直す前の位置に戻す
       Given `feat/demo/11` の上にスタックしたブランチ `feat/demo/12` が、remote に push されている
       And 親の PR が開いている
@@ -148,7 +148,7 @@ Feature: pr_restack
   @req-pr_restack-006
   Rule: pr_restack は、コンフリクトすると停止し、解消の後の続行と、スタックし直す前の位置への復元のどちらも受け付ける
 
-    @system-integration
+    @system-integration @scenario-pr_restack-014
     Scenario: `upper.txt` のコンフリクトを解消して続行すると、スタックし直しを完了して push する
       Given `feat/demo/11` の上にスタックしたブランチ `feat/demo/12` が、remote に push されている
       And remote の `feat/demo/11` に、`upper.txt` の別の変更が追加されている
@@ -158,7 +158,7 @@ Feature: pr_restack
       Then 子のブランチが、`feat/demo/11` の新しい先頭にスタックし直される
       And スタックし直したブランチが、remote に push される
 
-    @system-integration
+    @system-integration @scenario-pr_restack-015
     Scenario: `upper.txt` のコンフリクトを解消せずに続行すると、もう一度 `upper.txt` をコンフリクトしたファイルとして返す
       Given `feat/demo/11` の上にスタックしたブランチ `feat/demo/12` が、remote に push されている
       And remote の `feat/demo/11` に、`upper.txt` の別の変更が追加されている
@@ -166,7 +166,7 @@ Feature: pr_restack
       When エージェントが、停止しているスタックし直しを続行する
       Then コンフリクトしたファイルとして、`upper.txt` が返される
 
-    @system-integration
+    @system-integration @scenario-pr_restack-016
     Scenario: 停止しているスタックし直しを中止すると、スタックし直す前の位置に戻す
       Given `feat/demo/11` の上にスタックしたブランチ `feat/demo/12` が、remote に push されている
       And remote の `feat/demo/11` に、`upper.txt` の別の変更が追加されている
@@ -176,7 +176,7 @@ Feature: pr_restack
       And 手元の子のブランチが、スタックし直す前の位置に戻る
       And rebase の途中の状態が残らない
 
-    @system-integration
+    @system-integration @scenario-pr_restack-017
     Scenario: 停止しているスタックし直しがあるのに、新しくスタックし直すと、続行か中止を選択するように案内する
       Given `feat/demo/11` の上にスタックしたブランチ `feat/demo/12` が、remote に push されている
       And remote の `feat/demo/11` に、`upper.txt` の別の変更が追加されている
@@ -186,7 +186,7 @@ Feature: pr_restack
       And スタックし直しを続行するか中止するように案内される
       And rebase の途中の状態が、変化しない
 
-    @system-integration
+    @system-integration @scenario-pr_restack-018
     Scenario: 利用者が停止した rebase を完了した後に続行すると、push だけを実行する
       Given `feat/demo/11` の上にスタックしたブランチ `feat/demo/12` が、remote に push されている
       And remote の `feat/demo/11` に、`upper.txt` の別の変更が追加されている
@@ -197,7 +197,7 @@ Feature: pr_restack
       Then 子のブランチが、`feat/demo/11` の新しい先頭にスタックし直される
       And スタックし直したブランチが、remote に push される
 
-    @system-integration
+    @system-integration @scenario-pr_restack-019
     Scenario: 停止しているスタックし直しが無いのに続行すると、失敗を返す
       Given `feat/demo/11` の上にスタックしたブランチ `feat/demo/12` が、remote に push されている
       When エージェントが、停止しているスタックし直しを続行する
@@ -207,7 +207,7 @@ Feature: pr_restack
   @req-pr_restack-007
   Rule: pr_restack は、利用者が自分で開始した rebase の途中では、その rebase を変更せずに、git のコマンドでの終了を案内する
 
-    @system-integration
+    @system-integration @scenario-pr_restack-020
     Scenario: 利用者が開始した rebase が停止しているときにスタックし直すと、git のコマンドで終了するように案内する
       Given `feat/demo/11` の上にスタックしたブランチ `feat/demo/12` が、remote に push されている
       And 親の PR が開いている
@@ -217,7 +217,7 @@ Feature: pr_restack
       And git のコマンドで、rebase を続行するか中止するように案内される
       And rebase の途中の状態が、変化しない
 
-    @system-integration
+    @system-integration @scenario-pr_restack-021
     Scenario: 利用者が開始した rebase が停止しているときにスタックし直しを続行しても、git のコマンドで終了するように案内する
       Given `feat/demo/11` の上にスタックしたブランチ `feat/demo/12` が、remote に push されている
       And 利用者が開始した rebase が、コンフリクトで停止している
@@ -226,7 +226,7 @@ Feature: pr_restack
       And git のコマンドで、rebase を続行するか中止するように案内される
       And rebase の途中の状態が、変化しない
 
-    @system-integration
+    @system-integration @scenario-pr_restack-022
     Scenario: スタックし直しの停止を利用者が中止し、別の rebase を開始した後に続行すると、利用者の rebase を変更しない
       Given `feat/demo/11` の上にスタックしたブランチ `feat/demo/12` が、remote に push されている
       And remote の `feat/demo/11` に、`upper.txt` の別の変更が追加されている
@@ -241,7 +241,7 @@ Feature: pr_restack
   @req-pr_restack-008
   Rule: pr_restack は、push の失敗の後に呼び直すと、commit を重複させずに、push から再開する
 
-    @system-integration
+    @system-integration @scenario-pr_restack-023
     Scenario: remote が push を拒否すると、手元をスタックし直した状態で維持して、失敗を返す
       Given `feat/demo/11` の上にスタックしたブランチ `feat/demo/12` が、remote に push されている
       And 親の PR が、squash で `main` にマージされている
@@ -252,7 +252,7 @@ Feature: pr_restack
       And 手元の子のブランチが、`main` の先頭にスタックし直された状態で残る
       And remote の子のブランチが、変化しない
 
-    @system-integration
+    @system-integration @scenario-pr_restack-024
     Scenario: push が拒否された後にもう一度スタックし直すと、push して完了する
       Given `feat/demo/11` の上にスタックしたブランチ `feat/demo/12` が、remote に push されている
       And 親の PR が、squash で `main` にマージされている
@@ -263,7 +263,7 @@ Feature: pr_restack
       Then 子のブランチが、`main` の新しい先頭にスタックし直される
       And スタックし直したブランチが、remote に push される
 
-    @system-integration
+    @system-integration @scenario-pr_restack-025
     Scenario: push が拒否された後に親の PR が squash で `main` にマージされていると、古い親の commit を除いて、`main` へスタックし直す
       Given `feat/demo/11` の上にスタックしたブランチ `feat/demo/12` が、remote に push されている
       And remote の `feat/demo/11` に commit が 1 件追加されている
@@ -275,7 +275,7 @@ Feature: pr_restack
       Then 子のブランチが、`main` の新しい先頭にスタックし直される
       And スタックし直したブランチが、remote に push される
 
-    @system-integration
+    @system-integration @scenario-pr_restack-026
     Scenario: push が 10 分で終了しないと、git を終了させて、手動の push を案内する
       Given `feat/demo/11` の上にスタックしたブランチ `feat/demo/12` が、remote に push されている
       And remote の `feat/demo/11` に commit が 1 件追加されている
@@ -284,7 +284,7 @@ Feature: pr_restack
       Then push が 10 分で終了しないことを理由に、失敗する
       And 子のブランチを手動で push するコマンドが案内される
 
-    @system-integration
+    @system-integration @scenario-pr_restack-027
     Scenario: push の時間切れの後に、利用者が手動で push していると、手元と remote の一致を返す
       Given `feat/demo/11` の上にスタックしたブランチ `feat/demo/12` が、remote に push されている
       And remote の `feat/demo/11` に commit が 1 件追加されている
@@ -296,7 +296,7 @@ Feature: pr_restack
   @req-pr_restack-009
   Rule: pr_restack は、親の PR がマージされずに親のブランチが削除されていると、スタックし直す先が無いので停止する
 
-    @system-integration
+    @system-integration @scenario-pr_restack-028
     Scenario: 親の PR がマージされずに閉じ、親のブランチが削除されていると、失敗を返す
       Given `feat/demo/11` の上にスタックしたブランチ `feat/demo/12` が、remote に push されている
       And 親の PR が、マージされずに閉じている
@@ -305,7 +305,7 @@ Feature: pr_restack
       Then 親の PR がマージされずに、親のブランチが削除されたことを理由に、失敗する
       And 手元の子のブランチが、変化しない
 
-    @system-integration
+    @system-integration @scenario-pr_restack-029
     Scenario: 親のブランチの PR が 1 件も無く、親のブランチが削除されていると、失敗を返す
       Given `feat/demo/11` の上にスタックしたブランチ `feat/demo/12` が、remote に push されている
       And 親のブランチの PR が、1 件も無い
@@ -316,7 +316,7 @@ Feature: pr_restack
   @req-pr_restack-010
   Rule: pr_restack は、開発ブランチへスタックし直した PR がマージで Issue を閉じるように、PR の本文の保存し直しを案内する
 
-    @system-integration
+    @system-integration @scenario-pr_restack-030
     Scenario: 子の PR の本文に `Closes` があると、子の PR の本文の保存し直しを案内する
       Given `feat/demo/11` の上にスタックしたブランチ `feat/demo/12` が、remote に push されている
       And 親の PR が、squash で `main` にマージされている
@@ -327,7 +327,7 @@ Feature: pr_restack
       Then 子のブランチが、`main` の新しい先頭にスタックし直される
       And 子の PR の本文を、変更せずに保存し直すように案内される
 
-    @system-integration
+    @system-integration @scenario-pr_restack-031
     Scenario: GitHub が remote の子のブランチを書き換えていて、手元を一致させるだけのときも、子の PR の本文の保存し直しを案内する
       Given `feat/demo/11` の上にスタックしたブランチ `feat/demo/12` が、remote に push されている
       And 親の PR が、squash で `main` にマージされている
@@ -339,7 +339,7 @@ Feature: pr_restack
       Then 手元の子のブランチが、remote の子のブランチに一致する
       And 子の PR の本文を、変更せずに保存し直すように案内される
 
-    @system-integration
+    @system-integration @scenario-pr_restack-032
     Scenario: 子の PR のマージ先が親のブランチのままだと、マージ先を `main` に変更して保存し直すように案内する
       Given `feat/demo/11` の上にスタックしたブランチ `feat/demo/12` が、remote に push されている
       And 親の PR が、squash で `main` にマージされている
@@ -349,7 +349,7 @@ Feature: pr_restack
       When エージェントが、子のブランチをスタックし直す
       Then 子の PR のマージ先を `main` に変更し、本文を変更せずに保存し直すように案内される
 
-    @system-integration
+    @system-integration @scenario-pr_restack-033
     Scenario: 子の PR の本文に `Closes` が無いと、保存し直しを案内しない
       Given `feat/demo/11` の上にスタックしたブランチ `feat/demo/12` が、remote に push されている
       And 親の PR が、squash で `main` にマージされている
@@ -361,7 +361,7 @@ Feature: pr_restack
       And 子の PR の保存し直しが案内されない
       And スタックし直しの警告が表示されない
 
-    @system-integration
+    @system-integration @scenario-pr_restack-034
     Scenario: 子の PR を読み取っていないと、子の PR を読み取るように警告する
       Given `feat/demo/11` の上にスタックしたブランチ `feat/demo/12` が、remote に push されている
       And 親の PR が、squash で `main` にマージされている
@@ -371,7 +371,7 @@ Feature: pr_restack
       And 子の PR の保存し直しが案内されない
       And 子の PR を、公式の MCP のツール `pull_request_read` で読み取るように警告される
 
-    @system-integration
+    @system-integration @scenario-pr_restack-035
     Scenario: 親のブランチの新しい先頭にスタックし直すと、保存し直しと警告を返さない
       Given `feat/demo/11` の上にスタックしたブランチ `feat/demo/12` が、remote に push されている
       And 親の PR が開いている
@@ -381,7 +381,7 @@ Feature: pr_restack
       And 子の PR の保存し直しが案内されない
       And スタックし直しの警告が表示されない
 
-    @system-integration
+    @system-integration @scenario-pr_restack-036
     Scenario: コンフリクトの後に続行して `main` へのスタックし直しを完了したときも、子の PR の本文の保存し直しを案内する
       Given `feat/demo/11` の上にスタックしたブランチ `feat/demo/12` が、remote に push されている
       And remote の `main` に、`upper.txt` の別の変更が追加されている
@@ -398,7 +398,7 @@ Feature: pr_restack
   @req-pr_restack-011
   Rule: pr_restack は、親の PR の読み取りの結果が reads に無いと、読み取りに使用するツールと入力を返す
 
-    @system-integration
+    @system-integration @scenario-pr_restack-037
     Scenario: 親の PR を読み取っていないと、読み取りに使用する list_pull_requests と、その入力を案内する
       Given `feat/demo/11` の上にスタックしたブランチ `feat/demo/12` が、remote に push されている
       When エージェントが、親の PR を読み取らずに、子のブランチをスタックし直す

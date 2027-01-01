@@ -36,7 +36,7 @@ const RULED = [
   '    Scenario: 規則の場面',
   '      Given 前提',
   '',
-  '    @slow',
+  '    @slow @scenario-a-003',
   '    Scenario: タグの場面',
   '      Given 前提',
   '',
@@ -61,7 +61,7 @@ function repositoryRoot(files: Readonly<Record<string, string>>): string {
 
 describe('featureScenarios', () => {
   it('Rule の下の Scenario も行の順に返し、タグを Feature と Rule から受け継ぐ', async () => {
-    await explains('.feature の Scenario の読み取りのテストです。Rule の下に Scenario がある場合に、行の順にすべてを返し、Feature・Rule のタグを受け継ぎ、@eval のタグを持つものを eval にすることを確認します。')
+    await explains('.feature の Scenario の読み取りのテストです。Rule の下に Scenario がある場合に、行の順にすべてを返し、Feature・Rule のタグを受け継ぎ、@eval のタグを持つものを eval にすることを確認します。シナリオの識別子のタグは `id` にします。')
     const file = givenStepSync('Feature に @system、Rule に @eval のタグを持つ .feature がある', () => {
       const directory = temporaryDirectory()
       writeFileSync(path.join(directory, 'a.feature'), RULED)
@@ -72,7 +72,7 @@ describe('featureScenarios', () => {
       expect(entries).toEqual([
         { feature: `${FEATURES}/a.feature`, name: '前の場面', line: 4, kind: 'assert', tags: new Set(['@system']) },
         { feature: `${FEATURES}/a.feature`, name: '規則の場面', line: 10, kind: 'eval', tags: new Set(['@system', '@eval']) },
-        { feature: `${FEATURES}/a.feature`, name: 'タグの場面', line: 14, kind: 'eval', tags: new Set(['@system', '@eval', '@slow']) },
+        { feature: `${FEATURES}/a.feature`, id: '@scenario-a-003', name: 'タグの場面', line: 14, kind: 'eval', tags: new Set(['@system', '@eval', '@slow', '@scenario-a-003']) },
       ])
     })
   })
@@ -250,16 +250,16 @@ describe('readRunRecords・writeScenarioRecord', () => {
     await explains('実行の記録の読み書きのテストです。同じ .feature の 2 つの Scenario の記録を書いた場合に、`runs/<名前>/` の下に 1 回の実行ごとのファイルを整形して書くことを確認します。読み戻すと両方を返し、記録の無い .feature では空を返します。')
     const root = givenStepSync('空のディレクトリがある', () => temporaryDirectory())
     const result = whenStepSync('2 つの Scenario の記録を書いて読み戻す', () => {
-      const later = writeScenarioRecord(root, RECORD_FEATURE, '後の場面', at('2026-12-09T00:00:00.000Z'))
-      const earlier = writeScenarioRecord(root, RECORD_FEATURE, '前の場面', RECORD)
+      const later = writeScenarioRecord(root, RECORD_FEATURE, '@scenario-a-002', at('2026-12-09T00:00:00.000Z'))
+      const earlier = writeScenarioRecord(root, RECORD_FEATURE, '@scenario-a-001', RECORD)
       return { earlier, later, text: readFileSync(path.join(root, earlier), 'utf8'), read: readRunRecords(root, RECORD_FEATURE), missing: readRunRecords(root, `${FEATURES}/b.feature`) }
     })
     thenStepSync('両方の記録をパスの順に読み戻し、記録の無いものは空になる', () => {
-      const earlier = { schema: 3, feature: RECORD_FEATURE, scenario: '前の場面', ...RECORD }
+      const earlier = { schema: 4, feature: RECORD_FEATURE, scenario: '@scenario-a-001', ...RECORD }
       expect(result.text).toBe(`${JSON.stringify(earlier, undefined, 2)}\n`)
       expect(result.read).toEqual([
         { file: result.earlier, record: earlier },
-        { file: result.later, record: { schema: 3, feature: RECORD_FEATURE, scenario: '後の場面', ...at('2026-12-09T00:00:00.000Z') } },
+        { file: result.later, record: { schema: 4, feature: RECORD_FEATURE, scenario: '@scenario-a-002', ...at('2026-12-09T00:00:00.000Z') } },
       ])
       expect(result.missing).toEqual([])
     })
@@ -272,14 +272,14 @@ describe('readRunRecords・writeScenarioRecord', () => {
       onTestFinished(() => {
         repository.remove()
       })
-      const onMain = writeScenarioRecord(repository.root, RECORD_FEATURE, 's', at('2026-12-01T00:00:00.000Z'))
+      const onMain = writeScenarioRecord(repository.root, RECORD_FEATURE, '@scenario-a-001', at('2026-12-01T00:00:00.000Z'))
       repository.commit('main')
       repository.git('switch', '--quiet', '--create', 'feature')
-      const other = writeScenarioRecord(repository.root, RECORD_FEATURE, 'other', at('2026-12-02T00:00:00.000Z'))
-      writeScenarioRecord(repository.root, RECORD_FEATURE, 's', at('2026-12-03T00:00:00.000Z'))
+      const other = writeScenarioRecord(repository.root, RECORD_FEATURE, '@scenario-a-002', at('2026-12-02T00:00:00.000Z'))
+      writeScenarioRecord(repository.root, RECORD_FEATURE, '@scenario-a-001', at('2026-12-03T00:00:00.000Z'))
       return { root: repository.root, onMain, other }
     })
-    const written = whenStepSync('同じ Scenario の記録をもう一度書く', () => writeScenarioRecord(given.root, RECORD_FEATURE, 's', at('2026-12-04T00:00:00.000Z')))
+    const written = whenStepSync('同じ Scenario の記録をもう一度書く', () => writeScenarioRecord(given.root, RECORD_FEATURE, '@scenario-a-001', at('2026-12-04T00:00:00.000Z')))
     thenStepSync('分岐点の記録と別の Scenario の記録と新しい記録が残る', () => {
       expect(readRunRecords(given.root, RECORD_FEATURE).map(found => found.file)).toEqual([given.onMain, given.other, written])
     })

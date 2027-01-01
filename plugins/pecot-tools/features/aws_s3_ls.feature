@@ -5,7 +5,7 @@ Feature: aws_s3_ls
   @req-aws_s3_ls-001
   Rule: aws_s3_ls は、S3 のバケットとオブジェクトの一覧を返す
 
-    @component-integration
+    @component-integration @scenario-aws_s3_ls-001
     Scenario: バケット example-bucket の logs/ の一覧を取得すると、直下のオブジェクトとプレフィックスを返す
       Given S3 のバケット example-bucket の logs/ の直下に、オブジェクト report.json とプレフィックス 2026/ だけがある
       When エージェントが、バケット example-bucket の logs/ の一覧を取得する
@@ -16,14 +16,14 @@ Feature: aws_s3_ls
   @req-aws_s3_ls-002
   Rule: aws_s3_ls は、プレフィックスに一致するオブジェクトがバケットに存在しない場合、空の配列を返す
 
-    @system
+    @system @scenario-aws_s3_ls-002
     Scenario: オブジェクトの無いプレフィックス none/ の一覧を取得すると、空の一覧を返す
       Given S3 のバケット example-bucket に、none/ で始まるオブジェクトが無い
       When エージェントが、バケット example-bucket の none/ の一覧を取得する
       Then 操作が成功する
       Then 一覧が、空になる
 
-    @system-integration
+    @system-integration @scenario-aws_s3_ls-003
     Scenario: バケットに無いオブジェクト no-such-key.txt の一覧を取得すると、空の一覧を返す
       Given S3 に、エージェントが一覧を取得できるバケットがある
       Given そのバケットに、no-such-key.txt で始まるオブジェクトが無い

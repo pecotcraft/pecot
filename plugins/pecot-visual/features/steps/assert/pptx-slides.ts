@@ -1,5 +1,7 @@
+/* eslint-disable security/detect-non-literal-fs-filename -- パスはリポの外の実行のディレクトリ */
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- World は可変のクラスで、step が状態を書く */
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { Then } from '@cucumber/cucumber'
@@ -11,7 +13,8 @@ import { parsePart } from '../../../cli/tests/_helpers/ooxml-parts.js'
 import { diffPptxSnapshots, snapshotPptx } from '../../../cli/tests/_helpers/pptx-snapshot.js'
 import { colorBounds, CONVERT_TIMEOUT_MS, ppmToPng, rasterize, readPpm } from '../../../cli/tests/_helpers/raster.js'
 import { readZipEntries } from '../../../cli/tests/_helpers/zip-entries.js'
-import { CHANGED_BODY, REPLACED_IMAGE } from './converted-project.js'
+import { CHANGED_BODY, DIAGRAM_FILE, diagramSvg, REPLACED_IMAGE } from './converted-project.js'
+import { compareImages, screenshotSvg } from './image-comparison.js'
 import { inWork } from './in-process-server.js'
 import { callTool, structuredOf } from './tool-call.js'
 
@@ -209,6 +212,26 @@ Then('PPTX の 2 枚目の画像が、置き換え後の画像になる', async 
   const entries = await convertedEntries(this)
   const image = targetOf(entries, 'ppt/slides/slide2.xml', 'image')
   assert.ok(image !== undefined && entries.get(image)?.equals(REPLACED_IMAGE) === true, image)
+})
+
+Then(/^PPTX のスライドの図に、「([^」]+)」の文字が表示される$/, async function (this: AssertWorld, label: string) {
+  const entries = await convertedEntries(this)
+  const image = entries.get(targetOf(entries, 'ppt/slides/slide1.xml', 'image') ?? '')
+  assert.ok(image !== undefined, 'PPTX の 1 枚目に画像がありません')
+  this.attach(image, { mediaType: 'image/png', fileName: 'PPTX の図' })
+  const [labeled, unlabeled] = [await screenshotSvg(diagramSvg(label)), await screenshotSvg(diagramSvg(''))]
+  this.attach(labeled, { mediaType: 'image/png', fileName: 'Chromium で表示した図' })
+  const difference = { labeled: await compareImages(image, labeled), unlabeled: await compareImages(image, unlabeled) }
+  assert.ok(difference.labeled * 4 < difference.unlabeled, `異なる画素の割合: ${JSON.stringify(difference)}`)
+})
+
+Then('PPTX の 2 枚目だけに、図の画像が含まれる', async function (this: AssertWorld) {
+  const entries = await convertedEntries(this)
+  const images = slidesOf(entries).map((_slide, index) => targetOf(entries, `ppt/slides/slide${String(index + 1)}.xml`, 'image'))
+  assert.deepEqual(
+    images.map(image => image === undefined ? undefined : entries.get(image)?.toString('utf8')),
+    [undefined, readFileSync(inWork(this, DIAGRAM_FILE), 'utf8'), undefined],
+  )
 })
 
 // LibreOffice で描画し、赤と青の画素の有無を調べる
