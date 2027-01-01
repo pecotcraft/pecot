@@ -1,7 +1,7 @@
 """通過済みテストスイートを nx の task cache で省く設定のリグレッションテスト（#1225）。
 
 リポ実体の nx（node_modules/.bin/nx）を NX_DAEMON=false で起動し、各 test / lint target の入力の宣言を、nx の解決結果で確認する。
-前回の結果を使用する振る舞いの確認は、libs/ci/features/ci-performance.feature にある。
+前回の結果を使用する振る舞いの確認は、libs/ci/features/repo-workflow-ci.feature にある。
 """
 
 from __future__ import annotations

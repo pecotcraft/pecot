@@ -56,8 +56,6 @@ export class NxReleaseWorld extends World {
   readonly latest = new Map<string, string>()
   // commit していない、作業ツリーの変更
   readonly pending = new Map<string, string>()
-  // バージョンを確認するファイルの、リリースの前の内容
-  readonly before = new Map<string, string>()
 
   get repository(): string {
     return path.join(this.directory, 'repository')

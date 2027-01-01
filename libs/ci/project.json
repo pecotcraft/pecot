@@ -245,6 +245,12 @@
         "{workspaceRoot}/nx.json",
         "{workspaceRoot}/libs/nx-release/src/**/*",
         "{workspaceRoot}/plugins/pecot-coordinator/.claude-plugin/**/*",
+        "{workspaceRoot}/plugins/pecot-coordinator/package.json",
+        "{workspaceRoot}/plugins/pecot-coordinator/project.json",
+        "{workspaceRoot}/plugins/*/.mcp.json",
+        "{workspaceRoot}/libs/actions/package.json",
+        "{workspaceRoot}/libs/actions/project.json",
+        "{workspaceRoot}/actions/workflows/**/*",
         "{workspaceRoot}/plugins/pecot-tools/.claude-plugin/**/*",
         "{workspaceRoot}/plugins/pecot-tools/package.json",
         "{workspaceRoot}/plugins/pecot-tools/project.json",
@@ -344,7 +350,7 @@
         }
       ],
       "metadata": {
-        "description": "features/ の Scenario のうち、@github の無いものを Cucumber.js で実行する。git の実物は一時ディレクトリのリポジトリだけで使用し、GitHub には接続しないので、@system-integration の Scenario も実行する。MCP サーバのリリースの処理の Scenario は、一時ディレクトリのリポジトリを使用する。3 つのプラグインの publish-mcp-dist.sh と、audit-mcp-dist.sh・nx release version を実行する。publish-npm.yml と attach-mcp-tgz.yml の job の step も実行する。gh と npm の view・publish はテストダブルに置き換え、npm の実物で依存を解決するので、npm のレジストリに接続する。build した 3 つのプラグインの dist を npm パッケージに入れるので、build-cli と build-slidev の後に実行する。"
+        "description": "features/ の Scenario のうち、@github の無いものを Cucumber.js で実行する。git の実物は一時ディレクトリのリポジトリだけで使用し、GitHub には接続しないので、@system-integration の Scenario も実行する。MCP サーバのリリースの処理の Scenario は、一時ディレクトリのリポジトリを使用する。3 つのプラグインの publish-mcp-dist.sh と、audit-mcp-dist.sh・nx release version を実行する。publish-npm.yml と attach-mcp-tgz.yml の job の step も実行する。バージョンの更新の Scenario は、nx.json と各 project の設定をコピーした一時ディレクトリで nx release version を実行する。gh と npm の view・publish はテストダブルに置き換え、npm の実物で依存を解決するので、npm のレジストリに接続する。build した 3 つのプラグインの dist を npm パッケージに入れるので、build-cli と build-slidev の後に実行する。"
       },
       "options": {
         "command": "rm -rf test-results/test-features/allure-results test-results/test-features/cucumber-messages && pnpm exec cucumber-js --config features/cucumber.mjs --format message:test-results/test-features/cucumber-messages/messages.ndjson --tags 'not @github' --format-options '{\"resultsDir\":\"test-results/test-features/allure-results\"}'",

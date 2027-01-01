@@ -14,6 +14,7 @@ import { assetPath, auditedCommit, auditRecordPath, createPublishRepository, cre
 import type { Plugin } from './mcp-release-repository.ts'
 import { assertNoSandboxRelease, assertNothingPublishedToSandbox, assertSandboxWorkflowStarted, createSandboxRelease, createSandboxTag, sandboxAssets, uploadSandboxAsset } from './sandbox-release.ts'
 import { runReleaseAudit, useAdvisoryRegistry } from './mcp-audit.steps.ts'
+import { hasReleaseWorkspace, setReleaseVersion } from './release-versions.steps.ts'
 
 const INDENT = ' '.repeat(4)
 const PLUGIN = '(pecot-tools|pecot-workflow|pecot-visual)'
@@ -125,8 +126,9 @@ function changeFile(world: World, mark: ' M' | '??', file: string): void {
   state.statusLines.push(state.changedLine)
 }
 
-Given(sentence(`${PLUGIN} のバージョンが、${VERSION} になっている`), function (this: World, plugin: Plugin, version: string) {
-  createPublishRepository(this, plugin, version)
+Given(sentence(`${PLUGIN} のバージョンが、${VERSION} になっている`), function (this: CiWorld, plugin: Plugin, version: string) {
+  if (hasReleaseWorkspace(this)) setReleaseVersion(this, plugin, version)
+  else createPublishRepository(this, plugin, version)
 })
 
 Given('開発版を公開する環境に、main の最新の commit だけがある', function (this: World) {

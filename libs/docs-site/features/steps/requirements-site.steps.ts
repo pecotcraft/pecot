@@ -213,6 +213,12 @@ Given(/^(\S+) に、名前が `([^`]+)` の Feature がある$/u, function (this
   addFeature(this, name, project)
 })
 
+Given(literal('`repo-hook-commit.feature` に、要件 `REPO-HOOK-COMMIT-001` がある'), function (this: RequirementsWorld) {
+  const id = 'REPO-HOOK-COMMIT-001'
+  const requirement: SiteRequirement = { label: id, id, rule: 'hook の規則の Rule', scenario: 'component' }
+  this.features = [...this.features, { project: 'githooks', name: 'hook の規則', file: '.githooks/features/repo-hook-commit.feature', requirements: [requirement] }]
+})
+
 Given(literal('pecot-visual に、名前が `性能` の Feature だけがある'), function (this: RequirementsWorld) {
   addFeature(this, '性能', 'pecot-visual')
   assert.deepEqual(this.features.map(({ name }) => name), ['性能'])
@@ -272,6 +278,12 @@ When(literal('開発者が、開発版のドキュメントサイトを作成す
   createSite(this, 'dev')
 })
 
+When(literal('利用者が、githooks のページを開く'), function (this: RequirementsWorld) {
+  createSite(this, 'dev')
+  succeeded(this)
+  this.openedPage = pagePath('「開発者向け」にある githooks のページ')
+})
+
 Then(literal('ドキュメントサイトの作成が成功する'), function (this: RequirementsWorld) {
   succeeded(this)
 })
@@ -304,10 +316,10 @@ interface Row {
 
 // 表の要件の行を、識別子ごとに分ける
 function rowsOf(html: string): Readonly<Record<string, Row>> {
-  const rows = html.match(/<tr[^>]*id="req-[\s\S]*?<\/tr>/gu) ?? []
+  const rows = html.match(/<tr[^>]*id="(?:req|REPO)-[\s\S]*?<\/tr>/gu) ?? []
   return Object.fromEntries(rows.map(row => [
-    /id="(req-[^"]+)"/u.exec(row)?.[1] ?? '',
-    { label: />(REQ-\d+)</u.exec(row)?.[1], href: /href="([^"]*)"/u.exec(row)?.[1], html: row },
+    /id="((?:req|REPO)-[^"]+)"/u.exec(row)?.[1] ?? '',
+    { label: />((?:REQ|REPO)-[^<]+)</u.exec(row)?.[1], href: /href="([^"]*)"/u.exec(row)?.[1], html: row },
   ]))
 }
 
@@ -341,6 +353,10 @@ function assertNoBehavior(world: RequirementsWorld, relative: string): void {
   const found = table(world, relative)
   assert.deepEqual(world.behaviors.filter(({ id }) => found.includes(id)), [])
 }
+
+Then(/^「機能要件」の表の ID に、`(REPO-[^`]+)` が表示される$/u, function (this: RequirementsWorld, label: string) {
+  assertRow(table(this, this.openedPage), requirement(this, label))
+})
 
 Then(/^「機能要件」の表に、`(REQ-\d+)` と Rule の文が表示される$/u, function (this: RequirementsWorld, label: string) {
   assertRow(table(this, this.openedPage), requirement(this, label))

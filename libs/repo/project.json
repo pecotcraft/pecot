@@ -1,0 +1,103 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "repo",
+  "projectType": "library",
+  "tags": [
+    "scope:repo"
+  ],
+  "targets": {
+    "test-features": {
+      "executor": "nx:run-commands",
+      "inputs": [
+        {
+          "env": "PECOT_TEST_LEVELS"
+        },
+        "{projectRoot}/features/**/*",
+        "{workspaceRoot}/.githooks/features/steps/**/*",
+        "{projectRoot}/package.json",
+        "{workspaceRoot}/.githooks/package.json",
+        "{workspaceRoot}/.githooks/pre-commit/**/*",
+        "{workspaceRoot}/.githooks/commit-msg/**/*",
+        "{workspaceRoot}/.githooks/pre-push/**/*",
+        "{workspaceRoot}/.githooks/gitlint/**/*",
+        "{workspaceRoot}/.githooks/tests/test_nx_env_inputs.py",
+        "{workspaceRoot}/.gitlint",
+        {
+          "input": "production",
+          "projects": [
+            "text-rules"
+          ]
+        },
+        "{workspaceRoot}/.githooks/src/**/*",
+        "{workspaceRoot}/.pre-commit-config.yaml",
+        "{workspaceRoot}/libs/scenario-runs/src/**/*",
+        "{workspaceRoot}/libs/scenario-runs/bin/**/*",
+        "{workspaceRoot}/libs/scenario-runs/package.json",
+        "{workspaceRoot}/libs/scenario-runs/features/steps/feature-run.ts",
+        "sharedGlobals",
+        "runtime",
+        "env",
+        {
+          "runtime": "git --version"
+        },
+        {
+          "runtime": "claude --version"
+        },
+        {
+          "runtime": "node -p \"require('nx/package.json').version\""
+        }
+      ],
+      "outputs": [
+        "{projectRoot}/test-results/test-features/allure-results",
+        "{projectRoot}/test-results/test-features/cucumber-messages"
+      ],
+      "dependsOn": [
+        {
+          "projects": [
+            "pecot"
+          ],
+          "target": "install"
+        },
+        {
+          "projects": [
+            "text-rules"
+          ],
+          "target": "build"
+        }
+      ],
+      "metadata": {
+        "description": "features/ の Scenario をすべて Cucumber.js で実行する。開発ツールの 2 つ以上の機能に適用する要件の .feature だけを配置し、step 定義は .githooks/features/steps/ のものを読み込む。hook と nx の実物は、一時ディレクトリのリポジトリだけに使用するので、@system-integration の Scenario も実行する。"
+      },
+      "options": {
+        "command": "rm -rf test-results/test-features/allure-results test-results/test-features/cucumber-messages && pnpm exec cucumber-js --config features/cucumber.mjs --format message:test-results/test-features/cucumber-messages/messages.ndjson",
+        "cwd": "libs/repo"
+      }
+    },
+    "lint": {
+      "executor": "nx:run-commands",
+      "inputs": [
+        "{projectRoot}/features/**/*.mjs",
+        "{projectRoot}/package.json",
+        "{projectRoot}/eslint.config.js",
+        "{workspaceRoot}/.githooks/eslint.config.js",
+        "runtime",
+        "env"
+      ],
+      "dependsOn": [
+        {
+          "projects": [
+            "pecot"
+          ],
+          "target": "install"
+        }
+      ],
+      "metadata": {
+        "description": "features/cucumber.mjs の eslint（警告も失敗）。"
+      },
+      "options": {
+        "command": "pnpm run lint",
+        "cwd": "libs/repo"
+      }
+    }
+  }
+}

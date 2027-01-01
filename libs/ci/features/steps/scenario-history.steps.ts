@@ -33,9 +33,10 @@ function runOf(world: CiWorld): FeatureRun {
   return run
 }
 
-function runScenario(world: CiWorld, feature: string, scenario: { readonly id: string, readonly name: string }): void {
+function runScenario(world: CiWorld, feature: string, scenario: { readonly id: string, readonly name: string, readonly requirement?: string }): void {
   const run = runOf(world)
-  writeFileSync(path.join(run.fixture, feature), `Feature: 試しの機能\n\n  @component ${scenario.id}\n  Scenario: ${scenario.name}\n    Then 成功する\n`)
+  const rule = scenario.requirement === undefined ? '' : `  ${scenario.requirement}\n  Rule: 試しの要件\n\n`
+  writeFileSync(path.join(run.fixture, feature), `Feature: 試しの機能\n\n${rule}  @component ${scenario.id}\n  Scenario: ${scenario.name}\n    Then 成功する\n`)
   runFeaturesTarget(run, `${PROJECT}/project.json`)
   world.attach(run.output, { mediaType: 'text/plain', fileName: 'シナリオの実行の出力' })
   if (run.exitCode !== 0) throw new Error(`シナリオの実行に失敗しました:\n${run.output}`)
@@ -79,11 +80,21 @@ function reportedResult(report: string): ReportedResult {
   return JSON.parse(readFileSync(path.join(directory, file), 'utf8')) as ReportedResult
 }
 
+// 「開発者が、テストレポートを作成する」の step に、シナリオの結果を渡す
+function passResults(world: CiWorld): void {
+  const state = featureRun(world)
+  writeGenerateWrapper(state)
+  cpSync(path.join(runOf(world).runDirectory, RESULTS), state.results, { recursive: true })
+}
+
 Given('`issue_check.feature` に、`@scenario-issue_check-001` のシナリオの結果がある', function (this: CiWorld) {
   runScenario(this, 'issue_check.feature', { id: '@scenario-issue_check-001', name: '本文に見出しが無いと、足りない見出しを返す' })
-  const state = featureRun(this)
-  writeGenerateWrapper(state)
-  cpSync(path.join(runOf(this).runDirectory, RESULTS), state.results, { recursive: true })
+  passResults(this)
+})
+
+Given('`repo-workflow-release.feature` の要件 `REPO-WORKFLOW-RELEASE-001` に、1 つ目のシナリオの結果がある', function (this: CiWorld) {
+  runScenario(this, 'repo-workflow-release.feature', { id: '@REPO-WORKFLOW-RELEASE-001-001', name: '版を更新する', requirement: '@REPO-WORKFLOW-RELEASE-001' })
+  passResults(this)
 })
 
 Then('シナリオの結果に、タグ `{word}` が表示される', function (this: CiWorld, tag: string) {

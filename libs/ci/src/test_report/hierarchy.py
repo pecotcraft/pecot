@@ -18,7 +18,7 @@ from typing import cast
 _FEATURES = "features"
 _RECORDS_TARGET = "eval-records"
 _MINOR_PROJECTS = frozenset(
-    {"ci", "docs-site", "githooks", "ja-writing", "living-docs", "scenario-runs"}
+    {"ci", "docs-site", "githooks", "ja-writing", "living-docs", "repo", "scenario-runs"}
 )
 _RELEASE = "release"
 _NX_RELEASE = "nx-release"
