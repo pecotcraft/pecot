@@ -1,7 +1,7 @@
 {
-  "schema": 3,
+  "schema": 4,
   "feature": "plugins/pecot-workflow/features/w-active.feature",
-  "scenario": "計画のレビューの最後の問いに答えると、答えに従った計画を投稿し、承認のカードを出す",
+  "scenario": "@scenario-w-active-001",
   "kind": "eval",
   "result": "passed",
   "commit": "6ac07ee3b9b51d7d1925e2f7bdb8b908ccb6441a",
