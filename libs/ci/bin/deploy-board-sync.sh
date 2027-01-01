@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# webhook と Scheduler を受ける Lambda（#175）を、CloudFormation で作り、handler.mjs を載せる。
+# webhook と Scheduler を受ける Lambda（#175）を、CloudFormation で作り、デプロイパッケージを載せる。
+# @aws-sdk/client-ssm を更新する PR のマージの後にも実行する。実行するまで、本番の SDK は更新されない。
 #
 #   --profile <name>                       AWS のプロファイル。省くと既定のプロファイルを使う。
 #   --region <region>                      既定は ap-southeast-2。
@@ -36,7 +37,7 @@ ROTATE=false
 SCRATCH=""
 
 usage() {
-    sed -n '2,16p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+    sed -n '2,17p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
 }
 
 die() {
@@ -93,9 +94,7 @@ for i in "${!PUT_APPS[@]}"; do
 done
 
 CI_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-HANDLER_DIR="$CI_DIR/src/board-sync"
 TEMPLATE="$CI_DIR/templates/board-sync/template.yaml"
-[ -f "$HANDLER_DIR/handler.mjs" ] || die "handler.mjs がありません: $HANDLER_DIR"
 
 AWS=(aws --region "$REGION")
 if [ -n "$PROFILE" ]; then
@@ -168,9 +167,14 @@ require_param "$DEPENDABOT_INSTALLATION_ID" DependabotPrsAppInstallationId --dep
 require_param "$SCHEDULER_INSTALLATION_ID" SchedulerAppInstallationId --scheduler-installation-id
 require_param "$SCHEDULER_CLIENT_ID" SchedulerAppClientId --scheduler-client-id
 
+# AWS を変更する前に、依存を package.json のバージョンにそろえ、デプロイパッケージを作成する。
+(cd "$CI_DIR/../.." && bash "$CI_DIR/bin/run-pnpm.sh" install --frozen-lockfile)
+
 umask 077
 SCRATCH="$(mktemp -d)"
 trap 'rm -rf "$SCRATCH"' EXIT
+PACKAGE="$SCRATCH/function.zip"
+bash "$CI_DIR/bin/package-board-sync.sh" "$PACKAGE"
 
 # 1. webhook を受ける App の secret を、SSM へ書く前にすべて読む。途中で止まっても、一部の App だけを書いた状態を残さない。
 for PUT_APP in "${PUT_APPS[@]}"; do
@@ -242,12 +246,16 @@ if [ "$ROTATE" = true ]; then
 fi
 echo "関数の環境変数の反映を確かめました"
 
-# 4. handler.mjs だけを zip にして載せる。
-(cd "$HANDLER_DIR" && zip -q -j "$SCRATCH/function.zip" handler.mjs)
+# 4. デプロイパッケージを載せ、関数のコードが同じものになったかを確かめる。
 "${AWS[@]}" lambda update-function-code --function-name "$FUNCTION" \
-    --zip-file "fileb://$SCRATCH/function.zip" >/dev/null
+    --zip-file "fileb://$PACKAGE" >/dev/null
 "${AWS[@]}" lambda wait function-updated --function-name "$FUNCTION"
-echo "handler.mjs を載せました"
+CODE_SHA256="$("${AWS[@]}" lambda get-function-configuration --function-name "$FUNCTION" \
+    --query CodeSha256 --output text)"
+PACKAGE_SHA256="$(openssl dgst -sha256 -binary "$PACKAGE" | base64)"
+[ "$CODE_SHA256" = "$PACKAGE_SHA256" ] ||
+    die "関数の CodeSha256 がデプロイパッケージと異なります（期待 $PACKAGE_SHA256、実際 $CODE_SHA256）"
+echo "デプロイパッケージを載せました"
 
 # 5. 同時実行の予約。アカウントは予約していない枠を 100 以上残す必要がある。
 UNRESERVED="$("${AWS[@]}" lambda get-account-settings \

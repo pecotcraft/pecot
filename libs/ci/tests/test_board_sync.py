@@ -8,8 +8,11 @@ from __future__ import annotations
 import json
 import os
 import re
+import shutil
+import stat
 import subprocess
 import sys
+import zipfile
 from pathlib import Path
 from typing import Any
 
@@ -26,6 +29,7 @@ _REPO_ROOT = Path(__file__).resolve().parents[3]
 _CI = _REPO_ROOT / "libs/ci"
 _TEMPLATES = _CI / "templates/board-sync"
 _DEPLOY = _CI / "bin/deploy-board-sync.sh"
+_PACKAGE = _CI / "bin/package-board-sync.sh"
 
 
 @allure.title(
@@ -375,7 +379,7 @@ def test_scheduler_trust_source_arn_is_the_schedule_group() -> None:
 
 
 _FAKE_AWS = """#!/usr/bin/env python3
-import json, os, sys
+import base64, hashlib, json, os, sys
 cfg = json.loads(os.environ["FAKE_AWS_CONFIG"])
 args, rest = sys.argv[1:], []
 profile = os.environ.get("AWS_PROFILE") or os.environ.get("AWS_DEFAULT_PROFILE")
@@ -406,6 +410,26 @@ if rest[:2] == ["sts", "get-caller-identity"]:
         print(error, file=sys.stderr)
         sys.exit(254)
     print("{}")
+    sys.exit(0)
+state = os.environ.get("FAKE_AWS_STATE")
+if state:
+    with open(f"{state}/aws.log", "a", encoding="utf-8") as log:
+        log.write(" ".join(rest[:2]) + "\\n")
+    if rest[:2] == ["cloudformation", "describe-stacks"]:
+        print(os.environ["FAKE_STACK_PARAMS"])
+    if rest[:2] == ["lambda", "update-function-code"]:
+        with open(rest[rest.index("--zip-file") + 1].removeprefix("fileb://"), "rb") as package:
+            digest = hashlib.sha256(package.read()).digest()
+        with open(f"{state}/code-sha256", "w", encoding="utf-8") as code:
+            code.write(os.environ.get("FAKE_CODE_SHA256") or base64.b64encode(digest).decode())
+    if rest[:2] == ["lambda", "get-account-settings"]:
+        print("100")
+    if rest[:2] == ["lambda", "get-function-configuration"]:
+        if "CodeSha256" in rest:
+            with open(f"{state}/code-sha256", encoding="utf-8") as code:
+                print(code.read())
+        else:
+            print(os.environ["FAKE_FUNCTION_ENV"])
     sys.exit(0)
 print("unexpected aws call: " + " ".join(sys.argv[1:]), file=sys.stderr)
 sys.exit(99)
@@ -607,3 +631,176 @@ def test_deploy_does_not_suggest_aws_login_for_env_keys(tmp_path: Path) -> None:
         assert result.returncode == 1, result.stderr
         assert "aws login --remote" not in result.stderr
         assert _last_line(result) == "ERROR: AWS の認証情報を得られません"
+
+
+def _build_package(tmp_path: Path, umask: int = 0o022) -> Path:
+    """デプロイパッケージを作成し、リポジトリの外の一時ディレクトリにある zip のパスを返す。"""
+    package = tmp_path / "function.zip"
+    result = run_attached(
+        ["bash", str(_PACKAGE), str(package)],
+        umask=umask,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    return package
+
+
+@allure.title(
+    "デプロイパッケージは、ほかの依存が無い環境で SSM から秘密鍵を取得し、ワークフローを起動する"
+)
+def test_package_runs_without_other_dependencies(tmp_path: Path) -> None:
+    """`package-board-sync.sh` が作成したデプロイパッケージのテストです。AWS SDK をインストールしていないディレクトリに解凍し、スケジュールのメッセージで実行します。SSM から秘密鍵を 1 回取得し、4 つのワークフローの起動を要求することを確認します。"""
+    with given_step("デプロイパッケージを、依存の無いディレクトリに解凍してある"):
+        function_dir = tmp_path / "function"
+        with zipfile.ZipFile(_build_package(tmp_path)) as archive:
+            archive.extractall(function_dir)
+        module = _template()["Resources"]["Function"]["Properties"]["Handler"].split(".")[0]
+        entry = next(function_dir.glob(f"{module}.*js"))
+    with when_step("スケジュールのメッセージで Lambda の handler を実行する"):
+        env = {key: value for key, value in os.environ.items() if key != "NODE_PATH"}
+        result = run_attached(
+            ["node", str(_CI / "tests/board-sync/invoke-package.mjs"), str(entry)],
+            cwd=function_dir,
+            env=env,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+
+    with then_step("秘密鍵の取得と、4 つのワークフローの起動の要求を確かめる"):
+        assert result.returncode == 0, result.stdout + result.stderr
+        assert json.loads(result.stdout.splitlines()[-1]) == {
+            "statusCode": 200,
+            "ssmTargets": ["AmazonSSM.GetParameters"],
+            "dispatched": [
+                "security-alerts.yml",
+                "dependabot-prs.yml",
+                "pecot-board-sync.yml",
+                "issue-surface-drift.yml",
+            ],
+        }
+
+
+@pytest.mark.parametrize("sdk", ["@aws-sdk/client-sqs", "@aws-sdk/client-ssm"])
+@allure.title("デプロイパッケージの AWS SDK のバージョンは、package.json のバージョンと一致する")
+def test_package_contains_the_sdk_version_in_package_json(tmp_path: Path, sdk: str) -> None:
+    """`package-board-sync.sh` が作成したデプロイパッケージのテストです。ソースマップにある SQS と SSM の SDK のディレクトリのバージョンが、`libs/ci/package.json` の `dependencies` のバージョンと同じことを確認します。"""
+    with given_step(f"package.json の dependencies に {sdk} のバージョンがある"):
+        manifest = json.loads((_CI / "package.json").read_text(encoding="utf-8"))
+        expected = manifest.get("dependencies", {}).get(sdk)
+    with when_step("デプロイパッケージのソースマップから、SDK のディレクトリのバージョンを読む"):
+        with zipfile.ZipFile(_build_package(tmp_path)) as archive:
+            maps = [name for name in archive.namelist() if name.endswith(".map")]
+            sources = [path for name in maps for path in json.loads(archive.read(name))["sources"]]
+        packages = {
+            match.group(1)
+            for path in sources
+            if (match := re.search(rf"/((?:libs/ci/)?node_modules/{sdk})/", path))
+        }
+        versions = [
+            json.loads((_REPO_ROOT / path / "package.json").read_text(encoding="utf-8"))["version"]
+            for path in packages
+        ]
+
+    with then_step("2 つのバージョンが一致することを確かめる"):
+        assert expected is not None
+        assert versions == [expected]
+
+
+@allure.title("umask が 077 の環境で作成しても、デプロイパッケージのファイルの権限は 644 になる")
+def test_package_files_are_readable_by_lambda(tmp_path: Path) -> None:
+    """`umask 077` を設定して `package-board-sync.sh` を実行したときのテストです。Lambda がファイルを読み取れるように、デプロイパッケージのすべてのファイルの権限が 644 であることを確認します。"""
+    with given_step("umask を 077 に設定してある"):
+        umask = 0o077
+    with when_step("デプロイパッケージを作成する"):
+        with zipfile.ZipFile(_build_package(tmp_path, umask)) as archive:
+            modes = {
+                info.filename: oct(stat.S_IMODE(info.external_attr >> 16))
+                for info in archive.infolist()
+            }
+
+    with then_step("すべてのファイルの権限が 644 であることを確かめる"):
+        assert modes == {"handler.js": "0o644", "handler.js.map": "0o644"}
+
+
+def _deploy_env(tmp_path: Path) -> dict[str, str]:
+    """スタックがある AWS のテストダブルの環境変数。aws の呼び出しを aws.log に記録する。"""
+    template = _template()
+    variables = template["Resources"]["Function"]["Properties"]["Environment"]["Variables"]
+    return {
+        "FAKE_AWS_STATE": str(tmp_path),
+        "FAKE_STACK_PARAMS": "\t".join(template["Parameters"]),
+        "FAKE_FUNCTION_ENV": json.dumps({"Variables": dict.fromkeys(variables, "x")}),
+    }
+
+
+_DEPLOY_ARGS = [
+    "--profile",
+    "pecot",
+    "--repository-id",
+    "1",
+    "--security-alerts-client-id",
+    "a",
+    "--dependabot-prs-client-id",
+    "b",
+]
+
+
+def _write_pnpm(tmp_path: Path, exit_code: int) -> dict[str, str]:
+    """install だけを exit_code で終了させる pnpm のテストダブルを作成し、PATH の環境変数を返す。"""
+    pnpm_dir = tmp_path / "pnpm-bin"
+    pnpm_dir.mkdir()
+    pnpm = pnpm_dir / "pnpm"
+    pnpm.write_text(
+        "#!/usr/bin/env bash\n"
+        f'if [ "$1" = install ]; then exit {exit_code}; fi\n'
+        f'exec "{shutil.which("pnpm")}" "$@"\n',
+        encoding="utf-8",
+    )
+    pnpm.chmod(0o755)
+    return {"PATH": f"{pnpm_dir}{os.pathsep}{os.environ['PATH']}"}
+
+
+@allure.title("依存のインストールに失敗すると、deploy-board-sync.sh は AWS を変更せずに終了する")
+def test_deploy_changes_nothing_when_install_fails(tmp_path: Path) -> None:
+    """`pnpm install` が失敗する環境で `deploy-board-sync.sh` を実行したときのテストです。失敗で終了し、`aws` の呼び出しがスタックの参照だけであることを確認します。"""
+    with given_step("install が失敗する pnpm と、スタックがある aws のテストダブルがある"):
+        extra_env = _deploy_env(tmp_path) | _write_pnpm(tmp_path, 1)
+    with when_step("deploy-board-sync.sh を動かす"):
+        result = _run_deploy(
+            tmp_path, _DEPLOY_ARGS, _PECOT_CONFIG, sts_error=None, extra_env=extra_env
+        )
+
+    with then_step("失敗で終了し、AWS を変更していないことを確かめる"):
+        calls = set((tmp_path / "aws.log").read_text(encoding="utf-8").splitlines())
+        assert (result.returncode != 0, calls) == (True, {"cloudformation describe-stacks"}), (
+            result.stdout + result.stderr
+        )
+
+
+@allure.title(
+    "関数の CodeSha256 が {code_sha256} の場合に、deploy-board-sync.sh は{outcome}で終了する"
+)
+@pytest.mark.parametrize(
+    ("code_sha256", "outcome"),
+    [("デプロイパッケージと同じ値", "成功"), ("別の値", "失敗")],
+    ids=["same", "different"],
+)
+def test_deploy_compares_code_sha256(tmp_path: Path, code_sha256: str, outcome: str) -> None:
+    """更新した関数の `CodeSha256` を、`deploy-board-sync.sh` がデプロイパッケージの SHA-256 と比べるテストです。同じ値なら成功で、別の値なら失敗で終了することを確認します。"""
+    with given_step(f"更新した関数の CodeSha256 が{code_sha256}になる aws のテストダブルがある"):
+        extra_env = _deploy_env(tmp_path) | _write_pnpm(tmp_path, 0)
+        if outcome == "失敗":
+            extra_env["FAKE_CODE_SHA256"] = "different"
+    with when_step("deploy-board-sync.sh を動かす"):
+        result = _run_deploy(
+            tmp_path, _DEPLOY_ARGS, _PECOT_CONFIG, sts_error=None, extra_env=extra_env
+        )
+
+    with then_step(f"{outcome}で終了することを確かめる"):
+        actual = (result.returncode, "CodeSha256" in result.stderr)
+        assert actual == ((0, False) if outcome == "成功" else (1, True)), (
+            result.stdout + result.stderr
+        )

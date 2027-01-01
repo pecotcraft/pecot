@@ -184,7 +184,7 @@ Resources:
             Ref: BoardSyncWorkflowFile
           PECOT_ISSUE_SURFACE_DRIFT_WORKFLOW_FILE:
             Ref: IssueSurfaceWorkflowFile
-      # 仮のコード。deploy-board-sync.sh が直後に handler.mjs へ差し替える前提で、これ自体は呼ばれない。
+      # 仮のコード。deploy-board-sync.sh が直後にデプロイパッケージへ差し替える前提で、これ自体は呼ばれない。
       Code:
         ZipFile: |
           exports.handler = async () => ({ statusCode: 200, body: "placeholder" });

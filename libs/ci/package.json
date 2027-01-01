@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "license": "MIT",
-  "description": "CI・リリース・ドキュメントサイトの処理の、シナリオの step 定義が使う依存。配布しない。",
+  "description": "ボードを同期する Lambda と、CI・リリース・ドキュメントサイトの処理のシナリオの step 定義が使用する依存。配布しない。",
   "type": "module",
   "engines": {
     "node": "^24.24.0 || >=26.15.1"
@@ -17,14 +17,17 @@
   "scripts": {
     "lint": "node ../scenario-runs/bin/tsc.mjs --noEmit -p tsconfig.json && eslint --max-warnings=0 features"
   },
-  "devDependencies": {
+  "dependencies": {
     "@aws-sdk/client-sqs": "3.1200.0",
-    "@aws-sdk/client-ssm": "3.1200.0",
+    "@aws-sdk/client-ssm": "3.1200.0"
+  },
+  "devDependencies": {
     "@cucumber/cucumber": "13.3.0",
     "@eslint/js": "^10.0.1",
     "@stylistic/eslint-plugin": "^5.10.0",
     "@types/node": "^26.6.11",
     "allure-cucumberjs": "3.15.0",
+    "esbuild": "^0.28.2",
     "eslint": "^10.15.0",
     "eslint-import-resolver-typescript": "^4.4.5",
     "eslint-plugin-import-x": "^4.18.1",

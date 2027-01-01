@@ -534,6 +534,7 @@
         "{projectRoot}/tests/board-sync/**/*",
         "{projectRoot}/templates/board-sync/**/*",
         "{projectRoot}/bin/deploy-board-sync.sh",
+        "{projectRoot}/bin/package-board-sync.sh",
         "{workspaceRoot}/pyproject.toml",
         "{workspaceRoot}/uv.lock",
         "{workspaceRoot}/libs/workflow-core/tests/output/cases.json",
