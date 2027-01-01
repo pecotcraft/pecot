@@ -200,12 +200,12 @@ Feature: ドキュメントサイト
       And 「開発者向け」にある githooks のページの「機能要件」の表に、`REQ-001` と Rule の文が表示される
 
     @system-integration @REPO-SCREEN-DOCS_SITE-003-007
-    Scenario: 開発版のドキュメントサイトで「開発者向け」のページを開くと、docs-site と living-docs のページへのリンクを表示する
+    Scenario: 開発版のドキュメントサイトで「開発者向け」のページを開くと、repo と text-rules のページへのリンクを表示する
       Given 開発版のドキュメントサイトがある
       When 利用者が、「開発者向け」のページを開く
-      Then 本文の一覧に、docs-site のページへのリンクが表示される
-      And 本文の一覧に、living-docs のページへのリンクが表示される
-      And 本文の一覧に、interface-spec のページへのリンクが表示されない
+      Then 本文の一覧に、repo のページへのリンクが表示される
+      And 本文の一覧に、text-rules のページへのリンクが表示される
+      And 本文の一覧に、docs-site のページへのリンクが表示されない
 
   @REPO-SCREEN-DOCS_SITE-004
   Rule: ドキュメントサイトは、開発ツールの要件の ID に、`.feature` の要件の識別子を省略せずに表示する
