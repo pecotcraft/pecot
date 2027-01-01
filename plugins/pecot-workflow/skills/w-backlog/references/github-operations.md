@@ -57,13 +57,14 @@ Issue の進行の状態を、利用者が確認するボードに反映でき�
 `operation` は `project-fields` にする。`params` と結果の形は https://pecotcraft.github.io/pecot/reference/tools/pecot-actions-tools.html の github-ops にある。
 
 1. `actions_run_trigger`（`run_workflow`）で、`workflow_id` に `pecot-github-ops.yml`、`ref` に既定のブランチを指定して起動する。`inputs` は `operation`・`request_id`（起動ごとに一意の短い値）・`params`（JSON の文字列）
-2. `actions_list`（`list_workflow_runs`、`resource_id` は `pecot-github-ops.yml`）で、実行の一覧を読む。名前が `pecot github-ops project-fields <request_id>` の実行を探し、`actions_get`（`get_workflow_run`）で、完了するまで読み直す
+2. `actions_list`（`list_workflow_runs`、`resource_id` は `pecot-github-ops.yml`）で、実行の一覧を読む。名前が `pecot github-ops project-fields <request_id>` の実行を探す。`actions_get`（`get_workflow_run`）で、完了まで 30 秒以上の間隔で読み直す
    - 実行が見つからなければ、[GitHub が開始しない実行](#github-が開始しない実行) の手順に進む
 3. `get_job_logs` で、`PECOT_RESULT` で始まる行の JSON を読む。`"ok": true` なら `result` を次の手順に渡す
 
 次のときは、実行の URL と `error` を利用者に示して止まる。
 
 - 開始された実行が、すべて `"ok": false` で完了した。`invalid-input` は params を直して `project_check` に通し、起動し直す。`github-auth` は、`pecot-github-ops.yml` の先頭のコメントにある App の鍵と権限を確かめるよう伝える
+- `error` の `kind` が `github-rate-limit` になった。GitHub のレート制限が解除されるまで、起動し直しても同じ結果になる。`message` の `after` の後の時刻を、失敗した job を再実行できる時刻として利用者に伝える
 - 最初の起動から 10 分が経過しても、開始された実行が完了しない
 - 起動の要求が 404 か 422 で拒否された。`workflow_install` で `pecot-github-ops.yml` を配置し直すよう伝える
 
@@ -76,7 +77,7 @@ GitHub は、起動の要求を受け付けて実行を作成した後、その�
 1. 一覧から、名前が `pecot github-ops` だけで、`created_at` が起動の時刻に最も近い実行を探し、ID と URL を記録する
 2. `created_at` から 1 分が経過するまで待つ。`actions_get`（`get_workflow_run`）で `status` を、`actions_list`（`list_workflow_jobs`）で job の件数を読む。実行を特定できなければ、起動から 1 分が経過した後に、一覧をもう一度読む
 3. `queued` で job が 0 件のままか、実行を特定できないままなら、新しい `request_id` と同じ `params` で起動し、1 に戻る。起動は合計 3 回までにする
-4. 待つ間は、起動したすべての実行を読み直す。どれかに job が作成されたら、名前の `request_id` を読む
+4. 待つ間は、起動したすべての実行を 30 秒以上の間隔で読み直す。どれかに job が作成されたら、名前の `request_id` を読む
    - 起動した `request_id` のどれかと一致すれば、次の起動をせずに、その実行の完了を待つ。最初に `"ok": true` で完了した実行の `result` を使用する
    - どれとも一致しなければ、別の作業が起動した実行なので、記録から外す。一覧を読み直し、起動した `request_id` の名前の実行か、1 の実行を探す
 

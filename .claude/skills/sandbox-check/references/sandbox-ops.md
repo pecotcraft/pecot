@@ -23,7 +23,7 @@ Step 1 で設定を比べるときと、Step 6 で片付けるときに読む。
    | 片付ける | `{"operation":"sweep","issue":"<Issue番号>","dry-run":"false","request_id":"<request_id>"}` |
 
 3. `actions_list`（`list_workflow_runs`）で、実行の名前が `sandbox-ops <operation> <request_id>` のものを探す
-4. `actions_get`（`get_workflow_run`）で、終わるまで読み直す
+4. `actions_get`（`get_workflow_run`）で、完了するまで 30 秒以上の間隔で読み直す
 5. `get_job_logs` で、operation と同じ名前の job のログを読む
 
 | 実行の結果 | ログ | 読み方 |
