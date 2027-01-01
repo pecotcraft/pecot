@@ -160,3 +160,13 @@ Feature: workflow_install
       Given リポジトリに、版の記載の無い `pecot-review.yml` がある
       When エージェントが、自動レビューのワークフローの更新が必要かを確認する
       Then `pecot-review.yml` の更新が必要と判定される
+
+  @req-workflow_install-010
+  Rule: `workflow_install` は、もし action のパスが、指定したバージョンに存在しないなら、更新が必要と判定する
+
+    @component-integration @scenario-workflow_install-018
+    Scenario: Dependabot が action のバージョンだけを 5.0.0 に更新した `pecot-board-sync.yml` があると、更新が必要と判定する
+      Given リポジトリに、`actions/` の action の 4.0.2 を指定した `pecot-board-sync.yml` がある
+      And Dependabot が、`pecot-board-sync.yml` の action のバージョンだけを 5.0.0 に更新した
+      When エージェントが、ボードの同期のワークフローの更新が必要かを確認する
+      Then `pecot-board-sync.yml` の更新が必要と判定される

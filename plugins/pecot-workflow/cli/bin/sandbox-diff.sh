@@ -17,7 +17,9 @@ CONFIG_DIR=".pecot/config/projects"
 PRESENCE_WORKFLOWS=(ci.yml codeql.yml)
 # 有無と中身を比べる workflow。比べる相手は、このリポの main にある同じファイル（FR-032）。
 COPIED_WORKFLOWS=(pecot-board-sync.yml pecot-github-ops.yml pecot-handoff.yml pecot-review.yml)
-# pecot の action の呼び方（このリポの ./actions/<処理> とテスト環境の pecotcraft/pecot/actions/<処理>@<ref>）をそろえる。このリポだけの step は外す。
+# pecot の action の呼び方をそろえる。このリポだけの step は外す。
+# このリポは ./packages/pecot-actions/<処理> で呼ぶ。
+# テスト環境は pecotcraft/pecot/packages/pecot-actions/<処理>@<ref> で呼ぶ。
 # 利用者が自分のリポに合わせて書く囲み（# pecot-<名前>:<区切り>:begin〜:end）は、目印の行だけを比べる。閉じない囲みは中身も比べる。
 # shellcheck disable=SC2016
 PECOT_ACTIONS='
@@ -32,13 +34,13 @@ PECOT_ACTIONS='
         | .out + .held;
     def pecot_actions:
         reduce .[] as $l ({out: [], skip: false};
-            if ($l.l | test("^      - name: Check out the pecot actions$")) then
+            if ($l.l | test("^      - name: (?:Check out|Use the previous path of) the pecot actions$")) then
                 .skip = true | .out |= (if ((.[-1].l // "") | test("^      # ")) then .[:-1] else . end)
             elif .skip and ($l.l | test("^        ")) then .
             elif .skip then .skip = false | (if $l.l == "" then . else .out += [$l] end)
             else .out += [$l] end)
         | .out
-        | map(.l |= sub("^(?<p>\\s*(?:- )?uses: )(?:\\./(?:\\.pecot-actions/)?actions/|pecotcraft/pecot/actions/)(?<a>[a-z-]+)(?:@\\S+)?(?:\\s+#.*)?$"; "\(.p)pecotcraft/pecot/actions/\(.a)@<ref>"));
+        | map(.l |= sub("^(?<p>\\s*(?:- )?uses: )(?:\\./(?:\\.pecot-actions/)?|pecotcraft/pecot/)(?:packages/pecot-)?actions/(?<a>[a-z-]+)(?:@\\S+)?(?:\\s+#.*)?$"; "\(.p)pecotcraft/pecot/packages/pecot-actions/\(.a)@<ref>"));
     def compared_lines: split("\n") | to_entries | map({n: (.key + 1), l: .value}) | local_blocks | pecot_actions
         | {lines: map(.l), numbers: map(.n)};'
 

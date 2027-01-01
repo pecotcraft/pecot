@@ -25,8 +25,8 @@ Given(/^開発者が、(ci の project|Spec Kit の `\.specify\/`) に `scripts`
   useCommitHook(this, '.githooks/pre-commit/check-project-layout.sh')
 })
 
-Given(literal('`tools/link-check/` に、`project.json` が追加されている'), function (this: HookWorld) {
-  stage(this, 'tools/link-check/project.json', '{"name": "sample"}\n')
+Given(/^`((?:tools|packages)\/link-check)\/` に、`project\.json` が追加されている$/, function (this: HookWorld, directory: string) {
+  stage(this, `${directory}/project.json`, '{"name": "sample"}\n')
   useCommitHook(this, '.githooks/pre-commit/check-project-layout.sh')
 })
 

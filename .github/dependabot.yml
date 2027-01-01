@@ -3,7 +3,8 @@
 #
 # 対象は lock を持つ install 単位ごとに 1 エントリ。npm は root の pnpm workspace 1 つだけ。
 # version plan は .github/workflows/dependabot-commit.yml が、npm の PR のブランチで足す。
-# github-actions の PR では、同じワークフローが写しの action の版を actions/workflows/ のワークフローとプラグインの写しへ書き写す。
+# github-actions の PR では、同じワークフローが写しの action の版を書き写す。
+# 書き写す先は、packages/pecot-actions/workflows/ のワークフローとプラグインの写し。
 #
 # .pre-commit-config.yaml の外部 hook（ruff / markdownlint / gitlint 等）の rev は Dependabot の対象外。
 # pre-commit autoupdate で上げる。

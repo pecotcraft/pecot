@@ -38,11 +38,11 @@ _SITE_PATHS = [
     "tools/docs-site/docs/**",
     "tools/docs-site/targets.json",
     "plugins/*/interface/**",
-    "libs/actions/interface/**",
+    "packages/pecot-actions/interface/**",
     "**/features/*.feature",
     "**/project.json",
     "plugins/*/skills/*/SKILL.md",
-    "actions/workflows/*.yml",
+    "packages/pecot-actions/workflows/*.yml",
     "tools/docs-site/src/**",
     ".github/assets/**",
     ".github/workflows/pages-build.yml",
@@ -143,27 +143,27 @@ def test_build_paths_cover_every_interface_directory() -> None:
         files += ["tools/docs-site/docs/conf.py", ".github/assets/pecot-icon-light.svg"]
     with then_step("どの定義書のファイルも paths のいずれかに当たる"):
         paths = _load(_BUILD)[True]["pull_request"]["paths"]
-        assert "libs/actions/interface/generated.json" in files
+        assert "packages/pecot-actions/interface/generated.json" in files
         for file in files:
             assert any(_path_filter_matches(file, pattern) for pattern in paths), file
 
 
 @allure.title("pages-build の PR の paths は、要件の材料に当たる")
 def test_build_paths_cover_requirement_sources() -> None:
-    """`pages-build.yml` の `pull_request` の `paths` のテストです。要件の材料のどれもが、いずれかの `paths` に当たることを確認します。材料は、すべての project の `.feature`・`project.json` と、スキルの `SKILL.md` です。`actions/workflows/` のワークフローと、`interface-spec requirements` のコードも材料にします。"""
+    """`pages-build.yml` の `pull_request` の `paths` のテストです。要件の材料のどれもが、いずれかの `paths` に当たることを確認します。材料は、すべての project の `.feature`・`project.json` と、スキルの `SKILL.md` です。`packages/pecot-actions/workflows/` のワークフローと、`interface-spec requirements` のコードも材料にします。"""
     with given_step(
         "pages-build.yml と、すべての project の .feature・project.json と、SKILL.md とワークフローがある"
     ):
         features = sorted(
             str(p.relative_to(_REPO_ROOT))
-            for base in ("plugins", "libs", "tools")
+            for base in ("plugins", "libs", "packages", "tools")
             for p in (_REPO_ROOT / base).glob("**/features/*.feature")
             if "node_modules" not in p.parts
         )
         assert features
         projects = [".githooks/project.json"] + sorted(
             str(p.relative_to(_REPO_ROOT))
-            for base in ("plugins", "libs", "tools")
+            for base in ("plugins", "libs", "packages", "tools")
             for p in (_REPO_ROOT / base).glob("*/project.json")
         )
     with when_step("要件の材料のファイルを集める"):
@@ -173,7 +173,8 @@ def test_build_paths_cover_requirement_sources() -> None:
         )
         assert skills
         workflows = sorted(
-            str(p.relative_to(_REPO_ROOT)) for p in (_REPO_ROOT / "actions/workflows").glob("*.yml")
+            str(p.relative_to(_REPO_ROOT))
+            for p in (_REPO_ROOT / "packages/pecot-actions/workflows").glob("*.yml")
         )
         assert workflows
         files = [

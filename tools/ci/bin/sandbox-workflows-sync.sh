@@ -51,7 +51,7 @@ SOURCE_SHA="$(api "repos/$SOURCE_REPO/commits/main" --jq '.sha')" || fail "$SOUR
 mkdir "$WORK/files"
 for name in "${COPIED[@]}"; do
     read_source "$TEMPLATES/$name" > "$WORK/template" || fail "$SOURCE_REPO の $TEMPLATES/$name を読めない: $ERR"
-    sed -E 's#^([[:space:]]*(- )?uses: pecotcraft/pecot/actions/[a-z-]+)@pecot-actions/v[0-9.]+#\1@main#' "$WORK/template" > "$WORK/files/$name"
+    sed -E 's#^([[:space:]]*(- )?uses: pecotcraft/pecot/)(packages/pecot-)?(actions/[a-z-]+)@pecot-actions/v[0-9.]+#\1packages/pecot-\4@main#' "$WORK/template" > "$WORK/files/$name"
     ! grep -q '@pecot-actions/' "$WORK/files/$name" || fail "$name に、@main に置き換えられない action の参照がある"
 done
 

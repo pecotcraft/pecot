@@ -54,7 +54,7 @@ const FAKE_GH = [
   'cat "$f"',
 ].join('\n')
 
-const BOARD_SYNC = 'name: pecot-board-sync\non: workflow_dispatch\njobs:\n  sync:\n    steps:\n      - uses: ./actions/board-sync\n'
+const BOARD_SYNC = 'name: pecot-board-sync\non: workflow_dispatch\njobs:\n  sync:\n    steps:\n      - uses: ./packages/pecot-actions/board-sync\n'
 
 // このリポの写しは、利用者が自分のリポに合わせて書く囲みの中に、このリポの準備と許可を持つ
 const REVIEW = [
@@ -83,8 +83,12 @@ const REVIEW = [
   '        with:',
   '          path: .pecot-actions',
   '',
+  '      # このリポだけの step',
+  '      - name: Use the previous path of the pecot actions',
+  '        run: mv actions packages/pecot-actions',
+  '',
   '      - name: Finish',
-  '        uses: ./.pecot-actions/actions/review-finish',
+  '        uses: ./.pecot-actions/packages/pecot-actions/review-finish',
   '',
 ].join('\n')
 
@@ -95,8 +99,8 @@ const DEFAULT_BLOCKS_REVIEW = REVIEW
 
 // テスト環境の写しは、囲みの中が既定のままで、pecot の action を pecotcraft/pecot から呼び、このリポだけの step を持たない
 const SANDBOX_REVIEW = DEFAULT_BLOCKS_REVIEW
-  .replace('      # このリポだけの step\n      - name: Check out the pecot actions\n        uses: actions/checkout@0\n        with:\n          path: .pecot-actions\n\n', '')
-  .replace('./.pecot-actions/actions/review-finish', 'pecotcraft/pecot/actions/review-finish@main')
+  .replace('      # このリポだけの step\n      - name: Check out the pecot actions\n        uses: actions/checkout@0\n        with:\n          path: .pecot-actions\n\n      # このリポだけの step\n      - name: Use the previous path of the pecot actions\n        run: mv actions packages/pecot-actions\n\n', '')
+  .replace('./.pecot-actions/packages/pecot-actions/review-finish', 'pecotcraft/pecot/packages/pecot-actions/review-finish@main')
 
 const HANDOFF = 'name: pecot handoff\non: pull_request\njobs:\n  handoff:\n    steps:\n      - uses: anthropics/claude-code-action@0\n'
 
@@ -565,7 +569,7 @@ describe('sandbox-diff.sh', { timeout: 30_000 }, () => {
     givenStepSync('GitHub のテストダブルの状態を整える', () => {
       scene = setUpScene()
       scene.sandbox.files['pecot-review.yml'] = SANDBOX_REVIEW
-      scene.sandbox.files['pecot-board-sync.yml'] = BOARD_SYNC.replace('./actions/board-sync', 'pecotcraft/pecot/actions/board-sync@0123456789abcdef0123456789abcdef01234567 # pecot-actions/v1.0.0')
+      scene.sandbox.files['pecot-board-sync.yml'] = BOARD_SYNC.replace('./packages/pecot-actions/board-sync', 'pecotcraft/pecot/actions/board-sync@0123456789abcdef0123456789abcdef01234567 # pecot-actions/v1.0.0')
     })
     const result = whenStepSync('sandbox-diff.sh を動かす', () => scene.run())
     thenStepSync('ずれに出さない', () => {

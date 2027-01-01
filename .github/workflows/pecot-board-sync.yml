@@ -94,7 +94,7 @@ jobs:
       # The board cannot be read with this token, so moving the cards only warns. The sync job moves them.
       - name: Finish the merged PR
         if: ${{ steps.branch.outputs.ok == 'true' }}
-        uses: ./actions/session-finish
+        uses: ./packages/pecot-actions/session-finish
         with:
           token: ${{ github.token }}
           pr: ${{ github.event.pull_request.number }}
@@ -139,7 +139,11 @@ jobs:
           permission-pull-requests: read
           permission-contents: read
 
+      # このリポだけの step。packages/pecot-actions/ がまだ無い既定のブランチでは、前のパスの action を移動する
+      - name: Use the previous path of the pecot actions
+        run: test -d packages/pecot-actions || { mkdir -p packages && mv actions packages/pecot-actions; }
+
       - name: Sync the board
-        uses: ./actions/board-sync
+        uses: ./packages/pecot-actions/board-sync
         with:
           token: ${{ steps.app-token.outputs.token || secrets.PECOT_BOARD_SYNC_TOKEN }}

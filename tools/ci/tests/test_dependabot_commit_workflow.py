@@ -287,14 +287,14 @@ def test_commit_workflow_creates_version_plans_before_commit() -> None:
         )
         assert (
             "git add -A -- .nx/version-plans .devcontainer/devcontainer.json"
-            " ':(glob)actions/*/dist/**'"
+            " ':(glob)packages/pecot-actions/*/dist/**'"
         ) in run
         assert run.index("git add -A") < run.index("git diff --cached --quiet")
 
 
 @allure.title("dependabot-commit.yml は、plan を作る前に nx を使わずに actions の dist を作り直す")
 def test_commit_workflow_rebuilds_actions_dist_before_plans_without_nx() -> None:
-    """`dependabot-commit.yml` の、`actions/<処理>/dist` を作り直す step のテストです。依存の導入の後で plan の作成より前にあり、`continue-on-error` を持ち、nx を使わずに workflow-core と actions を build することを確認します。"""
+    """`dependabot-commit.yml` の、`packages/pecot-actions/<処理>/dist` を作り直す step のテストです。依存の導入の後で plan の作成より前にあり、`continue-on-error` を持ち、nx を使わずに workflow-core と actions を build することを確認します。"""
     with given_step("dependabot-commit.yml のワークフローのファイルがある"):
         pass
     with when_step("dist を作り直す step を読む"):
@@ -307,7 +307,7 @@ def test_commit_workflow_rebuilds_actions_dist_before_plans_without_nx() -> None
         assert build["continue-on-error"] is True
         assert build["run"].split("\n")[:2] == [
             "pnpm --dir libs/workflow-core run build",
-            "pnpm --dir libs/actions run build",
+            "pnpm --dir packages/pecot-actions run build",
         ]
         assert "nx" not in build["run"].split()
 
@@ -328,8 +328,8 @@ def test_commit_workflow_syncs_template_pins_before_plans() -> None:
         assert _step_index(steps, "Install dependencies") < _step_index(steps, "Sync template pins")
         assert _step_index(steps, "Sync template pins") < _step_index(steps, "Create version plans")
         assert pins["continue-on-error"] is True
-        assert pins["run"] == "pnpm --dir libs/actions run sync-template-pins --write"
-        assert "actions/workflows plugins/pecot-workflow/cli/workflows" in run
+        assert pins["run"] == "pnpm --dir packages/pecot-actions run sync-template-pins --write"
+        assert "packages/pecot-actions/workflows plugins/pecot-workflow/cli/workflows" in run
         assert "tools/ci/src/sandbox-ops.yml" in run
 
 

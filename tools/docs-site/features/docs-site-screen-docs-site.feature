@@ -48,7 +48,7 @@ Feature: ドキュメントサイト
     製品は、`targets.json` に名前のある project と、スキルのあるプラグインにする。
     ツールと action の名前は、各製品の `generated.json` の `name` にする。
     スキルの名前は、`plugins/*/skills/<名前>/SKILL.md` のディレクトリの名前にする。
-    ワークフローの名前は、`actions/workflows/<名前>.yml` のファイル名から `.yml` を除いた名前にする。
+    ワークフローの名前は、`packages/pecot-actions/workflows/<名前>.yml` のファイル名から `.yml` を除いた名前にする。
 
     @component-integration @DOCS_SITE-SCREEN-DOCS_SITE-002-001
     Scenario: 名前が `aws_s3_ls` の Feature に要件 `REQ-001` があると、MCP のツール `aws_s3_ls` のページの「機能要件」に `REQ-001` を表示する

@@ -11,7 +11,7 @@ import type { RequirementsWorld } from './world.js'
 // project のディレクトリと、その .feature の Feature の名前
 const PROJECTS = [
   { directory: 'plugins/pecot-workflow', feature: 'pecot-workflow' },
-  { directory: 'libs/actions', feature: 'pecot-actions' },
+  { directory: 'packages/pecot-actions', feature: 'pecot-actions' },
   { directory: 'libs/text-rules', feature: '文字の規則' },
   { directory: '.githooks', feature: 'hook の規則' },
 ] as const

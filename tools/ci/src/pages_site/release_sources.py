@@ -25,6 +25,8 @@ REPORT_LANES = "tools/ci/src/test_report/report-lanes.json"
 # #1933 より前のリリースのコミットでの場所。
 OLD_REPORT_LANES = "libs/ci/src/test_report/report-lanes.json"
 TARGETS = "tools/docs-site/targets.json"
+# #1933 より前のリリースのコミットでは、docs-site は libs/docs-site/ にある。
+OLD_TARGETS = "libs/docs-site/targets.json"
 NX_JSON = "nx.json"
 _SHA = re.compile(r"[0-9a-f]{40}")
 _SEMVER = r"(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)"
@@ -148,11 +150,22 @@ def _read_object(path: Path) -> dict[str, object]:
     return _object(data, str(path))
 
 
-def _unit(name: str, entry: object, groups: dict[str, object]) -> Unit:
-    target = _object(entry, f"{TARGETS} の plugins.{name}")
-    root = target.get("root", f"plugins/{name}")
+def _root(name: str, entry: object, file: str) -> str:
+    root = _object(entry, f"{file} の plugins.{name}").get("root", f"plugins/{name}")
     if not isinstance(root, str) or not root:
-        raise ReleaseSourcesError(f"{TARGETS} の plugins.{name}.root が文字列ではありません")
+        raise ReleaseSourcesError(f"{file} の plugins.{name}.root が文字列ではありません")
+    return root
+
+
+def roots(tree: Path, names: Iterable[str]) -> dict[str, str]:
+    """tree に checkout したコミットの targets.json から、単位ごとの置き場所を読む。置き場所は、コミットによって違う。"""
+    file = TARGETS if (tree / TARGETS).is_file() else OLD_TARGETS
+    plugins = _object(_read_object(tree / file).get("plugins"), f"{file} の plugins")
+    return {name: _root(name, plugins.get(name, {}), file) for name in names}
+
+
+def _unit(name: str, entry: object, groups: dict[str, object]) -> Unit:
+    root = _root(name, entry, TARGETS)
     if name not in groups:
         raise ReleaseSourcesError(
             f"{NX_JSON} に、{name} と同じ名前のリリースのグループがありません"

@@ -12,7 +12,7 @@ packages:
   - libs/text-rules
   - libs/workflow-core
   - tools/scenario-runs
-  - libs/actions
+  - packages/pecot-actions
   - tools/ci
   - tools/nx-release
   - .githooks

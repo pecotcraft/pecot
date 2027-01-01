@@ -134,10 +134,12 @@ export function isTemplateVersionOutdated(installed: Readonly<TemplateVersion> |
 }
 
 /**
-ワークフローのファイルが、同梱のファイルより古いか。ワークフローの版と、pecot の action の版のどちらかが古ければ、古いとする
+ワークフローのファイルに更新が必要か。ワークフローの版か pecot の action の版が同梱のファイルより古いか、action のパスがその版に存在しなければ、必要とする
 */
 export function isOutdated(installed: string, bundled: string): boolean {
-  return isTemplateVersionOutdated(readTemplateVersion(installed), readTemplateVersion(bundled)) || outdatedPecotActionVersions(installed, bundled).length > 0
+  return isTemplateVersionOutdated(readTemplateVersion(installed), readTemplateVersion(bundled))
+    || outdatedPecotActionVersions(installed, bundled).length > 0
+    || movedPecotActionVersions(installed).length > 0
 }
 
 /**
@@ -148,10 +150,11 @@ export interface PecotActionReference {
   readonly tag: string
 }
 
+// 4 系までの action は actions/<処理> に、5.0.0 からの action は packages/pecot-actions/<処理> にある。利用者のワークフローにはどちらの行もある
 // eslint-disable-next-line security/detect-unsafe-regex -- 行ごとに当てる。繰り返す群は空白と `- ` だけで、再試行は行の長さに比例して増えない
-const PECOT_ACTION_TAG = /^(\s*(?:-\s+)?uses:\s*)pecotcraft\/pecot\/actions\/([a-z][a-z-]*)@(pecot-actions\/v\S+)\s*$/u
+const PECOT_ACTION_TAG = /^(\s*(?:-\s+)?uses:\s*pecotcraft\/pecot\/(?:packages\/pecot-)?actions\/)([a-z][a-z-]*)@(pecot-actions\/v\S+)\s*$/u
 // eslint-disable-next-line security/detect-unsafe-regex -- 各行の先頭に錨がある。省ける群は空白と `- ` だけで、ほかの群は固定の文字列
-const PECOT_ACTION_USE = /^\s*(?:-\s+)?uses:\s*(?:pecotcraft\/pecot\/actions\/|\.\/(?:\.pecot-actions\/)?actions\/)/mu
+const PECOT_ACTION_USE = /^\s*(?:-\s+)?uses:\s*(?:pecotcraft\/pecot\/|\.\/(?:\.pecot-actions\/)?)(?:packages\/pecot-)?actions\//mu
 const NPX_WORKFLOW_MCP = /\bnpx\b.*@pecot\/workflow-mcp\b/u
 
 /**
@@ -166,10 +169,10 @@ export function pecotActionReferences(text: string): readonly PecotActionReferen
 
 // タグか、SHA の後のコメントに、版の記載がある行。Dependabot は、SHA と一緒にコメントの版も更新する
 // eslint-disable-next-line security/detect-unsafe-regex -- 行ごとに当てる。繰り返す群は無く、省ける群は空白と固定の文字列だけ
-const PECOT_ACTION_VERSION = /^\s*(?:-\s+)?uses:\s*pecotcraft\/pecot\/actions\/[a-z][a-z-]*@(?:pecot-actions\/v|[0-9a-f]{40}\s+#\s*(?:pecot-actions\/)?v?)(\d+\.\d+\.\d+)(?!\d)/u
+const PECOT_ACTION_VERSION = /^\s*(?:-\s+)?uses:\s*pecotcraft\/pecot\/(packages\/pecot-)?actions\/[a-z][a-z-]*@(?:pecot-actions\/v|[0-9a-f]{40}\s+#\s*(?:pecot-actions\/)?v?)(\d+\.\d+\.\d+)(?!\d)/u
 
 function pecotActionVersionOf(line: string): string | undefined {
-  return PECOT_ACTION_VERSION.exec(line)?.[1]
+  return PECOT_ACTION_VERSION.exec(line)?.[2]
 }
 
 // メジャー・マイナー・パッチの順に、数値で比べる
@@ -193,6 +196,17 @@ export function outdatedPecotActionVersions(installed: string, bundled: string):
   return latest === undefined ? [] : pecotActionVersions(installed).filter(version => compareVersions(version, latest) < 0)
 }
 
+// action を packages/pecot-actions/ に移動した版
+const MOVED_VERSION = '5.0.0'
+
+/**
+前のパス（actions/<処理>）で指定した、そのパスに action が存在しない版。Dependabot は版だけを更新するので、パスが前のまま残る
+*/
+export function movedPecotActionVersions(text: string): readonly string[] {
+  const previous = text.split('\n').filter(line => PECOT_ACTION_VERSION.exec(line)?.[1] === undefined).join('\n')
+  return pecotActionVersions(previous).filter(version => compareVersions(version, MOVED_VERSION) >= 0)
+}
+
 /**
 タグで pecot の action を指す行を、`<SHA> # <タグ>` の形に直す。SHA は shaOf がタグごとに返す
 */
@@ -201,7 +215,7 @@ export function pinPecotActions(text: string, shaOf: (tag: string) => string): s
     const match = PECOT_ACTION_TAG.exec(line)
     if (match === null) return line
     const [, prefix = '', action = '', tag = ''] = match
-    return `${prefix}pecotcraft/pecot/actions/${action}@${shaOf(tag)} # ${tag}`
+    return `${prefix}${action}@${shaOf(tag)} # ${tag}`
   }).join('\n')
 }
 

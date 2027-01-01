@@ -18,11 +18,11 @@ const MANIFESTS = new Map([
   ['pecot-tools', 'plugins/pecot-tools/cli/package.json'],
   ['pecot-workflow', 'plugins/pecot-workflow/cli/package.json'],
   ['pecot-visual', 'plugins/pecot-visual/assets/slidev/package.json'],
-  ['pecot-actions', 'libs/actions/package.json'],
+  ['pecot-actions', 'packages/pecot-actions/package.json'],
 ])
-const DIST = 'actions/github-ops/dist/index.js'
+const DIST = 'packages/pecot-actions/github-ops/dist/index.js'
 const REPOSITORY_WORKFLOW = '.github/workflows/pecot-review.yml'
-const WORKFLOWS = ['actions/workflows/pecot-review.yml', 'plugins/pecot-workflow/cli/workflows/pecot-review.yml']
+const WORKFLOWS = ['packages/pecot-actions/workflows/pecot-review.yml', 'plugins/pecot-workflow/cli/workflows/pecot-review.yml']
 const ACTION = 'anthropics/claude-code-action'
 const ACTION_UPDATE: Update = { name: ACTION, from: '1.0.278', to: '1.0.290', type: 'direct:production' }
 // 利用者に配布する依存 b が使用する、別のパッケージ
@@ -390,7 +390,7 @@ Then('使い方が表示される', function (this: NxReleaseWorld) {
 })
 
 Then('不足の原因として、action の `dist` の変更が表示される', function (this: NxReleaseWorld) {
-  assert.ok(this.output.includes('pecot-actions の version plan がありません（actions/*/dist が変わっています）'), this.output)
+  assert.ok(this.output.includes('pecot-actions の version plan がありません（packages/pecot-actions/*/dist が変わっています）'), this.output)
 })
 
 Then(/^「(.+)」が表示される$/, function (this: NxReleaseWorld, text: string) {

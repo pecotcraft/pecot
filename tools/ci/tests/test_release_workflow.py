@@ -390,7 +390,7 @@ def test_land_gives_up_after_five_pushes(tmp_path: Path) -> None:
     "preflight は、App のトークンと checkout の後、コンテナを起こす前に、release-check の action で動く"
 )
 def test_preflight_runs_release_check_action_before_the_container() -> None:
-    """`release.yml` の `Run release preflight` の step のテストです。`./actions/release-check` を使い、App のトークンの生成と `Checkout` の後、`Start dev container` の前に置かれることを確認します。App のトークンを渡し、`preflight.log` に出力を残すことも確認します。"""
+    """`release.yml` の `Run release preflight` の step のテストです。`release-check` の action を使い、App のトークンの生成と `Checkout` の後、`Start dev container` の前に置かれることを確認します。App のトークンを渡し、`preflight.log` に出力を残すことも確認します。"""
     with given_step("release.yml のワークフローのファイルがある"):
         pass
     with when_step("step の並びと preflight の step を読む"):
@@ -400,7 +400,7 @@ def test_preflight_runs_release_check_action_before_the_container() -> None:
         assert names.index("Generate GitHub App token") < names.index("Run release preflight")
         assert names.index("Checkout") < names.index("Run release preflight")
         assert names.index("Run release preflight") < names.index("Start dev container")
-        assert step["uses"] == "./actions/release-check"
+        assert step["uses"] == "./packages/pecot-actions/release-check"
         assert step["with"]["token"] == "${{ steps.app-token.outputs.token }}"
         assert step["with"]["log-file"] == ".pecot/tmp/release/preflight.log"
         assert "continue-on-error" not in step

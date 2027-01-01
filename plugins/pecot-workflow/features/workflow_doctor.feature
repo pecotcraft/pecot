@@ -221,3 +221,13 @@ Feature: workflow_doctor
       And `pecot-board-sync.yml` の action だけが、3.0.0 になっている
       When エージェントが、ボードの同期に必要な設定を確認する
       Then `pecot-board-sync.yml` の更新が必要と判定される
+
+  @req-workflow_doctor-012
+  Rule: `workflow_doctor` は、もし action のパスが、指定したバージョンに存在しないなら、更新が必要と判定する
+
+    @component-integration @scenario-workflow_doctor-023
+    Scenario: Dependabot が action のバージョンだけを 5.0.0 に更新した `pecot-board-sync.yml` があると、更新が必要と判定する
+      Given 既定のブランチに、`actions/` の action の 4.0.2 を指定した `pecot-board-sync.yml` がある
+      And Dependabot が、`pecot-board-sync.yml` の action のバージョンだけを 5.0.0 に更新した
+      When エージェントが、ボードの同期に必要な設定を確認する
+      Then `pecot-board-sync.yml` の更新が必要と判定される

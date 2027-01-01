@@ -1,4 +1,4 @@
-// リリース前の確認の判定。actions/ の release-check が使う
+// リリース前の確認の判定。pecot-actions の release-check が使う
 import { z } from 'zod'
 
 import { DependabotAlertError, fetchDependabotAlertStatus } from '../domain/dependabot.js'

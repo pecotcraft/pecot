@@ -43,7 +43,7 @@ const PROJECTS: Readonly<Record<string, string>> = {
   'pecot-tools': 'plugins/pecot-tools',
   'pecot-visual': 'plugins/pecot-visual',
   'pecot-workflow': 'plugins/pecot-workflow',
-  'pecot-actions': 'libs/actions',
+  'pecot-actions': 'packages/pecot-actions',
   'pecot-coordinator': 'plugins/pecot-coordinator',
   'text-rules': 'libs/text-rules',
   'workflow-core': 'libs/workflow-core',
@@ -179,7 +179,7 @@ function writeSource(world: RequirementsWorld): void {
   }
   if (hasCoordinator) copySkill(root, 'pecot-coordinator', 'c-start')
   for (const behavior of world.behaviors) addBehavior(root, behavior)
-  for (const name of world.workflows) writeText(root, `actions/workflows/${name}.yml`, `name: ${name}\n`)
+  for (const name of world.workflows) writeText(root, `packages/pecot-actions/workflows/${name}.yml`, `name: ${name}\n`)
   for (const name of skills) copySkill(root, 'pecot-workflow', name)
   for (const feature of world.features) writeText(root, feature.file, textOf(feature))
   for (const project of developers) copyProject(root, PROJECTS[project] ?? '')

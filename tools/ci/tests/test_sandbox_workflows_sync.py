@@ -106,7 +106,7 @@ def template(name: str, version: str = "v2.2.0") -> str:
 
 
 def copy_of(name: str) -> str:
-    return f"name: {name}\njobs:\n  run:\n    steps:\n      - uses: pecotcraft/pecot/actions/ops@main\n"
+    return f"name: {name}\njobs:\n  run:\n    steps:\n      - uses: pecotcraft/pecot/packages/pecot-actions/ops@main\n"
 
 
 def ops_of(board: int) -> str:

@@ -28,7 +28,7 @@ const REPOSITORY = '/repos/acme/app'
 const WORKFLOW = `${REPOSITORY}/actions/workflows/pecot-github-ops.yml`
 const FIRST_RUN = 101
 const MAX_RUNS = 3
-const CURRENT_WORKFLOW = path.resolve(import.meta.dirname, '../../../../../actions/workflows/pecot-github-ops.yml')
+const CURRENT_WORKFLOW = path.resolve(import.meta.dirname, '../../../../../packages/pecot-actions/workflows/pecot-github-ops.yml')
 const COMMIT = '1111111111111111111111111111111111111111'
 const TOKEN_NAME = getEnvironmentVariableName('github.com')
 

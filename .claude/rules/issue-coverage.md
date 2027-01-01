@@ -36,7 +36,7 @@ pecot が GitHub の Issue の機能をどこまで扱うかを、次の 2 つ�
 写しの REST の版は、pecot の action が REST へ送る版と同じにします。版は `libs/workflow-core/src/infra/github/client.ts` の `DEFAULT_API_VERSION` です。`--api-version` を省くと、その版になります。
 
 ```bash
-pnpm --dir libs/actions exec tsx bin/issue-surface-extract.ts --out ../../plugins/pecot-workflow/interface/github-issue-surface.json
+pnpm --dir packages/pecot-actions exec tsx bin/issue-surface-extract.ts --out ../../plugins/pecot-workflow/interface/github-issue-surface.json
 ```
 
 コマンドは `libs/workflow-core` の build した `dist` を読みます。`dist` が無いときは、先に `pnpm --dir libs/workflow-core run build` を実行します。
@@ -62,7 +62,7 @@ Tracker ができたら、「写しを作り直す」の手順で写しを作り
 比べは、pecot の action の tracker-sync（`source: issue-surface`、入力 `surface-file` に写しのパス）が行います。
 結果だけを見るときは、公式の MCP の `actions_run_trigger`（`run_workflow`）で `issue-surface-drift.yml` を起動します。`inputs` は `{"dry-run":"true"}` にします。
 `get_job_logs` で読むログに、書き込まずに予定の操作（`dry-run: would create …` など）が出ます。直した tracker-sync を確かめるときは、`ref` に作業ブランチを渡します。
-比べと Tracker の扱いの振る舞いは、`libs/actions/tests/interface/tracker-sync-issue-surface.test.ts` が持ちます。
+比べと Tracker の扱いは、`packages/pecot-actions/tests/interface/tracker-sync-issue-surface.test.ts` が確かめます。
 
 ## カバレッジのテストが落ちたとき
 

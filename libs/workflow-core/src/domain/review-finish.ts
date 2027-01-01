@@ -1,5 +1,5 @@
-// review finish の結果の決め方と、レビューの停止か、指摘の一覧が無いことを知らせるコメントの本文。決まりは actions の定義書（`libs/actions/interface/authored.yaml`）の review-finish。
-// GitHub を読む・書くのは libs/actions/src/commands/review-finish.ts が受け持つ。
+// review finish の結果の決め方と、レビューの停止か、指摘の一覧が無いことを知らせるコメントの本文。決まりは actions の定義書（`packages/pecot-actions/interface/authored.yaml`）の review-finish。
+// GitHub を読む・書くのは packages/pecot-actions/src/commands/review-finish.ts が受け持つ。
 import { isJsonObject, jsonField, tryParseJsonText } from './json.js'
 import { isJsonArray } from './python-format.js'
 import type { JsonValue } from './python-format.js'
@@ -222,7 +222,7 @@ export function willReviewOnPush(comments: readonly Readonly<IssueCommentReading
   return comments.every(comment => !isFindingsList(comment)) && !hasBotText(comments, '<!-- pecot-review-stopped ')
 }
 
-// テンプレートのプレースホルダ。libs/actions/src/templates/review-stopped.md の本文と同じ文字列
+// テンプレートのプレースホルダ。packages/pecot-actions/src/templates/review-stopped.md の本文と同じ文字列
 export const REVIEW_STOPPED_PLACEHOLDERS: Readonly<Record<'cause' | 'findings' | 'remedy', string>> = {
   cause: '<原因>',
   findings: '<指摘の一覧>',
@@ -278,7 +278,7 @@ export function renderReviewStopped(templateBody: string, values: Readonly<Revie
   return values.run === undefined ? `${filled}\n` : `${filled}\n\n${stoppedMarker(values.run)}\n`
 }
 
-// テンプレートのプレースホルダ。libs/actions/src/templates/review-not-posted.md の本文と同じ文字列
+// テンプレートのプレースホルダ。packages/pecot-actions/src/templates/review-not-posted.md の本文と同じ文字列
 export const REVIEW_NOT_POSTED_PLACEHOLDERS: Readonly<Record<'findings' | 'remedy', string>> = {
   findings: '<指摘の一覧>',
   remedy: '<対処方法>',

@@ -15,7 +15,7 @@ interface Profile {
   readonly formatOptions: Readonly<Record<string, unknown>>
 }
 
-const configFiles = () => globSync(['.githooks/features/cucumber.mjs', '{libs,tools,plugins}/*/features/cucumber.mjs'], { cwd: REPO_ROOT })
+const configFiles = () => globSync(['.githooks/features/cucumber.mjs', '{libs,packages,tools,plugins}/*/features/cucumber.mjs'], { cwd: REPO_ROOT })
 
 async function profilesOf(file: string): Promise<readonly Profile[]> {
   // eslint-disable-next-line no-restricted-syntax -- cucumber.mjs の default export の形を仮定する

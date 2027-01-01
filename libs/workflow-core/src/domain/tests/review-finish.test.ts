@@ -1,5 +1,5 @@
 // review finish の結果の決め方と、止まったことを知らせるコメントの本文を確かめる。
-// 表は actions の定義書（`libs/actions/interface/authored.yaml`）の review-finish。
+// 表は actions の定義書（`packages/pecot-actions/interface/authored.yaml`）の review-finish。
 
 import { describe, expect, it } from 'vitest'
 import { explains } from '../../../tests/_helpers/explains.js'
@@ -9,7 +9,7 @@ import { stripFrontmatter, stripLeadingHtmlComment } from '../frontmatter.js'
 import { decideReviewFinish, hasNotPostedMarker, hasPostedFindings, hasStoppedMarker, notPostedMarker, readExecution, renderReviewNotPosted, renderReviewStopped, REVIEW_NOT_POSTED_PLACEHOLDERS, REVIEW_STOPPED_PLACEHOLDERS, stopLocationOf, stoppedMarker, willReviewOnPush } from '../review-finish.js'
 import type { ExecutionReading, FinishInput, JobStatus, NextStep, ReviewNotPostedValues, ReviewOutcome, ReviewStoppedValues, StopLocation, StoppedResult } from '../review-finish.js'
 
-// libs/actions/src/templates/review-stopped.md を写す。実物がプレースホルダを持つことは、actions の review-stopped-template.test.ts が確かめる
+// packages/pecot-actions/src/templates/review-stopped.md を写す。実物がプレースホルダを持つことは、actions の review-stopped-template.test.ts が確かめる
 const TEMPLATE = '---\ntemplate: review-stopped\n---\n\n## Review stopped — 自動レビューが停止しました\n\n- 原因: <原因>\n- 指摘の一覧: <指摘の一覧>\n- 対処方法: <対処方法>\n'
 const TEMPLATE_BODY = stripLeadingHtmlComment(stripFrontmatter(TEMPLATE))
 
@@ -282,7 +282,7 @@ describe('willReviewOnPush', () => {
 })
 
 describe('renderReviewNotPosted', () => {
-  // libs/actions/src/templates/review-not-posted.md の、プレースホルダのある行を写す
+  // packages/pecot-actions/src/templates/review-not-posted.md の、プレースホルダのある行を写す
   const template = '- 指摘の一覧: <指摘の一覧>\n- 対処方法: <対処方法>\n'
 
   it('指摘の一覧・対処方法・目印を、本文に書く', async () => {

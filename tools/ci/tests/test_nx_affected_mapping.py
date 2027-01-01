@@ -213,7 +213,7 @@ def test_project_set_is_the_expected_one(nx_bin: Path) -> None:
                 {"workflow-core", "pecot-workflow", "pecot-actions"},
             ),
             # pecot-workflow は pecot-actions のワークフローの写しを持ち、implicitDependencies で actions に頼る。
-            ("libs/actions/src/entry.ts", {"pecot-actions", "pecot-workflow"}),
+            ("packages/pecot-actions/src/entry.ts", {"pecot-actions", "pecot-workflow"}),
         ]
     ),
 )
@@ -547,30 +547,45 @@ def test_out_of_lane_input_reruns_only_consumer_lane(
     ("changed_file", "expected"),
     [
         # テスト環境で動かすワークフロー・その写し・ワークフローが呼ぶ action は、pecot-actions のシナリオが読む。
-        ("actions/workflows/pecot-review.yml", {"pecot-actions:test-features-github"}),
+        (
+            "packages/pecot-actions/workflows/pecot-review.yml",
+            {"pecot-actions:test-features-github"},
+        ),
         (".github/workflows/pecot-review.yml", {"pecot-actions:test-features-github"}),
-        ("libs/actions/src/board-sync.ts", {"pecot-actions:test-features-github"}),
-        ("actions/board-sync/action.yml", {"pecot-actions:test-features-github"}),
-        ("actions/board-sync/dist/index.mjs", {"pecot-actions:test-features-github"}),
+        ("packages/pecot-actions/src/board-sync.ts", {"pecot-actions:test-features-github"}),
+        ("packages/pecot-actions/board-sync/action.yml", {"pecot-actions:test-features-github"}),
+        (
+            "packages/pecot-actions/board-sync/dist/index.mjs",
+            {"pecot-actions:test-features-github"},
+        ),
         # lint-dist のシナリオは、project.json の command と、build が dist を消す処理を実行する。
-        ("libs/actions/project.json", {"pecot-actions:test-features-github"}),
-        ("libs/actions/bin/clean-distribution.ts", {"pecot-actions:test-features-github"}),
+        ("packages/pecot-actions/project.json", {"pecot-actions:test-features-github"}),
+        (
+            "packages/pecot-actions/bin/clean-distribution.ts",
+            {"pecot-actions:test-features-github"},
+        ),
         # 開発者向けのコマンドのシナリオは、bin のコマンドと、コマンドが読み書きする写し・定義書を読む。
-        ("libs/actions/bin/sync-plugin-templates.ts", {"pecot-actions:test-features-github"}),
-        ("libs/actions/bin/issue-surface-extract.ts", {"pecot-actions:test-features-github"}),
+        (
+            "packages/pecot-actions/bin/sync-plugin-templates.ts",
+            {"pecot-actions:test-features-github"},
+        ),
+        (
+            "packages/pecot-actions/bin/issue-surface-extract.ts",
+            {"pecot-actions:test-features-github"},
+        ),
         (
             "plugins/pecot-workflow/cli/workflows/pecot-review.yml",
             {"pecot-actions:test-features-github"},
         ),
-        ("libs/actions/interface/generated.json", {"pecot-actions:test-features-github"}),
+        ("packages/pecot-actions/interface/generated.json", {"pecot-actions:test-features-github"}),
         (".github/workflows/ci.yml", {"pecot-actions:test-features-github"}),
         # pecot-workflow のシナリオは、PR に画像を添付するツールが起動する github-ops だけを読む。
         (
-            "actions/workflows/pecot-github-ops.yml",
+            "packages/pecot-actions/workflows/pecot-github-ops.yml",
             {"pecot-actions:test-features-github", "pecot-workflow:test-features-github"},
         ),
         (
-            "actions/github-ops/dist/index.mjs",
+            "packages/pecot-actions/github-ops/dist/index.mjs",
             {"pecot-actions:test-features-github", "pecot-workflow:test-features-github"},
         ),
         # ci のシナリオは、GitHub に書き込むリリースと公開サイトの処理を読む。
@@ -599,7 +614,7 @@ def test_out_of_lane_input_reruns_only_consumer_lane(
         ),
         # 文書は読まない。
         ("plugins/pecot-workflow/features/support/mocks/github/_server.md", set()),
-        ("actions/README.md", set()),
+        ("packages/pecot-actions/README.md", set()),
     ],
 )
 def test_outside_scenario_lanes_read_only_their_inputs(
@@ -1386,17 +1401,17 @@ def test_gate_selects_only_the_lanes_the_change_reaches(
             (".github/workflows/dependabot-commit.yml", _CI_CHECKS),
             (".github/workflows/pecot-board-sync.yml", _CI_CHECKS),
             (
-                "actions/workflows/pecot-board-sync.yml",
+                "packages/pecot-actions/workflows/pecot-board-sync.yml",
                 _CI_CHECKS,
             ),
             (".github/workflows/pecot-review.yml", _CI_CHECKS),
             (
-                "actions/workflows/pecot-review.yml",
+                "packages/pecot-actions/workflows/pecot-review.yml",
                 _CI_CHECKS,
             ),
             (".github/workflows/pecot-handoff.yml", _CI_CHECKS),
             (
-                "actions/workflows/pecot-handoff.yml",
+                "packages/pecot-actions/workflows/pecot-handoff.yml",
                 _CI_CHECKS,
             ),
             ("plugins/pecot-workflow/cli/bin/run-tests.sh", _HOOK_CHECKS),
@@ -1646,7 +1661,7 @@ def test_graph_lanes_read_every_workspace_package_json(
             ),
             # action.yml は、定義書と比べる lint-interface に届く。
             (
-                "actions/board-sync/action.yml",
+                "packages/pecot-actions/board-sync/action.yml",
                 {"pecot-actions:lint", "pecot-actions:lint-dist", "pecot-actions:lint-interface"},
             ),
             # pecot-tools の lint は実体の target。plugins/pecot-tools/package.json は pecot-visual:lint-cli も読む。

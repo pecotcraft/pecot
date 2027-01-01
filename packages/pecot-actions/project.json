@@ -1,0 +1,338 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "pecot-actions",
+  "projectType": "library",
+  "tags": [
+    "type:actions",
+    "scope:actions"
+  ],
+  "//implicitDependencies-reason": "package.json は workflow-core を別名（@pecot/workflow-core）で読み、nx は別名から辺を引かない",
+  "implicitDependencies": ["workflow-core"],
+  "targets": {
+    "install": {
+      "executor": "nx:noop",
+      "cache": false,
+      "dependsOn": [
+        {
+          "projects": [
+            "pecot"
+          ],
+          "target": "install"
+        }
+      ],
+      "metadata": {
+        "description": "依存の導入は、root の project の install が行う。build / lint / test に、root の install の後に動く順序だけを与える。"
+      }
+    },
+    "build": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "dependsOn": [
+        "install",
+        {
+          "projects": [
+            "workflow-core"
+          ],
+          "target": "build"
+        }
+      ],
+      "metadata": {
+        "description": "<処理>/dist を消してから、rollup で処理ごとに <処理>/dist/index.mjs を作る。lib の exports が dist を指すので、workflow-core を先に build する。"
+      },
+      "options": {
+        "command": "pnpm run build",
+        "cwd": "packages/pecot-actions"
+      }
+    },
+    "lint": {
+      "executor": "nx:run-commands",
+      "inputs": [
+        "default",
+        "!{projectRoot}/features/**/*.feature",
+        "{workspaceRoot}/tools/scenario-runs/src/**/*",
+        "{workspaceRoot}/packages/pecot-actions/**/*",
+        "{workspaceRoot}/libs/workflow-core/tests/_helpers/**/*",
+        "^production",
+        "runtime",
+        "env",
+        "{workspaceRoot}/tools/living-docs/src/eslint/describe-title.ts",
+        "{workspaceRoot}/tools/living-docs/src/eslint/table-key.ts",
+        "{workspaceRoot}/tools/living-docs/src/eslint/scenario-steps.ts",
+        "{workspaceRoot}/tools/living-docs/src/eslint/test-description.ts",
+        "{workspaceRoot}/tools/living-docs/src/vitest/allure-reporter.ts",
+        "{workspaceRoot}/tools/living-docs/src/vitest/report-labels.ts",
+        "{workspaceRoot}/tools/living-docs/src/vitest/explains.ts",
+        "{workspaceRoot}/tools/living-docs/src/vitest/step.ts"
+      ],
+      "dependsOn": [
+        "install",
+        {
+          "projects": [
+            "workflow-core"
+          ],
+          "target": "build"
+        }
+      ],
+      "metadata": {
+        "description": "型チェック（typescript7 の tsc --noEmit）、eslint（警告も失敗）、knip。"
+      },
+      "options": {
+        "command": "pnpm run lint",
+        "cwd": "packages/pecot-actions"
+      }
+    },
+    "lint-dist": {
+      "executor": "nx:run-commands",
+      "inputs": [
+        "default",
+        "{workspaceRoot}/packages/pecot-actions/**/*",
+        "^production",
+        "runtime",
+        "env"
+      ],
+      "dependsOn": [
+        "build"
+      ],
+      "metadata": {
+        "description": "commit した packages/pecot-actions/<処理>/dist が、source から build し直したものと同じかを確かめる。違えば、違うファイルのパスをすべて出力して失敗する。build して commit し直す。build は dist を消してから作るので、古い dist も消えたファイルとして出る。"
+      },
+      "options": {
+        "command": "changed=0; git diff --exit-code --name-status -- ':(glob)packages/pecot-actions/*/dist/**' || changed=$?; untracked=$(git ls-files --others --exclude-standard -- ':(glob)packages/pecot-actions/*/dist/**') || exit; [ -z \"$untracked\" ] || printf 'untracked:\\n%s\\n' \"$untracked\"; [ \"$changed\" -eq 0 ] && [ -z \"$untracked\" ]",
+        "cwd": "{workspaceRoot}"
+      }
+    },
+    "lint-workflows": {
+      "executor": "nx:run-commands",
+      "inputs": [
+        "{workspaceRoot}/packages/pecot-actions/workflows/**/*",
+        "{workspaceRoot}/plugins/pecot-workflow/cli/workflows/**/*",
+        "{projectRoot}/bin/sync-plugin-templates.ts",
+        "{projectRoot}/package.json",
+        {
+          "json": "{projectRoot}/project.json",
+          "fields": [
+            "targets.lint-workflows.options"
+          ]
+        },
+        "runtime",
+        "env"
+      ],
+      "dependsOn": [
+        "install"
+      ],
+      "metadata": {
+        "description": "利用者に配布する写し（plugins/pecot-workflow/cli/workflows）が、packages/pecot-actions/workflows と同じかを確かめる。違えば、写しを更新するコマンドを表示する。"
+      },
+      "options": {
+        "command": "node --import tsx bin/sync-plugin-templates.ts --check",
+        "cwd": "packages/pecot-actions"
+      }
+    },
+    "lint-interface": {
+      "executor": "nx:run-commands",
+      "inputs": [
+        "{workspaceRoot}/packages/pecot-actions/*/action.yml",
+        "{projectRoot}/interface/**/*",
+        "{projectRoot}/bin/export-interface.ts",
+        "{projectRoot}/package.json",
+        {
+          "json": "{projectRoot}/project.json",
+          "fields": [
+            "targets.lint-interface.options"
+          ]
+        },
+        "{workspaceRoot}/tools/docs-site/src/domain/diff.ts",
+        "{workspaceRoot}/tools/docs-site/src/domain/schema.ts",
+        "{workspaceRoot}/tools/docs-site/src/domain/utility.ts",
+        "runtime",
+        "env"
+      ],
+      "dependsOn": [
+        "install"
+      ],
+      "metadata": {
+        "description": "interface/generated.json が、<処理>/action.yml から作り直したものと同じかを確かめる。違えば、generated.json を更新するコマンドを表示する。"
+      },
+      "options": {
+        "command": "node --import tsx bin/export-interface.ts --check",
+        "cwd": "packages/pecot-actions"
+      }
+    },
+    "test-lib": {
+      "executor": "nx:run-commands",
+      "inputs": [
+        "{workspaceRoot}/tools/living-docs/src/vitest/report-labels.ts",
+        "{workspaceRoot}/tools/living-docs/src/vitest/unique-titles.ts",
+        "{workspaceRoot}/tools/living-docs/src/vitest/allure-reporter.ts",
+        "{workspaceRoot}/tools/living-docs/src/vitest/report-labels.ts",
+        "{workspaceRoot}/tools/living-docs/src/vitest/explains.ts",
+        "{workspaceRoot}/tools/living-docs/src/vitest/step.ts",
+        "{workspaceRoot}/tools/ci/src/test_report/step-gate.mjs",
+        "{workspaceRoot}/tools/ci/src/test_report/step-gate.sh",
+        "{workspaceRoot}/tools/ci/bin/run-pnpm.sh",
+        "{workspaceRoot}/plugins/pecot-workflow/interface/github-issue-surface.json",
+        "default",
+        "!{projectRoot}/features/**/*",
+        "{workspaceRoot}/packages/pecot-actions/**/*",
+        "^production",
+        "runtime",
+        "env",
+        { "runtime": "git --version" }
+      ],
+      "outputs": ["{projectRoot}/test-results/test-lib/allure-results"],
+      "dependsOn": [
+        "install",
+        {
+          "projects": [
+            "workflow-core"
+          ],
+          "target": "build"
+        }
+      ],
+      "metadata": {
+        "description": "vitest のテスト。カバレッジ閾値は 90%。一時リポで git を起動するテストがあるので、git のバージョンを runtime 入力に置く。"
+      },
+      "options": {
+        "command": "rm -rf test-results/test-lib/allure-results && pnpm exec vitest run --coverage && bash ../../tools/ci/src/test_report/step-gate.sh test-results/test-lib/allure-results",
+        "cwd": "packages/pecot-actions"
+      }
+    },
+    "test-features": {
+      "executor": "nx:run-commands",
+      "inputs": [
+        { "env": "PECOT_TEST_LEVELS" },
+        "{projectRoot}/features/**/*",
+        "{projectRoot}/package.json",
+        "{workspaceRoot}/packages/pecot-actions/workflows/**/*",
+        "!{workspaceRoot}/packages/pecot-actions/workflows/**/*.md",
+        "{workspaceRoot}/packages/pecot-actions/github-ops/dist/**/*",
+        "{workspaceRoot}/packages/pecot-actions/board-sync/action.yml",
+        "{workspaceRoot}/packages/pecot-actions/board-sync/dist/**/*",
+        "{workspaceRoot}/plugins/pecot-workflow/cli/templates/app/manifest.json",
+        "{workspaceRoot}/libs/workflow-core/src/domain/errors.ts",
+        "{workspaceRoot}/libs/workflow-core/src/domain/python-format.ts",
+        "{workspaceRoot}/libs/workflow-core/tests/_helpers/**/*",
+        "{workspaceRoot}/tools/living-docs/src/vitest/allure-reporter.ts",
+        "{workspaceRoot}/tools/living-docs/src/vitest/outcome.ts",
+        "{workspaceRoot}/tools/living-docs/src/vitest/report-labels.ts",
+        "{workspaceRoot}/tools/living-docs/src/vitest/step.ts",
+        "{projectRoot}/tests/_helpers/**/*",
+        "{workspaceRoot}/tools/scenario-runs/src/**/*",
+        "{workspaceRoot}/tools/scenario-runs/package.json",
+        "sharedGlobals",
+        "runtime",
+        "env"
+      ],
+      "outputs": ["{projectRoot}/test-results/test-features/allure-results", "{projectRoot}/test-results/test-features/cucumber-messages"],
+      "dependsOn": [
+        "install",
+        {
+          "projects": [
+            "workflow-core"
+          ],
+          "target": "build"
+        }
+      ],
+      "metadata": {
+        "description": "features/ の Scenario のうち、@system と @system-integration の無いものを Cucumber.js で実行する。step 定義は workflows/ のワークフローと、commit した github-ops/dist を読み込む。"
+      },
+      "options": {
+        "command": "rm -rf test-results/test-features/allure-results test-results/test-features/cucumber-messages && pnpm exec cucumber-js --config features/cucumber.mjs --format message:test-results/test-features/cucumber-messages/messages.ndjson --parallel 0 --tags 'not @system and not @system-integration' --format-options '{\"resultsDir\":\"test-results/test-features/allure-results\"}'",
+        "cwd": "packages/pecot-actions"
+      }
+    },
+    "test-features-github": {
+      "executor": "nx:run-commands",
+      "dependsOn": [
+        "install",
+        {
+          "projects": [
+            "workflow-core"
+          ],
+          "target": "build"
+        }
+      ],
+      "inputs": [
+        { "env": "PECOT_TEST_LEVELS" },
+        "{projectRoot}/features/**/*",
+        "!{projectRoot}/features/**/*.md",
+        "!{projectRoot}/features/**/*.feature",
+        "{projectRoot}/src/**/*",
+        "{projectRoot}/bin/**/*",
+        {
+          "json": "{projectRoot}/project.json",
+          "fields": [
+            "targets.lint-dist.options.command",
+            "targets.lint-workflows.options",
+            "targets.lint-interface.options"
+          ]
+        },
+        "{projectRoot}/package.json",
+        "{projectRoot}/tsconfig.json",
+        "{projectRoot}/interface/**/*",
+        "{workspaceRoot}/plugins/pecot-workflow/cli/bin/sandbox-sweep.sh",
+        "{workspaceRoot}/tools/ci/bin/sandbox-workflows-sync.sh",
+        "{workspaceRoot}/tools/ci/bin/sandbox-repo.sh",
+        "{workspaceRoot}/tools/ci/src/sandbox-repo/**/*",
+        "{workspaceRoot}/tools/ci/src/sandbox-repo-settings.json",
+        "{workspaceRoot}/tools/ci/src/sandbox-repo-ruleset.json",
+        "{workspaceRoot}/tools/ci/src/sandbox-repo-variables.json",
+        "{workspaceRoot}/tools/ci/src/sandbox-repo-config.json",
+        "{workspaceRoot}/tools/ci/src/sandbox-ops.yml",
+        "{workspaceRoot}/packages/pecot-actions/workflows/**/*",
+        "!{workspaceRoot}/packages/pecot-actions/workflows/**/*.md",
+        "{workspaceRoot}/packages/pecot-actions/*/action.yml",
+        "{workspaceRoot}/packages/pecot-actions/*/dist/**/*",
+        "{workspaceRoot}/.github/workflows/pecot-*.yml",
+        "{workspaceRoot}/.github/workflows/ci.yml",
+        "{workspaceRoot}/.github/workflows/system-integration.yml",
+        "{workspaceRoot}/plugins/pecot-workflow/cli/workflows/**/*",
+        "{workspaceRoot}/tools/docs-site/src/domain/**/*",
+        "{workspaceRoot}/libs/workflow-core/src/**/*",
+        "!{workspaceRoot}/libs/workflow-core/src/**/tests/**/*",
+        "{workspaceRoot}/tools/scenario-runs/src/**/*",
+        "{workspaceRoot}/tools/scenario-runs/bin/**/*",
+        "{workspaceRoot}/libs/workflow-core/tests/_helpers/**/*",
+        "{workspaceRoot}/tools/living-docs/src/vitest/allure-reporter.ts",
+        "{workspaceRoot}/tools/living-docs/src/vitest/outcome.ts",
+        "{workspaceRoot}/tools/living-docs/src/vitest/report-labels.ts",
+        "{workspaceRoot}/tools/living-docs/src/vitest/step.ts",
+        "{projectRoot}/tests/_helpers/**/*",
+        "{workspaceRoot}/tools/scenario-runs/package.json",
+        { "runtime": "node tools/scenario-runs/bin/system-pickles.mjs hash packages/pecot-actions/features" },
+        { "runtime": "git --version" },
+        { "env": "PECOT_TEST_FEATURES_SCENARIOS" },
+        "sharedGlobals",
+        "runtime",
+        "env"
+      ],
+      "outputs": ["{projectRoot}/test-results/test-features-github/allure-results", "{projectRoot}/test-results/test-features-github/cucumber-messages"],
+      "metadata": {
+        "description": "features/ の @system と @system-integration の Scenario を Cucumber.js で実行する。@system は GitHub に接続しない。開発者向けのコマンドの Scenario は、bin のコマンドを一時ディレクトリで実行する。@system-integration は、@github があればテスト環境のリポで、無ければ一時の Git リポジトリで実行する。<feature>:<line> で Scenario を指定できる。.feature は、実行する Scenario の中身のハッシュ（system-pickles.mjs）を入力にする。CI は、PECOT_TEST_FEATURES_SCENARIOS で、変更した Scenario だけを実行させる。"
+      },
+      "options": {
+        "command": "node tools/scenario-runs/bin/test-features.mjs --project pecot-actions"
+      }
+    },
+    "nx-release-publish": {
+      "executor": "nx:run-commands",
+      "metadata": {
+        "description": "nx release の publish phase は全 group の project を回り、このターゲットを持たない project があると throw する。action はタグで配るので publish は無い。"
+      },
+      "options": {
+        "forwardAllArgs": false,
+        "command": "echo 'actions: タグで配るため publish は不要'"
+      }
+    }
+  },
+  "release": {
+    "version": {
+      "versionActions": "./tools/nx-release/src/actions-version-actions.js",
+      "manifestRootsToUpdate": [
+        {
+          "path": "{projectRoot}"
+        }
+      ]
+    }
+  }
+}

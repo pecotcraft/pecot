@@ -85,15 +85,19 @@ Then('追加した行が表示される', function (this: HookWorld) {
   shown(this, [`L3: ${LOOP}`])
 })
 
-const ENV_SOURCES = ['plugins', 'libs', 'tools', 'actions', '.githooks', 'nx.json']
+const ENV_SOURCES = ['plugins', 'packages', 'libs', 'tools', '.githooks', 'nx.json']
 
-Given('ブランチで、環境変数 `PECOT_SAMPLE_FLAG` を使用する処理を pecot-tools に追加している', function (this: HookWorld) {
+const FLAG_DIRECTORIES = new Map([['pecot-tools', 'plugins/pecot-tools/cli/src'], ['`packages/pecot-actions/`', 'packages/pecot-actions/src']])
+
+Given(/^ブランチで、環境変数 `PECOT_SAMPLE_FLAG` を使用する処理を (\S+) に追加している$/, function (this: HookWorld, place: string) {
+  const directory = FLAG_DIRECTORIES.get(place)
+  assert.ok(directory !== undefined, `処理を追加する場所が定義されていない: ${place}`)
   // hook は、hook のあるリポジトリを読む。このリポの追跡するファイルの写しで、リポジトリを作成する
   createRepository(this)
   const files = execFileSync('git', ['ls-files', '-z', '--', ...ENV_SOURCES], { cwd: REPOSITORY, maxBuffer: 64 * 1024 * 1024 })
   const archive = execFileSync('tar', ['--null', '--ignore-failed-read', '-T', '-', '-cf', '-'], { cwd: REPOSITORY, input: files, maxBuffer: 256 * 1024 * 1024 })
   execFileSync('tar', ['-xf', '-', '-C', this.repository], { input: archive })
-  write(this, 'plugins/pecot-tools/cli/src/sample-flag.ts', 'export const flag = process.env.PECOT_SAMPLE_FLAG\n')
+  write(this, `${directory}/sample-flag.ts`, 'export const flag = process.env.PECOT_SAMPLE_FLAG\n')
   git(this, ['add', '-A'])
   git(this, ['commit', '-q', '-m', 'feat: flag'])
   this.hooks = this.repository

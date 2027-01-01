@@ -12,7 +12,7 @@ const run = promisify(execFile)
 const surfacesSchema = z.record(z.string(), z.unknown())
 const entrySchema = z.object({ name: z.string(), surfaces: surfacesSchema }).loose()
 const entriesSchema = z.object({ entries: z.array(entrySchema) }).loose()
-const WORKFLOW = /^actions\/workflows\/([^/]+)\.yml$/u
+const WORKFLOW = /^packages\/pecot-actions\/workflows\/([^/]+)\.yml$/u
 const projectSchema = z.object({ name: z.string(), tags: z.array(z.string()).default([]) }).loose()
 const PLUGIN_TAG = 'type:plugin'
 const SKILL = /^plugins\/([^/]+)\/skills\/([^/]+)\/SKILL\.md$/u
@@ -38,7 +38,7 @@ async function loadProjects(root: string, products: ReadonlySet<string>): Promis
 
 // サイトのページの主題を集める。製品は targets.json のキーと、スキルのあるプラグイン、MCP のツールと Action は各製品の generated.json の name。
 // スキルは plugins/*/skills/<名前>/SKILL.md のディレクトリの名前、project は project.json の name。
-// pecot-actions のワークフローは actions/workflows/<名前>.yml のファイル名
+// pecot-actions のワークフローは packages/pecot-actions/workflows/<名前>.yml のファイル名
 export async function loadSubjects(root: string): Promise<Subject[]> {
   const { targets, findings } = validateTargets(await loadJson(path.join(root, TARGETS_PATH)))
   if (targets === undefined) throw new LoadError(findings.map(finding => formatFinding(finding)).join('; '))
@@ -55,7 +55,7 @@ export async function loadSubjects(root: string): Promise<Subject[]> {
     }
   }
   const products = new Set(Object.keys(targets.plugins))
-  const files = [...await tracked(root, 'plugins'), ...await tracked(root, 'actions/workflows')]
+  const files = [...await tracked(root, 'plugins'), ...await tracked(root, 'packages/pecot-actions/workflows')]
   for (const file of files) {
     const [, plugin, skill] = SKILL.exec(file) ?? []
     if (plugin !== undefined && skill !== undefined) {

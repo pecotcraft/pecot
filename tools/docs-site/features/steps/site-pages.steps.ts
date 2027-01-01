@@ -13,7 +13,7 @@ import type { PageContents, PageMeasurement, RequirementsWorld } from './world.j
 
 // 定義書のディレクトリ。pecot-actions だけが `plugins/` の外にある
 const INTERFACES: Readonly<Record<string, string>> = {
-  'pecot-actions': 'libs/actions/interface',
+  'pecot-actions': 'packages/pecot-actions/interface',
   'pecot-tools': 'plugins/pecot-tools/interface',
   'pecot-visual': 'plugins/pecot-visual/interface',
   'pecot-workflow': 'plugins/pecot-workflow/interface',
@@ -87,9 +87,9 @@ Given(literal('インタフェース定義書の `board sync` の項目に、使
 
 // 説明文を持つ `.feature` の場所
 const FEATURE_FILES: Readonly<Record<string, string>> = {
-  'board sync': 'libs/actions/features/board-sync.feature',
+  'board sync': 'packages/pecot-actions/features/board-sync.feature',
   'issue_check': 'plugins/pecot-workflow/features/issue_check.feature',
-  'pecot-review': 'libs/actions/features/pecot-review.feature',
+  'pecot-review': 'packages/pecot-actions/features/pecot-review.feature',
   'w-active': 'plugins/pecot-workflow/features/w-active.feature',
 }
 

@@ -17,7 +17,7 @@ import { collectReturnedKinds } from './_helpers/returned-kinds.js'
 
 const AUTHORED = path.resolve(import.meta.dirname, '../../interface/authored.yaml')
 // FAILURE_KINDS を共有する actions の定義書
-const ACTIONS_AUTHORED = path.resolve(import.meta.dirname, '../../../../libs/actions/interface/authored.yaml')
+const ACTIONS_AUTHORED = path.resolve(import.meta.dirname, '../../../../packages/pecot-actions/interface/authored.yaml')
 const ExitSchema = z.object({ kind: z.string() })
 const EntrySchema = z.object({ exit_status: z.array(ExitSchema) })
 const AuthoredSchema = z.object({ entries: z.record(z.string(), EntrySchema) })

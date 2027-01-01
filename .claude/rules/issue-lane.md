@@ -15,7 +15,7 @@ Epic と、Epic の子でない Issue のレーンは、変更の対象で決め
 | 変更の対象 | レーン | Epic の例 |
 |:---|:---|:---|
 | `plugins/pecot-workflow` | `pecot-workflow` | #47・#969・#1150 |
-| `actions`・`libs/actions`（pecot-actions のワークフローが `uses:` で実行する action）・`libs/workflow-core`（pecot-workflow に同梱） | `pecot-workflow` | #969 |
+| `packages/pecot-actions`（pecot-actions のワークフローが `uses:` で実行する action）・`libs/workflow-core`（pecot-workflow に同梱） | `pecot-workflow` | #969 |
 | `plugins/pecot-coordinator` | `pecot-workflow` | #755 |
 | `plugins/pecot-visual` | `pecot-visual` | #37・#39・#43 |
 | `libs/text-rules`（pecot-visual に同梱） | `pecot-visual` | |

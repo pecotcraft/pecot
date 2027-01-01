@@ -58,7 +58,7 @@ diff のログの項目の名前で、直し方が決まる。直したら、も
 - `sandbox-ops.yml`
 
 写しの元は、`plugins/pecot-workflow/cli/workflows/` にある。
-スクリプトは、pecot の action の呼び方だけを `pecotcraft/pecot/actions/<処理>@main` に置き換える。
+スクリプトは、pecot の action の呼び方だけを `pecotcraft/pecot/packages/pecot-actions/<処理>@main` に置き換える。
 
 | テスト環境 | 写しを更新する時点 | 手で更新する方法 |
 |:---|:---|:---|

@@ -115,7 +115,7 @@ def _get(data: dict[str, Any], dotted: str) -> object:
 COMMON = "common"
 PAGES_DIR = Path("_generated")
 # pecot-actions のワークフローのファイルの置き場所と、ページを書く PAGES_DIR の下のディレクトリ
-WORKFLOWS_DIR = Path("actions/workflows")
+WORKFLOWS_DIR = Path("packages/pecot-actions/workflows")
 WORKFLOW_PAGES = "pecot-actions-workflows"
 # スキルのページを書く、PAGES_DIR の下のディレクトリの名前の末尾
 SKILL_PAGES = "-skills"

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { explains } from '../../../tests/_helpers/explains.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 
-import { APP_SETTINGS, areSettingsPresent, evaluateRequirements, findWorkflowTemplate, isSettingPresent, PREVIOUS_APP_SETTINGS, registeredSettingNames, isOutdated, keepUserFields, npxWorkflowMcpLines, outdatedPecotActionVersions, pecotActionReferences, pecotActionVersions, pinPecotActions, readTemplateVersion, removedLines, hasPecotActionStep, WORKFLOW_TEMPLATES } from '../workflow-template.js'
+import { APP_SETTINGS, areSettingsPresent, evaluateRequirements, findWorkflowTemplate, isSettingPresent, PREVIOUS_APP_SETTINGS, registeredSettingNames, isOutdated, keepUserFields, movedPecotActionVersions, npxWorkflowMcpLines, outdatedPecotActionVersions, pecotActionReferences, pecotActionVersions, pinPecotActions, readTemplateVersion, removedLines, hasPecotActionStep, WORKFLOW_TEMPLATES } from '../workflow-template.js'
 import type { SettingList, SettingNames } from '../workflow-template.js'
 
 const BUNDLED = [
@@ -221,6 +221,22 @@ describe('pecot の action の版', () => {
   })
 })
 
+describe('movedPecotActionVersions', () => {
+  it.for([
+    { name: '前のパスの 4.0.2', text: 'pecotcraft/pecot/actions/board-sync@pecot-actions/v4.0.2', expected: [] },
+    { name: '前のパスの 5.0.0', text: 'pecotcraft/pecot/actions/board-sync@pecot-actions/v5.0.0', expected: ['5.0.0'] },
+    { name: '前のパスの、SHA で固定した 5.1.0', text: `pecotcraft/pecot/actions/board-sync@${OLD_SHA} # pecot-actions/v5.1.0`, expected: ['5.1.0'] },
+    { name: '新しいパスの 5.0.0', text: 'pecotcraft/pecot/packages/pecot-actions/board-sync@pecot-actions/v5.0.0', expected: [] },
+  ])('$name の action の行から、パスに action が存在しない版だけを返す', async ({ name, text, expected }) => {
+    await explains(`action の移動の後の版を前のパスで指定した行を探す関数のテストです。${name}の action の行がある場合に、\`${JSON.stringify(expected)}\` を返すことを確認します。`)
+    const line = givenStepSync(`${name}の action を使用する行がある`, () => `        uses: ${text}`)
+    const versions = whenStepSync('パスに action が存在しない版を調べる', () => movedPecotActionVersions(line))
+    thenStepSync('前のパスで指定した 5.0.0 以降の版だけを返す', () => {
+      expect(versions).toEqual(expected)
+    })
+  })
+})
+
 // undefined は読めなかった一覧（名前は無し）
 function list(found: readonly string[] | undefined): SettingList {
   return { names: new Set(found), complete: found !== undefined }
@@ -373,7 +389,7 @@ describe('evaluateRequirements（board-sync）', () => {
 const PECOT_ACTION_STEPS = [
   '      - name: Sync the board',
   '        uses: pecotcraft/pecot/actions/board-sync@pecot-actions/v1.2.0',
-  '      - uses: pecotcraft/pecot/actions/session-finish@pecot-actions/v1.2.0',
+  '      - uses: pecotcraft/pecot/packages/pecot-actions/session-finish@pecot-actions/v5.0.0',
   '        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1',
   '',
 ].join('\n')
@@ -386,7 +402,7 @@ describe('pecot の action の参照', () => {
     thenStepSync('action の名前とタグを出現順に返し、ほかの action の行は含めない', () => {
       expect(references).toEqual([
         { action: 'board-sync', tag: 'pecot-actions/v1.2.0' },
-        { action: 'session-finish', tag: 'pecot-actions/v1.2.0' },
+        { action: 'session-finish', tag: 'pecot-actions/v5.0.0' },
       ])
     })
   })
@@ -399,7 +415,7 @@ describe('pecot の action の参照', () => {
       expect(pinned).toBe([
         '      - name: Sync the board',
         `        uses: pecotcraft/pecot/actions/board-sync@${sha} # pecot-actions/v1.2.0`,
-        `      - uses: pecotcraft/pecot/actions/session-finish@${sha} # pecot-actions/v1.2.0`,
+        `      - uses: pecotcraft/pecot/packages/pecot-actions/session-finish@${sha} # pecot-actions/v5.0.0`,
         '        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1',
         '',
       ].join('\n'))
@@ -409,7 +425,8 @@ describe('pecot の action の参照', () => {
   it.for([
     { name: 'タグの参照', text: '        uses: pecotcraft/pecot/actions/board-sync@pecot-actions/v1.2.0', expected: true },
     { name: 'SHA の参照', text: `        uses: pecotcraft/pecot/actions/board-sync@${'b'.repeat(40)} # pecot-actions/v1.2.0`, expected: true },
-    { name: 'このリポの参照', text: '        uses: ./actions/board-sync', expected: true },
+    { name: '新しいパスの参照', text: '        uses: pecotcraft/pecot/packages/pecot-actions/board-sync@pecot-actions/v5.0.0', expected: true },
+    { name: 'このリポの参照', text: '        uses: ./packages/pecot-actions/board-sync', expected: true },
     { name: 'npx の行', text: '        run: npx -y --prefix=/ @pecot/workflow-mcp@latest board sync', expected: false },
   ])('$name を hasPecotActionStep が $expected と読む', async (row) => {
     await explains(`pecot の action を呼ぶ step の有無を判定する \`hasPecotActionStep\` のテストです。${row.name}の行の場合に、\`${String(row.expected)}\` を返すことを確認します。`)

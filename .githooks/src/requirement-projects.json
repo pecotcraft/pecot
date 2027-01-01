@@ -11,7 +11,7 @@
     "tools/scenario-runs"
   ],
   "fileNameForm": [
-    "libs/actions",
+    "packages/pecot-actions",
     "libs/text-rules",
     "libs/workflow-core",
     "plugins/pecot-coordinator",

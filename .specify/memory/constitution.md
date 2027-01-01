@@ -30,7 +30,7 @@ IV〜VI は、Spec Kit がプロジェクトに任せている枠に置く pecot
 ### I. ライブラリ優先
 
 すべての機能は、独立したライブラリとして作り始めなければならない（MUST）。
-ライブラリの単位は nx project（`libs/<name>`・`tools/<name>`・`plugins/<name>`）とする。
+ライブラリの単位は nx project（`libs/<name>`・`packages/<name>`・`plugins/<name>`・`tools/<name>`）とする。
 
 - ライブラリは自己完結し、単独でテストでき、文書を持たなければならない（MUST）
 - ライブラリには明確な目的が必要である。整理のためだけのライブラリは作らない
@@ -42,7 +42,7 @@ IV〜VI は、Spec Kit がプロジェクトに任せている枠に置く pecot
 すべてのライブラリは、機能をテキストで入出力するインタフェースで公開しなければならない（MUST）。
 
 - プラグインの機能は MCP のツールで公開し、同じ機能の CLI の入口を別に置かない
-- Actions のプロジェクト（`actions/`）は、GitHub Actions の action で公開する
+- Actions のプロジェクト（`packages/pecot-actions`）は、GitHub Actions の action で公開する
 - ライブラリ（`libs/<name>`・`tools/<name>`）の機能は、ライブラリ自身のコマンドラインか、取り込むプロジェクトの MCP のツール・action で公開する
 - 入力はテキストで受け取る（コマンドラインは標準入力・引数・ファイル、MCP のツールは引数、action は `inputs`）
 - 出力はテキストで返す（コマンドラインは標準出力、MCP のツールは結果、action は `outputs` とログ）

@@ -1,4 +1,4 @@
-# actions/*/dist は依存を同梱した生成物なので外す（#792）。default setup は外すパスを持てない。
+# packages/pecot-actions/*/dist は依存を同梱した生成物なので外す（#792）。default setup は外すパスを持てない。
 name: codeql
 
 on:
@@ -43,7 +43,7 @@ jobs:
           build-mode: none
           config: |
             paths-ignore:
-              - actions/*/dist
+              - packages/pecot-actions/*/dist
               - .claude/skills/yomiyasu
 
       - name: Perform CodeQL Analysis

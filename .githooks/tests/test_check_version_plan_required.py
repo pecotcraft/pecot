@@ -1694,14 +1694,14 @@ def test_real_09_block_scripts_outside_ci(real_nx: _RealNx) -> None:
 
 
 @allure.title(
-    "実際の nx で、ルートの actions/ の配布物だけの変更は、pecot-actions の group を示して失敗する"
+    "実際の nx で、action とワークフローだけの変更は、pecot-actions の group を示して失敗する"
 )
-def test_real_10_block_root_actions_outputs(real_nx: _RealNx) -> None:
-    """実際の nx を使い、ルートの `actions/` の `action.yml` とワークフローを、それぞれ変更する場合のテストです。pecot-actions の root の外にある配布物のため、どちらも終了コード 1 で終わり、`release group [pecot-actions]` を出力することを確認します。"""
-    with given_step("ルートの actions/ の 2 つのファイルを変更する対象にする"):
+def test_real_10_block_actions_outputs(real_nx: _RealNx) -> None:
+    """実際の nx を使い、`packages/pecot-actions/` の `action.yml` とワークフローを、それぞれ変更する場合のテストです。利用者のワークフローが使用する配布物なので、どちらも終了コード 1 で終わり、`release group [pecot-actions]` を出力することを確認します。"""
+    with given_step("action.yml とワークフローの 2 つのファイルを変更する対象にする"):
         cases = (
-            ("real-10a", "actions/board-sync/action.yml"),
-            ("real-10b", "actions/workflows/pecot-board-sync.yml"),
+            ("real-10a", "packages/pecot-actions/board-sync/action.yml"),
+            ("real-10b", "packages/pecot-actions/workflows/pecot-board-sync.yml"),
         )
     with when_step("ファイルを 1 つずつ変更してコミットし、実 nx でフックを動かす"):
         results = []

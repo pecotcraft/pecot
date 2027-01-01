@@ -16,7 +16,7 @@ export const SCENARIO_PROJECTS: readonly ScenarioProject[] = [
   { project: 'pecot-visual', root: 'plugins/pecot-visual', features: 'plugins/pecot-visual/features' },
   { project: 'pecot-tools', root: 'plugins/pecot-tools', features: 'plugins/pecot-tools/features' },
   { project: 'pecot-coordinator', root: 'plugins/pecot-coordinator', features: 'plugins/pecot-coordinator/features' },
-  { project: 'pecot-actions', root: 'libs/actions', features: 'libs/actions/features' },
+  { project: 'pecot-actions', root: 'packages/pecot-actions', features: 'packages/pecot-actions/features' },
   { project: 'scenario-runs', root: 'tools/scenario-runs', features: 'tools/scenario-runs/features' },
   { project: 'ci', root: 'tools/ci', features: 'tools/ci/features', outsideTags: ['@github', '@aws'] },
 ]

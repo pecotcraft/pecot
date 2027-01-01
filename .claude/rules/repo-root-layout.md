@@ -6,8 +6,8 @@
 
 | 名前 | 役割 |
 |:---|:---|
-| `actions` | 利用者のワークフローが読むものだけ。action の `action.yml`・`dist/`（`actions/<処理>/`）と、pecot-actions のワークフロー（`actions/workflows/`）。ソースは `libs/actions/` |
 | `libs` | 利用者に配布する製品の部品（`libs/<name>/`） |
+| `packages` | 配布する製品のうち、プラグインではないもの（`packages/<name>/`） |
 | `plugins` | 配布するプラグイン（`plugins/<name>/`） |
 | `specs` | Spec Kit の仕様 |
 | `tools` | このリポの開発ツール（`tools/<name>/`）。利用者に配布しない |
@@ -33,7 +33,7 @@
 
 ディレクトリとファイルの決まりは、次のとおりです。
 
-- `project.json` は、`plugins/<name>/`・`libs/<name>/`・`tools/<name>/` だけに配置する。例外は、hook の project の `.githooks/project.json` と、開発スキルの project の `.claude/skills/project.json` だけにする
+- `project.json` は、`plugins/<name>/`・`packages/<name>/`・`libs/<name>/`・`tools/<name>/` だけに配置する。例外は、hook の project の `.githooks/project.json` と、開発スキルの project の `.claude/skills/project.json` だけにする
 - `.` で始まるディレクトリには、その名前のツールが読むファイルだけを配置する
 - project の中では、処理を `src/`、テストを `tests/`、コマンドの入口を `bin/` に配置する
 - `.feature` と step 定義は、project の直下の `features/` に配置する。`tests/` の中には配置しない
@@ -60,16 +60,16 @@
 
 | 置くもの | 置き場所 |
 |:---|:---|
-| 1 つのプラグイン・ライブラリ・開発ツールだけが使うスクリプト（手で打つものも含む） | `plugins/<name>/cli/bin/`・`libs/<name>/bin/`・`tools/<name>/bin/` |
+| 1 つのプラグイン・製品・ライブラリ・開発ツールだけが使うスクリプト（手で打つものも含む） | `plugins/<name>/cli/bin/`・`packages/<name>/bin/`・`libs/<name>/bin/`・`tools/<name>/bin/` |
 | 複数のプロジェクトにまたがり、install・CI・リリース・hook から呼ぶスクリプト | `tools/ci/bin/` |
 | hook | `.githooks/<stage>/`（`pre-commit` / `commit-msg` / `pre-push`） |
 | hook が共有する関数 | `.githooks/src/` |
 | hook のテスト | `.githooks/tests/` |
 | CI・リリース・テストレポート・ドキュメントサイトの処理のテスト | `tools/ci/tests/` |
 | プラグインの中身 | `plugins/<name>/` |
-| 利用者に配布する製品の部品（プラグインに同梱するライブラリと、action のソース） | `libs/<name>/` |
+| プラグインではない、配布する製品 | `packages/<name>/` |
+| 利用者に配布する製品の部品（製品に同梱するライブラリ） | `libs/<name>/` |
 | このリポの開発ツール（利用者に配布しない） | `tools/<name>/` |
 | ワークフロー | `.github/workflows/` |
-| 利用者のリポが `uses:` で呼ぶ action のソース・テスト・定義書 | `libs/actions/` |
-| action の `action.yml`・`dist/` と、pecot-actions のワークフロー | `actions/` |
+| 利用者のリポが `uses:` で呼ぶ action と、pecot-actions のワークフロー。ソース・テスト・定義書も含む | `packages/pecot-actions/` |
 | 作業ファイル・スクラッチ | `.pecot/work/<Issue番号>/` |

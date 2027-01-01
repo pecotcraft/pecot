@@ -1,13 +1,26 @@
 Feature: リポジトリの構成の検査
 
   @GITHOOKS-HOOK-REPOSITORY_LAYOUT-001
-  Rule: check-root-entries は、ルート直下のディレクトリを、`actions`・`libs`・`plugins`・`specs`・`tools` と、名前の先頭が `.` のディレクトリだけにする
+  Rule: check-root-entries は、もしルートに `libs`・`packages`・`plugins`・`specs`・`tools` と `.` で始まるもの以外のディレクトリがあるなら、commit を中止する
 
     @system-integration @GITHOOKS-HOOK-REPOSITORY_LAYOUT-001-001
     Scenario: ルート直下に `.tools/` のディレクトリを追加すると、commit を中止しない
       Given 開発者が、ルート直下に `.tools/` のディレクトリを追加している
       When 開発者が commit する
       Then commit が作成される
+
+    @system-integration @GITHOOKS-HOOK-REPOSITORY_LAYOUT-001-002
+    Scenario: ルート直下に `packages/` のディレクトリを追加すると、commit を作成する
+      Given 開発者が、ルート直下に `packages/` のディレクトリを追加している
+      When 開発者が commit する
+      Then commit が作成される
+
+    @system-integration @GITHOOKS-HOOK-REPOSITORY_LAYOUT-001-003
+    Scenario: ルート直下に `actions/` のディレクトリを追加すると、commit を中止する
+      Given 開発者が、ルート直下に `actions/` のディレクトリを追加している
+      When 開発者が commit する
+      Then commit が中止される
+      And 追加したディレクトリのパスが表示される
 
   @GITHOOKS-HOOK-REPOSITORY_LAYOUT-002
   Rule: check-project-layout は、もし project の中のディレクトリの規約に違反するファイルがあるなら、commit を中止する
@@ -29,6 +42,12 @@ Feature: リポジトリの構成の検査
     @system-integration @GITHOOKS-HOOK-REPOSITORY_LAYOUT-002-003
     Scenario: `tools/link-check/` に `project.json` を追加すると、commit を作成する
       Given `tools/link-check/` に、`project.json` が追加されている
+      When 開発者が、`project.json` を commit する
+      Then commit が作成される
+
+    @system-integration @GITHOOKS-HOOK-REPOSITORY_LAYOUT-002-004
+    Scenario: `packages/link-check/` に `project.json` を追加すると、commit を作成する
+      Given `packages/link-check/` に、`project.json` が追加されている
       When 開発者が、`project.json` を commit する
       Then commit が作成される
 
@@ -129,7 +148,7 @@ Feature: リポジトリの構成の検査
       And 「3 個のツール」が表示される
 
   @GITHOOKS-HOOK-REPOSITORY_LAYOUT-010
-  Rule: nx-env-inputs は、`plugins`・`libs`・`tools`・`actions` のファイルで使用する環境変数を nx の `inputs` に宣言していないと、push を中止する。環境変数の値だけを変更したテストスイートと lint が、前回の結果を使用しないようにする。理由を記載して免除の一覧に追加した環境変数は、宣言していなくても中止しない
+  Rule: nx-env-inputs は、もし nx の project が使用する環境変数が nx の `inputs` に宣言されていないなら、push を中止する
 
     @system-integration @GITHOOKS-HOOK-REPOSITORY_LAYOUT-010-001
     Scenario: `inputs` に宣言していない環境変数を使用する処理を追加すると、push を中止する
@@ -139,6 +158,18 @@ Feature: リポジトリの構成の検査
       When 開発者が、ブランチを push する
       Then push が中止される
       And `PECOT_SAMPLE_FLAG` が表示される
+
+    @system-integration @GITHOOKS-HOOK-REPOSITORY_LAYOUT-010-002
+    Scenario: `inputs` に宣言していない環境変数を使用する処理を `packages/pecot-actions/` に追加すると、push を中止する
+      Given ブランチで、環境変数 `PECOT_SAMPLE_FLAG` を使用する処理を `packages/pecot-actions/` に追加している
+      And nx の `inputs` に、`PECOT_SAMPLE_FLAG` の宣言が無い
+      And 免除の一覧に、`PECOT_SAMPLE_FLAG` が無い
+      When 開発者が、ブランチを push する
+      Then push が中止される
+      And `PECOT_SAMPLE_FLAG` が表示される
+
+  @GITHOOKS-HOOK-REPOSITORY_LAYOUT-012
+  Rule: nx-env-inputs は、もし宣言されていない環境変数が理由とともに免除の一覧にあるなら、push を中止しない
 
   @GITHOOKS-HOOK-REPOSITORY_LAYOUT-011
   Rule: plugin-validate は、プラグインかマーケットプレイスの定義を変更する commit で定義を検証し、誤りを含む commit を中止する

@@ -67,7 +67,10 @@ function stepUsing(action: string): Step {
 const review = stepUsing('anthropics/claude-code-action')
 const reviewInputs = review.with ?? {}
 const claudeArguments = text(reviewInputs['claude_args'])
-const finish = steps.find(step => step.uses?.startsWith('pecotcraft/pecot/actions/review-finish@') === true) ?? {}
+// 5.0.0 のリリースで、パスが packages/pecot-actions/ に変わる
+const PECOT_ACTION = /^pecotcraft\/pecot\/(?:packages\/pecot-)?actions\//
+const REVIEW_FINISH = /^pecotcraft\/pecot\/(?:packages\/pecot-)?actions\/review-finish@/
+const finish = steps.find(step => step.uses !== undefined && REVIEW_FINISH.test(step.uses)) ?? {}
 const checkPr = steps.find(step => step.id === 'pr') ?? {}
 const checkFirst = steps.find(step => step.id === 'first') ?? {}
 const record = steps.find(step => step.name === 'Record the run') ?? {}
@@ -740,9 +743,9 @@ describe('pecot-review.yml', () => {
   })
 
   it('pecot の action のほかは、すべての action を 40 桁の SHA で固定する', async () => {
-    await explains('ステップが使う action のテストです。`pecotcraft/pecot/actions/` の action を除くすべての `uses` が、40 桁の SHA で固定されていることを確認します。')
+    await explains('ステップが使う action のテストです。pecot の action を除くすべての `uses` が、40 桁の SHA で固定されていることを確認します。')
     const jobSteps = givenStepSync('review の job の step がある', () => steps)
-    const uses = whenStepSync('pecot の action 以外の step が使う action を集める', () => jobSteps.map(step => step.uses).filter(use => use !== undefined && !use.startsWith('pecotcraft/pecot/actions/')))
+    const uses = whenStepSync('pecot の action 以外の step が使う action を集める', () => jobSteps.map(step => step.uses).filter(use => use !== undefined && !PECOT_ACTION.test(use)))
     thenStepSync('すべての action が 40 桁の SHA で固定されている', () => {
       expect(uses.length).toBeGreaterThan(0)
       for (const action of uses) expect(action).toMatch(/@[0-9a-f]{40}$/)
@@ -750,11 +753,11 @@ describe('pecot-review.yml', () => {
   })
 
   it('後始末の step は、pecot の action の review-finish を、リリースのタグで呼ぶ', async () => {
-    await explains('後始末のステップの action のテストです。`pecotcraft/pecot/actions/review-finish` を、`pecot-actions/v<版>` のリリースのタグで指定して呼ぶことを確認します。')
+    await explains('後始末のステップの action のテストです。pecot の `review-finish` を、`pecot-actions/v<版>` のリリースのタグで指定して呼ぶことを確認します。')
     const finishStep = givenStepSync('pecot-review.yml に後始末の step がある', () => finish)
     const uses = whenStepSync('後始末の step の action の指定を読む', () => finishStep.uses)
     thenStepSync('review-finish がリリースのタグで指定されている', () => {
-      expect(uses).toMatch(/^pecotcraft\/pecot\/actions\/review-finish@pecot-actions\/v\d+\.\d+\.\d+$/)
+      expect(uses).toMatch(/^pecotcraft\/pecot\/(?:packages\/pecot-)?actions\/review-finish@pecot-actions\/v\d+\.\d+\.\d+$/)
     })
   })
 })

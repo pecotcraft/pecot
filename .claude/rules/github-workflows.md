@@ -99,10 +99,10 @@ step 名は英語で、Actions でよく使う形にする。Actions の画面�
   - 履歴はリリース版だけで 10 件まで。S3 に置き、`history-get` が取り、`history-put` が戻す。この 2 つだけが environment `test-report-history` と OIDC で AWS に入る
   - pages-deploy が artifact を受けて公開する
 - `codeql.yml`: CodeQL の解析（advanced setup）。リポの設定の default setup は止めておく
-  - `actions/*/dist` を `paths-ignore` で外す。依存を同梱した生成物で、依存の既知の脆弱性は Dependabot が見る
+  - `packages/pecot-actions/*/dist` を `paths-ignore` で外す。依存を同梱した生成物で、依存の既知の脆弱性は Dependabot が見る
 - `dependabot-auto-merge.yml`: minor・patch の PR に auto-merge を入れる
 - `dependabot-commit.yml`: Dependabot の PR に次の生成物を足し、同じブランチへ push する
-  - version plan と playwright-deps の版を足し、`actions/<処理>/dist` を作り直す
+  - version plan と playwright-deps の版を足し、`packages/pecot-actions/<処理>/dist` を作り直す
   - runtime の override を、`pnpm-workspace.yaml` と lock へ書き写す（`sync-runtime-overrides`）
   - 写しの action の版を、配布する pecot-actions のワークフローとプラグインの写しへ書き写す（`sync-template-pins`）。Dependabot は写しだけを上げるからだ
   - `sync-template-pins` が、`ci.yml` と `system-integration.yml` の action の版を書き写す。写し先は `tools/ci/src/sandbox-ops.yml`
@@ -110,13 +110,15 @@ step 名は英語で、Actions でよく使う形にする。Actions の画面�
 - `security-alerts.yml`: main の security alert を Tracker 1 件にそろえる
 - 上の 2 本は App の webhook と Scheduler で起動し、cron は補助
   - 変数 `PECOT_DEPENDABOT_PRS_APP_CLIENT_ID`・`PECOT_SECURITY_ALERTS_APP_CLIENT_ID` が空の間は動かない
-- `pecot-board-sync.yml`: ボードの列と札を判定どおりに直す。`actions/workflows/pecot-board-sync.yml` の写しで、pecot の action だけ `./actions/<処理>` で呼ぶ
+- `pecot-board-sync.yml`: ボードの列と札を判定どおりに直す。`packages/pecot-actions/workflows/pecot-board-sync.yml` の写しにする
+  - 写しでは、pecot の action を `./packages/pecot-actions/<処理>` で呼ぶ
   - PR と Issue のイベントと、Scheduler（毎時）で起動する。変数 `PECOT_WORKFLOW_APP_CLIENT_ID` が空で、`PECOT_BOARD_SYNC_USE_PAT` も `true` でない間は動かない
 - `pecot-github-ops.yml`: 公式の MCP のツールで書き込めない GitHub の操作（`link-branch` など）を 1 つずつ実行する。pecot のスキルが `actions_run_trigger` で起動する
-  - `actions/workflows/pecot-github-ops.yml` の写しで、pecot の action だけ `./actions/<処理>` で呼ぶ
-- `pecot-review.yml`: PR を w-pr-review スキルでレビューし、指摘を PR に投稿する。`actions/workflows/pecot-review.yml` の写しで、このリポだけの step が既定のブランチの `actions/` を `.pecot-actions` にチェックアウトする
-  - pecot の action は `./.pecot-actions/actions/<処理>` で呼ぶ。PR の head の action を、書き込みの token で実行しないため。`actions/workflows/pecot-review.yml` との差は `tools/ci/tests/test_review_workflow_copy.py` が確かめる
-- `pecot-handoff.yml`: マージされた PR の結果を、w-handoff スキルで Epic と後続の Issue にコメントとして投稿する。`actions/workflows/pecot-handoff.yml` の写し
+  - `packages/pecot-actions/workflows/pecot-github-ops.yml` の写しにする。写しでは、pecot の action を `./packages/pecot-actions/<処理>` で呼ぶ
+- `pecot-review.yml`: PR を w-pr-review スキルでレビューし、指摘を PR に投稿する。`packages/pecot-actions/workflows/pecot-review.yml` の写しにする
+  - このリポだけの step が、既定のブランチの `packages/pecot-actions/` を `.pecot-actions` にチェックアウトする
+  - pecot の action は `./.pecot-actions/packages/pecot-actions/<処理>` で呼ぶ。PR の head の action を、書き込みの token で実行しないため。写しの元との差は `tools/ci/tests/test_review_workflow_copy.py` が確かめる
+- `pecot-handoff.yml`: マージされた PR の結果を、w-handoff スキルで Epic と後続の Issue にコメントとして投稿する。`packages/pecot-actions/workflows/pecot-handoff.yml` の写し
 - `issue-surface-drift.yml`: GitHub の今のスキーマを Issue の機能の写しと比べ、差を Tracker 1 件に書き直してボードに載せる。差が無くなれば閉じる。
   Scheduler（毎時）だけが起こし、変数 `PECOT_ISSUE_SURFACE_DRIFT_APP_CLIENT_ID` が空の間は動かない
 - `release.yml` の push は、リリースの App のトークンで行う

@@ -5,8 +5,8 @@
 set -euo pipefail
 
 ALLOWED=(
-    actions
     libs
+    packages
     plugins
     specs
     tools
@@ -37,7 +37,7 @@ echo "" >&2
 echo "許可の一覧と置き場所は .claude/rules/repo-root-layout.md にあります。" >&2
 echo "  リポ全体のスクリプト: tools/ci/bin/" >&2
 echo "  プラグインの中身: plugins/<name>/" >&2
-echo "  ライブラリ: libs/<name>/、開発ツール: tools/<name>/" >&2
+echo "  製品: packages/<name>/、ライブラリ: libs/<name>/、開発ツール: tools/<name>/" >&2
 echo "  作業ファイル: .pecot/work/<Issue番号>/" >&2
 echo "一覧を増やすには、ユーザーの明示の同意が要ります。" >&2
 exit 1

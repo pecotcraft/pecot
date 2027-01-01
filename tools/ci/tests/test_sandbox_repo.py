@@ -257,7 +257,10 @@ def test_create_writes_main_settings_and_ruleset(env: Env) -> None:
         files = env.files(NAME)
         assert {f".github/workflows/{n}" for n in [*COPIED, "ci.yml", "codeql.yml"]} <= set(files)
         assert "sandbox-ops.yml" not in "".join(files)
-        assert "actions/ops@main" in files[".github/workflows/pecot-review.yml"]
+        assert (
+            "uses: pecotcraft/pecot/packages/pecot-actions/ops@main"
+            in files[".github/workflows/pecot-review.yml"]
+        )
         config = json.loads(files[".pecot/config/projects/github.com_pecotcraft_33.json"])
         assert config["repositories"][0]["name"] == NAME
         assert files["README.md"].startswith(f"# {NAME}\n")

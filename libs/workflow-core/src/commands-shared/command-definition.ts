@@ -8,7 +8,7 @@ import type { FailureKind } from './failure-kind.js'
 import { COMMAND_VERBS } from './names.js'
 
 /**
-ツールが出力を書く先。MCP のサーバは結果の文字列に集め（collectIo）、actions/ は process の stdout・stderr に書く
+ツールが出力を書く先。MCP のサーバは結果の文字列に集め（collectIo）、pecot-actions は process の stdout・stderr に書く
 */
 export interface CommandIo {
   readonly stdout: (text: string) => void
