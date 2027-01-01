@@ -1,8 +1,11 @@
 import { devNull } from 'node:os'
 import path from 'node:path'
+import process from 'node:process'
 
 import { takeTestLevelTags } from '../../scenario-runs/src/cucumber/test-levels.mjs'
 
+// テスト環境につなぐ target は 2 つあり、nx が実行中の target の名前を渡す
+const target = process.env['NX_TASK_TARGET_TARGET'] ?? 'test-features-github'
 const shared = path.resolve(import.meta.dirname, '../../scenario-runs/src/cucumber')
 
 export default {
@@ -15,6 +18,6 @@ export default {
   tags: takeTestLevelTags(),
   format: ['progress', [path.join(shared, 'allure-reporter.mjs'), devNull]],
   formatOptions: {
-    resultsDir: path.resolve(import.meta.dirname, '../test-results/test-features-github/allure-results'),
+    resultsDir: path.resolve(import.meta.dirname, '../test-results', target, 'allure-results'),
   },
 }

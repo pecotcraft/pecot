@@ -84,7 +84,7 @@ PR の CI の job が失敗したときに使い、Step 4 で失敗したテス�
   pnpm exec nx run <project>:test-features -- --name "<Scenario の名前>"
   ```
 
-  - target が `test-features-github` か `test-features-aws` のときは、`.feature` のファイルと `Scenario:` の行の番号を指定する。ci の `@github` の無い Scenario は、`ci:test-features` で実行する
+  - target が `test-features-github` か `test-features-aws` のときは、`.feature` のファイルと `Scenario:` の行の番号を指定する。ci の `@github` と `@aws` の無い Scenario は、`ci:test-features` で実行する
 
     ```bash
     pnpm exec nx run <project>:<target> -- <.feature のファイル>:<行>

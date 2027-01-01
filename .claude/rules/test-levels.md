@@ -91,7 +91,7 @@ paths:
 
 - テスト環境を使う Scenario は、外部のシステムごとの target（`test-features-github`・`test-features-aws`）で実行する
 - この target を持つ project は、システムテストとシステム統合テストの Scenario を、その target だけで実行する。その project の `test-features` は、どちらも実行しない
-  - ci だけは例外にする。`ci:test-features-github` は `@github` の Scenario だけを実行し、ほかの Scenario は `ci:test-features` が実行する
+  - ci だけは例外にする。`ci:test-features-github` は `@github` の Scenario だけを、`ci:test-features-aws` は `@aws` の Scenario だけを実行する。ほかの Scenario は、`ci:test-features` が実行する
 - pecot-visual と text-rules は、テスト環境につなぐ target を持たない。システムテストとシステム統合テストの Scenario は `test-features` が実行する
 - workflow-core・scenario-runs・githooks・ja-writing・nx-release・docs-site も、テスト環境につなぐ target を持たない。使用する外部のシステムは、テストを実行する環境に導入したコマンド（git・Sphinx など）である。システムテストとシステム統合テストの Scenario は、`test-features` が実行する
 - `ci:test-features` の、MCP サーバのリリースの処理の Scenario は、npm の実物で依存を解決するので、npm のレジストリにも接続する

@@ -16,10 +16,10 @@ import { findRepositoryRoot } from './infra/git.js'
 const SYSTEM = '@system or @system-integration'
 const PROFILES: readonly ProfileRun['profile'][] = ['default', 'eval']
 
-const USAGE = 'test-features --features <ディレクトリ> [--eval] | --project <nx project> [--eval [--rerun] [--all]] [<feature>:<line>]...'
+const USAGE = 'test-features --features <dir> [--eval] | --project <nx project> [--tag <タグ>] [--eval [--rerun] [--all]] [<feature>:<line>]...'
 
 // <feature>:<line> の Scenario を求める。パスは cwd から読み、リポのルートからのパスにする
-function scenarioAt(argument: string, cwd: string, repositoryRoot: string, project: ScenarioProject): ScenarioEntry {
+function scenarioAt(argument: string, cwd: string, repositoryRoot: string, { project, tag }: Pick<ProjectOptions, 'project' | 'tag'>): ScenarioEntry {
   const match = /^(.+\.feature):(\d+)$/.exec(argument)
   if (match?.[1] === undefined || match[2] === undefined) throw new Error(`Scenario は <feature>:<line> で指定してください: ${argument}`)
   const absolute = path.resolve(cwd, match[1])
@@ -28,8 +28,8 @@ function scenarioAt(argument: string, cwd: string, repositoryRoot: string, proje
   const line = Number(match[2])
   const found = featureScenarios(absolute, feature).find(entry => entry.line === line)
   if (found === undefined) throw new Error(`その行に Scenario がありません: ${argument}`)
-  const outside = project.outsideTag === undefined ? '' : `${project.outsideTag} のある `
-  if (!isOutsideScenario(found.tags, project)) throw new Error(`${outside}@system か @system-integration の Scenario ではありません。ほかの Scenario は ${project.project}:test-features で実行します: ${argument}`)
+  const outside = tag === undefined ? '' : `${tag} のある `
+  if (!isOutsideScenario(found.tags, project, tag)) throw new Error(`${outside}@system か @system-integration の Scenario ではありません。ほかの Scenario は ${project.project}:test-features で実行します: ${argument}`)
   return { feature: found.feature, id: found.id, name: found.name, line: found.line, kind: found.kind }
 }
 
@@ -130,14 +130,15 @@ export function profileRuns(scenarios: readonly ScenarioEntry[], config: string,
 
 interface ProjectOptions extends ChooseOptions {
   readonly project: ScenarioProject
+  readonly tag: string | undefined
   readonly rerun: boolean
 }
 
 function runProject(options: ProjectOptions, cwd: string, run: RunProfile): number {
   const repositoryRoot = findRepositoryRoot(cwd)
   const scenarios = chooseScenarios(options, {
-    at: argument => scenarioAt(argument, cwd, repositoryRoot, options.project),
-    list: () => listScenarios(repositoryRoot, options.project),
+    at: argument => scenarioAt(argument, cwd, repositoryRoot, options),
+    list: () => listScenarios(repositoryRoot, options.project, options.tag),
     selectEval: () => selectEvalCommand(repositoryRoot, options.project, options.rerun),
   })
   if (scenarios.length === 0) {
@@ -164,6 +165,7 @@ export function testFeatures(arguments_: readonly string[], cwd: string, run: Ru
     options: {
       features: { type: 'string' },
       project: { type: 'string' },
+      tag: { type: 'string' },
       all: { type: 'boolean', default: false },
       eval: { type: 'boolean', default: false },
       rerun: { type: 'boolean', default: false },
@@ -172,11 +174,13 @@ export function testFeatures(arguments_: readonly string[], cwd: string, run: Ru
   if (values.rerun && !values.eval) throw new Error(`--rerun は --eval と一緒に指定します。使い方: ${USAGE}`)
   const mode: RunMode = values.eval ? 'eval' : 'system'
   if (values.features !== undefined) {
-    if (values.project !== undefined || positionals.length > 0 || values.all || values.rerun) throw new Error(`--features には --eval だけを付けられます。使い方: ${USAGE}`)
+    if (values.project !== undefined || values.tag !== undefined || positionals.length > 0 || values.all || values.rerun) throw new Error(`--features には --eval だけを付けられます。使い方: ${USAGE}`)
     return runDirectory(values.features, mode, cwd, run)
   }
   if (values.project === undefined) throw new Error(`--features か --project を指定してください。使い方: ${USAGE}`)
   if (values.all && !values.eval) throw new Error(`--all は --eval と一緒に指定します。@eval の無い Scenario は、いつも全件を実行します。使い方: ${USAGE}`)
   if (values.all && positionals.length > 0) throw new Error('--all と <feature>:<line> は一緒に指定できません')
-  return runProject({ project: scenarioProject(values.project), mode, positionals, all: values.all, rerun: values.rerun, only: onlyOf(environment) }, cwd, run)
+  const project = scenarioProject(values.project)
+  if (!values.eval && values.tag === undefined && project.outsideTags !== undefined) throw new Error(`${project.project} では、--tag に ${project.outsideTags.join(' か ')} を指定します。使い方: ${USAGE}`)
+  return runProject({ project, tag: values.tag, mode, positionals, all: values.all, rerun: values.rerun, only: onlyOf(environment) }, cwd, run)
 }
