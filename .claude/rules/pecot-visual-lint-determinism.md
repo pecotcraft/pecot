@@ -15,9 +15,8 @@ paths:
 - `lint` script の `eslint --no-cache --max-warnings 0` から `--no-cache` を **消さない**
   - eslint cache が残っていると変更検知をスキップして古い結果を返す不具合が頻発したため
 - ESLint plugin 群のビルド順は各サブパッケージ tsconfig の `references` で構造化済み。
-  `_shared` を import する 3 サブパッケージ（`slidev-pages-lint` / `text-constraints`
-  / `validate-references`）の tsconfig にある `references: [{ "path": "../_shared" }]`
-  を **消さない**
+  tsconfig の `references: [{ "path": "../_shared" }]` を **消さない**
+  - 対象は、`_shared` を import する 3 サブパッケージ（`slidev-pages-lint` / `text-constraints` / `validate-references`）
   - references が `tsc -b` に依存グラフを伝え、`_shared` 変更時に dependents を正しく再ビルドさせる。
     これが無いと incremental tsc cache の dist 鮮度ズレで、`@v-slidev/eslint-shared` 経由の型解決が失敗する
   - references があるため `build` script は `tsc -b`（`--force` 無し）で incremental skip が機能する。
