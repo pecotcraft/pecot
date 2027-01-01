@@ -113,7 +113,7 @@ Resources:
         - arm64
       Handler: handler.handler
       MemorySize: 256
-      # Scheduler の起動では、GitHub への要求だけで最長 64 秒かかる（handler.test.mjs が確かめる）。
+      # Scheduler の起動では、SSM と GitHub への要求で最長 67 秒かかる（handler.test.mjs が確かめる）。
       # GitHub の 10 秒の期限は webhook だけに掛かる。
       Timeout: 90
       Role:
