@@ -586,3 +586,100 @@ def test_reports_only_the_files_out_of_format(tmp_path: Path) -> None:
     with then_step("終了コード 1 で、テストレベルのタグが無いファイルだけを表示する"):
         assert result.returncode == 1
         assert result.stderr == f"error: {bad}:3: {_ONE_LEVEL}; found none {_SEE}\n"
+
+
+_RELEASE = "libs/ci/features/repo-workflow-release.feature"
+_RULE_ID = "@REPO-WORKFLOW-RELEASE-001"
+_FORM = f"requirement id must be {_RULE_ID[:-3]}<number>"
+_SCENARIO_FORM = f"scenario id must be {_RULE_ID}-<number>"
+
+
+def _rule(tag: str, scenario_tag: str) -> tuple[str, ...]:
+    return (
+        "@component",
+        "Feature: リリース",
+        tag,
+        "  Rule: 版を更新する",
+        *_scenario("a", identifier=scenario_tag),
+    )
+
+
+@allure.title("開発ツールの .feature に{param_id}と、その行を表示して止める")
+@pytest.mark.parametrize(
+    ("path", "lines", "line", "problem"),
+    [
+        pytest.param(
+            _RELEASE, _rule(f"{_RULE_ID[:-3]}01", ""), 3, _FORM, id="番号が 2 桁の要件がある"
+        ),
+        pytest.param(
+            _RELEASE, _rule(_RULE_ID.lower(), ""), 3, _FORM, id="小文字の識別子の要件がある"
+        ),
+        pytest.param(
+            _RELEASE, _rule("@req-release-001", ""), 3, _FORM, id="プラグインの形の要件がある"
+        ),
+        pytest.param(
+            _RELEASE,
+            _rule(_RULE_ID, f"{_RULE_ID}-1"),
+            5,
+            _SCENARIO_FORM,
+            id="番号が 1 桁のシナリオがある",
+        ),
+        pytest.param(
+            _RELEASE,
+            _rule(_RULE_ID, "@scenario-release-001"),
+            5,
+            _SCENARIO_FORM,
+            id="プラグインの形のシナリオがある",
+        ),
+        pytest.param(
+            _RELEASE,
+            _rule(f"{_RULE_ID}-001", ""),
+            3,
+            "scenario id belongs on a Scenario",
+            id="シナリオの識別子を付与した要件がある",
+        ),
+        pytest.param(
+            _RELEASE,
+            _rule(_RULE_ID, f"{_RULE_ID}-001 {_RULE_ID}"),
+            5,
+            "requirement id belongs on a Rule",
+            id="要件の識別子を付与したシナリオがある",
+        ),
+        pytest.param(
+            _RELEASE,
+            _rule(f"{_RULE_ID} @REPO-WORKFLOW-RELEASE-002", ""),
+            4,
+            "requirement id must be 1 per Rule",
+            id="識別子が 2 つの要件がある",
+        ),
+        pytest.param(
+            _RELEASE,
+            (*_rule(_RULE_ID, f"{_RULE_ID}-001"), *_scenario("b", identifier=f"{_RULE_ID}-001")),
+            6,
+            f"scenario id '{_RULE_ID}-001' is also used at line 14",
+            id="識別子の重なるシナリオがある",
+        ),
+        pytest.param(
+            "libs/new-tool/features/repo-command-new.feature",
+            _rule("@REPO-COMMAND-NEW-001", "@REPO-COMMAND-NEW-001-001"),
+            1,
+            "project 'libs/new-tool' has no product; "
+            "add it to .githooks/src/requirement-products.json",
+            id="製品の一覧に無い project の .feature がある",
+        ),
+    ],
+)
+def test_stops_a_development_tool_identifier_out_of_format(
+    tmp_path: Path, path: str, lines: tuple[str, ...], line: int, problem: str
+) -> None:
+    """開発ツールの `.feature` の要件とシナリオに、決まりと異なる識別子を付与するテストです。終了コード 1 で終わり、識別子の行と、正しい形か場所を表示することを確認します。"""
+    with given_step("開発ツールの .feature に、決まりと異なる識別子がある"):
+        target = tmp_path / path
+        target.parent.mkdir(parents=True)
+        target.write_text("\n".join(lines) + "\n", "utf-8")
+        subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    with when_step("hook を動かす"):
+        result = _run(tmp_path, target)
+    with then_step("終了コード 1 で、行と理由を表示する"):
+        assert result.returncode == 1
+        assert f"error: {target}:{line}: {problem} {_SEE}" in result.stderr

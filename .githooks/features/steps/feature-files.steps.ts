@@ -108,7 +108,7 @@ Given('`a.feature` の 1 つの Rule に、`@req-a-011` と `@req-a-012` を付�
 })
 
 Given('`project_list.feature` に、機能の名前と説明文だけがある', function (this: HookWorld) {
-  writeFeature(this, 'project_list.feature', ['Feature: project_list', '', '  登録したプロジェクトの一覧を取得するツールです。'])
+  writeFeature(this, `${LIBRARY}/project_list.feature`, ['Feature: project_list', '', '  登録したプロジェクトの一覧を取得するツールです。'])
 })
 
 const ORDER_HISTORY = `${PLUGIN}/order-history.feature`
