@@ -11,7 +11,7 @@ import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber
 import { CLI_ROOT, drainStderr, makeTransport } from '../../../cli/tests/_helpers/mcp-stdio.js'
 import { doubledEnvironment } from './system-doubles.js'
 
-const PLUGIN_ROOT = path.resolve(CLI_ROOT, '..')
+export const PLUGIN_ROOT = path.resolve(CLI_ROOT, '..')
 
 const FIXTURE_THEMES = path.join(CLI_ROOT, 'tests', 'fixtures', 'themes')
 const HOOKS_FILE = path.join(PLUGIN_ROOT, 'hooks', 'hooks.json')

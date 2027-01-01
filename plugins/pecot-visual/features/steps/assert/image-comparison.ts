@@ -19,13 +19,28 @@ export async function screenshotSvg(svg: string): Promise<Buffer> {
 }
 
 /**
-2 つの PNG を同じ大きさで白の背景に描画し、色の異なる画素の割合を返す
+HTML を、PPTX の画像と同じ 2 倍の解像度で Chromium に表示して撮影する
 */
-export async function compareImages(first: Readonly<Buffer>, second: Readonly<Buffer>): Promise<number> {
+export async function screenshotHtml(html: string, viewport: Readonly<{ width: number, height: number }>): Promise<Buffer> {
+  const browser = await launchChromium()
+  try {
+    const page = await browser.newPage({ viewport, deviceScaleFactor: 2 })
+    await page.setContent(`<body style="margin: 0">${html}</body>`)
+    return await page.screenshot()
+  }
+  finally {
+    await browser.close()
+  }
+}
+
+/**
+2 つの PNG を同じ大きさで白の背景に描画し、色の差が tolerance を超える画素の割合を返す
+*/
+export async function compareImages(first: Readonly<Buffer>, second: Readonly<Buffer>, tolerance = 96): Promise<number> {
   const browser = await launchChromium()
   try {
     const page = await browser.newPage()
-    return await page.evaluate(async ({ urls, width, height }) => {
+    return await page.evaluate(async ({ urls, width, height, limit }) => {
       const [left, right] = await Promise.all(urls.map(async (url) => {
         const image = new globalThis.Image()
         image.src = url
@@ -41,10 +56,10 @@ export async function compareImages(first: Readonly<Buffer>, second: Readonly<Bu
       }))
       let different = 0
       for (let offset = 0; offset < width * height * 4; offset += 4) {
-        if ([0, 1, 2].some(channel => Math.abs((left?.[offset + channel] ?? 0) - (right?.[offset + channel] ?? 0)) > 96)) different += 1
+        if ([0, 1, 2].some(channel => Math.abs((left?.[offset + channel] ?? 0) - (right?.[offset + channel] ?? 0)) > limit)) different += 1
       }
       return different / (width * height)
-    }, { urls: [first, second].map(image => `data:image/png;base64,${image.toString('base64')}`), ...SIZE })
+    }, { urls: [first, second].map(image => `data:image/png;base64,${image.toString('base64')}`), ...SIZE, limit: tolerance })
   }
   finally {
     await browser.close()

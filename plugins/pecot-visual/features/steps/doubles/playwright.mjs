@@ -60,7 +60,7 @@ function complement(window) {
     const { pathname } = new URL(url, window.document.baseURI)
     const content = readFileSync(path.join(PROJECT, 'public', pathname))
     const type = pathname.endsWith('.svg') ? 'image/svg+xml' : 'image/png'
-    return { blob: async () => new window.Blob([content], { type }) }
+    return { ok: true, blob: async () => new window.Blob([content], { type }) }
   }
   window.HTMLImageElement.prototype.decode = async () => {}
 }

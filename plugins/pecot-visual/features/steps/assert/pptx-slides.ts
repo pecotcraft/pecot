@@ -13,8 +13,8 @@ import { parsePart } from '../../../cli/tests/_helpers/ooxml-parts.js'
 import { diffPptxSnapshots, snapshotPptx } from '../../../cli/tests/_helpers/pptx-snapshot.js'
 import { colorBounds, CONVERT_TIMEOUT_MS, ppmToPng, rasterize, readPpm } from '../../../cli/tests/_helpers/raster.js'
 import { readZipEntries } from '../../../cli/tests/_helpers/zip-entries.js'
-import { CHANGED_BODY, DIAGRAM_FILE, diagramSvg, REPLACED_IMAGE } from './converted-project.js'
-import { compareImages, screenshotSvg } from './image-comparison.js'
+import { BODY_BACKGROUND, CHANGED_BODY, COVER_BACKGROUND, DIAGRAM_FILE, diagramSvg, PHOTO, photoArea, REPLACED_IMAGE } from './converted-project.js'
+import { compareImages, screenshotHtml, screenshotSvg } from './image-comparison.js'
 import { inWork } from './in-process-server.js'
 import { callTool, structuredOf } from './tool-call.js'
 
@@ -231,6 +231,37 @@ Then('PPTX の 2 枚目だけに、図の画像が含まれる', async function 
   assert.deepEqual(
     images.map(image => image === undefined ? undefined : entries.get(image)?.toString('utf8')),
     [undefined, readFileSync(inWork(this, DIAGRAM_FILE), 'utf8'), undefined],
+  )
+})
+
+// PPTX の写真を、同じ背景を Chromium で表示した画像と比べる。色を重ねない写真とは異なることも確かめる
+async function assertOverlaidPhoto(world: AssertWorld, background: typeof COVER_BACKGROUND): Promise<void> {
+  const entries = await convertedEntries(world)
+  const image = entries.get(targetOf(entries, 'ppt/slides/slide1.xml', 'image') ?? '')
+  assert.ok(image !== undefined, 'PPTX の 1 枚目に画像がありません')
+  const url = `data:image/png;base64,${PHOTO.toString('base64')}`
+  const overlaid = await screenshotHtml(photoArea(background, url, background.overlay), background)
+  const original = await screenshotHtml(photoArea(background, url), background)
+  world.attach(image, { mediaType: 'image/png', fileName: 'PPTX の写真' })
+  world.attach(overlaid, { mediaType: 'image/png', fileName: 'Chromium で表示した写真' })
+  const difference = { overlaid: await compareImages(image, overlaid, 10), original: await compareImages(image, original, 10) }
+  assert.ok(difference.overlaid < 0.01 && difference.original > 0.3, `異なる画素の割合: ${JSON.stringify(difference)}`)
+}
+
+Then('PPTX の表紙に、半透明の黒を重ねた写真が表示される', async function (this: AssertWorld) {
+  await assertOverlaidPhoto(this, COVER_BACKGROUND)
+})
+
+Then('PPTX の写真に、外側ほど濃い半透明の黒が表示される', async function (this: AssertWorld) {
+  await assertOverlaidPhoto(this, BODY_BACKGROUND)
+})
+
+Then('PPTX の 2 枚目だけに、半透明の黒を重ねた写真が含まれる', async function (this: AssertWorld) {
+  const entries = await convertedEntries(this)
+  const images = slidesOf(entries).map((_slide, index) => entries.get(targetOf(entries, `ppt/slides/slide${String(index + 1)}.xml`, 'image') ?? '')?.toString('utf8'))
+  assert.deepEqual(
+    images.map(image => image === undefined ? undefined : { photo: image.includes(PHOTO.toString('base64')), overlay: image.includes('linear-gradient') }),
+    [undefined, { photo: true, overlay: true }, undefined],
   )
 })
 

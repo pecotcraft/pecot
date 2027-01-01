@@ -341,3 +341,26 @@ Feature: slide_convert
       When エージェントが、スライドを PPTX に変換する
       Then PPTX のスライドが 3 枚になる
       And PPTX の 2 枚目だけに、図の画像が含まれる
+
+    @system-integration @scenario-slide_convert-039
+    Scenario: 表紙の背景の写真に半透明の黒を重ねると、PPTX の表紙に、半透明の黒を重ねた写真を表示する
+      Given 表紙のスライドの背景に、写真が指定されている
+      And 表紙のレイアウトが、背景の写真に半透明の黒を重ねる
+      When エージェントが、スライドを PPTX に変換する
+      Then PPTX が作成される
+      And PPTX の表紙に、半透明の黒を重ねた写真が表示される
+
+    @system-integration @scenario-slide_convert-040
+    Scenario: 本文の写真に、外側ほど濃い半透明の黒を重ねると、PPTX の写真に、外側ほど濃い半透明の黒を表示する
+      Given スライドの本文に、写真を背景に指定した領域がある
+      And 領域の写真に、外側ほど濃い半透明の黒が重なっている
+      When エージェントが、スライドを PPTX に変換する
+      Then PPTX の写真に、外側ほど濃い半透明の黒が表示される
+
+    @system @scenario-slide_convert-041
+    Scenario: 3 枚のうち 2 枚目だけに、半透明の黒を重ねた写真を配置すると、PPTX の 2 枚目だけに、半透明の黒を重ねた写真を含める
+      Given Slidev のプロジェクトに、3 枚のスライドがある
+      And 2 枚目のスライドだけに、半透明の黒を重ねた写真がある
+      When エージェントが、スライドを PPTX に変換する
+      Then PPTX のスライドが 3 枚になる
+      And PPTX の 2 枚目だけに、半透明の黒を重ねた写真が含まれる
