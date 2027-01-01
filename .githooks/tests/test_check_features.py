@@ -1,6 +1,6 @@
 """check-features.mjs のテスト。
 
-一時ディレクトリの `features/` に .feature を書き、hook を node で動かす。
+一時ディレクトリの text-rules の `features/` に .feature を書き、hook を node で動かす。
 """
 
 from __future__ import annotations
@@ -18,6 +18,8 @@ from attach import run_attached  # noqa: E402
 from scenario import given_step, then_step, when_step  # noqa: E402
 
 _HOOK = Path(__file__).resolve().parents[1] / "pre-commit" / "check-features.mjs"
+# 今の形の識別子を使用する project
+_FEATURES = Path("libs/text-rules/features")
 _SEE = '(see "書き方" in .claude/rules/test-features.md)'
 _DOC = ('      """', "      依頼の文", '      """')
 _WHEN = ("    When 利用者が次の依頼を送る", *_DOC)
@@ -42,16 +44,15 @@ _COMPLETE = (
 
 
 def _feature(tmp_path: Path, lines: tuple[str, ...], name: str = "sample.feature") -> Path:
-    path = tmp_path / "tests" / "features" / name
+    path = tmp_path / _FEATURES / name
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return path
 
 
-def _run(*paths: Path) -> subprocess.CompletedProcess[str]:
-    return run_attached(
-        ["node", str(_HOOK), *map(str, paths)], capture_output=True, text=True, check=False
-    )
+def _run(tmp_path: Path, *paths: Path) -> subprocess.CompletedProcess[str]:
+    command = ["node", str(_HOOK), "--root", str(tmp_path), *map(str, paths)]
+    return run_attached(command, capture_output=True, text=True, check=False)
 
 
 def _scenario(name: str, *tags: str, identifier: str = _ID) -> tuple[str, ...]:
@@ -240,7 +241,7 @@ def test_passes_a_feature_in_format(tmp_path: Path, lines: tuple[str, ...]) -> N
     with given_step("書式に合う .feature がある"):
         target = _feature(tmp_path, lines)
     with when_step("hook を動かす"):
-        result = _run(target)
+        result = _run(tmp_path, target)
     with then_step("終了コード 0 で終わり、標準エラー出力に何も表示しない"):
         assert (result.returncode, result.stderr) == (0, "")
 
@@ -519,7 +520,7 @@ def test_stops_a_feature_out_of_format(
     with given_step("書式に合わない .feature がある"):
         target = _feature(tmp_path, lines)
     with when_step("hook を動かす"):
-        result = _run(target)
+        result = _run(tmp_path, target)
     with then_step("終了コード 1 で、問題ごとに場所と決まりの節を表示する"):
         assert result.returncode == 1
         errors = result.stderr.splitlines()
@@ -567,7 +568,7 @@ def test_detects_a_child_agent_in_a_command(
     with given_step("@eval の無い Scenario の When に、コマンドが 1 行ある"):
         target = _feature(tmp_path, _command_feature(command))
     with when_step("hook を動かす"):
-        result = _run(target)
+        result = _run(tmp_path, target)
     with then_step(f"子のエージェントの起動と{judged}"):
         assert ("starts a child agent" in result.stderr) is starts, result.stderr
         assert result.returncode == (1 if starts else 0), result.stderr
@@ -581,7 +582,7 @@ def test_reports_only_the_files_out_of_format(tmp_path: Path) -> None:
         bad_lines = ("Feature: w-help", *_scenario("a", identifier="  @scenario-bad-001"))
         bad = _feature(tmp_path, bad_lines, "bad.feature")
     with when_step("2 つのファイルを hook に渡す"):
-        result = _run(good, bad)
+        result = _run(tmp_path, good, bad)
     with then_step("終了コード 1 で、テストレベルのタグが無いファイルだけを表示する"):
         assert result.returncode == 1
         assert result.stderr == f"error: {bad}:3: {_ONE_LEVEL}; found none {_SEE}\n"

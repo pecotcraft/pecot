@@ -3,7 +3,7 @@ import { Given, When } from '@cucumber/cucumber'
 import type { HookWorld } from './world.ts'
 import { commitWithHook, literal, stage } from './world.ts'
 
-const FILE = 'plugins/shop/features/shop.feature'
+const FILE = 'plugins/pecot-visual/features/shop.feature'
 
 // テストレベルのタグが 1 つあるシナリオを 1 つ持つ .feature を、ステージする
 function stageScenario(world: HookWorld, steps: readonly string[]): void {

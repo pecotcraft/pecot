@@ -142,6 +142,14 @@ Feature: check-features
       Then commit が中止される
       And 追加したシナリオに付与できる識別子として、`@scenario-order-history-003` が表示される
 
+    @component-integration @scenario-check-features-029
+    Scenario: シナリオの番号が 002 までの要件に、識別子を付与せずにシナリオを追加すると、`@REPO-WORKFLOW-RELEASE-001-003` を表示し、commit を中止する
+      Given 要件 `@REPO-WORKFLOW-RELEASE-001` に、番号が 001 と 002 のシナリオがある
+      And その要件に、識別子の無いシナリオが追加されている
+      When 開発者が、`repo-workflow-release.feature` を commit する
+      Then commit が中止される
+      And 追加したシナリオに付与できる識別子として、`@REPO-WORKFLOW-RELEASE-001-003` が表示される
+
   @req-check-features-009
   Rule: check-features は、もしシナリオの識別子が `@scenario-<.feature のファイル名>-<番号>` の形でないなら、commit を中止する
 
@@ -191,3 +199,91 @@ Feature: check-features
       When 開発者が、別の project に `order-history.feature` を追加して commit する
       Then commit が中止される
       And ファイル名が重複している 2 つの `.feature` のパスが表示される
+
+  @req-check-features-014
+  Rule: check-features は、もし開発ツールの要件の識別子が、ファイル名と同じ `REPO-<適用する範囲>-<機能>` に番号を追加した形でないなら、commit を中止する
+
+    @component-integration @scenario-check-features-023
+    Scenario: リリースのワークフローの要件に `@req-repo-workflow-release-003` を付与すると、commit を中止する
+      Given `repo-workflow-release.feature` に、`@req-repo-workflow-release-003` を付与した要件が追加されている
+      When 開発者が、`repo-workflow-release.feature` を commit する
+      Then commit が中止される
+      And `@req-repo-workflow-release-003` の行に、正しい形の `@REPO-WORKFLOW-RELEASE-<番号>` が表示される
+
+    @component-integration @scenario-check-features-024
+    Scenario: リリースのワークフローの要件に、CI の識別子 `@REPO-WORKFLOW-CI-012` を付与すると、commit を中止する
+      Given `repo-workflow-release.feature` に、`@REPO-WORKFLOW-CI-012` を付与した要件が追加されている
+      When 開発者が、`repo-workflow-release.feature` を commit する
+      Then commit が中止される
+      And `@REPO-WORKFLOW-CI-012` の行に、正しい形の `@REPO-WORKFLOW-RELEASE-<番号>` が表示される
+
+  @req-check-features-015
+  Rule: check-features は、もし開発ツールの `.feature` のファイル名が `repo-<適用する範囲>-<機能>.feature` の形でないなら、commit を中止する
+
+    @component-integration @scenario-check-features-025
+    Scenario: `libs/ci` に `link-check.feature` を追加すると、commit を中止する
+      Given `libs/ci` に、`link-check.feature` が追加されている
+      When 開発者が、`link-check.feature` を commit する
+      Then commit が中止される
+      And `link-check.feature` のパスの行に、正しい形の `repo-<適用する範囲>-<機能>.feature` が表示される
+
+    @component-integration @scenario-check-features-026
+    Scenario: 種類の一覧に無い `yml` を使用した `repo-yml-release.feature` を追加すると、commit を中止する
+      Given `libs/ci` に、`repo-yml-release.feature` が追加されている
+      When 開発者が、`repo-yml-release.feature` を commit する
+      Then commit が中止される
+      And `repo-yml-release.feature` のパスの行に、使用できる種類の一覧が表示される
+
+  @req-check-features-016
+  Rule: check-features は、もし開発ツールの要件に識別子が付与されていないなら、commit を中止する
+
+    @component-integration @scenario-check-features-027
+    Scenario: 要件が 2 件ある `repo-workflow-release.feature` に識別子の無い要件を追加すると、`@REPO-WORKFLOW-RELEASE-003` を表示し、commit を中止する
+      Given `repo-workflow-release.feature` に、番号が 001 と 002 の要件がある
+      And `repo-workflow-release.feature` に、識別子の無い要件が追加されている
+      When 開発者が、`repo-workflow-release.feature` を commit する
+      Then commit が中止される
+      And 追加した要件に付与できる識別子として、`@REPO-WORKFLOW-RELEASE-003` が表示される
+
+  @req-check-features-017
+  Rule: check-features は、もし開発ツールのシナリオの識別子が `<要件の識別子>-<番号>` の形でないなら、commit を中止する
+
+    @component-integration @scenario-check-features-028
+    Scenario: 要件 `@REPO-WORKFLOW-RELEASE-001` のシナリオに `@REPO-WORKFLOW-RELEASE-002-001` を付与すると、commit を中止する
+      Given `repo-workflow-release.feature` に、要件 `@REPO-WORKFLOW-RELEASE-001` がある
+      And その要件のシナリオに、`@REPO-WORKFLOW-RELEASE-002-001` を付与している
+      When 開発者が、`repo-workflow-release.feature` を commit する
+      Then commit が中止される
+      And `@REPO-WORKFLOW-RELEASE-002-001` の行に、正しい形の `@REPO-WORKFLOW-RELEASE-001-<番号>` が表示される
+
+  @req-check-features-018
+  Rule: check-features は、もし開発ツールのシナリオが要件に属していないなら、commit を中止する
+
+    @component-integration @scenario-check-features-030
+    Scenario: `repo-workflow-release.feature` のシナリオが要件に属していないと、commit を中止する
+      Given `repo-workflow-release.feature` の要件の外に、シナリオが追加されている
+      When 開発者が、`repo-workflow-release.feature` を commit する
+      Then commit が中止される
+      And 追加したシナリオの行に、シナリオが要件に属していないことが表示される
+
+  @req-check-features-019
+  Rule: check-features は、もし main で削除済みの開発ツールの要件かシナリオの番号が使用されているなら、commit を中止する
+
+    @component-integration @scenario-check-features-031
+    Scenario: main で削除済みの要件の番号 003 を、追加した要件に付与すると、004 を表示し、commit を中止する
+      Given 以前にマージされた PR で、`repo-workflow-release.feature` の最後の要件 `@REPO-WORKFLOW-RELEASE-003` が削除されている
+      And `repo-workflow-release.feature` に、`@REPO-WORKFLOW-RELEASE-003` を付与した要件が追加されている
+      When 開発者が、`repo-workflow-release.feature` を commit する
+      Then commit が中止される
+      And 追加した要件に付与できる識別子として、`@REPO-WORKFLOW-RELEASE-004` が表示される
+
+  @req-check-features-020
+  Rule: check-features は、もし削除済みの番号を確認できないなら、commit を中止する
+
+    @component-integration @scenario-check-features-032
+    Scenario: main の最近の履歴だけがあるリポジトリで要件を追加すると、main の履歴をすべて取得するコマンドを表示し、commit を中止する
+      Given リポジトリに、main の最近の履歴だけがある
+      And `repo-workflow-release.feature` に、新しい番号の要件が追加されている
+      When 開発者が、`repo-workflow-release.feature` を commit する
+      Then commit が中止される
+      And main の履歴をすべて取得するコマンドが表示される

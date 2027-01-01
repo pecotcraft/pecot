@@ -1,27 +1,17 @@
-/* eslint-disable security/detect-non-literal-fs-filename -- パスは一時ディレクトリ */
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
 
 import { Given, Then, When } from '@cucumber/cucumber'
 
+import { lineOf, ruleLines, scenarioLineNumbers, shownAtLines, STEPS } from './feature-document.ts'
 import type { HookWorld } from './world.ts'
 import { commit, literal, REPOSITORY, shown, write } from './world.ts'
 
-const PLUGIN = 'plugins/alpha/features'
-const LIBRARY = 'libs/beta/features'
+// 今の形の識別子を使用する project
+const PLUGIN = 'plugins/pecot-visual/features'
+const LIBRARY = 'libs/text-rules/features'
 const ALPHA = `${PLUGIN}/a.feature`
-
-// check-features を通る Scenario の step。Given・When（doc string 付き）・Then を持つ
-const STEPS: readonly string[] = [
-  '      Given 前提がある',
-  '      When 利用者が次のコマンドを実行する',
-  '        """',
-  '        echo ok',
-  '        """',
-  '      Then 結果が出る',
-]
 
 function scenarioLines(name: string): string[] {
   return ['    @component-integration', `    Scenario: ${name}`, ...STEPS]
@@ -39,10 +29,6 @@ function outlineLines(scenarioTag: string | undefined, examplesTag: string | und
     '        | 値 |',
     '        | 1 |',
   ]
-}
-
-function ruleLines(tags: readonly string[], title: string, children: readonly string[]): string[] {
-  return [...tags.map(tag => `  ${tag}`), `  Rule: ${title}`, '', ...children, '']
 }
 
 // Scenario を 1 つ持つ Rule
@@ -78,28 +64,6 @@ function writeFeature(world: HookWorld, file: string, lines: readonly string[]):
 function writeRules(world: HookWorld, file: string, rules: readonly string[], featureTags: readonly string[] = []): void {
   const lines = identified(file, [...featureTags, 'Feature: 試しの機能', '', ...rules])
   writeFeature(world, file, lines)
-}
-
-function linesOf(world: HookWorld): string[] {
-  return readFileSync(path.join(world.repository, world.subject), 'utf8').split('\n')
-}
-
-function lineOf(world: HookWorld, text: string): number {
-  const index = linesOf(world).findIndex(line => line.trim().split(/\s+/u).includes(text))
-  if (index === -1) throw new Error(`${world.subject} に ${text} の行がありません`)
-  return index + 1
-}
-
-// check-features の出力は `error: <パス>:<行>: <文言> (see ...)`。パスは、リポジトリからの相対か絶対
-function messages(world: HookWorld): string[] {
-  const lines = world.output.replaceAll(`${world.repository}/`, '').split('\n')
-  return lines.filter(line => line !== '').map(line => line.replace(/ \(see .*\)$/u, ''))
-}
-
-function shownAtLines(world: HookWorld, lines: readonly number[], message: string): void {
-  const all = new Set(messages(world))
-  const missing = lines.map(line => `error: ${world.subject}:${String(line)}: ${message}`).filter(expected => !all.has(expected))
-  assert.deepEqual(missing, [], world.output)
 }
 
 Given(/^`([\w-]+\.feature)` に、`(@req-[\w-]+)` を付与した Rule が(?: 1 つ)?ある$/, function (this: HookWorld, name: string, tag: string) {
@@ -204,7 +168,7 @@ When(/^開発者が、(?:プラグインの )?`([\w-]+\.feature)` を commit す
 When(/^開発者が、(`@.+`) のタグがあるシナリオを commit する$/, function (this: HookWorld, names: string) {
   const tags = names.replaceAll('`', '').replace(' と ', ' ')
   const steps = STEPS.map(step => step.slice(2))
-  writeFeature(this, 'sample.feature', identified('sample.feature', ['Feature: 試しの機能', '', `  ${tags}`, '  Scenario: 書式を確かめる例', ...steps]))
+  writeFeature(this, `${LIBRARY}/sample.feature`, identified('sample.feature', ['Feature: 試しの機能', '', `  ${tags}`, '  Scenario: 書式を確かめる例', ...steps]))
   commit(this)
 })
 
@@ -242,10 +206,6 @@ Then('使用できるテストレベルのタグの 4 つの名前が表示さ�
 Then(/^`(@eval|@github)` は `(@[a-z-]+)` と一緒にだけ使用できることが表示される$/, function (this: HookWorld, tag: string, level: string) {
   shown(this, [`${tag} is allowed only with ${level}`])
 })
-
-function scenarioLineNumbers(world: HookWorld): number[] {
-  return linesOf(world).flatMap((line, index) => /^\s*Scenario:/u.test(line) ? index + 1 : [])
-}
 
 Then('追加したシナリオに付与できる識別子として、`@scenario-order-history-003` が表示される', function (this: HookWorld) {
   shownAtLines(this, scenarioLineNumbers(this).slice(-1), 'scenario has no id; add @scenario-order-history-003')
