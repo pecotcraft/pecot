@@ -25,7 +25,7 @@ _EXEMPT: dict[str, str] = {
         "端末・フック・IDE ごとに揺れ、入れると無関係な再実行が増える"
     ),
     "AWS_REGION": (
-        "pecot-tools:test-features-aws が読む。CI の aws-actions/configure-aws-credentials が渡す値で、"
+        "2 つの project の test-features-aws が読む。CI の aws-actions/configure-aws-credentials が渡す値で、"
         "組織の変数で決まり、PR の変更では変わらない"
     ),
     "GH_TOKEN": (
@@ -73,7 +73,7 @@ _EXEMPT: dict[str, str] = {
         "外の値は結果を左右しない"
     ),
     "AWS_SESSION_TOKEN": (
-        "pecot-tools:test-features-aws が読む。ロールの一時的な資格情報で実行ごとに変わり、入れるとキャッシュに当たらない。"
+        "2 つの project の test-features-aws が読む。ロールの一時的な資格情報で実行ごとに変わり、入れるとキャッシュに当たらない。"
         "合否は資格情報の値で変わらない"
     ),
     "PECOT_SANDBOX_REPOSITORY": "CI の job が選んだテスト環境の書き先。job ごとに変わるので、入れると前回の結果を使用できない",

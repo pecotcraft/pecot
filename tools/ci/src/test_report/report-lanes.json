@@ -241,6 +241,11 @@
     "results": "tools/ci/test-results/test-features-github/allure-results"
   },
   {
+    "project": "ci",
+    "target": "test-features-aws",
+    "results": "tools/ci/test-results/test-features-aws/allure-results"
+  },
+  {
     "project": "githooks",
     "target": "test-hooks",
     "results": ".githooks/test-results/test-hooks/allure-results"

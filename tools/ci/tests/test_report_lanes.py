@@ -33,6 +33,7 @@ from release_sources import units as release_units  # noqa: E402
 
 _INCLUDED = [
     "ci:test-features",
+    "ci:test-features-aws",
     "ci:test-features-github",
     "ci:test-lib",
     "ci:test-nx-affected",

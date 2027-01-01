@@ -1,6 +1,6 @@
 AWSTemplateFormatVersion: "2010-09-09"
 Description: >-
-  main で pecot-tools のシステム統合テストを実行するための、テスト専用のアカウントの OIDC のプロバイダ・ロール・テストの資源（#1402）。
+  main で pecot-tools と ci のシステム統合テストを実行するための、テスト専用のアカウントの OIDC のプロバイダ・ロール・テストの資源（#1402）。
   テストの資源の名前は pecot-ci-aws-reader- で始める
 
 Parameters:
@@ -85,6 +85,18 @@ Resources:
                 Action: sqs:GetQueueAttributes
                 Resource:
                   Fn::Sub: arn:${AWS::Partition}:sqs:${AWS::Region}:${AWS::AccountId}:pecot-ci-aws-reader-*
+              # ci の Scenario は、ボードを同期する Lambda のキューを作成し、終了時に削除する
+              - Sid: BoardSyncQueue
+                Effect: Allow
+                Action:
+                  - sqs:CreateQueue
+                  - sqs:DeleteQueue
+                  - sqs:SendMessage
+                  - sqs:ReceiveMessage
+                  - sqs:DeleteMessage
+                  - sqs:ChangeMessageVisibility
+                Resource:
+                  Fn::Sub: arn:${AWS::Partition}:sqs:${AWS::Region}:${AWS::AccountId}:pecot-ci-aws-reader-board-sync-*
               - Sid: Athena
                 Effect: Allow
                 Action:

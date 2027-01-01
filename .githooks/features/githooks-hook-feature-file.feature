@@ -261,13 +261,19 @@ Feature: .feature の検査
       And `@eval` は `@system` と一緒にだけ使用できることが表示される
 
   @GITHOOKS-HOOK-FEATURE_FILE-019
-  Rule: テスト環境のリポとボードにつなぐ Scenario（@github）は、タグが @system-integration でなければ check-features で失敗する
+  Rule: check-features は、もしテスト環境に接続するシナリオ（`@github`・`@aws`）に `@system-integration` のタグが無いなら、commit を中止する
 
     @component-integration @GITHOOKS-HOOK-FEATURE_FILE-019-001
     Scenario: `@system` のシナリオに `@github` を付与すると、commit を中止する
       When 開発者が、`@system` と `@github` のタグがあるシナリオを commit する
       Then commit が中止される
       And `@github` は `@system-integration` と一緒にだけ使用できることが表示される
+
+    @component-integration @GITHOOKS-HOOK-FEATURE_FILE-019-002
+    Scenario: `@system` のシナリオに `@aws` を付与すると、commit を中止する
+      When 開発者が、`@system` と `@aws` のタグがあるシナリオを commit する
+      Then commit が中止される
+      And `@aws` は `@system-integration` と一緒にだけ使用できることが表示される
 
   @GITHOOKS-HOOK-FEATURE_FILE-020
   Rule: check-features は、もし `.feature` に説明文があるなら、Rule と Scenario が無くても成功する

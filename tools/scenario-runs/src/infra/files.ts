@@ -58,18 +58,19 @@ function featureFiles(repositoryRoot: string, project: ScenarioProject): { reado
 }
 
 /**
-タグがシステムテストかシステム統合テストのテストレベルか。test-features.mjs が実行する Scenario を決める
+タグがシステムテストかシステム統合テストのテストレベルか。test-features.mjs が実行する Scenario を決める。tag があれば、そのタグのあるものだけにする
 */
-export function isOutsideScenario(tags: ReadonlySet<string>, project: ScenarioProject): boolean {
-  return (tags.has('@system') || tags.has('@system-integration')) && (project.outsideTag === undefined || tags.has(project.outsideTag))
+export function isOutsideScenario(tags: ReadonlySet<string>, project: ScenarioProject, tag?: string): boolean {
+  const outside = tag === undefined ? project.outsideTags : [tag]
+  return (tags.has('@system') || tags.has('@system-integration')) && (outside === undefined || outside.some(name => tags.has(name)))
 }
 
 /**
-project の features/ の下の .feature から、@system と @system-integration の Scenario を、パスと行の順に返す
+project の features/ の下の .feature から、@system と @system-integration の Scenario を、パスと行の順に返す。tag があれば、そのタグのあるものだけにする
 */
-export function listScenarios(repositoryRoot: string, project: ScenarioProject): ScenarioEntry[] {
+export function listScenarios(repositoryRoot: string, project: ScenarioProject, tag?: string): ScenarioEntry[] {
   return featureFiles(repositoryRoot, project).flatMap(file => featureScenarios(file.absolute, file.feature)
-    .filter(entry => isOutsideScenario(entry.tags, project))
+    .filter(entry => isOutsideScenario(entry.tags, project, tag))
     .map(({ feature, id, name: scenario, line, kind }) => ({ feature, id, name: scenario, line, kind })))
 }
 

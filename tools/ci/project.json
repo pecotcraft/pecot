@@ -186,7 +186,9 @@
     "test-features": {
       "executor": "nx:run-commands",
       "inputs": [
-        { "env": "PECOT_TEST_LEVELS" },
+        {
+          "env": "PECOT_TEST_LEVELS"
+        },
         "{projectRoot}/features/**/*",
         "{projectRoot}/package.json",
         "{projectRoot}/bin/release-land.sh",
@@ -202,6 +204,7 @@
         "{projectRoot}/src/sandbox-ops.yml",
         "{projectRoot}/bin/claude-worktree-setup.sh",
         "{projectRoot}/src/board-sync/**/*",
+        "{projectRoot}/templates/board-sync/template.yaml",
         "{workspaceRoot}/plugins/pecot-workflow/cli/workflows/**/*",
         "{projectRoot}/src/sandbox-repo-config.json",
         "{projectRoot}/src/pages_site/**/*",
@@ -344,17 +347,19 @@
         }
       ],
       "metadata": {
-        "description": "features/ の Scenario のうち、@github の無いものを Cucumber.js で実行する。git の実物は一時ディレクトリのリポジトリだけで使用し、GitHub には接続しないので、@system-integration の Scenario も実行する。MCP サーバのリリースの処理の Scenario は、一時ディレクトリのリポジトリを使用する。3 つのプラグインの publish-mcp-dist.sh と、audit-mcp-dist.sh・nx release version を実行する。publish-npm.yml と attach-mcp-tgz.yml の job の step も実行する。gh と npm の view・publish はテストダブルに置き換え、npm の実物で依存を解決するので、npm のレジストリに接続する。build した 3 つのプラグインの dist を npm パッケージに入れるので、build-cli と build-slidev の後に実行する。"
+        "description": "features/ の Scenario のうち、@github と @aws の無いものを Cucumber.js で実行する。git の実物は一時ディレクトリのリポジトリだけで使用し、GitHub と AWS には接続しないので、ほかの @system-integration の Scenario も実行する。MCP サーバのリリースの処理の Scenario は、一時ディレクトリのリポジトリを使用する。3 つのプラグインの publish-mcp-dist.sh と、audit-mcp-dist.sh・nx release version を実行する。publish-npm.yml と attach-mcp-tgz.yml の job の step も実行する。gh と npm の view・publish はテストダブルに置き換え、npm の実物で依存を解決するので、npm のレジストリに接続する。build した 3 つのプラグインの dist を npm パッケージに入れるので、build-cli と build-slidev の後に実行する。"
       },
       "options": {
-        "command": "rm -rf test-results/test-features/allure-results test-results/test-features/cucumber-messages && pnpm exec cucumber-js --config features/cucumber.mjs --format message:test-results/test-features/cucumber-messages/messages.ndjson --tags 'not @github' --format-options '{\"resultsDir\":\"test-results/test-features/allure-results\"}'",
+        "command": "rm -rf test-results/test-features/allure-results test-results/test-features/cucumber-messages && pnpm exec cucumber-js --config features/cucumber.mjs --format message:test-results/test-features/cucumber-messages/messages.ndjson --tags 'not @github and not @aws' --format-options '{\"resultsDir\":\"test-results/test-features/allure-results\"}'",
         "cwd": "tools/ci"
       }
     },
     "test-features-github": {
       "executor": "nx:run-commands",
       "inputs": [
-        { "env": "PECOT_TEST_LEVELS" },
+        {
+          "env": "PECOT_TEST_LEVELS"
+        },
         "{projectRoot}/features/**/*",
         "!{projectRoot}/features/**/*.feature",
         "{projectRoot}/package.json",
@@ -436,7 +441,50 @@
         "description": "features/ の @github の Scenario だけを、GitHub のテスト環境のリポで実行する。ほかの Scenario は test-features が実行する。<feature>:<line> で Scenario を指定できる。.feature は、実行する Scenario の中身のハッシュ（system-pickles.mjs）を入力にする。CI は、PECOT_TEST_FEATURES_SCENARIOS で、変更した Scenario だけを実行させる。"
       },
       "options": {
-        "command": "node tools/scenario-runs/bin/test-features.mjs --project ci"
+        "command": "node tools/scenario-runs/bin/test-features.mjs --project ci --tag @github"
+      }
+    },
+    "test-features-aws": {
+      "executor": "nx:run-commands",
+      "inputs": [
+        {
+          "env": "PECOT_TEST_LEVELS"
+        },
+        "{projectRoot}/features/**/*",
+        "!{projectRoot}/features/**/*.feature",
+        "{projectRoot}/package.json",
+        "{projectRoot}/src/board-sync/**/*",
+        "{projectRoot}/templates/board-sync/template.yaml",
+        "{workspaceRoot}/tools/scenario-runs/src/**/*",
+        "{workspaceRoot}/tools/scenario-runs/bin/**/*",
+        "{workspaceRoot}/tools/scenario-runs/package.json",
+        "sharedGlobals",
+        "runtime",
+        "env",
+        {
+          "runtime": "node tools/scenario-runs/bin/system-pickles.mjs hash tools/ci/features @aws"
+        },
+        {
+          "env": "PECOT_TEST_FEATURES_SCENARIOS"
+        }
+      ],
+      "outputs": [
+        "{projectRoot}/test-results/test-features-aws/allure-results",
+        "{projectRoot}/test-results/test-features-aws/cucumber-messages"
+      ],
+      "dependsOn": [
+        {
+          "projects": [
+            "pecot"
+          ],
+          "target": "install"
+        }
+      ],
+      "metadata": {
+        "description": "features/ の @aws の Scenario だけを、テスト用の AWS のアカウントで実行する。Scenario ごとに SQS のキューを作成し、終了時に削除する。<feature>:<line> で Scenario を指定できる。"
+      },
+      "options": {
+        "command": "node tools/scenario-runs/bin/test-features.mjs --project ci --tag @aws"
       }
     },
     "test-repo": {

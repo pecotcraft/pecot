@@ -203,7 +203,7 @@ Then('使用できるテストレベルのタグの 4 つの名前が表示さ�
   shown(this, ['scenario needs exactly 1 test level tag of @component, @component-integration, @system-integration, @system; found none'])
 })
 
-Then(/^`(@eval|@github)` は `(@[a-z-]+)` と一緒にだけ使用できることが表示される$/, function (this: HookWorld, tag: string, level: string) {
+Then(/^`(@eval|@github|@aws)` は `(@[a-z-]+)` と一緒にだけ使用できることが表示される$/, function (this: HookWorld, tag: string, level: string) {
   shown(this, [`${tag} is allowed only with ${level}`])
 })
 

@@ -5,9 +5,9 @@ export interface ScenarioProject {
   readonly root: string
   readonly features: string
   /**
-  テスト環境につなぐ target が実行する Scenario のタグ。無ければ、@system と @system-integration のすべて
+  テスト環境につなぐ target ごとの、実行する Scenario のタグ。無ければ、1 つの target が @system と @system-integration のすべてを実行する
   */
-  readonly outsideTag?: '@github'
+  readonly outsideTags?: readonly string[]
 }
 
 // シナリオは project の直下の features/ の .feature に書く。pecot のサーバの名前は root のディレクトリの名前と同じ
@@ -18,7 +18,7 @@ export const SCENARIO_PROJECTS: readonly ScenarioProject[] = [
   { project: 'pecot-coordinator', root: 'plugins/pecot-coordinator', features: 'plugins/pecot-coordinator/features' },
   { project: 'pecot-actions', root: 'libs/actions', features: 'libs/actions/features' },
   { project: 'scenario-runs', root: 'tools/scenario-runs', features: 'tools/scenario-runs/features' },
-  { project: 'ci', root: 'tools/ci', features: 'tools/ci/features', outsideTag: '@github' },
+  { project: 'ci', root: 'tools/ci', features: 'tools/ci/features', outsideTags: ['@github', '@aws'] },
 ]
 
 /**

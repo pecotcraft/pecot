@@ -15,7 +15,7 @@ Claude Code 向けプラグインの monorepo（nx workspace）。1 ディレク
 | `libs/text-rules` | テキスト規則ライブラリ（pecot-visual への同梱と root フックが使う） | `text-rules` | `test-lib` / `test-features` |
 | `libs/workflow-core` | pecot-workflow と Actions の処理が共有するコード（pecot-workflow への同梱が使う） | `workflow-core` | `test-lib` / `test-features` |
 | `libs/actions` | 利用者のリポのワークフローが `uses:` で呼ぶ GitHub Actions の action のソース。AI と無関係に動く。build した `dist` と `action.yml`、pecot-actions のワークフローは、ルートの `actions/` に置く。action と pecot-actions のワークフローの `.feature` は `features/` に配置する | `pecot-actions` | `test-lib` / `test-features` / `test-features-github` |
-| `tools/ci` | CI・リリース・テストレポート・ドキュメントサイトの処理と、そのテスト。配布しない | `ci` | `test-nx-cache` / `test-nx-affected` / `test-lib` / `test-features` / `test-features-github` / `test-repo` |
+| `tools/ci` | CI・リリース・テストレポート・ドキュメントサイトの処理と、そのテスト。配布しない | `ci` | `test-nx-cache` / `test-nx-affected` / `test-lib` / `test-features` / `test-features-github` / `test-features-aws` / `test-repo` |
 | `tools/docs-site` | ドキュメントサイト（Sphinx）と、サイトに掲載するインタフェース定義書の形式・検証、`.feature` の要件の収集（`interface-spec` コマンド）。配布しない | `docs-site` | `test-lib` / `test-features` |
 | `tools/ja-writing` | japanese-writing スキルの規則の textlint のプリセット。リポのルートの `.textlintrc.json` が有効にする。配布しない | `ja-writing` | `test-lib` / `test-features` |
 | `tools/living-docs` | テストの書式の ESLint の規則と、テストの結果を Allure に記録する vitest のレポーター・ヘルパー。配布しない | `living-docs` | `test-lib` / `test-features` |

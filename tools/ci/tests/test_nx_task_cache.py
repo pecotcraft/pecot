@@ -447,6 +447,7 @@ _RUNTIME_OUTPUT_PATTERNS = {
     "node tools/scenario-runs/bin/system-pickles.mjs hash plugins/pecot-tools/features": _PICKLES_HASH,
     "node tools/scenario-runs/bin/system-pickles.mjs hash libs/actions/features": _PICKLES_HASH,
     "node tools/scenario-runs/bin/system-pickles.mjs hash tools/ci/features @github": _PICKLES_HASH,
+    "node tools/scenario-runs/bin/system-pickles.mjs hash tools/ci/features @aws": _PICKLES_HASH,
     "dpkg-query -W -f='${Package}=${Version}\\n'": re.compile(r"^\S+=\S+$", re.M),
 }
 

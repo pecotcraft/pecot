@@ -34,7 +34,7 @@ feature-files.md の「変更するものの種類ごとのシナリオとテス
 - `And`・`But`・`*` は、直前の step と同じ種類に数える。同じ種類の step を列挙するときは `*` を使用できる。Scenario の先頭の step には、Given・When・Then のどれかを書く
 - step の文には、起点に入力するコマンドの行・依頼の文・JSON を書かず、操作の目的を書く。入力は step 定義に書く。`@eval` の Scenario の入力だけは、「eval」の節で決めたファイルに書く
   - doc string は、メールの本文のように、step の文章が 1 行に収まらないときだけ使用する（[Doc Strings](https://cucumber.io/docs/gherkin/reference/)）
-- step が子のエージェントを起動する Scenario には、`@eval` を付与する。`@eval` は `@system` と、`@github` は `@system-integration` と一緒にだけ付与する。step 定義に記載したエージェントの起動は、hook が検出しないので、Scenario の作成者が確認する
+- step が子のエージェントを起動する Scenario には、`@eval` を付与する。`@eval` は `@system` と、`@github` と `@aws` は `@system-integration` と一緒にだけ付与する。step 定義に記載したエージェントの起動は、hook が検出しないので、Scenario の作成者が確認する
 - step 定義は Cucumber.js の `Given`・`When`・`Then` で書き、包む層を作らない
 - step 定義のファイルは、確認する対象の種類（AWS のリソースなど）ごとに 1 つ作成する。Feature ごとには作成しない（[Step Organization](https://github.com/cucumber/docs/blob/main/content/docs/gherkin/step-organization.md)）
   - 例: ログのイベントを確認する step は、ツールが 2 つあっても、`log-events.ts` だけに定義する
@@ -203,7 +203,8 @@ Feature は、開発者が使う機能ごとに 1 つ作成します。機能は
 ## 実行
 
 - テスト環境につなぐ target を持つ project の `test-features` は、`@system` と `@system-integration` の Scenario を実行しない。どちらも、テスト環境につなぐ target が実行する
-  - ci だけは例外にする。`ci:test-features-github` は `@github` の Scenario だけを実行し、ほかの Scenario は `ci:test-features` が実行する。fork の PR でも、GitHub に書き込まない Scenario を実行するため
+  - ci だけは例外にする。`ci:test-features-github` は `@github` の Scenario だけを、`ci:test-features-aws` は `@aws` の Scenario だけを実行する。ほかの Scenario は、`ci:test-features` が実行する
+    - Scenario を 3 つの target に分けるのは、fork の PR でも、GitHub と AWS を使用しない Scenario を実行するため
 - テスト環境につなぐ target（`test-features-github`・`test-features-aws`）は、`@eval` の無い Scenario をすべて実行する。`test-features` が実行する Scenario は除く
   - `inputs` のファイルか、実行する Scenario が変わったときに実行する
   - PR の CI とマージキューは、`@system-integration` 以外の Scenario を実行する。`@system-integration` の Scenario は、main へのマージの後に `system-integration.yml` が実行する。決まりは `.claude/rules/test-levels.md` の「実行する時期」にある

@@ -251,6 +251,7 @@ def test_split_test_lanes_moves_outside_lanes_to_system(tmp_path: Path) -> None:
             for name in (
                 "ci:test-lib",
                 "ci:test-features-github",
+                "ci:test-features-aws",
                 "pecot-actions:test-features",
                 "pecot-actions:test-features-github",
                 "pecot-tools:test-features-aws",
@@ -260,10 +261,10 @@ def test_split_test_lanes_moves_outside_lanes_to_system(tmp_path: Path) -> None:
         ]
     with when_step("一覧を分ける step を実行する"):
         out = _split(tmp_path, lanes)
-    with then_step("外の鍵を読む 4 つだけが system の一覧に入る"):
-        assert json.loads(out["system_lanes"]) == [lanes[1], lanes[3], lanes[4], lanes[6]]
-        assert out["system_count"] == "4"
-        assert json.loads(out["test_lanes"]) == [lanes[0], lanes[2], lanes[5]]
+    with then_step("外の鍵を読む 5 つだけが system の一覧に入る"):
+        assert json.loads(out["system_lanes"]) == [lanes[1], lanes[2], lanes[4], lanes[5], lanes[7]]
+        assert out["system_count"] == "5"
+        assert json.loads(out["test_lanes"]) == [lanes[0], lanes[3], lanes[6]]
         assert out["test_count"] == "3"
 
 

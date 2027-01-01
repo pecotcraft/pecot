@@ -43,13 +43,14 @@ step 名は英語で、Actions でよく使う形にする。Actions の画面�
   - 変更の範囲の base は、このワークフローの run が最後に成功した commit（`nrwl/nx-set-shas`）。失敗した run の変更は、次の run も確かめる
   - 同時に実行する run は 1 つで、実行中の run は取り消さない。待機中の run は新しい run に置き換わるが、base が前の成功の commit なので、間の変更も確かめる
   - job は `lanes`・`tests`・`system-tests`・`result` の 4 つ。`result` は、ci の `ci-result` と同じ `check-ci-result.sh` で、どれかの job が失敗すると失敗する
-  - `lanes` の job は、テスト環境につなぐ 4 つの target を `system-tests` の matrix に、ほかを `tests` の matrix に振り分ける。4 つは `test-features-github`（`pecot-workflow`・`pecot-actions`・`ci`）と `pecot-tools:test-features-aws`
+  - `lanes` の job は、テスト環境につなぐ 5 つの target を `system-tests` の matrix に、ほかを `tests` の matrix に振り分ける。5 つは `test-features-github`（`pecot-workflow`・`pecot-actions`・`ci`）と `test-features-aws`（`pecot-tools`・`ci`）
   - 結果は `allure-results-<slug>`（30 日）に、実行したテストスイートの名前は `lane-sources` にアップロードする。テストが失敗してもアップロードする。どちらも開発版のテストレポートの材料
   - `id-token: write` の権限と鍵は、`system-tests` の job だけに付与する。Environment は `ci-aws-reader`。
     この Environment の job だけがテスト用の AWS のロールを引き受けられる。この Environment は、main の実行だけを許可する。
-    `test-features-github` の 3 つはリポの App `pecot-ci-sandbox-writer` のトークン、`pecot-tools` は OIDC で引き受けたロールを使う
+    `test-features-github` の 3 つはリポの App `pecot-ci-sandbox-writer` のトークンを使う。`test-features-aws` の 2 つは OIDC で引き受けたロールを使う
     - `pecot-actions:test-features-github` は、action と pecot-actions のワークフローの Scenario を実行する。`pecot-workflow:test-features-github` は、PR に画像を添付するツールと `app_create` の Scenario を実行する。
       `ci:test-features-github` は、ci の `@github` の Scenario だけを実行する
+    - `ci:test-features-aws` は、ci の `@aws` の Scenario だけを実行する。Scenario ごとに、テスト用の AWS のアカウントに SQS のキューを作成し、終了時に削除する
     - `test-features-github` の書き先は、job が `tools/ci/bin/sandbox-repo.sh create` で作成する一時的なリポにする。名前は `pecot-ci-tmp-<run の id>-<attempt>-<連番>`。
       リポの main には、`tools/ci/src/sandbox-repo/` と、main のワークフローの写し 4 つを書き込む。リポの variable には、`tools/ci/src/sandbox-repo-variables.json` の値を登録する。ボードは 33 番を、すべての run が共有する。
       作成したリポとボードの番号は、環境変数 `PECOT_SANDBOX_REPOSITORY`・`PECOT_SANDBOX_PROJECT_NUMBER` で渡す

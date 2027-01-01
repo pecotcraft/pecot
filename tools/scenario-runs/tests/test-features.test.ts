@@ -183,9 +183,35 @@ describe('testFeatures --project ci', () => {
       return created
     })
     const runner = givenStepSync('cucumber-js の代わりがある', () => fakeRunner())
-    const thrown = whenStepSync('その Scenario を指定して実行する', () => thrownMessage(() => testFeatures(['--project', 'ci', 'tools/ci/features/a.feature:4'], repository.root, runner.run)))
+    const thrown = whenStepSync('その Scenario を指定して実行する', () => thrownMessage(() => testFeatures(['--project', 'ci', '--tag', '@github', 'tools/ci/features/a.feature:4'], repository.root, runner.run)))
     thenStepSync('ci:test-features を案内するエラーを投げ、起動しない', () => {
       expect(thrown).toContain('ほかの Scenario は ci:test-features で実行します')
+      expect(runner.runs).toEqual([])
+    })
+  })
+
+  it('--tag を指定すると、そのタグのある Scenario だけを default の profile に渡す', async () => {
+    await explains('テスト環境につなぐ target が 2 つある project のテストです。`--tag @aws` を指定した場合に、`@aws` の Scenario だけを渡し、`@github` の Scenario を渡さないことを確認します。')
+    const repository = givenStepSync('ci に、@github の Scenario と @aws の Scenario がある', () => {
+      const created = repositoryWith({})
+      created.write('tools/ci/features/a.feature', '@system-integration\nFeature: a\n\n  @github\n  Scenario: GitHub の場面\n    Given g\n\n  @aws\n  Scenario: AWS の場面\n    Given g\n')
+      return created
+    })
+    const runner = givenStepSync('cucumber-js の代わりがある', () => fakeRunner())
+    const code = whenStepSync('--tag @aws で実行する', () => testFeatures(['--project', 'ci', '--tag', '@aws'], repository.root, runner.run))
+    thenStepSync('@aws の Scenario だけを渡す', () => {
+      expect(code).toBe(0)
+      expect(runner.runs.map(run => run.paths)).toEqual([['tools/ci/features/a.feature:9']])
+    })
+  })
+
+  it('--tag を指定しないと、cucumber-js を起動せず、指定できるタグを示すエラーを投げる', async () => {
+    await explains('テスト環境につなぐ target が 2 つある project のテストです。`--tag` を省略した場合に、2 つのテスト環境の Scenario を同時に実行せず、指定できるタグを含むエラーを投げることを確認します。')
+    const repository = givenStepSync('ci の Scenario の無いリポがある', () => repositoryWith({}))
+    const runner = givenStepSync('cucumber-js の代わりがある', () => fakeRunner())
+    const thrown = whenStepSync('--tag を付けずに実行する', () => thrownMessage(() => testFeatures(['--project', 'ci'], repository.root, runner.run)))
+    thenStepSync('指定できるタグを示すエラーを投げ、起動しない', () => {
+      expect(thrown).toContain('ci では、--tag に @github か @aws を指定します')
       expect(runner.runs).toEqual([])
     })
   })

@@ -82,7 +82,7 @@ jobs:
         run: |
           set -euo pipefail
           jq -rn --argjson lanes "$LANES" '
-            ["pecot-workflow:test-features-github", "pecot-actions:test-features-github", "ci:test-features-github", "pecot-tools:test-features-aws"] as $outside
+            ["pecot-workflow:test-features-github", "pecot-actions:test-features-github", "ci:test-features-github", "ci:test-features-aws", "pecot-tools:test-features-aws"] as $outside
             | ($lanes | map(select(.lane as $l | $outside | index($l)))) as $system
             | ($lanes - $system) as $tests
             | "test_lanes=\($tests | tojson)", "test_count=\($tests | length)",
@@ -392,7 +392,7 @@ jobs:
           sed -e 's/^repository=/PECOT_SANDBOX_SECOND_REPOSITORY=/' -e 's/^project_number=/PECOT_SANDBOX_SECOND_PROJECT_NUMBER=/' "$RUNNER_TEMP/sandbox-repo-second" >> "$GITHUB_ENV"
 
       - name: Configure AWS credentials
-        if: matrix.lane == 'pecot-tools:test-features-aws'
+        if: endsWith(matrix.lane, ':test-features-aws')
         uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
           role-to-assume: ${{ secrets.PECOT_CI_AWS_READER_ROLE_ARN || vars.PECOT_CI_AWS_READER_ROLE_ARN }}
