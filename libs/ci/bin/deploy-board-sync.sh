@@ -243,7 +243,7 @@ fi
 echo "関数の環境変数の反映を確かめました"
 
 # 4. handler.mjs だけを zip にして載せる。
-(cd "$HANDLER_DIR" && zip -q -j "$SCRATCH/function.zip" handler.mjs)
+bash "$CI_DIR/bin/package-board-sync.sh" "$SCRATCH/function.zip"
 "${AWS[@]}" lambda update-function-code --function-name "$FUNCTION" \
     --zip-file "fileb://$SCRATCH/function.zip" >/dev/null
 "${AWS[@]}" lambda wait function-updated --function-name "$FUNCTION"
