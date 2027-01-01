@@ -104,6 +104,16 @@ Feature: board sync
       When 利用者が、ボードの同期を手動で開始する
       Then 3 つのカードは、Blocked の列に残る
 
+  @req-board-sync-020
+  Rule: board-sync は、In Review の列の Issue が PR のマージで閉じられている間、その Issue の列を変更しない
+
+    @system @scenario-board-sync-047
+    Scenario: In Review の列の Issue が PR のマージで閉じられていると、In Review のまま残る
+      Given ボードの In Review の列に、Issue がある
+      And その Issue は、PR のマージで閉じられている
+      When 利用者が、ボードの同期を手動で開始する
+      Then その Issue は、In Review の列に残る
+
   @req-board-sync-004
   Rule: board-sync は、マージされずに閉じられた前提がある Issue の Status を Needs Attention にする。その前提が無くなると、Status を Todo に戻す
 
