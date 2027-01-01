@@ -101,10 +101,10 @@ export async function requireMergedPullRequest(out: Readonly<Output>, config: Re
 /**
 PR が閉じる Issue の番号。GitHub はキーワードを既定ブランチ宛ての PR でだけ解釈するので、そのときは closing issues だけを使う
 */
-export function collectClosingIssueNumbers(pr: Readonly<PullRequestForFinish>, location: RepositoryReference): Set<number> {
+export function collectClosingIssueNumbers(pr: Readonly<PullRequestForFinish>, location: RepositoryReference, host: string): Set<number> {
   const numbers = new Set<number>(pr.closing_issues.filter(issue => isSameRepository(issue, location)).map(issue => issue.number))
   if (pr.base_ref !== pr.default_branch) {
-    for (const number of extractClosingIssueNumbers(pr.body, location)) numbers.add(number)
+    for (const number of extractClosingIssueNumbers(pr.body, location, host)) numbers.add(number)
   }
   const branchNumber = extractIssueNumberFromBranch(pr.head_ref)
   if (isPositive(branchNumber)) numbers.add(branchNumber)
@@ -257,7 +257,7 @@ async function updateWaitingIssues(context: Readonly<RemoteFinishContext>, sourc
 export async function finishOnGithub(context: Readonly<RemoteFinishContext>, config: Readonly<ProjectConfig>, merged: Readonly<MergedPullRequest>): Promise<ReadonlySet<number>> {
   const { out } = context
   const { client, pr, location, number } = merged
-  const closingNumbers = collectClosingIssueNumbers(pr, location)
+  const closingNumbers = collectClosingIssueNumbers(pr, location, config.host)
   const issues = await classifyClosingIssues(client, location, closingNumbers, out)
   out.count('Issues to close', issues.open.size)
   await closeRelatedIssues(context, client, location, issues)

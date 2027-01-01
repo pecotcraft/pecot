@@ -48,6 +48,9 @@ function findCodeRegions(body: string): CodeRegions {
   return { blockLines, spans }
 }
 
+// 消した文字の代わりに置く記号。空白にすると、コードや HTML コメントの前後の語がつながって読める
+const MASK = '\u{FFFC}'
+
 /**
 フェンスとインデントのコードブロック・インラインコード・HTML コメントの中身を消した本文を返す。行の数は変えない
 */
@@ -56,10 +59,10 @@ export function maskCodeAndComments(body: string): string {
   let spanMasked = ''
   let position = 0
   for (const { start, end } of regions.spans) {
-    spanMasked += body.slice(position, start) + body.slice(start, end).replaceAll(/[^\n\r]/gu, ' ')
+    spanMasked += body.slice(position, start) + body.slice(start, end).replaceAll(/[^\n\r]/gu, () => MASK)
     position = end
   }
   spanMasked += body.slice(position)
   return spanMasked.split('\n').map((line, index) => (regions.blockLines.has(index) ? '' : line)).join('\n')
-    .replaceAll(HTML_COMMENT_PATTERN, comment => comment.replaceAll(/[^\n]/gu, ' '))
+    .replaceAll(HTML_COMMENT_PATTERN, comment => comment.replaceAll(/[^\n]/gu, () => MASK))
 }

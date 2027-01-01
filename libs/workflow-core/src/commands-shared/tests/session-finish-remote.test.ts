@@ -152,7 +152,7 @@ describe('collectClosingIssueNumbers', () => {
   ])('PR が次のとき（$name）、閉じる Issue の番号を集める', async (row) => {
     await explains(`閉じる Issue の番号を集める \`collectClosingIssueNumbers\` のテストです。PR の宛先とブランチ名の場合（\`${row.name}\`）に、閉じる対象の Issue の番号を返すことを確認します。`)
     const sample = givenStepSync(`${row.name}の PR がある`, (): Partial<PullRequestForFinish> => ({ body: 'Closes #11\n', closing_issues: [{ owner: 'acme', repository: 'demo', number: 10 }, { owner: 'acme', repository: 'other', number: 13 }], ...row.sample }))
-    const numbers = whenStepSync('閉じる Issue の番号を集める', () => [...collectClosingIssueNumbers(pullRequest(sample), HOME)].toSorted((a, b) => a - b))
+    const numbers = whenStepSync('閉じる Issue の番号を集める', () => [...collectClosingIssueNumbers(pullRequest(sample), HOME, 'github.com')].toSorted((a, b) => a - b))
     thenStepSync(`閉じる対象の番号 ${row.expected.join('・')} を返す`, () => {
       expect(numbers).toEqual(row.expected)
     })
