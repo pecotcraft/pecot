@@ -85,3 +85,33 @@ Feature: pages-deploy
       Then 公開が 1 回やり直される
       And ドキュメントサイトの公開が失敗する
       And 公開した内容が配信されないことを示すメッセージが表示される
+
+  @req-pages-deploy-008
+  Rule: pages-deploy は、もし開発版の commit が main に無いなら、開発版を保管しない
+
+    @system-integration @scenario-pages-deploy-009
+    Scenario: main に無い commit の開発版の保管を開始すると、保管しない
+      Given 保管用のブランチに、main の新しい commit の開発版が保管されている
+      And 別の開発版の commit が、main に無い
+      When GitHub が、その commit の開発版の保管を開始する
+      Then 開発版の commit が main に無いことが表示される
+      And 保管用のブランチの内容が変わらない
+
+  @req-pages-deploy-009
+  Rule: pages-deploy は、開発版を保管すると、同時に追加されたほかの保管の内容を上書きしない
+
+    @system-integration @scenario-pages-deploy-010
+    Scenario: 開発版の保管の途中で PR のプレビューが追加されると、開発版とプレビューを両方とも保管する
+      Given 開発版の保管の途中で、保管用のブランチに PR #9 のプレビューが追加される
+      When GitHub が、開発版の保管を開始する
+      Then 2 回目の試行で、開発版が保管される
+      And PR #9 のプレビューが、保管用のブランチに残る
+
+    @system @scenario-pages-deploy-011
+    Scenario: 開発版の保管の途中で PR のプレビューが 2 回連続して追加されると、開発版と 2 つのプレビューをすべて保管する
+      Given 開発版の 1 回目の保管の途中で、保管用のブランチに PR #9 のプレビューが追加される
+      And 開発版の 2 回目の保管の途中で、保管用のブランチに PR #10 のプレビューが追加される
+      When GitHub が、開発版の保管を開始する
+      Then 3 回目の試行で、開発版が保管される
+      And PR #9 のプレビューが、保管用のブランチに残る
+      And PR #10 のプレビューが、保管用のブランチに残る

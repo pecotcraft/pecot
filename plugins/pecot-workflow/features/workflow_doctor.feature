@@ -209,3 +209,15 @@ Feature: workflow_doctor
       When エージェントが、ボードの同期に必要な設定を確認する
       Then 必要な設定が、すべてあると判定される
       And App の登録の手順が、案内されない
+
+  @req-workflow_doctor-011
+  Rule: `workflow_doctor` は、もしワークフローか action の版がプラグインの版より古いなら、更新が必要と判定する
+
+    1 行目に版の記載が無いファイルは、古いファイルとして扱います。
+
+    @component-integration @scenario-workflow_doctor-022
+    Scenario: 必要な設定を確認すると、action だけが 3.0.0 の `pecot-board-sync.yml` を、更新が必要と判定する
+      Given リポジトリに、利用者が変更していない、プラグインと同じ版の `pecot-board-sync.yml` がある
+      And `pecot-board-sync.yml` の action だけが、3.0.0 になっている
+      When エージェントが、ボードの同期に必要な設定を確認する
+      Then `pecot-board-sync.yml` の更新が必要と判定される

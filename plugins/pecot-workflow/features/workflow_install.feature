@@ -135,3 +135,28 @@ Feature: workflow_install
       When エージェントが、自動レビューのワークフローの更新が必要かを確認する
       Then `pecot-review.yml` が無いと返される
       And `pecot-review.yml` が作成されない
+
+  @req-workflow_install-009
+  Rule: `workflow_install` は、もしワークフローか action の版がプラグインの版より古いなら、更新が必要と判定する
+
+    1 行目に版の記載が無いファイルは、古いファイルとして扱います。
+
+    @component-integration @scenario-workflow_install-015
+    Scenario: 更新が必要かを確認すると、action だけが 3.0.0 の `pecot-board-sync.yml` を、更新が必要と判定する
+      Given リポジトリに、利用者が変更していない、プラグインと同じ版の `pecot-board-sync.yml` がある
+      And `pecot-board-sync.yml` の action だけが、3.0.0 になっている
+      When エージェントが、ボードの同期のワークフローの更新が必要かを確認する
+      Then `pecot-board-sync.yml` の更新が必要と判定される
+
+    @component-integration @scenario-workflow_install-016
+    Scenario: Dependabot が action をプラグインより新しい版に更新していると、最新と判定する
+      Given リポジトリに、プラグインと同じ版の `pecot-board-sync.yml` がある
+      And Dependabot が、`pecot-board-sync.yml` の action を、プラグインより新しい版に更新している
+      When エージェントが、ボードの同期のワークフローの更新が必要かを確認する
+      Then `pecot-board-sync.yml` が、最新と判定される
+
+    @component-integration @scenario-workflow_install-017
+    Scenario: 版の記載の無い `pecot-review.yml` があると、更新が必要と判定する
+      Given リポジトリに、版の記載の無い `pecot-review.yml` がある
+      When エージェントが、自動レビューのワークフローの更新が必要かを確認する
+      Then `pecot-review.yml` の更新が必要と判定される
