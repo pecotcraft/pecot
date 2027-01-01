@@ -854,9 +854,8 @@ def apply_scenarios(directory: Path, rules: Mapping[str, str]) -> list[str]:
             (rule for key, rule in rules.items() if tail and f"/{key}".endswith(f"/{tail}")), None
         )
         if rule is not None:
-            file.write_text(
-                json.dumps(_with_story(result, rule), ensure_ascii=False), encoding="utf-8"
-            )
+            # UTF-8 に変換できない文字を含む結果があるので、json.dumps の既定のエスケープで保存する
+            file.write_text(json.dumps(_with_story(result, rule)), encoding="utf-8")
     return removed
 
 
