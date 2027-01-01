@@ -704,8 +704,12 @@ for (const [name, respondWith] of Object.entries(RATE_LIMIT_RESPONSES)) {
     respondToDependabotPrs(deps, respondWith);
     await assert.rejects(createHandler(deps)(SCHEDULER_EVENT), /dispatch failed/);
     assert.deepEqual(
-      dispatchCalls(calls).map((c) => c.url),
-      [SECURITY_WORKFLOW_URL, DEPENDABOT_WORKFLOW_URL],
+      calls.map((c) => c.url),
+      [
+        "https://api.github.com/app/installations/999/access_tokens",
+        SECURITY_WORKFLOW_URL,
+        DEPENDABOT_WORKFLOW_URL,
+      ],
     );
     const base = { via: "scheduler", app: "scheduler" };
     assert.deepEqual(logs.slice(1), [

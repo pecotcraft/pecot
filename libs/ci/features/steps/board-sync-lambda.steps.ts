@@ -33,6 +33,7 @@ const ALERT = { rawPath: '/security-alerts', event: 'dependabot_alert' }
 const PULL_REQUEST = { rawPath: '/dependabot-prs', event: 'pull_request' }
 const SECRETS = new Map([['security-alerts', 'security-alerts-secret'], ['dependabot-prs', 'dependabot-prs-secret']])
 const TOKEN = 'ghs_secret_token'
+const TOKEN_PATH = '/access_tokens'
 const RATE_LIMIT_MESSAGE = 'You have exceeded a secondary rate limit'
 const WORKFLOWS = ['security-alerts.yml', 'dependabot-prs.yml', 'pecot-board-sync.yml', 'issue-surface-drift.yml']
 const ENVIRONMENT = {
@@ -78,7 +79,10 @@ async function handler(state: Lambda): Promise<Handler> {
   if (typeof create !== 'function') throw new TypeError('createHandler が無い')
   const now = Date.parse('2026-11-09T00:00:00Z')
   const respond = (url: string): Response => {
-    if (url.endsWith('/access_tokens')) return Response.json({ token: TOKEN, expires_at: new Date(now + 3_600_000).toISOString() }, { status: 201 })
+    if (url.endsWith(TOKEN_PATH)) {
+      state.calls.push({ url, status: 201 })
+      return Response.json({ token: TOKEN, expires_at: new Date(now + 3_600_000).toISOString() }, { status: 201 })
+    }
     const failure = state.failures.get(workflowOf(url))
     const status = failure?.status ?? state.dispatchStatus
     state.calls.push({ url, status })
@@ -143,7 +147,7 @@ function started(world: CiWorld): string[] {
 
 // GitHub が起動の要求を受信したワークフロー
 function received(world: CiWorld): string[] {
-  return lambda(world).calls.map(call => workflowOf(call.url))
+  return lambda(world).calls.filter(call => !call.url.endsWith(TOKEN_PATH)).map(call => workflowOf(call.url))
 }
 
 // 起動できなかったワークフローのログ
@@ -243,8 +247,10 @@ Then('GitHub が、各要求を、前の要求への応答の後に受信する'
 })
 
 Then('GitHub が、`dependabot-prs.yml` の起動の要求の後に、ほかの要求を受信しない', function (this: CiWorld) {
-  const workflows = received(this)
-  assert.deepEqual(workflows.slice(workflows.indexOf('dependabot-prs.yml')), ['dependabot-prs.yml'])
+  const { calls } = lambda(this)
+  const rejected = calls.findIndex(call => workflowOf(call.url) === 'dependabot-prs.yml')
+  assert.notEqual(rejected, -1)
+  assert.deepEqual(calls.slice(rejected + 1), [])
 })
 
 Then('ログに、`dependabot-prs.yml`・`pecot-board-sync.yml`・`issue-surface-drift.yml` を起動できなかったことが出力される', function (this: CiWorld) {
