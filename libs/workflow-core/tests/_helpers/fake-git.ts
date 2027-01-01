@@ -20,6 +20,10 @@ export interface GitResponse {
   true なら、呼び出されなくても problems() に出さない。状態を読むだけの git に使う
   */
   readonly isOptional?: boolean
+  /**
+  応答と一緒に作成するディレクトリの絶対パス。コンフリクトで停止した rebase の `.git/rebase-merge` などに使う
+  */
+  readonly createdDirectory?: string
 }
 
 export interface GitCall {
@@ -75,9 +79,10 @@ export function installFakeGit(bin: string): FakeGit {
   const install = (): void => {
     const cases = Array.from(answers.values(), (answer, index) => {
       const file = path.join(responses, String(index))
+      const { createdDirectory } = answer.response
       writeFileSync(`${file}.stdout`, answer.response.stdout ?? '')
       writeFileSync(`${file}.stderr`, answer.response.stderr ?? '')
-      return `  ${patternOf(answer)}) answer=${String(index)}; status=${String(answer.response.status ?? 0)} ;;\n`
+      return `  ${patternOf(answer)}) answer=${String(index)}; status=${String(answer.response.status ?? 0)}${createdDirectory === undefined ? '' : `; /bin/mkdir -p ${shellQuote(createdDirectory)}`} ;;\n`
     })
     installFakeExecutable(bin, 'git', String.raw`directory=$PWD
 while [ "$1" = -C ]; do directory=$(cd "$directory" && cd "$2" && pwd -P); shift 2; done

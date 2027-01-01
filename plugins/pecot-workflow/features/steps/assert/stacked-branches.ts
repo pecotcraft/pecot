@@ -13,8 +13,8 @@ import type { Sandbox } from '../../../cli/tests/parity/setup.js'
 import { problemsOf } from './check-problems.js'
 import { callTools, configFiles, connect, git, sandboxOf, stateOf, writeTree } from './common-tools-world.js'
 import type { Result } from './common-tools-world.js'
-import { doublesOf, hasDoubles } from './doubles.js'
-import { addPullRequest, cloneOf, commitAt, listedPullRequests, listedWithout, RECORDED_SHA, remoteHeadResponse, setParent, setParentPullRequest, useBuiltServer } from './work-branches.js'
+import { doublesOf, hasDoubles, isComponentIntegration } from './doubles.js'
+import { addPullRequest, cloneOf, commitAt, connectRemote, createPushedBranch, hasBranch, listedPullRequests, listedWithout, RECORDED_SHA, recordStart, remoteHeadResponse, setParent, setParentPullRequest, useBuiltServer } from './work-branches.js'
 
 const LOWER = 'feat/demo/11'
 const UPPER = 'feat/demo/12'
@@ -30,6 +30,20 @@ const SHA = {
   integration: '4'.repeat(40),
   upperRewritten: '5'.repeat(40),
   merged: '6'.repeat(40),
+  added: '7'.repeat(40),
+  lowerRewritten: '8'.repeat(40),
+  remoteOnly: '9'.repeat(40),
+}
+
+const ONLY_IN_MERGE = 'only-in-merge.txt'
+// 1 件目の PR のマージより後の日時
+const AFTER_MERGE = '2026-11-03T00:00:00Z'
+const PARENT_PULL_REQUEST = 20
+const SECOND_PULL_REQUEST = 22
+
+interface Commit {
+  readonly sha: string
+  readonly subject: string
 }
 
 interface Snapshot {
@@ -55,6 +69,14 @@ interface Stack {
   git のテストダブルで、子の commit の移動先になる commit
   */
   onto: string | undefined
+  /**
+  スタックし直すと子のブランチから無くなる、親のブランチの commit
+  */
+  dropped: Commit | undefined
+  /**
+  スタックし直す前の、手元のブランチごとの先頭
+  */
+  heads: ReadonlyMap<string, string>
 }
 
 const STACKS = new WeakMap<World, Stack>()
@@ -66,7 +88,8 @@ function repositoryOf(world: World): Stack {
   const sandbox = clone ?? sandboxOf(world, 'ghes.example.com')
   if (clone === undefined) writeTree(sandbox.repositoryDirectory, configFiles())
   else useBuiltServer(world)
-  const created: Stack = { sandbox, isStacked: false, origin: undefined, before: undefined, child: undefined, onto: undefined }
+  if (isComponentIntegration(world)) connectRemote(world, sandbox)
+  const created: Stack = { sandbox, isStacked: false, origin: undefined, before: undefined, child: undefined, onto: undefined, dropped: undefined, heads: new Map() }
   STACKS.set(world, created)
   return created
 }
@@ -144,13 +167,17 @@ function respondToRestack(world: World): void {
 }
 
 // 子の commit を base の先頭 onto へ移動する rebase と、その前後に pr_restack が読み取る差
-function respondToRebase(world: World, base: string, onto: string, mergeBase: string): void {
+function respondToRebase(world: World, base: string, onto: string, mergeBase: string, start: string = SHA.lowerAtStack): void {
   repositoryOf(world).onto = onto
   respond(world, {
+    [`rev-list --right-only --cherry-pick --no-merges ${onto}...${start} --`]: { isOptional: true },
+    [`rev-list --merges ${start} ^${onto} --`]: { isOptional: true },
+    [`rev-list --merges ${SHA.upper} ^${onto} ^${start} --`]: { isOptional: true },
+    [`rev-list --merges origin/${UPPER} ^${SHA.upper} ^${onto} ^${start} --`]: { isOptional: true },
     ...commitAt(`origin/${base}`, onto),
     [`merge-base --is-ancestor ${onto} HEAD`]: { status: 1, isOptional: true },
-    [`rebase --no-update-refs --onto ${onto} ${SHA.lowerAtStack}`]: { stderr: `Rebasing (1/1)\r\r${' '.repeat(80)}\rSuccessfully rebased and updated refs/heads/${UPPER}.\n` },
-    [`rev-list --right-only --cherry-pick --no-merges ${SHA.upper}...origin/${UPPER} ^${onto} ^${SHA.lowerAtStack} --`]: { isOptional: true },
+    [`rebase --no-update-refs --onto ${onto} ${start}`]: { stderr: `Rebasing (1/1)\r\r${' '.repeat(80)}\rSuccessfully rebased and updated refs/heads/${UPPER}.\n` },
+    [`rev-list --right-only --cherry-pick --no-merges ${SHA.upper}...origin/${UPPER} ^${onto} ^${start} --`]: { isOptional: true },
     [`merge-base ${onto} origin/${UPPER}`]: { stdout: `${mergeBase}\n`, isOptional: true },
     [`merge-base HEAD origin/${base}`]: { stdout: `${onto}\n`, isOptional: true },
   })
@@ -160,7 +187,7 @@ function respondToRebase(world: World, base: string, onto: string, mergeBase: st
 function stack(world: World, options: { readonly isPushed?: boolean, readonly isRecorded?: boolean, readonly from?: string } = {}): void {
   const current = repositoryOf(world)
   if (current.isStacked) return
-  setParent(world, 20, LOWER)
+  setParent(world, PARENT_PULL_REQUEST, LOWER)
   setParentPullRequest(world, 'open')
   if (hasDoubles(world)) {
     respondToRestack(world)
@@ -183,6 +210,8 @@ const FORCED_PUSH: Record<string, GitResponse> = {
   [`push --force-with-lease=${UPPER}:${SHA.upper} origin ${UPPER}`]: { stderr: `To github.com:acme/demo.git\n + ${SHA.upper.slice(0, 7)}...${SHA.upperRewritten.slice(0, 7)} ${UPPER} -> ${UPPER} (forced update)\n` },
 }
 
+const OPTIONAL_PUSH: Readonly<Record<string, GitResponse>> = Object.fromEntries(Object.entries(FORCED_PUSH).map(([line, response]) => [line, { ...response, isOptional: true }]))
+
 // base のブランチの先頭が、記録と異なる commit になる
 function respondToAdvancedBase(world: World, base: string): void {
   respondToRebase(world, base, SHA.advanced, SHA.main)
@@ -193,29 +222,111 @@ function deleteLower(world: World): void {
   remote(world, 'update-ref', '-d', `refs/heads/${LOWER}`)
 }
 
-function squash(world: World, branch: string, target: string): void {
+function squash(world: World, branch: string, target: string, next = UPPER): void {
   run(world, 'fetch', '-q', 'origin')
   run(world, 'checkout', '-q', '--detach', `origin/${target}`)
   run(world, 'merge', '-q', '--squash', `origin/${branch}`)
   run(world, 'commit', '-q', '-m', `squash ${branch}`)
   run(world, 'push', '-q', 'origin', `HEAD:refs/heads/${target}`)
-  run(world, 'checkout', '-q', UPPER)
+  run(world, 'checkout', '-q', next)
 }
 
 function squashLowerInto(world: World, target: string): void {
   if (hasDoubles(world)) respond(world, remoteHeadResponse(LOWER, SHA.lowerAtStack))
-  else squash(world, LOWER, target)
-  setParentPullRequest(world, 'merged', target)
+  const headSha = hasDoubles(world) ? SHA.lowerAtStack : remoteHead(world, LOWER)
+  if (!hasDoubles(world)) squash(world, LOWER, target)
+  setParentPullRequest(world, 'merged', target, headSha)
 }
 
 // 親のブランチより下のブランチを、target にマージする
 function squashInto(world: World, branch: string, target: string): void {
+  if (!existsSync(workFile(world, RECORD))) {
+    squashBeforeStack(world, branch, target)
+    return
+  }
+  const headSha = hasDoubles(world) ? undefined : remoteHead(world, branch)
   if (hasDoubles(world)) {
     respondToRebase(world, target, SHA.merged, SHA.main)
     respond(world, { ...remoteHeadResponse(target, SHA.merged), ...FORCED_PUSH })
   }
   else squash(world, branch, target)
-  addPullRequest(world, branch, 'merged', target)
+  addPullRequest(world, branch, 'merged', target, { headSha })
+}
+
+// スタックする前に、branch を作成して target にマージする
+function squashBeforeStack(world: World, branch: string, target: string): void {
+  if (branch === LOWER) setParent(world, PARENT_PULL_REQUEST, branch)
+  if (!hasDoubles(world)) {
+    if (!hasBranch(world, branch)) createPushedBranch(world, branch, 'main')
+    squash(world, branch, target, branch)
+  }
+  const headSha = hasDoubles(world) ? SHA.lowerAtStack : remoteHead(world, branch)
+  addPullRequest(world, branch, 'merged', target, { headSha, ...branch === LOWER && { number: PARENT_PULL_REQUEST } })
+}
+
+function lastCommit(world: World, reference: string): Commit {
+  return { sha: run(world, 'rev-parse', reference), subject: run(world, 'log', '-1', '--format=%s', reference) }
+}
+
+// マージの後に追加した commit か、書き換えた commit を、pr_restack が読み取る応答にする
+function respondToDropped(world: World, commit: Commit, options: { readonly mergedHead: string, readonly isAfterMergedHead: boolean, readonly committedAt: string }): void {
+  const isOptional = true
+  const { mergedHead, isAfterMergedHead, committedAt } = options
+  respond(world, {
+    ...commitAt(mergedHead, mergedHead),
+    [`rev-list --right-only --cherry-pick --no-merges ${SHA.merged}...${commit.sha} --`]: { stdout: `${commit.sha}\n`, isOptional },
+    [`rev-list --merges ${commit.sha} ^${SHA.merged} --`]: { isOptional },
+    [`rev-list ${commit.sha} ^${SHA.merged} ^${mergedHead} --`]: { stdout: `${commit.sha}\n`, isOptional },
+    [`merge-base --is-ancestor ${mergedHead} ${commit.sha}`]: { status: isAfterMergedHead ? 0 : 1, isOptional },
+    [`log --no-walk=unsorted --format=%H%x09%cI%x09%s ${commit.sha} --`]: { stdout: `${commit.sha}\t${committedAt}\t${commit.subject}\n`, isOptional },
+  })
+}
+
+// PR のマージの後に、branch に commit を 1 件追加する
+function addAfterMerge(world: World, branch: string): void {
+  const current = repositoryOf(world)
+  if (hasDoubles(world)) {
+    current.dropped = { sha: SHA.added, subject: 'added' }
+    return
+  }
+  run(world, 'checkout', '-q', branch)
+  commitFile(world, 'added.txt', 'added\n', 'added')
+  run(world, 'push', '-q', 'origin', branch)
+  current.dropped = lastCommit(world, branch)
+}
+
+// マージの後の commit の上に、子のブランチを作成する
+function stackOnDropped(world: World, base: string): void {
+  const current = repositoryOf(world)
+  const { dropped } = current
+  if (dropped === undefined) throw new Error('マージの後の commit がありません')
+  current.isStacked = true
+  recordStart(world, { base, ...base === LOWER && { stackedOn: 11 } }, dropped.sha)
+  if (hasDoubles(world)) {
+    respondToRestack(world)
+    respondToRebase(world, 'main', SHA.merged, SHA.main, dropped.sha)
+    respondToDropped(world, dropped, { mergedHead: SHA.lowerAtStack, isAfterMergedHead: true, committedAt: AFTER_MERGE })
+    respond(world, {
+      [`merge-base --is-ancestor ${dropped.sha} HEAD`]: { isOptional: true },
+      // commit が失われる誤りを、rebase と push の実行として検出する
+      [`rebase --no-update-refs --onto ${SHA.merged} ${dropped.sha}`]: { isOptional: true },
+      ...OPTIONAL_PUSH,
+    })
+    return
+  }
+  run(world, 'checkout', '-q', '-b', UPPER, dropped.sha)
+  commitFile(world, 'upper.txt', 'upper\n', 'upper')
+  run(world, 'push', '-q', '-u', 'origin', UPPER)
+  current.origin = localHead(world)
+}
+
+// main をマージしたマージコミットを、子のブランチに作成する
+function mergeMain(world: World): void {
+  stack(world)
+  if (hasDoubles(world)) return
+  pushCommit(world, 'origin/main', 'main', 'main.txt', 'main\n')
+  run(world, 'merge', '-q', '--no-edit', 'origin/main')
+  repositoryOf(world).origin = localHead(world)
 }
 
 // branches を下から順にスタックし、その上に親と子のブランチをスタックする
@@ -283,6 +394,14 @@ function rebaseState(world: World): string {
 
 function snapshot(world: World): Snapshot {
   return { local: localHead(world), remote: remoteHead(world, UPPER), rebase: rebaseState(world), file: attempt(() => readFileSync(workFile(world, 'upper.txt'), 'utf8')) }
+}
+
+function localHeads(world: World): ReadonlyMap<string, string> {
+  const lines = run(world, 'for-each-ref', '--format=%(refname:short) %(objectname)', 'refs/heads').split('\n')
+  return new Map(lines.map((line): [string, string] => {
+    const [branch = '', sha = ''] = line.split(' ', 2)
+    return [branch, sha]
+  }))
 }
 
 function beforeOf(world: World): Snapshot {
@@ -353,6 +472,17 @@ Given('remote の `feat\\/demo\\/11` が、強制 push で別の commit に書�
 })
 
 Given(/^remote の `([\w/-]+)` に、`upper\.txt` の別の変更が追加されている$/u, function (this: World, branch: string) {
+  if (hasDoubles(this)) {
+    const merges = `rev-list --merges ${SHA.upper} ^${SHA.advanced} ^${SHA.lowerAtStack} --`
+    respondToRebase(this, branch, SHA.advanced, SHA.main)
+    respond(this, {
+      ...remoteHeadResponse(branch, SHA.advanced),
+      [merges]: { stdout: `${SHA.upper}\n`, isOptional: true },
+      [`rebase --no-update-refs --onto ${SHA.advanced} ${SHA.lowerAtStack}`]: { status: 1, stderr: 'CONFLICT (add/add): Merge conflict in upper.txt\n', createdDirectory: workFile(this, '.git/rebase-merge') },
+      'diff --name-only --diff-filter=U': { stdout: 'upper.txt\n' },
+    })
+    return
+  }
   pushCommit(this, `origin/${branch}`, branch, 'upper.txt', branch === LOWER ? 'lower\n' : 'main\n')
 })
 
@@ -362,6 +492,95 @@ Given(/^親の PR が、squash で `([\w/-]+)` にマージされている$/u, f
 
 Given(/^`([\w/-]+)` の PR が、squash で `([\w/-]+)` にマージされている$/u, function (this: World, branch: string, target: string) {
   squashInto(this, branch, target)
+})
+
+Given(/^`([\w/-]+)` の 1 件目の PR が、squash で `([\w/-]+)` にマージされている$/u, function (this: World, branch: string, target: string) {
+  squashInto(this, branch, target)
+})
+
+Given(/^(?:1 件目の )?PR のマージの後に、`([\w/-]+)` に commit が 1 件追加されている$/u, function (this: World, branch: string) {
+  addAfterMerge(this, branch)
+})
+
+Given('PR のマージの後に、`feat\\/demo\\/11` が、強制 push で `main` の上の新しい commit に書き換えられている', function (this: World) {
+  const { sandbox } = repositoryOf(this)
+  run(this, 'checkout', '-q', '-B', LOWER, 'origin/main')
+  writeFileSync(workFile(this, 'new.txt'), 'new\n')
+  run(this, 'add', 'new.txt')
+  git(sandbox.repositoryDirectory, ['commit', '-q', '-m', 'new'], { ...baseEnvironment(sandbox), GIT_COMMITTER_DATE: AFTER_MERGE })
+  run(this, 'push', '-q', '--force', 'origin', LOWER)
+  repositoryOf(this).dropped = lastCommit(this, LOWER)
+})
+
+Given(/^(?:追加された|新しい) commit の上にスタックしたブランチ `feat\/demo\/12` が、remote に push されている$/u, function (this: World) {
+  stackOnDropped(this, LOWER)
+})
+
+Given('ブランチ `feat\\/demo\\/12` の作業が、追加された commit の上から開始され、remote に push されている', function (this: World) {
+  stackOnDropped(this, 'integration/demo')
+})
+
+Given('`feat\\/demo\\/11` の 2 件目の PR が、マージされずに閉じている', function (this: World) {
+  addPullRequest(this, LOWER, 'closed', 'main', { number: SECOND_PULL_REQUEST, time: AFTER_MERGE, headSha: repositoryOf(this).dropped?.sha })
+})
+
+Given('`feat\\/demo\\/10` の PR のマージの後に、`feat\\/demo\\/11` の PR が、`feat\\/demo\\/10` にマージされている', function (this: World) {
+  const headSha = remoteHead(this, LOWER)
+  squash(this, LOWER, 'feat/demo/10')
+  addPullRequest(this, LOWER, 'merged', 'feat/demo/10', { number: PARENT_PULL_REQUEST, time: AFTER_MERGE, headSha })
+  repositoryOf(this).dropped = lastCommit(this, LOWER)
+})
+
+Given('ブランチ `feat\\/demo\\/10` とブランチ `feat\\/demo\\/11` が、remote から削除されている', function (this: World) {
+  for (const branch of ['feat/demo/10', LOWER]) remote(this, 'update-ref', '-d', `refs/heads/${branch}`)
+})
+
+Given('`feat\\/demo\\/11` の commit が、強制 push で書き換えられている', function (this: World) {
+  repositoryOf(this).dropped = { sha: SHA.lowerAtStack, subject: 'lower' }
+})
+
+Given('書き換えの後に、`feat\\/demo\\/11` の PR が、squash で `main` にマージされている', function (this: World) {
+  const { dropped } = repositoryOf(this)
+  if (dropped === undefined) throw new Error('書き換えの前の commit がありません')
+  respondToRebase(this, 'main', SHA.merged, SHA.main)
+  respondToDropped(this, dropped, { mergedHead: SHA.lowerRewritten, isAfterMergedHead: false, committedAt: '2026-01-01T00:00:00Z' })
+  respond(this, FORCED_PUSH)
+  setParentPullRequest(this, 'merged', 'main', SHA.lowerRewritten)
+})
+
+Given('`feat\\/demo\\/11` の上にスタックしたブランチ `feat\\/demo\\/12` で、`main` をマージしたマージコミットが作成されている', function (this: World) {
+  mergeMain(this)
+})
+
+Given('マージコミットだけに、`only-in-merge.txt` の変更がある', function (this: World) {
+  if (hasDoubles(this)) {
+    respond(this, { [`show --remerge-diff --format= --name-only -z ${SHA.upper} --`]: { stdout: `${ONLY_IN_MERGE}\0`, isOptional: true } })
+    return
+  }
+  writeFileSync(workFile(this, ONLY_IN_MERGE), 'merge\n')
+  run(this, 'add', ONLY_IN_MERGE)
+  run(this, 'commit', '-q', '--amend', '--no-edit')
+  run(this, 'push', '-q', 'origin', UPPER)
+  repositoryOf(this).origin = localHead(this)
+})
+
+// main の新しい commit を含めると、通常の commit だけで停止するので、main の今の先頭を第 2 の親にする
+function mergeOnRemote(world: World): void {
+  const local = localHead(world) ?? ''
+  const sha = run(world, 'commit-tree', '-m', 'merge main', '-p', local, '-p', 'origin/main', run(world, 'write-tree'))
+  run(world, 'push', '-q', '--force', 'origin', `${sha}:refs/heads/${UPPER}`)
+  run(world, 'update-ref', `refs/remotes/origin/${UPPER}`, local)
+}
+
+Given('remote の `feat\\/demo\\/12` に、`main` をマージしたマージコミットが追加されている', function (this: World) {
+  mergeOnRemote(this)
+})
+
+Given('追加されたマージコミットだけに、`only-in-merge.txt` の変更がある', function (this: World) {
+  writeFileSync(workFile(this, ONLY_IN_MERGE), 'merge\n')
+  run(this, 'add', ONLY_IN_MERGE)
+  mergeOnRemote(this)
+  run(this, 'reset', '-q', '--hard')
 })
 
 Given('親のブランチ `feat\\/demo\\/11` が、remote から削除されている', function (this: World) {
@@ -389,6 +608,20 @@ Given('子のブランチが、親のブランチの新しい先頭にスタッ�
 })
 
 Given('remote の `feat\\/demo\\/12` に、手元に無い commit が 1 件追加されている', function (this: World) {
+  if (hasDoubles(this)) {
+    const isOptional = true
+    const excluded = `^${SHA.advanced} ^${SHA.lowerAtStack} --`
+    respond(this, {
+      ...commitAt(`origin/${UPPER}`, SHA.remoteOnly),
+      ...OPTIONAL_PUSH,
+      [`rev-list --right-only --cherry-pick --no-merges ${SHA.upper}...origin/${UPPER} ${excluded}`]: { stdout: `${SHA.remoteOnly}\n`, isOptional },
+      [`rev-list --right-only --cherry-pick --no-merges HEAD...origin/${UPPER} ${excluded}`]: { stdout: `${SHA.remoteOnly}\n`, isOptional },
+      [`reflog show --format=%H refs/heads/${UPPER}`]: { stdout: `${SHA.upper}\n`, isOptional },
+      [`rev-list ${SHA.remoteOnly} ^${SHA.upper} --`]: { stdout: `${SHA.remoteOnly}\n`, isOptional },
+      [`reset --quiet --hard ${SHA.upper}`]: {},
+    })
+    return
+  }
   const local = localHead(this) ?? ''
   pushCommit(this, `origin/${UPPER}`, UPPER, 'remote-only.txt', 'remote\n')
   run(this, 'update-ref', `refs/remotes/origin/${UPPER}`, local)
@@ -468,7 +701,10 @@ Given('子の PR の本文に、`Closes` が無い', function (this: World) {
 
 async function callRestack(world: World, arguments_: Readonly<Record<string, unknown>>): Promise<void> {
   const current = repositoryOf(world)
-  if (!hasDoubles(world)) current.before = snapshot(world)
+  if (!hasDoubles(world)) {
+    current.before = snapshot(world)
+    current.heads = localHeads(world)
+  }
   else if (!current.isStacked) respondToRestack(world)
   await callTools(world, [{ name: 'pr_restack', arguments: arguments_ }])
 }
@@ -528,6 +764,17 @@ function valueOf(world: World, key: string): unknown {
 
 function detailOf(world: World): string {
   return String(valueOf(world, 'detail'))
+}
+
+function droppedLine(world: World): string {
+  const { dropped } = repositoryOf(world)
+  if (dropped === undefined) throw new Error('親のブランチの commit がありません')
+  return `${dropped.sha.slice(0, 7)} ${dropped.subject}`
+}
+
+function assertUnmerged(world: World): void {
+  assert.deepEqual({ isError: resultOf(world).isError, kind: valueOf(world, 'kind') }, { isError: true, kind: 'pr-state' }, JSON.stringify(resultOf(world).structuredContent))
+  assert.ok(detailOf(world).includes(droppedLine(world)), detailOf(world))
 }
 
 function firstLine(text: string): string {
@@ -715,7 +962,50 @@ Then('手元の子のブランチが、変化しない', function (this: World) 
   else assert.equal(snapshot(this).local, beforeOf(this).local)
 })
 
+Then(/^手元の `([\w/-]+)` が、変化しない$/u, function (this: World, branch: string) {
+  const before = repositoryOf(this).heads.get(branch)
+  assert.ok(before !== undefined, `${branch} がありません`)
+  assert.equal(localHeads(this).get(branch), before)
+})
+
+Then('未マージの commit として、追加された commit が案内される', function (this: World) {
+  assertUnmerged(this)
+})
+
+Then('未マージの commit として、新しい commit が案内される', function (this: World) {
+  assertUnmerged(this)
+})
+
+Then('未マージの commit として、`feat\\/demo\\/11` の commit が案内される', function (this: World) {
+  assertUnmerged(this)
+})
+
+Then('未マージの commit の扱いを、利用者に確認するように案内される', function (this: World) {
+  assert.match(detailOf(this), /ask the user whether to keep these commits/u)
+})
+
+Then('子のブランチから削除した commit として、書き換えの前の commit が、警告に表示される', function (this: World) {
+  const warnings = succeeded(this)['warnings']
+  assert.ok(Array.isArray(warnings), 'warnings が無い')
+  const found = warnings.map(String).filter(warning => warning.includes('removed from'))
+  assert.equal(found.length, 1, JSON.stringify(warnings))
+  assert.ok(found[0]?.includes(droppedLine(this)), found[0])
+})
+
+Then('マージコミットだけに変更があるファイルとして、`only-in-merge.txt` が案内される', function (this: World) {
+  assert.ok(detailOf(this).includes(`changes only in merge commits, which the restack does not keep: ${ONLY_IN_MERGE}`), detailOf(this))
+})
+
+Then('手動でスタックし直し、`only-in-merge.txt` の変更を commit してから、もう一度スタックし直すように案内される', function (this: World) {
+  assert.equal(valueOf(this, 'kind'), 'git-unresolved')
+  assert.match(detailOf(this), /git rebase --onto [\da-f]+ [\da-f]+\n.*commit.*\n.*call pr_restack/u)
+})
+
 Then('remote の子のブランチが、変化しない', function (this: World) {
+  if (hasDoubles(this)) {
+    assert.deepEqual(changesOf(this).filter(([command]) => command === 'push'), [])
+    return
+  }
   assert.equal(snapshot(this).remote, beforeOf(this).remote)
 })
 
@@ -734,6 +1024,10 @@ Then('rebase の途中の状態が残らない', function (this: World) {
 })
 
 Then('手元の子のブランチが、スタックし直す前の位置に戻る', function (this: World) {
+  if (hasDoubles(this)) {
+    assert.deepEqual(changesOf(this).at(-1), ['reset', '--quiet', '--hard', SHA.upper])
+    return
+  }
   assert.equal(localHead(this), repositoryOf(this).origin)
   assert.equal(run(this, 'rev-parse', '--abbrev-ref', 'HEAD'), UPPER)
 })

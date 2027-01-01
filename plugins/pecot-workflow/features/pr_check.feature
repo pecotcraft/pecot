@@ -8,6 +8,7 @@ Feature: pr_check
     @component-integration @scenario-pr_check-001
     Scenario: 本文に Issue を閉じる記載が無いと、`Closes #12` を追加するように案内する
       Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
+      And ブランチ `feat/demo/12` の作業が、`main` から開始されている
       And Task の Issue `#12` のブランチ `feat/demo/12` が、remote に push されている
       When エージェントが、本文に `Closes` の無い PR を作成する前に、内容の誤りを確認する
       Then 本文に `Closes #12` を追加するように案内される
@@ -15,6 +16,7 @@ Feature: pr_check
     @component-integration @scenario-pr_check-002
     Scenario: 本文の記載が別の Issue の `Closes #99` だけだと、`Closes #12` を追加するように案内する
       Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
+      And ブランチ `feat/demo/12` の作業が、`main` から開始されている
       And Task の Issue `#12` のブランチ `feat/demo/12` が、remote に push されている
       When エージェントが、本文に `Closes #99` だけを記載した PR を作成する前に、内容の誤りを確認する
       Then 本文に `Closes #12` を追加するように案内される
@@ -22,6 +24,7 @@ Feature: pr_check
     @component-integration @scenario-pr_check-044
     Scenario: 本文の記載が `Closes: #12` だけだと、誤りを案内しない
       Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
+      And ブランチ `feat/demo/12` の作業が、`main` から開始されている
       And Task の Issue `#12` のブランチ `feat/demo/12` が、remote に push されている
       When エージェントが、本文に `Closes: #12` だけを記載した PR を作成する前に、内容の誤りを確認する
       Then 誤りが案内されない
@@ -29,6 +32,7 @@ Feature: pr_check
     @component-integration @scenario-pr_check-045
     Scenario: 本文の記載が `Closes #12です` だけだと、`Closes #12` を追加するように案内する
       Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
+      And ブランチ `feat/demo/12` の作業が、`main` から開始されている
       And Task の Issue `#12` のブランチ `feat/demo/12` が、remote に push されている
       When エージェントが、本文に `Closes #12です` だけを記載した PR を作成する前に、内容の誤りを確認する
       Then 本文に `Closes #12` を追加するように案内される
@@ -36,6 +40,7 @@ Feature: pr_check
     @component-integration @scenario-pr_check-003
     Scenario: 本文を省略すると、`Closes #12` を追加するように案内する
       Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
+      And ブランチ `feat/demo/12` の作業が、`main` から開始されている
       And Task の Issue `#12` のブランチ `feat/demo/12` が、remote に push されている
       When エージェントが、本文の無い PR を作成する前に、内容の誤りを確認する
       Then 本文に `Closes #12` を追加するように案内される
@@ -43,6 +48,7 @@ Feature: pr_check
     @component-integration @scenario-pr_check-004
     Scenario: `#12` が Epic だと、本文に Issue を閉じる記載が無くても、誤りを案内しない
       Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
+      And ブランチ `feat/demo/12` の作業が、`main` から開始されている
       And Epic の Issue `#12` のブランチ `feat/demo/12` が、remote に push されている
       When エージェントが、本文に `Closes` の無い PR を作成する前に、内容の誤りを確認する
       Then 誤りが案内されない
@@ -78,6 +84,7 @@ Feature: pr_check
     @system-integration @scenario-pr_check-008
     Scenario: push していない commit があると、push するように案内する
       Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
+      And ブランチ `feat/demo/12` の作業が、`main` から開始されている
       And ブランチ `feat/demo/12` に、push していない commit がある
       When エージェントが、PR を作成する前に、内容の誤りを確認する
       Then commit を push するように案内される
@@ -85,6 +92,7 @@ Feature: pr_check
     @system-integration @scenario-pr_check-009
     Scenario: commit していないファイルがあると、commit するように案内する
       Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
+      And ブランチ `feat/demo/12` の作業が、`main` から開始されている
       And ブランチ `feat/demo/12` が、remote に push されている
       And 作業ツリーに、commit していないファイルがある
       When エージェントが、PR を作成する前に、内容の誤りを確認する
@@ -93,6 +101,7 @@ Feature: pr_check
     @system @scenario-pr_check-010
     Scenario: push していない commit と、commit していないファイルの両方があると、2 件の問題を返す
       Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
+      And ブランチ `feat/demo/12` の作業が、`main` から開始されている
       And ブランチ `feat/demo/12` に、push していない commit がある
       And 作業ツリーに、commit していないファイルがある
       When エージェントが、PR を作成する前に、内容の誤りを確認する
@@ -101,6 +110,7 @@ Feature: pr_check
     @system-integration @scenario-pr_check-011
     Scenario: stash に変更が残っていても、commit と push が済んでいると、誤りを案内しない
       Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
+      And ブランチ `feat/demo/12` の作業が、`main` から開始されている
       And 作業の開始の前の変更が、stash に残っている
       And ブランチ `feat/demo/12` が、remote に push されている
       When エージェントが、PR を作成する前に、内容の誤りを確認する
@@ -109,6 +119,7 @@ Feature: pr_check
     @system @scenario-pr_check-012
     Scenario: ブランチが fork に push されていると、origin に無くても、誤りを案内しない
       Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
+      And ブランチ `feat/demo/12` の作業が、`main` から開始されている
       And clone に、`octocat/demo` を指す remote `fork` がある
       And ブランチ `feat/demo/12` が、`fork` だけに push されている
       When エージェントが、`octocat` の fork のブランチから PR を作成する前に、内容の誤りを確認する
@@ -246,13 +257,6 @@ Feature: pr_check
       When エージェントが、base が `integration/demo` の PR を作成する前に、内容の誤りを確認する
       Then 誤りが案内されない
 
-    @component-integration @scenario-pr_check-025
-    Scenario: 作業を開始したブランチの記録が無いと、base に指定した `release` の代わりに、開発ブランチの `main` を案内する
-      Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
-      And 作業を開始したブランチの記録が無いブランチ `feat/demo/12` が、remote に push されている
-      When エージェントが、base が `release` の PR を作成する前に、内容の誤りを確認する
-      Then base を `main` に変更するように案内される
-
   @req-pr_check-007
   Rule: pr_check は、もし親の PR が無いかマージされずに閉じているなら、マージ先を推測せずに、親の PR を開くように案内する
 
@@ -308,6 +312,7 @@ Feature: pr_check
     @component-integration @scenario-pr_check-031
     Scenario: 本文に Issue を閉じる記載が無く、`#12` も読み取っていないと、`#12` の読み取りを案内する
       Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
+      And ブランチ `feat/demo/12` の作業が、`main` から開始されている
       And Task の Issue `#12` のブランチ `feat/demo/12` が、remote に push されている
       And エージェントが、`#12` を読み取っていない
       When エージェントが、本文に `Closes` の無い PR を作成する前に、内容の誤りを確認する
@@ -328,6 +333,7 @@ Feature: pr_check
     @component-integration @scenario-pr_check-033
     Scenario: `main` をチェックアウトして PR の本文だけを更新すると、誤りを案内しない
       Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
+      And ブランチ `feat/demo/12` の作業が、`main` から開始されている
       And ブランチ `feat/demo/12` の PR が開いている
       And 作業ディレクトリで、`main` がチェックアウトされている
       When エージェントが、本文に `Closes #12` を記載して PR を更新する前に、内容の誤りを確認する
@@ -425,3 +431,34 @@ Feature: pr_check
       When エージェントが、base が `main` の PR を作成する前に、内容の誤りを確認する
       Then `integration/demo` の PR がマージされずに、`integration/demo` が削除されたことが案内される
       And `integration/demo` の変更の扱いを、利用者に確認するように案内される
+
+  @req-pr_check-014
+  Rule: `pr_check` は、もし Issue のブランチの作業を開始したブランチを確認できないなら、base を推測せずに、作業を開始したブランチの記録を案内する
+
+    @component-integration @scenario-pr_check-046
+    Scenario: `feat/demo/12` の作業の途中で `feat/demo/11` をチェックアウトして PR の内容を確認すると、`feat/demo/11` の作業を開始したブランチの記録を案内する
+      Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
+      And ブランチ `feat/demo/11` が、`feat/demo/10` から作成され、remote に push されている
+      And ブランチ `feat/demo/12` の作業が、前提の Issue のブランチ `feat/demo/11` から開始されている
+      And 同じ worktree で、`feat/demo/11` がチェックアウトされている
+      When エージェントが、`feat/demo/11` から base が `feat/demo/10` の PR を作成する前に、内容の誤りを確認する
+      Then `feat/demo/11` の作業を開始したブランチを記録するように案内される
+      And base の変更が案内されない
+
+    @component-integration @scenario-pr_check-047
+    Scenario: `feat/demo/12` の作業の途中で、`main` から作成した `feat/demo/30` の PR の内容を確認すると、`feat/demo/30` の作業を開始したブランチの記録を案内する
+      Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
+      And ブランチ `feat/demo/30` が、`main` から作成され、remote に push されている
+      And ブランチ `feat/demo/12` の作業が、前提の Issue のブランチ `feat/demo/11` から開始されている
+      And 同じ worktree で、`feat/demo/30` がチェックアウトされている
+      When エージェントが、`feat/demo/30` から base が `main` の PR を作成する前に、内容の誤りを確認する
+      Then `feat/demo/30` の作業を開始したブランチを記録するように案内される
+
+    @component-integration @scenario-pr_check-048
+    Scenario: `feat/demo/12` の作業の開始が記録されていないと、base に指定した `feat/demo/11` を誤りと判定せずに、作業を開始したブランチの記録を案内する
+      Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
+      And ブランチ `feat/demo/12` が、作業の開始を記録せずに、`feat/demo/11` から作成されている
+      And ブランチ `feat/demo/12` が、remote に push されている
+      When エージェントが、base が `feat/demo/11` の PR を作成する前に、内容の誤りを確認する
+      Then `feat/demo/12` の作業を開始したブランチを記録するように案内される
+      And base の変更が案内されない
