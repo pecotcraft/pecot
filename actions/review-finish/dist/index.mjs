@@ -17263,6 +17263,16 @@ function ensureEnvironmentFile(host) {
     return file;
 }
 
+// 変更の要求の間隔。1 つのインスタンスを、複数のクライアントと gh の実行で共有できる。
+/**
+startedAt（performance.now のミリ秒）から milliseconds が経過するまで待つ。setTimeout は指定した時間より早く完了することがあるので、経過した時間を確認し、不足すればもう一度待つ
+*/
+async function waitSince(startedAt, milliseconds) {
+    const remaining = () => milliseconds - (performance.now() - startedAt);
+    for (let rest = remaining(); rest > 0; rest = remaining())
+        await setTimeout$1(Math.ceil(rest));
+}
+
 // GitHub の応答（REST の JSON と GraphQL の data）を読む補助。
 // Python の dict.get と as_dict に当たる。形が合わないときは、辞書や配列を空として読む。
 // 必須の値が無い、または型が違うときは GitHubAPIError にする（Python は KeyError で落ちる所）。
@@ -17837,7 +17847,7 @@ or authenticate with the GitHub CLI:
                 if (!(error instanceof TransportFailure))
                     throw error;
             }
-            await setTimeout$1(retryDelayMilliseconds(retryCount));
+            await waitSince(performance.now(), retryDelayMilliseconds(retryCount));
         }
         return this.sendOnce(method, url, headers, body);
     }

@@ -219,6 +219,16 @@ export function cardOf(scenario: BoardScenario, number: number): Card {
   return found
 }
 
+/**
+「その Issue」に当たる、ボードの 1 件だけのカード
+*/
+export function onlyCard(scenario: BoardScenario): Card {
+  const cards = scenario.boards.flatMap(board => board.cards)
+  const [card] = cards
+  if (card === undefined || cards.length > 1) throw new Error(`ボードのカードが 1 件ではありません: ${String(cards.length)} 件`)
+  return card
+}
+
 function configOf(scenario: BoardScenario, board: Board): string {
   const repositories = scenario.repositories.map(({ name, developBranch }) => ({ owner: OWNER, name, ...(developBranch !== undefined && { develop_branch: developBranch }) }))
   const project = { number: board.number, id: board.projectId, board_url: `https://${HOST}/orgs/${OWNER}/projects/${String(board.number)}`, fields: FIELDS }

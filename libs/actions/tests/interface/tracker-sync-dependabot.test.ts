@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { JsonObject } from '@pecot/workflow-core/domain/json.js'
 import { JSON_NULL } from '@pecot/workflow-core/domain/json-null.js'
 import { setEnvironment, useIsolatedEnvironment } from '../../../workflow-core/tests/_helpers/environment.js'
+import { useFakeDelay } from '../../../workflow-core/tests/_helpers/fake-delay.js'
 import {
   failedRule,
   HOUR,
@@ -29,12 +30,10 @@ import { givenStep, givenStepSync, thenStep, whenStep } from '../_helpers/step.j
 import { verifies } from '../_helpers/verifies.js'
 
 // 変更の要求の間隔の待機を、待たずに終える
-const { delay } = vi.hoisted(() => ({ delay: vi.fn(async (): Promise<void> => {
-  await Promise.resolve()
-}) }))
-vi.mock('node:timers/promises', () => ({ setTimeout: delay }))
+vi.mock('node:timers/promises', async () => await import('../../../workflow-core/tests/_helpers/fake-delay.js'))
 
 useIsolatedEnvironment()
+useFakeDelay()
 
 beforeEach(() => {
   freezeClock()

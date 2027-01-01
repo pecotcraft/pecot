@@ -36,8 +36,8 @@ import { readFileSync, existsSync, writeFileSync, appendFileSync, realpathSync, 
 import path from 'node:path';
 import process$1 from 'node:process';
 import { createPrivateKey, subtle } from 'node:crypto';
-import { setTimeout as setTimeout$1 } from 'node:timers/promises';
 import { spawn, spawnSync } from 'node:child_process';
+import { setTimeout as setTimeout$1 } from 'node:timers/promises';
 
 // We use any as a valid input type
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -39428,6 +39428,40 @@ function ensureEnvironmentFile(host) {
     return file;
 }
 
+// 変更の要求の間隔。1 つのインスタンスを、複数のクライアントと gh の実行で共有できる。
+// GitHub の公式の文書の推奨値（Rate limits and query limits for the GraphQL API）
+const MUTATION_INTERVAL_MILLISECONDS = 1000;
+/**
+startedAt（performance.now のミリ秒）から milliseconds が経過するまで待つ。setTimeout は指定した時間より早く完了することがあるので、経過した時間を確認し、不足すればもう一度待つ
+*/
+async function waitSince(startedAt, milliseconds) {
+    const remaining = () => milliseconds - (performance.now() - startedAt);
+    for (let rest = remaining(); rest > 0; rest = remaining())
+        await setTimeout$1(Math.ceil(rest));
+}
+/**
+変更の要求の間隔を 1 秒以上にする。要求を 1 件ずつ送信する呼び出し側だけが使用する
+*/
+class MutationInterval {
+    lastCompletedAt;
+    async wait() {
+        if (this.lastCompletedAt !== undefined)
+            await waitSince(this.lastCompletedAt, MUTATION_INTERVAL_MILLISECONDS);
+    }
+    /**
+    前の変更の要求の完了から 1 秒が経過するまで待ち、send を実行する。send が失敗しても、完了の時刻を記録する
+    */
+    async run(send) {
+        await this.wait();
+        try {
+            return await send();
+        }
+        finally {
+            this.lastCompletedAt = performance.now();
+        }
+    }
+}
+
 // JSON の null を表す定数。GraphQL の変数や JSON の出力に null が要る箇所は、これを使う。
 // `unicorn/no-null` を外すのはここ 1 か所だけにする。
 // eslint-disable-next-line unicorn/no-null -- JSON の null を表す唯一の定数
@@ -40007,7 +40041,7 @@ or authenticate with the GitHub CLI:
                 if (!(error instanceof TransportFailure))
                     throw error;
             }
-            await setTimeout$1(retryDelayMilliseconds(retryCount));
+            await waitSince(performance.now(), retryDelayMilliseconds(retryCount));
         }
         return this.sendOnce(method, url, headers, body);
     }
@@ -42867,35 +42901,6 @@ pecot の action を uses で呼ぶ行があるか
 */
 function hasPecotActionStep(text) {
     return PECOT_ACTION_USE.test(text);
-}
-
-// 変更の要求の間隔。1 つのインスタンスを、複数のクライアントと gh の実行で共有できる。
-// GitHub の公式の文書の推奨値（Rate limits and query limits for the GraphQL API）
-const MUTATION_INTERVAL_MILLISECONDS = 1000;
-/**
-変更の要求の間隔を 1 秒以上にする。要求を 1 件ずつ送信する呼び出し側だけが使用する
-*/
-class MutationInterval {
-    lastCompletedAt;
-    async wait() {
-        if (this.lastCompletedAt === undefined)
-            return;
-        const remaining = Math.ceil(this.lastCompletedAt + MUTATION_INTERVAL_MILLISECONDS - performance.now());
-        if (remaining > 0)
-            await setTimeout$1(remaining);
-    }
-    /**
-    前の変更の要求の完了から 1 秒が経過するまで待ち、send を実行する。send が失敗しても、完了の時刻を記録する
-    */
-    async run(send) {
-        await this.wait();
-        try {
-            return await send();
-        }
-        finally {
-            this.lastCompletedAt = performance.now();
-        }
-    }
 }
 
 // GitHub のレート制限の残りの確認と、gh が受信したレート制限のエラーの判定。

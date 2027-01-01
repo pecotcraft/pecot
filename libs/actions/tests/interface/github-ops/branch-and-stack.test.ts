@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { JSON_NULL } from '@pecot/workflow-core/domain/json-null.js'
 import { useIsolatedEnvironment } from '../../../../workflow-core/tests/_helpers/environment.js'
+import { useFakeDelay } from '../../../../workflow-core/tests/_helpers/fake-delay.js'
 import type { ResponseRule } from '../../../../workflow-core/tests/_helpers/fake-github/server.js'
 import { explains } from '../../_helpers/explains.js'
 import { givenStep, thenStep, whenStep } from '../../_helpers/step.js'
@@ -11,12 +12,10 @@ import { graphqlRule, requestLabels, restRule } from '../../_helpers/github-rule
 import { callOperation, REPOSITORY, SHA, startOperation, writesOf } from '../../_helpers/github-ops-case.js'
 
 // 変更の要求の間隔の待機を、待たずに終える
-const { delay } = vi.hoisted(() => ({ delay: vi.fn(async (): Promise<void> => {
-  await Promise.resolve()
-}) }))
-vi.mock('node:timers/promises', () => ({ setTimeout: delay }))
+vi.mock('node:timers/promises', async () => await import('../../../../workflow-core/tests/_helpers/fake-delay.js'))
 
 useIsolatedEnvironment()
+useFakeDelay()
 
 const linkedTo = (names: readonly string[]): ResponseRule => {
   const nodes = names.map(name => ({ ref: { name, repository: { nameWithOwner: REPOSITORY } } }))

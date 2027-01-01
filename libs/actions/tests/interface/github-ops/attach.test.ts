@@ -3,9 +3,10 @@
 import { existsSync, readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { useIsolatedEnvironment } from '../../../../workflow-core/tests/_helpers/environment.js'
+import { useFakeDelay, waits } from '../../../../workflow-core/tests/_helpers/fake-delay.js'
 import { installFakeExecutable, readFakeCalls } from '../../../../workflow-core/tests/_helpers/fake-executables.js'
 import type { ResponseRule } from '../../../../workflow-core/tests/_helpers/fake-github/server.js'
 import { makeTemporaryDirectory } from '../../../../workflow-core/tests/_helpers/temporary.js'
@@ -18,18 +19,10 @@ import { blob, commitAt, deleted, file, matchingReferences, opsBranches, treeOf 
 import type { OpsResult } from '../../_helpers/github-ops-case.js'
 
 // 変更の要求の間隔の待機を、待たずに終える
-const { delay } = vi.hoisted(() => ({ delay: vi.fn<(milliseconds: number) => Promise<void>>(async () => {
-  await Promise.resolve()
-}) }))
-vi.mock('node:timers/promises', () => ({ setTimeout: delay }))
+vi.mock('node:timers/promises', async () => await import('../../../../workflow-core/tests/_helpers/fake-delay.js'))
 
 useIsolatedEnvironment()
-beforeEach(() => {
-  delay.mockClear()
-})
-afterEach(() => {
-  vi.restoreAllMocks()
-})
+useFakeDelay()
 
 const REPO = '/repos/acme/demo'
 const BRANCH = 'pecot-attach/k3v9q2xa'
@@ -171,10 +164,7 @@ describe('github ops', () => {
 
   it('pr-attach を呼ぶと、gh pr edit の前と後の変更の要求との間隔を 1 秒ずつ空ける', async () => {
     await explains('`pr-attach` の変更の要求の間隔のテストです。古いブランチの削除・`gh pr edit`・渡したブランチの削除を順に実行する場合に、`gh pr edit` も変更の要求として扱い、それぞれの間に 1 秒待つことを確認します。')
-    const gh = givenStepSync('gh のテストダブルを作成し、時計を止める', () => {
-      vi.spyOn(performance, 'now').mockReturnValue(0)
-      return fakeGh()
-    })
+    const gh = givenStepSync('gh のテストダブルを作成する', () => fakeGh())
     const old = 'pecot-attach/old00001'
     const rules = [
       ...opsBranches([[old, 'd'.repeat(40)], [BRANCH, HEAD]], []),
@@ -187,7 +177,7 @@ describe('github ops', () => {
     const { result } = await attach(rules, gh)
     await thenStep('終了コード 0 で、gh pr edit の前と後に 1 秒ずつ待つ', () => {
       expect(result.code).toBe(0)
-      expect(delay.mock.calls).toEqual([[1000], [1000]])
+      expect(waits()).toEqual([1000, 1000])
     })
   })
 
