@@ -10,7 +10,10 @@
       "!{projectRoot}/**/*.test.*",
       "!{projectRoot}/test-levels.txt",
       "!{projectRoot}/dist/**/*",
-      "!{projectRoot}/build/**/*"
+      "!{projectRoot}/build/**/*",
+      "!{projectRoot}/workflows/**/*",
+      "!{projectRoot}/*/action.yml",
+      "!{projectRoot}/*/dist/**/*"
     ],
     "sharedGlobals": [
       "{workspaceRoot}/nx.json",

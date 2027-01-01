@@ -166,8 +166,10 @@ Then(/^利用者に配布するワークフローが、action の (\S+) を参�
 
 Then(/^利用者に配布するワークフローが、`(\S+\/)` の action の (\S+) を参照する$/, function (this: NxReleaseWorld, directory: string, version: string) {
   const uses = workflows(this).flatMap(file => read(this, file).matchAll(USES).map(([use]) => use).toArray())
-  const expected = new RegExp(`^pecotcraft/pecot/${directory}[a-z-]+${RegExp.escape(referenceTo(version))}$`)
-  assert.ok(uses.length > 0 && uses.every(use => expected.test(use)), `${uses.join('\n')}\n${this.output}`)
+  const prefix = `pecotcraft/pecot/${directory}`
+  const suffix = referenceTo(version)
+  const names = uses.map(use => (use.startsWith(prefix) && use.endsWith(suffix) ? use.slice(prefix.length, -suffix.length) : ''))
+  assert.ok(names.length > 0 && names.every(name => /^[a-z-]+$/.test(name)), `${uses.join('\n')}\n${this.output}`)
 })
 
 Then(/^別のワークフローが、action の (\S+) を参照したままになる$/, function (this: NxReleaseWorld, version: string) {
