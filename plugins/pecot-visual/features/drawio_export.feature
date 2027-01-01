@@ -109,3 +109,23 @@ Feature: drawio_export
       Then 図の参照先のアイコンが無いことを伝えるエラーになる
       And 存在しないアイコンの名前が返る
       And ファイルは作成されない
+
+  @req-drawio_export-008
+  Rule: drawio_export は、`.pecotv/.gitignore` が無い間、`.pecotv` の下にファイルを作成すると、`.pecotv` の下のファイルを git の管理の対象から外す
+
+    @component-integration @scenario-drawio_export-011
+    Scenario: 図のドラフトを `.pecotv` の下で SVG と PDF に書き出すと、3 つのファイルが `git status` に表示されない
+        Given 利用者が、プラグインを導入していないクライアントに、pecot-visual の MCP サーバだけを追加している
+        And Git リポジトリに、`.pecotv/.gitignore` が無い
+        And Git リポジトリの `.pecotv/work/drawio` に、図のドラフトがある
+        When エージェントが、図のドラフトを、同じディレクトリの SVG と PDF に書き出す
+        Then 図のドラフト・SVG・PDF が、`git status` に表示されない
+
+  @req-drawio_export-009
+  Rule: drawio_export は、.drawio ファイルの icon:// の参照を、アイコンの画像のデータに変換する
+
+    @system-integration @scenario-drawio_export-012
+    Scenario: icon:// の参照がある図を書き出すと、アイコンの画像のデータを含む SVG を作成する
+        Given draw.io の図が、pecot-visual に同梱のアイコンを `icon://` で参照している
+        When エージェントが、出力先を指定せずに、図を書き出す
+        Then 作成された SVG では、`icon://` の参照がすべてアイコンの画像のデータに変換されている
