@@ -1244,7 +1244,7 @@ def report_links(page: str) -> dict[str, str]:
 def id_cells(page: str) -> dict[str, str]:
     """要件の表の行の ID → その行の ID の列の文字。"""
     rows = re.findall(
-        r'<tr[^>]*id="((?:req-|REPO-)[^"]+)"[^>]*>\s*<td[^>]*>(.*?)</td>', page, flags=re.S
+        r'<tr[^>]*id="((?:req-|DOCS_SITE-)[^"]+)"[^>]*>\s*<td[^>]*>(.*?)</td>', page, flags=re.S
     )
     return {row_id: text_of(cell) for row_id, cell in rows}
 
@@ -1313,7 +1313,7 @@ def test_id_column_shows_the_whole_id_of_development_tool_requirements(
     tmp_path: Path, capfd: pytest.CaptureFixture[str]
 ) -> None:
     """開発ツールの要件の識別子がある場合のテストです。ID の列に識別子の全体を表示し、リンクの先のタグも同じ識別子になることを確認します。"""
-    requirement_id = "REPO-WORKFLOW-DOCS_SITE-001"
+    requirement_id = "DOCS_SITE-SCREEN-DOCS_SITE-001"
     with given_step("開発ツールの要件と、`iface-defs` だけを使うページがある"):
         files = {"index.rst": DEFS_ONLY}
         requirements = [_requirement(requirement_id, "開発ツールの要件", "item", "one run")]
@@ -1492,26 +1492,34 @@ def test_pages_of_projects_without_requirements_are_removed(
         assert not pages.exists()
 
 
-@allure.title("libs/ の project のページは、ライブラリのページのディレクトリに書く")
-def test_library_pages_are_written_to_their_own_directory(
+@allure.title("開発ツール・開発スキル・ライブラリの project のページは、別のディレクトリに書く")
+def test_project_pages_are_written_to_a_directory_per_kind(
     tmp_path: Path, capfd: pytest.CaptureFixture[str]
 ) -> None:
-    """libs/ の project と、ほかの project の両方に要件がある場合のテストです。ページを別のディレクトリに書き、開発ツールの project の題だけを「開発ツール」にすることを確認します。"""
-    with given_step("repo と、libs/ の lib-a に要件がある"):
+    """tools/・.claude/skills/・libs/ の project に要件がある場合のテストです。ページを別のディレクトリに書き、開発スキルの project の題だけを「開発スキル」にすることを確認します。"""
+    with given_step("tools/ の tool-a、.claude/skills/、libs/ の lib-a に要件がある"):
         requirements = [
-            _project_requirement("req-b-001", "repo", "文字の規則"),
+            _project_requirement("req-b-001", "tool-a", "文字の規則"),
+            {
+                **_project_requirement("req-d-001", "dev-skills", "release スキル"),
+                "file": ".claude/skills/features/dev-skills-skill-release.feature",
+            },
             _project_requirement("req-c-001", "lib-a", "文字の規則", "libs"),
         ]
     with when_step("Sphinx でドキュメントをビルドする"):
         build(tmp_path, capfd, pages=True, requirements=requirements)
-    with then_step("repo のページは developers に、lib-a のページは libraries にある"):
+    with then_step("種類ごとのディレクトリに、それぞれのページがある"):
         generated = tmp_path / "src" / "_generated"
         titles = {
             str(page.relative_to(generated)): page.read_text(encoding="utf-8").split("\n", 1)[0]
-            for directory in ("developers", "libraries")
+            for directory in ("developers", "developer-skills", "libraries")
             for page in (generated / directory).glob("*.rst")
         }
-        assert titles == {"developers/repo.rst": "開発ツール", "libraries/lib-a.rst": "lib-a"}
+        assert titles == {
+            "developers/tool-a.rst": "tool-a",
+            "developer-skills/dev-skills.rst": "開発スキル",
+            "libraries/lib-a.rst": "lib-a",
+        }
 
 
 @allure.title(

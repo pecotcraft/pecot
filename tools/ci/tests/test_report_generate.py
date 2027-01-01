@@ -1985,10 +1985,10 @@ def _build_local(root: Path, out: Path) -> int:
 @allure.title("要件ごとの結果の数には、2 つの形の要件の識別子だけを数える")
 def test_requirement_counts_read_both_forms_of_requirement_ids(tmp_path: Path) -> None:
     """要件の識別子のタグから結果の数を数える `requirement_counts` のテストです。開発ツールの要件とほかの要件の識別子を数え、シナリオと機能のタグは数えないことを確認します。"""
-    development = ["@REPO-SCREEN-DOCS_SITE-001", "@REPO-SCREEN-DOCS_SITE-001-002"]
+    development = ["@DOCS_SITE-SCREEN-DOCS_SITE-001", "@DOCS_SITE-SCREEN-DOCS_SITE-001-002"]
     with given_step("開発ツールの要件の結果が 2 件と、ほかの要件の結果が 1 件ある"):
         for uuid, tags in {
-            "1": [*development, "@REPO-SCREEN-DOCS_SITE"],
+            "1": [*development, "@DOCS_SITE-SCREEN-DOCS_SITE"],
             "2": development,
             "3": ["@req-w-help-001", "@scenario-w-help-001", "@feature-w-help"],
         }.items():
@@ -1997,7 +1997,7 @@ def test_requirement_counts_read_both_forms_of_requirement_ids(tmp_path: Path) -
     with when_step("要件ごとの結果の数を数える"):
         counts = generate.requirement_counts([tmp_path])
     with then_step("要件の識別子だけがキーになり、件数が合う"):
-        assert counts == {"REPO-SCREEN-DOCS_SITE-001": 2, "req-w-help-001": 1}
+        assert counts == {"DOCS_SITE-SCREEN-DOCS_SITE-001": 2, "req-w-help-001": 1}
 
 
 @allure.title("本物の allure のメタデータに、テストスイートの間で値が同じ環境の情報だけを出す")

@@ -66,22 +66,6 @@ export class CiWorld extends World {
 
 setWorldConstructor(CiWorld)
 
-// リリースのシナリオが使用するリポジトリ。versions はバージョンの更新、publish は npm パッケージを作成し、公開する
-type ReleaseRepository = 'versions' | 'publish'
-
-const releaseRepositories = new WeakMap<World, ReleaseRepository>()
-
-export function releaseRepositoryOf(world: World): ReleaseRepository | undefined {
-  return releaseRepositories.get(world)
-}
-
-// 1 つの Scenario では、最初の step が選んだリポジトリだけを使用する
-export function useReleaseRepository(world: World, selected: ReleaseRepository): void {
-  const current = releaseRepositories.get(world) ?? selected
-  if (current !== selected) throw new Error(`1 つの Scenario に、リリースのリポジトリの準備が 2 種類ある: ${current}・${selected}`)
-  releaseRepositories.set(world, selected)
-}
-
 // 製品の git が、呼び出し元のリポと利用者の git の設定を読まないようにする
 Before(function (this: CiWorld) {
   this.savedEnvironment = { ...process.env }

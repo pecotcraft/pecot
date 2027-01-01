@@ -119,14 +119,12 @@ WORKFLOWS_DIR = Path("actions/workflows")
 WORKFLOW_PAGES = "pecot-actions-workflows"
 # スキルのページを書く、PAGES_DIR の下のディレクトリの名前の末尾
 SKILL_PAGES = "-skills"
-# 製品でない project のページを書く、PAGES_DIR の下のディレクトリ。developers/index.rst の toctree が読む。
-PROJECTS_DIR = "developers"
-# 製品でない project のうち、ライブラリのページを書くディレクトリ。developers/libraries.rst の toctree が読む。
-LIBRARY_PAGES = "libraries"
-# ライブラリを配置するディレクトリ
-LIBRARIES_DIR = Path("libs")
+# 製品でない project のページを書く、PAGES_DIR の下のディレクトリ。docs の developers/ の toctree が読む。
+# 開発ツールは developers/tools.rst、開発スキルは developers/index.rst、ライブラリは developers/libraries.rst。
+TOOL_PAGES = "developers"
+PROJECT_PAGES = {Path(".claude/skills"): "developer-skills", Path("libs"): "libraries"}
 # project の名前と異なる題を付けるページ
-PROJECT_TITLES = {"repo": "開発ツール"}
+PROJECT_TITLES = {"dev-skills": "開発スキル"}
 
 
 # 書くことが無いときの決まった値。この値の欄はページに出さない。
@@ -547,8 +545,8 @@ def workflow_names(root: Path) -> list[str]:
 # ---------------------------------------------------------------- 要件
 
 REQUIREMENTS_CLASS = "iface-requirements"
-# 開発ツールの要件は <製品>-<適用する範囲>-<機能>-<番号>、ほかの要件は req-<ファイル名>-<番号>
-_REQUIREMENT_ID = re.compile(r"(?:req-[a-z0-9_-]+|[A-Z]+-[A-Z]+-[A-Z0-9_]+)-\d{3,}")
+# 開発ツールと開発スキルの要件は <project の名前>-<適用する範囲>-<機能>-<番号>、ほかの要件は req-<ファイル名>-<番号>
+_REQUIREMENT_ID = re.compile(r"(?:req-[a-z0-9_-]+|[A-Z_]+-[A-Z]+-[A-Z0-9_]+)-\d{3,}")
 
 
 # 要件の種類（interface-spec requirements の category）と、その見出し。並びは表示の順
@@ -1081,6 +1079,12 @@ def _write_directory(directory: Path, pages: dict[str, list[str]]) -> None:
             target.write_text(text, encoding="utf-8")
 
 
+def _project_directory(feature: Path) -> str:
+    """`.feature` の場所から、その project のページを書くディレクトリの名前を返す。"""
+    found = (pages for root, pages in PROJECT_PAGES.items() if feature.is_relative_to(root))
+    return next(found, TOOL_PAGES)
+
+
 def _project_page(project: str) -> list[str]:
     title = PROJECT_TITLES.get(project, project)
     return [
@@ -1105,8 +1109,7 @@ def write_pages(app: Sphinx) -> None:
     projects: dict[str, set[str]] = {}
     for r in requirements:
         if r.kind == "project":
-            is_library = Path(r.file).is_relative_to(LIBRARIES_DIR)
-            projects.setdefault(LIBRARY_PAGES if is_library else PROJECTS_DIR, set()).add(r.product)
+            projects.setdefault(_project_directory(Path(r.file)), set()).add(r.product)
     workflows = workflow_names(Path(config.iface_root))
     skills = skill_names(Path(config.iface_root))
     directories = {

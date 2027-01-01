@@ -84,7 +84,6 @@
       "inputs": [
         { "env": "PECOT_TEST_LEVELS" },
         "default",
-        "{workspaceRoot}/tools/features/repo-skill-japanese-writing.feature",
         "{workspaceRoot}/tools/scenario-runs/src/cucumber/tsx-register.mjs",
         "{workspaceRoot}/tools/scenario-runs/src/cucumber/layer-label.ts",
         "{workspaceRoot}/tools/scenario-runs/src/cucumber/test-levels.mjs",

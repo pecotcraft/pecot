@@ -15,7 +15,7 @@ feature-files.md の「変更するものの種類ごとのシナリオとテス
 - project の直下の `features/` に置く。step 定義は `features/steps/` に置く
   - MCP サーバを提供するプラグインも、`cli/` の中ではなく、プラグインの直下に置く（例: `plugins/pecot-workflow/features/`）
   - action と pecot-actions のワークフローの `.feature` は、`libs/actions/features/` に配置する
-  - 開発ツールの `.feature` は、すべて `tools/features/` に配置する。step 定義は、シナリオを実行する project の `features/steps/` に配置する
+  - 開発スキルの `.feature` は、`.claude/skills/features/` に配置する
 - `Rule:` の文・Scenario の名前・step の構文は、feature-files.md の「Rule とシナリオの書き方」に従う
 - MCP サーバのツール・action・pecot-actions のワークフロー・`plugins/*/skills/` のスキルの `.feature` には、`Feature:` の下に説明文を記載する
   - 説明文は、ドキュメントサイトのページの紹介文になる。形は `.claude/rules/pages-site.md` の「ページの紹介文」に従う
@@ -60,20 +60,22 @@ Feature の単位・ファイル名・Rule を記載する Feature の決め方�
 - `feature-files.md`: Feature の単位と置き場所、Rule の記載先の決め方、テストレベルの選び方
 - `requirement-items.md`: 共通ルールに記載する基準と制約、非機能要件の項目と定義、ファイル名に使う英語の名前
 
-このリポでは、製品を次のとおりに決めます。
+このリポでは、次のとおりにします。
 
-- `tools/` の下の project と、`.githooks`・`.claude/skills` は、開発ツールという 1 つの製品にする
-- ほかの project は、project ごとに 1 つの製品にする。製品の単位は、#1944 でプラグインと pecot-actions に変更する
-
-`check-features` は、製品の `.feature` の配置先を `.githooks/src/requirement-products.json` から読み取ります。プラグインか pecot-actions の project を追加する PR では、このファイルに配置先を追加します。開発ツールの配置先は `tools` だけにし、追加しません。
-
-どの製品でも、次のとおりにします。
-
+- 製品は、nx の project にする。Feature は project ごとに 1 セット作成し、`.feature` は Rule の対象の project の `features/` に配置する
+  - 共通ルールと非機能要件の Feature も、project ごとに作成する
 - Rule が 1 つも無い共通ルールと非機能要件の Feature は作成しない
   - MCP サーバのツール・action・pecot-actions のワークフロー・`plugins/*/skills/` のスキルは、Rule が無くても、説明文だけの `.feature` を作成する
 - 非機能要件の Rule は、例で結果を確かめられる振る舞いとして記載する
 
-### 開発ツールの Feature
+`.feature` のファイル名と要件の識別子の形は、次の 2 つに分かれます。プラグイン・pecot-actions・ライブラリの形は、#1944 で変更します。
+
+- 開発ツール（`tools/` の下の project と `.githooks`）と、開発スキル（`.claude/skills`）
+- ほかの project（プラグイン・pecot-actions・ライブラリ）
+
+`check-features` は、project の形を `.githooks/src/requirement-projects.json` から読み取ります。project を追加する PR では、このファイルにもディレクトリを追加します。
+
+### 開発ツールと開発スキルの Feature
 
 Feature は、開発者が使う機能ごとに 1 つ作成します。機能は、次の表の種類に分類します。
 
@@ -87,39 +89,30 @@ Feature は、開発者が使う機能ごとに 1 つ作成します。機能は
 | `FUNCTION` | クラウドがイベントで起動する関数 |
 
 - 種類を追加するには、ユーザーの明示の同意が要る
+- 種類は、識別子とファイル名にだけ使用する。ドキュメントサイトの見出しには使用しない
 - ツールが読み込む設定とコードの要件は、そのツールを使う機能の Feature に記載する
-  - 例: ESLint の規則の要件は lint、リリースのときにバージョンを更新するコードの要件はリリースのワークフローに記載する
-- 1 つの機能だけの要件は、性能や情報セキュリティの内容でも、その機能の Feature に記載する
-  - w-active のスキルの決まりでは、非機能要件の Feature に記載する。開発ツールでは、この決まりを使用しない
-- 種類ごとの共通ルール・全体の共通ルール・全体の非機能要件は、開発ツールの全体で 1 セットにする。lib ごとには作成しない
+  - 例: ESLint の規則の要件は、lint に記載する
 
-ファイル名は、番号を除いた要件の識別子を小文字に変換し、`_` を `-` に置き換えた名前を使用します。例外はありません。
+要件の識別子は、次の表の形にします。
 
-`.feature` は、スキルと共通ルールのものも、すべて `tools/features/` に配置します。
+| 要件 | 識別子 | 例 |
+|:---|:---|:---|
+| 1 つの機能の要件 | `<project の名前>-<種類>-<機能>-<番号>` | `CI-WORKFLOW-RELEASE-001` |
+| 種類ごとの共通ルール | `<project の名前>-<種類>-COMMON-<番号>` | `GITHOOKS-HOOK-COMMON-001` |
+| project の全体の共通ルール | `<project の名前>-ALL-COMMON-<番号>` | `CI-ALL-COMMON-001` |
+| project の全体の非機能要件 | `<project の名前>-ALL-<項目>-<番号>` | `CI-ALL-PERFORMANCE-001` |
 
-| 要件 | 識別子 |
-|:---|:---|
-| 1 つの機能の要件 | `REPO-<種類>-<機能>-<番号>` |
-| 種類ごとの共通ルール | `REPO-<種類>-COMMON-<番号>` |
-| 開発ツールの全体の共通ルール | `REPO-ALL-COMMON-<番号>` |
-| 開発ツールの全体の非機能要件 | `REPO-ALL-<項目>-<番号>` |
-
-- 例: `REPO-WORKFLOW-DOCS_SITE-001` の `.feature` は、`repo-workflow-docs-site.feature` にする
+- project の名前は、`project.json` の `name` を大文字に変換し、`-` を `_` に置き換えたもの。略称は作成しない
 - 機能の名前は、英語の大文字にし、単語の間を `_` でつなぐ。種類と同じ意味の語は含めない
   - スキルは、スキルの名前をそのまま使用する
+- 非機能要件の項目は、`requirement-items.md` の英語の名前を使用する
 
-シナリオは、要件の対象の処理がある project の `test-features` が実行します。
-例えば、`repo-workflow-*.feature` は `ci`、`repo-hook-*.feature` は `githooks` が実行します。
+ファイル名は、番号を除いた要件の識別子を使用します。大文字は小文字に変換し、`_` は `-` に置き換えます。例えば、`DOCS_SITE-SCREEN-DOCS_SITE-001` の `.feature` は、`docs-site-screen-docs-site.feature` にします。
 
-- 実行する `.feature` は、project の次の 2 か所に記載する
-  - `features/cucumber.mjs` の `paths`
-  - `project.json` の `test-features` の `inputs`
-- `scenario-runs:test-lib` は、2 か所の記載の一致を確認する。どの project も実行しないシナリオがあると、失敗する
-- このリポだけで使用するスキルの `.feature` には、要件だけを記載する。シナリオを実行する project は無い
+開発スキルの `.feature` には、要件だけを記載します。シナリオを実行する project はありません。
 
 ### ほかの project の Feature
 
-- Feature は project ごとに 1 セット作成し、`.feature` は Rule の対象の project の `features/` に配置する
 - 共通ルールの `.feature` は、`<nx の project の名前>-common-rules.feature` にする。非機能要件の `.feature` は、`<nx の project の名前>-<項目の英語の名前>.feature` にする
 - 機能は、スキル・エージェント・MCP サーバのツール・Claude Code のフック・GitHub Actions の action とワークフロー・CLI のコマンドにする
   - 次の project では、表の対象も機能にする
@@ -143,20 +136,19 @@ Feature は、開発者が使う機能ごとに 1 つ作成します。機能は
 
 | 対象 | 形 | 例 |
 |:---|:---|:---|
-| 開発ツール | `@REPO-<適用する範囲>-<機能>-<番号>` | `@REPO-WORKFLOW-RELEASE-001` |
+| 開発ツールと開発スキル | `@<project の名前>-<適用する範囲>-<機能>-<番号>` | `@CI-WORKFLOW-RELEASE-001` |
 | ほかの project | `@req-<ファイル名>-<番号>` | `@req-w-active-007` |
 
-- 適用する範囲は、機能の種類にする。開発ツールの全体に適用する共通ルールと非機能要件では、`ALL` にする
+- project の名前・適用する範囲・機能の書き方は、「開発ツールと開発スキルの Feature」にある
 - ファイル名は、Rule を追加する `.feature` の名前から `.feature` を除いたもの。文字は英小文字・数字・`_`・`-` だけにする
 - 番号は 3 桁以上の数にし、足りない桁は先頭を 0 で埋める。ほかの `.feature` の番号は数えない
-  - 開発ツールでは、今までに付与した最大の番号に 1 を足す。削除した要件の番号は、使用しない
+  - 開発ツールと開発スキルでは、今までに付与した最大の番号に 1 を足す。削除した要件の番号は、使用しない
     - 識別子の無い Rule を commit すると、`check-features` が、main の履歴にある番号も確認し、付与する識別子を表示する
   - ほかの project では、その `.feature` にある最大の番号に 1 を足す。廃止した番号が、次に追加する Rule に付くことはある
 - 識別子はリポで一意にする。名前が同じ `.feature` が 2 つあると識別子が重なりうるので、`.feature` の名前はリポで重ねない
 - Rule は、「Feature の単位と名前」の決まりで選んだ Feature の `.feature` に追加する。ドキュメントサイトで要件を表示するページの決まりは、`.claude/rules/pages-site.md` の「要件の表」の項目にある
 - 計画の区分が「変更」の Rule は、`Rule:` の文を書き換え、識別子は変更しない。「廃止」の Rule は、`Rule:` と一緒に識別子も削除する
 - 別の `.feature` に移動した Rule と、名前を変更した `.feature` の Rule には、新しいファイル名の識別子を付与し直す
-  - 開発ツールでは、シナリオを実行する project を変更しても、識別子は変更しない
 - 識別子は、計画・決定のカード・利用者への報告に記載しない
 
 ## シナリオと機能の識別子
@@ -167,28 +159,28 @@ Feature は、開発者が使う機能ごとに 1 つ作成します。機能は
 
 | 対象 | 形 | 例 |
 |:---|:---|:---|
-| 開発ツール | `<要件の識別子>-<番号>` | `@REPO-WORKFLOW-RELEASE-001-001` |
+| 開発ツールと開発スキル | `<要件の識別子>-<番号>` | `@CI-WORKFLOW-RELEASE-001-001` |
 | ほかの project | `@scenario-<ファイル名>-<番号>` | `@scenario-order-history-003` |
 
-- 番号の桁数と決め方は、要件の識別子と同じにする。開発ツールでは要件ごとに、ほかの project では `.feature` ごとに数える
+- 番号の桁数と決め方は、要件の識別子と同じにする。開発ツールと開発スキルでは要件ごとに、ほかの project では `.feature` ごとに数える
   - 識別子の無いシナリオを commit すると、`check-features` が付与する識別子を表示する
 - シナリオの名前・step・`Rule:` を変更しても、識別子は変更しない
-- 開発ツールで別の Rule に移動したシナリオと、別の `.feature` に移動したシナリオには、移動先の番号で識別子を付与し直す
+- 開発ツールと開発スキルで別の Rule に移動したシナリオと、別の `.feature` に移動したシナリオには、移動先の番号で識別子を付与し直す
 - 識別子は、Scenario と Scenario Outline にだけ付与する。Feature・Rule・Examples には付与しない
-- 機能の識別子は、開発ツールでは番号を除いた要件の識別子、ほかの project では `.feature` のファイル名にする。`.feature` には記載しない
-  - テストレポートには、タグ `@REPO-<適用する範囲>-<機能>` か `@feature-<ファイル名>` を表示する。`tools/scenario-runs/src/domain/scenario-identity.ts` が、シナリオの識別子から作成する
+- 機能の識別子は、開発ツールと開発スキルでは番号を除いた要件の識別子、ほかの project では `.feature` のファイル名にする。`.feature` には記載しない
+  - テストレポートには、タグ `@<project の名前>-<適用する範囲>-<機能>` か `@feature-<ファイル名>` を表示する。`tools/scenario-runs/src/domain/scenario-identity.ts` が、シナリオの識別子から作成する
 - 履歴を照合する 2 つの ID も、同じファイルが計算する
   - `testCaseId` は、シナリオの識別子から計算する。名前を変更したシナリオの履歴を引き継ぐため
   - `historyId` は、シナリオの名前とパラメータから計算する。識別子を付与する前の履歴を引き継ぐため
 - 2 つの ID は、`tools/scenario-runs/src/cucumber/allure-reporter.mjs` が結果に設定する。`cucumber.mjs` の `format` に指定する
 - シナリオの識別子を変更すると、テストレポートの履歴は途切れる
-- 開発ツール以外では、削除したシナリオの番号が、次に追加するシナリオに付くことはある。その履歴には、前に同じ番号を付与したシナリオの結果も表示される
+- ほかの project では、削除したシナリオの番号が、次に追加するシナリオに付くことはある。その履歴には、前に同じ番号を付与したシナリオの結果も表示される
 
 ```gherkin
-    @REPO-WORKFLOW-RELEASE-001
+    @CI-WORKFLOW-RELEASE-001
     Rule: release.yml は、開発者が完全な SHA で指定した main の commit からプラグインをリリースし、リリースのコミットを main に反映する
 
-      @system-integration @REPO-WORKFLOW-RELEASE-001-001
+      @system-integration @CI-WORKFLOW-RELEASE-001-001
       Scenario: main の commit のリリースを開始すると、リリースのコミットが main の先頭になる
 ```
 

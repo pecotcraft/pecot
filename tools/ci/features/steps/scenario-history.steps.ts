@@ -11,8 +11,8 @@ import { GENERATE, writeGenerateWrapper } from './test-report-generate.ts'
 import type { CiWorld } from './world.ts'
 
 // cucumber.mjs とコマンドの実物を使用する project
-const PROJECT = 'libs/workflow-core'
-const LANE = 'workflow-core:test-features'
+const PROJECT = 'tools/living-docs'
+const LANE = 'living-docs:test-features'
 const RESULTS = 'test-results/test-features/allure-results'
 const COMMIT = 'a'.repeat(40)
 const NAME_BEFORE = '注文を取り消すと、在庫を戻す'
@@ -28,7 +28,6 @@ function runOf(world: CiWorld): FeatureRun {
   mkdirSync(path.join(run.fixture, 'steps'), { recursive: true })
   copyFileSync(path.join(REPO_ROOT, PROJECT, 'features/cucumber.mjs'), path.join(run.fixture, 'cucumber.mjs'))
   writeFileSync(path.join(run.fixture, 'steps/sample.ts'), 'import { Then } from \'@cucumber/cucumber\'\n\nThen(\'成功する\', function () {})\n')
-  mkdirSync(path.join(root, 'tools'), { recursive: true })
   symlinkSync(path.join(REPO_ROOT, 'tools/scenario-runs'), path.join(root, 'tools/scenario-runs'))
   runs.set(world, run)
   return run
@@ -47,7 +46,7 @@ function runScenario(world: CiWorld, feature: string, scenario: { readonly id: s
 function generateRelease(world: CiWorld): void {
   const run = runOf(world)
   const root = path.join(world.directory, 'repository')
-  writeFileSync(path.join(root, 'report-lanes.json'), JSON.stringify([{ project: 'workflow-core', target: 'test-features', results: `${PROJECT}/${RESULTS}` }]))
+  writeFileSync(path.join(root, 'report-lanes.json'), JSON.stringify([{ project: 'living-docs', target: 'test-features', results: `${PROJECT}/${RESULTS}` }]))
   writeFileSync(path.join(root, 'sources.json'), JSON.stringify({ side: 'release', runs: [{ commit: COMMIT, lanes: [LANE] }], missing: [] }))
   writeFileSync(path.join(run.runDirectory, RESULTS, '../source.json'), JSON.stringify({ lane: LANE, commit: COMMIT }))
   writeFileSync(path.join(root, 'generate-release.py'), [
@@ -93,8 +92,8 @@ Given('`issue_check.feature` に、`@scenario-issue_check-001` のシナリオ�
   passResults(this)
 })
 
-Given('`repo-workflow-release.feature` の要件 `REPO-WORKFLOW-RELEASE-001` に、1 つ目のシナリオの結果がある', function (this: CiWorld) {
-  runScenario(this, 'repo-workflow-release.feature', { id: '@REPO-WORKFLOW-RELEASE-001-001', name: '版を更新する', requirement: '@REPO-WORKFLOW-RELEASE-001' })
+Given('`ci-workflow-release.feature` の要件 `CI-WORKFLOW-RELEASE-001` に、1 つ目のシナリオの結果がある', function (this: CiWorld) {
+  runScenario(this, 'ci-workflow-release.feature', { id: '@CI-WORKFLOW-RELEASE-001-001', name: '版を更新する', requirement: '@CI-WORKFLOW-RELEASE-001' })
   passResults(this)
 })
 

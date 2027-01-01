@@ -1,7 +1,7 @@
 import { calculateParametersHash, calculateRetryHash, calculateTestCaseHash, md5Utf8 } from '@allurereport/core-api'
 
-// 開発ツールのシナリオは <製品>-<適用する範囲>-<機能>-<要件の番号>-<番号>、ほかのシナリオは scenario-<ファイル名>-<番号>
-const SCENARIO_ID = /^@(?:scenario-(?<file>[a-z0-9_-]+)-\d{3,}|(?<feature>[A-Z]+-[A-Z]+-[A-Z0-9_]+)-\d{3,}-\d{3,})$/
+// 開発ツールと開発スキルのシナリオは <project の名前>-<適用する範囲>-<機能>-<要件の番号>-<番号>、ほかのシナリオは scenario-<ファイル名>-<番号>
+const SCENARIO_ID = /^@(?:scenario-(?<file>[a-z0-9_-]+)-\d{3,}|(?<feature>[A-Z_]+-[A-Z]+-[A-Z0-9_]+)-\d{3,}-\d{3,})$/
 
 interface Label {
   readonly name: string

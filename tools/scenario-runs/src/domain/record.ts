@@ -37,7 +37,7 @@ export interface RunRecord extends ScenarioRecord {
   readonly schema: 4
   readonly feature: string
   /**
-  シナリオの識別子（@scenario-<.feature の名前>-<番号> か、@<製品>-<適用する範囲>-<機能>-<要件の番号>-<番号>）
+  シナリオの識別子（@scenario-<.feature の名前>-<番号> か、@<project の名前>-<適用する範囲>-<機能>-<要件の番号>-<番号>）
   */
   readonly scenario: string
 }

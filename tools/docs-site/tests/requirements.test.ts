@@ -80,12 +80,12 @@ describe('buildRequirements', () => {
   it('開発ツールの要件の識別子は、省略せずに要件の ID にする', async () => {
     await explains('`.feature` の Rule から要件を集める `buildRequirements` のテストです。開発ツールの要件の識別子を ID にし、シナリオの識別子と同じ形のタグだけの Rule は要件にしないことを確認します。')
     const files = givenStepSync('開発ツールの要件の識別子と、シナリオの識別子の形のタグがある', () => [
-      file('libs/text-rules/features/a.feature', ['@REPO-WORKFLOW-DOCS_SITE-001'], '文字の規則'),
-      file('libs/text-rules/features/b.feature', ['@REPO-WORKFLOW-DOCS_SITE-001-001'], '文字の規則'),
+      file('libs/text-rules/features/a.feature', ['@DOCS_SITE-SCREEN-DOCS_SITE-001'], '文字の規則'),
+      file('libs/text-rules/features/b.feature', ['@DOCS_SITE-SCREEN-DOCS_SITE-001-001'], '文字の規則'),
     ])
     const result = whenStepSync('要件を集める', () => buildRequirements(files, SUBJECTS))
     thenStepSync('要件の識別子だけを ID にする', () => {
-      expect(result.requirements.map(({ id }) => id)).toEqual(['REPO-WORKFLOW-DOCS_SITE-001'])
+      expect(result.requirements.map(({ id }) => id)).toEqual(['DOCS_SITE-SCREEN-DOCS_SITE-001'])
     })
   })
 

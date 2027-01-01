@@ -179,11 +179,11 @@ describe('testFeatures --project ci', () => {
     await explains('GitHub につなぐ Scenario だけを実行する project の、行の指定のテストです。`@github` の無い Scenario を指定した場合に、cucumber-js を起動せず、実行する target を含むエラーを投げることを確認します。')
     const repository = givenStepSync('ci に @github の無い Scenario がある', () => {
       const created = repositoryWith({})
-      created.write('tools/features/a.feature', GHERKIN)
+      created.write('tools/ci/features/a.feature', GHERKIN)
       return created
     })
     const runner = givenStepSync('cucumber-js の代わりがある', () => fakeRunner())
-    const thrown = whenStepSync('その Scenario を指定して実行する', () => thrownMessage(() => testFeatures(['--project', 'ci', 'tools/features/a.feature:4'], repository.root, runner.run)))
+    const thrown = whenStepSync('その Scenario を指定して実行する', () => thrownMessage(() => testFeatures(['--project', 'ci', 'tools/ci/features/a.feature:4'], repository.root, runner.run)))
     thenStepSync('ci:test-features を案内するエラーを投げ、起動しない', () => {
       expect(thrown).toContain('ほかの Scenario は ci:test-features で実行します')
       expect(runner.runs).toEqual([])

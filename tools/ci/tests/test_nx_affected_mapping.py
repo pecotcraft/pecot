@@ -51,6 +51,7 @@ _NX_CONFIG_FILES = (".nxignore", "nx.json", "pnpm-workspace.yaml", "pnpm-lock.ya
 _EXPECTED_PROJECTS = {
     "pecot-actions",
     "ci",
+    "dev-skills",
     "docs-site",
     "githooks",
     "ja-writing",
@@ -61,7 +62,6 @@ _EXPECTED_PROJECTS = {
     "pecot-tools",
     "pecot-visual",
     "pecot-workflow",
-    "repo",
     "scenario-runs",
     "text-rules",
     "workflow-core",
@@ -1366,23 +1366,23 @@ def test_gate_selects_only_the_lanes_the_change_reaches(
             ("tools/ci/bin/run-pr-checks.sh", {"ci:test-lib"}),
             # run.sh が step-gate.sh を通して呼ぶので、githooks のすべてのテストスイートが読む。
             ("tools/ci/bin/run-pnpm.sh", _GITHOOKS_GRAPH | {"ci:test-lib"}),
-            ("tools/ci/src/board-sync/handler.mjs", _CI_CHECKS | {"ci:test-features"}),
+            ("tools/ci/src/board-sync/handler.mjs", _CI_CHECKS),
             ("tools/ci/templates/board-sync/template.yaml", _CI_CHECKS),
             (".github/workflows/dependabot-commit.yml", _CI_CHECKS),
             (".github/workflows/pecot-board-sync.yml", _CI_CHECKS),
             (
                 "actions/workflows/pecot-board-sync.yml",
-                _CI_CHECKS | {"ci:test-features"},
+                _CI_CHECKS,
             ),
             (".github/workflows/pecot-review.yml", _CI_CHECKS),
             (
                 "actions/workflows/pecot-review.yml",
-                _CI_CHECKS | {"ci:test-features"},
+                _CI_CHECKS,
             ),
             (".github/workflows/pecot-handoff.yml", _CI_CHECKS),
             (
                 "actions/workflows/pecot-handoff.yml",
-                _CI_CHECKS | {"ci:test-features"},
+                _CI_CHECKS,
             ),
             ("plugins/pecot-workflow/cli/bin/run-tests.sh", _HOOK_CHECKS),
             ("plugins/pecot-workflow/cli/bin/run-lint.sh", _HOOK_CHECKS),
@@ -1400,9 +1400,9 @@ def test_gate_selects_only_the_lanes_the_change_reaches(
             # test-repo が読む設定。外れると、整合の確認が古い成功を返す。
             (".pre-commit-config.yaml", _HOOK_CHECKS | {"githooks:test-features"}),
             (".textlintignore", _HOOK_CHECKS),
-            (".github/workflows/ci.yml", _CI_CHECKS | {"ci:test-features"}),
-            (".github/workflows/system-integration.yml", _CI_CHECKS | {"ci:test-features"}),
-            (".devcontainer/exclude-pages-store.sh", _CI_CHECKS | {"ci:test-features"}),
+            (".github/workflows/ci.yml", _CI_CHECKS),
+            (".github/workflows/system-integration.yml", _CI_CHECKS),
+            (".devcontainer/exclude-pages-store.sh", _CI_CHECKS),
             # 開発コンテナの作成のシナリオが実行する (#1641)。
             (".devcontainer/install-git-hooks.sh", {"ci:test-features"}),
             (".github/rulesets/main.json", _CI_CHECKS),

@@ -3,7 +3,7 @@
 
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { globSync, readdirSync, readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { AstBuilder, compile, GherkinClassicTokenMatcher, Parser } from '@cucumber/gherkin'
@@ -215,18 +215,10 @@ export function laneFeatures(root, targets) {
   return lanes
 }
 
-// 開発ツールの project は、tools/features/ の .feature のうち、実行するものを inputs に書く
-const SHARED_FEATURES = /^\{workspaceRoot\}\/(tools\/features\/.+\.feature)$/
-
-function sharedFeatureFiles(root, config) {
-  const patterns = (config.inputs ?? []).flatMap(input => (typeof input === 'string' ? SHARED_FEATURES.exec(input)?.[1] : undefined) ?? [])
-  return patterns.length === 0 ? [] : globSync(patterns, { cwd: root }).map(file => path.join(root, file))
-}
-
 // target が Cucumber.js で実行する Scenario のタグ。読めない .feature があれば undefined
-function scenarioTags(findFiles, isExecuted) {
+function scenarioTags(root, directory, isExecuted) {
   try {
-    return findFiles()
+    return featureFiles(path.join(root, directory))
       // eslint-disable-next-line security/detect-non-literal-fs-filename -- 上で一覧にした .feature
       .flatMap(file => pickles(readFileSync(file, 'utf8')).map(pickle => pickle.tags))
       .filter(tags => !tags.includes('@eval') && isExecuted(tags))
@@ -241,10 +233,10 @@ const TAGS_OPTION = /--tags '([^']+)'/
 function executedTags(root, projectRoot, target, config) {
   const outside = outsideFeatures(config)
   if (outside !== undefined) {
-    return scenarioTags(() => featureFiles(path.join(root, outside.directory)), tags => tags.some(name => SYSTEM_TAGS.has(name)) && (outside.tag === undefined || tags.includes(outside.tag)))
+    return scenarioTags(root, outside.directory, tags => tags.some(name => SYSTEM_TAGS.has(name)) && (outside.tag === undefined || tags.includes(outside.tag)))
   }
   const expression = parseTags(TAGS_OPTION.exec(config.options?.command ?? '')?.[1] ?? '')
-  return scenarioTags(() => [...featureFiles(path.join(root, projectRoot, 'features')), ...sharedFeatureFiles(root, config)], tags => expression.evaluate(tags))
+  return scenarioTags(root, path.posix.join(projectRoot, 'features'), tags => expression.evaluate(tags))
 }
 
 function rangesOf(root, projectRoot, target, config) {
@@ -259,7 +251,7 @@ function rangesOf(root, projectRoot, target, config) {
 テストスイートごとに、実行するテストがある、テストレベルの範囲を返す。読めない .feature があるテストスイートは、すべての範囲にする
 */
 export function suiteRanges(root, targets) {
-  const files = git(root, ['ls-files', '-z', '--', '.githooks/project.json', 'libs/*/project.json', 'tools/*/project.json', 'plugins/*/project.json']).split('\0').filter(Boolean)
+  const files = git(root, ['ls-files', '-z', '--', '.claude/skills/project.json', '.githooks/project.json', 'libs/*/project.json', 'tools/*/project.json', 'plugins/*/project.json']).split('\0').filter(Boolean)
   return new Map(files.flatMap((file) => {
     const project = readProject(root, file)
     return Object.entries(project.targets ?? {})

@@ -1,0 +1,22 @@
+{
+  "scopes": ["SKILL", "WORKFLOW", "HOOK", "COMMAND", "SCREEN", "FUNCTION", "ALL"],
+  "projectNameForm": [
+    ".claude/skills",
+    ".githooks",
+    "tools/ci",
+    "tools/docs-site",
+    "tools/ja-writing",
+    "tools/living-docs",
+    "tools/nx-release",
+    "tools/scenario-runs"
+  ],
+  "fileNameForm": [
+    "libs/actions",
+    "libs/text-rules",
+    "libs/workflow-core",
+    "plugins/pecot-coordinator",
+    "plugins/pecot-tools",
+    "plugins/pecot-visual",
+    "plugins/pecot-workflow"
+  ]
+}

@@ -21,6 +21,7 @@ const COORDINATOR_PAGES = ['pecot-coordinator', 'pecot-coordinator-common', 'pec
 const SKILLS_PAGE = `${TOOLS}/pecot-workflow-skills`
 const WORKFLOWS = ['pecot-board-sync', 'pecot-github-ops', 'pecot-handoff', 'pecot-review']
 const DEVELOPERS = 'developers/index'
+const DEVELOPER_TOOLS = 'developers/tools'
 const LIBRARIES = 'developers/libraries'
 const REFERENCE = 'reference/index'
 const REPORT_LINK = '../../test-report/index.html?tags=%40'
@@ -47,10 +48,10 @@ const PROJECTS: Readonly<Record<string, string>> = {
   'text-rules': 'libs/text-rules',
   'workflow-core': 'libs/workflow-core',
   'githooks': '.githooks',
-  'repo': 'tools',
+  'dev-skills': '.claude/skills',
 }
 // 「開発者向け」にページのある project
-const DEVELOPER_PROJECTS = new Set(['text-rules', 'workflow-core', 'githooks', 'repo'])
+const DEVELOPER_PROJECTS = new Set(['text-rules', 'workflow-core', 'githooks', 'dev-skills'])
 const SKILLS = new Set(['w-active', 'w-breakdown'])
 
 // Feature の名前と、`.feature` のファイル名
@@ -124,9 +125,9 @@ function referencePage(): string {
 }
 
 // 「開発者向け」のページから、一時のリポに要件の無い種類の行を除く
-function developersPage(hasTools: boolean, hasLibraries: boolean): string {
+function developersPage(absent: readonly string[]): string {
   const lines = readFileSync(path.join(DOCS, `${DEVELOPERS}.rst`), 'utf8').split('\n')
-  return lines.filter(line => (hasTools || !line.endsWith('/developers/*')) && (hasLibraries || line.trim() !== 'libraries')).join('\n')
+  return lines.filter(line => !absent.includes(line.trim())).join('\n')
 }
 
 // 一時のリポに、Feature を追加する。同じ名前の Feature があれば追加しない
@@ -189,10 +190,12 @@ function writeSource(world: RequirementsWorld): void {
   const others = [...hasVisual ? pagesOf(['pecot-visual']) : [], ...hasCoordinator ? pagesOf(['pecot-coordinator']) : [], ...skills.length > 0 ? [SKILLS_PAGE] : []]
   writeText(world.directory, 'src/index.rst', ['Sample', '======', '', '.. toctree::', '', ...[...listed, ...others].map(name => `   ${name}`), ''].join('\n'))
   if (developers.length > 0) {
-    const roots = world.features.filter(({ project }) => DEVELOPER_PROJECTS.has(project)).map(({ file }) => file)
-    const hasLibraries = roots.some(file => file.startsWith('libs/'))
-    writeText(world.directory, `src/${DEVELOPERS}.rst`, developersPage(roots.some(file => !file.startsWith('libs/')), hasLibraries))
-    if (hasLibraries) copyFile(world.directory, `tools/docs-site/docs/${LIBRARIES}.rst`, `src/${LIBRARIES}.rst`)
+    const listedProjects = new Set(world.features.map(({ project }) => project).filter(project => DEVELOPER_PROJECTS.has(project)))
+    const hasSkills = listedProjects.delete('dev-skills')
+    const hasLibraries = [...listedProjects].some(project => PROJECTS[project]?.startsWith('libs/'))
+    const hasTools = listedProjects.has('githooks')
+    writeText(world.directory, `src/${DEVELOPERS}.rst`, developersPage([...hasTools ? [] : ['tools'], ...hasSkills ? [] : ['/_generated/developer-skills/*'], ...hasLibraries ? [] : ['libraries']]))
+    for (const name of [...hasTools ? [DEVELOPER_TOOLS] : [], ...hasLibraries ? [LIBRARIES] : []]) copyFile(world.directory, `tools/docs-site/docs/${name}.rst`, `src/${name}.rst`)
     writeText(world.directory, `src/${REFERENCE}.rst`, referencePage())
   }
   writeText(world.directory, 'src/conf.py', config(world))
@@ -224,10 +227,19 @@ Given(/^(\S+) に、名前が `([^`]+)` の Feature がある$/u, function (this
   addFeature(this, name, project)
 })
 
-Given(literal('`repo-hook-commit.feature` に、要件 `REPO-HOOK-COMMIT-001` がある'), function (this: RequirementsWorld) {
-  const id = 'REPO-HOOK-COMMIT-001'
-  const requirement: SiteRequirement = { label: id, id, rule: 'hook の規則の Rule', scenario: 'component' }
-  this.features = [...this.features, { project: 'repo', name: 'commit の検査', file: 'tools/features/repo-hook-commit.feature', requirements: [requirement] }]
+// 識別子の先頭の部分と、project の名前・Feature の名前
+const NAMED_FEATURES: Readonly<Record<string, readonly [string, string]>> = {
+  'GITHOOKS-HOOK-COMMIT': ['githooks', 'commit の検査'],
+  'DEV_SKILLS-SKILL-RELEASE': ['dev-skills', 'release スキル'],
+}
+
+Given(/^`([\w-]+\.feature)` に、要件 `([A-Z_]+-[A-Z]+-[A-Z_]+-\d+)` がある$/u, function (this: RequirementsWorld, file: string, id: string) {
+  const code = id.replace(/-\d+$/u, '')
+  const [project, name] = NAMED_FEATURES[code] ?? []
+  const directory = PROJECTS[project ?? '']
+  assert.ok(project !== undefined && name !== undefined && directory !== undefined, `${code} の project か、Feature の名前が決まっていない`)
+  const requirement: SiteRequirement = { label: id, id, rule: `${name}の Rule`, scenario: 'component' }
+  this.features = [...this.features, { project, name, file: `${directory}/features/${file}`, requirements: [requirement] }]
 })
 
 Given(literal('pecot-visual に、名前が `性能` の Feature だけがある'), function (this: RequirementsWorld) {
@@ -289,10 +301,10 @@ When(literal('開発者が、開発版のドキュメントサイトを作成す
   createSite(this, 'dev')
 })
 
-When(literal('利用者が、repo のページを開く'), function (this: RequirementsWorld) {
+When(literal('利用者が、githooks のページを開く'), function (this: RequirementsWorld) {
   createSite(this, 'dev')
   succeeded(this)
-  this.openedPage = pagePath('「開発者向け」にある repo のページ')
+  this.openedPage = pagePath('「開発者向け」にある githooks のページ')
 })
 
 Then(literal('ドキュメントサイトの作成が成功する'), function (this: RequirementsWorld) {
@@ -327,10 +339,10 @@ interface Row {
 
 // 表の要件の行を、識別子ごとに分ける
 function rowsOf(html: string): Readonly<Record<string, Row>> {
-  const rows = html.match(/<tr[^>]*id="(?:req|REPO)-[\s\S]*?<\/tr>/gu) ?? []
+  const rows = html.match(/<tr[^>]*id="(?:req|[A-Z_]+)-[\s\S]*?<\/tr>/gu) ?? []
   return Object.fromEntries(rows.map(row => [
-    /id="((?:req|REPO)-[^"]+)"/u.exec(row)?.[1] ?? '',
-    { label: />((?:REQ|REPO)-[^<]+)</u.exec(row)?.[1], href: /href="([^"]*)"/u.exec(row)?.[1], html: row },
+    /id="((?:req|[A-Z_]+)-[^"]+)"/u.exec(row)?.[1] ?? '',
+    { label: />([A-Z_]+-[^<]+)</u.exec(row)?.[1], href: /href="([^"]*)"/u.exec(row)?.[1], html: row },
   ]))
 }
 
@@ -365,7 +377,7 @@ function assertNoBehavior(world: RequirementsWorld, relative: string): void {
   assert.deepEqual(world.behaviors.filter(({ id }) => found.includes(id)), [])
 }
 
-Then(/^「機能要件」の表の ID に、`(REPO-[^`]+)` が表示される$/u, function (this: RequirementsWorld, label: string) {
+Then(/^「機能要件」の表の ID に、`([A-Z_]+-[A-Z]+-[^`]+)` が表示される$/u, function (this: RequirementsWorld, label: string) {
   assertRow(table(this, this.openedPage), requirement(this, label))
 })
 
@@ -499,7 +511,8 @@ Then(/^本文の一覧に、(\S+) のページへのリンクが表示される$
 })
 
 Then(/^本文の一覧に、(\S+) のページへのリンクだけが表示される$/u, function (this: RequirementsWorld, project: string) {
-  assert.deepEqual(listedPages(this), [projectPage(project)])
+  // 「開発ツール」「ライブラリ」の見出しのページを除き、project のページを比べる
+  assert.deepEqual(listedPages(this).filter(page => page.startsWith('_generated/')), [projectPage(project)])
 })
 
 Then(/^本文の一覧に、(\S+) のページへのリンクが表示されない$/u, function (this: RequirementsWorld, project: string) {
@@ -516,18 +529,18 @@ function listedItems(world: RequirementsWorld): readonly { level: number, title:
     .map(([, level, href = '', title = '']) => ({ level: Number(level), title, page: path.join(directory, href) })).toArray()
 }
 
-Then(literal('本文の一覧の 1 番目の階層に、「開発ツール」と「ライブラリ」だけがこの順に表示される'), function (this: RequirementsWorld) {
+Then(literal('本文の一覧の 1 番目の階層に、「開発ツール」「開発スキル」「ライブラリ」だけがこの順に表示される'), function (this: RequirementsWorld) {
   const titles = listedItems(this).filter(({ level }) => level === 1).map(({ title }) => title)
-  assert.deepEqual(titles, ['開発ツール', 'ライブラリ'])
+  assert.deepEqual(titles, ['開発ツール', '開発スキル', 'ライブラリ'])
 })
 
-Then(literal('本文の一覧の「ライブラリ」の下に、text-rules のページへのリンクだけが表示される'), function (this: RequirementsWorld) {
+Then(/^本文の一覧の「([^」]+)」の下に、(\S+) のページへのリンクだけが表示される$/u, function (this: RequirementsWorld, group: string, project: string) {
   const items = listedItems(this)
-  const start = items.findIndex(({ title }) => title === 'ライブラリ')
-  assert.notEqual(start, -1, '「ライブラリ」が一覧に無い')
+  const start = items.findIndex(({ title }) => title === group)
+  assert.notEqual(start, -1, `「${group}」が一覧に無い`)
   const after = items.slice(start + 1)
   const end = after.findIndex(({ level }) => level === 1)
-  assert.deepEqual(after.slice(0, end === -1 ? undefined : end).map(item => item.page), [projectPage('text-rules')])
+  assert.deepEqual(after.slice(0, end === -1 ? undefined : end).map(item => item.page), [projectPage(project)])
 })
 
 function workflowPage(name: string): string {

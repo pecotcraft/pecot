@@ -15,7 +15,7 @@ const FAILED = 'c'.repeat(40)
 const HEAD = 'b'.repeat(40)
 const CUCUMBER = path.join(REPOSITORY, 'node_modules/@cucumber/cucumber/bin/cucumber.js')
 const PROJECT_FILES = ['tools/ci/project.json', 'tools/nx-release/project.json', 'plugins/pecot-tools/project.json', 'plugins/pecot-workflow/project.json']
-const PROJECT_PATTERNS = '.githooks/project.json libs/*/project.json tools/*/project.json plugins/*/project.json'
+const PROJECT_PATTERNS = '.claude/skills/project.json .githooks/project.json libs/*/project.json tools/*/project.json plugins/*/project.json'
 // 呼び出し元の CI の job の変数で、結果が変わらないようにする
 const JOB_VARIABLES = ['NX_BASE', 'NX_HEAD', 'NO_PREV', 'PECOT_NX_LANE', 'PECOT_NX_CI', 'PECOT_CI_NX_CACHE', 'NX_SKIP_NX_CACHE', 'NX_SELF_HOSTED_REMOTE_CACHE_SERVER', 'NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN']
 

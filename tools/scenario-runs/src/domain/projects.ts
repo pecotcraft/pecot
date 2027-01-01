@@ -3,9 +3,6 @@ import path from 'node:path'
 export interface ScenarioProject {
   readonly project: string
   readonly root: string
-  /**
-  .feature の配置先。step 定義と cucumber.mjs は、root の features/ に配置する
-  */
   readonly features: string
   /**
   テスト環境につなぐ target が実行する Scenario のタグ。無ければ、@system と @system-integration のすべて
@@ -13,14 +10,15 @@ export interface ScenarioProject {
   readonly outsideTag?: '@github'
 }
 
-// シナリオは project の直下の features/ の .feature に書く。開発ツールの ci だけは、tools/features/ の .feature に書く。pecot のサーバの名前は root のディレクトリの名前と同じ
+// シナリオは project の直下の features/ の .feature に書く。pecot のサーバの名前は root のディレクトリの名前と同じ
 export const SCENARIO_PROJECTS: readonly ScenarioProject[] = [
   { project: 'pecot-workflow', root: 'plugins/pecot-workflow', features: 'plugins/pecot-workflow/features' },
   { project: 'pecot-visual', root: 'plugins/pecot-visual', features: 'plugins/pecot-visual/features' },
   { project: 'pecot-tools', root: 'plugins/pecot-tools', features: 'plugins/pecot-tools/features' },
   { project: 'pecot-coordinator', root: 'plugins/pecot-coordinator', features: 'plugins/pecot-coordinator/features' },
   { project: 'pecot-actions', root: 'libs/actions', features: 'libs/actions/features' },
-  { project: 'ci', root: 'tools/ci', features: 'tools/features', outsideTag: '@github' },
+  { project: 'scenario-runs', root: 'tools/scenario-runs', features: 'tools/scenario-runs/features' },
+  { project: 'ci', root: 'tools/ci', features: 'tools/ci/features', outsideTag: '@github' },
 ]
 
 /**
@@ -47,15 +45,15 @@ export function recordDirectory(feature: string): string {
   return path.posix.join(path.posix.dirname(feature), 'runs', path.posix.basename(feature, '.feature'))
 }
 
-// 開発ツールのシナリオは要件の番号とシナリオの番号、ほかのシナリオはシナリオの番号を、記録のファイル名に使用する
-const SCENARIO_IDS = [/^@scenario-[\da-z_-]+-(\d{3,})$/u, /^@[A-Z]+-[A-Z]+-[\dA-Z_]+-(\d{3,}-\d{3,})$/u]
+// 開発ツールと開発スキルのシナリオは要件の番号とシナリオの番号、ほかのシナリオはシナリオの番号を、記録のファイル名に使用する
+const SCENARIO_IDS = [/^@scenario-[\da-z_-]+-(\d{3,})$/u, /^@[A-Z_]+-[A-Z]+-[\dA-Z_]+-(\d{3,}-\d{3,})$/u]
 
 function scenarioNumber(tag: string): string | undefined {
   return SCENARIO_IDS.map(pattern => pattern.exec(tag)?.[1]).find(number => number !== undefined)
 }
 
 /**
-タグの中の、シナリオの識別子（@scenario-<.feature の名前>-<番号> か、@<製品>-<適用する範囲>-<機能>-<要件の番号>-<番号>）。無ければ undefined
+タグの中の、シナリオの識別子（@scenario-<.feature の名前>-<番号> か、@<project の名前>-<適用する範囲>-<機能>-<要件の番号>-<番号>）。無ければ undefined
 */
 export function scenarioIdOf(tags: Iterable<string>): string | undefined {
   return [...tags].find(tag => scenarioNumber(tag) !== undefined)

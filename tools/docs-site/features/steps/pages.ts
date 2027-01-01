@@ -36,7 +36,6 @@ const OPENED_PAGES: Readonly<Record<string, string>> = {
 // 利用者は開かず、Then が内容かリンクを確認するページの名前と、サイトの中のパス
 const OTHER_PAGES: Readonly<Record<string, string>> = {
   '「開発者向け」にある githooks のページ': `${DEVELOPERS}/githooks.html`,
-  '「開発者向け」にある repo のページ': `${DEVELOPERS}/repo.html`,
   'pecot-coordinator の共通仕様のページ': `${REFERENCE}/pecot-coordinator-common.html`,
   'pecot-actions の共通仕様のページ': `${REFERENCE}/pecot-actions-common.html`,
   'EvidenceSpec のページ': `${REFERENCE}/pecot-visual-evidence-spec.html`,

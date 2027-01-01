@@ -1,19 +1,23 @@
-// 製品・適用する範囲・機能を含む識別子（<製品>-<適用する範囲>-<機能>-<番号>）の確認。
-// 決まりは .claude/rules/test-features.md の「要件の識別子」。製品と project の対応は requirement-products.json にある。
+// project の名前・適用する範囲・機能を含む識別子（<project の名前>-<適用する範囲>-<機能>-<番号>）の確認。
+// 規約は .claude/rules/test-features.md の「要件の識別子」。この形を使用する project と、適用する範囲の一覧は requirement-projects.json にある。
 
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { basename } from "node:path";
 
-const PRODUCTS_FILE = ".githooks/src/requirement-products.json";
-const { products, projects } = JSON.parse(readFileSync(new URL("requirement-products.json", import.meta.url), "utf8"));
+const PROJECTS_FILE = ".githooks/src/requirement-projects.json";
+const readJson = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8"));
+const { scopes, projectNameForm, fileNameForm } = readJson("requirement-projects.json");
+// project のディレクトリごとの、nx の project の名前
+const names = new Map(projectNameForm.map((directory) => [directory, readJson(`../../${directory}/project.json`).name]));
 
 const MAIN = "refs/remotes/origin/main";
 const FETCH_MAIN = "origin +refs/heads/main:refs/remotes/origin/main";
 // 桁が足りない番号は、先頭を 0 で埋めて 3 桁にする
 const NUMBER = String.raw`(?:\d{3}|[1-9]\d{3,})`;
+const codeForm = (name) => name.toUpperCase().replaceAll("-", "_");
 // 形の誤りも報告できるように、番号の桁と大文字・小文字を確認せずに、識別子として付与したタグを選ぶ
-const ID_LIKE = new RegExp(String.raw`^@(?:(?:req|scenario|${Object.keys(products).join("|")})-.*|[a-z]+-[a-z]+-\w+(?:-\d+){1,2})$`, "i");
+const ID_LIKE = new RegExp(String.raw`^@(?:(?:req|scenario|${[...names.values()].map(codeForm).join("|")})-.*|[a-z_]+-[a-z]+-\w+(?:-\d+){1,2})$`, "i");
 const SCENARIO_LIKE = /^@(?:scenario-|(?!req-).+-\d+-\d+$)/i;
 
 const MISPLACED = { requirement: "requirement id belongs on a Rule", scenario: "scenario id belongs on a Scenario" };
@@ -22,29 +26,20 @@ export const isId = (name) => ID_LIKE.test(name);
 
 const isScenarioLike = (name) => SCENARIO_LIKE.test(name);
 
-// root からの .feature のパスの project と、その製品。今の形の識別子を使用する project の製品は null
-export const productOf = (path) => {
-  const project = path.split("/features/")[0];
-  const named = Object.keys(products).find((each) => basename(path).startsWith(`${each.toLowerCase()}-`));
-  const homes = Object.keys(projects).filter((each) => named && projects[each] === named);
-  if (named && !homes.includes(project)) {
-    return { problem: `.feature of ${named} must be in ${homes.map((each) => `${each}/features/`).join(" or ")}` };
-  }
-  const product = Object.hasOwn(projects, project) ? projects[project] : undefined;
-  if (product !== undefined) return { product };
-  return { problem: `project '${project}' has no product; add it to ${PRODUCTS_FILE}` };
+// root からの .feature のパスの project の名前。ファイル名と番号だけの識別子を使用する project では、name を返さない
+export const projectOf = (path) => {
+  const directory = path.split("/features/")[0];
+  if (names.has(directory)) return { name: names.get(directory) };
+  if (fileNameForm.includes(directory)) return {};
+  return { problem: `project '${directory}' has no form of requirement ids; add it to ${PROJECTS_FILE}` };
 };
 
 // ファイル名から、番号を除いた識別子を決める
-const codeOf = (path, product) => {
-  const prefix = product.toLowerCase();
-  const found = new RegExp(`^${prefix}-([a-z0-9]+)-([a-z0-9]+(?:-[a-z0-9]+)*)$`).exec(basename(path, ".feature"));
-  if (!found) return { problem: `.feature name must be ${prefix}-<scope>-<function>.feature` };
+const codeOf = (path, project) => {
+  const found = new RegExp(`^${project}-([a-z0-9]+)-([a-z0-9]+(?:-[a-z0-9]+)*)$`).exec(basename(path, ".feature"));
+  if (!found) return { problem: `.feature name must be ${project}-<scope>-<function>.feature` };
   const [, scope, name] = found;
-  const { scopes } = products[product];
-  if (scopes.includes(scope.toUpperCase())) {
-    return { code: `${product}-${scope.toUpperCase()}-${name.toUpperCase().replaceAll("-", "_")}` };
-  }
+  if (scopes.includes(scope.toUpperCase())) return { code: [project, scope, name].map(codeForm).join("-") };
   const known = scopes.map((each) => each.toLowerCase()).join(", ");
   return { problem: `.feature name has an unknown scope '${scope}'; use one of ${known}` };
 };
@@ -53,8 +48,8 @@ const isNumbered = (name, prefix) => name.startsWith(prefix) && new RegExp(`^${N
 
 // .feature の要件（Rule）とシナリオの識別子の、形と場所の誤りを報告する。
 // targets は識別子が必要な要件とシナリオで、id は正しい形の識別子。id が無いものには、historyProblems が付与できる識別子を表示する
-export const inspect = (feature, path, product) => {
-  const { code, problem } = codeOf(path, product);
+export const inspect = (feature, path, project) => {
+  const { code, problem } = codeOf(path, project);
   if (!code) return { problems: [[1, problem]], targets: [] };
   const problems = [];
   const targets = [];

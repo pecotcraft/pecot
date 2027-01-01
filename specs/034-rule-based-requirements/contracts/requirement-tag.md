@@ -2,9 +2,9 @@
 
 ## タグ
 
-開発ツールの要件の形は、#1933 で変更した。プラグインと pecot-actions の要件の形は、#1944 で変更する。
+開発ツールと開発スキルの要件の形は、#1933 で変更した。プラグイン・pecot-actions・ライブラリの要件の形は、#1944 で変更する。
 
-### 開発ツール以外
+### プラグイン・pecot-actions・ライブラリ
 
 | 項目 | 決まり |
 |---|---|
@@ -27,23 +27,23 @@ Feature: w-active
       Given ...
 ```
 
-### 開発ツール
+### 開発ツールと開発スキル
 
 | 項目 | 決まり |
 |---|---|
-| 形 | `@REPO-<適用する範囲>-<機能>-<番号>`。番号は 3 桁以上の数で、3 桁に満たないときは先頭を 0 で埋める（例: `@REPO-WORKFLOW-RELEASE-001`） |
-| `.feature` の名前 | 番号を除いた識別子を小文字にし、`_` を `-` に置き換えた名前（例: `repo-workflow-release.feature`） |
-| `.feature` の配置先 | `tools/features/` |
+| 形 | `@<project の名前>-<適用する範囲>-<機能>-<番号>`。project の名前は `project.json` の `name` を大文字に変換し、`-` を `_` に置き換えたもの。番号は 3 桁以上の数で、3 桁に満たないときは先頭を 0 で埋める（例: `@CI-WORKFLOW-RELEASE-001`） |
+| `.feature` の名前 | 番号を除いた識別子を小文字にし、`_` を `-` に置き換えた名前（例: `ci-workflow-release.feature`） |
+| `.feature` の配置先 | 要件の対象の project の `features/` |
 | 付与する場所 | `Rule:` の行の直前。1 つの Rule に 1 つ |
 | 一意 | リポのすべての `.feature` の中で一意 |
 | 新しい番号 | 今までに付与した最大の番号に 1 を足した値。削除した番号は使用しない |
-| シナリオの識別子 | `<要件の識別子>-<番号>`（例: `@REPO-WORKFLOW-RELEASE-001-001`） |
+| シナリオの識別子 | `<要件の識別子>-<番号>`（例: `@CI-WORKFLOW-RELEASE-001-001`） |
 
-適用する範囲と機能の決まりは、`.claude/rules/test-features.md` の「開発ツールの Feature」にある。
+適用する範囲と機能の規約は、`.claude/rules/test-features.md` の「開発ツールと開発スキルの Feature」にある。
 
 ## チェック
 
-識別子の形の行は、開発ツールでは `requirement id must be @REPO-<適用する範囲>-<機能>-<number>` になる。
+識別子の形の行は、開発ツールと開発スキルでは `requirement id must be @<project の名前>-<適用する範囲>-<機能>-<number>` になる。
 
 | エラー | チェック | 出力 |
 |---|---|---|

@@ -25,12 +25,12 @@ describe('scenarioIdentity', () => {
     })
   })
 
-  it('開発ツールのシナリオには、製品・適用する範囲・機能を含む機能のタグを返す', async () => {
+  it('開発ツールのシナリオには、project・適用する範囲・機能を含む機能のタグを返す', async () => {
     await explains('開発ツールのシナリオの識別子のテストです。機能のタグの値が、識別子から番号を除いたものと同じことを確認します。')
-    const item = givenStepSync('開発ツールの識別子を付与した結果がある', () => result('版を更新する', ['@REPO-WORKFLOW-DOCS_SITE-001', '@component', '@REPO-WORKFLOW-DOCS_SITE-001-002']))
+    const item = givenStepSync('開発ツールの識別子を付与した結果がある', () => result('版を更新する', ['@DOCS_SITE-SCREEN-DOCS_SITE-001', '@component', '@DOCS_SITE-SCREEN-DOCS_SITE-001-002']))
     const identity = whenStepSync('結果の ID を計算する', () => scenarioIdentity(item))
     thenStepSync('機能のタグが、番号を除いた識別子になる', () => {
-      expect(identity?.featureTag).toEqual({ name: 'tag', value: '@REPO-WORKFLOW-DOCS_SITE' })
+      expect(identity?.featureTag).toEqual({ name: 'tag', value: '@DOCS_SITE-SCREEN-DOCS_SITE' })
     })
   })
 

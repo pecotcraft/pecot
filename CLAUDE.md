@@ -15,7 +15,6 @@ Claude Code 向けプラグインの monorepo（nx workspace）。1 ディレク
 | `libs/text-rules` | テキスト規則ライブラリ（pecot-visual への同梱と root フックが使う） | `text-rules` | `test-lib` / `test-features` |
 | `libs/workflow-core` | pecot-workflow と Actions の処理が共有するコード（pecot-workflow への同梱が使う） | `workflow-core` | `test-lib` / `test-features` |
 | `libs/actions` | 利用者のリポのワークフローが `uses:` で呼ぶ GitHub Actions の action のソース。AI と無関係に動く。build した `dist` と `action.yml`、pecot-actions のワークフローは、ルートの `actions/` に置く。action と pecot-actions のワークフローの `.feature` は `features/` に配置する | `pecot-actions` | `test-lib` / `test-features` / `test-features-github` |
-| `tools` | 開発ツール（`tools/` の下の project と、`.githooks`・`.claude/skills`）の `.feature`（`features/`）。シナリオは、処理のある project の `test-features` が実行する。処理のコードは配置しない。配布しない | `repo` | なし |
 | `tools/ci` | CI・リリース・テストレポート・ドキュメントサイトの処理と、そのテスト。配布しない | `ci` | `test-nx-cache` / `test-nx-affected` / `test-lib` / `test-features` / `test-features-github` / `test-repo` |
 | `tools/docs-site` | ドキュメントサイト（Sphinx）と、サイトに掲載するインタフェース定義書の形式・検証、`.feature` の要件の収集（`interface-spec` コマンド）。配布しない | `docs-site` | `test-lib` / `test-features` |
 | `tools/ja-writing` | japanese-writing スキルの規則の textlint のプリセット。リポのルートの `.textlintrc.json` が有効にする。配布しない | `ja-writing` | `test-lib` / `test-features` |
@@ -23,7 +22,7 @@ Claude Code 向けプラグインの monorepo（nx workspace）。1 ディレク
 | `tools/nx-release` | nx release で project ごとに版を更新する処理（`VersionActions`）と、dependabot の PR の commit から version plan を生成する処理。配布しない | `nx-release` | `test-lib` / `test-features` |
 | `tools/scenario-runs` | シナリオ（.feature）の一覧と、`@eval` の Scenario の実行の記録・再実行の選択（`scenario-runs` コマンド）と、シナリオの共通の step 定義と、`@eval` の Scenario を claude plugin eval で判定する step 定義。配布しない | `scenario-runs` | `test-lib` / `test-features` |
 | `.githooks` | commit と push のときに動く hook と、そのテスト | `githooks` | `test-hooks` / `test-features` |
-| `.claude/skills` | このリポの開発だけで使用するスキル。要件の `.feature` は `tools/features/` に配置する | なし | なし |
+| `.claude/skills` | このリポの開発だけで使用するスキル（開発スキル）と、その要件の `.feature`（`features/`） | `dev-skills` | なし |
 
 - テストの target の名前は `test-<分類>` にする。`test` だけの名前の target は作成しない
   - 分類は、次の 7 つにする。分類を増やすには、ユーザーの明示の同意が要る

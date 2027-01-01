@@ -9,7 +9,7 @@ import { After, Before, setDefaultTimeout } from '@cucumber/cucumber'
 import type { World } from '@cucumber/cucumber'
 
 import { HEAD_COMMIT, PARENT_COMMIT, publishGitResponses } from './doubles/publish-git.ts'
-import { respondGit, useReleaseRepository } from './world.ts'
+import { respondGit } from './world.ts'
 import type { CiWorld } from './world.ts'
 
 // npm のレジストリで依存を解決し、npm パッケージを install する Scenario があるので、既定の 5 秒では足りない
@@ -445,7 +445,6 @@ const WORKSPACE_FILES = [':(glob)**/package.json', 'pnpm-lock.yaml', '.npmrc', '
 
 // pnpm の実物で依存のインストールと build を実行できるリポジトリを作成する。build の結果と node_modules は写さない
 export function createWorkspace(world: World, plugin: Plugin, version?: string): void {
-  useReleaseRepository(world, 'publish')
   const state = stateOf(world)
   state.plugin = plugin
   state.repository = path.join(state.root, 'repository')
@@ -548,7 +547,6 @@ export function auditRecordPath(world: World, plugin: string): string {
 
 // npm パッケージの作成のスクリプトを実行するリポジトリを作成する。@system の Scenario では、git の実物を使用せず、読むファイルだけを写す
 export function createPublishRepository(world: World, plugin: Plugin, version?: string): void {
-  useReleaseRepository(world, 'publish')
   stateOf(world).plugin = plugin
   if (systemWorlds.has(world)) createPublishSources(world, plugin, version)
   else createRepository(world, [plugin], version === undefined ? {} : { [plugin]: version })

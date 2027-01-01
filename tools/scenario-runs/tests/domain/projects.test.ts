@@ -20,12 +20,12 @@ describe('recordPath', () => {
 
   it('開発ツールのシナリオの記録の名前には、要件とシナリオの番号を含める', async () => {
     await explains('開発ツールのシナリオの記録のパスのテストです。要件の番号の異なる 2 つのシナリオの記録に、別の名前を使用することを確認します。')
-    const ids = givenStepSync('要件の番号だけが異なる 2 つのシナリオがある', () => ['@REPO-COMMAND-EVAL-001-001', '@REPO-COMMAND-EVAL-002-001'])
-    const paths = whenStepSync('記録のパスを求める', () => ids.map(id => recordPath('p/features/repo-command-eval.feature', id, '2026-12-08T09:12:08.000Z', '0123456789')))
+    const ids = givenStepSync('要件の番号だけが異なる 2 つのシナリオがある', () => ['@SCENARIO_RUNS-COMMAND-EVAL-001-001', '@SCENARIO_RUNS-COMMAND-EVAL-002-001'])
+    const paths = whenStepSync('記録のパスを求める', () => ids.map(id => recordPath('p/features/scenario-runs-command-eval.feature', id, '2026-12-08T09:12:08.000Z', '0123456789')))
     thenStepSync('要件の番号で、名前を区別できる', () => {
       expect(paths).toEqual([
-        'p/features/runs/repo-command-eval/20261208T091208000Z-0123456-001-001.json',
-        'p/features/runs/repo-command-eval/20261208T091208000Z-0123456-002-001.json',
+        'p/features/runs/scenario-runs-command-eval/20261208T091208000Z-0123456-001-001.json',
+        'p/features/runs/scenario-runs-command-eval/20261208T091208000Z-0123456-002-001.json',
       ])
     })
   })
@@ -34,7 +34,7 @@ describe('recordPath', () => {
 describe('scenarioProject', () => {
   it('シナリオを持つ project の名前から tests の場所を返し、ほかの名前は一覧を添えて例外にする', async () => {
     await explains('project の引き当てのテストです。シナリオを持つ project の名前の場合に tests のパスと features のディレクトリを返し、ほかの名前の場合に選べる名前を含むエラーを投げることを確認します。')
-    const names = givenStepSync('プラグインと ci と、ほかのライブラリの名前がある', () => ({ plugin: 'pecot-coordinator', library: 'ci', other: 'workflow-core' }))
+    const names = givenStepSync('プラグインと scenario-runs と、ほかのライブラリの名前がある', () => ({ plugin: 'pecot-coordinator', library: 'scenario-runs', other: 'workflow-core' }))
     const found = whenStepSync('名前を引き当てる', () => ({
       plugin: featuresDirectory(scenarioProject(names.plugin)),
       library: featuresDirectory(scenarioProject(names.library)),
@@ -42,8 +42,8 @@ describe('scenarioProject', () => {
     }))
     thenStepSync('シナリオを持つ project は features を返し、ほかは例外にする', () => {
       expect(found.plugin).toBe('plugins/pecot-coordinator/features')
-      expect(found.library).toBe('tools/features')
-      const projects = ['pecot-workflow', 'pecot-visual', 'pecot-tools', 'pecot-coordinator', 'pecot-actions', 'ci'].join('・')
+      expect(found.library).toBe('tools/scenario-runs/features')
+      const projects = ['pecot-workflow', 'pecot-visual', 'pecot-tools', 'pecot-coordinator', 'pecot-actions', 'scenario-runs', 'ci'].join('・')
       expect(found.other).toBe(`シナリオを持つ project ではありません: workflow-core（${projects}）`)
     })
   })
@@ -65,10 +65,10 @@ describe('featureProject', () => {
 
   it('features の下の階層の深い .feature からも、その project を返す', async () => {
     await explains('.feature の project の引き当てのテストです。`features/` の下のディレクトリの `.feature` の場合も、その project を返すことを確認します。')
-    const features = givenStepSync('pecot-workflow と ci の .feature がある', () => ['plugins/pecot-workflow/features/sub/w-help.feature', 'tools/features/repo-workflow-release.feature'])
+    const features = givenStepSync('pecot-workflow と scenario-runs の .feature がある', () => ['plugins/pecot-workflow/features/sub/w-help.feature', 'tools/scenario-runs/features/scenario-runs-command-eval.feature'])
     const projects = whenStepSync('project を求める', () => features.map(feature => featureProject(feature)?.project))
     thenStepSync('それぞれの project を返す', () => {
-      expect(projects).toEqual(['pecot-workflow', 'ci'])
+      expect(projects).toEqual(['pecot-workflow', 'scenario-runs'])
     })
   })
 })

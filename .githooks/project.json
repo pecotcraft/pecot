@@ -64,7 +64,6 @@
       "inputs": [
         { "env": "PECOT_TEST_LEVELS" },
         "{projectRoot}/features/**/*",
-        "{workspaceRoot}/tools/features/repo-hook-*.feature",
         "{projectRoot}/package.json",
         "{projectRoot}/pre-commit/**/*",
         "{projectRoot}/commit-msg/**/*",

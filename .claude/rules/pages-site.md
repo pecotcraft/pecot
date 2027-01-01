@@ -125,7 +125,7 @@ paths:
 | 開発版 | `https://pecotcraft.github.io/pecot/dev/test-report/` | main の先頭の commit の `system-integration.yml` の完了の後 |
 
 - 定義書の振る舞いの項目は、サイトに表示しない。テストレポートにも、項目の ID を記録しない
-- 要件の表の列は「ID」と「要件」にする。ID の列には、開発ツールの要件では識別子の全体を、ほかの要件では識別子のファイル名を省いた `REQ-<番号>` を表示する。ID のリンクは `test-report/index.html?tags=%40<要件の識別子>` を開き、その要件のテストだけを表示する
+- 要件の表の列は「ID」と「要件」にする。ID の列には、開発ツールと開発スキルの要件では識別子の全体を、ほかの要件では識別子のファイル名を省いた `REQ-<番号>` を表示する。ID のリンクは `test-report/index.html?tags=%40<要件の識別子>` を開き、その要件のテストだけを表示する
 - 要件の表は、`.feature` の Rule に付与した要件の識別子から作成する。識別子の形は、`.claude/rules/test-features.md` の「要件の識別子」にある。Feature の名前が製品・MCP のツール・Action・スキル・pecot-actions のワークフローの名前と同じ要件は、そのページに表示する
   - 製品の名前は、`targets.json` のキーと、スキルのあるプラグインの名前で、共通仕様のページに表示する。スキルだけのプラグイン（pecot-coordinator）には、定義書が無い
   - MCP のツールと Action の名前は `generated.json` の `name` で、そのページに出す
@@ -134,14 +134,15 @@ paths:
   - ほかの Feature の要件は、`.feature` を配置した project のページに、Feature の名前の見出しの下の表に表示する。project は、`.feature` のパスに最も近い `project.json` で決める
     - `targets.json` に名前のある project と、スキルのあるプラグインは製品で、共通仕様のページに表示する
     - ほかの project の要件は、「開発者向け」にある project ごとのページに表示する。要件の無い project のページは作成しない
-      - `libs/` の project のページは、「開発者向け」の「ライブラリ」の下に表示する
-      - project `repo` のページの題は「開発ツール」にする
+      - 「開発者向け」は、次の 3 つに分ける
+        - 「開発ツール」: `tools/` の下の project と `.githooks` のページ
+        - 「開発スキル」: `.claude/skills` の project `dev-skills` の 1 ページ
+        - 「ライブラリ」: `libs/` の下の project のページ
   - `docs` target が `interface-spec requirements` を実行し、`docs/_generated/requirements.json` を書く。JSON には、要件（`requirements`）と、`.feature` の説明文（`features`）がある
     - `docs/_ext/iface_defs.py` が、`iface_requirements` の設定の JSON を読み、要件の表とページの紹介文を表示する
   - `interface-spec requirements` は、重複した ID と、2 つ以上のページの名前と同じ Feature の名前で、終了コード 1 で終了する。`targets.json` に無く、スキルも無いプラグインの `.feature` で、Feature の名前がどのページの名前でもないときも同じ。`lint-defs` も同じ確かめを行う
   - 共通仕様のページと、「開発者向け」にある project ごとのページでは、表を「機能要件」と「非機能要件」の見出しの下に分けて表示する。要件の無い種類の見出しは表示しない
     - 非機能要件は、Feature の名前が、w-active のスキルの `requirement-items.md` の「非機能要件」の 18 項目のどれかと同じ要件にする。ほかの要件は機能要件にする
-    - 開発ツールで 1 つの機能だけに適用する要件は、性能や情報セキュリティの内容でも、機能要件に表示される
     - 18 項目は `tools/docs-site/src/domain/requirements.ts` にも記載する。`requirement-items.md` の項目を変更するときは、同じ変更で修正する
   - MCP のツール・Action・ワークフロー・スキルのページの見出しは「機能要件」にする。要件の無いページには、見出しと表を出さない
   - MCP のツール・Action・ワークフローのページでは、表の前の文に、ID のリンクからテストの結果を確認できることを記載する
@@ -262,7 +263,7 @@ pnpm exec allure open <作業ディレクトリ>
 
 | 見る所 | 理由 |
 |---|---|
-| `tools/features/repo-screen-docs-site.feature` の、要件のテストの結果を開くシナリオ | `?tags=` の絞り込みを、作ったレポートを Chromium で開いて確かめる |
+| `tools/docs-site/features/docs-site-screen-docs-site.feature` の、要件のテストの結果を開くシナリオ | `?tags=` の絞り込みを、作ったレポートを Chromium で開いて確かめる |
 | `tools/ci/tests/test_report_generate.py` の `test_real_allure_keeps_history_of_a_test_name_with_line_separator` | 3.33.0 は、U+2028・U+2029 を含む履歴を次の回に読めない。`generate.py` がエスケープしている |
 | `generate.py` の `read_history`・`_LINE_BREAK`・`_JS_TRIM` | Allure の履歴の読み方（readline と `trim()`）を写している。`test-report.yml` の history-get の確かめも使う |
 | `allurerc.mjs` の `groupBy`・`defaultSortBy`・`reportLanguage`・`historyLimit` | 木の段・並び順・画面の言葉・履歴の数が変わりうる |

@@ -8,7 +8,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { basename, join, relative, resolve } from "node:path";
 import { AstBuilder, compile, GherkinClassicTokenMatcher, Parser } from "@cucumber/gherkin";
 import { IdGenerator, PickleStepType } from "@cucumber/messages";
-import { historyProblems, inspect, productOf } from "../src/requirement-ids.mjs";
+import { historyProblems, inspect, projectOf } from "../src/requirement-ids.mjs";
 
 const CONVENTION = '(see "書き方" in .claude/rules/test-features.md)';
 const KIND = {
@@ -153,16 +153,16 @@ const scenarioIdProblems = (feature, path) => {
 
 // 要件の識別子を、Rule の行と一緒に返す
 const requirementIds = (feature, path) => {
-  const { product } = productOf(relative(root, resolve(path)));
-  if (!product) return requirementProblems(feature, path).ids;
-  return inspect(feature, path, product).targets.filter(({ kind, id }) => kind === "requirement" && id).map(({ id, idLine }) => ({ id, line: idLine }));
+  const { name } = projectOf(relative(root, resolve(path)));
+  if (!name) return requirementProblems(feature, path).ids;
+  return inspect(feature, path, name).targets.filter(({ kind, id }) => kind === "requirement" && id).map(({ id, idLine }) => ({ id, line: idLine }));
 };
 
 const identifierProblems = (feature, path) => {
-  const { product, problem } = productOf(relative(root, resolve(path)));
+  const { name, problem } = projectOf(relative(root, resolve(path)));
   if (problem) return [[1, problem]];
-  if (product) {
-    const found = inspect(feature, path, product);
+  if (name) {
+    const found = inspect(feature, path, name);
     return [...found.problems, ...historyProblems(found, path, root)];
   }
   return [...requirementProblems(feature, path).problems, ...scenarioIdProblems(feature, path)];

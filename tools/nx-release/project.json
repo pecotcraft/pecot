@@ -169,7 +169,6 @@
       "inputs": [
         { "env": "PECOT_TEST_LEVELS" },
         "default",
-        "{workspaceRoot}/tools/features/repo-command-dependabot-plans.feature",
         "{workspaceRoot}/tools/scenario-runs/src/cucumber/tsx-register.mjs",
         "{workspaceRoot}/tools/scenario-runs/src/cucumber/layer-label.ts",
         "{workspaceRoot}/tools/scenario-runs/src/cucumber/test-levels.mjs",
@@ -198,6 +197,8 @@
         "{workspaceRoot}/plugins/pecot-visual/cli/bin/dist-manifest.mjs",
         "{workspaceRoot}/plugins/pecot-visual/cli/src/self-exec.mjs",
         "{workspaceRoot}/plugins/pecot-visual/**/package.json",
+        "{workspaceRoot}/actions/workflows/**/*",
+        "{workspaceRoot}/plugins/pecot-workflow/cli/workflows/**/*",
         "{workspaceRoot}/libs/text-rules/index.ts",
         "{workspaceRoot}/libs/text-rules/src/**/*",
         "{workspaceRoot}/libs/text-rules/bin/**/*",
@@ -222,7 +223,7 @@
         "{projectRoot}/test-results/test-features/cucumber-messages"
       ],
       "metadata": {
-        "description": "features/ の Scenario をすべて Cucumber.js で実行する。git の実物は一時ディレクトリのリポジトリだけで使用し、GitHub には接続しないので、@system-integration の Scenario も実行する。"
+        "description": "features/ の Scenario をすべて Cucumber.js で実行する。git の実物は一時ディレクトリのリポジトリだけで使用し、GitHub には接続しないので、@system-integration の Scenario も実行する。バージョンの更新の Scenario は、nx.json と各 project の設定をコピーした一時ディレクトリで nx release version を実行する。"
       },
       "options": {
         "command": "rm -rf test-results/test-features/allure-results test-results/test-features/cucumber-messages && pnpm exec cucumber-js --config features/cucumber.mjs --format message:test-results/test-features/cucumber-messages/messages.ndjson",

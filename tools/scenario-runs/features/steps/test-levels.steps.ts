@@ -1,6 +1,6 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- パスはリポの外の実行のディレクトリ */
 import { spawnSync } from 'node:child_process'
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { Given, Then, When } from '@cucumber/cucumber'
@@ -168,12 +168,8 @@ function addCiScenario(world: FeatureRunWorld, tags: string, name: string): void
   ].join('\n'))
   const added = [...scenarios.get(world) ?? [], scenario(tags, name, `echo '${name}' >> '${executedLog(world)}'`)]
   scenarios.set(world, added)
-  const ci = createFeatureRun(path.join(world.runDirectory, 'tools/ci'))
-  writeFixture(ci, added)
-  // --project の target は、リポのルートからの tools/features のパスで .feature を読む
-  const shared = path.join(world.runDirectory, 'tools/features')
-  mkdirSync(shared, { recursive: true })
-  copyFileSync(path.join(ci.fixture, 'sample.feature'), path.join(shared, 'sample.feature'))
+  // --project の target は、リポのルートからの features のパスで .feature を読む
+  writeFixture(createFeatureRun(path.join(world.runDirectory, 'tools/ci')), added)
 }
 
 Given('ci に、GitHub のテスト環境につなぐシステム統合テストのシナリオがある', function (this: FeatureRunWorld) {

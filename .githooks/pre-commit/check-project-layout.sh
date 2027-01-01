@@ -26,7 +26,7 @@ while IFS= read -r file; do
     [ -n "$file" ] || continue
     case "$file" in
         project.json | */project.json)
-            [[ "$file" =~ ^((plugins|libs|tools)/[^/]+|tools|\.githooks)/project\.json$ ]] || projects+=("$file")
+            [[ "$file" =~ ^((plugins|libs|tools)/[^/]+|\.githooks|\.claude/skills)/project\.json$ ]] || projects+=("$file")
             ;;
     esac
     if [[ "$file" =~ ^(plugins/[^/]+/bin)/ ]]; then
@@ -43,7 +43,7 @@ if [ ${#directories[@]} -eq 0 ] && [ ${#projects[@]} -eq 0 ] && [ ${#plugin_bins
 fi
 
 if [ ${#projects[@]} -gt 0 ]; then
-    echo "ERROR: project.json を置ける場所は plugins/<名前>/・libs/<名前>/・tools/<名前>/・tools/ と .githooks/ だけです" >&2
+    echo "ERROR: project.json を置ける場所は plugins/<名前>/・libs/<名前>/・tools/<名前>/ と .githooks/・.claude/skills/ だけです" >&2
     printf '  - %s\n' "${projects[@]}" >&2
 fi
 if [ ${#directories[@]} -gt 0 ]; then

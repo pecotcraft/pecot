@@ -844,11 +844,9 @@ def _sources(runs: list[str], latest: list[Latest]) -> dev_sources.SourcesFile:
     return dev_sources.parse_sources(data)
 
 
-def _scenario_result(
-    name: str, status: str, *stories: str, feature: str = "features/x.feature"
-) -> str:
+def _scenario_result(name: str, status: str, *stories: str) -> str:
     labels = [{"name": "story", "value": story} for story in stories]
-    full_name = f"@pecot/a:{feature}#{name}"
+    full_name = f"@pecot/a:features/x.feature#{name}"
     return json.dumps({"fullName": full_name, "status": status, "labels": labels})
 
 
@@ -942,37 +940,22 @@ def test_fetch_drops_removed_scenarios_without_overlays(tmp_path: Path) -> None:
         assert names == ["1-result.json"]
 
 
-@allure.title("fetch は、{param_id}の .feature の結果の Rule の文を、今の文にする")
-@pytest.mark.parametrize(
-    ("feature", "key"),
-    [
-        pytest.param("features/x.feature", "a/features/x.feature", id="package の中"),
-        pytest.param("../features/x.feature", "tools/features/x.feature", id="package の外"),
-    ],
-)
-def test_fetch_replaces_rule_text_with_the_current_one(
-    tmp_path: Path, feature: str, key: str
-) -> None:
+@allure.title("fetch は、前の run の結果の Rule の文を、今の .feature の Rule の文に置き換える")
+def test_fetch_replaces_rule_text_with_the_current_one(tmp_path: Path) -> None:
     """Rule の文だけを変更した後の取り出しのテストです。シナリオを実行し直さなくても、結果の `story` のラベルが今の Rule の文になり、Rule の無いシナリオからは `story` が消えることを確認します。"""
     with given_step("前の run の結果に、変更する前の Rule の文か、Rule の文の無い記録がある"):
         root = _root(tmp_path)
         fake = FakeGitHub()
         fake.files[(90, "lane-latest")] = {
-            f"{_results(A)}/1-result.json": _scenario_result(
-                "文を変更", "passed", "前の Rule", feature=feature
-            ),
-            f"{_results(A)}/2-result.json": _scenario_result(
-                "記録が無い", "passed", feature=feature
-            ),
-            f"{_results(A)}/3-result.json": _scenario_result(
-                "Rule の外", "passed", "前の Rule", feature=feature
-            ),
+            f"{_results(A)}/1-result.json": _scenario_result("文を変更", "passed", "前の Rule"),
+            f"{_results(A)}/2-result.json": _scenario_result("記録が無い", "passed"),
+            f"{_results(A)}/3-result.json": _scenario_result("Rule の外", "passed", "前の Rule"),
         }
         sources = _sources([], [Latest(A, C0, 90, 90, "lane-latest")])
         work = tmp_path / "work"
         work.mkdir()
         rules = {"文を変更": "今の Rule", "記録が無い": "今の Rule", "Rule の外": ""}
-        scenarios = {A: {f"{key}#{name}": rule for name, rule in rules.items()}}
+        scenarios = {A: {f"a/features/x.feature#{name}": rule for name, rule in rules.items()}}
     with when_step("今の Scenario と Rule の文の一覧を渡して fetch を実行する"):
         gh = GitHub(_REPO, fake.api, fake.download, work)
         dev_sources.fetch(sources, root, gh, scenarios=scenarios)

@@ -29,12 +29,10 @@ function feature(...tags: readonly string[]): string {
 interface Suites {
   readonly targets: Readonly<Record<string, Target>>
   readonly features?: Readonly<Record<string, string>>
-  // tools/features/ の .feature
-  readonly shared?: Readonly<Record<string, string>>
 }
 
 // project が 1 つのリポのディレクトリ。git は、ルートと project.json の一覧だけを答えるテストダブルに替える
-function repositoryOf({ targets, features = {}, shared = {} }: Suites): string {
+function repositoryOf({ targets, features = {} }: Suites): string {
   const root = mkdtempSync(path.join(tmpdir(), 'system-pickles-'))
   onTestFinished(() => {
     rmSync(root, { recursive: true, force: true })
@@ -42,7 +40,6 @@ function repositoryOf({ targets, features = {}, shared = {} }: Suites): string {
   const files = {
     'libs/sample/project.json': JSON.stringify({ name: 'sample', targets }),
     ...Object.fromEntries(Object.entries(features).map(([name, text]) => [`libs/sample/features/${name}`, text])),
-    ...Object.fromEntries(Object.entries(shared).map(([name, text]) => [`tools/features/${name}`, text])),
   }
   for (const [file, text] of Object.entries(files)) {
     mkdirSync(path.dirname(path.join(root, file)), { recursive: true })
@@ -107,19 +104,6 @@ describe('suites', () => {
     const suites = whenStepSync('範囲の一覧を求める', () => suitesOf(root, ['test-features', 'test-features-github']))
     thenStepSync('target が実行するシナリオの範囲を出力する', () => {
       expect(suites).toEqual({ 'sample:test-features': [EXCLUDE], 'sample:test-features-github': [ONLY] })
-    })
-  })
-
-  it('開発ツールの test-features は、inputs に書いた tools/features/ の .feature のシナリオで範囲を決める', async () => {
-    await explains('テストスイートごとの範囲の一覧のテストです。開発ツールの `.feature` は `tools/features/` にあります。`inputs` に書いた `.feature` のシナリオだけで範囲を決めることを確認します。')
-    const root = givenStepSync('開発ツールの 2 つの .feature のうち、1 つだけを inputs に書いた project がある', () => repositoryOf({
-      targets: { 'test-features': { inputs: ['{projectRoot}/features/**/*', '{workspaceRoot}/tools/features/repo-hook-*.feature'] } },
-      features: { 'steps.ts': '' },
-      shared: { 'repo-hook-sample.feature': feature('@system-integration'), 'repo-command-sample.feature': feature('@system') },
-    }))
-    const suites = whenStepSync('範囲の一覧を求める', () => suitesOf(root, ['test-features']))
-    thenStepSync('inputs に書いた .feature のシナリオの範囲だけを出力する', () => {
-      expect(suites).toEqual({ 'sample:test-features': [ONLY] })
     })
   })
 
