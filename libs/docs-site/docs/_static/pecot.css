@@ -170,10 +170,18 @@ p.iface-tool-name {
   color: hsl(var(--muted-foreground));
 }
 
-/* 要件の ID は、数字の幅をそろえて折り返さず、どの表でも同じ長さにする。 */
+/* 要件の ID は、数字の幅をそろえて折り返さない。幅の狭い画面だけは、次の規則で折り返す。 */
 #content table.iface-requirements td:first-child {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+/* 幅の狭い画面では、開発ツールの要件の長い ID を `-` の後で折り返す。短い ID（REQ-001）は 1 行に収める。 */
+@media (max-width: 47.99rem) {
+  #content table.iface-requirements td:first-child {
+    min-width: 4.75rem;
+    white-space: normal;
+  }
 }
 
 /* 結果の無い要件に requirements.js が入れる文言。要件の文の下に、小さく置く。 */
