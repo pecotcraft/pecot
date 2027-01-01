@@ -29,6 +29,9 @@ Epic と、Epic の子でない Issue のレーンは、変更の対象で決め
 
 - プラグインか開発ツールの変更に合わせて、サイトの文章も更新する Issue は、プラグインか開発ツールの行で決める
 - `tools/ci/src/test_report` の変更でも、テストの実行・テストレベル・step の検査の変更を目的とする Issue は、`repo` にする
+- `tools/living-docs` か `tools/scenario-runs` を変更する Issue は、テストレポートに表示する内容の変更を目的とするときだけ、`docs` にする
+- ゴールで、ドキュメントサイトに加えてプラグインの動作も変更する Epic は、`repo` にする
+  - 例: #1214 は、サイトの要件の作成元と、pecot-workflow がテストを作成する手順を変更する
 
 `pecot-coordinator` のレーンはありません。coordinator は pecot-workflow の流れの Issue を割り振るプラグインなので、`pecot-workflow` にします。
 
