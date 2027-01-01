@@ -56,20 +56,31 @@ Feature: w-ready
 
 Feature の単位・ファイル名・Rule を記載する Feature の決め方は、pecot-workflow の w-active のスキルの決まりに従います。決まりは、`plugins/pecot-workflow/skills/w-active/references/` の次の 2 つのページにあります。
 
-- `feature-files.md`: Feature の単位と置き場所、Rule を記載する要件の種類の決め方、テストレベルの選び方
-- `requirement-items.md`: 共通機能要件と非機能要件の項目、項目ごとの定義、ファイル名に使う英語の名前
+- `feature-files.md`: Feature の単位と置き場所、Rule の記載先の決め方、テストレベルの選び方
+- `requirement-items.md`: 共通ルールに記載する基準と制約、非機能要件の項目と定義、ファイル名に使う英語の名前
 
 このリポでは、次のとおりにします。
 
 - 製品は、nx の project にする。Feature は project ごとに 1 セット作成し、`.feature` は Rule の対象の project の `features/` に配置する
-- 共通機能要件と非機能要件の `.feature` は、`<nx の project の名前>-<項目の英語の名前>.feature` にする
-- 機能は、スキル・エージェント・MCP サーバのツールと resource・Claude Code のフックにする。GitHub Actions の action とワークフロー・Git の hook・CLI のコマンドも機能にする
-  - docs-site ではドキュメントサイトも、living-docs では ESLint の規則・vitest のレポーター・テストの記録のヘルパーも機能にする
-  - 機能要件の `.feature` は、`<機能の名前>.feature` にする。機能の名前の空白と `/` は、`-` に置き換える
+- 共通ルールの `.feature` は、`<nx の project の名前>-common-rules.feature` にする。非機能要件の `.feature` は、`<nx の project の名前>-<項目の英語の名前>.feature` にする
+- 機能は、スキル・エージェント・MCP サーバのツール・Claude Code のフック・GitHub Actions の action とワークフロー・Git の hook・CLI のコマンドにする
+  - 次の project では、表の対象も機能にする
+
+    | project | 機能 |
+    |:---|:---|
+    | docs-site | ドキュメントサイト |
+    | living-docs | ESLint の規則・vitest のレポーター・テストの記録のヘルパー |
+    | ci | ボードを同期する Lambda |
+    | text-rules | `lintText` |
+    | workflow-core | 着手の判定・スタックし直し・remote のブランチの操作・手元のブランチの読み取り |
+    | pecot-workflow | 本文のテンプレートの resource |
+    | pecot-visual | MCP サーバによるスキルの提供 |
+
+  - 機能の `.feature` は、`<機能の名前>.feature` にする。機能の名前の空白と `/` は、`-` に置き換える
   - 機能の名前が日本語のときは、ファイル名を英語の名前にする。ドキュメントサイトは `site.feature`、テストの記録のヘルパーは `test-record-helpers.feature` にする
     - 本文のテンプレートの resource は `pecot-template.feature` にする
   - 1 つの機能の一部だけの Feature と、製品の名前の Feature は作成しない
-- project に Rule が 1 つも無い項目の Feature は作成しない
+- project に Rule が 1 つも無い共通ルールと項目の Feature は作成しない
   - MCP サーバのツール・action・pecot-actions のワークフロー・`plugins/*/skills/` のスキルは、Rule が無くても、説明文だけの `.feature` を作成する
 - 非機能要件の Rule は、例で結果を確かめられる振る舞いとして記載する
 
