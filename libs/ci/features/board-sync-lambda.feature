@@ -67,3 +67,21 @@ Feature: ボードを同期する Lambda
       When AWS が、スケジュールの時刻に Lambda を起動する
       Then ログに、`dependabot-prs.yml`・`pecot-board-sync.yml`・`issue-surface-drift.yml` を起動できなかったことが出力される
       And ログに、3 つのワークフローを起動できなかった原因として、レート制限が出力される
+
+  @req-board-sync-lambda-007
+  Rule: ボードを同期する Lambda は、もし SSM からの秘密鍵の取得がタイムアウトを超えたなら、取得を中止する
+
+    @system @scenario-board-sync-lambda-008
+    Scenario: alert のイベントの処理で SSM が 3 秒を超えても応答しないと、ワークフローを起動せずに、GitHub にエラーを返す
+      Given SSM が、秘密鍵の取得の要求に、3 秒を超えても応答しない
+      When GitHub が、このリポジトリの脆弱性の alert のイベントを送信する
+      Then ワークフローが起動されない
+      And 秘密鍵の取得の失敗が、GitHub に返る
+
+    @system @scenario-board-sync-lambda-009
+    Scenario: スケジュールの実行で SSM が 3 秒を超えても応答しないと、4 つのワークフローを起動できなかったことをログに出力する
+      Given SSM が、秘密鍵の取得の要求に、3 秒を超えても応答しない
+      When AWS が、スケジュールの時刻に Lambda を起動する
+      Then ログに、`security-alerts.yml` と `dependabot-prs.yml` を起動できなかったことが出力される
+      And ログに、`pecot-board-sync.yml` と `issue-surface-drift.yml` を起動できなかったことが出力される
+      And Lambda の実行が失敗する

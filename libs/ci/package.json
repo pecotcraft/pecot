@@ -18,6 +18,7 @@
     "lint": "node ../scenario-runs/bin/tsc.mjs --noEmit -p tsconfig.json && eslint --max-warnings=0 features"
   },
   "devDependencies": {
+    "@aws-sdk/client-ssm": "3.1200.0",
     "@cucumber/cucumber": "13.3.0",
     "@eslint/js": "^10.0.1",
     "@stylistic/eslint-plugin": "^5.10.0",
