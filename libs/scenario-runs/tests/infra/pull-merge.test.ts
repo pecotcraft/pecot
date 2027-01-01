@@ -63,6 +63,7 @@ describe('mergePull', () => {
     const merged = await whenStep('PR をマージする', () => merge(merges))
     thenStepSync('2 つ目の PR の実行が無いことを理由に失敗する', () => {
       expect(merged.error).toContain(`PR #${String(FIRST_PULL + 1)}`)
+      expect(merged.error).toContain('マージと実行の作成が完了しませんでした')
       expect(merged.logged).toHaveLength(2)
     })
   })
@@ -71,9 +72,10 @@ describe('mergePull', () => {
     await explains('シナリオの PR をマージし、ワークフローの実行の作成を待つ関数のテストです。`pull_request` と `issues` の両方を待つ場合は、片方の実行が無い PR でも、マージをやり直すことを確認します。')
     const merges = givenStepSync('issues の実行の無い PR と、両方の実行のある PR を用意する', () => fakeMerges([{ ...SUCCEEDED, runsAfter: { pull_request: 0 } }, SUCCEEDED]))
     const merged = await whenStep('PR をマージする', () => merge(merges, ['pull_request', 'issues']))
-    thenStepSync('不足しているイベントを出力し、2 つ目の PR で成功する', () => {
+    thenStepSync('不足しているイベントをテストの結果だけに添付し、2 つ目の PR で成功する', () => {
       expect(merged.error).toBeUndefined()
-      expect(merged.logged).toEqual([expect.stringContaining('マージ以後の issues の実行がありません')])
+      expect(merged.logged).toEqual([])
+      expect(merged.attached).toEqual([expect.stringContaining('マージ以後の issues の実行がありません')])
       expect(merges.isClosed(FIRST_PULL)).toBe(false)
     })
   })

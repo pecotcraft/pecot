@@ -48,6 +48,11 @@ interface PullState {
   readonly headBranch: string
 }
 
+interface FailedAttempt {
+  readonly text: string
+  readonly isLogged: boolean
+}
+
 type Json = Readonly<Record<string, unknown>>
 
 function isRecord(value: unknown): value is Json {
@@ -132,7 +137,7 @@ export async function mergePull(options: PullMergeOptions, firstPull: number): P
   }
 
   // 実行が作成されれば undefined を、作成されなければ PR の状態の説明を返す
-  const attempt = async (pull: number): Promise<string | undefined> => {
+  const attempt = async (pull: number): Promise<FailedAttempt | undefined> => {
     github.gh(['pr', 'merge', String(pull), '-R', repository])
     let state = await waitMerged(pull)
     let queue = ''
@@ -145,13 +150,19 @@ export async function mergePull(options: PullMergeOptions, firstPull: number): P
     const unmet = await waitCreated(state)
     if (unmet.length === 0) return undefined
     const text = `PR #${String(pull)}（https://github.com/${repository}/pull/${String(pull)}）: ${unmet.join('、')}${queue === '' ? '' : `\n${queue}`}`
-    log(text)
-    return text
+    // マージされない PR の状態は、やり直しが成功しても CI のログに出力する
+    const isLogged = queue !== ''
+    if (isLogged) log(text)
+    return { text, isLogged }
   }
 
   const first = await attempt(firstPull)
   if (first === undefined) return
-  attach(`${first}\n新しい PR で、マージをやり直します。`)
+  attach(`${first.text}\n新しい PR で、マージをやり直します。`)
   const second = await attempt(await prepare())
-  if (second !== undefined) throw new Error(`2 つの PR のマージの後に、${workflow}.yml の実行が作成されませんでした。\n${first}\n${second}`)
+  if (second === undefined) return
+  for (const { text, isLogged } of [first, second]) {
+    if (!isLogged) log(text)
+  }
+  throw new Error(`2 つの PR のどちらでも、マージと実行の作成が完了しませんでした（${workflow}.yml）。\n${first.text}\n${second.text}`)
 }
