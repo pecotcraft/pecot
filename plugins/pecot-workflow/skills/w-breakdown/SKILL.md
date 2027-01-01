@@ -20,11 +20,12 @@ coordinator の言葉は、利用者の発言の引用だけを答えとして�
 
 ### Step 1: ボード確認
 
-pecot-workflow の MCP ツール `project_get` を `key` なしで呼び、プロジェクトの設定（集約リポ・プロジェクトに登録したリポの開発ブランチ）を確かめる。
+pecot-workflow の MCP ツール `project_get` を呼び、プロジェクトの設定（集約リポ・プロジェクトに登録したリポの開発ブランチ）を確かめる。
+`project_get` がエラーを返したら、`detail` の理由と対処方法を利用者に示して止まる。
 
 ### Step 2: 作成先の決定
 
-speckit の成果物（`specs/` 配下のファイル）は、Step 1 で確かめた `aggregation_repo` のリポに作る。null なら、作業中のリポに作る。
+speckit の成果物（`specs/` 配下のファイル）は、Step 1 で確かめた `project.aggregation_repo` のリポに作る。null なら、作業中のリポに作る。
 `aggregation_repo` のリポがセッションに無ければ中止し、そのリポをセッションにつないで依頼し直すよう案内する。
 
 ### Step 3: Epic の特定
