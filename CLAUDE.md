@@ -72,8 +72,9 @@ Claude Code 向けプラグインの monorepo（nx workspace）。1 ディレク
 - CI の失敗の再現は ci-repro スキルに従う
 - テスト環境のリポは `pecotcraft/pecot-sandbox`、ボードは `pecot sandbox`
   - GitHub に書き込むシステム統合テストは、CI の run が作成して終了後に削除する一時的なリポ（`pecotcraft/pecot-ci-tmp-*`）だけを使う。作成と削除は `tools/ci/bin/sandbox-repo.sh`
-  - 外へ書き込むシナリオは、テスト環境のリポとボードで実行する。このリポをテスト環境にしない
+  - 外へ書き込むシナリオは、テスト環境のリポとボードで実行する。このリポをテスト環境にしない。作成したものの URL を PR に記載する
   - テスト環境へ書き込むときは、PR を 1 本作るだけのときも、`sandbox-check` スキルに従う
+- エージェントが指示として読む文書（スキル・CLAUDE.md など）のシナリオは、`.claude/rules/agent-documents.md` の方法で確認する
 - 手元の検証は pre-commit と commit-msg が行い、変更したファイルだけを確かめる。project ごとの lint（`nx-affected-lint`）は CI の lint の job だけが実行する。hook の一覧は `.pre-commit-config.yaml`
 
 ## 作業ファイルの置き場所
