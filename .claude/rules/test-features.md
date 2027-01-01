@@ -19,6 +19,8 @@ feature-files.md の「変更するものの種類ごとのシナリオとテス
 - MCP サーバのツール・action・pecot-actions のワークフロー・`plugins/*/skills/` のスキルの `.feature` には、`Feature:` の下に説明文を記載する
   - 説明文は、ドキュメントサイトのページの紹介文になる。形は `.claude/rules/pages-site.md` の「ページの紹介文」に従う
   - 説明文の有無と言語は、`docs-site:lint-defs` が確かめる。スキルでは言語を確かめず、`SKILL.md` の `description` と同じ文が無いことを確かめる
+- MCP サーバの resource の `.feature` にも、`Feature:` の下に説明文を記載する。承認者が、Rule を読む前に機能の内容を把握するため
+  - この説明文は、サイトに表示しない
 - ほかの `.feature` には、`Feature:` の下に説明文を記載しない。説明文をサイトのページの紹介文に使用するため、このリポだけの規則にする
 - 1 つのファイルに複数の Scenario を書いてよい。Scenario の名前は、1 つのファイルの中で重ねない。テストレポートが名前で Scenario を区別するため、このリポだけの規則にする
 - Scenario か Feature に、テストレベルのタグを 1 つ付与する。CI が実行する Scenario をタグで選択するため、このリポだけの規則にする
@@ -71,10 +73,12 @@ Feature の単位・ファイル名・Rule を記載する Feature の決め方�
     | ci | ボードを同期する Lambda |
     | text-rules | `lintText` |
     | workflow-core | 着手の判定・スタックし直し・remote のブランチの操作・手元のブランチの読み取り |
+    | pecot-workflow | 本文のテンプレートの resource |
     | pecot-visual | MCP サーバによるスキルの提供 |
 
   - 機能の `.feature` は、`<機能の名前>.feature` にする。機能の名前の空白と `/` は、`-` に置き換える
   - 機能の名前が日本語のときは、ファイル名を英語の名前にする。ドキュメントサイトは `site.feature`、テストの記録のヘルパーは `test-record-helpers.feature` にする
+    - 本文のテンプレートの resource は `pecot-template.feature` にする
   - 1 つの機能の一部だけの Feature と、製品の名前の Feature は作成しない
 - project に Rule が 1 つも無い共通ルールと項目の Feature は作成しない
   - MCP サーバのツール・action・pecot-actions のワークフロー・`plugins/*/skills/` のスキルは、Rule が無くても、説明文だけの `.feature` を作成する

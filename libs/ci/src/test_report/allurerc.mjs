@@ -20,7 +20,7 @@ function readVariables(text) {
 
 const variables = readVariables(process.env.PECOT_REPORT_VARIABLES);
 
-// @allurereport/charts-api の defaultChartsConfig の写し。charts を書くと既定のグラフが消えるので、テストピラミッドの段だけを変える
+// @allurereport/charts-api の defaultChartsConfig の写し。charts を書くと既定のグラフが消えるので、テストピラミッドの段と、安定性のグラフの集計のラベルだけを変える
 const charts = [
   { type: "currentStatus", title: "Current status" },
   { type: "statusDynamics", title: "Status dynamics" },
@@ -36,9 +36,12 @@ const charts = [
   { type: "coverageDiff", title: "Coverage diff map" },
   { type: "successRateDistribution", title: "Success rate distribution" },
   { type: "problemsDistribution", by: "environment", title: "Problems distribution by environment" },
-  ...["feature", "epic", "story"].map((groupBy) => ({
+  // 機能の名前と Rule の文は別の project にも同じものがあるので、generate.py が付ける、project の名前を含むラベルで集計する。
+  // label-name: は、任意のラベルを指定する書き方です。
+  // 出典: @allurereport/charts-api 3.33.0 の dist/types.d.ts の StabilityDistributionChartOptions
+  ...[["features", "label-name:chartFeature"], ["epics", "epic"], ["stories", "label-name:chartStory"]].map(([name, groupBy]) => ({
     type: "stabilityDistribution",
-    title: `Stability distribution by ${groupBy === "story" ? "stories" : `${groupBy}s`}`,
+    title: `Stability distribution by ${name}`,
     skipStatuses: ["skipped", "unknown"],
     threshold: 90,
     groupBy,
@@ -56,7 +59,9 @@ export default defineConfig({
   plugins: {
     awesome: {
       options: {
-        groupBy: ["epic", "feature", "story"],
+        // project・テストの分類・ファイル・見出し。値は hierarchy.py が決める
+        groupBy: ["epic", "category", "feature", "story"],
+        defaultSortBy: "name,asc",
         reportLanguage: "ja",
         charts,
       },

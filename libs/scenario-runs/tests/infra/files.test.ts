@@ -148,9 +148,11 @@ describe('scenarioDefinitions', () => {
         '  Scenario: 部品',
         '    Given 前提',
         '',
-        '  @system-integration',
-        '  Scenario: 実物',
-        '    Given 実物の前提',
+        '  Rule: 決まり',
+        '',
+        '    @system-integration',
+        '    Scenario: 実物',
+        '      Given 実物の前提',
         '',
       ].join('\n'),
     }))
@@ -162,6 +164,7 @@ describe('scenarioDefinitions', () => {
         line: 7,
         kind: 'assert',
         featureName: '機能',
+        ruleName: '',
         tags: ['@system'],
         steps: [
           { keyword: 'Given', text: '共通の前提' },
@@ -174,9 +177,10 @@ describe('scenarioDefinitions', () => {
       }, {
         feature: `${FEATURES}/a.feature`,
         name: '実物',
-        line: 22,
+        line: 24,
         kind: 'assert',
         featureName: '機能',
+        ruleName: '決まり',
         tags: ['@system-integration'],
         steps: [
           { keyword: 'Given', text: '共通の前提' },
@@ -216,6 +220,7 @@ describe('scenarioDefinitions', () => {
         line: 4,
         kind: 'assert',
         featureName: '機能',
+        ruleName: '',
         tags: ['@system'],
         steps: [
           { keyword: 'Given', text: '1 がある' },

@@ -133,4 +133,7 @@ Feature: w-active
   Rule: w-active は、製品に機能の種類が 2 つ以上ある間、すべての種類に適用する基準と制約を、製品の全体の共通ルールに 1 件だけ記載する
 
   @req-w-active-045
+  Rule: w-active は、計画の Questions に、利用者が答えた質問だけを、決定のカードの文のとおりに記載する
+
+  @req-w-active-046
   Rule: w-active は、Issue のリポジトリに使用するボードのカードだけを追加・変更する

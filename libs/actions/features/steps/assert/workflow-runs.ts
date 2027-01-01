@@ -21,7 +21,7 @@ import type { RemainingRequests } from '../../../tests/_helpers/github-rules.js'
 import { boardRules, configFiles, factsOf, findBoardScenario, recordBoardRun } from '../../support/board.js'
 import type { BoardScenario } from '../../support/board.js'
 import { createImageBranch, createMarkdownBranch, createStackPulls, createUnlinkedIssue, createWaitingIssue, postFindings, requireBranchCreated, requireBranchLinked, requireCurrentSettings, requireEyes, requireOnlyJob, requireSettingsUnchanged, requireSynced, requireWaitingColumn, requireWaitingFields } from '../../../../scenario-runs/src/cucumber-github/workflows.js'
-import { COMMENT_ID, dispatchEvent, MAINTAINER, pullRequestFactsOf, READER } from '../../support/events.js'
+import { COMMENT_ID, dispatchEvent, MAINTAINER, pullRequestEvent, pullRequestFactsOf, READER } from '../../support/events.js'
 import type { Event, EventFactory } from '../../support/events.js'
 import { hasErrorReply } from '../../support/github-errors.js'
 import { findMergingPullRequest, mergePullRequest } from '../../support/pull-request.js'
@@ -30,6 +30,7 @@ import { addEarlierFindings, EARLIER_REVIEW_FILTER, earlierReviews, findReviewSc
 import type { ReviewScenario } from '../../support/review.js'
 import { setStepLog } from '../../support/step-log.js'
 import { SANDBOX_TIMEOUT, sandboxWorldOf, testMethodOf } from '../../support/test-methods.js'
+import { ConcurrencyGroups } from '../../support/concurrency-groups.js'
 import { installExecutable, installGit } from '../../support/executables.js'
 import {
   boardForNewFields,
@@ -44,6 +45,7 @@ import {
   markdownBranch,
   mergedPullRequest,
   NEEDS_ATTENTION_OPTION,
+  OTHER_PULL_REQUEST,
   PARENT_PULL_REQUEST,
   projectConfig,
   PULL_REQUEST,
@@ -56,13 +58,14 @@ import {
   REPOSITORY_SETTINGS,
   repositorySettings,
   TASK_BRANCH,
+  WAITING_ISSUE,
   WAITING_ITEM,
   workflowSetup,
 } from '../../support/repository-responses.js'
 import { parseWorkflowFile, readWorkflowFile, templateOf, WORKFLOWS } from '../../support/workflow-file.js'
 import type { WorkflowFile } from '../../support/workflow-file.js'
 import { GITHUB_TOKEN, runWorkflow } from '../../support/workflow-runner.js'
-import type { ActionDouble, ActionResult, StepRun, WorkflowRun } from '../../support/workflow-runner.js'
+import type { ActionDouble, ActionResult, RunRequest, StepRun, WorkflowRun } from '../../support/workflow-runner.js'
 import { requireFailed } from './action-runs.js'
 
 const APP_TOKEN = 'app-installation-token'
@@ -530,11 +533,15 @@ function responsesOf(world: World, state: RunState, responses: readonly Response
   return [...state.rejections, ...prepared, remainingRequests(state.remaining)]
 }
 
-async function execute(world: World, state: RunState, workflow: WorkflowFile, event: Event, responses: readonly ResponseRule[], actions: ReadonlyMap<string, ActionDouble>): Promise<FakeGithub> {
+async function startGithub(world: World, state: RunState, responses: readonly ResponseRule[]): Promise<FakeGithub> {
   const github = await startFakeGithub(responsesOf(world, state, responses), { responseDelayMilliseconds: RESPONSE_DELAY_MILLISECONDS })
   state.github = github
   setServer(world, github)
-  state.run = await runWorkflow({
+  return github
+}
+
+function runRequestOf(state: RunState, github: FakeGithub, workflow: WorkflowFile, event: Event, actions: ReadonlyMap<string, ActionDouble>): RunRequest {
+  return {
     workflow,
     repository: REPOSITORY,
     eventName: event.event_name,
@@ -548,7 +555,12 @@ async function execute(world: World, state: RunState, workflow: WorkflowFile, ev
     githubEnvironment: githubEnvironment(state, github),
     root: state.root,
     attempt: state.attempt,
-  })
+  }
+}
+
+async function execute(world: World, state: RunState, workflow: WorkflowFile, event: Event, responses: readonly ResponseRule[], actions: ReadonlyMap<string, ActionDouble>): Promise<FakeGithub> {
+  const github = await startGithub(world, state, responses)
+  state.run = await runWorkflow(runRequestOf(state, github, workflow, event, actions))
   const { rejected } = state.attachments
   if (rejected !== undefined) rejected.reply.sentAt = attachmentRejectedAt(state.root)
   setStepLog(world, state.run?.jobs.flatMap(job => job.steps).map(step => step.log).join('\n') ?? '')
@@ -608,6 +620,91 @@ export async function runOnEvent(world: World, create: EventFactory): Promise<vo
     await runOnBoard(world, state, board, workflow, event)
   }
   world.attach(JSON.stringify(state.run?.jobs, undefined, 2), { mediaType: 'application/json', fileName: `${workflow.name} の job と step` })
+}
+
+// 同時に実行するボードの同期の件数。手動の同期と、2 件の PR の同期
+const CONCURRENT_SYNCS = 3
+
+type SyncName = 'manual' | 'pull' | 'other-pull'
+
+interface ConcurrentSyncs {
+  readonly github: FakeGithub
+  readonly groups: ConcurrencyGroups
+  /**
+  手動の同期の checkout を完了させる処理。完了までは、手動の同期が実行中のままになる
+  */
+  readonly release: () => void
+  readonly released: Promise<void>
+  readonly runs: Map<SyncName, Promise<WorkflowRun | undefined>>
+}
+
+const CONCURRENT = new WeakMap<World, ConcurrentSyncs>()
+
+function concurrentOf(world: World): ConcurrentSyncs {
+  const found = CONCURRENT.get(world)
+  if (found === undefined) throw new Error('ボードの同期を、まだ開始していません')
+  return found
+}
+
+function startConcurrentSync(world: World, name: SyncName, create: EventFactory): void {
+  const state = stateOf(world)
+  const { github, groups, released, runs } = concurrentOf(world)
+  if (state.workflow === undefined) throw new Error('ワークフローをまだ読んでいません')
+  const config = projectConfig(new URL(state.serverUrl).hostname)
+  const checkout = checkoutWith(new Map([[config.path, config.content]]))
+  const actions = new Map(actionsWith(state.claudeCode, new Map()))
+  actions.set('actions/checkout', async (inputs, directories) => {
+    if (name === 'manual') await released
+    return await checkout(inputs, directories)
+  })
+  const request = runRequestOf(state, github, state.workflow, create(RUNNER_REPOSITORY), actions)
+  runs.set(name, runWorkflow({ ...request, groups, root: path.join(state.root, name) }))
+}
+
+/**
+ボードの同期を手動で開始し、実行中のままにする
+*/
+export async function startManualSync(world: World): Promise<void> {
+  const responses = Array.from({ length: CONCURRENT_SYNCS }, () => emptyBoard()).flat()
+  installExecutables(world, stateOf(world), undefined)
+  const github = await startGithub(world, stateOf(world), responses)
+  const { promise, resolve } = Promise.withResolvers<undefined>()
+  CONCURRENT.set(world, { github, groups: new ConcurrencyGroups(), release: () => {
+    resolve(undefined)
+  }, released: promise, runs: new Map() })
+  startConcurrentSync(world, 'manual', MANUAL_RUN)
+  const { running, waiting } = concurrentOf(world).groups
+  expectEqual('実行中と待機中の同期の件数', [running, waiting], [1, 0])
+}
+
+/**
+PR の作成でボードの同期を開始し、待機中になったことを確認する
+*/
+export function startWaitingSync(world: World): void {
+  startConcurrentSync(world, 'pull', pullRequestEvent('opened', MAINTAINER, pullRequestFactsOf(world)))
+  const { running, waiting } = concurrentOf(world).groups
+  expectEqual('実行中と待機中の同期の件数', [running, waiting], [1, 1])
+}
+
+/**
+別の PR の作成でボードの同期を開始し、すべての同期の完了を待つ
+*/
+export async function startOtherSync(world: World): Promise<void> {
+  const other = { ...pullRequestFactsOf(world), number: OTHER_PULL_REQUEST, branch: `feature/${String(WAITING_ISSUE)}` }
+  startConcurrentSync(world, 'other-pull', pullRequestEvent('opened', MAINTAINER, other))
+  const { release, runs } = concurrentOf(world)
+  release()
+  const finished = await Promise.all([...runs].map(async ([name, run]) => [name, await run]))
+  world.attach(JSON.stringify(Object.fromEntries(finished), undefined, 2), { mediaType: 'application/json', fileName: '同時に開始した同期の job と step' })
+}
+
+/**
+同時に開始した同期の sync の job が、成功したことを確認する
+*/
+export async function requireConcurrentSync(world: World, name: SyncName): Promise<void> {
+  const run = await concurrentOf(world).runs.get(name)
+  const job = run?.jobs.find(each => each.id === 'sync')
+  if (job?.result !== 'success') throw new Error(`${name} の sync の job の結果が、success でなく ${job?.result ?? '無し'} です: ${job?.steps.map(step => step.log).join('\n') ?? ''}`)
 }
 
 /**

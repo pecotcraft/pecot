@@ -51,4 +51,13 @@ Feature: w-ready
   Rule: w-ready は、既存の Issue がサブタスクのマージを待つ必要があるとき、サブタスクの番号とマージを待つ理由を、その Issue の本文の「## Waits for merge」に追加する
 
   @req-w-ready-012
+  Rule: w-ready は、pecot のテンプレートで Issue を作成すると、作業の目的と、完了を判定する条件を本文に記載する
+
+  @req-w-ready-013
+  Rule: w-ready は、pecot のテンプレートで不具合の Issue を作成すると、再現の手順・期待する動作・現在の動作を本文に記載する
+
+  @req-w-ready-014
+  Rule: w-ready は、利用者が GitHub のテンプレートを指定していない間、もし不具合の再現の手順が分からないなら、分からないことを Issue の本文に記載する
+
+  @req-w-ready-015
   Rule: w-ready は、Issue のリポジトリに使用するボードのカードだけを追加・変更する

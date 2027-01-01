@@ -17,6 +17,7 @@ const SCENARIO: ScenarioDefinition = {
   line: 4,
   kind: 'assert',
   featureName: 'w-help',
+  ruleName: 'w-help は、使い方を答える',
   tags: ['@system'],
   steps: [
     { keyword: 'Given', text: '利用者がいる' },
@@ -44,19 +45,18 @@ describe('allureResult', () => {
   })
 
   it('passed の assert の記録を、記録の日時と commit を持つ結果にする', async () => {
-    await explains('記録を Allure の結果にする処理のテストです。passed の assert の記録の場合に、記録の日時と、履歴から外す `commit` の引数と、epic などのラベルを持つことを確認します。')
+    await explains('記録を Allure の結果にする処理のテストです。passed の assert の記録の場合に、記録の日時と、履歴から外す `commit` の引数と、機能の名前・Rule の文などのラベルを持つことを確認します。')
     const given = givenStepSync('passed の記録がある', () => record('passed'))
     const result = whenStepSync('Allure の結果にする', () => allureResult({ project: 'pecot-workflow', scenario: SCENARIO, record: given, uuid: 'u2', now: NOW }))
     thenStepSync('passed で、ラベルと引数を持つ', () => {
       expect(result).toMatchObject({ status: 'passed', statusDetails: {}, start: Date.parse(EXECUTED_AT), stop: Date.parse(EXECUTED_AT) })
       expect(result.parameters).toEqual([{ name: 'commit', value: 'c0ffee', excluded: true }])
       expect(result.labels).toEqual([
-        { name: 'epic', value: 'pecot-workflow' },
         { name: 'feature', value: 'w-help' },
+        { name: 'story', value: 'w-help は、使い方を答える' },
         { name: 'project', value: 'pecot-workflow' },
         { name: 'lane', value: 'eval-records' },
         { name: 'layer', value: 'system' },
-        { name: 'severity', value: 'normal' },
         { name: 'tag', value: '@system' },
       ])
       expect(result.steps.every(step => step.status === 'passed')).toBe(true)

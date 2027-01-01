@@ -7,7 +7,6 @@
 from __future__ import annotations
 
 import argparse
-import contextlib
 import importlib.util
 import json
 import os
@@ -17,22 +16,28 @@ import sys
 import tempfile
 from collections.abc import Callable
 from pathlib import Path
-from typing import NamedTuple, cast
+from types import ModuleType
+from typing import TYPE_CHECKING, NamedTuple, cast
 
 _HERE = Path(__file__).resolve().parent
 
 
-def _load_matrix() -> Callable[[object], list[dict[str, str]]]:
-    # このファイルをパスで読むと、このディレクトリは sys.path に無い。lanes.py もパスで読む
-    spec = importlib.util.spec_from_file_location("test_report_lanes", _HERE / "lanes.py")
+def _load(name: str) -> ModuleType:
+    # このファイルをパスで読むと、このディレクトリは sys.path に無い。同じディレクトリのモジュールもパスで読む
+    spec = importlib.util.spec_from_file_location(f"test_report_{name}", _HERE / f"{name}.py")
     if spec is None or spec.loader is None:
-        raise ImportError(f"{_HERE / 'lanes.py'} を読めません")
+        raise ImportError(f"{_HERE / name}.py を読めません")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    return cast("Callable[[object], list[dict[str, str]]]", module.matrix)
+    return module
 
 
-matrix = _load_matrix()
+if TYPE_CHECKING:
+    import hierarchy
+    from lanes import matrix
+else:
+    hierarchy = _load("hierarchy")
+    matrix = _load("lanes").matrix
 
 REPO_ROOT = _HERE.parents[3]
 DEFAULT_LANES = _HERE / "report-lanes.json"
@@ -491,6 +496,18 @@ def run_allure(command: list[str], env: dict[str, str]) -> int:
     return subprocess.run(command, cwd=REPO_ROOT, env=env, check=False).returncode
 
 
+def copy_with_labels(root: Path, lanes: dict[str, str], output: Path) -> list[Path]:
+    """テストスイートの名前から結果のディレクトリを引く表の結果を output に写し、階層と重大度のラベルを付ける。写しのディレクトリを、名前の順に返す。"""
+    copies: list[Path] = []
+    for lane, results in sorted(lanes.items()):
+        project, _, target = lane.partition(":")
+        # 結果のディレクトリは <project のディレクトリ>/test-results/<target>/allure-results
+        suite = hierarchy.Suite(root, (root / results).parents[2], project, target)
+        copies.append(output / project / target)
+        hierarchy.copy_results(root / results, copies[-1], suite)
+    return copies
+
+
 def _notify(message: str) -> None:
     print(f"WARNING: {message}", file=sys.stderr)
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
@@ -607,7 +624,8 @@ def main(
     if history is not None:
         _prepare_history(history)
         env[HISTORY_ENV] = str(history)
-    results = [root / wanted[name] for name in sorted(wanted) if name not in missing]
+    present = {name: path for name, path in wanted.items() if name not in missing}
+    results = [root / present[name] for name in sorted(present)]
     lane_environments = _lane_environments(results)
     environment, differing = merge_environments(lane_environments)
     if differing:
@@ -615,24 +633,24 @@ def main(
             f"テストスイートで値が違うので、メタデータに出さないキー: {', '.join(differing)}",
             file=sys.stderr,
         )
-    with contextlib.ExitStack() as stack:
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=output.parent) as work:
+        copies = copy_with_labels(root, present, Path(work) / "results")
         if lane_environments:
             # Allure は environment.properties を読むたびにメタデータを置き換えるので、まとめを最後に渡す
-            output.parent.mkdir(parents=True, exist_ok=True)
-            merged = Path(stack.enter_context(tempfile.TemporaryDirectory(dir=output.parent)))
+            merged = Path(work) / "environment"
+            merged.mkdir()
             if environment:
                 write_environment(merged / ENVIRONMENT_FILE, environment)
             else:
                 # 空のファイルは Allure が読み飛ばすので、コメントだけを書いてテストスイートの値を消す
                 (merged / ENVIRONMENT_FILE).write_text(_NO_SHARED_ENVIRONMENT, encoding="utf-8")
-            results.append(merged)
-        code = run(allure_command(output, results), env)
+            copies.append(merged)
+        code = run(allure_command(output, copies), env)
     if code != 0:
         print(f"ERROR: allure generate が {code} で終わりました", file=sys.stderr)
         return code
-    write_requirements(
-        output, [root / wanted[name] for name in sorted(wanted) if name not in missing]
-    )
+    write_requirements(output, results)
     if history is not None and history.is_file():
         escape_line_separators(history)
     return code

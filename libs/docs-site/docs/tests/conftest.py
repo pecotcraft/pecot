@@ -18,32 +18,6 @@ def pytest_addoption(parser: pytest.Parser) -> None:
         parser.addini(name, f"Allure の結果に付ける {label} のラベル", default="")
 
 
-def _repo_root(path: Path, fallback: Path, found: dict[Path, Path]) -> Path:
-    # conftest を一時ディレクトリへ写して動かすテストでは nx.json が無く、pytest の rootpath にする。
-    directory = path.parent
-    if directory not in found:
-        found[directory] = next(
-            (
-                parent
-                for parent in [directory, *directory.parents]
-                if (parent / "nx.json").is_file()
-            ),
-            fallback,
-        )
-    return found[directory]
-
-
-def _hierarchy_labels(
-    config: pytest.Config, item: pytest.Item, found: dict[Path, Path]
-) -> dict[str, str]:
-    story = item.path.relative_to(_repo_root(item.path, config.rootpath, found)).as_posix()
-    return {
-        "epic": config.getini("pecot_report_project"),
-        "feature": Path(story).parent.as_posix(),
-        "story": story,
-    }
-
-
 def _layer(
     item: pytest.Item,
     projects: dict[Path, Path | None],
@@ -76,14 +50,6 @@ def _layer(
     return max(hits)[1] if hits else ""
 
 
-def _has_severity(item: pytest.Item) -> bool:
-    # allure-pytest の allure_labels() と同じく、関数・クラス・モジュールの印を見る。
-    return any(
-        mark.kwargs.get("label_type") == "severity"
-        for mark in item.iter_markers(name="allure_label")
-    )
-
-
 def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
     labels = {label: config.getini(name) for name, label in _REPORT_LABELS.items()}
     if not any(labels.values()):
@@ -92,17 +58,13 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
 
     # allure.label は型を持たない。allure-pytest では pytest の印を返す。
     mark = cast("Callable[[str, str], pytest.MarkDecorator]", allure.label)  # pyright: ignore[reportUnknownMemberType]
-    found: dict[Path, Path] = {}
     projects: dict[Path, Path | None] = {}
     tables: dict[Path, list[tuple[str, str]]] = {}
     for item in items:
         layer = {"layer": _layer(item, projects, tables)}
-        for label, value in {**labels, **_hierarchy_labels(config, item, found), **layer}.items():
+        for label, value in {**labels, **layer}.items():
             if value:
                 item.add_marker(mark(label, value))
-        # この conftest が動く docs-site のテストスイートは、重大度の表で minor の project。
-        if labels["project"] and not _has_severity(item):
-            item.add_marker(mark("severity", "minor"))
 
 
 # 実行全体で同じ値を、Allure のレポートのメタデータに出すファイル。

@@ -1,26 +1,19 @@
 Feature: テストの記録のヘルパー
 
   @req-test-record-helpers-001
-  Rule: テストの記録のヘルパーは、テストのステップ・説明・確認する ID・添付を、テストレポートに記録する
+  Rule: テストの記録のヘルパーは、テストのステップ・説明・添付を、テストレポートに記録する
 
     @component-integration @scenario-test-record-helpers-001
-    Scenario: テストが説明・確認する項目の ID・ステップ・添付を指定すると、そのテストの結果に 4 つとも記録する
+    Scenario: テストが説明・振る舞いの項目の ID・ステップ・添付を指定すると、ID を除く 3 つを結果に記録する
       Given テストが、説明「合計を確認する」を指定している
-      And 同じテストが、確認する項目の ID を指定している
+      And 同じテストが、振る舞いの項目の ID を指定している
       And 同じテストに、Given「条件」・When「操作」・Then「結果」のステップが、この順にある
       And 同じテストが、名前が「出力」で内容が「hello」の添付を指定している
       When 開発者が、nx でテストを実行する
       Then 結果の説明が、「合計を確認する」になる
-      And 結果に、テストで指定した ID がある
       And 結果に、Given「条件」・When「操作」・Then「結果」のステップが、この順にある
       And 結果に、名前が「出力」で内容が「hello」の添付がある
-
-    @component-integration @scenario-test-record-helpers-002
-    Scenario: テストが確認する項目の ID を指定すると、ドキュメントサイトへのリンクを記録せずに、ID を記録する
-      Given テストが、確認する項目の ID を指定している
-      When 開発者が、nx でテストを実行する
-      Then 結果に、テストで指定した ID がある
-      And 結果に、ドキュメントサイトへのリンクが無い
+      And 結果に、振る舞いの項目の ID が無い
 
   @req-test-record-helpers-002
   Rule: ステップの本体が失敗すると、ヘルパーは、そのステップを成功として記録せず、同じ例外をテストに伝える

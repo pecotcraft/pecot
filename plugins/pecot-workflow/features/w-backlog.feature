@@ -35,4 +35,7 @@ Feature: w-backlog
   Rule: w-backlog は、もし `pecot-github-ops.yml` の 3 回の実行がどれも開始されないなら、GitHub が実行を開始していないことを利用者に伝える
 
   @req-w-backlog-007
+  Rule: w-backlog は、pecot のテンプレートで Epic を作成すると、実装方法を含めずに、目的と利用者にとっての変化を本文に記載する
+
+  @req-w-backlog-008
   Rule: w-backlog は、Issue のリポジトリに使用するボードのカードだけを追加・変更する

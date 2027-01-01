@@ -23,6 +23,7 @@ export type EventFactory = (repository: Repository) => Event
 Scenario の PR。Given が、既定と異なる値だけを設定する
 */
 export interface PullRequestFacts {
+  readonly number: number
   author: { readonly type: 'User' | 'Bot', readonly login: string }
   /**
   ブランチのあるリポジトリの owner。無ければ、ワークフローのあるリポジトリと同じ owner
@@ -47,7 +48,7 @@ const PULL_REQUESTS = new WeakMap<World, PullRequestFacts>()
 export function pullRequestFactsOf(world: World): PullRequestFacts {
   const found = PULL_REQUESTS.get(world)
   if (found !== undefined) return found
-  const created: PullRequestFacts = { author: { type: 'User', login: MAINTAINER }, forkOwner: undefined, branch: TASK_BRANCH, base: 'main', isDraft: false, state: 'open' }
+  const created: PullRequestFacts = { number: PULL_REQUEST, author: { type: 'User', login: MAINTAINER }, forkOwner: undefined, branch: TASK_BRANCH, base: 'main', isDraft: false, state: 'open' }
   PULL_REQUESTS.set(world, created)
   return created
 }
@@ -64,7 +65,7 @@ export function pullRequestEvent(action: 'opened' | 'closed' | 'ready_for_review
       action,
       repository: repositoryBody(repository),
       pull_request: {
-        number: PULL_REQUEST,
+        number: pull.number,
         draft: pull.isDraft,
         merged: action === 'closed',
         user: pull.author,

@@ -18,6 +18,7 @@ libs/ci/bin/run-pnpm.sh
 libs/ci/src/test_report/allure-result.sh
 libs/ci/src/test_report/bats/run.sh
 libs/ci/src/test_report/generate.py
+libs/ci/src/test_report/hierarchy.py
 libs/ci/src/test_report/step-gate.mjs
 libs/ci/tests/mcp-publish-common.bats
 libs/ci/tests/test_nx_task_cache.py
