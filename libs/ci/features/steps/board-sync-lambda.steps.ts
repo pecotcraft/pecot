@@ -271,8 +271,7 @@ for (const { step, statusCode, body } of RESPONSES) {
 
 Then('秘密鍵の取得の失敗が、GitHub に返る', function (this: CiWorld) {
   const { response, ssm } = lambda(this)
-  assert.equal(ssm?.requests, 1)
-  assert.deepEqual(response, { statusCode: 500, body: 'internal error' })
+  assert.deepEqual({ requests: ssm?.requests, response }, { requests: 1, response: { statusCode: 500, body: 'internal error' } })
 })
 
 Then('残りの 3 つのワークフローが起動される', function (this: CiWorld) {
@@ -308,10 +307,10 @@ const UNSTARTED_FOR_SECRETS = [
 ]
 for (const { step, workflows, from } of UNSTARTED_FOR_SECRETS) {
   Then(step, function (this: CiWorld) {
-    assert.equal(lambda(this).ssm?.requests, WORKFLOWS.length)
+    const logs = unstarted(this).slice(from, from + workflows.length).map(({ workflow, stage }) => ({ workflow, stage }))
     assert.deepEqual(
-      unstarted(this).slice(from, from + workflows.length).map(({ workflow, stage }) => ({ workflow, stage })),
-      workflows.map(workflow => ({ workflow, stage: 'secrets' })),
+      { requests: lambda(this).ssm?.requests, logs },
+      { requests: WORKFLOWS.length, logs: workflows.map(workflow => ({ workflow, stage: 'secrets' })) },
     )
   })
 }
