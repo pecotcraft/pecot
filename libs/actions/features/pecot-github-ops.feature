@@ -2,7 +2,7 @@ Feature: pecot-github-ops
 
   公式の GitHub のコネクタではできない操作を、GitHub に行うワークフローです。pecot-workflow のスキルがブランチやボードを変更するときに実行されます。
 
-  @system-integration @github
+  @system-integration @github @scenario-pecot-github-ops-001
   Scenario: 同じ名前のブランチがあると、Issue のブランチの作成は失敗し、ブランチが既にあることを返す
     Given 利用者のリポに、GitHub の操作のワークフローがある
     And Issue と、その Issue に紐づかない同じ名前のブランチがある
@@ -14,7 +14,7 @@ Feature: pecot-github-ops
   @req-pecot-github-ops-001
   Rule: pecot-github-ops.yml は、pecot のスキルに必要な GitHub の操作のうち、公式の GitHub の MCP ではできないものを、スキルの代わりに実行する
 
-    @system-integration @github
+    @system-integration @github @scenario-pecot-github-ops-002
     Scenario: 一時ブランチの Markdown を描画すると、描画の処理だけが実行され、操作は成功する
       Given 利用者のリポに、GitHub の操作のワークフローがある
       And そのリポに、Markdown のファイルを含む一時ブランチがある
@@ -22,7 +22,7 @@ Feature: pecot-github-ops
       Then 操作は成功する
       And 描画の処理だけが実行される
 
-    @system
+    @system @scenario-pecot-github-ops-003
     Scenario: Issue のブランチを作成すると、指定した名前のブランチが、Issue に紐づく
       Given 利用者のリポに、GitHub の操作のワークフローがある
       And そのリポに、紐づくブランチの無い Issue がある
@@ -31,7 +31,7 @@ Feature: pecot-github-ops
       And 作成されたブランチが、Issue に紐づく
       And 操作の結果に、作成されたブランチの名前が入る
 
-    @system
+    @system @scenario-pecot-github-ops-004
     Scenario: Markdown を描画すると、描画の処理だけが実行され、描画した HTML のファイルが一時ブランチに追加される
       Given 利用者のリポに、GitHub の操作のワークフローがある
       And そのリポに、Markdown のファイルを含む一時ブランチがある
@@ -40,7 +40,7 @@ Feature: pecot-github-ops
       And 一時ブランチに、描画した HTML のファイルが追加される
       And 操作の結果に、追加された commit と HTML のファイルの名前が入る
 
-    @system-integration @github
+    @system-integration @github @scenario-pecot-github-ops-005
     Scenario: Issue のブランチを作成すると、操作は成功し、作成されたブランチが Issue に紐づく
       Given 利用者のリポに、GitHub の操作のワークフローがある
       And そのリポに、紐づくブランチの無い Issue がある
@@ -52,7 +52,7 @@ Feature: pecot-github-ops
   @req-pecot-github-ops-002
   Rule: pecot-github-ops.yml は、stack-register の操作を github-token の job だけで実行する
 
-    @system-integration @github
+    @system-integration @github @scenario-pecot-github-ops-006
     Scenario: スタックに登録した親と子の PR をもう一度登録しても、スタックは変わらない
       Given 利用者のリポに、GitHub の操作のワークフローがある
       And そのリポに、スタックに入っていない親と子の PR がある
@@ -62,7 +62,7 @@ Feature: pecot-github-ops
       And github-token の job だけが実行される
       And 親、子の順のスタックは、1 つのまま変わらない
 
-    @system
+    @system @scenario-pecot-github-ops-007
     Scenario: 親と子の PR をスタックに登録すると、github-token の job だけが実行され、スタックが作成される
       Given 利用者のリポに、GitHub の操作のワークフローがある
       And そのリポに、スタックに入っていない親と子の PR がある
@@ -73,7 +73,7 @@ Feature: pecot-github-ops
   @req-pecot-github-ops-003
   Rule: pecot-github-ops.yml は、project-fields・project-view・project-link の操作を app の job だけで実行する。この job は、利用者の GitHub App のトークンを使用する
 
-    @system-integration @github
+    @system-integration @github @scenario-pecot-github-ops-008
     Scenario: ボードに欄とビューを作成し、リポに紐づけると、app の job だけが実行され、ボードと同じ欄とビューを返す
       Given 利用者のリポに、GitHub の操作のワークフローがある
       And リポに紐づいていないボードがある
@@ -84,7 +84,7 @@ Feature: pecot-github-ops
       And 操作の結果のビューが、ボードにある
       And ボードが、リポに紐づく
 
-    @system
+    @system @scenario-pecot-github-ops-009
     Scenario: ボードに欄を作成すると、app の job だけが実行され、GitHub App のトークンで欄が作成される
       Given 利用者のリポに、GitHub の操作のワークフローがある
       And GitHub App の設定が登録されている
@@ -96,7 +96,7 @@ Feature: pecot-github-ops
   @req-pecot-github-ops-004
   Rule: pecot-github-ops.yml は、pr-attach の操作を attach の job だけで実行する。この job は、secret の PECOT_ATTACH_TOKEN に登録された fine-grained PAT を使用する
 
-    @system-integration @github
+    @system-integration @github @scenario-pecot-github-ops-010
     Scenario: PR に画像を添付すると、attach の job だけが実行され、PR の本文の画像のパスが URL に変わる
       Given 利用者のリポに、GitHub の操作のワークフローがある
       And PR の本文で指定した画像が、一時ブランチにある
@@ -105,7 +105,7 @@ Feature: pecot-github-ops
       And attach の job だけが実行される
       And PR の本文の画像の参照が、アップロードされた画像の URL に変わる
 
-    @system
+    @system @scenario-pecot-github-ops-011
     Scenario: PR に画像を添付すると、attach の job だけが実行され、`PECOT_ATTACH_TOKEN` の PAT で画像が PR に添付される
       Given 利用者のリポに、GitHub の操作のワークフローがある
       And secret `PECOT_ATTACH_TOKEN` に、fine-grained PAT が登録されている
@@ -117,7 +117,7 @@ Feature: pecot-github-ops
   @req-pecot-github-ops-005
   Rule: pecot-github-ops.yml は、repo-settings の操作で、リポの設定を変更しない
 
-    @system-integration @github @sandbox-exclusive
+    @system-integration @github @sandbox-exclusive @scenario-pecot-github-ops-012
     Scenario: リポの設定を取得すると、操作は成功し、リポの設定は変更されない
       Given 利用者のリポに、GitHub の操作のワークフローがある
       When スキルが、リポの設定を取得する
@@ -125,7 +125,7 @@ Feature: pecot-github-ops
       And 操作の結果が、リポの今の設定と同じになる
       And リポの設定は変更されない
 
-    @system
+    @system @scenario-pecot-github-ops-013
     Scenario: リポの設定を取得すると、今の設定を返し、設定を変更しない
       Given 利用者のリポに、GitHub の操作のワークフローがある
       When スキルが、リポの設定を取得する

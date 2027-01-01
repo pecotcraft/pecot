@@ -8,6 +8,7 @@ import { SURFACE_LABEL } from '@pecot/workflow-core/domain/issue-surface-tracker
 import { DEFAULT_API_VERSION } from '@pecot/workflow-core/infra/github/client.js'
 import { useIsolatedEnvironment } from '../../../workflow-core/tests/_helpers/environment.js'
 import { startGithub, writeFiles } from '../_helpers/action-case.js'
+import { requestLabels } from '../_helpers/github-rules.js'
 import type { ActionResult } from '../_helpers/action-case.js'
 import { boardRules, createdTracker, freezeClock, issueListRule, prepareSync, runSync, WORKFLOW_FIELD } from '../_helpers/tracker-sync-case.js'
 import {
@@ -332,7 +333,7 @@ describe('tracker sync', () => {
       const result = await whenStep('tracker-sync の action を呼び出す', async () => await sync())
       await thenStep('error の行と要求が無いことを検証する', () => {
         expect(result).toEqual({ code: 1, stdout: '', stderr: `error: could not read the current GitHub schema: GET ${REST_URL} failed: 503 Service Unavailable\n` })
-        expect(github.requests()).toEqual([])
+        expect(requestLabels(github.requests())).toEqual(['GET /rate_limit'])
       })
     })
 
@@ -349,7 +350,7 @@ describe('tracker sync', () => {
       await thenStep('error の行と要求が無いことを検証する', () => {
         expect(result.code).toBe(1)
         expect(result.stderr).toMatch(/^error: could not read the current GitHub schema: Syntax Error/u)
-        expect(github.requests()).toEqual([])
+        expect(requestLabels(github.requests())).toEqual(['GET /rate_limit'])
       })
     })
 

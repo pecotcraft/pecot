@@ -1,10 +1,14 @@
-// GitHub の 5xx と、gh の「本文を最後まで読めない」「接続できない」の文
+// GitHub の 5xx と、gh の「本文を最後まで読めない」「接続できない」の文と、GraphQL の処理の失敗の文
 const SERVER_ERRORS: readonly RegExp[] = [
   /\bHTTP 5\d\d\b|https?:\/\/\S+: 5\d\d\b|\b5\d\d (?:Internal Server Error|Bad Gateway|Service Unavailable|Gateway Timeout)\b/u,
   /unexpected end of JSON input|unexpected EOF/u,
   /error connecting to |\b(?:Get|Post|Put|Patch|Delete) "https:\/\/(?:api|uploads)\.github\.com\/[^"]*": /u,
+  /Something went wrong while executing your query/u,
 ]
-const WAITS_MS: readonly number[] = [2000, 5000]
+/**
+呼び直しの前に待つ時間（ミリ秒）
+*/
+export const WAITS_MS: readonly number[] = [2000, 5000]
 
 /**
 要求の完了を確認した結果。value は、要求が成功したときに返す値
@@ -13,23 +17,29 @@ export interface Completed<T> {
   readonly value: T
 }
 
-function textOf(error: unknown): string {
+/**
+失敗のメッセージと標準エラー出力
+*/
+export function failureText(error: unknown): string {
   if (typeof error !== 'object' || error === null) return String(error)
-  const stderr = 'stderr' in error && typeof error.stderr === 'string' ? error.stderr : ''
+  const stderr = 'stderr' in error && (typeof error.stderr === 'string' || Buffer.isBuffer(error.stderr)) ? error.stderr.toString() : ''
   const message = error instanceof Error ? error.message : ''
   return `${message}\n${stderr}`
 }
 
 /**
 GitHub の一時的なエラーか。gh の「(HTTP 502)」と、github-mcp-server（go-github）の「<URL>: 502」を読む。
-gh が本文を最後まで読めない失敗と、接続の失敗も含める
+gh が本文を最後まで読めない失敗と、接続の失敗と、GraphQL の処理の失敗も含める
 */
 export function isServerError(error: unknown): boolean {
-  const text = textOf(error)
+  const text = failureText(error)
   return SERVER_ERRORS.some(pattern => pattern.test(text))
 }
 
-function sleepSync(milliseconds: number): void {
+/**
+スレッドを止めて待つ
+*/
+export function sleepSync(milliseconds: number): void {
   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, milliseconds)
 }
 

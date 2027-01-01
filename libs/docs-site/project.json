@@ -163,6 +163,8 @@
         "{workspaceRoot}/libs/scenario-runs/src/cucumber/tsx-register.mjs",
         "{workspaceRoot}/libs/scenario-runs/src/cucumber/layer-label.ts",
         "{workspaceRoot}/libs/scenario-runs/src/cucumber/test-levels.mjs",
+        "{workspaceRoot}/libs/scenario-runs/src/cucumber/allure-reporter.mjs",
+        "{workspaceRoot}/libs/scenario-runs/src/domain/scenario-identity.ts",
         "{workspaceRoot}/libs/workflow-core/tests/_helpers/fake-executables.ts",
         "{projectRoot}/targets.json",
         "{workspaceRoot}/plugins/*/interface/generated.json",
@@ -189,7 +191,7 @@
           "runtime": "git --version"
         }
       ],
-      "outputs": ["{projectRoot}/test-results/test-features/allure-results"],
+      "outputs": ["{projectRoot}/test-results/test-features/allure-results", "{projectRoot}/test-results/test-features/cucumber-messages"],
       "dependsOn": [
         "install"
       ],
@@ -197,7 +199,7 @@
         "description": "features/ の Scenario をすべて Cucumber.js で実行する。コマンドとドキュメントサイトの要件を確かめる。@system の Scenario は、git をテストダブルに置き換えてコマンドを実行する。サイトの作成に Sphinx を動かすので、docs の入力を inputs に置く。一時のリポに写す targets.json・project.json と定義書も inputs に置く。 画面のシナリオは、このリポの定義書のサイトを開発版として作成し、Chromium で全ページを開いて測定する。Chromium は pecot-visual と同じ playwright の版のものを使う。docs の target と同じく interface-spec requirements の出力を作成するので、要件の材料を inputs に置く。 テストレポートのシナリオは、一時の結果から test_report/generate.py でレポートを作成し、URL の tags で開く。fake-executables.ts が step の名前を付けるために読み込む libs/living-docs の補助は、判定に影響しないので inputs に含めない。"
       },
       "options": {
-        "command": "rm -rf test-results/test-features/allure-results && pnpm exec cucumber-js --config features/cucumber.mjs",
+        "command": "rm -rf test-results/test-features/allure-results test-results/test-features/cucumber-messages && pnpm exec cucumber-js --config features/cucumber.mjs --format message:test-results/test-features/cucumber-messages/messages.ndjson",
         "cwd": "libs/docs-site"
       }
     },

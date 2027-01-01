@@ -31,7 +31,7 @@ pecot-workflow の MCP ツールのうち、次の 3 つだけが GitHub に書�
 | `create_project`・github-ops の `project-fields`・`project-view` | org のボードと欄とビュー | 題に `[cuj <Issue番号>-<乱数>]` を入れて作り、`gh project delete <番号> --owner pecotcraft` で消す。`project_activate` で 3 番に戻す |
 | github-ops の `project-link` | リポとボードのつなぎ | `gh project unlink <番号> --owner pecotcraft --repo pecotcraft/pecot-sandbox` |
 | （配る workflow の `pecot-board-sync.yml`） | PR・Issue の変化で、pecot の action の board-sync と session-finish を動かす。マージした PR の閉じる Issue を閉じ、待つ Issue の列を動かす。board-sync は新しい 20 件を超えた Archived のカードを削除する | 「配布するワークフローの確認」のページの手順で入れて戻す。削除は戻せない |
-| github-ops の `pr-attach` | PR の本文と、一時ブランチ `pecot-attach/*` | sweep は `pecot-attach/*` を消さない。`pr-attach` は渡されたブランチを自分で消し、残ったものは次の `pr-attach` か `markdown-render` が 24 時間より古いものを消す |
+| github-ops の `pr-attach` | PR の本文と、一時ブランチ `pecot-attach/*` | sweep は `pecot-attach/*` を消さない。`pr-attach` は渡されたブランチを自分で消す。GitHub のレート制限で停止した `pr-attach` は、ブランチを消さない。その job を再実行すると、画像の添付の後に消える。残ったブランチは、次の `pr-attach` か `markdown-render` が 24 時間より古いものを消す |
 | github-ops の `markdown-render` | 一時ブランチ `pecot-render/*` | sweep は `pecot-render/*` を消さない。渡されたブランチは残り、次の `markdown-render` か `pr-attach` が 24 時間より古いものを消す。確かめの後に残ったものは `gh api -X DELETE repos/pecotcraft/pecot-sandbox/git/refs/heads/<名前>` で消す |
 
 テスト環境の `main` は「head ブランチを自動で消す」（`delete_branch_on_merge`）を有効にしている。pecot はリモートのブランチを消さないので、マージした PR の head は GitHub が消す。

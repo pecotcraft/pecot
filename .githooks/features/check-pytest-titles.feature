@@ -3,7 +3,7 @@ Feature: check-pytest-titles
   @req-check-pytest-titles-001
   Rule: check-pytest-titles は、`@allure.title` か、1 段落の docstring の無い pytest のテストを含む commit を中止する。テストレポートに、テストのタイトルと説明を表示するために確認する
 
-    @system
+    @system @scenario-check-pytest-titles-001
     Scenario: `@allure.title` の無い pytest のテストを追加すると、commit を中止する
       Given 開発者が、`@allure.title` の無い pytest のテストを追加している
       When 開発者が commit する

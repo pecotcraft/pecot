@@ -5,7 +5,7 @@ Feature: slide_sync
   @req-slide_sync-001
   Rule: slide_sync は、slides.md の YAML の誤りで theme を読み取れないと、ファイルを変更せずに slides.md の修正を案内する
 
-    @component-integration
+    @component-integration @scenario-slide_sync-001
     Scenario: slides.md のタイトルの引用符を閉じていないと、利用者のレイアウトを削除せずに、修正を案内する
       Given Slidev のプロジェクトに、利用者の作成したレイアウトがある
       And slides.md で、テーマの指定の前の行に、引用符を閉じていないタイトルが記述されている
@@ -17,7 +17,7 @@ Feature: slide_sync
   @req-slide_sync-002
   Rule: slide_sync は、package.json に指定したバージョンのテーマを、Slidev のプロジェクトで使用できるようにする
 
-    @system-integration
+    @system-integration @scenario-slide_sync-002
     Scenario: テーマのタグを新しいバージョンに変更すると、新しいバージョンのテーマで表示できる
       Given テーマのリポジトリに、タグ v1.0.0 と v1.0.1 がある
       And Slidev のプロジェクトが、タグ v1.0.0 のテーマで作成されている
@@ -27,14 +27,14 @@ Feature: slide_sync
       Then Slidev のプロジェクトをビルドすると、v1.0.1 のレイアウトで出力される
       And slides.md・package.json・pages/・layouts/ の内容は変更されない
 
-    @component-integration
+    @component-integration @scenario-slide_sync-003
     Scenario: リポジトリを clone した直後で node_modules が無くても、テーマを使用できるようにする
       Given Slidev のプロジェクトに、node_modules が無い
       When エージェントが、Slidev のプロジェクトを同期する
       Then package.json に指定したテーマの名前とバージョンが返る
       And Slidev のプロジェクトから、指定したテーマを読み込める
 
-    @system
+    @system @scenario-slide_sync-004
     Scenario: package.json のタグを v1.0.0 から v2.0.0 に変更すると、node_modules のテーマを 2.0.0 にする
       Given テーマのリポジトリに、タグ v1.0.0 と v2.0.0 がある
       And Slidev のプロジェクトが、タグ v1.0.0 のテーマで作成されている
@@ -52,7 +52,7 @@ Feature: slide_sync
   @req-slide_sync-003
   Rule: slide_sync は、vite.config.ts と start.mjs をプラグインの現在の内容に更新し、更新したファイルの名前を警告で返す
 
-    @component-integration
+    @component-integration @scenario-slide_sync-005
     Scenario: 利用者が vite.config.ts を編集していると、現在の内容に更新し、追加の設定を記述するファイルを案内する
       Given 利用者が、vite.config.ts を編集している
       When エージェントが、Slidev のプロジェクトを同期する
@@ -63,7 +63,7 @@ Feature: slide_sync
   @req-slide_sync-004
   Rule: slide_sync は、テーマで選択できるレイアウトの一覧と、すべてのページの lint の違反を、成功の結果に含める
 
-    @component-integration
+    @component-integration @scenario-slide_sync-006
     Scenario: レイアウトに存在しないプロパティを使用するページがあると、違反の内容を成功の結果で返す
       Given Slidev のプロジェクトのページに、レイアウトに無いプロパティがある
       When エージェントが、Slidev のプロジェクトを同期する
@@ -73,7 +73,7 @@ Feature: slide_sync
   @req-slide_sync-005
   Rule: slide_sync は、テーマを参照していない Slidev のプロジェクトを変更せずに、テーマの指定の方法をエラーで案内する
 
-    @component-integration
+    @component-integration @scenario-slide_sync-007
     Scenario: テーマを参照していないと、利用者のレイアウトを削除せずに、テーマの指定の方法を案内する
       Given Slidev のプロジェクトが、テーマを参照していない
       And Slidev のプロジェクトに、利用者の作成したレイアウトがある
@@ -85,7 +85,7 @@ Feature: slide_sync
   @req-slide_sync-006
   Rule: slide_sync は、もし dir か package.json のテーマの指定に問題があるなら、ファイルを変更せずに、問題ごとの対処の方法をエラーで返す
 
-    @component-integration
+    @component-integration @scenario-slide_sync-008
     Scenario: テーマのバージョンを npm のレジストリの形式で指定していると、node_modules を変更せずに、指定の形式を案内する
       Given package.json のテーマのバージョンに、^1.0.0 が指定されている
       And node_modules に、npm でインストールされたテーマがある
@@ -94,7 +94,7 @@ Feature: slide_sync
       And git の URL かローカルのパスでのテーマの指定が案内される
       And Slidev のプロジェクトのファイルは、node_modules も含めて変更されない
 
-    @component-integration
+    @component-integration @scenario-slide_sync-009
     Scenario: package.json を JSON として読み取れないと、package.json の修正を案内する
       Given package.json に、JSON の構文の誤りがある
       When エージェントが、Slidev のプロジェクトを同期する
@@ -103,7 +103,7 @@ Feature: slide_sync
       And package.json の修正が案内される
       And Slidev のプロジェクトのファイルは変更されない
 
-    @component-integration
+    @component-integration @scenario-slide_sync-010
     Scenario: package.json が無いと、package.json の作成を案内する
       Given slides.md に、テーマの名前が指定されている
       And Slidev のプロジェクトに、package.json が無い
@@ -112,7 +112,7 @@ Feature: slide_sync
       And テーマを指定した package.json の作成が案内される
       And Slidev のプロジェクトのファイルは変更されない
 
-    @system-integration
+    @system-integration @scenario-slide_sync-011
     Scenario: リポジトリに存在しないタグを指定していると、タグの名前の確認を案内する
       Given package.json のテーマのタグに、テーマのリポジトリに無い v9.9.9 が指定されている
       When エージェントが、Slidev のプロジェクトを同期する
@@ -120,14 +120,14 @@ Feature: slide_sync
       And タグの名前の確認が案内される
       And Slidev のプロジェクトのファイルは変更されない
 
-    @component-integration
+    @component-integration @scenario-slide_sync-012
     Scenario: 存在しないディレクトリを指定すると、Slidev のプロジェクトの指定を案内する
       Given 指定するディレクトリが存在しない
       When エージェントが、存在しないディレクトリを指定して、Slidev のプロジェクトを同期する
       Then ディレクトリが存在しないことを伝えるエラーになる
       And 作成済みの Slidev のプロジェクトの指定が案内される
 
-    @system
+    @system @scenario-slide_sync-013
     Scenario: package.json のタグを、リポジトリに存在しない v1.0.1 に変更すると、タグが無いことを伝えるエラーを返す
       Given テーマのリポジトリに、タグ v1.0.0 だけがある
       And Slidev のプロジェクトが、タグ v1.0.0 のテーマで作成されている

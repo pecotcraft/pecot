@@ -6,6 +6,7 @@ Feature: project_get
   @req-project_get-002
   Rule: project_get は、対象のリポジトリを登録したボードの設定を返す
 
+    @scenario-project_get-002
     Scenario: `acme/demo` をボード `#1` だけに登録していると、`#2` がアクティブでも、`#1` の設定を返す
       Given ボード `#1` に、`acme/demo` が登録されている
       And ボード `#2` に、`acme/web` だけが登録されている
@@ -13,12 +14,14 @@ Feature: project_get
       When エージェントが、`acme/demo` のクローンで、プロジェクトの設定を取得する
       Then ボード `#1` の設定が返される
 
+    @scenario-project_get-003
     Scenario: アクティブなプロジェクトが存在しなくても、`acme/demo` を登録したボード `#1` の設定を返す
       Given ボード `#1` に、`acme/demo` が登録されている
       And アクティブなプロジェクトが存在しない
       When エージェントが、`acme/demo` の新しいクローンで、プロジェクトの設定を取得する
       Then ボード `#1` の設定が返される
 
+    @scenario-project_get-004
     Scenario: Epic を作成するリポジトリとして `acme/roadmap` をボード `#1` に登録していると、`#1` の設定を返す
       Given ボード `#1` に、Epic を作成するリポジトリとして `acme/roadmap` が登録されている
       And `acme/roadmap` を登録していないボード `#2` のプロジェクトが、アクティブになっている
@@ -28,6 +31,7 @@ Feature: project_get
   @req-project_get-003
   Rule: project_get は、対象のリポジトリが 2 つ以上のボードに登録されている間、そのうちのアクティブなプロジェクトの設定を返す
 
+    @scenario-project_get-005
     Scenario: `acme/demo` をボード `#1` と `#2` に登録していると、アクティブな `#2` の設定を返す
       Given ボード `#1` と `#2` の両方に、`acme/demo` が登録されている
       And ボード `#2` のプロジェクトがアクティブになっている
@@ -37,6 +41,7 @@ Feature: project_get
   @req-project_get-004
   Rule: project_get は、もし使用するボードを決定できないなら、設定を返さずに、理由と対処方法を返す
 
+    @scenario-project_get-006
     Scenario: `acme/demo` を登録した 2 つのボードのどちらもアクティブでないと、どちらかをアクティブにするように案内する
       Given `acme/demo` を登録した設定ファイルとして、`github.com_acme_1` と `github.com_acme_2` がある
       And `acme/demo` を登録していない `github.com_acme_3` が、アクティブになっている
@@ -45,6 +50,7 @@ Feature: project_get
       And `acme/demo` が 2 つのボードに登録されていることが、理由として返される
       And `github.com_acme_1` か `github.com_acme_2` をアクティブにするように案内される
 
+    @scenario-project_get-007
     Scenario: `acme/new` がどのボードにも登録されていないと、設定ファイルへの登録を案内する
       Given 設定ファイルが、`acme/demo` だけを登録した `github.com_acme_1` の 1 つだけになっている
       And `github.com_acme_1` が、アクティブになっている
@@ -53,6 +59,7 @@ Feature: project_get
       And `acme/new` がどのボードにも登録されていないことが、理由として返される
       And `github.com_acme_1` の設定ファイルに、`acme/new` を登録するように案内される
 
+    @scenario-project_get-008
     Scenario: GitHub の remote が無いリポジトリで設定を取得すると、リポジトリの指定を案内する
       Given GitHub の remote が無い Git リポジトリに、アクティブなボード `#1` の設定ファイルがある
       When エージェントが、リポジトリを指定せずに、プロジェクトの設定を取得する
@@ -63,6 +70,7 @@ Feature: project_get
   @req-project_get-005
   Rule: project_get は、もし読み取れない設定ファイルがあるなら、設定を返さずに、設定ファイルのパスと誤りの内容を返す
 
+    @scenario-project_get-009
     Scenario: アクティブでない `team-board.json` の JSON が途中で終わっていると、`team-board.json` の誤りを返す
       Given `acme/demo` を登録したボード `#1` のプロジェクトが、アクティブになっている
       And 別のボードの設定ファイル `team-board.json` の JSON が、途中で終わっている
@@ -73,6 +81,7 @@ Feature: project_get
   @req-project_get-006
   Rule: project_get は、Epic を作成するリポジトリを返す
 
+    @scenario-project_get-010
     Scenario: Epic を作成するリポジトリに `acme/roadmap` が登録されていると、`acme/roadmap` を返す
       Given ボードの設定に、Epic を作成するリポジトリとして `acme/roadmap` が登録されている
       When エージェントが、`acme/roadmap` のクローンで、プロジェクトの設定を取得する
@@ -81,6 +90,7 @@ Feature: project_get
   @req-project_get-007
   Rule: project_get は、ボードに登録されたすべてのリポジトリを、開発ブランチ・リリースブランチと一緒に返す
 
+    @scenario-project_get-011
     Scenario: `acme/demo` と `acme/web` が登録されていると、2 つのリポジトリとそれぞれのブランチを返す
       Given ボードの設定に、開発ブランチが `develop`、リリースブランチが `main` の `acme/demo` が登録されている
       And ボードの設定に、開発ブランチが `main`、リリースブランチが `release` の `acme/web` が登録されている
@@ -91,18 +101,21 @@ Feature: project_get
   @req-project_get-008
   Rule: project_get は、もし Epic を作成するリポジトリかブランチが設定ファイルに登録されていないなら、推測した値を返さずに、未登録であることを返す
 
+    @scenario-project_get-012
     Scenario: Epic を作成するリポジトリが登録されていないと、未登録であることを返す
       Given ボードの設定に、`acme/demo` だけが登録されている
       And ボードの設定に、Epic を作成するリポジトリが登録されていない
       When エージェントが、`acme/demo` のクローンで、プロジェクトの設定を取得する
       Then Epic を作成するリポジトリが、未登録の項目として返される
 
+    @scenario-project_get-013
     Scenario: `acme/demo` の開発ブランチが登録されていないと、`main` のブランチがあっても、未登録であることを返す
       Given ボードの設定に、開発ブランチの無い `acme/demo` が登録されている
       And `acme/demo` に、ブランチ `main` がある
       When エージェントが、`acme/demo` のクローンで、プロジェクトの設定を取得する
       Then `acme/demo` の開発ブランチが、未登録の項目として返される
 
+    @scenario-project_get-014
     Scenario: `acme/demo` の開発ブランチの名前が空だと、未登録であることを返す
       Given ボードの設定に登録された `acme/demo` の開発ブランチの名前が、空になっている
       When エージェントが、`acme/demo` のクローンで、プロジェクトの設定を取得する
@@ -111,6 +124,7 @@ Feature: project_get
   @req-project_get-001
   Rule: project_get は、設定を読み取った設定ファイルの絶対パスを返す
 
+    @scenario-project_get-001
     Scenario: `github.com_acme_2` がアクティブでも、`github.com_acme_1.json` の設定を返すと、`github.com_acme_1.json` の絶対パスを返す
       Given `acme/demo` を登録した設定ファイルが、`github.com_acme_1.json` だけになっている
       And アクティブなプロジェクトが、`github.com_acme_2` になっている

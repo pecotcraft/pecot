@@ -5,7 +5,7 @@ Feature: workflow_install
   @req-workflow_install-001
   Rule: workflow_install は、ワークフローを指定されると、そのファイルを `.github/workflows/` に作成する
 
-    @component-integration
+    @component-integration @scenario-workflow_install-001
     Scenario: 自動レビューのワークフローを導入すると、`.github/workflows/pecot-review.yml` を作成する
       Given リポジトリに、pecot-actions のワークフローが無い
       And エージェントが、action の版のタグのコミットを読み取っている
@@ -17,7 +17,7 @@ Feature: workflow_install
 
     SHA と一緒に、action の版をコメントに記載します。Dependabot と、更新が必要かの判定が、この版を読み取ります。
 
-    @component-integration
+    @component-integration @scenario-workflow_install-002
     Scenario: 自動レビューのワークフローを導入すると、レビューの結果を投稿する action を SHA で指定する
       Given リポジトリに、pecot-actions のワークフローが無い
       And エージェントが、action の版のタグのコミットを読み取っている
@@ -28,14 +28,14 @@ Feature: workflow_install
   @req-workflow_install-003
   Rule: workflow_install は、もしワークフローが使用する action のコミットを読み取った結果が無いなら、ファイルを変更せずに、読み取りに使用するツールを返す
 
-    @component-integration
+    @component-integration @scenario-workflow_install-003
     Scenario: action のコミットを読み取らずに自動レビューのワークフローを導入すると、`get_commit` での読み取りを案内する
       Given リポジトリに、pecot-actions のワークフローが無い
       When エージェントが、action のコミットを読み取らずに、自動レビューのワークフローを導入する
       Then 公式の MCP のツール `get_commit` で、action の版のタグを読み取るように案内される
       And `pecot-review.yml` が作成されない
 
-    @component-integration
+    @component-integration @scenario-workflow_install-004
     Scenario: pecot の action を使用しない引き継ぎのワークフローを導入すると、コミットを読み取らなくても `pecot-handoff.yml` を作成する
       Given リポジトリに、pecot-actions のワークフローが無い
       When エージェントが、action のコミットを読み取らずに、引き継ぎのワークフローを導入する
@@ -44,7 +44,7 @@ Feature: workflow_install
   @req-workflow_install-004
   Rule: workflow_install は、もし更新を指定されずに、同じワークフローのファイルが既にあるなら、ファイルを変更せずに失敗する
 
-    @component-integration
+    @component-integration @scenario-workflow_install-005
     Scenario: 利用者の変更した `pecot-review.yml` があると、導入の操作では変更せずに、更新の方法を案内する
       Given リポジトリに、利用者の変更した `pecot-review.yml` がある
       When エージェントが、更新を指定せずに、自動レビューのワークフローを導入する
@@ -55,7 +55,7 @@ Feature: workflow_install
   @req-workflow_install-005
   Rule: workflow_install は、更新を指定されると、既にあるワークフローのファイルを、プラグインと同じ版に更新する
 
-    @component-integration
+    @component-integration @scenario-workflow_install-006
     Scenario: 前の版の `pecot-review.yml` を更新すると、プラグインと同じ版になる
       Given リポジトリに、利用者が変更していない、前の版の `pecot-review.yml` がある
       And エージェントが、action の版のタグのコミットを読み取っている
@@ -65,7 +65,7 @@ Feature: workflow_install
   @req-workflow_install-006
   Rule: workflow_install は、ファイルを更新すると、`:begin` と `:end` のコメントの間の記入欄にある利用者の行を引き継ぐ
 
-    @component-integration
+    @component-integration @scenario-workflow_install-007
     Scenario: 依存をインストールする step を追加した `pecot-review.yml` を更新すると、step が残る
       Given リポジトリに、前の版の `pecot-review.yml` がある
       And レビューの準備の記入欄に、依存をインストールする step がある
@@ -73,7 +73,7 @@ Feature: workflow_install
       When エージェントが、自動レビューのワークフローを更新する
       Then レビューの準備の記入欄に、依存をインストールする step が残る
 
-    @component-integration
+    @component-integration @scenario-workflow_install-008
     Scenario: 1 時間ごとの定期実行を有効にした `pecot-board-sync.yml` を更新すると、定期実行が有効のまま残る
       Given リポジトリに、前の版の action を使用する `pecot-board-sync.yml` がある
       And 定期実行の記入欄で、1 時間ごとの定期実行が有効になっている
@@ -87,7 +87,7 @@ Feature: workflow_install
     前の版から更新すると、新しい版で無くなった pecot の行も、消した行として返します。利用者が追加した行と区別する情報が、ファイルに無いためです。
     action の行は、プラグインより新しい版を指定していたときと、版を読み取れないときだけ、消した行として返します。
 
-    @component-integration
+    @component-integration @scenario-workflow_install-009
     Scenario: 実行環境を `self-hosted` に変更した `pecot-review.yml` を更新すると、`self-hosted` の行を返す
       Given リポジトリに、プラグインと同じ版の `pecot-review.yml` がある
       And 記入欄の外で、レビューの job の実行環境が `self-hosted` に変更されている
@@ -95,7 +95,7 @@ Feature: workflow_install
       When エージェントが、自動レビューのワークフローを更新する
       Then `self-hosted` を指定した行が、消した行として返される
 
-    @component-integration
+    @component-integration @scenario-workflow_install-010
     Scenario: 利用者が変更していない `pecot-review.yml` の action だけを更新すると、消した行が無い
       Given リポジトリに、利用者が変更していない、プラグインと同じ版の `pecot-review.yml` がある
       And `pecot-review.yml` の action だけが、前の版になっている
@@ -103,7 +103,7 @@ Feature: workflow_install
       When エージェントが、自動レビューのワークフローを更新する
       Then 消した行が無いと返される
 
-    @component-integration
+    @component-integration @scenario-workflow_install-011
     Scenario: Dependabot が action をプラグインより新しい版に更新した、前の版の `pecot-board-sync.yml` を更新すると、元の action の行を返す
       Given リポジトリに、前の版の `pecot-board-sync.yml` がある
       And Dependabot が、`pecot-board-sync.yml` の action を、プラグインより新しい版に更新している
@@ -115,13 +115,13 @@ Feature: workflow_install
   @req-workflow_install-008
   Rule: workflow_install は、確認を指定されると、ファイルを変更せずに、更新が必要かを返す
 
-    @component-integration
+    @component-integration @scenario-workflow_install-012
     Scenario: プラグインと同じ版の `pecot-review.yml` があると、最新と判定する
       Given リポジトリに、プラグインと同じ版の `pecot-review.yml` がある
       When エージェントが、自動レビューのワークフローの更新が必要かを確認する
       Then `pecot-review.yml` が、最新と判定される
 
-    @component-integration
+    @component-integration @scenario-workflow_install-013
     Scenario: 前の版の `pecot-review.yml` があると、変更せずに、更新の方法を案内する
       Given リポジトリに、前の版の `pecot-review.yml` がある
       When エージェントが、自動レビューのワークフローの更新が必要かを確認する
@@ -129,7 +129,7 @@ Feature: workflow_install
       And 更新を指定して呼び出すように案内される
       And `pecot-review.yml` が変化しない
 
-    @component-integration
+    @component-integration @scenario-workflow_install-014
     Scenario: `pecot-review.yml` が無いと、ファイルが無いことを返す
       Given リポジトリに、pecot-actions のワークフローが無い
       When エージェントが、自動レビューのワークフローの更新が必要かを確認する

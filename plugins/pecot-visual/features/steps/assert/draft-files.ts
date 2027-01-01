@@ -1,16 +1,24 @@
-// `.pecotv` の下のドラフトを git の管理の対象から外すフックの Scenario の step
+// `.pecotv` の下のドラフトを git の管理の対象から外すフックとツールの Scenario の step
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- World と step の状態は書き換える */
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのは Scenario の一時のディレクトリとフックの中 */
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { writeFile } from 'node:fs/promises'
 import { devNull, tmpdir } from 'node:os'
 import path from 'node:path'
 
 import { After, Given, Then, When } from '@cucumber/cucumber'
 
 import type { AssertWorld } from '../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
+import { drawioCreateTool, drawioCreateToolDefaultDependencies, handleDrawioCreate } from '../../../cli/src/mcp/tools/drawio-create.js'
+import { drawioExportTool, handleDrawioExport } from '../../../cli/src/mcp/tools/drawio-export.js'
+import { evidenceCreateTool } from '../../../cli/src/mcp/tools/evidence-create.js'
+import { doubledDependencies } from './drawio-export.js'
+import { CREATED_DATE, LOGIN_CAPTION, placeShot, SHOTS, TITLE } from './evidence-workbook.js'
+import { connectInProcess } from './in-process-server.js'
 import { doubledEnvironment, isSystem, respondGit } from './system-doubles.js'
+import { invokeTool, resultOf, useCaller } from './tool-call.js'
 
 const PLUGIN = path.resolve(import.meta.dirname, '../../..')
 const INHERITED = /^(?:GIT_|CLAUDE_|PECOTV_|XDG_CONFIG_HOME$)/u
@@ -18,6 +26,7 @@ const EXACT_MATCHER = /^[\w\s,|-]*$/u
 const IGNORE_FILE = path.join('.pecotv', '.gitignore')
 const DIAGRAM_DRAFT = path.join('.pecotv', 'work', 'drawio', 'web-db.drawio')
 const EVIDENCE_DRAFT = path.join('.pecotv', 'work', 'evidence', 'login.xlsx')
+const EVIDENCE_SPEC = path.join('.pecotv', 'work', 'evidence', 'login-spec.json')
 const CHANGED_IGNORE = 'tmp/\n'
 const DIAGRAM_REQUEST = 'Web サーバーと DB の構成図を作成して'
 
@@ -38,6 +47,8 @@ interface State {
   projectDirectory: string
   workingDirectory: string
   output: string
+  // エージェントがツールに渡す、図のドラフトか仕様 JSON
+  draft: string
 }
 
 const states = new WeakMap<AssertWorld, State>()
@@ -47,7 +58,7 @@ function stateOf(world: AssertWorld): State {
   if (found !== undefined) return found
   const prefix = path.join(tmpdir(), 'pecotv-draft-files-')
   const root = realpathSync(mkdtempSync(prefix))
-  const created: State = { root, repositories: [], projectDirectory: root, workingDirectory: root, output: '' }
+  const created: State = { root, repositories: [], projectDirectory: root, workingDirectory: root, output: '', draft: '' }
   states.set(world, created)
   return created
 }
@@ -301,6 +312,113 @@ Then('Claude Code を起動したディレクトリに、`.pecotv\\/.gitignore` 
 Then('`.pecotv\\/.gitignore` の内容は変わらない', function (this: AssertWorld) {
   const file = path.join(repositoryOf(stateOf(this)), IGNORE_FILE)
   assert.equal(readFileSync(file, 'utf8'), CHANGED_IGNORE)
+})
+
+// ---- ツールが作成するファイル ----
+
+// Chromium で描画する PNG・SVG・PDF だけをテストダブルに替える。ほかのファイルの読み書きは実物を使う
+function serveTools(world: AssertWorld): void {
+  const create = drawioCreateToolDefaultDependencies()
+  const exported = doubledDependencies()
+  useCaller(world, async (name, input) => {
+    const client = await connectInProcess(world, [
+      {
+        ...drawioCreateTool,
+        handler: (arguments_, call, context) => handleDrawioCreate(arguments_, call, context, {
+          chromium: exported.chromium,
+          url: {
+            ...create.url,
+            capturePng: async (_xml, outputPath) => {
+              await writeFile(outputPath, 'PNG')
+              return []
+            },
+          },
+        }),
+      },
+      { ...drawioExportTool, handler: (arguments_, call, context) => handleDrawioExport(arguments_, call, context, exported) },
+    ])
+    return await client.callTool({ name, arguments: { ...input } })
+  })
+}
+
+function placeDraft(world: AssertWorld, directory: string, file: string, content: string): void {
+  write(directory, file, content)
+  stateOf(world).draft = path.join(directory, file)
+  serveTools(world)
+}
+
+function draftSibling(world: AssertWorld, extension: string): string {
+  const { dir, name } = path.parse(stateOf(world).draft)
+  return path.join(dir, `${name}${extension}`)
+}
+
+async function writeFromDraft(world: AssertWorld, tool: string, extension: string): Promise<void> {
+  await invokeTool(world, tool, { input_path: stateOf(world).draft, out_path: draftSibling(world, extension) })
+}
+
+const DIAGRAM_XML = '<mxfile><diagram name="web-db"><mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/>'
+  + '<mxCell id="web" value="Web" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1"><mxGeometry x="40" y="40" width="240" height="80" as="geometry"/></mxCell>'
+  + '</root></mxGraphModel></diagram></mxfile>\n'
+
+Given('Git リポジトリに、`.pecotv\\/.gitignore` が無い', function (this: AssertWorld) {
+  assertCreated(sessionRepository(this), false)
+})
+
+Given('Git リポジトリのサブディレクトリ `web` に、`.pecotv\\/.gitignore` が無い', function (this: AssertWorld) {
+  assertCreated(path.join(sessionRepository(this), 'web'), false)
+})
+
+Given('Git リポジトリの `.pecotv\\/work\\/drawio` に、図のドラフトがある', function (this: AssertWorld) {
+  placeDraft(this, repositoryOf(stateOf(this)), DIAGRAM_DRAFT, DIAGRAM_XML)
+})
+
+Given('`web` の `.pecotv\\/work\\/drawio` に、図のドラフトがある', function (this: AssertWorld) {
+  const repository = repositoryOf(stateOf(this))
+  placeDraft(this, path.join(repository, 'web'), DIAGRAM_DRAFT, DIAGRAM_XML)
+})
+
+Given('Git リポジトリの `.pecotv\\/work\\/evidence` に、エビデンスの仕様 JSON がある', function (this: AssertWorld) {
+  const [shot] = SHOTS
+  assert.ok(shot !== undefined)
+  const spec = { title: TITLE, createdDate: CREATED_DATE, items: [{ imagePath: placeShot(this, shot), caption: LOGIN_CAPTION }] }
+  placeDraft(this, repositoryOf(stateOf(this)), EVIDENCE_SPEC, JSON.stringify(spec))
+})
+
+When('エージェントが、図のドラフトを、同じディレクトリの HTML と PNG に変換する', async function (this: AssertWorld) {
+  await writeFromDraft(this, drawioCreateTool.name, '.html')
+})
+
+When('エージェントが、図のドラフトを、同じディレクトリの SVG と PDF に書き出す', async function (this: AssertWorld) {
+  await writeFromDraft(this, drawioExportTool.name, '.svg')
+})
+
+When('エージェントが、スクリーンショットを、同じディレクトリの xlsx にまとめる', async function (this: AssertWorld) {
+  await writeFromDraft(this, evidenceCreateTool.name, '.xlsx')
+})
+
+function assertDraftsHidden(world: AssertWorld, extensions: readonly string[]): void {
+  const state = stateOf(world)
+  const repository = repositoryOf(state)
+  const files = [state.draft, ...extensions.map(extension => draftSibling(world, extension))]
+  const status = git(state, repository, 'status', '--porcelain', '--untracked-files=all')
+  world.attach(status, { mediaType: 'text/plain', fileName: 'git status の出力' })
+  assert.deepEqual(
+    { missing: files.filter(file => !existsSync(file)), shown: status.split('\n').filter(line => line.includes('.pecotv')) },
+    { missing: [], shown: [] },
+    JSON.stringify(resultOf(world)),
+  )
+}
+
+Then('図のドラフト・HTML・PNG が、`git status` に表示されない', function (this: AssertWorld) {
+  assertDraftsHidden(this, ['.html', '.png'])
+})
+
+Then('図のドラフト・SVG・PDF が、`git status` に表示されない', function (this: AssertWorld) {
+  assertDraftsHidden(this, ['.svg', '.pdf'])
+})
+
+Then('仕様 JSON と xlsx が、`git status` に表示されない', function (this: AssertWorld) {
+  assertDraftsHidden(this, ['.xlsx'])
 })
 
 After(function (this: AssertWorld) {

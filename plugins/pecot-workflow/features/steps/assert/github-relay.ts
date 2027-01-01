@@ -7,14 +7,14 @@ import { text } from 'node:stream/consumers'
 
 import { z } from 'zod'
 
+import { forwardRequest } from '../../../../../libs/scenario-runs/src/infra/forward-request.js'
+import type { ForwardedAnswer } from '../../../../../libs/scenario-runs/src/infra/forward-request.js'
 import { githubRequests } from '../../../../../libs/scenario-runs/src/infra/github-requests.js'
 import { requireSandboxGhCall } from '../../../../../libs/scenario-runs/src/infra/sandbox-target.js'
 
 const API = 'https://api.github.com'
 const TEMPORARY_REPOSITORY = /^pecotcraft\/pecot-ci-tmp-[\w-]+$/u
 const REQUEST_HEADERS = ['accept', 'authorization', 'content-type', 'user-agent', 'x-github-api-version']
-// fetch が本文を展開するので、元の本文の長さと圧縮の形式は返さない
-const DROPPED_HEADERS: ReadonlySet<string> = new Set(['connection', 'content-encoding', 'content-length', 'transfer-encoding'])
 
 const REPOSITORY = z.looseObject({ permissions: z.record(z.string(), z.boolean()).optional() })
 const SECRET = z.looseObject({ name: z.string() })
@@ -77,13 +77,12 @@ function upstreamsOf(fullName: string, names: KeyNames, code: string): ReadonlyM
   return new Map(requests.map(([kind, method, path]) => [`${method} ${path}`, { kind, method, url: `${API}${path}` }]))
 }
 
-async function forward(upstream: Upstream, request: IncomingMessage, body: string): Promise<{ readonly status: number, readonly text: string, readonly headers: Readonly<Record<string, string>> }> {
+async function forward(upstream: Upstream, request: IncomingMessage, body: string): Promise<ForwardedAnswer> {
   const headers = Object.fromEntries(REQUEST_HEADERS.flatMap((name) => {
     const value = Object.entries(request.headers).find(([key]) => key === name)?.[1]
     return typeof value === 'string' ? [[name, value]] : []
   }))
-  const answer = await fetch(upstream.url, { method: upstream.method, headers, redirect: 'manual', ...body !== '' && { body } })
-  return { status: answer.status, text: await answer.text(), headers: Object.fromEntries([...answer.headers].filter(([name]) => !DROPPED_HEADERS.has(name))) }
+  return await forwardRequest({ method: upstream.method, url: upstream.url, headers, body })
 }
 
 /**

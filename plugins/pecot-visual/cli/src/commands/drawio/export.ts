@@ -15,6 +15,7 @@ import path from 'node:path'
 
 import { collectIconReferences, forceLightColorScheme, resolveIconsForExport, siblingPath } from '../../domain/drawio/export.js'
 import { createDiagnostics } from '../../diagnostics.js'
+import { ignoreDrafts } from '../../infra/_shared/draft-ignore.js'
 import { createIconResolver } from '../../infra/drawio/icons.js'
 import { exportPdf } from '../../infra/drawio/pdf.js'
 import { exportViaEmbed } from '../../infra/drawio/screenshot.js'
@@ -284,6 +285,7 @@ export function drawioExportDefaultDependencies(): DrawioExportDependencies {
     writeFile: async (filePath: string, content: string) => {
       await mkdir(path.dirname(filePath), { recursive: true })
       await writeFile(filePath, content, 'utf8')
+      await ignoreDrafts(filePath)
     },
     exportSvg: async (xmlString: string) => {
       const buffer = await exportViaEmbed(xmlString, { format: 'svg' })

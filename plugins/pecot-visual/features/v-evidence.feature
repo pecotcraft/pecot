@@ -6,6 +6,7 @@ Feature: v-evidence
   @req-v-evidence-001
   Rule: v-evidence は、利用者が用意したスクリーンショットを操作の順に並べ、作業エビデンスの xlsx にまとめる
 
+    @scenario-v-evidence-001
     Scenario: 画像の場所だけを記載して依頼すると、決定のカードを表示せずに xlsx を作成して報告する
       Given 利用者がクラウドのスレッドで pecot-visual を読み込んでいる
       And Claude はスレッドの返信と決定のカードで利用者に伝える

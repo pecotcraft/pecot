@@ -7,12 +7,15 @@ import { compareCodePoints } from '@pecot/workflow-core/domain/code-points.js'
 import type { IssueSurface } from '@pecot/workflow-core/domain/issue-surface.js'
 import { isJsonObject, jsonField, parseJsonText } from '@pecot/workflow-core/domain/json.js'
 import type { JsonValue } from '@pecot/workflow-core/domain/python-format.js'
+import { RateLimitStop } from '@pecot/workflow-core/infra/github/errors.js'
 
 export const GRAPHQL_SCHEMA_URL = 'https://docs.github.com/public/fpt/schema.docs.graphql'
 
 const REST_DESCRIPTION_BASE = 'https://raw.githubusercontent.com/github/rest-api-description/main/descriptions/api.github.com'
 
 const FETCH_TIMEOUT_MS = 120_000
+const DEFAULT_RATE_LIMIT_WAIT_MS = 60_000
+const TOO_MANY_REQUESTS = 429
 
 const INPUT_TYPES = ['CreateIssueInput', 'UpdateIssueInput', 'ProjectV2FieldValue']
 
@@ -112,8 +115,16 @@ interface IssueSurfaceSources {
   readonly sources: IssueSurface['sources']
 }
 
+// 待機の秒数の指示が無いときは、GitHub の公式の文書のとおりに 1 分とする
+function rateLimitStopOf(response: Response, receivedAt: number): RateLimitStop {
+  const value = response.headers.get('retry-after') ?? ''
+  const isSpecified = /^\d+$/u.test(value)
+  return new RateLimitStop(receivedAt + (isSpecified ? Number(value) * 1000 : DEFAULT_RATE_LIMIT_WAIT_MS), isSpecified)
+}
+
 async function fetchText(url: string): Promise<string> {
   const response = await fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) })
+  if (response.status === TOO_MANY_REQUESTS) throw rateLimitStopOf(response, Date.now())
   if (!response.ok) throw new Error(`GET ${url} failed: ${String(response.status)} ${response.statusText}`)
   return response.text()
 }

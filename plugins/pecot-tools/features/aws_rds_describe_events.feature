@@ -5,7 +5,7 @@ Feature: aws_rds_describe_events
   @req-aws_rds_describe_events-001
   Rule: aws_rds_describe_events は、RDS のイベントを返す
 
-    @component-integration
+    @component-integration @scenario-aws_rds_describe_events-001
     Scenario: 直近のイベントを取得すると、DB インスタンス order-db の停止のイベントを返す
       Given RDS に、直近 60 分以内に発生した、DB インスタンス order-db の「DB instance stopped」のイベントがある
       When エージェントが、RDS の直近のイベントを取得する

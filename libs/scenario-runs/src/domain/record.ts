@@ -34,8 +34,11 @@ export interface ScenarioRecord {
 記録のファイル。1 つの Scenario の 1 回の実行を持つ
 */
 export interface RunRecord extends ScenarioRecord {
-  readonly schema: 3
+  readonly schema: 4
   readonly feature: string
+  /**
+  シナリオの識別子（@scenario-<.feature の名前>-<番号>）
+  */
   readonly scenario: string
 }
 
@@ -131,8 +134,11 @@ function parseScenario(value: unknown): ScenarioRecord | undefined {
 */
 export function parseRunRecord(value: unknown, source: string): RunRecord {
   const invalid = new Error(`実行の記録の形ではありません: ${source}`)
-  if (!isObject(value) || value['schema'] !== 3 || typeof value['feature'] !== 'string' || typeof value['scenario'] !== 'string') throw invalid
+  if (isObject(value) && value['schema'] === 3) {
+    throw new Error(`実行の記録の schema が 3 です。scenario の値をシナリオの識別子に、記録のファイル名の末尾を識別子の番号に、schema の値を 4 に変更してください: ${source}`)
+  }
+  if (!isObject(value) || value['schema'] !== 4 || typeof value['feature'] !== 'string' || typeof value['scenario'] !== 'string') throw invalid
   const parsed = parseScenario(value)
   if (parsed === undefined) throw invalid
-  return { schema: 3, feature: value['feature'], scenario: value['scenario'], ...parsed }
+  return { schema: 4, feature: value['feature'], scenario: value['scenario'], ...parsed }
 }

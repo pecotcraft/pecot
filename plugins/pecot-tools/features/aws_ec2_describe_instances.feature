@@ -5,7 +5,7 @@ Feature: aws_ec2_describe_instances
   @req-aws_ec2_describe_instances-001
   Rule: aws_ec2_describe_instances は、指定した条件に合う EC2 のインスタンスの情報を返す
 
-    @component-integration
+    @component-integration @scenario-aws_ec2_describe_instances-001
     Scenario: インスタンス i-0b2c3d4e5f6071829 の情報を取得すると、停止中のそのインスタンスだけを返す
       Given EC2 に、停止中のインスタンス i-0b2c3d4e5f6071829 と、ほかのインスタンスがある
       When エージェントが、インスタンス i-0b2c3d4e5f6071829 の情報を取得する
