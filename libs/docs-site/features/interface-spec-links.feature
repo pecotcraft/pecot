@@ -37,3 +37,24 @@ Feature: interface-spec links
       And インタフェース定義書の ID `PW-COMMON-01` が、どのテストにも無い
       When 開発者が、テストに記載した ID を、インタフェース定義書と照合する
       Then `PW-COMMON-01` が報告されない
+
+  @req-interface-spec-links-003
+  Rule: `interface-spec links` の結果は、git が追跡しているリポジトリ内のファイルだけで決まる
+
+    @system-integration @scenario-interface-spec-links-005
+    Scenario: git に追加していないテストのファイルに、定義書に記載の無い ID があると、誤りを報告しない
+      Given 照合の対象に、git に追加していないテストのファイルがある
+      And そのテストのファイルに、定義書に記載の無い ID がある
+      When 開発者が、テストに記載した ID を、インタフェース定義書と照合する
+      Then 照合が成功する
+      And 誤りが 1 件も報告されない
+
+  @req-interface-spec-links-004
+  Rule: `interface-spec links` は、もし検査できないなら、成功と指摘のどちらにもせず、エラーとして終了する
+
+    @system-integration @scenario-interface-spec-links-006
+    Scenario: git のリポジトリでないディレクトリのテストを定義書と照合すると、照合できずに、エラーで終了する
+      Given git のリポジトリでないディレクトリに、プラグインのテストとインタフェース定義書がある
+      When 開発者が、テストに記載した ID を、インタフェース定義書と照合する
+      Then git からファイルの一覧を取得できないことが報告される
+      And 照合できずに、エラーで終了する

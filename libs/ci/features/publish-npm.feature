@@ -43,3 +43,18 @@ Feature: publish-npm
       Then 開発版の公開が正常に終了する
       And `next` がより新しい開発版であることが表示される
       And pecot-tools の `next` が変わらない
+
+  @req-publish-npm-003
+  Rule: MCP サーバの npm パッケージは、プラグインのすべてのツールを公開する
+
+    @system-integration @scenario-publish-npm-006
+    Scenario Outline: クライアントが <plugin> のツールの一覧を取得すると、インタフェース定義書のすべてのツールを返す
+      Given リリースの処理で作成した <plugin> の npm パッケージが、空のディレクトリにインストールされている
+      When クライアントが、<plugin> の MCP サーバからツールの一覧を取得する
+      Then <plugin> のインタフェース定義書と同じ名前のツールが返る
+
+      Examples:
+        | plugin         |
+        | pecot-tools    |
+        | pecot-workflow |
+        | pecot-visual   |
