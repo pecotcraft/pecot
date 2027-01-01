@@ -15,4 +15,4 @@ Step 6 で、待ち受けが `MERGED` を受けたときに読む。
 
 結果に `readinessChanges` があれば着手できるようになった Issue を、`restack` があればスタックし直しが要るブランチを利用者に伝える。
 Issue のクローズ・開いている Issue の列の移動・後続の Issue へのコメント・リモートのブランチの削除は、GitHub の側が行う。
-マージで閉じた Issue のカードは、In Review の列に残る。利用者が、そのカードを Archived の列に移動する。
+In Review の列の Issue がマージで閉じられると、カードは In Review の列に残る。利用者が、そのカードを Archived の列に移動する。
