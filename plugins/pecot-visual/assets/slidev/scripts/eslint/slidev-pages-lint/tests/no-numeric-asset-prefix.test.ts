@@ -2,8 +2,8 @@ import { test } from 'vitest';
 import assert from 'node:assert';
 import path from 'node:path';
 import noNumericAssetPrefixRule from '../lib/rules/no-numeric-asset-prefix.ts';
-import { explains } from '../../../../../../../../libs/repo/living-docs/src/vitest/explains.js';
-import { givenStepSync, whenStepSync, thenStepSync } from '../../../../../../../../libs/repo/living-docs/src/vitest/step.js';
+import { explains } from '../../../../../../../../tools/living-docs/src/vitest/explains.js';
+import { givenStepSync, whenStepSync, thenStepSync } from '../../../../../../../../tools/living-docs/src/vitest/step.js';
 
 const templatesDir = path.resolve(import.meta.dirname, '../../_shared/tests/fixtures/deck');
 const pagesDir = path.join(templatesDir, 'pages');

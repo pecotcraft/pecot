@@ -7,8 +7,8 @@ import process from 'node:process'
 
 import { z } from 'zod'
 
-import type { AssertWorld } from '../../../../../libs/repo/scenario-runs/src/cucumber/assert/world.js'
-import { createAttachmentPull, ONE_PIXEL_PNG } from '../../../../../libs/repo/scenario-runs/src/cucumber-github/workflows.js'
+import type { AssertWorld } from '../../../../../tools/scenario-runs/src/cucumber/assert/world.js'
+import { createAttachmentPull, ONE_PIXEL_PNG } from '../../../../../tools/scenario-runs/src/cucumber-github/workflows.js'
 
 import type { Attachments, AttachmentTarget, NewRepository } from './attachment-target.js'
 import { temporaryDirectory } from './common-tools-world.js'

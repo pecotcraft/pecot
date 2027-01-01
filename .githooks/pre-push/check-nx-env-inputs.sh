@@ -13,7 +13,7 @@ set -euo pipefail
 HOOKS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 TESTS_DIR="$HOOKS_DIR/tests"
 # シナリオの補助（scenario.py）を読めるようにする。run-pytest.sh と同じ置き場を渡す。
-PYTHONPATH="$HOOKS_DIR/../libs/repo/ci/src/test_report/pytest${PYTHONPATH:+:$PYTHONPATH}"
+PYTHONPATH="$HOOKS_DIR/../tools/ci/src/test_report/pytest${PYTHONPATH:+:$PYTHONPATH}"
 export PYTHONPATH
 
 # テストの step に allure を使う。版は run-pytest.sh と同じにする。

@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- World は可変のクラスで、step が状態を書く */
 import { Given, When } from '@cucumber/cucumber'
 
-import type { AssertWorld } from '../../../../../libs/repo/scenario-runs/src/cucumber/assert/world.js'
+import type { AssertWorld } from '../../../../../tools/scenario-runs/src/cucumber/assert/world.js'
 import { connectInProcess, inWork } from './in-process-server.js'
 import { invokeTool } from './tool-call.js'
 

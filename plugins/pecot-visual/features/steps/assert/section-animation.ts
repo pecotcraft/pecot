@@ -6,7 +6,7 @@ import path from 'node:path'
 
 import { Given, Then, When } from '@cucumber/cucumber'
 
-import type { AssertWorld } from '../../../../../libs/repo/scenario-runs/src/cucumber/assert/world.js'
+import type { AssertWorld } from '../../../../../tools/scenario-runs/src/cucumber/assert/world.js'
 import { SofficePdfConverter } from '../../../cli/src/infra/pptx-ooxml/soffice.js'
 import { readZipEntries } from '../../../cli/tests/_helpers/zip-entries.js'
 import { CALL_TIMEOUT_MS, createProjectDirectory, withServer } from './visual.js'

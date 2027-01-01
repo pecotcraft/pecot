@@ -144,7 +144,7 @@ if [ "$RUN_HOOKS" = true ]; then
         echo "ERROR: hooks/tests/ 配下に *.bats が見つかりません (hooks/tests の消失か、find の失敗)。" >&2
         exit 1
     fi
-    PECOT_REPORT_RESULTS="$PECOT_REPORT_RESULTS" bash "$REPO_ROOT/libs/repo/ci/src/test_report/bats/run.sh" "${test_files[@]}"
+    PECOT_REPORT_RESULTS="$PECOT_REPORT_RESULTS" bash "$REPO_ROOT/tools/ci/src/test_report/bats/run.sh" "${test_files[@]}"
 fi
 
 if [ "$RUN_RELEASE" = true ]; then
@@ -172,21 +172,21 @@ if [ "$RUN_RELEASE" = true ]; then
         exit 1
     fi
     # publish が共通で使う attach-mcp-tgz.sh・mcp-publish-common.sh・audit-mcp-dist.sh のテストも、このテストスイートで実行する。
-    release_test_files+=("$REPO_ROOT/libs/repo/ci/tests/audit-mcp-dist.bats")
-    release_test_files+=("$REPO_ROOT/libs/repo/ci/tests/audit-mcp-dist-npm.bats")
-    release_test_files+=("$REPO_ROOT/libs/repo/ci/tests/attach-mcp-tgz.bats")
-    release_test_files+=("$REPO_ROOT/libs/repo/ci/tests/mcp-publish-common.bats")
+    release_test_files+=("$REPO_ROOT/tools/ci/tests/audit-mcp-dist.bats")
+    release_test_files+=("$REPO_ROOT/tools/ci/tests/audit-mcp-dist-npm.bats")
+    release_test_files+=("$REPO_ROOT/tools/ci/tests/attach-mcp-tgz.bats")
+    release_test_files+=("$REPO_ROOT/tools/ci/tests/mcp-publish-common.bats")
     # publish の setup_file は CPU を使い切らないので、ほかのファイルと同時に動かす。ログは publish を後に出す。
     publish_log="$(mktemp)"
     # 止められたときに publish の子を残さないよう、別のプロセスグループで起こし、cleanup がグループごと止める。
     set -m
-    PECOT_REPORT_RESULTS="$PECOT_REPORT_RESULTS" bash "$REPO_ROOT/libs/repo/ci/src/test_report/bats/run.sh" "$PUBLISH_TEST" > "$publish_log" 2>&1 &
+    PECOT_REPORT_RESULTS="$PECOT_REPORT_RESULTS" bash "$REPO_ROOT/tools/ci/src/test_report/bats/run.sh" "$PUBLISH_TEST" > "$publish_log" 2>&1 &
     publish_pid=$!
     set +m
     trap 'exit 130' INT
     trap 'exit 143' TERM
     release_rc=0
-    PECOT_REPORT_RESULTS="$PECOT_REPORT_RESULTS" bash "$REPO_ROOT/libs/repo/ci/src/test_report/bats/run.sh" "${release_test_files[@]}" || release_rc=$?
+    PECOT_REPORT_RESULTS="$PECOT_REPORT_RESULTS" bash "$REPO_ROOT/tools/ci/src/test_report/bats/run.sh" "${release_test_files[@]}" || release_rc=$?
     wait "$publish_pid" || release_rc=$?
     publish_pid=""
     trap - INT TERM
@@ -203,7 +203,7 @@ if [ "$RUN_SKILLS" = true ]; then
         echo "ERROR: cli/tests/ci/ 配下に *.bats が見つかりません (消失か、find の失敗)。" >&2
         exit 1
     fi
-    PECOT_REPORT_RESULTS="$PECOT_REPORT_RESULTS" bash "$REPO_ROOT/libs/repo/ci/src/test_report/bats/run.sh" "${skills_test_files[@]}"
+    PECOT_REPORT_RESULTS="$PECOT_REPORT_RESULTS" bash "$REPO_ROOT/tools/ci/src/test_report/bats/run.sh" "${skills_test_files[@]}"
 fi
 
 echo "pecotv all checks passed"

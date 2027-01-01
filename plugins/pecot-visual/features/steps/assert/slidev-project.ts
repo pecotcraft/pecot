@@ -7,7 +7,7 @@ import path from 'node:path'
 
 import { Given, Then, When } from '@cucumber/cucumber'
 
-import type { AssertWorld } from '../../../../../libs/repo/scenario-runs/src/cucumber/assert/world.js'
+import type { AssertWorld } from '../../../../../tools/scenario-runs/src/cucumber/assert/world.js'
 import { slideCreateDefaultDependencies } from '../../../cli/src/commands/slidev-project/create.js'
 import { compareStrings } from '../../../cli/src/domain/_shared/compare-strings.js'
 import { ChildProcessSlidevRunner } from '../../../cli/src/infra/slidev-to-pptx/runner.js'

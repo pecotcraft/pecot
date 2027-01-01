@@ -10,7 +10,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { setChildStdin } from '@pecot/workflow-core/infra/child-stdin.js'
 import { killRunningProcesses } from '@pecot/workflow-core/infra/process-run.js'
-import { settledOf } from '../../../../../../libs/repo/living-docs/src/vitest/outcome.js'
+import { settledOf } from '../../../../../../tools/living-docs/src/vitest/outcome.js'
 import { setEnvironment, useIsolatedEnvironment } from '../../../../../../libs/workflow-core/tests/_helpers/environment.js'
 import { shellQuote } from '../../../../../../libs/workflow-core/tests/_helpers/fake-executables.js'
 import { installFakeGit, repositoryReads } from '../../../../../../libs/workflow-core/tests/_helpers/fake-git.js'

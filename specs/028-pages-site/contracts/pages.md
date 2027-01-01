@@ -129,7 +129,7 @@ job と権限:
 | 項目 | 決まり |
 |---|---|
 | 目印 | `pages-version.txt`（サイトの根）。中身は `<pages-store の SHA> <run_id>-<run_attempt>` の 1 行。upload の job が artifact をアップロードする前に書き、出力 `version` にする。`pages-store` には commit しない |
-| 読み方 | `libs/repo/ci/src/pages_site/served.py`。ファイル名の英数字を毎回違う組で百分率符号化した URL で読む |
+| 読み方 | `tools/ci/src/pages_site/served.py`。ファイル名の英数字を毎回違う組で百分率符号化した URL で読む |
 | 出そろい | 目印が 30 秒続けて、すべての読み出しで合ったら出たとする。違う値・404・通信の失敗で数え直す。5 秒ごとに読み、180 秒まで待つ |
 | deploy し直し | 最初の deploy の作成が断られたか、出そろわなかったら、60 秒待って同じ job で 1 回 deploy し直す。それでも出そろわなければ job を落とす |
 | 時間 | 2 つの `deploy-pages` の `timeout` は 300000 ms。job の `timeout-minutes` は 25 |
@@ -167,9 +167,9 @@ commit status:
 | 付け先 | 公開した `.pecot-store.json` の `pr` に記録されたコミットのうち、成功の `pages / preview` が付いていないもの |
 
 - `pages / preview` の context は、必須のチェックの名前と重ならない
-- `pages / preview` を付けるのは、main の定義で動く `pages-publish.yml` の deploy の `Set preview statuses` の step だけ。処理は `libs/repo/ci/src/pages_site/previews.py`
+- `pages / preview` を付けるのは、main の定義で動く `pages-publish.yml` の deploy の `Set preview statuses` の step だけ。処理は `tools/ci/src/pages_site/previews.py`
 - その run の PR だけでなく、公開したすべての PR 版に付ける。待機中に取り消された publish の PR にも付けるため
-- `GITHUB_TOKEN` で付けた status は、GitHub Actions に固定した必須のチェックを満たす（research R12）。そのため、context の名前と、付ける step の場所を `libs/repo/ci/tests/test_pages_workflows.py` で固定する
+- `GITHUB_TOKEN` で付けた status は、GitHub Actions に固定した必須のチェックを満たす（research R12）。そのため、context の名前と、付ける step の場所を `tools/ci/tests/test_pages_workflows.py` で固定する
 
 job summary:
 

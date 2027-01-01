@@ -6,7 +6,7 @@ import path from 'node:path'
 import { Given } from '@cucumber/cucumber'
 import { Client } from '@modelcontextprotocol/client'
 
-import type { AssertWorld } from '../../../../../libs/repo/scenario-runs/src/cucumber/assert/world.js'
+import type { AssertWorld } from '../../../../../tools/scenario-runs/src/cucumber/assert/world.js'
 import type { ToolDefinition } from '../../../cli/src/mcp/server.js'
 import { allTools } from '../../../cli/src/mcp/tools/index.js'
 import { serveDefaultInProcess, serveInProcess, type InProcessServer } from '../../../cli/tests/_helpers/in-process-server.js'

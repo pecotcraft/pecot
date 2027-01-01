@@ -43,7 +43,7 @@ Step 5 で、`pecot-review.yml` か w-pr-review の変更を確かめるとき�
 
 シナリオ 1・3・6 は実際に投稿するので、main のセッションが実行する。
 シナリオ 21 は、テスト環境には写しと鍵が既にあるので、使い捨てのリポで実行する。
-シナリオ 10・13 で変えた変数は、実行し終えたら元の値に戻す。`PECOT_REVIEW_MAX_TURNS` は削除する。`PECOT_REVIEW_ALLOWED_BOTS` は、`libs/repo/ci/src/sandbox-repo-variables.json` の値に戻す。sandbox-ops の diff は、変数と secret を比べない。
+シナリオ 10・13 で変えた変数は、実行し終えたら元の値に戻す。`PECOT_REVIEW_MAX_TURNS` は削除する。`PECOT_REVIEW_ALLOWED_BOTS` は、`tools/ci/src/sandbox-repo-variables.json` の値に戻す。sandbox-ops の diff は、変数と secret を比べない。
 実行の記録では、次の 4 つを見る。
 
 | 見ること | 場所 |

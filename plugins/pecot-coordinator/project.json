@@ -18,23 +18,23 @@
         "default",
         "runtime",
         "env",
-        "{workspaceRoot}/libs/repo/living-docs/src/eslint/describe-title.ts",
-        "{workspaceRoot}/libs/repo/living-docs/src/eslint/table-key.ts",
-        "{workspaceRoot}/libs/repo/living-docs/src/eslint/test-description.ts",
-        "{workspaceRoot}/libs/repo/living-docs/src/eslint/scenario-steps.ts",
-        "{workspaceRoot}/libs/repo/living-docs/src/vitest/unique-titles.ts",
-        "{workspaceRoot}/libs/repo/living-docs/src/vitest/allure-reporter.ts",
-        "{workspaceRoot}/libs/repo/living-docs/src/vitest/report-labels.ts",
-        "{workspaceRoot}/libs/repo/living-docs/src/vitest/explains.ts",
-        "{workspaceRoot}/libs/repo/living-docs/src/vitest/step.ts",
-        "{workspaceRoot}/libs/repo/docs-site/bin/tsc.mjs"
+        "{workspaceRoot}/tools/living-docs/src/eslint/describe-title.ts",
+        "{workspaceRoot}/tools/living-docs/src/eslint/table-key.ts",
+        "{workspaceRoot}/tools/living-docs/src/eslint/test-description.ts",
+        "{workspaceRoot}/tools/living-docs/src/eslint/scenario-steps.ts",
+        "{workspaceRoot}/tools/living-docs/src/vitest/unique-titles.ts",
+        "{workspaceRoot}/tools/living-docs/src/vitest/allure-reporter.ts",
+        "{workspaceRoot}/tools/living-docs/src/vitest/report-labels.ts",
+        "{workspaceRoot}/tools/living-docs/src/vitest/explains.ts",
+        "{workspaceRoot}/tools/living-docs/src/vitest/step.ts",
+        "{workspaceRoot}/tools/docs-site/bin/tsc.mjs"
       ],
       "dependsOn": ["install"],
       "metadata": {
         "description": "tests の型チェック（tsc --noEmit）と eslint（警告も失敗）。tsc は docs-site の tsc.mjs と typescript7 を使う。プラグインの直下に bin/ を作成できないため。"
       },
       "options": {
-        "command": "node ../../libs/repo/docs-site/bin/tsc.mjs --noEmit && eslint --max-warnings=0 .",
+        "command": "node ../../tools/docs-site/bin/tsc.mjs --noEmit && eslint --max-warnings=0 .",
         "cwd": "plugins/pecot-coordinator"
       }
     },
@@ -46,7 +46,7 @@
         "description": "features/ の @eval の Scenario を claude plugin eval で判定する。記録は 1 回の実行ごとに、features の runs/<名前>/ の下へ書く。main から skills/<スキル>/ の変わったスキルの Scenario のうち、main との分岐点の commit に無い記録を持たないものを選ぶ。--rerun で流し済みのもの、--all で全件、<feature>:<line> で 1 つを実行する。キャッシュせず、CI では動かさない。"
       },
       "options": {
-        "command": "node libs/repo/scenario-runs/bin/test-features.mjs --project pecot-coordinator --eval"
+        "command": "node tools/scenario-runs/bin/test-features.mjs --project pecot-coordinator --eval"
       }
     },
     "eval-records": {
@@ -55,9 +55,9 @@
       "inputs": [
         "{projectRoot}/features/**/*.feature",
         "{projectRoot}/features/runs/**/*.json",
-        "{workspaceRoot}/libs/repo/scenario-runs/src/**/*",
-        "{workspaceRoot}/libs/repo/scenario-runs/bin/**/*",
-        "{workspaceRoot}/libs/repo/scenario-runs/package.json",
+        "{workspaceRoot}/tools/scenario-runs/src/**/*",
+        "{workspaceRoot}/tools/scenario-runs/bin/**/*",
+        "{workspaceRoot}/tools/scenario-runs/package.json",
         "runtime",
         "env"
       ],
@@ -67,20 +67,20 @@
         "description": "features/ の @system と @system-integration の Scenario の実行の記録（features の runs/）を Allure の結果にする。記録の無い Scenario は skipped にする。シナリオは実行しない。"
       },
       "options": {
-        "command": "rm -rf plugins/pecot-coordinator/test-results/eval-records/allure-results && node libs/repo/scenario-runs/bin/scenario-runs.mjs allure --project pecot-coordinator --out plugins/pecot-coordinator/test-results/eval-records/allure-results"
+        "command": "rm -rf plugins/pecot-coordinator/test-results/eval-records/allure-results && node tools/scenario-runs/bin/scenario-runs.mjs allure --project pecot-coordinator --out plugins/pecot-coordinator/test-results/eval-records/allure-results"
       }
     },
     "test-skills": {
       "executor": "nx:run-commands",
       "inputs": [
-        "{workspaceRoot}/libs/repo/living-docs/src/vitest/unique-titles.ts",
-        "{workspaceRoot}/libs/repo/living-docs/src/vitest/allure-reporter.ts",
-        "{workspaceRoot}/libs/repo/living-docs/src/vitest/report-labels.ts",
-        "{workspaceRoot}/libs/repo/living-docs/src/vitest/explains.ts",
-        "{workspaceRoot}/libs/repo/living-docs/src/vitest/step.ts",
-        "{workspaceRoot}/libs/repo/ci/src/test_report/step-gate.mjs",
-        "{workspaceRoot}/libs/repo/ci/src/test_report/step-gate.sh",
-        "{workspaceRoot}/libs/repo/ci/bin/run-pnpm.sh",
+        "{workspaceRoot}/tools/living-docs/src/vitest/unique-titles.ts",
+        "{workspaceRoot}/tools/living-docs/src/vitest/allure-reporter.ts",
+        "{workspaceRoot}/tools/living-docs/src/vitest/report-labels.ts",
+        "{workspaceRoot}/tools/living-docs/src/vitest/explains.ts",
+        "{workspaceRoot}/tools/living-docs/src/vitest/step.ts",
+        "{workspaceRoot}/tools/ci/src/test_report/step-gate.mjs",
+        "{workspaceRoot}/tools/ci/src/test_report/step-gate.sh",
+        "{workspaceRoot}/tools/ci/bin/run-pnpm.sh",
         "default",
         "runtime",
         "env"
@@ -91,7 +91,7 @@
         "description": "スキルの frontmatter と本文の相対リンク、本文に固有の名前が無いこと、プラグインの直下に置いたものとマニフェストを、静的に確かめる。"
       },
       "options": {
-        "command": "rm -rf test-results/test-skills/allure-results && vitest run && bash ../../libs/repo/ci/src/test_report/step-gate.sh test-results/test-skills/allure-results",
+        "command": "rm -rf test-results/test-skills/allure-results && vitest run && bash ../../tools/ci/src/test_report/step-gate.sh test-results/test-skills/allure-results",
         "cwd": "plugins/pecot-coordinator"
       }
     },
@@ -109,7 +109,7 @@
   },
   "release": {
     "version": {
-      "versionActions": "./libs/repo/nx-release/src/version-actions.js",
+      "versionActions": "./tools/nx-release/src/version-actions.js",
       "manifestRootsToUpdate": [{ "path": "{projectRoot}/.claude-plugin" }]
     }
   }

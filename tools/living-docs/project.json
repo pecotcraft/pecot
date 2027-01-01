@@ -1,0 +1,102 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "living-docs",
+  "projectType": "library",
+  "tags": [
+    "type:lib",
+    "scope:libs"
+  ],
+  "targets": {
+    "install": {
+      "executor": "nx:noop",
+      "cache": false,
+      "dependsOn": [
+        {
+          "projects": [
+            "pecot"
+          ],
+          "target": "install"
+        }
+      ],
+      "metadata": {
+        "description": "依存の導入は、root の project の install（pnpm install --frozen-lockfile）が行う。このターゲットは何もせず、root の install の後に動く順序だけを build / lint / test に与える。cache: false は明示的な宣言で、何もしないので、キャッシュしても省ける処理が無い。"
+      }
+    },
+    "lint": {
+      "executor": "nx:run-commands",
+      "inputs": [
+        "default",
+        "runtime",
+        "env"
+      ],
+      "dependsOn": [
+        "install"
+      ],
+      "metadata": {
+        "description": "型チェック（typescript7 の tsc --noEmit）と eslint（警告も失敗）。"
+      },
+      "options": {
+        "command": "pnpm run lint",
+        "cwd": "tools/living-docs"
+      }
+    },
+    "test-lib": {
+      "executor": "nx:run-commands",
+      "inputs": [
+        "default",
+        "runtime",
+        "{workspaceRoot}/tools/ci/src/test_report/step-gate.mjs",
+        "{workspaceRoot}/tools/ci/src/test_report/step-gate.sh",
+        "{workspaceRoot}/tools/ci/bin/run-pnpm.sh",
+        "env"
+      ],
+      "outputs": [
+        "{projectRoot}/test-results/test-lib/allure-results"
+      ],
+      "dependsOn": [
+        "install"
+      ],
+      "metadata": {
+        "description": "vitest のテスト。カバレッジ閾値は 90%。"
+      },
+      "options": {
+        "command": "rm -rf test-results/test-lib/allure-results && pnpm exec vitest run --coverage && bash ../ci/src/test_report/step-gate.sh test-results/test-lib/allure-results",
+        "cwd": "tools/living-docs"
+      }
+    },
+    "test-features": {
+      "executor": "nx:run-commands",
+      "inputs": [
+        { "env": "PECOT_TEST_LEVELS" },
+        "{projectRoot}/src/**/*",
+        "{projectRoot}/features/**/*",
+        "{workspaceRoot}/tools/features/repo-command-lint.feature",
+        "{workspaceRoot}/tools/features/repo-command-test-run.feature",
+        "{projectRoot}/tests/fixtures/**/*",
+        "{projectRoot}/test-levels.txt",
+        "{projectRoot}/package.json",
+        "{workspaceRoot}/tools/scenario-runs/src/cucumber/tsx-register.mjs",
+        "{workspaceRoot}/tools/scenario-runs/src/cucumber/layer-label.ts",
+        "{workspaceRoot}/tools/scenario-runs/src/cucumber/test-levels.mjs",
+        "{workspaceRoot}/tools/scenario-runs/src/cucumber/allure-reporter.mjs",
+        "{workspaceRoot}/tools/scenario-runs/src/domain/scenario-identity.ts",
+        "runtime",
+        "env"
+      ],
+      "outputs": [
+        "{projectRoot}/test-results/test-features/allure-results",
+        "{projectRoot}/test-results/test-features/cucumber-messages"
+      ],
+      "dependsOn": [
+        "install"
+      ],
+      "metadata": {
+        "description": "features/ の Scenario をすべて Cucumber.js で実行する。ESLint の規則と、vitest のレポーターとヘルパーの要件を確かめる。"
+      },
+      "options": {
+        "command": "rm -rf test-results/test-features/allure-results test-results/test-features/cucumber-messages && pnpm exec cucumber-js --config features/cucumber.mjs --format message:test-results/test-features/cucumber-messages/messages.ndjson",
+        "cwd": "tools/living-docs"
+      }
+    }
+  }
+}

@@ -46,15 +46,15 @@
         "default",
         "runtime",
         "env",
-        "{workspaceRoot}/libs/repo/living-docs/src/eslint/describe-title.ts",
-        "{workspaceRoot}/libs/repo/living-docs/src/eslint/table-key.ts",
-        "{workspaceRoot}/libs/repo/living-docs/src/eslint/scenario-steps.ts",
-        "{workspaceRoot}/libs/repo/living-docs/src/eslint/test-description.ts",
-        "{workspaceRoot}/libs/repo/living-docs/src/vitest/allure-reporter.ts",
-        "{workspaceRoot}/libs/repo/living-docs/src/vitest/report-labels.ts",
-        "{workspaceRoot}/libs/repo/living-docs/src/vitest/attach.ts",
-        "{workspaceRoot}/libs/repo/living-docs/src/vitest/explains.ts",
-        "{workspaceRoot}/libs/repo/living-docs/src/vitest/step.ts"
+        "{workspaceRoot}/tools/living-docs/src/eslint/describe-title.ts",
+        "{workspaceRoot}/tools/living-docs/src/eslint/table-key.ts",
+        "{workspaceRoot}/tools/living-docs/src/eslint/scenario-steps.ts",
+        "{workspaceRoot}/tools/living-docs/src/eslint/test-description.ts",
+        "{workspaceRoot}/tools/living-docs/src/vitest/allure-reporter.ts",
+        "{workspaceRoot}/tools/living-docs/src/vitest/report-labels.ts",
+        "{workspaceRoot}/tools/living-docs/src/vitest/attach.ts",
+        "{workspaceRoot}/tools/living-docs/src/vitest/explains.ts",
+        "{workspaceRoot}/tools/living-docs/src/vitest/step.ts"
       ],
       "dependsOn": [
         "install"
@@ -70,15 +70,15 @@
     "test-lib": {
       "executor": "nx:run-commands",
       "inputs": [
-        "{workspaceRoot}/libs/repo/living-docs/src/vitest/unique-titles.ts",
-        "{workspaceRoot}/libs/repo/living-docs/src/vitest/allure-reporter.ts",
-        "{workspaceRoot}/libs/repo/living-docs/src/vitest/report-labels.ts",
-        "{workspaceRoot}/libs/repo/living-docs/src/vitest/attach.ts",
-        "{workspaceRoot}/libs/repo/living-docs/src/vitest/explains.ts",
-        "{workspaceRoot}/libs/repo/living-docs/src/vitest/step.ts",
-        "{workspaceRoot}/libs/repo/ci/src/test_report/step-gate.mjs",
-        "{workspaceRoot}/libs/repo/ci/src/test_report/step-gate.sh",
-        "{workspaceRoot}/libs/repo/ci/bin/run-pnpm.sh",
+        "{workspaceRoot}/tools/living-docs/src/vitest/unique-titles.ts",
+        "{workspaceRoot}/tools/living-docs/src/vitest/allure-reporter.ts",
+        "{workspaceRoot}/tools/living-docs/src/vitest/report-labels.ts",
+        "{workspaceRoot}/tools/living-docs/src/vitest/attach.ts",
+        "{workspaceRoot}/tools/living-docs/src/vitest/explains.ts",
+        "{workspaceRoot}/tools/living-docs/src/vitest/step.ts",
+        "{workspaceRoot}/tools/ci/src/test_report/step-gate.mjs",
+        "{workspaceRoot}/tools/ci/src/test_report/step-gate.sh",
+        "{workspaceRoot}/tools/ci/bin/run-pnpm.sh",
         "default",
         "runtime",
         "env"
@@ -92,7 +92,7 @@
         "description": "vitest のテスト。カバレッジ閾値は 90%。"
       },
       "options": {
-        "command": "rm -rf test-results/test-lib/allure-results && pnpm exec vitest run --coverage && bash ../repo/ci/src/test_report/step-gate.sh test-results/test-lib/allure-results",
+        "command": "rm -rf test-results/test-lib/allure-results && pnpm exec vitest run --coverage && bash ../../tools/ci/src/test_report/step-gate.sh test-results/test-lib/allure-results",
         "cwd": "libs/text-rules"
       }
     },
@@ -101,11 +101,11 @@
       "inputs": [
         { "env": "PECOT_TEST_LEVELS" },
         "default",
-        "{workspaceRoot}/libs/repo/scenario-runs/src/cucumber/tsx-register.mjs",
-        "{workspaceRoot}/libs/repo/scenario-runs/src/cucumber/layer-label.ts",
-        "{workspaceRoot}/libs/repo/scenario-runs/src/cucumber/test-levels.mjs",
-        "{workspaceRoot}/libs/repo/scenario-runs/src/cucumber/allure-reporter.mjs",
-        "{workspaceRoot}/libs/repo/scenario-runs/src/domain/scenario-identity.ts",
+        "{workspaceRoot}/tools/scenario-runs/src/cucumber/tsx-register.mjs",
+        "{workspaceRoot}/tools/scenario-runs/src/cucumber/layer-label.ts",
+        "{workspaceRoot}/tools/scenario-runs/src/cucumber/test-levels.mjs",
+        "{workspaceRoot}/tools/scenario-runs/src/cucumber/allure-reporter.mjs",
+        "{workspaceRoot}/tools/scenario-runs/src/domain/scenario-identity.ts",
         "runtime",
         "env"
       ],
@@ -136,7 +136,7 @@
   },
   "release": {
     "version": {
-      "versionActions": "./libs/repo/nx-release/src/package-version-actions.js",
+      "versionActions": "./tools/nx-release/src/package-version-actions.js",
       "manifestRootsToUpdate": [
         {
           "path": "{projectRoot}"

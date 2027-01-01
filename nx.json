@@ -61,15 +61,15 @@
       {"runtime": "jq --version"},
       "sharedGlobals",
       "{projectRoot}/project.json",
-      "{workspaceRoot}/libs/repo/ci/src/test_report/pytest/pecot_fixtures.py",
+      "{workspaceRoot}/tools/ci/src/test_report/pytest/pecot_fixtures.py",
       "{projectRoot}/test-levels.txt",
-      "{workspaceRoot}/libs/repo/ci/src/test_report/pytest/attach.py",
-      "{workspaceRoot}/libs/repo/ci/tests/lane_targets.py",
-      "{workspaceRoot}/libs/repo/ci/bin/run-pytest.sh",
-      "{workspaceRoot}/libs/repo/ci/src/test_report/step-gate.mjs",
-      "{workspaceRoot}/libs/repo/ci/src/test_report/step-gate.sh",
-      "{workspaceRoot}/libs/repo/ci/src/test_report/pytest/scenario.py",
-      "{workspaceRoot}/libs/repo/ci/bin/run-pnpm.sh",
+      "{workspaceRoot}/tools/ci/src/test_report/pytest/attach.py",
+      "{workspaceRoot}/tools/ci/tests/lane_targets.py",
+      "{workspaceRoot}/tools/ci/bin/run-pytest.sh",
+      "{workspaceRoot}/tools/ci/src/test_report/step-gate.mjs",
+      "{workspaceRoot}/tools/ci/src/test_report/step-gate.sh",
+      "{workspaceRoot}/tools/ci/src/test_report/pytest/scenario.py",
+      "{workspaceRoot}/tools/ci/bin/run-pnpm.sh",
       "{workspaceRoot}/.githooks/src/**/*"
     ],
     "githooksGraphInputs": [
@@ -78,8 +78,8 @@
       "{workspaceRoot}/.gitignore",
       "{workspaceRoot}/actions/.gitignore",
       "{workspaceRoot}/libs/actions/.gitignore",
-      "{workspaceRoot}/libs/repo/docs-site/.gitignore",
-      "{workspaceRoot}/libs/repo/living-docs/.gitignore",
+      "{workspaceRoot}/tools/docs-site/.gitignore",
+      "{workspaceRoot}/tools/living-docs/.gitignore",
       "{workspaceRoot}/libs/text-rules/.gitignore",
       "{workspaceRoot}/libs/workflow-core/.gitignore",
       "{workspaceRoot}/plugins/pecot-coordinator/.gitignore",
@@ -92,9 +92,10 @@
       "{workspaceRoot}/pnpm-workspace.yaml",
       "{workspaceRoot}/plugins/**/project.json",
       "{workspaceRoot}/libs/**/project.json",
-      "{workspaceRoot}/libs/repo/nx-release/project.json",
+      "{workspaceRoot}/tools/**/project.json",
+      "{workspaceRoot}/tools/nx-release/project.json",
       "{workspaceRoot}/libs/*/package.json",
-      "{workspaceRoot}/libs/repo/*/package.json",
+      "{workspaceRoot}/tools/*/package.json",
       "{workspaceRoot}/.githooks/package.json",
       "{workspaceRoot}/plugins/*/package.json",
       "{workspaceRoot}/plugins/pecot-workflow/cli/package.json",
@@ -209,7 +210,7 @@
           "specifierSource": "version-plans",
           "updateDependents": "never",
           "currentVersionResolver": "disk",
-          "groupPreVersionCommand": "bash \"$(git rev-parse --show-toplevel)/libs/repo/ci/bin/audit-mcp-dist.sh\" --plugin=pecot-workflow"
+          "groupPreVersionCommand": "bash \"$(git rev-parse --show-toplevel)/tools/ci/bin/audit-mcp-dist.sh\" --plugin=pecot-workflow"
         },
         "changelog": {
           "file": "plugins/pecot-workflow/CHANGELOG.md",
@@ -226,7 +227,7 @@
           "specifierSource": "version-plans",
           "updateDependents": "never",
           "currentVersionResolver": "disk",
-          "groupPreVersionCommand": "bash \"$(git rev-parse --show-toplevel)/libs/repo/ci/bin/audit-mcp-dist.sh\" --plugin=pecot-visual"
+          "groupPreVersionCommand": "bash \"$(git rev-parse --show-toplevel)/tools/ci/bin/audit-mcp-dist.sh\" --plugin=pecot-visual"
         },
         "changelog": {
           "file": "plugins/pecot-visual/CHANGELOG.md",
@@ -243,7 +244,7 @@
           "specifierSource": "version-plans",
           "updateDependents": "never",
           "currentVersionResolver": "disk",
-          "groupPreVersionCommand": "bash \"$(git rev-parse --show-toplevel)/libs/repo/ci/bin/audit-mcp-dist.sh\" --plugin=pecot-tools"
+          "groupPreVersionCommand": "bash \"$(git rev-parse --show-toplevel)/tools/ci/bin/audit-mcp-dist.sh\" --plugin=pecot-tools"
         },
         "changelog": {
           "file": "plugins/pecot-tools/CHANGELOG.md",

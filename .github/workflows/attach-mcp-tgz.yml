@@ -94,6 +94,6 @@ jobs:
           runCmd: |
             cd /workspaces/base/pecot &&
             mkdir -p .nx/version-plans &&
-            bash "$([ -d libs/repo/ci ] && echo libs/repo/ci || echo libs/ci)/bin/audit-mcp-dist.sh" --plugin="$PLUGIN" &&
+            bash "$([ -d tools/ci ] && echo tools/ci || echo libs/ci)/bin/audit-mcp-dist.sh" --plugin="$PLUGIN" &&
             bash "plugins/$PLUGIN/cli/bin/publish-mcp-dist.sh"
           env: *attach-env

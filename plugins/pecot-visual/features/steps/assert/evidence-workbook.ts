@@ -7,7 +7,7 @@ import { Writable } from 'node:stream'
 
 import { Given, Then } from '@cucumber/cucumber'
 
-import type { AssertWorld } from '../../../../../libs/repo/scenario-runs/src/cucumber/assert/world.js'
+import type { AssertWorld } from '../../../../../tools/scenario-runs/src/cucumber/assert/world.js'
 import { errorData, executeEvidenceCreate } from '../../../cli/src/commands/evidence-xlsx/create.js'
 import type { EvidenceItem, EvidenceSpec, HeaderField } from '../../../cli/src/domain/evidence-xlsx/spec-schema.js'
 import { buildPng } from '../../../cli/tests/_helpers/image-fixture.js'

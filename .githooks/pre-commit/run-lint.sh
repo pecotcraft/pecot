@@ -2,7 +2,7 @@
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."   # repo root
 
-# .githooks/gitlint/ の Python を pyright --strict で確認する。libs/repo/ci/src/ の Python は ci:lint（libs/repo/ci/bin/run-lint.sh）が確認する。
+# .githooks/gitlint/ の Python を pyright --strict で確認する。tools/ci/src/ の Python は ci:lint（tools/ci/bin/run-lint.sh）が確認する。
 
 if ! command -v uv &>/dev/null; then
     echo "ERROR: githooks-lint 実行に uv が必要です (pre-commit フック githooks-lint)。" >&2

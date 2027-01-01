@@ -1,1 +1,1 @@
-export { verifies } from '../../../repo/living-docs/src/vitest/verifies.js'
+export { verifies } from '../../../../tools/living-docs/src/vitest/verifies.js'

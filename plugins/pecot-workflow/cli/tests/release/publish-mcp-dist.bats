@@ -8,8 +8,8 @@ RELEASE_DIR="$(cd "$BATS_TEST_DIRNAME/../../bin" && pwd -P)"
 REPO_ROOT="$(cd "$RELEASE_DIR/../../../.." && pwd -P)"
 WORKFLOW_ROOT="$REPO_ROOT/plugins/pecot-workflow"
 PUBLISH="$RELEASE_DIR/publish-mcp-dist.sh"
-. "$REPO_ROOT/libs/repo/ci/tests/audit-record-helper.bash"
-. "$REPO_ROOT/libs/repo/ci/tests/mcp-publish-doubles.bash"
+. "$REPO_ROOT/tools/ci/tests/audit-record-helper.bash"
+. "$REPO_ROOT/tools/ci/tests/mcp-publish-doubles.bash"
 # gh の -R は、git のテストダブルが返す origin の URL から求める。
 TEST_SLUG="acme-labs/example-repo"
 TEST_VERSION="1.2.3"
@@ -108,8 +108,8 @@ make_test_repo() {
     local file
     for file in plugins/pecot-workflow/{.claude-plugin,package.json,vendor,cli/package.json,cli/src/pnpm-lib.sh,cli/bin,cli/docs,cli/dist,cli/templates,cli/assets,cli/workflows} \
         libs/workflow-core/{package.json,dist} \
-        libs/repo/ci/bin/{attach-mcp-tgz.sh,origin-slug.mjs,audit-record.mjs,dist-fingerprint.mjs} \
-        libs/repo/ci/src/{mcp-publish-common.sh,self-exec.mjs} LICENSE; do
+        tools/ci/bin/{attach-mcp-tgz.sh,origin-slug.mjs,audit-record.mjs,dist-fingerprint.mjs} \
+        tools/ci/src/{mcp-publish-common.sh,self-exec.mjs} LICENSE; do
         mkdir -p "$(dirname "$TEST_REPO/$file")"
         cp -a "$REPO_ROOT/$file" "$TEST_REPO/$file"
     done
@@ -537,7 +537,7 @@ SCAN_JS
 }
 
 # --- 4. 配布物の起動 smoke ---
-# npm install と、導入したコマンドの起動は、libs/repo/ci の features/ のシナリオが確認する。
+# npm install と、導入したコマンドの起動は、tools/ci の features/ のシナリオが確認する。
 
 @test "配布ツリーの MCP サーバを引数なしで起動すると、tools/list が全ツールを返し、serverInfo.name が .mcp.json のサーバ名と一致する" {
     explains "配布ツリーの \`cli/dist/main.js\` を、引数なしで起動するテストです。\`tools/list\` が定義書と同じツール名を返し、\`serverInfo.name\` が \`.mcp.json\` のサーバ名 \`pecot-workflow\` と一致することを確認します。"

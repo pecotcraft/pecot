@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 
 import { Then } from '@cucumber/cucumber'
 
-import type { AssertWorld } from '../../../../../libs/repo/scenario-runs/src/cucumber/assert/world.js'
+import type { AssertWorld } from '../../../../../tools/scenario-runs/src/cucumber/assert/world.js'
 import { isRecord } from '../../../cli/tests/_helpers/records.js'
 import { callsOf, lastCallOf, resultOf, sessionOf, structuredOf, type ToolCall } from './session.js'
 

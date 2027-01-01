@@ -16,7 +16,7 @@ ESLINT_PKGS="_shared slidev-pages-lint text-constraints validate-references"
 DECK_LINT_SOURCE="$PECOTV_ROOT/assets/slidev/deck-lint.env.config.js"
 TEXT_RULES_DIST="$REPO_ROOT/libs/text-rules/dist"
 PUBLISH="$RELEASE_DIR/publish-mcp-dist.sh"
-. "$REPO_ROOT/libs/repo/ci/tests/mcp-publish-doubles.bash"
+. "$REPO_ROOT/tools/ci/tests/mcp-publish-doubles.bash"
 # 定義書（interface/generated.json）のツール名を、名前の順に並べて $1 の形（csv か json）で出す。
 generated_tool_names() {
     node -e "
@@ -388,8 +388,8 @@ make_test_repo() {
         plugins/pecot-visual/{.claude-plugin,skills} \
         plugins/pecot-visual/cli/{package.json,bin,docs,dist,src/pnpm-lib.sh,src/self-exec.mjs} \
         libs/text-rules/{package.json,dist} \
-        libs/repo/ci/bin/{attach-mcp-tgz.sh,origin-slug.mjs,audit-record.mjs,dist-fingerprint.mjs} \
-        libs/repo/ci/src/{mcp-publish-common.sh,self-exec.mjs} \
+        tools/ci/bin/{attach-mcp-tgz.sh,origin-slug.mjs,audit-record.mjs,dist-fingerprint.mjs} \
+        tools/ci/src/{mcp-publish-common.sh,self-exec.mjs} \
         LICENSE pnpm-workspace.yaml \
         | tar -xf - -C "$TEST_REPO"
     # catalog.mjs が使う yaml の解決元。
@@ -1139,12 +1139,12 @@ STUB_NPM
     given_step "親 commit の無いリポと、HEAD の一致しない監査記録がある"
     local solo="$T/solo-repo"
     # publish は記録の確認で止まるので、起動に要る cli/bin・self-exec.mjs とリリースタグだけを置く。
-    mkdir -p "$solo/plugins/pecot-visual/cli/src" "$solo/libs/repo/ci/src"
+    mkdir -p "$solo/plugins/pecot-visual/cli/src" "$solo/tools/ci/src"
     cp -a "$PECOTV_ROOT/cli/bin" "$solo/plugins/pecot-visual/cli/bin"
     cp -a "$PECOTV_ROOT/cli/src/self-exec.mjs" "$solo/plugins/pecot-visual/cli/src/"
-    mkdir -p "$solo/libs/repo/ci/bin"
-    cp -a "$REPO_ROOT/libs/repo/ci/bin/audit-record.mjs" "$solo/libs/repo/ci/bin/"
-    cp -a "$REPO_ROOT/libs/repo/ci/src/mcp-publish-common.sh" "$REPO_ROOT/libs/repo/ci/src/self-exec.mjs" "$solo/libs/repo/ci/src/"
+    mkdir -p "$solo/tools/ci/bin"
+    cp -a "$REPO_ROOT/tools/ci/bin/audit-record.mjs" "$solo/tools/ci/bin/"
+    cp -a "$REPO_ROOT/tools/ci/src/mcp-publish-common.sh" "$REPO_ROOT/tools/ci/src/self-exec.mjs" "$solo/tools/ci/src/"
     respond_git "$solo" "pecot-visual-v$TEST_VERSION" ""
     # 親 commit が無いと、git rev-parse は何も出力せずに終了コード 1 で終了する。
     node -e '

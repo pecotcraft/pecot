@@ -13,7 +13,7 @@ import { StdioClientTransport } from '@modelcontextprotocol/client/stdio'
 import { serveStdio } from '@modelcontextprotocol/server/stdio'
 import { z } from 'zod'
 
-import { repeatOnTemporaryError, toolErrorOf } from '../../../../../libs/repo/scenario-runs/src/infra/operation-error.js'
+import { repeatOnTemporaryError, toolErrorOf } from '../../../../../tools/scenario-runs/src/infra/operation-error.js'
 import { installFakeGit, repositoryReads } from '../../../../../libs/workflow-core/tests/_helpers/fake-git.js'
 import type { FakeGit } from '../../../../../libs/workflow-core/tests/_helpers/fake-git.js'
 import { TOOLS } from '../../../cli/src/commands/registry.js'

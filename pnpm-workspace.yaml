@@ -6,15 +6,15 @@ engineStrict: true
 minimumReleaseAge: 1440
 
 packages:
-  - libs/repo/docs-site
-  - libs/repo/ja-writing
-  - libs/repo/living-docs
+  - tools/docs-site
+  - tools/ja-writing
+  - tools/living-docs
   - libs/text-rules
   - libs/workflow-core
-  - libs/repo/scenario-runs
+  - tools/scenario-runs
   - libs/actions
-  - libs/repo/ci
-  - libs/repo/nx-release
+  - tools/ci
+  - tools/nx-release
   - .githooks
   - plugins/pecot-workflow
   - plugins/pecot-tools

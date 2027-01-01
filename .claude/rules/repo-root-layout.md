@@ -7,9 +7,10 @@
 | 名前 | 役割 |
 |:---|:---|
 | `actions` | 利用者のワークフローが読むものだけ。action の `action.yml`・`dist/`（`actions/<処理>/`）と、pecot-actions のワークフロー（`actions/workflows/`）。ソースは `libs/actions/` |
-| `libs` | 利用者に配布する製品の部品（`libs/<name>/`）と、このリポの開発ツール（`libs/repo/<name>/`） |
+| `libs` | 利用者に配布する製品の部品（`libs/<name>/`） |
 | `plugins` | 配布するプラグイン（`plugins/<name>/`） |
 | `specs` | Spec Kit の仕様 |
+| `tools` | このリポの開発ツール（`tools/<name>/`）と、開発ツールの `.feature`（`tools/features/`）。利用者に配布しない |
 
 ## 一覧を増やすとき
 
@@ -32,11 +33,11 @@
 
 ディレクトリとファイルの決まりは、次のとおりです。
 
-- `project.json` は、`plugins/<name>/`・`libs/<name>/`・`libs/repo/<name>/` だけに配置する。hook の project の `.githooks/project.json` だけを例外にする
+- `project.json` は、`plugins/<name>/`・`libs/<name>/`・`tools/<name>/` だけに配置する。例外は、hook の project の `.githooks/project.json` と、開発ツールの `.feature` を持つ project の `tools/project.json` だけにする
 - `.` で始まるディレクトリには、その名前のツールが読むファイルだけを配置する
 - project の中では、処理を `src/`、テストを `tests/`、コマンドの入口を `bin/` に配置する
 - `.feature` と step 定義は、project の直下の `features/` に配置する。`tests/` の中には配置しない
-  - 開発ツールの `.feature` は、`libs/repo/features/` に配置する。step 定義は、各 project の `features/steps/` に配置する
+  - 開発ツールの `.feature` は、`tools/features/` に配置する。step 定義は、各 project の `features/steps/` に配置する
 - `scripts` と `lib` という名前のディレクトリは作成しない
 - MCP サーバを提供するプラグインは、`src/`・`tests/`・`bin/` を `cli/` の中に配置する
   - `features/` は `cli/` の中に配置せず、プラグインの直下に配置する。step 定義が読む依存は、プラグインの直下の `package.json` に記載する
@@ -60,16 +61,16 @@
 
 | 置くもの | 置き場所 |
 |:---|:---|
-| 1 つのプラグイン・ライブラリ・開発ツールだけが使うスクリプト（手で打つものも含む） | `plugins/<name>/cli/bin/`・`libs/<name>/bin/`・`libs/repo/<name>/bin/` |
-| 複数のプロジェクトにまたがり、install・CI・リリース・hook から呼ぶスクリプト | `libs/repo/ci/bin/` |
+| 1 つのプラグイン・ライブラリ・開発ツールだけが使うスクリプト（手で打つものも含む） | `plugins/<name>/cli/bin/`・`libs/<name>/bin/`・`tools/<name>/bin/` |
+| 複数のプロジェクトにまたがり、install・CI・リリース・hook から呼ぶスクリプト | `tools/ci/bin/` |
 | hook | `.githooks/<stage>/`（`pre-commit` / `commit-msg` / `pre-push`） |
 | hook が共有する関数 | `.githooks/src/` |
 | hook のテスト | `.githooks/tests/` |
-| CI・リリース・テストレポート・ドキュメントサイトの処理のテスト | `libs/repo/ci/tests/` |
+| CI・リリース・テストレポート・ドキュメントサイトの処理のテスト | `tools/ci/tests/` |
 | プラグインの中身 | `plugins/<name>/` |
 | 利用者に配布する製品の部品（プラグインに同梱するライブラリと、action のソース） | `libs/<name>/` |
-| このリポの開発ツール（利用者に配布しない） | `libs/repo/<name>/` |
-| 開発ツールの `.feature` | `libs/repo/features/` |
+| このリポの開発ツール（利用者に配布しない） | `tools/<name>/` |
+| 開発ツールの `.feature` | `tools/features/` |
 | ワークフロー | `.github/workflows/` |
 | 利用者のリポが `uses:` で呼ぶ action のソース・テスト・定義書 | `libs/actions/` |
 | action の `action.yml`・`dist/` と、pecot-actions のワークフロー | `actions/` |

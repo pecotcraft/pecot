@@ -22,8 +22,8 @@ _FILES = {
     "plugins/p/hooks/tests/e.bats": "",
     ".githooks/project.json": "{}",
     ".githooks/tests/test_f.py": "",
-    "libs/repo/ci/src/test_report/pytest/pecot_fixtures.py": "",
-    "libs/repo/ci/tests/board-sync/handler.test.mjs": "",
+    "tools/ci/src/test_report/pytest/pecot_fixtures.py": "",
+    "tools/ci/tests/board-sync/handler.test.mjs": "",
 }
 
 _TABLES = {

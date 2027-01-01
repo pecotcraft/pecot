@@ -17,7 +17,7 @@ import { hooksDirectory } from './_helpers/paths.js'
 import { run, runShell, shellFile } from './_helpers/run.js'
 import type { RunResult } from './_helpers/run.js'
 import { splitLines } from './_helpers/text.js'
-import { readOutput } from '../../../../../libs/repo/living-docs/src/vitest/attach.js'
+import { readOutput } from '../../../../../tools/living-docs/src/vitest/attach.js'
 import { explains } from '../_helpers/explains.js'
 import { givenStep, givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
 

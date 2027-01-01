@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { loadFilterRule } from '../src/filters.js'
 import { lintText } from '../src/lint-text.js'
 import { at, lint, sentence } from './helpers/strings.js'
-import { givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../repo/living-docs/src/vitest/step.js'
+import { givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../../tools/living-docs/src/vitest/step.js'
 import { explains } from './helpers/explains.js'
 
 const DISABLE = '<!-- textlint-disable -->'

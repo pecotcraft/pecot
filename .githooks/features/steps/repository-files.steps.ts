@@ -85,7 +85,7 @@ Then('追加した行が表示される', function (this: HookWorld) {
   shown(this, [`L3: ${LOOP}`])
 })
 
-const ENV_SOURCES = ['plugins', 'libs', 'actions', '.githooks', 'nx.json']
+const ENV_SOURCES = ['plugins', 'libs', 'tools', 'actions', '.githooks', 'nx.json']
 
 Given('ブランチで、環境変数 `PECOT_SAMPLE_FLAG` を使用する処理を pecot-tools に追加している', function (this: HookWorld) {
   // hook は、hook のあるリポジトリを読む。このリポの追跡するファイルの写しで、リポジトリを作成する

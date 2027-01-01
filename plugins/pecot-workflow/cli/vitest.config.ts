@@ -2,8 +2,8 @@ import path from 'node:path'
 
 import { configDefaults, defineConfig } from 'vitest/config'
 
-import { allureReporter } from '../../../libs/repo/living-docs/src/vitest/allure-reporter.js'
-import { coverageThresholds, selectTestFiles } from '../../../libs/repo/living-docs/src/vitest/test-levels.js'
+import { allureReporter } from '../../../tools/living-docs/src/vitest/allure-reporter.js'
+import { coverageThresholds, selectTestFiles } from '../../../tools/living-docs/src/vitest/test-levels.js'
 import { readBaseline } from './tests/parity/baseline.js'
 
 // 行カバレッジは、移行前の Python の CLI の値を下回らせない。
@@ -22,7 +22,7 @@ export default defineConfig({
             exclude: ['node_modules/**', 'dist/**'],
           }, import.meta.dirname, path.resolve(import.meta.dirname, '..')),
           env: { PECOT_TEST_LEVELS: '' },
-          setupFiles: [path.resolve(import.meta.dirname, '../../../libs/repo/living-docs/src/vitest/unique-titles.ts')],
+          setupFiles: [path.resolve(import.meta.dirname, '../../../tools/living-docs/src/vitest/unique-titles.ts')],
         },
       },
       {
@@ -32,7 +32,7 @@ export default defineConfig({
           exclude: ['node_modules/**', 'dist/**'],
           // 子の shell を起動するので長めにする。$key の題を 40 字で切らない（JUnit の name を重ねないため）。
           testTimeout: 30_000,
-          setupFiles: ['tests/hooks/_helpers/setup.ts', path.resolve(import.meta.dirname, '../../../libs/repo/living-docs/src/vitest/unique-titles.ts')],
+          setupFiles: ['tests/hooks/_helpers/setup.ts', path.resolve(import.meta.dirname, '../../../tools/living-docs/src/vitest/unique-titles.ts')],
           taskTitleValueFormatTruncate: 0,
         },
       },
@@ -41,7 +41,7 @@ export default defineConfig({
           name: 'skills',
           include: ['tests/skills/**/*.test.ts'],
           exclude: ['node_modules/**', 'dist/**'],
-          setupFiles: [path.resolve(import.meta.dirname, '../../../libs/repo/living-docs/src/vitest/unique-titles.ts')],
+          setupFiles: [path.resolve(import.meta.dirname, '../../../tools/living-docs/src/vitest/unique-titles.ts')],
         },
       },
     ],

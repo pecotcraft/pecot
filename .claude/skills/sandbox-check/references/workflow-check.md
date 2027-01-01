@@ -29,4 +29,4 @@ Step 5 で、利用者に配布するワークフローか pecot の action の�
 5. 写しをこのリポの `main` の中身に戻す。方法は「sandbox-ops での比較と片付け」のページの「ワークフローの写しの更新」の表の「手で更新する方法」
 6. sandbox-ops の diff でずれが 0 件であることを確かめる
 
-定期の起動はテスト環境には届かない。テスト環境の写しは `schedule` を持たない。このリポの Lambda（`libs/repo/ci/src/board-sync/`）は、`handler.mjs` がリポの ID を比べて、`pecotcraft/pecot` だけを起動する。
+定期の起動はテスト環境には届かない。テスト環境の写しは `schedule` を持たない。このリポの Lambda（`tools/ci/src/board-sync/`）は、`handler.mjs` がリポの ID を比べて、`pecotcraft/pecot` だけを起動する。

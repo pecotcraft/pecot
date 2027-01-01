@@ -12,8 +12,8 @@ import {
   staticImageOrigin,
   toPanelPoint,
 } from '../lib/drawio-geometry.ts';
-import { explains } from '../../../../../../../../libs/repo/living-docs/src/vitest/explains.js';
-import { givenStepSync, whenStepSync, thenStepSync } from '../../../../../../../../libs/repo/living-docs/src/vitest/step.js';
+import { explains } from '../../../../../../../../tools/living-docs/src/vitest/explains.js';
+import { givenStepSync, whenStepSync, thenStepSync } from '../../../../../../../../tools/living-docs/src/vitest/step.js';
 
 // 期待結果は、diagrams.net viewer（LDrawioDiagramBare と同じ srcdoc 設定）の描画を Playwright で計測した値。
 

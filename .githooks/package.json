@@ -15,7 +15,7 @@
     }
   },
   "scripts": {
-    "lint": "node ../libs/repo/scenario-runs/bin/tsc.mjs --noEmit -p tsconfig.json && eslint --max-warnings=0 features"
+    "lint": "node ../tools/scenario-runs/bin/tsc.mjs --noEmit -p tsconfig.json && eslint --max-warnings=0 features"
   },
   "devDependencies": {
     "@cucumber/cucumber": "13.3.0",

@@ -17,7 +17,7 @@ Given(/^開発者が、ルート直下に `([^`]+)` のディレクトリを追�
 })
 
 // `scripts` という名前のディレクトリを追加する場所
-const PARENTS = new Map([['ci の project', 'libs/repo/ci'], ['Spec Kit の `.specify/`', '.specify']])
+const PARENTS = new Map([['ci の project', 'tools/ci'], ['Spec Kit の `.specify/`', '.specify']])
 
 Given(/^開発者が、(ci の project|Spec Kit の `\.specify\/`) に `scripts` という名前のディレクトリを追加している$/, function (this: HookWorld, place: string) {
   this.subject = `${PARENTS.get(place) ?? ''}/scripts/`
@@ -25,7 +25,7 @@ Given(/^開発者が、(ci の project|Spec Kit の `\.specify\/`) に `scripts`
   useCommitHook(this, '.githooks/pre-commit/check-project-layout.sh')
 })
 
-Given(/^`(libs\/repo\/link-check|\.claude\/skills)\/` に、`project\.json` が追加されている$/, function (this: HookWorld, directory: string) {
+Given(/^`(tools\/link-check|\.claude\/skills)\/` に、`project\.json` が追加されている$/, function (this: HookWorld, directory: string) {
   this.subject = `${directory}/project.json`
   stage(this, this.subject, '{"name": "sample"}\n')
   useCommitHook(this, '.githooks/pre-commit/check-project-layout.sh')
@@ -147,8 +147,8 @@ Then(/^「([^」]+)」が表示される$/, function (this: HookWorld, message: 
   shown(this, [this.lines.get(message) ?? message])
 })
 
-Then(literal('`project.json` を配置できる場所として、`libs/repo/<名前>/` が表示される'), function (this: HookWorld) {
-  shown(this, ['libs/repo/<名前>/'])
+Then(literal('`project.json` を配置できる場所として、`tools/<名前>/` が表示される'), function (this: HookWorld) {
+  shown(this, ['tools/<名前>/'])
 })
 
 Then('`PECOT_SAMPLE_FLAG` が表示される', function (this: HookWorld) {

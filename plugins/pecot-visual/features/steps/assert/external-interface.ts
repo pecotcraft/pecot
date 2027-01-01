@@ -12,7 +12,7 @@ import { Given, Then, When } from '@cucumber/cucumber'
 import { Client } from '@modelcontextprotocol/client'
 import type { Tool } from '@modelcontextprotocol/client'
 
-import type { AssertWorld } from '../../../../../libs/repo/scenario-runs/src/cucumber/assert/world.js'
+import type { AssertWorld } from '../../../../../tools/scenario-runs/src/cucumber/assert/world.js'
 import { slideCreateDefaultDependencies } from '../../../cli/src/commands/slidev-project/create.js'
 import type { ToolDefinition } from '../../../cli/src/mcp/server.js'
 import { loadBundledSkills } from '../../../cli/src/infra/skills/catalog.js'

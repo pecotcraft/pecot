@@ -11,7 +11,7 @@ import { parse } from 'yaml'
 import { explains } from './_helpers/explains.js'
 import { givenStepSync, thenStepSync, whenStepSync } from './_helpers/step.js'
 import { stoppedMarker } from '@pecot/workflow-core/domain/review-finish.js'
-import { attachOutput } from '../../../../libs/repo/living-docs/src/vitest/attach.js'
+import { attachOutput } from '../../../../tools/living-docs/src/vitest/attach.js'
 
 const pluginRoot = path.resolve(import.meta.dirname, '..', '..')
 const template = readFileSync(path.join(pluginRoot, 'cli/workflows/pecot-review.yml'), 'utf8')

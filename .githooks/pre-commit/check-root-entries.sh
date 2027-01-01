@@ -9,6 +9,7 @@ ALLOWED=(
     libs
     plugins
     specs
+    tools
 )
 
 cd "$(git rev-parse --show-toplevel)"
@@ -34,9 +35,9 @@ echo "ERROR: ルート直下に、許可の一覧に無いディレクトリが�
 printf '  - %s/\n' "${unexpected[@]}" >&2
 echo "" >&2
 echo "許可の一覧と置き場所は .claude/rules/repo-root-layout.md にあります。" >&2
-echo "  リポ全体のスクリプト: libs/repo/ci/bin/" >&2
+echo "  リポ全体のスクリプト: tools/ci/bin/" >&2
 echo "  プラグインの中身: plugins/<name>/" >&2
-echo "  ライブラリ: libs/<name>/、開発ツール: libs/repo/<name>/" >&2
+echo "  ライブラリ: libs/<name>/、開発ツール: tools/<name>/" >&2
 echo "  作業ファイル: .pecot/work/<Issue番号>/" >&2
 echo "一覧を増やすには、ユーザーの明示の同意が要ります。" >&2
 exit 1

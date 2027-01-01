@@ -3,7 +3,7 @@
 import { exitCodeOfFailure } from '@pecot/workflow-core/commands-shared/failure.js'
 import type { ToolDefinition } from '../../src/commands/registry.js'
 import { capture } from '../../src/commands/tests/support.js'
-import { attachOutput } from '../../../../../libs/repo/living-docs/src/vitest/attach.js'
+import { attachOutput } from '../../../../../tools/living-docs/src/vitest/attach.js'
 import { step } from './step.js'
 
 export interface ToolRunResult {

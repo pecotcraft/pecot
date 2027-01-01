@@ -1,1 +1,1 @@
-export { givenStep, givenStepSync, step, stepSync, thenStep, thenStepSync, whenStep, whenStepSync } from '../../../../../libs/repo/living-docs/src/vitest/step.js'
+export { givenStep, givenStepSync, step, stepSync, thenStep, thenStepSync, whenStep, whenStepSync } from '../../../../../tools/living-docs/src/vitest/step.js'

@@ -6,7 +6,7 @@
 plugins/pecot-workflow/cli/tests/parity/golden/**
 actions/*/dist/**
 libs/workflow-core/tests/python-output/**
-libs/repo/nx-release/tests/_fixtures/**
+tools/nx-release/tests/_fixtures/**
 .specify/**
 .claude/skills/speckit-*
 .claude/skills/speckit-*/**
@@ -14,8 +14,8 @@ libs/repo/nx-release/tests/_fixtures/**
 .claude/rules/aws-agent-rules.md
 specs/**
 .claude/skills/japanese-writing/references/rules.md
-libs/repo/ja-writing/tests/fixtures/**
+tools/ja-writing/tests/fixtures/**
 **/features/support/mocks/**
 **/features/support/mocks-*/**
 **/features/support/eval/**
-libs/repo/scenario-runs/tests/fixtures/eval/**
+tools/scenario-runs/tests/fixtures/eval/**

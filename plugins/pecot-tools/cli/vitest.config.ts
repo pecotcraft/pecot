@@ -2,7 +2,7 @@ import path from 'node:path'
 
 import { configDefaults, defineConfig } from 'vitest/config'
 
-import { allureReporter } from '../../../libs/repo/living-docs/src/vitest/allure-reporter.js'
+import { allureReporter } from '../../../tools/living-docs/src/vitest/allure-reporter.js'
 
 export default defineConfig({
   test: {
@@ -13,7 +13,7 @@ export default defineConfig({
       ...allureReporter(path.resolve(import.meta.dirname, '..')),
     ],
     outputFile: { junit: 'test-results/junit.xml' },
-    setupFiles: [path.resolve(import.meta.dirname, '../../../libs/repo/living-docs/src/vitest/unique-titles.ts')],
+    setupFiles: [path.resolve(import.meta.dirname, '../../../tools/living-docs/src/vitest/unique-titles.ts')],
     include: ['src/**/tests/**/*.test.ts', 'tests/*.test.ts', 'tests/integration/**/*.test.ts', 'tests/interface/**/*.test.ts'],
     exclude: ['node_modules/**', 'dist/**'],
     testTimeout: 60_000,

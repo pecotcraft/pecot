@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 
 import { defineParameterType, Then } from '@cucumber/cucumber'
 
-import type { AssertWorld } from '../../../../../libs/repo/scenario-runs/src/cucumber/assert/world.js'
+import type { AssertWorld } from '../../../../../tools/scenario-runs/src/cucumber/assert/world.js'
 import { forTool, structuredOf, type PerTool } from './tool-call.js'
 
 const RELINK = [/call slide_sync with dir: \S+ to relink/]

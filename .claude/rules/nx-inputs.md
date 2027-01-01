@@ -34,7 +34,7 @@ CI は、環境変数 `PECOT_TEST_LEVELS` で、実行するテストレベル�
 
 - `inputs` に `{ "env": "PECOT_TEST_LEVELS" }` を記載する。記載が無いと、範囲の違う実行の結果を nx が再利用する
 - `.feature` 以外のシステム統合テストのファイルを、`metadata.systemIntegrationTests` に記載する。`system-integration.yml` が実行するテストスイートは、この宣言と `.feature` のタグから決まる
-  - `test-levels.txt` の `system-integration` の行との一致は、`libs/repo/ci/tests/test_report_lanes.py` が確かめる
+  - `test-levels.txt` の `system-integration` の行との一致は、`tools/ci/tests/test_report_lanes.py` が確かめる
 
 ## 例: pecot-visual の test とテーマの素材
 

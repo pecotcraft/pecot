@@ -8,8 +8,8 @@ RELEASE_DIR="$(cd "$BATS_TEST_DIRNAME/../../bin" && pwd -P)"
 REPO_ROOT="$(cd "$RELEASE_DIR/../../../.." && pwd -P)"
 TOOLS_ROOT="$REPO_ROOT/plugins/pecot-tools"
 PUBLISH="$RELEASE_DIR/publish-mcp-dist.sh"
-. "$REPO_ROOT/libs/repo/ci/tests/audit-record-helper.bash"
-. "$REPO_ROOT/libs/repo/ci/tests/mcp-publish-doubles.bash"
+. "$REPO_ROOT/tools/ci/tests/audit-record-helper.bash"
+. "$REPO_ROOT/tools/ci/tests/mcp-publish-doubles.bash"
 FAKE_AWS_DIR="$TOOLS_ROOT/cli/tests/_fixtures/fake-aws"
 # 定義書（interface/generated.json）のツール名を、名前の順に並べて出す。
 generated_tool_names() {

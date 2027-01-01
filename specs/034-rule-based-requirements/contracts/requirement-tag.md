@@ -33,7 +33,7 @@ Feature: w-active
 |---|---|
 | 形 | `@REPO-<適用する範囲>-<機能>-<番号>`。番号は 3 桁以上の数で、3 桁に満たないときは先頭を 0 で埋める（例: `@REPO-WORKFLOW-RELEASE-001`） |
 | `.feature` の名前 | 番号を除いた識別子を小文字にし、`_` を `-` に置き換えた名前（例: `repo-workflow-release.feature`） |
-| `.feature` の配置先 | `libs/repo/features/` |
+| `.feature` の配置先 | `tools/features/` |
 | 付与する場所 | `Rule:` の行の直前。1 つの Rule に 1 つ |
 | 一意 | リポのすべての `.feature` の中で一意 |
 | 新しい番号 | 今までに付与した最大の番号に 1 を足した値。削除した番号は使用しない |

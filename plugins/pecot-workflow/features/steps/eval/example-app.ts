@@ -2,9 +2,9 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 
-import { defineEvalContext } from '../../../../../libs/repo/scenario-runs/src/cucumber/eval/context.js'
-import type { EvalSetup } from '../../../../../libs/repo/scenario-runs/src/cucumber/eval/context.js'
-import { parseHistory } from '../../../../../libs/repo/scenario-runs/src/domain/eval-history.js'
+import { defineEvalContext } from '../../../../../tools/scenario-runs/src/cucumber/eval/context.js'
+import type { EvalSetup } from '../../../../../tools/scenario-runs/src/cucumber/eval/context.js'
+import { parseHistory } from '../../../../../tools/scenario-runs/src/domain/eval-history.js'
 
 const SUPPORT = path.resolve(import.meta.dirname, '../../support')
 const HANDOFF_PLAN = 'mocks-w-handoff/github/fixtures/issue_read/get_comments-13.json'

@@ -7,9 +7,9 @@ import { fileURLToPath } from 'node:url'
 import { parse } from 'yaml'
 import { z } from 'zod'
 
-import { diffGenerated, formatStale } from '../../repo/docs-site/src/domain/diff.js'
-import { generatedFileSchema } from '../../repo/docs-site/src/domain/schema.js'
-import type { GeneratedFile, Names } from '../../repo/docs-site/src/domain/schema.js'
+import { diffGenerated, formatStale } from '../../../tools/docs-site/src/domain/diff.js'
+import { generatedFileSchema } from '../../../tools/docs-site/src/domain/schema.js'
+import type { GeneratedFile, Names } from '../../../tools/docs-site/src/domain/schema.js'
 
 const PROJECT = path.resolve(import.meta.dirname, '..')
 const REPOSITORY = path.resolve(PROJECT, '..', '..')

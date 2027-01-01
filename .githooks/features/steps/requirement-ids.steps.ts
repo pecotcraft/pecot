@@ -7,7 +7,7 @@ import { lineOf, ruleLines, scenarioLineNumbers, shownAtLines, STEPS } from './f
 import type { HookWorld } from './world.ts'
 import { createRepository, git, literal, shown, stage, useCommitHook, write } from './world.ts'
 
-const DIRECTORY = 'libs/repo/features'
+const DIRECTORY = 'tools/features'
 const RELEASE = `${DIRECTORY}/repo-workflow-release.feature`
 const FIRST = '@REPO-WORKFLOW-RELEASE-001'
 const SECOND = '@REPO-WORKFLOW-RELEASE-002'
@@ -66,7 +66,7 @@ Given(/^`repo-workflow-release\.feature` に、`(@[\w-]+)` を付与した要件
   stageFeature(this, RELEASE, releaseFeature([...complete(FIRST, SECOND), { tag, scenarios: [] }]))
 })
 
-Given(/^`libs\/repo` に、`([\w-]+\.feature)` が追加されている$/u, function (this: HookWorld, name: string) {
+Given(/^`tools` に、`([\w-]+\.feature)` が追加されている$/u, function (this: HookWorld, name: string) {
   stageFeature(this, `${DIRECTORY}/${name}`, releaseFeature([{ tag: '', scenarios: [] }]))
 })
 
@@ -145,8 +145,8 @@ Then(literal('`repo-yml-release.feature` のパスの行に、使用できる種
   shownAtLines(this, [1], '.feature name has an unknown scope \'yml\'; use one of skill, workflow, hook, command, screen, function, all')
 })
 
-Then(literal('`repo-skill-release.feature` のパスの行に、配置先の `libs/repo/features/` が表示される'), function (this: HookWorld) {
-  shownAtLines(this, [1], '.feature of REPO must be in libs/repo/features/')
+Then(literal('`repo-skill-release.feature` のパスの行に、配置先の `tools/features/` が表示される'), function (this: HookWorld) {
+  shownAtLines(this, [1], '.feature of REPO must be in tools/features/')
 })
 
 Then('追加した要件に付与できる識別子として、`@REPO-WORKFLOW-RELEASE-003` が表示される', function (this: HookWorld) {

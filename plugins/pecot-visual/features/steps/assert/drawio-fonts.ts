@@ -7,7 +7,7 @@ import path from 'node:path'
 
 import { Given, Then } from '@cucumber/cucumber'
 
-import type { AssertWorld } from '../../../../../libs/repo/scenario-runs/src/cucumber/assert/world.js'
+import type { AssertWorld } from '../../../../../tools/scenario-runs/src/cucumber/assert/world.js'
 import type { capturePng } from '../../../cli/src/infra/drawio/screenshot.js'
 import { launchChromium } from '../../../cli/src/infra/playwright/launch.js'
 import { pngPath, saveDiagram, useBuiltServer, warningsOf } from './drawio-html-png.js'

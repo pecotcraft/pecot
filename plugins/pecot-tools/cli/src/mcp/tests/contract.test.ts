@@ -6,7 +6,7 @@ import path from 'node:path'
 import { describe, expect, it, beforeAll, afterAll } from 'vitest'
 
 import type { Tool } from '@modelcontextprotocol/client'
-import { attachJson } from '../../../../../../libs/repo/living-docs/src/vitest/attach.js'
+import { attachJson } from '../../../../../../tools/living-docs/src/vitest/attach.js'
 import { isRecord } from '../../../tests/_helpers/records.js'
 import { SSO_TOOL_NAMES } from '../../../tests/_helpers/sso-tool-names.js'
 import { ALLOWLIST, allTools } from '../tools/index.js'

@@ -5,7 +5,7 @@ import path from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
-import { outcomeOf, replay } from '../../../../../../libs/repo/living-docs/src/vitest/outcome.js'
+import { outcomeOf, replay } from '../../../../../../tools/living-docs/src/vitest/outcome.js'
 import { makeTemporaryDirectory } from '../../../../../../libs/workflow-core/tests/_helpers/temporary.js'
 import { explains } from '../../../tests/_helpers/explains.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'

@@ -1,5 +1,5 @@
 // pecot-tools の MCP サーバの npm パッケージの package.json を組み立てる。
-// finalize-dist.mjs（publish）と libs/repo/ci/bin/audit-mcp-dist.sh（脆弱性の確認）が、同じ依存を使う。
+// finalize-dist.mjs（publish）と tools/ci/bin/audit-mcp-dist.sh（脆弱性の確認）が、同じ依存を使う。
 
 import { readFileSync } from 'node:fs'
 import path from 'node:path'

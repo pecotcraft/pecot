@@ -4,7 +4,7 @@ import { buildDescriptor } from '../src/descriptor.js'
 import { main } from '../src/main.js'
 import type { IgnoreCheck, MainDependencies } from '../src/main.js'
 import { typescriptStrings } from '../src/plugins/typescript.js'
-import { givenStepSync, thenStepSync, whenStep } from '../../repo/living-docs/src/vitest/step.js'
+import { givenStepSync, thenStepSync, whenStep } from '../../../tools/living-docs/src/vitest/step.js'
 import { explains } from './helpers/explains.js'
 
 // wasm の置き場を解決できない環境を、comments plugin の package.json の解決だけを失敗させて作る。

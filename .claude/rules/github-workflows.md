@@ -19,7 +19,7 @@ step 名は英語で、Actions でよく使う形にする。Actions の画面�
 
 `fetch-depth: 0` の `actions/checkout` には、`filter: blob:none` を `fetch-depth` の直後に付ける。
 全部のブランチを取ると、保管ブランチ `pages-store`（展開で数百 MB）まで入る。`filter` を付けると、blob は読むものだけをその場で取る。
-`libs/repo/ci/tests/test_workflow_checkouts.py` が、全 workflow でこれを固定する。
+`tools/ci/tests/test_workflow_checkouts.py` が、全 workflow でこれを固定する。
 
 # workflow の一覧
 
@@ -50,8 +50,8 @@ step 名は英語で、Actions でよく使う形にする。Actions の画面�
     `test-features-github` の 3 つはリポの App `pecot-ci-sandbox-writer` のトークン、`pecot-tools` は OIDC で引き受けたロールを使う
     - `pecot-actions:test-features-github` は、action と pecot-actions のワークフローの Scenario を実行する。`pecot-workflow:test-features-github` は、PR に画像を添付するツールと `app_create` の Scenario を実行する。
       `ci:test-features-github` は、ci の `@github` の Scenario だけを実行する
-    - `test-features-github` の書き先は、job が `libs/repo/ci/bin/sandbox-repo.sh create` で作成する一時的なリポにする。名前は `pecot-ci-tmp-<run の id>-<attempt>-<連番>`。
-      リポの main には、`libs/repo/ci/src/sandbox-repo/` と、main のワークフローの写し 4 つを書き込む。リポの variable には、`libs/repo/ci/src/sandbox-repo-variables.json` の値を登録する。ボードは 33 番を、すべての run が共有する。
+    - `test-features-github` の書き先は、job が `tools/ci/bin/sandbox-repo.sh create` で作成する一時的なリポにする。名前は `pecot-ci-tmp-<run の id>-<attempt>-<連番>`。
+      リポの main には、`tools/ci/src/sandbox-repo/` と、main のワークフローの写し 4 つを書き込む。リポの variable には、`tools/ci/src/sandbox-repo-variables.json` の値を登録する。ボードは 33 番を、すべての run が共有する。
       作成したリポとボードの番号は、環境変数 `PECOT_SANDBOX_REPOSITORY`・`PECOT_SANDBOX_PROJECT_NUMBER` で渡す
     - テスト環境の名前に含める番号は、run の id にする
     - job は、同じリポで同時に実行できない Scenario のために、2 つ目のリポも作成する。2 つ目は `PECOT_SANDBOX_SECOND_REPOSITORY`・`PECOT_SANDBOX_SECOND_PROJECT_NUMBER` で渡す。
@@ -63,18 +63,18 @@ step 名は英語で、Actions でよく使う形にする。Actions の画面�
     - App のトークンは 1 時間で失効する。そのため、dev container の環境変数に App の鍵も設定し、scenario-runs が Scenario ごとにトークンを作成し直す。`sandbox-sweep.sh` の直前にも、トークンを作成し直す
 - `devcontainer-image.yml`: CI 用の devcontainer イメージを GHCR に載せる（`.claude/rules/devcontainer.md`）
 - `release.yml`: 人が手で起動する。入力 `dry-run`（既定 `true`）では案だけを出す。本番は一時ブランチへ push してタグと Release を出し、その後で `main` を取り込んで push する
-  - 本番は、main のシステム統合テストの最新の run（取り消された run は対象にしない）が失敗しているか、`sha` の commit を含む run が完了していないと、停止する。確認は `libs/repo/ci/bin/check-main-system-integration.sh`。dry-run では確認しない
+  - 本番は、main のシステム統合テストの最新の run（取り消された run は対象にしない）が失敗しているか、`sha` の commit を含む run が完了していないと、停止する。確認は `tools/ci/bin/check-main-system-integration.sh`。dry-run では確認しない
 - `publish-npm.yml`: MCP サーバの tgz を npm へ publish する。初回の公開は `.claude/rules/npm-publish.md`
   - 正式版は、tag を渡した dispatch で Release の tgz を出す
-  - 開発版は、main への push で変わったプラグインだけを devcontainer で作り、`@pecot/<name>-mcp` の dist-tag `next` で出す。どのプラグインも、脆弱性の確認（`libs/repo/ci/bin/audit-mcp-dist.sh --dev`）の後に作る。開発版の確認は high 以上を警告にとどめ、本番のリリースだけが止まる
+  - 開発版は、main への push で変わったプラグインだけを devcontainer で作り、`@pecot/<name>-mcp` の dist-tag `next` で出す。どのプラグインも、脆弱性の確認（`tools/ci/bin/audit-mcp-dist.sh --dev`）の後に作る。開発版の確認は high 以上を警告にとどめ、本番のリリースだけが止まる
   - npm へ publish する `publish` と `publish-dev` の job は、Environment `npm-publish` を指定する。Environment は、main とリリースのタグの実行だけを通す
 - `attach-mcp-tgz.yml`: リリースの失敗で tgz が無い Release に、タグの commit から作成した tgz を添付し、`publish-npm.yml` を起動する。人が手で、main から起動する
-  - 脆弱性の確認（`libs/repo/ci/bin/audit-mcp-dist.sh`）の後に tgz を作成する。high 以上の脆弱性があると、tgz を添付せずに失敗する
+  - 脆弱性の確認（`tools/ci/bin/audit-mcp-dist.sh`）の後に tgz を作成する。high 以上の脆弱性があると、tgz を添付せずに失敗する
   - 起動する場面は、`release` スキルの `references/retry.md` にある
 - `pages-build.yml`: ドキュメントサイトの 1 つの側（リリース版・開発版・PR 版）を devcontainer で作り、artifact に上げる。テストは動かさず、サイトは定義書と、`.feature` の Rule から作る各ページの要件の表を載せる
   - 手での起動は `side`（`release`・`dev`）を取り、main からだけ動く。release.yml の本番が land の後に `side=release` で起こす
   - 同じリポの PR では、開いたときと push のたびに PR 版を作る。fork の PR と `closed` では、何も作らずに終わる。`closed` は、pages-deploy に閉じた PR の掃除をさせるため
-  - PR の起動は、サイトの材料（定義書・`libs/repo/docs-site/docs/**`・ビルドの環境）を変える PR だけ。`paths` で絞る
+  - PR の起動は、サイトの材料（定義書・`tools/docs-site/docs/**`・ビルドの環境）を変える PR だけ。`paths` で絞る
 - `pages-deploy.yml`: `pages-build.yml` と `test-report.yml` の完了で動き、run の出どころを API で確かめる。保管ブランチ `pages-store` のその側だけを差し替え、`pages-publish.yml` を呼び出して公開する
   - `test-report.yml` の run は、レポートを `<側>/test-report/` に置く。定義書を差し替えても、レポートは残る
   - `pages-store` へは専用の App（秘密鍵は environment `pages-store`）でだけ書く。手での起動は `pages-store` の最新の内容を公開し直す
@@ -91,7 +91,7 @@ step 名は英語で、Actions でよく使う形にする。Actions の画面�
   - リリース版は、すべてのテストスイートを実行する。開発版は、結果の無いテストスイートだけを実行する。結果は、`dev_sources.py` が `ci.yml`・`system-integration.yml`・前の開発版の run（artifact `lane-latest`、90 日）から集める。実行するテストスイートが無ければ tests の job はスキップされる
   - テスト環境につなぐ `test-features-github`・`test-features-aws` は、`tests` の matrix に含めず、`system-tests` の job が実行する
     - 1 つのテストスイートの結果が、`ci.yml` と `system-integration.yml` の両方にあれば、テストレベルごとに新しい結果を採用する
-    - step は `system-integration.yml` の `system-tests` の写し。写しの差は `libs/repo/ci/tests/test_report_system_tests_copy.py` が確かめる
+    - step は `system-integration.yml` の `system-tests` の写し。写しの差は `tools/ci/tests/test_report_system_tests_copy.py` が確かめる
     - Environment は `ci-aws-reader`。この Environment の job だけがテスト用の AWS のロールを引き受けられる。この Environment は、main の実行だけを許可する
   - タグのコミットの表で `ci_only` が `true` のテストスイートは、実行せず、レポートに含めない
   - テストが落ちても run は成功で終わる。落ちるのは、結果を残さずに止まったテストスイートがあるときと、`allure generate` が失敗したとき
@@ -104,7 +104,7 @@ step 名は英語で、Actions でよく使う形にする。Actions の画面�
   - version plan と playwright-deps の版を足し、`actions/<処理>/dist` を作り直す
   - runtime の override を、`pnpm-workspace.yaml` と lock へ書き写す（`sync-runtime-overrides`）
   - 写しの action の版を、配布する pecot-actions のワークフローとプラグインの写しへ書き写す（`sync-template-pins`）。Dependabot は写しだけを上げるからだ
-  - `sync-template-pins` が、`ci.yml` と `system-integration.yml` の action の版を書き写す。写し先は `libs/repo/ci/src/sandbox-ops.yml`
+  - `sync-template-pins` が、`ci.yml` と `system-integration.yml` の action の版を書き写す。写し先は `tools/ci/src/sandbox-ops.yml`
 - `dependabot-prs.yml`: 人の判断を待つ dependabot の PR を Tracker 1 件にそろえる
 - `security-alerts.yml`: main の security alert を Tracker 1 件にそろえる
 - 上の 2 本は App の webhook と Scheduler で起動し、cron は補助
@@ -114,7 +114,7 @@ step 名は英語で、Actions でよく使う形にする。Actions の画面�
 - `pecot-github-ops.yml`: 公式の MCP のツールで書き込めない GitHub の操作（`link-branch` など）を 1 つずつ実行する。pecot のスキルが `actions_run_trigger` で起動する
   - `actions/workflows/pecot-github-ops.yml` の写しで、pecot の action だけ `./actions/<処理>` で呼ぶ
 - `pecot-review.yml`: PR を w-pr-review スキルでレビューし、指摘を PR に投稿する。`actions/workflows/pecot-review.yml` の写しで、このリポだけの step が既定のブランチの `actions/` を `.pecot-actions` にチェックアウトする
-  - pecot の action は `./.pecot-actions/actions/<処理>` で呼ぶ。PR の head の action を、書き込みの token で実行しないため。`actions/workflows/pecot-review.yml` との差は `libs/repo/ci/tests/test_review_workflow_copy.py` が確かめる
+  - pecot の action は `./.pecot-actions/actions/<処理>` で呼ぶ。PR の head の action を、書き込みの token で実行しないため。`actions/workflows/pecot-review.yml` との差は `tools/ci/tests/test_review_workflow_copy.py` が確かめる
 - `pecot-handoff.yml`: マージされた PR の結果を、w-handoff スキルで Epic と後続の Issue にコメントとして投稿する。`actions/workflows/pecot-handoff.yml` の写し
 - `issue-surface-drift.yml`: GitHub の今のスキーマを Issue の機能の写しと比べ、差を Tracker 1 件に書き直してボードに載せる。差が無くなれば閉じる。
   Scheduler（毎時）だけが起こし、変数 `PECOT_ISSUE_SURFACE_DRIFT_APP_CLIENT_ID` が空の間は動かない
@@ -122,7 +122,7 @@ step 名は英語で、Actions でよく使う形にする。Actions の画面�
 - `dependabot-commit.yml` の push と、`dependabot-auto-merge.yml` の auto-merge は、dependabot-update の App で行う
 - 各ワークフローが使う App と鍵の名前は `.claude/rules/github-apps.md` の一覧で決める
 - `sandbox-workflows-sync.yml`: `pecotcraft/pecot-sandbox` の main の写し 4 つと `sandbox-ops.yml` を、main の中身に更新する
-  - main への push と、手での起動で動く。push は、写しの元・`libs/repo/ci/src/sandbox-ops.yml`・スクリプトを変更するものだけ
+  - main への push と、手での起動で動く。push は、写しの元・`tools/ci/src/sandbox-ops.yml`・スクリプトを変更するものだけ
   - トークンは App `pecot-ci-sandbox-writer` で作成し、`pecot-sandbox` の contents と workflows の書き込みだけに絞る。
     main には、ruleset `main` の bypass で直接書き込む
-- テスト環境を比べる・片付ける `sandbox-ops.yml` は、`pecotcraft/pecot-sandbox` にある。元は `libs/repo/ci/src/sandbox-ops.yml`。手順は `sandbox-check` スキル
+- テスト環境を比べる・片付ける `sandbox-ops.yml` は、`pecotcraft/pecot-sandbox` にある。元は `tools/ci/src/sandbox-ops.yml`。手順は `sandbox-check` スキル

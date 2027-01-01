@@ -7,7 +7,7 @@ import { setEnvironment, useIsolatedEnvironment } from '../../../../../../libs/w
 import { startFakeGithub } from '../../../../../../libs/workflow-core/tests/_helpers/fake-github/server.js'
 import type { FakeGithub, ResponseRule } from '../../../../../../libs/workflow-core/tests/_helpers/fake-github/server.js'
 import { ignoredDiagnostics } from '../../../../../../libs/workflow-core/tests/_helpers/recording-diagnostics.js'
-import { replayAsync, settledOf } from '../../../../../../libs/repo/living-docs/src/vitest/outcome.js'
+import { replayAsync, settledOf } from '../../../../../../tools/living-docs/src/vitest/outcome.js'
 import { explains } from '../../../tests/_helpers/explains.js'
 import { givenStep, thenStep, whenStep } from '../../../tests/_helpers/step.js'
 import { convertManifestCode } from '../app-conversion.js'

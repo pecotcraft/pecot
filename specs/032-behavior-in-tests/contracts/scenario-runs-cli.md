@@ -1,6 +1,6 @@
-# libs/repo/scenario-runs のコマンドと nx のターゲット
+# tools/scenario-runs のコマンドと nx のターゲット
 
-`libs/repo/scenario-runs` は、CUJ のテストの実行の補助・実行の記録・再実行の選択・記録の Allure の結果への変換を受け持つ。機能はライブラリ自身のコマンドラインで公開し、結果を JSON で標準出力に返す。配布しない。
+`tools/scenario-runs` は、CUJ のテストの実行の補助・実行の記録・再実行の選択・記録の Allure の結果への変換を受け持つ。機能はライブラリ自身のコマンドラインで公開し、結果を JSON で標準出力に返す。配布しない。
 
 ## コマンド
 
@@ -22,7 +22,7 @@
 - `allure` は、CUJ のテストと eval の記録を、Allure の結果のファイルに変換する。eval の結果には、通過率・プラグインを読み込まない実行の通過率・前回の通過率を、結果の欄（`parameters`）に記載する
 - `select` の `changed` は、記録の `read_files.files` のどれかで、作業ツリーのファイルの blob の SHA（`git hash-object`）が記録と違う（ファイルが消えた場合を含む）ことを示す。作業ツリーに変更の無いファイルでは、今のコミットの blob と一致する
 
-## CUJ のテストの共通のステップ定義（`libs/repo/scenario-runs/src/cucumber/`）
+## CUJ のテストの共通のステップ定義（`tools/scenario-runs/src/cucumber/`）
 
 複数のプラグインの CUJ のテストが使うステップ定義と、ステップ定義が呼び出す次の関数を置く。各プラグインの `cuj/cucumber.mjs` が `import` で読み込む。
 
@@ -47,7 +47,7 @@
 
 | ターゲット | 持つ project | 実行するもの | CI |
 |---|---|---|---|
-| `test-cuj` | 各プラグイン | `libs/repo/scenario-runs/bin/test-cuj.mjs` が、`select --kind cuj` で選んだ `.feature` を `cucumber-js --config <プラグインの tests>/cuj/cucumber.mjs` で実行し、記録する。`--all` で全件を実行する。選んだ件数が 0 なら Cucumber.js を起動しない | 動かさない |
+| `test-cuj` | 各プラグイン | `tools/scenario-runs/bin/test-cuj.mjs` が、`select --kind cuj` で選んだ `.feature` を `cucumber-js --config <プラグインの tests>/cuj/cucumber.mjs` で実行し、記録する。`--all` で全件を実行する。選んだ件数が 0 なら Cucumber.js を起動しない | 動かさない |
 | `test-eval` | 各プラグイン | `select --kind eval` で選んだケースを `claude plugin eval <写し> --eval-dir <tests/evals> --runs 3 --json <出力>` で実行し、`record eval` で記録する | 動かさない |
 
 - 2 つのターゲットは、`.githooks/ci/list-test-lanes.sh` の対象と、`test` の全量実行の起点に含めない

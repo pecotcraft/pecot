@@ -6,7 +6,7 @@ import { writeFileSync } from 'node:fs'
 import { constants } from 'node:os'
 import path from 'node:path'
 
-import { attachOutput } from '../../../../../../libs/repo/living-docs/src/vitest/attach.js'
+import { attachOutput } from '../../../../../../tools/living-docs/src/vitest/attach.js'
 import { scratchDirectory } from './environment.js'
 import type { EnvironmentOverrides, HookCase } from './environment.js'
 import { hooksDirectory } from './paths.js'

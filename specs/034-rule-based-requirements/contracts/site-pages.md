@@ -20,7 +20,7 @@
 | MCP のツール・Action | 各製品の `generated.json` の `name` | そのツール・Action のページ |
 | スキル | `plugins/*/skills/<名前>/SKILL.md` のディレクトリの名前 | スキルの紹介ページ |
 | pecot-actions のワークフロー | `actions/workflows/<名前>.yml` のファイル名から `.yml` を除いた名前 | そのワークフローのページ |
-| 製品でない project | `project.json` の `name`。Feature の名前とは比較しない | 「開発ツール」にある project ごとのページ。開発ツールの `.feature` は `libs/repo/features/` にあるので、要件は repo のページに載る |
+| 製品でない project | `project.json` の `name`。Feature の名前とは比較しない | 「開発ツール」にある project ごとのページ。開発ツールの `.feature` は `tools/features/` にあるので、要件は repo のページに載る |
 
 - 要件の表の列は、ID と Rule の文にする。ID は、開発ツールの要件では識別子の全体、ほかの要件では識別子のファイル名を省いた `REQ-<番号>` にする。ID には、テストレポートのある側（開発版・リリース版）でだけ、テストレポートへのリンクを付ける。スキルでは、`@eval` のシナリオのある要件の ID にだけ付ける。結果の無い要件には、結果が無いことを表示する
 - 製品の共通仕様のページと project ごとのページでは、要件の表を「機能要件」と「非機能要件」の見出しの下に分けて表示する。Feature の名前が `.claude/rules/test-features.md` の「非機能要件」の項目と同じ要件を、非機能要件にする

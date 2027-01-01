@@ -1,8 +1,8 @@
 import { describe, it } from 'vitest';
 import assert from 'node:assert/strict';
 import { parseFieldPath, resolveFieldValues } from '@v-slidev/eslint-shared';
-import { explains } from '../../../../../../../../libs/repo/living-docs/src/vitest/explains.js';
-import { givenStepSync, thenStepSync, whenStep } from '../../../../../../../../libs/repo/living-docs/src/vitest/step.js';
+import { explains } from '../../../../../../../../tools/living-docs/src/vitest/explains.js';
+import { givenStepSync, thenStepSync, whenStep } from '../../../../../../../../tools/living-docs/src/vitest/step.js';
 
 describe('parseFieldPath', () => {
   it('単純なプロパティ名を渡すと、prop 1 件の配列を返す', async () => {

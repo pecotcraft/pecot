@@ -2,7 +2,7 @@ name: pages-publish
 
 # pages-store の最新の内容を GitHub Pages に公開する。pages-deploy.yml の publish の job だけが呼ぶ。
 # 同時に 1 つだけ動かす concurrency（group pages）は、呼び出す job に置く。
-# 決まりは specs/028-pages-site/contracts/pages.md。形は libs/repo/ci/tests/test_pages_workflows.py が固定する。
+# 決まりは specs/028-pages-site/contracts/pages.md。形は tools/ci/tests/test_pages_workflows.py が固定する。
 
 on:
   workflow_call:
@@ -73,7 +73,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
-          sparse-checkout: libs/repo/ci/src/pages_site
+          sparse-checkout: tools/ci/src/pages_site
           persist-credentials: false
 
       # 直前の deploy の処理中は作成を断られる。断られても、待って deploy し直す。
@@ -91,7 +91,7 @@ jobs:
         env:
           PAGE_URL: ${{ steps.deployment.outputs.page_url }}
           VERSION: ${{ needs.upload.outputs.version }}
-        run: python3 libs/repo/ci/src/pages_site/served.py --page-url "$PAGE_URL" --expect "$VERSION"
+        run: python3 tools/ci/src/pages_site/served.py --page-url "$PAGE_URL" --expect "$VERSION"
 
       - name: Wait before redeploy
         if: steps.served.outputs.served != 'true'
@@ -109,7 +109,7 @@ jobs:
         env:
           PAGE_URL: ${{ steps.redeploy.outputs.page_url }}
           VERSION: ${{ needs.upload.outputs.version }}
-        run: python3 libs/repo/ci/src/pages_site/served.py --page-url "$PAGE_URL" --expect "$VERSION" --require
+        run: python3 tools/ci/src/pages_site/served.py --page-url "$PAGE_URL" --expect "$VERSION" --require
 
       # 開いたときに中身があるように、公開の確かめの後に付ける。取り消された公開の run の PR にも、ここで付く。
       - name: Set preview statuses
@@ -117,4 +117,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           PREVIEWS: ${{ needs.upload.outputs.previews }}
-        run: python3 libs/repo/ci/src/pages_site/previews.py --repo "$REPO" --previews "$PREVIEWS"
+        run: python3 tools/ci/src/pages_site/previews.py --repo "$REPO" --previews "$PREVIEWS"

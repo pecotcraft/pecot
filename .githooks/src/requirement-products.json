@@ -6,7 +6,7 @@
   },
   "projects": {
     "libs/actions": null,
-    "libs/repo": "REPO",
+    "tools": "REPO",
     "libs/text-rules": null,
     "libs/workflow-core": null,
     "plugins/pecot-coordinator": null,

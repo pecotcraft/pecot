@@ -6,8 +6,8 @@ RELEASE_DIR="$(cd "$BATS_TEST_DIRNAME/../../bin" && pwd)"
 REPO_ROOT="$(cd "$RELEASE_DIR/../../../.." && pwd -P)"
 TOOLS_ROOT="$REPO_ROOT/plugins/pecot-tools"
 PUBLISH="$RELEASE_DIR/publish-mcp-dist.sh"
-. "$REPO_ROOT/libs/repo/ci/tests/audit-record-helper.bash"
-. "$REPO_ROOT/libs/repo/ci/tests/mcp-publish-doubles.bash"
+. "$REPO_ROOT/tools/ci/tests/audit-record-helper.bash"
+. "$REPO_ROOT/tools/ci/tests/mcp-publish-doubles.bash"
 
 setup_file() {
     # git hook から起動されたときの GIT_DIR 等で、被テストスクリプトの `git -C` が呼び出し元リポを巻き込まないよう捨てる。

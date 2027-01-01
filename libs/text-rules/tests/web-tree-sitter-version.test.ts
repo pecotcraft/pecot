@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { describe, expect, it } from 'vitest'
-import { givenStepSync, thenStepSync, whenStepSync } from '../../repo/living-docs/src/vitest/step.js'
+import { givenStepSync, thenStepSync, whenStepSync } from '../../../tools/living-docs/src/vitest/step.js'
 import { explains } from './helpers/explains.js'
 
 const require = createRequire(import.meta.url)

@@ -12,7 +12,7 @@ import { startFakeGithub } from '../../../../../../libs/workflow-core/tests/_hel
 import type { FakeGithub, ResponseRule } from '../../../../../../libs/workflow-core/tests/_helpers/fake-github/server.js'
 import { ignoredDiagnostics } from '../../../../../../libs/workflow-core/tests/_helpers/recording-diagnostics.js'
 import { makeTemporaryDirectory } from '../../../../../../libs/workflow-core/tests/_helpers/temporary.js'
-import { replayAsync, settledOf } from '../../../../../../libs/repo/living-docs/src/vitest/outcome.js'
+import { replayAsync, settledOf } from '../../../../../../tools/living-docs/src/vitest/outcome.js'
 import { explains } from '../../../tests/_helpers/explains.js'
 import { givenStep, givenStepSync, thenStep, thenStepSync, whenStep } from '../../../tests/_helpers/step.js'
 import { planRegistration, readGhToken, readRepositories, registerKeys } from '../repository-settings.js'

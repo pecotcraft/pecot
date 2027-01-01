@@ -60,7 +60,7 @@ def test_unlisted_root_dir_blocks_with_name_and_guidance(
         assert "README.md" not in result.stderr
         assert "ユーザーの明示の同意" in result.stderr
         assert _RULE in result.stderr
-        assert "libs/repo/ci/bin/" in result.stderr
+        assert "tools/ci/bin/" in result.stderr
 
 
 @allure.title("Git が追跡していないディレクトリは、許可の一覧に存在しなくても対象にしない")

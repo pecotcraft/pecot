@@ -5,7 +5,7 @@ description: |
   Use when writing a Japanese document that stays in a file or on GitHub — a design document, a procedure, a README, a commit message, the body or a comment of an Issue or pull request, or a SKILL.md — before writing its first sentence.
   Do NOT use for replies in conversation, or for deciding the structure of a pecot skill (use skill-writing).
 when_to_use: "日本語の文書を書きたい、README を書きたい、コミットメッセージを書きたい、Issue や PR の本文・コメントを書きたい、SKILL.md の文を書きたい"
-allowed-tools: Bash(bash libs/repo/ja-writing/bin/setup-resources.sh:*), Bash(pnpm exec textlint:*), Bash(grep -F:*), Bash(pnpm exec skills add nanaism/yomiyasu:*)
+allowed-tools: Bash(bash tools/ja-writing/bin/setup-resources.sh:*), Bash(pnpm exec textlint:*), Bash(grep -F:*), Bash(pnpm exec skills add nanaism/yomiyasu:*)
 ---
 
 # 日本語の文書の作成
@@ -21,7 +21,7 @@ allowed-tools: Bash(bash libs/repo/ja-writing/bin/setup-resources.sh:*), Bash(pn
 
 ### Step 1: 規則を確認する
 
-リポのルートで `bash libs/repo/ja-writing/bin/setup-resources.sh` を、Bash の `run_in_background` で起動する。Step 2 と Step 3 で使う資源（KNP・日本語 WordNet・項目名と比べる一覧）を導入する。導入済みなら、KNP の辞書を読み込んで完了する。
+リポのルートで `bash tools/ja-writing/bin/setup-resources.sh` を、Bash の `run_in_background` で起動する。Step 2 と Step 3 で使う資源（KNP・日本語 WordNet・項目名と比べる一覧）を導入する。導入済みなら、KNP の辞書を読み込んで完了する。
 
 次のコマンドも `run_in_background` で起動し、上流の既定のブランチの最新の yomiyasu を `.claude/skills/yomiyasu/` に取得する。
 

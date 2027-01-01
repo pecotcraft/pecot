@@ -1,7 +1,7 @@
 // コマンドのテストの補助。出力を集める io と、await を含む非同期の終了コード。
 import { onTestFinished, TestRunner } from 'vitest'
 
-import { attachOutput } from '../../../repo/living-docs/src/vitest/attach.js'
+import { attachOutput } from '../../../../tools/living-docs/src/vitest/attach.js'
 import { CommandExit } from '../../src/commands-shared/command-definition.js'
 import type { CommandIo } from '../../src/commands-shared/command-definition.js'
 import type { FailureKind } from '../../src/commands-shared/failure-kind.js'

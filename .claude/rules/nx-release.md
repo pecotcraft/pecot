@@ -64,7 +64,7 @@ dom-to-pptx 1.1.7 の Fractional Font Precision 修正で sz が +5〜13.3% 増�
   - 複数入れると CHANGELOG が commit から抜ける（nrwl/nx#35559）
 - version-plan の frontmatter のキーは group 名だけにする
 - release の依存は、`implicitDependencies` の辺も数える。
-  処理は `libs/repo/nx-release/src/version-actions.js` の `readDependencies`
+  処理は `tools/nx-release/src/version-actions.js` の `readDependencies`
   - 依存先の版上げは、`release.groups` の並び順に関わらず届く。並び順に頼らない
 - config の `develop_branch` と `release_branch` が同じなら単一ブランチ
 

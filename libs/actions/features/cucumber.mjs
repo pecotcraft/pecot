@@ -1,6 +1,6 @@
 import path from 'node:path'
 
-import { featureProfiles } from '../../repo/scenario-runs/src/cucumber/profiles.mjs'
+import { featureProfiles } from '../../../tools/scenario-runs/src/cucumber/profiles.mjs'
 
 export default function profiles() {
   return featureProfiles({

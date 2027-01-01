@@ -4,7 +4,7 @@ import path from 'node:path'
 
 import { When } from '@cucumber/cucumber'
 
-import type { AssertWorld } from '../../../../../libs/repo/scenario-runs/src/cucumber/assert/world.js'
+import type { AssertWorld } from '../../../../../tools/scenario-runs/src/cucumber/assert/world.js'
 import { invokeTool } from './tool-call.js'
 
 const SECOND_PROJECT = '/work/second'

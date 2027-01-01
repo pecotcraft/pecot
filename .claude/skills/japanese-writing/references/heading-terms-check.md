@@ -9,12 +9,12 @@ Step 3 で、`@pecot/ja-writing/heading-terms` の報告を処理するときに
 - [確認できない場合](#確認できない場合)
 
 規則「項目名の造語」の違反を、textlint の規則 `@pecot/ja-writing/heading-terms` が報告する。
-規則の本体は `libs/repo/ja-writing` の textlint のプリセットで、リポのルートの `.textlintrc.json` が有効にする。
+規則の本体は `tools/ja-writing` の textlint のプリセットで、リポのルートの `.textlintrc.json` が有効にする。
 
 ## 参照する文書
 
 規則は、次の公式の日本語の文書を参照する。
-取得する版・パス・URL は、`libs/repo/ja-writing/src/resources/heading-terms-sources.json` に記載している。
+取得する版・パス・URL は、`tools/ja-writing/src/resources/heading-terms-sources.json` に記載している。
 
 | 文書 | 取得するもの | ライセンス |
 |---|---|---|
@@ -96,7 +96,7 @@ grep -F 'テスト' "${XDG_CACHE_HOME:-$HOME/.cache}/pecot/ja-writing/heading-te
 一覧は、拡張子が `.md`・`.po`・`.json` のファイルから作る。
 
 公式の文書が PDF かテキストのファイルで公開されていれば、`repository`・`commit`・`paths` の代わりに、`files` を記載する。`files` には、ファイルごとの `url` と `sha256` を並べる。PDF は `pdftotext` でテキストに変換する。
-追加したら、リポのルートで `bash libs/repo/ja-writing/bin/setup-resources.sh heading-terms` を実行し、一覧を作り直す。
+追加したら、リポのルートで `bash tools/ja-writing/bin/setup-resources.sh heading-terms` を実行し、一覧を作り直す。
 定義の変更は PR の差分に表れ、利用者がレビューする。
 
 ## 確認できない場合
