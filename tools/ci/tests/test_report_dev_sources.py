@@ -966,6 +966,22 @@ def test_fetch_replaces_rule_text_with_the_current_one(tmp_path: Path) -> None:
         assert labels == [current, current, []]
 
 
+@allure.title("step の名前に絵文字の前半だけの文字があっても、Rule の文を今の文に置き換える")
+def test_apply_scenarios_keeps_step_name_cut_in_the_middle_of_emoji(tmp_path: Path) -> None:
+    """絵文字の途中で切り詰められた step の名前を持つシナリオの結果に、今の Rule の文を記録する処理のテストです。UTF-8 に変換できない文字があっても例外にならず、step の名前が変わらないことを確認します。"""
+    with given_step("絵文字の途中で切り詰められた step の名前を持つ、シナリオの結果がある"):
+        steps = [{"name": "expect(\ud83d... <truncated>)"}]
+        result = {**json.loads(_scenario_result("例", "passed", "前の Rule")), "steps": steps}
+        file = tmp_path / "1-result.json"
+        file.write_text(json.dumps(result), encoding="utf-8")
+    with when_step("今の Rule の文を結果に記録する"):
+        dev_sources.apply_scenarios(tmp_path, {"a/features/x.feature#例": "今の Rule"})
+    with then_step("Rule の文が今の文になり、step の名前は変わらない"):
+        updated = json.loads(file.read_text(encoding="utf-8"))
+        current = [{"name": "story", "value": "今の Rule"}]
+        assert (updated["labels"], updated["steps"]) == (current, steps)
+
+
 def _level_result(name: str, layer: str) -> str:
     labels = [{"name": "layer", "value": layer}]
     return json.dumps({"fullName": f"@pecot/a:tests/x.ts#{name}", "labels": labels})

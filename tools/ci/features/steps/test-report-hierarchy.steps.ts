@@ -409,3 +409,28 @@ Then(literal('3 件の結果の重大度が、すべて normal になる'), func
 Then(literal('テストの結果の重大度が、minor になる'), function (this: CiWorld) {
   expectSeverities(this, ['minor'])
 })
+
+const TRUNCATED = { file: 'cli/tests/a.test.ts', name: 'step の名前が切り詰められたテスト' }
+const COMPLETE = { file: 'cli/tests/b.test.ts', name: 'ほかのテスト' }
+
+Given(literal('テストの結果が 2 件ある'), function (this: CiWorld) {
+  for (const test of [TRUNCATED, COMPLETE]) addVitest(this, 'pecot-workflow', 'test-mcp', test)
+})
+
+// allure-vitest は、expect の値を slice で切り詰めて step の名前にする。JSON.stringify は、絵文字の前半だけの文字を \ud83d と書く
+Given(literal('1 件のテストの step の名前が、「😀」の途中で切り詰められている'), function (this: CiWorld) {
+  const directory = resultsOf(this, 'pecot-workflow', 'test-mcp')
+  const files = readdirSync(directory).map(name => path.join(directory, name))
+  const file = files.find(candidate => readFileSync(candidate, 'utf8').includes(TRUNCATED.name))
+  if (file === undefined) throw new Error(`「${TRUNCATED.name}」の結果がありません: ${files.join(', ')}`)
+  const steps = [{ name: `expect("${'😀'.slice(0, 1)}... <truncated>")`, status: 'passed', stage: 'finished', start: FIRST_START, stop: FIRST_START }]
+  const result = json(file)
+  if (typeof result !== 'object') throw new TypeError(`結果の形が違います: ${file}`)
+  writeFile(file, JSON.stringify({ ...result, steps }))
+})
+
+Then(literal('2 件のテストの結果が、どちらも表示される'), function (this: CiWorld) {
+  const shown = Object.values(treeOf(featureRun(this)).leavesById).map(leaf => leaf.name).toSorted((left, right) => left.localeCompare(right))
+  const expected = [TRUNCATED.name, COMPLETE.name].toSorted((left, right) => left.localeCompare(right))
+  if (shown.join(',') !== expected.join(',')) throw new Error(`一覧のテストが ${expected.join(', ')} ではありません: ${shown.join(', ')}`)
+})

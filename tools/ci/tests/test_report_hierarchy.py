@@ -290,3 +290,18 @@ def test_copy_keeps_attachments_and_originals(tmp_path: Path) -> None:
         assert (output / "2-result.json").read_text(encoding="utf-8") == "{"
         assert (output / "a-attachment.txt").read_text(encoding="utf-8") == "添付"
         assert (source / "1-result.json").read_text(encoding="utf-8") == original
+
+
+@allure.title("step の名前に絵文字の前半だけの文字があっても、同じ名前の step を持つ写しを作成する")
+def test_copy_keeps_step_name_cut_in_the_middle_of_emoji(tmp_path: Path) -> None:
+    """絵文字の途中で切り詰められた step の名前を持つ結果の写しのテストです。UTF-8 に変換できない文字があっても例外にならず、写しの step の名前が元の結果と一致することを確認します。"""
+    with given_step("絵文字の途中で切り詰められた step の名前を持つ結果がある"):
+        source, output = tmp_path / "plugins/p/test-results/x", tmp_path / "out"
+        steps = [{"name": "expect(\ud83d... <truncated>)"}]
+        result = _result("vitest", "x", ("parentSuite", "a.test.ts"), steps=steps)
+        _write(source / "1-result.json", json.dumps(result))
+    with when_step("写しを作成する"):
+        hierarchy.copy_results(source, output, _suite(tmp_path, "plugins/p", "p", "test-mcp"))
+    with then_step("写しの step の名前が、元の結果と同じになる"):
+        copied = json.loads((output / "1-result.json").read_text(encoding="utf-8"))
+        assert copied["steps"] == steps
