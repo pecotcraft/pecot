@@ -1,5 +1,6 @@
 // alert の一覧の応答。tracker-sync の security のテストと Scenario が共有する。
 import type { JsonObject } from '@pecot/workflow-core/domain/json.js'
+import { timesOf } from '../../../workflow-core/tests/_helpers/fake-github/server.js'
 import type { ResponseRule, ResponseSpec } from '../../../workflow-core/tests/_helpers/fake-github/server.js'
 
 const REPOSITORY = '/repos/acme/demo'
@@ -42,7 +43,8 @@ export interface AlertResponses {
 }
 
 function alertRule(path: string, query: Readonly<Record<string, string>>, alerts: readonly JsonObject[] | undefined, failed: ResponseSpec | undefined): ResponseRule {
-  return { match: { method: 'GET', path, query }, respond: failed ?? { status: 200, body: alerts ?? [] }, times: 1 }
+  const respond = failed ?? { status: 200, body: alerts ?? [] }
+  return { match: { method: 'GET', path, query }, respond, times: timesOf(respond) }
 }
 
 /**

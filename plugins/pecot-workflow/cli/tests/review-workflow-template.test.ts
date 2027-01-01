@@ -167,7 +167,7 @@ describe('pecot-review.yml', () => {
       expect(checkout.with?.['persist-credentials']).toBe(false)
       const afterCheck = steps.slice(steps.indexOf(check) + 1)
       for (const step of afterCheck) {
-        if (step === finish || step === record) continue
+        if (step === finish || step === record || step.name === 'Check the rate limit') continue
         expect(step.if, `${step.name ?? ''} が PR の確かめの結果を見ない`).toContain('steps.pr.outputs.ok == \'true\'')
       }
     })
@@ -615,11 +615,11 @@ describe('pecot-review.yml', () => {
   })
 
   it('後始末の step は、前のレビューの跡で飛ばした run のほかは if: always() で動き、PR の番号を with で渡す', async () => {
-    await explains('後始末のステップ（`review-finish` の action）のテストです。前回のレビューがあった場合を除いて `always()` で動き、`run` を持たず、PR の番号を `with` で渡すことを確認します。')
+    await explains('後始末のステップ（`review-finish` の action）のテストです。前回のレビューがあった場合と、レート制限のエラーの後を除いて `always()` で動き、`run` を持たず、PR の番号を `with` で渡すことを確認します。')
     const finishStep = givenStepSync('pecot-review.yml に review-finish の action の step がある', () => finish)
     const inputsOfFinish = whenStepSync('後始末の step の with を読む', () => finishStep.with ?? {})
-    thenStepSync('後始末の step が、前回のレビューがあった場合を除いて always() で動き、run を持たず、PR の番号を with で渡す', () => {
-      expect(finishStep.if).toBe('${{ always() && steps.first.outputs.ok != \'false\' }}')
+    thenStepSync('後始末の step が、前回のレビューがある場合とレート制限のエラーの後を除いて always() で動き、run を持たず、PR の番号を with で渡す', () => {
+      expect(finishStep.if).toBe('${{ always() && steps.first.outputs.ok != \'false\' && env.PECOT_RATE_LIMITED != \'true\' }}')
       expect(finishStep.run).toBeUndefined()
       expect(inputsOfFinish['pr']).toBe('${{ github.event.pull_request.number || github.event.issue.number }}')
     })

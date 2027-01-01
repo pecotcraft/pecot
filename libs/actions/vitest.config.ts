@@ -13,7 +13,7 @@ export default defineConfig({
     ],
     include: ['tests/**/*.test.ts'],
     exclude: ['node_modules/**'],
-    setupFiles: [path.resolve(import.meta.dirname, '../../tools/living-docs/src/vitest/unique-titles.ts')],
+    setupFiles: [path.resolve(import.meta.dirname, '../../tools/living-docs/src/vitest/unique-titles.ts'), path.resolve(import.meta.dirname, 'tests/_helpers/fake-delay-setup.ts')],
     coverage: {
       provider: 'v8',
       reporter: ['text', 'lcov'],

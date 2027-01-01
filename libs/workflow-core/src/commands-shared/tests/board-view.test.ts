@@ -1,8 +1,9 @@
 /* eslint-disable unicorn/no-null -- サーバのテストダブルの応答と JSON の出力に null を使う */
 // board show の表示・Archived の整理・Dependabot alert の収集。GitHub はサーバのテストダブルにする。
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { givenStep, givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../../tests/_helpers/step.js'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { useFakeDelay } from '../../../tests/_helpers/fake-delay.js'
 
 import { capture } from '../../../tests/_helpers/captured-io.js'
 import type { JsonObject } from '../../domain/json.js'
@@ -16,7 +17,10 @@ import { createOutput } from '../output.js'
 // 案内のコマンドの形を登録する
 import '../../../tests/_helpers/hint-commands.js'
 
+vi.mock('node:timers/promises', async () => await import('../../../tests/_helpers/fake-delay.js'))
+
 useFakeGithub()
+useFakeDelay()
 
 type Json = JsonObject
 
@@ -39,7 +43,7 @@ function archivedItems(first: BoardItem = archived(1)): BoardItem[] {
 
 const deletion = (itemId: string, isOk = true): ReturnType<typeof graphqlData> => isOk
   ? { match: { operation: 'DeleteProjectItem', variables: { itemId } }, respond: { status: 200, body: { data: { deleteProjectV2Item: { deletedItemId: itemId } } } }, times: 1 }
-  : { match: { operation: 'DeleteProjectItem', variables: { itemId } }, respond: { status: 500, body: { message: 'boom' } }, times: 1 }
+  : { match: { operation: 'DeleteProjectItem', variables: { itemId } }, respond: { status: 500, body: { message: 'boom' } }, times: 4 }
 
 interface NodeExtra {
   readonly repository?: string

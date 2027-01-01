@@ -1,7 +1,8 @@
 // ボードの Issue の判定と、列と札の動かし方。GitHub はサーバのテストダブルにする。
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { givenStep, givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../../tests/_helpers/step.js'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { useFakeDelay } from '../../../tests/_helpers/fake-delay.js'
 
 import { capture } from '../../../tests/_helpers/captured-io.js'
 import { prerequisitesRule } from '../../../tests/_helpers/prerequisites.js'
@@ -21,7 +22,10 @@ import { createOutput } from '../output.js'
 // 案内のコマンドの形を登録する
 import '../../../tests/_helpers/hint-commands.js'
 
+vi.mock('node:timers/promises', async () => await import('../../../tests/_helpers/fake-delay.js'))
+
 useFakeGithub()
+useFakeDelay()
 
 const HOME = createRepositoryReference('acme', 'demo')
 const UNSUPPORTED = 'Field \'blockedBy\' doesn\'t exist on type \'Issue\''
@@ -166,7 +170,7 @@ describe('applyJudgedMoves', () => {
 
   it('ボードへの書き込みに失敗した場合は、失敗した Issue の数を返す', async () => {
     await explains('ボードへの書き込みが HTTP 500 で失敗した場合のテストです。失敗の件数が 1 件になり、移動した内容は空になることを確認します。')
-    const { client, judged } = await givenStep('未着手の Issue 2 を前提に持つ Issue 1 の判定結果と、列の更新が HTTP 500 になる GitHub のテストダブルのサーバがある', async () => await judge([blockedRule(), { match: { operation: 'UpdateProjectItemField' }, respond: { status: 500, body: { message: 'boom' } }, times: 1 }]))
+    const { client, judged } = await givenStep('未着手の Issue 2 を前提に持つ Issue 1 の判定結果と、列の更新が HTTP 500 になる GitHub のテストダブルのサーバがある', async () => await judge([blockedRule(), { match: { operation: 'UpdateProjectItemField' }, respond: { status: 500, body: { message: 'boom' } }, times: 4 }]))
     const result = await whenStep('判定の結果を適用する', async () => await applyJudgedMoves({ out: createOutput(false, capture()), client, config: config(), home: HOME }, judged))
     thenStepSync('失敗の件数を 1 件にし、移動した内容は空にする', () => {
       expect(result).toEqual({ failures: 1, moves: [] })

@@ -39,7 +39,7 @@ export async function runRender(input: RenderInput, io: CommandIo, timing: Reado
   const css = readMarkdownCss()
   const repository = { owner: context.location.owner, repository: context.location.repository }
   try {
-    const client = await createAuthenticatedGitHubClient(out, context.location.host)
+    const client = await createAuthenticatedGitHubClient(out, context.location.host, { usesConditionalRequests: true })
     const { branch, outcome } = await pushAndRun(out, io, client, { operation: 'markdown-render', cwd, remote: context.remoteName, repository, files, paramsOf: pushed => ({ branch: pushed }) }, timing)
     const sha = outcome.result['sha']
     if (typeof sha !== 'string') return stopWith(out, `markdown-render reported no sha: ${outcome.runUrl}`, 'github-api')

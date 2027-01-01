@@ -7,7 +7,7 @@ import { jsonField, tryParseJsonText } from '@pecot/workflow-core/domain/json.js
 import type { JsonObject } from '@pecot/workflow-core/domain/json.js'
 import type { JsonValue } from '@pecot/workflow-core/domain/python-format.js'
 import { TransportFailure } from '@pecot/workflow-core/infra/github/client.js'
-import { GitHubAPIError, GitHubAuthError, GitHubNotFoundError, GitHubRateLimitError } from '@pecot/workflow-core/infra/github/errors.js'
+import { GitHubAPIError, GitHubAuthError, GitHubNotFoundError, RateLimitStop } from '@pecot/workflow-core/infra/github/errors.js'
 import type { GitHubClient } from '@pecot/workflow-core/infra/github/index.js'
 import { asObject, requireNumber, requireString } from '@pecot/workflow-core/infra/github/payload.js'
 import { encodePathSegment, repositoryPath } from '@pecot/workflow-core/infra/github/rest-path.js'
@@ -195,14 +195,14 @@ async function checkSharedRepository(client: Client, fullName: string): Promise<
   return await hasRepositoryKeys(client, fullName) ? problem('already-registered', message) : undefined
 }
 
-// 読み取れないリポ（403・404）は undefined。レート制限の 403 は例外にする
+// 読み取れないリポ（403・404）は undefined
 async function readRepository(client: Client, fullName: string): Promise<JsonObject | undefined> {
   const { owner, name } = splitRepository(fullName)
   try {
     return await client.restObject('GET', repositoryPath(owner, name))
   }
   catch (error: unknown) {
-    const isUnreadable = error instanceof GitHubNotFoundError || (error instanceof GitHubAPIError && error.statusCode === 403 && !(error instanceof GitHubRateLimitError))
+    const isUnreadable = error instanceof GitHubNotFoundError || (error instanceof GitHubAPIError && error.statusCode === 403)
     if (isUnreadable) return undefined
     throw error
   }
@@ -307,7 +307,7 @@ async function setKeys(client: Client, scope: string, place: string, keys: Reado
   await send(client, secretLabel, 'PUT', `${scope}/actions/secrets/${PRIVATE_KEY_NAME}`, { ...sealed, ...access })
   const variableLabel = `setting the variable ${CLIENT_ID_NAME} of ${place}`
   const variable = { name: CLIENT_ID_NAME, value: keys.clientId, ...access }
-  const created = await client.restRequest('POST', `${scope}/actions/variables`, { json: variable })
+  const created = await client.restRequest('POST', `${scope}/actions/variables`, { json: variable, permanentStatuses: [409] })
   if (created.isSuccess) return
   if (created.statusCode !== 409) throw failureOf(variableLabel, created)
   await send(client, variableLabel, 'PATCH', `${scope}/actions/variables/${CLIENT_ID_NAME}`, variable)
@@ -336,6 +336,7 @@ export async function registerKeys(client: Readonly<GitHubClient>, targets: read
       await registerTarget(client, target, owner, keys)
     }
     catch (error: unknown) {
+      if (error instanceof RateLimitStop) return { registered, failure: error.toolMessage }
       if (error instanceof RegistrationFailure || error instanceof GitHubAPIError || error instanceof TransportFailure) return { registered, failure: error.message }
       throw error
     }

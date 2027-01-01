@@ -12,20 +12,18 @@ import type { TrackerIssue } from '@pecot/workflow-core/domain/tracker-body.js'
 import { DEFAULT_API_VERSION } from '@pecot/workflow-core/infra/github/client.js'
 import type { GitHubClient } from '@pecot/workflow-core/infra/github/index.js'
 import { RateLimitStop } from '@pecot/workflow-core/infra/github/errors.js'
-import { MutationInterval } from '@pecot/workflow-core/infra/github/mutation-interval.js'
 import { requireNumber } from '@pecot/workflow-core/infra/github/payload.js'
 import { CommandExit } from '@pecot/workflow-core/commands-shared/command-definition.js'
 import type { CommandIo } from '@pecot/workflow-core/commands-shared/command-definition.js'
 import { stopWith } from '@pecot/workflow-core/commands-shared/command-stop.js'
 import { kindOfFailure } from '@pecot/workflow-core/commands-shared/failure.js'
-import { makeClient } from '@pecot/workflow-core/commands-shared/github-client.js'
+import { makeClient, requireRemainingRequests } from '@pecot/workflow-core/commands-shared/github-client.js'
 import { createIssue, putOnBoard } from '@pecot/workflow-core/commands-shared/issue-board.js'
 import { createOutput, settle } from '@pecot/workflow-core/commands-shared/output.js'
 import type { Operation, Output } from '@pecot/workflow-core/commands-shared/output.js'
 import { apiErrorDetail, isBodyUnchanged, todayUtc, warnExtraTrackers } from '@pecot/workflow-core/commands-shared/tracker-shared.js'
 import type { SyncTarget } from '@pecot/workflow-core/commands-shared/tracker-shared.js'
 import { extractIssueSurface, fetchIssueSurfaceSources } from '../infra/issue-surface.js'
-import { requireRemainingRequests } from '../infra/rate-limit.js'
 import { loadTarget } from './tracker-sync.js'
 import type { TrackerSyncInput } from './tracker-sync.js'
 
@@ -130,7 +128,7 @@ export async function runIssueSurfaceSync(input: Readonly<TrackerSyncInput>, io:
   // 入力の schema が、source が issue-surface のときに surface_file を求める
   const snapshot = readSnapshot(out, input.surface_file ?? '')
   const target = loadTarget(out, input.project)
-  const client = await makeClient(out, target.config, { mutationInterval: new MutationInterval(), stopsAtRateLimit: true })
+  const client = await makeClient(out, target.config)
   await requireRemainingRequests(client)
   const current = await currentSurface(out)
 

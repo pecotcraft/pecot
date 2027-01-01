@@ -34,11 +34,11 @@ entries:
       - kind: github-not-found
         when: '事前の確認で読んだ組織が GitHub に存在しません。'
       - kind: github-rate-limit
-        when: 'GitHub の API が rate limit の超過を返しました。'
+        when: '事前の確認で、GitHub の API がレート制限のエラーを返しました。残りの要求は送信しません。失敗の文に、再開できる時刻を含めます。'
       - kind: github-api
-        when: '一時コードを App の鍵に交換できませんでした。事前の確認で、GitHub の API がほかの失敗を返したときも含みます。'
+        when: '一時コードを App の鍵に交換できませんでした。レート制限のエラーによる失敗も含み、`message` に再開できる時刻を含めます。事前の確認で、GitHub の API がほかの失敗を返したときも含みます。'
       - kind: partial-failure
-        when: 'App を作成した後に、鍵の登録が失敗しました。登録済みの鍵は `registered` に含まれます。'
+        when: 'App を作成した後に、鍵の登録が失敗しました。登録済みの鍵は `registered` に含まれます。レート制限のエラーによる失敗では、残りの鍵を登録せず、`message` に再開できる時刻を含めます。'
       - kind: git-unresolved
         when: '`directory` が Git リポジトリの外です。'
       - kind: other
@@ -254,7 +254,7 @@ entries:
       - kind: github-not-found
         when: 'PR かリポが GitHub に存在しないか、トークンで読めません。PR が無いときは、画像を送信しません。'
       - kind: github-rate-limit
-        when: 'GitHub の API が rate limit の超過を返しました。'
+        when: 'GitHub の API がレート制限のエラーを返したか、起動した `pr-attach` の実行がレート制限で停止しました。残りの要求は送信しません。失敗の文に、再開できる時刻を含めます。停止した実行の job を再実行すると、残りの画像だけを添付します。'
       - kind: github-api
         when: '`pr-attach` の起動に失敗したか、起動した実行を GitHub が開始しなかったか、実行が 10 分で終わらないか、実行が PAT 以外の理由の `ok: false` を返しました。10 分で終わらない実行は続いているので、画像が後から添付されることもあります。1 分間 job が作成されない実行は、合計 3 回まで起動し直します。GitHub が後から実行を開始することもあります。GitHub Enterprise Server では起動し直さず、実行が見つからないときも含みます。'
       - kind: git-unresolved
@@ -321,7 +321,7 @@ entries:
       - kind: github-not-found
         when: 'PR かリポが GitHub に存在しないか、トークンで読めません。'
       - kind: github-rate-limit
-        when: 'GitHub の API が rate limit の超過を返しました。'
+        when: 'GitHub の API がレート制限のエラーを返したか、起動した `markdown-render` の実行がレート制限で停止しました。残りの要求は送信しません。失敗の文に、再開できる時刻を含めます。'
       - kind: github-api
         when: '`markdown-render` の起動に失敗したか、起動した実行を GitHub が開始しなかったか、実行が 10 分で終わらないか、実行が `ok: false` を返しました。1 分間 job が作成されない実行は、合計 3 回まで起動し直します。GitHub が後から実行を開始することもあります。GitHub Enterprise Server では起動し直さず、実行が見つからないときも含みます。'
       - kind: git-unresolved

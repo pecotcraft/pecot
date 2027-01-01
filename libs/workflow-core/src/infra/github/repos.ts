@@ -3,7 +3,8 @@
 import { isJsonObject, jsonField } from '../../domain/json.js'
 import type { JsonValue } from '../../domain/python-format.js'
 import { GitHubClientBase } from './client.js'
-import { GitHubAPIError, GitHubNotFoundError, GitHubRateLimitError } from './errors.js'
+import type { FindCompleted } from './client.js'
+import { GitHubAPIError, GitHubNotFoundError } from './errors.js'
 import { asArray, isTruthy, requireNumber, requireString } from './payload.js'
 import { MUTATION_CREATE_LINKED_BRANCH, QUERY_GET_BRANCH_REF_BY_NODE, QUERY_GET_REPOSITORY_ID } from './queries.js'
 import { rateLimitResetOf } from './rate-limit.js'
@@ -90,6 +91,7 @@ const ALERTS_PER_PAGE = 100
 const SECRETS_PER_PAGE = 100
 const VARIABLES_PER_PAGE = 30
 const NO_CONTENT = 204
+const UNAUTHORIZED = 401
 const FORBIDDEN = 403
 const NOT_FOUND = 404
 
@@ -101,7 +103,7 @@ export class ReposApi extends GitHubClientBase {
       items = await this.listAll(path, { per_page: perPage }, itemsKey)
     }
     catch (error: unknown) {
-      if (error instanceof GitHubAPIError && (error.statusCode === FORBIDDEN || error.statusCode === NOT_FOUND) && !(error instanceof GitHubRateLimitError)) return undefined
+      if (error instanceof GitHubAPIError && (error.statusCode === FORBIDDEN || error.statusCode === NOT_FOUND)) return undefined
       throw error
     }
     return items.map(item => jsonField(item, 'name')).filter(name => typeof name === 'string')
@@ -114,6 +116,17 @@ export class ReposApi extends GitHubClientBase {
     }
     catch (error: unknown) {
       if (error instanceof GitHubAPIError) return undefined
+      throw error
+    }
+  }
+
+  private async hasBranch(owner: string, repository: string, branch: string): Promise<boolean> {
+    try {
+      await this.getBranchSha(owner, repository, branch)
+      return true
+    }
+    catch (error: unknown) {
+      if (error instanceof GitHubNotFoundError) return false
       throw error
     }
   }
@@ -216,19 +229,21 @@ export class ReposApi extends GitHubClientBase {
 
   /**
   Issue に紐づいたブランチを作り、その名前を返す（gh issue develop と同等）。
-  repositoryId を省くと、Issue と同じリポジトリになる
+  repositoryId を省くと、Issue と同じリポジトリになる。findCompleted は、Issue につながった同じ名前のブランチを返す
   */
-  async createLinkedBranch(issueId: string, oid: string, name: string, repositoryId?: string): Promise<string> {
+  async createLinkedBranch(issueId: string, oid: string, name: string, findCompleted: FindCompleted<string>, repositoryId?: string): Promise<string> {
     const input = {
       issueId,
       oid,
       name,
       ...(repositoryId !== undefined && repositoryId !== '' && { repositoryId }),
     }
-    const result = await this.executeGraphql(MUTATION_CREATE_LINKED_BRANCH, { input })
-    const linkedBranch = jsonField(jsonField(result, 'createLinkedBranch'), 'linkedBranch')
-    if (!isTruthy(linkedBranch)) throw new GitHubAPIError(await this.linkedBranchFailure(repositoryId === undefined || repositoryId === '' ? issueId : repositoryId, name))
-    return requireString(jsonField(jsonField(linkedBranch, 'ref'), 'name'), 'linkedBranch.ref.name')
+    return await this.mutateOnce(async (beforeRetry) => {
+      const result = await this.executeGraphql(MUTATION_CREATE_LINKED_BRANCH, { input }, beforeRetry)
+      const linkedBranch = jsonField(jsonField(result, 'createLinkedBranch'), 'linkedBranch')
+      if (!isTruthy(linkedBranch)) throw new GitHubAPIError(await this.linkedBranchFailure(repositoryId === undefined || repositoryId === '' ? issueId : repositoryId, name))
+      return requireString(jsonField(jsonField(linkedBranch, 'ref'), 'name'), 'linkedBranch.ref.name')
+    }, findCompleted)
   }
 
   /**
@@ -309,8 +324,11 @@ export class ReposApi extends GitHubClientBase {
   ブランチを削除する。保護されたブランチなどは GitHubAPIError
   */
   async deleteBranch(owner: string, repository: string, branch: string): Promise<void> {
-    const response = await this.restRequest('DELETE', `${repositoryPath(owner, repository)}/git/refs/heads/${encodePath(branch)}`)
-    if (!response.isSuccess) this.handleHttpError(response)
+    await this.mutateOnce(async (beforeRetry) => {
+      const response = await this.restRequest('DELETE', `${repositoryPath(owner, repository)}/git/refs/heads/${encodePath(branch)}`, { beforeRetry })
+      if (!response.isSuccess) this.handleHttpError(response)
+      return true
+    }, async () => await this.hasBranch(owner, repository, branch) ? undefined : true)
   }
 
   /**
@@ -362,7 +380,16 @@ export class ReposApi extends GitHubClientBase {
   このクライアントのインストールのトークンを失効させる
   */
   async revokeInstallationToken(): Promise<void> {
-    const response = await this.restRequest('DELETE', '/installation/token')
+    let retryCount = 0
+    const response = await this.restRequest('DELETE', '/installation/token', {
+      // gh のトークンは job のトークンのことがあるので、切り替えて失効させない
+      usesFallbackToken: false,
+      beforeRetry: async () => {
+        await Promise.resolve()
+        retryCount += 1
+      },
+    })
+    if (retryCount > 0 && response.statusCode === UNAUTHORIZED) return
     if (!response.isSuccess) this.handleHttpError(response)
   }
 

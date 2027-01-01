@@ -289,6 +289,7 @@ def test_side_installs_node_only_for_dev() -> None:
             "Checkout",
             "Decide side",
             *expected,
+            "Set up gh",
             "Resolve report sources",
         ]
         for name in expected:
@@ -713,6 +714,7 @@ def test_report_installs_node_on_the_runner_like_version_plan() -> None:
         assert names[4:] == [
             "Download results",
             "Write report sources",
+            "Set up gh",
             "Fetch latest results",
             "Download history",
             "Prepare history",

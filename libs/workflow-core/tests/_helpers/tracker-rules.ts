@@ -1,5 +1,6 @@
 // Tracker を書き直す処理のテスト（actions の tracker-sync）が共有する、GitHub のテストダブルの応答。
 import type { JsonObject } from '../../src/domain/json.js'
+import { timesOf } from './fake-github/server.js'
 import type { ResponseRule } from './fake-github/server.js'
 
 export const WORKFLOW_FIELD = 'PVTSSF_workflow'
@@ -9,7 +10,7 @@ label で引いた Issue の一覧の応答。status が 200 以外なら失敗�
 */
 export function issueListRule(label: string, issues: readonly JsonObject[], status = 200): ResponseRule {
   const body = status === 200 ? issues : { message: 'failure' }
-  return { match: { method: 'GET', path: '/repos/acme/demo/issues', query: { state: 'all', labels: label, per_page: '100' } }, respond: { status, body }, times: 1 }
+  return { match: { method: 'GET', path: '/repos/acme/demo/issues', query: { state: 'all', labels: label, per_page: '100' } }, respond: { status, body }, times: timesOf({ status }) }
 }
 
 /**
@@ -17,7 +18,7 @@ Tracker の Issue の作成の応答。status が 201 以外なら失敗の応�
 */
 export function createdTracker(number: number, status = 201): ResponseRule {
   const body = status === 201 ? { number } : { message: 'boom' }
-  return { match: { method: 'POST', path: '/repos/acme/demo/issues' }, respond: { status, body }, times: 1 }
+  return { match: { method: 'POST', path: '/repos/acme/demo/issues' }, respond: { status, body }, times: timesOf({ status }) }
 }
 
 export interface BoardOptions {
@@ -46,7 +47,7 @@ export function boardRules(number: number, options: Readonly<BoardOptions>): Res
     { match: { operation: 'GetIssueNodeId', variables: { owner: 'acme', repo: 'demo', number } }, respond: { status: 200, body: { data: { repository: { issue: { id: nodeId, title: 'Tracker' } } } } }, times: 1 },
   ]
   if (failsToAdd) {
-    rules.push({ match: { operation: 'AddToProject' }, respond: { status: 502, body: { message: 'boom' } }, times: 1 })
+    rules.push({ match: { operation: 'AddToProject' }, respond: { status: 502, body: { message: 'boom' } }, times: 4 })
     return rules
   }
   rules.push({ match: { operation: 'AddToProject', variables: { projectId: 'PVT_1', contentId: nodeId } }, respond: { status: 200, body: { data: { addProjectV2ItemById: { item: { id: itemId } } } } }, times: 1 })

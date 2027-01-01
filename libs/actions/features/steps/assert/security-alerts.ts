@@ -36,7 +36,7 @@ Given(/^リポジトリに、([\w-]+) の重大度が (critical|high|medium|low)
   alerts.push({ number: alerts.length + 1, state: 'open', details: { dependency: { package: { name } }, security_vulnerability: { severity } } })
 })
 
-Given('リポジトリに、open の alert が 1 件も無い', function (this: World) {
+Given(/^リポジトリに、open の alert が(?: 1 件も)?無い$/u, function (this: World) {
   const remaining = Object.values(alertsOf(this)).flatMap(list => list.alerts.filter(alert => alert.state === 'open'))
   if (remaining.length > 0) throw new Error(`open の alert があります: ${JSON.stringify(remaining)}`)
 })

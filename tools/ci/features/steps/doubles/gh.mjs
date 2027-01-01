@@ -2,7 +2,8 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- GH_DOUBLE のディレクトリだけを読む */
 /* eslint-disable security/detect-object-injection -- 添字は引数の位置 */
 // gh のテストダブル。GH_DOUBLE のディレクトリの api.json と artifacts/ から応答し、GET 以外の要求は calls.log に記録する。
-// GET 以外の要求の本文（--input -）は inputs.jsonl に記録する。
+// GET 以外の要求の本文（--input -）は inputs.jsonl に、すべての要求は requests.log に記録する。
+// failures.json に `<メソッド> <route>` のエラーがあれば、指定した回数だけ、そのエラーを返す。
 // api.json に `<メソッド> <route>` の応答があれば、それを返す。-i を指定すると、本文の前にステータス行とヘッダーを出力する
 import { spawnSync } from 'node:child_process'
 import { appendFileSync, cpSync, existsSync, readFileSync } from 'node:fs'
@@ -55,6 +56,18 @@ function respond(response, options) {
   return done.status ?? 1
 }
 
+// 同じ要求を受けた回数が、指定した回数に達するまで、エラーを返す
+function failureOf(label) {
+  const log = path.join(root, 'requests.log')
+  const received = existsSync(log) ? readFileSync(log, 'utf8').split('\n').filter(line => line === label).length : 0
+  appendFileSync(log, `${label}\n`)
+  const file = path.join(root, 'failures.json')
+  const source = existsSync(file) ? readFileSync(file, 'utf8') : '{}'
+  const failures = new Map(Object.entries(JSON.parse(source)))
+  const failure = failures.get(label)
+  return failure !== undefined && received < failure.times ? failure : undefined
+}
+
 function api({ positional, options }) {
   const fields = options.get('field') ?? []
   const route = fields.length === 0 ? positional[0] : `${positional[0]}?${fields.join('&')}`
@@ -62,6 +75,12 @@ function api({ positional, options }) {
   const file = path.join(root, 'api.json')
   const source = existsSync(file) ? readFileSync(file, 'utf8') : '{}'
   const responses = new Map(Object.entries(JSON.parse(source)))
+  const failure = failureOf(`${method} ${route}`)
+  if (failure !== undefined) {
+    writeHead(`${failure.status} Error`, options)
+    process.stderr.write(`gh: ${failure.message} (HTTP ${failure.status})\n`)
+    return 1
+  }
   if (method !== 'GET') {
     appendFileSync(path.join(root, 'calls.log'), `${method} ${route}\n`)
     if (options.get('input')?.[0] === '-') {

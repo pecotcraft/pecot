@@ -6,7 +6,7 @@ import path from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 
 import { useIsolatedEnvironment } from '../../../../workflow-core/tests/_helpers/environment.js'
-import { useFakeDelay, waits } from '../../../../workflow-core/tests/_helpers/fake-delay.js'
+import { waits } from '../../../../workflow-core/tests/_helpers/fake-delay.js'
 import { installFakeExecutable, readFakeCalls } from '../../../../workflow-core/tests/_helpers/fake-executables.js'
 import type { ResponseRule } from '../../../../workflow-core/tests/_helpers/fake-github/server.js'
 import { makeTemporaryDirectory } from '../../../../workflow-core/tests/_helpers/temporary.js'
@@ -18,11 +18,7 @@ import { callOperation, startOperation, writesOf } from '../../_helpers/github-o
 import { blob, commitAt, deleted, file, matchingReferences, opsBranches, treeOf } from '../../_helpers/ops-branch-rules.js'
 import type { OpsResult } from '../../_helpers/github-ops-case.js'
 
-// 変更の要求の間隔の待機を、待たずに終える
-vi.mock('node:timers/promises', async () => await import('../../../../workflow-core/tests/_helpers/fake-delay.js'))
-
 useIsolatedEnvironment()
-useFakeDelay()
 
 const REPO = '/repos/acme/demo'
 const BRANCH = 'pecot-attach/k3v9q2xa'
@@ -50,6 +46,10 @@ interface FakeGhOptions {
   api rate_limit の出力。省くと、レート制限の残りがある
   */
   readonly rateLimit?: string
+  /**
+  1 回目の pr edit だけを失敗させる。attached なら、失敗の前に本文の参照を URL に置き換える
+  */
+  readonly failsOnce?: 'attached' | 'not-attached'
 }
 
 // gh のテストダブル。api はレート制限の残りを、pr view は body を出す。pr edit は記録を gh.seen に書き、stderr と終了コードを決める
@@ -60,9 +60,11 @@ function fakeGh(options: FakeGhOptions = {}): FakeGh {
   writeFileSync(bodyFile, `${options.body ?? '![shot](./shot.png)'}\n`)
   installFakeExecutable(bin, 'gh', [
     `if [ "$1" = api ]; then ${options.rateLimit ?? `printf '%s' '{"resources":{"core":{"remaining":5000,"reset":1800000000},"graphql":{"remaining":5000,"reset":1800000000}}}'`}; exit; fi`,
-    `if [ "$2" = view ]; then cat '${bodyFile}'; printf '%s' '${options.stderr ?? ''}' >&2; exit ${String(options.viewExitCode ?? 0)}; fi`,
+    `if [ "$2" = view ]; then cat '${bodyFile}'; printf '%s' '${options.viewExitCode === undefined ? '' : options.stderr ?? ''}' >&2; exit ${String(options.viewExitCode ?? 0)}; fi`,
     String.raw`{ printf 'cwd=%s\n' "$PWD"; printf 'token=%s\n' "$GH_TOKEN"; printf 'host=%s\n' "$GH_HOST"; printf 'repo=%s\n' "$GH_REPO"; for f in *; do printf 'file:%s=%s\n' "$f" "$(cat "$f")"; done; } > '${seenFile}'`,
     ...options.failing === undefined ? [] : [`case "$*" in *'./${options.failing}'*) ;; *) exit 0 ;; esac`],
+    ...options.failsOnce === undefined ? [] : [`if [ -e '${bin}/retried' ]; then exit 0; fi; : > '${bin}/retried'`],
+    ...options.failsOnce === 'attached' ? [`echo '![shot](https://github.com/user-attachments/assets/1)' > '${bodyFile}'`] : [],
     `printf '%s' '${options.stderr ?? ''}' >&2`,
     `exit ${String(options.exitCode ?? 0)}`,
     '',
@@ -105,6 +107,12 @@ async function attach(rules: readonly ResponseRule[], gh: Readonly<FakeGh>, opti
   const result = await whenStep('pr-attach を呼び出す', async () => await callOperation('pr-attach', { pr: 12, branch: options.branch ?? BRANCH }, github, setup))
   return { result, runnerTemporary }
 }
+
+const UPLOAD_RETRIES: readonly { readonly name: string, readonly failsOnce: 'attached' | 'not-attached', readonly body: string, readonly code: number, readonly edits: number }[] = [
+  { name: '本文に参照が残っていると、添付を 1 回だけ再送する', failsOnce: 'not-attached', body: '![shot](./shot.png)', code: 0, edits: 2 },
+  { name: '本文の参照が URL に置き換わっていると、添付を再送せずに成功する', failsOnce: 'attached', body: '![shot](./shot.png)', code: 0, edits: 1 },
+  { name: '最初から本文に参照が無かった画像は、再送せずに失敗する', failsOnce: 'not-attached', body: '概要', code: 1, edits: 1 },
+]
 
 describe('github ops', () => {
   it('pr-attach を呼ぶと、ブランチの画像を置いたディレクトリで attach-token の gh を起こし、ブランチを消す', async (context) => {
@@ -273,7 +281,7 @@ describe('github ops', () => {
       expect(result.code).toBe(1)
       expect(result.line).toMatchObject({ ok: false, error: { kind: 'github-api' } })
       expect(result.message).toContain('gh pr view failed (exit 1): HTTP 502: Bad Gateway')
-      expect(readFakeCalls(gh.bin, 'gh').map(call => call[1])).toEqual(['rate_limit', 'view'])
+      expect(readFakeCalls(gh.bin, 'gh').map(call => call[1])).toEqual(['rate_limit', 'view', 'view', 'view', 'view'])
       expect(writesOf(result.github.requests())).toEqual([`DELETE ${REPO}/git/refs/heads/${BRANCH}`])
     })
   })
@@ -456,6 +464,16 @@ describe('github ops', () => {
       expect(result.result).toMatchObject({ files: [], deleted_branches: [BRANCH] })
       expect(editsOf(gh)).toEqual([])
       expect(writesOf(result.github.requests())).toEqual([`DELETE ${REPO}/git/refs/heads/${BRANCH}`])
+    })
+  })
+
+  it.for(UPLOAD_RETRIES)('pr-attach で画像の添付に 502 が返り、$name', async ({ failsOnce, body, code, edits }) => {
+    await explains('`pr-attach` の画像の添付の再送のテストです。`gh pr edit` に 502 が返った場合に、PR の本文の参照から添付の完了を判定し、画像が重複しないように再送を決めることを確認します。')
+    const gh = givenStepSync('1 回目の添付だけが 502 で失敗する gh のテストダブルを作成する', () => fakeGh({ stderr: 'HTTP 502: Bad Gateway (https://api.github.com/graphql)', exitCode: 1, failsOnce, body }))
+    const { result } = await attach([...opsBranches([[BRANCH, HEAD]], []), treeOf(HEAD, [file('shot.png', 'b1')]), blob('b1', 'PNG-A'), deleted(BRANCH)], gh)
+    await thenStep('終了コードと、添付の呼び出しの回数が合う', () => {
+      expect(result.code).toBe(code)
+      expect(editsOf(gh)).toHaveLength(edits)
     })
   })
 })

@@ -1,6 +1,6 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- パスは一時ディレクトリと、このリポの中の決まった場所 */
 import assert from 'node:assert/strict'
-import { copyFileSync, existsSync, mkdirSync, readFileSync, symlinkSync } from 'node:fs'
+import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, symlinkSync } from 'node:fs'
 import path from 'node:path'
 
 import { Given, Then, When } from '@cucumber/cucumber'
@@ -8,10 +8,11 @@ import { Given, Then, When } from '@cucumber/cucumber'
 import { FAILURE_STATUS } from './outcome.steps.ts'
 import { addFile, branchHead, cleanUpLater, cloneSandbox, deleteBranchLater, limitedToken, removeFile, requireTemporaryRepository, sandboxSlug, waitForCompletedRun } from './sandbox-github.ts'
 import type { CiWorld, GitResponse } from './world.ts'
-import { commandPath, commitFile, DOUBLES, git, doesGitSucceed, gitCalls, installGh, PEELED, record, REPOSITORY, respondGit, runScript, text, workflowStep, writeExecutable, writeFile } from './world.ts'
+import { addPaths, commandPath, commitFile, DOUBLES, doesGitSucceed, failGh, git, gitCalls, installGh, list, PEELED, record, REPOSITORY, respondGit, runScript, text, workflowStep, writeExecutable, writeFile } from './world.ts'
 
 const BRANCH = 'release/run-1-1'
-const SHA_STEPS = ['Check sha input', 'Verify sha', 'Check system integration tests']
+// リリースの前の確認の最後の step
+const LAST_CHECK = 'Check system integration tests'
 const REPOSITORY_SLUG = 'acme-labs/example-repo'
 const INTEGRATION = '.github/workflows/system-integration.yml'
 const INTEGRATION_RUNS = `repos/${REPOSITORY_SLUG}/actions/workflows/system-integration.yml/runs?branch=main&event=push&per_page=100`
@@ -38,6 +39,7 @@ function createScene(world: CiWorld): Scene {
   git(world.directory, ['clone', '-q', origin, other])
   mkdirSync(path.join(work, 'tools/ci/bin'), { recursive: true })
   for (const script of ['release-land.sh', 'check-main-system-integration.sh']) copyFileSync(path.join(REPOSITORY, 'tools/ci/bin', script), path.join(work, 'tools/ci/bin', script))
+  cpSync(path.join(REPOSITORY, 'tools/ci/src'), path.join(work, 'tools/ci/src'), { recursive: true })
   mkdirSync(path.join(work, '.pecot/tmp/release'), { recursive: true })
   return { origin, work, other }
 }
@@ -171,8 +173,8 @@ function runUrl(number: number): string {
 }
 
 // main のシステム統合テストの実行の一覧を、gh のテストダブルに用意する
-function respondIntegration(world: CiWorld, runs: readonly IntegrationRun[]): void {
-  installGh(world, {
+function respondIntegration(world: CiWorld, runs: readonly IntegrationRun[]): string {
+  return installGh(world, {
     [INTEGRATION_RUNS]: {
       workflow_runs: runs.map(({ number, commit, status, conclusion }) => ({ id: number, run_number: number, path: INTEGRATION, event: 'push', head_branch: 'main', head_sha: commit, status, conclusion, html_url: runUrl(number) })),
     },
@@ -182,18 +184,22 @@ function respondIntegration(world: CiWorld, runs: readonly IntegrationRun[]): vo
 // release.yml の sha の確認の step と Run release の runCmd を、ワークフローと同じ順に実行する
 function runWorkflow(world: CiWorld, isDryRun: boolean, sha: string): void {
   const { work } = createScene(world)
-  const environment = { DRY_RUN: String(isDryRun), INPUT_SHA: sha, GITHUB_REPOSITORY: REPOSITORY_SLUG }
+  const paths = path.join(world.directory, 'github-path')
+  writeFile(paths, '')
+  const environment = { DRY_RUN: String(isDryRun), INPUT_SHA: sha, GITHUB_REPOSITORY: REPOSITORY_SLUG, GITHUB_WORKSPACE: work, GITHUB_PATH: paths, RUNNER_TEMP: world.subdirectory('runner') }
   // リリースを止める Given が無ければ、main の先頭の commit で成功している
   if (world.environment['GH_DOUBLE'] === undefined) respondIntegration(world, [{ number: 1, commit: originReference(world, 'refs/heads/main'), status: 'completed', conclusion: 'success' }])
-  for (const name of SHA_STEPS) {
+  const { index, names } = workflowStep('release.yml', 'release', LAST_CHECK)
+  const checks = list(names).slice(0, Number(index) + 1).map(name => text(name))
+  for (const name of checks) {
     const step = workflowStep('release.yml', 'release', name)
-    if (isDryRun && step['if'] === '${{ !inputs.dry-run }}') continue
-    const source = text(step['run'])
-    const run = world.run('bash', ['-e', stepScript(world, name, source)], work, environment)
+    if (step['run'] === undefined || (isDryRun && step['if'] === '${{ !inputs.dry-run }}')) continue
+    const run = world.run('bash', ['-e', stepScript(world, name, text(step['run']))], work, environment)
     if (run.status !== 0) {
       world.values.set('FAILED_STEP', name)
       return
     }
+    addPaths(world, paths)
   }
   if (environment.INPUT_SHA !== '') git(work, ['checkout', '-q', '--detach', environment.INPUT_SHA])
   const stubs = world.subdirectory('stubs')
@@ -369,6 +375,15 @@ Given('1 つ前の commit のシステム統合テストが、成功している
   ])
 })
 
+Given('main のシステム統合テストの最新の結果が成功になっている', function (this: CiWorld) {
+  createScene(this)
+  respondIntegration(this, [{ number: 7, commit: this.value('BASE'), status: 'completed', conclusion: 'success' }])
+})
+
+Given('GitHub が、システム統合テストの結果の 1 回目の取得にだけ、502 のエラーを返す', function (this: CiWorld) {
+  failGh(this.environment['GH_DOUBLE'] ?? '', { [`GET ${INTEGRATION_RUNS}`]: { status: 502, message: 'Server Error', times: 1 } })
+})
+
 Given('GitHub の main で、システム統合テストの最新の実行が失敗している', async function (this: CiWorld) {
   requireTemporaryRepository()
   const content = 'name: system-integration\non:\n  push:\n    branches: [main]\njobs:\n  tests:\n    runs-on: ubuntu-latest\n    steps:\n      - name: Fail\n        run: exit 1\n'
@@ -384,16 +399,18 @@ Given('GitHub の main で、システム統合テストの最新の実行が失
 
 // リリースの前の確認のうち、システム統合テストの確認で失敗したことを確認する
 function expectIntegrationFailure(world: CiWorld): void {
-  assert.equal(world.values.get('FAILED_STEP'), 'Check system integration tests', world.last.stdout + world.last.stderr)
+  assert.equal(world.values.get('FAILED_STEP'), LAST_CHECK, world.last.stdout + world.last.stderr)
 }
 
 When('GitHub が、システム統合テストの結果の確認を開始する', function (this: CiWorld) {
   runScript(this, 'bash tools/ci/bin/check-main-system-integration.sh $SHA', REPOSITORY, { GITHUB_REPOSITORY: sandboxSlug() })
 })
 
-When('開発者が、main の commit のリリースを開始する', function (this: CiWorld) {
-  runWorkflow(this, false, this.value('BASE'))
-})
+for (const step of ['開発者が、main の commit のリリースを開始する', '開発者が、リリースの本番を開始する']) {
+  When(step, function (this: CiWorld) {
+    runWorkflow(this, false, this.value('BASE'))
+  })
+}
 
 When('開発者が、指定した commit のリリースを開始する', function (this: CiWorld) {
   runWorkflow(this, false, this.value('SHA'))
@@ -421,6 +438,11 @@ Then('リリースが開始されない', function (this: CiWorld) {
     },
     { before: true, nx: '', tags: '', requests: '', main: this.value('BASE') },
   )
+})
+
+Then('リリースの前の確認が成功し、リリースの処理が開始される', function (this: CiWorld) {
+  assert.equal(this.values.get('FAILED_STEP'), undefined, this.last.stdout + this.last.stderr)
+  assert.match(doubleLog(this), /^exec nx release /mv)
 })
 
 Then('main の先頭が、リリースのコミットになる', function (this: CiWorld) {

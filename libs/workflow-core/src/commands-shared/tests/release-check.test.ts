@@ -1,25 +1,30 @@
 // リリース前の確認 runReleaseCheck。GitHub はサーバのテストダブルにする。
 // 利用者に約束する動作は、libs/actions/features/release-check.feature のシナリオで確認する。
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { givenStepSync, thenStepSync, whenStep } from '../../../tests/_helpers/step.js'
 import { capture } from '../../../tests/_helpers/captured-io.js'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { useFakeDelay } from '../../../tests/_helpers/fake-delay.js'
+import { timesOf } from '../../../tests/_helpers/fake-github/server.js'
 import type { ResponseRule } from '../../../tests/_helpers/fake-github/server.js'
-import { startServer, useFakeGithub } from '../../infra/github/tests/fake-client.js'
+import { remainingRequests, startServer, useFakeGithub } from '../../infra/github/tests/fake-client.js'
 import { CommandExit } from '../command-definition.js'
 import { runReleaseCheck } from '../release-check.js'
 // 案内のコマンドの形を登録する
 import '../../../tests/_helpers/hint-commands.js'
 
+vi.mock('node:timers/promises', async () => await import('../../../tests/_helpers/fake-delay.js'))
+
 useFakeGithub()
+useFakeDelay()
 
 const REPOSITORY = '/repos/acme/demo'
 const OPEN = { state: 'open', per_page: '100' }
 const SECRET = { state: 'open', hide_secret: 'true', per_page: '100' }
 
 function listRule(kind: string, query: Readonly<Record<string, string>>, body: unknown, status = 200): ResponseRule {
-  return { match: { method: 'GET', path: `${REPOSITORY}/${kind}/alerts`, query }, respond: { status, body }, times: 1 }
+  return { match: { method: 'GET', path: `${REPOSITORY}/${kind}/alerts`, query }, respond: { status, body }, times: timesOf({ status }) }
 }
 
 interface Alerts {
@@ -30,6 +35,7 @@ interface Alerts {
 
 function alertRules(alerts: Readonly<Alerts> = {}): ResponseRule[] {
   return [
+    remainingRequests(),
     alerts.dependabot ?? listRule('dependabot', OPEN, []),
     alerts.codeScanning ?? listRule('code-scanning', OPEN, []),
     alerts.secretScanning ?? listRule('secret-scanning', OPEN, []),

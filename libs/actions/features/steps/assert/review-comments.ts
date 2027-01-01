@@ -5,6 +5,7 @@ import { commentEvent, MAINTAINER, pullRequestEvent, pullRequestFactsOf } from '
 import type { EventFactory } from '../../support/events.js'
 import { addEarlierFindings, reviewScenarioOf } from '../../support/review.js'
 import { finishRun, placeWorkflow, requireReviewed, runOnEvent, stateOf } from './workflow-runs.js'
+import type { GhFailure } from './workflow-runs.js'
 
 const TRIGGER_PHRASE = '@pecotbot review'
 const LIST_MISSING = '自動レビューが指摘の一覧を投稿せずに終了しました'
@@ -40,7 +41,7 @@ function requireText(world: World, text: string): void {
 
 // Given
 
-Given('レビューの結果の無い PR がある', async function (this: World) {
+Given(/^(?:レビューの結果の無い|指摘の一覧が投稿されていない) PR がある$/u, async function (this: World) {
   await useReviewWorkflow(this)
 })
 
@@ -75,7 +76,28 @@ Given('自動レビューが、PR に指摘の一覧を投稿した', function (
   Object.assign(reviewScenarioOf(this), { isListPosted: true, inlineFindings: 1 })
 })
 
+Given('PR の自動レビューが実行されている', async function (this: World) {
+  await useReviewWorkflow(this)
+})
+
+function rejectPullRead(world: World, call: GhFailure['call'], message: string, isOnce: boolean): void {
+  stateOf(world).ghFailures.push({ call, message, isOnce })
+}
+
+Given(/^GitHub が、PR の(差分の)?取得を「(.+)」のエラーで拒否する$/u, function (this: World, difference: string | null, message: string) {
+  rejectPullRead(this, difference === null ? 'read' : 'diff', `gh: ${message} (HTTP 403)`, false)
+})
+
+Given('GitHub が、PR の 1 回目の取得にだけ、502 のエラーを返す', function (this: World) {
+  rejectPullRead(this, 'read', 'gh: HTTP 502', true)
+})
+
 // When
+
+When('GitHub が、自動レビューのワークフローを開始する', async function (this: World) {
+  await useReviewWorkflow(this)
+  await runOnEvent(this, commentEvent(MAINTAINER, 'MEMBER', TRIGGER_PHRASE))
+})
 
 When('自動レビューが、{int} ターンで終了する', async function (this: World, turns: number) {
   reviewScenarioOf(this).ending = { kind: 'finished', turns }
@@ -91,7 +113,7 @@ When('自動レビューが、指摘を投稿せずに「どちらで進めま�
   await reviewWithoutList(this, pullRequestEvent('opened', MAINTAINER, pullRequestFactsOf(this)))
 })
 
-When('自動レビューが、指摘の一覧を投稿せずに終了する', async function (this: World) {
+When(/^自動レビューが(?:、指摘の一覧を投稿せずに)?終了する$/u, async function (this: World) {
   await reviewWithoutList(this, pullRequestEvent('opened', MAINTAINER, pullRequestFactsOf(this)))
 })
 
@@ -151,6 +173,11 @@ Then('コメントに、commit の push でレビューできるという案内�
   if (notice.includes('push')) throw new Error(`コメントに、commit の push の案内があります: ${notice}`)
 })
 
-Then('PR のレビューが、もう一度実行される', function (this: World) {
+Then('PR に、レビューの停止のコメントが表示されない', function (this: World) {
+  const { notices } = reviewScenarioOf(this)
+  if (notices.length > 0) throw new Error(`レビューの停止のコメントがあります: ${notices.join(' / ')}`)
+})
+
+Then(/^PR のレビューが(?:、もう一度実行|開始)される$/u, function (this: World) {
   requireReviewed(this, true)
 })

@@ -89,6 +89,13 @@ export class PullsApi extends IssuesApi {
     return requireValue(pullRequest, 'pullRequest')
   }
 
+  // 指定した PR をすべて含むスタック
+  private async findStackOfAll(owner: string, repository: string, pullRequestNumbers: readonly number[]): Promise<PullRequestStack | undefined> {
+    const last = pullRequestNumbers.at(-1)
+    const stack = last === undefined ? undefined : await this.getStackOfPullRequest(owner, repository, last)
+    return stack !== undefined && pullRequestNumbers.every(number => stack.pullRequests.includes(number)) ? stack : undefined
+  }
+
   /**
   head のブランチ名で PR を引く（open・closed・merged。新しい順に先頭 20 件）。
   20 件に収まらないときは hasNextPage が真。リポが無ければ GitHubNotFoundError
@@ -149,20 +156,22 @@ export class PullsApi extends IssuesApi {
   スタックを作る。pullRequestNumbers は親から子の順
   */
   async createStack(owner: string, repository: string, pullRequestNumbers: readonly number[]): Promise<PullRequestStack> {
-    return readStack(await this.restJson('POST', `${repositoryPath(owner, repository)}/stacks`, {
+    return await this.mutateOnce(async beforeRetry => readStack(await this.restJson('POST', `${repositoryPath(owner, repository)}/stacks`, {
       json: { pull_requests: [...pullRequestNumbers] },
       apiVersion: STACKS_API_VERSION,
-    }))
+      beforeRetry,
+    })), async () => await this.findStackOfAll(owner, repository, pullRequestNumbers))
   }
 
   /**
   既にあるスタックの一番上に PR を足す。pullRequestNumbers は下からの順
   */
   async addToStack(owner: string, repository: string, stackNumber: number, pullRequestNumbers: readonly number[]): Promise<PullRequestStack> {
-    return readStack(await this.restJson('POST', `${repositoryPath(owner, repository)}/stacks/${String(stackNumber)}/add`, {
+    return await this.mutateOnce(async beforeRetry => readStack(await this.restJson('POST', `${repositoryPath(owner, repository)}/stacks/${String(stackNumber)}/add`, {
       json: { pull_requests: [...pullRequestNumbers] },
       apiVersion: STACKS_API_VERSION,
-    }))
+      beforeRetry,
+    })), async () => await this.findStackOfAll(owner, repository, pullRequestNumbers))
   }
 
   /**

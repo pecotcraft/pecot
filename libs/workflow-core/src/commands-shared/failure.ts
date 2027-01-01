@@ -2,7 +2,7 @@
 // 値の誤り（InvalidValueError）と OS のエラーも同じ行にする。上のどれでもない例外はプログラムの誤りなので、伝える。
 import { ConfigError } from '../domain/config.js'
 import { PecotError, InvalidValueError, ProjectRootNotFoundError } from '../domain/errors.js'
-import { GitHubAPIError, GitHubAuthError, GitHubNotFoundError, GitHubRateLimitError, RateLimitStop } from '../infra/github/errors.js'
+import { GitHubAPIError, GitHubAuthError, GitHubNotFoundError, RateLimitStop } from '../infra/github/errors.js'
 import { OsError } from '../infra/os-error.js'
 import { logOf } from '../domain/git-output.js'
 import { hintedTextOf } from './command-hint.js'
@@ -21,11 +21,11 @@ export function isReportableFailure(error: unknown): error is Error {
   return error instanceof PecotError || error instanceof InvalidValueError || error instanceof OsError
 }
 
-export function reportFailure(error: Readonly<Error>, io: CommandIo): void {
+export function reportFailure(error: Readonly<Error>, io: CommandIo, text: string = error.message): void {
   const out = createOutput(false, io)
   const log = logOf(error)
   if (log !== undefined) out.log(log)
-  out.error(hintedTextOf(error) ?? error.message)
+  out.error(hintedTextOf(error) ?? text)
 }
 
 // 子クラスを親より先に並べる
@@ -35,7 +35,6 @@ export const KIND_BY_CLASS: readonly (readonly [abstract new (...arguments_: nev
   [AbortedError, ABORTED_KIND],
   [GitHubAuthError, 'github-auth'],
   [GitHubNotFoundError, 'github-not-found'],
-  [GitHubRateLimitError, 'github-rate-limit'],
   [RateLimitStop, 'github-rate-limit'],
   [GitHubAPIError, 'github-api'],
   [ConfigError, 'config-invalid'],
@@ -65,6 +64,6 @@ export function exitCodeOfFailure(error: unknown, io: CommandIo): number {
   }
   if (!isReportableFailure(error)) throw error
   io.failureKind?.(kindOfFailure(error))
-  reportFailure(error, io)
+  reportFailure(error, io, error instanceof RateLimitStop ? error.toolMessage : undefined)
   return FAILURE_EXIT_CODE
 }

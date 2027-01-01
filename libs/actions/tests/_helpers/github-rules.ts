@@ -1,4 +1,5 @@
 // GitHub サーバのテストダブルの応答の規則と、受けた要求の読み方。board sync と session finish のテストが共有する。
+import { timesOf } from '../../../workflow-core/tests/_helpers/fake-github/server.js'
 import type { RecordedRequest, ResponseRule } from '../../../workflow-core/tests/_helpers/fake-github/server.js'
 
 /**
@@ -13,7 +14,8 @@ REST の応答の規則。body が無ければ空の本文（204 は本文なし
 */
 export function restRule(method: string, requestPath: string, status: number, body?: unknown): ResponseRule {
   const payload = status === 204 ? { text: '' } : (body === undefined ? {} : { body })
-  return { match: { method, path: requestPath }, respond: { status, ...payload }, times: 1 }
+  const respond = { status, ...payload }
+  return { match: { method, path: requestPath }, respond, times: timesOf(respond) }
 }
 
 export interface RemainingRequests {

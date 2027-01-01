@@ -1,19 +1,14 @@
 // github-ops の action の、どの operation にも共通の振る舞い（結果の行・入力の誤り・GitHub の失敗）を確かめる。
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 import { useIsolatedEnvironment } from '../../../../workflow-core/tests/_helpers/environment.js'
-import { useFakeDelay } from '../../../../workflow-core/tests/_helpers/fake-delay.js'
 import { explains } from '../../_helpers/explains.js'
 import { givenStep, thenStep, whenStep } from '../../_helpers/step.js'
 import { verifies } from '../../_helpers/verifies.js'
 import { restRule } from '../../_helpers/github-rules.js'
 import { callOperation, startOperation } from '../../_helpers/github-ops-case.js'
 
-// 変更の要求の間隔の待機を、待たずに終える
-vi.mock('node:timers/promises', async () => await import('../../../../workflow-core/tests/_helpers/fake-delay.js'))
-
 useIsolatedEnvironment()
-useFakeDelay()
 
 const REPOSITORY_RESPONSE = { default_branch: 'main', delete_branch_on_merge: true, owner: { type: 'Organization' } }
 
@@ -89,7 +84,7 @@ describe('github ops', () => {
   it('GitHub への接続が切れると、ok: false・github-api の行を出す', async (context) => {
     await verifies(context, 'PA-GITHUB-OPS-03')
     await explains('`github-ops` の action の、接続の失敗のテストです。GitHub が応答を返さずに接続を切ったとき、`github-api` の結果の行を出して失敗することを確認します。')
-    const github = await givenStep('接続を切る GitHub のテストダブルを起動する', async () => await startOperation([{ match: { method: 'GET', path: '/repos/acme/demo' }, respond: { status: 200, disconnect: true }, times: 1 }]))
+    const github = await givenStep('接続を切る GitHub のテストダブルを起動する', async () => await startOperation([{ match: { method: 'GET', path: '/repos/acme/demo' }, respond: { status: 200, disconnect: true }, times: 4 }]))
     const result = await whenStep('repo-settings を呼び出す', async () => await callOperation('repo-settings', {}, github))
     await thenStep('終了コード 1 と github-api の結果の行を返す', () => {
       expect(result.code).toBe(1)

@@ -50,10 +50,6 @@ export function projectConfig(host: string): { readonly path: string, readonly c
 const MERGED_BY_PULL_REQUEST: IssueSpec = { number: ISSUE, state: 'CLOSED', branch: TASK_BRANCH, pullRequests: [{ number: PULL_REQUEST, head: TASK_BRANCH, state: 'MERGED' }] }
 const CLOSED_WITHOUT_PULL_REQUEST: IssueSpec = { number: ISSUE, state: 'CLOSED' }
 
-function rateLimit(): ResponseRule {
-  return restRule('GET', '/rate_limit', 200, { resources: { graphql: { limit: 5000, used: 100, remaining: 4900, reset: 1_800_000_000 } } })
-}
-
 function boardItem(id: string, number: number, column: string, state: string): unknown {
   return {
     id,
@@ -75,7 +71,7 @@ function fieldWrite(optionId: string): ResponseRule {
 Issue の無いボードを読む、board-sync の action への応答
 */
 export function emptyBoard(): readonly ResponseRule[] {
-  return [rateLimit(), boardRead([]), rateLimit()]
+  return [boardRead([])]
 }
 
 /**
@@ -84,11 +80,9 @@ export function emptyBoard(): readonly ResponseRule[] {
 export function boardWithWaitingIssue(closedBy: 'pull-request' | 'hand'): readonly ResponseRule[] {
   const isMerged = closedBy === 'pull-request'
   return [
-    rateLimit(),
     boardRead([boardItem('PVTI_12', ISSUE, 'Archived', 'CLOSED'), boardItem(WAITING_ITEM, WAITING_ISSUE, 'Blocked', 'OPEN')]),
     prerequisitesRule({ number: WAITING_ISSUE, blockedBy: [isMerged ? MERGED_BY_PULL_REQUEST : CLOSED_WITHOUT_PULL_REQUEST] }),
     fieldWrite(isMerged ? READY_OPTION : NEEDS_ATTENTION_OPTION),
-    rateLimit(),
   ]
 }
 
@@ -248,6 +242,13 @@ export function workflowSetup(ownerType: 'Organization' | 'User'): readonly Resp
     ...kinds.map(([kind = '', key = '']) => restRule('GET', `${OPS_REPO}/actions/${kind}`, 200, { total_count: 0, [key]: [] })),
     restRule('DELETE', TOKEN_REVOKE_PATH, 204),
   ]
+}
+
+/**
+job の終了時の、GitHub App のトークンの失効への応答。発行した job だけが要求する
+*/
+export function tokenRevocation(): ResponseRule {
+  return { ...restRule('DELETE', TOKEN_REVOKE_PATH, 204), times: Number.MAX_SAFE_INTEGER, isOptional: true }
 }
 
 export function repositorySettings(): ResponseRule {

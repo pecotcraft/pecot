@@ -1,8 +1,9 @@
 // IssuesApi のテスト。GitHub はサーバのテストダブル（tests/fake-github）にする。
 // 対応する Python のテストは cli/tests/core/test_github.py（対応表は .pecot/work/1315/test-map-D2.md）。
 // get_issue_slim の期待結果は、同じ応答を Python の GitHubClient に渡して得た辞書。
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { useFakeDelay } from '../../../../tests/_helpers/fake-delay.js'
 import { givenStep, givenStepSync, thenStep, whenStep } from '../../../../tests/_helpers/step.js'
 
 import { JSON_NULL } from '../../../domain/json-null.js'
@@ -10,9 +11,12 @@ import { DependenciesUnsupportedError, GitHubAPIError, GitHubAuthError, GitHubNo
 import type { ResponseRule } from '../../../../tests/_helpers/fake-github/server.js'
 import type { GitHubClient } from '../index.js'
 import { QUERY_GET_ISSUE_PREREQUISITES } from '../queries.js'
-import { failure, graphqlData, graphqlError, graphqlRequests, rejection, restRequests, restResponse, startClient, useFakeGithub } from './fake-client.js'
+import { failure, graphqlData, graphqlError, graphqlRequests, notCompleted, rejection, restRequests, restResponse, startClient, useFakeGithub } from './fake-client.js'
+
+vi.mock('node:timers/promises', async () => await import('../../../../tests/_helpers/fake-delay.js'))
 
 useFakeGithub()
+useFakeDelay()
 
 describe('createIssue', () => {
   it('タイトル・本文・ラベルを渡した場合は、JSON の本文を POST し、応答の Issue を返す', async () => {
@@ -108,7 +112,7 @@ describe('addIssueComment', () => {
       const { client, server } = await startClient([restResponse('POST', '/repos/owner/repo/issues/123/comments', { status: 201, body: { id: 456, body: 'Test comment' } })])
       return { client, server }
     })
-    const result = await whenStep('Issue にコメントを追加する', async () => await client.addIssueComment('owner', 'repo', 123, 'Test comment'))
+    const result = await whenStep('Issue にコメントを追加する', async () => await client.addIssueComment('owner', 'repo', 123, 'Test comment', notCompleted))
     await thenStep('応答のコメントを返し、コメントの本文を POST で送る', () => {
       expect(result).toEqual({ id: 456, body: 'Test comment' })
       expect(restRequests(server).map(({ body }) => body)).toEqual([{ body: 'Test comment' }])
@@ -123,7 +127,7 @@ describe('addIssueComment の失敗', () => {
       const { client, server } = await startClient([restResponse('POST', '/repos/owner/repo/issues/999/comments', { status: 404, text: 'Not Found' })])
       return { client, server }
     })
-    const error = await whenStep('Issue にコメントを追加する', () => rejection(client.addIssueComment('owner', 'repo', 999, 'x')))
+    const error = await whenStep('Issue にコメントを追加する', () => rejection(client.addIssueComment('owner', 'repo', 999, 'x', notCompleted)))
     await thenStep('リソースが無いことを示す GitHubNotFoundError の例外を発生させる', () => {
       expect(error).toMatchObject(
         failure(GitHubNotFoundError, `resource not found: ${server.url}/repos/owner/repo/issues/999/comments`, { statusCode: 404 }),

@@ -1,10 +1,10 @@
 // Dependabot alert の取得元を、GitHub の REST で満たす実体。型は domain/dependabot-source.ts の DependabotSource。
-// 例外を結果の種類（kind）に直す。レート制限は rateLimited、その他の 403 は forbidden、他の API エラーは failure。
-// 通信の失敗は network にする。
+// 例外を結果の種類（kind）に直す。403 は forbidden、他の API エラーは failure。
+// 通信の失敗は network にする。レート制限の RateLimitStop は変換しない。
 
 import type { DependabotAlert, DependabotFailure, DependabotResult, DependabotSource } from '../../domain/dependabot-source.js'
 import { TransportFailure } from './client.js'
-import { GitHubAPIError, GitHubRateLimitError } from './errors.js'
+import { GitHubAPIError } from './errors.js'
 import { responseMessage } from './response-message.js'
 
 const FORBIDDEN = 403
@@ -26,7 +26,6 @@ async function capture<T>(action: () => Promise<T>): Promise<DependabotResult<T>
     return { kind: 'ok', value: await action() }
   }
   catch (error: unknown) {
-    if (error instanceof GitHubRateLimitError) return { kind: 'rateLimited', failure: failureOf(error) }
     if (error instanceof GitHubAPIError) return { kind: error.statusCode === FORBIDDEN ? 'forbidden' : 'failure', failure: failureOf(error) }
     if (error instanceof TransportFailure) return { kind: 'network', message: error.message }
     throw error

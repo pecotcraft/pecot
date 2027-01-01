@@ -29,6 +29,9 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Set up gh
+        run: echo "$GITHUB_WORKSPACE/tools/ci/src/gh" >> "$GITHUB_PATH"
+
       - name: Create sandbox token
         id: sandbox-token
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
@@ -39,6 +42,7 @@ jobs:
           repositories: pecot-sandbox
           permission-contents: write
           permission-workflows: write
+          skip-token-revoke: ${{ env.PECOT_RATE_LIMITED == 'true' }}
 
       - name: Sync sandbox workflows
         env:

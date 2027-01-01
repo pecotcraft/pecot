@@ -4,11 +4,13 @@
 import { describe, expect, it, vi } from 'vitest'
 import { givenStep, thenStepSync, whenStep } from '../../../tests/_helpers/step.js'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { useFakeDelay } from '../../../tests/_helpers/fake-delay.js'
 
 import { capture } from '../../../tests/_helpers/captured-io.js'
 import type { CapturedIo } from '../../../tests/_helpers/captured-io.js'
 import { prerequisitesRule } from '../../../tests/_helpers/prerequisites.js'
 import type { TargetSpec } from '../../../tests/_helpers/prerequisites.js'
+import { timesOf } from '../../../tests/_helpers/fake-github/server.js'
 import type { ResponseRule } from '../../../tests/_helpers/fake-github/server.js'
 import { parseProjectConfig } from '../../domain/config.js'
 import type { ProjectConfig } from '../../domain/config.js'
@@ -24,13 +26,11 @@ import type { WaitingCheck } from '../pr-waiting.js'
 // 案内のコマンドの形を登録する
 import '../../../tests/_helpers/hint-commands.js'
 
-// 時計のテストダブルは HTTP の待ちも進めてしまうので、読み直しの前の待ちだけを即座に終える
-const { delay } = vi.hoisted(() => ({ delay: vi.fn(async (): Promise<void> => {
-  await Promise.resolve()
-}) }))
-vi.mock('node:timers/promises', () => ({ setTimeout: delay }))
+// 時計のテストダブルは HTTP の待ちも進めてしまうので、待機だけを fake-delay のテストダブルに替える
+vi.mock('node:timers/promises', async () => await import('../../../tests/_helpers/fake-delay.js'))
 
 useFakeGithub()
+useFakeDelay()
 
 const HOME = createRepositoryReference('acme', 'demo')
 const BRANCH = 'feat/demo/12'
@@ -47,7 +47,7 @@ function config(): ProjectConfig {
 }
 
 const graphql = (operation: string, data: unknown, variables?: Readonly<Record<string, unknown>>): ResponseRule => ({ match: { operation, ...variables !== undefined && { variables } }, respond: { status: 200, body: { data } }, times: 1 })
-const failing = (operation: string): ResponseRule => ({ match: { operation }, respond: BOOM, times: 1 })
+const failing = (operation: string): ResponseRule => ({ match: { operation }, respond: BOOM, times: timesOf(BOOM) })
 
 // number の Issue を待つ Issue（blocking）。total が nodes より多いと、読めなかった分がある
 function blockingRule(waiting: readonly number[], options: Readonly<{ number?: number, total?: number, state?: string }> = {}): ResponseRule {

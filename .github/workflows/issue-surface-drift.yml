@@ -37,6 +37,7 @@ jobs:
           private-key: ${{ secrets.PECOT_ISSUE_SURFACE_DRIFT_APP_PRIVATE_KEY }}
           permission-issues: write
           permission-organization-projects: write
+          skip-token-revoke: ${{ env.PECOT_RATE_LIMITED == 'true' }}
 
       - name: Compare the issue surface
         uses: ./actions/tracker-sync

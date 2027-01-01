@@ -97,6 +97,9 @@ jobs:
         if: ${{ steps.decide.outputs.side == 'dev' }}
         run: pnpm install --frozen-lockfile --ignore-scripts --filter pecot
 
+      - name: Set up gh
+        run: echo "$GITHUB_WORKSPACE/tools/ci/src/gh" >> "$GITHUB_PATH"
+
       # data-model の ReportSources。開発版はレポートを必ず作り、リリース版は材料が無ければ後の job を飛ばす。
       # テスト環境につなぐテストスイートは system_matrix に分ける。一覧は system-integration.yml の lanes の job と同じ。
       - name: Resolve report sources
@@ -307,6 +310,9 @@ jobs:
       - *prefetch
       - *up
 
+      - name: Set up gh
+        run: echo "$GITHUB_WORKSPACE/tools/ci/src/gh" >> "$GITHUB_PATH"
+
       # テスト環境に作るものの名前に入れる番号。main の run には PR が無いので、PR・Issue の番号と重ならない run の id を使う。
       - name: Set sandbox number
         id: sandbox
@@ -324,6 +330,7 @@ jobs:
           client-id: ${{ secrets.PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID || vars.PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID }}
           private-key: ${{ secrets.PECOT_CI_SANDBOX_WRITER_APP_PRIVATE_KEY }}
           owner: pecotcraft
+          skip-token-revoke: ${{ env.PECOT_RATE_LIMITED == 'true' }}
 
       # 取り消し・失敗で残った、終了した run のリポを削除する。削除できなくても、テストは実行する。
       - name: Delete leftover sandbox repositories
@@ -357,6 +364,15 @@ jobs:
           bash "$CI_DIR/bin/sandbox-repo.sh" create "$((SANDBOX_INDEX_BASE + 2))" > "$RUNNER_TEMP/sandbox-repo-second"
           cat "$RUNNER_TEMP/sandbox-repo-second" >> "$GITHUB_OUTPUT"
           sed -e 's/^repository=/PECOT_SANDBOX_SECOND_REPOSITORY=/' -e 's/^project_number=/PECOT_SANDBOX_SECOND_PROJECT_NUMBER=/' "$RUNNER_TEMP/sandbox-repo-second" >> "$GITHUB_ENV"
+
+      # リポの作成の step は、失敗しても job を続行する。レート制限エラーの後は、テストを実行せずに job を失敗にする。
+      - name: Check the rate limit
+        if: env.PECOT_RATE_LIMITED == 'true'
+        env:
+          MSG_RATE_LIMITED: "GitHub API のレート制限に達したので、テストを実行しません。制限が解除された後に、この job を再実行してください。"
+        run: |
+          echo "::error::$MSG_RATE_LIMITED"
+          exit 1
 
       - name: Configure AWS credentials
         if: endsWith(matrix.lane, ':test-features-aws')
@@ -394,18 +410,27 @@ jobs:
           PECOT_CI_AWS_READER_SSO_ROLE_NAME: ${{ matrix.lane == 'pecot-tools:test-features-aws' && (secrets.PECOT_CI_AWS_READER_SSO_ROLE_NAME || vars.PECOT_CI_AWS_READER_SSO_ROLE_NAME) || '' }}
         run: |
           # shellcheck disable=SC2016
-          bash "$CI_DIR/bin/dev-container.sh" exec -- 'cd /workspaces/base/pecot && pnpm exec nx run "$CHECKS_LANE" --skip-nx-cache'
+          bash "$CI_DIR/bin/dev-container.sh" exec -- 'cd /workspaces/base/pecot && export PATH="$PWD/tools/ci/src/gh:$PATH" PECOT_RATE_LIMIT_FILE="$PWD/.pecot/tmp/pecot-rate-limited" PECOT_GH_RETRY=false && pnpm exec nx run "$CHECKS_LANE" --skip-nx-cache'
+
+      # コンテナの中からは GITHUB_ENV に出力できないので、ファイルから変数を出力する。
+      - name: Record the rate limit
+        if: always()
+        run: |
+          if [ -e .pecot/tmp/pecot-rate-limited ]; then
+            echo "PECOT_RATE_LIMITED=true" >> "$GITHUB_ENV"
+          fi
 
       # テストの間に最初のトークンが切れていても片付けられるよう、片付けの前に作り直す。
       - name: Create cleanup token
         id: cleanup-token
-        if: always() && steps.sandbox-token.outputs.token != ''
+        if: always() && env.PECOT_RATE_LIMITED != 'true' && steps.sandbox-token.outputs.token != ''
         continue-on-error: true
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ secrets.PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID || vars.PECOT_CI_SANDBOX_WRITER_APP_CLIENT_ID }}
           private-key: ${{ secrets.PECOT_CI_SANDBOX_WRITER_APP_PRIVATE_KEY }}
           owner: pecotcraft
+          skip-token-revoke: ${{ env.PECOT_RATE_LIMITED == 'true' }}
 
       # Scenario が作成したボードは、リポを削除しても残るので閉じる。ボードを作成する Scenario は pecot-actions だけにあるので、ほかの job は閉じない。
       # 片付けに失敗しても、テストの結果は変えない。
@@ -578,6 +603,9 @@ jobs:
           work="$RUNNER_TEMP/test-report"
           mkdir -p "$work"
           printf '%s' "$SOURCES" > "$work/report-sources.json"
+
+      - name: Set up gh
+        run: echo "$GITHUB_WORKSPACE/tools/ci/src/gh" >> "$GITHUB_PATH"
 
       # latest のテストスイートの結果を、ci と前の開発版の run の artifact から取り、テストスイートの場所に写す。latest があるのは開発版だけ。
       # 一部だけを実行した結果は前の結果に重ね、今の .feature に無い Scenario の結果を外す。残した結果の Rule の文は、今の .feature の文にする。
