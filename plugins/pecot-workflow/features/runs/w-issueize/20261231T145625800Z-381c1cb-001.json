@@ -1,7 +1,7 @@
 {
-  "schema": 3,
+  "schema": 4,
   "feature": "plugins/pecot-workflow/features/w-issueize.feature",
-  "scenario": "tasks.md と Epic を指定して実行すると、フェーズごとにそのフェーズのタスクだけを記載した Issue を作成し、前提とボードの列を tasks.md のとおりに設定する",
+  "scenario": "@scenario-w-issueize-001",
   "kind": "eval",
   "result": "failed",
   "commit": "381c1cbc6a98f8c8c04842c0fde1a16d2c3d2b98",

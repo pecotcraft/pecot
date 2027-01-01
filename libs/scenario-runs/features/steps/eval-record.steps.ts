@@ -13,7 +13,7 @@ import type { ScenarioRecord } from '../../src/domain/record.js'
 import { readRunRecords, writeScenarioRecord } from '../../src/infra/files.js'
 import { repositoryFiles } from '../../src/infra/git.js'
 import { buildTargetInputs } from '../../src/infra/nx.js'
-import { FAKE_PNPM, FIXTURE_CASE, fixtureJson, fixtureText, outputWithTraces, PLUGIN, REPOSITORY_FILES, setScore, TRACE, W_READY, W_READY_RECORDS, W_READY_SCENARIO } from '../../tests/_helpers/eval-files.js'
+import { FAKE_PNPM, FIXTURE_CASE, fixtureJson, fixtureText, outputWithTraces, PLUGIN, REPOSITORY_FILES, setScore, TRACE, W_READY, W_READY_RECORDS, W_READY_SCENARIO_ID } from '../../tests/_helpers/eval-files.js'
 import { temporaryRepository } from '../../tests/_helpers/repository.js'
 import type { TemporaryRepository } from '../../tests/_helpers/repository.js'
 import { evalRunRecord } from './run-records.js'
@@ -96,7 +96,7 @@ function record(world: FeatureRunWorld): void {
   state.recordsBefore = readRunRecords(repository.root, W_READY).length
   try {
     const outcome = evalOutcome(state.output, FIXTURE_CASE)
-    state.record = recordEval({ repositoryRoot: repository.root, feature: W_READY, name: W_READY_SCENARIO, outcome, executedAt: state.executedAt })
+    state.record = recordEval({ repositoryRoot: repository.root, feature: W_READY, id: W_READY_SCENARIO_ID, outcome, executedAt: state.executedAt })
   }
   catch (error) {
     state.error = error instanceof Error ? error.message : String(error)
@@ -153,7 +153,7 @@ Given('開発者が、w-ready のスキルのファイルを、コミットせ�
 
 Given('main に、w-ready の eval の実行の記録が 1 つある', function (this: FeatureRunWorld) {
   const repository = createRepository(this)
-  writeScenarioRecord(repository.root, W_READY, W_READY_SCENARIO, evalRunRecord({ commit: repository.git('rev-parse', 'HEAD').trim(), executedAt: MAIN_AT }))
+  writeScenarioRecord(repository.root, W_READY, W_READY_SCENARIO_ID, evalRunRecord({ commit: repository.git('rev-parse', 'HEAD').trim(), executedAt: MAIN_AT }))
   repository.commit('record on main')
 })
 

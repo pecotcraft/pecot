@@ -1,11 +1,11 @@
 {
-  "schema": 3,
-  "feature": "plugins/pecot-visual/features/v-drawio.feature",
-  "scenario": "処理の流れを書いた文書を図にするよう頼むと、文書の工程と分かれ道を描いた図を書き出し、表示用 HTML のパスを示す",
+  "schema": 4,
+  "feature": "plugins/pecot-visual/features/v-evidence.feature",
+  "scenario": "@scenario-v-evidence-001",
   "kind": "eval",
   "result": "passed",
   "commit": "480e1409edefa7b5706ea02e1fe78e28a8505c94",
-  "executed_at": "2026-12-31T16:24:29.642Z",
+  "executed_at": "2026-12-31T16:25:36.731Z",
   "read_files": {
     "known": true,
     "files": [
@@ -1350,8 +1350,8 @@
         "blob": "7d7c6c1ca733e57e0e43548babb853536e023aa4"
       },
       {
-        "path": "plugins/pecot-visual/features/v-drawio.feature",
-        "blob": "d39be51cd95256fee0a1b412c46356b6a6b59b03"
+        "path": "plugins/pecot-visual/features/v-evidence.feature",
+        "blob": "d5b315f5f99f6a7337d15d93f50b3037fcd7fac4"
       },
       {
         "path": "plugins/pecot-visual/hooks/hooks.json",
@@ -1414,40 +1414,12 @@
         "blob": "0bd3ecde789863cbf7571641781e611511bc6eba"
       },
       {
-        "path": "plugins/pecot-visual/skills/v-drawio/references/architecture/aws/DESIGN.md",
-        "blob": "d95ff08dd9f9b56388fce451a13503771502348b"
-      },
-      {
-        "path": "plugins/pecot-visual/skills/v-drawio/references/architecture/azure/DESIGN.md",
-        "blob": "1fecefae07f0334b8461ef6bca307559a5627463"
-      },
-      {
-        "path": "plugins/pecot-visual/skills/v-drawio/references/drawio-export.md",
-        "blob": "d9ac40b906ef964c3080db9fb59931b93699c9f2"
-      },
-      {
-        "path": "plugins/pecot-visual/skills/v-drawio/references/infographic/DESIGN.md",
-        "blob": "de46483eeaaeb273eaf5f11744aa5a72ff00143a"
-      },
-      {
-        "path": "plugins/pecot-visual/skills/v-drawio/references/poster/general/DESIGN.md",
-        "blob": "227f48dd5bb864afd820fd55646b86cfe4594582"
-      },
-      {
-        "path": "plugins/pecot-visual/skills/v-drawio/references/poster/swimlane-flow/DESIGN.md",
-        "blob": "f7172e483acbd4d03fa176a1aa8fc5438323067e"
-      },
-      {
-        "path": "plugins/pecot-visual/skills/v-drawio/references/poster/swimlane-flow/samples/swimlane-flow.drawio",
-        "blob": "678f816228be79c74130be47b9720cf0c62c86c7"
-      },
-      {
-        "path": "plugins/pecot-visual/skills/v-drawio/references/xml-structure.md",
-        "blob": "8fe8356f2c48aba015ca21dd82bc4e7ad3f419cb"
-      },
-      {
         "path": "plugins/pecot-visual/skills/v-evidence/SKILL.md",
         "blob": "d4227711f16f6b87fba8c0d9c726d3509568fcfb"
+      },
+      {
+        "path": "plugins/pecot-visual/skills/v-evidence/references/evidence-spec.md",
+        "blob": "fa38314ac2d3d79e90df4ab86b884b826adcf574"
       },
       {
         "path": "plugins/pecot-visual/skills/v-slidev/SKILL.md",

@@ -1,7 +1,7 @@
 {
-  "schema": 3,
+  "schema": 4,
   "feature": "plugins/pecot-visual/features/v-drawio.feature",
-  "scenario": "処理の流れを書いた文書を図にするよう頼むと、文書の工程と分かれ道を描いた図を書き出し、表示用 HTML のパスを示す",
+  "scenario": "@scenario-v-drawio-001",
   "kind": "eval",
   "result": "passed",
   "commit": "12c64114571b21419b515313c31fb696e4fb3537",

@@ -6,7 +6,7 @@ Feature: japanese-writing
   @req-japanese-writing-002
   Rule: 見出し・表の列名と行名・箇条書きの先頭の太字に、公式の日本語の文書の項目名と本文に無い日本語の語句があると、書き手が言い換えられるように、その語句を報告する
 
-    @component-integration
+    @component-integration @scenario-japanese-writing-001
     Scenario: 公式の文書にある「取消処理」と「帳票」を見出しに使用すると、どちらも報告しない
       Given 公式の文書に、「取消処理」がある
       And 公式の文書に、「帳票」がある
@@ -14,7 +14,7 @@ Feature: japanese-writing
       When 書き手が、文書を ja-writing で確認する
       Then 項目名の報告が出ない
 
-    @system
+    @system @scenario-japanese-writing-002
     Scenario: 公式の文書に無い「落ちたケース」を見出しに使用すると、「落ちたケース」を報告する
       Given 公式の文書に、「取消処理」がある
       And 公式の文書に、「落ちたケース」が無い
@@ -26,7 +26,7 @@ Feature: japanese-writing
   @req-japanese-writing-003
   Rule: japanese-writing は、項目名の語を、Kubernetes・MDN・Python・VS Code の日本語の文書と IPA のガイドで使用されている語句と比べる
 
-    @system
+    @system @scenario-japanese-writing-003
     Scenario: 公式の文書に見出し「1.2 ノードの追加」と文「ファイルを開きます。」があると、項目名の一覧に「ノードの追加」を記載し、「ファイルを開きます。」を記載しない
       Given 公式の文書に、次の語句と文がある
         | 種類                 | 内容                               |
@@ -63,7 +63,7 @@ Feature: japanese-writing
         | 失敗したすべてのテストを表示する。 |
         | ファイルを開きます。               |
 
-    @system-integration
+    @system-integration @scenario-japanese-writing-004
     Scenario: ガイドに「取消処理」の行と句読点のある文の行があると、「取消処理」だけを項目名の一覧に記載する
       Given ガイドに、「取消処理」の行がある
       And ガイドに、「帳票の出力項目を、発注者と開発者が合意する。」の行がある
@@ -72,7 +72,7 @@ Feature: japanese-writing
       And 本文の一覧に、ガイドの 2 つの行がある
       And ガイドだけの本文の一覧に、ガイドの 2 つの行がある
 
-    @system-integration
+    @system-integration @scenario-japanese-writing-005
     Scenario: 見出し「取消処理」と「落ちたケース」のうち「取消処理」だけが PDF にあると、「落ちたケース」だけを報告する
       Given 項目名の一覧が、「取消処理」の行がある PDF のガイドから作成されている
       And 文書に、見出し「取消処理」と「落ちたケース」がある
@@ -83,7 +83,7 @@ Feature: japanese-writing
   @req-japanese-writing-004
   Rule: 名詞を修飾する節の動詞に必要な「何が」「何を」「何に」が、節と修飾される名詞のどちらにも記載されていないと、読み手が対象を推測しなくて済むように、その節と記載されていないものを報告する
 
-    @system
+    @system @scenario-japanese-writing-006
     Scenario: 項目「試す依頼」に「何を」が無いと、「試す」の「何を」が記載されていないことを報告する
       Given 文書に、箇条書きの項目「試す依頼」がある
       And 文書に、箇条書きの項目「ワークフローをトリガーするイベント」がある
@@ -94,7 +94,7 @@ Feature: japanese-writing
   @req-japanese-writing-005
   Rule: 日本語 WordNet で意味が 9 つ以上ある動詞は、書き手が意味の定まる語に置き換えられるように、その動詞と意味の数を報告し、その動詞の最初の報告に意味の一覧を表示する
 
-    @system
+    @system @scenario-japanese-writing-007
     Scenario: 意味が 9 つ以上ある「やめる」を文に使用すると、「やめる」の意味の数と一覧を報告する
       Given 文書に、文「このリポの開発環境も、wt1〜wt8 をやめて base だけにした。」がある
       And 同じ文書に、文「このリポジトリの開発環境も、worktree の wt1〜wt8 を削除し、base だけにした。」がある
@@ -105,13 +105,13 @@ Feature: japanese-writing
   @req-japanese-writing-006
   Rule: コードブロックの中の語と、節と動詞の確認でのインラインコードの中の語は、報告しない
 
-    @system
+    @system @scenario-japanese-writing-008
     Scenario: コードブロックの中に「試す依頼」と「落ちたケース」があると、どちらも報告しない
       Given 文書に、コードブロックの中の行「試す依頼」と「落ちたケース」だけがある
       When 書き手が、文書を ja-writing で確認する
       Then 報告が出ない
 
-    @system
+    @system @scenario-japanese-writing-009
     Scenario: 項目「組み立てに使う `cmake` などのパッケージ」に「何を」が無いと、「使う」の「何を」が記載されていないことを報告する
       Given 文書に、箇条書きの項目「組み立てに使う `cmake` などのパッケージ」がある
       When 書き手が、文書を ja-writing で確認する
