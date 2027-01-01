@@ -30,6 +30,11 @@ list_pull_requests の structuredContent。公式のサーバは配列（か nul
 */
 export const LISTED_PULL_REQUESTS = z.array(LISTED_PULL_REQUEST).nullable()
 
+/**
+マージ先をたどるための list_pull_requests の結果。fields で絞った結果は、マージを見分けられないので受け取らない
+*/
+export const BRANCH_PULL_REQUESTS = z.array(LISTED_PULL_REQUEST.extend({ state: z.string(), head: BRANCH, base: BRANCH })).nullable()
+
 export type ListedPullRequests = z.infer<typeof LISTED_PULL_REQUESTS>
 
 /**
@@ -70,6 +75,7 @@ export function pullRequestReadoutsOf(read: ListedPullRequests): readonly PullRe
       isDraft: pull.draft ?? false,
       isCrossRepository: headRepository !== undefined && baseRepository !== undefined && headRepository !== baseRepository,
       closedAt: pull.closed_at ?? undefined,
+      ...typeof pull.merged_at === 'string' && pull.merged_at !== '' && { mergedAt: pull.merged_at },
     }
   })
 }

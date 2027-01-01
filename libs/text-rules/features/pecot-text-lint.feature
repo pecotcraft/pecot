@@ -104,7 +104,7 @@ Feature: pecot-text-lint
       Then 4 行目の本文の違反だけが報告される
 
   @req-pecot-text-lint-007
-  Rule: コマンドは、違反ごとにファイルのパスと位置、規則の名前、理由を 1 行で出力する。違反があれば終了コード 1、なければ 0 で終了する
+  Rule: pecot-text-lint は、もし違反があるなら、違反ごとにファイルのパス・位置・規則の名前・理由を 1 行で出力する
 
     @system @scenario-pecot-text-lint-013
     Scenario: BOM で始まる、改行が CRLF の文書の 3 行目に違反があると、元の文書での違反の位置を出力する
@@ -121,6 +121,26 @@ Feature: pecot-text-lint
       When 開発者が、コードを text-rules で検査する
       Then エスケープを変換する前のコードでの、2 つ目の「も」の行と列が出力される
       And 終了コード 1 で終了する
+
+    @component-integration @scenario-pecot-text-lint-027
+    Scenario: 見出しの後の段落の先頭に 101 字の文があると、3 行目の 1 列目に文の長さの違反を報告する
+      Given 文書の 1 行目に、見出しがある
+      And 文書の 3 行目の段落の先頭に、101 字の文がある
+      When 開発者が、文書を text-rules で検査する
+      Then 3 行目の 1 列目だけに、文の長さの違反が報告される
+
+    @component-integration @scenario-pecot-text-lint-028
+    Scenario: 見出しの後の箇条書きの項目の先頭に 101 字の文があると、3 行目の 3 列目に文の長さの違反を報告する
+      Given 文書の 1 行目に、見出しがある
+      And 文書の 3 行目の箇条書きの項目の先頭に、101 字の文がある
+      When 開発者が、文書を text-rules で検査する
+      Then 3 行目の 3 列目だけに、文の長さの違反が報告される
+
+  @req-pecot-text-lint-012
+  Rule: pecot-text-lint は、もし違反があるなら、終了コード 1 で終了する
+
+  @req-pecot-text-lint-013
+  Rule: pecot-text-lint は、違反の無いファイルを検査すると、終了コード 0 で終了する
 
     @system @scenario-pecot-text-lint-015
     Scenario: 文書に違反の無い文だけがあると、何も出力せずに終了コード 0 で終了する

@@ -565,6 +565,7 @@ export const QUERY_GET_PULL_REQUEST_FOR_FINISH = `query ($owner: String!, $repo:
       headRefName
       baseRefName
       isDraft
+      mergedAt
       closingIssuesReferences(first: 10) {
         nodes {
           number
@@ -696,6 +697,7 @@ const PULL_REQUEST_FIELDS = `fragment PullRequestFields on PullRequest {
   baseRefName
   isDraft
   isCrossRepository
+  mergedAt
   repository {
     owner {
       login

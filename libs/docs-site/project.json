@@ -183,6 +183,7 @@
         "{workspaceRoot}/actions/workflows/*.yml",
         "{workspaceRoot}/.github/assets/**/*",
         "{workspaceRoot}/libs/ci/src/test_report/generate.py",
+        "{workspaceRoot}/libs/ci/src/test_report/hierarchy.py",
         "{workspaceRoot}/libs/ci/src/test_report/lanes.py",
         "{workspaceRoot}/libs/ci/src/test_report/allurerc.mjs",
         "runtime",

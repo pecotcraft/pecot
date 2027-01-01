@@ -28,6 +28,11 @@ export interface PullRequestReadout {
   閉じた日時（マージ済みなら、マージした日時）。開いているか、読み取りの結果に無ければ undefined
   */
   readonly closedAt?: string | undefined
+
+  /**
+  マージの時刻。マージしていなければ省く
+  */
+  readonly mergedAt?: string
 }
 
 /**

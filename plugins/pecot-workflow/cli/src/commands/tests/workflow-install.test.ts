@@ -37,7 +37,7 @@ ${field}      # pecot-board-sync:prepare:end
 `
 }
 
-const MARKER = '# pecot-workflow-template: board-sync 5'
+const MARKER = '# pecot-workflow-template: board-sync 6'
 const BUNDLED = workflow(MARKER, 'pecot-actions/v4.0.1')
 const PINNED = workflow(MARKER, `${SHA} # pecot-actions/v4.0.1`)
 const USER_LINE = '      - run: pnpm install\n'
@@ -72,8 +72,8 @@ beforeEach(() => {
 
 describe('workflow_install の確認', () => {
   it.for([
-    { name: '版の番号が古いファイル', installed: workflow('# pecot-workflow-template: board-sync 4', 'pecot-actions/v4.0.1'), reason: 'is outdated (installed 4, bundled 5)' },
-    { name: '版の記載の無いファイル', installed: workflow('# my workflow', 'pecot-actions/v4.0.1'), reason: 'is outdated (installed unknown, bundled 5)' },
+    { name: '版の番号が古いファイル', installed: workflow('# pecot-workflow-template: board-sync 5', 'pecot-actions/v4.0.1'), reason: 'is outdated (installed 5, bundled 6)' },
+    { name: '版の記載の無いファイル', installed: workflow('# my workflow', 'pecot-actions/v4.0.1'), reason: 'is outdated (installed unknown, bundled 6)' },
     { name: 'action だけが古いファイル', installed: workflow(MARKER, 'pecot-actions/v3.0.0'), reason: 'are outdated (installed 3.0.0, bundled 4.0.1)' },
   ])('$name があると、古い版と同梱の版を示して、更新の方法を案内する', async ({ name, installed, reason }) => {
     await explains(`更新が必要な場合の案内のテストです。「${name}」を確認すると、配置済みの版と同梱の版を文に示すことを確認します。`)
@@ -104,7 +104,7 @@ describe('workflow_install の確認', () => {
     givenStepSync('同梱と同じ版のファイルがある', () => doubles.readInstalledWorkflow.mockReturnValue(PINNED))
     const observed = await whenStep('更新が必要かを確認する', async () => await call({ check: true }))
     thenStepSync('最新と返す', () => {
-      expect(observed).toMatchObject({ code: 0, kinds: [], data: { version: 5, installedVersion: 5, upToDate: true } })
+      expect(observed).toMatchObject({ code: 0, kinds: [], data: { version: 6, installedVersion: 6, upToDate: true } })
     })
   })
 })

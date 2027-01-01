@@ -125,3 +125,84 @@ Feature: test-report.yml
       Given pecot-coordinator 0.7.0 に、テストレポートの対象のテストスイートの一覧がある
       When GitHub が、リリース版のテストレポートの作成を開始する
       Then pecot-coordinator のテストの結果が、0.7.0 の結果になる
+
+  @req-test-report-yml-010
+  Rule: テストレポートは、すべてのテストの結果を、project・テストの分類・ファイル・見出しの階層で表示する
+
+    @component-integration @scenario-test-report-yml-015
+    Scenario: pecot-coordinator の `c-start` のシナリオとスキルの書式のテストの結果があると、それぞれを features と skills の下に表示する
+      Given pecot-coordinator の機能 `c-start` に、シナリオの結果が 1 件ある
+      And pecot-coordinator の `tests/skills/skill-format.test.ts` の見出し「スキルの frontmatter」に、テストの結果が 1 件ある
+      When 開発者が、テストレポートを作成する
+      Then `c-start` のシナリオの結果が、pecot-coordinator の features の `c-start` の下に表示される
+      And テストの結果が、pecot-coordinator の skills の `tests/skills/skill-format.test.ts` の「スキルの frontmatter」の下に表示される
+
+    @component-integration @scenario-test-report-yml-016
+    Scenario: pecot-workflow と pecot-visual に「外部インタフェース」という名前の機能があると、それぞれの project の下に表示する
+      Given pecot-workflow の機能「外部インタフェース」に、シナリオの結果が 1 件ある
+      And pecot-visual の機能「外部インタフェース」に、シナリオの結果が 1 件ある
+      When 開発者が、テストレポートを作成する
+      Then 一覧の最上位が、pecot-workflow と pecot-visual の 2 つだけになる
+      And それぞれの project の「外部インタフェース」に、その project のシナリオだけが表示される
+
+    @component-integration @scenario-test-report-yml-017
+    Scenario: `issue_check` の 2 つの Rule にシナリオが 1 件ずつあると、それぞれの Rule の下に表示する
+      Given 機能 `issue_check` の 2 つの Rule に、シナリオの結果が 1 件ずつある
+      When 開発者が、テストレポートを作成する
+      Then `issue_check` の下に、2 つの Rule の文が表示される
+      And それぞれの Rule の下に、その Rule のシナリオだけが表示される
+
+    @component-integration @scenario-test-report-yml-018
+    Scenario: `pr_check` に、テスト環境に接続するシナリオと、接続しないシナリオの結果があると、1 つの `pr_check` の下に表示する
+      Given 機能 `pr_check` に、テスト環境に接続するシナリオの結果が 1 件ある
+      And 機能 `pr_check` に、テスト環境に接続しないシナリオの結果が 1 件ある
+      When 開発者が、テストレポートを作成する
+      Then 2 件の結果が、pecot-workflow の features にある 1 つの `pr_check` の下に表示される
+
+    @component-integration @scenario-test-report-yml-019
+    Scenario: 見出しの無い `publish-mcp-dist.bats` のテストの結果があると、ファイルの直下に表示する
+      Given pecot-tools の `cli/tests/release/publish-mcp-dist.bats` に、見出しの無いテストの結果が 1 件ある
+      When 開発者が、テストレポートを作成する
+      Then テストの結果が、pecot-tools の release の `cli/tests/release/publish-mcp-dist.bats` の直下に表示される
+
+    @component-integration @scenario-test-report-yml-020
+    Scenario: 振る舞いの項目の ID がある `pr-wait.test.ts` のテストの結果があると、ファイル `cli/tests/interface/pr-wait.test.ts` の下に表示する
+      Given pecot-workflow の `cli/tests/interface/pr-wait.test.ts` に、振る舞いの項目の ID があるテストの結果が 1 件ある
+      When 開発者が、テストレポートを作成する
+      Then テストの結果が、pecot-workflow の mcp の `cli/tests/interface/pr-wait.test.ts` の下に表示される
+      And 振る舞いの項目の ID が、一覧に表示されない
+
+    @component-integration @scenario-test-report-yml-021
+    Scenario: テスト環境に接続するシナリオの Rule の文だけを変更すると、前の結果を変更後の Rule の下に表示する
+      Given テスト環境に接続するシナリオの前の結果が、変更前の Rule の文で記録されている
+      And マージされた PR が、そのシナリオの Rule の文だけを変更している
+      When GitHub が、開発版のテストレポートを作成する
+      Then そのシナリオの前の結果が、変更後の Rule の下に表示される
+      And 変更前の Rule の文が、一覧に表示されない
+
+  @req-test-report-yml-011
+  Rule: テストレポートは、一覧の項目を名前の順に並べる
+
+    @component-integration @scenario-test-report-yml-022
+    Scenario: pecot-workflow のテストを ci のテストより先に実行すると、ci を pecot-workflow より上に表示する
+      Given pecot-workflow のテストの結果が 1 件ある
+      And ci に、pecot-workflow のテストより後に実行したテストの結果が 1 件ある
+      When 開発者が、テストレポートを作成する
+      Then 一覧で、ci が pecot-workflow より上に表示される
+
+  @req-test-report-yml-012
+  Rule: テストレポートは、すべてのテストの結果に、project とテストの分類で決まる重大度を表示する
+
+    @component-integration @scenario-test-report-yml-023
+    Scenario: pecot-workflow にシナリオ・ID があるテスト・ID の無いテストの結果があると、重大度をすべて normal で表示する
+      Given pecot-workflow の機能 `issue_check` に、シナリオの結果が 1 件ある
+      And pecot-workflow の分類 mcp に、振る舞いの項目の ID があるテストの結果が 1 件ある
+      And pecot-workflow の分類 mcp に、ID の無いテストの結果が 1 件ある
+      When 開発者が、テストレポートを作成する
+      Then 3 件の結果の重大度が、すべて normal になる
+
+    @component-integration @scenario-test-report-yml-024
+    Scenario: 利用者に配布しない ja-writing のテストの結果があると、重大度を minor で表示する
+      Given ja-writing に、テストの結果が 1 件ある
+      When 開発者が、テストレポートを作成する
+      Then テストの結果の重大度が、minor になる

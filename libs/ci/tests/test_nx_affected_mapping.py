@@ -483,7 +483,22 @@ def _lanes_reading(lane_input_files: dict[str, set[str]], changed_file: str) -> 
             # テストレポートを作るスクリプト。docs-site の test-features は、このスクリプトが作るレポートを tag で絞り込めるかを確かめる (#695)。
             (
                 "libs/ci/src/test_report/generate.py",
-                {"ci:test-features", "ci:test-lib", "docs-site:test-features"},
+                {
+                    "ci:test-features",
+                    "ci:test-lib",
+                    "docs-site:test-features",
+                    "scenario-runs:test-features",
+                },
+            ),
+            # generate.py が読み込む、階層と重大度を決めるモジュール (#1890)。
+            (
+                "libs/ci/src/test_report/hierarchy.py",
+                {
+                    "ci:test-features",
+                    "ci:test-lib",
+                    "docs-site:test-features",
+                    "scenario-runs:test-features",
+                },
             ),
             # bats の formatter と run.sh が共有する、Allure の結果を書く関数 (#844)。
             (

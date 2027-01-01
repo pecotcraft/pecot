@@ -822,8 +822,10 @@ def _sources(runs: list[str], latest: list[Latest]) -> dev_sources.SourcesFile:
     return dev_sources.parse_sources(data)
 
 
-def _scenario_result(name: str, status: str) -> str:
-    return json.dumps({"fullName": f"@pecot/a:features/x.feature#{name}", "status": status})
+def _scenario_result(name: str, status: str, *stories: str) -> str:
+    labels = [{"name": "story", "value": story} for story in stories]
+    full_name = f"@pecot/a:features/x.feature#{name}"
+    return json.dumps({"fullName": full_name, "status": status, "labels": labels})
 
 
 @allure.title(
@@ -848,7 +850,7 @@ def test_fetch_overlays_partial_results_and_drops_removed_scenarios(tmp_path: Pa
         )
         work = tmp_path / "work"
         work.mkdir()
-        keys = {A: ["a/features/x.feature#残る", "a/features/x.feature#実行し直す"]}
+        keys = {A: {"a/features/x.feature#残る": "", "a/features/x.feature#実行し直す": ""}}
     with when_step("今の Scenario の一覧を渡して fetch を実行する"):
         gh = GitHub(_REPO, fake.api, fake.download, work)
         dev_sources.fetch(sources, root, gh, scenarios=keys)
@@ -885,7 +887,7 @@ def test_fetch_keeps_results_when_no_key_matches(tmp_path: Path) -> None:
         work.mkdir()
     with when_step("別の形のキーを渡して fetch を実行する"):
         gh = GitHub(_REPO, fake.api, fake.download, work)
-        dev_sources.fetch(sources, root, gh, scenarios={A: ["別の形のキー"]})
+        dev_sources.fetch(sources, root, gh, scenarios={A: {"別の形のキー": "新しい Rule"}})
     with then_step("2 つの結果がどちらも残る"):
         names = sorted(path.name for path in (root / _results(A)).iterdir())
         assert names == ["1-result.json", "9-result.json"]
@@ -910,10 +912,36 @@ def test_fetch_drops_removed_scenarios_without_overlays(tmp_path: Path) -> None:
         work.mkdir()
     with when_step("今の Scenario の一覧を渡して fetch を実行する"):
         gh = GitHub(_REPO, fake.api, fake.download, work)
-        dev_sources.fetch(sources, root, gh, scenarios={A: ["a/features/x.feature#残る"]})
+        dev_sources.fetch(sources, root, gh, scenarios={A: {"a/features/x.feature#残る": ""}})
     with then_step("今もある Scenario の結果だけが残る"):
         names = sorted(path.name for path in (root / _results(A)).iterdir())
         assert names == ["1-result.json"]
+
+
+@allure.title("fetch は、前の run の結果の Rule の文を、今の .feature の Rule の文に置き換える")
+def test_fetch_replaces_rule_text_with_the_current_one(tmp_path: Path) -> None:
+    """Rule の文だけを変更した後の取り出しのテストです。シナリオを実行し直さなくても、結果の `story` のラベルが今の Rule の文になり、Rule の無いシナリオからは `story` が消えることを確認します。"""
+    with given_step("前の run の結果に、変更する前の Rule の文か、Rule の文の無い記録がある"):
+        root = _root(tmp_path)
+        fake = FakeGitHub()
+        fake.files[(90, "lane-latest")] = {
+            f"{_results(A)}/1-result.json": _scenario_result("文を変更", "passed", "前の Rule"),
+            f"{_results(A)}/2-result.json": _scenario_result("記録が無い", "passed"),
+            f"{_results(A)}/3-result.json": _scenario_result("Rule の外", "passed", "前の Rule"),
+        }
+        sources = _sources([], [Latest(A, C0, 90, 90, "lane-latest")])
+        work = tmp_path / "work"
+        work.mkdir()
+        rules = {"文を変更": "今の Rule", "記録が無い": "今の Rule", "Rule の外": ""}
+        scenarios = {A: {f"a/features/x.feature#{name}": rule for name, rule in rules.items()}}
+    with when_step("今の Scenario と Rule の文の一覧を渡して fetch を実行する"):
+        gh = GitHub(_REPO, fake.api, fake.download, work)
+        dev_sources.fetch(sources, root, gh, scenarios=scenarios)
+    with then_step("story のラベルが、今の Rule の文になる"):
+        files = sorted((root / _results(A)).iterdir())
+        labels = [json.loads(path.read_text(encoding="utf-8"))["labels"] for path in files]
+        current = [{"name": "story", "value": "今の Rule"}]
+        assert labels == [current, current, []]
 
 
 def _level_result(name: str, layer: str) -> str:

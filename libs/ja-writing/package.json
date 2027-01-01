@@ -22,7 +22,7 @@
   },
   "dependencies": {
     "kuromojin": "3.0.1",
-    "sentence-splitter": "5.0.1",
+    "sentence-splitter": "5.1.2",
     "textlint-util-to-string": "3.3.6"
   },
   "devDependencies": {

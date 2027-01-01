@@ -65,16 +65,16 @@ Then('3 行目の 2 つ目の「も」に、助詞の重複の違反が報告さ
   assert.deepEqual(found, [{ file: 'sample.feature', line: 3, column: '  Scenario: '.length + SECOND_MO, ruleId: DOUBLED_JOSHI }])
 })
 
-// 2 行目以降の文では、規則が文の先頭と異なる桁を報告するので、桁は 1 行目の文だけで確認する
 Then('{int} 行目に、文の長さの違反が報告される', function (this: TextRulesWorld, line: number) {
   const { violations, command: run } = fileReport(this)
   const found = violations.filter(({ ruleId }) => ruleId === SENTENCE_LENGTH)
   const expected = placesOf(this, [LONG, FORTY_CHARACTERS], SENTENCE_LENGTH).filter(place => place.line === line)
-  const compared = (places: readonly Violation[]): readonly unknown[] => places.map(place => (line === 1 ? place : { ...place, column: undefined }))
-  assert.deepEqual(
-    { found: compared(found), exitCode: run?.exitCode },
-    { found: compared(expected), exitCode: run && 1 },
-  )
+  assert.deepEqual({ found, exitCode: run?.exitCode }, { found: expected, exitCode: run && 1 })
+})
+
+Then('{int} 行目の {int} 列目だけに、文の長さの違反が報告される', function (this: TextRulesWorld, line: number, column: number) {
+  const places = fileReport(this).violations.filter(({ ruleId }) => ruleId === SENTENCE_LENGTH).map(violation => [violation.line, violation.column])
+  assert.deepEqual({ places, exitCode: command(this).exitCode }, { places: [[line, column]], exitCode: 1 })
 })
 
 Then('{int} 行目に、冗長な表現の違反が報告される', function (this: TextRulesWorld, line: number) {

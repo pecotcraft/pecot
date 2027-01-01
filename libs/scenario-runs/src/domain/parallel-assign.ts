@@ -1,6 +1,6 @@
 // テスト環境の設定やファイル全体を読む Scenario に付与するタグ。ほかの Scenario と重ねない。
 // リポの PECOT_WORKFLOW_APP_* は組織の鍵より優先されるので、リポに鍵を登録する Scenario にも付与する。
-// main の pecot-board-sync.yml の実行は、ほかの Scenario が起こす実行に押し出されるので、それを待つ Scenario にも付与する
+// main の pecot-board-sync.yml の実行は、ほかの Scenario が開始する同期の完了まで待機し、時間が長くなるので、それを待つ Scenario にも付与する
 const EXCLUSIVE_TAG = '@sandbox-exclusive'
 // pull_request などの契機のワークフローはテスト環境のリポの main のファイルで動くので、main に同じファイルを置く Scenario は 1 本ずつ流す。
 // タグの残りは、main に置くワークフローの、拡張子を除いたファイル名

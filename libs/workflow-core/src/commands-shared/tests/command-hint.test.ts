@@ -10,7 +10,7 @@ registerHintCommands([
   { name: 'project_list', inputs: [] },
   { name: 'project_check', inputs: ['lanes'] },
   { name: 'project_activate', inputs: ['project'] },
-  { name: 'project_get', inputs: ['key'] },
+  { name: 'project_get', inputs: [] },
   { name: 'issue_check', inputs: ['issues'] },
   { name: 'issue_judge', inputs: ['reads'] },
   { name: 'session_start', inputs: ['repo', 'base'] },

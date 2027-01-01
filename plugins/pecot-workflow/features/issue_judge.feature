@@ -63,6 +63,15 @@ Feature: issue_judge
       And 原因の前提として、`#2` だけが返される
       And 理由として、`#2` の作業が開始されていないことが返される
 
+    @scenario-issue_judge-013
+    Scenario: 前提の Issue の PR が `feat/4` へマージされ、`feat/4` が開発ブランチへマージされていないと、理由として、前提の変更が開発ブランチに含まれていないことを返す
+      Given ボードの Ready の列に、前提の Issue が設定された Issue がある
+      And 前提の Issue が閉じていて、その PR が `feat/4` へマージされている
+      And `feat/4` が、開発ブランチへマージされていない
+      When エージェントが、ボードの Issue に着手できるかを確認する
+      Then Ready の列の Issue に着手できないと判定される
+      And 理由として、前提の Issue の変更が開発ブランチに含まれていないことが返される
+
   @req-issue_judge-004
   Rule: issue_judge は、もし Issue の判定に必要な情報が足りないなら、着手できるかを判定せずに、足りない情報を案内する
 
@@ -84,6 +93,14 @@ Feature: issue_judge
     Scenario: 前提の Issue のレビュー中の PR を読み取っていないと、PR の読み取りを案内する
       Given ボードの Blocked の列に、前提の Issue が設定された Issue がある
       And 前提の Issue に、開発ブランチへの開いた PR がある
+      When エージェントが、PR を読み取らずに、ボードの Issue に着手できるかを確認する
+      Then Blocked の列の Issue に着手できるかを判定できないと表示される
+      And PR を読み取るように案内される
+
+    @scenario-issue_judge-014
+    Scenario: 前提の Issue が閉じていて、マージ済みの PR を読み取っていないと、PR の読み取りを案内する
+      Given ボードの Blocked の列に、前提の Issue が設定された Issue がある
+      And 前提の Issue が、PR のマージで閉じている
       When エージェントが、PR を読み取らずに、ボードの Issue に着手できるかを確認する
       Then Blocked の列の Issue に着手できるかを判定できないと表示される
       And PR を読み取るように案内される

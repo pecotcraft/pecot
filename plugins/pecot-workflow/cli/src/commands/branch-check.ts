@@ -4,7 +4,7 @@ import { z } from 'zod'
 
 import type { ProjectConfig } from '@pecot/workflow-core/domain/config.js'
 import { formatHinted } from '@pecot/workflow-core/domain/command-hint.js'
-import { displayReference, isDone } from '@pecot/workflow-core/domain/readiness.js'
+import { displayReference } from '@pecot/workflow-core/domain/readiness.js'
 import type { Prerequisite } from '@pecot/workflow-core/domain/readiness.js'
 import { issueReferenceKey, issueReferenceToCliReference } from '@pecot/workflow-core/domain/reference-parser.js'
 import type { IssueReference } from '@pecot/workflow-core/domain/reference-parser.js'
@@ -16,7 +16,7 @@ import { LINK_BRANCH_PARAMS } from '@pecot/workflow-core/commands-shared/github-
 import { createOutput } from '@pecot/workflow-core/commands-shared/output.js'
 import type { Output } from '@pecot/workflow-core/commands-shared/output.js'
 import { resolveCurrentRepository } from '@pecot/workflow-core/commands-shared/repository-match.js'
-import { columnNames, configFor, developmentBranchOf, missingDevelopBranchHint, parseReads, READ_BLOCKED_BY, READ_ISSUES, READ_PROJECT_FIELDS, READ_PULL_REQUESTS, stackUndecidedHint, boardShapeOf, issueText, unreadProblem } from './check-reads.js'
+import { columnNames, configFor, developmentBranchOf, missingDevelopBranchHint, parseReads, READ_BLOCKED_BY, READ_BRANCH_PULL_REQUESTS, READ_ISSUES, READ_PROJECT_FIELDS, READ_PULL_REQUESTS, undecidedText, boardShapeOf, issueText, unreadProblem } from './check-reads.js'
 import type { ParsedReads } from './check-reads.js'
 import { CHECK_RESULT_SHAPE } from './check-result.js'
 import type { CheckProblem } from './check-result.js'
@@ -41,6 +41,7 @@ const BRANCH_CHECK_INPUT = z.object({
     issues: READ_ISSUES.describe('Results of issue_read with method get (the structuredContent { issue: ... }, or the Issue object in its text content): the work Issue and each prerequisite'),
     blocked_by: READ_BLOCKED_BY.describe('Results of issue_dependency_read with method get_blocked_by: the work Issue'),
     pull_requests: READ_PULL_REQUESTS,
+    branch_pull_requests: READ_BRANCH_PULL_REQUESTS,
     project_items: READ_CARDS.describe('Results of projects_list with method list_project_items: the card of each prerequisite in review, to tell a prerequisite in Pending. Needed when the branch stacks on a prerequisite. When a result has more pages, add each page'),
     project_fields: READ_PROJECT_FIELDS.describe('Result of projects_list with method list_project_fields (optional, with project_items)'),
   }).optional().describe('Results of the official GitHub MCP reads the check needs'),
@@ -117,7 +118,7 @@ function cardPages(output: Readonly<Output>, reads: ReturnType<typeof referenced
 
 // スタックする前提が Pending かはカードで決まる。カードを読んだかは、前提ごとの読み取りの結果で決め、読んでいない前提の読み取りを求める
 function unreadCardProblems(prerequisites: readonly Prerequisite[], { cards, pages }: CardReads, column: string): readonly CheckProblem[] {
-  return prerequisites.filter(({ issue }) => !isDone(issue)).flatMap(({ issue: { ref } }) => {
+  return prerequisites.filter(({ issue }) => issue.state === 'open').flatMap(({ issue: { ref } }) => {
     const key = issueReferenceKey(ref)
     const read = pages.get(key)
     if (read === 'all' || (read === 'partial' && cards?.has(key) === true)) return []
@@ -150,7 +151,7 @@ function judgePrerequisites(output: Readonly<Output>, input: Readonly<CheckInput
   const dependencies = dependencyReads(output, input.reads?.blocked_by ?? [])
   const board = reads.board ?? boardShapeOf([], config)
   const developmentBranch = developmentBranchOf(config, target.repository)
-  const judgment = judgeFromReads({ ref: target, reads, blockedBy: dependencies.reads, board, developmentBranch })
+  const judgment = judgeFromReads({ ref: target, reads, blockedBy: dependencies.reads, board, developmentBranch, startBranch: input.base })
   if (judgment.kind === 'unread') {
     // 前提の一覧が無いと判定はそこで止まるので、Issue の読み取りも同じ結果で求める
     const isIssueUnread = !reads.issues.has(issueReferenceKey(target)) && judgment.problems.every(problem => problem.field !== 'reads.issues')
@@ -161,7 +162,7 @@ function judgePrerequisites(output: Readonly<Output>, input: Readonly<CheckInput
   const { stackUndecided } = judged
   if (stackUndecided !== undefined) {
     const code = stackUndecided.kind === 'no-develop-branch' ? 'required' : 'read-required'
-    return { problems: [...problems, { field: 'base', code, message: `whether the branch can stack on its prerequisites is not decided: ${stackUndecidedHint(stackUndecided, config)}` }], stackedOn: undefined }
+    return { problems: [...problems, { field: 'base', code, message: undecidedText('the branch', stackUndecided, config) }], stackedOn: undefined }
   }
   const decision = decideStart(judged.readiness, prerequisites, target)
   if (decision.kind === 'blocked') return { problems: [...problems, { field: 'issue', code: 'prerequisite-open', message: formatHinted(decision.message) }], stackedOn: undefined }

@@ -20,6 +20,7 @@ import {
   loadConfig,
   loadNamedConfig,
   projectsDirectory,
+  registrationHint,
   renameConfig,
   saveConfig,
   setActiveConfig,
@@ -511,6 +512,21 @@ describe('findConfigFor', () => {
       expect(results.missing).toEqual({ kind: 'unknown-project', project: 'missing' })
       expect(results.empty).toEqual({ kind: 'unknown-project', project: '' })
       expect(results.notIn).toMatchObject({ kind: 'not-in-project', found: { name: 'c' } })
+    })
+  })
+})
+
+describe('registrationHint', () => {
+  it('追加する項目の形と、すべての設定ファイルの絶対パスを、名前の順に示す', async () => {
+    await explains('どの設定にも登録されていないリポジトリの登録を案内する `registrationHint` のテストです。追加する項目の形と、すべての設定ファイルの絶対パスを示すことを確認します。')
+    const { projects } = givenStepSync('プロジェクトの設定ディレクトリがある', () => useProject())
+    givenStepSync('設定ファイルが 2 つある', () => {
+      writeProject(projects, 'b', ['acme/lib'])
+      writeProject(projects, 'a', ['acme/web'])
+    })
+    const hint = whenStepSync('登録を案内する', () => registrationHint(TARGET))
+    thenStepSync('項目の形と 2 つのパスが示される', () => {
+      expect(hint).toBe(`add an entry with "owner": "acme", "name": "app" and "develop_branch" to repositories of the config file of its board: ${path.join(projects, 'a.json')}, ${path.join(projects, 'b.json')}`)
     })
   })
 })

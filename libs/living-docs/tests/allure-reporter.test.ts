@@ -113,21 +113,20 @@ describe('allureReporterConfig', () => {
     })
   })
 
-  it('project・lane のラベルと、project の名前の epic と、Node.js の版のラベルを付ける', async () => {
-    await explains('Allure の結果に付けるラベルを決める、`allureReporterConfig` のテストです。nx の task の環境変数の値が `project`・`lane`・`epic` のラベルに、テストを動かした版が `Node.js` のラベルに設定されることを確認します。')
+  it('project・lane・Node.js の版のラベルを付ける', async () => {
+    await explains('Allure の結果に付けるラベルを決める、`allureReporterConfig` のテストです。nx の task の環境変数の値が `project`・`lane` のラベルに、テストを動かした版が `Node.js` のラベルに設定されることを確認します。')
     const variables = givenStepSync('nx の task の環境変数がある', () => NX_ENV)
     const config = whenStepSync('reporter の設定を作成する', () => allureReporterConfig(ROOT, variables))
-    thenStepSync('project・lane・epic と Node.js の版のラベルを付ける', () => {
+    thenStepSync('project・lane と Node.js の版のラベルだけを付ける', () => {
       expect(config?.globalLabels).toEqual([
         { name: 'project', value: 'pecot-tools' },
         { name: 'lane', value: 'test-mcp' },
-        { name: 'epic', value: 'pecot-tools' },
         { name: 'Node.js', value: process.version },
       ])
     })
   })
 
-  it('書き出す前の結果に feature と story を足す listener を 1 つ渡す', async () => {
+  it('書き出す前の結果に layer を足す listener を 1 つ渡す', async () => {
     await explains('Allure の結果を書き出す前に呼ぶ listener を決める、`allureReporterConfig` のテストです。`beforeTestResultWrite` を持つ listener が 1 つ設定されることを確認します。')
     const variables = givenStepSync('nx の task の環境変数がある', () => NX_ENV)
     const listeners = whenStepSync('reporter の設定を作成する', () => allureReporterConfig(ROOT, variables)?.listeners)

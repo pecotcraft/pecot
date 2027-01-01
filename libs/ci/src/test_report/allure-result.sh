@@ -62,32 +62,17 @@ allure_result_layer() {
     printf '%s' "$best"
 }
 
-# allure_result_severity_default <project> <lane>: 重大度の表（.claude/rules/test-report-labels.md）を上から読んだ段階。bash に verifies は無く、critical にならない。
-allure_result_severity_default() {
-    case "$1" in
-        githooks | ci | docs-site | living-docs) printf 'minor' ;;
-        nx-release) printf 'blocker' ;;
-        *)
-            if [ "$2" = test-release ]; then
-                printf 'blocker'
-            else
-                printf 'normal'
-            fi
-            ;;
-    esac
-}
-
 # allure_result_write: 結果を 1 件書く。引数は、結果のディレクトリ・相対パス・枠組み・status・題の順。
 # 続けて、理由・start・stop・説明・trace・テストレベル・重大度・添付・step を渡し、比べた値があれば expected と actual を足す。
 # 添付と step は allure_result_attachment・allure_result_step の断片を `,` でつないだもの。空なら書かない。
 # 結果のディレクトリが空なら何も書かず、`-` なら 1 行の JSON を stdout に出す。
-# ラベルは nx のテストスイートの値（NX_TASK_TARGET_*）とファイルの場所から決める。重大度が空なら場所から決める。
+# project と target のラベルは、nx のテストスイートの値（NX_TASK_TARGET_*）にする。重大度は、テストのコードに指定したときだけ書く。
 allure_result_write() {
     local results="$1" rel="$2" framework="$3" status="$4" title="$5" message="$6"
     local start="$7" stop="$8" description="$9" trace="${10}" layer="${11}" severity="${12}" attachments="${13:-}" steps="${14:-}"
     [ -n "$results" ] || return 0
     local project="${NX_TASK_TARGET_PROJECT:-}" lane="${NX_TASK_TARGET_TARGET:-}"
-    local uuid details labels feature extra=""
+    local uuid details labels extra=""
     read -r uuid < /proc/sys/kernel/random/uuid
     details=""
     if [ -n "$message" ]; then
@@ -114,12 +99,8 @@ allure_result_write() {
     labels+=",{\"name\":\"language\",\"value\":\"bash\"},{\"name\":\"framework\",\"value\":$(allure_result_json "$framework")}"
     [ -n "$project" ] && labels+=",{\"name\":\"project\",\"value\":$(allure_result_json "$project")}"
     [ -n "$lane" ] && labels+=",{\"name\":\"lane\",\"value\":$(allure_result_json "$lane")}"
-    [ -n "$project" ] && labels+=",{\"name\":\"epic\",\"value\":$(allure_result_json "$project")}"
-    feature=.
-    [[ "$rel" == */* ]] && feature="${rel%/*}"
-    labels+=",{\"name\":\"feature\",\"value\":$(allure_result_json "$feature")},{\"name\":\"story\",\"value\":$(allure_result_json "$rel")}"
     [ -n "$layer" ] && labels+=",{\"name\":\"layer\",\"value\":$(allure_result_json "$layer")}"
-    labels+=",{\"name\":\"severity\",\"value\":\"${severity:-$(allure_result_severity_default "$project" "$lane")}\"}"
+    [ -n "$severity" ] && labels+=",{\"name\":\"severity\",\"value\":\"$severity\"}"
     local json
     printf -v json '{"uuid":"%s","name":%s,"fullName":%s,"status":"%s","stage":"finished","statusDetails":{%s},"start":%s,"stop":%s%s,"labels":[%s]}' \
         "$uuid" "$(allure_result_json "$title")" "$(allure_result_json "$project:$lane $rel#$title")" \
