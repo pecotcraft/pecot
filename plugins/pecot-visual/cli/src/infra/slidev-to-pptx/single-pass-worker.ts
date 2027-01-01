@@ -977,6 +977,7 @@ async function convertStepInPrintPage(
     letterSpacingMap: converted.letterSpacingMap,
     hrefMap: converted.hrefMap,
     hasExplicitAnimation: converted.hasExplicitAnimation,
+    elementErrors: converted.elementErrors,
     prerenderResults,
     elapsed: elapsedSince(stepStart),
     phases,

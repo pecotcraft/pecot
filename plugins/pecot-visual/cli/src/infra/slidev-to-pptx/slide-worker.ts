@@ -11,7 +11,7 @@ import { errorMessage } from '../../domain/slidev-to-pptx/error-utils.js'
 import type { Logger } from '../../domain/slidev-to-pptx/logger.js'
 import { stepIndexOf, stepKeyOf } from '../../domain/slidev-to-pptx/step-index.js'
 import type { SlidePhases, SlideStep } from '../../domain/slidev-to-pptx/types.js'
-import { convertSlide, injectDomToPptx } from './dom-converter.js'
+import { convertSlide, type ConvertSlideResult, injectDomToPptx } from './dom-converter.js'
 import { prerenderComplexElements, restorePrerenderElements } from './prerender.js'
 import { prerenderConfig } from './prerender-config.js'
 import type { PrerenderResult } from './prerender-capture.js'
@@ -35,6 +35,10 @@ export interface SlideConvertResult {
   当該ステップのスライドが明示指定のアニメーションを持つか（#1070）
   */
   readonly hasExplicitAnimation: boolean
+  /**
+  PPTX に表示できない要素。test の fake worker は省略し得る
+  */
+  readonly elementErrors?: ConvertSlideResult['elementErrors']
   readonly prerenderResults: readonly PrerenderResult[]
   readonly elapsed: number
   /**
@@ -114,7 +118,7 @@ async function convertSingleSlide(
 
     const [prerenderResults, prerenderMs] = await timed(async () =>
       prerenderComplexElements(page, browser, prerenderConfig, stepIndex, slidesDir, logger, slideUrl))
-    const [{ letterSpacingMap, hrefMap, hasExplicitAnimation }, convertMs] = await timed(async () =>
+    const [{ letterSpacingMap, hrefMap, hasExplicitAnimation, elementErrors }, convertMs] = await timed(async () =>
       convertSlide(page, stepIndex, config.slidePrefix, slidesDir, logger, config.exportOptions))
     const [, restoreMs] = await timed(async () => restorePrerenderElements(page, logger))
 
@@ -130,7 +134,7 @@ async function convertSingleSlide(
       convert: convertMs,
       restore: restoreMs,
     }
-    return { step, letterSpacingMap, hrefMap, hasExplicitAnimation, prerenderResults, elapsed, phases }
+    return { step, letterSpacingMap, hrefMap, hasExplicitAnimation, elementErrors, prerenderResults, elapsed, phases }
   }
   finally {
     await page.close()

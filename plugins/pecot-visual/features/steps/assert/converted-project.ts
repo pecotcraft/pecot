@@ -423,10 +423,8 @@ function decoratedArea(overlay?: string): string {
   return [
     '<div class="area"></div>',
     '',
-    '<style>',
-    `.area { position: relative; width: ${String(width)}px; height: ${String(height)}px }`,
-    `.area::before { content: ""; position: absolute; inset: 0; background-image: ${overlay === undefined ? '' : `${overlay}, `}url(/photo.png); ${style} }`,
-    '</style>',
+    // playwright のテストダブルが、< で始まらない行を段落にするので、1 行で記述する
+    `<style>.area { position: relative; width: ${String(width)}px; height: ${String(height)}px } .area::before { content: ""; position: absolute; inset: 0; background-image: ${overlay === undefined ? '' : `${overlay}, `}url(/photo.png); ${style} }</style>`,
   ].join('\n')
 }
 
