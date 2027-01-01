@@ -40,6 +40,8 @@ pecot-workflow の MCP ツール `issue_judge` に、公式の MCP で読んだ�
 
 ## ステータスを変更する
 
+計画の Implementation に `同じ PR で閉じる Issue:` の行があれば、行にある Issue のカードも、作業中の Issue のカードと同じ値に変更する。
+
 1. [使用するボードを決める](#使用するボードを決める) の手順で、ボードを決める
 2. `projects_write` の `update_project_item` で書き込む。Issue は `item_owner`・`item_repo`・`issue_number` で指定する。`updated_field` は `{"name": "pecot-status", "value": "Active"}` のように、欄と選択肢の名前で指定する
 3. エラーが返ったら、次の表のとおりに進む

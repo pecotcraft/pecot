@@ -20,6 +20,7 @@ PR を書き込む前に、書き込みのツールに渡すのと同じ値と�
 ## カードを In Review に移動する
 
 利用者がボードの `In Review` の列から、レビューできる PR のある Issue を見つけられるよう、下書きでない PR の Issue のカードを移動する。作業中の Issue が無い PR では、この手順を省く。
+計画の Implementation に `同じ PR で閉じる Issue:` の行があれば、行にある Issue のカードも、同じ手順で移動する。
 
 1. pecot-workflow の `project_list` に、`repo` として Issue のリポジトリを指定する。結果の `board` にある `owner` と `project_number` を、ボードの owner と番号にする。`board` が無ければ、カードを変更せずに、4 の「ほかのエラー」の行に従う。原因として、`warnings` の理由と対処方法を伝える
 2. `projects_write` の `update_project_item` で書き込む。Issue は `item_owner`・`item_repo`・`issue_number` で指定する。`updated_field` は `{"name": "pecot-status", "value": "In Review"}` にする
