@@ -25,7 +25,7 @@ feature-files.md の「変更するものの種類ごとのシナリオとテス
 - 1 つのファイルに複数の Scenario を書いてよい。Scenario の名前は、1 つのファイルの中で重ねない。テストレポートが名前で Scenario を区別するため、このリポだけの規則にする
 - Scenario か Feature に、テストレベルのタグを 1 つ付与する。CI が実行する Scenario をタグで選択するため、このリポだけの規則にする
   - タグは `@component`・`@component-integration`・`@system`・`@system-integration` のどれか
-  - 決め方は `.claude/rules/test-levels.md` にある
+  - 定義と選び方は feature-files.md の「シナリオのテスト」にある。このリポだけの決まりは `.claude/rules/test-levels.md` にある
 - 同時に実行できない `@github` の Scenario には、次のタグを付与する。判定は `libs/scenario-runs/src/domain/parallel-assign.ts` にある
   - `@sandbox-exclusive`: テスト環境の設定やファイル全体を読む、リポに鍵を登録する、または main の `pecot-board-sync.yml` の実行を待つ Scenario
   - `@sandbox-main-<ワークフロー>`: テスト環境のリポの main に、そのワークフローのファイルをコミットする Scenario。`<ワークフロー>` は、拡張子を除いたファイル名
