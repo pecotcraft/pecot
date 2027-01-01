@@ -209,3 +209,6 @@ Feature: pecot-text-lint
       Given 文書に、句点の無い 40 字の行が、空行を挟まずに 3 行ある
       When 開発者が、文書を text-rules で検査する
       Then 1 行目に、文の長さの違反が報告される
+
+  @req-pecot-text-lint-011
+  Rule: pecot-text-lint は、文末に句点がないことを違反にしない

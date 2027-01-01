@@ -23,3 +23,6 @@ Feature: lintText
 
   @req-lint-text-004
   Rule: lintText は、箇条書きの項目と段落を、句点がなくても、それぞれ 1 つの文として検査する
+
+  @req-lint-text-005
+  Rule: lintText は、文末に句点がないことを違反にしない
