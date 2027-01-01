@@ -2,6 +2,8 @@
 
 import { isEpicIssue } from './issue-kind.js'
 import type { IssuePrerequisitesReadout, IssueReadout, PullRequestReadout } from './issue-readout.js'
+import { traceMerges } from './merge-trace.js'
+import type { BranchPullRequests, MergeablePullRequest, MergeTrace, UnreadBranch } from './merge-trace.js'
 import type { WaitsForMergeReadout } from './prerequisites.js'
 import { issueReferenceKey } from './reference-parser.js'
 import type { IssueReference } from './reference-parser.js'
@@ -12,14 +14,8 @@ export type Wait = 'stack' | 'merge'
 
 export type IssueWorkKind = 'task' | 'epic' | 'tracker'
 
-export interface IssuePullRequest {
-  readonly repository: RepositoryReference
-  readonly number: number
-  readonly state: 'open' | 'merged' | 'closed'
-  readonly headRefName: string
-  readonly baseRefName: string
+export interface IssuePullRequest extends MergeablePullRequest {
   readonly isDraft: boolean
-  readonly isCrossRepository: boolean
 }
 
 export interface IssueFacts {
@@ -51,10 +47,31 @@ export type PrerequisiteList = readonly Prerequisite[] | 'read-failed'
 
 export type NotInReviewState = 'merged-open' | 'started-without-pr' | 'not-started' | 'multiple-prs' | 'fork-pr' | 'pending'
 
+/**
+PR はマージされたが、変更が開発ブランチに入っていない前提
+*/
+export interface UndeliveredChanges {
+  readonly developmentBranch: string
+  /**
+  branch は変更が入っているブランチ
+  */
+  readonly issues: readonly { readonly issue: IssueReference, readonly branch: string }[]
+}
+
+/**
+マージ先をたどる途中で、PR かブランチの PR の一覧を読んでいない前提
+*/
+export interface UnreadMerge {
+  readonly issue: IssueReference
+  readonly pullRequests: readonly MergeablePullRequest[]
+  readonly branches: readonly UnreadBranch[]
+}
+
 export type ReadinessReason
   = | { readonly code: 'unreadable' }
     | { readonly code: 'cycle', readonly cycle: readonly string[] }
     | { readonly code: 'closed-unmerged' | 'other-repository' | 'diverged', readonly issues: readonly IssueReference[] }
+    | ({ readonly code: 'not-in-development' } & UndeliveredChanges)
     | { readonly code: 'waits-merge', readonly issues: readonly { readonly issue: IssueReference, readonly reason: string | undefined }[] }
     | { readonly code: 'not-in-review', readonly issues: readonly { readonly issue: IssueReference, readonly state: NotInReviewState }[] }
 
@@ -78,6 +95,14 @@ export interface Readiness {
   札が Needs Attention の、済んでいない前提だけ。済んだ前提は含めず、blocked にも付く
   */
   readonly attention: readonly IssueReference[]
+  /**
+  無ければ省く。reason がほかの理由でも付く
+  */
+  readonly undelivered?: UndeliveredChanges
+  /**
+  無ければ省く。開発ブランチに入っているとみなして判定してある
+  */
+  readonly unreadMerges?: readonly UnreadMerge[]
 }
 
 export interface JudgeReadinessInput {
@@ -92,6 +117,14 @@ export interface JudgeReadinessInput {
   */
   readonly pullRequestsByHead: ReadonlyMap<string, IssuePullRequest>
   readonly developmentBranch: string
+  /**
+  head のブランチ名から、対象のリポの PR の一覧を引く。マージ済みの PR のマージ先をたどるのに使う
+  */
+  readonly mergedByHead?: ReadonlyMap<string, BranchPullRequests>
+  /**
+  作業のブランチの作成元に指定されたブランチ。変更がここにある前提も済んだとみなす
+  */
+  readonly startBranch?: string | undefined
 }
 
 export const PENDING_COLUMN = 'Pending'
@@ -102,7 +135,10 @@ function openPullRequests(issue: IssueFacts): readonly IssuePullRequest[] {
   return issue.pullRequests.filter(pullRequest => pullRequest.state === 'open')
 }
 
-export function isDone(issue: IssueFacts): boolean {
+/**
+閉じていて、マージ済みの PR がある。変更が開発ブランチに入ったかは見ない
+*/
+export function isClosedByMerge(issue: IssueFacts): boolean {
   return issue.state === 'closed' && issue.pullRequests.some(pullRequest => pullRequest.state === 'merged')
 }
 
@@ -167,11 +203,11 @@ function headsToDevelopment(start: IssuePullRequest, byHead: ReadonlyMap<string,
   return reached
 }
 
-// 済んでいない前提はすべて PR 中なので、open の PR がちょうど 1 本ある
-// 辿る PR も、対象と同じリポのものだけにする
-function findStackTarget(unfinished: readonly Prerequisite[], input: JudgeReadinessInput): StackTarget | undefined {
+// inReview の前提は、open の PR がちょうど 1 本ある。辿る PR も、対象と同じリポのものだけにする
+// carriers は、変更が開発ブランチに届いていない前提ごとの、変更が入ったブランチ
+function findStackTarget(inReview: readonly Prerequisite[], input: JudgeReadinessInput, carriers: readonly (readonly string[])[]): StackTarget | undefined {
   const targetRepository = input.target.ref.repository
-  const entries = unfinished.flatMap(({ issue }) => {
+  const entries = inReview.flatMap(({ issue }) => {
     const [pullRequest] = openPullRequests(issue)
     return pullRequest === undefined ? [] : { issue: issue.ref, pullRequest }
   })
@@ -179,18 +215,52 @@ function findStackTarget(unfinished: readonly Prerequisite[], input: JudgeReadin
   for (const { pullRequest } of entries) byHead.set(pullRequest.headRefName, pullRequest)
   for (const start of entries) {
     const reached = headsToDevelopment(start.pullRequest, byHead, input.developmentBranch)
-    if (reached !== undefined && entries.every(other => reached.has(other.pullRequest.headRefName))) {
+    if (reached !== undefined && entries.every(other => reached.has(other.pullRequest.headRefName)) && carriers.every(branches => branches.some(branch => reached.has(branch)))) {
       return { branch: start.pullRequest.headRefName, issue: start.issue }
     }
   }
   return undefined
 }
 
+interface SettledMerges {
+  readonly traces: ReadonlyMap<Prerequisite, MergeTrace>
+  readonly isUndelivered: (prerequisite: Prerequisite) => boolean
+}
+
+// 開発ブランチが未設定か、PR が別のリポにあると、マージ先をたどれないので、届いたとみなす
+function settleMerges(prerequisites: readonly Prerequisite[], input: JudgeReadinessInput): SettledMerges {
+  const { target, developmentBranch, startBranch, mergedByHead = new Map<string, BranchPullRequests>() } = input
+  const { repository } = target.ref
+  const targets = new Set(startBranch === undefined ? [developmentBranch] : [developmentBranch, startBranch])
+  const traces = new Map(prerequisites.flatMap((prerequisite): (readonly [Prerequisite, MergeTrace])[] => {
+    const { issue } = prerequisite
+    if (!isClosedByMerge(issue) && !isAwaitingCloseAfterMerge(issue)) return []
+    const merged = issue.pullRequests.filter(pullRequest => pullRequest.state === 'merged')
+    const isUntraceable = developmentBranch === '' || merged.some(pullRequest => !isSameRepository(pullRequest.repository, repository))
+    return [[prerequisite, isUntraceable ? { kind: 'reached' } : traceMerges(merged, { targets, repository, byHead: mergedByHead })]]
+  }))
+  return { traces, isUndelivered: prerequisite => traces.get(prerequisite)?.kind === 'stopped' }
+}
+
+function undeliveredOf(prerequisites: readonly Prerequisite[], { traces }: SettledMerges, developmentBranch: string): UndeliveredChanges | undefined {
+  const issues = prerequisites.flatMap((prerequisite) => {
+    const trace = traces.get(prerequisite)
+    const branch = trace?.kind === 'stopped' ? trace.branches.at(-1) : undefined
+    return branch === undefined ? [] : { issue: prerequisite.issue.ref, branch }
+  })
+  return issues.length === 0 ? undefined : { developmentBranch, issues }
+}
+
+function unreadMergesOf({ traces }: SettledMerges): readonly UnreadMerge[] {
+  return [...traces].flatMap(([{ issue }, trace]) => (trace.kind === 'unread' ? { issue: issue.ref, pullRequests: trace.pullRequests, branches: trace.branches } : []))
+}
+
 function result(
   kind: Readiness['kind'],
-  fields: Pick<Readiness, 'needsReview' | 'attention'> & { readonly reason?: ReadinessReason, readonly stackOn?: StackTarget },
+  fields: Pick<Readiness, 'needsReview' | 'attention' | 'undelivered' | 'unreadMerges'> & { readonly reason?: ReadinessReason, readonly stackOn?: StackTarget },
 ): Readiness {
-  return { kind, stackOn: fields.stackOn, reason: fields.reason, needsReview: fields.needsReview, attention: fields.attention }
+  const { stackOn, reason, ...rest } = fields
+  return { kind, stackOn, reason, ...rest }
 }
 
 /**
@@ -203,34 +273,47 @@ export function judgeReadiness(input: JudgeReadinessInput): Readiness | undefine
     return result('blocked', { reason: { code: 'unreadable' }, needsReview: false, attention: [] })
   }
 
-  const unfinished = prerequisites.filter(({ issue }) => !isDone(issue))
-  const closedUnmerged = unfinished.filter(({ issue }) => issue.state === 'closed')
+  const merges = settleMerges(prerequisites, input)
+  const { isUndelivered } = merges
+  const undelivered = undeliveredOf(prerequisites, merges, input.developmentBranch)
+  const unreadMerges = unreadMergesOf(merges)
+  const unfinished = prerequisites.filter(prerequisite => !isClosedByMerge(prerequisite.issue) || isUndelivered(prerequisite))
+  const closedUnmerged = unfinished.filter(({ issue }) => issue.state === 'closed' && !isClosedByMerge(issue))
   const isNeedsReview = closedUnmerged.length > 0
   const attention = unfinished.filter(({ issue }) => issue.label === NEEDS_ATTENTION_LABEL).map(({ issue }) => issue.ref)
-  const blocked = (reason: ReadinessReason): Readiness => result('blocked', { reason, needsReview: isNeedsReview, attention })
+  const notes = { needsReview: isNeedsReview, attention, ...undelivered !== undefined && { undelivered }, ...unreadMerges.length > 0 && { unreadMerges } }
+  const blocked = (reason: ReadinessReason): Readiness => result('blocked', { ...notes, reason })
 
   if (cycle !== undefined) return blocked({ code: 'cycle', cycle })
   if (isNeedsReview) return blocked({ code: 'closed-unmerged', issues: closedUnmerged.map(({ issue }) => issue.ref) })
   // PR がマージ済みなら、スタック不可の前提でも待つものが無いので、順 7 の状態で示す
-  const waitsMerge = unfinished.filter(({ issue, wait }) => wait === 'merge' && !isMergedOpen(issue))
+  const remaining = unfinished.filter(prerequisite => !isUndelivered(prerequisite))
+  const waitsMerge = remaining.filter(({ issue, wait }) => wait === 'merge' && !isMergedOpen(issue))
   if (waitsMerge.length > 0) {
     return blocked({ code: 'waits-merge', issues: waitsMerge.map(({ issue, reason }) => ({ issue: issue.ref, reason })) })
   }
-  if (unfinished.length === 0) return result('startable', { needsReview: isNeedsReview, attention })
+  if (unfinished.length === 0) return result('startable', notes)
 
   // 前提の Issue か、その PR が別のリポにあると、スタック先のブランチを対象のリポで引けない
-  const otherRepository = unfinished.filter(({ issue }) => !isSameRepository(issue.ref.repository, target.ref.repository)
+  const otherRepository = remaining.filter(({ issue }) => !isSameRepository(issue.ref.repository, target.ref.repository)
     || (isInReview(issue) && openPullRequests(issue).some(pullRequest => !isSameRepository(pullRequest.repository, target.ref.repository))))
   if (otherRepository.length > 0) return blocked({ code: 'other-repository', issues: otherRepository.map(({ issue }) => issue.ref) })
-  const notInReview = unfinished.filter(({ issue }) => !isStackable(issue))
+  const notInReview = remaining.filter(({ issue }) => !isStackable(issue))
   if (notInReview.length > 0) {
     return blocked({ code: 'not-in-review', issues: notInReview.map(({ issue }) => ({ issue: issue.ref, state: notInReviewState(issue) })) })
   }
 
-  const stackOn = findStackTarget(unfinished, input)
-  return stackOn === undefined
-    ? blocked({ code: 'diverged', issues: unfinished.map(({ issue }) => issue.ref) })
-    : result('stackable', { stackOn, needsReview: isNeedsReview, attention })
+  if (undelivered !== undefined && remaining.length === 0) return blocked({ code: 'not-in-development', ...undelivered })
+  const carriers = unfinished.flatMap((prerequisite) => {
+    const trace = merges.traces.get(prerequisite)
+    return trace?.kind === 'stopped' ? [trace.branches] : []
+  })
+  const stackOn = findStackTarget(remaining, input, carriers)
+  if (stackOn !== undefined) return result('stackable', { ...notes, stackOn })
+  // レビュー中の前提だけならスタックできるときは、変更が届いていない前提が理由になる
+  return blocked(undelivered === undefined || findStackTarget(remaining, input, []) === undefined
+    ? { code: 'diverged', issues: remaining.map(({ issue }) => issue.ref) }
+    : { code: 'not-in-development', ...undelivered })
 }
 
 export interface PlannedPhase {
@@ -385,12 +468,27 @@ const NOT_IN_REVIEW_TEXT: ReadonlyMap<NotInReviewState, string> = new Map([
   ['pending', 'in Pending'],
 ])
 
+function undeliveredBranchOf(undelivered: UndeliveredChanges | undefined, issue: IssueReference): string | undefined {
+  const key = issueReferenceKey(issue)
+  return undelivered?.issues.find(entry => issueReferenceKey(entry.issue) === key)?.branch
+}
+
 /**
-前提 1 件の状態の文。`done`・`closed without merge`・`in review`・`wait: merge — <理由>`、またはスタックできない理由（not started など）
+判定で済んでいないとした前提
 */
-export function describePrerequisiteState(prerequisite: Readonly<Prerequisite>): string {
+export function unfinishedPrerequisites(readiness: Readiness, prerequisites: readonly Prerequisite[]): readonly Prerequisite[] {
+  return prerequisites.filter(({ issue }) => !isClosedByMerge(issue) || undeliveredBranchOf(readiness.undelivered, issue.ref) !== undefined)
+}
+
+/**
+前提 1 件の状態の文。`done`・`closed without merge`・`in review`・`wait: merge — <理由>`、またはスタックできない理由（not started など）。
+undelivered にある前提は `merged into <ブランチ>, not in <開発ブランチ>`
+*/
+export function describePrerequisiteState(prerequisite: Readonly<Prerequisite>, undelivered?: UndeliveredChanges): string {
   const { issue, wait, reason } = prerequisite
-  if (isDone(issue)) return 'done'
+  const branch = undeliveredBranchOf(undelivered, issue.ref)
+  if (undelivered !== undefined && branch !== undefined) return `merged into ${branch}, not in ${undelivered.developmentBranch}`
+  if (isClosedByMerge(issue)) return 'done'
   if (issue.state === 'closed') return 'closed without merge'
   if (wait === 'merge' && !isMergedOpen(issue)) return reason === undefined ? 'wait: merge' : `wait: merge — ${reason}`
   const state = notInReviewState(issue)
@@ -418,6 +516,9 @@ function describeReason(reason: ReadinessReason, targetRepository: RepositoryRef
     case 'not-in-review': {
       return `not in review: ${reason.issues.map(({ issue, state }) => `${show(issue)} (${NOT_IN_REVIEW_TEXT.get(state) ?? state})`).join(', ')}`
     }
+    case 'not-in-development': {
+      return `not in ${reason.developmentBranch}: ${reason.issues.map(({ issue, branch }) => `${show(issue)} (merged into ${branch})`).join(', ')}`
+    }
     case 'cycle': {
       const prefix = `${repositoryFullName(targetRepository).toLowerCase()}#`
       return `cycle: ${reason.cycle.map(key => (key.startsWith(prefix) ? `#${key.slice(prefix.length)}` : key)).join(' -> ')}`
@@ -434,7 +535,7 @@ export function describeReadiness(readiness: Readiness, prerequisites: readonly 
   if (readiness.kind === 'stackable') {
     return readiness.stackOn === undefined ? 'stackable' : `stackable on ${displayReference(readiness.stackOn.issue, targetRepository)}`
   }
-  const unfinished = prerequisites.filter(({ issue }) => !isDone(issue)).map(({ issue }) => displayReference(issue.ref, targetRepository))
+  const unfinished = unfinishedPrerequisites(readiness, prerequisites).map(({ issue }) => displayReference(issue.ref, targetRepository))
   const reason = readiness.reason === undefined ? '' : ` (${describeReason(readiness.reason, targetRepository)})`
   return `blocked${unfinished.length === 0 ? '' : ` by ${unfinished.join(', ')}`}${reason}`
 }
@@ -451,7 +552,7 @@ export function assumePullRequestState(prerequisites: readonly Prerequisite[], i
     const { issue } = prerequisite
     if (!keys.has(issueReferenceKey(issue.ref))) return prerequisite
     const pullRequests = issue.pullRequests.some(other => isSame(other))
-      ? issue.pullRequests.map(other => (isSame(other) ? assumed : other))
+      ? issue.pullRequests.map(other => (isSame(other) ? { ...assumed, mergedAt: assumed.mergedAt ?? other.mergedAt } : other))
       : [...issue.pullRequests, assumed]
     return { ...prerequisite, issue: { ...issue, state: state === 'open' ? 'open' : 'closed', pullRequests } }
   })
@@ -513,7 +614,10 @@ export interface ToIssueFactsOptions {
 
 const LOWER_STATE = { OPEN: 'open', MERGED: 'merged', CLOSED: 'closed' } satisfies Record<PullRequestReadout['state'], IssuePullRequest['state']>
 
-function toPullRequest(readout: PullRequestReadout): IssuePullRequest {
+/**
+infra が読み取った PR を、判定の PR にする
+*/
+export function toIssuePullRequest(readout: PullRequestReadout): IssuePullRequest {
   return {
     repository: readout.repository,
     number: readout.number,
@@ -522,6 +626,7 @@ function toPullRequest(readout: PullRequestReadout): IssuePullRequest {
     baseRefName: readout.baseRefName,
     isDraft: readout.isDraft,
     isCrossRepository: readout.isCrossRepository,
+    ...readout.mergedAt !== undefined && { mergedAt: readout.mergedAt },
   }
 }
 
@@ -540,7 +645,7 @@ function collectPullRequests(readout: IssueReadout): readonly IssuePullRequest[]
       seen.add(key)
       return true
     })
-    .map(source => toPullRequest(source))
+    .map(source => toIssuePullRequest(source))
 }
 
 function workKind(readout: IssueReadout): IssueWorkKind {

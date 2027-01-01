@@ -15,6 +15,7 @@ export interface PullRequestSpec {
   readonly head?: string
   readonly base?: string
   readonly isFork?: boolean
+  readonly mergedAt?: string
 }
 
 export interface IssueSpec {
@@ -46,7 +47,7 @@ export interface TargetSpec extends IssueSpec {
 const connection = (nodes: readonly unknown[]): Record<string, unknown> => ({ totalCount: nodes.length, nodes })
 const select = (fieldId: string, name: string): Record<string, unknown> => ({ name, optionId: `opt_${name}`, field: { id: fieldId } })
 
-function pullRequestNode(spec: PullRequestSpec, owner: string, repository: string): Record<string, unknown> {
+export function pullRequestNode(spec: PullRequestSpec, owner: string, repository: string): Record<string, unknown> {
   return {
     number: spec.number,
     state: spec.state ?? 'OPEN',
@@ -54,6 +55,7 @@ function pullRequestNode(spec: PullRequestSpec, owner: string, repository: strin
     baseRefName: spec.base ?? 'main',
     isDraft: false,
     isCrossRepository: spec.isFork ?? false,
+    mergedAt: spec.mergedAt ?? (spec.state === 'MERGED' ? '2026-01-02T00:00:00Z' : null),
     repository: { owner: { login: owner }, name: repository },
   }
 }

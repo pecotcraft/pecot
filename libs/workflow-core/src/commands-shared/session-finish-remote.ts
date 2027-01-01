@@ -6,7 +6,7 @@ import { homeRepositoryOf } from '../domain/config.js'
 import type { ProjectConfig } from '../domain/config.js'
 import { isEpicIssue } from '../domain/issue-kind.js'
 import { extractClosingIssueNumbers } from '../domain/pull-request.js'
-import { assumePullRequestState, describeReadinessChange, displayReference, hasReadinessChanged, isDone, isStackedOn } from '../domain/readiness.js'
+import { assumePullRequestState, describeReadinessChange, displayReference, hasReadinessChanged, isClosedByMerge, isStackedOn } from '../domain/readiness.js'
 import type { IssuePullRequest } from '../domain/readiness.js'
 import { createIssueReference } from '../domain/reference-parser.js'
 import type { IssueReference } from '../domain/reference-parser.js'
@@ -196,13 +196,13 @@ interface WaitingSource {
 }
 
 function mergedPullRequestOf(location: RepositoryReference, number: number, pr: Readonly<PullRequestForFinish>): IssuePullRequest {
-  return { repository: location, number, state: 'merged', headRefName: pr.head_ref, baseRefName: pr.base_ref, isDraft: pr.is_draft, isCrossRepository: false }
+  return { repository: location, number, state: 'merged', headRefName: pr.head_ref, baseRefName: pr.base_ref, isDraft: pr.is_draft, isCrossRepository: false, mergedAt: pr.merged_at }
 }
 
 // 閉じた Issue のうち、判定に出ている前提がすべて済んでいるか
 function isClosedReflected(judged: JudgedIssue, heads: readonly IssueReference[]): boolean {
   const found = heads.flatMap(head => prerequisiteOf(judged, head) ?? [])
-  return found.length > 0 && found.every(({ issue }) => isDone(issue))
+  return found.length > 0 && found.every(({ issue }) => isClosedByMerge(issue))
 }
 
 function waitingCheck(source: Readonly<WaitingSource>, heads: readonly IssueReference[], isDryRun: boolean, cache: ReadinessCache, home: RepositoryReference | undefined): WaitingCheck {

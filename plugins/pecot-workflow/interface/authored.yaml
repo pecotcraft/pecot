@@ -82,7 +82,7 @@ entries:
       branch: '`link-branch` の `params.branch` と同じです。`/<Issue の番号>` で終わるブランチの名前です。'
       base: '`link-branch` の `params.base` と同じです。ブランチを作る元のブランチです。スタックしないときは開発ブランチを、スタックするときは前提の Issue のブランチを渡します。'
       project: '使うプロジェクトの設定の名前です。`.pecot/config/projects` の下のファイル名から `.json` を除いたものです。省くと、Issue のリポを含む設定を使います。'
-      reads: '項目の確認に要る、公式の MCP の読み取りの結果です。作業の Issue と前提・blocked-by・前提を閉じる PR を、結果のまま渡します。前提が Pending にあるかを見るときは、ボードのカードと欄も渡します。'
+      reads: '項目の確認に要る、公式の MCP の読み取りの結果です。作業の Issue と前提・blocked-by・前提を閉じる PR を、結果のまま渡します。前提をマージした PR の base が開発ブランチでないときは、base のブランチの `list_pull_requests` の結果を `branch_pull_requests` に渡します。前提が Pending にあるかを見るときは、ボードのカードと欄も渡します。'
     constraints: []
     stdin: none
     output:
@@ -132,7 +132,7 @@ entries:
       method: '`create` です。公式の `issue_write` の `method` と同じです。既存の Issue の書き換えは受け付けません。'
       issues: 'Issue ごとの値の配列です。一括で作る Issue は、書く順に渡します。`issue_write` の引数に、pecot の `kind`・`key`・`blocked_by`・`project_fields` を足した形です。`type`・`assignees`・`milestone`・`issue_fields` の値と、本文の書き方は確認しません。'
       project: '使うプロジェクトの設定の名前です。`.pecot/config/projects` の下のファイル名から `.json` を除いたものです。省くと、作り先のリポを含む設定を使います。2 つ以上あるときは、その中のアクティブなプロジェクトを使います。'
-      reads: '項目の確認に要る、公式の MCP の読み取りの結果です。親 Epic と sub-issue の全ページ・前提の Issue とカード・前提を閉じる PR・ボードの欄を、結果のまま渡します。'
+      reads: '項目の確認に要る、公式の MCP の読み取りの結果です。親 Epic と sub-issue の全ページ・前提の Issue とカード・前提を閉じる PR・ボードの欄を、結果のまま渡します。前提をマージした PR の base が開発ブランチでないときは、base のブランチの `list_pull_requests` の結果を `branch_pull_requests` に渡します。'
     constraints: []
     stdin: none
     output:
@@ -185,7 +185,7 @@ entries:
     behaviors: []
   PW-ISSUE-JUDGE:
     arguments:
-      reads: '公式の MCP の読み取りの結果です。`items` にボードのカードの全ページを、`fields` にボードの欄を指定します。カードは、`projects_list` の `fields` に `pecot-status` の欄の ID を指定して読み取ります。Ready と Blocked の Issue は、Issue・前提の一覧・前提の Issue・前提の Issue を閉じる開いた PR も指定します。'
+      reads: '公式の MCP の読み取りの結果です。`items` にボードのカードの全ページを、`fields` にボードの欄を指定します。カードは、`projects_list` の `fields` に `pecot-status` の欄の ID を指定して読み取ります。Ready と Blocked の Issue は、Issue・前提の一覧・前提の Issue・前提の Issue を閉じる PR も指定します。PR は、開いている PR とマージ済みの PR です。前提をマージした PR の base が開発ブランチでないときは、base のブランチの `list_pull_requests` の結果を `branch_pull_requests` に指定します。'
     constraints: []
     stdin: none
     output:
@@ -754,7 +754,7 @@ entries:
     arguments:
       pr_ref: 'PR の参照です。`owner/repo/N` か、番号だけの短い形 `N` で渡します。'
       project: '`.pecot/config/projects` の下にある、プロジェクトの設定の名前です。`.json` を付けずに渡します。省くと、対象のリポを含む設定を使います。'
-      reads: '公式の MCP の読み取りの結果です。PR（`pull_request_read` の `get`）は必ず渡します。閉じる Issue の `get_blocking` と、子 PR の `list_pull_requests` も渡します。待っている Issue の判定に要る Issue・blocked-by・PR・ボードは、結果のまま渡します。'
+      reads: '公式の MCP の読み取りの結果です。PR（`pull_request_read` の `get`）は必ず渡します。閉じる Issue の `get_blocking` と、子 PR の `list_pull_requests` も渡します。待っている Issue の判定に要る Issue・blocked-by・PR・ボードは、結果のまま渡します。マージ済みの PR の base が開発ブランチでないときは、base のブランチの `list_pull_requests` の結果を `branch_pull_requests` に渡します。'
     constraints: []
     stdin: none
     output:

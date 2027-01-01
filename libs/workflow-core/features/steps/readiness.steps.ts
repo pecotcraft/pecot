@@ -141,6 +141,28 @@ Given(literal('前提の Issue が、マージされた PR で閉じている'),
   await blockedBy(this, TARGET, [1])
 })
 
+Given(literal('前提の Issue が閉じていて、その PR が `feat/4` へマージされている'), async function (this: CoreWorld) {
+  this.github.update(1, { state: 'CLOSED', pullRequests: [{ number: 101, state: 'MERGED', base: 'feat/4' }] })
+  await blockedBy(this, TARGET, [1])
+})
+
+Given(literal('`feat/4` が、開発ブランチへマージされていない'), function (this: CoreWorld) {
+  assert.deepEqual(this.github.pullRequests.filter(pullRequest => pullRequest.head === 'feat/4'), [])
+})
+
+Given(literal('`feat/4` が、開発ブランチへマージされた'), function (this: CoreWorld) {
+  this.github.pullRequests.push({ number: 104, state: 'MERGED', head: 'feat/4', base: 'main', mergedAt: '2026-01-01T00:00:00Z' })
+})
+
+Given(literal('その後に、前提の Issue の PR が `feat/4` へマージされた'), async function (this: CoreWorld) {
+  this.github.update(1, { pullRequests: [{ number: 101, state: 'MERGED', base: 'feat/4', mergedAt: '2026-01-02T00:00:00Z' }] })
+  await blockedBy(this, TARGET, [1])
+})
+
+Given(literal('前提の Issue が閉じている'), function (this: CoreWorld) {
+  this.github.update(1, { state: 'CLOSED' })
+})
+
 Given(literal('Epic の Issue と、Tracker の Issue がある'), async function (this: CoreWorld) {
   this.github.update(20, { issueType: 'Epic' })
   this.github.update(21, { title: '[Tracker] セキュリティのアラート' })

@@ -1,4 +1,4 @@
-import type { HistoryCard, HistoryTurn } from './eval-case.js'
+import type { HistoryCard, HistoryFork, HistoryTurn } from './eval-case.js'
 
 // 本番のスレッドは、coordinator が送る /<プラグイン>:<スキル> の発言でスキルを読み込んで始まる
 const SKILL_COMMAND = /^\/([\w-]+:[\w-]+)(?=\s|$)/
@@ -8,6 +8,18 @@ const SPEAKERS: ReadonlyMap<string, HistoryTurn['role']> = new Map([['利用者:
 const CARD_HEADING = 'Claude が出した決定のカード:'
 const CARD = /^問い: (.+)\n選択肢: (.+)$/
 const CARD_OPTION = /^([^、（）]+)（([^（）]+)）$/
+
+const FORK_HEADING = 'Claude が呼び出したスキル:'
+const FORK = /^名前: ([\w-]+:[\w-]+)\n引数: (.+)\n結果: (.+)$/
+
+function splitFork(body: string): { readonly text: string, readonly fork?: HistoryFork } {
+  const start = body.indexOf(FORK_HEADING)
+  if (start === -1) return { text: body }
+  const written = body.slice(start + FORK_HEADING.length).trim()
+  const [, name = '', passed = '', result = ''] = FORK.exec(written) ?? []
+  if (name === '') throw new Error(`呼び出したスキルは、発言の文の後に「名前: 」「引数: 」「結果: 」の 3 行で書いてください: ${written}`)
+  return { text: body.slice(0, start).trimEnd(), fork: { name, args: passed, result } }
+}
 
 function splitCard(body: string): { readonly text: string, readonly card?: HistoryCard } {
   const start = body.indexOf(CARD_HEADING)
@@ -47,7 +59,10 @@ export function parseHistory(text: string): HistoryTurn[] {
     if (role !== expected) throw new Error(`やりとりは、利用者と Claude の発言を交互に並べてください（${String(index + 1)} 番目）`)
     const body = lines.join('\n').trim()
     if (body === '') throw new Error(`${String(index + 1)} 番目の発言が空です`)
-    if (role === 'assistant') return { role, ...splitCard(body) }
+    if (role === 'assistant') {
+      const { text: spoken, card } = splitCard(body)
+      return { role, ...splitFork(spoken), ...(card !== undefined && { card }) }
+    }
     const command = SKILL_COMMAND.exec(body) ?? undefined
     return command === undefined
       ? { role, text: body }
