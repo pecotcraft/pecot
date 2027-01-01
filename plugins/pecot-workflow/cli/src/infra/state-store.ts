@@ -134,6 +134,13 @@ export function readSessionTitleNumber(): number | undefined {
 }
 
 /**
+toplevel の worktree の .pecot-session-title の Issue の番号。無いか読めなければ undefined
+*/
+export function readSessionTitleNumberAt(toplevel: string): number | undefined {
+  return sessionTitleNumber(readFlagFile(path.join(toplevel, STATE_DIR, FLAG_PECOT_SESSION_TITLE)))
+}
+
+/**
 セッション名のキャッシュ（.pecot-session-title）を書く。
 issueReference の末尾が整数でなければ InvalidValueError で、何も書かない
 */

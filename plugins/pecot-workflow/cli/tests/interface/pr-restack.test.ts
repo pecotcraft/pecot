@@ -48,14 +48,14 @@ function branchEnd(name: string): Record<string, unknown> {
 }
 
 // list_pull_requests（head acme:feat/demo/11）の結果。親 PR は #20 で、undefined なら PR は無い
-function lowerPullRequests(state: LowerState): readonly Record<string, unknown>[] {
+function lowerPullRequests(state: LowerState, headSha?: string): readonly Record<string, unknown>[] {
   if (state === undefined) return []
   return [{
     number: 20,
     state: state === 'OPEN' ? 'open' : 'closed',
     ...state === 'MERGED' && { merged_at: '2026-11-01T00:00:00Z' },
     html_url: 'https://ghes.example.com/acme/demo/pull/20',
-    head: branchEnd(LOWER),
+    head: { ...branchEnd(LOWER), ...headSha !== undefined && { sha: headSha } },
     base: branchEnd('main'),
   }]
 }
@@ -76,11 +76,13 @@ const RELINK_WARNING = `${UPPER} is now on main: pass the open PR of the branch 
 
 // 作業リポジトリごとの親 PR の状態。pr_restack を呼ぶ補助が、reads.pull_requests に入れて渡す
 const lowerStates = new WeakMap<Readonly<Workspace>, LowerState>()
+// 作業リポジトリごとの、親 PR の head のコミット
+const lowerHeads = new WeakMap<Readonly<Workspace>, string>()
 
 function withReads(workspace: Readonly<Workspace>, arguments_: Readonly<Record<string, unknown>>): Record<string, unknown> {
   if (!lowerStates.has(workspace)) return { ...arguments_ }
   const given = typeof arguments_['reads'] === 'object' ? arguments_['reads'] : {}
-  return { ...arguments_, reads: { pull_requests: lowerPullRequests(lowerStates.get(workspace)), ...given } }
+  return { ...arguments_, reads: { pull_requests: lowerPullRequests(lowerStates.get(workspace), lowerHeads.get(workspace)), ...given } }
 }
 
 function restack(workspace: Readonly<Workspace>, arguments_: Readonly<Record<string, unknown>>): ReturnType<Workspace['run']> {
@@ -106,7 +108,9 @@ function numbered(changed: Readonly<Record<number, string>>): string {
 function recordLowerBase(workspace: Readonly<Workspace>): void {
   const target = path.join(workspace.directory, BASE_FILE)
   mkdirSync(path.dirname(target), { recursive: true })
-  writeFileSync(target, `${LOWER} ${head(workspace, `origin/${LOWER}`)} acme/demo#11\n`)
+  const lowerHead = head(workspace, `origin/${LOWER}`)
+  lowerHeads.set(workspace, lowerHead)
+  writeFileSync(target, `${LOWER} ${lowerHead} acme/demo#11\n`)
 }
 
 // 親ブランチから着手した、スタック先の Issue の無い記録を書く
@@ -228,6 +232,68 @@ function subjectsBetween(workspace: Readonly<Workspace>, from: string, to: strin
 // 親ブランチと子ブランチが同じファイルを足して、スタックし直しが衝突する形にする
 function makeConflict(workspace: Readonly<Workspace>): void {
   pushTo(workspace, `origin/${LOWER}`, LOWER, 'upper.txt', 'lower\n')
+}
+
+// openTwoCommitStack の親ブランチの先頭。remote のブランチを削除しても残る、手元のブランチ
+const LOWER_TIP = 'lower-tip'
+
+// first.txt を変更する 2 件と second.txt を変更する 2 件の commit を持つ親ブランチに、子ブランチをスタックする。親ブランチは remote に無い
+function openTwoCommitStack(): Workspace {
+  const workspace = openWorkspace({
+    branches: [{ name: LOWER, commits: ['first', 'second'].flatMap(name => [
+      { message: `${name} 1`, files: { [`${name}.txt`]: '1\n' } },
+      { message: `${name} 2`, files: { [`${name}.txt`]: '1\n2\n' } },
+    ]) }],
+  })
+  workspace.git(['branch', '--no-track', LOWER_TIP, `origin/${LOWER}`])
+  workspace.git(['checkout', '-b', UPPER, `origin/${LOWER}`])
+  commitFile(workspace, 'upper.txt', 'upper\n', 'upper')
+  workspace.git(['push', '-u', 'origin', UPPER])
+  recordLowerBase(workspace)
+  workspace.remoteGit(['update-ref', '-d', `refs/heads/${LOWER}`])
+  return workspace
+}
+
+// files を変更した 1 つのコミットを、squash マージの結果として main に追加する
+function squashOnMain(workspace: Readonly<Workspace>, files: Readonly<Record<string, string>>): void {
+  workspace.git(['fetch', 'origin', 'main'])
+  workspace.git(['checkout', '--detach', 'origin/main'])
+  for (const [file, content] of Object.entries(files)) writeFileSync(path.join(workspace.directory, file), content)
+  workspace.git(['add', ...Object.keys(files)])
+  workspace.git(['commit', '-m', 'squash'])
+  workspace.git(['push', 'origin', 'HEAD:refs/heads/main'])
+  workspace.git(['checkout', UPPER])
+}
+
+interface MergedPullRequestOptions {
+  readonly number: number
+  readonly sha: string | undefined
+  /**
+  既定は親ブランチ
+  */
+  readonly branch?: string
+  readonly mergedAt?: string
+}
+
+// main へマージされた PR の、list_pull_requests の結果
+function mergedPullRequest({ number, sha, branch = LOWER, mergedAt = '2026-11-01T00:00:00Z' }: Readonly<MergedPullRequestOptions>): Record<string, unknown> {
+  return {
+    number,
+    state: 'closed',
+    merged_at: mergedAt,
+    html_url: `https://ghes.example.com/acme/demo/pull/${String(number)}`,
+    head: { ...branchEnd(branch), ...sha !== undefined && { sha } },
+    base: branchEnd('main'),
+  }
+}
+
+function withPullRequests(...pullRequests: readonly Readonly<Record<string, unknown>>[]): Record<string, unknown> {
+  return { reads: { pull_requests: pullRequests, pull_request: upperPullRequest({ body: 'upper' }) } }
+}
+
+function detailOf(outcome: Readonly<ToolOutcome>): string {
+  const detail = outcome.structured['detail']
+  return typeof detail === 'string' ? detail : ''
 }
 
 async function callTool(workspace: Readonly<Workspace>, arguments_: Readonly<Record<string, unknown>>): Promise<ToolOutcome> {
@@ -709,15 +775,42 @@ describe('pr_restack', () => {
         })
       })
 
-      it('base の記録が無いと、GitHub を読まずにスタックしていないものとして outcome を up-to-date にする', async () => {
-        await explains('base の記録が存在しない作業ディレクトリでの、MCP の `pr_restack` のテストです。スタックし直さずに `outcome` を `up-to-date` にすることを確認します。')
-        const workspace = givenStepSync('リポジトリがある', () => openWorkspace({ branch: UPPER, branches: [{ name: UPPER }], baseRecord: false }))
-        givenStepSync('親ブランチが進んでいる', () => {
+      it('末尾に番号の無いブランチに base の記録が無いと、開発ブランチから開始したものとして outcome を up-to-date にする', async () => {
+        await explains('base の記録が存在せず、ブランチの名前の末尾に Issue の番号も無い場合の、MCP の `pr_restack` のテストです。スタックし直さずに `outcome` を `up-to-date` にすることを確認します。')
+        const workspace = givenStepSync('番号の無いブランチがある', () => openWorkspace({ branch: 'topic', branches: [{ name: 'topic' }], baseRecord: false }))
+        givenStepSync('開発ブランチが進んでいる', () => {
           workspace.advanceRemote('main')
         })
         const outcome = await whenStep('pr_restack を呼ぶ', () => callTool(workspace, {}))
-        thenStepSync('up-to-date の結果が期待どおりになっている', () => {
-          expect(outcome.structured).toStrictEqual({ branch: UPPER, base: 'main', outcome: 'up-to-date' })
+        thenStepSync('up-to-date の結果が返る', () => {
+          expect(outcome.structured).toStrictEqual({ branch: 'topic', base: 'main', outcome: 'up-to-date' })
+        })
+      })
+
+      it('末尾に番号のあるブランチに base の記録が無いと、ブランチを変更せずに、作業を開始したブランチの記録を案内する', async () => {
+        await explains('base の記録が存在せず、ブランチの名前の末尾に Issue の番号がある場合の、MCP の `pr_restack` のテストです。`main` を base とせずに、`session_start` の入力を案内して失敗することを確認します。')
+        const workspace = givenStepSync('base の記録の無い子ブランチがある', () => openWorkspace({ branch: UPPER, branches: [{ name: UPPER }], baseRecord: false }))
+        const before = givenStepSync('HEAD を控えている', () => head(workspace))
+        const outcome = await whenStep('pr_restack を呼ぶ', () => callTool(workspace, {}))
+        thenStepSync('記録の案内が返り、ブランチの位置は変わらない', () => {
+          expect(outcome.structured).toStrictEqual({
+            kind: 'git-unresolved',
+            detail: `cannot confirm the branch that the work on ${UPPER} started from: .pecot-base has no record\n  to record the branch the work started from, call session_start with issue_ref: "acme/demo/12", base: <BRANCH>, sha: <COMMIT>, title: <TITLE>`,
+          })
+          expect(head(workspace)).toBe(before)
+        })
+      })
+
+      it('作業の記録の Issue が今のブランチの番号と同じだと、親ブランチの新しい先頭へスタックし直す', async () => {
+        await explains('`.pecot-session-title` に今のブランチの Issue が記録されている場合の、MCP の `pr_restack` のテストです。記録を今の作業のものと判断し、親ブランチへスタックし直すことを確認します。')
+        const workspace = givenStepSync('親 PR の開いたスタックがある', () => openStacked())
+        givenStepSync('作業の記録があり、親ブランチが進んでいる', () => {
+          writeFileSync(path.join(workspace.directory, stateFile('.pecot-session-title')), '#12 upper\n')
+          workspace.advanceRemote(LOWER)
+        })
+        const outcome = await whenStep('pr_restack を呼ぶ', () => callTool(workspace, {}))
+        thenStepSync('親ブランチへスタックし直されている', () => {
+          expect(outcome.structured).toStrictEqual({ branch: UPPER, base: LOWER, outcome: 'restacked', pushed: true })
         })
       })
 
@@ -1062,6 +1155,135 @@ describe('pr_restack', () => {
         const outcome = await whenStep('pr_restack を呼ぶ', () => callTool(workspace, {}))
         thenStepSync('structuredContent が期待どおりになっている', () => {
           expect(outcome.structured).toMatchObject(row.expected)
+        })
+      })
+    })
+
+    describe('マージの後のスタックし直しで失われる変更', () => {
+      it('親ブランチに追加した commit が 2 件目の PR でマージ済みだと、警告せずにスタックし直す', async () => {
+        await explains('親ブランチから 2 件の PR がマージされた場合の、MCP の `pr_restack` のテストです。2 件目の PR の commit をマージ済みと判断し、警告せずにスタックし直すことを確認します。')
+        const workspace = givenStepSync('親ブランチに commit が 2 件あるスタックがある', () => openTwoCommitStack())
+        const pullRequests = givenStepSync('親ブランチの 2 件の PR が、順に squash でマージされている', () => {
+          squashOnMain(workspace, { 'first.txt': '1\n2\n' })
+          squashOnMain(workspace, { 'second.txt': '1\n2\n' })
+          return [mergedPullRequest({ number: 20, sha: head(workspace, `${LOWER_TIP}~2`) }), mergedPullRequest({ number: 22, sha: head(workspace, LOWER_TIP), mergedAt: '2026-11-02T00:00:00Z' })]
+        })
+        const outcome = await whenStep('2 件の PR の読み取りを渡して pr_restack を呼ぶ', () => callTool(workspace, withPullRequests(...pullRequests)))
+        thenStepSync('子の commit だけがスタックし直され、失われる commit の警告は出ない', () => {
+          expect(outcome.structured).toStrictEqual({ branch: UPPER, base: 'main', outcome: 'restacked', pushed: true })
+          expect(subjectsBetween(workspace, 'origin/main', 'HEAD')).toStrictEqual(['upper'])
+          expect(JSON.stringify(outcome)).not.toContain('removed from')
+        })
+      })
+
+      it('PR のマージより後の commit が cherry-pick で開発ブランチへ追加されていると、スタックし直す', async () => {
+        await explains('親の PR のマージの後に追加された commit が、cherry-pick で `main` に入っている場合の、MCP の `pr_restack` のテストです。未マージと判断せずにスタックし直すことを確認します。')
+        const workspace = givenStepSync('親ブランチに commit が 2 件あるスタックがある', () => openTwoCommitStack())
+        givenStepSync('1 件目までが PR でマージされ、残りは cherry-pick で main にある', () => {
+          squashOnMain(workspace, { 'first.txt': '1\n2\n' })
+          workspace.git(['checkout', '--detach', 'origin/main'])
+          workspace.git(['cherry-pick', `${LOWER_TIP}~2..${LOWER_TIP}`])
+          workspace.git(['push', 'origin', 'HEAD:refs/heads/main'])
+          workspace.git(['checkout', UPPER])
+        })
+        const reads = givenStepSync('マージ済みの PR の読み取りがある', () => withPullRequests(mergedPullRequest({ number: 20, sha: head(workspace, `${LOWER_TIP}~2`) })))
+        const outcome = await whenStep('マージ済みの PR の読み取りを渡して pr_restack を呼ぶ', () => callTool(workspace, reads))
+        thenStepSync('子の commit だけがスタックし直されている', () => {
+          expect(outcome.structured).toStrictEqual({ branch: UPPER, base: 'main', outcome: 'restacked', pushed: true })
+          expect(subjectsBetween(workspace, 'origin/main', 'HEAD')).toStrictEqual(['upper'])
+        })
+      })
+
+      it('3 段のスタックの下の 2 つの PR が順に開発ブランチへマージされていると、スタックし直す', async () => {
+        await explains('`feat/demo/10`・`feat/demo/11` の PR が順に `main` へマージされた場合の、MCP の `pr_restack` のテストです。どちらの PR の commit もマージ済みと判断し、スタックし直すことを確認します。')
+        const workspace = givenStepSync('親ブランチに commit が 2 件あるスタックがある', () => openTwoCommitStack())
+        const pullRequests = givenStepSync('下の 2 つのブランチの PR が、順に squash で main へマージされている', () => {
+          squashOnMain(workspace, { 'first.txt': '1\n2\n' })
+          squashOnMain(workspace, { 'second.txt': '1\n2\n' })
+          return [mergedPullRequest({ number: 19, branch: BOTTOM, sha: head(workspace, `${LOWER_TIP}~2`) }), mergedPullRequest({ number: 20, sha: head(workspace, LOWER_TIP), mergedAt: '2026-11-02T00:00:00Z' })]
+        })
+        const outcome = await whenStep('2 件の PR の読み取りを渡して pr_restack を呼ぶ', () => callTool(workspace, withPullRequests(...pullRequests)))
+        thenStepSync('子の commit だけがスタックし直されている', () => {
+          expect(outcome.structured).toStrictEqual({ branch: UPPER, base: 'main', outcome: 'restacked', pushed: true })
+          expect(subjectsBetween(workspace, 'origin/main', 'HEAD')).toStrictEqual(['upper'])
+        })
+      })
+
+      it.for([
+        { name: '残す', answer: 'keep', subjects: ['upper', 'second 2', 'second 1'] },
+        { name: '削除する', answer: 'remove', subjects: ['upper'] },
+      ])('未マージの commit を$name 案内のとおりに rebase すると、次の呼び出しは push だけをする', async ({ answer, subjects }) => {
+        await explains('未マージの commit の扱いの案内に従って rebase した後の、MCP の `pr_restack` のテストです。commit を残す場合と削除する場合のどちらも、停止せずに rebase の結果を push することを確認します。')
+        const workspace = givenStepSync('親ブランチに commit が 2 件あるスタックがある', () => openTwoCommitStack())
+        givenStepSync('1 件目までが PR でマージされている', () => {
+          squashOnMain(workspace, { 'first.txt': '1\n2\n' })
+        })
+        const reads = givenStepSync('マージ済みの PR の読み取りがある', () => withPullRequests(mergedPullRequest({ number: 20, sha: head(workspace, `${LOWER_TIP}~2`) })))
+        await givenStep('案内された rebase を実行している', async () => {
+          const stopped = await callTool(workspace, reads)
+          const detail = detailOf(stopped)
+          const prefix = `to ${answer} them: git `
+          const command = lines(detail).map(line => line.trim()).find(line => line.startsWith(prefix)) ?? ''
+          workspace.git(command.slice(prefix.length).split(' '))
+        })
+        const outcome = await whenStep('もう一度 pr_restack を呼ぶ', () => callTool(workspace, reads))
+        thenStepSync('rebase の結果が push されている', () => {
+          expect(outcome.structured).toMatchObject({ branch: UPPER, base: 'main', pushed: true })
+          expect(subjectsBetween(workspace, 'origin/main', `origin/${UPPER}`)).toStrictEqual(subjects)
+        })
+      })
+
+      it('手元に無い PR の head を取得してから、マージ済みの commit と比べる', async () => {
+        await explains('マージされた PR の head が手元に存在しない場合の、MCP の `pr_restack` のテストです。`refs/pull/20/head` を取得し、親の commit をマージ済みと判断してスタックし直すことを確認します。')
+        const workspace = givenStepSync('親ブランチに commit が 2 件あるスタックがある', () => openTwoCommitStack())
+        const sha = givenStepSync('親の PR に、手元に無い commit が追加されてマージされている', () => {
+          const tree = workspace.remoteGit(['rev-parse', `${head(workspace, LOWER_TIP)}:`]).trim()
+          const added = workspace.remoteGit(['commit-tree', tree, '-p', head(workspace, LOWER_TIP), '-m', 'added']).trim()
+          workspace.remoteGit(['update-ref', 'refs/pull/20/head', added])
+          squashOnMain(workspace, { 'first.txt': '1\n2\n', 'second.txt': '1\n2\n' })
+          return added
+        })
+        const outcome = await whenStep('PR の読み取りを渡して pr_restack を呼ぶ', () => callTool(workspace, withPullRequests(mergedPullRequest({ number: 20, sha }))))
+        thenStepSync('警告せずにスタックし直されている', () => {
+          expect(outcome.structured).toStrictEqual({ branch: UPPER, base: 'main', outcome: 'restacked', pushed: true })
+          expect(head(workspace, sha)).toBe(sha)
+        })
+      })
+
+      it.for([
+        { name: '手元と remote のどちらにも無い', sha: 'a'.repeat(40), kind: 'git-unresolved', detail: 'cannot fetch the heads of the merged PRs from origin' },
+        { name: '読み取りの結果に無い', sha: undefined, kind: 'invalid-input', detail: 'reads.pull_requests has no head.sha for the merged PRs #20' },
+      ])('マージ済みの PR の head が$name 場合は、ブランチを変更せずに失敗する', async ({ sha, kind, detail }) => {
+        await explains('マージされた PR の head を特定できない場合の、MCP の `pr_restack` のテストです。未マージの commit が無いことを確認できないので、ブランチを変更せずに失敗することを確認します。')
+        const workspace = givenStepSync('親ブランチに commit が 2 件あるスタックがある', () => openTwoCommitStack())
+        const before = givenStepSync('親の PR がマージされ、HEAD を控えている', () => {
+          squashOnMain(workspace, { 'first.txt': '1\n2\n', 'second.txt': '1\n2\n' })
+          return head(workspace)
+        })
+        const outcome = await whenStep('PR の読み取りを渡して pr_restack を呼ぶ', () => callTool(workspace, withPullRequests(mergedPullRequest({ number: 20, sha }))))
+        thenStepSync('失敗が返り、ブランチの位置は変わらない', () => {
+          expect(outcome.structured).toMatchObject({ kind })
+          expect(detailOf(outcome)).toContain(detail)
+          expect(head(workspace)).toBe(before)
+        })
+      })
+
+      it('remote の子ブランチに、開発ブランチをマージしただけのコミットがあると、スタックし直して push する', async () => {
+        await explains('remote の子ブランチに、`main` を取り込んだだけのマージコミットがある場合の、MCP の `pr_restack` のテストです。手元に無い変更とは判断せず、スタックし直して push することを確認します。')
+        const workspace = givenStepSync('親 PR がマージ済みのスタックがある', () => openStacked({ lower: 'MERGED' }))
+        givenStepSync('親の PR のマージの前に、remote の子ブランチへ main を取り込んだマージコミットがある', () => {
+          workspace.advanceRemote('main')
+          workspace.git(['fetch', 'origin'])
+          workspace.git(['checkout', '--detach', UPPER])
+          workspace.git(['merge', '--no-edit', 'origin/main'])
+          workspace.git(['push', 'origin', `HEAD:refs/heads/${UPPER}`])
+          workspace.git(['checkout', UPPER])
+          mergeLower(workspace)
+        })
+        const outcome = await whenStep('本文が Issue を閉じない子 PR を渡して pr_restack を呼ぶ', () => callTool(workspace, NO_RELINK))
+        thenStepSync('スタックし直して push されている', () => {
+          expect(outcome.structured).toStrictEqual({ branch: UPPER, base: 'main', outcome: 'restacked', pushed: true })
+          expect(subjectsBetween(workspace, 'origin/main', `origin/${UPPER}`)).toStrictEqual(['upper'])
         })
       })
     })
