@@ -888,6 +888,12 @@ export async function convertToPptx(
               errors.push({ level: 'element', slideNumber: plan.step.slideNumber, selector: pr.selector, message: pr.error ?? 'unknown error' })
             }
           }
+          const { slideNumber } = plan.step
+          // クリックのステップごとに同じ要素を調べるので、同じエラーはスライドに 1 件だけ追加する
+          const elementErrors = (result.value.elementErrors ?? []).filter(({ selector, message }) => errors.every(
+            error => error.slideNumber !== slideNumber || error.selector !== selector || error.message !== message,
+          ))
+          for (const error of elementErrors) errors.push({ level: 'element', slideNumber, ...error })
 
           // manifest を書かない run で保存しても、どのエントリからも参照されない成果物が cache/ に残るだけになる。
           // 未知ファイルの削除は v1 の責務外。

@@ -190,6 +190,14 @@ Feature: slide_convert
       And 変換できない要素が 1 つ返る
       And 2 枚目のスライドの要素の位置と、変換できない理由が返る
 
+    @system-integration @scenario-slide_convert-046
+    Scenario: 文の途中に文字と並べたアイコンの装飾があると、PPTX を作成し、装飾の位置と理由を返す
+      Given スライドの文の途中に、アイコンの画像を背景に指定した装飾が、文字と同じ行に並んでいる
+      When エージェントが、スライドを PPTX に変換する
+      Then PPTX が作成される
+      And PPTX に表示できない装飾が 1 つ返る
+      And 装飾の位置と、PPTX に表示できない理由が返る
+
     @component-integration @scenario-slide_convert-022
     Scenario: 前回の結果を再利用すると、要素の確認を省略したことを警告で返す
       Given 3 枚のスライドが、PPTX に 1 回変換されている
@@ -364,3 +372,34 @@ Feature: slide_convert
       When エージェントが、スライドを PPTX に変換する
       Then PPTX のスライドが 3 枚になる
       And PPTX の 2 枚目だけに、半透明の黒を重ねた写真が含まれる
+
+    @system-integration @scenario-slide_convert-042
+    Scenario: 見出しの装飾に写真を指定すると、PPTX の見出しの装飾に、写真を表示する
+      Given スライドの見出しに、写真を背景に指定した装飾がある
+      When エージェントが、スライドを PPTX に変換する
+      Then PPTX の見出しの装飾に、写真が表示される
+
+    @system-integration @scenario-slide_convert-043
+    Scenario: 装飾の写真に半透明の黒を重ねると、PPTX の装飾に、半透明の黒を重ねた写真を表示する
+      Given スライドの本文に、写真を背景に指定した装飾がある
+      And 装飾の写真に、半透明の黒が重なっている
+      When エージェントが、スライドを PPTX に変換する
+      Then PPTX が作成される
+      And PPTX の装飾に、半透明の黒を重ねた写真が表示される
+
+    @system-integration @scenario-slide_convert-044
+    Scenario: 記号の無い箇条書きの項目の先頭にアイコンの装飾を指定すると、PPTX の項目の文字の左に、アイコンを表示する
+      Given スライドの本文に、記号の無い箇条書きがある
+      And 箇条書きの項目の先頭に、アイコンの画像を背景に指定した装飾がある
+      And 項目の文字が、2 行に折り返している
+      When エージェントが、スライドを PPTX に変換する
+      Then PPTX の項目の文字の左に、アイコンが表示される
+      And 項目の 1 行目と 2 行目の文字の左端が、アイコンの右でそろう
+
+    @system @scenario-slide_convert-045
+    Scenario: 3 枚のうち 2 枚目だけに写真の装飾を配置すると、PPTX の 2 枚目だけに、写真を含める
+      Given Slidev のプロジェクトに、3 枚のスライドがある
+      And 2 枚目のスライドだけに、写真を背景に指定した装飾がある
+      When エージェントが、スライドを PPTX に変換する
+      Then PPTX のスライドが 3 枚になる
+      And PPTX の 2 枚目だけに、写真が含まれる

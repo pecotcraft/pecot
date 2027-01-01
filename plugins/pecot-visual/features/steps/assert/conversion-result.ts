@@ -108,3 +108,16 @@ Then(/^(\d+) 枚目のスライドの要素の位置と、変換できない理�
   }))
   assert.deepEqual(errors, [{ slideNumber, selector: '.point-number', hasReason: true }])
 })
+
+Then(/^PPTX に表示できない装飾が (\d+) つ返る$/, function (this: AssertWorld, count: number) {
+  assert.equal(recordsOf(structuredOf(this)['errors']).length, count, JSON.stringify(structuredOf(this)['errors']))
+})
+
+Then('装飾の位置と、PPTX に表示できない理由が返る', function (this: AssertWorld) {
+  const errors = recordsOf(structuredOf(this)['errors']).map(error => ({
+    slideNumber: error['slideNumber'],
+    selector: error['selector'],
+    hasReason: String(error['message']).includes('on the same line as text'),
+  }))
+  assert.deepEqual(errors, [{ slideNumber: 1, selector: 'span.trend::before', hasReason: true }])
+})

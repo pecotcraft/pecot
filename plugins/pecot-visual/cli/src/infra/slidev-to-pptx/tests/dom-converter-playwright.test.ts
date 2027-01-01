@@ -113,6 +113,24 @@ describe('injectDomToPptx', () => {
   })
 })
 
+// exportToPptx に渡したスライドを返す関数を作成する
+function captureSlide(html: string, css: string): () => Element {
+  const captured: Element[] = []
+  vi.stubGlobal('domToPptx', {
+    // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- DOM 要素の test 内 stub
+    exportToPptx: (slide: Readonly<Element>): Promise<Blob> => {
+      captured.push(slide)
+      return Promise.resolve(new Blob([new Uint8Array([1])]))
+    },
+  })
+  document.body.innerHTML = `<style>${css}</style><div class="slidev-page" style="display:block">${html}</div>`
+  return () => {
+    const [slide] = captured
+    if (slide === undefined) throw new Error('exportToPptx が呼び出されていません')
+    return slide
+  }
+}
+
 describe('convertSlide', () => {
   let outDir: string
 
@@ -343,6 +361,98 @@ describe('convertSlide', () => {
     await whenStep('スライドを変換する', async () => await convertSlide(new FakePage().asPage(), 8, 'slide-', outDir, makeLogger(), defaultExportToPptxOptions))
     thenStepSync('svg 要素の背景が、元の背景のままになっている', () => {
       expect(received).toStrictEqual([layers])
+    })
+  })
+
+  describe('::before と ::after の背景の画像', () => {
+    const photo = 'data:image/png;base64,cA=='
+    afterEach(() => {
+      vi.restoreAllMocks()
+    })
+    const decoration = `content: ""; position: absolute; left: 0; top: 0; width: 40px; height: 16px; background-image: url("${photo}")`
+
+    it.for([
+      { name: '空の文字列', content: '""', expected: '' },
+      { name: '改行を含む文字列', content: String.raw`"A\a B"`, expected: 'A\nB' },
+      { name: '引用符を含む文字列', content: String.raw`"\"A\""`, expected: '"A"' },
+    ])('見出しの装飾の content が$name でも、アニメーションのある見出しの中で、文字を 1 つの要素にまとめ、装飾を画像の要素に置き換える', async ({ content, expected }) => {
+      await explains('見出しの `::before` の背景に画像を指定した場合の、`convertSlide` のテストです。見出しの文字は 1 つの要素にまとめ、画像はその要素の外に配置することを確認します。どちらもアニメーションを指定した見出しの中に残し、1 回のクリックで同時に表示されるようにします。')
+      const slideOf = givenStepSync('アニメーションのある見出しに、画像を背景に指定した装飾がある', () => captureSlide(
+        '<h2 data-pptx-animation="fade-in">売上の<b>内訳</b></h2>',
+        `h2 { position: relative } h2::before { ${decoration}; content: ${content} }`,
+      ))
+      const result = await whenStep('スライドを変換する', async () => await convertSlide(new FakePage().asPage(), 1, 'slide-', outDir, makeLogger(), defaultExportToPptxOptions))
+      thenStepSync('見出しの中に、文字の要素と、画像を含む装飾の要素が 1 つずつある', () => {
+        const heading = slideOf().querySelector('h2')
+        expect([...heading?.childNodes ?? []].map(child => child.textContent)).toStrictEqual(['売上の内訳', expected])
+        expect(heading?.querySelector(':scope > div:last-child > img')?.getAttribute('src')).toMatch(/^data:image\/svg\+xml;base64,/)
+        expect(result.elementErrors).toStrictEqual([])
+      })
+    })
+
+    it.for([
+      { name: '幅に余裕の無い 1 行の文字', outcome: '折り返しを無効にする', lines: [20], width: 20, expected: 'nowrap' },
+      { name: '幅に余裕のある 1 行の文字', outcome: '折り返しの指定を変更しない', lines: [20], width: 50, expected: 'unset' },
+      { name: '2 行に折り返す文字', outcome: '折り返しの指定を変更しない', lines: [80, 40], width: 80, expected: 'unset' },
+    ])('装飾の content が $name のとき、$outcome', async ({ lines, width, expected }) => {
+      await explains('装飾の `content` の文字を、PPTX でもスライドと同じ行数にするテストです。テキストボックスの幅に余裕が無い 1 行の文字だけに `white-space: nowrap` を指定し、幅に余裕のある文字と、折り返す文字の配置は維持することを確認します。')
+      const slideOf = givenStepSync('文字のある装飾に、画像を背景に指定している', () => {
+        vi.spyOn(HTMLElement.prototype, 'getClientRects').mockReturnValue(lines.map(line => new DOMRect(0, 0, line, 16)) as unknown as DOMRectList)
+        vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(width)
+        return captureSlide('<h2>売上</h2>', `h2 { position: relative } h2::before { ${decoration}; content: "05" }`)
+      })
+      await whenStep('スライドを変換する', async () => await convertSlide(new FakePage().asPage(), 1, 'slide-', outDir, makeLogger(), defaultExportToPptxOptions))
+      thenStepSync('装飾の文字の要素の white-space が、期待する値になっている', () => {
+        expect(slideOf().querySelector<HTMLElement>(':scope h2 > div:last-child > div')?.style.whiteSpace).toBe(expected)
+      })
+    })
+
+    it('番号のあるリストの項目に装飾があると、リストを変更せず、装飾をリストの外に配置する', async () => {
+      await explains('番号のあるリストの中の装飾を、`convertSlide` が置き換えるテストです。リストの中に画像があると dom-to-pptx が番号を変換しないので、画像をリストの外に配置し、リストの要素は変更しないことを確認します。')
+      const slideOf = givenStepSync('番号のあるリストの項目の語に、画像を背景に指定した装飾がある', () => captureSlide(
+        '<ol><li>番号の<span>語</span></li><li>次の項目</li></ol>',
+        `li { list-style-type: decimal } span { position: relative } span::after { ${decoration} }`,
+      ))
+      await whenStep('スライドを変換する', async () => await convertSlide(new FakePage().asPage(), 1, 'slide-', outDir, makeLogger(), defaultExportToPptxOptions))
+      thenStepSync('リストの中に画像が無く、リストの外に画像が 1 つある', () => {
+        expect([...slideOf().querySelectorAll(':scope li')].map(item => item.textContent)).toStrictEqual(['番号の語', '次の項目'])
+        expect(slideOf().querySelectorAll(':scope li :is(div, img)')).toHaveLength(0)
+        expect(slideOf().querySelectorAll(':scope > div > img')).toHaveLength(1)
+      })
+    })
+
+    it('要素の追加で CSS の適用先が変わっても、文字の色と大きさを変更しない', async () => {
+      await explains('装飾を要素に置き換えると、`>`・`:first-child`・`div` を指定した CSS の適用先が変わる場合のテストです。`convertSlide` が文字の色と大きさを、置き換える前の値に固定することを確認します。')
+      const slideOf = givenStepSync('子や先頭の要素を指定した CSS と、画像を背景に指定した装飾がある', () => captureSlide(
+        '<section><p>赤い段落</p></section><h2>見出しの<b>青い語</b></h2>',
+        `section, h2 { position: relative } section::before, h2::before { ${decoration} }
+        section > p:first-child { color: rgb(255, 0, 0); font-size: 30px } h2 > b { color: rgb(0, 0, 255); font-size: 20px } h2 div { font-size: 90px }`,
+      ))
+      await whenStep('スライドを変換する', async () => await convertSlide(new FakePage().asPage(), 1, 'slide-', outDir, makeLogger(), defaultExportToPptxOptions))
+      thenStepSync('段落と語の色と大きさが、置き換える前の値になっている', () => {
+        const styles = ['p', 'b'].map((selector) => {
+          const element = slideOf().querySelector(selector)
+          if (element === null) throw new Error(`${selector} がありません`)
+          const { color, fontSize } = getComputedStyle(element)
+          return { color, fontSize }
+        })
+        expect(styles).toStrictEqual([{ color: 'rgb(255, 0, 0)', fontSize: '30px' }, { color: 'rgb(0, 0, 255)', fontSize: '20px' }])
+      })
+    })
+
+    it.for([
+      { name: '文の途中の語', html: '<p>売上は<span class="trend w-1/2">前年</span>を上回った</p>', css: 'span::before', selector: String.raw`span.trend.w-1\/2::before`, text: '前年' },
+      { name: '番号のあるリストの項目', html: '<ol><li>売上</li></ol>', css: 'li { list-style-type: decimal } li::before', selector: 'li::before', text: '売上' },
+    ])('$name の、文字と同じ行に並ぶ装飾は置き換えず、背景の画像を無効にして、セレクタと理由を返す', async ({ html, css, selector, text }) => {
+      await explains('dom-to-pptx が PPTX に表示できない装飾のテストです。装飾が文字と同じ行に並ぶ場合は要素を追加せず、文を 1 つの段落のまま維持することを確認します。背景の画像を無効にし、`elementErrors` に装飾のセレクタと理由を返すことも確認します。')
+      const slideOf = givenStepSync('グラデーションと画像を重ねた装飾が、文字と同じ行に並んでいる', () => captureSlide(html, `${css} { content: ""; display: inline-block; background-image: linear-gradient(red, blue), url("${photo}") }`))
+      const result = await whenStep('スライドを変換する', async () => await convertSlide(new FakePage().asPage(), 1, 'slide-', outDir, makeLogger(), defaultExportToPptxOptions))
+      thenStepSync('要素が追加されず、背景の画像が無効になり、装飾のセレクタと理由が返る', () => {
+        const host = slideOf().querySelector(selector.replace('::before', ''))
+        expect(slideOf().querySelectorAll('div, img')).toHaveLength(0)
+        expect(host === null ? undefined : getComputedStyle(host, '::before').backgroundImage).toBe('none')
+        expect(result.elementErrors).toStrictEqual([{ selector, message: expect.stringContaining(`on the same line as text; give it position: absolute, or use an img element outside the text (element text: "${text}")`) }])
+      })
     })
   })
 

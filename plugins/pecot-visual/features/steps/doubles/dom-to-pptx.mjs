@@ -72,13 +72,14 @@ async function readImage(project, source) {
   return content
 }
 
-// 実物は、グラデーションと画像の両方がある背景を 1 つのグラデーションとして扱い、失敗する
+// 実物は、グラデーションと画像の両方がある背景を 1 つのグラデーションとして扱い、失敗する。
+// ::before と ::after の背景の画像は、PPTX に含めない
 function backgroundSources(slide) {
   const { getComputedStyle } = slide.ownerDocument.defaultView
   return [slide, ...slide.querySelectorAll('*')].flatMap((element) => {
-    const background = getComputedStyle(element).backgroundImage
+    const [background, ...decorations] = [undefined, '::before', '::after'].map(pseudo => getComputedStyle(element, pseudo).backgroundImage)
     const url = /url\("([^"]*)"\)/u.exec(background)?.[1]
-    if (url !== undefined && background.includes('linear-gradient')) throw new Error('ERROR! Unable to load image (image.onerror)')
+    if ([background, ...decorations].some(layers => layers.includes('linear-gradient') && layers.includes('url("'))) throw new Error('ERROR! Unable to load image (image.onerror)')
     return url === undefined ? [] : [url]
   })
 }

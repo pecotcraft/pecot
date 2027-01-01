@@ -11,9 +11,9 @@ import type { XmlDocument } from '../../../cli/src/domain/_shared/ports.js'
 import { SofficePdfConverter } from '../../../cli/src/infra/pptx-ooxml/soffice.js'
 import { parsePart } from '../../../cli/tests/_helpers/ooxml-parts.js'
 import { diffPptxSnapshots, snapshotPptx } from '../../../cli/tests/_helpers/pptx-snapshot.js'
-import { colorBounds, CONVERT_TIMEOUT_MS, ppmToPng, rasterize, readPpm } from '../../../cli/tests/_helpers/raster.js'
+import { colorBounds, CONVERT_TIMEOUT_MS, ppmToPng, type PpmImage, rasterize, readPpm } from '../../../cli/tests/_helpers/raster.js'
 import { readZipEntries } from '../../../cli/tests/_helpers/zip-entries.js'
-import { BODY_BACKGROUND, CHANGED_BODY, COVER_BACKGROUND, DIAGRAM_FILE, diagramSvg, PHOTO, photoArea, REPLACED_IMAGE } from './converted-project.js'
+import { BODY_BACKGROUND, CHANGED_BODY, COVER_BACKGROUND, DIAGRAM_FILE, diagramSvg, HEADING_DECORATION, ICON_COLOR, PHOTO, photoArea, REPLACED_IMAGE, TEXT_COLOR } from './converted-project.js'
 import { compareImages, drawSvg, screenshotHtml } from './image-comparison.js'
 import { inWork } from './in-process-server.js'
 import { callTool, structuredOf } from './tool-call.js'
@@ -248,6 +248,10 @@ async function assertOverlaidPhoto(world: AssertWorld, background: typeof COVER_
   assert.ok(difference.overlaid < 0.01 && difference.original > 0.3, `異なる画素の割合: ${JSON.stringify(difference)}`)
 }
 
+Then('PPTX の装飾に、半透明の黒を重ねた写真が表示される', async function (this: AssertWorld) {
+  await assertOverlaidPhoto(this, { ...BODY_BACKGROUND, overlay: COVER_BACKGROUND.overlay })
+})
+
 Then('PPTX の表紙に、半透明の黒を重ねた写真が表示される', async function (this: AssertWorld) {
   await assertOverlaidPhoto(this, COVER_BACKGROUND)
 })
@@ -265,14 +269,61 @@ Then('PPTX の 2 枚目だけに、半透明の黒を重ねた写真が含まれ
   )
 })
 
-// LibreOffice で描画し、赤と青の画素の有無を調べる
-Then('PPTX の画像が、青い画像になる', async function (this: AssertWorld) {
-  const directory = path.join(this.runDirectory, 'render')
-  const { pdfPath } = await new SofficePdfConverter().convertToPdf({ inputPath: outputOf(this), outputDirectory: directory, timeoutMs: CONVERT_TIMEOUT_MS })
+Then('PPTX の 2 枚目だけに、写真が含まれる', async function (this: AssertWorld) {
+  const entries = await convertedEntries(this)
+  const images = slidesOf(entries).map((_slide, index) => entries.get(targetOf(entries, `ppt/slides/slide${String(index + 1)}.xml`, 'image') ?? '')?.toString('utf8'))
+  assert.deepEqual(images.map(image => image?.includes(PHOTO.toString('base64'))), [undefined, true, undefined])
+})
+
+// LibreOffice で、PPTX の 1 枚目を描画する
+async function renderFirstSlide(world: AssertWorld): Promise<PpmImage> {
+  const directory = path.join(world.runDirectory, 'render')
+  const { pdfPath } = await new SofficePdfConverter().convertToPdf({ inputPath: outputOf(world), outputDirectory: directory, timeoutMs: CONVERT_TIMEOUT_MS })
   const [file] = rasterize(pdfPath, directory)
   if (file === undefined) throw new Error(`${pdfPath} を画像にできませんでした`)
   const page = readPpm(file)
-  this.attach(ppmToPng(page), { mediaType: 'image/png', fileName: '変換したスライド' })
+  world.attach(ppmToPng(page), { mediaType: 'image/png', fileName: '変換したスライド' })
+  return page
+}
+
+// Slidev のスライドの幅は 980px。写真は、左半分が赤、右半分が青。位置は、見出しの文字と比べる
+Then('PPTX の見出しの装飾に、写真が表示される', async function (this: AssertWorld) {
+  const page = await renderFirstSlide(this)
+  const scale = page.width / 980
+  const [red, blue] = [colorBounds(page, [220, 20, 20], 24), colorBounds(page, [20, 20, 220], 24)]
+  const text = colorBounds(page, TEXT_COLOR, 24)
+  const isNear = (actual: number, expected: number, tolerance = 2): boolean => Math.abs(actual - expected * scale) <= tolerance * scale
+  assert.deepEqual({
+    redWidth: isNear(red.maxX - red.minX, HEADING_DECORATION.width / 2),
+    blueWidth: isNear(blue.maxX - blue.minX, HEADING_DECORATION.width / 2),
+    height: isNear(red.maxY - red.minY, HEADING_DECORATION.height),
+    adjacent: isNear(blue.minX - red.maxX, 0),
+    leftOfText: isNear(text.minX - red.minX, HEADING_DECORATION.width + HEADING_DECORATION.gap, 5),
+    middleOfText: isNear((text.minY + text.maxY) / 2 - (red.minY + red.maxY) / 2, 0, 5),
+  }, { redWidth: true, blueWidth: true, height: true, adjacent: true, leftOfText: true, middleOfText: true }, JSON.stringify({ red, blue, text, scale }))
+})
+
+Then('PPTX の項目の文字の左に、アイコンが表示される', async function (this: AssertWorld) {
+  const page = await renderFirstSlide(this)
+  const [icon, text] = [colorBounds(page, ICON_COLOR, 24), colorBounds(page, TEXT_COLOR, 24)]
+  assert.ok(icon.pixels > 500 && text.pixels > 500 && icon.maxX < text.minX && icon.minY < text.maxY && icon.maxY > text.minY, JSON.stringify({ icon, text }))
+})
+
+// 字形の余白の差があるので、左端の差は文字の幅の半分まで許容する
+Then('項目の 1 行目と 2 行目の文字の左端が、アイコンの右でそろう', async function (this: AssertWorld) {
+  const page = await renderFirstSlide(this)
+  const icon = colorBounds(page, ICON_COLOR, 24)
+  const text = colorBounds(page, TEXT_COLOR, 24)
+  const middle = (text.minY + text.maxY) / 2
+  const first = colorBounds(page, TEXT_COLOR, 24, { ...text, maxY: middle })
+  const second = colorBounds(page, TEXT_COLOR, 24, { ...text, minY: middle })
+  const isAligned = Math.abs(first.minX - second.minX) < page.width / 980 * 10
+  assert.ok(isAligned && icon.maxX >= 0 && icon.maxX < Math.min(first.minX, second.minX), JSON.stringify({ icon, first, second }))
+})
+
+// 赤と青の画素の有無を調べる
+Then('PPTX の画像が、青い画像になる', async function (this: AssertWorld) {
+  const page = await renderFirstSlide(this)
   const hasColor = (rgb: readonly [number, number, number]): boolean => colorBounds(page, rgb, 24).pixels > 1000
   assert.deepEqual({ blue: hasColor([20, 20, 220]), red: hasColor([220, 20, 20]) }, { blue: true, red: false })
 })

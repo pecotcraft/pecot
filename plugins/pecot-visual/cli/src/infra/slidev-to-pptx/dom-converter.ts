@@ -108,6 +108,10 @@ export interface ConvertSlideResult {
   当該ステップのスライドが明示指定のアニメーションを持つか（#1070 の判定結果）
   */
   readonly hasExplicitAnimation: boolean
+  /**
+  背景の画像を PPTX に表示できない ::before と ::after
+  */
+  readonly elementErrors: readonly { readonly selector: string, readonly message: string }[]
 }
 
 export interface ConvertSlideOptions {
@@ -129,7 +133,7 @@ export async function convertSlide(
 ): Promise<ConvertSlideResult> {
   logger.debug(`  DOM to PPTX conversion started: slideNum=${slideNum.toString()}`)
   const targetSelector = options.targetSelector ?? null
-  const { pptxData, letterSpacingMap, hasExplicitAnimation } = await page.evaluate(async ({ slideNum: slideNumInner, prefix, visibleFn, exportOptions: exportOptionsInner, knownNames, targetSel }) => {
+  const { pptxData, letterSpacingMap, hasExplicitAnimation, elementErrors } = await page.evaluate(async ({ slideNum: slideNumInner, prefix, visibleFn, exportOptions: exportOptionsInner, knownNames, targetSel }) => {
     // eslint-disable-next-line @typescript-eslint/no-implied-eval, @typescript-eslint/no-unsafe-call
     const isVisible = new Function('return ' + visibleFn)() as (el: Element) => boolean
     let slide: Element | null = null
@@ -251,11 +255,11 @@ export async function convertSlide(
     }
     // dom-to-pptx は、グラデーションと画像を重ねた背景の変換に失敗するか、グラデーションを PPTX に含めない。
     // ブラウザが描画した背景と同じ 1 つの SVG の画像に置き換える（#1893）
-    const flattenBackground = (element: HTMLElement, style: CSSStyleDeclaration, layers: string): void => {
+    const backgroundImageOf = (element: HTMLElement, style: CSSStyleDeclaration, layers: string, drawn: RegExp): string => {
       const copy = globalThis.document.createElement('div')
       // element.style に代入すると、shorthand への直列化が background-size などの値を失う
       copy.setAttribute('style', [
-        ...[...style].filter(name => /^(?:background|border|padding)-/.test(name)).map(name => `${name}: ${style.getPropertyValue(name)}`),
+        ...[...style].filter(name => drawn.test(name)).map(name => `${name}: ${style.getPropertyValue(name)}`),
         `background-image: ${layers}`,
         'box-sizing: border-box',
         `width: ${element.offsetWidth.toString()}px`,
@@ -267,22 +271,145 @@ export async function convertSlide(
       const bytes = new TextEncoder().encode(svg)
       let binary = ''
       for (const byte of bytes) binary += String.fromCharCode(byte)
-      element.style.setProperty('background-image', `url("data:image/svg+xml;base64,${btoa(binary)}")`, 'important')
-      element.style.setProperty('background-size', '100% 100%', 'important')
-      element.style.setProperty('background-position', '0 0', 'important')
+      return `data:image/svg+xml;base64,${btoa(binary)}`
+    }
+    const inlineLayers = async (background: string, imageType?: RegExp): Promise<string> => {
+      let inlined = background
+      for (const [, url = ''] of background.matchAll(/url\("([^"]*)"\)/g)) {
+        const source = await inlineImage(url, imageType)
+        inlined = inlined.replace(url, () => source)
+      }
+      return inlined
+    }
+    // 画像として表示する SVG は外部の URL を読み込まないので、data: にできない画像があれば置き換えない
+    const externalImage = /url\("(?!data:)/
+
+    // dom-to-pptx は、疑似要素の背景の画像を PPTX に含めない。同じ位置と大きさの画像の要素に置き換える（#1931）
+    const isInline = (element: Element): boolean => globalThis.getComputedStyle(element).display.startsWith('inline')
+    const setStyles = (element: HTMLElement, styles: Readonly<Record<string, string>>): void => {
+      for (const [name, value] of Object.entries(styles)) element.style.setProperty(name, value, 'important')
+    }
+    const wrapText = (nodes: readonly ChildNode[], display: string): HTMLElement => {
+      const text = globalThis.document.createElement('div')
+      nodes[0]?.before(text)
+      text.append(...nodes)
+      setStyles(text, { all: 'unset', display })
+      return text
+    }
+    interface Decoration { box: HTMLElement, isOutOfFlow: boolean, isInFlow: boolean, space: number, side: string }
+    const elementErrors: { selector: string, message: string }[] = []
+    // content の計算値は CSS の文字列。/ の後は代替テキスト
+    const contentText = /^"((?:[^"\\]|\\.)*)"/su
+    const textOf = (content: string): string | undefined => contentText.exec(content)?.[1]
+      ?.replaceAll(/\\(?:([\da-f]{1,6}) ?|(.))/giu, (_match, code: string | undefined, character: string) => code === undefined ? character : String.fromCodePoint(Number.parseInt(code, 16)))
+    // 番号か記号を表示するリストは、画像が中にあると、dom-to-pptx がリストとして変換しない
+    const markedList = (host: Element): Element | undefined => {
+      const item = host.closest('li')
+      if (!item || globalThis.getComputedStyle(item).listStyleType === 'none') return undefined
+      let list: Element | undefined
+      for (let parent = item.parentElement; parent && parent !== slide; parent = parent.parentElement) if (/^(?:ul|ol)$/i.test(parent.tagName)) list = parent
+      return list
+    }
+    const replacePseudo = async (host: HTMLElement, pseudo: '::before' | '::after', canMove: boolean): Promise<Decoration | undefined> => {
+      const style = globalThis.getComputedStyle(host, pseudo)
+      const content = textOf(style.content)
+      if (content === undefined || style.display === 'none' || !style.backgroundImage.includes('url("')) return
+      const { position, display, transform, transformOrigin } = style
+      const isOutOfFlow = /^(?:absolute|fixed)$/.test(position)
+      if (!isOutOfFlow && !canMove) {
+        // eslint-disable-next-line unicorn/isolated-functions -- ページのグローバル
+        const classNames = [...host.classList].map(name => CSS.escape(name))
+        elementErrors.push({
+          selector: `${[host.tagName.toLowerCase(), ...classNames].join('.')}${pseudo}`,
+          message: `the background image of this pseudo-element was left out of the PPTX because it is placed on the same line as text; give it position: absolute, or use an img element outside the text (element text: "${(host.textContent ?? '').trim().slice(0, 40)}")`,
+        })
+        host.setAttribute(`data-pecotv-plain-${pseudo.slice(2)}`, '')
+        return
+      }
+      const layers = await inlineLayers(style.backgroundImage, /^image\//)
+      if (externalImage.test(layers)) return
+      const box = globalThis.document.createElement('div')
+      box.setAttribute('style', [...style]
+        .filter(name => !/^(?:content|animation|transition)/.test(name))
+        .map(name => `${name}: ${style.getPropertyValue(name)} !important`).join('; '))
+      const space = [style.marginLeft, style.marginRight].reduce((sum, margin) => sum + Number(margin.replace('px', '')), 0)
+      host.setAttribute(`data-pecotv-hidden-${pseudo.slice(2)}`, '')
+      if (pseudo === '::before') host.prepend(box)
+      else host.append(box)
+      if (content !== '') {
+        // 幅に余裕の無い 1 行の文字は、PPTX で折り返すことがあるので、折り返しを無効にする
+        box.textContent = content
+        const text = wrapText([...box.childNodes], 'inline')
+        const lines = text.getClientRects()
+        setStyles(text, { display: display === 'inline' ? 'inline-block' : 'block' })
+        if (lines.length === 1 && text.offsetWidth - (lines[0]?.width ?? 0) < 2) setStyles(text, { 'white-space': 'nowrap' })
+      }
+      const image = globalThis.document.createElement('img')
+      image.src = backgroundImageOf(box, globalThis.getComputedStyle(box), layers, /^(?:background|border|padding)-|^(?:clip-path|filter|opacity)$/)
+      setStyles(image, { 'all': 'initial', 'position': 'absolute', 'z-index': '-1', 'left': `${(-box.clientLeft).toString()}px`, 'top': `${(-box.clientTop).toString()}px`, 'width': `${box.offsetWidth.toString()}px`, 'height': `${box.offsetHeight.toString()}px`, transform, 'transform-origin': transformOrigin })
+      setStyles(box, { 'background': 'none', 'border-color': 'transparent', 'border-radius': '0', 'box-shadow': 'none', 'clip-path': 'none', 'filter': 'none', 'transform': 'none', ...(position === 'static' && { position: 'relative' }) })
+      box.append(image)
+      return { box, isOutOfFlow, isInFlow: !isOutOfFlow && !display.startsWith('inline'), space: isOutOfFlow ? 0 : box.offsetWidth + space, side: pseudo === '::before' ? 'margin-left' : 'margin-right' }
+    }
+    const moveOut = (parent: Element, { box }: Decoration, from: DOMRect): void => {
+      parent.append(box)
+      setStyles(box, { position: 'absolute', margin: '0', left: '0', top: '0', right: 'auto', bottom: 'auto' })
+      const to = box.getBoundingClientRect()
+      setStyles(box, { left: `${(from.left - to.left).toString()}px`, top: `${(from.top - to.top).toString()}px` })
+    }
+    // 大きさと位置を除く計算値。要素の追加で CSS の適用先が変わっても、元の見た目に固定する
+    const layoutValue = /^(?:width|height|inline-size|block-size|top|right|bottom|left|inset-.*|.*-origin)$/
+    const replacePseudos = async (host: HTMLElement): Promise<void> => {
+      if (['::before', '::after'].every(pseudo => !globalThis.getComputedStyle(host, pseudo).backgroundImage.includes('url("'))) return
+      const list = markedList(host)
+      let block = host
+      while (block !== slide && block.parentElement && isInline(block)) block = block.parentElement
+      const canMove = block === host && list === undefined
+      const parent = list?.parentElement ?? block
+      const original = [...parent.querySelectorAll<HTMLElement>('*')].filter(element => 'offsetWidth' in element).map((element) => {
+        const style = globalThis.getComputedStyle(element)
+        return { element, values: new Map([...style].filter(name => !layoutValue.test(name)).map(name => [name, style.getPropertyValue(name)])) }
+      })
+      const replaced = [await replacePseudo(host, '::before', canMove), await replacePseudo(host, '::after', canMove)].filter(item => item !== undefined)
+      if (replaced.length === 0) return
+      // dom-to-pptx は、文字の要素の中の画像を PPTX に含めない。文字を 1 つの要素にまとめ、画像をその外に配置する
+      const rest = [...block.childNodes].filter(child => replaced.every(({ box }) => child !== box))
+      const isText = list === undefined && rest.some(child => child.nodeType === 3 && (child.textContent ?? '').trim() !== '')
+        && rest.every(child => child.nodeType !== 1 || isInline(child as Element))
+      if (isText || list) {
+        const moved = replaced.filter(({ isInFlow }) => !isInFlow).map(item => ({ item, from: item.box.getBoundingClientRect() }))
+        const text = isText ? wrapText(rest, 'block') : undefined
+        for (const { item, from } of moved) {
+          if (text && item.space !== 0) setStyles(text, { [item.side]: `${item.space.toString()}px` })
+          moveOut(parent, item, from)
+        }
+      }
+      for (const { element, values } of original) {
+        const style = globalThis.getComputedStyle(element)
+        const changed = [...values].filter(([name, value]) => style.getPropertyValue(name) !== value)
+        setStyles(element, Object.fromEntries(changed))
+      }
+    }
+    const hidden = globalThis.document.createElement('style')
+    // 差し替えた疑似要素と、画像を表示できない疑似要素の背景を、dom-to-pptx に渡さない
+    hidden.textContent = '[data-pecotv-hidden-before]::before, [data-pecotv-hidden-after]::after { display: none !important } [data-pecotv-plain-before]::before, [data-pecotv-plain-after]::after { background-image: none !important }'
+    globalThis.document.head.append(hidden)
+    for (const host of [slide as HTMLElement, ...slide.querySelectorAll<HTMLElement>('*')]) {
+      if (!('offsetWidth' in host)) continue
+      await replacePseudos(host)
     }
     for (const element of [slide as HTMLElement, ...slide.querySelectorAll<HTMLElement>('*')]) {
       const style = globalThis.getComputedStyle(element)
       const background = style.backgroundImage
       // svg の要素は offsetWidth を持たない
       const isLayered = background.includes('gradient(') && background.includes('url("') && style.backgroundClip !== 'text' && 'offsetWidth' in element
-      let inlined = background
-      for (const [, url = ''] of background.matchAll(/url\("([^"]*)"\)/g)) {
-        const source = await inlineImage(url, isLayered ? /^image\// : undefined)
-        inlined = inlined.replace(url, () => source)
+      const inlined = await inlineLayers(background, isLayered ? /^image\// : undefined)
+      if (isLayered && !externalImage.test(inlined)) {
+        const image = backgroundImageOf(element, style, inlined, /^(?:background|border|padding)-/)
+        element.style.setProperty('background-image', `url("${image}")`, 'important')
+        element.style.setProperty('background-size', '100% 100%', 'important')
+        element.style.setProperty('background-position', '0 0', 'important')
       }
-      // 画像として表示する SVG は外部の URL を読み込まないので、data: にできない画像があれば置き換えない
-      if (isLayered && !/url\("(?!data:)/.test(inlined)) flattenBackground(element, style, inlined)
       else if (inlined !== background) element.style.setProperty('background-image', inlined, 'important')
     }
 
@@ -305,6 +432,7 @@ export async function convertSlide(
       pptxData: btoa(binary),
       letterSpacingMap,
       hasExplicitAnimation,
+      elementErrors,
     }
   }, { slideNum, prefix: slidePrefix, visibleFn: slideVisibleFunctionSource, exportOptions, knownNames: knownAnimationNames, targetSel: targetSelector })
 
@@ -361,7 +489,7 @@ export async function convertSlide(
     logger.verbose('  explicit animation present (keeping p:timing of this slide)')
   }
 
-  return { pptxPath: slidePath, letterSpacingMap, hrefMap, hasExplicitAnimation }
+  return { pptxPath: slidePath, letterSpacingMap, hrefMap, hasExplicitAnimation, elementErrors }
 }
 /* eslint-enable unicorn/name-replacements, unicorn/no-null, unicorn/import-style */
 /* eslint-enable unicorn/no-typeof-undefined, unicorn/prefer-code-point, no-restricted-syntax */
