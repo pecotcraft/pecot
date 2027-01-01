@@ -141,6 +141,7 @@ def test_function_environment_has_every_key_handler_reads() -> None:
                 "GITHUB_REPOSITORY",
                 "DISPATCH_REF",
                 "CONFIG_VERSION",
+                "PECOT_BOARD_SYNC_QUEUE_URL",
             }
         )
         variables = _template()["Resources"]["Function"]["Properties"]["Environment"]["Variables"]
@@ -175,6 +176,78 @@ def test_schedule_input_source_matches_handler() -> None:
         assert source
         target = _template()["Resources"]["Schedule"]["Properties"]["Target"]
         assert yaml.safe_load(target["Input"]) == {"source": source.group(1)}
+
+
+@allure.title("webhook とスケジュールのメッセージには、同じメッセージグループ ID を指定する")
+def test_webhook_and_schedule_share_the_message_group() -> None:
+    """`template.yaml` のスケジュールのメッセージグループ ID と、`handler.mjs` の定数のテストです。SQS が 2 つのメッセージを並列に配信しないように、値が一致することを確認します。"""
+    with given_step("handler.mjs と template.yaml のファイルがある"):
+        pass
+    with when_step("handler.mjs の MESSAGE_GROUP_ID と、スケジュールの送信先を読む"):
+        group = re.search(r'const MESSAGE_GROUP_ID = "([^"]+)"', _handler_text())
+        target = _template()["Resources"]["Schedule"]["Properties"]["Target"]
+
+    with then_step("送信先がキューで、メッセージグループ ID が一致することを確かめる"):
+        assert group
+        assert target["Arn"] == {"Fn::GetAtt": ["Queue", "Arn"]}
+        assert target["SqsParameters"] == {"MessageGroupId": group.group(1)}
+
+
+@allure.title("キューは FIFO にし、メッセージを 1 件ずつ関数に渡す")
+def test_queue_delivers_one_message_at_a_time() -> None:
+    """`template.yaml` のキューと、イベントソースのマッピングのテストです。FIFO キューのメッセージを 1 件ずつ渡す設定と、可視性タイムアウトが AWS の推奨する関数のタイムアウトの 6 倍以上であることを確認します。"""
+    with given_step("board-sync の template.yaml がある"):
+        pass
+    with when_step("キュー・マッピング・関数の設定を template から読む"):
+        resources = _template()["Resources"]
+        queue = resources["Queue"]["Properties"]
+        mapping = resources["EventSourceMapping"]["Properties"]
+        timeout = resources["Function"]["Properties"]["Timeout"]
+
+    with then_step("FIFO と内容による重複の排除が有効で、名前が .fifo で終わることを確かめる"):
+        assert queue["FifoQueue"] is True
+        assert queue["ContentBasedDeduplication"] is True
+        assert queue["QueueName"].endswith(".fifo")
+
+    with then_step("キューのメッセージを 1 件ずつ関数に渡すことを確かめる"):
+        assert mapping["EventSourceArn"] == {"Fn::GetAtt": ["Queue", "Arn"]}
+        assert mapping["FunctionName"] == {"Ref": "Function"}
+        assert mapping["BatchSize"] == 1
+
+    with then_step("可視性タイムアウトが、関数のタイムアウトの 6 倍以上であることを確かめる"):
+        assert queue["VisibilityTimeout"] >= 6 * timeout
+
+
+def _queue_actions(statements: list[dict[str, Any]]) -> set[str]:
+    actions = [
+        action
+        for statement in statements
+        for action in (
+            [statement["Action"]] if isinstance(statement["Action"], str) else statement["Action"]
+        )
+    ]
+    return {action for action in actions if action.startswith("sqs:")}
+
+
+@allure.title("関数のロールが使用する SQS の操作は、すべて権限境界で許可する")
+def test_boundary_allows_every_queue_action_of_the_roles() -> None:
+    """`template.yaml` の 2 つのロールと、権限境界のポリシーのテストです。関数のロールの SQS の操作が権限境界の操作と一致し、スケジュールのロールの操作が送信だけであることを確認します。"""
+    with given_step("template.yaml と、権限境界のポリシーのファイルがある"):
+        boundary = json.loads((_TEMPLATES / "agent-role-boundary.json").read_text(encoding="utf-8"))
+    with when_step("2 つのロールと権限境界から、SQS の操作を集める"):
+        resources = _template()["Resources"]
+        role, scheduler = (
+            _queue_actions(
+                resources[name]["Properties"]["Policies"][0]["PolicyDocument"]["Statement"]
+            )
+            for name in ("Role", "SchedulerRole")
+        )
+        allowed = _queue_actions(boundary["Statement"])
+
+    with then_step("関数のロールの操作が、権限境界の操作と一致することを確かめる"):
+        assert role == allowed
+    with then_step("スケジュールのロールの操作が、送信だけであることを確かめる"):
+        assert scheduler == {"sqs:SendMessage"}
 
 
 @allure.title("deploy-board-sync.sh が書き込む SSM パラメータのパスは、template の既定値と一致する")

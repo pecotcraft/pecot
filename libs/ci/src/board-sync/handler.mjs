@@ -1,6 +1,5 @@
-// 2 つの GitHub App の webhook と EventBridge Scheduler の起動を受け、Tracker とボードをそろえる workflow を起こす。
-// webhook を受けた分は受けた役割の App、Scheduler の起動の分はすべて scheduler の App の token で dispatch する。
-// 依存は標準の crypto と fetch、Lambda のランタイムに同梱の SSM の SDK だけ。
+// 2 つの GitHub App の webhook と EventBridge Scheduler のメッセージを、SQS の FIFO キューから 1 件ずつ受け、workflow を起動する。
+// 依存は標準の crypto と fetch、Lambda のランタイムに同梱の SSM と SQS の SDK だけ。
 import { createHmac, createPrivateKey, sign, timingSafeEqual } from "node:crypto";
 
 const ALERT_EVENTS = new Set(["dependabot_alert", "code_scanning_alert", "secret_scanning_alert"]);
@@ -34,14 +33,27 @@ const SCHEDULED = [
   { app: "scheduler", workflowEnv: "PECOT_ISSUE_SURFACE_DRIFT_WORKFLOW_FILE" },
 ];
 const SCHEDULER_SOURCE = "pecot-scheduler";
+const WEBHOOK_SOURCE = "github-webhook";
+// template.yaml の Schedule と同じ値。1 つのグループのメッセージは、前の処理が完了するまで配信されない。
+const MESSAGE_GROUP_ID = "pecot-board-sync";
 const DEPENDABOT_EVENTS = new Set(["pull_request", "workflow_run"]);
 const API_BASE = "https://api.github.com";
 const FETCH_TIMEOUT_MS = 4000;
 const SSM_TIMEOUT_MS = 3000;
 const SSM_CONNECT_TIMEOUT_MS = 1000;
 const SSM_MAX_ATTEMPTS = 2;
+const SQS_TIMEOUT_MS = 2000;
+const SQS_ATTEMPT_TIMEOUT_MS = 1000;
+const SQS_MAX_ATTEMPTS = 2;
 const TOKEN_MARGIN_MS = 60_000;
+// GitHub の文書（Pause between mutative requests）が推奨する、書き込みの要求の間隔
+const DISPATCH_INTERVAL_MS = 1000;
+// GitHub の文書（Exceeding the rate limit）が推奨する、時間の指定が無いときの待機の時間
+const DEFAULT_RATE_LIMIT_WAIT_SECONDS = 60;
+// 可視性タイムアウトの上限は、受信から 12 時間。Lambda の実行の時間の分だけ短くする。
+const MAX_VISIBILITY_SECONDS = 43_000;
 const RATE_LIMIT_REASON = "rate-limit";
+const INCOMPLETE_REASON = "previous-delivery-incomplete";
 // GitHub の文書上、この 2 つの action では code_scanning_alert の ref が空になる。
 const REF_LESS_ACTIONS = new Set(["closed_by_user", "reopened_by_user"]);
 
@@ -124,12 +136,25 @@ const isRateLimited = ({ status, headers }, body) =>
   status === 429 ||
   (status === 403 && (/rate limit/i.test(body) || headers.get("x-ratelimit-remaining") === "0"));
 
+/** レート制限のエラーの後に待機する秒数を、GitHub の文書（Exceeding the rate limit）の順に決める。 */
+export function rateLimitWaitSeconds(headers, nowMs) {
+  const limit = (seconds) => Math.min(Math.max(Math.ceil(seconds), 0), MAX_VISIBILITY_SECONDS);
+  const retryAfter = Number.parseInt(headers.get("retry-after") ?? "", 10);
+  if (Number.isInteger(retryAfter)) return limit(retryAfter);
+  const reset = Number.parseInt(headers.get("x-ratelimit-reset") ?? "", 10);
+  if (headers.get("x-ratelimit-remaining") === "0" && Number.isInteger(reset)) {
+    return limit(reset - nowMs / 1000);
+  }
+  return DEFAULT_RATE_LIMIT_WAIT_SECONDS;
+}
+
 /** 応答の本文は判定だけに使い、例外には入れない。 */
 const requestError = async (message, response) => {
   const body = await response.text().catch(() => "");
   return Object.assign(new Error(`${message}: ${response.status}`), {
     status: response.status,
     rateLimited: isRateLimited(response, body),
+    headers: response.headers,
   });
 };
 
@@ -186,11 +211,49 @@ export async function loadSecretsFromSsm(env, appName, sdk) {
   return { privateKeyPem, webhookSecret };
 }
 
+/** SQS のキューへの操作を作る。SDK は最初の操作のときに import する。 */
+function createQueue(env, sdk) {
+  let client;
+  const send = async (command, input) => {
+    const sqs = sdk ?? (await import("@aws-sdk/client-sqs"));
+    client ??= new sqs.SQSClient({
+      requestHandler: {
+        requestTimeout: SQS_ATTEMPT_TIMEOUT_MS,
+        connectionTimeout: SQS_ATTEMPT_TIMEOUT_MS,
+        throwOnRequestTimeout: true,
+      },
+      maxAttempts: SQS_MAX_ATTEMPTS,
+    });
+    await client.send(new sqs[command]({ QueueUrl: env.PECOT_BOARD_SYNC_QUEUE_URL, ...input }), {
+      abortSignal: AbortSignal.timeout(SQS_TIMEOUT_MS),
+    });
+  };
+  return {
+    store: (message, deduplicationId) =>
+      send("SendMessageCommand", {
+        MessageBody: JSON.stringify(message),
+        MessageGroupId: MESSAGE_GROUP_ID,
+        MessageDeduplicationId: deduplicationId,
+      }),
+    hide: (receiptHandle, seconds) =>
+      send("ChangeMessageVisibilityCommand", {
+        ReceiptHandle: receiptHandle,
+        VisibilityTimeout: seconds,
+      }),
+  };
+}
+
 /** ログに出す失敗の情報は stage と数値の status だけにする。message は出さない。 */
 const failureFields = (stage, error) => {
   const status = error?.status ?? error?.$metadata?.httpStatusCode;
   return Number.isInteger(status) ? { stage, status } : { stage };
 };
+
+const dispatchErrorFields = (error) => ({
+  result: "dispatch-error",
+  ...failureFields(error?.stage ?? "dispatch", error),
+  ...(error?.rateLimited ? { reason: RATE_LIMIT_REASON } : {}),
+});
 
 const withStage = async (stage, work) => {
   try {
@@ -213,13 +276,27 @@ const readConfig = (env, appName) => {
   };
 };
 
-/** 依存（fetch・時刻・SSM の読み出し・環境変数・ログ）を差し替えられる handler を作る。 */
+const scheduledWorkflows = (env) =>
+  SCHEDULED.map(({ app, workflowEnv }) => ({ app, workflowEnv, workflow: env[workflowEnv] }));
+
+const parseMessage = (body) => {
+  try {
+    return JSON.parse(body);
+  } catch {
+    return undefined;
+  }
+};
+
+/** 依存（fetch・時刻・待機・SSM の読み出し・SQS の SDK・環境変数・ログ）を差し替えられる handler を作る。 */
 export function createHandler(deps = {}) {
   const fetchFn = deps.fetch ?? globalThis.fetch;
   const now = deps.now ?? Date.now;
+  const sleep = deps.sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
   const env = deps.env ?? process.env;
   const loadSecrets = deps.loadSecrets ?? loadSecretsFromSsm;
   const log = deps.log ?? ((entry) => console.log(JSON.stringify(entry)));
+
+  const queue = createQueue(env, deps.sqs);
 
   // App ごとに、コールドスタートで 1 回だけ鍵を読む。失敗は持ち越さない。
   const secretsPromises = new Map();
@@ -285,15 +362,12 @@ export function createHandler(deps = {}) {
     }
   };
 
-  // GitHub の文書（Avoid concurrent requests）に従い、1 件ずつ送信する。
-  // 非同期の起動では返り値が Errors に数えられないので、最後に throw する。
-  const handleScheduler = async () => {
-    let failed = false;
-    let rateLimited = false;
-    for (const { app, workflowEnv } of SCHEDULED) {
-      const workflow = env[workflowEnv];
+  // 起動に失敗したら、最後の失敗を返す。レート制限のエラーの後は、残りの要求を送信しない。
+  const runScheduled = async () => {
+    let failure;
+    for (const { app, workflowEnv, workflow } of scheduledWorkflows(env)) {
       const base = { via: "scheduler", app, ...(workflow ? { workflow } : { workflowEnv }) };
-      if (rateLimited) {
+      if (failure?.rateLimited) {
         log({ ...base, result: "skipped", reason: RATE_LIMIT_REASON });
         continue;
       }
@@ -306,18 +380,53 @@ export function createHandler(deps = {}) {
         const runId = await dispatchFor(app, secrets, workflow);
         log({ ...base, run: runId, result: "dispatched" });
       } catch (error) {
-        failed = true;
-        rateLimited = error?.rateLimited === true;
-        log({
-          ...base,
-          result: "dispatch-error",
-          ...failureFields(error?.stage ?? "dispatch", error),
-          ...(rateLimited ? { reason: RATE_LIMIT_REASON } : {}),
-        });
+        failure = error;
+        log({ ...base, ...dispatchErrorFields(error) });
       }
     }
-    if (failed) throw new Error("dispatch failed");
-    return respond(200, "dispatched");
+    return failure;
+  };
+
+  const runWebhook = async ({ app, event, action, alert, delivery }) => {
+    const { workflowFile: workflow } = readConfig(env, app);
+    const base = { via: "webhook", app, event, action, alert, delivery, workflow };
+    let failure;
+    try {
+      const secrets = await withStage("secrets", () => getSecrets(app));
+      const runId = await dispatchFor(app, secrets);
+      log({ ...base, run: runId, result: "dispatched" });
+    } catch (error) {
+      failure = error;
+      log({ ...base, ...dispatchErrorFields(error) });
+    }
+    if (!failure?.rateLimited) await sleep(DISPATCH_INTERVAL_MS);
+    return failure;
+  };
+
+  // 起動に失敗したメッセージは、待機の時間だけ後に再び配信される。その間、後のメッセージは配信されない。
+  const handleMessage = async ({ body, receiptHandle, attributes }) => {
+    const message = parseMessage(body);
+    const isScheduled = message?.source === SCHEDULER_SOURCE;
+    if (!isScheduled && (message?.source !== WEBHOOK_SOURCE || !Object.hasOwn(APPS, message.app))) {
+      log({ via: "queue", result: "unsupported-message" });
+      return;
+    }
+    if (Number(attributes?.ApproximateReceiveCount) > 1) {
+      const workflows = isScheduled
+        ? scheduledWorkflows(env).map(({ workflow, workflowEnv }) => workflow ?? workflowEnv)
+        : [readConfig(env, message.app).workflowFile];
+      log({ via: "queue", workflows, result: "not-retried", reason: INCOMPLETE_REASON });
+      return;
+    }
+    const failure = await (isScheduled ? runScheduled() : runWebhook(message));
+    if (!failure) return;
+    const seconds = failure.rateLimited ? rateLimitWaitSeconds(failure.headers, now()) : 0;
+    try {
+      await queue.hide(receiptHandle, seconds);
+    } catch (error) {
+      log({ via: "queue", result: "visibility-error", ...failureFields("visibility", error) });
+    }
+    throw new Error("dispatch failed");
   };
 
   const handleWebhook = async (event) => {
@@ -360,25 +469,25 @@ export function createHandler(deps = {}) {
       return respond(selected.status, selected.reason);
     }
 
+    const delivery = headers["x-github-delivery"];
+    const fields = { app: appName, event: eventName, action, alert, delivery };
     try {
-      const runId = await dispatchFor(appName, secrets);
-      log({ ...base, action, alert, run: runId, result: "dispatched" });
-      return respond(202, "dispatched");
+      await queue.store({ source: WEBHOOK_SOURCE, ...fields }, delivery);
     } catch (error) {
-      log({
-        ...base,
-        action,
-        alert,
-        result: "dispatch-error",
-        ...failureFields(error?.stage ?? "dispatch", error),
-      });
-      return respond(502, "dispatch failed");
+      log({ via: "url", ...fields, result: "enqueue-error", ...failureFields("enqueue", error) });
+      return respond(502, "enqueue failed");
     }
+    log({ via: "url", ...fields, result: "queued" });
+    return respond(202, "queued");
   };
 
   return async (event) => {
     if (event?.requestContext?.http) return handleWebhook(event);
-    if (!event?.requestContext && event?.source === SCHEDULER_SOURCE) return handleScheduler();
+    if (event?.Records?.[0]?.eventSource === "aws:sqs") {
+      // template.yaml の BatchSize が 1 なので、メッセージは 1 件だけ届く。
+      await handleMessage(event.Records[0]);
+      return respond(200, "processed");
+    }
     log({ result: "unsupported-event" });
     return respond(400, "unsupported event");
   };

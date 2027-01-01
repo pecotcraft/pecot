@@ -30,6 +30,43 @@
       ]
     },
     {
+      "Sid": "EventSourceMapping",
+      "Effect": "Allow",
+      "Action": [
+        "lambda:CreateEventSourceMapping",
+        "lambda:UpdateEventSourceMapping",
+        "lambda:DeleteEventSourceMapping",
+        "lambda:GetEventSourceMapping"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "ArnEquals": {
+          "lambda:FunctionArn": "arn:aws:lambda:<REGION>:<ACCOUNT_ID>:function:pecot-board-sync"
+        }
+      }
+    },
+    {
+      "Sid": "EventSourceMappingTags",
+      "Effect": "Allow",
+      "Action": "lambda:ListTags",
+      "Resource": "arn:aws:lambda:<REGION>:<ACCOUNT_ID>:event-source-mapping:*"
+    },
+    {
+      "Sid": "Queue",
+      "Effect": "Allow",
+      "Action": [
+        "sqs:CreateQueue",
+        "sqs:DeleteQueue",
+        "sqs:GetQueueUrl",
+        "sqs:GetQueueAttributes",
+        "sqs:SetQueueAttributes",
+        "sqs:ListQueueTags",
+        "sqs:TagQueue",
+        "sqs:UntagQueue"
+      ],
+      "Resource": "arn:aws:sqs:<REGION>:<ACCOUNT_ID>:pecot-board-sync.fifo"
+    },
+    {
       "Sid": "RolesWithBoundary",
       "Effect": "Allow",
       "Action": [

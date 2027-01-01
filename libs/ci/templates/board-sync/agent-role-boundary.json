@@ -14,6 +14,18 @@
       "Resource": "arn:aws:ssm:<REGION>:<ACCOUNT_ID>:parameter/pecot/board-sync/*"
     },
     {
+      "Sid": "Queue",
+      "Effect": "Allow",
+      "Action": [
+        "sqs:SendMessage",
+        "sqs:ReceiveMessage",
+        "sqs:DeleteMessage",
+        "sqs:GetQueueAttributes",
+        "sqs:ChangeMessageVisibility"
+      ],
+      "Resource": "arn:aws:sqs:<REGION>:<ACCOUNT_ID>:pecot-board-sync.fifo"
+    },
+    {
       "Sid": "SchedulerInvoke",
       "Effect": "Allow",
       "Action": "lambda:InvokeFunction",
