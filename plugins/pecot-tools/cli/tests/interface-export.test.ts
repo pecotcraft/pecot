@@ -8,8 +8,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { diffGenerated } from '../../../../libs/repo/docs-site/src/domain/diff.js'
 import { generatedFileSchema } from '../../../../libs/repo/docs-site/src/domain/schema.js'
 import { buildGenerated, exportNames, GENERATED_PATH, listTools, repositoryRoot, run, serialize } from '../bin/export-interface.js'
-import { explains } from '_helpers/explains.js'
-import { givenStep, givenStepSync, thenStepSync, whenStep, whenStepSync } from '_helpers/step.js'
+import { explains } from './_helpers/explains.js'
+import { givenStep, givenStepSync, thenStepSync, whenStep, whenStepSync } from './_helpers/step.js'
 
 async function capture(argv: readonly string[], options: Parameters<typeof run>[2] = {}): Promise<{ code: number, stdout: string, stderr: string }> {
   const out = { stdout: '', stderr: '' }

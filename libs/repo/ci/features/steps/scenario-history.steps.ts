@@ -28,6 +28,7 @@ function runOf(world: CiWorld): FeatureRun {
   mkdirSync(path.join(run.fixture, 'steps'), { recursive: true })
   copyFileSync(path.join(REPO_ROOT, PROJECT, 'features/cucumber.mjs'), path.join(run.fixture, 'cucumber.mjs'))
   writeFileSync(path.join(run.fixture, 'steps/sample.ts'), 'import { Then } from \'@cucumber/cucumber\'\n\nThen(\'成功する\', function () {})\n')
+  mkdirSync(path.join(root, 'libs/repo'), { recursive: true })
   symlinkSync(path.join(REPO_ROOT, 'libs/repo/scenario-runs'), path.join(root, 'libs/repo/scenario-runs'))
   runs.set(world, run)
   return run

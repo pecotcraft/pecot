@@ -14,7 +14,7 @@ write_passed_audit_record_to() { # <記録のパス> <HEAD> <依存の指紋>
 
 # スクリプトがあるリポの HEAD。git のテストダブルが応答するよう、publish-mcp-dist.sh と同じ物理パスを渡す。
 publish_script_head() { # <publish-mcp-dist.sh>
-    git -C "$(cd "$(dirname "$1")/../../../../.." && pwd -P)" rev-parse HEAD
+    git -C "$(cd "$(dirname "$1")/../../../.." && pwd -P)" rev-parse HEAD
 }
 
 # publish-mcp-dist.sh を dry-run で実行し、npm パッケージの依存の指紋を出力する。

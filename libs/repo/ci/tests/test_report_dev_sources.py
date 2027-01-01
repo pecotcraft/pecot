@@ -235,6 +235,28 @@ def _matrix(lanes: list[str], head: str = C0) -> list[dict[str, str]]:
 # ---------------------------------------------------------------- resolve
 
 
+@allure.title("テストレベルの範囲を読むときに、scenario-runs の system-pickles.mjs を実行する")
+def test_read_suite_levels_runs_an_existing_command(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """テストスイートごとの、テストレベルの範囲を読む場合のテストです。実行するファイルが存在し、出力した範囲を返すことを確認します。"""
+    with given_step("コマンドの実行を記録し、決まった出力を返すテストダブルがある"):
+        calls: list[list[str]] = []
+
+        def _fake_run(argv: list[str], cwd: Path) -> str:
+            calls.append(argv)
+            return json.dumps({A: ["exclude-system-integration"]})
+
+        monkeypatch.setattr(dev_sources, "_run", _fake_run)
+    with when_step("テストレベルの範囲を読む"):
+        levels = dev_sources.read_suite_levels(tmp_path, _LANES)
+    with then_step("存在する system-pickles.mjs を実行し、出力した範囲を返す"):
+        script = Path(calls[0][1])
+        assert script.name == "system-pickles.mjs"
+        assert script.is_file()
+        assert levels == {A: {"exclude-system-integration"}}
+
+
 @allure.title(
     "マージキューの結果で変更の届いたテストスイートを替え、ほかのテストスイートは前の開発版の run から持ち越す"
 )

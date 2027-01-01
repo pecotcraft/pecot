@@ -1027,7 +1027,7 @@ def list_test_lanes(root: Path) -> ListLanes:
 
 def read_suite_levels(root: Path, report_lanes: object) -> dict[str, set[str]]:
     """テストスイートごとの、テストレベルの範囲。system-pickles.mjs suites の出力を読む。"""
-    script = Path(__file__).resolve().parents[4] / "scenario-runs/bin/system-pickles.mjs"
+    script = Path(__file__).resolve().parents[3] / "scenario-runs/bin/system-pickles.mjs"
     targets = sorted({_str(_map(lane), "target") or "" for lane in _list(report_lanes)} - {""})
     if not targets:
         return {}

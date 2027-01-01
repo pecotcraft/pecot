@@ -1,6 +1,6 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- パスは一時ディレクトリと、このリポの中の決まった場所 */
 import assert from 'node:assert/strict'
-import { cpSync, existsSync, readdirSync, readFileSync, symlinkSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, symlinkSync } from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
 
@@ -45,6 +45,7 @@ function workspace(world: CiWorld): string {
   }
   for (const directory of WORKFLOW_DIRECTORIES) cpSync(path.join(REPOSITORY, directory), path.join(repository, directory), { recursive: true })
   // nx.json の versionActions が、このリポの libs/repo/nx-release の処理を読み込む
+  mkdirSync(path.join(repository, 'libs/repo'), { recursive: true })
   symlinkSync(path.join(REPOSITORY, 'libs/repo/nx-release'), path.join(repository, 'libs/repo/nx-release'))
   symlinkSync(path.join(REPOSITORY, 'node_modules'), path.join(repository, 'node_modules'))
   // npm パッケージの脆弱性の確認は、npm のレジストリに接続するので実行しない
