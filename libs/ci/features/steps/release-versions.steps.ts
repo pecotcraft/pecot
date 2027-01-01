@@ -7,7 +7,7 @@ import process from 'node:process'
 import { Given, Then, When } from '@cucumber/cucumber'
 
 import type { CiWorld } from './world.ts'
-import { git, record, REPOSITORY, writeFile } from './world.ts'
+import { git, record, REPOSITORY, useReleaseRepository, writeFile } from './world.ts'
 
 const PROJECTS = ['plugins/pecot-workflow', 'plugins/pecot-visual', 'plugins/pecot-tools', 'plugins/pecot-coordinator', 'libs/text-rules', 'libs/workflow-core', 'libs/actions']
 const PROJECT_FILES = ['project.json', 'package.json', '.claude-plugin/plugin.json', '.mcp.json']
@@ -31,14 +31,11 @@ function repositoryOf(world: CiWorld): string {
   return path.join(world.directory, 'release-versions')
 }
 
-export function hasReleaseWorkspace(world: CiWorld): boolean {
-  return existsSync(path.join(repositoryOf(world), 'nx.json'))
-}
-
 // 実物の nx.json と各 project の設定をコピーしたワークスペースを、一度だけ作成する
 function workspace(world: CiWorld): string {
   const repository = repositoryOf(world)
-  if (hasReleaseWorkspace(world)) return repository
+  useReleaseRepository(world, 'versions')
+  if (existsSync(path.join(repository, 'nx.json'))) return repository
   for (const file of WORKSPACE_FILES) cpSync(path.join(REPOSITORY, file), path.join(repository, file))
   for (const project of PROJECTS) {
     for (const file of PROJECT_FILES) {
@@ -109,7 +106,12 @@ export function setReleaseVersion(world: CiWorld, name: string, version: string)
   setVersion(world, manifestOf(name), version)
 }
 
-// MCP サーバのあるプラグインのバージョンは、mcp-release.steps.ts の step で設定する
+export function assertReleaseVersion(world: CiWorld, name: string, version: string): void {
+  const text = read(world, manifestOf(name))
+  assert.equal(versionOf(text), version, outputOf(world))
+}
+
+// MCP サーバのあるプラグインのバージョンは、mcp-release.steps.ts の step で設定・確認する
 Given(/^(text-rules|workflow-core|pecot-actions) のバージョンが、(\S+) になっている$/, function (this: CiWorld, name: string, version: string) {
   setReleaseVersion(this, name, version)
 })
@@ -160,9 +162,8 @@ When('開発者が、本番のリリースを開始する', function (this: CiWo
   assert.equal(status, 0, outputOf(this))
 })
 
-Then(/^(\S+) のバージョンが、(\S+) になる$/, function (this: CiWorld, name: string, version: string) {
-  const text = read(this, manifestOf(name))
-  assert.equal(versionOf(text), version, outputOf(this))
+Then(/^(text-rules|workflow-core|pecot-actions) のバージョンが、(\S+) になる$/, function (this: CiWorld, name: string, version: string) {
+  assertReleaseVersion(this, name, version)
 })
 
 Then(/^(\S+) の `([^`]+)` のバージョンが、(\S+) になる$/, function (this: CiWorld, name: string, manifest: string, version: string) {

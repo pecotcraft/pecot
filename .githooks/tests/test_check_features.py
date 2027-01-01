@@ -683,3 +683,37 @@ def test_stops_a_development_tool_identifier_out_of_format(
     with then_step("終了コード 1 で、行と理由を表示する"):
         assert result.returncode == 1
         assert f"error: {target}:{line}: {problem} {_SEE}" in result.stderr
+
+
+@allure.title("main を取得していないリポジトリで、開発ツールの .feature に{param_id}")
+@pytest.mark.parametrize(
+    ("added", "code"),
+    [
+        pytest.param((), 0, id="追加した識別子が無ければ、正常に終了する"),
+        pytest.param(
+            _scenario("b", identifier=f"{_RULE_ID}-002"),
+            1,
+            id="追加した識別子があれば、main を取得するコマンドを表示して止める",
+        ),
+    ],
+)
+def test_checks_only_added_identifiers_without_main(
+    tmp_path: Path, added: tuple[str, ...], code: int
+) -> None:
+    """`origin/main` の無いリポジトリで、commit 済みの `.feature` を確認するテストです。追加した識別子があるときだけ、終了コード 1 で終わることを確認します。"""
+    with given_step("commit 済みの .feature があり、origin/main が無い"):
+        target = tmp_path / _RELEASE
+        target.parent.mkdir(parents=True)
+        lines = _rule(_RULE_ID, f"{_RULE_ID}-001")
+        target.write_text("\n".join(lines) + "\n", "utf-8")
+        git = ["git", "-C", str(tmp_path), "-c", "user.name=t", "-c", "user.email=t@example.com"]
+        subprocess.run([*git, "init", "-q"], check=True)
+        subprocess.run([*git, "add", "."], check=True)
+        subprocess.run([*git, "commit", "-q", "-m", "first"], check=True)
+        target.write_text("\n".join((*lines, *added)) + "\n", "utf-8")
+    with when_step("hook を動かす"):
+        result = _run(tmp_path, target)
+    with then_step("追加した識別子があるときだけ、終了コード 1 で終わる"):
+        assert result.returncode == code, result.stderr
+        command = "git fetch origin +refs/heads/main:refs/remotes/origin/main"
+        assert (command in result.stderr) == (code == 1)

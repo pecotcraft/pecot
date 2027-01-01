@@ -203,6 +203,14 @@ Feature: .feature の検査
       Then commit が中止される
       And 追加した要件に付与できる識別子として、`@REPO-WORKFLOW-RELEASE-004` が表示される
 
+    @component-integration @REPO-HOOK-FEATURE_FILE-015-002
+    Scenario: main で削除済みのシナリオの番号 002 を、追加したシナリオに付与すると、003 を表示し、commit を中止する
+      Given 以前にマージされた PR で、要件 `@REPO-WORKFLOW-RELEASE-001` の最後のシナリオ `@REPO-WORKFLOW-RELEASE-001-002` が削除されている
+      And その要件に、`@REPO-WORKFLOW-RELEASE-001-002` を付与したシナリオが追加されている
+      When 開発者が、`repo-workflow-release.feature` を commit する
+      Then commit が中止される
+      And 追加したシナリオに付与できる識別子として、`@REPO-WORKFLOW-RELEASE-001-003` が、削除済みの識別子の行に表示される
+
   @REPO-HOOK-FEATURE_FILE-016
   Rule: check-features は、もし削除済みの番号を確認できないなら、commit を中止する
 

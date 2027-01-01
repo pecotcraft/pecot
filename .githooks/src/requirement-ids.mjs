@@ -121,9 +121,9 @@ const idsIn = (text, code) => {
   return new Set(text.split("\n").filter((line) => /^[-+]?\s*@/.test(line)).flatMap((line) => line.match(id) ?? []));
 };
 
-const hasMain = (root) => {
+const hasCommit = (root, name) => {
   try {
-    git(root, "rev-parse", "--verify", "--quiet", `${MAIN}^{commit}`);
+    git(root, "rev-parse", "--verify", "--quiet", `${name}^{commit}`);
     return true;
   } catch {
     return false;
@@ -135,15 +135,18 @@ const isShallow = (root) => git(root, "rev-parse", "--is-shallow-repository").tr
 const unknownHistory = (command) => `cannot check the numbers deleted from main; run 'git fetch ${command}'`;
 
 // main で削除済みの識別子と、識別子の無い要件とシナリオを、付与できる識別子と一緒に報告する。
-// .feature は project の間で移動するので、main の .feature はファイル名で探す。main の履歴は、main に無い識別子があるときだけ読む
+// .feature は project の間で移動するので、main の .feature はファイル名で探す。main の履歴は、main に無い識別子があるときだけ読む。
+// main を取得していないリポジトリでは、HEAD に無い識別子を、追加したものとして扱う
 export const historyProblems = ({ code, targets }, path, root) => {
   if (targets.length === 0) return [];
-  if (!hasMain(root)) return [[targets[0].line, unknownHistory(isShallow(root) ? `--unshallow ${FETCH_MAIN}` : FETCH_MAIN)]];
+  const hasMain = hasCommit(root, MAIN);
+  const base = [MAIN, "HEAD"].find((name) => hasCommit(root, name));
   const file = `:(glob)**/features/**/${basename(path)}`;
-  const current = idsIn(grep(root, "-h", "-E", "^[[:space:]]*@", MAIN, "--", file), code);
+  const current = base ? idsIn(grep(root, "-h", "-E", "^[[:space:]]*@", base, "--", file), code) : new Set();
   const added = targets.filter(({ id }) => !current.has(id));
   if (added.length === 0) return [];
   if (isShallow(root)) return [[added[0].line, unknownHistory(`--unshallow ${FETCH_MAIN}`)]];
+  if (!hasMain) return [[added[0].line, unknownHistory(FETCH_MAIN)]];
   const patch = ["-p", "-U0", "--format=", "--no-renames", "--no-color", "--no-ext-diff"];
   const past = idsIn(git(root, "log", ...patch, MAIN, "--", file), code);
   const used = new Set([...past, ...current, ...targets.flatMap(({ id }) => id ?? [])]);

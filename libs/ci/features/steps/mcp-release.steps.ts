@@ -9,12 +9,12 @@ import { Given, Then, When } from '@cucumber/cucumber'
 import type { World } from '@cucumber/cucumber'
 
 import type { CiWorld } from './world.ts'
-import { respondGit } from './world.ts'
+import { releaseRepositoryOf, respondGit, useReleaseRepository } from './world.ts'
 import { assetPath, auditedCommit, auditRecordPath, createPublishRepository, createWorkspace, failureLog, ghCalls, git, isRecord, isSystem, keepLatestCommit, pluginManifestPath, pluginVersion, readJson, recordPassedAudit, REPO_ROOT, resultOf, runCommandLine, runPublish, runShell, saveResult, setLatestVersion, stateOf, tagHead, writeJson } from './mcp-release-repository.ts'
 import type { Plugin } from './mcp-release-repository.ts'
 import { assertNoSandboxRelease, assertNothingPublishedToSandbox, assertSandboxWorkflowStarted, createSandboxRelease, createSandboxTag, sandboxAssets, uploadSandboxAsset } from './sandbox-release.ts'
 import { runReleaseAudit, useAdvisoryRegistry } from './mcp-audit.steps.ts'
-import { hasReleaseWorkspace, setReleaseVersion } from './release-versions.steps.ts'
+import { assertReleaseVersion, setReleaseVersion } from './release-versions.steps.ts'
 
 const INDENT = ' '.repeat(4)
 const PLUGIN = '(pecot-tools|pecot-workflow|pecot-visual)'
@@ -79,6 +79,7 @@ function attachedFile(world: World, file: string): string {
 function createDistribution(world: CiWorld): void {
   const state = stateOf(world)
   if (state.repository !== '') return
+  useReleaseRepository(world, 'publish')
   distributedWorlds.add(world)
   state.repository = path.join(state.root, 'repository')
   for (const script of ['attach-mcp-tgz.sh', 'origin-slug.mjs']) {
@@ -127,7 +128,7 @@ function changeFile(world: World, mark: ' M' | '??', file: string): void {
 }
 
 Given(sentence(`${PLUGIN} のバージョンが、${VERSION} になっている`), function (this: CiWorld, plugin: Plugin, version: string) {
-  if (hasReleaseWorkspace(this)) setReleaseVersion(this, plugin, version)
+  if (releaseRepositoryOf(this) === 'versions') setReleaseVersion(this, plugin, version)
   else createPublishRepository(this, plugin, version)
 })
 
@@ -430,9 +431,13 @@ Then(sentence(`(${PLUGIN.slice(1, -1)}|pecot-coordinator) のリリースのコ�
   assert.equal(git(this, 'log', '--format=%s', '-1').trim(), 'version plan')
 })
 
-Then(sentence(`pecot-tools のバージョンが、${VERSION} になる`), function (this: CiWorld, version: string) {
+Then(sentence(`${PLUGIN} のバージョンが、${VERSION} になる`), function (this: CiWorld, plugin: Plugin, version: string) {
+  if (releaseRepositoryOf(this) === 'versions') {
+    assertReleaseVersion(this, plugin, version)
+    return
+  }
   assert.equal(resultOf(this).status, 0, resultOf(this).output)
-  assert.equal(pluginVersion(this, 'pecot-tools'), version)
+  assert.equal(pluginVersion(this, plugin), version)
 })
 
 Then(sentence(`pecot-tools が起動する npm パッケージのバージョンが、${VERSION} になる`), function (this: World, version: string) {

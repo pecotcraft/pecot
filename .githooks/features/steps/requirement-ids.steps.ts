@@ -103,6 +103,15 @@ Given('以前にマージされた PR で、`repo-workflow-release.feature` の�
   commitToMain(this, releaseFeature(complete(FIRST, SECOND)))
 })
 
+Given('以前にマージされた PR で、要件 `@REPO-WORKFLOW-RELEASE-001` の最後のシナリオ `@REPO-WORKFLOW-RELEASE-001-002` が削除されている', function (this: HookWorld) {
+  commitToMain(this, releaseFeature([{ tag: FIRST, scenarios: [`${FIRST}-001`, `${FIRST}-002`] }]))
+  commitToMain(this, releaseFeature(complete(FIRST)))
+})
+
+Given('その要件に、`@REPO-WORKFLOW-RELEASE-001-002` を付与したシナリオが追加されている', function (this: HookWorld) {
+  stageFeature(this, RELEASE, releaseFeature([{ tag: FIRST, scenarios: [`${FIRST}-001`, `${FIRST}-002`] }]))
+})
+
 Given('リポジトリに、main の最近の履歴だけがある', function (this: HookWorld) {
   commitToMain(this, releaseFeature(complete(FIRST)))
   commitToMain(this, releaseFeature(complete(FIRST, SECOND)))
@@ -146,6 +155,10 @@ Then('追加したシナリオの行に、シナリオが要件に属してい�
 
 Then('追加した要件に付与できる識別子として、`@REPO-WORKFLOW-RELEASE-004` が表示される', function (this: HookWorld) {
   shownAtLines(this, [lineOf(this, THIRD)], `requirement id '${THIRD}' was deleted from main; use @REPO-WORKFLOW-RELEASE-004`)
+})
+
+Then('追加したシナリオに付与できる識別子として、`@REPO-WORKFLOW-RELEASE-001-003` が、削除済みの識別子の行に表示される', function (this: HookWorld) {
+  shownAtLines(this, [lineOf(this, `${FIRST}-002`)], `scenario id '${FIRST}-002' was deleted from main; use ${FIRST}-003`)
 })
 
 Then('main の履歴をすべて取得するコマンドが表示される', function (this: HookWorld) {
