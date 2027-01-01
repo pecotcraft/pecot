@@ -174,44 +174,20 @@ def test_labels_and_times(tmp_path: Path) -> None:
         _run(tmp_path, test, results=tmp_path / "results")
         [result] = _results(tmp_path / "results").values()
 
-    with then_step("テストスイート・パス・機能の階層・枠組みのラベルが付き、時刻はミリ秒になる"):
+    with then_step(
+        "テストスイート・パス・枠組みのラベルが付き、階層と重大度のラベルは付かず、時刻はミリ秒になる"
+    ):
         path = "plugins/p/tests/sample.bats"
         assert _label(result, "project") == ["pecot-visual"]
         assert _label(result, "lane") == ["test-skills"]
         assert _label(result, "parentSuite") == [path]
-        assert _label(result, "epic") == ["pecot-visual"]
-        assert _label(result, "feature") == ["plugins/p/tests"]
-        assert _label(result, "story") == [path]
+        for name in ("epic", "category", "feature", "story", "severity"):
+            assert _label(result, name) == []
         assert _label(result, "language") == ["bash"]
         assert _label(result, "framework") == ["bats"]
         assert result["fullName"] == f"pecot-visual:test-skills {path}#通る"
         assert isinstance(result["start"], int) and isinstance(result["stop"], int)
         assert 1_000_000_000_000 < result["start"] <= result["stop"]
-
-
-@allure.title(
-    "test-levels.txt でテストレベルが決まると、結果にテストレベルと場所から決まる重大度のラベルを付ける"
-)
-def test_layer_and_default_severity(tmp_path: Path) -> None:
-    """project の `test-levels.txt` が bats のファイルに当たる場合の、テストレベルと重大度のラベルのテストです。表のテストレベルが `layer` に入り、`severity` に場所から決まる `normal` が 1 つだけ入ることを確認します。"""
-    with given_step("テストレベルの表を持つ project の下に、bats のファイルがある"):
-        with allure.step("project.json とテストレベルの表を置く"):
-            (tmp_path / "plugins/p").mkdir(parents=True)
-            (tmp_path / "plugins/p/project.json").write_text("{}", encoding="utf-8")
-            (tmp_path / "plugins/p/test-levels.txt").write_text(
-                "component tests/\ncomponent-integration tests/sample.bats\n", encoding="utf-8"
-            )
-        test = _write_test(
-            tmp_path / "plugins/p/tests", _case("通る", 'explains "通るテストです。"')
-        )
-
-    with when_step("run.sh で動かし、書かれた結果を読む"):
-        _run(tmp_path, test, results=tmp_path / "results")
-        [result] = _results(tmp_path / "results").values()
-
-    with then_step("layer に表のテストレベルが入り、severity に normal が 1 つだけ入る"):
-        assert _label(result, "layer") == ["component-integration"]
-        assert _label(result, "severity") == ["normal"]
 
 
 @allure.title(
@@ -257,7 +233,7 @@ def test_layer_label_from_project_table(
     "run.sh に .. を含むパスでファイルを渡しても、parentSuite はリポのルートからの正規のパスになる"
 )
 def test_path_with_dot_dot_is_normalized(tmp_path: Path) -> None:
-    """`..` を含むパスで bats のファイルを `run.sh` に渡した場合のテストです。parentSuite・feature・story のラベルが、リポのルートからの正規のパスになることを確認します。"""
+    """`..` を含むパスで bats のファイルを `run.sh` に渡した場合のテストです。parentSuite のラベルが、リポのルートからの正規のパスになることを確認します。"""
     with given_step("通る @test を持つファイルと、.. を含むそのパスがある"):
         test = _write_test(
             tmp_path / "plugins/p/tests", _case("通る", 'explains "通るテストです。"')
@@ -268,30 +244,13 @@ def test_path_with_dot_dot_is_normalized(tmp_path: Path) -> None:
         _run(tmp_path, detour, results=tmp_path / "results")
         [result] = _results(tmp_path / "results").values()
 
-    with then_step("parentSuite・feature・story がリポのルートからの正規のパスになる"):
+    with then_step("parentSuite がリポのルートからの正規のパスになる"):
         assert _label(result, "parentSuite") == ["plugins/p/tests/sample.bats"]
-        assert _label(result, "feature") == ["plugins/p/tests"]
-        assert _label(result, "story") == ["plugins/p/tests/sample.bats"]
 
 
-@allure.title("リポのルートの直下のファイルは、feature が . になり、story がファイルの名前になる")
-def test_file_at_repo_root_has_dot_as_feature(tmp_path: Path) -> None:
-    """リポのルートの直下に置いた bats のファイルのテストです。feature のラベルが `.`、story のラベルがファイルの名前になることを確認します。"""
-    with given_step("リポのルートの直下に、通る @test を持つファイルがある"):
-        test = _write_test(tmp_path, _case("通る", 'explains "通るテストです。"'))
-
-    with when_step("run.sh で動かし、書かれた結果を読む"):
-        _run(tmp_path, test, results=tmp_path / "results")
-        [result] = _results(tmp_path / "results").values()
-
-    with then_step("feature が . になり、story がファイルの名前になる"):
-        assert _label(result, "feature") == ["."]
-        assert _label(result, "story") == ["sample.bats"]
-
-
-@allure.title("nx の project が無いと、epic と project を付けず、feature と story は付ける")
-def test_without_project_no_epic(tmp_path: Path) -> None:
-    """`NX_TASK_TARGET_PROJECT` が空の場合のテストです。結果に epic と project のラベルが付かず、feature と story のラベルが付くことを確認します。"""
+@allure.title("nx の project が無いと、結果に project のラベルを付けない")
+def test_without_project_no_project_label(tmp_path: Path) -> None:
+    """`NX_TASK_TARGET_PROJECT` が空の場合のテストです。結果に project のラベルが付かないことを確認します。"""
     with given_step("nx の project が空の環境と、通る @test がある"):
         test = _write_test(tmp_path / "suite", _case("通る", 'explains "通るテストです。"'))
 
@@ -299,35 +258,8 @@ def test_without_project_no_epic(tmp_path: Path) -> None:
         _run(tmp_path, test, results=tmp_path / "results", env={"NX_TASK_TARGET_PROJECT": ""})
         [result] = _results(tmp_path / "results").values()
 
-    with then_step("epic と project は付かず、feature と story は付く"):
-        assert _label(result, "epic") == []
+    with then_step("project が付かない"):
         assert _label(result, "project") == []
-        assert _label(result, "feature") == ["suite"]
-        assert _label(result, "story") == ["suite/sample.bats"]
-
-
-@allure.title("{param_id} のテストスイートの結果には、場所から決めた段階の severity を 1 つ付ける")
-@pytest.mark.parametrize(
-    ("project", "lane", "expected"),
-    [
-        ("pecot-tools", "test-release", "blocker"),
-        ("githooks", "test-hooks", "minor"),
-        ("pecot-visual", "test-hooks", "normal"),
-    ],
-    ids=["pecot-tools:test-release", "githooks:test-hooks", "pecot-visual:test-hooks"],
-)
-def test_severity_defaults_by_lane(tmp_path: Path, project: str, lane: str, expected: str) -> None:
-    """`severity` を呼ばない `@test` の、重大度のラベルのテストです。nx の project とテストスイートから重大度の表で決めた段階が、結果の severity に 1 つだけ付くことを確認します。"""
-    with given_step("project とテストスイートを指定した環境と、通る @test がある"):
-        test = _write_test(tmp_path / "suite", _case("通る", 'explains "通るテストです。"'))
-        lane_env = {"NX_TASK_TARGET_PROJECT": project, "NX_TASK_TARGET_TARGET": lane}
-
-    with when_step("run.sh で動かし、書かれた結果を読む"):
-        _run(tmp_path, test, results=tmp_path / "results", env=lane_env)
-        [result] = _results(tmp_path / "results").values()
-
-    with then_step("severity が場所から決めた段階で 1 つ付く"):
-        assert _label(result, "severity") == [expected]
 
 
 @allure.title("結果には host と thread のラベルを 1 つずつ付ける")
@@ -347,7 +279,7 @@ def test_host_and_thread_labels(tmp_path: Path) -> None:
 
 @allure.title("@test の本体で severity を呼ぶと、その @test だけ書いた段階になる")
 def test_severity_overrides_only_that_test(tmp_path: Path) -> None:
-    """`severity trivial` を呼ぶ `@test` と呼ばない `@test` を並べたテストです。呼んだ `@test` だけが `trivial` になり、次の `@test` は場所から決まる `normal` に戻ることを確認します。"""
+    """`severity trivial` を呼ぶ `@test` と呼ばない `@test` を並べたテストです。呼んだ `@test` だけが `trivial` になり、次の `@test` には重大度のラベルが付かないことを確認します。"""
     with given_step("本体で severity を呼ぶ @test と、呼ばない @test がある"):
         test = _write_test(
             tmp_path / "suite",
@@ -361,7 +293,7 @@ def test_severity_overrides_only_that_test(tmp_path: Path) -> None:
 
     with then_step("呼んだ @test だけ、書いた段階の severity になる"):
         assert _label(results["書く"], "severity") == ["trivial"]
-        assert _label(results["書かない"], "severity") == ["normal"]
+        assert _label(results["書かない"], "severity") == []
 
 
 @allure.title("severity に 5 つの段階のほかの値を渡すと、その @test を失敗にする")

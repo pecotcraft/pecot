@@ -270,6 +270,16 @@ Given('pecot-workflow をリリースしたコミットに、eval の記録が�
   releases.set(this, { repository, results: [] })
 })
 
+// generate.py の main() を、一時のリポジトリの root と report-lanes.json で呼び出す。公開するレポートと同じ処理で作成する
+const GENERATE_LOCAL = [
+  'import runpy, sys',
+  'from pathlib import Path',
+  'script, root, lanes, output = sys.argv[1:]',
+  'main = runpy.run_path(script)["main"]',
+  'sys.exit(main(["generate.py", "--local", "--output", output], root=Path(root), lanes_path=Path(lanes)))',
+].join('\n')
+const AUTOMATED_LANE: LaneEntry = { project: PROJECT, target: 'test-mcp', results: `plugins/${PROJECT}/test-results/test-mcp/allure-results` }
+
 // test-report.yml の tests の job と同じく、タグのコミットでテストスイートの nx の target のコマンドを実行する
 When('GitHub Actions が、リリース版のテストレポートを作成する', function (this: FeatureRunWorld) {
   const release = releases.get(this)
@@ -279,7 +289,7 @@ When('GitHub Actions が、リリース版のテストレポートを作成す�
   const run = spawnSync('bash', ['-c', evalRecordsCommand()], { cwd: release.repository, encoding: 'utf8', env: { ...process.env, FORCE_COLOR: '0', SCENARIO_RUNS_ROOT: path.join(REPO_ROOT, 'libs/scenario-runs') } })
   this.attach(`${run.stdout}${run.stderr}`, { mediaType: 'text/plain', fileName: 'テストスイートの出力' })
   if (run.status !== 0) throw new Error(`${PROJECT}:${EVAL_RECORDS} が失敗しました:\n${run.stdout}${run.stderr}`)
-  const automated = path.join(this.runDirectory, 'automated-results')
+  const automated = path.join(release.repository, AUTOMATED_LANE.results ?? '')
   write(path.join(automated, '00000000-0000-4000-8000-0000000000aa-result.json'), JSON.stringify({
     uuid: '00000000-0000-4000-8000-0000000000aa',
     name: AUTOMATED_TEST,
@@ -288,12 +298,15 @@ When('GitHub Actions が、リリース版のテストレポートを作成す�
     stage: 'finished',
     start: NOW,
     stop: NOW,
-    labels: [{ name: 'epic', value: PROJECT }, { name: 'feature', value: 'tests' }, { name: 'layer', value: 'component' }],
+    labels: [{ name: 'framework', value: 'vitest' }, { name: 'parentSuite', value: 'tests/example.test.ts' }, { name: 'layer', value: 'component' }],
   }))
   const recorded = path.join(release.repository, entry.results ?? '')
-  const generate = spawnSync('pnpm', ['exec', 'allure', 'generate', '--config', 'libs/ci/src/test_report/allurerc.mjs', '--output', this.report, '--clean', automated, recorded], { cwd: REPO_ROOT, encoding: 'utf8' })
-  this.attach(`${generate.stdout}${generate.stderr}`, { mediaType: 'text/plain', fileName: 'allure generate の出力' })
-  if (generate.status !== 0) throw new Error(`allure generate が失敗しました:\n${generate.stdout}${generate.stderr}`)
+  const lanes = path.join(this.runDirectory, 'report-lanes.json')
+  write(lanes, JSON.stringify([AUTOMATED_LANE, entry]))
+  const script = path.join(REPO_ROOT, 'libs/ci/src/test_report/generate.py')
+  const generate = spawnSync('python3', ['-c', GENERATE_LOCAL, script, release.repository, lanes, this.report], { cwd: REPO_ROOT, encoding: 'utf8' })
+  this.attach(`${generate.stdout}${generate.stderr}`, { mediaType: 'text/plain', fileName: 'generate.py の出力' })
+  if (generate.status !== 0) throw new Error(`generate.py が失敗しました:\n${generate.stdout}${generate.stderr}`)
   releases.set(this, { ...release, results: readdirSync(recorded) })
 })
 
@@ -309,12 +322,12 @@ interface Tree {
   readonly groupsById: Readonly<Record<string, TreeNode>>
 }
 
-// awesome のレポートが epic・feature・story で束ねた木から、epic の下のテストの名前を集める
-function testsUnderEpic(tree: Tree, epic: string): string[] {
+// テストレポートの一覧から、最上位の項目（project）の下にあるテストの名前を集める
+function testsUnder(tree: Tree, item: string): string[] {
   const groups = new Map(Object.entries(tree.groupsById))
   const leaves = new Map(Object.entries(tree.leavesById))
   const topGroups = tree.root.groups ?? []
-  const group = topGroups.map(id => groups.get(id)).find(node => node?.name === epic)
+  const group = topGroups.map(id => groups.get(id)).find(node => node?.name === item)
   if (group === undefined) return []
   const names: string[] = []
   const visit = (node: TreeNode): void => {
@@ -333,9 +346,9 @@ function testsUnderEpic(tree: Tree, epic: string): string[] {
 Then('テストレポートの pecot-workflow の項目に、自動テストと eval のシナリオが並んで表示される', function (this: FeatureRunWorld) {
   // eslint-disable-next-line no-restricted-syntax -- allure generate が書く tree.json の形を読む
   const tree = JSON.parse(readFileSync(path.join(this.report, 'widgets', 'tree.json'), 'utf8')) as Tree
-  const names = testsUnderEpic(tree, PROJECT)
+  const names = testsUnder(tree, PROJECT)
   for (const expected of [AUTOMATED_TEST, RECORDED_SCENARIO]) {
-    if (!names.includes(expected)) throw new Error(`epic「${PROJECT}」の下に「${expected}」がありません: ${JSON.stringify(names)}`)
+    if (!names.includes(expected)) throw new Error(`項目「${PROJECT}」の下に「${expected}」がありません: ${JSON.stringify(names)}`)
   }
 })
 

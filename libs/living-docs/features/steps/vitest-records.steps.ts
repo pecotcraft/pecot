@@ -17,9 +17,8 @@ const TEST_FILE = 'tests/sample.test.ts'
 const TEST_NAME = '合計を返す'
 const PROJECT_NAME = 'sample'
 const DEFAULT_TARGET = 'test-lib'
-// テストが確認する、ツール issue_create の振る舞いの項目の ID
-const ITEM_ID = 'PW-ISSUE-CREATE'
-const BEHAVIOR_ID = `${ITEM_ID}-01`
+// テストが指定する、振る舞いの項目の ID
+const BEHAVIOR_ID = 'PW-ISSUE-CREATE-01'
 
 const text = z.string()
 const attachmentSchema = z.object({ name: text, source: text })
@@ -27,13 +26,11 @@ const attachmentSchema = z.object({ name: text, source: text })
 const attachmentsSchema = z.array(attachmentSchema)
 const stepSchema = z.object({ name: text, status: text.optional(), attachments: attachmentsSchema.optional() })
 const labelSchema = z.object({ name: text, value: text })
-const linkSchema = z.object({ name: text.optional(), type: text.optional() })
 const resultSchema = z.object({
   name: z.string(),
   status: z.string(),
   description: z.string().optional(),
   labels: z.array(labelSchema),
-  links: z.array(linkSchema),
   steps: z.array(stepSchema),
   attachments: attachmentsSchema,
 })
@@ -151,18 +148,8 @@ Given(literal('`describe`「読む」と `describe`「書く」の中に、題�
   project(this).file = readFileSync(path.join(FIXTURES, 'separate.ts'), 'utf8')
 })
 
-Given(literal('project のインタフェース定義書に、ツール issue_create がある'), function (this: LivingDocumentsWorld) {
-  project(this)
-  const definitions = { prefix: 'PW', plugin: PROJECT_NAME, entries: [{ id: ITEM_ID, name: 'issue_create' }] }
-  writeText(this.directory, 'interface/generated.json', `${JSON.stringify(definitions)}\n`)
-})
-
-Given(/^(?:同じ)?テストが、(?:確認する|issue_create の振る舞いの)項目の ID を指定している$/u, function (this: LivingDocumentsWorld) {
+Given(/^(?:同じ)?テストが、振る舞いの項目の ID を指定している$/u, function (this: LivingDocumentsWorld) {
   project(this).body.push(VERIFIES)
-})
-
-Given(literal('テストが、確認する項目の ID を指定していない'), function (this: LivingDocumentsWorld) {
-  assert.ok(!testFile(project(this).body).includes('await verifies('))
 })
 
 Given(literal('project のテストレベルの設定で、テストのファイルがコンポーネントテストに指定されている'), function (this: LivingDocumentsWorld) {
@@ -228,20 +215,13 @@ Then(/^結果の (project|target) が、([\w-]+) になる$/u, function (this: L
   assert.deepEqual(label(this, item === 'target' ? 'lane' : item), [expected])
 })
 
-Then(literal('結果の、テストが確認する項目の名前が、issue_create になる'), function (this: LivingDocumentsWorld) {
-  assert.deepEqual(label(this, 'feature'), ['issue_create'])
+Then(literal('結果に、テストのファイルのパスが記録される'), function (this: LivingDocumentsWorld) {
+  // allure-vitest は、パッケージマネージャーの作業ディレクトリからのパスを記録する
+  assert.deepEqual(label(this, 'parentSuite').map(file => file.endsWith(TEST_FILE)), [true])
 })
 
-Then(literal('結果の、テストが確認する項目の ID が、テストで指定した ID になる'), function (this: LivingDocumentsWorld) {
-  assert.deepEqual(label(this, 'story'), [BEHAVIOR_ID])
-})
-
-Then(literal('確認する項目の名前の代わりに、リポジトリのルートからのテストのディレクトリが記録される'), function (this: LivingDocumentsWorld) {
-  assert.deepEqual(label(this, 'feature'), [path.posix.dirname(TEST_FILE)])
-})
-
-Then(literal('確認する項目の ID の代わりに、リポジトリのルートからのテストのファイルのパスが記録される'), function (this: LivingDocumentsWorld) {
-  assert.deepEqual(label(this, 'story'), [TEST_FILE])
+Then(literal('結果に、項目の名前と ID が無い'), function (this: LivingDocumentsWorld) {
+  assert.deepEqual([...label(this, 'feature'), ...label(this, 'story'), ...label(this, 'tag')], [])
 })
 
 Then(literal('結果のテストレベルが、コンポーネントテストになる'), function (this: LivingDocumentsWorld) {
@@ -257,12 +237,8 @@ Then(literal('結果の説明が、「合計を確認する」になる'), funct
   assert.equal(result(this).description, '合計を確認する')
 })
 
-Then(literal('結果に、テストで指定した ID がある'), function (this: LivingDocumentsWorld) {
-  assert.deepEqual(label(this, 'tag'), [BEHAVIOR_ID])
-})
-
-Then(literal('結果に、ドキュメントサイトへのリンクが無い'), function (this: LivingDocumentsWorld) {
-  assert.deepEqual(result(this).links, [])
+Then(literal('結果に、振る舞いの項目の ID が無い'), function (this: LivingDocumentsWorld) {
+  assert.deepEqual(result(this).labels.filter(({ value }) => value === BEHAVIOR_ID), [])
 })
 
 Then(literal('結果に、Given「条件」・When「操作」・Then「結果」のステップが、この順にある'), function (this: LivingDocumentsWorld) {

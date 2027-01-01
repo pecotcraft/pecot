@@ -61,11 +61,10 @@ verifies(context: AnnotatingContext, id: string): Promise<void>
 | 残すもの | 形 |
 |---|---|
 | vitest の annotation | `context.annotate(id, 'verifies')`（今のまま。JUnit の `<property name="verifies">` になる） |
-| Allure の tag | `id` |
 
 - 置き場所は `libs/interface-spec/src/vitest/verifies.ts`。各プラグインの `tests/_helpers/verifies.ts` は re-export する
 - 呼び方は変えない
-- nx のレーンの外（Allure の reporter を足さないとき）は、`annotate` だけを残す
+- テストレポートには ID を記録しない（2026-12-31 に改めた。#1890）
 
 ## 添付
 

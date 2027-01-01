@@ -66,10 +66,12 @@ def _labels(results: Path) -> list[list[dict[str, Any]]]:
     ]
 
 
-def _hierarchy(result: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    # allure-pytest は印のラベルを集合にまとめるので、並びが実行ごとに変わる。
-    found = [label for label in result if label["name"] in {"epic", "feature", "story"}]
-    return sorted(found, key=lambda label: label["name"])
+_REPORT_LABELS = {"epic", "category", "feature", "story", "severity"}
+
+
+def _report_labels(result: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """テストレポートを作成するときに付けるラベル。テストを実行するときには付けない。"""
+    return [label for label in result if label["name"] in _REPORT_LABELS]
 
 
 @allure.title(
@@ -100,76 +102,22 @@ def test_ini_labels_are_added_to_every_result(tmp_path: Path, conftest: str) -> 
 
 
 @allure.title(
-    "nx.json が上に無いと、{param_id} の conftest は rootpath からのパスで epic・feature・story を 1 つずつ付ける"
+    "-o で project を指定しても、{param_id} の conftest は結果に階層と重大度のラベルを付けない"
 )
 @pytest.mark.parametrize("conftest", _CONFTESTS)
-def test_hierarchy_labels_without_nx_json_use_rootpath(tmp_path: Path, conftest: str) -> None:
-    """`nx.json` の無いディレクトリで pytest を実行したときの、機能の階層のラベルのテストです。どの結果にも、project の epic と、rootpath からのパスの feature・story が 1 つずつ付くことを確認します。"""
-    with given_step("nx.json の無い一時ディレクトリに、2 つのテストを持つスイートがある"):
+def test_report_labels_are_not_added(tmp_path: Path, conftest: str) -> None:
+    """`-o` で project を指定して pytest を実行したときに、Allure の結果ファイルに付くラベルのテストです。階層と重大度は、テストレポートを作成するときに付けます。実行の結果には、どちらのラベルも無いことを確認します。"""
+    with given_step("テストを持つスイートと、project・lane の -o の指定がある"):
         results = tmp_path / "allure-results"
-        body = "def test_a() -> None:\n    pass\n\n\ndef test_b() -> None:\n    pass\n"
     with when_step("-o のラベル付きで、そのスイートを pytest で実行する"):
         done = _run_pytest(
-            tmp_path, conftest, body,
+            tmp_path, conftest, "def test_a() -> None:\n    pass\n",
             "--alluredir", str(results), "-o", "pecot_report_project=githooks", "-o", "pecot_report_lane=test-hooks",
         )  # fmt: skip
-    with then_step("どの結果にも epic・feature・story が 1 つずつ付き、feature は rootpath を指す"):
-        assert done.returncode == 0, done.stdout + done.stderr
-        labels = _labels(results)
-        assert len(labels) == 2
-        for result in labels:
-            assert _hierarchy(result) == [
-                {"name": "epic", "value": "githooks"},
-                {"name": "feature", "value": "."},
-                {"name": "story", "value": "test_sample.py"},
-            ]
-
-
-@allure.title(
-    "上に nx.json があると、{param_id} の conftest は nx.json のディレクトリからのパスを feature と story にする"
-)
-@pytest.mark.parametrize("conftest", _CONFTESTS)
-def test_hierarchy_labels_use_the_directory_of_nx_json(tmp_path: Path, conftest: str) -> None:
-    """`nx.json` の下の入れ子のディレクトリのテストを実行したときの、機能の階層のラベルのテストです。feature がテストのディレクトリ、story がテストのファイルの、`nx.json` からのパスになることを確認します。"""
-    with given_step("nx.json の下の入れ子のディレクトリに、テストを持つスイートがある"):
-        (tmp_path / "nx.json").write_text("{}", encoding="utf-8")
-        results = tmp_path / "allure-results"
-    with when_step("-o のラベル付きで、そのスイートを pytest で実行する"):
-        done = _run_pytest(
-            tmp_path, conftest, "def test_a() -> None:\n    pass\n",
-            "--alluredir", str(results), "-o", "pecot_report_project=githooks",
-            test_file="sub/test_nested.py",
-        )  # fmt: skip
-    with then_step("feature が入れ子のディレクトリ、story がファイルの、nx.json からのパスになる"):
+    with then_step("階層と重大度のラベルが付かない"):
         assert done.returncode == 0, done.stdout + done.stderr
         [result] = _labels(results)
-        assert _hierarchy(result) == [
-            {"name": "epic", "value": "githooks"},
-            {"name": "feature", "value": "suite/sub"},
-            {"name": "story", "value": "suite/sub/test_nested.py"},
-        ]
-
-
-@allure.title(
-    "project の値が空だと、{param_id} の conftest は epic を付けず、feature と story を付ける"
-)
-@pytest.mark.parametrize("conftest", _CONFTESTS)
-def test_without_project_no_epic(tmp_path: Path, conftest: str) -> None:
-    """`-o` で lane だけを指定して pytest を実行したときの、機能の階層のラベルのテストです。結果に epic が付かず、feature と story が付くことを確認します。"""
-    with given_step("project を指定せず、lane だけを -o で指定したスイートがある"):
-        results = tmp_path / "allure-results"
-    with when_step("lane の -o 付きで、そのスイートを pytest で実行する"):
-        done = _run_pytest(
-            tmp_path, conftest, "def test_a() -> None:\n    pass\n",
-            "--alluredir", str(results), "-o", "pecot_report_lane=test",
-        )  # fmt: skip
-    with then_step("epic は付かず、feature と story が付く"):
-        assert done.returncode == 0, done.stdout + done.stderr
-        [result] = _labels(results)
-        assert _hierarchy(result) == [
-            {"name": "feature", "value": "."},
-            {"name": "story", "value": "test_sample.py"},
-        ]
+        assert _report_labels(result) == []
 
 
 def _layers(result: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -257,24 +205,21 @@ def test_layer_label_is_not_added(
         assert _layers(result) == expected
 
 
-@allure.title(
-    "-o を指定しないと、{param_id} の conftest は結果に project・lane・epic・feature・story のラベルを付けない"
-)
+@allure.title("-o を指定しないと、{param_id} の conftest は結果に project・lane のラベルを付けない")
 @pytest.mark.parametrize("conftest", _CONFTESTS)
 def test_without_ini_labels_no_project_or_lane_label(tmp_path: Path, conftest: str) -> None:
-    """`-o` を指定せずに pytest を実行したときに、Allure の結果ファイルに付くラベルのテストです。結果に `project`・`lane` と機能の階層のラベルが 1 つも付いていないことを確認します。"""
+    """`-o` を指定せずに pytest を実行したときに、Allure の結果ファイルに付くラベルのテストです。結果に `project`・`lane` のラベルが 1 つも付いていないことを確認します。"""
     with given_step("-o を指定しないスイートがある"):
         results = tmp_path / "allure-results"
     with when_step("-o を渡さずに pytest を実行する"):
         done = _run_pytest(
             tmp_path, conftest, "def test_a() -> None:\n    pass\n", "--alluredir", str(results)
         )
-    with then_step("project・lane・epic・feature・story のラベルが付かない"):
+    with then_step("project・lane のラベルが付かない"):
         assert done.returncode == 0, done.stdout + done.stderr
         labels = _labels(results)
         assert len(labels) == 1
         assert [label for label in labels[0] if label["name"] in {"project", "lane"}] == []
-        assert _hierarchy(labels[0]) == []
 
 
 def _severity(results: Path) -> dict[str, list[str]]:
@@ -289,30 +234,11 @@ def _severity(results: Path) -> dict[str, list[str]]:
 
 
 @allure.title(
-    "-o で project を指定すると、{param_id} の conftest はすべての結果に minor の severity を 1 つ付ける"
-)
-@pytest.mark.parametrize("conftest", _CONFTESTS)
-def test_severity_minor_is_added_to_every_result(tmp_path: Path, conftest: str) -> None:
-    """`-o` で project を指定して pytest を実行したときの、重大度のラベルのテストです。severity を書いていない 2 件のテストの結果に、`minor` の severity が 1 つずつ付くことを確認します。"""
-    with given_step("severity を書いていない 2 つのテストを持つスイートがある"):
-        results = tmp_path / "allure-results"
-        body = "def test_a() -> None:\n    pass\n\n\ndef test_b() -> None:\n    pass\n"
-    with when_step("-o のラベル付きで、そのスイートを pytest で実行する"):
-        done = _run_pytest(
-            tmp_path, conftest, body,
-            "--alluredir", str(results), "-o", "pecot_report_project=githooks", "-o", "pecot_report_lane=test-hooks",
-        )  # fmt: skip
-    with then_step("どちらの結果にも、minor の severity が 1 つずつ付く"):
-        assert done.returncode == 0, done.stdout + done.stderr
-        assert _severity(results) == {"test_a": ["minor"], "test_b": ["minor"]}
-
-
-@allure.title(
-    "関数とクラスに @allure.severity を付けたテストは、{param_id} の conftest が付ける minor でなく、書いた段階を持つ"
+    "{param_id} の conftest は、関数とクラスに付けた @allure.severity の段階を、結果に残す"
 )
 @pytest.mark.parametrize("conftest", _CONFTESTS)
 def test_severity_written_in_test_is_kept(tmp_path: Path, conftest: str) -> None:
-    """テストに `@allure.severity` の印を書いて pytest を実行したときの、重大度のラベルのテストです。関数に付けた `trivial` とクラスに付けた `critical` がそのまま残り、印の無いテストだけが `minor` になることを確認します。"""
+    """テストに `@allure.severity` の印を書いて pytest を実行したときの、重大度のラベルのテストです。関数に付けた `trivial` とクラスに付けた `critical` がそのまま残り、印の無いテストには重大度のラベルが付かないことを確認します。"""
     with given_step("関数とクラスに severity の印を付けたテストと、印の無いテストがある"):
         results = tmp_path / "allure-results"
         body = (
@@ -328,28 +254,13 @@ def test_severity_written_in_test_is_kept(tmp_path: Path, conftest: str) -> None
             tmp_path, conftest, body,
             "--alluredir", str(results), "-o", "pecot_report_project=githooks", "-o", "pecot_report_lane=test-hooks",
         )  # fmt: skip
-    with then_step("書いた段階が残り、印の無いテストだけが minor になる"):
+    with then_step("書いた段階が残り、印の無いテストには付かない"):
         assert done.returncode == 0, done.stdout + done.stderr
         assert _severity(results) == {
             "test_function": ["trivial"],
             "test_method": ["critical"],
-            "test_plain": ["minor"],
+            "test_plain": [],
         }
-
-
-@allure.title("-o を指定しないと、{param_id} の conftest は結果に severity のラベルを付けない")
-@pytest.mark.parametrize("conftest", _CONFTESTS)
-def test_without_ini_labels_no_severity(tmp_path: Path, conftest: str) -> None:
-    """`-o` を指定せずに pytest を実行したときの、重大度のラベルのテストです。結果に severity のラベルが 1 つも付いていないことを確認します。"""
-    with given_step("-o を指定しないスイートがある"):
-        results = tmp_path / "allure-results"
-    with when_step("-o を渡さずに pytest を実行する"):
-        done = _run_pytest(
-            tmp_path, conftest, "def test_a() -> None:\n    pass\n", "--alluredir", str(results)
-        )
-    with then_step("severity のラベルが付かない"):
-        assert done.returncode == 0, done.stdout + done.stderr
-        assert _severity(results) == {"test_a": []}
 
 
 @allure.title(

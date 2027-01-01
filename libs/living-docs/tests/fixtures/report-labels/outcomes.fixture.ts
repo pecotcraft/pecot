@@ -16,13 +16,11 @@ describe('結果', () => {
     context.skip()
   })
 
-  it('COMMON の ID の後に項目の ID を持つ', async (context) => {
-    await verifies(context, 'SM-COMMON-01')
+  it('振る舞いの項目の ID を指定する', async (context) => {
     await verifies(context, 'SM-ONE-02')
   })
 
-  it('テストに段階を書く', async (context) => {
-    await verifies(context, 'SM-ONE-03')
+  it('テストに段階を書く', async () => {
     await severity(Severity.TRIVIAL)
   })
 })

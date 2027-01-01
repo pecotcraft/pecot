@@ -86,6 +86,11 @@ export function scenarioDefinitions(repositoryRoot: string, project: ScenarioPro
       .flatMap(child => [child.scenario, ...(child.rule?.children ?? []).map(ruleChild => ruleChild.scenario)])
       .filter(scenario => scenario !== undefined)
       .map(scenario => [scenario.id, scenario.location.line]))
+    const ruleNames = new Map<number | undefined, string>()
+    const rules = (document.feature?.children ?? []).flatMap(child => child.rule ?? [])
+    for (const rule of rules) {
+      for (const child of rule.children) ruleNames.set(child.scenario?.location.line, rule.name)
+    }
     const entries = new Map(featureScenarios(file.absolute, file.feature).map(entry => [entry.line, entry]))
     // Scenario Outline は Examples の行ごとの pickle になる。記録は Scenario ごとに 1 つなので、最初の行の pickle だけを使う
     const firstPickles = new Map<number, Pickle>()
@@ -103,7 +108,7 @@ export function scenarioDefinitions(repositoryRoot: string, project: ScenarioPro
           keyword = STEP_KEYWORDS.get(step.type ?? '') ?? keyword
           return { keyword, text: step.text }
         })
-        return { feature: entry.feature, id: entry.id, name: entry.name, line: entry.line, kind: entry.kind, featureName, tags: pickle.tags.map(tag => tag.name), steps }
+        return { feature: entry.feature, id: entry.id, name: entry.name, line: entry.line, kind: entry.kind, featureName, ruleName: ruleNames.get(line) ?? '', tags: pickle.tags.map(tag => tag.name), steps }
       })
   })
 }
