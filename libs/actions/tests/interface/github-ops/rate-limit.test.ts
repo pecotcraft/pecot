@@ -5,6 +5,7 @@ import { generateKeyPairSync } from 'node:crypto'
 import { describe, expect, it, vi } from 'vitest'
 
 import { useIsolatedEnvironment } from '../../../../workflow-core/tests/_helpers/environment.js'
+import { useFakeDelay } from '../../../../workflow-core/tests/_helpers/fake-delay.js'
 import { installFakeResponses } from '../../../../workflow-core/tests/_helpers/fake-executables.js'
 import type { ResponseRule, ResponseSpec } from '../../../../workflow-core/tests/_helpers/fake-github/server.js'
 import { makeTemporaryDirectory } from '../../../../workflow-core/tests/_helpers/temporary.js'
@@ -18,12 +19,10 @@ import { runLimitedAtEach } from '../../_helpers/rate-limit-case.js'
 import { givenStep, givenStepSync, thenStep, whenStep } from '../../_helpers/step.js'
 
 // 変更の要求の間隔の待機を、待たずに終える
-const { delay } = vi.hoisted(() => ({ delay: vi.fn(async (): Promise<void> => {
-  await Promise.resolve()
-}) }))
-vi.mock('node:timers/promises', () => ({ setTimeout: delay }))
+vi.mock('node:timers/promises', async () => await import('../../../../workflow-core/tests/_helpers/fake-delay.js'))
 
 useIsolatedEnvironment()
+useFakeDelay()
 
 const HEAD = 'c'.repeat(40)
 const OLD = 'd'.repeat(40)

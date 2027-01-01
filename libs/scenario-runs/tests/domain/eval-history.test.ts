@@ -50,6 +50,20 @@ describe('parseHistory', () => {
     })
   })
 
+  it('Claude の発言の後に呼び出したスキルは、発言の文から分けて、名前・引数・結果にする', async () => {
+    await explains('前のやりとりの読み取りのテストです。Claude の発言の後にスキルの呼び出しと決定のカードがある場合、発言の文に両方を含めず、スキルの名前・引数・結果とカードを返すことを確認します。')
+    const text = givenStepSync('Claude の発言の後に、スキルの呼び出しと決定のカードがある', () => '利用者:\n直してください\n\nClaude:\nレビューします。\n\nClaude が呼び出したスキル:\n名前: pecot-w:w-plan-review\n引数: plan-7.md\n結果: 指摘は 1 件です。\n\nClaude が出した決定のカード:\n問い: 直しますか\n選択肢: 直す（直します）、やめる（直しません）\n')
+    const turns = whenStepSync('やりとりを読む', () => parseHistory(text))
+    thenStepSync('発言の文と、スキルの呼び出しとカードを返す', () => {
+      expect(turns[1]).toEqual({
+        role: 'assistant',
+        text: 'レビューします。',
+        fork: { name: 'pecot-w:w-plan-review', args: 'plan-7.md', result: '指摘は 1 件です。' },
+        card: { question: '直しますか', options: [{ label: '直す', consequence: '直します' }, { label: 'やめる', consequence: '直しません' }] },
+      })
+    })
+  })
+
   it.each([
     { case: '「利用者:」の行の前に文がある', text: '前置き\n利用者:\n直してください\n', message: '「利用者:」の行から書いてください' },
     { case: '話し手の行が無い', text: '\n\n', message: '「利用者:」「Claude:」の行がありません' },
@@ -57,9 +71,10 @@ describe('parseHistory', () => {
     { case: '決定のカードの後に文がある', text: '利用者:\n直してください\n\nClaude:\n伺います。\n\nClaude が出した決定のカード:\n問い: 直しますか\n選択肢: 直す（直します）、やめる（直しません）\nお返事をお待ちします。\n', message: '発言の最後に' },
     { case: '決定のカードの選択肢の 1 つに説明が無い', text: '利用者:\n直してください\n\nClaude:\n伺います。\n\nClaude が出した決定のカード:\n問い: 直しますか\n選択肢: 直す（直します）、保留、やめる（直しません）\n', message: '2 つ以上書いてください' },
     { case: '決定のカードに選択肢の行が無い', text: '利用者:\n直してください\n\nClaude:\n伺います。\n\nClaude が出した決定のカード:\n問い: 直しますか\n', message: '発言の最後に' },
+    { case: '呼び出したスキルに結果の行が無い', text: '利用者:\n直してください\n\nClaude:\nレビューします。\n\nClaude が呼び出したスキル:\n名前: pecot-w:w-plan-review\n引数: plan-7.md\n', message: '3 行で書いてください' },
     { case: '発言の本文が空', text: '利用者:\n直してください\n\nClaude:\n\n', message: '2 番目の発言が空です' },
   ])('$case やりとりは、エラーにする', async ({ text, message }) => {
-    await explains('前のやりとりの読み取りのテストです。最初の話し手の行の前の文、話し手の行が無い文、本文の空の発言、形の崩れた決定のカードの場合に、それぞれ直し方を示すエラーになることを確認します。最初の話し手の行の前の空行は読み飛ばします。')
+    await explains('前のやりとりの読み取りのテストです。最初の話し手の行の前の文、話し手の行が無い文、本文の空の発言、形の崩れた決定のカードとスキルの呼び出しの場合に、それぞれ直し方を示すエラーになることを確認します。最初の話し手の行の前の空行は読み飛ばします。')
     const given = givenStepSync('形の崩れたやりとりがある', () => `\n${text}`)
     const thrown = whenStepSync('やりとりを読む', () => thrownMessage(() => parseHistory(given)))
     thenStepSync('直し方を示すエラーになる', () => {

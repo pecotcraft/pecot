@@ -4,7 +4,7 @@
 import { Before, Given, Then, When, type World } from '@cucumber/cucumber'
 
 import { requireArchivedIssue } from '../../../../scenario-runs/src/cucumber-github/workflows.js'
-import { addCard, boardOf, boardRunOf, boardScenarioOf, cardOf, factsOf } from '../../support/board.js'
+import { addCard, boardOf, boardRunOf, boardScenarioOf, cardOf, factsOf, onlyCard } from '../../support/board.js'
 import type { Board, BoardChange, BoardScenario, Card } from '../../support/board.js'
 import { createErrorReply, errorReplyOf, failureOf } from '../../support/github-errors.js'
 import type { Failure } from '../../support/github-errors.js'
@@ -33,14 +33,6 @@ function onlyNumberOf(column: string): number {
   const number = ONLY_ISSUE.get(column)
   if (number === undefined) throw new Error(`Issue の番号が決まっていない列です: ${column}`)
   return number
-}
-
-// 「その Issue」に当たる、ボードの 1 件だけのカード
-function onlyCard(scenario: BoardScenario): Card {
-  const cards = scenario.boards.flatMap(board => board.cards)
-  const [card] = cards
-  if (card === undefined || cards.length > 1) throw new Error(`ボードのカードが 1 件ではありません: ${String(cards.length)} 件`)
-  return card
 }
 
 // Given
@@ -116,6 +108,14 @@ Given('#{int} と #{int} は、互いを前提としている', function (this: 
 
 Given('#{int} は、マージされた PR で閉じられている', function (this: World, number: number) {
   Object.assign(factsOf(boardScenarioOf(this), number), { state: 'CLOSED', pullRequests: [{ number: number * 10, state: 'MERGED' }] })
+})
+
+Given(/^#(\d+) は閉じられていて、その PR が `([\w/-]+)` へマージされている$/u, function (this: World, number: number, base: string) {
+  Object.assign(factsOf(boardScenarioOf(this), number), { state: 'CLOSED', pullRequests: [{ number: number * 10, state: 'MERGED', base }] })
+})
+
+Given(/^`([\w/-]+)` は、開発ブランチの `main` へマージされていない$/u, function (this: World, branch: string) {
+  boardScenarioOf(this).branchPullRequests.set(branch, [])
 })
 
 Given('#{int} は、マージされた PR の無いまま閉じられている', function (this: World, number: number) {

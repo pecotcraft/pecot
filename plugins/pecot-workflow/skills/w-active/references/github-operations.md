@@ -16,7 +16,10 @@ Issue の進行の状態を、利用者が確認するボードに反映でき�
 
 2. 結果の `board` にある `owner` と `project_number` を、ボードの owner と番号にする
 3. `board` が無ければ、カードを変更せずに、`warnings` の理由と対処方法を利用者に示して止まる
-   - リポジトリがどの設定ファイルにも登録されていないとき（`is not in any project config`）は、[設定ファイルへの設定の追加](config-edit.md) に従って利用者に聞く。追加先は、`warnings` に示された設定ファイルとする。2 つ以上あれば、登録先のボードも聞く。登録したら、`project_list` を呼び直す
+   - リポジトリがどの設定ファイルにも登録されていないとき（`is not in any project config`）は、[設定ファイルへの設定の追加](config-edit.md) に従って利用者に聞く
+     - 手順 2 から始め、表の `not-in-project` の行を使う
+     - 追加先は、手順 1 で決めずに、`warnings` に示された設定ファイルとする。2 つ以上あれば、登録先のボードも聞く
+     - 登録したら、`project_list` を呼び直す
 
 ## 着手できる Issue を調べる
 
@@ -28,6 +31,8 @@ pecot-workflow の MCP ツール `issue_judge` に、公式の MCP で読んだ�
 4. `Ready`・`Blocked` の Issue の前提を `issue_dependency_read`（`get_blocked_by`）で読む
 5. `Ready`・`Blocked` の Issue とその前提を `issue_read`（`get`）で読む
 6. 前提の Issue の `closed_by_pull_requests` にある `OPEN` の PR を、`pull_request_read`（`get`）で読む。PR の base が開発ブランチでなければ、base のブランチの PR も `list_pull_requests` で探して読む
+   - 閉じた前提の Issue は、`MERGED` の PR を読む。PR の base が開発ブランチでなければ、base のブランチから作成された PR も読む
+     - PR の一覧は、`list_pull_requests`（`head: <owner>:<base のブランチ>`、`state: all`、`perPage: 100`）で読む
 7. 読んだ結果を `issue_judge` に渡す
 8. `readiness.kind` が `unknown` の Issue があれば、`readiness.text` が案内する情報を読み、前に読んだ結果と一緒に、もう一度 `issue_judge` に渡す。新しく読める情報が無くなるまで繰り返す
    - 開発ブランチの未設定を案内されたら、[設定ファイルへの設定の追加](config-edit.md) に従って設定する
@@ -53,9 +58,12 @@ pecot-workflow の MCP ツール `issue_judge` に、公式の MCP で読んだ�
      - カードは、`projects_list`（`list_project_items`）で読む
      - `query` に `repo:<owner/repo> is:issue <番号>`、`field_names` に `["pecot-status"]` を渡す
      - 結果に続きのページがあれば、最後のページまで読む
+   - 閉じた前提の Issue ごとに、`closed_by_pull_requests` にある `MERGED` の PR を `pull_request_read`（`get`）で読む。PR の base が開発ブランチでなければ、変更が開発ブランチに含まれるかを判定できるよう、base のブランチから作成された PR も読む
+     - PR の一覧は、`list_pull_requests`（`head: <owner>:<base のブランチ>`、`state: all`、`perPage: 100`）で読む
 2. `branch_check` に、`owner`・`repo`・`issue`・`branch` と、読んだ結果を渡す
    - `branch` は、SKILL.md の Step 2 で決める。前のセッションで作ったブランチがあれば、その名前にする
    - `base` は省いて通し、`problems` の `candidates` の値を `base` にして通し直す
+   - `code` が `read-required` の `problems` が返ったら、`message` が案内する情報を読み、前に読んだ結果と一緒に渡して通し直す
    - ほかの `problems` が返ったら、利用者に示して止まる。`message` にある操作をするかは利用者が決める
 3. セッションの git の決まりが push 先のブランチを決めているときは、push 先の名前のブランチを次の順に確かめる。確かめのコマンドが失敗したときも、利用者に示して止まる
    1. `git ls-remote --exit-code origin refs/heads/<push 先>`。終了コードが 2 なら remote に無い

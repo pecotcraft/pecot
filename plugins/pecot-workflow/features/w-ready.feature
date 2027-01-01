@@ -58,3 +58,6 @@ Feature: w-ready
 
   @req-w-ready-014
   Rule: w-ready は、利用者が GitHub のテンプレートを指定していない間、もし不具合の再現の手順が分からないなら、分からないことを Issue の本文に記載する
+
+  @req-w-ready-015
+  Rule: w-ready は、Issue のリポジトリに使用するボードのカードだけを追加・変更する

@@ -2,6 +2,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import { useIsolatedEnvironment } from '../../../../workflow-core/tests/_helpers/environment.js'
+import { useFakeDelay } from '../../../../workflow-core/tests/_helpers/fake-delay.js'
 import type { RecordedRequest, ResponseRule } from '../../../../workflow-core/tests/_helpers/fake-github/server.js'
 import { explains } from '../../_helpers/explains.js'
 import { givenStep, thenStep, whenStep } from '../../_helpers/step.js'
@@ -12,12 +13,10 @@ import type { OpsResult } from '../../_helpers/github-ops-case.js'
 import { blob, commitAt, deleted, file, OPS_REPO as REPO, opsBranches, treeOf } from '../../_helpers/ops-branch-rules.js'
 
 // 変更の要求の間隔の待機を、待たずに終える
-const { delay } = vi.hoisted(() => ({ delay: vi.fn(async (): Promise<void> => {
-  await Promise.resolve()
-}) }))
-vi.mock('node:timers/promises', () => ({ setTimeout: delay }))
+vi.mock('node:timers/promises', async () => await import('../../../../workflow-core/tests/_helpers/fake-delay.js'))
 
 useIsolatedEnvironment()
+useFakeDelay()
 
 const BRANCH = 'pecot-render/k3v9q2xa'
 const HEAD = 'c'.repeat(40)

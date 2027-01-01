@@ -3,10 +3,11 @@
 
 import { findRepository, workflowFieldId } from '../domain/config.js'
 import type { ProjectConfig } from '../domain/config.js'
-import type { IssuePrerequisitesReadout, PullRequestReadout, TargetIssueReadout } from '../domain/issue-readout.js'
+import type { IssuePrerequisitesReadout, PullRequestsByHeadReadout, TargetIssueReadout } from '../domain/issue-readout.js'
+import type { BranchPullRequests } from '../domain/merge-trace.js'
 import { readWaitsForMerge } from '../domain/prerequisites.js'
 import type { WaitsForMergeReadout } from '../domain/prerequisites.js'
-import { judgeReadiness, toIssueFacts } from '../domain/readiness.js'
+import { displayReference, isClosedByMerge, judgeReadiness, toIssueFacts, toIssuePullRequest } from '../domain/readiness.js'
 import type { FactsMismatch, IssueFacts, IssuePullRequest, Prerequisite, Readiness } from '../domain/readiness.js'
 import { issueReferenceKey } from '../domain/reference-parser.js'
 import type { IssueReference } from '../domain/reference-parser.js'
@@ -18,7 +19,7 @@ import { MAX_BLOCKED_BY } from '../infra/github/issues.js'
 import { STATUS_FIELD_NAME } from './workflow-fields.js'
 
 /**
-順 8 で base をたどる段数の上限
+PR の base かマージ先をたどる段数の上限
 */
 const MAX_STACK_TRACE_STEPS = 10
 
@@ -37,7 +38,7 @@ export function blockedByReadCount(listed: number | undefined): number | undefin
 /**
 head のブランチ名で引いた PR の取得結果を、1 回の実行の中で使い回す入れ物。キーは `owner/repo:head`
 */
-export type ReadinessCache = Map<string, Promise<IssuePullRequest | undefined>>
+export type ReadinessCache = Map<string, Promise<PullRequestsByHeadReadout>>
 
 export function createReadinessCache(): ReadinessCache {
   return new Map()
@@ -164,33 +165,42 @@ export function prerequisiteKeys(snapshot: Readonly<IssueSnapshot>): readonly st
   return snapshot.prerequisites.map(({ issue }) => issueReferenceKey(issue.ref))
 }
 
-function toIssuePullRequest(readout: Readonly<PullRequestReadout>): IssuePullRequest {
-  return {
-    repository: readout.repository,
-    number: readout.number,
-    state: readout.state === 'OPEN' ? 'open' : (readout.state === 'MERGED' ? 'merged' : 'closed'),
-    headRefName: readout.headRefName,
-    baseRefName: readout.baseRefName,
-    isDraft: readout.isDraft,
-    isCrossRepository: readout.isCrossRepository,
-  }
+function cachedPullRequests(client: Readonly<GitHubClient>, cache: ReadinessCache, repository: RepositoryReference, head: string): Promise<PullRequestsByHeadReadout> {
+  const key = `${repositoryFullName(repository)}:${head}`.toLowerCase()
+  const cached = cache.get(key)
+  if (cached !== undefined) return cached
+  const pending = client.listPullRequestsByHead(repository.owner, repository.repository, head)
+  cache.set(key, pending)
+  return pending
 }
 
 // head のブランチを持つ PR が、open で fork からでないものちょうど 1 本なら返す。2 本以上か続きがあれば足さない
-async function lookUpByHead(client: Readonly<GitHubClient>, repository: RepositoryReference, head: string): Promise<IssuePullRequest | undefined> {
-  const found = await client.listPullRequestsByHead(repository.owner, repository.repository, head)
+async function lookUpByHead(client: Readonly<GitHubClient>, cache: ReadinessCache, repository: RepositoryReference, head: string): Promise<IssuePullRequest | undefined> {
+  const found = await cachedPullRequests(client, cache, repository, head)
   if (found.hasNextPage) return undefined
   const candidates = found.pullRequests.map(pullRequest => toIssuePullRequest(pullRequest)).filter(pullRequest => pullRequest.state === 'open' && !pullRequest.isCrossRepository)
   return candidates.length === 1 ? candidates[0] : undefined
 }
 
-function cachedLookUp(client: Readonly<GitHubClient>, cache: ReadinessCache, repository: RepositoryReference, head: string): Promise<IssuePullRequest | undefined> {
-  const key = `${repositoryFullName(repository)}:${head}`.toLowerCase()
-  const cached = cache.get(key)
-  if (cached !== undefined) return cached
-  const pending = lookUpByHead(client, repository, head)
-  cache.set(key, pending)
-  return pending
+// マージ済みの PR のマージ先が開発ブランチに届くか途切れるまで、ブランチの PR の一覧を引き足す
+async function traceMergedBranches(
+  client: Readonly<GitHubClient>,
+  repository: RepositoryReference,
+  cache: ReadinessCache,
+  mergedByHead: Map<string, BranchPullRequests>,
+  judge: () => Readiness | undefined,
+): Promise<Readiness | undefined> {
+  let readiness = judge()
+  for (let step = 0; step < MAX_STACK_TRACE_STEPS; step += 1) {
+    const missing = new Set((readiness?.unreadMerges ?? []).flatMap(({ branches }) => branches).filter(({ isPartial }) => !isPartial).map(({ branch }) => branch))
+    if (missing.size === 0) break
+    for (const branch of missing) {
+      const found = await cachedPullRequests(client, cache, repository, branch)
+      mergedByHead.set(branch, { pullRequests: found.pullRequests.map(pullRequest => toIssuePullRequest(pullRequest)), isPartial: found.hasNextPage })
+    }
+    readiness = judge()
+  }
+  return readiness
 }
 
 // 前提の open で fork からでない PR
@@ -218,7 +228,7 @@ async function traceStacks(
     for (const pullRequest of missing) {
       traced.add(`${repositoryFullName(pullRequest.repository)}:${pullRequest.baseRefName}`.toLowerCase())
 
-      const base = await cachedLookUp(client, cache, pullRequest.repository, pullRequest.baseRefName)
+      const base = await lookUpByHead(client, cache, pullRequest.repository, pullRequest.baseRefName)
       if (base !== undefined) byHead.set(base.headRefName, base)
     }
     readiness = judge()
@@ -230,25 +240,31 @@ async function traceStacks(
 前提を判定する。cycle は呼ぶ側が findCycle で求めた輪。
 develop_branch が無いときと、PR の引き足しの API が失敗したときは、読み取り結果を添えた unreadable を返す。
 DependenciesUnsupportedError はそのまま投げる。
-前提の PR が開発ブランチに届かないときだけ、base のブランチを head に持つ PR を引き足して、判定をやり直す
+前提の PR が開発ブランチに届かないときだけ、base かマージ先のブランチを head に持つ PR を引き足して、判定をやり直す
 */
 export async function judgeSnapshot(client: Readonly<GitHubClient>, snapshot: Readonly<IssueSnapshot>, cache: ReadinessCache, cycle?: readonly string[]): Promise<IssueReadiness> {
   const { developmentBranch, prerequisites, target } = snapshot
-  const hasUnfinished = prerequisites.some(({ issue }) => !(issue.state === 'closed' && issue.pullRequests.some(pullRequest => pullRequest.state === 'merged')))
+  const hasUnfinished = prerequisites.some(({ issue }) => !isClosedByMerge(issue))
   if (hasUnfinished && (developmentBranch === undefined || developmentBranch === '')) {
     return unreadable(`develop_branch is not set for ${repositoryFullName(snapshot.ref.repository)}`, snapshot)
   }
   const branch = developmentBranch ?? ''
   const byHead = new Map<string, IssuePullRequest>()
-  const judge = (): Readiness | undefined => judgeReadiness({ target, prerequisites, cycle, pullRequestsByHead: byHead, developmentBranch: branch })
+  const mergedByHead = new Map<string, BranchPullRequests>()
+  const judge = (): Readiness | undefined => judgeReadiness({ target, prerequisites, cycle, pullRequestsByHead: byHead, developmentBranch: branch, mergedByHead })
 
-  let readiness = judge()
+  let readiness: Readiness | undefined
   try {
+    readiness = await traceMergedBranches(client, snapshot.ref.repository, cache, mergedByHead, judge)
     readiness = await traceStacks(client, snapshot, cache, byHead, readiness, judge, branch)
   }
   catch (error: unknown) {
     if (isApiFailure(error)) return unreadable(error.message, snapshot)
     throw error
+  }
+  const [unread] = readiness === undefined || readiness.kind === 'blocked' ? [] : readiness.unreadMerges ?? []
+  if (unread !== undefined) {
+    return unreadable(`could not trace whether the merged pull requests of ${displayReference(unread.issue, snapshot.ref.repository)} are in ${branch}: too many pull requests or branches to read`, snapshot)
   }
   return {
     kind: 'judged',

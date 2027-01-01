@@ -88,6 +88,10 @@ export interface JudgeQuery {
   readonly board: BoardShape
   readonly developmentBranch: string | undefined
   /**
+  作業のブランチの作成元に指定されたブランチ（branch_check の base）
+  */
+  readonly startBranch?: string | undefined
+  /**
   issue_read が無く前提も無いときに、代わりに使う Issue（issue_judge のカードの中身）
   */
   readonly fallback?: ReadIssue | undefined
@@ -131,6 +135,6 @@ export function judgeFromReads(query: Readonly<JudgeQuery>): ReadJudgment {
   if (issue === undefined || problems.length > 0) return { kind: 'unread', problems }
   const target = issueFactsOf(issue, reads.cards?.get(issueReferenceKey(ref)), names, workKindOf(issue.title))
   const assumed = query.assume === undefined ? prerequisites : query.assume(prerequisites)
-  const judged = judgeMove({ target, prerequisites: assumed, hasPrerequisites: listed.length > 0, board, pullRequests: reads.pullRequests, developmentBranch: query.developmentBranch })
+  const judged = judgeMove({ target, prerequisites: assumed, hasPrerequisites: listed.length > 0, board, pullRequests: reads.pullRequests, branchPullRequests: reads.branchPullRequests, developmentBranch: query.developmentBranch, startBranch: query.startBranch })
   return { kind: 'judged', target, prerequisites: assumed, judged }
 }

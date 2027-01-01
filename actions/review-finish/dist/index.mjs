@@ -17263,6 +17263,16 @@ function ensureEnvironmentFile(host) {
     return file;
 }
 
+// 変更の要求の間隔。1 つのインスタンスを、複数のクライアントと gh の実行で共有できる。
+/**
+startedAt（performance.now のミリ秒）から milliseconds が経過するまで待つ。setTimeout は指定した時間より早く完了することがあるので、経過した時間を確認し、不足すればもう一度待つ
+*/
+async function waitSince(startedAt, milliseconds) {
+    const remaining = () => milliseconds - (performance.now() - startedAt);
+    for (let rest = remaining(); rest > 0; rest = remaining())
+        await setTimeout$1(Math.ceil(rest));
+}
+
 // GitHub の応答（REST の JSON と GraphQL の data）を読む補助。
 // Python の dict.get と as_dict に当たる。形が合わないときは、辞書や配列を空として読む。
 // 必須の値が無い、または型が違うときは GitHubAPIError にする（Python は KeyError で落ちる所）。
@@ -17837,7 +17847,7 @@ or authenticate with the GitHub CLI:
                 if (!(error instanceof TransportFailure))
                     throw error;
             }
-            await setTimeout$1(retryDelayMilliseconds(retryCount));
+            await waitSince(performance.now(), retryDelayMilliseconds(retryCount));
         }
         return this.sendOnce(method, url, headers, body);
     }
@@ -18566,6 +18576,7 @@ const QUERY_GET_PULL_REQUEST_FOR_FINISH = `query ($owner: String!, $repo: String
       headRefName
       baseRefName
       isDraft
+      mergedAt
       closingIssuesReferences(first: 10) {
         nodes {
           number
@@ -18693,6 +18704,7 @@ const PULL_REQUEST_FIELDS = `fragment PullRequestFields on PullRequest {
   baseRefName
   isDraft
   isCrossRepository
+  mergedAt
   repository {
     owner {
       login
@@ -18932,6 +18944,7 @@ function readPullRequest(node) {
     if (!isTruthy(node))
         return undefined;
     const path = 'pullRequest';
+    const mergedAt = jsonField(node, 'mergedAt');
     return {
         number: requireNumber(jsonField(node, 'number'), `${path}.number`),
         repository: readRepository(node, path),
@@ -18940,6 +18953,7 @@ function readPullRequest(node) {
         baseRefName: requireString(jsonField(node, 'baseRefName'), `${path}.baseRefName`),
         isDraft: jsonField(node, 'isDraft') === true,
         isCrossRepository: jsonField(node, 'isCrossRepository') === true,
+        ...typeof mergedAt === 'string' && { mergedAt },
     };
 }
 function readPullRequests(nodes) {
@@ -20259,6 +20273,7 @@ class PullsApi extends IssuesApi {
     */
     async getPullRequestForFinish(owner, repository, number) {
         const pullRequest = await this.fetchPullRequest(QUERY_GET_PULL_REQUEST_FOR_FINISH, owner, repository, number);
+        const mergedAt = jsonField(pullRequest, 'mergedAt');
         const defaultBranch = jsonField(jsonField(jsonField(pullRequest, 'baseRepository'), 'defaultBranchRef'), 'name');
         return {
             state: requireString(jsonField(pullRequest, 'state'), 'pullRequest.state'),
@@ -20266,6 +20281,7 @@ class PullsApi extends IssuesApi {
             head_ref: requireString(jsonField(pullRequest, 'headRefName'), 'pullRequest.headRefName'),
             base_ref: requireString(jsonField(pullRequest, 'baseRefName'), 'pullRequest.baseRefName'),
             is_draft: requiresBoolean(jsonField(pullRequest, 'isDraft'), 'pullRequest.isDraft'),
+            ...typeof mergedAt === 'string' && { merged_at: mergedAt },
             closing_issues: truthyNodes(jsonField(pullRequest, 'closingIssuesReferences')).map((issue) => {
                 const issueRepository = jsonField(issue, 'repository');
                 return {

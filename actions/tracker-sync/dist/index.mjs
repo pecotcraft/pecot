@@ -8009,6 +8009,40 @@ function isSchemaError(error) {
     return error instanceof GitHubAPIError && SCHEMA_ERROR_PHRASES.some(phrase => error.message.includes(phrase));
 }
 
+// 変更の要求の間隔。1 つのインスタンスを、複数のクライアントと gh の実行で共有できる。
+// GitHub の公式の文書の推奨値（Rate limits and query limits for the GraphQL API）
+const MUTATION_INTERVAL_MILLISECONDS = 1000;
+/**
+startedAt（performance.now のミリ秒）から milliseconds が経過するまで待つ。setTimeout は指定した時間より早く完了することがあるので、経過した時間を確認し、不足すればもう一度待つ
+*/
+async function waitSince(startedAt, milliseconds) {
+    const remaining = () => milliseconds - (performance.now() - startedAt);
+    for (let rest = remaining(); rest > 0; rest = remaining())
+        await setTimeout$1(Math.ceil(rest));
+}
+/**
+変更の要求の間隔を 1 秒以上にする。要求を 1 件ずつ送信する呼び出し側だけが使用する
+*/
+class MutationInterval {
+    lastCompletedAt;
+    async wait() {
+        if (this.lastCompletedAt !== undefined)
+            await waitSince(this.lastCompletedAt, MUTATION_INTERVAL_MILLISECONDS);
+    }
+    /**
+    前の変更の要求の完了から 1 秒が経過するまで待ち、send を実行する。send が失敗しても、完了の時刻を記録する
+    */
+    async run(send) {
+        await this.wait();
+        try {
+            return await send();
+        }
+        finally {
+            this.lastCompletedAt = performance.now();
+        }
+    }
+}
+
 // JSON の null を表す定数。GraphQL の変数や JSON の出力に null が要る箇所は、これを使う。
 // `unicorn/no-null` を外すのはここ 1 か所だけにする。
 // eslint-disable-next-line unicorn/no-null -- JSON の null を表す唯一の定数
@@ -8588,7 +8622,7 @@ or authenticate with the GitHub CLI:
                 if (!(error instanceof TransportFailure))
                     throw error;
             }
-            await setTimeout$1(retryDelayMilliseconds(retryCount));
+            await waitSince(performance.now(), retryDelayMilliseconds(retryCount));
         }
         return this.sendOnce(method, url, headers, body);
     }
@@ -18165,35 +18199,6 @@ function planTracker$1(entries, oldNumbers) {
     };
 }
 
-// 変更の要求の間隔。1 つのインスタンスを、複数のクライアントと gh の実行で共有できる。
-// GitHub の公式の文書の推奨値（Rate limits and query limits for the GraphQL API）
-const MUTATION_INTERVAL_MILLISECONDS = 1000;
-/**
-変更の要求の間隔を 1 秒以上にする。要求を 1 件ずつ送信する呼び出し側だけが使用する
-*/
-class MutationInterval {
-    lastCompletedAt;
-    async wait() {
-        if (this.lastCompletedAt === undefined)
-            return;
-        const remaining = Math.ceil(this.lastCompletedAt + MUTATION_INTERVAL_MILLISECONDS - performance.now());
-        if (remaining > 0)
-            await setTimeout$1(remaining);
-    }
-    /**
-    前の変更の要求の完了から 1 秒が経過するまで待ち、send を実行する。send が失敗しても、完了の時刻を記録する
-    */
-    async run(send) {
-        await this.wait();
-        try {
-            return await send();
-        }
-        finally {
-            this.lastCompletedAt = performance.now();
-        }
-    }
-}
-
 /**
 例外が持つ子プロセスの生の出力（log）。無いか空なら undefined
 */
@@ -18907,6 +18912,7 @@ const QUERY_GET_PULL_REQUEST_FOR_FINISH = `query ($owner: String!, $repo: String
       headRefName
       baseRefName
       isDraft
+      mergedAt
       closingIssuesReferences(first: 10) {
         nodes {
           number
@@ -19034,6 +19040,7 @@ const PULL_REQUEST_FIELDS = `fragment PullRequestFields on PullRequest {
   baseRefName
   isDraft
   isCrossRepository
+  mergedAt
   repository {
     owner {
       login
@@ -19273,6 +19280,7 @@ function readPullRequest(node) {
     if (!isTruthy(node))
         return undefined;
     const path = 'pullRequest';
+    const mergedAt = jsonField(node, 'mergedAt');
     return {
         number: requireNumber(jsonField(node, 'number'), `${path}.number`),
         repository: readRepository(node, path),
@@ -19281,6 +19289,7 @@ function readPullRequest(node) {
         baseRefName: requireString$1(jsonField(node, 'baseRefName'), `${path}.baseRefName`),
         isDraft: jsonField(node, 'isDraft') === true,
         isCrossRepository: jsonField(node, 'isCrossRepository') === true,
+        ...typeof mergedAt === 'string' && { mergedAt },
     };
 }
 function readPullRequests(nodes) {
@@ -20600,6 +20609,7 @@ class PullsApi extends IssuesApi {
     */
     async getPullRequestForFinish(owner, repository, number) {
         const pullRequest = await this.fetchPullRequest(QUERY_GET_PULL_REQUEST_FOR_FINISH, owner, repository, number);
+        const mergedAt = jsonField(pullRequest, 'mergedAt');
         const defaultBranch = jsonField(jsonField(jsonField(pullRequest, 'baseRepository'), 'defaultBranchRef'), 'name');
         return {
             state: requireString$1(jsonField(pullRequest, 'state'), 'pullRequest.state'),
@@ -20607,6 +20617,7 @@ class PullsApi extends IssuesApi {
             head_ref: requireString$1(jsonField(pullRequest, 'headRefName'), 'pullRequest.headRefName'),
             base_ref: requireString$1(jsonField(pullRequest, 'baseRefName'), 'pullRequest.baseRefName'),
             is_draft: requiresBoolean(jsonField(pullRequest, 'isDraft'), 'pullRequest.isDraft'),
+            ...typeof mergedAt === 'string' && { merged_at: mergedAt },
             closing_issues: truthyNodes(jsonField(pullRequest, 'closingIssuesReferences')).map((issue) => {
                 const issueRepository = jsonField(issue, 'repository');
                 return {

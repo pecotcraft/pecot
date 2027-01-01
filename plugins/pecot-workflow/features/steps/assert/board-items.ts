@@ -20,6 +20,10 @@ interface ClosingPullRequest {
   readonly number: number
   readonly state: 'OPEN' | 'MERGED'
   readonly branch: string
+  /**
+  省くと開発ブランチの main
+  */
+  readonly base?: string
 }
 
 interface Prerequisite {
@@ -32,6 +36,8 @@ const MERGED: Prerequisite = { state: 'closed', pullRequest: { number: 105, stat
 interface Board {
   readonly cards: Card[]
   readonly prerequisites: Map<number, Prerequisite>
+  // PR が無いことを確認したブランチ
+  readonly unmergedBranches: string[]
   hasStatusField: boolean
   pages: number
 }
@@ -47,7 +53,7 @@ const BOARDS = new WeakMap<World, Board>()
 function boardOf(world: World): Board {
   const found = BOARDS.get(world)
   if (found !== undefined) return found
-  const created: Board = { cards: [], prerequisites: new Map(), hasStatusField: true, pages: 1 }
+  const created: Board = { cards: [], prerequisites: new Map(), unmergedBranches: [], hasStatusField: true, pages: 1 }
   BOARDS.set(world, created)
   return created
 }
@@ -86,8 +92,8 @@ function issueRead(number: number, title: string, state: string, pullRequest?: C
   return { issue: { number, title, state, body: '## Goal\n\n状態を確認できる。\n', html_url: `${SITE}/issues/${String(number)}`, closed_by_pull_requests: { total_count: references.length, references } } }
 }
 
-function pullRequestRead({ number, state, branch }: ClosingPullRequest): unknown {
-  return { number, state: state === 'OPEN' ? 'open' : 'closed', draft: false, merged: state === 'MERGED', html_url: `${SITE}/pull/${String(number)}`, head: { ref: branch }, base: { ref: 'main' } }
+function pullRequestRead({ number, state, branch, base = 'main' }: ClosingPullRequest): unknown {
+  return { number, state: state === 'OPEN' ? 'open' : 'closed', draft: false, merged: state === 'MERGED', ...state === 'MERGED' && { merged_at: '2026-01-02T00:00:00Z' }, html_url: `${SITE}/pull/${String(number)}`, head: { ref: branch }, base: { ref: base } }
 }
 
 function cardsPage(board: Board, page: number): Fields {
@@ -189,6 +195,14 @@ Given(/^`#(\d+)` が、PR のマージで閉じている$/u, function (this: Wor
   setPrerequisite(this, Number(number), MERGED)
 })
 
+Given(/^前提の Issue が閉じていて、その PR が `([^`]+)` へマージされている$/u, function (this: World, base: string) {
+  setPrerequisite(this, PREREQUISITE, { state: 'closed', pullRequest: { number: 105, state: 'MERGED', branch: 'feat/merged', base } })
+})
+
+Given(/^`([^`]+)` が、開発ブランチへマージされていない$/u, function (this: World, branch: string) {
+  boardOf(this).unmergedBranches.push(branch)
+})
+
 Given(/^前提の Issue に、ブランチ `([^`]+)` から開発ブランチへの開いた PR がある$/u, function (this: World, branch: string) {
   setPrerequisite(this, PREREQUISITE, { state: 'open', pullRequest: { number: 112, state: 'OPEN', branch } })
 })
@@ -231,7 +245,7 @@ async function judge(world: World, omitted: Omitted = {}, numbers?: readonly num
   const pages = Array.from({ length: board.pages - (omitted.pages ?? 0) }, (_value, index) => cardsPage(board, index + 1))
   const targets = board.cards.filter(card => numbers?.includes(card.number) ?? !board.prerequisites.has(card.number))
   const prerequisites = omitted.prerequisites === true ? [] : [...board.prerequisites]
-  const pullRequests = omitted.pullRequests === true ? [] : prerequisites.flatMap(([, { pullRequest }]) => pullRequest?.state === 'OPEN' ? [pullRequestRead(pullRequest)] : [])
+  const pullRequests = omitted.pullRequests === true ? [] : prerequisites.flatMap(([, { pullRequest }]) => pullRequest === undefined ? [] : [pullRequestRead(pullRequest)])
   await callTools(world, [{ name: 'issue_judge', arguments: { reads: {
     items: pages,
     fields: boardFields(world),
@@ -241,6 +255,7 @@ async function judge(world: World, omitted: Omitted = {}, numbers?: readonly num
     ],
     blocked_by: omitted.blockedBy === true ? [] : targets.map(card => blockedByRead(board, card)),
     pull_requests: pullRequests,
+    branch_pull_requests: board.unmergedBranches.map(branch => ({ repository: REPOSITORY, branch, result: [] })),
   } } }])
 }
 
@@ -314,6 +329,11 @@ Then(/^理由として、`#(\d+)` の作業が開始されていないことが�
   assert.deepEqual({ reason, text }, { reason: 'not-in-review', text: `blocked by #${number} (not in review: #${number} (not started))` })
 })
 
+Then('理由として、前提の Issue の変更が開発ブランチに含まれていないことが返される', function (this: World) {
+  const { reason, text } = readinessOf(this)
+  assert.deepEqual({ reason, text }, { reason: 'not-in-development', text: 'blocked by #5 (not in main: #5 (merged into feat/4))' })
+})
+
 Then(/^(?:Blocked の列の )?Issue に着手できるかを判定できないと表示される$/u, function (this: World) {
   assert.equal(readinessOf(this).kind, 'unknown')
 })
@@ -327,7 +347,8 @@ Then('前提の Issue を読み取るように案内される', function (this: 
 })
 
 Then('PR を読み取るように案内される', function (this: World) {
-  assert.match(readinessOf(this).text, /pull_request_read \(method get\) for acme\/demo#112/u)
+  const number = boardOf(this).prerequisites.get(PREREQUISITE)?.pullRequest?.number
+  assert.ok(readinessOf(this).text.includes(`pull_request_read (method get) for acme/demo#${String(number)}`), readinessOf(this).text)
 })
 
 Then('ボードの続きのページを読み取るように案内される', function (this: World) {

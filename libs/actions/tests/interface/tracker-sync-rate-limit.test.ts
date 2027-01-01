@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { useIsolatedEnvironment } from '../../../workflow-core/tests/_helpers/environment.js'
+import { useFakeDelay } from '../../../workflow-core/tests/_helpers/fake-delay.js'
 import type { ResponseRule } from '../../../workflow-core/tests/_helpers/fake-github/server.js'
 import { startGithub } from '../_helpers/action-case.js'
 import { explains } from '../_helpers/explains.js'
@@ -15,12 +16,10 @@ import * as security from '../_helpers/tracker-sync-security-case.js'
 import { GRAPHQL_SCHEMA_URL } from '../../src/infra/issue-surface.js'
 
 // 変更の要求の間隔の待機を、待たずに終える
-const { delay } = vi.hoisted(() => ({ delay: vi.fn(async (): Promise<void> => {
-  await Promise.resolve()
-}) }))
-vi.mock('node:timers/promises', () => ({ setTimeout: delay }))
+vi.mock('node:timers/promises', async () => await import('../../../workflow-core/tests/_helpers/fake-delay.js'))
 
 useIsolatedEnvironment()
+useFakeDelay()
 
 afterEach(() => {
   vi.unstubAllGlobals()

@@ -26,6 +26,15 @@ describe('lintText', () => {
     })
   })
 
+  it('段落の 2 行目の先頭に 100 文字を超える文があると、その行の 1 列目に sentence-length の指摘を返す', async () => {
+    await explains('文章の規則違反を返す `lintText` のテストです。見出しの後の段落の 2 行目に 101 文字の文がある場合に、規則 `sentence-length` の指摘が、文の先頭の行と列で返ることを確認します。')
+    const text = givenStepSync('段落の 2 行目に 101 文字の文がある', () => `# 手順\n\n手順を示す。\n${'あ'.repeat(101)}。\n`)
+    const findings = await whenStep('markdown モードで規則にかける', () => lintText(text, 'markdown'))
+    thenStepSync('段落の 2 行目にあたる、文書の 4 行目の 1 列目だけに、sentence-length の指摘が返る', () => {
+      expect(findings.filter(finding => finding.ruleId.includes('sentence-length')).map(({ line, column }) => [line, column])).toEqual([[4, 1]])
+    })
+  })
+
   it.each(['短い文です。', 'This is English only.', '', '   \n'])('指摘の対象にならない入力 %j は、どのモードでも空の配列を返す', async (text) => {
     await explains(`文章の規則違反を返す \`lintText\` のテストです。入力 \`${JSON.stringify(text)}\` を、\`fragment\` と \`markdown\` のどちらのモードで渡した場合も、空の配列を返すことを確認します。`)
     const input = givenStepSync('指摘の対象にならない入力がある', () => text)

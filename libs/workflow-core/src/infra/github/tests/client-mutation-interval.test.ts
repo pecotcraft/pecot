@@ -1,8 +1,9 @@
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- GitHubClientBase は内部の状態を持つ */
 // GitHubClientBase の変更の要求の間隔のテスト。待機は、待たずに時計を進めるテストダブルにする。
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { clock, completeNextDelayEarly, useFakeDelay, waits } from '../../../../tests/_helpers/fake-delay.js'
 import type { ResponseSpec } from '../../../../tests/_helpers/fake-github/server.js'
 import { ignoredDiagnostics } from '../../../../tests/_helpers/recording-diagnostics.js'
 import { givenStep, settledOf, thenStepSync, whenStep } from '../../../../tests/_helpers/step.js'
@@ -11,24 +12,10 @@ import { MutationInterval } from '../mutation-interval.js'
 import { MUTATION_DELETE_PROJECT_ITEM, QUERY_GET_PROJECT_ID_USER } from '../queries.js'
 import { startServer, useFakeGithub } from './fake-client.js'
 
-const { clock, delay } = vi.hoisted(() => {
-  const time = { now: 0 }
-  return { clock: time, delay: vi.fn<(milliseconds: number) => Promise<void>>(async (milliseconds) => {
-    await Promise.resolve()
-    time.now += milliseconds
-  }) }
-})
-vi.mock('node:timers/promises', () => ({ setTimeout: delay }))
+vi.mock('node:timers/promises', async () => await import('../../../../tests/_helpers/fake-delay.js'))
 
 useFakeGithub()
-beforeEach(() => {
-  delay.mockClear()
-  clock.now = 0
-  vi.spyOn(performance, 'now').mockImplementation(() => clock.now)
-})
-afterEach(() => {
-  vi.restoreAllMocks()
-})
+useFakeDelay()
 
 type Send = (client: GitHubClientBase) => Promise<unknown>
 
@@ -55,10 +42,6 @@ async function startMutations(deletions: readonly ResponseSpec[], others: readon
   ])
 }
 
-function waits(): number[] {
-  return delay.mock.calls.map(([milliseconds]) => milliseconds)
-}
-
 describe('変更の要求の間隔', () => {
   it.for<{ name: string, elapsed: number, expected: readonly number[] }>([
     { name: '応答の直後', elapsed: 0, expected: [1000] },
@@ -77,6 +60,23 @@ describe('変更の要求の間隔', () => {
     })
     thenStepSync('1 秒の残りの時間だけ待つ', () => {
       expect(waits()).toEqual(expected)
+    })
+  })
+
+  it('待機のタイマーが 1 ミリ秒早く完了すると、1 秒が経過するまでもう一度待ち、次の変更の要求を送信する', async () => {
+    await explains('間隔を空ける指定のクライアントのテストです。Node.js の `setTimeout` は、指定した時間より早く完了することがあります。待機のタイマーが 1 ミリ秒早く完了しても、前の変更の要求の完了から 1 秒が経過した後に、次の変更の要求を送信することを確認します。')
+    await givenStep('変更の要求を 2 件受けるサーバがあり、次のタイマーが 1 ミリ秒早く完了する', async () => {
+      await startMutations([DELETED, DELETED])
+      completeNextDelayEarly(1)
+    })
+    await whenStep('変更の要求を 2 件続けて送信する', async () => {
+      const client = createClient({ mutationInterval: new MutationInterval() })
+      await mutate(client)
+      await mutate(client)
+    })
+    thenStepSync('不足した 1 ミリ秒をもう一度待ち、1 秒が経過する', () => {
+      expect(waits()).toEqual([1000, 1])
+      expect(clock.now).toBe(1000)
     })
   })
 

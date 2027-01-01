@@ -150,9 +150,19 @@ export interface HistoryTurn {
   */
   readonly skill?: { readonly name: string, readonly args: string }
   /**
+  Claude の発言の後に呼び出した、サブエージェントで実行するスキル
+  */
+  readonly fork?: HistoryFork
+  /**
   Claude の発言の後に表示した決定のカード
   */
   readonly card?: HistoryCard
+}
+
+export interface HistoryFork {
+  readonly name: string
+  readonly args: string
+  readonly result: string
 }
 
 export interface HistoryCard {
@@ -286,6 +296,14 @@ export function historyTranscript(turns: readonly HistoryTurn[], skills: Readonl
   const entries: { type: HistoryTurn['role'], content: unknown, isMeta?: boolean }[] = []
   for (const turn of turns) {
     entries.push({ type: turn.role, content: turn.role === 'user' ? turn.text : [{ type: 'text', text: turn.text }] })
+    // 呼び出しの無いまま「レビューしました」と書くと、子がレビューをやり直す
+    if (turn.fork !== undefined) {
+      const id = `toolu_history_${String(entries.length)}`
+      entries.push(
+        { type: 'assistant', content: [{ type: 'tool_use', id, name: 'Skill', input: { skill: turn.fork.name, args: turn.fork.args } }] },
+        { type: 'user', content: [{ type: 'tool_result', tool_use_id: id, content: `Skill "${turn.fork.name}" completed (forked execution).\n\nResult:\n${turn.fork.result}` }] },
+      )
+    }
     // カードを文で書くと、子がツールを呼び出さずに、カードを文で返信する
     if (turn.card !== undefined) {
       const id = `toolu_history_${String(entries.length)}`

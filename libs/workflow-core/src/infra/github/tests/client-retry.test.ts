@@ -2,9 +2,10 @@
 // GitHubClientBase の再送のテスト。再送の前の待機は、待たずに時間だけを記録するテストダブルにする。
 import { createServer } from 'node:http'
 
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { setEnvironment } from '../../../../tests/_helpers/environment.js'
+import { clock, completeNextDelayEarly, useFakeDelay, waits } from '../../../../tests/_helpers/fake-delay.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
 import type { FakeGithub, ResponseSpec } from '../../../../tests/_helpers/fake-github/server.js'
 import { ignoredDiagnostics } from '../../../../tests/_helpers/recording-diagnostics.js'
@@ -15,15 +16,10 @@ import { GitHubClientBase } from '../client.js'
 import { QUERY_GET_PROJECT_ID_USER } from '../queries.js'
 import { startServer, useFakeGithub } from './fake-client.js'
 
-const { delay } = vi.hoisted(() => ({ delay: vi.fn<(milliseconds: number) => Promise<void>>(async () => {
-  await Promise.resolve()
-}) }))
-vi.mock('node:timers/promises', () => ({ setTimeout: delay }))
+vi.mock('node:timers/promises', async () => await import('../../../../tests/_helpers/fake-delay.js'))
 
 useFakeGithub()
-beforeEach(() => {
-  delay.mockClear()
-})
+useFakeDelay()
 
 const FOUND: ResponseSpec = { status: 200, body: { data: { user: { id: 'U' } } } }
 const SOMETHING_WENT_WRONG: ResponseSpec = { status: 200, body: { data: JSON_NULL, errors: [{ message: 'Something went wrong while executing your query. Please include `0000:0000` when reporting this issue.' }] } }
@@ -45,10 +41,6 @@ async function startGraphql(...responses: readonly ResponseSpec[]): Promise<Fake
   return await startServer(responses.map(respond => ({ match: { operation: 'GetProjectIdUser' }, respond, times: 1 })))
 }
 
-function waits(): number[] {
-  return delay.mock.calls.map(([milliseconds]) => milliseconds)
-}
-
 describe('一時的なエラーの再送', () => {
   it.for<{ name: string, failure: ResponseSpec }>([
     { name: '状態コード 500', failure: { status: 500, body: { message: 'boom' } } },
@@ -65,6 +57,20 @@ describe('一時的なエラーの再送', () => {
       expect(second).toEqual(first)
       expect(rest).toEqual([])
       expect(waits()).toEqual([1000])
+    })
+  })
+
+  it('再送の前の待機のタイマーが 1 ミリ秒早く完了すると、1 秒が経過するまでもう一度待ち、再送する', async () => {
+    await explains('再送を有効にしたクライアントのテストです。Node.js の `setTimeout` は、指定した時間より早く完了することがあります。待機のタイマーが 1 ミリ秒早く完了しても、失敗した要求の完了から 1 秒が経過した後に再送することを確認します。')
+    await givenStep('1 回目の要求だけ失敗するサーバがあり、次のタイマーが 1 ミリ秒早く完了する', async () => {
+      await startGraphql(SOMETHING_WENT_WRONG, FOUND)
+      completeNextDelayEarly(1)
+    })
+    const result = await whenStep('GraphQL のクエリを実行する', async () => await runQuery(createClient(true)))
+    thenStepSync('不足した 1 ミリ秒をもう一度待ち、1 秒が経過した後の再送の結果を返す', () => {
+      expect(result).toEqual({ user: { id: 'U' } })
+      expect(waits()).toEqual([1000, 1])
+      expect(clock.now).toBe(1000)
     })
   })
 

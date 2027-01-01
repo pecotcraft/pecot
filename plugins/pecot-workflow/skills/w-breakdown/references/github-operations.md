@@ -56,9 +56,12 @@ Issue の進行の状態を、利用者が確認するボードに反映でき�
      - カードは、`projects_list`（`list_project_items`）で読む
      - `query` に `repo:<owner/repo> is:issue <番号>`、`field_names` に `["pecot-status"]` を渡す
      - 結果に続きのページがあれば、最後のページまで読む
+   - 閉じた前提の Issue ごとに、`closed_by_pull_requests` にある `MERGED` の PR を `pull_request_read`（`get`）で読む。PR の base が開発ブランチでなければ、変更が開発ブランチに含まれるかを判定できるよう、base のブランチから作成された PR も読む
+     - PR の一覧は、`list_pull_requests`（`head: <owner>:<base のブランチ>`、`state: all`、`perPage: 100`）で読む
 2. `branch_check` に、`owner`・`repo`・`issue`・`branch` と、読んだ結果を渡す
    - `branch` は、SKILL.md の Step 4 で決める。前のセッションで作ったブランチがあれば、その名前にする
    - `base` は省いて通し、`problems` の `candidates` の値を `base` にして通し直す
+   - `code` が `read-required` の `problems` が返ったら、`message` が案内する情報を読み、前に読んだ結果と一緒に渡して通し直す
    - ほかの `problems` が返ったら、利用者に示して止まる。`message` にある操作をするかは利用者が決める
 3. セッションの git の決まりが push 先のブランチを決めているときは、push 先の名前のブランチを次の順に確かめる。確かめのコマンドが失敗したときも、利用者に示して止まる
    1. `git ls-remote --exit-code origin refs/heads/<push 先>`。終了コードが 2 なら remote に無い

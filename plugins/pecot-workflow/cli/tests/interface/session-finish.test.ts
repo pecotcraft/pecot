@@ -293,6 +293,22 @@ describe('session_finish', () => {
     })
   })
 
+  it('PR が開発ブランチ以外へマージされていると、マージ先のブランチの PR を読むまで、待つ Issue の判定の変化を返さない', async () => {
+    await explains('PR が `feat/4` へマージされた場合のテストです。`feat/4` の PR を読んでいないと、読み取りを案内する警告を返し、読んで `main` へのマージが無いと分かると、警告も判定の変化も返さないことを確認します。')
+    const merged = { ...WAITING_READS, pull_request: pullRequestRead({ base: 'feat/4' }), blocking: [dependency('acme/demo/12', [13])], children: [] }
+    const calls = givenStepSync('feat/4 の PR の読み取りが無い呼び出しと、空の一覧を渡す呼び出しがある', () => [merged, { ...merged, branch_pull_requests: [{ repository: 'acme/demo', branch: 'feat/4', result: [] }] }])
+    const outcomes = await whenStep('session_finish をそれぞれ呼ぶ', async () => {
+      const results: ToolOutcome[] = []
+      for (const reads of calls) results.push(await finish(cleanupBranch(), { reads }))
+      return results
+    })
+    await thenStep('読み取りが無いときだけ、読み取りを案内する', () => {
+      expect(outcomes.map(({ structured }) => structured['readinessChanges'])).toEqual([[], []])
+      expect(outcomes[0]?.structured['warnings']).toEqual([expect.stringMatching(/^the readiness of #13 is not judged: .*list_pull_requests \(head: "acme:feat\/4"/u)])
+      expect(outcomes[1]?.structured['warnings']).toBeUndefined()
+    })
+  })
+
   it('待つ Issue の読み取りが無いと、その Issue の判定を飛ばして warnings に入れる', async (context) => {
     await verifies(context, 'PW-SESSION-FINISH-48')
     await explains('#12 を待つ #13 の `issue_read` を渡さない場合のテストです。#13 の判定を飛ばし、判定できない理由を `warnings` に入れて後始末を続けることを確認します。')
