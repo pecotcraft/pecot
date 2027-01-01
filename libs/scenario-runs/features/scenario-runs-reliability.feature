@@ -98,3 +98,72 @@ Feature: 信頼性
       When 開発者が、PR をスタックに登録するシナリオを実行する
       Then テストの結果に、1 回目の実行の URL が表示される
       And テストの結果に、1 回目の実行の 500 のエラーが表示される
+
+  @req-scenario-runs-reliability-008
+  Rule: `scenario-runs` は、もしシナリオの PR のマージの操作の後にワークフローの実行が作成されないなら、新しい PR を作成してマージを 1 回だけやり直す
+
+    @component-integration @scenario-scenario-runs-reliability-012
+    Scenario: 1 つ目の PR が 15 分以内にマージされないと、1 つ目の PR を閉じ、2 つ目の PR をマージしてシナリオを続行する
+      Given GitHub が、1 つ目の PR を 15 分以内にマージしない
+      And GitHub が、2 つ目の PR をマージし、ワークフローの実行を作成する
+      When 開発者が、PR をマージするシナリオを実行する
+      Then 1 つ目の PR が、マージされずに閉じる
+      And 2 つ目の PR がマージされる
+      And シナリオが成功する
+
+    @component-integration @scenario-scenario-runs-reliability-013
+    Scenario: 1 つ目の PR のマージから 5 分以内にワークフローの実行が作成されないと、2 つ目の PR をマージしてシナリオを続行する
+      Given GitHub が、1 つ目の PR をマージし、5 分以内にワークフローの実行を作成しない
+      And GitHub が、2 つ目の PR をマージし、ワークフローの実行を作成する
+      When 開発者が、PR をマージするシナリオを実行する
+      Then 2 つ目の PR がマージされる
+      And シナリオが成功する
+
+  @req-scenario-runs-reliability-009
+  Rule: `scenario-runs` は、もし 2 つ目の PR のマージの操作の後にもワークフローの実行が作成されないなら、シナリオを失敗にする
+
+    @component-integration @scenario-scenario-runs-reliability-014
+    Scenario: 2 つの PR がどちらも 15 分以内にマージされないと、3 つ目の PR を作成せずに失敗する
+      Given GitHub が、どの PR もマージしない
+      When 開発者が、PR をマージするシナリオを実行する
+      Then PR が、2 つだけ作成される
+      And シナリオが失敗する
+
+  @req-scenario-runs-reliability-010
+  Rule: `scenario-runs` は、もし 2 つ目の PR のマージの操作の後にもワークフローの実行が作成されないなら、PR ごとに、マージの有無とマージの後の実行の有無を CI のログに出力する
+
+    @component-integration @scenario-scenario-runs-reliability-015
+    Scenario: 2 つの PR がどちらもマージされないと、2 つの PR の番号と「PR がマージされていません」を CI のログに出力する
+      Given GitHub が、どの PR もマージしない
+      When 開発者が、PR をマージするシナリオを実行する
+      Then CI のログに、1 つ目の PR の番号と「PR がマージされていません」が表示される
+      And CI のログに、2 つ目の PR の番号と「PR がマージされていません」が表示される
+
+    @component-integration @scenario-scenario-runs-reliability-016
+    Scenario: 2 つの PR のマージの後にどちらも実行が作成されないと、2 つの PR の番号と「マージ以後の pull_request の実行がありません」を CI のログに出力する
+      Given GitHub が、どの PR もマージし、ワークフローの実行を作成しない
+      When 開発者が、PR をマージするシナリオを実行する
+      Then CI のログに、1 つ目の PR の番号と「マージ以後の pull_request の実行がありません」が表示される
+      And CI のログに、2 つ目の PR の番号と「マージ以後の pull_request の実行がありません」が表示される
+
+  @req-scenario-runs-reliability-011
+  Rule: `scenario-runs` は、シナリオの PR のマージをやり直すと、1 つ目の PR の番号と、マージの有無とマージの後の実行の有無をテストの結果に添付する
+
+    @component-integration @scenario-scenario-runs-reliability-017
+    Scenario: 1 つ目の PR がマージされないと、2 つ目の PR のマージが成功しても、1 つ目の PR の番号と「PR がマージされていません」をテストの結果に添付する
+      Given GitHub が、1 つ目の PR をマージしない
+      And GitHub が、2 つ目の PR をマージし、ワークフローの実行を作成する
+      When 開発者が、PR をマージするシナリオを実行する
+      Then テストの結果に、1 つ目の PR の番号が表示される
+      And テストの結果に、「PR がマージされていません」が表示される
+
+  @req-scenario-runs-reliability-012
+  Rule: `scenario-runs` は、もしシナリオの PR がマージされないなら、PR がマージキューに追加された時刻と、必須のチェックの実行の状態を CI のログに出力する
+
+    @component-integration @scenario-scenario-runs-reliability-018
+    Scenario: PR がマージキューに追加された後、チェックが完了しないと、追加の時刻と、完了していないチェックの実行を CI のログに出力する
+      Given GitHub が、1 つ目の PR をマージキューに追加し、マージしない
+      And 1 つ目の PR のマージキューのチェックの実行が、完了していない
+      When 開発者が、PR をマージするシナリオを実行する
+      Then CI のログに、1 つ目の PR がマージキューに追加された時刻が表示される
+      And CI のログに、完了していないチェックの実行が表示される
