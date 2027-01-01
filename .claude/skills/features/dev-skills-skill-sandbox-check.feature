@@ -14,3 +14,6 @@ Feature: sandbox-check
 
   @DEV_SKILLS-SKILL-SANDBOX_CHECK-005
   Rule: sandbox-check は、確認が完了すると、その確認で作成した PR と Issue を閉じ、ブランチと clone を削除する。ほかの Issue の確認で作成されたものは変更しない
+
+  @DEV_SKILLS-SKILL-SANDBOX_CHECK-006
+  Rule: sandbox-check は、ワークフローの実行の完了を待つ間、実行の状態を 30 秒以上の間隔で読み取る

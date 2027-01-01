@@ -7,7 +7,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { SURFACE_LABEL } from '@pecot/workflow-core/domain/issue-surface-tracker.js'
 import { DEFAULT_API_VERSION } from '@pecot/workflow-core/infra/github/client.js'
 import { useIsolatedEnvironment } from '../../../workflow-core/tests/_helpers/environment.js'
-import { useFakeDelay } from '../../../workflow-core/tests/_helpers/fake-delay.js'
 import { startGithub, writeFiles } from '../_helpers/action-case.js'
 import { requestLabels } from '../_helpers/github-rules.js'
 import type { ActionResult } from '../_helpers/action-case.js'
@@ -34,10 +33,7 @@ import { givenStep, thenStep, whenStep, givenStepSync, whenStepSync } from '../_
 import { verifies } from '../_helpers/verifies.js'
 
 // 変更の要求の間隔の待機を、待たずに終える
-vi.mock('node:timers/promises', async () => await import('../../../workflow-core/tests/_helpers/fake-delay.js'))
-
 useIsolatedEnvironment()
-useFakeDelay()
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -137,16 +133,16 @@ describe('tracker sync', () => {
 
     it('Tracker の作成が失敗すると、Tracker の error の行を出して step を失敗にする', async (context) => {
       await verifies(context, 'PA-TRACKER-SYNC-113')
-      await explains('Tracker の作成が失敗した場合のテストです。`error: Tracker: GitHub API error: 502` の行を出力して、終了コード 1 で step を失敗にすることを確認します。')
+      await explains('Tracker の作成が失敗した場合のテストです。`error: Tracker: GitHub API error: 422` の行を出力して、終了コード 1 で step を失敗にすることを確認します。')
       await givenStep('差のあるスキーマと Tracker の作成が失敗する GitHub のテストダブルを作成する', async () => {
         freezeClock()
         prepareSync()
         stubSchemas(CHANGED)
-        await startGithub([trackers(), createdTracker(12, 502)])
+        await startGithub([trackers(), createdTracker(12, 422)])
       })
       const result = await whenStep('tracker-sync の action を呼び出す', async () => await sync())
       await thenStep('終了コードと Tracker の error の行を検証する', () => {
-        expect(result).toEqual({ code: 1, stdout: '', stderr: `error: Tracker: GitHub API error: 502\n` })
+        expect(result).toEqual({ code: 1, stdout: '', stderr: `error: Tracker: GitHub API error: 422\n` })
       })
     })
   })

@@ -1,18 +1,22 @@
 // pecot-github-ops.yml の operation の起動と結果の読み取りを、GitHub のテストダブルのサーバで確かめる。
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { CancelledError } from '@pecot/workflow-core/domain/errors.js'
 import { GitHubClient } from '@pecot/workflow-core/infra/github/index.js'
 import { setEnvironment, useIsolatedEnvironment } from '../../../../../../libs/workflow-core/tests/_helpers/environment.js'
 import { API_PLACEHOLDER, startFakeGithub } from '../../../../../../libs/workflow-core/tests/_helpers/fake-github/server.js'
 import type { FakeGithub, ResponseRule } from '../../../../../../libs/workflow-core/tests/_helpers/fake-github/server.js'
+import { useFakeDelay } from '../../../../../../libs/workflow-core/tests/_helpers/fake-delay.js'
 import { ignoredDiagnostics } from '../../../../../../libs/workflow-core/tests/_helpers/recording-diagnostics.js'
 import { replayAsync, settledOf } from '../../../../../../tools/living-docs/src/vitest/outcome.js'
 import { explains } from '../../../tests/_helpers/explains.js'
 import { givenStep, thenStep, thenStepSync, whenStep } from '../../../tests/_helpers/step.js'
 import { parseOpsResult, runOpsOperation } from '../github-ops-run.js'
 
+vi.mock('node:timers/promises', async () => await import('../../../../../../libs/workflow-core/tests/_helpers/fake-delay.js'))
+
 useIsolatedEnvironment()
+useFakeDelay()
 
 const REPOSITORY = { owner: 'acme', repository: 'app' }
 const BASE = '/repos/acme/app'
@@ -276,6 +280,63 @@ describe('runOpsOperation の起動のし直し', () => {
       expect(outcome).toMatchObject({ kind: 'stopped', code: 'run-not-started' })
       expect(outcome.kind === 'stopped' ? [5, 6, 7].filter(id => outcome.message.includes(runUrl(id))) : []).toEqual([5, 6, 7])
       expect(dispatchCount(github)).toBe(3)
+    })
+  })
+})
+
+describe('runOpsOperation の起動の再送', () => {
+  const JOBS = [{ id: 9, status: 'completed', conclusion: 'success' }]
+  const SENT_AT = '2026-12-31T00:00:00Z'
+  const DESCRIBED: ResponseRule = { match: { method: 'GET', path: BASE }, respond: { status: 200, body: { default_branch: 'main' }, headers: { date: new Date(SENT_AT).toUTCString() } }, times: 100 }
+  const FAILED: ResponseRule = { ...rule('POST', DISPATCHES, 502, { message: 'Bad Gateway' }), times: 1 }
+  const SUCCESS = rule('GET', `${BASE}/actions/jobs/9/logs`, 200, 'PECOT_RESULT {"ok":true,"result":{"sha":"abc"}}\n')
+  const NAME = 'pecot github-ops markdown-render abc12345'
+
+  function listed(runs: readonly unknown[], times = 100): ResponseRule {
+    return { ...rule('GET', RUNS, 200, { workflow_runs: runs }), times }
+  }
+
+  function created(id: number, name: string, createdAt = SENT_AT): Record<string, unknown> {
+    return { id, name, display_title: name, status: 'queued', created_at: createdAt, html_url: runUrl(id) }
+  }
+
+  function completed(id: number, name: string): readonly ResponseRule[] {
+    const base = `${BASE}/actions/runs/${String(id)}`
+    return [rule('GET', base, 200, { ...created(id, name), status: 'completed' }), rule('GET', `${base}/jobs`, 200, { jobs: JOBS })]
+  }
+
+  it.for([
+    { name: '同じ request_id の名前の実行がある', lists: [listed([created(5, NAME)])] },
+    { name: '起動の要求の後に作成された、名前が pecot github-ops だけの実行がある', lists: [listed([created(5, 'pecot github-ops'), created(4, 'pecot github-ops', '2026-12-30T23:59:59Z')])] },
+    { name: '2 回目の一覧に、起動した実行が現れる', lists: [listed([], 1), listed([created(5, NAME)])] },
+  ])('起動が 502 になり、$name と、再送せずにその実行の結果を返す', async ({ name, lists }) => {
+    await explains(`起動の完了の後の一時的なエラーのテストです。条件が「${name}」の場合に、起動の要求を再送せず、見つけた実行の結果を返すことを確認します。`)
+    const { github, client } = await givenStep(name, async () => await clientFor([DESCRIBED, FAILED, ...lists, ...completed(5, NAME), SUCCESS]))
+    const outcome = await whenStep('markdown-render を起動して待つ', async () => await runOpsOperation(client, REPOSITORY, DISPATCH, IMPATIENT))
+    thenStepSync('1 回だけ起動し、結果を返す', () => {
+      expect(outcome).toEqual({ kind: 'ok', result: { sha: 'abc' }, runUrl: RUN_URL })
+      expect(dispatchCount(github)).toBe(1)
+    })
+  })
+
+  it('起動が 502 になり、一覧に 2 回とも実行が無いと、起動を再送する', async () => {
+    await explains('起動が完了していない一時的なエラーのテストです。実行の一覧を 2 回読み取っても実行が無い場合に、起動の要求を再送し、結果を返すことを確認します。')
+    const { github, client } = await givenStep('1 回目の起動が 502 になり、実行が作成されない', async () => await clientFor([DESCRIBED, FAILED, dispatched(5), listed([created(4, 'pecot github-ops', '2026-12-30T23:59:59Z')]), ...completed(5, NAME), SUCCESS]))
+    const outcome = await whenStep('markdown-render を起動して待つ', async () => await runOpsOperation(client, REPOSITORY, DISPATCH, IMPATIENT))
+    thenStepSync('一覧を 2 回読み取った後に 2 回目の起動を送信し、結果を返す', () => {
+      const requests = github.requests().filter(request => request.type === 'rest').map(request => `${request.method} ${request.path}`)
+      expect(outcome).toMatchObject({ kind: 'ok', runUrl: RUN_URL })
+      expect(requests.slice(1, 5)).toEqual([`POST ${DISPATCHES}`, `GET ${RUNS}`, `GET ${RUNS}`, `POST ${DISPATCHES}`])
+    })
+  })
+
+  it('見つけた実行が別の起動の実行だと、その結果を使用せずに起動し直す', async () => {
+    await explains('別の起動が同時に作成した実行のテストです。開始していない実行は名前で区別できないので、開始した後の名前が異なる場合に、起動し直すことを確認します。')
+    const { github, client } = await givenStep('一覧の実行が、開始した後に別の request_id の名前になる', async () => await clientFor([DESCRIBED, FAILED, dispatched(5), listed([created(6, 'pecot github-ops')]), ...completed(6, 'pecot github-ops markdown-render zzz00000'), ...completed(5, NAME), SUCCESS]))
+    const outcome = await whenStep('markdown-render を起動して待つ', async () => await runOpsOperation(client, REPOSITORY, DISPATCH, IMPATIENT))
+    thenStepSync('2 回目の起動の実行の結果を返す', () => {
+      expect(outcome).toMatchObject({ kind: 'ok', runUrl: RUN_URL })
+      expect(dispatchCount(github)).toBe(2)
     })
   })
 })

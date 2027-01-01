@@ -214,16 +214,6 @@ describe('listOpenAlerts', () => {
     })
   })
 
-  it('Dependabot のレート制限は、有効かどうかは調べず、エラーで返す', async () => {
-    await explains('Dependabot がレート制限を返す場合の、`listOpenAlerts` のテストです。有効かどうかの確認は行わず、`SecurityAlertError` の例外が発生することを確認します。')
-    const { source, checks } = givenStepSync('レート制限を返す Dependabot の取得元がある', () => dependabotSource({ kind: 'rateLimited', failure: { message: 'API rate limit', statusCode: 403, responseBody: undefined } }))
-    const outcome = await whenStep('dependabot の開いている alert を取得する', () => settledOf(() => listOpenAlerts(sourcesOf(source), 'dependabot', 'o', 'r')))
-    await thenStep('有効かどうかは確認せず、SecurityAlertError の例外を発生させる', async () => {
-      await expect(replayAsync(outcome)).rejects.toThrow(new SecurityAlertError('o/r: Dependabot: API rate limit'))
-      expect(checks).toEqual([])
-    })
-  })
-
   it('Dependabot の API エラーは、応答本文の message を付けたメッセージにする', async () => {
     await explains('Dependabot の API が失敗した場合の、`listOpenAlerts` のテストです。応答の本文にある `message` を、API のエラーの文の後ろに付けた例外が発生することを確認します。')
     const { source } = givenStepSync('応答の本文に message を持つ API エラーを返す Dependabot の取得元がある', () => dependabotSource({ kind: 'failure', failure: { message: 'GitHub API error: 500', statusCode: 500, responseBody: '{"message":"boom"}' } }))

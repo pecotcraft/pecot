@@ -2,6 +2,7 @@
 // 時刻に頼る理由（30 分・24 時間）は、NOW を基準にした経過時間で PR を作って確かめる。
 import type { JsonObject } from '@pecot/workflow-core/domain/json.js'
 import { JSON_NULL } from '@pecot/workflow-core/domain/json-null.js'
+import { timesOf } from '../../../workflow-core/tests/_helpers/fake-github/server.js'
 import type { ResponseRule } from '../../../workflow-core/tests/_helpers/fake-github/server.js'
 import { issueListRule, NOW } from './tracker-sync-case.js'
 
@@ -102,5 +103,5 @@ export function patched(number: number, body?: unknown): ResponseRule {
 }
 
 export function failedRule(match: ResponseRule['match'], status = 500): ResponseRule {
-  return { match, respond: { status, body: { message: 'failure' } }, times: 1 }
+  return { match, respond: { status, body: { message: 'failure' } }, times: timesOf({ status }) }
 }

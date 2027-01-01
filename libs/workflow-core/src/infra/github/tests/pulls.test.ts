@@ -1,7 +1,7 @@
 // PullsApi のテスト。GitHub はサーバのテストダブル（tests/fake-github）にする。
 // 対応する Python のテストは cli/tests/core/test_github.py（対応表は .pecot/work/1315/test-map-D2.md）。
 // get_pull_request_slim・get_pull_request_with_reviews の期待結果は、同じ応答を Python の GitHubClient に渡して得た辞書。
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { jsonField } from '../../../domain/json.js'
 import { JSON_NULL } from '../../../domain/json-null.js'
@@ -9,9 +9,13 @@ import type { JsonValue } from '../../../domain/python-format.js'
 import { GitHubAPIError, GitHubNotFoundError } from '../errors.js'
 import { failure, graphqlData, graphqlRequests, restRequests, restResponse, startClient, useFakeGithub } from './fake-client.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { useFakeDelay } from '../../../../tests/_helpers/fake-delay.js'
 import { givenStep, replayAsync, settledOf, thenStep, whenStep } from '../../../../tests/_helpers/step.js'
 
+vi.mock('node:timers/promises', async () => await import('../../../../tests/_helpers/fake-delay.js'))
+
 useFakeGithub()
+useFakeDelay()
 
 const BOT = { __typename: 'Bot', login: 'dependabot' }
 const LAST_PAGE = { hasNextPage: false, endCursor: JSON_NULL }
@@ -351,16 +355,16 @@ describe('addToStack', () => {
     })
   })
 
-  it.each([409, 422])('%i が返ると、GitHubAPIError を発生させる', async (status) => {
-    await explains(`\`addToStack\` のテストです。ステータス ${String(status)} が返った場合に、ステータスコードと応答本文を保持する \`GitHubAPIError\` が発生することを確認します。`)
-    const { client } = await givenStep('409 か 422 を返す GitHub サーバのテストダブルとクライアントがある', async () => {
-      const { client } = await startClient([restResponse('POST', '/repos/owner/repo/stacks/4/add', { status, text: 'conflict' })])
+  it('422 が返ると、GitHubAPIError を発生させる', async () => {
+    await explains('`addToStack` のテストです。ステータス 422 が返った場合に、ステータスコードと応答本文を保持する `GitHubAPIError` が発生することを確認します。')
+    const { client } = await givenStep('422 を返す GitHub サーバのテストダブルとクライアントがある', async () => {
+      const { client } = await startClient([restResponse('POST', '/repos/owner/repo/stacks/4/add', { status: 422, text: 'conflict' })])
       return { client }
     })
     const outcome = await whenStep('スタックに PR を追加しようとする', async () => await settledOf(async () => await client.addToStack('owner', 'repo', 4, [13])))
     await thenStep('状態コードと本文を保持する GitHubAPIError を発生させる', async () => {
       await expect(replayAsync(outcome)).rejects.toMatchObject(
-        failure(GitHubAPIError, `GitHub API error: ${String(status)}`, { statusCode: status, responseBody: 'conflict' }),
+        failure(GitHubAPIError, 'GitHub API error: 422', { statusCode: 422, responseBody: 'conflict' }),
       )
     })
   })

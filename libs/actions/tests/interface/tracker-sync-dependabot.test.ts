@@ -1,10 +1,9 @@
 // tracker-sync の source dependabot の振る舞い（PA-TRACKER-SYNC-01〜46）を、action の処理をプロセス内で呼んで確かめる。GitHub はサーバのテストダブルにする。
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 
 import type { JsonObject } from '@pecot/workflow-core/domain/json.js'
 import { JSON_NULL } from '@pecot/workflow-core/domain/json-null.js'
 import { setEnvironment, useIsolatedEnvironment } from '../../../workflow-core/tests/_helpers/environment.js'
-import { useFakeDelay } from '../../../workflow-core/tests/_helpers/fake-delay.js'
 import {
   failedRule,
   HOUR,
@@ -30,10 +29,7 @@ import { givenStep, givenStepSync, thenStep, whenStep } from '../_helpers/step.j
 import { verifies } from '../_helpers/verifies.js'
 
 // 変更の要求の間隔の待機を、待たずに終える
-vi.mock('node:timers/promises', async () => await import('../../../workflow-core/tests/_helpers/fake-delay.js'))
-
 useIsolatedEnvironment()
-useFakeDelay()
 
 beforeEach(() => {
   freezeClock()
@@ -498,8 +494,8 @@ describe('tracker sync', () => {
   const TRACKER_WITH_OLD_ROW = trackerIssue(9, OLD_ROW)
 
   it.for([
-    { name: 'PR の一覧', rules: [failedRule({ operation: 'ListOpenPullRequests' })], reads: ['ListOpenPullRequests'], message: graphqlServerError },
-    { name: 'Issue の一覧', rules: [pullRequestList([pullRequest({ number: 2, ...MAJOR })]), failedRule({ method: 'GET', path: '/repos/acme/demo/issues' })], reads: READS, message: () => 'GitHub API error: 500' },
+    { name: 'PR の一覧', rules: [failedRule({ operation: 'ListOpenPullRequests' })], reads: Array.from({ length: 4 }, () => 'ListOpenPullRequests'), message: graphqlServerError },
+    { name: 'Issue の一覧', rules: [pullRequestList([pullRequest({ number: 2, ...MAJOR })]), failedRule({ method: 'GET', path: '/repos/acme/demo/issues' })], reads: ['ListOpenPullRequests', ...Array.from({ length: 4 }, () => 'GET /repos/acme/demo/issues')], message: () => 'GitHub API error: 500' },
   ])('$name を取れないと、何も書かずに step を失敗にする', async (row, context) => {
     await verifies(context, 'PA-TRACKER-SYNC-37')
     await verifies(context, 'PA-TRACKER-SYNC-38')
@@ -576,10 +572,10 @@ describe('tracker sync', () => {
     await verifies(context, 'PA-TRACKER-SYNC-45')
     await verifies(context, 'PA-TRACKER-SYNC-46')
     await explains('Tracker の Issue の作成に失敗した場合のテストです。`error: Tracker:` の行を標準エラーに出力して step を失敗にすることを確認します。')
-    const { result } = await sync([...listings([pullRequest({ number: 2, ...MAJOR })]), failedRule({ method: 'POST', path: '/repos/acme/demo/issues' })])
+    const { result } = await sync([...listings([pullRequest({ number: 2, ...MAJOR })]), failedRule({ method: 'POST', path: '/repos/acme/demo/issues' }, 422)])
     await thenStep('終了コードと error の行を検証する', () => {
       expect(result.code).toBe(FAILURE_CODE)
-      expect(stderrAfterCounts(result)).toBe('error: Tracker: GitHub API error: 500\n')
+      expect(stderrAfterCounts(result)).toBe('error: Tracker: GitHub API error: 422\n')
     })
   })
 

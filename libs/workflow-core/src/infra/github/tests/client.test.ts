@@ -12,10 +12,11 @@ import path from 'node:path'
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { useFakeDelay } from '../../../../tests/_helpers/fake-delay.js'
 import { givenStep, givenStepSync, outcomeOf, replay, replayAsync, settledOf, thenStep, thenStepSync, whenStep, whenStepSync } from '../../../../tests/_helpers/step.js'
 
 import { createOutput } from '../../../commands-shared/output.js'
-import { isAvoidedPort, startFakeGithub } from '../../../../tests/_helpers/fake-github/server.js'
+import { isAvoidedPort, startFakeGithub, timesOf } from '../../../../tests/_helpers/fake-github/server.js'
 import type { FakeGithub, ResponseMatch, ResponseRule, ResponseSpec } from '../../../../tests/_helpers/fake-github/server.js'
 import { CancelledError, InvalidValueError } from '../../../domain/errors.js'
 import type { JsonValue } from '../../../domain/python-format.js'
@@ -26,14 +27,18 @@ import { JSON_NULL } from '../../../domain/json-null.js'
 import { clearHostsConfigCache } from '../auth.js'
 import { GitHubClientBase, resolveApiUrlOverride, RestResponse, TransportFailure } from '../client.js'
 import type { GitHubClientOptions } from '../client.js'
-import { GitHubAPIError, GitHubAuthError, GitHubNotFoundError, GitHubRateLimitError } from '../errors.js'
+import { GitHubAPIError, GitHubAuthError, GitHubNotFoundError, RateLimitStop } from '../errors.js'
 import { QUERY_GET_PROJECT_ID_USER } from '../queries.js'
 import { ignoredDiagnostics, recordDiagnostics } from '../../../../tests/_helpers/recording-diagnostics.js'
 
 useIsolatedEnvironment()
 
+vi.mock('node:timers/promises', async () => await import('../../../../tests/_helpers/fake-delay.js'))
+
 const servers: FakeGithub[] = []
 const rawServers: Server[] = []
+
+useFakeDelay()
 
 beforeEach(clearHostsConfigCache)
 afterEach(async () => {
@@ -100,7 +105,7 @@ async function serve(rules: readonly ResponseRule[], suffix = ''): Promise<FakeG
   return server
 }
 
-function rule(match: ResponseMatch, respond: ResponseSpec, times = 1): ResponseRule {
+function rule(match: ResponseMatch, respond: ResponseSpec, times = timesOf(respond)): ResponseRule {
   return { match, respond, times }
 }
 
@@ -752,44 +757,12 @@ describe('handleHttpError', () => {
     })
   })
 
-  it('403 で本文に rate limit があれば GitHubRateLimitError。大文字小文字は区別しない', async () => {
-    await explains('HTTP エラーの変換のテストです。403 で本文に `rate limit` を含む場合に、大文字と小文字を区別せず `GitHubRateLimitError` に変換することを確認します。')
-    const response = givenStepSync('状態コード 403 で本文に大文字交じりの rate limit を含む応答がある', () => responseOf(403, 'API Rate Limit exceeded'))
-    const error = whenStepSync('応答を例外に変換する', () => failure(response))
-    thenStepSync('GitHubRateLimitError になる', () => {
-      expect(error).toBeInstanceOf(GitHubRateLimitError)
-      expect(error).toMatchObject({ message: 'API rate limit reached', statusCode: 403 })
-    })
-  })
-
-  it('429 は GitHubRateLimitError（本文は問わない）', async () => {
-    await explains('HTTP エラーの変換のテストです。429 の場合は、本文の内容によらず `GitHubRateLimitError` へ変換することを確認します。')
-    const response = givenStepSync('状態コード 429 の応答がある', () => responseOf(429, 'Too Many Requests'))
-    const error = whenStepSync('応答を例外に変換する', () => failure(response))
-    thenStepSync('GitHubRateLimitError になる', () => {
-      expect(error).toBeInstanceOf(GitHubRateLimitError)
-      expect(error).toMatchObject({ message: 'API rate limit reached', statusCode: 429, responseBody: 'Too Many Requests' })
-    })
-  })
-
-  it('403 以外の状態で本文に rate limit があっても、レート制限にはしない', async () => {
-    await explains('HTTP エラーの変換のテストです。403 以外の状態コードでは、本文に `rate limit` を含んでいても `GitHubRateLimitError` に変換しないことを確認します。')
-    const response = givenStepSync('状態コード 500 で本文に rate limit を含む応答がある', () => responseOf(500, 'rate limit'))
-    const error = whenStepSync('応答を例外に変換する', () => failure(response))
-    thenStepSync('GitHubRateLimitError にならない', () => {
-      expect(error).not.toBeInstanceOf(GitHubRateLimitError)
-      expect(error).toMatchObject({ message: 'GitHub API error: 500' })
-    })
-  })
-
-  it('403 のそれ以外は GitHubAPIError（サブクラスではない）', async () => {
-    await explains('HTTP エラーの変換のテストです。403 で本文にレート制限を含まない場合に、`GitHubRateLimitError` ではない `GitHubAPIError` に変換することを確認します。')
+  it('403 は GitHubAPIError（サブクラスではない）', async () => {
+    await explains('HTTP エラーの変換のテストです。403 の場合に、サブクラスではない `GitHubAPIError` に変換することを確認します。')
     const response = givenStepSync('状態コード 403 で本文が Forbidden の応答がある', () => responseOf(403, 'Forbidden'))
     const error = whenStepSync('応答を例外に変換する', () => failure(response))
-    thenStepSync('GitHubRateLimitError ではない GitHubAPIError になる', () => {
-      expect(error).toBeInstanceOf(GitHubAPIError)
-      expect(error).not.toBeInstanceOf(GitHubRateLimitError)
-      expect(error).toMatchObject({ message: 'access denied', statusCode: 403, responseBody: 'Forbidden' })
+    thenStepSync('GitHubAPIError になる', () => {
+      expect(error).toMatchObject({ name: 'GitHubAPIError', message: 'access denied', statusCode: 403, responseBody: 'Forbidden' })
     })
   })
 
@@ -1265,7 +1238,7 @@ describe('401 のときの gh auth token への切り替え', () => {
   it.each([
     ['401 のまま', { status: 401, text: 'nope' }, GitHubAuthError, `GraphQL authentication error: ${statusSentence('Client error', 401, 'Unauthorized')}`],
     ['500', { status: 500, text: 'boom' }, GitHubAPIError, `GraphQL query error: ${statusSentence('Server error', 500, 'Internal Server Error')}`],
-    ['rate limit', { status: 200, body: { errors: [{ message: 'API rate limit exceeded' }] } }, GitHubRateLimitError, 'GraphQL rate limit error: {\'message\': \'API rate limit exceeded\'}'],
+    ['rate limit', { status: 200, body: { errors: [{ message: 'API rate limit exceeded' }] } }, RateLimitStop, 'GitHub API rate limit reached'],
   ])('GraphQL: 再試行の失敗（%s）も同じ規則で分類する', async (name, retry, errorClass, message) => {
     await explains('401 の応答のテストです。GraphQL の再試行が失敗した場合（401 のまま・500・レート制限）に、通常と同じ規則で例外に分類することを確認します。')
     const server = await givenStep(`1 回目に 401、再試行に ${name} を返す GraphQL のサーバのテストダブルがあり、gh が新しいトークンを返せる`, async () => {
@@ -1329,7 +1302,7 @@ interface GraphqlSuccess {
 interface GraphqlFailureCase {
   readonly name: string
   readonly respond: ResponseSpec
-  readonly expected: { readonly error: typeof GitHubAPIError, readonly message: string }
+  readonly expected: { readonly error: typeof GitHubAPIError | typeof RateLimitStop, readonly message: unknown }
 }
 
 const REDIRECT_LOCATION = 'Redirect location: \'/new\'\n'
@@ -1350,6 +1323,8 @@ const GRAPHQL_SUCCESSES: readonly GraphqlSuccess[] = [
 ]
 
 const NO_RESULT = 'GraphQL query error: Server did not return a GraphQL result: '
+const RATE_LIMITED_MESSAGE: unknown = expect.stringMatching(/^GitHub API rate limit reached/u)
+
 const GRAPHQL_FAILURES: readonly GraphqlFailureCase[] = [
   { name: 'data が null で errors が無い', respond: { status: 200, text: '{"data":null}' }, expected: { error: GitHubAPIError, message: 'GraphQL query error: Transport returned an ExecutionResult without data or errors' } },
   { name: '500 で JSON でない本文は httpx の状態の文', respond: { status: 500, text: 'boom' }, expected: { error: GitHubAPIError, message: `GraphQL query error: ${statusSentence('Server error', 500, 'Internal Server Error')}` } },
@@ -1365,12 +1340,12 @@ const GRAPHQL_FAILURES: readonly GraphqlFailureCase[] = [
   { name: '2xx で JSON が null', respond: { status: 200, text: 'null' }, expected: { error: GitHubAPIError, message: 'GraphQL query error: argument of type \'NoneType\' is not a container or iterable' } },
   { name: '2xx で JSON が整数', respond: { status: 200, text: '5' }, expected: { error: GitHubAPIError, message: 'GraphQL query error: argument of type \'int\' is not a container or iterable' } },
   { name: '500 でも errors があれば errors[0] の repr', respond: { status: 500, text: '{"errors":[{"message":"bad","type":"X"}]}' }, expected: { error: GitHubAPIError, message: 'GraphQL query error: {\'message\': \'bad\', \'type\': \'X\'}' } },
-  { name: 'errors に rate limit', respond: { status: 200, text: '{"errors":[{"message":"API rate limit exceeded","type":"RATE_LIMITED"}]}' }, expected: { error: GitHubRateLimitError, message: 'GraphQL rate limit error: {\'message\': \'API rate limit exceeded\', \'type\': \'RATE_LIMITED\'}' } },
+  { name: 'errors に rate limit', respond: { status: 200, text: '{"errors":[{"message":"API rate limit exceeded","type":"RATE_LIMITED"}]}' }, expected: { error: RateLimitStop, message: RATE_LIMITED_MESSAGE } },
   { name: 'errors の文言に 401 があっても、状態が 401 でなければ認証エラーにしない', respond: { status: 200, text: '{"errors":[{"message":"Issue 401 not found","type":"NOT_FOUND"}]}' }, expected: { error: GitHubAPIError, message: 'GraphQL query error: {\'message\': \'Issue 401 not found\', \'type\': \'NOT_FOUND\'}' } },
   { name: 'errors の文言に Unauthorized があっても、種類が UNAUTHORIZED でなければ認証エラーにしない', respond: { status: 200, text: '{"errors":[{"message":"Unauthorized thing"}]}' }, expected: { error: GitHubAPIError, message: 'GraphQL query error: {\'message\': \'Unauthorized thing\'}' } },
   { name: 'errors の type が UNAUTHORIZED なら認証エラー', respond: { status: 200, text: '{"errors":[{"message":"nope","type":"UNAUTHORIZED"}]}' }, expected: { error: GitHubAuthError, message: 'GraphQL authentication error: {\'message\': \'nope\', \'type\': \'UNAUTHORIZED\'}' } },
-  { name: '429 はレート制限', respond: { status: 429, text: 'slow down' }, expected: { error: GitHubRateLimitError, message: `GraphQL rate limit error: ${statusSentence('Client error', 429, 'Too Many Requests')}` } },
-  { name: '403 で errors に rate limit', respond: { status: 403, text: '{"errors":[{"message":"secondary rate limit"}]}' }, expected: { error: GitHubRateLimitError, message: 'GraphQL rate limit error: {\'message\': \'secondary rate limit\'}' } },
+  { name: '429 はレート制限', respond: { status: 429, text: 'slow down' }, expected: { error: RateLimitStop, message: RATE_LIMITED_MESSAGE } },
+  { name: '403 で errors に rate limit', respond: { status: 403, text: '{"errors":[{"message":"secondary rate limit"}]}' }, expected: { error: RateLimitStop, message: RATE_LIMITED_MESSAGE } },
   { name: 'errors が文字列なら先頭の 1 文字', respond: { status: 200, text: '{"errors":"oops"}' }, expected: { error: GitHubAPIError, message: 'GraphQL query error: o' } },
   { name: 'errors がオブジェクトなら全体の repr（float・true・null も Python の書式）', respond: { status: 200, text: '{"errors":{"message":"x","n":1.5,"t":true,"z":null}}' }, expected: { error: GitHubAPIError, message: 'GraphQL query error: {\'message\': \'x\', \'n\': 1.5, \'t\': True, \'z\': None}' } },
   { name: 'errors の文字列の repr は引用符を切り替える', respond: { status: 200, text: '{"errors":[{"message":"it\'s \\"q\\""}]}' }, expected: { error: GitHubAPIError, message: 'GraphQL query error: {\'message\': \'it\\\'s "q"\'}' } },
@@ -1475,7 +1450,7 @@ describe('executeGraphql', () => {
     const outcome = await whenStep('GraphQL のクエリを実行する', () => settledOf(() => client.executeGraphql(QUERY_GET_PROJECT_ID_USER, { owner: 'x', projectNumber: 1 })))
     await thenStep('Python と同じクラスとメッセージの例外を発生させる', async () => {
       await expect(replayAsync(outcome)).rejects.toBeInstanceOf(expected.error)
-      await expect(replayAsync(outcome)).rejects.toMatchObject({ message: expected.message.replace('{{GRAPHQL}}', () => `${server.url}/graphql`) })
+      await expect(replayAsync(outcome)).rejects.toMatchObject({ message: typeof expected.message === 'string' ? expected.message.replace('{{GRAPHQL}}', () => `${server.url}/graphql`) : expected.message })
       expect(server.problems()).toEqual([])
     })
   })

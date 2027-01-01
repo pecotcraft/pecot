@@ -4,7 +4,7 @@ import sodium from 'libsodium-wrappers'
 import { afterEach, describe, expect, it } from 'vitest'
 import { z } from 'zod'
 
-import { GitHubAuthError, GitHubRateLimitError } from '@pecot/workflow-core/infra/github/errors.js'
+import { GitHubAuthError, RateLimitStop } from '@pecot/workflow-core/infra/github/errors.js'
 import { GitHubClient } from '@pecot/workflow-core/infra/github/index.js'
 import { setEnvironment, useIsolatedEnvironment } from '../../../../../../libs/workflow-core/tests/_helpers/environment.js'
 import { installFakeExecutable, prependToPath } from '../../../../../../libs/workflow-core/tests/_helpers/fake-executables.js'
@@ -144,12 +144,12 @@ describe('readRepositories', () => {
     })
   })
 
-  it('利用の制限による 403 だと、リポの名前の誤りとせずに GitHubRateLimitError を投げる', async () => {
-    await explains('GitHub の API の利用の制限に達した場合のテストです。応答は 403 ですが、リポを読み取れない原因はリポの名前ではないので、`GitHubRateLimitError` を投げることを確認します。')
+  it('利用の制限による 403 だと、リポの名前の誤りとせずに RateLimitStop を投げる', async () => {
+    await explains('GitHub の API の利用の制限に達した場合のテストです。応答は 403 ですが、リポを読み取れない原因はリポの名前ではないので、`RateLimitStop` を投げることを確認します。')
     const { client } = await givenStep('acme/a の応答が、利用の制限による 403 になる', async () => await setUpGithub([rule('/repos/acme/a', 403, { message: 'API rate limit exceeded for user ID 1.' })]))
     const outcome = await whenStep('acme/a を読み取る', async () => await settledOf(async () => await readRepositories(client, ['acme/a'])))
-    await thenStep('GitHubRateLimitError を投げる', async () => {
-      await expect(replayAsync(outcome)).rejects.toBeInstanceOf(GitHubRateLimitError)
+    await thenStep('RateLimitStop を投げる', async () => {
+      await expect(replayAsync(outcome)).rejects.toBeInstanceOf(RateLimitStop)
     })
   })
 
@@ -353,6 +353,24 @@ describe('registerKeys', () => {
       expect(writes(github).map(each => each.line)).toHaveLength(3)
       expect(result).toEqual({ registered: [entry('repository', ['acme/c'])], failure: 'setting the secret PECOT_WORKFLOW_APP_PRIVATE_KEY of the repository acme/d failed with HTTP 403: Resource not accessible by integration' })
       expect(JSON.stringify(result)).not.toContain(PRIVATE_KEY_MARK)
+    })
+  })
+
+  it('secret の登録がレート制限で停止すると、登録を再開できる時刻を失敗の要約に含める', async () => {
+    await explains('登録がレート制限で停止する場合のテストです。残りの鍵を登録せず、登録を再開できる時刻を含む失敗の要約を返すことを確認します。')
+    const { github, client } = await givenStep('acme/c の secret の登録が、2026-12-31T01:00:00Z に解除されるレート制限で 403 になる', async () => {
+      await sodium.ready
+      const key = sodium.to_base64(sodium.crypto_box_keypair().publicKey, sodium.base64_variants.ORIGINAL)
+      const headers = { 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': '1798678800' }
+      return await setUpGithub([
+        rule('/repos/acme/c/actions/secrets/public-key', 200, { key_id: 'key-1', key }),
+        { match: { method: 'PUT' }, respond: { status: 403, headers, body: { message: 'API rate limit exceeded' } }, times: 10 },
+      ])
+    })
+    const result = await whenStep('リポの登録先に鍵を登録する', async () => await registerKeys(client, [REPOSITORY_TARGET], 'acme', { clientId: CLIENT_ID, pem: PRIVATE_KEY }))
+    thenStepSync('1 回の書き込みの後に停止し、再開できる時刻を返す', () => {
+      expect(writes(github)).toHaveLength(1)
+      expect(result).toEqual({ registered: [], failure: 'GitHub API rate limit reached; the remaining requests were not sent; try again after 2026-12-31T01:00:00Z' })
     })
   })
 

@@ -25,6 +25,7 @@ const PULL = '/repos/acme/demo/pulls/7'
 const TIMELINE = '/repos/acme/demo/issues/7/timeline'
 const REMOVED = { event: 'removed_from_merge_queue' }
 const ADDED = { event: 'added_to_merge_queue' }
+const FULL_PAGE = Array.from({ length: 100 }, () => ({ event: 'commented' }))
 const PASSED = [{ name: 'ci-result', status: 'completed', conclusion: 'success' }]
 const RUNNING = [{ name: 'ci-result', status: 'in_progress' }]
 
@@ -65,7 +66,7 @@ async function setUp(rules: readonly ResponseRule[]): Promise<{ readonly workspa
 describe('pr_wait', () => {
   it.for([
     { name: '外れた後に merge queue へ入れ直された PR', timeline: [once([]), get(TIMELINE, 200, [REMOVED, ADDED])], mode: 'ci', runs: RUNNING, limit: 2, expected: 'TIMEOUT' },
-    { name: '2 ページ目の timeline で merge queue から外れた PR', timeline: [once([]), { match: { method: 'GET', path: TIMELINE }, respond: { status: 200, body: [], headers: { link: `<{{GITHUB_API}}${TIMELINE}-next>; rel="next"` } }, times: 100 }, get(`${TIMELINE}-next`, 200, [REMOVED])], mode: 'ci', runs: RUNNING, limit: 60, expected: 'DEQUEUED' },
+    { name: '2 ページ目の timeline で merge queue から外れた PR', timeline: [once(FULL_PAGE), { match: { method: 'GET', path: TIMELINE }, respond: { status: 200, body: FULL_PAGE, headers: { link: `<{{GITHUB_API}}${TIMELINE}-next>; rel="next"` } }, times: 100 }, get(`${TIMELINE}-next`, 200, [REMOVED])], mode: 'ci', runs: RUNNING, limit: 60, expected: 'DEQUEUED' },
     { name: 'チェックがすべて成功した PR を merge で待つ', timeline: [get(TIMELINE, 200, [])], mode: 'merge', runs: PASSED, limit: 1, expected: 'TIMEOUT' },
   ])('$name を待つと、outcome に $expected を返す', { timeout: 30_000 }, async ({ name, timeline, mode, runs, limit, expected }) => {
     await explains(`読み直しをまたぐ状態のテストです。条件が「${name}」の場合に、結果の \`outcome\` が \`${expected}\` になることを確認します。`)

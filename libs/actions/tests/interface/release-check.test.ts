@@ -11,8 +11,10 @@ import { main } from '../../src/release-check.js'
 import { setEnvironment, useIsolatedEnvironment } from '../../../workflow-core/tests/_helpers/environment.js'
 import type { ResponseRule } from '../../../workflow-core/tests/_helpers/fake-github/server.js'
 import { explains } from '../_helpers/explains.js'
+import { notStopped, runLimitedAtEach } from '../_helpers/rate-limit-case.js'
 import { givenStep, givenStepSync, thenStep, whenStep } from '../_helpers/step.js'
 import { runActionCase, setUpProject, startGithub } from '../_helpers/action-case.js'
+import { restRule } from '../_helpers/github-rules.js'
 
 useIsolatedEnvironment()
 
@@ -23,6 +25,15 @@ function emptyList(kind: string): ResponseRule {
 }
 
 const NO_ALERTS: readonly ResponseRule[] = ['dependabot', 'code-scanning', 'secret-scanning'].map(kind => emptyList(kind))
+
+// Dependabot と secret scanning は、一覧の後に、機能が有効かどうかも読み取る
+const DISABLED: readonly ResponseRule[] = [
+  restRule('GET', '/repos/acme/demo/dependabot/alerts', 403, { message: 'Resource not accessible by integration' }),
+  restRule('GET', '/repos/acme/demo/vulnerability-alerts', 404, { message: 'Vulnerability alerts are disabled.' }),
+  emptyList('code-scanning'),
+  restRule('GET', '/repos/acme/demo/secret-scanning/alerts', 404, { message: 'Not Found' }),
+  restRule('GET', '/repos/acme/demo', 200, { security_and_analysis: { secret_scanning: { status: 'disabled' } } }),
+]
 
 describe('release check', () => {
   it('log-file のディレクトリが無ければ作り、出力の行を同じ順でそのファイルにも書く', async () => {
@@ -66,6 +77,19 @@ describe('release check', () => {
       expect(result.code).toBe(1)
       expect(result.stderr).toBe('error: GITHUB_REPOSITORY is not owner/repo: \'demo\'\n')
       expect(github.requests()).toEqual([])
+    })
+  })
+
+  it('どの要求にレート制限のエラーが返っても、次の要求を送信せずに失敗する', async () => {
+    await explains('`release-check` のレート制限のテストです。3 種類の alert の一覧と、機能が有効かどうかの読み取りの 1 件ずつにレート制限のエラーを返します。どの場合も、後の要求を送信せずに終了コード 1 と再実行の案内を返すことを確認します。')
+    givenStepSync('作業ディレクトリを作成する', () => setUpProject({ files: {} }))
+    const runs = await whenStep('エラーを返す要求を 1 件ずつ変えて、action を呼び出す', async () => await runLimitedAtEach(() => DISABLED, async (each) => {
+      const github = await startGithub(each)
+      return { ...await runActionCase(main, { token: TOKEN }), github }
+    }))
+    await thenStep('どの実行も、エラーの後に要求を送信せず、終了コード 1 と再実行の案内を返す', () => {
+      expect(notStopped(runs)).toEqual([])
+      expect(runs.length).toBeGreaterThanOrEqual(DISABLED.length)
     })
   })
 })

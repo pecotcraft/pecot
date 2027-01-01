@@ -4,8 +4,8 @@
 import { describe, expect, it } from 'vitest'
 
 import { JSON_NULL } from '../../../domain/json-null.js'
-import { GitHubAPIError, GitHubNotFoundError, GitHubRateLimitError } from '../errors.js'
-import { failure, graphqlData, graphqlError, graphqlRequests, restRequests, restResponse, startClient, useFakeGithub } from './fake-client.js'
+import { GitHubAPIError, GitHubNotFoundError, RateLimitStop } from '../errors.js'
+import { failure, graphqlData, graphqlError, graphqlRequests, notCompleted, restRequests, restResponse, startClient, useFakeGithub } from './fake-client.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
 import { givenStep, replayAsync, settledOf, thenStep, whenStep } from '../../../../tests/_helpers/step.js'
 
@@ -129,7 +129,7 @@ describe('createLinkedBranch', () => {
       const { client, server } = await startClient([graphqlData('CreateLinkedBranch', created)])
       return { client, server }
     })
-    const result = await whenStep('リンクしたブランチを作成する', async () => await client.createLinkedBranch('I_kwDOtest123', 'abc123def456', 'feat/test-branch'))
+    const result = await whenStep('リンクしたブランチを作成する', async () => await client.createLinkedBranch('I_kwDOtest123', 'abc123def456', 'feat/test-branch', notCompleted))
     await thenStep('input に issueId・oid・name だけを送信する', () => {
       expect(result).toBe('feat/test-branch')
       expect(graphqlRequests(server)).toEqual([{
@@ -146,7 +146,7 @@ describe('createLinkedBranch', () => {
       return { client, server }
     })
     await whenStep('リンクしたブランチを作成する', async () => {
-      await client.createLinkedBranch('I_1', 'abc', 'feat/cross-repo-branch', 'R_kwDOrepo456')
+      await client.createLinkedBranch('I_1', 'abc', 'feat/cross-repo-branch', notCompleted, 'R_kwDOrepo456')
     })
     await thenStep('input に含めて送信する', () => {
       expect(graphqlRequests(server)).toEqual([{
@@ -163,7 +163,7 @@ describe('createLinkedBranch', () => {
       return { client, server }
     })
     await whenStep('リンクしたブランチを作成する', async () => {
-      await client.createLinkedBranch('I_1', 'abc', 'n', '')
+      await client.createLinkedBranch('I_1', 'abc', 'n', notCompleted, '')
     })
     await thenStep('input に含めない', () => {
       expect(graphqlRequests(server)).toEqual([{ operation: 'CreateLinkedBranch', variables: { input: { issueId: 'I_1', oid: 'abc', name: 'n' } } }])
@@ -178,7 +178,7 @@ describe('createLinkedBranch', () => {
       const { client, server } = await startClient([nullBranch, graphqlData('GetBranchRefByNode', { node: { repository: { nameWithOwner: 'owner/repo', ref: { name: 'feat/x/1' } } } })])
       return { client, server }
     })
-    const outcome = await whenStep('リンクしたブランチを作成しようとする', async () => await settledOf(async () => await client.createLinkedBranch('I_1', 'abc', 'feat/x/1')))
+    const outcome = await whenStep('リンクしたブランチを作成しようとする', async () => await settledOf(async () => await client.createLinkedBranch('I_1', 'abc', 'feat/x/1', notCompleted)))
     await thenStep('GitHubAPIError を発生させる', async () => {
       await expect(replayAsync(outcome)).rejects.toMatchObject(failure(GitHubAPIError, 'GitHub did not create the linked branch: a branch named feat/x/1 already exists in owner/repo. Use another branch name, or delete that branch if nothing uses it'))
     })
@@ -193,7 +193,7 @@ describe('createLinkedBranch', () => {
       const { client } = await startClient([nullBranch, graphqlData('GetBranchRefByNode', { node: { repository: { nameWithOwner: 'owner/repo', ref: JSON_NULL } } })])
       return { client }
     })
-    const outcome = await whenStep('リンクしたブランチを作成しようとする', async () => await settledOf(async () => await client.createLinkedBranch('I_1', 'abc', 'n')))
+    const outcome = await whenStep('リンクしたブランチを作成しようとする', async () => await settledOf(async () => await client.createLinkedBranch('I_1', 'abc', 'n', notCompleted)))
     await thenStep('確かめる所を持つ GitHubAPIError を発生させる', async () => {
       await expect(replayAsync(outcome)).rejects.toMatchObject(failure(GitHubAPIError, 'GitHub did not create the linked branch n and gave no reason: check the branches of owner/repo for the same name, and that the token can write its contents'))
     })
@@ -205,7 +205,7 @@ describe('createLinkedBranch', () => {
       const { client, server } = await startClient([nullBranch, graphqlData('GetBranchRefByNode', { node: { nameWithOwner: 'owner/other', ref: { name: 'n' } } })])
       return { client, server }
     })
-    const outcome = await whenStep('リンクしたブランチを作成しようとする', async () => await settledOf(async () => await client.createLinkedBranch('I_1', 'abc', 'n', 'R_other')))
+    const outcome = await whenStep('リンクしたブランチを作成しようとする', async () => await settledOf(async () => await client.createLinkedBranch('I_1', 'abc', 'n', notCompleted, 'R_other')))
     await thenStep('GitHubAPIError を発生させる', async () => {
       await expect(replayAsync(outcome)).rejects.toMatchObject(failure(GitHubAPIError, 'GitHub did not create the linked branch: a branch named n already exists in owner/other. Use another branch name, or delete that branch if nothing uses it'))
     })
@@ -223,7 +223,7 @@ describe('createLinkedBranch', () => {
       const { client } = await startClient([nullBranch, rule])
       return { client }
     })
-    const outcome = await whenStep('リンクしたブランチを作成しようとする', async () => await settledOf(async () => await client.createLinkedBranch('I_1', 'abc', 'n')))
+    const outcome = await whenStep('リンクしたブランチを作成しようとする', async () => await settledOf(async () => await client.createLinkedBranch('I_1', 'abc', 'n', notCompleted)))
     await thenStep('GitHubAPIError を発生させる', async () => {
       await expect(replayAsync(outcome)).rejects.toMatchObject(failure(GitHubAPIError, 'GitHub did not create the linked branch n and gave no reason: check the branches of the repository for the same name, and that the token can write its contents'))
     })
@@ -237,7 +237,7 @@ describe('createLinkedBranch', () => {
       const message = 'GraphQL query error: {\'message\': "A branch named \'feat/existing-branch\' already exists"}'
       return { client, message }
     })
-    const outcome = await whenStep('リンクしたブランチを作成しようとする', async () => await settledOf(async () => await client.createLinkedBranch('I_1', 'abc', 'feat/existing-branch')))
+    const outcome = await whenStep('リンクしたブランチを作成しようとする', async () => await settledOf(async () => await client.createLinkedBranch('I_1', 'abc', 'feat/existing-branch', notCompleted)))
     await thenStep('GraphQL query error の GitHubAPIError を発生させる', async () => {
       await expect(replayAsync(outcome)).rejects.toMatchObject(failure(GitHubAPIError, message))
     })
@@ -489,15 +489,15 @@ describe('listOpenDependabotAlerts', () => {
     })
   })
 
-  it('レート制限による 403 が返ると、GitHubRateLimitError を発生させる', async () => {
-    await explains('`listOpenDependabotAlerts` のテストです。レート制限による 403 が返った場合に、`GitHubRateLimitError` が発生することを確認します。')
+  it('レート制限による 403 が返ると、RateLimitStop を発生させる', async () => {
+    await explains('`listOpenDependabotAlerts` のテストです。レート制限による 403 が返った場合に、`RateLimitStop` が発生することを確認します。')
     const { client } = await givenStep('ステータス 403 の応答を返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client } = await startClient([restResponse('GET', '/repos/owner/repo/dependabot/alerts', { status: 403, text: 'API rate limit exceeded' })])
       return { client }
     })
     const outcome = await whenStep('Dependabot の未解決の alert を取得しようとする', async () => await settledOf(async () => await client.listOpenDependabotAlerts('owner', 'repo')))
-    await thenStep('GitHubRateLimitError を発生させる', async () => {
-      await expect(replayAsync(outcome)).rejects.toBeInstanceOf(GitHubRateLimitError)
+    await thenStep('RateLimitStop を発生させる', async () => {
+      await expect(replayAsync(outcome)).rejects.toBeInstanceOf(RateLimitStop)
     })
   })
 })
@@ -638,15 +638,15 @@ describe('listOpenDependabotAlerts の next', () => {
     })
   })
 
-  it('429 が返ると、GitHubRateLimitError を発生させる', async () => {
-    await explains('`listOpenDependabotAlerts` のテストです。429 が返った場合に、ステータスコード 429 の `GitHubRateLimitError` が発生することを確認します。')
+  it('429 が返ると、RateLimitStop を発生させる', async () => {
+    await explains('`listOpenDependabotAlerts` のテストです。429 が返った場合に、`RateLimitStop` が発生することを確認します。')
     const { client } = await givenStep('ステータス 429 の応答を返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client } = await startClient([restResponse('GET', '/repos/owner/repo/dependabot/alerts', { status: 429, text: 'slow' })])
       return { client }
     })
     const outcome = await whenStep('Dependabot の未解決の alert を取得しようとする', async () => await settledOf(async () => await client.listOpenDependabotAlerts('owner', 'repo')))
-    await thenStep('GitHubRateLimitError を発生させる', async () => {
-      await expect(replayAsync(outcome)).rejects.toMatchObject({ name: 'GitHubRateLimitError', statusCode: 429 })
+    await thenStep('RateLimitStop を発生させる', async () => {
+      await expect(replayAsync(outcome)).rejects.toBeInstanceOf(RateLimitStop)
     })
   })
 })
@@ -813,15 +813,15 @@ describe('listActionsSecretNames', () => {
     })
   })
 
-  it('レート制限による 403 が返ると、GitHubRateLimitError のまま発生させる', async () => {
-    await explains('`listActionsSecretNames` のテストです。レート制限による 403 が返った場合に、`undefined` を返さず `GitHubRateLimitError` が発生することを確認します。')
+  it('レート制限による 403 が返ると、RateLimitStop を発生させる', async () => {
+    await explains('`listActionsSecretNames` のテストです。レート制限による 403 が返った場合に、`undefined` を返さず `RateLimitStop` が発生することを確認します。')
     const { client } = await givenStep('ステータス 403 の応答を返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client } = await startClient([restResponse('GET', '/repos/owner/repo/actions/secrets', { status: 403, text: 'API rate limit exceeded' })])
       return { client }
     })
     const outcome = await whenStep('Actions の secret の名前を取得しようとする', async () => await settledOf(async () => await client.listActionsSecretNames('owner', 'repo', 'repository')))
-    await thenStep('GitHubRateLimitError のまま発生させる', async () => {
-      await expect(replayAsync(outcome)).rejects.toBeInstanceOf(GitHubRateLimitError)
+    await thenStep('RateLimitStop を発生させる', async () => {
+      await expect(replayAsync(outcome)).rejects.toBeInstanceOf(RateLimitStop)
     })
   })
 })

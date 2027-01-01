@@ -460,6 +460,15 @@ Given(/^GitHub が、(組織 acme|`acme\/a`) の secret の登録を拒否する
   stateOf(this).overrides.push(rule('PUT', `${scopeOf(target)}/actions/secrets/${PRIVATE_KEY_NAME}`, 403, FORBIDDEN))
 })
 
+Given('GitHub が、`acme\\/a` への App の秘密鍵の登録の 1 回目の要求だけを、502 のエラーで拒否する', function (this: World) {
+  stateOf(this).overrides.push({ ...rule('PUT', `/repos/acme/a/actions/secrets/${PRIVATE_KEY_NAME}`, 502, { message: 'Server Error' }), times: 1 })
+})
+
+Given('利用者が、GitHub の作成画面で、`acme\\/a` のワークフロー用の App を作成した', function (this: World) {
+  // app_create が URL を提示すると、createsApp が作成画面を開いて App を作成する
+  stateOf(this).rules.push(...registration('/repos/acme/a'), ...repositoryKeys('acme/a'), conversion('acme'))
+})
+
 Given('GitHub が、一時コードの交換を拒否する', function (this: World) {
   stateOf(this).overrides.push(rule('POST', `/app-manifests/${CODE}/conversions`, 404, NOT_FOUND))
 })
@@ -474,6 +483,10 @@ When(/^利用者が、App の名前に `([\w-]+)` を指定して、(`[\w./-]+`)
 
 When(/^利用者が、鍵の登録先に(組織|リポジトリ)を指定して、(`[^、]+`) で使用する App を、GitHub の作成画面で作成する$/u, async function (this: World, target: string, repositories: string) {
   await callAppCreate(this, inputFor(repositories, { registration: target === '組織' ? 'organization' : 'repository' }))
+})
+
+When('`app_create` が、App の鍵を登録する', async function (this: World) {
+  await callAppCreate(this, inputFor('`acme/a`', { registration: 'repository' }))
 })
 
 When('利用者が、`acme\\/a` で使用する App の名前を、GitHub の作成画面で `acme-bot` に変更して作成する', async function (this: World) {
@@ -570,6 +583,16 @@ Then(/^(組織 acme|`[\w.-]+\/[\w.-]+`) に、(secret|variable) `([A-Z_]+)` が 
 
 Then(/^(組織 acme|`[\w.-]+\/[\w.-]+`) に、App の鍵が 1 組登録される$/u, function (this: World, target: string) {
   checkKeyPair(this, scopeOf(target))
+})
+
+Then('`acme\\/a` に、App の鍵が登録される', function (this: World) {
+  const statuses = stateOf(this).github?.statuses() ?? []
+  const requests = stateOf(this).github?.requests() ?? []
+  const registered = requests.filter((_, index) => statuses.at(index) === 201).map(request => request.type === 'rest' ? `${request.method} ${request.path}` : '')
+  for (const expected of [`PUT /repos/acme/a/actions/secrets/${PRIVATE_KEY_NAME}`, 'POST /repos/acme/a/actions/variables']) {
+    if (!registered.includes(expected)) throw new Error(`${expected} が成功していない: ${registered.join(' / ')}`)
+  }
+  checkRegistered(this, [['repository', ['acme/a']]])
 })
 
 Then(/^(組織 acme|`[\w.-]+\/[\w.-]+`) に、App の鍵が登録されない$/u, function (this: World, target: string) {

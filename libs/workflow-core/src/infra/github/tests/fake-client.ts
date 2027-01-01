@@ -7,7 +7,7 @@
 //     サーバのテストダブルとクライアントを作る。rules は graphqlData・graphqlError・restResponse で作る。
 import { afterEach, expect } from 'vitest'
 
-import { startFakeGithub } from '../../../../tests/_helpers/fake-github/server.js'
+import { startFakeGithub, timesOf } from '../../../../tests/_helpers/fake-github/server.js'
 import type { FakeGithub, RecordedRequest, ResponseRule, ResponseSpec } from '../../../../tests/_helpers/fake-github/server.js'
 import { setEnvironment, useIsolatedEnvironment } from '../../../../tests/_helpers/environment.js'
 import { installFakeGh, prependToPath } from '../../../../tests/_helpers/fake-executables.js'
@@ -77,8 +77,16 @@ export function graphqlError(operation: string, message: string, times = 1): Res
 /**
 REST の応答
 */
-export function restResponse(method: string, path: string, respond: ResponseSpec, times = 1): ResponseRule {
+export function restResponse(method: string, path: string, respond: ResponseSpec, times = timesOf(respond)): ResponseRule {
   return { match: { method, path }, respond, times }
+}
+
+/**
+レート制限の残りの取得への応答
+*/
+export function remainingRequests(): ResponseRule {
+  const resource = { limit: 5000, used: 0, remaining: 5000, reset: 1_800_000_000 }
+  return restResponse('GET', '/rate_limit', { status: 200, body: { resources: { core: resource, graphql: resource } } })
 }
 
 /**
@@ -93,6 +101,14 @@ export function restRequests(server: FakeGithub): readonly Extract<RecordedReque
 */
 export function graphqlRequests(server: FakeGithub): readonly { readonly operation: string, readonly variables: unknown }[] {
   return server.requests().filter(request => request.type === 'graphql').map(({ operation, variables }) => ({ operation, variables }))
+}
+
+/**
+再送の前の完了の判定。完了した変更が無い
+*/
+export async function notCompleted(): Promise<undefined> {
+  await Promise.resolve()
+  return undefined
 }
 
 type ErrorClass = new (message: string) => Error

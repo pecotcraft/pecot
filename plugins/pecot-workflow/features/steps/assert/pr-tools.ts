@@ -30,9 +30,11 @@ import type { Sandbox } from '../../../cli/tests/parity/setup.js'
 
 import { fakeGit, RESULT as COMMON_RESULT, stateOf as commonStateOf } from './common-tools-world.js'
 import { createDoubleSandbox, doublesOf, respondToPush } from './doubles.js'
+import type { GithubReadRelay } from './github-relay.js'
 import { callWithOpsRuns, hasOpsRuns } from './ops-runs.js'
 
 const MINUTE = 60 * 1000
+const LOOPBACK = '127.0.0.1,localhost'
 // 添付のツールの、すべての呼び出しの合計の上限。step の上限（25 分）より短くする
 const ATTACHMENT_TIMEOUT = 20 * MINUTE
 const HEAD_SHA = '1111111111111111111111111111111111111111'
@@ -56,6 +58,8 @@ export interface PrToolsState {
   isGhe: boolean
   github: FakeGithub | undefined
   relay: GheRelay | undefined
+  // GitHub の PR の読み取りを記録する Scenario だけで使う
+  readRelay: GithubReadRelay | undefined
   result: Result | undefined
   outcome: CallToolOutcome | undefined
   clone: { readonly directory: string, readonly snapshot: string } | undefined
@@ -70,7 +74,7 @@ const STATES = new WeakMap<World, PrToolsState>()
 export function stateOf(world: World): PrToolsState {
   const found = STATES.get(world)
   if (found !== undefined) return found
-  const created: PrToolsState = { sandbox: undefined, input: undefined, rules: [], isGhe: false, github: undefined, relay: undefined, result: undefined, outcome: undefined, clone: undefined, temporary: [], closers: [], restore: undefined }
+  const created: PrToolsState = { sandbox: undefined, input: undefined, rules: [], isGhe: false, github: undefined, relay: undefined, readRelay: undefined, result: undefined, outcome: undefined, clone: undefined, temporary: [], closers: [], restore: undefined }
   STATES.set(world, created)
   return created
 }
@@ -158,7 +162,7 @@ async function connect(state: PrToolsState, client: Client, directory: string | 
   state.closers.push(async () => {
     await client.close()
   })
-  await client.connect(new StdioClientTransport({ command: process.execPath, args: [BUILT_SERVER], env: { ...definedEnvironment(), NODE_USE_ENV_PROXY: '1' }, cwd: directory, stderr: 'inherit' }))
+  await client.connect(new StdioClientTransport({ command: process.execPath, args: [BUILT_SERVER], env: { ...definedEnvironment(), NODE_USE_ENV_PROXY: '1', ...state.readRelay !== undefined && { PECOT_GITHUB_API_URL: state.readRelay.url, NO_PROXY: LOOPBACK, no_proxy: LOOPBACK } }, cwd: directory, stderr: 'inherit' }))
 }
 
 export async function callTool(world: World, name: string, input: Readonly<Record<string, unknown>>, signal?: AbortSignal): Promise<void> {

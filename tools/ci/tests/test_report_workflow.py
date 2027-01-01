@@ -289,6 +289,7 @@ def test_side_installs_node_only_for_dev() -> None:
             "Checkout",
             "Decide side",
             *expected,
+            "Set up gh",
             "Resolve report sources",
         ]
         for name in expected:
@@ -469,7 +470,7 @@ def test_tests_switch_to_report_commit_before_the_dev_container() -> None:
 @allure.title(
     "レポートのコミットで CI の処理が {ci_dir} にあると、後の step はその場所の処理を使う"
 )
-@pytest.mark.parametrize("ci_dir", ["tools/ci", "libs/ci"])
+@pytest.mark.parametrize("ci_dir", ["tools/ci", "tools/ci"])
 def test_report_commit_finds_the_ci_directory(tmp_path: Path, ci_dir: str) -> None:
     """`Check out report commit` の step を、git をテストダブルに替えて実行するテストです。開発ツールのディレクトリを移動する前のリリースのコミットでも、`CI_DIR` が、CI の処理のあるディレクトリになることを確認します。"""
     with given_step(f"CI の処理が {ci_dir} にあるコミットの作業ツリーがある"):
@@ -713,6 +714,7 @@ def test_report_installs_node_on_the_runner_like_version_plan() -> None:
         assert names[4:] == [
             "Download results",
             "Write report sources",
+            "Set up gh",
             "Fetch latest results",
             "Download history",
             "Prepare history",

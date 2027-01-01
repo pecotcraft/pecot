@@ -1,8 +1,7 @@
 // tracker-sync の source security と、source の入力の振る舞い（PA-TRACKER-SYNC-47〜99）を、action の処理をプロセス内で呼んで確かめる。GitHub はサーバのテストダブルにする。
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 import { setEnvironment, useIsolatedEnvironment } from '../../../workflow-core/tests/_helpers/environment.js'
-import { useFakeDelay } from '../../../workflow-core/tests/_helpers/fake-delay.js'
 import type { RecordedRequest, ResponseRule } from '../../../workflow-core/tests/_helpers/fake-github/server.js'
 import { startGithub } from '../_helpers/action-case.js'
 import type { ActionResult } from '../_helpers/action-case.js'
@@ -33,10 +32,7 @@ import { givenStep, givenStepSync, thenStep, whenStep } from '../_helpers/step.j
 import { verifies } from '../_helpers/verifies.js'
 
 // 変更の要求の間隔の待機を、待たずに終える
-vi.mock('node:timers/promises', async () => await import('../../../workflow-core/tests/_helpers/fake-delay.js'))
-
 useIsolatedEnvironment()
-useFakeDelay()
 
 async function sync(inputs: Readonly<Record<string, string>> = {}): Promise<ActionResult> {
   return await runSync('security', inputs)
@@ -255,15 +251,15 @@ describe('tracker sync', () => {
     it('Tracker の作成が失敗すると、Tracker の error の行を出して step を失敗にする', async (context) => {
       await verifies(context, 'PA-TRACKER-SYNC-89')
       await verifies(context, 'PA-TRACKER-SYNC-90')
-      await explains('Tracker の作成が失敗した場合のテストです。`error: Tracker: GitHub API error: 502` の行を標準エラーに出力して step を失敗にすることを確認します。')
+      await explains('Tracker の作成が失敗した場合のテストです。`error: Tracker: GitHub API error: 422` の行を標準エラーに出力して step を失敗にすることを確認します。')
       await givenStep('Tracker の作成が失敗する GitHub のテストダブルを作成する', async () => {
         freezeClock()
         prepareSync()
-        await startGithub([...listings(ONE_DEPENDABOT, []), createdTracker(12, 502)])
+        await startGithub([...listings(ONE_DEPENDABOT, []), createdTracker(12, 422)])
       })
       const result = await whenStep('tracker-sync の action を呼び出す', async () => await sync())
       await thenStep('終了コードと Tracker の error の行を検証する', () => {
-        expect(result).toEqual({ code: 1, stdout: '', stderr: 'error: Tracker: GitHub API error: 502\n' })
+        expect(result).toEqual({ code: 1, stdout: '', stderr: 'error: Tracker: GitHub API error: 422\n' })
       })
     })
 
@@ -909,7 +905,7 @@ describe('tracker sync', () => {
 
   it.for([
     { name: 'GitHub API がエラーを返す', failure: issueList([], 500), stderr: 'error: could not list issues: GitHub API error: 500\n' },
-    { name: '接続が切れる', failure: { ...issueList([]), respond: { status: 200, disconnect: true } }, stderr: 'error: could not list issues: other side closed\n' },
+    { name: '接続が切れる', failure: { ...issueList([]), respond: { status: 200, disconnect: true }, times: 4 }, stderr: 'error: could not list issues: other side closed\n' },
     { name: '応答が JSON でない', failure: { ...issueList([]), respond: { status: 200, text: '' } }, stderr: 'error: Unexpected end of JSON input\n' },
   ])('Issue の一覧を読むとき $name と、何も書かずに step を失敗にする', async (row, context) => {
     await verifies(context, 'PA-TRACKER-SYNC-83')

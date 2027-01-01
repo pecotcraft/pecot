@@ -346,7 +346,7 @@ Feature: 共通ルール
     @component-integration @scenario-pecot-workflow-common-rules-074
     Scenario: 画像を送信した後に GitHub がワークフローの起動を拒否すると、リポジトリに残った一時的なブランチの名前を返す
       Given PR の本文に、手元の画像 `screen.png` の参照がある
-      And GitHub が、ワークフローの起動をサーバのエラーで拒否する
+      And GitHub が、ワークフローの起動を権限の不足で拒否する
       When エージェントが、PR に `screen.png` を添付する
       Then 画像の添付が失敗する
       And リポジトリに残った一時的なブランチの名前が返される
@@ -667,3 +667,71 @@ Feature: 共通ルール
 
   @req-pecot-workflow-common-rules-029
   Rule: pecot-workflow は、pecot のテンプレートで本文を作成すると、GitHub が同じ画面に表示する情報を、本文に記載しない
+
+  @req-pecot-workflow-common-rules-030
+  Rule: ツールは、CI かワークフローの実行の完了を待つ間、GitHub の情報が変わらないと、GitHub の API のレート制限の残りを減らさない
+
+    @system @scenario-pecot-workflow-common-rules-075
+    Scenario: CI が実行中のまま変わらない PR で CI の完了を待つと、2 回目の読み取りの後も、レート制限の残りは 1 回目の読み取りの後と同じになる
+      Given GitHub に、CI が実行中の PR がある
+      When エージェントが、PR の CI の完了を待つ
+      Then 2 回目の読み取りの後のレート制限の残りが、1 回目の読み取りの後と同じになる
+      And CI の完了の後に、CI の成功が返される
+
+    @system @scenario-pecot-workflow-common-rules-076
+    Scenario: 画像を添付するワークフローが実行中のまま変わらないと、2 回目の読み取りの後も、レート制限の残りは 1 回目の読み取りの後と同じになる
+      Given PR の本文に、手元の画像 `before.png` の参照がある
+      And 画像を添付するワークフローが、読み取りの 2 回目まで実行中のまま変わらない
+      When エージェントが、PR に `before.png` を添付する
+      Then 2 回目の読み取りの後のレート制限の残りが、1 回目の読み取りの後と同じになる
+      And 本文の `before.png` の参照が、アップロードされた画像の URL に変わる
+
+    @system-integration @github @scenario-pecot-workflow-common-rules-081
+    Scenario: GitHub Actions の CI が実行中の PR で CI の完了を待つと、前の読み取りから変わらない情報の読み取りで、レート制限の残りを減らさない
+      Given GitHub に、GitHub Actions の CI が 20 秒以上実行中になる PR がある
+      When エージェントが、PR の CI の完了を待つ
+      Then 前の読み取りから変わらない情報の読み取りで、レート制限の残りが減らない
+
+  @req-pecot-workflow-common-rules-031
+  Rule: ツールは、もし GitHub の一時的なエラーか接続の失敗で要求が失敗したなら、同じ要求を最大 3 回再送する
+
+    @system @scenario-pecot-workflow-common-rules-077
+    Scenario: GitHub がワークフローの実行の状態の取得に 502 のエラーを 1 回返すと、取得の要求を再送し、画像を添付する
+      Given PR の本文に、手元の画像 `before.png` の参照がある
+      And GitHub が、実行の状態の 1 回目の取得にだけ、502 のエラーを返す
+      When エージェントが、PR に `before.png` を添付する
+      Then 本文の `before.png` の参照が、アップロードされた画像の URL に変わる
+
+    @system @scenario-pecot-workflow-common-rules-078
+    Scenario: GitHub が App の鍵の登録に 502 のエラーを 1 回返すと、登録の要求を再送し、`acme/a` に鍵を登録する
+      Given 利用者が、GitHub の作成画面で、`acme/a` のワークフロー用の App を作成した
+      And GitHub が、`acme/a` への App の秘密鍵の登録の 1 回目の要求だけを、502 のエラーで拒否する
+      When `app_create` が、App の鍵を登録する
+      Then `acme/a` に、App の鍵が登録される
+
+  @req-pecot-workflow-common-rules-032
+  Rule: ツールは、もし GitHub が変更を完了した後に一時的なエラーを返したなら、同じ変更を重複させない
+
+    @system @scenario-pecot-workflow-common-rules-079
+    Scenario: GitHub が画像を添付するワークフローを開始した後に 502 のエラーを返すと、ワークフローを 1 回だけ実行し、画像を添付する
+      Given PR の本文に、手元の画像 `before.png` の参照がある
+      And GitHub が、画像を添付するワークフローを開始した後に、502 のエラーを返す
+      When エージェントが、PR に `before.png` を添付する
+      Then 画像を添付するワークフローが、1 回だけ実行される
+      And 本文の `before.png` の参照が、アップロードされた画像の URL に変わる
+
+  @req-pecot-workflow-common-rules-033
+  Rule: ツールは、もしレート制限が原因で処理を停止したなら、処理を再開できる時刻を返す
+
+    @system @scenario-pecot-workflow-common-rules-080
+    Scenario: GitHub がワークフローの実行の状態の取得に、解除の時刻が 2026-12-31T01:00:00Z のレート制限エラーを返すと、画像の添付を再開できる時刻として、その時刻を返す
+      Given PR の本文に、手元の画像 `before.png` の参照がある
+      And GitHub が、実行の状態の取得を、解除の時刻が 2026-12-31T01:00:00Z のレート制限エラーで拒否する
+      When エージェントが、PR に `before.png` を添付する
+      Then 処理を再開できる時刻として、2026-12-31T01:00:00Z が返される
+
+  @req-pecot-workflow-common-rules-034
+  Rule: どのスキルも、もし `pecot-github-ops.yml` の操作がレート制限で停止したなら、操作を再び起動せずに、再実行できる時刻を利用者に報告する
+
+  @req-pecot-workflow-common-rules-035
+  Rule: どのスキルも、`pecot-github-ops.yml` の実行の完了を待つ間、実行の状態を 30 秒以上の間隔で読み取る

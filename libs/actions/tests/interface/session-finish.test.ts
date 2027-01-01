@@ -3,19 +3,17 @@
 import { copyFileSync, existsSync, rmSync } from 'node:fs'
 import path from 'node:path'
 
-import { describe, expect, it, vi } from 'vitest'
-
-// vi.useFakeTimers は HTTP の待ちも進めてしまうので、待機だけを fake-delay のテストダブルに替える
-vi.mock('node:timers/promises', async () => await import('../../../workflow-core/tests/_helpers/fake-delay.js'))
+import { describe, expect, it } from 'vitest'
 
 import { main } from '../../src/session-finish.js'
 import { useIsolatedEnvironment } from '../../../workflow-core/tests/_helpers/environment.js'
-import { delay, useFakeDelay } from '../../../workflow-core/tests/_helpers/fake-delay.js'
+import { delay } from '../../../workflow-core/tests/_helpers/fake-delay.js'
 import type { RecordedRequest, ResponseRule } from '../../../workflow-core/tests/_helpers/fake-github/server.js'
 import { gitForTest } from '../../../workflow-core/tests/_helpers/git-repository.js'
 import { prerequisitesRule } from '../../../workflow-core/tests/_helpers/prerequisites.js'
 import type { IssueSpec, TargetSpec } from '../../../workflow-core/tests/_helpers/prerequisites.js'
 import { explains } from '../_helpers/explains.js'
+import { notStopped, runLimitedAtEach } from '../_helpers/rate-limit-case.js'
 import { givenStep, givenStepSync, thenStep, whenStep } from '../_helpers/step.js'
 import { verifies } from '../_helpers/verifies.js'
 import { runActionCase, setUpProject, startGithub } from '../_helpers/action-case.js'
@@ -23,7 +21,6 @@ import type { ActionResult, ProjectFixture, RunningGithub } from '../_helpers/ac
 import { graphqlRule, requestLabels, restRule, STALE_OPTION_TEXT, staleOptionUpdate } from '../_helpers/github-rules.js'
 
 useIsolatedEnvironment()
-useFakeDelay()
 
 type Inputs = Readonly<Record<string, string | undefined>>
 
@@ -34,7 +31,7 @@ const SECOND_PROJECT = 'second'
 const KIND_WARNING_NOT_CLOSED = /^warning: reading Issue #12 failed: GraphQL query error: Server error '500 Internal Server Error' for url '[^']+'\n {2}For more information check: [^\n]+\/500; not closed\n/mu
 const MERGED = 'GetPullRequestForFinish'
 const CLEANUP: Inputs = { pr: 'acme/demo/21' }
-const KIND_FAILURE: ResponseRule = { match: { operation: 'GetIssueKind' }, respond: { status: 500, body: { message: 'Server Error' } }, times: 1 }
+const KIND_FAILURE: ResponseRule = { match: { operation: 'GetIssueKind' }, respond: { status: 500, body: { message: 'Server Error' } }, times: 4 }
 // eslint-disable-next-line unicorn/no-null -- 応答の形（PR が無いと null）
 const NO_PULL_REQUEST = { repository: { pullRequest: null } }
 
@@ -386,10 +383,10 @@ describe('session finish', () => {
 
   it('PR がマージされていないなら、何も変えない', async (context) => {
     await verifies(context, 'PA-SESSION-FINISH-25')
-    await explains('`session-finish` の action のテストです。PR がマージされていない場合に、PR を読む以外の要求を送信せず、何も変更しないことを確認します。')
+    await explains('`session-finish` の action のテストです。PR がマージされていない場合に、レート制限の残りと PR を読む以外の要求を送信せず、何も変更しないことを確認します。')
     const result = await finish(mergedRules({ state: 'OPEN' }, []))
     await thenStep('何も変えない', () => {
-      expect(operationsOf(result)).toStrictEqual([MERGED])
+      expect(operationsOf(result)).toStrictEqual(['GET /rate_limit', MERGED])
     })
   })
 
@@ -425,7 +422,7 @@ describe('session finish', () => {
 
   it.for([
     { title: 'PR が無い', rules: [graphqlRule(MERGED, NO_PULL_REQUEST)], expected: 'error: PR not found: acme/demo/21\n' },
-    { title: 'PR を取得できない', rules: [{ match: { operation: MERGED }, respond: { status: 502, body: { message: 'Bad Gateway' } }, times: 1 }], expected: 'error: GraphQL query error: ' },
+    { title: 'PR を取得できない', rules: [{ match: { operation: MERGED }, respond: { status: 502, body: { message: 'Bad Gateway' } }, times: 4 }], expected: 'error: GraphQL query error: ' },
   ])('次の場合は（$title）、終了コード 1 で終わる', async (row, context) => {
     await verifies(context, 'PA-SESSION-FINISH-27')
     await explains('`session-finish` の action のテストです。PR が存在しない場合と取得が失敗した場合は、標準出力へ何も出力せず、step を失敗にすることを確認します。')
@@ -557,6 +554,19 @@ describe('session finish', () => {
         })
         expect(writesOf(result)).toStrictEqual([])
       })
+    })
+  })
+
+  it('どの要求にレート制限のエラーが返っても、次の要求を送信せずに失敗する', async () => {
+    await explains('`session-finish` のレート制限のテストです。Issue を close し、待つ Issue の列を変更する実行の要求の 1 件ずつにレート制限のエラーを返します。どの場合も、後の要求を送信せずに終了コード 1 と再実行の案内を返すことを確認します。')
+    givenStepSync('プロジェクトの設定を持つ一時のリポを作成する', () => prepare({}))
+    const runs = await whenStep('エラーを返す要求を 1 件ずつ変えて、action を呼び出す', async () => await runLimitedAtEach(() => [...WAITING_RULES, READY_WRITE_13], async (each) => {
+      const github = await startGithub(each)
+      return { ...await runActionCase(main, { token: 'dummy-token', ...CLEANUP }), github }
+    }))
+    await thenStep('どの実行も、エラーの後に要求を送信せず、終了コード 1 と再実行の案内を返す', () => {
+      expect(notStopped(runs)).toEqual([])
+      expect(runs.length).toBeGreaterThanOrEqual(WAITING_RULES.length)
     })
   })
 })

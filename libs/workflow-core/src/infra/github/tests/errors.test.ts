@@ -3,7 +3,7 @@ import { explains } from '../../../../tests/_helpers/explains.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../../tests/_helpers/step.js'
 
 import { PecotError } from '../../../domain/errors.js'
-import { asNotFoundError, GitHubAPIError, GitHubAuthError, GitHubNotFoundError, GitHubRateLimitError, isClosedByAnotherRequest } from '../errors.js'
+import { asNotFoundError, GitHubAPIError, GitHubAuthError, GitHubNotFoundError, isClosedByAnotherRequest } from '../errors.js'
 
 describe('GitHubAPIError', () => {
   it('基本的なエラーは状態コードと本文を持たない', async () => {
@@ -51,9 +51,8 @@ describe('継承', () => {
   it.each<[string, GitHubAPIError]>([
     ['GitHubAuthError', new GitHubAuthError('認証エラー')],
     ['GitHubNotFoundError', new GitHubNotFoundError('リソースが見つかりません')],
-    ['GitHubRateLimitError', new GitHubRateLimitError('レート制限')],
   ])('%s は GitHubAPIError を継承し、クラス名を name に持つ', async (name, errorToCheck) => {
-    await explains('認証・未検出・レート制限のエラー型のテストです。いずれも `GitHubAPIError` を継承し、クラス名を `name` に持つことを確認します。')
+    await explains('認証・未検出のエラー型のテストです。どちらも `GitHubAPIError` を継承し、クラス名を `name` に持つことを確認します。')
     const error = givenStepSync(`${name} のエラーがある`, () => errorToCheck)
     const actual = whenStepSync('エラーのクラス名を読み出す', () => error.name)
     thenStepSync('GitHubAPIError を継承し、クラス名を name に持つ', () => {

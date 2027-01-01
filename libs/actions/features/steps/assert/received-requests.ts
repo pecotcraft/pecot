@@ -7,7 +7,7 @@ import { DEFAULT_API_VERSION } from '@pecot/workflow-core/infra/github/client.js
 import { readFakeCalls } from '../../../../workflow-core/tests/_helpers/fake-executables.js'
 import { requireInterval } from '../../../../workflow-core/tests/_helpers/fake-github/request-interval.js'
 import { overlappedPositions } from '../../../../workflow-core/tests/_helpers/fake-github/request-order.js'
-import { ATTACH_BRANCH, FIELDS, REPOSITORY, TOKEN_ISSUE_PATH, TOKEN_REVOKE_PATH } from '../../support/repository-responses.js'
+import { ATTACH_BRANCH, FIELDS, PULL_REQUEST, REPOSITORY, TOKEN_ISSUE_PATH, TOKEN_REVOKE_PATH } from '../../support/repository-responses.js'
 import { boardScenarioOf, onlyCard } from '../../support/board.js'
 import { receivedRequests } from '../../support/received-requests.js'
 import type { ReceivedRequest } from '../../support/received-requests.js'
@@ -128,6 +128,7 @@ const TARGETS: readonly (readonly [RegExp, (number: string) => string])[] = [
   [/^#(\d+) のカードの変更の$/u, number => `UpdateProjectItemField PVTI_${number} `],
   [/^#(\d+) の前提の読み取りの$/u, number => `GetIssuePrerequisites #${number}`],
   [/^カードの削除の$/u, () => 'DeleteProjectItem'],
+  [/^欄の取得の$/u, () => 'GetProjectFieldsUser'],
   [/^レート制限の残りの取得の$/u, () => 'GET /rate_limit'],
   [/^#(\d+) を閉じる$/u, number => `PATCH /repos/${REPOSITORY}/issues/${number}`],
 ]
@@ -150,11 +151,21 @@ function requireNothingAfterRejection(world: World, received: readonly ReceivedR
   if (last !== 'pr edit' || later.length > 0) throw new Error(`画像の添付の要求の後に、ほかの要求を送信しました: ${[...later, `gh ${last ?? ''}`].join(' / ')}`)
 }
 
+// PR の取得の要求は gh が送信する。gh の最後の呼び出しと、GitHub サーバのテストダブルが受信した要求で確認する
+function requireNothingAfterPullRead(world: World, received: readonly ReceivedRequest[]): void {
+  const last = readFakeCalls(stateOf(world).bin, 'gh').at(-1)?.join(' ')
+  if (last !== `api repos/${REPOSITORY}/pulls/${String(PULL_REQUEST)}` || received.length > 0) throw new Error(`PR の取得の要求の後に、ほかの要求を送信しました: ${[`gh ${last ?? ''}`, ...received.map(each => labelOf(each))].join(' / ')}`)
+}
+
 // ワークフローのほかの job の要求は、トークンで区別する
 Then(/^GitHub が、(.+)要求の後に、ほかの要求を受信しない$/u, function (this: World, target: string) {
   const received = receivedRequests(this)
   if (target === '画像の添付の') {
     requireNothingAfterRejection(this, received)
+    return
+  }
+  if (target === 'PR の取得の') {
+    requireNothingAfterPullRead(this, received)
     return
   }
   const start = labelStartOf(target)

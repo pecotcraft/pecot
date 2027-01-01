@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- World を step で書き換える */
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのは Scenario の一時ディレクトリの下だけ */
 // 4 つのワークフローを、runner のテストダブルで最後まで実行して確認する step
+import { spawnSync } from 'node:child_process'
 import { generateKeyPairSync } from 'node:crypto'
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -32,6 +33,8 @@ import { setStepLog } from '../../support/step-log.js'
 import { SANDBOX_TIMEOUT, sandboxWorldOf, testMethodOf } from '../../support/test-methods.js'
 import { ConcurrencyGroups } from '../../support/concurrency-groups.js'
 import { installExecutable, installGit } from '../../support/executables.js'
+import type { ExecutableResponse } from '../../support/executables.js'
+import { requireFailed } from '../../support/action-results.js'
 import {
   boardForNewFields,
   boardWithWaitingIssue,
@@ -58,6 +61,8 @@ import {
   REPOSITORY_SETTINGS,
   repositorySettings,
   TASK_BRANCH,
+  TOKEN_REVOKE_PATH,
+  tokenRevocation,
   WAITING_ISSUE,
   WAITING_ITEM,
   workflowSetup,
@@ -66,7 +71,6 @@ import { parseWorkflowFile, readWorkflowFile, templateOf, WORKFLOWS } from '../.
 import type { WorkflowFile } from '../../support/workflow-file.js'
 import { GITHUB_TOKEN, runWorkflow } from '../../support/workflow-runner.js'
 import type { ActionDouble, ActionResult, RunRequest, StepRun, WorkflowRun } from '../../support/workflow-runner.js'
-import { requireFailed } from './action-runs.js'
 
 const APP_TOKEN = 'app-installation-token'
 const APP_CLIENT_ID = 'Iv23li0000000000'
@@ -152,6 +156,18 @@ interface ClaudeCodeEnvironment {
   readonly isReady: boolean
 }
 
+/**
+gh がエラーで終了する、PR か PR の差分の読み取り
+*/
+export interface GhFailure {
+  readonly call: 'diff' | 'read'
+  /**
+  gh の標準エラーの行
+  */
+  readonly message: string
+  readonly isOnce: boolean
+}
+
 interface RunState {
   readonly root: string
   readonly bin: string
@@ -165,6 +181,7 @@ interface RunState {
   GitHub がエラーを返す要求。responses より優先する
   */
   readonly rejections: ResponseRule[]
+  readonly ghFailures: GhFailure[]
   readonly remaining: RemainingRequests
   readonly attachments: AttachmentScenario
   /**
@@ -203,6 +220,7 @@ export function stateOf(world: World): RunState {
     claudeCode: { isAppInstalled: true, isReady: true },
     responses: [],
     rejections: [],
+    ghFailures: [],
     remaining: { core: 5000, graphql: 5000 },
     attachments: createAttachmentScenario(),
     attempt: 1,
@@ -446,32 +464,47 @@ function endReview(review: ReviewScenario | undefined, inputs: Readonly<Record<s
   return isOverLimit ? { isSuccess: false, outputs } : { isSuccess: true, outputs: { ...outputs, conclusion: 'success' } }
 }
 
+// w-pr-review は、PR の差分を読み取れなければ、指摘の一覧を投稿できない
+function isDiffRead(environment: Readonly<Record<string, string>>): boolean {
+  return spawnSync('gh', ['pr', 'diff', String(PULL_REQUEST)], { env: environment }).status === 0
+}
+
 // claude-code-action と同じく、github_token の入力を使用する。入力が無ければ、Claude の GitHub App のトークンを取得する
 function claudeCodeWith({ isAppInstalled, isReady }: ClaudeCodeEnvironment, review: ReviewScenario | undefined): ActionDouble {
-  return (inputs, { temporary }) => {
+  return (inputs, { temporary }, environment) => {
     const given = inputs['github_token'] ?? ''
     const token = given === '' && isAppInstalled ? 'claude-app-token' : given
     if (!isReady || token === '') return { isSuccess: false, outputs: { github_token: '' } }
     const credentials = [inputs['claude_code_oauth_token'], inputs['anthropic_federation_rule_id']]
     const isAuthenticated = credentials.some(value => value !== undefined && value !== '')
     if (!isAuthenticated) return { isSuccess: false, outputs: { github_token: token } }
-    if (review !== undefined) postReview(review)
+    if (review !== undefined && isDiffRead(environment)) postReview(review)
     return endReview(review, inputs, temporary, token)
   }
 }
 
-const createAppToken: ActionDouble = (inputs) => {
-  const isRegistered = inputs['client-id'] === APP_CLIENT_ID && inputs['private-key'] === APP_PRIVATE_KEY
-  if (!isRegistered) throw new Error('create-github-app-token に、利用者の GitHub App の Client ID と秘密鍵が渡されていません')
-  return { isSuccess: true, outputs: { token: APP_TOKEN } }
+// create-github-app-token と同じく、job の終了時に skip-token-revoke を評価し直し、true でなければトークンを失効させる
+function createAppTokenWith(state: RunState): ActionDouble {
+  return (inputs) => {
+    const isRegistered = inputs['client-id'] === APP_CLIENT_ID && inputs['private-key'] === APP_PRIVATE_KEY
+    if (!isRegistered) throw new Error('create-github-app-token に、利用者の GitHub App の Client ID と秘密鍵が渡されていません')
+    return {
+      isSuccess: true,
+      outputs: { token: APP_TOKEN },
+      atJobEnd: async (latest) => {
+        if (latest['skip-token-revoke'] === 'true') return
+        await fetch(`${state.github?.url ?? ''}${TOKEN_REVOKE_PATH}`, { method: 'DELETE', headers: { authorization: `token ${APP_TOKEN}` } })
+      },
+    }
+  }
 }
 
-function actionsWith(claudeCode: ClaudeCodeEnvironment, files: ReadonlyMap<string, string>, review?: ReviewScenario): ReadonlyMap<string, ActionDouble> {
+function actionsWith(state: RunState, files: ReadonlyMap<string, string>, review?: ReviewScenario): ReadonlyMap<string, ActionDouble> {
   return new Map<string, ActionDouble>([
     ['actions/checkout', checkoutWith(files)],
     ['actions/setup-node', () => ({ isSuccess: true, outputs: {} })],
-    ['actions/create-github-app-token', createAppToken],
-    ['anthropics/claude-code-action', claudeCodeWith(claudeCode, review)],
+    ['actions/create-github-app-token', createAppTokenWith(state)],
+    ['anthropics/claude-code-action', claudeCodeWith(state.claudeCode, review)],
   ])
 }
 
@@ -484,13 +517,25 @@ export function attachedAt(world: World): number {
   return at - performance.timeOrigin
 }
 
+function failingCalls(state: RunState, endpoint: string, body: string): readonly ExecutableResponse[] {
+  return state.ghFailures.map(({ call, message, isOnce }, index) => {
+    const flag = path.join(state.root, `gh-failure-${String(index)}`)
+    const failure = String.raw`printf '%s\n' '${message}' >&2; exit 1`
+    const script = isOnce ? String.raw`if [ ! -e '${flag}' ]; then : > '${flag}'; ${failure}; fi; printf '%s\n' '${body}'` : failure
+    return { start: call === 'diff' ? 'pr diff ' : endpoint, script }
+  })
+}
+
 function installExecutables(world: World, state: RunState, review: ReviewScenario | undefined): void {
   const { state: pullState, isDraft, forkOwner } = pullRequestFactsOf(world)
   const head = `${forkOwner ?? RUNNER_REPOSITORY.owner}/${RUNNER_REPOSITORY.name}`
   const repository = `repos/${REPOSITORY}`
   const pull = { state: pullState, draft: isDraft, head: { sha: HEAD_SHA, repo: { full_name: head } } }
+  const endpoint = `api ${repository}/pulls/${String(PULL_REQUEST)}`
   installExecutable(state.bin, 'gh', [
-    { start: `api ${repository}/pulls/${String(PULL_REQUEST)}`, stdout: JSON.stringify(pull) },
+    ...failingCalls(state, endpoint, JSON.stringify(pull)),
+    { start: endpoint, stdout: JSON.stringify(pull) },
+    { start: 'pr diff ', stdout: '' },
     ...Object.entries(PERMISSIONS).map(([login, permission]) => ({ start: `api ${repository}/collaborators/${login}/permission --jq .permission`, stdout: permission })),
     { start: `api ${repository}/commits/${HEAD_SHA} --jq .commit.committer.date`, stdout: state.headCommitAt },
     { start: `api --paginate ${repository}/issues/${String(PULL_REQUEST)}/comments --jq ${EARLIER_REVIEW_FILTER}`, stdout: earlierReviews(review) },
@@ -530,7 +575,7 @@ function githubEnvironment(state: RunState, github: FakeGithub): Readonly<Record
 function responsesOf(world: World, state: RunState, responses: readonly ResponseRule[]): readonly ResponseRule[] {
   const isStopping = hasErrorReply(world) || Math.min(state.remaining.core, state.remaining.graphql, state.attachments.remaining) === 0
   const prepared = isStopping ? responses.map(rule => ({ ...rule, isOptional: true })) : responses
-  return [...state.rejections, ...prepared, remainingRequests(state.remaining)]
+  return [...state.rejections, ...prepared, remainingRequests(state.remaining), tokenRevocation()]
 }
 
 async function startGithub(world: World, state: RunState, responses: readonly ResponseRule[]): Promise<FakeGithub> {
@@ -575,6 +620,21 @@ export function requireStepFailure(world: World, name: string): void {
 }
 
 /**
+name の step が成功したことを確認する
+*/
+export function requireStepSuccess(world: World, name: string): void {
+  const { outcome, log } = stepOf(world, name)
+  if (outcome !== 'success') throw new Error(`${name} の step の結果が、success でなく ${outcome} です: ${log}`)
+}
+
+/**
+ワークフローの実行が失敗したことを確認する
+*/
+export function requireWorkflowFailure(world: World): void {
+  expectEqual('ワークフローの実行の結果', runOf(world).conclusion, 'failure')
+}
+
+/**
 1 つの Scenario で 2 回以上実行するときに、次の実行の前に、GitHub のテストダブルを終了して想定に無い要求を確認する
 */
 export async function finishRun(world: World): Promise<void> {
@@ -586,7 +646,7 @@ export async function finishRun(world: World): Promise<void> {
 
 // Scenario のボードの状態から応答を作成して実行し、action の書き込みをボードの状態に反映する
 async function runOnBoard(world: World, state: RunState, board: BoardScenario, workflow: WorkflowFile, event: Event): Promise<void> {
-  const github = await execute(world, state, withInputs(workflow, board.with), event, [...state.responses, ...boardRules(board)], actionsWith(state.claudeCode, configFiles(board)))
+  const github = await execute(world, state, withInputs(workflow, board.with), event, [...state.responses, ...boardRules(board)], actionsWith(state, configFiles(board)))
   const step = state.run?.jobs.flatMap(job => job.steps).find(each => each.name === SYNC_STEP)
   recordBoardRun(board, github.requests(), step?.outcome ?? 'skipped', step?.log ?? '')
 }
@@ -608,7 +668,7 @@ export async function runOnEvent(world: World, create: EventFactory): Promise<vo
   if (board === undefined) {
     const config = projectConfig(new URL(state.serverUrl).hostname)
     const responses = [...state.responses, ...boardResponses(state, event), ...review === undefined ? [] : reviewRules(review)]
-    await execute(world, state, workflow, event, responses, actionsWith(state.claudeCode, new Map([[config.path, config.content], ...state.files]), review))
+    await execute(world, state, workflow, event, responses, actionsWith(state, new Map([[config.path, config.content], ...state.files]), review))
   }
   else {
     for (let earlier = 0; earlier < board.earlierRuns; earlier += 1) {
@@ -652,10 +712,10 @@ function startConcurrentSync(world: World, name: SyncName, create: EventFactory)
   if (state.workflow === undefined) throw new Error('ワークフローをまだ読んでいません')
   const config = projectConfig(new URL(state.serverUrl).hostname)
   const checkout = checkoutWith(new Map([[config.path, config.content]]))
-  const actions = new Map(actionsWith(state.claudeCode, new Map()))
-  actions.set('actions/checkout', async (inputs, directories) => {
+  const actions = new Map(actionsWith(state, new Map()))
+  actions.set('actions/checkout', async (inputs, directories, environment) => {
     if (name === 'manual') await released
-    return await checkout(inputs, directories)
+    return await checkout(inputs, directories, environment)
   })
   const request = runRequestOf(state, github, state.workflow, create(RUNNER_REPOSITORY), actions)
   runs.set(name, runWorkflow({ ...request, groups, root: path.join(state.root, name) }))

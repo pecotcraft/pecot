@@ -109,6 +109,32 @@ describe('pr_attachment_create', () => {
     })
   })
 
+  it('失敗の後の PR の本文の読み取りがレート制限になると、続けて要求を送らずに、再開できる時刻を warnings に入れる', async () => {
+    await explains('失敗の後の読み取りのレート制限のテストです。もとの失敗を返したまま、一時ブランチの一覧を読み取らず、再開できる時刻を `warnings` で案内することを確認します。')
+    const { workspace, github } = await givenStep('pr-attach の実行が失敗し、その後の PR の読み取りがレート制限になる', async () => await setUp([
+      { ...rule('GET', `${BASE}/pulls/7`, 200, { number: 7, body: BODY }), times: 1 },
+      { match: { method: 'GET', path: `${BASE}/pulls/7` }, respond: { status: 403, body: { message: 'API rate limit exceeded' }, headers: { 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': '1798678800' } }, times: 10 },
+      ...attachable(BODY),
+      ...FAILED_RUN,
+    ]))
+    const outcome = await whenStep('pr_attachment_create を呼び出す', async () => await attachShot(workspace))
+    thenStepSync('もとの失敗と、再開できる時刻・一時ブランチの案内を返し、読み取りの後に要求を送らない', () => {
+      expect(outcome.structured).toMatchObject({ kind: 'github-api', warnings: [expect.stringContaining('try again after 2026-12-31T01:00:00Z'), expect.stringContaining(BRANCH)] })
+      expect(github.requests().at(-1)).toMatchObject({ method: 'GET', path: `${BASE}/pulls/7` })
+    })
+  })
+
+  it('pr-attach の実行がレート制限で停止すると、github-rate-limit の失敗と、再実行できる時刻を返す', async () => {
+    await explains('`pr-attach` の実行がレート制限で停止した場合のテストです。失敗の種類が `github-rate-limit` になり、実行が出力した時刻を返すことを確認します。')
+    const stopped = finishedRun('pr-attach', 'PECOT_RESULT {"ok":false,"error":{"kind":"github-rate-limit","message":"re-run this job after 2026-12-31T01:00:00Z"}}')
+    const { workspace } = await givenStep('pr-attach の実行がレート制限で停止した', async () => await setUp([...attachable(BODY), ...stopped, remaining([BRANCH])]))
+    const outcome = await whenStep('pr_attachment_create を呼び出す', async () => await attachShot(workspace))
+    thenStepSync('github-rate-limit の失敗と時刻を返す', () => {
+      expect(outcome.structured['kind']).toBe('github-rate-limit')
+      expect(outcome.structured['detail']).toContain('2026-12-31T01:00:00Z')
+    })
+  })
+
   it('remote が push を拒否すると、operation を起動せずに git-unresolved の失敗を返す', async () => {
     await explains('一時ブランチの push の失敗のテストです。remote が push を拒否した場合に、`pr-attach` を起動せず、git の失敗の文を返すことを確認します。')
     const { workspace } = await givenStep('remote のリポが、すべての push を拒否する', async () => {

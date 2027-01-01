@@ -4,7 +4,7 @@ import { explains } from '../../../tests/_helpers/explains.js'
 
 import { ConfigError } from '../../domain/config.js'
 import { InvalidValueError, PecotError, ProjectRootNotFoundError } from '../../domain/errors.js'
-import { DependenciesUnsupportedError, GitHubAPIError, GitHubAuthError, GitHubNotFoundError, GitHubRateLimitError } from '../../infra/github/errors.js'
+import { DependenciesUnsupportedError, GitHubAPIError, GitHubAuthError, GitHubNotFoundError, RateLimitStop } from '../../infra/github/errors.js'
 import { AbortedError } from '../output.js'
 import { exitCodeOfFailure, KIND_BY_CLASS, kindOfFailure } from '../failure.js'
 import type { FailureKind } from '../failure-kind.js'
@@ -81,7 +81,7 @@ const KIND_CASES: readonly (readonly [unknown, FailureKind])[] = [
   [new AbortedError(), 'aborted'],
   [new GitHubAuthError('a'), 'github-auth'],
   [new GitHubNotFoundError('n'), 'github-not-found'],
-  [new GitHubRateLimitError('r'), 'github-rate-limit'],
+  [new RateLimitStop(0, true), 'github-rate-limit'],
   [new DependenciesUnsupportedError('d'), 'github-api'],
   [new GitHubAPIError('g'), 'github-api'],
   [new ConfigError('c'), 'config-invalid'],
