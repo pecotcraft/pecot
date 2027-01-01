@@ -28,7 +28,7 @@ Feature: w-active
   Rule: w-active は、計画を作成する前に変更する機能の `.feature` の `Rule:` の文を読み、計画の Rule の見出しに、番号に続けて区分と Rule の文を記載する
 
   @req-w-active-004
-  Rule: w-active は、Feature を、機能・共通ルール・非機能要件の項目のどれかの単位で作成する
+  Rule: w-active は、Feature を、機能・機能の種類（MCP・フック・画面など）ごとの共通ルール・製品の全体の共通ルール・非機能要件の項目のどれかの単位で作成する
 
   @req-w-active-006
   Rule: w-active は、計画のシナリオにテストレベルを記載せず、実装で `.feature` のシナリオのタグにだけ記載する
@@ -49,7 +49,7 @@ Feature: w-active
   Rule: w-active が計画の承認を頼む返信には、何がどう変わる計画かの 2〜3 文の説明と、計画のコメントへのリンクだけを、この順で書く
 
   @req-w-active-015
-  Rule: w-active は、今後追加する機能も含めて、同じ種類のすべての機能に適用する基準と制約だけを、共通ルールに記載する
+  Rule: w-active は、今後追加する機能も含めて、1 つの種類（MCP・フック・画面など）のすべての機能に適用する基準と制約だけを、その種類の共通ルールに記載する
 
   @req-w-active-016
   Rule: w-active は、同じリポジトリの tasks.md のタスクがすべて完了になる Issue の実装の後に、実装と spec の差を tasks.md に追加して PR に含める
@@ -121,10 +121,13 @@ Feature: w-active
   Rule: w-active は、もし Rule を記載する `.feature` が無いなら、新しく作成する `.feature` のパスを計画に記載する
 
   @req-w-active-041
-  Rule: w-active は、共通ルールに記載する Rule を計画に記載すると、Rule の見出しの直下に、記載先が共通ルールであることを記載する
+  Rule: w-active は、共通ルールに記載する Rule を計画に記載すると、Rule の見出しの直下に、記載先の共通ルールの名前を記載する
 
   @req-w-active-042
   Rule: w-active は、もし要件の種類に Rule が無いなら、その種類の見出しを省く
 
   @req-w-active-043
   Rule: w-active は、項目ごとの共通機能要件の `.feature` にある Rule を変更すると、共通ルールか機能の `.feature` への移動を計画に記載する
+
+  @req-w-active-044
+  Rule: w-active は、製品に機能の種類が 2 つ以上ある間、すべての種類に適用する基準と制約を、製品の全体の共通ルールに 1 件だけ記載する
