@@ -40,6 +40,7 @@ jobs:
           permission-security-events: read
           permission-secret-scanning-alerts: read
           permission-vulnerability-alerts: read
+          skip-token-revoke: ${{ env.PECOT_RATE_LIMITED == 'true' }}
 
       - name: Sync security alerts
         uses: ./actions/tracker-sync

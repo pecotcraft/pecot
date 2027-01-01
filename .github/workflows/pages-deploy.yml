@@ -37,6 +37,9 @@ jobs:
           filter: blob:none
           persist-credentials: false
 
+      - name: Set up gh
+        run: echo "$GITHUB_WORKSPACE/tools/ci/src/gh" >> "$GITHUB_PATH"
+
       # artifact は作業ツリーの外に取り、中身は実行しない。
       - name: Verify run
         id: verify

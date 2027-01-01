@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+# ワークフローの step が使用する gh。レート制限エラーの後は要求を送信せず、読み取りは一時的なエラーの後に再送する。
+# env: PECOT_RATE_LIMIT_FILE（レート制限を記録するファイル。既定は RUNNER_TEMP の中）・PECOT_GH_RETRY=false（呼び出し元が再送する）
+set -uo pipefail
+
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+mark="${PECOT_RATE_LIMIT_FILE:-${RUNNER_TEMP:?}/pecot-rate-limited}"
+real=""
+while IFS= read -r candidate; do
+    [ "$(dirname "$candidate")" -ef "$here" ] && continue
+    real="$candidate"
+    break
+done < <(type -aP gh)
+if [ -z "$real" ]; then
+    echo "error: gh が PATH に無い" >&2
+    exit 127
+fi
+
+is_read() {
+    local method="" has_fields=false has_mutation=false is_graphql=false previous="" argument
+    case "${1:-} ${2:-}" in
+        "api "*) ;;
+        "pr checks" | "pr diff" | "pr list" | "pr view" | "issue list" | "issue view" | "release download" | "release list" | "release view") return 0 ;;
+        "repo list" | "repo view" | "run download" | "run list" | "run view" | "workflow list" | "workflow view") return 0 ;;
+        *) return 1 ;;
+    esac
+    for argument in "${@:2}"; do
+        case "$previous" in -X | --method) method="$argument" ;; esac
+        case "$argument" in
+            --method=*) method="${argument#*=}" ;;
+            -X?*) method="${argument#-X}" ;;
+            -f* | -F* | --field* | --raw-field*) has_fields=true ;;
+            # 標準入力は再送できず、ファイルの GraphQL は変更の可能性がある
+            --input*) return 1 ;;
+            graphql) is_graphql=true ;;
+        esac
+        [[ "$argument" =~ query=[[:space:]]*(mutation|@) ]] && has_mutation=true
+        previous="$argument"
+    done
+    if [ "$is_graphql" = true ]; then
+        [ "$has_mutation" = false ]
+        return
+    fi
+    case "${method^^}" in
+        GET | HEAD) return 0 ;;
+        "") [ "$has_fields" = false ] ;;
+        *) return 1 ;;
+    esac
+}
+
+delays=()
+if [ "${PECOT_GH_RETRY:-}" != false ] && is_read "$@"; then delays=(1 4 9); fi
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+attempt=0
+while :; do
+    if [ "${PECOT_RATE_LIMITED:-}" = true ] || [ -e "$mark" ]; then
+        echo "error: GitHub API rate limit reached; the remaining requests were not sent" >&2
+        exit 75
+    fi
+    code=0
+    "$real" "$@" > "$work/out" 2> "$work/err" || code=$?
+    [ "$code" -ne 0 ] || break
+    if grep -Eqi 'rate limit|HTTP 429' "$work/err" && ! grep -q 'HTTP 404' "$work/err"; then
+        mkdir -p "$(dirname "$mark")" && : > "$mark"
+        [ -z "${GITHUB_ENV:-}" ] || echo "PECOT_RATE_LIMITED=true" >> "$GITHUB_ENV"
+        break
+    fi
+    [ "$attempt" -lt "${#delays[@]}" ] || break
+    grep -Eqi 'HTTP 5[0-9][0-9]|error connecting to|connection (refused|reset)|timeout|unexpected EOF|Something went wrong while executing your query' "$work/err" || break
+    sleep "${delays[$attempt]}"
+    attempt=$((attempt + 1))
+done
+cat "$work/out"
+cat "$work/err" >&2
+exit "$code"

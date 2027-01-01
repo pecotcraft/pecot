@@ -140,7 +140,12 @@ jobs:
           REPO: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release download "$TAG" --pattern '*.tgz' -R "$REPO"
+          for wait in 1 4 9 0; do
+            ! gh release download "$TAG" --pattern '*.tgz' --clobber -R "$REPO" 2> "$RUNNER_TEMP/error" || break
+            cat "$RUNNER_TEMP/error" >&2
+            [ "$wait" -gt 0 ] && grep -Eqi 'HTTP 5[0-9][0-9]|error connecting to|connection (refused|reset)|timeout|unexpected EOF' "$RUNNER_TEMP/error" || exit 1
+            sleep "$wait"
+          done
           ls -l ./*.tgz
 
       - name: Publish to npm
