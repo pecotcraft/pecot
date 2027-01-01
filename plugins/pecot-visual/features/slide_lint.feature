@@ -92,3 +92,111 @@ Feature: slide_lint
       Then レイアウトの仕様に誤りがあることを伝えるエラーになる
       And 誤りのある行番号が返る
       And テーマの名前とファイルのパスを示して、テーマのレイアウトの仕様の修正が案内される
+
+  @req-slide_lint-005
+  Rule: slide_lint は、テーマの規則が有効なら、もし slides.md に登録されたページと pages/ のファイルが一致しないなら、違反を返す
+
+    @component-integration @scenario-slide_lint-011
+    Scenario: pages/draft.md を slides.md に登録していないと、slides.md への登録を案内する違反を返す
+        Given Slidev のプロジェクトのテーマは、検査の規則を既定のままにしている
+        And Slidev のプロジェクトに、`pages/draft.md` がある
+        And `slides.md` に、`pages/draft.md` の登録が無い
+        When エージェントが、Slidev のプロジェクトを検査する
+        Then `pages/draft.md` の違反に、`slides.md` に `src:` を追加する案内が記載される
+
+    @component-integration @scenario-slide_lint-012
+    Scenario: 引用符・コメント・スライドの番号・先頭の / のどれかがある src: でページを登録していると、違反を返さない
+        Given Slidev のプロジェクトのテーマは、ページの登録を検査する規則を有効にしている
+        And ページ `pages/quoted.md` の登録が、`slides.md` に `src: "./pages/quoted.md"` と記述されている
+        And ページ `pages/commented.md` の登録が、`slides.md` に `src: ./pages/commented.md  # 売上` と記述されている
+        And ページ `pages/numbered.md` の登録が、`slides.md` に `src: ./pages/numbered.md#1` と記述されている
+        And ページ `pages/rooted.md` の登録が、`slides.md` に `src: /pages/rooted.md` と記述されている
+        When エージェントが、Slidev のプロジェクトを検査する
+        Then 違反が 1 件も返されない
+
+    @component-integration @scenario-slide_lint-013
+    Scenario: pages/draft.md の登録をコメントアウトしていると、slides.md への登録を案内する違反を返す
+        Given Slidev のプロジェクトのテーマは、ページの登録を検査する規則を有効にしている
+        And Slidev のプロジェクトに、`pages/draft.md` がある
+        And `slides.md` で、`pages/draft.md` の `src:` が HTML のコメントの中に記述されている
+        When エージェントが、Slidev のプロジェクトを検査する
+        Then `pages/draft.md` の違反に、`slides.md` に `src:` を追加する案内が記載される
+
+  @req-slide_lint-006
+  Rule: slide_lint は、テーマの規則が有効なら、もし 1 つのページが複数のスライドに分割されるなら、違反を返す
+
+    @component-integration @scenario-slide_lint-014
+    Scenario: 本文の 8 行目に --- があると、8 行目の --- の削除を案内する違反を返す
+        Given Slidev のプロジェクトのテーマは、検査の規則を既定のままにしている
+        And ページ `pages/sales.md` の 8 行目の本文は `---` になっている
+        When エージェントが、Slidev のプロジェクトを検査する
+        Then `pages/sales.md` の違反に、8 行目の `---` を削除する案内が記載される
+
+    @component-integration @scenario-slide_lint-015
+    Scenario: コードブロックの中に --- が 2 行あると、違反を返さない
+        Given Slidev のプロジェクトのテーマは、ページの分割を検査する規則を有効にしている
+        And ページ `pages/sales.md` のコードブロックの中に、`---` の行が 2 行ある
+        When エージェントが、Slidev のプロジェクトを検査する
+        Then 違反が 1 件も返されない
+
+    @component-integration @scenario-slide_lint-016
+    Scenario: 本文の 8 行目に ---- があると、ページの分割を違反で返す
+        Given Slidev のプロジェクトのテーマは、ページの分割を検査する規則を有効にしている
+        And ページ `pages/sales.md` の 8 行目の本文は `----` になっている
+        When エージェントが、Slidev のプロジェクトを検査する
+        Then `pages/sales.md` の違反に、8 行目の `----` から別のスライドになることが記載される
+        And `pages/sales.md` の違反に、8 行目の `----` を削除する案内が記載される
+
+  @req-slide_lint-007
+  Rule: slide_lint は、テーマの規則が有効なら、もしページの項目の一部がレイアウトの仕様か図と合わずに表示されないなら、違反を返す
+
+    @component-integration @scenario-slide_lint-017
+    Scenario: カードを 3 件ずつ表示するレイアウトに 4 件のカードがあると、必要な clicks の値 1 を違反で返す
+        Given Slidev のプロジェクトのテーマは、クリックの回数を検査する規則を有効にしている
+        And テーマのレイアウト `link` は、カードを 3 件ずつ表示すると定めている
+        And レイアウトが `link` のページ `pages/links.md` に、4 件のカードがある
+        And `pages/links.md` に `clicks` が無い
+        When エージェントが、Slidev のプロジェクトを検査する
+        Then `pages/links.md` の違反に、`clicks: 1` が必要なことが記載される
+
+    @component-integration @scenario-slide_lint-018
+    Scenario: 印の対象の図形 none が図に無いと、図形 none が無いことを違反で返す
+        Given Slidev のプロジェクトのテーマは、印の対象の図形を検査する規則を有効にしている
+        And テーマのレイアウト `marked` は、draw.io の図の図形に印を表示するレイアウトとして定められている
+        And Slidev のプロジェクトの draw.io の図に、図形 `none` が無い
+        And レイアウトが `marked` のページ `pages/flow.md` は、印の位置として、その図の図形 `none` を指定している
+        When エージェントが、Slidev のプロジェクトを検査する
+        Then `pages/flow.md` の違反に、図形 `none` が図に無いことが記載される
+
+  @req-slide_lint-008
+  Rule: slide_lint は、テーマの規則が有効なら、もしページの項目の文字数か件数がレイアウトの仕様に違反しているなら、違反を返す
+
+    @component-integration @scenario-slide_lint-019
+    Scenario: 上限が 20 文字の見出しが 26 文字だと、文字数と上限を違反で返す
+        Given Slidev のプロジェクトのテーマは、項目の文字数と件数を検査する規則を有効にしている
+        And テーマのレイアウト `plain` は、`heading` の上限を 20 文字と定めている
+        And レイアウトが `plain` のページ `pages/long.md` の `heading` は、26 文字になっている
+        When エージェントが、Slidev のプロジェクトを検査する
+        Then `pages/long.md` の違反に、`heading` の文字数 26 と上限 20 が記載される
+
+    @component-integration @scenario-slide_lint-020
+    Scenario: 上限が 6 件のカードが 7 件あると、件数と上限を違反で返す
+        Given Slidev のプロジェクトのテーマは、項目の文字数と件数を検査する規則を有効にしている
+        And テーマのレイアウト `link` は、`cards` の上限を 6 件と定めている
+        And レイアウトが `link` のページ `pages/links.md` に、7 件のカードがある
+        When エージェントが、Slidev のプロジェクトを検査する
+        Then `pages/links.md` の違反に、`cards` の件数 7 と上限 6 が記載される
+
+  @req-slide_lint-009
+  Rule: slide_lint は、テーマの規則が有効なら、もし draw.io の図がレイアウトの枠に縮小して表示されるなら、違反を返す
+
+  @req-slide_lint-010
+  Rule: slide_lint は、テーマの規則が有効なら、スライドの検査を開始すると、ページの項目・本文・発表者ノートを textlint で検査して違反を返す
+
+    @component-integration @scenario-slide_lint-021
+    Scenario: 項目 body に誇張表現があると、項目の名前と修正の案内を違反で返す
+        Given Slidev のプロジェクトのテーマは、検査の規則を既定のままにしている
+        And ページ `pages/sales.md` の項目 `body` に、誇張表現がある
+        When エージェントが、Slidev のプロジェクトを検査する
+        Then `pages/sales.md` の違反に、項目の名前 `body` が記載される
+        And その項目の違反に、具体的な変化を説明する案内が記載される

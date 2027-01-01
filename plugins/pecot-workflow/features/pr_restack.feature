@@ -404,3 +404,182 @@ Feature: pr_restack
       When エージェントが、親の PR を読み取らずに、子のブランチをスタックし直す
       Then 親の PR を、`list_pull_requests` に親のブランチ `feat/demo/11` を指定して読み取るように案内される
       And 手元の子のブランチが、変化しない
+
+  @req-pr_restack-012
+  Rule: `pr_restack` は、もし base のブランチが削除され、そのブランチの PR の読み取りの結果が reads に無いなら、読み取りに使用するツールと入力を返す
+
+    @system @scenario-pr_restack-038
+    Scenario: `feat/demo/10` の PR を読み取らずにスタックし直すと、ブランチを変更せずに、`feat/demo/10` の PR の読み取りを案内する
+      Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
+      And `feat/demo/10`・`feat/demo/11`・`feat/demo/12` が、この順に 3 段でスタックされ、remote に push されている
+      And 親の PR が、squash で `feat/demo/10` にマージされている
+      And ブランチ `feat/demo/10` が、remote から削除されている
+      When エージェントが、`feat/demo/10` の PR を読み取らずに、子のブランチをスタックし直す
+      Then `feat/demo/10` の PR を、`list_pull_requests` で読み取るように案内される
+      And 手元の子のブランチが、変化しない
+
+    @system @scenario-pr_restack-039
+    Scenario: `feat/demo/10` の PR が 1 件も無いと、ブランチを変更せずに、`feat/demo/10` の PR の読み取りと、利用者への確認を案内する
+      Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
+      And `feat/demo/10`・`feat/demo/11`・`feat/demo/12` が、この順に 3 段でスタックされ、remote に push されている
+      And 親の PR が、squash で `feat/demo/10` にマージされている
+      And `feat/demo/10` の PR が、1 件も無い
+      And ブランチ `feat/demo/10` が、remote から削除されている
+      When エージェントが、子のブランチをスタックし直す
+      Then `feat/demo/10` の PR を、`list_pull_requests` で読み取るように案内される
+      And 読み取りの結果が空なら、利用者に確認するように案内される
+      And 手元の子のブランチが、変化しない
+
+    @system @scenario-pr_restack-047
+    Scenario: `integration/demo` の PR を読み取らずにスタックし直すと、ブランチを変更せずに、`integration/demo` の PR の読み取りを案内する
+      Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
+      And ブランチ `feat/demo/12` が、親の PR のマージ先の `integration/demo` へスタックし直されている
+      And ブランチ `feat/demo/12` が、remote に push されている
+      And ブランチ `integration/demo` が、remote から削除されている
+      When エージェントが、`integration/demo` の PR を読み取らずに、子のブランチをスタックし直す
+      Then `integration/demo` の PR を、`list_pull_requests` で読み取るように案内される
+      And 手元の子のブランチが、変化しない
+
+    @system @scenario-pr_restack-048
+    Scenario: `integration/demo` の PR が 1 件も無いと、ブランチを変更せずに、`integration/demo` の PR の読み取りと、利用者への確認を案内する
+      Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
+      And ブランチ `feat/demo/12` が、親の PR のマージ先の `integration/demo` へスタックし直されている
+      And ブランチ `feat/demo/12` が、remote に push されている
+      And `integration/demo` の PR が、1 件も無い
+      And ブランチ `integration/demo` が、remote から削除されている
+      When エージェントが、子のブランチをスタックし直す
+      Then `integration/demo` の PR を、`list_pull_requests` で読み取るように案内される
+      And 読み取りの結果が空なら、利用者に確認するように案内される
+      And 手元の子のブランチが、変化しない
+
+  @req-pr_restack-013
+  Rule: `pr_restack` は、base のブランチが、そのブランチの PR のマージの後に削除されると、そのブランチの PR のマージ先を base とする
+
+    @system-integration @scenario-pr_restack-040
+    Scenario: `feat/demo/10` が `main` へマージされて削除された後に、子のブランチをスタックし直すと、`main` へスタックし直す
+      Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
+      And `feat/demo/10`・`feat/demo/11`・`feat/demo/12` が、この順に 3 段でスタックされ、remote に push されている
+      And 親の PR が、squash で `feat/demo/10` にマージされている
+      And `feat/demo/10` の PR が、squash で `main` にマージされている
+      And ブランチ `feat/demo/10` が、remote から削除されている
+      When エージェントが、子のブランチをスタックし直す
+      Then 子のブランチが、`main` の新しい先頭にスタックし直される
+      And スタックし直したブランチが、remote に push される
+
+    @system @scenario-pr_restack-041
+    Scenario: `feat/demo/10` が開発ブランチ以外の `feat/demo/9` へマージされて削除された後に、子のブランチをスタックし直すと、`feat/demo/9` へスタックし直す
+      Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
+      And `feat/demo/9`・`feat/demo/10`・`feat/demo/11`・`feat/demo/12` が、この順に 4 段でスタックされ、remote に push されている
+      And 親の PR が、squash で `feat/demo/10` にマージされている
+      And `feat/demo/10` の PR が、squash で `feat/demo/9` にマージされている
+      And ブランチ `feat/demo/10` が、remote から削除されている
+      When エージェントが、子のブランチをスタックし直す
+      Then 子のブランチが、`feat/demo/9` の新しい先頭にスタックし直される
+      And スタックし直したブランチが、remote に push される
+
+    @system-integration @scenario-pr_restack-042
+    Scenario: `feat/demo/10` と `feat/demo/9` が順にマージされて削除された後に、子のブランチをスタックし直すと、`main` へスタックし直す
+      Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
+      And `feat/demo/9`・`feat/demo/10`・`feat/demo/11`・`feat/demo/12` が、この順に 4 段でスタックされ、remote に push されている
+      And 親の PR が、squash で `feat/demo/10` にマージされている
+      And `feat/demo/10` の PR が、squash で `feat/demo/9` にマージされている
+      And `feat/demo/9` の PR が、squash で `main` にマージされている
+      And ブランチ `feat/demo/10` が、remote から削除されている
+      And ブランチ `feat/demo/9` が、remote から削除されている
+      When エージェントが、子のブランチをスタックし直す
+      Then 子のブランチが、`main` の新しい先頭にスタックし直される
+      And スタックし直したブランチが、remote に push される
+
+    @system-integration @scenario-pr_restack-049
+    Scenario: `integration/demo` へスタックし直した後に、`integration/demo` が `main` へマージされて削除されていると、`main` へスタックし直す
+      Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
+      And ブランチ `feat/demo/12` が、親の PR のマージ先の `integration/demo` へスタックし直されている
+      And ブランチ `feat/demo/12` が、remote に push されている
+      And `integration/demo` の PR が、squash で `main` にマージされている
+      And ブランチ `integration/demo` が、remote から削除されている
+      When エージェントが、子のブランチをスタックし直す
+      Then 子のブランチが、`main` の新しい先頭にスタックし直される
+      And スタックし直したブランチが、remote に push される
+
+    @system @scenario-pr_restack-050
+    Scenario: `integration/demo` から開始した作業で、`integration/demo` が `main` へマージされて削除されていると、`main` へスタックし直す
+      Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
+      And ブランチ `feat/demo/12` の作業が、`integration/demo` から開始されている
+      And ブランチ `feat/demo/12` が、remote に push されている
+      And `integration/demo` の PR が、squash で `main` にマージされている
+      And ブランチ `integration/demo` が、remote から削除されている
+      When エージェントが、ブランチをスタックし直す
+      Then 子のブランチが、`main` の新しい先頭にスタックし直される
+      And スタックし直したブランチが、remote に push される
+
+  @req-pr_restack-014
+  Rule: `pr_restack` は、もし親の PR のブランチ以外の base がマージ前に削除されたなら、base を推測せずに、そのブランチが未マージで利用者への確認が必要なことを返す
+
+    @system-integration @scenario-pr_restack-043
+    Scenario: `feat/demo/10` が PR のマージ前に削除された状態で、子のブランチをスタックし直すと、ブランチを変更せずに失敗を返す
+      Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
+      And `feat/demo/10`・`feat/demo/11`・`feat/demo/12` が、この順に 3 段でスタックされ、remote に push されている
+      And 親の PR が、squash で `feat/demo/10` にマージされている
+      And `feat/demo/10` の PR が、マージされずに閉じている
+      And ブランチ `feat/demo/10` が、remote から削除されている
+      When エージェントが、子のブランチをスタックし直す
+      Then `feat/demo/10` の PR がマージされずに、`feat/demo/10` が削除されたことを理由に、失敗する
+      And `feat/demo/10` の変更の扱いを、利用者に確認するように案内される
+      And 手元の子のブランチが、変化しない
+
+    @system-integration @scenario-pr_restack-051
+    Scenario: `integration/demo` が PR のマージ前に削除された状態で、子のブランチをスタックし直すと、ブランチを変更せずに失敗を返す
+      Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
+      And ブランチ `feat/demo/12` が、親の PR のマージ先の `integration/demo` へスタックし直されている
+      And ブランチ `feat/demo/12` が、remote に push されている
+      And `integration/demo` の PR が、マージされずに閉じている
+      And ブランチ `integration/demo` が、remote から削除されている
+      When エージェントが、子のブランチをスタックし直す
+      Then `integration/demo` の PR がマージされずに、`integration/demo` が削除されたことを理由に、失敗する
+      And `integration/demo` の変更の扱いを、利用者に確認するように案内される
+      And 手元の子のブランチが、変化しない
+
+    @system @scenario-pr_restack-052
+    Scenario: `integration/demo` の過去の PR が `main` へマージされていても、最新の PR がマージされずに閉じていると、ブランチを変更せずに失敗を返す
+      Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
+      And ブランチ `feat/demo/12` が、親の PR のマージ先の `integration/demo` へスタックし直されている
+      And ブランチ `feat/demo/12` が、remote に push されている
+      And `integration/demo` の過去の PR が、`main` にマージされている
+      And `integration/demo` の最新の PR が、マージされずに閉じている
+      And ブランチ `integration/demo` が、remote から削除されている
+      When エージェントが、子のブランチをスタックし直す
+      Then `integration/demo` の PR がマージされずに、`integration/demo` が削除されたことを理由に、失敗する
+      And `integration/demo` の変更の扱いを、利用者に確認するように案内される
+      And 手元の子のブランチが、変化しない
+
+  @req-pr_restack-015
+  Rule: `pr_restack` は、開発ブランチでも前提の Issue のブランチでもない remote のブランチの上で作業している間、そのブランチを base とする
+
+    @system-integration @scenario-pr_restack-044
+    Scenario: `integration/demo` へスタックし直した後に、`integration/demo` に commit が追加されていると、`integration/demo` の新しい先頭へスタックし直す
+      Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
+      And ブランチ `feat/demo/12` が、親の PR のマージ先の `integration/demo` へスタックし直されている
+      And ブランチ `feat/demo/12` が、remote に push されている
+      And remote の `integration/demo` に commit が 1 件追加されている
+      When エージェントが、ブランチをスタックし直す
+      Then 子のブランチが、`integration/demo` の新しい先頭にスタックし直される
+      And スタックし直したブランチが、remote に push される
+
+    @system @scenario-pr_restack-045
+    Scenario: `integration/demo` へスタックし直した後に、`integration/demo` に commit が追加されていないと、スタックし直した先として `integration/demo` を返す
+      Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
+      And ブランチ `feat/demo/12` が、親の PR のマージ先の `integration/demo` へスタックし直されている
+      And ブランチ `feat/demo/12` が、remote に push されている
+      When エージェントが、ブランチをスタックし直す
+      Then `up-to-date` が返される
+      And スタックし直した先として、`integration/demo` が返される
+
+    @system @scenario-pr_restack-046
+    Scenario: 前提の Issue が無い作業を `feat/demo/10` から開始した後に、`feat/demo/10` に commit が追加されていると、`feat/demo/10` の新しい先頭へスタックし直す
+      Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
+      And ブランチ `feat/demo/12` の作業が、`feat/demo/10` から開始されている
+      And ブランチ `feat/demo/12` が、remote に push されている
+      And remote の `feat/demo/10` に commit が 1 件追加されている
+      When エージェントが、ブランチをスタックし直す
+      Then 子のブランチが、`feat/demo/10` の新しい先頭にスタックし直される
+      And スタックし直したブランチが、remote に push される

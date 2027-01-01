@@ -388,3 +388,76 @@ Feature: board sync
       When 利用者が、ボードの同期を手動で開始する
       Then ボードは読み取られない
       And board-sync の step は失敗する
+
+  @req-board-sync-017
+  Rule: board-sync は、もし GitHub がレート制限エラーを返したなら、残りの要求を送信せず、step を失敗にする
+
+    @system @scenario-board-sync-039
+    Scenario: GitHub が #4 のカードの変更に「API rate limit exceeded」のエラーを返すと、#6 のカードの変更の要求を送信せずに、step は失敗する
+      Given ボードの Blocked の列に、Issue #4 と #6 がある
+      And #4 と #6 に、前提・ブランチ・PR は無い
+      And GitHub が、#4 のカードの変更を「API rate limit exceeded」のエラーで拒否する
+      When 利用者が、ボードの同期を手動で開始する
+      Then GitHub が、#4 のカードの変更の要求の後に、ほかの要求を受信しない
+      And #4 と #6 は、Blocked の列に残る
+      And board-sync の step は失敗する
+
+    @system @scenario-board-sync-040
+    Scenario: GitHub が #4 の前提の読み取りに「API rate limit exceeded」のエラーを返すと、残りの要求を送信せずに、step は失敗する
+      Given ボードの Blocked の列に、Issue #4 と #6 がある
+      And GitHub が、#4 の前提の読み取りを「API rate limit exceeded」のエラーで拒否する
+      When 利用者が、ボードの同期を手動で開始する
+      Then GitHub が、#4 の前提の読み取りの要求の後に、ほかの要求を受信しない
+      And board-sync の step は失敗する
+
+    @system @scenario-board-sync-041
+    Scenario: GitHub がカードの削除に「You have exceeded a secondary rate limit」のエラーを返すと、残りのカードの削除の要求を送信せずに、step は失敗する
+      Given ボードの Archived の列に、カードが 22 件ある
+      And GitHub が、カードの削除を「You have exceeded a secondary rate limit」のエラーで拒否する
+      When 利用者が、ボードの同期を手動で開始する
+      Then GitHub が、カードの削除の要求を 1 件だけ受信する
+      And GitHub が、カードの削除の要求の後に、ほかの要求を受信しない
+      And board-sync の step は失敗する
+
+  @req-board-sync-018
+  Rule: board-sync は、もしレート制限が原因で要求の送信を停止したなら、停止の原因と、再実行できる時刻をログに出力する
+
+    @system @scenario-board-sync-042
+    Scenario: レート制限の残りが 0 で、解除の時刻が 2026-12-31T01:00:00Z だと、再実行できる時刻に 2026-12-31T01:00:00Z を出力する
+      Given GitHub のレート制限の残りが 0 になっている
+      And そのレート制限の解除の時刻が 2026-12-31T01:00:00Z になっている
+      When 利用者が、ボードの同期を手動で開始する
+      Then ログに、`error: GitHub API rate limit reached` から始まる行が出力される
+      And その行に、`the remaining requests were not sent` が含まれる
+      And その行に、`re-run this job after 2026-12-31T01:00:00Z` が含まれる
+
+    @system @scenario-board-sync-043
+    Scenario: エラーの応答のレート制限の残りが 0 だと、応答にある解除の時刻を、再実行できる時刻に出力する
+      Given ボードの Blocked の列に、前提・ブランチ・PR の無い Issue がある
+      And GitHub が、カードの変更を「API rate limit exceeded」のエラーで拒否する
+      And エラーの応答のレート制限の残りが 0 になっている
+      And エラーの応答のレート制限の解除の時刻が 2026-12-31T01:00:00Z になっている
+      When 利用者が、ボードの同期を手動で開始する
+      Then ログに、`error: GitHub API rate limit reached` から始まる行が出力される
+      And その行に、`the remaining requests were not sent` が含まれる
+      And その行に、`re-run this job after 2026-12-31T01:00:00Z` が含まれる
+
+    @system @scenario-board-sync-044
+    Scenario: エラーの応答が 120 秒の待機を指示すると、エラーを受信した時刻の 120 秒後を、再実行できる時刻に出力する
+      Given ボードの Blocked の列に、前提・ブランチ・PR の無い Issue がある
+      And GitHub が、カードの変更を「You have exceeded a secondary rate limit」のエラーで拒否する
+      And エラーの応答が、120 秒の待機を指示している
+      When 利用者が、ボードの同期を手動で開始する
+      Then ログに、`error: GitHub API rate limit reached` から始まる行が出力される
+      And その行の時刻が、エラーを受信した時刻の 120 秒後になる
+
+    @system @scenario-board-sync-045
+    Scenario: エラーの応答に待機の指示が無く、レート制限の残りが 4000 だと、エラーを受信した時刻の 60 秒後を、再実行できる時刻に出力する
+      Given ボードの Blocked の列に、前提・ブランチ・PR の無い Issue がある
+      And GitHub が、カードの変更を「You have exceeded a secondary rate limit」のエラーで拒否する
+      And エラーの応答に、待機の指示が無い
+      And エラーの応答のレート制限の残りが 4000 になっている
+      And エラーの応答のレート制限の解除の時刻が、エラーを受信した時刻の 30 分後になっている
+      When 利用者が、ボードの同期を手動で開始する
+      Then ログに、`error: GitHub API rate limit reached` から始まる行が出力される
+      And その行の時刻が、エラーを受信した時刻の 60 秒後になる

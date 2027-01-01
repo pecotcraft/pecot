@@ -13,3 +13,9 @@ Feature: w-breakdown
 
   @req-w-breakdown-004
   Rule: w-breakdown は、tasks の後に `/speckit.analyze` を実行し、報告を tasks の承認の依頼の返信に記載する
+
+  @req-w-breakdown-005
+  Rule: w-breakdown は、もし `pecot-github-ops.yml` の実行が開始されないなら、合計 3 回まで起動する
+
+  @req-w-breakdown-006
+  Rule: w-breakdown は、もし `pecot-github-ops.yml` の 3 回の実行がどれも開始されないなら、GitHub が実行を開始していないことを利用者に伝える

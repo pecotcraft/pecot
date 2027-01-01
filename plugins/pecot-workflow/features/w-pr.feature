@@ -103,3 +103,9 @@ Feature: w-pr
 
   @req-w-pr-027
   Rule: w-pr は、PR の上に別の PR がスタックしている間、レビューの指摘の修正を push すると、スタックし直す PR を利用者に報告する
+
+  @req-w-pr-028
+  Rule: w-pr は、もし `pecot-github-ops.yml` の実行が開始されないなら、合計 3 回まで起動する
+
+  @req-w-pr-029
+  Rule: w-pr は、もし `pecot-github-ops.yml` の 3 回の実行がどれも開始されないなら、GitHub が実行を開始していないことを利用者に伝える
