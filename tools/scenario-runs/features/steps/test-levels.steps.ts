@@ -197,7 +197,7 @@ function runCiTarget(world: FeatureRunWorld, target: string): void {
     run = runCommand(world, command, cwd, environment)
   }
   else {
-    run = runCommand(world, options.command.replace('node libs/', () => 'node "$REPOSITORY_ROOT"/libs/'), world.runDirectory)
+    run = runCommand(world, options.command.replace('node tools/', () => 'node "$REPOSITORY_ROOT"/tools/'), world.runDirectory)
   }
   world.output = run.output
   world.exitCode = run.exitCode
