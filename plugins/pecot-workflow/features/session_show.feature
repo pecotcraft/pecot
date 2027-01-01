@@ -183,3 +183,14 @@ Feature: session_show
       When エージェントが、作業の状態を表示する
       Then 比較するブランチは表示されない
       And 設定を 1 つ選ぶように、`github.com_acme_1` と `github.com_acme_2` が案内される
+
+  @req-session_show-010
+  Rule: `session_show` は、開発ブランチでも前提の Issue のブランチでもない remote のブランチの上で作業している間、そのブランチを base とする
+
+    @component-integration @scenario-session_show-021
+    Scenario: `integration/demo` へスタックし直した後に、作業の状態を表示すると、比較するブランチとして `integration/demo` を表示する
+      Given `acme/demo` の clone で、開発ブランチが `main` に設定されている
+      And ブランチ `feat/demo/12` が、親の PR のマージ先の `integration/demo` へスタックし直されている
+      And ブランチ `feat/demo/12` が、remote に push されている
+      When エージェントが、作業の状態を表示する
+      Then 比較するブランチとして、remote の `integration/demo` が表示される

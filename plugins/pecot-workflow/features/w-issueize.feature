@@ -26,3 +26,6 @@ Feature: w-issueize
 
   @req-w-issueize-003
   Rule: tasks.md に前提の 4 列の表が無いとき、w-issueize は `Phase Dependencies` などの節の文からフェーズの前提を読み取る。読み取った前提の種類をすべてスタック可にして、Issue を作成する
+
+  @req-w-issueize-004
+  Rule: w-issueize は、Issue のリポジトリに使用するボードのカードだけを追加・変更する

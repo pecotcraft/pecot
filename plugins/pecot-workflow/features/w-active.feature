@@ -28,7 +28,7 @@ Feature: w-active
   Rule: w-active は、計画を作成する前に変更する機能の `.feature` の `Rule:` の文を読み、計画の Rule の見出しに、番号に続けて区分と Rule の文を記載する
 
   @req-w-active-004
-  Rule: w-active が作成する Feature は、機能要件・共通機能要件・非機能要件の 3 種類だけにする。Rule を記載する `.feature` が無いときは、新しく作成することを計画に記載する
+  Rule: w-active は、Feature を、機能・共通ルール・非機能要件の項目のどれかの単位で作成する
 
   @req-w-active-006
   Rule: w-active は、計画のシナリオにテストレベルを記載せず、実装で `.feature` のシナリオのタグにだけ記載する
@@ -49,13 +49,13 @@ Feature: w-active
   Rule: w-active が計画の承認を頼む返信には、何がどう変わる計画かの 2〜3 文の説明と、計画のコメントへのリンクだけを、この順で書く
 
   @req-w-active-015
-  Rule: w-active は、複数の機能に共通するビジネスルールだけを、共通機能要件に分類する
+  Rule: w-active は、今後追加する機能も含めて、同じ種類のすべての機能に適用する基準と制約だけを、共通ルールに記載する
 
   @req-w-active-016
   Rule: w-active は、同じリポジトリの tasks.md のタスクがすべて完了になる Issue の実装の後に、実装と spec の差を tasks.md に追加して PR に含める
 
   @req-w-active-017
-  Rule: w-active は、計画の Rules で、Rule を、要件の種類ごとの見出しの下に記載する。要件の種類は、機能要件、共通機能要件、非機能要件の 3 つとする。要件の種類に Rule が無ければ、その見出しは記載しない
+  Rule: w-active は、計画の Rules で、Rule を、機能要件と非機能要件の 2 種類の見出しの下に記載する
 
   @req-w-active-018
   Rule: w-active は、計画の Rule を、主語から始まる EARS の構文で、動作ごとに記載する
@@ -67,7 +67,7 @@ Feature: w-active
   Rule: w-active は、Given・When・Then に、それぞれ状態・操作・結果を、主語を省略せずに記載する
 
   @req-w-active-022
-  Rule: w-active は、1 つの機能だけのビジネスルールを、機能要件に分類する
+  Rule: w-active は、共通ルールと非機能要件のどちらにも記載しないビジネスルールを、適用する機能ごとに、その機能の `.feature` に記載する
 
   @req-w-active-023
   Rule: w-active は、非機能要件の項目の水準を決める Rule を、非機能要件に分類する
@@ -82,7 +82,7 @@ Feature: w-active
   Rule: w-active は、説明文を変更すると、計画の Rules に変更前の説明文を記載する
 
   @req-w-active-028
-  Rule: w-active は、機能要件の `.feature` を新しく作成すると、`Feature:` の下に説明文を記載する
+  Rule: w-active は、機能の `.feature` を新しく作成すると、`Feature:` の下に説明文を記載する
 
   @req-w-active-029
   Rule: w-active は、Rule の追加・変更・廃止によって、説明文が機能の内容か機能を使用する場面と一致しなくなると、説明文を変更する
@@ -110,3 +110,24 @@ Feature: w-active
 
   @req-w-active-037
   Rule: w-active は、もし着手できるかを判定できない Issue があるなら、足りない情報を読み取り、もう一度判定する
+
+  @req-w-active-038
+  Rule: w-active は、もし `pecot-github-ops.yml` の実行が開始されないなら、合計 3 回まで起動する
+
+  @req-w-active-039
+  Rule: w-active は、もし `pecot-github-ops.yml` の 3 回の実行がどれも開始されないなら、GitHub が実行を開始していないことを利用者に伝える
+
+  @req-w-active-040
+  Rule: w-active は、もし Rule を記載する `.feature` が無いなら、新しく作成する `.feature` のパスを計画に記載する
+
+  @req-w-active-041
+  Rule: w-active は、共通ルールに記載する Rule を計画に記載すると、Rule の見出しの直下に、記載先が共通ルールであることを記載する
+
+  @req-w-active-042
+  Rule: w-active は、もし要件の種類に Rule が無いなら、その種類の見出しを省く
+
+  @req-w-active-043
+  Rule: w-active は、項目ごとの共通機能要件の `.feature` にある Rule を変更すると、共通ルールか機能の `.feature` への移動を計画に記載する
+
+  @req-w-active-044
+  Rule: w-active は、Issue のリポジトリに使用するボードのカードだけを追加・変更する

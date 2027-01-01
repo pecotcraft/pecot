@@ -49,3 +49,6 @@ Feature: w-ready
 
   @req-w-ready-011
   Rule: w-ready は、既存の Issue がサブタスクのマージを待つ必要があるとき、サブタスクの番号とマージを待つ理由を、その Issue の本文の「## Waits for merge」に追加する
+
+  @req-w-ready-012
+  Rule: w-ready は、Issue のリポジトリに使用するボードのカードだけを追加・変更する

@@ -27,3 +27,12 @@ Feature: w-backlog
 
   @req-w-backlog-004
   Rule: w-backlog は、もしボードの欄の変更でカードの値が失われるなら、利用者の承認を得てから変更する
+
+  @req-w-backlog-005
+  Rule: w-backlog は、もし `pecot-github-ops.yml` の実行が開始されないなら、合計 3 回まで起動する
+
+  @req-w-backlog-006
+  Rule: w-backlog は、もし `pecot-github-ops.yml` の 3 回の実行がどれも開始されないなら、GitHub が実行を開始していないことを利用者に伝える
+
+  @req-w-backlog-007
+  Rule: w-backlog は、Issue のリポジトリに使用するボードのカードだけを追加・変更する
