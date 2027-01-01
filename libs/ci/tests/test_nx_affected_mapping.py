@@ -581,12 +581,16 @@ def test_out_of_lane_input_reruns_only_consumer_lane(
             "plugins/pecot-tools/cli/src/main.ts",
             {"ci:test-features-github", "pecot-tools:test-features-aws"},
         ),
+        # ci のシナリオは、ボードを同期する Lambda を、テスト用の AWS のアカウントのキューで実行する。
+        ("libs/ci/src/board-sync/handler.mjs", {"ci:test-features-aws"}),
+        ("libs/ci/templates/board-sync/template.yaml", {"ci:test-features-aws"}),
         # MCP サーバのソースは、ツールを呼び出す Scenario が読む。
         ("plugins/pecot-workflow/cli/src/main.ts", {"pecot-workflow:test-features-github"}),
         # シナリオの実行の仕組みは、テスト環境につなぐどのテストスイートも読む。
         (
             "libs/scenario-runs/src/test-features.ts",
             {
+                "ci:test-features-aws",
                 "ci:test-features-github",
                 "pecot-actions:test-features-github",
                 "pecot-tools:test-features-aws",
@@ -921,8 +925,13 @@ _HOOK_CHECKS = {"githooks:test-hooks"}
 _CI_CHECKS = {"ci:test-repo"}
 _GITHOOKS_CHECKS = _HOOK_CHECKS | _CI_CHECKS
 _GITHOOKS_GRAPH = _GITHOOKS_CHECKS | {"ci:test-nx-cache", "ci:test-nx-affected"}
-# sharedGlobals のファイルは、Cucumber.js で実行する 3 つのテストスイートにも届く。
-_FEATURES = {"ci:test-features", "ci:test-features-github", "githooks:test-features"}
+# sharedGlobals のファイルは、Cucumber.js で実行する 4 つのテストスイートにも届く。
+_FEATURES = {
+    "ci:test-features",
+    "ci:test-features-aws",
+    "ci:test-features-github",
+    "githooks:test-features",
+}
 
 _PECOTV_TEST_LANES = {
     "pecot-visual:test-mcp",
@@ -1366,8 +1375,14 @@ def test_gate_selects_only_the_lanes_the_change_reaches(
             ("libs/ci/bin/run-pr-checks.sh", {"ci:test-lib"}),
             # run.sh が step-gate.sh を通して呼ぶので、githooks のすべてのテストスイートが読む。
             ("libs/ci/bin/run-pnpm.sh", _GITHOOKS_GRAPH | {"ci:test-lib"}),
-            ("libs/ci/src/board-sync/handler.mjs", _CI_CHECKS | {"ci:test-features"}),
-            ("libs/ci/templates/board-sync/template.yaml", _CI_CHECKS),
+            (
+                "libs/ci/src/board-sync/handler.mjs",
+                _CI_CHECKS | {"ci:test-features", "ci:test-features-aws"},
+            ),
+            (
+                "libs/ci/templates/board-sync/template.yaml",
+                _CI_CHECKS | {"ci:test-features", "ci:test-features-aws"},
+            ),
             (".github/workflows/dependabot-commit.yml", _CI_CHECKS),
             (".github/workflows/pecot-board-sync.yml", _CI_CHECKS),
             (

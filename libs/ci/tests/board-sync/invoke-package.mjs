@@ -1,4 +1,4 @@
-// 解凍したデプロイパッケージの handler を、スケジュールの入力で 1 回実行し、結果を JSON で出力する。
+// 解凍したデプロイパッケージの handler を、スケジュールのメッセージで 1 回実行し、結果を JSON で出力する。
 // SSM はローカルの HTTP サーバに、GitHub は fetch のテストダブルに替える。
 import { generateKeyPairSync } from "node:crypto";
 import { once } from "node:events";
@@ -49,7 +49,16 @@ globalThis.fetch = async (url) => {
 
 try {
   const { handler } = createRequire(import.meta.url)(process.argv[2]);
-  const { statusCode } = await handler({ source: "pecot-scheduler" });
+  const { statusCode } = await handler({
+    Records: [
+      {
+        eventSource: "aws:sqs",
+        receiptHandle: "receipt-1",
+        body: JSON.stringify({ source: "pecot-scheduler" }),
+        attributes: { ApproximateReceiveCount: "1" },
+      },
+    ],
+  });
   console.log(JSON.stringify({ statusCode, ssmTargets, dispatched }));
 } finally {
   ssm.close();

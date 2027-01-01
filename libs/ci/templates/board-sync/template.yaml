@@ -1,6 +1,6 @@
 AWSTemplateFormatVersion: "2010-09-09"
 Description: >-
-  App の webhook と Scheduler を受け、4 つの workflow を workflow_dispatch で起こす Lambda（#175）
+  App の webhook と Scheduler のメッセージを SQS のキューから 1 件ずつ受け、4 つの workflow を起こす Lambda（#175）
 
 Parameters:
   SecurityAlertsAppClientId:
@@ -71,6 +71,18 @@ Resources:
       LogGroupName: /aws/lambda/pecot-board-sync
       RetentionInDays: 14
 
+  # GitHub への要求を並列に送信しないため、webhook と Scheduler のメッセージを、1 つのメッセージグループに入れる。
+  Queue:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: pecot-board-sync.fifo
+      FifoQueue: true
+      # Scheduler は重複排除の ID を指定できない。
+      ContentBasedDeduplication: true
+      # 関数の Timeout の 6 倍（AWS の推奨）
+      VisibilityTimeout: 540
+      MessageRetentionPeriod: 7200
+
   # 境界のポリシー pecot-board-sync-boundary は、スタックの外で人が先に作る。
   Role:
     Type: AWS::IAM::Role
@@ -103,6 +115,15 @@ Resources:
                   - Fn::Sub: arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter${SchedulerSsmPrivateKeyName}
                   - Fn::Sub: arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter${DependabotPrsSsmPrivateKeyName}
                   - Fn::Sub: arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter${DependabotPrsSsmWebhookSecretName}
+              - Effect: Allow
+                Action:
+                  - sqs:SendMessage
+                  - sqs:ReceiveMessage
+                  - sqs:DeleteMessage
+                  - sqs:GetQueueAttributes
+                  - sqs:ChangeMessageVisibility
+                Resource:
+                  Fn::GetAtt: [Queue, Arn]
 
   Function:
     Type: AWS::Lambda::Function
@@ -113,7 +134,7 @@ Resources:
         - arm64
       Handler: handler.handler
       MemorySize: 256
-      # Scheduler の起動では、SSM と GitHub への要求で最長 67 秒かかる（handler.test.mjs が確かめる）。
+      # Scheduler のメッセージの処理では、SSM・GitHub・SQS への要求と待機で最長 73 秒かかる（handler.test.mjs が確かめる）。
       # GitHub の 10 秒の期限は webhook だけに掛かる。
       Timeout: 90
       Role:
@@ -131,6 +152,8 @@ Resources:
             Ref: DispatchRef
           CONFIG_VERSION:
             Ref: ConfigVersion
+          PECOT_BOARD_SYNC_QUEUE_URL:
+            Ref: Queue
           PECOT_SECURITY_ALERTS_APP_CLIENT_ID:
             Ref: SecurityAlertsAppClientId
           PECOT_SECURITY_ALERTS_APP_INSTALLATION_ID:
@@ -166,13 +189,14 @@ Resources:
         ZipFile: |
           exports.handler = async () => ({ statusCode: 200, body: "placeholder" });
 
-  EventInvokeConfig:
-    Type: AWS::Lambda::EventInvokeConfig
+  EventSourceMapping:
+    Type: AWS::Lambda::EventSourceMapping
     Properties:
+      EventSourceArn:
+        Fn::GetAtt: [Queue, Arn]
       FunctionName:
         Ref: Function
-      Qualifier: $LATEST
-      MaximumRetryAttempts: 0
+      BatchSize: 1
 
   FunctionUrl:
     Type: AWS::Lambda::Url
@@ -225,9 +249,9 @@ Resources:
             Version: "2012-10-17"
             Statement:
               - Effect: Allow
-                Action: lambda:InvokeFunction
+                Action: sqs:SendMessage
                 Resource:
-                  Fn::GetAtt: [Function, Arn]
+                  Fn::GetAtt: [Queue, Arn]
 
   Schedule:
     Type: AWS::Scheduler::Schedule
@@ -238,7 +262,9 @@ Resources:
         Mode: "OFF"
       Target:
         Arn:
-          Fn::GetAtt: [Function, Arn]
+          Fn::GetAtt: [Queue, Arn]
+        SqsParameters:
+          MessageGroupId: pecot-board-sync
         RoleArn:
           Fn::GetAtt: [SchedulerRole, Arn]
         Input: '{"source":"pecot-scheduler"}'
