@@ -11,7 +11,7 @@ trap 'rm -rf "$WORK"' EXIT
 cd "$CI_DIR"
 bash bin/run-pnpm.sh exec esbuild src/board-sync/handler.mjs \
     --bundle --minify --sourcemap --platform=node --target=node24 \
-    --log-level=warning --outfile="$WORK/handler.js"
+    --outfile="$WORK/handler.js"
 # Lambda の実行ユーザーが読み取れる権限にする。
 chmod 644 "$WORK/handler.js" "$WORK/handler.js.map"
 zip -q -j "$OUT" "$WORK/handler.js" "$WORK/handler.js.map"
