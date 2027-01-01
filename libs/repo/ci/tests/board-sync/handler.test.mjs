@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { createHmac, createPublicKey, generateKeyPairSync, verify } from "node:crypto";
+import { once } from "node:events";
 import { readFileSync } from "node:fs";
+import { createServer } from "node:http";
 import { test } from "node:test";
 
 import {
@@ -793,25 +795,36 @@ test("Scheduler は、レート制限のエラーの本文をログに出力し�
   assert.ok(!JSON.stringify(logs).includes("SENSITIVE-VALUE"));
 });
 
+/** SSM の SDK だけをテストダブルにして、秘密鍵の取得の時間も数える。 */
+const loadSecretsFromFakeSsm = (ssm) => () =>
+  loadSecretsFromSsm(SCHEDULER_SSM_ENV, "scheduler", fakeSsm(ssm).sdk);
+
+const SCHEDULER_KEY = { parameters: [{ Name: "/pecot/sch/key", Value: privateKey }] };
+
 const WORST_CASES = {
+  "SSM からの秘密鍵の取得が 4 回ともタイムアウトする": {
+    ssm: { fail: timeoutError() },
+    seconds: 12,
+  },
   "4 つの起動の要求がどれもタイムアウトする": {
     respondToDispatch: () => {
       throw timeoutError();
     },
-    seconds: 20,
+    seconds: 23,
   },
   "4 つの起動のすべてで、token の失効のエラーが続く": {
     respondToDispatch: () => jsonResponse(401, {}),
-    seconds: 64,
+    seconds: 67,
   },
 };
 
-for (const [name, { respondToDispatch, seconds }] of Object.entries(WORST_CASES)) {
-  test(`Lambda のタイムアウトは、${name}ときの GitHub への要求の最長の時間より長い`, async (t) => {
+for (const [name, { respondToDispatch, ssm = SCHEDULER_KEY, seconds }] of Object.entries(WORST_CASES)) {
+  test(`Lambda のタイムアウトは、${name}ときの、SSM と GitHub への要求の最長の時間より長い`, async (t) => {
     const { deps } = makeDeps();
     const inner = deps.fetch;
     deps.fetch = async (url, init) =>
       url.endsWith("/dispatches") ? respondToDispatch() : inner(url, init);
+    deps.loadSecrets = loadSecretsFromFakeSsm(ssm);
     const limits = [];
     t.mock.method(AbortSignal, "timeout", (ms) => {
       limits.push(ms);
@@ -979,13 +992,14 @@ test("dispatch が 401 を返し続けても、やり直すのは 1 回だけで
 });
 
 function fakeSsm({ parameters, fail } = {}) {
-  const seen = { configs: [], inputs: [] };
+  const seen = { configs: [], inputs: [], signals: [] };
   class SSMClient {
     constructor(config) {
       seen.configs.push(config);
     }
-    async send(command) {
+    async send(command, options) {
       seen.inputs.push(command.input);
+      seen.signals.push(options?.abortSignal);
       if (fail) throw fail;
       return { Parameters: parameters };
     }
@@ -1004,7 +1018,9 @@ const SSM_ENV = {
   PECOT_SECURITY_ALERTS_SSM_WEBHOOK_SECRET_NAME: "/pecot/sec/secret",
 };
 
-test("loadSecretsFromSsm は 2 つの値を読み、時間と再試行に上限を付ける", async () => {
+test("loadSecretsFromSsm は 2 つの値を読み、時間と再試行に上限を付ける", async (t) => {
+  const signal = new AbortController().signal;
+  const timeout = t.mock.method(AbortSignal, "timeout", () => signal);
   const { sdk, seen } = fakeSsm({
     parameters: [
       { Name: "/pecot/sec/secret", Value: "whsec" },
@@ -1017,8 +1033,13 @@ test("loadSecretsFromSsm は 2 つの値を読み、時間と再試行に上限�
     { Names: ["/pecot/sec/key", "/pecot/sec/secret"], WithDecryption: true },
   ]);
   assert.deepEqual(seen.configs, [
-    { requestHandler: { requestTimeout: 3000, connectionTimeout: 1000 }, maxAttempts: 2 },
+    { requestHandler: { connectionTimeout: 1000 }, maxAttempts: 2 },
   ]);
+  assert.deepEqual(
+    timeout.mock.calls.map((call) => call.arguments),
+    [[3000]],
+  );
+  assert.equal(seen.signals[0], signal);
 });
 
 test("loadSecretsFromSsm は値が欠けたら reject し、SDK の失敗はそのまま伝える", async () => {
@@ -1033,4 +1054,54 @@ test("loadSecretsFromSsm は scheduler の App では秘密鍵だけを読み、
   const result = await loadSecretsFromSsm(SCHEDULER_SSM_ENV, "scheduler", sdk);
   assert.deepEqual(result, { privateKeyPem: "PEM", webhookSecret: undefined });
   assert.deepEqual(seen.inputs, [{ Names: ["/pecot/sch/key"], WithDecryption: true }]);
+});
+
+/** SSM の代わりのサーバを起動し、SDK の接続先にする。受信した要求の件数を返す。 */
+const startSsm = async (t, respondWith) => {
+  const seen = { requests: 0 };
+  const server = createServer((_request, response) => {
+    seen.requests += 1;
+    respondWith(response, seen.requests);
+  });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const settings = {
+    AWS_ENDPOINT_URL_SSM: `http://127.0.0.1:${server.address().port}`,
+    AWS_REGION: "ap-southeast-2",
+    AWS_ACCESS_KEY_ID: "test",
+    AWS_SECRET_ACCESS_KEY: "test",
+  };
+  const saved = Object.keys(settings).map((name) => [name, process.env[name]]);
+  Object.assign(process.env, settings);
+  t.after(() => {
+    for (const [name, value] of saved) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+    server.close();
+    server.closeAllConnections();
+  });
+  return seen;
+};
+
+const SSM_BODY = JSON.stringify({ Parameters: [{ Name: "/pecot/sch/key", Value: "PEM" }] });
+const SSM_HEADERS = { "content-type": "application/x-amz-json-1.1" };
+
+test("loadSecretsFromSsm は、応答の本文の途中で送信が止まると、取得を中止する", { timeout: 10_000 }, async (t) => {
+  const seen = await startSsm(t, (response) => {
+    response.writeHead(200, { ...SSM_HEADERS, "content-length": String(SSM_BODY.length) });
+    response.write(SSM_BODY.slice(0, 5));
+  });
+  await assert.rejects(loadSecretsFromSsm(SCHEDULER_SSM_ENV, "scheduler"));
+  assert.equal(seen.requests, 1);
+});
+
+test("loadSecretsFromSsm は、1 回目の要求に 500 が返ると、再試行して鍵を読む", { timeout: 10_000 }, async (t) => {
+  const seen = await startSsm(t, (response, count) => {
+    response.writeHead(count === 1 ? 500 : 200, SSM_HEADERS);
+    response.end(count === 1 ? "{}" : SSM_BODY);
+  });
+  const result = await loadSecretsFromSsm(SCHEDULER_SSM_ENV, "scheduler");
+  assert.deepEqual(result, { privateKeyPem: "PEM", webhookSecret: undefined });
+  assert.equal(seen.requests, 2);
 });

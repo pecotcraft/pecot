@@ -88,3 +88,21 @@ Feature: ボードを同期する Lambda
       Then ログに、ワークフローの起動に失敗したことが出力される
       And ログに、token が出力されない
       And ログに、エラーメッセージが出力されない
+
+  @REPO-FUNCTION-BOARD_SYNC-009
+  Rule: ボードを同期する Lambda は、もし SSM からの秘密鍵の取得がタイムアウトを超えたなら、取得を中止する
+
+    @system @REPO-FUNCTION-BOARD_SYNC-009-001
+    Scenario: alert のイベントの処理で SSM が 3 秒を超えても応答しないと、ワークフローを起動せずに、GitHub にエラーを返す
+      Given SSM が、秘密鍵の取得の要求に、3 秒を超えても応答しない
+      When GitHub が、このリポジトリの脆弱性の alert のイベントを送信する
+      Then ワークフローが起動されない
+      And 秘密鍵の取得の失敗が、GitHub に返る
+
+    @system @REPO-FUNCTION-BOARD_SYNC-009-002
+    Scenario: スケジュールの実行で SSM が 3 秒を超えても応答しないと、4 つのワークフローを起動できなかったことをログに出力する
+      Given SSM が、秘密鍵の取得の要求に、3 秒を超えても応答しない
+      When AWS が、スケジュールの時刻に Lambda を起動する
+      Then ログに、`security-alerts.yml` と `dependabot-prs.yml` を起動できなかったことが出力される
+      And ログに、`pecot-board-sync.yml` と `issue-surface-drift.yml` を起動できなかったことが出力される
+      And Lambda の実行が失敗する

@@ -1,9 +1,13 @@
 import assert from 'node:assert/strict'
 import { createHmac, generateKeyPairSync } from 'node:crypto'
+import { once } from 'node:events'
+import { createServer } from 'node:http'
+import type { Server } from 'node:http'
 import path from 'node:path'
+import process from 'node:process'
 import { setImmediate } from 'node:timers/promises'
 
-import { Given, Then, When } from '@cucumber/cucumber'
+import { After, Given, Then, When } from '@cucumber/cucumber'
 
 import type { CiWorld } from './world.ts'
 import { record, REPOSITORY, text } from './world.ts'
@@ -12,6 +16,8 @@ interface LambdaResponse { readonly statusCode: number, readonly body: string }
 type Handler = (event: unknown) => Promise<LambdaResponse>
 interface Failure { readonly status: number, readonly message: string }
 interface Call { readonly url: string, readonly status: number }
+
+interface Ssm { readonly server: Server, requests: number }
 
 interface Lambda {
   dispatchStatus: number
@@ -26,6 +32,8 @@ interface Lambda {
   readonly logs: unknown[]
   response: LambdaResponse | undefined
   error: string
+  // 応答しない SSM。無ければ、秘密鍵の取得をテストダブルにする
+  ssm: Ssm | undefined
 }
 
 // webhook の受信のパスと、イベントの名前
@@ -36,6 +44,8 @@ const TOKEN = 'ghs_secret_token'
 const TOKEN_PATH = '/access_tokens'
 const RATE_LIMIT_MESSAGE = 'You have exceeded a secondary rate limit'
 const WORKFLOWS = ['security-alerts.yml', 'dependabot-prs.yml', 'pecot-board-sync.yml', 'issue-surface-drift.yml']
+// 取得を中止しない Lambda のテストを、早く失敗にする
+const INVOCATION = { timeout: 30_000 }
 const ENVIRONMENT = {
   GITHUB_REPOSITORY_ID: '4242',
   GITHUB_REPOSITORY: 'pecotcraft/pecot',
@@ -43,8 +53,11 @@ const ENVIRONMENT = {
   PECOT_SECURITY_ALERTS_APP_CLIENT_ID: 'Iv1.security',
   PECOT_SECURITY_ALERTS_APP_INSTALLATION_ID: '777',
   PECOT_SECURITY_ALERTS_WORKFLOW_FILE: 'security-alerts.yml',
+  PECOT_SECURITY_ALERTS_SSM_PRIVATE_KEY_NAME: '/pecot/security-alerts/app-private-key',
+  PECOT_SECURITY_ALERTS_SSM_WEBHOOK_SECRET_NAME: '/pecot/security-alerts/webhook-secret',
   PECOT_SCHEDULER_APP_CLIENT_ID: 'Iv1.scheduler',
   PECOT_SCHEDULER_APP_INSTALLATION_ID: '999',
+  PECOT_SCHEDULER_SSM_PRIVATE_KEY_NAME: '/pecot/scheduler/app-private-key',
   PECOT_DEPENDABOT_PRS_APP_CLIENT_ID: 'Iv1.dependabot',
   PECOT_DEPENDABOT_PRS_APP_INSTALLATION_ID: '888',
   PECOT_DEPENDABOT_PRS_WORKFLOW_FILE: 'dependabot-prs.yml',
@@ -62,7 +75,7 @@ const lambdas = new WeakMap<CiWorld, Lambda>()
 function lambda(world: CiWorld): Lambda {
   const found = lambdas.get(world)
   if (found !== undefined) return found
-  const created: Lambda = { dispatchStatus: 200, failures: new Map(), signer: '', calls: [], active: 0, peak: 0, logs: [], response: undefined, error: '' }
+  const created: Lambda = { dispatchStatus: 200, failures: new Map(), signer: '', calls: [], active: 0, peak: 0, logs: [], response: undefined, error: '', ssm: undefined }
   lambdas.set(world, created)
   return created
 }
@@ -71,7 +84,7 @@ function workflowOf(url: string): string {
   return url.split('/').at(-2) ?? ''
 }
 
-// GitHub の API と SSM をテストダブルにした Lambda の handler
+// GitHub の API と SSM をテストダブルにした Lambda の handler。応答しない SSM には、AWS の SDK の実物で接続する
 async function handler(state: Lambda): Promise<Handler> {
   const file = path.join(REPOSITORY, 'libs/repo/ci/src/board-sync/handler.mjs')
   const loaded: unknown = await import(file)
@@ -102,7 +115,9 @@ async function handler(state: Lambda): Promise<Handler> {
     log: (entry: unknown) => {
       state.logs.push(entry)
     },
-    loadSecrets: (_environment: unknown, app: string) => Promise.resolve({ privateKeyPem: privateKey, webhookSecret: SECRETS.get(app) }),
+    ...(state.ssm === undefined && {
+      loadSecrets: (_environment: unknown, app: string) => Promise.resolve({ privateKeyPem: privateKey, webhookSecret: SECRETS.get(app) }),
+    }),
   }
   const created: unknown = Reflect.apply(create, undefined, [dependencies])
   if (typeof created !== 'function') throw new TypeError('handler が無い')
@@ -182,11 +197,35 @@ Given('GitHub が、`dependabot-prs.yml` の起動を「You have exceeded a seco
   lambda(this).failures.set('dependabot-prs.yml', { status: 403, message: RATE_LIMIT_MESSAGE })
 })
 
+Given('SSM が、秘密鍵の取得の要求に、3 秒を超えても応答しない', async function (this: CiWorld) {
+  const ssm: Ssm = { server: createServer(), requests: 0 }
+  ssm.server.on('request', () => {
+    ssm.requests += 1
+  })
+  ssm.server.listen(0, '127.0.0.1')
+  await once(ssm.server, 'listening')
+  const address = ssm.server.address()
+  if (address === null || typeof address === 'string') throw new TypeError('SSM のポートが無い')
+  lambda(this).ssm = ssm
+  Object.assign(process.env, {
+    AWS_ENDPOINT_URL_SSM: `http://127.0.0.1:${String(address.port)}`,
+    AWS_REGION: 'ap-southeast-2',
+    AWS_ACCESS_KEY_ID: 'test',
+    AWS_SECRET_ACCESS_KEY: 'test',
+  })
+})
+
+After(function (this: CiWorld) {
+  const ssm = lambdas.get(this)?.ssm
+  ssm?.server.close()
+  ssm?.server.closeAllConnections()
+})
+
 Given('Dependabot の PR のイベントの署名が、ほかの App の secret で作成されている', function (this: CiWorld) {
   lambda(this).signer = 'security-alerts'
 })
 
-When('GitHub が、このリポジトリの脆弱性の alert のイベントを送信する', async function (this: CiWorld) {
+When('GitHub が、このリポジトリの脆弱性の alert のイベントを送信する', INVOCATION, async function (this: CiWorld) {
   await send(this, ALERT, { action: 'created', alert: { number: 12 }, repository: { id: 4242 } })
 })
 
@@ -198,7 +237,7 @@ When('GitHub 以外の送信元が、そのイベントを Lambda に送信す�
   await send(this, PULL_REQUEST, pullRequest('dependabot[bot]'))
 })
 
-When('AWS が、スケジュールの時刻に Lambda を起動する', async function (this: CiWorld) {
+When('AWS が、スケジュールの時刻に Lambda を起動する', INVOCATION, async function (this: CiWorld) {
   const state = lambda(this)
   const run = await handler(state)
   try {
@@ -230,6 +269,11 @@ for (const { step, statusCode, body } of RESPONSES) {
   })
 }
 
+Then('秘密鍵の取得の失敗が、GitHub に返る', function (this: CiWorld) {
+  const { response, ssm } = lambda(this)
+  assert.deepEqual({ requests: ssm?.requests, response }, { requests: 1, response: { statusCode: 500, body: 'internal error' } })
+})
+
 Then('残りの 3 つのワークフローが起動される', function (this: CiWorld) {
   assert.deepEqual(started(this), sorted(WORKFLOWS.filter(workflow => workflow !== 'dependabot-prs.yml')))
 })
@@ -256,6 +300,20 @@ Then('GitHub が、`dependabot-prs.yml` の起動の要求の後に、ほかの�
 Then('ログに、`dependabot-prs.yml`・`pecot-board-sync.yml`・`issue-surface-drift.yml` を起動できなかったことが出力される', function (this: CiWorld) {
   assert.deepEqual(unstarted(this).map(entry => entry['workflow']), ['dependabot-prs.yml', 'pecot-board-sync.yml', 'issue-surface-drift.yml'])
 })
+
+const UNSTARTED_FOR_SECRETS = [
+  { step: 'ログに、`security-alerts.yml` と `dependabot-prs.yml` を起動できなかったことが出力される', workflows: WORKFLOWS.slice(0, 2), from: 0 },
+  { step: 'ログに、`pecot-board-sync.yml` と `issue-surface-drift.yml` を起動できなかったことが出力される', workflows: WORKFLOWS.slice(2), from: 2 },
+]
+for (const { step, workflows, from } of UNSTARTED_FOR_SECRETS) {
+  Then(step, function (this: CiWorld) {
+    const logs = unstarted(this).slice(from, from + workflows.length).map(({ workflow, stage }) => ({ workflow, stage }))
+    assert.deepEqual(
+      { requests: lambda(this).ssm?.requests, logs },
+      { requests: WORKFLOWS.length, logs: workflows.map(workflow => ({ workflow, stage: 'secrets' })) },
+    )
+  })
+}
 
 Then('ログに、3 つのワークフローを起動できなかった原因として、レート制限が出力される', function (this: CiWorld) {
   assert.deepEqual(unstarted(this).map(entry => entry['reason']), ['rate-limit', 'rate-limit', 'rate-limit'])
