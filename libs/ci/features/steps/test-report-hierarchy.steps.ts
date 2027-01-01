@@ -265,10 +265,20 @@ Then(literal('2 件の結果が、pecot-workflow の features にある 1 つの
 Given(literal(`pecot-tools の \`${PUBLISH_FILE}\` に、見出しの無いテストの結果が 1 件ある`), function (this: CiWorld) {
   const results = resultsOf(this, 'pecot-tools', 'test-release')
   const script = [
-    'source "$1"',
-    'allure_result_write "$2" "$3" bats passed 公開のテスト "" 1700000000000 1700000000010 "" "" "" ""',
+    'source "$ALLURE_RESULT"',
+    'allure_result_write "$RESULTS" "$TEST_FILE" bats passed "$TEST_NAME" "" 1700000000000 1700000000010 "" "" "" ""',
   ].join('\n')
-  execFileSync('bash', ['-c', script, 'bash', path.join(TEST_REPORT, 'allure-result.sh'), results, `plugins/pecot-tools/${PUBLISH_FILE}`], { env: { ...process.env, NX_TASK_TARGET_PROJECT: 'pecot-tools', NX_TASK_TARGET_TARGET: 'test-release' } })
+  execFileSync('bash', ['-c', script], {
+    env: {
+      ...process.env,
+      ALLURE_RESULT: path.join(TEST_REPORT, 'allure-result.sh'),
+      RESULTS: results,
+      TEST_NAME: '公開のテスト',
+      TEST_FILE: `plugins/pecot-tools/${PUBLISH_FILE}`,
+      NX_TASK_TARGET_PROJECT: 'pecot-tools',
+      NX_TASK_TARGET_TARGET: 'test-release',
+    },
+  })
   suitesOf(this).add('pecot-tools:test-release')
   writeRepository(this)
 })

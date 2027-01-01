@@ -154,7 +154,7 @@ jobs:
       RESULTS: ${{ matrix.results }}
       CHECKS_LANE: ${{ matrix.lane }}
       # ci.yml の tests の job と同じ式。
-      PECOT_CI_BROWSER: ${{ (startsWith(matrix.lane, 'pecot-visual:') || matrix.lane == 'docs-site:test-features') && '1' || '0' }}
+      PECOT_CI_BROWSER: ${{ (startsWith(matrix.lane, 'pecot-visual:') || matrix.lane == 'docs-site:test-features' || matrix.lane == 'ci:test-features') && '1' || '0' }}
       # 共通の名前は dev-container.sh が渡す。ここには job 固有の名前だけを書く。
       DEVCONTAINER_ENV: |
         CHECKS_LANE
