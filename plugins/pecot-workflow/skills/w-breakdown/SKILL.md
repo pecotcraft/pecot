@@ -101,7 +101,7 @@ Step 4 で既存のタスクを使ったときは、先に「バージョンの�
 |------|------|
 | 次に進む | `specs/<ディレクトリ>/` の、承認された工程までの成果物を commit し、タスクのブランチへ push してから、次の工程へ進む |
 | 修正を指示する | 修正の内容をスレッドに書いてもらい、その文を引数にして、原因の成果物の工程を再実行する。変更した成果物の承認を依頼し、承認されたら、後の工程も同じように 1 つずつ再実行する |
-| やり直す | 工程を最初からやり直す |
+| やり直す | 承認を依頼した成果物を、最初から作成し直す。仕様は Step 6 の `/speckit.specify`、実装計画は `/speckit.plan`、フェーズの一覧は `/speckit.tasks` から実行する |
 
 commit は利用者のリポの commit の規約に従い、メッセージに工程の名前（clarify・plan・tasks）を含める。
 規約が無ければ、`docs: #<タスクの番号> <工程の名前> の成果物` にする。再開ではこのメッセージで済んだ工程を見分ける。
@@ -119,7 +119,7 @@ main が `/speckit.specify` を実行する。引数には、Epic の番号（`#
 ### Step 7: clarify と plan の実行
 
 1. main が `/speckit.clarify` を実行する。質問は、案を選択肢にした決定のカードで聞き、答えを spec.md に反映する
-2. 動作に大きく影響する事項が、報告の Deferred か Outstanding に残っていれば、`/speckit.clarify` をもう一度実行する
+2. 動作に大きく影響する事項が、報告の Deferred か Outstanding に残っていれば、`/speckit.clarify` を 1 回だけ追加で実行する。追加の実行の後も残った事項は、仕様の承認の返信に、未決の事項として記載する
 3. Step 5 の「工程の承認」のとおりに、仕様の承認を依頼する
 4. main が `/speckit.plan` を実行し、実装計画の承認を依頼する
 
@@ -131,7 +131,16 @@ main が `/speckit.tasks` を実行する。
 
 利用者が tasks の承認の前に spec・plan・tasks の矛盾を確認できるよう、main が `/speckit.analyze` を実行する。
 
-報告の `Specification Analysis Report` の表を返信に記載し、Step 5 の「工程の承認」のとおりに tasks の承認を依頼する。報告から返信に記載するのは、この表だけにする。指摘の修正は、利用者が「修正を指示する」で依頼する。原因が spec.md なら clarify、plan.md なら plan、tasks.md なら tasks の工程から再実行する。
+報告の `Specification Analysis Report` の表を返信に記載し、Step 5 の「工程の承認」のとおりに tasks の承認を依頼する。報告から返信に記載するのは、この表だけにする。
+
+指摘の修正は、利用者が「修正を指示する」で依頼する。再実行を始める工程は、原因の成果物で決める。
+
+| 原因の成果物 | 最初に再実行する工程 |
+|---|---|
+| spec.md | clarify |
+| plan.md と、research.md・data-model.md・contracts/・quickstart.md | plan |
+| tasks.md | tasks |
+
 表に Severity が CRITICAL の行があれば、決定のカードの推奨を「修正を指示する」にする。
 
 「修正を指示する」「やり直す」で `/speckit.tasks` をもう一度実行した後は、この Step からやり直す。

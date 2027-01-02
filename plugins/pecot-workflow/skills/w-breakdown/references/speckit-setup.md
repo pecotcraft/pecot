@@ -4,12 +4,13 @@ Step 2 でバージョンを確かめるときと、Step 5 で工程を実行す
 
 ## バージョンの確認
 
-`.specify/init-options.json` の `speckit_version` を、次の表のブランチから読む。
+次の表のブランチに `.specify/` があるかを、`git ls-tree -d --name-only <ref> .specify` で確認する。出力が空なら、`.specify/` は無い。
+あれば、`git show <ref>:.specify/init-options.json` で `speckit_version` を読む。
 
-| 手順 | ブランチ | コマンド |
+| 手順 | ブランチ | `<ref>` |
 |---|---|---|
-| Step 2 | 開発ブランチ | `git fetch origin <開発ブランチ>` の後に、`git show FETCH_HEAD:.specify/init-options.json` |
-| Step 5 で、既存の分解のタスクを使うとき | 分解のタスクのブランチ | `git show HEAD:.specify/init-options.json` |
+| Step 2 | 開発ブランチ | `git fetch origin <開発ブランチ>` の後の `FETCH_HEAD` |
+| Step 5 で、既存の分解のタスクを使うとき | 分解のタスクのブランチ | `HEAD` |
 
 preset `pecot-workflow` は、1.4.8 より古い Spec Kit では動作しない。次の表のとおりに、手順を返信に記載して止まる。
 
