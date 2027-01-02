@@ -98,27 +98,27 @@ def test_severity_of_suite(project: str, category: str, expected: str) -> None:
     [
         pytest.param(
             (("tag", "@system"), ("tag", "@PW-MCP-ISSUE_CHECK-002-001"), ("layer", "system")),
-            ("pecot-workflow", "コネクタ", "PW-MCP-ISSUE_CHECK", "シナリオ", "PW-MCP-ISSUE_CHECK-002", "PW-MCP-ISSUE_CHECK-002-001", None),
+            ("pecot-workflow", "コネクタ", "PW-MCP-ISSUE_CHECK", "カスタマーテスト", "PW-MCP-ISSUE_CHECK-002", "PW-MCP-ISSUE_CHECK-002-001", None),
             id="シナリオ",
         ),
         pytest.param(
             (("feature", "Issue を検証する"), ("tag", "@PW-ALL-RELIABILITY-001-002")),
-            ("pecot-workflow", "全体", "PW-ALL-RELIABILITY", "シナリオ", "PW-ALL-RELIABILITY-001", "PW-ALL-RELIABILITY-001-002", None),
+            ("pecot-workflow", "全体", "PW-ALL-RELIABILITY", "カスタマーテスト", "PW-ALL-RELIABILITY-001", "PW-ALL-RELIABILITY-001-002", None),
             id="機能の文が記録されたシナリオ",
         ),
         pytest.param(
             (("feature", "PW-MCP-ISSUE_CHECK"), ("layer", "component")),
-            ("pecot-workflow", "コネクタ", "PW-MCP-ISSUE_CHECK", "開発者向け", None, None, "コンポーネントテスト"),
+            ("pecot-workflow", "コネクタ", "PW-MCP-ISSUE_CHECK", "プログラマーテスト", None, None, "コンポーネントテスト"),
             id="コンポーネントテスト",
         ),
         pytest.param(
             (("feature", "LIVING_DOCS-COMMAND-LINT"), ("layer", "component-integration")),
-            ("living-docs", "コマンド", "LIVING_DOCS-COMMAND-LINT", "開発者向け", None, None, "コンポーネント統合テスト"),
+            ("living-docs", "コマンド", "LIVING_DOCS-COMMAND-LINT", "プログラマーテスト", None, None, "コンポーネント統合テスト"),
             id="開発ツールのコンポーネント統合テスト",
         ),
         pytest.param(
             (("feature", "DEV_SKILLS-SKILL-RELEASE"), ("layer", "component")),
-            ("開発スキル", "スキル", "DEV_SKILLS-SKILL-RELEASE", "開発者向け", None, None, "コンポーネントテスト"),
+            ("開発スキル", "スキル", "DEV_SKILLS-SKILL-RELEASE", "プログラマーテスト", None, None, "コンポーネントテスト"),
             id="開発スキルのテスト",
         ),
     ],
