@@ -1,5 +1,8 @@
 import { RuleTester } from 'eslint';
 import noCrossLayerImport from '../lib/rules/no-cross-layer-import.ts';
+import { testFeature } from '../../../../../../../../tools/living-docs/src/vitest/test-feature.js';
+
+testFeature('PV-MCP-SLIDE_LINT');
 
 const ruleTester = new RuleTester({
   languageOptions: {

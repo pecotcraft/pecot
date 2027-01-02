@@ -10,7 +10,10 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { drawioUrlDefaultDependencies, executeDrawioUrl } from '../url.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../../tests/_helpers/test-feature.js'
 import { givenStep, thenStep, whenStep } from '../../../../tests/_helpers/step.js'
+
+testFeature('PV-MCP-DRAWIO_CREATE')
 
 // executeDrawioUrl + 既定の依存の接続退行を検知する（F-08）。
 // PNG キャプチャ（playwright）は png: false で省略する。

@@ -504,12 +504,17 @@ def run_allure(command: list[str], env: dict[str, str]) -> int:
 def copy_with_labels(root: Path, lanes: dict[str, str], output: Path) -> list[Path]:
     """テストスイートの名前から結果のディレクトリを引く表の結果を output に写し、階層と重大度のラベルを付ける。写しのディレクトリを、名前の順に返す。"""
     copies: list[Path] = []
+    unplaced: list[str] = []
     for lane, results in sorted(lanes.items()):
         project, _, target = lane.partition(":")
-        # 結果のディレクトリは <project のディレクトリ>/test-results/<target>/allure-results
-        suite = hierarchy.Suite(root, (root / results).parents[2], project, target)
         copies.append(output / project / target)
-        hierarchy.copy_results(root / results, copies[-1], suite)
+        unplaced += hierarchy.copy_results(
+            root / results, copies[-1], hierarchy.Suite(project, target)
+        )
+    if unplaced:
+        _notify(
+            f"機能の識別子が無いテストの結果が {len(unplaced)} 件あります: {', '.join(unplaced[:5])}"
+        )
     return copies
 
 

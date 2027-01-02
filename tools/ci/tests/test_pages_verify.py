@@ -22,6 +22,8 @@ import verify  # noqa: E402
 from provenance import Verdict  # noqa: E402
 from verify import StoredDev, check_side, judge, stored_dev  # noqa: E402
 
+pytestmark = allure.feature("CI-WORKFLOW-DOCS_SITE")
+
 REPO = "pecotcraft/pecot"
 HEAD = "1" * 40
 STORED = "2" * 40

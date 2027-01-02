@@ -9,7 +9,10 @@ import { compareStrings, isRecord } from '../parity/baseline.js'
 import { hooksDirectory } from './_helpers/paths.js'
 import { comparePathParts, jsonDumps, parseJson, splitLines } from './_helpers/text.js'
 import { explains } from '../_helpers/explains.js'
+import { testFeature } from '../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
+
+testFeature('PW-HOOK-COMMON')
 
 // 意図的に sample の値をスクリプトの既定から離すキー。足すときは離す理由をコメントで残す。
 const ALLOWED_VALUE_DIVERGENCE: ReadonlySet<string> = new Set()

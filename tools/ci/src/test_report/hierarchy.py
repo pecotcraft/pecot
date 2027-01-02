@@ -1,7 +1,7 @@
-"""テストの結果の階層（project・テストの分類・ファイル・見出し）と重大度を決め、結果の写しにラベルを付ける。
+"""テストの結果の階層（製品・種類・機能と、その下の段）と重大度を決め、結果の写しにラベルを付ける。
 
-決まりは .claude/rules/test-report-labels.md の「機能の階層」と「重大度」。
-テストの実行中には付けず、generate.py がレポートを作成するときに、すべてのテストスイートに同じ決まりで付ける。
+規約は .claude/rules/test-report-labels.md の「機能の階層」と「重大度」。
+テストの実行中には機能の識別子だけを記録し、generate.py がレポートを作成するときに、すべてのテストスイートのラベルを付ける。
 """
 
 from __future__ import annotations
@@ -11,24 +11,63 @@ import os
 import re
 import shutil
 from collections.abc import Mapping
-from functools import cached_property
+from functools import cache
 from pathlib import Path
-from typing import cast
+from typing import NamedTuple, cast
 
+_REPO_ROOT = Path(__file__).resolve().parents[4]
+_PROJECTS_FILE = ".githooks/src/requirement-projects.json"
 _FEATURES = "features"
 _RECORDS_TARGET = "eval-records"
 _MINOR_PROJECTS = frozenset(
     {"ci", "docs-site", "githooks", "ja-writing", "living-docs", "scenario-runs"}
 )
 _RELEASE = "release"
-# グラフの集計だけに使用するラベル。feature と story は、別の project に同じ値があるので、グラフでは合算される
+# 識別子の 2 番目の語（適用する範囲）ごとの、種類の名前。語の一覧は requirement-projects.json の scopes
+SCOPES = {
+    "SKILL": "スキル",
+    "MCP": "コネクタ",
+    "WORKFLOW": "ワークフロー",
+    "ACTION": "action",
+    "HOOK": "フック",
+    "COMMAND": "コマンド",
+    "SCREEN": "画面",
+    "FUNCTION": "Lambda",
+    "ALL": "全体",
+}
+# project の名前と異なる名前で表示する製品
+_PRODUCT_NAMES = {"dev-skills": "開発スキル"}
+_CUSTOMER_TESTS = "カスタマーテスト"
+_PROGRAMMER_TESTS = "プログラマーテスト"
+_LEVELS = {
+    "component": "コンポーネントテスト",
+    "component-integration": "コンポーネント統合テスト",
+    "system": "システムテスト",
+    "system-integration": "システム統合テスト",
+}
+# 階層のラベル。この順に、allurerc.mjs の groupBy に指定する
+HIERARCHY = ("epic", "scope", "feature", "group", "story", "scenario", "level")
+# グラフの集計だけに使用するラベル
 _CHART_FEATURE = "chartFeature"
 _CHART_STORY = "chartStory"
-_ASSIGNED = frozenset({"epic", "category", "feature", "story", _CHART_FEATURE, _CHART_STORY})
+_ASSIGNED = frozenset({*HIERARCHY, _CHART_FEATURE, _CHART_STORY})
+_FEATURE_ID = re.compile(r"(?P<product>[A-Z_]+)-(?P<scope>[A-Z]+)-[A-Z0-9_]+")
+_SCENARIO_TAG = re.compile(
+    rf"@(?P<requirement>(?P<feature>{_FEATURE_ID.pattern})-[0-9]{{3,}})-[0-9]{{3,}}"
+)
 # 前のコミットの結果に tag として記録されている、振る舞いの項目の ID（PW-ISSUE-CREATE-01 など）
 _BEHAVIOR_ID = re.compile(r"[A-Z][0-9A-Z]*-[0-9A-Z-]*-[0-9]{2,}")
-# project のディレクトリの下の package.json と pyproject.toml を探すときに、読まないディレクトリ
-_SKIPPED_DIRECTORIES = frozenset({"node_modules", ".venv", "test-results", "dist"})
+
+
+class Suite(NamedTuple):
+    """1 つのテストスイート。"""
+
+    project: str
+    target: str
+
+    @property
+    def category(self) -> str:
+        return category_of(self.target)
 
 
 def category_of(target: str) -> str:
@@ -47,50 +86,24 @@ def severity_of(project: str, category: str) -> str:
     return "normal"
 
 
-def _package_name(manifest: Path) -> str | None:
-    try:
-        data = cast("object", json.loads(manifest.read_text(encoding="utf-8")))
-    except (OSError, ValueError):
-        return None
-    name = cast("dict[str, object]", data).get("name") if isinstance(data, dict) else None
-    return name if isinstance(name, str) else None
+def _read(path: Path) -> dict[str, object]:
+    return cast("dict[str, object]", json.loads(path.read_text(encoding="utf-8")))
 
 
-class Suite:
-    """1 つのテストスイート。directory は project のディレクトリ。"""
-
-    def __init__(self, root: Path, directory: Path, project: str, target: str) -> None:
-        self.root = root
-        self.directory = directory
-        self.project = project
-        self.category = category_of(target)
-
-    def _directories_with(self, name: str) -> list[Path]:
-        found: list[Path] = []
-        for current, directories, files in os.walk(self.directory):
-            directories[:] = sorted(set(directories) - _SKIPPED_DIRECTORIES)
-            if name in files:
-                found.append(Path(current))
-        return found
-
-    @cached_property
-    def packages(self) -> dict[str, Path]:
-        """package.json の name から、そのディレクトリを引く表。"""
-        names = {
-            path: _package_name(path / "package.json")
-            for path in self._directories_with("package.json")
-        }
-        return {name: path for path, name in names.items() if name is not None}
-
-    @cached_property
-    def pytest_roots(self) -> list[Path]:
-        """pytest の titlePath の基準になるディレクトリの候補。"""
-        return [self.root, *self._directories_with("pyproject.toml")]
-
-    def relative(self, file: Path) -> str:
-        """画面に表示するファイルのパス。project の外のファイルは、リポのルートからのパスにする。"""
-        base = self.directory if file.is_relative_to(self.directory) else self.root
-        return file.relative_to(base).as_posix() if file.is_relative_to(base) else file.as_posix()
+@cache
+def products() -> dict[str, str]:
+    """識別子の 1 番目の語から、製品の名前を引く表。"""
+    listed = _read(_REPO_ROOT / _PROJECTS_FILE)
+    codes = cast("dict[str, str]", listed["products"])
+    directories = [*codes, *cast("list[str]", listed["projects"])]
+    names = {
+        directory: str(_read(_REPO_ROOT / directory / "project.json")["name"])
+        for directory in directories
+    }
+    return {
+        codes.get(directory, name.upper().replace("-", "_")): _PRODUCT_NAMES.get(name, name)
+        for directory, name in names.items()
+    }
 
 
 def _labels(result: Mapping[str, object]) -> list[dict[str, object]]:
@@ -99,32 +112,13 @@ def _labels(result: Mapping[str, object]) -> list[dict[str, object]]:
     return [cast("dict[str, object]", entry) for entry in entries if isinstance(entry, dict)]
 
 
-def _value(labels: list[dict[str, object]], name: str) -> str:
+def _values(labels: list[dict[str, object]], name: str) -> list[str]:
     values = (label.get("value") for label in labels if label.get("name") == name)
-    return next((value for value in values if isinstance(value, str)), "")
+    return [value for value in values if isinstance(value, str)]
 
 
-def _vitest_file(suite: Suite, full_name: str, recorded: str) -> str:
-    # fullName は「<package の名前>:<package からのパス>#<見出しと題>」。parentSuite の基準は実行の環境で変わるので、fullName を優先する
-    package, _, rest = full_name.partition(":")
-    directory = suite.packages.get(package)
-    if directory is None:
-        return recorded
-    return suite.relative(directory / rest.partition("#")[0])
-
-
-def _pytest_file(suite: Suite, title_path: object) -> str:
-    parts = (
-        [part for part in cast("list[object]", title_path) if isinstance(part, str)]
-        if isinstance(title_path, list)
-        else []
-    )
-    end = next((index for index, part in enumerate(parts) if part.endswith(".py")), None)
-    if end is None:
-        return ""
-    path = Path(*parts[: end + 1])
-    base = next((root for root in suite.pytest_roots if (root / path).is_file()), suite.root)
-    return suite.relative(base / path)
+def _value(labels: list[dict[str, object]], name: str) -> str:
+    return next(iter(_values(labels, name)), "")
 
 
 def _is_behavior_tag(label: Mapping[str, object]) -> bool:
@@ -133,42 +127,46 @@ def _is_behavior_tag(label: Mapping[str, object]) -> bool:
     return label.get("name") == "tag" and is_id
 
 
-def _place(
-    suite: Suite, result: Mapping[str, object], labels: list[dict[str, object]]
-) -> tuple[str, str]:
-    """結果のファイルと見出し。分類が features なら、記録済みの機能の名前と Rule の文にする。"""
-    if suite.category == _FEATURES:
-        return _value(labels, "feature"), _value(labels, "story")
-    recorded = _value(labels, "parentSuite")
-    framework = _value(labels, "framework")
-    if framework == "pytest":
-        return _pytest_file(suite, result.get("titlePath")), _value(labels, "subSuite")
-    if framework == "bats":
-        return suite.relative(suite.root / recorded) if recorded else "", ""
-    full_name = result.get("fullName")
-    file = _vitest_file(suite, full_name if isinstance(full_name, str) else "", recorded)
-    headings = (_value(labels, "suite"), _value(labels, "subSuite"))
-    return file, " > ".join(heading for heading in headings if heading)
+def _below_feature(labels: list[dict[str, object]]) -> tuple[str, dict[str, str]]:
+    """機能の識別子と、機能の下の段のラベル。"""
+    tags = (_SCENARIO_TAG.fullmatch(tag) for tag in _values(labels, "tag"))
+    scenario = next((found for found in tags if found), None)
+    if scenario:
+        identifier = scenario[0].removeprefix("@")
+        below = {"group": _CUSTOMER_TESTS, "story": scenario["requirement"], "scenario": identifier}
+        return scenario["feature"], below
+    level = _LEVELS.get(_value(labels, "layer"), "")
+    return _value(labels, "feature"), {"group": _PROGRAMMER_TESTS, "level": level}
+
+
+def _place(labels: list[dict[str, object]]) -> dict[str, str]:
+    """階層のラベル。製品・種類・機能のどれかが決まらない結果では、空にする。"""
+    feature, below = _below_feature(labels)
+    found = _FEATURE_ID.fullmatch(feature)
+    product = products().get(found["product"]) if found else None
+    scope = SCOPES.get(found["scope"]) if found else None
+    if product is None or scope is None:
+        return {}
+    placed = {"epic": product, "scope": scope, "feature": feature, **below}
+    chart = f"{product}: {feature}"
+    story = below.get("story")
+    return {
+        **placed,
+        _CHART_FEATURE: chart,
+        _CHART_STORY: f"{product}: {story}" if story else "",
+    }
 
 
 def relabel(result: Mapping[str, object], suite: Suite) -> dict[str, object]:
     """階層と重大度のラベルを付けた、結果の写しを返す。"""
     labels = _labels(result)
-    # 階層を実行中に付けていた前のコミットの結果には、epic と、前の決まりで決めた重大度と、振る舞いの項目の ID がある。
-    # その重大度は、テストのコードに指定した重大度と区別できないので、今の決まりで決め直す
+    # 階層を実行中に付けていた前のコミットの結果には、epic と、前の規約で決めた重大度と、振る舞いの項目の ID がある。
+    # その重大度は、テストのコードに指定した重大度と区別できないので、今の規約で決め直す
     is_old = any(label.get("name") == "epic" for label in labels)
     if is_old:
         labels = [label for label in labels if not _is_behavior_tag(label)]
     dropped = _ASSIGNED | {"severity"} if is_old else _ASSIGNED
-    feature, story = _place(suite, result, labels)
-    assigned = {
-        "epic": suite.project,
-        "category": suite.category,
-        "feature": feature,
-        "story": story,
-        _CHART_FEATURE: f"{suite.project}: {feature}" if feature else "",
-        _CHART_STORY: f"{suite.project}: {feature}: {story}" if story else "",
-    }
+    assigned = _place(labels)
     kept = [label for label in labels if label.get("name") not in dropped]
     if not _value(kept, "severity"):
         assigned["severity"] = severity_of(suite.project, suite.category)
@@ -184,9 +182,13 @@ def _copy(source: Path, destination: Path) -> None:
         shutil.copyfile(source, destination)
 
 
-def copy_results(source: Path, output: Path, suite: Suite) -> None:
-    """source の結果と添付を output に写し、結果に階層と重大度のラベルを付ける。source は変更しない。"""
+def copy_results(source: Path, output: Path, suite: Suite) -> list[str]:
+    """source の結果と添付を output に写し、結果に階層と重大度のラベルを付ける。source は変更しない。
+
+    製品・種類・機能のどれかが決まらない結果の fullName を返す。
+    """
     output.mkdir(parents=True)
+    unplaced: list[str] = []
     for file in sorted(source.iterdir()):
         if not file.is_file():
             continue
@@ -198,7 +200,10 @@ def copy_results(source: Path, output: Path, suite: Suite) -> None:
                 result = None
         if isinstance(result, dict):
             labelled = relabel(cast("dict[str, object]", result), suite)
+            if not _value(_labels(labelled), "epic"):
+                unplaced.append(str(labelled.get("fullName", file.name)))
             # UTF-8 に変換できない文字を含む結果があるので、json.dumps の既定のエスケープで保存する
             (output / file.name).write_text(json.dumps(labelled), encoding="utf-8")
         else:
             _copy(file, output / file.name)
+    return unplaced

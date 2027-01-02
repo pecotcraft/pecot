@@ -2,11 +2,14 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 
 import { gitForTest, createGitRepository } from '../../../tests/_helpers/git-repository.js'
 import { makeTemporaryDirectory } from '../../../tests/_helpers/temporary.js'
 import { setEnvironment, useIsolatedEnvironment } from '../../../tests/_helpers/environment.js'
 import { readCurrentRepository, resolveCurrentRepository } from '../repository-match.js'
+
+testFeature('PW-MCP-BRANCH_CHECK')
 
 useIsolatedEnvironment()
 

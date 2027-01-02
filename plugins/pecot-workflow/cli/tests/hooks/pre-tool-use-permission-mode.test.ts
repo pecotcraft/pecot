@@ -11,7 +11,10 @@ import { hooksDirectory } from './_helpers/paths.js'
 import { run } from './_helpers/run.js'
 import { jsonDumps } from './_helpers/text.js'
 import { explains } from '../_helpers/explains.js'
+import { testFeature } from '../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
+
+testFeature('PW-HOOK-PRE_TOOL_USE')
 
 const ENTRY = path.join(hooksDirectory, 'pre-tool-use-bash.sh')
 

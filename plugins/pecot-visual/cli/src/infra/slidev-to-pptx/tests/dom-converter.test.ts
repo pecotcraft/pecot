@@ -8,7 +8,10 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { readSlidesTitle } from '../dom-converter.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../../tests/_helpers/test-feature.js'
 import { givenStep, givenStepSync, thenStep, whenStep } from '../../../../tests/_helpers/step.js'
+
+testFeature('PV-MCP-SLIDE_CONVERT')
 
 describe('readSlidesTitle', () => {
   const logger = { info: vi.fn(), verbose: vi.fn(), debug: vi.fn(), warn: vi.fn(), error: vi.fn() }

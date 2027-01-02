@@ -6,7 +6,10 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import { explains } from './_helpers/explains.js'
+import { testFeature } from './_helpers/test-feature.js'
 import { givenStep, thenStep, whenStep } from './_helpers/step.js'
+
+testFeature('PA-ACTION-COMMON')
 
 const PROJECT_ROOT = path.resolve(import.meta.dirname, '..')
 const AGENT_FILES = new Set(['SKILL.md', 'plugin.json', '.mcp.json', 'mcp.json'])

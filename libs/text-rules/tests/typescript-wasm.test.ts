@@ -6,6 +6,9 @@ import type { IgnoreCheck, MainDependencies } from '../src/main.js'
 import { typescriptStrings } from '../src/plugins/typescript.js'
 import { givenStepSync, thenStepSync, whenStep } from '../../../tools/living-docs/src/vitest/step.js'
 import { explains } from './helpers/explains.js'
+import { testFeature } from './helpers/test-feature.js'
+
+testFeature('PV-ALL-RUNTIME_ENVIRONMENT')
 
 // wasm の置き場を解決できない環境を、comments plugin の package.json の解決だけを失敗させて作る。
 vi.mock('node:module', async (importOriginal) => {

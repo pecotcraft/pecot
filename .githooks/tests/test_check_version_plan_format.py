@@ -16,6 +16,8 @@ import allure
 import pytest
 from scenario import given_step, then_step, when_step
 
+pytestmark = allure.feature("GITHOOKS-HOOK-VERSION_PLAN")
+
 
 def _make_plan(path: Path) -> None:
     """最小限の正しい frontmatter + 本文を持つ plan ファイルを生成。"""

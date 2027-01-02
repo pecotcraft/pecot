@@ -3,11 +3,14 @@ import { describe, expect, it } from 'vitest'
 import { COMMON_OUTPUT_KEYS } from '@pecot/workflow-core/commands-shared/command-definition.js'
 import { createOutput } from '@pecot/workflow-core/commands-shared/output.js'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { outputSchemaIssues } from '../../../tests/_helpers/mcp-client.js'
 import { givenStepSync, thenStep, thenStepSync, whenStep, whenStepSync } from '../../../tests/_helpers/step.js'
 import { z } from 'zod'
 
 import { COMMON_OUTPUT_PROPERTIES, collectIo, toAbortedResult, toolOutputSchema, toRejectedResult, toToolResult } from '../result.js'
+
+testFeature('PW-MCP-COMMON')
 
 describe('collectIo', () => {
   it('stdout と stderr に書いた文字列を、書いた順につなげて返す', async () => {

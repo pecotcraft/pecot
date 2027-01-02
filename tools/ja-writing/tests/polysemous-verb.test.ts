@@ -11,9 +11,12 @@ import { createRule, defaultAnalyzer, headOf, KNP, sensesText, WORDNET } from '.
 import { INDEX_FILE, openWordNet, wordNetOf } from '../src/rules/no-polysemous-verb/wordnet.ts'
 import { shareParse } from '../src/text/knp.ts'
 import { explains } from './helpers/explains.ts'
+import { testFeature } from './helpers/test-feature.ts'
 import { lintPolysemous, polysemousAnalyzer, verbOfMessage } from './helpers/polysemous.ts'
 import { fixture, recordedAnalyzer } from './helpers/recorded.ts'
 import { temporaryDirectory, writeIn } from './helpers/temporary.ts'
+
+testFeature('JA_WRITING-COMMAND-LINT')
 
 const SECOND = 'Its senses are listed in the report on line'
 

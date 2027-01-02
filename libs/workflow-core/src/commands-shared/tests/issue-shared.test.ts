@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { givenStepSync, outcomeOf, replay, replayAsync, settledOf, thenStep, thenStepSync, whenStep, whenStepSync } from '../../../tests/_helpers/step.js'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 
 import '../../../tests/_helpers/hint-commands.js'
 import { parseIssueReferenceOrExit, runWithExit } from '../issue-shared.js'
@@ -9,6 +10,8 @@ import { CommandExit } from '../command-definition.js'
 import { createOutput } from '../output.js'
 import { capture } from '../../../tests/_helpers/captured-io.js'
 import type { CapturedIo } from '../../../tests/_helpers/captured-io.js'
+
+testFeature('PW-MCP-COMMON')
 
 function started(): { readonly io: CapturedIo, readonly output: ReturnType<typeof createOutput> } {
   const io = capture()

@@ -6,10 +6,13 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import { explains } from '../_helpers/explains.js'
+import { testFeature } from '../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
 import { compareStrings, readBaseline } from '../parity/baseline.js'
 import { pluginRoot } from './_helpers/paths.js'
 import { codeLines } from './_helpers/script-references.js'
+
+testFeature('LIVING_DOCS-COMMAND-TEST_RUN')
 
 // テストが名指しできない src スクリプトは、別のスクリプトから呼ばれて動く。
 // キーは hooks.scripts の相対パス、値はそれを呼ぶスクリプト。呼ぶ側もテストが名指しするか、この表の別の行にある。

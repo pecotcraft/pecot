@@ -15,7 +15,10 @@ import type { RunResult } from '../_helpers/run.js'
 import { splitLines } from '../_helpers/text.js'
 import { readOutput } from '../../../../../../tools/living-docs/src/vitest/attach.js'
 import { explains } from '../../_helpers/explains.js'
+import { testFeature } from '../../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../_helpers/step.js'
+
+testFeature('PW-HOOK-SESSION_START')
 
 const ENSURE_SCRIPT = path.join(coreDirectory, 'pecot-gitignore-ensure.sh')
 

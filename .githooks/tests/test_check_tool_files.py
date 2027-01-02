@@ -13,6 +13,8 @@ import pytest
 from attach import run_attached
 from scenario import given_step, then_step, when_step
 
+pytestmark = allure.feature("GITHOOKS-HOOK-REPOSITORY_LAYOUT")
+
 _RULE = ".claude/rules/repo-root-layout.md"
 _TOOLS = "plugins/p/cli/src/mcp/tools"
 _TEST = "plugins/p/cli/src/mcp/tests/server.test.ts"

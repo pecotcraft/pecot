@@ -4,8 +4,11 @@ import { describe, expect, it } from 'vitest'
 import { buildRecord, latestRecord, parseRunRecord } from '../../src/domain/record.js'
 import type { BuildRecordInput, RunRecord, ScenarioRecord } from '../../src/domain/record.js'
 import { explains } from '../_helpers/explains.js'
+import { testFeature } from '../_helpers/test-feature.js'
 import { thrownMessage } from '../_helpers/thrown.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
+
+testFeature('SCENARIO_RUNS-COMMAND-EVAL')
 
 const FEATURE = 'plugins/pecot-workflow/features/w-help.feature'
 

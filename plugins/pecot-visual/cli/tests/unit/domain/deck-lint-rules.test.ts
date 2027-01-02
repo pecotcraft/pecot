@@ -9,7 +9,10 @@ import { describe, expect, it } from 'vitest'
 import { DECK_LINT_RULE_IDS, REFERENCE_FREE_RULE_IDS } from '../../../src/domain/slidev-theme/deck-lint-rules.js'
 import { DEFAULT_THEME_DECLARATION } from '../../../src/domain/slidev-theme/defaults.js'
 import { explains } from '../../_helpers/explains.js'
+import { testFeature } from '../../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../_helpers/step.js'
+
+testFeature('PV-MCP-SLIDE_LINT')
 
 // tests/unit/domain → plugins/pecot-visual
 const PLUGIN_ROOT = path.resolve(import.meta.dirname, '..', '..', '..', '..')

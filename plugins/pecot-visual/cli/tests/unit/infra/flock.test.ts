@@ -10,7 +10,10 @@ import {
   withFlock,
 } from '../../../src/infra/_shared/flock.js'
 import { explains } from '../../_helpers/explains.js'
+import { testFeature } from '../../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../_helpers/step.js'
+
+testFeature('PV-ALL-RUNTIME_ENVIRONMENT')
 
 describe('hasFlockCommand', () => {
   it('実行環境に flock(1) があるかどうかを、真偽値で返す', async () => {

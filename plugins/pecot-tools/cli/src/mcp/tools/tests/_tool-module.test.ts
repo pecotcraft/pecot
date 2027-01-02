@@ -2,9 +2,12 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { outcomeOf, replay } from '../../../../../../../tools/living-docs/src/vitest/outcome.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../../tests/_helpers/step.js'
 import type { ToolDefinition } from '../../server.js'
 import { isToolFile, sortToolModules, toolModuleOf, type ToolModule } from '../_tool-module.js'
+
+testFeature('PT-MCP-COMMON')
 
 function toolModule(name: string, order: number): ToolModule {
   return {

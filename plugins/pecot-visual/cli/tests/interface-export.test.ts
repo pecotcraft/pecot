@@ -9,7 +9,10 @@ import { diffGenerated } from '../../../../tools/docs-site/src/domain/diff.js'
 import { generatedFileSchema } from '../../../../tools/docs-site/src/domain/schema.js'
 import { buildGenerated, exportNames, GENERATED_PATH, listTools, repositoryRoot, run, serialize } from '../bin/export-interface.js'
 import { explains } from './_helpers/explains.js'
+import { testFeature } from './_helpers/test-feature.js'
 import { givenStepSync, thenStep, thenStepSync, whenStep, whenStepSync } from './_helpers/step.js'
+
+testFeature('DOCS_SITE-COMMAND-INTERFACE_SPEC')
 
 async function capture(argv: readonly string[], options: Parameters<typeof run>[2] = {}): Promise<{ code: number, stdout: string, stderr: string }> {
   const out = { stdout: '', stderr: '' }

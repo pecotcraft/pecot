@@ -5,7 +5,10 @@ import { describe, expect, it } from 'vitest'
 
 import { doesRangeAllowMajor } from '../../../src/domain/_shared/version-range.js'
 import { explains } from '../../_helpers/explains.js'
+import { testFeature } from '../../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../_helpers/step.js'
+
+testFeature('PV-MCP-SLIDE_LINT')
 
 // 範囲の表記・メジャーバージョン・許可されるかどうかの組。
 interface Case {

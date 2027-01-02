@@ -4,6 +4,8 @@ from contextlib import AbstractContextManager
 from enum import Enum
 from typing import TypeVar
 
+from pytest import MarkDecorator
+
 _F = TypeVar("_F", bound=Callable[..., object])
 
 class attachment_type(Enum):
@@ -11,6 +13,7 @@ class attachment_type(Enum):
     JSON = ...
 
 def title(test_title: str) -> Callable[[_F], _F]: ...
+def feature(*features: str) -> MarkDecorator: ...
 def label(label_type: str, *labels: str) -> Callable[[_F], _F]: ...
 def step(title: str) -> AbstractContextManager[None]: ...
 def attach(

@@ -6,9 +6,12 @@ import { useIsolatedEnvironment } from '../../../../../libs/workflow-core/tests/
 import { givenStepSync, thenStep, whenStep } from '../_helpers/step.js'
 import { tool } from '../../src/commands/issue-check.js'
 import { explains } from '../_helpers/explains.js'
+import { testFeature } from '../_helpers/test-feature.js'
 import { setUpProject } from '../_helpers/interface-case.js'
 import { callToolOnce } from '../_helpers/mcp-client.js'
 import type { ToolOutcome } from '../_helpers/mcp-client.js'
+
+testFeature('PW-MCP-ISSUE_CHECK')
 
 useIsolatedEnvironment()
 

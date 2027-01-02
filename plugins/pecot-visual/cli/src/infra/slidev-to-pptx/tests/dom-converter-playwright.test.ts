@@ -11,8 +11,11 @@ import { convertSlide, injectDomToPptx } from '../dom-converter.js'
 import { FakePage } from './support/fake-playwright.js'
 import { makeLogger } from './support/logger.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../../tests/_helpers/test-feature.js'
 import { rejectionOf } from '../../../../tests/_helpers/rejection.js'
 import { givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../../../tests/_helpers/step.js'
+
+testFeature('PV-MCP-SLIDE_CONVERT')
 
 async function reportRejection(promise: Readonly<Promise<unknown>>, sink: (reason: unknown) => void): Promise<void> {
   sink(await rejectionOf(promise))

@@ -223,6 +223,7 @@
         "{workspaceRoot}/tools/living-docs/src/vitest/report-labels.ts",
         "{workspaceRoot}/tools/living-docs/src/vitest/test-levels.ts",
         "{workspaceRoot}/tools/living-docs/src/vitest/explains.ts",
+        "{workspaceRoot}/tools/living-docs/src/vitest/test-feature.ts",
         "{workspaceRoot}/tools/living-docs/src/vitest/step.ts",
         "{workspaceRoot}/tools/living-docs/src/vitest/outcome.ts"
       ],

@@ -4,10 +4,13 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import { explains } from '../_helpers/explains.js'
+import { testFeature } from '../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStep } from '../_helpers/step.js'
 import { useToolSession, type RawResult } from '../_helpers/tool-session.js'
 import { verifies } from '../_helpers/verifies.js'
 import { TOOL_CASES } from './tool-cases/index.js'
+
+testFeature('PT-MCP-COMMON')
 
 /**
 SDK が inputSchema 違反の text に載せる接頭辞。

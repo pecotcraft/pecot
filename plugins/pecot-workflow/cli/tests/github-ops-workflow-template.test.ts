@@ -8,7 +8,10 @@ import { describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
 
 import { explains } from './_helpers/explains.js'
+import { testFeature } from './_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from './_helpers/step.js'
+
+testFeature('PA-WORKFLOW-PECOT_GITHUB_OPS')
 
 const pluginRoot = path.resolve(import.meta.dirname, '..', '..')
 const template = readFileSync(path.join(pluginRoot, 'cli/workflows/pecot-github-ops.yml'), 'utf8')

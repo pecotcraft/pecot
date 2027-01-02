@@ -12,6 +12,9 @@ import { givenStep, givenStepSync, thenStep, thenStepSync, whenStep, whenStepSyn
 import { resetPluginRoot, stubPluginRoot } from '../../../tests/_helpers/plugin-root-stub.js'
 import { closeMcp, connectMcp, PROTOCOL_ERAS } from './_client.js'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
+
+testFeature('PV-MCP-COMMON')
 
 vi.mock('../../infra/_shared/plugin-root.js', async (importOriginal) => {
   const { pluginRootMock } = await import('../../../tests/_helpers/plugin-root-stub.js')

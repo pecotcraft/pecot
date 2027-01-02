@@ -23,6 +23,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src/pages_site"))
 import previews  # noqa: E402
 import served  # noqa: E402
 
+pytestmark = allure.feature("CI-WORKFLOW-DOCS_SITE")
+
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 _BUILD = _REPO_ROOT / ".github/workflows/pages-build.yml"
 _DEPLOY = _REPO_ROOT / ".github/workflows/pages-deploy.yml"

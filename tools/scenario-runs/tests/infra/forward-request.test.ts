@@ -8,7 +8,10 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { forwardRequest } from '../../src/infra/forward-request.js'
 import type { ForwardedRequest } from '../../src/infra/forward-request.js'
 import { explains } from '../_helpers/explains.js'
+import { testFeature } from '../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStep } from '../_helpers/step.js'
+
+testFeature('SCENARIO_RUNS-ALL-RELIABILITY')
 
 const VARIABLES = 'https://api.github.com/repos/a/b/actions/variables'
 const READ: ForwardedRequest = { method: 'GET', url: 'https://api.github.com/repos/a/b', headers: { authorization: 'Bearer x' }, body: '' }

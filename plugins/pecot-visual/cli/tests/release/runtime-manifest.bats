@@ -2,6 +2,8 @@
 # .mjs と TS のどちらの変更でも動くよう、test でなく release テストスイートに置く。cli/dist の build が前提。
 # @test は並べて動く。共有の準備は setup_file に置き、@test ごとの書き込みは一時ディレクトリに置く。
 
+# bats file_tags=feature:CI-WORKFLOW-RELEASE
+
 SCRIPT_DIR="$BATS_TEST_DIRNAME"
 RELEASE_DIR="$(cd "$SCRIPT_DIR/../../bin" && pwd)"
 PECOTV_ROOT="$(cd "$RELEASE_DIR/../.." && pwd)"

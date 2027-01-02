@@ -2,8 +2,11 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 
 import { createOutput, settle } from '../output.js'
+
+testFeature('PW-MCP-COMMON')
 
 function capture(isDryRun: boolean): string {
   const chunks: string[] = []

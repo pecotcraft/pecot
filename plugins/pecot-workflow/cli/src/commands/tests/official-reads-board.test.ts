@@ -2,10 +2,13 @@
 import { describe, expect, it } from 'vitest'
 
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 
 import { cardsOfItems, itemFieldValue } from '../official-reads-board.js'
 import type { ProjectItem } from '../official-reads-board.js'
+
+testFeature('PW-MCP-ISSUE_JUDGE')
 
 describe('itemFieldValue', () => {
   it.for([

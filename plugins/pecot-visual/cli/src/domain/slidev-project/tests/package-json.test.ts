@@ -4,7 +4,10 @@ import { describe, expect, it } from 'vitest'
 
 import { projectPackageJsonSource } from '../package-json.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../../tests/_helpers/step.js'
+
+testFeature('PV-MCP-SLIDE_CREATE')
 
 describe('projectPackageJsonSource', () => {
   it('name・version・private・type と、テーマ 1 つだけの dependencies を書く', async () => {

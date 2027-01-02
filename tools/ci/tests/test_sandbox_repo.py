@@ -16,6 +16,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from attach import run_attached  # noqa: E402
 
+pytestmark = allure.feature("CI-WORKFLOW-CI")
+
 TEMPLATES = "plugins/pecot-workflow/cli/workflows"
 COPIED = ["pecot-board-sync.yml", "pecot-github-ops.yml", "pecot-handoff.yml", "pecot-review.yml"]
 NAME = "pecot-ci-tmp-700-2-1"

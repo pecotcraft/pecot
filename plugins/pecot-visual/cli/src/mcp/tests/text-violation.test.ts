@@ -11,9 +11,12 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import { attachOutput } from '../../../tests/_helpers/attach.js'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../../tests/_helpers/step.js'
 import { useTemporaryDirectory } from '../../../tests/_helpers/temporary-directory.js'
 import { PARITY_RULES, PARITY_TEXT } from '../tools/tests/_text-rules.js'
+
+testFeature('PV-MCP-LINT_TEXT')
 
 const workDirectory = useTemporaryDirectory('pecotv-test-text-violation-')
 

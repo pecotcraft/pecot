@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest'
 
 import { parseThemeSpec, ThemeSpecError } from '../theme-spec.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../../tests/_helpers/step.js'
+
+testFeature('PV-MCP-SLIDE_SYNC')
 
 const OK_CASES: readonly (readonly [string, string, unknown])[] = [
   ['git+https とタグ', 'git+https://git.example.com/acme/theme.git#1.2.3', { kind: 'git', url: 'https://git.example.com/acme/theme.git', tag: '1.2.3' }],

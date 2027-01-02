@@ -1,6 +1,9 @@
 import { RuleTester } from 'eslint';
 import * as vueParser from 'vue-eslint-parser';
 import noInsetShadow from '../lib/rules/no-inset-shadow.ts';
+import { testFeature } from '../../../../../../../../tools/living-docs/src/vitest/test-feature.js';
+
+testFeature('PV-MCP-SLIDE_LINT');
 
 const ruleTester = new RuleTester({
   languageOptions: {

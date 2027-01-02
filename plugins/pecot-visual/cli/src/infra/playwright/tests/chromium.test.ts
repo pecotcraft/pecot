@@ -12,7 +12,10 @@ import {
   installChromium,
 } from '../chromium.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../../../tests/_helpers/step.js'
+
+testFeature('PV-ALL-RUNTIME_ENVIRONMENT')
 
 const temporaryDirectories: string[] = []
 

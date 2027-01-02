@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest'
 
 import { caretRangeOutside, caretRangeViolation } from '../../_helpers/caret-range.js'
 import { explains } from '../../_helpers/explains.js'
+import { testFeature } from '../../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../_helpers/step.js'
+
+testFeature('LIVING_DOCS-COMMAND-TEST_RUN')
 
 describe('caretRangeOutside', () => {
   it.each(['^8.3.6', '^8.3.7', '^8.4.0'])('%s は、^8.3.6 の範囲に含まれる', async (inner) => {

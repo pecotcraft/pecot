@@ -22,7 +22,10 @@ import {
 import { createMcpServer, MCP_SERVER_NAME, type ToolDefinition } from '../server.js'
 import { AttachingClient } from '../../../tests/_helpers/attaching-client.js'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStep, givenStepSync, thenStep, thenStepSync, whenStep, whenStepSync } from '../../../tests/_helpers/step.js'
+
+testFeature('PT-MCP-COMMON')
 
 type WriteCallback = (error?: Error | null) => void
 

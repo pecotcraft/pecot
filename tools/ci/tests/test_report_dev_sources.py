@@ -23,6 +23,8 @@ from attach import run_attached  # noqa: E402
 from dev_sources import DevSourcesError, GitHub, Latest, Overlay  # noqa: E402
 from scenario import given_step, then_step, when_step  # noqa: E402
 
+pytestmark = allure.feature("CI-WORKFLOW-TEST_REPORT")
+
 _SCRIPT = Path(__file__).resolve().parents[1] / "src/test_report/dev_sources.py"
 _REPO = "o/r"
 C0, C1, C2, C3, C4 = ("0" * 39 + str(i) for i in range(5))
@@ -844,10 +846,9 @@ def _sources(runs: list[str], latest: list[Latest]) -> dev_sources.SourcesFile:
     return dev_sources.parse_sources(data)
 
 
-def _scenario_result(name: str, status: str, *stories: str) -> str:
-    labels = [{"name": "story", "value": story} for story in stories]
+def _scenario_result(name: str, status: str) -> str:
     full_name = f"@pecot/a:features/x.feature#{name}"
-    return json.dumps({"fullName": full_name, "status": status, "labels": labels})
+    return json.dumps({"fullName": full_name, "status": status})
 
 
 @allure.title(
@@ -872,7 +873,7 @@ def test_fetch_overlays_partial_results_and_drops_removed_scenarios(tmp_path: Pa
         )
         work = tmp_path / "work"
         work.mkdir()
-        keys = {A: {"a/features/x.feature#残る": "", "a/features/x.feature#実行し直す": ""}}
+        keys = {A: ["a/features/x.feature#残る", "a/features/x.feature#実行し直す"]}
     with when_step("今の Scenario の一覧を渡して fetch を実行する"):
         gh = GitHub(_REPO, fake.api, fake.download, work)
         dev_sources.fetch(sources, root, gh, scenarios=keys)
@@ -909,7 +910,7 @@ def test_fetch_keeps_results_when_no_key_matches(tmp_path: Path) -> None:
         work.mkdir()
     with when_step("別の形のキーを渡して fetch を実行する"):
         gh = GitHub(_REPO, fake.api, fake.download, work)
-        dev_sources.fetch(sources, root, gh, scenarios={A: {"別の形のキー": "新しい Rule"}})
+        dev_sources.fetch(sources, root, gh, scenarios={A: ["別の形のキー"]})
     with then_step("2 つの結果がどちらも残る"):
         names = sorted(path.name for path in (root / _results(A)).iterdir())
         assert names == ["1-result.json", "9-result.json"]
@@ -934,52 +935,10 @@ def test_fetch_drops_removed_scenarios_without_overlays(tmp_path: Path) -> None:
         work.mkdir()
     with when_step("今の Scenario の一覧を渡して fetch を実行する"):
         gh = GitHub(_REPO, fake.api, fake.download, work)
-        dev_sources.fetch(sources, root, gh, scenarios={A: {"a/features/x.feature#残る": ""}})
+        dev_sources.fetch(sources, root, gh, scenarios={A: ["a/features/x.feature#残る"]})
     with then_step("今もある Scenario の結果だけが残る"):
         names = sorted(path.name for path in (root / _results(A)).iterdir())
         assert names == ["1-result.json"]
-
-
-@allure.title("fetch は、前の run の結果の Rule の文を、今の .feature の Rule の文に置き換える")
-def test_fetch_replaces_rule_text_with_the_current_one(tmp_path: Path) -> None:
-    """Rule の文だけを変更した後の取り出しのテストです。シナリオを実行し直さなくても、結果の `story` のラベルが今の Rule の文になり、Rule の無いシナリオからは `story` が消えることを確認します。"""
-    with given_step("前の run の結果に、変更する前の Rule の文か、Rule の文の無い記録がある"):
-        root = _root(tmp_path)
-        fake = FakeGitHub()
-        fake.files[(90, "lane-latest")] = {
-            f"{_results(A)}/1-result.json": _scenario_result("文を変更", "passed", "前の Rule"),
-            f"{_results(A)}/2-result.json": _scenario_result("記録が無い", "passed"),
-            f"{_results(A)}/3-result.json": _scenario_result("Rule の外", "passed", "前の Rule"),
-        }
-        sources = _sources([], [Latest(A, C0, 90, 90, "lane-latest")])
-        work = tmp_path / "work"
-        work.mkdir()
-        rules = {"文を変更": "今の Rule", "記録が無い": "今の Rule", "Rule の外": ""}
-        scenarios = {A: {f"a/features/x.feature#{name}": rule for name, rule in rules.items()}}
-    with when_step("今の Scenario と Rule の文の一覧を渡して fetch を実行する"):
-        gh = GitHub(_REPO, fake.api, fake.download, work)
-        dev_sources.fetch(sources, root, gh, scenarios=scenarios)
-    with then_step("story のラベルが、今の Rule の文になる"):
-        files = sorted((root / _results(A)).iterdir())
-        labels = [json.loads(path.read_text(encoding="utf-8"))["labels"] for path in files]
-        current = [{"name": "story", "value": "今の Rule"}]
-        assert labels == [current, current, []]
-
-
-@allure.title("step の名前に絵文字の前半だけの文字があっても、Rule の文を今の文に置き換える")
-def test_apply_scenarios_keeps_step_name_cut_in_the_middle_of_emoji(tmp_path: Path) -> None:
-    """絵文字の途中で切り詰められた step の名前を持つシナリオの結果に、今の Rule の文を記録する処理のテストです。UTF-8 に変換できない文字があっても例外にならず、step の名前が変わらないことを確認します。"""
-    with given_step("絵文字の途中で切り詰められた step の名前を持つ、シナリオの結果がある"):
-        steps = [{"name": "expect(\ud83d... <truncated>)"}]
-        result = {**json.loads(_scenario_result("例", "passed", "前の Rule")), "steps": steps}
-        file = tmp_path / "1-result.json"
-        file.write_text(json.dumps(result), encoding="utf-8")
-    with when_step("今の Rule の文を結果に記録する"):
-        dev_sources.apply_scenarios(tmp_path, {"a/features/x.feature#例": "今の Rule"})
-    with then_step("Rule の文が今の文になり、step の名前は変わらない"):
-        updated = json.loads(file.read_text(encoding="utf-8"))
-        current = [{"name": "story", "value": "今の Rule"}]
-        assert (updated["labels"], updated["steps"]) == (current, steps)
 
 
 def _level_result(name: str, layer: str) -> str:

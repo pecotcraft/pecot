@@ -3,6 +3,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../../tests/_helpers/test-feature.js'
 import { useFakeDelay } from '../../../../tests/_helpers/fake-delay.js'
 import type { ResponseRule, ResponseSpec } from '../../../../tests/_helpers/fake-github/server.js'
 import { givenStep, replayAsync, settledOf, thenStep, thenStepSync, whenStep } from '../../../../tests/_helpers/step.js'
@@ -10,6 +11,8 @@ import { JSON_NULL } from '../../../domain/json-null.js'
 import type { GitHubClient } from '../index.js'
 import type { ProjectViewBody, ProjectViewTarget } from '../projects.js'
 import { graphqlData, notCompleted, restResponse, startClient, useFakeGithub } from './fake-client.js'
+
+testFeature('PW-MCP-COMMON')
 
 vi.mock('node:timers/promises', async () => await import('../../../../tests/_helpers/fake-delay.js'))
 

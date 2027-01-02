@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 import { parseJson } from '../../../tests/_helpers/json.js'
 import { inputValueOutputs } from '../../../tests/_helpers/python-output.js'
@@ -20,6 +21,8 @@ import {
   truncateCodePoints,
 } from '../python-format.js'
 import type { JsonValue } from '../python-format.js'
+
+testFeature('PW-MCP-COMMON')
 
 // 期待結果は Python（repr / int / str.strip）の実出力から作った表。JSON の文字列 → repr の文字列。
 const REPR_TABLE: readonly (readonly [string, string])[] = [

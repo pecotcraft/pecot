@@ -5,6 +5,9 @@ import { loadJson, loadSources, loadYaml } from '../src/infra/load.js'
 import { materialize } from './helpers/repository.js'
 import { givenStep, thenStepSync, whenStep } from '../../living-docs/src/vitest/step.js'
 import { explains } from '../../living-docs/src/vitest/explains.js'
+import { testFeature } from '../../living-docs/src/vitest/test-feature.js'
+
+testFeature('DOCS_SITE-COMMAND-INTERFACE_SPEC')
 
 // When の step で呼び出し、失敗の例外を受け取って Then の step で確かめる。成功したら undefined を返す。
 async function rejectionOf(promise: Promise<unknown>): Promise<unknown> {

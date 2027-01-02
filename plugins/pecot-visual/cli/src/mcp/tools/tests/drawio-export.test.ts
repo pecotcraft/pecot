@@ -10,12 +10,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { drawioExportDefaultDependencies } from '../../../commands/drawio/export.js'
 import type * as ChromiumModule from '../../../infra/playwright/chromium.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../../../tests/_helpers/step.js'
 import { chromiumDefaultDependencies } from '../_shared.js'
 import { drawioExportTool as drawioExportDefinition, handleDrawioExport } from '../drawio-export.js'
 import { CALL, CANCELLED, dataOf, sentenceOf, structuredOf } from './_call.js'
 import { ICON_INCLUDED, ICON_RESOLVABLE, ICON_ROOT, MINIMAL, useDrawioDirectories } from './_drawio.js'
 import { withOutputCheck } from './_output.js'
+
+testFeature('PV-MCP-DRAWIO_EXPORT')
 
 const drawioExportTool = withOutputCheck(drawioExportDefinition)
 

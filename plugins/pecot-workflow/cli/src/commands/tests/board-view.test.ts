@@ -2,6 +2,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStep } from '../../../tests/_helpers/step.js'
 
 import { pruneArchivedItems } from '@pecot/workflow-core/commands-shared/board-view.js'
@@ -9,6 +10,8 @@ import { createOutput } from '@pecot/workflow-core/commands-shared/output.js'
 import { capture } from './support.js'
 import { parseProjectConfig } from '@pecot/workflow-core/domain/config.js'
 import type { BoardItem } from '@pecot/workflow-core/domain/format.js'
+
+testFeature('PA-ACTION-BOARD_SYNC')
 
 const archived = (index: number, id: string | number | undefined): BoardItem => ({ id, workflow: 'Archived', updatedAt: `2026-01-${String(30 - index).padStart(2, '0')}`, content: { number: index, repository: 'o/r' } })
 

@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest'
 
 import { slideNumberOfStepIndex, stepIndexOf } from '../step-index.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../../tests/_helpers/step.js'
+
+testFeature('PV-MCP-SLIDE_CONVERT')
 
 describe('slideNumberOfStepIndex', () => {
   it('クリックのあるステップの値からも、元のスライド番号を返す', async () => {

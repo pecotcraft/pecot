@@ -33,7 +33,10 @@ import {
   XML_DECLARATION,
 } from '../ooxml.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../../tests/_helpers/step.js'
+
+testFeature('PV-MCP-EVIDENCE_CREATE')
 
 const NS_MAIN = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main'
 const NS_OFFICE_REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships'

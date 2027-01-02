@@ -7,12 +7,15 @@ import { describe, expect, it } from 'vitest'
 
 import { installFakeGit, repositoryReads } from '../../../../../../libs/workflow-core/tests/_helpers/fake-git.js'
 import { explains } from '../../_helpers/explains.js'
+import { testFeature } from '../../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../_helpers/step.js'
 import { createHookCase } from '../_helpers/environment.js'
 import type { HookCase } from '../_helpers/environment.js'
 import { mockBin } from '../_helpers/mock-bin.js'
 import { pluginRoot } from '../_helpers/paths.js'
 import { runHookEntry } from '../_helpers/run.js'
+
+testFeature('PW-HOOK-COMMON')
 
 const NAMES = ['app', 'docs']
 

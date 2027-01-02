@@ -5,6 +5,7 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 
 import { InvalidValueError, ProjectRootNotFoundError } from '@pecot/workflow-core/domain/errors.js'
@@ -24,6 +25,8 @@ import {
   writeFlag,
   writeSessionTitle,
 } from '../state-store.js'
+
+testFeature('PW-MCP-SESSION_START')
 
 useIsolatedEnvironment()
 

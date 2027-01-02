@@ -2,7 +2,10 @@ import { describe, it } from 'vitest';
 import assert from 'node:assert/strict';
 import maxCharsRule from '../lib/rules/max-chars.ts';
 import { explains } from '../../../../../../../../tools/living-docs/src/vitest/explains.js';
+import { testFeature } from '../../../../../../../../tools/living-docs/src/vitest/test-feature.js';
 import { givenStepSync, whenStep, whenStepSync, thenStepSync } from '../../../../../../../../tools/living-docs/src/vitest/step.js';
+
+testFeature('PV-MCP-SLIDE_LINT');
 
 describe('max-chars ルール構造', () => {
   it('meta を読むと、type・docs・maxChars と emptyText のメッセージが定義されている', async () => {

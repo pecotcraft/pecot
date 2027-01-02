@@ -6,9 +6,12 @@ import { describe, expect, it } from 'vitest'
 
 import { withInstallLock } from '../../../src/infra/_shared/install-lock.js'
 import { explains } from '../../_helpers/explains.js'
+import { testFeature } from '../../_helpers/test-feature.js'
 import { rejectionOf } from '../../_helpers/rejection.js'
 import { givenStepSync, thenStepSync, whenStep } from '../../_helpers/step.js'
 import { useTemporaryDirectory } from '../../_helpers/temporary-directory.js'
+
+testFeature('PV-ALL-RUNTIME_ENVIRONMENT')
 
 const temporaryRoot = useTemporaryDirectory('pecotv-install-lock-')
 const RETRY_MS = 10

@@ -17,6 +17,9 @@ import { containing } from '../hooks/_helpers/text.js'
 import { prepareSession } from '../_helpers/session-case.js'
 import { projectConfig } from '../_helpers/command-harness.js'
 import { explains } from '../_helpers/explains.js'
+import { testFeature } from '../_helpers/test-feature.js'
+
+testFeature('PW-MCP-SESSION_SHOW')
 
 useIsolatedEnvironment()
 

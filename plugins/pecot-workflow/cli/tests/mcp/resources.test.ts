@@ -9,7 +9,10 @@ import { createMcpServer, instructionsOf, MCP_INSTRUCTIONS } from '../../src/mcp
 import { connectInMemory } from '../_helpers/mcp-client.js'
 import type { ConnectedClient } from '../_helpers/mcp-client.js'
 import { explains } from '../_helpers/explains.js'
+import { testFeature } from '../_helpers/test-feature.js'
 import { givenStep, givenStepSync, thenStepSync, whenStep, whenStepSync } from '../_helpers/step.js'
+
+testFeature('PW-MCP-COMMON')
 
 const INVALID_PARAMS = -32_602
 

@@ -3,11 +3,14 @@
 // user のクエリが失敗したら organization を試す流れは、GitHub が返す失敗（errors を 200 で返す）で確かめる。
 import { describe, expect, it, vi } from 'vitest'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../../tests/_helpers/test-feature.js'
 import { givenStep, replayAsync, settledOf, thenStep, whenStep } from '../../../../tests/_helpers/step.js'
 import { JSON_NULL } from '../../../domain/json-null.js'
 import { GitHubAPIError, GitHubNotFoundError } from '../errors.js'
 import type { ProjectViewBody, ProjectViewTarget } from '../projects.js'
 import { failure, graphqlData, graphqlError, graphqlRequests, notCompleted, restRequests, restResponse, startClient, useFakeGithub } from './fake-client.js'
+
+testFeature('PA-ACTION-BOARD_SYNC')
 
 useFakeGithub()
 

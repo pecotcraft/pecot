@@ -6,6 +6,9 @@ import { describe, expect, it } from 'vitest'
 import { generatedFileSchema } from '../src/domain/schema.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../living-docs/src/vitest/step.js'
 import { explains } from '../../living-docs/src/vitest/explains.js'
+import { testFeature } from '../../living-docs/src/vitest/test-feature.js'
+
+testFeature('DOCS_SITE-COMMAND-INTERFACE_SPEC')
 
 const samples = ['node-sample.json']
 const directory = path.resolve(import.meta.dirname, '../../../plugins/pecot-workflow/cli/tests/interface-export')

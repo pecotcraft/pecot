@@ -11,12 +11,15 @@ import { installFakeExecutable, readFakeCalls } from '../../../../../libs/workfl
 import type { ResponseRule } from '../../../../../libs/workflow-core/tests/_helpers/fake-github/server.js'
 import { makeTemporaryDirectory } from '../../../../../libs/workflow-core/tests/_helpers/temporary.js'
 import { explains } from '../../_helpers/explains.js'
+import { testFeature } from '../../_helpers/test-feature.js'
 import { givenStep, givenStepSync, thenStep, whenStep } from '../../_helpers/step.js'
 import { verifies } from '../../_helpers/verifies.js'
 import { requestLabels, restRule } from '../../_helpers/github-rules.js'
 import { callOperation, startOperation, writesOf } from '../../_helpers/github-ops-case.js'
 import { blob, commitAt, deleted, file, matchingReferences, opsBranches, treeOf } from '../../_helpers/ops-branch-rules.js'
 import type { OpsResult } from '../../_helpers/github-ops-case.js'
+
+testFeature('PA-ACTION-GITHUB_OPS')
 
 useIsolatedEnvironment()
 

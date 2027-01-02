@@ -18,6 +18,8 @@ import allure
 from attach import run_attached  # noqa: E402
 from scenario import given_step, then_step, when_step  # noqa: E402
 
+pytestmark = allure.feature("CI-ALL-RUNTIME_ENVIRONMENT")
+
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 _SCRIPT = _REPO_ROOT / "tools" / "ci" / "bin" / "run-pnpm.sh"
 

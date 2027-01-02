@@ -5,7 +5,10 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { givenStep, givenStepSync, thenStepSync, whenStepSync } from '../../living-docs/src/vitest/step.ts'
 import { findResource, missingMessage, resourcesRoot, VERSION_FILE } from '../src/resources.ts'
 import { explains } from './helpers/explains.ts'
+import { testFeature } from './helpers/test-feature.ts'
 import { temporaryDirectory, writeIn } from './helpers/temporary.ts'
+
+testFeature('JA_WRITING-ALL-RUNTIME_ENVIRONMENT')
 
 describe('resources', () => {
   let directory: string | undefined

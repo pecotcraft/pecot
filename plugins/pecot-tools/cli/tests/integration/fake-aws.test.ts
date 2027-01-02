@@ -8,9 +8,12 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import { explains } from '../_helpers/explains.js'
+import { testFeature } from '../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStep } from '../_helpers/step.js'
 import { useTemporaryDirectories } from '../_helpers/temporary-directory.js'
 import { useToolSession } from '../_helpers/tool-session.js'
+
+testFeature('LIVING_DOCS-COMMAND-TEST_RUN')
 
 const { call, installed } = useToolSession()
 const temporaryDirectory = useTemporaryDirectories()

@@ -3,9 +3,12 @@
 import { describe, expect, it } from 'vitest'
 
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 import { OUTPUT_LIMIT_BYTES } from '../../infra/awscli.js'
 import { limitOutput, toCallToolResult, type ExecutionResult } from '../result.js'
+
+testFeature('PT-MCP-COMMON')
 
 const BASE_RESULT: ExecutionResult = {
   ok: true,

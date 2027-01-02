@@ -22,6 +22,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from attach import read_output, run_attached  # noqa: E402
 from scenario import given_step, then_step, when_step  # noqa: E402
 
+pytestmark = allure.feature("CI-WORKFLOW-TEST_REPORT")
+
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 _CI = _REPO_ROOT / ".github/workflows/ci.yml"
 _PR_RUN_LIB = _REPO_ROOT / "tools/ci/src/pr-run.sh"

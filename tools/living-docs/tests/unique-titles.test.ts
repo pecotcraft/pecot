@@ -6,6 +6,9 @@ import { attachOutput } from '../src/vitest/attach.js'
 import { duplicateTitles } from '../src/vitest/unique-titles.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../src/vitest/step.js'
 import { explains } from '../src/vitest/explains.js'
+import { testFeature } from '../src/vitest/test-feature.js'
+
+testFeature('LIVING_DOCS-COMMAND-TEST_RUN')
 
 const FIXTURES = path.join(import.meta.dirname, 'fixtures', 'unique-titles')
 const VITEST = path.join(path.dirname(createRequire(import.meta.url).resolve('vitest/package.json')), 'vitest.mjs')

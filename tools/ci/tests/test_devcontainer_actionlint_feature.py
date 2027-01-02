@@ -22,6 +22,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from attach import run_attached  # noqa: E402
 from scenario import given_step, then_step, when_step  # noqa: E402
 
+pytestmark = allure.feature("CI-ALL-RUNTIME_ENVIRONMENT")
+
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 _INSTALL_SH = _REPO_ROOT / ".devcontainer" / "features" / "actionlint" / "install.sh"
 _VERSION = "9.8.7"

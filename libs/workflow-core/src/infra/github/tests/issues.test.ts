@@ -3,6 +3,7 @@
 // get_issue_slim の期待結果は、同じ応答を Python の GitHubClient に渡して得た辞書。
 import { describe, expect, it, vi } from 'vitest'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../../tests/_helpers/test-feature.js'
 import { useFakeDelay } from '../../../../tests/_helpers/fake-delay.js'
 import { givenStep, givenStepSync, thenStep, whenStep } from '../../../../tests/_helpers/step.js'
 
@@ -12,6 +13,8 @@ import type { ResponseRule } from '../../../../tests/_helpers/fake-github/server
 import type { GitHubClient } from '../index.js'
 import { QUERY_GET_ISSUE_PREREQUISITES } from '../queries.js'
 import { failure, graphqlData, graphqlError, graphqlRequests, notCompleted, rejection, restRequests, restResponse, startClient, useFakeGithub } from './fake-client.js'
+
+testFeature('PA-ACTION-TRACKER_SYNC')
 
 vi.mock('node:timers/promises', async () => await import('../../../../tests/_helpers/fake-delay.js'))
 

@@ -12,7 +12,10 @@ import type { PrerenderConfig, PrerenderTarget } from '../prerender-config.js'
 import { FakeElementHandle, FakePage, applyDomReplacementOn } from './support/fake-playwright.js'
 import { makeLogger } from './support/logger.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStep, thenStepSync, whenStep } from '../../../../tests/_helpers/step.js'
+
+testFeature('PV-MCP-SLIDE_CONVERT')
 
 const baseConfig: PrerenderConfig = {
   targets: [],

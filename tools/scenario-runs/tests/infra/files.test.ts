@@ -10,9 +10,12 @@ import { scenarioProject } from '../../src/domain/projects.js'
 import type { ScenarioRecord } from '../../src/domain/record.js'
 import { featureScenarios, listScenarios, readJsonFile, readRunRecords, readStream, scenarioDefinitions, writeAllureResult, writeScenarioRecord } from '../../src/infra/files.js'
 import { explains } from '../_helpers/explains.js'
+import { testFeature } from '../_helpers/test-feature.js'
 import { temporaryRepository } from '../_helpers/repository.js'
 import { thrownMessage } from '../_helpers/thrown.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
+
+testFeature('SCENARIO_RUNS-COMMAND-EVAL')
 
 const FEATURES = 'plugins/pecot-tools/features'
 const RECORD: ScenarioRecord = {
@@ -164,7 +167,6 @@ describe('scenarioDefinitions', () => {
         line: 7,
         kind: 'assert',
         featureName: '機能',
-        ruleName: '',
         tags: ['@system'],
         steps: [
           { keyword: 'Given', text: '共通の前提' },
@@ -180,7 +182,6 @@ describe('scenarioDefinitions', () => {
         line: 24,
         kind: 'assert',
         featureName: '機能',
-        ruleName: '決まり',
         tags: ['@system-integration'],
         steps: [
           { keyword: 'Given', text: '共通の前提' },
@@ -220,7 +221,6 @@ describe('scenarioDefinitions', () => {
         line: 4,
         kind: 'assert',
         featureName: '機能',
-        ruleName: '',
         tags: ['@system'],
         steps: [
           { keyword: 'Given', text: '1 がある' },

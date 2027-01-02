@@ -6,9 +6,12 @@ import { globSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
 import { explains } from '../_helpers/explains.js'
+import { testFeature } from '../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
 import { compareStrings } from '../parity/baseline.js'
 import { pluginRoot, readPluginFile } from './_helpers/documents.js'
+
+testFeature('PW-MCP-PECOT_TEMPLATE')
 
 const TEMPLATES = ['issue', 'comment', 'pr']
   .flatMap(kind => globSync(`cli/templates/${kind}/*.md`, { cwd: pluginRoot }))

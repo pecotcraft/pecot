@@ -13,7 +13,10 @@ import { allTools } from '../tools/index.js'
 import type * as MainModule from '../../main.js'
 import { AttachingClient } from '../../../tests/_helpers/attaching-client.js'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStep, givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../../tests/_helpers/step.js'
+
+testFeature('PT-ALL-RUNTIME_ENVIRONMENT')
 
 const CLI_ROOT = path.resolve(import.meta.dirname, '../../..')
 

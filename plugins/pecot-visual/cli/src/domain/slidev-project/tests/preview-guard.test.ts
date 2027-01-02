@@ -12,8 +12,11 @@ import { createServer, type Plugin } from 'vite'
 import { describe, expect, it } from 'vitest'
 
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStep } from '../../../../tests/_helpers/step.js'
 import { viteConfigSource } from '../generated-files.js'
+
+testFeature('PV-ALL-INFORMATION_SECURITY')
 
 const REACHED = 'reached'
 const VITE_CLIENT = '/@vite/client'

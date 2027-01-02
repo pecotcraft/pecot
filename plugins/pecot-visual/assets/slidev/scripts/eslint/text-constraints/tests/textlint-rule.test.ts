@@ -11,7 +11,10 @@ import { redundantExpression } from './redundant-expression.ts';
 import plugin from '../index.ts';
 import { useWorkerForTest } from '../lib/textlint/client.ts';
 import { explains } from '../../../../../../../../tools/living-docs/src/vitest/explains.js';
+import { testFeature } from '../../../../../../../../tools/living-docs/src/vitest/test-feature.js';
 import { givenStepSync, whenStep, whenStepSync, thenStepSync } from '../../../../../../../../tools/living-docs/src/vitest/step.js';
+
+testFeature('PV-MCP-SLIDE_LINT');
 
 let fixtureRoot: string;
 let pagesDir: string;

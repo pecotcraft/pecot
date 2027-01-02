@@ -17,7 +17,10 @@ from scenario import given_step, then_step, when_step
 _REPO = Path(__file__).resolve().parents[3]
 _GATE = _REPO / "tools/ci/src/test_report/step-gate.sh"
 
-pytestmark = pytest.mark.skipif(shutil.which("pnpm") is None, reason="pnpm が要る")
+pytestmark = [
+    allure.feature("CI-WORKFLOW-TEST_REPORT"),
+    pytest.mark.skipif(shutil.which("pnpm") is None, reason="pnpm が要る"),
+]
 
 
 def _step(name: str, *steps: dict[str, Any]) -> dict[str, Any]:

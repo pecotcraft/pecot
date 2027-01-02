@@ -22,6 +22,9 @@ import oneSlidePerFile from '../lib/rules/one-slide-per-file.ts';
 import requireMatchingLength from '../lib/rules/require-matching-length.ts';
 import requireSlidesEntry from '../lib/rules/require-slides-entry.ts';
 import validateClicks from '../lib/rules/validate-clicks.ts';
+import { testFeature } from '../../../../../../../../tools/living-docs/src/vitest/test-feature.js';
+
+testFeature('LIVING_DOCS-COMMAND-TEST_RUN');
 
 // 規則テスト用の汎用の Slidev のプロジェクト（_shared/tests/fixtures/deck）
 const templateRoot = path.resolve(import.meta.dirname, '../../_shared/tests/fixtures/deck');

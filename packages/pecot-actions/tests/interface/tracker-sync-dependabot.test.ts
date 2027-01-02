@@ -25,8 +25,11 @@ import type { ResponseRule } from '../../../../libs/workflow-core/tests/_helpers
 import { boardRules, createdTracker, freezeClock, graphqlServerError, missingTokenStderr, prepareSync, runSync, STALE_OPTION_TEXT, staleOptionUpdate, TOKEN_VARIABLE, WORKFLOW_FIELD } from '../_helpers/tracker-sync-case.js'
 import type { SyncSetup } from '../_helpers/tracker-sync-case.js'
 import { explains } from '../_helpers/explains.js'
+import { testFeature } from '../_helpers/test-feature.js'
 import { givenStep, givenStepSync, thenStep, whenStep } from '../_helpers/step.js'
 import { verifies } from '../_helpers/verifies.js'
+
+testFeature('PA-ACTION-TRACKER_SYNC')
 
 // 変更の要求の間隔の待機を、待たずに終える
 useIsolatedEnvironment()

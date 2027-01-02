@@ -3,9 +3,12 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { AttachingClient } from '../../../../tests/_helpers/attaching-client.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../../tests/_helpers/test-feature.js'
 import { serveDefaultInProcess, type InProcessServer } from '../../../../tests/_helpers/in-process-server.js'
 import { isRecord } from '../../../../tests/_helpers/records.js'
 import { givenStepSync, thenStepSync, whenStep } from '../../../../tests/_helpers/step.js'
+
+testFeature('PV-MCP-DRAWIO_SEARCH')
 
 interface Found {
   readonly shapes: readonly unknown[]

@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../../tests/_helpers/step.js'
 
 import { PecotError } from '../../../domain/errors.js'
 import { asNotFoundError, GitHubAPIError, GitHubAuthError, GitHubNotFoundError, isClosedByAnotherRequest } from '../errors.js'
+
+testFeature('PW-MCP-COMMON')
 
 describe('GitHubAPIError', () => {
   it('基本的なエラーは状態コードと本文を持たない', async () => {

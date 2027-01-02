@@ -4,8 +4,11 @@ import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { explains } from '../../tests/_helpers/explains.js'
+import { testFeature } from '../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../tests/_helpers/step.js'
 import { loadVersionFromPluginJson, pluginRoot, readVersion } from '../version.js'
+
+testFeature('CI-WORKFLOW-RELEASE')
 
 // version.ts 側の相対解決（src / dist で同じ 2 階層上）と独立に組んだ manifest パス。version.ts を src 直下から動かす変更を検知する。
 const manifestPath = path.resolve(

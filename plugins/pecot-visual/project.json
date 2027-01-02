@@ -185,6 +185,7 @@
         "{workspaceRoot}/tools/living-docs/src/vitest/report-labels.ts",
         "{workspaceRoot}/tools/living-docs/src/vitest/attach.ts",
         "{workspaceRoot}/tools/living-docs/src/vitest/explains.ts",
+        "{workspaceRoot}/tools/living-docs/src/vitest/test-feature.ts",
         "{workspaceRoot}/tools/living-docs/src/vitest/step.ts",
         "{workspaceRoot}/tools/ci/src/test_report/step-gate.mjs",
         "{workspaceRoot}/tools/ci/src/test_report/step-gate.sh",
@@ -243,6 +244,7 @@
         "{workspaceRoot}/tools/living-docs/src/vitest/report-labels.ts",
         "{workspaceRoot}/tools/living-docs/src/vitest/attach.ts",
         "{workspaceRoot}/tools/living-docs/src/vitest/explains.ts",
+        "{workspaceRoot}/tools/living-docs/src/vitest/test-feature.ts",
         "{workspaceRoot}/tools/living-docs/src/vitest/step.ts",
         "{workspaceRoot}/tools/living-docs/src/vitest/rule-tester.ts",
         "{workspaceRoot}/tools/ci/src/test_report/step-gate.mjs",
@@ -423,6 +425,7 @@
         "{workspaceRoot}/tools/living-docs/src/vitest/report-labels.ts",
         "{workspaceRoot}/tools/living-docs/src/vitest/attach.ts",
         "{workspaceRoot}/tools/living-docs/src/vitest/explains.ts",
+        "{workspaceRoot}/tools/living-docs/src/vitest/test-feature.ts",
         "{workspaceRoot}/tools/living-docs/src/vitest/step.ts",
         "{projectRoot}/interface/generated.json"
       ],

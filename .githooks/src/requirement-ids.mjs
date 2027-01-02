@@ -50,6 +50,12 @@ const codeOf = (path, project) => {
   return { problem: `.feature name has an unknown scope '${scope}'; use one of ${known}` };
 };
 
+// root からの .feature のパスから決める、機能の識別子。決められないファイルでは undefined
+export const featureIdOf = (path) => {
+  const { name } = projectOf(path);
+  return name ? codeOf(path, name).code : undefined;
+};
+
 const isNumbered = (name, prefix) => name.startsWith(prefix) && new RegExp(`^${NUMBER}$`).test(name.slice(prefix.length));
 
 // .feature の要件（Rule）とシナリオの識別子の、形と場所の誤りを報告する。

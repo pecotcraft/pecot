@@ -1,6 +1,8 @@
 # MCP サーバだけを追加したクライアントで、スキルの手順のファイルをすべて読めることを確かめる (#1637・#1676)。
 # SKILL.md と DESIGN.md に出る `references/...` は、references-path-existence.bats が確かめる。
 
+# bats file_tags=feature:PV-MCP-SKILL_RESOURCES
+
 SKILLS_ROOT="$BATS_TEST_DIRNAME/../../../skills"
 
 setup() {

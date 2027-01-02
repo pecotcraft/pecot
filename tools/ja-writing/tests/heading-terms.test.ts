@@ -12,7 +12,10 @@ import { LABELS_FILE, hasWord, openTerms, TEXT_FILE } from '../src/rules/heading
 import type { Terms } from '../src/rules/heading-terms/terms.ts'
 import issueTerms from './fixtures/issue-1039-terms.json' with { type: 'json' }
 import { explains } from './helpers/explains.ts'
+import { testFeature } from './helpers/test-feature.ts'
 import { temporaryDirectory, writeIn } from './helpers/temporary.ts'
+
+testFeature('JA_WRITING-COMMAND-LINT')
 
 // 比べる先の一覧の代わり。項目名の一覧と本文の一覧を、小さい文字列で持つ
 function termsOf(labels: readonly string[], text: readonly string[]): Terms {

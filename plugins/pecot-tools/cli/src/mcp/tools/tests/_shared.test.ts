@@ -27,7 +27,10 @@ import {
 } from '../_shared.js'
 import { type FakeAws, useFakeAws } from '../../../../tests/_helpers/fake-aws.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../../tests/_helpers/test-feature.js'
 import { givenStep, givenStepSync, thenStep, thenStepSync, whenStep, whenStepSync } from '../../../../tests/_helpers/step.js'
+
+testFeature('PT-MCP-COMMON')
 
 const LIST_FUNCTIONS_ENTRY: AllowlistEntry = {
   toolName: 'aws_lambda_list_functions',

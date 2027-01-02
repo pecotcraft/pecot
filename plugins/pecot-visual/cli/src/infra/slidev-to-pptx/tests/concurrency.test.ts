@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest'
 
 import { runWithConcurrency } from '../concurrency.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStep } from '../../../../tests/_helpers/step.js'
+
+testFeature('PV-MCP-SLIDE_CONVERT')
 
 async function delay(ms: number): Promise<void> {
   await new Promise<void>((resolve) => {

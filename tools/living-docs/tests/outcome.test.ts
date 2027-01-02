@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { explains } from '../src/vitest/explains.js'
+import { testFeature } from '../src/vitest/test-feature.js'
 import { outcomeOf, replay, replayAsync, settledOf } from '../src/vitest/outcome.js'
 import { givenStepSync, thenStep, thenStepSync, whenStep, whenStepSync } from '../src/vitest/step.js'
+
+testFeature('LIVING_DOCS-COMMAND-TEST_RUN')
 
 const returnsAnswer = (): number => 42
 const resolvesDone = (): Promise<string> => Promise.resolve('done')

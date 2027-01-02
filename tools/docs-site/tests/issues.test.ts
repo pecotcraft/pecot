@@ -4,6 +4,9 @@ import { issuesToFindings } from '../src/domain/issues.js'
 import { formatFinding, sortFindings } from '../src/domain/finding.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../living-docs/src/vitest/step.js'
 import { explains } from '../../living-docs/src/vitest/explains.js'
+import { testFeature } from '../../living-docs/src/vitest/test-feature.js'
+
+testFeature('DOCS_SITE-COMMAND-INTERFACE_SPEC')
 
 type Issue = z.core.$ZodIssue
 

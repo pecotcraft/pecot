@@ -9,10 +9,13 @@ import { setEnvironment, useIsolatedEnvironment } from '../../../../../../libs/w
 import { installFakeExecutable, prependToPath } from '../../../../../../libs/workflow-core/tests/_helpers/fake-executables.js'
 import { makeTemporaryDirectory, writeTree } from '../../../../../../libs/workflow-core/tests/_helpers/temporary.js'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { runToolInProcess } from '../../../tests/_helpers/run-tool.js'
 import type { ToolRunResult } from '../../../tests/_helpers/run-tool.js'
 import { givenStepSync, thenStepSync, whenStep } from '../../../tests/_helpers/step.js'
 import { tool } from '../project-list.js'
+
+testFeature('PW-MCP-PROJECT_LIST')
 
 registerToolHints([tool])
 useIsolatedEnvironment()

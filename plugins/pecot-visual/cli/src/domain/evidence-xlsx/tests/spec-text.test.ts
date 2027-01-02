@@ -4,7 +4,10 @@ import { describe, expect, it } from 'vitest'
 import type { EvidenceSpec } from '../spec-schema.js'
 import { specTexts } from '../spec-text.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../../tests/_helpers/step.js'
+
+testFeature('PV-MCP-EVIDENCE_CREATE')
 
 const BOX = { x: 0.1, y: 0.1, w: 0.2, h: 0.2 }
 const POINT = { x: 0.5, y: 0.5 }

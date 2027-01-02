@@ -10,6 +10,9 @@ import { runCommand, runTool } from '../_helpers/command-harness.js'
 import type { ToolResult } from '../_helpers/command-harness.js'
 import { givenStepSync, thenStep, whenStep } from '../_helpers/step.js'
 import { explains } from '../_helpers/explains.js'
+import { testFeature } from '../_helpers/test-feature.js'
+
+testFeature('PW-MCP-WORKFLOW_DOCTOR')
 
 useIsolatedEnvironment()
 

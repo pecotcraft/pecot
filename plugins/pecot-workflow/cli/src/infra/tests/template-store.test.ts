@@ -4,6 +4,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 
 import { stripFrontmatter, stripLeadingHtmlComment } from '@pecot/workflow-core/domain/frontmatter.js'
@@ -11,6 +12,8 @@ import { useIsolatedEnvironment } from '../../../../../../libs/workflow-core/tes
 import { makeTemporaryDirectory } from '../../../../../../libs/workflow-core/tests/_helpers/temporary.js'
 import { templateFile, templatesDirectory } from '../template-store.js'
 import type { TemplateKind } from '../template-store.js'
+
+testFeature('PW-MCP-PECOT_TEMPLATE')
 
 useIsolatedEnvironment()
 

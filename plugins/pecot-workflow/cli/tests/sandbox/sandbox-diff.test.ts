@@ -10,9 +10,12 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import { explains } from '../_helpers/explains.js'
+import { testFeature } from '../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
 import { compareStrings } from '../parity/baseline.js'
 import { fixtureName, makeSandbox, pluginScript, repositoryRoot, runScript, splitLines, type Result, type Sandbox } from './_helpers/run.js'
+
+testFeature('DEV_SKILLS-SKILL-SANDBOX_CHECK')
 
 const THIS = 'pecotcraft/pecot'
 const SANDBOX = 'pecotcraft/pecot-sandbox'

@@ -5,7 +5,10 @@ import { describe, expect, it } from 'vitest'
 
 import { generateDrawioViewerUrl } from '../../../../src/domain/drawio/url.js'
 import { explains } from '../../../_helpers/explains.js'
+import { testFeature } from '../../../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../_helpers/step.js'
+
+testFeature('PV-MCP-DRAWIO_CREATE')
 
 const MINIMAL_XML = `<mxfile><diagram><mxGraphModel><root>
   <mxCell id="0"/>

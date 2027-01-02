@@ -9,7 +9,10 @@ import { describe, expect, it, onTestFinished } from 'vitest'
 
 import { installFakeResponses, printNul, unexpectedFakeCalls } from '../../../../libs/workflow-core/tests/_helpers/fake-executables.js'
 import { explains } from '../_helpers/explains.js'
+import { testFeature } from '../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
+
+testFeature('SCENARIO_RUNS-COMMAND-SCENARIO_RUN')
 
 const COMMAND = path.resolve(import.meta.dirname, '../../bin/system-pickles.mjs')
 const EXCLUDE = 'exclude-system-integration'
@@ -118,8 +121,8 @@ describe('suites', () => {
 })
 
 describe('scenarios', () => {
-  it('テスト環境につなぐ target が実行するシナリオのキーごとに、そのシナリオの Rule の文を出力する', async () => {
-    await explains('今あるシナリオの一覧のテストです。Rule の中のシナリオと Scenario Outline には Rule の文を、Rule の外のシナリオには空の文字列を出力し、target が実行しないシナリオは出力しないことを確認します。')
+  it('テスト環境につなぐ target が実行するシナリオのキーだけを出力する', async () => {
+    await explains('今あるシナリオの一覧のテストです。Rule の中と外のシナリオと、`Examples` の値を入れた Scenario Outline のキーを出力し、target が実行しないシナリオは出力しないことを確認します。')
     const root = givenStepSync('Rule の中と外にシナリオのある .feature を持つ project がある', () => repositoryOf({
       targets: { 'test-features-github': OUTSIDE },
       features: {
@@ -152,13 +155,13 @@ describe('scenarios', () => {
       },
     }))
     const scenarios = whenStepSync('シナリオの一覧を求める', () => outputOf('scenarios', root, ['test-features-github']))
-    thenStepSync('シナリオのキーごとに Rule の文を出力する', () => {
+    thenStepSync('target が実行するシナリオのキーを出力する', () => {
       expect(scenarios).toEqual({
-        'sample:test-features-github': {
-          'libs/sample/features/sample.feature#Rule の外': '',
-          'libs/sample/features/sample.feature#Rule の中': '決まり',
-          'libs/sample/features/sample.feature#値が 1 の例': '決まり',
-        },
+        'sample:test-features-github': [
+          'libs/sample/features/sample.feature#Rule の外',
+          'libs/sample/features/sample.feature#Rule の中',
+          'libs/sample/features/sample.feature#値が 1 の例',
+        ],
       })
     })
   })

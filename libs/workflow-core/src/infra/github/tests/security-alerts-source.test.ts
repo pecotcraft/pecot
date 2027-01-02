@@ -6,8 +6,11 @@ import { fetchCodeScanningStatus, fetchSecretScanningStatus } from '../../../dom
 import { createScanAlertSource } from '../security-alerts-source.js'
 import { rejection, restRequests, restResponse, startClient, useFakeGithub } from './fake-client.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../../tests/_helpers/test-feature.js'
 import { useFakeDelay } from '../../../../tests/_helpers/fake-delay.js'
 import { givenStep, givenStepSync, replayAsync, settledOf, thenStep, whenStep } from '../../../../tests/_helpers/step.js'
+
+testFeature('PA-ACTION-TRACKER_SYNC')
 
 vi.mock('node:timers/promises', async () => await import('../../../../tests/_helpers/fake-delay.js'))
 

@@ -8,7 +8,10 @@ import { withMaskedSource } from '../src/masked-source.js'
 import { loadMarkdownPlugin } from '../src/plugins/load.js'
 import { givenStepSync, thenStepSync, whenStep } from '../../../tools/living-docs/src/vitest/step.js'
 import { explains } from './helpers/explains.js'
+import { testFeature } from './helpers/test-feature.js'
 import { lintAll } from './helpers/strings.js'
+
+testFeature('PV-MCP-FILE_LINT')
 
 const SENTENCE_LENGTH = 'sentence-length'
 

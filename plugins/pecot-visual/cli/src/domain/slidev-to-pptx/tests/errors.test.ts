@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest'
 
 import { PipelineRuntimeError, PipelineTimeoutError } from '../errors.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../../tests/_helpers/step.js'
+
+testFeature('PV-MCP-SLIDE_CONVERT')
 
 describe('PipelineTimeoutError', () => {
   it('PipelineTimeoutError は、Error と PipelineTimeoutError のどちらの instanceof も真になる', async () => {

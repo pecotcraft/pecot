@@ -7,12 +7,15 @@ import { serveStdio } from '@modelcontextprotocol/server/stdio'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStep, givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../../tests/_helpers/step.js'
 import { isRecord } from '../../../tests/_helpers/records.js'
 import { suggestedNodeVersion } from '../../node-runtime.js'
 import { mcpServeDefaultDependencies } from '../serve.js'
 import { PUBLISHED_TOOLS } from './_client.js'
 import type * as MainModule from '../../main.js'
+
+testFeature('PV-ALL-RUNTIME_ENVIRONMENT')
 
 const CLI_ROOT = path.resolve(import.meta.dirname, '../../..')
 

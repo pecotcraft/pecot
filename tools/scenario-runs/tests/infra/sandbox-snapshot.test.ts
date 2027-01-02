@@ -4,7 +4,10 @@ import { closeCreated } from '../../src/infra/sandbox-snapshot.js'
 import type { ToolCaller } from '../../src/infra/sandbox-snapshot.js'
 import type { SandboxTarget } from '../../src/infra/sandbox-target.js'
 import { explains } from '../_helpers/explains.js'
+import { testFeature } from '../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStep } from '../_helpers/step.js'
+
+testFeature('SCENARIO_RUNS-COMMAND-COMMON')
 
 const TARGET: SandboxTarget = { owner: 'pecotcraft', repo: 'pecotcraft/pecot-sandbox', projectNumber: 3, issue: 1097, titlePrefix: '[cuj 1097-ab12]', branchPrefix: 'cuj/1097-ab12' }
 

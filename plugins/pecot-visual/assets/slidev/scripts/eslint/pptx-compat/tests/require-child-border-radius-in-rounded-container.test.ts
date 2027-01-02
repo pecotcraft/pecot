@@ -1,6 +1,9 @@
 import { RuleTester } from 'eslint';
 import * as vueParser from 'vue-eslint-parser';
 import requireChildBorderRadiusInRoundedContainer from '../lib/rules/require-child-border-radius-in-rounded-container.ts';
+import { testFeature } from '../../../../../../../../tools/living-docs/src/vitest/test-feature.js';
+
+testFeature('PV-MCP-SLIDE_LINT');
 
 const ruleTester = new RuleTester({
   languageOptions: {

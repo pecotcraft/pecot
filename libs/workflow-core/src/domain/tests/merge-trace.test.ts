@@ -1,6 +1,7 @@
 // 前提の PR が開発ブランチ以外へマージされたときの判定
 import { describe, expect, it } from 'vitest'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 
 import type { BranchPullRequests } from '../merge-trace.js'
@@ -8,6 +9,8 @@ import { describePrerequisiteState, describeReadiness, judgeReadiness } from '..
 import type { IssueFacts, IssuePullRequest, Prerequisite, Readiness, Wait } from '../readiness.js'
 import { createIssueReference } from '../reference-parser.js'
 import { createRepositoryReference } from '../repository-resolver.js'
+
+testFeature('PW-MCP-ISSUE_JUDGE')
 
 const DEMO = createRepositoryReference('acme', 'demo')
 const OTHER = createRepositoryReference('acme', 'other')

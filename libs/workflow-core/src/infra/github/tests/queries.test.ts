@@ -7,7 +7,10 @@ import { OPERATION_NAMES, operationNameOf } from '../../../../tests/_helpers/fak
 import { queriesOutput } from '../../../../tests/_helpers/python-output.js'
 import * as queries from '../queries.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../../tests/_helpers/step.js'
+
+testFeature('PA-ACTION-BOARD_SYNC')
 
 function pascalCase(constantName: string): string {
   return constantName

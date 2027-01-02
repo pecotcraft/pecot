@@ -12,7 +12,10 @@ import {
 } from '../export.js'
 import type { IconResolver } from '../types.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../../tests/_helpers/step.js'
+
+testFeature('PV-MCP-DRAWIO_EXPORT')
 
 // 例外が発生する関数を呼び、例外のメッセージを返す。例外が発生しない場合は undefined を返す。
 function messageOfThrown(body: () => unknown): string | undefined {

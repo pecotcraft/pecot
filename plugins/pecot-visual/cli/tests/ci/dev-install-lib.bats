@@ -1,5 +1,7 @@
 # dev-install-lib.sh の pecotv_dev_install を確かめる (#1297 / #113)。pnpm のテストダブルで引数・cwd・終了コードを固定する。
 
+# bats file_tags=feature:PV-ALL-RUNTIME_ENVIRONMENT
+
 bats_require_minimum_version 1.5.0
 
 CI_DIR="$BATS_TEST_DIRNAME/../../src"

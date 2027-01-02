@@ -4,7 +4,10 @@ import { describe, expect, it } from 'vitest'
 
 import { ghMockFixture } from '../../src/infra/gh-mock.js'
 import { explains } from '../_helpers/explains.js'
+import { testFeature } from '../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
+
+testFeature('SCENARIO_RUNS-ALL-TEST')
 
 describe('ghMockFixture', () => {
   it('順番を渡さないときは REST のパスの fixture を、渡すときは番号の付いた fixture を返す', async () => {

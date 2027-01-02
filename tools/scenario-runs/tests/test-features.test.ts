@@ -6,10 +6,13 @@ import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import type { ProfileRun } from '../src/infra/cucumber.js'
 import { testFeatures } from '../src/test-features.js'
 import { explains } from './_helpers/explains.js'
+import { testFeature } from './_helpers/test-feature.js'
 import { temporaryRepository } from './_helpers/repository.js'
 import type { TemporaryRepository } from './_helpers/repository.js'
 import { thrownMessage } from './_helpers/thrown.js'
 import { givenStepSync, thenStepSync, whenStepSync } from './_helpers/step.js'
+
+testFeature('SCENARIO_RUNS-COMMAND-SCENARIO_RUN')
 
 const FEATURES = 'plugins/pecot-tools/features'
 const CONFIG = `${FEATURES}/cucumber.mjs`

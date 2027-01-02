@@ -6,9 +6,12 @@ import { z } from 'zod'
 import { useIsolatedEnvironment } from '../../../../../libs/workflow-core/tests/_helpers/environment.js'
 import { tool } from '../../src/commands/project-check.js'
 import { explains } from '../_helpers/explains.js'
+import { testFeature } from '../_helpers/test-feature.js'
 import { givenStepSync, thenStep, whenStep } from '../_helpers/step.js'
 import { callToolOnce } from '../_helpers/mcp-client.js'
 import type { ToolOutcome } from '../_helpers/mcp-client.js'
+
+testFeature('PW-MCP-PROJECT_CHECK')
 
 useIsolatedEnvironment()
 

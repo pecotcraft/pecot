@@ -1,6 +1,8 @@
 # pecotv-gitignore-ensure.sh のコンポーネント統合テスト。--print・無いときの書き込み・旧い中身の書き換え・
 # 追跡中のファイルを書き換えないこと・git 外の書き込み・実 git の除外を確かめる。
 
+# bats file_tags=feature:PV-HOOK-SESSION_START
+
 bats_require_minimum_version 1.5.0
 
 # 親リポの GIT_DIR が漏れると、このリポが追跡する .pecotv/.gitignore を一時ディレクトリも追跡中と判定する。

@@ -2,7 +2,10 @@ import { describe, it } from 'vitest';
 import assert from 'node:assert/strict';
 import { parseFrontmatter } from '@v-slidev/eslint-shared';
 import { explains } from '../../../../../../../../tools/living-docs/src/vitest/explains.js';
+import { testFeature } from '../../../../../../../../tools/living-docs/src/vitest/test-feature.js';
 import { givenStepSync, thenStepSync, whenStep } from '../../../../../../../../tools/living-docs/src/vitest/step.js';
+
+testFeature('PV-MCP-SLIDE_LINT');
 
 describe('parseFrontmatter', () => {
   it('YAML の最上位が文字列だと、null を返す', async () => {

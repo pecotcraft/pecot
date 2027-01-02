@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 
 import { useIsolatedEnvironment } from '../../../../../../libs/workflow-core/tests/_helpers/environment.js'
@@ -12,6 +13,8 @@ import { boardShapeOf, parseReads } from '../check-reads.js'
 import { dependencyReads, judgeFromReads } from '../readiness-reads.js'
 import type { ReadJudgment } from '../readiness-reads.js'
 import { capture } from './support.js'
+
+testFeature('PW-MCP-ISSUE_JUDGE')
 
 useIsolatedEnvironment()
 

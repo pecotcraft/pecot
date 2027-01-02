@@ -33,22 +33,10 @@ function comparable(pickle) {
   }
 }
 
-function parse(source) {
+function pickles(source) {
   const newId = IdGenerator.uuid()
   const document = new Parser(new AstBuilder(newId), new GherkinClassicTokenMatcher()).parse(source)
-  return { document, compiled: compile(document, '', newId) }
-}
-
-function pickles(source) {
-  return parse(source).compiled.map(pickle => comparable(pickle))
-}
-
-// Scenario の名前ごとの、Scenario を含む Rule の文。Rule の外の Scenario は空の文字列
-function ruleNames(source) {
-  const { document, compiled } = parse(source)
-  const rules = new Map((document.feature?.children ?? [])
-    .flatMap(({ rule }) => rule?.children.map(child => [child.scenario?.id, rule.name]) ?? []))
-  return new Map(compiled.map(pickle => [pickle.name, rules.get(pickle.astNodeIds[0]) ?? '']))
+  return compile(document, '', newId).map(pickle => comparable(pickle))
 }
 
 function isInRange(tags, range) {
@@ -174,16 +162,14 @@ export function changedScenarios(root, base, head, { directory, tag }, range = t
 }
 
 /**
-ディレクトリの下の .feature の、target が実行する Scenario のキーと、その Scenario の Rule の文
+ディレクトリの下の .feature の、target が実行する Scenario のキー
 */
-export function scenarioRules(root, { directory, tag }) {
-  return Object.fromEntries(featureFiles(path.join(root, directory)).flatMap((file) => {
+export function scenarioKeys(root, { directory, tag }) {
+  return featureFiles(path.join(root, directory)).flatMap((file) => {
     const feature = path.relative(root, file).split(path.sep).join('/')
     // eslint-disable-next-line security/detect-non-literal-fs-filename -- 上で一覧にした .feature
-    const source = readFileSync(file, 'utf8')
-    const rules = ruleNames(source)
-    return Array.from(byName(source, tag).keys(), name => [scenarioKey(feature, name), rules.get(name)])
-  }))
+    return Array.from(byName(readFileSync(file, 'utf8'), tag).keys(), name => scenarioKey(feature, name))
+  })
 }
 
 const readProject = (root, file) => {

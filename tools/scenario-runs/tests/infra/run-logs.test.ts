@@ -3,7 +3,10 @@ import { describe, expect, it } from 'vitest'
 import { failedStepLogs, jobLog, jobsOfRun, stepLog, withoutRunnerCommands } from '../../src/infra/run-logs.js'
 import type { GhCall } from '../../src/infra/run-logs.js'
 import { explains } from '../_helpers/explains.js'
+import { testFeature } from '../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
+
+testFeature('SCENARIO_RUNS-COMMAND-SCENARIO_RUN')
 
 const REPOSITORY = 'octo/demo'
 const STEP = { name: 'Sync', conclusion: 'failure', startedAt: '2026-12-28T16:17:30Z', completedAt: '2026-12-28T16:17:39Z' }

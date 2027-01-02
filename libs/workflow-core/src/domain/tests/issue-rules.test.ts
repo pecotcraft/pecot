@@ -1,9 +1,12 @@
 // 起票の決まり（題の接頭辞と番号・起票時の status・Epic の起票先）のテスト
 import { describe, expect, it } from 'vitest'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 
 import { buildIssueTitle, epicTargetRepository, splitIssueTitle } from '../issue-rules.js'
+
+testFeature('PW-MCP-ISSUE_CHECK')
 
 const prefixRows: readonly (readonly [string, string, string])[] = [
   ['task', 'タイトル', '[Task] タイトル'],

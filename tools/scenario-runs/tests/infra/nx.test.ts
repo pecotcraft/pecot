@@ -4,7 +4,10 @@ import { describe, expect, it } from 'vitest'
 
 import { buildTargetInputs } from '../../src/infra/nx.js'
 import { explains } from '../_helpers/explains.js'
+import { testFeature } from '../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
+
+testFeature('SCENARIO_RUNS-COMMAND-EVAL')
 
 const REPOSITORY_ROOT = path.resolve(import.meta.dirname, '../../../..')
 

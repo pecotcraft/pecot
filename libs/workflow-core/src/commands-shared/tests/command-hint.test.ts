@@ -2,9 +2,12 @@
 import { describe, expect, it } from 'vitest'
 import { givenStepSync, outcomeOf, replay, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 
 import { formatHint, formatHinted, hintedTextOf, registerHintCommands } from '../../domain/command-hint.js'
 import { commandHint, globalRepositoryHint, hinted, inputHint, inputNameHint, joinHinted, placeholder, RUN, RUN_COLON, runAgain } from '../command-hint.js'
+
+testFeature('PW-MCP-COMMON')
 
 registerHintCommands([
   { name: 'project_list', inputs: [] },

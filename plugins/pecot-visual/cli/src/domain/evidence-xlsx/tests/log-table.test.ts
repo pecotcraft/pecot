@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../../tests/_helpers/step.js'
 import { encodeXstring } from '../log-sheet.js'
 import { CELL_MAX_CHARACTERS, LogTableMeasure, placeValues, SHEET_MAX_COLUMNS, splitCellText, splitRows, type LogRecord, type LogTable } from '../log-table.js'
 import { columnName } from '../ooxml.js'
+
+testFeature('PV-MCP-EVIDENCE_CREATE')
 
 function measureTable(records: readonly LogRecord[]): LogTable | undefined {
   const measure = new LogTableMeasure('table')

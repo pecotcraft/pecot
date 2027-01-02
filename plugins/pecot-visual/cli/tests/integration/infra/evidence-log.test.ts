@@ -9,10 +9,13 @@ import type { NormalizedEvidenceSpec } from '../../../src/domain/evidence-xlsx/s
 import { analyzeLog, readLog } from '../../../src/infra/evidence-xlsx/log-reader.js'
 import { writeEvidenceWorkbook } from '../../../src/infra/evidence-xlsx/workbook-writer.js'
 import { explains } from '../../_helpers/explains.js'
+import { testFeature } from '../../_helpers/test-feature.js'
 import { buildPng } from '../../_helpers/image-fixture.js'
 import { rejectionOf } from '../../_helpers/rejection.js'
 import { givenStep, givenStepSync, thenStepSync, whenStep } from '../../_helpers/step.js'
 import { useTemporaryDirectory } from '../../_helpers/temporary-directory.js'
+
+testFeature('PV-MCP-EVIDENCE_CREATE')
 
 // 2 回目の読み取りの直前に割り込むため、実物を呼び出す spy にする。
 vi.mock('../../../src/infra/evidence-xlsx/log-reader.js', { spy: true })

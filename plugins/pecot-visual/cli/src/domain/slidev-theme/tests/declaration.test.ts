@@ -7,7 +7,10 @@ import { DEFAULT_THEME_DECLARATION } from '../defaults.js'
 import { parseThemeDeclaration, readThemeDeclaration, ThemeDeclarationError } from '../declaration.js'
 import type { ThemeFiles } from '../ports.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../../../tests/_helpers/step.js'
+
+testFeature('PV-MCP-SLIDE_THEME')
 
 const THEMES = path.resolve(import.meta.dirname, '..', '..', '..', '..', 'tests', 'fixtures', 'themes')
 const WITH_DECLARATION = path.join(THEMES, 'with-declaration')

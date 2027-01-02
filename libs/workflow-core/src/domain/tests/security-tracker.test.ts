@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStepSync, outcomeOf, replay, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 
 import type { JsonValue } from '../python-format.js'
@@ -20,6 +21,8 @@ import {
 } from '../security-tracker.js'
 import type { Alert, TrackerEntry } from '../security-tracker.js'
 import { findTracker } from '../tracker-body.js'
+
+testFeature('PA-ACTION-TRACKER_SYNC')
 
 const HOST = 'github.com'
 const GHSA = 'GHSA-aaaa-bbbb-cccc'

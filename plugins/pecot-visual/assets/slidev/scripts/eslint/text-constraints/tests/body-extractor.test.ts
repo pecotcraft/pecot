@@ -2,7 +2,10 @@ import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { extractBody } from '../lib/utils/body-extractor.ts';
 import { explains } from '../../../../../../../../tools/living-docs/src/vitest/explains.js';
+import { testFeature } from '../../../../../../../../tools/living-docs/src/vitest/test-feature.js';
 import { givenStepSync, thenStepSync, whenStep } from '../../../../../../../../tools/living-docs/src/vitest/step.js';
+
+testFeature('PV-MCP-SLIDE_LINT');
 
 // 本文中の HTML コメントを全て範囲として渡す（規則は mdast の html ノードから同じ範囲を作る）
 function commentsOf(text: string): { start: number; end: number }[] {

@@ -6,6 +6,7 @@ import process from 'node:process'
 import { describe, expect, it } from 'vitest'
 
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../../tests/_helpers/step.js'
 import { z } from 'zod'
 
@@ -13,6 +14,8 @@ import { makeTemporaryDirectory } from '../../../../../../libs/workflow-core/tes
 import { DIRECTORY_DESCRIPTION, directorySchema } from '@pecot/workflow-core/commands-shared/directory-option.js'
 import { defineTool } from '../registry.js'
 import { capture, exitWith } from './support.js'
+
+testFeature('PW-MCP-COMMON')
 
 const seen: unknown[] = []
 

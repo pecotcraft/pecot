@@ -14,9 +14,12 @@ import { ignoredDiagnostics } from '../../../../../../libs/workflow-core/tests/_
 import { makeTemporaryDirectory } from '../../../../../../libs/workflow-core/tests/_helpers/temporary.js'
 import { replayAsync, settledOf } from '../../../../../../tools/living-docs/src/vitest/outcome.js'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStep, givenStepSync, thenStep, thenStepSync, whenStep } from '../../../tests/_helpers/step.js'
 import { planRegistration, readGhToken, readRepositories, registerKeys } from '../repository-settings.js'
 import type { RegistrationKind, RegistrationTarget, RepositoryDetails } from '../repository-settings.js'
+
+testFeature('PW-MCP-APP_CREATE')
 
 useIsolatedEnvironment()
 

@@ -12,7 +12,10 @@ import { coreDirectory } from '../_helpers/paths.js'
 import { run, runShell } from '../_helpers/run.js'
 import type { RunResult } from '../_helpers/run.js'
 import { explains } from '../../_helpers/explains.js'
+import { testFeature } from '../../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../_helpers/step.js'
+
+testFeature('PW-HOOK-COMMON')
 
 const DISPATCHER = path.join(coreDirectory, 'config-dispatcher.sh')
 

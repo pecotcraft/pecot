@@ -10,6 +10,7 @@ import { useIsolatedEnvironment } from '../../../../../libs/workflow-core/tests/
 import { callToolOnce } from '../_helpers/mcp-client.js'
 import type { ToolOutcome } from '../_helpers/mcp-client.js'
 import { explains } from '../_helpers/explains.js'
+import { testFeature } from '../_helpers/test-feature.js'
 import { givenStep, givenStepSync, stepSync, thenStepSync, whenStep, whenStepSync } from '../_helpers/step.js'
 import { lines, stateFile } from '../_helpers/workspace-inspect.js'
 import { AMBIGUOUS_MESSAGE, ambiguousWorkspaceFiles, NO_ACTIVE_FILES, SECOND_PROJECT } from '../_helpers/project-selection.js'
@@ -17,6 +18,8 @@ import { openWorkspace } from '../_helpers/workspace.js'
 import type { ConfigOptions, Workspace } from '../_helpers/workspace.js'
 import { TOOLS } from '../../src/commands/registry.js'
 import { PUSH_TIMEOUT_MILLISECONDS } from '@pecot/workflow-core/infra/git.js'
+
+testFeature('PW-MCP-PR_RESTACK')
 
 useIsolatedEnvironment()
 

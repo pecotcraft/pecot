@@ -5,7 +5,10 @@ import type { ToolResult } from '../../result.js'
 import { createWarningCollector, warningsOf } from '../../warnings.js'
 import { captureCommandOutput, withCapturedOutput, withSpawnOutput, type CommandOutput } from '../_shared.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../../../tests/_helpers/step.js'
+
+testFeature('PV-MCP-COMMON')
 
 const LIMIT_BYTES = 64 * 1024
 

@@ -2,8 +2,11 @@ import { describe, expect, it } from 'vitest'
 
 import { featureProject, featuresDirectory, isRunRecord, recordPath, scenarioProject } from '../../src/domain/projects.js'
 import { explains } from '../_helpers/explains.js'
+import { testFeature } from '../_helpers/test-feature.js'
 import { thrownMessage } from '../_helpers/thrown.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
+
+testFeature('SCENARIO_RUNS-COMMAND-EVAL')
 
 describe('recordPath', () => {
   it('1 回の実行の記録は、runs の下の .feature の名前のディレクトリの、実行の日時・commit・シナリオの識別子から決まる名前にする', async () => {

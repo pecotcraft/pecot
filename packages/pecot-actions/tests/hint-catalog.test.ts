@@ -9,7 +9,10 @@ import { parse } from 'yaml'
 import { ACTION_HINT_COMMANDS } from '@pecot/workflow-core/commands-shared/hint-catalog.js'
 
 import { explains } from './_helpers/explains.js'
+import { testFeature } from './_helpers/test-feature.js'
 import { givenStep, thenStep, whenStep } from './_helpers/step.js'
+
+testFeature('PA-ACTION-COMMON')
 
 const ACTIONS_ROOT = path.resolve(import.meta.dirname, '..')
 

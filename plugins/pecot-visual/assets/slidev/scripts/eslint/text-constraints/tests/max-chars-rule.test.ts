@@ -6,7 +6,10 @@ import path from 'node:path';
 import { clearCache, BOLD_REQUIRED_MESSAGE, EM_DISALLOWED_MESSAGE } from '@v-slidev/eslint-shared';
 import maxCharsRule from '../lib/rules/max-chars.ts';
 import { explains } from '../../../../../../../../tools/living-docs/src/vitest/explains.js';
+import { testFeature } from '../../../../../../../../tools/living-docs/src/vitest/test-feature.js';
 import { givenStepSync, whenStep, whenStepSync, thenStepSync } from '../../../../../../../../tools/living-docs/src/vitest/step.js';
+
+testFeature('PV-MCP-SLIDE_LINT');
 
 // 実 references ではなく専用 fixture を組む。bold_required 単独宣言や includes 継承など
 // 配布 yaml に存在しない組み合わせも検証するため。

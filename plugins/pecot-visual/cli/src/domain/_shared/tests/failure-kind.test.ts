@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest'
 
 import { failureKindOf } from '../failure-kind.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../../tests/_helpers/step.js'
+
+testFeature('PV-MCP-COMMON')
 
 describe('failureKindOf', () => {
   it('失敗の種類の一覧に存在する名前は、そのまま返す', async () => {

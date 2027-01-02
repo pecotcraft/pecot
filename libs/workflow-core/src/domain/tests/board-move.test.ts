@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 
 import { COLUMN_CONFIG_KEYS, LABEL_CONFIG_KEYS, decideBoardMove } from '../board-move.js'
@@ -7,6 +8,8 @@ import type { BoardMoveInput, MovableColumn } from '../board-move.js'
 import type { Readiness } from '../readiness.js'
 import { createIssueReference } from '../reference-parser.js'
 import { createRepositoryReference } from '../repository-resolver.js'
+
+testFeature('PA-ACTION-BOARD_SYNC')
 
 const blockerReferenceerence = createIssueReference(createRepositoryReference('acme', 'app'), 7)
 

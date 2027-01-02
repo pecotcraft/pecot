@@ -62,14 +62,19 @@ allure_result_layer() {
     printf '%s' "$best"
 }
 
+# allure_result_feature <ファイル>: bats のファイルのタグ（# bats file_tags=feature:<機能の識別子>）から、機能の識別子を印字する。
+allure_result_feature() {
+    sed -nE 's/^# bats file_tags=(.*,)?[[:space:]]*feature:([A-Z0-9_-]+).*/\2/p' "$1" 2> /dev/null | head -n 1
+}
+
 # allure_result_write: 結果を 1 件書く。引数は、結果のディレクトリ・相対パス・枠組み・status・題の順。
-# 続けて、理由・start・stop・説明・trace・テストレベル・重大度・添付・step を渡し、比べた値があれば expected と actual を足す。
+# 続けて、理由・start・stop・説明・trace・テストレベル・機能の識別子・重大度・添付・step を渡し、比べた値があれば expected と actual を足す。
 # 添付と step は allure_result_attachment・allure_result_step の断片を `,` でつないだもの。空なら書かない。
 # 結果のディレクトリが空なら何も書かず、`-` なら 1 行の JSON を stdout に出す。
 # project と target のラベルは、nx のテストスイートの値（NX_TASK_TARGET_*）にする。重大度は、テストのコードに指定したときだけ書く。
 allure_result_write() {
     local results="$1" rel="$2" framework="$3" status="$4" title="$5" message="$6"
-    local start="$7" stop="$8" description="$9" trace="${10}" layer="${11}" severity="${12}" attachments="${13:-}" steps="${14:-}"
+    local start="$7" stop="$8" description="$9" trace="${10}" layer="${11}" feature="${12}" severity="${13}" attachments="${14:-}" steps="${15:-}"
     [ -n "$results" ] || return 0
     local project="${NX_TASK_TARGET_PROJECT:-}" lane="${NX_TASK_TARGET_TARGET:-}"
     local uuid details labels extra=""
@@ -78,8 +83,8 @@ allure_result_write() {
     if [ -n "$message" ]; then
         details="\"message\":$(allure_result_json "$message")"
     fi
-    if [ "$#" -ge 16 ]; then
-        details="${details:+$details,}\"expected\":$(allure_result_json "${15}"),\"actual\":$(allure_result_json "${16}")"
+    if [ "$#" -ge 17 ]; then
+        details="${details:+$details,}\"expected\":$(allure_result_json "${16}"),\"actual\":$(allure_result_json "${17}")"
     fi
     if [ -n "$trace" ]; then
         details="${details:+$details,}\"trace\":$(allure_result_json "$trace")"
@@ -100,6 +105,7 @@ allure_result_write() {
     [ -n "$project" ] && labels+=",{\"name\":\"project\",\"value\":$(allure_result_json "$project")}"
     [ -n "$lane" ] && labels+=",{\"name\":\"lane\",\"value\":$(allure_result_json "$lane")}"
     [ -n "$layer" ] && labels+=",{\"name\":\"layer\",\"value\":$(allure_result_json "$layer")}"
+    [ -n "$feature" ] && labels+=",{\"name\":\"feature\",\"value\":\"$feature\"}"
     [ -n "$severity" ] && labels+=",{\"name\":\"severity\",\"value\":\"$severity\"}"
     local json
     printf -v json '{"uuid":"%s","name":%s,"fullName":%s,"status":"%s","stage":"finished","statusDetails":{%s},"start":%s,"stop":%s%s,"labels":[%s]}' \

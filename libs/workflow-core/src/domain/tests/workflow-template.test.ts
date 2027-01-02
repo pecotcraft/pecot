@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 
 import { APP_SETTINGS, areSettingsPresent, evaluateRequirements, findWorkflowTemplate, isSettingPresent, PREVIOUS_APP_SETTINGS, registeredSettingNames, isOutdated, keepUserFields, movedPecotActionVersions, npxWorkflowMcpLines, outdatedPecotActionVersions, pecotActionReferences, pecotActionVersions, pinPecotActions, readTemplateVersion, removedLines, hasPecotActionStep, WORKFLOW_TEMPLATES } from '../workflow-template.js'
 import type { SettingList, SettingNames } from '../workflow-template.js'
+
+testFeature('PW-MCP-WORKFLOW_DOCTOR')
 
 const BUNDLED = [
   '# pecot-workflow-template: review 2',

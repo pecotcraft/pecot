@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStepSync, outcomeOf, replay, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 
 import { validationErrorTextOutput } from '../../../tests/_helpers/python-output.js'
@@ -21,6 +22,8 @@ import {
   withUnreadableReason,
 } from '../repository-resolver.js'
 import type { UnreadableRemote } from '../repository-resolver.js'
+
+testFeature('PW-MCP-COMMON')
 
 interface FakeGitOptions {
   readonly isInsideWorktree?: boolean

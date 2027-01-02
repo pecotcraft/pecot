@@ -16,7 +16,10 @@ import { seedDependencyRoot } from '../../../../tests/_helpers/dependency-probes
 import { useTemporaryDirectory } from '../../../../tests/_helpers/temporary-directory.js'
 import { fetchTheme, type ThemeStoreRunner } from '../store.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../../tests/_helpers/test-feature.js'
 import { givenStep, givenStepSync, thenStepSync, whenStep } from '../../../../tests/_helpers/step.js'
+
+testFeature('PV-MCP-SLIDE_SYNC')
 
 // src/infra/slidev-theme/tests → cli/
 const CLI_ROOT = path.resolve(import.meta.dirname, '..', '..', '..', '..')

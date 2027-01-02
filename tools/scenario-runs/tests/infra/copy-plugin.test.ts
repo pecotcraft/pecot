@@ -7,8 +7,11 @@ import { describe, expect, it, onTestFinished } from 'vitest'
 
 import { copyPlugin } from '../../src/infra/copy-plugin.js'
 import { explains } from '../_helpers/explains.js'
+import { testFeature } from '../_helpers/test-feature.js'
 import { thrownMessage } from '../_helpers/thrown.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
+
+testFeature('SCENARIO_RUNS-COMMAND-EVAL')
 
 function temporaryDirectory(): string {
   const directory = mkdtempSync(path.join(tmpdir(), 'scenario-runs-copy-'))

@@ -2,8 +2,11 @@ import { describe, expect, it } from 'vitest'
 
 import { memoizeAsync } from '../memoize.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../../tests/_helpers/test-feature.js'
 import { rejectionOf } from '../../../../tests/_helpers/rejection.js'
 import { givenStep, thenStep, whenStep } from '../../../../tests/_helpers/step.js'
+
+testFeature('PV-MCP-SLIDE_CONVERT')
 
 describe('memoizeAsync', () => {
   it('並行に呼んでも create は 1 回だけ実行され、同じ結果を返す', async () => {

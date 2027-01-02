@@ -2,8 +2,11 @@ import { describe, expect, it } from 'vitest'
 
 import { evalOutcome } from '../../src/domain/eval-output.js'
 import { explains } from '../_helpers/explains.js'
+import { testFeature } from '../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
 import { thrownMessage } from '../_helpers/thrown.js'
+
+testFeature('SCENARIO_RUNS-COMMAND-EVAL')
 
 const CASE = 'plugins/pecot-workflow/cli/tests/evals/plan'
 

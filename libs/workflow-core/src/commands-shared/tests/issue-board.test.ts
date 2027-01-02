@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { givenStep, givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../../tests/_helpers/step.js'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 
 import { parseProjectConfig } from '../../domain/config.js'
 import type { ProjectConfig } from '../../domain/config.js'
@@ -17,6 +18,8 @@ import { createOutput } from '../output.js'
 // 案内のコマンドの形を登録する
 import '../../../tests/_helpers/hint-commands.js'
 import { capture } from '../../../tests/_helpers/captured-io.js'
+
+testFeature('PA-ACTION-TRACKER_SYNC')
 
 useFakeGithub()
 

@@ -13,7 +13,10 @@ import {
 import { collectUnknownProps } from '../lib/utils/prop-tree-walker.ts';
 import noUnknownPropsRule, { SLIDEV_STANDARD_KEYS } from '../lib/rules/no-unknown-props.ts';
 import { explains } from '../../../../../../../../tools/living-docs/src/vitest/explains.js';
+import { testFeature } from '../../../../../../../../tools/living-docs/src/vitest/test-feature.js';
 import { givenStepSync, whenStepSync, thenStepSync } from '../../../../../../../../tools/living-docs/src/vitest/step.js';
+
+testFeature('PV-MCP-SLIDE_LINT');
 
 test('props セクションがあると、キーの一覧を取得する', async () => {
   await explains('`getLayoutProps` が `props` セクションからキーを取得するテストです。`props` セクションがある場合に、キーの一覧が返ることを確認します。');

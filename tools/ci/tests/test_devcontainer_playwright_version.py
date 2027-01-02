@@ -12,6 +12,8 @@ from pathlib import Path
 import allure
 from scenario import given_step, then_step, when_step
 
+pytestmark = allure.feature("CI-ALL-RUNTIME_ENVIRONMENT")
+
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 
 

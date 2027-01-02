@@ -3,7 +3,10 @@ import { describe, expect, it } from 'vitest'
 
 import { errorMessage, sanitizeErrorMessage } from '../error-utils.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../../tests/_helpers/step.js'
+
+testFeature('PV-MCP-SLIDE_CONVERT')
 
 describe('errorMessage', () => {
   it('Error のインスタンスを渡した場合は、message を返す', async () => {

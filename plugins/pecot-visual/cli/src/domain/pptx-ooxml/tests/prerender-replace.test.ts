@@ -12,7 +12,10 @@ import {
 } from '../prerender-replace.js'
 import { parseTestXml } from '../../../../tests/unit/domain/_helpers/xmldom-engine.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../../../tests/_helpers/step.js'
+
+testFeature('PV-MCP-SLIDE_CONVERT')
 
 const SLIDE_NS_DECL = [
   'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"',

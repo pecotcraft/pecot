@@ -6,6 +6,7 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import { explains } from '../_helpers/explains.js'
+import { testFeature } from '../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
 import { compareStrings } from '../parity/baseline.js'
 import { createHookCase } from './_helpers/environment.js'
@@ -20,6 +21,8 @@ import {
 } from './_helpers/script-references.js'
 import type { LibraryReference } from './_helpers/script-references.js'
 import { comparePathParts, parseJson } from './_helpers/text.js'
+
+testFeature('PW-HOOK-COMMON')
 
 const entryPoints = globSync('*.sh', { cwd: hooksDirectory }).toSorted(comparePathParts)
 // src/tests/ はテスト資材なので外す。

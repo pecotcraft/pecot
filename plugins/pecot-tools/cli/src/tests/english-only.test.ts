@@ -5,7 +5,10 @@ import path from 'node:path'
 import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
 import { explains } from '../../tests/_helpers/explains.js'
+import { testFeature } from '../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../tests/_helpers/step.js'
+
+testFeature('PT-MCP-COMMON')
 
 const SRC_DIR = path.resolve(import.meta.dirname, '..')
 

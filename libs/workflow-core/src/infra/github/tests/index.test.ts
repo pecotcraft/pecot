@@ -1,6 +1,7 @@
 // GitHubClient の合成のテスト。各 API のクラスの操作が 1 つのクライアントで呼べることを確かめる。
 import { describe, expect, it } from 'vitest'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../../tests/_helpers/test-feature.js'
 import { givenStep, givenStepSync, thenStepSync, whenStepSync } from '../../../../tests/_helpers/step.js'
 import { GitHubClientBase } from '../client.js'
 import { GitHubClient } from '../index.js'
@@ -10,6 +11,8 @@ import { PullsApi } from '../pulls.js'
 import { ReposApi } from '../repos.js'
 import { ignoredDiagnostics } from '../../../../tests/_helpers/recording-diagnostics.js'
 import { startClient, useFakeGithub } from './fake-client.js'
+
+testFeature('PW-MCP-COMMON')
 
 useFakeGithub()
 

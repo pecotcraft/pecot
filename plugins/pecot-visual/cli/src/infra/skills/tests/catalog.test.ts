@@ -6,10 +6,13 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../../tests/_helpers/test-feature.js'
 import { rejectionOf } from '../../../../tests/_helpers/rejection.js'
 import { givenStep, givenStepSync, thenStepSync, whenStep } from '../../../../tests/_helpers/step.js'
 import { useTemporaryDirectory } from '../../../../tests/_helpers/temporary-directory.js'
 import { loadBundledSkills } from '../catalog.js'
+
+testFeature('PV-MCP-SKILL_RESOURCES')
 
 const temporaryRoot = useTemporaryDirectory('pecotv-skills-')
 const MANIFEST = '---\nname: sample\ndescription: Sample skill.\n---\n\n# Sample\n'

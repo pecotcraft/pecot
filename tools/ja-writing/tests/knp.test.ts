@@ -3,7 +3,10 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { givenStep, givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../living-docs/src/vitest/step.ts'
 import { knpInput, parseKnp, runKnp, splitLongMorphemes } from '../src/text/knp.ts'
 import { explains } from './helpers/explains.ts'
+import { testFeature } from './helpers/test-feature.ts'
 import { temporaryDirectory, writeIn } from './helpers/temporary.ts'
+
+testFeature('JA_WRITING-COMMAND-LINT')
 
 describe('parseKnp', () => {
   it('文ごとに、基本句の係り先・素性・表層・内容語の長さ・形態素を読み、ERROR の文と基本句の無い文を除く', async () => {

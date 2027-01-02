@@ -12,8 +12,11 @@ import { installFakeGit } from '../../../../../../libs/workflow-core/tests/_help
 import type { FakeGit, GitResponse } from '../../../../../../libs/workflow-core/tests/_helpers/fake-git.js'
 import { makeTemporaryDirectory } from '../../../../../../libs/workflow-core/tests/_helpers/temporary.js'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStep, thenStepSync, whenStep } from '../../../tests/_helpers/step.js'
 import { fetchRendered, pushOpsBranch } from '../attachment-files.js'
+
+testFeature('PW-MCP-PR_ATTACHMENT_CREATE')
 
 useIsolatedEnvironment()
 

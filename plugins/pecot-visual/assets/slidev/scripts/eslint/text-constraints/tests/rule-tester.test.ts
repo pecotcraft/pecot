@@ -10,6 +10,9 @@ import markdown from '@eslint/markdown';
 import maxChars from '../lib/rules/max-chars.ts';
 import textlint from '../lib/rules/textlint.ts';
 import { redundantExpression } from './redundant-expression.ts';
+import { testFeature } from '../../../../../../../../tools/living-docs/src/vitest/test-feature.js';
+
+testFeature('LIVING_DOCS-COMMAND-TEST_RUN');
 
 
 const templateRoot = path.resolve(import.meta.dirname, '../../_shared/tests/fixtures/deck');

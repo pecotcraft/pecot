@@ -4,7 +4,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import noMissingPageRule from '../lib/rules/no-missing-page.ts';
 import { explains } from '../../../../../../../../tools/living-docs/src/vitest/explains.js';
+import { testFeature } from '../../../../../../../../tools/living-docs/src/vitest/test-feature.js';
 import { givenStepSync, whenStepSync, thenStepSync } from '../../../../../../../../tools/living-docs/src/vitest/step.js';
+
+testFeature('PV-MCP-SLIDE_LINT');
 
 const templatesDir = path.resolve(import.meta.dirname, '../../_shared/tests/fixtures/deck');
 const slidesFile = path.join(templatesDir, 'slides.md');

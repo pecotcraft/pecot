@@ -32,17 +32,19 @@ Allure の結果（`<uuid>-result.json`）に、このリポが足すもの。vi
 |---|---|---|---|
 | ラベル | `project` | nx の project の名前 | vitest は reporter の `globalLabels`、pytest は `conftest.py`、bash は `allure-result.sh`（bats の formatter と `run.sh` が呼ぶ） |
 | ラベル | `lane` | nx の target の名前 | 同上 |
-| ラベル | `epic` | nx の project の名前（#811） | `generate.py` が、レポートを作成するときに結果の写しに設定する（`hierarchy.py`、#1890） |
-| ラベル | `category` | テストの分類。target の名前から決める（#1890） | 同上 |
-| ラベル | `feature` | 分類が `features` のテストは、機能の名前。ほかのテストは、ファイル（project のディレクトリからのパス）（#1890） | 同上。機能の名前は、Cucumber のアダプタと `eval-records` が結果に記録した値を使用する |
-| ラベル | `story` | 分類が `features` のテストは、Rule の文。ほかのテストは、`describe` かクラスの見出し。見出しの無いテストには設定しない（#1890） | 同上。Rule の文は、`layer-label.ts` と `eval-records` が結果に記録した値を使用する |
-| ラベル | `chartFeature`・`chartStory` | `feature`・`story` の前に、project の名前などの上の段の値をつないだ値（#1890） | 同上。グラフの集計だけに使用する |
+| ラベル | `epic` | 製品の名前。機能の識別子の 1 番目の語から決める（#1890） | `generate.py` が、レポートを作成するときに結果の写しに設定する（`hierarchy.py`、#1890） |
+| ラベル | `scope` | 種類の名前。機能の識別子の 2 番目の語から決める（#1890） | 同上 |
+| ラベル | `feature` | 機能の識別子（#1890） | 同上。シナリオの結果では、シナリオの識別子のタグから決める。ほかの結果では、テストのファイルにある機能の指定を読む（`.claude/rules/test-report-labels.md` の「機能の指定」） |
+| ラベル | `group` | シナリオの結果は「カスタマーテスト」、ほかの結果は「プログラマーテスト」（#1890） | 同上 |
+| ラベル | `story`・`scenario` | 要件の識別子と、シナリオの識別子。シナリオの結果だけに設定する（#1890） | 同上 |
+| ラベル | `level` | テストレベルの名前。シナリオでない結果だけに設定する（#1890） | 同上 |
+| ラベル | `chartFeature`・`chartStory` | `feature`・`story` の前に、製品の名前をつないだ値（#1890） | 同上。グラフの集計だけに使用する |
 | ラベル | `layer` | `unit`・`integration`・`e2e`。テストのファイルの属する project の `test-layers.txt` で決める（#813） | vitest は reporter の `listeners` の `beforeTestResultWrite`、pytest は `conftest.py`、bash は `allure-result.sh` の `allure_result_layer` |
 | ラベル | `severity` | テストのコードに指定した段階。指定が無ければ、project と分類から決めた段階（`.claude/rules/test-report-labels.md` の「重大度」）（#1890） | 指定した段階は、テストの実行中に結果に記録する。ほかの段階は `generate.py` が設定する |
 | 添付 | テストが決める名前 | 判定に使った画面の画像か成果物 | 対象のテスト（research R11） |
 
 - `verifies` の ID は、結果のラベルに記録しない（#1890）
-- `feature`・`story` の値は、別の project の値と重なることがある。グラフは値だけで集めるので、`chartFeature`・`chartStory` で集計する
+- グラフは値だけを表示するので、製品の名前を含む `chartFeature`・`chartStory` で集計する
 - `layer` は、テストのピラミッドと層ごとの時間のグラフが集める。テストが自分で `layer` を付けたら、表の層を足さない
 - bash のテストにはアダプタが無いので、`.githooks/scripts/test_report/allure-result.sh` が結果のファイルを書く
   - 呼ぶのは、bats の report formatter（`bats/allure-formatter.sh`）と、読み込めなかったファイルの結果を書く `bats/run.sh`。bats 用の Allure の連携は、公式の物も第三者の物も無い（2026-11-27 に検索した）

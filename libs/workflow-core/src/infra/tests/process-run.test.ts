@@ -10,7 +10,10 @@ import { makeTemporaryDirectory } from '../../../tests/_helpers/temporary.js'
 import { OsError } from '../os-error.js'
 import { KILL_GRACE_MILLISECONDS, killRunningProcesses, runProcess } from '../process-run.js'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStepSync, replayAsync, settledOf, thenStep, thenStepSync, whenStep, whenStepSync } from '../../../tests/_helpers/step.js'
+
+testFeature('PW-ALL-RELIABILITY')
 
 const leftovers: number[] = []
 

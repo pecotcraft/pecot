@@ -17,11 +17,14 @@ import { installFakeGit, repositoryReads } from '../../../../../../libs/workflow
 import type { FakeGit } from '../../../../../../libs/workflow-core/tests/_helpers/fake-git.js'
 import { makeTemporaryDirectory, writeTree } from '../../../../../../libs/workflow-core/tests/_helpers/temporary.js'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { connectInMemory, toolOutcomeOf } from '../../../tests/_helpers/mcp-client.js'
 import { givenStep, thenStep, whenStep } from '../../../tests/_helpers/step.js'
 import { HOST, OWNER, projectConfigFiles, REPOSITORY } from '../../../tests/_helpers/workspace.js'
 import { runMcpServe } from '../serve.js'
 import { createMcpServer } from '../server.js'
+
+testFeature('PW-ALL-RELIABILITY')
 
 useIsolatedEnvironment()
 

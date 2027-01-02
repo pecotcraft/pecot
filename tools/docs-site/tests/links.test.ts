@@ -9,6 +9,9 @@ import { linkRepository } from '../src/links-repository.js'
 import { materialize } from './helpers/repository.js'
 import { givenStep, givenStepSync, thenStepSync, whenStep } from '../../living-docs/src/vitest/step.js'
 import { explains } from '../../living-docs/src/vitest/explains.js'
+import { testFeature } from '../../living-docs/src/vitest/test-feature.js'
+
+testFeature('DOCS_SITE-COMMAND-INTERFACE_SPEC')
 
 async function call(...argv: string[]): Promise<{ code: number, stdout: string, stderr: string }> {
   const stdout: string[] = []

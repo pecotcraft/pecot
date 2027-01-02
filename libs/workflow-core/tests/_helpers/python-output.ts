@@ -6,7 +6,6 @@
 // 形は zod で確かめる。形が崩れていれば、読み込みの時点で落とす。
 //
 // 使い方は次のとおり。
-// - frontmatterOutputs() は、YAML と期待の対の表を返す。
 // - validationErrorOutput(id) は、id の入力と検証エラーの文を返す。入力が文字列なら validationErrorTextOutput(id)。
 // - inputValueOutputs() は、入力値と、エラー文に出る input_value を返す。
 // - httpQueryOutput() は、REST の要求に付くクエリ文字列を返す。
@@ -29,27 +28,6 @@ const JsonScalarSchema = z.union([z.string(), z.number(), z.boolean(), z.null()]
 const JsonSchema: z.ZodType<JsonValue> = z.lazy(() => z.union([JsonScalarSchema, JsonArraySchema, JsonObjectSchema]))
 const JsonArraySchema = z.array(JsonSchema)
 const JsonObjectSchema = z.record(z.string(), JsonSchema)
-
-// frontmatter
-
-const OkSchema = z.object({ ok: z.record(z.string(), z.unknown()) })
-const ErrorSchema = z.object({ error: z.string() })
-const ResultSchema = z.union([OkSchema, ErrorSchema])
-export type FrontmatterResult = z.infer<typeof ResultSchema>
-
-const RowSchema = z.tuple([z.string(), ResultSchema])
-const TableSchema = z.array(RowSchema)
-
-const FrontmatterSchema = z.object({
-  issue: TableSchema,
-  keyAndTag: TableSchema,
-  pullRequest: TableSchema,
-  yamlFailures: z.array(z.string()),
-})
-
-export function frontmatterOutputs(): z.infer<typeof FrontmatterSchema> {
-  return FrontmatterSchema.parse(load('frontmatter'))
-}
 
 // validation-errors
 

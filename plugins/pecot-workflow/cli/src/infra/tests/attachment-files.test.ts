@@ -7,10 +7,13 @@ import { describe, expect, it } from 'vitest'
 import { useIsolatedEnvironment } from '../../../../../../libs/workflow-core/tests/_helpers/environment.js'
 import { replayAsync, settledOf } from '../../../../../../tools/living-docs/src/vitest/outcome.js'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStep, givenStepSync, thenStep, thenStepSync, whenStep } from '../../../tests/_helpers/step.js'
 import { openWorkspace } from '../../../tests/_helpers/workspace.js'
 import type { Workspace } from '../../../tests/_helpers/workspace.js'
 import { fetchRendered, pushOpsBranch } from '../attachment-files.js'
+
+testFeature('PW-MCP-PR_ATTACHMENT_CREATE')
 
 useIsolatedEnvironment()
 

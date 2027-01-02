@@ -2,6 +2,8 @@
 # publish-mcp-dist.sh の検証 (#352)。git・npm・pnpm・gh はテストダブルに替える。cli/dist と libs/workflow-core/dist は build 済みを前提に、--skip-build で実行する。
 # dry-run と最初の本実行は setup_file で 1 回だけ行い、@test はその出力を確かめる。
 
+# bats file_tags=feature:CI-WORKFLOW-RELEASE
+
 bats_require_minimum_version 1.5.0
 
 RELEASE_DIR="$(cd "$BATS_TEST_DIRNAME/../../bin" && pwd -P)"

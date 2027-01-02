@@ -5,10 +5,13 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { SoftwareUnavailableError } from '../../../domain/_shared/software-unavailable.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../../tests/_helpers/test-feature.js'
 import { rejectionOf } from '../../../../tests/_helpers/rejection.js'
 import { givenStepSync, thenStepSync, whenStep } from '../../../../tests/_helpers/step.js'
 import { ensureRuntimeDependencies } from '../_shared.js'
 import { fakeRuntime, NPM_FAILURE, RUNTIME_ROOT } from './_runtime.js'
+
+testFeature('PV-ALL-RUNTIME_ENVIRONMENT')
 
 describe('ensureRuntimeDependencies', () => {
   it('インストール済みの場合は、何もしない', async () => {

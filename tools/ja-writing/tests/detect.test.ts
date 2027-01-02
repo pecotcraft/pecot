@@ -4,6 +4,9 @@ import type { CaseFrames, Frame } from '../src/rules/no-omitted-argument/case-fr
 import { detectOmissions, requiredCases } from '../src/rules/no-omitted-argument/detect.ts'
 import type { Tag } from '../src/text/knp.ts'
 import { explains } from './helpers/explains.ts'
+import { testFeature } from './helpers/test-feature.ts'
+
+testFeature('JA_WRITING-COMMAND-LINT')
 
 function frame(cases: Readonly<Record<string, readonly string[]>>): Frame {
   return new Map(Object.entries(cases))

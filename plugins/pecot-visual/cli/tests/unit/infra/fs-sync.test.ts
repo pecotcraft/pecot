@@ -27,7 +27,10 @@ import {
 } from '../../../src/infra/slidev-project/fs.js'
 import { START_SCRIPT_SOURCE, viteConfigSource } from '../../../src/domain/slidev-project/generated-files.js'
 import { explains } from '../../_helpers/explains.js'
+import { testFeature } from '../../_helpers/test-feature.js'
 import { givenStep, givenStepSync, thenStepSync, whenStep } from '../../_helpers/step.js'
+
+testFeature('PV-MCP-SLIDE_SYNC')
 
 const state = { temporaryRoot: '' }
 

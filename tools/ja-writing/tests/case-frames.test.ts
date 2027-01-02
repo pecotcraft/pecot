@@ -5,7 +5,10 @@ import { givenStep, thenStepSync, whenStepSync } from '../../living-docs/src/vit
 import { cdbGetAll, openCaseFrames } from '../src/rules/no-omitted-argument/case-frames.ts'
 import { writeCdb } from './helpers/cdb.ts'
 import { explains } from './helpers/explains.ts'
+import { testFeature } from './helpers/test-feature.ts'
 import { temporaryDirectory, writeIn } from './helpers/temporary.ts'
+
+testFeature('JA_WRITING-COMMAND-LINT')
 
 const RECORD = ['直す/なおす:動1', 'なおす', '直す/なおす', '直受1', 'ガ', '5:8 137:4', '時間:3', 'ヲ', '21462:3486 4797:2203 ', '', 'ト＊', '5520:2', '補文:3', 'ガ', '9:9', '', ''].join('\0')
 

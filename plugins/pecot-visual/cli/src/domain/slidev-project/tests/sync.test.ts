@@ -3,12 +3,15 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../../tests/_helpers/test-feature.js'
 import { rejectionOf } from '../../../../tests/_helpers/rejection.js'
 import { givenStepSync, thenStepSync, whenStep } from '../../../../tests/_helpers/step.js'
 import { ThemeFetchError } from '../../slidev-theme/store-layout.js'
 import { SlideCreateRuntimeError } from '../errors.js'
 import { runSlideSync } from '../sync.js'
 import type { EnsureThemeLinkedPort, SlideSyncDependencies } from '../sync.js'
+
+testFeature('PV-MCP-SLIDE_SYNC')
 
 const PROJECT = '/work/talk'
 const THEME = { name: 'slidev-theme-sample', spec: 'git+https://example.com/org/theme.git#v1.0.0', directory: '/store/abc/v1.0.0/package' }

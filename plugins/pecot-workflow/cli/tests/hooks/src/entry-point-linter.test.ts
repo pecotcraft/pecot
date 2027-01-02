@@ -15,7 +15,10 @@ import { run } from '../_helpers/run.js'
 import type { RunResult } from '../_helpers/run.js'
 import { splitLines } from '../_helpers/text.js'
 import { explains } from '../../_helpers/explains.js'
+import { testFeature } from '../../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../_helpers/step.js'
+
+testFeature('GITHOOKS-HOOK-REPOSITORY_LAYOUT')
 
 const LINTER = path.join(projectRoot, '.githooks', 'pre-commit', 'check-entry-point-logic.sh')
 

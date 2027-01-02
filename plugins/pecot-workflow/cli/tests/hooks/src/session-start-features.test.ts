@@ -15,7 +15,10 @@ import type { RunResult } from '../_helpers/run.js'
 import { jsonDumps, parseJson } from '../_helpers/text.js'
 import { readOutput } from '../../../../../../tools/living-docs/src/vitest/attach.js'
 import { explains } from '../../_helpers/explains.js'
+import { testFeature } from '../../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../_helpers/step.js'
+
+testFeature('PW-HOOK-SESSION_START')
 
 const SESSION_START_DIRECTORY = path.join(hooksDirectory, 'src', 'session-start')
 const GIT_SYNC_SCRIPT = path.join(SESSION_START_DIRECTORY, 'git-sync.sh')

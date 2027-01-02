@@ -22,6 +22,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from attach import read_output, run_attached  # noqa: E402
 from scenario import given_step, then_step, when_step
 
+pytestmark = allure.feature("CI-WORKFLOW-RELEASE")
+
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 _WORKFLOW = _REPO_ROOT / ".github/workflows/release.yml"
 _LAND = _REPO_ROOT / "tools/ci/bin/release-land.sh"

@@ -5,8 +5,11 @@ import { givenStep, givenStepSync, thenStepSync, whenStep, whenStepSync } from '
 import { missingMessage, VERSION_FILE } from '../src/resources.ts'
 import { casesOf, defaultAnalyzer, RESOURCE } from '../src/rules/no-omitted-argument/rule.ts'
 import { explains } from './helpers/explains.ts'
+import { testFeature } from './helpers/test-feature.ts'
 import { fixture, lintWith, recordedAnalyzer, recordedSentence } from './helpers/recorded.ts'
 import { temporaryDirectory, writeIn } from './helpers/temporary.ts'
+
+testFeature('JA_WRITING-COMMAND-LINT')
 
 // 「試す依頼」の文の解析結果を、1 番の文として返す
 function parseAnotherSentence(): Promise<string> {

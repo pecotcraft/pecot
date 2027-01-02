@@ -10,7 +10,6 @@ import type { FeatureRun } from '../../../scenario-runs/features/steps/feature-r
 import type { CiWorld } from './world.ts'
 
 const FEATURE = 'plugins/pecot-workflow/features/x.feature'
-const RULE = '例の Rule'
 const SCRIPT = path.join(REPO_ROOT, 'tools/ci/features/steps/overlay-results.py')
 
 function keyOf(name: string): string {
@@ -43,7 +42,7 @@ Given('マージされた PR の CI が、`test-features-github` のシナリオ
   writeResult(base, '1', '実行した Scenario', 'failed')
   writeResult(base, '2', '実行しなかった Scenario', 'passed')
   writeResult(over, '9', '実行した Scenario', 'passed')
-  writeFileSync(keys, JSON.stringify({ [keyOf('実行した Scenario')]: RULE, [keyOf('実行しなかった Scenario')]: RULE }))
+  writeFileSync(keys, JSON.stringify([keyOf('実行した Scenario'), keyOf('実行しなかった Scenario')]))
 })
 
 Given('マージされた PR が、`test-features-github` のシナリオを 1 つ削除している', function (this: CiWorld) {
@@ -52,7 +51,7 @@ Given('マージされた PR が、`test-features-github` のシナリオを 1 �
   writeResult(base, '1', '残した Scenario', 'passed')
   writeResult(base, '2', '削除した Scenario', 'passed')
   mkdirSync(over, { recursive: true })
-  writeFileSync(keys, JSON.stringify({ [keyOf('残した Scenario')]: RULE }))
+  writeFileSync(keys, JSON.stringify([keyOf('残した Scenario')]))
 })
 
 When('GitHub が、テストレポートに表示する結果の取得を開始する', function (this: CiWorld) {

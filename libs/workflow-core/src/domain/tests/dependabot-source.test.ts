@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStep } from '../../../tests/_helpers/step.js'
 import type { DependabotResult, DependabotSource } from '../dependabot-source.js'
+
+testFeature('PA-ACTION-TRACKER_SYNC')
 
 // 取得元の契約: 結果は kind で判別でき、失敗の kind は失敗の情報（network は message）を持つ。
 // 実体（GitHub）は infra、利用側（判定）は domain/dependabot.ts が持つ。ここはメモリ上の実装で形を固定する。

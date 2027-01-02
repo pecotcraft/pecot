@@ -6,9 +6,12 @@ import { ESLint } from 'eslint'
 import { beforeAll, describe, expect, it } from 'vitest'
 
 import { explains } from './_helpers/explains.js'
+import { testFeature } from './_helpers/test-feature.js'
 import { givenStepSync, thenStep, whenStep } from './_helpers/step.js'
 
 import { COMMAND_GROUPS } from '@pecot/workflow-core/commands-shared/names.js'
+
+testFeature('LIVING_DOCS-COMMAND-LINT')
 
 const ROOT = path.resolve(import.meta.dirname, '..')
 const FIRST_PATH = path.join(ROOT, 'src', 'commands', 'project-activate.ts')

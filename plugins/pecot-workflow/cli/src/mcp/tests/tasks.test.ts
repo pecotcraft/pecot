@@ -8,11 +8,14 @@ import { serveStdio } from '@modelcontextprotocol/server/stdio'
 import { z } from 'zod'
 
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStep, thenStepSync, whenStep } from '../../../tests/_helpers/step.js'
 import { defineTool } from '../../commands/registry.js'
 import type { ToolDefinition } from '../../commands/registry.js'
 import { exitWith } from '../../commands/tests/support.js'
 import { createMcpServer } from '../server.js'
+
+testFeature('PW-MCP-COMMON')
 
 const TOOLS: readonly ToolDefinition[] = [
   defineTool({

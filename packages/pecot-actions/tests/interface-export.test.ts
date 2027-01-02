@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
 import { explains } from './_helpers/explains.js'
+import { testFeature } from './_helpers/test-feature.js'
 import { givenStep, thenStep, whenStep } from './_helpers/step.js'
 import { exportEntries } from '../bin/export-interface.js'
 import { makeTemporaryDirectory, writeTree } from '../../../libs/workflow-core/tests/_helpers/temporary.js'
+
+testFeature('DOCS_SITE-COMMAND-INTERFACE_SPEC')
 
 const ACTION = `name: pecot board sync
 description: Move board items by the readiness of their Issues

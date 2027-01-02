@@ -3,9 +3,12 @@ import { describe, expect, it } from 'vitest'
 import { githubRequests } from '../../src/infra/github-requests.js'
 import { mergePull } from '../../src/infra/pull-merge.js'
 import { explains } from '../_helpers/explains.js'
+import { testFeature } from '../_helpers/test-feature.js'
 import { fakeMerges, FIRST_PULL, MERGE_REPOSITORY, MERGE_TITLE, MERGE_WORKFLOW } from '../_helpers/fake-merges.js'
 import type { FakeMerges, MergePlan } from '../_helpers/fake-merges.js'
 import { givenStepSync, thenStepSync, whenStep } from '../_helpers/step.js'
+
+testFeature('SCENARIO_RUNS-ALL-RELIABILITY')
 
 const SUCCEEDED: MergePlan = { queuedAfter: 1, mergedAfter: 2, runsAfter: { pull_request: 0, issues: 0 } }
 

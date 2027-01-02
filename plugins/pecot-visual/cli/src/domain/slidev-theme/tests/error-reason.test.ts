@@ -7,7 +7,10 @@ import { ThemeFetchError } from '../store-layout.js'
 import { ThemeResolveError } from '../project-theme.js'
 import { ThemeSpecError } from '../theme-spec.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../../tests/_helpers/step.js'
+
+testFeature('PV-MCP-SLIDE_THEME')
 
 describe('themeErrorReason', () => {
   it.each([

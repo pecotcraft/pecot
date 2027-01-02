@@ -5,6 +5,9 @@ import { describe, expect, it } from 'vitest'
 import { generatedFileSchema } from '../src/domain/schema.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../living-docs/src/vitest/step.js'
 import { explains } from '../../living-docs/src/vitest/explains.js'
+import { testFeature } from '../../living-docs/src/vitest/test-feature.js'
+
+testFeature('DOCS_SITE-COMMAND-INTERFACE_SPEC')
 
 // #436 で外した、pecot 独自の入れ物の名前
 const ENVELOPE = new Set(['ok', 'exitCode', 'data', 'artifacts', 'message', 'reason'])

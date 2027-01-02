@@ -11,9 +11,12 @@ import { byCodePoint } from '../src/domain/record.js'
 import { headBlobs } from '../src/infra/git.js'
 import { writeScenarioRecord } from '../src/infra/files.js'
 import { explains } from './_helpers/explains.js'
+import { testFeature } from './_helpers/test-feature.js'
 import { temporaryRepository } from './_helpers/repository.js'
 import type { TemporaryRepository } from './_helpers/repository.js'
 import { givenStepSync, thenStepSync, whenStepSync } from './_helpers/step.js'
+
+testFeature('SCENARIO_RUNS-COMMAND-EVAL')
 
 const FEATURES = 'plugins/pecot-workflow/features'
 const FEATURE = `${FEATURES}/w-help.feature`

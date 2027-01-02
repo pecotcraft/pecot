@@ -10,7 +10,10 @@ import type { ToolDefinition } from '../server.js'
 import { isRecord } from '../../../tests/_helpers/records.js'
 import { closeMcp, connectMcp, PUBLISHED_TOOLS, type ConnectedMcp } from './_client.js'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStep, thenStepSync, whenStep } from '../../../tests/_helpers/step.js'
+
+testFeature('PV-MCP-COMMON')
 
 // src/mcp/tests → cli/
 const CLI_ROOT = path.resolve(import.meta.dirname, '..', '..', '..')

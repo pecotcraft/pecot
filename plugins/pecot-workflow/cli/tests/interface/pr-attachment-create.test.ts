@@ -11,10 +11,13 @@ import { tool } from '../../src/commands/pr-attachment-create.js'
 import type * as OpsRunModule from '../../src/infra/github-ops-run.js'
 import { attachable, BASE, DISPATCH, finishedRun, remaining, rule, RUN_URL, temporaryBranches, useAttachmentWorkspace } from '../_helpers/attachment-case.js'
 import { explains } from '../_helpers/explains.js'
+import { testFeature } from '../_helpers/test-feature.js'
 import { callToolOnce } from '../_helpers/mcp-client.js'
 import { givenStep, thenStepSync, whenStep } from '../_helpers/step.js'
 import { HOST } from '../_helpers/workspace.js'
 import type { Workspace } from '../_helpers/workspace.js'
+
+testFeature('PW-MCP-PR_ATTACHMENT_CREATE')
 
 vi.mock('../../src/infra/github-ops-run.js', async (importOriginal) => {
   const original = await importOriginal<typeof OpsRunModule>()

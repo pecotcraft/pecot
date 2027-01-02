@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest'
 
 import { ALLOWLIST } from '../index.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../../tests/_helpers/step.js'
+
+testFeature('PT-MCP-COMMON')
 
 describe('ALLOWLIST', () => {
   it('ALLOWLIST のツール名は、重複しない', async () => {

@@ -11,6 +11,9 @@ import { attachOutput } from '../../../tools/living-docs/src/vitest/attach.js'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { givenStep, givenStepSync, thenStep, thenStepSync, whenStep } from '../../../tools/living-docs/src/vitest/step.js'
 import { explains } from './helpers/explains.js'
+import { testFeature } from './helpers/test-feature.js'
+
+testFeature('PV-ALL-MAINTENANCE')
 
 const execFileAsync = promisify(execFile)
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')

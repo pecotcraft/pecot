@@ -80,7 +80,10 @@ import { ensureProjectThemeLinked, linkedThemeDefaultDependencies } from '../../
 import { makeStream } from '../../_helpers/project-directory.js'
 import type { CapturedStream } from '../../_helpers/project-directory.js'
 import { explains } from '../../_helpers/explains.js'
+import { testFeature } from '../../_helpers/test-feature.js'
 import { givenStep, givenStepSync, step, stepSync, thenStep, thenStepSync, whenStep, whenStepSync } from '../../_helpers/step.js'
+
+testFeature('PV-MCP-SLIDE_CONVERT')
 
 // テーマの宣言（pecot-theme.json）の pptx を、テスト内の値で与える。テーマの固有値は本体に持たない。
 const TEST_LINK_COLOR = '4F46E5'

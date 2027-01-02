@@ -10,8 +10,11 @@ import { ghMockFixture } from '../../src/infra/gh-mock.js'
 import { runPluginEval } from '../../src/infra/plugin-eval.js'
 import type { PluginEvalInput } from '../../src/infra/plugin-eval.js'
 import { explains } from '../_helpers/explains.js'
+import { testFeature } from '../_helpers/test-feature.js'
 import { thrownMessage } from '../_helpers/thrown.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
+
+testFeature('SCENARIO_RUNS-COMMAND-EVAL')
 
 // 引数・作業ディレクトリ・環境変数をログに書き、閾値の未達と同じ終了コード 1 で終わる claude のテストダブル
 const FAKE_CLAUDE = `#!/usr/bin/env node

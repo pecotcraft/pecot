@@ -24,7 +24,10 @@ import {
 import { rejectionOf } from '../../_helpers/rejection.js'
 import { useTemporaryDirectory } from '../../_helpers/temporary-directory.js'
 import { explains } from '../../_helpers/explains.js'
+import { testFeature } from '../../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../_helpers/step.js'
+
+testFeature('PV-MCP-SLIDE_SYNC')
 
 // 実テンプレートが必要なテストは integration 側で実行するため、unit ではコマンドの
 // パース / エラーマッピング / default deps factory に絞る。

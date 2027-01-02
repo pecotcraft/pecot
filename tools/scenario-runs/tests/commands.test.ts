@@ -11,9 +11,12 @@ import type { EvalOutcome } from '../src/domain/eval-output.js'
 import { readRunRecords, writeScenarioRecord } from '../src/infra/files.js'
 import { evalRepository, FEATURES, FIXTURE_CASE, headBlob, outputWithTraces, PLUGIN, setScore, W_READY, W_READY_RECORDS, W_READY_SCENARIO_ID, writeTrace } from './_helpers/eval-run.js'
 import { explains } from './_helpers/explains.js'
+import { testFeature } from './_helpers/test-feature.js'
 import type { TemporaryRepository } from './_helpers/repository.js'
 import { thrownMessage } from './_helpers/thrown.js'
 import { givenStepSync, thenStepSync, whenStepSync } from './_helpers/step.js'
+
+testFeature('SCENARIO_RUNS-COMMAND-EVAL')
 
 // fixtures/eval/two-arms.json の値。claude plugin eval 2.1.340 の --runs 1 の実際の出力
 const STARTED_AT = '2026-12-09T02:37:04.333Z'

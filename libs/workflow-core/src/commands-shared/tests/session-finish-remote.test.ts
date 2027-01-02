@@ -4,6 +4,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { givenStep, givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../../tests/_helpers/step.js'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 
 import { capture } from '../../../tests/_helpers/captured-io.js'
 import type { CapturedIo } from '../../../tests/_helpers/captured-io.js'
@@ -25,6 +26,8 @@ import { collectClosingIssueNumbers, finishOnGithub, requireMergedPullRequest } 
 import type { RemoteFinishRecord } from '../session-finish-remote.js'
 // 案内のコマンドの形を登録する
 import '../../../tests/_helpers/hint-commands.js'
+
+testFeature('PA-ACTION-SESSION_FINISH')
 
 // vi.useFakeTimers は HTTP の待ちも進めてしまうので、待機だけを fake-delay のテストダブルに替える
 vi.mock('node:timers/promises', async () => await import('../../../tests/_helpers/fake-delay.js'))

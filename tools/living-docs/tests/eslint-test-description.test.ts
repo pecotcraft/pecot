@@ -8,8 +8,11 @@ import { describe, expect, it } from 'vitest'
 import { attachOutput } from '../src/vitest/attach.js'
 import { testDescriptionConfig, testDescriptionPlugin, testDescriptionRule } from '../src/eslint/test-description.js'
 import { explains } from '../src/vitest/explains.js'
+import { testFeature } from '../src/vitest/test-feature.js'
 import { useExplainedRuleTester } from '../src/vitest/rule-tester.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../src/vitest/step.js'
+
+testFeature('LIVING_DOCS-COMMAND-LINT')
 
 useExplainedRuleTester(RuleTester)
 

@@ -6,7 +6,10 @@ import { scenarioProject } from '../../src/domain/projects.js'
 import { location, selectEvalScenarios, selectScenarios } from '../../src/domain/select.js'
 import type { ScenarioEntry, SelectEvalInput, SelectInput } from '../../src/domain/select.js'
 import { explains } from '../_helpers/explains.js'
+import { testFeature } from '../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
+
+testFeature('SCENARIO_RUNS-COMMAND-EVAL')
 
 const FEATURE = 'plugins/pecot-workflow/features/w-help.feature'
 const SKILL = 'plugins/pecot-workflow/skills/w-help/SKILL.md'

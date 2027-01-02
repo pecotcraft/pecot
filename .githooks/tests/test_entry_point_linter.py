@@ -7,6 +7,8 @@ from pathlib import Path
 import allure
 from scenario import given_step, then_step, when_step
 
+pytestmark = allure.feature("GITHOOKS-HOOK-REPOSITORY_LAYOUT")
+
 
 @allure.title("正常なエントリポイントを渡すと、PASS を出力して成功で終わる")
 def test_valid_entry_point_passes(script_dir: Path, tmp_path: Path, run_script) -> None:

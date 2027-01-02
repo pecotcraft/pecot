@@ -17,7 +17,10 @@ import {
   resolveEslintBin,
 } from '../../../src/infra/slidev-project/eslint-runner.js'
 import { explains } from '../../_helpers/explains.js'
+import { testFeature } from '../../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../_helpers/step.js'
+
+testFeature('PV-MCP-SLIDE_LINT')
 
 const HERE = import.meta.dirname
 const PLUGIN_ROOT = path.resolve(HERE, '..', '..', '..', '..')

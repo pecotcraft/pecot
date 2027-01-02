@@ -10,7 +10,10 @@ import { installFakeExecutable } from '../../../../libs/workflow-core/tests/_hel
 import { installRetryingGh, runRetryingGh } from '../../src/infra/gh-retry.js'
 import type { GhRunner } from '../../src/infra/github-requests.js'
 import { explains } from '../_helpers/explains.js'
+import { testFeature } from '../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
+
+testFeature('SCENARIO_RUNS-ALL-RELIABILITY')
 
 const TAG = 'pecot-tools-v1.2.3'
 const VIEW = ['release', 'view', TAG, '-R', 'a/b']

@@ -5,7 +5,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { toPosixPath } from '../windows-path.js'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
+
+testFeature('PV-ALL-RUNTIME_ENVIRONMENT')
 
 /**
 WSL 実機で実行しても `/mnt` を掴まないよう、既定と違う合成パスを注入する。

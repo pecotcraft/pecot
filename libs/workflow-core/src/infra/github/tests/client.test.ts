@@ -12,6 +12,7 @@ import path from 'node:path'
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../../tests/_helpers/test-feature.js'
 import { useFakeDelay } from '../../../../tests/_helpers/fake-delay.js'
 import { givenStep, givenStepSync, outcomeOf, replay, replayAsync, settledOf, thenStep, thenStepSync, whenStep, whenStepSync } from '../../../../tests/_helpers/step.js'
 
@@ -30,6 +31,8 @@ import type { GitHubClientOptions } from '../client.js'
 import { GitHubAPIError, GitHubAuthError, GitHubNotFoundError, RateLimitStop } from '../errors.js'
 import { QUERY_GET_PROJECT_ID_USER } from '../queries.js'
 import { ignoredDiagnostics, recordDiagnostics } from '../../../../tests/_helpers/recording-diagnostics.js'
+
+testFeature('PW-MCP-COMMON')
 
 useIsolatedEnvironment()
 

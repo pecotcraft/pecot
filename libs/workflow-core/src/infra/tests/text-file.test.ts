@@ -8,7 +8,10 @@ import { makeTemporaryDirectory } from '../../../tests/_helpers/temporary.js'
 import { OsError } from '../os-error.js'
 import { readTextFile, TextDecodeError } from '../text-file.js'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStepSync, outcomeOf, replay, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
+
+testFeature('PW-MCP-COMMON')
 
 function writeTextFile(content: Readonly<string | Buffer>): string {
   const file = path.join(makeTemporaryDirectory(), 'a.txt')

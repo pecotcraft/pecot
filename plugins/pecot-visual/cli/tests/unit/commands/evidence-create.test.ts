@@ -16,7 +16,10 @@ import type { EvidenceWriteResult } from '../../../src/infra/evidence-xlsx/workb
 import { defaultLintText } from '../../../src/infra/text-lint.js'
 import { EvidenceWorkbookError, writeEvidenceWorkbook } from '../../../src/infra/evidence-xlsx/workbook-writer.js'
 import { explains } from '../../_helpers/explains.js'
+import { testFeature } from '../../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStep } from '../../_helpers/step.js'
+
+testFeature('PV-MCP-EVIDENCE_CREATE')
 
 interface CapturedStream {
   readonly chunks: string[]

@@ -2,9 +2,12 @@
 import { describe, expect, it } from 'vitest'
 
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStep, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 import { checksOf, outcomeOfChecks, outcomeOfState, queueStateOf } from '../pr-status.js'
 import type { CheckLists, Checks, ChecksState, WaitMode, WaitOutcome } from '../pr-status.js'
+
+testFeature('PW-MCP-PR_WAIT')
 
 interface ChecksRow {
   readonly name: string

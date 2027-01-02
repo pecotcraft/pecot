@@ -9,7 +9,10 @@ import {
   hasDisallowedEmTag,
 } from '@v-slidev/eslint-shared';
 import { explains } from '../../../../../../../../tools/living-docs/src/vitest/explains.js';
+import { testFeature } from '../../../../../../../../tools/living-docs/src/vitest/test-feature.js';
 import { givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../../../../../../../tools/living-docs/src/vitest/step.js';
+
+testFeature('PV-MCP-SLIDE_LINT');
 
 describe('stripHtmlTags', () => {
   it('<strong> タグを含む文字列を渡すと、タグを除いた文字列を返す', async () => {

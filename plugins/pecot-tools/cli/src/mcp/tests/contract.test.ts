@@ -14,7 +14,10 @@ import { COMMON_OUTPUT_SHAPE } from '../tools/_shared.js'
 import { closeMcp, connectMcp, type ConnectedMcp } from './_client.js'
 import { compareStrings } from '../../../tests/_helpers/compare-strings.js'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
+
+testFeature('PT-MCP-COMMON')
 
 const PROFILE_SCHEMA_PATTERN = String.raw`^[\w.-]+$`
 const REGION_SCHEMA_PATTERN = String.raw`^[a-z]{2,4}(?:-[a-z]+)+-\d$`

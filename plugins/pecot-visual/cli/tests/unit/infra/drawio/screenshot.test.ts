@@ -10,7 +10,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 import { rejectionOf } from '../../../_helpers/rejection.js'
 import { explains } from '../../../_helpers/explains.js'
+import { testFeature } from '../../../_helpers/test-feature.js'
 import { givenStep, thenStep, thenStepSync, whenStep } from '../../../_helpers/step.js'
+
+testFeature('PV-MCP-DRAWIO_EXPORT')
 
 const SCREENSHOT_SRC = path.resolve(
   import.meta.dirname,

@@ -11,6 +11,7 @@ import { z } from 'zod'
 
 import { childStdin, setChildStdin } from '@pecot/workflow-core/infra/child-stdin.js'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStep, givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../../tests/_helpers/step.js'
 import { defineTool } from '../../commands/registry.js'
 import { exitWith, failWith } from '../../commands/tests/support.js'
@@ -21,6 +22,8 @@ import { createMcpServer } from '../server.js'
 import { defaultDependencies, executeMcpServe, installStdoutGuard, runMcpServe } from '../serve.js'
 import type { McpServeDependencies, WritableTarget } from '../serve.js'
 import { AttachingClient } from '../../../tests/_helpers/attaching-client.js'
+
+testFeature('PW-MCP-COMMON')
 
 interface FakeTarget extends WritableTarget {
   readonly chunks: string[]

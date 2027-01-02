@@ -26,6 +26,7 @@
         "{workspaceRoot}/tools/living-docs/src/vitest/allure-reporter.ts",
         "{workspaceRoot}/tools/living-docs/src/vitest/report-labels.ts",
         "{workspaceRoot}/tools/living-docs/src/vitest/explains.ts",
+        "{workspaceRoot}/tools/living-docs/src/vitest/test-feature.ts",
         "{workspaceRoot}/tools/living-docs/src/vitest/step.ts",
         "{workspaceRoot}/tools/docs-site/bin/tsc.mjs"
       ],
@@ -77,6 +78,7 @@
         "{workspaceRoot}/tools/living-docs/src/vitest/allure-reporter.ts",
         "{workspaceRoot}/tools/living-docs/src/vitest/report-labels.ts",
         "{workspaceRoot}/tools/living-docs/src/vitest/explains.ts",
+        "{workspaceRoot}/tools/living-docs/src/vitest/test-feature.ts",
         "{workspaceRoot}/tools/living-docs/src/vitest/step.ts",
         "{workspaceRoot}/tools/ci/src/test_report/step-gate.mjs",
         "{workspaceRoot}/tools/ci/src/test_report/step-gate.sh",

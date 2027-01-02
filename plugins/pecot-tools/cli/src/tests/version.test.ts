@@ -5,7 +5,10 @@ import { describe, expect, it } from 'vitest'
 
 import { loadVersionFromPluginJson, pluginRoot, readVersion } from '../version.js'
 import { explains } from '../../tests/_helpers/explains.js'
+import { testFeature } from '../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../tests/_helpers/step.js'
+
+testFeature('PT-ALL-RUNTIME_ENVIRONMENT')
 
 // version.ts 側の相対解決（src / dist / 配布ツリーで同じ 2 階層上）と独立に組んだ manifest パス。
 // 両者が一致することを assert して、version.ts を src 直下から動かす変更を検知する。

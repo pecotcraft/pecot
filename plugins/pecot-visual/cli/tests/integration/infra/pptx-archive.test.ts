@@ -12,8 +12,11 @@ import { YauzlYazlPptxArchive } from '../../../src/infra/pptx-ooxml/archive.js'
 import { compareStrings } from '../../../src/domain/_shared/compare-strings.js'
 import { useTemporaryDirectory } from '../../_helpers/temporary-directory.js'
 import { explains } from '../../_helpers/explains.js'
+import { testFeature } from '../../_helpers/test-feature.js'
 import { rejectionOf } from '../../_helpers/rejection.js'
 import { givenStep, givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../_helpers/step.js'
+
+testFeature('PV-MCP-SLIDE_CONVERT')
 
 const HERE = import.meta.dirname
 const DUMMY_PPTX = path.join(

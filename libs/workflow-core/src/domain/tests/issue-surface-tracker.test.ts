@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStepSync, outcomeOf, replay, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 
 import { buildTrackerTitle, IssueSurfaceTrackerError, renderTrackerBody, TRACKER_PATTERN } from '../issue-surface-tracker.js'
+
+testFeature('PA-ACTION-TRACKER_SYNC')
 
 const SOURCES = { graphql: 'https://example.com/schema.graphql', rest: 'openapi.json' }
 

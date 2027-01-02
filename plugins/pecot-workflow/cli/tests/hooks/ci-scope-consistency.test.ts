@@ -7,11 +7,14 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import { explains } from '../_helpers/explains.js'
+import { testFeature } from '../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
 import { compareStrings, isRecord } from '../parity/baseline.js'
 import { isFile } from './_helpers/files.js'
 import { projectRoot } from './_helpers/paths.js'
 import { parseJson } from './_helpers/text.js'
+
+testFeature('CI-WORKFLOW-CI')
 
 // `bash <path>/run-*.sh --scope=<value>` を command の文字列から取り出す。
 const SCOPE_INVOCATION = /bash\s+(?<script>\S*run-[a-z]+\.sh)\s+--scope=(?<scope>\S+)/u

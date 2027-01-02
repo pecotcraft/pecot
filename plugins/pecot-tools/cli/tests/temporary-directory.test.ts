@@ -6,8 +6,11 @@ import path from 'node:path'
 import { afterAll, afterEach, describe, expect, it } from 'vitest'
 
 import { explains } from './_helpers/explains.js'
+import { testFeature } from './_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from './_helpers/step.js'
 import { useTemporaryDirectory } from './_helpers/temporary-directory.js'
+
+testFeature('LIVING_DOCS-COMMAND-TEST_RUN')
 
 /**
 `describe` の本体はどのフックよりも先に実行されるので、ここでの呼び出しは、一時ディレクトリの作成前の呼び出しになる。

@@ -1,5 +1,7 @@
 # hooks.json の matcher と、PostToolUse が 3 つの MCP のツールを mcp_tool のフックで呼ぶことを確かめる (#795)。
 
+# bats file_tags=feature:PV-MCP-COMMON
+
 bats_require_minimum_version 1.5.0
 
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY \

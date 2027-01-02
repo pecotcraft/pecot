@@ -7,7 +7,10 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import { explains } from './_helpers/explains.js'
+import { testFeature } from './_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from './_helpers/step.js'
+
+testFeature('PW-MCP-COMMON')
 
 const CLI_SRC = path.resolve(import.meta.dirname, '../src')
 const CORE_SRC = path.resolve(import.meta.dirname, '../../../../libs/workflow-core/src')

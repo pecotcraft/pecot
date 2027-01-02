@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 
 import { activeIssueFromBranch, extractIssueNumberFromBranch } from '../branch-name.js'
 import { issueReferenceToString } from '../reference-parser.js'
+
+testFeature('PW-MCP-COMMON')
 
 describe('extractIssueNumberFromBranch', () => {
   it.each([

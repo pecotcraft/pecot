@@ -19,7 +19,10 @@ import { useTemporaryDirectory } from '../../_helpers/temporary-directory.js'
 import { asStream, makeStream } from '../../_helpers/project-directory.js'
 import type { CapturedStream } from '../../_helpers/project-directory.js'
 import { explains } from '../../_helpers/explains.js'
+import { testFeature } from '../../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStep } from '../../_helpers/step.js'
+
+testFeature('PV-MCP-SLIDE_CREATE')
 
 const temporaryRoot = useTemporaryDirectory('pecotv-slide-create-unit-')
 

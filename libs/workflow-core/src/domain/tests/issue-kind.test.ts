@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 import { JSON_NULL } from '../json-null.js'
 import { EPIC_TYPE_NAME, isEpicIssue } from '../issue-kind.js'
+
+testFeature('PW-MCP-ISSUE_JUDGE')
 
 describe('isEpicIssue', () => {
   it('Issue Type が Epic の場合は、Epic と判定する', async () => {

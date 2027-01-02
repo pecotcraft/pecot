@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStepSync, outcomeOf, replay, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 
 import { JSON_NULL } from '../json-null.js'
 import { parseYamlDocument } from '../yaml-document.js'
+
+testFeature('PW-MCP-COMMON')
 
 // 期待結果は、Python の CLI が使っていた YAML ライブラリ（safe_load）の実出力から作った表
 const PYTHON_RESULTS: readonly (readonly [string, unknown])[] = [

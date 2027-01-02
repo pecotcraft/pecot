@@ -5,11 +5,14 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { givenStepSync, outcomeOf, replay, replayAsync, settledOf, thenStep, thenStepSync, whenStep, whenStepSync } from '../../../tests/_helpers/step.js'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { z } from 'zod'
 
 import { capture, exitWith } from '../../../tests/_helpers/captured-io.js'
 import { makeTemporaryDirectory } from '../../../tests/_helpers/temporary.js'
 import { defineTool, interfaceIdOf } from '../command-definition.js'
+
+testFeature('PW-MCP-COMMON')
 
 describe('interfaceIdOf', () => {
   it('ツール名を大文字にし、_ を - にした定義書の ID を返す', async () => {

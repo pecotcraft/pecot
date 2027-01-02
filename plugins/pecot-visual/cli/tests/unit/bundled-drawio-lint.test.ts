@@ -11,7 +11,10 @@ import { collectTextViolations } from '../../src/domain/_shared/text-check.js'
 import { labelTexts } from '../../src/domain/drawio/label-text.js'
 import { defaultLintText } from '../../src/infra/text-lint.js'
 import { explains } from '../_helpers/explains.js'
+import { testFeature } from '../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStep, whenStepSync } from '../_helpers/step.js'
+
+testFeature('PV-SKILL-DRAWIO')
 
 // tests/unit → cli/ → plugins/pecot-visual
 const PLUGIN_ROOT = path.resolve(import.meta.dirname, '..', '..', '..')

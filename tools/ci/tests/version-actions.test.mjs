@@ -6,7 +6,10 @@ import path from "node:path";
 import { test } from "vitest";
 
 import { explains } from "../../living-docs/src/vitest/explains.js";
+import { testFeature } from "../../living-docs/src/vitest/test-feature.js";
 import { givenStepSync, thenStepSync, whenStep } from "../../living-docs/src/vitest/step.js";
+
+testFeature("CI-ALL-MIGRATION");
 
 // src は CommonJS なので、Node の require で読む。
 const require = createRequire(import.meta.url);

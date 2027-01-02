@@ -9,6 +9,9 @@ import { describeTitleConfig, describeTitleRule } from '../src/eslint/describe-t
 import { givenStepSync, thenStepSync, whenStepSync } from '../src/vitest/step.js'
 import { useExplainedRuleTester } from '../src/vitest/rule-tester.js'
 import { explains } from '../src/vitest/explains.js'
+import { testFeature } from '../src/vitest/test-feature.js'
+
+testFeature('LIVING_DOCS-COMMAND-LINT')
 
 useExplainedRuleTester(RuleTester)
 

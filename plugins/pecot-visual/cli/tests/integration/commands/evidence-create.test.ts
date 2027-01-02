@@ -26,7 +26,10 @@ import { readZipEntries } from '../../_helpers/zip-entries.js'
 import { useTemporaryDirectory } from '../../_helpers/temporary-directory.js'
 import { attachAtTestEnd } from '../../_helpers/attach.js'
 import { explains } from '../../_helpers/explains.js'
+import { testFeature } from '../../_helpers/test-feature.js'
 import { givenStep, givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../_helpers/step.js'
+
+testFeature('PV-MCP-EVIDENCE_CREATE')
 
 interface CapturedStream {
   readonly chunks: string[]

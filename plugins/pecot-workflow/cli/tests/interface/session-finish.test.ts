@@ -9,10 +9,13 @@ import { ambiguousWorkspaceFiles, SECOND_PROJECT } from '../_helpers/project-sel
 import { callToolOnce } from '../_helpers/mcp-client.js'
 import type { ToolOutcome } from '../_helpers/mcp-client.js'
 import { explains } from '../_helpers/explains.js'
+import { testFeature } from '../_helpers/test-feature.js'
 import { verifies } from '../_helpers/verifies.js'
 import { stateFile } from '../_helpers/workspace-inspect.js'
 import { HOST, openWorkspace } from '../_helpers/workspace.js'
 import type { Workspace, WorkspaceOptions } from '../_helpers/workspace.js'
+
+testFeature('PW-MCP-SESSION_FINISH')
 
 useIsolatedEnvironment()
 

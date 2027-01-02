@@ -10,8 +10,11 @@ import { useFakeDelay } from '../../../../../../libs/workflow-core/tests/_helper
 import { ignoredDiagnostics } from '../../../../../../libs/workflow-core/tests/_helpers/recording-diagnostics.js'
 import { replayAsync, settledOf } from '../../../../../../tools/living-docs/src/vitest/outcome.js'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStep, thenStep, thenStepSync, whenStep } from '../../../tests/_helpers/step.js'
 import { parseOpsResult, runOpsOperation } from '../github-ops-run.js'
+
+testFeature('PW-MCP-PR_ATTACHMENT_CREATE')
 
 vi.mock('node:timers/promises', async () => await import('../../../../../../libs/workflow-core/tests/_helpers/fake-delay.js'))
 

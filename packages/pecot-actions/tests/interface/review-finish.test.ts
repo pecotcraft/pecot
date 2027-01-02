@@ -10,11 +10,14 @@ import { setEnvironment, useIsolatedEnvironment } from '../../../../libs/workflo
 import { makeTemporaryDirectory } from '../../../../libs/workflow-core/tests/_helpers/temporary.js'
 import type { RecordedRequest, ResponseRule } from '../../../../libs/workflow-core/tests/_helpers/fake-github/server.js'
 import { explains } from '../_helpers/explains.js'
+import { testFeature } from '../_helpers/test-feature.js'
 import { notStopped, runLimitedAtEach } from '../_helpers/rate-limit-case.js'
 import { givenStep, givenStepSync, thenStep, whenStep } from '../_helpers/step.js'
 import { verifies } from '../_helpers/verifies.js'
 import { runActionCase, startGithub } from '../_helpers/action-case.js'
 import type { ActionResult } from '../_helpers/action-case.js'
+
+testFeature('PA-ACTION-REVIEW_FINISH')
 
 useIsolatedEnvironment()
 

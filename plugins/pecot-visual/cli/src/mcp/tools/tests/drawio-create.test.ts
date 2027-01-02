@@ -10,6 +10,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 
 import { compareStrings } from '../../../domain/_shared/compare-strings.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../../../tests/_helpers/step.js'
 import { copyFixtureTheme } from '../../../../tests/_helpers/theme-fixtures.js'
 import { closeMcp, connectMcp, type ConnectedMcp } from '../../tests/_client.js'
@@ -18,6 +19,8 @@ import { CALL, CANCELLED, dataOf, sentenceOf, structuredOf } from './_call.js'
 import { ICON_INCLUDED, MINIMAL, useDrawioDirectories } from './_drawio.js'
 import { withOutputCheck } from './_output.js'
 import { CLEAN, HYPE, HYPE_2, HYPE_3, HYPE_ID, PARITY_RULES, PARITY_TEXT, ruleIdsOf, VIOLATION_MESSAGE_1, VIOLATION_MESSAGE_3, violationsOf } from './_text-rules.js'
+
+testFeature('PV-MCP-DRAWIO_CREATE')
 
 const drawioCreateTool = withOutputCheck(drawioCreateDefinition)
 

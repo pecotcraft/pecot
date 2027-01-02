@@ -3,7 +3,10 @@ import { describe, expect, it } from 'vitest'
 import { SSO_TOOL_NAMES } from '../../../../tests/_helpers/sso-tool-names.js'
 import { ALLOWLIST, allTools } from '../index.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../../tests/_helpers/step.js'
+
+testFeature('PT-MCP-COMMON')
 
 describe('allTools', () => {
   it('SSO のツールに続けて、許可リストのツールを同じ並びで公開する', async () => {

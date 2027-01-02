@@ -20,6 +20,8 @@ import allure
 import pytest
 from scenario import given_step, then_step, when_step
 
+pytestmark = allure.feature("GITHOOKS-HOOK-COMMIT")
+
 
 @pytest.fixture
 def direct_commit_repo(git_repo: Callable[..., Path], git) -> Path:

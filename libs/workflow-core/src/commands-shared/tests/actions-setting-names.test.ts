@@ -2,8 +2,11 @@ import { describe, expect, it } from 'vitest'
 
 import { givenStep, thenStepSync, whenStep } from '../../../tests/_helpers/step.js'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { restResponse, startClient, useFakeGithub } from '../../infra/github/tests/fake-client.js'
 import { readSettingNames } from '../actions-setting-names.js'
+
+testFeature('PA-ACTION-GITHUB_OPS')
 
 useFakeGithub()
 

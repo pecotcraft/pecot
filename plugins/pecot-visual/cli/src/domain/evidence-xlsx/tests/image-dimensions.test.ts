@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest'
 
 import { readImageDimensions } from '../image-dimensions.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../../tests/_helpers/step.js'
+
+testFeature('PV-MCP-EVIDENCE_CREATE')
 
 // フィクスチャはテスト内で手組みする。実画像ファイルをコミットせずに
 // シグネチャ / セグメント構造の分岐を 1 対 1 で狙い撃ちできるため。

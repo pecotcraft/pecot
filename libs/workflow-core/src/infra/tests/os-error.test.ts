@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest'
 
 import { hasErrorCode, isFileNotFound, OsError, toOsError } from '../os-error.js'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
+
+testFeature('PW-MCP-COMMON')
 
 function systemError(code: string, message: string, extra: Readonly<Record<string, string>> = {}): Error {
   return Object.assign(new Error(message), { code }, extra)

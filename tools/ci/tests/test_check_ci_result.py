@@ -16,6 +16,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from attach import run_attached  # noqa: E402
 
+pytestmark = allure.feature("CI-WORKFLOW-CI")
+
 _LANES = [
     {"lane": "p:test", "slug": "p-test", "name": "p:test"},
     {"lane": "q:test-hooks", "slug": "q-test-hooks", "name": "q:test-hooks"},

@@ -4,6 +4,9 @@ import type { TextMode } from '../index.js'
 import { sentence } from './helpers/strings.js'
 import { givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../../tools/living-docs/src/vitest/step.js'
 import { explains } from './helpers/explains.js'
+import { testFeature } from './helpers/test-feature.js'
+
+testFeature('PV-MCP-FILE_LINT')
 
 const modes: readonly TextMode[] = ['fragment', 'markdown']
 

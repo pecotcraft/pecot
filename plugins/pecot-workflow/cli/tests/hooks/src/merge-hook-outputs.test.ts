@@ -14,7 +14,10 @@ import { runShell } from '../_helpers/run.js'
 import type { RunResult } from '../_helpers/run.js'
 import { parseJson } from '../_helpers/text.js'
 import { explains } from '../../_helpers/explains.js'
+import { testFeature } from '../../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../_helpers/step.js'
+
+testFeature('PW-HOOK-COMMON')
 
 const MERGE_SCRIPT = path.join(coreDirectory, 'merge-hook-outputs.sh')
 

@@ -11,7 +11,10 @@ import { gitRepository } from '../_helpers/git.js'
 import { runHookEntry } from '../_helpers/run.js'
 import type { RunResult } from '../_helpers/run.js'
 import { explains } from '../../_helpers/explains.js'
+import { testFeature } from '../../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../_helpers/step.js'
+
+testFeature('PW-HOOK-USER_PROMPT_SUBMIT')
 
 const ENTRY = 'user-prompt-submit.sh'
 

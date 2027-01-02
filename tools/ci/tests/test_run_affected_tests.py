@@ -43,6 +43,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from attach import read_output, run_attached  # noqa: E402
 from scenario import given_step, then_step, when_step  # noqa: E402
 
+pytestmark = allure.feature("CI-WORKFLOW-CI")
+
 _ZERO_SHA = "0000000000000000000000000000000000000000"
 
 # 記録型 nx スタブ。

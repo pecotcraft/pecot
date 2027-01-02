@@ -26,6 +26,8 @@ import git_double  # noqa: E402
 from attach import run_attached  # noqa: E402
 from scenario import given_step, then_step, when_step  # noqa: E402
 
+pytestmark = allure.feature("CI-WORKFLOW-TEST_REPORT")
+
 _REPO = Path(__file__).resolve().parents[3]
 _CONFIG = _REPO / "tools/ci/src/test_report/allurerc.mjs"
 SHA_A = "a" * 40
@@ -1571,7 +1573,15 @@ def test_config_values() -> None:
 
     with then_step("設定の値が期待どおりになる"):
         options = config["raw"]["plugins"]["awesome"]["options"]
-        assert options["groupBy"] == ["epic", "category", "feature", "story"]
+        assert options["groupBy"] == [
+            "epic",
+            "scope",
+            "feature",
+            "group",
+            "story",
+            "scenario",
+            "level",
+        ]
         assert options["defaultSortBy"] == "name,asc"
         assert options["reportLanguage"] == "ja"
         pyramids = [c for c in options["charts"] if c["type"] == "testingPyramid"]
@@ -1753,29 +1763,23 @@ def real_build(root: Path, tmp_path: Path) -> tuple[Callable[[], int], Path]:
 _needs_pnpm = pytest.mark.skipif(shutil.which("pnpm") is None, reason="pnpm が要る")
 
 
-@allure.title("本物の allure が、同じパスのファイルの安定性を project ごとに集計する")
+@allure.title("本物の allure で、安定性のグラフの項目の名前に、製品の名前と識別子を表示する")
 @_needs_pnpm
-def test_real_allure_groups_stability_by_project(root: Path, tmp_path: Path) -> None:
-    """2 つの project に同じパスのファイルと同じ見出しがある結果から、本物の `allure generate` でレポートを作る場合のテストです。`widgets/charts.json` の安定性のグラフの項目が、project ごとに分かれることを確認します。"""
-    with given_step(
-        "同じパスのファイルに、同じ見出しの不安定なテストの結果が、2 つの project にある"
-    ):
-        for lane in _LANES[:2]:
-            name = lane["project"]
-            result = _allure_result(name) | {
-                "historyId": f"h-{name}",
-                "testCaseId": f"t-{name}",
+def test_real_allure_groups_stability_by_product(root: Path, tmp_path: Path) -> None:
+    """2 つの製品の不安定なシナリオの結果から、本物の `allure generate` でレポートを作る場合のテストです。`widgets/charts.json` の安定性のグラフの項目が、製品の名前と、機能か要件の識別子になることを確認します。"""
+    with given_step("2 つの製品に、不安定なシナリオの結果がある"):
+        scenarios = ("PW-MCP-ISSUE_CHECK-001-001", "PT-MCP-S3_LS-001-001")
+        for lane, scenario in zip(_LANES[:2], scenarios, strict=True):
+            result = _allure_result(scenario) | {
+                "historyId": f"h-{scenario}",
+                "testCaseId": f"t-{scenario}",
                 "statusDetails": {"flaky": True},
-                "labels": [
-                    {"name": "framework", "value": "vitest"},
-                    {"name": "parentSuite", "value": "tests/a.test.ts"},
-                    {"name": "suite", "value": "見出し"},
-                ],
+                "labels": [{"name": "tag", "value": f"@{scenario}"}],
             }
             _write_result(root / lane["results"], result)
     with when_step("本物の allure でレポートを作る"):
         code = _build_local(root, tmp_path / "report")
-    with then_step("グラフの項目の名前が、project ごとに分かれる"):
+    with then_step("グラフの項目の名前が、製品の名前と識別子になる"):
         assert code == 0
         widget = json.loads((tmp_path / "report/widgets/charts.json").read_text(encoding="utf-8"))
         charts = {chart["title"]: chart for chart in widget["general"].values()}
@@ -1784,8 +1788,8 @@ def test_real_allure_groups_stability_by_project(root: Path, tmp_path: Path) -> 
             for by in ("features", "stories")
         }
         assert names == {
-            "features": {"alpha: tests/a.test.ts", "beta: tests/a.test.ts"},
-            "stories": {"alpha: tests/a.test.ts: 見出し", "beta: tests/a.test.ts: 見出し"},
+            "features": {"pecot-workflow: PW-MCP-ISSUE_CHECK", "pecot-tools: PT-MCP-S3_LS"},
+            "stories": {"pecot-workflow: PW-MCP-ISSUE_CHECK-001", "pecot-tools: PT-MCP-S3_LS-001"},
         }
 
 
@@ -2070,13 +2074,14 @@ def _leaves(nodes: dict[str, Any], node_id: str) -> set[str]:
 
 
 @allure.title(
-    "本物の allure で、失敗を不安定なテスト・製品の不具合・テストの不具合に分け、project ごとに並べる"
+    "本物の allure で、失敗を不安定なテスト・製品の不具合・テストの不具合に分け、製品ごとに並べる"
 )
 @_needs_pnpm
 def test_real_allure_sorts_failures_into_categories_by_epic(root: Path, tmp_path: Path) -> None:
-    """failed・broken・不安定な failed と、不安定な passed の結果から、本物の `allure generate` でレポートを作る場合のテストです。`widgets/categories.json` で、各結果が決めた日本語の分類の project ごとの枝に入り、passed の結果と英語の既定の分類が出ないことを確認します。"""
-    with given_step("状態と project の違う結果がある"):
+    """failed・broken・不安定な failed と、不安定な passed の結果から、本物の `allure generate` でレポートを作る場合のテストです。`widgets/categories.json` で、各結果が決めた日本語の分類の製品ごとの枝に入り、passed の結果と英語の既定の分類が出ないことを確認します。"""
+    with given_step("状態と製品の違う結果がある"):
         directories = {lane["project"]: root / lane["results"] for lane in _LANES[:2]}
+        features = {"alpha": "PW-MCP-ISSUE_CHECK", "beta": "PT-MCP-S3_LS"}
         cases = [
             ("assert が落ちる", "alpha", "failed", False),
             ("beta の assert が落ちる", "beta", "failed", False),
@@ -2096,13 +2101,17 @@ def test_real_allure_sorts_failures_into_categories_by_epic(root: Path, tmp_path
                     "fullName": f"alpha/case.test.ts#{name}",
                     "status": status,
                     "statusDetails": {"message": f"{name}の理由", "flaky": flaky},
+                    "labels": [
+                        *base["labels"],
+                        {"name": "feature", "value": features[project]},
+                    ],
                 },
             )
 
     with when_step("本物の allure でレポートを作る"):
         code = _build_local(root, tmp_path / "report")
 
-    with then_step("分類と project の枝ごとに、入った結果の名前が期待どおりになる"):
+    with then_step("分類と製品の枝ごとに、入った結果の名前が期待どおりになる"):
         assert code == 0
         widget = json.loads(
             (tmp_path / "report/widgets/categories.json").read_text(encoding="utf-8")
@@ -2117,12 +2126,12 @@ def test_real_allure_sorts_failures_into_categories_by_epic(root: Path, tmp_path
         }
         assert list(tree) == ["不安定なテスト", "製品の不具合", "テストの不具合"]
         assert tree == {
-            "不安定なテスト": {"epic: alpha": {"揺れて落ちる"}},
+            "不安定なテスト": {"epic: pecot-workflow": {"揺れて落ちる"}},
             "製品の不具合": {
-                "epic: alpha": {"assert が落ちる"},
-                "epic: beta": {"beta の assert が落ちる"},
+                "epic: pecot-workflow": {"assert が落ちる"},
+                "epic: pecot-tools": {"beta の assert が落ちる"},
             },
-            "テストの不具合": {"epic: alpha": {"例外で止まる"}},
+            "テストの不具合": {"epic: pecot-workflow": {"例外で止まる"}},
         }
         names = {node["name"] for node in nodes.values()}
         assert not names & {"Product errors", "Test errors", "揺れて通る"}

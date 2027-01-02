@@ -7,6 +7,7 @@ import { z } from 'zod'
 
 import { PecotError } from '@pecot/workflow-core/domain/errors.js'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStep, givenStepSync, thenStep, thenStepSync, whenStep } from '../../../tests/_helpers/step.js'
 import { tool as sessionFinish } from '../../commands/session-finish.js'
 import { abortUnconfirmed, createOutput } from '@pecot/workflow-core/commands-shared/output.js'
@@ -22,6 +23,8 @@ import { connectInMemory, outcomeOf, outputSchemaIssues, structuredOf, toolOutco
 import type { ConnectedClient } from '../../../tests/_helpers/mcp-client.js'
 import { createMcpServer } from '../server.js'
 import type { CallHost, McpServerOptions } from '../server.js'
+
+testFeature('PW-MCP-COMMON')
 
 useIsolatedEnvironment()
 

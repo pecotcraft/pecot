@@ -12,7 +12,10 @@ import { installGitCallLog } from './_helpers/git.js'
 import { hooksDirectory } from './_helpers/paths.js'
 import { run } from './_helpers/run.js'
 import { explains } from '../_helpers/explains.js'
+import { testFeature } from '../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
+
+testFeature('PW-HOOK-SESSION_START')
 
 const HOOK_SCRIPT = path.join(hooksDirectory, 'src', 'session-start', 'git-sync.sh')
 

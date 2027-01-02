@@ -5,7 +5,10 @@ import { describe, expect, it } from 'vitest'
 
 import { mergeStderr, spawnPromise } from '../../../src/infra/_shared/process.js'
 import { explains } from '../../_helpers/explains.js'
+import { testFeature } from '../../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../_helpers/step.js'
+
+testFeature('PV-MCP-COMMON')
 
 interface CapturedStream {
   readonly chunks: string[]

@@ -3,8 +3,11 @@ import { describe, expect, it } from 'vitest'
 import type { AllowlistEntry, InputSpec } from '../allowlist.js'
 import { TIMESTAMP_PATTERN } from '../allowlist.js'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 import { buildArguments, validateInput } from '../arguments.js'
+
+testFeature('PT-MCP-COMMON')
 
 /**
 制御文字の代表。argv に載ると spawn が同期 throw する。

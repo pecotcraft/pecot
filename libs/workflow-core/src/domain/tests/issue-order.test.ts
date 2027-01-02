@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 import { findBatchDuplicate, planOrders, usedOrdersOf } from '../issue-order.js'
 import type { UsedOrder } from '../issue-order.js'
+
+testFeature('PW-MCP-ISSUE_CHECK')
 
 const sub = (number: number, title: string): { number: number, state: string, title: string } => ({ number, state: 'OPEN', title })
 const used = (order: number, number = order + 100): UsedOrder => ({ number, state: 'OPEN', title: `#3-${String(order).padStart(2, '0')}: 既存`, order })

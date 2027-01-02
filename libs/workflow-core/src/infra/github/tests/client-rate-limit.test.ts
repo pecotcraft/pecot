@@ -3,6 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../../tests/_helpers/test-feature.js'
 import type { FakeGithub, ResponseSpec } from '../../../../tests/_helpers/fake-github/server.js'
 import { ignoredDiagnostics } from '../../../../tests/_helpers/recording-diagnostics.js'
 import { givenStep, thenStepSync, whenStep } from '../../../../tests/_helpers/step.js'
@@ -11,6 +12,8 @@ import { GitHubClientBase } from '../client.js'
 import { GitHubAPIError, GitHubNotFoundError, RateLimitStop } from '../errors.js'
 import { QUERY_GET_PROJECT_ID_USER } from '../queries.js'
 import { failure, rejection, startServer, useFakeGithub } from './fake-client.js'
+
+testFeature('PW-MCP-COMMON')
 
 const NOW = '2026-12-31T00:00:00.400Z'
 const RESET = String(Date.parse('2026-12-31T00:30:00Z') / 1000)

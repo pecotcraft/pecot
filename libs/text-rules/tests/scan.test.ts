@@ -3,6 +3,9 @@ import { frontmatterOf, jsonStrings, pythonStrings, shellStrings, yamlStrings } 
 import type { Segment } from '../src/plugins/scan.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../tools/living-docs/src/vitest/step.js'
 import { explains } from './helpers/explains.js'
+import { testFeature } from './helpers/test-feature.js'
+
+testFeature('PV-MCP-FILE_LINT')
 
 type Scanner = (text: string) => readonly Segment[]
 

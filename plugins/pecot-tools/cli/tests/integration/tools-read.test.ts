@@ -17,11 +17,14 @@ import { isRecord } from '../_helpers/records.js'
 import { useTemporaryDirectory } from '../_helpers/temporary-directory.js'
 import { commandCalls, useToolSession } from '../_helpers/tool-session.js'
 import { explains } from '../_helpers/explains.js'
+import { testFeature } from '../_helpers/test-feature.js'
 import { givenStepSync, thenStep, thenStepSync, whenStep, whenStepSync } from '../_helpers/step.js'
 import { verifies } from '../_helpers/verifies.js'
 import { compareStrings } from '../_helpers/compare-strings.js'
 import { TOOL_CASES } from './tool-cases/index.js'
 import type { ToolCase } from './tool-cases/tool-case.js'
+
+testFeature('PT-MCP-COMMON')
 
 /**
 awscli のテストダブルを打ち切るまでの待ち時間。hang させる 1 件だけがここに掛かる。

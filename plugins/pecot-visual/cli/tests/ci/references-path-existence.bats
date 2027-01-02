@@ -1,6 +1,8 @@
 # v-drawio の配布ドキュメントに出る `references/...` が実在することを確かめる (#1043)。
 # 対象は SKILL.md・references/**/DESIGN.md。基準は v-drawio スキルディレクトリ。
 
+# bats file_tags=feature:PV-SKILL-DRAWIO
+
 PECOTV_ROOT="$BATS_TEST_DIRNAME/../../.."
 SKILL_ROOT="$PECOTV_ROOT/skills/v-drawio"
 

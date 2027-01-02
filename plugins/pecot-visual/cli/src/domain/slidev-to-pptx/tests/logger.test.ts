@@ -2,7 +2,10 @@ import { describe, expect, it, vi } from 'vitest'
 
 import type { Logger } from '../logger.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../../tests/_helpers/step.js'
+
+testFeature('PV-MCP-SLIDE_CONVERT')
 
 describe('Logger interface', () => {
   it('info・verbose・debug・warn・error の 5 つのメソッドを持つ実装を、Logger として受け付ける', async () => {

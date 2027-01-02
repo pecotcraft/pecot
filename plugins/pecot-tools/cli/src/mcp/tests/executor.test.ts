@@ -2,7 +2,10 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { createBoundedExecutor } from '../executor.js'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStep, thenStep, whenStep, whenStepSync } from '../../../tests/_helpers/step.js'
+
+testFeature('PT-ALL-SCALE')
 
 describe('createBoundedExecutor', () => {
   it('同時に実行できる上限まで並行して実行し、超えた分は先に始めた処理の完了を待つので、5 件を投入すると 4 件だけが開始する', async () => {

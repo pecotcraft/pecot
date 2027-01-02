@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 import { readWaitsForMerge, WAITS_FOR_MERGE_HEADING } from '../prerequisites.js'
 import { createIssueReference } from '../reference-parser.js'
 import { createRepositoryReference } from '../repository-resolver.js'
+
+testFeature('PW-MCP-ISSUE_JUDGE')
 
 const repository_ = createRepositoryReference('acme', 'app')
 const other = createRepositoryReference('acme', 'other')

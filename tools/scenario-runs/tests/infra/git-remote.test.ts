@@ -2,8 +2,11 @@ import { describe, expect, it } from 'vitest'
 
 import { retryGitRemote } from '../../src/infra/git-remote.js'
 import { explains } from '../_helpers/explains.js'
+import { testFeature } from '../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
 import { thrownMessage } from '../_helpers/thrown.js'
+
+testFeature('SCENARIO_RUNS-ALL-RELIABILITY')
 
 function noWait(): void {
   // テストでは待たない

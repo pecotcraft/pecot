@@ -34,6 +34,8 @@ from release_sources import (  # noqa: E402
     units,
 )
 
+pytestmark = allure.feature("CI-WORKFLOW-DOCS_SITE")
+
 A, B, C = "a" * 40, "b" * 40, "c" * 40
 
 

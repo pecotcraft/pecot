@@ -1,6 +1,8 @@
 # hooks が返す固定の文言が英語であることを確かめる (spec 021 FR-014 / SC-007)。
 # コメント行は除く。ただし .sh の heredoc と複数行の引用符の中は出力の本文になりうるので調べる。
 
+# bats file_tags=feature:PV-ALL-MAINTENANCE
+
 bats_require_minimum_version 1.5.0
 
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY \

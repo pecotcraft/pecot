@@ -6,11 +6,14 @@ import { describe, expect, it, vi } from 'vitest'
 import { SoftwareUnavailableError } from '../../../domain/_shared/software-unavailable.js'
 import type { SpawnResult } from '../../../domain/_shared/spawn-result.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../../tests/_helpers/test-feature.js'
 import { rejectionOf } from '../../../../tests/_helpers/rejection.js'
 import { givenStepSync, thenStepSync, whenStep } from '../../../../tests/_helpers/step.js'
 import { ensureChromium, type ChromiumDependencies } from '../_shared.js'
 import { BROWSERS_ROOT, EXECUTABLE_MISSING, fakeDependencies } from './_chromium.js'
 import { spawnResult } from './_spawn-result.js'
+
+testFeature('PV-ALL-RUNTIME_ENVIRONMENT')
 
 const LIBRARY_MISSING = 'chrome-headless-shell: error while loading shared libraries: libatk-1.0.so.0: cannot open shared object file'
 

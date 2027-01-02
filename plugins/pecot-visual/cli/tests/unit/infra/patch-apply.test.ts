@@ -9,7 +9,10 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { applyPatches, scanPatchDigests } from '../../../src/infra/_shared/patch-apply.js'
 import { useTemporaryDirectory } from '../../_helpers/temporary-directory.js'
 import { explains } from '../../_helpers/explains.js'
+import { testFeature } from '../../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../_helpers/step.js'
+
+testFeature('PV-ALL-RUNTIME_ENVIRONMENT')
 
 const temporaryRoot = useTemporaryDirectory('pecotv-patch-apply-')
 

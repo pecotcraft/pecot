@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest'
 
 import { digestPatch, sortPatchDigests } from '../patch-digest.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../../tests/_helpers/step.js'
+
+testFeature('PV-ALL-RUNTIME_ENVIRONMENT')
 
 describe('digestPatch', () => {
   it('パッチの内容の SHA-256 を、hash として返す', async () => {

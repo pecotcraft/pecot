@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStepSync, outcomeOf, replay, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 
 import { formatHinted } from '../command-hint.js'
@@ -7,6 +8,8 @@ import { InvalidValueError } from '../errors.js'
 import { createIssueReference, issueReferenceKey, issueReferenceToCliReference, issueReferenceToString, parseIssueReference, parsePullRequestReference, ReferenceParseError } from '../reference-parser.js'
 import { validationErrorTextOutput } from '../../../tests/_helpers/python-output.js'
 import { createRepositoryReference } from '../repository-resolver.js'
+
+testFeature('PW-MCP-COMMON')
 
 const base = createRepositoryReference('o', 'r')
 
