@@ -8,10 +8,13 @@ import type { GhCall } from '../../src/infra/run-logs.js'
 import { explains } from '../_helpers/explains.js'
 import { testFeature } from '../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
+import { thrownMessage } from '../_helpers/thrown.js'
 
 testFeature('SCENARIO_RUNS-COMMAND-SCENARIO_RUN')
 
 const REPOSITORY = 'octo/demo'
+const LOG_ENDPOINT = `repos/${REPOSITORY}/actions/jobs/2/logs`
+const COLORED_LOG = '2026-12-28T16:17:30.0000000Z \u{1B}[36;1mecho a\u{1B}[0m'
 const STEP = { name: 'Sync', conclusion: 'failure', startedAt: '2026-12-28T16:17:30Z', completedAt: '2026-12-28T16:17:39Z' }
 const JOBS = JSON.stringify({ jobs: [
   { id: 1, name: 'finish', conclusion: 'skipped', steps: [] },
@@ -30,15 +33,20 @@ function fakeGh(jobs: () => string, log: () => string): GhCall {
   return arguments_ => (arguments_.at(-1)?.endsWith('/logs') === true ? log() : jobs())
 }
 
-function recordingGh(): { readonly calls: readonly (readonly string[])[], readonly gh: GhCall } {
+function recordingGh(respond: GhCall = () => JOBS): { readonly calls: readonly (readonly string[])[], readonly gh: GhCall } {
   const calls: (readonly string[])[] = []
   return {
     calls,
     gh: (arguments_) => {
       calls.push(arguments_)
-      return JOBS
+      return respond(arguments_)
     },
   }
+}
+
+function refuseEscapeSequences(arguments_: readonly string[]): string {
+  if (arguments_.includes('--allow-escape-sequences')) return COLORED_LOG
+  throw new Error('the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway')
 }
 
 function notFound(): never {
@@ -82,6 +90,26 @@ describe('jobLog', () => {
     const log = whenStepSync('jobLog を呼び出す', () => jobLog(gh, REPOSITORY, 2))
     thenStepSync('時刻から始まるログを返す', () => {
       expect(log).toBe('2026-12-28T16:17:30.0000000Z a')
+    })
+  })
+
+  it('gh がログの端末の制御文字を理由に出力を拒否すると、出力を許可する引数を指定して取得し直す', async () => {
+    await explains('job のログを取得する関数のテストです。色を変更する制御文字を含むログの出力を gh が拒否した場合に、出力を許可する引数を指定して、ログをそのまま返すことを確認します。')
+    const { calls, gh } = givenStepSync('制御文字を含むログの出力を拒否する gh がある', () => recordingGh(refuseEscapeSequences))
+    const log = whenStepSync('jobLog を呼び出す', () => jobLog(gh, REPOSITORY, 2))
+    thenStepSync('引数を追加して取得し直し、制御文字を含むログを返す', () => {
+      expect(log).toBe(COLORED_LOG)
+      expect(calls).toEqual([['api', LOG_ENDPOINT], ['api', LOG_ENDPOINT, '--allow-escape-sequences']])
+    })
+  })
+
+  it('ほかの理由で取得に失敗すると、取得し直さずに、gh のエラーを送出する', async () => {
+    await explains('job のログを取得する関数のテストです。ログが存在しない場合に、引数を変更して取得し直さずに、gh のエラーを送出することを確認します。')
+    const { calls, gh } = givenStepSync('ログの取得が 404 になる gh がある', () => recordingGh(notFound))
+    const message = whenStepSync('jobLog を呼び出す', () => thrownMessage(() => jobLog(gh, REPOSITORY, 2)))
+    thenStepSync('取得し直さずに、404 のエラーを送出する', () => {
+      expect(message).toBe('gh: Not Found (HTTP 404)')
+      expect(calls).toEqual([['api', LOG_ENDPOINT]])
     })
   })
 })
