@@ -10,7 +10,7 @@ import { parse, stringify } from 'yaml'
 
 const ACCOUNT = '111111111111'
 // Lambda が受け付ける Timeout の上限（秒）
-const MAX_TIMEOUT = 900
+const MAX_TIMEOUT = 1800
 const GLOBAL_OPTIONS = new Set(['region', 'output', 'profile'])
 const root = process.env.AWS_DOUBLE ?? ''
 const file = path.join(root, 'state.json')

@@ -80,7 +80,7 @@ Given('応答が「queued」だったときに、本番を更新した実行が�
   assert.equal(deploymentOf(this).runs, 2)
 })
 
-Given('AWS が、1000 秒の上限を拒否する', function (this: CiWorld) {
+Given('AWS が、10000 秒の上限を拒否する', function (this: CiWorld) {
   deploymentOf(this)
 })
 

@@ -52,15 +52,15 @@ Feature: ボードを同期する Lambda の本番への反映
     Scenario: 応答を「accepted」に変更する更新を AWS が拒否すると、本番の Lambda が「queued」を返す
       Given 本番の Lambda が、webhook に「queued」を返す
       And 本番の Lambda の実行時間の上限が 90 秒になっている
-      And AWS が、1000 秒の上限を拒否する
-      When 管理者が、応答を「accepted」に、上限を 1000 秒に変更する PR を main にマージする
+      And AWS が、10000 秒の上限を拒否する
+      When 管理者が、応答を「accepted」に、上限を 10000 秒に変更する PR を main にマージする
       Then 本番の Lambda が、webhook に「queued」を返す
       And 本番の Lambda の実行時間の上限が 90 秒になる
 
     @system-integration @aws @CI-WORKFLOW-DEPLOY_BOARD_SYNC-003-002
-    Scenario: テスト用の AWS が 1000 秒の上限を拒否すると、Lambda のコードと設定が両方とも更新前の内容に戻る
+    Scenario: テスト用の AWS が 10000 秒の上限を拒否すると、Lambda のコードと設定が両方とも更新前の内容に戻る
       Given テスト用の AWS に、「queued」を返し、実行時間の上限が 90 秒の Lambda がある
-      When 管理者が、応答を「accepted」に、上限を 1000 秒に変更して、テスト用の AWS を更新する
+      When 管理者が、応答を「accepted」に、上限を 10000 秒に変更して、テスト用の AWS を更新する
       Then テスト用の AWS の更新が失敗する
       And テスト用の AWS の Lambda が「queued」を返す
       And テスト用の AWS の Lambda の実行時間の上限が 90 秒になる
