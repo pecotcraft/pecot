@@ -52,7 +52,7 @@ function buildSite(side: Readonly<Record<string, string>>): Site {
   const kept = Object.entries(process.env).filter(([key]) => !key.startsWith('PECOT_SITE_'))
   const environment = { ...Object.fromEntries(kept), ...side }
   const requirements = path.join(directory, 'requirements.json')
-  writeFileSync(requirements, execFileSync('pnpm', ['exec', 'tsx', 'src/cli.ts', 'requirements'], { cwd: PROJECT_ROOT, encoding: 'utf8' }))
+  writeFileSync(requirements, execFileSync('pnpm', ['exec', 'tsx', 'src/cli.ts', 'requirements'], { cwd: PROJECT_ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }))
   const output = path.join(directory, 'site')
   execFileSync('uv', ['run', '--locked', '--project', 'docs', 'sphinx-build', '-W', '-q', '-D', `iface_requirements=${requirements}`, '-b', 'html', 'docs', output], {
     cwd: PROJECT_ROOT,
