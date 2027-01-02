@@ -3,6 +3,7 @@ import path from 'node:path'
 
 import { Given, Then, When } from '@cucumber/cucumber'
 
+import { finishedRun } from './ci-tests.ts'
 import type { CiWorld } from './world.ts'
 import { literal, record, REPOSITORY, runScript, text, workflowStep, writeFile } from './world.ts'
 
@@ -23,7 +24,7 @@ interface State {
   workflow: 'ci.yml' | 'system-integration.yml'
 }
 
-// 追加したシステム統合テストの job の名前。split-ci-lanes.mjs が job の一覧に記載する
+// 追加したシステム統合テストの job の名前
 function addedName(lane: string): string {
   return `${lane} (追加したシステム統合テスト)`
 }
@@ -46,17 +47,6 @@ Given(literal('PR の CI で、`pecot-workflow:test-mcp` が失敗している')
   state(this).lanes.push('pecot-workflow:test-mcp')
   state(this).jobs.push({ name: 'tests (pecot-workflow:test-mcp)', conclusion: 'failure' })
 })
-
-// 追加したシステム統合テストは、通常のテストスイートとは別の job で実行する
-for (const { step, lane } of [
-  { step: 'PR の CI で、`pecot-workflow:test-features-github` に追加したシステム統合テストのシナリオが失敗している', lane: 'pecot-workflow:test-features-github' },
-  { step: 'マージキューの CI で、`pecot-tools:test-features-aws` に追加したシステム統合テストのシナリオが失敗している', lane: 'pecot-tools:test-features-aws' },
-]) {
-  Given(literal(step), function (this: CiWorld) {
-    state(this).lanes.push(addedName(lane))
-    state(this).jobs.push({ name: `tests (${addedName(lane)})`, conclusion: 'failure' })
-  })
-}
 
 Given(literal('PR の変更が、`pecot-tools:test-mcp` に影響する'), function (this: CiWorld) {
   state(this).lanes.push('pecot-tools:test-mcp')
@@ -87,7 +77,9 @@ function checks(world: CiWorld): Record<string, string> {
 }
 
 When('GitHub が、テストスイートの結果の集計を開始する', function (this: CiWorld) {
-  const { lanes, jobs } = state(this)
+  const { lanes } = state(this)
+  const finished = finishedRun(this)
+  const jobs = [...state(this).jobs, ...finished?.jobs ?? []]
   const file = path.join(this.directory, 'jobs.json')
   writeFile(file, JSON.stringify({ jobs }))
   runScript(this, 'bash tools/ci/bin/check-ci-result.sh', REPOSITORY, {
@@ -96,6 +88,7 @@ When('GitHub が、テストスイートの結果の集計を開始する', func
     TESTS_RESULT: jobs.find(job => job.name.startsWith('tests ('))?.conclusion ?? 'skipped',
     LANES_COUNT: String(lanes.length),
     LANES_JSON: JSON.stringify(lanes.map(name => ({ name }))),
+    ...finished?.environment,
     CI_RESULT_JOBS_FILE: file,
   })
 })

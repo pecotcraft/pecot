@@ -7,13 +7,15 @@ import { pathToFileURL } from 'node:url'
 
 import { Given, Then, When } from '@cucumber/cucumber'
 
-import { runCiTests } from './ci-tests.ts'
+import { failAddedTests, runCiTests } from './ci-tests.ts'
 import type { CiWorld } from './world.ts'
 import { DOUBLES, literal, PEELED, record, REPOSITORY, respondGit, workflowJob, workflowStep, writeFile } from './world.ts'
 
 const BASE = 'a'.repeat(40)
 const FAILED = 'c'.repeat(40)
 const HEAD = 'b'.repeat(40)
+// PR の CI が使用した main の commit。マージキューの base より古い
+const PR_MAIN = 'd'.repeat(40)
 const CUCUMBER = path.join(REPOSITORY, 'node_modules/@cucumber/cucumber/bin/cucumber.js')
 const PROJECT_FILES = ['tools/ci/project.json', 'tools/scenario-runs/project.json', 'plugins/pecot-tools/project.json', 'plugins/pecot-visual/project.json', 'plugins/pecot-workflow/project.json']
 const PROJECT_PATTERNS = '.claude/skills/project.json .githooks/project.json libs/*/project.json packages/*/project.json tools/*/project.json plugins/*/project.json'
@@ -204,6 +206,13 @@ function mainFile(world: CiWorld, file: string): string {
   return readFileSync(path.join(createWorkspace(world), file), 'utf8')
 }
 
+// PR が、システム統合テストのシナリオを 1 つ追加した状態にする
+function addScenario(world: CiWorld, directory: string, prefix: string): void {
+  const file = `${directory}/sample.feature`
+  const added = feature({ [ADDED_SCENARIO]: `@system-integration @${prefix}-001-003` }).split('\n').slice(2).join('\n')
+  changeFiles(world, { [file]: `${mainFile(world, file)}\n${added}` })
+}
+
 // ワークフローの job が指定する、実行するテストレベル
 function selection(workflow: string, job: string): Record<string, string> {
   const { env } = workflowJob(workflow, job)
@@ -302,11 +311,21 @@ for (const { step, directory, prefix, prMain } of [
   { step: 'マージキューの fork の PR が、`pecot-workflow:test-features-github` に、システム統合テストのシナリオを 1 つ追加している', directory: 'plugins/pecot-workflow/features', prefix: 'PW-ALL-TEST', prMain: '' },
 ]) {
   Given(literal(step), function (this: CiWorld) {
-    const added = feature({ [ADDED_SCENARIO]: `@system-integration @${prefix}-001-003` }).split('\n').slice(2).join('\n')
-    changeFiles(this, { [`${directory}/sample.feature`]: `${mainFile(this, `${directory}/sample.feature`)}\n${added}` })
+    addScenario(this, directory, prefix)
     this.values.set('PR_MAIN', prMain)
   })
 }
+
+Given(literal('PR の CI で、`pecot-workflow:test-features-github` に追加したシステム統合テストのシナリオが失敗している'), function (this: CiWorld) {
+  addScenario(this, 'plugins/pecot-workflow/features', 'PW-ALL-TEST')
+  failAddedTests(this, { event: 'pull_request', base: BASE, head: HEAD, prMain: '', cwd: workspace(this).repository })
+})
+
+Given(literal('マージキューの CI で、`pecot-tools:test-features-aws` に追加したシステム統合テストのシナリオが失敗している'), function (this: CiWorld) {
+  addScenario(this, 'plugins/pecot-tools/features', 'PT-ALL-TEST')
+  changedBetween(this, PR_MAIN, BASE, ['tools/ci/bin/tool.sh'])
+  failAddedTests(this, { event: 'merge_group', base: BASE, head: HEAD, prMain: PR_MAIN, cwd: workspace(this).repository })
+})
 
 Given('PR が、その bats のファイルに、テストを 1 つ追加している', function (this: CiWorld) {
   changeFiles(this, { [BATS_FILE]: bats(this, [MAIN_TEST, ADDED_TEST]) })

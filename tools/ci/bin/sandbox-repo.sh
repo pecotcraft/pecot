@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # CI のシステム統合テストの job が、テストを実行するリポを作成し、終了後に削除する。
 # 使い方: create <連番>（作成したリポとボードを出力）| delete <owner/repo> | sweep（終了した run のリポを削除）
-# リポの名前は pecot-ci-tmp-<run の id>-<attempt>-<連番>。main は、src/sandbox-repo と pecotcraft/pecot の main のワークフローの写しから作成する。
+# リポの名前は pecot-ci-tmp-<run の id>-<attempt>-<連番>。main は、src/sandbox-repo と、pecotcraft/pecot のワークフローの写しから作成する。写す commit は、PR とマージキューでは GITHUB_SHA、ほかは main。
 # env: GH_TOKEN（App pecot-ci-sandbox-writer のトークン）・PECOT_RUN_TOKEN（このリポの run を読む）。job の run は GITHUB_RUN_ID などから読む。
 # 終了コード: 0 成功 / 1 読み書きの失敗 / 2 引数・環境変数の誤り
 set -euo pipefail
