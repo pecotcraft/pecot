@@ -229,33 +229,65 @@ function addConfig(world: World, number: string, text: string): void {
   writeTree(stateOf(world).project, { [`${PROJECTS}/${configFileOf(number)}`]: text })
 }
 
-function configWith(number: string, extra: Readonly<Record<string, unknown>> = {}): string {
-  return configText(boardOf({ number: Number(number) }), extra)
+interface Settings {
+  readonly repositories?: readonly Readonly<Record<string, unknown>>[]
+  readonly aggregation_repo?: string
 }
 
-function registering(slug: string): Readonly<Record<string, unknown>> {
+function configWith(number: string, settings: Settings = {}): string {
+  return configText(boardOf({ number: Number(number) }), { ...settings })
+}
+
+function registering(slug: string): Settings {
   const [owner, name] = slug.split('/', 2)
   return { repositories: [{ owner, name, develop_branch: 'main' }] }
+}
+
+function settingsOf(world: World, number: string): z.infer<typeof CONFIG> | undefined {
+  if (stateOf(world).project === '') return undefined
+  const files = new Map(Object.entries(configsOf(world)))
+  const text = files.get(configFileOf(number))
+  return text === undefined ? undefined : CONFIG.parse(JSON.parse(text))
+}
+
+// 同じボードに 2 回登録すると、前の登録に追加する
+function register(world: World, number: string, settings: Settings): void {
+  const before = settingsOf(world, number)
+  const aggregation = settings.aggregation_repo ?? before?.aggregation_repo
+  addConfig(world, number, configWith(number, {
+    repositories: [...before?.repositories ?? [], ...settings.repositories ?? []],
+    ...aggregation !== undefined && { aggregation_repo: aggregation },
+  }))
 }
 
 Given(/^リポジトリに、(?:`acme` の)?ボード `#(\d)` の設定ファイル(?: `github\.com_acme_\d` )?がある$/u, function (this: World, number: string) {
   addConfig(this, number, configWith(number))
 })
 
-Given(/^ボード `#(\d)` に、`(acme\/\w+)` が登録されている$/u, function (this: World, number: string, slug: string) {
-  addConfig(this, number, configWith(number, registering(slug)))
+Given(/^ボード `#(\d)` に、(?:開発ブランチが `main` の )?`(acme\/\w+)` が登録されている$/u, function (this: World, number: string, slug: string) {
+  register(this, number, registering(slug))
+})
+
+Given('設定ファイルに、開発ブランチが `main` の `acme\\/demo` が登録されている', function (this: World) {
+  register(this, '1', registering('acme/demo'))
 })
 
 Given('ボード `#1` と `#2` の両方に、`acme\\/demo` が登録されている', function (this: World) {
-  for (const number of ['1', '2']) addConfig(this, number, configWith(number, registering('acme/demo')))
+  for (const number of ['1', '2']) register(this, number, registering('acme/demo'))
 })
 
 Given('リポジトリに、`acme\\/web` だけを登録したボード `#1` の設定ファイルがある', function (this: World) {
   addConfig(this, '1', configWith('1', registering('acme/web')))
 })
 
-Given('ボード `#1` に、Epic を作成するリポジトリとして `acme\\/roadmap` が登録されている', function (this: World) {
-  addConfig(this, '1', configWith('1', { aggregation_repo: 'acme/roadmap' }))
+Given(/^ボード `#(\d)` に、Epic を作成するリポジトリとして `([\w/]+)` が登録されている$/u, function (this: World, number: string, slug: string) {
+  register(this, number, { aggregation_repo: slug })
+})
+
+Given(/^ボード `#(\d)` に、Epic を作成するリポジトリが登録されていない$/u, function (this: World, number: string) {
+  const settings = settingsOf(this, number)
+  assert.ok(settings !== undefined, `ボード #${number} の設定ファイルが無い`)
+  assert.equal(settings.aggregation_repo, undefined)
 })
 
 Given('リポジトリに、`acme\\/roadmap` を登録していないボード `#2` の設定ファイルがある', function (this: World) {
@@ -512,12 +544,23 @@ function rowsOf(world: World): readonly z.infer<typeof BOARD_ROW>[] {
   return z.array(BOARD_ROW).parse(succeeded(world)['projects'])
 }
 
-// project_list は警告で、project_get はエラーで、理由を返す
-function undecidedReason(world: World): string {
+const PROBLEMS = z.array(z.looseObject({ field: z.string(), message: z.string() })).default([])
+const READINESS = z.looseObject({ text: z.string() })
+const JUDGED = z.array(z.looseObject({ readiness: READINESS })).default([])
+
+/**
+使用するボードを決定できない理由。project_get はエラーで、project_list は警告で、issue_check は problems で、issue_judge は判定の文で返す
+*/
+export function undecidedReason(world: World): string {
   const result = stateOf(world).results.at(-1)
   if (result?.isError === true) return String(result.structuredContent['detail'])
-  const reasons = WARNINGS.parse(succeeded(world)['warnings']).filter(text => text.startsWith('board is not decided: '))
-  assert.equal(reasons.length, 1, '使用するボードを決定できない理由が 1 件でない')
+  const { warnings, problems, issues } = succeeded(world)
+  const reasons = [
+    ...WARNINGS.parse(warnings).filter(text => text.startsWith('board is not decided: ')),
+    ...PROBLEMS.parse(problems).filter(({ field }) => field === 'repo').map(({ message }) => message),
+    ...JUDGED.parse(issues).map(({ readiness }) => readiness.text),
+  ]
+  assert.equal(reasons.length, 1, `使用するボードを決定できない理由が 1 件でない: ${JSON.stringify(reasons)}`)
   return reasons.join('')
 }
 
@@ -547,20 +590,24 @@ Then(/^(?:`acme\/demo` の Issue に)?使用するボードが返されない$/u
 })
 
 Then('`acme\\/demo` が 2 つのボードに登録されていることが、理由として返される', function (this: World) {
-  assert.match(undecidedReason(this), /acme\/demo is in 2 project configs, and none of them is active/u)
+  assert.match(undecidedReason(this), /acme\/demo is in 2 project configs/u)
 })
 
 Then('`github.com_acme_1` か `github.com_acme_2` をアクティブにするように案内される', function (this: World) {
-  assert.match(undecidedReason(this), /call project_activate with project: <NAME>\n\s*available: github\.com_acme_1, github\.com_acme_2$/u)
+  assert.match(undecidedReason(this), /none of them is active(?:\n\s*|; )call project_activate with project: <NAME>(?:\n\s*|; )available: github\.com_acme_1, github\.com_acme_2$/u)
 })
 
 Then('`acme\\/demo` がどのボードにも登録されていないことが、理由として返される', function (this: World) {
   assert.match(undecidedReason(this), /acme\/demo is not in any project config/u)
 })
 
-Then('ボード `#1` の設定ファイルに、`acme\\/demo` を登録するように案内される', function (this: World) {
+Then('使用する設定として、`github.com_acme_1` か `github.com_acme_2` を指定するように案内される', function (this: World) {
+  assert.match(undecidedReason(this), /choose one with project: <NAME>\n\s*available: github\.com_acme_1, github\.com_acme_2$/u)
+})
+
+Then(/^ボード `#1` の設定ファイルに、`acme\/(\w+)` を登録するように案内される$/u, function (this: World, name: string) {
   const text = undecidedReason(this)
-  assert.ok(text.includes('add an entry with "owner": "acme", "name": "demo" and "develop_branch" to repositories') && text.includes(configPathOf(this, '1')), text)
+  assert.ok(text.includes(`add an entry with "owner": "acme", "name": "${name}" and "develop_branch" to repositories`) && text.includes(configPathOf(this, '1')), text)
 })
 
 Then('設定ファイルの無いことが、理由として返される', function (this: World) {
@@ -589,6 +636,7 @@ Then('ボード `#2` の設定ファイルを修正するように案内され�
 })
 
 Then('ボード `#2` の設定ファイルのパスと、JSON の誤りが返される', function (this: World) {
-  const texts = WARNINGS.parse(succeeded(this)['warnings'])
-  assert.ok(texts.some(text => text.startsWith(`invalid config file: ${configPathOf(this, '2')}: `) && text.includes('JSON')), texts.join('\n'))
+  const isFailed = stateOf(this).results.at(-1)?.isError === true
+  const texts = isFailed ? [failedWith(this, 'config-invalid')] : WARNINGS.parse(succeeded(this)['warnings'])
+  assert.ok(texts.some(text => text.includes(`invalid config file: ${configPathOf(this, '2')}: `) && text.includes('JSON')), texts.join('\n'))
 })

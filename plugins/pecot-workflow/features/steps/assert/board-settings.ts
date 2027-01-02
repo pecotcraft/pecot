@@ -9,6 +9,7 @@ import { z } from 'zod'
 import { repositoryReads } from '../../../../../libs/workflow-core/tests/_helpers/fake-git.js'
 
 import { callTools, projectDirectory, PROJECTS, stateOf, useFakeGit, writeTree } from './common-tools-world.js'
+import { undecidedReason } from './project-config.js'
 
 interface RegisteredRepository {
   readonly owner: string
@@ -122,7 +123,7 @@ Given('`github.com_acme_1` が、アクティブになっている', function (t
   activate(this, 1)
 })
 
-Given('`acme\\/demo` を登録したボード `#1` のプロジェクトが、アクティブになっている', function (this: World) {
+Given(/^`acme\/demo` (?:を|だけを)登録したボード `#1` のプロジェクトが、?アクティブになっている$/u, function (this: World) {
   register(this, 1, { repositories: [DEMO] })
   activate(this, 1)
 })
@@ -153,6 +154,10 @@ const GET = { name: 'project_get', arguments: {} }
 When(/^エージェントが、`(acme\/\w+)` の(?:新しい)?クローンで、プロジェクトの設定を取得する$/u, async function (this: World, slug: string) {
   if (stateOf(this).fakeGits.length === 0) useFakeGit(this, slug)
   await callTools(this, [GET])
+})
+
+When(/^エージェントが、`(acme\/\w+)` を指定して、プロジェクトの設定を取得する$/u, async function (this: World, slug: string) {
+  await callTools(this, [{ ...GET, arguments: { repo: slug } }])
 })
 
 When('エージェントが、リポジトリを指定せずに、プロジェクトの設定を取得する', async function (this: World) {
@@ -230,7 +235,8 @@ Then('ボードの設定が返されない', function (this: World) {
 })
 
 Then('`acme\\/new` がどのボードにも登録されていないことが、理由として返される', function (this: World) {
-  assert.match(detailOf(this, 'repo-not-in-project'), /^acme\/new is not in any project config/u)
+  const isFailed = stateOf(this).results.at(-1)?.isError === true
+  assert.match(isFailed ? detailOf(this, 'repo-not-in-project') : undecidedReason(this), /acme\/new is not in any project config/u)
 })
 
 Then('`github.com_acme_1` の設定ファイルに、`acme\\/new` を登録するように案内される', function (this: World) {

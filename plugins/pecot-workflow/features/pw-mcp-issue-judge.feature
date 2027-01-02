@@ -132,3 +132,71 @@ Feature: issue_judge
       When エージェントが、1 ページ目だけを読み取って、ボードの Issue に着手できるかを確認する
       Then 1 ページ目の Issue に着手できると判定される
       And ボードの続きのページを読み取るように案内される
+
+  @PW-MCP-ISSUE_JUDGE-012
+  Rule: issue_judge は、Issue に着手できるかを、Issue のリポジトリに使用するボードの開発ブランチで判定する
+
+    @PW-MCP-ISSUE_JUDGE-012-001
+    Scenario: `acme/demo` をボード `#1` だけに登録していると、`#2` がアクティブでも、`feat/5` にスタックして着手できると判定する
+      Given ボード `#1` に、開発ブランチが `main` の `acme/demo` が登録されている
+      And ボード `#2` に、`acme/web` だけが登録されている
+      And ボード `#2` のプロジェクトがアクティブになっている
+      And ボード `#1` の Blocked の列に、前提の Issue が設定された `acme/demo` の Issue がある
+      And 前提の Issue に、ブランチ `feat/5` から `main` への開いた PR がある
+      When エージェントが、ボード `#1` の Issue に着手できるかを確認する
+      Then Blocked の列の Issue に、`feat/5` にスタックして着手できると判定される
+
+    @PW-MCP-ISSUE_JUDGE-012-002
+    Scenario: どのプロジェクトもアクティブでなくても、`acme/demo` をボード `#1` に登録していると、`feat/5` にスタックして着手できると判定する
+      Given ボード `#1` に、開発ブランチが `main` の `acme/demo` が登録されている
+      And アクティブなプロジェクトが無い
+      And ボード `#1` の Blocked の列に、前提の Issue が設定された `acme/demo` の Issue がある
+      And 前提の Issue に、ブランチ `feat/5` から `main` への開いた PR がある
+      When エージェントが、ボード `#1` の Issue に着手できるかを確認する
+      Then Blocked の列の Issue に、`feat/5` にスタックして着手できると判定される
+
+    @PW-MCP-ISSUE_JUDGE-012-003
+    Scenario: 前提の変更が `main` に無いと、`acme/demo` を登録していない `#2` がアクティブでも、着手できないと判定する
+      Given ボード `#1` に、開発ブランチが `main` の `acme/demo` が登録されている
+      And ボード `#2` に、`acme/web` だけが登録されている
+      And ボード `#2` のプロジェクトがアクティブになっている
+      And ボード `#1` の Ready の列に、前提の Issue が設定された `acme/demo` の Issue がある
+      And 前提の Issue が閉じていて、その PR が `feat/4` へマージされている
+      And `feat/4` が、`main` へマージされていない
+      When エージェントが、ボード `#1` の Issue に着手できるかを確認する
+      Then Ready の列の Issue に着手できないと判定される
+      And 理由として、前提の Issue の変更が `main` に含まれていないことが返される
+
+  @PW-MCP-ISSUE_JUDGE-013
+  Rule: issue_judge は、もし Issue のリポジトリに使用するボードを決定できないなら、着手できるかを判定せずに、理由と対処方法を返す
+
+    @PW-MCP-ISSUE_JUDGE-013-001
+    Scenario: `acme/demo` を登録した 2 つのボードのどちらもアクティブでないと、どちらかをアクティブにするように案内する
+      Given ボード `#1` と `#2` の両方に、`acme/demo` が登録されている
+      And アクティブなプロジェクトが無い
+      And ボード `#1` の Ready の列に、`acme/demo` の Issue がある
+      When エージェントが、ボード `#1` の Issue に着手できるかを確認する
+      Then Issue に着手できるかを判定できないと表示される
+      And `acme/demo` が 2 つのボードに登録されていることが、理由として返される
+      And `github.com_acme_1` か `github.com_acme_2` をアクティブにするように案内される
+
+    @PW-MCP-ISSUE_JUDGE-013-002
+    Scenario: `acme/new` がボードに登録されていないと、設定ファイルへの登録を案内する
+      Given `acme/demo` だけを登録したボード `#1` のプロジェクトがアクティブになっている
+      And ボード `#1` の Ready の列に、前提の無い `acme/new` の Issue がある
+      When エージェントが、ボード `#1` の Issue に着手できるかを確認する
+      Then Issue に着手できるかを判定できないと表示される
+      And `acme/new` がどのボードにも登録されていないことが、理由として返される
+      And ボード `#1` の設定ファイルに、`acme/new` を登録するように案内される
+
+  @PW-MCP-ISSUE_JUDGE-014
+  Rule: issue_judge は、もし読み取れない設定ファイルがあるなら、着手できるかを判定せずに、設定ファイルのパスと誤りの内容を返す
+
+    @PW-MCP-ISSUE_JUDGE-014-001
+    Scenario: ボード `#2` の設定ファイルの JSON が途中で終わっていると、`#1` がアクティブでも、`#2` の設定ファイルの誤りを返す
+      Given `acme/demo` を登録したボード `#1` のプロジェクトがアクティブになっている
+      And ボード `#2` の設定ファイルの JSON が、途中で終わっている
+      And ボード `#1` の Ready の列に、`acme/demo` の Issue がある
+      When エージェントが、ボード `#1` の Issue に着手できるかを確認する
+      Then どの Issue の判定も返されない
+      And ボード `#2` の設定ファイルのパスと、JSON の誤りが返される
