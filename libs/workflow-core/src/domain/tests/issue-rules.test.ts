@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 // 起票の決まり（題の接頭辞と番号・起票時の status・Epic の起票先）のテスト
 import { describe, expect, it } from 'vitest'
 import { explains } from '../../../tests/_helpers/explains.js'

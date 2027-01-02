@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 // 実行時依存の manifest が完全一致で書いた peer の版と、依存ルートの実体の版が一致することのチェック。
 // 範囲の外の版が root に載る原因は、推移依存の別の版の hoist（uuid を overrides で揃えている理由）。
 

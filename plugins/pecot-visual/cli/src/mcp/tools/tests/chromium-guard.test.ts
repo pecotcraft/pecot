@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // ブラウザの準備の処理 (src/mcp/tools/_shared.ts の ensureChromium) のコンポーネント統合テスト。起動とダウンロードはテストダブルに差し替える。
 // ツールへの接続は slide-convert.test.ts が見る。
 

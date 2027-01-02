@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 // infra/text-lint.ts のコンポーネントテスト。既定の判定器が、実物の文章規則で断片を確認する。
 import { lintText } from '@pecot/text-rules'
 import { describe, expect, it } from 'vitest'

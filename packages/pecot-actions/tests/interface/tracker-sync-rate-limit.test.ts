@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // tracker-sync のすべての source が、レート制限のエラーの後に要求を送信しないことを確かめる。
 import { afterEach, describe, expect, it, vi } from 'vitest'
 

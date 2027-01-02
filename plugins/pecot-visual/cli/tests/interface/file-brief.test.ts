@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // フックが呼ぶ file_brief の応答のテスト。規約を返す振る舞いは、features/pv-mcp-file-brief.feature のシナリオが確かめる。
 
 /* eslint-disable security/detect-non-literal-fs-filename -- 一時ディレクトリの組み立てだけ */

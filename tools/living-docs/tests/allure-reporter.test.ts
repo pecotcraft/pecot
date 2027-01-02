@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 import os from 'node:os'
 import path from 'node:path'
 import AllureVitestReporter from 'allure-vitest/reporter'

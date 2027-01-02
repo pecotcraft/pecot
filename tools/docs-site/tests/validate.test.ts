@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 import { describe, expect, it } from 'vitest'
 import { execFileSync } from 'node:child_process'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'

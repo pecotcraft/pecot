@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのは一時ディレクトリ配下のみ */
 // 設定ファイルの同期と、project の各コマンドが共有する判定。ボードは読んだ結果を渡す。
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'

@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // Slidev のプロジェクトに本体が生成する vite.config.ts と start.mjs の中身を固定する。
 
 /* eslint-disable security/detect-non-literal-fs-filename */

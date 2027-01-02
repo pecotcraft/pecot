@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 // DECK_LINT_RULE_IDS が本体の deck lint プラグインの規則と一致することと、宣言の無いテーマの既定値の規則数を固定する。
 // プラグインと設定は import せず、ファイルを読んで確かめる。
 

@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 import { createRequire } from 'node:module'
 import { moduleInterop } from '@textlint/module-interop'
 import { describe, expect, it } from 'vitest'

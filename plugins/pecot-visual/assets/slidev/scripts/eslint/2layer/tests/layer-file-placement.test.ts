@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 import { RuleTester } from 'eslint';
 import layerFilePlacement from '../lib/rules/layer-file-placement.ts';
 import { testFeature } from '../../../../../../../../tools/living-docs/src/vitest/test-feature.js';

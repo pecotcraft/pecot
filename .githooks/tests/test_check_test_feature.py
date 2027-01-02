@@ -13,7 +13,7 @@ import pytest
 from attach import run_attached
 from scenario import given_step, then_step, when_step
 
-pytestmark = allure.feature("GITHOOKS-HOOK-TEST_CODE")
+pytestmark = [allure.feature("GITHOOKS-HOOK-TEST_CODE"), pytest.mark.component_integration]
 
 _FEATURES = ("tools/ci/features/ci-workflow-release.feature", "tools/ci/features/ci-workflow-ci.feature")  # fmt: skip
 _VITEST = "tools/ci/tests/sample.test.mjs"

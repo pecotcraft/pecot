@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 import { describe, expect, it } from 'vitest'
 
 import { closeCreated } from '../../src/infra/sandbox-snapshot.js'

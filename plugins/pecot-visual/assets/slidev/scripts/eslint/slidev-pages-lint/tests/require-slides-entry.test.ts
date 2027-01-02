@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 import { onTestFinished, test } from 'vitest';
 import assert from 'node:assert';
 import fs from 'node:fs';

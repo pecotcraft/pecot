@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // commands/drawio/url.ts の integration test。
 // DI override で readFile をスタブし、view/edit、output の有無、エラー時の出力をカバーする。
 

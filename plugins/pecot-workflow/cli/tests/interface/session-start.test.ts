@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 /* eslint-disable security/detect-non-literal-fs-filename -- 見るのは一時リポ配下だけ */
 // session_start の振る舞いを、ツールをプロセス内で呼んで確かめる。
 import { existsSync } from 'node:fs'

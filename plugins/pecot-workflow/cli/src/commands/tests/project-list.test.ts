@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // project_list が返す文と、設定ファイル・.active・remote を読み取れないときの理由
 import path from 'node:path'
 

@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 import { RuleTester } from 'eslint';
 import * as vueParser from 'vue-eslint-parser';
 import requireTableCellBackground from '../lib/rules/require-table-cell-background.ts';

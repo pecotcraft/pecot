@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 import { TextlintKernel } from '@textlint/kernel'
 import { describe, expect, it } from 'vitest'
 import { SUMMARY_PREFIX } from '../src/findings.js'

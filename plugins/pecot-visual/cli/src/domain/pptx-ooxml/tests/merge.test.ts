@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 // merge_pptx.py の TS 移植版 (`src/domain/pptx-ooxml/merge.ts`) の unit test。
 // fixture は in-memory の Map<string, Buffer> で構築する (zip I/O は呼び出し側責務)。
 

@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 // 図形の検索の順位と、語の比べ方のテスト。配布する一覧での結果は infra/drawio/tests/shape-index.test.ts が確かめる。
 import { describe, expect, it } from 'vitest'
 

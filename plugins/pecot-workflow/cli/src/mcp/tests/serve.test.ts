@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- SDK の型は mutable */
 import { mkdirSync, realpathSync } from 'node:fs'
 import path from 'node:path'

@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 import type { RuntimeMessage } from 'allure-js-commons/sdk'
 import { getGlobalTestRuntime, MessageHolderTestRuntime, setGlobalTestRuntime } from 'allure-js-commons/sdk/runtime'
 import type { SyncTestRuntime, TestRuntime } from 'allure-js-commons/sdk/runtime'

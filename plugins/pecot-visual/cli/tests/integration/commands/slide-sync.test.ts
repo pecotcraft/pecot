@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // commands/slidev-project/sync.ts の integration test。実ファイル・実 symlink で sync を実行する。
 // plugin/node_modules を realpath で解決するので、plugin root の node_modules がインストール済みである前提とする。
 

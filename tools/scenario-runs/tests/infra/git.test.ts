@@ -1,3 +1,6 @@
+/**
+@module-tag system-integration
+*/
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのは mkdtemp で作った一時ディレクトリの下だけ */
 import { rmSync, symlinkSync } from 'node:fs'
 import path from 'node:path'

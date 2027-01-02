@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // generated.json の names（項目の名前の語彙）の検証。
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'

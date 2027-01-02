@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // `.pecotv` の下のドラフトを git の管理の対象から外す `ignoreDrafts` を、一時ディレクトリで確認する。
 
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのは mkdtemp で作った一時ディレクトリ配下のみ */

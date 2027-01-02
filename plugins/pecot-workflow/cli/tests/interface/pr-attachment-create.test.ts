@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // pr_attachment_create の振る舞いを、ツールをプロセス内で呼んで確かめる。git は一時リポ（origin は bare）で、実際の git を動かす。
 // 一時ブランチの ID と待ちの間隔は固定の値に差し替え、GitHub はサーバのテストダブルで置き換える。
 import { mkdirSync, writeFileSync } from 'node:fs'

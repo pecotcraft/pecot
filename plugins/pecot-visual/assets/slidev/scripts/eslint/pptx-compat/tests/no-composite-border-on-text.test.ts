@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 import { RuleTester } from 'eslint';
 import * as vueParser from 'vue-eslint-parser';
 import noCompositeBorderOnText from '../lib/rules/no-composite-border-on-text.ts';

@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // @vitest-environment jsdom
 /* eslint-disable unicorn/name-replacements -- DI で fake を注入するテスト */
 import type { Server } from 'node:http'

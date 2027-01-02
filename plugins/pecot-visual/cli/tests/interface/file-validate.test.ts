@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // フックが呼ぶ file_validate の応答のテスト。validator は実物を動かし、時間切れだけ spawnPromise で作る。
 
 /* eslint-disable security/detect-non-literal-fs-filename -- 一時ディレクトリの組み立てだけ */

@@ -1,4 +1,7 @@
 /* eslint-disable unicorn/name-replacements -- 対象ファイル名 error-utils.ts の踏襲 */
+/**
+@module-tag component
+*/
 import { describe, expect, it } from 'vitest'
 
 import { errorMessage, sanitizeErrorMessage } from '../error-utils.js'

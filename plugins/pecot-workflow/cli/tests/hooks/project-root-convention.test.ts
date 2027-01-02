@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 /* eslint-disable security/detect-non-literal-fs-filename -- 読むのは hooks 配下のみ */
 // hooks の基準ディレクトリ（CLAUDE_PROJECT_DIR）の解決の規約の静的な確認。
 import { globSync, readFileSync } from 'node:fs'

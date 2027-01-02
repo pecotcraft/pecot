@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 // commands/evidence-xlsx/create.ts の unit test。
 // fs は DI で差し替え、spec の読込・parse・検証の各失敗と成功時の結果を pin する。
 

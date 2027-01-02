@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 import { describe, expect, it } from 'vitest'
 
 import { canAssign, environmentFor, isExclusive, mainFileLocks } from '../../src/domain/parallel-assign.js'

@@ -40,7 +40,7 @@ from lane_targets import (  # noqa: E402
 )
 from scenario import given_step, then_step, when_step  # noqa: E402
 
-pytestmark = allure.feature("CI-WORKFLOW-CI")
+pytestmark = [allure.feature("CI-WORKFLOW-CI"), pytest.mark.component_integration]
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 
@@ -993,17 +993,6 @@ _PECOTV_TEST_LANES = {
                     "pecot-tools:test-features-aws",
                 },
             ),
-            # テストレベルの表は production から外すので、その project のテストスイートだけに届く (#813)。
-            (
-                "plugins/pecot-workflow/test-levels.txt",
-                {
-                    "pecot-workflow:test-mcp",
-                    "pecot-workflow:test-hooks",
-                    "pecot-workflow:test-release",
-                    "pecot-workflow:test-skills",
-                },
-            ),
-            ("libs/workflow-core/test-levels.txt", {"workflow-core:test-lib"}),
             # テスト環境のスクリプトと、それが読む spec は、vitest で確かめる test だけに届く (#562)。
             # sandbox-sweep.sh は、CI の test-features-github の job がテストの前と後に実行するので、そこにも届く (#1442)。
             (

@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 import { Server } from 'node:http'
 
 import { afterEach, describe, expect, it, vi } from 'vitest'

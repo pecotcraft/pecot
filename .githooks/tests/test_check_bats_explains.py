@@ -10,7 +10,7 @@ import allure
 import pytest
 from scenario import given_step, then_step, when_step
 
-pytestmark = allure.feature("GITHOOKS-HOOK-TEST_CODE")
+pytestmark = [allure.feature("GITHOOKS-HOOK-TEST_CODE"), pytest.mark.component_integration]
 
 _HOOK = Path(__file__).resolve().parents[1] / "pre-commit" / "check-bats-explains.py"
 

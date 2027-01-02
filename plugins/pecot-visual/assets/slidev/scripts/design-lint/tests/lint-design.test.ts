@@ -1,4 +1,7 @@
 /**
+@module-tag component-integration
+*/
+/**
  * lint-design.mjs（公式 linter のラッパー）を子プロセスで実行し終了コードを見る。
  * 公式 CLI は warning だけだと exit 0 になるため、ラッパーが exit 1 にすることを守る。
  */

@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのは一時ディレクトリ配下のみ */
 // review-finish の action を、inputs を置いてプロセス内で呼んで確かめる。GitHub はサーバのテストダブルにする。
 import { readFileSync, writeFileSync } from 'node:fs'

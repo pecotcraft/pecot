@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // infra/_shared/dependency-root.ts の unit test。同梱と永続層（`${データ置き場}/mcp-dist`）の 2 つの依存ルートの切り替えを固定する。
 // 依存ルートの判定は代表パッケージが引けるかで決まるので、一時ツリーにも実体を置く（tests/_helpers/dependency-probes.ts）。
 

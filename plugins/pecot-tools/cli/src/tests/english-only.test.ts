@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 // src の実行コード（tests を除く）の文字列に日本語が無いことを確かめる。利用者に見える文言は英語にそろえるため。
 import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'

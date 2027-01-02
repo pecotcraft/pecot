@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // infra/slidev-project/fs.ts の sync helper を一時 dir で単独検証する。
 // 対象は `writeGeneratedFiles`・`projectDirectoryExists`・`hasSlidesMd`。
 

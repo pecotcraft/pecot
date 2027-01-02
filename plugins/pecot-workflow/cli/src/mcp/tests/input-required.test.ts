@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // コマンドが投げた InputRequired を input_required の結果にし、呼び直しで答えと requestState をコマンドに渡す受け渡しを確かめる。
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- SDK の型は mutable */
 import { InMemoryTransport } from '@modelcontextprotocol/client'

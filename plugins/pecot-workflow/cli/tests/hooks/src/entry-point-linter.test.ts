@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのはケースの一時ディレクトリ配下のみ */
 // エントリーポイントリンターのテスト。
 // .githooks/pre-commit/check-entry-point-logic.sh の挙動を検証する。

@@ -1,7 +1,7 @@
 # session-start.sh のコンポーネント統合テスト。.pecotv が無いリポでは何も作らず、あるリポでは .gitignore を定義に書き直すことと、
 # Node.js のバージョンの案内を確かめる。
 
-# bats file_tags=feature:PV-HOOK-SESSION_START
+# bats file_tags=feature:PV-HOOK-SESSION_START,component-integration
 
 bats_require_minimum_version 1.5.0
 

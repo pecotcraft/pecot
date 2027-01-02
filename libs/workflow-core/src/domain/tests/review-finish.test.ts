@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 // review finish の結果の決め方と、止まったことを知らせるコメントの本文を確かめる。
 // 表は actions の定義書（`packages/pecot-actions/interface/authored.yaml`）の review-finish。
 

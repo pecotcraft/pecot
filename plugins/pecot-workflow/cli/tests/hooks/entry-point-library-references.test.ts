@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 /* eslint-disable security/detect-non-literal-fs-filename -- 読むのは hooks 配下と、ケースの一時ディレクトリ配下のみ */
 // hooks 全域のスクリプトが参照する src とテンプレが実在するかの静的な確認。抽出は _helpers/script-references.ts を使う。
 import { globSync, mkdirSync, readFileSync, symlinkSync } from 'node:fs'

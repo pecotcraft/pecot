@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // ボード操作の関数のテスト。GitHub はサーバのテストダブル（tests/fake-github）にする。期待結果は cli/tests/core/test_issue_board.py と同じ。
 import { describe, expect, it } from 'vitest'
 import { givenStep, givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../../tests/_helpers/step.js'

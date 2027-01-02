@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // pecot-github-ops.yml の operation の起動と結果の読み取りを、GitHub のテストダブルのサーバで確かめる。
 import { afterEach, describe, expect, it, vi } from 'vitest'
 

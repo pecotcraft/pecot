@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // tools/list に載る ツールのテスト。フックが呼ぶツールは、公開することだけを見る（応答は tests/interface/ のツールごとのテスト）。
 // ツールごとの期待結果は tool-cases/ にある。annotations の期待結果は、定義書 (interface/authored.yaml) の effects と idempotent の転記。
 

@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 import { onTestFinished, test } from 'vitest';
 import assert from 'node:assert';
 import path from 'node:path';

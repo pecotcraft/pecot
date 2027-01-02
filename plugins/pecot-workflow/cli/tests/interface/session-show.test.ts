@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのは一時ディレクトリ配下のみ */
 // session_show の振る舞いを、ツールをプロセス内で呼んで確かめる。GitHub は読まない。remote は ssh のテストダブルで一時の bare リポにつなぐ
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'

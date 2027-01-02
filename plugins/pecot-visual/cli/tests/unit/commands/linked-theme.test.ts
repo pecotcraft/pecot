@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 // ensureProjectThemeLinked の検証。
 // 取得・印の比較・張り直しは port を差し替える（I/O 境界）。Slidev のプロジェクトの読み取りはメモリ上の ThemeFiles。
 

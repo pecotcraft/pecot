@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // drawio_search のテスト。代表の例は features/pv-mcp-drawio-search.feature が確かめる。ここでは、件数と、項目の過不足を確かめる。
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

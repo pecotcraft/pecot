@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // SSO ログインレジストリのコンポーネント統合テスト。awscli のテストダブルを PATH の先頭へ置いて実プロセスで通す。
 // PATH を stub するため it.concurrent は使わない。各ケースで shutdown する。
 

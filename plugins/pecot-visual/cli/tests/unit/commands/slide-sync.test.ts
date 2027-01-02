@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // commands/slidev-project/sync.ts の unit test。
 // 入力エラーの reason と、結果の data・テーマの扱い・default deps factory を見る。
 

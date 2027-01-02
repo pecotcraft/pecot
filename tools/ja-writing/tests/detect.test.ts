@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 import { describe, expect, it } from 'vitest'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../living-docs/src/vitest/step.ts'
 import type { CaseFrames, Frame } from '../src/rules/no-omitted-argument/case-frames.ts'

@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 // .pecot 書き込み規約の確認（#666）。src 配下の .sh で mkdir を直接含むものが、許可した 2 ファイルだけであることを固定する。
 import path from 'node:path'
 

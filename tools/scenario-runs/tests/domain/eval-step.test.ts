@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 import { describe, expect, it } from 'vitest'
 
 import { stepInput, stepKind, unusedInputs } from '../../src/domain/eval-step.js'

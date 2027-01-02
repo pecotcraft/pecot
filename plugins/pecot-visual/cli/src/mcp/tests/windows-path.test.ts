@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 // toPosixPath の変換規則 (#1094)。env は基本的に引数で渡し、既定引数のルートを見る 1 件だけ vi.stubEnv + afterEach(vi.unstubAllEnvs) で隔離する。
 // process.env を直接汚すと、同一プロセスで動く他のテスト (contract / 各ツール) の mount root まで動かしうる。
 

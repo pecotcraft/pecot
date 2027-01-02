@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // lintText と pecot-text-lint が、ツールの文面確認と同じ規則名を返すことの統合テスト。ツールの文面確認は、各ツールのテストが見る。
 
 /* eslint-disable security/detect-non-literal-fs-filename -- 一時ディレクトリ配下のテスト生成物のみを触る */

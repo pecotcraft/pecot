@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 // queries.ts の 21 個が、Python の queries.py を記録した queries.json と逐語で一致することを固定する。
 // サーバのテストダブルの operation 対応表と矛盾しないことも固定する。
 import { parse, print } from 'graphql'

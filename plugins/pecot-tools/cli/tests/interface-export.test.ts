@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 /* eslint-disable security/detect-non-literal-fs-filename -- リポジトリ内の固定パスと mkdtemp の戻り値のみ扱う */
 import type { Tool } from '@modelcontextprotocol/client'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'

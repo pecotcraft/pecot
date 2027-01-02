@@ -16,7 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from attach import run_attached  # noqa: E402
 
-pytestmark = allure.feature("CI-WORKFLOW-COMMON")
+pytestmark = [allure.feature("CI-WORKFLOW-COMMON"), pytest.mark.component_integration]
 
 _ROOT = Path(__file__).resolve().parents[3]
 _GH = _ROOT / "tools/ci/src/gh"

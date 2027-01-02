@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // IssuesApi のテスト。GitHub はサーバのテストダブル（tests/fake-github）にする。
 // 対応する Python のテストは cli/tests/core/test_github.py（対応表は .pecot/work/1315/test-map-D2.md）。
 // get_issue_slim の期待結果は、同じ応答を Python の GitHubClient に渡して得た辞書。

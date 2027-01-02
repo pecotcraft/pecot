@@ -57,6 +57,7 @@ vitest・pytest・bats のテストのファイルには、テストの対象の
 - 指定のために、要件やシナリオを追加しない
 - 識別子は文字列のリテラルで記載する。変数や式で組み立てない
 - `node:test` で実行するテストには指定しない。Allure の結果を作成しないため
+- テストレベルも、同じファイルにタグで指定する。方法は `test-levels.md` の「テストレベルのタグ」にある
 - pre-commit の `check-test-feature` が、指定の無いファイル、2 つ以上の指定、`.feature` に無い識別子を報告し、commit を失敗させる
 
 ### vitest
@@ -71,18 +72,18 @@ testFeature('PW-MCP-ISSUE_CHECK')
 
 ### pytest
 
-import の後で、`pytestmark` に `allure.feature` を指定します。ほかのマークもあるファイルでは、リストに並べます。
+import の後で、`pytestmark` のリストに、`allure.feature` とテストレベルのマークを指定します。
 
 ```python
-pytestmark = allure.feature("CI-WORKFLOW-TEST_REPORT")
+pytestmark = [allure.feature("CI-WORKFLOW-TEST_REPORT"), pytest.mark.component_integration]
 ```
 
 ### bats
 
-ファイルの先頭に、bats の `file_tags` で指定します。
+ファイルの先頭に、bats の `file_tags` で指定します。テストレベルのタグも、同じ行に記載します。
 
 ```bash
-# bats file_tags=feature:GITHOOKS-HOOK-COMMIT
+# bats file_tags=feature:GITHOOKS-HOOK-COMMIT,component-integration
 ```
 
 ## 重大度

@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { type ChildStdin, childStdin, setChildStdin } from '../child-stdin.js'

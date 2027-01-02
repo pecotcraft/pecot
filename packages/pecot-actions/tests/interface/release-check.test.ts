@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのは一時ディレクトリ配下のみ */
 // release-check の action を、inputs を置いてプロセス内で呼んで確かめる。GitHub はサーバのテストダブルにする。
 // 利用者に約束する動作は、features/pa-action-release-check.feature のシナリオで確認する。

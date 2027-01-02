@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // github-ops の link-branch と stack-register を確かめる。
 import { describe, expect, it } from 'vitest'
 

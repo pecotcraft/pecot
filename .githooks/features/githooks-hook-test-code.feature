@@ -44,15 +44,31 @@ Feature: テストコードの検査（フック）
       And 「文字列を渡す @allure.title（題）が無い」が表示される
 
   @GITHOOKS-HOOK-TEST_CODE-005
-  Rule: check-test-levels は、test-levels.txt のテストレベルが ISTQB の 4 つの名前でなければ失敗する
+  Rule: check-test-levels は、もしテストのファイルのテストレベルがタグで 1 つに決まらないなら、commit を中止する
 
-    @component-integration @GITHOOKS-HOOK-TEST_CODE-005-001
-    Scenario: test-levels.txt に `e2e` のテストレベルを記載すると、commit を中止する
-      Given project の test-levels.txt に、テストレベルが `e2e` の行がある
-      When 開発者が、その test-levels.txt を commit する
+    @system @GITHOOKS-HOOK-TEST_CODE-005-002
+    Scenario: テストレベルを指定していない vitest のテストのファイルを追加すると、commit を中止する
+      Given 開発者が、タグでテストレベルを指定していない vitest のテストのファイルを追加している
+      When 開発者が commit する
       Then commit が中止される
-      And 違反した行の位置が表示される
+      And そのファイルのパスが表示される
       And 使用できる 4 つのテストレベルが表示される
+
+    @system @GITHOOKS-HOOK-TEST_CODE-005-003
+    Scenario: テストレベルのタグが `e2e` の bats のテストのファイルを追加すると、commit を中止する
+      Given 開発者が、テストレベルのタグが `e2e` の bats のテストのファイルを追加している
+      When 開発者が commit する
+      Then commit が中止される
+      And そのファイルのパスが表示される
+      And 使用できる 4 つのテストレベルが表示される
+
+    @system @GITHOOKS-HOOK-TEST_CODE-005-004
+    Scenario: コンポーネントテストとシステムテストのタグがある pytest のテストのファイルを追加すると、commit を中止する
+      Given 開発者が、コンポーネントテストとシステムテストの 2 つのタグがある pytest のテストのファイルを追加している
+      When 開発者が commit する
+      Then commit が中止される
+      And そのファイルのパスが表示される
+      And 指定された 2 つのテストレベルが表示される
 
   @GITHOOKS-HOOK-TEST_CODE-006
   Rule: check-test-feature は、もし機能の指定が無いテストのファイルがあるなら、commit を中止する
@@ -91,3 +107,15 @@ Feature: テストコードの検査（フック）
       When 開発者が commit する
       Then commit が中止される
       And テストのファイルのパスと、`CI-WORKFLOW-RELEASE` が表示される
+
+  @GITHOOKS-HOOK-TEST_CODE-009
+  Rule: check-test-levels は、もしシステム統合テストのファイルが target の設定に記載されていないなら、commit を中止する
+
+    @system @GITHOOKS-HOOK-TEST_CODE-009-001
+    Scenario: target の設定に記載していないシステム統合テストのファイルを追加すると、commit を中止する
+      Given 開発者が、タグでシステム統合テストを指定した vitest のテストのファイルを追加している
+      And どの target の設定にも、そのファイルの記載が無い
+      When 開発者が commit する
+      Then commit が中止される
+      And そのファイルのパスが表示される
+      And target の設定への記載の不足が表示される

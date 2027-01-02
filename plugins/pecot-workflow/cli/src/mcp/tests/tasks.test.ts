@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // 2026-07-28 の版でつなぎ、MCP の tasks を宣言したクライアントへ、長い待ちに入るツールが task で結果を返すことを確かめる。
 import { Client, InMemoryTransport } from '@modelcontextprotocol/client'
 import { TasksClientExtension } from '@modelcontextprotocol/client/ext/tasks'

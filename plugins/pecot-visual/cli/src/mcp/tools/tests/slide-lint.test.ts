@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // slide_lint のハンドラのコンポーネント統合テスト。tools/list 側の契約は src/mcp/tests/contract.test.ts が pin する。
 // 規則名の一致のテストだけが実物の eslint を動かす。ほかは EslintRunner をテストダブルにする。
 

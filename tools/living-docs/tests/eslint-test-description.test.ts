@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
@@ -42,6 +45,7 @@ ruleTester.run('test-description', testDescriptionRule, {
     { name: 'options が先にある呼び方で、説明が無ければ止める', code: 'it(\'t\', { timeout: 1 }, async () => { run() })', errors: [{ messageId: 'missing' }] },
     { name: 'timeout が後ろにある呼び方で、説明が無ければ止める', code: 'it(\'t\', async () => { run() }, 1000)', errors: [{ messageId: 'missing' }] },
     { name: 'each で回すテストも、説明が無ければ止める', code: 'it.each(rows)(\'%s\', () => { run() })', errors: [{ messageId: 'missing' }] },
+    { name: 'テンプレートリテラルの表を each で回すテストも、説明が無ければ止める', code: 'it.each`a\n${1}`(\'$a\', () => { run() })', errors: [{ messageId: 'missing' }] },
     { name: 'concurrent で修飾したテストも、説明が無ければ止める', code: 'test.concurrent(\'t\', async () => { run() })', errors: [{ messageId: 'missing' }] },
     { name: 'await の無い説明は先頭の並びと見なさず、止める', code: 'it(\'t\', async () => { explains(\'説明です。\') })', errors: [{ messageId: 'missing' }, { messageId: 'notLeading' }] },
     { name: '先頭の並びの外で渡した説明を止める', code: 'it(\'t\', async () => { run(); await explains(\'説明です。\') })', errors: [{ messageId: 'missing' }, { messageId: 'notLeading' }] },

@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 import { rm } from 'node:fs/promises'
 import path from 'node:path'
 import type { TextlintRuleModule } from '@textlint/types'

@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // tracker-sync の source issue-surface（PA-TRACKER-SYNC-100〜113）を、action の処理をプロセス内で呼んで確かめる。
 // GitHub はサーバのテストダブルにし、公開スキーマと OpenAPI の取得は fetch を差し替える。
 import path from 'node:path'

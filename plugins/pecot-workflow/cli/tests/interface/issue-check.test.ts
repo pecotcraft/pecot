@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // issue_check の振る舞いを、MCP のツールの結果で確かめる。前後比較（FR-020）の入力は、消した issue_create・issue_check の golden の書き込みを写したもの。
 import { describe, expect, it } from 'vitest'
 import { z } from 'zod'

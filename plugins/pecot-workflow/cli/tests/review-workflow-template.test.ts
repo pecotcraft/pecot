@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // 配布する pecot-review.yml の形を確かめる。
 // actionlint は pre-commit が掛ける。
 // .pre-commit-config.yaml の actionlint-system が、pecot-actions のワークフローも対象にする。

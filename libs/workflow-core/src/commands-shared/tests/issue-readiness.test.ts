@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // Issue の前提の読み取りと判定。GitHub はサーバのテストダブルにする。
 import { describe, expect, it } from 'vitest'
 import { givenStep, givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../../tests/_helpers/step.js'

@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 import { RuleTester } from 'eslint';
 import * as vueParser from 'vue-eslint-parser';
 import requireResolveAssetPath from '../lib/rules/require-resolve-asset-path.ts';

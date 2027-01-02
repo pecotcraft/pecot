@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 // InProcessSlidevPptxPipeline の挙動 unit test。convertToPptx を DI で stub し、success / runtime error / timeout abort の 3 つの結末をカバーする。
 
 import { describe, expect, it, vi } from 'vitest'

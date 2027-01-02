@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 import { describe, expect, it } from 'vitest'
 import { diffGenerated, formatStale } from '../src/domain/diff.js'
 import { generatedFileSchema } from '../src/domain/schema.js'

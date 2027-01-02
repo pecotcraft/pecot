@@ -3,7 +3,7 @@ import path from 'node:path'
 import { configDefaults, defineConfig } from 'vitest/config'
 
 import { allureReporter } from '../../../tools/living-docs/src/vitest/allure-reporter.js'
-import { coverageThresholds, selectTestFiles } from '../../../tools/living-docs/src/vitest/test-levels.js'
+import { coverageThresholds, testLevelTags } from '../../../tools/living-docs/src/vitest/test-levels.js'
 import { readBaseline } from './tests/parity/baseline.js'
 
 // 行カバレッジは、移行前の Python の CLI の値を下回らせない。
@@ -13,14 +13,13 @@ const MINIMUM_LINE_COVERAGE = Math.max(readBaseline().cli.lineCoverage, 90)
 // root に書くと、インラインの project が継承して配列を連結するため。
 export default defineConfig({
   test: {
+    tags: testLevelTags,
     projects: [
       {
         test: {
           name: 'cli',
-          ...selectTestFiles({
-            include: ['src/**/tests/**/*.test.ts', 'tests/*.test.ts', 'tests/output/**/*.test.ts', 'tests/parity/**/*.test.ts', 'tests/fake-github/**/*.test.ts', 'tests/interface/**/*.test.ts', 'tests/mcp/**/*.test.ts', 'tests/sandbox/**/*.test.ts'],
-            exclude: ['node_modules/**', 'dist/**'],
-          }, import.meta.dirname, path.resolve(import.meta.dirname, '..')),
+          include: ['src/**/tests/**/*.test.ts', 'tests/*.test.ts', 'tests/output/**/*.test.ts', 'tests/parity/**/*.test.ts', 'tests/fake-github/**/*.test.ts', 'tests/interface/**/*.test.ts', 'tests/mcp/**/*.test.ts', 'tests/sandbox/**/*.test.ts'],
+          exclude: ['node_modules/**', 'dist/**'],
           env: { PECOT_TEST_LEVELS: '' },
           setupFiles: [path.resolve(import.meta.dirname, '../../../tools/living-docs/src/vitest/unique-titles.ts')],
         },

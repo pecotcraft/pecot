@@ -16,7 +16,7 @@ import allure
 import pytest
 from scenario import given_step, then_step, when_step
 
-pytestmark = allure.feature("GITHOOKS-HOOK-VERSION_PLAN")
+pytestmark = [allure.feature("GITHOOKS-HOOK-VERSION_PLAN"), pytest.mark.component_integration]
 
 
 def _make_plan(path: Path) -> None:

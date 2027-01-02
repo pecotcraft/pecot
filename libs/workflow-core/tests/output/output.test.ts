@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // 共通の出力関数が、期待の行の一覧（cases.json）どおりに出すことを確かめる。
 import { readFileSync } from 'node:fs'
 import path from 'node:path'

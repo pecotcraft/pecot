@@ -1,6 +1,6 @@
 # user-prompt-expansion.sh が対象にするリポジトリのコンポーネント統合テスト。git はテストダブルに替える。
 
-# bats file_tags=feature:PV-HOOK-USER_PROMPT_EXPANSION
+# bats file_tags=feature:PV-HOOK-USER_PROMPT_EXPANSION,component-integration
 
 bats_require_minimum_version 1.5.0
 

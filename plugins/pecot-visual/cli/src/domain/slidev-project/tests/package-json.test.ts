@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 // projectPackageJsonSource の検証。name・version・private・type と、テーマ 1 つだけの dependencies を書くことを固定する。
 
 import { describe, expect, it } from 'vitest'

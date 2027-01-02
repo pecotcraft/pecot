@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 import { describe, expect, it } from 'vitest'
 
 import { caretRangeOutside, caretRangeViolation } from '../../_helpers/caret-range.js'

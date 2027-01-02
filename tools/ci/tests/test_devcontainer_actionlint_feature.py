@@ -16,13 +16,14 @@ import tarfile
 from pathlib import Path
 
 import allure
+import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from attach import run_attached  # noqa: E402
 from scenario import given_step, then_step, when_step  # noqa: E402
 
-pytestmark = allure.feature("CI-ALL-RUNTIME_ENVIRONMENT")
+pytestmark = [allure.feature("CI-ALL-RUNTIME_ENVIRONMENT"), pytest.mark.component_integration]
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 _INSTALL_SH = _REPO_ROOT / ".devcontainer" / "features" / "actionlint" / "install.sh"

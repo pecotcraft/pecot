@@ -1,7 +1,7 @@
 # audit-mcp-dist.sh と npm の実物のやり取りの検証。監査先はローカルのモックで、2 ツリーとも fixture を渡す。
 # npm をテストダブルに替えた検証は audit-mcp-dist.bats にある。
 
-# bats file_tags=feature:CI-WORKFLOW-RELEASE
+# bats file_tags=feature:CI-WORKFLOW-RELEASE,system-integration
 
 bats_require_minimum_version 1.5.0
 

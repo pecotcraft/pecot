@@ -1,6 +1,6 @@
 # pre-tool-use-skill.sh が、Skill ツールのスキル名から pecot-visual のスキルを判定することを確かめる。
 
-# bats file_tags=feature:PV-HOOK-PRE_TOOL_USE
+# bats file_tags=feature:PV-HOOK-PRE_TOOL_USE,component-integration
 
 bats_require_minimum_version 1.5.0
 
@@ -85,7 +85,7 @@ assert_foreign_skill_ignored() {
     assert [ ! -d "$PROJ/.pecotv" ]
 }
 
-bats_test_function --description "自プラグインのスキルでない名前 w-pr を渡すと、スルーする" -- assert_foreign_skill_ignored "w-pr"
-bats_test_function --description "自プラグインのスキルでない名前 v-no-such-skill を渡すと、スルーする" -- assert_foreign_skill_ignored "v-no-such-skill"
-bats_test_function --description "自プラグインのスキルでない名前 ../hooks を渡すと、スルーする" -- assert_foreign_skill_ignored "../hooks"
-bats_test_function --description "自プラグインのスキルでない空の名前を渡すと、スルーする" -- assert_foreign_skill_ignored ""
+bats_test_function --tags component-integration --description "自プラグインのスキルでない名前 w-pr を渡すと、スルーする" -- assert_foreign_skill_ignored "w-pr"
+bats_test_function --tags component-integration --description "自プラグインのスキルでない名前 v-no-such-skill を渡すと、スルーする" -- assert_foreign_skill_ignored "v-no-such-skill"
+bats_test_function --tags component-integration --description "自プラグインのスキルでない名前 ../hooks を渡すと、スルーする" -- assert_foreign_skill_ignored "../hooks"
+bats_test_function --tags component-integration --description "自プラグインのスキルでない空の名前を渡すと、スルーする" -- assert_foreign_skill_ignored ""

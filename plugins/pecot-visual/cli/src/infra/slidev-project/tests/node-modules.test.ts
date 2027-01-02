@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // linkNodeModules の張り方を固定する。
 // Slidev のプロジェクトの node_modules は実ディレクトリで、項目ごとに依存ルートかテーマの置き場へ相対 symlink を張る。
 

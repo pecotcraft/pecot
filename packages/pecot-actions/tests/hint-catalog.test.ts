@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 /* eslint-disable security/detect-non-literal-fs-filename -- 読むのはこのリポの action.yml だけ */
 // lib の案内の一覧の action の形が、action.yml の inputs と合うかを確かめる。
 import { readFileSync } from 'node:fs'

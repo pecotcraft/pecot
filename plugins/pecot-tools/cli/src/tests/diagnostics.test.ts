@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 // 診断行の共通の関数が、期待の行の一覧（tests/diagnostics-cases.json）どおりに出すことを確かめる。
 import { readFileSync } from 'node:fs'
 import path from 'node:path'

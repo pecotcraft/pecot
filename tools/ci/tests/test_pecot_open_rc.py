@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from attach import read_output, run_attached  # noqa: E402
 
-pytestmark = allure.feature("CI-COMMAND-PECOT_RC")
+pytestmark = [allure.feature("CI-COMMAND-PECOT_RC"), pytest.mark.component_integration]
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 _TMUX_DIR = _REPO_ROOT / ".devcontainer" / "tmux"

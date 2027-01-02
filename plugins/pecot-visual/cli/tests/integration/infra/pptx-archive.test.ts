@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // 本物の yauzl + yazl を相手にした integration test。モック禁止。
 
 /* eslint-disable security/detect-non-literal-fs-filename -- テスト内のファイル参照は信頼できる */

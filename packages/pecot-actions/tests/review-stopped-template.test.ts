@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 // review-finish が埋める src/templates/ の 2 つのテンプレートが、埋めるプレースホルダをすべて含むかを確かめる。
 import { describe, expect, it } from 'vitest'
 

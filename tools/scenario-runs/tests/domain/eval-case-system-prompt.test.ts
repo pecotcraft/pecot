@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 import { describe, expect, it } from 'vitest'
 
 import { evalCaseFiles } from '../../src/domain/eval-case.js'

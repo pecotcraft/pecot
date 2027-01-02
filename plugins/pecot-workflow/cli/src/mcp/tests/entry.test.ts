@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // サーバの起動ファイル（src/main.ts）と、package.json の bin の形。実プロセスでの起動は features/pw-mcp-common.feature のシナリオが見る。
 /* eslint-disable security/detect-non-literal-fs-filename -- 読むのは cli の固定のファイルと一時ディレクトリ配下のみ */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'

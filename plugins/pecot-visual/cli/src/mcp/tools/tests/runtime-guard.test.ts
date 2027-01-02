@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // 実行時依存の準備の処理 (ensureRuntimeDependencies) のコンポーネント統合テスト。npm install はテストダブルに差し替える。
 // ツールへの接続は、各ツールのテストが見る。
 

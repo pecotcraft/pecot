@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 // commands/slidev-project/lint.ts の errorToReason の unit test。
 // テーマの解決・宣言の失敗は theme-<reason> の形で載る。
 

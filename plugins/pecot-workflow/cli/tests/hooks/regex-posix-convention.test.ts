@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 /* eslint-disable security/detect-non-literal-fs-filename -- 読むのは hooks 配下のみ */
 // hooks の `[[ =~ ]]` 用 ERE で、glibc 拡張の \s・\S を使っていないことの静的な確認。
 // 例外は grep の -P（PCRE）と jq の test 関数（Oniguruma）の行だけ。走査はコメントを除いたコード行に対して行う。

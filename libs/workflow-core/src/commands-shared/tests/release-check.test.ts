@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // リリース前の確認 runReleaseCheck。GitHub はサーバのテストダブルにする。
 // 利用者に約束する動作は、packages/pecot-actions/features/pa-action-release-check.feature のシナリオで確認する。
 import { describe, expect, it, vi } from 'vitest'

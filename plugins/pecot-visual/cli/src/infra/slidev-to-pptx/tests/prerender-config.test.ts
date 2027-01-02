@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 import { describe, expect, it } from 'vitest'
 
 import { prerenderConfig, type PrerenderConfig, type PrerenderTarget, type WaitStrategy } from '../prerender-config.js'

@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 import { describe, expect, it } from 'vitest'
 
 import { githubOpsRuns, isProjectLinked, isStackRegistered, unexpectedOperations } from '../../src/infra/github-ops-runs.js'

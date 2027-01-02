@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // infra/slidev-project/eslint-runner.ts の unit test。eslint bin を argv / cwd を出力する stub に差し替え、
 // 子プロセスへ渡す引数と cwd=Slidev のプロジェクトを実 spawn で検証する。
 

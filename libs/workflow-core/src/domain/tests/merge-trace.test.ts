@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 // 前提の PR が開発ブランチ以外へマージされたときの判定
 import { describe, expect, it } from 'vitest'
 import { explains } from '../../../tests/_helpers/explains.js'

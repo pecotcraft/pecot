@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // slide create のテーマの取得・宣言の失敗が、原因ごとの reason と文言で返り、生成先を壊さないことを固定する。
 // 取得は fetchTheme の port を差し替え、宣言の読み取りは一時ディレクトリの実ファイルを読む。
 

@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 /* eslint-disable unicorn/no-null -- exitCode は SpawnResult 契約で null（spawn 失敗・シグナル終了）を取る */
 import { describe, expect, it } from 'vitest'
 

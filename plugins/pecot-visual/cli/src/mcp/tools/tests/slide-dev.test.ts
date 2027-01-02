@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // slide_dev ツールと、その実体である dev サーバレジストリの unit test。子プロセス・空きポート・HTTP プローブは DevServerDependencies 越しに差し替える。
 // 実 slidev の起動と、MCP サーバの終了で孤児を残さないことは in-process では観測できず、features/pv-mcp-slide-dev.feature が持つ。
 

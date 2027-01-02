@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 import { RuleTester } from 'eslint';
 import * as vueParser from 'vue-eslint-parser';
 import requireChildBorderRadiusInRoundedContainer from '../lib/rules/require-child-border-radius-in-rounded-container.ts';

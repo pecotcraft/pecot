@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // ReposApi のテスト。GitHub はサーバのテストダブル（tests/fake-github）にする。
 // 対応する Python のテストは cli/tests/core/test_github.py（対応表は .pecot/work/1315/test-map-D2.md）。
 // 要求の本文・変数は、cli/core/github/repos.py を読んで写した。

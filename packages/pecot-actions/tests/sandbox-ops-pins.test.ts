@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのは一時ディレクトリの中だけ */
 import { readFileSync } from 'node:fs'
 import path from 'node:path'

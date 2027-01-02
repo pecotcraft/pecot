@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // infra/_shared/runtime-install.ts の unit test。実際の npm install（600MB 級）は実行せず、「何を install 対象にするか」と「install 先の package.json を必ず用意すること」を固定する。
 // 実取得を伴う確認は #982 の CUJ 2 が持つ。
 

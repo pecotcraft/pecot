@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // 入力の誤りの文が、ツールの入力名で案内すること
 import { describe, expect, it } from 'vitest'
 

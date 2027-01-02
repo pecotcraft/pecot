@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // Chromium の起動に要る OS のライブラリの不足の検出と、コマンドの案内のテスト。子プロセス (run) は差し替える。
 
 import { describe, expect, it } from 'vitest'

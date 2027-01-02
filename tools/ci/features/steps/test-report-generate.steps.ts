@@ -154,17 +154,15 @@ const LEVELS: readonly string[] = ['component', 'component-integration', 'system
 
 const TEST_FILE = 'tests/a.bats'
 
-function writeProject(world: FeatureRun, table: string): void {
-  const project = path.join(world.fixture, 'alpha')
-  mkdirSync(path.join(project, path.dirname(TEST_FILE)), { recursive: true })
-  writeFileSync(path.join(project, 'project.json'), '{ "name": "alpha" }\n')
-  writeFileSync(path.join(project, 'test-levels.txt'), table)
-  writeFileSync(path.join(project, TEST_FILE), '')
+function writeTestFile(world: FeatureRun, content: string): void {
+  const file = path.join(world.fixture, 'alpha', TEST_FILE)
+  mkdirSync(path.dirname(file), { recursive: true })
+  writeFileSync(file, content)
 }
 
 Given('テストのファイルのテストレベルが、system に設定されている', function (this: CiWorld) {
   const state = featureRun(this)
-  writeProject(state, `component tests/\nsystem ${TEST_FILE}\n`)
+  writeTestFile(state, '# bats file_tags=feature:CI-WORKFLOW-TEST_REPORT,system\n')
 })
 
 Given('4 つのテストレベルのテストの結果が、1 件ずつある', function (this: CiWorld) {
@@ -188,7 +186,7 @@ Given('4 つのテストレベルのテストの結果が、1 件ずつある', 
 })
 
 When('開発者が、そのファイルのテストの結果を記録する', function (this: CiWorld) {
-  execute(this, `source tools/ci/src/test_report/allure-result.sh && allure_result_layer alpha/${TEST_FILE} "$FIXTURE"`)
+  execute(this, `source tools/ci/src/test_report/allure-result.sh && allure_result_layer "$FIXTURE/alpha/${TEST_FILE}"`)
 })
 
 When('開発者が、テストレポートのグラフを作成する', function (this: CiWorld) {

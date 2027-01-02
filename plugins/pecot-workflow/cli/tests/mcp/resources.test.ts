@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 // テンプレートの resource（resources/list・resources/read）と、initialize で返す capabilities・instructions を確かめる。
 import { ProtocolError } from '@modelcontextprotocol/client'
 import { afterEach, describe, expect, it } from 'vitest'

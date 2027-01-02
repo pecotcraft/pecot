@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのは mkdtemp で作った一時ディレクトリの下だけ */
 /* eslint-disable unicorn/no-null -- 記録の JSON の eval の null */
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'

@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 // 公式の MCP の読み取りの結果から、Issue 1 件の前提をそろえて判定する処理の振る舞い。
 import { describe, expect, it } from 'vitest'
 

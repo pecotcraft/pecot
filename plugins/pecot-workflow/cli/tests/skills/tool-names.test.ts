@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 // スキル・エージェントの本文に出るツール名が、TOOLS に実在することを確かめる。
 // あわせて、`pecot <サブコマンド>` の書き方（R-19）が本文に残らないことを確かめる。
 import { globSync, readFileSync } from 'node:fs'

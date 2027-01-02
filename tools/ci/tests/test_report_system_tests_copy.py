@@ -7,10 +7,11 @@ from pathlib import Path
 from typing import Any
 
 import allure
+import pytest
 import yaml
 from scenario import given_step, then_step, when_step
 
-pytestmark = allure.feature("CI-WORKFLOW-TEST_REPORT")
+pytestmark = [allure.feature("CI-WORKFLOW-TEST_REPORT"), pytest.mark.component]
 
 _WORKFLOWS = Path(__file__).resolve().parents[3] / ".github/workflows"
 

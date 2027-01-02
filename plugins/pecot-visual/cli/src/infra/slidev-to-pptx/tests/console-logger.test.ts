@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 import { Writable } from 'node:stream'
 
 import { describe, expect, it } from 'vitest'

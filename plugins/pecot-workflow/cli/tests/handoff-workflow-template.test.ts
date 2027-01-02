@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // 配布する pecot-handoff.yml が、安全な形を保つことを確かめる。
 // actionlint は pre-commit が掛ける。
 // .pre-commit-config.yaml の actionlint-system が、pecot-actions のワークフローも対象にする。

@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 import { describe, expect, it } from 'vitest'
 import { buildRules, EXCLUDED_RULE_IDS, lintText } from '../index.js'
 import type { TextMode } from '../index.js'

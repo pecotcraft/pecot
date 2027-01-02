@@ -45,6 +45,8 @@ _LEVELS = {
     "system": "システムテスト",
     "system-integration": "システム統合テスト",
 }
+# allure-pytest が、テストレベルのマークの名前を tag に記録する。同じ値が layer にある
+_LEVEL_MARKS = frozenset(level.replace("-", "_") for level in _LEVELS)
 # 階層のラベル。この順に、allurerc.mjs の groupBy に指定する
 HIERARCHY = ("epic", "scope", "feature", "group", "story", "scenario", "level")
 # グラフの集計だけに使用するラベル
@@ -127,6 +129,10 @@ def _is_behavior_tag(label: Mapping[str, object]) -> bool:
     return label.get("name") == "tag" and is_id
 
 
+def _is_level_tag(label: Mapping[str, object]) -> bool:
+    return label.get("name") == "tag" and label.get("value") in _LEVEL_MARKS
+
+
 def _below_feature(labels: list[dict[str, object]]) -> tuple[str, dict[str, str]]:
     """機能の識別子と、機能の下の段のラベル。"""
     tags = (_SCENARIO_TAG.fullmatch(tag) for tag in _values(labels, "tag"))
@@ -159,7 +165,7 @@ def _place(labels: list[dict[str, object]]) -> dict[str, str]:
 
 def relabel(result: Mapping[str, object], suite: Suite) -> dict[str, object]:
     """階層と重大度のラベルを付けた、結果の写しを返す。"""
-    labels = _labels(result)
+    labels = [label for label in _labels(result) if not _is_level_tag(label)]
     # 階層を実行中に付けていた前のコミットの結果には、epic と、前の規約で決めた重大度と、振る舞いの項目の ID がある。
     # その重大度は、テストのコードに指定した重大度と区別できないので、今の規約で決め直す
     is_old = any(label.get("name") == "epic" for label in labels)

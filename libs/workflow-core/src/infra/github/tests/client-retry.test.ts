@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- node:http の型は readonly にできない */
 // GitHubClientBase の再送のテスト。再送の前の待機は、待たずに時間だけを記録するテストダブルにする。
 import { createServer } from 'node:http'

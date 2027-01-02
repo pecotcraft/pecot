@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 import { describe, expect, it } from 'vitest'
 
 import { featureProject, featuresDirectory, isRunRecord, recordPath, scenarioProject } from '../../src/domain/projects.js'

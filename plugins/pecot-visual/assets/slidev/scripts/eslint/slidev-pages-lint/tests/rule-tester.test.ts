@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // 12 規則を実 ESLint（RuleTester）で通すテスト。
 //
 // 規則本体の create() を mock context で呼ぶテストは、次の 2 つを通らない。

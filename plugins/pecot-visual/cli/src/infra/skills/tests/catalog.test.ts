@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // 同梱するスキルの読み込みの、失敗のテスト。配信の結果は features/pv-mcp-skill-resources.feature が確かめる。
 /* eslint-disable security/detect-non-literal-fs-filename -- 一時ディレクトリの中の固定の名前だけを扱う */
 import { mkdirSync, writeFileSync } from 'node:fs'

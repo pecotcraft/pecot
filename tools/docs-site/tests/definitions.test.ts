@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { validateDefinitions } from '../src/domain/validate.js'

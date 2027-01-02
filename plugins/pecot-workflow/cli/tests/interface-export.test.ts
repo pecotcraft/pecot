@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- zod の型は変えられない */
 /* eslint-disable security/detect-non-literal-fs-filename -- 読むのは一時ファイルと定義書 */
 // 定義書の書き出しの形と、--check / --write の動きを確かめる。

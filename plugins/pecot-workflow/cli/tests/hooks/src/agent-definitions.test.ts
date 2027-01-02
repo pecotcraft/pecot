@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 /* eslint-disable security/detect-non-literal-fs-filename -- 読むのはリポジトリ内の定義ファイルのみ */
 // エージェント定義（agents/*.md）とスキル定義（skills/*/SKILL.md）の frontmatter の検証。
 // frontmatter は YAML 1.1 で読む。

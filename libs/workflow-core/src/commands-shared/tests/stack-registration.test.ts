@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 import { describe, expect, it } from 'vitest'
 
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'

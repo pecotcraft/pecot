@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 import { RuleTester } from 'eslint';
 import * as vueParser from 'vue-eslint-parser';
 import noDecorativeBarElement from '../lib/rules/no-decorative-bar-element.ts';

@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 import { writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'

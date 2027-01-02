@@ -112,6 +112,7 @@
         "{workspaceRoot}/tools/living-docs/src/vitest/allure-reporter.ts",
         "{workspaceRoot}/tools/living-docs/src/vitest/report-labels.ts",
         "{workspaceRoot}/tools/living-docs/src/vitest/test-levels.ts",
+        "{workspaceRoot}/tools/living-docs/bin/vitest-level-args.sh",
         "{workspaceRoot}/tools/living-docs/src/vitest/attach.ts",
         "{workspaceRoot}/tools/living-docs/src/vitest/explains.ts",
         "{workspaceRoot}/tools/living-docs/src/vitest/test-feature.ts",
@@ -140,7 +141,7 @@
         "systemIntegrationTests": ["tools/scenario-runs/tests/infra/git.test.ts"]
       },
       "options": {
-        "command": "rm -rf test-results/test-lib/allure-results && pnpm exec vitest run --coverage && bash ../ci/src/test_report/step-gate.sh test-results/test-lib/allure-results",
+        "command": "rm -rf test-results/test-lib/allure-results && pnpm exec vitest run --coverage $(bash ../living-docs/bin/vitest-level-args.sh) && bash ../ci/src/test_report/step-gate.sh test-results/test-lib/allure-results",
         "cwd": "tools/scenario-runs"
       }
     }

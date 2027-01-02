@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // drawio_export のハンドラのコンポーネント統合テスト。embed export・ブラウザ・ダウンロードはテストダブルに差し替える。
 // tools/list を通した契約は src/mcp/tests/contract.test.ts が持つ。
 

@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // slide_page ツールのハンドラのコンポーネント統合テスト。fixture テーマ（with-declaration）の複製を node_modules/<name> に symlink した Slidev のプロジェクトに対し、ハンドラを直接呼ぶ。
 // 複製にするのは、参照 yaml を足したり壊したりするケースがあるため。tools/list に載る形は src/mcp/tests/contract.test.ts が pin する。
 

@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 // pr_wait が待ちを終える語を決める関数を、値だけを渡して確かめる。
 import { describe, expect, it } from 'vitest'
 

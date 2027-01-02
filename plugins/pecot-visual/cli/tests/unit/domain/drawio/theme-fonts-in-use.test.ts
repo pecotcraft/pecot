@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 // domain/drawio/url.ts の themeFontsInUse に対するテスト。
 
 import { expect, it } from 'vitest'

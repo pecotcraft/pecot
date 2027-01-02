@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // infra/slidev-theme/store.ts の test。git と pnpm はテストダブルに替え、patch-package は本体の依存の実物を使う。
 // git と pnpm の実物とのやり取りは features/pv-mcp-slide-create.feature のシナリオが確かめる。
 

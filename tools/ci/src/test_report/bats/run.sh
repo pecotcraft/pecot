@@ -23,40 +23,28 @@ if ! command -v parallel > /dev/null 2>&1; then
 fi
 JOBS=$(($(nproc) * 4))
 
-# PECOT_TEST_LEVELS の範囲のテストレベルのファイルだけを残す。値の意味は tools/scenario-runs/src/cucumber/test-levels.mjs と同じ。
-in_range() {
-    local layer
-    layer="$(allure_result_layer "$(allure_result_relpath "$1" "$ROOT")" "$ROOT")"
-    case "$LEVELS" in
-        exclude-system-integration) [ "$layer" != system-integration ] ;;
-        only-system-integration) [ "$layer" = system-integration ] ;;
-    esac
-}
+# PECOT_TEST_LEVELS の範囲のテストレベルのテストだけを、タグで選択する。値の意味は tools/scenario-runs/src/cucumber/test-levels.mjs と同じ。
+filter=()
 case "$LEVELS" in
-    "" | exclude-system-integration | only-system-integration) ;;
+    "") ;;
+    exclude-system-integration) filter=(--filter-tags '!system-integration') ;;
+    only-system-integration) filter=(--filter-tags system-integration) ;;
     *)
         echo "ERROR: PECOT_TEST_LEVELS は exclude-system-integration か only-system-integration です: $LEVELS" >&2
         exit 2
         ;;
 esac
-files=("$@")
-if [ -n "$LEVELS" ]; then
-    files=()
-    for file in "$@"; do
-        ! in_range "$file" || files+=("$file")
-    done
-fi
 
 work=""
 trap 'rm -rf "$work"' EXIT
 
 failed=()
 missing=()
-for file in "${files[@]}"; do
+for file in "$@"; do
     echo "==> bats $file"
     rc=0
     if [ -z "$RESULTS" ]; then
-        "$BATS" --jobs "$JOBS" "$file" || rc=$?
+        "$BATS" --jobs "$JOBS" "${filter[@]}" "$file" || rc=$?
         [ "$rc" -eq 0 ] || failed+=("$file (exit $rc)")
         continue
     fi
@@ -65,7 +53,7 @@ for file in "${files[@]}"; do
     start="$(allure_result_now_ms)"
     # stderr はそのまま流し、読み込みで止まったときの理由に添える写しを取る。
     {
-        PECOT_BATS_REPORT=1 PECOT_BATS_ATTACHMENTS="$work/attachments" "$BATS" --jobs "$JOBS" -T --formatter tap --report-formatter "$FORMATTER" --output "$work" "$file" \
+        PECOT_BATS_REPORT=1 PECOT_BATS_ATTACHMENTS="$work/attachments" "$BATS" --jobs "$JOBS" "${filter[@]}" -T --formatter tap --report-formatter "$FORMATTER" --output "$work" "$file" \
             2>&1 1>&3 3>&- | tee "$work/stderr" >&2 3>&-
         rc="${PIPESTATUS[0]}"
     } 3>&1
@@ -77,7 +65,7 @@ for file in "${files[@]}"; do
         rel="$(allure_result_relpath "$file" "$ROOT")"
         allure_result_write "$RESULTS" "$rel" bats broken "読み込む" \
             "bats がテストを読み込めず、終了コード $rc で終わった" "$start" "$(allure_result_now_ms)" "" \
-            "$(tail -n 20 "$work/stderr" 2> /dev/null)" "$(allure_result_layer "$rel" "$ROOT")" \
+            "$(tail -n 20 "$work/stderr" 2> /dev/null)" "$(allure_result_layer "$file")" \
             "$(allure_result_feature "$file")" "" "" ""
     fi
     while IFS= read -r line; do

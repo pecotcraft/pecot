@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 

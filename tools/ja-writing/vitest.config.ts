@@ -3,9 +3,11 @@ import path from 'node:path'
 import { configDefaults, defineConfig } from 'vitest/config'
 
 import { allureReporter } from '../living-docs/src/vitest/allure-reporter.ts'
+import { testLevelTags } from '../living-docs/src/vitest/test-levels.ts'
 
 export default defineConfig({
   test: {
+    tags: testLevelTags,
     reporters: [
       ...configDefaults.reporters,
       // interface-env: NX_TASK_TARGET_PROJECT NX_TASK_TARGET_TARGET

@@ -167,11 +167,11 @@
       "executor": "nx:run-commands",
       "inputs": [
         { "env": "PECOT_TEST_LEVELS" },
-        "{projectRoot}/test-levels.txt",
         "{workspaceRoot}/tools/living-docs/src/vitest/unique-titles.ts",
         "{workspaceRoot}/tools/living-docs/src/vitest/allure-reporter.ts",
         "{workspaceRoot}/tools/living-docs/src/vitest/report-labels.ts",
         "{workspaceRoot}/tools/living-docs/src/vitest/test-levels.ts",
+        "{workspaceRoot}/tools/living-docs/bin/vitest-level-args.sh",
         "{workspaceRoot}/tools/living-docs/src/vitest/attach.ts",
         "{workspaceRoot}/tools/living-docs/src/vitest/explains.ts",
         "{workspaceRoot}/tools/living-docs/src/vitest/test-feature.ts",
@@ -231,7 +231,6 @@
     "test-skills": {
       "executor": "nx:run-commands",
       "inputs": [
-        "{projectRoot}/test-levels.txt",
         "{workspaceRoot}/tools/living-docs/src/vitest/unique-titles.ts",
         "{workspaceRoot}/tools/living-docs/src/vitest/allure-reporter.ts",
         "{workspaceRoot}/tools/living-docs/src/vitest/report-labels.ts",
@@ -279,7 +278,6 @@
     "test-hooks": {
       "executor": "nx:run-commands",
       "inputs": [
-        "{projectRoot}/test-levels.txt",
         "{workspaceRoot}/tools/living-docs/src/vitest/unique-titles.ts",
         "{workspaceRoot}/tools/living-docs/src/vitest/allure-reporter.ts",
         "{workspaceRoot}/tools/living-docs/src/vitest/report-labels.ts",
@@ -338,7 +336,6 @@
     "test-release": {
       "executor": "nx:run-commands",
       "inputs": [
-        "{projectRoot}/test-levels.txt",
         "{workspaceRoot}/tools/ci/src/test_report/allure-result.sh",
         "{workspaceRoot}/tools/ci/src/test_report/bats/**/*",
         "{workspaceRoot}/tools/ci/src/test_report/step-gate.mjs",

@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 import { describe, expect, it } from 'vitest'
 
 import { failedStepLogs, jobLog, jobsOfRun, stepLog, withoutRunnerCommands } from '../../src/infra/run-logs.js'

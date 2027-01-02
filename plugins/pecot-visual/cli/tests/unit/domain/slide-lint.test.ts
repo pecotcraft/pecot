@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 // domain/slidev-project/lint.ts の unit test。eslint は fake EslintRunner に差し替える。
 // 実 eslint 起動は integration/commands/slide-lint.test.ts が見る。
 

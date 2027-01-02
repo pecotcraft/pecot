@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 // @vitest-environment jsdom
 /* eslint-disable @typescript-eslint/no-explicit-any -- test 用に jsdom DOM と FakePage を直接操作 */
 import { describe, expect, it } from 'vitest'

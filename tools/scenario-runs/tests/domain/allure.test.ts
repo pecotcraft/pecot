@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 /* eslint-disable unicorn/no-null -- 記録の JSON の null */
 import { describe, expect, it } from 'vitest'
 

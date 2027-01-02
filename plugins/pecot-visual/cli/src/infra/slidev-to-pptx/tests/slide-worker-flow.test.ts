@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // @vitest-environment jsdom
 /* eslint-disable unicorn/name-replacements -- jsdom + FakeBrowser/FakePage で convert 全体フローを検証 */
 import { mkdtemp, rm } from 'node:fs/promises'

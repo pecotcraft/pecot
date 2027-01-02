@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 import { mkdir, mkdtemp, realpath, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'

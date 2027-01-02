@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 // domain/drawio/url.ts の generateDrawioViewerUrl の pin test。
 // icon:// とコメントを持たない XML は前処理なしで渡せるため、最小 XML で domain 単体を検証する。
 

@@ -28,7 +28,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from attach import read_output, run_attached  # noqa: E402
 
-pytestmark = allure.feature("GITHOOKS-HOOK-TEXT")
+pytestmark = [allure.feature("GITHOOKS-HOOK-TEXT"), pytest.mark.component_integration]
 
 _LONG_SENTENCE = "あ" * 101 + "。"
 _LIST_SOURCES = (

@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 // @xmldom/xmldom + xpath を本物として動作させる integration test。モック禁止。
 
 import { describe, expect, it } from 'vitest'

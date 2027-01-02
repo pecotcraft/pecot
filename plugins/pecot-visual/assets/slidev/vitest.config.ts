@@ -3,6 +3,7 @@ import path from 'node:path'
 import { configDefaults, defineConfig } from 'vitest/config'
 
 import { allureReporter } from '../../../../tools/living-docs/src/vitest/allure-reporter.js'
+import { testLevelTags } from '../../../../tools/living-docs/src/vitest/test-levels.js'
 
 const testDirectories = [
   'scripts/eslint/2layer/tests',
@@ -21,6 +22,7 @@ export default defineConfig({
     alias: { '@v-slidev/eslint-shared': path.resolve(import.meta.dirname, 'scripts/eslint/_shared/index.ts') },
   },
   test: {
+    tags: testLevelTags,
     reporters: [
       ...configDefaults.reporters,
       // interface-env: NX_TASK_TARGET_PROJECT NX_TASK_TARGET_TARGET

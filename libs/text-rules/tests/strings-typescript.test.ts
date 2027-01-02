@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 import { describe, expect, it } from 'vitest'
 import strings, { stringParagraphs } from '../src/plugins/strings.js'
 import { typescriptStrings } from '../src/plugins/typescript.js'

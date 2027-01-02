@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 import { describe, expect, it } from 'vitest'
 
 import { allowedTools, evalCaseFiles, executionLimits, graderFile, historyTranscript } from '../../src/domain/eval-case.js'
