@@ -44,6 +44,15 @@ repos:
         always_run: true
         stages: [pre-commit]
 
+      - id: check-test-feature
+        name: require one existing feature id in every test file
+        entry: .githooks/pre-commit/check-test-feature.mjs
+        language: unsupported_script
+        pass_filenames: false
+        # .feature を削除する commit でも違反になるので、files: を付けずに毎回実行する
+        always_run: true
+        stages: [pre-commit]
+
       - id: check-misplaced-pecot
         name: block misplaced nested .pecot/ directories
         entry: .githooks/pre-commit/check-misplaced-pecot.sh
