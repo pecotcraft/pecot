@@ -6,7 +6,7 @@ import path from 'node:path'
 
 import { ATTACH_LIMIT, attachNameProblem, attachSizeProblem } from '@pecot/workflow-core/domain/attachments.js'
 import { PecotError } from '@pecot/workflow-core/domain/errors.js'
-import { NON_INTERACTIVE_GIT, PUSH_TIMEOUT_MILLISECONDS, REMOTE_TIMEOUT_MILLISECONDS, runGit, runGitAsync } from '@pecot/workflow-core/infra/git.js'
+import { PUSH_TIMEOUT_MILLISECONDS, REMOTE_TIMEOUT_MILLISECONDS, runGit, runGitAsync } from '@pecot/workflow-core/infra/git.js'
 import { readTextFile } from '@pecot/workflow-core/infra/text-file.js'
 import { pluginRoot } from '../version.js'
 import type { OpsOperation } from './github-ops-run.js'
@@ -84,7 +84,7 @@ export interface PushedBranch {
 export async function pushOpsBranch(cwd: string, remote: string, operation: OpsOperation, id: string, files: ReadonlyMap<string, string>, signal?: Readonly<AbortSignal>): Promise<PushedBranch> {
   const branch = opsBranchName(operation, id)
   const sha = buildCommit(cwd, files, `${operation} ${id} [skip ci]`, `${branchPrefix(operation)}-${id}.index`)
-  const pushed = await runGitAsync(['push', remote, `${sha}:refs/heads/${branch}`], { cwd, env: NON_INTERACTIVE_GIT, timeoutMilliseconds: PUSH_TIMEOUT_MILLISECONDS, signal })
+  const pushed = await runGitAsync(['push', remote, `${sha}:refs/heads/${branch}`], { cwd, timeoutMilliseconds: PUSH_TIMEOUT_MILLISECONDS, signal })
   if (pushed.exitCode !== 0) throw new AttachmentFilesError(`git push failed: ${pushed.stderr.trim()}`)
   // push が作る remote-tracking のブランチは、一時ブランチが消えた後も手元に残るので消す
   runGit(['update-ref', '-d', `refs/remotes/${remote}/${branch}`], { cwd })
@@ -103,7 +103,7 @@ markdown-render が一時ブランチに積んだ commit を取得し、描画�
 export async function fetchRendered(cwd: string, remote: string, branch: string, sha: string, signal?: Readonly<AbortSignal>): Promise<readonly RenderedFile[]> {
   // FETCH_HEAD は、待ちの間に動くほかの git fetch が書き換えるので、専用の ref に取得して読む
   const reference = `refs/pecot-tmp/${branch}`
-  const fetched = await runGitAsync(['fetch', '--no-tags', '--refmap=', remote, `+refs/heads/${branch}:${reference}`], { cwd, env: NON_INTERACTIVE_GIT, timeoutMilliseconds: REMOTE_TIMEOUT_MILLISECONDS, signal })
+  const fetched = await runGitAsync(['fetch', '--no-tags', '--refmap=', remote, `+refs/heads/${branch}:${reference}`], { cwd, timeoutMilliseconds: REMOTE_TIMEOUT_MILLISECONDS, signal })
   if (fetched.exitCode !== 0) throw new AttachmentFilesError(`git fetch failed: ${fetched.stderr.trim()}`)
   const head = git(cwd, ['rev-parse', reference])
   runGit(['update-ref', '-d', reference], { cwd })

@@ -157,6 +157,8 @@ Then('Git Credential Manager の認証の画面が表示されない', function 
 })
 
 Then('依存のリポジトリの認証に失敗したことが、理由として返る', function (this: AssertWorld) {
-  const detail = detailOf(this)
-  assert.ok(detail.includes(privateUrlOf(this)) && detail.includes('terminal prompts disabled'), detail)
+  // pnpm 12 は、エラーの文を枠の中で折り返す
+  const detail = detailOf(this).replaceAll(/\n[\s│]*/gu, ' ')
+  const { origin } = new URL(privateUrlOf(this))
+  assert.ok(detail.includes(`could not read Username for '${origin}': terminal prompts disabled`), detail)
 })
