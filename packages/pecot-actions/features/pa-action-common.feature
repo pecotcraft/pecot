@@ -5,9 +5,9 @@ Feature: action の共通ルール
 
     @component-integration @PA-ACTION-COMMON-001-001
     Scenario: 入力の値が誤っていると、処理を実行せずに step を失敗にし、誤りのある項目の名前をログに出力する
-      Given 利用者のワークフローは、session-finish に、誤った値の入力を指定している
-      When そのワークフローが、session-finish を実行する
-      Then session-finish の step は失敗する
+      Given 利用者のワークフローは、tracker-sync に、誤った値の入力を指定している
+      When そのワークフローが、tracker-sync を実行する
+      Then tracker-sync の step は失敗する
       And ログに、`error: invalid input:` から始まる行が出力される
       And ログに、誤りのある項目の名前 `dry_run` が出力される
       And GitHub は、要求を受信しない

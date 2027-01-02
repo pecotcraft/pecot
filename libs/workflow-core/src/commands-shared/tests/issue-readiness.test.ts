@@ -20,7 +20,6 @@ import type { GitHubClient } from '../../infra/github/index.js'
 import {
   blockedByReadCount,
   createReadinessCache,
-  judgeAssuming,
   judgeSnapshot,
   readIssueSnapshot,
   readIssueSnapshotWithReadout,
@@ -263,18 +262,6 @@ describe('judgeSnapshot', () => {
     const result = await whenStep('Issue の着手可否を判定する', async () => await readIssueReadiness(client, createReadinessCache()))
     thenStepSync('判定せず、取得の失敗を示す unreadable をそのまま返す', () => {
       expect(result).toEqual({ kind: 'unreadable', reason: BOOM })
-    })
-  })
-})
-
-describe('judgeAssuming', () => {
-  it('前提を置き換えて、判定をやり直す', async () => {
-    await explains('前提を仮定して判定する関数（`judgeAssuming`）のテストです。未完了の前提によって `blocked` だった Issue が、前提を空に置き換えると `startable` になることを確認します。')
-    const { client } = await givenStep('未完了の前提 2 を持つ Blocked 列の Issue 1 を返す GitHub のテストダブルのサーバがある', async () => await startClient([prerequisitesRule({ number: 1, column: 'Blocked', blockedBy: [{ number: 2 }] })]))
-    const judged = await givenStep('前提 2 によって blocked と判定された Issue 1 がある', async () => judgedOf(await readIssueReadiness(client, createReadinessCache())))
-    const assumed = await whenStep('前提を空に置き換えて判定をやり直す', async () => judgedOf(await judgeAssuming(client, config(), judged, () => [], createReadinessCache())))
-    thenStepSync('blocked だった Issue が startable になり、前提は空になる', () => {
-      expect({ before: judged.readiness?.kind, after: assumed.readiness?.kind, prerequisites: assumed.prerequisites }).toEqual({ before: 'blocked', after: 'startable', prerequisites: [] })
     })
   })
 })

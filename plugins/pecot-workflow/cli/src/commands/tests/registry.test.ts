@@ -18,7 +18,6 @@ import { COMMAND_GROUPS, toolNameViolations } from '@pecot/workflow-core/command
 import { PR_RESTACK_HINT } from '@pecot/workflow-core/domain/tool-hints/pr-restack.js'
 import { PROJECT_ACTIVATE_HINT } from '@pecot/workflow-core/domain/tool-hints/project-activate.js'
 import { PROJECT_CHECK_HINT } from '@pecot/workflow-core/domain/tool-hints/project-check.js'
-import { SESSION_FINISH_HINT } from '@pecot/workflow-core/domain/tool-hints/session-finish.js'
 import { TOOLS } from '../registry.js'
 
 testFeature('PW-MCP-COMMON')
@@ -78,7 +77,7 @@ describe('ツールの一覧', () => {
     })
   })
 
-  it.for([PROJECT_ACTIVATE_HINT, PROJECT_CHECK_HINT, PR_RESTACK_HINT, SESSION_FINISH_HINT])('共有の処理が案内する $name の入力名が、ツールの定義の入力名と同じになる', async (hint) => {
+  it.for([PROJECT_ACTIVATE_HINT, PROJECT_CHECK_HINT, PR_RESTACK_HINT])('共有の処理が案内する $name の入力名が、ツールの定義の入力名と同じになる', async (hint) => {
     await explains('共有の処理が案内の文に記載するツールの入力名のテストです。`libs/workflow-core` のファイルに記載した入力名が、登録済みのツールの入力名と同じ順で一致することを確認します。')
     const registered = givenStepSync('登録済みのツールがある', () => TOOLS)
     const inputs = whenStepSync('案内と同じ名前のツールの入力名を求める', () => Object.keys(registered.find(tool => tool.name === hint.name)?.input.shape ?? {}))

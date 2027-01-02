@@ -2,12 +2,10 @@
 import type { CommandIo } from '@pecot/workflow-core/commands-shared/command-definition.js'
 
 import { runSessionFinish, SESSION_FINISH_INPUT } from './commands/session-finish.js'
-import { booleanInput, optionalInput, referenceInput, runAction } from './entry.js'
+import { referenceInput, runAction } from './entry.js'
 
 export async function main(io?: CommandIo): Promise<number> {
   return await runAction({ input: SESSION_FINISH_INPUT, run: runSessionFinish }, {
     pr_ref: referenceInput('pr'),
-    project: optionalInput('project'),
-    dry_run: booleanInput('dry-run'),
   }, io)
 }

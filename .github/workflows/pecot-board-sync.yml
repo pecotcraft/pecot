@@ -8,8 +8,8 @@
 # It reads the whole board on every run, so the trigger only decides when it runs.
 #
 # When a PR from this repository is merged, the finish job runs the pecot session-finish action first.
-# It closes the issues of the PR and moves the issues that wait for them.
-# It does so even when no local session does it.
+# It closes the issues of the PR, even when no local session does it.
+# The finish job fails when GitHub returns an error for one of the issues. The sync job still runs then.
 # It does not delete the head branch. Turn on "Automatically delete head branches" in Settings > General.
 # It runs only for a head branch whose name ends in /<number>, as pecot task branches do.
 # So the head branch of a release PR, such as develop, is kept.
@@ -61,7 +61,7 @@ permissions:
 jobs:
   # Outside the concurrency group. Inside it, the issues of a merged PR would stay open until the other syncs finish.
   finish:
-    # Skipped without a token setup too, since the project settings may not be there yet.
+    # Skipped in a repository where the board sync is not set up.
     if: >-
       ${{
         (vars.PECOT_WORKFLOW_APP_CLIENT_ID != '' || vars.PECOT_BOARD_SYNC_USE_PAT == 'true') &&
@@ -91,7 +91,6 @@ jobs:
         run: |
           if [[ "$HEAD_REF" =~ /[0-9]+$ ]]; then echo "ok=true" >> "$GITHUB_OUTPUT"; fi
 
-      # The board cannot be read with this token, so moving the cards only warns. The sync job moves them.
       - name: Finish the merged PR
         if: ${{ steps.branch.outputs.ok == 'true' }}
         uses: ./packages/pecot-actions/session-finish
