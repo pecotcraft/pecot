@@ -33,27 +33,20 @@ function fakeGh(jobs: () => string, log: () => string): GhCall {
   return arguments_ => (arguments_.at(-1)?.endsWith('/logs') === true ? log() : jobs())
 }
 
-function recordingGh(): { readonly calls: readonly (readonly string[])[], readonly gh: GhCall } {
+function recordingGh(respond: GhCall = () => JOBS): { readonly calls: readonly (readonly string[])[], readonly gh: GhCall } {
   const calls: (readonly string[])[] = []
   return {
     calls,
     gh: (arguments_) => {
       calls.push(arguments_)
-      return JOBS
+      return respond(arguments_)
     },
   }
 }
 
-function refusingGh(): { readonly calls: readonly (readonly string[])[], readonly gh: GhCall } {
-  const calls: (readonly string[])[] = []
-  return {
-    calls,
-    gh: (arguments_) => {
-      calls.push(arguments_)
-      if (arguments_.includes('--allow-escape-sequences')) return COLORED_LOG
-      throw new Error('the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway')
-    },
-  }
+function refuseEscapeSequences(arguments_: readonly string[]): string {
+  if (arguments_.includes('--allow-escape-sequences')) return COLORED_LOG
+  throw new Error('the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway')
 }
 
 function notFound(): never {
@@ -102,7 +95,7 @@ describe('jobLog', () => {
 
   it('gh がログの端末の制御文字を理由に出力を拒否すると、出力を許可する引数を指定して取得し直す', async () => {
     await explains('job のログを取得する関数のテストです。色を変更する制御文字を含むログの出力を gh が拒否した場合に、出力を許可する引数を指定して、ログをそのまま返すことを確認します。')
-    const { calls, gh } = givenStepSync('制御文字を含むログの出力を拒否する gh がある', () => refusingGh())
+    const { calls, gh } = givenStepSync('制御文字を含むログの出力を拒否する gh がある', () => recordingGh(refuseEscapeSequences))
     const log = whenStepSync('jobLog を呼び出す', () => jobLog(gh, REPOSITORY, 2))
     thenStepSync('引数を追加して取得し直し、制御文字を含むログを返す', () => {
       expect(log).toBe(COLORED_LOG)
@@ -112,10 +105,11 @@ describe('jobLog', () => {
 
   it('ほかの理由で取得に失敗すると、取得し直さずに、gh のエラーを送出する', async () => {
     await explains('job のログを取得する関数のテストです。ログが存在しない場合に、引数を変更して取得し直さずに、gh のエラーを送出することを確認します。')
-    const gh = givenStepSync('ログの取得が 404 になる gh がある', () => fakeGh(() => JOBS, notFound))
+    const { calls, gh } = givenStepSync('ログの取得が 404 になる gh がある', () => recordingGh(notFound))
     const message = whenStepSync('jobLog を呼び出す', () => thrownMessage(() => jobLog(gh, REPOSITORY, 2)))
-    thenStepSync('404 のエラーを送出する', () => {
+    thenStepSync('取得し直さずに、404 のエラーを送出する', () => {
       expect(message).toBe('gh: Not Found (HTTP 404)')
+      expect(calls).toEqual([['api', LOG_ENDPOINT]])
     })
   })
 })
