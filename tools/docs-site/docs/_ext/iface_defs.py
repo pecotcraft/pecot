@@ -442,6 +442,16 @@ class Command:
         """コマンドのページのファイル名。"""
         return re.sub(r"[^a-z0-9_.]+", "-", self.name.lower()).strip("-")
 
+    @property
+    def requirement_prefix(self) -> str:
+        """要件の識別子から番号を除いた値。面の無い項目では、定義書の ID にする。"""
+        if not self.tags:
+            return self.id
+        product = self.id.split("-", 1)[0]
+        scope = min(self.tags, key=_kind_order)
+        name = re.sub(r"[^a-z0-9]+", "_", self.name.lower())
+        return f"{product}-{scope}-{name}".upper()
+
 
 @dataclass
 class Plan:
@@ -1189,7 +1199,7 @@ def write_pages(app: Sphinx) -> None:
                 continue
             pages[c.slug] = [
                 # 文書の先頭の field list は、Sphinx がページの付帯情報として読む。右の欄に出す。
-                f":iface-id: {c.id}",
+                f":iface-id: {c.requirement_prefix}",
                 f":iface-plugin: {plugin}",
                 f":iface-kind: {'・'.join(KINDS.get(t, t) for t in sorted(c.tags, key=_kind_order))}",
                 "",

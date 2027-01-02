@@ -458,7 +458,7 @@ def test_requirement_tables_have_id_and_requirement_columns(
 
 @allure.title("ページの生成では、定義書の項目ごとのページを書き出す")
 def test_pages_are_written(tmp_path: Path, capfd: pytest.CaptureFixture[str]) -> None:
-    """`_generated` が空の状態でページを生成してビルドした場合のテストです。定義書の項目ごとのページが書き出され、各ページが対応する `iface-defs` を指すことを確認します。"""
+    """`_generated` が空の状態でページを生成してビルドした場合のテストです。定義書の項目ごとのページが書き出され、各ページに対応する `iface-defs` と、要件の識別子から番号を除いた ID があることを確認します。"""
     with given_step("定義書ごとのページを生成する索引のページがある"):
         generated = tmp_path / "src" / "_generated"
         files = {"index.rst": PAGES_INDEX}
@@ -474,6 +474,7 @@ def test_pages_are_written(tmp_path: Path, capfd: pytest.CaptureFixture[str]) ->
         one_run = (generated / "sample" / "one-run.rst").read_text(encoding="utf-8")
         _attach(one_run, "one-run.rst")
         assert ".. iface-defs:: sample SM-ONE" in one_run
+        assert ":iface-id: SM-ACTION-ONE_RUN\n" in one_run
 
 
 @allure.title("ページの生成では、古いページと不要なプラグインのディレクトリを削除する")

@@ -126,6 +126,7 @@ paths:
 
 - 定義書の振る舞いの項目は、サイトに表示しない。テストレポートにも、項目の ID を記録しない
 - 要件の表の列は「ID」と「要件」にする。ID の列には、識別子の全体を表示する。#1944 より前にリリースしたタグの要件（`@req-<ファイル名>-<番号>`）だけは、ファイル名を省いた `REQ-<番号>` を表示する。ID のリンクは `test-report/index.html?tags=%40<要件の識別子>` を開き、その要件のテストだけを表示する
+- MCP のツールと Action のページの右側の「ID」には、要件の識別子から番号を除いた値を表示する。例: `PW-MCP-ISSUE_CHECK`・`PA-ACTION-BOARD_SYNC`。定義書の ID（`PW-ISSUE-CHECK`）は、サイトに表示しない
 - 要件の表は、`.feature` の Rule に付与した要件の識別子から作成する。識別子の形は、`.claude/rules/test-features.md` の「要件の識別子」にある。Feature の名前が製品・MCP のツール・Action・スキル・pecot-actions のワークフローの名前と同じ要件は、そのページに表示する
   - 製品の名前は、`targets.json` のキーと、スキルのあるプラグインの名前で、共通仕様のページに表示する。スキルだけのプラグイン（pecot-coordinator）には、定義書が無い
   - MCP のツールと Action の名前は `generated.json` の `name` で、そのページに出す

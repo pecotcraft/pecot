@@ -31,7 +31,7 @@ Feature: ドキュメントサイト
       Given 開発版のドキュメントサイトがある
       When 利用者が、パソコンの幅の画面で、MCP のツール `issue_check` のページを開く
       Then ページの右側に、「ID」「Group」「Interface」の 3 つの項目だけが表示される
-      And ページの右側の「ID」に、`PW-ISSUE-CHECK` が表示される
+      And ページの右側の「ID」に、`PW-MCP-ISSUE_CHECK` が表示される
       And ページの右側の「Group」に、`pecot-workflow` が表示される
       And ページの右側の「Interface」に、`MCP` が表示される
 
@@ -41,6 +41,12 @@ Feature: ドキュメントサイト
       When 利用者が、製品ごとのツールの一覧のページを開く
       Then どの一覧にも、その製品の定義書にあるすべてのツールと action へのリンクが表示される
       And どのリンクの先にも、ページがある
+
+    @system-integration @DOCS_SITE-SCREEN-DOCS_SITE-001-006
+    Scenario: action `board sync` のページを開くと、右側の「ID」に、`board sync` の要件の識別子から番号を除いた `PA-ACTION-BOARD_SYNC` を表示する
+      Given 開発版のドキュメントサイトがある
+      When 利用者が、パソコンの幅の画面で、action `board sync` のページを開く
+      Then ページの右側の「ID」に、`PA-ACTION-BOARD_SYNC` が表示される
 
   @DOCS_SITE-SCREEN-DOCS_SITE-002
   Rule: ドキュメントサイトは、Feature の名前が製品・ツール・スキル・action・ワークフローの名前と同じ要件を、そのページの「機能要件」に表示する

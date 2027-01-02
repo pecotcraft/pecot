@@ -255,6 +255,10 @@ When(literal('利用者が、パソコンの幅の画面で、MCP のツール `
   await visit(this, [DESKTOP], [pagePath('MCP のツール `issue_check` のページ')])
 })
 
+When(literal('利用者が、パソコンの幅の画面で、action `board sync` のページを開く'), async function (this: RequirementsWorld) {
+  await visit(this, [DESKTOP], [pagePath('action `board sync` のページ')])
+})
+
 When(literal('利用者が、製品ごとのツールの一覧のページを開く'), async function (this: RequirementsWorld) {
   await visit(this, [DESKTOP], TOOL_LISTS)
 })
