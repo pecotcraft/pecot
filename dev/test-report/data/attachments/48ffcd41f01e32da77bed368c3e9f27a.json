@@ -1,0 +1,29 @@
+{
+  "arguments": {
+    "repository_name": "order-api",
+    "tag_status": "TAGGED"
+  },
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "aws_ecr_describe_images succeeded"
+      },
+      {
+        "type": "text",
+        "text": "{\"imageDetails\":[{\"repositoryName\":\"order-api\",\"imageDigest\":\"sha256:0a1b\",\"imageTags\":[\"2026.09.01\"]}]}"
+      }
+    ],
+    "structuredContent": {
+      "imageDetails": [
+        {
+          "repositoryName": "order-api",
+          "imageDigest": "sha256:0a1b",
+          "imageTags": [
+            "2026.09.01"
+          ]
+        }
+      ]
+    }
+  }
+}

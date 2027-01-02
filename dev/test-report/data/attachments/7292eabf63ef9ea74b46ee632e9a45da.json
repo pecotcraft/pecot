@@ -1,0 +1,25 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "updated: .github/workflows/pecot-board-sync.yml"
+    },
+    {
+      "type": "text",
+      "text": "{\"path\":\".github/workflows/pecot-board-sync.yml\",\"version\":7,\"installedVersion\":6,\"written\":true,\"removedLines\":[\"        uses: pecotcraft/pecot/packages/pecot-actions/session-finish@9999999999999999999999999999999999999999 # pecot-actions/v999.0.0\",\"        uses: pecotcraft/pecot/packages/pecot-actions/board-sync@9999999999999999999999999999999999999999 # pecot-actions/v999.0.0\"],\"warnings\":[\"these lines are not in the updated file:\\n          uses: pecotcraft/pecot/packages/pecot-actions/session-finish@9999999999999999999999999999999999999999 # pecot-actions/v999.0.0\\n          uses: pecotcraft/pecot/packages/pecot-actions/board-sync@9999999999999999999999999999999999999999 # pecot-actions/v999.0.0\"]}"
+    }
+  ],
+  "structuredContent": {
+    "path": ".github/workflows/pecot-board-sync.yml",
+    "version": 7,
+    "installedVersion": 6,
+    "written": true,
+    "removedLines": [
+      "        uses: pecotcraft/pecot/packages/pecot-actions/session-finish@9999999999999999999999999999999999999999 # pecot-actions/v999.0.0",
+      "        uses: pecotcraft/pecot/packages/pecot-actions/board-sync@9999999999999999999999999999999999999999 # pecot-actions/v999.0.0"
+    ],
+    "warnings": [
+      "these lines are not in the updated file:\n          uses: pecotcraft/pecot/packages/pecot-actions/session-finish@9999999999999999999999999999999999999999 # pecot-actions/v999.0.0\n          uses: pecotcraft/pecot/packages/pecot-actions/board-sync@9999999999999999999999999999999999999999 # pecot-actions/v999.0.0"
+    ]
+  }
+}

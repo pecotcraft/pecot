@@ -1,0 +1,1 @@
+{"id":"5efcbd7f1be167805778a06d4cf68141.48349b21125e77643c330983aafcba0e","fullName":".githooks.tests.test_check_tool_files#test_total_in_text_blocks","name":"plugins/p/cli/src/mcp/tests/server.test.ts に「thenStep('ツールが 3 件ある', check)」があると、行の番号と件数を出力して失敗で終わる","status":"passed","testResultsByEnv":{"default":"7abcb339a8d04557697eed16fbb2ec9e"}}

@@ -1,0 +1,38 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "title: the title of a sub-issue of acme/demo/3 starts with #3-<order>: after the prefix"
+    },
+    {
+      "type": "text",
+      "text": "{\"problems\":[{\"field\":\"title\",\"code\":\"title-order\",\"message\":\"the title of a sub-issue of acme/demo/3 starts with #3-<order>: after the prefix\",\"candidates\":[\"[Task] #3-02: 状態を表示する\"]}],\"plan\":[{\"key\":\"issues[0]\",\"order\":2,\"blockedBy\":[],\"approach\":\"alone\"}]}"
+    }
+  ],
+  "structuredContent": {
+    "problems": [
+      {
+        "field": "title",
+        "code": "title-order",
+        "message": "the title of a sub-issue of acme/demo/3 starts with #3-<order>: after the prefix",
+        "candidates": [
+          "[Task] #3-02: 状態を表示する"
+        ]
+      }
+    ],
+    "plan": [
+      {
+        "key": "issues[0]",
+        "order": 2,
+        "blockedBy": [],
+        "approach": "alone"
+      }
+    ]
+  }
+}

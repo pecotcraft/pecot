@@ -1,0 +1,1 @@
+{"id":"e2afe8b196a9a20c8f1436b95df2d1c3.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/mcp/tools/tests/drawio-create.test.ts#drawio_create theme theme の file: に相対パスを渡すと実処理を呼ばずに invalid-option で弾く","name":"theme の file: に相対パスを渡すと実処理を呼ばずに invalid-option で弾く","status":"passed","testResultsByEnv":{"default":"001421d4b515c15ecfedab6e8c4ff031"}}

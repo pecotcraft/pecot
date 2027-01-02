@@ -1,0 +1,1 @@
+{"id":"ca0571320b6b85b60f37a370d5356b31.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_sandbox_repo#test_sweep_accepts_missing_repository_after_resend","name":"sweep は、削除の完了の後に 502 が返り、再送に 404 が返ると、削除を完了として終了する","status":"passed","testResultsByEnv":{"default":"9d558680803e3f8411577a872c1802b4"}}

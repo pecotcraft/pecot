@@ -1,0 +1,1 @@
+{"id":"f998a3988d949a6180a3c601e3efac8c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/commands/tests/board-view.test.ts#pruneArchivedItems ID が文字列でないアイテムは、削除を呼ばず、失敗として数えて返す","name":"ID が文字列でないアイテムは、削除を呼ばず、失敗として数えて返す","status":"passed","testResultsByEnv":{"default":"5209e95c1e1fe22c7f6b8bd10a994394"}}

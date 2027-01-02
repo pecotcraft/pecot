@@ -1,0 +1,1 @@
+{"id":"1dc85843be464ba6688ab1f44574efd7.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:libs/actions/features/board-sync.feature#GitHub がカードの変更の要求に応答せず、接続を 1 回切断すると、要求を再送し、カードを Ready の列に移動する","name":"GitHub がカードの変更の要求に応答せず、接続を 1 回切断すると、要求を再送し、カードを Ready の列に移動する","status":"passed","testResultsByEnv":{"default":"af750179aca5d1c0b7c89d129c1881ec"}}

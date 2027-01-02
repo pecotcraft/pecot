@@ -1,0 +1,1 @@
+{"id":"54bfee878226d4b574da73a962c4a5ea.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/githooks-src:features/githooks-hook-repository-layout.feature#`inputs` に宣言していない環境変数を使用する処理を追加すると、push を中止する","name":"`inputs` に宣言していない環境変数を使用する処理を追加すると、push を中止する","status":"passed","testResultsByEnv":{"default":"a22bc41913f424471614ddff84522e15"}}

@@ -1,0 +1,1 @@
+{"id":"b1ba9dc18e3b2b947f0e5208fa414c99.5f893fc027c3e670ac5f7ee6e6c841e4","fullName":"tools.ci.tests.test_nx_affected_mapping#test_gate_selects_only_the_lanes_the_change_reaches","name":"plugins/pecot-workflow/cli/tests/parity/baseline.json を変更すると、その変更が届くテストスイートだけが選ばれる","status":"passed","testResultsByEnv":{"default":"e84b2c6b13f70a62ddce2ebe00f9f6a5"}}

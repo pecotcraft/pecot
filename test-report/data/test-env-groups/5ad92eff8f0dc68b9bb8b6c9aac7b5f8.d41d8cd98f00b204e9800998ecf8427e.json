@@ -1,0 +1,1 @@
+{"id":"5ad92eff8f0dc68b9bb8b6c9aac7b5f8.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/integration/infra/slidev-runner.test.ts#ChildProcessSlidevRunner 出力先を指定すると、slidev の --out に渡す","name":"出力先を指定すると、slidev の --out に渡す","status":"passed","testResultsByEnv":{"default":"01df336130c3dd4d9a97b02a0ced4d28"}}

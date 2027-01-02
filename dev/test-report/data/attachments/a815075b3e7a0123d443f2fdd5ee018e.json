@@ -1,0 +1,23 @@
+{
+  "arguments": {
+    "profile": "sso"
+  },
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "Not approved yet. Approve at the given URL, then call again"
+      },
+      {
+        "type": "text",
+        "text": "{\"verificationUrl\":\"https://us-east-1.signin.aws/platform/authorize?request_uri=urn%3Aietf%3Aparams%3Aoauth%3Arequest_uri%3AAAAADmtleS0xNTY0MDI4MDc48sx42iPOV2-SdZd5yiFNev2GrzwyiJ8sP21qjqeUCWGdhE7_T7PzekZM5-n_lW1lToT6OGrLzNA5cbZPNJLCsVmBX7YFl74PTaomitRctX5wKJ4sxrtk2VpkDeIclT8QuTRy10WZW_kUPxPDzqfCl95G7_W5geXjaXhcqRrCQLqUT7Jvi5Us3_EQwrH_ImDJqUUKuALuB8IEeLLZ9-Y3THNzDyT9a2cXjWiJGFAxiGcojEJlifMzx9UNceYa8Ep9zR71otdOHduuSZfp86Ps0YUB6gp5M1kCGvU1mNER7ULCu49TvhYqwqXcnJian_bbf9Whhlj-k0Lcyll8fHiRSDH8Q3ezU-ehFjuBy_LJkxwOIOi362dKOn8z-0vRCi5Y78VCTIErxX0&identitystore_id=6438d4a8-2021-7045-788f-d9973a0c21df\",\"verificationUrlComplete\":\"https://us-east-1.signin.aws/platform/authorize?request_uri=urn%3Aietf%3Aparams%3Aoauth%3Arequest_uri%3AAAAADmtleS0xNTY0MDI4MDc48sx42iPOV2-SdZd5yiFNev2GrzwyiJ8sP21qjqeUCWGdhE7_T7PzekZM5-n_lW1lToT6OGrLzNA5cbZPNJLCsVmBX7YFl74PTaomitRctX5wKJ4sxrtk2VpkDeIclT8QuTRy10WZW_kUPxPDzqfCl95G7_W5geXjaXhcqRrCQLqUT7Jvi5Us3_EQwrH_ImDJqUUKuALuB8IEeLLZ9-Y3THNzDyT9a2cXjWiJGFAxiGcojEJlifMzx9UNceYa8Ep9zR71otdOHduuSZfp86Ps0YUB6gp5M1kCGvU1mNER7ULCu49TvhYqwqXcnJian_bbf9Whhlj-k0Lcyll8fHiRSDH8Q3ezU-ehFjuBy_LJkxwOIOi362dKOn8z-0vRCi5Y78VCTIErxX0&identitystore_id=6438d4a8-2021-7045-788f-d9973a0c21df\",\"userCode\":\"ZTWT-GGBF\",\"state\":\"pending\"}"
+      }
+    ],
+    "structuredContent": {
+      "verificationUrl": "https://us-east-1.signin.aws/platform/authorize?request_uri=urn%3Aietf%3Aparams%3Aoauth%3Arequest_uri%3AAAAADmtleS0xNTY0MDI4MDc48sx42iPOV2-SdZd5yiFNev2GrzwyiJ8sP21qjqeUCWGdhE7_T7PzekZM5-n_lW1lToT6OGrLzNA5cbZPNJLCsVmBX7YFl74PTaomitRctX5wKJ4sxrtk2VpkDeIclT8QuTRy10WZW_kUPxPDzqfCl95G7_W5geXjaXhcqRrCQLqUT7Jvi5Us3_EQwrH_ImDJqUUKuALuB8IEeLLZ9-Y3THNzDyT9a2cXjWiJGFAxiGcojEJlifMzx9UNceYa8Ep9zR71otdOHduuSZfp86Ps0YUB6gp5M1kCGvU1mNER7ULCu49TvhYqwqXcnJian_bbf9Whhlj-k0Lcyll8fHiRSDH8Q3ezU-ehFjuBy_LJkxwOIOi362dKOn8z-0vRCi5Y78VCTIErxX0&identitystore_id=6438d4a8-2021-7045-788f-d9973a0c21df",
+      "verificationUrlComplete": "https://us-east-1.signin.aws/platform/authorize?request_uri=urn%3Aietf%3Aparams%3Aoauth%3Arequest_uri%3AAAAADmtleS0xNTY0MDI4MDc48sx42iPOV2-SdZd5yiFNev2GrzwyiJ8sP21qjqeUCWGdhE7_T7PzekZM5-n_lW1lToT6OGrLzNA5cbZPNJLCsVmBX7YFl74PTaomitRctX5wKJ4sxrtk2VpkDeIclT8QuTRy10WZW_kUPxPDzqfCl95G7_W5geXjaXhcqRrCQLqUT7Jvi5Us3_EQwrH_ImDJqUUKuALuB8IEeLLZ9-Y3THNzDyT9a2cXjWiJGFAxiGcojEJlifMzx9UNceYa8Ep9zR71otdOHduuSZfp86Ps0YUB6gp5M1kCGvU1mNER7ULCu49TvhYqwqXcnJian_bbf9Whhlj-k0Lcyll8fHiRSDH8Q3ezU-ehFjuBy_LJkxwOIOi362dKOn8z-0vRCi5Y78VCTIErxX0&identitystore_id=6438d4a8-2021-7045-788f-d9973a0c21df",
+      "userCode": "ZTWT-GGBF",
+      "state": "pending"
+    }
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "reads.project_items: read the card of acme/demo/5 with projects_list (method list_project_items, query: \"repo:acme/demo is:issue 5\", field_names: [\"pecot-status\"]) and add it to reads.project_items: a branch cannot stack on a prerequisite in Pending"
+    },
+    {
+      "type": "text",
+      "text": "{\"problems\":[{\"field\":\"reads.project_items\",\"code\":\"read-required\",\"message\":\"read the card of acme/demo/5 with projects_list (method list_project_items, query: \\\"repo:acme/demo is:issue 5\\\", field_names: [\\\"pecot-status\\\"]) and add it to reads.project_items: a branch cannot stack on a prerequisite in Pending\"}]}"
+    }
+  ],
+  "structuredContent": {
+    "problems": [
+      {
+        "field": "reads.project_items",
+        "code": "read-required",
+        "message": "read the card of acme/demo/5 with projects_list (method list_project_items, query: \"repo:acme/demo is:issue 5\", field_names: [\"pecot-status\"]) and add it to reads.project_items: a branch cannot stack on a prerequisite in Pending"
+      }
+    ]
+  }
+}

@@ -1,0 +1,1 @@
+{"id":"da90976c6e7e6f1d21435b246756be4d.e4a67212de6dd3cbf2e9d564b35ea800","fullName":"tools.ci.tests.test_report_workflow#test_report_generates_with_history_only_for_release","name":"側が dev のとき、レポートは材料を指定し、履歴はリリース版だけ指定して生成する","status":"passed","testResultsByEnv":{"default":"e61065c4c6be461995aec8c9a3ef6159"}}

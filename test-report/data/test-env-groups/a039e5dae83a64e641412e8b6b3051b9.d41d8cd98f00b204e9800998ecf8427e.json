@@ -1,0 +1,1 @@
+{"id":"a039e5dae83a64e641412e8b6b3051b9.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/text-rules-src:tests/masked-source.test.ts#コードと HTML のタグの中の違反 規則が使用する context のうち、getSource だけを置き換える","name":"規則が使用する context のうち、getSource だけを置き換える","status":"passed","testResultsByEnv":{"default":"76063fc58eea8a5eb7d8ccb773d4f1bc"}}

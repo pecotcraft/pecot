@@ -1,0 +1,1 @@
+{"id":"94b0df0a26a22bf36f1ff30135f4c5f4.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-workflow-test-report.feature#マージされた PR がシナリオを削除すると、削除したシナリオの結果を表示しない","name":"マージされた PR がシナリオを削除すると、削除したシナリオの結果を表示しない","status":"passed","testResultsByEnv":{"default":"2eface5f102a7438490954cdb9282257"}}

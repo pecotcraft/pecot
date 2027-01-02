@@ -1,0 +1,1 @@
+{"id":"a7bc664adef08f5e778c58449171cfd2.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/workflow-doctor.test.ts#workflow_doctor 既定のブランチにファイルが無く、作業中のブランチのファイルが古いと、更新してからのマージを案内する","name":"既定のブランチにファイルが無く、作業中のブランチのファイルが古いと、更新してからのマージを案内する","status":"passed","testResultsByEnv":{"default":"083c0162b1651e1c342608df18a019fc"}}

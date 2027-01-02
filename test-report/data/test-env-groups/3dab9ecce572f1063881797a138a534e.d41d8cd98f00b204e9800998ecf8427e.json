@@ -1,0 +1,1 @@
+{"id":"3dab9ecce572f1063881797a138a534e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/issue_judge.feature#2 ページのうち 1 ページ目だけを読み取ると、1 ページ目の Issue と、続きのページがある旨の警告を返す","name":"2 ページのうち 1 ページ目だけを読み取ると、1 ページ目の Issue と、続きのページがある旨の警告を返す","status":"passed","testResultsByEnv":{"default":"a4d162fdfd72e3fd49ac17de993ea115"}}

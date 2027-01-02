@@ -1,0 +1,1 @@
+{"id":"537b1e1f1b7312c33d65fb3e40eb8eb9.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/commands-shared/tests/session-finish-remote.test.ts#closeIssuesOfPullRequest Issue を閉じる要求の応答が 500 の場合は、結果を表示して残りの Issue を閉じる","name":"Issue を閉じる要求の応答が 500 の場合は、結果を表示して残りの Issue を閉じる","status":"passed","testResultsByEnv":{"default":"3f0658a473ea1e560085e559eb8c16ea"}}

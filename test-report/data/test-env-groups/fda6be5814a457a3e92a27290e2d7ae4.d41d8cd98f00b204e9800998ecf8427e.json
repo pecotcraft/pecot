@@ -1,0 +1,1 @@
+{"id":"fda6be5814a457a3e92a27290e2d7ae4.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:features/scenario-runs-reliability.feature#GitHub が Release の作成に本文が空のエラーを 1 回返すと、Release の作成を再送し、シナリオを続行する","name":"GitHub が Release の作成に本文が空のエラーを 1 回返すと、Release の作成を再送し、シナリオを続行する","status":"passed","testResultsByEnv":{"default":"ec03b44cf35264f4d51fcda2ff00c0c1"}}

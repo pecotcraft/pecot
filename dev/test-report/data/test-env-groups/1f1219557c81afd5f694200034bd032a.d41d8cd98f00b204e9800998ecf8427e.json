@@ -1,0 +1,1 @@
+{"id":"1f1219557c81afd5f694200034bd032a.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_run_affected_tests#test_success_writes_log_and_keeps_terminal_quiet","name":"成功した場合は、ログを保存し、nx の出力を端末に流さない","status":"passed","testResultsByEnv":{"default":"f7c53cb5a9a312ee3742e11271c4512a"}}

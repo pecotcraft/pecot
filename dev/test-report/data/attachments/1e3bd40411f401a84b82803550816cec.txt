@@ -1,0 +1,4 @@
+error: the result of list_pull_requests in reads.branch_pull_requests[0].result is not in the shape of the official GitHub MCP server
+  [0].state: Invalid input: expected string, received undefined
+  [0].head: Invalid input: expected object, received undefined
+  [0].base: Invalid input: expected object, received undefined

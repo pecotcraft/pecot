@@ -1,0 +1,1 @@
+{"id":"15b360da8b66988e0009be035f85e004.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/server-error.test.ts#isServerError Patch の接続の失敗 は true を返す","name":"Patch の接続の失敗 は true を返す","status":"passed","testResultsByEnv":{"default":"0fdb8cd87b8ec6fae79c34c3488acf63"}}

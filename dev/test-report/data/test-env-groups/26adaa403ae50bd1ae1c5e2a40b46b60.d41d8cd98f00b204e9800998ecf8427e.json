@@ -1,0 +1,1 @@
+{"id":"26adaa403ae50bd1ae1c5e2a40b46b60.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-all-test.feature#前の開発版に結果の無いテストスイートを CI が実行しないと、テストレポートの作成のときに実行する","name":"前の開発版に結果の無いテストスイートを CI が実行しないと、テストレポートの作成のときに実行する","status":"passed","testResultsByEnv":{"default":"410503ec8429f302f4b63ca46d752e6c"}}

@@ -1,0 +1,1 @@
+{"id":"8b84b352f63f9a75a3196944761445a8.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_bats_report#test_failed_test_fails_last_step","name":"Then の step で失敗した @test は、最後の step を failed にして失敗の理由を付け、前の step を passed にする","status":"passed","testResultsByEnv":{"default":"e38bd4b8dbea6c3093e11a0bd1b9a3d6"}}

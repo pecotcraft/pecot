@@ -1,0 +1,1 @@
+{"id":"059efca611bd147669fcceb1e728581f.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_board_sync#test_only_config_version_has_a_default","name":"template のパラメータのうち、既定値を持つのは ConfigVersion だけにする","status":"passed","testResultsByEnv":{"default":"dba7f76ff97ca9351c7f12e45cf6a3fb"}}

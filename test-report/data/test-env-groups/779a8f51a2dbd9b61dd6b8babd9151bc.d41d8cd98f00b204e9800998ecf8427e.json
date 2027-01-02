@@ -1,0 +1,1 @@
+{"id":"779a8f51a2dbd9b61dd6b8babd9151bc.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pecot-visual-function.feature#上限が 20 文字の見出しが 26 文字だと、文字数と上限を違反で返す","name":"上限が 20 文字の見出しが 26 文字だと、文字数と上限を違反で返す","status":"passed","testResultsByEnv":{"default":"d4c11e00373ffdfeb9f8c5ec5e57a231"}}

@@ -1,0 +1,1 @@
+{"id":"a989b9ecaf229d7377968b47ad523315.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-all-information-security.feature#pecot-workflow と一緒に利用者の環境へインストールされるパッケージに重大度が high の脆弱性があると、リリースを中止する","name":"pecot-workflow と一緒に利用者の環境へインストールされるパッケージに重大度が high の脆弱性があると、リリースを中止する","status":"passed","testResultsByEnv":{"default":"108548b4a39bdf03d504927c70fc4e0a"}}

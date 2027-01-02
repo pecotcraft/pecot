@@ -1,0 +1,1 @@
+{"id":"1d2d4101618d8bc243418da44456354c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/githooks-src:features/githooks-hook-repository-layout.feature#免除の一覧に理由とともにある環境変数を使用する処理を追加すると、push を中止しない","name":"免除の一覧に理由とともにある環境変数を使用する処理を追加すると、push を中止しない","status":"passed","testResultsByEnv":{"default":"e0635e41f9bada10ec249e6cfb52495e"}}

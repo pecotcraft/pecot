@@ -1,0 +1,1 @@
+{"id":"f6518de33f548b9722eb16eb07cf3a79.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/nx-release-src:features/dependabot-plans.feature#npm パッケージが利用者の環境にインストールする `eslint` を更新すると、開発用の依存でも version plan を作成する","name":"npm パッケージが利用者の環境にインストールする `eslint` を更新すると、開発用の依存でも version plan を作成する","status":"passed","testResultsByEnv":{"default":"ceb6c728f9118150e4513d4bfca2f384"}}

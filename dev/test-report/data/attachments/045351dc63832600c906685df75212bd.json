@@ -1,0 +1,125 @@
+{
+  "name": "project_list",
+  "title": "List projects",
+  "description": "List the boards that have a project config, and return the board to use for the Issues of the target repository (repo, or the git remote without it). When the board is not decided, warnings says why and what to do",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "repo": {
+        "description": "Target repository, given explicitly as 'owner/repo'",
+        "type": "string"
+      },
+      "directory": {
+        "description": "Target Git repository (absolute or relative path). Pass the path of its clone when the session directory is not in the target repository",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "projects": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "description": "Name of the project config (the file name without .json)"
+            },
+            "active": {
+              "type": "boolean",
+              "description": "Whether this config is the active project"
+            },
+            "owner": {
+              "description": "Owner of the board, for projects_list and projects_write (omitted when the config cannot be read)",
+              "type": "string"
+            },
+            "project_number": {
+              "description": "Number of the board, for projects_list and projects_write (omitted when the config cannot be read)",
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "name",
+            "active"
+          ],
+          "additionalProperties": false
+        },
+        "description": "Project configs under the projects directory (an empty array when there is none)"
+      },
+      "board": {
+        "description": "The board to use for the Issues of the target repository: the one whose config includes the repository; when several do, the active one among them. Omitted when it is not decided; warnings then says why and what to do",
+        "type": "object",
+        "properties": {
+          "repository": {
+            "type": "string",
+            "description": "The target repository (owner/repo)"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name of the project config of the board"
+          },
+          "owner": {
+            "type": "string",
+            "description": "Owner of the board, for projects_list and projects_write"
+          },
+          "project_number": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Number of the board, for projects_list and projects_write"
+          }
+        },
+        "required": [
+          "repository",
+          "name",
+          "owner",
+          "project_number"
+        ],
+        "additionalProperties": false
+      },
+      "kind": {
+        "type": "string",
+        "description": "Failure kind (failure only)"
+      },
+      "detail": {
+        "type": "string",
+        "description": "Full failure text: the error message and the guidance lines that follow it (failure only)"
+      },
+      "log": {
+        "type": "string",
+        "description": "Raw output of a child process (failure only; omitted when not captured)"
+      },
+      "warnings": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Warning messages; continuation lines of a message are indented by two spaces (omitted when there is none)"
+      }
+    },
+    "additionalProperties": false,
+    "anyOf": [
+      {
+        "required": [
+          "projects"
+        ]
+      },
+      {
+        "required": [
+          "kind",
+          "detail"
+        ]
+      }
+    ]
+  },
+  "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+  }
+}

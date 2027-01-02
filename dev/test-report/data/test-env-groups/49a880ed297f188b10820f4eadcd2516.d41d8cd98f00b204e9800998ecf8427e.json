@@ -1,0 +1,1 @@
+{"id":"49a880ed297f188b10820f4eadcd2516.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/interface/file-lint.test.ts#file_lint pages 自体が Slidev のプロジェクトの外へのリンク のときも、違反を知らせる","name":"pages 自体が Slidev のプロジェクトの外へのリンク のときも、違反を知らせる","status":"passed","testResultsByEnv":{"default":"827d0b5adb93f35e717e74003ed2e204"}}

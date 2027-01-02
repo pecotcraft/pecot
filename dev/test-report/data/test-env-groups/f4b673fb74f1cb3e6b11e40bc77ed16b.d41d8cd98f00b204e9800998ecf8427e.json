@@ -1,0 +1,1 @@
+{"id":"f4b673fb74f1cb3e6b11e40bc77ed16b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-pr-wait.feature#PR の CI の完了を待つと、GitHub が、pr_wait の各要求を、前の要求への応答の後に受信する","name":"PR の CI の完了を待つと、GitHub が、pr_wait の各要求を、前の要求への応答の後に受信する","status":"passed","testResultsByEnv":{"default":"e3253d9c545be16c16c23394419baa6c"}}

@@ -1,0 +1,1 @@
+{"id":"5fb0d078e38fecf6bb4b3d52291d791c.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_fetch_pr_nx_cache#test_non_pull_request_run_is_rejected","name":"イベントが pull_request ではない run は、選ばない","status":"passed","testResultsByEnv":{"default":"6bc4a7f657ccc4255ff748b018264cb3"}}

@@ -1,0 +1,1 @@
+{"id":"143b01efda02503ea1b9aec14646938f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/branch_check.feature#前提の Issue が無いと、リリースのブランチ `release` からもブランチを作成できると判定する","name":"前提の Issue が無いと、リリースのブランチ `release` からもブランチを作成できると判定する","status":"passed","testResultsByEnv":{"default":"656c868bb7fd3bd4fb86e6a940dda8e5"}}

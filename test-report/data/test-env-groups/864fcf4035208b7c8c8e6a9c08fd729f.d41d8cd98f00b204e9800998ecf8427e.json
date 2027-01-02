@@ -1,0 +1,1 @@
+{"id":"864fcf4035208b7c8c8e6a9c08fd729f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:features/pecot-actions-information-security.feature#PR をマージすると、引き継ぎは、ファイルを編集するツールを禁止し、許可したツールだけで Claude Code を実行する","name":"PR をマージすると、引き継ぎは、ファイルを編集するツールを禁止し、許可したツールだけで Claude Code を実行する","status":"passed","testResultsByEnv":{"default":"39cead2a5ff49a59759aaf3e9b93d137"}}

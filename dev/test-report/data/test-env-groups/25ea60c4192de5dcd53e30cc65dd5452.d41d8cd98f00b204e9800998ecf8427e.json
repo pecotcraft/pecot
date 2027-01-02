@@ -1,0 +1,1 @@
+{"id":"25ea60c4192de5dcd53e30cc65dd5452.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:features/scenario-runs-all-reliability.feature#2 つの PR がどちらもマージされないと、2 つの PR の番号と「PR がマージされていません」を CI のログに出力する","name":"2 つの PR がどちらもマージされないと、2 つの PR の番号と「PR がマージされていません」を CI のログに出力する","status":"passed","testResultsByEnv":{"default":"4f3fb13c0528ce0127ecef99a416bcdf"}}

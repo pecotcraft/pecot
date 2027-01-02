@@ -1,0 +1,1 @@
+{"id":"651cd02af73e108db9f7b1af8e8e9f1b.cc9ae805575e58086f928044baa2fc10","fullName":"tools.ci.tests.test_find_pr_ci_base#test_head_ref_forms","name":"HEAD_REF の接頭辞が「」でも、pr_main を出力する","status":"passed","testResultsByEnv":{"default":"e3a8165e9290b105e1481b3866b13885"}}

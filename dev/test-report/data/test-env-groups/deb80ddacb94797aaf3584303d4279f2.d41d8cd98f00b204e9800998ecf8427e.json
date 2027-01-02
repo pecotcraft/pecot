@@ -1,0 +1,1 @@
+{"id":"deb80ddacb94797aaf3584303d4279f2.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/docs-site-src:tests/validate.test.ts#validateRepository 見本のリポジトリ entry-extra-partial を検証すると、検証エラーの行を過不足なく決まった順で返す","name":"見本のリポジトリ entry-extra-partial を検証すると、検証エラーの行を過不足なく決まった順で返す","status":"passed","testResultsByEnv":{"default":"053598d6bf5b986c22bc3d92711aeaa3"}}

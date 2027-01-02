@@ -1,0 +1,1 @@
+{"id":"5cd7307edd1b61d5ad8a6a795caf1411.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/mcp/tools/tests/slide-convert.test.ts#slide_convert 変換に成功すると slide.convert.done を data に載せ、出力 PPTX を output に返す","name":"変換に成功すると slide.convert.done を data に載せ、出力 PPTX を output に返す","status":"passed","testResultsByEnv":{"default":"1d9d0b48104a420b78fd3595da51df3d"}}

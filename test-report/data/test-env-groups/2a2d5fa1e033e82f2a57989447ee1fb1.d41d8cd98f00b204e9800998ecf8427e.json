@@ -1,0 +1,1 @@
+{"id":"2a2d5fa1e033e82f2a57989447ee1fb1.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-visual:test-hooks plugins/pecot-visual/hooks/tests/user-prompt-expansion.bats#直下にも Git リポジトリが無いディレクトリでスキルを実行すると、.pecotv を作成しない","name":"直下にも Git リポジトリが無いディレクトリでスキルを実行すると、.pecotv を作成しない","status":"passed","testResultsByEnv":{"default":"19e222b778b923e4b90811dfc5e3664b"}}

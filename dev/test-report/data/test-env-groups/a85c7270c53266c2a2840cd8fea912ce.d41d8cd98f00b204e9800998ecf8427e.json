@@ -1,0 +1,1 @@
+{"id":"a85c7270c53266c2a2840cd8fea912ce.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/domain/parallel-assign.test.ts#isExclusive と mainFileLocks 両方のタグ のとき、重ねないかと、main に置くファイルの名前を返す","name":"両方のタグ のとき、重ねないかと、main に置くファイルの名前を返す","status":"passed","testResultsByEnv":{"default":"7c0996d03af71c08b624c39e68a460b7"}}

@@ -1,0 +1,1 @@
+{"id":"f96042d2647e0809610b9951cc37db75.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:tools/ci/features/ci-workflow-deploy-board-sync.feature#テスト環境のリポで更新の失敗を 2 回通知すると、1 件の Issue に 2 回目の失敗のコメントが追加される","name":"テスト環境のリポで更新の失敗を 2 回通知すると、1 件の Issue に 2 回目の失敗のコメントが追加される","status":"broken","testResultsByEnv":{"default":"c87a17df511890e17541a2fd5a46e666"}}

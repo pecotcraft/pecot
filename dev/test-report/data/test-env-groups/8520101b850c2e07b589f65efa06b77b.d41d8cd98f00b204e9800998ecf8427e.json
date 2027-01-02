@@ -1,0 +1,1 @@
+{"id":"8520101b850c2e07b589f65efa06b77b.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-remote-branch.feature#書き換えられた remote の子ブランチにコミットが追加されていると、追加されたコミットだけを返す","name":"書き換えられた remote の子ブランチにコミットが追加されていると、追加されたコミットだけを返す","status":"passed","testResultsByEnv":{"default":"7e167303e12eabff60b68a668ffd1f5b"}}

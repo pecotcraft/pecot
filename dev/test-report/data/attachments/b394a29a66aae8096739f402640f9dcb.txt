@@ -1,0 +1,24 @@
+/tmp/pecot-doubles-zdT3a6/demo $ git rev-parse --show-toplevel
+/tmp/pecot-doubles-zdT3a6/demo $ git rev-parse --show-toplevel
+/tmp/pecot-doubles-zdT3a6/demo/.claude/worktrees/bold-oak $ git rev-parse --is-inside-work-tree
+/tmp/pecot-doubles-zdT3a6/demo/.claude/worktrees/bold-oak $ git remote
+/tmp/pecot-doubles-zdT3a6/demo/.claude/worktrees/bold-oak $ git remote get-url origin
+/tmp/pecot-doubles-zdT3a6/demo/.claude/worktrees/bold-oak $ git rev-parse --is-inside-work-tree
+/tmp/pecot-doubles-zdT3a6/demo/.claude/worktrees/bold-oak $ git remote
+/tmp/pecot-doubles-zdT3a6/demo/.claude/worktrees/bold-oak $ git remote get-url origin
+/tmp/pecot-doubles-zdT3a6/demo/.claude/worktrees/bold-oak $ git remote
+/tmp/pecot-doubles-zdT3a6/demo/.claude/worktrees/bold-oak $ git remote get-url origin
+/tmp/pecot-doubles-zdT3a6/demo/.claude/worktrees/bold-oak $ git rev-parse --abbrev-ref HEAD
+/tmp/pecot-doubles-zdT3a6/demo/.claude/worktrees/bold-oak $ git rev-parse --git-dir
+/tmp/pecot-doubles-zdT3a6/demo/.claude/worktrees/bold-oak $ git rev-parse --git-common-dir
+/tmp/pecot-doubles-zdT3a6/demo/.claude/worktrees/bold-oak $ git rev-parse --show-toplevel
+/tmp/pecot-doubles-zdT3a6/demo/.claude/worktrees/bold-oak $ git show-ref --verify --quiet refs/heads/worktree-bold-oak
+/tmp/pecot-doubles-zdT3a6/demo/.claude/worktrees/bold-oak $ git rev-parse --verify --quiet refs/heads/feat/demo/12^{commit}
+/tmp/pecot-doubles-zdT3a6/demo/.claude/worktrees/bold-oak $ git fetch origin refs/heads/main
+/tmp/pecot-doubles-zdT3a6/demo/.claude/worktrees/bold-oak $ git rev-parse --verify --quiet FETCH_HEAD^{commit}
+/tmp/pecot-doubles-zdT3a6/demo/.claude/worktrees/bold-oak $ git rev-parse --verify --quiet 1111111111111111111111111111111111111111^{commit}
+/tmp/pecot-doubles-zdT3a6/demo/.claude/worktrees/bold-oak $ git rev-list refs/heads/feat/demo/12 ^1111111111111111111111111111111111111111 ^2222222222222222222222222222222222222222 --
+/tmp/pecot-doubles-zdT3a6/demo/.claude/worktrees/bold-oak $ git merge-base --is-ancestor 2222222222222222222222222222222222222222 HEAD
+/tmp/pecot-doubles-zdT3a6/demo/.claude/worktrees/bold-oak $ git merge-base --is-ancestor HEAD 2222222222222222222222222222222222222222
+/tmp/pecot-doubles-zdT3a6/demo/.claude/worktrees/bold-oak $ git merge --ff-only --no-overwrite-ignore 2222222222222222222222222222222222222222
+/tmp/pecot-doubles-zdT3a6/demo/.claude/worktrees/bold-oak $ git branch -D feat/demo/12

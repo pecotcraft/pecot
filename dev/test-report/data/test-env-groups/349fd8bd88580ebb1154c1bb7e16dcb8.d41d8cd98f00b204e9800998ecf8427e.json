@@ -1,0 +1,1 @@
+{"id":"349fd8bd88580ebb1154c1bb7e16dcb8.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_pages_workflows#test_store_stores_and_decides_to_publish","name":"保管の job は、保管してから公開するかを決め、Pages の artifact を上げない","status":"passed","testResultsByEnv":{"default":"2bde37144d3e9000badd9da08223cba0"}}

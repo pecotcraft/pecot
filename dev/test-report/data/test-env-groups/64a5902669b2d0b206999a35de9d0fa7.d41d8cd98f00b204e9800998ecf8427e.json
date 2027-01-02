@@ -1,0 +1,1 @@
+{"id":"64a5902669b2d0b206999a35de9d0fa7.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-cli:src/mcp/tools/tests/_tool-module.test.ts#toolModuleOf tool の create が関数でない ファイルは、ファイル名と不足している tool.create を示すエラーにする","name":"tool の create が関数でない ファイルは、ファイル名と不足している tool.create を示すエラーにする","status":"passed","testResultsByEnv":{"default":"2412a26a286777ccb5f2479a41f3db33"}}

@@ -1,0 +1,1 @@
+{"id":"3a2a0622900abdac56fb61df0c5b981d.a6372089e52e298f5dee5e649540deb0","fullName":"tools.ci.tests.test_nx_affected_mapping#test_outside_scenario_lanes_read_only_their_inputs","name":"packages/pecot-actions/bin/clean-distribution.ts は、テスト環境につなぐテストスイートのうち、期待するものの inputs にだけ含まれる","status":"passed","testResultsByEnv":{"default":"bd0e9217da23ac83b8a852cacef5a13e"}}

@@ -1,0 +1,1 @@
+{"id":"b367cdd3c7c66a60ac9df051423e7284.d41d8cd98f00b204e9800998ecf8427e","fullName":"tests.test_iface_defs#test_defs_common_builds_only_product_requirements","name":"`iface-defs` に `common` を渡すと、製品の要件だけをビルドする","status":"passed","testResultsByEnv":{"default":"209483a3125f208ea30f61069ea4b7fc"}}

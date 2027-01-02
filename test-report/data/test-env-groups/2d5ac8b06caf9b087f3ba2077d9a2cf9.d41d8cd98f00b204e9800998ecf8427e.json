@@ -1,0 +1,1 @@
+{"id":"2d5ac8b06caf9b087f3ba2077d9a2cf9.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-runtime-environment.feature#MCP サーバの build の結果が無い状態で npm パッケージを作成しても、インストールした MCP サーバが起動する","name":"MCP サーバの build の結果が無い状態で npm パッケージを作成しても、インストールした MCP サーバが起動する","status":"passed","testResultsByEnv":{"default":"24203ddcffb7820c842f868457d1ec48"}}

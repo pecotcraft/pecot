@@ -1,0 +1,1 @@
+{"id":"b4ade5f289e71018dfa69f2ff26baf7f.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pr_restack.feature#親の PR を読み取っていないと、読み取りに使用する list_pull_requests と、その入力を案内する","name":"親の PR を読み取っていないと、読み取りに使用する list_pull_requests と、その入力を案内する","status":"passed","testResultsByEnv":{"default":"599ae47fda557fb34fff4f0d7c17a372"}}

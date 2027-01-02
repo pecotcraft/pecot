@@ -1,0 +1,1 @@
+{"id":"e96cbab3cd6b12e1b80ac2de5c9d49cb.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/text-rules-src:features/pecot-text-lint.feature#2 行目の Feature の説明と 4 行目のコメントに冗長な表現があると、両方の行に違反を報告する","name":"2 行目の Feature の説明と 4 行目のコメントに冗長な表現があると、両方の行に違反を報告する","status":"passed","testResultsByEnv":{"default":"57f1e2073f975c0eb769582d36ee2145"}}

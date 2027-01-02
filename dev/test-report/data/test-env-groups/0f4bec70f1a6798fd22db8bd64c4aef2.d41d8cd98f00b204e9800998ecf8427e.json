@@ -1,0 +1,1 @@
+{"id":"0f4bec70f1a6798fd22db8bd64c4aef2.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pv-command-pecot-text-lint.feature#文末が「である」の項目の次の項目で、HTML のコメントに `設定します。` があると、違反を報告しない","name":"文末が「である」の項目の次の項目で、HTML のコメントに `設定します。` があると、違反を報告しない","status":"passed","testResultsByEnv":{"default":"bb377c7c94d554f50eb4cc55c371e219"}}

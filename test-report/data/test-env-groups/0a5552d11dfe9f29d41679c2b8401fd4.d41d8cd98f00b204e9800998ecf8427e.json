@@ -1,0 +1,1 @@
+{"id":"0a5552d11dfe9f29d41679c2b8401fd4.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/interface/file-lint.test.ts#file_lint git の外のファイルは、cwd の .textlintignore を読む","name":"git の外のファイルは、cwd の .textlintignore を読む","status":"passed","testResultsByEnv":{"default":"efef2029d2fbea09fc693ae8ac2aa172"}}

@@ -1,0 +1,20 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "generated evidence xlsx: /tmp/pecotv-draft-files-9Gnfml/repository/.pecotv/work/evidence/login-spec.xlsx (1 items; 0 annotations; 0 logs; 0 skipped)"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"result\",\"outPath\":\"/tmp/pecotv-draft-files-9Gnfml/repository/.pecotv/work/evidence/login-spec.xlsx\",\"items\":1,\"annotations\":0,\"logs\":0,\"skipped\":[]}"
+    }
+  ],
+  "structuredContent": {
+    "event": "result",
+    "outPath": "/tmp/pecotv-draft-files-9Gnfml/repository/.pecotv/work/evidence/login-spec.xlsx",
+    "items": 1,
+    "annotations": 0,
+    "logs": 0,
+    "skipped": []
+  }
+}

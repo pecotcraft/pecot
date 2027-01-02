@@ -1,0 +1,1 @@
+{"id":"9450fff8a112e31590c520bfaa2f4345.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:features/scenario-runs-command-common.feature#gh でテスト環境でないリポジトリに Issue を作成すると、gh を実行せずに失敗する","name":"gh でテスト環境でないリポジトリに Issue を作成すると、gh を実行せずに失敗する","status":"passed","testResultsByEnv":{"default":"c6c21b11c1d108fff863aeb8f8b98ec2"}}

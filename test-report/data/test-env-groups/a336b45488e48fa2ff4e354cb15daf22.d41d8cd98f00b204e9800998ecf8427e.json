@@ -1,0 +1,1 @@
+{"id":"a336b45488e48fa2ff4e354cb15daf22.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_fetch_pr_nx_cache#test_merge_group_does_not_use_trailing_base_sha","name":"merge_group の HEAD_REF の末尾にある base の sha は、artifact の選択に使わない","status":"passed","testResultsByEnv":{"default":"8504df1d000aa1ed52775a83f79fd7a7"}}

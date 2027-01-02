@@ -1,0 +1,1 @@
+{"id":"b3abf33e2777c89a3ec4200ccdc6ee68.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:features/test-features.feature#システムテストとコンポーネント統合テストのシナリオがあると、テスト環境につなぐ target は、システムテストだけを実行する","name":"システムテストとコンポーネント統合テストのシナリオがあると、テスト環境につなぐ target は、システムテストだけを実行する","status":"passed","testResultsByEnv":{"default":"e9b0baa7d1fdf021179a03333e55c7d7"}}

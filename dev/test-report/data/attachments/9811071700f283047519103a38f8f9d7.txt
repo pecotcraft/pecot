@@ -1,0 +1,1 @@
+error: pecotcraft/pecot のマージの設定 の応答に squashMergeAllowed がありません（権限の不足とみられます）

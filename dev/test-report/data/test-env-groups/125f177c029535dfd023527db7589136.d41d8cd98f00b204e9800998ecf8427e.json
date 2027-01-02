@@ -1,0 +1,1 @@
+{"id":"125f177c029535dfd023527db7589136.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-branch-check.feature#前提の 2 件の PR がスタックになっていると、両方の変更を含む上の PR のブランチ `feat/6` を案内する","name":"前提の 2 件の PR がスタックになっていると、両方の変更を含む上の PR のブランチ `feat/6` を案内する","status":"passed","testResultsByEnv":{"default":"b8064796089ddb92de72c3ec4bc5a26b"}}

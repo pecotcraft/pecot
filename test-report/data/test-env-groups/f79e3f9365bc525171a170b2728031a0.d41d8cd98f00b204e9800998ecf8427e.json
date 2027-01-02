@@ -1,0 +1,1 @@
+{"id":"f79e3f9365bc525171a170b2728031a0.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-external-interface.feature#正式版とプレリリースのタグがあると、正式版の最新のバージョンから作成する","name":"正式版とプレリリースのタグがあると、正式版の最新のバージョンから作成する","status":"passed","testResultsByEnv":{"default":"494cf9bbc2edf699de04c6476a21bb36"}}

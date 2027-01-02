@@ -1,0 +1,2 @@
+error: plugins/p/hooks/tests/b.bats:2: write all tags in one 'file_tags' line; bats uses only the last one
+note: see .claude/rules/test-levels.md for how to specify the test level

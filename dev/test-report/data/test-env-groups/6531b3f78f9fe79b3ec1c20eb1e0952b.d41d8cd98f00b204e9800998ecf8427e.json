@@ -1,0 +1,1 @@
+{"id":"6531b3f78f9fe79b3ec1c20eb1e0952b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/living-docs-src:tests/eslint-test-description.test.ts#test-description の typescript-eslint の parser invalid 型引数の付いた for でも、説明が無ければ止める","name":"型引数の付いた for でも、説明が無ければ止める","status":"passed","testResultsByEnv":{"default":"e29bb6d81e1fb12cb283452515ba57a9"}}

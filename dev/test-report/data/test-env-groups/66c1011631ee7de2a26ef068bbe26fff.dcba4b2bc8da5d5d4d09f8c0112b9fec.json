@@ -1,0 +1,1 @@
+{"id":"66c1011631ee7de2a26ef068bbe26fff.dcba4b2bc8da5d5d4d09f8c0112b9fec","fullName":"tools.ci.tests.test_run_test_lib#test_levels_select_the_runners","name":"exclude-system-integration を指定すると、['pytest', 'vitest', 'gate'] を順に実行する","status":"passed","testResultsByEnv":{"default":"5ebb3eaea4e2d6559a2409857f8c5876"}}

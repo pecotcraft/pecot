@@ -1,0 +1,1 @@
+{"id":"ba348e7a116c73a41f95fd1b171d340f.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-visual:test-release tools/ci/tests/attach-mcp-tgz.bats#origin から owner/name を求められないと、gh を呼ばずに止まる","name":"origin から owner/name を求められないと、gh を呼ばずに止まる","status":"passed","testResultsByEnv":{"default":"a700ecbf2d1eb55315bbb33b94f4b235"}}

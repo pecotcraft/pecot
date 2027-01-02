@@ -1,0 +1,1 @@
+{"id":"99837549b884b731b6b9611581bcc221.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:features/workflow-core-external-interface.feature#remote が認証を要求すると、入力を待たずに fetch が失敗する","name":"remote が認証を要求すると、入力を待たずに fetch が失敗する","status":"passed","testResultsByEnv":{"default":"e000723cb67ffde9201184905073494a"}}

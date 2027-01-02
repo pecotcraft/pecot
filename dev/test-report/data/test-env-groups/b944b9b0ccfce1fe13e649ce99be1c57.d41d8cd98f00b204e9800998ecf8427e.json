@@ -1,0 +1,1 @@
+{"id":"b944b9b0ccfce1fe13e649ce99be1c57.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:features/scenario-runs-command-eval.feature#通過率が 1 から 0.67 に変わった eval の記録があると、結果に、今回と前回の通過率を記載する","name":"通過率が 1 から 0.67 に変わった eval の記録があると、結果に、今回と前回の通過率を記載する","status":"passed","testResultsByEnv":{"default":"6d0d5be2b6cdc0a9d902782a7e612efe"}}

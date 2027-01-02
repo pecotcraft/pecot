@@ -1,0 +1,1 @@
+{"id":"985f1d770080d7fb778d98309444abf8.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_run_test_lib#test_stale_results_are_removed_without_pytest","name":"システム統合テストだけを実行するときは、前回の結果を削除する","status":"passed","testResultsByEnv":{"default":"91f73e84b8030e3bc672c13f5e3cf4b0"}}

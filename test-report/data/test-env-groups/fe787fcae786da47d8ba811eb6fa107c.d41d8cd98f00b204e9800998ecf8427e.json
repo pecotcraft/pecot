@@ -1,0 +1,1 @@
+{"id":"fe787fcae786da47d8ba811eb6fa107c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/living-docs-src:tests/eslint-describe-title.test.ts#describeTitleConfig entries の形が違う定義書を渡すと、パスを添えて throw する","name":"entries の形が違う定義書を渡すと、パスを添えて throw する","status":"passed","testResultsByEnv":{"default":"05370e1d4735335ee692002720ff3b38"}}

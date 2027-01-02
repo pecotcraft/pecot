@@ -1,0 +1,1 @@
+{"id":"8354df07af7ef7ef5d5cd30fa8dd4a0c.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_nx_task_cache#test_graph_has_no_test_or_lint_target_outside_project_json","name":"project.json に宣言していない test と lint の target は、graph に存在しない","status":"passed","testResultsByEnv":{"default":"4f37803b15f3bcc530994df61e13e42d"}}

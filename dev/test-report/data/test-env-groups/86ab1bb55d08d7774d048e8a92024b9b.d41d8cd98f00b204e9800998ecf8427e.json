@@ -1,0 +1,1 @@
+{"id":"86ab1bb55d08d7774d048e8a92024b9b.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_gh_command#test_does_not_resend_permanent_errors","name":"一時的でないエラーが返ると、再送しない","status":"passed","testResultsByEnv":{"default":"8f65e778c6a94ae6356e980fe0e55631"}}

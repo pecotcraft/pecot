@@ -1,0 +1,5 @@
+{
+  "stdout": "",
+  "stderr": "gh: Not Found (HTTP 404): no fixture for repos/example-org/example-app/pulls/22 in EVAL_GH_MOCKS\n",
+  "exitCode": 1
+}

@@ -1,0 +1,6 @@
+::add-mask::github_pat_attach
+::add-mask::github-token-of-the-run
+PECOT_RESULT {"operation":"pr-attach","request_id":"vheo0pok","ok":false,"error":{"kind":"github-auth","message":"gh pr edit failed (exit 1): could not upload ./screen.png: attaching files requires write access to the repository\ncheck the permissions of the personal access token in the secret PECOT_ATTACH_TOKEN: Contents and Pull requests need Read and write"}}
+::error::exit code 1
+error: gh pr edit failed (exit 1): could not upload ./screen.png: attaching files requires write access to the repository
+check the permissions of the personal access token in the secret PECOT_ATTACH_TOKEN: Contents and Pull requests need Read and write

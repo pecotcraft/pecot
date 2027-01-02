@@ -1,0 +1,1 @@
+{"id":"26634b6b6fb5cf134f1a484b402a1f3a.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-pr-attachment-create.feature#PR に `screen.png` を添付すると、`screen.png` を含む一時的なブランチが、リポジトリから削除される","name":"PR に `screen.png` を添付すると、`screen.png` を含む一時的なブランチが、リポジトリから削除される","status":"passed","testResultsByEnv":{"default":"4bfae746ad37487ba3b923ec3302d574"}}

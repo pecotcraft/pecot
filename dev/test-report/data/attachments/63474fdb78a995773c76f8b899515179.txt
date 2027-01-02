@@ -1,0 +1,4 @@
+count: Issues to close: 2
+warning: closing Issue #12 failed: access denied Resource not accessible by integration
+closed: Issue #14
+error: could not close #12; see the warnings above, then close the Issues or re-run this job

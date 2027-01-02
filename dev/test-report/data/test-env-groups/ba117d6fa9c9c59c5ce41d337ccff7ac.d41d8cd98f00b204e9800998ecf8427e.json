@@ -1,0 +1,1 @@
+{"id":"ba117d6fa9c9c59c5ce41d337ccff7ac.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/infra/tests/pr-status.test.ts#checksOf GitHub Actions 以外の App の、同じ名前の check ru… と、状態を FAILURE にまとめる","name":"GitHub Actions 以外の App の、同じ名前の check ru… と、状態を FAILURE にまとめる","status":"passed","testResultsByEnv":{"default":"8004bfa6a6e0cf9188e69b327ad9da93"}}

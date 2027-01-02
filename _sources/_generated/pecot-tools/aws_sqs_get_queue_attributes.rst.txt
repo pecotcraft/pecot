@@ -1,0 +1,10 @@
+:iface-id: PT-AWS-SQS-GET-QUEUE-ATTRIBUTES
+:iface-plugin: pecot-tools
+:iface-kind: MCP
+
+.. index:: aws_sqs_get_queue_attributes
+
+Get SQS queue attributes
+================================================
+
+.. iface-defs:: pecot-tools PT-AWS-SQS-GET-QUEUE-ATTRIBUTES

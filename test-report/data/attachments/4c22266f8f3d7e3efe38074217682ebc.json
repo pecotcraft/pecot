@@ -1,0 +1,34 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "the App pecot-workflow-kohei-work was created for kohei-work, not for kohei, because the browser was signed in to GitHub as kohei-work, so no keys were set: delete the App in https://github.com/settings/apps, then sign in to GitHub as kohei in the browser and call app_create again"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"other\",\"detail\":\"the App pecot-workflow-kohei-work was created for kohei-work, not for kohei, because the browser was signed in to GitHub as kohei-work, so no keys were set: delete the App in https://github.com/settings/apps, then sign in to GitHub as kohei in the browser and call app_create again\",\"app\":{\"slug\":\"pecot-workflow-kohei-work\",\"html_url\":\"https://github.com/apps/pecot-workflow-kohei-work\"},\"registered\":[],\"problems\":[{\"code\":\"owner-mismatch\",\"message\":\"the App pecot-workflow-kohei-work was created for kohei-work, not for kohei, because the browser was signed in to GitHub as kohei-work, so no keys were set: delete the App in https://github.com/settings/apps, then sign in to GitHub as kohei in the browser and call app_create again\"}]}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "other",
+    "detail": "the App pecot-workflow-kohei-work was created for kohei-work, not for kohei, because the browser was signed in to GitHub as kohei-work, so no keys were set: delete the App in https://github.com/settings/apps, then sign in to GitHub as kohei in the browser and call app_create again",
+    "app": {
+      "slug": "pecot-workflow-kohei-work",
+      "html_url": "https://github.com/apps/pecot-workflow-kohei-work"
+    },
+    "registered": [],
+    "problems": [
+      {
+        "code": "owner-mismatch",
+        "message": "the App pecot-workflow-kohei-work was created for kohei-work, not for kohei, because the browser was signed in to GitHub as kohei-work, so no keys were set: delete the App in https://github.com/settings/apps, then sign in to GitHub as kohei in the browser and call app_create again"
+      }
+    ]
+  },
+  "isError": true
+}

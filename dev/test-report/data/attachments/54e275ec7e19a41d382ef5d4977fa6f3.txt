@@ -1,0 +1,2 @@
+error: plugins/p/project.json: 'plugins/p/cli/tests/a.test.ts' in metadata.systemIntegrationTests is not a system integration test
+note: see .claude/rules/test-levels.md for how to specify the test level

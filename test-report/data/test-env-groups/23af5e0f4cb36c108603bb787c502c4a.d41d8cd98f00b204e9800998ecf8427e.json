@@ -1,0 +1,1 @@
+{"id":"23af5e0f4cb36c108603bb787c502c4a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/docs-site-src:features/docs-site-external-interface.feature#git に追加していないファイルが、定義書に記載の無い環境変数を読み取っていると、誤りを報告しない","name":"git に追加していないファイルが、定義書に記載の無い環境変数を読み取っていると、誤りを報告しない","status":"passed","testResultsByEnv":{"default":"6d51262b60d26ea924d9036337e8f80e"}}

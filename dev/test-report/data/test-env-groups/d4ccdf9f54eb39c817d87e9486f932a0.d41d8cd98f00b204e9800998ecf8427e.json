@@ -1,0 +1,1 @@
+{"id":"d4ccdf9f54eb39c817d87e9486f932a0.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/merge-trace.test.ts#マージ先のブランチをたどる判定 feat/4 の PR が無い場合は、変更が main に無いことを理由に blocked と判定する","name":"feat/4 の PR が無い場合は、変更が main に無いことを理由に blocked と判定する","status":"passed","testResultsByEnv":{"default":"9ff1cc3bd008358e012373b5683f4e11"}}

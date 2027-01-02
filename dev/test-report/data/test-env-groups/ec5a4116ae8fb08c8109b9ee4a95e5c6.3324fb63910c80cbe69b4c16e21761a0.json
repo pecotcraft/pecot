@@ -1,0 +1,1 @@
+{"id":"ec5a4116ae8fb08c8109b9ee4a95e5c6.3324fb63910c80cbe69b4c16e21761a0","fullName":"tools.ci.tests.test_find_pr_ci_base#test_missing_input","name":"REPO が空だと、入力の不足の理由を出力する","status":"passed","testResultsByEnv":{"default":"38b5406b9e998e7dbb7dd8ba48a72478"}}

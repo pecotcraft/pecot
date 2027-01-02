@@ -1,0 +1,1 @@
+WARNING: 機能の識別子が無いテストの結果が 3 件あります: sample/tests/sample.test.ts#@req-a-001 0, sample/tests/sample.test.ts#@req-a-001 1, sample/tests/sample.test.ts#@requirement 2

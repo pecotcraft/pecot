@@ -1,0 +1,1 @@
+{"id":"a2958496e5473e05095285997a55d02b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/nx-release-src:features/dependabot-plans.feature#開発用の `rollup` を更新しても action の `dist` が変わらないと、version plan を作成しない","name":"開発用の `rollup` を更新しても action の `dist` が変わらないと、version plan を作成しない","status":"passed","testResultsByEnv":{"default":"7643eca741ff0a61d1056bac30f7476d"}}

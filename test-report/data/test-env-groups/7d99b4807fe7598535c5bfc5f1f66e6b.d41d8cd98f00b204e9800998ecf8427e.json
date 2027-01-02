@@ -1,0 +1,1 @@
+{"id":"7d99b4807fe7598535c5bfc5f1f66e6b.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_report_dev_sources#test_resolve_carries_results_of_runs_started_by_the_main_run","name":"main の実行の完了で起動した開発版の run の結果も、前の開発版の結果として引き継ぐ","status":"passed","testResultsByEnv":{"default":"a94bc7e6ca39bba1a4645f35c53b3007"}}

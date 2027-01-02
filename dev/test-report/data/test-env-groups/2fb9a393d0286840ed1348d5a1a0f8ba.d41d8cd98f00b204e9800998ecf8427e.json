@@ -1,0 +1,1 @@
+{"id":"2fb9a393d0286840ed1348d5a1a0f8ba.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_bats_report#test_outside_lane_writes_no_attachments","name":"結果のディレクトリを渡さないと、外から添付の置き場所を渡しても添付のファイルを書かない","status":"passed","testResultsByEnv":{"default":"0836614f16abdc8551ff5859e356359d"}}

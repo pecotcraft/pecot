@@ -1,0 +1,45 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "1 item(s) of workflow github-ops are missing or outdated\n  the installation of the GitHub App lacks permissions that the pecot workflows need:\n    contents: needs write, granted read\n  add them on the settings page of the GitHub App (Permissions & events)\n  then open the installation under GitHub Apps in the settings of the organization, and approve the permission update\n  see https://docs.github.com/en/apps/using-github-apps/approving-updated-permissions-for-a-github-app"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"repo-setting-missing\",\"detail\":\"1 item(s) of workflow github-ops are missing or outdated\\n  the installation of the GitHub App lacks permissions that the pecot workflows need:\\n    contents: needs write, granted read\\n  add them on the settings page of the GitHub App (Permissions & events)\\n  then open the installation under GitHub Apps in the settings of the organization, and approve the permission update\\n  see https://docs.github.com/en/apps/using-github-apps/approving-updated-permissions-for-a-github-app\",\"repository\":\"acme/demo\",\"items\":[{\"name\":\".github/workflows/pecot-github-ops.yml\",\"state\":\"ok\"},{\"name\":\"workflow template github-ops\",\"state\":\"ok\"},{\"name\":\".github/workflows/pecot-github-ops.yml calls the pecot actions, not npx @pecot/workflow-mcp\",\"state\":\"ok\"},{\"name\":\"variable PECOT_WORKFLOW_APP_CLIENT_ID\",\"state\":\"ok\"},{\"name\":\"secret PECOT_WORKFLOW_APP_PRIVATE_KEY\",\"state\":\"ok\"},{\"name\":\"GitHub App installation permissions\",\"state\":\"missing\"}],\"ready\":false}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "repo-setting-missing",
+    "detail": "1 item(s) of workflow github-ops are missing or outdated\n  the installation of the GitHub App lacks permissions that the pecot workflows need:\n    contents: needs write, granted read\n  add them on the settings page of the GitHub App (Permissions & events)\n  then open the installation under GitHub Apps in the settings of the organization, and approve the permission update\n  see https://docs.github.com/en/apps/using-github-apps/approving-updated-permissions-for-a-github-app",
+    "repository": "acme/demo",
+    "items": [
+      {
+        "name": ".github/workflows/pecot-github-ops.yml",
+        "state": "ok"
+      },
+      {
+        "name": "workflow template github-ops",
+        "state": "ok"
+      },
+      {
+        "name": ".github/workflows/pecot-github-ops.yml calls the pecot actions, not npx @pecot/workflow-mcp",
+        "state": "ok"
+      },
+      {
+        "name": "variable PECOT_WORKFLOW_APP_CLIENT_ID",
+        "state": "ok"
+      },
+      {
+        "name": "secret PECOT_WORKFLOW_APP_PRIVATE_KEY",
+        "state": "ok"
+      },
+      {
+        "name": "GitHub App installation permissions",
+        "state": "missing"
+      }
+    ],
+    "ready": false
+  },
+  "isError": true
+}

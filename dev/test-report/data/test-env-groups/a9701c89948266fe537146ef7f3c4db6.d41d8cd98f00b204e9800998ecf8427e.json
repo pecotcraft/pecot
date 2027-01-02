@@ -1,0 +1,1 @@
+{"id":"a9701c89948266fe537146ef7f3c4db6.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/commands/tests/branch-check.test.ts#branch_check の結果の文 接頭辞の無い名前 の場合に、引数の名前と問題の文を 1 件ずつ並べる","name":"接頭辞の無い名前 の場合に、引数の名前と問題の文を 1 件ずつ並べる","status":"passed","testResultsByEnv":{"default":"42028d95585f5dc8be5b2152de4d0963"}}

@@ -1,0 +1,1 @@
+{"id":"f6faed6c8fd83092db89b4cba7184429.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pv-mcp-file-lint.feature#本文の 7 行目と発表者ノートの 10 行目に誇張表現があると、2 つの行番号を違反で返す","name":"本文の 7 行目と発表者ノートの 10 行目に誇張表現があると、2 つの行番号を違反で返す","status":"passed","testResultsByEnv":{"default":"79779c6206ed4312099c42deb05e78f5"}}

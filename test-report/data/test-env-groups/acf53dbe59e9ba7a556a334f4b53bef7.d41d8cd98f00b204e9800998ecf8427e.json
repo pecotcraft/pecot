@@ -1,0 +1,1 @@
+{"id":"acf53dbe59e9ba7a556a334f4b53bef7.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pr_restack.feature#子のブランチ `feat/demo/12` が remote に無いと、手元だけでスタックし直し、push しない","name":"子のブランチ `feat/demo/12` が remote に無いと、手元だけでスタックし直し、push しない","status":"passed","testResultsByEnv":{"default":"cb99068e16edbd20b2f1b3db099d519c"}}

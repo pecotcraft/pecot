@@ -1,0 +1,1 @@
+error: gh pr edit failed (exit 1): HTTP 404: Not Found

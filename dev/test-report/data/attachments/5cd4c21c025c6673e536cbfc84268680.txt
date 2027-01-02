@@ -1,0 +1,3 @@
+stack-register の 1 回目の実行が GitHub の一時的なエラーで失敗したので、再実行します。
+https://github.com/pecotcraft/pecot-ci-tmp-1-1-1/actions/runs/101
+GitHub API error: 500

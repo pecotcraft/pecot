@@ -1,0 +1,1 @@
+{"id":"ea3c75fcfb7b753cbe91bd98a95b3c62.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_pages_store#test_closed_prs_are_removed","name":"開いていない PR の側は、`apply` で削除し、記録からも消す","status":"passed","testResultsByEnv":{"default":"ac5c2075d5f4c88b95039cc68e077f28"}}

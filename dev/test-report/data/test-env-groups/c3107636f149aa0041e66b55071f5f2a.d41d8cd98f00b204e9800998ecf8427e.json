@@ -1,0 +1,1 @@
+{"id":"c3107636f149aa0041e66b55071f5f2a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pv-command-pecot-text-lint.feature#文書の 1 つ目の文をコメントで検査の対象外にすると、2 つ目の文の違反だけを報告する","name":"文書の 1 つ目の文をコメントで検査の対象外にすると、2 つ目の文の違反だけを報告する","status":"passed","testResultsByEnv":{"default":"faab40e866a8c30d982ce954e92b8947"}}

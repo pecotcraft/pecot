@@ -1,0 +1,7 @@
+[
+  "pecot-actions:test-features",
+  "pecot-actions:test-features-github",
+  "pecot-actions:test-lib",
+  "pecot-workflow:test-features",
+  "pecot-workflow:test-features-github"
+]

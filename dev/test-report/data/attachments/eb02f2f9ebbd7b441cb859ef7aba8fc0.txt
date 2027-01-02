@@ -1,0 +1,3 @@
+run-pytest.sh tools/ci/tests/test_a.py
+run-pnpm.sh --dir /tmp/pytest-of-vscode/pytest-0/popen-gw1/test_levels_select_the_runners0/tools/ci exec vitest run --tags-filter=!system-integration
+step-gate.sh /tmp/pytest-of-vscode/pytest-0/popen-gw1/test_levels_select_the_runners0/tools/ci/test-results/test-lib/allure-results

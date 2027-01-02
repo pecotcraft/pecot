@@ -1,0 +1,1 @@
+{"id":"ffaa429983462890ae279e5002555b9f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/slidev-assets-dev:scripts/eslint/slidev-pages-lint/tests/no-missing-page.test.ts#存在しないページの src にスライドの番号があると、番号を除いたパスを報告する","name":"存在しないページの src にスライドの番号があると、番号を除いたパスを報告する","status":"passed","testResultsByEnv":{"default":"ba54985ee6368594f7bf0474d41b2d6e"}}

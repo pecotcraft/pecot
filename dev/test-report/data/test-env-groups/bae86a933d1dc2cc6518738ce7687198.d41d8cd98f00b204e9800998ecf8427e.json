@@ -1,0 +1,1 @@
+{"id":"bae86a933d1dc2cc6518738ce7687198.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-project-get.feature#`acme/demo` の開発ブランチの名前が空だと、未登録であることを返す","name":"`acme/demo` の開発ブランチの名前が空だと、未登録であることを返す","status":"passed","testResultsByEnv":{"default":"a363c2cd18922d58bdc1b5b44521c73a"}}

@@ -1,0 +1,1 @@
+{"id":"2c5e57f15edd1faca3859ad1b425508e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:features/scenario-runs-command-eval.feature#2 つのブランチで w-pr の eval を実行していると、実行の記録がコンフリクトせずにマージできる","name":"2 つのブランチで w-pr の eval を実行していると、実行の記録がコンフリクトせずにマージできる","status":"passed","testResultsByEnv":{"default":"6dbcde3065204df9016ae66ace58892e"}}

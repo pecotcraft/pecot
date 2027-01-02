@@ -1,0 +1,1 @@
+{"id":"422403de98c94212105db2ad398ea9ac.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/githooks-src:features/githooks-hook-test-code.feature#テストレベルのタグが `e2e` の bats のテストのファイルを追加すると、commit を中止する","name":"テストレベルのタグが `e2e` の bats のテストのファイルを追加すると、commit を中止する","status":"passed","testResultsByEnv":{"default":"525e8cabdd0bac56e36a9467ef167458"}}

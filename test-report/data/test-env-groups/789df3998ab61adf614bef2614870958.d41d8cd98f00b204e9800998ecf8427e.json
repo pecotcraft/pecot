@@ -1,0 +1,1 @@
+{"id":"789df3998ab61adf614bef2614870958.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/session-start-hook.feature#ステージしていない変更があると、remote の新しいコミットを取り込まない","name":"ステージしていない変更があると、remote の新しいコミットを取り込まない","status":"passed","testResultsByEnv":{"default":"cda79d46f908601935a32d0555ed098a"}}

@@ -1,0 +1,75 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "drawio_search: 10 of 29 shapes"
+    },
+    {
+      "type": "text",
+      "text": "{\"shapes\":[{\"library\":\"icon\",\"title\":\"server\",\"icon\":\"icon://development/server\"},{\"library\":\"aws\",\"title\":\"Servers\",\"style\":\"sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#232F3D;strokeColor=none;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=12;fontStyle=0;aspect=fixed;pointerEvents=1;shape=mxgraph.aws4.servers;\",\"width\":78,\"height\":78},{\"library\":\"azure\",\"title\":\"SQL Server\",\"style\":\"image;aspect=fixed;html=1;align=center;fontSize=12;image=img/lib/azure2/databases/SQL_Server.svg;points=[[0.5,0.01,0],[0.5,0.978,0],[0,0.494,0],[1,0.811,0],[0.717,0.085,0],[0.957,0.925,0],[0.03,0.905,0],[0.025,0.085,0]];\",\"width\":68,\"height\":68},{\"library\":\"icon\",\"title\":\"server-cog\",\"icon\":\"icon://development/server-cog\"},{\"library\":\"icon\",\"title\":\"server-nas\",\"icon\":\"icon://development/server-nas\"},{\"library\":\"icon\",\"title\":\"server-off\",\"icon\":\"icon://development/server-off\"},{\"library\":\"azure\",\"title\":\"Server Farm\",\"style\":\"image;aspect=fixed;html=1;align=center;fontSize=12;image=img/lib/azure2/general/Server_Farm.svg;points=[[0.5,0,0],[0.5,1,0],[0.003,0.471,0],[0.998,0.775,0],[0.605,0.008,0],[0.92,0.992,0],[0.01,0.932,0],[0.013,0.008,0]];\",\"width\":64,\"height\":64},{\"library\":\"icon\",\"title\":\"server-plus\",\"icon\":\"icon://development/server-plus\"},{\"library\":\"icon\",\"title\":\"server-crash\",\"icon\":\"icon://development/server-crash\"},{\"library\":\"azure\",\"title\":\"Arc SQL Server\",\"style\":\"image;aspect=fixed;html=1;align=center;fontSize=12;image=img/lib/azure2/other/Arc_SQL_Server.svg;points=[[0.5,0,0],[0.495,1,0],[0.079,0.5,0],[0.921,0.5,0],[0.918,0.013,0],[0.984,0.875,0],[0.019,0.887,0],[0.084,0.008,0]];\",\"width\":64.8,\"height\":68}],\"total\":29}"
+    }
+  ],
+  "structuredContent": {
+    "shapes": [
+      {
+        "library": "icon",
+        "title": "server",
+        "icon": "icon://development/server"
+      },
+      {
+        "library": "aws",
+        "title": "Servers",
+        "style": "sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#232F3D;strokeColor=none;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=12;fontStyle=0;aspect=fixed;pointerEvents=1;shape=mxgraph.aws4.servers;",
+        "width": 78,
+        "height": 78
+      },
+      {
+        "library": "azure",
+        "title": "SQL Server",
+        "style": "image;aspect=fixed;html=1;align=center;fontSize=12;image=img/lib/azure2/databases/SQL_Server.svg;points=[[0.5,0.01,0],[0.5,0.978,0],[0,0.494,0],[1,0.811,0],[0.717,0.085,0],[0.957,0.925,0],[0.03,0.905,0],[0.025,0.085,0]];",
+        "width": 68,
+        "height": 68
+      },
+      {
+        "library": "icon",
+        "title": "server-cog",
+        "icon": "icon://development/server-cog"
+      },
+      {
+        "library": "icon",
+        "title": "server-nas",
+        "icon": "icon://development/server-nas"
+      },
+      {
+        "library": "icon",
+        "title": "server-off",
+        "icon": "icon://development/server-off"
+      },
+      {
+        "library": "azure",
+        "title": "Server Farm",
+        "style": "image;aspect=fixed;html=1;align=center;fontSize=12;image=img/lib/azure2/general/Server_Farm.svg;points=[[0.5,0,0],[0.5,1,0],[0.003,0.471,0],[0.998,0.775,0],[0.605,0.008,0],[0.92,0.992,0],[0.01,0.932,0],[0.013,0.008,0]];",
+        "width": 64,
+        "height": 64
+      },
+      {
+        "library": "icon",
+        "title": "server-plus",
+        "icon": "icon://development/server-plus"
+      },
+      {
+        "library": "icon",
+        "title": "server-crash",
+        "icon": "icon://development/server-crash"
+      },
+      {
+        "library": "azure",
+        "title": "Arc SQL Server",
+        "style": "image;aspect=fixed;html=1;align=center;fontSize=12;image=img/lib/azure2/other/Arc_SQL_Server.svg;points=[[0.5,0,0],[0.495,1,0],[0.079,0.5,0],[0.921,0.5,0],[0.918,0.013,0],[0.984,0.875,0],[0.019,0.887,0],[0.084,0.008,0]];",
+        "width": 64.8,
+        "height": 68
+      }
+    ],
+    "total": 29
+  }
+}

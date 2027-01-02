@@ -1,0 +1,1 @@
+{"id":"6dcd8c1662399e17e9df859ef412e1f8.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-app-create.feature#個人のアカウントの `kohei/x` で、鍵の登録先に組織を指定しても、`kohei/x` に鍵を登録する","name":"個人のアカウントの `kohei/x` で、鍵の登録先に組織を指定しても、`kohei/x` に鍵を登録する","status":"passed","testResultsByEnv":{"default":"3a719c0e72b8fa472bad559d3b2323ed"}}

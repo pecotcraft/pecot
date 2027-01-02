@@ -1,0 +1,1 @@
+{"id":"d0f0349f16c48af0d35ebedd623df37b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:tests/templates.test.ts#packages/pecot-actions/workflows pecot-review.yml は npx で @pecot/workflow-mcp を取らない","name":"pecot-review.yml は npx で @pecot/workflow-mcp を取らない","status":"passed","testResultsByEnv":{"default":"380f699343837169b008185508f8ee60"}}

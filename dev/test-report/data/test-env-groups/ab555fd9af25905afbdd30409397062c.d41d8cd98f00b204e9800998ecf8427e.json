@@ -1,0 +1,1 @@
+{"id":"ab555fd9af25905afbdd30409397062c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/project-activate.test.ts#project_activate MCP の data ボードの番号に host を添えていないと、kind が invalid-input の失敗を返す","name":"ボードの番号に host を添えていないと、kind が invalid-input の失敗を返す","status":"passed","testResultsByEnv":{"default":"cc34c52188139cf244d3264ce5460100"}}

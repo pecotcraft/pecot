@@ -1,0 +1,1 @@
+{"id":"49d7b7589f687c88c5cf54180a0f4bf0.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_run_pr_checks#test_summary_without_part_has_plain_heading_and_lane_sections","name":"`--part` を省略すると、見出しに part を含めず、すべての欄を表示する","status":"passed","testResultsByEnv":{"default":"191197902ef915cc2503dc15e11ed982"}}

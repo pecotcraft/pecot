@@ -1,0 +1,1 @@
+{"id":"abc633f3d3535c4fd638f696d8e1801f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-session-finish.feature#片付けを 2 回実行すると、2 回目は警告を表示せずに終了する","name":"片付けを 2 回実行すると、2 回目は警告を表示せずに終了する","status":"passed","testResultsByEnv":{"default":"a5de9c2e7e8ed8521ba9718c1f4200fd"}}

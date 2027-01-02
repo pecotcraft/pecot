@@ -1,0 +1,1 @@
+{"id":"b5f4c876a7d5e12516e28d33521c5db0.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/release-yml.feature#リモートのリポジトリが main への反映を拒否すると、反映を再試行せずに失敗する","name":"リモートのリポジトリが main への反映を拒否すると、反映を再試行せずに失敗する","status":"passed","testResultsByEnv":{"default":"76b4b660cd652517d301e02dc83a3b01"}}

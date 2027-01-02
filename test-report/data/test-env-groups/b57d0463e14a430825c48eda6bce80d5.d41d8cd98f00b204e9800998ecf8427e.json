@@ -1,0 +1,1 @@
+{"id":"b57d0463e14a430825c48eda6bce80d5.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/core.test.ts#gh-command-check.sh コマンドが echo '$(gh pr create)' のとき、何も出力せず通す","name":"コマンドが echo '$(gh pr create)' のとき、何も出力せず通す","status":"passed","testResultsByEnv":{"default":"b8744a3290d512dcf794193a7fd616ca"}}

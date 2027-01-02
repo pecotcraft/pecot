@@ -1,0 +1,1 @@
+{"id":"b70469d136e375a1e3843bf2ac43841e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/living-docs-src:tests/eslint-test-description.test.ts#test-description invalid await の無い説明は先頭の並びと見なさず、止める","name":"await の無い説明は先頭の並びと見なさず、止める","status":"passed","testResultsByEnv":{"default":"14864f81f49cf5c541e2c8c9bbc94316"}}

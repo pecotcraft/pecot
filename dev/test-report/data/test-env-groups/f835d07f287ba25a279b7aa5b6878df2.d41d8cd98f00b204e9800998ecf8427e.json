@@ -1,0 +1,1 @@
+{"id":"f835d07f287ba25a279b7aa5b6878df2.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/text-rules-src:tests/masked-source.test.ts#コード・HTML のタグ・HTML のコメントの中の違反 no-nfd の違反になる文字列を、コードの外に記載すると報告し、コードと HTML の属性に記載すると報告しない","name":"no-nfd の違反になる文字列を、コードの外に記載すると報告し、コードと HTML の属性に記載すると報告しない","status":"passed","testResultsByEnv":{"default":"e600a111c0b7f01ddc96f22edf38578f"}}

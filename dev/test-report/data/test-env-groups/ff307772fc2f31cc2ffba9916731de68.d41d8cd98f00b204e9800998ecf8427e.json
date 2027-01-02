@@ -1,0 +1,1 @@
+{"id":"ff307772fc2f31cc2ffba9916731de68.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_deploy_board_sync#test_cancelled_deployment_is_notified","name":"本番の更新が時間切れで取り消されても、失敗の Issue を作成する","status":"passed","testResultsByEnv":{"default":"3d7483bf226f5285eb03b749ed16956e"}}

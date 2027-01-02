@@ -1,0 +1,1 @@
+{"id":"a26539075253b463683efaaccff55177.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/git-responses.test.ts#git の出力の読み取り 普通のファイルのパスだけを git に渡し、返った SHA を渡した順にパスと対にする","name":"普通のファイルのパスだけを git に渡し、返った SHA を渡した順にパスと対にする","status":"passed","testResultsByEnv":{"default":"cae76de47a67ccf89bdd50d88cda1acc"}}

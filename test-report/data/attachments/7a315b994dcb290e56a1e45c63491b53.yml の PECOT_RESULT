@@ -1,0 +1,25 @@
+[
+  {
+    "run": {
+      "id": 53003764545,
+      "displayTitle": "pecot github-ops link-branch cuj-663517d6-1",
+      "event": "workflow_dispatch",
+      "status": "completed",
+      "conclusion": "success",
+      "headBranch": "cuj/53003166922-ft2f/template-pecot-github-ops",
+      "createdAt": "2026-12-31T16:56:14Z",
+      "updatedAt": "2026-12-31T16:56:37Z"
+    },
+    "result": {
+      "operation": "link-branch",
+      "request_id": "cuj-663517d6-1",
+      "ok": true,
+      "result": {
+        "issue": 2,
+        "branch": "cuj/53003166922-ft2f/2",
+        "base": "main",
+        "sha": "21ff6d16ed81fcfc6522b9922a1abdc40bc4dbf4"
+      }
+    }
+  }
+]

@@ -1,0 +1,1 @@
+{"id":"202e880b1c5c4abcdd0bac86239affa0.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-remote-branch.feature#remote の子ブランチの先頭が、ツールが確認したコミットと異なると、push を拒否する","name":"remote の子ブランチの先頭が、ツールが確認したコミットと異なると、push を拒否する","status":"passed","testResultsByEnv":{"default":"9299c486dcb45deac38cbf3dd29f4b33"}}

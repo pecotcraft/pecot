@@ -1,0 +1,1 @@
+{"id":"c72b45c3f8cab2d5c6268de984d1abda.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/infra/drawio/tests/shape-index.test.ts#loadShapeIndex azure の storage account を検索すると、先頭が Storage Accounts になる","name":"azure の storage account を検索すると、先頭が Storage Accounts になる","status":"passed","testResultsByEnv":{"default":"4c8ac0e994275fdf60a54c090e58d89a"}}

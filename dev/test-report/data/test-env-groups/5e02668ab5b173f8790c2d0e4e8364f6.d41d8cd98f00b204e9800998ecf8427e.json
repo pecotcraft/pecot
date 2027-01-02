@@ -1,0 +1,1 @@
+{"id":"5e02668ab5b173f8790c2d0e4e8364f6.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/project-check.test.ts#project_check Status に Todo と Done がある と、不足する選択肢ごとに追加する位置を案内する","name":"Status に Todo と Done がある と、不足する選択肢ごとに追加する位置を案内する","status":"passed","testResultsByEnv":{"default":"fdae0a015ba2bbb27e48d493ef4a6038"}}

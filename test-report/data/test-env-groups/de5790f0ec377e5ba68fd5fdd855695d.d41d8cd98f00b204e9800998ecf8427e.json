@@ -1,0 +1,1 @@
+{"id":"de5790f0ec377e5ba68fd5fdd855695d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:tests/interface/review-finish.test.ts#review finish 自動レビューが成功しても、PR が閉じていれば、コメントを読まずに skipped の行を出す","name":"自動レビューが成功しても、PR が閉じていれば、コメントを読まずに skipped の行を出す","status":"passed","testResultsByEnv":{"default":"0ab8e920d8199c57e572a0da4a929d51"}}

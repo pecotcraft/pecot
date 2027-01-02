@@ -1,0 +1,8 @@
+::add-mask::token-of-the-workflow
+::error::exit code 1
+count: open Dependabot alerts: 0
+error: code scanning has 1 open alert
+  #1
+  → https://github.com/acme/demo/security/code-scanning
+  close them (fixed, or dismissed with a reason) and run the check again
+count: open secret scanning alerts: 0

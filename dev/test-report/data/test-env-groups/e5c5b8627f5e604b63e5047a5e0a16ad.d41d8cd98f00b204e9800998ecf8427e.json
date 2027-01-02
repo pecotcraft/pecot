@@ -1,0 +1,1 @@
+{"id":"e5c5b8627f5e604b63e5047a5e0a16ad.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pv-mcp-slide-theme.feature#テーマに宣言が無いと、既定の値を返し、警告する","name":"テーマに宣言が無いと、既定の値を返し、警告する","status":"passed","testResultsByEnv":{"default":"0b9f542b00d58ad5da16fc6452a8e765"}}

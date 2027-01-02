@@ -1,0 +1,1 @@
+{"id":"dee06b4468905d691fbdc7c5b9876d01.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-workflow-doctor.feature#自動レビューのファイルがどのブランチにも無いと、ファイルの作成と、既定のブランチへのマージを案内する","name":"自動レビューのファイルがどのブランチにも無いと、ファイルの作成と、既定のブランチへのマージを案内する","status":"passed","testResultsByEnv":{"default":"d021ee0394229626629805b1b67e7a21"}}

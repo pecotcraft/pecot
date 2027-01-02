@@ -1,0 +1,1 @@
+{"id":"3f3fa7391cf0ef980e4a545faa9f0c61.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/pt-mcp-aws-sso-login.feature#プロファイル dev のログインを開始すると、利用者の承認を待たずに、承認の URL とコード ABCD-EFGH を返す","name":"プロファイル dev のログインを開始すると、利用者の承認を待たずに、承認の URL とコード ABCD-EFGH を返す","status":"passed","testResultsByEnv":{"default":"b3feede0d048b6207e4dee3b9f72cf9f"}}

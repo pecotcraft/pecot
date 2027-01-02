@@ -1,0 +1,1 @@
+{"id":"ef608ca0ea6096e412d05502a14a6518.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/living-docs-src:features/test-description-required.feature#説明の文を変数で指定すると、説明の文が文字列で記載されていないことを報告する","name":"説明の文を変数で指定すると、説明の文が文字列で記載されていないことを報告する","status":"passed","testResultsByEnv":{"default":"f8ddf5fdba1947c9dcf8b581df07c14b"}}

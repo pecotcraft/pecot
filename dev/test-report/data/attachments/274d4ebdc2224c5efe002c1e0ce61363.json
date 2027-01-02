@@ -1,0 +1,27 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "repo: owner and repo are required: acme/demo is in 2 project configs"
+    },
+    {
+      "type": "text",
+      "text": "{\"problems\":[{\"field\":\"repo\",\"code\":\"required\",\"message\":\"owner and repo are required: acme/demo is in 2 project configs\\nchoose one with project: <NAME>\\navailable: github.com_acme_1, github.com_acme_2\"}]}"
+    }
+  ],
+  "structuredContent": {
+    "problems": [
+      {
+        "field": "repo",
+        "code": "required",
+        "message": "owner and repo are required: acme/demo is in 2 project configs\nchoose one with project: <NAME>\navailable: github.com_acme_1, github.com_acme_2"
+      }
+    ]
+  }
+}

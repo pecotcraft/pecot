@@ -1,0 +1,10 @@
+:iface-id: PT-MCP-AWS_LAMBDA_LIST_FUNCTIONS
+:iface-plugin: pecot-tools
+:iface-kind: MCP
+
+.. index:: aws_lambda_list_functions
+
+List Lambda functions
+==========================================
+
+.. iface-defs:: pecot-tools PT-AWS-LAMBDA-LIST-FUNCTIONS

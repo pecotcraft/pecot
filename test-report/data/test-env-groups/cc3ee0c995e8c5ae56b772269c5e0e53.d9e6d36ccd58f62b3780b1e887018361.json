@@ -1,0 +1,1 @@
+{"id":"cc3ee0c995e8c5ae56b772269c5e0e53.d9e6d36ccd58f62b3780b1e887018361","fullName":"libs.ci.tests.test_nx_task_cache#test_cacheable_target_declares_runtime_and_env","name":"docs-site:test-features は、キャッシュを有効にし、runtime と環境変数を入力に宣言する","status":"passed","testResultsByEnv":{"default":"fd34136a957c8d0c63b1e8d6a3501445"}}

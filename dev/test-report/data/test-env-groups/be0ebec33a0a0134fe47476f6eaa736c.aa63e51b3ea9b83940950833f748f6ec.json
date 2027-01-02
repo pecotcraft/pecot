@@ -1,0 +1,1 @@
+{"id":"be0ebec33a0a0134fe47476f6eaa736c.aa63e51b3ea9b83940950833f748f6ec","fullName":"tools.ci.tests.test_gh_command#test_inline_reads_stop_at_rate_limit","name":"リポを checkout しない dependabot-auto-merge.yml の読み取りにレート制限エラーが返ると、再送せずに失敗する","status":"passed","testResultsByEnv":{"default":"5c61d8f6a55d5d91cd8c7b831c1e8bab"}}

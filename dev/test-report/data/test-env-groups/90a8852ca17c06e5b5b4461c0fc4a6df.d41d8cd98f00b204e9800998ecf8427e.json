@@ -1,0 +1,1 @@
+{"id":"90a8852ca17c06e5b5b4461c0fc4a6df.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:tests/dependabot-plans.test.mjs#同じ PR の同じ group に届く 2 commit は、1 つの plan に集約する","name":"同じ PR の同じ group に届く 2 commit は、1 つの plan に集約する","status":"passed","testResultsByEnv":{"default":"92b306510355f4fbeef0afdab7261469"}}

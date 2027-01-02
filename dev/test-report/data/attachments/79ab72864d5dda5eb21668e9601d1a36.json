@@ -1,0 +1,15 @@
+[
+  "ci:test-lib",
+  "docs-site:install",
+  "docs-site:test-features",
+  "docs-site:test-lib",
+  "pecot-workflow:build-cli",
+  "pecot-workflow:install",
+  "pecot-workflow:test-hooks",
+  "pecot-workflow:test-skills",
+  "pecot:install",
+  "text-rules:build",
+  "text-rules:install",
+  "workflow-core:build",
+  "workflow-core:install"
+]

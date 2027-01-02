@@ -1,0 +1,1 @@
+{"id":"4f2e802fcdf81df39c5bfd80cae10c70.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/commands/tests/session-finish.test.ts#ほかの作業の記録 次の Issue のブランチをチェックアウトしている と、切り替えずに PR のブランチを削除し、作業の記録を残す","name":"次の Issue のブランチをチェックアウトしている と、切り替えずに PR のブランチを削除し、作業の記録を残す","status":"passed","testResultsByEnv":{"default":"aa0fc885f5ae367c9c4bca17f7e52e60"}}

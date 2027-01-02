@@ -1,0 +1,1 @@
+{"id":"6fb0a901c3aea36159f17dc8bcc60c3c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/pt-mcp-common.feature#関数の設定の取得が失敗すると、AWS のエラーごとに失敗の内容を返す","name":"関数の設定の取得が失敗すると、AWS のエラーごとに失敗の内容を返す","status":"passed","testResultsByEnv":{"default":"eb5245b11c3d49672068434e7f119d1f"}}

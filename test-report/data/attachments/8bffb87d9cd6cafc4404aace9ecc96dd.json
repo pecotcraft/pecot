@@ -1,0 +1,17 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "git push failed: To ghes.example.com:acme/demo.git\n   ! [remote rejected] ad683cc20f4b162c19b888c7cc6ae18317313887 -> pecot-attach/abc12345 (pre-receive hook declined)\n  error: failed to push some refs to 'ghes.example.com:acme/demo.git'"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"git-unresolved\",\"detail\":\"git push failed: To ghes.example.com:acme/demo.git\\n   ! [remote rejected] ad683cc20f4b162c19b888c7cc6ae18317313887 -> pecot-attach/abc12345 (pre-receive hook declined)\\n  error: failed to push some refs to 'ghes.example.com:acme/demo.git'\"}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "git-unresolved",
+    "detail": "git push failed: To ghes.example.com:acme/demo.git\n   ! [remote rejected] ad683cc20f4b162c19b888c7cc6ae18317313887 -> pecot-attach/abc12345 (pre-receive hook declined)\n  error: failed to push some refs to 'ghes.example.com:acme/demo.git'"
+  },
+  "isError": true
+}

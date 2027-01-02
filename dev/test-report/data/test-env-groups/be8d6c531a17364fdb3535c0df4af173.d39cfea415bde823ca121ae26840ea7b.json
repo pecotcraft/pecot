@@ -1,0 +1,1 @@
+{"id":"be8d6c531a17364fdb3535c0df4af173.d39cfea415bde823ca121ae26840ea7b","fullName":"tools.ci.tests.test_pages_release#test_build_reads_roots_from_the_skeleton","name":"リリース版の build は、単位の root が main と骨組みで異なると、骨組みの root の場所で差し替える（tools/docs-site/targets.json）","status":"passed","testResultsByEnv":{"default":"e609fcebebda5afc123614ca5a401c01"}}

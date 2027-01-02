@@ -1,0 +1,1 @@
+{"id":"67671dfbdd985548d0d351c6b5142857.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/commands-shared/tests/project-sync.test.ts#placeProjectConfig 標準の名前の設定ファイルが別のボードを指していると、何も変更せずに止める","name":"標準の名前の設定ファイルが別のボードを指していると、何も変更せずに止める","status":"passed","testResultsByEnv":{"default":"24b62721b8b6eff59b80a1cfa67b00ba"}}

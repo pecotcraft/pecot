@@ -1,0 +1,1 @@
+{"id":"c46ee35e963f490586007adeedac4265.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/commands/tests/branch-check.test.ts#branch_check の結果の文 カードの読み取りの結果が 0 件 の場合に、引数の名前と問題の文を 1 件ずつ並べる","name":"カードの読み取りの結果が 0 件 の場合に、引数の名前と問題の文を 1 件ずつ並べる","status":"passed","testResultsByEnv":{"default":"9c5f574bb1e4adb2f448f43d820e902b"}}

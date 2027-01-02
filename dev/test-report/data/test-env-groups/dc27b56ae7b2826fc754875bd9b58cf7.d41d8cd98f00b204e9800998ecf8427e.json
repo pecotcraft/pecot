@@ -1,0 +1,1 @@
+{"id":"dc27b56ae7b2826fc754875bd9b58cf7.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-pr-check.feature#stash に変更が残っていても、commit と push が済んでいると、誤りを案内しない","name":"stash に変更が残っていても、commit と push が済んでいると、誤りを案内しない","status":"passed","testResultsByEnv":{"default":"d0b92992d44cf23c42c052db3bc577b9"}}

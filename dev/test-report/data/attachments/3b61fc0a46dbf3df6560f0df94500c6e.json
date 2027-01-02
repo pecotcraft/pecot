@@ -1,0 +1,32 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "# Session status"
+    },
+    {
+      "type": "text",
+      "text": "{\"branch\":\"feat/demo/12\",\"repository\":\"acme/demo\",\"activeIssue\":{\"reference\":\"acme/demo/12\"},\"stack\":{\"branch\":\"feat/demo/11\",\"stackedOn\":\"acme/demo/11\"},\"warnings\":[\"baseBranch is not decided: origin/feat/demo/11, the branch the work started from, is not fetched\\n  run: git fetch origin +refs/heads/feat/demo/11:refs/remotes/origin/feat/demo/11\"]}"
+    }
+  ],
+  "structuredContent": {
+    "branch": "feat/demo/12",
+    "repository": "acme/demo",
+    "activeIssue": {
+      "reference": "acme/demo/12"
+    },
+    "stack": {
+      "branch": "feat/demo/11",
+      "stackedOn": "acme/demo/11"
+    },
+    "warnings": [
+      "baseBranch is not decided: origin/feat/demo/11, the branch the work started from, is not fetched\n  run: git fetch origin +refs/heads/feat/demo/11:refs/remotes/origin/feat/demo/11"
+    ]
+  }
+}

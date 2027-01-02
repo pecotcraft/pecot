@@ -1,0 +1,1 @@
+{"id":"44054c4899945291c33928308573a709.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-session-finish.feature#マージの後の「誤字を修正する」の commit を push していないと、ブランチを削除せずに、「誤字を修正する」を示す","name":"マージの後の「誤字を修正する」の commit を push していないと、ブランチを削除せずに、「誤字を修正する」を示す","status":"passed","testResultsByEnv":{"default":"dca1a09fb22578dc0864e2367d8a973b"}}

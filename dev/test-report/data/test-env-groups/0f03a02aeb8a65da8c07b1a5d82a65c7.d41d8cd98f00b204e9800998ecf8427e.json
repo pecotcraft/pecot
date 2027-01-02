@@ -1,0 +1,1 @@
+{"id":"0f03a02aeb8a65da8c07b1a5d82a65c7.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_pages_release#test_report_release_without_report_lanes_makes_no_runs","name":"どの commit にも report-lanes.json が存在しないと、リリース版のレポートの run は 0 件になる","status":"passed","testResultsByEnv":{"default":"9f9a811e5004758e46ea2199bcd6c15f"}}

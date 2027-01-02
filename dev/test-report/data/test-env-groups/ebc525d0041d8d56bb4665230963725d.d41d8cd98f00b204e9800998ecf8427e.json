@@ -1,0 +1,1 @@
+{"id":"ebc525d0041d8d56bb4665230963725d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-pr-attachment-create.feature#tasks に対応する MCP のクライアントから `screen.png` を添付すると、添付の完了の前に task を返す","name":"tasks に対応する MCP のクライアントから `screen.png` を添付すると、添付の完了の前に task を返す","status":"passed","testResultsByEnv":{"default":"084047b2730c269cd0635d0e21d9483f"}}

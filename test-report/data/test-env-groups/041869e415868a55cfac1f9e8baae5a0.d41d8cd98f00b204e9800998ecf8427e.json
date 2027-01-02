@@ -1,0 +1,1 @@
+{"id":"041869e415868a55cfac1f9e8baae5a0.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pecot-workflow-external-interface.feature#設定の項目に、定義に無い `foo` を指定すると、`key` に指定できる値を返す","name":"設定の項目に、定義に無い `foo` を指定すると、`key` に指定できる値を返す","status":"passed","testResultsByEnv":{"default":"7c0d2c69ca5fefb6cffa76372e2afb13"}}

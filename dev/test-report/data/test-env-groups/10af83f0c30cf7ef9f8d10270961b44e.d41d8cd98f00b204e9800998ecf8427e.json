@@ -1,0 +1,1 @@
+{"id":"10af83f0c30cf7ef9f8d10270961b44e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-workflow-docs-site.feature#開発版の保管の途中で PR のプレビューが追加されると、開発版とプレビューを両方とも保管する","name":"開発版の保管の途中で PR のプレビューが追加されると、開発版とプレビューを両方とも保管する","status":"passed","testResultsByEnv":{"default":"dc50d97af2123f27a6155d22c84d231d"}}

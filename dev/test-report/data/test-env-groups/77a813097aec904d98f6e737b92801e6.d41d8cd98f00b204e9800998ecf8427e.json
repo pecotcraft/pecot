@@ -1,0 +1,1 @@
+{"id":"77a813097aec904d98f6e737b92801e6.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/mcp/tools/tests/skill-read.test.ts#skill_read 途中に `.` を含む URI は、正規化した URI のファイルとして読み出す","name":"途中に `.` を含む URI は、正規化した URI のファイルとして読み出す","status":"passed","testResultsByEnv":{"default":"e50c77f1c267eb16740fd6436dc0e9e0"}}

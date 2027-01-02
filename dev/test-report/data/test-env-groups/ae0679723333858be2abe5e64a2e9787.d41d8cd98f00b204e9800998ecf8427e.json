@@ -1,0 +1,1 @@
+{"id":"ae0679723333858be2abe5e64a2e9787.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_attach#test_run_attached_check_attaches_before_raising","name":"check=True で終了コードが 0 以外になると、出力を添付してから CalledProcessError を送出する","status":"passed","testResultsByEnv":{"default":"d46920cfc5e89999a6b43db8e822a7a3"}}

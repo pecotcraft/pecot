@@ -1,0 +1,1 @@
+{"id":"3f1aea90570a93f0a455dc58be80c83a.f5489494496c119aa2547ebd5d42e6c0","fullName":"tools.ci.tests.test_pages_provenance#test_report_dispatch_takes_the_side_of_its_only_report_artifact","name":"レポートの手動実行の run は、レポートの artifact が ['test-report-release'] だと、release 側として受け付ける","status":"passed","testResultsByEnv":{"default":"ca4fc792b2abdd844cd3126c43978ce1"}}

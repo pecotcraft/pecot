@@ -1,0 +1,1 @@
+{"id":"2676ea3f74543de1aa7aebee6ae905e7.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/app_create.feature#利用者が App を作成した後に続行を拒否すると、作成した App を削除する画面を案内する","name":"利用者が App を作成した後に続行を拒否すると、作成した App を削除する画面を案内する","status":"passed","testResultsByEnv":{"default":"f8476d8ae44f143696cbc772a97b4092"}}

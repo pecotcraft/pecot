@@ -1,0 +1,1 @@
+{"id":"39ae5809383bb93d1684b5fba5834a94.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/session-start.test.ts#session_start 前の作成元を削除できない と、結果には記録できた項目だけを含めて、kind が other の失敗を返す","name":"前の作成元を削除できない と、結果には記録できた項目だけを含めて、kind が other の失敗を返す","status":"passed","testResultsByEnv":{"default":"f6fabbc1741c39ea6e6e745a71290083"}}

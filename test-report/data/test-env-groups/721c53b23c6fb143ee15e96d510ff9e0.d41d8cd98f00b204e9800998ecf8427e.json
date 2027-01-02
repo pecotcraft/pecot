@@ -1,0 +1,1 @@
+{"id":"721c53b23c6fb143ee15e96d510ff9e0.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/core.test.ts#gh-command-check.sh コマンドが gh pr new --fill のとき、終了コード 1 で止める","name":"コマンドが gh pr new --fill のとき、終了コード 1 で止める","status":"passed","testResultsByEnv":{"default":"8664a6f67e3b6350221f2529fa74a0e7"}}

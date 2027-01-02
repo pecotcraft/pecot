@@ -1,0 +1,1 @@
+{"id":"334209d4428058fba300d58a4e916b30.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/commands/tests/session-finish.test.ts#手元のブランチの片付け commit していない変更がある と、作業の記録を残して理由を警告する","name":"commit していない変更がある と、作業の記録を残して理由を警告する","status":"passed","testResultsByEnv":{"default":"b14a402864403a2a32010e730e3a7b07"}}

@@ -1,0 +1,1 @@
+{"id":"f7e94405ea41774a823ed034a18a6b87.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_ci_report_results#test_stage_results_leaves_nothing_when_copy_fails","name":"結果を写す途中で失敗すると、step は失敗し、上げる場所に欠けた結果を置かない","status":"passed","testResultsByEnv":{"default":"ba077e1998bbf644a3eba114fb198296"}}

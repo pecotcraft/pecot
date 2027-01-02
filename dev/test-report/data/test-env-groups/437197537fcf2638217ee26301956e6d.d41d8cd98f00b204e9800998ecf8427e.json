@@ -1,0 +1,1 @@
+{"id":"437197537fcf2638217ee26301956e6d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/workflow-doctor.test.ts#workflow_doctor 失敗した結果を渡すと、項目を skipped にし、失敗の理由と読み取りの方法を返す","name":"失敗した結果を渡すと、項目を skipped にし、失敗の理由と読み取りの方法を返す","status":"passed","testResultsByEnv":{"default":"35e6a62c4c219641d4d8a191fe8e3051"}}

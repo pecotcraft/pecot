@@ -1,0 +1,1 @@
+{"id":"9efd3a806357cb7608fedaf31444e2a2.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/mcp/tools/tests/slide-convert.test.ts#slide_convert クライアントのキャンセルで pipeline が止まり、PPTX を書かずに cancelled で返る (#1228)","name":"クライアントのキャンセルで pipeline が止まり、PPTX を書かずに cancelled で返る (#1228)","status":"passed","testResultsByEnv":{"default":"62c97708b8bee90b1590b2356b519697"}}

@@ -1,0 +1,4 @@
+ずれは 1 件
+workflows / pecot-review.yml
+  このリポ: blob ecebc8cda8f8、2 行目: on: pull_request
+  テスト環境: blob 5760f176819c、2 行目: on: push

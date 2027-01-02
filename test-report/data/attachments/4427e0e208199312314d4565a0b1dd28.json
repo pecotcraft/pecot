@@ -1,0 +1,28 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "# Session status"
+    },
+    {
+      "type": "text",
+      "text": "{\"branch\":\"main\",\"repository\":\"acme/demo\",\"baseBranch\":\"origin/main\",\"worktree\":{\"list\":\"/tmp/pecot-common-J7598A  0123456 [main]\",\"directoryName\":\"pecot-common-J7598A\",\"isWorktree\":false}}"
+    }
+  ],
+  "structuredContent": {
+    "branch": "main",
+    "repository": "acme/demo",
+    "baseBranch": "origin/main",
+    "worktree": {
+      "list": "/tmp/pecot-common-J7598A  0123456 [main]",
+      "directoryName": "pecot-common-J7598A",
+      "isWorktree": false
+    }
+  }
+}

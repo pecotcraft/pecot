@@ -1,0 +1,1 @@
+{"id":"ea4244177296c8b5f0d6bae513f2b3b3.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:packages/pecot-actions/features/pa-action-review-finish.feature#1 つの実行が review-finish を 2 回起動しても、指摘の一覧が無いことを 1 件だけ PR にコメントする","name":"1 つの実行が review-finish を 2 回起動しても、指摘の一覧が無いことを 1 件だけ PR にコメントする","status":"passed","testResultsByEnv":{"default":"abdaa63ab56caeb4ac925450e61d949a"}}

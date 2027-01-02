@@ -1,0 +1,1 @@
+{"id":"2e4d9f7bb3fa38b859e8180ca0582174.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/pecot-tools-external-interface.feature#件数を制限できない操作の結果が上限を超えると、その操作で量を減らす方法を案内する","name":"件数を制限できない操作の結果が上限を超えると、その操作で量を減らす方法を案内する","status":"passed","testResultsByEnv":{"default":"13bf288c3708fd73b672241a645883f8"}}

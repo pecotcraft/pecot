@@ -1,0 +1,1 @@
+{"id":"9bc0a365ecea7a0cd59f6dd9581cdd17.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/githooks-src:features/gitlint.feature#コミットメッセージの説明が英語だけだと、commit を中止する","name":"コミットメッセージの説明が英語だけだと、commit を中止する","status":"passed","testResultsByEnv":{"default":"b40b8159f39a8478bfdaf9052b2e7877"}}

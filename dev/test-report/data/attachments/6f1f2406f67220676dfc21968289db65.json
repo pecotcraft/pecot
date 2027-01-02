@@ -1,0 +1,24 @@
+{
+  "arguments": {
+    "repository_name": "pecot-ci-aws-reader-missing",
+    "profile": "pecot"
+  },
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "aws_ecr_describe_images failed (resource-not-found). Resource not found. Check the name and region"
+      },
+      {
+        "type": "text",
+        "text": "{\"log\":\"\\naws: [ERROR]: An error occurred (RepositoryNotFoundException) when calling the DescribeImages operation: The repository with name 'pecot-ci-aws-reader-missing' does not exist in the registry with id '821147165936'\\n\",\"kind\":\"resource-not-found\",\"detail\":\"aws_ecr_describe_images failed (resource-not-found). Resource not found. Check the name and region\"}"
+      }
+    ],
+    "structuredContent": {
+      "log": "\naws: [ERROR]: An error occurred (RepositoryNotFoundException) when calling the DescribeImages operation: The repository with name 'pecot-ci-aws-reader-missing' does not exist in the registry with id '821147165936'\n",
+      "kind": "resource-not-found",
+      "detail": "aws_ecr_describe_images failed (resource-not-found). Resource not found. Check the name and region"
+    },
+    "isError": true
+  }
+}

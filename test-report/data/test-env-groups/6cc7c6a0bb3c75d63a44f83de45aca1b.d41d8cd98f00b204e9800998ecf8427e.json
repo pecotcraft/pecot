@@ -1,0 +1,1 @@
+{"id":"6cc7c6a0bb3c75d63a44f83de45aca1b.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pr_attachment_create.feature#PR に画像 `cuj-shot.png` を添付すると、PR の本文の画像の参照が、アップロードされた画像の URL に変わる","name":"PR に画像 `cuj-shot.png` を添付すると、PR の本文の画像の参照が、アップロードされた画像の URL に変わる","status":"passed","testResultsByEnv":{"default":"3b85ed6f8c78d84de3f1405c8cb0d08e"}}

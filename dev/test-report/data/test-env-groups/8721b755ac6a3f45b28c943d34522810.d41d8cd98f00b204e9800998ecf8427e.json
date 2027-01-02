@@ -1,0 +1,1 @@
+{"id":"8721b755ac6a3f45b28c943d34522810.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-tools/features/pt-mcp-common.feature#リージョンを設定せずにロググループの一覧を取得すると、リージョンの指定を案内する","name":"リージョンを設定せずにロググループの一覧を取得すると、リージョンの指定を案内する","status":"passed","testResultsByEnv":{"default":"331958b121beb01bfb09bfd7bb3405d4"}}

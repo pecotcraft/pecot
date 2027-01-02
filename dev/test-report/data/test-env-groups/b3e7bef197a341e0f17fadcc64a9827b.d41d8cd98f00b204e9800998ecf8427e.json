@@ -1,0 +1,1 @@
+{"id":"b3e7bef197a341e0f17fadcc64a9827b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/infra/github/tests/client-retry.test.ts#再送の中止 再送の前の待機の間に取り消されると、再送せずに CancelledError を発生させる","name":"再送の前の待機の間に取り消されると、再送せずに CancelledError を発生させる","status":"passed","testResultsByEnv":{"default":"eed1c8c6b86f56ecb5003878c7000ba3"}}

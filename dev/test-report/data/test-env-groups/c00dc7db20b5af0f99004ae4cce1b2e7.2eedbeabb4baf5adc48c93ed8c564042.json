@@ -1,0 +1,1 @@
+{"id":"c00dc7db20b5af0f99004ae4cce1b2e7.2eedbeabb4baf5adc48c93ed8c564042","fullName":"tools.ci.tests.test_nx_affected_mapping#test_plugin_source_affects_own_projects","name":"libs/workflow-core/src/domain/config.ts を変更すると、そのソースを持つ project が affected になる","status":"passed","testResultsByEnv":{"default":"75fe1129c1a1581b6a202fb3e5277d8c"}}

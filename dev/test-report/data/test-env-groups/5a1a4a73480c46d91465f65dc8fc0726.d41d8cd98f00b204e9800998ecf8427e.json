@@ -1,0 +1,1 @@
+{"id":"5a1a4a73480c46d91465f65dc8fc0726.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/restack.test.ts#followDeletedBase PR がマージされずに閉じている の場合は、unmerged を返す","name":"PR がマージされずに閉じている の場合は、unmerged を返す","status":"passed","testResultsByEnv":{"default":"69bab91ee622efb218175c3dc22715f4"}}

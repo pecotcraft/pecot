@@ -1,0 +1,1 @@
+stage=manual|args=run --hook-stage manual --from-ref c195857247d3422f9a696c57268180d315725b68 --to-ref df81719d6676ac52b1a0efa6ef49dfa1021b8b95 --show-diff-on-failure --color=never|SKIP=check-version-plan-required,nx-affected-lint|PVB=c195857247d3422f9a696c57268180d315725b68|TO=unset|NXC=true|NXCI=1|LANE=a:test-b|SRV=unset|NXCF=unset|GROUP=unset

@@ -1,0 +1,1 @@
+{"id":"6a29fb09f7e6c12bbc41e24806090a72.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_report_lanes#test_slug_matches_ci_matrix","name":"テストスイート名から作る slug は、ci.yml の matrix の式と一致する","status":"passed","testResultsByEnv":{"default":"536e31ad45b7fccbe6b2807e06cb6730"}}

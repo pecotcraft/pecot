@@ -1,0 +1,1 @@
+{"id":"f473b3d78a1a2a801b4cfdbb6d7e6872.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/living-docs-src:tests/step.test.ts#シナリオの step の補助 whenStepSync は、NX_TASK_TARGET_TARGET が空だと step を送らずに本体の値を返す","name":"whenStepSync は、NX_TASK_TARGET_TARGET が空だと step を送らずに本体の値を返す","status":"passed","testResultsByEnv":{"default":"b8a1c994c1c305b36b6a5cfd5256276f"}}

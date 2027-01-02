@@ -1,0 +1,1 @@
+{"id":"5904f2753e488fb9e12be9de9cde4c0e.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-remote-branch.feature#remote の子ブランチの先頭が、ツールが確認したコミットと一致すると、remote の子ブランチを置き換える","name":"remote の子ブランチの先頭が、ツールが確認したコミットと一致すると、remote の子ブランチを置き換える","status":"passed","testResultsByEnv":{"default":"124cdc07eedf1c83dabf67a2d05ab5a1"}}

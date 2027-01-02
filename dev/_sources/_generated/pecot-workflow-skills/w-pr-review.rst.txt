@@ -1,0 +1,4 @@
+w-pr-review
+===========
+
+.. iface-skill:: pecot-workflow w-pr-review

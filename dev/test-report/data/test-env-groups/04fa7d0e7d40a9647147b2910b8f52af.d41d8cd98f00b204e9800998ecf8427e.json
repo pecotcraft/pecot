@@ -1,0 +1,1 @@
+{"id":"04fa7d0e7d40a9647147b2910b8f52af.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_pages_release#test_report_release_fails_naming_tag_of_malformed_report_lanes","name":"report-lanes.json の形が不正だと、そのタグ名を示す例外が発生する","status":"passed","testResultsByEnv":{"default":"4e08ce1e38c75d0f3c0ae7b62dfa7602"}}

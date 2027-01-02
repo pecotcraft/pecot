@@ -1,0 +1,1 @@
+{"id":"16b9210e7030286f96634661c3af0405.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/docs-site-src:tests/cli.test.ts#requirements 主題の名前でない Feature の `.feature` がどの製品にも無いと、場所を 1 行出力し、1 で終了する","name":"主題の名前でない Feature の `.feature` がどの製品にも無いと、場所を 1 行出力し、1 で終了する","status":"passed","testResultsByEnv":{"default":"97616c983b4d919b82418ad158b6363c"}}

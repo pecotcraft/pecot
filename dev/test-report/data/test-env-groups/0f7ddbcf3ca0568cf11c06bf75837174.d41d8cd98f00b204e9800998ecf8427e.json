@@ -1,0 +1,1 @@
+{"id":"0f7ddbcf3ca0568cf11c06bf75837174.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_review_workflow_copy#test_workflow_is_a_copy_of_the_template","name":"自動レビューのワークフローは、pecot の action のタグとこのリポだけの step を除いて、配布するワークフローと一致する","status":"passed","testResultsByEnv":{"default":"d94e50706a4fcc9a6a6be7ee36a2f654"}}

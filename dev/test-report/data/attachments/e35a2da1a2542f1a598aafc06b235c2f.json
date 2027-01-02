@@ -1,0 +1,23 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "acme/demo is in 2 project configs, and none of them is active\n  call project_activate with project: <NAME>\n  available: github.com_acme_1, github.com_acme_2"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"no-active-project\",\"detail\":\"acme/demo is in 2 project configs, and none of them is active\\n  call project_activate with project: <NAME>\\n  available: github.com_acme_1, github.com_acme_2\"}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "no-active-project",
+    "detail": "acme/demo is in 2 project configs, and none of them is active\n  call project_activate with project: <NAME>\n  available: github.com_acme_1, github.com_acme_2"
+  },
+  "isError": true
+}

@@ -1,0 +1,1 @@
+{"id":"74f3b0c5540b76da29eeda0d251b706e.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_dependabot_commit_workflow#test_sandbox_ops_pins_have_a_source","name":"テスト環境の sandbox-ops.yml の action は、写しの元のワークフローと同じバージョンになる","status":"passed","testResultsByEnv":{"default":"ba33536cdaa759dd784290c9a99e5457"}}

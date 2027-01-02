@@ -1,0 +1,1 @@
+{"id":"f713dc4babf78e54cee50fa0d66322db.2ac7c14989954285b6d84ee2ae52e952","fullName":"tools.ci.tests.test_pytest_lanes#test_lane_declares_narrow_inputs","name":"tools/ci:test-lib は、広い入力を使わず、必要な入力だけを宣言する","status":"passed","testResultsByEnv":{"default":"35bba32d9bac86f2f9113006d8e60d8b"}}

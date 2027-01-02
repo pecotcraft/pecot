@@ -1,0 +1,1 @@
+{"id":"f42fb7f9c62607ebc8020a7eed958b24.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:tests/interface/review-finish.test.ts#review finish 停止のコメントを投稿する実行 のどの要求にレート制限のエラーが返っても、次の要求を送信せずに失敗する","name":"停止のコメントを投稿する実行 のどの要求にレート制限のエラーが返っても、次の要求を送信せずに失敗する","status":"passed","testResultsByEnv":{"default":"3ed6c7eadbc68fe95f0abad1d51a7c20"}}

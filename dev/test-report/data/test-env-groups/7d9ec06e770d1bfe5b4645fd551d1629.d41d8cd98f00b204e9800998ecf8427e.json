@@ -1,0 +1,1 @@
+{"id":"7d9ec06e770d1bfe5b4645fd551d1629.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_dependabot_commit_workflow#test_commit_workflow_fails_after_push_when_dist_was_not_built","name":"dependabot-commit.yml は、dist の作り直しに失敗しても push し、最後に失敗で終わる","status":"passed","testResultsByEnv":{"default":"53f075570d4d8bd11e49bdb2c4667b6c"}}

@@ -1,0 +1,1 @@
+{"id":"1f37a23655afbcd88a92859aa66fdfc8.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/living-docs-src:tests/eslint-describe-title.test.ts#describe-title の typescript-eslint の parser invalid 型注釈のあるファイルでも、題が name に無ければ止める","name":"型注釈のあるファイルでも、題が name に無ければ止める","status":"passed","testResultsByEnv":{"default":"d11a7538cb7f5f45ba4a04008fc78dc6"}}

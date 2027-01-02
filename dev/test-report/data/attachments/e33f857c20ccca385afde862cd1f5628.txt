@@ -1,0 +1,23 @@
+.......F..
+
+Failed scenarios:
+  1) ボードを同期する例 # ../../../home/vscode/.cache/pecot/scenario-runs/features-2df3b4a9/features/sample.feature:4
+       Then ワークフローの実行は成功する # tools/scenario-runs/src/cucumber-github/workflows.ts:1401
+           Error: pecot-board-sync.yml の実行に、success で終わったものがありません: 501 [cuj 1-m6ew] Issue (issues, completed, failure) 作成  更新 。失敗した箇所: 実行 501 の sync の job の「Sync the board」の step
+               at requireConclusion (/workspaces/base/pecot/tools/scenario-runs/src/cucumber-github/workflows.ts:1379:11)
+               at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+               at async AssertWorld.<anonymous> (/workspaces/base/pecot/tools/scenario-runs/src/cucumber-github/workflows.ts:1402:3)
+
+           501 [cuj 1-m6ew] Issue (issues, completed, failure) 作成  更新 
+
+           
+           ::stop-commands::pecot-a733874a0c97cd72
+           実行 501 の sync の job の「Sync the board」の step のログ
+           取得できません: gh api repos/pecotcraft/pecot-sandbox/actions/jobs/601/logs: gh: Not Found (HTTP 404)
+           ::pecot-a733874a0c97cd72::
+           
+
+1 hook (1 passed)
+1 scenario (1 failed)
+9 steps (8 passed, 1 failed)
+0m 0.191s (0m 0.175s executing your code)

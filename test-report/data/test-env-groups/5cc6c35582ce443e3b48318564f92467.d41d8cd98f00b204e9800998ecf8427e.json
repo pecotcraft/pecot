@@ -1,0 +1,1 @@
+{"id":"5cc6c35582ce443e3b48318564f92467.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/issue_check.feature#Task のタイトルに接頭辞が無いと、`[Task]` を追加したタイトルを案内する","name":"Task のタイトルに接頭辞が無いと、`[Task]` を追加したタイトルを案内する","status":"passed","testResultsByEnv":{"default":"19d3ace905f574e1f2d31df9097d5373"}}

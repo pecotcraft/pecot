@@ -1,0 +1,1 @@
+{"id":"5b895e5af939f709c262e8d23a59d1a4.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/project-check.test.ts#project_check 欄の一覧が公式の GitHub MCP の結果の形でないと、kind が github-mcp-shape の失敗を返す","name":"欄の一覧が公式の GitHub MCP の結果の形でないと、kind が github-mcp-shape の失敗を返す","status":"passed","testResultsByEnv":{"default":"26d5a46844c842e0b21e48a62bfc3e82"}}

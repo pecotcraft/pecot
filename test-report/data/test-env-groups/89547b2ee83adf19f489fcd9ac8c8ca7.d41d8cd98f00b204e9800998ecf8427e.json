@@ -1,0 +1,1 @@
+{"id":"89547b2ee83adf19f489fcd9ac8c8ca7.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-external-interface.feature#開発版の保管の途中で PR のプレビューが 2 回連続して追加されると、開発版と 2 つのプレビューをすべて保管する","name":"開発版の保管の途中で PR のプレビューが 2 回連続して追加されると、開発版と 2 つのプレビューをすべて保管する","status":"passed","testResultsByEnv":{"default":"0894260f91c125a586ffaada1a961d6c"}}

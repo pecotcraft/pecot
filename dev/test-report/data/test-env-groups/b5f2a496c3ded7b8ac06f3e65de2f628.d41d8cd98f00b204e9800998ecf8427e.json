@@ -1,0 +1,1 @@
+{"id":"b5f2a496c3ded7b8ac06f3e65de2f628.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-visual:test-release tools/ci/tests/attach-mcp-tgz.bats#引数が不正だと、非ゼロ終了になる","name":"引数が不正だと、非ゼロ終了になる","status":"passed","testResultsByEnv":{"default":"085e6eb33c304c399f3a52cb8c56de23"}}

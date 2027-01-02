@@ -1,0 +1,27 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "pr-attach stopped: GitHub API rate limit reached; the remaining requests were not sent; try again after 2026-12-31T01:00:00Z"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"github-rate-limit\",\"detail\":\"pr-attach stopped: GitHub API rate limit reached; the remaining requests were not sent; try again after 2026-12-31T01:00:00Z\",\"warnings\":[\"GitHub was not read after the rate limit: check the body of acme/demo/21 for the images that were attached\",\"the temporary branch pecot-attach/vj5ke8ue may remain\"]}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "github-rate-limit",
+    "detail": "pr-attach stopped: GitHub API rate limit reached; the remaining requests were not sent; try again after 2026-12-31T01:00:00Z",
+    "warnings": [
+      "GitHub was not read after the rate limit: check the body of acme/demo/21 for the images that were attached",
+      "the temporary branch pecot-attach/vj5ke8ue may remain"
+    ]
+  },
+  "isError": true
+}

@@ -1,0 +1,25 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "set: current branch to main"
+    },
+    {
+      "type": "text",
+      "text": "{\"deletedBranches\":[{\"branch\":\"feat/demo/12\",\"location\":\"local\"}],\"restack\":[],\"currentBranch\":\"main\",\"warnings\":[\"main does not have the latest changes of origin/main: main and origin/main have diverged\\n  merge origin/main into main, or move the local commits of main to another branch\"]}"
+    }
+  ],
+  "structuredContent": {
+    "deletedBranches": [
+      {
+        "branch": "feat/demo/12",
+        "location": "local"
+      }
+    ],
+    "restack": [],
+    "currentBranch": "main",
+    "warnings": [
+      "main does not have the latest changes of origin/main: main and origin/main have diverged\n  merge origin/main into main, or move the local commits of main to another branch"
+    ]
+  }
+}

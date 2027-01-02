@@ -1,0 +1,1 @@
+{"id":"f992aecab4facd03128a8b30d42023d2.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:features/test-features.feature#別の PR の w-pr の eval の記録を main から取り込んでも、ブランチで実行済みの w-pr の eval を実行しない","name":"別の PR の w-pr の eval の記録を main から取り込んでも、ブランチで実行済みの w-pr の eval を実行しない","status":"passed","testResultsByEnv":{"default":"9a0486a916753ee1f0e234436933748e"}}

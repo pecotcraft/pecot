@@ -1,0 +1,100 @@
+[
+  {
+    "id": "review",
+    "result": "success",
+    "steps": [
+      {
+        "name": "Record the start time",
+        "outcome": "success",
+        "conclusion": "success",
+        "outputs": {
+          "time": "2027-01-02T15:44:25Z"
+        },
+        "inputs": {},
+        "log": ""
+      },
+      {
+        "name": "Set up gh",
+        "outcome": "success",
+        "conclusion": "success",
+        "outputs": {},
+        "inputs": {},
+        "log": ""
+      },
+      {
+        "name": "Check for an earlier review",
+        "outcome": "success",
+        "conclusion": "success",
+        "outputs": {
+          "ok": "false"
+        },
+        "inputs": {},
+        "log": ""
+      },
+      {
+        "name": "Check the PR",
+        "outcome": "skipped",
+        "conclusion": "skipped",
+        "outputs": {},
+        "inputs": {},
+        "log": ""
+      },
+      {
+        "name": "Acknowledge the request",
+        "outcome": "skipped",
+        "conclusion": "skipped",
+        "outputs": {},
+        "inputs": {},
+        "log": ""
+      },
+      {
+        "name": "Checkout",
+        "outcome": "skipped",
+        "conclusion": "skipped",
+        "outputs": {},
+        "inputs": {},
+        "log": ""
+      },
+      {
+        "name": "Set up Node.js",
+        "outcome": "skipped",
+        "conclusion": "skipped",
+        "outputs": {},
+        "inputs": {},
+        "log": ""
+      },
+      {
+        "name": "Review",
+        "outcome": "skipped",
+        "conclusion": "skipped",
+        "outputs": {},
+        "inputs": {},
+        "log": ""
+      },
+      {
+        "name": "Record the run",
+        "outcome": "skipped",
+        "conclusion": "skipped",
+        "outputs": {},
+        "inputs": {},
+        "log": ""
+      },
+      {
+        "name": "Check the rate limit",
+        "outcome": "success",
+        "conclusion": "success",
+        "outputs": {},
+        "inputs": {},
+        "log": ""
+      },
+      {
+        "name": "Finish",
+        "outcome": "skipped",
+        "conclusion": "skipped",
+        "outputs": {},
+        "inputs": {},
+        "log": ""
+      }
+    ]
+  }
+]

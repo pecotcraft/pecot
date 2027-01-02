@@ -1,0 +1,1 @@
+{"id":"a3b011aedd4e0580204cd74728d81423.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-workflow-doctor.feature#PAT を使用するボードの同期の設定を確認すると、App の鍵が登録されていなくても、App の登録の手順を返さない","name":"PAT を使用するボードの同期の設定を確認すると、App の鍵が登録されていなくても、App の登録の手順を返さない","status":"passed","testResultsByEnv":{"default":"6bec4496ba231c4e01bce414fcf0987a"}}

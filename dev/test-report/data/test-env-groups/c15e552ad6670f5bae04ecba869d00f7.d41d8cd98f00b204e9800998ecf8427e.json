@@ -1,0 +1,1 @@
+{"id":"c15e552ad6670f5bae04ecba869d00f7.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/forward-request.test.ts#forwardRequest GitHub との接続が 3 回失敗すると、接続の失敗を送出する","name":"GitHub との接続が 3 回失敗すると、接続の失敗を送出する","status":"passed","testResultsByEnv":{"default":"957acc1f872fd871e2aa56a0af5917f8"}}

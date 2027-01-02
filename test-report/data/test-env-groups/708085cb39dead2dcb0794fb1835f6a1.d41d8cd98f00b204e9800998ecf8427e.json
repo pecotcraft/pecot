@@ -1,0 +1,1 @@
+{"id":"708085cb39dead2dcb0794fb1835f6a1.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:libs/actions/features/pecot-review.feature#読み取りの権限だけを持つ人が `@pecotbot review` とコメントしても、PR はレビューされない","name":"読み取りの権限だけを持つ人が `@pecotbot review` とコメントしても、PR はレビューされない","status":"passed","testResultsByEnv":{"default":"915b2e88716bd02f29f862d159f46533"}}

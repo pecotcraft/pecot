@@ -1,0 +1,1 @@
+{"id":"c881ac3aad1ae583af985e5cd7b99daf.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/integration/infra/evidence-log.test.ts#ログのある writeEvidenceWorkbook — ネガティブなテストケース ディレクトリを指定したログは、unreadable で除外する","name":"ディレクトリを指定したログは、unreadable で除外する","status":"passed","testResultsByEnv":{"default":"cdf7df825888a4ea5f710d2cd51b8240"}}

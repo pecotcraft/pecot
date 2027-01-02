@@ -1,0 +1,1 @@
+{"id":"2203c82eeace8abf38a6a908e882238e.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-pr-attachment-create.feature#登録した PAT に書き込みの権限が無いと、`PECOT_ATTACH_TOKEN` の PAT の権限の確認を案内する","name":"登録した PAT に書き込みの権限が無いと、`PECOT_ATTACH_TOKEN` の PAT の権限の確認を案内する","status":"passed","testResultsByEnv":{"default":"9328678a0a267483bf010d0ea705caa4"}}

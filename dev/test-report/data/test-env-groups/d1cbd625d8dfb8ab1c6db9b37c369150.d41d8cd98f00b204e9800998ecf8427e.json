@@ -1,0 +1,1 @@
+{"id":"d1cbd625d8dfb8ab1c6db9b37c369150.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-session-finish.feature#レビュー中の PR を片付けると、マージされていないことを理由に失敗する","name":"レビュー中の PR を片付けると、マージされていないことを理由に失敗する","status":"passed","testResultsByEnv":{"default":"64e8f44ebb37bfec6853c978c0242a39"}}

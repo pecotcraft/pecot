@@ -1,0 +1,16 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "spy"
+    },
+    {
+      "type": "text",
+      "text": "{\"shapes\":[],\"total\":0}"
+    }
+  ],
+  "structuredContent": {
+    "shapes": [],
+    "total": 0
+  }
+}

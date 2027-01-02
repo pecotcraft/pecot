@@ -1,0 +1,10 @@
+:iface-id: PT-AWS-RDS-DESCRIBE-DB-INSTANCES
+:iface-plugin: pecot-tools
+:iface-kind: MCP
+
+.. index:: aws_rds_describe_db_instances
+
+List DB instances
+==================================
+
+.. iface-defs:: pecot-tools PT-AWS-RDS-DESCRIBE-DB-INSTANCES

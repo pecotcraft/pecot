@@ -1,0 +1,1 @@
+{"id":"f7aaac8b48f851fdccfa1b12cd196f8f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/session-show.test.ts#session_show remote が無いと、ブランチだけを返す","name":"remote が無いと、ブランチだけを返す","status":"passed","testResultsByEnv":{"default":"9309e8c0c949ca2ceaeb8b488e1815d3"}}

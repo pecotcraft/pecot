@@ -1,0 +1,2 @@
+
+::error::タグの commit の plugin.json の version が、タグと違います。 (tag: pecot-tools-v1.2.3, plugin.json: 1.2.2)

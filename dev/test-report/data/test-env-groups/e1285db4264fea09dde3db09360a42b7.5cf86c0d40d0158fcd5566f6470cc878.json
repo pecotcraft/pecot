@@ -1,0 +1,1 @@
+{"id":"e1285db4264fea09dde3db09360a42b7.5cf86c0d40d0158fcd5566f6470cc878","fullName":"tools.ci.tests.test_github_ops_workflow_copy#test_no_step_runs_the_npm_package","name":"packages/pecot-actions/workflows/pecot-github-ops.yml は、npm のパッケージを呼ぶ step を持たない","status":"passed","testResultsByEnv":{"default":"8f8d01a6bcfedd3418ff17614ecd0d3b"}}

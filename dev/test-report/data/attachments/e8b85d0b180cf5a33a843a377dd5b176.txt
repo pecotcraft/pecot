@@ -1,0 +1,23 @@
+/tmp/pecot-doubles-MntgM1/demo $ git rev-parse --show-toplevel
+/tmp/pecot-doubles-MntgM1/demo $ git rev-parse --show-toplevel
+/tmp/pecot-doubles-MntgM1/demo $ git rev-parse --show-toplevel
+/tmp/pecot-doubles-MntgM1/demo $ git remote
+/tmp/pecot-doubles-MntgM1/demo $ git remote get-url origin
+/tmp/pecot-doubles-MntgM1/demo $ git rev-parse --abbrev-ref HEAD
+/tmp/pecot-doubles-MntgM1/demo $ git rev-parse --git-path rebase-merge --git-path rebase-apply
+/tmp/pecot-doubles-MntgM1/demo $ git ls-remote --exit-code origin refs/heads/integration/demo
+/tmp/pecot-doubles-MntgM1/demo $ git status --porcelain --untracked-files=no
+/tmp/pecot-doubles-MntgM1/demo $ git fetch origin
+/tmp/pecot-doubles-MntgM1/demo $ git rev-parse --verify --quiet origin/main^{commit}
+/tmp/pecot-doubles-MntgM1/demo $ git merge-base --is-ancestor 6666666666666666666666666666666666666666 HEAD
+/tmp/pecot-doubles-MntgM1/demo $ git rev-parse --verify --quiet origin/main^{commit}
+/tmp/pecot-doubles-MntgM1/demo $ git rev-parse --verify --quiet HEAD^{commit}
+/tmp/pecot-doubles-MntgM1/demo $ git rev-parse --verify --quiet origin/feat/demo/12^{commit}
+/tmp/pecot-doubles-MntgM1/demo $ git merge-base --is-ancestor 7777777777777777777777777777777777777777 HEAD
+/tmp/pecot-doubles-MntgM1/demo $ git rev-list --right-only --cherry-pick --no-merges 6666666666666666666666666666666666666666...7777777777777777777777777777777777777777 --
+/tmp/pecot-doubles-MntgM1/demo $ git rev-list --merges 7777777777777777777777777777777777777777 ^6666666666666666666666666666666666666666 --
+/tmp/pecot-doubles-MntgM1/demo $ git rev-parse --verify --quiet 1111111111111111111111111111111111111111^{commit}
+/tmp/pecot-doubles-MntgM1/demo $ git rev-list 7777777777777777777777777777777777777777 ^6666666666666666666666666666666666666666 ^1111111111111111111111111111111111111111 --
+/tmp/pecot-doubles-MntgM1/demo $ git merge-base --is-ancestor 1111111111111111111111111111111111111111 7777777777777777777777777777777777777777
+/tmp/pecot-doubles-MntgM1/demo $ git log --no-walk=unsorted --format=%H%x09%cI%x09%s 7777777777777777777777777777777777777777 --
+/tmp/pecot-doubles-MntgM1/demo $ git merge-base --is-ancestor 1111111111111111111111111111111111111111 7777777777777777777777777777777777777777

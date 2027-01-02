@@ -1,0 +1,6 @@
+1..1
+not ok 1 bats-gather-tests
+# (in test file suite/sample.bats, line 7)
+#   `exit 1' failed
+FAILED: 1 本のテストが失敗しました:
+  /tmp/pytest-of-vscode/pytest-0/popen-gw0/test_feature_comes_from_file_t1/suite/sample.bats (exit 1)

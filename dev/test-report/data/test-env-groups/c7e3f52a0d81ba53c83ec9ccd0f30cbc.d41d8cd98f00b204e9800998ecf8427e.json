@@ -1,0 +1,1 @@
+{"id":"c7e3f52a0d81ba53c83ec9ccd0f30cbc.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-pr-wait.feature#存在しない PR の CI の完了を待つと、PR が見つからないことを返す","name":"存在しない PR の CI の完了を待つと、PR が見つからないことを返す","status":"passed","testResultsByEnv":{"default":"e7920efb0e3df266e98de6b3a3526e32"}}

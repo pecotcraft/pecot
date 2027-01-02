@@ -1,0 +1,1 @@
+{"id":"2f4541a7941089821a44d4c5202ec32d.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_system_integration_workflow#test_outside_targets_match_nx_lanes","name":"一覧を分ける step の target は、テスト環境につなぐ target の一覧と一致する","status":"passed","testResultsByEnv":{"default":"22cec34febd8db88378a72dcb2a804f8"}}

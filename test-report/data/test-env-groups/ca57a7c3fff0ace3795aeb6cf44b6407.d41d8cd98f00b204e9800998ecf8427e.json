@@ -1,0 +1,1 @@
+{"id":"ca57a7c3fff0ace3795aeb6cf44b6407.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/living-docs-src:tests/attach.test.ts#attach Allure の reporter が動くテストスイートの中 attachJsonInTest は、動いているテストの中では attachJson と同じく残す","name":"attachJsonInTest は、動いているテストの中では attachJson と同じく残す","status":"passed","testResultsByEnv":{"default":"78270306f24b98f745ac9de28fb2c98c"}}

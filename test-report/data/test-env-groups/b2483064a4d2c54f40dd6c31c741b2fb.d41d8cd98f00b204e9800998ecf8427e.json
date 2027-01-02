@@ -1,0 +1,1 @@
+{"id":"b2483064a4d2c54f40dd6c31c741b2fb.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/interface/file-brief.test.ts#file_brief 同梱の _shared が無いと、復旧の案内を返す","name":"同梱の _shared が無いと、復旧の案内を返す","status":"passed","testResultsByEnv":{"default":"d7c8399fabc180cb7f4b69553846bfd7"}}

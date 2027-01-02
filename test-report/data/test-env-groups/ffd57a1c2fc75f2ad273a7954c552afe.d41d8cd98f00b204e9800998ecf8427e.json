@@ -1,0 +1,1 @@
+{"id":"ffd57a1c2fc75f2ad273a7954c552afe.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/githooks-src:features/check-features.feature#`a.feature` と `b.feature` の識別子の番号がどちらも 001 だと、commit を作成する","name":"`a.feature` と `b.feature` の識別子の番号がどちらも 001 だと、commit を作成する","status":"passed","testResultsByEnv":{"default":"3b755237009e65e289ace2e9ac9893ab"}}

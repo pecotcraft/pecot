@@ -1,0 +1,1 @@
+{"id":"a5d544ffe63c9cbc145c072ccc0ffdc6.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pv-mcp-slide-page.feature#テーマに存在しないレイアウトを指定すると、選択できるレイアウトの一覧を返す","name":"テーマに存在しないレイアウトを指定すると、選択できるレイアウトの一覧を返す","status":"passed","testResultsByEnv":{"default":"08532921c8393fe1909138095e0f67d1"}}

@@ -1,0 +1,1 @@
+{"id":"a6dd041ac255dde2343606c962596d35.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-tools:test-release tools/ci/tests/attach-mcp-tgz.bats#origin の URL の形が違っても、-R が owner/name になり dry-run は gh を呼ばない","name":"origin の URL の形が違っても、-R が owner/name になり dry-run は gh を呼ばない","status":"passed","testResultsByEnv":{"default":"23a1caf82c61488bb3d58657ede4fc4c"}}

@@ -1,0 +1,1 @@
+{"id":"a85199b749d17dc7be3a522696c648af.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/text-rules-src:tests/masked-source.test.ts#コード・HTML のタグ・HTML のコメントの中の違反 箇条書きの項目に閉じていない HTML のコメントがあると、項目の終わりまでを検査しない","name":"箇条書きの項目に閉じていない HTML のコメントがあると、項目の終わりまでを検査しない","status":"passed","testResultsByEnv":{"default":"a5e52ab97f0a9ca989601b6ac48fcd80"}}

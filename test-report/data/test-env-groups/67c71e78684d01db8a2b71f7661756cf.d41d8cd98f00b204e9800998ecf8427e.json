@@ -1,0 +1,1 @@
+{"id":"67c71e78684d01db8a2b71f7661756cf.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/living-docs-src:tests/attach.test.ts#attach Allure の reporter が動くテストスイートの中 渡したファイルが存在しないと、添付を追加せず、例外も発生しない","name":"渡したファイルが存在しないと、添付を追加せず、例外も発生しない","status":"passed","testResultsByEnv":{"default":"46074cf83a4c30689e259a8f88f8f0de"}}

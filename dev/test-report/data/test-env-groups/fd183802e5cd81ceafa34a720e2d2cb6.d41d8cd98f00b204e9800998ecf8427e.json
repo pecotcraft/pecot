@@ -1,0 +1,1 @@
+{"id":"fd183802e5cd81ceafa34a720e2d2cb6.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_pecot_rc#test_passes_worktree_plugins_and_args_from_subdirectory","name":"サブディレクトリから実行すると、作業ツリーのプラグインと引数を claude に渡す","status":"passed","testResultsByEnv":{"default":"d7d5e7db59f6605fd67ec38d6e3f8131"}}

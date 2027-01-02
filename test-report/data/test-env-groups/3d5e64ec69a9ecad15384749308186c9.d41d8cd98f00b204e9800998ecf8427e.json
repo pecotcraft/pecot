@@ -1,0 +1,1 @@
+{"id":"3d5e64ec69a9ecad15384749308186c9.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/slidev-assets-dev:scripts/eslint/slidev-pages-lint/tests/no-triple-hyphen-in-frontmatter.test.ts#本文の ---- があると、別のスライドが始まる行を検出する","name":"本文の ---- があると、別のスライドが始まる行を検出する","status":"passed","testResultsByEnv":{"default":"fac4e857fad8df71d9055fa4d5e03bbc"}}

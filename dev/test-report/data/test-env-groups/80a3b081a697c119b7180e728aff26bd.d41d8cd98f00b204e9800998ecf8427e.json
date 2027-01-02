@@ -1,0 +1,1 @@
+{"id":"80a3b081a697c119b7180e728aff26bd.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/session-start.test.ts#session_start 取得済みのブランチの名前が origin/ で始まるなら、その名前の base を記録する","name":"取得済みのブランチの名前が origin/ で始まるなら、その名前の base を記録する","status":"passed","testResultsByEnv":{"default":"a25291917a7254dfdd836b0f8129333c"}}

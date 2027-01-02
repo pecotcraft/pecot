@@ -1,0 +1,1 @@
+{"id":"1e4e2181018a9abd5148e8e277749b6c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/infra/slidev-to-pptx/tests/cache-store.test.ts#computeDeckCacheKeys 変換した PPTX・名前が . で始まるファイルを追加しても、envHash は変わらない","name":"変換した PPTX・名前が . で始まるファイルを追加しても、envHash は変わらない","status":"passed","testResultsByEnv":{"default":"85a275ae429fcfaf5fe0032e91b10f8d"}}

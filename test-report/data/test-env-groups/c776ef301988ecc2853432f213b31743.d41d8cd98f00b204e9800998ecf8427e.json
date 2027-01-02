@@ -1,0 +1,1 @@
+{"id":"c776ef301988ecc2853432f213b31743.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pecot-workflow-data.feature#2 つのリポジトリの両方で `gh-pr-create-check` を無効にすると、親のディレクトリでの PR の作成を拒否しない","name":"2 つのリポジトリの両方で `gh-pr-create-check` を無効にすると、親のディレクトリでの PR の作成を拒否しない","status":"passed","testResultsByEnv":{"default":"843a2343af5d2f76777c1a2619792ed2"}}

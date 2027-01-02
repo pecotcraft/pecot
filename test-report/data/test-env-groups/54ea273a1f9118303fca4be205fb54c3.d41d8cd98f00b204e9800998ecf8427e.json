@@ -1,0 +1,1 @@
+{"id":"54ea273a1f9118303fca4be205fb54c3.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/attach-mcp-tgz.feature#pecot-tools 1.2.3 のタグの commit でバージョンが 1.2.2 だと、バージョンの不一致を表示して失敗する","name":"pecot-tools 1.2.3 のタグの commit でバージョンが 1.2.2 だと、バージョンの不一致を表示して失敗する","status":"passed","testResultsByEnv":{"default":"584b301a40524ed82525456c17c07e12"}}

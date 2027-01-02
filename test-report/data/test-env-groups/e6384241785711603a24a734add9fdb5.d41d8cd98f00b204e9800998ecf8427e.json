@@ -1,0 +1,1 @@
+{"id":"e6384241785711603a24a734add9fdb5.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_report_dev_sources#test_resolve_overlays_main_results_on_the_previous_results","name":"main の範囲の結果しか無いと、前の開発版の結果を土台にして重ねる","status":"passed","testResultsByEnv":{"default":"9e530987398851532110660f54948560"}}

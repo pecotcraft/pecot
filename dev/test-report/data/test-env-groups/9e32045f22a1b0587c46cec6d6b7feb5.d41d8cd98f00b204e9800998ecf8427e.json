@@ -1,0 +1,1 @@
+{"id":"9e32045f22a1b0587c46cec6d6b7feb5.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/session-start.test.ts#session_start 作業ディレクトリを作成できない と、結果には記録できた項目だけを含めて、kind が other の失敗を返す","name":"作業ディレクトリを作成できない と、結果には記録できた項目だけを含めて、kind が other の失敗を返す","status":"passed","testResultsByEnv":{"default":"cb618b86eb33f18bd86efa3d99401448"}}

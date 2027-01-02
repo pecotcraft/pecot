@@ -1,0 +1,1 @@
+{"id":"a4c9e0dee50988acfbeed61f1988725e.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:libs/ci/features/attach-mcp-tgz.feature#GitHub のリポジトリの Release に npm パッケージを添付すると、GitHub で `publish-npm.yml` の実行を開始する","name":"GitHub のリポジトリの Release に npm パッケージを添付すると、GitHub で `publish-npm.yml` の実行を開始する","status":"passed","testResultsByEnv":{"default":"2712e32917cb53ddf759f12c8c798fb3"}}

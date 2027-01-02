@@ -1,0 +1,1 @@
+{"id":"d5d08a31670bb64efaf05ad8a5ebe105.4e77d0773bccd36720a68858214d38ca","fullName":"tools.ci.tests.test_pages_provenance#test_path_head_repository_and_conclusion_must_match","name":"workflow_dispatch の run は、path・head のリポジトリ・結論のいずれかが条件に合わないと、{'conclusion': 'failure'} の場合に破棄する","status":"passed","testResultsByEnv":{"default":"cc64fc1b6270e0110dcff010afa4cd17"}}

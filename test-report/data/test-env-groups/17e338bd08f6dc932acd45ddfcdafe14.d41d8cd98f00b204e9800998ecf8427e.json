@@ -1,0 +1,1 @@
+{"id":"17e338bd08f6dc932acd45ddfcdafe14.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/living-docs-src:tests/allure-reporter.test.ts#osName /etc/os-release が存在しないと、/usr/lib/os-release の PRETTY_NAME の値を返す","name":"/etc/os-release が存在しないと、/usr/lib/os-release の PRETTY_NAME の値を返す","status":"passed","testResultsByEnv":{"default":"738b6c1e7a553badd11f689427a69d47"}}

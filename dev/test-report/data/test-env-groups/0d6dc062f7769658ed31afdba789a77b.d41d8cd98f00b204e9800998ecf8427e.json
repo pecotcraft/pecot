@@ -1,0 +1,1 @@
+{"id":"0d6dc062f7769658ed31afdba789a77b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/githooks-src:features/githooks-hook-feature-file.feature#テストレベルのタグが `@e2e` だと、commit を中止する","name":"テストレベルのタグが `@e2e` だと、commit を中止する","status":"passed","testResultsByEnv":{"default":"41e0c9dcaa0a91ad7bfc1b7ed2e0a4d1"}}

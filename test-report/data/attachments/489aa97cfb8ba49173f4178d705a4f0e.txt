@@ -1,0 +1,2 @@
+repo: the repository of the work Issue (acme/demo) differs from the git remote of the directory (acme/other)
+call branch_check with directory: <path of a clone of acme/demo>

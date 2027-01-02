@@ -1,0 +1,1 @@
+{"id":"d5e922c43694bc3309286dca13b5cbf2.33197e58d216c782d3673ab3b2456d2d","fullName":"tools.ci.tests.test_nx_task_cache#test_cacheable_target_declares_runtime_and_env","name":"pecot-workflow:test-skills は、キャッシュを有効にし、runtime と環境変数を入力に宣言する","status":"passed","testResultsByEnv":{"default":"45723908cfb1a9c1740dee826452ada8"}}

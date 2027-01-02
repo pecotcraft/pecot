@@ -1,0 +1,1 @@
+{"id":"40b8c7fa58bd6cd6e554fff859b7d955.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:packages/pecot-actions/features/pa-action-session-finish.feature#Issue と PR に無い番号で終わるブランチの PR をマージすると、Issue が無いことを出力し、処理は成功する","name":"Issue と PR に無い番号で終わるブランチの PR をマージすると、Issue が無いことを出力し、処理は成功する","status":"failed","testResultsByEnv":{"default":"a728630d6f8d6c622e2ca4e7257ea58f"}}

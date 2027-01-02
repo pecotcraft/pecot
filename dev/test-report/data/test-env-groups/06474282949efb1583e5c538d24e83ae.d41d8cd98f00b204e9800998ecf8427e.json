@@ -1,0 +1,1 @@
+{"id":"06474282949efb1583e5c538d24e83ae.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/living-docs-src:tests/outcome.test.ts#settledOf 本体の Promise が解決すると、例外の無い結果としてその値を持つ","name":"本体の Promise が解決すると、例外の無い結果としてその値を持つ","status":"passed","testResultsByEnv":{"default":"dcea093c93ca99e82b21a8b087adb619"}}

@@ -1,0 +1,1 @@
+{"id":"556883e00ad79c1aa90a719ec8b0511e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/text-rules-src:tests/masked-source.test.ts#コード・HTML のタグ・HTML のコメントの中の違反 HTML のタグの属性の値に 引用符 があっても、属性の終わりまでを検査しない","name":"HTML のタグの属性の値に 引用符 があっても、属性の終わりまでを検査しない","status":"passed","testResultsByEnv":{"default":"e5b8b9f8d8d472aa0b5c2c6d79b1bc45"}}

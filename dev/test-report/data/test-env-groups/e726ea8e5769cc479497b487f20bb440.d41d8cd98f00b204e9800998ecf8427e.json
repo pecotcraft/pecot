@@ -1,0 +1,1 @@
+{"id":"e726ea8e5769cc479497b487f20bb440.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/pull-merge.test.ts#mergePull マージされない PR の状態を読み取れなくても、新しい PR でマージをやり直す","name":"マージされない PR の状態を読み取れなくても、新しい PR でマージをやり直す","status":"passed","testResultsByEnv":{"default":"e5219a71c1928b946b78740788afb641"}}

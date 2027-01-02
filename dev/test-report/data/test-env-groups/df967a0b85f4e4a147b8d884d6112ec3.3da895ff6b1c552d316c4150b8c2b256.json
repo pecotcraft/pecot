@@ -1,0 +1,1 @@
+{"id":"df967a0b85f4e4a147b8d884d6112ec3.3da895ff6b1c552d316c4150b8c2b256","fullName":"tools.ci.tests.test_report_generate#test_bad_sources_stop_with_a_message","name":"材料の形式が excluded のとき、メッセージを表示して失敗する","status":"passed","testResultsByEnv":{"default":"b077bc9bbce0865500e46a09df808a5a"}}

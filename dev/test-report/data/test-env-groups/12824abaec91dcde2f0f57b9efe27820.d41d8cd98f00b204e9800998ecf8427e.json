@@ -1,0 +1,1 @@
+{"id":"12824abaec91dcde2f0f57b9efe27820.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/unit/infra/draft-ignore.test.ts#ignoreDrafts .pecotv の下でないディレクトリにファイルを作成すると、.gitignore を作成しない","name":".pecotv の下でないディレクトリにファイルを作成すると、.gitignore を作成しない","status":"passed","testResultsByEnv":{"default":"7e65a43b99a60b99bb6860c2dcda38d4"}}

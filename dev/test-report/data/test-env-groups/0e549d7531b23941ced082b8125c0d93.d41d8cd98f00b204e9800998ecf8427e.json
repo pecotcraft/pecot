@@ -1,0 +1,1 @@
+{"id":"0e549d7531b23941ced082b8125c0d93.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-pr-check.feature#スタックし直す先の `feat/demo/11` が削除されていると、remote の commit を取り込むように案内する","name":"スタックし直す先の `feat/demo/11` が削除されていると、remote の commit を取り込むように案内する","status":"passed","testResultsByEnv":{"default":"a8c6f764c524d162c98ac675a003b090"}}

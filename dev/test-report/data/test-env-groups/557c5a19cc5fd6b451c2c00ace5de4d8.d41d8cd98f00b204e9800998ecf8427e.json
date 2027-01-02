@@ -1,0 +1,1 @@
+{"id":"557c5a19cc5fd6b451c2c00ace5de4d8.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-common.feature#別のリポジトリを directory で指定した後に、directory を省略すると、セッションのディレクトリのリポジトリの設定を返す","name":"別のリポジトリを directory で指定した後に、directory を省略すると、セッションのディレクトリのリポジトリの設定を返す","status":"passed","testResultsByEnv":{"default":"2c4e1561072ec21e7cf23cdcc82729de"}}

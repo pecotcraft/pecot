@@ -1,0 +1,1 @@
+{"id":"bd1c12ae1e848133acedb6e69b9c982c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/living-docs-src:tests/eslint-test-description.test.ts#規則のファイル 子プロセスの node が、型を除去して import できる","name":"子プロセスの node が、型を除去して import できる","status":"passed","testResultsByEnv":{"default":"42e7ee64e15172f4f0c3f995f7d9c7be"}}

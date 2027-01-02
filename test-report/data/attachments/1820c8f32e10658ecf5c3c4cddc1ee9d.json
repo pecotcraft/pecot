@@ -1,0 +1,14 @@
+{
+  "arguments": {
+    "max_items": 0
+  },
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "Input validation error: Invalid arguments for tool aws_lambda_list_functions: max_items: Too small: expected number to be >=1"
+      }
+    ],
+    "isError": true
+  }
+}

@@ -1,0 +1,1 @@
+{"id":"695abad6ff950070a56726be7bfc4a5c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/restack.test.ts#describeMergePath スタック先の Issue の無い記録のブランチが削除されている の場合は、マージ先を順に並べた文を返す","name":"スタック先の Issue の無い記録のブランチが削除されている の場合は、マージ先を順に並べた文を返す","status":"passed","testResultsByEnv":{"default":"0be625a69ccb9a036310bd3d0f9d6850"}}

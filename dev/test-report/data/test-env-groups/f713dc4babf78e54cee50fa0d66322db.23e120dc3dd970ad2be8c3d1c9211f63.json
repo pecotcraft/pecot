@@ -1,0 +1,1 @@
+{"id":"f713dc4babf78e54cee50fa0d66322db.23e120dc3dd970ad2be8c3d1c9211f63","fullName":"tools.ci.tests.test_pytest_lanes#test_lane_declares_narrow_inputs","name":".githooks:test-hooks は、広い入力を使わず、必要な入力だけを宣言する","status":"passed","testResultsByEnv":{"default":"da3fdbf3bb7f7a9becf80036fbedf21f"}}

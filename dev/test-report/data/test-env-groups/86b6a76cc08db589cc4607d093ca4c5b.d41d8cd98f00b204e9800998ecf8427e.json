@@ -1,0 +1,1 @@
+{"id":"86b6a76cc08db589cc4607d093ca4c5b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:features/pa-workflow-common.feature#Claude Code の OAuth トークンだけを登録して PR をマージすると、引き継ぎも、そのトークンで実行される","name":"Claude Code の OAuth トークンだけを登録して PR をマージすると、引き継ぎも、そのトークンで実行される","status":"passed","testResultsByEnv":{"default":"ca714f208130e546aecbd50148042aae"}}

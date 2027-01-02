@@ -1,0 +1,1 @@
+{"id":"6ba8c7c94e3765fe14783b571d1b0dde.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:features/scenario-runs-external-interface.feature#eval のシナリオが 1 つあるリポジトリでシナリオの一覧を取得すると、一覧を JSON で標準出力に出力する","name":"eval のシナリオが 1 つあるリポジトリでシナリオの一覧を取得すると、一覧を JSON で標準出力に出力する","status":"passed","testResultsByEnv":{"default":"9e7b7e63a6012ee5ff8b0142da9bd88f"}}

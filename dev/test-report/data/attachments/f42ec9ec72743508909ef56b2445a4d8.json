@@ -1,0 +1,26 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "ok"
+    },
+    {
+      "type": "text",
+      "text": "{\"problems\":[],\"plan\":[{\"key\":\"issues[0]\",\"order\":2,\"blockedBy\":[],\"approach\":\"alone\"}],\"warnings\":[\"the result of issue_read for acme/demo/3 has no number of sub-issues; whether reads.sub_issues has all of them is not checked\"]}"
+    }
+  ],
+  "structuredContent": {
+    "problems": [],
+    "plan": [
+      {
+        "key": "issues[0]",
+        "order": 2,
+        "blockedBy": [],
+        "approach": "alone"
+      }
+    ],
+    "warnings": [
+      "the result of issue_read for acme/demo/3 has no number of sub-issues; whether reads.sub_issues has all of them is not checked"
+    ]
+  }
+}

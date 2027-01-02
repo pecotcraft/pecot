@@ -1,0 +1,1 @@
+{"id":"410d6253e1bd71eb4def09ad9b0f8567.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-project-list.feature#GitHub の remote が無いクローンでリポジトリを指定しないと、リポジトリの指定を案内する","name":"GitHub の remote が無いクローンでリポジトリを指定しないと、リポジトリの指定を案内する","status":"passed","testResultsByEnv":{"default":"202133c152fcc79a275628725c988a03"}}

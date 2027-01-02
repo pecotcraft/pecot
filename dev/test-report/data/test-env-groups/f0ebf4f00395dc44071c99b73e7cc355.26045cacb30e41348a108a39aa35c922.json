@@ -1,0 +1,1 @@
+{"id":"f0ebf4f00395dc44071c99b73e7cc355.26045cacb30e41348a108a39aa35c922","fullName":"tools.ci.tests.test_run_affected_tests#test_lane_mode_fails_when_profile_is_empty_or_missing","name":"profile が STUB_NX_NO_PROFILE の状態の場合は、テストスイートの task を確認できないため、終了コード 1 で終了する","status":"passed","testResultsByEnv":{"default":"aafb64c89313d11c8abf41c20cfe21e2"}}

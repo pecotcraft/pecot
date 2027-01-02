@@ -1,0 +1,23 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "could not read the token of the gh login: run gh auth login, then call app_create again"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"github-auth\",\"detail\":\"could not read the token of the gh login: run gh auth login, then call app_create again\"}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "github-auth",
+    "detail": "could not read the token of the gh login: run gh auth login, then call app_create again"
+  },
+  "isError": true
+}

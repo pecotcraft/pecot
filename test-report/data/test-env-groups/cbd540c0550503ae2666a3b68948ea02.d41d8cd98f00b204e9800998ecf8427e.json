@@ -1,0 +1,1 @@
+{"id":"cbd540c0550503ae2666a3b68948ea02.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/project-get.test.ts#project_get key を省くと、アクティブなプロジェクトと登録したリポジトリの要約を 1 行ずつ出す","name":"key を省くと、アクティブなプロジェクトと登録したリポジトリの要約を 1 行ずつ出す","status":"passed","testResultsByEnv":{"default":"8c30377cc83d113af5d17cda43d72593"}}

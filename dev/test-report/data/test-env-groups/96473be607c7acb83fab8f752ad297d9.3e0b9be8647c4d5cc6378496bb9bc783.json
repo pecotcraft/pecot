@@ -1,0 +1,1 @@
+{"id":"96473be607c7acb83fab8f752ad297d9.3e0b9be8647c4d5cc6378496bb9bc783","fullName":".githooks.tests.test_check_features#test_stops_a_development_tool_identifier_out_of_format","name":"開発ツールの .feature に一覧に無いライブラリの .feature があると、その行を表示して止める","status":"passed","testResultsByEnv":{"default":"2dbbbe74b26c6c2f783bb9ce0f737a90"}}

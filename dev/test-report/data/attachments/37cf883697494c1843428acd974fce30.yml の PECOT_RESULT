@@ -1,0 +1,25 @@
+[
+  {
+    "run": {
+      "id": 53322690110,
+      "displayTitle": "pecot github-ops repo-settings cuj-b0125186-1",
+      "event": "workflow_dispatch",
+      "status": "completed",
+      "conclusion": "success",
+      "headBranch": "cuj/53319861395-20b1/template-pecot-github-ops",
+      "createdAt": "2027-01-02T16:11:25Z",
+      "updatedAt": "2027-01-02T16:11:36Z"
+    },
+    "result": {
+      "operation": "repo-settings",
+      "request_id": "cuj-b0125186-1",
+      "ok": true,
+      "result": {
+        "delete_branch_on_merge": true,
+        "default_branch": "main",
+        "owner_type": "Organization"
+      }
+    },
+    "isRerun": false
+  }
+]

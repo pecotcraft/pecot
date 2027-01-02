@@ -1,0 +1,1 @@
+{"id":"912186068a393548b249ae6ad1238f49.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/pt-mcp-common.feature#AWS が返す情報に定義されていない項目 FutureField があると、その項目を除いて返し、除いたことを通知する","name":"AWS が返す情報に定義されていない項目 FutureField があると、その項目を除いて返し、除いたことを通知する","status":"passed","testResultsByEnv":{"default":"7a8bc4383491d096f52b651fc742d99c"}}

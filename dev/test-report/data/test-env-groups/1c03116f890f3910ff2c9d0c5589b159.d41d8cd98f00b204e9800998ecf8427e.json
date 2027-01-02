@@ -1,0 +1,1 @@
+{"id":"1c03116f890f3910ff2c9d0c5589b159.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:tests/interface/tracker-sync-rate-limit.test.ts#tracker sync 公開スキーマの取得に、待機の指示が無い 429 が返ると、次の要求を送信せずに、再実行できる時刻を出力する","name":"公開スキーマの取得に、待機の指示が無い 429 が返ると、次の要求を送信せずに、再実行できる時刻を出力する","status":"passed","testResultsByEnv":{"default":"d77a40ecdca7a275ffdd3e98af770cfc"}}

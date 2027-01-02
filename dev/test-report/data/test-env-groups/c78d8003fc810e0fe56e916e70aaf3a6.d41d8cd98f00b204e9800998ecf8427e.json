@@ -1,0 +1,1 @@
+{"id":"c78d8003fc810e0fe56e916e70aaf3a6.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:features/pa-all-information-security.feature#fork の PR をマージしても、PR の Issue を閉じる処理とボードの同期は実行されない","name":"fork の PR をマージしても、PR の Issue を閉じる処理とボードの同期は実行されない","status":"passed","testResultsByEnv":{"default":"680d1c76be9075242fdd095e38938c1e"}}

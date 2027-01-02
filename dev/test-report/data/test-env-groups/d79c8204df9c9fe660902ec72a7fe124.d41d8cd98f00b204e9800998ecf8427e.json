@@ -1,0 +1,1 @@
+{"id":"d79c8204df9c9fe660902ec72a7fe124.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_run_affected_tests#test_no_push_info_fallback_prints_summary","name":"push 情報がなくて run-many に切り替えた場合も、合計の行を 1 行表示する","status":"passed","testResultsByEnv":{"default":"e555cdf7f58e69aecc0699572fac04d5"}}

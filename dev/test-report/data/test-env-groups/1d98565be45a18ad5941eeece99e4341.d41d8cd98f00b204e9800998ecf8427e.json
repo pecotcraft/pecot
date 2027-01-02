@@ -1,0 +1,1 @@
+{"id":"1d98565be45a18ad5941eeece99e4341.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/interface/file-lint.test.ts#file_lint レイアウトの仕様に yaml の誤りがあると、テーマの宣言の問題とは言わずに、誤りのあるファイルを通知する","name":"レイアウトの仕様に yaml の誤りがあると、テーマの宣言の問題とは言わずに、誤りのあるファイルを通知する","status":"passed","testResultsByEnv":{"default":"86158f373ae5c82a83fbee2bba61b698"}}

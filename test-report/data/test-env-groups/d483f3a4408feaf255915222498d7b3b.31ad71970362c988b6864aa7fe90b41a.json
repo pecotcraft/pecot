@@ -1,0 +1,1 @@
+{"id":"d483f3a4408feaf255915222498d7b3b.31ad71970362c988b6864aa7fe90b41a","fullName":"libs.ci.tests.test_nx_affected_mapping#test_lint_gate_selects_only_the_lanes_the_change_reaches","name":"libs/docs-site/package.json を変更すると、その変更が届く lint の target だけが選ばれる","status":"passed","testResultsByEnv":{"default":"7f8a9ca956bcc43aa2182df185d391c0"}}

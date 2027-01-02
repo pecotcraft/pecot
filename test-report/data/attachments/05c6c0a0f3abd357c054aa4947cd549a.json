@@ -1,0 +1,16 @@
+{
+  "arguments": {
+    "log_group_name": "g",
+    "log_stream_name": "s",
+    "limit": 10001
+  },
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "Input validation error: Invalid arguments for tool aws_logs_get_log_events: limit: Too big: expected number to be <=10000"
+      }
+    ],
+    "isError": true
+  }
+}

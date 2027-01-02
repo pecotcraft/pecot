@@ -1,0 +1,1 @@
+{"id":"49a596dc6b3a1c2ada81a827f2db61ef.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/living-docs-src:tests/eslint-scenario-steps.test.ts#test-scenario/steps invalid 本体が import した識別子のテストも、読めない関数の名前を挙げて止める","name":"本体が import した識別子のテストも、読めない関数の名前を挙げて止める","status":"passed","testResultsByEnv":{"default":"329cbbc160391105d5045f181f2a2e79"}}

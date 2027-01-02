@@ -1,0 +1,1 @@
+{"id":"829c24eef11e7bfb3fb646bf10501e21.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/core.test.ts#gh-command-check.sh コマンドが grep -rnE \"gh pr|gh stack|gh issue\" docs のとき、何も出力せず通す","name":"コマンドが grep -rnE \"gh pr|gh stack|gh issue\" docs のとき、何も出力せず通す","status":"passed","testResultsByEnv":{"default":"61b89135f824530f0d5a6e25e6047033"}}

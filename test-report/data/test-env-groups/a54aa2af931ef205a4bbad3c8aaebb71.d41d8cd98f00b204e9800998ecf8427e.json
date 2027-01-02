@@ -1,0 +1,1 @@
+{"id":"a54aa2af931ef205a4bbad3c8aaebb71.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/drawio_create.feature#日本語の書体だけを読み込めないと、日本語の書体の名前だけを警告で返す","name":"日本語の書体だけを読み込めないと、日本語の書体の名前だけを警告で返す","status":"passed","testResultsByEnv":{"default":"813e8e8eb2320a29b8e899f4ca9337a8"}}

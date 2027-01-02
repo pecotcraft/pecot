@@ -1,0 +1,23 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "the board in reads.project is project #1 of acme on github.com, not project #1 of acme on ghes.example.com\n  read the board on ghes.example.com with projects_get (method get_project, owner acme, project_number 1) and pass its result as reads.project"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"invalid-input\",\"detail\":\"the board in reads.project is project #1 of acme on github.com, not project #1 of acme on ghes.example.com\\n  read the board on ghes.example.com with projects_get (method get_project, owner acme, project_number 1) and pass its result as reads.project\"}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "invalid-input",
+    "detail": "the board in reads.project is project #1 of acme on github.com, not project #1 of acme on ghes.example.com\n  read the board on ghes.example.com with projects_get (method get_project, owner acme, project_number 1) and pass its result as reads.project"
+  },
+  "isError": true
+}

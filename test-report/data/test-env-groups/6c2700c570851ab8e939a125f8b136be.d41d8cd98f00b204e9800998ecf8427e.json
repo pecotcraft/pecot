@@ -1,0 +1,1 @@
+{"id":"6c2700c570851ab8e939a125f8b136be.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-cli:src/mcp/tools/tests/_tool-module.test.ts#toolModuleOf ファイル名がツール名と対応しないと、正しいファイル名を示すエラーにする","name":"ファイル名がツール名と対応しないと、正しいファイル名を示すエラーにする","status":"passed","testResultsByEnv":{"default":"eb0080d03d57b365ca61a314a8cdbfe6"}}

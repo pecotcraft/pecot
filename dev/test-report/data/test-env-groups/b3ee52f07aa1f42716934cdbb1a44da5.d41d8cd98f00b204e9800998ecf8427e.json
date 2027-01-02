@@ -1,0 +1,1 @@
+{"id":"b3ee52f07aa1f42716934cdbb1a44da5.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-common.feature#スタックし直すときに、定義に無い `check` を指定すると、ブランチを変更せずに失敗を返す","name":"スタックし直すときに、定義に無い `check` を指定すると、ブランチを変更せずに失敗を返す","status":"passed","testResultsByEnv":{"default":"57b78a18d2823a107bd6afe69e869014"}}

@@ -1,0 +1,28 @@
+[
+  {
+    "run": {
+      "id": 53003893400,
+      "displayTitle": "pecot github-ops pr-attach cuj-62aaf827-1",
+      "event": "workflow_dispatch",
+      "status": "completed",
+      "conclusion": "success",
+      "headBranch": "cuj/53003166922-unu7/template-pecot-github-ops",
+      "createdAt": "2026-12-31T16:57:10Z",
+      "updatedAt": "2026-12-31T16:57:40Z"
+    },
+    "result": {
+      "operation": "pr-attach",
+      "request_id": "cuj-62aaf827-1",
+      "ok": true,
+      "result": {
+        "pr": 5,
+        "files": [
+          "cuj-shot.png"
+        ],
+        "deleted_branches": [
+          "pecot-attach/10e61b65"
+        ]
+      }
+    }
+  }
+]

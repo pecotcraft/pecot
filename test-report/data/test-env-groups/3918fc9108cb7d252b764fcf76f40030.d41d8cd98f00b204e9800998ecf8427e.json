@@ -1,0 +1,1 @@
+{"id":"3918fc9108cb7d252b764fcf76f40030.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/docs-site-src:tests/validate.test.ts#validateRepository mcp_output MCP の面を持たない項目に mcp_output を書くと、削除を求める検証エラーにする","name":"MCP の面を持たない項目に mcp_output を書くと、削除を求める検証エラーにする","status":"passed","testResultsByEnv":{"default":"36a00a2cdfcee1483a6550c585456af8"}}

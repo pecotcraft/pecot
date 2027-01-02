@@ -1,0 +1,1 @@
+{"id":"36025ae8d172b58f121200b155621b56.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/githooks-src:features/plugin-validate.feature#開発者の環境に Claude Code が無いと、検証を省略せずに commit を中止する","name":"開発者の環境に Claude Code が無いと、検証を省略せずに commit を中止する","status":"passed","testResultsByEnv":{"default":"88ebfd61763530be32378fee009c8196"}}

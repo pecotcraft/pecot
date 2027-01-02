@@ -1,0 +1,26 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "# Session status"
+    },
+    {
+      "type": "text",
+      "text": "{\"branch\":\"feat/demo/7\",\"repository\":\"acme/demo\",\"activeIssue\":{\"reference\":\"acme/demo/7\"},\"stack\":{\"branch\":\"feat/3\",\"stackedOn\":\"acme/demo/3\"},\"warnings\":[\"baseBranch is not decided: origin/feat/3, the branch the work started from, is not fetched\\n  run: git fetch origin +refs/heads/feat/3:refs/remotes/origin/feat/3\"]}"
+    }
+  ],
+  "structuredContent": {
+    "branch": "feat/demo/7",
+    "repository": "acme/demo",
+    "activeIssue": {
+      "reference": "acme/demo/7"
+    },
+    "stack": {
+      "branch": "feat/3",
+      "stackedOn": "acme/demo/3"
+    },
+    "warnings": [
+      "baseBranch is not decided: origin/feat/3, the branch the work started from, is not fetched\n  run: git fetch origin +refs/heads/feat/3:refs/remotes/origin/feat/3"
+    ]
+  }
+}

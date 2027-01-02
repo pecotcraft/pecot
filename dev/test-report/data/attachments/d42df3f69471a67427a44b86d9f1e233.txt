@@ -1,0 +1,28 @@
+/tmp/pecot-doubles-s6om6C/demo $ git rev-parse --show-toplevel
+/tmp/pecot-doubles-s6om6C/demo $ git rev-parse --show-toplevel
+/tmp/pecot-doubles-s6om6C/demo $ git rev-parse --show-toplevel
+/tmp/pecot-doubles-s6om6C/demo $ git remote
+/tmp/pecot-doubles-s6om6C/demo $ git remote get-url origin
+/tmp/pecot-doubles-s6om6C/demo $ git rev-parse --abbrev-ref HEAD
+/tmp/pecot-doubles-s6om6C/demo $ git rev-parse --git-path rebase-merge --git-path rebase-apply
+/tmp/pecot-doubles-s6om6C/demo $ git status --porcelain --untracked-files=no
+/tmp/pecot-doubles-s6om6C/demo $ git fetch origin
+/tmp/pecot-doubles-s6om6C/demo $ git ls-remote --exit-code origin refs/heads/integration/demo
+/tmp/pecot-doubles-s6om6C/demo $ git ls-remote --exit-code origin refs/heads/feat/demo/11
+/tmp/pecot-doubles-s6om6C/demo $ git rev-parse --verify --quiet origin/integration/demo^{commit}
+/tmp/pecot-doubles-s6om6C/demo $ git merge-base --is-ancestor 4444444444444444444444444444444444444444 HEAD
+/tmp/pecot-doubles-s6om6C/demo $ git rev-parse --verify --quiet origin/integration/demo^{commit}
+/tmp/pecot-doubles-s6om6C/demo $ git rev-parse --verify --quiet HEAD^{commit}
+/tmp/pecot-doubles-s6om6C/demo $ git rev-parse --verify --quiet origin/feat/demo/12^{commit}
+/tmp/pecot-doubles-s6om6C/demo $ git merge-base --is-ancestor 1111111111111111111111111111111111111111 HEAD
+/tmp/pecot-doubles-s6om6C/demo $ git rev-list --right-only --cherry-pick --no-merges 4444444444444444444444444444444444444444...1111111111111111111111111111111111111111 --
+/tmp/pecot-doubles-s6om6C/demo $ git rev-list --merges 1111111111111111111111111111111111111111 ^4444444444444444444444444444444444444444 --
+/tmp/pecot-doubles-s6om6C/demo $ git rev-parse --git-path rebase-merge --git-path rebase-apply
+/tmp/pecot-doubles-s6om6C/demo $ git rebase --no-update-refs --onto 4444444444444444444444444444444444444444 1111111111111111111111111111111111111111
+/tmp/pecot-doubles-s6om6C/demo $ git rev-list --merges 3333333333333333333333333333333333333333 ^4444444444444444444444444444444444444444 ^1111111111111111111111111111111111111111 --
+/tmp/pecot-doubles-s6om6C/demo $ git rev-list --right-only --cherry-pick --no-merges 3333333333333333333333333333333333333333...origin/feat/demo/12 ^4444444444444444444444444444444444444444 ^1111111111111111111111111111111111111111 --
+/tmp/pecot-doubles-s6om6C/demo $ git rev-list --merges origin/feat/demo/12 ^3333333333333333333333333333333333333333 ^4444444444444444444444444444444444444444 ^1111111111111111111111111111111111111111 --
+/tmp/pecot-doubles-s6om6C/demo $ git merge-base 4444444444444444444444444444444444444444 origin/feat/demo/12
+/tmp/pecot-doubles-s6om6C/demo $ git diff --quiet HEAD origin/feat/demo/12 --
+/tmp/pecot-doubles-s6om6C/demo $ git reset --quiet --hard origin/feat/demo/12
+/tmp/pecot-doubles-s6om6C/demo $ git merge-base HEAD origin/integration/demo

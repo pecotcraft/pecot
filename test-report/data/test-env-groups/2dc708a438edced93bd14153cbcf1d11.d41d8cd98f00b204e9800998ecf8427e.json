@@ -1,0 +1,1 @@
+{"id":"2dc708a438edced93bd14153cbcf1d11.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/pecot-tools-external-interface.feature#許可していない EC2 の操作と、公開していない SSO のログアウトを呼び出すと、どちらも拒否する","name":"許可していない EC2 の操作と、公開していない SSO のログアウトを呼び出すと、どちらも拒否する","status":"passed","testResultsByEnv":{"default":"9f1cc92cfb035b1a3d74225dd4ce11d4"}}

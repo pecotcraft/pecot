@@ -1,0 +1,1 @@
+{"id":"ab34b86e6b480019476c33d3c7363e7c.b54ad802df229c32d79590638f157d20","fullName":"tools.ci.tests.test_pages_release#test_latest_tags_fail_for_plugin_without_tag","name":"単位にリリースのタグが存在しないと、最新のタグの選択で、その単位のタグの形を示す例外が発生する","status":"passed","testResultsByEnv":{"default":"790fd8302056f5a5a08a4b56ba04d195"}}

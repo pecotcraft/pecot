@@ -1,0 +1,1 @@
+{"id":"fc17cf61384accbe67402803dc24c4c1.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-workflow-prerelease.feature#3 つのプラグインに共通の依存の変更を main に追加すると、3 つのプラグインの開発版を公開する","name":"3 つのプラグインに共通の依存の変更を main に追加すると、3 つのプラグインの開発版を公開する","status":"passed","testResultsByEnv":{"default":"087aabba6025e7349a034059c6d4d7b7"}}

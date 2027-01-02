@@ -1,0 +1,1 @@
+{"id":"80ff4b27dddab5c3defa99612c4b8bbe.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/github-ops-runs.test.ts#githubOpsRuns 種類が github-api でない、5xx を含む エラーで操作が失敗すると、再実行せずに失敗を返す","name":"種類が github-api でない、5xx を含む エラーで操作が失敗すると、再実行せずに失敗を返す","status":"passed","testResultsByEnv":{"default":"cb060f24aa5faf499761a8bac494e3c5"}}

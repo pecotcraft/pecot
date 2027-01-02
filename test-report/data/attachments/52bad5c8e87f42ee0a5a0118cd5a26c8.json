@@ -1,0 +1,18 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "failed to fetch the theme dependencies with pnpm (fix: check dependencies in the package.json of the theme, and check the network and proxy)\nERR_PNPM_FETCH_404  GET https://registry.npmjs.org/pecot-test-package-that-does-not-exist: Not Found - 404"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"slide.create.error\",\"kind\":\"theme-install\",\"detail\":\"failed to fetch the theme dependencies with pnpm (fix: check dependencies in the package.json of the theme, and check the network and proxy)\\nERR_PNPM_FETCH_404  GET https://registry.npmjs.org/pecot-test-package-that-does-not-exist: Not Found - 404\"}"
+    }
+  ],
+  "structuredContent": {
+    "event": "slide.create.error",
+    "kind": "theme-install",
+    "detail": "failed to fetch the theme dependencies with pnpm (fix: check dependencies in the package.json of the theme, and check the network and proxy)\nERR_PNPM_FETCH_404  GET https://registry.npmjs.org/pecot-test-package-that-does-not-exist: Not Found - 404"
+  },
+  "isError": true
+}

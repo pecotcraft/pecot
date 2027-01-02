@@ -1,0 +1,1 @@
+{"id":"bf0fa2478719f63431921d028db6face.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/living-docs-src:tests/outcome.test.ts#replayAsync 例外を持つ結果を渡すと、同じ例外で拒否される Promise を返す","name":"例外を持つ結果を渡すと、同じ例外で拒否される Promise を返す","status":"passed","testResultsByEnv":{"default":"1046502f1c282f35745aca0821aaf69a"}}

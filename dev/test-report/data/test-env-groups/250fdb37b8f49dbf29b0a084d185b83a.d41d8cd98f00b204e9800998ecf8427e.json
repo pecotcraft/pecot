@@ -1,0 +1,1 @@
+{"id":"250fdb37b8f49dbf29b0a084d185b83a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/docs-site-src:tests/load.test.ts#loadJson and loadYaml YAML に構文エラーが複数あると、すべてのエラーに行番号を付けて返す","name":"YAML に構文エラーが複数あると、すべてのエラーに行番号を付けて返す","status":"passed","testResultsByEnv":{"default":"b5623b4b39e7291eb8a7fa2e247ff2aa"}}

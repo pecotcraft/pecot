@@ -1,0 +1,1 @@
+{"id":"db9718ae5b3a02220a7e708e2379b27a.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_report_generate#test_dev_variables_name_the_run_of_each_lane","name":"開発版の変数は、runs のテストスイートにこの run、laテストスイートに試した run の URL を付ける","status":"passed","testResultsByEnv":{"default":"170787433180547cd082844dadec7577"}}

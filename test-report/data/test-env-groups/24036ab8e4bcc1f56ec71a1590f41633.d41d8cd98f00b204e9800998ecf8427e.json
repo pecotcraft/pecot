@@ -1,0 +1,1 @@
+{"id":"24036ab8e4bcc1f56ec71a1590f41633.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/slidev-assets-dev:scripts/eslint/slidev-pages-lint/tests/rule-tester.test.ts#no-triple-hyphen-in-frontmatter invalid 本文に ---- があると、その行と ---- を削除する案内を報告する","name":"本文に ---- があると、その行と ---- を削除する案内を報告する","status":"passed","testResultsByEnv":{"default":"7444e0f9c9bf5575166470f0610ba10a"}}

@@ -1,0 +1,1 @@
+{"id":"9c2fc061c8b7c9a6ef4e92fc4abc539f.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-tools/features/pecot-tools-external-interface.feature#関数の名前を空にして設定を取得すると、入力の誤りを伝えるエラーになる","name":"関数の名前を空にして設定を取得すると、入力の誤りを伝えるエラーになる","status":"passed","testResultsByEnv":{"default":"238df7d73d966e56a4c896371122f5f2"}}

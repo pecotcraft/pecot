@@ -1,0 +1,23 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "the PR of feat/demo/11 is merged into feat/demo/10, which is deleted although its PR #11 was not merged\n  ask the user how to handle the changes of feat/demo/10, and which branch to use as the base"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"pr-state\",\"detail\":\"the PR of feat/demo/11 is merged into feat/demo/10, which is deleted although its PR #11 was not merged\\n  ask the user how to handle the changes of feat/demo/10, and which branch to use as the base\"}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "pr-state",
+    "detail": "the PR of feat/demo/11 is merged into feat/demo/10, which is deleted although its PR #11 was not merged\n  ask the user how to handle the changes of feat/demo/10, and which branch to use as the base"
+  },
+  "isError": true
+}

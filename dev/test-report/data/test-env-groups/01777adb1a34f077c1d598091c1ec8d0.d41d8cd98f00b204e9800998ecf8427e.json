@@ -1,0 +1,1 @@
+{"id":"01777adb1a34f077c1d598091c1ec8d0.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/commands/tests/workflow-install.test.ts#workflow_install の確認 action だけが古いファイル があると、古い版と同梱の版を示して、更新の方法を案内する","name":"action だけが古いファイル があると、古い版と同梱の版を示して、更新の方法を案内する","status":"passed","testResultsByEnv":{"default":"d46d65c872e356290e679fad35ee999e"}}

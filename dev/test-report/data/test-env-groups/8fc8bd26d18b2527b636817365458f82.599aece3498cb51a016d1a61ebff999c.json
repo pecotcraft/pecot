@@ -1,0 +1,1 @@
+{"id":"8fc8bd26d18b2527b636817365458f82.599aece3498cb51a016d1a61ebff999c","fullName":"tools.ci.tests.test_nx_affected_mapping#test_release_lane_is_cached_and_not_run_by_unrelated_changes","name":"plugins/pecot-visual/skills/v-slidev/SKILL.md を変更しても、pecot-visual:test-release はキャッシュを再利用する","status":"passed","testResultsByEnv":{"default":"17cdaa3638df1079250781880e3242c4"}}

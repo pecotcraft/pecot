@@ -1,0 +1,1 @@
+{"id":"ddeac9ca0e2ed0e749ecded5bf6302d8.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-session-show.feature#前提の Issue の PR のマージの後に `feat/demo/11` が削除されていると、スタックし直すように案内する","name":"前提の Issue の PR のマージの後に `feat/demo/11` が削除されていると、スタックし直すように案内する","status":"passed","testResultsByEnv":{"default":"33c7e9493ea95669009f2ed30d3499a9"}}

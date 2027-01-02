@@ -1,0 +1,1 @@
+{"id":"33794baa2de5848571a4c7019fa829b5.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/docs-site-src:tests/cli.test.ts#validate 検証エラーがあると、1 件ごとに 1 行を標準エラーに出力し、1 で終了する","name":"検証エラーがあると、1 件ごとに 1 行を標準エラーに出力し、1 で終了する","status":"passed","testResultsByEnv":{"default":"fbfcd9151099cd01fc422fac8a163d7c"}}

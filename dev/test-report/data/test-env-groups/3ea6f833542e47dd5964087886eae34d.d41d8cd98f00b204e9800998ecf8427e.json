@@ -1,0 +1,1 @@
+{"id":"3ea6f833542e47dd5964087886eae34d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-workflow-devcontainer-image.feature#開発コンテナの定義を変更する PR を main にマージすると、公開済みの定義のイメージも build し直して公開する","name":"開発コンテナの定義を変更する PR を main にマージすると、公開済みの定義のイメージも build し直して公開する","status":"passed","testResultsByEnv":{"default":"3793835bbb29b5a4da530d5d84f0da33"}}

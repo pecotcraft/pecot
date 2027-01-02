@@ -1,0 +1,1 @@
+{"id":"58b3c61597b98fa5221ea2adf00d56de.f1beba784f58947b511967f9134762dc","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-common.feature#作業ディレクトリが「remote の URL から、リポジトリの名前を読み取れない」の状態だと、作業中の Issue は「無い」になる","name":"作業ディレクトリが「remote の URL から、リポジトリの名前を読み取れない」の状態だと、作業中の Issue は「無い」になる","status":"passed","testResultsByEnv":{"default":"2063b82937bc615ef9765cb941e1eca9"}}

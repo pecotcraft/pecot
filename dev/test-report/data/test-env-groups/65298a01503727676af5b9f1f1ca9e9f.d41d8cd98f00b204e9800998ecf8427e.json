@@ -1,0 +1,1 @@
+{"id":"65298a01503727676af5b9f1f1ca9e9f.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_system_integration_workflow#test_run_checks_passes_scenario_app_keys","name":"テスト環境のリポにつなぐテストには、Scenario ごとにトークンを作る App の鍵を渡す","status":"passed","testResultsByEnv":{"default":"33599848eaba797c53d2fee4c02caaf1"}}

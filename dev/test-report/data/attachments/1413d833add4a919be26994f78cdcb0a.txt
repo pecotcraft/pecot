@@ -1,0 +1,2 @@
+warning: board is not decided: no project config exists
+  create one: call project_activate with project: <NUMBER>, host: <HOST>, owner: <OWNER>

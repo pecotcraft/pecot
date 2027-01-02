@@ -1,0 +1,1 @@
+{"id":"0a6bbb6a8bd655607614c0c43afab1fe.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:tests/interface/github-ops/project.test.ts#github ops 欄の 名前の変更 に 502 が返っても、ボードに変更が反映されていれば、要求を再送せずに成功する","name":"欄の 名前の変更 に 502 が返っても、ボードに変更が反映されていれば、要求を再送せずに成功する","status":"passed","testResultsByEnv":{"default":"f8daab88bf53353aa7f120dc0f06ddcd"}}

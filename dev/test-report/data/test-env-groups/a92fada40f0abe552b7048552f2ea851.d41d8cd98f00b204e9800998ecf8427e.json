@@ -1,0 +1,1 @@
+{"id":"a92fada40f0abe552b7048552f2ea851.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/infra/github/tests/client-retry.test.ts#一時的なエラーの再送 一時的なエラーが続くと、1 秒・4 秒・9 秒待って 3 回再送し、最後のエラーを発生させる","name":"一時的なエラーが続くと、1 秒・4 秒・9 秒待って 3 回再送し、最後のエラーを発生させる","status":"passed","testResultsByEnv":{"default":"80262085804a0137c2126e4d48f1db9a"}}

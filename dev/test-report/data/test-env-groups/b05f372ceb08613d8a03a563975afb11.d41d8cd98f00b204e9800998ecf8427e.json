@@ -1,0 +1,1 @@
+{"id":"b05f372ceb08613d8a03a563975afb11.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/living-docs-src:tests/attach.test.ts#attach Allure の reporter が動くテストスイートの中 readOutput に diagram.svg を渡すと、読んだ中身を返し、型 image/svg+xml で残す","name":"readOutput に diagram.svg を渡すと、読んだ中身を返し、型 image/svg+xml で残す","status":"passed","testResultsByEnv":{"default":"ca71736f5ee2e9717e59a83c1cb88ecb"}}

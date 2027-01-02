@@ -1,0 +1,1 @@
+{"id":"c0d62b26512de9f12e45e0d0dc2ab308.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-workflow-doctor.feature#ボードの同期で PAT を使用する設定なのに PAT が登録されていないと、App の鍵が登録されていても、PAT の不足を返す","name":"ボードの同期で PAT を使用する設定なのに PAT が登録されていないと、App の鍵が登録されていても、PAT の不足を返す","status":"passed","testResultsByEnv":{"default":"320e15e62cc250eb93f7acc0e331fb90"}}

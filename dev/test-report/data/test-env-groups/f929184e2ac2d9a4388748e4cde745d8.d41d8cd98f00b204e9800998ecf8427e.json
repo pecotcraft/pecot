@@ -1,0 +1,1 @@
+{"id":"f929184e2ac2d9a4388748e4cde745d8.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_run_affected_tests#test_run_many_fallback_leaves_out_outside_targets","name":"全 project の run-many は、外の環境につなぐ target を除いたテストスイートを指定して実行する","status":"passed","testResultsByEnv":{"default":"8f79a0e44abf9fd88d2e41c822006be2"}}

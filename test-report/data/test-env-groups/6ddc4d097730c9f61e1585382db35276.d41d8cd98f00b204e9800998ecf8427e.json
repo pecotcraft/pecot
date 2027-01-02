@@ -1,0 +1,1 @@
+{"id":"6ddc4d097730c9f61e1585382db35276.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/living-docs-src:tests/eslint-describe-title.test.ts#describe-title valid skipIf で修飾した describe も、題が name にあれば止めない","name":"skipIf で修飾した describe も、題が name にあれば止めない","status":"passed","testResultsByEnv":{"default":"5df7a7121d4652465d4e5d190069f48d"}}

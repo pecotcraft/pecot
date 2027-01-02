@@ -1,0 +1,1 @@
+{"id":"0eaba6c94f7aa9bcebe4407a95dbaadc.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_pages_provenance#test_pull_request_whose_pull_base_is_other_repo_is_dropped","name":"PR の取得結果の base が他のリポジトリだと、破棄する","status":"passed","testResultsByEnv":{"default":"96909fcb0f5bb11ebef058d3d69c3ad4"}}

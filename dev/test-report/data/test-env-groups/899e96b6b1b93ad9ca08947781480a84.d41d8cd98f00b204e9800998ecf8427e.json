@@ -1,0 +1,1 @@
+{"id":"899e96b6b1b93ad9ca08947781480a84.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_system_integration_workflow#test_ci_and_main_run_opposite_levels","name":"main ではシステム統合テストだけを、PR とマージキューではそれ以外を実行する","status":"passed","testResultsByEnv":{"default":"57804d49ee13d60ab51fe1cfc29c3c36"}}

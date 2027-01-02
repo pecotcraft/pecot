@@ -1,0 +1,1 @@
+{"id":"bfb98b602dbd56087c780596fa4f17bb.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_pages_store#test_report_check_refuses_other_sides","name":"レポートの確認に PR 版の側を渡すと、例外が発生する","status":"passed","testResultsByEnv":{"default":"7ceaf7ac0112d2c416367db11a344663"}}

@@ -1,0 +1,1 @@
+{"id":"6feb6d3445e3462f1b12237f89789e0b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/git-remote.test.ts#retryGitRemote 予期しない切断 で git が 1 回失敗すると、もう一度実行して結果を返す","name":"予期しない切断 で git が 1 回失敗すると、もう一度実行して結果を返す","status":"passed","testResultsByEnv":{"default":"b0dbcb3c9ff2697c5db93227f21bf416"}}

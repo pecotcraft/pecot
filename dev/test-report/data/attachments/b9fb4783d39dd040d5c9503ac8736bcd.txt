@@ -1,0 +1,6 @@
+/tmp/pecot-common-sXVfTZ $ git rev-parse --show-toplevel
+/tmp/pecot-common-sXVfTZ/alpha $ git rev-parse --show-toplevel
+/tmp/pecot-common-sXVfTZ/alpha $ git remote
+/tmp/pecot-common-sXVfTZ $ git rev-parse --show-toplevel
+/tmp/pecot-common-sXVfTZ/alpha $ git rev-parse --show-toplevel
+/tmp/pecot-common-sXVfTZ/alpha $ git remote

@@ -1,0 +1,1 @@
+{"id":"bf6a32b71c9c2f569a3818ce39f690a9.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:packages/pecot-actions/features/pa-action-release-check.feature#AWS のアクセスキーの漏えいの alert が 1 件残っていると、step は失敗する","name":"AWS のアクセスキーの漏えいの alert が 1 件残っていると、step は失敗する","status":"passed","testResultsByEnv":{"default":"71073003a0b81c2ce106ca125419fb02"}}

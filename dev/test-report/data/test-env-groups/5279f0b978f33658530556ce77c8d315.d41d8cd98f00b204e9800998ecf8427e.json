@@ -1,0 +1,1 @@
+{"id":"5279f0b978f33658530556ce77c8d315.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:packages/pecot-actions/features/pa-action-session-finish.feature#開いている PR の番号で終わるブランチの PR をマージすると、Issue が無いことを出力し、番号の PR は開いたまま残る","name":"開いている PR の番号で終わるブランチの PR をマージすると、Issue が無いことを出力し、番号の PR は開いたまま残る","status":"failed","testResultsByEnv":{"default":"0836535e72573268b1fce70de5ca185f"}}

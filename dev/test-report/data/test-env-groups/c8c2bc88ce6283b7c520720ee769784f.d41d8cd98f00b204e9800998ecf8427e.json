@@ -1,0 +1,1 @@
+{"id":"c8c2bc88ce6283b7c520720ee769784f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pv-mcp-common.feature#プロキシの証明書を検証できないと、NODE_EXTRA_CA_CERTS の設定を案内する","name":"プロキシの証明書を検証できないと、NODE_EXTRA_CA_CERTS の設定を案内する","status":"passed","testResultsByEnv":{"default":"5647116488322be5b4162657db70eb9f"}}

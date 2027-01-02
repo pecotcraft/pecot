@@ -1,0 +1,1 @@
+{"id":"fe8e2683d939dbe6d4308ad62df2bc34.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/session-start.test.ts#session_start 作業の Issue を記録できない と、結果には記録できた項目だけを含めて、kind が other の失敗を返す","name":"作業の Issue を記録できない と、結果には記録できた項目だけを含めて、kind が other の失敗を返す","status":"passed","testResultsByEnv":{"default":"37181e3189e7858b383d2f5fa299358d"}}

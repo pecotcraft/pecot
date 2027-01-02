@@ -1,0 +1,1 @@
+{"id":"6d5a22c05d490df8d49c252f440a9d04.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_ci_report_results#test_tests_pass_only_job_variables_into_container","name":"tests の job は、job 固有の変数だけを開発用のコンテナに渡し、外の鍵は渡さない","status":"passed","testResultsByEnv":{"default":"95fc83817061574656011b3b67c1b5ac"}}

@@ -1,0 +1,1 @@
+{"id":"bced4cc9e66ba94323627d0beb22001e.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_pages_workflows#test_deploy_workflow_run_names_match_the_build_and_report_workflows","name":"pages-deploy が待つ workflow の名前は、ビルドとレポートの workflow の名前と一致する","status":"passed","testResultsByEnv":{"default":"0fc2b216a3a21fe0411e71999046bd3a"}}

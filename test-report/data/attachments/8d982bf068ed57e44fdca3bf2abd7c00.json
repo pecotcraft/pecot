@@ -1,0 +1,17 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "spy"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"spy\",\"file\":\"/spy.svg\",\"icons\":0}"
+    }
+  ],
+  "structuredContent": {
+    "event": "spy",
+    "file": "/spy.svg",
+    "icons": 0
+  }
+}

@@ -1,0 +1,6 @@
+project: github.com_acme_1 (github.com, acme #1)
+aggregation_repo: acme/roadmap
+repositories:
+- acme/demo (develop: main, release: release)
+- acme/web (release: main)
+config: /tmp/pecot-project-JtDDrF/.pecot/config/projects/github.com_acme_1.json

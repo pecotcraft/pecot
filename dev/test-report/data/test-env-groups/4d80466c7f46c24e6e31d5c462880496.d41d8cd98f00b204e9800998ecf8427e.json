@@ -1,0 +1,1 @@
+{"id":"4d80466c7f46c24e6e31d5c462880496.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-tools/features/pt-all-reliability.feature#AWS の応答を待つサーバが SIGTERM を受信すると、awscli のプロセスも終了する","name":"AWS の応答を待つサーバが SIGTERM を受信すると、awscli のプロセスも終了する","status":"passed","testResultsByEnv":{"default":"05f803f530bd65186b09f17927eb0bba"}}

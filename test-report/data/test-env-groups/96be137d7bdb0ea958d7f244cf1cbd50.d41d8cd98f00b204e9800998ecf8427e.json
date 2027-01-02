@@ -1,0 +1,1 @@
+{"id":"96be137d7bdb0ea958d7f244cf1cbd50.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/pecot-tools-external-interface.feature#アカウントの確認が成功すると、`content` に `structuredContent` と同じ内容のテキストを含める","name":"アカウントの確認が成功すると、`content` に `structuredContent` と同じ内容のテキストを含める","status":"passed","testResultsByEnv":{"default":"c97a3a5e7a5e1f1885b44131891f0b85"}}

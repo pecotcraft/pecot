@@ -1,0 +1,1 @@
+{"id":"fc9d18c7ecc6996eb4748116d9ed5c03.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/githooks-src:features/githooks-hook-repository-layout.feature#ルート直下に `.tools/` のディレクトリを追加すると、commit を中止しない","name":"ルート直下に `.tools/` のディレクトリを追加すると、commit を中止しない","status":"passed","testResultsByEnv":{"default":"d95cebb0f243ec19501066583fab8170"}}

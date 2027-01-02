@@ -1,0 +1,1 @@
+{"id":"7058b50e6bb8ee213d8d2c2dff3c02f3.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/living-docs-src:tests/eslint-describe-title.test.ts#describeTitleConfig 定義書が無いパスを渡すと、パスを添えて throw する","name":"定義書が無いパスを渡すと、パスを添えて throw する","status":"passed","testResultsByEnv":{"default":"865067a856b7e6499b9aea335e3a8c61"}}

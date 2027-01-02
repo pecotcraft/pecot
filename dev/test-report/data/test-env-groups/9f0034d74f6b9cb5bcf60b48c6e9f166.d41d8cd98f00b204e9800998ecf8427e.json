@@ -1,0 +1,1 @@
+{"id":"9f0034d74f6b9cb5bcf60b48c6e9f166.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-workflow-deploy-board-sync.feature#失敗の後の更新に成功すると、失敗を知らせる Issue を閉じる","name":"失敗の後の更新に成功すると、失敗を知らせる Issue を閉じる","status":"passed","testResultsByEnv":{"default":"0cdbed9fd81ed61bdae87787b9d83a29"}}

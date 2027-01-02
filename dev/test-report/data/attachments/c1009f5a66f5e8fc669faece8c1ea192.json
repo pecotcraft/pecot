@@ -1,0 +1,18 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "failed to fetch the theme dependencies with pnpm (fix: check dependencies in the package.json of the theme, and check the network and proxy)\nError: ERR_PNPM_FETCH_404\n\n  × installing dependencies\n  ╰─▶ Failed to resolve dependency tree: GET https://registry.npmjs.org/pecot-test-package-that-does-not-exist: Not Found - 404\n\n      Failed to resolve pecot-test-package-that-does-not-exist@1.0.0\n  help: pecot-test-package-that-does-not-exist is not in the npm registry, or you have no permission to fetch it.\n\n        No authorization header was set for the request."
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"slide.create.error\",\"kind\":\"theme-install\",\"detail\":\"failed to fetch the theme dependencies with pnpm (fix: check dependencies in the package.json of the theme, and check the network and proxy)\\nError: ERR_PNPM_FETCH_404\\n\\n  × installing dependencies\\n  ╰─▶ Failed to resolve dependency tree: GET https://registry.npmjs.org/pecot-test-package-that-does-not-exist: Not Found - 404\\n\\n      Failed to resolve pecot-test-package-that-does-not-exist@1.0.0\\n  help: pecot-test-package-that-does-not-exist is not in the npm registry, or you have no permission to fetch it.\\n\\n        No authorization header was set for the request.\"}"
+    }
+  ],
+  "structuredContent": {
+    "event": "slide.create.error",
+    "kind": "theme-install",
+    "detail": "failed to fetch the theme dependencies with pnpm (fix: check dependencies in the package.json of the theme, and check the network and proxy)\nError: ERR_PNPM_FETCH_404\n\n  × installing dependencies\n  ╰─▶ Failed to resolve dependency tree: GET https://registry.npmjs.org/pecot-test-package-that-does-not-exist: Not Found - 404\n\n      Failed to resolve pecot-test-package-that-does-not-exist@1.0.0\n  help: pecot-test-package-that-does-not-exist is not in the npm registry, or you have no permission to fetch it.\n\n        No authorization header was set for the request."
+  },
+  "isError": true
+}

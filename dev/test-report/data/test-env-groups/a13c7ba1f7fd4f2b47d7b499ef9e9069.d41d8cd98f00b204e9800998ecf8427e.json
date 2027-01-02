@@ -1,0 +1,1 @@
+{"id":"a13c7ba1f7fd4f2b47d7b499ef9e9069.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/githooks-src:features/githooks-hook-commit.feature#コミットメッセージの説明が英語だけだと、commit を中止する","name":"コミットメッセージの説明が英語だけだと、commit を中止する","status":"passed","testResultsByEnv":{"default":"accdd301089781fbef8221711d0ebab8"}}

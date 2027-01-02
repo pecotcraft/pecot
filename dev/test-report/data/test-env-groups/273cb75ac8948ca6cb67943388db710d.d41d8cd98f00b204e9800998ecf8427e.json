@@ -1,0 +1,1 @@
+{"id":"273cb75ac8948ca6cb67943388db710d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-app-create.feature#別の作成画面からのリダイレクトが届くと、App の鍵を登録せずに中止する","name":"別の作成画面からのリダイレクトが届くと、App の鍵を登録せずに中止する","status":"passed","testResultsByEnv":{"default":"4cb963c2d6162e09999b47dc56f5736a"}}

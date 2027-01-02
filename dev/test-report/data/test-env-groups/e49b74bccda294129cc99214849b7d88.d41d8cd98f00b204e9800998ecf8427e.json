@@ -1,0 +1,1 @@
+{"id":"e49b74bccda294129cc99214849b7d88.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-common.feature#アクティブなプロジェクトの設定ファイルに `owner` と `project` が無いと、2 つの項目の不足を理由として返す","name":"アクティブなプロジェクトの設定ファイルに `owner` と `project` が無いと、2 つの項目の不足を理由として返す","status":"passed","testResultsByEnv":{"default":"1c52605ecf73cf7f0f7d39575cdb5857"}}

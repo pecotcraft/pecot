@@ -1,0 +1,1 @@
+{"id":"69d8867c083bf3e7f8d595695f873020.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_pages_release#test_latest_tags_follow_slash_v_tag_form","name":"タグの形が <名前>/v{version} の単位は、その形のタグだけから最新を選ぶ","status":"passed","testResultsByEnv":{"default":"5e950b655056acb7855ff201b377dad3"}}

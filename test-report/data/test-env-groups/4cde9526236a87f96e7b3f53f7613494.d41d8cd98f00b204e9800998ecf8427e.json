@@ -1,0 +1,1 @@
+{"id":"4cde9526236a87f96e7b3f53f7613494.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/slide_sync.feature#package.json のタグを、リポジトリに存在しない v1.0.1 に変更すると、タグが無いことを伝えるエラーを返す","name":"package.json のタグを、リポジトリに存在しない v1.0.1 に変更すると、タグが無いことを伝えるエラーを返す","status":"passed","testResultsByEnv":{"default":"e07aa0a96a700c5784adaf2d46728b2f"}}

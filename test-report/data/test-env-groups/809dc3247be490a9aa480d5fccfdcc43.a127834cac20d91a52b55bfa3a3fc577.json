@@ -1,0 +1,1 @@
+{"id":"809dc3247be490a9aa480d5fccfdcc43.a127834cac20d91a52b55bfa3a3fc577","fullName":"libs.ci.tests.test_nx_affected_mapping#test_gate_selects_only_the_lanes_the_change_reaches","name":"libs/ci/src/sandbox-repo-ruleset.json を変更すると、その変更が届くテストスイートだけが選ばれる","status":"passed","testResultsByEnv":{"default":"bbadaca5f8cdcc6650be1ff3f3a6f6e5"}}

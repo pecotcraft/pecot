@@ -1,0 +1,1 @@
+{"id":"5a42fe0948f34187bba2aa66739161cd.be0b99155c910f29d45f6d8b26082221","fullName":"tools.ci.tests.test_list_test_lanes#test_skipped_is_empty_outside_stack_mode","name":"通常のモードでは、省いたテストスイートが無いので skipped に空の配列を出力する","status":"passed","testResultsByEnv":{"default":"fc727bddf763521a3455b2be3cf9efbf"}}

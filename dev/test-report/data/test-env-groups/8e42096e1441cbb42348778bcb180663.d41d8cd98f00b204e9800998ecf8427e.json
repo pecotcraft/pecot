@@ -1,0 +1,1 @@
+{"id":"8e42096e1441cbb42348778bcb180663.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-branch-restack.feature#親ブランチの作業ディレクトリに未コミットの変更があっても、変更を維持する","name":"親ブランチの作業ディレクトリに未コミットの変更があっても、変更を維持する","status":"passed","testResultsByEnv":{"default":"d2e0291407dae6631c135ad17fc64e83"}}

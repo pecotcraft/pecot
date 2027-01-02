@@ -1,0 +1,1 @@
+/workspaces/base/pecot/plugins/pecot-workflow/hooks/src/core/config-dispatcher.sh: line 54: cd: null directory

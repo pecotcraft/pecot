@@ -1,0 +1,1 @@
+{"id":"8b229e88da7821dcbf629ad58a0ec727.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/pecot-tools-external-interface.feature#複数の値を持つ条件を指定すると、すべての値を 1 つの条件として AWS に渡す","name":"複数の値を持つ条件を指定すると、すべての値を 1 つの条件として AWS に渡す","status":"passed","testResultsByEnv":{"default":"33c25bdc425abaac204f2e19abce6a4a"}}

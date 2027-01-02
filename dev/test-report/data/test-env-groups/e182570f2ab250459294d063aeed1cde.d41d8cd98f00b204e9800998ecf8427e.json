@@ -1,0 +1,1 @@
+{"id":"e182570f2ab250459294d063aeed1cde.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/workflow-template.test.ts#pecot の action の版 同梱の action が 10.0.0 のとき、版の記載の無い action から、古い版だけを返す","name":"同梱の action が 10.0.0 のとき、版の記載の無い action から、古い版だけを返す","status":"passed","testResultsByEnv":{"default":"93681a6a7802363de3ff595322bb8f46"}}

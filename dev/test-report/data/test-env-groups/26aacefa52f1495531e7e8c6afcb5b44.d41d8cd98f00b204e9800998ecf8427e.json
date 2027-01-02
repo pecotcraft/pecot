@@ -1,0 +1,1 @@
+{"id":"26aacefa52f1495531e7e8c6afcb5b44.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/commands/tests/session-finish.test.ts#手元のブランチの片付け 開発ブランチを取得できない と、最新の変更が無い理由を警告し、PR のブランチを削除する","name":"開発ブランチを取得できない と、最新の変更が無い理由を警告し、PR のブランチを削除する","status":"passed","testResultsByEnv":{"default":"bb10962a06e410caa5f1e4052adac0ee"}}

@@ -1,0 +1,1 @@
+{"id":"5b3fd950037f713862b94ee65a5793d5.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-common.feature#git のフックの中で git が別のリポジトリを指していても、作業ディレクトリの Git リポジトリのルートを返す","name":"git のフックの中で git が別のリポジトリを指していても、作業ディレクトリの Git リポジトリのルートを返す","status":"passed","testResultsByEnv":{"default":"a603ad4222f96eb38893d7eedf780024"}}

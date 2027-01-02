@@ -1,0 +1,1 @@
+{"id":"fd285f14225d4ef5a85df9a893266faa.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_list_test_lanes#test_affected_mode_passes_base_head_and_lane_names","name":"affected のモードでは、base・head・テストスイート名を nx affected に渡す","status":"passed","testResultsByEnv":{"default":"1c779a9220e3c8fbbbaaa8a28208d240"}}

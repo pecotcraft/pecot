@@ -1,0 +1,1 @@
+{"id":"98867a3eeb20795be40c63a61919fe74.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/text-rules-src:tests/masked-source.test.ts#コードと HTML のタグの中の違反 ja-no-abusage の違反になる文字列を、コードの外に記載すると報告し、コードと HTML の属性に記載すると報告しない","name":"ja-no-abusage の違反になる文字列を、コードの外に記載すると報告し、コードと HTML の属性に記載すると報告しない","status":"passed","testResultsByEnv":{"default":"45263871112d0d3459947ad749810328"}}

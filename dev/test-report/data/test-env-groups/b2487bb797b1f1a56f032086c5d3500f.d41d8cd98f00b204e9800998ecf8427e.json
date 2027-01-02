@@ -1,0 +1,1 @@
+{"id":"b2487bb797b1f1a56f032086c5d3500f.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:packages/pecot-actions/features/pa-command-common.feature#action のバージョンの反映で、定義の無い引数を指定すると、ファイルを変更せずに終了コード 2 で終了する","name":"action のバージョンの反映で、定義の無い引数を指定すると、ファイルを変更せずに終了コード 2 で終了する","status":"passed","testResultsByEnv":{"default":"ca1e164ce5f6dfbc3ee644ad11e0c21f"}}

@@ -1,0 +1,1 @@
+{"id":"647fe99fa62cdb6f2e82885ba65007b6.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_list_test_lanes#test_stack_skipped_lists_pr_lanes_outside_product_sorted","name":"積モードでは、PR の変更のテストスイートのうち積から外れたものを、名前の順で skipped に出力する","status":"passed","testResultsByEnv":{"default":"2c96fcaef2bf879b1078b482693ad713"}}

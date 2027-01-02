@@ -1,0 +1,18 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "authentication failed for the theme source: ssh://git@git.example.com/team/theme.git (fix: set up git credentials, a credential helper or an SSH key, and retry)\ngit@git.example.com: Permission denied (publickey).\nfatal: Could not read from remote repository.\n\nPlease make sure you have the correct access rights\nand the repository exists."
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"slide.create.error\",\"kind\":\"theme-auth\",\"detail\":\"authentication failed for the theme source: ssh://git@git.example.com/team/theme.git (fix: set up git credentials, a credential helper or an SSH key, and retry)\\ngit@git.example.com: Permission denied (publickey).\\nfatal: Could not read from remote repository.\\n\\nPlease make sure you have the correct access rights\\nand the repository exists.\"}"
+    }
+  ],
+  "structuredContent": {
+    "event": "slide.create.error",
+    "kind": "theme-auth",
+    "detail": "authentication failed for the theme source: ssh://git@git.example.com/team/theme.git (fix: set up git credentials, a credential helper or an SSH key, and retry)\ngit@git.example.com: Permission denied (publickey).\nfatal: Could not read from remote repository.\n\nPlease make sure you have the correct access rights\nand the repository exists."
+  },
+  "isError": true
+}

@@ -1,0 +1,1 @@
+{"id":"d5e922c43694bc3309286dca13b5cbf2.63b5593594c1bcbdff054ee3d44f0729","fullName":"tools.ci.tests.test_nx_task_cache#test_cacheable_target_declares_runtime_and_env","name":"docs-site:lint-defs は、キャッシュを有効にし、runtime と環境変数を入力に宣言する","status":"passed","testResultsByEnv":{"default":"ba4140ba9eeff0ec574e03e9d0f0ae22"}}

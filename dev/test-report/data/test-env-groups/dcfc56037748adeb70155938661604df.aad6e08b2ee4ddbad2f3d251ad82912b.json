@@ -1,0 +1,1 @@
+{"id":"dcfc56037748adeb70155938661604df.aad6e08b2ee4ddbad2f3d251ad82912b","fullName":"tools.ci.tests.test_ci_report_results#test_check_results_fails_without_results","name":"結果のファイルが 1 つも無いのとき、結果を確認する step は終了コード 1 で終わる","status":"passed","testResultsByEnv":{"default":"4574a2c71792b2f9b4e4f23eeecde3fd"}}

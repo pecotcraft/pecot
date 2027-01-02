@@ -1,0 +1,1 @@
+{"id":"4e593a074047c88eb5e5f243ad78ee0e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/text-rules-src:tests/masked-source.test.ts#コードと HTML のタグの中の違反 コードで始まる文が 100 字を超えると、文の長さの違反を報告する","name":"コードで始まる文が 100 字を超えると、文の長さの違反を報告する","status":"passed","testResultsByEnv":{"default":"9538c672e68e411a5039a538e83e0fe0"}}

@@ -1,0 +1,1 @@
+{"id":"a708495105223fce6e969c6a7701f538.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/aws_athena_start_query_execution.feature#括弧か値の列挙で始まるクエリを開始すると、データを変更しないクエリでも、許可されていない操作として拒否する","name":"括弧か値の列挙で始まるクエリを開始すると、データを変更しないクエリでも、許可されていない操作として拒否する","status":"passed","testResultsByEnv":{"default":"0c6244be4d33d06e69dd2bbe850c05f3"}}

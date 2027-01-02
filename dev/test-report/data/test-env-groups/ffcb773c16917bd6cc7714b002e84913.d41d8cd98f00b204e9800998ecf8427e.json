@@ -1,0 +1,1 @@
+{"id":"ffcb773c16917bd6cc7714b002e84913.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/pt-mcp-aws-sso-login.feature#SSO を設定していないプロファイル plain のログインを開始すると、認証情報の不足を伝え、SSO の設定を案内する","name":"SSO を設定していないプロファイル plain のログインを開始すると、認証情報の不足を伝え、SSO の設定を案内する","status":"passed","testResultsByEnv":{"default":"b1f874be836237d461db2e942840d906"}}

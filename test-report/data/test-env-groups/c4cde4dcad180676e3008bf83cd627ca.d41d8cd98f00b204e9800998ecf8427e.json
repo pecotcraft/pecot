@@ -1,0 +1,1 @@
+{"id":"c4cde4dcad180676e3008bf83cd627ca.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/pecot-tools-external-interface.feature#暗号化されない通信の URL でキュー order-events を指定すると、入力の誤りを伝えるエラーになる","name":"暗号化されない通信の URL でキュー order-events を指定すると、入力の誤りを伝えるエラーになる","status":"passed","testResultsByEnv":{"default":"c079ef827ee89956458ad12dec202d38"}}

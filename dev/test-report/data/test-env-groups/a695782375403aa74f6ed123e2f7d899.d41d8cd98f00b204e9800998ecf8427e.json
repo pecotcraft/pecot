@@ -1,0 +1,1 @@
+{"id":"a695782375403aa74f6ed123e2f7d899.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/readiness.test.ts#isClosedByMerge・isInReview・hasStarted ブランチか PR のどちらかが存在する Issue は、着手済みと判定する","name":"ブランチか PR のどちらかが存在する Issue は、着手済みと判定する","status":"passed","testResultsByEnv":{"default":"c2e0f33e85faf1c4dcfdf56be129e3a0"}}

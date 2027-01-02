@@ -1,0 +1,1 @@
+{"id":"77ea1c86826e50ba3e28a2da67e0f3ad.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-pr-wait.feature#PR のマージを待つ間に `test` が失敗すると、CI の失敗を返す","name":"PR のマージを待つ間に `test` が失敗すると、CI の失敗を返す","status":"passed","testResultsByEnv":{"default":"94e34da1611d4e980dab2364e3bb79b2"}}

@@ -1,0 +1,1 @@
+{"id":"6fbbf7fc57d8abc9c439ed66230c1770.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/system-pickles.test.ts#scenarios テスト環境につなぐ target が実行するシナリオのキーだけを出力する","name":"テスト環境につなぐ target が実行するシナリオのキーだけを出力する","status":"passed","testResultsByEnv":{"default":"b21250f73e48a89a6795b6be91315e72"}}

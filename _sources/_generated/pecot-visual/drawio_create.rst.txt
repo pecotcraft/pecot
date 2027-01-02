@@ -1,0 +1,10 @@
+:iface-id: PV-DRAWIO-CREATE
+:iface-plugin: pecot-visual
+:iface-kind: MCP
+
+.. index:: drawio_create
+
+Create draw.io diagram
+============================================
+
+.. iface-defs:: pecot-visual PV-DRAWIO-CREATE

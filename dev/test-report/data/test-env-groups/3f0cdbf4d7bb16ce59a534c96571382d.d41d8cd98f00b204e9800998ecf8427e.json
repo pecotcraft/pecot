@@ -1,0 +1,1 @@
+{"id":"3f0cdbf4d7bb16ce59a534c96571382d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-function-board-sync.feature#alert のイベントの処理で SSM が 3 秒を超えても応答しないと、ワークフローを起動せずに、GitHub にエラーを返す","name":"alert のイベントの処理で SSM が 3 秒を超えても応答しないと、ワークフローを起動せずに、GitHub にエラーを返す","status":"passed","testResultsByEnv":{"default":"81950e905e7c71944e58b9d5fb87528b"}}

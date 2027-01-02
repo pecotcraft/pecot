@@ -1,0 +1,1 @@
+{"id":"6a4f28d52b544d649a643182ed45c9df.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-tools/features/pecot-tools-external-interface.feature#クライアントがサーバに接続すると、サーバの名前と、プラグインと同じバージョンを返す","name":"クライアントがサーバに接続すると、サーバの名前と、プラグインと同じバージョンを返す","status":"passed","testResultsByEnv":{"default":"2e05920d4c2a9c54fdd4739757be947e"}}

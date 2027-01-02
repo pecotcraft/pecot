@@ -1,0 +1,1 @@
+{"id":"72ca0e94c51d42d59428f34d6d5079d2.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/commands/tests/project-list.test.ts#使用するボードを決定できない理由 どのボードにも登録されていない と、理由と対処方法を返す","name":"どのボードにも登録されていない と、理由と対処方法を返す","status":"passed","testResultsByEnv":{"default":"0b07226fca8c2ed7a862951288ff17b4"}}

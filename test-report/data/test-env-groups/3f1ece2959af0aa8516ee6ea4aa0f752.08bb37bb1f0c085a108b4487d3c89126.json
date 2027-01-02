@@ -1,0 +1,1 @@
+{"id":"3f1ece2959af0aa8516ee6ea4aa0f752.08bb37bb1f0c085a108b4487d3c89126","fullName":"@pecot/workflow-core-src:features/workflow-core-data.feature#前提の Issue が「開いていて、ブランチがあり、PR が無い」の状態だと、「作業は開始されているが、PR が無い」という理由を返す","name":"前提の Issue が「開いていて、ブランチがあり、PR が無い」の状態だと、「作業は開始されているが、PR が無い」という理由を返す","status":"passed","testResultsByEnv":{"default":"2313493f22d736b4699e485424b1c56d"}}

@@ -1,0 +1,11 @@
+[
+  "ci:test-features",
+  "ci:test-lib",
+  "ci:test-nx-affected",
+  "ci:test-nx-cache",
+  "ci:test-repo",
+  "docs-site:test-features",
+  "githooks:test-features",
+  "githooks:test-hooks",
+  "scenario-runs:test-features"
+]

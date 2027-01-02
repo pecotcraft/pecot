@@ -1,0 +1,26 @@
+[
+  {
+    "run": {
+      "id": 53320550071,
+      "displayTitle": "pecot github-ops link-branch cuj-abfba15b-1",
+      "event": "workflow_dispatch",
+      "status": "completed",
+      "conclusion": "success",
+      "headBranch": "cuj/53319861395-pv2b/template-pecot-github-ops",
+      "createdAt": "2027-01-02T15:53:32Z",
+      "updatedAt": "2027-01-02T15:53:44Z"
+    },
+    "result": {
+      "operation": "link-branch",
+      "request_id": "cuj-abfba15b-1",
+      "ok": true,
+      "result": {
+        "issue": 2,
+        "branch": "cuj/53319861395-pv2b/2",
+        "base": "main",
+        "sha": "6c3c24bbebc06ee81c08516d2402590118371221"
+      }
+    },
+    "isRerun": false
+  }
+]

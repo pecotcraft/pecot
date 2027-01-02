@@ -1,0 +1,1 @@
+{"id":"ce54b26ba14c655031dc66bc2c1f226b.b83bf3e4ab0475238ed5d56db76d6215","fullName":"tools.ci.tests.test_pr_run#test_pr_run_is_for_pr","name":"workflow run の内容が {'event': 'pull_request', 'pull_requests': [{'number': 8}, {'number': 7}]} のとき、PR 7 のものかの判定は終了コード 0 になる","status":"passed","testResultsByEnv":{"default":"2f560bf55a12944f0fc82101e5e5d3e7"}}

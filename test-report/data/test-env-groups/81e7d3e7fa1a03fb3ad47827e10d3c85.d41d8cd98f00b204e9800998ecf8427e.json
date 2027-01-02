@@ -1,0 +1,1 @@
+{"id":"81e7d3e7fa1a03fb3ad47827e10d3c85.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_sandbox_repo#test_create_does_not_resend_graphql_error","name":"create は、ボードへのリンクに一時的でない GraphQL のエラーが返ると、再送せずに失敗する","status":"passed","testResultsByEnv":{"default":"c435be14d62b4646f31d17cdc35f0144"}}

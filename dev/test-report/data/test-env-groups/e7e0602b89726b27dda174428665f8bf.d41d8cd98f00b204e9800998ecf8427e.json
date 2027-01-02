@@ -1,0 +1,1 @@
+{"id":"e7e0602b89726b27dda174428665f8bf.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-workflow-deploy-board-sync.feature#AWS が本番の更新を拒否すると、管理者を担当者にした Issue を作成する","name":"AWS が本番の更新を拒否すると、管理者を担当者にした Issue を作成する","status":"passed","testResultsByEnv":{"default":"881c1cab5e014131441008453307c8e2"}}

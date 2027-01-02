@@ -1,0 +1,1 @@
+{"id":"a887ce01dd08196a168d6f32fd32b8c7.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/docs-site-src:features/interface-spec-validate.feature#環境を変更する記載がある `aws_s3_cp` の項目に、読み取り専用の記載があると、食い違いを報告する","name":"環境を変更する記載がある `aws_s3_cp` の項目に、読み取り専用の記載があると、食い違いを報告する","status":"passed","testResultsByEnv":{"default":"5381fa3d40d97530a9ea7001ec6f5c4d"}}

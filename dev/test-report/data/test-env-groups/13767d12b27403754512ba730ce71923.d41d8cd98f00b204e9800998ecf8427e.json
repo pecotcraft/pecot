@@ -1,0 +1,1 @@
+{"id":"13767d12b27403754512ba730ce71923.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pv-mcp-slide-convert.feature#1 枚の見出しを変更すると、変更したスライドだけを変換し、ほかのスライドは前回の結果を再利用する","name":"1 枚の見出しを変更すると、変更したスライドだけを変換し、ほかのスライドは前回の結果を再利用する","status":"passed","testResultsByEnv":{"default":"6229089bc5706e0b073f05179d2be389"}}

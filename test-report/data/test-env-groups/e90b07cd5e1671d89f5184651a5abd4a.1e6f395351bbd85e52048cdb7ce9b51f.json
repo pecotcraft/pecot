@@ -1,0 +1,1 @@
+{"id":"e90b07cd5e1671d89f5184651a5abd4a.1e6f395351bbd85e52048cdb7ce9b51f","fullName":"libs.ci.tests.test_report_dev_sources#test_resolve_skips_main_runs_off_the_checks","name":"main の run がfork のリポジトリの run になっていると、その結果を使わない","status":"passed","testResultsByEnv":{"default":"681d7f5d70963094a82dd23d93a68e41"}}

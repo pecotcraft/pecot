@@ -1,0 +1,5 @@
+::add-mask::token-of-the-workflow
+::error::exit code 1
+count: open Dependabot alerts: 0
+count: open code scanning alerts: 0
+error: GitHub API rate limit reached; the remaining requests were not sent; re-run this job after 2026-12-31T01:00:00Z

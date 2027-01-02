@@ -1,0 +1,1 @@
+{"id":"58c0011f0c5ed92fddce58d8130f0ec1.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-common.feature#設定ファイルのボードの番号が数値でないと、ファイルのパスと項目の名前をエラーメッセージで返す","name":"設定ファイルのボードの番号が数値でないと、ファイルのパスと項目の名前をエラーメッセージで返す","status":"passed","testResultsByEnv":{"default":"de9090b4969e51c9fd5a890ecc9029e1"}}

@@ -1,0 +1,1 @@
+{"id":"ff9dfd96403691a30a01b194a7725d36.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/infra/github/tests/repos.test.ts#getRateLimitReset 両方の残りが 0 のとき、解除の時刻を決める","name":"両方の残りが 0 のとき、解除の時刻を決める","status":"passed","testResultsByEnv":{"default":"51eb100cbddfe5914b0f5c46ab73527b"}}

@@ -1,0 +1,1 @@
+{"id":"028918b5f16217e735bc8dff6aeabd5f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/mcp/tools/tests/slide-convert.test.ts#slide_convert project_dir が存在しないと、project-not-found のエラーを返す","name":"project_dir が存在しないと、project-not-found のエラーを返す","status":"passed","testResultsByEnv":{"default":"7ee91e7b841f72f17447d8b291c4c90d"}}

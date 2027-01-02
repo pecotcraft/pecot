@@ -1,0 +1,1 @@
+{"id":"0dfa0065a7884b7471b7c5aa126c6e7d.dece3a025f0acee5305bda40b0371c57","fullName":"tools.ci.tests.test_pages_verify#test_check_side_lets_dev_and_release_link_to_their_report","name":"release の定義書が、テストレポートへのリンクを含むとき、検証の結果は True になる","status":"passed","testResultsByEnv":{"default":"27c7db3cce5d2b038e0142c8dc3c5c81"}}

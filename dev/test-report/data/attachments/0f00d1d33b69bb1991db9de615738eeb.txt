@@ -1,0 +1,6 @@
+==> bats /tmp/pytest-of-vscode/pytest-0/popen-gw2/test_runs_only_files_in_the_le0/libs/sample/parts/sample.bats
+1..1
+# pecot-description: 部品の例です。
+ok 1 部品の例 # in 76 ms
+==> bats /tmp/pytest-of-vscode/pytest-0/popen-gw2/test_runs_only_files_in_the_le0/libs/sample/outside/sample.bats
+1..0

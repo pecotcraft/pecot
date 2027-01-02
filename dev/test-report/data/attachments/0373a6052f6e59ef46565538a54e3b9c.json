@@ -1,0 +1,25 @@
+{
+  "arguments": {
+    "max_items": 1,
+    "starting_token": "token-1",
+    "region": "ap-northeast-1"
+  },
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "aws_lambda_list_functions failed (auth-missing). Not authenticated. Run aws_sso_login or specify a profile"
+      },
+      {
+        "type": "text",
+        "text": "{\"log\":\"\\naws: [ERROR]: An error occurred (NoCredentials): Unable to locate credentials. You can configure credentials by running \\\"aws login\\\".\\n\",\"kind\":\"auth-missing\",\"detail\":\"aws_lambda_list_functions failed (auth-missing). Not authenticated. Run aws_sso_login or specify a profile\"}"
+      }
+    ],
+    "structuredContent": {
+      "log": "\naws: [ERROR]: An error occurred (NoCredentials): Unable to locate credentials. You can configure credentials by running \"aws login\".\n",
+      "kind": "auth-missing",
+      "detail": "aws_lambda_list_functions failed (auth-missing). Not authenticated. Run aws_sso_login or specify a profile"
+    },
+    "isError": true
+  }
+}

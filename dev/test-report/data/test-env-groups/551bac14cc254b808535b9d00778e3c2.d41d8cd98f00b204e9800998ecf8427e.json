@@ -1,0 +1,1 @@
+{"id":"551bac14cc254b808535b9d00778e3c2.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-pr-restack.feature#子の PR の本文に `Closes` が無いと、保存し直しを案内しない","name":"子の PR の本文に `Closes` が無いと、保存し直しを案内しない","status":"passed","testResultsByEnv":{"default":"2d91215ac66e95d73e70a785bd06a95f"}}

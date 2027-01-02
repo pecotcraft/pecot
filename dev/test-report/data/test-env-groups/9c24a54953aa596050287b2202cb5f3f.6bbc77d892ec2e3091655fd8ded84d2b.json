@@ -1,0 +1,1 @@
+{"id":"9c24a54953aa596050287b2202cb5f3f.6bbc77d892ec2e3091655fd8ded84d2b","fullName":"tools.ci.tests.test_allure_report_labels#test_report_labels_are_not_added","name":"-o で project を指定しても、tools/ci/src/test_report/pytest/pecot_fixtures.py の conftest は結果に階層と重大度のラベルを付けない","status":"passed","testResultsByEnv":{"default":"5ce64e6a97134391ce528e1e683ba1bf"}}

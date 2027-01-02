@@ -1,0 +1,1 @@
+{"id":"4793e3601460d512e7ec005381a28c97.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/pt-mcp-aws-sso-login.feature#以前の承認が有効なプロファイル dev のログインを開始すると、承認を求めずに、ログインの完了を返す","name":"以前の承認が有効なプロファイル dev のログインを開始すると、承認を求めずに、ログインの完了を返す","status":"passed","testResultsByEnv":{"default":"410e7a5f346add225c9c17ac2f5e5604"}}

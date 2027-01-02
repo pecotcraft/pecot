@@ -1,0 +1,30 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "=== Projects ==="
+    },
+    {
+      "type": "text",
+      "text": "{\"projects\":[{\"name\":\"github.com_acme_2\",\"active\":true}],\"warnings\":[\"invalid config file: /tmp/pecot-common-PJc7k5/other/.pecot/config/projects/github.com_acme_2.json: project.fields.workflow: Field required\",\"board is not decided: the repositories of github.com_acme_2 cannot be read\\n  fix the config file: /tmp/pecot-common-PJc7k5/other/.pecot/config/projects/github.com_acme_2.json\"]}"
+    }
+  ],
+  "structuredContent": {
+    "projects": [
+      {
+        "name": "github.com_acme_2",
+        "active": true
+      }
+    ],
+    "warnings": [
+      "invalid config file: /tmp/pecot-common-PJc7k5/other/.pecot/config/projects/github.com_acme_2.json: project.fields.workflow: Field required",
+      "board is not decided: the repositories of github.com_acme_2 cannot be read\n  fix the config file: /tmp/pecot-common-PJc7k5/other/.pecot/config/projects/github.com_acme_2.json"
+    ]
+  }
+}

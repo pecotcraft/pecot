@@ -1,0 +1,4 @@
+::add-mask::github-token-of-the-run
+PECOT_RESULT {"operation":"pr-attach","request_id":"33mnrwtc","ok":false,"error":{"kind":"github-auth","message":"attach-token is empty; set a fine-grained personal access token as the secret PECOT_ATTACH_TOKEN"}}
+::error::exit code 1
+error: attach-token is empty; set a fine-grained personal access token as the secret PECOT_ATTACH_TOKEN

@@ -1,0 +1,17 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "unchanged: topic is up to date"
+    },
+    {
+      "type": "text",
+      "text": "{\"branch\":\"topic\",\"base\":\"main\",\"outcome\":\"up-to-date\"}"
+    }
+  ],
+  "structuredContent": {
+    "branch": "topic",
+    "base": "main",
+    "outcome": "up-to-date"
+  }
+}

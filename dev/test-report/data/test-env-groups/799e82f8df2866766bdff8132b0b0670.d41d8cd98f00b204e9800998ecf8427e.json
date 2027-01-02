@@ -1,0 +1,1 @@
+{"id":"799e82f8df2866766bdff8132b0b0670.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_run_pr_checks#test_explicit_pre_commit_env","name":"`PECOT_PRE_COMMIT` を指定すると、その実行ファイルを `pre-commit` として使う","status":"passed","testResultsByEnv":{"default":"fb7be1c823ebd6ea297f6cb907f0738c"}}

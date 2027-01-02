@@ -1,0 +1,10 @@
+:iface-id: PA-RELEASE-CHECK
+:iface-plugin: pecot-actions
+:iface-kind: Action
+
+.. index:: pecotcraft/pecot/actions/release-check
+
+release check
+==========================
+
+.. iface-defs:: pecot-actions PA-RELEASE-CHECK

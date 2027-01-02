@@ -1,0 +1,1 @@
+{"id":"c404b39cfcd5846eda213cda59566157.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_deploy_board_sync#test_service_role_keeps_the_permissions_boundary","name":"サービスロールは、権限境界を設定した Lambda のロールだけを作成・変更できる","status":"passed","testResultsByEnv":{"default":"28112e8479bc16334cc90ade48a96ce7"}}

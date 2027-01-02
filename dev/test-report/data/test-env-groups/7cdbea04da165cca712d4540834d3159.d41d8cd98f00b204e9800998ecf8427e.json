@@ -1,0 +1,1 @@
+{"id":"7cdbea04da165cca712d4540834d3159.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/infra/github/tests/client-conditional-requests.test.ts#条件付きリクエスト API の版が異なる要求には、ほかの版の etag を送信しない","name":"API の版が異なる要求には、ほかの版の etag を送信しない","status":"passed","testResultsByEnv":{"default":"19dcde2904eb8981bb1506a6469f36ef"}}

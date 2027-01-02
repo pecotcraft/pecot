@@ -1,0 +1,1 @@
+{"id":"7862a19580faaeb38300c8870603941e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/interface/file-brief.test.ts#file_brief テーマをパスで指定し、ページに layout が無いとき、規約を取得できない通知の有無は false になる","name":"テーマをパスで指定し、ページに layout が無いとき、規約を取得できない通知の有無は false になる","status":"passed","testResultsByEnv":{"default":"a006fd0bbbbe51b9f26901ae32257823"}}

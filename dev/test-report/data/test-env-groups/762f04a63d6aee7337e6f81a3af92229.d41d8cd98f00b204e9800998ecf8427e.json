@@ -1,0 +1,1 @@
+{"id":"762f04a63d6aee7337e6f81a3af92229.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-workflow-test-report.feature#結果のある要件と結果の無い要件があると、結果のある要件の件数だけを記載する","name":"結果のある要件と結果の無い要件があると、結果のある要件の件数だけを記載する","status":"passed","testResultsByEnv":{"default":"a63da2c1a64449812e72ade703dbfe72"}}

@@ -1,0 +1,1 @@
+{"id":"a5acc0e53bafd646647569601e520712.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pr_check.feature#親の PR のマージの後に、親の PR のブランチを base として指定すると、マージ先の `main` を案内する","name":"親の PR のマージの後に、親の PR のブランチを base として指定すると、マージ先の `main` を案内する","status":"passed","testResultsByEnv":{"default":"66e6ec7ff9b73a6d45d655c2ff1f1e90"}}

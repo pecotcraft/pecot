@@ -1,0 +1,1 @@
+{"id":"b45730582f8acfab166ac9f9eb4f20ec.6b6980bce0e9ce04c2bfe1025ebba0ff","fullName":"libs.ci.tests.test_allure_report_labels#test_layer_label_is_not_added","name":"own-layer-libs/docs-site/docs/tests/conftest.py の conftest は、テストが自分で layer を付けたときに layer のラベルを足さない","status":"passed","testResultsByEnv":{"default":"f87bc99de36f36acc4f317ab6f8bb8da"}}

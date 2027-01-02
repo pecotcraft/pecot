@@ -1,0 +1,1 @@
+{"id":"7198128fd0e4ebf54a78bdedff23ebe7.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_dev_container#test_up_uses_minimal_override_and_no_uid_update","name":"up は、最小限の設定の上書きを使い、UID の更新をせずに起動する","status":"passed","testResultsByEnv":{"default":"5fd943264b212ea59d0b0b96f0fa09f9"}}

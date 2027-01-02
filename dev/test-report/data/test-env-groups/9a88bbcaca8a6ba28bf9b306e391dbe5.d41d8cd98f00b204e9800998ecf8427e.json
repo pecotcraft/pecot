@@ -1,0 +1,1 @@
+{"id":"9a88bbcaca8a6ba28bf9b306e391dbe5.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/infra/tests/git.test.ts#runGit WSLENV を設定しない場合は、GCM_INTERACTIVE だけにする","name":"WSLENV を設定しない場合は、GCM_INTERACTIVE だけにする","status":"passed","testResultsByEnv":{"default":"7de94829529a054d0249e46659685a25"}}

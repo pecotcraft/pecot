@@ -1,0 +1,1 @@
+{"id":"85f12910da8681cfcc138250fef8c75f.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:libs/actions/features/pecot-github-ops.feature#PR に画像を添付すると、attach の job だけが実行され、PR の本文の画像のパスが URL に変わる","name":"PR に画像を添付すると、attach の job だけが実行され、PR の本文の画像のパスが URL に変わる","status":"passed","testResultsByEnv":{"default":"b9e1f83e96b9bca57827ca80f2038a14"}}

@@ -1,0 +1,1 @@
+{"id":"4b021166b4e1a11d01fc74a7e31d5875.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pecot-workflow-external-interface.feature#スタックし直しが `upper.txt` のコンフリクトで停止すると、停止までの結果を返す","name":"スタックし直しが `upper.txt` のコンフリクトで停止すると、停止までの結果を返す","status":"passed","testResultsByEnv":{"default":"6ab79cef55f98924df2e66b5ca29a413"}}

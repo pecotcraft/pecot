@@ -1,0 +1,1 @@
+{"id":"555d8b1ac185316c7b31d8534b55a068.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-tools:test-release tools/ci/tests/mcp-publish-common.bats#未対応の引数は、引数名と固有の引数を示して exit 1 になる","name":"未対応の引数は、引数名と固有の引数を示して exit 1 になる","status":"passed","testResultsByEnv":{"default":"c587a40c210fee6883dc4c8941cc49f5"}}

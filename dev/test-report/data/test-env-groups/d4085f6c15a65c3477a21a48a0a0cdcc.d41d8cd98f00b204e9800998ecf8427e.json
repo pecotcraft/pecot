@@ -1,0 +1,1 @@
+{"id":"d4085f6c15a65c3477a21a48a0a0cdcc.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-tools/features/pt-mcp-common.feature#JSON-RPC の形式に違反するメッセージを受信しても、標準出力は JSON-RPC のメッセージだけになる","name":"JSON-RPC の形式に違反するメッセージを受信しても、標準出力は JSON-RPC のメッセージだけになる","status":"passed","testResultsByEnv":{"default":"d447503a4a721d913050a3347949de36"}}

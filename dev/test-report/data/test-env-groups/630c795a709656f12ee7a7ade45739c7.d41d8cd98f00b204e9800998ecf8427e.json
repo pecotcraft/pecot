@@ -1,0 +1,1 @@
+{"id":"630c795a709656f12ee7a7ade45739c7.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-all-test.feature#PR が CI の処理を変更すると、`ci:test-features` のシステムテストのシナリオだけを実行する","name":"PR が CI の処理を変更すると、`ci:test-features` のシステムテストのシナリオだけを実行する","status":"passed","testResultsByEnv":{"default":"115cb49a7b269d42508d7865f399234a"}}

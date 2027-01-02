@@ -1,0 +1,1 @@
+{"id":"e37e01f29f255a44fd8e87983eda762a.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_pages_store#test_side_check_lets_report_links_through_only_when_asked","name":"テストレポートへのリンクは、`report_links` を指定した場合だけ許可し、指定しなければ指摘する","status":"passed","testResultsByEnv":{"default":"eac734dfd4031bc1b50210e7435f3cb1"}}

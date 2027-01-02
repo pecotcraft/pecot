@@ -1,0 +1,38 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "drawio_create: 3 text violation(s)\n  - mxCell id=\"n1\": 「ゲームチェンジャー」という表現は機械的な印象を与える可能性があります。具体的な変化を説明することを検討してください。 (no-ai-hype-expressions)\n  - mxCell id=\"n2\": 「ゲームチェンジャー」という表現は機械的な印象を与える可能性があります。具体的な変化を説明することを検討してください。 (no-ai-hype-expressions)\n  - mxCell id=\"n3\": 「ゲームチェンジャー」という表現は機械的な印象を与える可能性があります。具体的な変化を説明することを検討してください。 (no-ai-hype-expressions)\n3 text violations; fix the text without loosening the rules, then run again"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"drawio.url.error\",\"violations\":[{\"item\":\"mxCell id=\\\"n1\\\"\",\"ruleId\":\"no-ai-hype-expressions\",\"message\":\"「ゲームチェンジャー」という表現は機械的な印象を与える可能性があります。具体的な変化を説明することを検討してください。\",\"text\":\"ゲームチェンジャーとなる基盤です。\"},{\"item\":\"mxCell id=\\\"n2\\\"\",\"ruleId\":\"no-ai-hype-expressions\",\"message\":\"「ゲームチェンジャー」という表現は機械的な印象を与える可能性があります。具体的な変化を説明することを検討してください。\",\"text\":\"ゲームチェンジャーとなる仕組みです。\"},{\"item\":\"mxCell id=\\\"n3\\\"\",\"ruleId\":\"no-ai-hype-expressions\",\"message\":\"「ゲームチェンジャー」という表現は機械的な印象を与える可能性があります。具体的な変化を説明することを検討してください。\",\"text\":\"ゲームチェンジャーとなる設計です。\"}],\"kind\":\"text-violation\",\"detail\":\"drawio_create: 3 text violation(s)\\n  - mxCell id=\\\"n1\\\": 「ゲームチェンジャー」という表現は機械的な印象を与える可能性があります。具体的な変化を説明することを検討してください。 (no-ai-hype-expressions)\\n  - mxCell id=\\\"n2\\\": 「ゲームチェンジャー」という表現は機械的な印象を与える可能性があります。具体的な変化を説明することを検討してください。 (no-ai-hype-expressions)\\n  - mxCell id=\\\"n3\\\": 「ゲームチェンジャー」という表現は機械的な印象を与える可能性があります。具体的な変化を説明することを検討してください。 (no-ai-hype-expressions)\\n3 text violations; fix the text without loosening the rules, then run again\"}"
+    }
+  ],
+  "structuredContent": {
+    "event": "drawio.url.error",
+    "violations": [
+      {
+        "item": "mxCell id=\"n1\"",
+        "ruleId": "no-ai-hype-expressions",
+        "message": "「ゲームチェンジャー」という表現は機械的な印象を与える可能性があります。具体的な変化を説明することを検討してください。",
+        "text": "ゲームチェンジャーとなる基盤です。"
+      },
+      {
+        "item": "mxCell id=\"n2\"",
+        "ruleId": "no-ai-hype-expressions",
+        "message": "「ゲームチェンジャー」という表現は機械的な印象を与える可能性があります。具体的な変化を説明することを検討してください。",
+        "text": "ゲームチェンジャーとなる仕組みです。"
+      },
+      {
+        "item": "mxCell id=\"n3\"",
+        "ruleId": "no-ai-hype-expressions",
+        "message": "「ゲームチェンジャー」という表現は機械的な印象を与える可能性があります。具体的な変化を説明することを検討してください。",
+        "text": "ゲームチェンジャーとなる設計です。"
+      }
+    ],
+    "kind": "text-violation",
+    "detail": "drawio_create: 3 text violation(s)\n  - mxCell id=\"n1\": 「ゲームチェンジャー」という表現は機械的な印象を与える可能性があります。具体的な変化を説明することを検討してください。 (no-ai-hype-expressions)\n  - mxCell id=\"n2\": 「ゲームチェンジャー」という表現は機械的な印象を与える可能性があります。具体的な変化を説明することを検討してください。 (no-ai-hype-expressions)\n  - mxCell id=\"n3\": 「ゲームチェンジャー」という表現は機械的な印象を与える可能性があります。具体的な変化を説明することを検討してください。 (no-ai-hype-expressions)\n3 text violations; fix the text without loosening the rules, then run again"
+  },
+  "isError": true
+}

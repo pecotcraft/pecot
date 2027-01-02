@@ -1,0 +1,1 @@
+{"id":"beab72be6eccb87944afd4de8f04f260.b0f153d48319f2a1238cf1d0a8a4ca57","fullName":"tools.ci.tests.test_release_workflow#test_pages_release_build_trigger_reads_land_log","name":"land.log が landed のとき、リリース版のサイトのビルドを起動するかを決める","status":"passed","testResultsByEnv":{"default":"9513d3947812fe637919e39be6a4476d"}}

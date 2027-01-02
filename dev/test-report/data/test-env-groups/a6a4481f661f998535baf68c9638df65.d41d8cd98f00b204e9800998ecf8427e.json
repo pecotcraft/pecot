@@ -1,0 +1,1 @@
+{"id":"a6a4481f661f998535baf68c9638df65.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-workflow-doctor.feature#App のインストールの `contents` の権限が `read` だと、`write` への変更を案内する","name":"App のインストールの `contents` の権限が `read` だと、`write` への変更を案内する","status":"passed","testResultsByEnv":{"default":"7b081b585c58d79a7977092df8125f51"}}

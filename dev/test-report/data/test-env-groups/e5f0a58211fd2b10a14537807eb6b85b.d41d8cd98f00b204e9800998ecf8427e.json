@@ -1,0 +1,1 @@
+{"id":"e5f0a58211fd2b10a14537807eb6b85b.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-hook-common.feature#環境変数 `GIT_ASKPASS` に、入力を要求するプログラムがあると、入力を要求せずに、セッションを開始する","name":"環境変数 `GIT_ASKPASS` に、入力を要求するプログラムがあると、入力を要求せずに、セッションを開始する","status":"passed","testResultsByEnv":{"default":"8837b9fe4dcdca3cbb324c4cb6b4e94c"}}

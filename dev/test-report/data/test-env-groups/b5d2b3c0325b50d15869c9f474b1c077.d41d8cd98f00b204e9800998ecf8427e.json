@@ -1,0 +1,1 @@
+{"id":"b5d2b3c0325b50d15869c9f474b1c077.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pv-mcp-slide-convert.feature#スライドのビルドに失敗しても、index.html と dist の利用者のファイルを変更しない","name":"スライドのビルドに失敗しても、index.html と dist の利用者のファイルを変更しない","status":"passed","testResultsByEnv":{"default":"d9ef8d3d376d23cdb6361edd15ea6993"}}

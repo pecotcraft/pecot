@@ -1,0 +1,1 @@
+{"id":"e217e5b99f1e389cf31b18b0b7530e19.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:features/scenario-runs-command-eval.feature#スキルを変更していないブランチで w-pr のシナリオを指定すると、w-pr の eval を実行する","name":"スキルを変更していないブランチで w-pr のシナリオを指定すると、w-pr の eval を実行する","status":"passed","testResultsByEnv":{"default":"93fb535485f715db55c39255eb3af49d"}}

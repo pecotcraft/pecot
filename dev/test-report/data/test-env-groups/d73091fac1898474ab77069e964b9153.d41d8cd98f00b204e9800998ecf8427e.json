@@ -1,0 +1,1 @@
+{"id":"d73091fac1898474ab77069e964b9153.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/pt-mcp-common.feature#ツールの一覧を取得すると、ログインの開始とクエリの開始以外を、読み取り専用のツールとして返す","name":"ツールの一覧を取得すると、ログインの開始とクエリの開始以外を、読み取り専用のツールとして返す","status":"passed","testResultsByEnv":{"default":"62c585baa616223c5818e24be443afe6"}}

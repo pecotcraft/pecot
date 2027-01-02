@@ -1,0 +1,1 @@
+{"id":"eb48a7c546ada3f6031bce3d0d1264cd.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/project-activate.test.ts#project_activate MCP の data ボードの読み取りに number が無いと、kind が github-mcp-shape の失敗を返す","name":"ボードの読み取りに number が無いと、kind が github-mcp-shape の失敗を返す","status":"passed","testResultsByEnv":{"default":"4b3b8256431eac5e76da37380ee6bf43"}}

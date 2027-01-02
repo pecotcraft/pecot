@@ -1,0 +1,1 @@
+{"id":"6cb1c98a7915952abc8cd4d2ead19088.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/session-start-hook.feature#会話をコンパクションしても、`.pecot/.gitignore` を作成する","name":"会話をコンパクションしても、`.pecot/.gitignore` を作成する","status":"passed","testResultsByEnv":{"default":"1c187e01c5bcc781b73361ad08c6b3b8"}}

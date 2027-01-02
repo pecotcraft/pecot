@@ -1,0 +1,1 @@
+{"id":"63d72b1ac415acb601b1013acee65084.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:libs/actions/features/board-sync.feature#設定が 2 つあるリポで `project` を指定しないと、アクティブな設定のボードだけを同期する","name":"設定が 2 つあるリポで `project` を指定しないと、アクティブな設定のボードだけを同期する","status":"passed","testResultsByEnv":{"default":"82411e3ddcabd1a0b8157c8259ad02ca"}}

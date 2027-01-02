@@ -1,0 +1,17 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "cannot keep waiting for acme/demo/7: GitHub API rate limit reached; no request can be sent before 2027-01-02T16:44:52Z\n  after that time, call pr_wait with pr_ref: \"7\", mode: \"ci\", allowed_failures: [\"review\"], interval_seconds: 5, limit_seconds: 60, repo: \"acme/demo\""
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"github-rate-limit\",\"detail\":\"cannot keep waiting for acme/demo/7: GitHub API rate limit reached; no request can be sent before 2027-01-02T16:44:52Z\\n  after that time, call pr_wait with pr_ref: \\\"7\\\", mode: \\\"ci\\\", allowed_failures: [\\\"review\\\"], interval_seconds: 5, limit_seconds: 60, repo: \\\"acme/demo\\\"\"}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "github-rate-limit",
+    "detail": "cannot keep waiting for acme/demo/7: GitHub API rate limit reached; no request can be sent before 2027-01-02T16:44:52Z\n  after that time, call pr_wait with pr_ref: \"7\", mode: \"ci\", allowed_failures: [\"review\"], interval_seconds: 5, limit_seconds: 60, repo: \"acme/demo\""
+  },
+  "isError": true
+}

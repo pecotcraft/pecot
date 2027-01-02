@@ -1,0 +1,1 @@
+{"id":"162e0fa7de06da8718d1abc47e967699.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-common.feature#環境変数 `GIT_ASKPASS` に、入力を要求するプログラムがあると、入力を要求せずに fetch が失敗する","name":"環境変数 `GIT_ASKPASS` に、入力を要求するプログラムがあると、入力を要求せずに fetch が失敗する","status":"passed","testResultsByEnv":{"default":"83d2b9620465f7d3f8159cf912a11047"}}

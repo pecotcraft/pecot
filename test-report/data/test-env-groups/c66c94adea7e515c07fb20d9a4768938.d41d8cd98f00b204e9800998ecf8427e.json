@@ -1,0 +1,1 @@
+{"id":"c66c94adea7e515c07fb20d9a4768938.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/aws_sqs_get_queue_attributes.feature#属性を指定せずにキュー order-events の属性を取得すると、すべての属性を返す","name":"属性を指定せずにキュー order-events の属性を取得すると、すべての属性を返す","status":"passed","testResultsByEnv":{"default":"8797488ef497584cc64d04f14df61a44"}}

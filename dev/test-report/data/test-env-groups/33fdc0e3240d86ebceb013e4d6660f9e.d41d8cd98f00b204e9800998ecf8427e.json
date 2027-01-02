@@ -1,0 +1,1 @@
+{"id":"33fdc0e3240d86ebceb013e4d6660f9e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:tests/interface/release-check.test.ts#release check ほかのリポジトリを checkout していても、GITHUB_REPOSITORY のリポジトリの alert を確認する","name":"ほかのリポジトリを checkout していても、GITHUB_REPOSITORY のリポジトリの alert を確認する","status":"passed","testResultsByEnv":{"default":"339260160727f9f4b4369b0086ea58a3"}}

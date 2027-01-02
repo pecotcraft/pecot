@@ -1,0 +1,1 @@
+{"id":"28947c986d13cdc6080cdd44c4b15c46.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/sandbox-token.test.ts#organizationToken 組織の installation を引き、リポと権限を限定しないトークンを作る","name":"組織の installation を引き、リポと権限を限定しないトークンを作る","status":"passed","testResultsByEnv":{"default":"ffd0d3aee9a766cc15ac288bea183fcb"}}

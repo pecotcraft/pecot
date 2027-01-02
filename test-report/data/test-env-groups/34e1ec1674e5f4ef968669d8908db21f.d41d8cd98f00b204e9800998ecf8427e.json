@@ -1,0 +1,1 @@
+{"id":"34e1ec1674e5f4ef968669d8908db21f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/release-yml.feature#実行の記録を読み取れないと、理由を表示し、リリースの計画の作成を正常に終了する","name":"実行の記録を読み取れないと、理由を表示し、リリースの計画の作成を正常に終了する","status":"passed","testResultsByEnv":{"default":"7dcdf7982567d04ecd38e2c39d31a749"}}

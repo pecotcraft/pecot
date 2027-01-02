@@ -1,0 +1,1 @@
+{"id":"3d5949c193b263c2b24e2623b4a77fab.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:tests/_helpers/fake-executables.test.ts#実行ファイルのテストダブル 決めた引数にだけ応答し、ほかの引数の呼び出しは終了コード 97 になり、記録される","name":"決めた引数にだけ応答し、ほかの引数の呼び出しは終了コード 97 になり、記録される","status":"passed","testResultsByEnv":{"default":"d065d2e76d52514d096e1b0b078f54b8"}}

@@ -1,0 +1,1 @@
+{"id":"fed1d87aef1532546e0d6192d8fbc78c.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_sandbox_repo#test_sweep_keeps_old_repository_when_run_state_is_unknown","name":"sweep は、run の読み取りに 502 が返り続けると、古いリポでも削除せずに残す","status":"passed","testResultsByEnv":{"default":"622b29534b452685e72496f9f82e95a5"}}

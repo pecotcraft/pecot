@@ -1,0 +1,1 @@
+{"id":"d265a8e67fb94c42c62a611e5f9ec3e0.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-external-interface.feature#リリースのコミットの作成の後に、main に commit が追加されると、追加された commit を残してリリースのコミットを反映する","name":"リリースのコミットの作成の後に、main に commit が追加されると、追加された commit を残してリリースのコミットを反映する","status":"passed","testResultsByEnv":{"default":"8bd4bc4b1909b15044a21d0b3dd684d2"}}

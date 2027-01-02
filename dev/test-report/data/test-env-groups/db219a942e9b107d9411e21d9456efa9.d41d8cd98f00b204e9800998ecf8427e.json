@@ -1,0 +1,1 @@
+{"id":"db219a942e9b107d9411e21d9456efa9.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-pr-wait.feature#利用者が CI の実行中に PR をマージせずに閉じると、PR が閉じられたことを返す","name":"利用者が CI の実行中に PR をマージせずに閉じると、PR が閉じられたことを返す","status":"passed","testResultsByEnv":{"default":"1fc08326116b6730e59a378bd6be1b5e"}}

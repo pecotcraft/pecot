@@ -1,0 +1,1 @@
+{"id":"9c24a54953aa596050287b2202cb5f3f.eed2b26fdedba060d8cd2d6114e470ea","fullName":"tools.ci.tests.test_allure_report_labels#test_report_labels_are_not_added","name":"-o で project を指定しても、tools/docs-site/docs/tests/conftest.py の conftest は結果に階層と重大度のラベルを付けない","status":"passed","testResultsByEnv":{"default":"3d416f2ef22bcf6ffd140a9d78c94928"}}

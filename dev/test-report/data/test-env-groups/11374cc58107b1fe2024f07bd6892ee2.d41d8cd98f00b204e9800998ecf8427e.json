@@ -1,0 +1,1 @@
+{"id":"11374cc58107b1fe2024f07bd6892ee2.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/text-rules-src:tests/masked-source.test.ts#コード・HTML のタグ・HTML のコメントの中の違反 max-ten の違反になる文字列を、段落・見出し・引用・箇条書きの項目の HTML のコメントに記載しても、報告しない","name":"max-ten の違反になる文字列を、段落・見出し・引用・箇条書きの項目の HTML のコメントに記載しても、報告しない","status":"passed","testResultsByEnv":{"default":"f7a1569025edc2e7a09c05e062645fce"}}

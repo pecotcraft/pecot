@@ -1,0 +1,1 @@
+{"id":"1016fdf099178ad08fb247d9493efee9.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-tools/features/pecot-tools-external-interface.feature#AWS に無い名前の関数・ロググループ・キューなどの情報を取得すると、存在しないリソースを伝えるエラーになる","name":"AWS に無い名前の関数・ロググループ・キューなどの情報を取得すると、存在しないリソースを伝えるエラーになる","status":"passed","testResultsByEnv":{"default":"01eb13b82588f77f97415b2fe493fba0"}}

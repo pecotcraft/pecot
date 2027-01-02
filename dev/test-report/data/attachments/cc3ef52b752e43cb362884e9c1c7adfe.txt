@@ -1,0 +1,14 @@
+ERROR: Attempting to commit files in forbidden directories
+
+The following files are in directories that must never be committed:
+  - work/memo.txt
+
+These directories are for local work only:
+  - work/
+  - tmp/
+
+To unstage these files:
+  git reset HEAD <file>
+
+Or unstage all forbidden files:
+  git reset HEAD work/ tmp/

@@ -1,0 +1,1 @@
+{"id":"5490b1629ddc48d640cff0fee374eaf0.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-pr-restack.feature#親の PR を読み取っていないと、読み取りに使用する list_pull_requests と、その入力を案内する","name":"親の PR を読み取っていないと、読み取りに使用する list_pull_requests と、その入力を案内する","status":"passed","testResultsByEnv":{"default":"c571d075b640a299c149f9f5f8cca9d9"}}

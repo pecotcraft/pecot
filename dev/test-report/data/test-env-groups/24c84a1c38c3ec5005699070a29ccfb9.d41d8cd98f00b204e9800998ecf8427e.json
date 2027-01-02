@@ -1,0 +1,1 @@
+{"id":"24c84a1c38c3ec5005699070a29ccfb9.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_release_workflow#test_summary_preflight_failure","name":"preflight が失敗したとき、サマリーは失敗を告げ、preflight のログを details に載せる","status":"passed","testResultsByEnv":{"default":"69e91e8319b177cfdef94cd6418e8729"}}

@@ -1,0 +1,1 @@
+{"id":"2ca026bef1ac8a5808ba1b6044d443d5.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/merge-trace.test.ts#変更が開発ブランチに無い前提と、ほかの前提の組み合わせ スタック先に変更が入っている場合の判定を確認する","name":"スタック先に変更が入っている場合の判定を確認する","status":"passed","testResultsByEnv":{"default":"364af6ac0fbae30999ae2210694912df"}}

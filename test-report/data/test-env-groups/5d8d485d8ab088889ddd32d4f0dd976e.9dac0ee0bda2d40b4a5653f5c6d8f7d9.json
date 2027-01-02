@@ -1,0 +1,1 @@
+{"id":"5d8d485d8ab088889ddd32d4f0dd976e.9dac0ee0bda2d40b4a5653f5c6d8f7d9","fullName":"@pecot/workflow-core-src:features/workflow-core-data.feature#作業ディレクトリが「remote が無い」の状態だと、作業中の Issue は「無い」になる","name":"作業ディレクトリが「remote が無い」の状態だと、作業中の Issue は「無い」になる","status":"passed","testResultsByEnv":{"default":"69a3b73467f7eb4df91cabb6071232d6"}}

@@ -1,0 +1,1 @@
+{"id":"12eee0b4ab27829d18d0aa023402a970.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/server-error.test.ts#isServerError GraphQL の対象が無いエラー は false を返す","name":"GraphQL の対象が無いエラー は false を返す","status":"passed","testResultsByEnv":{"default":"f9e3d5c21eb77d7ccba75d7ffb68f889"}}

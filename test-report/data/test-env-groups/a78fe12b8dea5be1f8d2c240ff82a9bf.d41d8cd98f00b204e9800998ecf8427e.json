@@ -1,0 +1,1 @@
+{"id":"a78fe12b8dea5be1f8d2c240ff82a9bf.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-visual:test-skills plugins/pecot-visual/cli/tests/ci/skill-resources.bats#スキルのディレクトリの外を指すリンクと、実在しないリンクを混ぜた文書では、その 2 件を検出する","name":"スキルのディレクトリの外を指すリンクと、実在しないリンクを混ぜた文書では、その 2 件を検出する","status":"passed","testResultsByEnv":{"default":"a9b3d20a9951feb6673fa6f10677e732"}}

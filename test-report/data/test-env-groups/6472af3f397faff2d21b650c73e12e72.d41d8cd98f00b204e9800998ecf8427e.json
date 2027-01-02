@@ -1,0 +1,1 @@
+{"id":"6472af3f397faff2d21b650c73e12e72.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/slide_create.feature#既存のプロジェクトの上書きを指定すると、既存の Slidev のプロジェクトを、新しい Slidev のプロジェクトに置き換える","name":"既存のプロジェクトの上書きを指定すると、既存の Slidev のプロジェクトを、新しい Slidev のプロジェクトに置き換える","status":"passed","testResultsByEnv":{"default":"82747ca51a638d04948a9fa0ef25f1bb"}}

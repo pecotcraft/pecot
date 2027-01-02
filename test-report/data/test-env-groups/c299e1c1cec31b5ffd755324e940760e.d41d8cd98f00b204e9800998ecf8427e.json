@@ -1,0 +1,1 @@
+{"id":"c299e1c1cec31b5ffd755324e940760e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/repository-settings.test.ts#readRepositorySettings マージの設定 が応答に無いと、例外を送出する","name":"マージの設定 が応答に無いと、例外を送出する","status":"passed","testResultsByEnv":{"default":"20d34b1587724e28a209ef9b81a2f3d8"}}

@@ -1,0 +1,1 @@
+{"id":"9bb57c472bf280f1866b5bd7ad6dbedf.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/domain/merge-runs.test.ts#unmetCreationConditions 実行が 1 つも無い とき、満たしていない条件として [ …(2) ] を返す","name":"実行が 1 つも無い とき、満たしていない条件として [ …(2) ] を返す","status":"passed","testResultsByEnv":{"default":"b4e3bed43069f1a045b43fb93491822a"}}

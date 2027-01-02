@@ -1,0 +1,23 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "the pull request acme/demo/21 is not found: resource not found: http://127.0.0.1:37279/repos/acme/demo/pulls/21"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"github-not-found\",\"detail\":\"the pull request acme/demo/21 is not found: resource not found: http://127.0.0.1:37279/repos/acme/demo/pulls/21\"}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "github-not-found",
+    "detail": "the pull request acme/demo/21 is not found: resource not found: http://127.0.0.1:37279/repos/acme/demo/pulls/21"
+  },
+  "isError": true
+}

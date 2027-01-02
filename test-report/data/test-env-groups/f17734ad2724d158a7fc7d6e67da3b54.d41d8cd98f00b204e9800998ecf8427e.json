@@ -1,0 +1,1 @@
+{"id":"f17734ad2724d158a7fc7d6e67da3b54.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:libs/actions/features/pecot-handoff.feature#同じリポのブランチの PR をマージすると、ワークフローの実行が成功する","name":"同じリポのブランチの PR をマージすると、ワークフローの実行が成功する","status":"passed","testResultsByEnv":{"default":"51e88a64f047dceadffe137f53ae0cbc"}}

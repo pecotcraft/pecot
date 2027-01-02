@@ -1,0 +1,1 @@
+{"id":"b0a588dc2ff4f8d5c3986b8be6cd437d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-command-dependabot-plans.feature#`pnpm-lock.yaml` が無いと、「pnpm-lock.yaml がありません」を表示して失敗する","name":"`pnpm-lock.yaml` が無いと、「pnpm-lock.yaml がありません」を表示して失敗する","status":"passed","testResultsByEnv":{"default":"fceb8ef6883c10512360afe2b0fec016"}}

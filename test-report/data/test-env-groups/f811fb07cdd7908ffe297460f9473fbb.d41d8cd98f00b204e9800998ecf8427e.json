@@ -1,0 +1,1 @@
+{"id":"f811fb07cdd7908ffe297460f9473fbb.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-cli:src/mcp/tools/tests/aws-sso-login-status.test.ts#aws_sso_login_status 状態確認の output は、上限で切り詰め、切り詰めたことをメッセージに残す","name":"状態確認の output は、上限で切り詰め、切り詰めたことをメッセージに残す","status":"passed","testResultsByEnv":{"default":"74e0fac4e8c8c58d435b043609172dd5"}}

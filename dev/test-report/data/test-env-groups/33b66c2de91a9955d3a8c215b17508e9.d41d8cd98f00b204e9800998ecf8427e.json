@@ -1,0 +1,1 @@
+{"id":"33b66c2de91a9955d3a8c215b17508e9.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_report_generate#test_command_lists_config_output_clean_and_results_in_lane_order","name":"`allure generate` の引数に、設定・出力先・`--clean`・結果のディレクトリをテストスイートの順に並べる","status":"passed","testResultsByEnv":{"default":"bf03aec0e59bf9bc5ae3190c903c2423"}}

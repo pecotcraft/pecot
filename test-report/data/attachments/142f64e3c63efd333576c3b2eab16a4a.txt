@@ -1,0 +1,9 @@
+rev-parse refs/heads/release/run-1-1
+rev-parse 1111111111111111111111111111111111111111^{commit}
+log -1 --format=%s 2222222222222222222222222222222222222222
+fetch --quiet origin +refs/heads/main:refs/remotes/origin/main
+rev-parse refs/remotes/origin/main
+merge-base --is-ancestor 3333333333333333333333333333333333333333 2222222222222222222222222222222222222222
+checkout --quiet --detach 3333333333333333333333333333333333333333
+merge --quiet --no-ff --no-verify -m chore(release): merge main into publish 2222222222222222222222222222222222222222
+merge --abort

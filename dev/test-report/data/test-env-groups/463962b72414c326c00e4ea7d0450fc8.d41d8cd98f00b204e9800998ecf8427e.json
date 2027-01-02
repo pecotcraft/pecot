@@ -1,0 +1,1 @@
+{"id":"463962b72414c326c00e4ea7d0450fc8.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pv-all-runtime-environment.feature#ブラウザがインストールされていない環境で図を書き出すと、1 回の呼び出しで SVG と PDF を作成する","name":"ブラウザがインストールされていない環境で図を書き出すと、1 回の呼び出しで SVG と PDF を作成する","status":"passed","testResultsByEnv":{"default":"68f9a068d27b78ec35e8e33353cda74e"}}

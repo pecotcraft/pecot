@@ -1,0 +1,23 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "list_project_fields in reads.fields has a next page; read it with perPage 50, or with after, and pass all the fields"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"invalid-input\",\"detail\":\"list_project_fields in reads.fields has a next page; read it with perPage 50, or with after, and pass all the fields\"}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "invalid-input",
+    "detail": "list_project_fields in reads.fields has a next page; read it with perPage 50, or with after, and pass all the fields"
+  },
+  "isError": true
+}

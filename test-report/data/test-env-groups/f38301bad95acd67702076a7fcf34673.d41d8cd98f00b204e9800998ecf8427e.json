@@ -1,0 +1,1 @@
+{"id":"f38301bad95acd67702076a7fcf34673.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-cli:src/mcp/tools/tests/allowlist.test.ts#出力が上限を超えたときの案内 max_items の無いツールは、どれも案内を宣言し、案内する入力がそのツールの inputs にある","name":"max_items の無いツールは、どれも案内を宣言し、案内する入力がそのツールの inputs にある","status":"passed","testResultsByEnv":{"default":"4247d80c98fd525620244d2304c58d34"}}

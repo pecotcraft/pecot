@@ -1,0 +1,1 @@
+{"id":"cfa0f4435e7dc26766f24d128454e649.beefdfe6394c00fdb21350c05d59cad4","fullName":"tools.ci.tests.test_report_workflow#test_release_test_report_trigger_reads_land_log","name":"land.log が skipped のとき、レポートの run を起動するかを決める","status":"passed","testResultsByEnv":{"default":"87268df85e77cb6fa43fb4811f67f6b5"}}

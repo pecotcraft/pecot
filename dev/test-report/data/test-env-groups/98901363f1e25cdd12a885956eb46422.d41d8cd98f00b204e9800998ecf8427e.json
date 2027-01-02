@@ -1,0 +1,1 @@
+{"id":"98901363f1e25cdd12a885956eb46422.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-all-performance.feature#aws コマンドのバージョンを変更すると、pecot-tools のテストスイートだけを実行する","name":"aws コマンドのバージョンを変更すると、pecot-tools のテストスイートだけを実行する","status":"passed","testResultsByEnv":{"default":"6d545faa96d622699fb2c81dc5a59df2"}}

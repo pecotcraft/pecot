@@ -1,0 +1,1 @@
+{"id":"33414552059f41c52e65c4308b466759.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/drawio_create.feature#Chromium がインストールされていなくても、PNG を作成しない指定があると、警告を返さずに HTML だけを作成する","name":"Chromium がインストールされていなくても、PNG を作成しない指定があると、警告を返さずに HTML だけを作成する","status":"passed","testResultsByEnv":{"default":"7deaa3f047a44f48174beeca5748799d"}}

@@ -1,0 +1,1 @@
+{"id":"b401deed0357ea6e55031829b012a368.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_sandbox_repo#test_create_registers_test_variables","name":"create は、自動レビューと引き継ぎの、テスト環境用の変数を、作成したリポに登録する","status":"passed","testResultsByEnv":{"default":"f7f6b7db442c643dbad85f92e7e06856"}}

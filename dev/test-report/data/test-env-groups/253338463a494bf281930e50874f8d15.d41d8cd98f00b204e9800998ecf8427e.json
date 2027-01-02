@@ -1,0 +1,1 @@
+{"id":"253338463a494bf281930e50874f8d15.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_run_affected_tests#test_stdin_path_affected","name":"標準入力で push 情報を渡すと、local_sha を `--head` にして affected を実行する","status":"passed","testResultsByEnv":{"default":"8e46a443b83cc661a21a0672c60b014d"}}

@@ -1,0 +1,1 @@
+{"id":"06fa8b28fe7d44398b6b3e16174c3c98.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/living-docs-src:tests/verifies.test.ts#verifies Allure の reporter が動くテストスイートの中 ID を渡すと、名前が tag で、値が ID のラベルを 1 つ追加する","name":"ID を渡すと、名前が tag で、値が ID のラベルを 1 つ追加する","status":"passed","testResultsByEnv":{"default":"8976b1738b50f9f8f908a74c14c92e05"}}

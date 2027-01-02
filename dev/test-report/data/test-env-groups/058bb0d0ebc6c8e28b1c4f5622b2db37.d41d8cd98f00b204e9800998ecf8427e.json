@@ -1,0 +1,1 @@
+{"id":"058bb0d0ebc6c8e28b1c4f5622b2db37.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/pt-mcp-aws-athena-start-query-execution.feature#データベースを指定せずにデータカタログだけを指定してクエリを開始すると、入力の誤りとして拒否する","name":"データベースを指定せずにデータカタログだけを指定してクエリを開始すると、入力の誤りとして拒否する","status":"passed","testResultsByEnv":{"default":"35f9d68b9d2f8521e346d72b0c7f65e6"}}

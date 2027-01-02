@@ -1,0 +1,1 @@
+{"id":"6f85e2c4b05147e5032f73c841ff93cb.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/pt-mcp-aws-sso-login.feature#プロファイル dev のログインの承認を待つ間も、プロファイル stg のログインを開始できる","name":"プロファイル dev のログインの承認を待つ間も、プロファイル stg のログインを開始できる","status":"passed","testResultsByEnv":{"default":"21fe450fcbbcd9e7be13e98fd965fb23"}}

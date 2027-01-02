@@ -1,0 +1,1 @@
+{"id":"c2b1b1d223da2c1d43c8c97abcd24046.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-test.feature#main の前回の実行が失敗すると、前回の変更が影響するテストスイートも実行する","name":"main の前回の実行が失敗すると、前回の変更が影響するテストスイートも実行する","status":"passed","testResultsByEnv":{"default":"d02c119f20ec60e1af3a3163b1617606"}}

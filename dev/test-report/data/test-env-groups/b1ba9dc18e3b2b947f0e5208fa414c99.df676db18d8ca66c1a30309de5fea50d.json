@@ -1,0 +1,1 @@
+{"id":"b1ba9dc18e3b2b947f0e5208fa414c99.df676db18d8ca66c1a30309de5fea50d","fullName":"tools.ci.tests.test_nx_affected_mapping#test_gate_selects_only_the_lanes_the_change_reaches","name":"plugins/pecot-workflow/interface/authored.yaml を変更すると、その変更が届くテストスイートだけが選ばれる","status":"passed","testResultsByEnv":{"default":"438524eae9b1d1b77fbccd30208039d5"}}

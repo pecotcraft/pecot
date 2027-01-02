@@ -1,0 +1,52 @@
+[
+  {
+    "id": "finish",
+    "result": "skipped",
+    "steps": []
+  },
+  {
+    "id": "sync",
+    "result": "failure",
+    "steps": [
+      {
+        "name": "Checkout",
+        "outcome": "success",
+        "conclusion": "success",
+        "outputs": {},
+        "inputs": {
+          "ref": "main",
+          "persist-credentials": "false"
+        },
+        "log": ""
+      },
+      {
+        "name": "Generate GitHub App token",
+        "outcome": "success",
+        "conclusion": "success",
+        "outputs": {
+          "token": "app-installation-token"
+        },
+        "inputs": {
+          "client-id": "Iv23li0000000000",
+          "private-key": "-----BEGIN RSA PRIVATE KEY-----\nMIIEpAIBAAKCAQEA1XEqLKbrr7DZWp8UBUU+eJVXnQnphPR1y70/qAhvsB/0B7gl\n4/m49MAKisaNr42RcmWFEJH5/8Txr1UYhzAydsUZM8mx+nQ9NaYWctqy/ZILv44U\n7d8EGds/J9Pj9nO9TFDD/b+bNzlJxeCU7kx6RZdQDOSE7mOQfCrHCwPejrdfGuyT\nxzfAJgMKgad8o0cDjBpVCjtPhOC6NlNmjQJuK4iUEQ1/vRA8AjjPLvA/QqgEm+Jd\nj0CIYyuSGZwRq1IlSiGhmvmXWUNkkUh9san3vcaWE6pX4qzxyqhHcmz02l0SXC/c\nYhGavgZEPA7gO1rjSqyhuKFXf9kiN9gvk4CmRwIDAQABAoIBAA/wEk52lwoYcjJ3\nxx6ZoWTkVJV6Was+4dOOfxlZ/+pZMyH8bdU3HsjP1ORbQoCFrq2px6Texu8tUpVd\nYlEol9a8jaQ1/wniR3Z2ah4LbJV4o/3wFb9UCXywyBIo7/sa1gYZJc67Jv5EUy4+\naysxdL6LjO5Zhf+TBFqb4HRXG/WbYr+TBXB2WGv7KYGlFS/LntV7SsASBganFxny\nRhXz28FLIexb39A558SfpHHi+oxAtYxdWTa0Z4pLc/r5cdg6XKGVSRMje5aPZWgX\nP3i187lqqUvij32loVnXj+u9Yhhim6C2xkrtziu6jOURKievykS/q7NZDB48DSd4\nWYSSsdkCgYEA9cKWjh5QhovM82xJ3mHZgfRwey4hkwmHlN0YYyvhwkE341j1LtbP\nph7N1HowUsqFro7yP8sDtD0+S+BmJjl0zqmaL6gdwF8RnRw095IKqvZ0tVjpudjh\nBeYuTWj5Lhr5rKYEimJRn5mcloNqTjktvtL/vIePqFoKQbhD3NkI6qsCgYEA3lXa\nwXQu+A4fadEr8pKBOuDFuLEuZQhBLqQNe3E1OmyP0fbUCgc02bFMaGUpA6Yn21bG\nFD4uPPaaEMpAQI6SyHHNCeTzB0td6koX7HLvFq+D0QHVzTsRkSP0GpygVnrJhzE0\nYzDC+Z1bQpIEAvn3VSjg40o+nRpBcD5I0cPAMtUCgYEAs89RdF39sNNsetXKHikd\niRWdjqKr8fbQ+jvh8f1TSluJVo/ppAGLIBH9qu5TmN+Qe60e1UnmReNhRwbB9kmn\niuVQaHnqequUKY1Pu6tgnsF/loedSlrCGRzW19BsMC2Qa590RwO0kL9FcGJqTx1K\nuQmMDxZoJ1bpljgJfvZUrc0CgYA/FJjGPlJ9KnSbLy+K2So1LESszAhfveHQe9cf\naNUzSE3dwmwSlEzYXsdQ7zKdyGySfKIiaCnyPf0kOl3Ucx8OI8uKvRx+u1FgAbmb\n6lgPVajOifjBC7tGNK8zRbDwGFJJOxqj8de/vneAAbGFrqoPzVNQ6WWuaR6b2/AJ\nI8LKKQKBgQDO74ae83QGwyiL4G3vPpNl1qZk+8jPGdT4xUNIy6Qqaqg8uvlqnN8K\nzczhqE9j9dkmfnrK7LbrLxh36yxMVOJmyoTfjG9o/NZHr6zcjS9X8A64FPJp16gj\nPiZvCZm8oGq2+DCFrg76INGoURF/gQ9ioXRHT3KOuNc49WaKdT8wXg==\n-----END RSA PRIVATE KEY-----\n",
+          "owner": "acme",
+          "permission-organization-projects": "write",
+          "permission-issues": "read",
+          "permission-pull-requests": "read",
+          "permission-contents": "read"
+        },
+        "log": ""
+      },
+      {
+        "name": "Sync the board",
+        "outcome": "failure",
+        "conclusion": "failure",
+        "outputs": {},
+        "inputs": {
+          "token": "app-installation-token"
+        },
+        "log": "::add-mask::app-installation-token\n::error::exit code 1\ncount: GraphQL points used: 0\ncount: GraphQL points remaining: 4900\nerror: could not read project board: GraphQL query error: {'type': 'FORBIDDEN', 'message': 'Resource not accessible by integration'}\n"
+      }
+    ]
+  }
+]

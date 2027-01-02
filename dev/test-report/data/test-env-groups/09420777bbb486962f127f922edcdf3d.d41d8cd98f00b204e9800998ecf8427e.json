@@ -1,0 +1,1 @@
+{"id":"09420777bbb486962f127f922edcdf3d.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_run_pr_checks#test_summary_with_lane_sections_for_tests_part","name":"tests の Summary は、見出しに part を書き、テストスイート・失敗・skip の欄を表示する","status":"passed","testResultsByEnv":{"default":"3a6f3a1b70db508b222fcb7f60bca484"}}

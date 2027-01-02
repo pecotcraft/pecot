@@ -1,0 +1,1 @@
+{"id":"a40c1c0f9bdf93bafe6eea615af1e450.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pv-mcp-drawio-search.feature#AWS の図形から bedrock を検索すると、draw.io の Bedrock の図形と同じ見た目と大きさを返す","name":"AWS の図形から bedrock を検索すると、draw.io の Bedrock の図形と同じ見た目と大きさを返す","status":"passed","testResultsByEnv":{"default":"3db4b5a51a4c996586bc086cc8941cad"}}

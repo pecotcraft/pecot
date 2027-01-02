@@ -1,0 +1,1 @@
+{"id":"310e5a2bf2501c417f130ce25321e6f4.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/githooks-src:features/check-forbidden-dirs.feature#`tmp/` のファイルを `git add -f` で追加すると、commit を中止する","name":"`tmp/` のファイルを `git add -f` で追加すると、commit を中止する","status":"passed","testResultsByEnv":{"default":"7b7a3b50604465c10387e45fcc0f6d1b"}}

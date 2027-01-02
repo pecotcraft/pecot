@@ -1,0 +1,1 @@
+{"id":"a095aac46fe13cdd6ee5ba59ddc96f2c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-workflow-deploy-board-sync.feature#実行時間の上限を 120 秒にする PR をマージすると、本番の Lambda の上限が 120 秒になる","name":"実行時間の上限を 120 秒にする PR をマージすると、本番の Lambda の上限が 120 秒になる","status":"passed","testResultsByEnv":{"default":"319e3610c9dcfd21c8664ce57432debe"}}

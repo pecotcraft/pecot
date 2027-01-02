@@ -1,0 +1,1 @@
+{"id":"692188dfd2e61726d75af520a4de5193.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-app-create.feature#組織 acme の `acme/a` と `acme/b` で、鍵の登録先にリポジトリを指定すると、リポジトリごとに鍵を登録する","name":"組織 acme の `acme/a` と `acme/b` で、鍵の登録先にリポジトリを指定すると、リポジトリごとに鍵を登録する","status":"passed","testResultsByEnv":{"default":"ab2afcc6aa66b4a3c75b18d6f314b742"}}

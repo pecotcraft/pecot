@@ -1,0 +1,1 @@
+{"id":"320efede17a45b938f9d8cc6ad421c50.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-app-create.feature#App の作成に成功すると、秘密鍵を結果に出力せず、暗号化した値を GitHub に送信する","name":"App の作成に成功すると、秘密鍵を結果に出力せず、暗号化した値を GitHub に送信する","status":"passed","testResultsByEnv":{"default":"81f2c0432b4150da3b292e36520f6f58"}}

@@ -1,0 +1,1 @@
+{"id":"68f73e221e11b2a4eefbb187b5ac87da.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pv-mcp-file-lint.feature#slides.md の見出しの後のコードブロックに、存在しない pages/sample.md の src: の例があると、違反を返さない","name":"slides.md の見出しの後のコードブロックに、存在しない pages/sample.md の src: の例があると、違反を返さない","status":"passed","testResultsByEnv":{"default":"495d10c8cc5e38a747b559977cab923e"}}

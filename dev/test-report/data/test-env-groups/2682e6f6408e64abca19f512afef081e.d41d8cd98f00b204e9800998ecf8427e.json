@@ -1,0 +1,1 @@
+{"id":"2682e6f6408e64abca19f512afef081e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-cli:src/mcp/tools/tests/aws-sso-login.test.ts#aws_sso_login 成功の必須項目を欠いた結果は、outputSchema の検証で拒否する","name":"成功の必須項目を欠いた結果は、outputSchema の検証で拒否する","status":"passed","testResultsByEnv":{"default":"732ae8cfbfb60b437b6b4fdd1759088b"}}

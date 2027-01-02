@@ -1,0 +1,1 @@
+{"id":"9b6e0f60c00fe3080c9920af8f938a9a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/mcp/tests/serve.test.ts#executeMcpServe のセッションのディレクトリ CLAUDE_PROJECT_DIR が git のルートと違うときだけ、ルートをサーバに渡す（ルート）","name":"CLAUDE_PROJECT_DIR が git のルートと違うときだけ、ルートをサーバに渡す（ルート）","status":"passed","testResultsByEnv":{"default":"be93ca4991aa51d7b78853f1cf01e7d7"}}

@@ -1,0 +1,1 @@
+{"id":"fb90871f2cbb412bcb19dc40188c0c5c.c673c2d4aaa9fad77c8aeb3ebcea523f","fullName":"libs.ci.tests.test_sandbox_repo#test_create_continues_when_already_created","name":"create は、rulesetの作成の完了の後に 502 が返ると、作成済みであることを確認し、再送せずに続行する","status":"passed","testResultsByEnv":{"default":"c0e6157a7033986e6dc6e8f5ede41e26"}}

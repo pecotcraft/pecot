@@ -1,0 +1,1 @@
+{"id":"80e10f4d8c70acb8c0c4df2af936fba8.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:libs/actions/features/pecot-actions-information-security.feature#トークンを指定してボードを同期すると、その値を、ログで隠す値として GitHub に登録する","name":"トークンを指定してボードを同期すると、その値を、ログで隠す値として GitHub に登録する","status":"passed","testResultsByEnv":{"default":"ab9b9e61309e35525f07b9bbd3c00189"}}

@@ -1,0 +1,1 @@
+{"id":"f8f1bd11473437421a347c3ed1795653.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/text-rules-src:tests/lint-text.test.ts#lintText 段落の 2 行目の先頭に 100 文字を超える文があると、その行の 1 列目に sentence-length の指摘を返す","name":"段落の 2 行目の先頭に 100 文字を超える文があると、その行の 1 列目に sentence-length の指摘を返す","status":"passed","testResultsByEnv":{"default":"6d4b8a10e9580b2c1700e5e43293cd17"}}

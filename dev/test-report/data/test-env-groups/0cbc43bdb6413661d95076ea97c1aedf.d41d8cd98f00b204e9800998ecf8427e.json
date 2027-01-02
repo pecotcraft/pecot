@@ -1,0 +1,1 @@
+{"id":"0cbc43bdb6413661d95076ea97c1aedf.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/sc005-no-github-io.test.ts#SC-005: MCP のツールは GitHub に読み書きしない 起点に、registry.ts と MCP のサーバと、チェックのツールのファイルを含む","name":"起点に、registry.ts と MCP のサーバと、チェックのツールのファイルを含む","status":"passed","testResultsByEnv":{"default":"2d0fbe24c1a157ab65a12ab21a49e71a"}}

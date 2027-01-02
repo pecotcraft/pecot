@@ -1,0 +1,1 @@
+{"id":"e05be72ff9aaf0838074c29b152cf3d5.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_dev_container#test_up_fails_when_workspace_mount_is_missing","name":"設定に workspaceMount が存在しないと、up は失敗し、devcontainer up を呼ばない","status":"passed","testResultsByEnv":{"default":"e5c82b18d902eeac87516661e4eb8b8a"}}

@@ -1,0 +1,1 @@
+{"id":"b48393fbe24d1ea06eb0359dbe7f4e58.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/pt-mcp-common.feature#イベントソースの ARN の代わりにキューの名前 order-events を指定すると、入力の誤りを伝えるエラーになる","name":"イベントソースの ARN の代わりにキューの名前 order-events を指定すると、入力の誤りを伝えるエラーになる","status":"passed","testResultsByEnv":{"default":"a70a13a4e004c8bad645b99ddb8f4dcb"}}

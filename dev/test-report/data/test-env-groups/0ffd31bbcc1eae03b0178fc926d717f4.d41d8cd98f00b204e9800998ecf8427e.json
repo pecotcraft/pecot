@@ -1,0 +1,1 @@
+{"id":"0ffd31bbcc1eae03b0178fc926d717f4.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-remote-branch.feature#親ブランチの修正が子ブランチの変更の近くの行にあっても、スタックし直した後は一覧が空になる","name":"親ブランチの修正が子ブランチの変更の近くの行にあっても、スタックし直した後は一覧が空になる","status":"passed","testResultsByEnv":{"default":"e7c3a66e831f255aba33eb8e331fae6b"}}

@@ -1,0 +1,1 @@
+{"id":"4b5db3623bb08a78b10a43f3352f96ef.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:packages/pecot-actions/features/pa-action-release-check.feature#GitHub の障害で secret scanning の alert を取得できないと、step は失敗する","name":"GitHub の障害で secret scanning の alert を取得できないと、step は失敗する","status":"passed","testResultsByEnv":{"default":"afd5e46e10d2154d0749a1e13781454b"}}

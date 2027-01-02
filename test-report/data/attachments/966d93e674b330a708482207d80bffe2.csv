@@ -1,0 +1,9 @@
+エラー,伝える内容
+認証情報が見つからない,認証情報の不足
+プロファイルが見つからない,認証情報の不足
+SSO のトークンの期限が切れている,認証情報の期限切れ
+InvalidClientTokenId,無効な認証情報
+UnrecognizedClientException,無効な認証情報
+AccessDeniedException,権限の不足
+ResourceNotFoundException,存在しないリソース
+引数の構文に誤りがある,入力の誤り

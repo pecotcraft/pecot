@@ -1,0 +1,1 @@
+{"id":"9b9fadb90f1c2a46de8d5002de6ac4ba.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pecot-visual-information-security.feature#ラベルに社外秘の文字列がある図を変換すると、文字列を送信せずに PNG を作成する","name":"ラベルに社外秘の文字列がある図を変換すると、文字列を送信せずに PNG を作成する","status":"passed","testResultsByEnv":{"default":"a93c88799b555e1d11c63d709e54b9dd"}}

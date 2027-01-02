@@ -1,0 +1,1 @@
+{"id":"5c6ae6f1aae45634066773d418f5040c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/githooks-src:features/githooks-hook-feature-file.feature#リリースのワークフローの要件に、CI の識別子 `@CI-WORKFLOW-CI-012` を付与すると、commit を中止する","name":"リリースのワークフローの要件に、CI の識別子 `@CI-WORKFLOW-CI-012` を付与すると、commit を中止する","status":"passed","testResultsByEnv":{"default":"ef3b43daa65a4813d723fd6814c6a644"}}

@@ -1,0 +1,1 @@
+{"id":"ecdc9957b0a9590016bf75a873244d6d.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_dev_container#test_publish_base_without_value_exits_2","name":"publish --base に値を渡さないと、終了コード 2 で終わり、build しない","status":"passed","testResultsByEnv":{"default":"a3e8208e7cd566c30fcd628b0cca018f"}}

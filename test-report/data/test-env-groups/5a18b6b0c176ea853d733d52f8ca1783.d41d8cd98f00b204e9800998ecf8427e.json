@@ -1,0 +1,1 @@
+{"id":"5a18b6b0c176ea853d733d52f8ca1783.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/githooks-src:features/check-misplaced-pecot.feature#pecot-tools のディレクトリに、Git が追跡していない `.pecot/` があると、commit を中止する","name":"pecot-tools のディレクトリに、Git が追跡していない `.pecot/` があると、commit を中止する","status":"passed","testResultsByEnv":{"default":"cd7f4a3620d15dfe15c3aefb9ca56e50"}}

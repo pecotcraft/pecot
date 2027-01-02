@@ -1,0 +1,1 @@
+{"id":"759a9be890d0714010ca10196eb759ed.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/docs-site-src:tests/environment.test.ts#fixtures 名前が分からない環境変数の読み取りに interface-env のコメントが存在しないと、検証エラーにする","name":"名前が分からない環境変数の読み取りに interface-env のコメントが存在しないと、検証エラーにする","status":"passed","testResultsByEnv":{"default":"8090fd818519c586830667ecdde81e9d"}}

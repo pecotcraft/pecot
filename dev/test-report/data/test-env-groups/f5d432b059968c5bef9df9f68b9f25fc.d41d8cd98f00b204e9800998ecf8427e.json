@@ -1,0 +1,1 @@
+{"id":"f5d432b059968c5bef9df9f68b9f25fc.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/docs-site-src:tests/environment.test.ts#TypeScript reads TypeScript のソースに a rest element in destructuring があると、名前を解決できない行を返す","name":"TypeScript のソースに a rest element in destructuring があると、名前を解決できない行を返す","status":"passed","testResultsByEnv":{"default":"049be1d30fa752ba102d4845e1ce8aa6"}}

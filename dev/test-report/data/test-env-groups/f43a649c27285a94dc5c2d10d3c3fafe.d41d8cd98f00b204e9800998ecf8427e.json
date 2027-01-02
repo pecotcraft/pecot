@@ -1,0 +1,1 @@
+{"id":"f43a649c27285a94dc5c2d10d3c3fafe.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-project-check.feature#欄 `Status` が無いと、欄と、作成する Todo・In Progress・Needs Attention を返す","name":"欄 `Status` が無いと、欄と、作成する Todo・In Progress・Needs Attention を返す","status":"passed","testResultsByEnv":{"default":"e8b3f91c0a553554d84c48ec7761506b"}}

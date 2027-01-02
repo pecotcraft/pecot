@@ -1,0 +1,1 @@
+{"id":"4fd9ea4f1939f701724c40bdda0de4a3.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pecot-visual-information-security.feature#社内のサーバーの画像がある図を書き出すと、画像の URL を送信せずに、画像を SVG に埋め込む","name":"社内のサーバーの画像がある図を書き出すと、画像の URL を送信せずに、画像を SVG に埋め込む","status":"passed","testResultsByEnv":{"default":"e6410659651f4eec08f3ea129ec73961"}}

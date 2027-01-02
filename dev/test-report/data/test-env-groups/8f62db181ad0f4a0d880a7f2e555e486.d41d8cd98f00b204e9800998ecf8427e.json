@@ -1,0 +1,1 @@
+{"id":"8f62db181ad0f4a0d880a7f2e555e486.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pv-command-pecot-text-lint.feature#見出しの後の段落の先頭に 101 字の文があると、3 行目の 1 列目に文の長さの違反を報告する","name":"見出しの後の段落の先頭に 101 字の文があると、3 行目の 1 列目に文の長さの違反を報告する","status":"passed","testResultsByEnv":{"default":"7ed23294fd763c1e77c027a48077381f"}}

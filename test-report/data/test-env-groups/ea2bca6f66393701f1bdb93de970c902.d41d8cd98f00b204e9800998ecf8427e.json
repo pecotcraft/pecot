@@ -1,0 +1,1 @@
+{"id":"ea2bca6f66393701f1bdb93de970c902.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/text-rules-src:tests/masked-source.test.ts#コードと HTML のタグの中の違反 max-ten の違反になる文字列を、コードの外に記載すると報告し、コードと HTML の属性に記載すると報告しない","name":"max-ten の違反になる文字列を、コードの外に記載すると報告し、コードと HTML の属性に記載すると報告しない","status":"passed","testResultsByEnv":{"default":"868df0082a52807f82cbbd2755a1a565"}}

@@ -1,0 +1,30 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "slide_lint: violations found (/home/vscode/.cache/pecot/scenario-runs/20270102T145102-971c9810/work/talk); 1 errors; 0 warnings"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"slide.lint.violations\",\"dir\":\"/home/vscode/.cache/pecot/scenario-runs/20270102T145102-971c9810/work/talk\",\"outcome\":\"violations\",\"lintedFileCount\":5,\"errorCount\":1,\"warningCount\":0,\"violations\":[{\"file\":\"pages/flow.md\",\"line\":8,\"column\":0,\"rule\":\"slidev-pages-lint/no-missing-marker-cell\",\"message\":\"cannot resolve steps[0].marker.cell in diagram /diagrams/flow.drawio: none (cell not found in the diagram: none)\"}],\"skippedSymlinkDirectories\":[]}"
+    }
+  ],
+  "structuredContent": {
+    "event": "slide.lint.violations",
+    "dir": "/home/vscode/.cache/pecot/scenario-runs/20270102T145102-971c9810/work/talk",
+    "outcome": "violations",
+    "lintedFileCount": 5,
+    "errorCount": 1,
+    "warningCount": 0,
+    "violations": [
+      {
+        "file": "pages/flow.md",
+        "line": 8,
+        "column": 0,
+        "rule": "slidev-pages-lint/no-missing-marker-cell",
+        "message": "cannot resolve steps[0].marker.cell in diagram /diagrams/flow.drawio: none (cell not found in the diagram: none)"
+      }
+    ],
+    "skippedSymlinkDirectories": []
+  }
+}

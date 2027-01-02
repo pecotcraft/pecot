@@ -1,0 +1,1 @@
+{"id":"97d807673e180b254bbf62c0086a9c22.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/commands/tests/registry.test.ts#ツールの一覧 共有の処理が案内する session_finish の入力名が、ツールの定義の入力名と同じになる","name":"共有の処理が案内する session_finish の入力名が、ツールの定義の入力名と同じになる","status":"passed","testResultsByEnv":{"default":"5cafa409c5db3a9769856d86982f4ebf"}}

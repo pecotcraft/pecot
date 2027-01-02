@@ -1,0 +1,9 @@
+[
+  "docs-site:install",
+  "docs-site:lint-defs",
+  "pecot-visual:install",
+  "pecot-visual:lint-cli",
+  "pecot:install",
+  "text-rules:build",
+  "text-rules:install"
+]

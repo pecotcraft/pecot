@@ -1,0 +1,1 @@
+{"id":"ffea67bb39bdaaedb5341e8faa3a2fb7.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/pr-check.test.ts#pr_check head の Issue の番号 作業の記録が無ければ、末尾に番号の無い head の create でも head-issue を返さない","name":"作業の記録が無ければ、末尾に番号の無い head の create でも head-issue を返さない","status":"passed","testResultsByEnv":{"default":"c9d6080cba019a683d2b1bd24a430d64"}}

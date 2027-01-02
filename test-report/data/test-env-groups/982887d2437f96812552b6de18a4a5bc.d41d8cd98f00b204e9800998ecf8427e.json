@@ -1,0 +1,1 @@
+{"id":"982887d2437f96812552b6de18a4a5bc.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:features/workflow-core-data.feature#設定ファイルの内容が途中で終わっていると、ファイルのパスをエラーメッセージで返す","name":"設定ファイルの内容が途中で終わっていると、ファイルのパスをエラーメッセージで返す","status":"passed","testResultsByEnv":{"default":"fa072cc5c58ffcb3abd6e617b28544b4"}}

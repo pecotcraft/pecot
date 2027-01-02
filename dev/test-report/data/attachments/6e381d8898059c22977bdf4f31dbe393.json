@@ -1,0 +1,140 @@
+{
+  "name": "project_get",
+  "title": "Get project config",
+  "description": "Get the project config of the board that the target repository is registered to: the repository where Epics are created, the registered repositories with their develop and release branches, and the path of the config file. When several boards include the repository, the active one among them is used. Settings that are not registered are null",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "repo": {
+        "description": "Target repository, given explicitly as 'owner/repo'",
+        "type": "string"
+      },
+      "directory": {
+        "description": "Target Git repository (absolute or relative path). Pass the path of its clone when the session directory is not in the target repository",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "project": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Name of the project config"
+          },
+          "host": {
+            "type": "string",
+            "description": "GitHub host"
+          },
+          "owner": {
+            "type": "string",
+            "description": "Owner of the board"
+          },
+          "number": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Number of the board"
+          },
+          "aggregation_repo": {
+            "description": "Repository where Epics are created (null when not set)",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "host",
+          "owner",
+          "number",
+          "aggregation_repo"
+        ],
+        "additionalProperties": false,
+        "description": "Board that the target repository is registered to"
+      },
+      "repositories": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "full_name": {
+              "type": "string",
+              "description": "Repository (owner/repo)"
+            },
+            "develop_branch": {
+              "description": "Develop branch (null when not set)",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "release_branch": {
+              "description": "Release branch (null when not set)",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "full_name",
+            "develop_branch",
+            "release_branch"
+          ],
+          "additionalProperties": false
+        },
+        "description": "Registered repositories, in registration order"
+      },
+      "configPath": {
+        "type": "string",
+        "description": "Absolute path of the config file that was read"
+      },
+      "kind": {
+        "type": "string",
+        "description": "Failure kind (failure only)"
+      },
+      "detail": {
+        "type": "string",
+        "description": "Full failure text: the error message and the guidance lines that follow it (failure only)"
+      },
+      "log": {
+        "type": "string",
+        "description": "Raw output of a child process (failure only; omitted when not captured)"
+      },
+      "warnings": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Warning messages; continuation lines of a message are indented by two spaces (omitted when there is none)"
+      }
+    },
+    "additionalProperties": false,
+    "anyOf": [
+      {
+        "required": [
+          "project",
+          "repositories",
+          "configPath"
+        ]
+      },
+      {
+        "required": [
+          "kind",
+          "detail"
+        ]
+      }
+    ]
+  },
+  "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+  }
+}

@@ -1,0 +1,1 @@
+{"id":"99674472820dd04f551962e64c8645d1.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-cli:tests/integration/aws-sso-login.test.ts#aws_sso_login 開始すると URL とコードを返し、承認後の状態確認で completed になる（開始の応答が URL とコードを返す）","name":"開始すると URL とコードを返し、承認後の状態確認で completed になる（開始の応答が URL とコードを返す）","status":"passed","testResultsByEnv":{"default":"5f0b7a5723f1f9e86bc36792acd8c0fb"}}

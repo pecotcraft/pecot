@@ -1,0 +1,1 @@
+{"id":"4f4d1a7fe8d156e23ab97c1cae4cfdba.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_claude_worktree_setup#test_runs_setup_when_only_cwd_points_at_worktree","name":"CLAUDE_PROJECT_DIR が main の作業ツリーでも、入力の cwd が worktree の中なら、worktree のルートで setup.sh を実行する","status":"passed","testResultsByEnv":{"default":"466a5776837ea07c816f1aaa9f777e16"}}

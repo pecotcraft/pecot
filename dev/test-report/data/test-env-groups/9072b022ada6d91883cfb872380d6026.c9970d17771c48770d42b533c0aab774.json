@@ -1,0 +1,1 @@
+{"id":"9072b022ada6d91883cfb872380d6026.c9970d17771c48770d42b533c0aab774","fullName":"tools.ci.tests.test_report_dev_sources#test_resolve_skips_main_runs_off_the_checks","name":"main の run が別のワークフローの run になっていると、その結果を使わない","status":"passed","testResultsByEnv":{"default":"a707f2e04846063e65b16fa04af15b78"}}

@@ -1,0 +1,1 @@
+{"id":"960a4ac377c2a8d2561904732b2b3427.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/living-docs-src:tests/attach.test.ts#attach Allure の reporter が動くテストスイートの中 attachOutput の出力が stdout だけがある とき、名前にコマンドと終了コードを持つ添付を残す","name":"attachOutput の出力が stdout だけがある とき、名前にコマンドと終了コードを持つ添付を残す","status":"passed","testResultsByEnv":{"default":"eb48adf2e249f8039ee94f721932b871"}}

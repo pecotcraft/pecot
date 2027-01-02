@@ -1,0 +1,1 @@
+{"id":"3a7ecc026d922f3e274e14ce68491625.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-workflow-test-report.feature#1 件のテストの step の名前が「😀」の途中で切り詰められていると、2 件のテストの結果をどちらも表示する","name":"1 件のテストの step の名前が「😀」の途中で切り詰められていると、2 件のテストの結果をどちらも表示する","status":"passed","testResultsByEnv":{"default":"a8167274b971cadbb8650cd9d126ee68"}}

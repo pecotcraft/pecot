@@ -1,0 +1,1 @@
+{"id":"53a40b4324cbfc46a7942c7d6ccfc6e5.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-workflow-release.feature#commit の SHA を先頭の 7 桁で指定してリリースを開始すると、リリースせずに失敗する","name":"commit の SHA を先頭の 7 桁で指定してリリースを開始すると、リリースせずに失敗する","status":"passed","testResultsByEnv":{"default":"6fdf6721cbc91b841b9b1e2a0ea09ded"}}

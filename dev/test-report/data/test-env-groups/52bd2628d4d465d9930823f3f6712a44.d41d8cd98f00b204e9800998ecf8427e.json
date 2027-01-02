@@ -1,0 +1,1 @@
+{"id":"52bd2628d4d465d9930823f3f6712a44.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_report_hierarchy#test_copy_returns_unplaced_results","name":"結果の写しを作成すると、機能が決まらない結果の fullName を返す","status":"passed","testResultsByEnv":{"default":"a4624b169ec3e0473cacb3ead18c1935"}}

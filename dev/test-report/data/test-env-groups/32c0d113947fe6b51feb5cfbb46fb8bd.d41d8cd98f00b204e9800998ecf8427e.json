@@ -1,0 +1,1 @@
+{"id":"32c0d113947fe6b51feb5cfbb46fb8bd.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:packages/pecot-actions/features/pa-command-common.feature#GitHub の Issue の機能の一覧の作成で、必須の引数を指定しないと、ファイルを変更せずに終了コード 2 で終了する","name":"GitHub の Issue の機能の一覧の作成で、必須の引数を指定しないと、ファイルを変更せずに終了コード 2 で終了する","status":"passed","testResultsByEnv":{"default":"537a6b1d92fabed65452e0f3da114977"}}

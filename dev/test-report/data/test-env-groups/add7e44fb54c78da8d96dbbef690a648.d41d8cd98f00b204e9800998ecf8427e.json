@@ -1,0 +1,1 @@
+{"id":"add7e44fb54c78da8d96dbbef690a648.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/git-remote.test.ts#retryGitRemote push の拒否 で git が失敗すると、実行し直さずに失敗する","name":"push の拒否 で git が失敗すると、実行し直さずに失敗する","status":"passed","testResultsByEnv":{"default":"8bcb48261e7f8163ca6b4f21490403a5"}}

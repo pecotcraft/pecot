@@ -1,0 +1,1 @@
+{"id":"902f7637bfd3028cff19ebf100eb8e6f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-workflow-test-report.feature#CI が一部のシナリオだけを実行すると、実行しなかったシナリオの前の結果も表示する","name":"CI が一部のシナリオだけを実行すると、実行しなかったシナリオの前の結果も表示する","status":"passed","testResultsByEnv":{"default":"98bfa486898440acf0e19f3bdb2d46a7"}}

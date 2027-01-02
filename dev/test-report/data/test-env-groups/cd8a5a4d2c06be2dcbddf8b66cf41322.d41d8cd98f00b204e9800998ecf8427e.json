@@ -1,0 +1,1 @@
+{"id":"cd8a5a4d2c06be2dcbddf8b66cf41322.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-visual:test-release plugins/pecot-visual/cli/tests/release/publish-mcp-dist.bats#配布ツリーが、cli の TypeScript ソースと eslint プラグインの tests を含まない","name":"配布ツリーが、cli の TypeScript ソースと eslint プラグインの tests を含まない","status":"passed","testResultsByEnv":{"default":"3d2b0e4acf3b0eb673fc151ae03295c2"}}

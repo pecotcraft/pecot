@@ -1,0 +1,1 @@
+{"id":"55ce4d4062143166b535f757ad797aa4.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:libs/ci/features/ci-migration.feature#GitHub のリポジトリに pecot-tools 1.2.3 の Release があると、npm パッケージを添付し、npm への公開を開始する","name":"GitHub のリポジトリに pecot-tools 1.2.3 の Release があると、npm パッケージを添付し、npm への公開を開始する","status":"passed","testResultsByEnv":{"default":"46e92bff48cb94c748fde3a7241c779e"}}

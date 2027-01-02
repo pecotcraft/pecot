@@ -1,0 +1,1 @@
+{"id":"b88e6968e40293380c476be0c105f9db.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/evidence_create.feature#SQL を指定した項目も、見出し・画像・注記の配置は SQL を指定しない項目と同じになる","name":"SQL を指定した項目も、見出し・画像・注記の配置は SQL を指定しない項目と同じになる","status":"passed","testResultsByEnv":{"default":"d8f8c00cc56872cafb86a788809dc2dd"}}

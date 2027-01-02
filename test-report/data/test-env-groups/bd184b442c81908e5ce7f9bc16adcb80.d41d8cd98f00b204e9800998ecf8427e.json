@@ -1,0 +1,1 @@
+{"id":"bd184b442c81908e5ce7f9bc16adcb80.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/aws_athena_start_query_execution.feature#使用できない文字を含むデータベース・データカタログ・出力先でクエリを開始すると、入力の誤りとして拒否する","name":"使用できない文字を含むデータベース・データカタログ・出力先でクエリを開始すると、入力の誤りとして拒否する","status":"passed","testResultsByEnv":{"default":"a9766af82bc12868f4d2792f4f9447d8"}}

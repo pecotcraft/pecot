@@ -1,0 +1,1 @@
+{"id":"28b2c6a8f9048368093679c4f2e58b5e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/aws_athena_start_query_execution.feature#等号と使用できない文字を含む出力先でクエリを開始すると、等号を使用できない文字として案内しない","name":"等号と使用できない文字を含む出力先でクエリを開始すると、等号を使用できない文字として案内しない","status":"passed","testResultsByEnv":{"default":"5c4445ccdfa50edfc3abea546d430460"}}

@@ -1,0 +1,1 @@
+{"id":"3e7fbcd37537449215e4028420f42b25.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/pr-wait.test.ts#pr_wait レート制限の解除が上限より後だと、同じ入力で待ち直す案内を返す","name":"レート制限の解除が上限より後だと、同じ入力で待ち直す案内を返す","status":"passed","testResultsByEnv":{"default":"3bfc00ade6176cf965407a81bdb4b11c"}}

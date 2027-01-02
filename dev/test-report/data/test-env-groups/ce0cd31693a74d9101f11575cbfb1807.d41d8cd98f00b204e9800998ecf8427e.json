@@ -1,0 +1,1 @@
+{"id":"ce0cd31693a74d9101f11575cbfb1807.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:features/pa-all-information-security.feature#ボードに欄を作成すると、App のトークンは、ボードの書き込みの権限だけを受け取り、このリポだけを対象にする","name":"ボードに欄を作成すると、App のトークンは、ボードの書き込みの権限だけを受け取り、このリポだけを対象にする","status":"passed","testResultsByEnv":{"default":"931b8fa7e8a47b4356c2195eaa423dc4"}}

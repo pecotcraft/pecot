@@ -1,0 +1,1 @@
+{"id":"6aca64bb968eea6c4c808a66833b6505.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/docs-site-src:tests/definitions.test.ts#MCP の表示名と使用例 MCP の面を持つ項目に mcp.title がないと、検証エラーにする","name":"MCP の面を持つ項目に mcp.title がないと、検証エラーにする","status":"passed","testResultsByEnv":{"default":"76a09df61364973e452a071592d6fef0"}}

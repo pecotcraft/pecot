@@ -1,0 +1,1 @@
+{"id":"a5438d607e3b10ab5761a7bff510bd25.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-visual:test-release tools/ci/tests/audit-mcp-dist.bats#--dist と --runtime-dist の片方だけを渡すと、両方の指定を求めて中止する（--dist だけを渡す）","name":"--dist と --runtime-dist の片方だけを渡すと、両方の指定を求めて中止する（--dist だけを渡す）","status":"passed","testResultsByEnv":{"default":"2510c6852549dd29535ed19dbe01e6e3"}}

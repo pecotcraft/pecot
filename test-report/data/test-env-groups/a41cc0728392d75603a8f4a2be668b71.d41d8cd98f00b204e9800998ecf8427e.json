@@ -1,0 +1,1 @@
+{"id":"a41cc0728392d75603a8f4a2be668b71.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/core.test.ts#gh-command-check.sh コマンドが git commit -m \"x | gh stack | y\" のとき、何も出力せず通す","name":"コマンドが git commit -m \"x | gh stack | y\" のとき、何も出力せず通す","status":"passed","testResultsByEnv":{"default":"4ee1f1752ffd8e4d05b28cdac55a6825"}}

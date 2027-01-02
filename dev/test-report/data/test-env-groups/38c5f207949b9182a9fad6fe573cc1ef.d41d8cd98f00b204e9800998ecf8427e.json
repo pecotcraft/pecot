@@ -1,0 +1,1 @@
+{"id":"38c5f207949b9182a9fad6fe573cc1ef.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/infra/tests/git.test.ts#filesChangedInMerge git が --remerge-diff に対応していない場合は、どの親とも異なるファイルを返す","name":"git が --remerge-diff に対応していない場合は、どの親とも異なるファイルを返す","status":"passed","testResultsByEnv":{"default":"56ace6056998910f6c7ae1df821602de"}}

@@ -1,0 +1,1 @@
+{"id":"83dd64ae5eaa42f75f5ade9d82c76c48.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_release_workflow#test_summary_release_failure_messages","name":"リリースの step が失敗したとき、サマリーは本番と dry-run でメッセージを分ける","status":"passed","testResultsByEnv":{"default":"1f4b3b71dceca527cecf15c7d9be3ae7"}}

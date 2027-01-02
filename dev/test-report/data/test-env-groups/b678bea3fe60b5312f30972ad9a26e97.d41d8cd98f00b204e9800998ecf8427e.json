@@ -1,0 +1,1 @@
+{"id":"b678bea3fe60b5312f30972ad9a26e97.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/session-show.test.ts#session_show 開始したブランチの記録が無く、作業中の Issue が無い と、記録する方法を warnings で案内する","name":"開始したブランチの記録が無く、作業中の Issue が無い と、記録する方法を warnings で案内する","status":"passed","testResultsByEnv":{"default":"496f08b4e159fb9c3184ff3a0647eab7"}}

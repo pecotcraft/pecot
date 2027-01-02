@@ -1,0 +1,17 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "skill file not found: skill://v-evidence/references/none.md\nSkills:\n- skill://v-drawio/SKILL.md\n- skill://v-evidence/SKILL.md\n- skill://v-slidev/SKILL.md\nFiles of v-evidence:\n- skill://v-evidence/SKILL.md\n- skill://v-evidence/references/evidence-spec.md"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"skill-resource-not-found\",\"detail\":\"skill file not found: skill://v-evidence/references/none.md\\nSkills:\\n- skill://v-drawio/SKILL.md\\n- skill://v-evidence/SKILL.md\\n- skill://v-slidev/SKILL.md\\nFiles of v-evidence:\\n- skill://v-evidence/SKILL.md\\n- skill://v-evidence/references/evidence-spec.md\"}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "skill-resource-not-found",
+    "detail": "skill file not found: skill://v-evidence/references/none.md\nSkills:\n- skill://v-drawio/SKILL.md\n- skill://v-evidence/SKILL.md\n- skill://v-slidev/SKILL.md\nFiles of v-evidence:\n- skill://v-evidence/SKILL.md\n- skill://v-evidence/references/evidence-spec.md"
+  },
+  "isError": true
+}

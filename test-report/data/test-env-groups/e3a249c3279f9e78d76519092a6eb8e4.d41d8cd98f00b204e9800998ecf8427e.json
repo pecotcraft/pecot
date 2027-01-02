@@ -1,0 +1,1 @@
+{"id":"e3a249c3279f9e78d76519092a6eb8e4.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/githooks-src:features/check-features.feature#テストレベルのタグが `@system` だと、commit を作成する","name":"テストレベルのタグが `@system` だと、commit を作成する","status":"passed","testResultsByEnv":{"default":"7ba2245bf165f98979ac015148d5b654"}}

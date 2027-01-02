@@ -1,0 +1,1 @@
+{"id":"b0fab5fc7803c199e13e7adf0a0c514a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/docs-site-src:features/docs-site-command-interface-spec.feature#ソースが読み取る環境変数 `AWS_REGION` がインタフェース定義書に無いと、環境変数とソースのファイルを報告する","name":"ソースが読み取る環境変数 `AWS_REGION` がインタフェース定義書に無いと、環境変数とソースのファイルを報告する","status":"passed","testResultsByEnv":{"default":"ca12391ac56ca31e38145251077160eb"}}

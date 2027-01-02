@@ -1,0 +1,1 @@
+{"id":"910422a3f614eb843fca9d8662902dc5.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/pecot-tools-external-interface.feature#ツールの一覧を取得すると、ログインの開始とクエリの開始以外を、読み取り専用のツールとして返す","name":"ツールの一覧を取得すると、ログインの開始とクエリの開始以外を、読み取り専用のツールとして返す","status":"passed","testResultsByEnv":{"default":"54f53fc769efc755b70d92fd1556b00e"}}

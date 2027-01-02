@@ -1,0 +1,19 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "cannot start the Slidev dev server: port 33253 is in use; tell the user that port 33253 is in use, ask which port to use, then call again"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"slide.dev.error\",\"dir\":\"/home/vscode/.cache/pecot/scenario-runs/20261231T170651-5d1d0ac8/work/talk\",\"kind\":\"dev-server-port-in-use\",\"detail\":\"cannot start the Slidev dev server: port 33253 is in use; tell the user that port 33253 is in use, ask which port to use, then call again\"}"
+    }
+  ],
+  "structuredContent": {
+    "event": "slide.dev.error",
+    "dir": "/home/vscode/.cache/pecot/scenario-runs/20261231T170651-5d1d0ac8/work/talk",
+    "kind": "dev-server-port-in-use",
+    "detail": "cannot start the Slidev dev server: port 33253 is in use; tell the user that port 33253 is in use, ask which port to use, then call again"
+  },
+  "isError": true
+}

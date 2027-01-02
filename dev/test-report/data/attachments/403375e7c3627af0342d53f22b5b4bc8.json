@@ -1,0 +1,21 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "repo: the repository of the PR (acme/demo) differs from the git remotes of the directory (acme/other)"
+    },
+    {
+      "type": "text",
+      "text": "{\"problems\":[{\"field\":\"repo\",\"code\":\"repository-mismatch\",\"message\":\"the repository of the PR (acme/demo) differs from the git remotes of the directory (acme/other)\\ncall pr_check with directory: <path of a clone of acme/demo>\"}]}"
+    }
+  ],
+  "structuredContent": {
+    "problems": [
+      {
+        "field": "repo",
+        "code": "repository-mismatch",
+        "message": "the repository of the PR (acme/demo) differs from the git remotes of the directory (acme/other)\ncall pr_check with directory: <path of a clone of acme/demo>"
+      }
+    ]
+  }
+}

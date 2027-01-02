@@ -1,0 +1,1 @@
+{"id":"939fd0dcc3b44733c699be31dc58dd8a.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pecot-workflow-external-interface.feature#直下に remote の無いリポジトリ `alpha` があると、`alpha` のパスを候補に含める","name":"直下に remote の無いリポジトリ `alpha` があると、`alpha` のパスを候補に含める","status":"passed","testResultsByEnv":{"default":"2bc91631328600f98368af11c7bdd7e0"}}

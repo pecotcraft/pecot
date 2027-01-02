@@ -1,0 +1,1 @@
+{"id":"28ffed933b1ffcd187baf5ac614e4a14.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:tests/_helpers/fake-git.test.ts#git のテストダブル changedOutputs を指定した応答の後だけ、ほかの行の stdout を変更する","name":"changedOutputs を指定した応答の後だけ、ほかの行の stdout を変更する","status":"passed","testResultsByEnv":{"default":"60a01d819781a4f514bf5c12ae8d237b"}}

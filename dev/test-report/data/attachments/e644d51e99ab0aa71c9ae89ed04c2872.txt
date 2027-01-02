@@ -1,0 +1,10 @@
+[
+  {
+    "feature": "plugins/pecot-workflow/features/pw-skill-pr.feature",
+    "id": "@PW-SKILL-PR-001-001",
+    "name": "PR を頼むと、Issue を閉じる PR を作る",
+    "line": 4,
+    "kind": "eval",
+    "reason": "unknown-files"
+  }
+]

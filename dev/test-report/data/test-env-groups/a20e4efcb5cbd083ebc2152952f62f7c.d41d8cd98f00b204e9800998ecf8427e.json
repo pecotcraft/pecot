@@ -1,0 +1,1 @@
+{"id":"a20e4efcb5cbd083ebc2152952f62f7c.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_run_pr_checks#test_skip_and_plan_base_per_stage","name":"`SKIP` には全 stage で version plan の判定だけを指定し、`PECOT_VERSION_PLAN_BASE` は pre-push と manual にだけ渡す","status":"passed","testResultsByEnv":{"default":"27962f81b6bed4bb00db9de3cf5e8d98"}}

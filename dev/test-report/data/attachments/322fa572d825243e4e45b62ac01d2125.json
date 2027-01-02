@@ -1,0 +1,3003 @@
+{
+  "tools": [
+    {
+      "name": "project_list",
+      "title": "List projects",
+      "description": "List the boards that have a project config, and return the board to use for the Issues of the target repository (repo, or the git remote without it). When the board is not decided, warnings says why and what to do",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "repo": {
+            "description": "Target repository, given explicitly as 'owner/repo'",
+            "type": "string"
+          },
+          "directory": {
+            "description": "Target Git repository (absolute or relative path). Pass the path of its clone when the session directory is not in the target repository",
+            "type": "string"
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "projects": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "description": "Name of the project config (the file name without .json)"
+                },
+                "active": {
+                  "type": "boolean",
+                  "description": "Whether this config is the active project"
+                },
+                "owner": {
+                  "description": "Owner of the board, for projects_list and projects_write (omitted when the config cannot be read)",
+                  "type": "string"
+                },
+                "project_number": {
+                  "description": "Number of the board, for projects_list and projects_write (omitted when the config cannot be read)",
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "name",
+                "active"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Project configs under the projects directory (an empty array when there is none)"
+          },
+          "board": {
+            "description": "The board to use for the Issues of the target repository: the one whose config includes the repository; when several do, the active one among them. Omitted when it is not decided; warnings then says why and what to do",
+            "type": "object",
+            "properties": {
+              "repository": {
+                "type": "string",
+                "description": "The target repository (owner/repo)"
+              },
+              "name": {
+                "type": "string",
+                "description": "Name of the project config of the board"
+              },
+              "owner": {
+                "type": "string",
+                "description": "Owner of the board, for projects_list and projects_write"
+              },
+              "project_number": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "Number of the board, for projects_list and projects_write"
+              }
+            },
+            "required": [
+              "repository",
+              "name",
+              "owner",
+              "project_number"
+            ],
+            "additionalProperties": false
+          },
+          "kind": {
+            "type": "string",
+            "description": "Failure kind (failure only)"
+          },
+          "detail": {
+            "type": "string",
+            "description": "Full failure text: the error message and the guidance lines that follow it (failure only)"
+          },
+          "log": {
+            "type": "string",
+            "description": "Raw output of a child process (failure only; omitted when not captured)"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Warning messages; continuation lines of a message are indented by two spaces (omitted when there is none)"
+          }
+        },
+        "additionalProperties": false,
+        "anyOf": [
+          {
+            "required": [
+              "projects"
+            ]
+          },
+          {
+            "required": [
+              "kind",
+              "detail"
+            ]
+          }
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "project_check",
+      "title": "Check project board",
+      "description": "Check a board against the fields and options pecot uses (pecot-status, Status and the pecot-lane values), as it is or after the changes for the project-fields operation of github-ops. Returns what the board lacks, the changes that cannot be applied, and the changes that delete values on the cards, which need the approval of the user. Reads and writes nothing on GitHub; pass the results of the official reads in reads.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "owner": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Owner of the board (a user or an organization)"
+          },
+          "project": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991,
+            "description": "Number of the board (the project param of project-fields)"
+          },
+          "changes": {
+            "description": "The changes param of project-fields, applied in order to the fields read; omit it to check the board as it is",
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "action": {
+                      "type": "string",
+                      "enum": [
+                        "create"
+                      ]
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "options": {
+                      "minItems": 1,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "color": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "description": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "name"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "action",
+                    "name",
+                    "options"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "action": {
+                      "type": "string",
+                      "enum": [
+                        "rename"
+                      ]
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "to": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "action",
+                    "name",
+                    "to"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "action": {
+                      "type": "string",
+                      "enum": [
+                        "delete"
+                      ]
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "action",
+                    "name"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "action": {
+                      "type": "string",
+                      "enum": [
+                        "set-options"
+                      ]
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "options": {
+                      "minItems": 1,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "color": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "description": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "name"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "action",
+                    "name",
+                    "options"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            }
+          },
+          "lanes": {
+            "description": "Values the pecot-lane field must have (the areas of work, in English); omit it when the board has no lanes",
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "reads": {
+            "description": "Results of the official GitHub MCP reads the check needs",
+            "type": "object",
+            "properties": {
+              "fields": {
+                "description": "Result of projects_list with method list_project_fields for the board, with all its fields"
+              }
+            }
+          },
+          "repo": {
+            "description": "Target repository, given explicitly as 'owner/repo'",
+            "type": "string"
+          },
+          "directory": {
+            "description": "Target Git repository (absolute or relative path). Pass the path of its clone when the session directory is not in the target repository",
+            "type": "string"
+          }
+        },
+        "required": [
+          "owner",
+          "project"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "problems": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "issue": {
+                  "description": "Issue the problem belongs to: a batch key or owner/repo/N (omitted when the check covers one target)",
+                  "type": "string"
+                },
+                "field": {
+                  "type": "string",
+                  "description": "Name of the argument that breaks the rule (title, body, issue_fields.<name>, blocked_by.<i>, ...)"
+                },
+                "code": {
+                  "type": "string",
+                  "description": "Kind of the problem (title-prefix, missing-closes, cycle, ...)"
+                },
+                "message": {
+                  "type": "string",
+                  "description": "What is wrong and how to fix it, with the expected value when there is one"
+                },
+                "candidates": {
+                  "description": "Values that would be accepted (omitted when there is no fixed set)",
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "field",
+                "code",
+                "message"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Rules the arguments break; when empty, the arguments can be passed to the write tool as they are"
+          },
+          "deletable": {
+            "description": "Fields on the board after the changes that pecot does not use (pecot-priority, pecot-size, and the old pecot-workflow-<suffix> field next to pecot-status). Deleting one deletes its values on every card, so delete them only after the user approves. Omitted until all the fields are read",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "kind": {
+            "type": "string",
+            "description": "Failure kind (failure only)"
+          },
+          "detail": {
+            "type": "string",
+            "description": "Full failure text: the error message and the guidance lines that follow it (failure only)"
+          },
+          "log": {
+            "type": "string",
+            "description": "Raw output of a child process (failure only; omitted when not captured)"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Warning messages; continuation lines of a message are indented by two spaces (omitted when there is none)"
+          }
+        },
+        "additionalProperties": false,
+        "anyOf": [
+          {
+            "required": [
+              "problems"
+            ]
+          },
+          {
+            "required": [
+              "kind",
+              "detail"
+            ]
+          }
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "project_activate",
+      "title": "Activate project",
+      "description": "Write the project config of an initialized board from the official GitHub MCP reads in reads, and make it the active project. The registered repositories are kept from the existing config. To change repositories or aggregation_repo, edit the config file directly",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "project": {
+            "type": "string",
+            "description": "Board number, or name of a project config (.json can be left out)"
+          },
+          "owner": {
+            "description": "Owner of the board (required unless project is a project config)",
+            "type": "string"
+          },
+          "host": {
+            "description": "GitHub host (required unless project is a project config)",
+            "type": "string"
+          },
+          "reads": {
+            "description": "Results of the official GitHub MCP reads of the board",
+            "type": "object",
+            "properties": {
+              "project": {
+                "description": "Result of projects_get with method get_project for the board"
+              },
+              "fields": {
+                "description": "Result of projects_list with method list_project_fields for the board"
+              }
+            },
+            "additionalProperties": false
+          },
+          "repo": {
+            "description": "Target repository, given explicitly as 'owner/repo'",
+            "type": "string"
+          },
+          "directory": {
+            "description": "Target Git repository (absolute or relative path). Pass the path of its clone when the session directory is not in the target repository",
+            "type": "string"
+          }
+        },
+        "required": [
+          "project"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "project": {
+            "description": "Name of the project config that was made active",
+            "type": "string"
+          },
+          "configPath": {
+            "type": "string",
+            "description": "Path of the project config file"
+          },
+          "change": {
+            "type": "string",
+            "enum": [
+              "create",
+              "update",
+              "unchanged"
+            ],
+            "description": "What happened to the config file"
+          },
+          "config_moved": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "from": {
+                    "type": "string",
+                    "description": "File name of the old project config"
+                  },
+                  "to": {
+                    "type": "string",
+                    "description": "File name the project config was moved to"
+                  }
+                },
+                "required": [
+                  "from",
+                  "to"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The old project config file that was moved to the new name (null when none)"
+          },
+          "kind": {
+            "type": "string",
+            "description": "Failure kind (failure only)"
+          },
+          "detail": {
+            "type": "string",
+            "description": "Full failure text: the error message and the guidance lines that follow it (failure only)"
+          },
+          "log": {
+            "type": "string",
+            "description": "Raw output of a child process (failure only; omitted when not captured)"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Warning messages; continuation lines of a message are indented by two spaces (omitted when there is none)"
+          }
+        },
+        "additionalProperties": false,
+        "anyOf": [
+          {
+            "required": [
+              "configPath",
+              "change",
+              "config_moved"
+            ]
+          },
+          {
+            "required": [
+              "kind",
+              "detail"
+            ]
+          }
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "project_get",
+      "title": "Get project config",
+      "description": "Get the project config of the board that the target repository is registered to: the repository where Epics are created, the registered repositories with their develop and release branches, and the path of the config file. When several boards include the repository, the active one among them is used. Settings that are not registered are null",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "repo": {
+            "description": "Target repository, given explicitly as 'owner/repo'",
+            "type": "string"
+          },
+          "directory": {
+            "description": "Target Git repository (absolute or relative path). Pass the path of its clone when the session directory is not in the target repository",
+            "type": "string"
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "project": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "Name of the project config"
+              },
+              "host": {
+                "type": "string",
+                "description": "GitHub host"
+              },
+              "owner": {
+                "type": "string",
+                "description": "Owner of the board"
+              },
+              "number": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "Number of the board"
+              },
+              "aggregation_repo": {
+                "description": "Repository where Epics are created (null when not set)",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "name",
+              "host",
+              "owner",
+              "number",
+              "aggregation_repo"
+            ],
+            "additionalProperties": false,
+            "description": "Board that the target repository is registered to"
+          },
+          "repositories": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "full_name": {
+                  "type": "string",
+                  "description": "Repository (owner/repo)"
+                },
+                "develop_branch": {
+                  "description": "Develop branch (null when not set)",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "release_branch": {
+                  "description": "Release branch (null when not set)",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "full_name",
+                "develop_branch",
+                "release_branch"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Registered repositories, in registration order"
+          },
+          "configPath": {
+            "type": "string",
+            "description": "Absolute path of the config file that was read"
+          },
+          "kind": {
+            "type": "string",
+            "description": "Failure kind (failure only)"
+          },
+          "detail": {
+            "type": "string",
+            "description": "Full failure text: the error message and the guidance lines that follow it (failure only)"
+          },
+          "log": {
+            "type": "string",
+            "description": "Raw output of a child process (failure only; omitted when not captured)"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Warning messages; continuation lines of a message are indented by two spaces (omitted when there is none)"
+          }
+        },
+        "additionalProperties": false,
+        "anyOf": [
+          {
+            "required": [
+              "project",
+              "repositories",
+              "configPath"
+            ]
+          },
+          {
+            "required": [
+              "kind",
+              "detail"
+            ]
+          }
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "issue_check",
+      "title": "Check Issue",
+      "description": "Check the arguments for issue_write with method create (and the board fields and blocked-by written after it) against the pecot rules before writing: the title prefix and order, the column to place the Issue in, and the prerequisites. A batch gives the order numbers and how each Issue proceeds. Reads and writes nothing on GitHub; pass the results of the official reads in reads.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "method": {
+            "type": "string",
+            "enum": [
+              "create"
+            ],
+            "description": "create, before issue_write with method create (several Issues for a batch, in the order to write)"
+          },
+          "project": {
+            "description": "Name of the project config under .pecot/config/projects (without .json). Without it, the config that includes the target repository; when several do, the active one among them",
+            "type": "string"
+          },
+          "issues": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "description": "In a batch: the name blocked_by and {{issue:key}} of later Issues use for this one",
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "task",
+                    "bug",
+                    "epic",
+                    "tracker"
+                  ],
+                  "description": "pecot kind of the Issue"
+                },
+                "owner": {
+                  "description": "Owner of the repository to write to",
+                  "type": "string"
+                },
+                "repo": {
+                  "description": "Name of the repository to write to",
+                  "type": "string"
+                },
+                "title": {
+                  "description": "Same as issue_write",
+                  "type": "string"
+                },
+                "body": {
+                  "description": "Same as issue_write",
+                  "type": "string"
+                },
+                "type": {
+                  "description": "Same as issue_write: a GitHub Issue type name",
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "Issue type name"
+                    },
+                    {
+                      "type": "null",
+                      "description": "Clears the type"
+                    }
+                  ]
+                },
+                "labels": {
+                  "description": "Same as issue_write",
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "assignees": {
+                  "description": "Same as issue_write",
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "milestone": {
+                  "description": "Same as issue_write",
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "issue_fields": {
+                  "description": "Same as issue_write",
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "field_name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "Name of the Issue field"
+                      },
+                      "value": {
+                        "description": "Value of a text, number or date field",
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "description": "Value of a text or date field"
+                          },
+                          {
+                            "type": "number",
+                            "description": "Value of a number field"
+                          },
+                          {
+                            "type": "boolean",
+                            "description": "Same as issue_write"
+                          }
+                        ]
+                      },
+                      "field_option_name": {
+                        "description": "Option name of a single select field",
+                        "type": "string"
+                      },
+                      "delete": {
+                        "description": "True to clear the field",
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "field_name"
+                    ]
+                  }
+                },
+                "parent_owner": {
+                  "description": "Owner of the repository of the parent Epic; omit with parent_repo when it is in owner/repo",
+                  "type": "string"
+                },
+                "parent_repo": {
+                  "description": "Name of the repository of the parent Epic; omit with parent_owner when it is in owner/repo",
+                  "type": "string"
+                },
+                "parent_issue_number": {
+                  "description": "Number of the parent Epic",
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "blocked_by": {
+                  "description": "Prerequisites to write with issue_dependency_write after the create",
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "issue": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "Prerequisite: owner/repo/N for an existing Issue, or the key of an earlier Issue in the batch"
+                      },
+                      "wait": {
+                        "default": "stack",
+                        "description": "stack (build on its branch; the default) or merge (wait until it is merged)",
+                        "type": "string",
+                        "enum": [
+                          "stack",
+                          "merge"
+                        ]
+                      },
+                      "reason": {
+                        "description": "With wait merge only: why it waits for the merge, in one line",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "issue"
+                    ]
+                  }
+                },
+                "project_fields": {
+                  "description": "Board fields to write with projects_write (update_project_item), including the column (pecot-status)",
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "description": "Name of the board field",
+                        "type": "string"
+                      },
+                      "id": {
+                        "description": "Id of the board field (the id in list_project_fields; same as updated_field.id of projects_write)",
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "value": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "description": "Option name, option id or text"
+                          },
+                          {
+                            "type": "number",
+                            "description": "Number or option id"
+                          },
+                          {
+                            "type": "null",
+                            "description": "Clears the field"
+                          }
+                        ],
+                        "description": "Value as passed to projects_write: an option name or option id for a single select, null to clear"
+                      }
+                    },
+                    "required": [
+                      "value"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "kind"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Arguments of each Issue: the same values passed to the write tools"
+          },
+          "reads": {
+            "description": "Results of the official GitHub MCP reads the check needs",
+            "type": "object",
+            "properties": {
+              "issues": {
+                "description": "Results of issue_read with method get (the structuredContent { issue: ... }, or the Issue object in its text content): the parent Epic and the prerequisites",
+                "type": "array",
+                "items": {}
+              },
+              "sub_issues": {
+                "description": "Results of issue_read with method get_sub_issues for each parent Epic (one entry per page, every page); pass the parent Epic itself in issues",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "parent": {
+                      "type": "string",
+                      "description": "The parent Epic whose sub-issues were read (owner/repo/N)"
+                    },
+                    "result": {
+                      "description": "Result of issue_read with method get_sub_issues"
+                    }
+                  },
+                  "required": [
+                    "parent",
+                    "result"
+                  ]
+                }
+              },
+              "project_items": {
+                "description": "Results of projects_list with method list_project_items (every page): the cards of the prerequisites, to tell a prerequisite in Pending",
+                "type": "array",
+                "items": {}
+              },
+              "project_fields": {
+                "description": "Result of projects_list with method list_project_fields"
+              },
+              "pull_requests": {
+                "description": "Results of pull_request_read with method get: each open or merged pull request that closes a prerequisite (closed_by_pull_requests of issue_read), and those its base branch stacks on; they decide whether the Issue can stack and whether the changes of a closed prerequisite are in the develop branch",
+                "type": "array",
+                "items": {}
+              },
+              "branch_pull_requests": {
+                "description": "Pull requests from each branch other than the develop branch that a pull request of a prerequisite was merged into, to tell whether the change reached the develop branch. When a result has more pages, add each page in order",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "repository": {
+                      "type": "string",
+                      "description": "Repository of the branch (owner/repo)"
+                    },
+                    "branch": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "The branch whose pull requests were read"
+                    },
+                    "result": {
+                      "description": "Result of list_pull_requests with head <owner>:<branch>, state all and perPage 100, without fields. An empty list means that the branch has no pull request"
+                    }
+                  },
+                  "required": [
+                    "repository",
+                    "branch",
+                    "result"
+                  ]
+                }
+              }
+            }
+          },
+          "repo": {
+            "description": "Target repository, given explicitly as 'owner/repo'",
+            "type": "string"
+          },
+          "directory": {
+            "description": "Target Git repository (absolute or relative path). Pass the path of its clone when the session directory is not in the target repository",
+            "type": "string"
+          }
+        },
+        "required": [
+          "method",
+          "issues"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "problems": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "issue": {
+                  "description": "Issue the problem belongs to: a batch key or owner/repo/N (omitted when the check covers one target)",
+                  "type": "string"
+                },
+                "field": {
+                  "type": "string",
+                  "description": "Name of the argument that breaks the rule (title, body, issue_fields.<name>, blocked_by.<i>, ...)"
+                },
+                "code": {
+                  "type": "string",
+                  "description": "Kind of the problem (title-prefix, missing-closes, cycle, ...)"
+                },
+                "message": {
+                  "type": "string",
+                  "description": "What is wrong and how to fix it, with the expected value when there is one"
+                },
+                "candidates": {
+                  "description": "Values that would be accepted (omitted when there is no fixed set)",
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "field",
+                "code",
+                "message"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Rules the arguments break; when empty, the arguments can be passed to the write tool as they are"
+          },
+          "plan": {
+            "description": "How each Issue proceeds, in the order given",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string",
+                  "description": "Key of the Issue (issues[i] when it has none)"
+                },
+                "order": {
+                  "description": "Order number in the title (omitted without a parent Epic, and while reads.sub_issues lacks some of its sub-issues)",
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "blockedBy": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "issue": {
+                        "type": "string",
+                        "description": "Prerequisite: key of an Issue in the batch, or #N / owner/repo#N for an existing Issue"
+                      },
+                      "wait": {
+                        "type": "string",
+                        "enum": [
+                          "stack",
+                          "merge"
+                        ],
+                        "description": "How to wait for the prerequisite"
+                      }
+                    },
+                    "required": [
+                      "issue",
+                      "wait"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "description": "Prerequisites in the order written"
+                },
+                "approach": {
+                  "type": "string",
+                  "enum": [
+                    "alone",
+                    "wait-merge",
+                    "stack",
+                    "join"
+                  ],
+                  "description": "How to proceed"
+                },
+                "stackOn": {
+                  "description": "Prerequisite to stack on (only when approach is stack)",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "key",
+                "blockedBy",
+                "approach"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "stackableChains": {
+            "description": "Stackable chains, each from the bottom; Issues of the batch by key, existing Issues as #N or owner/repo#N (omitted when none)",
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "kind": {
+            "type": "string",
+            "description": "Failure kind (failure only)"
+          },
+          "detail": {
+            "type": "string",
+            "description": "Full failure text: the error message and the guidance lines that follow it (failure only)"
+          },
+          "log": {
+            "type": "string",
+            "description": "Raw output of a child process (failure only; omitted when not captured)"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Warning messages; continuation lines of a message are indented by two spaces (omitted when there is none)"
+          }
+        },
+        "additionalProperties": false,
+        "anyOf": [
+          {
+            "required": [
+              "problems"
+            ]
+          },
+          {
+            "required": [
+              "kind",
+              "detail"
+            ]
+          }
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "issue_judge",
+      "title": "Judge Issue readiness",
+      "description": "Judge whether work can start on each open Issue in the Ready and Blocked columns, except Epics and Trackers, from the current state of its prerequisites. An Issue whose reads are missing is unknown, with the reads to add. Reads and writes nothing on GitHub; pass the results of the official reads in reads.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "reads": {
+            "type": "object",
+            "properties": {
+              "items": {
+                "minItems": 1,
+                "type": "array",
+                "items": {},
+                "description": "Results of projects_list with method list_project_items, every page: pass the field ID of pecot-status in fields"
+              },
+              "fields": {
+                "description": "Result of projects_list with method list_project_fields"
+              },
+              "issues": {
+                "description": "Results of issue_read with method get (the structuredContent { issue: ... }, or the Issue object in its text content): the Ready and Blocked Issues to judge, and their prerequisites",
+                "type": "array",
+                "items": {}
+              },
+              "blocked_by": {
+                "description": "Results of issue_dependency_read with method get_blocked_by: every Ready and Blocked Issue; an Issue without it is judged unknown",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "issue": {
+                      "type": "string",
+                      "description": "The Issue whose blocked-by was read (owner/repo/N)"
+                    },
+                    "result": {
+                      "description": "Result of issue_dependency_read with method get_blocked_by"
+                    }
+                  },
+                  "required": [
+                    "issue",
+                    "result"
+                  ]
+                }
+              },
+              "pull_requests": {
+                "description": "Results of pull_request_read with method get: each open or merged pull request that closes a prerequisite (closed_by_pull_requests of issue_read), and those its base branch stacks on; they decide whether the Issue can stack and whether the changes of a closed prerequisite are in the develop branch",
+                "type": "array",
+                "items": {}
+              },
+              "branch_pull_requests": {
+                "description": "Pull requests from each branch other than the develop branch that a pull request of a prerequisite was merged into, to tell whether the change reached the develop branch. When a result has more pages, add each page in order",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "repository": {
+                      "type": "string",
+                      "description": "Repository of the branch (owner/repo)"
+                    },
+                    "branch": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "The branch whose pull requests were read"
+                    },
+                    "result": {
+                      "description": "Result of list_pull_requests with head <owner>:<branch>, state all and perPage 100, without fields. An empty list means that the branch has no pull request"
+                    }
+                  },
+                  "required": [
+                    "repository",
+                    "branch",
+                    "result"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "items",
+              "fields"
+            ],
+            "description": "Results of the official GitHub MCP reads"
+          },
+          "directory": {
+            "description": "Target Git repository (absolute or relative path). Pass the path of its clone when the session directory is not in the target repository",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reads"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "issues": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "number": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Issue number"
+                },
+                "repository": {
+                  "type": "string",
+                  "description": "Repository (owner/repo)"
+                },
+                "title": {
+                  "type": "string",
+                  "description": "Title of the Issue"
+                },
+                "url": {
+                  "type": "string",
+                  "description": "URL of the Issue"
+                },
+                "readiness": {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "startable",
+                        "stackable",
+                        "blocked",
+                        "unknown"
+                      ],
+                      "description": "Readiness judgment (unknown when a read needed for it is missing)"
+                    },
+                    "stackOn": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "number": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991,
+                              "description": "Issue number to stack on"
+                            },
+                            "repository": {
+                              "type": "string",
+                              "description": "Repository of that Issue (owner/repo)"
+                            },
+                            "branch": {
+                              "type": "string",
+                              "description": "Branch to stack on"
+                            }
+                          },
+                          "required": [
+                            "number",
+                            "repository",
+                            "branch"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Prerequisite to stack on (null unless stackable)"
+                    },
+                    "reason": {
+                      "description": "Code of the reason for blocked (null unless blocked)",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "text": {
+                      "type": "string",
+                      "description": "Readiness in one line: the prerequisites and the reason for blocked, the reads to add for unknown"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "stackOn",
+                    "reason",
+                    "text"
+                  ],
+                  "additionalProperties": false,
+                  "description": "Whether work can start on the Issue"
+                }
+              },
+              "required": [
+                "number",
+                "repository",
+                "title",
+                "url",
+                "readiness"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Open Issues in the Ready and Blocked columns, except Epics and Trackers"
+          },
+          "kind": {
+            "type": "string",
+            "description": "Failure kind (failure only)"
+          },
+          "detail": {
+            "type": "string",
+            "description": "Full failure text: the error message and the guidance lines that follow it (failure only)"
+          },
+          "log": {
+            "type": "string",
+            "description": "Raw output of a child process (failure only; omitted when not captured)"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Warning messages; continuation lines of a message are indented by two spaces (omitted when there is none)"
+          }
+        },
+        "additionalProperties": false,
+        "anyOf": [
+          {
+            "required": [
+              "issues"
+            ]
+          },
+          {
+            "required": [
+              "kind",
+              "detail"
+            ]
+          }
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "session_start",
+      "title": "Record Issue branch",
+      "description": "Record the start of the work on an Issue: the Issue, and the branch and commit the work branch was created from. Replaces the previous record in the worktree, and creates the directory for the check results of the Issue (.pecot/work/<N>)",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "issue_ref": {
+            "type": "string",
+            "description": "Work Issue (owner/repo/123)"
+          },
+          "base": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Base branch the branch was created from, without the remote name (base in the link-branch result)"
+          },
+          "sha": {
+            "type": "string",
+            "description": "Commit the branch was created from (sha in the link-branch result)"
+          },
+          "stacked_on": {
+            "description": "Prerequisite Issue the branch stacks on (owner/repo/N, stacked_on in the branch_check result; omitted when not stacked)",
+            "type": "string"
+          },
+          "repo": {
+            "description": "Target repository, given explicitly as 'owner/repo'",
+            "type": "string"
+          },
+          "directory": {
+            "description": "Target Git repository (absolute or relative path). Pass the path of its clone when the session directory is not in the target repository",
+            "type": "string"
+          }
+        },
+        "required": [
+          "issue_ref",
+          "base",
+          "sha"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "repository": {
+            "type": "string",
+            "description": "Repository of the work Issue (owner/repo)"
+          },
+          "base": {
+            "type": "string",
+            "description": "Base branch the branch starts from"
+          },
+          "stackedOn": {
+            "description": "Issue number whose branch this one is stacked on (omitted when not stacked)",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "issue": {
+            "type": "string",
+            "description": "Work Issue (owner/repo/N)"
+          },
+          "workDirectory": {
+            "type": "string",
+            "description": "Absolute path of the directory for the check results of the Issue"
+          },
+          "kind": {
+            "type": "string",
+            "description": "Failure kind (failure only)"
+          },
+          "detail": {
+            "type": "string",
+            "description": "Full failure text: the error message and the guidance lines that follow it (failure only)"
+          },
+          "log": {
+            "type": "string",
+            "description": "Raw output of a child process (failure only; omitted when not captured)"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Warning messages; continuation lines of a message are indented by two spaces (omitted when there is none)"
+          }
+        },
+        "additionalProperties": false,
+        "anyOf": [
+          {
+            "required": [
+              "repository",
+              "base",
+              "issue",
+              "workDirectory"
+            ]
+          },
+          {
+            "required": [
+              "kind",
+              "detail"
+            ]
+          }
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "session_show",
+      "title": "Show session",
+      "description": "Show the branch, repository, work Issue, prerequisite Issue and the base branch to compare the work against. Calls no GitHub API; when .pecot-base records a branch other than the develop branch, connects to the git remote to read the head of that branch. Read the Issue and the PRs stacked above with the official GitHub MCP",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "project": {
+            "description": "Name of the project config under .pecot/config/projects (without .json). Without it, the config that includes the target repository; when several do, the active one among them",
+            "type": "string"
+          },
+          "repo": {
+            "description": "Target repository, given explicitly as 'owner/repo'",
+            "type": "string"
+          },
+          "directory": {
+            "description": "Target Git repository (absolute or relative path). Pass the path of its clone when the session directory is not in the target repository",
+            "type": "string"
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "branch": {
+            "description": "Current branch; during a rebase, the branch being rebased (omitted when it cannot be read)",
+            "type": "string"
+          },
+          "repository": {
+            "description": "Repository of the git remote (owner/repo; omitted when it cannot be read)",
+            "type": "string"
+          },
+          "activeIssue": {
+            "description": "Work Issue of the session (omitted when there is none)",
+            "type": "object",
+            "properties": {
+              "reference": {
+                "type": "string",
+                "description": "Work Issue found from the git remote and the number that ends the branch name (owner/repo/N, the form issue_ref takes)"
+              }
+            },
+            "required": [
+              "reference"
+            ],
+            "additionalProperties": false
+          },
+          "stack": {
+            "description": "Prerequisite Issue the work is stacked on, from .pecot-base (omitted when not stacked, or when .pecot-base is not a record of the current branch)",
+            "type": "object",
+            "properties": {
+              "branch": {
+                "type": "string",
+                "description": "Branch of the prerequisite Issue that the work branch is stacked on"
+              },
+              "stackedOn": {
+                "type": "string",
+                "description": "Prerequisite Issue (owner/repo/N)"
+              }
+            },
+            "required": [
+              "branch",
+              "stackedOn"
+            ],
+            "additionalProperties": false
+          },
+          "baseBranch": {
+            "description": "Remote branch to compare the work against (remote/branch): the branch the work started from, recorded in .pecot-base, else the develop branch. Omitted when it cannot be decided; warnings then gives the reason and what to do",
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "description": "Failure kind (failure only)"
+          },
+          "detail": {
+            "type": "string",
+            "description": "Full failure text: the error message and the guidance lines that follow it (failure only)"
+          },
+          "log": {
+            "type": "string",
+            "description": "Raw output of a child process (failure only; omitted when not captured)"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Warning messages; continuation lines of a message are indented by two spaces (omitted when there is none)"
+          }
+        },
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "session_finish",
+      "title": "Clean up after merge",
+      "description": "Clean up the local side after a merged PR: check out the develop branch (or worktree-<name> in a Claude Code worktree), bring in the latest develop branch, delete the local head branch and remove the work records. Keeps the branch, its checkout and the records, and says why in warnings, when they have changes that are not in the PR. Leaves another work in the same directory as it is. Also returns the branches stacked on the merged PR to restack. It closes no Issue and moves no card. Reads nothing on GitHub; pass the results of the official reads in reads.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "pr_ref": {
+            "type": "string",
+            "description": "PR reference (`owner/repo/N`, or the short form `N` in the repository of `repo`, or else of the git remote of the current directory)"
+          },
+          "project": {
+            "description": "Name of the project config under .pecot/config/projects (without .json). Without it, the config that includes the target repository; when several do, the active one among them",
+            "type": "string"
+          },
+          "reads": {
+            "type": "object",
+            "properties": {
+              "pull_request": {
+                "description": "Result of pull_request_read with method get for the PR; it must be merged"
+              },
+              "open_pull_requests": {
+                "description": "Results of list_pull_requests with state open and perPage 100, one per page (every page): to find the PRs stacked on the merged PR",
+                "type": "array",
+                "items": {}
+              }
+            },
+            "required": [
+              "pull_request"
+            ],
+            "description": "Results of the official GitHub MCP reads"
+          },
+          "repo": {
+            "description": "Target repository, given explicitly as 'owner/repo'",
+            "type": "string"
+          },
+          "directory": {
+            "description": "Target Git repository (absolute or relative path). Pass the path of its clone when the session directory is not in the target repository",
+            "type": "string"
+          }
+        },
+        "required": [
+          "pr_ref",
+          "reads"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "deletedBranches": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "branch": {
+                  "type": "string",
+                  "description": "Name of the local branch deleted"
+                },
+                "location": {
+                  "type": "string",
+                  "enum": [
+                    "local"
+                  ],
+                  "description": "Always local: the remote branch is deleted on GitHub by the merge settings"
+                }
+              },
+              "required": [
+                "branch",
+                "location"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Local branches deleted"
+          },
+          "restack": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "issue": {
+                  "description": "Issue of the branch (#N, or owner/repo#N in another repository; omitted when the branch name has no Issue number)",
+                  "type": "string"
+                },
+                "branch": {
+                  "type": "string",
+                  "description": "Head branch of the open PR stacked on the merged PR, to restack in its working directory"
+                }
+              },
+              "required": [
+                "branch"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Branches stacked on the merged PR, to restack with pr_restack in their working directories"
+          },
+          "currentBranch": {
+            "description": "Current branch after the local cleanup (omitted when no branch is checked out or the local cleanup was skipped)",
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "description": "Failure kind (failure only)"
+          },
+          "detail": {
+            "type": "string",
+            "description": "Full failure text: the error message and the guidance lines that follow it (failure only)"
+          },
+          "log": {
+            "type": "string",
+            "description": "Raw output of a child process (failure only; omitted when not captured)"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Warning messages; continuation lines of a message are indented by two spaces (omitted when there is none)"
+          }
+        },
+        "additionalProperties": false,
+        "anyOf": [
+          {
+            "required": [
+              "deletedBranches",
+              "restack"
+            ]
+          },
+          {
+            "required": [
+              "kind",
+              "detail"
+            ]
+          }
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true
+      }
+    },
+    {
+      "name": "pr_check",
+      "title": "Check pull request",
+      "description": "Check the arguments for create_pull_request or update_pull_request against the pecot rules before writing: the body closes the Issue of the branch, the base is the branch the work must be merged into, the head branch ends with the Issue number (create), and all the work is committed and pushed (create). Run it in a clone of the repository of the PR, or of its fork, with the head branch checked out. Reads and writes nothing on GitHub; pass the results of the official reads in reads.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "method": {
+            "type": "string",
+            "enum": [
+              "create",
+              "update"
+            ],
+            "description": "create before create_pull_request, update before update_pull_request"
+          },
+          "owner": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Owner of the repository of the PR"
+          },
+          "repo": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Name of the repository of the PR"
+          },
+          "title": {
+            "description": "With create and update: title of the PR, as passed to the write tool",
+            "type": "string"
+          },
+          "head": {
+            "description": "With create: branch of the PR (owner:branch for a branch of a fork)",
+            "type": "string"
+          },
+          "base": {
+            "description": "With create and update: base branch of the PR. When the PR of the branch the head is stacked on is merged, the branch it was merged into. When .pecot-base records a branch with no stacked Issue, that branch. When either branch is deleted from the remote, the branch the PR of the deleted branch was merged into",
+            "type": "string"
+          },
+          "draft": {
+            "description": "With create: whether the PR is a draft",
+            "type": "boolean"
+          },
+          "body": {
+            "description": "With create and update: body of the PR, as passed to the write tool",
+            "type": "string"
+          },
+          "pullNumber": {
+            "description": "With update: number of the PR",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "project": {
+            "description": "Name of the project config under .pecot/config/projects (without .json). Without it, the config that includes the target repository; when several do, the active one among them",
+            "type": "string"
+          },
+          "reads": {
+            "description": "Results of the official GitHub MCP reads the check needs",
+            "type": "object",
+            "properties": {
+              "pull_request": {
+                "description": "With update: the result of pull_request_read with method get for the PR"
+              },
+              "pull_requests": {
+                "description": "The result of list_pull_requests (head owner:<branch>) for the branch the PR is stacked on, which is the base recorded for the head (state all). When the branch its PR was merged into, or the recorded branch with no stacked Issue, is deleted from the remote, add the PRs of the deleted branch to the same array"
+              },
+              "issue": {
+                "description": "With create and update: the result of issue_read with method get for the Issue in the head branch name"
+              }
+            }
+          },
+          "directory": {
+            "description": "Target Git repository (absolute or relative path). Pass the path of its clone when the session directory is not in the target repository",
+            "type": "string"
+          }
+        },
+        "required": [
+          "method",
+          "owner",
+          "repo"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "problems": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "issue": {
+                  "description": "Issue the problem belongs to: a batch key or owner/repo/N (omitted when the check covers one target)",
+                  "type": "string"
+                },
+                "field": {
+                  "type": "string",
+                  "description": "Name of the argument that breaks the rule (title, body, issue_fields.<name>, blocked_by.<i>, ...)"
+                },
+                "code": {
+                  "type": "string",
+                  "description": "Kind of the problem (title-prefix, missing-closes, cycle, ...)"
+                },
+                "message": {
+                  "type": "string",
+                  "description": "What is wrong and how to fix it, with the expected value when there is one"
+                },
+                "candidates": {
+                  "description": "Values that would be accepted (omitted when there is no fixed set)",
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "field",
+                "code",
+                "message"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Rules the arguments break; when empty, the arguments can be passed to the write tool as they are"
+          },
+          "kind": {
+            "type": "string",
+            "description": "Failure kind (failure only)"
+          },
+          "detail": {
+            "type": "string",
+            "description": "Full failure text: the error message and the guidance lines that follow it (failure only)"
+          },
+          "log": {
+            "type": "string",
+            "description": "Raw output of a child process (failure only; omitted when not captured)"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Warning messages; continuation lines of a message are indented by two spaces (omitted when there is none)"
+          }
+        },
+        "additionalProperties": false,
+        "anyOf": [
+          {
+            "required": [
+              "problems"
+            ]
+          },
+          {
+            "required": [
+              "kind",
+              "detail"
+            ]
+          }
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "pr_restack",
+      "title": "Restack branch",
+      "description": "Restack the current branch onto the new position of its base branch. Reads nothing on GitHub; pass the results of the official reads in reads",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "continue": {
+            "default": false,
+            "description": "Continue a restack that stopped on conflicts, after resolving them",
+            "type": "boolean"
+          },
+          "abort": {
+            "default": false,
+            "description": "Abort a restack that stopped on conflicts and go back to the position before it",
+            "type": "boolean"
+          },
+          "project": {
+            "description": "Name of the project config under .pecot/config/projects (without .json). Without it, the config that includes the target repository; when several do, the active one among them",
+            "type": "string"
+          },
+          "reads": {
+            "description": "Results of the official GitHub MCP reads the restack needs",
+            "type": "object",
+            "properties": {
+              "pull_requests": {
+                "description": "For a branch stacked on the branch of a prerequisite Issue: the result of list_pull_requests (head owner:<base branch in .pecot-base>, state all, without fields because the restack needs head.sha) for the branch it is stacked on. When the branch the lower PR was merged into, or the recorded branch with no stacked Issue, is deleted from the remote, add the PRs of the deleted branch to the same array"
+              },
+              "pull_request": {
+                "description": "The result of pull_request_read with method get for the open PR of the current branch; it decides relink"
+              }
+            }
+          },
+          "repo": {
+            "description": "Target repository, given explicitly as 'owner/repo'",
+            "type": "string"
+          },
+          "directory": {
+            "description": "Target Git repository (absolute or relative path). Pass the path of its clone when the session directory is not in the target repository",
+            "type": "string"
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "branch": {
+            "type": "string",
+            "description": "Branch that is restacked"
+          },
+          "base": {
+            "type": "string",
+            "description": "Base branch after the restack. When the lower PR is merged, the branch it was merged into; when that branch is deleted from the remote, the branch the PR of the deleted branch was merged into. When .pecot-base records a branch with no stacked Issue, that branch while it is on the remote, else the branch its PR was merged into"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "up-to-date",
+              "restacked",
+              "synced",
+              "conflict",
+              "aborted"
+            ],
+            "description": "What happened"
+          },
+          "pushed": {
+            "description": "Whether the branch was pushed (only when restacked)",
+            "type": "boolean"
+          },
+          "conflicts": {
+            "description": "Files with conflicts (only on conflict)",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "relink": {
+            "description": "PR to save again with update_pull_request so that GitHub links its closing Issues (only after a restack onto the develop branch, with reads.pull_request)",
+            "type": "object",
+            "properties": {
+              "pullRequest": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "Open PR of the branch whose body closes Issues"
+              },
+              "reason": {
+                "type": "string",
+                "description": "What to write with update_pull_request, and why"
+              }
+            },
+            "required": [
+              "pullRequest",
+              "reason"
+            ],
+            "additionalProperties": false
+          },
+          "kind": {
+            "type": "string",
+            "description": "Failure kind (failure only)"
+          },
+          "detail": {
+            "type": "string",
+            "description": "Full failure text: the error message and the guidance lines that follow it (failure only)"
+          },
+          "log": {
+            "type": "string",
+            "description": "Raw output of a child process (failure only; omitted when not captured)"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Warning messages; continuation lines of a message are indented by two spaces (omitted when there is none)"
+          }
+        },
+        "additionalProperties": false,
+        "anyOf": [
+          {
+            "required": [
+              "branch",
+              "base",
+              "outcome"
+            ]
+          },
+          {
+            "required": [
+              "kind",
+              "detail"
+            ]
+          }
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true
+      }
+    },
+    {
+      "name": "pr_wait",
+      "title": "Wait for PR",
+      "description": "Wait until the checks of a pull request finish (mode ci) or the pull request is merged or closed (mode merge), and return what ended the wait. Reads the pull request, its timeline and the checks of its head commit with the GitHub REST API. A client that supports MCP tasks gets a task at once and the outcome when the wait ends",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "pr_ref": {
+            "type": "string",
+            "description": "PR reference (`owner/repo/N`, or the short form `N` in the repository of `repo`, or else of the git remote of the current directory), or the URL of the pull request"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "ci",
+              "merge"
+            ],
+            "description": "ci: wait until the checks of the head commit finish. merge: wait until the pull request is merged or closed. Both also end on a conflict with the base, a removal from the merge queue and a failed check, or a workflow that failed to start, that is not in allowed_failures. A check that ran again on the same commit is judged by its last run"
+          },
+          "allowed_failures": {
+            "description": "Names of the checks whose failure does not end the wait, such as review. Pass the name of a check run, the context of a commit status, or the name of a workflow that can fail to start. A running check is still waited for",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "interval_seconds": {
+            "description": "Seconds between reads (default: 60)",
+            "type": "number",
+            "minimum": 0.1
+          },
+          "limit_seconds": {
+            "description": "Seconds to wait before the outcome becomes TIMEOUT (default: 1500 when the client supports MCP tasks, 840 otherwise)",
+            "type": "number",
+            "minimum": 0.1
+          },
+          "repo": {
+            "description": "Target repository, given explicitly as 'owner/repo'",
+            "type": "string"
+          },
+          "directory": {
+            "description": "Target Git repository (absolute or relative path). Pass the path of its clone when the session directory is not in the target repository",
+            "type": "string"
+          }
+        },
+        "required": [
+          "pr_ref",
+          "mode"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "MERGED",
+              "CLOSED",
+              "CONFLICTING",
+              "DEQUEUED",
+              "CI_FAILED",
+              "CI_PASSED",
+              "NO_CHECKS",
+              "TIMEOUT"
+            ],
+            "description": "What ended the wait. MERGED, CLOSED, CONFLICTING (conflict with the base), DEQUEUED (removed from the merge queue), CI_FAILED (a check failed or was cancelled, or a workflow failed to start), CI_PASSED, NO_CHECKS (the head commit has no checks) or TIMEOUT"
+          },
+          "pull_request": {
+            "type": "string",
+            "description": "The pull request that was read (owner/repo/N)"
+          },
+          "workflows_failed_to_start": {
+            "description": "Names of the workflows that GitHub could not start, without those in allowed_failures. Only with CI_FAILED",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "kind": {
+            "type": "string",
+            "description": "Failure kind (failure only)"
+          },
+          "detail": {
+            "type": "string",
+            "description": "Full failure text: the error message and the guidance lines that follow it (failure only)"
+          },
+          "log": {
+            "type": "string",
+            "description": "Raw output of a child process (failure only; omitted when not captured)"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Warning messages; continuation lines of a message are indented by two spaces (omitted when there is none)"
+          }
+        },
+        "additionalProperties": false,
+        "anyOf": [
+          {
+            "required": [
+              "outcome",
+              "pull_request"
+            ]
+          },
+          {
+            "required": [
+              "kind",
+              "detail"
+            ]
+          }
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "pr_attachment_render",
+      "title": "Render Markdown",
+      "description": "Render Markdown files the way GitHub shows them and write each as an HTML page with github-markdown-css, to take a screenshot for a pull request. Pushes the files as a temporary branch (pecot-render/<id>) without changing the working tree, the index or HEAD, starts the markdown-render operation of pecot-github-ops with the GitHub REST API and waits for the run",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Paths of the files (absolute, or relative to the target Git repository). Each file goes by its file name, so two files cannot share one. Only .md files"
+          },
+          "destination": {
+            "type": "string",
+            "description": "Directory to write the pages to (absolute, or relative to the target Git repository). <name>.md becomes <name>.html"
+          },
+          "repo": {
+            "description": "Target repository, given explicitly as 'owner/repo'",
+            "type": "string"
+          },
+          "directory": {
+            "description": "Target Git repository (absolute or relative path). Pass the path of its clone when the session directory is not in the target repository",
+            "type": "string"
+          }
+        },
+        "required": [
+          "files",
+          "destination"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "pages": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Absolute paths of the written pages; open them with a file:// URL to take a screenshot"
+          },
+          "run_url": {
+            "type": "string",
+            "description": "URL of the pecot-github-ops run that rendered the Markdown"
+          },
+          "kind": {
+            "type": "string",
+            "description": "Failure kind (failure only)"
+          },
+          "detail": {
+            "type": "string",
+            "description": "Full failure text: the error message and the guidance lines that follow it (failure only)"
+          },
+          "log": {
+            "type": "string",
+            "description": "Raw output of a child process (failure only; omitted when not captured)"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Warning messages; continuation lines of a message are indented by two spaces (omitted when there is none)"
+          }
+        },
+        "additionalProperties": false,
+        "anyOf": [
+          {
+            "required": [
+              "pages",
+              "run_url"
+            ]
+          },
+          {
+            "required": [
+              "kind",
+              "detail"
+            ]
+          }
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false
+      }
+    },
+    {
+      "name": "pr_attachment_create",
+      "title": "Attach images to PR",
+      "description": "Put images into the body of a pull request: each ./<file name> reference in the body becomes the URL of the uploaded image. Attaches nothing when the body has no reference to one of the images. Pushes the files as a temporary branch (pecot-attach/<id>) without changing the working tree, the index or HEAD, starts the pr-attach operation of pecot-github-ops with the GitHub REST API and waits for the run. The repository needs the secret PECOT_ATTACH_TOKEN",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "pr_ref": {
+            "type": "string",
+            "description": "PR reference (`owner/repo/N`, or the short form `N` in the repository of `repo`, or else of the git remote of the current directory), or the URL of the pull request"
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Paths of the files (absolute, or relative to the target Git repository). Each file goes by its file name, so two files cannot share one. The body of the pull request refers to each image as ./<file name>"
+          },
+          "repo": {
+            "description": "Target repository, given explicitly as 'owner/repo'",
+            "type": "string"
+          },
+          "directory": {
+            "description": "Target Git repository (absolute or relative path). Pass the path of its clone when the session directory is not in the target repository",
+            "type": "string"
+          }
+        },
+        "required": [
+          "pr_ref",
+          "files"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "pull_request": {
+            "type": "string",
+            "description": "The pull request whose body got the images (owner/repo/N)"
+          },
+          "attached": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "File names of the attached images. On a failure after the images were sent, the images attached before the failure (omitted after a rate limit or when the body cannot be read). Omitted when the tool stops before sending"
+          },
+          "run_url": {
+            "type": "string",
+            "description": "URL of the pecot-github-ops run that attached the images"
+          },
+          "branch": {
+            "description": "Temporary branch that is still on the remote (failure only). A later run of pecot-github-ops deletes it 24 hours after its commit",
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "description": "Failure kind (failure only)"
+          },
+          "detail": {
+            "type": "string",
+            "description": "Full failure text: the error message and the guidance lines that follow it (failure only)"
+          },
+          "log": {
+            "type": "string",
+            "description": "Raw output of a child process (failure only; omitted when not captured)"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Warning messages; continuation lines of a message are indented by two spaces (omitted when there is none)"
+          }
+        },
+        "additionalProperties": false,
+        "anyOf": [
+          {
+            "required": [
+              "pull_request",
+              "attached",
+              "run_url"
+            ]
+          },
+          {
+            "required": [
+              "kind",
+              "detail"
+            ]
+          }
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false
+      }
+    },
+    {
+      "name": "branch_check",
+      "title": "Check Issue branch",
+      "description": "Check the params for the link-branch operation of pecot-github-ops against the pecot rules before creating the branch: the Issue is open and its prerequisites allow starting, the base is given and, when the branch stacks on a prerequisite, is the branch of its pull request, a prerequisite in review is not in Pending on the board (pass its card), the branch name ends with the Issue number, and the directory (the session directory when omitted) is in the repository of the Issue. Reads and writes nothing on GitHub; pass the results of the official reads in reads.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "owner": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Owner of the repository of the Issue, where the link-branch operation runs"
+          },
+          "repo": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Name of the repository of the Issue"
+          },
+          "issue": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991,
+            "description": "Same as params.issue of link-branch: number of the work Issue"
+          },
+          "branch": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Same as params.branch of link-branch: the full branch name, ending with /<Issue number>"
+          },
+          "base": {
+            "description": "Same as params.base of link-branch: the branch to start from",
+            "type": "string",
+            "minLength": 1
+          },
+          "project": {
+            "description": "Name of the project config under .pecot/config/projects (without .json). Without it, the config that includes the target repository; when several do, the active one among them",
+            "type": "string"
+          },
+          "reads": {
+            "description": "Results of the official GitHub MCP reads the check needs",
+            "type": "object",
+            "properties": {
+              "issues": {
+                "description": "Results of issue_read with method get (the structuredContent { issue: ... }, or the Issue object in its text content): the work Issue and each prerequisite",
+                "type": "array",
+                "items": {}
+              },
+              "blocked_by": {
+                "description": "Results of issue_dependency_read with method get_blocked_by: the work Issue",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "issue": {
+                      "type": "string",
+                      "description": "The Issue whose blocked-by was read (owner/repo/N)"
+                    },
+                    "result": {
+                      "description": "Result of issue_dependency_read with method get_blocked_by"
+                    }
+                  },
+                  "required": [
+                    "issue",
+                    "result"
+                  ]
+                }
+              },
+              "pull_requests": {
+                "description": "Results of pull_request_read with method get: each open or merged pull request that closes a prerequisite (closed_by_pull_requests of issue_read), and those its base branch stacks on; they decide whether the Issue can stack and whether the changes of a closed prerequisite are in the develop branch",
+                "type": "array",
+                "items": {}
+              },
+              "branch_pull_requests": {
+                "description": "Pull requests from each branch other than the develop branch that a pull request of a prerequisite was merged into, to tell whether the change reached the develop branch. When a result has more pages, add each page in order",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "repository": {
+                      "type": "string",
+                      "description": "Repository of the branch (owner/repo)"
+                    },
+                    "branch": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "The branch whose pull requests were read"
+                    },
+                    "result": {
+                      "description": "Result of list_pull_requests with head <owner>:<branch>, state all and perPage 100, without fields. An empty list means that the branch has no pull request"
+                    }
+                  },
+                  "required": [
+                    "repository",
+                    "branch",
+                    "result"
+                  ]
+                }
+              },
+              "project_items": {
+                "description": "Results of projects_list with method list_project_items: the card of each prerequisite in review, to tell a prerequisite in Pending. Needed when the branch stacks on a prerequisite. When a result has more pages, add each page",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "issue": {
+                      "type": "string",
+                      "description": "The prerequisite whose card was read (owner/repo/N)"
+                    },
+                    "result": {
+                      "description": "Result of projects_list with method list_project_items, with the pecot-status field. A result without the card means that the prerequisite is not on the board"
+                    }
+                  },
+                  "required": [
+                    "issue",
+                    "result"
+                  ]
+                }
+              },
+              "project_fields": {
+                "description": "Result of projects_list with method list_project_fields (optional, with project_items)"
+              }
+            }
+          },
+          "directory": {
+            "description": "Target Git repository (absolute or relative path). Pass the path of its clone when the session directory is not in the target repository",
+            "type": "string"
+          }
+        },
+        "required": [
+          "owner",
+          "repo",
+          "issue",
+          "branch"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "problems": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "issue": {
+                  "description": "Issue the problem belongs to: a batch key or owner/repo/N (omitted when the check covers one target)",
+                  "type": "string"
+                },
+                "field": {
+                  "type": "string",
+                  "description": "Name of the argument that breaks the rule (title, body, issue_fields.<name>, blocked_by.<i>, ...)"
+                },
+                "code": {
+                  "type": "string",
+                  "description": "Kind of the problem (title-prefix, missing-closes, cycle, ...)"
+                },
+                "message": {
+                  "type": "string",
+                  "description": "What is wrong and how to fix it, with the expected value when there is one"
+                },
+                "candidates": {
+                  "description": "Values that would be accepted (omitted when there is no fixed set)",
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "field",
+                "code",
+                "message"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Rules the arguments break; when empty, the arguments can be passed to the write tool as they are"
+          },
+          "stacked_on": {
+            "description": "Prerequisite Issue the branch stacks on (owner/repo/N); pass it to session_start. Omitted when the branch starts from the develop branch",
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "description": "Failure kind (failure only)"
+          },
+          "detail": {
+            "type": "string",
+            "description": "Full failure text: the error message and the guidance lines that follow it (failure only)"
+          },
+          "log": {
+            "type": "string",
+            "description": "Raw output of a child process (failure only; omitted when not captured)"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Warning messages; continuation lines of a message are indented by two spaces (omitted when there is none)"
+          }
+        },
+        "additionalProperties": false,
+        "anyOf": [
+          {
+            "required": [
+              "problems"
+            ]
+          },
+          {
+            "required": [
+              "kind",
+              "detail"
+            ]
+          }
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "workflow_install",
+      "title": "Install workflow template",
+      "description": "Write a GitHub Actions workflow template of pecot into the repository",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Name of the workflow template (board-sync, review, handoff, github-ops)"
+          },
+          "check": {
+            "default": false,
+            "description": "Write nothing; check that neither the file in the repository nor the pecot actions in it are older than the bundled template",
+            "type": "boolean"
+          },
+          "force": {
+            "default": false,
+            "description": "Update the file when it already exists: keep the lines between its begin and end markers, and replace the rest with the bundled template",
+            "type": "boolean"
+          },
+          "directory": {
+            "description": "Root of the target Git repository (absolute or relative path; default: the current directory)",
+            "type": "string"
+          },
+          "reads": {
+            "description": "Results of the official GitHub MCP reads",
+            "type": "object",
+            "properties": {
+              "commit": {
+                "description": "Result of get_commit with owner pecotcraft, repo pecot and sha the pecot-actions/v<version> tag the template uses; the template is written with the actions pinned to its sha (not needed with check)"
+              }
+            }
+          },
+          "repo": {
+            "description": "Target repository, given explicitly as 'owner/repo'",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "Path of the workflow file from the repository root"
+          },
+          "version": {
+            "type": "number",
+            "description": "Version of the bundled template"
+          },
+          "installedVersion": {
+            "description": "Version of the file already in the repository; omitted when there is no file or no version marker",
+            "type": "number"
+          },
+          "written": {
+            "type": "boolean",
+            "description": "Whether the file was written (false on check)"
+          },
+          "upToDate": {
+            "description": "With check: whether neither the file in the repository nor the pecot actions in it are older than the bundled template",
+            "type": "boolean"
+          },
+          "removedLines": {
+            "description": "With force: lines of the previous file that are not in the updated file, such as your changes outside the begin and end markers. Lines between the markers are kept. A line that pecot removed from the template since the previous version is listed too",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "kind": {
+            "type": "string",
+            "description": "Failure kind (failure only)"
+          },
+          "detail": {
+            "type": "string",
+            "description": "Full failure text: the error message and the guidance lines that follow it (failure only)"
+          },
+          "log": {
+            "type": "string",
+            "description": "Raw output of a child process (failure only; omitted when not captured)"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Warning messages; continuation lines of a message are indented by two spaces (omitted when there is none)"
+          }
+        },
+        "additionalProperties": false,
+        "anyOf": [
+          {
+            "required": [
+              "path",
+              "version",
+              "written"
+            ]
+          },
+          {
+            "required": [
+              "kind",
+              "detail"
+            ]
+          }
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "workflow_doctor",
+      "title": "Check workflow setup",
+      "description": "Check that the default branch has the workflow file and the repository has the settings the workflow needs, and say how to fix what is missing: the secrets and variables, the permissions of the installation of the GitHub App, and secrets and variables left under previous names. Use it after installing a workflow, or when a workflow does not run. The state comes from the workflow-doctor operation of github-ops in reads.settings; without it the items are skipped and the setup is not ready",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Name of the workflow template (board-sync, review, handoff, github-ops)"
+          },
+          "directory": {
+            "description": "Root of the target Git repository (absolute or relative path; default: the current directory)",
+            "type": "string"
+          },
+          "reads": {
+            "description": "Results of the reads the check needs",
+            "type": "object",
+            "properties": {
+              "settings": {
+                "description": "Result of the workflow-doctor operation of github-ops: the JSON of its PECOT_RESULT line, or its result. Start it with the default branch as ref, because it reads the workflow files of that ref. Omit it, or pass a failed one, when github-ops cannot run yet; the items are then skipped, and detail says how to read them"
+              }
+            }
+          },
+          "repo": {
+            "description": "Target repository, given explicitly as 'owner/repo'",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "repository": {
+            "type": "string",
+            "description": "Repository of the git remote (owner/repo)"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "description": "What was checked: the workflow file on the default branch, its template version, a secret or variable, or the permissions of the installation of the GitHub App (only for a template that uses the App)"
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "ok",
+                    "missing",
+                    "outdated",
+                    "skipped"
+                  ],
+                  "description": "ok, missing, outdated, or skipped (could not be checked; detail says how to check it)"
+                }
+              },
+              "required": [
+                "name",
+                "state"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Checked items in the order of the output lines"
+          },
+          "ready": {
+            "type": "boolean",
+            "description": "Whether every item is ok; false while an item is skipped"
+          },
+          "kind": {
+            "type": "string",
+            "description": "Failure kind (failure only)"
+          },
+          "detail": {
+            "type": "string",
+            "description": "Full failure text: the error message and the guidance lines that follow it (failure only)"
+          },
+          "log": {
+            "type": "string",
+            "description": "Raw output of a child process (failure only; omitted when not captured)"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Warning messages; continuation lines of a message are indented by two spaces (omitted when there is none)"
+          }
+        },
+        "additionalProperties": false,
+        "anyOf": [
+          {
+            "required": [
+              "repository",
+              "items",
+              "ready"
+            ]
+          },
+          {
+            "required": [
+              "kind",
+              "detail"
+            ]
+          }
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "app_create",
+      "title": "Create GitHub App",
+      "description": "Create the GitHub App that the pecot workflows use, through the page that creates an App from a manifest, and set its client ID and private key as GitHub Actions variable and secret (PECOT_WORKFLOW_APP_CLIENT_ID, PECOT_WORKFLOW_APP_PRIVATE_KEY) for repos. The user opens the page from a URL elicitation, presses Create GitHub App on GitHub and continues; the private key never enters the conversation. Needs a client that supports URL elicitation and a gh login that can set the secrets",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "repos": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Repositories whose GitHub Actions read the keys of the App, as 'owner/repo'; one or more, all with the same owner"
+          },
+          "registration": {
+            "description": "Where to set the keys: organization (organization secret and variable shared with repos) or repository (each repository). The keys of a personal account always go to each repository. Default: organization for an organization, repository for a personal account",
+            "type": "string",
+            "enum": [
+              "organization",
+              "repository"
+            ]
+          },
+          "name": {
+            "description": "Suggested name of the App; it can be changed on the page that creates the App (default: pecot-workflow-<owner>)",
+            "type": "string",
+            "minLength": 1
+          },
+          "repo": {
+            "description": "Target repository, given explicitly as 'owner/repo'",
+            "type": "string"
+          },
+          "directory": {
+            "description": "Target Git repository (absolute or relative path). Pass the path of its clone when the session directory is not in the target repository",
+            "type": "string"
+          }
+        },
+        "required": [
+          "repos"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "app": {
+            "type": "object",
+            "properties": {
+              "slug": {
+                "type": "string",
+                "description": "Slug of the created App"
+              },
+              "html_url": {
+                "type": "string",
+                "description": "URL of the App on GitHub"
+              }
+            },
+            "required": [
+              "slug",
+              "html_url"
+            ],
+            "additionalProperties": false,
+            "description": "The created App"
+          },
+          "install_url": {
+            "type": "string",
+            "description": "URL that installs the App on repositories"
+          },
+          "registered": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "target": {
+                  "type": "string",
+                  "enum": [
+                    "organization",
+                    "repository"
+                  ],
+                  "description": "organization: organization secret and variable with repositories as their access; repository: secret and variable of the repository"
+                },
+                "repositories": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Repositories (owner/repo) that read the keys"
+                },
+                "variables": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Names of the Actions variables that were set"
+                },
+                "secrets": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Names of the Actions secrets that were set"
+                }
+              },
+              "required": [
+                "target",
+                "repositories",
+                "variables",
+                "secrets"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Keys that were set, one entry per organization or repository"
+          },
+          "problems": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "elicitation-unsupported",
+                    "invalid-repos",
+                    "repository-unreadable",
+                    "permission-missing",
+                    "already-registered",
+                    "declined",
+                    "timeout",
+                    "state-mismatch",
+                    "conversion-failed",
+                    "owner-mismatch",
+                    "register-failed"
+                  ],
+                  "description": "Why app_create stopped"
+                },
+                "message": {
+                  "type": "string",
+                  "description": "What happened and how to retry"
+                }
+              },
+              "required": [
+                "code",
+                "message"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Why app_create stopped and how to retry; empty on success"
+          },
+          "kind": {
+            "type": "string",
+            "description": "Failure kind (failure only)"
+          },
+          "detail": {
+            "type": "string",
+            "description": "Full failure text: the error message and the guidance lines that follow it (failure only)"
+          },
+          "log": {
+            "type": "string",
+            "description": "Raw output of a child process (failure only; omitted when not captured)"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Warning messages; continuation lines of a message are indented by two spaces (omitted when there is none)"
+          }
+        },
+        "additionalProperties": false,
+        "anyOf": [
+          {
+            "required": [
+              "app",
+              "install_url",
+              "registered",
+              "problems"
+            ]
+          },
+          {
+            "required": [
+              "kind",
+              "detail"
+            ]
+          }
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false
+      }
+    }
+  ]
+}

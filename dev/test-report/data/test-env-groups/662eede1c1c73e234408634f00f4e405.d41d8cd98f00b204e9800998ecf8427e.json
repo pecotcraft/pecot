@@ -1,0 +1,1 @@
+{"id":"662eede1c1c73e234408634f00f4e405.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/project-activate.test.ts#project_activate MCP の data ボードの番号に owner を添えていないと、kind が invalid-input の失敗を返す","name":"ボードの番号に owner を添えていないと、kind が invalid-input の失敗を返す","status":"passed","testResultsByEnv":{"default":"5d857ce5e24a136fcdc6e70aab88b07f"}}

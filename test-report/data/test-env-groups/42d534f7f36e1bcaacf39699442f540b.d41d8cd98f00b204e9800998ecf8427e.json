@@ -1,0 +1,1 @@
+{"id":"42d534f7f36e1bcaacf39699442f540b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/branch_check.feature#前提の Issue が無いと、開発ブランチの `main` を案内する","name":"前提の Issue が無いと、開発ブランチの `main` を案内する","status":"passed","testResultsByEnv":{"default":"539a1198adba1d379ffb89fe9ff5f2d3"}}

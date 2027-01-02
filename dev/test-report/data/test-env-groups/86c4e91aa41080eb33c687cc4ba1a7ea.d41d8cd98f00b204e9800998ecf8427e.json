@@ -1,0 +1,1 @@
+{"id":"86c4e91aa41080eb33c687cc4ba1a7ea.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:tests/dependabot-plans.test.mjs#--base が HEAD~1 なら、更新の commit から plan を作る","name":"--base が HEAD~1 なら、更新の commit から plan を作る","status":"passed","testResultsByEnv":{"default":"510f0cbe12e8ed1981d287ef1d379113"}}

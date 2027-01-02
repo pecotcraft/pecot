@@ -1,0 +1,1 @@
+{"id":"892db5442494ef3b6d7699d7f084620e.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_release_workflow#test_run_cmd_does_not_land_when_nx_fails_before_push","name":"nx release が push の前に失敗すると、main を変更せずに、同じ終了コードで終了する","status":"passed","testResultsByEnv":{"default":"3e7db39a8558f0c3b6d4f9377c3891c7"}}

@@ -1,0 +1,1 @@
+{"id":"ddb90f0bb5fc2831958a68394ed72f46.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/pt-mcp-common.feature#暗号化されない通信の URL でキュー order-events を指定すると、入力の誤りを伝えるエラーになる","name":"暗号化されない通信の URL でキュー order-events を指定すると、入力の誤りを伝えるエラーになる","status":"passed","testResultsByEnv":{"default":"9161dc01ae77b4413bee611df0267e22"}}

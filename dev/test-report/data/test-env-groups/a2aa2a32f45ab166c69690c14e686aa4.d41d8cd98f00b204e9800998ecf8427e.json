@@ -1,0 +1,1 @@
+{"id":"a2aa2a32f45ab166c69690c14e686aa4.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_board_sync#test_agent_decrypt_deny_exempts_only_lambda","name":"kms:Decrypt の拒否は、Lambda 経由の復号だけを例外にする","status":"passed","testResultsByEnv":{"default":"e192b977eedc8ce42956de086157adef"}}

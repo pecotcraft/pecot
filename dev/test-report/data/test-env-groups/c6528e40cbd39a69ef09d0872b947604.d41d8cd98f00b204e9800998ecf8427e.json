@@ -1,0 +1,1 @@
+{"id":"c6528e40cbd39a69ef09d0872b947604.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-pr-wait.feature#`test` の成功の後に実行する `deploy` のチェックがまだ無いと、`deploy` の完了の後に、CI の成功を返す","name":"`test` の成功の後に実行する `deploy` のチェックがまだ無いと、`deploy` の完了の後に、CI の成功を返す","status":"passed","testResultsByEnv":{"default":"15642c7795402cd6314dcf50e42f7e59"}}

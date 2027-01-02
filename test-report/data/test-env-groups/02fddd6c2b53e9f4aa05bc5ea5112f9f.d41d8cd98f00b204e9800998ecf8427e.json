@@ -1,0 +1,1 @@
+{"id":"02fddd6c2b53e9f4aa05bc5ea5112f9f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-test.feature#マージキューの PR が影響するテストスイートにシステム統合テストのシナリオしか無いと、そのテストスイートを実行しない","name":"マージキューの PR が影響するテストスイートにシステム統合テストのシナリオしか無いと、そのテストスイートを実行しない","status":"passed","testResultsByEnv":{"default":"010c96bb53b6a6888fd2f571fdf1459e"}}

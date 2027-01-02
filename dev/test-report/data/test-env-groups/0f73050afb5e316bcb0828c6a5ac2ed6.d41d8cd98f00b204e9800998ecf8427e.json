@@ -1,0 +1,1 @@
+{"id":"0f73050afb5e316bcb0828c6a5ac2ed6.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_pages_release#test_build_assembles_each_unit_at_its_root","name":"リリース版の build は、targets.json の root を持つ単位を、その root の場所で差し替える","status":"passed","testResultsByEnv":{"default":"603beae4bce51d41fb2baaf363f41c4d"}}

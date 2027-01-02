@@ -1,0 +1,1 @@
+{"id":"4a60e4624b8e5192dd3eabc9951b1d77.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/test-features.test.ts#testFeatures --project ci --tag を指定すると、そのタグのある Scenario だけを default の profile に渡す","name":"--tag を指定すると、そのタグのある Scenario だけを default の profile に渡す","status":"passed","testResultsByEnv":{"default":"fc733323826440c638cf0bd5088b3cd7"}}

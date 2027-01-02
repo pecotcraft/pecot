@@ -1,0 +1,20 @@
+==> 監査先の advisory 応答を確認 (canary minimist)
+==> 配布ツリーの依存を解決 (npm install --package-lock-only)
+==> 配布ツリーの依存を監査 (registry https://registry.npmjs.org/)
+==> 永続層の依存を解決 (npm install --package-lock-only)
+==> 永続層の依存を監査 (registry https://registry.npmjs.org/)
+配布ツリー: 519 パッケージ / critical 0 / high 0 / moderate 0 / low 0 / info 0 / 例外 0 件 / 指紋 882d7d23acf16dc286e2c149bee0be7c2d7cb3d02f28aff086eb95cb4667cc3b
+永続層: 836 パッケージ / critical 1 / high 1 / moderate 0 / low 0 / info 0 / 例外 0 件 / 指紋 27e20f310b164ffcd9206b381941929cd626c658258999edab2c00b2c49c411f
+registry https://registry.npmjs.org/
+配布ツリー: 519 パッケージ / critical 0 / high 0 / moderate 0 / low 0 / info 0 / 例外 0 件 / 指紋 882d7d23acf16dc286e2c149bee0be7c2d7cb3d02f28aff086eb95cb4667cc3b
+永続層: 836 パッケージ / critical 1 / high 1 / moderate 0 / low 0 / info 0 / 例外 0 件 / 指紋 27e20f310b164ffcd9206b381941929cd626c658258999edab2c00b2c49c411f
+registry https://registry.npmjs.org/
+配布ツリーの例外未適用: GHSA-fc5q-39xc-vjpf picomatch
+配布ツリーの例外未適用: GHSA-fc5q-39xc-vjpf picomatch
+永続層の例外未適用: GHSA-fc5q-39xc-vjpf picomatch
+永続層の例外未適用: GHSA-fc5q-39xc-vjpf picomatch
+ERROR: 永続層: high 以上の脆弱なパッケージ 2 件
+  minimist (critical)
+    - Prototype Pollution in minimist https://github.com/advisories/GHSA-xvch-5gv4-984h
+  vite (high)
+    - vite allows server.fs.deny bypass https://github.com/advisories/GHSA-93m4-6634-74q7

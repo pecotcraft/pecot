@@ -1,0 +1,1 @@
+{"id":"dda1279bf4439cecbabf3e140bb43117.144e6696afdcadbf36260f0d23b614f0","fullName":"tools.ci.tests.test_report_generate#test_bad_latest_stops_with_a_message","name":"材料の latest の形式が twice のとき、テストスイートの名前とメッセージを表示して失敗する","status":"passed","testResultsByEnv":{"default":"999aa99f3a7d7d76b256bbbce80b3791"}}

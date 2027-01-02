@@ -1,0 +1,1 @@
+{"id":"e38fb14e15db169c51679074c9fbec41.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-workflow-test-report.feature#pecot-workflow にシナリオ・ID があるテスト・ID の無いテストの結果があると、重大度をすべて normal で表示する","name":"pecot-workflow にシナリオ・ID があるテスト・ID の無いテストの結果があると、重大度をすべて normal で表示する","status":"passed","testResultsByEnv":{"default":"24dc1eeaa572f87172e7fb4e7d93f44b"}}

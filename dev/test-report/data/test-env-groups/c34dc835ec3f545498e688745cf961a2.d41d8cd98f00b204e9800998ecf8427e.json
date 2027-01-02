@@ -1,0 +1,1 @@
+{"id":"c34dc835ec3f545498e688745cf961a2.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/docs-site-src:tests/definitions.test.ts#prose（人が書く欄の言語） prose が ja でも、決まった値を書いた stdin・diagnostics・on_error は検証エラーにしない","name":"prose が ja でも、決まった値を書いた stdin・diagnostics・on_error は検証エラーにしない","status":"passed","testResultsByEnv":{"default":"2576c56b3e1c16a4089ffc00ebf0bb0e"}}

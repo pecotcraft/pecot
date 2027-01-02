@@ -1,0 +1,4 @@
+workflow-core
+==========================
+
+.. iface-project:: workflow-core

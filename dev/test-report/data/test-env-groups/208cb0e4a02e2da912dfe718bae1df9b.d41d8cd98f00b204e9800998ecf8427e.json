@@ -1,0 +1,1 @@
+{"id":"208cb0e4a02e2da912dfe718bae1df9b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/project-check.test.ts#project_check pecot-status の欄が無いと、作成する選択肢の色と説明も案内する","name":"pecot-status の欄が無いと、作成する選択肢の色と説明も案内する","status":"passed","testResultsByEnv":{"default":"86ab8ebd2c3f13351198eb9ef8372d13"}}

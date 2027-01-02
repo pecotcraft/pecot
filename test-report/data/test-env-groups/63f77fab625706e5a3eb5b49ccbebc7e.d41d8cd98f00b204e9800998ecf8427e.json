@@ -1,0 +1,1 @@
+{"id":"63f77fab625706e5a3eb5b49ccbebc7e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/text-rules-src:features/text-rules-external-interface.feature#コードの文字列で違反の前に改行と「あ」のエスケープがあると、コードでの違反の位置を出力する","name":"コードの文字列で違反の前に改行と「あ」のエスケープがあると、コードでの違反の位置を出力する","status":"passed","testResultsByEnv":{"default":"295968850ff77888f5cb926fd9669919"}}

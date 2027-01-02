@@ -1,0 +1,1 @@
+{"id":"44578212e48ceb563431f89e0772eb53.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/domain/evidence-xlsx/tests/log-table.test.ts#splitRows 上限ちょうどの行数は 1 枚、1 行超えると 2 枚に分ける","name":"上限ちょうどの行数は 1 枚、1 行超えると 2 枚に分ける","status":"passed","testResultsByEnv":{"default":"26fee79ea39fe656fc751efccea06db4"}}

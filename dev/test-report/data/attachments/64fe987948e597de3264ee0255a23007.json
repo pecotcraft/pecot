@@ -1,0 +1,29 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "2 item(s) of workflow review could not be checked\n  the files on the default branch, the secrets and the variables were not read; pecot-github-ops.yml reads them, also before the GitHub App is set up\n  the working tree does not have pecot-github-ops.yml; when the default branch does not have it either, call workflow_install with name: \"github-ops\", then merge it into the default branch\n  then start pecot-github-ops.yml with actions_run_trigger (method run_workflow, the default branch as ref, operation workflow-doctor)\n  and pass the JSON of its PECOT_RESULT line to workflow_doctor as reads.settings"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"not-ready\",\"detail\":\"2 item(s) of workflow review could not be checked\\n  the files on the default branch, the secrets and the variables were not read; pecot-github-ops.yml reads them, also before the GitHub App is set up\\n  the working tree does not have pecot-github-ops.yml; when the default branch does not have it either, call workflow_install with name: \\\"github-ops\\\", then merge it into the default branch\\n  then start pecot-github-ops.yml with actions_run_trigger (method run_workflow, the default branch as ref, operation workflow-doctor)\\n  and pass the JSON of its PECOT_RESULT line to workflow_doctor as reads.settings\",\"repository\":\"acme/demo\",\"items\":[{\"name\":\".github/workflows/pecot-review.yml\",\"state\":\"skipped\"},{\"name\":\"secret CLAUDE_CODE_OAUTH_TOKEN or variables PECOT_AGENT_ANTHROPIC_*\",\"state\":\"skipped\"}],\"ready\":false}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "not-ready",
+    "detail": "2 item(s) of workflow review could not be checked\n  the files on the default branch, the secrets and the variables were not read; pecot-github-ops.yml reads them, also before the GitHub App is set up\n  the working tree does not have pecot-github-ops.yml; when the default branch does not have it either, call workflow_install with name: \"github-ops\", then merge it into the default branch\n  then start pecot-github-ops.yml with actions_run_trigger (method run_workflow, the default branch as ref, operation workflow-doctor)\n  and pass the JSON of its PECOT_RESULT line to workflow_doctor as reads.settings",
+    "repository": "acme/demo",
+    "items": [
+      {
+        "name": ".github/workflows/pecot-review.yml",
+        "state": "skipped"
+      },
+      {
+        "name": "secret CLAUDE_CODE_OAUTH_TOKEN or variables PECOT_AGENT_ANTHROPIC_*",
+        "state": "skipped"
+      }
+    ],
+    "ready": false
+  },
+  "isError": true
+}

@@ -1,0 +1,9 @@
+==> @pecot/tools-mcp 配布ツリーを構築 (version=1.2.3 / dry-run=false)
+==> pnpm install --frozen-lockfile (cwd=/tmp/ci-features-mcp-release-hSHs2z/repository)
+==> pnpm --filter @pecot/pecot-tools-cli run build
+manifest 生成: @pecot/tools-mcp@1.2.3 / deps 2 件
+==> npm レジストリから依存を解決し、配布ツリーに同梱
+==> 配布ツリーの指紋: 92c18a5076d2adbcb3ae4a66edfba66a6fe1495bbd32251f6558f3bd0c48d2b9
+ERROR: 監査した依存ツリーと配布ツリーが一致しません（監査 ed4fb8139ac145e6f0ad360d0479a80ea85c98d2fc5f653571e1a565675e1554 / 配布 92c18a5076d2adbcb3ae4a66edfba66a6fe1495bbd32251f6558f3bd0c48d2b9）。
+       次を実行すると、脆弱性を確認し直して、tgz を Release に添付します。
+       gh workflow run attach-mcp-tgz.yml -f tag=pecot-tools-v1.2.3 --ref main -R acme-labs/example-repo

@@ -1,0 +1,1 @@
+{"id":"18823659bf67e4a37c14d41aa46af4cd.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:packages/pecot-actions/features/pa-command-issue-surface-extract.feature#API のバージョンを指定しないと、pecot の action が使用するバージョンのスキーマから一覧を作成する","name":"API のバージョンを指定しないと、pecot の action が使用するバージョンのスキーマから一覧を作成する","status":"passed","testResultsByEnv":{"default":"be9d6b1cb41ffa0739b01e1457e6be35"}}

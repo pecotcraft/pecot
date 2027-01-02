@@ -1,0 +1,1 @@
+{"id":"3452a44b1d60d1de3b908168fe69647a.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:libs/actions/features/pecot-review.feature#bot の指摘の一覧がある PR に commit を push すると、PR はレビューされずに、ワークフローの実行が成功する","name":"bot の指摘の一覧がある PR に commit を push すると、PR はレビューされずに、ワークフローの実行が成功する","status":"passed","testResultsByEnv":{"default":"02287e0bc8f3b3fa17b61785518860d5"}}

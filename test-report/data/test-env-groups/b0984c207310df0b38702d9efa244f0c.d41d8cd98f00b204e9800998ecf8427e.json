@@ -1,0 +1,1 @@
+{"id":"b0984c207310df0b38702d9efa244f0c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/pecot-tools-external-interface.feature#AWS が返す情報に定義されていない項目 FutureField があると、その項目を除いて返し、除いたことを通知する","name":"AWS が返す情報に定義されていない項目 FutureField があると、その項目を除いて返し、除いたことを通知する","status":"passed","testResultsByEnv":{"default":"d705f26b7bc36b7145b21fc518bcffb8"}}

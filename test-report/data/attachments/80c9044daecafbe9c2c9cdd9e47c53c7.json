@@ -1,0 +1,10 @@
+[
+  "pecot-actions:build",
+  "pecot-actions:install",
+  "pecot-actions:lint",
+  "pecot-actions:lint-dist",
+  "pecot-actions:lint-interface",
+  "pecot:install",
+  "workflow-core:build",
+  "workflow-core:install"
+]

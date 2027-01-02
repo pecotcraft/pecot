@@ -1,0 +1,1 @@
+{"id":"9c305745046f10776bc5ef93ff1e43fd.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/pecot-tools-external-interface.feature#等号を含む 2 つの出力先を指定すると、どちらの出力先でもクエリを開始し、クエリの ID を返す","name":"等号を含む 2 つの出力先を指定すると、どちらの出力先でもクエリを開始し、クエリの ID を返す","status":"passed","testResultsByEnv":{"default":"79e8991513162315938848db6e6f3e56"}}

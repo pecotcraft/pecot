@@ -1,0 +1,1 @@
+{"id":"488effe7d96ccec392d41dfd54458c56.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:packages/pecot-actions/features/pa-action-release-check.feature#トークンが Dependabot の alert の読み取りを許可されていないと、step を失敗とせず、アクセスの拒否を警告する","name":"トークンが Dependabot の alert の読み取りを許可されていないと、step を失敗とせず、アクセスの拒否を警告する","status":"passed","testResultsByEnv":{"default":"3d975d61449d7adb19fba9d702d86061"}}

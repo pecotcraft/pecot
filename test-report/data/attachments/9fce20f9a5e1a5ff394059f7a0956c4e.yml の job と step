@@ -1,0 +1,27 @@
+[
+  {
+    "id": "finish",
+    "result": "success",
+    "steps": [
+      {
+        "name": "Checkout",
+        "outcome": "success",
+        "conclusion": "success",
+        "outputs": {},
+        "inputs": {},
+        "log": ""
+      },
+      {
+        "name": "Finish the merged PR",
+        "outcome": "success",
+        "conclusion": "success",
+        "outputs": {},
+        "inputs": {
+          "token": "board-token",
+          "pr": "21"
+        },
+        "log": "::add-mask::board-token\nReadiness changed:\n- #13 stackable on #12 -> startable\n- #14 stackable on #12 -> startable\n- #15 stackable on #12 -> startable\ncount: Issues to close: 1\nclosed: Issue #12\nmoved: #13 Blocked -> Ready (startable)\nmoved: #14 Blocked -> Ready (startable)\nmoved: #15 Blocked -> Ready (startable)\n"
+      }
+    ]
+  }
+]

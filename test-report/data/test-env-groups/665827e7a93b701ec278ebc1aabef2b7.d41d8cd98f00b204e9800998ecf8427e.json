@@ -1,0 +1,1 @@
+{"id":"665827e7a93b701ec278ebc1aabef2b7.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/infra/drawio/tests/shape-index.test.ts#loadShapeIndex aws の s3 を検索すると、先頭が Simple Storage Service (S3) になる","name":"aws の s3 を検索すると、先頭が Simple Storage Service (S3) になる","status":"passed","testResultsByEnv":{"default":"5702b11a744cbc42f1173e0c33fd3334"}}

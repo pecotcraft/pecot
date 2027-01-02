@@ -1,0 +1,1 @@
+{"id":"de1610a37f25cf5238a9a440d84961a4.ec2e9e6fa8c46ca6c2e43bd765c62b43","fullName":"tools.ci.tests.test_gh_command#test_resends_reads","name":"読み取りに一時的なエラーが返ると、1・4・9 秒の後に再送する: ['api', 'repos/o/r']","status":"passed","testResultsByEnv":{"default":"b31e09a1bc94952640f85ab2b4492703"}}

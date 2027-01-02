@@ -1,0 +1,1 @@
+{"id":"b39cd1ee99066145b1ee95697135b0ce.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pr_restack.feature#スタックし直しの停止を利用者が中止し、別の rebase を開始した後に続行すると、利用者の rebase を変更しない","name":"スタックし直しの停止を利用者が中止し、別の rebase を開始した後に続行すると、利用者の rebase を変更しない","status":"passed","testResultsByEnv":{"default":"1eac4cf54da5c74787b8061de8555d95"}}

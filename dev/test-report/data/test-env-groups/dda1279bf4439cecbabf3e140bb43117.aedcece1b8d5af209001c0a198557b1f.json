@@ -1,0 +1,1 @@
+{"id":"dda1279bf4439cecbabf3e140bb43117.aedcece1b8d5af209001c0a198557b1f","fullName":"tools.ci.tests.test_report_generate#test_bad_latest_stops_with_a_message","name":"材料の latest の形式が empty-artifact のとき、テストスイートの名前とメッセージを表示して失敗する","status":"passed","testResultsByEnv":{"default":"95d4b7f8e248ae63a1daafe52b5fd040"}}

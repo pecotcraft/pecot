@@ -1,0 +1,1 @@
+{"id":"78eefaf68c8c805012773c7817394eaf.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/github-requests.test.ts#githubRequests 添付の失敗で空のファイルが残ると、そのファイルを削除してから再送する","name":"添付の失敗で空のファイルが残ると、そのファイルを削除してから再送する","status":"passed","testResultsByEnv":{"default":"0ae6b673caec4519bc26062ee30dc792"}}

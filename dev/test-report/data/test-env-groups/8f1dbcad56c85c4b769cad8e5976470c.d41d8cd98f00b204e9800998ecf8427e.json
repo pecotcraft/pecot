@@ -1,0 +1,1 @@
+{"id":"8f1dbcad56c85c4b769cad8e5976470c.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:packages/pecot-actions/features/pa-action-common.feature#REST API のレート制限の残りが 0 だと、PR を読み取らずに、レビューの終了の処理は失敗する","name":"REST API のレート制限の残りが 0 だと、PR を読み取らずに、レビューの終了の処理は失敗する","status":"passed","testResultsByEnv":{"default":"9ee17b4dc63bbee0aa2ec152422264b3"}}

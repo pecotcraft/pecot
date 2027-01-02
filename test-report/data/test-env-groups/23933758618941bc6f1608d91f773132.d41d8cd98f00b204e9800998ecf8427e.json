@@ -1,0 +1,1 @@
+{"id":"23933758618941bc6f1608d91f773132.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/drawio_create.feature#テーマの本文の書体が実行環境に無くても、PNG の文字をその書体で描画する","name":"テーマの本文の書体が実行環境に無くても、PNG の文字をその書体で描画する","status":"passed","testResultsByEnv":{"default":"829d100d488770645a816b6e5a413179"}}

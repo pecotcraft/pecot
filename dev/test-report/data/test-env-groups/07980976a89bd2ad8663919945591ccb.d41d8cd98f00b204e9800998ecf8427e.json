@@ -1,0 +1,1 @@
+{"id":"07980976a89bd2ad8663919945591ccb.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/pr-restack.test.ts#pr_restack MCP の data マージの後のスタックし直しで失われる変更 マージ済みの PR の head が読み取りの結果に無い 場合は、ブランチを変更せずに失敗する","name":"マージ済みの PR の head が読み取りの結果に無い 場合は、ブランチを変更せずに失敗する","status":"passed","testResultsByEnv":{"default":"86740b2bff76fb37bd369a0f07b6e9d0"}}

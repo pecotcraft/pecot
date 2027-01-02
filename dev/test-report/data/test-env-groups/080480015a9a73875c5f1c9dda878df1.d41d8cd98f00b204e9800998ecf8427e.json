@@ -1,0 +1,1 @@
+{"id":"080480015a9a73875c5f1c9dda878df1.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_pages_workflows#test_release_resolves_sources_from_full_history","name":"リリース版は、全履歴を取得して材料を求める","status":"passed","testResultsByEnv":{"default":"5486f6dd48149653c169a531b4975e64"}}

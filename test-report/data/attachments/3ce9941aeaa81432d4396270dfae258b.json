@@ -1,0 +1,29 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "generated evidence xlsx: /home/vscode/.cache/pecot/scenario-runs/20261231T165423-7eccf8be/work/evidence.xlsx (1 items; 0 annotations; 0 logs; 2 skipped)"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"result\",\"outPath\":\"/home/vscode/.cache/pecot/scenario-runs/20261231T165423-7eccf8be/work/evidence.xlsx\",\"items\":1,\"annotations\":0,\"logs\":0,\"skipped\":[{\"path\":\"/home/vscode/.cache/pecot/scenario-runs/20261231T165423-7eccf8be/work/missing.png\",\"reason\":\"not-found\"},{\"path\":\"/home/vscode/.cache/pecot/scenario-runs/20261231T165423-7eccf8be/work/app.log\",\"reason\":\"image-skipped\"}]}"
+    }
+  ],
+  "structuredContent": {
+    "event": "result",
+    "outPath": "/home/vscode/.cache/pecot/scenario-runs/20261231T165423-7eccf8be/work/evidence.xlsx",
+    "items": 1,
+    "annotations": 0,
+    "logs": 0,
+    "skipped": [
+      {
+        "path": "/home/vscode/.cache/pecot/scenario-runs/20261231T165423-7eccf8be/work/missing.png",
+        "reason": "not-found"
+      },
+      {
+        "path": "/home/vscode/.cache/pecot/scenario-runs/20261231T165423-7eccf8be/work/app.log",
+        "reason": "image-skipped"
+      }
+    ]
+  }
+}

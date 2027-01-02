@@ -1,0 +1,23 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "issue_ref: the repository of the work Issue (acme/demo) differs from the git remote of the directory (acme/other)\n  call session_start with directory: <path of a clone of acme/demo>"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"invalid-input\",\"detail\":\"issue_ref: the repository of the work Issue (acme/demo) differs from the git remote of the directory (acme/other)\\n  call session_start with directory: <path of a clone of acme/demo>\"}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "invalid-input",
+    "detail": "issue_ref: the repository of the work Issue (acme/demo) differs from the git remote of the directory (acme/other)\n  call session_start with directory: <path of a clone of acme/demo>"
+  },
+  "isError": true
+}

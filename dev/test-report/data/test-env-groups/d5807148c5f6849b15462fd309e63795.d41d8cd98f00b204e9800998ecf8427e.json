@@ -1,0 +1,1 @@
+{"id":"d5807148c5f6849b15462fd309e63795.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:packages/pecot-actions/features/pa-action-board-sync.feature#GitHub がボードの読み取りにエラーを返すと、ボードを変更せずに、step は失敗する","name":"GitHub がボードの読み取りにエラーを返すと、ボードを変更せずに、step は失敗する","status":"passed","testResultsByEnv":{"default":"d708591038b2cea476558a5cc2f29179"}}

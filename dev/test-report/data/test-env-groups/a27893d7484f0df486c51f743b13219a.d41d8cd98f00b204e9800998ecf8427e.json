@@ -1,0 +1,1 @@
+{"id":"a27893d7484f0df486c51f743b13219a.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_find_pr_ci_base#test_fork_pr","name":"fork の PR だと、fork の PR の理由を出力する","status":"passed","testResultsByEnv":{"default":"053638758053ac19e83fcadee11c11ed"}}

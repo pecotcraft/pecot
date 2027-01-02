@@ -1,0 +1,1 @@
+{"id":"1c85a5fc1d491829e569062c12af5c4d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/forward-request.test.ts#forwardRequest 404 が返ると、再送せずに 404 を返す","name":"404 が返ると、再送せずに 404 を返す","status":"passed","testResultsByEnv":{"default":"94afc5974b8df0a9cf0d820bcc2d4747"}}

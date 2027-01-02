@@ -1,0 +1,6 @@
+[
+  "ci:test-features",
+  "ci:test-features-github",
+  "ci:test-lib",
+  "ci:test-repo"
+]

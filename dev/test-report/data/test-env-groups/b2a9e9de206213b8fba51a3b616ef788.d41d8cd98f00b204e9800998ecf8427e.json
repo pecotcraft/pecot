@@ -1,0 +1,1 @@
+{"id":"b2a9e9de206213b8fba51a3b616ef788.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_nx_task_cache#test_release_keeps_zero_major_versions_as_before_nx_24","name":"リリースの設定は、0.x の版の上げ方を nx 22 と同じにする","status":"passed","testResultsByEnv":{"default":"b5b2745442ef8cc62b7edf19602aad35"}}

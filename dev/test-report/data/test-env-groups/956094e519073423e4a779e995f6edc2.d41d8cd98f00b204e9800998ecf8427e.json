@@ -1,0 +1,1 @@
+{"id":"956094e519073423e4a779e995f6edc2.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/github-ops-runs.test.ts#githubOpsRuns 一時ブランチが無い操作は、再実行の前にブランチを作成しない","name":"一時ブランチが無い操作は、再実行の前にブランチを作成しない","status":"passed","testResultsByEnv":{"default":"93627d0dfae420f05a1d148e5f75b3d9"}}

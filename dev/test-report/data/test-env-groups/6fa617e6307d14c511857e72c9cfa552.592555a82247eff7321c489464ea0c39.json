@@ -1,0 +1,1 @@
+{"id":"6fa617e6307d14c511857e72c9cfa552.592555a82247eff7321c489464ea0c39","fullName":"tools.ci.tests.test_allure_report_labels#test_layer_label_from_mark","name":"tools/ci/src/test_report/pytest/pecot_fixtures.py の conftest は、テストのファイルに system_integration のマークがあると、layer に system-integration を付ける","status":"passed","testResultsByEnv":{"default":"539a786647f1d4d4474238370752fb54"}}

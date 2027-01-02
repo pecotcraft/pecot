@@ -1,0 +1,1 @@
+{"id":"2ab81cc35ea533e915757d610ef3e51d.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_report_generate#test_sources_run_fails_on_missing_lane_without_running_allure","name":"`--sources` で指定したテストスイートの結果が不足すると、`allure generate` を起動せずに失敗する","status":"passed","testResultsByEnv":{"default":"e442a865547b0331a79c7fa59f71f3f5"}}

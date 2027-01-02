@@ -1,0 +1,1 @@
+{"id":"8b98ccb3b8930ac646bc77181c6377ce.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-project-get.feature#GitHub の remote が無いリポジトリで設定を取得すると、リポジトリの指定を案内する","name":"GitHub の remote が無いリポジトリで設定を取得すると、リポジトリの指定を案内する","status":"passed","testResultsByEnv":{"default":"fc201fc90d88498dab63b561ebee03f9"}}

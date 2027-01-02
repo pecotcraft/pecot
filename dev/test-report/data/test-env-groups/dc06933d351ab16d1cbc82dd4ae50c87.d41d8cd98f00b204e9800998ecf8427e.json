@@ -1,0 +1,1 @@
+{"id":"dc06933d351ab16d1cbc82dd4ae50c87.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/infra/slidev-to-pptx/tests/pipeline.test.ts#convertToPptx ノートのあるスライドが slides.md と異なる 場合は、発表者ノートの警告を記録して変換を続ける","name":"ノートのあるスライドが slides.md と異なる 場合は、発表者ノートの警告を記録して変換を続ける","status":"passed","testResultsByEnv":{"default":"a013eae0fa05a05ff8aad0ab8302067e"}}

@@ -1,0 +1,1 @@
+{"id":"5e8e91a05359b8418b2c4c1ad3e859c7.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pv-mcp-slide-sync.feature#package.json のタグを、リポジトリに存在しない v1.0.1 に変更すると、タグが無いことを伝えるエラーを返す","name":"package.json のタグを、リポジトリに存在しない v1.0.1 に変更すると、タグが無いことを伝えるエラーを返す","status":"passed","testResultsByEnv":{"default":"b3ab860a54a06490991ba524d47ccd95"}}

@@ -1,0 +1,1 @@
+{"id":"dcaf5ccb962d9ceac56ec6c32389587e.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pecot-workflow-external-interface.feature#1 件目の結果を待たずに 2 件目を呼び出しても、それぞれの directory のリポジトリの設定を返す","name":"1 件目の結果を待たずに 2 件目を呼び出しても、それぞれの directory のリポジトリの設定を返す","status":"passed","testResultsByEnv":{"default":"b2acc7bddeb4506c0024f1fe15d5ff0a"}}

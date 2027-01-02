@@ -1,0 +1,1 @@
+{"id":"b367fb41f83917e2ca5c8af1dea0417d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/state.test.ts#baseRecordOf スタック先の Issue がある記録 から、開発ブランチ以外の base の記録を求める","name":"スタック先の Issue がある記録 から、開発ブランチ以外の base の記録を求める","status":"passed","testResultsByEnv":{"default":"debf47b5cf115355f6e21baa6c4f2071"}}

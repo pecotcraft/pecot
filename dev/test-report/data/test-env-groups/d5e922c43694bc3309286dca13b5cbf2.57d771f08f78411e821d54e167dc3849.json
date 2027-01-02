@@ -1,0 +1,1 @@
+{"id":"d5e922c43694bc3309286dca13b5cbf2.57d771f08f78411e821d54e167dc3849","fullName":"tools.ci.tests.test_nx_task_cache#test_cacheable_target_declares_runtime_and_env","name":"pecot-actions:lint-interface は、キャッシュを有効にし、runtime と環境変数を入力に宣言する","status":"passed","testResultsByEnv":{"default":"7a647ee24a6c40292d21e74d329dbf42"}}

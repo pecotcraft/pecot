@@ -1,0 +1,1 @@
+{"id":"23c011b1817d97336b0cea14781f7baf.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/aws_athena_get_query_results.feature#注文番号 4711 の行を返したクエリの結果を取得すると、注文番号の列と 4711 の行を返す","name":"注文番号 4711 の行を返したクエリの結果を取得すると、注文番号の列と 4711 の行を返す","status":"passed","testResultsByEnv":{"default":"a3e5c95bb5e2a22ed743a60abbca5dbc"}}

@@ -1,0 +1,1 @@
+{"id":"948ac699a307f4245f5a7aaaa7577e50.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/release-yml.feature#どの実行の記録も現在のスキルと一致しないと、最後に実行した記録だけを残す","name":"どの実行の記録も現在のスキルと一致しないと、最後に実行した記録だけを残す","status":"passed","testResultsByEnv":{"default":"003a2084c04451b1bed7286ff113a33e"}}

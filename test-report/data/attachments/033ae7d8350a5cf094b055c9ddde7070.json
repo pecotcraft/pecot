@@ -1,0 +1,29 @@
+{
+  "arguments": {},
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "aws_rds_describe_db_instances succeeded"
+      },
+      {
+        "type": "text",
+        "text": "{\"DBInstances\":[{\"DBInstanceIdentifier\":\"order-db\",\"DBInstanceClass\":\"db.t4g.medium\",\"DBInstanceStatus\":\"available\"},{\"DBInstanceIdentifier\":\"report-db\",\"DBInstanceClass\":\"db.t4g.large\",\"DBInstanceStatus\":\"stopped\"}]}"
+      }
+    ],
+    "structuredContent": {
+      "DBInstances": [
+        {
+          "DBInstanceIdentifier": "order-db",
+          "DBInstanceClass": "db.t4g.medium",
+          "DBInstanceStatus": "available"
+        },
+        {
+          "DBInstanceIdentifier": "report-db",
+          "DBInstanceClass": "db.t4g.large",
+          "DBInstanceStatus": "stopped"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,1 @@
+{"id":"210cef7a9758fb9746e78e59c183165c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pecot-visual-function.feature#カードを 3 件ずつ表示するレイアウトに 4 件のカードがあると、必要な clicks の値 1 を違反で返す","name":"カードを 3 件ずつ表示するレイアウトに 4 件のカードがあると、必要な clicks の値 1 を違反で返す","status":"passed","testResultsByEnv":{"default":"20d03c4e598d79df68713e44401aa443"}}

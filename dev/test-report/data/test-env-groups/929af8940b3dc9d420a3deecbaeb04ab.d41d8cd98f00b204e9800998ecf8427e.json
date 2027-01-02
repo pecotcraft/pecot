@@ -1,0 +1,1 @@
+{"id":"929af8940b3dc9d420a3deecbaeb04ab.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_pages_workflows#test_no_workflow_has_actions_write","name":"サイトに関する workflow は、actions の書き込み権限を持たない","status":"passed","testResultsByEnv":{"default":"498df0e1d0c7e7715b51e9e0525df40c"}}

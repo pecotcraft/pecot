@@ -1,0 +1,1 @@
+{"id":"4e514fc93f8b6e13eecfc1436ee0ece2.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_fetch_pr_nx_cache#test_falls_back_to_older_commit_artifact","name":"最新の head の artifact が存在しないと、PR の古いコミットの artifact を選ぶ","status":"passed","testResultsByEnv":{"default":"e30a3f8eeecc0157c36861516a5e9f61"}}

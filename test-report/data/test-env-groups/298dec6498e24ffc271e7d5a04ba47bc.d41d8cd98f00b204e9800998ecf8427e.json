@@ -1,0 +1,1 @@
+{"id":"298dec6498e24ffc271e7d5a04ba47bc.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/drawio_export.feature#出力先の拡張子が .png だと、エラーを返し、ファイルを作成しない","name":"出力先の拡張子が .png だと、エラーを返し、ファイルを作成しない","status":"passed","testResultsByEnv":{"default":"0d1719043854e5edcede4262693fa55c"}}

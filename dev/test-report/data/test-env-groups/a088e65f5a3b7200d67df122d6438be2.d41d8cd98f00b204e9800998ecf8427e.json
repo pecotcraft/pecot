@@ -1,0 +1,1 @@
+{"id":"a088e65f5a3b7200d67df122d6438be2.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_deploy_board_sync#test_actions_role_changes_resources_only_through_the_service_role","name":"GitHub Actions のロールは、関数やロールを直接変更できない","status":"passed","testResultsByEnv":{"default":"292239d8b5b07c9a0b56858abc9ce4c9"}}

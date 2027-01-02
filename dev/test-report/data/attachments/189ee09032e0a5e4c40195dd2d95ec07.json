@@ -1,0 +1,27 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "reads.pull_requests: the PR of feat/demo/11 is merged into feat/demo/10, which is deleted: read its PRs with list_pull_requests (owner acme, repo demo, head acme:feat/demo/10, state all) and add them to the PRs in reads.pull_requests"
+    },
+    {
+      "type": "text",
+      "text": "{\"problems\":[{\"field\":\"reads.pull_requests\",\"code\":\"read-required\",\"message\":\"the PR of feat/demo/11 is merged into feat/demo/10, which is deleted: read its PRs with list_pull_requests (owner acme, repo demo, head acme:feat/demo/10, state all) and add them to the PRs in reads.pull_requests\\nif it returns no PR, ask the user which branch to use as the base\"}]}"
+    }
+  ],
+  "structuredContent": {
+    "problems": [
+      {
+        "field": "reads.pull_requests",
+        "code": "read-required",
+        "message": "the PR of feat/demo/11 is merged into feat/demo/10, which is deleted: read its PRs with list_pull_requests (owner acme, repo demo, head acme:feat/demo/10, state all) and add them to the PRs in reads.pull_requests\nif it returns no PR, ask the user which branch to use as the base"
+      }
+    ]
+  }
+}

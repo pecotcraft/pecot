@@ -1,0 +1,1 @@
+{"id":"8c8d508618403a35f1354aaba041239d.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/session_finish.feature#開発ブランチの pull が失敗すると、`main` をチェックアウトした状態で、警告を返す","name":"開発ブランチの pull が失敗すると、`main` をチェックアウトした状態で、警告を返す","status":"passed","testResultsByEnv":{"default":"56509ac3b5f185018c6d3593d9575170"}}

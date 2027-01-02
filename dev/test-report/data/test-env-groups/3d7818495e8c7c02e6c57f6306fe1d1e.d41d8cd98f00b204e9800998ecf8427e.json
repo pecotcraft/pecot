@@ -1,0 +1,1 @@
+{"id":"3d7818495e8c7c02e6c57f6306fe1d1e.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_root_package_manifest#test_root_does_not_distribute","name":"root の package.json には、配布用の項目を定義しない","status":"passed","testResultsByEnv":{"default":"0f4becfc9a68a56e08b5f42590f377f2"}}

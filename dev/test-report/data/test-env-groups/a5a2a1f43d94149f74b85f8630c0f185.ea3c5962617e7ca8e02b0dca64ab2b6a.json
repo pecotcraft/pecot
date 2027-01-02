@@ -1,0 +1,1 @@
+{"id":"a5a2a1f43d94149f74b85f8630c0f185.ea3c5962617e7ca8e02b0dca64ab2b6a","fullName":"tools.ci.tests.test_run_pr_checks#test_failed_stage_does_not_stop_later_stages","name":"pre-commit の stage が失敗しても、後ろの stage を実行し、最後に終了コード 1 で終了する","status":"passed","testResultsByEnv":{"default":"debb4bff07fd8e0d7f301159d55e234b"}}

@@ -1,0 +1,1 @@
+{"id":"e0c36f1905343286929a99309e4c46e2.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/living-docs-src:tests/report-labels.test.ts#featureOf 二重引用符で testFeature を呼ぶファイル からは、CI-WORKFLOW-RELEASE を返す","name":"二重引用符で testFeature を呼ぶファイル からは、CI-WORKFLOW-RELEASE を返す","status":"passed","testResultsByEnv":{"default":"36a68030bb6846611c86a9c77982737c"}}

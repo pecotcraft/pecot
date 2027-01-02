@@ -1,0 +1,2 @@
+error: plugins/p/cli/tests/a.test.ts: test level 'Component' is not one of component, component-integration, system, system-integration
+note: see .claude/rules/test-levels.md for how to specify the test level

@@ -1,0 +1,27 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "reads.fields: read the fields of the board with projects_list (method list_project_fields, owner acme, project_number 1) and pass its result as reads.fields"
+    },
+    {
+      "type": "text",
+      "text": "{\"problems\":[{\"field\":\"reads.fields\",\"code\":\"read-required\",\"message\":\"read the fields of the board with projects_list (method list_project_fields, owner acme, project_number 1) and pass its result as reads.fields\"}]}"
+    }
+  ],
+  "structuredContent": {
+    "problems": [
+      {
+        "field": "reads.fields",
+        "code": "read-required",
+        "message": "read the fields of the board with projects_list (method list_project_fields, owner acme, project_number 1) and pass its result as reads.fields"
+      }
+    ]
+  }
+}

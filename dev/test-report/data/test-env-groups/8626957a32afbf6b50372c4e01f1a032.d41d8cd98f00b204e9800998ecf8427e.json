@@ -1,0 +1,1 @@
+{"id":"8626957a32afbf6b50372c4e01f1a032.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_dependabot_commit_workflow#test_commit_workflow_rebuilds_actions_dist_before_plans_without_nx","name":"dependabot-commit.yml は、plan を作る前に nx を使わずに actions の dist を作り直す","status":"passed","testResultsByEnv":{"default":"6adb5e37e8896977c1c0b5497c4e028e"}}

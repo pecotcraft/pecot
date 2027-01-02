@@ -1,0 +1,24 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "updated: .github/workflows/pecot-review.yml"
+    },
+    {
+      "type": "text",
+      "text": "{\"path\":\".github/workflows/pecot-review.yml\",\"version\":16,\"installedVersion\":16,\"written\":true,\"removedLines\":[\"    runs-on: self-hosted\"],\"warnings\":[\"these lines are not in the updated file:\\n      runs-on: self-hosted\"]}"
+    }
+  ],
+  "structuredContent": {
+    "path": ".github/workflows/pecot-review.yml",
+    "version": 16,
+    "installedVersion": 16,
+    "written": true,
+    "removedLines": [
+      "    runs-on: self-hosted"
+    ],
+    "warnings": [
+      "these lines are not in the updated file:\n      runs-on: self-hosted"
+    ]
+  }
+}

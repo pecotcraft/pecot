@@ -1,0 +1,1 @@
+{"id":"3a2a0622900abdac56fb61df0c5b981d.03e5efa7b5ae11373950e024d2e65b3f","fullName":"tools.ci.tests.test_nx_affected_mapping#test_outside_scenario_lanes_read_only_their_inputs","name":"tools/ci/src/pages_site/previews.py は、テスト環境につなぐテストスイートのうち、期待するものの inputs にだけ含まれる","status":"passed","testResultsByEnv":{"default":"9dc10af7752effe1f05e0e58c2043944"}}

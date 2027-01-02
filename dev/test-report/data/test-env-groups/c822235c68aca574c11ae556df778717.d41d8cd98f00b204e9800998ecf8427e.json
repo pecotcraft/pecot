@@ -1,0 +1,1 @@
+{"id":"c822235c68aca574c11ae556df778717.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-pr-wait.feature#待つ時間の上限が 25 分で、レート制限が 1 時間後に解除されると、25 分を待たずに、解除の時刻を返す","name":"待つ時間の上限が 25 分で、レート制限が 1 時間後に解除されると、25 分を待たずに、解除の時刻を返す","status":"passed","testResultsByEnv":{"default":"38260d2ed04e233682efe7fcee53c935"}}

@@ -1,0 +1,17 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "cannot fetch the heads of the merged PRs from origin: fatal: couldn't find remote ref refs/pull/20/head\n  fatal: the remote end hung up unexpectedly"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"git-unresolved\",\"detail\":\"cannot fetch the heads of the merged PRs from origin: fatal: couldn't find remote ref refs/pull/20/head\\n  fatal: the remote end hung up unexpectedly\"}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "git-unresolved",
+    "detail": "cannot fetch the heads of the merged PRs from origin: fatal: couldn't find remote ref refs/pull/20/head\n  fatal: the remote end hung up unexpectedly"
+  },
+  "isError": true
+}

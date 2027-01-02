@@ -1,0 +1,1 @@
+{"id":"c18bcb4ed367927468542a78070b6ccb.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/forward-request.test.ts#forwardRequest GitHub への要求に 502 が 1 回返ると、再送した応答を返す","name":"GitHub への要求に 502 が 1 回返ると、再送した応答を返す","status":"passed","testResultsByEnv":{"default":"517d1cd84da79455f62f8594e3a03c2f"}}

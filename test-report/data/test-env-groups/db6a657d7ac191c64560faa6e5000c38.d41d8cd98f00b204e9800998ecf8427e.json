@@ -1,0 +1,1 @@
+{"id":"db6a657d7ac191c64560faa6e5000c38.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pecot-visual-runtime-environment.feature#実行時依存とブラウザがインストールされていない環境でスライドを変換すると、1 回の呼び出しで PPTX を作成する","name":"実行時依存とブラウザがインストールされていない環境でスライドを変換すると、1 回の呼び出しで PPTX を作成する","status":"passed","testResultsByEnv":{"default":"33b5e2f0053cc8a296fc0450fb2b9518"}}

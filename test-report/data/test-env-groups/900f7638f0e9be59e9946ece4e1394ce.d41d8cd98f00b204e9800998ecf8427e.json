@@ -1,0 +1,1 @@
+{"id":"900f7638f0e9be59e9946ece4e1394ce.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/app_create.feature#GitHub に無いリポジトリを指定すると、App を作成せずに、リポジトリの確認を案内する","name":"GitHub に無いリポジトリを指定すると、App を作成せずに、リポジトリの確認を案内する","status":"passed","testResultsByEnv":{"default":"1d734efdf77adf424442927f77b7f12e"}}

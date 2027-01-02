@@ -1,0 +1,1 @@
+{"id":"becf2a40f8909a4053843b9cf6d9d4ae.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_pages_release#test_resolve_fails_when_tag_is_not_ancestor_of_main","name":"タグの commit が main の祖先でないと、そのタグ名と commit を示す例外が発生する","status":"passed","testResultsByEnv":{"default":"cb8f469da80c416655b9c5863bc599a7"}}

@@ -1,0 +1,1 @@
+{"id":"caa72b6531b156d73855857b328a2a3d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/commands/tests/project-list.test.ts#project_list の結果の文 設定ファイルが 1 つも無いと、none の行を返す","name":"設定ファイルが 1 つも無いと、none の行を返す","status":"passed","testResultsByEnv":{"default":"1e0cb16996fc4935f8b98b25bd2d0fa3"}}

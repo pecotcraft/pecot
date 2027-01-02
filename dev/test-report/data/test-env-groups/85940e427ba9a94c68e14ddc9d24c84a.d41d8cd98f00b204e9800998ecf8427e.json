@@ -1,0 +1,1 @@
+{"id":"85940e427ba9a94c68e14ddc9d24c84a.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_nx_task_cache#test_hooks_test_inputs_do_not_take_slidev_assets","name":"pecot-visual:test-hooks の inputs は、slidev の資産と fixture を含まず、node-runtime.ts を含む","status":"passed","testResultsByEnv":{"default":"1bee24c9fa67569006fe4a1d32da0433"}}

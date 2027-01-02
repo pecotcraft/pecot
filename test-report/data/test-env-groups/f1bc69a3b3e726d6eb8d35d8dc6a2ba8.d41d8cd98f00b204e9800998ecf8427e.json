@@ -1,0 +1,1 @@
+{"id":"f1bc69a3b3e726d6eb8d35d8dc6a2ba8.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-external-interface.feature#最新のリリースのタグが main に無い commit を指していると、リリース版を作成せずに失敗する","name":"最新のリリースのタグが main に無い commit を指していると、リリース版を作成せずに失敗する","status":"passed","testResultsByEnv":{"default":"300ab11c7d423a4d3bdeea17de199272"}}

@@ -1,0 +1,1 @@
+{"id":"2e161dbf932e2e55c0ee79147df5cc94.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-command-dependabot-plans.feature#利用者に配布する依存が使用する別のパッケージだけを更新すると、version plan を作成する","name":"利用者に配布する依存が使用する別のパッケージだけを更新すると、version plan を作成する","status":"passed","testResultsByEnv":{"default":"f03b2a8647ca1850ec6dfe54f5a05ab7"}}

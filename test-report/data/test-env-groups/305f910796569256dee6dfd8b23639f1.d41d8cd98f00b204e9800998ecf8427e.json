@@ -1,0 +1,1 @@
+{"id":"305f910796569256dee6dfd8b23639f1.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/project-get.test.ts#project_get MCP の data aggregation_repo でないキーを渡すと、kind が invalid-input の失敗を返す","name":"aggregation_repo でないキーを渡すと、kind が invalid-input の失敗を返す","status":"passed","testResultsByEnv":{"default":"46238050992928cc485d8bd336374634"}}

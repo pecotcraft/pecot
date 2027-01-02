@@ -1,0 +1,1 @@
+{"id":"fe5536b23fb9b1831c1743c98be2f3e4.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-tools/features/pt-mcp-aws-sso-login.feature#IAM Identity Center を設定したプロファイルのログインを開始すると、承認待ちの状態と承認の URL を返す","name":"IAM Identity Center を設定したプロファイルのログインを開始すると、承認待ちの状態と承認の URL を返す","status":"passed","testResultsByEnv":{"default":"aa61dc5555fdc33af2a8a6192acfbf92"}}

@@ -1,0 +1,1 @@
+ERROR: --out-dir がディレクトリではありません: /tmp/bats-run-qd60A8/test/9/a-file

@@ -1,0 +1,1 @@
+{"id":"9693236aa50717e821aac4eecce09e75.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/infra/tests/pr-status.test.ts#checksOf に、GitHub Actions の実行を渡す workflow の開始が失敗した ときの状態と、開始に失敗した workflow の名前を返す","name":"workflow の開始が失敗した ときの状態と、開始に失敗した workflow の名前を返す","status":"passed","testResultsByEnv":{"default":"2978a6258ccf5dfd45055b55b71cf633"}}

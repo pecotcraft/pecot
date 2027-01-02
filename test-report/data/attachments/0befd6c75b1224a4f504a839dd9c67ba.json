@@ -1,0 +1,9 @@
+[
+  "docs-site:install",
+  "docs-site:lint-defs",
+  "pecot-workflow:install",
+  "pecot-workflow:lint-cli",
+  "pecot:install",
+  "workflow-core:build",
+  "workflow-core:install"
+]

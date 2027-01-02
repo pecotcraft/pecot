@@ -1,0 +1,1 @@
+{"id":"f3ce862845fa9d78f820913ff25088ba.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-all-runtime-environment.feature#クラウドの環境に Node.js 24 が無いと、警告を表示して終了コード 0 で終了する","name":"クラウドの環境に Node.js 24 が無いと、警告を表示して終了コード 0 で終了する","status":"passed","testResultsByEnv":{"default":"5dde4719db77a0b018b23d2b7242087d"}}

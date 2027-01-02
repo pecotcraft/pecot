@@ -1,0 +1,22 @@
+/tmp/pecot-doubles-zBqxUR/demo $ git rev-parse --show-toplevel
+/tmp/pecot-doubles-zBqxUR/demo $ git rev-parse --show-toplevel
+/tmp/pecot-doubles-zBqxUR/demo $ git rev-parse --show-toplevel
+/tmp/pecot-doubles-zBqxUR/demo $ git remote
+/tmp/pecot-doubles-zBqxUR/demo $ git remote get-url origin
+/tmp/pecot-doubles-zBqxUR/demo $ git rev-parse --abbrev-ref HEAD
+/tmp/pecot-doubles-zBqxUR/demo $ git rev-parse --git-path rebase-merge --git-path rebase-apply
+/tmp/pecot-doubles-zBqxUR/demo $ git ls-remote --exit-code origin refs/heads/feat/demo/10
+/tmp/pecot-doubles-zBqxUR/demo $ git status --porcelain --untracked-files=no
+/tmp/pecot-doubles-zBqxUR/demo $ git fetch origin
+/tmp/pecot-doubles-zBqxUR/demo $ git rev-parse --verify --quiet origin/feat/demo/10^{commit}
+/tmp/pecot-doubles-zBqxUR/demo $ git merge-base --is-ancestor 2222222222222222222222222222222222222222 HEAD
+/tmp/pecot-doubles-zBqxUR/demo $ git rev-parse --verify --quiet origin/feat/demo/10^{commit}
+/tmp/pecot-doubles-zBqxUR/demo $ git rev-parse --verify --quiet HEAD^{commit}
+/tmp/pecot-doubles-zBqxUR/demo $ git rev-parse --verify --quiet origin/feat/demo/12^{commit}
+/tmp/pecot-doubles-zBqxUR/demo $ git merge-base --is-ancestor 1111111111111111111111111111111111111111 HEAD
+/tmp/pecot-doubles-zBqxUR/demo $ git rev-parse --git-path rebase-merge --git-path rebase-apply
+/tmp/pecot-doubles-zBqxUR/demo $ git rebase --no-update-refs --onto 2222222222222222222222222222222222222222 1111111111111111111111111111111111111111
+/tmp/pecot-doubles-zBqxUR/demo $ git rev-list --right-only --cherry-pick --no-merges 3333333333333333333333333333333333333333...origin/feat/demo/12 ^2222222222222222222222222222222222222222 ^1111111111111111111111111111111111111111 --
+/tmp/pecot-doubles-zBqxUR/demo $ git merge-base 2222222222222222222222222222222222222222 origin/feat/demo/12
+/tmp/pecot-doubles-zBqxUR/demo $ git push --force-with-lease=feat/demo/12:3333333333333333333333333333333333333333 origin feat/demo/12
+/tmp/pecot-doubles-zBqxUR/demo $ git merge-base HEAD origin/feat/demo/10

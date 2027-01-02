@@ -1,0 +1,1 @@
+{"id":"a6d02bad740b1ee9151ff470986aa05a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:features/pecot-actions-runtime-environment.feature#PR をマージすると、ボードの同期のどの job も、`ubuntu-latest` の runner で実行される","name":"PR をマージすると、ボードの同期のどの job も、`ubuntu-latest` の runner で実行される","status":"passed","testResultsByEnv":{"default":"374dd1c345a3dd4eb3e33c98072b40b5"}}

@@ -1,0 +1,1 @@
+{"id":"bf30b4456c34a38477d7695dc15c5a99.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:features/scenario-runs-external-interface.feature#書き込み先のリポジトリの owner を指定せずにコメントを投稿すると、GitHub へ送信せずに失敗する","name":"書き込み先のリポジトリの owner を指定せずにコメントを投稿すると、GitHub へ送信せずに失敗する","status":"passed","testResultsByEnv":{"default":"b830d102962f1ea6ae7f6d7f4107a177"}}

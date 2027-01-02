@@ -1,0 +1,1 @@
+{"id":"4ef35511df875dc8aa4ed1b960cda5a1.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/docs-site-src:tests/names.test.ts#項目の名前と names 項目の名前に names の語彙にない語があると、語の位置を含む検証エラーにする","name":"項目の名前に names の語彙にない語があると、語の位置を含む検証エラーにする","status":"passed","testResultsByEnv":{"default":"ef097a6c2a39947493c3801d6441bdbc"}}

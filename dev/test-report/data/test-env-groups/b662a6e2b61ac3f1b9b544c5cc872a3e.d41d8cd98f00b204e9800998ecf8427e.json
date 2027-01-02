@@ -1,0 +1,1 @@
+{"id":"b662a6e2b61ac3f1b9b544c5cc872a3e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:tests/interface/github-ops/project.test.ts#github ops 欄の 作成 に 502 が返っても、ボードに変更が反映されていれば、要求を再送せずに成功する","name":"欄の 作成 に 502 が返っても、ボードに変更が反映されていれば、要求を再送せずに成功する","status":"passed","testResultsByEnv":{"default":"44f521e37fd66d9d195115d9681877f9"}}

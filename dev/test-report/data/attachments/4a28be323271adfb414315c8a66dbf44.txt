@@ -1,0 +1,4 @@
+::add-mask::token-of-the-workflow
+count: open Dependabot alerts: 0
+skipped: code scanning (no analysis found)
+count: open secret scanning alerts: 0

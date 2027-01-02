@@ -1,0 +1,1 @@
+{"id":"0930176c4fa336cdf2ca694f99f90538.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_pages_store#test_side_check_passes_sphinx_like_tree","name":"Sphinx が出力する形の側は、`./` 始まりのリンクや外部 URL を含んでいても、問題なしと判定する","status":"passed","testResultsByEnv":{"default":"b5d2bf7d6b59eedb8525e53514285b59"}}

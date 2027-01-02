@@ -1,0 +1,1 @@
+{"id":"880d4b4206ff00266cddb7e01e492d5f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-all-runtime-environment.feature#保管用のブランチを取得の対象から除外する設定が無いと、設定を追加し、取得済みの保管用のブランチを削除する","name":"保管用のブランチを取得の対象から除外する設定が無いと、設定を追加し、取得済みの保管用のブランチを削除する","status":"passed","testResultsByEnv":{"default":"d9b299ed0d9e6899378b3a8e285b33b6"}}

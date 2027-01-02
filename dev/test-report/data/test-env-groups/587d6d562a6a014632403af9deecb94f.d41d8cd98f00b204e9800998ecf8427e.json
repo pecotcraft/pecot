@@ -1,0 +1,1 @@
+{"id":"587d6d562a6a014632403af9deecb94f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/pt-mcp-aws-logs-filter-log-events.feature#ERROR を含むログを検索すると、一致する「ERROR order 4711 failed」のログを返す","name":"ERROR を含むログを検索すると、一致する「ERROR order 4711 failed」のログを返す","status":"passed","testResultsByEnv":{"default":"44813de0169988eced6fd03409f676c4"}}

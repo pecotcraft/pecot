@@ -1,0 +1,1 @@
+{"id":"ae6cef4253a47aee093b8b65433705dd.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/pecot-rc.feature#permission mode を指定せずにサブディレクトリから起動すると、作業ツリーのプラグインを読み込み、`auto` を指定する","name":"permission mode を指定せずにサブディレクトリから起動すると、作業ツリーのプラグインを読み込み、`auto` を指定する","status":"passed","testResultsByEnv":{"default":"c588b28f41e67e1518586522e42a355a"}}

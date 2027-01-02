@@ -1,0 +1,1 @@
+{"id":"b07020eb1eadbeb0a3f18d32b33668bb.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_pages_store#test_side_check_with_report_links_refuses_a_test_report_dir","name":"`report_links` を指定した場合は、側の中に `test-report/` があると指摘する","status":"passed","testResultsByEnv":{"default":"1b92b4fcb9f60461879a92fde05bc3c7"}}

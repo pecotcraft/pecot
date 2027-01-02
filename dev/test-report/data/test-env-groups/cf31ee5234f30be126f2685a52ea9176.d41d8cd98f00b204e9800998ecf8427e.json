@@ -1,0 +1,1 @@
+{"id":"cf31ee5234f30be126f2685a52ea9176.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_pages_release#test_report_release_fails_like_release_sources","name":"リリース版のレポートは、タグの検証に失敗すると、材料の決定と同じ例外が発生する","status":"passed","testResultsByEnv":{"default":"4c11d5a18829ec8edc47c6124faed629"}}

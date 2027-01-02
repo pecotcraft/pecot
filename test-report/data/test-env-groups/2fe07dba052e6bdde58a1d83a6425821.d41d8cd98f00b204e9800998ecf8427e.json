@@ -1,0 +1,1 @@
+{"id":"2fe07dba052e6bdde58a1d83a6425821.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:libs/actions/features/board-sync.feature#GraphQL API のレート制限の残りが 0 だと、ボードを読み取らずに、step は失敗する","name":"GraphQL API のレート制限の残りが 0 だと、ボードを読み取らずに、step は失敗する","status":"passed","testResultsByEnv":{"default":"1ab965b529f3c4b83c8e93c5e2523e11"}}

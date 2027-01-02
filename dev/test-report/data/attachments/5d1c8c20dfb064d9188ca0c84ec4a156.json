@@ -1,0 +1,23 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "the pull request pecotcraft/pecot-ci-tmp-53319861395-1-754070019/1 is not found: resource not found: https://api.github.com/repos/pecotcraft/pecot-ci-tmp-53319861395-1-754070019/pulls/1"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"github-not-found\",\"detail\":\"the pull request pecotcraft/pecot-ci-tmp-53319861395-1-754070019/1 is not found: resource not found: https://api.github.com/repos/pecotcraft/pecot-ci-tmp-53319861395-1-754070019/pulls/1\"}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "github-not-found",
+    "detail": "the pull request pecotcraft/pecot-ci-tmp-53319861395-1-754070019/1 is not found: resource not found: https://api.github.com/repos/pecotcraft/pecot-ci-tmp-53319861395-1-754070019/pulls/1"
+  },
+  "isError": true
+}

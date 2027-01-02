@@ -1,0 +1,41 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "changes[0]: set-options replaces the options of Status, so it removes In Progress and their values on every card; list the existing options too, in their order. To remove them, do it only after the user approves"
+    },
+    {
+      "type": "text",
+      "text": "{\"problems\":[{\"field\":\"changes[0]\",\"code\":\"option-removed\",\"message\":\"set-options replaces the options of Status, so it removes In Progress and their values on every card; list the existing options too, in their order. To remove them, do it only after the user approves\",\"candidates\":[\"Todo\",\"In Progress\",\"Done\"]},{\"field\":\"Status\",\"code\":\"missing-option\",\"message\":\"Status lacks options: In Progress (color YELLOW, description \\\"This is actively being worked on\\\") after Todo; add a set-options change that lists the existing options in their order with these\",\"candidates\":[\"In Progress\"]}],\"deletable\":[]}"
+    }
+  ],
+  "structuredContent": {
+    "problems": [
+      {
+        "field": "changes[0]",
+        "code": "option-removed",
+        "message": "set-options replaces the options of Status, so it removes In Progress and their values on every card; list the existing options too, in their order. To remove them, do it only after the user approves",
+        "candidates": [
+          "Todo",
+          "In Progress",
+          "Done"
+        ]
+      },
+      {
+        "field": "Status",
+        "code": "missing-option",
+        "message": "Status lacks options: In Progress (color YELLOW, description \"This is actively being worked on\") after Todo; add a set-options change that lists the existing options in their order with these",
+        "candidates": [
+          "In Progress"
+        ]
+      }
+    ],
+    "deletable": []
+  }
+}

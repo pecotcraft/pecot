@@ -1,0 +1,1 @@
+{"id":"4543bc9af50985e8fabb0ed2c43de105.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/domain/eval-history.test.ts#parseHistory 呼び出したスキルに結果の行が無い やりとりは、エラーにする","name":"呼び出したスキルに結果の行が無い やりとりは、エラーにする","status":"passed","testResultsByEnv":{"default":"183c35a751a7ba16747c43d06ed02960"}}

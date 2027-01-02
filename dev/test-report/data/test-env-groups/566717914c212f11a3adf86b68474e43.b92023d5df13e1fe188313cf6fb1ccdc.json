@@ -1,0 +1,1 @@
+{"id":"566717914c212f11a3adf86b68474e43.b92023d5df13e1fe188313cf6fb1ccdc","fullName":"tools.ci.tests.test_report_lanes#test_plugin_only_for_release_units","name":"項目 ci:test-features は、リリース版の単位の project にだけ、project 名と同じ plugin を持つ","status":"passed","testResultsByEnv":{"default":"b9d3a795b2a66ea7ad822ee0eea4017b"}}

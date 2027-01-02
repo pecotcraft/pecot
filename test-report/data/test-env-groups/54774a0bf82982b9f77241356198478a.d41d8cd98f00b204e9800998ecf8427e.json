@@ -1,0 +1,1 @@
+{"id":"54774a0bf82982b9f77241356198478a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/app_create.feature#利用者が作成画面で App の名前を `acme-bot` に変更すると、`acme-bot` をインストールする URL を返す","name":"利用者が作成画面で App の名前を `acme-bot` に変更すると、`acme-bot` をインストールする URL を返す","status":"passed","testResultsByEnv":{"default":"7bc5bb06305c4dcaf8c403db73b7a34f"}}

@@ -1,0 +1,1 @@
+{"id":"1553b72aac7a3afde315e32347b081c3.1f5e082571b873bfcc3c6e3db380011b","fullName":"tools.ci.tests.test_nx_affected_mapping#test_gate_selects_the_githooks_lanes_that_read_the_change","name":".gitignore を変更すると、それを読む githooks のテストスイートだけが選ばれる","status":"passed","testResultsByEnv":{"default":"9c76a09a179d738e6fa2e4577b0c751c"}}

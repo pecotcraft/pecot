@@ -1,0 +1,1 @@
+{"id":"7eb614921f72adb66b40aa48c76bd4b9.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-all-migration.feature#pecot-visual が同梱する text-rules にコミットしていない変更があると、ファイルのパスを表示して失敗する","name":"pecot-visual が同梱する text-rules にコミットしていない変更があると、ファイルのパスを表示して失敗する","status":"passed","testResultsByEnv":{"default":"7adb2f300d9c4062f5a3d6b3d76f25b2"}}

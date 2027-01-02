@@ -1,0 +1,1 @@
+{"id":"28ce07a5307f6e669f6c614265d9583f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/landed-pull-requests.test.ts#landedPullRequests 開いた PR と fork の PR を、変更が届いた PR に含めない","name":"開いた PR と fork の PR を、変更が届いた PR に含めない","status":"passed","testResultsByEnv":{"default":"a21ffb0645c42fa94c487434c713d241"}}

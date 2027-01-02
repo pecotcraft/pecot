@@ -1,0 +1,4 @@
+Failed to create/update the stack
+Function: UPDATE_FAILED current reason
+スタック pecot-board-sync の状態: UPDATE_ROLLBACK_COMPLETE
+ERROR: スタック pecot-board-sync を更新できませんでした

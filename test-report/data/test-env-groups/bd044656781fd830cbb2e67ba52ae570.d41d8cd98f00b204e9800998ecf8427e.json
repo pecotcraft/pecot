@@ -1,0 +1,1 @@
+{"id":"bd044656781fd830cbb2e67ba52ae570.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/file_validate.feature#テーマがレイアウトの仕様の YAML のディレクトリの名前を変更していても、違反を通知する","name":"テーマがレイアウトの仕様の YAML のディレクトリの名前を変更していても、違反を通知する","status":"passed","testResultsByEnv":{"default":"dac66533406b4d7f62cac2e45128aa61"}}

@@ -1,0 +1,23 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "pecotcraft/pecot-ci-tmp-53003166922-1-957267387 has no pecot-github-ops.yml on its default branch\n  put it there: workflow_install with name: \"github-ops\", repo: \"pecotcraft/pecot-ci-tmp-53003166922-1-957267387\""
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"repo-setting-missing\",\"detail\":\"pecotcraft/pecot-ci-tmp-53003166922-1-957267387 has no pecot-github-ops.yml on its default branch\\n  put it there: workflow_install with name: \\\"github-ops\\\", repo: \\\"pecotcraft/pecot-ci-tmp-53003166922-1-957267387\\\"\"}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "repo-setting-missing",
+    "detail": "pecotcraft/pecot-ci-tmp-53003166922-1-957267387 has no pecot-github-ops.yml on its default branch\n  put it there: workflow_install with name: \"github-ops\", repo: \"pecotcraft/pecot-ci-tmp-53003166922-1-957267387\""
+  },
+  "isError": true
+}

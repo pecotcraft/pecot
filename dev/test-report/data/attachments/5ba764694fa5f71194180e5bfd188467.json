@@ -1,0 +1,84 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "slide_convert: /home/vscode/.cache/pecot/scenario-runs/20270102T155714-66d8c9b5/work/talk -> /home/vscode/.cache/pecot/scenario-runs/20270102T155714-66d8c9b5/work/talk.pptx (4753ms)"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"slide.convert.done\",\"input\":\"/home/vscode/.cache/pecot/scenario-runs/20270102T155714-66d8c9b5/work/talk\",\"output\":\"/home/vscode/.cache/pecot/scenario-runs/20270102T155714-66d8c9b5/work/talk.pptx\",\"durationMs\":4752.967339000001,\"warnings\":[\"  [element] slide 1 span.trend::before: the background image of this pseudo-element was left out of the PPTX because it is placed on the same line as text; give it position: absolute, or use an img element outside the text (element text: \\\"前年の同じ月\\\")\"],\"errors\":[{\"level\":\"element\",\"slideNumber\":1,\"selector\":\"span.trend::before\",\"message\":\"the background image of this pseudo-element was left out of the PPTX because it is placed on the same line as text; give it position: absolute, or use an img element outside the text (element text: \\\"前年の同じ月\\\")\"}],\"animationTimingRemovedSlides\":0,\"timings\":{\"scan\":232.70736099999976,\"phase1\":693.7583840000007,\"phase2\":0.5113279999995939,\"perSlide\":[{\"key\":\"1\",\"elapsedMs\":196.77463200000057,\"cache\":\"miss\",\"phases\":{\"newPage\":0,\"goto\":0,\"visible\":0,\"cssSettle\":0,\"iframeLoad\":0,\"inject\":0,\"prerender\":1.4328829999994923,\"convert\":191.70160099999976,\"restore\":3.5790250000000015}}],\"outer\":{\"cleanBuild\":0.3769250000000284,\"slidevBuild\":3706.0607189999996,\"pipeline\":1002.0532880000001,\"mergeAndPostprocess\":44.31792200000018},\"singlePass\":{\"kind\":\"converted\",\"groups\":[{\"slides\":[1],\"steps\":1,\"pageA\":{\"goto\":70.47846699999991,\"visible\":20.01686299999983,\"cssSettle\":2.5862489999999525,\"iframeLoad\":1.1477179999992586,\"inject\":305.42227099999945}}],\"fallbackSteps\":[]}},\"cache\":{\"enabled\":true,\"hits\":0,\"misses\":1,\"invalidated\":\"none\"}}"
+    }
+  ],
+  "structuredContent": {
+    "event": "slide.convert.done",
+    "input": "/home/vscode/.cache/pecot/scenario-runs/20270102T155714-66d8c9b5/work/talk",
+    "output": "/home/vscode/.cache/pecot/scenario-runs/20270102T155714-66d8c9b5/work/talk.pptx",
+    "durationMs": 4752.967339000001,
+    "warnings": [
+      "  [element] slide 1 span.trend::before: the background image of this pseudo-element was left out of the PPTX because it is placed on the same line as text; give it position: absolute, or use an img element outside the text (element text: \"前年の同じ月\")"
+    ],
+    "errors": [
+      {
+        "level": "element",
+        "slideNumber": 1,
+        "selector": "span.trend::before",
+        "message": "the background image of this pseudo-element was left out of the PPTX because it is placed on the same line as text; give it position: absolute, or use an img element outside the text (element text: \"前年の同じ月\")"
+      }
+    ],
+    "animationTimingRemovedSlides": 0,
+    "timings": {
+      "scan": 232.70736099999976,
+      "phase1": 693.7583840000007,
+      "phase2": 0.5113279999995939,
+      "perSlide": [
+        {
+          "key": "1",
+          "elapsedMs": 196.77463200000057,
+          "cache": "miss",
+          "phases": {
+            "newPage": 0,
+            "goto": 0,
+            "visible": 0,
+            "cssSettle": 0,
+            "iframeLoad": 0,
+            "inject": 0,
+            "prerender": 1.4328829999994923,
+            "convert": 191.70160099999976,
+            "restore": 3.5790250000000015
+          }
+        }
+      ],
+      "outer": {
+        "cleanBuild": 0.3769250000000284,
+        "slidevBuild": 3706.0607189999996,
+        "pipeline": 1002.0532880000001,
+        "mergeAndPostprocess": 44.31792200000018
+      },
+      "singlePass": {
+        "kind": "converted",
+        "groups": [
+          {
+            "slides": [
+              1
+            ],
+            "steps": 1,
+            "pageA": {
+              "goto": 70.47846699999991,
+              "visible": 20.01686299999983,
+              "cssSettle": 2.5862489999999525,
+              "iframeLoad": 1.1477179999992586,
+              "inject": 305.42227099999945
+            }
+          }
+        ],
+        "fallbackSteps": []
+      }
+    },
+    "cache": {
+      "enabled": true,
+      "hits": 0,
+      "misses": 1,
+      "invalidated": "none"
+    }
+  }
+}

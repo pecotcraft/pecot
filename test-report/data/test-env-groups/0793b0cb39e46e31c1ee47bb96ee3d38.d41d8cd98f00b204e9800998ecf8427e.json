@@ -1,0 +1,1 @@
+{"id":"0793b0cb39e46e31c1ee47bb96ee3d38.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:features/pecot-actions-performance.feature#引き継ぎの制限時間を設定していないと、引き継ぎは 20 分の制限時間で実行される","name":"引き継ぎの制限時間を設定していないと、引き継ぎは 20 分の制限時間で実行される","status":"passed","testResultsByEnv":{"default":"c11072a53c256cfa0c2ca9da12c67bad"}}

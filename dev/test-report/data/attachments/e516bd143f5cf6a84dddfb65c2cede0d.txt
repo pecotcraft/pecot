@@ -1,0 +1,6 @@
+Failed to create/update the stack
+Function: UPDATE_FAILED current reason
+スタック pecot-board-sync の状態: UPDATE_ROLLBACK_FAILED
+更新前の内容に戻せていません。原因を解消してから、次を実行してください
+  aws cloudformation continue-update-rollback --stack-name pecot-board-sync --region ap-southeast-2
+ERROR: スタック pecot-board-sync を更新できませんでした

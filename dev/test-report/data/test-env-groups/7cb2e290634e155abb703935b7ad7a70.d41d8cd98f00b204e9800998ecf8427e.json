@@ -1,0 +1,1 @@
+{"id":"7cb2e290634e155abb703935b7ad7a70.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/pt-mcp-aws-athena-start-query-execution.feature#注文の行を追加しながら実行計画を調べるクエリを開始すると、許可されていない操作として拒否する","name":"注文の行を追加しながら実行計画を調べるクエリを開始すると、許可されていない操作として拒否する","status":"passed","testResultsByEnv":{"default":"541a9a076c3d1358ec436cba29911668"}}

@@ -1,0 +1,1 @@
+{"id":"e1c411012c24059ca3b5a4a7fabae230.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/pt-mcp-common.feature#等号を含む 2 つの出力先を指定すると、どちらの出力先でもクエリを開始し、クエリの ID を返す","name":"等号を含む 2 つの出力先を指定すると、どちらの出力先でもクエリを開始し、クエリの ID を返す","status":"passed","testResultsByEnv":{"default":"ab9f2874c1cba6d4a24337959704a292"}}

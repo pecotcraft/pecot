@@ -1,0 +1,30 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "repo: owner and repo are required: write an Epic to aggregation_repo acme/roadmap"
+    },
+    {
+      "type": "text",
+      "text": "{\"problems\":[{\"field\":\"repo\",\"code\":\"required\",\"message\":\"owner and repo are required: write an Epic to aggregation_repo acme/roadmap\",\"candidates\":[\"acme/roadmap\"]}]}"
+    }
+  ],
+  "structuredContent": {
+    "problems": [
+      {
+        "field": "repo",
+        "code": "required",
+        "message": "owner and repo are required: write an Epic to aggregation_repo acme/roadmap",
+        "candidates": [
+          "acme/roadmap"
+        ]
+      }
+    ]
+  }
+}

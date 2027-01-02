@@ -1,0 +1,1 @@
+{"id":"3fcda66da0268300397176be4573d81d.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-session-finish.feature#Issue 12 の完了を待つ Issue 13 の PR が `main` から作成されていると、スタックし直しを案内しない","name":"Issue 12 の完了を待つ Issue 13 の PR が `main` から作成されていると、スタックし直しを案内しない","status":"passed","testResultsByEnv":{"default":"eb322fd6ffeff8a0494c688a79bdf94f"}}

@@ -1,0 +1,1 @@
+{"id":"b1ba9dc18e3b2b947f0e5208fa414c99.eac019b7f2bc9150c1aeda8f8378d27f","fullName":"tools.ci.tests.test_nx_affected_mapping#test_gate_selects_only_the_lanes_the_change_reaches","name":"libs/workflow-core/src/domain/config.ts を変更すると、その変更が届くテストスイートだけが選ばれる","status":"passed","testResultsByEnv":{"default":"d11600085f92c0ec0b9a02adadd92d11"}}

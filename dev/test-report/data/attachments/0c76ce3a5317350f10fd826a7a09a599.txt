@@ -1,0 +1,2 @@
+/workspaces/base/pecot/plugins/pecot-workflow/hooks/src/core/config-dispatcher.sh: line 54: cd: null directory
+warning: failed to parse hooks-config.json; using the default values: /tmp/pecot-hooks-l1ZTLx/hooks-config.json

@@ -1,0 +1,1 @@
+{"id":"8ec51e96599a4507a55e32b690d7d6e1.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_run_affected_tests#test_multiple_tips_pick_longest_across_runs","name":"2 回目の nx だけ別の task が最長になる場合は、実行をまたいで最長のテストスイートを選ぶ","status":"passed","testResultsByEnv":{"default":"d46ef21257069188e39f25fabc59a886"}}

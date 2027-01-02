@@ -1,0 +1,28 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "changes[0]: field Status already exists on the board; use set-options to change its options"
+    },
+    {
+      "type": "text",
+      "text": "{\"problems\":[{\"field\":\"changes[0]\",\"code\":\"already-exists\",\"message\":\"field Status already exists on the board; use set-options to change its options\"}],\"deletable\":[]}"
+    }
+  ],
+  "structuredContent": {
+    "problems": [
+      {
+        "field": "changes[0]",
+        "code": "already-exists",
+        "message": "field Status already exists on the board; use set-options to change its options"
+      }
+    ],
+    "deletable": []
+  }
+}

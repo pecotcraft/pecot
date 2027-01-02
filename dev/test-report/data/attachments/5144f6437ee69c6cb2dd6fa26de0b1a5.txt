@@ -1,0 +1,2 @@
+error: acme/new is not in any project config
+  add an entry with "owner": "acme", "name": "new" and "develop_branch" to repositories of the config file of its board: /tmp/pecot-project-NKtXT6/.pecot/config/projects/ghes.example.com_acme_board_acme.json, /tmp/pecot-project-NKtXT6/.pecot/config/projects/github.com_acme_1.json

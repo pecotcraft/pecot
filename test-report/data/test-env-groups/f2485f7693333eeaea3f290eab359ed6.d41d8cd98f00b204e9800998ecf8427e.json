@@ -1,0 +1,1 @@
+{"id":"f2485f7693333eeaea3f290eab359ed6.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-external-interface.feature#Dependabot が作成していない PR のイベントを受信すると、ワークフローを起動しない","name":"Dependabot が作成していない PR のイベントを受信すると、ワークフローを起動しない","status":"passed","testResultsByEnv":{"default":"a4fa143165dfc616033e1721691b53ec"}}

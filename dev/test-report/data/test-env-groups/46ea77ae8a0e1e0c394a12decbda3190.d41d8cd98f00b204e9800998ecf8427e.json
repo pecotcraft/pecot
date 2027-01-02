@@ -1,0 +1,1 @@
+{"id":"46ea77ae8a0e1e0c394a12decbda3190.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_issue_surface_workflow#test_job_has_timeout","name":"issue-surface-drift.yml のジョブには、timeout を設定する","status":"passed","testResultsByEnv":{"default":"b7f5a3e6e7b3e78a68b781a2ea73113c"}}

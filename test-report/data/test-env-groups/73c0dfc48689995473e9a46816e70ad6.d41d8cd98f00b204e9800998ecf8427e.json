@@ -1,0 +1,1 @@
+{"id":"73c0dfc48689995473e9a46816e70ad6.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:libs/actions/features/board-sync.feature#前提の Issue が、マージされた PR で閉じられると、その Issue を待つ Issue が Ready に移動する","name":"前提の Issue が、マージされた PR で閉じられると、その Issue を待つ Issue が Ready に移動する","status":"passed","testResultsByEnv":{"default":"5e3e388fe955b57de52d597692a9ac33"}}

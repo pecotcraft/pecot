@@ -1,0 +1,1 @@
+{"id":"39877c126bd516862d0b4424ad596c9a.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:packages/pecot-actions/features/pa-action-session-finish.feature#本文にキーワードが無くても、ブランチの名前の末尾が 12 の PR をマージすると、#12 を閉じる","name":"本文にキーワードが無くても、ブランチの名前の末尾が 12 の PR をマージすると、#12 を閉じる","status":"passed","testResultsByEnv":{"default":"6647cdedbcdb64b1a7d00be074cdd555"}}

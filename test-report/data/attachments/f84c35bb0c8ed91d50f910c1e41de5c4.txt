@@ -1,0 +1,4 @@
+::add-mask::token-of-the-run
+PECOT_RESULT {"operation":"link-branch","request_id":"r1","ok":false,"error":{"kind":"invalid-input","message":"params is not JSON"}}
+::error::exit code 1
+error: params is not JSON

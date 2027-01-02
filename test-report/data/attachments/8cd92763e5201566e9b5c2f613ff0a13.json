@@ -1,0 +1,21 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "unchanged: current branch worktree-bold-oak"
+    },
+    {
+      "type": "text",
+      "text": "{\"deletedBranches\":[],\"readinessChanges\":[],\"restack\":[],\"currentBranch\":\"worktree-bold-oak\",\"warnings\":[\"deleting local branch feat/demo/12 failed: Command ['git', 'branch', '-D', 'feat/demo/12'] returned non-zero exit status 1.\"]}"
+    }
+  ],
+  "structuredContent": {
+    "deletedBranches": [],
+    "readinessChanges": [],
+    "restack": [],
+    "currentBranch": "worktree-bold-oak",
+    "warnings": [
+      "deleting local branch feat/demo/12 failed: Command ['git', 'branch', '-D', 'feat/demo/12'] returned non-zero exit status 1."
+    ]
+  }
+}

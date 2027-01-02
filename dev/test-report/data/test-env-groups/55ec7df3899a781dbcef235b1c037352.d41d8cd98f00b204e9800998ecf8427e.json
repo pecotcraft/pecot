@@ -1,0 +1,1 @@
+{"id":"55ec7df3899a781dbcef235b1c037352.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_dev_container#test_prefetch_pull_failure_falls_back_to_build","name":"prefetch の pull に失敗しても、up は build にフォールバックする","status":"passed","testResultsByEnv":{"default":"2b31cd28cbe685116ed8d7dee330da08"}}

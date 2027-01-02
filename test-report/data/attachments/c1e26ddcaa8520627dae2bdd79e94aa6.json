@@ -1,0 +1,17 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "a rebase that pr_restack did not start is in progress\n  finish it with: git rebase --continue\n  or go back to the position before it: git rebase --abort\n  then call pr_restack"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"invalid-input\",\"detail\":\"a rebase that pr_restack did not start is in progress\\n  finish it with: git rebase --continue\\n  or go back to the position before it: git rebase --abort\\n  then call pr_restack\"}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "invalid-input",
+    "detail": "a rebase that pr_restack did not start is in progress\n  finish it with: git rebase --continue\n  or go back to the position before it: git rebase --abort\n  then call pr_restack"
+  },
+  "isError": true
+}

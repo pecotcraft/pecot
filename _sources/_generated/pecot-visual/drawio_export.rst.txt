@@ -1,0 +1,10 @@
+:iface-id: PV-DRAWIO-EXPORT
+:iface-plugin: pecot-visual
+:iface-kind: MCP
+
+.. index:: drawio_export
+
+Export draw.io diagram
+============================================
+
+.. iface-defs:: pecot-visual PV-DRAWIO-EXPORT

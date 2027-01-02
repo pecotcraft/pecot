@@ -1,0 +1,24 @@
+[
+  {
+    "run": {
+      "id": 53320682738,
+      "displayTitle": "pecot github-ops link-branch cuj-cafc8637-1",
+      "event": "workflow_dispatch",
+      "status": "completed",
+      "conclusion": "failure",
+      "headBranch": "cuj/53319861395-rdmx/template-pecot-github-ops",
+      "createdAt": "2027-01-02T15:54:41Z",
+      "updatedAt": "2027-01-02T15:54:55Z"
+    },
+    "result": {
+      "operation": "link-branch",
+      "request_id": "cuj-cafc8637-1",
+      "ok": false,
+      "error": {
+        "kind": "github-api",
+        "message": "GitHub did not create the linked branch: a branch named cuj/53319861395-rdmx/7 already exists in pecotcraft/pecot-ci-tmp-53319861395-1-3. Use another branch name, or delete that branch if nothing uses it"
+      }
+    },
+    "isRerun": false
+  }
+]

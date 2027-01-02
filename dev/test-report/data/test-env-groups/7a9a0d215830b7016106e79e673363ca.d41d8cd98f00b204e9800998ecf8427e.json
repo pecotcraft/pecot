@@ -1,0 +1,1 @@
+{"id":"7a9a0d215830b7016106e79e673363ca.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-app-create.feature#GitHub が一時コードの交換を拒否すると、組織 acme と `acme/a` のどちらにも鍵を登録しない","name":"GitHub が一時コードの交換を拒否すると、組織 acme と `acme/a` のどちらにも鍵を登録しない","status":"passed","testResultsByEnv":{"default":"a2a0b9d903af3e434d0fbaca922dc8e1"}}

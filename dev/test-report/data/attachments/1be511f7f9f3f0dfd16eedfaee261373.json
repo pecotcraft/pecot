@@ -1,0 +1,17 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "set: current branch to develop"
+    },
+    {
+      "type": "text",
+      "text": "{\"deletedBranches\":[],\"restack\":[],\"currentBranch\":\"develop\"}"
+    }
+  ],
+  "structuredContent": {
+    "deletedBranches": [],
+    "restack": [],
+    "currentBranch": "develop"
+  }
+}

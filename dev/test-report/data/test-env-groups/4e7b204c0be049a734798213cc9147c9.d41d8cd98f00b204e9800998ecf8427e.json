@@ -1,0 +1,1 @@
+{"id":"4e7b204c0be049a734798213cc9147c9.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-issue-judge.feature#ボードに `pecot-status` の欄が無いと、`pecot-status` の欄の不足を案内する","name":"ボードに `pecot-status` の欄が無いと、`pecot-status` の欄の不足を案内する","status":"passed","testResultsByEnv":{"default":"744c55f1d38ca6c3812477a2bac95403"}}

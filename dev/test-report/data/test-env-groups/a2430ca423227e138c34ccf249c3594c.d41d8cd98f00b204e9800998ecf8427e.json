@@ -1,0 +1,1 @@
+{"id":"a2430ca423227e138c34ccf249c3594c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:tests/interface/github-ops/rate-limit.test.ts#github ops stack-register のどの要求にレート制限のエラーが返っても、次の要求を送信せずに失敗する","name":"stack-register のどの要求にレート制限のエラーが返っても、次の要求を送信せずに失敗する","status":"passed","testResultsByEnv":{"default":"e68e55dea37ad0810ea5e526d5fbba4a"}}

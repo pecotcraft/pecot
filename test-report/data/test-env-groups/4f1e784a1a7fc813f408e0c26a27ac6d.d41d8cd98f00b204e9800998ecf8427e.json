@@ -1,0 +1,1 @@
+{"id":"4f1e784a1a7fc813f408e0c26a27ac6d.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-tools/features/pecot-tools-reliability.feature#ログインの承認を待つサーバが SIGTERM を受信すると、ログインの awscli のプロセスも終了する","name":"ログインの承認を待つサーバが SIGTERM を受信すると、ログインの awscli のプロセスも終了する","status":"passed","testResultsByEnv":{"default":"c705b7ecf3add62227ccf1bcae286b57"}}

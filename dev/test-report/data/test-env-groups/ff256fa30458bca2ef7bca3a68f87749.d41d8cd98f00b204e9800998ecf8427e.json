@@ -1,0 +1,1 @@
+{"id":"ff256fa30458bca2ef7bca3a68f87749.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_run_pr_checks#test_nx_fails_the_task_when_remote_cache_is_unreachable","name":"リモートキャッシュにつながらない場合は、実 nx が task を実行せずに失敗する","status":"passed","testResultsByEnv":{"default":"7a9a86c46f3f406fb7ba6ace34304502"}}

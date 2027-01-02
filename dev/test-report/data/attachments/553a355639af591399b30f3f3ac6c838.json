@@ -1,0 +1,31 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "set: current branch to main"
+    },
+    {
+      "type": "text",
+      "text": "{\"deletedBranches\":[{\"branch\":\"feat/demo/12\",\"location\":\"local\"}],\"restack\":[],\"currentBranch\":\"main\",\"warnings\":[\"main does not have the latest changes of origin/main: merging it failed: error: The following untracked working tree files would be overwritten by merge:\\n  \\t.env\\n  Please move or remove them before you merge.\\n  Aborting\"]}"
+    }
+  ],
+  "structuredContent": {
+    "deletedBranches": [
+      {
+        "branch": "feat/demo/12",
+        "location": "local"
+      }
+    ],
+    "restack": [],
+    "currentBranch": "main",
+    "warnings": [
+      "main does not have the latest changes of origin/main: merging it failed: error: The following untracked working tree files would be overwritten by merge:\n  \t.env\n  Please move or remove them before you merge.\n  Aborting"
+    ]
+  }
+}

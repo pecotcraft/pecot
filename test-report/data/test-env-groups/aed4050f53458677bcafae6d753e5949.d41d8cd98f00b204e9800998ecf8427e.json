@@ -1,0 +1,1 @@
+{"id":"aed4050f53458677bcafae6d753e5949.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/sandbox-token.test.ts#organizationToken App が組織に入っていないと、例外を投げる","name":"App が組織に入っていないと、例外を投げる","status":"passed","testResultsByEnv":{"default":"eb61a0c4712213fab70423f8f9549c73"}}

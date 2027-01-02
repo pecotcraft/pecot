@@ -1,0 +1,1 @@
+{"id":"3694e3fd95ff94e3e5a0baa2e79b0f3b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/slide_convert.feature#1 枚目の要素を画像に変換できないと、PPTX を作成し、1 枚目の要素と理由を返す","name":"1 枚目の要素を画像に変換できないと、PPTX を作成し、1 枚目の要素と理由を返す","status":"passed","testResultsByEnv":{"default":"feea6a6fcc01851de46852a4ccf2b2ea"}}

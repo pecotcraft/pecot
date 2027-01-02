@@ -1,0 +1,1 @@
+{"id":"5d8d485d8ab088889ddd32d4f0dd976e.379e8c5d22af77b3da2fe832045e82ac","fullName":"@pecot/workflow-core-src:features/workflow-core-data.feature#作業ディレクトリが「Git リポジトリではない」の状態だと、作業中の Issue は「無い」になる","name":"作業ディレクトリが「Git リポジトリではない」の状態だと、作業中の Issue は「無い」になる","status":"passed","testResultsByEnv":{"default":"d537e96c1a6c7880e0c70b14c49dc1f1"}}

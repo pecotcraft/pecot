@@ -1,0 +1,1 @@
+{"id":"ecaa4ac9e053db59df61e60ed98e59a9.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_find_pr_ci_base#test_pr_head_commit_missing_locally","name":"PR の head のコミットがローカルに存在しないと、merge-tree の失敗の理由を出力する","status":"passed","testResultsByEnv":{"default":"7cbf2f2001f41eb48e1a25afa0d23b1c"}}

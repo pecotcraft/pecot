@@ -1,0 +1,1 @@
+{"id":"58b3c61597b98fa5221ea2adf00d56de.58be1d0b81e8af2ecbdfabec3b355e85","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-common.feature#作業ディレクトリが「現在のブランチの名前の末尾に、番号が無い」の状態だと、作業中の Issue は「無い」になる","name":"作業ディレクトリが「現在のブランチの名前の末尾に、番号が無い」の状態だと、作業中の Issue は「無い」になる","status":"passed","testResultsByEnv":{"default":"6709cb0506371cc7b6ceb522f02abce6"}}

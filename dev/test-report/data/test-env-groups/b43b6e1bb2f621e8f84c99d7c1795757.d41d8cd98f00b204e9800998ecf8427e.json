@@ -1,0 +1,1 @@
+{"id":"b43b6e1bb2f621e8f84c99d7c1795757.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-project-activate.feature#`Ready` の列をボードで作成し直すと、設定ファイルの `Ready` の ID を新しい ID に変更する","name":"`Ready` の列をボードで作成し直すと、設定ファイルの `Ready` の ID を新しい ID に変更する","status":"passed","testResultsByEnv":{"default":"54ed3a1ac94696bd96880b605e4ec57c"}}

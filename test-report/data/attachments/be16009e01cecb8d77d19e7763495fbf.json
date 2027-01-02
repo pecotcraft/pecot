@@ -1,0 +1,17 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "cannot determine the target repository: directory is not a usable directory: /tmp/pecot-repo-s1hI9p: EACCES"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"session-directory-unresolved\",\"detail\":\"cannot determine the target repository: directory is not a usable directory: /tmp/pecot-repo-s1hI9p: EACCES\"}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "session-directory-unresolved",
+    "detail": "cannot determine the target repository: directory is not a usable directory: /tmp/pecot-repo-s1hI9p: EACCES"
+  },
+  "isError": true
+}

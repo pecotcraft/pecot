@@ -1,0 +1,20 @@
+{
+  "resultType": "input_required",
+  "inputRequests": {
+    "page": {
+      "method": "elicitation/create",
+      "params": {
+        "url": "https://example.com/apps/new",
+        "message": "Open the page and press Create.",
+        "mode": "url"
+      }
+    }
+  },
+  "requestState": "v1.eyJwIjp7InRvb2wiOiJwYWdlX2luc3RhbGwiLCJzdGF0ZSI6InJvdW5kLTEifSwiZXhwIjoxNzk4OTA1NTc5fQ.vpZ2BlkEZ6w1eADcqhWcjFXCYDIKfhHyFi9gmViqD4s",
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  }
+}

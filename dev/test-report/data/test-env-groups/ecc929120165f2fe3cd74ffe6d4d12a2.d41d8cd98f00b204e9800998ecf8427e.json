@@ -1,0 +1,1 @@
+{"id":"ecc929120165f2fe3cd74ffe6d4d12a2.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/infra/github/tests/client.test.ts#executeGraphql errors に rate limit のとき、RateLimitStop が発生する","name":"errors に rate limit のとき、RateLimitStop が発生する","status":"passed","testResultsByEnv":{"default":"d6ef7511ef64ebad5aa95d56144575e7"}}

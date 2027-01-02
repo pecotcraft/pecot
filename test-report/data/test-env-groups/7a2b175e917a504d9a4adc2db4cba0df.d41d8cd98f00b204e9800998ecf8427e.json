@@ -1,0 +1,1 @@
+{"id":"7a2b175e917a504d9a4adc2db4cba0df.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/server-error.test.ts#isServerError gh が途中で切れた本文を受け取った失敗 は true を返す","name":"gh が途中で切れた本文を受け取った失敗 は true を返す","status":"passed","testResultsByEnv":{"default":"f7407d45ebcd0ba27f4b88d7edad7db5"}}

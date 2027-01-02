@@ -1,0 +1,1 @@
+{"id":"4d775fc742b4c7e50148656ec5e608af.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/living-docs-src:tests/eslint-describe-title.test.ts#describe-title valid describe の無いファイルの it は見ない","name":"describe の無いファイルの it は見ない","status":"passed","testResultsByEnv":{"default":"5fd4a77721792440b220b069d7fd5e43"}}

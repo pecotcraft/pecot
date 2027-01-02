@@ -1,0 +1,1 @@
+{"id":"decfaa52329223ce5924a97654696fa6.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/text-rules-src:features/text-rules-data.feature#箇条書きの項目の中のコードブロックに `**重要**: 値` があると、違反を報告しない","name":"箇条書きの項目の中のコードブロックに `**重要**: 値` があると、違反を報告しない","status":"passed","testResultsByEnv":{"default":"2ebdfaa312e17d0d149f0647bd9df6ad"}}

@@ -1,0 +1,2 @@
+warning: board is not decided: acme/other is not in any project config
+  add an entry with "owner": "acme", "name": "other" and "develop_branch" to repositories of the config file of its board: /tmp/pecot-project-exd72g/.pecot/config/projects/github.com_acme_1.json, /tmp/pecot-project-exd72g/.pecot/config/projects/github.com_acme_2.json

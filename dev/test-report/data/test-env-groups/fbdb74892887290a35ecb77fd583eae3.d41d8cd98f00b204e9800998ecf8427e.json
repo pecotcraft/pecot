@@ -1,0 +1,1 @@
+{"id":"fbdb74892887290a35ecb77fd583eae3.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_report_generate#test_real_allure_writes_the_variables_of_each_lane","name":"本物の allure で開発版のレポートを作ると、テストスイートごとの変数を `widgets/variables.json` に書く","status":"passed","testResultsByEnv":{"default":"45112353033232005b301daea7848653"}}

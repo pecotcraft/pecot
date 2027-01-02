@@ -1,0 +1,1 @@
+{"id":"7abfc22d0b2373788154fb86ded9b1dc.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:features/test-features.feature#PR の応答を用意していると、gh の要求に、PR の状態と先頭のコミットを返す","name":"PR の応答を用意していると、gh の要求に、PR の状態と先頭のコミットを返す","status":"passed","testResultsByEnv":{"default":"63c223f9f4d66d9cd43592e700cf0298"}}

@@ -1,0 +1,1 @@
+{"id":"2f644b7808eba897f8c57226584cf92d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-all-runtime-environment.feature#devEngines に pnpm を指定したリポジトリでもう一度接続すると、2 回目も MCP サーバが応答する","name":"devEngines に pnpm を指定したリポジトリでもう一度接続すると、2 回目も MCP サーバが応答する","status":"passed","testResultsByEnv":{"default":"878e06a52a28aa6ce1ed6cba87bc04e2"}}

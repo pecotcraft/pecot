@@ -1,0 +1,5 @@
+project: github.com_acme_1 (github.com, acme #1)
+aggregation_repo: acme/roadmap
+repositories:
+- none
+config: /tmp/pecot-project-RdL1DL/.pecot/config/projects/github.com_acme_1.json

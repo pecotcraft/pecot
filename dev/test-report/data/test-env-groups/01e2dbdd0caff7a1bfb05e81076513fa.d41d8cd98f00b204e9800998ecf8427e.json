@@ -1,0 +1,1 @@
+{"id":"01e2dbdd0caff7a1bfb05e81076513fa.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:packages/pecot-actions/features/pa-command-common.feature#インタフェース定義書の作成で、必須の引数を指定しないと、ファイルを変更せずに終了コード 2 で終了する","name":"インタフェース定義書の作成で、必須の引数を指定しないと、ファイルを変更せずに終了コード 2 で終了する","status":"passed","testResultsByEnv":{"default":"8e28a277d1eed07b7630a1349a5a8cec"}}

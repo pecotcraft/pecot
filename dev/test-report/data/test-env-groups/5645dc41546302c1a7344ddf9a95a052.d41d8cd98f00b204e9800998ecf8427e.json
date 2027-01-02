@@ -1,0 +1,1 @@
+{"id":"5645dc41546302c1a7344ddf9a95a052.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:packages/pecot-actions/features/pa-action-review-finish.feature#指摘の一覧を投稿した自動レビューが 30 分の上限で停止すると、「指摘の一覧」に「投稿済み」と記載したコメントを PR に投稿する","name":"指摘の一覧を投稿した自動レビューが 30 分の上限で停止すると、「指摘の一覧」に「投稿済み」と記載したコメントを PR に投稿する","status":"passed","testResultsByEnv":{"default":"bef586ae834b11219beb09d38af1ae2b"}}

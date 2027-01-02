@@ -1,0 +1,1 @@
+{"id":"dc5f031fc0b221d0ee293bffed0aa3e9.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-pr-attachment-create.feature#`app.ts` と `style.css` を変更した後に画像を添付すると、2 つのファイルの変更が残る","name":"`app.ts` と `style.css` を変更した後に画像を添付すると、2 つのファイルの変更が残る","status":"passed","testResultsByEnv":{"default":"212b00ca36861df7dd674656401c10c3"}}

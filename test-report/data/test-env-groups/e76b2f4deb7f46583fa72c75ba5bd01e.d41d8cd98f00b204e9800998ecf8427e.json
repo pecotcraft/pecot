@@ -1,0 +1,1 @@
+{"id":"e76b2f4deb7f46583fa72c75ba5bd01e.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_report_workflow#test_env_matches_ci_and_has_no_site_url","name":"環境変数は ci.yml と同じ値にし、サイトの URL を書かない","status":"passed","testResultsByEnv":{"default":"b628eb7e1f366f4ebbe586cd34ce5ccf"}}

@@ -1,0 +1,17 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "restacking feat/demo/12 onto main would remove commits that are not merged into main:\n  b7cf28b second 1\n  2347a18 second 2\n  ask the user whether to keep these commits in feat/demo/12\n  to keep them: git rebase --onto ad863c57306694db637d75e3778df7abfcde7df0 d494e69b74a2e162917d54fb731cf9cfd96707cf\n  to remove them: git rebase --onto ad863c57306694db637d75e3778df7abfcde7df0 2347a18fdd36ed9aa690b78f7672a2c0e9a26047\n  then call pr_restack"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"pr-state\",\"detail\":\"restacking feat/demo/12 onto main would remove commits that are not merged into main:\\n  b7cf28b second 1\\n  2347a18 second 2\\n  ask the user whether to keep these commits in feat/demo/12\\n  to keep them: git rebase --onto ad863c57306694db637d75e3778df7abfcde7df0 d494e69b74a2e162917d54fb731cf9cfd96707cf\\n  to remove them: git rebase --onto ad863c57306694db637d75e3778df7abfcde7df0 2347a18fdd36ed9aa690b78f7672a2c0e9a26047\\n  then call pr_restack\"}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "pr-state",
+    "detail": "restacking feat/demo/12 onto main would remove commits that are not merged into main:\n  b7cf28b second 1\n  2347a18 second 2\n  ask the user whether to keep these commits in feat/demo/12\n  to keep them: git rebase --onto ad863c57306694db637d75e3778df7abfcde7df0 d494e69b74a2e162917d54fb731cf9cfd96707cf\n  to remove them: git rebase --onto ad863c57306694db637d75e3778df7abfcde7df0 2347a18fdd36ed9aa690b78f7672a2c0e9a26047\n  then call pr_restack"
+  },
+  "isError": true
+}

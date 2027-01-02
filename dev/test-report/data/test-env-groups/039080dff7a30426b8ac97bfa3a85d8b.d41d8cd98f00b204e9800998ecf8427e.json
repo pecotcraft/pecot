@@ -1,0 +1,1 @@
+{"id":"039080dff7a30426b8ac97bfa3a85d8b.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_board_sync#test_deploy_stops_before_secret_prompt","name":"認証情報の確認に失敗すると、secret の入力を求める前に終了する","status":"passed","testResultsByEnv":{"default":"cc371df39b0f1747de820f6aaba73963"}}

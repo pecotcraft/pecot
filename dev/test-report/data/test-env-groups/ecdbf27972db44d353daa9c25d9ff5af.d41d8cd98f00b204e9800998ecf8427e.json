@@ -1,0 +1,1 @@
+{"id":"ecdbf27972db44d353daa9c25d9ff5af.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/pt-mcp-common.feature#タイムゾーンの無い日時か、S3 の URI でないバケットの場所を指定すると、入力の誤りを伝えるエラーになる","name":"タイムゾーンの無い日時か、S3 の URI でないバケットの場所を指定すると、入力の誤りを伝えるエラーになる","status":"passed","testResultsByEnv":{"default":"00c7b27f8dc4af62a33452e7793862e4"}}

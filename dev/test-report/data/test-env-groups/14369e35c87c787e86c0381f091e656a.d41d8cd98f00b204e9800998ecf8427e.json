@@ -1,0 +1,1 @@
+{"id":"14369e35c87c787e86c0381f091e656a.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_release_workflow#test_preflight_runs_release_check_action_before_the_container","name":"preflight は、App のトークンと checkout の後、コンテナを起こす前に、release-check の action で動く","status":"passed","testResultsByEnv":{"default":"7680aa8d6c9df949c8b7796ed900425a"}}

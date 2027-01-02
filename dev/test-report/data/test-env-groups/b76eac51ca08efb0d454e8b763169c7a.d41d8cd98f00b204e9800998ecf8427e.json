@@ -1,0 +1,1 @@
+{"id":"b76eac51ca08efb0d454e8b763169c7a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:tests/dependabot-plans.test.mjs#dependencies の宣言は、group の path の前方一致で plan の対象にする","name":"dependencies の宣言は、group の path の前方一致で plan の対象にする","status":"passed","testResultsByEnv":{"default":"e4a64e7d4ed59491800c151c4c215a5c"}}

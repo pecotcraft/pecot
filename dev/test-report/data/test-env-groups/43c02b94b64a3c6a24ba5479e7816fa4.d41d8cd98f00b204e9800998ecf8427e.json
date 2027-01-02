@@ -1,0 +1,1 @@
+{"id":"43c02b94b64a3c6a24ba5479e7816fa4.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-visual:test-hooks plugins/pecot-visual/hooks/tests/pre-tool-use-skill.bats#自プラグインのスキルでない名前 v-no-such-skill を渡すと、スルーする","name":"自プラグインのスキルでない名前 v-no-such-skill を渡すと、スルーする","status":"passed","testResultsByEnv":{"default":"c718c071b61a6b68c3d71209734e8e0d"}}

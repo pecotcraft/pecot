@@ -1,0 +1,24 @@
+/tmp/pecot-doubles-JRDjQX/demo $ git rev-parse --show-toplevel
+/tmp/pecot-doubles-JRDjQX/demo $ git rev-parse --show-toplevel
+/tmp/pecot-doubles-JRDjQX/demo $ git rev-parse --show-toplevel
+/tmp/pecot-doubles-JRDjQX/demo $ git remote
+/tmp/pecot-doubles-JRDjQX/demo $ git remote get-url origin
+/tmp/pecot-doubles-JRDjQX/demo $ git rev-parse --abbrev-ref HEAD
+/tmp/pecot-doubles-JRDjQX/demo $ git rev-parse --git-path rebase-merge --git-path rebase-apply
+/tmp/pecot-doubles-JRDjQX/demo $ git status --porcelain --untracked-files=no
+/tmp/pecot-doubles-JRDjQX/demo $ git fetch origin
+/tmp/pecot-doubles-JRDjQX/demo $ git ls-remote --exit-code origin refs/heads/feat/demo/10
+/tmp/pecot-doubles-JRDjQX/demo $ git ls-remote --exit-code origin refs/heads/feat/demo/9
+/tmp/pecot-doubles-JRDjQX/demo $ git ls-remote --exit-code origin refs/heads/feat/demo/11
+/tmp/pecot-doubles-JRDjQX/demo $ git rev-parse --verify --quiet origin/feat/demo/9^{commit}
+/tmp/pecot-doubles-JRDjQX/demo $ git merge-base --is-ancestor 6666666666666666666666666666666666666666 HEAD
+/tmp/pecot-doubles-JRDjQX/demo $ git rev-parse --verify --quiet origin/feat/demo/9^{commit}
+/tmp/pecot-doubles-JRDjQX/demo $ git rev-parse --verify --quiet HEAD^{commit}
+/tmp/pecot-doubles-JRDjQX/demo $ git rev-parse --verify --quiet origin/feat/demo/12^{commit}
+/tmp/pecot-doubles-JRDjQX/demo $ git merge-base --is-ancestor 1111111111111111111111111111111111111111 HEAD
+/tmp/pecot-doubles-JRDjQX/demo $ git rev-parse --git-path rebase-merge --git-path rebase-apply
+/tmp/pecot-doubles-JRDjQX/demo $ git rebase --no-update-refs --onto 6666666666666666666666666666666666666666 1111111111111111111111111111111111111111
+/tmp/pecot-doubles-JRDjQX/demo $ git rev-list --right-only --cherry-pick --no-merges 3333333333333333333333333333333333333333...origin/feat/demo/12 ^6666666666666666666666666666666666666666 ^1111111111111111111111111111111111111111 --
+/tmp/pecot-doubles-JRDjQX/demo $ git merge-base 6666666666666666666666666666666666666666 origin/feat/demo/12
+/tmp/pecot-doubles-JRDjQX/demo $ git push --force-with-lease=feat/demo/12:3333333333333333333333333333333333333333 origin feat/demo/12
+/tmp/pecot-doubles-JRDjQX/demo $ git merge-base HEAD origin/feat/demo/9

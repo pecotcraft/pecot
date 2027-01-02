@@ -1,0 +1,2 @@
+error: plugins/p/hooks/tests/b.bats: 2 test levels are specified: component, system
+note: see .claude/rules/test-levels.md for how to specify the test level

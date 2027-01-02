@@ -1,0 +1,1 @@
+{"id":"44a792b69eb6fad30504d6b7c76d425d.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_check_ci_result#test_lint_skip_with_failed_checks_job","name":"lint を飛ばす設定でも、checks (hooks) のジョブが失敗していれば、失敗で終わる","status":"passed","testResultsByEnv":{"default":"35fecbb3d73daa417e387b2541b903ff"}}

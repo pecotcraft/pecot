@@ -1,0 +1,2 @@
+reads.blocked_by: the blocked-by of acme/demo/7 has more pages: read them all and pass one result with every Issue
+reads.issues: read acme/demo/7 with issue_read (method get): the judgment needs its title, body and pull requests

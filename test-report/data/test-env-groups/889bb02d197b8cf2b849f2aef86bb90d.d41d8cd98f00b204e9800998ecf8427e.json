@@ -1,0 +1,1 @@
+{"id":"889bb02d197b8cf2b849f2aef86bb90d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/text-rules-src:features/pecot-text-lint.feature#助詞の重複の規則だけをコメントで無効にすると、同じ文の文の長さの違反だけを報告する","name":"助詞の重複の規則だけをコメントで無効にすると、同じ文の文の長さの違反だけを報告する","status":"passed","testResultsByEnv":{"default":"3d99a87b61de1090b92759ac2a3e92b8"}}

@@ -1,0 +1,1 @@
+{"id":"376bfe6d5e48938c9891beb8bf6e03a0.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/slide_create.feature#リポジトリに存在しないタグ v1.0.1 を指定すると、タグが無いことを伝えるエラーを返す","name":"リポジトリに存在しないタグ v1.0.1 を指定すると、タグが無いことを伝えるエラーを返す","status":"passed","testResultsByEnv":{"default":"0bade14ed489551b65f516ad57703f4c"}}

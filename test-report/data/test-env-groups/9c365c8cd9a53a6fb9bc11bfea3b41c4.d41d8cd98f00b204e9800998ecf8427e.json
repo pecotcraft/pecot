@@ -1,0 +1,1 @@
+{"id":"9c365c8cd9a53a6fb9bc11bfea3b41c4.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/commands/tests/registry.test.ts#ツールの一覧 共有の処理が案内する pr_restack の入力名が、ツールの定義の入力名と同じになる","name":"共有の処理が案内する pr_restack の入力名が、ツールの定義の入力名と同じになる","status":"passed","testResultsByEnv":{"default":"d0ec7eec9497713ddb2e7c7dec0706c5"}}

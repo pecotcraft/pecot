@@ -1,0 +1,1 @@
+{"id":"ff70c8bfce00641303a68800a3d19139.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:features/workflow-core-information-security.feature#ブランチの名前に `?` と `#` があると、名前の文字として送信する","name":"ブランチの名前に `?` と `#` があると、名前の文字として送信する","status":"passed","testResultsByEnv":{"default":"8fa27d60739e8be52c9ea66c0ac4b80e"}}

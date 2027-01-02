@@ -1,0 +1,4 @@
+githooks
+================
+
+.. iface-project:: githooks

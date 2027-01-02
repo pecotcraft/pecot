@@ -1,0 +1,1 @@
+{"id":"a47ded3b312f26c74718ababb9693721.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/pt-mcp-aws-lambda-list-event-source-mappings.feature#関数を起動するキューの一覧を取得すると、2 組のキューと関数をすべて返す","name":"関数を起動するキューの一覧を取得すると、2 組のキューと関数をすべて返す","status":"passed","testResultsByEnv":{"default":"230020701c33bff44efb264a1fe22860"}}

@@ -1,0 +1,1 @@
+{"id":"7f911e9c4ce6ba65e0fd0a5696009f09.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-project-check.feature#`Status` の選択肢が In Progress と Done だけだと、Todo と Needs Attention を返す","name":"`Status` の選択肢が In Progress と Done だけだと、Todo と Needs Attention を返す","status":"passed","testResultsByEnv":{"default":"abf78826a2d7296b9694b685fc2c5964"}}

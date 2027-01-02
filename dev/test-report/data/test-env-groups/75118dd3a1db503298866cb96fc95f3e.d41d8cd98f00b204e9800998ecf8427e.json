@@ -1,0 +1,1 @@
+{"id":"75118dd3a1db503298866cb96fc95f3e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pv-command-pecot-text-lint.feature#文書に違反の無い文だけがあると、何も出力せずに終了コード 0 で終了する","name":"文書に違反の無い文だけがあると、何も出力せずに終了コード 0 で終了する","status":"passed","testResultsByEnv":{"default":"b17eed0be1700e200a66e17a5a4c5b18"}}

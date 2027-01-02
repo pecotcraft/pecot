@@ -1,0 +1,19 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "pr-attach stopped: github-rate-limit: re-run this job after 2026-12-31T01:00:00Z (https://ghes.example.com/acme/demo/actions/runs/5)"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"github-rate-limit\",\"detail\":\"pr-attach stopped: github-rate-limit: re-run this job after 2026-12-31T01:00:00Z (https://ghes.example.com/acme/demo/actions/runs/5)\",\"attached\":[],\"branch\":\"pecot-attach/abc12345\"}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "github-rate-limit",
+    "detail": "pr-attach stopped: github-rate-limit: re-run this job after 2026-12-31T01:00:00Z (https://ghes.example.com/acme/demo/actions/runs/5)",
+    "attached": [],
+    "branch": "pecot-attach/abc12345"
+  },
+  "isError": true
+}

@@ -1,0 +1,1 @@
+{"id":"44816e3bb924deffcd8a017cae6f97f0.7801c5ee64b4538c08de077c3f9a9810","fullName":"tools.ci.tests.test_pr_run#test_pr_load_head_fork_or_deleted_repo","name":"PR の head のリポジトリが evil/r のとき、終了コード 2 で終了する","status":"passed","testResultsByEnv":{"default":"512eaa12de89fc1ed8babac5a287ba6c"}}

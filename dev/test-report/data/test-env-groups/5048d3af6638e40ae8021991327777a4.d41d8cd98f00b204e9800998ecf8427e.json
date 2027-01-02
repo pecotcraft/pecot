@@ -1,0 +1,1 @@
+{"id":"5048d3af6638e40ae8021991327777a4.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-issue-judge.feature#前提の `#1` が完了し、`#2` の作業が開始されていないと、`#2` の作業が開始されていないことを理由として返す","name":"前提の `#1` が完了し、`#2` の作業が開始されていないと、`#2` の作業が開始されていないことを理由として返す","status":"passed","testResultsByEnv":{"default":"063eb4fb5775d3b6f505f4e962b9b8e5"}}

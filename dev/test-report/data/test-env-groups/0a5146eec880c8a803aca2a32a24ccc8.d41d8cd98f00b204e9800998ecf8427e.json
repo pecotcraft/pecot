@@ -1,0 +1,1 @@
+{"id":"0a5146eec880c8a803aca2a32a24ccc8.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/text-rules-src:tests/masked-source.test.ts#コード・HTML のタグ・HTML のコメントの中の違反 HTML のタグの属性の値に => があっても、属性の終わりまでを検査しない","name":"HTML のタグの属性の値に => があっても、属性の終わりまでを検査しない","status":"passed","testResultsByEnv":{"default":"5fac66975949b97098cc60cf47e7f0f5"}}

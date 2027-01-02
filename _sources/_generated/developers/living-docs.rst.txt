@@ -1,0 +1,4 @@
+living-docs
+======================
+
+.. iface-project:: living-docs

@@ -1,0 +1,1 @@
+{"id":"f2af8d03ce2ae077089a986d23dc6a7a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/infra/github/tests/client-retry.test.ts#一時的なエラーの再送 REST の要求が状態コード 502 で失敗すると、再送し、成功した結果を返す","name":"REST の要求が状態コード 502 で失敗すると、再送し、成功した結果を返す","status":"passed","testResultsByEnv":{"default":"58ce31410c132010df403a37cbfab97c"}}

@@ -1,0 +1,1 @@
+{"id":"a5d13d3500f28e92d27c05cf6d05c669.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/file_brief.feature#テーマがインストールされていないと、規約を取得できないことを通知し、Slidev のプロジェクトの同期を案内する","name":"テーマがインストールされていないと、規約を取得できないことを通知し、Slidev のプロジェクトの同期を案内する","status":"passed","testResultsByEnv":{"default":"4152cdbe133a314b98cf356f03ab915c"}}

@@ -1,0 +1,46 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "| Ref | Title | Readiness |"
+    },
+    {
+      "type": "text",
+      "text": "{\"issues\":[{\"number\":1,\"repository\":\"acme/demo\",\"title\":\"Item 1\",\"url\":\"https://ghes.example.com/acme/demo/issues/1\",\"readiness\":{\"kind\":\"startable\",\"stackOn\":null,\"reason\":null,\"text\":\"startable\"}},{\"number\":2,\"repository\":\"acme/demo\",\"title\":\"Item 2\",\"url\":\"https://ghes.example.com/acme/demo/issues/2\",\"readiness\":{\"kind\":\"blocked\",\"stackOn\":null,\"reason\":\"not-in-review\",\"text\":\"blocked by #3 (not in review: #3 (not started))\"}}]}"
+    }
+  ],
+  "structuredContent": {
+    "issues": [
+      {
+        "number": 1,
+        "repository": "acme/demo",
+        "title": "Item 1",
+        "url": "https://ghes.example.com/acme/demo/issues/1",
+        "readiness": {
+          "kind": "startable",
+          "stackOn": null,
+          "reason": null,
+          "text": "startable"
+        }
+      },
+      {
+        "number": 2,
+        "repository": "acme/demo",
+        "title": "Item 2",
+        "url": "https://ghes.example.com/acme/demo/issues/2",
+        "readiness": {
+          "kind": "blocked",
+          "stackOn": null,
+          "reason": "not-in-review",
+          "text": "blocked by #3 (not in review: #3 (not started))"
+        }
+      }
+    ]
+  }
+}

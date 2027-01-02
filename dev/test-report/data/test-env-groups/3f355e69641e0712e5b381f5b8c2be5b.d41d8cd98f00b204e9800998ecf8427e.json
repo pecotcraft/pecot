@@ -1,0 +1,1 @@
+{"id":"3f355e69641e0712e5b381f5b8c2be5b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:tests/interface/tracker-sync-rate-limit.test.ts#tracker sync Tracker を作成する security のどの要求にレート制限のエラーが返っても、次の要求を送信せずに失敗する","name":"Tracker を作成する security のどの要求にレート制限のエラーが返っても、次の要求を送信せずに失敗する","status":"passed","testResultsByEnv":{"default":"717a9eee44b1e86bbe42ff97f53e09b4"}}

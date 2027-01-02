@@ -1,0 +1,1 @@
+{"id":"12736d7db45667009fb881ef194a8991.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-pr-wait.feature#`test` の実行中に `lint` が失敗すると、`test` の完了の前に、CI の失敗を返す","name":"`test` の実行中に `lint` が失敗すると、`test` の完了の前に、CI の失敗を返す","status":"passed","testResultsByEnv":{"default":"e68285ce3a9160d0059046f1863c3023"}}

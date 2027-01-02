@@ -1,0 +1,1 @@
+{"id":"d3aab8e7d4f74c1a08b0f4214b41b0a4.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/githooks-src:features/githooks-hook-feature-file.feature#`slide_lint` の新しい要件に、main で削除済みの番号 012 を付与すると、013 を表示し、commit を中止する","name":"`slide_lint` の新しい要件に、main で削除済みの番号 012 を付与すると、013 を表示し、commit を中止する","status":"passed","testResultsByEnv":{"default":"ae1da25936c0106579b0a6e75ee35a77"}}

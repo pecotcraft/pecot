@@ -1,0 +1,1 @@
+{"id":"94859e34a85dd4e19fd703535e250260.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/infra/tests/git.test.ts#mergedTree git がほかの理由で失敗した場合は、GitCommandError を発生させる","name":"git がほかの理由で失敗した場合は、GitCommandError を発生させる","status":"passed","testResultsByEnv":{"default":"502ad1884b31fb7c5cf06ee10195c3c2"}}

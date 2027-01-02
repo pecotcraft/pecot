@@ -1,0 +1,1 @@
+{"id":"3d05bcdc4abfd31a791c5dc9e1928899.2ab0ba12c4b051d50e3206012afac0ba","fullName":".githooks.tests.test_check_features#test_stops_a_feature_out_of_format","name":"Then の後に When がある文書を、場所と欠けた部分を添えて止める","status":"passed","testResultsByEnv":{"default":"e1b4554042ad5dc89a3d2f9937500e79"}}

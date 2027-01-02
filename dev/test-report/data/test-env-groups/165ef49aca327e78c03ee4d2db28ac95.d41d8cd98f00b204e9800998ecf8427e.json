@@ -1,0 +1,1 @@
+{"id":"165ef49aca327e78c03ee4d2db28ac95.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/githooks-src:features/githooks-hook-test-code.feature#コンポーネントテストとシステムテストのタグがある pytest のテストのファイルを追加すると、commit を中止する","name":"コンポーネントテストとシステムテストのタグがある pytest のテストのファイルを追加すると、commit を中止する","status":"passed","testResultsByEnv":{"default":"71abc2381f80a6bda4f92047f0235d47"}}

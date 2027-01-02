@@ -1,0 +1,1 @@
+{"id":"fd82052520289edd7ea97e3ab9c79b90.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/aws_logs_get_log_events.feature#ログが 2 件あるログストリーム app-1 を取得すると、2 件のログと、続きのトークンを返す","name":"ログが 2 件あるログストリーム app-1 を取得すると、2 件のログと、続きのトークンを返す","status":"passed","testResultsByEnv":{"default":"c1bb9b896c086691ddd6971e3ef076d3"}}

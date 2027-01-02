@@ -1,0 +1,1 @@
+{"id":"03fb94338efa004b36d297ee102988ec.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-work-readiness.feature#マージを待つ前提の記載に理由が無く、記載を読み取れないと、すべての前提のマージを待つと判定する","name":"マージを待つ前提の記載に理由が無く、記載を読み取れないと、すべての前提のマージを待つと判定する","status":"passed","testResultsByEnv":{"default":"727329a5da2f7d653a04b2d18c48a33e"}}

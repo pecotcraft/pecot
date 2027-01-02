@@ -1,0 +1,1 @@
+{"id":"24486294c90bfa15159fc2b035b49508.6bbc77d892ec2e3091655fd8ded84d2b","fullName":"tools.ci.tests.test_allure_report_labels#test_without_ini_labels_no_project_or_lane_label","name":"-o を指定しないと、tools/ci/src/test_report/pytest/pecot_fixtures.py の conftest は結果に project・lane のラベルを付けない","status":"passed","testResultsByEnv":{"default":"158f17b3387cf82824ba246952397932"}}

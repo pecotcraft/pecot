@@ -1,0 +1,1 @@
+{"id":"55d6e80ec772021784f8a95ab2241925.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_ci_report_results#test_upload_results_keeps_hidden_files_for_thirty_days","name":"テストスイートの結果は、テストスイートの slug の名前で、隠しファイルも含めて 30 日間保存する","status":"passed","testResultsByEnv":{"default":"3e002c538d9d3965898199839c8c080a"}}

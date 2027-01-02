@@ -1,0 +1,1 @@
+{"id":"655a761e6bc6ef6db8020f335060104d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:tests/prune-run-records-git-double.test.mjs#afterAllProjectsVersioned と git のテストダブル dry-run を指定すると、記録を削除せず、git も起動しない","name":"dry-run を指定すると、記録を削除せず、git も起動しない","status":"passed","testResultsByEnv":{"default":"85088504f0d6389c4d2535bc3229bc16"}}

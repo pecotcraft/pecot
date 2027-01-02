@@ -1,0 +1,1 @@
+{"id":"b3c14b6db54d2ee23eceee5774805557.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_report_workflow#test_report_downloads_history_only_for_release","name":"リリース版で履歴が見つかったときだけ、history-get が上げた artifact を受け取る","status":"passed","testResultsByEnv":{"default":"ef0485f01b6f4ee99344966b5493cdd2"}}

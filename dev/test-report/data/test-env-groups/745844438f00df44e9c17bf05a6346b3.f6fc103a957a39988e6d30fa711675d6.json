@@ -1,0 +1,1 @@
+{"id":"745844438f00df44e9c17bf05a6346b3.f6fc103a957a39988e6d30fa711675d6","fullName":"tools.ci.tests.test_report_lanes#test_results_path_shape","name":"テストスイート ci:test-features-aws の results は、project のルート配下の決まった形にする","status":"passed","testResultsByEnv":{"default":"a243e889874af0f3482c2720d558bc4c"}}

@@ -1,0 +1,24 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "pr-attach stopped: github-auth: gh pr view failed (exit 1): HTTP 401: Bad credentials (https://api.github.com/graphql)\n  Try authenticating with:  gh auth login\n  the token is expired or revoked; update the secret PECOT_ATTACH_TOKEN with a new fine-grained personal access token (https://github.com/acme/demo/actions/runs/5)"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"github-auth\",\"detail\":\"pr-attach stopped: github-auth: gh pr view failed (exit 1): HTTP 401: Bad credentials (https://api.github.com/graphql)\\n  Try authenticating with:  gh auth login\\n  the token is expired or revoked; update the secret PECOT_ATTACH_TOKEN with a new fine-grained personal access token (https://github.com/acme/demo/actions/runs/5)\",\"attached\":[]}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "github-auth",
+    "detail": "pr-attach stopped: github-auth: gh pr view failed (exit 1): HTTP 401: Bad credentials (https://api.github.com/graphql)\n  Try authenticating with:  gh auth login\n  the token is expired or revoked; update the secret PECOT_ATTACH_TOKEN with a new fine-grained personal access token (https://github.com/acme/demo/actions/runs/5)",
+    "attached": []
+  },
+  "isError": true
+}

@@ -1,0 +1,1 @@
+{"id":"0c0bc254706fdd83d17588a3c0bac554.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-external-interface.feature#main のほかの更新の途中で反映が拒否されると、追加された commit を残して反映をやり直す","name":"main のほかの更新の途中で反映が拒否されると、追加された commit を残して反映をやり直す","status":"passed","testResultsByEnv":{"default":"43969449cd7f1c575fb11883f0c2e27b"}}

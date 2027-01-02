@@ -1,0 +1,5 @@
+::add-mask::token-of-the-workflow
+warning: could not check Dependabot alerts. The release is not blocked.
+  reason: acme/demo: access denied Resource not accessible by integration
+count: open code scanning alerts: 0
+count: open secret scanning alerts: 0

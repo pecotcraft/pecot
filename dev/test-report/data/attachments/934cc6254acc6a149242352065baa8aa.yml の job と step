@@ -1,0 +1,27 @@
+[
+  {
+    "id": "finish",
+    "result": "failure",
+    "steps": [
+      {
+        "name": "Checkout",
+        "outcome": "success",
+        "conclusion": "success",
+        "outputs": {},
+        "inputs": {},
+        "log": ""
+      },
+      {
+        "name": "Finish the merged PR",
+        "outcome": "failure",
+        "conclusion": "failure",
+        "outputs": {},
+        "inputs": {
+          "token": "issues-token",
+          "pr": "21"
+        },
+        "log": "::add-mask::issues-token\n::error::exit code 1\nerror: PR #21 is not merged yet (state: OPEN); merge it on GitHub first\n"
+      }
+    ]
+  }
+]

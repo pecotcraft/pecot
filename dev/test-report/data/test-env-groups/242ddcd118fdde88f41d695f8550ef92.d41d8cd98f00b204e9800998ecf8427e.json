@@ -1,0 +1,1 @@
+{"id":"242ddcd118fdde88f41d695f8550ef92.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_pages_store#test_publish_refuses_pr_side_with_report_links","name":"PR 版は、テストレポートへのリンクを含む tar を拒否する","status":"passed","testResultsByEnv":{"default":"d642b74a790d9668b4d8d608a9a4bf0f"}}

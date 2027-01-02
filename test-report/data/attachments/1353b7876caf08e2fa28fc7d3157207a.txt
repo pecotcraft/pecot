@@ -1,0 +1,1 @@
+/tmp/pecot-hooks-ODVAdd/entry/entry.sh: line 2: /tmp/pecot-hooks-ODVAdd/scripts/no_perm.sh: Permission denied

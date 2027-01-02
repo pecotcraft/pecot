@@ -1,0 +1,69 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "skill_read: skill://v-drawio/SKILL.md"
+    },
+    {
+      "type": "text",
+      "text": "{\"contents\":[{\"uri\":\"skill://v-drawio/SKILL.md\",\"mimeType\":\"text/markdown\",\"text\":\"---\\nname: v-drawio\\ndescription: |\\n  draw.io のダイアグラムを生成し、ブラウザで直接開ける URL を書き出したファイルと、PDF のファイルとして出力します。\\n  Use when the user wants a diagram — AWS (aws4) / Azure (azure2) architecture, infographic, comparison, dashboard, timeline, poster/report visual. Triggers: \\\"draw.io\\\", \\\"構成図\\\", \\\"アーキテクチャ図\\\", \\\"ポスター\\\", \\\"可視化\\\", \\\"障害分析\\\".\\n  Do NOT use for slide decks (use v-slidev) or screenshot evidence xlsx (use v-evidence).\\nwhen_to_use: \\\"構成図や図解を作りたい、ポスターやインフォグラフィックにしたい、draw.io で描きたい\\\"\\nargument-hint: \\\"[図の内容]\\\"\\n---\\n\\n# draw.io のダイアグラム\\n\\n**スタイルと出力先の決定→`.drawio` の作成→書き出しと PNG の確認→PDF の書き出し→結果の報告。**\\n\\n利用者が図の作成を依頼したときと、ほかのスキルの手順で図を作成するときに使う。図のファイルのパスを利用者に報告したら完了する。\\n\\n## 手順\\n\\n依頼された図ごとに、案を 1 つ作成する。図が複数あるときは、1 つの図で Step 1 から Step 4 までを完了してから、次の図に進む。\\n\\n### Step 1: スタイルと出力先の決定\\n\\n図の用途から、次の表のスタイルを 1 つ選ぶ。\\n\\n| スタイル名 | 用途 | 設計仕様（DESIGN.md） |\\n|-----------|------|-------------|\\n| `aws` | AWS の構成図 | [AWS Architecture](references/architecture/aws/DESIGN.md) |\\n| `azure` | Azure の構成図 | [Azure Architecture](references/architecture/azure/DESIGN.md) |\\n| `infographic` | スライドや発表に添える図と、担当の分担が依頼に無い処理の流れの図。ラベルは、依頼の文かスライドの言語で記述する | [Presentation Infographic](references/infographic/DESIGN.md) |\\n| `poster/general` | ポスター・報告書の一枚絵で、レイアウトの指定が無いもの | [Poster / Report Design System（日本語）](references/poster/general/DESIGN.md) |\\n| `poster/swimlane-flow` | 担当ごとの分担が依頼にある処理の流れの図 | [Poster / Swimlane Flow（日本語）](references/poster/swimlane-flow/DESIGN.md) |\\n\\n出力先ディレクトリは、利用者が図のファイルを開ける場所にするため、次の表の上の行から順に当てはめて決める。\\n\\n| 状況 | 出力先ディレクトリ |\\n|---|---|\\n| 利用者か、呼び出し元のスキルが、出力先を指定した | 指定されたパス |\\n| プロジェクトのディレクトリがある | `<project_root>/.pecotv/work/drawio/`。`.pecotv/work/` は git 管理から外れているので、実行先のリポジトリを汚さない |\\n| プロジェクトのディレクトリが存在しないが、利用を許可されたフォルダーを特定できる | 許可されたフォルダーの直下 |\\n| プロジェクトのディレクトリが存在せず、利用を許可されたフォルダーも特定できない | 図の作成に進まず、「図のファイルを保存するフォルダーのパスを教えてください。」の 1 文だけを返信し、利用者の返信を待つ |\\n\\n`<project_root>` は、作業ディレクトリを含む Git リポジトリのルートにする。作業ディレクトリが Git リポジトリの外にあれば、作業ディレクトリにする。\\nフックは、リポジトリのルートの `.pecotv/` だけを git の管理から外す。サブディレクトリの `.pecotv/` に保存すると、ドラフトがコミットの対象になる。\\n\\n作業ディレクトリがプロジェクトのディレクトリではないときは、書き込めても出力先の候補にしない。アプリの内部のディレクトリに作成すると、利用者が図のファイルを見つけられない。\\n\\n### Step 2: `.drawio` の作成\\n\\n1. Step 1 で選んだスタイルの DESIGN.md と、[XML の基本構造](references/xml-structure.md) を読む\\n2. [draw.io の書き出しの決まり](references/drawio-export.md) の「書体と文字サイズ」に従い、図の書体と文字サイズを決める\\n3. 図に使う図形とアイコンを、`pecot-visual` サーバの `drawio_search` で検索する\\n   - AWS と Azure のサービスは DESIGN.md の「Components」に従って検索し、結果の `style` を使用する\\n   - ほかのアイコンは `library` に `icon` を指定して検索し、[draw.io の書き出しの決まり](references/drawio-export.md) の「アイコンの参照」のとおりに記述する\\n4. XML を、ファイルを書き込むツール（Claude Code では `Write`）で `<出力先ディレクトリ>/<name>.drawio` に書き出す\\n\\n図に描く要素とラベルの語は、利用者の依頼の文と、依頼で指定された資料に出てきたものだけにする。\\nXML を書く前に要素を書き出し、依頼に無いもの（経由するサービス、VPC などの境界、担当、補足の文、数値）を除く。依頼に無いものを描くと、読み手が事実と受け取る。\\n依頼に経路の指定が無いときは、依頼された要素どうしを 1 本の線で直接つなぐ。中継に使うサービスを図に追加せず、Step 5 の報告で候補として案内する。\\n構成や流れの提案を依頼されたときは、提案した要素を描いてよい。\\n\\n### Step 3: 書き出しと PNG の確認\\n\\n1. `pecot-visual` サーバの `drawio_create` を呼び、表示用 HTML と PNG を書き出す。引数と、エラーか警告が返ったときの修正方法は、[draw.io の書き出しの決まり](references/drawio-export.md) にある\\n2. PNG（`<name>.drawio.png`）を、画像を閲覧するツール（Claude Code では `Read`）で開き、次の点を確認する\\n   - 図形・線・矢じり・ラベルが図の枠の中に収まっている\\n   - 図形・線・ラベルが重ならず、すべての文字を読める\\n   - 文字と図形の枠の間に余白があり、文が単語や文節の途中で折り返していない\\n   - 線が途中で不要に折れず、流れが左から右に進んでいる\\n   - 分岐の条件のラベルが、分かれた後の線のそばにあり、どちらの線の条件か分かる\\n   - 境界の中の余白が左右と上下でそろい、広い空白が残っていない\\n   - 依頼された要素とつながりがすべて図にあり、依頼に無い要素が図に無い\\n3. 当てはまらない点があれば、`.drawio` を修正して 1 からやり直す\\n\\n確認には PNG を使う。表示用 HTML は長い URL だけのファイルで、開くと文脈を消費する。\\n\\n### Step 4: PDF の書き出し\\n\\nPNG の確認が済んだ `.drawio` を、`pecot-visual` サーバの `drawio_export` に渡し、SVG と PDF を書き出す。引数と、失敗したときの扱いは、[draw.io の書き出しの決まり](references/drawio-export.md) の「PDF の書き出し」にある。\\n\\n### Step 5: 結果の報告\\n\\n次を返信で報告し、作業を完了する。\\n\\n- 表示用 HTML の絶対パス。ブラウザで開くと、draw.io で図を編集できることも伝える\\n- PDF の絶対パス。PDF を書き出せなかったときは、その理由と、エラーか警告の文にある対処の方法\\n- 読み込めなかったテーマの書体の名前と、代わりの書体で文字の収まりを確認したこと。`drawio_create` が書体の警告を返した場合だけ報告する\\n- 図形が draw.io に無く、四角形で描画したサービスの名前。該当するサービスがある場合だけ報告する\\n- 図に追加しなかった中継のサービスの候補。経路の指定が依頼に無い場合だけ報告する\\n\\n利用者が報告の後に図の修正を依頼したら、`.drawio` を修正し、Step 3 からやり直す。\\n\"}]}"
+    },
+    {
+      "name": "DESIGN.md",
+      "uri": "skill://v-drawio/references/architecture/aws/DESIGN.md",
+      "mimeType": "text/markdown",
+      "type": "resource_link"
+    },
+    {
+      "name": "DESIGN.md",
+      "uri": "skill://v-drawio/references/architecture/azure/DESIGN.md",
+      "mimeType": "text/markdown",
+      "type": "resource_link"
+    },
+    {
+      "name": "drawio-export.md",
+      "uri": "skill://v-drawio/references/drawio-export.md",
+      "mimeType": "text/markdown",
+      "type": "resource_link"
+    },
+    {
+      "name": "DESIGN.md",
+      "uri": "skill://v-drawio/references/infographic/DESIGN.md",
+      "mimeType": "text/markdown",
+      "type": "resource_link"
+    },
+    {
+      "name": "DESIGN.md",
+      "uri": "skill://v-drawio/references/poster/general/DESIGN.md",
+      "mimeType": "text/markdown",
+      "type": "resource_link"
+    },
+    {
+      "name": "DESIGN.md",
+      "uri": "skill://v-drawio/references/poster/swimlane-flow/DESIGN.md",
+      "mimeType": "text/markdown",
+      "type": "resource_link"
+    },
+    {
+      "name": "swimlane-flow.drawio",
+      "uri": "skill://v-drawio/references/poster/swimlane-flow/samples/swimlane-flow.drawio",
+      "mimeType": "application/octet-stream",
+      "type": "resource_link"
+    },
+    {
+      "name": "xml-structure.md",
+      "uri": "skill://v-drawio/references/xml-structure.md",
+      "mimeType": "text/markdown",
+      "type": "resource_link"
+    }
+  ],
+  "structuredContent": {
+    "contents": [
+      {
+        "uri": "skill://v-drawio/SKILL.md",
+        "mimeType": "text/markdown",
+        "text": "---\nname: v-drawio\ndescription: |\n  draw.io のダイアグラムを生成し、ブラウザで直接開ける URL を書き出したファイルと、PDF のファイルとして出力します。\n  Use when the user wants a diagram — AWS (aws4) / Azure (azure2) architecture, infographic, comparison, dashboard, timeline, poster/report visual. Triggers: \"draw.io\", \"構成図\", \"アーキテクチャ図\", \"ポスター\", \"可視化\", \"障害分析\".\n  Do NOT use for slide decks (use v-slidev) or screenshot evidence xlsx (use v-evidence).\nwhen_to_use: \"構成図や図解を作りたい、ポスターやインフォグラフィックにしたい、draw.io で描きたい\"\nargument-hint: \"[図の内容]\"\n---\n\n# draw.io のダイアグラム\n\n**スタイルと出力先の決定→`.drawio` の作成→書き出しと PNG の確認→PDF の書き出し→結果の報告。**\n\n利用者が図の作成を依頼したときと、ほかのスキルの手順で図を作成するときに使う。図のファイルのパスを利用者に報告したら完了する。\n\n## 手順\n\n依頼された図ごとに、案を 1 つ作成する。図が複数あるときは、1 つの図で Step 1 から Step 4 までを完了してから、次の図に進む。\n\n### Step 1: スタイルと出力先の決定\n\n図の用途から、次の表のスタイルを 1 つ選ぶ。\n\n| スタイル名 | 用途 | 設計仕様（DESIGN.md） |\n|-----------|------|-------------|\n| `aws` | AWS の構成図 | [AWS Architecture](references/architecture/aws/DESIGN.md) |\n| `azure` | Azure の構成図 | [Azure Architecture](references/architecture/azure/DESIGN.md) |\n| `infographic` | スライドや発表に添える図と、担当の分担が依頼に無い処理の流れの図。ラベルは、依頼の文かスライドの言語で記述する | [Presentation Infographic](references/infographic/DESIGN.md) |\n| `poster/general` | ポスター・報告書の一枚絵で、レイアウトの指定が無いもの | [Poster / Report Design System（日本語）](references/poster/general/DESIGN.md) |\n| `poster/swimlane-flow` | 担当ごとの分担が依頼にある処理の流れの図 | [Poster / Swimlane Flow（日本語）](references/poster/swimlane-flow/DESIGN.md) |\n\n出力先ディレクトリは、利用者が図のファイルを開ける場所にするため、次の表の上の行から順に当てはめて決める。\n\n| 状況 | 出力先ディレクトリ |\n|---|---|\n| 利用者か、呼び出し元のスキルが、出力先を指定した | 指定されたパス |\n| プロジェクトのディレクトリがある | `<project_root>/.pecotv/work/drawio/`。`.pecotv/work/` は git 管理から外れているので、実行先のリポジトリを汚さない |\n| プロジェクトのディレクトリが存在しないが、利用を許可されたフォルダーを特定できる | 許可されたフォルダーの直下 |\n| プロジェクトのディレクトリが存在せず、利用を許可されたフォルダーも特定できない | 図の作成に進まず、「図のファイルを保存するフォルダーのパスを教えてください。」の 1 文だけを返信し、利用者の返信を待つ |\n\n`<project_root>` は、作業ディレクトリを含む Git リポジトリのルートにする。作業ディレクトリが Git リポジトリの外にあれば、作業ディレクトリにする。\nフックは、リポジトリのルートの `.pecotv/` だけを git の管理から外す。サブディレクトリの `.pecotv/` に保存すると、ドラフトがコミットの対象になる。\n\n作業ディレクトリがプロジェクトのディレクトリではないときは、書き込めても出力先の候補にしない。アプリの内部のディレクトリに作成すると、利用者が図のファイルを見つけられない。\n\n### Step 2: `.drawio` の作成\n\n1. Step 1 で選んだスタイルの DESIGN.md と、[XML の基本構造](references/xml-structure.md) を読む\n2. [draw.io の書き出しの決まり](references/drawio-export.md) の「書体と文字サイズ」に従い、図の書体と文字サイズを決める\n3. 図に使う図形とアイコンを、`pecot-visual` サーバの `drawio_search` で検索する\n   - AWS と Azure のサービスは DESIGN.md の「Components」に従って検索し、結果の `style` を使用する\n   - ほかのアイコンは `library` に `icon` を指定して検索し、[draw.io の書き出しの決まり](references/drawio-export.md) の「アイコンの参照」のとおりに記述する\n4. XML を、ファイルを書き込むツール（Claude Code では `Write`）で `<出力先ディレクトリ>/<name>.drawio` に書き出す\n\n図に描く要素とラベルの語は、利用者の依頼の文と、依頼で指定された資料に出てきたものだけにする。\nXML を書く前に要素を書き出し、依頼に無いもの（経由するサービス、VPC などの境界、担当、補足の文、数値）を除く。依頼に無いものを描くと、読み手が事実と受け取る。\n依頼に経路の指定が無いときは、依頼された要素どうしを 1 本の線で直接つなぐ。中継に使うサービスを図に追加せず、Step 5 の報告で候補として案内する。\n構成や流れの提案を依頼されたときは、提案した要素を描いてよい。\n\n### Step 3: 書き出しと PNG の確認\n\n1. `pecot-visual` サーバの `drawio_create` を呼び、表示用 HTML と PNG を書き出す。引数と、エラーか警告が返ったときの修正方法は、[draw.io の書き出しの決まり](references/drawio-export.md) にある\n2. PNG（`<name>.drawio.png`）を、画像を閲覧するツール（Claude Code では `Read`）で開き、次の点を確認する\n   - 図形・線・矢じり・ラベルが図の枠の中に収まっている\n   - 図形・線・ラベルが重ならず、すべての文字を読める\n   - 文字と図形の枠の間に余白があり、文が単語や文節の途中で折り返していない\n   - 線が途中で不要に折れず、流れが左から右に進んでいる\n   - 分岐の条件のラベルが、分かれた後の線のそばにあり、どちらの線の条件か分かる\n   - 境界の中の余白が左右と上下でそろい、広い空白が残っていない\n   - 依頼された要素とつながりがすべて図にあり、依頼に無い要素が図に無い\n3. 当てはまらない点があれば、`.drawio` を修正して 1 からやり直す\n\n確認には PNG を使う。表示用 HTML は長い URL だけのファイルで、開くと文脈を消費する。\n\n### Step 4: PDF の書き出し\n\nPNG の確認が済んだ `.drawio` を、`pecot-visual` サーバの `drawio_export` に渡し、SVG と PDF を書き出す。引数と、失敗したときの扱いは、[draw.io の書き出しの決まり](references/drawio-export.md) の「PDF の書き出し」にある。\n\n### Step 5: 結果の報告\n\n次を返信で報告し、作業を完了する。\n\n- 表示用 HTML の絶対パス。ブラウザで開くと、draw.io で図を編集できることも伝える\n- PDF の絶対パス。PDF を書き出せなかったときは、その理由と、エラーか警告の文にある対処の方法\n- 読み込めなかったテーマの書体の名前と、代わりの書体で文字の収まりを確認したこと。`drawio_create` が書体の警告を返した場合だけ報告する\n- 図形が draw.io に無く、四角形で描画したサービスの名前。該当するサービスがある場合だけ報告する\n- 図に追加しなかった中継のサービスの候補。経路の指定が依頼に無い場合だけ報告する\n\n利用者が報告の後に図の修正を依頼したら、`.drawio` を修正し、Step 3 からやり直す。\n"
+      }
+    ]
+  }
+}

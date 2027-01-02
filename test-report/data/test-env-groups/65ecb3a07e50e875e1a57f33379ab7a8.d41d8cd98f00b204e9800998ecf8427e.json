@@ -1,0 +1,1 @@
+{"id":"65ecb3a07e50e875e1a57f33379ab7a8.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/nx-release-src:features/dependabot-plans.feature#リポジトリのルートの `nx` だけを更新すると、version plan を作成しない","name":"リポジトリのルートの `nx` だけを更新すると、version plan を作成しない","status":"passed","testResultsByEnv":{"default":"cb1fa8e2631a69744eef2bf42a4203f7"}}

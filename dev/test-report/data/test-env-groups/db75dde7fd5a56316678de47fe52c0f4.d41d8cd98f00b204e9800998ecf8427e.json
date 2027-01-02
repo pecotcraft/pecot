@@ -1,0 +1,1 @@
+{"id":"db75dde7fd5a56316678de47fe52c0f4.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_system_integration_workflow#test_system_tests_pass_outside_keys_into_container","name":"system-tests の job は、テスト環境の App の鍵と AWS の変数を開発用のコンテナに渡す","status":"passed","testResultsByEnv":{"default":"36684c610658145b5bd9a37ccc380ae6"}}

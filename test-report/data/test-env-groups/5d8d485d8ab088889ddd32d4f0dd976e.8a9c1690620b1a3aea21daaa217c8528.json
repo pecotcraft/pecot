@@ -1,0 +1,1 @@
+{"id":"5d8d485d8ab088889ddd32d4f0dd976e.8a9c1690620b1a3aea21daaa217c8528","fullName":"@pecot/workflow-core-src:features/workflow-core-data.feature#作業ディレクトリが「ブランチをチェックアウトしていない」の状態だと、作業中の Issue は「無い」になる","name":"作業ディレクトリが「ブランチをチェックアウトしていない」の状態だと、作業中の Issue は「無い」になる","status":"passed","testResultsByEnv":{"default":"2cf93b7d1d38303d788cc8b259f64b8b"}}

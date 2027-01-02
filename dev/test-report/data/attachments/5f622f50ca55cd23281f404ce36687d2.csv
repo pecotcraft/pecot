@@ -1,0 +1,3 @@
+名前,URL
+upstream,git@github.com:acme/up.git
+origin,git@github.com:acme/demo.git

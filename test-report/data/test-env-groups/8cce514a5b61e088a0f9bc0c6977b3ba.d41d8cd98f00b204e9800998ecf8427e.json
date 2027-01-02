@@ -1,0 +1,1 @@
+{"id":"8cce514a5b61e088a0f9bc0c6977b3ba.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/publish-npm.feature#main 以外のブランチで開発版の公開を開始すると、main からだけ開始できることを表示して失敗する","name":"main 以外のブランチで開発版の公開を開始すると、main からだけ開始できることを表示して失敗する","status":"passed","testResultsByEnv":{"default":"8f3a8f24004f053e3c9d38f4d38d6b12"}}

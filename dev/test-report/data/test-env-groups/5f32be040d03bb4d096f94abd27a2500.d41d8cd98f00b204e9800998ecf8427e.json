@@ -1,0 +1,1 @@
+{"id":"5f32be040d03bb4d096f94abd27a2500.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/interface/file-lint.test.ts#file_lint pecot-text-lint が exit 2 で終わると、違反と言わずに調べなかったことを返す","name":"pecot-text-lint が exit 2 で終わると、違反と言わずに調べなかったことを返す","status":"passed","testResultsByEnv":{"default":"5e29c0712823ab8c37690369bea0facc"}}

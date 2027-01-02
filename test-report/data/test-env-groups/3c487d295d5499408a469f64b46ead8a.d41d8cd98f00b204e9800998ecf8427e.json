@@ -1,0 +1,1 @@
+{"id":"3c487d295d5499408a469f64b46ead8a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/living-docs-src:tests/attach.test.ts#attach Allure の reporter が動くテストスイートの中 readOutput に vite.config.ts を渡すと、読んだ中身を返し、型 text/plain で残す","name":"readOutput に vite.config.ts を渡すと、読んだ中身を返し、型 text/plain で残す","status":"passed","testResultsByEnv":{"default":"7a67bb7537d25ca0b13ca2cd58b4806b"}}

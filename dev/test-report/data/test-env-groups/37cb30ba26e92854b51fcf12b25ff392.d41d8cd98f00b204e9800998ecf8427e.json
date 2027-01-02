@@ -1,0 +1,1 @@
+{"id":"37cb30ba26e92854b51fcf12b25ff392.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_report_workflow#test_shell_has_no_expressions_or_japanese","name":"シェルのスクリプトに、式と日本語を書かない","status":"passed","testResultsByEnv":{"default":"a4886c7c2bb44c600daaca27e9ff9db2"}}

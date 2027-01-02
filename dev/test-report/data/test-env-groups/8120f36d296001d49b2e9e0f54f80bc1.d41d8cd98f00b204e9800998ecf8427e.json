@@ -1,0 +1,1 @@
+{"id":"8120f36d296001d49b2e9e0f54f80bc1.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_deploy_board_sync#test_workflow_watches_every_deployed_file","name":"本番に反映するファイルを変更すると、ワークフローが起動する","status":"passed","testResultsByEnv":{"default":"d8b413e4f2dc0af0df51d68f35705c3d"}}

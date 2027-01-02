@@ -1,0 +1,1 @@
+{"id":"f7b1e50d8d90321650907f9b6112f705.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/pr-restack.test.ts#pr_restack MCP の data MCP の呼び出し 作業の記録の Issue が今のブランチの番号と同じだと、親ブランチの新しい先頭へスタックし直す","name":"作業の記録の Issue が今のブランチの番号と同じだと、親ブランチの新しい先頭へスタックし直す","status":"passed","testResultsByEnv":{"default":"2131b4a58a4fcce505b782f92c31e884"}}

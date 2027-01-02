@@ -1,0 +1,1 @@
+{"id":"ff0527ad5399c4aff46b89fae0ae75a7.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:tests/_helpers/fake-github/server.test.ts#REST isOptional のルールは、使われなくても unused の一覧に返さない","name":"isOptional のルールは、使われなくても unused の一覧に返さない","status":"passed","testResultsByEnv":{"default":"aa36cfd1a303adcd6edeffa78c52dd1b"}}

@@ -1,0 +1,1 @@
+{"id":"33de23105cc7f0dff17f528cfa575b2f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/githooks-src:features/githooks-hook-repository-layout.feature#ルート直下に `packages/` のディレクトリを追加すると、commit を作成する","name":"ルート直下に `packages/` のディレクトリを追加すると、commit を作成する","status":"passed","testResultsByEnv":{"default":"458de73a01b51c7f1ff21b796d6b7415"}}

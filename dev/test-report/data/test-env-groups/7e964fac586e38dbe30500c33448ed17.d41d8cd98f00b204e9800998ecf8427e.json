@@ -1,0 +1,1 @@
+{"id":"7e964fac586e38dbe30500c33448ed17.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pv-mcp-slide-lint.feature#上限が 20 文字の見出しが 26 文字だと、文字数と上限を違反で返す","name":"上限が 20 文字の見出しが 26 文字だと、文字数と上限を違反で返す","status":"passed","testResultsByEnv":{"default":"91fa578ddc9e51627a6fa629ceb56549"}}

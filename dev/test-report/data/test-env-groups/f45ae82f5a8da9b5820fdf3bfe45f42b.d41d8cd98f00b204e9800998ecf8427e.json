@@ -1,0 +1,1 @@
+{"id":"f45ae82f5a8da9b5820fdf3bfe45f42b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/integration/infra/evidence-log.test.ts#ログのある writeEvidenceWorkbook — ネガティブなテストケース 書き出しの途中で取り消されると、書きかけの xlsx を削除して失敗する","name":"書き出しの途中で取り消されると、書きかけの xlsx を削除して失敗する","status":"passed","testResultsByEnv":{"default":"8f9a9ff26b41d9a72952e760a985a028"}}

@@ -1,0 +1,1 @@
+{"id":"a9fb86cd019778bf7c1ab47b045d9984.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-all-information-security.feature#pecot-visual が実行時に利用者の環境へインストールする vite に重大度が high の脆弱性があると、脆弱性の確認が失敗する","name":"pecot-visual が実行時に利用者の環境へインストールする vite に重大度が high の脆弱性があると、脆弱性の確認が失敗する","status":"passed","testResultsByEnv":{"default":"44d3c1e69b88a1ac79125724c841c102"}}

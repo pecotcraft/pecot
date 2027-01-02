@@ -1,0 +1,1 @@
+{"id":"58b3c61597b98fa5221ea2adf00d56de.8a9c1690620b1a3aea21daaa217c8528","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-common.feature#作業ディレクトリが「ブランチをチェックアウトしていない」の状態だと、作業中の Issue は「無い」になる","name":"作業ディレクトリが「ブランチをチェックアウトしていない」の状態だと、作業中の Issue は「無い」になる","status":"passed","testResultsByEnv":{"default":"ace651b9f5a1612ba4824516d63864a6"}}

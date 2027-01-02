@@ -1,0 +1,1 @@
+{"id":"ef9f47fc8a1520b23cf37c2fcc64506c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-common.feature#Closes と FIXED の後にコロンがあると、Issue #12 と Issue #13 を返す","name":"Closes と FIXED の後にコロンがあると、Issue #12 と Issue #13 を返す","status":"passed","testResultsByEnv":{"default":"b8b4d4c3e2069b5991ab8aed32cb732f"}}

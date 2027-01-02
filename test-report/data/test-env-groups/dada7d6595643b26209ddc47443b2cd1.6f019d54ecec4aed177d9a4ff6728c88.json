@@ -1,0 +1,1 @@
+{"id":"dada7d6595643b26209ddc47443b2cd1.6f019d54ecec4aed177d9a4ff6728c88","fullName":"libs.ci.tests.test_tsc_mjs_consistency#test_tsc_mjs_は_pecot_visual_cli_と逐語一致する","name":"libs/living-docs/bin/tsc.mjs の tsc.mjs は、pecot-visual/cli の tsc.mjs と逐語で一致する","status":"passed","testResultsByEnv":{"default":"ce98eb9e81d81b313373a0feac730e55"}}

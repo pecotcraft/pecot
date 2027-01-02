@@ -1,0 +1,21 @@
+[
+  "ci:test-features",
+  "ci:test-repo",
+  "docs-site:install",
+  "docs-site:test-features",
+  "pecot-actions:install",
+  "pecot-actions:test-features",
+  "pecot-actions:test-features-github",
+  "pecot-actions:test-lib",
+  "pecot-tools:build-cli",
+  "pecot-visual:build-cli",
+  "pecot-visual:build-slidev",
+  "pecot-visual:install",
+  "pecot-workflow:build-cli",
+  "pecot-workflow:install",
+  "pecot:install",
+  "text-rules:build",
+  "text-rules:install",
+  "workflow-core:build",
+  "workflow-core:install"
+]

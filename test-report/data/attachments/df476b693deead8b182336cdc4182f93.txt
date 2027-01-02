@@ -1,0 +1,5 @@
+{
+  "deleted": [
+    "plugins/pecot-workflow/features/runs/w-pr/20261224T110000000Z-ccccccc-972ad850.json"
+  ]
+}

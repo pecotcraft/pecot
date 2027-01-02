@@ -1,0 +1,49 @@
+[isolated-plugin] spawned worker for "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/js" (pid: 2684, socket: /tmp/.nx/1000/sockets/a8986f33/p2660-0-18d904a4.sock)
+[isolated-plugin] spawned worker for "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/package-json" (pid: 2685, socket: /tmp/.nx/1000/sockets/a8986f33/p2660-1-e98d268b.sock)
+[isolated-plugin] spawned worker for "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/project-json/build-nodes/project-json" (pid: 2691, socket: /tmp/.nx/1000/sockets/a8986f33/p2660-2-b9c7ccdc.sock)
+(node:2660) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2691) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[plugin-worker] "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/project-json/build-nodes/project-json" (pid: 2691) listening on /tmp/.nx/1000/sockets/a8986f33/p2660-2-b9c7ccdc.sock
+[isolated-plugin] connected to worker for "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/project-json/build-nodes/project-json" (pid: 2691)
+[plugin-worker] "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/project-json/build-nodes/project-json" (pid: 2691) connected
+(node:2684) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[isolated-plugin] connected to worker for "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/js" (pid: 2684)
+[plugin-worker] "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/project-json/build-nodes/project-json" (pid: 2691) loaded successfully
+[plugin-worker] "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/js" (pid: 2684) listening on /tmp/.nx/1000/sockets/a8986f33/p2660-0-18d904a4.sock
+[plugin-worker] "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/js" (pid: 2684) connected
+(node:2685) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[plugin-worker] "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/package-json" (pid: 2685) listening on /tmp/.nx/1000/sockets/a8986f33/p2660-1-e98d268b.sock
+[isolated-plugin] connected to worker for "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/package-json" (pid: 2685)
+[plugin-worker] "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/package-json" (pid: 2685) connected
+[plugin-worker] "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/package-json" (pid: 2685) loaded successfully
+[plugin-worker] "/workspaces/base/pecot/node_modules/nx/dist/src/plugins/js" (pid: 2684) loaded successfully
+[isolated-plugin] shutting down worker for "nx/core/project-json" after createNodes
+[isolated-plugin] shutting down worker for "nx/core/package-json" after createNodes
+[isolated-plugin] shutting down worker for "nx/js/dependencies-and-lockfile" after createDependencies
+
+ NX   Executing release group pre-version command for "pecot-workflow"
+
+Executing the following pre-version command:
+bash "$(git rev-parse --show-toplevel)/tools/ci/bin/audit-mcp-dist.sh" --plugin=pecot-workflow
+==> 監査先の advisory 応答を確認 (canary minimist)
+==> 配布ツリーの依存を解決 (npm install --package-lock-only)
+==> 配布ツリーの依存を監査 (registry http://127.0.0.1:32833)
+配布ツリー: 43 パッケージ / critical 0 / high 1 / moderate 0 / low 0 / info 0 / 例外 0 件 / 指紋 2d1146d194a9561a0c79f964e2fdf44c4d4773bd3698db155004aefa369089d0
+registry http://127.0.0.1:32833
+配布ツリー: 43 パッケージ / critical 0 / high 1 / moderate 0 / low 0 / info 0 / 例外 0 件 / 指紋 2d1146d194a9561a0c79f964e2fdf44c4d4773bd3698db155004aefa369089d0
+registry http://127.0.0.1:32833
+配布ツリーの例外未適用: GHSA-fc5q-39xc-vjpf picomatch
+配布ツリーの例外未適用: GHSA-fc5q-39xc-vjpf picomatch
+ERROR: 配布ツリー: high 以上の脆弱なパッケージ 1 件
+  @modelcontextprotocol/server (high)
+    - Vulnerability in @modelcontextprotocol/server https://github.com/advisories/GHSA-p6mc-m468-83gw
+
+ NX   The pre-version command failed. See the full output above.
+
+bash "$(git rev-parse --show-toplevel)/tools/ci/bin/audit-mcp-dist.sh" --plugin=pecot-workflow
+Error: Command failed: bash "$(git rev-parse --show-toplevel)/tools/ci/bin/audit-mcp-dist.sh" --plugin=pecot-workflow
+

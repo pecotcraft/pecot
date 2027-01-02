@@ -1,0 +1,1 @@
+{"id":"496c8768366ddea1b6fc6b205eac47a8.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-branch-restack.feature#スタックし直す先のブランチが存在しないと、エラーになる","name":"スタックし直す先のブランチが存在しないと、エラーになる","status":"passed","testResultsByEnv":{"default":"d472a0105e8b6af6d8567c64dfa87f95"}}

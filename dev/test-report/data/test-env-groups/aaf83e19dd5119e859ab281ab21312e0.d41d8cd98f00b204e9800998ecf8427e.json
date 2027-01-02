@@ -1,0 +1,1 @@
+{"id":"aaf83e19dd5119e859ab281ab21312e0.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pv-mcp-slide-lint.feature#本文の 8 行目に --- があると、8 行目の --- の削除を案内する違反を返す","name":"本文の 8 行目に --- があると、8 行目の --- の削除を案内する違反を返す","status":"passed","testResultsByEnv":{"default":"072c8a080ccfcd617ca1527c7a055cd9"}}

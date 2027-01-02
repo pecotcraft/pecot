@@ -1,0 +1,1 @@
+{"id":"3bb74be62bb4d98c8d9ca5c3e0438b25.ffa1a79de1ff6152917dca649d31b3a6","fullName":"tools.ci.tests.test_run_pr_checks#test_part_selects_stages_and_skip","name":"`--part=lint-others` を指定すると、実行する stage と飛ばす hook が変わる","status":"passed","testResultsByEnv":{"default":"ca9a8b4e6fa1a9434df958f3fc72014a"}}

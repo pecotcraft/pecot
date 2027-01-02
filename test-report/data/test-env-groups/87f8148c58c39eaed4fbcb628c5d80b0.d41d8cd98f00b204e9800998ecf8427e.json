@@ -1,0 +1,1 @@
+{"id":"87f8148c58c39eaed4fbcb628c5d80b0.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/infra/drawio/tests/shape-index.test.ts#loadShapeIndex aws の dynamodb を検索すると、先頭が DynamoDB になる","name":"aws の dynamodb を検索すると、先頭が DynamoDB になる","status":"passed","testResultsByEnv":{"default":"b4c1e55b42a71c6631221c6f982c6f2e"}}

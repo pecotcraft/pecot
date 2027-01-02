@@ -1,0 +1,1 @@
+{"id":"5134f1cc154325c232d4ff4f9fc7e02e.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_release_workflow#test_run_cmd_dry_run_does_not_touch_git","name":"dry-run では、nx release を --dry-run で実行し、git を 1 回も実行しない","status":"passed","testResultsByEnv":{"default":"d671adf16836768d4bb290acfc8cbcd9"}}

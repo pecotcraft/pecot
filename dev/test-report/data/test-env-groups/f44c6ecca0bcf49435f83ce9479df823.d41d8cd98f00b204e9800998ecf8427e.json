@@ -1,0 +1,1 @@
+{"id":"f44c6ecca0bcf49435f83ce9479df823.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pv-mcp-file-brief.feature#規約の節が 3500 バイトを超えると、上限に収まる行までを通知し、省略した行数を知らせる","name":"規約の節が 3500 バイトを超えると、上限に収まる行までを通知し、省略した行数を知らせる","status":"passed","testResultsByEnv":{"default":"78041bff7efa288e8ceacba742147e75"}}

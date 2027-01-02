@@ -1,0 +1,1 @@
+{"id":"02c5d8983b27263db51994b04060989c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/mcp/tools/tests/slide-create.test.ts#slide ツールへの接続: 実行時依存をインストールできない slide_create は、Slidev のプロジェクトを作成せずに失敗を返す","name":"slide_create は、Slidev のプロジェクトを作成せずに失敗を返す","status":"passed","testResultsByEnv":{"default":"dbeac2c69e9e2b03f8a02b21b4639eeb"}}

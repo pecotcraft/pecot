@@ -1,0 +1,1 @@
+{"id":"12dc7bd29533cba365c0e39df234066c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pv-mcp-slide-create.feature#既存のプロジェクトの上書きを指定しても、作成に失敗すると、既存の Slidev のプロジェクトを変更しない","name":"既存のプロジェクトの上書きを指定しても、作成に失敗すると、既存の Slidev のプロジェクトを変更しない","status":"passed","testResultsByEnv":{"default":"400201d0bbcf01d244abe73f7c0f24e7"}}

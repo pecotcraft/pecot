@@ -1,0 +1,1 @@
+{"id":"27dc7f7aa87822e6947fd2eea07a8a6f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/pt-mcp-aws-sso-login.feature#承認の URL が発行されないまま制限時間が過ぎると、タイムアウトを伝え、開始したログインを終了する","name":"承認の URL が発行されないまま制限時間が過ぎると、タイムアウトを伝え、開始したログインを終了する","status":"passed","testResultsByEnv":{"default":"94848ebfac2951ce78315d0ad4d3b51f"}}

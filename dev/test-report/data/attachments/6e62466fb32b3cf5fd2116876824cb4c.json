@@ -1,0 +1,6 @@
+[
+  "living-docs:test-features",
+  "living-docs:test-lib",
+  "pecot-tools:test-mcp",
+  "pecot-workflow:test-mcp"
+]

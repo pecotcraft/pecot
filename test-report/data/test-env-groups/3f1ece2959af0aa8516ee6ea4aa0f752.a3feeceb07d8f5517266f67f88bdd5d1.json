@@ -1,0 +1,1 @@
+{"id":"3f1ece2959af0aa8516ee6ea4aa0f752.a3feeceb07d8f5517266f67f88bdd5d1","fullName":"@pecot/workflow-core-src:features/workflow-core-data.feature#前提の Issue が「マージされた PR が無く、閉じている」の状態だと、「PR がマージされずに閉じている」という理由を返す","name":"前提の Issue が「マージされた PR が無く、閉じている」の状態だと、「PR がマージされずに閉じている」という理由を返す","status":"passed","testResultsByEnv":{"default":"ac55bf574a2395d12c0a53e2c5f5377f"}}

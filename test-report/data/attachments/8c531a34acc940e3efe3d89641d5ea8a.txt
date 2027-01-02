@@ -1,0 +1,5 @@
+ERROR: プラグインの直下に bin/ は作れません
+  - plugins/p/bin/
+  Claude Code が Bash ツールの PATH に追加するためです。コマンドの入口は cli/bin/ に置きます。
+
+決まりは .claude/rules/repo-root-layout.md にあります。例外を増やすには、ユーザーの明示の同意が要ります。

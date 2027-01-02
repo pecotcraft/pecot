@@ -1,0 +1,1 @@
+{"id":"31abdc2c194e4d2daf7dc1178b6ff540.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-workflow-install.feature#自動レビューのワークフローを導入すると、レビューの結果を投稿する action を SHA で指定する","name":"自動レビューのワークフローを導入すると、レビューの結果を投稿する action を SHA で指定する","status":"passed","testResultsByEnv":{"default":"66e0ea8c7602d5d3d3c46a90d248ab0e"}}

@@ -1,0 +1,1 @@
+{"id":"daf5f0f6378f97b5cc4fe55b52cb9cbf.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:tests/_helpers/fake-github/server.test.ts#REST 応答に関数を指定すると、それまでに受けた要求の本文から応答を作る","name":"応答に関数を指定すると、それまでに受けた要求の本文から応答を作る","status":"passed","testResultsByEnv":{"default":"ea4f1f693814ec341e294b52070ee46f"}}

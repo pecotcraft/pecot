@@ -1,0 +1,1 @@
+{"id":"e3372a748ce384c0658d71e14b27ceda.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/attachments.test.ts#referencedFiles 本文に 壊れた % エンコード だけがあると、参照の無い本文として空の配列を返す","name":"本文に 壊れた % エンコード だけがあると、参照の無い本文として空の配列を返す","status":"passed","testResultsByEnv":{"default":"ecccf8dc7299c2dd11a63b4160aa6d74"}}

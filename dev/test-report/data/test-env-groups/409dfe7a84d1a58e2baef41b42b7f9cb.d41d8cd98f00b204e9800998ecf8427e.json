@@ -1,0 +1,1 @@
+{"id":"409dfe7a84d1a58e2baef41b42b7f9cb.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_step_gate#test_scenario_rule_ignores_unpassed_tests","name":"passed でないテストは、Given・When・Then の規則の対象にしない","status":"passed","testResultsByEnv":{"default":"174647cb48a222bd66d85d01e82d6814"}}

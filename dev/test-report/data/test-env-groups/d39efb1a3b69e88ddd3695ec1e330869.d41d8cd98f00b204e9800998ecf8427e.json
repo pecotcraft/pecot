@@ -1,0 +1,1 @@
+{"id":"d39efb1a3b69e88ddd3695ec1e330869.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-branch-check.feature#前提の Issue の PR がマージ済みだと、開発ブランチの `main` からブランチを作成できると判定する","name":"前提の Issue の PR がマージ済みだと、開発ブランチの `main` からブランチを作成できると判定する","status":"passed","testResultsByEnv":{"default":"ce68e83cbc552e9616cd255552549c4c"}}

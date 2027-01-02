@@ -1,0 +1,1 @@
+{"id":"b068dc8b846143baedf67d3e1acce00e.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-common.feature#git の設定 `core.askPass` に、入力を要求するプログラムがあると、入力を要求せずに fetch が失敗する","name":"git の設定 `core.askPass` に、入力を要求するプログラムがあると、入力を要求せずに fetch が失敗する","status":"passed","testResultsByEnv":{"default":"df3efe1680f5022bbc63b94c9ffe3347"}}

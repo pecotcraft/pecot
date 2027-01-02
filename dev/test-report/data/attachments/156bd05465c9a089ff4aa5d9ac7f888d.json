@@ -1,0 +1,15 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"deletedBranches\":[],\"restack\":[],\"warnings\":[\"develop_branch is not set; skipped local cleanup\"]}"
+    }
+  ],
+  "structuredContent": {
+    "deletedBranches": [],
+    "restack": [],
+    "warnings": [
+      "develop_branch is not set; skipped local cleanup"
+    ]
+  }
+}

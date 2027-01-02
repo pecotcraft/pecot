@@ -1,0 +1,1 @@
+{"id":"280227ef9aa7e95c773a10df53e33b9f.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-common.feature#ブランチの名前の末尾に番号があると、remote のリポジトリのその番号の Issue を返す","name":"ブランチの名前の末尾に番号があると、remote のリポジトリのその番号の Issue を返す","status":"passed","testResultsByEnv":{"default":"7c6732fedfb8f75537d387f3331e95f1"}}

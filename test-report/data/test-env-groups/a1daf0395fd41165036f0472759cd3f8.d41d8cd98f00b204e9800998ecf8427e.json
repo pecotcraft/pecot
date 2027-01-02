@@ -1,0 +1,1 @@
+{"id":"a1daf0395fd41165036f0472759cd3f8.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/integration/infra/evidence-log.test.ts#analyzeLog と readLog — ポジティブなテストケース BOM のある UTF-8 と UTF-16 のファイルを、BOM を除いて読み取る","name":"BOM のある UTF-8 と UTF-16 のファイルを、BOM を除いて読み取る","status":"passed","testResultsByEnv":{"default":"d76c7eb1e4f202bd1dcd8b34a5dc5f18"}}

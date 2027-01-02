@@ -1,0 +1,1 @@
+{"id":"d6316908b9cf9bfdede4c5b6f7f7dc21.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/drawio_create.feature#PNG の描画に失敗すると、HTML だけを作成し、失敗の理由を警告で返す","name":"PNG の描画に失敗すると、HTML だけを作成し、失敗の理由を警告で返す","status":"passed","testResultsByEnv":{"default":"90b9e6896337324028725f1b124bc4af"}}

@@ -1,0 +1,1 @@
+{"id":"530687290c29703f6d67c28c12197cb3.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_dependabot_commit_workflow#test_commit_workflow_marks_commit_for_dependabot_rebase","name":"dependabot-commit.yml のコミットには、Dependabot の rebase を許す印を付ける","status":"passed","testResultsByEnv":{"default":"f8c808987fed39e1c0b83a042927d6eb"}}

@@ -1,0 +1,1 @@
+{"id":"550225c559a3dcf2e2b45cd80f89cdc8.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:packages/pecot-actions/features/pa-all-test.feature#ソースと dist を変更していないと、`lint-dist` は成功する","name":"ソースと dist を変更していないと、`lint-dist` は成功する","status":"passed","testResultsByEnv":{"default":"aae16b9ed601c8f852803426dd2eb3d5"}}

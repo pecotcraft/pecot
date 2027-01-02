@@ -1,0 +1,1 @@
+{"id":"912ff59db8445a68b728a0550069a6ae.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-common.feature#PR の番号だけを指定し、repo を省略すると、origin の `acme/demo` の PR として読み取る","name":"PR の番号だけを指定し、repo を省略すると、origin の `acme/demo` の PR として読み取る","status":"passed","testResultsByEnv":{"default":"1fcf770ef1ba0db2f06e3a38473f0f0f"}}

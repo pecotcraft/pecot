@@ -1,0 +1,1 @@
+{"id":"3f1c1dca67e5d08b4c412bf81d250f18.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_report_lanes#test_project_files_include_all_kinds","name":"`project.json` の収集結果に、置き場所の 5 種類がすべて含まれる","status":"passed","testResultsByEnv":{"default":"a05bc232e9fdf081e247462d61d3103f"}}

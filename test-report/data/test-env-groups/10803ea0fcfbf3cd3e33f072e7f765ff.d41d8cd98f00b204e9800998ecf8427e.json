@@ -1,0 +1,1 @@
+{"id":"10803ea0fcfbf3cd3e33f072e7f765ff.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/repository-settings.test.ts#readRepositorySettings ruleset に適用先の条件が無いと、条件が無いものとして読み取る","name":"ruleset に適用先の条件が無いと、条件が無いものとして読み取る","status":"passed","testResultsByEnv":{"default":"dc1c42f94756995e1bc9f25aab2c5d33"}}

@@ -1,0 +1,1 @@
+{"id":"60c7c46f78bfd39672c64b4aa7e0e68a.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_bats_report#test_labels_and_times","name":"結果にはテストスイート・ファイルのパス・枠組みのラベルを付け、時刻はミリ秒で持つ","status":"passed","testResultsByEnv":{"default":"4a6f3d995425692794aead2da1f3d7a5"}}

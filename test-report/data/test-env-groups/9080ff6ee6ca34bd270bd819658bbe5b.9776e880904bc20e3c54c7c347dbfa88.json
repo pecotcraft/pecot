@@ -1,0 +1,1 @@
+{"id":"9080ff6ee6ca34bd270bd819658bbe5b.9776e880904bc20e3c54c7c347dbfa88","fullName":"libs.ci.tests.test_release_workflow#test_check_sha_input_rejects_incomplete_sha","name":"sha が AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA だと、形式のエラーを表示して失敗する","status":"passed","testResultsByEnv":{"default":"f54c0445581b22b2affa2ea7d7a978ab"}}

@@ -1,0 +1,1 @@
+{"id":"b32d35a41784f54de8db277f935b443d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:features/scenario-runs-command-scenario-run.feature#PR でテスト環境につなぐ target が実行しないシナリオだけを変更していると、テスト環境のテストを実行しない","name":"PR でテスト環境につなぐ target が実行しないシナリオだけを変更していると、テスト環境のテストを実行しない","status":"passed","testResultsByEnv":{"default":"235228a36ca685bafa85c507e6708089"}}

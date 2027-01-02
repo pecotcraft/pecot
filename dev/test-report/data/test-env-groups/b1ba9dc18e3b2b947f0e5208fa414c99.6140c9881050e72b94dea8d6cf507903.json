@@ -1,0 +1,1 @@
+{"id":"b1ba9dc18e3b2b947f0e5208fa414c99.6140c9881050e72b94dea8d6cf507903","fullName":"tools.ci.tests.test_nx_affected_mapping#test_gate_selects_only_the_lanes_the_change_reaches","name":"tools/ci/bin/attach-mcp-tgz.sh を変更すると、その変更が届くテストスイートだけが選ばれる","status":"passed","testResultsByEnv":{"default":"82ff463891c65059ecb857c0ff457b46"}}

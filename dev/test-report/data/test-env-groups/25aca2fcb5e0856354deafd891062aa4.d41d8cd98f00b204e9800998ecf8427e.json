@@ -1,0 +1,1 @@
+{"id":"25aca2fcb5e0856354deafd891062aa4.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-pr-restack.feature#親のブランチの PR が 1 件も無く、親のブランチが削除されていると、失敗を返す","name":"親のブランチの PR が 1 件も無く、親のブランチが削除されていると、失敗を返す","status":"passed","testResultsByEnv":{"default":"3d6c63667c9d2795bde3de759247ce5a"}}

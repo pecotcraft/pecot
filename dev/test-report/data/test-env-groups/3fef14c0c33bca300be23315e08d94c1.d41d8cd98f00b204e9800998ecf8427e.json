@@ -1,0 +1,1 @@
+{"id":"3fef14c0c33bca300be23315e08d94c1.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_dependabot_commit_workflow#test_commit_workflow_fails_after_push_when_template_pins_were_not_synced","name":"dependabot-commit.yml は、ワークフローへの書き写しに失敗しても push し、最後に失敗で終わる","status":"passed","testResultsByEnv":{"default":"d766306771c7a545286b7e4193a7113f"}}

@@ -1,0 +1,16 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"deletedBranches\":[],\"restack\":[],\"currentBranch\":\"feat/demo/12\",\"warnings\":[\"feat/demo/12 is not deleted: cannot confirm whether it has commits that are not in PR #21\\n  fetching the commits of PR #21 from origin failed: the commit is not in the fetched refs\\n  after fixing it, call session_finish again\"]}"
+    }
+  ],
+  "structuredContent": {
+    "deletedBranches": [],
+    "restack": [],
+    "currentBranch": "feat/demo/12",
+    "warnings": [
+      "feat/demo/12 is not deleted: cannot confirm whether it has commits that are not in PR #21\n  fetching the commits of PR #21 from origin failed: the commit is not in the fetched refs\n  after fixing it, call session_finish again"
+    ]
+  }
+}

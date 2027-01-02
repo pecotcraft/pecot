@@ -1,0 +1,3 @@
+error: libs/actions/interface/generated.json is stale
+  PA-BOARD-SYNC: input.properties.project.description: "Name of the project config under .pecot/config/projects (without .json). Without it, the active project; when none is active and only one config exists, that one" -> "Changed by the developer"
+  run: pnpm --dir libs/actions exec tsx bin/export-interface.ts --write

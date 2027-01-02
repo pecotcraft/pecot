@@ -1,0 +1,1 @@
+{"id":"c73fa08a6a32191a47b29cf32ccfbb17.28952c3a9ca7ac1136ee2cc2c8bef276","fullName":"tools.ci.tests.test_check_ci_result#test_lint_skip_requires_checks_skipped","name":"lint を飛ばす設定で、checks の結果が success だと、失敗で終わる","status":"passed","testResultsByEnv":{"default":"56a802003dd0bcd4adaef6904caa7144"}}

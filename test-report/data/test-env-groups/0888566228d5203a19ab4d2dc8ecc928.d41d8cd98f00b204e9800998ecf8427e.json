@@ -1,0 +1,1 @@
+{"id":"0888566228d5203a19ab4d2dc8ecc928.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-tools:test-release libs/ci/tests/mcp-publish-common.bats#npm キャッシュの opt-in が無ければ通る","name":"npm キャッシュの opt-in が無ければ通る","status":"passed","testResultsByEnv":{"default":"d3c4f1a31d6c96ee3441b8ff709eb908"}}

@@ -1,0 +1,1 @@
+{"id":"e05fa989b11a8cbdc45d036cce67d248.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:packages/pecot-actions/features/pa-workflow-pecot-github-ops.feature#親と子の PR をスタックに登録すると、github-token の job だけが実行され、スタックが作成される","name":"親と子の PR をスタックに登録すると、github-token の job だけが実行され、スタックが作成される","status":"passed","testResultsByEnv":{"default":"18be5197aaaf303f156526fec75b5318"}}

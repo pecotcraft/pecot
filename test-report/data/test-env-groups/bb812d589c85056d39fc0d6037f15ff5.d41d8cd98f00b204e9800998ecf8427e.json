@@ -1,0 +1,1 @@
+{"id":"bb812d589c85056d39fc0d6037f15ff5.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/aws_rds_describe_db_clusters.feature#DB クラスターの一覧を取得すると、order-cluster と billing-cluster の状態を返す","name":"DB クラスターの一覧を取得すると、order-cluster と billing-cluster の状態を返す","status":"passed","testResultsByEnv":{"default":"6450c8abfb63795620904a9ac629eccd"}}

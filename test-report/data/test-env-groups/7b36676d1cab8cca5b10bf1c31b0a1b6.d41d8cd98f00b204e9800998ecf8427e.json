@@ -1,0 +1,1 @@
+{"id":"7b36676d1cab8cca5b10bf1c31b0a1b6.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/file_lint.feature#編集した文書が削除されていると、文書を検査していないことと理由を通知する","name":"編集した文書が削除されていると、文書を検査していないことと理由を通知する","status":"passed","testResultsByEnv":{"default":"a0be4a59f10e15b956c85fc15b240201"}}

@@ -1,0 +1,2 @@
+config: profile enhanced, profile json
+credentials: enhanced, json

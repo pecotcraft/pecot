@@ -1,0 +1,1 @@
+{"id":"d7bd38e94a13dbf15804bc9eb22f8b78.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/githooks-src:features/check-entry-point-logic.feature#`hooks/` の直下のスクリプトに繰り返しの処理を追加すると、commit を中止する","name":"`hooks/` の直下のスクリプトに繰り返しの処理を追加すると、commit を中止する","status":"passed","testResultsByEnv":{"default":"8082097576a33cc33309b00c66a0a195"}}

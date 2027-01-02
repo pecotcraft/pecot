@@ -1,0 +1,10 @@
+:iface-id: PW-SESSION-FINISH
+:iface-plugin: pecot-workflow
+:iface-kind: MCP
+
+.. index:: session_finish
+
+Clean up after merge
+========================================
+
+.. iface-defs:: pecot-workflow PW-SESSION-FINISH

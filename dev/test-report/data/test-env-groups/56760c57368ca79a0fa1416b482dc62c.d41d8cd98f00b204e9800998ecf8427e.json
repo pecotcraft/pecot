@@ -1,0 +1,1 @@
+{"id":"56760c57368ca79a0fa1416b482dc62c.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_pages_store#test_publish_release_report_writes_sources","name":"リリース版のレポートを保管すると、`sources` をレポートの記録に書く","status":"passed","testResultsByEnv":{"default":"b12516833aed778c0f28d6c6de2c8e09"}}

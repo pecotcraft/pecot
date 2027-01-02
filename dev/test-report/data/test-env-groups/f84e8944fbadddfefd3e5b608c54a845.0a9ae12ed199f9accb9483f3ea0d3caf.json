@@ -1,0 +1,1 @@
+{"id":"f84e8944fbadddfefd3e5b608c54a845.0a9ae12ed199f9accb9483f3ea0d3caf","fullName":".githooks.tests.test_check_features#test_passes_a_feature_in_format","name":"When の後の And・But にも doc string がある文書は、止めない","status":"passed","testResultsByEnv":{"default":"39236f35eee08417328dce018d6b0573"}}

@@ -1,0 +1,1 @@
+{"id":"adbabea0812e7f4a6099f55a2e85c3a0.c60926d592cc410a22c4b039a9a0c614","fullName":"tools.ci.tests.test_nx_task_cache#test_lane_that_runs_template_eslint_plugins_builds_them_first","name":"pecot-visual:test-mcp は、eslint plugin の dist を作る build-slidev を先に実行する","status":"passed","testResultsByEnv":{"default":"7eec159ef3510a1c2e75de5efef514e5"}}

@@ -1,0 +1,1 @@
+{"id":"c7bba0c9224a9cb46fa50cda45fb1132.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:packages/pecot-actions/features/pa-action-release-check.feature#トークンが code scanning の alert の読み取りを許可されていないと、step は失敗する","name":"トークンが code scanning の alert の読み取りを許可されていないと、step は失敗する","status":"passed","testResultsByEnv":{"default":"a934729d134d417bd9428fcb172ce758"}}

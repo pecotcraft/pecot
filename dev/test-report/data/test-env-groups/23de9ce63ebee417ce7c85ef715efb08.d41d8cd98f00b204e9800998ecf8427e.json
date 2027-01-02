@@ -1,0 +1,1 @@
+{"id":"23de9ce63ebee417ce7c85ef715efb08.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/mcp/tests/waiting-git.test.ts#remote の応答を待つ git の実行中 ホストが接続を閉じると、git のプロセスと子プロセスを終了させる","name":"ホストが接続を閉じると、git のプロセスと子プロセスを終了させる","status":"passed","testResultsByEnv":{"default":"cc7b4e87ac8b2e9b0212683ad08388ca"}}

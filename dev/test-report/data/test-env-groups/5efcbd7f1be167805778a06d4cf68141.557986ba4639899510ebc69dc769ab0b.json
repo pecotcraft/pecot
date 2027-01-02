@@ -1,0 +1,1 @@
+{"id":"5efcbd7f1be167805778a06d4cf68141.557986ba4639899510ebc69dc769ab0b","fullName":".githooks.tests.test_check_tool_files#test_total_in_text_blocks","name":"plugins/p/features/a.feature に「Then 3 個のツールが表示される」があると、行の番号と件数を出力して失敗で終わる","status":"passed","testResultsByEnv":{"default":"49b2c8f2e30d71a4904836600f60c450"}}

@@ -1,0 +1,1 @@
+{"id":"322626d36c01c1a1c430ebd658e4f04a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/run-logs.test.ts#failedStepLogs 失敗した step だけの、名前とログを返す","name":"失敗した step だけの、名前とログを返す","status":"passed","testResultsByEnv":{"default":"b53a39009e561de601696e5a4c915a91"}}

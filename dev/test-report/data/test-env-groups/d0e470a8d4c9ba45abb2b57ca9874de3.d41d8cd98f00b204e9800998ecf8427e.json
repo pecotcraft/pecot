@@ -1,0 +1,1 @@
+{"id":"d0e470a8d4c9ba45abb2b57ca9874de3.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/pt-mcp-common.feature#無効なアクセスキーでアカウントを確認すると、エラーの出力の形式に関係なく、無効な認証情報を伝える","name":"無効なアクセスキーでアカウントを確認すると、エラーの出力の形式に関係なく、無効な認証情報を伝える","status":"passed","testResultsByEnv":{"default":"a3f48ab0ccafba5d7573db0868fba135"}}

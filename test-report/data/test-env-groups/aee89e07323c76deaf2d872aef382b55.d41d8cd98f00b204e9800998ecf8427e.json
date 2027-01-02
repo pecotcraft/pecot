@@ -1,0 +1,1 @@
+{"id":"aee89e07323c76deaf2d872aef382b55.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pr_restack.feature#`upper.txt` のコンフリクトを解消せずに続行すると、もう一度 `upper.txt` をコンフリクトしたファイルとして返す","name":"`upper.txt` のコンフリクトを解消せずに続行すると、もう一度 `upper.txt` をコンフリクトしたファイルとして返す","status":"passed","testResultsByEnv":{"default":"5063483d09315619bc36c7c133f04a2d"}}

@@ -1,0 +1,1 @@
+{"id":"ad94cb6e3078969617398355c594d330.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-migration.feature#pecot-workflow 1.2.3 のリリースのタグだけがあると、pecot-tools の npm パッケージを公開せずに正常に終了する","name":"pecot-workflow 1.2.3 のリリースのタグだけがあると、pecot-tools の npm パッケージを公開せずに正常に終了する","status":"passed","testResultsByEnv":{"default":"21fc578e4d50e5e873940e89d65c7a8c"}}

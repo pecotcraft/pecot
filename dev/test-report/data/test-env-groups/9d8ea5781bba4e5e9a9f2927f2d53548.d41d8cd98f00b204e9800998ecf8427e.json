@@ -1,0 +1,1 @@
+{"id":"9d8ea5781bba4e5e9a9f2927f2d53548.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-common.feature#開発ブランチの追跡参照が無いと、警告の 2 行目を空白 2 つで字下げして返す","name":"開発ブランチの追跡参照が無いと、警告の 2 行目を空白 2 つで字下げして返す","status":"passed","testResultsByEnv":{"default":"559a7ed6df4815ca93f3925f1b0de43c"}}

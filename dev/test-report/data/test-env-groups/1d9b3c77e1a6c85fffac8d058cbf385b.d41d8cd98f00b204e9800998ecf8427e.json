@@ -1,0 +1,1 @@
+{"id":"1d9b3c77e1a6c85fffac8d058cbf385b.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_run_affected_tests#test_version_plan_base_override","name":"`PECOT_VERSION_PLAN_BASE` を指定すると、指定した base の merge-base を使う","status":"passed","testResultsByEnv":{"default":"45adefe058648fbce04c36f507fbfdb8"}}

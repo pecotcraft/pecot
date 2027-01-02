@@ -1,0 +1,38 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "| Ref | Title | Readiness |"
+    },
+    {
+      "type": "text",
+      "text": "{\"issues\":[{\"number\":7,\"repository\":\"acme/demo\",\"title\":\"Item 7\",\"url\":\"https://ghes.example.com/acme/demo/issues/7\",\"readiness\":{\"kind\":\"stackable\",\"stackOn\":{\"number\":5,\"repository\":\"acme/demo\",\"branch\":\"feat/5\"},\"reason\":null,\"text\":\"stackable on #5\"}}]}"
+    }
+  ],
+  "structuredContent": {
+    "issues": [
+      {
+        "number": 7,
+        "repository": "acme/demo",
+        "title": "Item 7",
+        "url": "https://ghes.example.com/acme/demo/issues/7",
+        "readiness": {
+          "kind": "stackable",
+          "stackOn": {
+            "number": 5,
+            "repository": "acme/demo",
+            "branch": "feat/5"
+          },
+          "reason": null,
+          "text": "stackable on #5"
+        }
+      }
+    ]
+  }
+}

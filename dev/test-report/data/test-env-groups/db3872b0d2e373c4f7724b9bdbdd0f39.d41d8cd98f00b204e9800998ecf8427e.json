@@ -1,0 +1,1 @@
+{"id":"db3872b0d2e373c4f7724b9bdbdd0f39.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pv-mcp-file-validate.feature#テーマのレイアウトの仕様の YAML から違反を検出しないと、エージェントに何も通知しない","name":"テーマのレイアウトの仕様の YAML から違反を検出しないと、エージェントに何も通知しない","status":"passed","testResultsByEnv":{"default":"d21f51e593648b67a90e35b8e8de2af2"}}

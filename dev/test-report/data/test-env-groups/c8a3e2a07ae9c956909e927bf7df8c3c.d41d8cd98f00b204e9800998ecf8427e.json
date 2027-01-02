@@ -1,0 +1,1 @@
+{"id":"c8a3e2a07ae9c956909e927bf7df8c3c.d41d8cd98f00b204e9800998ecf8427e","fullName":"tests.test_iface_defs#test_skill_page_and_index_show_the_description","name":"スキルのページと一覧に説明文を表示し、削除されたスキルのページは削除する","status":"passed","testResultsByEnv":{"default":"28f1988c93af7f47eeda5edbc356568c"}}

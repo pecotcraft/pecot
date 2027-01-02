@@ -1,0 +1,1 @@
+{"id":"c5dd6883244c9a6b8b7e61ee16914ca3.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-common.feature#指定した host の `github.com` が設定ファイルの host と異なると、設定ファイルを更新し、host の違いを警告する","name":"指定した host の `github.com` が設定ファイルの host と異なると、設定ファイルを更新し、host の違いを警告する","status":"passed","testResultsByEnv":{"default":"39689835ba043069ce280e72f2c9149f"}}

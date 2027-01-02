@@ -1,0 +1,1 @@
+{"id":"edb182a152957d6759ea00e5eac1c28a.04ffc9a86db4230ed895dd597c30a858","fullName":"libs.ci.tests.test_report_lanes#test_results_path_shape","name":"テストスイート pecot-visual:test-mcp の results は、project のルート配下の決まった形にする","status":"passed","testResultsByEnv":{"default":"32292d33b886e8527425d9c9b7492fd4"}}

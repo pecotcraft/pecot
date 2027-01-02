@@ -1,0 +1,1 @@
+{"id":"d738526db99164004fc8f5090b24de20.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_dev_container#test_invalid_env_name_is_rejected","name":"環境変数の名前が不正だと、その名前を出力して終了コード 1 で終わる","status":"passed","testResultsByEnv":{"default":"2fc07798d25425bfd28ca5c4304d2801"}}

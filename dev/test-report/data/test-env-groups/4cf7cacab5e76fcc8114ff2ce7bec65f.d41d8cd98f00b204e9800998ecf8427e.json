@@ -1,0 +1,1 @@
+{"id":"4cf7cacab5e76fcc8114ff2ce7bec65f.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-visual:test-hooks plugins/pecot-visual/hooks/tests/pre-tool-use-skill.bats#pecotv 以外のスキルを呼ぶと、stdout に何も出さない","name":"pecotv 以外のスキルを呼ぶと、stdout に何も出さない","status":"passed","testResultsByEnv":{"default":"037f07b212ed8edcebe6441308c3a1ab"}}

@@ -1,0 +1,1 @@
+{"id":"8684e2851a0ea51bf765cd6a6d8a0671.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-pr-attachment-create.feature#GitHub に存在しない PR を指定すると、`screen.png` を送信せずに、PR が見つからないことを返す","name":"GitHub に存在しない PR を指定すると、`screen.png` を送信せずに、PR が見つからないことを返す","status":"passed","testResultsByEnv":{"default":"960824ee1ebbeee9d0704b126d1c2301"}}

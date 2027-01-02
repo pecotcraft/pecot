@@ -1,0 +1,1 @@
+{"id":"41f1c4af804371b538b48d0567ba7623.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_bats_report#test_real_allure_reads_the_results","name":"実際の Allure で結果を読み込むと、説明・状態・期待結果と実際の結果・添付がレポートに含まれる","status":"passed","testResultsByEnv":{"default":"b9c13f78bbe15b50e01ccad98c8c1e44"}}

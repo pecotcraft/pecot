@@ -1,0 +1,1 @@
+{"id":"eb0e55c3401e899ec0b194c37e5a9121.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-pr-attachment-create.feature#11 MB の画像 `screen.png` を添付すると、`screen.png` を送信せずに、10 MB の上限を返す","name":"11 MB の画像 `screen.png` を添付すると、`screen.png` を送信せずに、10 MB の上限を返す","status":"passed","testResultsByEnv":{"default":"7a2718094b28856907fcbb2c8320a41d"}}

@@ -1,0 +1,1 @@
+{"id":"5bfff1c67f5f20cabddc05267d18f9e8.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/infra/github/tests/client-mutation-interval.test.ts#変更の要求の間隔 前の変更の要求への応答の 300.4 ミリ秒後 に次の変更の要求を送信すると、1 秒の残りの時間だけ待つ","name":"前の変更の要求への応答の 300.4 ミリ秒後 に次の変更の要求を送信すると、1 秒の残りの時間だけ待つ","status":"passed","testResultsByEnv":{"default":"e5c831082f34787f5b80846e280ff18d"}}

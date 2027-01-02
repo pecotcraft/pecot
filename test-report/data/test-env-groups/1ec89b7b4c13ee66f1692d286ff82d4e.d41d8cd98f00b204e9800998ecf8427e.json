@@ -1,0 +1,1 @@
+{"id":"1ec89b7b4c13ee66f1692d286ff82d4e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/file_validate.feature#テーマのレイアウトの仕様の YAML から違反を検出しないと、エージェントに何も通知しない","name":"テーマのレイアウトの仕様の YAML から違反を検出しないと、エージェントに何も通知しない","status":"passed","testResultsByEnv":{"default":"69cb9ae1dcfa5a35b054310680c3c25d"}}

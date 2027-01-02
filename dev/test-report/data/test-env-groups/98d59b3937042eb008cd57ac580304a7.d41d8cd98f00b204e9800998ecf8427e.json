@@ -1,0 +1,1 @@
+{"id":"98d59b3937042eb008cd57ac580304a7.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_report_generate#test_local_fails_when_no_lane_has_results","name":"`--local` ですべてのテストスイートの結果が存在しないと、`allure generate` を起動せずに失敗する","status":"passed","testResultsByEnv":{"default":"d6084a915991d251e6acef5f6584a5c1"}}

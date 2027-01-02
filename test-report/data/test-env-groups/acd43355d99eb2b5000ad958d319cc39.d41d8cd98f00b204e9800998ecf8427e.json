@@ -1,0 +1,1 @@
+{"id":"acd43355d99eb2b5000ad958d319cc39.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/sandbox-workflows-sync.feature#1 つの写しが main の内容と異なると、その写しだけを 1 つの commit で更新する","name":"1 つの写しが main の内容と異なると、その写しだけを 1 つの commit で更新する","status":"passed","testResultsByEnv":{"default":"87e622cf8f7cc300e5dbdfc7d8071511"}}

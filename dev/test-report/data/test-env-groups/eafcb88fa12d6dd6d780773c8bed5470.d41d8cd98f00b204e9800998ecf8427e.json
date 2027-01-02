@@ -1,0 +1,1 @@
+{"id":"eafcb88fa12d6dd6d780773c8bed5470.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/pt-mcp-aws-logs-describe-log-streams.feature#ロググループ /aws/lambda/order-notifier のログストリームの一覧を取得すると、2 件を返す","name":"ロググループ /aws/lambda/order-notifier のログストリームの一覧を取得すると、2 件を返す","status":"passed","testResultsByEnv":{"default":"5db0c1c0c3197400f861dd45462dedfd"}}

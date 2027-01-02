@@ -1,0 +1,1 @@
+{"id":"7fe8ff4cb8c766c52c2e2f514beab3cc.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/living-docs-src:features/living-docs-command-lint.feature#説明の文を変数で指定すると、説明の文が文字列で記載されていないことを報告する","name":"説明の文を変数で指定すると、説明の文が文字列で記載されていないことを報告する","status":"passed","testResultsByEnv":{"default":"8f802fad1b35b2b25a425eb7e39ce71c"}}

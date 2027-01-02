@@ -1,0 +1,10 @@
+:iface-id: PA-GITHUB-OPS
+:iface-plugin: pecot-actions
+:iface-kind: Action
+
+.. index:: pecotcraft/pecot/actions/github-ops
+
+github ops
+====================
+
+.. iface-defs:: pecot-actions PA-GITHUB-OPS

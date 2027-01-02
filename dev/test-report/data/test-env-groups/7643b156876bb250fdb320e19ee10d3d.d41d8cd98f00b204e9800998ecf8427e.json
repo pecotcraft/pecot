@@ -1,0 +1,1 @@
+{"id":"7643b156876bb250fdb320e19ee10d3d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/domain/allure.test.ts#allureResult 識別子のある Scenario の結果に、機能のタグと、識別子から計算した testCaseId を付ける","name":"識別子のある Scenario の結果に、機能のタグと、識別子から計算した testCaseId を付ける","status":"passed","testResultsByEnv":{"default":"70c2dfbeb320f90d9bc230792d35008d"}}

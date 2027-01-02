@@ -1,0 +1,1 @@
+{"id":"044b89a1e66323eeb9ac1cec9846c34a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/file_brief.feature#箇条書きに字下げが無く、途中に行頭からのコメントがあっても、節のすべての項目を通知する","name":"箇条書きに字下げが無く、途中に行頭からのコメントがあっても、節のすべての項目を通知する","status":"passed","testResultsByEnv":{"default":"20259ab1f269aa693a1364718947cb0f"}}

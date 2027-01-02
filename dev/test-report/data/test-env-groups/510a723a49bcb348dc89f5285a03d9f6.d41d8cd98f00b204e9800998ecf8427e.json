@@ -1,0 +1,1 @@
+{"id":"510a723a49bcb348dc89f5285a03d9f6.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pv-mcp-file-lint.feature#ページの見出しが文字数の上限を超えると、見出しの文字数の違反を返す","name":"ページの見出しが文字数の上限を超えると、見出しの文字数の違反を返す","status":"passed","testResultsByEnv":{"default":"f507106b8e5997b5efebd171eab57da6"}}

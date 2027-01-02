@@ -1,0 +1,1 @@
+{"id":"6a7f3309c8b0a1f3a7c250d6e9c7435d.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_handoff_workflow_copy#test_workflow_is_a_copy_of_the_template","name":"引き継ぎのワークフローは、pecot の action のタグを除いて packages/pecot-actions/workflows/pecot-handoff.yml と一致する","status":"passed","testResultsByEnv":{"default":"d97e560471dd369d5b9bf4ba39b2a272"}}

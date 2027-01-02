@@ -1,0 +1,21 @@
+/tmp/pecot-doubles-oOm81E/demo $ git rev-parse --show-toplevel
+/tmp/pecot-doubles-oOm81E/demo $ git rev-parse --show-toplevel
+/tmp/pecot-doubles-oOm81E/demo $ git rev-parse --show-toplevel
+/tmp/pecot-doubles-oOm81E/demo $ git remote
+/tmp/pecot-doubles-oOm81E/demo $ git remote get-url origin
+/tmp/pecot-doubles-oOm81E/demo $ git rev-parse --abbrev-ref HEAD
+/tmp/pecot-doubles-oOm81E/demo $ git rev-parse --absolute-git-dir
+/tmp/pecot-doubles-oOm81E/demo $ git hash-object -w --no-filters -- /tmp/pecot-doubles-oOm81E/demo/plan.md
+/tmp/pecot-doubles-oOm81E/demo $ git update-index --add --cacheinfo 100644,1111111111111111111111111111111111111111,plan.md
+/tmp/pecot-doubles-oOm81E/demo $ git hash-object -w --no-filters -- /tmp/pecot-doubles-oOm81E/demo/body.md
+/tmp/pecot-doubles-oOm81E/demo $ git update-index --add --cacheinfo 100644,2222222222222222222222222222222222222222,body.md
+/tmp/pecot-doubles-oOm81E/demo $ git write-tree
+/tmp/pecot-doubles-oOm81E/demo $ git commit-tree 6666666666666666666666666666666666666666 -m markdown-render 9ey3ju59 [skip ci]
+/tmp/pecot-doubles-oOm81E/demo $ git push origin 7777777777777777777777777777777777777777:refs/heads/pecot-render/9ey3ju59
+/tmp/pecot-doubles-oOm81E/demo $ git update-ref -d refs/remotes/origin/pecot-render/9ey3ju59
+/tmp/pecot-doubles-oOm81E/demo $ git fetch --no-tags --refmap= origin +refs/heads/pecot-render/9ey3ju59:refs/pecot-tmp/pecot-render/9ey3ju59
+/tmp/pecot-doubles-oOm81E/demo $ git rev-parse refs/pecot-tmp/pecot-render/9ey3ju59
+/tmp/pecot-doubles-oOm81E/demo $ git update-ref -d refs/pecot-tmp/pecot-render/9ey3ju59
+/tmp/pecot-doubles-oOm81E/demo $ git ls-tree --name-only -z 8888888888888888888888888888888888888888
+/tmp/pecot-doubles-oOm81E/demo $ git cat-file blob 8888888888888888888888888888888888888888:body.html
+/tmp/pecot-doubles-oOm81E/demo $ git cat-file blob 8888888888888888888888888888888888888888:plan.html

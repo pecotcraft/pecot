@@ -1,0 +1,1 @@
+{"id":"3bbba8c0b3b9e883cf08f5945d949c4b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/infra/tests/pr-status.test.ts#checksOf に、GitHub Actions の実行を渡す 失敗した実行の後に、別の event の実行が成功した と、状態を FAILURE にまとめる","name":"失敗した実行の後に、別の event の実行が成功した と、状態を FAILURE にまとめる","status":"passed","testResultsByEnv":{"default":"259f45ff3b2fb9a6e2ff9be45c7371d1"}}

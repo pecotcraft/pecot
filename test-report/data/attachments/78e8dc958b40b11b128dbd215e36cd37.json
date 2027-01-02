@@ -1,0 +1,30 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "slide_lint: violations found (/home/vscode/.cache/pecot/scenario-runs/20261231T165610-8278a393/work/talk); 1 errors; 0 warnings"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"slide.lint.violations\",\"dir\":\"/home/vscode/.cache/pecot/scenario-runs/20261231T165610-8278a393/work/talk\",\"outcome\":\"violations\",\"lintedFileCount\":5,\"errorCount\":1,\"warningCount\":0,\"violations\":[{\"file\":\"pages/draft.md\",\"line\":1,\"column\":1,\"rule\":\"slidev-pages-lint/require-slides-entry\",\"message\":\"this page file is not in slides.md (fix: add a src: entry to slides.md)\"}],\"skippedSymlinkDirectories\":[]}"
+    }
+  ],
+  "structuredContent": {
+    "event": "slide.lint.violations",
+    "dir": "/home/vscode/.cache/pecot/scenario-runs/20261231T165610-8278a393/work/talk",
+    "outcome": "violations",
+    "lintedFileCount": 5,
+    "errorCount": 1,
+    "warningCount": 0,
+    "violations": [
+      {
+        "file": "pages/draft.md",
+        "line": 1,
+        "column": 1,
+        "rule": "slidev-pages-lint/require-slides-entry",
+        "message": "this page file is not in slides.md (fix: add a src: entry to slides.md)"
+      }
+    ],
+    "skippedSymlinkDirectories": []
+  }
+}

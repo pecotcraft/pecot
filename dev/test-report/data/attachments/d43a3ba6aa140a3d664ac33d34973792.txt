@@ -1,0 +1,6 @@
+::add-mask::token-of-the-workflow
+::error::exit code 2
+error: invalid input: ✖ Invalid option: expected one of "dependabot"|"security"|"issue-surface"
+  → at source
+✖ Invalid input: expected boolean, received string
+  → at dry_run

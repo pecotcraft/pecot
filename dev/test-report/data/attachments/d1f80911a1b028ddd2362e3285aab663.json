@@ -1,0 +1,26 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "Status: Status lacks options: In Progress (color YELLOW, description \"This is actively being worked on\") after Todo, Needs Attention (color RED, description \"Waiting for a human decision or action.\") at the end; add a set-options change that lists the existing options in their order with these"
+    },
+    {
+      "type": "text",
+      "text": "{\"problems\":[{\"field\":\"Status\",\"code\":\"missing-option\",\"message\":\"Status lacks options: In Progress (color YELLOW, description \\\"This is actively being worked on\\\") after Todo, Needs Attention (color RED, description \\\"Waiting for a human decision or action.\\\") at the end; add a set-options change that lists the existing options in their order with these\",\"candidates\":[\"In Progress\",\"Needs Attention\"]}],\"deletable\":[]}"
+    }
+  ],
+  "structuredContent": {
+    "problems": [
+      {
+        "field": "Status",
+        "code": "missing-option",
+        "message": "Status lacks options: In Progress (color YELLOW, description \"This is actively being worked on\") after Todo, Needs Attention (color RED, description \"Waiting for a human decision or action.\") at the end; add a set-options change that lists the existing options in their order with these",
+        "candidates": [
+          "In Progress",
+          "Needs Attention"
+        ]
+      }
+    ],
+    "deletable": []
+  }
+}

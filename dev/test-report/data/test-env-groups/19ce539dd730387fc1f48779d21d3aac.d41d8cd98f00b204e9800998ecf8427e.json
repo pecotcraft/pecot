@@ -1,0 +1,1 @@
+{"id":"19ce539dd730387fc1f48779d21d3aac.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-common.feature#base を決めずに Issue のブランチを確認すると、設定ファイルのパスと `develop_branch` を案内する","name":"base を決めずに Issue のブランチを確認すると、設定ファイルのパスと `develop_branch` を案内する","status":"passed","testResultsByEnv":{"default":"2f0a7062bbb59d73d48b8e5297f340a5"}}

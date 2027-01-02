@@ -1,0 +1,2 @@
+/tmp/pecot-common-fQpjvH/project/sub $ git rev-parse --show-toplevel
+/tmp/pecot-common-fQpjvH/project/sub $ git rev-parse --show-toplevel

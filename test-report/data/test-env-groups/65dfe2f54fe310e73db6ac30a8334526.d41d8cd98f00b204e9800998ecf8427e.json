@@ -1,0 +1,1 @@
+{"id":"65dfe2f54fe310e73db6ac30a8334526.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-external-interface.feature#反映の直前に、main に commit が 2 回連続して追加されると、3 回目の試行で反映する","name":"反映の直前に、main に commit が 2 回連続して追加されると、3 回目の試行で反映する","status":"passed","testResultsByEnv":{"default":"ce614e732d847ac8e0f243d9bcf132c5"}}

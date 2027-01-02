@@ -1,0 +1,1 @@
+{"id":"92fa2f966feceb1c897f576345148909.b92023d5df13e1fe188313cf6fb1ccdc","fullName":"tools.ci.tests.test_report_lanes#test_entry_has_either_results_or_excluded","name":"項目 ci:test-features は、results と excluded のどちらか一方だけを持つ","status":"passed","testResultsByEnv":{"default":"8f1409f7d31d14e4684aabee2bf629f0"}}

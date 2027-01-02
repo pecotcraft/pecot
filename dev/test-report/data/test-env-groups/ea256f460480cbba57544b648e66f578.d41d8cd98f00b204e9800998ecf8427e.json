@@ -1,0 +1,1 @@
+{"id":"ea256f460480cbba57544b648e66f578.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pv-mcp-slide-create.feature#リポジトリに存在しないタグ v1.0.1 を指定すると、タグが無いことを伝えるエラーを返す","name":"リポジトリに存在しないタグ v1.0.1 を指定すると、タグが無いことを伝えるエラーを返す","status":"passed","testResultsByEnv":{"default":"4f196a98f293d029e45b0a2bc5a3d3bb"}}

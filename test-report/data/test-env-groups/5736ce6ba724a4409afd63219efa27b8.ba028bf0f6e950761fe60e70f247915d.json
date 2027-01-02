@@ -1,0 +1,1 @@
+{"id":"5736ce6ba724a4409afd63219efa27b8.ba028bf0f6e950761fe60e70f247915d","fullName":"libs.ci.tests.test_sandbox_repo#test_create_resends_after_transient_error","name":"create は、commit の作成で接続が 1 回失敗すると、同じ要求を 1 秒後に再送して作成を完了する","status":"passed","testResultsByEnv":{"default":"7f36d93b413877a59a82117b78161425"}}

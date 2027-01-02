@@ -1,0 +1,17 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "# Session status"
+    },
+    {
+      "type": "text",
+      "text": "{\"branch\":\"HEAD\",\"repository\":\"acme/demo\",\"baseBranch\":\"origin/main\"}"
+    }
+  ],
+  "structuredContent": {
+    "branch": "HEAD",
+    "repository": "acme/demo",
+    "baseBranch": "origin/main"
+  }
+}

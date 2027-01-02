@@ -1,0 +1,1 @@
+{"id":"c45ea61f239cb4de7e3a12a6a4e57efb.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/commands/tests/project-list.test.ts#使用するボードを決定できない理由 読み取れない設定ファイルが 2 つあると、2 つの誤りと、修正する設定ファイルのパスをすべて返す","name":"読み取れない設定ファイルが 2 つあると、2 つの誤りと、修正する設定ファイルのパスをすべて返す","status":"passed","testResultsByEnv":{"default":"e0da2fb6064298df12d4de545a40fe48"}}

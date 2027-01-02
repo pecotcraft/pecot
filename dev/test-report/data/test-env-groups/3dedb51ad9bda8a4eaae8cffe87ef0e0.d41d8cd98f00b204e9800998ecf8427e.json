@@ -1,0 +1,1 @@
+{"id":"3dedb51ad9bda8a4eaae8cffe87ef0e0.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-cli:src/mcp/tools/tests/allowlist.test.ts#ALLOWLIST ALLOWLIST のツール名は aws_<service>_<subcommand> の形で、入力名に aws を含まない","name":"ALLOWLIST のツール名は aws_<service>_<subcommand> の形で、入力名に aws を含まない","status":"passed","testResultsByEnv":{"default":"948373d39c468213de9cf3e3bf8351d4"}}

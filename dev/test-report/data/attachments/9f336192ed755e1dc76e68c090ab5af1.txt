@@ -1,0 +1,12 @@
+.........F.
+
+Failed scenarios:
+  1) 失敗する例 # features/sample.feature:8
+       Then 失敗する # features/steps/assert/sample.ts:5
+           Error: 失敗する例
+               at AssertWorld.fail (/home/vscode/.cache/pecot/scenario-runs/features-141458d6/features/steps/assert/sample.ts:4:28)
+
+1 hook (1 passed)
+2 scenarios (1 passed, 1 failed)
+10 steps (9 passed, 1 failed)
+0m 0.018s (0m 0.002s executing your code)

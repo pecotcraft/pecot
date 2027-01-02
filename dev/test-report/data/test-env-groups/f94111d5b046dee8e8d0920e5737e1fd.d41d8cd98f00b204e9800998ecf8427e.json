@@ -1,0 +1,1 @@
+{"id":"f94111d5b046dee8e8d0920e5737e1fd.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_run_affected_tests#test_failure_before_profile_does_not_warn","name":"nx が profile を出力する前に失敗した場合は、二次的な警告を出さない","status":"passed","testResultsByEnv":{"default":"37b70382f887fef4211d4775c54023b0"}}

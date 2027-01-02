@@ -1,0 +1,1 @@
+{"id":"711190a9c448a79f3d0f5f4ec440343e.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pecot-workflow-data.feature#`gh-pr-create-check` を無効にすると、`gh` での PR の作成を拒否しない","name":"`gh-pr-create-check` を無効にすると、`gh` での PR の作成を拒否しない","status":"passed","testResultsByEnv":{"default":"7a921cfd4d34ced601a586f827c57e3b"}}

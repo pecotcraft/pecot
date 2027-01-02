@@ -1,0 +1,1 @@
+{"id":"003732f5f816807ad5d5eca81278cbb2.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-migration.feature#pecot-tools 1.2.3 の Release に 1.2.2 の npm パッケージが添付されていると、公開せずに失敗する","name":"pecot-tools 1.2.3 の Release に 1.2.2 の npm パッケージが添付されていると、公開せずに失敗する","status":"passed","testResultsByEnv":{"default":"2c866a074d2b9410179f56ac030b660c"}}

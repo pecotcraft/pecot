@@ -1,0 +1,1 @@
+{"id":"2820b65526d2427f938c9f3f4954c45a.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_issue_surface_workflow#test_concurrency_does_not_cancel_in_progress","name":"issue-surface-drift.yml は、実行中のジョブを取り消さない","status":"passed","testResultsByEnv":{"default":"e378fdb37b1a84575281e37849455c4b"}}

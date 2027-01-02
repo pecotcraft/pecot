@@ -1,0 +1,1 @@
+{"id":"267ca9703779aac6ef081edaee6165e8.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:tests/version-actions.test.mjs#PecotActionsVersionActions は、implicit と static の辺をどちらも release の依存として返す","name":"PecotActionsVersionActions は、implicit と static の辺をどちらも release の依存として返す","status":"passed","testResultsByEnv":{"default":"87b4323e465e2097028a2e219e1ef89e"}}

@@ -1,0 +1,1 @@
+{"id":"799dc562cca10e6bd3a261e8042c1e22.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:packages/pecot-actions/features/pa-action-board-sync.feature#ブランチがある Active の Issue は、前提が完了していなくても、Active のまま残り、警告が出力される","name":"ブランチがある Active の Issue は、前提が完了していなくても、Active のまま残り、警告が出力される","status":"passed","testResultsByEnv":{"default":"905817875abea666258221b3514271ae"}}

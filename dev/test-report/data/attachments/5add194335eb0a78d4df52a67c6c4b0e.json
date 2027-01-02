@@ -1,0 +1,21 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "head: Push Status: alpha/feat/demo/12 does not exist (not pushed) (fix: git push alpha feat/demo/12)"
+    },
+    {
+      "type": "text",
+      "text": "{\"problems\":[{\"field\":\"head\",\"code\":\"unpushed-commits\",\"message\":\"Push Status: alpha/feat/demo/12 does not exist (not pushed) (fix: git push alpha feat/demo/12)\"}]}"
+    }
+  ],
+  "structuredContent": {
+    "problems": [
+      {
+        "field": "head",
+        "code": "unpushed-commits",
+        "message": "Push Status: alpha/feat/demo/12 does not exist (not pushed) (fix: git push alpha feat/demo/12)"
+      }
+    ]
+  }
+}

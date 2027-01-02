@@ -1,0 +1,1 @@
+{"id":"0b518660dd958397900979167c17d3a6.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/infra/tests/attachment-pages.test.ts#namedFiles 添付に空の画像を渡す と、理由を示す失敗を投げる","name":"添付に空の画像を渡す と、理由を示す失敗を投げる","status":"passed","testResultsByEnv":{"default":"8c522d92db5456ff197687f2b6e3bb3c"}}

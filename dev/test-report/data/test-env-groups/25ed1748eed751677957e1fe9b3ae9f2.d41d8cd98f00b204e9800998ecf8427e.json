@@ -1,0 +1,1 @@
+{"id":"25ed1748eed751677957e1fe9b3ae9f2.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_board_sync#test_boundary_allows_every_queue_action_of_the_roles","name":"関数のロールが使用する SQS の操作は、すべて権限境界で許可する","status":"passed","testResultsByEnv":{"default":"6d9eac12a372c25f35c6c9fd8b5ea2bc"}}

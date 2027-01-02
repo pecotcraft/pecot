@@ -1,0 +1,1 @@
+{"id":"efa5530c7edc1ce661d77ef7fd21b3a4.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/aws_sso_login.feature#承認の URL が発行されないまま制限時間が過ぎると、タイムアウトを伝え、開始したログインを終了する","name":"承認の URL が発行されないまま制限時間が過ぎると、タイムアウトを伝え、開始したログインを終了する","status":"passed","testResultsByEnv":{"default":"6d368f3ee1169e29f11b1535ac4d52c2"}}

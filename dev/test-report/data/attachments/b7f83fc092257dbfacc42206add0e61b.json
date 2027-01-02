@@ -1,0 +1,28 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "pecot-status: pecot-status must be a single select field (it is TEXT); delete it, then create it again as a single select field. Deleting it removes its values on every card; do it only after the user approves"
+    },
+    {
+      "type": "text",
+      "text": "{\"problems\":[{\"field\":\"pecot-status\",\"code\":\"field-type\",\"message\":\"pecot-status must be a single select field (it is TEXT); delete it, then create it again as a single select field. Deleting it removes its values on every card; do it only after the user approves\"}],\"deletable\":[]}"
+    }
+  ],
+  "structuredContent": {
+    "problems": [
+      {
+        "field": "pecot-status",
+        "code": "field-type",
+        "message": "pecot-status must be a single select field (it is TEXT); delete it, then create it again as a single select field. Deleting it removes its values on every card; do it only after the user approves"
+      }
+    ],
+    "deletable": []
+  }
+}

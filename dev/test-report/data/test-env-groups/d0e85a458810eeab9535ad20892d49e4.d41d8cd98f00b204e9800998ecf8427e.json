@@ -1,0 +1,1 @@
+{"id":"d0e85a458810eeab9535ad20892d49e4.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_run_affected_tests#test_annotated_tag_peeled","name":"annotated tag を push すると、参照先の commit の SHA を `--head` に渡す","status":"passed","testResultsByEnv":{"default":"56269de241ae0443d52eb680108f956f"}}

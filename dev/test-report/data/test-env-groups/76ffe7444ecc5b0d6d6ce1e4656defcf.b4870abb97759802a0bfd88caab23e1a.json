@@ -1,0 +1,1 @@
+{"id":"76ffe7444ecc5b0d6d6ce1e4656defcf.b4870abb97759802a0bfd88caab23e1a","fullName":"tools.ci.tests.test_deploy_board_sync#test_update_guides_recovery_when_rollback_fails","name":"更新に失敗したスタックの状態が UPDATE_ROLLBACK_FAILED の場合に、復旧のコマンドを案内する","status":"passed","testResultsByEnv":{"default":"4b39c06299927bd9c361bc2d882bf3e0"}}

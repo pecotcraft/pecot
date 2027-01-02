@@ -1,0 +1,1 @@
+{"id":"fc39a2553dc849e5aea7b356e9963720.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:features/scenario-runs-command-eval.feature#評価される Claude がプラグインのファイルをシェルのコマンドで読み込むと、読み込まれたファイルを不明と記録する","name":"評価される Claude がプラグインのファイルをシェルのコマンドで読み込むと、読み込まれたファイルを不明と記録する","status":"passed","testResultsByEnv":{"default":"cfe8250d676e2902601879a8dff78cfc"}}

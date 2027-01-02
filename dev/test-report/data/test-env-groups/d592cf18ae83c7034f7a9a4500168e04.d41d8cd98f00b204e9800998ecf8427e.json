@@ -1,0 +1,1 @@
+{"id":"d592cf18ae83c7034f7a9a4500168e04.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:packages/pecot-actions/features/pa-action-board-sync.feature#Issue を閉じると、その Issue を前提としない Issue も、判定のとおりの列に移動する","name":"Issue を閉じると、その Issue を前提としない Issue も、判定のとおりの列に移動する","status":"passed","testResultsByEnv":{"default":"4f7469319627b61c0a250e4935fd9272"}}

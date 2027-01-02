@@ -1,0 +1,1 @@
+{"id":"98575746303e7c49dd11a1c682d23bd5.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:packages/pecot-actions/features/pa-action-release-check.feature#誤検知として閉じた code scanning の alert だけがあると、step は成功する","name":"誤検知として閉じた code scanning の alert だけがあると、step は成功する","status":"passed","testResultsByEnv":{"default":"b3eab8ef428ab5f21de22184f8fd41c6"}}

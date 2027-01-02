@@ -1,0 +1,1 @@
+{"id":"726dc05e433456fd1e7a1858c20587cd.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/nx-release-src:tests/dependabot-plans.test.mjs#indirect が dev の依存からしか届かないときと、どこにも届かないときは作らない","name":"indirect が dev の依存からしか届かないときと、どこにも届かないときは作らない","status":"passed","testResultsByEnv":{"default":"772f978fa8596cbe7cde637587e9ea7e"}}

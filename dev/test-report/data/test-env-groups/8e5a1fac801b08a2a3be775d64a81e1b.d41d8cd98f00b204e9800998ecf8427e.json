@@ -1,0 +1,1 @@
+{"id":"8e5a1fac801b08a2a3be775d64a81e1b.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-common.feature#GitHub がワークフローの実行の状態の取得に 502 のエラーを 1 回返すと、取得の要求を再送し、画像を添付する","name":"GitHub がワークフローの実行の状態の取得に 502 のエラーを 1 回返すと、取得の要求を再送し、画像を添付する","status":"passed","testResultsByEnv":{"default":"2fde5b13d7e8228934a2fca17ff4b62f"}}

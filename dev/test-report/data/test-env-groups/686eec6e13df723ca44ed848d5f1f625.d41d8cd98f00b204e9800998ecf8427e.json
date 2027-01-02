@@ -1,0 +1,1 @@
+{"id":"686eec6e13df723ca44ed848d5f1f625.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-function-board-sync.feature#AWS がイベントの保存の要求にエラーを返すと、受信の失敗を返す","name":"AWS がイベントの保存の要求にエラーを返すと、受信の失敗を返す","status":"passed","testResultsByEnv":{"default":"0d7b5b14f88180a2134b40a431cedc42"}}

@@ -1,0 +1,1 @@
+{"id":"6a3a29a5ec0577194e4bfcaf51cea4e9.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/githooks-src:features/githooks-hook-feature-file.feature#main で削除済みの要件の番号 003 を、追加した要件に付与すると、004 を表示し、commit を中止する","name":"main で削除済みの要件の番号 003 を、追加した要件に付与すると、004 を表示し、commit を中止する","status":"passed","testResultsByEnv":{"default":"a0743bbc9477d6109aaf39ead9c1ed3b"}}

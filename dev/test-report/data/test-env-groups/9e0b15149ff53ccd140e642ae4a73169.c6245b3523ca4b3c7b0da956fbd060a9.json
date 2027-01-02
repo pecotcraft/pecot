@@ -1,0 +1,1 @@
+{"id":"9e0b15149ff53ccd140e642ae4a73169.c6245b3523ca4b3c7b0da956fbd060a9","fullName":"tools.ci.tests.test_publish_npm_workflow#test_dev_version_rejects_malformed_input","name":"`dev-version.mjs` は、版 7.0.0 と run 番号 12a を渡すと、エラーで終了する","status":"passed","testResultsByEnv":{"default":"bb94116bd659d2fbd1832086a39cd9cb"}}

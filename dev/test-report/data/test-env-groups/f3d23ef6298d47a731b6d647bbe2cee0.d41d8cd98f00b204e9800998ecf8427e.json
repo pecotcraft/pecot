@@ -1,0 +1,1 @@
+{"id":"f3d23ef6298d47a731b6d647bbe2cee0.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-pr-check.feature#本文に Issue を閉じる記載が無いと、`Closes #12` を追加するように案内する","name":"本文に Issue を閉じる記載が無いと、`Closes #12` を追加するように案内する","status":"passed","testResultsByEnv":{"default":"8e55c2321ec0e93327f3c34d7fdc64e7"}}

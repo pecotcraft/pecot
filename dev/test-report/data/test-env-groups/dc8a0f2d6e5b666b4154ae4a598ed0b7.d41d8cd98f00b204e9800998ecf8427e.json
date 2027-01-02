@@ -1,0 +1,1 @@
+{"id":"dc8a0f2d6e5b666b4154ae4a598ed0b7.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_pages_store#test_publish_first_time_creates_orphan_commit","name":"初めての保管では、親のない commit を作って push し、結果の概要を返す","status":"passed","testResultsByEnv":{"default":"8bda4f57aca603b8056dcaf4f4985b4a"}}

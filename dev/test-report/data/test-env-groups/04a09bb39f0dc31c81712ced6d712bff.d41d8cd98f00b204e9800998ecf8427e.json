@@ -1,0 +1,1 @@
+{"id":"04a09bb39f0dc31c81712ced6d712bff.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:features/scenario-runs-command-scenario-run.feature#テスト環境につなぐ target が実行するシナリオの step を変更して push すると、シナリオを実行し直す","name":"テスト環境につなぐ target が実行するシナリオの step を変更して push すると、シナリオを実行し直す","status":"passed","testResultsByEnv":{"default":"5bcce15f22445c37c0f9f721487fe5ff"}}

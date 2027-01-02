@@ -1,0 +1,1 @@
+{"id":"d45f11d984a79c52eb1f8bcc7aa2b2c7.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pecot-workflow-data.feature#`hooks-config.json` に `git-sync` の設定だけがあると、`gh` での PR の作成を拒否する","name":"`hooks-config.json` に `git-sync` の設定だけがあると、`gh` での PR の作成を拒否する","status":"passed","testResultsByEnv":{"default":"a60311f34cdbee5423a98da309792f76"}}

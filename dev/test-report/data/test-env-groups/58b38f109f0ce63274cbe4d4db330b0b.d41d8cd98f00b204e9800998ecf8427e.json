@@ -1,0 +1,1 @@
+{"id":"58b38f109f0ce63274cbe4d4db330b0b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/pr-restack.test.ts#pr_restack MCP の data マージの後のスタックし直しで失われる変更 手元に無い PR の head を取得してから、マージ済みの commit と比べる","name":"手元に無い PR の head を取得してから、マージ済みの commit と比べる","status":"passed","testResultsByEnv":{"default":"a84468071c48fb75f234dd286e05c06f"}}

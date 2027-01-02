@@ -1,0 +1,1 @@
+{"id":"203c34a1c09056e029552f483bfd333f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/issue-check.test.ts#issue_check 親 Epic の sub-issue の読み取りの不足 接頭辞の無い題を、読み取りが足りないまま渡すと、題の番号を残した候補を返す","name":"接頭辞の無い題を、読み取りが足りないまま渡すと、題の番号を残した候補を返す","status":"passed","testResultsByEnv":{"default":"bcb6b240b9c393888ff1abc2eec73cd4"}}

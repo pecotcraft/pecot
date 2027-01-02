@@ -1,0 +1,1 @@
+{"id":"3c64ba543b8f67d430580e8150c7bf6b.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_pages_workflows#test_publish_takes_the_latest_pages_store","name":"公開は、始まってから pages-store の最新を checkout して Pages に出す","status":"passed","testResultsByEnv":{"default":"ea043ce06ebbd83b9441e67495f65d3f"}}

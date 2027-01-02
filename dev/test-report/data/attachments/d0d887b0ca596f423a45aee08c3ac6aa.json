@@ -1,0 +1,29 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "wrote drawio viewer HTML to /tmp/pecotv-draft-files-ylprnC/repository/web/.pecotv/work/drawio/web-db.html (1 warnings; see warnings)"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"drawio.url.done\",\"file\":\"/tmp/pecotv-draft-files-ylprnC/repository/web/.pecotv/work/drawio/web-db.html\",\"png\":\"/tmp/pecotv-draft-files-ylprnC/repository/web/.pecotv/work/drawio/web-db.png\",\"pngFailed\":false,\"theme\":{\"source\":\"default\",\"fonts\":{\"body\":[\"sans-serif\"]}},\"warnings\":[\"mxCell id=web: no font specified (draw.io default is Helvetica) is not in the default font: \\\"Web\\\"; diagram text is set in the default font (fix: add fontFamily=sans-serif to style)\"]}"
+    }
+  ],
+  "structuredContent": {
+    "event": "drawio.url.done",
+    "file": "/tmp/pecotv-draft-files-ylprnC/repository/web/.pecotv/work/drawio/web-db.html",
+    "png": "/tmp/pecotv-draft-files-ylprnC/repository/web/.pecotv/work/drawio/web-db.png",
+    "pngFailed": false,
+    "theme": {
+      "source": "default",
+      "fonts": {
+        "body": [
+          "sans-serif"
+        ]
+      }
+    },
+    "warnings": [
+      "mxCell id=web: no font specified (draw.io default is Helvetica) is not in the default font: \"Web\"; diagram text is set in the default font (fix: add fontFamily=sans-serif to style)"
+    ]
+  }
+}

@@ -1,0 +1,1 @@
+{"id":"2b312bf934e8832bea8ca2a8623c37f7.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-pr-wait.feature#`test` が成功し、`deploy` のワークフローを開始できないと、CI の失敗と `deploy` の名前を返す","name":"`test` が成功し、`deploy` のワークフローを開始できないと、CI の失敗と `deploy` の名前を返す","status":"passed","testResultsByEnv":{"default":"a083f7ca0515109484c2c20f8d252b88"}}

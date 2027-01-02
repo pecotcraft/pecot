@@ -1,0 +1,46 @@
+[
+  {
+    "name": "project",
+    "value": "fixture-project"
+  },
+  {
+    "name": "lane",
+    "value": "test-release"
+  },
+  {
+    "name": "Node.js",
+    "value": "v24.24.0"
+  },
+  {
+    "name": "framework",
+    "value": "vitest"
+  },
+  {
+    "name": "language",
+    "value": "javascript"
+  },
+  {
+    "name": "host",
+    "value": "935a7e9152d9"
+  },
+  {
+    "name": "thread",
+    "value": "pid-1065-worker-main"
+  },
+  {
+    "name": "_fallbackTestCaseId",
+    "value": "1eafe0583d01ddae515b7b2a137867c2"
+  },
+  {
+    "name": "package",
+    "value": "@pecot/living-docs-src.tests.fixtures.report-labels.before-all.fixture.ts"
+  },
+  {
+    "name": "parentSuite",
+    "value": "tests/fixtures/report-labels/before-all.fixture.ts"
+  },
+  {
+    "name": "feature",
+    "value": "CI-WORKFLOW-RELEASE"
+  }
+]

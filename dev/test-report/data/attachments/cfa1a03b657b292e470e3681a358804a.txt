@@ -1,0 +1,3 @@
+set: default Node v24.22.3
+warning: /tmp/pytest-of-vscode/pytest-0/popen-gw0/test_warns_without_clone0/clone/.devcontainer/install-git-hooks.sh not found; skipped installing the git hooks
+warning: the version of skills not found in /tmp/pytest-of-vscode/pytest-0/popen-gw0/test_warns_without_clone0/clone/package.json; skipped fetching yomiyasu

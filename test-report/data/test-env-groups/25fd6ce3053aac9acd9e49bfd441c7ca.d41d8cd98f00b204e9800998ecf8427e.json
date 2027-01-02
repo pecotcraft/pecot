@@ -1,0 +1,1 @@
+{"id":"25fd6ce3053aac9acd9e49bfd441c7ca.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/mcp/tools/tests/slide-sync.test.ts#slide ツールへの接続: 実行時依存をインストールできない slide_sync は、Slidev のプロジェクトを変更せずに失敗を返す","name":"slide_sync は、Slidev のプロジェクトを変更せずに失敗を返す","status":"passed","testResultsByEnv":{"default":"bfdb3c7aa2aa4ea23519cf5083dde7a8"}}

@@ -1,0 +1,1 @@
+{"id":"d6060293817bf2afa9236ea34156e3fb.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_pages_store#test_check_cross_links_skips_report_attachments","name":"側の間のリンクの確認では、レポートの添付ファイルの HTML のリンクを検査しない","status":"passed","testResultsByEnv":{"default":"d3626d4254143f4fc7af7dd38f012688"}}

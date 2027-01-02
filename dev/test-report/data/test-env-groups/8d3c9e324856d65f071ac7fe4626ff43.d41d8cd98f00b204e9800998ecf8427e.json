@@ -1,0 +1,1 @@
+{"id":"8d3c9e324856d65f071ac7fe4626ff43.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:features/pa-all-runtime-environment.feature#PR を作成すると、自動レビューのどの job も、`ubuntu-latest` の runner で実行される","name":"PR を作成すると、自動レビューのどの job も、`ubuntu-latest` の runner で実行される","status":"passed","testResultsByEnv":{"default":"3edfb7bca8458d2cc469fa3b0902d989"}}

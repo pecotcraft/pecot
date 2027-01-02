@@ -1,0 +1,1 @@
+{"id":"2f62cee015ec878ddec95d838bbfd112.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pv-mcp-slide-lint.feature#YAML の誤りで slides.md のテーマの指定を読み取れないと、slides.md の修正を案内する","name":"YAML の誤りで slides.md のテーマの指定を読み取れないと、slides.md の修正を案内する","status":"passed","testResultsByEnv":{"default":"657ba07127d22b5d21ef60fbafe1359c"}}

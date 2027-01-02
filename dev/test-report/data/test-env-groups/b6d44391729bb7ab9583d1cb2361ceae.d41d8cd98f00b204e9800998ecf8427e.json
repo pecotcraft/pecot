@@ -1,0 +1,1 @@
+{"id":"b6d44391729bb7ab9583d1cb2361ceae.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-workflow:plugins/pecot-workflow/features/pw-skill-backlog.feature#起票の内容のカードで「起票する」を選ぶと、カードに示した題と本文で Epic を作り、Backlog に置く","name":"起票の内容のカードで「起票する」を選ぶと、カードに示した題と本文で Epic を作り、Backlog に置く","status":"passed","testResultsByEnv":{"default":"a51298e6e93a00974a59b04d73016d4e"}}

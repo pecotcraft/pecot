@@ -1,0 +1,23 @@
+{
+  "arguments": {
+    "function_name": "order-notifier",
+    "qualifier": "7"
+  },
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "aws_lambda_get_function_configuration succeeded"
+      },
+      {
+        "type": "text",
+        "text": "{\"FunctionName\":\"order-notifier\",\"Version\":\"7\",\"MemorySize\":256}"
+      }
+    ],
+    "structuredContent": {
+      "FunctionName": "order-notifier",
+      "Version": "7",
+      "MemorySize": 256
+    }
+  }
+}

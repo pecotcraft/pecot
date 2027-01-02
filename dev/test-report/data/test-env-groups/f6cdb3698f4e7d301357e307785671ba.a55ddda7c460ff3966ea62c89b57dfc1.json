@@ -1,0 +1,1 @@
+{"id":"f6cdb3698f4e7d301357e307785671ba.a55ddda7c460ff3966ea62c89b57dfc1","fullName":"tools.ci.tests.test_nx_affected_mapping#test_skill_body_change_runs_skills_lane","name":"plugins/pecot-workflow/agents/w-plan-reviewer.md を変更すると、pecot-workflow:test-skills テストスイートが再実行される","status":"passed","testResultsByEnv":{"default":"979bf2d758611d93a69e4298730bf473"}}

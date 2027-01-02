@@ -1,0 +1,1 @@
+{"id":"503d352a3b0692d6fae050e1e6f6e134.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/infra/tests/attachment-files-git-double.test.ts#fetchRendered と git のテストダブル 一時ブランチに HTML があると、中身を返し、取得用の ref を削除する","name":"一時ブランチに HTML があると、中身を返し、取得用の ref を削除する","status":"passed","testResultsByEnv":{"default":"2d3350ac0ec8ed582839c40a8369a938"}}

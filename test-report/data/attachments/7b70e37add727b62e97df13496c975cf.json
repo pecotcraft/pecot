@@ -1,0 +1,21 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "reads.issue: reads.issue is Issue #13, not acme/demo#12: read acme/demo#12 with issue_read (method get)"
+    },
+    {
+      "type": "text",
+      "text": "{\"problems\":[{\"field\":\"reads.issue\",\"code\":\"not-found\",\"message\":\"reads.issue is Issue #13, not acme/demo#12: read acme/demo#12 with issue_read (method get)\"}]}"
+    }
+  ],
+  "structuredContent": {
+    "problems": [
+      {
+        "field": "reads.issue",
+        "code": "not-found",
+        "message": "reads.issue is Issue #13, not acme/demo#12: read acme/demo#12 with issue_read (method get)"
+      }
+    ]
+  }
+}

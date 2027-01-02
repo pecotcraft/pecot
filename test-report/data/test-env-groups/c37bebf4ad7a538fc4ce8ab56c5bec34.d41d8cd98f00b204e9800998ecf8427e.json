@@ -1,0 +1,1 @@
+{"id":"c37bebf4ad7a538fc4ce8ab56c5bec34.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/core.test.ts#gh-command-check.sh コマンドが git log --grep='gh pr create' のとき、何も出力せず通す","name":"コマンドが git log --grep='gh pr create' のとき、何も出力せず通す","status":"passed","testResultsByEnv":{"default":"29785ec52ef54c5f416a89c334f16ae7"}}

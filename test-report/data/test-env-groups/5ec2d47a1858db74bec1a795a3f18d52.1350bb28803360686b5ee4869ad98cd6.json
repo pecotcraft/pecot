@@ -1,0 +1,1 @@
+{"id":"5ec2d47a1858db74bec1a795a3f18d52.1350bb28803360686b5ee4869ad98cd6","fullName":".githooks.tests.test_check_tool_files#test_other_objects_pass","name":"名前に _ が無いオブジェクトは、2 つ以上のツールの定義に数えない","status":"passed","testResultsByEnv":{"default":"b9e4821d92f62547b7d84fff0c993b0f"}}

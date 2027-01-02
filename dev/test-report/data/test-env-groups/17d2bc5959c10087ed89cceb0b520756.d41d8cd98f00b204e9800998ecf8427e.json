@@ -1,0 +1,1 @@
+{"id":"17d2bc5959c10087ed89cceb0b520756.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-pr-restack.feature#子のブランチ `feat/demo/12` が remote に無いと、手元だけでスタックし直し、push しない","name":"子のブランチ `feat/demo/12` が remote に無いと、手元だけでスタックし直し、push しない","status":"passed","testResultsByEnv":{"default":"499c25893ede504f3851dcb8398d5cd1"}}

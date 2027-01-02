@@ -1,0 +1,1 @@
+{"id":"61ca0c7a65e334b629d28ad874a07256.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pv-mcp-slide-sync.feature#リポジトリを clone した直後で node_modules が無くても、テーマを使用できるようにする","name":"リポジトリを clone した直後で node_modules が無くても、テーマを使用できるようにする","status":"passed","testResultsByEnv":{"default":"aa4a851a3416a5689563329da6371b1a"}}

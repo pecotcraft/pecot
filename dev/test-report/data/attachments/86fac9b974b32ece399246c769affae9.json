@@ -1,0 +1,23 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "base: origin/main has the name of the remote origin; give only the branch name\n  call session_start with base: \"main\""
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"invalid-input\",\"detail\":\"base: origin/main has the name of the remote origin; give only the branch name\\n  call session_start with base: \\\"main\\\"\"}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "invalid-input",
+    "detail": "base: origin/main has the name of the remote origin; give only the branch name\n  call session_start with base: \"main\""
+  },
+  "isError": true
+}

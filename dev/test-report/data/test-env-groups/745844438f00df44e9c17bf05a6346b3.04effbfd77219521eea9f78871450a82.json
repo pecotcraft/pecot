@@ -1,0 +1,1 @@
+{"id":"745844438f00df44e9c17bf05a6346b3.04effbfd77219521eea9f78871450a82","fullName":"tools.ci.tests.test_report_lanes#test_results_path_shape","name":"テストスイート pecot-coordinator:test-skills の results は、project のルート配下の決まった形にする","status":"passed","testResultsByEnv":{"default":"639ee2e43c76b27368beaa2645d0b8ec"}}

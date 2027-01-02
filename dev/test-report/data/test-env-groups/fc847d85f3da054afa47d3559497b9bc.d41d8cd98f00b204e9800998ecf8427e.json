@@ -1,0 +1,1 @@
+{"id":"fc847d85f3da054afa47d3559497b9bc.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-pr-wait.feature#GitHub が 1 回目の読み取りだけにサーバのエラーを返すと、CI の成功を返す","name":"GitHub が 1 回目の読み取りだけにサーバのエラーを返すと、CI の成功を返す","status":"passed","testResultsByEnv":{"default":"764acefbabc6b79b3c7d02949a58390f"}}

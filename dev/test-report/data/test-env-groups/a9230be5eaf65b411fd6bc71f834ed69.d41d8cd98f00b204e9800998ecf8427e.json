@@ -1,0 +1,1 @@
+{"id":"a9230be5eaf65b411fd6bc71f834ed69.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-hook-common.feature#入力の cwd が Git リポジトリでないと、`CLAUDE_PROJECT_DIR` のリポジトリを対象にする","name":"入力の cwd が Git リポジトリでないと、`CLAUDE_PROJECT_DIR` のリポジトリを対象にする","status":"passed","testResultsByEnv":{"default":"7a1919f5f76c665e3a191b6eb9332741"}}

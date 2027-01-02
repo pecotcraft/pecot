@@ -1,0 +1,67 @@
+[
+  {
+    "id": "github-token",
+    "result": "skipped",
+    "steps": []
+  },
+  {
+    "id": "app",
+    "result": "success",
+    "steps": [
+      {
+        "name": "Checkout",
+        "outcome": "success",
+        "conclusion": "success",
+        "outputs": {},
+        "inputs": {
+          "persist-credentials": "false"
+        },
+        "log": ""
+      },
+      {
+        "name": "Generate GitHub App token",
+        "outcome": "success",
+        "conclusion": "success",
+        "outputs": {
+          "token": "app-installation-token"
+        },
+        "inputs": {
+          "client-id": "Iv23li0000000000",
+          "private-key": "-----BEGIN RSA PRIVATE KEY-----\nMIIEpAIBAAKCAQEAykFMgTCCRFvM2B+Xei4Ol6+m03y2HYkU4RuhGj/SMdSAs4wi\n1Y3ugpRP+6jZxBlqIFltN9zdOL0lUqTylyF59xRGOEvT2Qm5klWKprOJ2nXi1lJy\nlstVWapnQiNeo5L5H99oRW7WWVAOTRhA/jiOv1aw1uu8EP09oETtw0e2DTWEfumU\ncionAoEmV3fcIIxqGJc6hiqTLviOiLDYTuRjf7SRWdEMeCA91K6+A/F1B1w2nx53\nmCnTy8l0Ki85kb/2RzamTbWo59ULlm1lm92rKXLnDKR6mfB9P3vkqB+2a++Nuo3c\nMzcxnf7O3s32AKOa0dMqqiQXzW3v6F/2X1VxkQIDAQABAoIBAACGs/bAFA6ueHV1\ne5TnSsVtQQ9ayzR/d0zwn/YsBVV42o7dBfgtQtoXHbAna82dTU/hO64CBpdPsqmo\n4TKwdRtF87rQw6/UXSW60D4HyIuHc/wfwcmPpNyzW0pqQiRFzR0enSxVEfywfyEH\nN6ARsJlh1drxSQ94QTFKDJ5N8PTO1iaQyr25ue3L7qfa2TD5Bn+rZp1GliQvO84X\nXXfaJhSo7qR+YTL5EQDr4Wdj22I1MrUIF2Cj1PyvllnBhS0appTlAxGIq3PbOjBJ\naMpaYMxZiCB7FYDpV7MZM975FYD7a2UbDdUQHLT2DJQMIAZM/9ynZF7Hicsa5XOX\nE7zgttkCgYEA7NmRTShJBPg0idcIS0+/cJBNw+Ezj386W2Fd+OUwOam3ajh2F8HD\nYBSX5VadesQP9pbu1+LCqc9Ji2b82Tw6HUvDvUm08xnWLcXejU+i8oAm/CID5YMs\n9yup9XuUPRWQzzFKHEm9kqDSnZ6SgFMsiCWQzPHChuRCul0Vzo9bJw0CgYEA2pur\n5mr16/P8WsG+UsX3DwLOqu48NNP3RW8jfL2cPaRrzqe0APIF0QGTuv4D/Ssm11XQ\nas9dNrjSb2ELcKndZ42zh1n6uYTnhrVib41KQnQ/8OdOxqTiIxG29CpcNmxBpnmT\na6d+eJdwcyuoNTnQ6qdfm8YIHpWNeGE0pIB405UCgYEA5zzDD4F1SNTK9ohqIJ0L\nWuqIAeWsYTzlzLGS/Z1FKAb6e0oEgc064mM4qT+XIHSq4SUaqstJImCufNtfoPec\nBV4jDHsZnv5qjOXSEkTd4cQcS60qALnA/NA0buboI3sali6ZHGUiIDXDav+WKJML\ntyB17qFaOjhArZKT58cuR0ECgYBn9JE5QHHzo5HEos9b01IaLE6VEDdHM+kpdqFc\nh1pOIes2WZ+Kt4y2iFZ1HKhO8v9EdUVoFXYROLCxUGe9SrnDranK2qoVILNs5sKJ\no5nFojxp1cUrR2tWG+1xjNdO9gn+HWBSWFMXC4To78DMltLXU4JutCxWRu4AadE7\nzPAoRQKBgQCkAI1eazmmZX48SUmd2e8BnAyA7h4WZqEbf0S1kMV6z64JN+RlATtt\nrrmE9npDxBNrEtP1imeCaxLNrv2gOBlySBL+/txFNfCk2dmreOOFTAyAMWJOlrTl\n7IcS60EJcZKx/x1C9JVmsj//OQon1bpcdjOE7ZEdb+Sxlr0d4b+aiw==\n-----END RSA PRIVATE KEY-----\n",
+          "owner": "acme",
+          "repositories": "demo",
+          "permission-organization-projects": "write",
+          "permission-contents": "",
+          "skip-token-revoke": "false"
+        },
+        "log": ""
+      },
+      {
+        "name": "Run the operation",
+        "outcome": "success",
+        "conclusion": "success",
+        "outputs": {},
+        "inputs": {
+          "token": "app-installation-token",
+          "operation": "project-fields",
+          "request-id": "r1",
+          "params": "{\"project\":3,\"changes\":[{\"action\":\"create\",\"name\":\"優先度\",\"options\":[{\"name\":\"S\"}]}]}",
+          "client-id": "",
+          "private-key": "",
+          "registered": "{\"variables\": { \"PECOT_WORKFLOW_APP_CLIENT_ID\": true, \"PECOT_BOARD_SYNC_USE_PAT\": false, \"PECOT_AGENT_ANTHROPIC_FEDERATION_RULE_ID\": false, \"PECOT_AGENT_ANTHROPIC_ORGANIZATION_ID\": false, \"PECOT_AGENT_ANTHROPIC_SERVICE_ACCOUNT_ID\": false, \"PECOT_AGENT_ANTHROPIC_WORKSPACE_ID\": false, \"PECOT_AGENT_APP_CLIENT_ID\": false, \"PECOT_BOARD_SYNC_APP_CLIENT_ID\": false }, \"secrets\": { \"PECOT_WORKFLOW_APP_PRIVATE_KEY\": true, \"PECOT_BOARD_SYNC_TOKEN\": false, \"CLAUDE_CODE_OAUTH_TOKEN\": true, \"PECOT_AGENT_APP_PRIVATE_KEY\": false, \"PECOT_BOARD_SYNC_APP_PRIVATE_KEY\": false }}"
+        },
+        "log": "::add-mask::app-installation-token\nPECOT_RESULT {\"operation\":\"project-fields\",\"request_id\":\"r1\",\"ok\":true,\"result\":{\"project\":3,\"applied\":1,\"fields\":[{\"name\":\"優先度\",\"id\":\"F_new0\",\"options\":[{\"name\":\"S\",\"id\":\"n0\"}]}]}}\n"
+      }
+    ]
+  },
+  {
+    "id": "attach",
+    "result": "skipped",
+    "steps": []
+  },
+  {
+    "id": "render",
+    "result": "skipped",
+    "steps": []
+  }
+]

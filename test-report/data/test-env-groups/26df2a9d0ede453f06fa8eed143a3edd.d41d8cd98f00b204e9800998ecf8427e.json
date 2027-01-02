@@ -1,0 +1,1 @@
+{"id":"26df2a9d0ede453f06fa8eed143a3edd.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/restack.test.ts#followDeletedBase 一覧に PR が無い の場合は、unread を返す","name":"一覧に PR が無い の場合は、unread を返す","status":"passed","testResultsByEnv":{"default":"17d5e305c20796384ec70720f9113184"}}

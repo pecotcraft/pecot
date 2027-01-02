@@ -1,0 +1,1 @@
+{"id":"f18dc6b0f224f7631aa1437db24e169e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/infra/tests/config-store.test.ts#listProjectConfigEntries 読み込めない設定ファイルがあると、そのファイルの名前を添えて止める","name":"読み込めない設定ファイルがあると、そのファイルの名前を添えて止める","status":"passed","testResultsByEnv":{"default":"7ce0d9fb563c9f67e0ee140436dbd997"}}

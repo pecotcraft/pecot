@@ -1,0 +1,1 @@
+{"id":"b969af756e4fc4d7caed0cd339c1b4cf.6698ea7d6e9ee71b15f4c0941a12312c","fullName":"tools.ci.tests.test_publish_npm_workflow#test_dev_superseded_rejects_malformed_run_number","name":"`dev-superseded.mjs` は、run 番号が 12a のとき、エラーで終了する","status":"passed","testResultsByEnv":{"default":"1bec0de0c9d3364fefbe00d4061a8e79"}}

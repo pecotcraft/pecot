@@ -1,0 +1,1 @@
+{"id":"0315b2cc8a674fb91a0362292e3f87c5.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/git-responses.test.ts#git の出力の読み取り git が返したファイルの一覧から、リンクを除き、重複をまとめ、作業ツリーに無いファイルを残す","name":"git が返したファイルの一覧から、リンクを除き、重複をまとめ、作業ツリーに無いファイルを残す","status":"passed","testResultsByEnv":{"default":"5eecd4d2384f687ca4af22e148f792d7"}}

@@ -1,0 +1,1 @@
+{"id":"98a42b046f3037f279ea4823801bf8d7.d41d8cd98f00b204e9800998ecf8427e","fullName":"tests.test_iface_defs#test_page_shows_the_description_paragraphs","name":"項目のページの冒頭には、`.feature` の説明文を段落ごとに表示する","status":"passed","testResultsByEnv":{"default":"16205d2d8c27f268dbaf6040329d1b4a"}}

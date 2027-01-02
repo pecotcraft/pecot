@@ -1,0 +1,1 @@
+{"id":"cd520a73107bfcd0ba58fdda82b55d6e.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_nx_cache_server#test_sigterm_exits_when_store_is_gone","name":"ストアのディレクトリが存在しなくても、SIGTERM を受けると終了コード 0 で終了する","status":"passed","testResultsByEnv":{"default":"826d16fbf9a772068ae83e3dd51252c4"}}

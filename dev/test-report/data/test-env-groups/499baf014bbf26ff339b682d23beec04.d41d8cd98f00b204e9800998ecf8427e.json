@@ -1,0 +1,1 @@
+{"id":"499baf014bbf26ff339b682d23beec04.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-workflow-release.feature#対象の commit のシステム統合テストが実行中だと、リリースを開始せずに失敗する","name":"対象の commit のシステム統合テストが実行中だと、リリースを開始せずに失敗する","status":"passed","testResultsByEnv":{"default":"3aab11c693f50160327ca8ed39bd8784"}}

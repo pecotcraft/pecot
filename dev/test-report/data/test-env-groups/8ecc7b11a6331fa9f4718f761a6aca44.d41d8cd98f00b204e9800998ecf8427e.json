@@ -1,0 +1,1 @@
+{"id":"8ecc7b11a6331fa9f4718f761a6aca44.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:packages/pecot-actions/features/pa-action-common.feature#GHE.com のリポで自動レビューが失敗すると、GHE.com の PR に `Review stopped` のコメントを投稿する","name":"GHE.com のリポで自動レビューが失敗すると、GHE.com の PR に `Review stopped` のコメントを投稿する","status":"passed","testResultsByEnv":{"default":"d3b07f9c3ba5b896911695622e78bb4f"}}

@@ -1,0 +1,1 @@
+{"id":"3d498237033deaefe31ad9b0570338e5.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-work-readiness.feature#前提の 2 件の PR が別々に開発ブランチへ向いていると、着手できないと判定する","name":"前提の 2 件の PR が別々に開発ブランチへ向いていると、着手できないと判定する","status":"passed","testResultsByEnv":{"default":"c056fc2511df20dd72434b087b6da97d"}}

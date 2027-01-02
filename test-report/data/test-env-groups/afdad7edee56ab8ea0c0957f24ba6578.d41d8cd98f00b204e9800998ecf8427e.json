@@ -1,0 +1,1 @@
+{"id":"afdad7edee56ab8ea0c0957f24ba6578.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-tools:test-release plugins/pecot-tools/cli/tests/release/publish-mcp-dist.bats#配布ツリーの MCP サーバを起動すると、tools/list が定義書と同じツール名を返す","name":"配布ツリーの MCP サーバを起動すると、tools/list が定義書と同じツール名を返す","status":"passed","testResultsByEnv":{"default":"0cb50372ad95ae43c06201ee945ef528"}}

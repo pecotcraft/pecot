@@ -1,0 +1,1 @@
+{"id":"5a5842fabcc6f9ceb551fa7e68daed63.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_bats_report#test_without_project_no_project_label","name":"nx の project が無いと、結果に project のラベルを付けない","status":"passed","testResultsByEnv":{"default":"d000553784038b1a7ab78a03d80dbadb"}}

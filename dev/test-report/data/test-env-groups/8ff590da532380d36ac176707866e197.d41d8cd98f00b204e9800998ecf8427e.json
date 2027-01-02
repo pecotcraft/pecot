@@ -1,0 +1,1 @@
+{"id":"8ff590da532380d36ac176707866e197.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-common.feature#セッションのディレクトリが存在しないと、directory に絶対パスを指定するように案内する","name":"セッションのディレクトリが存在しないと、directory に絶対パスを指定するように案内する","status":"passed","testResultsByEnv":{"default":"7cddeb1161671c3f7074642630ae5162"}}

@@ -1,0 +1,18 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "cannot connect to the theme source: https://127.0.0.1:1/team/theme.git (fix: check the network and proxy; if it stops at SSL certificate verification, set git http.sslCAInfo to the CA bundle of the TLS-intercepting proxy)\nfatal: unable to access 'https://127.0.0.1:1/team/theme.git/': Failed to connect to 127.0.0.1 port 1 after 0 ms: Could not connect to server"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"slide.create.error\",\"kind\":\"theme-connection\",\"detail\":\"cannot connect to the theme source: https://127.0.0.1:1/team/theme.git (fix: check the network and proxy; if it stops at SSL certificate verification, set git http.sslCAInfo to the CA bundle of the TLS-intercepting proxy)\\nfatal: unable to access 'https://127.0.0.1:1/team/theme.git/': Failed to connect to 127.0.0.1 port 1 after 0 ms: Could not connect to server\"}"
+    }
+  ],
+  "structuredContent": {
+    "event": "slide.create.error",
+    "kind": "theme-connection",
+    "detail": "cannot connect to the theme source: https://127.0.0.1:1/team/theme.git (fix: check the network and proxy; if it stops at SSL certificate verification, set git http.sslCAInfo to the CA bundle of the TLS-intercepting proxy)\nfatal: unable to access 'https://127.0.0.1:1/team/theme.git/': Failed to connect to 127.0.0.1 port 1 after 0 ms: Could not connect to server"
+  },
+  "isError": true
+}

@@ -1,0 +1,1 @@
+{"id":"5a577e7a2a8fe158839a22b59e2af42c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pv-mcp-slide-sync.feature#レイアウトに存在しないプロパティを使用するページがあると、違反の内容を成功の結果で返す","name":"レイアウトに存在しないプロパティを使用するページがあると、違反の内容を成功の結果で返す","status":"passed","testResultsByEnv":{"default":"34402232611122d86a22d3aaf94b3fb3"}}

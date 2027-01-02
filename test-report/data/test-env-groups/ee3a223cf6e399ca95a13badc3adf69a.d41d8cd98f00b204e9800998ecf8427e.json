@@ -1,0 +1,1 @@
+{"id":"ee3a223cf6e399ca95a13badc3adf69a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/pr-check.test.ts#pr_check create・update の値 ブランチの Issue が Epic だと、本文に Closes が無くても problem の無い結果を返す","name":"ブランチの Issue が Epic だと、本文に Closes が無くても problem の無い結果を返す","status":"passed","testResultsByEnv":{"default":"5329369378e1ab444a7e887ea6cb57db"}}

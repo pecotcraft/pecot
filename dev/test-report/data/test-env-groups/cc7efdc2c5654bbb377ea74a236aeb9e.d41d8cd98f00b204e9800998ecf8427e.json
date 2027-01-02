@@ -1,0 +1,1 @@
+{"id":"cc7efdc2c5654bbb377ea74a236aeb9e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/pr-wait.test.ts#pr_wait 環境変数に GitHub のトークンがあると、`gh` が無くても PR を待つ","name":"環境変数に GitHub のトークンがあると、`gh` が無くても PR を待つ","status":"passed","testResultsByEnv":{"default":"089b603d874910c16a95613df40c4420"}}

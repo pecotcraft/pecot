@@ -1,0 +1,1 @@
+{"id":"9142bfa101d1c32ea0ccc6ac6870df35.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-project-list.feature#`acme/demo` のクローンで `acme/web` を指定すると、`acme/web` を登録したボード `#2` を返す","name":"`acme/demo` のクローンで `acme/web` を指定すると、`acme/web` を登録したボード `#2` を返す","status":"passed","testResultsByEnv":{"default":"bdf9956b4b49e80ff9b649b3ababcf8b"}}

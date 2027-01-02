@@ -1,0 +1,1 @@
+{"id":"4806e7b615a4ed894aeeaae9a4bc9526.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_publish_npm_workflow#test_one_failed_plugin_does_not_stop_the_others","name":"1 つのプラグインが失敗しても、ほかのプラグインの job は止めない","status":"passed","testResultsByEnv":{"default":"927ae27bef2bb1c58c5d8e3b80b6a002"}}

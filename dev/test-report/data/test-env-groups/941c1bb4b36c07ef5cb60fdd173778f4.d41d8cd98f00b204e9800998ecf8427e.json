@@ -1,0 +1,1 @@
+{"id":"941c1bb4b36c07ef5cb60fdd173778f4.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/attachments.test.ts#referencedFiles 本文に 名前だけの文 だけがあると、参照の無い本文として空の配列を返す","name":"本文に 名前だけの文 だけがあると、参照の無い本文として空の配列を返す","status":"passed","testResultsByEnv":{"default":"7e2f09a1541dc6a45dcbc639928125e4"}}

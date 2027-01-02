@@ -1,0 +1,1 @@
+{"id":"34ed16439f61a7f7c961e3a6c360eb6d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/pt-mcp-aws-athena-get-query-execution.feature#データを 1,048,576 バイトスキャンしたクエリの状態を取得すると、完了の状態とスキャンした量を返す","name":"データを 1,048,576 バイトスキャンしたクエリの状態を取得すると、完了の状態とスキャンした量を返す","status":"passed","testResultsByEnv":{"default":"9f8388a0e827d3f3dc445b978c10802c"}}

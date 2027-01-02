@@ -1,0 +1,1 @@
+{"id":"e05b431ead767f9d9e97ac0e1efd55ed.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/aws_sso_login_status.feature#SSO の設定が無いために失敗したログインの状態を確認すると、失敗と原因を返す","name":"SSO の設定が無いために失敗したログインの状態を確認すると、失敗と原因を返す","status":"passed","testResultsByEnv":{"default":"a710b111f41a4a339b054a5f3ccaf736"}}

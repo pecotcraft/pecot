@@ -1,0 +1,1 @@
+{"id":"75a8b78c7d3e8c0906f37a030ffe7eb4.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/interface/file-brief.test.ts#file_brief パスを含む layout を渡すと、空のオブジェクトを返す","name":"パスを含む layout を渡すと、空のオブジェクトを返す","status":"passed","testResultsByEnv":{"default":"25075920e7b5d3c2ce38bb2d73511bdb"}}

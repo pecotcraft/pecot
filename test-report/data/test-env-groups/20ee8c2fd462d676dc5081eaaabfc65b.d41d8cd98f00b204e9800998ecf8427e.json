@@ -1,0 +1,1 @@
+{"id":"20ee8c2fd462d676dc5081eaaabfc65b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/infra/drawio/tests/shape-index.test.ts#loadShapeIndex AWS と Azure の図形は、名前・style・大きさを持ち、同じ名前と style の図形は 1 つだけになる","name":"AWS と Azure の図形は、名前・style・大きさを持ち、同じ名前と style の図形は 1 つだけになる","status":"passed","testResultsByEnv":{"default":"139cb70068761773ac6adfc79837b918"}}

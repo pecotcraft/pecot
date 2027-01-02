@@ -1,0 +1,1 @@
+{"id":"bc096cc791c43f59e15384e89d815f30.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-workflow-release.feature#リリースのコミットの作成の後に、main に commit が追加されると、追加された commit を残してリリースのコミットを反映する","name":"リリースのコミットの作成の後に、main に commit が追加されると、追加された commit を残してリリースのコミットを反映する","status":"passed","testResultsByEnv":{"default":"9f866f2227ab8dbab0059b6653baa65b"}}

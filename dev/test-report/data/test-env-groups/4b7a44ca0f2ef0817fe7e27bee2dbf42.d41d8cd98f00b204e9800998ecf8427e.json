@@ -1,0 +1,1 @@
+{"id":"4b7a44ca0f2ef0817fe7e27bee2dbf42.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:tests/_helpers/fake-git.test.ts#git のテストダブル 同じ引数でも、作業ディレクトリごとに別の応答を返す","name":"同じ引数でも、作業ディレクトリごとに別の応答を返す","status":"passed","testResultsByEnv":{"default":"2bc801c2b4ac2dec0a1be6a92a87b4ff"}}

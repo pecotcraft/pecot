@@ -1,0 +1,1 @@
+{"id":"140cd38abf3bede348305dd1ef65587a.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-common.feature#直下に Git リポジトリの `alpha` と `beta` があると、2 つを対象の候補として返す","name":"直下に Git リポジトリの `alpha` と `beta` があると、2 つを対象の候補として返す","status":"passed","testResultsByEnv":{"default":"1a396079b7181650d3909588321baa8d"}}

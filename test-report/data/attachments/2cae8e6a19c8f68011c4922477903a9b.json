@@ -1,0 +1,24 @@
+{
+  "arguments": {
+    "s3_uri": "s3://pecot-ci-aws-reader-missing-821147165936/",
+    "profile": "pecot"
+  },
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "aws_s3_ls failed (resource-not-found). Resource not found. Check the name and region"
+      },
+      {
+        "type": "text",
+        "text": "{\"log\":\"\\naws: [ERROR]: An error occurred (NoSuchBucket) when calling the ListObjectsV2 operation: The specified bucket does not exist\\n\",\"kind\":\"resource-not-found\",\"detail\":\"aws_s3_ls failed (resource-not-found). Resource not found. Check the name and region\"}"
+      }
+    ],
+    "structuredContent": {
+      "log": "\naws: [ERROR]: An error occurred (NoSuchBucket) when calling the ListObjectsV2 operation: The specified bucket does not exist\n",
+      "kind": "resource-not-found",
+      "detail": "aws_s3_ls failed (resource-not-found). Resource not found. Check the name and region"
+    },
+    "isError": true
+  }
+}

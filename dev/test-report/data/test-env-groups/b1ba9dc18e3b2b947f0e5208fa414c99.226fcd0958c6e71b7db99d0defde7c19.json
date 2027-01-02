@@ -1,0 +1,1 @@
+{"id":"b1ba9dc18e3b2b947f0e5208fa414c99.226fcd0958c6e71b7db99d0defde7c19","fullName":"tools.ci.tests.test_nx_affected_mapping#test_gate_selects_only_the_lanes_the_change_reaches","name":"tools/ci/bin/sandbox-workflows-sync.sh を変更すると、その変更が届くテストスイートだけが選ばれる","status":"passed","testResultsByEnv":{"default":"6387d9d6508b83b8f1833c0105e6cc74"}}

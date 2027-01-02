@@ -1,0 +1,4 @@
+c-patrol
+========
+
+.. iface-skill:: pecot-coordinator c-patrol

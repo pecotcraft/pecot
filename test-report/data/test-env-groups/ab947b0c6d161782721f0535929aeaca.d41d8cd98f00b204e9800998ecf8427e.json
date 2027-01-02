@@ -1,0 +1,1 @@
+{"id":"ab947b0c6d161782721f0535929aeaca.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/docs-site-src:tests/requirements.test.ts#buildRequirements 主題の名前でない Feature の `.feature` がどの製品にも無いと、要件にせず、場所と名前を示す問題を返す","name":"主題の名前でない Feature の `.feature` がどの製品にも無いと、要件にせず、場所と名前を示す問題を返す","status":"passed","testResultsByEnv":{"default":"be4b1d2264249c7e2e40d92ade8b190b"}}

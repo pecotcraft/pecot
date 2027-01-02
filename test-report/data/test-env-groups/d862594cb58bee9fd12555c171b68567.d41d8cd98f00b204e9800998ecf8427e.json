@@ -1,0 +1,1 @@
+{"id":"d862594cb58bee9fd12555c171b68567.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-test.feature#取り消された実行のリポジトリがテスト環境に残っていると、そのリポジトリだけを削除する","name":"取り消された実行のリポジトリがテスト環境に残っていると、そのリポジトリだけを削除する","status":"passed","testResultsByEnv":{"default":"54d9e0a19577e1b31e0b2c43d28d0b03"}}

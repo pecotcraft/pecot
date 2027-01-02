@@ -1,0 +1,1 @@
+{"id":"2e3008c4082b1c5b2ec5bb55fdc2703b.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_release_workflow#test_summary_container_failure_and_skipped_are_told_apart","name":"コンテナの起動の失敗と skip で、サマリーのメッセージを分ける","status":"passed","testResultsByEnv":{"default":"e1064eac1808bdfcc12926310ae6a3b3"}}

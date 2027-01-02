@@ -1,0 +1,1 @@
+{"id":"c1476434e9f455ec008dfec75b2b0cff.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/domain/stream.test.ts#toolCalls tool_use を名前と入力の組にそろえ、Skill の呼び出しからスキルの名前を返す","name":"tool_use を名前と入力の組にそろえ、Skill の呼び出しからスキルの名前を返す","status":"passed","testResultsByEnv":{"default":"b21d40f8e51b001ce9d1a1e51d126769"}}

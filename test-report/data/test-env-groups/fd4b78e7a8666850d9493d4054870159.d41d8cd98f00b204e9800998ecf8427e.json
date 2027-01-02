@@ -1,0 +1,1 @@
+{"id":"fd4b78e7a8666850d9493d4054870159.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/mcp/tests/server.test.ts#createMcpServer クライアントのキャンセル [legacy] クライアントがキャンセルする前は、ハンドラの signal を中断しない","name":"クライアントがキャンセルする前は、ハンドラの signal を中断しない","status":"passed","testResultsByEnv":{"default":"7bc66605b2828f17c7c6967d5f0d2bdd"}}

@@ -1,0 +1,1 @@
+{"id":"4ab94c50f5cb3018c05aa6d62a81b6df.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pv-mcp-file-validate.feature#テーマがインストールされていないと、YAML を検証していないことを通知し、Slidev のプロジェクトの同期を案内する","name":"テーマがインストールされていないと、YAML を検証していないことを通知し、Slidev のプロジェクトの同期を案内する","status":"passed","testResultsByEnv":{"default":"af5a52894589bb6dc02b22590f4d3232"}}

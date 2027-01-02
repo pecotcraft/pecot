@@ -1,0 +1,1 @@
+{"id":"fbce697e22c5e229bf12bbe21d07f6e6.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:libs/actions/features/pecot-actions-test.feature#新しい action のソースを追加して dist をコミットし忘れると、`lint-dist` が失敗する","name":"新しい action のソースを追加して dist をコミットし忘れると、`lint-dist` が失敗する","status":"passed","testResultsByEnv":{"default":"fa3364258ea27ec1467d59bedf471949"}}

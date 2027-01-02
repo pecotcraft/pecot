@@ -1,0 +1,1 @@
+{"id":"7a122985b14bd04fbdababad6579e3dc.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pecot-workflow-external-interface.feature#前提の Issue の PR が開いていても、設定ファイルのパスと `develop_branch` を案内する","name":"前提の Issue の PR が開いていても、設定ファイルのパスと `develop_branch` を案内する","status":"passed","testResultsByEnv":{"default":"057a4cb170a79c5406a7b966370b7279"}}

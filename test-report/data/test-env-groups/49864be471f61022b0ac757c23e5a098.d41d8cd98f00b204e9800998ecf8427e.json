@@ -1,0 +1,1 @@
+{"id":"49864be471f61022b0ac757c23e5a098.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pecot-workflow-external-interface.feature#アクティブなプロジェクトが存在しないと、`project_activate` の呼び出しを案内する","name":"アクティブなプロジェクトが存在しないと、`project_activate` の呼び出しを案内する","status":"passed","testResultsByEnv":{"default":"6f51144ba7d9164ba053f04d4d6d2bbf"}}

@@ -1,0 +1,10 @@
+exit: 0
+stdout:
+{
+  "hookSpecificOutput": {
+    "additionalContext": "note: synced the branch with the remote (branch: feat/demo/12): /tmp/claude-code-hooks-D4X6a4/repository-1",
+    "hookEventName": "SessionStart"
+  }
+}
+
+stderr:

@@ -1,0 +1,1 @@
+{"id":"8b1f7c0bf381332c31bf4ea856419198.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/commands-shared/tests/session-finish-remote.test.ts#closeIssuesOfPullRequest 閉じる要求 でレート制限に達すると、残りの Issue の要求を送信せずに終了する","name":"閉じる要求 でレート制限に達すると、残りの Issue の要求を送信せずに終了する","status":"passed","testResultsByEnv":{"default":"b8da3ff5ebb8a4d4f3b2953d3a9d3c69"}}

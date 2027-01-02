@@ -1,0 +1,1 @@
+{"id":"7f56835c5de62660ee2560e1ad8d99cb.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-cli:src/mcp/tools/tests/aws-sso-login.test.ts#aws_sso_login ログインの開始に失敗して出力が上限を超えたときは、切り詰めたことを detail に残す","name":"ログインの開始に失敗して出力が上限を超えたときは、切り詰めたことを detail に残す","status":"passed","testResultsByEnv":{"default":"ed9876d13515c1fa3f137a535ffbe386"}}

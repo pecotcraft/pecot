@@ -1,0 +1,1 @@
+{"id":"bb3f5eea7695157c2d36d353db81efcb.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/merge-trace.test.ts#マージ先のブランチをたどる判定 前提の Issue が開いている場合は、変更が main に無いことを理由に blocked と判定する","name":"前提の Issue が開いている場合は、変更が main に無いことを理由に blocked と判定する","status":"passed","testResultsByEnv":{"default":"a232e350c162effbeec5ce9e6ec2c509"}}

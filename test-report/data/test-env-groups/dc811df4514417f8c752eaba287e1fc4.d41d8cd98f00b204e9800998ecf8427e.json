@@ -1,0 +1,1 @@
+{"id":"dc811df4514417f8c752eaba287e1fc4.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/branch_check.feature#登録されていない `acme/other` の Issue を指定すると、`acme/demo` を登録した設定ファイルの名前を返す","name":"登録されていない `acme/other` の Issue を指定すると、`acme/demo` を登録した設定ファイルの名前を返す","status":"passed","testResultsByEnv":{"default":"7c339a9ee427cc9f88b6419dede30b9c"}}

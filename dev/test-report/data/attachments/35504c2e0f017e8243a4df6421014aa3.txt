@@ -1,0 +1,1 @@
+error: /tmp/pytest-of-vscode/pytest-0/popen-gw3/test_stops_a_development_tool_11/.claude/skills/features/release.feature:1: .feature name must be dev-skills-<scope>-<function>.feature (see "書き方" in .claude/rules/test-features.md)

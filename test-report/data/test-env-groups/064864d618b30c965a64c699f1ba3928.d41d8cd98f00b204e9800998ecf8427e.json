@@ -1,0 +1,1 @@
+{"id":"064864d618b30c965a64c699f1ba3928.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/drawio_create.feature#図のファイルが無いと、エラーを返し、ファイルを作成しない","name":"図のファイルが無いと、エラーを返し、ファイルを作成しない","status":"passed","testResultsByEnv":{"default":"40063c1d3dff4257221e5cff2d98b32e"}}

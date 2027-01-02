@@ -1,0 +1,1 @@
+{"id":"03e7313294c9ff7b48aa9d3b66852986.7a872cc845021043a39d05ba42e54a4a","fullName":"tools.ci.tests.test_run_affected_tests#test_failure_ignores_performance_report_recommendations_in_static","name":"static の出力で性能レポートの推奨（hidden）が続いても、失敗したテストスイートとして拾わない","status":"passed","testResultsByEnv":{"default":"c136fa20c1969dee89259d6b083e6b76"}}

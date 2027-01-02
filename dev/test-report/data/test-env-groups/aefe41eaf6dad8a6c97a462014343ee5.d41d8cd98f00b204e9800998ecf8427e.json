@@ -1,0 +1,1 @@
+{"id":"aefe41eaf6dad8a6c97a462014343ee5.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/mcp/tools/tests/slide-lint.test.ts#slide_lint 違反があっても、エラーにせず outcome が violations の結果を返す","name":"違反があっても、エラーにせず outcome が violations の結果を返す","status":"passed","testResultsByEnv":{"default":"0b8ca0a73684fda03c0a88d03935a23e"}}

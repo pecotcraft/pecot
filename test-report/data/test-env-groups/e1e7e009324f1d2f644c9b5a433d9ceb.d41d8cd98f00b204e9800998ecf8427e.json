@@ -1,0 +1,1 @@
+{"id":"e1e7e009324f1d2f644c9b5a433d9ceb.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/domain/eval-step.test.ts#stepKind 種類の決まらない step を、直前の step と同じ種類にする","name":"種類の決まらない step を、直前の step と同じ種類にする","status":"passed","testResultsByEnv":{"default":"6945e1953d801470c3151a1a279cb3e1"}}

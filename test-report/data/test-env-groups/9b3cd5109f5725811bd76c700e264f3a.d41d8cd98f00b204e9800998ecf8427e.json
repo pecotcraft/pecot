@@ -1,0 +1,1 @@
+{"id":"9b3cd5109f5725811bd76c700e264f3a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/release-yml.feature#commit の SHA を先頭の 7 桁で指定してリリースを開始すると、リリースせずに失敗する","name":"commit の SHA を先頭の 7 桁で指定してリリースを開始すると、リリースせずに失敗する","status":"passed","testResultsByEnv":{"default":"9b703b14826319d7e5c4bd0a9651f463"}}

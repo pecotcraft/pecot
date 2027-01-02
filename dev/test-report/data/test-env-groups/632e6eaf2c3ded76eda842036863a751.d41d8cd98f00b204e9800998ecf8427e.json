@@ -1,0 +1,1 @@
+{"id":"632e6eaf2c3ded76eda842036863a751.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_pages_release#test_build_packs_the_site_of_the_old_directory","name":"移動する前のコミットを骨組みにすると、libs/docs-site/ のサイトを梱包する","status":"passed","testResultsByEnv":{"default":"833271c896a777f0ac817a97048bc68a"}}

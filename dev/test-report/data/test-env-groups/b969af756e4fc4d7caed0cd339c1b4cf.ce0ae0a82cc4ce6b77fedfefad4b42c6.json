@@ -1,0 +1,1 @@
+{"id":"b969af756e4fc4d7caed0cd339c1b4cf.ce0ae0a82cc4ce6b77fedfefad4b42c6","fullName":"tools.ci.tests.test_publish_npm_workflow#test_dev_superseded_rejects_malformed_run_number","name":"`dev-superseded.mjs` は、run 番号が 0 のとき、エラーで終了する","status":"passed","testResultsByEnv":{"default":"8811a6298530b71cafe3dd211b8efd36"}}

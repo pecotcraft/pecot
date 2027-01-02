@@ -1,0 +1,1 @@
+{"id":"701fdbbf886d73b7d93b46faa8be0dca.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_nx_affected_mapping#test_nx_json_still_affects_all_projects","name":"nx.json を変更すると、すべての project が affected になる","status":"passed","testResultsByEnv":{"default":"9cacddd2620aa10d1f595d413bb1351e"}}

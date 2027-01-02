@@ -1,0 +1,1 @@
+{"id":"0f0a01cb6523742da35cd6d98429bef7.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/aws_sqs_get_queue_attributes.feature#キュー order-events の処理を待つメッセージの件数だけを取得すると、3 件を返す","name":"キュー order-events の処理を待つメッセージの件数だけを取得すると、3 件を返す","status":"passed","testResultsByEnv":{"default":"f6ea4f19fa402f5a881119bce645454d"}}

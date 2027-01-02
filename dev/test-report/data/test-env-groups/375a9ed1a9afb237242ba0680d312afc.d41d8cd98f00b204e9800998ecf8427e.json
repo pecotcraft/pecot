@@ -1,0 +1,1 @@
+{"id":"375a9ed1a9afb237242ba0680d312afc.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_report_system_tests_copy#test_report_system_tests_passes_the_main_variables","name":"テストレポートが開発用のコンテナに渡すテスト環境の変数は、system-integration.yml と一致する","status":"passed","testResultsByEnv":{"default":"a84b51dd1d4912675c7967c485cfe7f2"}}

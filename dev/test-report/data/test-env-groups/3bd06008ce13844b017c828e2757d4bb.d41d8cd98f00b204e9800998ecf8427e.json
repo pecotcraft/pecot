@@ -1,0 +1,1 @@
+{"id":"3bd06008ce13844b017c828e2757d4bb.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-workflow-deploy-board-sync.feature#応答を「accepted」に変更する更新を AWS が拒否すると、本番の Lambda が「queued」を返す","name":"応答を「accepted」に変更する更新を AWS が拒否すると、本番の Lambda が「queued」を返す","status":"passed","testResultsByEnv":{"default":"be9d82760cd78ecd1b801d2951352c38"}}

@@ -1,0 +1,1 @@
+{"id":"b45bd66812e40da60e00204c88321d1c.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:tools/ci/features/ci-workflow-release.feature#読み取りの権限だけで GitHub の main への反映を開始すると、反映を再試行せずに失敗する","name":"読み取りの権限だけで GitHub の main への反映を開始すると、反映を再試行せずに失敗する","status":"passed","testResultsByEnv":{"default":"546a87aca747fea370285d0dc029dc28"}}

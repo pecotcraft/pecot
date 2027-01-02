@@ -1,0 +1,1 @@
+{"id":"3d05bcdc4abfd31a791c5dc9e1928899.f6c7db3a84d8a1635aff554541ed193f","fullName":".githooks.tests.test_check_features#test_stops_a_feature_out_of_format","name":"番号の桁数か大文字・小文字が誤っている識別子が 3 つある文書を、場所と欠けた部分を添えて止める","status":"passed","testResultsByEnv":{"default":"4b16dc34614aff53b31d573184005b59"}}

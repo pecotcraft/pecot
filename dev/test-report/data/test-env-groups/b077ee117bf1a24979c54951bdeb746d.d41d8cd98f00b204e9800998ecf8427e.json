@@ -1,0 +1,1 @@
+{"id":"b077ee117bf1a24979c54951bdeb746d.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_dependabot_commit_workflow#test_commit_workflow_runs_an_existing_script_and_adds_devcontainer_json","name":"dependabot-commit.yml は、存在するスクリプトを実行し、devcontainer.json もコミットに加える","status":"passed","testResultsByEnv":{"default":"6a447a2a9aefd7192d6b5bd7f2cf3d11"}}

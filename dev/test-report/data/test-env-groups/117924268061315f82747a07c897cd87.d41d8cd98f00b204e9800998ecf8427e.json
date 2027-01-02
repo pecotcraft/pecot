@@ -1,0 +1,1 @@
+{"id":"117924268061315f82747a07c897cd87.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-tools/features/pt-mcp-common.feature#承認待ちのログインがあるサーバを停止しても、標準出力は JSON-RPC のメッセージだけになる","name":"承認待ちのログインがあるサーバを停止しても、標準出力は JSON-RPC のメッセージだけになる","status":"passed","testResultsByEnv":{"default":"44b366b4d99fde97b21e12bca03599e3"}}

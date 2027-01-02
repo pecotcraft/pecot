@@ -1,0 +1,1 @@
+{"id":"71f8c7ce4e9b9ffef1ca2c6b728ae30e.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_bats_report#test_host_and_thread_labels","name":"結果には host と thread のラベルを 1 つずつ付ける","status":"passed","testResultsByEnv":{"default":"d92b34d239836f2e003fde8cc5061a01"}}

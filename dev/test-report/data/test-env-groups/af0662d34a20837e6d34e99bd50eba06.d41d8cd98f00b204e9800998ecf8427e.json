@@ -1,0 +1,1 @@
+{"id":"af0662d34a20837e6d34e99bd50eba06.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-tools/features/pt-all-reliability.feature#ログインの承認を待つサーバとの接続を閉じると、ログインの awscli のプロセスとサーバが終了する","name":"ログインの承認を待つサーバとの接続を閉じると、ログインの awscli のプロセスとサーバが終了する","status":"passed","testResultsByEnv":{"default":"ca0cc13f8415f6f4642ce829ebdbbbe5"}}

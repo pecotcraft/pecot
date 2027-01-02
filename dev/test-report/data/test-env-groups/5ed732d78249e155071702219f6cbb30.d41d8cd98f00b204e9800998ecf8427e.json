@@ -1,0 +1,1 @@
+{"id":"5ed732d78249e155071702219f6cbb30.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_fetch_pr_nx_cache#test_artifacts_api_failure","name":"artifact の一覧の API だけが失敗しても、取得の失敗の理由を出力する","status":"passed","testResultsByEnv":{"default":"a7ae2d95ebf38329a589c20cc9d989e7"}}

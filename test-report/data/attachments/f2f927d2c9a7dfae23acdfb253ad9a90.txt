@@ -1,0 +1,3 @@
+audit --json --package-lock-only --audit-level=none --fetch-retries=0 --registry=http://registry.example.test --cache=/tmp/tmp.igIT9cFGKG/npm-cache --offline=false --prefer-offline=false
+audit --json --package-lock-only --audit-level=none --fetch-retries=0 --registry=http://registry.example.test --cache=/tmp/tmp.igIT9cFGKG/npm-cache --offline=false --prefer-offline=false
+audit --json --package-lock-only --audit-level=none --fetch-retries=0 --registry=http://registry.example.test --cache=/tmp/tmp.igIT9cFGKG/npm-cache --offline=false --prefer-offline=false

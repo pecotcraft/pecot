@@ -1,0 +1,1 @@
+{"id":"9f87f882c76b443ee9934519ff6bdfc1.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/living-docs-src:tests/verifies.test.ts#verifies Allure の reporter が動くテストスイートの中 ID を渡すと、annotate に、ID と種類 verifies を渡す","name":"ID を渡すと、annotate に、ID と種類 verifies を渡す","status":"passed","testResultsByEnv":{"default":"9c8b423f10f6229e08b14e34de16facb"}}

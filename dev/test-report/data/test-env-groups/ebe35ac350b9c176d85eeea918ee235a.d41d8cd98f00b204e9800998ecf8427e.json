@@ -1,0 +1,1 @@
+{"id":"ebe35ac350b9c176d85eeea918ee235a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/pt-mcp-common.feature#許可していない EC2 の操作と、公開していない SSO のログアウトを呼び出すと、どちらも拒否する","name":"許可していない EC2 の操作と、公開していない SSO のログアウトを呼び出すと、どちらも拒否する","status":"passed","testResultsByEnv":{"default":"de2c33db3a1f0d3f91ecd15fe47108f4"}}

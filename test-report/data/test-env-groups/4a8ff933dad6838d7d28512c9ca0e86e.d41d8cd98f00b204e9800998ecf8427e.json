@@ -1,0 +1,1 @@
+{"id":"4a8ff933dad6838d7d28512c9ca0e86e.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:libs/actions/features/review-finish.feature#自動レビューが「どちらで進めますか」と質問して終了すると、「自動レビューが指摘の一覧を投稿せずに終了した」と PR にコメントする","name":"自動レビューが「どちらで進めますか」と質問して終了すると、「自動レビューが指摘の一覧を投稿せずに終了した」と PR にコメントする","status":"passed","testResultsByEnv":{"default":"013ea16d0bbe1319d3e60f6457496421"}}

@@ -1,0 +1,1 @@
+{"id":"7a574b22c738a6e426adb338567c161b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-pr-check.feature#PR のブランチと別の `main` をチェックアウトしていると、`feat/demo/12` をチェックアウトするように案内する","name":"PR のブランチと別の `main` をチェックアウトしていると、`feat/demo/12` をチェックアウトするように案内する","status":"passed","testResultsByEnv":{"default":"6de1e6e0c9cb35bd2a31849fc110a861"}}

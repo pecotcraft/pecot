@@ -1,0 +1,1 @@
+{"id":"8ad7fe05f8c4657dcb1d7046501c3fa2.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-workflow-test-report.feature#「注文を取り消すと、在庫を戻す」の名前を「注文を取り消すと、在庫の数を 1 つ戻す」に変更すると、変更前の結果を履歴に表示する","name":"「注文を取り消すと、在庫を戻す」の名前を「注文を取り消すと、在庫の数を 1 つ戻す」に変更すると、変更前の結果を履歴に表示する","status":"passed","testResultsByEnv":{"default":"c511b8d10a1e412f55a31967bb64aa38"}}

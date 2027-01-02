@@ -1,0 +1,1 @@
+{"id":"1e01b5500f6e850d7b298b44b245296d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/server-error.test.ts#isServerError 公式の MCP が、ボードに選択肢が無いときに返すエラー は false を返す","name":"公式の MCP が、ボードに選択肢が無いときに返すエラー は false を返す","status":"passed","testResultsByEnv":{"default":"8e4b7fe3335746a79d575860560b2c86"}}

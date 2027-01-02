@@ -1,0 +1,1 @@
+{"id":"18edc02cf3adcb52b5e9bab6e95a137d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/docs-site-src:tests/validate.test.ts#validateRepository targets.json が存在しないと、ファイルがないことを報告する","name":"targets.json が存在しないと、ファイルがないことを報告する","status":"passed","testResultsByEnv":{"default":"cd4369a5ec4c7f2c03f7c43c31f9091b"}}

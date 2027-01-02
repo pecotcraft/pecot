@@ -1,0 +1,27 @@
+[
+  {
+    "id": "finish",
+    "result": "failure",
+    "steps": [
+      {
+        "name": "Checkout",
+        "outcome": "success",
+        "conclusion": "success",
+        "outputs": {},
+        "inputs": {},
+        "log": ""
+      },
+      {
+        "name": "Finish the merged PR",
+        "outcome": "failure",
+        "conclusion": "failure",
+        "outputs": {},
+        "inputs": {
+          "token": "issues-token",
+          "pr": "21"
+        },
+        "log": "::add-mask::issues-token\n::error::exit code 1\ncount: Issues to close: 1\nwarning: closing Issue #12 failed: access denied Resource not accessible by integration\nerror: could not close #12; see the warnings above, then close the Issues or re-run this job\n"
+      }
+    ]
+  }
+]

@@ -1,0 +1,1 @@
+{"id":"09c304c001b80fa0e47c7b1a46ce49f7.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/domain/drawio/tests/web-fonts.test.ts#webFontsFor 総称の書体名だけの場合は、スタイルシートの URL を作成せず、読み込みの指定を空にする","name":"総称の書体名だけの場合は、スタイルシートの URL を作成せず、読み込みの指定を空にする","status":"passed","testResultsByEnv":{"default":"3847e0a213049150247fdf3e6b05146a"}}

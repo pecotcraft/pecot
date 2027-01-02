@@ -1,0 +1,1 @@
+{"id":"d3610bb0d8b6bc72133c989e81fec01f.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:packages/pecot-actions/features/pa-action-common.feature#前提を待つ Issue が 3 件あると、GitHub が、board-sync の各要求を、前の要求への応答の後に受信する","name":"前提を待つ Issue が 3 件あると、GitHub が、board-sync の各要求を、前の要求への応答の後に受信する","status":"passed","testResultsByEnv":{"default":"9a3ce30b544be1e779767e97b5d1af4a"}}

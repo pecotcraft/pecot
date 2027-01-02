@@ -1,0 +1,1 @@
+{"id":"b4f7004a76c0069425a24cf749a4cd3b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-all-runtime-environment.feature#保管用のブランチを取得済みのリポジトリで開発コンテナを起動すると、保管用のブランチを削除し、次の更新でも取得しない","name":"保管用のブランチを取得済みのリポジトリで開発コンテナを起動すると、保管用のブランチを削除し、次の更新でも取得しない","status":"passed","testResultsByEnv":{"default":"a4b9f8fdac9d6aabbb9ff344d8c15d97"}}

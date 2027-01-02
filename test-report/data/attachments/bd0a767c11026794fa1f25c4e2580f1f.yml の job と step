@@ -1,0 +1,52 @@
+[
+  {
+    "id": "finish",
+    "result": "skipped",
+    "steps": []
+  },
+  {
+    "id": "sync",
+    "result": "success",
+    "steps": [
+      {
+        "name": "Checkout",
+        "outcome": "success",
+        "conclusion": "success",
+        "outputs": {},
+        "inputs": {
+          "ref": "main",
+          "persist-credentials": "false"
+        },
+        "log": ""
+      },
+      {
+        "name": "Generate GitHub App token",
+        "outcome": "success",
+        "conclusion": "success",
+        "outputs": {
+          "token": "app-installation-token"
+        },
+        "inputs": {
+          "client-id": "Iv23li0000000000",
+          "private-key": "-----BEGIN RSA PRIVATE KEY-----\nMIIEpAIBAAKCAQEA10omUkGAcRQnt+RqTNQT5yUc2dXHm/3g4RIJPRi3tobYr+Zk\n7kL1V21cpBcXMW+E5nYkGlrNnioSua5Far9hNZr9tSHHDdUJH02/EZ7F5N1iQdmG\nR0Xact5iR8/c7ljOoVX701a79IgOt60oKLaPkXv1a1jHdRPq6ljAAlzftAnMN7zg\nIxmiEr9gMaIez3WxS24g4ULhIIgKew/q63n8ntfV4ExpNoGJpYdGzr/uldwki3x7\nVI+nEmg4G3IDbTfbv5Bv1ZOs9rtlxybOiYqhnNuqwB956dcFSg0r8KtJ/eAZdOK1\n3xtZzzRnAC9xvSJmAEG7XdXb7iW960lNaNDtSwIDAQABAoIBAEBJohvZ93LM4/dj\nu+JpSfAyAuWBkvOf4jETY7Lc2K8moToVgHotgHm07H8Lbh+S/4qaKLm997yNL75G\nre/saijJuY0HIxucS/cPDklCsjFfcmHbhN9vmoXGpm5vQbfiyQEgXeyD7+hbYJm0\nmVNfAIwfCfAeOKFba0DDc8LA3QQzhDzCuv6i/+Siyd+5i5DVIBnA1kF7vYzjns7V\n55J9+nRZSY4CH3eK3Eg327oNAgpzPNNXn5d1Vdvk4411ZrF3dGXKvsGML9CLOWmI\nU9n6K6rwg2aosqL+irDCliqw6j0rjvvatHf7ZQGk0jHLxmX5UEnfsiwL2ffpEB4j\nHnjFAIECgYEA+8m99M93hk5zhf0sq4LcQa183xZxZ786Sq9kT3Oe/40IMGr+U48O\nJ1qOYJEjtVfu2EQtKYwA+/7I0oqeBqbOEJLhtC79eeERs8P2jvOUWxHpyR2XEmOf\ngTaozAyxXa4zpIWVNmu4UAlA2VP4k8qL7MI6WvoToYZx50kU/BFIQKECgYEA2uQb\nVbzikN/3oO2yZGG0FVhJHEwWUf9PUqp1+AahSbH7NUhcsKvXe+RPDZ3M1RKjMGhs\n+buEKO2mrVnf1kdXECYTHIAdkpgl1kOGg6FlDVz5mEk9K5cM0qaeLnqhxPzl7wr1\n5s9MKMMgylyTesuH7H+rs9n15hzWjkCg1PDTqmsCgYEAq46kPV/3Aq4FjLAadaou\nRRneUWrLTnM/Vo/2+yO+nEUN5V+hdnGspSfQhv+dovwNI5Iga4SXTxwk3T/RuJqD\nIUvTOaAi2Z5/H0tQfcp9tSeZcY0V2FPE5JfHn3CukTQWv+y85F21MeN8KhhK8Pg7\nKtCUTlTCd3ZRudNT1wQ3hMECgYACz+9x+I1IozgBP0yNcZvoskuuK2QWBZu1Si9d\n0mf8FGdP1fAq7OpF0zcYy7A4BJdIJe9QfhJCnFsJ2x+/FweNU4/nS9YVbhL+X7u4\nsTglJc6nIDnC95vYkP9zRWwSpdUmbxOdtYga9fbT4sCaUUcbyMAh/WjlXfV7umTW\nl4mApQKBgQC7kc1nTDLAEsmPU7so0KxSkUhSwW6n/No9X9QO9wZwbaFR6YtQUkNm\n8FxvjcQ01Lnc4G3/jFZcXdQG3jVEGVLiNjSgL9+USEzICgxA5bpiZndP/Dbwp76u\n2HHZldND45qVm9uzFQ6eO3YJLlcwQyFvKzARs+I9LxYNtGZvmFWrmQ==\n-----END RSA PRIVATE KEY-----\n",
+          "owner": "acme",
+          "permission-organization-projects": "write",
+          "permission-issues": "read",
+          "permission-pull-requests": "read",
+          "permission-contents": "read"
+        },
+        "log": ""
+      },
+      {
+        "name": "Sync the board",
+        "outcome": "success",
+        "conclusion": "success",
+        "outputs": {},
+        "inputs": {
+          "token": "app-installation-token"
+        },
+        "log": "::add-mask::app-installation-token\ndeleted: 2 archived items\ncount: GraphQL points used: 0\ncount: GraphQL points remaining: 4900\n"
+      }
+    ]
+  }
+]

@@ -1,0 +1,1 @@
+{"id":"7af2d76c677bca39986d7da5b2b9a802.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/textlint-rule-preset-ja-writing:features/ja-writing-command-lint.feature#公式の文書にある「取消処理」と「帳票」を見出しに使用すると、どちらも報告しない","name":"公式の文書にある「取消処理」と「帳票」を見出しに使用すると、どちらも報告しない","status":"passed","testResultsByEnv":{"default":"adb42fd67f428e38a177ad6be730ed7e"}}

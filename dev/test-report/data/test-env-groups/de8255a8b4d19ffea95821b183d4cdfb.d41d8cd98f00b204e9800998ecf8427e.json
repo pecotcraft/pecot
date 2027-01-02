@@ -1,0 +1,1 @@
+{"id":"de8255a8b4d19ffea95821b183d4cdfb.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/infra/github/tests/client-mutation-interval.test.ts#変更の要求の間隔 変更の要求を同時に 3 件送信すると、1 件ずつ 1 秒の間隔を空けて送信する","name":"変更の要求を同時に 3 件送信すると、1 件ずつ 1 秒の間隔を空けて送信する","status":"passed","testResultsByEnv":{"default":"bf7c6f7f07dd870f42bc780430d6f729"}}

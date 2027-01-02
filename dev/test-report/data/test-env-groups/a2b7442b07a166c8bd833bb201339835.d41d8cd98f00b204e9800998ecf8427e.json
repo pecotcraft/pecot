@@ -1,0 +1,1 @@
+{"id":"a2b7442b07a166c8bd833bb201339835.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/docs-site-src:tests/validate.test.ts#validateRepository スキルの `.feature` に説明文が無いと、その状態に応じた検証エラーを返す","name":"スキルの `.feature` に説明文が無いと、その状態に応じた検証エラーを返す","status":"passed","testResultsByEnv":{"default":"472b2a81bb5bbc782a3883e965418d0f"}}

@@ -1,0 +1,1 @@
+{"id":"7ca126d8b09b9f02bccc83a68f45c08c.19cdb1ac9fa6e462779ffded20e50a18","fullName":".githooks.tests.test_check_tool_files#test_count_comparison_blocks","name":"テストに `[ \"$tool_count\" -eq 3 ]` があると、行の番号と式を出力して失敗で終わる","status":"passed","testResultsByEnv":{"default":"f41cd6d5d34ef08d59c88677e2c95e6a"}}

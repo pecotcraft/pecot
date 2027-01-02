@@ -1,0 +1,1 @@
+{"id":"b5477f2533b1281a108b7332afe3db6c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-project-check.feature#`Status` の選択肢の変更に In Progress が無いと、In Progress の値が失われることを返す","name":"`Status` の選択肢の変更に In Progress が無いと、In Progress の値が失われることを返す","status":"passed","testResultsByEnv":{"default":"11cd387e79a2001976005acbbaf525ca"}}

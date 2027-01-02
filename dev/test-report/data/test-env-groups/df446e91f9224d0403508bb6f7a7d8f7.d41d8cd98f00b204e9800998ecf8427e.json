@@ -1,0 +1,1 @@
+{"id":"df446e91f9224d0403508bb6f7a7d8f7.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pv-command-pecot-text-lint.feature#JSON と YAML のキーと値に助詞「も」が 2 回ずつあると、値の違反だけを報告する","name":"JSON と YAML のキーと値に助詞「も」が 2 回ずつあると、値の違反だけを報告する","status":"passed","testResultsByEnv":{"default":"2eeac0114d1d71dd674f819879f7ed74"}}

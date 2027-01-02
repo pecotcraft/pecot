@@ -1,0 +1,4 @@
+lanes=[{"lane":"p:test-skills","slug":"p-test-skills","name":"p:test-skills","scenarios":""}]
+count=1
+skipped=["p:test","q:test-hooks"]
+lint=run

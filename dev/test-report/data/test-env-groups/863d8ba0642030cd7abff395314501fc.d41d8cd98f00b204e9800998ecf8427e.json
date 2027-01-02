@@ -1,0 +1,1 @@
+{"id":"863d8ba0642030cd7abff395314501fc.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pv-mcp-lint-text.feature#スライドの本文が `- 概要を説明します` だと、箇条書きの文体の違反を報告する","name":"スライドの本文が `- 概要を説明します` だと、箇条書きの文体の違反を報告する","status":"passed","testResultsByEnv":{"default":"685f8b71700d30bfde2e1b0fcd24558d"}}

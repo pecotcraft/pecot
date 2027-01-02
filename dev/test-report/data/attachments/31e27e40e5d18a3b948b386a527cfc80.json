@@ -1,0 +1,20 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "could not create the work directory: [Errno 20] Not a directory: '/tmp/pecot-repo-6pMFZX/.pecot/work/7'"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"other\",\"detail\":\"could not create the work directory: [Errno 20] Not a directory: '/tmp/pecot-repo-6pMFZX/.pecot/work/7'\",\"repository\":\"acme/demo\",\"base\":\"main\",\"issue\":\"acme/demo/7\"}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "other",
+    "detail": "could not create the work directory: [Errno 20] Not a directory: '/tmp/pecot-repo-6pMFZX/.pecot/work/7'",
+    "repository": "acme/demo",
+    "base": "main",
+    "issue": "acme/demo/7"
+  },
+  "isError": true
+}

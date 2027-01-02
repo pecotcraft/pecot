@@ -1,0 +1,1 @@
+{"id":"31f9cd2695983acb44a501f34983a990.ab0a43a6693c752251ccbffbaa971a3d","fullName":"tools.ci.tests.test_bats_report#test_layer_label_from_file_tags","name":"ファイルのタグが feature:CI-WORKFLOW-TEST_REPORT,component-integration のとき、結果のテストレベルを ['component-integration'] にする","status":"passed","testResultsByEnv":{"default":"a4af39ec02554fdba3af90fcb3c16fd1"}}

@@ -1,0 +1,1 @@
+{"id":"26e5f1942defdf45111e9f07609a47e3.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/work-start.test.ts#decideStart open の前提の PR のマージ先が分からない場合は、変更が開発ブランチにあれば close するよう案内する","name":"open の前提の PR のマージ先が分からない場合は、変更が開発ブランチにあれば close するよう案内する","status":"passed","testResultsByEnv":{"default":"0220ccd64de7ae54acbf85028c732c68"}}

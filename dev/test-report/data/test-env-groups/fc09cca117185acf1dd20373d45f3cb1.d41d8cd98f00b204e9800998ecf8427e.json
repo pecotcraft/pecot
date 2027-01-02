@@ -1,0 +1,1 @@
+{"id":"fc09cca117185acf1dd20373d45f3cb1.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pv-mcp-file-brief.feature#テーマがインストールされていないと、規約を取得できないことを通知し、Slidev のプロジェクトの同期を案内する","name":"テーマがインストールされていないと、規約を取得できないことを通知し、Slidev のプロジェクトの同期を案内する","status":"passed","testResultsByEnv":{"default":"8e945470a7ef13845f9a88d2a8f32e12"}}

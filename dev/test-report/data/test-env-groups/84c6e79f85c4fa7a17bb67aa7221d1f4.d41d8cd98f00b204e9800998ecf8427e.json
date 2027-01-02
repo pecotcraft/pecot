@@ -1,0 +1,1 @@
+{"id":"84c6e79f85c4fa7a17bb67aa7221d1f4.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_gh_command#test_sends_nothing_when_job_is_rate_limited","name":"前の step がレート制限エラーを受けていると、要求を送信しない","status":"passed","testResultsByEnv":{"default":"53b94a9d4f3ab440eeeb53d306a46662"}}

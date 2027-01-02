@@ -1,0 +1,1 @@
+{"id":"d7d14c47348543d5f963415bc4f493b9.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/pages-deploy.feature#リンク先の無いリンクが開発版にあると、開発版を保管せずに失敗する","name":"リンク先の無いリンクが開発版にあると、開発版を保管せずに失敗する","status":"passed","testResultsByEnv":{"default":"0456732bf00028cd413ebf42ae8a03b2"}}

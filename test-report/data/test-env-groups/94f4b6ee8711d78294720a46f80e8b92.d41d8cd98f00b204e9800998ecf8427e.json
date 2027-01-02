@@ -1,0 +1,1 @@
+{"id":"94f4b6ee8711d78294720a46f80e8b92.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/config-dispatcher.test.ts#pecot_hook_enabled 対象のリポジトリのすべてで無効のとき、無効を返す","name":"対象のリポジトリのすべてで無効のとき、無効を返す","status":"passed","testResultsByEnv":{"default":"3d1e77a5e64d55902fdc0581e10321e5"}}

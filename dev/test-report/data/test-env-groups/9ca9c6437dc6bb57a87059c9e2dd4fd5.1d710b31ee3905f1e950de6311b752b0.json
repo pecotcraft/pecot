@@ -1,0 +1,1 @@
+{"id":"9ca9c6437dc6bb57a87059c9e2dd4fd5.1d710b31ee3905f1e950de6311b752b0","fullName":"pecot:plugins/pecot-workflow/features/pw-all-reliability.feature#マージの後の片付けが `git fetch` の終了を待つ間も、ping に応答する","name":"マージの後の片付けが `git fetch` の終了を待つ間も、ping に応答する","status":"passed","testResultsByEnv":{"default":"eaf2e5e4db3e1df4bcd5f0d5b89fc9a6"}}

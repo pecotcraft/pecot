@@ -1,0 +1,19 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "added: shot.png to acme/demo/7"
+    },
+    {
+      "type": "text",
+      "text": "{\"pull_request\":\"acme/demo/7\",\"attached\":[\"shot.png\"],\"run_url\":\"https://ghes.example.com/acme/demo/actions/runs/5\"}"
+    }
+  ],
+  "structuredContent": {
+    "pull_request": "acme/demo/7",
+    "attached": [
+      "shot.png"
+    ],
+    "run_url": "https://ghes.example.com/acme/demo/actions/runs/5"
+  }
+}

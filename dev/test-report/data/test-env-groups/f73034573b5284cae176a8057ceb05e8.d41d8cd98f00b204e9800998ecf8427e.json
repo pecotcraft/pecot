@@ -1,0 +1,1 @@
+{"id":"f73034573b5284cae176a8057ceb05e8.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-remote-branch.feature#先頭が異なる remote の子ブランチに一致させると、同じコミットになる","name":"先頭が異なる remote の子ブランチに一致させると、同じコミットになる","status":"passed","testResultsByEnv":{"default":"b7adcecdf0254239e8d9569c611a1041"}}

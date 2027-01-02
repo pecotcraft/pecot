@@ -1,0 +1,1 @@
+{"id":"d17d5ec4fb591364455bef2a48477830.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/pt-mcp-aws-athena-start-query-execution.feature#使用できない文字を含むデータベース・データカタログ・出力先でクエリを開始すると、入力の誤りとして拒否する","name":"使用できない文字を含むデータベース・データカタログ・出力先でクエリを開始すると、入力の誤りとして拒否する","status":"passed","testResultsByEnv":{"default":"59b1ecb264d646cd1ba98ea0d8287183"}}

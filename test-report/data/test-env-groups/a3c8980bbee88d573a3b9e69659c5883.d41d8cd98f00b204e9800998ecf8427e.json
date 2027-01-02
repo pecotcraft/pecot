@@ -1,0 +1,1 @@
+{"id":"a3c8980bbee88d573a3b9e69659c5883.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-external-interface.feature#main に無い commit のリリースを開始すると、リリースせずに失敗する","name":"main に無い commit のリリースを開始すると、リリースせずに失敗する","status":"passed","testResultsByEnv":{"default":"9499af03d0c17c85791a0e6ae1323f73"}}

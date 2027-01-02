@@ -1,0 +1,1 @@
+{"id":"551aae5ae30958905af8867d14b3a224.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:features/test-features.feature#失敗した step のログが GitHub に無いと、実行の結論と、ログを取得できない理由を出力する","name":"失敗した step のログが GitHub に無いと、実行の結論と、ログを取得できない理由を出力する","status":"passed","testResultsByEnv":{"default":"a74b40c508ffcaba2f70a02bbe0b7b5a"}}

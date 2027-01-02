@@ -1,0 +1,1 @@
+{"id":"dd0e415424bb8959d8549f527681b032.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_pages_workflows#test_build_concurrency_keeps_only_the_latest_per_side","name":"pages-build は、側ごとに最新の run だけを残す","status":"passed","testResultsByEnv":{"default":"f915fa41c159c7b6a9a4fa698c71bc64"}}

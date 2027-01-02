@@ -1,0 +1,27 @@
+[
+  {
+    "id": "sync",
+    "result": "failure",
+    "steps": [
+      {
+        "name": "Checkout",
+        "outcome": "success",
+        "conclusion": "success",
+        "outputs": {},
+        "inputs": {},
+        "log": ""
+      },
+      {
+        "name": "Sync the Tracker",
+        "outcome": "failure",
+        "conclusion": "failure",
+        "outputs": {},
+        "inputs": {
+          "token": "board-token",
+          "source": "security"
+        },
+        "log": "::add-mask::board-token\n::error::exit code 1\nerror: GitHub API rate limit reached; the remaining requests were not sent; re-run this job after 2027-01-02T15:44:57Z\n"
+      }
+    ]
+  }
+]

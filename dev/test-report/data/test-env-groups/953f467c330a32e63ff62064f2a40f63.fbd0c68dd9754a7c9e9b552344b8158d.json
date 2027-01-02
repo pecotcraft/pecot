@@ -1,0 +1,1 @@
+{"id":"953f467c330a32e63ff62064f2a40f63.fbd0c68dd9754a7c9e9b552344b8158d","fullName":"tools.ci.tests.test_board_sync#test_package_contains_the_sdk_version_in_package_json","name":"デプロイパッケージの AWS SDK のバージョンは、package.json のバージョンと一致する","status":"passed","testResultsByEnv":{"default":"52772da8f85aaaa1d760beade854fea6"}}

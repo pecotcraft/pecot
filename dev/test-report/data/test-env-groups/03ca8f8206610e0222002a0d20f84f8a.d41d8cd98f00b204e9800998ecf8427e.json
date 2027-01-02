@@ -1,0 +1,1 @@
+{"id":"03ca8f8206610e0222002a0d20f84f8a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/issue-judge.test.ts#issue_judge Ready と Blocked の列に、閉じた Issue・Tracker・PR があると、開いた Task の判定だけを返す","name":"Ready と Blocked の列に、閉じた Issue・Tracker・PR があると、開いた Task の判定だけを返す","status":"passed","testResultsByEnv":{"default":"34d6da3374b524613366936bac0ce5b0"}}

@@ -1,0 +1,1 @@
+{"id":"4c74017ac198e78f91b506d8842445bd.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:features/test-features.feature#キャッシュのディレクトリを絶対パスで指定していると、一時ディレクトリを指定したディレクトリに作成する","name":"キャッシュのディレクトリを絶対パスで指定していると、一時ディレクトリを指定したディレクトリに作成する","status":"passed","testResultsByEnv":{"default":"d6fe7f601564c604004e0476b54e758a"}}

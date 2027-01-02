@@ -1,0 +1,1 @@
+{"id":"19c5fdad56a85958b3ba176c82bbf6d5.a6b596bd7f97e15e735b36ceed9b7875","fullName":"libs.ci.tests.test_allure_report_labels#test_alluredir_adds_python_label","name":"--alluredir を指定すると、libs/docs-site/docs/tests/conftest.py の conftest はどの結果にも Python の版のラベルを 1 つ付け、パラメータは付けない","status":"passed","testResultsByEnv":{"default":"ffecaab4f2d7662065ebadf0f21aa21c"}}

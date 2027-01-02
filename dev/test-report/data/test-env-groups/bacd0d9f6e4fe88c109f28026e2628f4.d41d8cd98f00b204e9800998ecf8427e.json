@@ -1,0 +1,1 @@
+{"id":"bacd0d9f6e4fe88c109f28026e2628f4.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/sandbox-token.test.ts#ghAppApi トークンの作成に 502 が 1 回返ると、再送して応答を返す","name":"トークンの作成に 502 が 1 回返ると、再送して応答を返す","status":"passed","testResultsByEnv":{"default":"280711c9f578e4507df08ad30bb7befa"}}

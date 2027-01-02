@@ -1,0 +1,1 @@
+{"id":"05ed00eecd69cfef9855f5c362ebe584.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-project-activate.feature#所有者を `Acme` と指定すると、`acme` のボードの設定ファイルを更新する","name":"所有者を `Acme` と指定すると、`acme` のボードの設定ファイルを更新する","status":"passed","testResultsByEnv":{"default":"4e5b2d0caa59baa91ebe5c34df3f6f2a"}}

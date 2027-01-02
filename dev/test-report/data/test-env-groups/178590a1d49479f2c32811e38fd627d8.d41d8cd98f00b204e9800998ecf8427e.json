@@ -1,0 +1,1 @@
+{"id":"178590a1d49479f2c32811e38fd627d8.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_find_pr_ci_base#test_no_successful_run","name":"成功した run が存在しないと、その理由を出力する","status":"passed","testResultsByEnv":{"default":"e65523abc31143553da3c36cdae29a06"}}

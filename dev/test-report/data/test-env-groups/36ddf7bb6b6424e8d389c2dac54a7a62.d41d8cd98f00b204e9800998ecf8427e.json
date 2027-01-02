@@ -1,0 +1,1 @@
+{"id":"36ddf7bb6b6424e8d389c2dac54a7a62.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_report_workflow#test_only_history_jobs_use_the_history_environment","name":"environment は、履歴の 2 つの job と system-tests の job だけが使い、デプロイを記録しない","status":"passed","testResultsByEnv":{"default":"9b3d4fe2532a39888b66fb91d3939aa1"}}

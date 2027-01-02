@@ -1,0 +1,1 @@
+{"id":"00b93733bd53e76989e04eff97db1a2a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-cli:tests/integration/aws-sso-login.test.ts#aws_sso_login awscli が 2.22 未満のときは、ログインを開始せず awscli-missing を返す","name":"awscli が 2.22 未満のときは、ログインを開始せず awscli-missing を返す","status":"passed","testResultsByEnv":{"default":"8f4726bd6f3a5f05878b8af01b22bbd5"}}

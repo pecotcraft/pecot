@@ -1,0 +1,1 @@
+{"id":"62801ba74243d6ee5225eacfedeea031.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:tests/interface/review-finish.test.ts#review finish 指摘の一覧が無いことのコメントを投稿する実行 のどの要求にレート制限のエラーが返っても、次の要求を送信せずに失敗する","name":"指摘の一覧が無いことのコメントを投稿する実行 のどの要求にレート制限のエラーが返っても、次の要求を送信せずに失敗する","status":"passed","testResultsByEnv":{"default":"9d9eaeec5ab58da68c6236e2d0386af3"}}

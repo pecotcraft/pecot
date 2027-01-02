@@ -1,0 +1,1 @@
+{"id":"e50260b6347460a13ea6f716924b0b51.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/github-ops-runs.test.ts#isStackRegistered 結果が unchanged 、再実行が false のとき、false を返す","name":"結果が unchanged 、再実行が false のとき、false を返す","status":"passed","testResultsByEnv":{"default":"ceb6d83f673a5164e4d2e977014794fc"}}

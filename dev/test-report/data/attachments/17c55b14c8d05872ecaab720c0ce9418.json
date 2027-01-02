@@ -1,0 +1,32 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "Status: Status lacks options: Todo (color GREEN, description \"This item hasn't been started\") before In Progress, Needs Attention (color RED, description \"Waiting for a human decision or action.\") at the end; add a set-options change that lists the existing options in their order with these"
+    },
+    {
+      "type": "text",
+      "text": "{\"problems\":[{\"field\":\"Status\",\"code\":\"missing-option\",\"message\":\"Status lacks options: Todo (color GREEN, description \\\"This item hasn't been started\\\") before In Progress, Needs Attention (color RED, description \\\"Waiting for a human decision or action.\\\") at the end; add a set-options change that lists the existing options in their order with these\",\"candidates\":[\"Todo\",\"Needs Attention\"]}],\"deletable\":[]}"
+    }
+  ],
+  "structuredContent": {
+    "problems": [
+      {
+        "field": "Status",
+        "code": "missing-option",
+        "message": "Status lacks options: Todo (color GREEN, description \"This item hasn't been started\") before In Progress, Needs Attention (color RED, description \"Waiting for a human decision or action.\") at the end; add a set-options change that lists the existing options in their order with these",
+        "candidates": [
+          "Todo",
+          "Needs Attention"
+        ]
+      }
+    ],
+    "deletable": []
+  }
+}

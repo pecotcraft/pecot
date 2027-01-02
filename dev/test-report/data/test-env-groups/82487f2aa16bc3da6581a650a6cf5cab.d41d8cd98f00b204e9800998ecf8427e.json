@@ -1,0 +1,1 @@
+{"id":"82487f2aa16bc3da6581a650a6cf5cab.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-workflow-doctor.feature#github-ops で App の鍵が登録されていないと、組織の鍵の公開先を変更する手順と、App を作成する手順を案内する","name":"github-ops で App の鍵が登録されていないと、組織の鍵の公開先を変更する手順と、App を作成する手順を案内する","status":"passed","testResultsByEnv":{"default":"7a6845258954b6987e49c1c0adfa6791"}}

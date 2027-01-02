@@ -1,0 +1,1 @@
+{"id":"1b343c2cc96bdd19565c647ea1fc9637.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_pages_store#test_check_cli_prints_markdown_and_fails","name":"`check` コマンドは、指摘を Markdown の箇条書きで標準出力に表示し、終了コード 1 で終了する","status":"passed","testResultsByEnv":{"default":"2c7085cd7f8de12f1d1af9bba80e0237"}}

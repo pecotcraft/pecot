@@ -1,0 +1,24 @@
+{
+  "arguments": {
+    "max_items": 1
+  },
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "aws_rds_describe_db_instances succeeded"
+      },
+      {
+        "type": "text",
+        "text": "{\"NextToken\":\"eyJuZXh0IjogMX0=\",\"warnings\":[\"Dropped undeclared top-level keys: Schedules\"],\"nextToken\":\"eyJuZXh0IjogMX0=\"}"
+      }
+    ],
+    "structuredContent": {
+      "NextToken": "eyJuZXh0IjogMX0=",
+      "warnings": [
+        "Dropped undeclared top-level keys: Schedules"
+      ],
+      "nextToken": "eyJuZXh0IjogMX0="
+    }
+  }
+}

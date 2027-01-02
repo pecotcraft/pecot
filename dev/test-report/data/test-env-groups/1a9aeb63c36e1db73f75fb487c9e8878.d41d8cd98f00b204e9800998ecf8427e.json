@@ -1,0 +1,1 @@
+{"id":"1a9aeb63c36e1db73f75fb487c9e8878.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-workflow-release.feature#実行の記録を読み取れないと、理由を表示し、リリースの計画の作成を正常に終了する","name":"実行の記録を読み取れないと、理由を表示し、リリースの計画の作成を正常に終了する","status":"passed","testResultsByEnv":{"default":"ed502a37604c0bf2014580e3c73014bf"}}

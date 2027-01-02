@@ -1,0 +1,1 @@
+{"id":"cd2dd532883724a4e7671dc5e7506cfa.e6b7bcec66c33262163e0a203e7338ec","fullName":"tools.ci.tests.test_pages_release#test_build_stops_when_units_differ_from_sources","name":"リリース版の build は、材料の単位が作業ツリーの単位とそろわない（more）と、何も実行せずに終了コード 1 で終わる","status":"passed","testResultsByEnv":{"default":"604467eb4edbacd122a5e9cea4f05b71"}}

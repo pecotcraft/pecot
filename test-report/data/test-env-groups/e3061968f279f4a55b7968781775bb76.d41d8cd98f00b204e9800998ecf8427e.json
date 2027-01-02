@@ -1,0 +1,1 @@
+{"id":"e3061968f279f4a55b7968781775bb76.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/release-yml.feature#main への push の権限が不足していると、反映を再試行せずに失敗する","name":"main への push の権限が不足していると、反映を再試行せずに失敗する","status":"passed","testResultsByEnv":{"default":"2b3123717563c2a1e71a07ed89fc4fcb"}}

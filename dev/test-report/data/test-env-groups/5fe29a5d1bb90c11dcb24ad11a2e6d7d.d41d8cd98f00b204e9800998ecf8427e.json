@@ -1,0 +1,1 @@
+{"id":"5fe29a5d1bb90c11dcb24ad11a2e6d7d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:tests/interface/github-ops/attach.test.ts#github ops pr-attach で 2 件目の画像の添付がレート制限のほかのエラーになると、残りの画像を添付せずに、ブランチを消す","name":"pr-attach で 2 件目の画像の添付がレート制限のほかのエラーになると、残りの画像を添付せずに、ブランチを消す","status":"passed","testResultsByEnv":{"default":"498c98a409ae1a6ccff8b7ea192b017c"}}

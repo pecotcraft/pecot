@@ -1,0 +1,1 @@
+{"id":"bef2ec9965b7a5440eb2af82c2230984.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-pr-restack.feature#remote の子のブランチに、手元に無い commit があると、push せずに、手元をスタックし直す前の位置に戻す","name":"remote の子のブランチに、手元に無い commit があると、push せずに、手元をスタックし直す前の位置に戻す","status":"passed","testResultsByEnv":{"default":"258bfd5c5159d36f7f99f701fd736de1"}}

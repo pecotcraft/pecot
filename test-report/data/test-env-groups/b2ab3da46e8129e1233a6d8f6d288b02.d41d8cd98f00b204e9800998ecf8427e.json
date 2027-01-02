@@ -1,0 +1,1 @@
+{"id":"b2ab3da46e8129e1233a6d8f6d288b02.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/nx-release-src:features/dependabot-plans.feature#開発者が version plan のファイル名を `5-commander.md` に変更すると、リリースグループの名前を表示して失敗する","name":"開発者が version plan のファイル名を `5-commander.md` に変更すると、リリースグループの名前を表示して失敗する","status":"passed","testResultsByEnv":{"default":"65e04f938fc59e4242e92cf99a8779ec"}}

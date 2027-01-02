@@ -1,0 +1,1 @@
+{"id":"7cecad53d18710c3f92b4900466b200b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/domain/eval-case.test.ts#evalCaseFiles Claude の発言の後に呼び出したスキルは、呼び出しと結果を transcript に並べ、決定のカードより前にする","name":"Claude の発言の後に呼び出したスキルは、呼び出しと結果を transcript に並べ、決定のカードより前にする","status":"passed","testResultsByEnv":{"default":"d07ebc4bb10946063894f763167ff064"}}

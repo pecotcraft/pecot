@@ -1,0 +1,1 @@
+{"id":"a041813b8d675d2b5a40294fc65ebee4.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-pr-check.feature#ブランチが fork に push されていると、origin に無くても、誤りを案内しない","name":"ブランチが fork に push されていると、origin に無くても、誤りを案内しない","status":"passed","testResultsByEnv":{"default":"6e3d5fd557ef28bc259356258ede1c85"}}

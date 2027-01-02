@@ -1,0 +1,1 @@
+{"id":"2eed0c0fe212429528f900d3375fb2aa.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/commands/tests/project-get.test.ts#project_get のボードを決定できないとき remote の URL がディレクトリのパスになっている と、理由と repo の指定の案内を返す","name":"remote の URL がディレクトリのパスになっている と、理由と repo の指定の案内を返す","status":"passed","testResultsByEnv":{"default":"cbaab1096f2c2a7a5efe9c47a40113d4"}}

@@ -1,0 +1,1 @@
+{"id":"96473be607c7acb83fab8f752ad297d9.20b3b32fd56e2ec7729799b94626bc32","fullName":".githooks.tests.test_check_features#test_stops_a_development_tool_identifier_out_of_format","name":"開発ツールの .feature に番号が 1 桁のシナリオがあると、その行を表示して止める","status":"passed","testResultsByEnv":{"default":"87313cde2331dc7b1095953266e3df3c"}}

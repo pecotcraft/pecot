@@ -1,0 +1,1 @@
+{"id":"4fa587cde10b83a0d6cb67316c89c2a5.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/review-finish.test.ts#decideReviewFinish PR の確認で自動レビューの step を省略した場合は、コメントを書かない","name":"PR の確認で自動レビューの step を省略した場合は、コメントを書かない","status":"passed","testResultsByEnv":{"default":"94404738701548934e01744cda8e251a"}}

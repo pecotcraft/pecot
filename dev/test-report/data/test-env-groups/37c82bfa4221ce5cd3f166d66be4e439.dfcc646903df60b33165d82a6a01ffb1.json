@@ -1,0 +1,1 @@
+{"id":"37c82bfa4221ce5cd3f166d66be4e439.dfcc646903df60b33165d82a6a01ffb1","fullName":"tools.ci.tests.test_nx_task_cache#test_non_cacheable_target_says_cache_false","name":"text-rules:build は、cache を false と明示している","status":"passed","testResultsByEnv":{"default":"85870777faf48c8aedc1eeae41b4422f"}}

@@ -1,0 +1,1 @@
+{"id":"35afdd5ac609bd120c1a8eb08fb92a29.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:features/pa-all-performance.feature#Issue のブランチを作成すると、GitHub の操作のどの job も、10 分の制限時間で実行される","name":"Issue のブランチを作成すると、GitHub の操作のどの job も、10 分の制限時間で実行される","status":"passed","testResultsByEnv":{"default":"55b51f1db3d376d1e4f68dd3661cd0e4"}}

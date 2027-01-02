@@ -1,0 +1,1 @@
+{"id":"1ad7cc9b613444e63dc5a13e8b80cdfc.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-tools/features/pt-mcp-common.feature#設定に無いプロファイル nosuch でアカウントを確認すると、認証情報の不足を伝えるエラーになる","name":"設定に無いプロファイル nosuch でアカウントを確認すると、認証情報の不足を伝えるエラーになる","status":"passed","testResultsByEnv":{"default":"51c0e58fc61cf37d0c9c87790ca59d80"}}

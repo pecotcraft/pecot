@@ -1,0 +1,1 @@
+{"id":"fa914dca6ec8ad44525276e3ad43150e.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-pr-restack.feature#開発ブランチの `main` から作成したブランチをスタックし直すと、ブランチを変更せずに up-to-date を返す","name":"開発ブランチの `main` から作成したブランチをスタックし直すと、ブランチを変更せずに up-to-date を返す","status":"passed","testResultsByEnv":{"default":"4e3c4bcf5bd937906a8778075d9e6454"}}

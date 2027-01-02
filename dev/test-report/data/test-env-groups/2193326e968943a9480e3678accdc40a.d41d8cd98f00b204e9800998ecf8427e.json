@@ -1,0 +1,1 @@
+{"id":"2193326e968943a9480e3678accdc40a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/living-docs-src:tests/eslint-describe-title.test.ts#describe-title invalid 題の無い describe を、リテラルでないとして止める","name":"題の無い describe を、リテラルでないとして止める","status":"passed","testResultsByEnv":{"default":"6e9ac8af4268c9e1aa1f3049bd6cc527"}}

@@ -1,0 +1,1 @@
+{"id":"2ccb0ab7e95930df24eab78d0ebf6aba.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-runtime-environment.feature#リモートのリポジトリの設定が無いと、設定を追加せずに正常に起動する","name":"リモートのリポジトリの設定が無いと、設定を追加せずに正常に起動する","status":"passed","testResultsByEnv":{"default":"64ceb4af4b51374fb6dd70cc5602d93e"}}

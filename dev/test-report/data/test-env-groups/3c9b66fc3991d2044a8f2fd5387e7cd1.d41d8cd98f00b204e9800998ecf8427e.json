@@ -1,0 +1,1 @@
+{"id":"3c9b66fc3991d2044a8f2fd5387e7cd1.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-pr-check.feature#Issue の無い作業のブランチ `docs/typo` から PR を作成すると、誤りを案内しない","name":"Issue の無い作業のブランチ `docs/typo` から PR を作成すると、誤りを案内しない","status":"passed","testResultsByEnv":{"default":"cc3bc1a4c1d3702431befaf8549959b8"}}

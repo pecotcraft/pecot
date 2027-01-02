@@ -1,0 +1,1 @@
+{"id":"a64af18de75bd013a34cc336efed9603.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:features/scenario-runs-external-interface.feature#GitHub MCP サーバでテスト環境でないリポジトリに Issue を作成すると、GitHub へ送信せずに失敗する","name":"GitHub MCP サーバでテスト環境でないリポジトリに Issue を作成すると、GitHub へ送信せずに失敗する","status":"passed","testResultsByEnv":{"default":"3376dbde893b30e27dd8772bdac467bb"}}

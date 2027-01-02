@@ -1,0 +1,1 @@
+{"id":"3a2a0622900abdac56fb61df0c5b981d.812689024bc6e94c5abb43baa8fddeed","fullName":"tools.ci.tests.test_nx_affected_mapping#test_outside_scenario_lanes_read_only_their_inputs","name":"packages/pecot-actions/bin/issue-surface-extract.ts は、テスト環境につなぐテストスイートのうち、期待するものの inputs にだけ含まれる","status":"passed","testResultsByEnv":{"default":"31b26b14574bbc629f38b7f2306e478d"}}

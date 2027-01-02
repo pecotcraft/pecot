@@ -1,0 +1,1 @@
+{"id":"5736ce6ba724a4409afd63219efa27b8.6b1d3d19ae5fbd9702b4978b3e3a1018","fullName":"libs.ci.tests.test_sandbox_repo#test_create_resends_after_transient_error","name":"create は、tree の作成に JSON の 502 が 1 回返ると、同じ要求を 1 秒後に再送して作成を完了する","status":"passed","testResultsByEnv":{"default":"0d176487bc18f3aaec6d81a53d04a9cb"}}

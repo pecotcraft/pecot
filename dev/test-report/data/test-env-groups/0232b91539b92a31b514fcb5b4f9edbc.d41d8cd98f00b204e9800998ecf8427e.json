@@ -1,0 +1,1 @@
+{"id":"0232b91539b92a31b514fcb5b4f9edbc.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-common.feature#Closes の後に Issue #12 の URL と `GH-13` があると、Issue #12 と Issue #13 を返す","name":"Closes の後に Issue #12 の URL と `GH-13` があると、Issue #12 と Issue #13 を返す","status":"passed","testResultsByEnv":{"default":"8862eb418588a52918a4f7a614e94c04"}}

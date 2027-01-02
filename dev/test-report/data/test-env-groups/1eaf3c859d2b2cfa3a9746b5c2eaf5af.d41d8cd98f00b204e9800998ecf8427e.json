@@ -1,0 +1,1 @@
+{"id":"1eaf3c859d2b2cfa3a9746b5c2eaf5af.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:packages/pecot-actions/features/pa-workflow-pecot-board-sync.feature#前提の Issue を閉じる PR をマージすると、マージを待っていた Issue が Ready の列に移動する","name":"前提の Issue を閉じる PR をマージすると、マージを待っていた Issue が Ready の列に移動する","status":"passed","testResultsByEnv":{"default":"9f90416b4b79d5daff320d4a98d33d85"}}

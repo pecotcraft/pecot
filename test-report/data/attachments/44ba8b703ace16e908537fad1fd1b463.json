@@ -1,0 +1,47 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "drawio_search: 6 of 6 shapes"
+    },
+    {
+      "type": "text",
+      "text": "{\"shapes\":[{\"library\":\"icon\",\"title\":\"server\",\"icon\":\"icon://development/server\"},{\"library\":\"icon\",\"title\":\"server-cog\",\"icon\":\"icon://development/server-cog\"},{\"library\":\"icon\",\"title\":\"server-nas\",\"icon\":\"icon://development/server-nas\"},{\"library\":\"icon\",\"title\":\"server-off\",\"icon\":\"icon://development/server-off\"},{\"library\":\"icon\",\"title\":\"server-plus\",\"icon\":\"icon://development/server-plus\"},{\"library\":\"icon\",\"title\":\"server-crash\",\"icon\":\"icon://development/server-crash\"}],\"total\":6}"
+    }
+  ],
+  "structuredContent": {
+    "shapes": [
+      {
+        "library": "icon",
+        "title": "server",
+        "icon": "icon://development/server"
+      },
+      {
+        "library": "icon",
+        "title": "server-cog",
+        "icon": "icon://development/server-cog"
+      },
+      {
+        "library": "icon",
+        "title": "server-nas",
+        "icon": "icon://development/server-nas"
+      },
+      {
+        "library": "icon",
+        "title": "server-off",
+        "icon": "icon://development/server-off"
+      },
+      {
+        "library": "icon",
+        "title": "server-plus",
+        "icon": "icon://development/server-plus"
+      },
+      {
+        "library": "icon",
+        "title": "server-crash",
+        "icon": "icon://development/server-crash"
+      }
+    ],
+    "total": 6
+  }
+}

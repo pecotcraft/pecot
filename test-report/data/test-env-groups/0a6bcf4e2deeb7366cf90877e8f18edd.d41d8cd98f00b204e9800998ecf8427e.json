@@ -1,0 +1,1 @@
+{"id":"0a6bcf4e2deeb7366cf90877e8f18edd.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/living-docs-src:tests/report-labels.test.ts#featureStory 定義書の無い project の COMMON の ID は、末尾の -NN を除いた項目の ID を feature にする","name":"定義書の無い project の COMMON の ID は、末尾の -NN を除いた項目の ID を feature にする","status":"passed","testResultsByEnv":{"default":"7dbcdc9bb713197bf2d02a2bc70b66f9"}}

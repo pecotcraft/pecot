@@ -1,0 +1,1 @@
+{"id":"b526593188d5cddc231994cf0e43c625.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/infra/tests/pr-status.test.ts#checksOf に、GitHub Actions の実行を渡す 失敗した実行の後の実行が、承認を待っている と、状態を PENDING にまとめる","name":"失敗した実行の後の実行が、承認を待っている と、状態を PENDING にまとめる","status":"passed","testResultsByEnv":{"default":"236cda73b2e9540b444ec0aabe83c463"}}

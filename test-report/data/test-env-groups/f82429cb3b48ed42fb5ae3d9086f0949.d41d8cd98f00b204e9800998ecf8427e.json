@@ -1,0 +1,1 @@
+{"id":"f82429cb3b48ed42fb5ae3d9086f0949.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:features/test-features.feature#成功するはずのワークフローの実行が失敗すると、失敗した step のログを、job と step の名前とともに出力する","name":"成功するはずのワークフローの実行が失敗すると、失敗した step のログを、job と step の名前とともに出力する","status":"passed","testResultsByEnv":{"default":"abca52467ec9806eb881e026af223d4a"}}

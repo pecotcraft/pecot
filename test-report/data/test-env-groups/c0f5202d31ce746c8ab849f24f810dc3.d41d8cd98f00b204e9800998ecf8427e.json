@@ -1,0 +1,1 @@
+{"id":"c0f5202d31ce746c8ab849f24f810dc3.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-external-interface.feature#最新のリリースにテストスイートの一覧の無いプラグインがあると、そのプラグインをリリース版のテストレポートから除外する","name":"最新のリリースにテストスイートの一覧の無いプラグインがあると、そのプラグインをリリース版のテストレポートから除外する","status":"passed","testResultsByEnv":{"default":"8391e3916f84c9fbf00ba492b30da5d3"}}

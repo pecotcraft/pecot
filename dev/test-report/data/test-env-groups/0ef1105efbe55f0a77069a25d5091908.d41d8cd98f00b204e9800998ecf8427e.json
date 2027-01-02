@@ -1,0 +1,1 @@
+{"id":"0ef1105efbe55f0a77069a25d5091908.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-cli:src/mcp/tools/tests/aws-sso-login-status.test.ts#aws_sso_login_status ログインを開始していないときの状態確認の失敗も、宣言した型に適合する","name":"ログインを開始していないときの状態確認の失敗も、宣言した型に適合する","status":"passed","testResultsByEnv":{"default":"ed2549e073606b96120be25c7c935105"}}

@@ -1,0 +1,1 @@
+{"id":"5c2208775322493097b420a755d2857f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/infra/tests/repository-settings.test.ts#readRepositories リポの応答が 404 だと、repository-unreadable と、読み取れないリポの名前を返す","name":"リポの応答が 404 だと、repository-unreadable と、読み取れないリポの名前を返す","status":"passed","testResultsByEnv":{"default":"1560df772abbe75863929d31653ceec7"}}

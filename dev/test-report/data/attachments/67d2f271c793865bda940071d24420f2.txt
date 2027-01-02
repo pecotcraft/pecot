@@ -1,0 +1,2 @@
+repository=pecotcraft/pecot-ci-tmp-700-2-1
+project_number=33

@@ -1,0 +1,28 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "changes[0]: delete removes pecot-status and its values on every card; do it only after the user approves"
+    },
+    {
+      "type": "text",
+      "text": "{\"problems\":[{\"field\":\"changes[0]\",\"code\":\"field-removed\",\"message\":\"delete removes pecot-status and its values on every card; do it only after the user approves\"}],\"deletable\":[]}"
+    }
+  ],
+  "structuredContent": {
+    "problems": [
+      {
+        "field": "changes[0]",
+        "code": "field-removed",
+        "message": "delete removes pecot-status and its values on every card; do it only after the user approves"
+      }
+    ],
+    "deletable": []
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "pr-attach stopped: github-auth: gh pr edit failed (exit 1): could not upload ./screen.png: attaching files requires write access to the repository\n  check the permissions of the personal access token in the secret PECOT_ATTACH_TOKEN: Contents and Pull requests need Read and write (https://github.com/acme/demo/actions/runs/5)"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"github-auth\",\"detail\":\"pr-attach stopped: github-auth: gh pr edit failed (exit 1): could not upload ./screen.png: attaching files requires write access to the repository\\n  check the permissions of the personal access token in the secret PECOT_ATTACH_TOKEN: Contents and Pull requests need Read and write (https://github.com/acme/demo/actions/runs/5)\",\"attached\":[]}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "github-auth",
+    "detail": "pr-attach stopped: github-auth: gh pr edit failed (exit 1): could not upload ./screen.png: attaching files requires write access to the repository\n  check the permissions of the personal access token in the secret PECOT_ATTACH_TOKEN: Contents and Pull requests need Read and write (https://github.com/acme/demo/actions/runs/5)",
+    "attached": []
+  },
+  "isError": true
+}

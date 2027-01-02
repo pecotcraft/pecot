@@ -1,0 +1,1 @@
+{"id":"9a80774f5210d21d935db13acb6253d6.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-pr-restack.feature#親の PR が開発ブランチ以外の `feat/demo/10` にマージされていると、`feat/demo/10` へスタックし直す","name":"親の PR が開発ブランチ以外の `feat/demo/10` にマージされていると、`feat/demo/10` へスタックし直す","status":"passed","testResultsByEnv":{"default":"4509c810d95499b20cd476e90c9db067"}}

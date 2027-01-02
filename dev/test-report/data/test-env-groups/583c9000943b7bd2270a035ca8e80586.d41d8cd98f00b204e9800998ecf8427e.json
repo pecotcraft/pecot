@@ -1,0 +1,1 @@
+{"id":"583c9000943b7bd2270a035ca8e80586.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_report_generate#test_line_separators_that_allure_writes_are_escaped","name":"allure が書いた U+2028 と U+2029 は、エスケープして履歴に残す","status":"passed","testResultsByEnv":{"default":"dc426cec19e8d857c4b66aff0ec41e56"}}

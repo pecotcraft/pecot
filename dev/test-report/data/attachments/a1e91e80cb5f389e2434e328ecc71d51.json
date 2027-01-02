@@ -1,0 +1,23 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "cannot confirm the branch that the work on feat/demo/30 started from: .pecot-base records the work on #12\n  to record the branch the work started from, call session_start with issue_ref: \"acme/demo/30\", base: <BRANCH>, sha: <COMMIT>\n  the new record replaces the record of #12 in this worktree: when you go back to the branch of #12, record its start again"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"not-ready\",\"detail\":\"cannot confirm the branch that the work on feat/demo/30 started from: .pecot-base records the work on #12\\n  to record the branch the work started from, call session_start with issue_ref: \\\"acme/demo/30\\\", base: <BRANCH>, sha: <COMMIT>\\n  the new record replaces the record of #12 in this worktree: when you go back to the branch of #12, record its start again\"}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "not-ready",
+    "detail": "cannot confirm the branch that the work on feat/demo/30 started from: .pecot-base records the work on #12\n  to record the branch the work started from, call session_start with issue_ref: \"acme/demo/30\", base: <BRANCH>, sha: <COMMIT>\n  the new record replaces the record of #12 in this worktree: when you go back to the branch of #12, record its start again"
+  },
+  "isError": true
+}

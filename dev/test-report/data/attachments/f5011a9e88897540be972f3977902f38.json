@@ -1,0 +1,23 @@
+[
+  {
+    "name": "v-drawio",
+    "uri": "skill://v-drawio/SKILL.md",
+    "description": "draw.io のダイアグラムを生成し、ブラウザで直接開ける URL を書き出したファイルと、PDF のファイルとして出力します。\nUse when the user wants a diagram — AWS (aws4) / Azure (azure2) architecture, infographic, comparison, dashboard, timeline, poster/report visual. Triggers: \"draw.io\", \"構成図\", \"アーキテクチャ図\", \"ポスター\", \"可視化\", \"障害分析\".\nDo NOT use for slide decks (use v-slidev) or screenshot evidence xlsx (use v-evidence).\n",
+    "mimeType": "text/markdown",
+    "size": 8099
+  },
+  {
+    "name": "v-evidence",
+    "uri": "skill://v-evidence/SKILL.md",
+    "description": "スクリーンショット画像とログのファイルを、統一フォーマットの作業エビデンス xlsx にまとめます。\nUse when the user has screenshots and wants them compiled into an evidence workbook — takes the images the user points to, decides the title, captions, order, and annotations the request leaves out, writes the log files the user points to into separate sheets, then generates the xlsx and reports it. Triggers: \"エビデンス作成\", \"エビデンスxlsx\", \"スクリーンショットをxlsxに\", \"作業証跡\", \"ログをエビデンスに\".\nDo NOT use for diagrams (use v-drawio) or slide decks (use v-slidev).\n",
+    "mimeType": "text/markdown",
+    "size": 11686
+  },
+  {
+    "name": "v-slidev",
+    "uri": "skill://v-slidev/SKILL.md",
+    "description": "Slidev でプレゼンテーションを新規作成・編集・PPTX 変換します。\nUse when the user works on a Slidev deck — scaffolds a standalone Slidev project that references a Slidev theme (git URL with a tag, or a local path) in any repo, or changes the theme or theme version of an existing Slidev project. Triggers: \"Slidev\", \"スライド作成\", \"スライド編集\", \"Slidev のプロジェクトの同期\", \"PPTX 変換\", \"プレゼン出力\".\nDo NOT use for standalone diagrams (use v-drawio) or screenshot evidence xlsx (use v-evidence).\n",
+    "mimeType": "text/markdown",
+    "size": 13280
+  }
+]

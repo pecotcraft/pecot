@@ -1,0 +1,37 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "wrote drawio viewer HTML to /home/vscode/.cache/pecot/scenario-runs/20270102T155351-907d3480/work/flow.drawio.html (1 warnings; see warnings)"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"drawio.url.done\",\"file\":\"/home/vscode/.cache/pecot/scenario-runs/20270102T155351-907d3480/work/flow.drawio.html\",\"png\":\"/home/vscode/.cache/pecot/scenario-runs/20270102T155351-907d3480/work/flow.drawio.png\",\"pngFailed\":false,\"theme\":{\"source\":\"option\",\"name\":\"slidev-theme-pecotv-test-fonts\",\"fonts\":{\"body\":[\"Test Sans\"]},\"fontSizes\":{\"heading\":18,\"headingSm\":15,\"body\":14,\"bodySm\":11,\"label\":10}},\"warnings\":[\"cannot load the theme font \\\"Test Sans\\\" from Google Fonts or this machine; the PNG was drawn with a fallback font, so text widths may differ from the slide (fix: do not edit the cells; tell the user the font name)\"]}"
+    }
+  ],
+  "structuredContent": {
+    "event": "drawio.url.done",
+    "file": "/home/vscode/.cache/pecot/scenario-runs/20270102T155351-907d3480/work/flow.drawio.html",
+    "png": "/home/vscode/.cache/pecot/scenario-runs/20270102T155351-907d3480/work/flow.drawio.png",
+    "pngFailed": false,
+    "theme": {
+      "source": "option",
+      "name": "slidev-theme-pecotv-test-fonts",
+      "fonts": {
+        "body": [
+          "Test Sans"
+        ]
+      },
+      "fontSizes": {
+        "heading": 18,
+        "headingSm": 15,
+        "body": 14,
+        "bodySm": 11,
+        "label": 10
+      }
+    },
+    "warnings": [
+      "cannot load the theme font \"Test Sans\" from Google Fonts or this machine; the PNG was drawn with a fallback font, so text widths may differ from the slide (fix: do not edit the cells; tell the user the font name)"
+    ]
+  }
+}

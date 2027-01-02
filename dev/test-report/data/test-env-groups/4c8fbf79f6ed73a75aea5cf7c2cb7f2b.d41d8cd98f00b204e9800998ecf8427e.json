@@ -1,0 +1,1 @@
+{"id":"4c8fbf79f6ed73a75aea5cf7c2cb7f2b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-pr-wait.feature#CI が失敗した PR が `main` とコンフリクトしていると、先に解消するコンフリクトを返す","name":"CI が失敗した PR が `main` とコンフリクトしていると、先に解消するコンフリクトを返す","status":"passed","testResultsByEnv":{"default":"895ee8f7f33806637e1bebd57a482794"}}

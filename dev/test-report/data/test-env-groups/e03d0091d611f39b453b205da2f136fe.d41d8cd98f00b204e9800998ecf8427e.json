@@ -1,0 +1,1 @@
+{"id":"e03d0091d611f39b453b205da2f136fe.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-command-dependabot-plans.feature#開発用の `vitest` だけを更新する PR に version plan が無いと、成功する","name":"開発用の `vitest` だけを更新する PR に version plan が無いと、成功する","status":"passed","testResultsByEnv":{"default":"e26c7bff95eb50ab551a25eb85ebafcb"}}

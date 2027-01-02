@@ -1,0 +1,1 @@
+{"id":"dff1af3fa40728516d8bb94166fdf840.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:tests/dependabot-plans.test.mjs#devDependencies だけの宣言は「開発用」で、pecot-visual は配布物の依存名なら対象にする","name":"devDependencies だけの宣言は「開発用」で、pecot-visual は配布物の依存名なら対象にする","status":"passed","testResultsByEnv":{"default":"efcbcdc8f3bea86ab3ac764354351358"}}

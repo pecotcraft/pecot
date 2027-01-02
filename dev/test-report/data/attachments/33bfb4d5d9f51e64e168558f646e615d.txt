@@ -1,0 +1,4 @@
+warning: invalid config file: /tmp/pecot-project-7OZeEQ/.pecot/config/projects/github.com_acme_2.json: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+warning: could not read config file: [Errno 21] Is a directory: '/tmp/pecot-project-7OZeEQ/.pecot/config/projects/github.com_acme_3.json'
+warning: board is not decided: the repositories of github.com_acme_2, github.com_acme_3 cannot be read
+  fix the config file: /tmp/pecot-project-7OZeEQ/.pecot/config/projects/github.com_acme_2.json, /tmp/pecot-project-7OZeEQ/.pecot/config/projects/github.com_acme_3.json

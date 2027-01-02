@@ -1,0 +1,1 @@
+{"id":"63365a7dbd43b03c1d893c3de410b5b2.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-pr-wait.feature#待ちの開始の前に merge queue から外れた PR がマージされると、PR のマージを返す","name":"待ちの開始の前に merge queue から外れた PR がマージされると、PR のマージを返す","status":"passed","testResultsByEnv":{"default":"af02f5726df1de9605fc805986214ada"}}

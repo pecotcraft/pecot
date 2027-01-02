@@ -1,0 +1,1 @@
+{"id":"847ae7e4dd65e541f0f6eaf62852fb39.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:features/scenario-runs-all-reliability.feature#ボードに追加した直後のカードが 3 回連続で見つからないと、カードの移動を 3 回送信して失敗する","name":"ボードに追加した直後のカードが 3 回連続で見つからないと、カードの移動を 3 回送信して失敗する","status":"passed","testResultsByEnv":{"default":"9e9481ddb73eaa492a7b2197f18a5237"}}

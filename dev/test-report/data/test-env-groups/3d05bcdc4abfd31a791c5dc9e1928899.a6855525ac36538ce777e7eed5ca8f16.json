@@ -1,0 +1,1 @@
+{"id":"3d05bcdc4abfd31a791c5dc9e1928899.a6855525ac36538ce777e7eed5ca8f16","fullName":".githooks.tests.test_check_features#test_stops_a_feature_out_of_format","name":"Feature と Examples にシナリオの識別子がある文書を、場所と欠けた部分を添えて止める","status":"passed","testResultsByEnv":{"default":"a3205a187847e9349986c0c7c6a3fc38"}}

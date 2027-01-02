@@ -1,0 +1,1 @@
+{"id":"b5b95f4472aa2b5544b6c9549f2efb03.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/review-finish.test.ts#willReviewOnPush PR のコメントが「bot の指摘の一覧」の場合に、次の push でレビューするかを返す","name":"PR のコメントが「bot の指摘の一覧」の場合に、次の push でレビューするかを返す","status":"passed","testResultsByEnv":{"default":"5da8aacf3fd803f12684d8f65630d529"}}

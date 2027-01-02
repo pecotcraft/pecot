@@ -1,0 +1,1 @@
+{"id":"ccd112f101d37339d7938dd60cc3fa86.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pecot-workflow-external-interface.feature#呼び出しが成功すると、最後の text に structuredContent と同じ内容を返す","name":"呼び出しが成功すると、最後の text に structuredContent と同じ内容を返す","status":"passed","testResultsByEnv":{"default":"c9c10ed645fa96cb8e1571d6222cf370"}}

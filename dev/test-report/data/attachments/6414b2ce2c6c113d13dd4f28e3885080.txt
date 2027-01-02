@@ -1,0 +1,5 @@
+::add-mask::github_pat_attach
+::add-mask::github-token-of-the-run
+PECOT_RESULT {"operation":"pr-attach","request_id":"m0kb5yrw","ok":false,"error":{"kind":"github-api","message":"gh pr edit failed (exit 1): could not upload ./before.png: attachment rejected"}}
+::error::exit code 1
+error: gh pr edit failed (exit 1): could not upload ./before.png: attachment rejected

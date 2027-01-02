@@ -1,0 +1,1 @@
+{"id":"2ada84e53269618da05ddf9038d9f596.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/issue-check.test.ts#issue_check 親 Epic の sub-issue の読み取りの不足 41 件のうち 30 件 だけを渡すと、続きのページを案内し、番号の候補と番号の案を返さない","name":"41 件のうち 30 件 だけを渡すと、続きのページを案内し、番号の候補と番号の案を返さない","status":"passed","testResultsByEnv":{"default":"54f844ac03cf4ae33c29c72c11c8fcb7"}}

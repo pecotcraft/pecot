@@ -1,0 +1,19 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "updated: .github/workflows/pecot-board-sync.yml"
+    },
+    {
+      "type": "text",
+      "text": "{\"path\":\".github/workflows/pecot-board-sync.yml\",\"version\":7,\"installedVersion\":7,\"written\":true,\"removedLines\":[]}"
+    }
+  ],
+  "structuredContent": {
+    "path": ".github/workflows/pecot-board-sync.yml",
+    "version": 7,
+    "installedVersion": 7,
+    "written": true,
+    "removedLines": []
+  }
+}

@@ -1,0 +1,6 @@
+[
+  "ci:test-lib",
+  "pecot:install",
+  "text-rules:build",
+  "text-rules:install"
+]

@@ -1,0 +1,1 @@
+{"id":"f78fe1047a750eaeba0a87bcce903d21.f6a0bf14a36fde8139746157bf01b776","fullName":"tools.ci.tests.test_nx_cache_server#test_other_paths_are_404","name":"/v1/cache/a/b のようなキャッシュ以外のパスは、GET と PUT の両方で 404 を返す","status":"passed","testResultsByEnv":{"default":"626f46bf2843a31c2137a42d1b7129b7"}}

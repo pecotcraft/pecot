@@ -1,0 +1,1 @@
+{"id":"8cb24cccd5c250900d2b6b3e4184bbf4.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/core.test.ts#gh-command-check.sh コマンドが cat <<EOF\\nx\\nEOF\\ngh pr create のとき、終了コード 1 で止める","name":"コマンドが cat <<EOF\\nx\\nEOF\\ngh pr create のとき、終了コード 1 で止める","status":"passed","testResultsByEnv":{"default":"c81ce9131a7eedaa891c3701cd66d546"}}

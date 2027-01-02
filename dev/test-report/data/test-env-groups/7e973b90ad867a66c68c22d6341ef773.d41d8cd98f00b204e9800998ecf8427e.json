@@ -1,0 +1,1 @@
+{"id":"7e973b90ad867a66c68c22d6341ef773.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-session-finish.feature#手元の `main` に、remote に無い commit があると、最新の変更を取り込めない理由を表示する","name":"手元の `main` に、remote に無い commit があると、最新の変更を取り込めない理由を表示する","status":"passed","testResultsByEnv":{"default":"1b0058ee955f94aa58314e4e2906fb08"}}

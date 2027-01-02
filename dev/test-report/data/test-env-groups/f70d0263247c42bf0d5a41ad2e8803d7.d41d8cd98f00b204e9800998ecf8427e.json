@@ -1,0 +1,1 @@
+{"id":"f70d0263247c42bf0d5a41ad2e8803d7.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_dev_container#test_prefetch_then_up_pulls_once","name":"prefetch のあとに up を実行しても、pull は 1 回だけにする","status":"passed","testResultsByEnv":{"default":"76362c7affe090ad045b903afa150a13"}}

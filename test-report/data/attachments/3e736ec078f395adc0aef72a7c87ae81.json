@@ -1,0 +1,18 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "authentication failed for the theme source: https://git.example.com/team/theme.git (fix: set up git credentials, a credential helper or an SSH key, and retry)\nfatal: could not read Username for 'https://git.example.com': terminal prompts disabled"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"slide.create.error\",\"kind\":\"theme-auth\",\"detail\":\"authentication failed for the theme source: https://git.example.com/team/theme.git (fix: set up git credentials, a credential helper or an SSH key, and retry)\\nfatal: could not read Username for 'https://git.example.com': terminal prompts disabled\"}"
+    }
+  ],
+  "structuredContent": {
+    "event": "slide.create.error",
+    "kind": "theme-auth",
+    "detail": "authentication failed for the theme source: https://git.example.com/team/theme.git (fix: set up git credentials, a credential helper or an SSH key, and retry)\nfatal: could not read Username for 'https://git.example.com': terminal prompts disabled"
+  },
+  "isError": true
+}

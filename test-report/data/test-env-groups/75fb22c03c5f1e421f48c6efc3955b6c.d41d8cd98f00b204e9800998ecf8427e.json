@@ -1,0 +1,1 @@
+{"id":"75fb22c03c5f1e421f48c6efc3955b6c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/textlint-rule-preset-ja-writing:features/ja-writing-external-interface.feature#版を固定した後に公式の文書が更新されると、固定した版の日本語の文書だけから本文の一覧を作成する","name":"版を固定した後に公式の文書が更新されると、固定した版の日本語の文書だけから本文の一覧を作成する","status":"passed","testResultsByEnv":{"default":"3ef8668d0e92294b33d41c66ac5c5fda"}}

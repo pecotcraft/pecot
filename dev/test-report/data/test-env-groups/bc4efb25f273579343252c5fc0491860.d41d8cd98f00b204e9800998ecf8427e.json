@@ -1,0 +1,1 @@
+{"id":"bc4efb25f273579343252c5fc0491860.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_report_dev_sources#test_resolve_runs_added_lanes_and_drops_removed_lanes","name":"前の結果に無いテストスイートは main で実行し、レポートのテストスイートから外れたテストスイートは捨てる","status":"passed","testResultsByEnv":{"default":"c05b603c6dcee5c198fde4716dc6894a"}}

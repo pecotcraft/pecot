@@ -1,0 +1,1 @@
+{"id":"1e244fbb9d1faff661e93949204d2896.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:features/scenario-runs-command-common.feature#シナリオが Issue と PR を 1 件ずつ作成していると、終了時に、作成した Issue と PR を閉じる","name":"シナリオが Issue と PR を 1 件ずつ作成していると、終了時に、作成した Issue と PR を閉じる","status":"passed","testResultsByEnv":{"default":"98248f3184d9df93a60ada81893ed3e1"}}

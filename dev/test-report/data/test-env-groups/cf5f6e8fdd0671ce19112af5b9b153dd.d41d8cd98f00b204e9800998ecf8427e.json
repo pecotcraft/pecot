@@ -1,0 +1,1 @@
+{"id":"cf5f6e8fdd0671ce19112af5b9b153dd.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-command-dependabot-plans.feature#npm パッケージが利用者の環境にインストールする `eslint` を更新すると、開発用の依存でも version plan を作成する","name":"npm パッケージが利用者の環境にインストールする `eslint` を更新すると、開発用の依存でも version plan を作成する","status":"passed","testResultsByEnv":{"default":"b073930540abb76a59ff8698141a89e6"}}

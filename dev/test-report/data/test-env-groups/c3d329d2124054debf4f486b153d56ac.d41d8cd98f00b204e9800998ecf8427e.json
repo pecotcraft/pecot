@@ -1,0 +1,1 @@
+{"id":"c3d329d2124054debf4f486b153d56ac.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_deploy_board_sync#test_actions_role_trusts_only_the_environment","name":"GitHub Actions のロールは、main だけを許可する Environment の job だけが引き受けられる","status":"passed","testResultsByEnv":{"default":"49b12085b807d0484c3825b14a2f034f"}}

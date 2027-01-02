@@ -1,0 +1,1 @@
+{"id":"f7085d5b4887a959abb70506f2258b3b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pv-mcp-file-validate.feature#レイアウトの仕様のディレクトリの外の YAML を編集すると、エージェントに何も通知しない","name":"レイアウトの仕様のディレクトリの外の YAML を編集すると、エージェントに何も通知しない","status":"passed","testResultsByEnv":{"default":"0723f6fbeb9b0dabe91e4e0d621c508b"}}

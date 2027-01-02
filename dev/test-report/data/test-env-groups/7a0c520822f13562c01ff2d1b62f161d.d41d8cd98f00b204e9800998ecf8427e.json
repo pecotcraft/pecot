@@ -1,0 +1,1 @@
+{"id":"7a0c520822f13562c01ff2d1b62f161d.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:packages/pecot-actions/features/pa-workflow-pecot-github-ops.feature#スタックに登録した親と子の PR をもう一度登録しても、スタックは変わらない","name":"スタックに登録した親と子の PR をもう一度登録しても、スタックは変わらない","status":"passed","testResultsByEnv":{"default":"e94f5461ed61eda323635c7669b2d5e3"}}

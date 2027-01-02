@@ -1,0 +1,1 @@
+{"id":"ca54b426b698ede13da47f44550613d5.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/text-rules-src:tests/masked-source.test.ts#コード・HTML のタグ・HTML のコメントの中の違反 .py のコメントと文字列のインラインコードに違反があっても、報告しない","name":".py のコメントと文字列のインラインコードに違反があっても、報告しない","status":"passed","testResultsByEnv":{"default":"1a0b54c89cd342c7beaaf41b5539eafa"}}

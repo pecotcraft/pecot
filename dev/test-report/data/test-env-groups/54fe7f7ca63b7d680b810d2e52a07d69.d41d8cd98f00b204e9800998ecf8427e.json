@@ -1,0 +1,1 @@
+{"id":"54fe7f7ca63b7d680b810d2e52a07d69.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_pages_release#test_build_stops_when_units_cannot_be_read","name":"リリース版の build は、作業ツリーの単位を決められないと、何も実行せずに終了コード 1 で終わる","status":"passed","testResultsByEnv":{"default":"d30a7f92d119c8a59268d04a00e6fbcd"}}

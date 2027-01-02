@@ -1,0 +1,1 @@
+{"id":"f5e145a0d4ec04e5459d842eb8422134.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-migration.feature#pecot-tools 1.2.3 の Release が無いと、Release を確認できない理由を表示し、公開せずに失敗する","name":"pecot-tools 1.2.3 の Release が無いと、Release を確認できない理由を表示し、公開せずに失敗する","status":"passed","testResultsByEnv":{"default":"edf7c17fa0476e6b11bc24f1a1516e8b"}}

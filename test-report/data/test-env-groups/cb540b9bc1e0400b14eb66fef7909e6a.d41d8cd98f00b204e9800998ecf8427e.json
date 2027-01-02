@@ -1,0 +1,1 @@
+{"id":"cb540b9bc1e0400b14eb66fef7909e6a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/docs-site-src:features/site.feature#ワークフローの一覧を開くと、`pecot-review` の行に「PR をレビューし、指摘を PR に投稿するワークフローです。」だけを表示する","name":"ワークフローの一覧を開くと、`pecot-review` の行に「PR をレビューし、指摘を PR に投稿するワークフローです。」だけを表示する","status":"passed","testResultsByEnv":{"default":"99b479c282c860ec36a3c2c0d6ec1b5b"}}

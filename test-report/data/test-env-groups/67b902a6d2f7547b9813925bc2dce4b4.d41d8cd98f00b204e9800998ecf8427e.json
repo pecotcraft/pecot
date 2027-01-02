@@ -1,0 +1,1 @@
+{"id":"67b902a6d2f7547b9813925bc2dce4b4.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/pecot-tools-runtime-environment.feature#awscli が導入されていない環境でアカウントを確認すると、`awscli-missing` のエラーになる","name":"awscli が導入されていない環境でアカウントを確認すると、`awscli-missing` のエラーになる","status":"passed","testResultsByEnv":{"default":"7283029c5f455bea95af5132f47c0b2e"}}

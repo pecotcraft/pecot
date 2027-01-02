@@ -1,0 +1,1 @@
+{"id":"0b055acaa262ef71108c4240a9054a94.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/unit/infra/draft-ignore.test.ts#ignoreDrafts .pecotv/.gitignore が既にあると、git が追跡していなくても内容を変更しない","name":".pecotv/.gitignore が既にあると、git が追跡していなくても内容を変更しない","status":"passed","testResultsByEnv":{"default":"7e80c24e0e8d4b759d7415367e9348b0"}}

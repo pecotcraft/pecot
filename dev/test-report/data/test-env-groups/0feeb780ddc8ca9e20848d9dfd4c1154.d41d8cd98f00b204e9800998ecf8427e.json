@@ -1,0 +1,1 @@
+{"id":"0feeb780ddc8ca9e20848d9dfd4c1154.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-workflow-docs-site.feature#最新のリリースのタグが main に無い commit を指していると、リリース版を作成せずに失敗する","name":"最新のリリースのタグが main に無い commit を指していると、リリース版を作成せずに失敗する","status":"passed","testResultsByEnv":{"default":"7b5d7836000fe9495a8ffb6eb007b6ab"}}

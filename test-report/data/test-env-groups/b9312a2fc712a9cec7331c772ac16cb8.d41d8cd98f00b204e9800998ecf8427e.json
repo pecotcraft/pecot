@@ -1,0 +1,1 @@
+{"id":"b9312a2fc712a9cec7331c772ac16cb8.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:features/pecot-review.feature#`PECOT_REVIEW_ALLOWED_BOTS` に名前の無い bot が PR を作成しても、PR はレビューされない","name":"`PECOT_REVIEW_ALLOWED_BOTS` に名前の無い bot が PR を作成しても、PR はレビューされない","status":"passed","testResultsByEnv":{"default":"f788a90011daa03c07d65ee279f380a0"}}

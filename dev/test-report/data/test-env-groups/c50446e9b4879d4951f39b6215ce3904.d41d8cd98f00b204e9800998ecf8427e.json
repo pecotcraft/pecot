@@ -1,0 +1,1 @@
+{"id":"c50446e9b4879d4951f39b6215ce3904.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pv-mcp-slide-lint.feature#カードを 3 件ずつ表示するレイアウトに 4 件のカードがあると、必要な clicks の値 1 を違反で返す","name":"カードを 3 件ずつ表示するレイアウトに 4 件のカードがあると、必要な clicks の値 1 を違反で返す","status":"passed","testResultsByEnv":{"default":"fc067d02103f6296e132c71f5465501e"}}

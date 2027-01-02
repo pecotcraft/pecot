@@ -1,0 +1,10 @@
+:iface-id: PT-AWS-ATHENA-START-QUERY-EXECUTION
+:iface-plugin: pecot-tools
+:iface-kind: MCP
+
+.. index:: aws_athena_start_query_execution
+
+Start Athena query
+====================================
+
+.. iface-defs:: pecot-tools PT-AWS-ATHENA-START-QUERY-EXECUTION

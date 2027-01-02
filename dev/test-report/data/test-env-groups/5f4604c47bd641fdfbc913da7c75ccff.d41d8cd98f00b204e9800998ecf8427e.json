@@ -1,0 +1,1 @@
+{"id":"5f4604c47bd641fdfbc913da7c75ccff.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/restack.test.ts#followDeletedBase 閉じた日時の無い、番号の最も大きい PR がマージされていない の場合は、unmerged を返す","name":"閉じた日時の無い、番号の最も大きい PR がマージされていない の場合は、unmerged を返す","status":"passed","testResultsByEnv":{"default":"2caa48f9244449fc39fc2b5780e60c41"}}

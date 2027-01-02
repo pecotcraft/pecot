@@ -1,0 +1,1 @@
+{"id":"adcdd3df27ec101394fcc7bb5cebd638.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/githooks-src:features/githooks-hook-common.feature#ルート直下に許可の一覧に無い `apps/` のディレクトリを追加すると、commit を中止する","name":"ルート直下に許可の一覧に無い `apps/` のディレクトリを追加すると、commit を中止する","status":"passed","testResultsByEnv":{"default":"66abc2f22755b326d1d958c2233b10b5"}}

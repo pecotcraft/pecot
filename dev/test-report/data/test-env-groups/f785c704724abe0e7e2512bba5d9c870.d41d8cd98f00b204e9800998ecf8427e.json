@@ -1,0 +1,1 @@
+{"id":"f785c704724abe0e7e2512bba5d9c870.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-pr-wait.feature#`deploy` の失敗を許可して、`deploy` のワークフローを開始できない PR のマージを待つと、マージを返す","name":"`deploy` の失敗を許可して、`deploy` のワークフローを開始できない PR のマージを待つと、マージを返す","status":"passed","testResultsByEnv":{"default":"64d02918c9daa080168fd995cba62932"}}

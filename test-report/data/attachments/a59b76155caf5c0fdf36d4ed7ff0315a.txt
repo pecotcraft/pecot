@@ -1,0 +1,5 @@
+moved: #1 Ready -> Blocked (blocked by #5 (closed without merge: #5))
+warning: could not move #1: GraphQL query error: {'type': 'FORBIDDEN', 'message': 'Resource not accessible by integration'}
+count: GraphQL points used: 30
+count: GraphQL points remaining: 4870
+error: could not write 1 Issue to the board

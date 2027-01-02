@@ -1,0 +1,1 @@
+{"id":"d3129a7ac483e56d514c8e08fdf3283f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/infra/github/tests/client-retry.test.ts#一時的なエラーの再送 GraphQL の FORBIDDEN のエラー は、再送せずにエラーを発生させる","name":"GraphQL の FORBIDDEN のエラー は、再送せずにエラーを発生させる","status":"passed","testResultsByEnv":{"default":"5958e7cbb720993ffe5706537231d4a8"}}

@@ -1,0 +1,1 @@
+{"id":"2b0b9e400c07bad12a17bde53b84afce.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/slide_convert.feature#章の見出しのスライドに CSS アニメーションがあっても、CSS アニメーションの無いスライドと同じ見た目に変換する","name":"章の見出しのスライドに CSS アニメーションがあっても、CSS アニメーションの無いスライドと同じ見た目に変換する","status":"passed","testResultsByEnv":{"default":"69943733bab764a594137d334da0ba71"}}

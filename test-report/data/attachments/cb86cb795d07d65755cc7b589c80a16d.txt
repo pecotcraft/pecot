@@ -1,0 +1,2 @@
+error: the result of projects_list in reads.fields is not in the shape of the official GitHub MCP server
+  fields[0].id: Invalid input: expected number, received string

@@ -1,0 +1,1 @@
+{"id":"cd180021fd5d816c882c602cb54e5ec0.d74dc646dc2023b23fdd4597bbc5517c","fullName":"tools.ci.tests.test_sandbox_repo#test_create_resends_after_transient_error","name":"create は、ruleset の作成に本文の無い 502 が 1 回返ると、同じ要求を 1 秒後に再送して作成を完了する","status":"passed","testResultsByEnv":{"default":"1b81301942d8d099da5e0c723f7c22cb"}}

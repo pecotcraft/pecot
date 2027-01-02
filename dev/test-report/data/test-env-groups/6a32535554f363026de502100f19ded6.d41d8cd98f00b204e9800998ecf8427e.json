@@ -1,0 +1,1 @@
+{"id":"6a32535554f363026de502100f19ded6.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_report_workflow#test_report_installs_node_on_the_runner_like_version_plan","name":"report の job は、version-plan と同じ手順で Node.js をセットアップする","status":"passed","testResultsByEnv":{"default":"b058208664fab9495af32cca4878c520"}}

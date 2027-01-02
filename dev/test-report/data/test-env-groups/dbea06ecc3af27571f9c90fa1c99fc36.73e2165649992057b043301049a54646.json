@@ -1,0 +1,1 @@
+{"id":"dbea06ecc3af27571f9c90fa1c99fc36.73e2165649992057b043301049a54646","fullName":"tools.ci.tests.test_pages_served#test_main_requires_one_target","name":"CLI は、--page-url と --url の両方か、どちらも無いと止まる","status":"passed","testResultsByEnv":{"default":"27e1a62a488e1d14e08c05444dadf03b"}}

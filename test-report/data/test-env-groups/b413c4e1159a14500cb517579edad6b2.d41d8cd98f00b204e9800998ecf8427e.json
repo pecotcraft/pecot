@@ -1,0 +1,1 @@
+{"id":"b413c4e1159a14500cb517579edad6b2.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/session_finish.feature#別の worktree がマージ済みのブランチを使用していると、ブランチを削除せずに、警告を返す","name":"別の worktree がマージ済みのブランチを使用していると、ブランチを削除せずに、警告を返す","status":"passed","testResultsByEnv":{"default":"2da3c3c4cca423e57f05fc80ada32a26"}}

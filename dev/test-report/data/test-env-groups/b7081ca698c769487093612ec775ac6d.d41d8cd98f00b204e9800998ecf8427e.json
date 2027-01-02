@@ -1,0 +1,1 @@
+{"id":"b7081ca698c769487093612ec775ac6d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-branch-check.feature#登録されていない `acme/other` の Issue を指定すると、`acme/demo` を登録した設定ファイルの名前を返す","name":"登録されていない `acme/other` の Issue を指定すると、`acme/demo` を登録した設定ファイルの名前を返す","status":"passed","testResultsByEnv":{"default":"8babe3050bf95dc1992ff832788d5097"}}

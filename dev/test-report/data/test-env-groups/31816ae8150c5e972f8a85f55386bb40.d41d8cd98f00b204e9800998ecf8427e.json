@@ -1,0 +1,1 @@
+{"id":"31816ae8150c5e972f8a85f55386bb40.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/issue-judge.test.ts#issue_judge 進行の欄の名前が変わっていると、別のボードがアクティブでも、欄の ID が一致する設定で欄を見つける","name":"進行の欄の名前が変わっていると、別のボードがアクティブでも、欄の ID が一致する設定で欄を見つける","status":"passed","testResultsByEnv":{"default":"09cfb959d99fd206599ca654c46f0d6c"}}

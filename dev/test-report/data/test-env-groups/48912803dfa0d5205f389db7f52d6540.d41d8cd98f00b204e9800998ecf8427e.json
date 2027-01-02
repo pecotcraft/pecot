@@ -1,0 +1,1 @@
+{"id":"48912803dfa0d5205f389db7f52d6540.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/merge-trace.test.ts#変更が開発ブランチに無い前提と、ほかの前提の組み合わせ ほかの前提がマージされずに閉じている場合の判定を確認する","name":"ほかの前提がマージされずに閉じている場合の判定を確認する","status":"passed","testResultsByEnv":{"default":"258663bcffe4d713208f13e48e46b207"}}

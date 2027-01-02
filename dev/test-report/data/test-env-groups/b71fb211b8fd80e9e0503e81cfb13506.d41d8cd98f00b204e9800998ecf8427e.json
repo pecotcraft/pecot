@@ -1,0 +1,1 @@
+{"id":"b71fb211b8fd80e9e0503e81cfb13506.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:tests/interface/review-finish.test.ts#review finish レート制限のエラーで停止すると、後の step が参照する変数 PECOT_RATE_LIMITED に true を設定する","name":"レート制限のエラーで停止すると、後の step が参照する変数 PECOT_RATE_LIMITED に true を設定する","status":"passed","testResultsByEnv":{"default":"aa01582f5ce2e7f41fec69fb2629268b"}}

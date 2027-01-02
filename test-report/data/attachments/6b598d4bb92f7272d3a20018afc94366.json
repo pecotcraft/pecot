@@ -1,0 +1,15 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-visual",
+      "version": "9.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "Input validation error: Invalid arguments for tool drawio_search: library: Invalid option: expected one of \"aws\"|\"azure\"|\"icon\""
+    }
+  ],
+  "isError": true
+}

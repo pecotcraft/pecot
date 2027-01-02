@@ -1,0 +1,1 @@
+{"id":"93d173a2a9d4fd6bdbeeae8f3ecac039.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_list_test_lanes#test_changed_scenario_adds_outside_lane","name":"テスト環境につなぐ target の Scenario の step を変更すると、nx が選ばなくても、その Scenario だけを実行するテストスイートを出力する","status":"passed","testResultsByEnv":{"default":"b03635c11e761045987c5c7ad0d0c89d"}}

@@ -1,0 +1,1 @@
+{"id":"b3057ec07730cf087cb34881a217574f.ae82a4ae655678fda5a6578d4fae580c","fullName":"libs.ci.tests.test_run_affected_lint#test_lint_group_narrows_projects","name":"lint の組に `pecot-visual` を指定すると、`nx affected` に `--exclude=*,!pecot-visual` を渡す","status":"passed","testResultsByEnv":{"default":"b133fdcb057d6f6ee00af02c1e23779d"}}

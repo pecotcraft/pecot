@@ -1,0 +1,1 @@
+{"id":"200229f70360c5614baa1d08d0d9afd9.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_bats_report#test_setup_file_does_not_attach","name":"setup_file で run_attached を呼んでも、添付のファイルも結果の添付も作らない","status":"passed","testResultsByEnv":{"default":"c3be787477218902f8eb1efcadd0b586"}}

@@ -1,0 +1,1 @@
+{"id":"1910fc42d68a672b29fea2daeb40bcb9.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-cli:src/domain/tests/failure.test.ts#classifyFailure エラーの形式が legacy の出力で、AuthFailure で始まる別のコードを、other と判定する","name":"エラーの形式が legacy の出力で、AuthFailure で始まる別のコードを、other と判定する","status":"passed","testResultsByEnv":{"default":"23f7be9f1eeb8a758061abe26d552f43"}}

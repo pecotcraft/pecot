@@ -1,0 +1,1 @@
+{"id":"7fa22af3607ae7365d521826b71b15a3.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/githooks-src:features/githooks-hook-version-plan.feature#frontmatter のキーが release group に無い `pecot-unknown` だと、commit を中止する","name":"frontmatter のキーが release group に無い `pecot-unknown` だと、commit を中止する","status":"passed","testResultsByEnv":{"default":"db39df58ae705c46a6755a89ac50b060"}}

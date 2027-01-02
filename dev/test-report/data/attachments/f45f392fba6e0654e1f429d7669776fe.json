@@ -1,0 +1,116 @@
+{
+  "name": "workflow_doctor",
+  "title": "Check workflow setup",
+  "description": "Check that the default branch has the workflow file and the repository has the settings the workflow needs, and say how to fix what is missing: the secrets and variables, the permissions of the installation of the GitHub App, and secrets and variables left under previous names. Use it after installing a workflow, or when a workflow does not run. The state comes from the workflow-doctor operation of github-ops in reads.settings; without it the items are skipped and the setup is not ready",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "name": {
+        "type": "string",
+        "description": "Name of the workflow template (board-sync, review, handoff, github-ops)"
+      },
+      "directory": {
+        "description": "Root of the target Git repository (absolute or relative path; default: the current directory)",
+        "type": "string"
+      },
+      "reads": {
+        "description": "Results of the reads the check needs",
+        "type": "object",
+        "properties": {
+          "settings": {
+            "description": "Result of the workflow-doctor operation of github-ops: the JSON of its PECOT_RESULT line, or its result. Start it with the default branch as ref, because it reads the workflow files of that ref. Omit it, or pass a failed one, when github-ops cannot run yet; the items are then skipped, and detail says how to read them"
+          }
+        }
+      },
+      "repo": {
+        "description": "Target repository, given explicitly as 'owner/repo'",
+        "type": "string"
+      }
+    },
+    "required": [
+      "name"
+    ],
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "repository": {
+        "type": "string",
+        "description": "Repository of the git remote (owner/repo)"
+      },
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "description": "What was checked: the workflow file on the default branch, its template version, a secret or variable, or the permissions of the installation of the GitHub App (only for a template that uses the App)"
+            },
+            "state": {
+              "type": "string",
+              "enum": [
+                "ok",
+                "missing",
+                "outdated",
+                "skipped"
+              ],
+              "description": "ok, missing, outdated, or skipped (could not be checked; detail says how to check it)"
+            }
+          },
+          "required": [
+            "name",
+            "state"
+          ],
+          "additionalProperties": false
+        },
+        "description": "Checked items in the order of the output lines"
+      },
+      "ready": {
+        "type": "boolean",
+        "description": "Whether every item is ok; false while an item is skipped"
+      },
+      "kind": {
+        "type": "string",
+        "description": "Failure kind (failure only)"
+      },
+      "detail": {
+        "type": "string",
+        "description": "Full failure text: the error message and the guidance lines that follow it (failure only)"
+      },
+      "log": {
+        "type": "string",
+        "description": "Raw output of a child process (failure only; omitted when not captured)"
+      },
+      "warnings": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Warning messages; continuation lines of a message are indented by two spaces (omitted when there is none)"
+      }
+    },
+    "additionalProperties": false,
+    "anyOf": [
+      {
+        "required": [
+          "repository",
+          "items",
+          "ready"
+        ]
+      },
+      {
+        "required": [
+          "kind",
+          "detail"
+        ]
+      }
+    ]
+  },
+  "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+  }
+}

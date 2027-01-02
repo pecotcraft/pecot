@@ -1,0 +1,1 @@
+{"id":"1f97713c0ce732c745148f90917328b9.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-tools/features/pecot-tools-reliability.feature#実行中の操作の無いサーバが SIGTERM を受信すると、サーバが終了する","name":"実行中の操作の無いサーバが SIGTERM を受信すると、サーバが終了する","status":"passed","testResultsByEnv":{"default":"01fab122021eaad7fab4b592e78675a8"}}

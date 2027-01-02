@@ -1,0 +1,2 @@
+error: plugins/p/hooks/tests/b.bats: test level 'e2e' is not one of component, component-integration, system, system-integration
+note: see .claude/rules/test-levels.md for how to specify the test level

@@ -1,0 +1,1 @@
+{"id":"5da5dacda8446103f5f77754129cb182.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/githooks-src:features/githooks-hook-feature-file.feature#リリースのワークフローの要件に `@req-ci-workflow-release-003` を付与すると、commit を中止する","name":"リリースのワークフローの要件に `@req-ci-workflow-release-003` を付与すると、commit を中止する","status":"passed","testResultsByEnv":{"default":"bab1fe03f3def8b202499d31f4ac4bd1"}}

@@ -1,0 +1,1 @@
+{"id":"13e4330639dc974866fa73bd1b992b9c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:features/scenario-runs-command-eval.feature#PR のチェックが成功した応答を用意していると、pecot-workflow の MCP サーバが、CI の成功を返す","name":"PR のチェックが成功した応答を用意していると、pecot-workflow の MCP サーバが、CI の成功を返す","status":"passed","testResultsByEnv":{"default":"0915419f93463a1bc0f1fb736ba29f08"}}

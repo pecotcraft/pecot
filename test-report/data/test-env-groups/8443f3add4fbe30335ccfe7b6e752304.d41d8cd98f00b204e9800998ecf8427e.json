@@ -1,0 +1,1 @@
+{"id":"8443f3add4fbe30335ccfe7b6e752304.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/project_activate.feature#設定ファイルの名前 `github.com_acme_2` を指定すると、アクティブなプロジェクトがボード `#2` に変わる","name":"設定ファイルの名前 `github.com_acme_2` を指定すると、アクティブなプロジェクトがボード `#2` に変わる","status":"passed","testResultsByEnv":{"default":"7b8b7d118f16298dd990038a83659ac9"}}

@@ -1,0 +1,1 @@
+{"id":"7f644044a803c9ced9d24a3532d167ef.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pecot-workflow-external-interface.feature#定義に無い入力 `dir` を指定すると、無視せずに、入力の名前 `dir` を返す","name":"定義に無い入力 `dir` を指定すると、無視せずに、入力の名前 `dir` を返す","status":"passed","testResultsByEnv":{"default":"c2e5b519079ddb1725a214a3879f773b"}}

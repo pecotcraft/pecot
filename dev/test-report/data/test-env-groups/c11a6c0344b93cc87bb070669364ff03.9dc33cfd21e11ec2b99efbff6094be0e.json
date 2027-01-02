@@ -1,0 +1,1 @@
+{"id":"c11a6c0344b93cc87bb070669364ff03.9dc33cfd21e11ec2b99efbff6094be0e","fullName":"tools.ci.tests.test_bats_report#test_feature_comes_from_file_tags","name":"通るファイルの結果に、ファイルのタグに書いた機能の識別子を付ける","status":"passed","testResultsByEnv":{"default":"00cf2de92f1318dd4d9e111088b2e461"}}

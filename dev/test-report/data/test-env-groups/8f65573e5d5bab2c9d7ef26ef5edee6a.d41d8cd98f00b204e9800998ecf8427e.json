@@ -1,0 +1,1 @@
+{"id":"8f65573e5d5bab2c9d7ef26ef5edee6a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/docs-site-src:tests/validate.test.ts#validateRepository MCP の面の決まった値 MCP の面を持つ項目の diagnostics に決まった値以外を書くと、決まった値と書き先を示す検証エラーにする","name":"MCP の面を持つ項目の diagnostics に決まった値以外を書くと、決まった値と書き先を示す検証エラーにする","status":"passed","testResultsByEnv":{"default":"e70909d757771da93e1334c7ec824b54"}}

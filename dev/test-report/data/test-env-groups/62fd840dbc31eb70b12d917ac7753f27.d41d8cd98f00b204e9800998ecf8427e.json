@@ -1,0 +1,1 @@
+{"id":"62fd840dbc31eb70b12d917ac7753f27.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-hook-common.feature#環境変数 `GIT_DIR` が別のリポジトリ `docs` を指していても、入力の cwd のリポジトリ `app` を対象にする","name":"環境変数 `GIT_DIR` が別のリポジトリ `docs` を指していても、入力の cwd のリポジトリ `app` を対象にする","status":"passed","testResultsByEnv":{"default":"dbda378fb389a78e8d5b6e63ac29fced"}}

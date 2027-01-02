@@ -1,0 +1,1 @@
+{"id":"646ed2e578817af607d8435560eea766.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pv-command-pecot-text-lint.feature#箇条書きの項目に、2 行目がインラインコードで始まる 120 字の文があると、1 行目の 3 列目に文の長さの違反を報告する","name":"箇条書きの項目に、2 行目がインラインコードで始まる 120 字の文があると、1 行目の 3 列目に文の長さの違反を報告する","status":"passed","testResultsByEnv":{"default":"ec0bc66e78907b7332491c45632e09f9"}}

@@ -1,0 +1,1 @@
+{"id":"db120b1c9a935d0ceaf5f3f921454249.86785bb23359d0640c713b9793c3db21","fullName":"@pecot/pecot-workflow-plugin:features/issue_judge.feature#`repo` を指定すると、一覧を返さずに、`repo` が定義に無い入力であることを返す","name":"`repo` を指定すると、一覧を返さずに、`repo` が定義に無い入力であることを返す","status":"passed","testResultsByEnv":{"default":"7981dfd11f3e491d87c02cd584d15a94"}}

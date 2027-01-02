@@ -1,0 +1,1 @@
+{"id":"cd9ca03338d160af6b3bd6c9616100e5.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-session-finish.feature#マージせずに閉じた PR を片付けると、手元のブランチを削除せずに失敗する","name":"マージせずに閉じた PR を片付けると、手元のブランチを削除せずに失敗する","status":"passed","testResultsByEnv":{"default":"6ae4ba6c1142545666c308d6c3db2c6a"}}

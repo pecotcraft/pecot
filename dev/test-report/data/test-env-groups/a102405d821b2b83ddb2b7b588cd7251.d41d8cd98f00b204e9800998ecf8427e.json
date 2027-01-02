@@ -1,0 +1,1 @@
+{"id":"a102405d821b2b83ddb2b7b588cd7251.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:tests/prune-run-records.test.mjs#afterAllProjectsVersioned actions-version-actions.cjs は、記録を削除して削除したファイルを返し、2 回目は何も返さない","name":"actions-version-actions.cjs は、記録を削除して削除したファイルを返し、2 回目は何も返さない","status":"passed","testResultsByEnv":{"default":"a78a57631a73a101e682824ff3e14578"}}

@@ -1,0 +1,1 @@
+{"id":"808dc68dfe2958476c960668f25b7568.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/mcp/tools/tests/drawio-export.test.ts#drawio_export icons_dir 省略時は plugin-root 同梱のカタログを既定に使う","name":"icons_dir 省略時は plugin-root 同梱のカタログを既定に使う","status":"passed","testResultsByEnv":{"default":"8ab015735ea60388879115146a1dd728"}}

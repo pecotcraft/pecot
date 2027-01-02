@@ -1,0 +1,1 @@
+{"id":"cae7bc4d4ec870c827881d7a0becf0c8.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/mcp/tools/tests/slide-convert.test.ts#slide_convert out_path 省略時は slides.md の title から既定の出力先を決める","name":"out_path 省略時は slides.md の title から既定の出力先を決める","status":"passed","testResultsByEnv":{"default":"1a0f26f62e34ce978e7881b7c3d6d49c"}}

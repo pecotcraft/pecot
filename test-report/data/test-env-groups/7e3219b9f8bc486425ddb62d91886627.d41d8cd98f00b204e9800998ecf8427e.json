@@ -1,0 +1,1 @@
+{"id":"7e3219b9f8bc486425ddb62d91886627.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:features/scenario-runs-reliability.feature#GitHub が 502 を 1 回返すと、PR の作成を呼び直し、シナリオを続行する","name":"GitHub が 502 を 1 回返すと、PR の作成を呼び直し、シナリオを続行する","status":"passed","testResultsByEnv":{"default":"3699d8e8e3fb500a278574c5f24d9d9b"}}

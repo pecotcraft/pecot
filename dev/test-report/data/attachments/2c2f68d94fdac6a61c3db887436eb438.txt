@@ -1,0 +1,1 @@
+stage=manual|args=run nx-affected-lint --hook-stage manual --from-ref ed13283bc46a8e94f28177a17a9f99de9d5a3b3b --to-ref b5dc61e127f8b032788056929bd032747d06ef97 --show-diff-on-failure --color=never|SKIP=check-version-plan-required|PVB=ed13283bc46a8e94f28177a17a9f99de9d5a3b3b|TO=unset|NXC=true|NXCI=1|LANE=unset|SRV=unset|NXCF=unset|GROUP=others

@@ -1,0 +1,1 @@
+{"id":"36e6eda9611387ba4cafbcf77bb02fb7.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_system_integration_workflow#test_only_system_tests_have_id_token_and_no_sandbox_queue","name":"id-token の書き込みは system-tests の job だけが持ち、system-tests は concurrency で順番を待たない","status":"passed","testResultsByEnv":{"default":"24bcae7b13d6b0c6e48f3e8e79922947"}}

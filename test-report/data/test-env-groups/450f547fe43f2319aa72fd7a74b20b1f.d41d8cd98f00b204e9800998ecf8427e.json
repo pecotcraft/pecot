@@ -1,0 +1,1 @@
+{"id":"450f547fe43f2319aa72fd7a74b20b1f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/text-rules-src:features/text-rules-reliability.feature#.feature に Feature の行が無いと、構文の誤りの行と理由を出力し、終了コード 2 で終了する","name":".feature に Feature の行が無いと、構文の誤りの行と理由を出力し、終了コード 2 で終了する","status":"passed","testResultsByEnv":{"default":"e2b0feaecfa0abf2652bc5d35370e5bd"}}

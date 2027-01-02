@@ -1,0 +1,1 @@
+{"id":"b18ee5dc63be335e51f0d0a1e02630b9.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/docs-site-src:tests/issues.test.ts#issuesToFindings 未対応の種類の zod の issue があると、unknown validation issue として報告する","name":"未対応の種類の zod の issue があると、unknown validation issue として報告する","status":"passed","testResultsByEnv":{"default":"6de9fad6b58fced128b361e9ccbcf0eb"}}

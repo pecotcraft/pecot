@@ -1,0 +1,1 @@
+{"id":"e93f39c5f6ff66cf9d28ac2a619e6b89.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/living-docs-src:features/living-docs-command-test-run.feature#同じ `describe` の中に題が「a を読む」のテストが 2 つあると、重複した名前を表示して、テストの実行を失敗にする","name":"同じ `describe` の中に題が「a を読む」のテストが 2 つあると、重複した名前を表示して、テストの実行を失敗にする","status":"passed","testResultsByEnv":{"default":"95d1174debd373341a9197ada0378e55"}}

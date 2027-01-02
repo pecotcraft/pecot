@@ -1,0 +1,1 @@
+{"id":"4ab1a681aab26057182c6302f0984e26.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_report_generate#test_real_allure_shows_only_environment_values_shared_by_all_lanes","name":"本物の allure のメタデータに、テストスイートの間で値が同じ環境の情報だけを出す","status":"passed","testResultsByEnv":{"default":"07326befca95160fce3de1ab8025e084"}}

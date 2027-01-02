@@ -1,0 +1,1 @@
+{"id":"7a2a162319dc686b00ca89d65feee58a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/workflow-template.test.ts#keepUserFields 同じ名前の記入欄の行を引き継ぎ、記入欄の外は同梱のワークフローの行にする","name":"同じ名前の記入欄の行を引き継ぎ、記入欄の外は同梱のワークフローの行にする","status":"passed","testResultsByEnv":{"default":"e42bc0035eda2faf8abb7c08bc00637c"}}

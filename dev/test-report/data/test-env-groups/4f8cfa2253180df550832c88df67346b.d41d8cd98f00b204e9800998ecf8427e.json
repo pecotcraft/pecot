@@ -1,0 +1,1 @@
+{"id":"4f8cfa2253180df550832c88df67346b.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_report_workflow#test_checkouts_use_github_ref_with_full_history","name":"checkout は github の参照を使い、history-get のほかは全履歴を取得する","status":"passed","testResultsByEnv":{"default":"99772e3d8f5c0ce7c212dc361c5f3054"}}

@@ -1,0 +1,1 @@
+{"id":"49864d957414e08065534f3f9102571a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/githooks-src:features/check-engines-node-drift.feature#`engines.node` の無い `package.json` を追加すると、commit を中止する","name":"`engines.node` の無い `package.json` を追加すると、commit を中止する","status":"passed","testResultsByEnv":{"default":"a0834b8684d1123aaf5df7e11511d4c9"}}

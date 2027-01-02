@@ -1,0 +1,1 @@
+{"id":"5d86371b9ed88f50e25afa25b0d4886a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/pecot-tools-external-interface.feature#ログストリームの名前と、名前の先頭の文字を同時に指定すると、入力の誤りを伝えるエラーになる","name":"ログストリームの名前と、名前の先頭の文字を同時に指定すると、入力の誤りを伝えるエラーになる","status":"passed","testResultsByEnv":{"default":"a1ab9249d88d391d3ff273515c27e435"}}

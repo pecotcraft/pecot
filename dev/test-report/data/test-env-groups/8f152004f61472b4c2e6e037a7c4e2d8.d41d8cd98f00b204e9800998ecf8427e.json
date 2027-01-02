@@ -1,0 +1,1 @@
+{"id":"8f152004f61472b4c2e6e037a7c4e2d8.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_bats_report#test_setup_file_failure_is_broken","name":"setup_file で失敗したファイルは、broken の結果にする","status":"passed","testResultsByEnv":{"default":"7a178f294dd052ff57d49d5b4585129a"}}

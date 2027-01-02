@@ -1,0 +1,26 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "base: .pecot-base records feat/demo/11, which is deleted although its PR #11 was not merged"
+    },
+    {
+      "type": "text",
+      "text": "{\"problems\":[{\"field\":\"base\",\"code\":\"base-mismatch\",\"message\":\".pecot-base records feat/demo/11, which is deleted although its PR #11 was not merged\\nask the user how to handle the changes of feat/demo/11, and which branch to use as the base\"},{\"field\":\"head\",\"code\":\"unpushed-commits\",\"message\":\"Push Status: diverged: local is 1 commits ahead, origin/feat/demo/12 is 2 ahead (fix: git pull --rebase, or git push --force-with-lease if you rewrote pushed commits)\"}]}"
+    }
+  ],
+  "structuredContent": {
+    "problems": [
+      {
+        "field": "base",
+        "code": "base-mismatch",
+        "message": ".pecot-base records feat/demo/11, which is deleted although its PR #11 was not merged\nask the user how to handle the changes of feat/demo/11, and which branch to use as the base"
+      },
+      {
+        "field": "head",
+        "code": "unpushed-commits",
+        "message": "Push Status: diverged: local is 1 commits ahead, origin/feat/demo/12 is 2 ahead (fix: git pull --rebase, or git push --force-with-lease if you rewrote pushed commits)"
+      }
+    ]
+  }
+}

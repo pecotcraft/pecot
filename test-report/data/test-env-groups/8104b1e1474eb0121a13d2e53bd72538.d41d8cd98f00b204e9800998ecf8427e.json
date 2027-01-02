@@ -1,0 +1,1 @@
+{"id":"8104b1e1474eb0121a13d2e53bd72538.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/interface/file-brief.test.ts#file_brief テーマをパスで指定したとき、規約を取得できない通知の有無は true になる","name":"テーマをパスで指定したとき、規約を取得できない通知の有無は true になる","status":"passed","testResultsByEnv":{"default":"cde63d7986c5459239a1ff3c195d151e"}}

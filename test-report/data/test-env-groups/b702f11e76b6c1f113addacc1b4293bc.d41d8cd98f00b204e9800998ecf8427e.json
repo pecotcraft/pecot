@@ -1,0 +1,1 @@
+{"id":"b702f11e76b6c1f113addacc1b4293bc.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_claude_worktree_setup#test_timeout_leaves_no_marker_and_retries","name":"setup.sh が制限の時間内に終わらないと、打ち切って warning を出し、次のセッション開始でもう一度実行する","status":"passed","testResultsByEnv":{"default":"b186ccfb74671b1606c988dffbb812ac"}}

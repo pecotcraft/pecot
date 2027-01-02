@@ -1,0 +1,1 @@
+{"id":"9eb58ddc1cd703ed3caaa4ddb01546a0.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_fetch_pr_nx_cache#test_does_not_pick_expired_artifact","name":"期限切れの artifact は選ばず、次の候補を選ぶ","status":"passed","testResultsByEnv":{"default":"d4175538501a0a2e50e5fcee8c81edd2"}}

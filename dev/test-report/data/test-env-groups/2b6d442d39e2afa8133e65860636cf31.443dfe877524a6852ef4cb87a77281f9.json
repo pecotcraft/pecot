@@ -1,0 +1,1 @@
+{"id":"2b6d442d39e2afa8133e65860636cf31.443dfe877524a6852ef4cb87a77281f9","fullName":"tools.ci.tests.test_report_generate#test_config_refuses_unreadable_variables","name":"レポートの変数の環境変数が number-value のとき、Allure の設定の読み込みを止める","status":"passed","testResultsByEnv":{"default":"a8b65158164f6cea246f98533563e5a1"}}

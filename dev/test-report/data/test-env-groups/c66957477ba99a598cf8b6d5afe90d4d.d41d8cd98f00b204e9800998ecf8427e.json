@@ -1,0 +1,1 @@
+{"id":"c66957477ba99a598cf8b6d5afe90d4d.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_run_affected_tests#test_fallback_run_many_failure_reports_failed_lane","name":"run-many に切り替えた場合も、ログへの保存と失敗したテストスイートの表示が有効になる","status":"passed","testResultsByEnv":{"default":"5ad51cae91c76099b7a9e30be1c26514"}}

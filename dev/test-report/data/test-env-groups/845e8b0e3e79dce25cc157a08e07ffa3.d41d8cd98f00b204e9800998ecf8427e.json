@@ -1,0 +1,1 @@
+{"id":"845e8b0e3e79dce25cc157a08e07ffa3.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/merge-trace.test.ts#マージ先のブランチをたどる判定 前提の PR が別のリポジトリにある場合は、startable と判定する","name":"前提の PR が別のリポジトリにある場合は、startable と判定する","status":"passed","testResultsByEnv":{"default":"29b0326f36f3e10e2f690c075a9bb2c3"}}

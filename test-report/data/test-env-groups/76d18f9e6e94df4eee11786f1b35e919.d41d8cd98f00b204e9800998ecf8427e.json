@@ -1,0 +1,1 @@
+{"id":"76d18f9e6e94df4eee11786f1b35e919.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/unit/domain/drawio/validate-whitespace-wrap.test.ts#validateWhitespaceWrap 和文のラベルを図形の外に表示するセル（labelPosition=left）には、警告を返さない","name":"和文のラベルを図形の外に表示するセル（labelPosition=left）には、警告を返さない","status":"passed","testResultsByEnv":{"default":"4144cb3084ecb3a5707616e1651627ab"}}

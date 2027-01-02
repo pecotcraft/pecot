@@ -1,0 +1,1 @@
+{"id":"ca0b86e4562bd35f071e93ca925e51df.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/pt-mcp-aws-sso-login-status.feature#利用者の承認が無いまま制限時間の過ぎたログインの状態を確認すると、タイムアウトを伝える","name":"利用者の承認が無いまま制限時間の過ぎたログインの状態を確認すると、タイムアウトを伝える","status":"passed","testResultsByEnv":{"default":"3b5587f63a569b6787d26a3a7059f2d8"}}

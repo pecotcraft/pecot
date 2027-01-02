@@ -1,0 +1,1 @@
+{"id":"7768539960b97e4992811f649901977a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/commands-shared/tests/board-view.test.ts#pruneArchivedItems 削除に失敗したカードと ID が文字列でないカードを、番号と理由を付けて 1 件ずつ警告として表示する","name":"削除に失敗したカードと ID が文字列でないカードを、番号と理由を付けて 1 件ずつ警告として表示する","status":"passed","testResultsByEnv":{"default":"5a45172264caa0da0ed5cec07e0db958"}}

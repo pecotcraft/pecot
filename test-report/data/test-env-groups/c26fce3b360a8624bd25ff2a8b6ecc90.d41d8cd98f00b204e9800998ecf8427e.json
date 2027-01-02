@@ -1,0 +1,1 @@
+{"id":"c26fce3b360a8624bd25ff2a8b6ecc90.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-runtime-environment.feature#クライアントが計画のコメントのテンプレートを読み取ると、npm パッケージを作成した commit のテンプレートを返す","name":"クライアントが計画のコメントのテンプレートを読み取ると、npm パッケージを作成した commit のテンプレートを返す","status":"passed","testResultsByEnv":{"default":"5be5e22707c73b9539141b9cdfa17dca"}}

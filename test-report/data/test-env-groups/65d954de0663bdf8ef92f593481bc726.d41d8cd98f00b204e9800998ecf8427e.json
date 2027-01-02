@@ -1,0 +1,1 @@
+{"id":"65d954de0663bdf8ef92f593481bc726.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-test.feature#PR の変更の影響を受けるテストスイートが実行されないと、必須のチェックが失敗する","name":"PR の変更の影響を受けるテストスイートが実行されないと、必須のチェックが失敗する","status":"passed","testResultsByEnv":{"default":"a1979a5cbc7d590e5fb02ed9ebf03a6f"}}

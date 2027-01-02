@@ -1,0 +1,1 @@
+{"id":"f2c2ccf3e16cfae69c61b4bb2d756859.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_issue_surface_workflow#test_has_no_node_setup_steps","name":"issue-surface-drift.yml は、Node.js の用意と依存の install の step を持たない","status":"passed","testResultsByEnv":{"default":"7d9878ea20864ce2395d78cf5fd25954"}}

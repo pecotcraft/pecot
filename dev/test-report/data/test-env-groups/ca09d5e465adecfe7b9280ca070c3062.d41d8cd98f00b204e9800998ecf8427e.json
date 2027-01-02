@@ -1,0 +1,1 @@
+{"id":"ca09d5e465adecfe7b9280ca070c3062.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-tools/features/pt-mcp-common.feature#プロファイル dev のリージョンと異なる us-east-1 を指定すると、us-east-1 のキューだけを返す","name":"プロファイル dev のリージョンと異なる us-east-1 を指定すると、us-east-1 のキューだけを返す","status":"passed","testResultsByEnv":{"default":"8832fbd4a5bf2650e7036fc2a4621dfd"}}

@@ -1,0 +1,1 @@
+{"id":"ba49c5853256a455492a9b3a4c140a7b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/docs-site-src:tests/validate.test.ts#validateRepository mcp_output fields のキーが最上位の properties と食い違うと、不足しているキーと余分なキーを報告する","name":"fields のキーが最上位の properties と食い違うと、不足しているキーと余分なキーを報告する","status":"passed","testResultsByEnv":{"default":"b859ea40f40929157ec11b4284e345f4"}}

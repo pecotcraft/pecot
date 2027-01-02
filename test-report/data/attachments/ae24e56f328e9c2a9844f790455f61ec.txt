@@ -1,0 +1,2 @@
+error: the plugin copies differ from actions/workflows: pecot-old.yml
+  run: pnpm --dir libs/actions run sync-templates --write

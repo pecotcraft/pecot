@@ -1,0 +1,1 @@
+{"id":"ed2185fb10be25c91eb81308fc9cc2a7.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-pr-restack.feature#追跡している `upper.txt` に commit していない変更があると、変更を維持して失敗を返す","name":"追跡している `upper.txt` に commit していない変更があると、変更を維持して失敗を返す","status":"passed","testResultsByEnv":{"default":"172c211d5f8735915e96516dac1e5224"}}

@@ -1,0 +1,1 @@
+{"id":"e7da891832eaf810b3d2febc94fddd84.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/mcp/tools/tests/drawio-export.test.ts#drawio_export CLAUDE_PLUGIN_ROOT を別ルートへ向けても、既定の icons root は同梱のまま","name":"CLAUDE_PLUGIN_ROOT を別ルートへ向けても、既定の icons root は同梱のまま","status":"passed","testResultsByEnv":{"default":"d5de48f07d8b2af99264f52ed3d2d8bf"}}

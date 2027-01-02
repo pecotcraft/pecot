@@ -1,0 +1,47 @@
+==> @pecot/tools-mcp 配布ツリーを構築 (version=6.0.3 / dry-run=false)
+==> pnpm install --frozen-lockfile (cwd=/tmp/ci-features-mcp-release-cRBTzb/repository)
+Scope: all 28 workspace projects
+✓ Lockfile passes supply-chain policies (verified 1s ago)
+Lockfile is up to date, resolution step is skipped
+Packages are copied from the content-addressable store to the virtual store.
+  Content-addressable store is at: /workspaces/base/pecot/node_modules/.pnpm-store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 1590, reused 1590, downloaded 0, added 1123
+Packages: +1695
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+Progress: resolved 1590, reused 1590, downloaded 0, added 1695, done
+
+devDependencies:
++ @cucumber/cucumber 13.3.0
++ @cucumber/gherkin 42.0.1
++ @cucumber/messages 34.2.1
++ @cucumber/tag-expressions 11.0.1
++ @eslint/js 10.0.1
++ @nx/devkit 24.0.7
++ @pecot/scenario-runs-src <- libs/scenario-runs
++ @pecot/textlint-rule-preset-ja-writing <- libs/ja-writing
++ @types/node 26.6.11
++ @vitest/coverage-v8 5.1.2
++ @vitest/eslint-plugin 1.6.28
++ allure 3.33.0
++ bats 1.13.0
++ bats-assert 2.2.4
++ bats-support 0.3.0
++ eslint 10.15.0
++ globals 17.14.0
++ nx 24.0.7
++ skills 1.10.1
++ typescript <- @typescript/typescript6 6.0.2
++ typescript7 <- typescript 7.0.2
++ vitest 5.1.2
++ yaml 2.9.1
+
+Done in 2.3s using pnpm v12.15.0
+==> pnpm --filter @pecot/pecot-tools-cli run build
+$ node --eval "require('node:fs').rmSync('dist', { recursive: true, force: true })"
+$ node bin/tsc.mjs -p tsconfig.build.json
+$ node --eval "require('node:fs').writeFileSync('dist/package.json', JSON.stringify({type:'module'}))"
+manifest 生成: @pecot/tools-mcp@6.0.3 / deps 3 件
+==> npm レジストリから依存を解決し、配布ツリーに同梱
+ERROR: OS か CPU を限定する依存は同梱できません:
+node_modules/fsevents

@@ -1,0 +1,1 @@
+{"id":"4e5b86f1a2ec5c0f56f8505b02fc1017.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-function-board-sync.feature#GitHub が 120 秒の待機を指定したレート制限のエラーを返すと、120 秒の経過の後に次のイベントのワークフローを起動する","name":"GitHub が 120 秒の待機を指定したレート制限のエラーを返すと、120 秒の経過の後に次のイベントのワークフローを起動する","status":"passed","testResultsByEnv":{"default":"e9b0f352ca941abdf8aa05bcd59814b1"}}

@@ -1,0 +1,1 @@
+{"id":"e81b4578093e4edd4c43867713df4163.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/file_validate.feature#レイアウトの仕様の YAML がスキーマに違反すると、編集していない YAML の違反も含めて、YAML の名前と違反の内容を通知する","name":"レイアウトの仕様の YAML がスキーマに違反すると、編集していない YAML の違反も含めて、YAML の名前と違反の内容を通知する","status":"passed","testResultsByEnv":{"default":"9575624f9056e466c906725287d0de47"}}

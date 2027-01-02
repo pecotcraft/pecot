@@ -1,0 +1,1 @@
+{"id":"8ba6879c591b39685a7267ddca639fd9.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_dependabot_commit_workflow#test_auto_merge_keeps_the_update_type_allowlist_without_dependency_names","name":"dependabot-auto-merge.yml は、更新の種類の許可リストを維持し、依存名の条件を持たない","status":"passed","testResultsByEnv":{"default":"0e5817049b6d8bec7dda2dcc9f9b4d28"}}

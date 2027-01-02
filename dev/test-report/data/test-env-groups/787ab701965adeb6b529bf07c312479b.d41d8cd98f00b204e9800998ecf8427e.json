@@ -1,0 +1,1 @@
+{"id":"787ab701965adeb6b529bf07c312479b.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-session-finish.feature#メインの worktree で片付けると、マージされた PR の変更が手元の `main` に反映される","name":"メインの worktree で片付けると、マージされた PR の変更が手元の `main` に反映される","status":"passed","testResultsByEnv":{"default":"4c1942686da47225f861ccc48081c906"}}

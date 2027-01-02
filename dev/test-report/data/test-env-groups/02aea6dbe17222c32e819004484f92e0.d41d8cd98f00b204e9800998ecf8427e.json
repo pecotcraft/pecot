@@ -1,0 +1,1 @@
+{"id":"02aea6dbe17222c32e819004484f92e0.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/mcp/tools/tests/drawio-search.test.ts#drawio_search 検索の語の前後に空白だけがあると、入力エラーになる","name":"検索の語の前後に空白だけがあると、入力エラーになる","status":"passed","testResultsByEnv":{"default":"61192bd72e3a5fea912d00bd2583fc4e"}}

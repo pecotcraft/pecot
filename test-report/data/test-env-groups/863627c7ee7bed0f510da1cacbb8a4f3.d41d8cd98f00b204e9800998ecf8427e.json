@@ -1,0 +1,1 @@
+{"id":"863627c7ee7bed0f510da1cacbb8a4f3.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/nx-release-src:tests/dependabot-plans.test.mjs#root の uv.lock を更新する PR は plan を作らず、「どの package にも当たらない」に数える","name":"root の uv.lock を更新する PR は plan を作らず、「どの package にも当たらない」に数える","status":"passed","testResultsByEnv":{"default":"2302b8217b920e8f61eb58f8e5a35f2d"}}

@@ -1,0 +1,23 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "unknown workflow template: foo\n  available: board-sync, review, handoff, github-ops"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"invalid-input\",\"detail\":\"unknown workflow template: foo\\n  available: board-sync, review, handoff, github-ops\"}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "invalid-input",
+    "detail": "unknown workflow template: foo\n  available: board-sync, review, handoff, github-ops"
+  },
+  "isError": true
+}

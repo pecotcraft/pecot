@@ -1,0 +1,1 @@
+{"id":"7e9d846e1e1b08af78f4fe3bc15fea1e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/project-check.test.ts#project_check Status に Triage だけがある と、不足する選択肢ごとに追加する位置を案内する","name":"Status に Triage だけがある と、不足する選択肢ごとに追加する位置を案内する","status":"passed","testResultsByEnv":{"default":"1194d9d73e393a271a0244b240c8f171"}}

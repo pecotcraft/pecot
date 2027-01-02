@@ -1,0 +1,1 @@
+{"id":"a21986dbe1478bb72bb97646fbc1b755.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_report_hierarchy#test_copy_keeps_step_name_cut_in_the_middle_of_emoji","name":"step の名前に絵文字の前半だけの文字があっても、同じ名前の step を持つ写しを作成する","status":"passed","testResultsByEnv":{"default":"a14d36c2ffeac45408f6b56929c63f3f"}}

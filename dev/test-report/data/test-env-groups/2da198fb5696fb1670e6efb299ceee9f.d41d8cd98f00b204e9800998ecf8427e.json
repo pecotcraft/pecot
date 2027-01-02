@@ -1,0 +1,1 @@
+{"id":"2da198fb5696fb1670e6efb299ceee9f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/domain/drawio/tests/shape-search.test.ts#searchShapes 英数字の語が無い「」を検索すると、空の配列を返す","name":"英数字の語が無い「」を検索すると、空の配列を返す","status":"passed","testResultsByEnv":{"default":"a55ad1c00dfeb3c2d2ecc3b8d3704f94"}}

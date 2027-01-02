@@ -1,0 +1,1 @@
+{"id":"532586328f4f2d0a2ea526bc3be07f8c.a6b596bd7f97e15e735b36ceed9b7875","fullName":"libs.ci.tests.test_allure_report_labels#test_xdist_writes_environment_properties_once","name":"xdist の worker 2 つで動かしても、libs/docs-site/docs/tests/conftest.py の conftest は environment.properties を 1 つ正しく書く","status":"passed","testResultsByEnv":{"default":"e47bac3460d042969a4492a549117f03"}}

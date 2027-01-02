@@ -1,0 +1,10 @@
+:iface-id: PA-TRACKER-SYNC
+:iface-plugin: pecot-actions
+:iface-kind: Action
+
+.. index:: pecotcraft/pecot/actions/tracker-sync
+
+tracker sync
+========================
+
+.. iface-defs:: pecot-actions PA-TRACKER-SYNC

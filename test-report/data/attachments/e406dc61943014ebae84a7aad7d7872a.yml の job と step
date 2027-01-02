@@ -1,0 +1,57 @@
+[
+  {
+    "id": "github-token",
+    "result": "skipped",
+    "steps": []
+  },
+  {
+    "id": "app",
+    "result": "success",
+    "steps": [
+      {
+        "name": "Checkout",
+        "outcome": "success",
+        "conclusion": "success",
+        "outputs": {},
+        "inputs": {
+          "persist-credentials": "false"
+        },
+        "log": ""
+      },
+      {
+        "name": "Generate GitHub App token",
+        "outcome": "skipped",
+        "conclusion": "skipped",
+        "outputs": {},
+        "inputs": {},
+        "log": ""
+      },
+      {
+        "name": "Run the operation",
+        "outcome": "success",
+        "conclusion": "success",
+        "outputs": {},
+        "inputs": {
+          "token": "",
+          "operation": "workflow-doctor",
+          "request-id": "r1",
+          "params": "{}",
+          "client-id": "Iv23li0000000000",
+          "private-key": "-----BEGIN RSA PRIVATE KEY-----\nMIIEowIBAAKCAQEArmR0AZKUdhif5dxmWWMyU8bdWImiDbeWDPo6gt1YHjgdYsu6\nYOfjnonO4lr94j/QDJD882uP4gen+Ddsmj0wJKesWQl1ICdZnwl1q1NJi/lFuqcE\nfO3DxyqtYiJFs99Qk8EYU35bTYdKnt+vi3FDXD5XfI6Vc2YwwoKMh2gYF3ru5xwY\nn5RYAXCOUPPA/8uvUIbInpmCwJ++BYlxIwcAKPdtykiKrh34AuUYxFn26I7jMQVY\n85Nkw+qW7QBbKx2r2bnbZ6o6cxE1QD1TWlrXhii9Cd3bIhwCzuGnbjOsOyamGES+\naD6ghhiskv413YJFMjC4IBVCga543dcTX+yhhQIDAQABAoIBAA8Lj46LLM+7dCAK\nkbHogvEDWRlIVnjEe+eGtwGPQwjoYnChjuTJXLPSw8x3eSvJwZMz9v6xKuqfKniZ\nn373BG5FIPNVg4tQmcTEtigfuVqgGMnvms2EXb2TCv5KYqUQAQ2ePREG962KnH90\nYNqw3NTadAXE71PTXyWIycLs0hdEWUqbn1MBiFjmVTUnR10TNoZPsx/aOyYPr/pp\nEqNkqp5yhdAPxAAMMx+TJ/val8awnFJKvYBjy+oGgEoMo8qNHLb7cQeTECYTtnE9\nxYssaKj0h4p9sN8Kg9bmfD/jIMzv+PIIxx0G7nm0VZVbLPasyGefDqsdd19OsbIq\nN1LhEAECgYEA4a3g0Uqe8lDB7JielywfJ7cWjHOQPOclBiIlBOFMy/dlcCZI2r9T\ngdm3DlzZtBYKAyp00hD97fthvBtVGpFlugwNYpCxYjhftakTZcL0xi71LiyMu0D4\nEIXLGLi9blCznF4beIELixrS9wwehjEUENsZqGmAETT7esHEFmpAxgECgYEAxdKX\nSTSAP3TLVTlaHtqHsRhjChx8affHDgCA5nxB8iDbPQC/HlQF0BewpDZNqEbde6ZB\nkmzNmDTR6y9C2WdrXjGjxzb032wNY3miDzw2K+bzD2gsTCC88fMi6VZ/W1flUvx1\n1Le/GtLUum5MhPAtaJKEzSWwJ+/3rb+H0+Nzw4UCgYAu54mjViQE7t3vQ6UqfEQZ\naAcqt9YRomTiinQxOHZSqh+OGJbpx/weL9bJCGlC8ZWxJMDU7C0qqiWdB/0/IVsI\nOPsLMlF7vYW+5t4eN0/SZO4WY7H4NT+Zh4U3pSXR6Ln71N9Ww1NX3QJd0EoDz+2A\nt1j01MCGUwG1eNI9amX+AQKBgG/5S/j75rwEeDO9Su279KKhky3eAe5ZeirKziuo\nmgtb3b0h9wxLsx6eyjWpJzvhIO0kpmkjfRxyiX/+OHCmwXeH0ZSp3uG4X7u21aya\nAG/JQjuuU6Sjw0+QuGors9sYXY4jqO7HMz0TqaX9WQLGkG1owhL9CkEQ67lFeLTP\nQm+hAoGBAJHCvin/t91G6s1w66g5ZsOopUMXs1sDYYLoxwMz1lg67hhgIbSVKJ3L\nUSa+Of7z1R1zP6NJQUtBtI+/bkfpN2MtgmyIcnxSxyfv3AS9FLGB8xzqB72KnEnE\nH0nxgi/7fZCp2qN4t+Fm4AXnNUrYYa+byWAL9r2o3bTSYTqFh1aw\n-----END RSA PRIVATE KEY-----\n",
+          "registered": "{\"variables\": { \"PECOT_WORKFLOW_APP_CLIENT_ID\": true, \"PECOT_BOARD_SYNC_USE_PAT\": false, \"PECOT_AGENT_ANTHROPIC_FEDERATION_RULE_ID\": false, \"PECOT_AGENT_ANTHROPIC_ORGANIZATION_ID\": false, \"PECOT_AGENT_ANTHROPIC_SERVICE_ACCOUNT_ID\": false, \"PECOT_AGENT_ANTHROPIC_WORKSPACE_ID\": false, \"PECOT_AGENT_APP_CLIENT_ID\": false, \"PECOT_BOARD_SYNC_APP_CLIENT_ID\": false }, \"secrets\": { \"PECOT_WORKFLOW_APP_PRIVATE_KEY\": true, \"PECOT_BOARD_SYNC_TOKEN\": false, \"CLAUDE_CODE_OAUTH_TOKEN\": true, \"PECOT_AGENT_APP_PRIVATE_KEY\": false, \"PECOT_BOARD_SYNC_APP_PRIVATE_KEY\": false }}"
+        },
+        "log": "::add-mask::-----BEGIN RSA PRIVATE KEY-----%0AMIIEowIBAAKCAQEArmR0AZKUdhif5dxmWWMyU8bdWImiDbeWDPo6gt1YHjgdYsu6%0AYOfjnonO4lr94j/QDJD882uP4gen+Ddsmj0wJKesWQl1ICdZnwl1q1NJi/lFuqcE%0AfO3DxyqtYiJFs99Qk8EYU35bTYdKnt+vi3FDXD5XfI6Vc2YwwoKMh2gYF3ru5xwY%0An5RYAXCOUPPA/8uvUIbInpmCwJ++BYlxIwcAKPdtykiKrh34AuUYxFn26I7jMQVY%0A85Nkw+qW7QBbKx2r2bnbZ6o6cxE1QD1TWlrXhii9Cd3bIhwCzuGnbjOsOyamGES+%0AaD6ghhiskv413YJFMjC4IBVCga543dcTX+yhhQIDAQABAoIBAA8Lj46LLM+7dCAK%0AkbHogvEDWRlIVnjEe+eGtwGPQwjoYnChjuTJXLPSw8x3eSvJwZMz9v6xKuqfKniZ%0An373BG5FIPNVg4tQmcTEtigfuVqgGMnvms2EXb2TCv5KYqUQAQ2ePREG962KnH90%0AYNqw3NTadAXE71PTXyWIycLs0hdEWUqbn1MBiFjmVTUnR10TNoZPsx/aOyYPr/pp%0AEqNkqp5yhdAPxAAMMx+TJ/val8awnFJKvYBjy+oGgEoMo8qNHLb7cQeTECYTtnE9%0AxYssaKj0h4p9sN8Kg9bmfD/jIMzv+PIIxx0G7nm0VZVbLPasyGefDqsdd19OsbIq%0AN1LhEAECgYEA4a3g0Uqe8lDB7JielywfJ7cWjHOQPOclBiIlBOFMy/dlcCZI2r9T%0Agdm3DlzZtBYKAyp00hD97fthvBtVGpFlugwNYpCxYjhftakTZcL0xi71LiyMu0D4%0AEIXLGLi9blCznF4beIELixrS9wwehjEUENsZqGmAETT7esHEFmpAxgECgYEAxdKX%0ASTSAP3TLVTlaHtqHsRhjChx8affHDgCA5nxB8iDbPQC/HlQF0BewpDZNqEbde6ZB%0AkmzNmDTR6y9C2WdrXjGjxzb032wNY3miDzw2K+bzD2gsTCC88fMi6VZ/W1flUvx1%0A1Le/GtLUum5MhPAtaJKEzSWwJ+/3rb+H0+Nzw4UCgYAu54mjViQE7t3vQ6UqfEQZ%0AaAcqt9YRomTiinQxOHZSqh+OGJbpx/weL9bJCGlC8ZWxJMDU7C0qqiWdB/0/IVsI%0AOPsLMlF7vYW+5t4eN0/SZO4WY7H4NT+Zh4U3pSXR6Ln71N9Ww1NX3QJd0EoDz+2A%0At1j01MCGUwG1eNI9amX+AQKBgG/5S/j75rwEeDO9Su279KKhky3eAe5ZeirKziuo%0Amgtb3b0h9wxLsx6eyjWpJzvhIO0kpmkjfRxyiX/+OHCmwXeH0ZSp3uG4X7u21aya%0AAG/JQjuuU6Sjw0+QuGors9sYXY4jqO7HMz0TqaX9WQLGkG1owhL9CkEQ67lFeLTP%0AQm+hAoGBAJHCvin/t91G6s1w66g5ZsOopUMXs1sDYYLoxwMz1lg67hhgIbSVKJ3L%0AUSa+Of7z1R1zP6NJQUtBtI+/bkfpN2MtgmyIcnxSxyfv3AS9FLGB8xzqB72KnEnE%0AH0nxgi/7fZCp2qN4t+Fm4AXnNUrYYa+byWAL9r2o3bTSYTqFh1aw%0A-----END RSA PRIVATE KEY-----\n::add-mask::ghs_issuedInstallationToken\nPECOT_RESULT {\"operation\":\"workflow-doctor\",\"request_id\":\"r1\",\"ok\":true,\"result\":{\"secrets\":{\"names\":[],\"complete\":true},\"variables\":{\"names\":[],\"complete\":true},\"workflows\":[{\"path\":\".github/workflows/pecot-board-sync.yml\",\"present\":false},{\"path\":\".github/workflows/pecot-review.yml\",\"present\":false},{\"path\":\".github/workflows/pecot-handoff.yml\",\"present\":false},{\"path\":\".github/workflows/pecot-github-ops.yml\",\"present\":false}],\"registered\":{\"secrets\":{\"PECOT_WORKFLOW_APP_PRIVATE_KEY\":true,\"PECOT_BOARD_SYNC_TOKEN\":false,\"CLAUDE_CODE_OAUTH_TOKEN\":true,\"PECOT_AGENT_APP_PRIVATE_KEY\":false,\"PECOT_BOARD_SYNC_APP_PRIVATE_KEY\":false},\"variables\":{\"PECOT_WORKFLOW_APP_CLIENT_ID\":true,\"PECOT_BOARD_SYNC_USE_PAT\":false,\"PECOT_AGENT_ANTHROPIC_FEDERATION_RULE_ID\":false,\"PECOT_AGENT_ANTHROPIC_ORGANIZATION_ID\":false,\"PECOT_AGENT_ANTHROPIC_SERVICE_ACCOUNT_ID\":false,\"PECOT_AGENT_ANTHROPIC_WORKSPACE_ID\":false,\"PECOT_AGENT_APP_CLIENT_ID\":false,\"PECOT_BOARD_SYNC_APP_CLIENT_ID\":false}},\"installation\":{\"permissions\":{\"secrets\":\"read\",\"actions_variables\":\"read\",\"metadata\":\"read\"}}}}\n"
+      }
+    ]
+  },
+  {
+    "id": "attach",
+    "result": "skipped",
+    "steps": []
+  },
+  {
+    "id": "render",
+    "result": "skipped",
+    "steps": []
+  }
+]

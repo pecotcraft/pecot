@@ -1,0 +1,1 @@
+{"id":"fe605ee00968d9d447ad1b4a9bab2176.25d5a1c9319eec7d7b3a99a3b2a8d8b1","fullName":".githooks.tests.test_check_test_feature#test_other_forms_are_not_counted","name":"1 件のテストだけに付けた allure.featureは、機能の指定に数えず、失敗で終わる","status":"passed","testResultsByEnv":{"default":"e37cf868efc7bc03e14056ca75fc7133"}}

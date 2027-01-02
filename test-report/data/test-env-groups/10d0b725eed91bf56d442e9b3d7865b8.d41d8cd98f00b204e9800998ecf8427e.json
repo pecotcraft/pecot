@@ -1,0 +1,1 @@
+{"id":"10d0b725eed91bf56d442e9b3d7865b8.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pecot-workflow-external-interface.feature#リポジトリに、owner の無い `invalid` を指定すると、`owner/repo` の形式を案内する","name":"リポジトリに、owner の無い `invalid` を指定すると、`owner/repo` の形式を案内する","status":"passed","testResultsByEnv":{"default":"19eb20b554473dcc49a13de7f30e57b9"}}

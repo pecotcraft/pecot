@@ -1,0 +1,1 @@
+{"id":"6280b3365c899cc0b434e54069600808.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_ruleset_main#test_codeql_runs_on_pull_requests_to_any_base","name":"codeql.yml の pull_request は、base のブランチで絞らずにすべての PR で動く","status":"passed","testResultsByEnv":{"default":"087465b3e42c1ecae9114781bba3c78d"}}

@@ -1,0 +1,1 @@
+{"id":"4150fd55be0df43820dad1a78c4c41c0.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-common.feature#既定のブランチに `pecot-github-ops.yml` が無いと、`workflow_install` の呼び出しを案内する","name":"既定のブランチに `pecot-github-ops.yml` が無いと、`workflow_install` の呼び出しを案内する","status":"passed","testResultsByEnv":{"default":"08b49c2928c065dbc2a93139d60aa0c3"}}

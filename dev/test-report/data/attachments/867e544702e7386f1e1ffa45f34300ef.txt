@@ -1,0 +1,1 @@
+repos/pecotcraft/pecot/actions/runs/700/attempts/2 の要求が一時的なエラーになったので、1 秒後に再送する: gh: Bad Gateway (HTTP 502)

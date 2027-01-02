@@ -1,0 +1,1 @@
+{"id":"5263057bb53710788a2e773d5c366c18.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/issue_judge.feature#ボードに pecot-lane の欄が無いと、件数を返さない","name":"ボードに pecot-lane の欄が無いと、件数を返さない","status":"passed","testResultsByEnv":{"default":"3fd2f3df99989f7842fc175d94a02877"}}

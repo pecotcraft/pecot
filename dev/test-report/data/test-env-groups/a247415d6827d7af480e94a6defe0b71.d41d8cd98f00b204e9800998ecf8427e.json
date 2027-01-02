@@ -1,0 +1,1 @@
+{"id":"a247415d6827d7af480e94a6defe0b71.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_report_generate#test_real_allure_appends_a_line_per_report","name":"本物の allure でレポートを作るたびに、履歴を 1 行ずつ追記する","status":"passed","testResultsByEnv":{"default":"be5112b0e9a8a0cc497e22425f521ed8"}}

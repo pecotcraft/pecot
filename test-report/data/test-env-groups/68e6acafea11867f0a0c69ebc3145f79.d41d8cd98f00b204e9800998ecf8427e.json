@@ -1,0 +1,1 @@
+{"id":"68e6acafea11867f0a0c69ebc3145f79.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/githooks-src:features/check-features.feature#Rule の外の識別子と、1 つの Rule の 2 つ目の識別子があると、commit を中止する","name":"Rule の外の識別子と、1 つの Rule の 2 つ目の識別子があると、commit を中止する","status":"passed","testResultsByEnv":{"default":"20645e729c482ffefd63c1e468375bda"}}

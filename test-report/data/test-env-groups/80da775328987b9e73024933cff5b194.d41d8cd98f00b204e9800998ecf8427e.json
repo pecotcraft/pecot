@@ -1,0 +1,1 @@
+{"id":"80da775328987b9e73024933cff5b194.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/review-finish.test.ts#willReviewOnPush PR のコメントが「レビューの停止のコメント」の場合に、次の push でレビューするかを返す","name":"PR のコメントが「レビューの停止のコメント」の場合に、次の push でレビューするかを返す","status":"passed","testResultsByEnv":{"default":"686b6e498bd8ad5785984d77146e21cf"}}

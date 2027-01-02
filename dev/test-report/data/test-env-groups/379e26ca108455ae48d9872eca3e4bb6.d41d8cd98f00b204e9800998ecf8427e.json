@@ -1,0 +1,1 @@
+{"id":"379e26ca108455ae48d9872eca3e4bb6.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/project-activate.test.ts#project_activate pecot-status と旧い名前の進行の欄が両方あるボードでも、pecot-status の欄で同期する","name":"pecot-status と旧い名前の進行の欄が両方あるボードでも、pecot-status の欄で同期する","status":"passed","testResultsByEnv":{"default":"6515b0a915dd8e17be2a0f9d34499faf"}}

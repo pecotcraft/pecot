@@ -1,0 +1,1 @@
+{"id":"4501b541983d48dff6e70384a9d9d04b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/living-docs-src:tests/step.test.ts#stepSync NX_TASK_TARGET_TARGET が空だと、step を送らずに本体の値を返す","name":"NX_TASK_TARGET_TARGET が空だと、step を送らずに本体の値を返す","status":"passed","testResultsByEnv":{"default":"f47c704877cb74b0310480d285adf203"}}

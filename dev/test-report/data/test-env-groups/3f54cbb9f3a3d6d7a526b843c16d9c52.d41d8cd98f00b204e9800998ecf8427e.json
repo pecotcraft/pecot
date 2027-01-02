@@ -1,0 +1,1 @@
+{"id":"3f54cbb9f3a3d6d7a526b843c16d9c52.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-pr-wait.feature#GitHub Actions が CI を実行中の PR で CI の完了を待つと、CI の完了の後に、CI の成功を返す","name":"GitHub Actions が CI を実行中の PR で CI の完了を待つと、CI の完了の後に、CI の成功を返す","status":"passed","testResultsByEnv":{"default":"07153b1c53ffc71bac8b6e4edce6560e"}}

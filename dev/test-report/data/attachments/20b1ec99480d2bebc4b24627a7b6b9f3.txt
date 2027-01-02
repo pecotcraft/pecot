@@ -1,0 +1,2 @@
+warning: board is not decided: invalid config file: /tmp/pecot-project-qUR829/.pecot/config/outside.json: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+  fix the config file

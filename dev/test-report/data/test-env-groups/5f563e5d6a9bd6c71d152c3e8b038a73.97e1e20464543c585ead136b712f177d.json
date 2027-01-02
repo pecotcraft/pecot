@@ -1,0 +1,1 @@
+{"id":"5f563e5d6a9bd6c71d152c3e8b038a73.97e1e20464543c585ead136b712f177d","fullName":"tools.ci.tests.test_report_generate#test_unreadable_history_is_emptied_with_notice","name":"履歴に読めない行(broken)があると、履歴を空にして、通知する","status":"passed","testResultsByEnv":{"default":"8d4f98884ce0e690a3199935b045dced"}}

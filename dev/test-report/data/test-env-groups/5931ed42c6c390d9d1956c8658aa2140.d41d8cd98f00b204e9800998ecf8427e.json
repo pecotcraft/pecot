@@ -1,0 +1,1 @@
+{"id":"5931ed42c6c390d9d1956c8658aa2140.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pv-mcp-slide-create.feature#テーマの依存のインストールが失敗すると、依存をインストールできないことを伝えるエラーを返す","name":"テーマの依存のインストールが失敗すると、依存をインストールできないことを伝えるエラーを返す","status":"passed","testResultsByEnv":{"default":"201e394139738ebce35e893ea0d2976d"}}

@@ -1,0 +1,1 @@
+{"id":"43c41de5edbf63d0fa60e1c3385dc60c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/aws_sso_login.feature#承認の URL の発行の前にログインの開始をキャンセルしても、ログインの状態から URL とコードを取得できる","name":"承認の URL の発行の前にログインの開始をキャンセルしても、ログインの状態から URL とコードを取得できる","status":"passed","testResultsByEnv":{"default":"0e3e2891faac7c99cf16eb11d2da3030"}}

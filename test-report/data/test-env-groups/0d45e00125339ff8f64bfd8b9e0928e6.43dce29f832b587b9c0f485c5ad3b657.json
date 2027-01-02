@@ -1,0 +1,1 @@
+{"id":"0d45e00125339ff8f64bfd8b9e0928e6.43dce29f832b587b9c0f485c5ad3b657","fullName":"@pecot/pecot-workflow-plugin:features/pecot-workflow-external-interface.feature#Epic を作成するリポジトリの設定を取得すると、最初の text に設定の値の 1 行を返す（未設定）","name":"Epic を作成するリポジトリの設定を取得すると、最初の text に設定の値の 1 行を返す（未設定）","status":"passed","testResultsByEnv":{"default":"5bfc54b143380049ab6f902fefb5a4fa"}}

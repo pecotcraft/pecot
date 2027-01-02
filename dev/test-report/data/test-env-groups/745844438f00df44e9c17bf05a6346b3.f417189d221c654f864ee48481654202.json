@@ -1,0 +1,1 @@
+{"id":"745844438f00df44e9c17bf05a6346b3.f417189d221c654f864ee48481654202","fullName":"tools.ci.tests.test_report_lanes#test_results_path_shape","name":"テストスイート scenario-runs:test-features の results は、project のルート配下の決まった形にする","status":"passed","testResultsByEnv":{"default":"e1ce20839b55f0b172de7ef62916cd6e"}}

@@ -1,0 +1,1 @@
+WARNING: 機能の識別子が無いテストの結果が 1 件あります: features/issue_check.feature#本文に見出しが無いと、足りない見出しを返す

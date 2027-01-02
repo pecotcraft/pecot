@@ -1,0 +1,1 @@
+{"id":"132a15e242ad03edd73e2be0a101ca36.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-migration.feature#pecot-workflow が同梱する workflow-core にコミットしていない変更があると、ファイルのパスを表示して失敗する","name":"pecot-workflow が同梱する workflow-core にコミットしていない変更があると、ファイルのパスを表示して失敗する","status":"passed","testResultsByEnv":{"default":"8d5a4903c4dc83cd9516ed053cd8c471"}}

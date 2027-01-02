@@ -1,0 +1,27 @@
+[
+  {
+    "id": "finish",
+    "result": "success",
+    "steps": [
+      {
+        "name": "Checkout",
+        "outcome": "success",
+        "conclusion": "success",
+        "outputs": {},
+        "inputs": {},
+        "log": ""
+      },
+      {
+        "name": "Finish the merged PR",
+        "outcome": "success",
+        "conclusion": "success",
+        "outputs": {},
+        "inputs": {
+          "token": "issues-token",
+          "pr": "21"
+        },
+        "log": "::add-mask::issues-token\nunchanged: Issue #12 (already closed)\ncount: Issues to close: 0\n"
+      }
+    ]
+  }
+]

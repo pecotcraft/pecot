@@ -1,0 +1,1 @@
+{"id":"066b9f5f0d7c71dcc8bb9f10f51a9761.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_pages_store#test_publish_cli_takes_tar_and_writes_changed","name":"`publish` コマンドは、tar を受け取り、変更の有無を `GITHUB_OUTPUT` に書く","status":"passed","testResultsByEnv":{"default":"ffacae89b722965b72763e1c2ddd1cba"}}

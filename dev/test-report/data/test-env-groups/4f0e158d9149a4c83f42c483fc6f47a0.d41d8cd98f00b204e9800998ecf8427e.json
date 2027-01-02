@@ -1,0 +1,1 @@
+{"id":"4f0e158d9149a4c83f42c483fc6f47a0.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:packages/pecot-actions/features/pa-action-common.feature#GraphQL API のレート制限の残りが 0 だと、ボードを読み取らずに、step は失敗する","name":"GraphQL API のレート制限の残りが 0 だと、ボードを読み取らずに、step は失敗する","status":"passed","testResultsByEnv":{"default":"5424ffe8b91afd20d27a79249683e0c0"}}

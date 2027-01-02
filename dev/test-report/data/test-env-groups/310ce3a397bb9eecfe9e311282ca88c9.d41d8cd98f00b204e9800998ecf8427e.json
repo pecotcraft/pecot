@@ -1,0 +1,1 @@
+{"id":"310ce3a397bb9eecfe9e311282ca88c9.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pv-command-pecot-text-lint.feature#箇条書きの項目の中のコードブロックに `**重要**: 値` があると、違反を報告しない","name":"箇条書きの項目の中のコードブロックに `**重要**: 値` があると、違反を報告しない","status":"passed","testResultsByEnv":{"default":"b792db7cbc46024ef5a57febb562fcc3"}}

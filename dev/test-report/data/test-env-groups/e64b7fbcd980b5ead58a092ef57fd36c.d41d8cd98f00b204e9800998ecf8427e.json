@@ -1,0 +1,1 @@
+{"id":"e64b7fbcd980b5ead58a092ef57fd36c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/merge-trace.test.ts#変更が開発ブランチに無い前提と、ほかの前提の組み合わせ ほかの前提がスタックできない場合の判定を確認する","name":"ほかの前提がスタックできない場合の判定を確認する","status":"passed","testResultsByEnv":{"default":"2a5ce1c66779a5f2d8da7072003e542f"}}

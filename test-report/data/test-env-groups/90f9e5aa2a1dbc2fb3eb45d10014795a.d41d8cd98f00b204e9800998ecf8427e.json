@@ -1,0 +1,1 @@
+{"id":"90f9e5aa2a1dbc2fb3eb45d10014795a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pr_check.feature#本文に `Closes` が無いと、`Closes #12` を追加するように案内する","name":"本文に `Closes` が無いと、`Closes #12` を追加するように案内する","status":"passed","testResultsByEnv":{"default":"6753f6e9c2e3ff6b3bfe4f4c0ecb77ba"}}

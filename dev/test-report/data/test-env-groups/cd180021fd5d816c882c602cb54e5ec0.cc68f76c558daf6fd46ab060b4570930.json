@@ -1,0 +1,1 @@
+{"id":"cd180021fd5d816c882c602cb54e5ec0.cc68f76c558daf6fd46ab060b4570930","fullName":"tools.ci.tests.test_sandbox_repo#test_create_resends_after_transient_error","name":"create は、main の読み取りに 409 が 1 回返ると、同じ要求を 1 秒後に再送して作成を完了する","status":"passed","testResultsByEnv":{"default":"d7df7ad67649aba14fbe200c0bb8084b"}}

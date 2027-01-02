@@ -1,0 +1,1 @@
+{"id":"9fddfc187d356da7261d7e1b6973b36f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/slide_convert.feature#スライドを追加してから、前回の変換の結果を再利用せずに変換すると、総数を表示するほかのスライドも変換し直す","name":"スライドを追加してから、前回の変換の結果を再利用せずに変換すると、総数を表示するほかのスライドも変換し直す","status":"passed","testResultsByEnv":{"default":"1c2fbdb32aa5230acfa701c17b3ce956"}}

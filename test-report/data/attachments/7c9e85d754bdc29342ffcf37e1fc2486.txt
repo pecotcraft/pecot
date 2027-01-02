@@ -1,0 +1,4 @@
+graph --file=/tmp/pytest-of-vscode/pytest-0/popen-gw2/test_stack_unreadable_sha_fall1/repo/.pecot/tmp/nx-lanes.NP04uu/graph.json
+ENV NO_COLOR=1 LEGACY=unset
+affected -t test,test-hooks,test-skills --base=3b948617d7edf445026f1e6775758dbdd535d446 --head=3b948617d7edf445026f1e6775758dbdd535d446 --graph=/tmp/pytest-of-vscode/pytest-0/popen-gw2/test_stack_unreadable_sha_fall1/repo/.pecot/tmp/list-test-lanes.27GARB/tasks-graph-pr.json
+ENV NO_COLOR=1 LEGACY=unset

@@ -1,0 +1,1 @@
+{"id":"fab966d7d55ae211fa64810ec1dfa136.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/drawio_export.feature#出力先に architecture.svg を指定すると、同じディレクトリに architecture.pdf も作成する","name":"出力先に architecture.svg を指定すると、同じディレクトリに architecture.pdf も作成する","status":"passed","testResultsByEnv":{"default":"63824d5d23c582cfa906a5f15a0b9bab"}}

@@ -1,0 +1,26 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "could not create the work directory: [Errno 20] Not a directory: '/tmp/pecot-parity-AvEMoK/demo/.pecot/work/12'"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"other\",\"detail\":\"could not create the work directory: [Errno 20] Not a directory: '/tmp/pecot-parity-AvEMoK/demo/.pecot/work/12'\",\"repository\":\"acme/demo\",\"base\":\"main\",\"issue\":\"acme/demo/12\"}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "other",
+    "detail": "could not create the work directory: [Errno 20] Not a directory: '/tmp/pecot-parity-AvEMoK/demo/.pecot/work/12'",
+    "repository": "acme/demo",
+    "base": "main",
+    "issue": "acme/demo/12"
+  },
+  "isError": true
+}

@@ -1,0 +1,1 @@
+{"id":"70749c05cfd5df26ba9c062890530e33.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/project-check.test.ts#project_check Status に Done だけがある と、不足する選択肢ごとに追加する位置を案内する","name":"Status に Done だけがある と、不足する選択肢ごとに追加する位置を案内する","status":"passed","testResultsByEnv":{"default":"642b1675a1e4ce4f83e1ee87ef4be3ab"}}

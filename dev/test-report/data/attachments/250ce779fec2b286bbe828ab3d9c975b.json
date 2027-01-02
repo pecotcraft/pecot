@@ -1,0 +1,37 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "project_fields.pecot-status: the column at creation is Backlog (given: Ready)"
+    },
+    {
+      "type": "text",
+      "text": "{\"problems\":[{\"field\":\"project_fields.pecot-status\",\"code\":\"column\",\"message\":\"the column at creation is Backlog (given: Ready)\",\"candidates\":[\"Backlog\"]}],\"plan\":[{\"key\":\"issues[0]\",\"blockedBy\":[],\"approach\":\"alone\"}]}"
+    }
+  ],
+  "structuredContent": {
+    "problems": [
+      {
+        "field": "project_fields.pecot-status",
+        "code": "column",
+        "message": "the column at creation is Backlog (given: Ready)",
+        "candidates": [
+          "Backlog"
+        ]
+      }
+    ],
+    "plan": [
+      {
+        "key": "issues[0]",
+        "blockedBy": [],
+        "approach": "alone"
+      }
+    ]
+  }
+}

@@ -1,0 +1,1 @@
+{"id":"1e5edeb12b69b1b2f3845d27ce4682d4.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_board_sync#test_workflow_file_variables_name_existing_workflows","name":"関数が起動するワークフローの環境変数は、存在するワークフローのファイル名にする","status":"passed","testResultsByEnv":{"default":"7b01a30ac8f8c8e3908b6637a47f2b3e"}}

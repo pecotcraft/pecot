@@ -1,0 +1,1 @@
+{"id":"7c46b77659b5de5f04f4525b388921d5.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-app-create.feature#組織 acme の `acme/a` で使用する App を作成すると、組織 acme の作成画面を開く","name":"組織 acme の `acme/a` で使用する App を作成すると、組織 acme の作成画面を開く","status":"passed","testResultsByEnv":{"default":"c4df8f480545c012353d3e0b6ed013b4"}}

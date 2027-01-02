@@ -1,0 +1,1 @@
+{"id":"60de2402843bfae39493dc087a961dc4.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-workflow-deploy-board-sync.feature#失敗を知らせる Issue が開いている間に次の更新も失敗すると、同じ Issue にコメントを追加する","name":"失敗を知らせる Issue が開いている間に次の更新も失敗すると、同じ Issue にコメントを追加する","status":"passed","testResultsByEnv":{"default":"2c361a07a3359b5409fd27ae26dcfd7b"}}

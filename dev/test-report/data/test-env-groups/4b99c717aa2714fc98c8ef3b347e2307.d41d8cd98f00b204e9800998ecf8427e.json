@@ -1,0 +1,1 @@
+{"id":"4b99c717aa2714fc98c8ef3b347e2307.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:packages/pecot-actions/features/pa-action-common.feature#エラーの応答に待機の指示が無く、レート制限の残りが 4000 だと、エラーを受信した時刻の 60 秒後を、再実行できる時刻に出力する","name":"エラーの応答に待機の指示が無く、レート制限の残りが 4000 だと、エラーを受信した時刻の 60 秒後を、再実行できる時刻に出力する","status":"passed","testResultsByEnv":{"default":"ce459930a47ab816e1699653bf155570"}}

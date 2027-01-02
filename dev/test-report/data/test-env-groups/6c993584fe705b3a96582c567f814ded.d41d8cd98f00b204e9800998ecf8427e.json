@@ -1,0 +1,1 @@
+{"id":"6c993584fe705b3a96582c567f814ded.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_check_ci_result#test_lint_run_requires_checks_lint","name":"lint を実行する設定では、checks の 4 つのジョブが成功していないと失敗で終わる","status":"passed","testResultsByEnv":{"default":"29d42e7f7184e0a644ec5554e42c200f"}}

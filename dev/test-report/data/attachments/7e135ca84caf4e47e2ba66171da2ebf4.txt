@@ -1,0 +1,5 @@
+ERROR: ツールの件数は、定義から計算してください
+  - plugins/p/cli/src/mcp/tests/server.test.ts:2: 3 ツール
+  定義した配列の length と比べ、テストの名前やコメントからは件数を削除します。
+
+決まりは .claude/rules/repo-root-layout.md の「project の中のディレクトリ」にあります。

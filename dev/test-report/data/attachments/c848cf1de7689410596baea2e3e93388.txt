@@ -1,0 +1,5 @@
+ERROR: 1 つのファイルに定義できるツールは 1 つです
+  - plugins/p/cli/src/mcp/tools/a-get.ts: a_get, b_get
+  ツールごとに、別のファイルで定義します。
+
+決まりは .claude/rules/repo-root-layout.md の「project の中のディレクトリ」にあります。

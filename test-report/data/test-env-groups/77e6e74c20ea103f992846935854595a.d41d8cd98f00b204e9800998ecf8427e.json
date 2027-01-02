@@ -1,0 +1,1 @@
+{"id":"77e6e74c20ea103f992846935854595a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/domain/parallel-assign.test.ts#isExclusive と mainFileLocks @sandbox-exclusive のとき、重ねないかと、main に置くファイルの名前を返す","name":"@sandbox-exclusive のとき、重ねないかと、main に置くファイルの名前を返す","status":"passed","testResultsByEnv":{"default":"a89b75422ebb7434873fcbe6c113bfd3"}}

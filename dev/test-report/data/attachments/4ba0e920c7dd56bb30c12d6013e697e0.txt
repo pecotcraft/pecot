@@ -1,0 +1,7 @@
+::add-mask::github_pat_attach
+::add-mask::github-token-of-the-run
+PECOT_RESULT {"operation":"pr-attach","request_id":"okg1ir9n","ok":false,"error":{"kind":"github-auth","message":"gh pr view failed (exit 1): HTTP 401: Bad credentials (https://api.github.com/graphql)\nTry authenticating with:  gh auth login\nthe token is expired or revoked; update the secret PECOT_ATTACH_TOKEN with a new fine-grained personal access token"}}
+::error::exit code 1
+error: gh pr view failed (exit 1): HTTP 401: Bad credentials (https://api.github.com/graphql)
+Try authenticating with:  gh auth login
+the token is expired or revoked; update the secret PECOT_ATTACH_TOKEN with a new fine-grained personal access token

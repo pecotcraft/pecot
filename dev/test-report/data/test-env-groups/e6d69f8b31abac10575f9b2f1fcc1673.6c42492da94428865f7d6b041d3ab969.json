@@ -1,0 +1,1 @@
+{"id":"e6d69f8b31abac10575f9b2f1fcc1673.6c42492da94428865f7d6b041d3ab969","fullName":"tools.ci.tests.test_publish_npm_workflow#test_dev_targets_maps_changed_files_to_plugins","name":"変更ファイルが ['tools/docs-site/x.ts', 'plugins/pecot-toolsx/a'] のとき、`dev-targets.mjs` は対象のプラグインを [] に決める","status":"passed","testResultsByEnv":{"default":"3d746653ce5591f3528bf05a03e38bb7"}}

@@ -1,0 +1,1 @@
+{"id":"d28f6e611f11f4f07b07f7dc3459be8c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/interface/file-lint.test.ts#file_lint 編集したファイル自体がリンク のときも、違反を知らせる","name":"編集したファイル自体がリンク のときも、違反を知らせる","status":"passed","testResultsByEnv":{"default":"c467919b8a19b94dfe68fc1f0dff7aa6"}}

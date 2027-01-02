@@ -1,0 +1,1 @@
+{"id":"35df7e142d4e617ee71b7a465db0b435.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:tests/interface/github-ops/rate-limit.test.ts#github ops 接続が切れてレート制限の残りを読めないとき、token を渡した workflow-doctor は、名前の一覧を返す","name":"接続が切れてレート制限の残りを読めないとき、token を渡した workflow-doctor は、名前の一覧を返す","status":"passed","testResultsByEnv":{"default":"0348d51e4625d39b2660e943c791a4ff"}}

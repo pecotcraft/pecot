@@ -1,0 +1,25 @@
+{
+  "arguments": {
+    "queue_url": "https://sqs.ap-northeast-1.amazonaws.com/123456789012/order-events",
+    "attribute_names": [
+      "ApproximateNumberOfMessages"
+    ]
+  },
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "aws_sqs_get_queue_attributes succeeded"
+      },
+      {
+        "type": "text",
+        "text": "{\"Attributes\":{\"ApproximateNumberOfMessages\":\"3\"}}"
+      }
+    ],
+    "structuredContent": {
+      "Attributes": {
+        "ApproximateNumberOfMessages": "3"
+      }
+    }
+  }
+}

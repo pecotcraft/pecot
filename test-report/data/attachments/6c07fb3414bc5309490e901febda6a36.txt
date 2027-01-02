@@ -1,0 +1,1 @@
+error: pecotcraft/pecot の libs/ci/src/sandbox-ops.yml を読めない: gh: Server Error (HTTP 500)

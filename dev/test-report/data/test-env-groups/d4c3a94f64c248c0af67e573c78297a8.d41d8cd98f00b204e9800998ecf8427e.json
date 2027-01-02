@@ -1,0 +1,1 @@
+{"id":"d4c3a94f64c248c0af67e573c78297a8.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/pr-check.test.ts#pr_check スタックした base 親 PR がマージ済みで base が開発ブランチ だと、problem の無い結果を返す","name":"親 PR がマージ済みで base が開発ブランチ だと、problem の無い結果を返す","status":"passed","testResultsByEnv":{"default":"3c93147d336a3ceba2dc6ca99ff4f2fc"}}

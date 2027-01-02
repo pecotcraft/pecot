@@ -1,0 +1,1 @@
+{"id":"60666d32b35c05a75da2bddc82d01955.7f3a9161e336eeab4ec420bf28ad54b8","fullName":".githooks.tests.test_check_tool_files#test_multiple_definitions_block","name":"input と output があるオブジェクトの定義が 1 つのファイルに 2 つあると、パスと名前を出力して失敗で終わる","status":"passed","testResultsByEnv":{"default":"45dbf8dadfa1e4fc0cb30570da7d543c"}}

@@ -1,0 +1,10 @@
+:iface-id: PV-MCP-SKILL_READ
+:iface-plugin: pecot-visual
+:iface-kind: MCP
+
+.. index:: skill_read
+
+Read bundled skill
+====================================
+
+.. iface-defs:: pecot-visual PV-SKILL-READ

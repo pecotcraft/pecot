@@ -1,0 +1,1 @@
+{"id":"4ebd555a4e9752c45175196a7f023d86.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/session-start-hook.feature#設定ファイルを管理の対象にしていない、git が追跡していない `.pecot/.gitignore` があると、上書きする","name":"設定ファイルを管理の対象にしていない、git が追跡していない `.pecot/.gitignore` があると、上書きする","status":"passed","testResultsByEnv":{"default":"aaca065fd3eda88014f6b177d17b380b"}}

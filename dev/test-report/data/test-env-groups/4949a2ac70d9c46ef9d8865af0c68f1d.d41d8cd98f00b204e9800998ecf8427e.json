@@ -1,0 +1,1 @@
+{"id":"4949a2ac70d9c46ef9d8865af0c68f1d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/forward-request.test.ts#forwardRequest とレート制限の記録のファイル 403 の 1 次のレート制限 のエラーが返ると、レート制限を記録し、次の要求を送信しない","name":"403 の 1 次のレート制限 のエラーが返ると、レート制限を記録し、次の要求を送信しない","status":"passed","testResultsByEnv":{"default":"5858497f6a245a0282a7e10bd9d09e10"}}

@@ -1,0 +1,106 @@
+[
+  {
+    "run": {
+      "id": 53320585391,
+      "displayTitle": "pecot github-ops project-fields cuj-a7e273db-1",
+      "event": "workflow_dispatch",
+      "status": "completed",
+      "conclusion": "success",
+      "headBranch": "cuj/53319861395-251q/template-pecot-github-ops",
+      "createdAt": "2027-01-02T15:53:51Z",
+      "updatedAt": "2027-01-02T15:54:03Z"
+    },
+    "result": {
+      "operation": "project-fields",
+      "request_id": "cuj-a7e273db-1",
+      "ok": true,
+      "result": {
+        "project": 386,
+        "applied": 1,
+        "fields": [
+          {
+            "name": "Title",
+            "id": "PVTF_lADOFO6i_s4Bx672zhvw4Bk"
+          },
+          {
+            "name": "Assignees",
+            "id": "PVTF_lADOFO6i_s4Bx672zhvw4Bo"
+          },
+          {
+            "name": "Status",
+            "id": "PVTSSF_lADOFO6i_s4Bx672zhvw4Bs",
+            "options": [
+              {
+                "name": "Todo",
+                "id": "f75ad846"
+              },
+              {
+                "name": "In Progress",
+                "id": "47fc9ee4"
+              },
+              {
+                "name": "Done",
+                "id": "98236657"
+              }
+            ]
+          },
+          {
+            "name": "Labels",
+            "id": "PVTF_lADOFO6i_s4Bx672zhvw4Bw"
+          },
+          {
+            "name": "Linked pull requests",
+            "id": "PVTF_lADOFO6i_s4Bx672zhvw4B0"
+          },
+          {
+            "name": "Milestone",
+            "id": "PVTF_lADOFO6i_s4Bx672zhvw4B4"
+          },
+          {
+            "name": "Repository",
+            "id": "PVTF_lADOFO6i_s4Bx672zhvw4B8"
+          },
+          {
+            "name": "Reviewers",
+            "id": "PVTF_lADOFO6i_s4Bx672zhvw4CE"
+          },
+          {
+            "name": "Parent issue",
+            "id": "PVTF_lADOFO6i_s4Bx672zhvw4CI"
+          },
+          {
+            "name": "Sub-issues progress",
+            "id": "PVTF_lADOFO6i_s4Bx672zhvw4CM"
+          },
+          {
+            "name": "Created",
+            "id": "PVTF_lADOFO6i_s4Bx672zhvw4CQ"
+          },
+          {
+            "name": "Updated",
+            "id": "PVTF_lADOFO6i_s4Bx672zhvw4CU"
+          },
+          {
+            "name": "Closed",
+            "id": "PVTF_lADOFO6i_s4Bx672zhvw4CY"
+          },
+          {
+            "name": "cuj-size",
+            "id": "PVTSSF_lADOFO6i_s4Bx672zhvw4G0",
+            "options": [
+              {
+                "name": "S",
+                "id": "b1ebe6cb"
+              },
+              {
+                "name": "M",
+                "id": "f4991796"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "isRerun": false
+  }
+]

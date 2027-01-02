@@ -1,0 +1,23 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": ".pecot-base records integration/demo, which is deleted: read its PRs with list_pull_requests (owner acme, repo demo, head acme:integration/demo, state all) and add them to the PRs in reads.pull_requests\n  if it returns no PR, ask the user which branch to use as the base"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"invalid-input\",\"detail\":\".pecot-base records integration/demo, which is deleted: read its PRs with list_pull_requests (owner acme, repo demo, head acme:integration/demo, state all) and add them to the PRs in reads.pull_requests\\n  if it returns no PR, ask the user which branch to use as the base\"}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "invalid-input",
+    "detail": ".pecot-base records integration/demo, which is deleted: read its PRs with list_pull_requests (owner acme, repo demo, head acme:integration/demo, state all) and add them to the PRs in reads.pull_requests\n  if it returns no PR, ask the user which branch to use as the base"
+  },
+  "isError": true
+}

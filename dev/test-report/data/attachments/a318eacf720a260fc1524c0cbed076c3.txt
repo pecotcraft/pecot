@@ -1,0 +1,3 @@
+warning: gh pr edit failed (exit 1): HTTP 429: rate limited; retry after Mon, 09 Nov 2026 12:05:00 GMT (https://uploads.github.com/x)
+warning: the temporary branch pecot-attach/k3v9q2xa was not deleted: GitHub API rate limit reached; the remaining requests were not sent; re-run this job after 2026-11-09T12:05:00Z
+error: GitHub API rate limit reached; the remaining requests were not sent; re-run this job after 2026-11-09T12:05:00Z

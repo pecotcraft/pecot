@@ -1,0 +1,1 @@
+失敗した step: publish: Fail if repository is private

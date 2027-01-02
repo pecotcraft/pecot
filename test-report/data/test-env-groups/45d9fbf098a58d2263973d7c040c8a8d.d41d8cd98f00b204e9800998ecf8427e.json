@@ -1,0 +1,1 @@
+{"id":"45d9fbf098a58d2263973d7c040c8a8d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:features/workflow-core-external-interface.feature#git のフックの中で git が別のリポジトリを指していても、作業ディレクトリの Git リポジトリのルートを返す","name":"git のフックの中で git が別のリポジトリを指していても、作業ディレクトリの Git リポジトリのルートを返す","status":"passed","testResultsByEnv":{"default":"9fc6b5ade45e88c9a76e7d5e6a890ed5"}}

@@ -1,0 +1,1 @@
+{"id":"3235f76be3d8e5c54a51121075144b9c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/attachments.test.ts#referencedFiles 本文に img 要素 だけがあると、参照の無い本文として空の配列を返す","name":"本文に img 要素 だけがあると、参照の無い本文として空の配列を返す","status":"passed","testResultsByEnv":{"default":"101dbb6b0a3f19dc19db07f175da3556"}}

@@ -1,0 +1,1 @@
+{"id":"ef9d9b095ddd91343185eafae73bea36.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_system_integration_workflow#test_system_tests_create_and_delete_sandbox_repository","name":"system-tests の job は、テストを実行するリポを作成し、テストの後に削除する","status":"passed","testResultsByEnv":{"default":"65f5101902fe16d49b094707d48d0cd0"}}

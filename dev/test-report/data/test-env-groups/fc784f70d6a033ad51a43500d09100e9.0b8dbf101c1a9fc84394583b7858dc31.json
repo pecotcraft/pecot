@@ -1,0 +1,1 @@
+{"id":"fc784f70d6a033ad51a43500d09100e9.0b8dbf101c1a9fc84394583b7858dc31","fullName":"tools.ci.tests.test_check_ci_result#test_lint_run_requires_each_checks_job","name":"lint を実行する設定で、checks (hooks) のジョブが無いと、missing と出力して失敗で終わる","status":"passed","testResultsByEnv":{"default":"86bb88f869e022045be636bda58a7f84"}}

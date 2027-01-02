@@ -1,0 +1,1 @@
+{"id":"1fb65431f679ac4d9f1b8046ec4c3441.aaea1a2b10ac1056a6f8896c6dbcb0c5","fullName":"@pecot/workflow-core-src:features/workflow-core-external-interface.feature#GitHub が「API の利用の上限を超えたので、許可しない」と応答すると、「レート制限」を返す","name":"GitHub が「API の利用の上限を超えたので、許可しない」と応答すると、「レート制限」を返す","status":"passed","testResultsByEnv":{"default":"e8ce99b239e84f664135a9b2ca46a482"}}

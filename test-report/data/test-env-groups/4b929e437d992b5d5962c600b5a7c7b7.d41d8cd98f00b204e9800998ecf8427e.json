@@ -1,0 +1,1 @@
+{"id":"4b929e437d992b5d5962c600b5a7c7b7.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/commands/tests/registry.test.ts#ツールの一覧 共有の処理が案内する project_activate の入力名が、ツールの定義の入力名と同じになる","name":"共有の処理が案内する project_activate の入力名が、ツールの定義の入力名と同じになる","status":"passed","testResultsByEnv":{"default":"4226c2133ddbce06d8a654b9b4a94b8e"}}

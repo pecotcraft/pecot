@@ -1,0 +1,1 @@
+{"id":"cd521e44db8c4ff83730eff9c8422bd8.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-issue-check.feature#前提の Issue が PR のマージで閉じているときに Blocked を指定すると、Ready を案内する","name":"前提の Issue が PR のマージで閉じているときに Blocked を指定すると、Ready を案内する","status":"passed","testResultsByEnv":{"default":"4bcb49a322efa89ef54fbbf4c02042e3"}}

@@ -1,0 +1,23 @@
+{
+  "arguments": {
+    "profile": "expired"
+  },
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "aws_sts_get_caller_identity failed (auth-expired). Authentication has expired. Run aws_sso_login to sign in again"
+      },
+      {
+        "type": "text",
+        "text": "{\"log\":\"\\naws: [ERROR]: An error occurred (ExpiredToken) when calling the GetCallerIdentity operation: The security token included in the request is expired\\n\",\"kind\":\"auth-expired\",\"detail\":\"aws_sts_get_caller_identity failed (auth-expired). Authentication has expired. Run aws_sso_login to sign in again\"}"
+      }
+    ],
+    "structuredContent": {
+      "log": "\naws: [ERROR]: An error occurred (ExpiredToken) when calling the GetCallerIdentity operation: The security token included in the request is expired\n",
+      "kind": "auth-expired",
+      "detail": "aws_sts_get_caller_identity failed (auth-expired). Authentication has expired. Run aws_sso_login to sign in again"
+    },
+    "isError": true
+  }
+}

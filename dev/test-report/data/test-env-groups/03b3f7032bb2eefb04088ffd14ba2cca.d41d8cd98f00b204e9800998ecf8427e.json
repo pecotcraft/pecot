@@ -1,0 +1,1 @@
+{"id":"03b3f7032bb2eefb04088ffd14ba2cca.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-project-check.feature#旧い版の欄の名前だけを変更すると、変更の後の `pecot-status` に不足する Blocked を返す","name":"旧い版の欄の名前だけを変更すると、変更の後の `pecot-status` に不足する Blocked を返す","status":"passed","testResultsByEnv":{"default":"99f43901f8d2ae882fa599e08f45a846"}}

@@ -1,0 +1,1 @@
+{"id":"d4d06b112c04cea9a3f80d70af8ce44e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/mcp/tools/tests/evidence-create.test.ts#止める場所ごとの規則名の一致 evidence_create に禁止文を渡すと、ほかの止める場所と同じ 3 つの規則名を返す","name":"evidence_create に禁止文を渡すと、ほかの止める場所と同じ 3 つの規則名を返す","status":"passed","testResultsByEnv":{"default":"8e9cfdc219ce452803222c13c80560ec"}}

@@ -1,0 +1,1 @@
+{"id":"5a705a6c7222d11e6f8734750c5b97e7.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pr_restack.feature#親の PR がマージされずに閉じ、親のブランチが削除されていると、失敗を返す","name":"親の PR がマージされずに閉じ、親のブランチが削除されていると、失敗を返す","status":"passed","testResultsByEnv":{"default":"926ec280cfbeded09ae4a50cdee4d21c"}}

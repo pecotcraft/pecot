@@ -1,0 +1,1 @@
+{"id":"5583068f04311cbc0668c9103288b949.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pv-mcp-drawio-create.feature#出力先を指定しないと、draw.io の URL を返し、ファイルを作成しない","name":"出力先を指定しないと、draw.io の URL を返し、ファイルを作成しない","status":"passed","testResultsByEnv":{"default":"fc3c9e273a44287acb210515a57cd0f3"}}

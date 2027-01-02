@@ -1,0 +1,1 @@
+{"id":"3e8a230d80ac07f549fe8b6c695e5e5b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/commands-shared/tests/repository-match.test.ts#otherRepository 今の git remote が別のリポジトリを指す と、acme/demo を返す","name":"今の git remote が別のリポジトリを指す と、acme/demo を返す","status":"passed","testResultsByEnv":{"default":"caca72756523d09e0d9dd7835acb5457"}}

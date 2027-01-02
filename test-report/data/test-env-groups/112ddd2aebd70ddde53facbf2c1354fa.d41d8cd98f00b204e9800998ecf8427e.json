@@ -1,0 +1,1 @@
+{"id":"112ddd2aebd70ddde53facbf2c1354fa.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pecot-workflow-external-interface.feature#必須の入力 `branch` を省略すると、`branch` が無いことを返す","name":"必須の入力 `branch` を省略すると、`branch` が無いことを返す","status":"passed","testResultsByEnv":{"default":"de88f716a1cfa5e55cfa5aee09d2cec3"}}

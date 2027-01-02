@@ -1,0 +1,1 @@
+{"id":"e3c05f429180d4549b7b17f2cc844d87.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_run_affected_tests#test_no_push_info_run_many_fallback","name":"push 情報が環境変数と標準入力のどちらにもない場合は、全 project の run-many に切り替える","status":"passed","testResultsByEnv":{"default":"1fb3368c322ad79d6e19252b6d3f1058"}}

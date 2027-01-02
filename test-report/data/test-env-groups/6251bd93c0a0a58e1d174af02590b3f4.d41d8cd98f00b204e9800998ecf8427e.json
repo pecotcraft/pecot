@@ -1,0 +1,1 @@
+{"id":"6251bd93c0a0a58e1d174af02590b3f4.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/integration/infra/evidence-log.test.ts#ログのある writeEvidenceWorkbook — ネガティブなテストケース 1 回目と 2 回目の読み取りの間にログが変わると、失敗し、xlsx を残さない","name":"1 回目と 2 回目の読み取りの間にログが変わると、失敗し、xlsx を残さない","status":"passed","testResultsByEnv":{"default":"57e006597a40629bb8ed597ebf9c1a44"}}

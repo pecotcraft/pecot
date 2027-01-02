@@ -1,0 +1,1 @@
+{"id":"5bffc74c842cd29ac10822774060ba44.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:features/test-features.feature#シナリオの step を変更した後に、前回の結果を使用できるかを CI が確認すると、シナリオを実行せずに終了する","name":"シナリオの step を変更した後に、前回の結果を使用できるかを CI が確認すると、シナリオを実行せずに終了する","status":"passed","testResultsByEnv":{"default":"cdd4dcddb9d09a6e927e1cc01366ff90"}}

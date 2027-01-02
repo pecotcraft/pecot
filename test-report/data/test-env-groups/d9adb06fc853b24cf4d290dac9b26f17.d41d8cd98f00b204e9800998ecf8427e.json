@@ -1,0 +1,1 @@
+{"id":"d9adb06fc853b24cf4d290dac9b26f17.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/text-rules-src:tests/masked-source.test.ts#コードと HTML のタグの中の違反 max-comma の違反になる文字列を、コードの外に記載すると報告し、コードと HTML の属性に記載すると報告しない","name":"max-comma の違反になる文字列を、コードの外に記載すると報告し、コードと HTML の属性に記載すると報告しない","status":"passed","testResultsByEnv":{"default":"e11a1df6e2a80d0ef8450f89250c4c06"}}

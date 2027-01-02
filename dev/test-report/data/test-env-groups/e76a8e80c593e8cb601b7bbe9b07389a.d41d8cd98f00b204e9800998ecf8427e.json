@@ -1,0 +1,1 @@
+{"id":"e76a8e80c593e8cb601b7bbe9b07389a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-project-check.feature#欄の一覧に続きのページがあると、`pecot-status` の作成を案内せずに、続きのページの読み取りを案内する","name":"欄の一覧に続きのページがあると、`pecot-status` の作成を案内せずに、続きのページの読み取りを案内する","status":"passed","testResultsByEnv":{"default":"92537e72d281569e138492bf17569f3a"}}

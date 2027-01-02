@@ -1,0 +1,1 @@
+{"id":"3f855c38ee776d932938b652278a50dd.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/domain/scenario-identity.test.ts#scenarioIdentity 名前を変更したシナリオにも、変更前と同じ testCaseId と機能のタグを返す","name":"名前を変更したシナリオにも、変更前と同じ testCaseId と機能のタグを返す","status":"passed","testResultsByEnv":{"default":"6da803e10b08ca3d1fcf5a69f8e88d8e"}}

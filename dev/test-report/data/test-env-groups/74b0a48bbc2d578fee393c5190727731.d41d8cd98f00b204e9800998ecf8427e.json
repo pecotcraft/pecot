@@ -1,0 +1,1 @@
+{"id":"74b0a48bbc2d578fee393c5190727731.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/commands/tests/check-reads.test.ts#judgeMove 閉じた前提の PR のマージ先は、対象と同じリポのブランチの PR だけでたどる","name":"閉じた前提の PR のマージ先は、対象と同じリポのブランチの PR だけでたどる","status":"passed","testResultsByEnv":{"default":"90cec82db7e36f51e6754dd0b6abf8c6"}}

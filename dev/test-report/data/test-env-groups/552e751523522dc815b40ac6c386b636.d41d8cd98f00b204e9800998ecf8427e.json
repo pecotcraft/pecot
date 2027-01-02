@@ -1,0 +1,1 @@
+{"id":"552e751523522dc815b40ac6c386b636.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-command-dependabot-plans.feature#比較の基準にするブランチを指定しないと、使い方を表示して失敗する","name":"比較の基準にするブランチを指定しないと、使い方を表示して失敗する","status":"passed","testResultsByEnv":{"default":"52846195d1fcc79985d0231ea00cf93d"}}

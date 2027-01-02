@@ -1,0 +1,1 @@
+{"id":"9c4b183d7283525b3ce9160900739b8e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/living-docs-src:tests/step.test.ts#シナリオの step の補助 whenStep は、NX_TASK_TARGET_TARGET が空だと step を送らずに本体の値を返す","name":"whenStep は、NX_TASK_TARGET_TARGET が空だと step を送らずに本体の値を返す","status":"passed","testResultsByEnv":{"default":"0e38ca571b74d82a48ac7dc492ecfda1"}}

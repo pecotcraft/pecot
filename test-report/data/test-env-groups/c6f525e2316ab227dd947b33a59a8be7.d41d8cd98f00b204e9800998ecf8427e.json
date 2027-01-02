@@ -1,0 +1,1 @@
+{"id":"c6f525e2316ab227dd947b33a59a8be7.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-migration.feature#pecot-tools 1.2.3 を patch で更新するリリースを開始すると、プラグインと npm パッケージのバージョンが 1.2.4 になる","name":"pecot-tools 1.2.3 を patch で更新するリリースを開始すると、プラグインと npm パッケージのバージョンが 1.2.4 になる","status":"passed","testResultsByEnv":{"default":"28e2a2825ff16690ed3cdb7a076e6363"}}

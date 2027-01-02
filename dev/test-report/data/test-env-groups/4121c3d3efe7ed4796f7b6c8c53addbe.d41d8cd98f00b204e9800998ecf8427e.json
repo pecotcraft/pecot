@@ -1,0 +1,1 @@
+{"id":"4121c3d3efe7ed4796f7b6c8c53addbe.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/session-finish.test.ts#session_finish 手元のブランチの commit が PR にすべて含まれていると、削除したブランチと、片付けの後のブランチを返す","name":"手元のブランチの commit が PR にすべて含まれていると、削除したブランチと、片付けの後のブランチを返す","status":"passed","testResultsByEnv":{"default":"9b9b42300df129fb12dcb7f3cd9fb64c"}}

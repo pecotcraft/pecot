@@ -1,0 +1,1 @@
+{"id":"3efa67bd0fa623d37867c413cd018480.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/infra/github/tests/client-rate-limit.test.ts#レート制限の応答を受信したクライアント 残りが 0 でも、成功した応答なら結果を返す","name":"残りが 0 でも、成功した応答なら結果を返す","status":"passed","testResultsByEnv":{"default":"3986e4717e031907017ea5cd5eedda39"}}

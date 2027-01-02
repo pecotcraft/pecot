@@ -1,0 +1,1 @@
+{"id":"831c27940fe3bc6e8712c29b70fc35ed.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/infra/github/tests/mutation-completed.test.ts#変更の完了の後の一時的なエラー ブランチの削除 が完了していないと、変更の要求を再送する","name":"ブランチの削除 が完了していないと、変更の要求を再送する","status":"passed","testResultsByEnv":{"default":"a214fe5ba5dfa0fb446cc1a2b1fdf6c7"}}

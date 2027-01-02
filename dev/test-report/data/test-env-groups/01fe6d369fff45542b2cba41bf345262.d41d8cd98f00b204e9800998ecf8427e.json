@@ -1,0 +1,1 @@
+{"id":"01fe6d369fff45542b2cba41bf345262.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-remote-branch.feature#存在しない remote から fetch すると、remote の名前を含むエラーメッセージを返す","name":"存在しない remote から fetch すると、remote の名前を含むエラーメッセージを返す","status":"passed","testResultsByEnv":{"default":"744b77a5960f0eb72f851c7cfd973b3d"}}

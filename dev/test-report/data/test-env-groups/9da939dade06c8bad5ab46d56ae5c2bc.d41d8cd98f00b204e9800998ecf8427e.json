@@ -1,0 +1,1 @@
+{"id":"9da939dade06c8bad5ab46d56ae5c2bc.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_report_generate#test_real_allure_sorts_failures_into_categories_by_epic","name":"本物の allure で、失敗を不安定なテスト・製品の不具合・テストの不具合に分け、製品ごとに並べる","status":"passed","testResultsByEnv":{"default":"7d8e9dc996279e1e0497cef848367b52"}}

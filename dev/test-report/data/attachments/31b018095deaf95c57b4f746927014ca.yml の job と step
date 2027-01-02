@@ -1,0 +1,47 @@
+[
+  {
+    "id": "github-token",
+    "result": "skipped",
+    "steps": []
+  },
+  {
+    "id": "app",
+    "result": "skipped",
+    "steps": []
+  },
+  {
+    "id": "attach",
+    "result": "failure",
+    "steps": [
+      {
+        "name": "Checkout",
+        "outcome": "success",
+        "conclusion": "success",
+        "outputs": {},
+        "inputs": {
+          "persist-credentials": "false"
+        },
+        "log": ""
+      },
+      {
+        "name": "Run the operation",
+        "outcome": "failure",
+        "conclusion": "failure",
+        "outputs": {},
+        "inputs": {
+          "token": "github-token-of-the-run",
+          "attach-token": "github_pat_attach",
+          "operation": "pr-attach",
+          "request-id": "r1",
+          "params": "{\"pr\":21,\"branch\":\"pecot-attach/k3v9q2xa\"}"
+        },
+        "log": "::add-mask::github_pat_attach\n::add-mask::github-token-of-the-run\nPECOT_RESULT {\"operation\":\"pr-attach\",\"request_id\":\"r1\",\"ok\":false,\"error\":{\"kind\":\"github-rate-limit\",\"message\":\"GitHub API rate limit reached; the remaining requests were not sent; re-run this job after 2027-01-02T16:44:03Z\"}}\n::error::exit code 1\nwarning: gh pr edit failed (exit 1): failed to upload ./screen.png: HTTP 403: API rate limit exceeded for user ID 1. (https://uploads.github.com/repos/acme/demo/pull_requests/attachments)\nwarning: the temporary branch pecot-attach/k3v9q2xa was not deleted: GitHub API rate limit reached; the remaining requests were not sent; re-run this job after 2027-01-02T16:44:03Z\nerror: GitHub API rate limit reached; the remaining requests were not sent; re-run this job after 2027-01-02T16:44:03Z\n"
+      }
+    ]
+  },
+  {
+    "id": "render",
+    "result": "skipped",
+    "steps": []
+  }
+]

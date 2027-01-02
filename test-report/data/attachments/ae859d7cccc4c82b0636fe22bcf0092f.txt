@@ -1,0 +1,1 @@
+error: リポは pecotcraft/<リポの名前> で渡す: other/repo

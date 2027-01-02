@@ -1,0 +1,21 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "skill_read: skill://v-drawio/references/xml-structure.md"
+    },
+    {
+      "type": "text",
+      "text": "{\"contents\":[{\"uri\":\"skill://v-drawio/references/xml-structure.md\",\"mimeType\":\"text/markdown\",\"text\":\"# XML の基本構造\\n\\nStep 2 で、`.drawio` の XML を書く前に読む。\\n\\nすべてのダイアグラムは次の構造を共有する。\\n\\n```xml\\n<mxfile>\\n<diagram name=\\\"{名前}\\\">\\n<mxGraphModel page=\\\"0\\\" grid=\\\"1\\\" gridSize=\\\"10\\\" guides=\\\"1\\\" tooltips=\\\"1\\\" connect=\\\"1\\\" arrows=\\\"1\\\" fold=\\\"1\\\">\\n<root>\\n  <mxCell id=\\\"0\\\"/>\\n  <mxCell id=\\\"1\\\" parent=\\\"0\\\"/>\\n  <!-- 要素をここに配置 -->\\n</root>\\n</mxGraphModel>\\n</diagram>\\n</mxfile>\\n```\\n\\n- `page=\\\"0\\\"` でページ枠を無効にする。要素に合わせて、コンパクトに配置する\\n- XML は圧縮せずに書く\\n- エッジ（edge）には `<mxGeometry relative=\\\"1\\\" as=\\\"geometry\\\"/>` を含める。省略すると、VS Code の拡張機能で図が表示されない\\n- `value` 属性には、HTML の実体参照（`&lt;font&gt;` など）を含めてよい\\n- 日本語か改行のあるラベルを図形の中に表示するときは、`style` に `whiteSpace=wrap` を設定する。設定しないと、ラベルが図形の幅で折り返されない\\n- アイコンの下に表示するラベルには、`whiteSpace=wrap` を設定しない。設定すると、サービスの名前がアイコンの幅で折り返される\\n\\n## 図形の配置\\n\\n- 流れは左から右に進める。最初に動作する要素を左端に配置し、線を右から左に戻さない\\n- 線でつなぐ 2 つの図形は、中心の高さか、中心の左右の位置をそろえる。ずれていると、線が途中で折れる\\n- 1 つの図形から複数の図形につなぐときは、つなぐ先を右側で縦に並べ、元の図形をその中央の高さに配置する\\n- 左右に並ぶ図形をつなぐ線の `style` に、`exitX=1;exitY=0.5;entryX=0;entryY=0.5;` を設定する。省くと、線が図形の上下に接続し、ラベルに重なることがある\\n- 分岐の条件のラベルは、2 つの線に分かれた後の水平な部分に表示する。線の `mxGeometry` の `x` を `0.6` にする（`-1` が始点、`0` が中央、`1` が終点）。分かれる前の部分に表示すると、どちらの線の条件か分からない\\n- 境界の中の図形の座標は、境界の左上を原点とする。境界の内と外の図形の位置をそろえるときは、境界の `x` と `y` を足した値で比べる\\n\"}]}"
+    }
+  ],
+  "structuredContent": {
+    "contents": [
+      {
+        "uri": "skill://v-drawio/references/xml-structure.md",
+        "mimeType": "text/markdown",
+        "text": "# XML の基本構造\n\nStep 2 で、`.drawio` の XML を書く前に読む。\n\nすべてのダイアグラムは次の構造を共有する。\n\n```xml\n<mxfile>\n<diagram name=\"{名前}\">\n<mxGraphModel page=\"0\" grid=\"1\" gridSize=\"10\" guides=\"1\" tooltips=\"1\" connect=\"1\" arrows=\"1\" fold=\"1\">\n<root>\n  <mxCell id=\"0\"/>\n  <mxCell id=\"1\" parent=\"0\"/>\n  <!-- 要素をここに配置 -->\n</root>\n</mxGraphModel>\n</diagram>\n</mxfile>\n```\n\n- `page=\"0\"` でページ枠を無効にする。要素に合わせて、コンパクトに配置する\n- XML は圧縮せずに書く\n- エッジ（edge）には `<mxGeometry relative=\"1\" as=\"geometry\"/>` を含める。省略すると、VS Code の拡張機能で図が表示されない\n- `value` 属性には、HTML の実体参照（`&lt;font&gt;` など）を含めてよい\n- 日本語か改行のあるラベルを図形の中に表示するときは、`style` に `whiteSpace=wrap` を設定する。設定しないと、ラベルが図形の幅で折り返されない\n- アイコンの下に表示するラベルには、`whiteSpace=wrap` を設定しない。設定すると、サービスの名前がアイコンの幅で折り返される\n\n## 図形の配置\n\n- 流れは左から右に進める。最初に動作する要素を左端に配置し、線を右から左に戻さない\n- 線でつなぐ 2 つの図形は、中心の高さか、中心の左右の位置をそろえる。ずれていると、線が途中で折れる\n- 1 つの図形から複数の図形につなぐときは、つなぐ先を右側で縦に並べ、元の図形をその中央の高さに配置する\n- 左右に並ぶ図形をつなぐ線の `style` に、`exitX=1;exitY=0.5;entryX=0;entryY=0.5;` を設定する。省くと、線が図形の上下に接続し、ラベルに重なることがある\n- 分岐の条件のラベルは、2 つの線に分かれた後の水平な部分に表示する。線の `mxGeometry` の `x` を `0.6` にする（`-1` が始点、`0` が中央、`1` が終点）。分かれる前の部分に表示すると、どちらの線の条件か分からない\n- 境界の中の図形の座標は、境界の左上を原点とする。境界の内と外の図形の位置をそろえるときは、境界の `x` と `y` を足した値で比べる\n"
+      }
+    ]
+  }
+}

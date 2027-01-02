@@ -1,0 +1,1 @@
+{"id":"18905d02760b0a31956713af20190ba1.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/domain/merge-runs.test.ts#unmetMergeConditions 必要な実行がそろい、すべて完了している とき、満たしていない条件として [] を返す","name":"必要な実行がそろい、すべて完了している とき、満たしていない条件として [] を返す","status":"passed","testResultsByEnv":{"default":"1f2698a645e21f5124c5c40ee352f850"}}

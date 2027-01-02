@@ -1,0 +1,40 @@
+{
+  "arguments": {
+    "name": "pecot-ci-aws-reader-schedule",
+    "profile": "pecot"
+  },
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "aws_scheduler_get_schedule succeeded"
+      },
+      {
+        "type": "text",
+        "text": "{\"ActionAfterCompletion\":\"NONE\",\"Arn\":\"arn:aws:scheduler:ap-southeast-2:821147165936:schedule/default/pecot-ci-aws-reader-schedule\",\"CreationDate\":\"2026-12-21T12:33:21.422000+00:00\",\"FlexibleTimeWindow\":{\"Mode\":\"OFF\"},\"GroupName\":\"default\",\"LastModificationDate\":\"2026-12-21T12:33:21.422000+00:00\",\"Name\":\"pecot-ci-aws-reader-schedule\",\"ScheduleExpression\":\"rate(1 day)\",\"ScheduleExpressionTimezone\":\"UTC\",\"State\":\"DISABLED\",\"Target\":{\"Arn\":\"arn:aws:lambda:ap-southeast-2:821147165936:function:pecot-ci-aws-reader-function\",\"RetryPolicy\":{\"MaximumEventAgeInSeconds\":86400,\"MaximumRetryAttempts\":185},\"RoleArn\":\"arn:aws:iam::821147165936:role/pecot-ci-aws-reader-scheduler\"}}"
+      }
+    ],
+    "structuredContent": {
+      "ActionAfterCompletion": "NONE",
+      "Arn": "arn:aws:scheduler:ap-southeast-2:821147165936:schedule/default/pecot-ci-aws-reader-schedule",
+      "CreationDate": "2026-12-21T12:33:21.422000+00:00",
+      "FlexibleTimeWindow": {
+        "Mode": "OFF"
+      },
+      "GroupName": "default",
+      "LastModificationDate": "2026-12-21T12:33:21.422000+00:00",
+      "Name": "pecot-ci-aws-reader-schedule",
+      "ScheduleExpression": "rate(1 day)",
+      "ScheduleExpressionTimezone": "UTC",
+      "State": "DISABLED",
+      "Target": {
+        "Arn": "arn:aws:lambda:ap-southeast-2:821147165936:function:pecot-ci-aws-reader-function",
+        "RetryPolicy": {
+          "MaximumEventAgeInSeconds": 86400,
+          "MaximumRetryAttempts": 185
+        },
+        "RoleArn": "arn:aws:iam::821147165936:role/pecot-ci-aws-reader-scheduler"
+      }
+    }
+  }
+}

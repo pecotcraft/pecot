@@ -1,0 +1,12 @@
+エラー
+リージョンが設定されていない
+ThrottlingException
+TooManyRequestsException
+RequestLimitExceeded
+SlowDown
+接続先に接続できない
+接続がタイムアウトする
+応答を受信する前に接続が切れる
+プロキシに接続できない
+SSL の証明書を検証できない
+応答の受信がタイムアウトする

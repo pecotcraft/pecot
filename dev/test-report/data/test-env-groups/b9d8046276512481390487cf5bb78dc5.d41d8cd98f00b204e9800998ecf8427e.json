@@ -1,0 +1,1 @@
+{"id":"b9d8046276512481390487cf5bb78dc5.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_report_workflow#test_concurrency_waits_per_side_without_cancelling","name":"同じ側の run は、取り消さず、順番に待つ","status":"passed","testResultsByEnv":{"default":"ffa51a6396bbb4f67dbb2d3cc2cbeec7"}}

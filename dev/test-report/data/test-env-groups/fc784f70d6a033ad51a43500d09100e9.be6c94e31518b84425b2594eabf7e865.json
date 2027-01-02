@@ -1,0 +1,1 @@
+{"id":"fc784f70d6a033ad51a43500d09100e9.be6c94e31518b84425b2594eabf7e865","fullName":"tools.ci.tests.test_check_ci_result#test_lint_run_requires_each_checks_job","name":"lint を実行する設定で、checks (lint-pecot-visual) のジョブが無いと、missing と出力して失敗で終わる","status":"passed","testResultsByEnv":{"default":"0027992a05f0749c43a43912aa17d24c"}}

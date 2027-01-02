@@ -1,0 +1,1 @@
+{"id":"97de39eeaf87c0ece91c14d9a793e05e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/pt-all-information-security.feature#バケットの名前にアクセスキー ID が含まれると、一覧のアクセスキー ID を伏せ字に置き換えて返す","name":"バケットの名前にアクセスキー ID が含まれると、一覧のアクセスキー ID を伏せ字に置き換えて返す","status":"passed","testResultsByEnv":{"default":"92ce82873414c14e00ca48223b85aac3"}}

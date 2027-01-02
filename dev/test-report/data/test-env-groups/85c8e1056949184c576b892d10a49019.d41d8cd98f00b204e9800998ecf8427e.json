@@ -1,0 +1,1 @@
+{"id":"85c8e1056949184c576b892d10a49019.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_board_sync#test_deploy_ssm_paths_match_template","name":"deploy-board-sync.sh が書き込む SSM パラメータのパスは、関数が読み取るパスと一致する","status":"passed","testResultsByEnv":{"default":"b5419cae8b076b007a8b28673dd50cf7"}}

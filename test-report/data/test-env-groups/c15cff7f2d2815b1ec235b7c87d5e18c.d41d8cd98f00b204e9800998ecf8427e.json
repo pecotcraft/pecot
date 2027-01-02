@@ -1,0 +1,1 @@
+{"id":"c15cff7f2d2815b1ec235b7c87d5e18c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:tests/interface/github-ops/attach.test.ts#github ops pr-attach を呼ぶと、gh pr edit の前と後の変更の要求との間隔を 1 秒ずつ空ける","name":"pr-attach を呼ぶと、gh pr edit の前と後の変更の要求との間隔を 1 秒ずつ空ける","status":"passed","testResultsByEnv":{"default":"c9520858fc95d993b343ac41488ccd13"}}

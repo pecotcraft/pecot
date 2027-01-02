@@ -1,0 +1,10 @@
+:iface-id: PT-MCP-AWS_LOGS_GET_LOG_EVENTS
+:iface-plugin: pecot-tools
+:iface-kind: MCP
+
+.. index:: aws_logs_get_log_events
+
+Get log events
+============================
+
+.. iface-defs:: pecot-tools PT-AWS-LOGS-GET-LOG-EVENTS

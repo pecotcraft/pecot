@@ -1,0 +1,17 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "skill file not found: skill://no-such-skill/SKILL.md\nSkills:\n- skill://v-drawio/SKILL.md\n- skill://v-evidence/SKILL.md\n- skill://v-slidev/SKILL.md"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"skill-resource-not-found\",\"detail\":\"skill file not found: skill://no-such-skill/SKILL.md\\nSkills:\\n- skill://v-drawio/SKILL.md\\n- skill://v-evidence/SKILL.md\\n- skill://v-slidev/SKILL.md\"}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "skill-resource-not-found",
+    "detail": "skill file not found: skill://no-such-skill/SKILL.md\nSkills:\n- skill://v-drawio/SKILL.md\n- skill://v-evidence/SKILL.md\n- skill://v-slidev/SKILL.md"
+  },
+  "isError": true
+}

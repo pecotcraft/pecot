@@ -1,0 +1,27 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "head: feat/demo/12 is not checked out in the directory, so its base cannot be checked: check out feat/demo/12, or call pr_check with directory: <path of the worktree where feat/demo/12 is checked out>"
+    },
+    {
+      "type": "text",
+      "text": "{\"problems\":[{\"field\":\"head\",\"code\":\"head-not-checked-out\",\"message\":\"feat/demo/12 is not checked out in the directory, so its base cannot be checked: check out feat/demo/12, or call pr_check with directory: <path of the worktree where feat/demo/12 is checked out>\"}]}"
+    }
+  ],
+  "structuredContent": {
+    "problems": [
+      {
+        "field": "head",
+        "code": "head-not-checked-out",
+        "message": "feat/demo/12 is not checked out in the directory, so its base cannot be checked: check out feat/demo/12, or call pr_check with directory: <path of the worktree where feat/demo/12 is checked out>"
+      }
+    ]
+  }
+}

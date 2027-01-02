@@ -1,0 +1,1 @@
+{"id":"431e155206e2115ef7b4fbe1ef949f84.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/infra/github/tests/auth.test.ts#ホスト設定 プロジェクトルートが無ければ、既定の名前を返す","name":"プロジェクトルートが無ければ、既定の名前を返す","status":"passed","testResultsByEnv":{"default":"b7e5e42577f7a9c47a31024fd4012554"}}

@@ -1,0 +1,1 @@
+{"id":"c11a6c0344b93cc87bb070669364ff03.a68c88d34d4a6717ba621b94ab86c267","fullName":"tools.ci.tests.test_bats_report#test_feature_comes_from_file_tags","name":"読み込めないファイルの結果に、ファイルのタグに書いた機能の識別子を付ける","status":"passed","testResultsByEnv":{"default":"4518d7e87f3348ee1e6cecdc43de6924"}}

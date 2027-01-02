@@ -1,0 +1,1 @@
+{"id":"50064f8363452917607e3cc0d4f30e7f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pv-all-runtime-environment.feature#実行時依存がインストールされていないと、npm でインストールしてから Slidev のプロジェクトを作成する","name":"実行時依存がインストールされていないと、npm でインストールしてから Slidev のプロジェクトを作成する","status":"passed","testResultsByEnv":{"default":"643387b1bc1c9b2ce3c632ac78898221"}}

@@ -1,0 +1,1 @@
+{"id":"3a2a0622900abdac56fb61df0c5b981d.177c9ffe4eac4730657afa0e1369a9a7","fullName":"tools.ci.tests.test_nx_affected_mapping#test_outside_scenario_lanes_read_only_their_inputs","name":"tools/ci/bin/notify-board-sync-deploy.sh は、テスト環境につなぐテストスイートのうち、期待するものの inputs にだけ含まれる","status":"passed","testResultsByEnv":{"default":"8eefe8b599ed6ae9e269a62d5fc39616"}}

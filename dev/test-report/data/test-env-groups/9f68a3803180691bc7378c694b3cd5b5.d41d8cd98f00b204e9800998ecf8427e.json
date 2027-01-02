@@ -1,0 +1,1 @@
+{"id":"9f68a3803180691bc7378c694b3cd5b5.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-common.feature#ワークフローの名前に、定義に無い `foo` を指定すると、指定できる名前を返す","name":"ワークフローの名前に、定義に無い `foo` を指定すると、指定できる名前を返す","status":"passed","testResultsByEnv":{"default":"df05fe683b4a04bdfa6ed34849ba240d"}}

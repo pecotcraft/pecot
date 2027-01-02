@@ -1,0 +1,1 @@
+{"id":"67f1bc7226613c859cedd1abbc5a764c.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_pages_provenance#test_pr_candidates_filter_base_repo_and_head_sha","name":"PR の候補は、base のリポジトリと head の commit が一致するものだけに絞る","status":"passed","testResultsByEnv":{"default":"3818e93ab0cf8aca687f304d744255fa"}}

@@ -1,0 +1,1 @@
+{"id":"31d6dd6959407461c965bfeb9aae5372.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:packages/pecot-actions/features/pa-action-common.feature#GitHub がボードの欄「優先度」を作成した後に 500 のエラーを返すと、欄を 1 つだけ作成し、操作は成功する","name":"GitHub がボードの欄「優先度」を作成した後に 500 のエラーを返すと、欄を 1 つだけ作成し、操作は成功する","status":"passed","testResultsByEnv":{"default":"b435c3727fe5ee90ad43b61c58fe4682"}}

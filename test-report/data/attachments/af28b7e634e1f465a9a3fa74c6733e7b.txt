@@ -1,0 +1,2 @@
+モード: 通常（nx affected -t test,test-hooks,test-skills --base=e1df9e8f14196c6f24b110621efb7c7a41b0b11a --head=e1df9e8f14196c6f24b110621efb7c7a41b0b11a）
+--skip-target で外したテストスイート: q:test-hooks

@@ -1,0 +1,1 @@
+{"id":"57258ce8e66338a535a8369d6eb8ee94.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/mcp/tools/tests/slide-create.test.ts#slide_create layout catalog は stdout と結果のどちらにも出さない (emitCatalog: false 固定)","name":"layout catalog は stdout と結果のどちらにも出さない (emitCatalog: false 固定)","status":"passed","testResultsByEnv":{"default":"fbdc378f9db9816eecafef740e2ea722"}}

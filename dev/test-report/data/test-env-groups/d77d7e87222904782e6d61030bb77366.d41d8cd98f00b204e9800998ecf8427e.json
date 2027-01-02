@@ -1,0 +1,1 @@
+{"id":"d77d7e87222904782e6d61030bb77366.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/githooks-src:features/githooks-hook-repository-layout.feature#`hooks/` の直下のスクリプトに繰り返しの処理を追加すると、commit を中止する","name":"`hooks/` の直下のスクリプトに繰り返しの処理を追加すると、commit を中止する","status":"passed","testResultsByEnv":{"default":"9d5a5a8a1e3b333e2df811f8181287c2"}}

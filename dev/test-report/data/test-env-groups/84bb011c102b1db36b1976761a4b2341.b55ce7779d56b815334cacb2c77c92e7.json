@@ -1,0 +1,1 @@
+{"id":"84bb011c102b1db36b1976761a4b2341.b55ce7779d56b815334cacb2c77c92e7","fullName":".githooks.tests.test_check_test_feature#test_one_existing_feature_passes","name":"vitest のファイルに、ある機能を 1 つ指定していると、終了コード 0 で終わる","status":"passed","testResultsByEnv":{"default":"ae2740d2facb1b9b9d7f358ea0a6917f"}}

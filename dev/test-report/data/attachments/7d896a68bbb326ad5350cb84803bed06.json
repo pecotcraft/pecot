@@ -1,0 +1,45 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "ok"
+    },
+    {
+      "type": "text",
+      "text": "{\"problems\":[],\"plan\":[{\"key\":\"API を作成する\",\"blockedBy\":[],\"approach\":\"alone\"},{\"key\":\"画面を作成する\",\"blockedBy\":[{\"issue\":\"API を作成する\",\"wait\":\"stack\"}],\"approach\":\"stack\",\"stackOn\":\"API を作成する\"}],\"stackableChains\":[[\"API を作成する\",\"画面を作成する\"]]}"
+    }
+  ],
+  "structuredContent": {
+    "problems": [],
+    "plan": [
+      {
+        "key": "API を作成する",
+        "blockedBy": [],
+        "approach": "alone"
+      },
+      {
+        "key": "画面を作成する",
+        "blockedBy": [
+          {
+            "issue": "API を作成する",
+            "wait": "stack"
+          }
+        ],
+        "approach": "stack",
+        "stackOn": "API を作成する"
+      }
+    ],
+    "stackableChains": [
+      [
+        "API を作成する",
+        "画面を作成する"
+      ]
+    ]
+  }
+}

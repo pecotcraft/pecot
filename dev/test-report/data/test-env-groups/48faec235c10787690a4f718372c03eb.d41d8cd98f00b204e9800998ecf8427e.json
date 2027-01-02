@@ -1,0 +1,1 @@
+{"id":"48faec235c10787690a4f718372c03eb.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/landed-pull-requests.test.ts#landedPullRequests 親のブランチへマージされた PR の日時が無いと、変更が main に届いた PR だけを返す","name":"親のブランチへマージされた PR の日時が無いと、変更が main に届いた PR だけを返す","status":"passed","testResultsByEnv":{"default":"6a45b801ae9b5e5d24a0ad32a36aebe9"}}

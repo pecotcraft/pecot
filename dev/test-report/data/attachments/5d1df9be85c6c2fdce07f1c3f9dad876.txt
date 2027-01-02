@@ -1,0 +1,1 @@
+error: puppeteer override differs and is not in ^x.y.z form: pnpm-workspace.yaml npm:puppeteer-core@25.16.0, plugins/pecot-visual/assets/slidev/runtime/package.json npm:puppeteer-core@25.17.0

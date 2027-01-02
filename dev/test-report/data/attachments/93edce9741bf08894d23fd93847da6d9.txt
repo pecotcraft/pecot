@@ -1,0 +1,2 @@
+error: gh pr view failed (exit 1): HTTP 401: Bad credentials
+the token is expired or revoked; update the secret PECOT_ATTACH_TOKEN with a new fine-grained personal access token

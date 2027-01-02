@@ -1,0 +1,1 @@
+{"id":"5ec1b2026cfb09106f4c7aead39f53ca.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_pecot_open_rc#test_mobile_sends_rc_to_every_new_session","name":"`pecot-open-mobile.sh --rc` を新しいセッションで実行すると、base の pecot のセッションに `pecot-rc.sh` を送る","status":"passed","testResultsByEnv":{"default":"5a4a91c38681cba3e40439f7bb236ff7"}}

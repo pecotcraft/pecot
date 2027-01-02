@@ -1,0 +1,5 @@
+exit: 0
+stdout:
+
+stderr:
+fatal: could not read Username for 'http://127.0.0.1:38999': terminal prompts disabled

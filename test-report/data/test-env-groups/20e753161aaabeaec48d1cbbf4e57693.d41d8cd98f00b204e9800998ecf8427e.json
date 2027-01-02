@@ -1,0 +1,1 @@
+{"id":"20e753161aaabeaec48d1cbbf4e57693.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/pecot-tools-external-interface.feature#ロググループの一覧の取得が失敗すると、AWS のエラーごとに対処方法を案内する","name":"ロググループの一覧の取得が失敗すると、AWS のエラーごとに対処方法を案内する","status":"passed","testResultsByEnv":{"default":"45f9f6b9d0a3a498226f12cebc8e59e7"}}

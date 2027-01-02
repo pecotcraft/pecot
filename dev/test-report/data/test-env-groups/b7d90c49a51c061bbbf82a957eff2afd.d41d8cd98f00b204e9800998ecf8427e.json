@@ -1,0 +1,1 @@
+{"id":"b7d90c49a51c061bbbf82a957eff2afd.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/commands-shared/tests/session-finish-remote.test.ts#closeIssuesOfPullRequest Issue を閉じる要求の応答が 404 の場合は、結果を表示して残りの Issue を閉じる","name":"Issue を閉じる要求の応答が 404 の場合は、結果を表示して残りの Issue を閉じる","status":"passed","testResultsByEnv":{"default":"8ede9f0f86938b70aa64d0768f697aad"}}

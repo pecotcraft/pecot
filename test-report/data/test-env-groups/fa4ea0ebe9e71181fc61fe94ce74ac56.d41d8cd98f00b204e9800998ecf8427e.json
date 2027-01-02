@@ -1,0 +1,1 @@
+{"id":"fa4ea0ebe9e71181fc61fe94ce74ac56.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:features/github-ops.feature#secret の読み取りの権限が無い App でも、インストールの権限を返す","name":"secret の読み取りの権限が無い App でも、インストールの権限を返す","status":"passed","testResultsByEnv":{"default":"d22c71064caec38f5e6d1f55f0d197d3"}}

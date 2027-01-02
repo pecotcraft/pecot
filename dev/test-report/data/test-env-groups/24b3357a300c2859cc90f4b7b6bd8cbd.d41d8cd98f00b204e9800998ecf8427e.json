@@ -1,0 +1,1 @@
+{"id":"24b3357a300c2859cc90f4b7b6bd8cbd.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_run_pr_checks#test_failure_guide_names_part_artifact","name":"`--part=tests` の失敗の案内は、artifact の名前を `ci-logs-tests` にする","status":"passed","testResultsByEnv":{"default":"063c28fd149ca2c3011e6e617145904c"}}

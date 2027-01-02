@@ -1,0 +1,1 @@
+{"id":"f84e8944fbadddfefd3e5b608c54a845.ee4b434824b7ebe747571948f101488f","fullName":".githooks.tests.test_check_features#test_passes_a_feature_in_format","name":"Given と Then の後に * と And・But を混ぜた文書は、止めない","status":"passed","testResultsByEnv":{"default":"d185162ddef8732f5a9dd012ad67248d"}}

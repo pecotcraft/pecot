@@ -1,0 +1,9 @@
+[
+  "ci:test-nx-affected",
+  "ci:test-nx-cache",
+  "ci:test-repo",
+  "githooks:test-hooks",
+  "pecot:install",
+  "text-rules:build",
+  "text-rules:install"
+]

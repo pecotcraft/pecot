@@ -1,0 +1,1 @@
+{"id":"26a2de2f8a33c2b681a7cd1368b083d7.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/server-error.test.ts#isServerError Delete の接続の失敗 は true を返す","name":"Delete の接続の失敗 は true を返す","status":"passed","testResultsByEnv":{"default":"dbeb41ff96c8577716b8c88c0e94a101"}}

@@ -1,0 +1,1 @@
+{"id":"6ce109574a104911160ec25070465922.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/issue-judge.test.ts#issue_judge プロジェクトの設定が 1 つも無いと、kind が no-active-project の失敗を返す","name":"プロジェクトの設定が 1 つも無いと、kind が no-active-project の失敗を返す","status":"passed","testResultsByEnv":{"default":"7f90fd2fd88b8bce2f25ed9733217fdc"}}

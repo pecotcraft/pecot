@@ -1,0 +1,33 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "reads.sub_issues: reads.sub_issues has 30 of the 41 sub-issues of acme/demo/3: read the rest with issue_read (method get_sub_issues, page 1, perPage 100) and add every page to reads.sub_issues. If that page is already added, read the next one, and add an empty page too"
+    },
+    {
+      "type": "text",
+      "text": "{\"problems\":[{\"field\":\"reads.sub_issues\",\"code\":\"read-required\",\"message\":\"reads.sub_issues has 30 of the 41 sub-issues of acme/demo/3: read the rest with issue_read (method get_sub_issues, page 1, perPage 100) and add every page to reads.sub_issues. If that page is already added, read the next one, and add an empty page too\"},{\"field\":\"title\",\"code\":\"order-conflict\",\"message\":\"order 1 under acme/demo/3 is used by #101 ([Task] #3-01: 子)\"}],\"plan\":[{\"key\":\"issues[0]\",\"blockedBy\":[],\"approach\":\"alone\"}]}"
+    }
+  ],
+  "structuredContent": {
+    "problems": [
+      {
+        "field": "reads.sub_issues",
+        "code": "read-required",
+        "message": "reads.sub_issues has 30 of the 41 sub-issues of acme/demo/3: read the rest with issue_read (method get_sub_issues, page 1, perPage 100) and add every page to reads.sub_issues. If that page is already added, read the next one, and add an empty page too"
+      },
+      {
+        "field": "title",
+        "code": "order-conflict",
+        "message": "order 1 under acme/demo/3 is used by #101 ([Task] #3-01: 子)"
+      }
+    ],
+    "plan": [
+      {
+        "key": "issues[0]",
+        "blockedBy": [],
+        "approach": "alone"
+      }
+    ]
+  }
+}

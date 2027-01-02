@@ -1,0 +1,1 @@
+{"id":"cb5fdeec1be4f4726f4a1a67dbb0770e.186be0b02d956a5b91aff11e38033448","fullName":"tools.ci.tests.test_board_sync_workflow_copy#test_no_step_runs_the_npm_package","name":"packages/pecot-actions/workflows/pecot-board-sync.yml は、npm のパッケージを呼ぶ step を持たない","status":"passed","testResultsByEnv":{"default":"13ba302b09e3c6f9f99216f14eee0cc3"}}

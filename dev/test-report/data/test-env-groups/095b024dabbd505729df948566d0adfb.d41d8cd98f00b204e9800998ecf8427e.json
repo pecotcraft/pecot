@@ -1,0 +1,1 @@
+{"id":"095b024dabbd505729df948566d0adfb.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/merge-trace.test.ts#マージ先のブランチをたどる判定 前提にマージを待つ指定がある場合は、変更が main に無いことを理由に blocked と判定する","name":"前提にマージを待つ指定がある場合は、変更が main に無いことを理由に blocked と判定する","status":"passed","testResultsByEnv":{"default":"79ffd9d2b8b021b826a166f1b0ac77a9"}}

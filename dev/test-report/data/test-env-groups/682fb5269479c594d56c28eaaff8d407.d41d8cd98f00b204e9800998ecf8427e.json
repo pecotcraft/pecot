@@ -1,0 +1,1 @@
+{"id":"682fb5269479c594d56c28eaaff8d407.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/living-docs-src:features/living-docs-command-lint.feature#題「$name を渡すと、$expected を返す」のようにキーの直後に空白を記述すると、何も報告しない","name":"題「$name を渡すと、$expected を返す」のようにキーの直後に空白を記述すると、何も報告しない","status":"passed","testResultsByEnv":{"default":"ac78e8387a62f6324dd5c65dea97b5f3"}}

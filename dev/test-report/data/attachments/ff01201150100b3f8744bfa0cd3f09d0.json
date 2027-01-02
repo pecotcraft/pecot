@@ -1,0 +1,23 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "acme/new is not in any project config\n  add an entry with \"owner\": \"acme\", \"name\": \"new\" and \"develop_branch\" to repositories of the config file of its board: /tmp/pecot-common-Rtk3fF/.pecot/config/projects/github.com_acme_1.json"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"repo-not-in-project\",\"detail\":\"acme/new is not in any project config\\n  add an entry with \\\"owner\\\": \\\"acme\\\", \\\"name\\\": \\\"new\\\" and \\\"develop_branch\\\" to repositories of the config file of its board: /tmp/pecot-common-Rtk3fF/.pecot/config/projects/github.com_acme_1.json\"}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "repo-not-in-project",
+    "detail": "acme/new is not in any project config\n  add an entry with \"owner\": \"acme\", \"name\": \"new\" and \"develop_branch\" to repositories of the config file of its board: /tmp/pecot-common-Rtk3fF/.pecot/config/projects/github.com_acme_1.json"
+  },
+  "isError": true
+}

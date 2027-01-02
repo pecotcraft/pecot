@@ -1,0 +1,10 @@
+:iface-id: PW-PR-WAIT
+:iface-plugin: pecot-workflow
+:iface-kind: MCP
+
+.. index:: pr_wait
+
+Wait for PR
+======================
+
+.. iface-defs:: pecot-workflow PW-PR-WAIT

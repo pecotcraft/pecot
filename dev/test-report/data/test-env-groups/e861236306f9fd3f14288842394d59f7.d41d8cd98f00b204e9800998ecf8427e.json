@@ -1,0 +1,1 @@
+{"id":"e861236306f9fd3f14288842394d59f7.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/githooks-src:features/githooks-hook-test-code.feature#機能の指定が無いテストのファイルを追加すると、commit を中止する","name":"機能の指定が無いテストのファイルを追加すると、commit を中止する","status":"passed","testResultsByEnv":{"default":"0eb02c5a4e722c5980276e8330b8f041"}}

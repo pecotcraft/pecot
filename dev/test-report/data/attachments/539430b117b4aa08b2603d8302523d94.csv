@@ -1,0 +1,4 @@
+処理,git のコマンド
+スタックしたブランチの更新,git fetch
+PR を作成する前の確認,git ls-remote
+マージの後の片付け,git fetch

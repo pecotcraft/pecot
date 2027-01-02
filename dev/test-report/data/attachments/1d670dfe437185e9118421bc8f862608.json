@@ -1,0 +1,23 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "conflict in upper.txt\n  resolve the conflicts and git add the files, then call pr_restack with continue: true\n  or go back to the position before the restack: pr_restack with abort: true\n  the restack removes these commits from feat/demo/12, and they cannot be confirmed as merged into main:\n  6387be0 first 1\n  d494e69 first 2\n  b7cf28b second 1\n  2347a18 second 2"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"git-conflict\",\"detail\":\"conflict in upper.txt\\n  resolve the conflicts and git add the files, then call pr_restack with continue: true\\n  or go back to the position before the restack: pr_restack with abort: true\\n  the restack removes these commits from feat/demo/12, and they cannot be confirmed as merged into main:\\n  6387be0 first 1\\n  d494e69 first 2\\n  b7cf28b second 1\\n  2347a18 second 2\",\"branch\":\"feat/demo/12\",\"base\":\"main\",\"outcome\":\"conflict\",\"conflicts\":[\"upper.txt\"]}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "git-conflict",
+    "detail": "conflict in upper.txt\n  resolve the conflicts and git add the files, then call pr_restack with continue: true\n  or go back to the position before the restack: pr_restack with abort: true\n  the restack removes these commits from feat/demo/12, and they cannot be confirmed as merged into main:\n  6387be0 first 1\n  d494e69 first 2\n  b7cf28b second 1\n  2347a18 second 2",
+    "branch": "feat/demo/12",
+    "base": "main",
+    "outcome": "conflict",
+    "conflicts": [
+      "upper.txt"
+    ]
+  },
+  "isError": true
+}

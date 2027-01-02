@@ -1,0 +1,1 @@
+{"id":"3ca0ddf2f421d21b86f550ec0d56126d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:tests/interface/github-ops/attach.test.ts#github ops pr-attach で PR の本文の読み取りがレート制限のエラーになると、画像を添付せずに、ブランチを残す","name":"pr-attach で PR の本文の読み取りがレート制限のエラーになると、画像を添付せずに、ブランチを残す","status":"passed","testResultsByEnv":{"default":"502604925c346dc752aea6425a45524e"}}

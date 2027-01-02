@@ -1,0 +1,1 @@
+{"id":"579fa85f83e5cd686e8a92b507d01007.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-branch-check.feature#ブランチの名前の形式が異なり、作成元も決めていないと、両方の問題を返す","name":"ブランチの名前の形式が異なり、作成元も決めていないと、両方の問題を返す","status":"passed","testResultsByEnv":{"default":"636c5accdbf97be3e3e7858bf3277314"}}

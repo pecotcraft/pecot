@@ -1,0 +1,34 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "| Ref | Title | Readiness |"
+    },
+    {
+      "type": "text",
+      "text": "{\"issues\":[{\"number\":7,\"repository\":\"acme/demo\",\"title\":\"Item 7\",\"url\":\"https://ghes.example.com/acme/demo/issues/7\",\"readiness\":{\"kind\":\"unknown\",\"stackOn\":null,\"reason\":null,\"text\":\"unknown (read the blocked-by of acme/demo/7 with issue_dependency_read (method get_blocked_by) and add it to reads.blocked_by)\"}}]}"
+    }
+  ],
+  "structuredContent": {
+    "issues": [
+      {
+        "number": 7,
+        "repository": "acme/demo",
+        "title": "Item 7",
+        "url": "https://ghes.example.com/acme/demo/issues/7",
+        "readiness": {
+          "kind": "unknown",
+          "stackOn": null,
+          "reason": null,
+          "text": "unknown (read the blocked-by of acme/demo/7 with issue_dependency_read (method get_blocked_by) and add it to reads.blocked_by)"
+        }
+      }
+    ]
+  }
+}

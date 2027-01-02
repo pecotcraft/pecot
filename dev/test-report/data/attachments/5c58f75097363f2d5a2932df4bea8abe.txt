@@ -1,0 +1,3 @@
+ok: .github/workflows/pecot-review.yml
+ok: workflow template review
+ok: secret CLAUDE_CODE_OAUTH_TOKEN or variables PECOT_AGENT_ANTHROPIC_*

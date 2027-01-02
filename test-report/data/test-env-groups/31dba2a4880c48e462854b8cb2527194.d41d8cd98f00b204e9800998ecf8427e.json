@@ -1,0 +1,1 @@
+{"id":"31dba2a4880c48e462854b8cb2527194.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:libs/actions/features/pecot-actions-external-interface.feature#インタフェース定義書の作成で、必須の引数を指定しないと、使い方を表示して終了コード 2 で終了する","name":"インタフェース定義書の作成で、必須の引数を指定しないと、使い方を表示して終了コード 2 で終了する","status":"passed","testResultsByEnv":{"default":"9a62ba2398345ac821a0f96e7f5f88dc"}}

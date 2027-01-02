@@ -1,0 +1,1 @@
+{"id":"6b7c15f1b0cbdd0d578e59a2fe9a1f65.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/infra/slidev-to-pptx/tests/dom-converter-playwright.test.ts#convertSlide ::before と ::after の背景の画像 要素の追加で CSS の適用先が変わっても、文字の色と大きさを変更しない","name":"要素の追加で CSS の適用先が変わっても、文字の色と大きさを変更しない","status":"passed","testResultsByEnv":{"default":"8ea6b988ef1b303721b4da411ff5eb1c"}}

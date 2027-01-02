@@ -1,0 +1,6 @@
+........
+
+1 hook (1 passed)
+1 scenario (1 passed)
+7 steps (7 passed)
+0m 0.085s (0m 0.071s executing your code)

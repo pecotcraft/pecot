@@ -1,0 +1,1 @@
+{"id":"829e93939c89761239e94c928e089527.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_board_sync#test_deploy_env_keys_parse_from_template","name":"update-board-sync.sh が使う環境変数名の抽出は、template の環境変数と一致する","status":"passed","testResultsByEnv":{"default":"ffc820bdb580a078493bfaa7d9d44604"}}

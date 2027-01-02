@@ -1,0 +1,1 @@
+{"id":"abd5c5a38f050776c1efbb920cd47cf1.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/pull-request.test.ts#extractClosingIssueNumbers 本文 \"Closes GH-1です\" から、閉じる Issue の番号を取り出す","name":"本文 \"Closes GH-1です\" から、閉じる Issue の番号を取り出す","status":"passed","testResultsByEnv":{"default":"67e88188123701cb326c3c0cf3709c33"}}

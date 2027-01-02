@@ -1,0 +1,1 @@
+{"id":"6c08e386afffa1adc14de72cdf0e92de.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:libs/actions/features/board-sync.feature#ブランチがある Active の Issue は、前提が完了していなくても、Active のまま残り、警告が出力される","name":"ブランチがある Active の Issue は、前提が完了していなくても、Active のまま残り、警告が出力される","status":"passed","testResultsByEnv":{"default":"a9733a554ffd0d15f36603569b548620"}}

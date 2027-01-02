@@ -1,0 +1,1 @@
+{"id":"c29b177c0ee37e218ace250655d7eac5.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/project-get.test.ts#project_get 値を設定していると、その値を標準出力に出す","name":"値を設定していると、その値を標準出力に出す","status":"passed","testResultsByEnv":{"default":"71def8558b223c27dee5bfd69883c150"}}

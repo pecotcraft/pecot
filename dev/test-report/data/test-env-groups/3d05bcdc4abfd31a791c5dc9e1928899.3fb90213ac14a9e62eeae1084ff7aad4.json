@@ -1,0 +1,1 @@
+{"id":"3d05bcdc4abfd31a791c5dc9e1928899.3fb90213ac14a9e62eeae1084ff7aad4","fullName":".githooks.tests.test_check_features#test_stops_a_feature_out_of_format","name":"識別子の無い Scenario と Scenario Outline が 1 つずつある文書を、場所と欠けた部分を添えて止める","status":"passed","testResultsByEnv":{"default":"036343153633cb331b6200936e2207b9"}}

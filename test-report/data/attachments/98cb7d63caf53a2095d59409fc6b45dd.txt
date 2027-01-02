@@ -1,0 +1,1 @@
+/tmp/bats-run-DUCg0P/test/18/preset-ca.pem

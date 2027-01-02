@@ -1,0 +1,1 @@
+{"id":"e541a83a1d8c46b7aab2a7d37e082d39.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-workflow-test-report.feature#pecot-tools の公開のテストがリリースの動作を確認すると、ci の `CI-WORKFLOW-RELEASE` の下に表示する","name":"pecot-tools の公開のテストがリリースの動作を確認すると、ci の `CI-WORKFLOW-RELEASE` の下に表示する","status":"passed","testResultsByEnv":{"default":"3f7cdbff8ce45f70b9fe328bb5087bd5"}}

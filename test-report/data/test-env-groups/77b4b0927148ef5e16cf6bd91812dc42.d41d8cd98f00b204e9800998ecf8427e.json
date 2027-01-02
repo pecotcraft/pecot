@@ -1,0 +1,1 @@
+{"id":"77b4b0927148ef5e16cf6bd91812dc42.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/repository-settings.test.ts#requireSameSettings 操作の前の設定が無いと、例外を送出する","name":"操作の前の設定が無いと、例外を送出する","status":"passed","testResultsByEnv":{"default":"dc53ce35350c52373b2270c0c862e7fe"}}

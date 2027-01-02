@@ -1,0 +1,1 @@
+{"id":"a26b4d040e42515cee2ace3e2736882b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-branch-check.feature#Waits for merge に前提の Issue を記載すると、その PR がレビュー中でも、マージ待ちを理由として返す","name":"Waits for merge に前提の Issue を記載すると、その PR がレビュー中でも、マージ待ちを理由として返す","status":"passed","testResultsByEnv":{"default":"5cfb75fab255cc33ea990901f33f6ce3"}}

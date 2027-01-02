@@ -1,0 +1,1 @@
+{"id":"10e4523a825045f1626cd67c7f2518ab.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pv-mcp-file-brief.feature#箇条書きに字下げが無く、途中に行頭からのコメントがあっても、節のすべての項目を通知する","name":"箇条書きに字下げが無く、途中に行頭からのコメントがあっても、節のすべての項目を通知する","status":"passed","testResultsByEnv":{"default":"04c2730cefd2243f8104a672bacd2d2f"}}

@@ -1,0 +1,1 @@
+{"id":"f15a6d8f74e863fd1199dd0f86872f9e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pv-command-pecot-text-lint.feature#コードのコメント・文字列・変数の名前に助詞「も」が 2 回ずつあると、コメントと文字列の違反だけを報告する","name":"コードのコメント・文字列・変数の名前に助詞「も」が 2 回ずつあると、コメントと文字列の違反だけを報告する","status":"passed","testResultsByEnv":{"default":"21719f894ef2a71177377e49b2b313fa"}}

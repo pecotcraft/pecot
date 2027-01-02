@@ -1,0 +1,1 @@
+{"id":"d99288008429c1e12a55467f7fc80f6c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-workflow-release.feature#main に追加された変更とリリースのコミットがコンフリクトすると、main を変更せずに失敗する","name":"main に追加された変更とリリースのコミットがコンフリクトすると、main を変更せずに失敗する","status":"passed","testResultsByEnv":{"default":"2581d048c8bbf24a867e68e6f9d6e072"}}

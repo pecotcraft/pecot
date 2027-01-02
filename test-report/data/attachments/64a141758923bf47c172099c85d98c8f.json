@@ -1,0 +1,18 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "aws_sts_get_caller_identity failed (auth-invalid). AWS rejected the credentials. Check the access key, the profile and the region. Run aws_sso_login only for an SSO profile"
+    },
+    {
+      "type": "text",
+      "text": "{\"log\":\"\\naws: [ERROR]: An error occurred (InvalidClientTokenId) when calling the GetCallerIdentity operation: The security token included in the request is invalid.\\n\",\"kind\":\"auth-invalid\",\"detail\":\"aws_sts_get_caller_identity failed (auth-invalid). AWS rejected the credentials. Check the access key, the profile and the region. Run aws_sso_login only for an SSO profile\"}"
+    }
+  ],
+  "structuredContent": {
+    "log": "\naws: [ERROR]: An error occurred (InvalidClientTokenId) when calling the GetCallerIdentity operation: The security token included in the request is invalid.\n",
+    "kind": "auth-invalid",
+    "detail": "aws_sts_get_caller_identity failed (auth-invalid). AWS rejected the credentials. Check the access key, the profile and the region. Run aws_sso_login only for an SSO profile"
+  },
+  "isError": true
+}

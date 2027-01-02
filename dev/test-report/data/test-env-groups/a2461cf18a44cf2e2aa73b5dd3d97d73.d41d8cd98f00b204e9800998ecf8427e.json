@@ -1,0 +1,1 @@
+{"id":"a2461cf18a44cf2e2aa73b5dd3d97d73.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_pytest_lanes#test_githooks_lane_waits_for_the_text_rules_build","name":"githooks の test-hooks のテストスイートは、text-rules の build を待つ","status":"passed","testResultsByEnv":{"default":"1318f9017829c17e855724f282b41153"}}

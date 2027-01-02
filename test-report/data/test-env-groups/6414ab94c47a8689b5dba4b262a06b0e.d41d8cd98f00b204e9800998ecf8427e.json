@@ -1,0 +1,1 @@
+{"id":"6414ab94c47a8689b5dba4b262a06b0e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/githooks-src:features/check-features.feature#名前に大文字がある `W-foo.feature` の Rule に識別子を付与すると、commit を中止する","name":"名前に大文字がある `W-foo.feature` の Rule に識別子を付与すると、commit を中止する","status":"passed","testResultsByEnv":{"default":"e3959799a1bce45eadb0e4f9cf9343e6"}}

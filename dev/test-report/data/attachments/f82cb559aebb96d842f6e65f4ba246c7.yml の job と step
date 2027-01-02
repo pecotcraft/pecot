@@ -1,0 +1,27 @@
+[
+  {
+    "id": "sync",
+    "result": "success",
+    "steps": [
+      {
+        "name": "Checkout",
+        "outcome": "success",
+        "conclusion": "success",
+        "outputs": {},
+        "inputs": {},
+        "log": ""
+      },
+      {
+        "name": "Sync the Tracker",
+        "outcome": "success",
+        "conclusion": "success",
+        "outputs": {},
+        "inputs": {
+          "token": "board-token",
+          "source": "dependabot"
+        },
+        "log": "::add-mask::board-token\ncount: open dependabot PRs: 1\ncount: PRs awaiting a decision: 1\ncount: PRs awaiting a decision without check results: 0\ncreated: Tracker \"[Tracker] dependabot PR — 2027-01-02\"\nadded: PR #21 to new Tracker (major)\n"
+      }
+    ]
+  }
+]

@@ -1,0 +1,1 @@
+{"id":"9096e618ca7d6ffe138a934afae61242.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/merge-trace.test.ts#マージ先のブランチをたどる判定 作業のブランチの作成元に feat/4 が指定されている場合は、startable と判定する","name":"作業のブランチの作成元に feat/4 が指定されている場合は、startable と判定する","status":"passed","testResultsByEnv":{"default":"59c7b8db8e34074717dcf568eabd866f"}}

@@ -1,0 +1,1 @@
+{"id":"5fde8a7215f3c2eb8f972cbc86fba725.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:libs/actions/features/review-finish.feature#自動レビューが 1 件の指摘を行へのコメントだけで投稿して終了すると、指摘が行へのコメントだけにあることを PR にコメントする","name":"自動レビューが 1 件の指摘を行へのコメントだけで投稿して終了すると、指摘が行へのコメントだけにあることを PR にコメントする","status":"passed","testResultsByEnv":{"default":"ba5580aaa764d142a0464f1eeb5a5c15"}}

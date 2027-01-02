@@ -1,0 +1,1 @@
+{"id":"c5477b6424351af13ace663e1af534ad.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_deploy_board_sync#test_script_names_match_the_template","name":"スクリプトが使うバケットとサービスロールの名前は、template の名前と一致する","status":"passed","testResultsByEnv":{"default":"049375afc06280c61f4d113132f204f8"}}

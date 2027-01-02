@@ -1,0 +1,1 @@
+{"id":"3022bd8cb8fcc2a28a725776293a6071.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-workflow-release.feature#リリースのコミットを一時ブランチへ追加する前にエラーが発生すると、main を変更せずに失敗する","name":"リリースのコミットを一時ブランチへ追加する前にエラーが発生すると、main を変更せずに失敗する","status":"passed","testResultsByEnv":{"default":"6085240f98474fa1e27bf74eb354538d"}}

@@ -1,0 +1,1 @@
+{"id":"c0b7e20a011dc8192eb8f71ae3584c20.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/interface/file-brief.test.ts#file_brief 空の file_path を渡すと、空のオブジェクトを返す","name":"空の file_path を渡すと、空のオブジェクトを返す","status":"passed","testResultsByEnv":{"default":"70f47bbbcbcf5b3f8b6635008f94316e"}}

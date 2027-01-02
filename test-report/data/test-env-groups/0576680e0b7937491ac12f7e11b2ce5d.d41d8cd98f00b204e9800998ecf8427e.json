@@ -1,0 +1,1 @@
+{"id":"0576680e0b7937491ac12f7e11b2ce5d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/pr-check.test.ts#pr_check スタックした base remote に接続できないと、親 PR のマージ先を base として確認する","name":"remote に接続できないと、親 PR のマージ先を base として確認する","status":"passed","testResultsByEnv":{"default":"71629c9a0161abce746cb3aa11ef9cc8"}}

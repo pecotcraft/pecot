@@ -1,0 +1,17 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "invalid input: pr_ref: Invalid input: expected string, received undefined; mode: Invalid option: expected one of \"ci\"|\"merge\""
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"invalid-input\",\"detail\":\"invalid input: pr_ref: Invalid input: expected string, received undefined; mode: Invalid option: expected one of \\\"ci\\\"|\\\"merge\\\"\"}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "invalid-input",
+    "detail": "invalid input: pr_ref: Invalid input: expected string, received undefined; mode: Invalid option: expected one of \"ci\"|\"merge\""
+  },
+  "isError": true
+}

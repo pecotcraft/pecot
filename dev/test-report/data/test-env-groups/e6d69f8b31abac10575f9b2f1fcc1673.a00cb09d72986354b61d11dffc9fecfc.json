@@ -1,0 +1,1 @@
+{"id":"e6d69f8b31abac10575f9b2f1fcc1673.a00cb09d72986354b61d11dffc9fecfc","fullName":"tools.ci.tests.test_publish_npm_workflow#test_dev_targets_maps_changed_files_to_plugins","name":"変更ファイルが ['libs/workflow-core/src/domain/config.ts'] のとき、`dev-targets.mjs` は対象のプラグインを ['pecot-workflow'] に決める","status":"passed","testResultsByEnv":{"default":"7c41532758db3d43009cb6fc6927cfa1"}}

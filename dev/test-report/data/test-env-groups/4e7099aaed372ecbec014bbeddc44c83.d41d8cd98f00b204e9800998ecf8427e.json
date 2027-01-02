@@ -1,0 +1,1 @@
+{"id":"4e7099aaed372ecbec014bbeddc44c83.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/workflow-template.test.ts#keepUserFields `:begin` と `:end` の名前が異なる記入欄 の行は引き継がず、消した行として返す","name":"`:begin` と `:end` の名前が異なる記入欄 の行は引き継がず、消した行として返す","status":"passed","testResultsByEnv":{"default":"ee1e7ae57d3718afde3c4e66872d209c"}}

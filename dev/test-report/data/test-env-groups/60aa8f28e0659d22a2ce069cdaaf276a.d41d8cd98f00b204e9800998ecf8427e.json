@@ -1,0 +1,1 @@
+{"id":"60aa8f28e0659d22a2ce069cdaaf276a.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-session-finish.feature#`main` のチェックアウトが失敗すると、git が出力した、`main` を使用している worktree の場所を表示する","name":"`main` のチェックアウトが失敗すると、git が出力した、`main` を使用している worktree の場所を表示する","status":"passed","testResultsByEnv":{"default":"cb8fe2985381e2a13ab7eecb435b3fcf"}}

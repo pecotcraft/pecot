@@ -1,0 +1,1 @@
+{"id":"fbc474af957ef93c4aeb9fcb3609a898.c925ecfe56f2401e3236920ddb088080","fullName":"tools.ci.tests.test_pecot_open_rc#test_without_rc_sends_nothing","name":"pecot-open.sh に --rc を指定しないと、`pecot-rc.sh` を送らない","status":"passed","testResultsByEnv":{"default":"2f1aa1de2d6a8dfd81fec5d8f1121a49"}}

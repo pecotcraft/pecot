@@ -1,0 +1,1 @@
+{"id":"7b628062a749e3ed37522ff8ef8554b5.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-common.feature#マージされた PR のブランチの名前の末尾に番号があると、その番号の Issue を閉じる Issue に含める","name":"マージされた PR のブランチの名前の末尾に番号があると、その番号の Issue を閉じる Issue に含める","status":"passed","testResultsByEnv":{"default":"6f6c1a26145b42236e60758662a55322"}}

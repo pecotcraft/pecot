@@ -1,0 +1,1 @@
+{"id":"40181c984689d0321927adbee1e949d9.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-pr-restack.feature#`feat/demo/10` が PR のマージ前に削除された状態で、子のブランチをスタックし直すと、ブランチを変更せずに失敗を返す","name":"`feat/demo/10` が PR のマージ前に削除された状態で、子のブランチをスタックし直すと、ブランチを変更せずに失敗を返す","status":"passed","testResultsByEnv":{"default":"acb1019a06daf443a8bb3eb828c06e60"}}

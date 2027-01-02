@@ -1,0 +1,1 @@
+{"id":"1fb65431f679ac4d9f1b8046ec4c3441.be4eb3a7bbdac8e864bdafe925460f7f","fullName":"@pecot/workflow-core-src:features/workflow-core-external-interface.feature#GitHub が「トークンの権限が足りないので、許可しない」と応答すると、「そのほかの API の失敗」を返す","name":"GitHub が「トークンの権限が足りないので、許可しない」と応答すると、「そのほかの API の失敗」を返す","status":"passed","testResultsByEnv":{"default":"ee319d3c9c81a997b82fe38abe89778e"}}

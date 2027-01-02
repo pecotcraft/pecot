@@ -1,0 +1,1 @@
+モード: 通常（nx affected -t test,test-features-github,test-hooks,test-skills --base=a664c0c7ef40563f7bb10594d8710076a425bc6b --head=1e67faf870a4c8047e05c06eb872e26604ef8fdb）

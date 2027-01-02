@@ -1,0 +1,1 @@
+{"id":"35cec25bd0afb81fce09088072844946.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/attachments.test.ts#referencedFiles 本文に コードスパン だけがあると、参照の無い本文として空の配列を返す","name":"本文に コードスパン だけがあると、参照の無い本文として空の配列を返す","status":"passed","testResultsByEnv":{"default":"a9a906ba3badd2ef3f9929824bc02d00"}}

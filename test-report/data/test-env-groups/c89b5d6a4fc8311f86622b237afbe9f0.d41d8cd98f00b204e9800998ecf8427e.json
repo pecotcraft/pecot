@@ -1,0 +1,1 @@
+{"id":"c89b5d6a4fc8311f86622b237afbe9f0.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:libs/actions/features/pecot-github-ops.feature#リポの設定を取得すると、今の設定を返し、設定を変更しない","name":"リポの設定を取得すると、今の設定を返し、設定を変更しない","status":"passed","testResultsByEnv":{"default":"8ccd22a3adc877d19755a788ddeb7d23"}}

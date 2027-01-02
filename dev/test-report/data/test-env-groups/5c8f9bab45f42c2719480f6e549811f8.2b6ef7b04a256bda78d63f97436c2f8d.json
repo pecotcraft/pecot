@@ -1,0 +1,1 @@
+{"id":"5c8f9bab45f42c2719480f6e549811f8.2b6ef7b04a256bda78d63f97436c2f8d","fullName":"tools.ci.tests.test_report_dev_sources#test_resolve_skips_previous_runs_without_a_usable_index","name":"前の開発版の run が lane-latest が無い とき、持ち越さない","status":"passed","testResultsByEnv":{"default":"90fccd43c9ee125c89552ac766e926a0"}}

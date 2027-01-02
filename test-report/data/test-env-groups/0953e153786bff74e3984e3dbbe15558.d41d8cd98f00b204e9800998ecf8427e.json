@@ -1,0 +1,1 @@
+{"id":"0953e153786bff74e3984e3dbbe15558.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/text-rules-src:features/text-rules-reliability.feature#違反のある文書と存在しない文書を一緒に検査すると、違反と、検査できない理由を出力し、終了コード 2 で終了する","name":"違反のある文書と存在しない文書を一緒に検査すると、違反と、検査できない理由を出力し、終了コード 2 で終了する","status":"passed","testResultsByEnv":{"default":"10962757deee995097fcf1c6f3713fe2"}}

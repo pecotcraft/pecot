@@ -1,0 +1,1 @@
+{"id":"c54387f7297a57efa55be565df35e373.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pv-mcp-common.feature#レイアウトの規約の取得に失敗すると、エラーの代わりに、失敗の理由をエージェントに通知する","name":"レイアウトの規約の取得に失敗すると、エラーの代わりに、失敗の理由をエージェントに通知する","status":"passed","testResultsByEnv":{"default":"28be6b6753c5f4449de597ab31e9ec03"}}

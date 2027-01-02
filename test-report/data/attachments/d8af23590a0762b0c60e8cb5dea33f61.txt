@@ -1,0 +1,3 @@
+==> npm レジストリから依存を解決し、配布ツリーに同梱
+ERROR: OS か CPU を限定する依存は同梱できません:
+node_modules/native-only

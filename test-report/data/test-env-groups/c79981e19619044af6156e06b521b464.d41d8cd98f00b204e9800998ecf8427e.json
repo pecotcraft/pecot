@@ -1,0 +1,1 @@
+{"id":"c79981e19619044af6156e06b521b464.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/restack.test.ts#followDeletedBase 一覧の PR が fork のブランチの PR だけ の場合は、unread を返す","name":"一覧の PR が fork のブランチの PR だけ の場合は、unread を返す","status":"passed","testResultsByEnv":{"default":"e82e6aec064521e119c119f3014417d5"}}

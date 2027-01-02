@@ -1,0 +1,1 @@
+{"id":"566717914c212f11a3adf86b68474e43.e89e8b7ec2e4c11c641617518898e7ee","fullName":"tools.ci.tests.test_report_lanes#test_plugin_only_for_release_units","name":"項目 pecot-workflow:eval-records は、リリース版の単位の project にだけ、project 名と同じ plugin を持つ","status":"passed","testResultsByEnv":{"default":"b54fca8346d311e924435cc4c364cb1e"}}

@@ -1,0 +1,1 @@
+{"id":"159d29fc341fd8e163ddfed40bb9c9d5.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-issue-judge.feature#前提の Issue に PR が無いと、Ready の列の Issue に着手できないと判定する","name":"前提の Issue に PR が無いと、Ready の列の Issue に着手できないと判定する","status":"passed","testResultsByEnv":{"default":"7e02bba60a697f0d88438b57bb4fa27d"}}

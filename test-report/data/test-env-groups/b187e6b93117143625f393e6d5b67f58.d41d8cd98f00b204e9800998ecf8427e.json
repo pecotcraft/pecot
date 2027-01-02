@@ -1,0 +1,1 @@
+{"id":"b187e6b93117143625f393e6d5b67f58.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/branch_check.feature#ブランチの名前の形式が異なり、作成元も決めていないと、両方の問題を返す","name":"ブランチの名前の形式が異なり、作成元も決めていないと、両方の問題を返す","status":"passed","testResultsByEnv":{"default":"202305c3eb7903d8bf6df76070a455c8"}}

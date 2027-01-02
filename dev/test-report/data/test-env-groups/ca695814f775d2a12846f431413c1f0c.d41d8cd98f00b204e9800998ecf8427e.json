@@ -1,0 +1,1 @@
+{"id":"ca695814f775d2a12846f431413c1f0c.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:packages/pecot-actions/features/pa-action-github-ops.feature#導入の設定を診断すると、警告が表示されずに、secret と変数の名前の一覧を返す","name":"導入の設定を診断すると、警告が表示されずに、secret と変数の名前の一覧を返す","status":"passed","testResultsByEnv":{"default":"c72ecc4fa94edbcacb6dabb5125f1f67"}}

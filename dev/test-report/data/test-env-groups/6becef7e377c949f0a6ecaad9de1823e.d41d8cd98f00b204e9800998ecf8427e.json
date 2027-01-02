@@ -1,0 +1,1 @@
+{"id":"6becef7e377c949f0a6ecaad9de1823e.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_release_workflow#test_single_job_runs_in_release_plan_environment","name":"リリースの workflow は、release-plan の environment で 1 つの job を実行する","status":"passed","testResultsByEnv":{"default":"138f2a4847b49308dbaaf68ce5bf8c84"}}

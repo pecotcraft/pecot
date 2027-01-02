@@ -1,0 +1,21 @@
+{
+  "arguments": {},
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "aws_s3_ls succeeded"
+      },
+      {
+        "type": "text",
+        "text": "{\"lines\":[\"2026-09-01 00:00:00 bucket-[redacted]\",\"2026-09-01 00:00:00 bucket-[redacted]\"]}"
+      }
+    ],
+    "structuredContent": {
+      "lines": [
+        "2026-09-01 00:00:00 bucket-[redacted]",
+        "2026-09-01 00:00:00 bucket-[redacted]"
+      ]
+    }
+  }
+}

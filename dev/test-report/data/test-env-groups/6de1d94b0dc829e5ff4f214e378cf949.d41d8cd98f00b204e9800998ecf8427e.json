@@ -1,0 +1,1 @@
+{"id":"6de1d94b0dc829e5ff4f214e378cf949.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-all-migration.feature#3.0.0 の pecot-actions を minor でリリースすると、action の 3.0.0-next.1 への参照を変更しない","name":"3.0.0 の pecot-actions を minor でリリースすると、action の 3.0.0-next.1 への参照を変更しない","status":"passed","testResultsByEnv":{"default":"1bafb802bb7bad7ced2ba03f15f6d93a"}}

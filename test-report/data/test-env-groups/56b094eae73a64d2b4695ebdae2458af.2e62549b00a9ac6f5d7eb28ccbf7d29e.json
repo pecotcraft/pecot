@@ -1,0 +1,1 @@
+{"id":"56b094eae73a64d2b4695ebdae2458af.2e62549b00a9ac6f5d7eb28ccbf7d29e","fullName":".githooks.tests.test_check_tool_files#test_partial_count_in_text_passes","name":"テストのコメントに「読み取り専用の 2 個のツール」があっても、成功で終わる","status":"passed","testResultsByEnv":{"default":"2c1162dd158d836e2469309cd66c6111"}}

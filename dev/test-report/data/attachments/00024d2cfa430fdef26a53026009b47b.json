@@ -1,0 +1,32 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "reads.pull_requests: .pecot-base records integration/demo, which is deleted: read its PRs with list_pull_requests (owner acme, repo demo, head acme:integration/demo, state all) and add them to the PRs in reads.pull_requests"
+    },
+    {
+      "type": "text",
+      "text": "{\"problems\":[{\"field\":\"reads.pull_requests\",\"code\":\"read-required\",\"message\":\".pecot-base records integration/demo, which is deleted: read its PRs with list_pull_requests (owner acme, repo demo, head acme:integration/demo, state all) and add them to the PRs in reads.pull_requests\\nif it returns no PR, ask the user which branch to use as the base\"},{\"field\":\"head\",\"code\":\"unpushed-commits\",\"message\":\"Push Status: diverged: local is 2 commits ahead, origin/feat/demo/12 is 2 ahead (fix: pr_restack)\"}]}"
+    }
+  ],
+  "structuredContent": {
+    "problems": [
+      {
+        "field": "reads.pull_requests",
+        "code": "read-required",
+        "message": ".pecot-base records integration/demo, which is deleted: read its PRs with list_pull_requests (owner acme, repo demo, head acme:integration/demo, state all) and add them to the PRs in reads.pull_requests\nif it returns no PR, ask the user which branch to use as the base"
+      },
+      {
+        "field": "head",
+        "code": "unpushed-commits",
+        "message": "Push Status: diverged: local is 2 commits ahead, origin/feat/demo/12 is 2 ahead (fix: pr_restack)"
+      }
+    ]
+  }
+}

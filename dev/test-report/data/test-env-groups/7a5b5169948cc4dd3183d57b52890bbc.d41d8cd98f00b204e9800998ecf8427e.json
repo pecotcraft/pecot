@@ -1,0 +1,1 @@
+{"id":"7a5b5169948cc4dd3183d57b52890bbc.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-workflow-docs-site.feature#正式版とプレリリースのタグがあると、正式版の最新のバージョンから作成する","name":"正式版とプレリリースのタグがあると、正式版の最新のバージョンから作成する","status":"passed","testResultsByEnv":{"default":"b3268fc1294142442b11187c2d5680af"}}

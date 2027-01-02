@@ -1,0 +1,23 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "the pecot-github-ops.yml of acme/demo has no operation pr-attach\n  the workflow file is older than this operation; put the current one there: workflow_install with name: \"github-ops\", repo: \"acme/demo\""
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"repo-setting-missing\",\"detail\":\"the pecot-github-ops.yml of acme/demo has no operation pr-attach\\n  the workflow file is older than this operation; put the current one there: workflow_install with name: \\\"github-ops\\\", repo: \\\"acme/demo\\\"\"}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "repo-setting-missing",
+    "detail": "the pecot-github-ops.yml of acme/demo has no operation pr-attach\n  the workflow file is older than this operation; put the current one there: workflow_install with name: \"github-ops\", repo: \"acme/demo\""
+  },
+  "isError": true
+}

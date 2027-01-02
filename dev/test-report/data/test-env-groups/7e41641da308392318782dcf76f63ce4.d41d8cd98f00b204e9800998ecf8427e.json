@@ -1,0 +1,1 @@
+{"id":"7e41641da308392318782dcf76f63ce4.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/test-features.test.ts#testFeatures --project ci --tag を指定しないと、cucumber-js を起動せず、指定できるタグを示すエラーを投げる","name":"--tag を指定しないと、cucumber-js を起動せず、指定できるタグを示すエラーを投げる","status":"passed","testResultsByEnv":{"default":"592f8b089786ff6b6b7ada3106667a78"}}

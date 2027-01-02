@@ -1,0 +1,1 @@
+{"id":"6e8273d985f47b6ea9f7ce2f0d263b13.45e1a91baa8db2c895378de4f48ee7b8","fullName":"tools.ci.tests.test_pages_served#test_marker_url","name":"目印の URL は、page_url の末尾の / の有無にかかわらず根の pages-version.txt になる","status":"passed","testResultsByEnv":{"default":"287892c23ac04e8ba4cfa564173dea3d"}}

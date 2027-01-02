@@ -1,0 +1,3 @@
+rev-parse refs/heads/release/run-1-1
+rev-parse 1111111111111111111111111111111111111111^{commit}
+push origin :refs/heads/release/run-1-1

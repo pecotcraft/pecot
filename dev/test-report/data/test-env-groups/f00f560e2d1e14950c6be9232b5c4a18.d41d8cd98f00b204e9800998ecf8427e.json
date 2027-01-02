@@ -1,0 +1,1 @@
+{"id":"f00f560e2d1e14950c6be9232b5c4a18.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-common.feature#GitHub が App の鍵の登録に 502 のエラーを 1 回返すと、登録の要求を再送し、`acme/a` に鍵を登録する","name":"GitHub が App の鍵の登録に 502 のエラーを 1 回返すと、登録の要求を再送し、`acme/a` に鍵を登録する","status":"passed","testResultsByEnv":{"default":"bd31d151637de94afff91fce77da2d05"}}

@@ -1,0 +1,12 @@
+[
+  {
+    "id": "finish",
+    "result": "skipped",
+    "steps": []
+  },
+  {
+    "id": "sync",
+    "result": "skipped",
+    "steps": []
+  }
+]

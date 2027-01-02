@@ -1,0 +1,1 @@
+{"id":"ef4d86b3d5f98c5ce6675ebcbae52aeb.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/commands/tests/board-view.test.ts#pruneArchivedItems Archived が 20 件以下の場合は、削除を呼ばず、行を表示しない","name":"Archived が 20 件以下の場合は、削除を呼ばず、行を表示しない","status":"passed","testResultsByEnv":{"default":"483b403111d239750c7817384796aae1"}}

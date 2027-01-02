@@ -1,0 +1,10 @@
+:iface-id: PW-MCP-ISSUE_JUDGE
+:iface-plugin: pecot-workflow
+:iface-kind: MCP
+
+.. index:: issue_judge
+
+Judge Issue readiness
+==========================================
+
+.. iface-defs:: pecot-workflow PW-ISSUE-JUDGE

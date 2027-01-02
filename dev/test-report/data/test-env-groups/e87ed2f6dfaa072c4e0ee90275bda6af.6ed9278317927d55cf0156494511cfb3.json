@@ -1,0 +1,1 @@
+{"id":"e87ed2f6dfaa072c4e0ee90275bda6af.6ed9278317927d55cf0156494511cfb3","fullName":"tools.ci.tests.test_nx_affected_mapping#test_lint_gate_selects_only_the_lanes_the_change_reaches","name":"tools/living-docs/src/eslint/scenario-steps.ts を変更すると、その変更が届く lint の target だけが選ばれる","status":"passed","testResultsByEnv":{"default":"13d117937057f2cd58f59cdb28a07944"}}

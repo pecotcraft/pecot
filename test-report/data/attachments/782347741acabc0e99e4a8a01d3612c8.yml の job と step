@@ -1,0 +1,52 @@
+[
+  {
+    "id": "finish",
+    "result": "skipped",
+    "steps": []
+  },
+  {
+    "id": "sync",
+    "result": "failure",
+    "steps": [
+      {
+        "name": "Checkout",
+        "outcome": "success",
+        "conclusion": "success",
+        "outputs": {},
+        "inputs": {
+          "ref": "main",
+          "persist-credentials": "false"
+        },
+        "log": ""
+      },
+      {
+        "name": "Generate GitHub App token",
+        "outcome": "success",
+        "conclusion": "success",
+        "outputs": {
+          "token": "app-installation-token"
+        },
+        "inputs": {
+          "client-id": "Iv23li0000000000",
+          "private-key": "-----BEGIN RSA PRIVATE KEY-----\nMIIEowIBAAKCAQEArmR0AZKUdhif5dxmWWMyU8bdWImiDbeWDPo6gt1YHjgdYsu6\nYOfjnonO4lr94j/QDJD882uP4gen+Ddsmj0wJKesWQl1ICdZnwl1q1NJi/lFuqcE\nfO3DxyqtYiJFs99Qk8EYU35bTYdKnt+vi3FDXD5XfI6Vc2YwwoKMh2gYF3ru5xwY\nn5RYAXCOUPPA/8uvUIbInpmCwJ++BYlxIwcAKPdtykiKrh34AuUYxFn26I7jMQVY\n85Nkw+qW7QBbKx2r2bnbZ6o6cxE1QD1TWlrXhii9Cd3bIhwCzuGnbjOsOyamGES+\naD6ghhiskv413YJFMjC4IBVCga543dcTX+yhhQIDAQABAoIBAA8Lj46LLM+7dCAK\nkbHogvEDWRlIVnjEe+eGtwGPQwjoYnChjuTJXLPSw8x3eSvJwZMz9v6xKuqfKniZ\nn373BG5FIPNVg4tQmcTEtigfuVqgGMnvms2EXb2TCv5KYqUQAQ2ePREG962KnH90\nYNqw3NTadAXE71PTXyWIycLs0hdEWUqbn1MBiFjmVTUnR10TNoZPsx/aOyYPr/pp\nEqNkqp5yhdAPxAAMMx+TJ/val8awnFJKvYBjy+oGgEoMo8qNHLb7cQeTECYTtnE9\nxYssaKj0h4p9sN8Kg9bmfD/jIMzv+PIIxx0G7nm0VZVbLPasyGefDqsdd19OsbIq\nN1LhEAECgYEA4a3g0Uqe8lDB7JielywfJ7cWjHOQPOclBiIlBOFMy/dlcCZI2r9T\ngdm3DlzZtBYKAyp00hD97fthvBtVGpFlugwNYpCxYjhftakTZcL0xi71LiyMu0D4\nEIXLGLi9blCznF4beIELixrS9wwehjEUENsZqGmAETT7esHEFmpAxgECgYEAxdKX\nSTSAP3TLVTlaHtqHsRhjChx8affHDgCA5nxB8iDbPQC/HlQF0BewpDZNqEbde6ZB\nkmzNmDTR6y9C2WdrXjGjxzb032wNY3miDzw2K+bzD2gsTCC88fMi6VZ/W1flUvx1\n1Le/GtLUum5MhPAtaJKEzSWwJ+/3rb+H0+Nzw4UCgYAu54mjViQE7t3vQ6UqfEQZ\naAcqt9YRomTiinQxOHZSqh+OGJbpx/weL9bJCGlC8ZWxJMDU7C0qqiWdB/0/IVsI\nOPsLMlF7vYW+5t4eN0/SZO4WY7H4NT+Zh4U3pSXR6Ln71N9Ww1NX3QJd0EoDz+2A\nt1j01MCGUwG1eNI9amX+AQKBgG/5S/j75rwEeDO9Su279KKhky3eAe5ZeirKziuo\nmgtb3b0h9wxLsx6eyjWpJzvhIO0kpmkjfRxyiX/+OHCmwXeH0ZSp3uG4X7u21aya\nAG/JQjuuU6Sjw0+QuGors9sYXY4jqO7HMz0TqaX9WQLGkG1owhL9CkEQ67lFeLTP\nQm+hAoGBAJHCvin/t91G6s1w66g5ZsOopUMXs1sDYYLoxwMz1lg67hhgIbSVKJ3L\nUSa+Of7z1R1zP6NJQUtBtI+/bkfpN2MtgmyIcnxSxyfv3AS9FLGB8xzqB72KnEnE\nH0nxgi/7fZCp2qN4t+Fm4AXnNUrYYa+byWAL9r2o3bTSYTqFh1aw\n-----END RSA PRIVATE KEY-----\n",
+          "owner": "acme",
+          "permission-organization-projects": "write",
+          "permission-issues": "read",
+          "permission-pull-requests": "read",
+          "permission-contents": "read"
+        },
+        "log": ""
+      },
+      {
+        "name": "Sync the board",
+        "outcome": "failure",
+        "conclusion": "failure",
+        "outputs": {},
+        "inputs": {
+          "token": "app-installation-token"
+        },
+        "log": "::add-mask::app-installation-token\n::error::exit code 1\nwarning: could not delete the card of #100: GraphQL query error: {'type': 'FORBIDDEN', 'message': 'Resource not accessible by integration'}\ndeleted: 1 archived items\ncount: GraphQL points used: 0\ncount: GraphQL points remaining: 4900\nerror: could not delete 1 archived item from the board\n"
+      }
+    ]
+  }
+]

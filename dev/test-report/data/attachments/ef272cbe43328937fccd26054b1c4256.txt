@@ -1,0 +1,6 @@
+==> bats /tmp/pytest-of-vscode/pytest-0/popen-gw2/test_runs_only_files_in_the_le1/libs/sample/parts/sample.bats
+1..0
+==> bats /tmp/pytest-of-vscode/pytest-0/popen-gw2/test_runs_only_files_in_the_le1/libs/sample/outside/sample.bats
+1..1
+# pecot-description: 外部の例です。
+ok 1 外部の例 # in 71 ms

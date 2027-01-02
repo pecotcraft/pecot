@@ -1,0 +1,4 @@
+名前,URL
+origin,git@github.com:acme/demo.git
+fork,https://github.com/octocat/demo.git
+alpha,https://github.com/octocat/other.git

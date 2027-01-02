@@ -1,0 +1,1 @@
+{"id":"ab18e59d4d2209eb2b5898a4511d1bf2.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/drawio_create.feature#出力先の拡張子が .html でないと、エラーを返し、ファイルを作成しない","name":"出力先の拡張子が .html でないと、エラーを返し、ファイルを作成しない","status":"passed","testResultsByEnv":{"default":"e44c2e290e1b2035e3f9c1f14faeb638"}}

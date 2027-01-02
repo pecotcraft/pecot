@@ -1,0 +1,1 @@
+{"id":"7188984c8a6cd9a7a4811717804be423.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/merge-trace.test.ts#マージ先のブランチをたどる判定 開発ブランチが設定されていない場合は、startable と判定する","name":"開発ブランチが設定されていない場合は、startable と判定する","status":"passed","testResultsByEnv":{"default":"00f13969684ef8c19575ee9d884efa29"}}

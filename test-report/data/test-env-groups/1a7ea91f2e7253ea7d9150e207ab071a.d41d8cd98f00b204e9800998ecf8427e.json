@@ -1,0 +1,1 @@
+{"id":"1a7ea91f2e7253ea7d9150e207ab071a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-information-security.feature#pecot-tools のリリースで脆弱性の情報を取得できないと、リリースを中止する","name":"pecot-tools のリリースで脆弱性の情報を取得できないと、リリースを中止する","status":"passed","testResultsByEnv":{"default":"02a9c87201172ac1814dcd10aa7a736a"}}

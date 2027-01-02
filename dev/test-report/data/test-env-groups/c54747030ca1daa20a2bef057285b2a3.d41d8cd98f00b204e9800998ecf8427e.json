@@ -1,0 +1,1 @@
+{"id":"c54747030ca1daa20a2bef057285b2a3.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/pt-mcp-common.feature#IAM Identity Center に接続できず、ログインが失敗すると、ネットワークと SSO のリージョンの確認を案内する","name":"IAM Identity Center に接続できず、ログインが失敗すると、ネットワークと SSO のリージョンの確認を案内する","status":"passed","testResultsByEnv":{"default":"29a65a7b80c69492e4570c157db9797e"}}

@@ -1,0 +1,1 @@
+{"id":"c6bd730ea01e0f0a065acf83647ba8c5.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_fetch_pr_nx_cache#test_merge_group_fork_pr","name":"merge_group で PR が fork のものだと、fork の PR の理由を出力する","status":"passed","testResultsByEnv":{"default":"61a9f41733dacd3be08df740049f7de1"}}

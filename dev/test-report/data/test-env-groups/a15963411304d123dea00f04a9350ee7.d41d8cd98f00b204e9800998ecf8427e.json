@@ -1,0 +1,1 @@
+{"id":"a15963411304d123dea00f04a9350ee7.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pv-mcp-evidence-create.feature#出力先に、存在しない 2 階層のディレクトリを指定すると、ディレクトリと xlsx を作成する","name":"出力先に、存在しない 2 階層のディレクトリを指定すると、ディレクトリと xlsx を作成する","status":"passed","testResultsByEnv":{"default":"fd8b014d35c643fb29b3a05b500cc150"}}

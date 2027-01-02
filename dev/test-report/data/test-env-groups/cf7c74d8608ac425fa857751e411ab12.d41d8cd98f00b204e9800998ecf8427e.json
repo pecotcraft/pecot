@@ -1,0 +1,1 @@
+{"id":"cf7c74d8608ac425fa857751e411ab12.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/merge-trace.test.ts#マージ先のブランチをたどる判定 マージ先の feat/4 が、同じ時刻に main へマージされている場合は、startable と判定する","name":"マージ先の feat/4 が、同じ時刻に main へマージされている場合は、startable と判定する","status":"passed","testResultsByEnv":{"default":"ca1a5df18c1825a8173affcbc5bf2610"}}

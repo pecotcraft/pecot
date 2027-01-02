@@ -1,0 +1,1 @@
+{"id":"205a2942e8d6c41b3319d0028d863de2.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pr_wait.feature#自動レビューの失敗を許可して、自動レビューだけが失敗した PR のマージを待つと、マージを返す","name":"自動レビューの失敗を許可して、自動レビューだけが失敗した PR のマージを待つと、マージを返す","status":"passed","testResultsByEnv":{"default":"100e79ead0bf2498a5d887da42d34376"}}

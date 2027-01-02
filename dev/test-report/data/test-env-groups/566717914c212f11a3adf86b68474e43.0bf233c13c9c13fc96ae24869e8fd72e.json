@@ -1,0 +1,1 @@
+{"id":"566717914c212f11a3adf86b68474e43.0bf233c13c9c13fc96ae24869e8fd72e","fullName":"tools.ci.tests.test_report_lanes#test_plugin_only_for_release_units","name":"項目 pecot-tools:test-release は、リリース版の単位の project にだけ、project 名と同じ plugin を持つ","status":"passed","testResultsByEnv":{"default":"8335c22dd69cca4a7b51bdbe7d2767ec"}}

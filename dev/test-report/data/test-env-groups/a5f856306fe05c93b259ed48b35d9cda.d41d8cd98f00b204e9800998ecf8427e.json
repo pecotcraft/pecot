@@ -1,0 +1,1 @@
+{"id":"a5f856306fe05c93b259ed48b35d9cda.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_pages_served#test_served_after_settle","name":"目印が settle の秒数続けて合うと、出そろったとする","status":"passed","testResultsByEnv":{"default":"da994e674f771d100784956e044bb714"}}

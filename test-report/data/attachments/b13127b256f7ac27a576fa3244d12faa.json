@@ -1,0 +1,4 @@
+{
+  "arguments": {},
+  "error": "ProtocolError: Tool aws_sso_logout not found"
+}

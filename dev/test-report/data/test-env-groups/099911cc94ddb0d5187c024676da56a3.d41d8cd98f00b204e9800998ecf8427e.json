@@ -1,0 +1,1 @@
+{"id":"099911cc94ddb0d5187c024676da56a3.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_run_pr_checks#test_finish_fails_on_nonzero_done","name":"完了の印が 0 以外の場合は、終了コード 1 で終了する","status":"passed","testResultsByEnv":{"default":"cad6c67e2cce25b8d8535a07a6a62ead"}}

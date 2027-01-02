@@ -1,0 +1,1 @@
+{"id":"025352e5a002af9327b4cbc4ad7d84d0.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_run_affected_tests#test_empty_profile_reports_zero_lanes_without_warn","name":"affected の対象が 0 件で profile が空の場合は、テストスイート 0 と表示し、警告を出さない","status":"passed","testResultsByEnv":{"default":"80bd8132305f26b08dc3cc4b60224a6a"}}

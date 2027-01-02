@@ -1,0 +1,1 @@
+{"id":"baa3bce2716ca12e668bcbab04b4fb54.d41d8cd98f00b204e9800998ecf8427e","fullName":".githooks.tests.test_check_tool_files#test_deleted_file_is_skipped","name":"作業ツリーから削除した追跡中のファイルがあっても、残りのファイルを検査する","status":"passed","testResultsByEnv":{"default":"a3a090bf0554d643f56a1d8c106cf20f"}}

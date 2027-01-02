@@ -1,0 +1,1 @@
+{"id":"3dda8816b9e74dd7f655b9c72edcec54.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/pull-merge.test.ts#mergePull PR を閉じる直前にマージされていると、PR を閉じずに実行の作成を待つ","name":"PR を閉じる直前にマージされていると、PR を閉じずに実行の作成を待つ","status":"passed","testResultsByEnv":{"default":"798095cf072c33698b77c68d8815fb57"}}

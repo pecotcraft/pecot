@@ -1,0 +1,1 @@
+{"id":"9a53e3a56332dde751dc581a58c79d61.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_report_pytest_scenario#test_failed_assert_marks_only_the_then_step","name":"Then の中で assert が失敗すると、Then の step だけが failed になる","status":"passed","testResultsByEnv":{"default":"e0eb47d3b74b8b4cc0d5fb5e1e7c10e5"}}

@@ -1,0 +1,10 @@
+:iface-id: PT-MCP-AWS_SCHEDULER_GET_SCHEDULE
+:iface-plugin: pecot-tools
+:iface-kind: MCP
+
+.. index:: aws_scheduler_get_schedule
+
+Get schedule details
+========================================
+
+.. iface-defs:: pecot-tools PT-AWS-SCHEDULER-GET-SCHEDULE

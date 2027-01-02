@@ -1,0 +1,1 @@
+{"id":"96662d1c700e3d37f8c44e197851652f.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:libs/actions/features/pecot-board-sync.feature#ブランチの名前が番号で終わらない PR をマージすると、本文のキーワードの Issue を閉じずに、ボードの同期だけを実行する","name":"ブランチの名前が番号で終わらない PR をマージすると、本文のキーワードの Issue を閉じずに、ボードの同期だけを実行する","status":"passed","testResultsByEnv":{"default":"6652d332a6faf2532c021ac895a5663b"}}

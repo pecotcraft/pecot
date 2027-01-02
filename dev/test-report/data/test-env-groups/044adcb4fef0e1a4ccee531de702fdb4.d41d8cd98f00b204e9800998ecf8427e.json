@@ -1,0 +1,1 @@
+{"id":"044adcb4fef0e1a4ccee531de702fdb4.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:packages/pecot-actions/features/pa-workflow-pecot-board-sync.feature#PR の同期の待機中に別の PR を作成すると、2 件の PR の同期のチェックが成功になる","name":"PR の同期の待機中に別の PR を作成すると、2 件の PR の同期のチェックが成功になる","status":"passed","testResultsByEnv":{"default":"0a167c5d194f8fde279da504f59d06d1"}}

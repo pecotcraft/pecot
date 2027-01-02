@@ -1,0 +1,27 @@
+{
+  "arguments": {},
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "aws_scheduler_list_schedules succeeded"
+      },
+      {
+        "type": "text",
+        "text": "{\"Schedules\":[{\"GroupName\":\"default\",\"Name\":\"order-digest\"},{\"GroupName\":\"batch\",\"Name\":\"nightly-report\"}]}"
+      }
+    ],
+    "structuredContent": {
+      "Schedules": [
+        {
+          "GroupName": "default",
+          "Name": "order-digest"
+        },
+        {
+          "GroupName": "batch",
+          "Name": "nightly-report"
+        }
+      ]
+    }
+  }
+}

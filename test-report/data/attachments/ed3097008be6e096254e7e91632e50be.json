@@ -1,0 +1,6 @@
+[
+  "docs-site:install",
+  "docs-site:test-features",
+  "docs-site:test-lib",
+  "pecot:install"
+]

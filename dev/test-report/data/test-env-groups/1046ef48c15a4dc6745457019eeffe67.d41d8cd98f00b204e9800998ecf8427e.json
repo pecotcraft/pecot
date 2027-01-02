@@ -1,0 +1,1 @@
+{"id":"1046ef48c15a4dc6745457019eeffe67.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/docs-site-src:tests/environment.test.ts#Python reads Python のソースに a variable name in getenv があると、名前を解決できない行を 1 件返し、名前は返さない","name":"Python のソースに a variable name in getenv があると、名前を解決できない行を 1 件返し、名前は返さない","status":"passed","testResultsByEnv":{"default":"8d582c2553ad94e30a91e983cfe90272"}}

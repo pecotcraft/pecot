@@ -1,0 +1,1 @@
+{"id":"7c12bd083b0bb077f3419d9b1b34ee9c.e02b5c1547f6aa2264e61027edda8da3","fullName":"tools.ci.tests.test_run_affected_tests#test_lane_mode_rejects_invalid_lane_before_nx_run","name":"lane に lane-one:test-postinstall を指定すると、run-many を呼ばずにエラーで終了する","status":"passed","testResultsByEnv":{"default":"4248c8695bdbad8dfb7b9173940a9a38"}}

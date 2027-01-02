@@ -1,0 +1,1 @@
+{"id":"fd6d2811b80bc3b28df08762bfc71656.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/living-docs-src:tests/step.test.ts#stepSyncInTest 動いているテストの中では、名前の付いた step を始めて閉じ、本体の値をそのまま返す","name":"動いているテストの中では、名前の付いた step を始めて閉じ、本体の値をそのまま返す","status":"passed","testResultsByEnv":{"default":"b93355cfed0b17224e13fc6619954034"}}

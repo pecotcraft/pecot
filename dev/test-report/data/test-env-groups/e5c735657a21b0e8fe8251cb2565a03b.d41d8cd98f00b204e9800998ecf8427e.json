@@ -1,0 +1,1 @@
+{"id":"e5c735657a21b0e8fe8251cb2565a03b.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_system_integration_workflow#test_results_are_uploaded_even_when_tests_fail","name":"テストが失敗しても結果を上げ、取り消されたときだけ上げない","status":"passed","testResultsByEnv":{"default":"fd30728f69eae1e2aaffdfc904d2b4ba"}}

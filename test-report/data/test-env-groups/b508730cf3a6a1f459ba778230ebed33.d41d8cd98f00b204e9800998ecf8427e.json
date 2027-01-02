@@ -1,0 +1,1 @@
+{"id":"b508730cf3a6a1f459ba778230ebed33.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/githooks-src:features/check-engines-node-drift.feature#pecot-tools の `engines.node` が、hook に定義した値と異なる `>=24` だと、commit を中止する","name":"pecot-tools の `engines.node` が、hook に定義した値と異なる `>=24` だと、commit を中止する","status":"passed","testResultsByEnv":{"default":"848e472409ca96932f60caedb5dc4070"}}

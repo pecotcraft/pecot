@@ -1,0 +1,2 @@
+error: plugins/p/cli/tests/a.test.ts: system integration test is not listed in metadata.systemIntegrationTests of any target
+note: see .claude/rules/test-levels.md for how to specify the test level

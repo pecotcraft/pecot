@@ -1,0 +1,1 @@
+{"id":"28652b448d2e763eac2106c79f591447.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-pr-wait.feature#上限を 1 秒にして実行中の CI の完了を待つと、1 秒後に、上限に達したことを返す","name":"上限を 1 秒にして実行中の CI の完了を待つと、1 秒後に、上限に達したことを返す","status":"passed","testResultsByEnv":{"default":"ee36c461b617ac3c7b3d481adc0592c7"}}

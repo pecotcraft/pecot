@@ -1,0 +1,1 @@
+{"id":"01c3c79d5eab8bdc4f747909d8d16d95.e6755bdc6c8294792df453b8ec9f026c","fullName":"tools.ci.tests.test_board_sync#test_deploy_compares_code_sha256","name":"関数の CodeSha256 が デプロイパッケージと同じ値 の場合に、deploy-board-sync.sh は成功で終了する","status":"passed","testResultsByEnv":{"default":"80bbd5a8e94c0a8534b70f4c46a75552"}}

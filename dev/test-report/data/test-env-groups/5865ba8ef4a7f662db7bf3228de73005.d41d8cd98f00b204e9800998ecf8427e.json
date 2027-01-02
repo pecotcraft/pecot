@@ -1,0 +1,1 @@
+{"id":"5865ba8ef4a7f662db7bf3228de73005.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_dependabot_commit_workflow#test_commit_workflow_pushes_even_when_sync_fails_and_fails_at_the_end","name":"dependabot-commit.yml は、同期に失敗しても push し、最後に失敗で終わる","status":"passed","testResultsByEnv":{"default":"839fa1e70f24a03ddb1e4143e9ec0e31"}}

@@ -1,0 +1,1 @@
+{"id":"894cad5bb327aca3d19a122b9a3677d1.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-common.feature#1 件目の結果を待たずに 2 件目を呼び出しても、それぞれの directory のリポジトリの設定を返す","name":"1 件目の結果を待たずに 2 件目を呼び出しても、それぞれの directory のリポジトリの設定を返す","status":"passed","testResultsByEnv":{"default":"1499d704832ce380f1d8031b4bb6145c"}}

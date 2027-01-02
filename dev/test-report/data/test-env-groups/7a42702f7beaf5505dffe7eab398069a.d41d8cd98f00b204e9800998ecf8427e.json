@@ -1,0 +1,1 @@
+{"id":"7a42702f7beaf5505dffe7eab398069a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-pr-attachment-create.feature#画像の添付用の PAT が登録されていないと、`PECOT_ATTACH_TOKEN` への登録を案内する","name":"画像の添付用の PAT が登録されていないと、`PECOT_ATTACH_TOKEN` への登録を案内する","status":"passed","testResultsByEnv":{"default":"ecc4e55395ff136c27523792924b31f3"}}

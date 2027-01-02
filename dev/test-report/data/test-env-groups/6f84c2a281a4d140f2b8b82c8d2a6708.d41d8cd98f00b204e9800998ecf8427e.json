@@ -1,0 +1,1 @@
+{"id":"6f84c2a281a4d140f2b8b82c8d2a6708.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_pages_store#test_publish_dev_site_with_report_links_then_dev_report","name":"レポートへのリンクを含む開発版の定義書を保管した後で、開発版のレポートを保管できる","status":"passed","testResultsByEnv":{"default":"1cdfd6c688ae8488c07015f0e662f01b"}}

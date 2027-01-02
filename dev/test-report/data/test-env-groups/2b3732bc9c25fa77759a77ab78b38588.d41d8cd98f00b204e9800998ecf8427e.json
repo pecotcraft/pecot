@@ -1,0 +1,1 @@
+{"id":"2b3732bc9c25fa77759a77ab78b38588.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_publish_npm_workflow#test_dev_targets_all_gives_plugin_and_package_names","name":"`dev-targets.mjs --all` は、全プラグインのプラグイン名とパッケージ名を出力する","status":"passed","testResultsByEnv":{"default":"2951c0ba1e03aae060e1f97c43eb777d"}}

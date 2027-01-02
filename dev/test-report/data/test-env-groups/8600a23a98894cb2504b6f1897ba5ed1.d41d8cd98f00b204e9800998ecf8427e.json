@@ -1,0 +1,1 @@
+{"id":"8600a23a98894cb2504b6f1897ba5ed1.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_run_pr_checks#test_lane_summary_heading_and_artifact_name","name":"`--lane` を指定すると、Summary の見出しにテストスイートを書き、失敗の案内の artifact の名前にテストスイートの slug を付ける","status":"passed","testResultsByEnv":{"default":"4bd6ba68de09fb0309b9fad3df4a70e2"}}

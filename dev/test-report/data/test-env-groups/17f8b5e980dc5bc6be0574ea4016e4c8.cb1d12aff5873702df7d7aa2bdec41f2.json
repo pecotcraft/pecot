@@ -1,0 +1,1 @@
+{"id":"17f8b5e980dc5bc6be0574ea4016e4c8.cb1d12aff5873702df7d7aa2bdec41f2","fullName":"tools.ci.tests.test_bats_report#test_explains_rejects_bad_value","name":"explains に 改行を含む の値を渡すと、その @test を失敗にする","status":"passed","testResultsByEnv":{"default":"74fcdeb14609ff4e754403c99e45c4c5"}}

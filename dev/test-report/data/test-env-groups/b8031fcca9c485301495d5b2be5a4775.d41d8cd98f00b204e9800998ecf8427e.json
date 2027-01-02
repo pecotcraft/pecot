@@ -1,0 +1,1 @@
+{"id":"b8031fcca9c485301495d5b2be5a4775.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_report_hierarchy#test_severity_written_in_test_is_kept","name":"テストのコードに指定した重大度は、置き換えない","status":"passed","testResultsByEnv":{"default":"11c3a4f30e71b81956aa98fbc50d0c01"}}

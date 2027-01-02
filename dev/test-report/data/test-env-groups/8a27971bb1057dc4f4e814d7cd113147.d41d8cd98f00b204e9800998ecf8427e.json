@@ -1,0 +1,1 @@
+{"id":"8a27971bb1057dc4f4e814d7cd113147.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/sandbox-token.test.ts#ghAppApi body のある 呼び出しは、JWT を付けて POST で gh api に送り、応答の JSON を返す","name":"body のある 呼び出しは、JWT を付けて POST で gh api に送り、応答の JSON を返す","status":"passed","testResultsByEnv":{"default":"51793606257f549dcc26d0c7c1111d71"}}

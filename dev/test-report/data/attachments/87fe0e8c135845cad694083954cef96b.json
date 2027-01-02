@@ -1,0 +1,23 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "restacking feat/demo/12 onto main would remove commits that are not merged into main:\n  9c509ea lower\n  ask the user whether to keep these commits in feat/demo/12\n  to keep them: git rebase --onto 3748611575352eb2830a048f6da9b80fe7ab83e4 95913a2353f909fbdfa515f97c3e290d053fb611\n  to remove them: git rebase --onto 3748611575352eb2830a048f6da9b80fe7ab83e4 9c509ea6e4998aa697dbab9319cd403a9f7943aa\n  then call pr_restack"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"pr-state\",\"detail\":\"restacking feat/demo/12 onto main would remove commits that are not merged into main:\\n  9c509ea lower\\n  ask the user whether to keep these commits in feat/demo/12\\n  to keep them: git rebase --onto 3748611575352eb2830a048f6da9b80fe7ab83e4 95913a2353f909fbdfa515f97c3e290d053fb611\\n  to remove them: git rebase --onto 3748611575352eb2830a048f6da9b80fe7ab83e4 9c509ea6e4998aa697dbab9319cd403a9f7943aa\\n  then call pr_restack\"}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "pr-state",
+    "detail": "restacking feat/demo/12 onto main would remove commits that are not merged into main:\n  9c509ea lower\n  ask the user whether to keep these commits in feat/demo/12\n  to keep them: git rebase --onto 3748611575352eb2830a048f6da9b80fe7ab83e4 95913a2353f909fbdfa515f97c3e290d053fb611\n  to remove them: git rebase --onto 3748611575352eb2830a048f6da9b80fe7ab83e4 9c509ea6e4998aa697dbab9319cd403a9f7943aa\n  then call pr_restack"
+  },
+  "isError": true
+}

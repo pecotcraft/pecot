@@ -1,0 +1,1 @@
+{"id":"cd6e0b20ece973195aab78dfc35cf29c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/infra/github/tests/issues.test.ts#listIssueCommentRecords コメント一覧の記録は、投稿者・関係・時刻・URL を含み、存在しない項目は空文字にする","name":"コメント一覧の記録は、投稿者・関係・時刻・URL を含み、存在しない項目は空文字にする","status":"passed","testResultsByEnv":{"default":"914945d22a23c0f579c2e67a032749ee"}}

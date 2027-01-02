@@ -1,0 +1,1 @@
+{"id":"b15649e61e5b3bd7a587ab6c59b5c792.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/living-docs-src:tests/eslint-test-description.test.ts#test-description valid skipIf で修飾したテストも、説明があれば止めない","name":"skipIf で修飾したテストも、説明があれば止めない","status":"passed","testResultsByEnv":{"default":"07899a71cbbf5d77d763afff3c8c1df8"}}

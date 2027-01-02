@@ -1,0 +1,1 @@
+{"id":"4a128e6aec8d184824c47716829c2c00.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_claude_worktree_setup#test_falls_back_to_project_dir_when_cwd_is_outside_git","name":"入力の cwd が git の外でも、CLAUDE_PROJECT_DIR が worktree なら、worktree のルートで setup.sh を実行する","status":"passed","testResultsByEnv":{"default":"e1599d7e5342461db41fd8b7101e2d66"}}

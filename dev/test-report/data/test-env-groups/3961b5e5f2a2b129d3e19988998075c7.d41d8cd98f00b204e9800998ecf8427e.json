@@ -1,0 +1,1 @@
+{"id":"3961b5e5f2a2b129d3e19988998075c7.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/interface/file-lint.test.ts#file_lint pecot-text-lint が時間切れになると、20 秒を超えたことを返す","name":"pecot-text-lint が時間切れになると、20 秒を超えたことを返す","status":"passed","testResultsByEnv":{"default":"0eb3ceeb8616520a25b89377fbbbfd2f"}}

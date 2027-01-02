@@ -1,0 +1,1 @@
+{"id":"08dbe4f319ad775f81d76635011e79c4.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/pt-mcp-common.feature#ログストリームの名前と、名前の先頭の文字を同時に指定すると、入力の誤りを伝えるエラーになる","name":"ログストリームの名前と、名前の先頭の文字を同時に指定すると、入力の誤りを伝えるエラーになる","status":"passed","testResultsByEnv":{"default":"fbac946cac0922b434af7f4345cff11d"}}

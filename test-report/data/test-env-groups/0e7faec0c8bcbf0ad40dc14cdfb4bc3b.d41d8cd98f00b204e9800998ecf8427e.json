@@ -1,0 +1,1 @@
+{"id":"0e7faec0c8bcbf0ad40dc14cdfb4bc3b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/nx-release-src:features/dependabot-plans.feature#開発用の `vitest` だけを更新する PR に version plan が無いと、成功する","name":"開発用の `vitest` だけを更新する PR に version plan が無いと、成功する","status":"passed","testResultsByEnv":{"default":"633301ed412aa0f82182fc3e65df56bd"}}

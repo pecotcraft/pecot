@@ -1,0 +1,1 @@
+{"id":"ae888da702cf98b6d3dcef5665b6004a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/pr-check.test.ts#pr_check スタックした base base の記録のコミットが head の履歴に無いと、git-unresolved の失敗を返す","name":"base の記録のコミットが head の履歴に無いと、git-unresolved の失敗を返す","status":"passed","testResultsByEnv":{"default":"bfc83cf80a0a709e4246ed9f699d385f"}}

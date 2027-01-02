@@ -1,0 +1,1 @@
+{"id":"04303c0c7a0094707c4cdae681c113c4.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/unit/infra/drawio/image-proxy.test.ts#answerImageProxy proxy への要求があると、画像を元の URL から取得して応答する","name":"proxy への要求があると、画像を元の URL から取得して応答する","status":"passed","testResultsByEnv":{"default":"1d2a74493fe990f14cd84f32ffb996a8"}}

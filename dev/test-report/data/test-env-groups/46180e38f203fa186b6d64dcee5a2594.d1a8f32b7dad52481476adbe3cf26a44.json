@@ -1,0 +1,1 @@
+{"id":"46180e38f203fa186b6d64dcee5a2594.d1a8f32b7dad52481476adbe3cf26a44","fullName":".githooks.tests.test_check_tool_files#test_other_comparisons_pass","name":"テストに `expect(toolCalls).toHaveLength(3)` があっても、成功で終わる","status":"passed","testResultsByEnv":{"default":"12363930bd91e7f3cef9071de3f4d019"}}

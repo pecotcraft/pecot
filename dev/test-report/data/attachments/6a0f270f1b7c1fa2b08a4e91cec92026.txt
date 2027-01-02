@@ -1,0 +1,2 @@
+PR #31（https://github.com/pecotcraft/pecot-ci-tmp-1-1-1/pull/31）: マージ以後の pull_request の実行がありません
+新しい PR で、マージをやり直します。

@@ -1,0 +1,34 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "set: current branch to main"
+    },
+    {
+      "type": "text",
+      "text": "{\"deletedBranches\":[{\"branch\":\"feat/demo/12\",\"location\":\"local\"}],\"restack\":[{\"branch\":\"fix/typo\"},{\"issue\":\"#14\",\"branch\":\"feat/demo/14\"}],\"currentBranch\":\"main\",\"warnings\":[\"fix/typo is stacked on feat/demo/12; call pr_restack in the working directory of fix/typo\",\"feat/demo/14 is stacked on feat/demo/12; call pr_restack in the working directory of feat/demo/14\"]}"
+    }
+  ],
+  "structuredContent": {
+    "deletedBranches": [
+      {
+        "branch": "feat/demo/12",
+        "location": "local"
+      }
+    ],
+    "restack": [
+      {
+        "branch": "fix/typo"
+      },
+      {
+        "issue": "#14",
+        "branch": "feat/demo/14"
+      }
+    ],
+    "currentBranch": "main",
+    "warnings": [
+      "fix/typo is stacked on feat/demo/12; call pr_restack in the working directory of fix/typo",
+      "feat/demo/14 is stacked on feat/demo/12; call pr_restack in the working directory of feat/demo/14"
+    ]
+  }
+}

@@ -1,0 +1,1 @@
+{"id":"32b0e819f65779674fc540ede6844b14.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-workflow-common.feature#GitHub がシステム統合テストの結果の取得に 502 のエラーを 1 回返すと、取得の要求を再送し、リリースを続ける","name":"GitHub がシステム統合テストの結果の取得に 502 のエラーを 1 回返すと、取得の要求を再送し、リリースを続ける","status":"passed","testResultsByEnv":{"default":"a3f5de701fc1fd1eee7eab234224c5d5"}}

@@ -1,0 +1,1 @@
+{"id":"9466e41303d076ad0460a589c9133abc.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/unit/domain/drawio/theme-fonts-in-use.test.ts#テーマに無い書体だけを指定した図 では、テーマの書体のうち [] を返す","name":"テーマに無い書体だけを指定した図 では、テーマの書体のうち [] を返す","status":"passed","testResultsByEnv":{"default":"5857bfc2f50d40cb7673fffbf3aaea3a"}}

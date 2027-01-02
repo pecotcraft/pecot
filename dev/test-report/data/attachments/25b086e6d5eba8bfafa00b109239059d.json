@@ -1,0 +1,25 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "set: current branch to main"
+    },
+    {
+      "type": "text",
+      "text": "{\"deletedBranches\":[{\"branch\":\"feat/demo/12\",\"location\":\"local\"}],\"restack\":[],\"currentBranch\":\"main\",\"warnings\":[\"the PRs stacked on feat/demo/12 are not checked: pass the results of list_pull_requests (state open, every page) in reads.open_pull_requests\"]}"
+    }
+  ],
+  "structuredContent": {
+    "deletedBranches": [
+      {
+        "branch": "feat/demo/12",
+        "location": "local"
+      }
+    ],
+    "restack": [],
+    "currentBranch": "main",
+    "warnings": [
+      "the PRs stacked on feat/demo/12 are not checked: pass the results of list_pull_requests (state open, every page) in reads.open_pull_requests"
+    ]
+  }
+}

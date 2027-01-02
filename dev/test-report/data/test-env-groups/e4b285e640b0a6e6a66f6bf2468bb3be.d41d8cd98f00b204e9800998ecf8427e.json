@@ -1,0 +1,1 @@
+{"id":"e4b285e640b0a6e6a66f6bf2468bb3be.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/infra/tests/pr-status.test.ts#checksOf commit status が error と、状態を FAILURE にまとめる","name":"commit status が error と、状態を FAILURE にまとめる","status":"passed","testResultsByEnv":{"default":"b124303a1b12d6895aa17ebea4ee21b1"}}

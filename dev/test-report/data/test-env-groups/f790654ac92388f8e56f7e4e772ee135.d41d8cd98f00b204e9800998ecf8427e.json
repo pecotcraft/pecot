@@ -1,0 +1,1 @@
+{"id":"f790654ac92388f8e56f7e4e772ee135.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_dependabot_commit_workflow#test_devcontainer_base_image_is_pinned_and_followed_by_dependabot","name":"devcontainer のベースイメージは digest で固定し、Dependabot が更新を追う設定にする","status":"passed","testResultsByEnv":{"default":"ffef26dfebccb009548fe3edb1cd0e9c"}}

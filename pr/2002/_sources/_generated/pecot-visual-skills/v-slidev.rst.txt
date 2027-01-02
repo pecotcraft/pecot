@@ -1,0 +1,4 @@
+v-slidev
+========
+
+.. iface-skill:: pecot-visual v-slidev

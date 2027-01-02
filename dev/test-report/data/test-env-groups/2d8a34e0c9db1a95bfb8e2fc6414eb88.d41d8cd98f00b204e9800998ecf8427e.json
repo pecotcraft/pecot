@@ -1,0 +1,1 @@
+{"id":"2d8a34e0c9db1a95bfb8e2fc6414eb88.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-common.feature#GitHub が画像を添付するワークフローを開始した後に 502 のエラーを返すと、ワークフローを 1 回だけ実行し、画像を添付する","name":"GitHub が画像を添付するワークフローを開始した後に 502 のエラーを返すと、ワークフローを 1 回だけ実行し、画像を添付する","status":"passed","testResultsByEnv":{"default":"f16bb4f77402de9d13874ef68efbc870"}}

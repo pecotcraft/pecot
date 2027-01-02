@@ -1,0 +1,21 @@
+{
+  "arguments": {
+    "repository_name": "pecot-ci-aws-reader-repository",
+    "profile": "pecot"
+  },
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "aws_ecr_describe_images succeeded"
+      },
+      {
+        "type": "text",
+        "text": "{\"imageDetails\":[]}"
+      }
+    ],
+    "structuredContent": {
+      "imageDetails": []
+    }
+  }
+}

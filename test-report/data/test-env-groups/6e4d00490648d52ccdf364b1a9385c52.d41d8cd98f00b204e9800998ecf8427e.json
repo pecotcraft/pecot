@@ -1,0 +1,1 @@
+{"id":"6e4d00490648d52ccdf364b1a9385c52.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/run-logs.test.ts#stepLog 時刻の無い行は、直前の行と同じ step に含める","name":"時刻の無い行は、直前の行と同じ step に含める","status":"passed","testResultsByEnv":{"default":"ecccf717b199c10396597ee87b0eec1b"}}

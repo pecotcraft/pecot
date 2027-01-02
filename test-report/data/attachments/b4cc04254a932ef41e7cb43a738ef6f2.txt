@@ -1,0 +1,2 @@
+/tmp/claude-code-hooks-f86SRK/repository-1 $ git rev-parse --show-toplevel
+/tmp/claude-code-hooks-f86SRK/repository-1 $ git ls-files --error-unmatch -- .pecot/.gitignore

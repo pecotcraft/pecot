@@ -1,0 +1,1 @@
+{"id":"2f63b215a123b1f6e63475665a90c6e5.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-branch-check.feature#前提の Issue が閉じていて、マージ済みの PR を読み取っていないと、PR の読み取りに使用するツールを返す","name":"前提の Issue が閉じていて、マージ済みの PR を読み取っていないと、PR の読み取りに使用するツールを返す","status":"passed","testResultsByEnv":{"default":"07dc25ca47bb0dd9a44964d4dd1d0a8a"}}

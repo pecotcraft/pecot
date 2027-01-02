@@ -1,0 +1,1 @@
+{"id":"a2d24b8c0b5a41087fd021a7a3fad442.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-all-migration.feature#version plan の無い PR が pecot-tools の配布物を変更すると、必須のチェックが失敗する","name":"version plan の無い PR が pecot-tools の配布物を変更すると、必須のチェックが失敗する","status":"passed","testResultsByEnv":{"default":"4fdb1fcf71404de203008cd8f385744b"}}

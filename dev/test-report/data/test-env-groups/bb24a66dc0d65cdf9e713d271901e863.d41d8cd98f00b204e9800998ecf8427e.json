@@ -1,0 +1,1 @@
+{"id":"bb24a66dc0d65cdf9e713d271901e863.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/pt-mcp-common.feature#アカウントの確認が失敗しても、`content` に `structuredContent` と同じ内容のテキストを含める","name":"アカウントの確認が失敗しても、`content` に `structuredContent` と同じ内容のテキストを含める","status":"passed","testResultsByEnv":{"default":"60bb5804968f154969eb82f7399a2d33"}}

@@ -1,0 +1,1 @@
+["pecot-coordinator","pecot-workflow","pecot-visual","pecot-tools","scenario-runs","workflow-core","living-docs","ja-writing","nx-release","text-rules","docs-site","repo-skills","pecot-actions","githooks","ci","pecot"]

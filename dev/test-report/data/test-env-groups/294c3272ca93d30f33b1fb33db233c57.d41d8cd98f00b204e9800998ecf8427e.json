@@ -1,0 +1,1 @@
+{"id":"294c3272ca93d30f33b1fb33db233c57.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/pt-mcp-common.feature#開始か終了の日時を期間の長さと同時に指定すると、入力の誤りを伝えるエラーになる","name":"開始か終了の日時を期間の長さと同時に指定すると、入力の誤りを伝えるエラーになる","status":"passed","testResultsByEnv":{"default":"c009c1a5aab03709abd56223e65a0f13"}}

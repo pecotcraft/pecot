@@ -1,0 +1,1 @@
+{"id":"e931d0de0da053a4e8b9106cc24da3e3.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_release_workflow#test_token_permissions_follow_dry_run","name":"App のトークンの権限は、dry-run の指定に応じて変わる","status":"passed","testResultsByEnv":{"default":"3a1950b412aeb51680e0259347bcb8c6"}}

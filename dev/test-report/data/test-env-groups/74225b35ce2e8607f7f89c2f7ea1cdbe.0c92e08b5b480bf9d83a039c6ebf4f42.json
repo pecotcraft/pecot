@@ -1,0 +1,1 @@
+{"id":"74225b35ce2e8607f7f89c2f7ea1cdbe.0c92e08b5b480bf9d83a039c6ebf4f42","fullName":"tools.ci.tests.test_nx_affected_mapping#test_outside_project_file_affects_only_the_root_project","name":"プラグインの外の .devcontainer/tmux/tmux.conf を変更すると、ルートの project だけが affected になる","status":"passed","testResultsByEnv":{"default":"91354865f1570fdf20098049032705d5"}}

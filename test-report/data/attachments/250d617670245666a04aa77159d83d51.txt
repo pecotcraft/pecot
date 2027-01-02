@@ -1,0 +1,13 @@
+/tmp/pecot-doubles-TOQz7l/demo $ git rev-parse --show-toplevel
+/tmp/pecot-doubles-TOQz7l/demo $ git rev-parse --show-toplevel
+/tmp/pecot-doubles-TOQz7l/demo $ git rev-parse --show-toplevel
+/tmp/pecot-doubles-TOQz7l/demo $ git rev-parse --abbrev-ref HEAD
+/tmp/pecot-doubles-TOQz7l/demo $ git rev-parse --show-toplevel
+/tmp/pecot-doubles-TOQz7l/demo $ git remote
+/tmp/pecot-doubles-TOQz7l/demo $ git remote get-url origin
+/tmp/pecot-doubles-TOQz7l/demo $ git rev-parse --abbrev-ref HEAD
+/tmp/pecot-doubles-TOQz7l/demo $ git rev-parse --verify --quiet refs/heads/feat/demo/12
+/tmp/pecot-doubles-TOQz7l/demo $ git rev-parse --verify origin/feat/demo/12
+/tmp/pecot-doubles-TOQz7l/demo $ git rev-list --count origin/feat/demo/12..feat/demo/12
+/tmp/pecot-doubles-TOQz7l/demo $ git rev-list --count feat/demo/12..origin/feat/demo/12
+/tmp/pecot-doubles-TOQz7l/demo $ git status

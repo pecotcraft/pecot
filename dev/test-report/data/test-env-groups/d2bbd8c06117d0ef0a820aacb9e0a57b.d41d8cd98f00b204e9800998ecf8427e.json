@@ -1,0 +1,1 @@
+{"id":"d2bbd8c06117d0ef0a820aacb9e0a57b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/unit/domain/drawio/theme-fonts-in-use.test.ts#書体の名前の大文字と小文字がテーマと異なる図 では、テーマの書体のうち [ 'Test Sans' ] を返す","name":"書体の名前の大文字と小文字がテーマと異なる図 では、テーマの書体のうち [ 'Test Sans' ] を返す","status":"passed","testResultsByEnv":{"default":"a06a125374a1cb0700bc32642e59ec18"}}

@@ -1,0 +1,1 @@
+{"id":"76733599312e8d643d3cb0ce0a8d4ec8.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-project-get.feature#Epic を作成するリポジトリとして `acme/roadmap` をボード `#1` に登録していると、`#1` の設定を返す","name":"Epic を作成するリポジトリとして `acme/roadmap` をボード `#1` に登録していると、`#1` の設定を返す","status":"passed","testResultsByEnv":{"default":"bf5ea0891cf5222f20e8a199af477adc"}}

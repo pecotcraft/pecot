@@ -1,0 +1,1 @@
+{"id":"84bb011c102b1db36b1976761a4b2341.06e9373705ef0f95e4297e31664099e7","fullName":".githooks.tests.test_check_test_feature#test_one_existing_feature_passes","name":"pytest のファイルに、ある機能を 1 つ指定していると、終了コード 0 で終わる","status":"passed","testResultsByEnv":{"default":"9504a69e1c06e22b3a0de078b4d7ab31"}}

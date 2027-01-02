@@ -1,0 +1,1 @@
+{"id":"1553b72aac7a3afde315e32347b081c3.14467e818a239b02981f672e68500b01","fullName":"tools.ci.tests.test_nx_affected_mapping#test_gate_selects_the_githooks_lanes_that_read_the_change","name":"tools/ci/tests/test_nx_task_cache.py を変更すると、それを読む githooks のテストスイートだけが選ばれる","status":"passed","testResultsByEnv":{"default":"b8d0a7971223296835c5053abef394fb"}}

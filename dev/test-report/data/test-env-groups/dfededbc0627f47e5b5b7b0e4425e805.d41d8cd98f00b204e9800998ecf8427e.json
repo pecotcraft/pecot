@@ -1,0 +1,1 @@
+{"id":"dfededbc0627f47e5b5b7b0e4425e805.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pv-mcp-drawio-create.feature#4 つのラベルのうち 3 つが textlint の規則に違反していると、3 件の違反を返し、ファイルを作成しない","name":"4 つのラベルのうち 3 つが textlint の規則に違反していると、3 件の違反を返し、ファイルを作成しない","status":"passed","testResultsByEnv":{"default":"6e65bb01001dd6245fefd2493e8c33a2"}}

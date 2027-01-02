@@ -1,0 +1,22 @@
+{
+  "arguments": {
+    "event_source_arn": "order-events"
+  },
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "event_source_arn has an invalid format: order-events"
+      },
+      {
+        "type": "text",
+        "text": "{\"kind\":\"invalid-input\",\"detail\":\"event_source_arn has an invalid format: order-events\"}"
+      }
+    ],
+    "structuredContent": {
+      "kind": "invalid-input",
+      "detail": "event_source_arn has an invalid format: order-events"
+    },
+    "isError": true
+  }
+}

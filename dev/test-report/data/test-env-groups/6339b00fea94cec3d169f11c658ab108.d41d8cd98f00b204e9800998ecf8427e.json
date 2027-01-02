@@ -1,0 +1,1 @@
+{"id":"6339b00fea94cec3d169f11c658ab108.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/interface/file-lint.test.ts#file_lint pecot-text-lint が 出力の無い exit 1 で終わると、違反と言わずに調べなかったことを返す","name":"pecot-text-lint が 出力の無い exit 1 で終わると、違反と言わずに調べなかったことを返す","status":"passed","testResultsByEnv":{"default":"836fa21ff8e1636b5d34f4b325fce5f8"}}

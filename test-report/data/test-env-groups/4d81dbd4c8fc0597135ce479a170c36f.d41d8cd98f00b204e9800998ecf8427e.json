@@ -1,0 +1,1 @@
+{"id":"4d81dbd4c8fc0597135ce479a170c36f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/slide_create.feature#テーマの依存のインストールが失敗すると、依存をインストールできないことを伝えるエラーを返す","name":"テーマの依存のインストールが失敗すると、依存をインストールできないことを伝えるエラーを返す","status":"passed","testResultsByEnv":{"default":"4819a0f97e6c7ccd74fe61166570f82a"}}

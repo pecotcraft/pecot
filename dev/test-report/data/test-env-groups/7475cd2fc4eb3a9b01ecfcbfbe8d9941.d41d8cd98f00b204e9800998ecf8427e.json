@@ -1,0 +1,1 @@
+{"id":"7475cd2fc4eb3a9b01ecfcbfbe8d9941.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_report_generate#test_environment_round_trips_through_properties","name":"非 ASCII の値・区切りの文字を含むキー・先頭の空白を、エスケープして書き、同じ値に読み戻す","status":"passed","testResultsByEnv":{"default":"1aacf1a6912ac2ef4c1a0cced89bc67b"}}

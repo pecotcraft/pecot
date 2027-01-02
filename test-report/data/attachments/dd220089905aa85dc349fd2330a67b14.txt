@@ -1,0 +1,5 @@
+$ "${CLAUDE_PLUGIN_ROOT}"/hooks/user-prompt-expansion.sh
+exit: 0
+stdout:
+
+stderr:

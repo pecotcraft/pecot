@@ -1,0 +1,1 @@
+{"id":"4265aa9cb75ed42200ff24b1f84832c0.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/docs-site-src:tests/environment.test.ts#Python reads os 以外のモジュールの import は、名前を解決できない行として返さない","name":"os 以外のモジュールの import は、名前を解決できない行として返さない","status":"passed","testResultsByEnv":{"default":"a3eefdb080ec5b3aca43f0fab6a05bf6"}}

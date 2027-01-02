@@ -1,0 +1,1 @@
+PECOT_RESULT {"operation":"pr-attach","request_id":"req-1","ok":false,"error":{"kind":"invalid-input","message":"invalid params for pr-attach: ✖ a branch name that starts with pecot-attach/\n  → at branch"}}

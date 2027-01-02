@@ -1,0 +1,1 @@
+{"id":"e319f3db07f10feb4439d89e07752257.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/docs-site-src:tests/definitions.test.ts#prose（人が書く欄の言語） authored.yaml の形が崩れていても、prose が ja のとき environment の effect の言語を検証する","name":"authored.yaml の形が崩れていても、prose が ja のとき environment の effect の言語を検証する","status":"passed","testResultsByEnv":{"default":"cdaacf9c676051cc90a8e75a4ff076bd"}}

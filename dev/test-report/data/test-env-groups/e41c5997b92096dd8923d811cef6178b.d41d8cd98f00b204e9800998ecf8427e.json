@@ -1,0 +1,1 @@
+{"id":"e41c5997b92096dd8923d811cef6178b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pv-mcp-drawio-create.feature#日本語のラベルがある図と HTML の出力先を指定すると、HTML と、拡張子だけが異なる PNG を作成する","name":"日本語のラベルがある図と HTML の出力先を指定すると、HTML と、拡張子だけが異なる PNG を作成する","status":"passed","testResultsByEnv":{"default":"6d8319c2d79cc9e6ca4e9cece3e55d88"}}

@@ -1,0 +1,1 @@
+{"id":"1f8624d426cfe9a72d5dd7fdfd860e82.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/githooks-src:features/githooks-hook-repository-layout.feature#`tmp/` のファイルを `git add -f` で追加すると、commit を中止する","name":"`tmp/` のファイルを `git add -f` で追加すると、commit を中止する","status":"passed","testResultsByEnv":{"default":"01cb177f48ae85b412b0f2d5fa33f49c"}}

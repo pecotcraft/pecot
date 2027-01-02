@@ -1,0 +1,1 @@
+{"id":"024a145bd2f60865e80aca11a08eb9e5.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pr_check.feature#親の PR のマージの前に、`main` を base として指定すると、親の PR のブランチ `feat/demo/10` を案内する","name":"親の PR のマージの前に、`main` を base として指定すると、親の PR のブランチ `feat/demo/10` を案内する","status":"passed","testResultsByEnv":{"default":"9a8e6070c31e683ec4eee4564ac0326f"}}

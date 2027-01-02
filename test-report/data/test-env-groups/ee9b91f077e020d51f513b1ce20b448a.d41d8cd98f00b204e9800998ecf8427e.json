@@ -1,0 +1,1 @@
+{"id":"ee9b91f077e020d51f513b1ce20b448a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/living-docs-src:tests/eslint-test-description.test.ts#test-description invalid 本体が式のアロー関数は、説明を持てないので止める","name":"本体が式のアロー関数は、説明を持てないので止める","status":"passed","testResultsByEnv":{"default":"850c89782a71779a5124a7e7271002a2"}}

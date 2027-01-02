@@ -1,0 +1,1 @@
+{"id":"fbc474af957ef93c4aeb9fcb3609a898.34de04be811032973b9c472d1f1317b1","fullName":"tools.ci.tests.test_pecot_open_rc#test_without_rc_sends_nothing","name":"pecot-open-mobile.sh に --rc を指定しないと、`pecot-rc.sh` を送らない","status":"passed","testResultsByEnv":{"default":"7f079e8613b960e3d706ce53b0ce950c"}}

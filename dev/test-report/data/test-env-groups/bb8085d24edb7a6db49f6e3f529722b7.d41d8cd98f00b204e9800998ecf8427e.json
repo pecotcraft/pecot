@@ -1,0 +1,1 @@
+{"id":"bb8085d24edb7a6db49f6e3f529722b7.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/living-docs-src:tests/step.test.ts#stepSyncInTest テストの外（beforeAll など）では、step を送らずに本体の値を返す","name":"テストの外（beforeAll など）では、step を送らずに本体の値を返す","status":"passed","testResultsByEnv":{"default":"7b541847b1074f9155d5346f5a7b6e1d"}}

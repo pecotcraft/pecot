@@ -1,0 +1,1 @@
+{"id":"017add701f0790bcb135a1638aa79766.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/docs-site-src:tests/names.test.ts#読むだけの動詞と effects read_only の語を含む名前の項目に write の effects があると、authored.yaml の検証エラーにする","name":"read_only の語を含む名前の項目に write の effects があると、authored.yaml の検証エラーにする","status":"passed","testResultsByEnv":{"default":"457a6264d8d7ade1b957482c8db07f17"}}

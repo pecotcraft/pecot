@@ -1,0 +1,1 @@
+{"id":"a2de06da3affcae3536579e24dc967e0.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/infra/github/tests/repos.test.ts#listOpenDependabotAlerts の next 429 が返ると、RateLimitStop を発生させる","name":"429 が返ると、RateLimitStop を発生させる","status":"passed","testResultsByEnv":{"default":"4c3f1b21c1ee2e07ac1bd8022726449c"}}

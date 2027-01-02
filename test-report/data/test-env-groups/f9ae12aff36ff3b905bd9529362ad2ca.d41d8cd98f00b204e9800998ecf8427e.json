@@ -1,0 +1,1 @@
+{"id":"f9ae12aff36ff3b905bd9529362ad2ca.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:features/scenario-runs-external-interface.feature#git のリポジトリの外でシナリオの一覧を取得すると、理由を 1 行で出力し、終了コード 1 で終了する","name":"git のリポジトリの外でシナリオの一覧を取得すると、理由を 1 行で出力し、終了コード 1 で終了する","status":"passed","testResultsByEnv":{"default":"ae57569cbb1cc86ade025ce2a4b53647"}}

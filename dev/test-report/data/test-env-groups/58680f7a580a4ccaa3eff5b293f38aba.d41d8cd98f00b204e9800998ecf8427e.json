@@ -1,0 +1,1 @@
+{"id":"58680f7a580a4ccaa3eff5b293f38aba.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:tests/interface/review-finish.test.ts#review finish GITHUB_RUN_ID が無いと、目印を付けず、同じ実行のコメントがあるかを確認しない","name":"GITHUB_RUN_ID が無いと、目印を付けず、同じ実行のコメントがあるかを確認しない","status":"passed","testResultsByEnv":{"default":"6f571ba85758d19ffc3b2748d50f632c"}}

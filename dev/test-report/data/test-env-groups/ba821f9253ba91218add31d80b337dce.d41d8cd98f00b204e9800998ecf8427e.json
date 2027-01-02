@@ -1,0 +1,1 @@
+{"id":"ba821f9253ba91218add31d80b337dce.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-session-start.feature#作業の記録を保存できないと、保存できない場所を理由として、失敗を返す","name":"作業の記録を保存できないと、保存できない場所を理由として、失敗を返す","status":"passed","testResultsByEnv":{"default":"26fb6b3c283c3a1ca354703fdd67d01e"}}

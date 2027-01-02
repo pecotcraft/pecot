@@ -1,0 +1,1 @@
+{"id":"38bb4b64da0a1810bb8a5e6086923ba5.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/living-docs-src:features/test-title-table-key.feature#題「$name を渡すと、$expected を返す」のようにキーの直後に空白を記述すると、何も報告しない","name":"題「$name を渡すと、$expected を返す」のようにキーの直後に空白を記述すると、何も報告しない","status":"passed","testResultsByEnv":{"default":"3ce6a154707d84f0962a803c146b01e0"}}

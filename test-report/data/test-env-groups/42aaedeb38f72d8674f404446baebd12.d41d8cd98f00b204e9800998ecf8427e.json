@@ -1,0 +1,1 @@
+{"id":"42aaedeb38f72d8674f404446baebd12.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/app_create.feature#個人のアカウントの `kohei/x` で使用する App を作成すると、暗号化した秘密鍵を `kohei/x` の secret に登録する","name":"個人のアカウントの `kohei/x` で使用する App を作成すると、暗号化した秘密鍵を `kohei/x` の secret に登録する","status":"passed","testResultsByEnv":{"default":"a8bc11592ebf95ea40c91496885da0cb"}}

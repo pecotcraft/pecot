@@ -1,0 +1,1 @@
+{"id":"aa0c0938abb2ee203ba98164342e75b1.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-remote-branch.feature#比較する remote のブランチが存在しないと、異なると判定せず、エラーになる","name":"比較する remote のブランチが存在しないと、異なると判定せず、エラーになる","status":"passed","testResultsByEnv":{"default":"624b86043c1408a6bc6800531b9c81fb"}}

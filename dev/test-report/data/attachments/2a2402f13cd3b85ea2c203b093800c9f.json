@@ -1,0 +1,28 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "# Session status"
+    },
+    {
+      "type": "text",
+      "text": "{\"branch\":\"feat/demo/12\",\"repository\":\"acme/demo\",\"activeIssue\":{\"reference\":\"acme/demo/12\"},\"warnings\":[\"baseBranch is not decided: integration/demo, the branch the work started from, does not exist on origin\\n  restack the work: call pr_restack\"]}"
+    }
+  ],
+  "structuredContent": {
+    "branch": "feat/demo/12",
+    "repository": "acme/demo",
+    "activeIssue": {
+      "reference": "acme/demo/12"
+    },
+    "warnings": [
+      "baseBranch is not decided: integration/demo, the branch the work started from, does not exist on origin\n  restack the work: call pr_restack"
+    ]
+  }
+}

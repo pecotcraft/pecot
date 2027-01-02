@@ -1,0 +1,1 @@
+{"id":"1fb65431f679ac4d9f1b8046ec4c3441.14e2b7a2340fd7ec6d97e0a450ce8b56","fullName":"@pecot/workflow-core-src:features/workflow-core-external-interface.feature#GitHub が「GitHub のサーバでエラーが発生した」と応答すると、「そのほかの API の失敗」を返す","name":"GitHub が「GitHub のサーバでエラーが発生した」と応答すると、「そのほかの API の失敗」を返す","status":"passed","testResultsByEnv":{"default":"9c17cd5e2192794230ad6e1ff1e13dc1"}}

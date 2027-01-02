@@ -1,0 +1,1 @@
+{"id":"664c3b26c2a8c009a49f32db60a73fe6.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/pt-mcp-common.feature#5 桁のレジストリの ID を指定してイメージの一覧を取得すると、入力の誤りを伝えるエラーになる","name":"5 桁のレジストリの ID を指定してイメージの一覧を取得すると、入力の誤りを伝えるエラーになる","status":"passed","testResultsByEnv":{"default":"388f5de88f95eb62f4d05b838e224e40"}}

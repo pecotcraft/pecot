@@ -1,0 +1,1 @@
+{"id":"42feb53d2720beb3d8eed0870bc06f91.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-hook-pre-tool-use.feature#`gh pr create` の別名の `gh pr new` で PR を作成すると、拒否する","name":"`gh pr create` の別名の `gh pr new` で PR を作成すると、拒否する","status":"passed","testResultsByEnv":{"default":"92f2e7137258c8a91b56377c0535e306"}}

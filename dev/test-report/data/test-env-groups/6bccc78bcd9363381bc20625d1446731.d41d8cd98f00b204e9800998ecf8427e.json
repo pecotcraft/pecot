@@ -1,0 +1,1 @@
+{"id":"6bccc78bcd9363381bc20625d1446731.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/docs-site-src:tests/names.test.ts#項目の名前と names rest の自由な語が英小文字と数字でないと、検証エラーにする","name":"rest の自由な語が英小文字と数字でないと、検証エラーにする","status":"passed","testResultsByEnv":{"default":"40746a0e1c0131157574ffd5b8375105"}}

@@ -1,0 +1,1 @@
+{"id":"c43311f48b87c3f1bcd6026ad528c602.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/nx-release-src:features/dependabot-plans.feature#`pnpm-lock.yaml` が無いと、「pnpm-lock.yaml がありません」を表示して失敗する","name":"`pnpm-lock.yaml` が無いと、「pnpm-lock.yaml がありません」を表示して失敗する","status":"passed","testResultsByEnv":{"default":"ccff6b07b88f284688cc68ef787e1bd5"}}

@@ -1,0 +1,1 @@
+{"id":"543a9567c4da79fb17fdafefadab2ce2.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_release_workflow#test_run_cmd_lands_when_nx_fails_after_push","name":"nx release が push の後に失敗すると、main に反映してから、同じ終了コードで終了する","status":"passed","testResultsByEnv":{"default":"201d638e4591936f01aac231aa2a1397"}}

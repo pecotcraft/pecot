@@ -1,0 +1,1 @@
+{"id":"3efb438894448a52fad70652fd7048e9.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/restack.test.ts#followDeletedBase 通過済みのブランチ の場合は、cycle を返す","name":"通過済みのブランチ の場合は、cycle を返す","status":"passed","testResultsByEnv":{"default":"bb2ef504b5e9f840d53b2df7ae96a1fe"}}

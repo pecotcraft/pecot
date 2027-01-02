@@ -1,0 +1,1 @@
+{"id":"0ba5d7b1af0e2b1fd6fab5ae63c521fa.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_board_sync#test_queue_delivers_one_message_at_a_time","name":"キューは FIFO にし、メッセージを 1 件ずつ関数に渡す","status":"passed","testResultsByEnv":{"default":"58733fb95c8007ae253cfae2568c45e8"}}

@@ -1,0 +1,25 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "pr-attach stopped: access denied"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"github-api\",\"detail\":\"pr-attach stopped: access denied\",\"attached\":[],\"branch\":\"pecot-attach/ewokky4b\"}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "github-api",
+    "detail": "pr-attach stopped: access denied",
+    "attached": [],
+    "branch": "pecot-attach/ewokky4b"
+  },
+  "isError": true
+}

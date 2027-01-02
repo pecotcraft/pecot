@@ -1,0 +1,1 @@
+{"id":"2c72efef1d53878ff62431211b2f2018.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-pr-restack.feature#利用者が停止した rebase を完了した後に続行すると、push だけを実行する","name":"利用者が停止した rebase を完了した後に続行すると、push だけを実行する","status":"passed","testResultsByEnv":{"default":"5621bccba4e6fc9bff2de178c0ce48b4"}}

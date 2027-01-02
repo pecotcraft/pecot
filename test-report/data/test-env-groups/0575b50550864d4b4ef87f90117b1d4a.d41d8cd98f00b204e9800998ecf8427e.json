@@ -1,0 +1,1 @@
+{"id":"0575b50550864d4b4ef87f90117b1d4a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/mcp/tools/tests/slide-lint.test.ts#slide_lint slides.md の無いディレクトリは、eslint を起動せず not-slidev-project の失敗を返す","name":"slides.md の無いディレクトリは、eslint を起動せず not-slidev-project の失敗を返す","status":"passed","testResultsByEnv":{"default":"e0bfee59df7b31baa2d07a6c220e3064"}}

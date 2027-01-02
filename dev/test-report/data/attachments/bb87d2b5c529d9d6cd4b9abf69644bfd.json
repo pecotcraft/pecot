@@ -1,0 +1,32 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "deleted: local branch feat/demo/12"
+    },
+    {
+      "type": "text",
+      "text": "{\"deletedBranches\":[{\"branch\":\"feat/demo/12\",\"location\":\"local\"}],\"restack\":[],\"currentBranch\":\"main\",\"warnings\":[\"cannot judge whether to restack feat/demo/13: fetching main from origin failed: fatal: '/tmp/pecot-parity-ok0mbr/remotes/acme/demo.git' does not appear to be a git repository\\n  fatal: Could not read from remote repository.\\n  \\n  Please make sure you have the correct access rights\\n  and the repository exists.\\n  after fixing it, call session_finish again\",\"main does not have the latest changes of origin/main: fetching main from origin failed: fatal: '/tmp/pecot-parity-ok0mbr/remotes/acme/demo.git' does not appear to be a git repository\\n  fatal: Could not read from remote repository.\\n  \\n  Please make sure you have the correct access rights\\n  and the repository exists.\"]}"
+    }
+  ],
+  "structuredContent": {
+    "deletedBranches": [
+      {
+        "branch": "feat/demo/12",
+        "location": "local"
+      }
+    ],
+    "restack": [],
+    "currentBranch": "main",
+    "warnings": [
+      "cannot judge whether to restack feat/demo/13: fetching main from origin failed: fatal: '/tmp/pecot-parity-ok0mbr/remotes/acme/demo.git' does not appear to be a git repository\n  fatal: Could not read from remote repository.\n  \n  Please make sure you have the correct access rights\n  and the repository exists.\n  after fixing it, call session_finish again",
+      "main does not have the latest changes of origin/main: fetching main from origin failed: fatal: '/tmp/pecot-parity-ok0mbr/remotes/acme/demo.git' does not appear to be a git repository\n  fatal: Could not read from remote repository.\n  \n  Please make sure you have the correct access rights\n  and the repository exists."
+    ]
+  }
+}

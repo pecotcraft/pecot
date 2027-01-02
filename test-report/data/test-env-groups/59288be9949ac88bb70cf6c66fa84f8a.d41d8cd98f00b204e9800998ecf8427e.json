@@ -1,0 +1,1 @@
+{"id":"59288be9949ac88bb70cf6c66fa84f8a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/nx-release-src:tests/prune-run-records.test.mjs#afterAllProjectsVersioned version-actions.js は、記録を削除して削除したファイルを返し、2 回目は何も返さない","name":"version-actions.js は、記録を削除して削除したファイルを返し、2 回目は何も返さない","status":"passed","testResultsByEnv":{"default":"1c288e4263adfe4a47ea3abc7fd98edd"}}

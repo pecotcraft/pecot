@@ -1,0 +1,1 @@
+{"id":"b0c1d5d865ef3da6c3a4c290812b5fde.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-app-create.feature#GitHub が組織 acme の secret の登録を拒否すると、秘密鍵を含まないエラーを返す","name":"GitHub が組織 acme の secret の登録を拒否すると、秘密鍵を含まないエラーを返す","status":"passed","testResultsByEnv":{"default":"f9fbf48541e581bcd5d728e0c1829e1a"}}

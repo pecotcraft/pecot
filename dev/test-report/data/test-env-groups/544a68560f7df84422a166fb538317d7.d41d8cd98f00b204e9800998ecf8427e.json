@@ -1,0 +1,1 @@
+{"id":"544a68560f7df84422a166fb538317d7.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/infra/github/tests/client.test.ts#executeGraphql 429 はレート制限 のとき、RateLimitStop が発生する","name":"429 はレート制限 のとき、RateLimitStop が発生する","status":"passed","testResultsByEnv":{"default":"e43ca6aab4b86251520b3c27530c938a"}}

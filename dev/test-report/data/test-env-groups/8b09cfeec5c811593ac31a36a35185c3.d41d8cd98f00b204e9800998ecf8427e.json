@@ -1,0 +1,1 @@
+{"id":"8b09cfeec5c811593ac31a36a35185c3.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_run_affected_tests#test_success_records_task_and_nx_rows","name":"成功した場合は、task の行 3 本と nx の行 1 本を記録する","status":"passed","testResultsByEnv":{"default":"731a44b2ecd377770ed90e644a933b2f"}}

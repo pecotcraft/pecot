@@ -1,0 +1,1 @@
+{"id":"f6b3aa966f39536500272a7353631bcc.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/issue_judge.feature#着手できる Issue が Ready の列にあると、ワークフローの起動を案内しない","name":"着手できる Issue が Ready の列にあると、ワークフローの起動を案内しない","status":"passed","testResultsByEnv":{"default":"29b396b0ef63832e592a64579694afa0"}}

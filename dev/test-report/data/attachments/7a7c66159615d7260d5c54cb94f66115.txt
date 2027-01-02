@@ -1,0 +1,3 @@
+run-pytest.sh tools/ci/tests/test_a.py
+run-pnpm.sh --dir /tmp/pytest-of-vscode/pytest-0/popen-gw0/test_failure_does_not_skip_the0/tools/ci exec vitest run
+step-gate.sh /tmp/pytest-of-vscode/pytest-0/popen-gw0/test_failure_does_not_skip_the0/tools/ci/test-results/test-lib/allure-results

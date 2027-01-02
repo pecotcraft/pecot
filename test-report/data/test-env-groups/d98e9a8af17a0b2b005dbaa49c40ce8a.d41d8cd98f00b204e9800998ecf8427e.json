@@ -1,0 +1,1 @@
+{"id":"d98e9a8af17a0b2b005dbaa49c40ce8a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-information-security.feature#pecot-tools と一緒に利用者の環境へインストールされるパッケージに重大度が high の脆弱性があると、リリースを中止する","name":"pecot-tools と一緒に利用者の環境へインストールされるパッケージに重大度が high の脆弱性があると、リリースを中止する","status":"passed","testResultsByEnv":{"default":"4dca2f464b0bb3d42c28e459b131f495"}}

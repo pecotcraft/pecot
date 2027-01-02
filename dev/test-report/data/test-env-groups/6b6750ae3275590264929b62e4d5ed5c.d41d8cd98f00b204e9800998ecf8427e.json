@@ -1,0 +1,1 @@
+{"id":"6b6750ae3275590264929b62e4d5ed5c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/pull-request.test.ts#extractClosingIssueNumbers 設定の host に大文字があっても、小文字のホストの URL から番号を取り出す","name":"設定の host に大文字があっても、小文字のホストの URL から番号を取り出す","status":"passed","testResultsByEnv":{"default":"b9c045940c3b5ecbd361a151a66afa45"}}

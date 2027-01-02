@@ -1,0 +1,1 @@
+{"id":"8903866eb0f147829b2b104b5efdbdc6.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_pages_store#test_check_cross_links_ignores_git_dir","name":"側の間のリンクの確認では、`.git` の中のファイルは対象にしない","status":"passed","testResultsByEnv":{"default":"c3584cf634dda88c800b66f1afbdcd60"}}

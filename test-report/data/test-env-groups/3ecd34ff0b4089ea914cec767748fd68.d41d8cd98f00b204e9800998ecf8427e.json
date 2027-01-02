@@ -1,0 +1,1 @@
+{"id":"3ecd34ff0b4089ea914cec767748fd68.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:features/scenario-runs-reliability.feature#GitHub との接続が Release の作成の途中で 1 回切断されると、Release の作成を再送し、シナリオを続行する","name":"GitHub との接続が Release の作成の途中で 1 回切断されると、Release の作成を再送し、シナリオを続行する","status":"passed","testResultsByEnv":{"default":"9ae7732ca4092d6120b596521fbd626f"}}

@@ -1,0 +1,18 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "file must not start with a digit: 01-sales.md; slide order is managed only by the order of src: entries in slides.md, so use an English name that does not start with a digit (e.g. cover.md)"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"slide.page.error\",\"kind\":\"numeric-filename-prefix\",\"detail\":\"file must not start with a digit: 01-sales.md; slide order is managed only by the order of src: entries in slides.md, so use an English name that does not start with a digit (e.g. cover.md)\"}"
+    }
+  ],
+  "structuredContent": {
+    "event": "slide.page.error",
+    "kind": "numeric-filename-prefix",
+    "detail": "file must not start with a digit: 01-sales.md; slide order is managed only by the order of src: entries in slides.md, so use an English name that does not start with a digit (e.g. cover.md)"
+  },
+  "isError": true
+}

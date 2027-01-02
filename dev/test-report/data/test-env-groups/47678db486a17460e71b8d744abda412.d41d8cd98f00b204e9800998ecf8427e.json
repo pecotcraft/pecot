@@ -1,0 +1,1 @@
+{"id":"47678db486a17460e71b8d744abda412.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_publish_npm_workflow#test_dev_publish_checks_out_only_the_files_it_reads","name":"開発版の publish は、版の計算と next の確認に使うファイルだけを checkout する","status":"passed","testResultsByEnv":{"default":"a57af582ac9941c337133c0634917a26"}}

@@ -1,0 +1,1 @@
+{"id":"1b0ccdf31ba8cded60cf50169417b948.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/pt-mcp-common.feature#イメージのタグと続きのトークンを同時に指定すると、入力の誤りを伝えるエラーになる","name":"イメージのタグと続きのトークンを同時に指定すると、入力の誤りを伝えるエラーになる","status":"passed","testResultsByEnv":{"default":"1b35accae35193791f9bb89ce77cb4f5"}}

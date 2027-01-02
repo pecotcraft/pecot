@@ -1,0 +1,1 @@
+{"id":"83debb4873375b1b899ec67c64972ebf.6bbc77d892ec2e3091655fd8ded84d2b","fullName":"tools.ci.tests.test_allure_report_labels#test_ini_labels_are_added_to_every_result","name":"-o でラベルを指定すると、tools/ci/src/test_report/pytest/pecot_fixtures.py の conftest はすべての結果に project と lane のラベルを 1 つずつ付ける","status":"passed","testResultsByEnv":{"default":"aab612dcd407bbcb578c541b7bd8ce72"}}

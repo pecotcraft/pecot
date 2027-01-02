@@ -1,0 +1,1 @@
+{"id":"d5c1c2a12fbf554e9facec422d991957.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_ruleset_main#test_pull_request_has_required_keys","name":"pull_request の規則は、必須の項目を持ち、承認数 0 と squash だけを指定する","status":"passed","testResultsByEnv":{"default":"5c5ae320b5531b7b46c8577b542cc797"}}

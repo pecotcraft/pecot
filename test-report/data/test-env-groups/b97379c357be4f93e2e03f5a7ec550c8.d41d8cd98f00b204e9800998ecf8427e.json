@@ -1,0 +1,1 @@
+{"id":"b97379c357be4f93e2e03f5a7ec550c8.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pecot-workflow-external-interface.feature#入力の cwd がリポジトリ `docs` のサブディレクトリだと、`docs` のルートを対象にする","name":"入力の cwd がリポジトリ `docs` のサブディレクトリだと、`docs` のルートを対象にする","status":"passed","testResultsByEnv":{"default":"b0759d41cb256181f5ad11e83cda4c7d"}}

@@ -1,0 +1,1 @@
+{"id":"5d8d485d8ab088889ddd32d4f0dd976e.f1beba784f58947b511967f9134762dc","fullName":"@pecot/workflow-core-src:features/workflow-core-data.feature#作業ディレクトリが「remote の URL から、リポジトリの名前を読み取れない」の状態だと、作業中の Issue は「無い」になる","name":"作業ディレクトリが「remote の URL から、リポジトリの名前を読み取れない」の状態だと、作業中の Issue は「無い」になる","status":"passed","testResultsByEnv":{"default":"eff64a4f9cb0e2d940ce8c523e8d033b"}}

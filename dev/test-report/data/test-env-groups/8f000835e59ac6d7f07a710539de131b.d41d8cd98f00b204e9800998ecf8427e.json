@@ -1,0 +1,1 @@
+{"id":"8f000835e59ac6d7f07a710539de131b.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-workflow:test-release plugins/pecot-workflow/cli/tests/release/publish-mcp-dist.bats#配布ツリーの MCP サーバに session_show を要求すると、ブランチ名を返す","name":"配布ツリーの MCP サーバに session_show を要求すると、ブランチ名を返す","status":"passed","testResultsByEnv":{"default":"923c742fe690d7a2be1714e9f152f883"}}

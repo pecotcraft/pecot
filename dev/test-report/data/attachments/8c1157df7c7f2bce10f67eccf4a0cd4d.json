@@ -1,0 +1,17 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "reads.pull_requests has no head.sha for the merged PRs #20: read them again with list_pull_requests (owner acme, repo demo, head acme:<branch of the PR>, state all) without fields, and pass the results as reads.pull_requests"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"invalid-input\",\"detail\":\"reads.pull_requests has no head.sha for the merged PRs #20: read them again with list_pull_requests (owner acme, repo demo, head acme:<branch of the PR>, state all) without fields, and pass the results as reads.pull_requests\"}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "invalid-input",
+    "detail": "reads.pull_requests has no head.sha for the merged PRs #20: read them again with list_pull_requests (owner acme, repo demo, head acme:<branch of the PR>, state all) without fields, and pass the results as reads.pull_requests"
+  },
+  "isError": true
+}

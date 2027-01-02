@@ -1,0 +1,1 @@
+{"id":"5976ea369977b9a493419542ba709830.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pecot-workflow-external-interface.feature#directory にリポジトリのサブディレクトリ `src` を指定すると、リポジトリのルートの設定を返す","name":"directory にリポジトリのサブディレクトリ `src` を指定すると、リポジトリのルートの設定を返す","status":"passed","testResultsByEnv":{"default":"87b2600e7d6ea36de8eece0d4d943573"}}

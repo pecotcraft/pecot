@@ -1,0 +1,1 @@
+{"id":"ea2d5a37deca6248bcc277719b930019.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:packages/pecot-actions/features/pa-all-test.feature#写しにだけあるファイルが残っていると、`pecot-old.yml` と、写しを更新するコマンドを表示する","name":"写しにだけあるファイルが残っていると、`pecot-old.yml` と、写しを更新するコマンドを表示する","status":"passed","testResultsByEnv":{"default":"340173a921134448b1267291b7fd551d"}}

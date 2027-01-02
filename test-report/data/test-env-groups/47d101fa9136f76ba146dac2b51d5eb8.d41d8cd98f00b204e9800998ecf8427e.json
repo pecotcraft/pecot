@@ -1,0 +1,1 @@
+{"id":"47d101fa9136f76ba146dac2b51d5eb8.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/aws_sqs_list_queues.feature#名前が orders- で始まるキューを検索すると、名前が一致する 2 件のキューの URL だけを返す","name":"名前が orders- で始まるキューを検索すると、名前が一致する 2 件のキューの URL だけを返す","status":"passed","testResultsByEnv":{"default":"5ee3712c613cba550b68e5d5337b5dc4"}}

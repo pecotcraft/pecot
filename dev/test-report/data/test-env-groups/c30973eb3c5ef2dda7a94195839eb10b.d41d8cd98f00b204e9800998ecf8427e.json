@@ -1,0 +1,1 @@
+{"id":"c30973eb3c5ef2dda7a94195839eb10b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/interface/file-lint.test.ts#file_lint eslint が base path の外と判定すると、lint を飛ばしたことを返す","name":"eslint が base path の外と判定すると、lint を飛ばしたことを返す","status":"passed","testResultsByEnv":{"default":"547310611d00621424c9d1dcae1a18e7"}}

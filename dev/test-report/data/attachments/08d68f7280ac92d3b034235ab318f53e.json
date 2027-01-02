@@ -1,0 +1,17 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "the body of acme/demo/7 has no reference to shot.png\n  no image was attached; write each reference in the body, outside code, and attach again\n  ![説明](./shot.png)"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"invalid-input\",\"detail\":\"the body of acme/demo/7 has no reference to shot.png\\n  no image was attached; write each reference in the body, outside code, and attach again\\n  ![説明](./shot.png)\"}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "invalid-input",
+    "detail": "the body of acme/demo/7 has no reference to shot.png\n  no image was attached; write each reference in the body, outside code, and attach again\n  ![説明](./shot.png)"
+  },
+  "isError": true
+}

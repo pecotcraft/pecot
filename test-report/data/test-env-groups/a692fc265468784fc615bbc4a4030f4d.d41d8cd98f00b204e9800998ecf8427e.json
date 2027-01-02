@@ -1,0 +1,1 @@
+{"id":"a692fc265468784fc615bbc4a4030f4d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/infra/tests/attachment-files-git-double.test.ts#fetchRendered と git のテストダブル 取得に失敗する と、理由を示す失敗を投げ、ファイルの中身を読まない","name":"取得に失敗する と、理由を示す失敗を投げ、ファイルの中身を読まない","status":"passed","testResultsByEnv":{"default":"b63553af8a4c002bf375929649f1d9cf"}}

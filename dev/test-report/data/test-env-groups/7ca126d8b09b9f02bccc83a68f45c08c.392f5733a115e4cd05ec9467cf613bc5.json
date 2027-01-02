@@ -1,0 +1,1 @@
+{"id":"7ca126d8b09b9f02bccc83a68f45c08c.392f5733a115e4cd05ec9467cf613bc5","fullName":".githooks.tests.test_check_tool_files#test_count_comparison_blocks","name":"テストに `assert.equal(tools.length, 3)` があると、行の番号と式を出力して失敗で終わる","status":"passed","testResultsByEnv":{"default":"037e7be21f315fd6fa2185a1fa696a9b"}}

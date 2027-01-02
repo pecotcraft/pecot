@@ -1,0 +1,1 @@
+{"id":"efc447ca9d0917b57c9c3378034e5d1e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/living-docs-src:tests/eslint-scenario-steps.test.ts#test-scenario/steps の typescript-eslint の parser invalid 型の注釈を持つテストでも、Then が欠けていれば止める","name":"型の注釈を持つテストでも、Then が欠けていれば止める","status":"passed","testResultsByEnv":{"default":"80c7438c036e97572af4f87cf99cbeb3"}}

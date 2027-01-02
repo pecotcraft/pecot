@@ -1,0 +1,1 @@
+{"id":"12c9a385fead6c212e073dc8713daaa7.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/review-finish.test.ts#hasPostedFindings 途中に ## Findings がある bot のコメント の場合に、今回の一覧があるかを返す","name":"途中に ## Findings がある bot のコメント の場合に、今回の一覧があるかを返す","status":"passed","testResultsByEnv":{"default":"2675fc61a752245c3bfd62f54943e656"}}

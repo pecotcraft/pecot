@@ -1,0 +1,1 @@
+{"id":"fdf0d206af7509adc2d820091a2105c3.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-project-check.feature#`pecot-status` に Blocked の列だけが無いと、Backlog の次に追加する列として Blocked を返す","name":"`pecot-status` に Blocked の列だけが無いと、Backlog の次に追加する列として Blocked を返す","status":"passed","testResultsByEnv":{"default":"a9640c7089ca3156b8f37ee99bc342b1"}}

@@ -1,0 +1,40 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "created: GitHub App acme-bot"
+    },
+    {
+      "type": "text",
+      "text": "{\"app\":{\"slug\":\"acme-bot\",\"html_url\":\"https://github.com/apps/acme-bot\"},\"install_url\":\"https://github.com/apps/acme-bot/installations/new\",\"registered\":[{\"target\":\"organization\",\"repositories\":[\"acme/a\"],\"variables\":[\"PECOT_WORKFLOW_APP_CLIENT_ID\"],\"secrets\":[\"PECOT_WORKFLOW_APP_PRIVATE_KEY\"]}],\"problems\":[]}"
+    }
+  ],
+  "structuredContent": {
+    "app": {
+      "slug": "acme-bot",
+      "html_url": "https://github.com/apps/acme-bot"
+    },
+    "install_url": "https://github.com/apps/acme-bot/installations/new",
+    "registered": [
+      {
+        "target": "organization",
+        "repositories": [
+          "acme/a"
+        ],
+        "variables": [
+          "PECOT_WORKFLOW_APP_CLIENT_ID"
+        ],
+        "secrets": [
+          "PECOT_WORKFLOW_APP_PRIVATE_KEY"
+        ]
+      }
+    ],
+    "problems": []
+  }
+}

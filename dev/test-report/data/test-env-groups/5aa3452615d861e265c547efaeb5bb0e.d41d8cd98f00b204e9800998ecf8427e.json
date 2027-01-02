@@ -1,0 +1,1 @@
+{"id":"5aa3452615d861e265c547efaeb5bb0e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/landed-pull-requests.test.ts#landedPullRequests 子の PR より先に親の PR へマージされた PR があると、変更が main に届いた PR だけを返す","name":"子の PR より先に親の PR へマージされた PR があると、変更が main に届いた PR だけを返す","status":"passed","testResultsByEnv":{"default":"05e526d4402a8bda322e71638d47e4fe"}}

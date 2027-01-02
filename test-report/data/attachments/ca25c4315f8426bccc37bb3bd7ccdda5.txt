@@ -1,0 +1,2 @@
+pecotcraft/pecot-ci-tmp-700-2-1 を作成した
+error: pecotcraft/pecot-ci-tmp-700-2-1 をボード 33 番にリンクできない: gh: Resource not accessible by integration (HTTP 200)

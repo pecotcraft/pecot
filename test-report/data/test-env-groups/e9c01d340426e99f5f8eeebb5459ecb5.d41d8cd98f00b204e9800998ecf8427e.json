@@ -1,0 +1,1 @@
+{"id":"e9c01d340426e99f5f8eeebb5459ecb5.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/slide_create.feature#git の認証情報を設定せずに、認証の必要なリポジトリを指定すると、認証に失敗したことを伝えるエラーを返し、認証の設定を案内する","name":"git の認証情報を設定せずに、認証の必要なリポジトリを指定すると、認証に失敗したことを伝えるエラーを返し、認証の設定を案内する","status":"passed","testResultsByEnv":{"default":"8db44d009a07a0d24898e00b2723bdc9"}}

@@ -1,0 +1,1 @@
+{"id":"2236cc67fc6d172cea9a63129e0d8dd2.888219a3c1918634451e79cc4522ab5e","fullName":"tools.ci.tests.test_run_pr_checks#test_missing_arguments_exit_2","name":"引数が () のように不足している場合は、使い方を表示して終了コード 2 で終了する","status":"passed","testResultsByEnv":{"default":"73a4b018082947456be40bcd55984ed3"}}

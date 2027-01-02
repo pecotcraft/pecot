@@ -1,0 +1,1 @@
+{"id":"0be51e13e3a059952edc47053a5d0477.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/text-rules-src:features/text-rules-external-interface.feature#BOM で始まる、改行が CRLF の文書の 3 行目に違反があると、元の文書での違反の位置を出力する","name":"BOM で始まる、改行が CRLF の文書の 3 行目に違反があると、元の文書での違反の位置を出力する","status":"passed","testResultsByEnv":{"default":"f85ca2ba8d789ad7cedc54e7f82b8a35"}}

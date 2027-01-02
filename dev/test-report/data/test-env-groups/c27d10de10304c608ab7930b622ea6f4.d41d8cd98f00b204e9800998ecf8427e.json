@@ -1,0 +1,1 @@
+{"id":"c27d10de10304c608ab7930b622ea6f4.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-branch-check.feature#Issue の番号を含まない `feat/list-status` を指定すると、`feat/7` の形式を案内する","name":"Issue の番号を含まない `feat/list-status` を指定すると、`feat/7` の形式を案内する","status":"passed","testResultsByEnv":{"default":"d837d553ce2899cae814bcdfde3c9637"}}

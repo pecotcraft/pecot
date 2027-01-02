@@ -1,0 +1,10 @@
+:iface-id: PT-AWS-EC2-DESCRIBE-INSTANCES
+:iface-plugin: pecot-tools
+:iface-kind: MCP
+
+.. index:: aws_ec2_describe_instances
+
+List EC2 instances
+====================================
+
+.. iface-defs:: pecot-tools PT-AWS-EC2-DESCRIBE-INSTANCES

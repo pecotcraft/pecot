@@ -1,0 +1,1 @@
+{"id":"be7a49ff0758aa677473bd300bd7ac2b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/parity/scenario.test.ts#parseScenario 形式に誤りがあると、例外が発生する: GitHub の応答の github","name":"形式に誤りがあると、例外が発生する: GitHub の応答の github","status":"passed","testResultsByEnv":{"default":"f52e15c1ad69a7319a77e0c5b0d5f0e3"}}

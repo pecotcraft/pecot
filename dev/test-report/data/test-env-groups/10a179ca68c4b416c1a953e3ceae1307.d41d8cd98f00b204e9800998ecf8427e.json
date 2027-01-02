@@ -1,0 +1,1 @@
+{"id":"10a179ca68c4b416c1a953e3ceae1307.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-issue-judge.feature#Ready の列に Issue `#1`、Blocked の列に Issue `#2` があると、`#1` と `#2` の判定を返す","name":"Ready の列に Issue `#1`、Blocked の列に Issue `#2` があると、`#1` と `#2` の判定を返す","status":"passed","testResultsByEnv":{"default":"d7a10194b1b4bbf3570a2ae5fe6c75d1"}}

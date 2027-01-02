@@ -1,0 +1,1 @@
+{"id":"afc68c7ee9d6dd38715dd14afbd32744.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-workflow-release.feature#main への push の権限が不足していると、反映を再試行せずに失敗する","name":"main への push の権限が不足していると、反映を再試行せずに失敗する","status":"passed","testResultsByEnv":{"default":"ab1661b3948e1651a5d8459427c06c4a"}}

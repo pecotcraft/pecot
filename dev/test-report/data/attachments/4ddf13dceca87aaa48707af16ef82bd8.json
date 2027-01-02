@@ -1,0 +1,5 @@
+[
+  "ci:test-features",
+  "pecot-visual:test-features",
+  "pecot-visual:test-mcp"
+]

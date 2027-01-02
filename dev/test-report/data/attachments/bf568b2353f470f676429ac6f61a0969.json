@@ -1,0 +1,35 @@
+{
+  "arguments": {},
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "aws_lambda_list_functions succeeded"
+      },
+      {
+        "type": "text",
+        "text": "{\"Functions\":[{\"FunctionName\":\"order-notifier\",\"Environment\":{\"Variables\":{\"DB_PASSWORD\":\"[redacted]\"}}},{\"FunctionName\":\"order-importer\",\"Environment\":{\"Variables\":{\"API_TOKEN\":\"[redacted]\"}}}]}"
+      }
+    ],
+    "structuredContent": {
+      "Functions": [
+        {
+          "FunctionName": "order-notifier",
+          "Environment": {
+            "Variables": {
+              "DB_PASSWORD": "[redacted]"
+            }
+          }
+        },
+        {
+          "FunctionName": "order-importer",
+          "Environment": {
+            "Variables": {
+              "API_TOKEN": "[redacted]"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,1 @@
+{"id":"7ca126d8b09b9f02bccc83a68f45c08c.8324ea472009fdb8ea58b990e1c02773","fullName":".githooks.tests.test_check_tool_files#test_count_comparison_blocks","name":"テストに `expect(await listTools()).toHaveLength(3)` があると、行の番号と式を出力して失敗で終わる","status":"passed","testResultsByEnv":{"default":"154fe0c4378531a36e9c49f7af3ac261"}}

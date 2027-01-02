@@ -1,0 +1,15 @@
+[
+  "eval-records",
+  "test-assets",
+  "test-features",
+  "test-features-aws",
+  "test-features-github",
+  "test-hooks",
+  "test-lib",
+  "test-mcp",
+  "test-nx-affected",
+  "test-nx-cache",
+  "test-release",
+  "test-repo",
+  "test-skills"
+]

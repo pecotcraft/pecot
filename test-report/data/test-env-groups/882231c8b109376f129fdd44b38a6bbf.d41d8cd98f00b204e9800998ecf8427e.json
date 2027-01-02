@@ -1,0 +1,1 @@
+{"id":"882231c8b109376f129fdd44b38a6bbf.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-tools/features/pecot-tools-external-interface.feature#AWS の呼び出し回数の制限を超えると、エラーの出力の形式に関係なく、時間を空けた再実行を案内する","name":"AWS の呼び出し回数の制限を超えると、エラーの出力の形式に関係なく、時間を空けた再実行を案内する","status":"passed","testResultsByEnv":{"default":"c02b9a9140969ebd461fe3cb9c3dbc7f"}}

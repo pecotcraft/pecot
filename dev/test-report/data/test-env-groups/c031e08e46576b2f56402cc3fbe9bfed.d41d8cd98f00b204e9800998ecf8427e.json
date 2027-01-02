@@ -1,0 +1,1 @@
+{"id":"c031e08e46576b2f56402cc3fbe9bfed.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/infra/tests/pr-status.test.ts#checksOf に、GitHub Actions の実行を渡す check run が無く、実行の状態が読めない と、状態を PENDING にまとめる","name":"check run が無く、実行の状態が読めない と、状態を PENDING にまとめる","status":"passed","testResultsByEnv":{"default":"1844d8d9152b1206455e23de627ea94b"}}

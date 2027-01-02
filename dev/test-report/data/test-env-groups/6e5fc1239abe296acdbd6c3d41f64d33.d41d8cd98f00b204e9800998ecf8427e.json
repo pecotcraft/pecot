@@ -1,0 +1,1 @@
+{"id":"6e5fc1239abe296acdbd6c3d41f64d33.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:packages/pecot-actions/features/pa-all-test.feature#表示されたコマンドで `generated.json` を更新すると、`lint-interface` が成功する","name":"表示されたコマンドで `generated.json` を更新すると、`lint-interface` が成功する","status":"passed","testResultsByEnv":{"default":"1d4a7acf09034dad234a1fe51e44319c"}}

@@ -1,0 +1,1 @@
+{"id":"990218bc27fd0d2a3e49598943ef4ff0.d41d8cd98f00b204e9800998ecf8427e","fullName":".githooks.tests.test_check_forbidden_dirs#test_nested_tmp_passes","name":"ルート直下でない tmp のファイルを追加しても、成功で終わる","status":"passed","testResultsByEnv":{"default":"9e02596764395627332e7d5f7b84361a"}}

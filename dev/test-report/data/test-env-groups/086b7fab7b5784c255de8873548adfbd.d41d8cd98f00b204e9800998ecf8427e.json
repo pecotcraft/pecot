@@ -1,0 +1,1 @@
+{"id":"086b7fab7b5784c255de8873548adfbd.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:features/pa-action-common.feature#入力の値が誤っていると、処理を実行せずに step を失敗にし、誤りのある項目の名前をログに出力する","name":"入力の値が誤っていると、処理を実行せずに step を失敗にし、誤りのある項目の名前をログに出力する","status":"passed","testResultsByEnv":{"default":"4eb58e9282b826005b0b1a1def4941a0"}}

@@ -1,0 +1,2 @@
+/tmp/pecot-hooks-Wbib51/work/a
+/tmp/pecot-hooks-Wbib51/work/b

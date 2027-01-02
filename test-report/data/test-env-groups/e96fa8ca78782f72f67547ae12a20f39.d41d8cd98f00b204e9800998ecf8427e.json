@@ -1,0 +1,1 @@
+{"id":"e96fa8ca78782f72f67547ae12a20f39.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:features/workflow-core-data.feature#ブランチの名前の末尾に番号があると、remote のリポジトリのその番号の Issue を返す","name":"ブランチの名前の末尾に番号があると、remote のリポジトリのその番号の Issue を返す","status":"passed","testResultsByEnv":{"default":"3f1e61d0ac135d05403ebf0a915b0fe6"}}

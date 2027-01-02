@@ -1,0 +1,1 @@
+{"id":"9e6f1b23af11ec0d3fcf9ea2fd1a00ea.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:features/scenario-runs-reliability.feature#GitHub が 502 を 3 回連続で返すと、PR の作成を 3 回送信して失敗する","name":"GitHub が 502 を 3 回連続で返すと、PR の作成を 3 回送信して失敗する","status":"passed","testResultsByEnv":{"default":"325c4cf1e86aa837ca9320baaea5cdde"}}

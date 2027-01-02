@@ -1,0 +1,12 @@
+パス,種類
+tmp/debug/plan-post-flow.log,ファイル
+tmp/.session-start-common.lock,ファイル
+state/x.json,ファイル
+README.md,ファイル
+CHANGELOG.md,ファイル
+config/hooks-config.json.sample,ファイル
+config/hosts.json,ファイル
+config/.env,ファイル
+config/projects/.active,ファイル
+.gitignore,ファイル
+work,シンボリックリンク

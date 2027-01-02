@@ -1,0 +1,1 @@
+{"id":"dda55a9fcb29f1539f6ab26eb22327ec.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/mcp/tests/contract.test.ts#MCP ツール (tools/list) skill_read のパスを指定するパラメータに相対パスを渡すと、実際の処理の前に invalid-path で失敗する","name":"skill_read のパスを指定するパラメータに相対パスを渡すと、実際の処理の前に invalid-path で失敗する","status":"passed","testResultsByEnv":{"default":"ce418275eebd92de2cec724bc486398c"}}

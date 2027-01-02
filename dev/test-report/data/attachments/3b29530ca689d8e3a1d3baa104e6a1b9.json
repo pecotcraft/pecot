@@ -1,0 +1,21 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "base: .pecot-base records feat/demo/11, which is deleted after its PR was merged into feat/demo/10, which is deleted after its PR was merged into feat/demo/11, which is deleted: the merged PRs form a loop"
+    },
+    {
+      "type": "text",
+      "text": "{\"problems\":[{\"field\":\"base\",\"code\":\"base-mismatch\",\"message\":\".pecot-base records feat/demo/11, which is deleted after its PR was merged into feat/demo/10, which is deleted after its PR was merged into feat/demo/11, which is deleted: the merged PRs form a loop\\nask the user which branch to use as the base\"}]}"
+    }
+  ],
+  "structuredContent": {
+    "problems": [
+      {
+        "field": "base",
+        "code": "base-mismatch",
+        "message": ".pecot-base records feat/demo/11, which is deleted after its PR was merged into feat/demo/10, which is deleted after its PR was merged into feat/demo/11, which is deleted: the merged PRs form a loop\nask the user which branch to use as the base"
+      }
+    ]
+  }
+}

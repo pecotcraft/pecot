@@ -1,0 +1,10 @@
+:iface-id: PV-FILE-BRIEF
+:iface-plugin: pecot-visual
+:iface-kind: MCP
+
+.. index:: file_brief
+
+Brief layout conventions
+================================================
+
+.. iface-defs:: pecot-visual PV-FILE-BRIEF

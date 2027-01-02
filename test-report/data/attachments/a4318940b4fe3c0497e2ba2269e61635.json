@@ -1,0 +1,22 @@
+[
+  "ci:test-features",
+  "ci:test-nx-affected",
+  "ci:test-nx-cache",
+  "ci:test-repo",
+  "githooks:test-hooks",
+  "nx-release:test-features",
+  "nx-release:test-lib",
+  "pecot-tools:build-cli",
+  "pecot-visual:build-cli",
+  "pecot-visual:build-slidev",
+  "pecot-visual:chromium-preflight",
+  "pecot-visual:install",
+  "pecot-visual:test-features",
+  "pecot-workflow:build-cli",
+  "pecot-workflow:install",
+  "pecot:install",
+  "text-rules:build",
+  "text-rules:install",
+  "workflow-core:build",
+  "workflow-core:install"
+]

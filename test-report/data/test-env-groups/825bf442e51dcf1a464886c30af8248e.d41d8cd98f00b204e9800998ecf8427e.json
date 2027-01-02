@@ -1,0 +1,1 @@
+{"id":"825bf442e51dcf1a464886c30af8248e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/sandbox-workflows-sync.feature#すべての写しが main の内容と一致していると、commit を追加しない","name":"すべての写しが main の内容と一致していると、commit を追加しない","status":"passed","testResultsByEnv":{"default":"8bd10e3a701bc07f4dab38cb39945666"}}

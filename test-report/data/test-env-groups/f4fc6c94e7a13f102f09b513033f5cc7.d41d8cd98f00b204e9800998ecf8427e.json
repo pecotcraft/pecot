@@ -1,0 +1,1 @@
+{"id":"f4fc6c94e7a13f102f09b513033f5cc7.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/docs-site-src:tests/definitions.test.ts#generated.json checks generated.json の plugin 名がディレクトリ名と違い、接頭辞も不正だと、検証エラーにする","name":"generated.json の plugin 名がディレクトリ名と違い、接頭辞も不正だと、検証エラーにする","status":"passed","testResultsByEnv":{"default":"621795283557da2cf13d9a9b493200f2"}}

@@ -1,0 +1,23 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "markdown-render stopped: invalid-input: report.md is not UTF-8 (https://github.com/pecotcraft/pecot-ci-tmp-53319861395-1-1/actions/runs/53320579762)"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"github-api\",\"detail\":\"markdown-render stopped: invalid-input: report.md is not UTF-8 (https://github.com/pecotcraft/pecot-ci-tmp-53319861395-1-1/actions/runs/53320579762)\"}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "github-api",
+    "detail": "markdown-render stopped: invalid-input: report.md is not UTF-8 (https://github.com/pecotcraft/pecot-ci-tmp-53319861395-1-1/actions/runs/53320579762)"
+  },
+  "isError": true
+}

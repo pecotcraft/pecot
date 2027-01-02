@@ -1,0 +1,28 @@
+[
+  {
+    "id": "sync",
+    "result": "success",
+    "steps": [
+      {
+        "name": "Checkout",
+        "outcome": "success",
+        "conclusion": "success",
+        "outputs": {},
+        "inputs": {},
+        "log": ""
+      },
+      {
+        "name": "Sync the Tracker",
+        "outcome": "success",
+        "conclusion": "success",
+        "outputs": {},
+        "inputs": {
+          "token": "board-token",
+          "source": "issue-surface",
+          "surface-file": "github-issue-surface.json"
+        },
+        "log": "::add-mask::board-token\ncreated: Tracker \"[Tracker] GitHub issue surface — 2026-12-31\"\n"
+      }
+    ]
+  }
+]

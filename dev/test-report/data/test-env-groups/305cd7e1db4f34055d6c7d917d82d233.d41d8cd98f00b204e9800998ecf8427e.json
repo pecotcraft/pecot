@@ -1,0 +1,1 @@
+{"id":"305cd7e1db4f34055d6c7d917d82d233.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/security-alerts.test.ts#fetchCodeScanningStatus code scanning が無効なら、disabled と件数 0 を返す","name":"code scanning が無効なら、disabled と件数 0 を返す","status":"passed","testResultsByEnv":{"default":"692620f0d984603b868b678c8b7960a5"}}

@@ -1,0 +1,1 @@
+{"id":"e6bb207f642eb8c201f7b008686dd345.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/living-docs-src:tests/outcome.test.ts#outcomeOf 本体が例外を発生させると、例外を外へ出さずに結果として持つ","name":"本体が例外を発生させると、例外を外へ出さずに結果として持つ","status":"passed","testResultsByEnv":{"default":"3f0bb4a7ace1c19ca7d5ff816f6c73ab"}}

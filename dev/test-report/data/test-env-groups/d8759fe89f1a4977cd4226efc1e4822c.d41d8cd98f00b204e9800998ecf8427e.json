@@ -1,0 +1,1 @@
+{"id":"d8759fe89f1a4977cd4226efc1e4822c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/infra/slidev-to-pptx/tests/pipeline.test.ts#convertToPptx クリックのステップがあるスライドで同じ要素のエラーが重複しても、スライドごとに 1 件だけを errors に追加する","name":"クリックのステップがあるスライドで同じ要素のエラーが重複しても、スライドごとに 1 件だけを errors に追加する","status":"passed","testResultsByEnv":{"default":"ef32c3f607bc4826a12394fa3f02a357"}}

@@ -1,0 +1,1 @@
+{"id":"06d8c7dab3363f50d47ccb3e59a488a5.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-cli:src/mcp/tools/tests/allowlist.test.ts#ALLOWLIST JSON 出力を持たないツールは、高レベル s3 コマンドの aws_s3_ls だけになる","name":"JSON 出力を持たないツールは、高レベル s3 コマンドの aws_s3_ls だけになる","status":"passed","testResultsByEnv":{"default":"9de5c59cd25018830ba5c5b47934c1fc"}}

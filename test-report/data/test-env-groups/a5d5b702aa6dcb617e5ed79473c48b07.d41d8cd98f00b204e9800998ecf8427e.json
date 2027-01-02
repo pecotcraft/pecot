@@ -1,0 +1,1 @@
+{"id":"a5d5b702aa6dcb617e5ed79473c48b07.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/text-rules-src:features/text-rules-data.feature#120 字の URL を除くと 100 字以内になる文があると、違反を報告しない","name":"120 字の URL を除くと 100 字以内になる文があると、違反を報告しない","status":"passed","testResultsByEnv":{"default":"7ab38d0074d52f018e5b3043aaeb650d"}}

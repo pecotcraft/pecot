@@ -1,0 +1,1 @@
+{"id":"c18f5554acef5ece8ce9694e6c71eb24.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:tests/templates.test.ts#packages/pecot-actions/workflows pecot-handoff.yml は npx で @pecot/workflow-mcp を取らない","name":"pecot-handoff.yml は npx で @pecot/workflow-mcp を取らない","status":"passed","testResultsByEnv":{"default":"456241e1b05b82d0e9a9cd73951a17c1"}}

@@ -1,0 +1,1 @@
+{"id":"d2689c6900db7d6ee069b8dfa19b9c97.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:tests/interface/github-ops/attach.test.ts#github ops pr-attach のブランチに 受けない名前がある と、PR を読まずに invalid-input を返し、ブランチを消す","name":"pr-attach のブランチに 受けない名前がある と、PR を読まずに invalid-input を返し、ブランチを消す","status":"passed","testResultsByEnv":{"default":"392c0b9b8466d2f5df8f3f0ada171c7f"}}

@@ -1,0 +1,1 @@
+{"id":"2f092733c61d80d666416ab719782cf4.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-workflow-prerelease.feature#main 以外のブランチで開発版の公開を開始すると、main からだけ開始できることを表示して失敗する","name":"main 以外のブランチで開発版の公開を開始すると、main からだけ開始できることを表示して失敗する","status":"passed","testResultsByEnv":{"default":"2e897519156f38fc4a2ff51b9980fa40"}}

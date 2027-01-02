@@ -1,0 +1,1 @@
+{"id":"9e34a46c0da0a8ed69b0b2ed76ab0c6d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-session-finish.feature#片付けに失敗した原因を解消し、もう一度実行すると、片付けが完了する","name":"片付けに失敗した原因を解消し、もう一度実行すると、片付けが完了する","status":"passed","testResultsByEnv":{"default":"07778afe1b900f362212b363b7f706f1"}}

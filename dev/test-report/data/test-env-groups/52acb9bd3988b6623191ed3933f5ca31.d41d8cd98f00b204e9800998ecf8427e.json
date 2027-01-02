@@ -1,0 +1,1 @@
+{"id":"52acb9bd3988b6623191ed3933f5ca31.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_publish_npm_workflow#test_release_job_rejects_dry_run_first","name":"リリース版の job は、最初の step で dry-run の指定を拒否する","status":"passed","testResultsByEnv":{"default":"aafe47b6baf9ba9a7c3eabeb260f33ae"}}

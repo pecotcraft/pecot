@@ -1,0 +1,1 @@
+{"id":"0650b006fb9cac52d9923a965386dfc5.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_system_integration_workflow#test_system_tests_jobs_do_not_share_sandbox","name":"system-tests の 3 つの job は、一時的なリポの連番を分け、ボードは pecot-actions の job だけが閉じる","status":"passed","testResultsByEnv":{"default":"7ee8f662a37cc08eb66daad9806e8df5"}}

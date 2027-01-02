@@ -1,0 +1,1 @@
+{"id":"c8fe931a7ce1f4fbf2a7d7ee5fb2a5fb.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:libs/actions/features/pecot-actions-test.feature#action の入力の説明を変更して `generated.json` を更新していないと、`lint-interface` が失敗する","name":"action の入力の説明を変更して `generated.json` を更新していないと、`lint-interface` が失敗する","status":"passed","testResultsByEnv":{"default":"1b1193ab4da1b6d4f5ee309a7179d45e"}}

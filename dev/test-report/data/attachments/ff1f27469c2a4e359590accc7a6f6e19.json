@@ -1,0 +1,8 @@
+[
+  "ci:test-repo",
+  "pecot-actions:install",
+  "pecot-actions:test-features-github",
+  "pecot:install",
+  "workflow-core:build",
+  "workflow-core:install"
+]

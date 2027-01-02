@@ -1,0 +1,1 @@
+{"id":"97d9844547bd9d0c59fd695738894b42.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-workflow-release.feature#リリースの途中で main に commit が追加されないと、マージのコミットを作成せずにリリースのコミットを反映する","name":"リリースの途中で main に commit が追加されないと、マージのコミットを作成せずにリリースのコミットを反映する","status":"passed","testResultsByEnv":{"default":"65f8dbb56c8ce8ef6103c85bbcabb13f"}}

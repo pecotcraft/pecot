@@ -1,0 +1,1 @@
+{"id":"d09066049a0cf0c1273c17bb6cb3f04a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/pt-mcp-aws-sso-login-status.feature#SSO の設定が無いために失敗したログインの状態を確認すると、失敗と原因を返す","name":"SSO の設定が無いために失敗したログインの状態を確認すると、失敗と原因を返す","status":"passed","testResultsByEnv":{"default":"e57cf272b16097ae0cf92dcffad6eb12"}}

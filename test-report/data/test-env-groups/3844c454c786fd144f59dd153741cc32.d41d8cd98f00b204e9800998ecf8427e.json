@@ -1,0 +1,1 @@
+{"id":"3844c454c786fd144f59dd153741cc32.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:features/test-features.feature#ブランチの分岐の後に main で w-active のスキルを変更していると、ブランチで変更した w-pr の eval だけを実行する","name":"ブランチの分岐の後に main で w-active のスキルを変更していると、ブランチで変更した w-pr の eval だけを実行する","status":"passed","testResultsByEnv":{"default":"c5c8eea966df607812c035b3d7ed6e18"}}

@@ -1,0 +1,1 @@
+{"id":"185f3a25683ef1dacc24aff17da62dbc.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pv-mcp-file-lint.feature#.textlintignore に記載された既存の文書に誇張表現があっても、エージェントに何も通知しない","name":".textlintignore に記載された既存の文書に誇張表現があっても、エージェントに何も通知しない","status":"passed","testResultsByEnv":{"default":"8159d89ca81a6e9cd97cef4cfede940e"}}

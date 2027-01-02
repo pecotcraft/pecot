@@ -1,0 +1,22 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"deletedBranches\":[],\"restack\":[],\"currentBranch\":\"feat/demo/12\",\"warnings\":[\"checking out main failed: fatal: 'main' is already used by worktree at '/tmp/pecot-doubles-MBFTRX/elsewhere'\"]}"
+    }
+  ],
+  "structuredContent": {
+    "deletedBranches": [],
+    "restack": [],
+    "currentBranch": "feat/demo/12",
+    "warnings": [
+      "checking out main failed: fatal: 'main' is already used by worktree at '/tmp/pecot-doubles-MBFTRX/elsewhere'"
+    ]
+  }
+}

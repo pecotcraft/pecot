@@ -1,0 +1,1 @@
+{"id":"92b3849bd0d5371a09ce8aaf774e8c81.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:libs/actions/features/issue-surface-extract.feature#API のバージョンを指定しないと、pecot の action が使用するバージョンのスキーマから一覧を作成する","name":"API のバージョンを指定しないと、pecot の action が使用するバージョンのスキーマから一覧を作成する","status":"passed","testResultsByEnv":{"default":"050d7ae4d8e0088a97c09051d8394faf"}}

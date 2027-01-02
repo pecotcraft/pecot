@@ -1,0 +1,1 @@
+{"id":"94cce77b82bed58a4d2d417bbf3d9105.e1397a04c755a3e4f1025cc579ff7501","fullName":"tools.ci.tests.test_gh_command#test_stops_after_rate_limit","name":"レート制限エラーが返ると、後の step に伝え、次の要求を送信しない: gh: API rate limit exceeded for installation ID 1. (HTTP 403)","status":"passed","testResultsByEnv":{"default":"e89f8f11494f17677d53275d1b80b2ef"}}

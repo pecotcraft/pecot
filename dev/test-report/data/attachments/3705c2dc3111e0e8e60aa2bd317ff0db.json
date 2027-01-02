@@ -1,0 +1,64 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "| Ref | Title | Readiness |"
+    },
+    {
+      "type": "text",
+      "text": "{\"issues\":[{\"number\":7,\"repository\":\"acme/demo\",\"title\":\"Item 7\",\"url\":\"https://ghes.example.com/acme/demo/issues/7\",\"readiness\":{\"kind\":\"startable\",\"stackOn\":null,\"reason\":null,\"text\":\"startable\"}},{\"number\":8,\"repository\":\"acme/demo\",\"title\":\"Item 8\",\"url\":\"https://ghes.example.com/acme/demo/issues/8\",\"readiness\":{\"kind\":\"blocked\",\"stackOn\":null,\"reason\":\"not-in-review\",\"text\":\"blocked by #5 (not in review: #5 (not started))\"}},{\"number\":9,\"repository\":\"acme/demo\",\"title\":\"Item 9\",\"url\":\"https://ghes.example.com/acme/demo/issues/9\",\"readiness\":{\"kind\":\"unknown\",\"stackOn\":null,\"reason\":null,\"text\":\"unknown (read the blocked-by of acme/demo/9 with issue_dependency_read (method get_blocked_by) and add it to reads.blocked_by)\"}},{\"number\":3,\"repository\":\"acme/other\",\"title\":\"Item 3\",\"url\":\"https://ghes.example.com/acme/other/issues/3\",\"readiness\":{\"kind\":\"unknown\",\"stackOn\":null,\"reason\":null,\"text\":\"unknown (read the blocked-by of acme/other/3 with issue_dependency_read (method get_blocked_by) and add it to reads.blocked_by)\"}}]}"
+    }
+  ],
+  "structuredContent": {
+    "issues": [
+      {
+        "number": 7,
+        "repository": "acme/demo",
+        "title": "Item 7",
+        "url": "https://ghes.example.com/acme/demo/issues/7",
+        "readiness": {
+          "kind": "startable",
+          "stackOn": null,
+          "reason": null,
+          "text": "startable"
+        }
+      },
+      {
+        "number": 8,
+        "repository": "acme/demo",
+        "title": "Item 8",
+        "url": "https://ghes.example.com/acme/demo/issues/8",
+        "readiness": {
+          "kind": "blocked",
+          "stackOn": null,
+          "reason": "not-in-review",
+          "text": "blocked by #5 (not in review: #5 (not started))"
+        }
+      },
+      {
+        "number": 9,
+        "repository": "acme/demo",
+        "title": "Item 9",
+        "url": "https://ghes.example.com/acme/demo/issues/9",
+        "readiness": {
+          "kind": "unknown",
+          "stackOn": null,
+          "reason": null,
+          "text": "unknown (read the blocked-by of acme/demo/9 with issue_dependency_read (method get_blocked_by) and add it to reads.blocked_by)"
+        }
+      },
+      {
+        "number": 3,
+        "repository": "acme/other",
+        "title": "Item 3",
+        "url": "https://ghes.example.com/acme/other/issues/3",
+        "readiness": {
+          "kind": "unknown",
+          "stackOn": null,
+          "reason": null,
+          "text": "unknown (read the blocked-by of acme/other/3 with issue_dependency_read (method get_blocked_by) and add it to reads.blocked_by)"
+        }
+      }
+    ]
+  }
+}

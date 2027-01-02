@@ -1,0 +1,1 @@
+{"id":"7003dddcfb926cf7f93465d2ef91e90f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/pecot-tools-external-interface.feature#定義されていない項目を追加してアカウントを確認すると、その項目を除いて AWS に要求し、成功する","name":"定義されていない項目を追加してアカウントを確認すると、その項目を除いて AWS に要求し、成功する","status":"passed","testResultsByEnv":{"default":"e7cead10f79f4dc5a3aef5c9e370459e"}}

@@ -1,0 +1,1 @@
+{"id":"7746fc784d7d4795cd809d733f73a1b0.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-hook-session-start.feature#フックの設定ファイル `hooks-config.json` を作成すると、git の管理の対象になる","name":"フックの設定ファイル `hooks-config.json` を作成すると、git の管理の対象になる","status":"passed","testResultsByEnv":{"default":"b2e088859372b63b7212708f6c9b27d2"}}

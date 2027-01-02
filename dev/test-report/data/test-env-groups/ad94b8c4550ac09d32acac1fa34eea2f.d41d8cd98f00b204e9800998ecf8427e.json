@@ -1,0 +1,1 @@
+{"id":"ad94b8c4550ac09d32acac1fa34eea2f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pv-all-runtime-environment.feature#Windows 形式のパスを指定すると、対応する WSL のパスのファイルを読み書きする","name":"Windows 形式のパスを指定すると、対応する WSL のパスのファイルを読み書きする","status":"passed","testResultsByEnv":{"default":"792bfb5be7f3a8af63763dcd4abb18f7"}}

@@ -1,0 +1,1 @@
+{"id":"fc317d14ab00f595bef56f4d03a13c80.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:features/test-features.feature#PR で Rule の文だけを変更していると、テスト環境のテストを実行しない","name":"PR で Rule の文だけを変更していると、テスト環境のテストを実行しない","status":"passed","testResultsByEnv":{"default":"a83b1790a0a640ce849720e8b61a649b"}}

@@ -1,0 +1,1 @@
+{"id":"c7fd1adb15e124ca735b2d05c001b842.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_allure_report_labels#test_run_sh_outside_nx_passes_no_alluredir","name":"nx の外で run-pytest.sh を実行すると、pytest に --alluredir と -o を渡さない","status":"passed","testResultsByEnv":{"default":"cf603bf8ea2c9fd08e008b2227c37222"}}

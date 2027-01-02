@@ -1,0 +1,1 @@
+{"id":"6fc03e2bb37e07bad4df61f55b2cd17b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/commands/tests/session-finish.test.ts#手元のブランチの片付け 開発ブランチへの切り替えに失敗する と、作業の記録を残して理由を警告する","name":"開発ブランチへの切り替えに失敗する と、作業の記録を残して理由を警告する","status":"passed","testResultsByEnv":{"default":"8446ea98b5d4eb8f2f645ebc8dafe2f4"}}

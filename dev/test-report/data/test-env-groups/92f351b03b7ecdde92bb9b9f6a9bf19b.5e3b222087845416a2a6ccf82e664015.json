@@ -1,0 +1,1 @@
+{"id":"92f351b03b7ecdde92bb9b9f6a9bf19b.5e3b222087845416a2a6ccf82e664015","fullName":"tools.ci.tests.test_ci_report_results#test_stage_results_stages_nothing","name":"結果のディレクトリが存在しないのとき、結果を集めず、何も上げない","status":"passed","testResultsByEnv":{"default":"904d200eabb99ef9d022e1274f0211b8"}}

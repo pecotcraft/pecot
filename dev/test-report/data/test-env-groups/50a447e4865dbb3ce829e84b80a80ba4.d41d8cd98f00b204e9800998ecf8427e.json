@@ -1,0 +1,1 @@
+{"id":"50a447e4865dbb3ce829e84b80a80ba4.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:features/pa-all-information-security.feature#PR を作成すると、レビューは、コードと Issue の読み取り・PR の書き込み・OIDC のトークンの発行の権限だけを受け取る","name":"PR を作成すると、レビューは、コードと Issue の読み取り・PR の書き込み・OIDC のトークンの発行の権限だけを受け取る","status":"passed","testResultsByEnv":{"default":"7ea9d710306c4e2ef7ecf90257d11864"}}

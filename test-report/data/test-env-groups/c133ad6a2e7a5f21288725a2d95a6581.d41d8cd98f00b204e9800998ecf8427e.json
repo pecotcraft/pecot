@@ -1,0 +1,1 @@
+{"id":"c133ad6a2e7a5f21288725a2d95a6581.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-tools/features/pecot-tools-external-interface.feature#JSON-RPC の形式に違反するメッセージを受信しても、標準出力は JSON-RPC のメッセージだけになる","name":"JSON-RPC の形式に違反するメッセージを受信しても、標準出力は JSON-RPC のメッセージだけになる","status":"passed","testResultsByEnv":{"default":"870cdbf76896e5409989baa07cb3ab7b"}}

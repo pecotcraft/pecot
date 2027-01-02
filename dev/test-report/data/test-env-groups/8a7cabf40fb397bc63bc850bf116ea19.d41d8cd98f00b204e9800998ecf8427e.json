@@ -1,0 +1,1 @@
+{"id":"8a7cabf40fb397bc63bc850bf116ea19.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:tests/interface/session-finish.test.ts#session finish PR の参照の形が誤っていると、GitHub に要求を送信せず、終了コード 2 を返す","name":"PR の参照の形が誤っていると、GitHub に要求を送信せず、終了コード 2 を返す","status":"passed","testResultsByEnv":{"default":"b16c5387afb6d867cd80ff994816fb28"}}

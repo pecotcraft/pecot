@@ -1,0 +1,1 @@
+{"id":"da9eccb0548d8fa962d63600db5da2f4.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/app_create.feature#組織 acme に無い `acme/typo` を指定すると、App を作成せずに、`acme/typo` の確認を案内する","name":"組織 acme に無い `acme/typo` を指定すると、App を作成せずに、`acme/typo` の確認を案内する","status":"passed","testResultsByEnv":{"default":"2e6d87b1b76b7a928fcea4b38bfa75c1"}}

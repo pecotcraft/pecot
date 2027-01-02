@@ -1,0 +1,1 @@
+{"id":"284fcae6f73b60cc6a5cdc9737fcf79e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/git-remote.test.ts#retryGitRemote リポジトリが無いエラー で git が失敗すると、実行し直さずに失敗する","name":"リポジトリが無いエラー で git が失敗すると、実行し直さずに失敗する","status":"passed","testResultsByEnv":{"default":"43fa1f0e57d36aea500e19efa84e00ac"}}

@@ -1,0 +1,1 @@
+{"id":"d0f24888568f384aa53b4b1915f30da4.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_find_pr_ci_base#test_unparsable_head_ref","name":"HEAD_REF から PR 番号を取り出せないと、PR 番号不明の理由を出力する","status":"passed","testResultsByEnv":{"default":"197a9b337426da522ff4ea4b00daf1c6"}}

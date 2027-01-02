@@ -1,0 +1,1 @@
+{"id":"6d78673d590fc85be7338bc203ced528.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/githooks-src:features/check-bats-scenarios.feature#Then の step の無い bats のテストを追加すると、commit を中止する","name":"Then の step の無い bats のテストを追加すると、commit を中止する","status":"passed","testResultsByEnv":{"default":"3fd52b696a497d73bff65213bdc8a23f"}}

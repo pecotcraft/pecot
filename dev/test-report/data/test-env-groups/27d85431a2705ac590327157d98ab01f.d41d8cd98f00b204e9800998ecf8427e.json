@@ -1,0 +1,1 @@
+{"id":"27d85431a2705ac590327157d98ab01f.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-remote-branch.feature#親ブランチの修正が子ブランチの変更の近くの行にあると、スタックし直す前は、書き換えられたコミットを一覧に含む","name":"親ブランチの修正が子ブランチの変更の近くの行にあると、スタックし直す前は、書き換えられたコミットを一覧に含む","status":"passed","testResultsByEnv":{"default":"19edea3e85673413eb8dc1cdd0dfeb65"}}

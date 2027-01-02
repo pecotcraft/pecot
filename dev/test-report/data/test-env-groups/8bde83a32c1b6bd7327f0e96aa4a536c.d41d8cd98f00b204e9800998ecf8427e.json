@@ -1,0 +1,1 @@
+{"id":"8bde83a32c1b6bd7327f0e96aa4a536c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/githooks-src:features/githooks-hook-repository-layout.feature#Claude Code が作成した worktree のルートに `.pecot/` があると、commit を中止しない","name":"Claude Code が作成した worktree のルートに `.pecot/` があると、commit を中止しない","status":"passed","testResultsByEnv":{"default":"430acbbdbb72d799931c36c59e6d1e75"}}

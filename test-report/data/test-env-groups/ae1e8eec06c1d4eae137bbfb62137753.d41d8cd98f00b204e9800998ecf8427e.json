@@ -1,0 +1,1 @@
+{"id":"ae1e8eec06c1d4eae137bbfb62137753.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/docs-site-src:tests/annotations.test.ts#effects against mcp.annotations effects が read だけなのに readOnlyHint が false だと、検証エラーにする","name":"effects が read だけなのに readOnlyHint が false だと、検証エラーにする","status":"passed","testResultsByEnv":{"default":"cbc2c979198ca3e2ee73915303aae5cb"}}

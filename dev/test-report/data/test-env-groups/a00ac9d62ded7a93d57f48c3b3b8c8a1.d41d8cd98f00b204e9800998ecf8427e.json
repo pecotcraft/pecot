@@ -1,0 +1,1 @@
+{"id":"a00ac9d62ded7a93d57f48c3b3b8c8a1.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/merge-trace.test.ts#マージ先のブランチをたどる判定 feat/3 までマージされている場合は、変更が main に無いことを理由に blocked と判定する","name":"feat/3 までマージされている場合は、変更が main に無いことを理由に blocked と判定する","status":"passed","testResultsByEnv":{"default":"3126fab4f74c73dd5f6c02286f2aed72"}}

@@ -1,0 +1,1 @@
+{"id":"e13080e2de8b1d3ae39c3840c4770502.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-project-check.feature#作業の領域を指定しないと、欄 `pecot-lane` が無くても、不足が無いと判定する","name":"作業の領域を指定しないと、欄 `pecot-lane` が無くても、不足が無いと判定する","status":"passed","testResultsByEnv":{"default":"3013e5a7f13606df183c07eb3fe3e046"}}

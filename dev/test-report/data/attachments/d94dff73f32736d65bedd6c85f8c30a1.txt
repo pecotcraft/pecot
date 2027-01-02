@@ -1,0 +1,3 @@
+count: Issues to close: 2
+unchanged: Issue #12 (already closed)
+closed: Issue #13

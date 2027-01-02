@@ -1,0 +1,1 @@
+{"id":"8886cc70b481b62279be86cc2025a42d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/domain/drawio/tests/web-fonts.test.ts#webFontsFor 書体ごとに太さ 400 から 700 の family を指定し、読み込みの指定を書体と太さの順に並べる","name":"書体ごとに太さ 400 から 700 の family を指定し、読み込みの指定を書体と太さの順に並べる","status":"passed","testResultsByEnv":{"default":"622406cccbbd3cec489f0c31385e3027"}}

@@ -1,0 +1,10 @@
+[
+  "ci:test-features",
+  "ci:test-repo",
+  "docs-site:test-features",
+  "pecot-actions:test-features",
+  "pecot-actions:test-features-github",
+  "pecot-actions:test-lib",
+  "pecot-workflow:test-features",
+  "pecot-workflow:test-features-github"
+]

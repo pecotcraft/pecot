@@ -1,0 +1,23 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "cannot confirm the branch that the work on feat/demo/12 started from: .pecot-base has no record\n  to record the branch the work started from, call session_start with issue_ref: \"acme/demo/12\", base: <BRANCH>, sha: <COMMIT>"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"not-ready\",\"detail\":\"cannot confirm the branch that the work on feat/demo/12 started from: .pecot-base has no record\\n  to record the branch the work started from, call session_start with issue_ref: \\\"acme/demo/12\\\", base: <BRANCH>, sha: <COMMIT>\"}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "not-ready",
+    "detail": "cannot confirm the branch that the work on feat/demo/12 started from: .pecot-base has no record\n  to record the branch the work started from, call session_start with issue_ref: \"acme/demo/12\", base: <BRANCH>, sha: <COMMIT>"
+  },
+  "isError": true
+}

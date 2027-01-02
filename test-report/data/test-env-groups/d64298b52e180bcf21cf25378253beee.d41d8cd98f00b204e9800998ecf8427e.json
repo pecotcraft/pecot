@@ -1,0 +1,1 @@
+{"id":"d64298b52e180bcf21cf25378253beee.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pecot-workflow-external-interface.feature#directory に Git リポジトリの外の `plain` を指定すると、ツールを実行せずに失敗を返す","name":"directory に Git リポジトリの外の `plain` を指定すると、ツールを実行せずに失敗を返す","status":"passed","testResultsByEnv":{"default":"ee4e291cc73427193868f02004e9a8c3"}}

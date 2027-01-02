@@ -1,0 +1,14 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"hookSpecificOutput\":{\"hookEventName\":\"PostToolUse\",\"additionalContext\":\"warning: eslint violations: /home/vscode/.cache/pecot/scenario-runs/20261231T165706-c1e6944e/work/talk/pages/flow.md\\n\\n  /home/vscode/.cache/pecot/scenario-runs/20261231T165706-c1e6944e/work/talk/pages/flow.md\\n    5:0  error  bounding box of diagram /diagrams/wide.drawio (including stroke width) is 801×101px; the limit for panel is 340×240px, so it is scaled down to 46% (fix: this cannot be fixed on the page; redraw the diagram within the limit with the v-drawio skill)  slidev-pages-lint/no-scaled-drawio\\n\\n  ✖ 1 problem (1 error, 0 warnings)\\n\\n  The output above lists the eslint violations in this file.\"}}"
+    }
+  ],
+  "structuredContent": {
+    "hookSpecificOutput": {
+      "hookEventName": "PostToolUse",
+      "additionalContext": "warning: eslint violations: /home/vscode/.cache/pecot/scenario-runs/20261231T165706-c1e6944e/work/talk/pages/flow.md\n\n  /home/vscode/.cache/pecot/scenario-runs/20261231T165706-c1e6944e/work/talk/pages/flow.md\n    5:0  error  bounding box of diagram /diagrams/wide.drawio (including stroke width) is 801×101px; the limit for panel is 340×240px, so it is scaled down to 46% (fix: this cannot be fixed on the page; redraw the diagram within the limit with the v-drawio skill)  slidev-pages-lint/no-scaled-drawio\n\n  ✖ 1 problem (1 error, 0 warnings)\n\n  The output above lists the eslint violations in this file."
+    }
+  }
+}

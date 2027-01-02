@@ -1,0 +1,1 @@
+{"id":"3729767f402c16f823c9b73a55dadff2.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/commands-shared/tests/project-sync.test.ts#syncProjectConfig 設定ファイルが既にある場合は、登録されたリポジトリと集約リポジトリをそのまま引き継ぐ","name":"設定ファイルが既にある場合は、登録されたリポジトリと集約リポジトリをそのまま引き継ぐ","status":"passed","testResultsByEnv":{"default":"7360aeaa04733f44652827d67e63ac56"}}

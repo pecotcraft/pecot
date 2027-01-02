@@ -1,0 +1,1 @@
+{"id":"c5b68d03d0300e4c2db8dd99cfcf036f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/aws_athena_start_query_execution.feature#注文のテーブルを削除・変更するクエリを開始すると、許可されていない操作として拒否する","name":"注文のテーブルを削除・変更するクエリを開始すると、許可されていない操作として拒否する","status":"passed","testResultsByEnv":{"default":"61725a9e79e03ef8a83fd31b070a35d5"}}

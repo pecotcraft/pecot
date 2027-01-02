@@ -1,0 +1,1 @@
+{"id":"325968d1251ffa1995a8505432f3bcce.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-issue-check.feature#「画面を作成する」が、互いに前提でない 2 件の Task を前提にしていると、1 本の PR にスタックできないと案内する","name":"「画面を作成する」が、互いに前提でない 2 件の Task を前提にしていると、1 本の PR にスタックできないと案内する","status":"passed","testResultsByEnv":{"default":"909fcdd24242eda06fbe34c26a880c40"}}

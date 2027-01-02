@@ -1,0 +1,1 @@
+{"id":"22c221b5d90d7c900c6a76e350bd14aa.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/slide_lint.feature#テーマが node_modules に無い Slidev のプロジェクトを指定すると、Slidev のプロジェクトの同期を案内する","name":"テーマが node_modules に無い Slidev のプロジェクトを指定すると、Slidev のプロジェクトの同期を案内する","status":"passed","testResultsByEnv":{"default":"54a6a22c50e93e184300f8ebf0195f1d"}}

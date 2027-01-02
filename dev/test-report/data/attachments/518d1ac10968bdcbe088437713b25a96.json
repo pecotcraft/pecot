@@ -1,0 +1,21 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "head: Push Status: no git remote points to a repository of someone on ghes.example.com (fix: git remote add fork https://ghes.example.com/someone/demo.git)"
+    },
+    {
+      "type": "text",
+      "text": "{\"problems\":[{\"field\":\"head\",\"code\":\"unpushed-commits\",\"message\":\"Push Status: no git remote points to a repository of someone on ghes.example.com (fix: git remote add fork https://ghes.example.com/someone/demo.git)\"}]}"
+    }
+  ],
+  "structuredContent": {
+    "problems": [
+      {
+        "field": "head",
+        "code": "unpushed-commits",
+        "message": "Push Status: no git remote points to a repository of someone on ghes.example.com (fix: git remote add fork https://ghes.example.com/someone/demo.git)"
+      }
+    ]
+  }
+}

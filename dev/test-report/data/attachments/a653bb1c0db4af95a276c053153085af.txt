@@ -1,0 +1,5 @@
+/tmp/pecot-doubles-vKcgSi/demo $ git rev-parse --show-toplevel
+/tmp/pecot-doubles-vKcgSi/demo $ git rev-parse --show-toplevel
+/tmp/pecot-doubles-vKcgSi/demo $ git rev-parse --is-inside-work-tree
+/tmp/pecot-doubles-vKcgSi/demo $ git remote
+/tmp/pecot-doubles-vKcgSi/demo $ git remote get-url origin

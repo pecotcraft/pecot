@@ -1,0 +1,1 @@
+{"id":"dac544e697b4ad6e109a3bb6998306f2.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/aws_sso_login.feature#SSO を設定していないプロファイル plain のログインを開始すると、認証情報の不足を伝え、SSO の設定を案内する","name":"SSO を設定していないプロファイル plain のログインを開始すると、認証情報の不足を伝え、SSO の設定を案内する","status":"passed","testResultsByEnv":{"default":"37944b126aa6924aea845f42b9215edf"}}

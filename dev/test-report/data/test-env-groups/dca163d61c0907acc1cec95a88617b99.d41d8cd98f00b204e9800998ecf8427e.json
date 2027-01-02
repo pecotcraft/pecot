@@ -1,0 +1,1 @@
+{"id":"dca163d61c0907acc1cec95a88617b99.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_fetch_pr_nx_cache#test_merge_group_no_runs","name":"merge_group で artifact が存在しないと、run なしの理由を出力する","status":"passed","testResultsByEnv":{"default":"bb88c43f809ff69657d47d7f0b772333"}}

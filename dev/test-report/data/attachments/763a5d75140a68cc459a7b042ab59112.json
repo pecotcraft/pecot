@@ -1,0 +1,26 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-visual",
+      "version": "9.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "spy"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"spy\",\"outPath\":\"/spy.xlsx\",\"items\":0,\"annotations\":0,\"logs\":0,\"skipped\":[]}"
+    }
+  ],
+  "structuredContent": {
+    "event": "spy",
+    "outPath": "/spy.xlsx",
+    "items": 0,
+    "annotations": 0,
+    "logs": 0,
+    "skipped": []
+  }
+}

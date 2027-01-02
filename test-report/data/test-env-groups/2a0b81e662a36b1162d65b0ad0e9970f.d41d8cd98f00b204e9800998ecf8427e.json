@@ -1,0 +1,1 @@
+{"id":"2a0b81e662a36b1162d65b0ad0e9970f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/infra/tests/repository-settings.test.ts#readRepositories 403・404 以外の失敗だと、GitHub の失敗を投げる","name":"403・404 以外の失敗だと、GitHub の失敗を投げる","status":"passed","testResultsByEnv":{"default":"052ff7c3c042f198888e5b74f25c268e"}}

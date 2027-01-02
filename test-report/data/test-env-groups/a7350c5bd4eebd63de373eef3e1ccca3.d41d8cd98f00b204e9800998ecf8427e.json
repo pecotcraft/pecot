@@ -1,0 +1,1 @@
+{"id":"a7350c5bd4eebd63de373eef3e1ccca3.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/branch_check.feature#前提の Issue が無いと、開発ブランチの `main` からブランチを作成できると判定する","name":"前提の Issue が無いと、開発ブランチの `main` からブランチを作成できると判定する","status":"passed","testResultsByEnv":{"default":"163a7056217b4007909df07db4af99a8"}}

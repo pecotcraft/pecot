@@ -1,0 +1,10 @@
+:iface-id: PV-MCP-DRAWIO_SEARCH
+:iface-plugin: pecot-visual
+:iface-kind: MCP
+
+.. index:: drawio_search
+
+Search draw.io shapes
+==========================================
+
+.. iface-defs:: pecot-visual PV-DRAWIO-SEARCH

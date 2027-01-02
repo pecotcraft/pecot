@@ -1,0 +1,1 @@
+{"id":"60666d32b35c05a75da2bddc82d01955.10dc8f9a126f5191582b42c98a13bd6c","fullName":".githooks.tests.test_check_tool_files#test_multiple_definitions_block","name":"名前の末尾が Tool の関数の定義が 1 つのファイルに 2 つあると、パスと名前を出力して失敗で終わる","status":"passed","testResultsByEnv":{"default":"73fb0f57a4a651d7f8fbfc61b3f0c3f1"}}

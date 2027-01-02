@@ -1,0 +1,1 @@
+{"id":"aff278dd45a7b095e114514230d38004.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/docs-site-src:tests/output-shape.test.ts#pecot-tools の mcp.output PT-AWS-RDS-DESCRIBE-EVENTS の mcp.output の最上位に、独自の入れ物の名前が含まれていない","name":"PT-AWS-RDS-DESCRIBE-EVENTS の mcp.output の最上位に、独自の入れ物の名前が含まれていない","status":"passed","testResultsByEnv":{"default":"34fdae52c7494f5e63c06230ca3e9ba0"}}

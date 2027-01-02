@@ -1,0 +1,1 @@
+{"id":"086eacc7c56c66c16ea0e14ae77e3308.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/system-pickles.test.ts#suites テストスイートが、システム統合テストのファイルを宣言しない と、宣言に合わせた範囲を出力する","name":"テストスイートが、システム統合テストのファイルを宣言しない と、宣言に合わせた範囲を出力する","status":"passed","testResultsByEnv":{"default":"c4fe6f675d0231a5c972ac971a8c0567"}}

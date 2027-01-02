@@ -1,0 +1,1 @@
+{"id":"d38efd28c387b4e639dac7f0522d0cef.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/pt-mcp-aws-sso-login-status.feature#利用者の承認の前にログインの状態を確認すると、承認待ちを返す","name":"利用者の承認の前にログインの状態を確認すると、承認待ちを返す","status":"passed","testResultsByEnv":{"default":"d546562ec1a42081b919f34a84554c1a"}}

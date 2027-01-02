@@ -1,0 +1,1 @@
+{"id":"92fa2f966feceb1c897f576345148909.d1f4686748be18a371db50b225da4179","fullName":"tools.ci.tests.test_report_lanes#test_entry_has_either_results_or_excluded","name":"項目 pecot-tools:test-mcp は、results と excluded のどちらか一方だけを持つ","status":"passed","testResultsByEnv":{"default":"7da057d7f212c2cebe9c0f5f518f13b8"}}

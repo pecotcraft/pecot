@@ -1,0 +1,1 @@
+{"id":"793e77f8b6be0b8f6b3be267e4dfcc87.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-pr-attachment-create.feature#ログのファイル `app.log` を添付すると、`app.log` を送信せずに、添付できるファイルの形式を返す","name":"ログのファイル `app.log` を添付すると、`app.log` を送信せずに、添付できるファイルの形式を返す","status":"passed","testResultsByEnv":{"default":"90276d2938de6e24c6690ad89aa7338c"}}

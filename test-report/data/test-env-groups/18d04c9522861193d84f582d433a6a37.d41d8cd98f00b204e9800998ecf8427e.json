@@ -1,0 +1,1 @@
+{"id":"18d04c9522861193d84f582d433a6a37.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/app_create.feature#組織 acme に App の鍵が 1 組登録されていると、登録済みの App を `acme/a` で使用する手順を案内する","name":"組織 acme に App の鍵が 1 組登録されていると、登録済みの App を `acme/a` で使用する手順を案内する","status":"passed","testResultsByEnv":{"default":"19207638d8b4a1ba2d33b83e375e341c"}}

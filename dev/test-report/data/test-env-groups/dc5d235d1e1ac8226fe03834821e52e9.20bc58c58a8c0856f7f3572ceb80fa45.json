@@ -1,0 +1,1 @@
+{"id":"dc5d235d1e1ac8226fe03834821e52e9.20bc58c58a8c0856f7f3572ceb80fa45","fullName":".githooks.tests.test_pre_commit_config_wiring#test_plugin_validate_runs_when_definitions_change","name":"plugins/pecot-workflow/agents/w-plan-reviewer.md を変更すると、plugin-validate が起動する","status":"passed","testResultsByEnv":{"default":"a1bb928d1d3ff5453addfbcbaa964e47"}}

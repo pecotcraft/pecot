@@ -1,0 +1,1 @@
+{"id":"6080c9449adbd99b631cba2ac73d6a2d.c1351f7aa0152a29b1f75eb2de6c26ba","fullName":"tools.ci.tests.test_report_workflow#test_report_commit_finds_the_ci_directory","name":"レポートのコミットで CI の処理が tools/ci にあると、後の step はその場所の処理を使う","status":"passed","testResultsByEnv":{"default":"d34416c105df44a117f4fc03e6892ed5"}}

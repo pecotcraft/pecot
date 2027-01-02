@@ -1,0 +1,1 @@
+{"id":"62d3e2f57cc1a36a686ef8e8cc4b9c1d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:tests/interface/board-sync.test.ts#board sync REST API のレート制限の残りが 0 だと、ボードを読まずに失敗し、解除の時刻を出す","name":"REST API のレート制限の残りが 0 だと、ボードを読まずに失敗し、解除の時刻を出す","status":"passed","testResultsByEnv":{"default":"24ab5bf12b2c271751e5d6956c128c99"}}

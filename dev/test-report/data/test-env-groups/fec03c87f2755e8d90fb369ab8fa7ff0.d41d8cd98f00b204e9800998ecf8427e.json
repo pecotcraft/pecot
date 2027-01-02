@@ -1,0 +1,1 @@
+{"id":"fec03c87f2755e8d90fb369ab8fa7ff0.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-project-get.feature#`acme/demo` と `acme/web` が登録されていると、2 つのリポジトリとそれぞれのブランチを返す","name":"`acme/demo` と `acme/web` が登録されていると、2 つのリポジトリとそれぞれのブランチを返す","status":"passed","testResultsByEnv":{"default":"96a31ada1bc2852a1a9a4ea25682e89a"}}

@@ -1,0 +1,1 @@
+{"id":"62788f6cf7e99f4cd9dccc9845977ed0.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/git-remote.test.ts#retryGitRemote GitHub の 503 で git が 1 回失敗すると、もう一度実行して結果を返す","name":"GitHub の 503 で git が 1 回失敗すると、もう一度実行して結果を返す","status":"passed","testResultsByEnv":{"default":"3c908afe23cbb8545b4e618be14a9ba9"}}

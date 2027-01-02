@@ -1,0 +1,1 @@
+{"id":"73cc266986561d2fcac532e298e214c9.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_step_gate#test_counts_a_named_step_nested_under_a_matcher_step","name":"自動の step の下に名前の付いた step がある場合は、名前の付いた step として扱う","status":"passed","testResultsByEnv":{"default":"80dcb7e090ddf36ec1ca9e1b0bd8d72e"}}

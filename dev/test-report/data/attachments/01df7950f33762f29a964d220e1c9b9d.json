@@ -1,0 +1,37 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "| Ref | Title | Readiness |"
+    },
+    {
+      "type": "text",
+      "text": "{\"issues\":[{\"number\":7,\"repository\":\"acme/demo\",\"title\":\"Item 7\",\"url\":\"https://ghes.example.com/acme/demo/issues/7\",\"readiness\":{\"kind\":\"startable\",\"stackOn\":null,\"reason\":null,\"text\":\"startable\"}}],\"warnings\":[\"the board has more pages: read the remaining pages with projects_list (method list_project_items) and pass every page in reads.items\"]}"
+    }
+  ],
+  "structuredContent": {
+    "issues": [
+      {
+        "number": 7,
+        "repository": "acme/demo",
+        "title": "Item 7",
+        "url": "https://ghes.example.com/acme/demo/issues/7",
+        "readiness": {
+          "kind": "startable",
+          "stackOn": null,
+          "reason": null,
+          "text": "startable"
+        }
+      }
+    ],
+    "warnings": [
+      "the board has more pages: read the remaining pages with projects_list (method list_project_items) and pass every page in reads.items"
+    ]
+  }
+}

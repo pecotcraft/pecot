@@ -1,0 +1,1 @@
+{"id":"4c5597c534c7ee9e1a92460fff3748d2.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:packages/pecot-actions/features/pa-all-test.feature#ソースを変更して dist をコミットし忘れると、`lint-dist` が失敗する","name":"ソースを変更して dist をコミットし忘れると、`lint-dist` が失敗する","status":"passed","testResultsByEnv":{"default":"c6c17bba8c5d2446117efba1c5025630"}}

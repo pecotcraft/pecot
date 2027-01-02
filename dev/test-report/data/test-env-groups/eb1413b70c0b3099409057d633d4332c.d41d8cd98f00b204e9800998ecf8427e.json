@@ -1,0 +1,1 @@
+{"id":"eb1413b70c0b3099409057d633d4332c.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_bats_report#test_steps_outside_lane_write_nothing","name":"結果のディレクトリを渡さないと、step の補助は何も書かずに通る","status":"passed","testResultsByEnv":{"default":"c84e78b796234398b6c327de9c8475aa"}}

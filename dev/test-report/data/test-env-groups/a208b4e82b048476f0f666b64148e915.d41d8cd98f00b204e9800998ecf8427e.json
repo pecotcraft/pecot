@@ -1,0 +1,1 @@
+{"id":"a208b4e82b048476f0f666b64148e915.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_pages_release#test_build_requires_runner_env","name":"リリース版の build は、GITHUB_WORKSPACE と RUNNER_TEMP が存在しないと、終了コード 1 で終わる","status":"passed","testResultsByEnv":{"default":"fe3c5cb27e4ac6b484ee7598faa484a0"}}

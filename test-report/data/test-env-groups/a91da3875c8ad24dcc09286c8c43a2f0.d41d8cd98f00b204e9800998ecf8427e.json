@@ -1,0 +1,1 @@
+{"id":"a91da3875c8ad24dcc09286c8c43a2f0.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pecot-workflow-external-interface.feature#PR の操作に、定義に無い `delete` を指定すると、`method` の誤りを返す","name":"PR の操作に、定義に無い `delete` を指定すると、`method` の誤りを返す","status":"passed","testResultsByEnv":{"default":"32110b953c70b444600332e79aff450e"}}

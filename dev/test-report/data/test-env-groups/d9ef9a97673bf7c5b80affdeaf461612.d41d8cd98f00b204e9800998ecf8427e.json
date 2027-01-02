@@ -1,0 +1,1 @@
+{"id":"d9ef9a97673bf7c5b80affdeaf461612.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pv-command-pecot-text-lint.feature#.textlintignore に記載した仕様書を相対パスと絶対パスで指定すると、どちらの仕様書の違反も報告しない","name":".textlintignore に記載した仕様書を相対パスと絶対パスで指定すると、どちらの仕様書の違反も報告しない","status":"passed","testResultsByEnv":{"default":"1149a8a3f8a9024c62c6423b69ba9ae3"}}

@@ -1,0 +1,1 @@
+{"id":"98f159ee32ae93440a351b8a7d842d51.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:packages/pecot-actions/features/pa-action-release-check.feature#リポジトリを checkout する前に実行しても、残っている code scanning の alert の番号を出力する","name":"リポジトリを checkout する前に実行しても、残っている code scanning の alert の番号を出力する","status":"passed","testResultsByEnv":{"default":"0140aa505a1177c73213e6af9fe0593e"}}

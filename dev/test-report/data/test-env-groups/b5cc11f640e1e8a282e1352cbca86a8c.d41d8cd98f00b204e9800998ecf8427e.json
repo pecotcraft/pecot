@@ -1,0 +1,1 @@
+{"id":"b5cc11f640e1e8a282e1352cbca86a8c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/pt-mcp-common.feature#承認の URL が発行されずにログインがタイムアウトすると、ネットワークの確認も案内する","name":"承認の URL が発行されずにログインがタイムアウトすると、ネットワークの確認も案内する","status":"passed","testResultsByEnv":{"default":"5a13621e36c76b3b0d4a1cbce28d0793"}}

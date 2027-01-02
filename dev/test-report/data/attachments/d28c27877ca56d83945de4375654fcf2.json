@@ -1,0 +1,22 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "CLOSED"
+    },
+    {
+      "type": "text",
+      "text": "{\"outcome\":\"CLOSED\",\"pull_request\":\"acme/app/7\"}"
+    }
+  ],
+  "structuredContent": {
+    "outcome": "CLOSED",
+    "pull_request": "acme/app/7"
+  }
+}

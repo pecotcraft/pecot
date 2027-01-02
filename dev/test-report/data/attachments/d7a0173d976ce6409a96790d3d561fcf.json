@@ -1,0 +1,5 @@
+[
+  "ci:test-features",
+  "ci:test-features-aws",
+  "ci:test-repo"
+]

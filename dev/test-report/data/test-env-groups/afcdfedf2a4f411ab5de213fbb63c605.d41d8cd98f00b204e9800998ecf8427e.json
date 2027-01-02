@@ -1,0 +1,1 @@
+{"id":"afcdfedf2a4f411ab5de213fbb63c605.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-workflow-install.feature#自動レビューのワークフローを導入すると、`.github/workflows/pecot-review.yml` を作成する","name":"自動レビューのワークフローを導入すると、`.github/workflows/pecot-review.yml` を作成する","status":"passed","testResultsByEnv":{"default":"a44d88192530b502ee13e165e7d31a6d"}}

@@ -1,0 +1,1 @@
+{"id":"e57ef8cd2b88af03617a129a53e97718.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/pages-deploy.feature#クローズした PR のプレビューがあるときにほかの PR のプレビューを保管すると、クローズした PR のプレビューを削除する","name":"クローズした PR のプレビューがあるときにほかの PR のプレビューを保管すると、クローズした PR のプレビューを削除する","status":"passed","testResultsByEnv":{"default":"eaa19b603f80fd1c86928ced6902a167"}}

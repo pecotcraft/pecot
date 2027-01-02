@@ -1,0 +1,1 @@
+{"id":"190aeb7458af7c3e273884df8aff871e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/commands/tests/check-reads.test.ts#parseReads ブランチの PR の複数のページを 1 つにまとめ、最後のページの件数で続きの有無を決める","name":"ブランチの PR の複数のページを 1 つにまとめ、最後のページの件数で続きの有無を決める","status":"passed","testResultsByEnv":{"default":"34efcb1d0b93cf48d4146d0998cfa2ee"}}

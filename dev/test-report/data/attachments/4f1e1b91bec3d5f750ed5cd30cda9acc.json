@@ -1,0 +1,5 @@
+{
+  "stdout": "{\"number\":21,\"state\":\"open\",\"merged\":false,\"mergeable\":true,\"head\":{\"ref\":\"feat/greet/7\",\"sha\":\"c0ffee0000000000000000000000000000000021\"},\"base\":{\"ref\":\"main\"},\"html_url\":\"https://github.com/example-org/example-app/pull/21\"}\n",
+  "stderr": "",
+  "exitCode": 0
+}

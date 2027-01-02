@@ -1,0 +1,1 @@
+{"id":"36fe247b0376b94f411a7e4345c528a9.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:libs/actions/features/board-sync.feature#GitHub がカードの変更のすべての要求に「Something went wrong」のエラーを返すと、要求を 3 回再送し、エラーの内容を出力する","name":"GitHub がカードの変更のすべての要求に「Something went wrong」のエラーを返すと、要求を 3 回再送し、エラーの内容を出力する","status":"passed","testResultsByEnv":{"default":"7b6fef5debf845defaa197d4001ae1df"}}

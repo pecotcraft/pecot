@@ -1,0 +1,1 @@
+{"id":"db3119fc319970ebc5f884868f503355.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/github-mcp.test.ts#sandboxToolCaller 要求の完了を確認できると、呼び直さずに、確認した結果を返す","name":"要求の完了を確認できると、呼び直さずに、確認した結果を返す","status":"passed","testResultsByEnv":{"default":"854fca95742c3c1f156e9c2aadb4b5df"}}

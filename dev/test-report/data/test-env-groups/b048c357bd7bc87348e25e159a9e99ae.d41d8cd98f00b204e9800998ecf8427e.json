@@ -1,0 +1,1 @@
+{"id":"b048c357bd7bc87348e25e159a9e99ae.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_run_affected_tests#test_failure_reports_only_current_nx_run","name":"複数の tip で失敗した場合は、失敗した nx の実行分だけを表示し、先に成功した実行の同名テストスイートを混ぜない","status":"passed","testResultsByEnv":{"default":"9558541f31411ce7e3b72779e8eff353"}}

@@ -1,0 +1,1 @@
+{"id":"15f9825ac92363a8b778c4dc13397439.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:tests/dependabot-plans.test.mjs#--dry-run で検証を通らない plan は、.pecot/tmp に残した旨を出す","name":"--dry-run で検証を通らない plan は、.pecot/tmp に残した旨を出す","status":"passed","testResultsByEnv":{"default":"ceed421eefb988f66edfa18813f91fbf"}}

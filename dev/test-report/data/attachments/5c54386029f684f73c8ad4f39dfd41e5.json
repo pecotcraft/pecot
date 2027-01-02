@@ -1,0 +1,238 @@
+{
+  "name": "issue_judge",
+  "title": "Judge Issue readiness",
+  "description": "Judge whether work can start on each open Issue in the Ready and Blocked columns, except Epics and Trackers, from the current state of its prerequisites. An Issue whose reads are missing is unknown, with the reads to add. Reads and writes nothing on GitHub; pass the results of the official reads in reads.",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "reads": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "minItems": 1,
+            "type": "array",
+            "items": {},
+            "description": "Results of projects_list with method list_project_items, every page: pass the field ID of pecot-status in fields"
+          },
+          "fields": {
+            "description": "Result of projects_list with method list_project_fields"
+          },
+          "issues": {
+            "description": "Results of issue_read with method get (the structuredContent { issue: ... }, or the Issue object in its text content): the Ready and Blocked Issues to judge, and their prerequisites",
+            "type": "array",
+            "items": {}
+          },
+          "blocked_by": {
+            "description": "Results of issue_dependency_read with method get_blocked_by: every Ready and Blocked Issue; an Issue without it is judged unknown",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "issue": {
+                  "type": "string",
+                  "description": "The Issue whose blocked-by was read (owner/repo/N)"
+                },
+                "result": {
+                  "description": "Result of issue_dependency_read with method get_blocked_by"
+                }
+              },
+              "required": [
+                "issue",
+                "result"
+              ]
+            }
+          },
+          "pull_requests": {
+            "description": "Results of pull_request_read with method get: each open or merged pull request that closes a prerequisite (closed_by_pull_requests of issue_read), and those its base branch stacks on; they decide whether the Issue can stack and whether the changes of a closed prerequisite are in the develop branch",
+            "type": "array",
+            "items": {}
+          },
+          "branch_pull_requests": {
+            "description": "Pull requests from each branch other than the develop branch that a pull request of a prerequisite was merged into, to tell whether the change reached the develop branch. When a result has more pages, add each page in order",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "repository": {
+                  "type": "string",
+                  "description": "Repository of the branch (owner/repo)"
+                },
+                "branch": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "The branch whose pull requests were read"
+                },
+                "result": {
+                  "description": "Result of list_pull_requests with head <owner>:<branch>, state all and perPage 100, without fields. An empty list means that the branch has no pull request"
+                }
+              },
+              "required": [
+                "repository",
+                "branch",
+                "result"
+              ]
+            }
+          }
+        },
+        "required": [
+          "items",
+          "fields"
+        ],
+        "description": "Results of the official GitHub MCP reads"
+      },
+      "directory": {
+        "description": "Target Git repository (absolute or relative path). Pass the path of its clone when the session directory is not in the target repository",
+        "type": "string"
+      }
+    },
+    "required": [
+      "reads"
+    ],
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "issues": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "number": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991,
+              "description": "Issue number"
+            },
+            "repository": {
+              "type": "string",
+              "description": "Repository (owner/repo)"
+            },
+            "title": {
+              "type": "string",
+              "description": "Title of the Issue"
+            },
+            "url": {
+              "type": "string",
+              "description": "URL of the Issue"
+            },
+            "readiness": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "startable",
+                    "stackable",
+                    "blocked",
+                    "unknown"
+                  ],
+                  "description": "Readiness judgment (unknown when a read needed for it is missing)"
+                },
+                "stackOn": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "number": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991,
+                          "description": "Issue number to stack on"
+                        },
+                        "repository": {
+                          "type": "string",
+                          "description": "Repository of that Issue (owner/repo)"
+                        },
+                        "branch": {
+                          "type": "string",
+                          "description": "Branch to stack on"
+                        }
+                      },
+                      "required": [
+                        "number",
+                        "repository",
+                        "branch"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Prerequisite to stack on (null unless stackable)"
+                },
+                "reason": {
+                  "description": "Code of the reason for blocked (null unless blocked)",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "text": {
+                  "type": "string",
+                  "description": "Readiness in one line: the prerequisites and the reason for blocked, the reads to add for unknown"
+                }
+              },
+              "required": [
+                "kind",
+                "stackOn",
+                "reason",
+                "text"
+              ],
+              "additionalProperties": false,
+              "description": "Whether work can start on the Issue"
+            }
+          },
+          "required": [
+            "number",
+            "repository",
+            "title",
+            "url",
+            "readiness"
+          ],
+          "additionalProperties": false
+        },
+        "description": "Open Issues in the Ready and Blocked columns, except Epics and Trackers"
+      },
+      "kind": {
+        "type": "string",
+        "description": "Failure kind (failure only)"
+      },
+      "detail": {
+        "type": "string",
+        "description": "Full failure text: the error message and the guidance lines that follow it (failure only)"
+      },
+      "log": {
+        "type": "string",
+        "description": "Raw output of a child process (failure only; omitted when not captured)"
+      },
+      "warnings": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Warning messages; continuation lines of a message are indented by two spaces (omitted when there is none)"
+      }
+    },
+    "additionalProperties": false,
+    "anyOf": [
+      {
+        "required": [
+          "issues"
+        ]
+      },
+      {
+        "required": [
+          "kind",
+          "detail"
+        ]
+      }
+    ]
+  },
+  "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+  }
+}

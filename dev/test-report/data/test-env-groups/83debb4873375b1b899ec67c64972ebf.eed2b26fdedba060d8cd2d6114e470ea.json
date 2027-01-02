@@ -1,0 +1,1 @@
+{"id":"83debb4873375b1b899ec67c64972ebf.eed2b26fdedba060d8cd2d6114e470ea","fullName":"tools.ci.tests.test_allure_report_labels#test_ini_labels_are_added_to_every_result","name":"-o でラベルを指定すると、tools/docs-site/docs/tests/conftest.py の conftest はすべての結果に project と lane のラベルを 1 つずつ付ける","status":"passed","testResultsByEnv":{"default":"7f3433a8b2acba77fa6b69a8b8a1cf14"}}

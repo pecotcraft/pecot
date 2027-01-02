@@ -1,0 +1,1 @@
+{"id":"9599db8ab706e8de51330eac96c25860.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-issue-check.feature#1 件目の Issue が 2 件目の Issue を前提にしていると、起票の順番が誤っていると案内する","name":"1 件目の Issue が 2 件目の Issue を前提にしていると、起票の順番が誤っていると案内する","status":"passed","testResultsByEnv":{"default":"3313b499238a3be7936549e6b5d52a36"}}

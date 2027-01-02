@@ -1,0 +1,2 @@
+error: config file github.com_acme_3.json is for project #1 of acme on github.com, not project #3 of acme on github.com
+  rename or remove it, then run again

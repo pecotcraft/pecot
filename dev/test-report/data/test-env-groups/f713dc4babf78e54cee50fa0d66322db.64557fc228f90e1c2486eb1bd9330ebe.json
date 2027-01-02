@@ -1,0 +1,1 @@
+{"id":"f713dc4babf78e54cee50fa0d66322db.64557fc228f90e1c2486eb1bd9330ebe","fullName":"tools.ci.tests.test_pytest_lanes#test_lane_declares_narrow_inputs","name":"tools/ci:test-nx-affected は、広い入力を使わず、必要な入力だけを宣言する","status":"passed","testResultsByEnv":{"default":"b8295e48fa55cd2f345f47241c70d36d"}}

@@ -1,0 +1,1 @@
+{"id":"13d9b432abdf3e7721e838e2f422006a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-workflow-docs-site.feature#クローズした PR のプレビューがあるときにほかの PR のプレビューを保管すると、クローズした PR のプレビューを削除する","name":"クローズした PR のプレビューがあるときにほかの PR のプレビューを保管すると、クローズした PR のプレビューを削除する","status":"passed","testResultsByEnv":{"default":"7904b51d67d7681f54e7fb66c77cb78b"}}

@@ -1,0 +1,2 @@
+/workspaces/base/pecot/plugins/pecot-workflow/hooks/src/core/pecot-dir-init.sh
+/workspaces/base/pecot/plugins/pecot-workflow/hooks/src/core/pecot-gitignore-ensure.sh

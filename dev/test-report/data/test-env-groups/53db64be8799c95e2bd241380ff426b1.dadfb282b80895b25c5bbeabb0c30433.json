@@ -1,0 +1,1 @@
+{"id":"53db64be8799c95e2bd241380ff426b1.dadfb282b80895b25c5bbeabb0c30433","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-work-readiness.feature#前提の Issue が「開いていて、ブランチと PR のどちらも無い」の状態だと、「作業が開始されていない」という理由を返す","name":"前提の Issue が「開いていて、ブランチと PR のどちらも無い」の状態だと、「作業が開始されていない」という理由を返す","status":"passed","testResultsByEnv":{"default":"6a870c883d2127c8b1e1bf72cdbf69e9"}}

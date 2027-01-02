@@ -1,0 +1,1 @@
+{"id":"c7d869d954fb26c65f36036b57f945cc.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_bats_report#test_json_escapes_quotes_backslashes_and_control_characters","name":"題と理由に引用符・バックスラッシュ・制御文字・日本語を含めても、JSON の文字列として正しく書く","status":"passed","testResultsByEnv":{"default":"0afe2e74af08ec0e11abbef7ef7734cd"}}

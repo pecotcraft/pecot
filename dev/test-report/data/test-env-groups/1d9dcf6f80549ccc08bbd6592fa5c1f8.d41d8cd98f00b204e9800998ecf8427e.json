@@ -1,0 +1,1 @@
+{"id":"1d9dcf6f80549ccc08bbd6592fa5c1f8.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-pr-attachment-create.feature#登録した PAT の期限が切れていると、`PECOT_ATTACH_TOKEN` の更新を案内する","name":"登録した PAT の期限が切れていると、`PECOT_ATTACH_TOKEN` の更新を案内する","status":"passed","testResultsByEnv":{"default":"d5ea23390456dd53bf5aace90c58c4a1"}}

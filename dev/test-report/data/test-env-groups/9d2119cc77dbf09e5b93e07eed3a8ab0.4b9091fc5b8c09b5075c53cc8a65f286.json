@@ -1,0 +1,1 @@
+{"id":"9d2119cc77dbf09e5b93e07eed3a8ab0.4b9091fc5b8c09b5075c53cc8a65f286","fullName":"tools.ci.tests.test_pages_release#test_build_stops_on_host_or_install_or_site_failure","name":"リリース版の build は、docs-site:docs のコマンドが失敗すると、そこで止まって終了コード 1 で終わる","status":"passed","testResultsByEnv":{"default":"c5f9a583924a57179fbcb04dec6fce0d"}}

@@ -1,0 +1,1 @@
+{"id":"94d9922a4499a6f0dd49272126477fb2.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pecot-workflow-external-interface.feature#スタックし直すときに、定義に無い `check` を指定すると、ブランチを変更せずに失敗を返す","name":"スタックし直すときに、定義に無い `check` を指定すると、ブランチを変更せずに失敗を返す","status":"passed","testResultsByEnv":{"default":"2a7d8e5201e1075245d1c049cd28f9fc"}}

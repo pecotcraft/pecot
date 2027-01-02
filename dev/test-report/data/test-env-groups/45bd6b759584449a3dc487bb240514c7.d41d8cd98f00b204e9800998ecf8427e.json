@@ -1,0 +1,1 @@
+{"id":"45bd6b759584449a3dc487bb240514c7.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/infra/drawio/tests/shape-index.test.ts#loadShapeIndex aws の secrets manager を検索すると、先頭が Secrets Manager になる","name":"aws の secrets manager を検索すると、先頭が Secrets Manager になる","status":"passed","testResultsByEnv":{"default":"97e0477fa953ab2b46335d76183e8508"}}

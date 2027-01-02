@@ -1,0 +1,1 @@
+{"id":"34a8cf5bf1a400bae90c19fd147528b1.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/sandbox-token.test.ts#sandboxTokenSource repositoryName を渡すと、そのリポの installation を引き、そのリポだけに絞る","name":"repositoryName を渡すと、そのリポの installation を引き、そのリポだけに絞る","status":"passed","testResultsByEnv":{"default":"0eee059346c170eba39e593d8aa8fc9e"}}

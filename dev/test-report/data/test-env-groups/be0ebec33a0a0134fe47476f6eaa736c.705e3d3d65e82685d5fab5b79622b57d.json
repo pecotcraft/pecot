@@ -1,0 +1,1 @@
+{"id":"be0ebec33a0a0134fe47476f6eaa736c.705e3d3d65e82685d5fab5b79622b57d","fullName":"tools.ci.tests.test_gh_command#test_inline_reads_stop_at_rate_limit","name":"リポを checkout しない publish-npm.yml の読み取りにレート制限エラーが返ると、再送せずに失敗する","status":"passed","testResultsByEnv":{"default":"0dd116e6aa4ec228c85830de3a14df3d"}}

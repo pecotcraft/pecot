@@ -1,0 +1,27 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "Status: Status must be a single select field (it is TEXT); delete it, then create it again as a single select field. Deleting it removes its values on every card; do it only after the user approves"
+    },
+    {
+      "type": "text",
+      "text": "{\"problems\":[{\"field\":\"Status\",\"code\":\"field-type\",\"message\":\"Status must be a single select field (it is TEXT); delete it, then create it again as a single select field. Deleting it removes its values on every card; do it only after the user approves\"},{\"field\":\"pecot-lane\",\"code\":\"field-type\",\"message\":\"pecot-lane must be a single select field (it is TEXT); delete it, then create it again as a single select field. Deleting it removes its values on every card; do it only after the user approves\"}],\"deletable\":[]}"
+    }
+  ],
+  "structuredContent": {
+    "problems": [
+      {
+        "field": "Status",
+        "code": "field-type",
+        "message": "Status must be a single select field (it is TEXT); delete it, then create it again as a single select field. Deleting it removes its values on every card; do it only after the user approves"
+      },
+      {
+        "field": "pecot-lane",
+        "code": "field-type",
+        "message": "pecot-lane must be a single select field (it is TEXT); delete it, then create it again as a single select field. Deleting it removes its values on every card; do it only after the user approves"
+      }
+    ],
+    "deletable": []
+  }
+}

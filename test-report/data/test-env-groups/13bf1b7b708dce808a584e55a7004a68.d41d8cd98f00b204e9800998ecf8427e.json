@@ -1,0 +1,1 @@
+{"id":"13bf1b7b708dce808a584e55a7004a68.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pr_restack.feature#停止しているスタックし直しがあるのに、新しくスタックし直すと、続行か中止を選択するように案内する","name":"停止しているスタックし直しがあるのに、新しくスタックし直すと、続行か中止を選択するように案内する","status":"passed","testResultsByEnv":{"default":"cd6dc922114edfb4eb44885a693fe1bb"}}

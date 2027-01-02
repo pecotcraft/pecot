@@ -1,0 +1,4 @@
+ずれは 1 件
+workflows / pecot-board-sync.yml
+  このリポ: blob 9ca9642acd78、2 行目: on: workflow_dispatch
+  テスト環境: blob 5dfc910b156a、2 行目: on: push

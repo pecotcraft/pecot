@@ -1,0 +1,1 @@
+{"id":"66b61742afc84f37b3b5f85ab21181f4.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_fetch_pr_nx_cache#test_does_not_pick_other_pr_run_with_same_sha","name":"同じ sha でも別の PR の run は除外し、次の候補を選ぶ","status":"passed","testResultsByEnv":{"default":"dfb00e4e6af1a0a3ce6826b6d22bc031"}}

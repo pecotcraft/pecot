@@ -1,0 +1,1 @@
+{"id":"fb38067886c9986c04fe861a99e6a858.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/pt-mcp-aws-ec2-describe-instances.feature#インスタンス i-0b2c3d4e5f6071829 の情報を取得すると、停止中のそのインスタンスだけを返す","name":"インスタンス i-0b2c3d4e5f6071829 の情報を取得すると、停止中のそのインスタンスだけを返す","status":"passed","testResultsByEnv":{"default":"c1fc846ce9c7f2e4bafdfe71bb602b1a"}}

@@ -1,0 +1,31 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "base: the branch stacks on #6: base must be feat/6, not feat/5"
+    },
+    {
+      "type": "text",
+      "text": "{\"problems\":[{\"field\":\"base\",\"code\":\"base-mismatch\",\"message\":\"the branch stacks on #6: base must be feat/6, not feat/5\",\"candidates\":[\"feat/6\"]}],\"stacked_on\":\"acme/demo/6\"}"
+    }
+  ],
+  "structuredContent": {
+    "problems": [
+      {
+        "field": "base",
+        "code": "base-mismatch",
+        "message": "the branch stacks on #6: base must be feat/6, not feat/5",
+        "candidates": [
+          "feat/6"
+        ]
+      }
+    ],
+    "stacked_on": "acme/demo/6"
+  }
+}

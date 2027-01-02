@@ -1,0 +1,1 @@
+{"id":"bfcb90898b6c33516aabbb6a44be1232.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/docs-site-src:tests/annotations.test.ts#effects against mcp.annotations readOnlyHint が true なのに effects に destructive があると、検証エラーにする","name":"readOnlyHint が true なのに effects に destructive があると、検証エラーにする","status":"passed","testResultsByEnv":{"default":"ee25cfb1d84b9d0f618b1be2eeb176ef"}}

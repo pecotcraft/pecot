@@ -1,0 +1,1 @@
+{"id":"1077b0b43df43182950681da7069d217.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pv-mcp-drawio-create.feature#Chromium がインストールされていなくても、PNG を作成しない指定があると、警告を返さずに HTML だけを作成する","name":"Chromium がインストールされていなくても、PNG を作成しない指定があると、警告を返さずに HTML だけを作成する","status":"passed","testResultsByEnv":{"default":"16bf81eda3eda2e02347e9a858732575"}}

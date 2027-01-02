@@ -1,0 +1,1 @@
+{"id":"bf2b191f020e3c79af98744cdf97119c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:tests/dependabot-plans.test.mjs#github-actions の PR は plan を作らず、「どの package にも当たらない」に数える","name":"github-actions の PR は plan を作らず、「どの package にも当たらない」に数える","status":"passed","testResultsByEnv":{"default":"38bf7c2e958b4174865cbcb0a4175edf"}}

@@ -1,0 +1,2 @@
+set: default Node v24.22.3
+warning: the version of skills not found in /tmp/pytest-of-vscode/pytest-0/popen-gw2/test_runs_install_git_hooks_of0/clone/package.json; skipped fetching yomiyasu

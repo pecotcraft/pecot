@@ -1,0 +1,1 @@
+{"id":"a87202729bbd6662b2f44c5ddcf97ff9.6a0c1d5dc13be297e590fea58535d65a","fullName":"tools.ci.tests.test_pages_release#test_build_rejects_malformed_report_sources","name":"リリース版の build は、レポートの材料の形が不正だと、missing-not-list の場合に終了コード 1 で終わる","status":"passed","testResultsByEnv":{"default":"13e2a0f9162103856944cffc1b44e8c9"}}

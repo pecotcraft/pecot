@@ -1,0 +1,27 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "base: base branch feat/demo/10 has no open PR"
+    },
+    {
+      "type": "text",
+      "text": "{\"problems\":[{\"field\":\"base\",\"code\":\"base-mismatch\",\"message\":\"base branch feat/demo/10 has no open PR\\nreopen the PR of feat/demo/10, or create a new one, then call pr_check again\"}]}"
+    }
+  ],
+  "structuredContent": {
+    "problems": [
+      {
+        "field": "base",
+        "code": "base-mismatch",
+        "message": "base branch feat/demo/10 has no open PR\nreopen the PR of feat/demo/10, or create a new one, then call pr_check again"
+      }
+    ]
+  }
+}

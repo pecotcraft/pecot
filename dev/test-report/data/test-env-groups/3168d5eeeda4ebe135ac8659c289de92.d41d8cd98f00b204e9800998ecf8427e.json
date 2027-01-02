@@ -1,0 +1,1 @@
+{"id":"3168d5eeeda4ebe135ac8659c289de92.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-pr-restack.feature#利用者が開始した rebase が停止しているときにスタックし直しを続行しても、git のコマンドで終了するように案内する","name":"利用者が開始した rebase が停止しているときにスタックし直しを続行しても、git のコマンドで終了するように案内する","status":"passed","testResultsByEnv":{"default":"db219585823a47fb18907833e2aea3af"}}

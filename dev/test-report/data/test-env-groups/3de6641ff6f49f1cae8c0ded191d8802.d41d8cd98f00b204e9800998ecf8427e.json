@@ -1,0 +1,1 @@
+{"id":"3de6641ff6f49f1cae8c0ded191d8802.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pv-mcp-file-validate.feature#テーマがレイアウトの仕様の YAML のディレクトリの名前を変更していても、違反を通知する","name":"テーマがレイアウトの仕様の YAML のディレクトリの名前を変更していても、違反を通知する","status":"passed","testResultsByEnv":{"default":"95b3fd30cfeebd5e6b26febb28bf5479"}}

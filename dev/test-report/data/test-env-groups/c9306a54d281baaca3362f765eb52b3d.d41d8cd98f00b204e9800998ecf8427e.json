@@ -1,0 +1,1 @@
+{"id":"c9306a54d281baaca3362f765eb52b3d.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:packages/pecot-actions/features/pa-action-common.feature#GitHub がスタックの登録に 500 のエラーを 1 回返すと、登録の要求を再送し、PR をスタックに追加する","name":"GitHub がスタックの登録に 500 のエラーを 1 回返すと、登録の要求を再送し、PR をスタックに追加する","status":"passed","testResultsByEnv":{"default":"c46c6df302f14ff3817e20a31546278f"}}

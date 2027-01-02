@@ -1,0 +1,1 @@
+{"id":"f19a653298474af0c78882a8c1f9a726.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/githooks-src:features/githooks-external-interface.feature#ルート直下に許可の一覧に無い `tools/` のディレクトリを追加すると、commit を中止する","name":"ルート直下に許可の一覧に無い `tools/` のディレクトリを追加すると、commit を中止する","status":"passed","testResultsByEnv":{"default":"2ccd7abb4a8695d34abca5b42dffb2d5"}}

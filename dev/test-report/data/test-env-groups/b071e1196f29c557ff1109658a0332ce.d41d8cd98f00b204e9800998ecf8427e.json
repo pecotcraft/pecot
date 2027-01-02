@@ -1,0 +1,1 @@
+{"id":"b071e1196f29c557ff1109658a0332ce.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_pages_provenance#test_build_pull_request_run_is_pr_side","name":"pull_request の run は、PR 版として受け付ける","status":"passed","testResultsByEnv":{"default":"b388d8cf4ff45d13559e69abd726cd47"}}

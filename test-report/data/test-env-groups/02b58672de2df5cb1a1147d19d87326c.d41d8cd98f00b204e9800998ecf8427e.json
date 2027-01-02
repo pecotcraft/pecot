@@ -1,0 +1,1 @@
+{"id":"02b58672de2df5cb1a1147d19d87326c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-test.feature#1 つのテストスイートのシナリオを PR と main で分けて実行すると、両方のシナリオの結果を使用する","name":"1 つのテストスイートのシナリオを PR と main で分けて実行すると、両方のシナリオの結果を使用する","status":"passed","testResultsByEnv":{"default":"a2b4e0b7f3b815d2cf6f600ef7b4b8e3"}}

@@ -1,0 +1,1 @@
+{"id":"3f1ece2959af0aa8516ee6ea4aa0f752.4fdd64b255de34a0d25c7ce2bc64c554","fullName":"@pecot/workflow-core-src:features/workflow-core-data.feature#前提の Issue が「別のリポジトリにあり、開いている」の状態だと、「別のリポジトリの Issue が開いている」という理由を返す","name":"前提の Issue が「別のリポジトリにあり、開いている」の状態だと、「別のリポジトリの Issue が開いている」という理由を返す","status":"passed","testResultsByEnv":{"default":"19f9cd9dc8a346a2666f700774e30ef7"}}

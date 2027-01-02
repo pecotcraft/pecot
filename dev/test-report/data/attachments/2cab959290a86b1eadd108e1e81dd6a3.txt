@@ -1,0 +1,2 @@
+error: gh pr edit failed (exit 1): attaching files requires write access to the repository
+check the permissions of the personal access token in the secret PECOT_ATTACH_TOKEN: Contents and Pull requests need Read and write

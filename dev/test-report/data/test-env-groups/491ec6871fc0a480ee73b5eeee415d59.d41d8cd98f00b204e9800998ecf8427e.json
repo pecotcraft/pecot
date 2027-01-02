@@ -1,0 +1,1 @@
+{"id":"491ec6871fc0a480ee73b5eeee415d59.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/unit/infra/drawio/screenshot.test.ts#capturePng / exportViaEmbed ページの中で読み込めなかった書体があると、その名前を返す","name":"ページの中で読み込めなかった書体があると、その名前を返す","status":"passed","testResultsByEnv":{"default":"b31134dfa406e5eb448f4b6bdc944190"}}

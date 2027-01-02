@@ -1,0 +1,1 @@
+{"id":"e88d14316529194a17ddd54805ce8037.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-issue-judge.feature#前提の Issue の PR のブランチが `feat/5` だと、`feat/5` にスタックして着手できると判定する","name":"前提の Issue の PR のブランチが `feat/5` だと、`feat/5` にスタックして着手できると判定する","status":"passed","testResultsByEnv":{"default":"735823f3f8c49d0eeda2e3ead72157c6"}}

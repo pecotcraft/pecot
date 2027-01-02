@@ -1,0 +1,1 @@
+{"id":"3c41e056cea61d56d2f6f72a962d5379.be28aca27d4699244cf4dd3b532732dc","fullName":"tools.ci.tests.test_nx_affected_mapping#test_out_of_lane_input_reruns_only_consumer_lane","name":"libs/workflow-core/tests/output/cases.json は、それを読むテストスイートの inputs にだけ含まれる","status":"passed","testResultsByEnv":{"default":"7f26fba622dae30844ced06fed4ba2cd"}}

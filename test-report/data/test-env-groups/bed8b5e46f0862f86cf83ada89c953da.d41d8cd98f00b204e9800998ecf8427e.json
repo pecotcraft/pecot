@@ -1,0 +1,1 @@
+{"id":"bed8b5e46f0862f86cf83ada89c953da.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/app_create.feature#URL の elicitation に対応していないクライアントで App の作成を開始すると、Claude Code での実行を案内する","name":"URL の elicitation に対応していないクライアントで App の作成を開始すると、Claude Code での実行を案内する","status":"passed","testResultsByEnv":{"default":"ef5c49abf5e7c43f537780b86b1ff10f"}}

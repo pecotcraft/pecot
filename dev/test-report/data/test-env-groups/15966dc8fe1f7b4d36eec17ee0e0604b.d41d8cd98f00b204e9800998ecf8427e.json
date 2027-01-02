@@ -1,0 +1,1 @@
+{"id":"15966dc8fe1f7b4d36eec17ee0e0604b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/commands/tests/session-finish.test.ts#手元のブランチの片付け PR の commit の取得が時間切れになると、時間切れを理由として警告する","name":"PR の commit の取得が時間切れになると、時間切れを理由として警告する","status":"passed","testResultsByEnv":{"default":"4d739b9cfc01f086597007bf30b607cc"}}

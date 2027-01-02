@@ -1,0 +1,31 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "pecot-lane: pecot-lane lacks the lanes api (color GREEN) at the end; add a set-options change that lists the existing options in their order with them"
+    },
+    {
+      "type": "text",
+      "text": "{\"problems\":[{\"field\":\"pecot-lane\",\"code\":\"missing-option\",\"message\":\"pecot-lane lacks the lanes api (color GREEN) at the end; add a set-options change that lists the existing options in their order with them\",\"candidates\":[\"api\"]}],\"deletable\":[]}"
+    }
+  ],
+  "structuredContent": {
+    "problems": [
+      {
+        "field": "pecot-lane",
+        "code": "missing-option",
+        "message": "pecot-lane lacks the lanes api (color GREEN) at the end; add a set-options change that lists the existing options in their order with them",
+        "candidates": [
+          "api"
+        ]
+      }
+    ],
+    "deletable": []
+  }
+}

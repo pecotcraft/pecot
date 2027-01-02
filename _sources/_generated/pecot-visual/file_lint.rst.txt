@@ -1,0 +1,10 @@
+:iface-id: PV-FILE-LINT
+:iface-plugin: pecot-visual
+:iface-kind: MCP
+
+.. index:: file_lint
+
+Lint edited file
+================================
+
+.. iface-defs:: pecot-visual PV-FILE-LINT

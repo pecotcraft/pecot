@@ -1,0 +1,1 @@
+{"id":"036998e93f773e00a8607e780bc2d4d9.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:libs/actions/features/pecot-github-ops.feature#ボードに欄とビューを作成し、リポに紐づけると、app の job だけが実行され、ボードと同じ欄とビューを返す","name":"ボードに欄とビューを作成し、リポに紐づけると、app の job だけが実行され、ボードと同じ欄とビューを返す","status":"passed","testResultsByEnv":{"default":"0b4222e39fbf65b3cabdf98705f1d19c"}}

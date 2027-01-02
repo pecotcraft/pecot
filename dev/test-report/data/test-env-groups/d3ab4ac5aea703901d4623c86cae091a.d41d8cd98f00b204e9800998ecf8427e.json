@@ -1,0 +1,1 @@
+{"id":"d3ab4ac5aea703901d4623c86cae091a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-pr-check.feature#親の PR がマージされずに閉じていると、`feat/demo/10` の PR を開くように案内する","name":"親の PR がマージされずに閉じていると、`feat/demo/10` の PR を開くように案内する","status":"passed","testResultsByEnv":{"default":"f4544403a427df7c57fc5a8655438a83"}}

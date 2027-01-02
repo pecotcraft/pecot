@@ -1,0 +1,1 @@
+{"id":"2343468906f1fc2611e3ec4218e0c781.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-migration.feature#リリースの前に公開の内容を確認すると、npm パッケージの中身と公開のコマンドを表示し、公開しない","name":"リリースの前に公開の内容を確認すると、npm パッケージの中身と公開のコマンドを表示し、公開しない","status":"passed","testResultsByEnv":{"default":"5807dd9b4f3d5d4c533e2be2c06d8eaa"}}

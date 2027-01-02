@@ -1,0 +1,14 @@
+config user.name bot
+config user.email bot@example.com
+rev-parse HEAD
+switch -c release/run-1-1
+ls-remote --exit-code origin refs/heads/release/run-1-1
+rev-parse refs/heads/release/run-1-1
+rev-parse 1111111111111111111111111111111111111111^{commit}
+log -1 --format=%s 2222222222222222222222222222222222222222
+fetch --quiet origin +refs/heads/main:refs/remotes/origin/main
+rev-parse refs/remotes/origin/main
+merge-base --is-ancestor 1111111111111111111111111111111111111111 2222222222222222222222222222222222222222
+checkout --quiet --detach 2222222222222222222222222222222222222222
+rev-parse HEAD
+push --porcelain --atomic origin 1111111111111111111111111111111111111111:refs/heads/main :refs/heads/release/run-1-1

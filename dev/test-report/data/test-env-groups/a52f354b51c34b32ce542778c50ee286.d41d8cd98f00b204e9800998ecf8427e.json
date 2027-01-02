@@ -1,0 +1,1 @@
+{"id":"a52f354b51c34b32ce542778c50ee286.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_report_workflow#test_cucumber_messages_are_uploaded_the_same_way","name":"Cucumber Messages は、3 つのワークフローのどのテストの job でも、同じ設定で保存する","status":"passed","testResultsByEnv":{"default":"ff5a7ac27abcc55f168708e4f907f80e"}}

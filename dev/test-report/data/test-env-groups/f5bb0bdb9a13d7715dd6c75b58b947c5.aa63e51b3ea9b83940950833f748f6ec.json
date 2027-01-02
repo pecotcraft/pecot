@@ -1,0 +1,1 @@
+{"id":"f5bb0bdb9a13d7715dd6c75b58b947c5.aa63e51b3ea9b83940950833f748f6ec","fullName":"tools.ci.tests.test_gh_command#test_inline_reads_are_resent","name":"リポを checkout しない dependabot-auto-merge.yml の読み取りに一時的なエラーが返ると、1 秒後に再送する","status":"passed","testResultsByEnv":{"default":"42458bbe5b4bac1af3af911c79c34a5e"}}

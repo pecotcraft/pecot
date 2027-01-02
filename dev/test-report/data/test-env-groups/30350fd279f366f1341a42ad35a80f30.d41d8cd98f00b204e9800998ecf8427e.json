@@ -1,0 +1,1 @@
+{"id":"30350fd279f366f1341a42ad35a80f30.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_report_hierarchy#test_copy_keeps_attachments_and_originals","name":"結果の写しには添付も含め、元の結果のファイルは変更しない","status":"passed","testResultsByEnv":{"default":"a614d0d42c53a0325855b7047be99e5e"}}

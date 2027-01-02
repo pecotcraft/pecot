@@ -1,0 +1,7 @@
+{
+  "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "lanes": [
+    "p:test",
+    "q:test"
+  ]
+}

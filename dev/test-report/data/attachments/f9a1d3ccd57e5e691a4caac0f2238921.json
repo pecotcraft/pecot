@@ -1,0 +1,22 @@
+{
+  "arguments": {
+    "query_string": ""
+  },
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "query_string is empty. Specify a read-only query"
+      },
+      {
+        "type": "text",
+        "text": "{\"kind\":\"not-allowed\",\"detail\":\"query_string is empty. Specify a read-only query\"}"
+      }
+    ],
+    "structuredContent": {
+      "kind": "not-allowed",
+      "detail": "query_string is empty. Specify a read-only query"
+    },
+    "isError": true
+  }
+}

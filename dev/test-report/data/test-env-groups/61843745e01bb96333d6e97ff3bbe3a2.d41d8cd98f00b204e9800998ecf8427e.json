@@ -1,0 +1,1 @@
+{"id":"61843745e01bb96333d6e97ff3bbe3a2.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-common.feature#呼び出しが成功すると、最後の text に structuredContent と同じ内容を返す","name":"呼び出しが成功すると、最後の text に structuredContent と同じ内容を返す","status":"passed","testResultsByEnv":{"default":"efae2056bae313937aa151af86ae83e7"}}

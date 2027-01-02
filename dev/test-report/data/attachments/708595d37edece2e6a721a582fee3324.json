@@ -1,0 +1,23 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "several config files point to project #1:\n  - github.com_acme_1.json\n  - team-board.json\n  remove all but one, then run again; the one left is named github.com_acme_1.json"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"config-invalid\",\"detail\":\"several config files point to project #1:\\n  - github.com_acme_1.json\\n  - team-board.json\\n  remove all but one, then run again; the one left is named github.com_acme_1.json\"}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "config-invalid",
+    "detail": "several config files point to project #1:\n  - github.com_acme_1.json\n  - team-board.json\n  remove all but one, then run again; the one left is named github.com_acme_1.json"
+  },
+  "isError": true
+}

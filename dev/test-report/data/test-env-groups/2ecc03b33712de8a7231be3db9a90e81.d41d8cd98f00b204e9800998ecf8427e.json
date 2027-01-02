@@ -1,0 +1,1 @@
+{"id":"2ecc03b33712de8a7231be3db9a90e81.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pv-all-information-security.feature#ラベルに社外秘の文字列がある図を書き出すと、文字列を送信せずに SVG と PDF を作成する","name":"ラベルに社外秘の文字列がある図を書き出すと、文字列を送信せずに SVG と PDF を作成する","status":"passed","testResultsByEnv":{"default":"9cb0db21c61f2ae5ee1abd6d229fb562"}}

@@ -1,0 +1,3 @@
+/tmp/pecot-common-tk2unc/session $ git rev-parse --show-toplevel
+/tmp/pecot-common-tk2unc/session $ git rev-parse --show-toplevel
+/tmp/pecot-common-YmghET/plain $ git rev-parse --show-toplevel

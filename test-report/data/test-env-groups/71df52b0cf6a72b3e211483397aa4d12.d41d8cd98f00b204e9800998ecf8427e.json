@@ -1,0 +1,1 @@
+{"id":"71df52b0cf6a72b3e211483397aa4d12.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/session-start-hook.feature#remote に接続できなくても、接続できなかった理由を出力し、セッションを開始する","name":"remote に接続できなくても、接続できなかった理由を出力し、セッションを開始する","status":"passed","testResultsByEnv":{"default":"771fecc8122c4dcfebe8b4148fe6649e"}}

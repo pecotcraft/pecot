@@ -1,0 +1,1 @@
+{"id":"4b4e3b4a41e68280576f4b1f78313aa2.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/pr-check.test.ts#pr_check 設定と入力の誤り reads.pull_request が公式の MCP の結果の形でないと、github-mcp-shape の失敗を返す","name":"reads.pull_request が公式の MCP の結果の形でないと、github-mcp-shape の失敗を返す","status":"passed","testResultsByEnv":{"default":"62df6f3afe6a74742bfc39ebf32332f3"}}

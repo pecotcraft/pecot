@@ -1,0 +1,1 @@
+{"id":"d5edc1b2155cccd737be1d1f0749474d.9dd42c3671c5b97e4e56e8119c53ac41","fullName":"tools.ci.tests.test_sandbox_repo#test_create_does_not_resend_permanent_error","name":"create は、リポの作成に認証のエラーが返ると、再送せずに失敗する","status":"passed","testResultsByEnv":{"default":"edbac944a0591b5974832cb39e035165"}}

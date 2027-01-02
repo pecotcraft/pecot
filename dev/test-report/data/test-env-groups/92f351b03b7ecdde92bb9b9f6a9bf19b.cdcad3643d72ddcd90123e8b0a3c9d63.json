@@ -1,0 +1,1 @@
+{"id":"92f351b03b7ecdde92bb9b9f6a9bf19b.cdcad3643d72ddcd90123e8b0a3c9d63","fullName":"tools.ci.tests.test_ci_report_results#test_stage_results_stages_nothing","name":"レポートのテストスイートでないのとき、結果を集めず、何も上げない","status":"passed","testResultsByEnv":{"default":"8661f86d7696cff2a2fbc3becdd17995"}}

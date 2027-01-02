@@ -1,0 +1,26 @@
+.. _iface-common-pecot-tools:
+
+共通仕様
+========
+
+すべてのツールに共通する使用例・出力と、プラグイン全体の要件です。
+
+コネクタは、`MCP <https://modelcontextprotocol.io/>`__ のプロトコルリビジョン `2026-07-28 <https://modelcontextprotocol.io/specification/2026-07-28>`__ と `2025-11-25 <https://modelcontextprotocol.io/specification/2025-11-25>`__ に対応しています。利用者のコンピューターで起動し、Claude Code と `stdio <https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio>`__ で通信します。
+
+使用例
+------
+
+各ツールのページの使用例は、`tools/call <https://modelcontextprotocol.io/specification/2026-07-28/server/tools#calling-tools>`__ の要求の ``params`` のうち、``name`` と ``arguments`` だけを示します。2026-07-28 版の要求が必須とする ``_meta`` は省いています。
+
+.. _iface-common-output-pecot-tools:
+
+出力
+----
+
+ツールの実行に失敗した場合や、警告がある場合に、実行結果に含まれる項目です。
+
+.. iface-common-output:: pecot-tools
+
+ツールごとの項目とエラー名については、:doc:`ツール <pecot-tools-tools>` にある各ツールのページを参照してください。
+
+.. iface-defs:: pecot-tools common

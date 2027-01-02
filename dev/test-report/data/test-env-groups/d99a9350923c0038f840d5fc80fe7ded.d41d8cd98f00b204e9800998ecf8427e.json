@@ -1,0 +1,1 @@
+{"id":"d99a9350923c0038f840d5fc80fe7ded.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-branch-restack.feature#スタックし直しを中止すると、子ブランチがスタックし直す前の位置に戻る","name":"スタックし直しを中止すると、子ブランチがスタックし直す前の位置に戻る","status":"passed","testResultsByEnv":{"default":"180a1361a5de254764d5411ca5d04f51"}}

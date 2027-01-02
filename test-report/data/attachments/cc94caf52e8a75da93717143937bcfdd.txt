@@ -1,0 +1,2 @@
+pecotcraft/pecot-ci-tmp-700-2-1 を作成した
+repos/pecotcraft/pecot-ci-tmp-700-2-1/actions/variables の要求が一時的なエラーになったので、1 秒後に再送する: gh: Bad Gateway (HTTP 502)

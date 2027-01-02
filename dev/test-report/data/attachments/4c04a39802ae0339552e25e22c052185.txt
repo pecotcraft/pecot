@@ -1,0 +1,18 @@
+/tmp/pecot-doubles-W6M2Xb/demo $ git rev-parse --show-toplevel
+/tmp/pecot-doubles-W6M2Xb/demo $ git rev-parse --show-toplevel
+/tmp/pecot-doubles-W6M2Xb/demo $ git rev-parse --show-toplevel
+/tmp/pecot-doubles-W6M2Xb/demo $ git remote
+/tmp/pecot-doubles-W6M2Xb/demo $ git remote get-url origin
+/tmp/pecot-doubles-W6M2Xb/demo $ git rev-parse --abbrev-ref HEAD
+/tmp/pecot-doubles-W6M2Xb/demo $ git rev-parse --is-inside-work-tree
+/tmp/pecot-doubles-W6M2Xb/demo $ git remote
+/tmp/pecot-doubles-W6M2Xb/demo $ git remote get-url origin
+/tmp/pecot-doubles-W6M2Xb/demo $ git remote
+/tmp/pecot-doubles-W6M2Xb/demo $ git remote get-url origin
+/tmp/pecot-doubles-W6M2Xb/demo $ git rev-parse --absolute-git-dir
+/tmp/pecot-doubles-W6M2Xb/demo $ git hash-object -w --no-filters -- /tmp/pecot-doubles-W6M2Xb/demo/screen.png
+/tmp/pecot-doubles-W6M2Xb/demo $ git update-index --add --cacheinfo 100644,1111111111111111111111111111111111111111,screen.png
+/tmp/pecot-doubles-W6M2Xb/demo $ git write-tree
+/tmp/pecot-doubles-W6M2Xb/demo $ git commit-tree 6666666666666666666666666666666666666666 -m pr-attach vheo0pok [skip ci]
+/tmp/pecot-doubles-W6M2Xb/demo $ git push origin 7777777777777777777777777777777777777777:refs/heads/pecot-attach/vheo0pok
+/tmp/pecot-doubles-W6M2Xb/demo $ git update-ref -d refs/remotes/origin/pecot-attach/vheo0pok

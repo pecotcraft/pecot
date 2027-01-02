@@ -1,0 +1,1 @@
+{"id":"4cc0043a55a4e116655637571714296f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/living-docs-src:tests/step.test.ts#stepSync テストスイートの中で本体が投げると、step を失敗で閉じ、同じ例外を投げる","name":"テストスイートの中で本体が投げると、step を失敗で閉じ、同じ例外を投げる","status":"passed","testResultsByEnv":{"default":"49c4a007ed2193a219cae2169fcfc559"}}

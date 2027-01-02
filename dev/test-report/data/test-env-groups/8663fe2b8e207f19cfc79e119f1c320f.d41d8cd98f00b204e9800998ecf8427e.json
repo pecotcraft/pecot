@@ -1,0 +1,1 @@
+{"id":"8663fe2b8e207f19cfc79e119f1c320f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/textlint-rule-preset-ja-writing:features/ja-writing-command-lint.feature#コードブロックの中に「試す依頼」と「落ちたケース」があると、どちらも報告しない","name":"コードブロックの中に「試す依頼」と「落ちたケース」があると、どちらも報告しない","status":"passed","testResultsByEnv":{"default":"a868e3fc391092a67fbbc1e05bd1c8b8"}}

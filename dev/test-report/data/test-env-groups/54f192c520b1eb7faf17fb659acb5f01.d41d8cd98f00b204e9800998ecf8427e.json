@@ -1,0 +1,1 @@
+{"id":"54f192c520b1eb7faf17fb659acb5f01.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-visual:test-release tools/ci/tests/audit-mcp-dist.bats#advisory の id は一致するが package が違う例外は、陳腐化として監査未実施で中止する","name":"advisory の id は一致するが package が違う例外は、陳腐化として監査未実施で中止する","status":"passed","testResultsByEnv":{"default":"8b0c4bc9f383e1e3acf11b718811f596"}}

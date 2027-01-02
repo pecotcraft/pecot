@@ -1,0 +1,1 @@
+{"id":"380ca9baadb9e925fa5ed6a6e4c954a9.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-all-information-security.feature#ブランチの名前に `?` と `#` があると、名前の文字として送信する","name":"ブランチの名前に `?` と `#` があると、名前の文字として送信する","status":"passed","testResultsByEnv":{"default":"6fbde1634a583d7c06c72eabbdebcb68"}}

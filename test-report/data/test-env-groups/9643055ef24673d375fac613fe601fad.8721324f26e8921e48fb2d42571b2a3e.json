@@ -1,0 +1,1 @@
+{"id":"9643055ef24673d375fac613fe601fad.8721324f26e8921e48fb2d42571b2a3e","fullName":"libs.ci.tests.test_nx_affected_mapping#test_gate_selects_the_githooks_lanes_that_read_the_change","name":"pnpm-workspace.yaml を変更すると、それを読む githooks のテストスイートだけが選ばれる","status":"passed","testResultsByEnv":{"default":"01f5fe6425f7d41d906fa514a2460624"}}

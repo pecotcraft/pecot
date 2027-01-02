@@ -1,0 +1,1 @@
+{"id":"16bd114a25d8838ccaeb299601dcff0b.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_fetch_pr_nx_cache#test_fork_pr_is_not_imported","name":"fork の PR は取り込まず、fork の PR の理由を出力する","status":"passed","testResultsByEnv":{"default":"d7c90655a17e0175b1ce34035508a039"}}

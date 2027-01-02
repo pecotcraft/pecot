@@ -1,0 +1,1 @@
+{"id":"17ec7136c7cddace333386a3fbabaa0a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:features/pecot-review.feature#`PECOT_REVIEW_TRIGGER_PHRASE` で語句を変更すると、変更した語句のコメントで PR がレビューされる","name":"`PECOT_REVIEW_TRIGGER_PHRASE` で語句を変更すると、変更した語句のコメントで PR がレビューされる","status":"passed","testResultsByEnv":{"default":"43375df0a126e4c6a5124685a05aa348"}}

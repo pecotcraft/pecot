@@ -1,0 +1,1 @@
+{"id":"fec7e46a180e2c7e150edf5d761998b2.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-workflow-install.feature#1 時間ごとの定期実行を有効にした `pecot-board-sync.yml` を更新すると、定期実行が有効のまま残る","name":"1 時間ごとの定期実行を有効にした `pecot-board-sync.yml` を更新すると、定期実行が有効のまま残る","status":"passed","testResultsByEnv":{"default":"393e997f781db6109f2f01a8a96f290f"}}

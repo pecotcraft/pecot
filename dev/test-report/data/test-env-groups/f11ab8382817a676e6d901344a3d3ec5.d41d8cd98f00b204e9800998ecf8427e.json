@@ -1,0 +1,1 @@
+{"id":"f11ab8382817a676e6d901344a3d3ec5.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_find_pr_ci_base#test_queue_head_parent_is_not_queue_base","name":"queue のコミットの親が base と異なると、その理由を出力する","status":"passed","testResultsByEnv":{"default":"5d0189204ff8e4ecf3f1d5896f3b2636"}}

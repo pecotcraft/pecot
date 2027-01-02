@@ -1,0 +1,20 @@
+[
+  "project_list",
+  "project_check",
+  "project_activate",
+  "project_get",
+  "issue_check",
+  "issue_judge",
+  "session_start",
+  "session_show",
+  "session_finish",
+  "pr_check",
+  "pr_restack",
+  "pr_wait",
+  "pr_attachment_render",
+  "pr_attachment_create",
+  "branch_check",
+  "workflow_install",
+  "workflow_doctor",
+  "app_create"
+]

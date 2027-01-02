@@ -1,0 +1,1 @@
+{"id":"3fbb1b4fd0c876c888b0d8a1ebdcfb48.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-workflow-test-report.feature#開発スキルに sandbox-check スキルのテストの結果だけがあると、「機能別」だけを表示する","name":"開発スキルに sandbox-check スキルのテストの結果だけがあると、「機能別」だけを表示する","status":"passed","testResultsByEnv":{"default":"ce31f42ebd771d1730f5be94e6b91fdf"}}

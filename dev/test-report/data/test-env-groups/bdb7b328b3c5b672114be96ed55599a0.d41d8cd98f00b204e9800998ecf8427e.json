@@ -1,0 +1,1 @@
+{"id":"bdb7b328b3c5b672114be96ed55599a0.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-workflow-release.feature#リリースのコミットを一時ブランチへ追加した後にエラーが発生すると、リリースのコミットを main に反映してから失敗する","name":"リリースのコミットを一時ブランチへ追加した後にエラーが発生すると、リリースのコミットを main に反映してから失敗する","status":"passed","testResultsByEnv":{"default":"58829e085c264982729f6e2cec106bf6"}}

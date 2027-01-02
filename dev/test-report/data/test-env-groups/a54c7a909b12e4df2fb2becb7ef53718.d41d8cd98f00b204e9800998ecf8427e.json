@@ -1,0 +1,1 @@
+{"id":"a54c7a909b12e4df2fb2becb7ef53718.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_dev_container#test_install_cli_runs_npm_only_when_missing_or_other_version","name":"install-cli は、CLI が存在しない場合か版が異なる場合だけ、npm で指定の版を入れる","status":"passed","testResultsByEnv":{"default":"27e0c227d2e4eb4eb6f9026b73da5b99"}}

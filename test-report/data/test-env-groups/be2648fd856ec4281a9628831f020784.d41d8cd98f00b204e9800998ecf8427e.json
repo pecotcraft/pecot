@@ -1,0 +1,1 @@
+{"id":"be2648fd856ec4281a9628831f020784.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:libs/ci/features/pages-deploy.feature#`pages / preview` の無い PR のプレビューを公開すると、PR に成功の `pages / preview` を表示する","name":"`pages / preview` の無い PR のプレビューを公開すると、PR に成功の `pages / preview` を表示する","status":"passed","testResultsByEnv":{"default":"e693d5f172652381675b5115ce38f6af"}}

@@ -1,0 +1,1 @@
+{"id":"cf576b5a1ed72b0cf500913790f34503.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/githooks-src:features/check-version-plan-format.feature#frontmatter のキーが release group に無い `pecot-unknown` だと、commit を中止する","name":"frontmatter のキーが release group に無い `pecot-unknown` だと、commit を中止する","status":"passed","testResultsByEnv":{"default":"49d5778148e9e539a1e115355d77dfe6"}}

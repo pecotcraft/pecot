@@ -1,0 +1,1 @@
+{"id":"608de880646e9cbf4cb418084adedc61.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/githooks-src:features/check-root-entries.feature#ルート直下に `.tools/` のディレクトリを追加すると、commit を中止しない","name":"ルート直下に `.tools/` のディレクトリを追加すると、commit を中止しない","status":"passed","testResultsByEnv":{"default":"33cd3189b4a4d1ea8fe63acb8c76569e"}}

@@ -1,0 +1,1 @@
+{"id":"68bf51f08cd1238a751b4cc4cd145ef5.93280f14da210aa1c78ce2741cb36337","fullName":"tools.ci.tests.test_cli_output_lines_match#test_error_and_warning_cases_match_across_plugins","name":"3 つのプラグインの warning の診断行の期待は、同じ集合になる","status":"passed","testResultsByEnv":{"default":"d2d35e86e9a6c1c6404c5a39dba32737"}}

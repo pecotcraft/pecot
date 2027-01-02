@@ -1,0 +1,1 @@
+{"id":"e6c2beb1dc2872b76fd074fc470671ef.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pv-mcp-common.feature#環境変数 `GIT_ASKPASS` に、入力を要求するプログラムがあると、入力を要求せずに、認証の失敗のエラーを返す","name":"環境変数 `GIT_ASKPASS` に、入力を要求するプログラムがあると、入力を要求せずに、認証の失敗のエラーを返す","status":"passed","testResultsByEnv":{"default":"88d3436e98efd5c4b4a97e68c4fc9f0e"}}

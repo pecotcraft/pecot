@@ -1,0 +1,1 @@
+{"id":"97733cd9ed0b632c596bfadfc1f4dd31.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/docs-site-src:tests/environment.test.ts#Python reads Python のソースに an f-string name があると、名前を解決できない行を 1 件返し、名前は返さない","name":"Python のソースに an f-string name があると、名前を解決できない行を 1 件返し、名前は返さない","status":"passed","testResultsByEnv":{"default":"85ad629c08e2c0104b2fe24e4d163f49"}}

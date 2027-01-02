@@ -1,0 +1,1 @@
+{"id":"7448f9b2f18921dcc1fe96ee7f26cae0.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:features/scenario-runs-all-reliability.feature#1 つ目の PR が 15 分以内にマージされないと、1 つ目の PR を閉じ、2 つ目の PR をマージしてシナリオを続行する","name":"1 つ目の PR が 15 分以内にマージされないと、1 つ目の PR を閉じ、2 つ目の PR をマージしてシナリオを続行する","status":"passed","testResultsByEnv":{"default":"342f9e2b525601bfed3f752bc8346f6b"}}

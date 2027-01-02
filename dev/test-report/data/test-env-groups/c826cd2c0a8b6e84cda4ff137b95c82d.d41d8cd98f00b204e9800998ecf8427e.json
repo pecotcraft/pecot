@@ -1,0 +1,1 @@
+{"id":"c826cd2c0a8b6e84cda4ff137b95c82d.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:packages/pecot-actions/features/pa-action-release-check.feature#open の alert が 1 件も無いと、3 種類の alert を 0 件と出力し、step は成功する","name":"open の alert が 1 件も無いと、3 種類の alert を 0 件と出力し、step は成功する","status":"passed","testResultsByEnv":{"default":"89142f528fa21b9f9966d2329406697f"}}

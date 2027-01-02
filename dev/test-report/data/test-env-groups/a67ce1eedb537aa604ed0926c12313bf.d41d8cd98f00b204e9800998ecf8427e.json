@@ -1,0 +1,1 @@
+{"id":"a67ce1eedb537aa604ed0926c12313bf.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-pr-restack.feature#停止しているスタックし直しがあるのに、新しくスタックし直すと、続行か中止を選択するように案内する","name":"停止しているスタックし直しがあるのに、新しくスタックし直すと、続行か中止を選択するように案内する","status":"passed","testResultsByEnv":{"default":"317dd8bbb48c50cea32e6edbd22853bc"}}

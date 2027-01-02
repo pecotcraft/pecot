@@ -1,0 +1,1 @@
+PECOT_RESULT {"operation":"project-view","request_id":"req-1","ok":false,"error":{"kind":"github-rate-limit","message":"GitHub API rate limit reached; the remaining requests were not sent; re-run this job after 2027-01-02T15:45:45Z"}}

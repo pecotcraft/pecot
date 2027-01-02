@@ -1,0 +1,1 @@
+{"id":"1ff0f9021b578e448646d1b9e8758a82.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-cli:src/mcp/tools/tests/_tool-module.test.ts#toolModuleOf tool に name が無い ファイルは、ファイル名と不足している tool.name を示すエラーにする","name":"tool に name が無い ファイルは、ファイル名と不足している tool.name を示すエラーにする","status":"passed","testResultsByEnv":{"default":"829644b08f53a3c1498690135855b80f"}}

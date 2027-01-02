@@ -1,0 +1,1 @@
+{"id":"6cc8c50f0e930bdf0fd4a519a8a89c83.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-workflow-install.feature#利用者の変更した `pecot-review.yml` があると、導入の操作では変更せずに、更新の方法を案内する","name":"利用者の変更した `pecot-review.yml` があると、導入の操作では変更せずに、更新の方法を案内する","status":"passed","testResultsByEnv":{"default":"bce974aa7db56b659f06f12b965f39a5"}}

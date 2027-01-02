@@ -1,0 +1,1 @@
+{"id":"08af8232e3c2e1467214a7c44cfb7924.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_sandbox_workflows_sync#test_missing_file_is_created","name":"テスト環境に無いファイルは、新しく書き込む","status":"passed","testResultsByEnv":{"default":"415d1247fdc23ac8ae17f23f472502de"}}

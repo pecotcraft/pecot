@@ -1,0 +1,1 @@
+{"id":"976d04c70351e41ffb4deb8469951ae1.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-branch-check.feature#前提の Issue の PR がレビュー中だと、その PR のブランチ `feat/5` を案内する","name":"前提の Issue の PR がレビュー中だと、その PR のブランチ `feat/5` を案内する","status":"passed","testResultsByEnv":{"default":"17750c9e58486c9bc5684a5e61617c44"}}

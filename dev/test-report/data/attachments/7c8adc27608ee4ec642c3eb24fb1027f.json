@@ -1,0 +1,23 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "cannot keep waiting for acme/app/7: resource not found: http://127.0.0.1:45731/repos/acme/app/issues/7/timeline?per_page=100"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"github-not-found\",\"detail\":\"cannot keep waiting for acme/app/7: resource not found: http://127.0.0.1:45731/repos/acme/app/issues/7/timeline?per_page=100\"}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "github-not-found",
+    "detail": "cannot keep waiting for acme/app/7: resource not found: http://127.0.0.1:45731/repos/acme/app/issues/7/timeline?per_page=100"
+  },
+  "isError": true
+}

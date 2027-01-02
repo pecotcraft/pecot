@@ -1,0 +1,1 @@
+{"id":"e0699631d5d9673be03149d2c2b6bc1f.14e2b7a2340fd7ec6d97e0a450ce8b56","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-common.feature#GitHub が「GitHub のサーバでエラーが発生した」と応答すると、「そのほかの API の失敗」を返す","name":"GitHub が「GitHub のサーバでエラーが発生した」と応答すると、「そのほかの API の失敗」を返す","status":"passed","testResultsByEnv":{"default":"ce34e4317a72ccdd372040c3ebcdde07"}}

@@ -1,0 +1,25 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "added: before.png to acme/demo/21"
+    },
+    {
+      "type": "text",
+      "text": "{\"pull_request\":\"acme/demo/21\",\"attached\":[\"before.png\"],\"run_url\":\"https://github.com/acme/demo/actions/runs/5\"}"
+    }
+  ],
+  "structuredContent": {
+    "pull_request": "acme/demo/21",
+    "attached": [
+      "before.png"
+    ],
+    "run_url": "https://github.com/acme/demo/actions/runs/5"
+  }
+}

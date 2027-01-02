@@ -1,0 +1,1 @@
+{"id":"84983cdeb732789c9700cacbf0dfb9d6.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/infra/github/tests/mutation-completed.test.ts#変更の完了の後の一時的なエラー ボードの欄の作成 が完了した後に 502 が返ると、変更を重複させずに、完了した結果を返す","name":"ボードの欄の作成 が完了した後に 502 が返ると、変更を重複させずに、完了した結果を返す","status":"passed","testResultsByEnv":{"default":"265008cce0a73743d37adfe1104989e9"}}

@@ -1,0 +1,1 @@
+{"id":"5ef7199ce08688b7d0146c637efc6173.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/project-get.test.ts#project_get MCP の data key を省くと、project と repositories に要約を返す","name":"key を省くと、project と repositories に要約を返す","status":"passed","testResultsByEnv":{"default":"eef177ac21320b2a520cddecc674d784"}}

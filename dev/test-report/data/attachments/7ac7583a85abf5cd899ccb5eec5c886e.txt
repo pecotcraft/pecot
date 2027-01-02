@@ -1,0 +1,1 @@
+error: pecotcraft/pecot のマージの設定 の応答に autoMergeAllowed がありません（権限の不足とみられます）

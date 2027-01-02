@@ -1,0 +1,1 @@
+{"id":"cade9fe24eca06d767e381d4bdc055d7.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/githooks-src:features/githooks-hook-feature-file.feature#種類の一覧に無い `yml` を使用した `ci-yml-release.feature` を追加すると、commit を中止する","name":"種類の一覧に無い `yml` を使用した `ci-yml-release.feature` を追加すると、commit を中止する","status":"passed","testResultsByEnv":{"default":"8f3a31ccc1620e894bbf146a45454a4a"}}

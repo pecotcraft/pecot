@@ -1,0 +1,1 @@
+{"id":"e010fd257322943bc09bca85d27365ef.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_run_pr_checks#test_tests_part_with_nx_cache_uses_remote_cache","name":"tests の part で保存先を指定すると、サーバを起動してキャッシュを使い、失敗の再生はしない","status":"passed","testResultsByEnv":{"default":"273adf7e2acee2da027b1ce7d869ca19"}}

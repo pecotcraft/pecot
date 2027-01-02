@@ -1,0 +1,22 @@
+=== stage: manual (通常) ===
+=== stage: manual 終了 exit=0 ===
+## 検証の結果（lint-others）
+
+### 範囲
+
+- base: `8ec70adc13de7a84bae1c1b48f3704391b17fe8b`
+- head: `a83c8c157b53c041031df97b1c608927f2113b27`（PR では head は merge commit）
+- モード: 通常
+
+| stage | 成否 |
+|---|---|
+| manual | 成功 |
+
+全体: 成功
+
+### 環境
+
+- イメージ: -
+- node: v24.24.0
+- aws: aws-cli/2.39.4 Python/3.14.8 Linux/7.0.0-1024-azure exe/x86_64.ubuntu.26
+- actionlint: 1.7.12

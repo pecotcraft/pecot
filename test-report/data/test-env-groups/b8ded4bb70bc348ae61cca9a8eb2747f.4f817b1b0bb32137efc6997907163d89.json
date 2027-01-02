@@ -1,0 +1,1 @@
+{"id":"b8ded4bb70bc348ae61cca9a8eb2747f.4f817b1b0bb32137efc6997907163d89","fullName":"pecot:plugins/pecot-workflow/features/pecot-workflow-reliability.feature#スタックしたブランチの更新が `git fetch` の終了を待つ間も、ping に応答する","name":"スタックしたブランチの更新が `git fetch` の終了を待つ間も、ping に応答する","status":"passed","testResultsByEnv":{"default":"fac5459c97ae75feae55939aba5db1f6"}}

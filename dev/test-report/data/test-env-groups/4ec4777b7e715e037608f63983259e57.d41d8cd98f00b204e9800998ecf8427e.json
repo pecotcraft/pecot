@@ -1,0 +1,1 @@
+{"id":"4ec4777b7e715e037608f63983259e57.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/domain/merge-runs.test.ts#unmetMergeConditions PR がマージされていない とき、満たしていない条件として [ 'PR がマージされていません' ] を返す","name":"PR がマージされていない とき、満たしていない条件として [ 'PR がマージされていません' ] を返す","status":"passed","testResultsByEnv":{"default":"cce8166f1421acd83404bdbc66ffd149"}}

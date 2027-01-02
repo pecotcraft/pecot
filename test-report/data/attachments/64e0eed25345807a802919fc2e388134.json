@@ -1,0 +1,75 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "slide_convert: /home/vscode/.cache/pecot/scenario-runs/20261231T170500-cf1548f5/work/talk -> /home/vscode/.cache/pecot/scenario-runs/20261231T170500-cf1548f5/work/talk.pptx (5713ms)"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"slide.convert.done\",\"input\":\"/home/vscode/.cache/pecot/scenario-runs/20261231T170500-cf1548f5/work/talk\",\"output\":\"/home/vscode/.cache/pecot/scenario-runs/20261231T170500-cf1548f5/work/talk.pptx\",\"durationMs\":5712.773293,\"warnings\":[],\"errors\":[],\"animationTimingRemovedSlides\":0,\"timings\":{\"scan\":273.6775749999997,\"phase1\":835.3178769999995,\"phase2\":0.5343490000004749,\"perSlide\":[{\"key\":\"1\",\"elapsedMs\":176.98367300000064,\"cache\":\"miss\",\"phases\":{\"newPage\":0,\"goto\":0,\"visible\":0,\"cssSettle\":0,\"iframeLoad\":0,\"inject\":0,\"prerender\":1.2927730000001247,\"convert\":172.333525,\"restore\":3.2951819999998406}}],\"outer\":{\"cleanBuild\":0.31596300000001065,\"slidevBuild\":4473.987121,\"pipeline\":1188.1444120000006,\"mergeAndPostprocess\":50.143614999999954},\"singlePass\":{\"kind\":\"converted\",\"groups\":[{\"slides\":[1],\"steps\":1,\"pageA\":{\"goto\":75.26780599999984,\"visible\":16.800723999999718,\"cssSettle\":1.5068230000006224,\"iframeLoad\":1.6968470000001616,\"inject\":450.0790020000004}}],\"fallbackSteps\":[]}},\"cache\":{\"enabled\":true,\"hits\":0,\"misses\":1,\"invalidated\":\"none\"}}"
+    }
+  ],
+  "structuredContent": {
+    "event": "slide.convert.done",
+    "input": "/home/vscode/.cache/pecot/scenario-runs/20261231T170500-cf1548f5/work/talk",
+    "output": "/home/vscode/.cache/pecot/scenario-runs/20261231T170500-cf1548f5/work/talk.pptx",
+    "durationMs": 5712.773293,
+    "warnings": [],
+    "errors": [],
+    "animationTimingRemovedSlides": 0,
+    "timings": {
+      "scan": 273.6775749999997,
+      "phase1": 835.3178769999995,
+      "phase2": 0.5343490000004749,
+      "perSlide": [
+        {
+          "key": "1",
+          "elapsedMs": 176.98367300000064,
+          "cache": "miss",
+          "phases": {
+            "newPage": 0,
+            "goto": 0,
+            "visible": 0,
+            "cssSettle": 0,
+            "iframeLoad": 0,
+            "inject": 0,
+            "prerender": 1.2927730000001247,
+            "convert": 172.333525,
+            "restore": 3.2951819999998406
+          }
+        }
+      ],
+      "outer": {
+        "cleanBuild": 0.31596300000001065,
+        "slidevBuild": 4473.987121,
+        "pipeline": 1188.1444120000006,
+        "mergeAndPostprocess": 50.143614999999954
+      },
+      "singlePass": {
+        "kind": "converted",
+        "groups": [
+          {
+            "slides": [
+              1
+            ],
+            "steps": 1,
+            "pageA": {
+              "goto": 75.26780599999984,
+              "visible": 16.800723999999718,
+              "cssSettle": 1.5068230000006224,
+              "iframeLoad": 1.6968470000001616,
+              "inject": 450.0790020000004
+            }
+          }
+        ],
+        "fallbackSteps": []
+      }
+    },
+    "cache": {
+      "enabled": true,
+      "hits": 0,
+      "misses": 1,
+      "invalidated": "none"
+    }
+  }
+}

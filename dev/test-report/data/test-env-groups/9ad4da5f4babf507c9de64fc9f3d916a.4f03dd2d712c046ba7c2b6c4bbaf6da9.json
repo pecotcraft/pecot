@@ -1,0 +1,1 @@
+{"id":"9ad4da5f4babf507c9de64fc9f3d916a.4f03dd2d712c046ba7c2b6c4bbaf6da9","fullName":".githooks.tests.test_check_forbidden_dirs#test_forbidden_dir_blocks","name":"git add -f で work/memo.txt を追加すると、パスを表示して失敗で終わる","status":"passed","testResultsByEnv":{"default":"6ebf1f5bbf62110112d27632ca8e81d9"}}

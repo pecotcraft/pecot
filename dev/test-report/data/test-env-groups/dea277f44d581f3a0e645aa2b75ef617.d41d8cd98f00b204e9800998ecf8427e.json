@@ -1,0 +1,1 @@
+{"id":"dea277f44d581f3a0e645aa2b75ef617.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/pt-mcp-common.feature#タグとダイジェストのどちらも指定せずに特定のイメージを取得すると、入力の誤りを伝えるエラーになる","name":"タグとダイジェストのどちらも指定せずに特定のイメージを取得すると、入力の誤りを伝えるエラーになる","status":"passed","testResultsByEnv":{"default":"4e790bcabb16d29d17af8c882165983f"}}

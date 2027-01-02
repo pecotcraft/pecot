@@ -1,0 +1,25 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "set: current branch to main"
+    },
+    {
+      "type": "text",
+      "text": "{\"deletedBranches\":[{\"branch\":\"feat/demo/12\",\"location\":\"local\"}],\"restack\":[],\"currentBranch\":\"main\",\"warnings\":[\"main does not have the latest changes of origin/main: merging it failed: error: The following untracked working tree files would be overwritten by merge:\\n  \\t.env\"]}"
+    }
+  ],
+  "structuredContent": {
+    "deletedBranches": [
+      {
+        "branch": "feat/demo/12",
+        "location": "local"
+      }
+    ],
+    "restack": [],
+    "currentBranch": "main",
+    "warnings": [
+      "main does not have the latest changes of origin/main: merging it failed: error: The following untracked working tree files would be overwritten by merge:\n  \t.env"
+    ]
+  }
+}

@@ -1,0 +1,1 @@
+{"id":"e455f5a5acef10180e6000df55594166.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/infra/skills/tests/catalog.test.ts#loadBundledSkills 読み込んだ後にファイルが変わっても、読み込んだときの内容を保持する","name":"読み込んだ後にファイルが変わっても、読み込んだときの内容を保持する","status":"passed","testResultsByEnv":{"default":"879a9d4c048f059a72acdc0d63c58511"}}

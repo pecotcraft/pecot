@@ -1,0 +1,1 @@
+{"id":"8f6320d4f1e291c953db312d93987693.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/drawio-shapes.test.ts#extractShapes 図形の style・大きさ・名前・検索用の語を取り出し、線と重複した図形を除く","name":"図形の style・大きさ・名前・検索用の語を取り出し、線と重複した図形を除く","status":"passed","testResultsByEnv":{"default":"e0107d7aa98065f3f31d13177e579f64"}}

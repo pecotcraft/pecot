@@ -1,0 +1,34 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "| Ref | Title | Readiness |"
+    },
+    {
+      "type": "text",
+      "text": "{\"issues\":[{\"number\":7,\"repository\":\"acme/new\",\"title\":\"Item 7\",\"url\":\"https://ghes.example.com/acme/new/issues/7\",\"readiness\":{\"kind\":\"unknown\",\"stackOn\":null,\"reason\":null,\"text\":\"unknown (acme/new is not in any project config; add an entry with \\\"owner\\\": \\\"acme\\\", \\\"name\\\": \\\"new\\\" and \\\"develop_branch\\\" to repositories of the config file of its board: /tmp/pecot-common-bUY7DO/.pecot/config/projects/github.com_acme_1.json)\"}}]}"
+    }
+  ],
+  "structuredContent": {
+    "issues": [
+      {
+        "number": 7,
+        "repository": "acme/new",
+        "title": "Item 7",
+        "url": "https://ghes.example.com/acme/new/issues/7",
+        "readiness": {
+          "kind": "unknown",
+          "stackOn": null,
+          "reason": null,
+          "text": "unknown (acme/new is not in any project config; add an entry with \"owner\": \"acme\", \"name\": \"new\" and \"develop_branch\" to repositories of the config file of its board: /tmp/pecot-common-bUY7DO/.pecot/config/projects/github.com_acme_1.json)"
+        }
+      }
+    ]
+  }
+}

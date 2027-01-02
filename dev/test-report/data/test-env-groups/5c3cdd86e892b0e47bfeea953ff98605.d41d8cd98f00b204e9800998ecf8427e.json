@@ -1,0 +1,1 @@
+{"id":"5c3cdd86e892b0e47bfeea953ff98605.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-work-readiness.feature#マージを待つ前提として本文に記載した Issue がレビュー中だと、着手できないと判定する","name":"マージを待つ前提として本文に記載した Issue がレビュー中だと、着手できないと判定する","status":"passed","testResultsByEnv":{"default":"ad4e99b6292d2b364d7f2b15d98d501f"}}

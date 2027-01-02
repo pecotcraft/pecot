@@ -1,0 +1,24 @@
+.......F..
+
+Failed scenarios:
+  1) ボードを同期する例 # ../../../home/vscode/.cache/pecot/scenario-runs/features-1a78bae9/features/sample.feature:4
+       Then ワークフローの実行は成功する # libs/scenario-runs/src/cucumber-github/workflows.ts:1207
+           Error: pecot-board-sync.yml の実行に、success で終わったものがありません: 501 [cuj 1-gwoe] Issue (issues, completed, failure) 作成  更新 。失敗した箇所: 実行 501 の sync の job の「Sync the board」の step
+               at requireConclusion (/workspaces/base/pecot/libs/scenario-runs/src/cucumber-github/workflows.ts:1185:11)
+               at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+               at async AssertWorld.<anonymous> (/workspaces/base/pecot/libs/scenario-runs/src/cucumber-github/workflows.ts:1208:3)
+
+           501 [cuj 1-gwoe] Issue (issues, completed, failure) 作成  更新 
+
+           
+           ::stop-commands::pecot-f53a498f99aff49b
+           実行 501 の sync の job の「Sync the board」の step のログ
+           2026-12-28T16:17:30.1000000Z ##[group]Run pecotcraft/pecot/actions/board-sync
+           2026-12-28T16:17:39.0839356Z ##[error]error: could not write 1 Issue to the board
+           ::pecot-f53a498f99aff49b::
+           
+
+1 hook (1 passed)
+1 scenario (1 failed)
+9 steps (8 passed, 1 failed)
+0m 0.189s (0m 0.172s executing your code)

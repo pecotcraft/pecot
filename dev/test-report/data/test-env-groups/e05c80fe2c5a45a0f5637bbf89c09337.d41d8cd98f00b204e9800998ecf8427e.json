@@ -1,0 +1,1 @@
+{"id":"e05c80fe2c5a45a0f5637bbf89c09337.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-workflow-doctor.feature#App の鍵と権限がそろっていると、github-ops とボードの同期の設定が、すべてあると判定する","name":"App の鍵と権限がそろっていると、github-ops とボードの同期の設定が、すべてあると判定する","status":"passed","testResultsByEnv":{"default":"b272dd23e8db130314ada2224e684a26"}}

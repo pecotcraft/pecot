@@ -1,0 +1,1 @@
+{"id":"cd180021fd5d816c882c602cb54e5ec0.7f4c1fcbc5fca2ace2534d4f76144091","fullName":"tools.ci.tests.test_sandbox_repo#test_create_resends_after_transient_error","name":"create は、blob の作成に本文を読めない 201 が 1 回返ると、同じ要求を 1 秒後に再送して作成を完了する","status":"passed","testResultsByEnv":{"default":"74a5732464724ad8c7279eeb392d915d"}}

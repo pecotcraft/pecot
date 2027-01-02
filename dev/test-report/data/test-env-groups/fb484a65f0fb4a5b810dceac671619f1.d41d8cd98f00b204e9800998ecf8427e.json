@@ -1,0 +1,1 @@
+{"id":"fb484a65f0fb4a5b810dceac671619f1.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/pt-mcp-common.feature#ロググループの一覧の取得が失敗すると、AWS のエラーごとに対処方法を案内する","name":"ロググループの一覧の取得が失敗すると、AWS のエラーごとに対処方法を案内する","status":"passed","testResultsByEnv":{"default":"9c57b98ebd4a5788a9e63f2ba27ebdf0"}}

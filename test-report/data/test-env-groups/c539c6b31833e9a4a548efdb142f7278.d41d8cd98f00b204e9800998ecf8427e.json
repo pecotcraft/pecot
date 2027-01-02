@@ -1,0 +1,1 @@
+{"id":"c539c6b31833e9a4a548efdb142f7278.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/app_create.feature#鍵の登録先にリポジトリを指定すると、GitHub のリポジトリの secret と variable に鍵を登録する","name":"鍵の登録先にリポジトリを指定すると、GitHub のリポジトリの secret と variable に鍵を登録する","status":"passed","testResultsByEnv":{"default":"396ba8ccdc96ef4dcd48c3263f3b8f86"}}

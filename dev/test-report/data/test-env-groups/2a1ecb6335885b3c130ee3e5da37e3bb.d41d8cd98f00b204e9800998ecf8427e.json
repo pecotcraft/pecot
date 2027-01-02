@@ -1,0 +1,1 @@
+{"id":"2a1ecb6335885b3c130ee3e5da37e3bb.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:packages/pecot-actions/features/pa-action-release-check.feature#secret scanning が無効のリポジトリでは、secret scanning を確認していないことを出力する","name":"secret scanning が無効のリポジトリでは、secret scanning を確認していないことを出力する","status":"passed","testResultsByEnv":{"default":"5a9a32fd77b7dedc0e537563b5c8a1a4"}}

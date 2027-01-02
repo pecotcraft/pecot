@@ -1,0 +1,1 @@
+{"id":"d0aa7982767b863ec2a60b76de09b11a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/githooks-src:features/githooks-hook-test-code.feature#テストのファイルが指定している機能の `.feature` を削除すると、commit を中止する","name":"テストのファイルが指定している機能の `.feature` を削除すると、commit を中止する","status":"passed","testResultsByEnv":{"default":"77dc5dc7dd2aeaaf025c4022c8f6bf97"}}

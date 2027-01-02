@@ -1,0 +1,1 @@
+{"id":"bcbcbdce99ad3cbf3a3a62a2611fc629.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:tests/interface/github-ops/rate-limit.test.ts#github ops link-branch のどの要求にレート制限のエラーが返っても、次の要求を送信せずに失敗する","name":"link-branch のどの要求にレート制限のエラーが返っても、次の要求を送信せずに失敗する","status":"passed","testResultsByEnv":{"default":"52b50097faea78866c790595bb8d6753"}}

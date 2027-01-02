@@ -1,0 +1,1 @@
+{"id":"927f568a95dd2dc9bbac4dbd4dbf6210.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/github-ops-runs.test.ts#githubOpsRuns 欄の作成が書き込みの前に失敗すると、もう一度、欄を作成する","name":"欄の作成が書き込みの前に失敗すると、もう一度、欄を作成する","status":"passed","testResultsByEnv":{"default":"f39dba096b7da351758dd45a99a25c19"}}

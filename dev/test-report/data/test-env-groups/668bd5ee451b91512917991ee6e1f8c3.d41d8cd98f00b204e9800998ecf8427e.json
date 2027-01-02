@@ -1,0 +1,1 @@
+{"id":"668bd5ee451b91512917991ee6e1f8c3.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/infra/github/tests/repos.test.ts#getRateLimitReset REST API の残りが 0 のとき、解除の時刻を決める","name":"REST API の残りが 0 のとき、解除の時刻を決める","status":"passed","testResultsByEnv":{"default":"e490f7fb5020cf0f5d5966d8fc8d5f72"}}

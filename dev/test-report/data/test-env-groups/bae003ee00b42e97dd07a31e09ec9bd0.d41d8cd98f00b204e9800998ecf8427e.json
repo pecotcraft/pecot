@@ -1,0 +1,1 @@
+{"id":"bae003ee00b42e97dd07a31e09ec9bd0.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_step_gate#test_writes_the_report_to_a_temporary_directory_and_removes_it","name":"gate はレポートを一時ディレクトリに作成して、終了時に削除する","status":"passed","testResultsByEnv":{"default":"45b728711c8c9e366292e8f78a03410a"}}

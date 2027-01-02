@@ -1,0 +1,1 @@
+{"id":"703aaa6d6b71adcc645c1df11af393ff.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_board_sync#test_webhook_and_schedule_share_the_message_group","name":"webhook とスケジュールのメッセージには、同じメッセージグループ ID を指定する","status":"passed","testResultsByEnv":{"default":"067530b84dd6025b1bad26286c64f3e7"}}

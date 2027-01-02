@@ -1,0 +1,1 @@
+{"id":"378207bdf442d08b193db2ff00628415.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pecot-workflow-external-interface.feature#セッションのディレクトリが存在しないと、directory に絶対パスを指定するように案内する","name":"セッションのディレクトリが存在しないと、directory に絶対パスを指定するように案内する","status":"passed","testResultsByEnv":{"default":"9f737b9b4d6e2bf21c7316b5635470a4"}}

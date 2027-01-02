@@ -1,0 +1,1 @@
+{"id":"114fb39c554c71bcd6156ac7d28582cb.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-tools/features/pecot-tools-external-interface.feature#ツールの一覧を返して終了するまで、標準出力は JSON-RPC のメッセージだけになる","name":"ツールの一覧を返して終了するまで、標準出力は JSON-RPC のメッセージだけになる","status":"passed","testResultsByEnv":{"default":"3c1a2e330491f0dc85e3d14a87a96b18"}}

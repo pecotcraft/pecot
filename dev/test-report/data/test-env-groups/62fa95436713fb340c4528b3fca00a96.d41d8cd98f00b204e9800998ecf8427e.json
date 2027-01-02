@@ -1,0 +1,1 @@
+{"id":"62fa95436713fb340c4528b3fca00a96.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/github-ops-runs.test.ts#githubOpsRuns 権限の不足 エラーで操作が失敗すると、再実行せずに失敗を返す","name":"権限の不足 エラーで操作が失敗すると、再実行せずに失敗を返す","status":"passed","testResultsByEnv":{"default":"cdd64e0b05730eb65d1239c080b5b65e"}}

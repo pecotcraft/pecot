@@ -1,0 +1,1 @@
+モード: 全テストスイート（nx run-many -t test,test-hooks,test-skills）

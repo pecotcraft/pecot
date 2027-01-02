@@ -1,0 +1,1 @@
+{"id":"a342f79ccebbb98e6ddb4f840064a3a1.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/mcp/tools/tests/skill-read.test.ts#skill_read スキルの URI ではない `skill://` を指定すると、すべてのスキルの URI を案内する","name":"スキルの URI ではない `skill://` を指定すると、すべてのスキルの URI を案内する","status":"passed","testResultsByEnv":{"default":"f381128eeb53861495531e7a052877c9"}}

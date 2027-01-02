@@ -1,0 +1,1 @@
+{"id":"5258372734b64b981480352ed6a6a7d0.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-branch-restack.feature#親ブランチと子ブランチが同じ行を変更していると、コンフリクトしたファイルを返す","name":"親ブランチと子ブランチが同じ行を変更していると、コンフリクトしたファイルを返す","status":"passed","testResultsByEnv":{"default":"4036a31a61ae844f5f743756a6f95bf4"}}

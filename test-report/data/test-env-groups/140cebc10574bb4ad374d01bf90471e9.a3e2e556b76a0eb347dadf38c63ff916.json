@@ -1,0 +1,1 @@
+{"id":"140cebc10574bb4ad374d01bf90471e9.a3e2e556b76a0eb347dadf38c63ff916","fullName":"libs.ci.tests.test_nx_affected_mapping#test_outside_scenario_lanes_read_only_their_inputs","name":"libs/ci/bin/release-land.sh は、テスト環境につなぐテストスイートのうち、期待するものの inputs にだけ含まれる","status":"passed","testResultsByEnv":{"default":"e7385bab06895f9630728a3e6510d15c"}}

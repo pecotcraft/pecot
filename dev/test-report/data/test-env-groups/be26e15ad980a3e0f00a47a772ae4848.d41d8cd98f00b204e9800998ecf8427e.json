@@ -1,0 +1,1 @@
+{"id":"be26e15ad980a3e0f00a47a772ae4848.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/docs-site-src:tests/definitions.test.ts#prose（人が書く欄の言語） prose が en のときと prose を省略したときは、日本語で書いた欄を検証エラーにする","name":"prose が en のときと prose を省略したときは、日本語で書いた欄を検証エラーにする","status":"passed","testResultsByEnv":{"default":"4f3fc5606bc6bcea7b15be92470e2bf6"}}

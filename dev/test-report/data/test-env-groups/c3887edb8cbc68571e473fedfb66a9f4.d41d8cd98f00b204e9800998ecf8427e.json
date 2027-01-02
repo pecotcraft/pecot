@@ -1,0 +1,1 @@
+{"id":"c3887edb8cbc68571e473fedfb66a9f4.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/git-responses.test.ts#git の出力の読み取り 普通のファイルが 1 つも無いと、git を起動せずに空の対応を返す","name":"普通のファイルが 1 つも無いと、git を起動せずに空の対応を返す","status":"passed","testResultsByEnv":{"default":"46241dc0018aa10937394bd9ad435168"}}

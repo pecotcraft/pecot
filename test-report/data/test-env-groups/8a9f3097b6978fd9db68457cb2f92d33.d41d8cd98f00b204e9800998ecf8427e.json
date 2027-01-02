@@ -1,0 +1,1 @@
+{"id":"8a9f3097b6978fd9db68457cb2f92d33.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/domain/evidence-xlsx/tests/spec-schema.test.ts#parseEvidenceSpec — logs 相対パス、空のパス、存在しない日時、未知のキーは、それぞれの位置の検証エラーにする","name":"相対パス、空のパス、存在しない日時、未知のキーは、それぞれの位置の検証エラーにする","status":"passed","testResultsByEnv":{"default":"25547ff689988335b635c060fb4ff679"}}

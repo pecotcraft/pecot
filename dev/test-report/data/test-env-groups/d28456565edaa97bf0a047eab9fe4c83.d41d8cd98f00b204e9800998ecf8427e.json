@@ -1,0 +1,1 @@
+{"id":"d28456565edaa97bf0a047eab9fe4c83.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/docs-site-src:tests/validate.test.ts#validateRepository 欄の欠けと statement の pattern の不一致が同時にあっても、両方を同じ実行で報告する","name":"欄の欠けと statement の pattern の不一致が同時にあっても、両方を同じ実行で報告する","status":"passed","testResultsByEnv":{"default":"36e01f635a3170aab106f0d62910bc69"}}

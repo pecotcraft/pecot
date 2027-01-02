@@ -1,0 +1,1 @@
+{"id":"0175240bc80f2e59a8effc79b2a86094.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/forward-request.test.ts#forwardRequest とレート制限の記録のファイル GraphQL の RATE_LIMITED のエラーが返ると、レート制限を記録し、次の要求を送信しない","name":"GraphQL の RATE_LIMITED のエラーが返ると、レート制限を記録し、次の要求を送信しない","status":"passed","testResultsByEnv":{"default":"508145adef027ef58a1e810ab4462a08"}}

@@ -1,0 +1,1 @@
+{"id":"07320772d81b4b5ecc09e82c73644a6a.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_report_workflow#test_triggers_are_main_system_integration_and_dispatch_only","name":"test-report は、main のシステム統合テストの完了と手動の起動だけで実行する","status":"passed","testResultsByEnv":{"default":"338016653ca3e0e0840a25c98b3b166b"}}

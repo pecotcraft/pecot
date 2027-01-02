@@ -1,0 +1,1 @@
+{"id":"d44eb0b24ac844e67de03ad58a6a9069.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pecot-workflow-external-interface.feature#入力の cwd のディレクトリが存在しないと、`CLAUDE_PROJECT_DIR` のリポジトリを対象にする","name":"入力の cwd のディレクトリが存在しないと、`CLAUDE_PROJECT_DIR` のリポジトリを対象にする","status":"passed","testResultsByEnv":{"default":"2f308161220030270b748f9c42b87dba"}}

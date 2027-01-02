@@ -1,0 +1,1 @@
+{"id":"7fdd80b0c4c3f1794300d4a03fae024a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pv-command-pecot-text-lint.feature#文書の 3 行目に助詞「も」が 2 回あると、コマンドの検査とスライドの検査が、同じ位置に同じ違反を報告する","name":"文書の 3 行目に助詞「も」が 2 回あると、コマンドの検査とスライドの検査が、同じ位置に同じ違反を報告する","status":"passed","testResultsByEnv":{"default":"d8c8d80114f10219338e319d855d6527"}}

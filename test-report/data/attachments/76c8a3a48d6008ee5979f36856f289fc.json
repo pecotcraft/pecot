@@ -1,0 +1,21 @@
+{
+  "arguments": {
+    "profile": "dev"
+  },
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "Already authenticated before device authorization started"
+      },
+      {
+        "type": "text",
+        "text": "{\"state\":\"completed\",\"profile\":\"dev\"}"
+      }
+    ],
+    "structuredContent": {
+      "state": "completed",
+      "profile": "dev"
+    }
+  }
+}

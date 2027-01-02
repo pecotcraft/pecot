@@ -1,0 +1,4 @@
+w-issueize
+==========
+
+.. iface-skill:: pecot-workflow w-issueize

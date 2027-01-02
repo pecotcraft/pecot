@@ -1,0 +1,1 @@
+{"id":"2d7f6b03376c8d34e8a7cd5f204cbe1d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-workflow-doctor.feature#github-ops で App の秘密鍵だけが登録されていないと、登録済みの App の秘密鍵を作成する手順を案内する","name":"github-ops で App の秘密鍵だけが登録されていないと、登録済みの App の秘密鍵を作成する手順を案内する","status":"passed","testResultsByEnv":{"default":"99451dae50d55e70755290a309afd521"}}

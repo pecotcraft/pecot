@@ -1,0 +1,1 @@
+{"id":"db7c52c6458e9290d23704d80c483571.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/mcp/tests/input-acceptance.test.ts#MCP ツールの入力の受理・拒否 (クライアントのプロトコル世代: legacy) skill_read スキーマ違反を拒否する: 必須の uri が無い","name":"スキーマ違反を拒否する: 必須の uri が無い","status":"passed","testResultsByEnv":{"default":"dd62e476afe5bf302ad4b7d87b38d7f3"}}

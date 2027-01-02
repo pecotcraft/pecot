@@ -1,0 +1,1 @@
+{"id":"b09bcebd69077dbf776faac4249a0b51.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/githooks-src:features/githooks-hook-version-plan.feature#CHANGELOG の末尾が改行でないと、commit を中止する","name":"CHANGELOG の末尾が改行でないと、commit を中止する","status":"passed","testResultsByEnv":{"default":"7d5eab8553741ddf986549a3ba3c06ff"}}

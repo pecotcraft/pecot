@@ -1,0 +1,1 @@
+{"id":"c14329f4db0f7c17ca74af91b9734efa.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/pt-mcp-aws-s3-ls.feature#バケット example-bucket の logs/ の一覧を取得すると、直下のオブジェクトとプレフィックスを返す","name":"バケット example-bucket の logs/ の一覧を取得すると、直下のオブジェクトとプレフィックスを返す","status":"passed","testResultsByEnv":{"default":"473f5571e1e1dbe3dab78eaa45432dca"}}

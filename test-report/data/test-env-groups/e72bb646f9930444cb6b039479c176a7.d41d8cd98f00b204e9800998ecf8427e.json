@@ -1,0 +1,1 @@
+{"id":"e72bb646f9930444cb6b039479c176a7.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:features/scenario-runs-data.feature#採点の 33% だけに合格した eval を実行すると、不合格として記録する","name":"採点の 33% だけに合格した eval を実行すると、不合格として記録する","status":"passed","testResultsByEnv":{"default":"db893733ad9b15ce5953f1a147ed11dd"}}

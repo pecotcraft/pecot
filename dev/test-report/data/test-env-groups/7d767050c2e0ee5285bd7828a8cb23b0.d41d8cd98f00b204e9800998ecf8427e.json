@@ -1,0 +1,1 @@
+{"id":"7d767050c2e0ee5285bd7828a8cb23b0.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/domain/merge-runs.test.ts#unmetOpenConditions PR の作成で開始した実行がすべて完了している とき、満たしていない条件として [] を返す","name":"PR の作成で開始した実行がすべて完了している とき、満たしていない条件として [] を返す","status":"passed","testResultsByEnv":{"default":"84f72a6ce55c387ce20982f30cf15eb8"}}

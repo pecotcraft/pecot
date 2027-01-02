@@ -1,0 +1,1 @@
+{"id":"a03ab9f427bc8dcfffa574bd7de2a6d8.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-pr-wait.feature#レート制限が 2 秒後に解除されると、解除の後に読み取りを再開し、CI の成功を返す","name":"レート制限が 2 秒後に解除されると、解除の後に読み取りを再開し、CI の成功を返す","status":"passed","testResultsByEnv":{"default":"72275b3ddbeeacef4648bdcb8c3d2692"}}

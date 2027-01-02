@@ -1,0 +1,1 @@
+{"id":"41c371c4584dd2eadb3e8fb60af2c724.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/docs-site-src:tests/validate.test.ts#validateRepository resource の summary の言語が prose と違うと、検証エラーにする","name":"resource の summary の言語が prose と違うと、検証エラーにする","status":"passed","testResultsByEnv":{"default":"8b35bf797c164df3204107e41ecee3ec"}}

@@ -1,0 +1,1 @@
+{"id":"378faeb7808c7d27aa26f2746f99d6e0.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/core.test.ts#gh-command-check.sh コマンドが case x in x) gh pr create;; esac のとき、終了コード 1 で止める","name":"コマンドが case x in x) gh pr create;; esac のとき、終了コード 1 で止める","status":"passed","testResultsByEnv":{"default":"1fe936532dff5045cfb6996b452fdd70"}}

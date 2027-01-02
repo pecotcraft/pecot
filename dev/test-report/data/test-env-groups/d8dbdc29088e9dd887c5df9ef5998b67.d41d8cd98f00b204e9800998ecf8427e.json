@@ -1,0 +1,1 @@
+{"id":"d8dbdc29088e9dd887c5df9ef5998b67.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/pt-mcp-aws-athena-start-query-execution.feature#2 つの文をつないだクエリを開始すると、どちらの文も検索でも、許可されていない操作として拒否する","name":"2 つの文をつないだクエリを開始すると、どちらの文も検索でも、許可されていない操作として拒否する","status":"passed","testResultsByEnv":{"default":"6abef4c2a49f18ce1dbd8a9d7e7ded86"}}

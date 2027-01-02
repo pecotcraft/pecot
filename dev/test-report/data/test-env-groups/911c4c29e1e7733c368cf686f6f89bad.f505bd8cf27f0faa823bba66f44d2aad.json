@@ -1,0 +1,1 @@
+{"id":"911c4c29e1e7733c368cf686f6f89bad.f505bd8cf27f0faa823bba66f44d2aad","fullName":"tools.ci.tests.test_dev_container#test_missing_runner_env_exits_1","name":"GITHUB_WORKSPACE が存在しないと、その名前を出力して終了コード 1 で終わる","status":"passed","testResultsByEnv":{"default":"53b20e0e4f0097f1c5d42863608252d9"}}

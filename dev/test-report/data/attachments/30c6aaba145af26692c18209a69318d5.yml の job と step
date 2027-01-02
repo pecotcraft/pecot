@@ -1,0 +1,36 @@
+[
+  {
+    "id": "review",
+    "result": "failure",
+    "steps": [
+      {
+        "name": "Review",
+        "outcome": "failure",
+        "conclusion": "failure",
+        "outputs": {
+          "github_token": "claude-app-token"
+        },
+        "inputs": {
+          "claude_code_oauth_token": ""
+        },
+        "log": ""
+      },
+      {
+        "name": "Finish",
+        "outcome": "success",
+        "conclusion": "success",
+        "outputs": {},
+        "inputs": {
+          "token": "github-token-of-the-run",
+          "pr": "21",
+          "job-status": "failure",
+          "review-outcome": "failure",
+          "review-conclusion": "",
+          "review-has-token": "true",
+          "execution-file": ""
+        },
+        "log": "::add-mask::github-token-of-the-run\ncreated: stopped-review comment (failed) on PR acme/demo#21\n"
+      }
+    ]
+  }
+]

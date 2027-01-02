@@ -1,0 +1,1 @@
+{"id":"45bd7cc957b5035524a79cf0db834cfe.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/text-rules-src:features/text-rules-data.feature#文末が「である」の項目の次の項目で、インラインコードに `設定します。` があると、違反を報告しない","name":"文末が「である」の項目の次の項目で、インラインコードに `設定します。` があると、違反を報告しない","status":"passed","testResultsByEnv":{"default":"5ada5b65b02ed396959d4fb57cf084c7"}}

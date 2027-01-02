@@ -1,0 +1,1 @@
+{"id":"86cb1e676a565aa85016aa9d7a26c1ba.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-tools/features/pt-mcp-common.feature#権限のある認証情報で AWS の操作をすべて実行すると、公開している出力の形に合う結果を返す","name":"権限のある認証情報で AWS の操作をすべて実行すると、公開している出力の形に合う結果を返す","status":"passed","testResultsByEnv":{"default":"1c13cdc3b242a8fff3095057112e51f9"}}

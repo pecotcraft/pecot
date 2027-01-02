@@ -1,0 +1,1 @@
+{"id":"e97752497529ea3d74075d8bb317a822.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/pt-mcp-common.feature#件数を制限できない操作の結果が上限を超えると、その操作で量を減らす方法を案内する","name":"件数を制限できない操作の結果が上限を超えると、その操作で量を減らす方法を案内する","status":"passed","testResultsByEnv":{"default":"1996886a334dd5591680104938c42db7"}}

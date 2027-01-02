@@ -1,0 +1,1 @@
+{"id":"6f79cf96dc22302f761cae15dba04306.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-common.feature#サーバがセッションのディレクトリを判定できないと、プラグインのリポジトリ `acme/plugin-root` を対象にせず、失敗を返す","name":"サーバがセッションのディレクトリを判定できないと、プラグインのリポジトリ `acme/plugin-root` を対象にせず、失敗を返す","status":"passed","testResultsByEnv":{"default":"a3623e06c356b104650e2a064198c40d"}}

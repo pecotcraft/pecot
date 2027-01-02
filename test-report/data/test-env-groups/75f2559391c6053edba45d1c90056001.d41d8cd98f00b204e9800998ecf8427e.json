@@ -1,0 +1,1 @@
+{"id":"75f2559391c6053edba45d1c90056001.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/aws_sso_login_status.feature#利用者の承認の前にログインの状態を確認すると、承認待ちを返す","name":"利用者の承認の前にログインの状態を確認すると、承認待ちを返す","status":"passed","testResultsByEnv":{"default":"aeee685597078c65dd1ae02b971503a2"}}

@@ -1,0 +1,1 @@
+{"id":"564892aafd6d84725de5cc9b5743f997.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/attach-mcp-tgz.feature#npm パッケージが無い pecot-tools 1.2.3 の Release への添付を開始すると、リリースの時点の npm パッケージを添付する","name":"npm パッケージが無い pecot-tools 1.2.3 の Release への添付を開始すると、リリースの時点の npm パッケージを添付する","status":"passed","testResultsByEnv":{"default":"a348223803f9feef42b40761399041ef"}}

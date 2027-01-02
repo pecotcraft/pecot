@@ -1,0 +1,1 @@
+{"id":"f20a19a08b69d8a37f8cda68fd26171a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/pecot-tools-scale.feature#Lambda の関数の一覧が 256 KiB を超えると、先頭の 256 KiB だけを返し、続きの取得を案内する","name":"Lambda の関数の一覧が 256 KiB を超えると、先頭の 256 KiB だけを返し、続きの取得を案内する","status":"passed","testResultsByEnv":{"default":"3cc00f5d59e612610d1c5ff2f0945da0"}}

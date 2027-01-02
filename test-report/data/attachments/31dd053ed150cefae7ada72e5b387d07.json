@@ -1,0 +1,17 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "the pull request other/app/7 is not in acme/demo, the repository of the remote origin: the images are pushed to the repository of the pull request"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"invalid-input\",\"detail\":\"the pull request other/app/7 is not in acme/demo, the repository of the remote origin: the images are pushed to the repository of the pull request\"}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "invalid-input",
+    "detail": "the pull request other/app/7 is not in acme/demo, the repository of the remote origin: the images are pushed to the repository of the pull request"
+  },
+  "isError": true
+}

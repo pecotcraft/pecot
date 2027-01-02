@@ -1,0 +1,1 @@
+{"id":"0a7ea43f3b6b9f8a7f1c2224e3b4cb85.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pv-mcp-file-lint.feature#ページの見出しにコロンと空白を引用符なしで記述すると、フロントマターの構文の誤りを違反として返す","name":"ページの見出しにコロンと空白を引用符なしで記述すると、フロントマターの構文の誤りを違反として返す","status":"passed","testResultsByEnv":{"default":"a85b0fa3ba0a3597fa94d738aaf1c9af"}}

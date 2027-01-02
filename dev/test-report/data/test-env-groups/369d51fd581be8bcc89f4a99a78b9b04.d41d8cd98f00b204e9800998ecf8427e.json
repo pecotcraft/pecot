@@ -1,0 +1,1 @@
+{"id":"369d51fd581be8bcc89f4a99a78b9b04.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-pr-restack.feature#追加された commit の PR がマージされずに閉じていると、追加された commit の扱いを利用者に確認するように案内する","name":"追加された commit の PR がマージされずに閉じていると、追加された commit の扱いを利用者に確認するように案内する","status":"passed","testResultsByEnv":{"default":"dd3bdd6a8a72dff83973abd7fb4ef7c1"}}

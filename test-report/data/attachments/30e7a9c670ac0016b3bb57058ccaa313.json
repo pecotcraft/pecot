@@ -1,0 +1,119 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "slide_convert: /home/vscode/.cache/pecot/scenario-runs/20261231T170401-f866c396/work/talk -> /home/vscode/.cache/pecot/scenario-runs/20261231T170401-f866c396/work/talk.pptx (5216ms)"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"slide.convert.done\",\"input\":\"/home/vscode/.cache/pecot/scenario-runs/20261231T170401-f866c396/work/talk\",\"output\":\"/home/vscode/.cache/pecot/scenario-runs/20261231T170401-f866c396/work/talk.pptx\",\"durationMs\":5215.573628,\"warnings\":[\"  .point-number[0] (slide 100): hiRes screenshot failed: element is not visible (boundingBox is null)\",\"  [element] slide 1 .point-number: hiRes screenshot failed: element is not visible (boundingBox is null)\"],\"errors\":[{\"level\":\"element\",\"slideNumber\":1,\"selector\":\".point-number\",\"message\":\"hiRes screenshot failed: element is not visible (boundingBox is null)\"}],\"animationTimingRemovedSlides\":0,\"timings\":{\"scan\":537.5725090000005,\"phase1\":143.33112999999958,\"phase2\":3.6569399999998495,\"perSlide\":[{\"key\":\"1\",\"elapsedMs\":19.76837599999999,\"cache\":\"miss\",\"phases\":{\"newPage\":0,\"goto\":0,\"visible\":0,\"cssSettle\":0,\"iframeLoad\":0,\"inject\":0,\"prerender\":11.924474999999802,\"convert\":6.849994999999581,\"restore\":0.9619080000002214}},{\"key\":\"2\",\"elapsedMs\":19.074067999999897,\"cache\":\"miss\",\"phases\":{\"newPage\":0,\"goto\":0,\"visible\":0,\"cssSettle\":0,\"iframeLoad\":0,\"inject\":0,\"prerender\":2.607770000000528,\"convert\":14.960485999999946,\"restore\":1.4576400000005378}}],\"outer\":{\"cleanBuild\":0.5649449999999661,\"slidevBuild\":4484.313995,\"pipeline\":693.0348829999994,\"mergeAndPostprocess\":37.480477000000064},\"singlePass\":{\"kind\":\"converted\",\"groups\":[{\"slides\":[1],\"steps\":1,\"pageA\":{\"goto\":22.930946000000404,\"visible\":6.007985999999619,\"cssSettle\":0.2058580000002621,\"iframeLoad\":0.2565629999999146,\"inject\":0.23821700000007695},\"pageB\":{\"goto\":52.2154759999994,\"wait\":0.7726069999998799,\"scrollWarmup\":2.963841999999204}},{\"slides\":[2],\"steps\":1,\"pageA\":{\"goto\":49.62795499999993,\"visible\":2.8436719999999696,\"cssSettle\":0.16305300000021816,\"iframeLoad\":0.15994899999986956,\"inject\":0.13686500000039814}}],\"fallbackSteps\":[]}},\"cache\":{\"enabled\":true,\"hits\":0,\"misses\":2,\"invalidated\":\"none\"}}"
+    }
+  ],
+  "structuredContent": {
+    "event": "slide.convert.done",
+    "input": "/home/vscode/.cache/pecot/scenario-runs/20261231T170401-f866c396/work/talk",
+    "output": "/home/vscode/.cache/pecot/scenario-runs/20261231T170401-f866c396/work/talk.pptx",
+    "durationMs": 5215.573628,
+    "warnings": [
+      "  .point-number[0] (slide 100): hiRes screenshot failed: element is not visible (boundingBox is null)",
+      "  [element] slide 1 .point-number: hiRes screenshot failed: element is not visible (boundingBox is null)"
+    ],
+    "errors": [
+      {
+        "level": "element",
+        "slideNumber": 1,
+        "selector": ".point-number",
+        "message": "hiRes screenshot failed: element is not visible (boundingBox is null)"
+      }
+    ],
+    "animationTimingRemovedSlides": 0,
+    "timings": {
+      "scan": 537.5725090000005,
+      "phase1": 143.33112999999958,
+      "phase2": 3.6569399999998495,
+      "perSlide": [
+        {
+          "key": "1",
+          "elapsedMs": 19.76837599999999,
+          "cache": "miss",
+          "phases": {
+            "newPage": 0,
+            "goto": 0,
+            "visible": 0,
+            "cssSettle": 0,
+            "iframeLoad": 0,
+            "inject": 0,
+            "prerender": 11.924474999999802,
+            "convert": 6.849994999999581,
+            "restore": 0.9619080000002214
+          }
+        },
+        {
+          "key": "2",
+          "elapsedMs": 19.074067999999897,
+          "cache": "miss",
+          "phases": {
+            "newPage": 0,
+            "goto": 0,
+            "visible": 0,
+            "cssSettle": 0,
+            "iframeLoad": 0,
+            "inject": 0,
+            "prerender": 2.607770000000528,
+            "convert": 14.960485999999946,
+            "restore": 1.4576400000005378
+          }
+        }
+      ],
+      "outer": {
+        "cleanBuild": 0.5649449999999661,
+        "slidevBuild": 4484.313995,
+        "pipeline": 693.0348829999994,
+        "mergeAndPostprocess": 37.480477000000064
+      },
+      "singlePass": {
+        "kind": "converted",
+        "groups": [
+          {
+            "slides": [
+              1
+            ],
+            "steps": 1,
+            "pageA": {
+              "goto": 22.930946000000404,
+              "visible": 6.007985999999619,
+              "cssSettle": 0.2058580000002621,
+              "iframeLoad": 0.2565629999999146,
+              "inject": 0.23821700000007695
+            },
+            "pageB": {
+              "goto": 52.2154759999994,
+              "wait": 0.7726069999998799,
+              "scrollWarmup": 2.963841999999204
+            }
+          },
+          {
+            "slides": [
+              2
+            ],
+            "steps": 1,
+            "pageA": {
+              "goto": 49.62795499999993,
+              "visible": 2.8436719999999696,
+              "cssSettle": 0.16305300000021816,
+              "iframeLoad": 0.15994899999986956,
+              "inject": 0.13686500000039814
+            }
+          }
+        ],
+        "fallbackSteps": []
+      }
+    },
+    "cache": {
+      "enabled": true,
+      "hits": 0,
+      "misses": 2,
+      "invalidated": "none"
+    }
+  }
+}

@@ -1,0 +1,1 @@
+{"id":"9c5fa5f99b11b0796189e6276f6f88c6.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/text-rules-src:features/text-rules-external-interface.feature#スライドの本文が `- 概要を説明します` だと、箇条書きの文体の違反を報告する","name":"スライドの本文が `- 概要を説明します` だと、箇条書きの文体の違反を報告する","status":"passed","testResultsByEnv":{"default":"0ca843d968e1c05fc6d210be8ea20808"}}

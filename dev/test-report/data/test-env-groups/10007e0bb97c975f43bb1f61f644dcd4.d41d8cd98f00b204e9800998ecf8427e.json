@@ -1,0 +1,1 @@
+{"id":"10007e0bb97c975f43bb1f61f644dcd4.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-all-runtime-environment.feature#macOS だけで動作する fsevents が依存に含まれると、npm パッケージを公開せずに失敗する","name":"macOS だけで動作する fsevents が依存に含まれると、npm パッケージを公開せずに失敗する","status":"passed","testResultsByEnv":{"default":"50fe90f05ab328b440d709c32ed70dc0"}}

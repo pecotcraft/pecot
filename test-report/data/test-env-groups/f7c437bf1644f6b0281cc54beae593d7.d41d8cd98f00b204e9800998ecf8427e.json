@@ -1,0 +1,1 @@
+{"id":"f7c437bf1644f6b0281cc54beae593d7.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-runtime-environment.feature#クライアントがスキルのファイルを読み取ると、npm パッケージを作成した commit のスキルを返す","name":"クライアントがスキルのファイルを読み取ると、npm パッケージを作成した commit のスキルを返す","status":"passed","testResultsByEnv":{"default":"952b2d941b2f205083945e0cc1cb8790"}}

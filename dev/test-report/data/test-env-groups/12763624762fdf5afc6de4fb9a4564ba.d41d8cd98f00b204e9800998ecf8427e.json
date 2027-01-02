@@ -1,0 +1,1 @@
+{"id":"12763624762fdf5afc6de4fb9a4564ba.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-workflow-ci.feature#PR の CI がシナリオを実行すると、Cucumber Messages のファイルを artifact からダウンロードできる","name":"PR の CI がシナリオを実行すると、Cucumber Messages のファイルを artifact からダウンロードできる","status":"passed","testResultsByEnv":{"default":"9a5b509560d764f42edbedfea39dc277"}}

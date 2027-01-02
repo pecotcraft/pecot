@@ -1,0 +1,27 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "repo: owner and repo are required: acme/new is not in any project config"
+    },
+    {
+      "type": "text",
+      "text": "{\"problems\":[{\"field\":\"repo\",\"code\":\"required\",\"message\":\"owner and repo are required: acme/new is not in any project config\\nadd an entry with \\\"owner\\\": \\\"acme\\\", \\\"name\\\": \\\"new\\\" and \\\"develop_branch\\\" to repositories of the config file of its board: /tmp/pecot-common-ci721G/.pecot/config/projects/github.com_acme_1.json\"}]}"
+    }
+  ],
+  "structuredContent": {
+    "problems": [
+      {
+        "field": "repo",
+        "code": "required",
+        "message": "owner and repo are required: acme/new is not in any project config\nadd an entry with \"owner\": \"acme\", \"name\": \"new\" and \"develop_branch\" to repositories of the config file of its board: /tmp/pecot-common-ci721G/.pecot/config/projects/github.com_acme_1.json"
+      }
+    ]
+  }
+}

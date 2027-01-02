@@ -1,0 +1,1 @@
+{"id":"5ead81bf70d2fe6220579b598b305954.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pv-mcp-drawio-create.feature#図のファイルが無いと、エラーを返し、ファイルを作成しない","name":"図のファイルが無いと、エラーを返し、ファイルを作成しない","status":"passed","testResultsByEnv":{"default":"909b9e656a9bbea2426be9c21d8acce6"}}

@@ -1,0 +1,135 @@
+{
+  "dev": {
+    "run_id": "53340115331",
+    "sha": "1e419ea9909095b0ef1b2c22d729ce84b0635293",
+    "stored_at": "2027-01-02T18:36:43Z"
+  },
+  "pr": {
+    "1389": {
+      "run_id": "53320414636",
+      "sha": "27641e9aa9bcdcff98cdd726d124f36b08be3349",
+      "stored_at": "2027-01-02T15:54:34Z"
+    },
+    "2002": {
+      "run_id": "53324773143",
+      "sha": "480d25154d842f7d752a327b1d29805a857af3e9",
+      "stored_at": "2027-01-02T16:30:27Z"
+    }
+  },
+  "release": {
+    "run_id": "53003163406",
+    "sha": "cd67ff39f8271290569e6b40a25b95f66838fd7a",
+    "sources": {
+      "commits": {
+        "pecot-actions": "062683c74e87ec0ae375041d4f249965c9cab930",
+        "pecot-coordinator": "062683c74e87ec0ae375041d4f249965c9cab930",
+        "pecot-tools": "062683c74e87ec0ae375041d4f249965c9cab930",
+        "pecot-visual": "062683c74e87ec0ae375041d4f249965c9cab930",
+        "pecot-workflow": "062683c74e87ec0ae375041d4f249965c9cab930"
+      },
+      "skeleton": "062683c74e87ec0ae375041d4f249965c9cab930",
+      "tags": {
+        "pecot-actions": "pecot-actions/v4.0.2",
+        "pecot-coordinator": "pecot-coordinator-v0.7.0",
+        "pecot-tools": "pecot-tools-v6.0.3",
+        "pecot-visual": "pecot-visual-v9.0.0",
+        "pecot-workflow": "pecot-workflow-v19.0.0"
+      }
+    },
+    "stored_at": "2026-12-31T17:01:45Z"
+  },
+  "reports": {
+    "dev": {
+      "run_id": "53322868175",
+      "sha": "47caf3df6469da4393fb180b68636e2311a97368",
+      "stored_at": "2027-01-02T16:17:32Z"
+    },
+    "release": {
+      "run_id": "53003166922",
+      "sha": "cd67ff39f8271290569e6b40a25b95f66838fd7a",
+      "sources": {
+        "latest": [],
+        "missing": [],
+        "runs": [
+          {
+            "commit": "062683c74e87ec0ae375041d4f249965c9cab930",
+            "lanes": [
+              "pecot-actions:test-features",
+              "pecot-actions:test-features-github",
+              "pecot-actions:test-lib"
+            ]
+          },
+          {
+            "commit": "062683c74e87ec0ae375041d4f249965c9cab930",
+            "lanes": [
+              "pecot-coordinator:eval-records",
+              "pecot-coordinator:test-skills"
+            ]
+          },
+          {
+            "commit": "062683c74e87ec0ae375041d4f249965c9cab930",
+            "lanes": [
+              "pecot-tools:test-features",
+              "pecot-tools:test-features-aws",
+              "pecot-tools:test-mcp",
+              "pecot-tools:test-release"
+            ]
+          },
+          {
+            "commit": "062683c74e87ec0ae375041d4f249965c9cab930",
+            "lanes": [
+              "pecot-visual:eval-records",
+              "pecot-visual:test-assets",
+              "pecot-visual:test-features",
+              "pecot-visual:test-hooks",
+              "pecot-visual:test-mcp",
+              "pecot-visual:test-release",
+              "pecot-visual:test-skills"
+            ]
+          },
+          {
+            "commit": "062683c74e87ec0ae375041d4f249965c9cab930",
+            "lanes": [
+              "pecot-workflow:eval-records",
+              "pecot-workflow:test-features",
+              "pecot-workflow:test-features-github",
+              "pecot-workflow:test-hooks",
+              "pecot-workflow:test-mcp",
+              "pecot-workflow:test-release",
+              "pecot-workflow:test-skills"
+            ]
+          },
+          {
+            "commit": "062683c74e87ec0ae375041d4f249965c9cab930",
+            "lanes": [
+              "ci:test-features",
+              "ci:test-features-github",
+              "ci:test-lib",
+              "ci:test-nx-affected",
+              "ci:test-nx-cache",
+              "ci:test-repo",
+              "docs-site:test-features",
+              "docs-site:test-lib",
+              "githooks:test-features",
+              "githooks:test-hooks",
+              "ja-writing:test-features",
+              "ja-writing:test-lib",
+              "living-docs:test-features",
+              "living-docs:test-lib",
+              "nx-release:test-features",
+              "nx-release:test-lib",
+              "scenario-runs:test-features",
+              "scenario-runs:test-lib",
+              "text-rules:test-features",
+              "text-rules:test-lib",
+              "workflow-core:test-features",
+              "workflow-core:test-lib"
+            ]
+          }
+        ],
+        "side": "release"
+      },
+      "stored_at": "2026-12-31T17:25:00Z"
+    }
+  }
+}

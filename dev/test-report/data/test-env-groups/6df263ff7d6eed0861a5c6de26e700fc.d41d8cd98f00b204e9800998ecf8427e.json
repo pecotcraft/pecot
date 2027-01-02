@@ -1,0 +1,1 @@
+{"id":"6df263ff7d6eed0861a5c6de26e700fc.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_run_affected_tests#test_nx_parallel_env_overrides_default","name":"`PECOT_NX_PARALLEL=2` を指定すると、nx に `--parallel=2` を渡し、表示と記録も並列 2 にする","status":"passed","testResultsByEnv":{"default":"94fa9e169c2c9d44655b58737a10194a"}}

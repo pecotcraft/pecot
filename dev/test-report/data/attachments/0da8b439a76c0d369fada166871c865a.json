@@ -1,0 +1,30 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "slide_lint: violations found (/home/vscode/.cache/pecot/scenario-runs/20270102T145059-8a491eed/work/talk); 1 errors; 0 warnings"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"slide.lint.violations\",\"dir\":\"/home/vscode/.cache/pecot/scenario-runs/20270102T145059-8a491eed/work/talk\",\"outcome\":\"violations\",\"lintedFileCount\":5,\"errorCount\":1,\"warningCount\":0,\"violations\":[{\"file\":\"pages/links.md\",\"line\":1,\"column\":1,\"rule\":\"slidev-pages-lint/validate-clicks\",\"message\":\"4 cards (3 per page) require clicks: 1; without it, pages are dropped in PPTX conversion\"}],\"skippedSymlinkDirectories\":[]}"
+    }
+  ],
+  "structuredContent": {
+    "event": "slide.lint.violations",
+    "dir": "/home/vscode/.cache/pecot/scenario-runs/20270102T145059-8a491eed/work/talk",
+    "outcome": "violations",
+    "lintedFileCount": 5,
+    "errorCount": 1,
+    "warningCount": 0,
+    "violations": [
+      {
+        "file": "pages/links.md",
+        "line": 1,
+        "column": 1,
+        "rule": "slidev-pages-lint/validate-clicks",
+        "message": "4 cards (3 per page) require clicks: 1; without it, pages are dropped in PPTX conversion"
+      }
+    ],
+    "skippedSymlinkDirectories": []
+  }
+}

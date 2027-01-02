@@ -1,0 +1,1 @@
+{"id":"e46438bea56e3d27613642be449f6e88.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_run_pr_checks#test_normal_mode_is_reported","name":"通常のモードでは、範囲の欄に base と head の SHA とモードを書く","status":"passed","testResultsByEnv":{"default":"e453f0abb323cd45bb4e1811b5b17897"}}

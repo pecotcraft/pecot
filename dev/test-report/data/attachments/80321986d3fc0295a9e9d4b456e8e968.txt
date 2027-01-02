@@ -1,0 +1,2 @@
+結果の無いテストスイートを飛ばします: beta:test
+WARNING: 機能の識別子が無いテストの結果が 1 件あります: alpha-test-hooks-0-result.json

@@ -1,0 +1,1 @@
+{"id":"ee5a41a22bfef12d4925a0dd1544cc03.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-pr-restack.feature#コンフリクトの後に続行して `main` へのスタックし直しを完了したときも、子の PR の本文の保存し直しを案内する","name":"コンフリクトの後に続行して `main` へのスタックし直しを完了したときも、子の PR の本文の保存し直しを案内する","status":"passed","testResultsByEnv":{"default":"5435afcb8bc0ba3c564b6e49e2fc662a"}}

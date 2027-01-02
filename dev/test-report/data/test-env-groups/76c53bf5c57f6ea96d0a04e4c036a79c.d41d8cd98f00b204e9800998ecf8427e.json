@@ -1,0 +1,1 @@
+{"id":"76c53bf5c57f6ea96d0a04e4c036a79c.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:packages/pecot-actions/features/pa-all-test.feature#ソースの変更をコミットしていなくても、dist がビルドした結果と同じだと、`lint-dist` は成功する","name":"ソースの変更をコミットしていなくても、dist がビルドした結果と同じだと、`lint-dist` は成功する","status":"passed","testResultsByEnv":{"default":"0271a7dbc48a995b45d66f13db07e3a3"}}

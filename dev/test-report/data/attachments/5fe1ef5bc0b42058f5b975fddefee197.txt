@@ -1,0 +1,1 @@
+WARNING: 機能の識別子が無いテストの結果が 1 件あります: features/order-cancel.feature#注文を取り消すと、在庫の数を 1 つ戻す

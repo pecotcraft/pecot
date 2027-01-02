@@ -1,0 +1,1 @@
+{"id":"c5fa71d7472e0baf1faecee3335342ae.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/domain/record.test.ts#parseRunRecord 記録の形でない JSON（schema が 5）は、ファイルのパスを添えて例外にする","name":"記録の形でない JSON（schema が 5）は、ファイルのパスを添えて例外にする","status":"passed","testResultsByEnv":{"default":"0956d908f515c48091f130cbe6411b33"}}

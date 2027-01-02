@@ -1,0 +1,5 @@
+....
+
+1 scenario (1 passed)
+4 steps (4 passed)
+0m 0.010s (0m 0.000s executing your code)

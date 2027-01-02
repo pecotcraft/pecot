@@ -1,0 +1,1 @@
+{"id":"dcde1abb6e6877611bb28ab45946183b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-workflow-doctor.feature#App を使用しない自動レビューの設定を確認すると、App の鍵が登録されていなくても、App の項目を返さない","name":"App を使用しない自動レビューの設定を確認すると、App の鍵が登録されていなくても、App の項目を返さない","status":"passed","testResultsByEnv":{"default":"29711a1bb080bff5b32cfc15540da3b9"}}

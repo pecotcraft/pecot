@@ -1,0 +1,21 @@
+{
+  "arguments": {
+    "max_items": 10,
+    "profile": "pecot"
+  },
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "aws_ec2_describe_instances succeeded"
+      },
+      {
+        "type": "text",
+        "text": "{\"Reservations\":[]}"
+      }
+    ],
+    "structuredContent": {
+      "Reservations": []
+    }
+  }
+}

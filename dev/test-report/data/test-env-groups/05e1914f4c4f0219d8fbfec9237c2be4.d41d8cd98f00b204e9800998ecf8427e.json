@@ -1,0 +1,1 @@
+{"id":"05e1914f4c4f0219d8fbfec9237c2be4.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-common.feature#close・fix・resolve の語に Issue の番号が続くと、同じリポジトリの Issue だけを返す","name":"close・fix・resolve の語に Issue の番号が続くと、同じリポジトリの Issue だけを返す","status":"passed","testResultsByEnv":{"default":"e99cc14fd1d65363e1074539a1fef89c"}}

@@ -1,0 +1,1 @@
+{"id":"6aaca6a2d7b7ec37b23eb92d077b0414.3252747d5f216c9c55d6c764aeb61ae0","fullName":"tools.ci.tests.test_report_dev_sources#test_resolve_runs_pull_request_lanes_on_main_when_the_pr_run_is_off","name":"PR の run が確かめ（path）に外れると、その結果を使わず main で実行する","status":"passed","testResultsByEnv":{"default":"ee590c1cd9619fe42c38bfbf3199c754"}}

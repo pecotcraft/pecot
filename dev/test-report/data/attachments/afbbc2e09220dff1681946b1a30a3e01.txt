@@ -1,0 +1,1 @@
+WARNING: 機能の識別子が無いテストの結果が 2 件あります: alpha/sum.test.ts#足し算が合う, alpha/sum.test.ts#足し算が合う

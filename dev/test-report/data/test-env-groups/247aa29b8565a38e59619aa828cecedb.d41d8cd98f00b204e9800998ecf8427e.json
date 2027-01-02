@@ -1,0 +1,1 @@
+{"id":"247aa29b8565a38e59619aa828cecedb.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-tools/features/pt-mcp-common.feature#AWS に無い名前の関数・ロググループ・キューなどの情報を取得すると、存在しないリソースを伝えるエラーになる","name":"AWS に無い名前の関数・ロググループ・キューなどの情報を取得すると、存在しないリソースを伝えるエラーになる","status":"passed","testResultsByEnv":{"default":"3223305264a8a261269390fecb4ef3d5"}}

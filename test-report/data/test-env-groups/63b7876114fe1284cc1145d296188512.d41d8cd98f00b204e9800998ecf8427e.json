@@ -1,0 +1,1 @@
+{"id":"63b7876114fe1284cc1145d296188512.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/text-rules-src:features/pecot-text-lint.feature#コミットメッセージのコメント・本文・差分に違反があると、本文の違反だけを報告する","name":"コミットメッセージのコメント・本文・差分に違反があると、本文の違反だけを報告する","status":"passed","testResultsByEnv":{"default":"ecf0af59bdedff46e28cd5a0de80141e"}}

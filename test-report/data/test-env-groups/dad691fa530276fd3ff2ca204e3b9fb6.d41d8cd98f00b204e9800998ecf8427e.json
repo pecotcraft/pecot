@@ -1,0 +1,1 @@
+{"id":"dad691fa530276fd3ff2ca204e3b9fb6.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pr_check.feature#fork のブランチが push されていないと、remote の `fork` に push するように案内する","name":"fork のブランチが push されていないと、remote の `fork` に push するように案内する","status":"passed","testResultsByEnv":{"default":"19d6e01ddc9321265b943ea3beecd5fd"}}

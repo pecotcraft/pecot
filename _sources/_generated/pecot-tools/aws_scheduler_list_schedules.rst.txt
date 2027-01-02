@@ -1,0 +1,10 @@
+:iface-id: PT-AWS-SCHEDULER-LIST-SCHEDULES
+:iface-plugin: pecot-tools
+:iface-kind: MCP
+
+.. index:: aws_scheduler_list_schedules
+
+List schedules
+============================
+
+.. iface-defs:: pecot-tools PT-AWS-SCHEDULER-LIST-SCHEDULES

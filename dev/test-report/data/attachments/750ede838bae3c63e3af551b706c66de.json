@@ -1,0 +1,26 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "updated: worktree-bold-oak from origin/main"
+    },
+    {
+      "type": "text",
+      "text": "{\"deletedBranches\":[],\"restack\":[],\"currentBranch\":\"worktree-bold-oak\",\"warnings\":[\"deleting local branch feat/demo/12 failed: error: cannot delete branch 'feat/demo/12' used by worktree at '/tmp/pecot-parity-5dmhen/elsewhere'\"]}"
+    }
+  ],
+  "structuredContent": {
+    "deletedBranches": [],
+    "restack": [],
+    "currentBranch": "worktree-bold-oak",
+    "warnings": [
+      "deleting local branch feat/demo/12 failed: error: cannot delete branch 'feat/demo/12' used by worktree at '/tmp/pecot-parity-5dmhen/elsewhere'"
+    ]
+  }
+}

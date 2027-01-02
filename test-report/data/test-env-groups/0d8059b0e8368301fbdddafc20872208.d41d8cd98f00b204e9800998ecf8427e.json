@@ -1,0 +1,1 @@
+{"id":"0d8059b0e8368301fbdddafc20872208.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pecot-workflow-external-interface.feature#directory に存在しないディレクトリかファイルを指定すると、ツールを実行せずに失敗を返す","name":"directory に存在しないディレクトリかファイルを指定すると、ツールを実行せずに失敗を返す","status":"passed","testResultsByEnv":{"default":"6ababca0a12a4b2985b1b4589ba95bac"}}

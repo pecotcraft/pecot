@@ -1,0 +1,1 @@
+{"id":"562d7605c320ce7876900ea0419aac46.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/mcp/tools/tests/slide-sync.test.ts#slide_sync dir が相対パスなら、invalid-path のエラーを返す","name":"dir が相対パスなら、invalid-path のエラーを返す","status":"passed","testResultsByEnv":{"default":"4e61b3836e0d2a8a156c77e1bad7255a"}}

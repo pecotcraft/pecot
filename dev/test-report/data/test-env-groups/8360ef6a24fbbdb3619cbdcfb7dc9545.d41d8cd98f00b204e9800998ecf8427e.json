@@ -1,0 +1,1 @@
+{"id":"8360ef6a24fbbdb3619cbdcfb7dc9545.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-all-test.feature#CI の処理を変更した commit を main に追加すると、`ci:test-features` のシステム統合テストのシナリオだけを実行する","name":"CI の処理を変更した commit を main に追加すると、`ci:test-features` のシステム統合テストのシナリオだけを実行する","status":"passed","testResultsByEnv":{"default":"97f92e321fc3ae18f965fa5bd6803500"}}

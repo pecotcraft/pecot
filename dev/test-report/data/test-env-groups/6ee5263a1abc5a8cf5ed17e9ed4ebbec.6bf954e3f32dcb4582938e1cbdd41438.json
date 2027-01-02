@@ -1,0 +1,1 @@
+{"id":"6ee5263a1abc5a8cf5ed17e9ed4ebbec.6bf954e3f32dcb4582938e1cbdd41438","fullName":"tools.ci.tests.test_pages_previews#test_rejects_malformed_previews","name":"{\"../x\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"} は形が違うので、エラーで止める","status":"passed","testResultsByEnv":{"default":"53686c7422e9f37f7552208ea8589d11"}}

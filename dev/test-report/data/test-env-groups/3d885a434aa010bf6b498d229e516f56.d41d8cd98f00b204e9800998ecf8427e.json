@@ -1,0 +1,1 @@
+{"id":"3d885a434aa010bf6b498d229e516f56.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_pages_store#test_publish_summary_names_the_site_kind","name":"定義書を保管した場合は、概要に種類として「定義書」を表示する","status":"passed","testResultsByEnv":{"default":"c9b541120a84002abd46d551551808f8"}}

@@ -1,0 +1,1 @@
+{"id":"ff5108a83074ba409a43e5cbdd1dd070.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:features/pa-all-information-security.feature#ボードに欄を作成すると、GitHub の操作は、pecot 以外の action を、commit SHA で固定して実行する","name":"ボードに欄を作成すると、GitHub の操作は、pecot 以外の action を、commit SHA で固定して実行する","status":"passed","testResultsByEnv":{"default":"43a119699f1d1e7b8925502165f77f00"}}

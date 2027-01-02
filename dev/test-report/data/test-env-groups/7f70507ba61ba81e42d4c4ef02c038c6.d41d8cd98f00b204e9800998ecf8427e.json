@@ -1,0 +1,1 @@
+{"id":"7f70507ba61ba81e42d4c4ef02c038c6.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_report_generate#test_allure_failure_is_returned","name":"`allure generate` が失敗すると、その終了コードを返し、エラーを表示する","status":"passed","testResultsByEnv":{"default":"0d6c64f224cd1e6556254e1b78cd538e"}}

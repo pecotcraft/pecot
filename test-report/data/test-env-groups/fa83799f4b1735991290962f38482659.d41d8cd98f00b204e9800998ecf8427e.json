@@ -1,0 +1,1 @@
+{"id":"fa83799f4b1735991290962f38482659.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/interface/file-lint.test.ts#file_lint eslint の終わり方が 致命的なエラー なら、違反と言わずに lint しなかったことを返す","name":"eslint の終わり方が 致命的なエラー なら、違反と言わずに lint しなかったことを返す","status":"passed","testResultsByEnv":{"default":"487be525fbb50ce1fed9636647d98162"}}

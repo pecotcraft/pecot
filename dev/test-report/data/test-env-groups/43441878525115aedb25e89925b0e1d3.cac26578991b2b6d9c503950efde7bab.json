@@ -1,0 +1,1 @@
+{"id":"43441878525115aedb25e89925b0e1d3.cac26578991b2b6d9c503950efde7bab","fullName":"tools.ci.tests.test_publish_npm_workflow#test_dev_targets_rejects_unknown_arguments","name":"`dev-targets.mjs` は、引数が ['--bogus'] のとき、エラーで終了する","status":"passed","testResultsByEnv":{"default":"8383b378e3bee76b068b63834fad82be"}}

@@ -1,0 +1,26 @@
+{
+  "arguments": {
+    "log_group_name": "/aws/lambda/order-api",
+    "log_stream_names": [
+      "a"
+    ],
+    "log_stream_name_prefix": "2026/09"
+  },
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "log_stream_names and log_stream_name_prefix cannot be combined"
+      },
+      {
+        "type": "text",
+        "text": "{\"kind\":\"invalid-input\",\"detail\":\"log_stream_names and log_stream_name_prefix cannot be combined\"}"
+      }
+    ],
+    "structuredContent": {
+      "kind": "invalid-input",
+      "detail": "log_stream_names and log_stream_name_prefix cannot be combined"
+    },
+    "isError": true
+  }
+}

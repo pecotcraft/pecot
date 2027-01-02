@@ -1,0 +1,1 @@
+{"id":"053c5838a0fc4a0a2270f65bfb8c3f98.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/workflow-doctor.test.ts#workflow_doctor Git リポジトリの外の ディレクトリだと、git-unresolved の失敗を返す","name":"Git リポジトリの外の ディレクトリだと、git-unresolved の失敗を返す","status":"passed","testResultsByEnv":{"default":"0b24819deb6f327a5ca1c99dee772bcb"}}

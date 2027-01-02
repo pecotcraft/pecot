@@ -1,0 +1,1 @@
+{"id":"cdab85194c916be9048ecebf628afd0f.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:tools/ci/features/ci-all-information-security.feature#保管用のブランチが無いと、ブランチを作成して、main の実行が作成した開発版を保管する","name":"保管用のブランチが無いと、ブランチを作成して、main の実行が作成した開発版を保管する","status":"passed","testResultsByEnv":{"default":"d775b9880221e40e01693445fdc64670"}}

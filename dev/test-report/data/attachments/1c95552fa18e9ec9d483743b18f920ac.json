@@ -1,0 +1,24 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "set: active project to github.com_acme_1"
+    },
+    {
+      "type": "text",
+      "text": "{\"project\":\"github.com_acme_1\",\"configPath\":\"/tmp/pecot-common-kBaNND/.pecot/config/projects/github.com_acme_1.json\",\"change\":\"unchanged\",\"config_moved\":null}"
+    }
+  ],
+  "structuredContent": {
+    "project": "github.com_acme_1",
+    "configPath": "/tmp/pecot-common-kBaNND/.pecot/config/projects/github.com_acme_1.json",
+    "change": "unchanged",
+    "config_moved": null
+  }
+}

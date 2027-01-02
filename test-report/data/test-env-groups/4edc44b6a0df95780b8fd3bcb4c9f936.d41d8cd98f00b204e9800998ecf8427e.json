@@ -1,0 +1,1 @@
+{"id":"4edc44b6a0df95780b8fd3bcb4c9f936.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/session_finish.feature#remote に接続できないと、開発ブランチの pull の失敗を警告し、マージ済みのブランチを削除する","name":"remote に接続できないと、開発ブランチの pull の失敗を警告し、マージ済みのブランチを削除する","status":"passed","testResultsByEnv":{"default":"23b1a43dfd7af1d16f35f800443cbef4"}}

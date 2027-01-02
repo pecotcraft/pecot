@@ -1,0 +1,1 @@
+{"id":"bb2e3bb41434a63254fc238d7f780637.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-common.feature#CLAUDE_PROJECT_DIR が無いと、作業ディレクトリの Git リポジトリのルートを返す","name":"CLAUDE_PROJECT_DIR が無いと、作業ディレクトリの Git リポジトリのルートを返す","status":"passed","testResultsByEnv":{"default":"fe3ca36a5bf94ab51518a502d0727b92"}}

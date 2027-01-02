@@ -1,0 +1,4 @@
+[
+  "ci:test-features",
+  "ci:test-lib"
+]

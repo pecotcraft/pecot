@@ -1,0 +1,1 @@
+{"id":"6948ce77c8a5d4a9e3b6e651d691f437.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/commands/tests/session-finish.test.ts#手元のブランチの片付け PR のブランチがリリースブランチだと、開発ブランチに切り替え、リリースブランチと作業の記録を残す","name":"PR のブランチがリリースブランチだと、開発ブランチに切り替え、リリースブランチと作業の記録を残す","status":"passed","testResultsByEnv":{"default":"d244e2bdb1b652ea01c0ac688ef850ed"}}

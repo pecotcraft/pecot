@@ -1,0 +1,1 @@
+{"id":"de6278b304066bf2f0aab2e2465a5115.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/pr-check.test.ts#pr_check create・update の値 update で本文を省くと、本文を変更しないので、problem の無い結果を返す","name":"update で本文を省くと、本文を変更しないので、problem の無い結果を返す","status":"passed","testResultsByEnv":{"default":"34b4746a7137f11173c829e0fa2c7668"}}

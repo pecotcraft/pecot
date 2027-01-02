@@ -1,0 +1,1 @@
+{"id":"b0ea12a8f5a1e90df8eb6bde53631337.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_pages_release#test_git_reader_falls_back_to_the_old_path","name":"git のリーダーは、1 つ目のパスが存在しない commit では、2 つ目のパスを読む","status":"passed","testResultsByEnv":{"default":"56b85afb30c4b996b930a419378928a6"}}

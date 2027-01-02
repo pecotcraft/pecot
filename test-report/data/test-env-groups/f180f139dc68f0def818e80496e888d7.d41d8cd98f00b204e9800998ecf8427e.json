@@ -1,0 +1,1 @@
+{"id":"f180f139dc68f0def818e80496e888d7.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/living-docs-src:tests/explains.test.ts#explains NX_TASK_TARGET_TARGET が空の場合は、説明を Allure に送らない","name":"NX_TASK_TARGET_TARGET が空の場合は、説明を Allure に送らない","status":"passed","testResultsByEnv":{"default":"dcc01c64bef8c34892d1956012e9141c"}}

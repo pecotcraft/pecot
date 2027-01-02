@@ -1,0 +1,1 @@
+WARN: dependabot-plans.cjs が見つからないため version plan check を skip

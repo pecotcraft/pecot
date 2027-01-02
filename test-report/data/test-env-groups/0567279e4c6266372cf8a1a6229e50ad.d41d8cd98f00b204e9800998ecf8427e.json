@@ -1,0 +1,1 @@
+{"id":"0567279e4c6266372cf8a1a6229e50ad.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/living-docs-src:tests/attach.test.ts#attach Allure の reporter が動くテストスイートの中 対応表にない拡張子のファイルを渡すと、拡張子を含むメッセージで例外が発生する","name":"対応表にない拡張子のファイルを渡すと、拡張子を含むメッセージで例外が発生する","status":"passed","testResultsByEnv":{"default":"b7cb7c73848f6b7772401a71721cc0ae"}}

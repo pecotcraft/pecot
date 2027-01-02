@@ -1,0 +1,1 @@
+{"id":"211627b95f415c1a4809628464ad564e.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:tools/ci/features/ci-workflow-deploy-board-sync.feature#テスト用の AWS が 10000 秒の上限を拒否すると、Lambda のコードと設定が両方とも更新前の内容に戻る","name":"テスト用の AWS が 10000 秒の上限を拒否すると、Lambda のコードと設定が両方とも更新前の内容に戻る","status":"passed","testResultsByEnv":{"default":"0f896d2b71b4830b79d66f016b7567cb"}}

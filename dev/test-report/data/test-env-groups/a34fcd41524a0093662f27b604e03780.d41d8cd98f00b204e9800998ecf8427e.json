@@ -1,0 +1,1 @@
+{"id":"a34fcd41524a0093662f27b604e03780.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/two-repositories.test.ts#直下に 2 つのリポジトリがあるディレクトリ 片方のリポジトリの reviewer/ を保存先にして clone を実行すると、確認無しで許可する","name":"片方のリポジトリの reviewer/ を保存先にして clone を実行すると、確認無しで許可する","status":"passed","testResultsByEnv":{"default":"0403901d8d195f8d1b51fdbdedf95e49"}}

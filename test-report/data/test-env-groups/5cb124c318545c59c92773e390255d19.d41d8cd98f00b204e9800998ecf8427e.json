@@ -1,0 +1,1 @@
+{"id":"5cb124c318545c59c92773e390255d19.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/pecot-tools-external-interface.feature#インスタンスの名前 web-server を ID として指定すると、入力の誤りを伝えるエラーになる","name":"インスタンスの名前 web-server を ID として指定すると、入力の誤りを伝えるエラーになる","status":"passed","testResultsByEnv":{"default":"dd5af2901b056d5c7a8c90b3f9d1b19f"}}

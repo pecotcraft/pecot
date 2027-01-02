@@ -1,0 +1,1 @@
+{"id":"d3dc5a444242732c2f1c654547db5987.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-cli:src/mcp/tools/tests/aws-sso-login.test.ts#aws_sso_login 案内の確定を待つ上限より先にログインの制限時間に達したときは、timed-out を返す","name":"案内の確定を待つ上限より先にログインの制限時間に達したときは、timed-out を返す","status":"passed","testResultsByEnv":{"default":"bd8ba65fec589990dc4988bf9053ed85"}}

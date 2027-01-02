@@ -1,0 +1,1 @@
+{"id":"188cb2fa2569b04229b28f45d42e6520.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/mcp/tools/tests/slide-create.test.ts#slide_create project_dir が相対パスなら、実処理を呼ばずに invalid-path のエラーを返す","name":"project_dir が相対パスなら、実処理を呼ばずに invalid-path のエラーを返す","status":"passed","testResultsByEnv":{"default":"24ced9587cde2078975885a2b8dedc31"}}

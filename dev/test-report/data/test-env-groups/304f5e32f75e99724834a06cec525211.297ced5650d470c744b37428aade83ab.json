@@ -1,0 +1,1 @@
+{"id":"304f5e32f75e99724834a06cec525211.297ced5650d470c744b37428aade83ab","fullName":"tools.ci.tests.test_nx_affected_mapping#test_pecot_workflow_sources_list_every_directory_of_cli_node_src","name":"cli/src の .ts を持つディレクトリは、すべて pecot-workflow の sources の glob に載る","status":"passed","testResultsByEnv":{"default":"4bd9ef3f4a5a6f52ba691f85db1f79ef"}}

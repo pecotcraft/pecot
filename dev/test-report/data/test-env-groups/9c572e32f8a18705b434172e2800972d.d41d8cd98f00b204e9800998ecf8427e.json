@@ -1,0 +1,1 @@
+{"id":"9c572e32f8a18705b434172e2800972d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/pt-all-scale.feature#アカウントの確認を同時に 10 件受けると、同時に実行する操作を 4 件に制限し、10 件すべての結果を返す","name":"アカウントの確認を同時に 10 件受けると、同時に実行する操作を 4 件に制限し、10 件すべての結果を返す","status":"passed","testResultsByEnv":{"default":"3bc0b571b99001ce0b6c928128346ec7"}}

@@ -1,0 +1,1 @@
+{"id":"07b486eb5a0daaa9ceedd8b762aeb23e.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_release_workflow#test_land_shows_branch_delete_failure_output","name":"一時ブランチの削除に失敗すると、エラーの行を 1 つ表示し、git の出力も表示する","status":"passed","testResultsByEnv":{"default":"81b013b0700b93410856b859fdc02c49"}}

@@ -1,0 +1,1 @@
+{"id":"48ee16d36892ee7bd93a20b29c6a4531.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:features/test-features.feature#PR で 2 つのシナリオのうち 1 つを変更していると、変更したシナリオだけを実行する","name":"PR で 2 つのシナリオのうち 1 つを変更していると、変更したシナリオだけを実行する","status":"passed","testResultsByEnv":{"default":"24324201ce5cc3d2907a55d28a9e4800"}}

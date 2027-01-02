@@ -1,0 +1,1 @@
+{"id":"5efcbd7f1be167805778a06d4cf68141.b724881d2f47b1940cbe638bdf2d9e6e","fullName":".githooks.tests.test_check_tool_files#test_total_in_text_blocks","name":"plugins/p/cli/src/mcp/tests/server.test.ts に「// lists 3 tools」があると、行の番号と件数を出力して失敗で終わる","status":"passed","testResultsByEnv":{"default":"5c567b9779e1fbeefc941ccbf647042b"}}

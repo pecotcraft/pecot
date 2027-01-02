@@ -1,0 +1,1 @@
+{"id":"e497bd5334963135e0a7cef0748ee7be.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/devcontainer-image.feature#開発コンテナの定義を変更する PR を main にマージすると、公開済みの定義のイメージも build し直して公開する","name":"開発コンテナの定義を変更する PR を main にマージすると、公開済みの定義のイメージも build し直して公開する","status":"passed","testResultsByEnv":{"default":"f7e285763efb34d9868b5a5601bb73ba"}}

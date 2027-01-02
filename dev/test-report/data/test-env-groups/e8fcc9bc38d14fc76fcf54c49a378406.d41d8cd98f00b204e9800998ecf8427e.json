@@ -1,0 +1,1 @@
+{"id":"e8fcc9bc38d14fc76fcf54c49a378406.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:features/scenario-runs-command-eval.feature#Then に「返信に、PR の URL と、CI を待つことが書かれている」とだけ記載していると、モデルが採点する","name":"Then に「返信に、PR の URL と、CI を待つことが書かれている」とだけ記載していると、モデルが採点する","status":"passed","testResultsByEnv":{"default":"046e62f55aab5f0abbb6234bcd180e8d"}}

@@ -1,0 +1,20 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "generated evidence xlsx: /home/vscode/.cache/pecot/scenario-runs/20261231T165422-175c634b/work/evidence.xlsx (1 items; 0 annotations; 1 logs; 0 skipped)"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"result\",\"outPath\":\"/home/vscode/.cache/pecot/scenario-runs/20261231T165422-175c634b/work/evidence.xlsx\",\"items\":1,\"annotations\":0,\"logs\":1,\"skipped\":[]}"
+    }
+  ],
+  "structuredContent": {
+    "event": "result",
+    "outPath": "/home/vscode/.cache/pecot/scenario-runs/20261231T165422-175c634b/work/evidence.xlsx",
+    "items": 1,
+    "annotations": 0,
+    "logs": 1,
+    "skipped": []
+  }
+}

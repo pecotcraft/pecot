@@ -1,0 +1,1 @@
+{"id":"50e69e910bf6b898b5f1a1a255b5320e.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_nx_cache_server#test_real_nx_puts_then_replays_from_remote","name":"実際の nx は、1 回目の結果を PUT し、ローカルを分けた 2 回目はリモートから再生する","status":"passed","testResultsByEnv":{"default":"fe3cdf96e677f235aba58091d10d9309"}}

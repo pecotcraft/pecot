@@ -1,0 +1,1 @@
+{"id":"53db64be8799c95e2bd241380ff426b1.4fdd64b255de34a0d25c7ce2bc64c554","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-work-readiness.feature#前提の Issue が「別のリポジトリにあり、開いている」の状態だと、「別のリポジトリの Issue が開いている」という理由を返す","name":"前提の Issue が「別のリポジトリにあり、開いている」の状態だと、「別のリポジトリの Issue が開いている」という理由を返す","status":"passed","testResultsByEnv":{"default":"d1ee69a6f961fdc052587af18ad58af1"}}

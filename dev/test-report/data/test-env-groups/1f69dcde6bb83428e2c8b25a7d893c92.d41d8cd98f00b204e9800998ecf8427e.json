@@ -1,0 +1,1 @@
+{"id":"1f69dcde6bb83428e2c8b25a7d893c92.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/pt-mcp-aws-athena-start-query-execution.feature#データの検索と、テーブルと実行計画を調べるクエリを開始すると、開始したクエリの ID を返す","name":"データの検索と、テーブルと実行計画を調べるクエリを開始すると、開始したクエリの ID を返す","status":"passed","testResultsByEnv":{"default":"a5ecd3b5214c52ff7edc87ca18b71e78"}}

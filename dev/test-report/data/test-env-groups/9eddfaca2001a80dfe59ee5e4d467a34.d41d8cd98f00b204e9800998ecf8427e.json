@@ -1,0 +1,1 @@
+{"id":"9eddfaca2001a80dfe59ee5e4d467a34.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_fetch_pr_nx_cache#test_no_artifact_means_no_run","name":"artifact が存在しないと、run なしの理由を出力し、run_id を出力しない","status":"passed","testResultsByEnv":{"default":"3c675b099fb1dceff37c3eb3677d4745"}}

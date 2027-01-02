@@ -1,0 +1,1 @@
+{"id":"341d0c537c832689e7831c0c1f5083ad.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/slidev-assets-dev:scripts/eslint/slidev-pages-lint/tests/slide-splitter.test.ts#2 枚目のスライドの frontmatter に src があると、src の行番号を返す","name":"2 枚目のスライドの frontmatter に src があると、src の行番号を返す","status":"passed","testResultsByEnv":{"default":"065bfcf532d208f213d3157e09638117"}}

@@ -1,0 +1,25 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "CI_FAILED"
+    },
+    {
+      "type": "text",
+      "text": "{\"outcome\":\"CI_FAILED\",\"pull_request\":\"acme/app/7\",\"workflows_failed_to_start\":[\"deploy\"]}"
+    }
+  ],
+  "structuredContent": {
+    "outcome": "CI_FAILED",
+    "pull_request": "acme/app/7",
+    "workflows_failed_to_start": [
+      "deploy"
+    ]
+  }
+}

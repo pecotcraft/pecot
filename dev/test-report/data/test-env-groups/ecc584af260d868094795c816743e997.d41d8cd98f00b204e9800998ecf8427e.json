@@ -1,0 +1,1 @@
+{"id":"ecc584af260d868094795c816743e997.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_fetch_pr_nx_cache#test_merge_group_rejects_head_mismatch","name":"merge_group で PR の head の artifact が存在しないと、head 不一致の理由を出力する","status":"passed","testResultsByEnv":{"default":"f04542e8238e315ec5c770ca03d25d95"}}

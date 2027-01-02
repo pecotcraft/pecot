@@ -1,0 +1,1 @@
+{"id":"8c863959ed8e7fde1a50c9ab9be981c1.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-issue-check.feature#前提の Issue に PR が無いときに Ready を指定すると、Blocked を案内する","name":"前提の Issue に PR が無いときに Ready を指定すると、Blocked を案内する","status":"passed","testResultsByEnv":{"default":"6a7e8cffdcf920a9df595c7a0f5a0bf4"}}

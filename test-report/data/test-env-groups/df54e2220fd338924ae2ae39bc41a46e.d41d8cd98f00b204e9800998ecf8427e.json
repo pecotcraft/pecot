@@ -1,0 +1,1 @@
+{"id":"df54e2220fd338924ae2ae39bc41a46e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/aws_athena_start_query_execution.feature#引用符かコメントを閉じていないクエリと、空のクエリを開始すると、許可されていない操作として拒否する","name":"引用符かコメントを閉じていないクエリと、空のクエリを開始すると、許可されていない操作として拒否する","status":"passed","testResultsByEnv":{"default":"c3ebe530adf3937b33d65f26e11398d0"}}

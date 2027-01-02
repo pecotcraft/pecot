@@ -1,0 +1,1 @@
+{"id":"ee80c7f722057ebe5394fdd9a251d5c6.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/integration/commands/drawio-url-theme.test.ts#PNG の書体 図で使用しているテーマの書体を読み込めないと、その書体の名前だけを警告し、PNG の作成は成功にする","name":"図で使用しているテーマの書体を読み込めないと、その書体の名前だけを警告し、PNG の作成は成功にする","status":"passed","testResultsByEnv":{"default":"f3dded986b19a5a43c4fb34a31f5f4ac"}}

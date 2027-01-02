@@ -1,0 +1,1 @@
+{"id":"43b887416507c68ffff1657286508717.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-all-runtime-environment.feature#開発コンテナを作成すると、commit と push のときに実行される hook を導入する","name":"開発コンテナを作成すると、commit と push のときに実行される hook を導入する","status":"passed","testResultsByEnv":{"default":"a76dfe35b598121d38a9c8ef31e26e10"}}

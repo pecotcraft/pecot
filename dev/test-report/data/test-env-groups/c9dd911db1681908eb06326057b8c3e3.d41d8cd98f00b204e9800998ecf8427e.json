@@ -1,0 +1,1 @@
+{"id":"c9dd911db1681908eb06326057b8c3e3.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_dev_container#test_up_fails_without_container_id","name":"結果の JSON に containerId が存在しないと、up は失敗し、コンテナ ID を保存しない","status":"passed","testResultsByEnv":{"default":"25e4138282d33cdf0d8c464748a5a826"}}

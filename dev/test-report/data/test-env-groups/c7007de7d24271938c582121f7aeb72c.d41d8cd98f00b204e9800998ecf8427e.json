@@ -1,0 +1,1 @@
+{"id":"c7007de7d24271938c582121f7aeb72c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/pt-mcp-aws-sso-login-status.feature#ログインを開始する前にログインの状態を確認すると、入力の誤りを伝え、先にログインを開始するよう案内する","name":"ログインを開始する前にログインの状態を確認すると、入力の誤りを伝え、先にログインを開始するよう案内する","status":"passed","testResultsByEnv":{"default":"13f55e3f260d345296b63a212c71c40b"}}

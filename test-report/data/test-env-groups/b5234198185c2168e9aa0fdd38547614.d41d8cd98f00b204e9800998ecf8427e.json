@@ -1,0 +1,1 @@
+{"id":"b5234198185c2168e9aa0fdd38547614.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/slide_convert.feature#スライドのビルドに失敗しても、index.html と dist の利用者のファイルを変更しない","name":"スライドのビルドに失敗しても、index.html と dist の利用者のファイルを変更しない","status":"passed","testResultsByEnv":{"default":"e3308f05f42e5da926b2cbcaa02d489c"}}

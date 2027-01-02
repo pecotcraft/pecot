@@ -1,0 +1,1 @@
+{"id":"0507af6e368061a03f5a9007a878092d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-work-readiness.feature#前提の Issue がマージされた PR で閉じていると、着手できると判定する","name":"前提の Issue がマージされた PR で閉じていると、着手できると判定する","status":"passed","testResultsByEnv":{"default":"daae38f34c7ce141abf37ca54e1b4c1e"}}

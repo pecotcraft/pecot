@@ -1,0 +1,1 @@
+{"id":"3fdf61ba05fd2801a5941792fd70abdb.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/githooks-src:features/githooks-hook-feature-file.feature#main で削除済みのシナリオの番号 002 を、追加したシナリオに付与すると、003 を表示し、commit を中止する","name":"main で削除済みのシナリオの番号 002 を、追加したシナリオに付与すると、003 を表示し、commit を中止する","status":"passed","testResultsByEnv":{"default":"a976e0f211e68253323054bcf1602e89"}}

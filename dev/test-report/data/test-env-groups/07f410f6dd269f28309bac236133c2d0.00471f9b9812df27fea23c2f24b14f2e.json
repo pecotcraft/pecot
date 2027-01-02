@@ -1,0 +1,1 @@
+{"id":"07f410f6dd269f28309bac236133c2d0.00471f9b9812df27fea23c2f24b14f2e","fullName":"tools.ci.tests.test_report_workflow#test_side_decides_side","name":"workflow_dispatch で側の入力が release のとき、側を release に決める","status":"passed","testResultsByEnv":{"default":"da72cf6e03dccc63494f0dd75cd855c6"}}

@@ -1,0 +1,1 @@
+{"id":"709dd131979fcdb39de01893cc17d665.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/docs-site-src:tests/environment.test.ts#listed names 環境変数の名前 \"PECOT_GITHUB_*_TOKEN\" を検証すると、true を返す","name":"環境変数の名前 \"PECOT_GITHUB_*_TOKEN\" を検証すると、true を返す","status":"passed","testResultsByEnv":{"default":"84148ac85658291be2aa37238470ee6b"}}

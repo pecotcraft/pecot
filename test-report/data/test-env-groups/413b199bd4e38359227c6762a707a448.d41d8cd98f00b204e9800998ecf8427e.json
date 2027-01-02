@@ -1,0 +1,1 @@
+{"id":"413b199bd4e38359227c6762a707a448.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/docs-site-src:tests/validate.test.ts#validateRepository mcp_output mcp.output の最上位が閉じていない型だと、検証エラーにする","name":"mcp.output の最上位が閉じていない型だと、検証エラーにする","status":"passed","testResultsByEnv":{"default":"c4e6c2cb99418ef429c366d5f1d15f32"}}

@@ -1,0 +1,1 @@
+{"id":"f97de58c1f942056dda07e2ab3979710.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/aws_cloudwatch_get_metric_statistics.feature#キュー order-events の 2 時間の送信数を 1 時間ごとに取得すると、12 件と 30 件を返す","name":"キュー order-events の 2 時間の送信数を 1 時間ごとに取得すると、12 件と 30 件を返す","status":"passed","testResultsByEnv":{"default":"a248da7a0b6775e12381dabf9f753a31"}}

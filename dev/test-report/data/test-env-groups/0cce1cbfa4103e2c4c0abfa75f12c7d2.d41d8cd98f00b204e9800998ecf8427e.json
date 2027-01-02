@@ -1,0 +1,1 @@
+{"id":"0cce1cbfa4103e2c4c0abfa75f12c7d2.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/merge-trace.test.ts#マージ先のブランチをたどる判定 2 本のマージ済みの PR のうち 1 本が main へマージされている場合は、startable と判定する","name":"2 本のマージ済みの PR のうち 1 本が main へマージされている場合は、startable と判定する","status":"passed","testResultsByEnv":{"default":"e7a66d53a373586005a8f5d19b3540d2"}}

@@ -1,0 +1,1 @@
+{"id":"6fa617e6307d14c511857e72c9cfa552.a6bc06437380cdb68ba61df36cc8701a","fullName":"tools.ci.tests.test_allure_report_labels#test_layer_label_from_mark","name":"tools/docs-site/docs/tests/conftest.py の conftest は、テストのファイルに component_integration のマークがあると、layer に component-integration を付ける","status":"passed","testResultsByEnv":{"default":"3d6573480ba2ef7f19fe6e01c4cc3bef"}}

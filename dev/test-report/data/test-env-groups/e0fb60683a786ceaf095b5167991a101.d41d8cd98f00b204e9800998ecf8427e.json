@@ -1,0 +1,1 @@
+{"id":"e0fb60683a786ceaf095b5167991a101.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/workflow-doctor.test.ts#workflow_doctor 設定を読み取っておらず、対象のファイルも github-ops のファイルも無いと、両方の作成を案内する","name":"設定を読み取っておらず、対象のファイルも github-ops のファイルも無いと、両方の作成を案内する","status":"passed","testResultsByEnv":{"default":"81f346730e885b4743ec03113b406d8e"}}

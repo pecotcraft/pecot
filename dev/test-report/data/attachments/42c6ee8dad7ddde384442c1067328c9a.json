@@ -1,0 +1,19 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "slide_dev: reusing the running server http://localhost:37611"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"slide.dev.reused\",\"dir\":\"/home/vscode/.cache/pecot/scenario-runs/20270102T144924-2463bfe4/work/talk\",\"url\":\"http://localhost:37611\",\"port\":37611,\"reused\":true}"
+    }
+  ],
+  "structuredContent": {
+    "event": "slide.dev.reused",
+    "dir": "/home/vscode/.cache/pecot/scenario-runs/20270102T144924-2463bfe4/work/talk",
+    "url": "http://localhost:37611",
+    "port": 37611,
+    "reused": true
+  }
+}

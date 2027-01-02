@@ -1,0 +1,1 @@
+{"id":"721de4147a8fdd78e0fb24e256a641b0.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/pecot-tools-external-interface.feature#続きのページがある一覧を 1 件に制限して取得すると、件数を制限できるどの操作でも、続きのトークンを返す","name":"続きのページがある一覧を 1 件に制限して取得すると、件数を制限できるどの操作でも、続きのトークンを返す","status":"passed","testResultsByEnv":{"default":"e6dce2184137d026e647d007372e44ef"}}

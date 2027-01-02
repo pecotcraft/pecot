@@ -1,0 +1,1 @@
+{"id":"d997b62db46719019ea3ba327c3e9587.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/unit/infra/draft-ignore.test.ts#ignoreDrafts .gitignore を書き込めないと、失敗せずに理由を警告で報告する","name":".gitignore を書き込めないと、失敗せずに理由を警告で報告する","status":"passed","testResultsByEnv":{"default":"fa4a960fea6ada5be48e9994416b945d"}}

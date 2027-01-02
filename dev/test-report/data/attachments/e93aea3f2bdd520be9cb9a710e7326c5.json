@@ -1,0 +1,22 @@
+{
+  "arguments": {
+    "profile": "pecot"
+  },
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "aws_sts_get_caller_identity succeeded"
+      },
+      {
+        "type": "text",
+        "text": "{\"UserId\":\"AROA36MBPMTYDGXFKDLIH:GitHubActions\",\"Account\":\"821147165936\",\"Arn\":\"arn:aws:sts::821147165936:assumed-role/pecot-ci-aws-reader-actions/GitHubActions\"}"
+      }
+    ],
+    "structuredContent": {
+      "UserId": "AROA36MBPMTYDGXFKDLIH:GitHubActions",
+      "Account": "821147165936",
+      "Arn": "arn:aws:sts::821147165936:assumed-role/pecot-ci-aws-reader-actions/GitHubActions"
+    }
+  }
+}

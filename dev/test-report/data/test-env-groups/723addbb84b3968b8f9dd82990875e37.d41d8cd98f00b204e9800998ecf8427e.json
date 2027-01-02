@@ -1,0 +1,1 @@
+{"id":"723addbb84b3968b8f9dd82990875e37.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_pages_release#test_units_of_this_repo","name":"このリポの targets.json と nx.json とスキルから、5 つのリリース版の単位と、そのタグの形が決まる","status":"passed","testResultsByEnv":{"default":"1b819cdeff145a7f2d357d74433c6edb"}}

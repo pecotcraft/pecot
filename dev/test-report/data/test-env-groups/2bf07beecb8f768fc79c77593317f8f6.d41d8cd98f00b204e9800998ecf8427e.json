@@ -1,0 +1,1 @@
+{"id":"2bf07beecb8f768fc79c77593317f8f6.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-pr-restack.feature#GitHub が remote の子のブランチを書き換えていて、手元を一致させるだけのときも、子の PR の本文の保存し直しを案内する","name":"GitHub が remote の子のブランチを書き換えていて、手元を一致させるだけのときも、子の PR の本文の保存し直しを案内する","status":"passed","testResultsByEnv":{"default":"9079bb31aa790f49f2562de62c04f2e0"}}

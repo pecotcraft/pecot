@@ -1,0 +1,17 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "could not record the work Issue: [Errno 21] Is a directory: '/tmp/pecot-repo-4uiiSH/.pecot/state/.pecot-session-title'"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"other\",\"detail\":\"could not record the work Issue: [Errno 21] Is a directory: '/tmp/pecot-repo-4uiiSH/.pecot/state/.pecot-session-title'\"}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "other",
+    "detail": "could not record the work Issue: [Errno 21] Is a directory: '/tmp/pecot-repo-4uiiSH/.pecot/state/.pecot-session-title'"
+  },
+  "isError": true
+}

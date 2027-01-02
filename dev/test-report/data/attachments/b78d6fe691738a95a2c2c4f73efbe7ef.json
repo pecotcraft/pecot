@@ -1,0 +1,55 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "slide_convert: /home/vscode/.cache/pecot/scenario-runs/20270102T144639-26d33246/work/talk -> /home/vscode/.cache/pecot/scenario-runs/20270102T144639-26d33246/work/talk.pptx (40ms)"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"slide.convert.done\",\"input\":\"/home/vscode/.cache/pecot/scenario-runs/20270102T144639-26d33246/work/talk\",\"output\":\"/home/vscode/.cache/pecot/scenario-runs/20270102T144639-26d33246/work/talk.pptx\",\"durationMs\":40.17874699999811,\"warnings\":[],\"errors\":[],\"animationTimingRemovedSlides\":0,\"timings\":{\"scan\":2.493679000006523,\"phase1\":16.86640999998781,\"phase2\":0.35562399998889305,\"perSlide\":[{\"key\":\"1\",\"elapsedMs\":1,\"cache\":\"miss\"},{\"key\":\"2\",\"elapsedMs\":1,\"cache\":\"miss\"},{\"key\":\"3\",\"elapsedMs\":1,\"cache\":\"miss\"}],\"outer\":{\"cleanBuild\":0.20745799998985603,\"slidevBuild\":0.05323000001953915,\"pipeline\":24.159497000015108,\"mergeAndPostprocess\":15.595879000000423}},\"cache\":{\"enabled\":true,\"hits\":0,\"misses\":3,\"invalidated\":\"none\"}}"
+    }
+  ],
+  "structuredContent": {
+    "event": "slide.convert.done",
+    "input": "/home/vscode/.cache/pecot/scenario-runs/20270102T144639-26d33246/work/talk",
+    "output": "/home/vscode/.cache/pecot/scenario-runs/20270102T144639-26d33246/work/talk.pptx",
+    "durationMs": 40.17874699999811,
+    "warnings": [],
+    "errors": [],
+    "animationTimingRemovedSlides": 0,
+    "timings": {
+      "scan": 2.493679000006523,
+      "phase1": 16.86640999998781,
+      "phase2": 0.35562399998889305,
+      "perSlide": [
+        {
+          "key": "1",
+          "elapsedMs": 1,
+          "cache": "miss"
+        },
+        {
+          "key": "2",
+          "elapsedMs": 1,
+          "cache": "miss"
+        },
+        {
+          "key": "3",
+          "elapsedMs": 1,
+          "cache": "miss"
+        }
+      ],
+      "outer": {
+        "cleanBuild": 0.20745799998985603,
+        "slidevBuild": 0.05323000001953915,
+        "pipeline": 24.159497000015108,
+        "mergeAndPostprocess": 15.595879000000423
+      }
+    },
+    "cache": {
+      "enabled": true,
+      "hits": 0,
+      "misses": 3,
+      "invalidated": "none"
+    }
+  }
+}

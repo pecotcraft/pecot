@@ -1,0 +1,1 @@
+{"id":"edccc11d6317064547eb646c91d75054.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_board_sync#test_deploy_changes_nothing_when_install_fails","name":"依存のインストールに失敗すると、deploy-board-sync.sh は AWS を変更せずに終了する","status":"passed","testResultsByEnv":{"default":"810139159941a60dd838a7f880dd739f"}}

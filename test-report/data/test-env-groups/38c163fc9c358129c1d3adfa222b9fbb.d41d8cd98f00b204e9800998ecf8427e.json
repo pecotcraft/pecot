@@ -1,0 +1,1 @@
+{"id":"38c163fc9c358129c1d3adfa222b9fbb.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/living-docs-src:tests/eslint-scenario-steps.test.ts#test-scenario/steps valid 自分を呼ぶ再帰の関数も、1 回だけ読んで数える","name":"自分を呼ぶ再帰の関数も、1 回だけ読んで数える","status":"passed","testResultsByEnv":{"default":"848a7928ac8eeb8b7127d5c58ace938f"}}

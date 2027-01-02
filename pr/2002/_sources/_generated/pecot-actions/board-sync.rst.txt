@@ -1,0 +1,10 @@
+:iface-id: PA-ACTION-BOARD_SYNC
+:iface-plugin: pecot-actions
+:iface-kind: Action
+
+.. index:: pecotcraft/pecot/packages/pecot-actions/board-sync
+
+board sync
+====================
+
+.. iface-defs:: pecot-actions PA-BOARD-SYNC

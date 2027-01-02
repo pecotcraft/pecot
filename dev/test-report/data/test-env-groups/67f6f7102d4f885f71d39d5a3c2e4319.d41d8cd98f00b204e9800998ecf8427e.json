@@ -1,0 +1,1 @@
+{"id":"67f6f7102d4f885f71d39d5a3c2e4319.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/pt-mcp-aws-rds-describe-db-instances.feature#DB インスタンスの一覧を取得すると、order-db と report-db の構成と状態を返す","name":"DB インスタンスの一覧を取得すると、order-db と report-db の構成と状態を返す","status":"passed","testResultsByEnv":{"default":"35372b69686545802277800fdbf566d7"}}

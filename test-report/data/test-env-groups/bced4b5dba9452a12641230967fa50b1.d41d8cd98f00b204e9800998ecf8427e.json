@@ -1,0 +1,1 @@
+{"id":"bced4b5dba9452a12641230967fa50b1.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/infra/skills/tests/catalog.test.ts#loadBundledSkills 読み込みに失敗し、ディレクトリと理由を示す: SKILL.md に description が無い","name":"読み込みに失敗し、ディレクトリと理由を示す: SKILL.md に description が無い","status":"passed","testResultsByEnv":{"default":"59ccd15b0c215abfa7404231d433f5b8"}}

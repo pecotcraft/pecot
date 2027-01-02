@@ -1,0 +1,1 @@
+{"id":"7571702c9c0726133b9ddab6bc73295e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/project-check.test.ts#project_check 不足する欄と、pecot が使用しない欄の両方があると、結果の文に両方を記載する","name":"不足する欄と、pecot が使用しない欄の両方があると、結果の文に両方を記載する","status":"passed","testResultsByEnv":{"default":"25978b2d4de6d2a78489d27d21276540"}}

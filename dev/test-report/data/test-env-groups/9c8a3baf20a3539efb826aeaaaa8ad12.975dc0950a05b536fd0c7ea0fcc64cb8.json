@@ -1,0 +1,1 @@
+{"id":"9c8a3baf20a3539efb826aeaaaa8ad12.975dc0950a05b536fd0c7ea0fcc64cb8","fullName":"tools.ci.tests.test_claude_worktree_setup#test_skips_outside_claude_worktree","name":".claude/worktrees の外の worktree では setup.sh を実行しない","status":"passed","testResultsByEnv":{"default":"4b1d8eec5f8d35255289af543038d1d7"}}

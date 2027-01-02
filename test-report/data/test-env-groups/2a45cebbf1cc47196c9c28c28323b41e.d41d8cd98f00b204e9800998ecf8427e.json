@@ -1,0 +1,1 @@
+{"id":"2a45cebbf1cc47196c9c28c28323b41e.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:libs/actions/features/pecot-actions-external-interface.feature#PR に画像を添付すると、添付の完了とブランチの削除の要求の間隔が、1 秒以上になる","name":"PR に画像を添付すると、添付の完了とブランチの削除の要求の間隔が、1 秒以上になる","status":"passed","testResultsByEnv":{"default":"e4177d71b5fd8d52c863e7b5584c6085"}}

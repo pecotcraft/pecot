@@ -1,0 +1,3 @@
+GET
+https://viewer.diagrams.net/js/viewer-static.min.js
+{"accept":"*/*","user-agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.18 Safari/537.36","sec-ch-ua":"\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"HeadlessChrome\";v=\"158\"","sec-ch-ua-mobile":"?0","sec-ch-ua-platform":"\"Linux\""}

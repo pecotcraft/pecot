@@ -1,0 +1,19 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "wrote SVG to /tmp/pecotv-draft-files-JepWj5/repository/.pecotv/work/drawio/web-db.svg (PDF: /tmp/pecotv-draft-files-JepWj5/repository/.pecotv/work/drawio/web-db.pdf)"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"drawio.export.done\",\"file\":\"/tmp/pecotv-draft-files-JepWj5/repository/.pecotv/work/drawio/web-db.svg\",\"icons\":0,\"pdf\":\"/tmp/pecotv-draft-files-JepWj5/repository/.pecotv/work/drawio/web-db.pdf\",\"pdfFailed\":false}"
+    }
+  ],
+  "structuredContent": {
+    "event": "drawio.export.done",
+    "file": "/tmp/pecotv-draft-files-JepWj5/repository/.pecotv/work/drawio/web-db.svg",
+    "icons": 0,
+    "pdf": "/tmp/pecotv-draft-files-JepWj5/repository/.pecotv/work/drawio/web-db.pdf",
+    "pdfFailed": false
+  }
+}

@@ -1,0 +1,1 @@
+{"id":"6b2bb3e8cf95f9a140d2c88e46415a08.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_run_affected_tests#test_affected_fails_closed_when_graph_cannot_be_computed","name":"graph を取得できない場合は、nx を起動せずにエラーで止まる","status":"passed","testResultsByEnv":{"default":"1ed7a4d0082b2cb93d95174cf841ac15"}}

@@ -1,0 +1,1 @@
+error: /tmp/pytest-of-vscode/pytest-0/popen-gw3/test_reports_quote_left_open_a1/repo/tests/sample.bats:14: a quote, $(...), ${...} or heredoc is not closed by the end of the file; tests after this line are not checked

@@ -1,0 +1,1 @@
+{"id":"5b1eeae2d893a6428d006405c907dd57.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/docs-site-src:tests/definitions.test.ts#prose（人が書く欄の言語） prose が ja と en 以外の値だと、検証エラーにする","name":"prose が ja と en 以外の値だと、検証エラーにする","status":"passed","testResultsByEnv":{"default":"a5973f09e32b3620ab9c5f08df60c85f"}}

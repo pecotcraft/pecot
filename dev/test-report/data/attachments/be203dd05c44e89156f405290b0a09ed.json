@@ -1,0 +1,16 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"deletedBranches\":[],\"restack\":[],\"currentBranch\":\"feat/demo/12\",\"warnings\":[\"feat/demo/12 stays checked out: these files have uncommitted changes\\n  - README.md\\n  commit them on another branch or discard them, then call session_finish again\"]}"
+    }
+  ],
+  "structuredContent": {
+    "deletedBranches": [],
+    "restack": [],
+    "currentBranch": "feat/demo/12",
+    "warnings": [
+      "feat/demo/12 stays checked out: these files have uncommitted changes\n  - README.md\n  commit them on another branch or discard them, then call session_finish again"
+    ]
+  }
+}

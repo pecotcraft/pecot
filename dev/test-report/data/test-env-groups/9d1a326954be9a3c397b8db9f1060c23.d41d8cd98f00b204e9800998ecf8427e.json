@@ -1,0 +1,1 @@
+{"id":"9d1a326954be9a3c397b8db9f1060c23.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/commands/tests/session-finish.test.ts#手元のブランチの片付け 戻るブランチの決まらない worktree だと、手元のブランチを変更せずに警告する","name":"戻るブランチの決まらない worktree だと、手元のブランチを変更せずに警告する","status":"passed","testResultsByEnv":{"default":"28512266f9ebfa5b313f6044776bd003"}}

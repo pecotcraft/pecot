@@ -1,0 +1,1 @@
+{"id":"77922debb9671caed11cc6c9ab5894af.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/direct-hint-lint.test.ts#フラグ名の文字列を止める lint src/commands/project-activate.ts のパス 引数のテンプレートの固定部分 にフラグ名を書くと、lint が 1 件報告する","name":"引数のテンプレートの固定部分 にフラグ名を書くと、lint が 1 件報告する","status":"passed","testResultsByEnv":{"default":"a1e6661b3367fe2c659309fa0b0c4db4"}}

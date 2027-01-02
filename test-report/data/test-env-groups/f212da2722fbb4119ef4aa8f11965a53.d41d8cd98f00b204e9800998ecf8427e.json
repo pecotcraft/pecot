@@ -1,0 +1,1 @@
+{"id":"f212da2722fbb4119ef4aa8f11965a53.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/workflow_doctor.feature#App の鍵が登録されていないと、組織の鍵の公開先を変更する手順と、App を作成する手順を報告する","name":"App の鍵が登録されていないと、組織の鍵の公開先を変更する手順と、App を作成する手順を報告する","status":"passed","testResultsByEnv":{"default":"814fd11a0687ae518d1ff9ed2fc3941a"}}

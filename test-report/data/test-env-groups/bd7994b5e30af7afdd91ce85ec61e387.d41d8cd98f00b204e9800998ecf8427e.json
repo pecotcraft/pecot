@@ -1,0 +1,1 @@
+{"id":"bd7994b5e30af7afdd91ce85ec61e387.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:features/workflow-core-data.feature#2 件の Issue が互いを前提にしていると、循環している Issue を返す","name":"2 件の Issue が互いを前提にしていると、循環している Issue を返す","status":"passed","testResultsByEnv":{"default":"048b8562858869ec5fd9d14d4de69cab"}}

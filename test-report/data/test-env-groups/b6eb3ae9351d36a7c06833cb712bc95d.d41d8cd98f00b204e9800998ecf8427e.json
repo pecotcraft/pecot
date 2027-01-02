@@ -1,0 +1,1 @@
+{"id":"b6eb3ae9351d36a7c06833cb712bc95d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:features/workflow-core-data.feature#マージを待つ前提として本文に記載した Issue がレビュー中だと、着手できないと判定する","name":"マージを待つ前提として本文に記載した Issue がレビュー中だと、着手できないと判定する","status":"passed","testResultsByEnv":{"default":"a01df2350403283ed2647ce3e65c3a60"}}

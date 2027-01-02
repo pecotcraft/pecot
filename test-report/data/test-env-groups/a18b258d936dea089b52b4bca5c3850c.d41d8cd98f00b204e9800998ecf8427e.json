@@ -1,0 +1,1 @@
+{"id":"a18b258d936dea089b52b4bca5c3850c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/infra/github/tests/client-mutation-interval.test.ts#変更の要求の間隔 間隔を指定しないクライアントは、変更の要求の前に待たない","name":"間隔を指定しないクライアントは、変更の要求の前に待たない","status":"passed","testResultsByEnv":{"default":"e4f74b1d86caf4133e3a0b413ae11ee9"}}

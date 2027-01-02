@@ -1,0 +1,1 @@
+{"id":"4183ead14ae441290f4f3004bacb2df2.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_bats_report#test_load_failure_is_broken","name":"bats がファイルを読み込めないと、題「読み込む」の broken の結果を書く","status":"passed","testResultsByEnv":{"default":"61492dd4e19fe231ea26451ee1a3f082"}}

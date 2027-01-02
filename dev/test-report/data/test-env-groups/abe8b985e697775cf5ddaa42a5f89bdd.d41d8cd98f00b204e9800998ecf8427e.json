@@ -1,0 +1,1 @@
+{"id":"abe8b985e697775cf5ddaa42a5f89bdd.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_nx_affected_mapping#test_lint_defs_reads_the_definitions_of_every_plugin","name":"lint-defs は、すべてのプラグインの定義書を入力に宣言している","status":"passed","testResultsByEnv":{"default":"4926f98efa3732b6a30ebf6ca2f2081d"}}

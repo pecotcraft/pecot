@@ -1,0 +1,1 @@
+{"id":"9cbeb13436dcb5f3ff9ec48c481d35f4.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/pr-restack.test.ts#pr_restack MCP の data マージの後のスタックし直しで失われる変更 3 段のスタックの下の 2 つの PR が順に開発ブランチへマージされていると、スタックし直す","name":"3 段のスタックの下の 2 つの PR が順に開発ブランチへマージされていると、スタックし直す","status":"passed","testResultsByEnv":{"default":"f424ee0a390ad06a56db6d1cd4d12e48"}}

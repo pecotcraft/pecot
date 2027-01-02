@@ -1,0 +1,4 @@
+w-ready
+=======
+
+.. iface-skill:: pecot-workflow w-ready

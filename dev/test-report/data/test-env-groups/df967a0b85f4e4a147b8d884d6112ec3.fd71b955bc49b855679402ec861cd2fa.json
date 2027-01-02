@@ -1,0 +1,1 @@
+{"id":"df967a0b85f4e4a147b8d884d6112ec3.fd71b955bc49b855679402ec861cd2fa","fullName":"tools.ci.tests.test_report_generate#test_bad_sources_stop_with_a_message","name":"材料の形式が short-commit のとき、メッセージを表示して失敗する","status":"passed","testResultsByEnv":{"default":"51bdf9adb2af5f9db71838068008497a"}}

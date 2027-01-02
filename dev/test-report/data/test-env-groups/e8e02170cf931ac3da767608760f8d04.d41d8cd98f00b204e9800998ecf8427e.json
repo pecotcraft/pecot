@@ -1,0 +1,1 @@
+{"id":"e8e02170cf931ac3da767608760f8d04.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_ruleset_main#test_required_contexts_are_ci_and_codeql_jobs","name":"必須のステータスチェックは、ci.yml の 2 つの job と、codeql.yml の言語ごとの解析だけにする","status":"passed","testResultsByEnv":{"default":"4eb5595d9aee54dea3e020b72cd56584"}}

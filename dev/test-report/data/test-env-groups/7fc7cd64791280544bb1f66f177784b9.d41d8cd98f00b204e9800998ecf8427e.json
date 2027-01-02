@@ -1,0 +1,1 @@
+{"id":"7fc7cd64791280544bb1f66f177784b9.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/docs-site-src:tests/cli.test.ts#validate 引数 [\"validate\",\"--bogus\",\"x\"] を渡すと、使い方を出力し、2 で終了する","name":"引数 [\"validate\",\"--bogus\",\"x\"] を渡すと、使い方を出力し、2 で終了する","status":"passed","testResultsByEnv":{"default":"25c65244fe9890f9c918501a23bc0ca2"}}

@@ -1,0 +1,1 @@
+{"id":"fa03a06993121c33ac3280082fb7ec2d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pv-mcp-slide-sync.feature#利用者が vite.config.ts を編集していると、現在の内容に更新し、追加の設定を記述するファイルを案内する","name":"利用者が vite.config.ts を編集していると、現在の内容に更新し、追加の設定を記述するファイルを案内する","status":"passed","testResultsByEnv":{"default":"38cea128a2b3a0aa08a1678d0b9de1a9"}}

@@ -1,0 +1,1 @@
+{"id":"ff379c6cd96eb61ed604deafe6f96395.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_cloud_setup#test_second_run_keeps_same_result","name":"2 度実行しても、1 度目と同じリンクと npmrc のままで、終了コード 0 で終わる","status":"passed","testResultsByEnv":{"default":"73696e4ff1934c622f341dbaeccbc1c9"}}

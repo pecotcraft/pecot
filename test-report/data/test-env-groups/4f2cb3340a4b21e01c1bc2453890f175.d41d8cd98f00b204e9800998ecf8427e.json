@@ -1,0 +1,1 @@
+{"id":"4f2cb3340a4b21e01c1bc2453890f175.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pr_check.feature#スタックしたブランチが remote と異なっていると、ブランチをスタックし直すように案内する","name":"スタックしたブランチが remote と異なっていると、ブランチをスタックし直すように案内する","status":"passed","testResultsByEnv":{"default":"12b8c8fea98b9c45a735b0858df03769"}}

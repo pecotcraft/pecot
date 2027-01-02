@@ -1,0 +1,1 @@
+{"id":"0fdc22f886b73b7f770c13fbe686a385.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/commands/tests/project-list.test.ts#使用するボードを決定できない理由 .active が projects/ の外の誤った設定ファイルを指すと、その誤りを理由として返す","name":".active が projects/ の外の誤った設定ファイルを指すと、その誤りを理由として返す","status":"passed","testResultsByEnv":{"default":"8f9a6313b1de5335787908c1417283ef"}}

@@ -1,0 +1,1 @@
+{"id":"9cc0c4e4c4f2e83ae9e49b9821292904.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_check_ci_result#test_lanes_failure","name":"lanes の結果が failure だと、ジョブがすべて成功でも失敗で終わる","status":"passed","testResultsByEnv":{"default":"d6205aa6dbd090b9bf5c2ea6cf2f332c"}}

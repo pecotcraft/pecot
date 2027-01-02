@@ -1,0 +1,1 @@
+{"id":"a51372487131d0b7b81e780e695cce24.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/infra/github/tests/client.test.ts#executeGraphql 403 で errors に rate limit のとき、RateLimitStop が発生する","name":"403 で errors に rate limit のとき、RateLimitStop が発生する","status":"passed","testResultsByEnv":{"default":"be2168c0e35df50778b515ef4ecd16f0"}}

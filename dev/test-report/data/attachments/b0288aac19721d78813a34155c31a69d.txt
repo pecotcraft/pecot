@@ -1,0 +1,12 @@
+....F.
+
+Failed scenarios:
+  1) 失敗する例 # features/sample.feature:4
+       Then 失敗する # features/steps/assert/sample.ts:5
+           Error: 失敗する例
+               at AssertWorld.fail (/tmp/ci-features-xWNMwe/repository/tools/living-docs/features/steps/assert/sample.ts:4:28)
+
+1 hook (1 passed)
+1 scenario (1 failed)
+5 steps (4 passed, 1 failed)
+0m 0.015s (0m 0.001s executing your code)

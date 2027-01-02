@@ -1,0 +1,1 @@
+{"id":"828989efc6051c20bf0b0ca6c345b192.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_pages_release#test_units_include_plugins_with_skills","name":"targets.json に無いプラグインも、スキルがあると単位になる","status":"passed","testResultsByEnv":{"default":"cca2ce2e6e4199ea03c7aa1dfb1e634e"}}

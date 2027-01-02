@@ -1,0 +1,1 @@
+{"id":"852572773701cab4682c4dc46d81ff34.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/mcp/tools/tests/slide-convert.test.ts#slide_convert project_dir と out_path が相対パスなら、両方をまとめて invalid-path のエラーにする","name":"project_dir と out_path が相対パスなら、両方をまとめて invalid-path のエラーにする","status":"passed","testResultsByEnv":{"default":"620e570131053596ec635f81c65823d5"}}

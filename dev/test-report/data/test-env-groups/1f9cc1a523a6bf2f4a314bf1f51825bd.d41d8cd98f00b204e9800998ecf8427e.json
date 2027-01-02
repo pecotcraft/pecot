@@ -1,0 +1,1 @@
+{"id":"1f9cc1a523a6bf2f4a314bf1f51825bd.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pv-mcp-file-lint.feature#リポジトリのルートの .textlintignore に記載された文書を作成すると、エージェントに何も通知しない","name":"リポジトリのルートの .textlintignore に記載された文書を作成すると、エージェントに何も通知しない","status":"passed","testResultsByEnv":{"default":"3403a183a0f70a0b8c76041869ca54c5"}}

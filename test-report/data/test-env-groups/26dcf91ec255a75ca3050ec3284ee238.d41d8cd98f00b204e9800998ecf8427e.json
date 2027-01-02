@@ -1,0 +1,1 @@
+{"id":"26dcf91ec255a75ca3050ec3284ee238.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/project-activate.test.ts#project_activate Status のフィールドが存在しないボードを同期すると、fields.status を書かない","name":"Status のフィールドが存在しないボードを同期すると、fields.status を書かない","status":"passed","testResultsByEnv":{"default":"8e33a0abfc2072c197c6c5ae59cc8cdf"}}

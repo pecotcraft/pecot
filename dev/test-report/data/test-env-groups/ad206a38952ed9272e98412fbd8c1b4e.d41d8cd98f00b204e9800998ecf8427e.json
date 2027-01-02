@@ -1,0 +1,1 @@
+{"id":"ad206a38952ed9272e98412fbd8c1b4e.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-session-finish.feature#利用者が `main` をチェックアウトした後に片付けても、マージされた PR の変更が手元の `main` に反映される","name":"利用者が `main` をチェックアウトした後に片付けても、マージされた PR の変更が手元の `main` に反映される","status":"passed","testResultsByEnv":{"default":"4a1366cdfd984d961691d2ad826cfb4c"}}

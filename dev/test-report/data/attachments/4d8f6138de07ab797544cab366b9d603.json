@@ -1,0 +1,25 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "created: /tmp/pecot-doubles-oOm81E/demo/pages/body.html"
+    },
+    {
+      "type": "text",
+      "text": "{\"pages\":[\"/tmp/pecot-doubles-oOm81E/demo/pages/body.html\",\"/tmp/pecot-doubles-oOm81E/demo/pages/plan.html\"],\"run_url\":\"https://github.com/acme/demo/actions/runs/5\"}"
+    }
+  ],
+  "structuredContent": {
+    "pages": [
+      "/tmp/pecot-doubles-oOm81E/demo/pages/body.html",
+      "/tmp/pecot-doubles-oOm81E/demo/pages/plan.html"
+    ],
+    "run_url": "https://github.com/acme/demo/actions/runs/5"
+  }
+}

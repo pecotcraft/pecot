@@ -1,0 +1,1 @@
+{"id":"d2a68ccd7c64738e08557d69c862c313.3325b0a98499b906e5a86c42c8f96e26","fullName":"tools.ci.tests.test_pages_store#test_publish_report_option_errors","name":"レポートの `publish` に不正なオプション {'kind': 'other'} を渡すと、kind に関する例外が発生する","status":"passed","testResultsByEnv":{"default":"81361e246dcd107180cb9657640ce3c3"}}

@@ -1,0 +1,22 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"deletedBranches\":[],\"restack\":[],\"currentBranch\":\"feat/demo/12\",\"warnings\":[\"feat/demo/12 is not deleted: it has commits that are not in PR #21\\n  - fae2a2a 誤字を修正する\\n  move them to another branch, or delete the branch with git branch -D if they are not needed, then call session_finish again\"]}"
+    }
+  ],
+  "structuredContent": {
+    "deletedBranches": [],
+    "restack": [],
+    "currentBranch": "feat/demo/12",
+    "warnings": [
+      "feat/demo/12 is not deleted: it has commits that are not in PR #21\n  - fae2a2a 誤字を修正する\n  move them to another branch, or delete the branch with git branch -D if they are not needed, then call session_finish again"
+    ]
+  }
+}

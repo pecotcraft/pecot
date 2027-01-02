@@ -1,0 +1,1 @@
+{"id":"f6cdb3698f4e7d301357e307785671ba.d47cda5a9137c2b17172d44c109dadb9","fullName":"tools.ci.tests.test_nx_affected_mapping#test_skill_body_change_runs_skills_lane","name":"plugins/pecot-workflow/cli/src/main.ts を変更すると、pecot-workflow:test-skills テストスイートが再実行される","status":"passed","testResultsByEnv":{"default":"fab0ead2d4e65363264ed486d74c6c4f"}}

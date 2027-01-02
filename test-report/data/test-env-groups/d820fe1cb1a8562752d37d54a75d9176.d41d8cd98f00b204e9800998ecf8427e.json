@@ -1,0 +1,1 @@
+{"id":"d820fe1cb1a8562752d37d54a75d9176.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:libs/actions/features/pecot-review.feature#指摘の一覧が無いことを知らせるコメントだけがある PR に commit を push すると、PR をもう一度レビューする","name":"指摘の一覧が無いことを知らせるコメントだけがある PR に commit を push すると、PR をもう一度レビューする","status":"passed","testResultsByEnv":{"default":"287ee6bd18b72528acb664d23d57791a"}}

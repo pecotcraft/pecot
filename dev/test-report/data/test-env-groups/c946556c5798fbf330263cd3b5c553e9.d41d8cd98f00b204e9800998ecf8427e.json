@@ -1,0 +1,1 @@
+{"id":"c946556c5798fbf330263cd3b5c553e9.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/mcp/tools/tests/drawio-create.test.ts#drawio_create 相対パスは実処理を呼ばずに invalid-path で返す","name":"相対パスは実処理を呼ばずに invalid-path で返す","status":"passed","testResultsByEnv":{"default":"c37bc6d57f823b529bf0c16050ec5431"}}

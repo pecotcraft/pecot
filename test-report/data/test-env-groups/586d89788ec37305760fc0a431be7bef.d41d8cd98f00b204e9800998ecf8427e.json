@@ -1,0 +1,1 @@
+{"id":"586d89788ec37305760fc0a431be7bef.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:features/workflow-core-external-interface.feature#remote の子ブランチの先頭が、ツールが確認したコミットと異なると、push を拒否する","name":"remote の子ブランチの先頭が、ツールが確認したコミットと異なると、push を拒否する","status":"passed","testResultsByEnv":{"default":"595b294e3a89b70dddf7d0d3dcb26c5b"}}

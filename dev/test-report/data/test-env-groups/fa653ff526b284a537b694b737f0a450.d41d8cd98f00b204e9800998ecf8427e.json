@@ -1,0 +1,1 @@
+{"id":"fa653ff526b284a537b694b737f0a450.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_release_workflow#test_summary_stays_under_one_mebibyte","name":"ログが非常に大きくても、サマリーは 1 MiB 未満に収める","status":"passed","testResultsByEnv":{"default":"bd2f701cafe9376cebca581d5dab12f9"}}

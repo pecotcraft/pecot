@@ -1,0 +1,1 @@
+{"id":"39e87862c60699e5fa7138c98a47e45c.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:packages/pecot-actions/features/pa-action-common.feature#REST API のレート制限の残りが 0 だと、alert の一覧を取得せずに、tracker-sync の step は失敗する","name":"REST API のレート制限の残りが 0 だと、alert の一覧を取得せずに、tracker-sync の step は失敗する","status":"passed","testResultsByEnv":{"default":"d5b8bc566fdcb6820f72ee776af1891c"}}

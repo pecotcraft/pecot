@@ -1,0 +1,1 @@
+{"id":"ada66c5af500153dc6f4fad6ff093227.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/unit/infra/draft-ignore.test.ts#ignoreDrafts 作成する .gitignore の内容が、フックのスクリプトの定義と一致する","name":"作成する .gitignore の内容が、フックのスクリプトの定義と一致する","status":"passed","testResultsByEnv":{"default":"d4d0f60dd38e44debd2dab2763c25d50"}}

@@ -1,0 +1,1 @@
+{"id":"e5cb3b5efd1e1968e2e66c5a0196f785.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:libs/actions/features/board-sync.feature#GitHub がカードの一覧の要求に 502 のエラーを 1 回返すと、一覧の要求を再送し、カードを Ready の列に移動する","name":"GitHub がカードの一覧の要求に 502 のエラーを 1 回返すと、一覧の要求を再送し、カードを Ready の列に移動する","status":"passed","testResultsByEnv":{"default":"76cd78bcf1d595806d3f30221d098e69"}}

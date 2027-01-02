@@ -1,0 +1,1 @@
+{"id":"2f1bfea16aa46bc2ca9d0b5893240b4c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/docs-site-src:tests/output-shape.test.ts#pecot-tools の mcp.output PT-AWS-ECR-DESCRIBE-IMAGES の mcp.output の最上位に、独自の入れ物の名前が含まれていない","name":"PT-AWS-ECR-DESCRIBE-IMAGES の mcp.output の最上位に、独自の入れ物の名前が含まれていない","status":"passed","testResultsByEnv":{"default":"b8f9b4e9b78797d515ea727d63fbdfec"}}

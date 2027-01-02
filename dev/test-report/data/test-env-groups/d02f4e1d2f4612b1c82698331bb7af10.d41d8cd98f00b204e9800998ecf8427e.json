@@ -1,0 +1,1 @@
+{"id":"d02f4e1d2f4612b1c82698331bb7af10.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:tests/interface/github-ops/attach.test.ts#github ops pr-attach の再実行で、本文に参照がある画像だけを添付し、ほかの画像の名前を警告する","name":"pr-attach の再実行で、本文に参照がある画像だけを添付し、ほかの画像の名前を警告する","status":"passed","testResultsByEnv":{"default":"3a897b764e5feb01799927c2199507b3"}}

@@ -1,0 +1,1 @@
+{"id":"b43a7708421d674d2ccdbc6debae2f21.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:libs/actions/features/pecot-github-ops.feature#ボードに欄を作成すると、app の job だけが実行され、GitHub App のトークンで欄が作成される","name":"ボードに欄を作成すると、app の job だけが実行され、GitHub App のトークンで欄が作成される","status":"passed","testResultsByEnv":{"default":"8402e26a9e163af5078e6ca54c6d65a7"}}

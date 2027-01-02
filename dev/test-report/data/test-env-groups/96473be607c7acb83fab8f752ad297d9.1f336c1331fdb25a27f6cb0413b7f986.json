@@ -1,0 +1,1 @@
+{"id":"96473be607c7acb83fab8f752ad297d9.1f336c1331fdb25a27f6cb0413b7f986","fullName":".githooks.tests.test_check_features#test_stops_a_development_tool_identifier_out_of_format","name":"開発ツールの .feature にシナリオの識別子を付与した要件があると、その行を表示して止める","status":"passed","testResultsByEnv":{"default":"a8a4b477f477c652b1b3cdc19809e3ee"}}

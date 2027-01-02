@@ -1,0 +1,1 @@
+{"id":"17cc803bdc116bc42c1706231de11160.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/pr-attachment-render.test.ts#pr_attachment_render 起動が 422 になる と、ページを保存せずに repo-setting-missing の失敗を返す","name":"起動が 422 になる と、ページを保存せずに repo-setting-missing の失敗を返す","status":"passed","testResultsByEnv":{"default":"2a89fca1118fe542b809b0183ed8d44d"}}

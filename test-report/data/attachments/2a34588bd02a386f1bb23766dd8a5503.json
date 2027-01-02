@@ -1,0 +1,16 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "DEQUEUED"
+    },
+    {
+      "type": "text",
+      "text": "{\"outcome\":\"DEQUEUED\",\"pull_request\":\"acme/demo/7\"}"
+    }
+  ],
+  "structuredContent": {
+    "outcome": "DEQUEUED",
+    "pull_request": "acme/demo/7"
+  }
+}

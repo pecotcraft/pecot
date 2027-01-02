@@ -1,0 +1,1 @@
+{"id":"e496c0e1ba0757d952725641b0171186.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-project-activate.feature#`Ready` の列が無いボードを指定すると、`Ready` の不足を返し、`project_check` を案内する","name":"`Ready` の列が無いボードを指定すると、`Ready` の不足を返し、`project_check` を案内する","status":"passed","testResultsByEnv":{"default":"f2d4c499433432ccc0ae0651ad16d1bb"}}

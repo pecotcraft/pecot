@@ -1,0 +1,1 @@
+{"id":"9436511f550f49a27b0a7394c2d7e6a9.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_pages_workflows#test_checkout_refs_come_from_github_not_step_outputs","name":"checkout の参照は、step の出力ではなく github のコンテキストから取得する","status":"passed","testResultsByEnv":{"default":"0b04f73147b6cf5b411189340808c1a3"}}

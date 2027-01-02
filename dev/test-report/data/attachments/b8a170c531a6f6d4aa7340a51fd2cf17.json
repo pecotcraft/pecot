@@ -1,0 +1,21 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "pullNumber: create_pull_request creates a new PR and takes no pullNumber; use method update to rewrite a PR"
+    },
+    {
+      "type": "text",
+      "text": "{\"problems\":[{\"field\":\"pullNumber\",\"code\":\"unexpected\",\"message\":\"create_pull_request creates a new PR and takes no pullNumber; use method update to rewrite a PR\"}]}"
+    }
+  ],
+  "structuredContent": {
+    "problems": [
+      {
+        "field": "pullNumber",
+        "code": "unexpected",
+        "message": "create_pull_request creates a new PR and takes no pullNumber; use method update to rewrite a PR"
+      }
+    ]
+  }
+}

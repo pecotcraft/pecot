@@ -1,0 +1,1 @@
+{"id":"27913547d8dda34d2ccf8f5426500d97.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-tools:test-release tools/ci/tests/mcp-publish-common.bats#npm キャッシュの opt-in が相対パスだと、変数名を示して exit 1 になる","name":"npm キャッシュの opt-in が相対パスだと、変数名を示して exit 1 になる","status":"passed","testResultsByEnv":{"default":"d238435903fa08841459e30897e0f7ab"}}

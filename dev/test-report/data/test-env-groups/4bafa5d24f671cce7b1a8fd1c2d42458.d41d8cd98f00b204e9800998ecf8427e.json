@@ -1,0 +1,1 @@
+{"id":"4bafa5d24f671cce7b1a8fd1c2d42458.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pv-mcp-evidence-create.feature#存在しない画像と WebP の画像だけを指定すると、xlsx を作成せずにエラーを返す","name":"存在しない画像と WebP の画像だけを指定すると、xlsx を作成せずにエラーを返す","status":"passed","testResultsByEnv":{"default":"5cb7982cc2ae8d80a2f92e3318957bdc"}}

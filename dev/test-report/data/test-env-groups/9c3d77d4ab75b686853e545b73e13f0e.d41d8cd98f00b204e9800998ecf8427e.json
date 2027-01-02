@@ -1,0 +1,1 @@
+{"id":"9c3d77d4ab75b686853e545b73e13f0e.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-pr-restack.feature#親のブランチに commit が追加されていないと、ブランチを変更せずに up-to-date を返す","name":"親のブランチに commit が追加されていないと、ブランチを変更せずに up-to-date を返す","status":"passed","testResultsByEnv":{"default":"0823f8ad5855d60ccd7ae0cee1744cde"}}

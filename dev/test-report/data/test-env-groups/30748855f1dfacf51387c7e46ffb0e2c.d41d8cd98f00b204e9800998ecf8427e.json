@@ -1,0 +1,1 @@
+{"id":"30748855f1dfacf51387c7e46ffb0e2c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/text-rules-src:tests/masked-source.test.ts#コード・HTML のタグ・HTML のコメントの中の違反 空のコメント <!--> の後ろに違反があると、違反の位置を返す","name":"空のコメント <!--> の後ろに違反があると、違反の位置を返す","status":"passed","testResultsByEnv":{"default":"e7a85982bb40fdd76ffcaa5b397c3d1a"}}

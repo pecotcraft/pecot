@@ -1,0 +1,1 @@
+{"id":"fa3befb08933270b7d6bd6250c0bf086.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_nx_cache_server#test_concurrent_puts_one_wins","name":"同じ hash への PUT が同時に 8 件あっても、成功するのは 1 件だけにする","status":"passed","testResultsByEnv":{"default":"2a19b94c63528bd999784a403c0df9c8"}}

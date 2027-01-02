@@ -1,0 +1,4 @@
+text-rules
+====================
+
+.. iface-project:: text-rules

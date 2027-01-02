@@ -1,0 +1,2 @@
+/tmp/pecot-hooks-X4spNB/work/a
+/tmp/pecot-hooks-X4spNB/work/b

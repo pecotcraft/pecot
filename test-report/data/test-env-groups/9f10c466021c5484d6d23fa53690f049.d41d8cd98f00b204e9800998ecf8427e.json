@@ -1,0 +1,1 @@
+{"id":"9f10c466021c5484d6d23fa53690f049.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/pecot-tools-external-interface.feature#無効なアクセスキーでアカウントを確認すると、エラーの出力の形式に関係なく、無効な認証情報を伝える","name":"無効なアクセスキーでアカウントを確認すると、エラーの出力の形式に関係なく、無効な認証情報を伝える","status":"passed","testResultsByEnv":{"default":"dd17f68127ca30c077507847596188ad"}}

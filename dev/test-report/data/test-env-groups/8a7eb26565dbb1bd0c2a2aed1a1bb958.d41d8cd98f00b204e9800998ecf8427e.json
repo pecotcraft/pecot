@@ -1,0 +1,1 @@
+{"id":"8a7eb26565dbb1bd0c2a2aed1a1bb958.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:tests/interface/github-ops/project.test.ts#github ops 欄の作成に 502 が返り、ボードに欄が無ければ、作成の要求を再送する","name":"欄の作成に 502 が返り、ボードに欄が無ければ、作成の要求を再送する","status":"passed","testResultsByEnv":{"default":"f18e2e16e7d631557d9c4438e5fc5bba"}}

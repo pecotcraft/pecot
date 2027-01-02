@@ -1,0 +1,1 @@
+{"id":"264992eecbe098228a3ed734c86a6d92.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-pr-wait.feature#自動レビューの失敗を許可して、自動レビューだけが失敗した PR の CI の完了を待つと、CI の成功を返す","name":"自動レビューの失敗を許可して、自動レビューだけが失敗した PR の CI の完了を待つと、CI の成功を返す","status":"passed","testResultsByEnv":{"default":"2fad45b31cf53c3a5870a31a53c04624"}}

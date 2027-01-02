@@ -1,0 +1,1 @@
+{"id":"dda1279bf4439cecbabf3e140bb43117.2dfba9197ad7e9275995437d9e828e0f","fullName":"tools.ci.tests.test_report_generate#test_bad_latest_stops_with_a_message","name":"材料の latest の形式が not-list のとき、テストスイートの名前とメッセージを表示して失敗する","status":"passed","testResultsByEnv":{"default":"9cf4a79ab435d2a81fd47b6f0a6e9be1"}}

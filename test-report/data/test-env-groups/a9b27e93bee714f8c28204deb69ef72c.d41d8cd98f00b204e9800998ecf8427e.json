@@ -1,0 +1,1 @@
+{"id":"a9b27e93bee714f8c28204deb69ef72c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/mcp/tools/tests/evidence-create.test.ts#evidence_create の文面確認 title に違反がある場合は、text-violation で失敗し、xlsx を書き出さない","name":"title に違反がある場合は、text-violation で失敗し、xlsx を書き出さない","status":"passed","testResultsByEnv":{"default":"3cfde204eaad8e2d9c79a2dcc95a48fe"}}

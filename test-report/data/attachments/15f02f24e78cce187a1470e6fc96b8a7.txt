@@ -1,0 +1,1 @@
+error: actions/checkout has two versions in one workflow: 42ec0805ce498efecaae5f4c79df7d2b5ad63eea # v7.0.1 and 5d513daaf4f135a042bb74f1e333818f565d38a5 # v7.0.2

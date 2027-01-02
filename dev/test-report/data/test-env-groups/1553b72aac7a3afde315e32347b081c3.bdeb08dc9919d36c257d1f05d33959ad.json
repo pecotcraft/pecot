@@ -1,0 +1,1 @@
+{"id":"1553b72aac7a3afde315e32347b081c3.bdeb08dc9919d36c257d1f05d33959ad","fullName":"tools.ci.tests.test_nx_affected_mapping#test_gate_selects_the_githooks_lanes_that_read_the_change","name":".textlintignore を変更すると、それを読む githooks のテストスイートだけが選ばれる","status":"passed","testResultsByEnv":{"default":"3fcc154d34b11516634a930f026b0147"}}

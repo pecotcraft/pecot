@@ -1,0 +1,1 @@
+{"id":"fbe83211439e08eb01a7531a63043c0c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/branch_check.feature#Issue とその前提のどちらも読み取っていないと、両方の読み取りに使用するツールを返す","name":"Issue とその前提のどちらも読み取っていないと、両方の読み取りに使用するツールを返す","status":"passed","testResultsByEnv":{"default":"efa082edf4503c6f44ee70f93660b696"}}

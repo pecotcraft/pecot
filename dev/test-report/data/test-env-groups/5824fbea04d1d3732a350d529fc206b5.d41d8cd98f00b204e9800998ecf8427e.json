@@ -1,0 +1,1 @@
+{"id":"5824fbea04d1d3732a350d529fc206b5.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-visual:test-hooks plugins/pecot-visual/hooks/tests/pre-tool-use-skill.bats#自プラグインのスキルでない名前 w-pr を渡すと、スルーする","name":"自プラグインのスキルでない名前 w-pr を渡すと、スルーする","status":"passed","testResultsByEnv":{"default":"9395a88860a1c7623e604e0f7be03ef0"}}

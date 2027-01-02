@@ -1,0 +1,1 @@
+{"id":"d09179527ceab8e86b407197f44b1c8e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/drawio_search.feature#図形の種類を指定せずに server を検索すると、線画のアイコンと Azure の図形の両方を返す","name":"図形の種類を指定せずに server を検索すると、線画のアイコンと Azure の図形の両方を返す","status":"passed","testResultsByEnv":{"default":"ebce72ec0a2220bf144674828f095ac9"}}

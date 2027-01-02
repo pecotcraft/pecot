@@ -1,0 +1,1 @@
+{"id":"96473be607c7acb83fab8f752ad297d9.e434d892ed60afe060cfd03401ce428d","fullName":".githooks.tests.test_check_features#test_stops_a_development_tool_identifier_out_of_format","name":"開発ツールの .feature に識別子が 2 つの要件があると、その行を表示して止める","status":"passed","testResultsByEnv":{"default":"0dbfa134d15c40146e9fa844d4b807c5"}}

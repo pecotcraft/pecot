@@ -1,0 +1,7 @@
+/tmp/pecot-doubles-S9ZqDQ/demo $ git rev-parse --show-toplevel
+/tmp/pecot-doubles-S9ZqDQ/demo $ git rev-parse --show-toplevel
+/tmp/pecot-doubles-S9ZqDQ/demo $ git rev-parse --abbrev-ref HEAD
+/tmp/pecot-doubles-S9ZqDQ/demo $ git remote
+/tmp/pecot-doubles-S9ZqDQ/demo $ git remote get-url origin
+/tmp/pecot-doubles-S9ZqDQ/demo $ git remote
+/tmp/pecot-doubles-S9ZqDQ/demo $ git ls-remote --exit-code origin refs/heads/integration/demo

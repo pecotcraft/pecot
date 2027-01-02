@@ -1,0 +1,28 @@
+[
+  {
+    "run": {
+      "id": 53320596921,
+      "displayTitle": "pecot github-ops stack-register cuj-c3c08f61-1",
+      "event": "workflow_dispatch",
+      "status": "completed",
+      "conclusion": "success",
+      "headBranch": "cuj/53319861395-ro7k/template-pecot-github-ops",
+      "createdAt": "2027-01-02T15:53:57Z",
+      "updatedAt": "2027-01-02T15:54:09Z"
+    },
+    "result": {
+      "operation": "stack-register",
+      "request_id": "cuj-c3c08f61-1",
+      "ok": true,
+      "result": {
+        "change": "created",
+        "number": 6,
+        "pull_requests": [
+          3,
+          4
+        ]
+      }
+    },
+    "isRerun": false
+  }
+]

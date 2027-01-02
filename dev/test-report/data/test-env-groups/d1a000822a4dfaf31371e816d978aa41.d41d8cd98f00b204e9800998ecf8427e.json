@@ -1,0 +1,1 @@
+{"id":"d1a000822a4dfaf31371e816d978aa41.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-pr-wait.feature#CI が実行中の PR で CI の完了を待つと、CI の完了の後に、CI の成功を返す","name":"CI が実行中の PR で CI の完了を待つと、CI の完了の後に、CI の成功を返す","status":"passed","testResultsByEnv":{"default":"65da010f60083eaba4c600547095d4d7"}}

@@ -1,0 +1,1 @@
+{"id":"847306478dee502fc6e6c1f16f88e874.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_release_workflow#test_land_conflict_keeps_the_branch","name":"main の変更とリリースのコミットがコンフリクトすると、一時ブランチを残して失敗する","status":"passed","testResultsByEnv":{"default":"4753dd38d6d22af3e23db3be371beca2"}}

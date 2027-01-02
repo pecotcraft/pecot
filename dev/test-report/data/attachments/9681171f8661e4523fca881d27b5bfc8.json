@@ -1,0 +1,21 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "base: cannot confirm the branch that the work on feat/demo/12 started from: .pecot-base records the work on #99"
+    },
+    {
+      "type": "text",
+      "text": "{\"problems\":[{\"field\":\"base\",\"code\":\"start-unknown\",\"message\":\"cannot confirm the branch that the work on feat/demo/12 started from: .pecot-base records the work on #99\\nto record the branch the work started from, call session_start with issue_ref: \\\"acme/demo/12\\\", base: <BRANCH>, sha: <COMMIT>\\nthe new record replaces the record of #99 in this worktree: when you go back to the branch of #99, record its start again\"}]}"
+    }
+  ],
+  "structuredContent": {
+    "problems": [
+      {
+        "field": "base",
+        "code": "start-unknown",
+        "message": "cannot confirm the branch that the work on feat/demo/12 started from: .pecot-base records the work on #99\nto record the branch the work started from, call session_start with issue_ref: \"acme/demo/12\", base: <BRANCH>, sha: <COMMIT>\nthe new record replaces the record of #99 in this worktree: when you go back to the branch of #99, record its start again"
+      }
+    ]
+  }
+}

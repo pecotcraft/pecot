@@ -1,0 +1,1 @@
+{"id":"d3166e408af40c3ec7e2329245bfbce4.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:features/workflow-core-data.feature#close・fix・resolve の語に Issue の番号が続くと、同じリポジトリの Issue だけを返す","name":"close・fix・resolve の語に Issue の番号が続くと、同じリポジトリの Issue だけを返す","status":"passed","testResultsByEnv":{"default":"b49c0e1bffaab27b516f4b24dffa3c01"}}

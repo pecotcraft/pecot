@@ -1,0 +1,18 @@
+/tmp/pecot-doubles-qsIHjA/demo $ git rev-parse --show-toplevel
+/tmp/pecot-doubles-qsIHjA/demo $ git rev-parse --show-toplevel
+/tmp/pecot-doubles-qsIHjA/demo $ git rev-parse --show-toplevel
+/tmp/pecot-doubles-qsIHjA/demo $ git remote
+/tmp/pecot-doubles-qsIHjA/demo $ git remote get-url origin
+/tmp/pecot-doubles-qsIHjA/demo $ git rev-parse --abbrev-ref HEAD
+/tmp/pecot-doubles-qsIHjA/demo $ git rev-parse --is-inside-work-tree
+/tmp/pecot-doubles-qsIHjA/demo $ git remote
+/tmp/pecot-doubles-qsIHjA/demo $ git remote get-url origin
+/tmp/pecot-doubles-qsIHjA/demo $ git remote
+/tmp/pecot-doubles-qsIHjA/demo $ git remote get-url origin
+/tmp/pecot-doubles-qsIHjA/demo $ git rev-parse --absolute-git-dir
+/tmp/pecot-doubles-qsIHjA/demo $ git hash-object -w --no-filters -- /tmp/pecot-doubles-qsIHjA/demo/before.png
+/tmp/pecot-doubles-qsIHjA/demo $ git update-index --add --cacheinfo 100644,1111111111111111111111111111111111111111,before.png
+/tmp/pecot-doubles-qsIHjA/demo $ git write-tree
+/tmp/pecot-doubles-qsIHjA/demo $ git commit-tree 6666666666666666666666666666666666666666 -m pr-attach 4f97b2cq [skip ci]
+/tmp/pecot-doubles-qsIHjA/demo $ git push origin 7777777777777777777777777777777777777777:refs/heads/pecot-attach/4f97b2cq
+/tmp/pecot-doubles-qsIHjA/demo $ git update-ref -d refs/remotes/origin/pecot-attach/4f97b2cq

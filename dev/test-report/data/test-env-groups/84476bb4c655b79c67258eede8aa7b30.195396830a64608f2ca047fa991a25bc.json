@@ -1,0 +1,1 @@
+{"id":"84476bb4c655b79c67258eede8aa7b30.195396830a64608f2ca047fa991a25bc","fullName":"tools.ci.tests.test_pages_release#test_build_passes_plugins_in_the_report_to_container","name":"リリース版の build は、レポートに入るプラグインを、empty の場合の値でコンテナに渡す","status":"passed","testResultsByEnv":{"default":"7e9977f6dbb50bbbe6ce62d33e22956b"}}

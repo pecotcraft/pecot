@@ -1,0 +1,1 @@
+{"id":"79643ca31cdd8c1c27cc62f576aed433.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pv-mcp-drawio-export.feature#出力先の拡張子が大文字の .SVG でも、SVG を作成する","name":"出力先の拡張子が大文字の .SVG でも、SVG を作成する","status":"passed","testResultsByEnv":{"default":"563d52c308b83b161bd0d0971ff46cc5"}}

@@ -1,0 +1,1 @@
+{"id":"540f2da618794959233d1543672013ee.063e6523591d69dd31306df8814793cc","fullName":"tools.ci.tests.test_pages_release#test_units_fail_for_wrong_release_group","name":"nx.json のグループが project-name の場合、単位の決定で理由を示す例外が発生する","status":"passed","testResultsByEnv":{"default":"72f9345624cc3c90701624f33ef01fd1"}}

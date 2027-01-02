@@ -1,0 +1,1 @@
+{"id":"642b657e40dfaab37d870c8c8a012d66.6bbc77d892ec2e3091655fd8ded84d2b","fullName":"tools.ci.tests.test_allure_report_labels#test_alluredir_adds_python_label","name":"--alluredir を指定すると、tools/ci/src/test_report/pytest/pecot_fixtures.py の conftest はどの結果にも Python の版のラベルを 1 つ付け、パラメータは付けない","status":"passed","testResultsByEnv":{"default":"5f78a87f95cf756045f6767c8eba8643"}}

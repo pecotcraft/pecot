@@ -1,0 +1,1 @@
+{"id":"17661aff801914630d6501a57695faa5.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-workflow-test-report.feature#最新のリリースにテストスイートの一覧の無いプラグインがあると、そのプラグインをリリース版のテストレポートから除外する","name":"最新のリリースにテストスイートの一覧の無いプラグインがあると、そのプラグインをリリース版のテストレポートから除外する","status":"passed","testResultsByEnv":{"default":"cfeb50471cbe67ed4da66dee0c9b69ff"}}

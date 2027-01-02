@@ -1,0 +1,1 @@
+{"id":"54ef6ca5a5b2a1db77470f20936d104c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:features/pecot-board-sync.feature#App と PAT の両方の設定があるリポで PR をマージすると、App のトークンを発行せずに、PAT でボードを同期する","name":"App と PAT の両方の設定があるリポで PR をマージすると、App のトークンを発行せずに、PAT でボードを同期する","status":"passed","testResultsByEnv":{"default":"8cf1f5cbc175470e0e83cecf25786fb8"}}

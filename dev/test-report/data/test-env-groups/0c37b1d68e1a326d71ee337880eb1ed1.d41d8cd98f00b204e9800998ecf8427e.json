@@ -1,0 +1,1 @@
+{"id":"0c37b1d68e1a326d71ee337880eb1ed1.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/githooks-src:features/githooks-hook-text.feature#助詞「も」を 2 回使用した `.feature` を追加すると、commit を中止する","name":"助詞「も」を 2 回使用した `.feature` を追加すると、commit を中止する","status":"passed","testResultsByEnv":{"default":"f02f0d8581ca43525dd9fa7c5af7de88"}}

@@ -1,0 +1,1 @@
+{"id":"d9afca50ad05e728bdf11880822c0d83.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-visual:test-release tools/ci/tests/audit-mcp-dist.bats#同梱の audit-exceptions.json は、loadExceptions が読める例外リストの形を満たす","name":"同梱の audit-exceptions.json は、loadExceptions が読める例外リストの形を満たす","status":"passed","testResultsByEnv":{"default":"defa78c873f9122c62ea8d0f8488b81e"}}

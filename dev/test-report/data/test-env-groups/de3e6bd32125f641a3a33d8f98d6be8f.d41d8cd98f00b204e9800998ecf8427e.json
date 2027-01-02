@@ -1,0 +1,1 @@
+{"id":"de3e6bd32125f641a3a33d8f98d6be8f.d41d8cd98f00b204e9800998ecf8427e","fullName":"tests.test_iface_defs#test_need_ids_from_definitions","name":"need は、定義書のコマンドについてだけ作成し、振る舞いの項目については作成しない","status":"passed","testResultsByEnv":{"default":"ad9cccbc9a03a2e4a2468d930ae2ac93"}}

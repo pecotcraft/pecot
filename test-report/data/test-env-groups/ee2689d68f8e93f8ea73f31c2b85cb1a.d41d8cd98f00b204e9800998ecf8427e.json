@@ -1,0 +1,1 @@
+{"id":"ee2689d68f8e93f8ea73f31c2b85cb1a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/project-root.test.ts#project-root.sh どのディレクトリも Git リポジトリの中に無いとき、直下の Git リポジトリを名前の順に選ぶ","name":"どのディレクトリも Git リポジトリの中に無いとき、直下の Git リポジトリを名前の順に選ぶ","status":"passed","testResultsByEnv":{"default":"ada289acad158fe35c69e8d90d2c699d"}}

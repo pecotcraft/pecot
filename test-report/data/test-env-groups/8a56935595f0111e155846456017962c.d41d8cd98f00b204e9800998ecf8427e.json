@@ -1,0 +1,1 @@
+{"id":"8a56935595f0111e155846456017962c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/nx-release-src:features/dependabot-plans.feature#利用者に配布する依存を更新する PR に version plan が無いと、リリースグループの名前を表示して失敗する","name":"利用者に配布する依存を更新する PR に version plan が無いと、リリースグループの名前を表示して失敗する","status":"passed","testResultsByEnv":{"default":"95e22b1297eb5250c5f595763ea1c786"}}

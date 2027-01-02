@@ -1,0 +1,1 @@
+{"id":"82090525f17b671c4c30b511861fe29e.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_pages_workflows#test_release_tags_ruleset_lets_only_the_release_app_write","name":"リリースのタグの ruleset は、リリース用の GitHub App だけに書き込みを許す","status":"passed","testResultsByEnv":{"default":"5ca09126b1983f12b4e5fd18b549bd2c"}}

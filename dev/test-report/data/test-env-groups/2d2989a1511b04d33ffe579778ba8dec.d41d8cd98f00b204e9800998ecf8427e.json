@@ -1,0 +1,1 @@
+{"id":"2d2989a1511b04d33ffe579778ba8dec.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pv-mcp-slide-create.feature#テーマの見本に lint の違反があると、Slidev のプロジェクトを作成し、違反の内容を返す","name":"テーマの見本に lint の違反があると、Slidev のプロジェクトを作成し、違反の内容を返す","status":"passed","testResultsByEnv":{"default":"dcd0b82f01c7ff749da1e2eb78501acb"}}

@@ -1,0 +1,1 @@
+{"id":"e245d6baca3ad59a3f1bc088b060351a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:features/pa-all-information-security.feature#Issue のブランチを作成すると、`GITHUB_TOKEN` で実行し、App のトークンを発行しない","name":"Issue のブランチを作成すると、`GITHUB_TOKEN` で実行し、App のトークンを発行しない","status":"passed","testResultsByEnv":{"default":"2e975b0e0f6cab5a709d341265febe71"}}

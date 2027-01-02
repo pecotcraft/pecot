@@ -1,0 +1,1 @@
+{"id":"5222ead2c1a8d105d567694880676410.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_dev_container#test_publish_propagates_build_failure","name":"publish は、build が失敗すると、終了コード 1 で終わる","status":"passed","testResultsByEnv":{"default":"2798b8dcf93045fae5620c38b7571b9a"}}

@@ -1,0 +1,1 @@
+{"id":"61d52ece1bc2e369d358c6b0e1f337ec.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_run_pr_checks#test_other_parts_with_nx_cache_skip_the_cache","name":"tests 以外の part では、保存先を指定してもキャッシュを使わない","status":"passed","testResultsByEnv":{"default":"6886b0a9ff905703eb2eec6cc6807cf5"}}

@@ -1,0 +1,1 @@
+{"id":"9c310ff0ee2bf9306289a1cfdd5bc064.2b0b0eb7e01fb82f56a6afafbe859cee","fullName":"libs.ci.tests.test_sandbox_repo#test_create_fails_after_three_resends","name":"create は、commitの作成に 502 が返り続けると、3 回再送した後に、作成できなかったものとステータスコードを出力して失敗する","status":"passed","testResultsByEnv":{"default":"633dcf74fb26ad80cb98e4d8b3c2df74"}}

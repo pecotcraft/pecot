@@ -1,0 +1,1 @@
+{"id":"a977ad7b60d9defc3c151aa8705dfcf7.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/run-logs.test.ts#withoutRunnerCommands コマンドの停止と再開の行で囲み、前後に空行を付ける","name":"コマンドの停止と再開の行で囲み、前後に空行を付ける","status":"passed","testResultsByEnv":{"default":"3d84ae232ba275a4ad3fe30d68cd8a4c"}}

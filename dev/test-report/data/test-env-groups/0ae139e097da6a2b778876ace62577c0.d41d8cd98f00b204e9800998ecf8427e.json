@@ -1,0 +1,1 @@
+{"id":"0ae139e097da6a2b778876ace62577c0.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/cucumber-config.test.ts#cucumber.mjs すべての設定の formatOptions を、並列の実行の worker に複製できる","name":"すべての設定の formatOptions を、並列の実行の worker に複製できる","status":"passed","testResultsByEnv":{"default":"662e929d28273f968f73fb67bad258ca"}}

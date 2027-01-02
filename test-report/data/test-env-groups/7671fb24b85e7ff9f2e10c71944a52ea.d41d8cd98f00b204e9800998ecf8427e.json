@@ -1,0 +1,1 @@
+{"id":"7671fb24b85e7ff9f2e10c71944a52ea.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/aws_sso_login.feature#プロファイル dev のログインの承認を待つ間も、プロファイル stg のログインを開始できる","name":"プロファイル dev のログインの承認を待つ間も、プロファイル stg のログインを開始できる","status":"passed","testResultsByEnv":{"default":"2385a790d95f48b75cea6ddb4adf9b35"}}

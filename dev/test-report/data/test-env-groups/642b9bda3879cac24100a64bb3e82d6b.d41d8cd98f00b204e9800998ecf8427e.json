@@ -1,0 +1,1 @@
+{"id":"642b9bda3879cac24100a64bb3e82d6b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-workflow-ci.feature#PR の CI でシナリオが 1 つ失敗すると、失敗したシナリオの結果を artifact からダウンロードできる","name":"PR の CI でシナリオが 1 つ失敗すると、失敗したシナリオの結果を artifact からダウンロードできる","status":"passed","testResultsByEnv":{"default":"d88c86688fc4abe2c806731453f5d854"}}

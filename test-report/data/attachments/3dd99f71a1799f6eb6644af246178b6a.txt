@@ -1,0 +1,15 @@
+packages:
+  - plugins/pecot-visual
+
+overrides:
+  puppeteer: npm:puppeteer-core@25.16.0
+  zod: 4.6.7
+  # GHSA の修正版。
+  image-size: ^2.0.3
+  # runtime/package.json と同値。
+  dompurify: ^3.10.0
+  minimatch@>=11.0.6 <11.0.10: ^11.0.10
+  skills>tar: ^8.0.2
+# build の設定。
+allowBuilds:
+  esbuild: false

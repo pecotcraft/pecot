@@ -1,0 +1,1 @@
+{"id":"7a2f10fbcd835d6d7f8aac8906b5b17a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/pt-mcp-common.feature#複数の値を持つ条件を指定すると、すべての値を 1 つの条件として AWS に渡す","name":"複数の値を持つ条件を指定すると、すべての値を 1 つの条件として AWS に渡す","status":"passed","testResultsByEnv":{"default":"71d844e1c74286b96e27f49dc412e7ff"}}

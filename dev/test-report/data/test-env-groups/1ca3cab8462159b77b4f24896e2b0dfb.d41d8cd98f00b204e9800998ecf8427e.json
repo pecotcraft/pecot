@@ -1,0 +1,1 @@
+{"id":"1ca3cab8462159b77b4f24896e2b0dfb.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pv-mcp-file-lint.feature#文書に textlint の規則の違反があると、違反の位置と内容を返す","name":"文書に textlint の規則の違反があると、違反の位置と内容を返す","status":"passed","testResultsByEnv":{"default":"66a351d16b9d09be6f108512e3b7c0e5"}}

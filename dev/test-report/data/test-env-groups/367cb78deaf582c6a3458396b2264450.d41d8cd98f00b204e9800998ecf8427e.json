@@ -1,0 +1,1 @@
+{"id":"367cb78deaf582c6a3458396b2264450.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-app-create.feature#組織 acme の owner でないと、組織の owner への依頼を案内する","name":"組織 acme の owner でないと、組織の owner への依頼を案内する","status":"passed","testResultsByEnv":{"default":"39d547a08f167b707a03db025fbcf6f9"}}

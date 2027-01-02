@@ -1,0 +1,1 @@
+{"id":"d984a981edf5f1f2624c48795fbd4217.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pr_check.feature#`octocat` のリポジトリを指す remote が無いと、remote を追加するコマンドを案内する","name":"`octocat` のリポジトリを指す remote が無いと、remote を追加するコマンドを案内する","status":"passed","testResultsByEnv":{"default":"6f9346c874247183096ee7671a720812"}}

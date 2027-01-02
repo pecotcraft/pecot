@@ -1,0 +1,1 @@
+{"id":"694dcb0a0af39970d7044e963f9ff102.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_report_system_tests_copy#test_report_system_tests_has_the_main_steps_in_order","name":"テストレポートの system-tests の job は、system-integration.yml と同じ step を同じ順に持つ","status":"passed","testResultsByEnv":{"default":"3194a192bd205f854ff700ff4bd195a9"}}

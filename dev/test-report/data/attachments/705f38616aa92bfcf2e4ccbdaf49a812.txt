@@ -1,0 +1,12 @@
+......F.
+
+Failed scenarios:
+  1) 片付けを登録する例 # ../../../home/vscode/.cache/pecot/scenario-runs/features-c300b2bc/features/sample.feature:4
+       Then 結果を確認する # ../../../home/vscode/.cache/pecot/scenario-runs/features-c300b2bc/features/steps/assert/cleanup.ts:11
+           Error: Then の失敗
+               at AssertWorld.<anonymous> (/home/vscode/.cache/pecot/scenario-runs/features-c300b2bc/features/steps/assert/cleanup.ts:12:9)
+
+1 hook (1 passed)
+1 scenario (1 failed)
+7 steps (6 passed, 1 failed)
+0m 0.025s (0m 0.008s executing your code)

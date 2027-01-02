@@ -1,0 +1,1 @@
+{"id":"273c7269d5dc0087f848c1277d010cf3.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:features/scenario-runs-command-common.feature#存在しないコマンドを実行すると、使い方を 1 行で出力し、終了コード 1 で終了する","name":"存在しないコマンドを実行すると、使い方を 1 行で出力し、終了コード 1 で終了する","status":"passed","testResultsByEnv":{"default":"b7b87539b962668e211483b0477b3532"}}

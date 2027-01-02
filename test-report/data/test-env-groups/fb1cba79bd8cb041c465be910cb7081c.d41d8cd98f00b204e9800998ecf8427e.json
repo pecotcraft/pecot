@@ -1,0 +1,1 @@
+{"id":"fb1cba79bd8cb041c465be910cb7081c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/mcp/tests/entry.test.ts#サーバの起動ファイル 既定の依存で作るサーバの tools/list が、スキルを読み込んだ allTools の名前と一致する","name":"既定の依存で作るサーバの tools/list が、スキルを読み込んだ allTools の名前と一致する","status":"passed","testResultsByEnv":{"default":"1afb8ca95fe725fcefa638da5e7ff8b3"}}

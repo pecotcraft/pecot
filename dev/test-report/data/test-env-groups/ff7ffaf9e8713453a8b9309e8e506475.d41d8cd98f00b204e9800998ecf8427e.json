@@ -1,0 +1,1 @@
+{"id":"ff7ffaf9e8713453a8b9309e8e506475.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-hook-common.feature#Git Credential Manager に認証の情報が保存されていないと、認証の画面を表示せずに、セッションを開始する","name":"Git Credential Manager に認証の情報が保存されていないと、認証の画面を表示せずに、セッションを開始する","status":"passed","testResultsByEnv":{"default":"0855e596768f78f3bafbdae71454af97"}}

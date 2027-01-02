@@ -1,0 +1,10 @@
+:iface-id: PT-MCP-AWS_CLOUDWATCH_GET_METRIC_STATISTICS
+:iface-plugin: pecot-tools
+:iface-kind: MCP
+
+.. index:: aws_cloudwatch_get_metric_statistics
+
+Get CloudWatch metric statistics
+================================================================
+
+.. iface-defs:: pecot-tools PT-AWS-CLOUDWATCH-GET-METRIC-STATISTICS

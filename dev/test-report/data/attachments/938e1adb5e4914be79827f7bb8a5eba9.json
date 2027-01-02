@@ -1,0 +1,26 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "# Session status"
+    },
+    {
+      "type": "text",
+      "text": "{\"branch\":\"worktree-bold-oak\",\"repository\":\"acme/demo\",\"baseBranch\":\"origin/main\",\"warnings\":[\"cannot confirm the branch that the work on worktree-bold-oak started from: .pecot-base records the work on #12\\n  baseBranch is the develop branch; to record the branch the work started from, call session_start with issue_ref: <ISSUE>, base: <BRANCH>, sha: <COMMIT>\"]}"
+    }
+  ],
+  "structuredContent": {
+    "branch": "worktree-bold-oak",
+    "repository": "acme/demo",
+    "baseBranch": "origin/main",
+    "warnings": [
+      "cannot confirm the branch that the work on worktree-bold-oak started from: .pecot-base records the work on #12\n  baseBranch is the develop branch; to record the branch the work started from, call session_start with issue_ref: <ISSUE>, base: <BRANCH>, sha: <COMMIT>"
+    ]
+  }
+}

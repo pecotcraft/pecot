@@ -1,0 +1,1 @@
+{"id":"f2e213ab490dbdd5f3b3752ef8f7a2fc.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-all-performance.feature#aws コマンドをインストールすると、pecot-tools のテストスイートだけを実行する","name":"aws コマンドをインストールすると、pecot-tools のテストスイートだけを実行する","status":"passed","testResultsByEnv":{"default":"3b1fc096c9dfc139b42c879aa68d1d73"}}

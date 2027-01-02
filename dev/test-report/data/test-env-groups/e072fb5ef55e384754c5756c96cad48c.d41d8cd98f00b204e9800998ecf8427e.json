@@ -1,0 +1,1 @@
+{"id":"e072fb5ef55e384754c5756c96cad48c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pv-mcp-slide-convert.feature#変換の結果を保存できないと、PPTX を作成し、保存の失敗を警告で知らせる","name":"変換の結果を保存できないと、PPTX を作成し、保存の失敗を警告で知らせる","status":"passed","testResultsByEnv":{"default":"17b3d5d680d67d0013c25417f20e3cfa"}}

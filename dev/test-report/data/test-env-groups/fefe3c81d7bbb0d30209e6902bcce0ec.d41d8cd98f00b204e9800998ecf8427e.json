@@ -1,0 +1,1 @@
+{"id":"fefe3c81d7bbb0d30209e6902bcce0ec.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/handoff-workflow-template.test.ts#pecot-handoff.yml action に、書き込み権限を持たない人を通す入力・追跡のモード・API キーを渡さない","name":"action に、書き込み権限を持たない人を通す入力・追跡のモード・API キーを渡さない","status":"passed","testResultsByEnv":{"default":"e9f6e984cbeb3a7b5773ff5e8de1c3d1"}}

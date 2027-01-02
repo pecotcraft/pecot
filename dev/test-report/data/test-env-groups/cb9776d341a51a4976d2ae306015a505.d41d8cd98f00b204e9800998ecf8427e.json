@@ -1,0 +1,1 @@
+{"id":"cb9776d341a51a4976d2ae306015a505.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/text-rules-src:tests/masked-source.test.ts#コード・HTML のタグ・HTML のコメントの中の違反 HTML のコメントの直後に違反があると、文書の中の位置を返す","name":"HTML のコメントの直後に違反があると、文書の中の位置を返す","status":"passed","testResultsByEnv":{"default":"7bdb0062a1904cff21e4b249cd98d44b"}}

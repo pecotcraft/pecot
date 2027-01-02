@@ -1,0 +1,28 @@
+{
+  "arguments": {
+    "namespace": "AWS/SQS",
+    "metric_name": "m",
+    "start_time": "2026-09-01T00:00:00Z",
+    "end_time": "2026-09-01T01:00:00Z",
+    "period": 60,
+    "statistics": [
+      "Sum"
+    ],
+    "dimensions": [
+      {
+        "name": "QueueName",
+        "value": "q",
+        "extra": 1
+      }
+    ]
+  },
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "Input validation error: Invalid arguments for tool aws_cloudwatch_get_metric_statistics: dimensions.0: Unrecognized key: \"extra\""
+      }
+    ],
+    "isError": true
+  }
+}

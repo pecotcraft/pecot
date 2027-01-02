@@ -1,0 +1,120 @@
+[
+  {
+    "uri": "skill://v-drawio/SKILL.md",
+    "frontmatter": {
+      "name": "v-drawio",
+      "description": "draw.io のダイアグラムを生成し、ブラウザで直接開ける URL を書き出したファイルと、PDF のファイルとして出力します。\nUse when the user wants a diagram — AWS (aws4) / Azure (azure2) architecture, infographic, comparison, dashboard, timeline, poster/report visual. Triggers: \"draw.io\", \"構成図\", \"アーキテクチャ図\", \"ポスター\", \"可視化\", \"障害分析\".\nDo NOT use for slide decks (use v-slidev) or screenshot evidence xlsx (use v-evidence).\n",
+      "when_to_use": "構成図や図解を作りたい、ポスターやインフォグラフィックにしたい、draw.io で描きたい",
+      "argument-hint": "[図の内容]"
+    },
+    "resources": [
+      {
+        "uri": "skill://v-drawio/SKILL.md",
+        "digest": "sha256:6bfeacb3008e0dc03952fe51fb7c31985ebe973b342d003b6ea7c81edf3fbc6a",
+        "size": 7997
+      },
+      {
+        "uri": "skill://v-drawio/references/architecture/aws/DESIGN.md",
+        "digest": "sha256:42d8f4916d7fe1930cd7f9f8b938af0ec7d08edc00ec8fbc23837f6465d47b02",
+        "size": 7246
+      },
+      {
+        "uri": "skill://v-drawio/references/architecture/azure/DESIGN.md",
+        "digest": "sha256:6cc9b3d073e72aa8a125f081ca1541be776d219286b7b62d266b14d9c849695d",
+        "size": 9484
+      },
+      {
+        "uri": "skill://v-drawio/references/drawio-export.md",
+        "digest": "sha256:b761554b5aaf9dd64f1bcf146d4487a505a05138cb38cfa100d400c18e4a5b0f",
+        "size": 4861
+      },
+      {
+        "uri": "skill://v-drawio/references/infographic/DESIGN.md",
+        "digest": "sha256:67b3431e1663a0388cd08bee8d09062d488b9a02bfe6f2251e2e919a12ae1603",
+        "size": 9767
+      },
+      {
+        "uri": "skill://v-drawio/references/poster/general/DESIGN.md",
+        "digest": "sha256:77787ff2d3899bd053575d2667043b6e8cf167c84f1f0f04c28a7a7ead65fee7",
+        "size": 19186
+      },
+      {
+        "uri": "skill://v-drawio/references/poster/swimlane-flow/DESIGN.md",
+        "digest": "sha256:65acc3e0664356cc34170f69fa4c8ef93f3e8d294ca4f5caedbf75d907511986",
+        "size": 29062
+      },
+      {
+        "uri": "skill://v-drawio/references/poster/swimlane-flow/samples/swimlane-flow.drawio",
+        "digest": "sha256:45949edb90c0b842a22c403f5b75e8b04d903a2d84193ffe219e4c688e56abdd",
+        "size": 17960
+      },
+      {
+        "uri": "skill://v-drawio/references/xml-structure.md",
+        "digest": "sha256:8dea233dc519007858afb8217ecba7e039b00503713f8a99b48722ea0e6b253d",
+        "size": 2305
+      }
+    ]
+  },
+  {
+    "uri": "skill://v-evidence/SKILL.md",
+    "frontmatter": {
+      "name": "v-evidence",
+      "description": "スクリーンショット画像とログのファイルを、統一フォーマットの作業エビデンス xlsx にまとめます。\nUse when the user has screenshots and wants them compiled into an evidence workbook — takes the images the user points to, decides the title, captions, order, and annotations the request leaves out, writes the log files the user points to into separate sheets, then generates the xlsx and reports it. Triggers: \"エビデンス作成\", \"エビデンスxlsx\", \"スクリーンショットをxlsxに\", \"作業証跡\", \"ログをエビデンスに\".\nDo NOT use for diagrams (use v-drawio) or slide decks (use v-slidev).\n",
+      "when_to_use": "作業の証跡を残したい、スクリーンショットをエビデンス表にまとめたい、ログや実行記録もエビデンスに載せたい",
+      "argument-hint": "[画像のパス] [ログのパス]"
+    },
+    "resources": [
+      {
+        "uri": "skill://v-evidence/SKILL.md",
+        "digest": "sha256:ce8e5119224ea7b7a9db78aadd8faf51c67dc9e3bb2af57c826474be50181c3a",
+        "size": 11592
+      },
+      {
+        "uri": "skill://v-evidence/references/evidence-spec.md",
+        "digest": "sha256:bbe8da709feb548b052e457a4063c1b192a4a0ea7d61e9a9ec6f51c48f94f5fe",
+        "size": 13757
+      }
+    ]
+  },
+  {
+    "uri": "skill://v-slidev/SKILL.md",
+    "frontmatter": {
+      "name": "v-slidev",
+      "description": "Slidev でプレゼンテーションを新規作成・編集・PPTX 変換します。\nUse when the user works on a Slidev deck — scaffolds a standalone Slidev project that references a Slidev theme (git URL with a tag, or a local path) in any repo, or changes the theme or theme version of an existing Slidev project. Triggers: \"Slidev\", \"スライド作成\", \"スライド編集\", \"Slidev のプロジェクトの同期\", \"PPTX 変換\", \"プレゼン出力\".\nDo NOT use for standalone diagrams (use v-drawio) or screenshot evidence xlsx (use v-evidence).\n",
+      "when_to_use": "スライドを作りたい、プレゼン資料を編集・PPTX にしたい、既存のデッキのテーマやバージョンを変えたい",
+      "argument-hint": "[スライドの内容 または 既存デッキのパス]"
+    },
+    "resources": [
+      {
+        "uri": "skill://v-slidev/SKILL.md",
+        "digest": "sha256:4942debfa72d1090f8773a0ff4e2bd0c802cb01ffbb48c07d151e8a528d3d2f5",
+        "size": 13280
+      },
+      {
+        "uri": "skill://v-slidev/references/implementation-guide.md",
+        "digest": "sha256:b6dfebbb3a3ff6062b18fa68f9bbde11aa58af5a736c820edc3325516a1520d4",
+        "size": 6172
+      },
+      {
+        "uri": "skill://v-slidev/references/pptx-conversion.md",
+        "digest": "sha256:d625ffca7a0f87e313006d8c9639f1195dbe6bffdbab8b6b2aca67c26b12d298",
+        "size": 1604
+      },
+      {
+        "uri": "skill://v-slidev/references/procedure-outline-guide.md",
+        "digest": "sha256:a339a421e6b438785fb41c56b82bc95de9416dec18a6c5aea8d91a4d174d41b9",
+        "size": 6987
+      },
+      {
+        "uri": "skill://v-slidev/references/project-sync.md",
+        "digest": "sha256:129aa59a4e786e8e3a6194293fc674d51b42079112320637f7ece9270e8e1343",
+        "size": 3359
+      },
+      {
+        "uri": "skill://v-slidev/references/theme-declaration.md",
+        "digest": "sha256:4902a9f6d29d7131202a87743e2d05cc2dbfc1a9f47fca6831dc8b0607a2d2bb",
+        "size": 5779
+      }
+    ]
+  }
+]

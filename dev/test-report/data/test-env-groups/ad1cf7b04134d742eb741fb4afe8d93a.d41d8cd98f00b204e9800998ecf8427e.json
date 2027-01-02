@@ -1,0 +1,1 @@
+{"id":"ad1cf7b04134d742eb741fb4afe8d93a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pv-mcp-drawio-create.feature#本文の書体を読み込めないと、PNG を作成し、本文の書体の名前を警告で返す","name":"本文の書体を読み込めないと、PNG を作成し、本文の書体の名前を警告で返す","status":"passed","testResultsByEnv":{"default":"b7bf54b571e9195ef4bc77050ce52016"}}

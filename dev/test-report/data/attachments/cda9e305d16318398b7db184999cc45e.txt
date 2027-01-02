@@ -1,0 +1,1 @@
+stage=manual|args=run nx-affected-lint --hook-stage manual --from-ref c62ecdc0aaa2d811d5377423419f47a6e7a1c567 --to-ref a831fc6c5eb058eb7eef7cef748eaa0dbb81a90c --show-diff-on-failure --color=never|SKIP=check-version-plan-required|PVB=c62ecdc0aaa2d811d5377423419f47a6e7a1c567|TO=unset|NXC=true|NXCI=1|LANE=unset|SRV=unset|NXCF=unset|GROUP=pecot-workflow

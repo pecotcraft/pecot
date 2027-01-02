@@ -1,0 +1,1 @@
+{"id":"b0e206ee8155cbb1ea2a160bf7805563.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/slide_create.feature#既存の Slidev のプロジェクトを指定すると、何も変更せずに、作成先が既に存在することを伝えるエラーを返す","name":"既存の Slidev のプロジェクトを指定すると、何も変更せずに、作成先が既に存在することを伝えるエラーを返す","status":"passed","testResultsByEnv":{"default":"f8f833c1731f629c4814cb0a62243a31"}}

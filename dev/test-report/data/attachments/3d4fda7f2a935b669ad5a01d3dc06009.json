@@ -1,0 +1,23 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "changes only in merge commits, which the restack does not keep: only-in-merge.txt\n  these files before the restack are in commit 4d1640f040bc9bbe8a9ba8a80a2d972ddfa042b6\n  feat/demo/12 is back at the position before the restack\n  restack it by hand: git rebase --onto 9bdfb2c524bd9c84a467ba34fc931957d90a9e87 0245cd9cef5d60145e08e9e963ab6dae8353cbb7\n  then commit the changes of these files again\n  then call pr_restack"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"git-unresolved\",\"detail\":\"changes only in merge commits, which the restack does not keep: only-in-merge.txt\\n  these files before the restack are in commit 4d1640f040bc9bbe8a9ba8a80a2d972ddfa042b6\\n  feat/demo/12 is back at the position before the restack\\n  restack it by hand: git rebase --onto 9bdfb2c524bd9c84a467ba34fc931957d90a9e87 0245cd9cef5d60145e08e9e963ab6dae8353cbb7\\n  then commit the changes of these files again\\n  then call pr_restack\"}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "git-unresolved",
+    "detail": "changes only in merge commits, which the restack does not keep: only-in-merge.txt\n  these files before the restack are in commit 4d1640f040bc9bbe8a9ba8a80a2d972ddfa042b6\n  feat/demo/12 is back at the position before the restack\n  restack it by hand: git rebase --onto 9bdfb2c524bd9c84a467ba34fc931957d90a9e87 0245cd9cef5d60145e08e9e963ab6dae8353cbb7\n  then commit the changes of these files again\n  then call pr_restack"
+  },
+  "isError": true
+}

@@ -1,0 +1,27 @@
+[
+  {
+    "id": "finish",
+    "result": "success",
+    "steps": [
+      {
+        "name": "Checkout",
+        "outcome": "success",
+        "conclusion": "success",
+        "outputs": {},
+        "inputs": {},
+        "log": ""
+      },
+      {
+        "name": "Finish the merged PR",
+        "outcome": "success",
+        "conclusion": "success",
+        "outputs": {},
+        "inputs": {
+          "token": "issues-token",
+          "pr": "21"
+        },
+        "log": "::add-mask::issues-token\nskipped: closing Issue #3 (Epic)\nunchanged: Issue #14 (already closed)\ncount: Issues to close: 1\nclosed: Issue #12\n"
+      }
+    ]
+  }
+]

@@ -1,0 +1,1 @@
+{"id":"936abc40dbb17cec0bd68a7e70080ff9.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/commands/tests/tool-module.test.ts#toolModuleOf tool がツールの定義でない ファイルは、ファイル名と不足している export を示すエラーにする","name":"tool がツールの定義でない ファイルは、ファイル名と不足している export を示すエラーにする","status":"passed","testResultsByEnv":{"default":"1f4a1e1c74036d947bd1915d688ba026"}}

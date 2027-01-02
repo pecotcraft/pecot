@@ -1,0 +1,1 @@
+{"id":"ffe0b25031f1741815112b173b6176f1.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/docs-site-src:tests/names.test.ts#読むだけの動詞と effects 名前が read_only の語を含んでいても、effects が read だけなら、検証エラーにしない","name":"名前が read_only の語を含んでいても、effects が read だけなら、検証エラーにしない","status":"passed","testResultsByEnv":{"default":"76abc6453df71a35330dbee08e94a207"}}

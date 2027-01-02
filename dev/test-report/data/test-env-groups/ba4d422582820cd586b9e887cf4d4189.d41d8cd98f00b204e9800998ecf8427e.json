@@ -1,0 +1,1 @@
+{"id":"ba4d422582820cd586b9e887cf4d4189.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/githooks-src:features/githooks-hook-feature-file.feature#要件の外の識別子と、1 つの要件の 2 つ目の識別子があると、commit を中止する","name":"要件の外の識別子と、1 つの要件の 2 つ目の識別子があると、commit を中止する","status":"passed","testResultsByEnv":{"default":"02d08296bd1f47a7f39cbe64c6535f39"}}

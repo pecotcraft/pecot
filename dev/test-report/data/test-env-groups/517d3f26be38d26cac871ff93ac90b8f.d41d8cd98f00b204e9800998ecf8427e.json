@@ -1,0 +1,1 @@
+{"id":"517d3f26be38d26cac871ff93ac90b8f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-workflow-docs-site.feature#シンボリックリンクが開発版にあると、開発版を保管せずに失敗する","name":"シンボリックリンクが開発版にあると、開発版を保管せずに失敗する","status":"passed","testResultsByEnv":{"default":"1effa805ae9cce8be6effcde3ae40500"}}

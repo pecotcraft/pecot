@@ -1,0 +1,10 @@
+[
+  "docs-site:install",
+  "docs-site:test-features",
+  "docs-site:test-lib",
+  "pecot-tools:build-cli",
+  "pecot-tools:install",
+  "pecot-tools:test-mcp",
+  "pecot-tools:test-release",
+  "pecot:install"
+]

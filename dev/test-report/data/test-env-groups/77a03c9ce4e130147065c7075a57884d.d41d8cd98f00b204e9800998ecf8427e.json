@@ -1,0 +1,1 @@
+{"id":"77a03c9ce4e130147065c7075a57884d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-project-activate.feature#`acme/demo` の開発ブランチに `develop` を登録していると、更新の後も `develop` を維持する","name":"`acme/demo` の開発ブランチに `develop` を登録していると、更新の後も `develop` を維持する","status":"passed","testResultsByEnv":{"default":"e8caaee2e4399d37442ed1ed9829781a"}}

@@ -1,0 +1,1 @@
+{"id":"460a808daa66b5df69de4d718e8e46c5.09d5e62ab36bdcb7fec66fcad8e4b733","fullName":"tools.ci.tests.test_gh_command#test_sends_writes_once","name":"書き込みに一時的なエラーが返ると、再送せずに失敗する: ['api', 'graphql', '-f', 'query=mutation($id:ID!){deleteRef(input:{refId:$id}){clientMutationId}}']","status":"passed","testResultsByEnv":{"default":"1c4e49cfe59c5d5d5a062381dc8e43f5"}}

@@ -1,0 +1,1 @@
+{"id":"f4258eb90d4ce5977ca27d4dfd1b952f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pv-mcp-slide-create.feature#既存の Slidev のプロジェクトを指定すると、何も変更せずに、作成先が既に存在することを伝えるエラーを返す","name":"既存の Slidev のプロジェクトを指定すると、何も変更せずに、作成先が既に存在することを伝えるエラーを返す","status":"passed","testResultsByEnv":{"default":"6d15fb23c1d2d733e316a29c512811a3"}}

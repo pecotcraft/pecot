@@ -1,0 +1,1 @@
+{"id":"4ea70701b8860a8ee7b76ab19a5bd6e3.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-tools/features/pt-mcp-common.feature#Athena に無いクエリの状態と結果を取得すると、存在しないリソースを伝えるエラーになる","name":"Athena に無いクエリの状態と結果を取得すると、存在しないリソースを伝えるエラーになる","status":"passed","testResultsByEnv":{"default":"1c157c56ae28a5f13a2782eac03ecc22"}}

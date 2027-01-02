@@ -1,0 +1,1 @@
+{"id":"37fe84dc3d93fc3ffda58aa1eb57df30.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-test.feature#前の開発版に結果のあるテストスイートを CI が実行しないと、前の開発版の結果を使用する","name":"前の開発版に結果のあるテストスイートを CI が実行しないと、前の開発版の結果を使用する","status":"passed","testResultsByEnv":{"default":"1e8a3bd6d9775a8b22dbb1fcfd7826a5"}}

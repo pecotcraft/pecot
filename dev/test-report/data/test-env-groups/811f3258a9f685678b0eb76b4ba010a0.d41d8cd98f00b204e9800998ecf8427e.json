@@ -1,0 +1,1 @@
+{"id":"811f3258a9f685678b0eb76b4ba010a0.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/githooks-src:features/githooks-hook-test-code.feature#テストレベルを指定していない vitest のテストのファイルを追加すると、commit を中止する","name":"テストレベルを指定していない vitest のテストのファイルを追加すると、commit を中止する","status":"passed","testResultsByEnv":{"default":"e99ad7385bc7323ec7272876e9fda37d"}}

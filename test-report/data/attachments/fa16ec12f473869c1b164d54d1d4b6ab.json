@@ -1,0 +1,21 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-visual",
+      "version": "9.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "spy"
+    },
+    {
+      "type": "text",
+      "text": "{\"contents\":[]}"
+    }
+  ],
+  "structuredContent": {
+    "contents": []
+  }
+}

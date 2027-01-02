@@ -1,0 +1,2 @@
+error: invalid params for pr-attach: ✖ a branch name that starts with pecot-attach/
+  → at branch

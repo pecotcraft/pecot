@@ -1,0 +1,10 @@
+:iface-id: PT-AWS-ATHENA-GET-QUERY-RESULTS
+:iface-plugin: pecot-tools
+:iface-kind: MCP
+
+.. index:: aws_athena_get_query_results
+
+Get Athena query results
+================================================
+
+.. iface-defs:: pecot-tools PT-AWS-ATHENA-GET-QUERY-RESULTS

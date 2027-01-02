@@ -1,0 +1,1 @@
+{"id":"871ad20c94179deeeb10e0339c3a88a1.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_sync_playwright_deps#test_missing_lock_stops_with_one_line_message","name":"pnpm-lock.yaml が存在しないと、1 行のメッセージで止まる","status":"passed","testResultsByEnv":{"default":"e969ed27c36688e8d7ab8fe8054bb271"}}

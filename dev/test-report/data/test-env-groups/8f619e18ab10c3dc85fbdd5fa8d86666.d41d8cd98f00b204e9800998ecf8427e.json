@@ -1,0 +1,1 @@
+{"id":"8f619e18ab10c3dc85fbdd5fa8d86666.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-work-readiness.feature#`feat/4` が開発ブランチへマージされた後に、前提の PR が `feat/4` へマージされると、着手できないと判定する","name":"`feat/4` が開発ブランチへマージされた後に、前提の PR が `feat/4` へマージされると、着手できないと判定する","status":"passed","testResultsByEnv":{"default":"21009717173253f268462968c7bbdb1a"}}

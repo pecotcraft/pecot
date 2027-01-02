@@ -1,0 +1,1 @@
+{"id":"6fc14c3d08024caf707e65017b1f09a0.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pv-mcp-slide-convert.feature#章の見出しのスライドに CSS アニメーションがあっても、CSS アニメーションの無いスライドと同じ見た目に変換する","name":"章の見出しのスライドに CSS アニメーションがあっても、CSS アニメーションの無いスライドと同じ見た目に変換する","status":"passed","testResultsByEnv":{"default":"eb5c89f0206979a2a91bfdf64f62a7b5"}}

@@ -1,0 +1,1 @@
+{"id":"655cf666d1c78f26711370a4493bc776.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/pecot-tools-external-interface.feature#空白を含むプロファイルか、AWS に無い形のリージョン tokyo を指定すると、違反した項目を伝えるエラーになる","name":"空白を含むプロファイルか、AWS に無い形のリージョン tokyo を指定すると、違反した項目を伝えるエラーになる","status":"passed","testResultsByEnv":{"default":"8e0ffed18111dc3d30e075fdc5ad13b5"}}

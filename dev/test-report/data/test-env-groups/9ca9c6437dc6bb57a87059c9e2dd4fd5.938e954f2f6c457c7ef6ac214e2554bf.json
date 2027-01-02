@@ -1,0 +1,1 @@
+{"id":"9ca9c6437dc6bb57a87059c9e2dd4fd5.938e954f2f6c457c7ef6ac214e2554bf","fullName":"pecot:plugins/pecot-workflow/features/pw-all-reliability.feature#PR を作成する前の確認が `git ls-remote` の終了を待つ間も、ping に応答する","name":"PR を作成する前の確認が `git ls-remote` の終了を待つ間も、ping に応答する","status":"passed","testResultsByEnv":{"default":"b20fdcc240c7e5b2529fb108d0e680e2"}}

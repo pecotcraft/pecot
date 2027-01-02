@@ -1,0 +1,1 @@
+{"id":"92fc843e2cedad6a309046e5f0fa29b2.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/docs-site-src:features/site.feature#`aws_s3_ls` と pecot-tools に要件が無いと、どちらのページにも「機能要件」を表示しない","name":"`aws_s3_ls` と pecot-tools に要件が無いと、どちらのページにも「機能要件」を表示しない","status":"passed","testResultsByEnv":{"default":"62c447e5c98df7cee592557176e629d3"}}

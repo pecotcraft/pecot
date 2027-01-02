@@ -1,0 +1,1 @@
+{"id":"5fbed6817a64ab8f5030c9955f4e11b4.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-tools/features/pt-mcp-common.feature#クライアントがサーバに接続すると、サーバの名前と、プラグインと同じバージョンを返す","name":"クライアントがサーバに接続すると、サーバの名前と、プラグインと同じバージョンを返す","status":"passed","testResultsByEnv":{"default":"d5ba11b743b12db389ecabc114ebe96a"}}

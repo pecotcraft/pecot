@@ -1,0 +1,22 @@
+{
+  "arguments": {
+    "query_string": "SELECT count(*) FROM UNNEST(sequence(1, 10000)) AS a(x) CROSS JOIN UNNEST(sequence(1, 10000)) AS b(y) CROSS JOIN UNNEST(sequence(1, 10)) AS c(z)",
+    "work_group": "pecot-ci-aws-reader-workgroup",
+    "profile": "pecot"
+  },
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "aws_athena_start_query_execution succeeded"
+      },
+      {
+        "type": "text",
+        "text": "{\"QueryExecutionId\":\"d9282896-5828-4973-9c1c-dd16f3d9e1a6\"}"
+      }
+    ],
+    "structuredContent": {
+      "QueryExecutionId": "d9282896-5828-4973-9c1c-dd16f3d9e1a6"
+    }
+  }
+}

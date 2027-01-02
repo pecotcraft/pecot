@@ -1,0 +1,1 @@
+{"id":"8266161762bb8f598a289dbbe31416e8.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_pages_workflows#test_build_triggers","name":"pages-build は、main への push・PR の更新・手動の起動で動き、手動の起動では側を選べる","status":"passed","testResultsByEnv":{"default":"c88bcaa93e91482a88e09f9fe1324ed3"}}

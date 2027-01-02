@@ -1,0 +1,22 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "CI_PASSED"
+    },
+    {
+      "type": "text",
+      "text": "{\"outcome\":\"CI_PASSED\",\"pull_request\":\"acme/demo/21\"}"
+    }
+  ],
+  "structuredContent": {
+    "outcome": "CI_PASSED",
+    "pull_request": "acme/demo/21"
+  }
+}

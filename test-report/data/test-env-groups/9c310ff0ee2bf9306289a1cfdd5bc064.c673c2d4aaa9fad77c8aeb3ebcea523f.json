@@ -1,0 +1,1 @@
+{"id":"9c310ff0ee2bf9306289a1cfdd5bc064.c673c2d4aaa9fad77c8aeb3ebcea523f","fullName":"libs.ci.tests.test_sandbox_repo#test_create_fails_after_three_resends","name":"create は、rulesetの作成に 502 が返り続けると、3 回再送した後に、作成できなかったものとステータスコードを出力して失敗する","status":"passed","testResultsByEnv":{"default":"295948856e4cccfb7b354fb0e3d6ba9a"}}

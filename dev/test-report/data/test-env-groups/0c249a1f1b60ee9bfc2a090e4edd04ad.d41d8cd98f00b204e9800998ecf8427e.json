@@ -1,0 +1,1 @@
+{"id":"0c249a1f1b60ee9bfc2a090e4edd04ad.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_pages_previews#test_parses_numbers_and_shas","name":"PR の番号とコミットの SHA の JSON を、番号ごとの SHA として読む","status":"passed","testResultsByEnv":{"default":"d1906b5c4b928e9af785b3da879c51a0"}}

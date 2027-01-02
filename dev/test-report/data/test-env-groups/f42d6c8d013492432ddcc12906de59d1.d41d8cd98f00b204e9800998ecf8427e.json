@@ -1,0 +1,1 @@
+{"id":"f42d6c8d013492432ddcc12906de59d1.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-common.feature#設定ファイルに `acme/demo` を登録していると、`Acme/Demo` の Issue のブランチを作成できると判定する","name":"設定ファイルに `acme/demo` を登録していると、`Acme/Demo` の Issue のブランチを作成できると判定する","status":"passed","testResultsByEnv":{"default":"882e7f657e240ccb0f6cf1151e8c40a6"}}

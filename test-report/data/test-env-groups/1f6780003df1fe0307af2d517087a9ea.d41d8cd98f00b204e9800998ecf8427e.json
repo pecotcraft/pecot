@@ -1,0 +1,1 @@
+{"id":"1f6780003df1fe0307af2d517087a9ea.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:libs/actions/features/pecot-actions-external-interface.feature#エラーの応答のレート制限の残りが 0 だと、応答にある解除の時刻を、再実行できる時刻に出力する","name":"エラーの応答のレート制限の残りが 0 だと、応答にある解除の時刻を、再実行できる時刻に出力する","status":"passed","testResultsByEnv":{"default":"600935286468d8ada0aa951ecefd27fa"}}

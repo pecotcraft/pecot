@@ -1,0 +1,1 @@
+{"id":"7790f8d167a666b712f25fadf94b35c8.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/domain/eval-case.test.ts#evalCaseFiles 決定のカードのある Claude の発言の後に、カードを表示するツールの呼び出しと結果を transcript に書く","name":"決定のカードのある Claude の発言の後に、カードを表示するツールの呼び出しと結果を transcript に書く","status":"passed","testResultsByEnv":{"default":"45fa0dd8eafd61dd68353da07869ef7d"}}

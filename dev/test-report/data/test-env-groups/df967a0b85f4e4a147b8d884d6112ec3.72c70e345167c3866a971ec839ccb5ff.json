@@ -1,0 +1,1 @@
+{"id":"df967a0b85f4e4a147b8d884d6112ec3.72c70e345167c3866a971ec839ccb5ff","fullName":"tools.ci.tests.test_report_generate#test_bad_sources_stop_with_a_message","name":"材料の形式が runs-not-list のとき、メッセージを表示して失敗する","status":"passed","testResultsByEnv":{"default":"751f1049e254a82598b3a81c90ea79bc"}}

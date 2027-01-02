@@ -1,0 +1,5 @@
+config user.name bot
+config user.email bot@example.com
+rev-parse HEAD
+switch -c release/run-1-1
+ls-remote --exit-code origin refs/heads/release/run-1-1

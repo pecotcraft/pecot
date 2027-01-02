@@ -1,0 +1,1 @@
+{"id":"d9ce2b36e65b516605f5eb4edc6691a2.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/mcp/tools/tests/drawio-create.test.ts#drawio_create theme theme 無しは既定値で書体だけを確かめる（52px は警告にしない）","name":"theme 無しは既定値で書体だけを確かめる（52px は警告にしない）","status":"passed","testResultsByEnv":{"default":"31dd1d176f4911bea60caefff2c3044a"}}

@@ -1,0 +1,1 @@
+{"id":"96473be607c7acb83fab8f752ad297d9.3e8475d96c005e7bd85b48eb908320e3","fullName":".githooks.tests.test_check_features#test_stops_a_development_tool_identifier_out_of_format","name":"開発ツールの .feature に番号が 2 桁の要件があると、その行を表示して止める","status":"passed","testResultsByEnv":{"default":"31d32c300615309ecccf9d0267c667d1"}}

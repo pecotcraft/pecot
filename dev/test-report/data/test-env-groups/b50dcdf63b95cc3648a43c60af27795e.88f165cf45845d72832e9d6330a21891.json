@@ -1,0 +1,1 @@
+{"id":"b50dcdf63b95cc3648a43c60af27795e.88f165cf45845d72832e9d6330a21891","fullName":"tools.ci.tests.test_tsc_mjs_consistency#test_tsc_mjs_は_pecot_visual_cli_と逐語一致する","name":"plugins/pecot-workflow/cli/bin/tsc.mjs の tsc.mjs は、pecot-visual/cli の tsc.mjs と逐語で一致する","status":"passed","testResultsByEnv":{"default":"5d7b4541bee8ce08ff1ba2beab75a64d"}}

@@ -1,0 +1,1 @@
+{"id":"3a7742b838ff2f3f8d6bc7123dcd9beb.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-visual:test-release tools/ci/tests/audit-mcp-dist.bats#critical の advisory だけでも、パッケージと advisory を示して中止する","name":"critical の advisory だけでも、パッケージと advisory を示して中止する","status":"passed","testResultsByEnv":{"default":"9847c8451370f294528701fff63fb1d4"}}

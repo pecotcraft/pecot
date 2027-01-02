@@ -1,0 +1,1 @@
+{"id":"1b238a61683cd07bc5986acedcb6a299.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_ci_report_results#test_workflow_env_has_no_site_url","name":"workflow の環境変数で、サイトの URL を渡さない","status":"passed","testResultsByEnv":{"default":"618261434e7f6cd5899c60a7ecb79b17"}}

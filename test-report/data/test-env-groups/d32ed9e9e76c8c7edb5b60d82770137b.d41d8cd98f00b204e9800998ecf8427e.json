@@ -1,0 +1,1 @@
+{"id":"d32ed9e9e76c8c7edb5b60d82770137b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/githooks-src:features/check-features.feature#`a.feature` の Rule に `@req-b-001` を付与すると、commit を中止する","name":"`a.feature` の Rule に `@req-b-001` を付与すると、commit を中止する","status":"passed","testResultsByEnv":{"default":"85a17bbbee490aafb933f01c3a1f22dd"}}

@@ -1,0 +1,1 @@
+{"id":"3f94d9d247b05bb14d4e0011b253681f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/textlint-rule-preset-ja-writing:features/ja-writing-all-runtime-environment.feature#辞書と項目名の一覧が導入されていないと、それぞれを導入するコマンドを報告する","name":"辞書と項目名の一覧が導入されていないと、それぞれを導入するコマンドを報告する","status":"passed","testResultsByEnv":{"default":"1aedc4cd42560835d746d92e2184dfb9"}}

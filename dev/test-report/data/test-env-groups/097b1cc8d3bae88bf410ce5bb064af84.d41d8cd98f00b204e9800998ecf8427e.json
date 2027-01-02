@@ -1,0 +1,1 @@
+{"id":"097b1cc8d3bae88bf410ce5bb064af84.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_pages_served#test_variant_rejects_name_without_letters","name":"ファイル名に英数字が無い URL は、符号化できずに止まる","status":"passed","testResultsByEnv":{"default":"3f9a0df5df9f90eb66dcbb3e8eb9fdf6"}}

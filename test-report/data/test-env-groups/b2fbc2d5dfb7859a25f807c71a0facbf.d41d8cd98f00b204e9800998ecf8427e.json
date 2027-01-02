@@ -1,0 +1,1 @@
+{"id":"b2fbc2d5dfb7859a25f807c71a0facbf.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/drawio_export.feature#出力先を指定しないと、図と同じディレクトリに SVG と PDF を作成する","name":"出力先を指定しないと、図と同じディレクトリに SVG と PDF を作成する","status":"passed","testResultsByEnv":{"default":"42ddc1fc4e602d21d8dc504a0d7481cd"}}

@@ -1,0 +1,1 @@
+{"id":"3f1ece2959af0aa8516ee6ea4aa0f752.d2e7cfb2bb8800fac7f51a67669bec6b","fullName":"@pecot/workflow-core-src:features/workflow-core-data.feature#前提の Issue が「レビュー中で、ボードの列が Pending になっている」の状態だと、「作業が保留されている」という理由を返す","name":"前提の Issue が「レビュー中で、ボードの列が Pending になっている」の状態だと、「作業が保留されている」という理由を返す","status":"passed","testResultsByEnv":{"default":"e7998b89b9b7e84d8ad73fe770d3b02d"}}

@@ -1,0 +1,1 @@
+{"id":"be8d5e7542bebd8797908543f92bf04a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/docs-site-src:tests/cli.test.ts#validate 定義書がディレクトリで読み取れないと、エラーを 1 行出力し、2 で終了する","name":"定義書がディレクトリで読み取れないと、エラーを 1 行出力し、2 で終了する","status":"passed","testResultsByEnv":{"default":"e1e2aa090385238d6968922992ffb78f"}}

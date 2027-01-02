@@ -1,0 +1,1 @@
+{"id":"9c01db6800562dd63a1fda178455a3f6.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:packages/pecot-actions/features/pa-action-common.feature#GitHub がカードの一覧の要求に 502 のエラーを 1 回返すと、一覧の要求を再送し、カードを Ready の列に移動する","name":"GitHub がカードの一覧の要求に 502 のエラーを 1 回返すと、一覧の要求を再送し、カードを Ready の列に移動する","status":"passed","testResultsByEnv":{"default":"24228164b2c60fe63f8c49d66135fb55"}}

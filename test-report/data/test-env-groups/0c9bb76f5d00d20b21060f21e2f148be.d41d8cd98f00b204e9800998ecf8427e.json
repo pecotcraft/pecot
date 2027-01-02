@@ -1,0 +1,1 @@
+{"id":"0c9bb76f5d00d20b21060f21e2f148be.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:libs/actions/features/board-sync.feature#設定の 2 番目のリポの Issue のカードを削除できないと、番号を `acme/other#101` の形式で出力する","name":"設定の 2 番目のリポの Issue のカードを削除できないと、番号を `acme/other#101` の形式で出力する","status":"passed","testResultsByEnv":{"default":"9e41f01ae7451357b3cef9a957d6896a"}}

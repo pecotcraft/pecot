@@ -1,0 +1,1 @@
+{"id":"acd839fc7638253f3af7f2d8749f04a1.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_system_integration_workflow#test_runs_only_on_push_to_main_one_at_a_time","name":"main への push だけで起動し、実行中の run を取り消さずに 1 つずつ実行する","status":"passed","testResultsByEnv":{"default":"24e91e1b24098a043a721d05e69b71d4"}}

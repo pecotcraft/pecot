@@ -1,0 +1,1 @@
+{"id":"c15d79a1e3f4e700bd7b1915fa771a5a.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:packages/pecot-actions/features/pa-action-common.feature#画像の添付用の PAT のレート制限の残りが 0 だと、画像を添付せずに、github-ops の step は失敗する","name":"画像の添付用の PAT のレート制限の残りが 0 だと、画像を添付せずに、github-ops の step は失敗する","status":"passed","testResultsByEnv":{"default":"28ec2eab45b476549de3618b1f90fddc"}}

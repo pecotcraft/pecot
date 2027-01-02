@@ -1,0 +1,1 @@
+{"id":"3628f9b8c2a091757cf5f695610279e3.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:features/scenario-runs-command-eval.feature#Then に「子のセッションが w-pr スキルを呼び出す」と記載していると、スキルを呼び出したかを機械が採点する","name":"Then に「子のセッションが w-pr スキルを呼び出す」と記載していると、スキルを呼び出したかを機械が採点する","status":"passed","testResultsByEnv":{"default":"98f82ddd769a24949241a8f7f9f9291f"}}

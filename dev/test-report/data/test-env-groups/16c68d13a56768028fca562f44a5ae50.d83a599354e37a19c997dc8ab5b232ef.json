@@ -1,0 +1,1 @@
+{"id":"16c68d13a56768028fca562f44a5ae50.d83a599354e37a19c997dc8ab5b232ef","fullName":"tools.ci.tests.test_run_pr_checks#test_lint_part_passes_the_group","name":"`--part=lint-others` を指定すると、lint の組を `PECOT_NX_LINT_GROUP` として渡す","status":"passed","testResultsByEnv":{"default":"f9e52c779b0e854e71057b790f896d89"}}

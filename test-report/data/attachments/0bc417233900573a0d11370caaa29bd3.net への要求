@@ -1,0 +1,58 @@
+GET
+https://embed.diagrams.net/?embed=1&proto=json&stealth=1
+{"accept":"text/html,application/xhtml+xml,application/xml;q=0.9,image/jxl,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7","upgrade-insecure-requests":"1","user-agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.8127.18 Safari/537.36","sec-ch-ua":"\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"HeadlessChrome\";v=\"158\"","sec-ch-ua-mobile":"?0","sec-ch-ua-platform":"\"Linux\""}
+
+
+GET
+https://embed.diagrams.net/styles/grapheditor.css
+{"accept":"text/css,*/*;q=0.1","referer":"https://embed.diagrams.net/","user-agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.8127.18 Safari/537.36","sec-ch-ua":"\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"HeadlessChrome\";v=\"158\"","sec-ch-ua-mobile":"?0","sec-ch-ua-platform":"\"Linux\""}
+
+
+GET
+https://embed.diagrams.net/js/bootstrap.js
+{"accept":"*/*","referer":"https://embed.diagrams.net/","user-agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.8127.18 Safari/537.36","sec-ch-ua":"\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"HeadlessChrome\";v=\"158\"","sec-ch-ua-mobile":"?0","sec-ch-ua-platform":"\"Linux\""}
+
+
+GET
+https://embed.diagrams.net/js/main.js
+{"accept":"*/*","referer":"https://embed.diagrams.net/","user-agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.8127.18 Safari/537.36","sec-ch-ua":"\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"HeadlessChrome\";v=\"158\"","sec-ch-ua-mobile":"?0","sec-ch-ua-platform":"\"Linux\""}
+
+
+GET
+https://embed.diagrams.net/styles/high-contrast.css
+{"accept":"text/css,*/*;q=0.1","referer":"https://embed.diagrams.net/","user-agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.8127.18 Safari/537.36","sec-ch-ua":"\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"HeadlessChrome\";v=\"158\"","sec-ch-ua-mobile":"?0","sec-ch-ua-platform":"\"Linux\""}
+
+
+GET
+https://embed.diagrams.net/js/app.min.js
+{"accept":"*/*","referer":"https://embed.diagrams.net/","user-agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.8127.18 Safari/537.36","sec-ch-ua":"\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"HeadlessChrome\";v=\"158\"","sec-ch-ua-mobile":"?0","sec-ch-ua-platform":"\"Linux\""}
+
+
+GET
+https://embed.diagrams.net/mxgraph/css/common.css
+{"accept":"text/css,*/*;q=0.1","referer":"https://embed.diagrams.net/","user-agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.8127.18 Safari/537.36","sec-ch-ua":"\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"HeadlessChrome\";v=\"158\"","sec-ch-ua-mobile":"?0","sec-ch-ua-platform":"\"Linux\""}
+
+
+GET
+https://embed.diagrams.net/resources/dia.txt
+{"accept":"*/*","referer":"https://embed.diagrams.net/","user-agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.8127.18 Safari/537.36","sec-ch-ua":"\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"HeadlessChrome\";v=\"158\"","sec-ch-ua-mobile":"?0","sec-ch-ua-platform":"\"Linux\""}
+
+
+GET
+https://embed.diagrams.net/js/shapes-14-6-5.min.js
+{"accept":"*/*","referer":"https://embed.diagrams.net/","user-agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.8127.18 Safari/537.36","sec-ch-ua":"\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"HeadlessChrome\";v=\"158\"","sec-ch-ua-mobile":"?0","sec-ch-ua-platform":"\"Linux\""}
+
+
+GET
+https://embed.diagrams.net/js/stencils.min.js
+{"accept":"*/*","referer":"https://embed.diagrams.net/","user-agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.8127.18 Safari/537.36","sec-ch-ua":"\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"HeadlessChrome\";v=\"158\"","sec-ch-ua-mobile":"?0","sec-ch-ua-platform":"\"Linux\""}
+
+
+GET
+https://embed.diagrams.net/js/extensions.min.js
+{"accept":"*/*","referer":"https://embed.diagrams.net/","user-agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.8127.18 Safari/537.36","sec-ch-ua":"\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"HeadlessChrome\";v=\"158\"","sec-ch-ua-mobile":"?0","sec-ch-ua-platform":"\"Linux\""}
+
+
+GET
+https://embed.diagrams.net/images/github-logo.svg
+{"accept":"image/jxl,image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8","referer":"https://embed.diagrams.net/","user-agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.8127.18 Safari/537.36","sec-ch-ua":"\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"HeadlessChrome\";v=\"158\"","sec-ch-ua-mobile":"?0","sec-ch-ua-platform":"\"Linux\""}

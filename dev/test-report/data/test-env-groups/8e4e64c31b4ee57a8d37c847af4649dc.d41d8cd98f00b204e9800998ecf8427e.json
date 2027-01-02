@@ -1,0 +1,1 @@
+{"id":"8e4e64c31b4ee57a8d37c847af4649dc.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_release_workflow#test_inputs_default_to_dry_run","name":"手動の起動で dry-run の指定を省略すると、dry-run で実行する","status":"passed","testResultsByEnv":{"default":"cf74afb2827ab3530026d18ed82104bf"}}

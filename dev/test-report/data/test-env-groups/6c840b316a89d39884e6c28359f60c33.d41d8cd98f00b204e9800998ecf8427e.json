@@ -1,0 +1,1 @@
+{"id":"6c840b316a89d39884e6c28359f60c33.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_release_workflow#test_summary_dry_run_heading","name":"dry-run のとき、ジョブのサマリーの見出しは Release plan になる","status":"passed","testResultsByEnv":{"default":"db9dfd452f6a7cce0eea3afe39f34339"}}

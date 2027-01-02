@@ -1,0 +1,1 @@
+{"id":"f30c4e7aaf25bb8f7082154457b2f706.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/docs-site-src:tests/annotations.test.ts#effects against mcp.annotations 書き込む項目が 3 つのヒントのどれかを持たないと、持たないヒントごとの検証エラーを返す","name":"書き込む項目が 3 つのヒントのどれかを持たないと、持たないヒントごとの検証エラーを返す","status":"passed","testResultsByEnv":{"default":"852c11ab1399727b4348d6f4f99b1a37"}}

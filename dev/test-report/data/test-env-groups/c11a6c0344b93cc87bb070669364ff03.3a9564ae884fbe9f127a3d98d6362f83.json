@@ -1,0 +1,1 @@
+{"id":"c11a6c0344b93cc87bb070669364ff03.3a9564ae884fbe9f127a3d98d6362f83","fullName":"tools.ci.tests.test_bats_report#test_feature_comes_from_file_tags","name":"タグの間に空白があるファイルの結果に、ファイルのタグに書いた機能の識別子を付ける","status":"passed","testResultsByEnv":{"default":"ea163f970cf80ab6b99e32b3b6bb9404"}}

@@ -1,0 +1,54 @@
+{
+  "arguments": {
+    "query_execution_id": "82485eff-686b-48ef-b3cb-543c2e01042c",
+    "profile": "pecot"
+  },
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "aws_athena_get_query_execution succeeded"
+      },
+      {
+        "type": "text",
+        "text": "{\"QueryExecution\":{\"QueryExecutionId\":\"82485eff-686b-48ef-b3cb-543c2e01042c\",\"Query\":\"SELECT count(*) FROM UNNEST(sequence(1, 10000)) AS a(x) CROSS JOIN UNNEST(sequence(1, 10000)) AS b(y) CROSS JOIN UNNEST(sequence(1, 10)) AS c(z)\",\"StatementType\":\"DML\",\"ResultConfiguration\":{\"OutputLocation\":\"s3://pecot-ci-aws-reader-athena-821147165936-ap-southeast-2/82485eff-686b-48ef-b3cb-543c2e01042c.csv\"},\"ResultReuseConfiguration\":{\"ResultReuseByAgeConfiguration\":{\"Enabled\":false}},\"QueryExecutionContext\":{},\"Status\":{\"State\":\"RUNNING\",\"SubmissionDateTime\":\"2026-12-31T16:56:15.633000+00:00\"},\"Statistics\":{\"EngineExecutionTimeInMillis\":48,\"DataScannedInBytes\":0,\"TotalExecutionTimeInMillis\":1255,\"QueryQueueTimeInMillis\":52,\"ServicePreProcessingTimeInMillis\":41,\"ResultReuseInformation\":{\"ReusedPreviousResult\":false}},\"WorkGroup\":\"pecot-ci-aws-reader-workgroup\",\"EngineVersion\":{\"SelectedEngineVersion\":\"AUTO\",\"EffectiveEngineVersion\":\"Athena engine version 3\"},\"SubstatementType\":\"SELECT\"}}"
+      }
+    ],
+    "structuredContent": {
+      "QueryExecution": {
+        "QueryExecutionId": "82485eff-686b-48ef-b3cb-543c2e01042c",
+        "Query": "SELECT count(*) FROM UNNEST(sequence(1, 10000)) AS a(x) CROSS JOIN UNNEST(sequence(1, 10000)) AS b(y) CROSS JOIN UNNEST(sequence(1, 10)) AS c(z)",
+        "StatementType": "DML",
+        "ResultConfiguration": {
+          "OutputLocation": "s3://pecot-ci-aws-reader-athena-821147165936-ap-southeast-2/82485eff-686b-48ef-b3cb-543c2e01042c.csv"
+        },
+        "ResultReuseConfiguration": {
+          "ResultReuseByAgeConfiguration": {
+            "Enabled": false
+          }
+        },
+        "QueryExecutionContext": {},
+        "Status": {
+          "State": "RUNNING",
+          "SubmissionDateTime": "2026-12-31T16:56:15.633000+00:00"
+        },
+        "Statistics": {
+          "EngineExecutionTimeInMillis": 48,
+          "DataScannedInBytes": 0,
+          "TotalExecutionTimeInMillis": 1255,
+          "QueryQueueTimeInMillis": 52,
+          "ServicePreProcessingTimeInMillis": 41,
+          "ResultReuseInformation": {
+            "ReusedPreviousResult": false
+          }
+        },
+        "WorkGroup": "pecot-ci-aws-reader-workgroup",
+        "EngineVersion": {
+          "SelectedEngineVersion": "AUTO",
+          "EffectiveEngineVersion": "Athena engine version 3"
+        },
+        "SubstatementType": "SELECT"
+      }
+    }
+  }
+}

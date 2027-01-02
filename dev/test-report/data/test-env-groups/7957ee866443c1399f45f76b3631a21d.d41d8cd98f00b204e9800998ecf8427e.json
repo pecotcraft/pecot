@@ -1,0 +1,1 @@
+{"id":"7957ee866443c1399f45f76b3631a21d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/github-ops-runs.test.ts#fakeOps 操作の前は、一時ブランチの先頭が push した commit になる","name":"操作の前は、一時ブランチの先頭が push した commit になる","status":"passed","testResultsByEnv":{"default":"475668adf6c25c5cc9ecec02ee1cc60d"}}

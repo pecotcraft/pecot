@@ -1,0 +1,1 @@
+{"id":"ac649b26932d7077e73d3bab2b1370dc.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:features/scenario-runs-all-reliability.feature#ボードに追加した直後のカードが 1 回見つからないと、カードの移動を再送し、シナリオを続行する","name":"ボードに追加した直後のカードが 1 回見つからないと、カードの移動を再送し、シナリオを続行する","status":"passed","testResultsByEnv":{"default":"cc0b6bbce263ea399d0ac8afbb2e0446"}}

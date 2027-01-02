@@ -1,0 +1,1 @@
+{"id":"f67991844e69c9da24012384b70ad320.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/core.test.ts#claude-bash-guards.sh claude-bash-guards をプラグインの環境で動かすとき、gh pr create を deny で止める","name":"claude-bash-guards をプラグインの環境で動かすとき、gh pr create を deny で止める","status":"passed","testResultsByEnv":{"default":"9df31fc6cd3ca19996ea619c8739f1d6"}}

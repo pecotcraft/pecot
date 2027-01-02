@@ -1,0 +1,2 @@
+install --omit=dev --ignore-scripts --no-audit --no-fund --fetch-timeout=30000 --fetch-retries=1 --cache=/tmp/bats-run-brEMWg/test/12/persist-cache --prefer-offline
+{"name":"x","version":"1.0.0"}

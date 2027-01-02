@@ -1,0 +1,1 @@
+{"id":"d119736bbed241d167e4db1fec2bcb22.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/migration.test.ts#planConfigMove 標準の名前のファイルが別のボードを指していると、そのボードの設定ファイルに含めず、別のボードのファイルとして返す","name":"標準の名前のファイルが別のボードを指していると、そのボードの設定ファイルに含めず、別のボードのファイルとして返す","status":"passed","testResultsByEnv":{"default":"16fdf1ca9b68c3604b0803948d3b3998"}}

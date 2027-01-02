@@ -1,0 +1,13 @@
+.......F
+
+Failed scenarios:
+  1) 片付けを登録する例 # ../../../home/vscode/.cache/pecot/scenario-runs/features-d9b1d71d/features/sample.feature:4
+       After (検証用の書き込みを片付ける) # libs/scenario-runs/src/cucumber/assert/hooks.ts:29
+           Error: 片付けに失敗した理由
+               at <anonymous> (/home/vscode/.cache/pecot/scenario-runs/features-d9b1d71d/features/steps/assert/cleanup.ts:7:11)
+               at AssertWorld.<anonymous> (/workspaces/base/pecot/libs/scenario-runs/src/cucumber/assert/hooks.ts:31:51)
+
+1 hook (1 passed)
+1 scenario (1 failed)
+7 steps (6 passed, 1 failed)
+0m 0.024s (0m 0.008s executing your code)

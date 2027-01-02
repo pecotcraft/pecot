@@ -1,0 +1,1 @@
+{"id":"4a2a1aed643e3b27692b319590871200.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_dev_container#test_dead_pull_process_falls_back_to_build_immediately","name":"pull のプロセスが結果を残さず終了していると、待たずに build へフォールバックする","status":"passed","testResultsByEnv":{"default":"30e1781014b77029c85cf734b95a7384"}}

@@ -1,0 +1,2 @@
+config: profile sso, sso-session pecot-ci-aws-reader
+credentials: 

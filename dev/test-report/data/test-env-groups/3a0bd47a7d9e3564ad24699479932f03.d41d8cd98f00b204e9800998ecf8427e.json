@@ -1,0 +1,1 @@
+{"id":"3a0bd47a7d9e3564ad24699479932f03.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/githooks-src:features/githooks-hook-repository-layout.feature#`slide_lint` を定義するファイルに `slide_fix` の定義を追加すると、commit を中止する","name":"`slide_lint` を定義するファイルに `slide_fix` の定義を追加すると、commit を中止する","status":"passed","testResultsByEnv":{"default":"18bf0c1d01fa0c1eed4cdb5a96648cb4"}}

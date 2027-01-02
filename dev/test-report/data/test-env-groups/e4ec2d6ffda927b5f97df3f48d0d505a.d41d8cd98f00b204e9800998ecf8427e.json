@@ -1,0 +1,1 @@
+{"id":"e4ec2d6ffda927b5f97df3f48d0d505a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/pt-mcp-aws-logs-describe-log-groups.feature#名前が /aws/lambda/ で始まるロググループを検索すると、名前が一致するロググループだけを返す","name":"名前が /aws/lambda/ で始まるロググループを検索すると、名前が一致するロググループだけを返す","status":"passed","testResultsByEnv":{"default":"a58073501a2800c9cece20dd4e82bee4"}}

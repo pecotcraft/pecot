@@ -1,0 +1,1 @@
+{"id":"b3250674a9397d14f8b4b75a09e21c8c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/docs-site-src:tests/issues.test.ts#issuesToFindings 値の型が違うと、実際の値の型を含めて報告する","name":"値の型が違うと、実際の値の型を含めて報告する","status":"passed","testResultsByEnv":{"default":"3c30b322d33ee35a0a5fea2065eb3dd7"}}

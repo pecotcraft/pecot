@@ -1,0 +1,4 @@
+名前,URL
+upstream,git@github.com:acme/up.git
+mirror,git@github.com:acme/mirror.git
+fork,https://github.com/acme/fork.git

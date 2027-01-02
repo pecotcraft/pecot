@@ -1,0 +1,1 @@
+{"id":"cb9c42ed82ea5ffe82678b6a072140cf.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_run_pr_checks#test_skip_section_without_log","name":"nx のログがない場合は、skip の欄を「なし」と表示する","status":"passed","testResultsByEnv":{"default":"c19f7da07787bb1c084fa68dd780bd1b"}}

@@ -1,0 +1,1 @@
+{"id":"0dc9b139ad88ebf9afec18aec2a5048c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pv-command-pecot-text-lint.feature#見出しの後の箇条書きの項目の先頭に 101 字の文があると、3 行目の 3 列目に文の長さの違反を報告する","name":"見出しの後の箇条書きの項目の先頭に 101 字の文があると、3 行目の 3 列目に文の長さの違反を報告する","status":"passed","testResultsByEnv":{"default":"f2396ca2ec51310e313bacf5307503a8"}}

@@ -1,0 +1,1 @@
+{"id":"d9b3549b798217d0bd42138ba999ce92.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/domain/drawio/tests/export.test.ts#restoreProxiedImageUrls proxy の URL を復号できないときは、SVG を変更しない","name":"proxy の URL を復号できないときは、SVG を変更しない","status":"passed","testResultsByEnv":{"default":"45e2ab7007a1c09833dc3756389789a5"}}

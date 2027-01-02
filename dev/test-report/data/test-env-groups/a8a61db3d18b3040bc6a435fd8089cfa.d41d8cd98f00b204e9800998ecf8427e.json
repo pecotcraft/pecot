@@ -1,0 +1,1 @@
+{"id":"a8a61db3d18b3040bc6a435fd8089cfa.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:features/pa-all-performance.feature#PR をマージすると、ボードの同期のどの job も、15 分の制限時間で実行される","name":"PR をマージすると、ボードの同期のどの job も、15 分の制限時間で実行される","status":"passed","testResultsByEnv":{"default":"08672294e3ddaf639c806dfbae3b1317"}}

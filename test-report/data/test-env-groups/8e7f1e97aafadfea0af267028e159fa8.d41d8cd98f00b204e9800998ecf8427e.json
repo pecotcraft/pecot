@@ -1,0 +1,1 @@
+{"id":"8e7f1e97aafadfea0af267028e159fa8.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:features/workflow-core-data.feature#設定ファイルのボードの番号が数値でないと、ファイルのパスと項目の名前をエラーメッセージで返す","name":"設定ファイルのボードの番号が数値でないと、ファイルのパスと項目の名前をエラーメッセージで返す","status":"passed","testResultsByEnv":{"default":"cbf6ce3bb9a1950a1aad475eab53d7d6"}}

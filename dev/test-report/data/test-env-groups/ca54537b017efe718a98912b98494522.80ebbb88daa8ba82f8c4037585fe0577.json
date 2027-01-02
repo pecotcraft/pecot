@@ -1,0 +1,1 @@
+{"id":"ca54537b017efe718a98912b98494522.80ebbb88daa8ba82f8c4037585fe0577","fullName":"tools.ci.tests.test_pages_served#test_main_writes_output","name":"CLI は結果を GITHUB_OUTPUT に書き、--require のときだけ失敗で終わる","status":"passed","testResultsByEnv":{"default":"a18efef8e948e19cf99a27a97de6095c"}}

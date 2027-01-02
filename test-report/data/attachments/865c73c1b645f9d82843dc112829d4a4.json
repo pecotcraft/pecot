@@ -1,0 +1,6 @@
+[
+  "docs-site:install",
+  "docs-site:lint",
+  "docs-site:lint-defs",
+  "pecot:install"
+]

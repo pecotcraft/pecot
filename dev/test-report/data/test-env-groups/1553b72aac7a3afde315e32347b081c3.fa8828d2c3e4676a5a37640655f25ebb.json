@@ -1,0 +1,1 @@
+{"id":"1553b72aac7a3afde315e32347b081c3.fa8828d2c3e4676a5a37640655f25ebb","fullName":"tools.ci.tests.test_nx_affected_mapping#test_gate_selects_the_githooks_lanes_that_read_the_change","name":".claude-plugin/marketplace.json を変更すると、それを読む githooks のテストスイートだけが選ばれる","status":"passed","testResultsByEnv":{"default":"779aa5d1c3e4e0328881aa065f8bd1a6"}}

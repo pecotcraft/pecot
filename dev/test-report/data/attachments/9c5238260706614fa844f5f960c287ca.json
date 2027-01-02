@@ -1,0 +1,22 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "workflow template board-sync calls the pecot actions at a path that version 5.0.0 does not have\n  update it with: workflow_install with name: \"board-sync\", force: true"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"not-ready\",\"detail\":\"workflow template board-sync calls the pecot actions at a path that version 5.0.0 does not have\\n  update it with: workflow_install with name: \\\"board-sync\\\", force: true\",\"path\":\".github/workflows/pecot-board-sync.yml\",\"version\":7,\"installedVersion\":7,\"written\":false,\"upToDate\":false}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "not-ready",
+    "detail": "workflow template board-sync calls the pecot actions at a path that version 5.0.0 does not have\n  update it with: workflow_install with name: \"board-sync\", force: true",
+    "path": ".github/workflows/pecot-board-sync.yml",
+    "version": 7,
+    "installedVersion": 7,
+    "written": false,
+    "upToDate": false
+  },
+  "isError": true
+}

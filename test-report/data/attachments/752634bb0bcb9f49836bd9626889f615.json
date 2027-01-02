@@ -1,0 +1,14 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"hookSpecificOutput\":{\"hookEventName\":\"PostToolUse\",\"additionalContext\":\"/home/vscode/.cache/pecot/scenario-runs/20261231T165429-9d7dfce6/work/talk/references/memo.yaml:\\n\\nbest_practices:\\n  - '要点を 3 つまでにする'\"}}"
+    }
+  ],
+  "structuredContent": {
+    "hookSpecificOutput": {
+      "hookEventName": "PostToolUse",
+      "additionalContext": "/home/vscode/.cache/pecot/scenario-runs/20261231T165429-9d7dfce6/work/talk/references/memo.yaml:\n\nbest_practices:\n  - '要点を 3 つまでにする'"
+    }
+  }
+}

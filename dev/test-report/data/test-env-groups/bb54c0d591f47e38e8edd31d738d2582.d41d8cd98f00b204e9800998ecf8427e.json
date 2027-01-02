@@ -1,0 +1,1 @@
+{"id":"bb54c0d591f47e38e8edd31d738d2582.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-issue-judge.feature#前提の変更が `main` に無いと、`acme/demo` を登録していない `#2` がアクティブでも、着手できないと判定する","name":"前提の変更が `main` に無いと、`acme/demo` を登録していない `#2` がアクティブでも、着手できないと判定する","status":"passed","testResultsByEnv":{"default":"9c48e9e07f3211d252337187aa59f165"}}

@@ -1,0 +1,1 @@
+{"id":"51cd9e270a10400135de5a2bdd00ba87.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:packages/pecot-actions/features/pa-workflow-pecot-review.feature#下書きの PR に `@pecotbot review` とコメントしても、PR はレビューされない","name":"下書きの PR に `@pecotbot review` とコメントしても、PR はレビューされない","status":"passed","testResultsByEnv":{"default":"b494e11b3d9c52b04ce38a283d6c3f30"}}

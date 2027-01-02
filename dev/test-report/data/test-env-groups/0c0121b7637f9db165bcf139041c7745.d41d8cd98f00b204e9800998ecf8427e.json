@@ -1,0 +1,1 @@
+{"id":"0c0121b7637f9db165bcf139041c7745.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-app-create.feature#利用者が `gh` にログインしていないと、ログインするコマンドを案内する","name":"利用者が `gh` にログインしていないと、ログインするコマンドを案内する","status":"passed","testResultsByEnv":{"default":"c40429033d86d5e458ceb91243d34ea0"}}

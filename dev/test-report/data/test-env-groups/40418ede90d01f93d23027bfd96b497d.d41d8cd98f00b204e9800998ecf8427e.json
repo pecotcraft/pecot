@@ -1,0 +1,1 @@
+{"id":"40418ede90d01f93d23027bfd96b497d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-project-get.feature#`acme/demo` をボード `#1` だけに登録していると、`#2` がアクティブでも、`#1` の設定を返す","name":"`acme/demo` をボード `#1` だけに登録していると、`#2` がアクティブでも、`#1` の設定を返す","status":"passed","testResultsByEnv":{"default":"eb760696231426c24c8b93aa022686b2"}}

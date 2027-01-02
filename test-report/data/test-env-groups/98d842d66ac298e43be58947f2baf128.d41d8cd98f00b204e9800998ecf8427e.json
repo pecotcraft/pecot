@@ -1,0 +1,1 @@
+{"id":"98d842d66ac298e43be58947f2baf128.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/docs-site-src:tests/output-shape.test.ts#pecot-tools の mcp.output PT-AWS-LOGS-GET-LOG-EVENTS の mcp.output の最上位に、独自の入れ物の名前が含まれていない","name":"PT-AWS-LOGS-GET-LOG-EVENTS の mcp.output の最上位に、独自の入れ物の名前が含まれていない","status":"passed","testResultsByEnv":{"default":"02d1b4b5ee1357925688be0553f95163"}}

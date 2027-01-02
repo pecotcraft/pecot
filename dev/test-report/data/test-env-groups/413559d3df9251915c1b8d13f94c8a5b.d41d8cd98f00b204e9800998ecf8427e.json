@@ -1,0 +1,1 @@
+{"id":"413559d3df9251915c1b8d13f94c8a5b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/direct-hint-lint.test.ts#案内の文字列を止める lint src/commands/project-activate.ts のパス テンプレートの固定部分 でコマンドの案内を書くと、lint が 1 件報告する","name":"テンプレートの固定部分 でコマンドの案内を書くと、lint が 1 件報告する","status":"passed","testResultsByEnv":{"default":"0f78c15eb93cf1adc68ffa8719090aa4"}}

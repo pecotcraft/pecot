@@ -1,0 +1,24 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "ok; deletable after the user approves (deleting a field removes its values on every card): pecot-workflow-acme"
+    },
+    {
+      "type": "text",
+      "text": "{\"problems\":[],\"deletable\":[\"pecot-workflow-acme\"]}"
+    }
+  ],
+  "structuredContent": {
+    "problems": [],
+    "deletable": [
+      "pecot-workflow-acme"
+    ]
+  }
+}

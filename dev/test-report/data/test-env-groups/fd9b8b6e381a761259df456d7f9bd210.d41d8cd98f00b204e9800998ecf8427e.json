@@ -1,0 +1,1 @@
+{"id":"fd9b8b6e381a761259df456d7f9bd210.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_pages_verify#test_report_record_is_the_sources_of_release_sources_report","name":"`report_record` は、`release_sources.py --report release` の出力から材料を取り出す","status":"passed","testResultsByEnv":{"default":"d0e37b04e81e831021aaa436d0aaf576"}}

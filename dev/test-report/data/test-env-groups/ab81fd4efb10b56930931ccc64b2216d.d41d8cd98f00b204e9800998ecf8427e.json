@@ -1,0 +1,1 @@
+{"id":"ab81fd4efb10b56930931ccc64b2216d.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-session-finish.feature#remote のリポジトリを読み取れないと、手元の `feat/demo/12` を削除し、git が出力したエラーの内容を表示する","name":"remote のリポジトリを読み取れないと、手元の `feat/demo/12` を削除し、git が出力したエラーの内容を表示する","status":"passed","testResultsByEnv":{"default":"e9d4a8520d96595933310f1c2689c004"}}

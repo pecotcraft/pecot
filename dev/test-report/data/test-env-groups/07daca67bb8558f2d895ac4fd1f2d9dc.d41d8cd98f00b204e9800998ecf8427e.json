@@ -1,0 +1,1 @@
+{"id":"07daca67bb8558f2d895ac4fd1f2d9dc.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/commands/tests/tool-module.test.ts#isToolFile ツール名の語彙の組み合わせになる .ts と .js だけを、ツールのファイルとして選ぶ","name":"ツール名の語彙の組み合わせになる .ts と .js だけを、ツールのファイルとして選ぶ","status":"passed","testResultsByEnv":{"default":"05cf82503dd6076e2367dfd9d1436ffb"}}

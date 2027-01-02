@@ -1,0 +1,1 @@
+{"id":"38fe72639151beb9975719428a9473ff.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pv-mcp-slide-create.feature#上書きを指定しても、リポジトリが接続を拒否すると、既存の Slidev のプロジェクトを変更せずに、接続できないことを伝えるエラーを返す","name":"上書きを指定しても、リポジトリが接続を拒否すると、既存の Slidev のプロジェクトを変更せずに、接続できないことを伝えるエラーを返す","status":"passed","testResultsByEnv":{"default":"d2736f441fbfc27ed23f6ea99bedf8c8"}}

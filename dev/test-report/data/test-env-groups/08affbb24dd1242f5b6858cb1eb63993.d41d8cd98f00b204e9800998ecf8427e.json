@@ -1,0 +1,1 @@
+{"id":"08affbb24dd1242f5b6858cb1eb63993.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-app-create.feature#リポジトリを指定しないか、owner の無い `b` を指定すると、リポジトリの形式を案内する","name":"リポジトリを指定しないか、owner の無い `b` を指定すると、リポジトリの形式を案内する","status":"passed","testResultsByEnv":{"default":"534defd1aa7558febdd390b011f263f1"}}

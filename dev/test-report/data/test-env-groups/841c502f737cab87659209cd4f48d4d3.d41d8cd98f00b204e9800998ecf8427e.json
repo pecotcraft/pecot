@@ -1,0 +1,1 @@
+{"id":"841c502f737cab87659209cd4f48d4d3.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-workflow-docs-site.feature#リンク先の無いリンクが開発版にあると、開発版を保管せずに失敗する","name":"リンク先の無いリンクが開発版にあると、開発版を保管せずに失敗する","status":"passed","testResultsByEnv":{"default":"710563477dc8f87f0726de7e4d34917d"}}

@@ -1,0 +1,1 @@
+{"id":"c87db00e227ef5b0d6c5703b55ded805.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_pages_store#test_publish_replaces_and_stays_single_commit","name":"保管を繰り返しても、ブランチの commit は 1 つのままで、中身を置き換える","status":"passed","testResultsByEnv":{"default":"9c24d2a3052ba784af686e22c0d52e68"}}

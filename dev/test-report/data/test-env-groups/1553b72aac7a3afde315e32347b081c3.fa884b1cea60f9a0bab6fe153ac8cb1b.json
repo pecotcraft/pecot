@@ -1,0 +1,1 @@
+{"id":"1553b72aac7a3afde315e32347b081c3.fa884b1cea60f9a0bab6fe153ac8cb1b","fullName":"tools.ci.tests.test_nx_affected_mapping#test_gate_selects_the_githooks_lanes_that_read_the_change","name":"tools/ci/bin/notify-board-sync-deploy.sh を変更すると、それを読む githooks のテストスイートだけが選ばれる","status":"passed","testResultsByEnv":{"default":"c53c18d628719f9c5ae45381b4e259f7"}}

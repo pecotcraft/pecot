@@ -1,0 +1,1 @@
+{"id":"9e79c08b399efaed3b1015c8e0cc29e7.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/pr-check.test.ts#pr_check スタックした base スタック先の Issue の無い記録があり、remote に接続できないと、記録のブランチを base として確認する","name":"スタック先の Issue の無い記録があり、remote に接続できないと、記録のブランチを base として確認する","status":"passed","testResultsByEnv":{"default":"8d75ba71ca33689f59078d1984cbd833"}}

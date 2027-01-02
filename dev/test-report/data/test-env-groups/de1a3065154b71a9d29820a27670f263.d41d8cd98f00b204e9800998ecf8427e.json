@@ -1,0 +1,1 @@
+{"id":"de1a3065154b71a9d29820a27670f263.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/githooks-src:features/githooks-hook-skill-doc.feature#SKILL.md に `uv run` の表記を追加すると、commit を中止する","name":"SKILL.md に `uv run` の表記を追加すると、commit を中止する","status":"passed","testResultsByEnv":{"default":"612fb6595df963575bcf1285df769eab"}}

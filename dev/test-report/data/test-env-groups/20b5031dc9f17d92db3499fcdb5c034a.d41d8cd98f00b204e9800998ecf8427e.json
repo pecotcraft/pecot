@@ -1,0 +1,1 @@
+{"id":"20b5031dc9f17d92db3499fcdb5c034a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/githooks-src:features/githooks-hook-test-code.feature#target の設定に記載していないシステム統合テストのファイルを追加すると、commit を中止する","name":"target の設定に記載していないシステム統合テストのファイルを追加すると、commit を中止する","status":"passed","testResultsByEnv":{"default":"a7e4c990725beef44f6a892ddc133f9a"}}

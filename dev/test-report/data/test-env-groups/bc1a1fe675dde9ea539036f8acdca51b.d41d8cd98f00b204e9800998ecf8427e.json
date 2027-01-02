@@ -1,0 +1,1 @@
+{"id":"bc1a1fe675dde9ea539036f8acdca51b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:tests/interface/github-ops/attach.test.ts#github ops pr-attach で渡したブランチが無いと、PR を読まずに github-not-found を返す","name":"pr-attach で渡したブランチが無いと、PR を読まずに github-not-found を返す","status":"passed","testResultsByEnv":{"default":"35ce98bb9340fd212a01499782364ae3"}}

@@ -1,0 +1,5 @@
+-C /tmp/bats-run-qd60A8/test/10/git-repo tag --points-at HEAD
+-C /tmp/bats-run-qd60A8/test/10/git-repo tag --points-at HEAD
+-C /tmp/bats-run-qd60A8/test/10/git-repo status --porcelain -- plugins/p
+-C /tmp/bats-run-qd60A8/test/10/git-repo tag --points-at HEAD
+-C /tmp/bats-run-qd60A8/test/10/git-repo status --porcelain -- plugins/p

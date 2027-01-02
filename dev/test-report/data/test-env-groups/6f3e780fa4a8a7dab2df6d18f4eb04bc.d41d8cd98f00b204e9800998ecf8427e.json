@@ -1,0 +1,1 @@
+{"id":"6f3e780fa4a8a7dab2df6d18f4eb04bc.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_list_test_lanes#test_no_prev_uses_run_many","name":"NO_PREV が true だと、affected ではなく run-many を使う","status":"passed","testResultsByEnv":{"default":"9c0ca60b8f034ab31b863c9753d25b4b"}}

@@ -1,0 +1,19 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "could not record the base: [Errno 28] No space left on device"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"other\",\"detail\":\"could not record the base: [Errno 28] No space left on device\",\"repository\":\"acme/demo\",\"issue\":\"acme/demo/7\"}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "other",
+    "detail": "could not record the base: [Errno 28] No space left on device",
+    "repository": "acme/demo",
+    "issue": "acme/demo/7"
+  },
+  "isError": true
+}

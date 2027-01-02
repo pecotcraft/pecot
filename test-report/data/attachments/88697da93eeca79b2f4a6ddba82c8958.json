@@ -1,0 +1,23 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "the pecot-github-ops.yml of pecotcraft/pecot-ci-tmp-53003166922-1-988849691 did not accept the operation markdown-render ({\"message\":\"Provided value 'markdown-render' for input 'operation' not in the list of allowed values\",\"documentation_url\":\"https://docs.github.com/rest/actions/workflows#create-a-workflow-dispatch-event\",\"status\":\"422\"})\n  the workflow file is older than this operation; put the current one there: workflow_install with name: \"github-ops\", repo: \"pecotcraft/pecot-ci-tmp-53003166922-1-988849691\""
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"repo-setting-missing\",\"detail\":\"the pecot-github-ops.yml of pecotcraft/pecot-ci-tmp-53003166922-1-988849691 did not accept the operation markdown-render ({\\\"message\\\":\\\"Provided value 'markdown-render' for input 'operation' not in the list of allowed values\\\",\\\"documentation_url\\\":\\\"https://docs.github.com/rest/actions/workflows#create-a-workflow-dispatch-event\\\",\\\"status\\\":\\\"422\\\"})\\n  the workflow file is older than this operation; put the current one there: workflow_install with name: \\\"github-ops\\\", repo: \\\"pecotcraft/pecot-ci-tmp-53003166922-1-988849691\\\"\"}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "repo-setting-missing",
+    "detail": "the pecot-github-ops.yml of pecotcraft/pecot-ci-tmp-53003166922-1-988849691 did not accept the operation markdown-render ({\"message\":\"Provided value 'markdown-render' for input 'operation' not in the list of allowed values\",\"documentation_url\":\"https://docs.github.com/rest/actions/workflows#create-a-workflow-dispatch-event\",\"status\":\"422\"})\n  the workflow file is older than this operation; put the current one there: workflow_install with name: \"github-ops\", repo: \"pecotcraft/pecot-ci-tmp-53003166922-1-988849691\""
+  },
+  "isError": true
+}

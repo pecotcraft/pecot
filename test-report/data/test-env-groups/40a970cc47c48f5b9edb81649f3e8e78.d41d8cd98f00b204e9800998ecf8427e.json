@@ -1,0 +1,1 @@
+{"id":"40a970cc47c48f5b9edb81649f3e8e78.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/slide_create.feature#書き込みの権限が無くて作成先を作成できないと、別の場所の指定を案内する","name":"書き込みの権限が無くて作成先を作成できないと、別の場所の指定を案内する","status":"passed","testResultsByEnv":{"default":"32732d83579cb2beca2f263499f655a1"}}

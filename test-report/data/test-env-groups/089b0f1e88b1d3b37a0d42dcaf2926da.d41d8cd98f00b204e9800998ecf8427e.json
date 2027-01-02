@@ -1,0 +1,1 @@
+{"id":"089b0f1e88b1d3b37a0d42dcaf2926da.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/file_brief.feature#レイアウトの仕様の YAML に構文の誤りがあると、YAML のパスと誤りの内容を通知する","name":"レイアウトの仕様の YAML に構文の誤りがあると、YAML のパスと誤りの内容を通知する","status":"passed","testResultsByEnv":{"default":"9e6eacd1ec5f04f7a49c99ef2af041bf"}}

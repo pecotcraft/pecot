@@ -1,0 +1,1 @@
+{"id":"52fa555b77deccd0929adbca0ffdc80f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/issue_judge.feature#前提の Issue `#5` を読み取っていないと、判定を unknown にし、`#5` を読み取るように案内する","name":"前提の Issue `#5` を読み取っていないと、判定を unknown にし、`#5` を読み取るように案内する","status":"passed","testResultsByEnv":{"default":"a07d2759b0e2313460214def56b4deda"}}

@@ -1,0 +1,1 @@
+{"id":"55add6959254d830b4b47f01e3889e68.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/infra/tests/pr-status.test.ts#checksStateOf に、失敗を許可するチェックを指定する 許可していない commit status が failure と、状態を FAILURE にまとめる","name":"許可していない commit status が failure と、状態を FAILURE にまとめる","status":"passed","testResultsByEnv":{"default":"10036428ea83a4f90951a5d5c61b787c"}}

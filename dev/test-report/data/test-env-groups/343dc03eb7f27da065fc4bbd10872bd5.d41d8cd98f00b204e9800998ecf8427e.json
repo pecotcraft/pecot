@@ -1,0 +1,1 @@
+{"id":"343dc03eb7f27da065fc4bbd10872bd5.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/infra/github/tests/client-retry.test.ts#再送の中止 permanentStatuses に指定した状態コードが返ると、再送せずに応答を返す","name":"permanentStatuses に指定した状態コードが返ると、再送せずに応答を返す","status":"passed","testResultsByEnv":{"default":"2072dee8b6ea4d281a475524eda1fae2"}}

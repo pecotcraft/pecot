@@ -1,0 +1,1 @@
+{"id":"5949a27566e7afcaefbddd2ccebb3d09.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-branch-restack.feature#既にスタックし直しの途中だと、途中の状態を変更せず、エラーになる","name":"既にスタックし直しの途中だと、途中の状態を変更せず、エラーになる","status":"passed","testResultsByEnv":{"default":"c3456036914996b57bc480421eb54bcd"}}

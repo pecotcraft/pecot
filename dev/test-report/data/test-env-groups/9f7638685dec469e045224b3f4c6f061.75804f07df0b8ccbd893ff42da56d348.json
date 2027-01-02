@@ -1,0 +1,1 @@
+{"id":"9f7638685dec469e045224b3f4c6f061.75804f07df0b8ccbd893ff42da56d348","fullName":"tools.ci.tests.test_nx_affected_mapping#test_ci_lib_lane_follows_its_inputs","name":"plugins/pecot-tools/.claude-plugin/plugin.json を変更すると、ci:test-lib テストスイートが再実行される","status":"passed","testResultsByEnv":{"default":"2435296753a848fbf4d147e7bca85feb"}}

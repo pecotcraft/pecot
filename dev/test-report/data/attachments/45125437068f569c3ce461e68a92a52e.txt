@@ -1,0 +1,5 @@
+project: github.com_acme_1 (github.com, acme #1)
+aggregation_repo: none
+repositories:
+- acme/demo
+config: /tmp/pecot-project-PZdGAF/.pecot/config/projects/github.com_acme_1.json

@@ -1,0 +1,5 @@
+::add-mask::token-of-the-workflow
+::error::exit code 1
+count: open Dependabot alerts: 0
+error: could not check code scanning: acme/demo: code scanning: access denied Resource not accessible by integration
+count: open secret scanning alerts: 0

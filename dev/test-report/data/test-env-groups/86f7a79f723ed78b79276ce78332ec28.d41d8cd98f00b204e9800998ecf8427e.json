@@ -1,0 +1,1 @@
+{"id":"86f7a79f723ed78b79276ce78332ec28.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:packages/pecot-actions/features/pa-all-test.feature#写しにだけあるファイルが残っていると、`lint-workflows` が失敗する","name":"写しにだけあるファイルが残っていると、`lint-workflows` が失敗する","status":"passed","testResultsByEnv":{"default":"54738f619f45dd4e27a9748b4ee05fef"}}

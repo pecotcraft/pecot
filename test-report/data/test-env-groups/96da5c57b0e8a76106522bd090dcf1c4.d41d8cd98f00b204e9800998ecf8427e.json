@@ -1,0 +1,1 @@
+{"id":"96da5c57b0e8a76106522bd090dcf1c4.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-external-interface.feature#反映の受け付けの間に、main に commit が追加されると、追加された commit を残して反映をやり直す","name":"反映の受け付けの間に、main に commit が追加されると、追加された commit を残して反映をやり直す","status":"passed","testResultsByEnv":{"default":"173bca3a7c45a6cb99472ba516cf107c"}}

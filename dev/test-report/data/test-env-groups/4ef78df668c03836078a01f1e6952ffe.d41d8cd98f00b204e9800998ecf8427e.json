@@ -1,0 +1,1 @@
+{"id":"4ef78df668c03836078a01f1e6952ffe.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/living-docs-src:tests/eslint-describe-title.test.ts#describe-title invalid タグ付きテンプレートで呼んだ describe は、外側の呼び出しの題で比べて止める","name":"タグ付きテンプレートで呼んだ describe は、外側の呼び出しの題で比べて止める","status":"passed","testResultsByEnv":{"default":"00928c997e7a8e8e56c9fefecf8f93c2"}}

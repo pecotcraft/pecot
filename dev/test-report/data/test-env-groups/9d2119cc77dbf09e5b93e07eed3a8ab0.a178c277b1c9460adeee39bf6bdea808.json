@@ -1,0 +1,1 @@
+{"id":"9d2119cc77dbf09e5b93e07eed3a8ab0.a178c277b1c9460adeee39bf6bdea808","fullName":"tools.ci.tests.test_pages_release#test_build_stops_on_host_or_install_or_site_failure","name":"リリース版の build は、pnpm install のコマンドが失敗すると、そこで止まって終了コード 1 で終わる","status":"passed","testResultsByEnv":{"default":"788edb30321397379ca34ef634ee4bc3"}}

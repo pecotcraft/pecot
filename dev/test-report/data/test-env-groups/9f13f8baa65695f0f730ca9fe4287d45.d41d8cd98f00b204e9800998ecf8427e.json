@@ -1,0 +1,1 @@
+{"id":"9f13f8baa65695f0f730ca9fe4287d45.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/pr-check.test.ts#pr_check 設定と入力の誤り 対象のリポを含む設定が無いと、repo の not-in-project の problem を返す","name":"対象のリポを含む設定が無いと、repo の not-in-project の problem を返す","status":"passed","testResultsByEnv":{"default":"30ab304f69dd6c09b87f9ae903fb1e1f"}}

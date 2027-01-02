@@ -1,0 +1,1 @@
+{"id":"8f58446650587eb21f67edd3d4d7e40c.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_bats_report#test_failed_test_has_attachments","name":"判定か run の終了コードで落ちた @test にも、run_attached の出力を添付する","status":"passed","testResultsByEnv":{"default":"cb3f360aed229bbf45c925218d2f98d9"}}

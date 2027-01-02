@@ -1,0 +1,3 @@
+error: /tmp/pytest-of-vscode/pytest-0/popen-gw3/test_stops_a_development_tool_8/tools/ci/features/ci-workflow-release.feature:4: cannot check the numbers deleted from main; run 'git fetch origin +refs/heads/main:refs/remotes/origin/main' (see "書き方" in .claude/rules/test-features.md)
+error: /tmp/pytest-of-vscode/pytest-0/popen-gw3/test_stops_a_development_tool_8/tools/ci/features/ci-workflow-release.feature:6: scenario id '@CI-WORKFLOW-RELEASE-001-001' is also used at line 14 (see "書き方" in .claude/rules/test-features.md)
+error: /tmp/pytest-of-vscode/pytest-0/popen-gw3/test_stops_a_development_tool_8/tools/ci/features/ci-workflow-release.feature:14: scenario id '@CI-WORKFLOW-RELEASE-001-001' is also used at line 6 (see "書き方" in .claude/rules/test-features.md)

@@ -1,0 +1,1 @@
+{"id":"d72e42b09f1abe9dcdf53d80a5d461c7.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:packages/pecot-actions/features/pa-action-release-check.feature#ボードの設定が無いリポジトリでも、残っている code scanning の alert の番号を出力する","name":"ボードの設定が無いリポジトリでも、残っている code scanning の alert の番号を出力する","status":"passed","testResultsByEnv":{"default":"05de4484e3cf7fe6bc31b892ff02a286"}}

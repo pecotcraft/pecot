@@ -1,0 +1,1 @@
+{"id":"98cceaf66f5842fea0b918f1f871d2dd.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/infra/tests/repository-settings.test.ts#readRepositories 利用の制限による 403 だと、リポの名前の誤りとせずに GitHubRateLimitError を投げる","name":"利用の制限による 403 だと、リポの名前の誤りとせずに GitHubRateLimitError を投げる","status":"passed","testResultsByEnv":{"default":"168f5ec54579c7b3b655e3a5c99d40a9"}}

@@ -1,0 +1,30 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "no keys were set: the page that creates the App was not opened, or the dialog was closed before app_create continued; if you created the App on GitHub, delete it in https://github.com/organizations/acme/settings/apps, then call app_create again and open the page\nAborted."
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"aborted\",\"detail\":\"no keys were set: the page that creates the App was not opened, or the dialog was closed before app_create continued; if you created the App on GitHub, delete it in https://github.com/organizations/acme/settings/apps, then call app_create again and open the page\\nAborted.\",\"registered\":[],\"problems\":[{\"code\":\"declined\",\"message\":\"no keys were set: the page that creates the App was not opened, or the dialog was closed before app_create continued; if you created the App on GitHub, delete it in https://github.com/organizations/acme/settings/apps, then call app_create again and open the page\"}]}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "aborted",
+    "detail": "no keys were set: the page that creates the App was not opened, or the dialog was closed before app_create continued; if you created the App on GitHub, delete it in https://github.com/organizations/acme/settings/apps, then call app_create again and open the page\nAborted.",
+    "registered": [],
+    "problems": [
+      {
+        "code": "declined",
+        "message": "no keys were set: the page that creates the App was not opened, or the dialog was closed before app_create continued; if you created the App on GitHub, delete it in https://github.com/organizations/acme/settings/apps, then call app_create again and open the page"
+      }
+    ]
+  },
+  "isError": true
+}

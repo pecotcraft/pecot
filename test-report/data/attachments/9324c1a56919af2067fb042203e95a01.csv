@@ -1,0 +1,3 @@
+名前,URL
+origin,git@github.com:acme/demo.git
+local,/srv/git/x.git

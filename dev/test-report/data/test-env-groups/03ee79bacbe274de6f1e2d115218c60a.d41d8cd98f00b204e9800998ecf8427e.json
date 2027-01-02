@@ -1,0 +1,1 @@
+{"id":"03ee79bacbe274de6f1e2d115218c60a.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_publish_npm_workflow#test_dev_publish_recomputes_the_version_per_plugin","name":"開発版の publish は、プラグインごとに版を求め直す","status":"passed","testResultsByEnv":{"default":"adc24d55613875bfb158ef892bf0821f"}}

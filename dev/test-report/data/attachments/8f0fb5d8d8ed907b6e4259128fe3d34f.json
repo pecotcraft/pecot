@@ -1,0 +1,23 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "read the board on github.com with projects_get (method get_project, owner acme, project_number 1) and pass its result as reads.project\n  read the fields of the board with projects_list (method list_project_fields, owner acme, project_number 1) and pass its result as reads.fields"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"invalid-input\",\"detail\":\"read the board on github.com with projects_get (method get_project, owner acme, project_number 1) and pass its result as reads.project\\n  read the fields of the board with projects_list (method list_project_fields, owner acme, project_number 1) and pass its result as reads.fields\"}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "invalid-input",
+    "detail": "read the board on github.com with projects_get (method get_project, owner acme, project_number 1) and pass its result as reads.project\n  read the fields of the board with projects_list (method list_project_fields, owner acme, project_number 1) and pass its result as reads.fields"
+  },
+  "isError": true
+}

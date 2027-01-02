@@ -1,0 +1,1 @@
+{"id":"5a83cfab31e3e03dd255cba5c7071c9a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/commands-shared/tests/issue-readiness.test.ts#judgeSnapshot 閉じた前提のマージ先を、開発ブランチに届くまで順に取得する","name":"閉じた前提のマージ先を、開発ブランチに届くまで順に取得する","status":"passed","testResultsByEnv":{"default":"22f5936cdcc1a5bebbff4c49a579adba"}}

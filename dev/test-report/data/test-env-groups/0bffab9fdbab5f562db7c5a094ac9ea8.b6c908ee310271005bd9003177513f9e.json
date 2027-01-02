@@ -1,0 +1,1 @@
+{"id":"0bffab9fdbab5f562db7c5a094ac9ea8.b6c908ee310271005bd9003177513f9e","fullName":"tools.ci.tests.test_pages_store#test_report_changes_only_its_test_report_and_record","name":"release のレポートを保管すると、その側のテストレポートと記録だけが変わる","status":"passed","testResultsByEnv":{"default":"c533ad8aa65bd969f9d88ce99c27c3fc"}}

@@ -1,0 +1,1 @@
+{"id":"3a2139855d531893415d55148bea1c30.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/github-ops-runs.test.ts#githubOpsRuns 接続の拒否 で操作が失敗すると、同じ操作を再実行する","name":"接続の拒否 で操作が失敗すると、同じ操作を再実行する","status":"passed","testResultsByEnv":{"default":"2071e9635758743dc4a7f320c5bfad20"}}

@@ -1,0 +1,1 @@
+{"id":"96f95cdfb40a8790e94684383178057e.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pecot-workflow-external-interface.feature#PR の番号だけを指定し、repo を省略すると、origin の `acme/demo` の PR として読み取る","name":"PR の番号だけを指定し、repo を省略すると、origin の `acme/demo` の PR として読み取る","status":"passed","testResultsByEnv":{"default":"ddaf16aa03d2036d5d01b83964eedbe4"}}

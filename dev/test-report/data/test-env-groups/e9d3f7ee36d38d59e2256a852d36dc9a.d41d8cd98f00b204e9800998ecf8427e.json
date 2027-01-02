@@ -1,0 +1,1 @@
+{"id":"e9d3f7ee36d38d59e2256a852d36dc9a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-workflow-release.feature#main の commit のリリースを開始すると、リリースのコミットが main の先頭になる","name":"main の commit のリリースを開始すると、リリースのコミットが main の先頭になる","status":"passed","testResultsByEnv":{"default":"863d77cce5bc6d7764a3a85aefa17496"}}

@@ -1,0 +1,1 @@
+{"id":"902b37244e07855bf7a0a502547c92c5.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_pages_release#test_resolve_takes_skeleton_from_each_tag","name":"骨組みは、すべてのタグの commit を祖先に持つ commit から選ぶ","status":"passed","testResultsByEnv":{"default":"0ce60d8f0d4e063a256577b2ec649b9f"}}

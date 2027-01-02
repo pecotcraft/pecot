@@ -1,0 +1,1 @@
+{"id":"c5055fd4479729cafea63856374bffc6.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:tests/sandbox-ops-pins.test.ts#syncFilePins 写しの元のワークフローが 2 つあると、それぞれにある action のバージョンを反映する","name":"写しの元のワークフローが 2 つあると、それぞれにある action のバージョンを反映する","status":"passed","testResultsByEnv":{"default":"4ce38f4fac6238fb711cb6312e9e2e4c"}}

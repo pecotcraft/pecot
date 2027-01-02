@@ -1,0 +1,1 @@
+{"id":"84bb011c102b1db36b1976761a4b2341.d9d9bfe4d54308f98713a75b50739b2c","fullName":".githooks.tests.test_check_test_feature#test_one_existing_feature_passes","name":"複数の行に分けた pytestmarkに、ある機能を 1 つ指定していると、終了コード 0 で終わる","status":"passed","testResultsByEnv":{"default":"0306adddf544ac854b0bfabcf50c50a3"}}

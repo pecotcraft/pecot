@@ -1,0 +1,1 @@
+{"id":"e47b5ce0d98aba8c3d6cfe679e0d0869.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/mcp/tools/tests/slide-theme.test.ts#slide_theme の失敗 ファイルを dir に指定すると、not-a-directory のエラーを返す","name":"ファイルを dir に指定すると、not-a-directory のエラーを返す","status":"passed","testResultsByEnv":{"default":"8e7c0061a5cb30cdee9a0cb89c71ac3c"}}

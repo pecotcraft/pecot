@@ -1,0 +1,1 @@
+{"id":"af0b63f9863fa9b2c63853a30edecf83.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-common.feature#directory に存在しないディレクトリかファイルを指定すると、ツールを実行せずに失敗を返す","name":"directory に存在しないディレクトリかファイルを指定すると、ツールを実行せずに失敗を返す","status":"passed","testResultsByEnv":{"default":"ec5458504790b5f7844da059d559040d"}}

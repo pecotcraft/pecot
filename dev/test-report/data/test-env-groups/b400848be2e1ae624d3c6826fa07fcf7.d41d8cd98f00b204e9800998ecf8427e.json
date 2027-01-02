@@ -1,0 +1,1 @@
+{"id":"b400848be2e1ae624d3c6826fa07fcf7.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_nx_task_cache#test_noop_entry_targets_have_no_inputs","name":"nx:noop の起点の target は、inputs を持たない","status":"passed","testResultsByEnv":{"default":"9ff78e089ea3739228ab31c211d6e468"}}

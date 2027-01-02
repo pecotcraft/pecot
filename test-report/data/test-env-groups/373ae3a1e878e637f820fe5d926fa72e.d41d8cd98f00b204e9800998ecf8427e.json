@@ -1,0 +1,1 @@
+{"id":"373ae3a1e878e637f820fe5d926fa72e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/python-format.test.ts#parsePythonInteger \"٣\" を渡すと、Python の int() と同じく整数 3 を返す","name":"\"٣\" を渡すと、Python の int() と同じく整数 3 を返す","status":"passed","testResultsByEnv":{"default":"74eb1ab725d2c6139f0b22955c170e91"}}

@@ -1,0 +1,1 @@
+{"id":"ceb92aef45fddb29da9f0f52bb97c4db.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pv-mcp-evidence-create.feature#画像を除外した項目のログも、画像と一緒に除外してパスと理由を返す","name":"画像を除外した項目のログも、画像と一緒に除外してパスと理由を返す","status":"passed","testResultsByEnv":{"default":"d75b541c7fa26febcf0ddfd7327e4eb2"}}

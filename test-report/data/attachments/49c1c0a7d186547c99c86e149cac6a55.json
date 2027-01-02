@@ -1,0 +1,30 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "slide_lint: violations found (/home/vscode/.cache/pecot/scenario-runs/20261231T165638-1b323755/work/talk); 1 errors; 0 warnings"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"slide.lint.violations\",\"dir\":\"/home/vscode/.cache/pecot/scenario-runs/20261231T165638-1b323755/work/talk\",\"outcome\":\"violations\",\"lintedFileCount\":5,\"errorCount\":1,\"warningCount\":0,\"violations\":[{\"file\":\"pages/sales.md\",\"line\":1,\"column\":1,\"rule\":\"slidev-pages-lint/no-triple-hyphen-in-frontmatter\",\"message\":\"`----` (line 8) starts a new slide, because Slidev reads it as a slide separator (fix: remove `----`)\"}],\"skippedSymlinkDirectories\":[]}"
+    }
+  ],
+  "structuredContent": {
+    "event": "slide.lint.violations",
+    "dir": "/home/vscode/.cache/pecot/scenario-runs/20261231T165638-1b323755/work/talk",
+    "outcome": "violations",
+    "lintedFileCount": 5,
+    "errorCount": 1,
+    "warningCount": 0,
+    "violations": [
+      {
+        "file": "pages/sales.md",
+        "line": 1,
+        "column": 1,
+        "rule": "slidev-pages-lint/no-triple-hyphen-in-frontmatter",
+        "message": "`----` (line 8) starts a new slide, because Slidev reads it as a slide separator (fix: remove `----`)"
+      }
+    ],
+    "skippedSymlinkDirectories": []
+  }
+}

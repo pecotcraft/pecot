@@ -1,0 +1,9 @@
+[
+  "ci:test-features",
+  "pecot-workflow:test-features",
+  "pecot-workflow:test-features-github",
+  "pecot-workflow:test-hooks",
+  "pecot-workflow:test-mcp",
+  "pecot-workflow:test-skills",
+  "scenario-runs:test-features"
+]

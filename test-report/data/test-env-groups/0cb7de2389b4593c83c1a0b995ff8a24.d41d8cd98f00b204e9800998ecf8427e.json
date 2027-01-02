@@ -1,0 +1,1 @@
+{"id":"0cb7de2389b4593c83c1a0b995ff8a24.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/githooks-src:features/check-features.feature#誤った形の識別子 4 つと `@req-a-1000` があると、誤った 4 つの行にだけ違反を表示し、commit を中止する","name":"誤った形の識別子 4 つと `@req-a-1000` があると、誤った 4 つの行にだけ違反を表示し、commit を中止する","status":"passed","testResultsByEnv":{"default":"fb234d6debd5a6c49ed7f58a166b6a74"}}

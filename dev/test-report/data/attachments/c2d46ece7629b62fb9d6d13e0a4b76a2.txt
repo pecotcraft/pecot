@@ -1,0 +1,6 @@
+{
+  "deleted": [
+    "plugins/pecot-workflow/features/runs/pw-skill-pr/20261224T100000000Z-96df856-001-002.json",
+    "plugins/pecot-workflow/features/runs/pw-skill-pr/20261224T110000000Z-c9ea35e-001-002.json"
+  ]
+}

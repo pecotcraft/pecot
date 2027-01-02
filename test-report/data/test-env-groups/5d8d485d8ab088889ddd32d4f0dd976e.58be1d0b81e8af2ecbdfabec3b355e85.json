@@ -1,0 +1,1 @@
+{"id":"5d8d485d8ab088889ddd32d4f0dd976e.58be1d0b81e8af2ecbdfabec3b355e85","fullName":"@pecot/workflow-core-src:features/workflow-core-data.feature#作業ディレクトリが「現在のブランチの名前の末尾に、番号が無い」の状態だと、作業中の Issue は「無い」になる","name":"作業ディレクトリが「現在のブランチの名前の末尾に、番号が無い」の状態だと、作業中の Issue は「無い」になる","status":"passed","testResultsByEnv":{"default":"cab7b08970624cf5fa54a504beb6bb2e"}}

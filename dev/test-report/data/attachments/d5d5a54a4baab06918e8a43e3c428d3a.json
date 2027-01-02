@@ -1,0 +1,21 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "pr-attach stopped: GitHub API rate limit reached; the remaining requests were not sent; try again after 2027-01-02T15:45:44Z"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"github-rate-limit\",\"detail\":\"pr-attach stopped: GitHub API rate limit reached; the remaining requests were not sent; try again after 2027-01-02T15:45:44Z\",\"warnings\":[\"GitHub was not read after the rate limit: check the body of acme/demo/7 for the images that were attached\",\"the temporary branch pecot-attach/abc12345 may remain\"]}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "github-rate-limit",
+    "detail": "pr-attach stopped: GitHub API rate limit reached; the remaining requests were not sent; try again after 2027-01-02T15:45:44Z",
+    "warnings": [
+      "GitHub was not read after the rate limit: check the body of acme/demo/7 for the images that were attached",
+      "the temporary branch pecot-attach/abc12345 may remain"
+    ]
+  },
+  "isError": true
+}

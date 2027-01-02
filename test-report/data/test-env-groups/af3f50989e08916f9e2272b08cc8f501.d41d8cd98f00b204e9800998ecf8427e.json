@@ -1,0 +1,1 @@
+{"id":"af3f50989e08916f9e2272b08cc8f501.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/drawio-shapes.test.ts#extractShapes 図形を追加するメソッドが無いと、メソッドの名前を示して失敗する","name":"図形を追加するメソッドが無いと、メソッドの名前を示して失敗する","status":"passed","testResultsByEnv":{"default":"70d2fc19b00ccc2d749da785d2ecbeee"}}

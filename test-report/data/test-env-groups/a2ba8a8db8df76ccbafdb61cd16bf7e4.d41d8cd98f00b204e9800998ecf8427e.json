@@ -1,0 +1,1 @@
+{"id":"a2ba8a8db8df76ccbafdb61cd16bf7e4.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:features/test-features.feature#25 時間前と 1 時間前に更新した一時ディレクトリが残っていると、25 時間前に更新した一時ディレクトリだけを削除する","name":"25 時間前と 1 時間前に更新した一時ディレクトリが残っていると、25 時間前に更新した一時ディレクトリだけを削除する","status":"passed","testResultsByEnv":{"default":"510573fce4d1ea63f2a188111ac9674a"}}

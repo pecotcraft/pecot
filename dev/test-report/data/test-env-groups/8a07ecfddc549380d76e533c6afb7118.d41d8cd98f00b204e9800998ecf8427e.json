@@ -1,0 +1,1 @@
+{"id":"8a07ecfddc549380d76e533c6afb7118.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-common.feature#設定ファイルの内容が途中で終わっていると、ファイルのパスをエラーメッセージで返す","name":"設定ファイルの内容が途中で終わっていると、ファイルのパスをエラーメッセージで返す","status":"passed","testResultsByEnv":{"default":"acd7fedfe3fc9459b9c23605a1f4d7fd"}}

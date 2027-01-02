@@ -1,0 +1,24 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "created: work directory .pecot/work/12/"
+    },
+    {
+      "type": "text",
+      "text": "{\"repository\":\"acme/demo\",\"base\":\"main\",\"issue\":\"acme/demo/12\",\"workDirectory\":\"/tmp/pecot-parity-OeS4Yo/demo/.pecot/work/12\"}"
+    }
+  ],
+  "structuredContent": {
+    "repository": "acme/demo",
+    "base": "main",
+    "issue": "acme/demo/12",
+    "workDirectory": "/tmp/pecot-parity-OeS4Yo/demo/.pecot/work/12"
+  }
+}

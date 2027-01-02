@@ -1,0 +1,1 @@
+{"id":"9f6ed7e1142752c1a1dfb6965e15ed7f.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_report_workflow#test_side_splits_system_lanes","name":"テスト環境につなぐテストスイートは system_matrix に分け、それだけでもレポートを作る","status":"passed","testResultsByEnv":{"default":"c2fd530696b6f48c24cf4c96e2d9a1d7"}}

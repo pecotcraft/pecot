@@ -1,0 +1,1 @@
+{"id":"c4792683df21de9b26c97f51654b82d4.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_sync_playwright_deps#test_same_version_is_not_written","name":"lock の版が設定と同じなら、ファイルを書き込まない","status":"passed","testResultsByEnv":{"default":"e538c644b43dfdd8b61dc3150fec04ed"}}

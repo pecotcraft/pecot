@@ -1,0 +1,3 @@
+モード: 通常（nx affected -t test,test-hooks,test-skills --base=93019a6ff5f7b52b9027e4308d6e4779e7a84c32 --head=93019a6ff5f7b52b9027e4308d6e4779e7a84c32）
+ERROR: nx の task graph を取れませんでした。
+       tasks boom

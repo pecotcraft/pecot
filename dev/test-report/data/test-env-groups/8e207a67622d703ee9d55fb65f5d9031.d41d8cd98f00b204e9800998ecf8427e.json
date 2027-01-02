@@ -1,0 +1,1 @@
+{"id":"8e207a67622d703ee9d55fb65f5d9031.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/infra/github/tests/client-conditional-requests.test.ts#条件付きリクエスト 条件付きリクエストを指定しないクライアントは、etag を送信しない","name":"条件付きリクエストを指定しないクライアントは、etag を送信しない","status":"passed","testResultsByEnv":{"default":"2affb4da7e799b84706a1a8787f204f0"}}

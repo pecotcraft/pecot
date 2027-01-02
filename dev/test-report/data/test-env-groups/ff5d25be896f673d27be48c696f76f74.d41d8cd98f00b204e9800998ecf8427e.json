@@ -1,0 +1,1 @@
+{"id":"ff5d25be896f673d27be48c696f76f74.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_gh_command#test_auto_merge_reports_rate_limit","name":"dependabot-auto-merge.yml は、自動マージの要求にレート制限エラーが返ると、後の step に伝えて失敗する","status":"passed","testResultsByEnv":{"default":"ac73abe35970751334b98d43fdb75ec9"}}

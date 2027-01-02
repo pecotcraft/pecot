@@ -1,0 +1,1 @@
+{"id":"39bf0dcfbfc9b56d0c0a4d7fa8851a77.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/git-remote.test.ts#retryGitRemote 接続の失敗 で git が 1 回失敗すると、もう一度実行して結果を返す","name":"接続の失敗 で git が 1 回失敗すると、もう一度実行して結果を返す","status":"passed","testResultsByEnv":{"default":"5fa0ae014da60f71e5447cb5d20f2a92"}}

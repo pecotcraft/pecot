@@ -1,0 +1,16 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"deletedBranches\":[],\"restack\":[],\"currentBranch\":\"feat/demo/12\",\"warnings\":[\"checking out main failed: fatal: 'main' is already used by worktree at '/work/other'\"]}"
+    }
+  ],
+  "structuredContent": {
+    "deletedBranches": [],
+    "restack": [],
+    "currentBranch": "feat/demo/12",
+    "warnings": [
+      "checking out main failed: fatal: 'main' is already used by worktree at '/work/other'"
+    ]
+  }
+}

@@ -1,0 +1,9 @@
+[
+  {
+    "feature": "plugins/pecot-workflow/features/w-pr.feature",
+    "name": "PR を頼むと、Issue を閉じる PR を作る",
+    "line": 4,
+    "kind": "eval",
+    "reason": "no-record"
+  }
+]

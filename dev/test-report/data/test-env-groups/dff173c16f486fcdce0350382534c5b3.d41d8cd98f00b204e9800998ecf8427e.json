@@ -1,0 +1,1 @@
+{"id":"dff173c16f486fcdce0350382534c5b3.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/commands/tests/session-finish.test.ts#マージ先が変更された PR の、スタックの判定 開いた PR が commit を取得できない とき、restack と警告で結果を返す","name":"開いた PR が commit を取得できない とき、restack と警告で結果を返す","status":"passed","testResultsByEnv":{"default":"0d9fe315abc4b6af3f6330fa3a461fe8"}}

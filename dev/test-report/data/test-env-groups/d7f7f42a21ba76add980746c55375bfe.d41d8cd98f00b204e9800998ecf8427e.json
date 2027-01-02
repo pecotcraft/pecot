@@ -1,0 +1,1 @@
+{"id":"d7f7f42a21ba76add980746c55375bfe.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:packages/pecot-actions/features/pa-workflow-pecot-review.feature#読み取りの権限だけを持つ人が `@pecotbot review` とコメントしても、PR はレビューされない","name":"読み取りの権限だけを持つ人が `@pecotbot review` とコメントしても、PR はレビューされない","status":"passed","testResultsByEnv":{"default":"8628a12964c8356d3b624a0ec72459f8"}}

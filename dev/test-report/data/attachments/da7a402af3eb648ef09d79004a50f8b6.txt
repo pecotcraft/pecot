@@ -1,0 +1,2 @@
+error: tools/p/tests/test_c.py:4: test level is specified for a single test; specify it for the whole file
+note: see .claude/rules/test-levels.md for how to specify the test level

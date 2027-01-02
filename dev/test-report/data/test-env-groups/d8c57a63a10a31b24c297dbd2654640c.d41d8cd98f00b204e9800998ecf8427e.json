@@ -1,0 +1,1 @@
+{"id":"d8c57a63a10a31b24c297dbd2654640c.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_nx_cache_server#test_missing_args_exit_2","name":"必須の引数を渡さずに起動すると、終了コード 2 で終了する","status":"passed","testResultsByEnv":{"default":"3cb2411bc93e93848c40d4cd18956b46"}}

@@ -1,0 +1,1 @@
+{"id":"46b934ca1703c48469a05754641738c3.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-common.feature#directory に絶対パスと相対パスを指定すると、それぞれのリポジトリの設定を返す","name":"directory に絶対パスと相対パスを指定すると、それぞれのリポジトリの設定を返す","status":"passed","testResultsByEnv":{"default":"b69e08080702abb33206f7da07365837"}}

@@ -1,0 +1,1 @@
+{"id":"4f5f8d77b9e371651ee8c748df80b0d3.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/restack.test.ts#followDeletedBase 閉じた PR とマージ済みの PR がある の場合は、merged を返す","name":"閉じた PR とマージ済みの PR がある の場合は、merged を返す","status":"passed","testResultsByEnv":{"default":"eb04b8f5849b753d4a384d9c6494b40e"}}

@@ -1,0 +1,1 @@
+{"id":"68dcec490fd7ae57f71ce24c6aa39b56.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-visual:test-hooks plugins/pecot-visual/hooks/tests/pre-tool-use-skill.bats#自プラグインのスキルでない空の名前を渡すと、スルーする","name":"自プラグインのスキルでない空の名前を渡すと、スルーする","status":"passed","testResultsByEnv":{"default":"b3101c53fa09ef0f3a5bdde47073a3e8"}}

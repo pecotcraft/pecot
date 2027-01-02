@@ -1,0 +1,1 @@
+{"id":"f2e41a7bcc1ace77722b0620ef29f893.97726e13054f53cbe9b566831f03ad24","fullName":"tools.ci.tests.test_sandbox_repo#test_create_fails_after_three_resends","name":"create は、変数 PECOT_REVIEW_MODEL の作成に 502 が返り続けると、3 回再送した後に、作成できなかったものとステータスコードを出力して失敗する","status":"passed","testResultsByEnv":{"default":"76f6147c5954d45c2db147d23129dd85"}}

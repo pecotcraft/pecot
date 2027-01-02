@@ -1,0 +1,1 @@
+{"id":"b6de44b5e439c5e6e63d8142052cd7fa.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/unit/domain/drawio/theme-fonts-in-use.test.ts#英数字だけのラベルに、本文と日本語の書体を指定した図 では、テーマの書体のうち [ 'Test Sans' ] を返す","name":"英数字だけのラベルに、本文と日本語の書体を指定した図 では、テーマの書体のうち [ 'Test Sans' ] を返す","status":"passed","testResultsByEnv":{"default":"1573f5eb359a1abac6112df93a927e93"}}

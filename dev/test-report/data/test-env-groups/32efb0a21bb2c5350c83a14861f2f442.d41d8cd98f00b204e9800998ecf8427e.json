@@ -1,0 +1,1 @@
+{"id":"32efb0a21bb2c5350c83a14861f2f442.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/github-ops-runs.test.ts#githubOpsRuns 画像の添付が書き込みの前に失敗しても、削除された一時ブランチを作成し直して再実行する","name":"画像の添付が書き込みの前に失敗しても、削除された一時ブランチを作成し直して再実行する","status":"passed","testResultsByEnv":{"default":"5b202299ee05f38b1af67aec6081c59a"}}

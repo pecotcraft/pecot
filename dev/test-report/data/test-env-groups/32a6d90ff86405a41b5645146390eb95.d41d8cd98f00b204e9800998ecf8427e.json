@@ -1,0 +1,1 @@
+{"id":"32a6d90ff86405a41b5645146390eb95.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-common.feature#プロジェクトの設定ファイルが無いと、`project_activate` の呼び出しを案内する","name":"プロジェクトの設定ファイルが無いと、`project_activate` の呼び出しを案内する","status":"passed","testResultsByEnv":{"default":"3e58af08e81ff870c5acce9669c32edd"}}

@@ -1,0 +1,1 @@
+{"id":"fe8e27c2e727436b678a4180e1ff548c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:tests/interface/github-ops/attach.test.ts#github ops pr-attach で PAT のレート制限の残りを読めないと、画像の添付を続ける","name":"pr-attach で PAT のレート制限の残りを読めないと、画像の添付を続ける","status":"passed","testResultsByEnv":{"default":"3c0057ebed77b4cd42ec8aaee557371c"}}

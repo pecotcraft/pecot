@@ -1,0 +1,1 @@
+{"id":"7df98b13ef5d941b0ce67fa7a4083cec.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/docs-site-src:tests/environment.test.ts#TypeScript reads TypeScript のソースに a plain alias があると、名前を解決できない行を返す","name":"TypeScript のソースに a plain alias があると、名前を解決できない行を返す","status":"passed","testResultsByEnv":{"default":"89f5b1d9554279014207bc93f46f8fff"}}

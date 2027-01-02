@@ -1,0 +1,11 @@
+/tmp/pecot-doubles-uAyvKg/demo $ git rev-parse --show-toplevel
+/tmp/pecot-doubles-uAyvKg/demo $ git rev-parse --show-toplevel
+/tmp/pecot-doubles-uAyvKg/demo $ git rev-parse --show-toplevel
+/tmp/pecot-doubles-uAyvKg/demo $ git remote
+/tmp/pecot-doubles-uAyvKg/demo $ git remote get-url origin
+/tmp/pecot-doubles-uAyvKg/demo $ git rev-parse --abbrev-ref HEAD
+/tmp/pecot-doubles-uAyvKg/demo $ git rev-parse --git-path rebase-merge --git-path rebase-apply
+/tmp/pecot-doubles-uAyvKg/demo $ git ls-remote --exit-code origin refs/heads/integration/demo
+/tmp/pecot-doubles-uAyvKg/demo $ git status --porcelain --untracked-files=no
+/tmp/pecot-doubles-uAyvKg/demo $ git fetch origin
+/tmp/pecot-doubles-uAyvKg/demo $ git rev-parse --verify --quiet origin/integration/demo^{commit}

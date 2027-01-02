@@ -1,0 +1,1 @@
+{"id":"0dae02f23d4eed66ca7d54641bbd5df1.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/domain/drawio/tests/shape-search.test.ts#searchShapes 同じ順位の図形は、名前の短い順に並べ、長さも同じなら一覧の順に並べる","name":"同じ順位の図形は、名前の短い順に並べ、長さも同じなら一覧の順に並べる","status":"passed","testResultsByEnv":{"default":"3a615646baf36a944e7ecf8e2f151b87"}}

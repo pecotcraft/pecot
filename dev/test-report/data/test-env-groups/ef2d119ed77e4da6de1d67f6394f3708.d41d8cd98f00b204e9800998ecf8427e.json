@@ -1,0 +1,1 @@
+{"id":"ef2d119ed77e4da6de1d67f6394f3708.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/living-docs-src:features/living-docs-command-lint.feature#題を変数で指定すると、題が文字列で記載されていないことを報告する","name":"題を変数で指定すると、題が文字列で記載されていないことを報告する","status":"passed","testResultsByEnv":{"default":"06db3c8127f71e63963c12b39ff4004b"}}

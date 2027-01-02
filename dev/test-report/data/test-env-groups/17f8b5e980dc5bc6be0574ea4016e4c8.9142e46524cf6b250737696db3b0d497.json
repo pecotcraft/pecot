@@ -1,0 +1,1 @@
+{"id":"17f8b5e980dc5bc6be0574ea4016e4c8.9142e46524cf6b250737696db3b0d497","fullName":"tools.ci.tests.test_bats_report#test_explains_rejects_bad_value","name":"explains に 2 つ の値を渡すと、その @test を失敗にする","status":"passed","testResultsByEnv":{"default":"aa8be41d061aee4a69c9cb8db9d17c57"}}

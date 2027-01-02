@@ -1,0 +1,17 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": ".pecot-base records feat/demo/11, which is deleted although its PR #20 was not merged\n  ask the user how to handle the changes of feat/demo/11, and which branch to use as the base"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"pr-state\",\"detail\":\".pecot-base records feat/demo/11, which is deleted although its PR #20 was not merged\\n  ask the user how to handle the changes of feat/demo/11, and which branch to use as the base\"}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "pr-state",
+    "detail": ".pecot-base records feat/demo/11, which is deleted although its PR #20 was not merged\n  ask the user how to handle the changes of feat/demo/11, and which branch to use as the base"
+  },
+  "isError": true
+}

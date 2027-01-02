@@ -1,0 +1,1 @@
+{"id":"55bf3d64246c14ed2b49d12dd9b7b4f1.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/attachments.test.ts#referencedFiles 本文に ほかのディレクトリの同じ名前 だけがあると、参照の無い本文として空の配列を返す","name":"本文に ほかのディレクトリの同じ名前 だけがあると、参照の無い本文として空の配列を返す","status":"passed","testResultsByEnv":{"default":"9419e5dce2f1620383db7a83e032544d"}}

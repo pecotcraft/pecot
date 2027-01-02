@@ -1,0 +1,1 @@
+{"id":"d00b7176ef72d3ec369c6e87404f6602.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/living-docs-src:tests/verifies.test.ts#verifies NX_TASK_TARGET_TARGET が空だと、annotate だけを呼び出し、リンクと tag のラベルは追加しない","name":"NX_TASK_TARGET_TARGET が空だと、annotate だけを呼び出し、リンクと tag のラベルは追加しない","status":"passed","testResultsByEnv":{"default":"a17e438b10489056ec43a051b6ce502d"}}

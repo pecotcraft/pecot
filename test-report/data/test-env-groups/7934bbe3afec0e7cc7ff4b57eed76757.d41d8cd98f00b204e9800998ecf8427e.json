@@ -1,0 +1,1 @@
+{"id":"7934bbe3afec0e7cc7ff4b57eed76757.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-tools/features/pecot-tools-external-interface.feature#プロファイル dev のリージョンと異なる us-east-1 を指定すると、us-east-1 のキューだけを返す","name":"プロファイル dev のリージョンと異なる us-east-1 を指定すると、us-east-1 のキューだけを返す","status":"passed","testResultsByEnv":{"default":"ccb699fa870ba8a896266a5658daa235"}}

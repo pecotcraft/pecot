@@ -1,0 +1,30 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "moved: config file /tmp/pecot-common-bI6ozi/.pecot/config/projects/team-board.json to /tmp/pecot-common-bI6ozi/.pecot/config/projects/github.com_acme_1.json"
+    },
+    {
+      "type": "text",
+      "text": "{\"project\":\"github.com_acme_1\",\"configPath\":\"/tmp/pecot-common-bI6ozi/.pecot/config/projects/github.com_acme_1.json\",\"change\":\"update\",\"config_moved\":{\"from\":\"team-board.json\",\"to\":\"github.com_acme_1.json\"},\"warnings\":[\"the project config is now named github.com_acme_1\\n  use this name for the project input and the PECOT_REVIEW_PROJECT variable\"]}"
+    }
+  ],
+  "structuredContent": {
+    "project": "github.com_acme_1",
+    "configPath": "/tmp/pecot-common-bI6ozi/.pecot/config/projects/github.com_acme_1.json",
+    "change": "update",
+    "config_moved": {
+      "from": "team-board.json",
+      "to": "github.com_acme_1.json"
+    },
+    "warnings": [
+      "the project config is now named github.com_acme_1\n  use this name for the project input and the PECOT_REVIEW_PROJECT variable"
+    ]
+  }
+}

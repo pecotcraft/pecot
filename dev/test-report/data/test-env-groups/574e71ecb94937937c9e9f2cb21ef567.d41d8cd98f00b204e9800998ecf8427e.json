@@ -1,0 +1,1 @@
+{"id":"574e71ecb94937937c9e9f2cb21ef567.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_bats_report#test_read_output_attaches_file_once","name":"read_output で読むと、中身を出してファイル名で添付し、同じファイルは 1 回だけ添付する","status":"passed","testResultsByEnv":{"default":"6f235a85425addd74b356f65f4625dd5"}}

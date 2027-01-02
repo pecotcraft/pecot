@@ -1,0 +1,33 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "1 item(s) of workflow review are missing or outdated\n  .github/workflows/pecot-review.yml on the default branch is older than the version of the plugin\n  the working tree has .github/workflows/pecot-review.yml of the current version; merge it into the default branch"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"repo-setting-missing\",\"detail\":\"1 item(s) of workflow review are missing or outdated\\n  .github/workflows/pecot-review.yml on the default branch is older than the version of the plugin\\n  the working tree has .github/workflows/pecot-review.yml of the current version; merge it into the default branch\",\"repository\":\"acme/demo\",\"items\":[{\"name\":\".github/workflows/pecot-review.yml\",\"state\":\"ok\"},{\"name\":\"workflow template review\",\"state\":\"outdated\"},{\"name\":\"secret CLAUDE_CODE_OAUTH_TOKEN or variables PECOT_AGENT_ANTHROPIC_*\",\"state\":\"ok\"}],\"ready\":false}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "repo-setting-missing",
+    "detail": "1 item(s) of workflow review are missing or outdated\n  .github/workflows/pecot-review.yml on the default branch is older than the version of the plugin\n  the working tree has .github/workflows/pecot-review.yml of the current version; merge it into the default branch",
+    "repository": "acme/demo",
+    "items": [
+      {
+        "name": ".github/workflows/pecot-review.yml",
+        "state": "ok"
+      },
+      {
+        "name": "workflow template review",
+        "state": "outdated"
+      },
+      {
+        "name": "secret CLAUDE_CODE_OAUTH_TOKEN or variables PECOT_AGENT_ANTHROPIC_*",
+        "state": "ok"
+      }
+    ],
+    "ready": false
+  },
+  "isError": true
+}

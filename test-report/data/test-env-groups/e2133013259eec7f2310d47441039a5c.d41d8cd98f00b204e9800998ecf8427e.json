@@ -1,0 +1,1 @@
+{"id":"e2133013259eec7f2310d47441039a5c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/infra/drawio/tests/shape-index.test.ts#loadShapeIndex aws の sqs を検索すると、先頭が Simple Queue Service になる","name":"aws の sqs を検索すると、先頭が Simple Queue Service になる","status":"passed","testResultsByEnv":{"default":"68ad0304b7bbab39672f07053b6d69c4"}}

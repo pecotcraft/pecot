@@ -1,0 +1,1 @@
+{"id":"5ffda02dccaabe94beff3736ae200817.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/living-docs-src:tests/allure-reporter.test.ts#osName /etc/os-release があると、そのファイルだけを読み、PRETTY_NAME の値を返す","name":"/etc/os-release があると、そのファイルだけを読み、PRETTY_NAME の値を返す","status":"passed","testResultsByEnv":{"default":"4b2481545017d938ffe695daeb7d8965"}}

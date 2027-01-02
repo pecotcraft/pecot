@@ -1,0 +1,1 @@
+{"id":"820bf90c244a61f281af390b46c3aa95.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_sandbox_repo#test_sweep_keeps_running_repository_after_transient_error","name":"sweep は、run の読み取りに 502 が 1 回返っても、実行中の run の古いリポを削除しない","status":"passed","testResultsByEnv":{"default":"435e5758a9bed4f8e7b838afd4c1a696"}}

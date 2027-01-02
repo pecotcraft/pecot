@@ -1,0 +1,1 @@
+{"id":"e80aaf9b7624f2cfce4fc9f8f4f8336a.1b1627c4d243439867aa8410f1dfe48f","fullName":"@pecot/ci-src:features/ci-workflow-release.feature#クライアントが pecot-tools のツールの一覧を取得すると、インタフェース定義書のすべてのツールを返す","name":"クライアントが pecot-tools のツールの一覧を取得すると、インタフェース定義書のすべてのツールを返す","status":"passed","testResultsByEnv":{"default":"2321fc72be5d89cf7549b151027c6534"}}

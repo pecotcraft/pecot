@@ -1,0 +1,1 @@
+{"id":"e5ab7ffb64b7918f38554d04667defb1.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-common.feature#Closes と Issue の番号の間に改行があると、Issue を 1 件も返さない","name":"Closes と Issue の番号の間に改行があると、Issue を 1 件も返さない","status":"passed","testResultsByEnv":{"default":"290930512a48fe0a4b7c277b91d44a27"}}

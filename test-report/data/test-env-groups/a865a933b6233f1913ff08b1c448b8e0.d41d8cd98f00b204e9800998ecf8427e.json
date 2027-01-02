@@ -1,0 +1,1 @@
+{"id":"a865a933b6233f1913ff08b1c448b8e0.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/text-rules-src:features/pecot-text-lint.feature#4 行目の step に 101 字の文があると、4 行目に文の長さの違反を報告する","name":"4 行目の step に 101 字の文があると、4 行目に文の長さの違反を報告する","status":"passed","testResultsByEnv":{"default":"6bb0bb198aa1026b5beee27ea0b98372"}}

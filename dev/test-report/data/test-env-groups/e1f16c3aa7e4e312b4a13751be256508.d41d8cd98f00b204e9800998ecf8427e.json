@@ -1,0 +1,1 @@
+{"id":"e1f16c3aa7e4e312b4a13751be256508.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/commands/tests/session-finish.test.ts#手元のブランチの片付け PR に無い commit がある と、作業の記録を残して理由を警告する","name":"PR に無い commit がある と、作業の記録を残して理由を警告する","status":"passed","testResultsByEnv":{"default":"a05e000b4fb89213d6bb8b9b8450dad5"}}

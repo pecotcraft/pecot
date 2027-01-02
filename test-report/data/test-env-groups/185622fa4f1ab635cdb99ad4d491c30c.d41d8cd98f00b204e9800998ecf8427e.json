@@ -1,0 +1,1 @@
+{"id":"185622fa4f1ab635cdb99ad4d491c30c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/pecot-tools-external-interface.feature#イベントソースの ARN の代わりにキューの名前 order-events を指定すると、入力の誤りを伝えるエラーになる","name":"イベントソースの ARN の代わりにキューの名前 order-events を指定すると、入力の誤りを伝えるエラーになる","status":"passed","testResultsByEnv":{"default":"7250b505e5fc69b5aa8d73f0ece67573"}}

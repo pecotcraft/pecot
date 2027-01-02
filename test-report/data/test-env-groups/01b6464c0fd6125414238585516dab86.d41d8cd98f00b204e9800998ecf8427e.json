@@ -1,0 +1,1 @@
+{"id":"01b6464c0fd6125414238585516dab86.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pr_check.feature#stash に変更が残っていても、commit と push が済んでいると、誤りを案内しない","name":"stash に変更が残っていても、commit と push が済んでいると、誤りを案内しない","status":"passed","testResultsByEnv":{"default":"3712c6c16dcfd01b34012ec52fece8c1"}}

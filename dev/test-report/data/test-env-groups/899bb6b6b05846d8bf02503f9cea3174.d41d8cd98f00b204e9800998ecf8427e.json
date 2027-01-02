@@ -1,0 +1,1 @@
+{"id":"899bb6b6b05846d8bf02503f9cea3174.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-pr-restack.feature#停止しているスタックし直しを中止すると、スタックし直す前の位置に戻す","name":"停止しているスタックし直しを中止すると、スタックし直す前の位置に戻す","status":"passed","testResultsByEnv":{"default":"86093ccf0bc7a54f7395f87e4dc05bf8"}}

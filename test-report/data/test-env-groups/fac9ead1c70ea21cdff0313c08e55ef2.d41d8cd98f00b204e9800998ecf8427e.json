@@ -1,0 +1,1 @@
+{"id":"fac9ead1c70ea21cdff0313c08e55ef2.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/release-yml.feature#リリースのコミットを一時ブランチへ追加した後にエラーが発生すると、リリースのコミットを main に反映してから失敗する","name":"リリースのコミットを一時ブランチへ追加した後にエラーが発生すると、リリースのコミットを main に反映してから失敗する","status":"passed","testResultsByEnv":{"default":"c705e2750601c00aed875bc2376beadd"}}

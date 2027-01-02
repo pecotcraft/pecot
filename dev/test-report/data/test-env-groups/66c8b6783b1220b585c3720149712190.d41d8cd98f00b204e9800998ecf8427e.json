@@ -1,0 +1,1 @@
+{"id":"66c8b6783b1220b585c3720149712190.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-pr-check.feature#親のブランチの PR が 1 件も無いと、`feat/demo/10` の PR を開くように案内する","name":"親のブランチの PR が 1 件も無いと、`feat/demo/10` の PR を開くように案内する","status":"passed","testResultsByEnv":{"default":"f50542d3f4c5ed19df523bdf18673fc6"}}

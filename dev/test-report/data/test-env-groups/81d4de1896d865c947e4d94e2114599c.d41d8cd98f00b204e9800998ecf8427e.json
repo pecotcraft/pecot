@@ -1,0 +1,1 @@
+{"id":"81d4de1896d865c947e4d94e2114599c.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_deploy_board_sync#test_closed_issue_in_stale_list_is_ignored","name":"閉じた直後の Issue が一覧に残っていても、失敗の Issue を新しく作成する","status":"passed","testResultsByEnv":{"default":"40c06b8addd08b015436c131aee322e4"}}

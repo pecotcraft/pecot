@@ -1,0 +1,1 @@
+{"id":"3d210ec39becb71a151f13eccc59bbfa.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-issue-check.feature#ほかの sub-issue が使用している番号 `#3-01` を指定すると、未使用の番号 `#3-02` のタイトルを案内する","name":"ほかの sub-issue が使用している番号 `#3-01` を指定すると、未使用の番号 `#3-02` のタイトルを案内する","status":"passed","testResultsByEnv":{"default":"8d622ab566cd9816356805fc66419f0d"}}

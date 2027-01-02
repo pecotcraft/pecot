@@ -1,0 +1,1 @@
+{"id":"37c82bfa4221ce5cd3f166d66be4e439.f15a98c0622b81664b92f845e35296b5","fullName":"tools.ci.tests.test_nx_task_cache#test_non_cacheable_target_says_cache_false","name":"pecot-coordinator:test-features-eval は、cache を false と明示している","status":"passed","testResultsByEnv":{"default":"78d83d1eba1570ece3fcb79315ea8bf5"}}

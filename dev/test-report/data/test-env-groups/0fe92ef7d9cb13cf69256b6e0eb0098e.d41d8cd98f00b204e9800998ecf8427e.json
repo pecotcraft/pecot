@@ -1,0 +1,1 @@
+{"id":"0fe92ef7d9cb13cf69256b6e0eb0098e.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_sandbox_repo#test_create_accepts_already_linked_board","name":"create は、ボードへのリンクの再送に、リンク済みのエラーが返ると、リンクを完了として終了する","status":"passed","testResultsByEnv":{"default":"f29f285b3bc69fb8f5743e758d79b92b"}}

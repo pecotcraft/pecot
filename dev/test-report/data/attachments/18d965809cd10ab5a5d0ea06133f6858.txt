@@ -1,0 +1,2 @@
+テストスイートで値が違うので、メタデータに出さないキー: OS
+WARNING: 機能の識別子が無いテストの結果が 2 件あります: alpha-test-hooks-0-result.json, beta-test-0-result.json

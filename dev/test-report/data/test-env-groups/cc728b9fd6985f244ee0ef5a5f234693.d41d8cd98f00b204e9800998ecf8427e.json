@@ -1,0 +1,1 @@
+{"id":"cc728b9fd6985f244ee0ef5a5f234693.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:tests/interface/github-ops/attach.test.ts#github ops pr-attach で画像の添付に 502 が返り、本文に参照が残っていると、添付を 1 回だけ再送する","name":"pr-attach で画像の添付に 502 が返り、本文に参照が残っていると、添付を 1 回だけ再送する","status":"passed","testResultsByEnv":{"default":"5a1164208c35f9a3c6bb68eef366bfba"}}

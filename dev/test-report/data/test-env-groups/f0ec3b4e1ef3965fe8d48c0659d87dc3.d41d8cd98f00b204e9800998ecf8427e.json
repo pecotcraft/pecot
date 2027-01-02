@@ -1,0 +1,1 @@
+{"id":"f0ec3b4e1ef3965fe8d48c0659d87dc3.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/mcp/tests/input-acceptance.test.ts#MCP ツールの入力の受理・拒否 (クライアントのプロトコル世代: modern) skill_read スキーマ違反を拒否する: uri が数値","name":"スキーマ違反を拒否する: uri が数値","status":"passed","testResultsByEnv":{"default":"7c6dd0907ff17e80fb3fa4631a859d43"}}

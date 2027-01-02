@@ -1,0 +1,1 @@
+{"id":"f17972666f70437774420548dbc25fcb.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/githooks-src:features/githooks-hook-test-code.feature#When の step の無い pytest のテストを追加すると、commit を中止する","name":"When の step の無い pytest のテストを追加すると、commit を中止する","status":"passed","testResultsByEnv":{"default":"c74dab0503581761cb4431b1695c891f"}}

@@ -1,0 +1,1 @@
+{"id":"60186930d962cb007428878533da5dee.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_board_sync#test_package_files_are_readable_by_lambda","name":"umask が 077 の環境で作成しても、デプロイパッケージのファイルの権限は 644 になる","status":"passed","testResultsByEnv":{"default":"8fa5fde7f16c6d17e212b085c7de4cc2"}}

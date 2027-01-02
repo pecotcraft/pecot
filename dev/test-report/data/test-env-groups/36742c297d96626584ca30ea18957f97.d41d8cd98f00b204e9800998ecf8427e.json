@@ -1,0 +1,1 @@
+{"id":"36742c297d96626584ca30ea18957f97.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/githooks-src:features/githooks-hook-repository-layout.feature#`engines.node` の無い `package.json` を追加すると、commit を中止する","name":"`engines.node` の無い `package.json` を追加すると、commit を中止する","status":"passed","testResultsByEnv":{"default":"3494ffa862c4fa773c279583bf5baae9"}}

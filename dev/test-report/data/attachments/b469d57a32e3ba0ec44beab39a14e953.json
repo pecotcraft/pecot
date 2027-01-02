@@ -1,0 +1,23 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "project config not found: github.com_acme_9\n  available: github.com_acme_1"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"project-not-found\",\"detail\":\"project config not found: github.com_acme_9\\n  available: github.com_acme_1\"}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "project-not-found",
+    "detail": "project config not found: github.com_acme_9\n  available: github.com_acme_1"
+  },
+  "isError": true
+}

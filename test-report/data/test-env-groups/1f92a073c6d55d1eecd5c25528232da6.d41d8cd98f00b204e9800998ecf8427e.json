@@ -1,0 +1,1 @@
+{"id":"1f92a073c6d55d1eecd5c25528232da6.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/release-yml.feature#リリースせずにリリースの計画を確認すると、計画を表示し、main を変更しない","name":"リリースせずにリリースの計画を確認すると、計画を表示し、main を変更しない","status":"passed","testResultsByEnv":{"default":"4b2aa0cfffce3dd7fe9a442750656c84"}}

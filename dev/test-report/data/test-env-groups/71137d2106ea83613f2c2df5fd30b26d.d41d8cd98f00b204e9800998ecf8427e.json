@@ -1,0 +1,1 @@
+{"id":"71137d2106ea83613f2c2df5fd30b26d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-all-migration.feature#0.2.18 の text-rules を patch でリリースすると、`package.json` のバージョンを 0.2.19 に更新する","name":"0.2.18 の text-rules を patch でリリースすると、`package.json` のバージョンを 0.2.19 に更新する","status":"passed","testResultsByEnv":{"default":"1ef4d407937a9974beda5b8cde8815fa"}}

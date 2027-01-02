@@ -1,0 +1,1 @@
+{"id":"092dfeaff5aa3f9490795120a4909806.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/file_lint.feature#リポジトリのルートの .textlintignore に記載された文書を作成すると、エージェントに何も通知しない","name":"リポジトリのルートの .textlintignore に記載された文書を作成すると、エージェントに何も通知しない","status":"passed","testResultsByEnv":{"default":"2618e2f8e10632d66a4a5fd94c3fa362"}}

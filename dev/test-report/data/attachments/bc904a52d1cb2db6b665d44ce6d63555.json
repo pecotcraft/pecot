@@ -1,0 +1,27 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "base: .pecot-base records integration/demo, which is deleted although its PR #11 was not merged"
+    },
+    {
+      "type": "text",
+      "text": "{\"problems\":[{\"field\":\"base\",\"code\":\"base-mismatch\",\"message\":\".pecot-base records integration/demo, which is deleted although its PR #11 was not merged\\nask the user how to handle the changes of integration/demo, and which branch to use as the base\"}]}"
+    }
+  ],
+  "structuredContent": {
+    "problems": [
+      {
+        "field": "base",
+        "code": "base-mismatch",
+        "message": ".pecot-base records integration/demo, which is deleted although its PR #11 was not merged\nask the user how to handle the changes of integration/demo, and which branch to use as the base"
+      }
+    ]
+  }
+}

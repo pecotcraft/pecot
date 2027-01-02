@@ -1,0 +1,1 @@
+{"id":"e610db191987c92e94629204001ab5e3.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-pr-wait.feature#CI の無いリポジトリの PR で CI の完了を待つと、CI が無いことを返す","name":"CI の無いリポジトリの PR で CI の完了を待つと、CI が無いことを返す","status":"passed","testResultsByEnv":{"default":"39e114c718c7016b2fbde201d6461297"}}

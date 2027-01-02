@@ -1,0 +1,32 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "pecot-lane: the board has no pecot-lane field; add a create change with the lanes as options: web (color BLUE), api (color GREEN)"
+    },
+    {
+      "type": "text",
+      "text": "{\"problems\":[{\"field\":\"pecot-lane\",\"code\":\"missing-field\",\"message\":\"the board has no pecot-lane field; add a create change with the lanes as options: web (color BLUE), api (color GREEN)\",\"candidates\":[\"web\",\"api\"]}],\"deletable\":[]}"
+    }
+  ],
+  "structuredContent": {
+    "problems": [
+      {
+        "field": "pecot-lane",
+        "code": "missing-field",
+        "message": "the board has no pecot-lane field; add a create change with the lanes as options: web (color BLUE), api (color GREEN)",
+        "candidates": [
+          "web",
+          "api"
+        ]
+      }
+    ],
+    "deletable": []
+  }
+}

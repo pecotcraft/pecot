@@ -1,0 +1,1 @@
+{"id":"5efb47b56c91dca7bd1a915fd1c57a0c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/integration/infra/evidence-log.test.ts#ログのある writeEvidenceWorkbook — ネガティブなテストケース 出力先がログのファイルを指すと、ログを変更せずに失敗する","name":"出力先がログのファイルを指すと、ログを変更せずに失敗する","status":"passed","testResultsByEnv":{"default":"a744a18a7af11d9ea13046abca35fae2"}}

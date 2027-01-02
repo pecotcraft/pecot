@@ -1,0 +1,33 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "Status: the board has no Status field; add a create change with these options in this order: Todo (color GREEN, description \"This item hasn't been started\"), In Progress (color YELLOW, description \"This is actively being worked on\"), Needs Attention (color RED, description \"Waiting for a human decision or action.\")"
+    },
+    {
+      "type": "text",
+      "text": "{\"problems\":[{\"field\":\"Status\",\"code\":\"missing-field\",\"message\":\"the board has no Status field; add a create change with these options in this order: Todo (color GREEN, description \\\"This item hasn't been started\\\"), In Progress (color YELLOW, description \\\"This is actively being worked on\\\"), Needs Attention (color RED, description \\\"Waiting for a human decision or action.\\\")\",\"candidates\":[\"Todo\",\"In Progress\",\"Needs Attention\"]}],\"deletable\":[]}"
+    }
+  ],
+  "structuredContent": {
+    "problems": [
+      {
+        "field": "Status",
+        "code": "missing-field",
+        "message": "the board has no Status field; add a create change with these options in this order: Todo (color GREEN, description \"This item hasn't been started\"), In Progress (color YELLOW, description \"This is actively being worked on\"), Needs Attention (color RED, description \"Waiting for a human decision or action.\")",
+        "candidates": [
+          "Todo",
+          "In Progress",
+          "Needs Attention"
+        ]
+      }
+    ],
+    "deletable": []
+  }
+}

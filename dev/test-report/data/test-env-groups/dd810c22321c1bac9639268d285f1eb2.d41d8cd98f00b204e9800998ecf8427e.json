@@ -1,0 +1,1 @@
+{"id":"dd810c22321c1bac9639268d285f1eb2.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_github_ops_workflow_copy#test_reads_a_local_pecot_action_as_the_one_of_the_template","name":"同じリポの pecot の action の行は、配布するワークフローの pecot の action の行に読み替える","status":"passed","testResultsByEnv":{"default":"0e63d8c5eac7e7c9e211276c93641588"}}

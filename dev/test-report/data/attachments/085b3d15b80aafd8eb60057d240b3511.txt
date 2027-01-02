@@ -1,0 +1,56 @@
+Running Sphinx v9.2.0
+loading translations [ja]... done
+making output directory... done
+building [mo]: targets for 0 po files that are out of date
+writing output... 
+building [html]: targets for 1 source files that are out of date
+updating environment: [new config] 7 added, 0 changed, 0 removed
+reading sources... [ 14%] _generated/developer-skills/dev-skills
+reading sources... [ 29%] _generated/developers/tool-a
+reading sources... [ 43%] _generated/libraries/lib-a
+reading sources... [ 57%] _generated/sample/half-entry
+reading sources... [ 71%] _generated/sample/one-run
+reading sources... [ 86%] _generated/sample/sample_two
+reading sources... [100%] index
+
+Copying static files for sphinx-data-viewer support
+Copying static files for sphinx-needs
+Copying static style files for sphinx-needs
+looking for now-outdated files... none found
+pickling environment... done
+checking consistency... done
+Schema validation completed with 0 warning(s) in 0.001 seconds. Validated 7792 needs/s.
+preparing documents... done
+copying assets... 
+copying static files... 
+Writing evaluated template result to /tmp/pytest-of-vscode/pytest-0/test_project_pages_are_written0/out/_static/language_data.js
+Writing evaluated template result to /tmp/pytest-of-vscode/pytest-0/test_project_pages_are_written0/out/_static/basic.css
+Writing evaluated template result to /tmp/pytest-of-vscode/pytest-0/test_project_pages_are_written0/out/_static/documentation_options.js
+copying static files: done
+copying extra files... 
+copying extra files: done
+copying assets: done
+writing output... [ 14%] _generated/developer-skills/dev-skills
+writing output... [ 29%] _generated/developers/tool-a
+writing output... [ 43%] _generated/libraries/lib-a
+writing output... [ 57%] _generated/sample/half-entry
+writing output... [ 71%] _generated/sample/one-run
+writing output... [ 86%] _generated/sample/sample_two
+writing output... [100%] index
+
+generating indices... genindex done
+writing additional pages... search done
+dumping search index in Japanese (code: ja)... done
+dumping object inventory... done
+Needs successfully exported
+postprocess html... [ 14%] /tmp/pytest-of-vscode/pytest-0/test_project_pages_are_written0/out/_generated/developer-skills/dev-skills.html
+postprocess html... [ 29%] /tmp/pytest-of-vscode/pytest-0/test_project_pages_are_written0/out/_generated/developers/tool-a.html
+postprocess html... [ 43%] /tmp/pytest-of-vscode/pytest-0/test_project_pages_are_written0/out/_generated/libraries/lib-a.html
+postprocess html... [ 57%] /tmp/pytest-of-vscode/pytest-0/test_project_pages_are_written0/out/_generated/sample/half-entry.html
+postprocess html... [ 71%] /tmp/pytest-of-vscode/pytest-0/test_project_pages_are_written0/out/_generated/sample/one-run.html
+postprocess html... [ 86%] /tmp/pytest-of-vscode/pytest-0/test_project_pages_are_written0/out/_generated/sample/sample_two.html
+postprocess html... [100%] /tmp/pytest-of-vscode/pytest-0/test_project_pages_are_written0/out/index.html
+
+build succeeded, 20 warnings.
+
+The HTML pages are in ../../../../../tmp/pytest-of-vscode/pytest-0/test_project_pages_are_written0/out.

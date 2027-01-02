@@ -1,0 +1,1 @@
+{"id":"7d28197e72265ecb5931c0841c481599.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-hook-common.feature#`hooks-config.json` の末尾に余分なカンマがあると、読み取りの失敗の警告を出力し、既定値で動作する","name":"`hooks-config.json` の末尾に余分なカンマがあると、読み取りの失敗の警告を出力し、既定値で動作する","status":"passed","testResultsByEnv":{"default":"31d34a7bd1b525b80c11cd7a0a24105f"}}

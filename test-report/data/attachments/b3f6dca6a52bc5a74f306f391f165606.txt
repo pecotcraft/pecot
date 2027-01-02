@@ -1,0 +1,4 @@
+ずれは 1 件
+workflows / pecot-handoff.yml
+  このリポ: blob 5f5362b3bcfc、6 行目:       - uses: anthropics/claude-code-action@0
+  テスト環境: blob 704add98e69b、6 行目:       - uses: anthropics/claude-code-action@1

@@ -1,0 +1,1 @@
+{"id":"54b825013dfa99283a7be2ed900cfcc2.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:libs/actions/features/pecot-review.feature#GitHub App の設定が登録されていても、PR を作成すると、指摘の一覧のコメントが `github-actions[bot]` で投稿される","name":"GitHub App の設定が登録されていても、PR を作成すると、指摘の一覧のコメントが `github-actions[bot]` で投稿される","status":"passed","testResultsByEnv":{"default":"899330543341d8b6aa56fcfc9e14878f"}}

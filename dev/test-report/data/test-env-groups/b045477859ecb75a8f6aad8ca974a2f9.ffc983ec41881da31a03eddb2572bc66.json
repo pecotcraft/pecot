@@ -1,0 +1,1 @@
+{"id":"b045477859ecb75a8f6aad8ca974a2f9.ffc983ec41881da31a03eddb2572bc66","fullName":"tools.ci.tests.test_sync_runtime_overrides#test_unsyncable_overrides_stop_without_writing","name":"更新できるキーと、そろえられないキーが両方ある のとき、エラーで止まり、どのファイルも変更しない","status":"passed","testResultsByEnv":{"default":"7163e22df3ab7f91f21d07d78cdcc95b"}}

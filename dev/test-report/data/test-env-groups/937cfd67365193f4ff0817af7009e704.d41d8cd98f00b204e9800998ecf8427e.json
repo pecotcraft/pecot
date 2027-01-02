@@ -1,0 +1,1 @@
+{"id":"937cfd67365193f4ff0817af7009e704.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-project-check.feature#ボードにある `Status` を作成する変更があると、`Status` が既にあることを返す","name":"ボードにある `Status` を作成する変更があると、`Status` が既にあることを返す","status":"passed","testResultsByEnv":{"default":"11fddbbab987cb77197f77dcb8b1488f"}}

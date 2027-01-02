@@ -1,0 +1,1 @@
+{"id":"251aef965502487582c45ab51efe7bb7.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-app-create.feature#GitHub に無いリポジトリを指定すると、App を作成せずに、リポジトリの確認を案内する","name":"GitHub に無いリポジトリを指定すると、App を作成せずに、リポジトリの確認を案内する","status":"passed","testResultsByEnv":{"default":"055b23806caba7962397afbadfee21a4"}}

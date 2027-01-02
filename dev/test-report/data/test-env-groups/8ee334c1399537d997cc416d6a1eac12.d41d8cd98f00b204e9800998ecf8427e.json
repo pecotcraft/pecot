@@ -1,0 +1,1 @@
+{"id":"8ee334c1399537d997cc416d6a1eac12.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_nx_task_cache#test_cli_test_inputs_take_the_deck_lint_files_but_not_the_layouts","name":"pecot-visual:test-mcp の inputs の slidev のファイルは、deck の lint の設定と plugin のソースだけになる","status":"passed","testResultsByEnv":{"default":"c352517738ac87aceac1d6b23dfeb429"}}

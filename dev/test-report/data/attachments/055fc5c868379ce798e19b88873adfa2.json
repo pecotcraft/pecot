@@ -1,0 +1,24 @@
+{
+  "arguments": {
+    "name": "pecot-ci-aws-reader-missing",
+    "profile": "pecot"
+  },
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "aws_scheduler_get_schedule failed (resource-not-found). Resource not found. Check the name and region"
+      },
+      {
+        "type": "text",
+        "text": "{\"log\":\"\\naws: [ERROR]: An error occurred (ResourceNotFoundException) when calling the GetSchedule operation: Schedule pecot-ci-aws-reader-missing does not exist.\\n\",\"kind\":\"resource-not-found\",\"detail\":\"aws_scheduler_get_schedule failed (resource-not-found). Resource not found. Check the name and region\"}"
+      }
+    ],
+    "structuredContent": {
+      "log": "\naws: [ERROR]: An error occurred (ResourceNotFoundException) when calling the GetSchedule operation: Schedule pecot-ci-aws-reader-missing does not exist.\n",
+      "kind": "resource-not-found",
+      "detail": "aws_scheduler_get_schedule failed (resource-not-found). Resource not found. Check the name and region"
+    },
+    "isError": true
+  }
+}

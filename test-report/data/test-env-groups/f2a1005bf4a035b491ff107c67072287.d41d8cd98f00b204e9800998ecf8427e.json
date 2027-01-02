@@ -1,0 +1,1 @@
+{"id":"f2a1005bf4a035b491ff107c67072287.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/issue_check.feature#本文に「## Waits for merge」が無いと、前提の Issue の番号と理由を案内する","name":"本文に「## Waits for merge」が無いと、前提の Issue の番号と理由を案内する","status":"passed","testResultsByEnv":{"default":"61ffbbfb33d936a4092bb0278b100d98"}}

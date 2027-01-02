@@ -1,0 +1,33 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "2 item(s) of workflow handoff are missing or outdated\n  .github/workflows/pecot-handoff.yml on the default branch is older than the version of the plugin\n  update it: call workflow_install with name: \"handoff\", force: true, then merge it into the default branch\n  the authentication of Claude is not set for this repository\n  with a Claude subscription, run claude setup-token, and register the token as secret CLAUDE_CODE_OAUTH_TOKEN (Settings > Secrets and variables > Actions)\n  with Workload Identity Federation of the Claude Platform, register the variables PECOT_AGENT_ANTHROPIC_FEDERATION_RULE_ID, PECOT_AGENT_ANTHROPIC_ORGANIZATION_ID, PECOT_AGENT_ANTHROPIC_SERVICE_ACCOUNT_ID and PECOT_AGENT_ANTHROPIC_WORKSPACE_ID"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"repo-setting-missing\",\"detail\":\"2 item(s) of workflow handoff are missing or outdated\\n  .github/workflows/pecot-handoff.yml on the default branch is older than the version of the plugin\\n  update it: call workflow_install with name: \\\"handoff\\\", force: true, then merge it into the default branch\\n  the authentication of Claude is not set for this repository\\n  with a Claude subscription, run claude setup-token, and register the token as secret CLAUDE_CODE_OAUTH_TOKEN (Settings > Secrets and variables > Actions)\\n  with Workload Identity Federation of the Claude Platform, register the variables PECOT_AGENT_ANTHROPIC_FEDERATION_RULE_ID, PECOT_AGENT_ANTHROPIC_ORGANIZATION_ID, PECOT_AGENT_ANTHROPIC_SERVICE_ACCOUNT_ID and PECOT_AGENT_ANTHROPIC_WORKSPACE_ID\",\"repository\":\"acme/demo\",\"items\":[{\"name\":\".github/workflows/pecot-handoff.yml\",\"state\":\"ok\"},{\"name\":\"workflow template handoff\",\"state\":\"outdated\"},{\"name\":\"secret CLAUDE_CODE_OAUTH_TOKEN or variables PECOT_AGENT_ANTHROPIC_*\",\"state\":\"missing\"}],\"ready\":false}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "repo-setting-missing",
+    "detail": "2 item(s) of workflow handoff are missing or outdated\n  .github/workflows/pecot-handoff.yml on the default branch is older than the version of the plugin\n  update it: call workflow_install with name: \"handoff\", force: true, then merge it into the default branch\n  the authentication of Claude is not set for this repository\n  with a Claude subscription, run claude setup-token, and register the token as secret CLAUDE_CODE_OAUTH_TOKEN (Settings > Secrets and variables > Actions)\n  with Workload Identity Federation of the Claude Platform, register the variables PECOT_AGENT_ANTHROPIC_FEDERATION_RULE_ID, PECOT_AGENT_ANTHROPIC_ORGANIZATION_ID, PECOT_AGENT_ANTHROPIC_SERVICE_ACCOUNT_ID and PECOT_AGENT_ANTHROPIC_WORKSPACE_ID",
+    "repository": "acme/demo",
+    "items": [
+      {
+        "name": ".github/workflows/pecot-handoff.yml",
+        "state": "ok"
+      },
+      {
+        "name": "workflow template handoff",
+        "state": "outdated"
+      },
+      {
+        "name": "secret CLAUDE_CODE_OAUTH_TOKEN or variables PECOT_AGENT_ANTHROPIC_*",
+        "state": "missing"
+      }
+    ],
+    "ready": false
+  },
+  "isError": true
+}

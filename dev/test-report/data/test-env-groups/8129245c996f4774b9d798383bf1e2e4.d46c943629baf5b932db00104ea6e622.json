@@ -1,0 +1,1 @@
+{"id":"8129245c996f4774b9d798383bf1e2e4.d46c943629baf5b932db00104ea6e622","fullName":"tools.ci.tests.test_report_workflow#test_stage_results_copies_results_and_writes_source","name":"テスト結果の状態が no-results のとき、結果を集める場所に source.json を作成し、結果があればコピーする","status":"passed","testResultsByEnv":{"default":"9ff12cb0c64e8665ef51747de5b872fb"}}

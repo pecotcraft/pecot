@@ -1,0 +1,1 @@
+{"id":"117d5d9d855ffbde0c91b45af732d426.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/docs-site-src:tests/definitions.test.ts#authored.yaml checks authored.yaml の環境変数名が不正、または effect に日本語があると、検証エラーにする","name":"authored.yaml の環境変数名が不正、または effect に日本語があると、検証エラーにする","status":"passed","testResultsByEnv":{"default":"e50aa65b76530b0aa96a890c87e71939"}}

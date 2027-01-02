@@ -1,0 +1,23 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "the file cannot be attached: screen.png is larger than 10 MB, the limit for images"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"invalid-input\",\"detail\":\"the file cannot be attached: screen.png is larger than 10 MB, the limit for images\"}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "invalid-input",
+    "detail": "the file cannot be attached: screen.png is larger than 10 MB, the limit for images"
+  },
+  "isError": true
+}

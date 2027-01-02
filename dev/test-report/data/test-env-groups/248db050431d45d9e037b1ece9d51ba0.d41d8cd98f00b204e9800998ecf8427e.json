@@ -1,0 +1,1 @@
+{"id":"248db050431d45d9e037b1ece9d51ba0.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-workflow-test-report.feature#テスト環境に接続するテストスイートの結果が無いと、開発版のテストレポートの作成のときに実行する","name":"テスト環境に接続するテストスイートの結果が無いと、開発版のテストレポートの作成のときに実行する","status":"passed","testResultsByEnv":{"default":"1068aabb3baea8fe55ac3a3055aa717e"}}

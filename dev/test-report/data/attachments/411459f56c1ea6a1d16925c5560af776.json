@@ -1,0 +1,24 @@
+{
+  "arguments": {
+    "log_group_name": "pecot-ci-aws-reader-logs",
+    "log_stream_name": "pecot-ci-aws-reader-stream",
+    "profile": "pecot"
+  },
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "aws_logs_get_log_events succeeded"
+      },
+      {
+        "type": "text",
+        "text": "{\"events\":[],\"nextForwardToken\":\"f/40117087510282916531419938566728404767858216322967011328/s\",\"nextBackwardToken\":\"b/40116926944917487110933319509556841699655373263971811328/s\"}"
+      }
+    ],
+    "structuredContent": {
+      "events": [],
+      "nextForwardToken": "f/40117087510282916531419938566728404767858216322967011328/s",
+      "nextBackwardToken": "b/40116926944917487110933319509556841699655373263971811328/s"
+    }
+  }
+}

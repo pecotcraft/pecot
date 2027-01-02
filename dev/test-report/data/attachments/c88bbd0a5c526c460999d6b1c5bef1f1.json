@@ -1,0 +1,90 @@
+{
+  "name": "pr_attachment_render",
+  "title": "Render Markdown",
+  "description": "Render Markdown files the way GitHub shows them and write each as an HTML page with github-markdown-css, to take a screenshot for a pull request. Pushes the files as a temporary branch (pecot-render/<id>) without changing the working tree, the index or HEAD, starts the markdown-render operation of pecot-github-ops with the GitHub REST API and waits for the run",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "files": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Paths of the files (absolute, or relative to the target Git repository). Each file goes by its file name, so two files cannot share one. Only .md files"
+      },
+      "destination": {
+        "type": "string",
+        "description": "Directory to write the pages to (absolute, or relative to the target Git repository). <name>.md becomes <name>.html"
+      },
+      "repo": {
+        "description": "Target repository, given explicitly as 'owner/repo'",
+        "type": "string"
+      },
+      "directory": {
+        "description": "Target Git repository (absolute or relative path). Pass the path of its clone when the session directory is not in the target repository",
+        "type": "string"
+      }
+    },
+    "required": [
+      "files",
+      "destination"
+    ],
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "pages": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Absolute paths of the written pages; open them with a file:// URL to take a screenshot"
+      },
+      "run_url": {
+        "type": "string",
+        "description": "URL of the pecot-github-ops run that rendered the Markdown"
+      },
+      "kind": {
+        "type": "string",
+        "description": "Failure kind (failure only)"
+      },
+      "detail": {
+        "type": "string",
+        "description": "Full failure text: the error message and the guidance lines that follow it (failure only)"
+      },
+      "log": {
+        "type": "string",
+        "description": "Raw output of a child process (failure only; omitted when not captured)"
+      },
+      "warnings": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Warning messages; continuation lines of a message are indented by two spaces (omitted when there is none)"
+      }
+    },
+    "additionalProperties": false,
+    "anyOf": [
+      {
+        "required": [
+          "pages",
+          "run_url"
+        ]
+      },
+      {
+        "required": [
+          "kind",
+          "detail"
+        ]
+      }
+    ]
+  },
+  "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false
+  }
+}

@@ -1,0 +1,1 @@
+{"id":"a2d64dc0fc39c1b4c48ec03affb4c814.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_report_workflow#test_tests_pass_lane_and_browser_into_container","name":"テストスイートの名前とブラウザの設定を、開発用のコンテナに渡す","status":"passed","testResultsByEnv":{"default":"a0d53ec9f7c55ce4a3dc35a8a14f442b"}}

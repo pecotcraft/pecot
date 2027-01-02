@@ -1,0 +1,22 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "the pecot actions of workflow template board-sync are outdated (installed 3.0.0, bundled 4.0.2)\n  update it with: workflow_install with name: \"board-sync\", force: true"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"not-ready\",\"detail\":\"the pecot actions of workflow template board-sync are outdated (installed 3.0.0, bundled 4.0.2)\\n  update it with: workflow_install with name: \\\"board-sync\\\", force: true\",\"path\":\".github/workflows/pecot-board-sync.yml\",\"version\":7,\"installedVersion\":7,\"written\":false,\"upToDate\":false}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "not-ready",
+    "detail": "the pecot actions of workflow template board-sync are outdated (installed 3.0.0, bundled 4.0.2)\n  update it with: workflow_install with name: \"board-sync\", force: true",
+    "path": ".github/workflows/pecot-board-sync.yml",
+    "version": 7,
+    "installedVersion": 7,
+    "written": false,
+    "upToDate": false
+  },
+  "isError": true
+}

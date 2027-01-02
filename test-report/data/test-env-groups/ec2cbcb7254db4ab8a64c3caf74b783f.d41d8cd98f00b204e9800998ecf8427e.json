@@ -1,0 +1,1 @@
+{"id":"ec2cbcb7254db4ab8a64c3caf74b783f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/issue_judge.feature#リポジトリにプロジェクトの設定が無いと、アクティブなプロジェクトが無いことを失敗の理由として返す","name":"リポジトリにプロジェクトの設定が無いと、アクティブなプロジェクトが無いことを失敗の理由として返す","status":"passed","testResultsByEnv":{"default":"f72a314df6b1475c871d7437da08dbd5"}}

@@ -1,0 +1,18 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "tag not found in the theme source https://git.example.com/team/theme.git: v1.0.1 (fix: check the tag name; branch names are not accepted)\nfatal: couldn't find remote ref refs/tags/v1.0.1"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"slide.create.error\",\"kind\":\"theme-tag\",\"detail\":\"tag not found in the theme source https://git.example.com/team/theme.git: v1.0.1 (fix: check the tag name; branch names are not accepted)\\nfatal: couldn't find remote ref refs/tags/v1.0.1\"}"
+    }
+  ],
+  "structuredContent": {
+    "event": "slide.create.error",
+    "kind": "theme-tag",
+    "detail": "tag not found in the theme source https://git.example.com/team/theme.git: v1.0.1 (fix: check the tag name; branch names are not accepted)\nfatal: couldn't find remote ref refs/tags/v1.0.1"
+  },
+  "isError": true
+}

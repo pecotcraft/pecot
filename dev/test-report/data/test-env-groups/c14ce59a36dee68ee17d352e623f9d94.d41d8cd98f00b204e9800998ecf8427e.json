@@ -1,0 +1,1 @@
+{"id":"c14ce59a36dee68ee17d352e623f9d94.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-work-readiness.feature#前提の 2 件の PR がスタックになっていると、上の PR のブランチにスタックして着手できると判定する","name":"前提の 2 件の PR がスタックになっていると、上の PR のブランチにスタックして着手できると判定する","status":"passed","testResultsByEnv":{"default":"47db3088533846ea119fc118a7e3b636"}}

@@ -1,0 +1,1 @@
+{"id":"d2c149817984056fd6a1febb683479bb.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-workflow-devcontainer-image.feature#開発コンテナの定義を変更する PR を作成すると、イメージを公開せずに build する","name":"開発コンテナの定義を変更する PR を作成すると、イメージを公開せずに build する","status":"passed","testResultsByEnv":{"default":"ee390cf6ae645e6ec1b779463bbe7060"}}

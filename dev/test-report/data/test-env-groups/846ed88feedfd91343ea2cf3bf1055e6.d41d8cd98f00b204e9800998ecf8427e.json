@@ -1,0 +1,1 @@
+{"id":"846ed88feedfd91343ea2cf3bf1055e6.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/domain/eval-history.test.ts#parseHistory Claude の発言の決定のカードは、発言の文から分けて、問いと選択肢にする","name":"Claude の発言の決定のカードは、発言の文から分けて、問いと選択肢にする","status":"passed","testResultsByEnv":{"default":"bb15ffa31cafeb96d7cda6c56be882a2"}}

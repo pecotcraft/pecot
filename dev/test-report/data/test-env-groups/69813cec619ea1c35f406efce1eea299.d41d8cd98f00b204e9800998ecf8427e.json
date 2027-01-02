@@ -1,0 +1,1 @@
+{"id":"69813cec619ea1c35f406efce1eea299.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_dependabot_commit_workflow#test_image_workflow_skips_only_the_app_push_run_of_dependabot_prs","name":"devcontainer-image.yml は、Dependabot の PR のうち、アプリの push の実行だけを飛ばす","status":"passed","testResultsByEnv":{"default":"ee56e10eb104bee935ecce9855a12bcf"}}

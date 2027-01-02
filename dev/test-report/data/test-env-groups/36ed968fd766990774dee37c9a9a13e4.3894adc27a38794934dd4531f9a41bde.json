@@ -1,0 +1,1 @@
+{"id":"36ed968fd766990774dee37c9a9a13e4.3894adc27a38794934dd4531f9a41bde","fullName":"tools.ci.tests.test_pages_provenance#test_pull_request_run_with_other_conclusion_is_dropped","name":"pull_request の run は、結論が cancelled だと破棄する","status":"passed","testResultsByEnv":{"default":"2fa80e5632c38b0cc22cb84274e55d91"}}

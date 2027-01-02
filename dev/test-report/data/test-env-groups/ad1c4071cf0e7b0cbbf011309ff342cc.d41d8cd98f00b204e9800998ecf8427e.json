@@ -1,0 +1,1 @@
+{"id":"ad1c4071cf0e7b0cbbf011309ff342cc.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/githooks-src:features/githooks-hook-repository-layout.feature#ci の project に `scripts` という名前のディレクトリを追加すると、commit を中止する","name":"ci の project に `scripts` という名前のディレクトリを追加すると、commit を中止する","status":"passed","testResultsByEnv":{"default":"a56ec78e47b613b25ebcfff6f3bf6dbf"}}

@@ -1,0 +1,1 @@
+{"id":"e20551ff13a99c73c7920c6ed628c5f1.4b2701d9cd2a67f75b13e0f008747572","fullName":"tools.ci.tests.test_pages_store#test_check_cli_report_needs_a_report_side","name":"`check --kind report` に pr の側を渡すと、終了コード 2 で終了する","status":"passed","testResultsByEnv":{"default":"9ce5a676adee43d40092d26c21a67a36"}}

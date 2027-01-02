@@ -1,0 +1,1 @@
+{"id":"7a204c1403045175120323cf6df32f1b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/domain/merge-runs.test.ts#unmetMergeConditions マージで開始した実行が完了していない とき、満たしていない条件として [ '実行 2 が完了していません' ] を返す","name":"マージで開始した実行が完了していない とき、満たしていない条件として [ '実行 2 が完了していません' ] を返す","status":"passed","testResultsByEnv":{"default":"3d2ba5f96db9513a9cd69e92395d4410"}}

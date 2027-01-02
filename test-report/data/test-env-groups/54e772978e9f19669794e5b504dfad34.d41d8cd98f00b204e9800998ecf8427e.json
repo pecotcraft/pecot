@@ -1,0 +1,1 @@
+{"id":"54e772978e9f19669794e5b504dfad34.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/release-yml.feature#リリースのコミットが作成されないと、main を変更せずに正常に終了する","name":"リリースのコミットが作成されないと、main を変更せずに正常に終了する","status":"passed","testResultsByEnv":{"default":"132d83fbd0d8f5e88d4542d5ede03c95"}}

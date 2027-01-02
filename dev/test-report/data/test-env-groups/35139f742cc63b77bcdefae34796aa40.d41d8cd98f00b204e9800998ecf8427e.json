@@ -1,0 +1,1 @@
+{"id":"35139f742cc63b77bcdefae34796aa40.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/docs-site-src:tests/environment.test.ts#fixtures git が追跡するファイルの環境変数の読み取りは、定義書に無いと検証エラーにする","name":"git が追跡するファイルの環境変数の読み取りは、定義書に無いと検証エラーにする","status":"passed","testResultsByEnv":{"default":"f983f3c418737ed34d3f070c567c5bcb"}}

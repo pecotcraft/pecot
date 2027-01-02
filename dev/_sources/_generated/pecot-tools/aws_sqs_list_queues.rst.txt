@@ -1,0 +1,10 @@
+:iface-id: PT-MCP-AWS_SQS_LIST_QUEUES
+:iface-plugin: pecot-tools
+:iface-kind: MCP
+
+.. index:: aws_sqs_list_queues
+
+List SQS queues
+==============================
+
+.. iface-defs:: pecot-tools PT-AWS-SQS-LIST-QUEUES

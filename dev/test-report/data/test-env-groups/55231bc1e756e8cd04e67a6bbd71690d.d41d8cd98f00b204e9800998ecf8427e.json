@@ -1,0 +1,1 @@
+{"id":"55231bc1e756e8cd04e67a6bbd71690d.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-tools/features/pt-mcp-common.feature#ツールの一覧を返して終了するまで、標準出力は JSON-RPC のメッセージだけになる","name":"ツールの一覧を返して終了するまで、標準出力は JSON-RPC のメッセージだけになる","status":"passed","testResultsByEnv":{"default":"dfb7ff7fe037b59b414c31098be7b4b1"}}

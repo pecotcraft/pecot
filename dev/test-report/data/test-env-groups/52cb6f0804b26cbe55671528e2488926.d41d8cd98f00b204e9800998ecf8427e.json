@@ -1,0 +1,1 @@
+{"id":"52cb6f0804b26cbe55671528e2488926.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:tests/interface/release-check.test.ts#release check どの要求にレート制限のエラーが返っても、次の要求を送信せずに失敗する","name":"どの要求にレート制限のエラーが返っても、次の要求を送信せずに失敗する","status":"passed","testResultsByEnv":{"default":"1fafe848a2f3c0c160d3671ac57574f0"}}

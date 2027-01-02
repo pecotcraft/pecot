@@ -1,0 +1,1 @@
+{"id":"cc62a76b36eef2311bf1d878d184fb11.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/workflow-doctor.test.ts#workflow_doctor 既定のブランチのファイルに版の記載が無い と、版の項目を outdated にし、次の手順を返す","name":"既定のブランチのファイルに版の記載が無い と、版の項目を outdated にし、次の手順を返す","status":"passed","testResultsByEnv":{"default":"ab74f1fc58bd3c567b9300d8a6248a32"}}

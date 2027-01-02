@@ -1,0 +1,1 @@
+{"id":"c787bd2a05bd85b041938ae7753b130d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/git-remote.test.ts#retryGitRemote 404 で git が失敗すると、実行し直さずに失敗する","name":"404 で git が失敗すると、実行し直さずに失敗する","status":"passed","testResultsByEnv":{"default":"5b43adc457bede40901ff8ec6d65e630"}}

@@ -1,0 +1,1 @@
+{"id":"7ca126d8b09b9f02bccc83a68f45c08c.effeb4a1ea5d7de18d83e276874bc911","fullName":".githooks.tests.test_check_tool_files#test_count_comparison_blocks","name":"テストに `expect(Object.keys(tools)).not.toHaveLength(3)` があると、行の番号と式を出力して失敗で終わる","status":"passed","testResultsByEnv":{"default":"26682cf076d0d42336bb546338347339"}}

@@ -1,0 +1,1 @@
+{"id":"a65bac7464b893e77092b5c2fc9b712b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/interface/file-brief.test.ts#file_brief テーマの指定が無いとき、規約を取得できない通知の有無は false になる","name":"テーマの指定が無いとき、規約を取得できない通知の有無は false になる","status":"passed","testResultsByEnv":{"default":"94e0951216e48099f31a982940a6181d"}}

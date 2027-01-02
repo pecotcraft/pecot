@@ -1,0 +1,1 @@
+{"id":"8fc8bd26d18b2527b636817365458f82.4ea4dc76d9539d00e7a484ab62db9559","fullName":"tools.ci.tests.test_nx_affected_mapping#test_release_lane_is_cached_and_not_run_by_unrelated_changes","name":"plugins/pecot-tools/cli/src/main.ts を変更しても、pecot-tools:test-release はキャッシュを再利用する","status":"passed","testResultsByEnv":{"default":"f6e27b17644cf2092af709eaabb2e138"}}

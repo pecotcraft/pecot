@@ -1,0 +1,1 @@
+{"id":"bb84ff334087478e2c9cba5605a36b92.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/workflow-doctor.test.ts#workflow_doctor 確かめた項目を name と state の組で items に入れ、同じ順の行で標準出力に出す","name":"確かめた項目を name と state の組で items に入れ、同じ順の行で標準出力に出す","status":"passed","testResultsByEnv":{"default":"22a64a478d12f734243cfee6ff0dab00"}}

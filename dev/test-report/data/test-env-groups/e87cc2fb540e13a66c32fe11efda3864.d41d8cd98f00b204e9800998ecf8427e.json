@@ -1,0 +1,1 @@
+{"id":"e87cc2fb540e13a66c32fe11efda3864.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pv-mcp-drawio-export.feature#図の参照先のアイコンが無いと、アイコンの名前をエラーで返し、ファイルを作成しない","name":"図の参照先のアイコンが無いと、アイコンの名前をエラーで返し、ファイルを作成しない","status":"passed","testResultsByEnv":{"default":"95d9940dd4917d5f4c2c0f50e63112a0"}}

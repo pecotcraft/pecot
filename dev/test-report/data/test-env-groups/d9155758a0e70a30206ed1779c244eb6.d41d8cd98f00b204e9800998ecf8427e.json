@@ -1,0 +1,1 @@
+{"id":"d9155758a0e70a30206ed1779c244eb6.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/interface/file-lint.test.ts#file_lint eslint がファイルを検査の対象外にした警告だけを返すと、違反とせず空のオブジェクトを返す","name":"eslint がファイルを検査の対象外にした警告だけを返すと、違反とせず空のオブジェクトを返す","status":"passed","testResultsByEnv":{"default":"61828ecc93791ae15c01f22449839962"}}

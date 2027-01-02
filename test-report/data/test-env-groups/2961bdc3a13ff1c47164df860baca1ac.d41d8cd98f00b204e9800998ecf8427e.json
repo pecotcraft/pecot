@@ -1,0 +1,1 @@
+{"id":"2961bdc3a13ff1c47164df860baca1ac.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:tests/_helpers/fake-executables.test.ts#実行ファイルのテストダブル 改行を含む引数も、1 回の呼び出しを 1 行の JSON で記録する","name":"改行を含む引数も、1 回の呼び出しを 1 行の JSON で記録する","status":"passed","testResultsByEnv":{"default":"54c7e80c9bb52dbfac4ac02c95f9b44c"}}

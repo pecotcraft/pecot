@@ -1,0 +1,21 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "skill_read: skill://v-slidev/references/pptx-conversion.md"
+    },
+    {
+      "type": "text",
+      "text": "{\"contents\":[{\"uri\":\"skill://v-slidev/references/pptx-conversion.md\",\"mimeType\":\"text/markdown\",\"text\":\"# PPTX 変換の出現アニメーションと差分キャッシュ\\n\\nSKILL.md の Step 6 で、要素に出現アニメーションを付けるときと、2 回目以降の変換で変更が反映されないときに読む。\\n\\n## 出現アニメーション\\n\\nPowerPoint のスライドショーでは、装飾目的の CSS アニメーションの対象が初期状態で非表示になり、クリックしないと出そろわない。そのため、テンプレートの装飾目的の CSS アニメーションは、PPTX に持ち込まれない。\\n要素に出現アニメーションを付けたいときは、その要素へ `data-pptx-animation` を指定する。\\n値は `fade-in` / `zoom-in` / `fly-in` / `wipe-in` などで、`data-pptx-animation-duration` で尺をミリ秒で指定できる。\\n判定はスライド単位になる。明示指定を 1 つでも記述したスライドは、そのスライドの装飾分のアニメーションも一緒に残る。\\n\\n## 差分キャッシュ\\n\\n差分キャッシュは初期状態で有効になっている。2 回目以降の変換は未変更スライドの変換をスキップする（キャッシュは `<Slidev のプロジェクト>/pptx/cache/` に保存される）。\\n`cache: false` を指定しても、キャッシュは完了時に再構築される。\\n\\nSlidev のプロジェクトの自作レイアウトや本文が、`<Toc>` や `$slidev.nav.total` などデッキ構造由来の内容を描画している場合は、スライドの追加や削除が検知されない。この場合は `cache: false` で変換する。\\n\"}]}"
+    }
+  ],
+  "structuredContent": {
+    "contents": [
+      {
+        "uri": "skill://v-slidev/references/pptx-conversion.md",
+        "mimeType": "text/markdown",
+        "text": "# PPTX 変換の出現アニメーションと差分キャッシュ\n\nSKILL.md の Step 6 で、要素に出現アニメーションを付けるときと、2 回目以降の変換で変更が反映されないときに読む。\n\n## 出現アニメーション\n\nPowerPoint のスライドショーでは、装飾目的の CSS アニメーションの対象が初期状態で非表示になり、クリックしないと出そろわない。そのため、テンプレートの装飾目的の CSS アニメーションは、PPTX に持ち込まれない。\n要素に出現アニメーションを付けたいときは、その要素へ `data-pptx-animation` を指定する。\n値は `fade-in` / `zoom-in` / `fly-in` / `wipe-in` などで、`data-pptx-animation-duration` で尺をミリ秒で指定できる。\n判定はスライド単位になる。明示指定を 1 つでも記述したスライドは、そのスライドの装飾分のアニメーションも一緒に残る。\n\n## 差分キャッシュ\n\n差分キャッシュは初期状態で有効になっている。2 回目以降の変換は未変更スライドの変換をスキップする（キャッシュは `<Slidev のプロジェクト>/pptx/cache/` に保存される）。\n`cache: false` を指定しても、キャッシュは完了時に再構築される。\n\nSlidev のプロジェクトの自作レイアウトや本文が、`<Toc>` や `$slidev.nav.total` などデッキ構造由来の内容を描画している場合は、スライドの追加や削除が検知されない。この場合は `cache: false` で変換する。\n"
+      }
+    ]
+  }
+}

@@ -1,0 +1,1 @@
+{"id":"3c59b4b8060861486ddaae223e7dfb4e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:features/scenario-runs-external-interface.feature#テスト環境でないリポジトリの Issue を読み取ると、GitHub に送信する","name":"テスト環境でないリポジトリの Issue を読み取ると、GitHub に送信する","status":"passed","testResultsByEnv":{"default":"2a4a21d51a18ee428bdf805ba381beca"}}

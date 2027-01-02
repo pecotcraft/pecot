@@ -1,0 +1,2 @@
+error: cannot load the skills in /home/vscode/.cache/pecot/scenario-runs/20270102T144606-b1399f1e/installed/skills: 1 skill problem:
+    .: cannot be listed: ENOENT: no such file or directory, scandir '/home/vscode/.cache/pecot/scenario-runs/20270102T144606-b1399f1e/installed/skills'

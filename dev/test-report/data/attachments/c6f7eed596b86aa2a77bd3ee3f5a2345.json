@@ -1,0 +1,20 @@
+{
+  "arguments": {
+    "query_string": "WITH t AS (SELECT 1 AS n) SELECT n FROM t"
+  },
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "aws_athena_start_query_execution succeeded"
+      },
+      {
+        "type": "text",
+        "text": "{\"QueryExecutionId\":\"b1c2d3e4-f5a6-4b7c-8d9e-0f1a2b3c4d5e\"}"
+      }
+    ],
+    "structuredContent": {
+      "QueryExecutionId": "b1c2d3e4-f5a6-4b7c-8d9e-0f1a2b3c4d5e"
+    }
+  }
+}

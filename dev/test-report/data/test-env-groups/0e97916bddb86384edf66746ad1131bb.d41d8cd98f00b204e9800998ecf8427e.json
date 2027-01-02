@@ -1,0 +1,1 @@
+{"id":"0e97916bddb86384edf66746ad1131bb.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/pull-merge.test.ts#mergePull issues の実行だけが作成されないと、新しい PR でマージをやり直す","name":"issues の実行だけが作成されないと、新しい PR でマージをやり直す","status":"passed","testResultsByEnv":{"default":"4947238546f3339bd843473c7401aa39"}}

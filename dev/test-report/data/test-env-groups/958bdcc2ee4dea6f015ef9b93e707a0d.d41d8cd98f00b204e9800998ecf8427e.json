@@ -1,0 +1,1 @@
+{"id":"958bdcc2ee4dea6f015ef9b93e707a0d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-common.feature#前提の Issue の PR が開いていても、設定ファイルのパスと `develop_branch` を案内する","name":"前提の Issue の PR が開いていても、設定ファイルのパスと `develop_branch` を案内する","status":"passed","testResultsByEnv":{"default":"40b4cbd0d934e0e6e45a74a14f35552e"}}

@@ -1,0 +1,1 @@
+{"id":"26742db379faf97d6b9e7b4132c5215f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/run-logs.test.ts#jobsOfRun job の一覧から、job と step の名前・結論・時刻を返す","name":"job の一覧から、job と step の名前・結論・時刻を返す","status":"passed","testResultsByEnv":{"default":"bf2491e6dad10f0e19678ddcc7f9bcac"}}

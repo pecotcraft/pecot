@@ -1,0 +1,1 @@
+{"id":"fe605ee00968d9d447ad1b4a9bab2176.d437bf18e03adab587d381142d8bf5c9","fullName":".githooks.tests.test_check_test_feature#test_other_forms_are_not_counted","name":"変数を渡した testFeatureは、機能の指定に数えず、失敗で終わる","status":"passed","testResultsByEnv":{"default":"cbbf93dd61d150f0a1b45f3215dc7a1e"}}

@@ -1,0 +1,9 @@
+## 保管
+
+- 側: 開発版
+- 種類: レポート
+- コミット: `bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb`
+- 採否: 保管した
+- 消した PR の側: なし
+- pages-store の大きさ: 0.0 MB
+- pages-store のコミット: `9bba9da31974491390f86edf1aabcbf8163bd8e6`（1 回目の push）

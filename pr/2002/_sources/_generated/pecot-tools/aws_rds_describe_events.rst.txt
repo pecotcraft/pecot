@@ -1,0 +1,10 @@
+:iface-id: PT-MCP-AWS_RDS_DESCRIBE_EVENTS
+:iface-plugin: pecot-tools
+:iface-kind: MCP
+
+.. index:: aws_rds_describe_events
+
+List RDS events
+==============================
+
+.. iface-defs:: pecot-tools PT-AWS-RDS-DESCRIBE-EVENTS

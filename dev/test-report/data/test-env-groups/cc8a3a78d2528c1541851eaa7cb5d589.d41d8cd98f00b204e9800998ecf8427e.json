@@ -1,0 +1,1 @@
+{"id":"cc8a3a78d2528c1541851eaa7cb5d589.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/pull-merge.test.ts#mergePull マージから 14 分後に PR がマージされる とき、PR を作成し直さずに終了する","name":"マージから 14 分後に PR がマージされる とき、PR を作成し直さずに終了する","status":"passed","testResultsByEnv":{"default":"f18a4fd30af999662fd2d67a2dd91280"}}

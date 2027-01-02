@@ -1,0 +1,1 @@
+{"id":"96fa23e4989de754090684c66bb2b218.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-issue-check.feature#本文に「## Waits for merge」が無いと、前提の Issue の番号と理由を案内する","name":"本文に「## Waits for merge」が無いと、前提の Issue の番号と理由を案内する","status":"passed","testResultsByEnv":{"default":"41c0582b4b877ad253398bf8c7db7f74"}}

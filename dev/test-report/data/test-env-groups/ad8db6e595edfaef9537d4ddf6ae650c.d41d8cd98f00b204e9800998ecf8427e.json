@@ -1,0 +1,1 @@
+{"id":"ad8db6e595edfaef9537d4ddf6ae650c.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_board_sync#test_package_runs_without_other_dependencies","name":"デプロイパッケージは、ほかの依存が無い環境で SSM から秘密鍵を取得し、ワークフローを起動する","status":"passed","testResultsByEnv":{"default":"9da874878ea51bc360fe50d950b72387"}}

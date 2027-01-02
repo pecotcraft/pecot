@@ -1,0 +1,33 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "1 item(s) of workflow board-sync are missing or outdated\n  1 item(s) of workflow board-sync could not be checked\n  the default branch does not have .github/workflows/pecot-board-sync.yml\n  create it: call workflow_install with name: \"board-sync\", then merge it into the default branch\n  pecot-github-ops.yml on the default branch did not return every item to check\n  update it: call workflow_install with name: \"github-ops\", force: true, then merge it into the default branch\n  then start pecot-github-ops.yml with actions_run_trigger (method run_workflow, the default branch as ref, operation workflow-doctor)\n  and pass the JSON of its PECOT_RESULT line to workflow_doctor as reads.settings"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"repo-setting-missing\",\"detail\":\"1 item(s) of workflow board-sync are missing or outdated\\n  1 item(s) of workflow board-sync could not be checked\\n  the default branch does not have .github/workflows/pecot-board-sync.yml\\n  create it: call workflow_install with name: \\\"board-sync\\\", then merge it into the default branch\\n  pecot-github-ops.yml on the default branch did not return every item to check\\n  update it: call workflow_install with name: \\\"github-ops\\\", force: true, then merge it into the default branch\\n  then start pecot-github-ops.yml with actions_run_trigger (method run_workflow, the default branch as ref, operation workflow-doctor)\\n  and pass the JSON of its PECOT_RESULT line to workflow_doctor as reads.settings\",\"repository\":\"acme/demo\",\"items\":[{\"name\":\".github/workflows/pecot-board-sync.yml\",\"state\":\"missing\"},{\"name\":\"variable PECOT_WORKFLOW_APP_CLIENT_ID and secret PECOT_WORKFLOW_APP_PRIVATE_KEY, or variable PECOT_BOARD_SYNC_USE_PAT and secret PECOT_BOARD_SYNC_TOKEN\",\"state\":\"ok\"},{\"name\":\"GitHub App installation permissions\",\"state\":\"skipped\"}],\"ready\":false}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "repo-setting-missing",
+    "detail": "1 item(s) of workflow board-sync are missing or outdated\n  1 item(s) of workflow board-sync could not be checked\n  the default branch does not have .github/workflows/pecot-board-sync.yml\n  create it: call workflow_install with name: \"board-sync\", then merge it into the default branch\n  pecot-github-ops.yml on the default branch did not return every item to check\n  update it: call workflow_install with name: \"github-ops\", force: true, then merge it into the default branch\n  then start pecot-github-ops.yml with actions_run_trigger (method run_workflow, the default branch as ref, operation workflow-doctor)\n  and pass the JSON of its PECOT_RESULT line to workflow_doctor as reads.settings",
+    "repository": "acme/demo",
+    "items": [
+      {
+        "name": ".github/workflows/pecot-board-sync.yml",
+        "state": "missing"
+      },
+      {
+        "name": "variable PECOT_WORKFLOW_APP_CLIENT_ID and secret PECOT_WORKFLOW_APP_PRIVATE_KEY, or variable PECOT_BOARD_SYNC_USE_PAT and secret PECOT_BOARD_SYNC_TOKEN",
+        "state": "ok"
+      },
+      {
+        "name": "GitHub App installation permissions",
+        "state": "skipped"
+      }
+    ],
+    "ready": false
+  },
+  "isError": true
+}

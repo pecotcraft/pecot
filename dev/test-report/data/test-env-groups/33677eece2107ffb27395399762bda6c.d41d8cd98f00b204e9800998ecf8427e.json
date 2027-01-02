@@ -1,0 +1,1 @@
+{"id":"33677eece2107ffb27395399762bda6c.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_pages_release#test_report_release_makes_no_runs_when_only_shared_lanes_remain","name":"プラグインのテストスイートが 1 つも残らないと、共通のテストスイートだけのレポートは作らない","status":"passed","testResultsByEnv":{"default":"c3b2dc5215b9311850dd9918e8af5bf2"}}

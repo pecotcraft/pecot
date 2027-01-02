@@ -1,0 +1,1 @@
+{"id":"5877a3b4a5b64d71d6d6209c05478060.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/infra/tests/repository-settings.test.ts#readRepositories 持ち主が個人のアカウント のリポを読み取ると、持ち主の種類と、リポごとの id・公開範囲・管理者の権限を返す","name":"持ち主が個人のアカウント のリポを読み取ると、持ち主の種類と、リポごとの id・公開範囲・管理者の権限を返す","status":"passed","testResultsByEnv":{"default":"dddde82a2be5a696c7ec7bcab632c52a"}}

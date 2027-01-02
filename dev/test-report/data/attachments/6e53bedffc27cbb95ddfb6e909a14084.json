@@ -1,0 +1,23 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "# Session status"
+    },
+    {
+      "type": "text",
+      "text": "{\"branch\":\"main\",\"repository\":\"acme/demo\",\"baseBranch\":\"origin/main\"}"
+    }
+  ],
+  "structuredContent": {
+    "branch": "main",
+    "repository": "acme/demo",
+    "baseBranch": "origin/main"
+  }
+}

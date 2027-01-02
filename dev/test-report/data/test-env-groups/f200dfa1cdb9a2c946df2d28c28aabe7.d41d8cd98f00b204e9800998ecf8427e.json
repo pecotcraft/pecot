@@ -1,0 +1,1 @@
+{"id":"f200dfa1cdb9a2c946df2d28c28aabe7.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/infra/tests/github-ops-run.test.ts#runOpsOperation の実行の探し方と結果の読み方 1 つ目の job のログを読めないと、次の job のログから結果を読む","name":"1 つ目の job のログを読めないと、次の job のログから結果を読む","status":"passed","testResultsByEnv":{"default":"6695a8fae4126a8c817d6e7dc4cce33e"}}

@@ -1,0 +1,1 @@
+{"id":"737e499c80946bf19b38f367c1332de1.a5495600383d169138bb9867c5b1c828","fullName":"libs.ci.tests.test_release_workflow#test_summary_shows_remaining_scenarios","name":"dry-run のサマリーは、再実行の残ったシナリオを エラーの 1 行 で表示する","status":"passed","testResultsByEnv":{"default":"914d8ee7adb4f7ef4fdd22de8bbd3f5f"}}

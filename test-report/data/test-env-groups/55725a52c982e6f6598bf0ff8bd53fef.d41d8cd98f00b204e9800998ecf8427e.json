@@ -1,0 +1,1 @@
+{"id":"55725a52c982e6f6598bf0ff8bd53fef.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:features/scenario-runs-external-interface.feature#テスト環境でないボードに項目を追加すると、GitHub へ送信せずに失敗する","name":"テスト環境でないボードに項目を追加すると、GitHub へ送信せずに失敗する","status":"passed","testResultsByEnv":{"default":"8e205f9857985c4e624fc731fa3a20ea"}}

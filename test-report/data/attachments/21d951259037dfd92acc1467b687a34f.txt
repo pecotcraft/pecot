@@ -1,0 +1,8 @@
+==> npm pack
+==> tgz: pecot-tools-mcp-1.2.3.tgz
+==> tgz の中身（1 ファイル）
+    package.json
+==> gh release view pecot-tools-v1.2.3 -R acme-labs/example-repo
+ERROR: Release pecot-tools-v1.2.3 を確認できません: release not found
+       Release が無いときは、Release を作成した後に、次を実行してください。Release があるときは、上のエラーの原因を修正した後に、次を実行してください。
+       gh workflow run attach-mcp-tgz.yml -f tag=pecot-tools-v1.2.3 --ref main -R acme-labs/example-repo

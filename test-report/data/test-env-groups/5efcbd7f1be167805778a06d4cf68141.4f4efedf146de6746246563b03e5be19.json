@@ -1,0 +1,1 @@
+{"id":"5efcbd7f1be167805778a06d4cf68141.4f4efedf146de6746246563b03e5be19","fullName":".githooks.tests.test_check_tool_files#test_total_in_text_blocks","name":"plugins/p/cli/src/mcp/tests/server.test.ts に「await explains('3 件のツールを確認します。')」があると、行の番号と件数を出力して失敗で終わる","status":"passed","testResultsByEnv":{"default":"ebb209894f1d372e666f78e936c8999a"}}

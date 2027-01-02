@@ -1,0 +1,1 @@
+{"id":"d2eefd6786556c2d34a1567d5fe8c38b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-pr-wait.feature#失敗した `title` が、PR の題の修正で再び実行されて成功すると、CI の成功を返す","name":"失敗した `title` が、PR の題の修正で再び実行されて成功すると、CI の成功を返す","status":"passed","testResultsByEnv":{"default":"cda8fb566350f97b734b9b65b2fd562f"}}

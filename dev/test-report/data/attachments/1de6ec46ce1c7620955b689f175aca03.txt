@@ -1,0 +1,13 @@
+exit: 0
+stdout:
+{
+  "hookSpecificOutput": {
+    "permissionDecision": "deny",
+    "permissionDecisionReason": "error: gh-pr-create-check: gh pr create is not allowed.\n\n  Reason: using gh pr create directly skips the automatic Issue reference, the base branch check\n  and the traceability record, which breaks the consistency of the workflow.\n\n  Use this instead:\n    check the values with the MCP tool pr_check of the workflow server,\n    then create the PR with create_pull_request of the official GitHub MCP server\n    (steps: the /pecot-w:w-pr skill)",
+    "hookEventName": "PreToolUse"
+  }
+}
+
+stderr:
+warning: failed to parse hooks-config.json; using the default values: /tmp/claude-code-hooks-68Vj5d/repository-1/.pecot/config/hooks-config.json
+warning: failed to parse hooks-config.json; using the default values: /tmp/claude-code-hooks-68Vj5d/repository-1/.pecot/config/hooks-config.json

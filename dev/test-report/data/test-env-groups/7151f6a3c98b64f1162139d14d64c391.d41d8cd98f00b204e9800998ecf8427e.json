@@ -1,0 +1,1 @@
+{"id":"7151f6a3c98b64f1162139d14d64c391.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_board_sync_workflow_copy#test_reads_a_local_pecot_action_as_the_one_of_the_template","name":"同じリポの pecot の action の行は、配布するワークフローの pecot の action の行に読み替える","status":"passed","testResultsByEnv":{"default":"59427bb16c96001aba8475c94693536f"}}

@@ -1,0 +1,1 @@
+{"id":"365ec727903100d0f560f5e773f16dc9.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_bats_report#test_step_times","name":"各 step は次の step の開始で終わり、最後の step はテストの終わりで終わる","status":"passed","testResultsByEnv":{"default":"aa4cf2eb2ca9ebb91d367c0bbd6f8cfe"}}

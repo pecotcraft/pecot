@@ -1,0 +1,23 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "the file cannot be attached: 画面.png has a name other than letters, digits, _, . and -"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"invalid-input\",\"detail\":\"the file cannot be attached: 画面.png has a name other than letters, digits, _, . and -\"}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "invalid-input",
+    "detail": "the file cannot be attached: 画面.png has a name other than letters, digits, _, . and -"
+  },
+  "isError": true
+}

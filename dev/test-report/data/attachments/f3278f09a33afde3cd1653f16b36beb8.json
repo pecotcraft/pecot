@@ -1,0 +1,19 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "pr-attach stopped: invalid-input: cannot attach (https://ghes.example.com/acme/demo/actions/runs/5)"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"github-api\",\"detail\":\"pr-attach stopped: invalid-input: cannot attach (https://ghes.example.com/acme/demo/actions/runs/5)\",\"attached\":[],\"branch\":\"pecot-attach/abc12345\"}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "github-api",
+    "detail": "pr-attach stopped: invalid-input: cannot attach (https://ghes.example.com/acme/demo/actions/runs/5)",
+    "attached": [],
+    "branch": "pecot-attach/abc12345"
+  },
+  "isError": true
+}

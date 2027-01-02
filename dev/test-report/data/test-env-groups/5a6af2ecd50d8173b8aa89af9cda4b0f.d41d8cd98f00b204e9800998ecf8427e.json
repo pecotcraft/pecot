@@ -1,0 +1,1 @@
+{"id":"5a6af2ecd50d8173b8aa89af9cda4b0f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-workflow-release.feature#システム統合テストの最新の実行が失敗していると、リリースを開始せずに失敗する","name":"システム統合テストの最新の実行が失敗していると、リリースを開始せずに失敗する","status":"passed","testResultsByEnv":{"default":"506b408552c69c9a06c12165cba2305c"}}

@@ -1,0 +1,28 @@
+{
+  "arguments": {
+    "name": "order-digest",
+    "group_name": "batch"
+  },
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "aws_scheduler_get_schedule succeeded"
+      },
+      {
+        "type": "text",
+        "text": "{\"GroupName\":\"batch\",\"Name\":\"order-digest\",\"ScheduleExpression\":\"cron(0 9 * * ? *)\",\"State\":\"ENABLED\",\"ScheduleExpressionTimezone\":\"Asia/Tokyo\",\"Target\":{\"Arn\":\"arn:aws:lambda:ap-northeast-1:123456789012:function:order-notifier\"}}"
+      }
+    ],
+    "structuredContent": {
+      "GroupName": "batch",
+      "Name": "order-digest",
+      "ScheduleExpression": "cron(0 9 * * ? *)",
+      "State": "ENABLED",
+      "ScheduleExpressionTimezone": "Asia/Tokyo",
+      "Target": {
+        "Arn": "arn:aws:lambda:ap-northeast-1:123456789012:function:order-notifier"
+      }
+    }
+  }
+}

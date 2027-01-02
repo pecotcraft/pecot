@@ -1,0 +1,1 @@
+{"id":"8645c885b90801ef13efec567206a411.e8219c447715be5d544323f6757b4ebe","fullName":".githooks.tests.test_check_features#test_checks_only_added_identifiers_without_main","name":"main を取得していないリポジトリで、開発ツールの .feature に追加した識別子があれば、main を取得するコマンドを表示して止める","status":"passed","testResultsByEnv":{"default":"dc0e3e1f172889caa587f36e033e20d1"}}

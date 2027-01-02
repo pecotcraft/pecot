@@ -1,0 +1,1 @@
+{"id":"16e2a8ad8be7f065683f45e72d82a0d7.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/infra/github/tests/repos.test.ts#getRateLimitReset GraphQL API の残りが 0 のとき、解除の時刻を決める","name":"GraphQL API の残りが 0 のとき、解除の時刻を決める","status":"passed","testResultsByEnv":{"default":"828b70c4ead8fb61f976abf86a7e5af1"}}

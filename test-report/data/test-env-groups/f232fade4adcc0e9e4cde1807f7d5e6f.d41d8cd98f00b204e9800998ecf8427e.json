@@ -1,0 +1,1 @@
+{"id":"f232fade4adcc0e9e4cde1807f7d5e6f.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_system_integration_workflow#test_base_is_the_last_successful_main_run","name":"変更の範囲は、このワークフローが最後に成功したコミットから求める","status":"passed","testResultsByEnv":{"default":"5f00bec4db49ad50feef99e127c82ac1"}}

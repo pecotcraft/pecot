@@ -1,0 +1,1 @@
+{"id":"6b1b81e3b49f71270785a876880fa288.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/github-ops-runs.test.ts#isProjectLinked 結果が linked 、再実行が false のとき、true と判定する","name":"結果が linked 、再実行が false のとき、true と判定する","status":"passed","testResultsByEnv":{"default":"4baaffff445b23566d45fbd4e1776bf3"}}

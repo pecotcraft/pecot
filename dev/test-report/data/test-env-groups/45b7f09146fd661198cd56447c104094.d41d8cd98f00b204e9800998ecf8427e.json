@@ -1,0 +1,1 @@
+{"id":"45b7f09146fd661198cd56447c104094.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-pr-restack.feature#作業の開始が記録されていない `feat/demo/12` をスタックし直すと、作業を開始したブランチの記録を案内する","name":"作業の開始が記録されていない `feat/demo/12` をスタックし直すと、作業を開始したブランチの記録を案内する","status":"passed","testResultsByEnv":{"default":"3b069560fe36f3497af622ce9b51f680"}}

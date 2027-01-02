@@ -1,0 +1,1 @@
+{"id":"0a2f367d33089ca54a2fd76c2e5547cd.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/slide_convert.feature#2 枚のスライドデッキを変換すると、slides.md と同じ順の 2 枚の PPTX を作成する","name":"2 枚のスライドデッキを変換すると、slides.md と同じ順の 2 枚の PPTX を作成する","status":"passed","testResultsByEnv":{"default":"7b14019e2b123ba00de316de7c55bdb2"}}

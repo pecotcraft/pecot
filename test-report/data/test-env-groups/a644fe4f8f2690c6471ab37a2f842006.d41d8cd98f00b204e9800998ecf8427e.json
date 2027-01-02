@@ -1,0 +1,1 @@
+{"id":"a644fe4f8f2690c6471ab37a2f842006.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:libs/actions/features/pecot-review.feature#平均の計算に誤りがある PR を作成すると、行へのコメントの投稿者が `github-actions[bot]` になる","name":"平均の計算に誤りがある PR を作成すると、行へのコメントの投稿者が `github-actions[bot]` になる","status":"passed","testResultsByEnv":{"default":"e0346766e67e40b0bc73a56e819fc0a0"}}

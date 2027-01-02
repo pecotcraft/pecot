@@ -1,0 +1,1 @@
+{"id":"77bbffe6c4666cf233106d197d7eabdb.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-cli:tests/integration/aws-sso-login-status.test.ts#aws_sso_login_status 時間切れになったログインの状態確認は、timeout と再開始の案内を返す","name":"時間切れになったログインの状態確認は、timeout と再開始の案内を返す","status":"passed","testResultsByEnv":{"default":"a82ac08c80ba79038fab0136dd63623b"}}

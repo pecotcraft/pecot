@@ -1,0 +1,1 @@
+{"id":"db120b1c9a935d0ceaf5f3f921454249.df01b41722553379dd2ea7ee764c0f03","fullName":"@pecot/pecot-workflow-plugin:features/issue_judge.feature#`json` を指定すると、一覧を返さずに、`json` が定義に無い入力であることを返す","name":"`json` を指定すると、一覧を返さずに、`json` が定義に無い入力であることを返す","status":"passed","testResultsByEnv":{"default":"0199da99be9430d9b24c449206e0747d"}}

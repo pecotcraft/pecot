@@ -1,0 +1,1 @@
+{"id":"63e4a09ee1367a3c705f8226ddb5669b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/githooks-src:features/check-misplaced-pecot.feature#Claude Code が作成した worktree のルートに `.pecot/` があると、commit を中止しない","name":"Claude Code が作成した worktree のルートに `.pecot/` があると、commit を中止しない","status":"passed","testResultsByEnv":{"default":"32dfc5210a11529919d2b18ac90df737"}}

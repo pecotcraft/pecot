@@ -1,0 +1,1 @@
+{"id":"5fbcb9b3cc5fa46aab785a0e73b864ca.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:features/workflow-core-data.feature#マージされた PR のブランチの名前の末尾に番号があると、その番号の Issue を閉じる Issue に含める","name":"マージされた PR のブランチの名前の末尾に番号があると、その番号の Issue を閉じる Issue に含める","status":"passed","testResultsByEnv":{"default":"125bf7416309092a7d0e4a4e90b3b31e"}}

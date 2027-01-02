@@ -1,0 +1,1 @@
+{"id":"8a6d7820ba8225f4f8458a887334529a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/release-yml.feature#システム統合テストの最新の実行が失敗していると、リリースを開始せずに失敗する","name":"システム統合テストの最新の実行が失敗していると、リリースを開始せずに失敗する","status":"passed","testResultsByEnv":{"default":"29e0a038c9eb3cd1e9a1aa4d86d54390"}}

@@ -1,0 +1,1 @@
+{"id":"8b0d4496f94c84316aba747d91ef9799.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/interface/file-lint.test.ts#file_lint eslint の終わり方が クラッシュの見出し なら、違反と言わずに lint しなかったことを返す","name":"eslint の終わり方が クラッシュの見出し なら、違反と言わずに lint しなかったことを返す","status":"passed","testResultsByEnv":{"default":"e9059809bb80f089b1dd9fd0e0a5f5ac"}}

@@ -1,0 +1,1 @@
+{"id":"cf9d13016f56cdd3ca0eab047b4e9866.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/pr-wait.test.ts#pr_wait レート制限の応答に解除の時刻が無いと、1 分と 2 分待ち、3 回目の応答で失敗を返す","name":"レート制限の応答に解除の時刻が無いと、1 分と 2 分待ち、3 回目の応答で失敗を返す","status":"passed","testResultsByEnv":{"default":"e6f928f5f9dc87e5deb4be281eda0eee"}}

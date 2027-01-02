@@ -1,0 +1,1 @@
+{"id":"133110191fb9a5730f1d2024944f43ea.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-information-security.feature#pecot-tools と一緒に利用者の環境へインストールされるパッケージに重大度が moderate の脆弱性だけがあると、リリースを続行する","name":"pecot-tools と一緒に利用者の環境へインストールされるパッケージに重大度が moderate の脆弱性だけがあると、リリースを続行する","status":"passed","testResultsByEnv":{"default":"336776e33fddd9968822abcf3219427e"}}

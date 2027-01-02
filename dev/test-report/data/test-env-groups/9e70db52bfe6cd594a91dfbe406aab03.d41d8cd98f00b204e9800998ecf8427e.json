@@ -1,0 +1,1 @@
+{"id":"9e70db52bfe6cd594a91dfbe406aab03.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-common.feature#PR の操作に、定義に無い `delete` を指定すると、`method` の誤りを返す","name":"PR の操作に、定義に無い `delete` を指定すると、`method` の誤りを返す","status":"passed","testResultsByEnv":{"default":"e84df2907ef29528962fa7bdcbbdabd2"}}

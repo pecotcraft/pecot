@@ -1,0 +1,1 @@
+{"id":"52f2b64c1d077164ec1ed015ebf716b1.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_report_system_tests_copy#test_report_system_tests_steps_match_main","name":"テストレポートが写した step は、action の版・run・env が system-integration.yml と一致する","status":"passed","testResultsByEnv":{"default":"47edd796b24c3e74f74f7d51256e9920"}}

@@ -1,0 +1,28 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "# Session status"
+    },
+    {
+      "type": "text",
+      "text": "{\"branch\":\"feat/demo/12\",\"repository\":\"acme/demo\",\"activeIssue\":{\"reference\":\"acme/demo/12\"},\"warnings\":[\"baseBranch is not decided: acme/demo is in 2 project configs\\n  choose one with project: <NAME>\\n  available: github.com_acme_1, github.com_acme_2\"]}"
+    }
+  ],
+  "structuredContent": {
+    "branch": "feat/demo/12",
+    "repository": "acme/demo",
+    "activeIssue": {
+      "reference": "acme/demo/12"
+    },
+    "warnings": [
+      "baseBranch is not decided: acme/demo is in 2 project configs\n  choose one with project: <NAME>\n  available: github.com_acme_1, github.com_acme_2"
+    ]
+  }
+}

@@ -1,0 +1,1 @@
+{"id":"048cf201ce58e7c0fe1c38b50c038b27.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/docs-site-src:tests/validate.test.ts#validateRepository スキルの `.feature` にSKILL.md と違う文だけがあると、その状態に応じた検証エラーを返す","name":"スキルの `.feature` にSKILL.md と違う文だけがあると、その状態に応じた検証エラーを返す","status":"passed","testResultsByEnv":{"default":"603ecf15b7b43b73a298a738b428de8f"}}

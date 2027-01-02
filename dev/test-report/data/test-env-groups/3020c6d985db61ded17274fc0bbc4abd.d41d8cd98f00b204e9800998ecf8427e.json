@@ -1,0 +1,1 @@
+{"id":"3020c6d985db61ded17274fc0bbc4abd.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/review-workflow-template.test.ts#pecot-review.yml 前のレビューの確認ステップは、synchronize のときだけ動き、トークンと PR 番号を env で受け取る","name":"前のレビューの確認ステップは、synchronize のときだけ動き、トークンと PR 番号を env で受け取る","status":"passed","testResultsByEnv":{"default":"556b42197dd762f27a4b845d2c3290e6"}}

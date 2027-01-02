@@ -1,0 +1,1 @@
+{"id":"94cce77b82bed58a4d2d417bbf3d9105.d81f4fa7415be35e639832df12745077","fullName":"tools.ci.tests.test_gh_command#test_stops_after_rate_limit","name":"レート制限エラーが返ると、後の step に伝え、次の要求を送信しない: gh: You have exceeded a secondary rate limit. (HTTP 403)","status":"passed","testResultsByEnv":{"default":"e4a5e48b8b1f0e10d0d12e315b9cd46d"}}

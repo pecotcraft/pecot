@@ -1,0 +1,54 @@
+{
+  "cache": true,
+  "inputs": [
+    "{workspaceRoot}/tools/ci/src/test_report/allure-result.sh",
+    "{workspaceRoot}/tools/ci/src/test_report/bats/**/*",
+    "{workspaceRoot}/package.json",
+    "{projectRoot}/cli/bin/publish-mcp-dist.sh",
+    "{projectRoot}/cli/bin/finalize-dist.mjs",
+    "{projectRoot}/cli/docs/mcp-dist-README.md",
+    "{projectRoot}/cli/tests/release/**/*",
+    "{projectRoot}/interface/generated.json",
+    "{workspaceRoot}/LICENSE",
+    "{workspaceRoot}/tools/ci/src/mcp-publish-common.sh",
+    "{workspaceRoot}/tools/ci/bin/attach-mcp-tgz.sh",
+    "{workspaceRoot}/tools/ci/bin/origin-slug.mjs",
+    "{workspaceRoot}/tools/ci/tests/call-bash-function.sh",
+    "{workspaceRoot}/tools/ci/tests/attach-mcp-tgz.bats",
+    "{workspaceRoot}/tools/ci/tests/mcp-publish-common.bats",
+    "{workspaceRoot}/tools/ci/tests/mcp-publish-common-steps.sh",
+    "{workspaceRoot}/tools/ci/bin/audit-mcp-dist.sh",
+    "{workspaceRoot}/tools/ci/bin/audit-record.mjs",
+    "{workspaceRoot}/tools/ci/bin/audit-summary.mjs",
+    "{workspaceRoot}/tools/ci/bin/dist-fingerprint.mjs",
+    "{workspaceRoot}/tools/ci/bin/release-groups.mjs",
+    "{workspaceRoot}/tools/ci/src/audit-exceptions.json",
+    "{workspaceRoot}/tools/ci/src/audit-canary/**/*",
+    "{workspaceRoot}/tools/ci/tests/audit-record-helper.bash",
+    "{workspaceRoot}/tools/ci/tests/mcp-publish-doubles.bash",
+    "{workspaceRoot}/tools/ci/features/steps/doubles/git.mjs",
+    "{workspaceRoot}/tools/ci/features/steps/doubles/npm.mjs",
+    "{workspaceRoot}/tools/ci/features/steps/doubles/publish-git.ts",
+    "{workspaceRoot}/tools/ci/features/steps/doubles/gh-release.sh",
+    "{workspaceRoot}/tools/ci/features/steps/doubles/record-call.sh",
+    "sharedGlobals",
+    "pecotToolsPluginTestGlobals"
+  ],
+  "executor": "nx:run-commands",
+  "dependsOn": [
+    "install",
+    "build-cli"
+  ],
+  "outputs": [
+    "{projectRoot}/test-results/test-release/allure-results"
+  ],
+  "metadata": {
+    "description": "MCP 単体配布の publish スクリプトの確認。cache: true (#1225)。git・npm・pnpm・gh はテストダブルに替え、npm のレジストリに接続しない (#1409)。npm の実物での依存の解決と pack は、ci の test-features のシナリオで確認する。本テストスイートの publish は --skip-build で共有の cli/dist を複製するだけなので、test と並行して動いても dist を奪い合わない (#1235)。"
+  },
+  "options": {
+    "command": "rm -rf test-results/test-release/allure-results && PECOT_TOOLS_SKIP_INSTALL=1 bash cli/bin/run-tests.sh --scope=release",
+    "cwd": "plugins/pecot-tools"
+  },
+  "configurations": {},
+  "parallelism": true
+}

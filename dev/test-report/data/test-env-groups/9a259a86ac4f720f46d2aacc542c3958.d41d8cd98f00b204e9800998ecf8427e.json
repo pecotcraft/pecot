@@ -1,0 +1,1 @@
+{"id":"9a259a86ac4f720f46d2aacc542c3958.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/merge-trace.test.ts#マージ先のブランチをたどる判定 先に見つかったマージ先より早いマージから main へ届く場合は、startable と判定する","name":"先に見つかったマージ先より早いマージから main へ届く場合は、startable と判定する","status":"passed","testResultsByEnv":{"default":"34842c0af94719518c83419a1bb061d4"}}

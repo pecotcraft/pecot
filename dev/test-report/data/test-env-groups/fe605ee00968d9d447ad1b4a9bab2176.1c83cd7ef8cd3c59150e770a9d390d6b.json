@@ -1,0 +1,1 @@
+{"id":"fe605ee00968d9d447ad1b4a9bab2176.1c83cd7ef8cd3c59150e770a9d390d6b","fullName":".githooks.tests.test_check_test_feature#test_other_forms_are_not_counted","name":"1 件のテストだけに付けた bats のタグは、機能の指定に数えず、失敗で終わる","status":"passed","testResultsByEnv":{"default":"6aea6981a677e3a7930bda708eeeb7fe"}}

@@ -1,0 +1,1 @@
+{"id":"8a10e39c2967ac4a378905d2354e422d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:tests/interface/tracker-sync-rate-limit.test.ts#tracker sync Tracker を閉じる dependabot のどの要求にレート制限のエラーが返っても、次の要求を送信せずに失敗する","name":"Tracker を閉じる dependabot のどの要求にレート制限のエラーが返っても、次の要求を送信せずに失敗する","status":"passed","testResultsByEnv":{"default":"69a25a09df050005ed7600ef965c3949"}}

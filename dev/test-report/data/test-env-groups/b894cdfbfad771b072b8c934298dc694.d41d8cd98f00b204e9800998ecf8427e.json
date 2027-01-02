@@ -1,0 +1,1 @@
+{"id":"b894cdfbfad771b072b8c934298dc694.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-common.feature#ボードの項目の読み取りの結果を text の形式で指定しても、同じ内容の設定ファイルを作成する","name":"ボードの項目の読み取りの結果を text の形式で指定しても、同じ内容の設定ファイルを作成する","status":"passed","testResultsByEnv":{"default":"d933f1630ace4e721cc4c23aa86611b6"}}

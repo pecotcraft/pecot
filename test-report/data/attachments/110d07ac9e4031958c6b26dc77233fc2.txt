@@ -1,0 +1,5 @@
+$ "${CLAUDE_PLUGIN_ROOT}"/hooks/session-start.sh
+exit: 0
+stdout:
+
+stderr:

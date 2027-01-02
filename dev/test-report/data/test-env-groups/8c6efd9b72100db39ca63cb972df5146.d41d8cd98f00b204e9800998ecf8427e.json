@@ -1,0 +1,1 @@
+{"id":"8c6efd9b72100db39ca63cb972df5146.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/pt-mcp-aws-sqs-list-queues.feature#名前が no-such- で始まるキューを検索しても、一致するキューが無ければ、エラーにせず空の結果を返す","name":"名前が no-such- で始まるキューを検索しても、一致するキューが無ければ、エラーにせず空の結果を返す","status":"passed","testResultsByEnv":{"default":"eaf0ba9aedf33bad6fcf68331349a341"}}

@@ -1,0 +1,1 @@
+{"id":"1f6e82f2c9df5be845334260e3a428b1.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:packages/pecot-actions/features/pa-workflow-pecot-review.feature#GitHub が PR の取得に 502 のエラーを 1 回返すと、取得の要求を再送し、レビューを開始する","name":"GitHub が PR の取得に 502 のエラーを 1 回返すと、取得の要求を再送し、レビューを開始する","status":"passed","testResultsByEnv":{"default":"1b595d3e68906b5bb1e455c7d5c96d0b"}}

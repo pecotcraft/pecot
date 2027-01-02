@@ -1,0 +1,1 @@
+{"id":"b9d070f2338b349c30d6c517a775553f.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:packages/pecot-actions/features/pa-action-common.feature#1 件の Issue の列と Status を変更すると、GitHub が受信する 2 件の変更の要求の間隔が、1 秒以上になる","name":"1 件の Issue の列と Status を変更すると、GitHub が受信する 2 件の変更の要求の間隔が、1 秒以上になる","status":"passed","testResultsByEnv":{"default":"e4bbb8d361912a9e9a43bbe66b6b1db0"}}

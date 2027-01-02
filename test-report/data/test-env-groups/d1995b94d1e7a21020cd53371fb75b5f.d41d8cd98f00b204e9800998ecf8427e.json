@@ -1,0 +1,1 @@
+{"id":"d1995b94d1e7a21020cd53371fb75b5f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/living-docs-src:tests/test-levels.test.ts#coverageThresholds システム統合テストだけの範囲を指定する と、範囲に合わせてカバレッジの閾値を設定する","name":"システム統合テストだけの範囲を指定する と、範囲に合わせてカバレッジの閾値を設定する","status":"passed","testResultsByEnv":{"default":"7fdbdbb95cc8427ebae0b32c8e5aac0b"}}

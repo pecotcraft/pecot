@@ -1,0 +1,33 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "1 item(s) of workflow review could not be checked\n  pecot-github-ops.yml on the default branch did not return every item to check\n  update it: call workflow_install with name: \"github-ops\", force: true, then merge it into the default branch\n  then start pecot-github-ops.yml with actions_run_trigger (method run_workflow, the default branch as ref, operation workflow-doctor)\n  and pass the JSON of its PECOT_RESULT line to workflow_doctor as reads.settings"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"not-ready\",\"detail\":\"1 item(s) of workflow review could not be checked\\n  pecot-github-ops.yml on the default branch did not return every item to check\\n  update it: call workflow_install with name: \\\"github-ops\\\", force: true, then merge it into the default branch\\n  then start pecot-github-ops.yml with actions_run_trigger (method run_workflow, the default branch as ref, operation workflow-doctor)\\n  and pass the JSON of its PECOT_RESULT line to workflow_doctor as reads.settings\",\"repository\":\"acme/demo\",\"items\":[{\"name\":\".github/workflows/pecot-review.yml\",\"state\":\"ok\"},{\"name\":\"workflow template review\",\"state\":\"ok\"},{\"name\":\"secret CLAUDE_CODE_OAUTH_TOKEN or variables PECOT_AGENT_ANTHROPIC_*\",\"state\":\"skipped\"}],\"ready\":false}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "not-ready",
+    "detail": "1 item(s) of workflow review could not be checked\n  pecot-github-ops.yml on the default branch did not return every item to check\n  update it: call workflow_install with name: \"github-ops\", force: true, then merge it into the default branch\n  then start pecot-github-ops.yml with actions_run_trigger (method run_workflow, the default branch as ref, operation workflow-doctor)\n  and pass the JSON of its PECOT_RESULT line to workflow_doctor as reads.settings",
+    "repository": "acme/demo",
+    "items": [
+      {
+        "name": ".github/workflows/pecot-review.yml",
+        "state": "ok"
+      },
+      {
+        "name": "workflow template review",
+        "state": "ok"
+      },
+      {
+        "name": "secret CLAUDE_CODE_OAUTH_TOKEN or variables PECOT_AGENT_ANTHROPIC_*",
+        "state": "skipped"
+      }
+    ],
+    "ready": false
+  },
+  "isError": true
+}

@@ -1,0 +1,1 @@
+{"id":"3a6bc627dcdc8e73e3ffec7014e07227.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_pages_workflows#test_preview_statuses_run_after_the_deploy_with_all_published_previews","name":"プレビューのステータスは、公開の確かめの後に、公開したすべての PR 版を渡して付ける","status":"passed","testResultsByEnv":{"default":"a02697ec9e1691268153512f6193898a"}}

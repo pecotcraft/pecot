@@ -1,0 +1,1 @@
+{"id":"95b6e29b6e2cbd505c4357ed57d67add.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_run_pr_checks#test_failure_section_lists_failed_lanes","name":"失敗の欄には、nx のログの `Failed tasks:` 以降のテストスイートを、重複を除いて表示する","status":"passed","testResultsByEnv":{"default":"bc412afd3a63e8bee50e2ef96bc0ecb9"}}

@@ -1,0 +1,2 @@
+error: could not read the repository from the URL of the Git remote origin
+  pass repo: <owner/repo>

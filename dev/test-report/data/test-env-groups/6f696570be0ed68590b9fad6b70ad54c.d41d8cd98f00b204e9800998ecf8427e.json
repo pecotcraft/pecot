@@ -1,0 +1,1 @@
+{"id":"6f696570be0ed68590b9fad6b70ad54c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/project-check.test.ts#project_check 適用できない変更とカードの値を失う変更に、変更の順に problem を返す","name":"適用できない変更とカードの値を失う変更に、変更の順に problem を返す","status":"passed","testResultsByEnv":{"default":"d0d40241f3dbd2ca095f8eb4e99d35db"}}

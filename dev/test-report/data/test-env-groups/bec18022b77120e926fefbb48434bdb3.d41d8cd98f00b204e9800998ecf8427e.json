@@ -1,0 +1,1 @@
+{"id":"bec18022b77120e926fefbb48434bdb3.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_cloud_setup#test_carries_over_node22_npmrc","name":"node22 に npm の設定ファイルがあると、prefix の行だけを差し替えて node24 の npmrc に引き継ぐ","status":"passed","testResultsByEnv":{"default":"c95bf51bdc7dc122b1a3b3d558b444dd"}}

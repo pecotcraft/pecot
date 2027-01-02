@@ -1,0 +1,1 @@
+{"id":"2d62085e1e981bad78a927c866269aea.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pv-mcp-slide-lint.feature#コードブロックの中に --- が 2 行あると、違反を返さない","name":"コードブロックの中に --- が 2 行あると、違反を返さない","status":"passed","testResultsByEnv":{"default":"913715674e4a53f60680344cd206d698"}}

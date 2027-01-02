@@ -1,0 +1,1 @@
+{"id":"f87e9ef53efd562f6afe47baa8690a70.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_fetch_pr_nx_cache#test_deleted_fork_repo_is_treated_as_fork","name":"fork のリポジトリが削除された PR も、fork の PR として扱う","status":"passed","testResultsByEnv":{"default":"735f82ef45fc69f19417ed8e84f9dd1d"}}

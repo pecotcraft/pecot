@@ -1,0 +1,1 @@
+{"id":"b0e6f0ce98e85dc406251ed33d473f02.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:tests/dependabot-plans.test.mjs#GROUP_PATHS は nx.json の release.groups のすべての group を持ち、パスが project の置き場所と合う","name":"GROUP_PATHS は nx.json の release.groups のすべての group を持ち、パスが project の置き場所と合う","status":"passed","testResultsByEnv":{"default":"e86ef56709209e3e5c42e2e1c74b6f62"}}

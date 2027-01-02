@@ -1,0 +1,1 @@
+{"id":"f075b2e8d8bb400c901605c813ef9461.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-branch-check.feature#前提の Issue が無いと、開発ブランチの `main` からブランチを作成できると判定する","name":"前提の Issue が無いと、開発ブランチの `main` からブランチを作成できると判定する","status":"passed","testResultsByEnv":{"default":"cdb31e811d627ed87aca922d9fe0a32a"}}

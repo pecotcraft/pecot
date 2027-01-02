@@ -1,0 +1,1 @@
+{"id":"38dd7a8a025581962762c14df3a6b8ba.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_pages_store#test_report_guide_is_replaced_by_the_report","name":"レポートを保管すると、その側のテストレポートの案内のページがレポートに置き換わる","status":"passed","testResultsByEnv":{"default":"5d25c352f64069da05dbdffc5569fa7e"}}

@@ -1,0 +1,143 @@
+{
+  "name": "session_finish",
+  "title": "Clean up after merge",
+  "description": "Clean up the local side after a merged PR: check out the develop branch (or worktree-<name> in a Claude Code worktree), bring in the latest develop branch, delete the local head branch and remove the work records. Keeps the branch, its checkout and the records, and says why in warnings, when they have changes that are not in the PR. Leaves another work in the same directory as it is. Also returns the branches stacked on the merged PR to restack. It closes no Issue and moves no card. Reads nothing on GitHub; pass the results of the official reads in reads.",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "pr_ref": {
+        "type": "string",
+        "description": "PR reference (`owner/repo/N`, or the short form `N` in the repository of `repo`, or else of the git remote of the current directory)"
+      },
+      "project": {
+        "description": "Name of the project config under .pecot/config/projects (without .json). Without it, the config that includes the target repository; when several do, the active one among them",
+        "type": "string"
+      },
+      "reads": {
+        "type": "object",
+        "properties": {
+          "pull_request": {
+            "description": "Result of pull_request_read with method get for the PR; it must be merged"
+          },
+          "open_pull_requests": {
+            "description": "Results of list_pull_requests with state open and perPage 100, one per page (every page): to find the PRs stacked on the merged PR",
+            "type": "array",
+            "items": {}
+          }
+        },
+        "required": [
+          "pull_request"
+        ],
+        "description": "Results of the official GitHub MCP reads"
+      },
+      "repo": {
+        "description": "Target repository, given explicitly as 'owner/repo'",
+        "type": "string"
+      },
+      "directory": {
+        "description": "Target Git repository (absolute or relative path). Pass the path of its clone when the session directory is not in the target repository",
+        "type": "string"
+      }
+    },
+    "required": [
+      "pr_ref",
+      "reads"
+    ],
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "deletedBranches": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "branch": {
+              "type": "string",
+              "description": "Name of the local branch deleted"
+            },
+            "location": {
+              "type": "string",
+              "enum": [
+                "local"
+              ],
+              "description": "Always local: the remote branch is deleted on GitHub by the merge settings"
+            }
+          },
+          "required": [
+            "branch",
+            "location"
+          ],
+          "additionalProperties": false
+        },
+        "description": "Local branches deleted"
+      },
+      "restack": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "issue": {
+              "description": "Issue of the branch (#N, or owner/repo#N in another repository; omitted when the branch name has no Issue number)",
+              "type": "string"
+            },
+            "branch": {
+              "type": "string",
+              "description": "Head branch of the open PR stacked on the merged PR, to restack in its working directory"
+            }
+          },
+          "required": [
+            "branch"
+          ],
+          "additionalProperties": false
+        },
+        "description": "Branches stacked on the merged PR, to restack with pr_restack in their working directories"
+      },
+      "currentBranch": {
+        "description": "Current branch after the local cleanup (omitted when no branch is checked out or the local cleanup was skipped)",
+        "type": "string"
+      },
+      "kind": {
+        "type": "string",
+        "description": "Failure kind (failure only)"
+      },
+      "detail": {
+        "type": "string",
+        "description": "Full failure text: the error message and the guidance lines that follow it (failure only)"
+      },
+      "log": {
+        "type": "string",
+        "description": "Raw output of a child process (failure only; omitted when not captured)"
+      },
+      "warnings": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Warning messages; continuation lines of a message are indented by two spaces (omitted when there is none)"
+      }
+    },
+    "additionalProperties": false,
+    "anyOf": [
+      {
+        "required": [
+          "deletedBranches",
+          "restack"
+        ]
+      },
+      {
+        "required": [
+          "kind",
+          "detail"
+        ]
+      }
+    ]
+  },
+  "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true
+  }
+}

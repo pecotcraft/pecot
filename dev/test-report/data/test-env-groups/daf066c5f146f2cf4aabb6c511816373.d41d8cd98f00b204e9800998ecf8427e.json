@@ -1,0 +1,1 @@
+{"id":"daf066c5f146f2cf4aabb6c511816373.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/pull-request.test.ts#extractClosingIssueNumbers 本文 \"Closes #1\" から、閉じる Issue の番号を取り出す","name":"本文 \"Closes #1\" から、閉じる Issue の番号を取り出す","status":"passed","testResultsByEnv":{"default":"bfdc727c7fea6906d028c0f120e848c7"}}

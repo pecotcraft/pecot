@@ -1,0 +1,1 @@
+{"id":"6db340c20f31505f618fa0090f9e6bb3.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pecot-visual-runtime-environment.feature#ブラウザがインストールされていないと、Chromium をダウンロードしてから PNG を作成する","name":"ブラウザがインストールされていないと、Chromium をダウンロードしてから PNG を作成する","status":"passed","testResultsByEnv":{"default":"d53463fc1270b8025937800e937cfa0d"}}

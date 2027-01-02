@@ -1,0 +1,1 @@
+{"id":"678b19a3b4952515e78be184ac004e91.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-common.feature#セッションのディレクトリの直下に Git リポジトリの `alpha` があると、instructions に `alpha` を記載する","name":"セッションのディレクトリの直下に Git リポジトリの `alpha` があると、instructions に `alpha` を記載する","status":"passed","testResultsByEnv":{"default":"845768a2271c205ce11a4757acd614e5"}}

@@ -1,0 +1,1 @@
+{"id":"4bd71a24510e7943d62436c671285ca2.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_pages_provenance#test_dispatch_with_release_artifact_is_release","name":"手動実行の run は、リリース版の artifact を持つと、リリース版として受け付ける","status":"passed","testResultsByEnv":{"default":"9501ce225d7bf8f333745c09561dfd48"}}

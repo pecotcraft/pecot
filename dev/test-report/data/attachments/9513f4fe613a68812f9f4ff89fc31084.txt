@@ -1,0 +1,7 @@
+==> bats /tmp/pytest-of-vscode/pytest-0/popen-gw3/test_read_output_attaches_file0/suite/sample.bats
+1..1
+# pecot-description: ファイルを読むテストです。
+# pecot-attachment: 306c5677-b096-45fb-8091-aa2b47f66d71-attachment.md text/markdown a.md
+# pecot-attachment: eb4d26f3-c741-457d-883b-6306c9950f0e-attachment.json application/json b.json
+# pecot-attachment: 920131ae-0508-4698-ad9a-2b81b77cf89d-attachment.txt text/plain c.log
+ok 1 読む # in 175 ms

@@ -1,0 +1,1 @@
+{"id":"29dea91567085c38873fe9172e26cdca.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-project-list.feature#ボード `#2` の設定ファイルの JSON が途中で終わっていると、`#1` と、`#2` の設定ファイルの誤りを返す","name":"ボード `#2` の設定ファイルの JSON が途中で終わっていると、`#1` と、`#2` の設定ファイルの誤りを返す","status":"passed","testResultsByEnv":{"default":"6762a59d15649295a1edb85e738cce30"}}

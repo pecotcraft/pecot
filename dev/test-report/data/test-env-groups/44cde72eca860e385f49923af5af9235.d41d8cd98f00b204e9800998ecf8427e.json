@@ -1,0 +1,1 @@
+{"id":"44cde72eca860e385f49923af5af9235.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pv-mcp-slide-page.feature#同じ名前のページが存在すると、ページを変更せずに、ページが既に存在することを伝えるエラーを返す","name":"同じ名前のページが存在すると、ページを変更せずに、ページが既に存在することを伝えるエラーを返す","status":"passed","testResultsByEnv":{"default":"38057600236a13083728ff6dd788e2f9"}}

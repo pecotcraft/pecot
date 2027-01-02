@@ -1,0 +1,1 @@
+{"id":"b83b3c1df2024fb74a9869bff234000c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/issue_judge.feature#前提を読み取っていない Issue・Active の列の Issue・Epic があると、どの判定も返さない","name":"前提を読み取っていない Issue・Active の列の Issue・Epic があると、どの判定も返さない","status":"passed","testResultsByEnv":{"default":"5b0936d6798e5792d002a7d24d3cafb7"}}

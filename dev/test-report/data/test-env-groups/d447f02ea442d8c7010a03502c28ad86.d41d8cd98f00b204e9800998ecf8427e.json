@@ -1,0 +1,1 @@
+{"id":"d447f02ea442d8c7010a03502c28ad86.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_run_pr_checks#test_environment_section_defaults","name":"`PECOT_CI_IMAGE` を指定しない場合は、イメージを `-` と表示する","status":"passed","testResultsByEnv":{"default":"d19a1c761ca74faf8c28c0473e6ce5da"}}

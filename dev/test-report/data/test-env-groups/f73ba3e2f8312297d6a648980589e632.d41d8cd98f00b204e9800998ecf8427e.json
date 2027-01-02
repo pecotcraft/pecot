@@ -1,0 +1,1 @@
+{"id":"f73ba3e2f8312297d6a648980589e632.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_run_pr_checks#test_stages_run_in_order_with_range","name":"3 つの stage を pre-commit・pre-push・manual の順に、base と head の範囲を指定して呼ぶ","status":"passed","testResultsByEnv":{"default":"4f237e8e8f934041896d2fc925835598"}}

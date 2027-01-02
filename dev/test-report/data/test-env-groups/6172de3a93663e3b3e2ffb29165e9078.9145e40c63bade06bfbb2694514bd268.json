@@ -1,0 +1,1 @@
+{"id":"6172de3a93663e3b3e2ffb29165e9078.9145e40c63bade06bfbb2694514bd268","fullName":"tools.ci.tests.test_report_lanes#test_results_is_in_outputs","name":"テストスイート ci:test-nx-affected の results は、target の outputs に含まれる","status":"passed","testResultsByEnv":{"default":"a4b33d40f7ecbdcfadc0deada906d521"}}

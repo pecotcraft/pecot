@@ -1,0 +1,22 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "NO_CHECKS"
+    },
+    {
+      "type": "text",
+      "text": "{\"outcome\":\"NO_CHECKS\",\"pull_request\":\"acme/app/7\"}"
+    }
+  ],
+  "structuredContent": {
+    "outcome": "NO_CHECKS",
+    "pull_request": "acme/app/7"
+  }
+}

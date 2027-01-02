@@ -1,0 +1,1 @@
+{"id":"838ca41186eb5cab207204c3f37881d1.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_pages_workflows#test_checkouts_do_not_persist_credentials","name":"すべての checkout は、認証情報を残さない","status":"passed","testResultsByEnv":{"default":"c49e8c5d9c5ff25cb24eeb16f477b6a7"}}

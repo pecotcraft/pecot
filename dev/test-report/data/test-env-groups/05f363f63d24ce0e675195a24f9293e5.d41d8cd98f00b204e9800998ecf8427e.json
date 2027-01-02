@@ -1,0 +1,1 @@
+{"id":"05f363f63d24ce0e675195a24f9293e5.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/workflow-doctor.test.ts#workflow_doctor board-sync で PAT の組と前の名前の鍵があると、PAT の項目だけを返し、前の名前を報告しない","name":"board-sync で PAT の組と前の名前の鍵があると、PAT の項目だけを返し、前の名前を報告しない","status":"passed","testResultsByEnv":{"default":"7ba6999d6c6c2d44b00fcdc8c61109a9"}}

@@ -1,0 +1,1 @@
+{"id":"af77f29030d322af2bfd72d3a0ade77b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-pr-wait.feature#tasks に対応する MCP のクライアントが実行中の CI の完了を待つと、CI の完了の前に task を返す","name":"tasks に対応する MCP のクライアントが実行中の CI の完了を待つと、CI の完了の前に task を返す","status":"passed","testResultsByEnv":{"default":"5242b60feaf3cb9799b817f913f40c90"}}

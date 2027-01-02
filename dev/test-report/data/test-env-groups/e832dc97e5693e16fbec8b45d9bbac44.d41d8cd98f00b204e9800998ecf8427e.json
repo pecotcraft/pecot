@@ -1,0 +1,1 @@
+{"id":"e832dc97e5693e16fbec8b45d9bbac44.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/domain/eval-history.test.ts#parseHistory Claude の発言の後に呼び出したスキルは、発言の文から分けて、名前・引数・結果にする","name":"Claude の発言の後に呼び出したスキルは、発言の文から分けて、名前・引数・結果にする","status":"passed","testResultsByEnv":{"default":"b88f24a83a68fb1339ce4db71e9190e4"}}

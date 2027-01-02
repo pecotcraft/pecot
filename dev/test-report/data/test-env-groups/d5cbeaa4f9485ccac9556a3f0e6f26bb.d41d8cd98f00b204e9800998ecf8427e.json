@@ -1,0 +1,1 @@
+{"id":"d5cbeaa4f9485ccac9556a3f0e6f26bb.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pv-mcp-slide-dev.feature#テーマの指定を変更してから使用中のポートを指定すると、起動中のプレビューを停止せずにエラーを返す","name":"テーマの指定を変更してから使用中のポートを指定すると、起動中のプレビューを停止せずにエラーを返す","status":"passed","testResultsByEnv":{"default":"7ffefe2aaee93f6cb7e07dcd982f942b"}}

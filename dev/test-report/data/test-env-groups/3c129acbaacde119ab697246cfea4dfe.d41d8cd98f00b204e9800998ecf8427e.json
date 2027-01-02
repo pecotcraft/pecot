@@ -1,0 +1,1 @@
+{"id":"3c129acbaacde119ab697246cfea4dfe.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_pages_verify#test_judge_compares_the_stored_dev_with_the_head","name":"保管した開発版より新しい push の run は、開発版として採用し、開いている PR の番号を返す","status":"passed","testResultsByEnv":{"default":"4c31a7bc531323bbbf8f7574548b69c6"}}

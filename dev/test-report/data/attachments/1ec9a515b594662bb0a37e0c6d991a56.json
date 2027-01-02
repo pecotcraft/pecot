@@ -1,0 +1,97 @@
+{
+  "name": "session_show",
+  "title": "Show session",
+  "description": "Show the branch, repository, work Issue, prerequisite Issue and the base branch to compare the work against. Calls no GitHub API; when .pecot-base records a branch other than the develop branch, connects to the git remote to read the head of that branch. Read the Issue and the PRs stacked above with the official GitHub MCP",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "project": {
+        "description": "Name of the project config under .pecot/config/projects (without .json). Without it, the config that includes the target repository; when several do, the active one among them",
+        "type": "string"
+      },
+      "repo": {
+        "description": "Target repository, given explicitly as 'owner/repo'",
+        "type": "string"
+      },
+      "directory": {
+        "description": "Target Git repository (absolute or relative path). Pass the path of its clone when the session directory is not in the target repository",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "branch": {
+        "description": "Current branch; during a rebase, the branch being rebased (omitted when it cannot be read)",
+        "type": "string"
+      },
+      "repository": {
+        "description": "Repository of the git remote (owner/repo; omitted when it cannot be read)",
+        "type": "string"
+      },
+      "activeIssue": {
+        "description": "Work Issue of the session (omitted when there is none)",
+        "type": "object",
+        "properties": {
+          "reference": {
+            "type": "string",
+            "description": "Work Issue found from the git remote and the number that ends the branch name (owner/repo/N, the form issue_ref takes)"
+          }
+        },
+        "required": [
+          "reference"
+        ],
+        "additionalProperties": false
+      },
+      "stack": {
+        "description": "Prerequisite Issue the work is stacked on, from .pecot-base (omitted when not stacked, or when .pecot-base is not a record of the current branch)",
+        "type": "object",
+        "properties": {
+          "branch": {
+            "type": "string",
+            "description": "Branch of the prerequisite Issue that the work branch is stacked on"
+          },
+          "stackedOn": {
+            "type": "string",
+            "description": "Prerequisite Issue (owner/repo/N)"
+          }
+        },
+        "required": [
+          "branch",
+          "stackedOn"
+        ],
+        "additionalProperties": false
+      },
+      "baseBranch": {
+        "description": "Remote branch to compare the work against (remote/branch): the branch the work started from, recorded in .pecot-base, else the develop branch. Omitted when it cannot be decided; warnings then gives the reason and what to do",
+        "type": "string"
+      },
+      "kind": {
+        "type": "string",
+        "description": "Failure kind (failure only)"
+      },
+      "detail": {
+        "type": "string",
+        "description": "Full failure text: the error message and the guidance lines that follow it (failure only)"
+      },
+      "log": {
+        "type": "string",
+        "description": "Raw output of a child process (failure only; omitted when not captured)"
+      },
+      "warnings": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Warning messages; continuation lines of a message are indented by two spaces (omitted when there is none)"
+      }
+    },
+    "additionalProperties": false
+  },
+  "annotations": {
+    "readOnlyHint": true
+  }
+}

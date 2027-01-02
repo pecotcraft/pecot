@@ -1,0 +1,1 @@
+{"id":"758f28a54b828aba18cc1271c0459870.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/githooks-src:features/check-tool-files.feature#ツールが 3 つあるプラグインのテストの名前に「3 個のツール」を記載すると、commit を中止する","name":"ツールが 3 つあるプラグインのテストの名前に「3 個のツール」を記載すると、commit を中止する","status":"passed","testResultsByEnv":{"default":"50b2188be284b7aa819dd7d9f4cd9725"}}

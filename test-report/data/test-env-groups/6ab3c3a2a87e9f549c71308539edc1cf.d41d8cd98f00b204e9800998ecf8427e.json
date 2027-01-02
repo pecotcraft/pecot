@@ -1,0 +1,1 @@
+{"id":"6ab3c3a2a87e9f549c71308539edc1cf.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/docs-site-src:tests/definitions.test.ts#generated.json checks generated.json の id の接頭辞の欠落・id の重複・surface の欠落は、それぞれ検証エラーにする","name":"generated.json の id の接頭辞の欠落・id の重複・surface の欠落は、それぞれ検証エラーにする","status":"passed","testResultsByEnv":{"default":"e2a509ef8041aa94a00a67f0bf2364d8"}}

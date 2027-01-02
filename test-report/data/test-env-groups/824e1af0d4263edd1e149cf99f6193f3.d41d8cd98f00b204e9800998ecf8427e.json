@@ -1,0 +1,1 @@
+{"id":"824e1af0d4263edd1e149cf99f6193f3.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/attach-mcp-tgz.feature#MCP サーバの無い pecot-coordinator 1.2.3 の Release への添付を開始すると、指定できるタグの形式を表示して失敗する","name":"MCP サーバの無い pecot-coordinator 1.2.3 の Release への添付を開始すると、指定できるタグの形式を表示して失敗する","status":"passed","testResultsByEnv":{"default":"e9a2ae94f388038295b15a9196108f2c"}}

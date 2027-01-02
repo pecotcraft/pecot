@@ -1,0 +1,36 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "=== Projects ==="
+    },
+    {
+      "type": "text",
+      "text": "{\"projects\":[{\"name\":\"github.com_acme_1\",\"active\":false,\"owner\":\"acme\",\"project_number\":1},{\"name\":\"github.com_acme_2\",\"active\":false}],\"warnings\":[\"invalid config file: /tmp/pecot-common-jZslUz/.pecot/config/projects/github.com_acme_2.json: Unterminated string in JSON at position 40 (line 3 column 15)\",\"board is not decided: the repositories of github.com_acme_2 cannot be read\\n  fix the config file: /tmp/pecot-common-jZslUz/.pecot/config/projects/github.com_acme_2.json\"]}"
+    }
+  ],
+  "structuredContent": {
+    "projects": [
+      {
+        "name": "github.com_acme_1",
+        "active": false,
+        "owner": "acme",
+        "project_number": 1
+      },
+      {
+        "name": "github.com_acme_2",
+        "active": false
+      }
+    ],
+    "warnings": [
+      "invalid config file: /tmp/pecot-common-jZslUz/.pecot/config/projects/github.com_acme_2.json: Unterminated string in JSON at position 40 (line 3 column 15)",
+      "board is not decided: the repositories of github.com_acme_2 cannot be read\n  fix the config file: /tmp/pecot-common-jZslUz/.pecot/config/projects/github.com_acme_2.json"
+    ]
+  }
+}

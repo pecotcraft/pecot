@@ -1,0 +1,1 @@
+{"id":"4100d0c43e6e574c12aff11619eb679d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-workflow-doctor.feature#引き継ぎのファイルが 1 つ前の版だと、ファイルの更新と、既定のブランチへのマージを案内する","name":"引き継ぎのファイルが 1 つ前の版だと、ファイルの更新と、既定のブランチへのマージを案内する","status":"passed","testResultsByEnv":{"default":"ba75ff6db92d8ecf4caeb3f402eab7af"}}

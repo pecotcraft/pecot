@@ -1,0 +1,1 @@
+{"id":"ce969e57db23edfc37d2d1261817921c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/commands/tests/check-reads.test.ts#parseReads 形が合わない ブランチの PR の結果があると、github-mcp-shape で止める","name":"形が合わない ブランチの PR の結果があると、github-mcp-shape で止める","status":"passed","testResultsByEnv":{"default":"5c6abb7de6ffda0b8f77865152cd0282"}}

@@ -1,0 +1,40 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "=== Projects ==="
+    },
+    {
+      "type": "text",
+      "text": "{\"projects\":[{\"name\":\"github.com_acme_1\",\"active\":false,\"owner\":\"acme\",\"project_number\":1},{\"name\":\"github.com_acme_2\",\"active\":true,\"owner\":\"acme\",\"project_number\":2}],\"board\":{\"repository\":\"acme/demo\",\"name\":\"github.com_acme_2\",\"owner\":\"acme\",\"project_number\":2}}"
+    }
+  ],
+  "structuredContent": {
+    "projects": [
+      {
+        "name": "github.com_acme_1",
+        "active": false,
+        "owner": "acme",
+        "project_number": 1
+      },
+      {
+        "name": "github.com_acme_2",
+        "active": true,
+        "owner": "acme",
+        "project_number": 2
+      }
+    ],
+    "board": {
+      "repository": "acme/demo",
+      "name": "github.com_acme_2",
+      "owner": "acme",
+      "project_number": 2
+    }
+  }
+}

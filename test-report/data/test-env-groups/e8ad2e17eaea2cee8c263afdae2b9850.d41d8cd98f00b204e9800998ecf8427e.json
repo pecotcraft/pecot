@@ -1,0 +1,1 @@
+{"id":"e8ad2e17eaea2cee8c263afdae2b9850.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/branch_check.feature#番号をハイフンでつないだ `feat/list-status-7` を指定すると、`feat/7` の形式を案内する","name":"番号をハイフンでつないだ `feat/list-status-7` を指定すると、`feat/7` の形式を案内する","status":"passed","testResultsByEnv":{"default":"72b3087cbe5effbe9d8a6eeb2080b733"}}

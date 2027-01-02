@@ -1,0 +1,1 @@
+{"id":"d134e23dce37600a24685c43555de564.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:tests/interface/github-ops/attach.test.ts#github ops pr-attach で画像の添付に 502 が返り、本文の参照が URL に置き換わっていると、添付を再送せずに成功する","name":"pr-attach で画像の添付に 502 が返り、本文の参照が URL に置き換わっていると、添付を再送せずに成功する","status":"passed","testResultsByEnv":{"default":"74c3a93930c476ab5e15d38a2464632e"}}

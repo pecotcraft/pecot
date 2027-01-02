@@ -1,0 +1,6 @@
+exit: 0
+stdout:
+
+stderr:
+fatal: Cannot prompt because user interactivity has been disabled.
+fatal: could not read Username for 'http://127.0.0.1:45119': terminal prompts disabled

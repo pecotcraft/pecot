@@ -1,0 +1,26 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "added: before.png, after.png to pecotcraft/pecot-ci-tmp-53319861395-1-1/2"
+    },
+    {
+      "type": "text",
+      "text": "{\"pull_request\":\"pecotcraft/pecot-ci-tmp-53319861395-1-1/2\",\"attached\":[\"before.png\",\"after.png\"],\"run_url\":\"https://github.com/pecotcraft/pecot-ci-tmp-53319861395-1-1/actions/runs/53320617824\"}"
+    }
+  ],
+  "structuredContent": {
+    "pull_request": "pecotcraft/pecot-ci-tmp-53319861395-1-1/2",
+    "attached": [
+      "before.png",
+      "after.png"
+    ],
+    "run_url": "https://github.com/pecotcraft/pecot-ci-tmp-53319861395-1-1/actions/runs/53320617824"
+  }
+}

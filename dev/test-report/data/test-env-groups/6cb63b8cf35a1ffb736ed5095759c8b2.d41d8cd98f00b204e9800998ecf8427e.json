@@ -1,0 +1,1 @@
+{"id":"6cb63b8cf35a1ffb736ed5095759c8b2.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-common.feature#directory に Git リポジトリの外の `plain` を指定すると、ツールを実行せずに失敗を返す","name":"directory に Git リポジトリの外の `plain` を指定すると、ツールを実行せずに失敗を返す","status":"passed","testResultsByEnv":{"default":"fdefb651b861cab00956550106ec3822"}}

@@ -1,0 +1,18 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "cannot read spec JSON: /home/vscode/.cache/pecot/scenario-runs/20270102T144349-5db61eda/work/spec.json: ENOENT: no such file or directory, open '/home/vscode/.cache/pecot/scenario-runs/20270102T144349-5db61eda/work/spec.json'"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"evidence.create.error\",\"kind\":\"input-not-found\",\"detail\":\"cannot read spec JSON: /home/vscode/.cache/pecot/scenario-runs/20270102T144349-5db61eda/work/spec.json: ENOENT: no such file or directory, open '/home/vscode/.cache/pecot/scenario-runs/20270102T144349-5db61eda/work/spec.json'\"}"
+    }
+  ],
+  "structuredContent": {
+    "event": "evidence.create.error",
+    "kind": "input-not-found",
+    "detail": "cannot read spec JSON: /home/vscode/.cache/pecot/scenario-runs/20270102T144349-5db61eda/work/spec.json: ENOENT: no such file or directory, open '/home/vscode/.cache/pecot/scenario-runs/20270102T144349-5db61eda/work/spec.json'"
+  },
+  "isError": true
+}

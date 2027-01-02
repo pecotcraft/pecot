@@ -1,0 +1,1 @@
+{"id":"33b168a6b05f12d68f32802545b05b19.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_publish_npm_workflow#test_permissions_are_granted_per_job","name":"権限は workflow ではなく、job ごとに必要なものだけを付与する","status":"passed","testResultsByEnv":{"default":"0a42988c869cf8d6e6eaa9a3d262fe85"}}

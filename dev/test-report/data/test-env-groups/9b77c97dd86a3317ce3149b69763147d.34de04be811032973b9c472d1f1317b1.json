@@ -1,0 +1,1 @@
+{"id":"9b77c97dd86a3317ce3149b69763147d.34de04be811032973b9c472d1f1317b1","fullName":"tools.ci.tests.test_pecot_open_rc#test_existing_session_gets_no_rc","name":"pecot-open-mobile.sh に --rc を指定しても、既存のセッションには `pecot-rc.sh` を送らず、警告を表示する","status":"passed","testResultsByEnv":{"default":"6297c41c8a7c149a405e625d49bd6d4f"}}

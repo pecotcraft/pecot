@@ -1,0 +1,1 @@
+{"id":"130e4b595117e841c63e9d8dfd745eeb.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:tests/interface/release-check.test.ts#release check log-file のディレクトリが無ければ作り、出力の行を同じ順でそのファイルにも書く","name":"log-file のディレクトリが無ければ作り、出力の行を同じ順でそのファイルにも書く","status":"passed","testResultsByEnv":{"default":"b728cada34f0ac004528a9d55adfbca5"}}

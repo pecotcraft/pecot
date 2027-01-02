@@ -1,0 +1,1 @@
+{"id":"8d5fa3d75ddbc057fcd3da5de7cb63a9.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-workflow-install.feature#action のコミットを読み取らずに自動レビューのワークフローを導入すると、`get_commit` での読み取りを案内する","name":"action のコミットを読み取らずに自動レビューのワークフローを導入すると、`get_commit` での読み取りを案内する","status":"passed","testResultsByEnv":{"default":"21548d3a9db63328340aec301463aa76"}}

@@ -1,0 +1,28 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "changes[0]: field Priority is not on the board (after the earlier changes)"
+    },
+    {
+      "type": "text",
+      "text": "{\"problems\":[{\"field\":\"changes[0]\",\"code\":\"not-found\",\"message\":\"field Priority is not on the board (after the earlier changes)\"}],\"deletable\":[]}"
+    }
+  ],
+  "structuredContent": {
+    "problems": [
+      {
+        "field": "changes[0]",
+        "code": "not-found",
+        "message": "field Priority is not on the board (after the earlier changes)"
+      }
+    ],
+    "deletable": []
+  }
+}

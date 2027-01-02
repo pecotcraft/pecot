@@ -1,0 +1,7 @@
+[
+  "ci:test-lib",
+  "docs-site:test-features",
+  "docs-site:test-lib",
+  "pecot-workflow:test-hooks",
+  "pecot-workflow:test-skills"
+]

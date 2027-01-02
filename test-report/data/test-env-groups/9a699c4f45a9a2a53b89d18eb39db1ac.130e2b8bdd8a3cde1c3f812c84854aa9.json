@@ -1,0 +1,1 @@
+{"id":"9a699c4f45a9a2a53b89d18eb39db1ac.130e2b8bdd8a3cde1c3f812c84854aa9","fullName":"@pecot/githooks-src:features/check-text-push.feature#助詞「も」を 2 回使用したコードがブランチの commit にあると、push を中止する","name":"助詞「も」を 2 回使用したコードがブランチの commit にあると、push を中止する","status":"passed","testResultsByEnv":{"default":"5cd361d674dd6c21c36fd5d377d7288f"}}

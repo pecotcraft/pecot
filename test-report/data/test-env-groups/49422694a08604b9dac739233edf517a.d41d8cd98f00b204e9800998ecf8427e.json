@@ -1,0 +1,1 @@
+{"id":"49422694a08604b9dac739233edf517a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/textlint-rule-preset-ja-writing:features/ja-writing-external-interface.feature#取得したガイドの内容が、固定した内容と違うと、項目名の一覧を作成せずに終了する","name":"取得したガイドの内容が、固定した内容と違うと、項目名の一覧を作成せずに終了する","status":"passed","testResultsByEnv":{"default":"a02b4c64c7aaf93794c42b4ade8219a3"}}

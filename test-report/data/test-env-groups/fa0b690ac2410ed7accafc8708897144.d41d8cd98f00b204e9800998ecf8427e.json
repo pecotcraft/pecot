@@ -1,0 +1,1 @@
+{"id":"fa0b690ac2410ed7accafc8708897144.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-external-interface.feature#反映の直前に、main に commit が追加されると、追加された commit を残して反映をやり直す","name":"反映の直前に、main に commit が追加されると、追加された commit を残して反映をやり直す","status":"passed","testResultsByEnv":{"default":"61db4c4d11b1d674c84006c6ce812dd7"}}

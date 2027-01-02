@@ -1,0 +1,1 @@
+{"id":"e6621b9a46ec8b4d4c77a276d3e34530.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_board_sync#test_deploy_does_not_suggest_aws_login_for_other_credentials","name":"SSO など aws login ではない認証情報の期限が切れても、aws login を案内しない","status":"passed","testResultsByEnv":{"default":"24c4b111385f1f3bb28dd4a07743bbc8"}}

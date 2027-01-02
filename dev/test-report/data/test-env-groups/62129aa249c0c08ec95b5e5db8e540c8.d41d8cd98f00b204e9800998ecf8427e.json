@@ -1,0 +1,1 @@
+{"id":"62129aa249c0c08ec95b5e5db8e540c8.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pv-mcp-slide-create.feature#取得済みの版のテーマを指定すると、リポジトリに接続できなくても Slidev のプロジェクトを作成する","name":"取得済みの版のテーマを指定すると、リポジトリに接続できなくても Slidev のプロジェクトを作成する","status":"passed","testResultsByEnv":{"default":"7d269ab3a8827f638fcfbccfdcd8e673"}}

@@ -1,0 +1,1 @@
+{"id":"11e5e638c7eab3a06472a3cba3497096.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/text-rules-src:features/pecot-text-lint.feature#doc string に 101 字の文があると、違反を報告しない","name":"doc string に 101 字の文があると、違反を報告しない","status":"passed","testResultsByEnv":{"default":"80f768df406ad67559be222b110cb8e1"}}

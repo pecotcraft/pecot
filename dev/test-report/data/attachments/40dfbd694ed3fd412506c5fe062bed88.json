@@ -1,0 +1,23 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "unchanged: main is up to date"
+    },
+    {
+      "type": "text",
+      "text": "{\"branch\":\"main\",\"base\":\"main\",\"outcome\":\"up-to-date\"}"
+    }
+  ],
+  "structuredContent": {
+    "branch": "main",
+    "base": "main",
+    "outcome": "up-to-date"
+  }
+}

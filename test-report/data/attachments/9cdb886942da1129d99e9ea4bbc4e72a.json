@@ -1,0 +1,18 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "drawio_export: cannot resolve icon:// references (icons root: /workspaces/base/pecot/plugins/pecot-visual/assets/drawio-icons): icon://NoSuch/missing-icon"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"drawio.export.error\",\"kind\":\"icon-unresolved\",\"detail\":\"drawio_export: cannot resolve icon:// references (icons root: /workspaces/base/pecot/plugins/pecot-visual/assets/drawio-icons): icon://NoSuch/missing-icon\"}"
+    }
+  ],
+  "structuredContent": {
+    "event": "drawio.export.error",
+    "kind": "icon-unresolved",
+    "detail": "drawio_export: cannot resolve icon:// references (icons root: /workspaces/base/pecot/plugins/pecot-visual/assets/drawio-icons): icon://NoSuch/missing-icon"
+  },
+  "isError": true
+}

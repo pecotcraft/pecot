@@ -1,0 +1,1 @@
+{"id":"5f6f9e6469686679e45eedc4d2c046c3.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/release-yml.feature#対象の commit のシステム統合テストが実行中だと、リリースを開始せずに失敗する","name":"対象の commit のシステム統合テストが実行中だと、リリースを開始せずに失敗する","status":"passed","testResultsByEnv":{"default":"e4b7eba0a03f1558855d1f59d926f140"}}

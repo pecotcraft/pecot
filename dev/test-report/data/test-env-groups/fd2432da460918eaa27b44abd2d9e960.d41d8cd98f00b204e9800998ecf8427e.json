@@ -1,0 +1,1 @@
+{"id":"fd2432da460918eaa27b44abd2d9e960.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-workflow-doctor.feature#自動レビューのファイルが作業中のブランチだけにあると、既定のブランチへのマージを案内する","name":"自動レビューのファイルが作業中のブランチだけにあると、既定のブランチへのマージを案内する","status":"passed","testResultsByEnv":{"default":"1763b093f48ec908d7a90a3f216a28f8"}}

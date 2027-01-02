@@ -1,0 +1,1 @@
+{"id":"00ccbcca6d9717c5aef984453a4d7e51.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:tests/dependabot-plans.test.mjs#件名に (#N) が無い commit からも、--pr の番号で plan を作る","name":"件名に (#N) が無い commit からも、--pr の番号で plan を作る","status":"passed","testResultsByEnv":{"default":"e3e91d48c8befc30665f9ff289f521fb"}}

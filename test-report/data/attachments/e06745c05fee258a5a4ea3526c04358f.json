@@ -1,0 +1,24 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "generated drawio URL"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"drawio.url.done\",\"url\":\"https://app.diagrams.net/?viewbox=%7B%22x%22%3A%2020%2C%20%22y%22%3A%2020%2C%20%22width%22%3A%20104%2C%20%22height%22%3A%20104%7D#R5VZds6I4EP01vMeAW5dHPhTbIREE9cJb+JgYBKEUBPz1U4jeq7Xj1tQ+7j6FdE6fdDedk0iyUXQ/RZ5K8kySjUQwfmKFhNGRFakkmxLG5zg9spMoJYxHUNFZJ1btSZmkuYRRxfgdiQYIRvwkkifDzedUlvXD20jzwe8FhOdvVicjZ8VO6bH+EwcmRo8Ly5t7XKPhXPf5I6U9q4ZPUdxi1++jmbCaSbI2TvH8fOES1rsil7DhLCgO25LDYl9H1vTqeMsyWazblfi4JHIi28f4ahdqH/YfPTG11pYpDnv4AYYus90aMRMJkrnCEBpn1rYK8R45HvTUuGEw221lt1AVx4MWTI2TzOUPfFjk58hEIirUJvRu+GuyWF4Y3qggCAozF4f+5oaN5XUf4Tq3P5MqXKzLYQ/gQ9wUxYV6Cr3Jme2meYDnreMt+0jeNqHxwllHVt6Eu+rCdooKx+Ul2U0PwEsJ68MOzkLfJxbnoYmE7896MGdXZroCjI/3CIWZ4Z4Irb/lZg62JSYecPuq/ABD+4itOWKGfnC8JSU+8JXFFRDaxRliN7s2+FyXYLkqHFBHhDYNfLchfsypoXS014aadbZPODXecQZ8NQ8mgQ+ciBFPBOrf7IGHmAPf5dR4cENNewXRbPM206AhpobA3DTEh8mTd2v70FAf8LBGr/E/MWQHBOY4uj7h5JbbrBtqQj+DjuAZAtPlxNA64iHZzg6Y9qih/uy5Xhn7XGaRteGBzFXIZhiEnqU+EsQnAhagQqY11IOv3oLruqBmmNOnfxLgvA9wl4NFh77sVgbwQD6okP1rjp58cUAHQu+HfreHmlphFVntSz8/VcmiVVzQc+jpWXo7SZoAi04dD5Q/ZMnaSyyHR4eXgwbI+l0l0lOddm+lZvIsemlZpPWplzC6Oyh3wetfp61I6v1o+ksZTftU8H39amPncc6/eL9VTcLzu7D9XuTivGyS/5fOFXQSH5d5dFybEe4usXjVrATnh8Qaeh1edXDXVVGxzYJP7VnL/qaHrFCrKEMiLtRJVLjCyH6nIXFDPa1bbfg0GLRnPJuceBq2s7iz/bwkniKvdjNkZ5tBmya3HD2tG8bVtvwvdKOE59/X+W3t6T3wMD5eEt+g+yvjFw==\",\"theme\":{\"source\":\"default\",\"fonts\":{\"body\":[\"sans-serif\"]}}}"
+    }
+  ],
+  "structuredContent": {
+    "event": "drawio.url.done",
+    "url": "https://app.diagrams.net/?viewbox=%7B%22x%22%3A%2020%2C%20%22y%22%3A%2020%2C%20%22width%22%3A%20104%2C%20%22height%22%3A%20104%7D#R5VZds6I4EP01vMeAW5dHPhTbIREE9cJb+JgYBKEUBPz1U4jeq7Xj1tQ+7j6FdE6fdDedk0iyUXQ/RZ5K8kySjUQwfmKFhNGRFakkmxLG5zg9spMoJYxHUNFZJ1btSZmkuYRRxfgdiQYIRvwkkifDzedUlvXD20jzwe8FhOdvVicjZ8VO6bH+EwcmRo8Ly5t7XKPhXPf5I6U9q4ZPUdxi1++jmbCaSbI2TvH8fOES1rsil7DhLCgO25LDYl9H1vTqeMsyWazblfi4JHIi28f4ahdqH/YfPTG11pYpDnv4AYYus90aMRMJkrnCEBpn1rYK8R45HvTUuGEw221lt1AVx4MWTI2TzOUPfFjk58hEIirUJvRu+GuyWF4Y3qggCAozF4f+5oaN5XUf4Tq3P5MqXKzLYQ/gQ9wUxYV6Cr3Jme2meYDnreMt+0jeNqHxwllHVt6Eu+rCdooKx+Ul2U0PwEsJ68MOzkLfJxbnoYmE7896MGdXZroCjI/3CIWZ4Z4Irb/lZg62JSYecPuq/ABD+4itOWKGfnC8JSU+8JXFFRDaxRliN7s2+FyXYLkqHFBHhDYNfLchfsypoXS014aadbZPODXecQZ8NQ8mgQ+ciBFPBOrf7IGHmAPf5dR4cENNewXRbPM206AhpobA3DTEh8mTd2v70FAf8LBGr/E/MWQHBOY4uj7h5JbbrBtqQj+DjuAZAtPlxNA64iHZzg6Y9qih/uy5Xhn7XGaRteGBzFXIZhiEnqU+EsQnAhagQqY11IOv3oLruqBmmNOnfxLgvA9wl4NFh77sVgbwQD6okP1rjp58cUAHQu+HfreHmlphFVntSz8/VcmiVVzQc+jpWXo7SZoAi04dD5Q/ZMnaSyyHR4eXgwbI+l0l0lOddm+lZvIsemlZpPWplzC6Oyh3wetfp61I6v1o+ksZTftU8H39amPncc6/eL9VTcLzu7D9XuTivGyS/5fOFXQSH5d5dFybEe4usXjVrATnh8Qaeh1edXDXVVGxzYJP7VnL/qaHrFCrKEMiLtRJVLjCyH6nIXFDPa1bbfg0GLRnPJuceBq2s7iz/bwkniKvdjNkZ5tBmya3HD2tG8bVtvwvdKOE59/X+W3t6T3wMD5eEt+g+yvjFw==",
+    "theme": {
+      "source": "default",
+      "fonts": {
+        "body": [
+          "sans-serif"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,1 @@
+{"id":"b6ded936c81883f9cf4cfbe72aaf439f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:tests/version-actions.test.mjs#pecot-visual の @pecot/visual-mcp の版だけを書き換え、@playwright/mcp の版は残す","name":"pecot-visual の @pecot/visual-mcp の版だけを書き換え、@playwright/mcp の版は残す","status":"passed","testResultsByEnv":{"default":"5125706e71ea71e4d5e6e7de20b11b33"}}

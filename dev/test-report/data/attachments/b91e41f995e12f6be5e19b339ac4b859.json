@@ -1,0 +1,23 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "the file cannot be attached: app.log is not one of .png, .jpg, .jpeg, .gif, .webp, .svg, .mp4, .mov, .webm"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"invalid-input\",\"detail\":\"the file cannot be attached: app.log is not one of .png, .jpg, .jpeg, .gif, .webp, .svg, .mp4, .mov, .webm\"}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "invalid-input",
+    "detail": "the file cannot be attached: app.log is not one of .png, .jpg, .jpeg, .gif, .webp, .svg, .mp4, .mov, .webm"
+  },
+  "isError": true
+}

@@ -1,0 +1,8 @@
+[
+  "ci:test-features",
+  "nx-release:test-features",
+  "pecot-actions:test-features-github",
+  "pecot-workflow:test-features",
+  "pecot-workflow:test-mcp",
+  "pecot-workflow:test-release"
+]

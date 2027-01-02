@@ -1,0 +1,1 @@
+{"id":"5d6ae2b8f4967c91df19a28e16d8eb53.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:features/pecot-actions-information-security.feature#外部の人が fork のリポから PR を作成しても、PR はレビューされない","name":"外部の人が fork のリポから PR を作成しても、PR はレビューされない","status":"passed","testResultsByEnv":{"default":"1990c50cfd34395e021dd1ca464d4767"}}

@@ -1,0 +1,1 @@
+{"id":"778c3209c31669d218ff7cac68d84179.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_run_pr_checks#test_server_receives_used_file_path","name":"サーバには、`--used-file` として CI の作業用ディレクトリの `nx-used.txt` を渡す","status":"passed","testResultsByEnv":{"default":"54b0d754fefdbc5a6c3ce89479f6200b"}}

@@ -1,0 +1,1 @@
+{"id":"2e6309bee7936d55ea8951fe25e9d557.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-branch-check.feature#Issue とその前提のどちらも読み取っていないと、両方の読み取りに使用するツールを返す","name":"Issue とその前提のどちらも読み取っていないと、両方の読み取りに使用するツールを返す","status":"passed","testResultsByEnv":{"default":"236017a439b8f709ccdf2131eed2189c"}}

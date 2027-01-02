@@ -1,0 +1,27 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "base: whether the changes of its closed prerequisites are in the develop branch is not decided: pass the result of list_pull_requests (head: \"acme:feat/4\", state: \"all\", perPage: 100) for acme/demo in reads.branch_pull_requests with branch feat/4 to decide it"
+    },
+    {
+      "type": "text",
+      "text": "{\"problems\":[{\"field\":\"base\",\"code\":\"read-required\",\"message\":\"whether the changes of its closed prerequisites are in the develop branch is not decided: pass the result of list_pull_requests (head: \\\"acme:feat/4\\\", state: \\\"all\\\", perPage: 100) for acme/demo in reads.branch_pull_requests with branch feat/4 to decide it\"}]}"
+    }
+  ],
+  "structuredContent": {
+    "problems": [
+      {
+        "field": "base",
+        "code": "read-required",
+        "message": "whether the changes of its closed prerequisites are in the develop branch is not decided: pass the result of list_pull_requests (head: \"acme:feat/4\", state: \"all\", perPage: 100) for acme/demo in reads.branch_pull_requests with branch feat/4 to decide it"
+      }
+    ]
+  }
+}

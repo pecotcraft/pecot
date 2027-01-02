@@ -1,0 +1,1 @@
+{"id":"4130532f301a84ed40561317ecfbebee.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_board_sync_workflow_copy#test_workflow_is_a_copy_of_the_template","name":"board sync のワークフローは、pecot の action のタグを除いて、配布するワークフローと一致する","status":"passed","testResultsByEnv":{"default":"c1db56d006f615a927ab53c3bec720c0"}}

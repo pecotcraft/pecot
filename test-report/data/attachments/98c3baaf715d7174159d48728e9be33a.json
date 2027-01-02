@@ -1,0 +1,5 @@
+[
+  "docs-site:install",
+  "docs-site:lint",
+  "pecot:install"
+]

@@ -1,0 +1,1 @@
+{"id":"9ec43ece7d49c746a956e4485e579c89.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/restack.test.ts#describeDeletedBase スタック先の Issue の無い記録のブランチの PR がマージされていない場合は、記録のブランチを理由に含める","name":"スタック先の Issue の無い記録のブランチの PR がマージされていない場合は、記録のブランチを理由に含める","status":"passed","testResultsByEnv":{"default":"795477aefbd2172a9c02876c7d2db241"}}

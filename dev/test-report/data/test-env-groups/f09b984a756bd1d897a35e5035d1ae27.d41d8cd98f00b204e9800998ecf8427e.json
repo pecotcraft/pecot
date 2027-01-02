@@ -1,0 +1,1 @@
+{"id":"f09b984a756bd1d897a35e5035d1ae27.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-visual:test-hooks plugins/pecot-visual/hooks/tests/pre-tool-use-skill.bats#名前空間なしで自プラグインのスキルを呼ぶと、stdout は空で .pecotv/.gitignore を作る","name":"名前空間なしで自プラグインのスキルを呼ぶと、stdout は空で .pecotv/.gitignore を作る","status":"passed","testResultsByEnv":{"default":"8631a92f5ec34f908f33fa3eb341bc78"}}

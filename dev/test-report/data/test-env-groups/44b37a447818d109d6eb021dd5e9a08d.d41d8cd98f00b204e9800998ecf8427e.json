@@ -1,0 +1,1 @@
+{"id":"44b37a447818d109d6eb021dd5e9a08d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/githooks-src:features/githooks-hook-feature-file.feature#pecot-tools に `aws_s3_ls.feature` を追加すると、commit を中止する","name":"pecot-tools に `aws_s3_ls.feature` を追加すると、commit を中止する","status":"passed","testResultsByEnv":{"default":"4f1e72ae3b4a7f38f539f201fa70b053"}}

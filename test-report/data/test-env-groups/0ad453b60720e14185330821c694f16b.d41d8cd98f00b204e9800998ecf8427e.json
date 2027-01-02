@@ -1,0 +1,1 @@
+{"id":"0ad453b60720e14185330821c694f16b.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-tools/features/pecot-tools-external-interface.feature#権限のある認証情報で AWS の操作をすべて実行すると、公開している出力の形に合う結果を返す","name":"権限のある認証情報で AWS の操作をすべて実行すると、公開している出力の形に合う結果を返す","status":"passed","testResultsByEnv":{"default":"7cfe673c6ec242411dd01967b1eae404"}}

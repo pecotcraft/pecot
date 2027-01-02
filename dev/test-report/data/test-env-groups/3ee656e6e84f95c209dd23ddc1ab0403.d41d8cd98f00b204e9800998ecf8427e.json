@@ -1,0 +1,1 @@
+{"id":"3ee656e6e84f95c209dd23ddc1ab0403.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_pages_store#test_publish_cli_release_with_sources","name":"`publish` コマンドでリリース版を渡すと、`sources` を記録に書き、存在しない作業ディレクトリも作る","status":"passed","testResultsByEnv":{"default":"186a228672999b3a3681d93a69538ce4"}}

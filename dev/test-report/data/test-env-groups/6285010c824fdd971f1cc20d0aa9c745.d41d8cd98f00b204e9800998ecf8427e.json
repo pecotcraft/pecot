@@ -1,0 +1,1 @@
+{"id":"6285010c824fdd971f1cc20d0aa9c745.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_report_generate#test_blank_lines_are_those_js_trim_empties","name":"空行の判定は、JavaScript の `trim()` と同じにする","status":"passed","testResultsByEnv":{"default":"50819c16a5615da6ed28fe206ef36056"}}

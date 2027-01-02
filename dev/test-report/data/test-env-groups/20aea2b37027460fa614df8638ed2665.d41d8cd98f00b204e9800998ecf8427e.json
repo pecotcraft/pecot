@@ -1,0 +1,1 @@
+{"id":"20aea2b37027460fa614df8638ed2665.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/format.test.ts#boardItemKey owner/repo#N を小文字にして返し、要素が欠けている場合は undefined を返す","name":"owner/repo#N を小文字にして返し、要素が欠けている場合は undefined を返す","status":"passed","testResultsByEnv":{"default":"64ea85519c339bfef2519b1c8358ad79"}}

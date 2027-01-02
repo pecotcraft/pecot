@@ -1,0 +1,1 @@
+使い方: run-pr-checks.sh [--part=<hooks|lint|lint-<組>|tests>] [--lane=<project>:<target>] <base> <head>

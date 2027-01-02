@@ -1,0 +1,1 @@
+{"id":"a329ee019b63c8daba0dfc040cae6643.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pecot-workflow-external-interface.feature#origin が無いと、git remote の出力の最初の remote の `acme/fork` を対象にする","name":"origin が無いと、git remote の出力の最初の remote の `acme/fork` を対象にする","status":"passed","testResultsByEnv":{"default":"f83a14aeb504a5a82d537e6497c7bee4"}}

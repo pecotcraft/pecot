@@ -1,0 +1,1 @@
+{"id":"427782c331aed6275b1006545dd4eeb4.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/session-start.test.ts#session_start base が 2 つ目の remote の名前で始まるなら、remote の名前を除いた base を案内する","name":"base が 2 つ目の remote の名前で始まるなら、remote の名前を除いた base を案内する","status":"passed","testResultsByEnv":{"default":"90bc5b3aee4cd56db0531d3ce4902a47"}}

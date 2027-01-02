@@ -1,0 +1,1 @@
+{"id":"d828230ca5f84e8472c4dfa6ccb12411.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_run_affected_tests#test_configured_test_task_counts_as_lane","name":"configuration 付きの test の task も、テストスイートとして数える","status":"passed","testResultsByEnv":{"default":"eb0691ce0230deb639697d2cad470d23"}}

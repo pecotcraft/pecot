@@ -1,0 +1,1 @@
+{"id":"1f1a054a5b67a7e682b2364da153b3fc.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-tools:test-release tools/ci/tests/mcp-publish-common.bats#out-dir にリポ配下・中身のあるディレクトリ・ファイル・親の不在を指定すると拒否し、symlink の親は実体のパスで通す","name":"out-dir にリポ配下・中身のあるディレクトリ・ファイル・親の不在を指定すると拒否し、symlink の親は実体のパスで通す","status":"passed","testResultsByEnv":{"default":"08242da17634f3129ee4a917cf046ca8"}}

@@ -1,0 +1,1 @@
+{"id":"fbb3aca161799a6a419483dde8910da8.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_attach#test_without_alluredir_nothing_is_written","name":"--alluredir を指定しないと、何も添付せず結果をそのまま返す","status":"passed","testResultsByEnv":{"default":"f3b52305fceb233ab2bc020236217be7"}}

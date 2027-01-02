@@ -1,0 +1,1 @@
+{"id":"9e9a4a878d30ef1e53046d4036869405.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-tools/features/pt-mcp-common.feature#ツールの一覧を取得すると、ログインの開始・ログインの状態・許可した AWS の操作の順に返す","name":"ツールの一覧を取得すると、ログインの開始・ログインの状態・許可した AWS の操作の順に返す","status":"passed","testResultsByEnv":{"default":"177dcb6538a0eb1f90394d2cd17985fc"}}

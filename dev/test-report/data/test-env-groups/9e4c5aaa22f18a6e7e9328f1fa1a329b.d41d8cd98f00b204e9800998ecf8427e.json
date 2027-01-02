@@ -1,0 +1,1 @@
+{"id":"9e4c5aaa22f18a6e7e9328f1fa1a329b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/mcp/tools/tests/slide-lint.test.ts#slide_lint dir が相対パスなら、invalid-path のエラーを返す","name":"dir が相対パスなら、invalid-path のエラーを返す","status":"passed","testResultsByEnv":{"default":"825ccce268df18b5a5126fa7e22a4f71"}}

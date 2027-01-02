@@ -1,0 +1,1 @@
+{"id":"dee0b86b570b5fe8f30c38f28cecb1ee.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:tests/interface/github-ops/rate-limit.test.ts#github ops project-view のどの要求にレート制限のエラーが返っても、次の要求を送信せずに失敗する","name":"project-view のどの要求にレート制限のエラーが返っても、次の要求を送信せずに失敗する","status":"passed","testResultsByEnv":{"default":"eebbaa732bee9c73ed0a06affefecbf7"}}

@@ -1,0 +1,1 @@
+{"id":"53db64be8799c95e2bd241380ff426b1.120d8d086090142c9d0a8cd82c4bdf76","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-work-readiness.feature#前提の Issue が「開いていて、開いた PR が 2 件ある」の状態だと、「PR が 2 件以上ある」という理由を返す","name":"前提の Issue が「開いていて、開いた PR が 2 件ある」の状態だと、「PR が 2 件以上ある」という理由を返す","status":"passed","testResultsByEnv":{"default":"c69e8ce6591e1513212f5f0c6f556f52"}}

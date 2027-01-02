@@ -1,0 +1,1 @@
+{"id":"3a0cfed1189b3bf5acfbf6c4a5a71e79.d41d8cd98f00b204e9800998ecf8427e","fullName":"libs.ci.tests.test_release_workflow#test_land_without_release_commit_deletes_the_branch","name":"リリースのコミットが無いと、main を変更せずに一時ブランチを削除する","status":"passed","testResultsByEnv":{"default":"cb361008992f53fd370f7753c2936bfb"}}

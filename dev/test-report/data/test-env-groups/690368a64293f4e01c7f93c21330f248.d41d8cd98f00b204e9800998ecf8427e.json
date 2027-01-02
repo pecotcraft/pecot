@@ -1,0 +1,1 @@
+{"id":"690368a64293f4e01c7f93c21330f248.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/living-docs-src:tests/eslint-scenario-steps.test.ts#test-scenario/steps invalid 本体の中で定義しただけで呼ばない関数の step は数えない","name":"本体の中で定義しただけで呼ばない関数の step は数えない","status":"passed","testResultsByEnv":{"default":"04694d9418724425485d8607299e0702"}}

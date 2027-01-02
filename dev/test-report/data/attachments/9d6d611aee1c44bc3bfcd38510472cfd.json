@@ -1,0 +1,24 @@
+{
+  "arguments": {
+    "db_instance_identifier": "pecot-ci-aws-reader-missing",
+    "profile": "pecot"
+  },
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "aws_rds_describe_db_instances failed (resource-not-found). Resource not found. Check the name and region"
+      },
+      {
+        "type": "text",
+        "text": "{\"log\":\"\\naws: [ERROR]: An error occurred (DBInstanceNotFound) when calling the DescribeDBInstances operation: DBInstance pecot-ci-aws-reader-missing not found.\\n\",\"kind\":\"resource-not-found\",\"detail\":\"aws_rds_describe_db_instances failed (resource-not-found). Resource not found. Check the name and region\"}"
+      }
+    ],
+    "structuredContent": {
+      "log": "\naws: [ERROR]: An error occurred (DBInstanceNotFound) when calling the DescribeDBInstances operation: DBInstance pecot-ci-aws-reader-missing not found.\n",
+      "kind": "resource-not-found",
+      "detail": "aws_rds_describe_db_instances failed (resource-not-found). Resource not found. Check the name and region"
+    },
+    "isError": true
+  }
+}

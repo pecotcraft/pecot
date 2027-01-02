@@ -1,0 +1,1 @@
+{"id":"fae221513e9035754efe189fc23de00c.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-all-reliability.feature#`git fetch` の終了を待つ間に Claude Code が接続を閉じると、git のプロセスを終了し、サーバも終了する","name":"`git fetch` の終了を待つ間に Claude Code が接続を閉じると、git のプロセスを終了し、サーバも終了する","status":"passed","testResultsByEnv":{"default":"23c0023d0ca0ad33f5099416e2eb1e3a"}}

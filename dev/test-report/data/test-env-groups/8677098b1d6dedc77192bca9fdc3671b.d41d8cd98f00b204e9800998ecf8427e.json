@@ -1,0 +1,1 @@
+{"id":"8677098b1d6dedc77192bca9fdc3671b.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_run_pr_checks#test_summary_without_lane_sections_for_non_test_part","name":"lint の Summary は、見出しに part を書き、target ・失敗・skip の欄を表示しない","status":"passed","testResultsByEnv":{"default":"637a0a18806a03be9db338618aa2b6f4"}}

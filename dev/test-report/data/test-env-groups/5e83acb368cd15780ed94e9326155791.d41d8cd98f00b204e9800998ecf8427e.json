@@ -1,0 +1,1 @@
+{"id":"5e83acb368cd15780ed94e9326155791.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:packages/pecot-actions/features/pa-all-test.feature#ソースを削除した action の dist があると、`lint-dist` が失敗する","name":"ソースを削除した action の dist があると、`lint-dist` が失敗する","status":"passed","testResultsByEnv":{"default":"a811a6033f1b9f949e604a76f768b5fb"}}

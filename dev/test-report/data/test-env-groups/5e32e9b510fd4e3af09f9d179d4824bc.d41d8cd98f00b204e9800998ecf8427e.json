@@ -1,0 +1,1 @@
+{"id":"5e32e9b510fd4e3af09f9d179d4824bc.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-pr-restack.feature#remote が push を拒否すると、手元をスタックし直した状態で維持して、失敗を返す","name":"remote が push を拒否すると、手元をスタックし直した状態で維持して、失敗を返す","status":"passed","testResultsByEnv":{"default":"a67d2d9c87dd3093620022a038acf70d"}}

@@ -1,0 +1,4 @@
+-f /workspaces/base/pecot/.devcontainer/tmux/tmux.conf has-session -t pecot-base-default
+-f /workspaces/base/pecot/.devcontainer/tmux/tmux.conf new-session -d -s pecot-base-default -c /workspaces/base/pecot bash
+-f /workspaces/base/pecot/.devcontainer/tmux/tmux.conf select-pane -t pecot-base-default.0
+-f /workspaces/base/pecot/.devcontainer/tmux/tmux.conf attach-session -t pecot-base-default

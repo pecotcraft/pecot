@@ -1,0 +1,1 @@
+{"id":"b1d60b16bf1e36ee91726d71a5ef7b64.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/text-rules-src:features/text-rules-data.feature#`書くが` のインラインコードを含む文に `読むが` があると、違反を報告しない","name":"`書くが` のインラインコードを含む文に `読むが` があると、違反を報告しない","status":"passed","testResultsByEnv":{"default":"9773eed2dfdf37437a9844d04d119cb2"}}

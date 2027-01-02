@@ -1,0 +1,1 @@
+{"id":"90cf5e05839d90da20c4c6454d4fc050.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/text-rules-src:tests/masked-source.test.ts#コードと HTML のタグの中の違反 .ts のコメントと文字列のインラインコードに違反があっても、報告しない","name":".ts のコメントと文字列のインラインコードに違反があっても、報告しない","status":"passed","testResultsByEnv":{"default":"16ecbf0d5742bfe18552c775029c53da"}}

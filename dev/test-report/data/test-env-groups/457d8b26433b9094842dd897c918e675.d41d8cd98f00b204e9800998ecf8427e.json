@@ -1,0 +1,1 @@
+{"id":"457d8b26433b9094842dd897c918e675.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/pr-attachment-create.test.ts#pr_attachment_create 本文が空の PR を渡すと、画像を push せずに invalid-input の失敗を返す","name":"本文が空の PR を渡すと、画像を push せずに invalid-input の失敗を返す","status":"passed","testResultsByEnv":{"default":"9d60f160dd44e13c825c06823b381791"}}

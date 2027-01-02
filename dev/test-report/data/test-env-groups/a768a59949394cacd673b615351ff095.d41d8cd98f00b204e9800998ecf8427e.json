@@ -1,0 +1,1 @@
+{"id":"a768a59949394cacd673b615351ff095.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_sandbox_repo#test_delete_refuses_other_repositories","name":"delete は、名前が pecot-ci-tmp- で始まらないリポを削除せずに終了コード 2 で終了する","status":"passed","testResultsByEnv":{"default":"b000000fb54badd007a59564fc39b504"}}

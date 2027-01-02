@@ -1,0 +1,1 @@
+{"id":"01bc0a7ed61db6ba84eb200ec57dad14.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/commands/tests/project-list.test.ts#使用するボードを決定できない理由 remote の URL からリポジトリを読み取れない と、理由と対処方法を返す","name":"remote の URL からリポジトリを読み取れない と、理由と対処方法を返す","status":"passed","testResultsByEnv":{"default":"76485f5c7678fbc325ad59669eb7e18e"}}

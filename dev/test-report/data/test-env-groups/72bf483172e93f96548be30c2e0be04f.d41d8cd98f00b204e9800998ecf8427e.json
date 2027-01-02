@@ -1,0 +1,1 @@
+{"id":"72bf483172e93f96548be30c2e0be04f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-function-board-sync.feature#GitHub が待機の時間を指定しないレート制限のエラーを返すと、60 秒の経過の後に次のイベントのワークフローを起動する","name":"GitHub が待機の時間を指定しないレート制限のエラーを返すと、60 秒の経過の後に次のイベントのワークフローを起動する","status":"passed","testResultsByEnv":{"default":"16f0c158be3bc401c32ac1f1e5eded8c"}}

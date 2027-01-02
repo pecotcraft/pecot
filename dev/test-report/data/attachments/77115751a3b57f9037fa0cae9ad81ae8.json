@@ -1,0 +1,23 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "cannot keep waiting for acme/app/7: GitHub API rate limit reached; no request can be sent before 2027-01-02T16:44:39Z\n  after that time, call pr_wait with pr_ref: \"https://github.com/acme/app/pull/7\", mode: \"ci\", interval_seconds: 0.2, limit_seconds: 1500"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"github-rate-limit\",\"detail\":\"cannot keep waiting for acme/app/7: GitHub API rate limit reached; no request can be sent before 2027-01-02T16:44:39Z\\n  after that time, call pr_wait with pr_ref: \\\"https://github.com/acme/app/pull/7\\\", mode: \\\"ci\\\", interval_seconds: 0.2, limit_seconds: 1500\"}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "github-rate-limit",
+    "detail": "cannot keep waiting for acme/app/7: GitHub API rate limit reached; no request can be sent before 2027-01-02T16:44:39Z\n  after that time, call pr_wait with pr_ref: \"https://github.com/acme/app/pull/7\", mode: \"ci\", interval_seconds: 0.2, limit_seconds: 1500"
+  },
+  "isError": true
+}

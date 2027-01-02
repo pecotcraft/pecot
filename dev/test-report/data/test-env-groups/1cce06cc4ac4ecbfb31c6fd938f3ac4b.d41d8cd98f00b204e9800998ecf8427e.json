@@ -1,0 +1,1 @@
+{"id":"1cce06cc4ac4ecbfb31c6fd938f3ac4b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/repository-settings.test.ts#readRepositorySettings ruleset の bypass_actors が応答に無いと、例外を送出する","name":"ruleset の bypass_actors が応答に無いと、例外を送出する","status":"passed","testResultsByEnv":{"default":"63965940b9fdb865afbe54b6c80d4c42"}}

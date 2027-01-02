@@ -1,0 +1,1 @@
+{"id":"0d613a44cf90e3b01f41122736a257cf.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_run_affected_tests#test_run_many_fallback_fails_closed_without_the_graph","name":"全 project の run-many でも、nx graph が失敗するとエラーで止まる","status":"passed","testResultsByEnv":{"default":"6bb8c1ccfaf1d23e14c3d5aa799376c8"}}

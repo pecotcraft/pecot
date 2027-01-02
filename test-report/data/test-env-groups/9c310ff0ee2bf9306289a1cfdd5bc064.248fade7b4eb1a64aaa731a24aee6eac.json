@@ -1,0 +1,1 @@
+{"id":"9c310ff0ee2bf9306289a1cfdd5bc064.248fade7b4eb1a64aaa731a24aee6eac","fullName":"libs.ci.tests.test_sandbox_repo#test_create_fails_after_three_resends","name":"create は、treeの作成に 502 が返り続けると、3 回再送した後に、作成できなかったものとステータスコードを出力して失敗する","status":"passed","testResultsByEnv":{"default":"35dbf43a08624a69130c57d49d3e3408"}}

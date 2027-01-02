@@ -1,0 +1,1 @@
+{"id":"11e85512a3b3caa0f3ffebc1fef3aaea.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/commands/tests/project-get.test.ts#project_get のボードを決定できないとき remote が無い と、理由と repo の指定の案内を返す","name":"remote が無い と、理由と repo の指定の案内を返す","status":"passed","testResultsByEnv":{"default":"9fefcb3e02a540e270a39b9ef9a060f1"}}

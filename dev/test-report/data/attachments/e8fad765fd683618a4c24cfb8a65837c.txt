@@ -1,0 +1,484 @@
+TAP version 13
+# Subtest: 署名が一致し dependabot_alert なら、GitHub に要求を送信せず、イベントをキューに保存して 202 を返す
+ok 1 - 署名が一致し dependabot_alert なら、GitHub に要求を送信せず、イベントをキューに保存して 202 を返す
+  ---
+  duration_ms: 6.499575
+  type: 'test'
+  ...
+# Subtest: キューへの保存に失敗したら 502 を返し、stage と status だけをログに残す
+ok 2 - キューへの保存に失敗したら 502 を返し、stage と status だけをログに残す
+  ---
+  duration_ms: 0.612265
+  type: 'test'
+  ...
+# Subtest: SQS の操作は、1 回 1 秒で 2 回まで試し、合計 2 秒で中止する
+ok 3 - SQS の操作は、1 回 1 秒で 2 回まで試し、合計 2 秒で中止する
+  ---
+  duration_ms: 0.856005
+  type: 'test'
+  ...
+# Subtest: キューの webhook のメッセージを受けると、workflow を起動し、1 秒待ってから完了する
+ok 4 - キューの webhook のメッセージを受けると、workflow を起動し、1 秒待ってから完了する
+  ---
+  duration_ms: 5.604132
+  type: 'test'
+  ...
+# Subtest: secret_scanning_alert もキューに保存する
+ok 5 - secret_scanning_alert もキューに保存する
+  ---
+  duration_ms: 0.577203
+  type: 'test'
+  ...
+# Subtest: main の code_scanning_alert はキューに保存し、main 以外の ref は何もしない
+ok 6 - main の code_scanning_alert はキューに保存し、main 以外の ref は何もしない
+  ---
+  duration_ms: 0.54785
+  type: 'test'
+  ...
+# Subtest: 署名の不一致は 401 で、何も呼ばない
+ok 7 - 署名の不一致は 401 で、何も呼ばない
+  ---
+  duration_ms: 0.258542
+  type: 'test'
+  ...
+# Subtest: 署名ヘッダの欠落は 401
+ok 8 - 署名ヘッダの欠落は 401
+  ---
+  duration_ms: 0.26391
+  type: 'test'
+  ...
+# Subtest: 署名の長さが違っても 401 で、例外にならない
+ok 9 - 署名の長さが違っても 401 で、例外にならない
+  ---
+  duration_ms: 0.93374
+  type: 'test'
+  ...
+# Subtest: verifySignature は一致だけを true にする
+ok 10 - verifySignature は一致だけを true にする
+  ---
+  duration_ms: 0.56153
+  type: 'test'
+  ...
+# Subtest: ヘッダの名前の大文字小文字を問わない
+ok 11 - ヘッダの名前の大文字小文字を問わない
+  ---
+  duration_ms: 0.431698
+  type: 'test'
+  ...
+# Subtest: base64 で届いた body も、生の body で署名を確かめる
+ok 12 - base64 で届いた body も、生の body で署名を確かめる
+  ---
+  duration_ms: 0.469544
+  type: 'test'
+  ...
+# Subtest: ping は 200 を返し、キューに保存しない
+ok 13 - ping は 200 を返し、キューに保存しない
+  ---
+  duration_ms: 0.244822
+  type: 'test'
+  ...
+# Subtest: 対象外のイベントは 202 で何もしない
+ok 14 - 対象外のイベントは 202 で何もしない
+  ---
+  duration_ms: 0.222258
+  type: 'test'
+  ...
+# Subtest: 対象外のリポは 202 で何もしない
+ok 15 - 対象外のリポは 202 で何もしない
+  ---
+  duration_ms: 0.208087
+  type: 'test'
+  ...
+# Subtest: token の要求は repositories と permissions で絞られ、JWT は公開鍵で検証できる
+ok 16 - token の要求は repositories と permissions で絞られ、JWT は公開鍵で検証できる
+  ---
+  duration_ms: 2.285848
+  type: 'test'
+  ...
+# Subtest: createAppJwt は iat を 60 秒戻し、exp を 10 分以内にする
+ok 17 - createAppJwt は iat を 60 秒戻し、exp を 10 分以内にする
+  ---
+  duration_ms: 1.005677
+  type: 'test'
+  ...
+# Subtest: token は expires_at の 1 分前まで使い回し、その後は取り直す
+ok 18 - token は expires_at の 1 分前まで使い回し、その後は取り直す
+  ---
+  duration_ms: 3.2341
+  type: 'test'
+  ...
+# Subtest: SSM の読み出しは App ごとにコールドスタートで 1 回だけ
+ok 19 - SSM の読み出しは App ごとにコールドスタートで 1 回だけ
+  ---
+  duration_ms: 0.437126
+  type: 'test'
+  ...
+# Subtest: webhook のメッセージの token の発行が失敗したら、dispatch せずに throw する
+ok 20 - webhook のメッセージの token の発行が失敗したら、dispatch せずに throw する
+  ---
+  duration_ms: 2.25312
+  type: 'test'
+  ...
+# Subtest: 未知の path・末尾の / ・POST 以外は、署名を確かめず 404
+ok 21 - 未知の path・末尾の / ・POST 以外は、署名を確かめず 404
+  ---
+  duration_ms: 0.236479
+  type: 'test'
+  ...
+# Subtest: dependabot の PR のメッセージは dependabot-prs.yml を dependabot-prs の App で起こす
+ok 22 - dependabot の PR のメッセージは dependabot-prs.yml を dependabot-prs の App で起こす
+  ---
+  duration_ms: 1.331068
+  type: 'test'
+  ...
+# Subtest: 対象の action はすべてキューに保存する
+ok 23 - 対象の action はすべてキューに保存する
+  ---
+  duration_ms: 1.523972
+  type: 'test'
+  ...
+# Subtest: dependabot 以外の作者・対象外の action・fork の head の PR は 202 で何もしない
+ok 24 - dependabot 以外の作者・対象外の action・fork の head の PR は 202 で何もしない
+  ---
+  duration_ms: 2.975177
+  type: 'test'
+  ...
+# Subtest: dependabot/ の branch の completed な workflow_run は workflow を問わずキューに保存する
+ok 25 - dependabot/ の branch の completed な workflow_run は workflow を問わずキューに保存する
+  ---
+  duration_ms: 0.331169
+  type: 'test'
+  ...
+# Subtest: dependabot/ 以外の branch・completed 以外の workflow_run は 202 で何もしない
+ok 26 - dependabot/ 以外の branch・completed 以外の workflow_run は 202 で何もしない
+  ---
+  duration_ms: 0.558656
+  type: 'test'
+  ...
+# Subtest: /dependabot-prs の ping は 200、security のイベントは 202 で何もしない
+ok 27 - /dependabot-prs の ping は 200、security のイベントは 202 で何もしない
+  ---
+  duration_ms: 0.266303
+  type: 'test'
+  ...
+# Subtest: /security-alerts は dependabot-prs のイベントをキューに保存しない
+ok 28 - /security-alerts は dependabot-prs のイベントをキューに保存しない
+  ---
+  duration_ms: 0.205253
+  type: 'test'
+  ...
+# Subtest: token は App ごとに分けて使い回す
+ok 29 - token は App ごとに分けて使い回す
+  ---
+  duration_ms: 4.074031
+  type: 'test'
+  ...
+# Subtest: 片方の App の SSM が未設定でも、もう片方は動く
+ok 30 - 片方の App の SSM が未設定でも、もう片方は動く
+  ---
+  duration_ms: 0.355085
+  type: 'test'
+  ...
+# Subtest: Scheduler の固定の値で、署名なしに 4 つの workflow を起こす
+ok 31 - Scheduler の固定の値で、署名なしに 4 つの workflow を起こす
+  ---
+  duration_ms: 2.316263
+  type: 'test'
+  ...
+# Subtest: Scheduler の起動は、4 本とも scheduler の App の token で dispatch し、webhook の役割の App を使わない
+ok 32 - Scheduler の起動は、4 本とも scheduler の App の token で dispatch し、webhook の役割の App を使わない
+  ---
+  duration_ms: 3.034224
+  type: 'test'
+  ...
+# Subtest: webhook のメッセージは、受けた役割の App の token で dispatch し、scheduler の App を使わない
+ok 33 - webhook のメッセージは、受けた役割の App の token で dispatch し、scheduler の App を使わない
+  ---
+  duration_ms: 2.50316
+  type: 'test'
+  ...
+# Subtest: /scheduler への POST は、scheduler の App が webhook を持たないので 404
+ok 34 - /scheduler への POST は、scheduler の App が webhook を持たないので 404
+  ---
+  duration_ms: 0.139477
+  type: 'test'
+  ...
+# Subtest: requestContext.http があれば、Scheduler の値でも webhook として扱い署名なしは 401
+ok 35 - requestContext.http があれば、Scheduler の値でも webhook として扱い署名なしは 401
+  ---
+  duration_ms: 0.29789
+  type: 'test'
+  ...
+# Subtest: Scheduler の起動は 1 本が失敗しても、ほかの 3 本を起こしてから throw する
+ok 36 - Scheduler の起動は 1 本が失敗しても、ほかの 3 本を起こしてから throw する
+  ---
+  duration_ms: 6.010979
+  type: 'test'
+  ...
+# Subtest: Scheduler は workflow の環境変数が無い行を起こさず、失敗として残す
+ok 37 - Scheduler は workflow の環境変数が無い行を起こさず、失敗として残す
+  ---
+  duration_ms: 1.807311
+  type: 'test'
+  ...
+# Subtest: Scheduler の起動は scheduler の App の SSM が未設定なら、1 本も起こさず 4 本とも失敗として残す
+ok 38 - Scheduler の起動は scheduler の App の SSM が未設定なら、1 本も起こさず 4 本とも失敗として残す
+  ---
+  duration_ms: 0.309638
+  type: 'test'
+  ...
+# Subtest: Scheduler の起動は、webhook の役割の App の SSM が未設定でも起こす
+ok 39 - Scheduler の起動は、webhook の役割の App の SSM が未設定でも起こす
+  ---
+  duration_ms: 1.530532
+  type: 'test'
+  ...
+# Subtest: Scheduler の 1 回の起動で、scheduler の App の SSM の読み出しと token の発行は 1 回だけ
+ok 40 - Scheduler の 1 回の起動で、scheduler の App の SSM の読み出しと token の発行は 1 回だけ
+  ---
+  duration_ms: 1.500989
+  type: 'test'
+  ...
+# Subtest: Scheduler は、失効した token で 401 を受けると token を 1 回だけ取り直し、2 つ目の workflow から新しい token を使う
+ok 41 - Scheduler は、失効した token で 401 を受けると token を 1 回だけ取り直し、2 つ目の workflow から新しい token を使う
+  ---
+  duration_ms: 2.174094
+  type: 'test'
+  ...
+# Subtest: webhook でもキューのメッセージでもない event は、何もせずログだけ残す
+ok 42 - webhook でもキューのメッセージでもない event は、何もせずログだけ残す
+  ---
+  duration_ms: 0.248467
+  type: 'test'
+  ...
+# Subtest: Scheduler のログにも token が出ない
+ok 43 - Scheduler のログにも token が出ない
+  ---
+  duration_ms: 1.516551
+  type: 'test'
+  ...
+# Subtest: Scheduler は、GitHub への要求を 1 件ずつ、前の応答の後に送信する
+ok 44 - Scheduler は、GitHub への要求を 1 件ずつ、前の応答の後に送信する
+  ---
+  duration_ms: 107.809847
+  type: 'test'
+  ...
+# Subtest: Scheduler は、レート制限のエラー（429）を受けると、残りの要求を送信せずに throw する
+ok 45 - Scheduler は、レート制限のエラー（429）を受けると、残りの要求を送信せずに throw する
+  ---
+  duration_ms: 4.60057
+  type: 'test'
+  ...
+# Subtest: Scheduler は、レート制限のエラー（403 で、本文に secondary rate limit がある）を受けると、残りの要求を送信せずに throw する
+ok 46 - Scheduler は、レート制限のエラー（403 で、本文に secondary rate limit がある）を受けると、残りの要求を送信せずに throw する
+  ---
+  duration_ms: 2.971997
+  type: 'test'
+  ...
+# Subtest: Scheduler は、レート制限のエラー（403 で、本文に API rate limit がある）を受けると、残りの要求を送信せずに throw する
+ok 47 - Scheduler は、レート制限のエラー（403 で、本文に API rate limit がある）を受けると、残りの要求を送信せずに throw する
+  ---
+  duration_ms: 1.634305
+  type: 'test'
+  ...
+# Subtest: Scheduler は、レート制限のエラー（403 で、x-ratelimit-remaining が 0）を受けると、残りの要求を送信せずに throw する
+ok 48 - Scheduler は、レート制限のエラー（403 で、x-ratelimit-remaining が 0）を受けると、残りの要求を送信せずに throw する
+  ---
+  duration_ms: 1.987628
+  type: 'test'
+  ...
+# Subtest: Scheduler は、レート制限以外のエラー（403 で、残りの要求の件数が 0 でない）なら、残りの workflow を起動する
+ok 49 - Scheduler は、レート制限以外のエラー（403 で、残りの要求の件数が 0 でない）なら、残りの workflow を起動する
+  ---
+  duration_ms: 1.612944
+  type: 'test'
+  ...
+# Subtest: Scheduler は、レート制限以外のエラー（500 で、x-ratelimit-remaining が 0）なら、残りの workflow を起動する
+ok 50 - Scheduler は、レート制限以外のエラー（500 で、x-ratelimit-remaining が 0）なら、残りの workflow を起動する
+  ---
+  duration_ms: 1.785289
+  type: 'test'
+  ...
+# Subtest: Scheduler は、レート制限以外のエラー（403 で、本文を読み取れない）なら、残りの workflow を起動する
+ok 51 - Scheduler は、レート制限以外のエラー（403 で、本文を読み取れない）なら、残りの workflow を起動する
+  ---
+  duration_ms: 1.783175
+  type: 'test'
+  ...
+# Subtest: Scheduler は、起動の要求ごとに 1 秒待ってから、次の要求を送信する
+ok 52 - Scheduler は、起動の要求ごとに 1 秒待ってから、次の要求を送信する
+  ---
+  duration_ms: 1.546365
+  type: 'test'
+  ...
+# Subtest: Scheduler は、token の発行でレート制限のエラーを受けると、ほかの要求を送信しない
+ok 53 - Scheduler は、token の発行でレート制限のエラーを受けると、ほかの要求を送信しない
+  ---
+  duration_ms: 1.322044
+  type: 'test'
+  ...
+# Subtest: Scheduler は、レート制限のエラーの本文をログに出力しない
+ok 54 - Scheduler は、レート制限のエラーの本文をログに出力しない
+  ---
+  duration_ms: 1.3123
+  type: 'test'
+  ...
+# Subtest: Lambda のタイムアウトは、SSM からの秘密鍵の取得が 4 回ともタイムアウトするときの、SSM・GitHub・SQS への要求と待機の最長の時間より長い
+ok 55 - Lambda のタイムアウトは、SSM からの秘密鍵の取得が 4 回ともタイムアウトするときの、SSM・GitHub・SQS への要求と待機の最長の時間より長い
+  ---
+  duration_ms: 0.752442
+  type: 'test'
+  ...
+# Subtest: Lambda のタイムアウトは、4 つの起動の要求がどれもタイムアウトするときの、SSM・GitHub・SQS への要求と待機の最長の時間より長い
+ok 56 - Lambda のタイムアウトは、4 つの起動の要求がどれもタイムアウトするときの、SSM・GitHub・SQS への要求と待機の最長の時間より長い
+  ---
+  duration_ms: 1.552855
+  type: 'test'
+  ...
+# Subtest: Lambda のタイムアウトは、4 つの起動のすべてで、token の失効のエラーが続くときの、SSM・GitHub・SQS への要求と待機の最長の時間より長い
+ok 57 - Lambda のタイムアウトは、4 つの起動のすべてで、token の失効のエラーが続くときの、SSM・GitHub・SQS への要求と待機の最長の時間より長い
+  ---
+  duration_ms: 5.58243
+  type: 'test'
+  ...
+# Subtest: webhook の応答までの、SSM と SQS への要求の最長の時間は、5 秒
+ok 58 - webhook の応答までの、SSM と SQS への要求の最長の時間は、5 秒
+  ---
+  duration_ms: 0.57567
+  type: 'test'
+  ...
+# Subtest: webhook のメッセージの失敗のログに stage と数値の status が出て、token と message は出ない
+ok 59 - webhook のメッセージの失敗のログに stage と数値の status が出て、token と message は出ない
+  ---
+  duration_ms: 2.618249
+  type: 'test'
+  ...
+# Subtest: webhook の受信で鍵を読めないときは 500 を返し、stage だけをログに残す
+ok 60 - webhook の受信で鍵を読めないときは 500 を返し、stage だけをログに残す
+  ---
+  duration_ms: 0.190982
+  type: 'test'
+  ...
+# Subtest: Scheduler の失敗のログにも stage と status が出る
+ok 61 - Scheduler の失敗のログにも stage と status が出る
+  ---
+  duration_ms: 1.477474
+  type: 'test'
+  ...
+# Subtest: Scheduler の起動で scheduler の鍵を読めないときは、4 本の失敗が stage secrets で残る
+ok 62 - Scheduler の起動で scheduler の鍵を読めないときは、4 本の失敗が stage secrets で残る
+  ---
+  duration_ms: 0.205875
+  type: 'test'
+  ...
+# Subtest: webhook のメッセージの fetch の時間切れは throw し、stage だけをログに残す
+ok 63 - webhook のメッセージの fetch の時間切れは throw し、stage だけをログに残す
+  ---
+  duration_ms: 1.15008
+  type: 'test'
+  ...
+# Subtest: 不正な JSON は署名が合っていても 400 で、キューに保存しない
+ok 64 - 不正な JSON は署名が合っていても 400 で、キューに保存しない
+  ---
+  duration_ms: 0.276929
+  type: 'test'
+  ...
+# Subtest: createPrivateKey が失敗したら 500 で、次の呼び出しで読み直す
+ok 65 - createPrivateKey が失敗したら 500 で、次の呼び出しで読み直す
+  ---
+  duration_ms: 0.378279
+  type: 'test'
+  ...
+# Subtest: code_scanning_alert の closed_by_user と reopened_by_user は ref なしでキューに保存する
+ok 66 - code_scanning_alert の closed_by_user と reopened_by_user は ref なしでキューに保存する
+  ---
+  duration_ms: 0.525647
+  type: 'test'
+  ...
+# Subtest: dispatch が 401 なら token を取り直して 1 回だけやり直す
+ok 67 - dispatch が 401 なら token を取り直して 1 回だけやり直す
+  ---
+  duration_ms: 2.075537
+  type: 'test'
+  ...
+# Subtest: dispatch が 401 を返し続けても、やり直すのは 1 回だけで throw する
+ok 68 - dispatch が 401 を返し続けても、やり直すのは 1 回だけで throw する
+  ---
+  duration_ms: 1.83362
+  type: 'test'
+  ...
+# Subtest: レート制限の後の待機の時間は、retry-after、x-ratelimit-reset、60 秒の順に決める
+ok 69 - レート制限の後の待機の時間は、retry-after、x-ratelimit-reset、60 秒の順に決める
+  ---
+  duration_ms: 0.952848
+  type: 'test'
+  ...
+# Subtest: レート制限のエラーの後は、メッセージの可視性タイムアウトを待機の時間に変更してから throw する
+ok 70 - レート制限のエラーの後は、メッセージの可視性タイムアウトを待機の時間に変更してから throw する
+  ---
+  duration_ms: 2.724246
+  type: 'test'
+  ...
+# Subtest: レート制限以外のエラーの後は、可視性タイムアウトを 0 秒に変更し、すぐに次のメッセージを配信させる
+ok 71 - レート制限以外のエラーの後は、可視性タイムアウトを 0 秒に変更し、すぐに次のメッセージを配信させる
+  ---
+  duration_ms: 3.271084
+  type: 'test'
+  ...
+# Subtest: 可視性タイムアウトの変更に失敗しても、ログに残して dispatch の失敗を throw する
+ok 72 - 可視性タイムアウトの変更に失敗しても、ログに残して dispatch の失敗を throw する
+  ---
+  duration_ms: 1.296786
+  type: 'test'
+  ...
+# Subtest: 2 回目に配信されたメッセージは、GitHub に要求を送信せず、workflow の名前と理由をログに残して完了する
+ok 73 - 2 回目に配信されたメッセージは、GitHub に要求を送信せず、workflow の名前と理由をログに残して完了する
+  ---
+  duration_ms: 0.237521
+  type: 'test'
+  ...
+# Subtest: 形の違うメッセージは、後のメッセージを止めないよう、ログに残して完了する
+ok 74 - 形の違うメッセージは、後のメッセージを止めないよう、ログに残して完了する
+  ---
+  duration_ms: 0.223381
+  type: 'test'
+  ...
+# Subtest: loadSecretsFromSsm は 2 つの値を読み、時間と再試行に上限を付ける
+ok 75 - loadSecretsFromSsm は 2 つの値を読み、時間と再試行に上限を付ける
+  ---
+  duration_ms: 0.291611
+  type: 'test'
+  ...
+# Subtest: loadSecretsFromSsm は値が欠けたら reject し、SDK の失敗はそのまま伝える
+ok 76 - loadSecretsFromSsm は値が欠けたら reject し、SDK の失敗はそのまま伝える
+  ---
+  duration_ms: 0.352281
+  type: 'test'
+  ...
+# Subtest: loadSecretsFromSsm は scheduler の App では秘密鍵だけを読み、webhook の secret を求めない
+ok 77 - loadSecretsFromSsm は scheduler の App では秘密鍵だけを読み、webhook の secret を求めない
+  ---
+  duration_ms: 0.157923
+  type: 'test'
+  ...
+# Subtest: loadSecretsFromSsm は、応答の本文の途中で送信が止まると、取得を中止する
+ok 78 - loadSecretsFromSsm は、応答の本文の途中で送信が止まると、取得を中止する
+  ---
+  duration_ms: 3083.680265
+  type: 'test'
+  ...
+# Subtest: loadSecretsFromSsm は、1 回目の要求に 500 が返ると、再試行して鍵を読む
+ok 79 - loadSecretsFromSsm は、1 回目の要求に 500 が返ると、再試行して鍵を読む
+  ---
+  duration_ms: 32.784898
+  type: 'test'
+  ...
+1..79
+# tests 79
+# suites 0
+# pass 79
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3519.511539

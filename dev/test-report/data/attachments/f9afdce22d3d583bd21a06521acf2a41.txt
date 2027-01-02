@@ -1,0 +1,2 @@
+created: Tracker "[Tracker] security alert — 2026-11-09"
+added: dependabot #7 to new Tracker

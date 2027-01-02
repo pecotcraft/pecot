@@ -1,0 +1,1 @@
+{"id":"933617ed7eb788924186b4ba60bf3af1.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:libs/actions/features/board-sync.feature#ボードに 2 つのリポの Issue があると、設定の 2 番目のリポの Issue は、`owner/repo#N` の形式で出力される","name":"ボードに 2 つのリポの Issue があると、設定の 2 番目のリポの Issue は、`owner/repo#N` の形式で出力される","status":"passed","testResultsByEnv":{"default":"dff08b1316fee777a3ba2cdfeda79dc9"}}

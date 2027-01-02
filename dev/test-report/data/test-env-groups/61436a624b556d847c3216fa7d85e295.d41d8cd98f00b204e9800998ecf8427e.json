@@ -1,0 +1,1 @@
+{"id":"61436a624b556d847c3216fa7d85e295.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:tests/interface/github-ops/project.test.ts#github ops 欄の 削除 に 502 が返っても、ボードに変更が反映されていれば、要求を再送せずに成功する","name":"欄の 削除 に 502 が返っても、ボードに変更が反映されていれば、要求を再送せずに成功する","status":"passed","testResultsByEnv":{"default":"b3234c94e512fc6e0ccb448ee5ec35a0"}}

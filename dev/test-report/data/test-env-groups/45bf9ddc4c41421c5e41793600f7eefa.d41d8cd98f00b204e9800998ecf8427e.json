@@ -1,0 +1,1 @@
+{"id":"45bf9ddc4c41421c5e41793600f7eefa.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_check_ci_result#test_zero_lanes_with_tests_skipped","name":"テストスイートが 0 件で tests が skipped なら、成功で終わる","status":"passed","testResultsByEnv":{"default":"4208d80160d3886bd85676c070acbd6b"}}

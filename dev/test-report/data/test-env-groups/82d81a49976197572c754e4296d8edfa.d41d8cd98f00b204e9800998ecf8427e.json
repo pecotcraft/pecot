@@ -1,0 +1,1 @@
+{"id":"82d81a49976197572c754e4296d8edfa.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/session-show.test.ts#session_show remote に接続できず、開始したブランチの追跡参照も無いと、取得する方法を案内する","name":"remote に接続できず、開始したブランチの追跡参照も無いと、取得する方法を案内する","status":"passed","testResultsByEnv":{"default":"aa1464bcc4cf2ca082a02cc45ef5d86b"}}

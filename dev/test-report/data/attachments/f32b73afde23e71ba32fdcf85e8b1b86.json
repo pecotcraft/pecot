@@ -1,0 +1,37 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "2 item(s) of workflow board-sync are missing or outdated\n  1 item(s) of workflow board-sync could not be checked\n  .github/workflows/pecot-board-sync.yml calls the pecot actions of version 3.0.0, which is older than the version of the plugin\n  update it: call workflow_install with name: \"board-sync\", force: true, then merge it into the default branch\n  variable PECOT_WORKFLOW_APP_CLIENT_ID and secret PECOT_WORKFLOW_APP_PRIVATE_KEY are not set for this repository\n  when the organization already has them, add this repository to their repository access in the settings of the organization (Secrets and variables > Actions)\n  when the organization does not have them, call app_create with repos: [\"acme/demo\"]\n  when the owner of the board is a personal account or differs from the owner of this repository, use a personal access token instead of the GitHub App:\n  set variable PECOT_BOARD_SYNC_USE_PAT to true, and register a personal access token that can write to the board as secret PECOT_BOARD_SYNC_TOKEN (Settings > Secrets and variables > Actions)\n  then start pecot-github-ops.yml with actions_run_trigger (method run_workflow, the default branch as ref, operation workflow-doctor)\n  and pass the JSON of its PECOT_RESULT line to workflow_doctor as reads.settings"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"repo-setting-missing\",\"detail\":\"2 item(s) of workflow board-sync are missing or outdated\\n  1 item(s) of workflow board-sync could not be checked\\n  .github/workflows/pecot-board-sync.yml calls the pecot actions of version 3.0.0, which is older than the version of the plugin\\n  update it: call workflow_install with name: \\\"board-sync\\\", force: true, then merge it into the default branch\\n  variable PECOT_WORKFLOW_APP_CLIENT_ID and secret PECOT_WORKFLOW_APP_PRIVATE_KEY are not set for this repository\\n  when the organization already has them, add this repository to their repository access in the settings of the organization (Secrets and variables > Actions)\\n  when the organization does not have them, call app_create with repos: [\\\"acme/demo\\\"]\\n  when the owner of the board is a personal account or differs from the owner of this repository, use a personal access token instead of the GitHub App:\\n  set variable PECOT_BOARD_SYNC_USE_PAT to true, and register a personal access token that can write to the board as secret PECOT_BOARD_SYNC_TOKEN (Settings > Secrets and variables > Actions)\\n  then start pecot-github-ops.yml with actions_run_trigger (method run_workflow, the default branch as ref, operation workflow-doctor)\\n  and pass the JSON of its PECOT_RESULT line to workflow_doctor as reads.settings\",\"repository\":\"acme/demo\",\"items\":[{\"name\":\".github/workflows/pecot-board-sync.yml\",\"state\":\"ok\"},{\"name\":\"workflow template board-sync\",\"state\":\"outdated\"},{\"name\":\"variable PECOT_WORKFLOW_APP_CLIENT_ID and secret PECOT_WORKFLOW_APP_PRIVATE_KEY, or variable PECOT_BOARD_SYNC_USE_PAT and secret PECOT_BOARD_SYNC_TOKEN\",\"state\":\"missing\"},{\"name\":\"GitHub App installation permissions\",\"state\":\"skipped\"}],\"ready\":false}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "repo-setting-missing",
+    "detail": "2 item(s) of workflow board-sync are missing or outdated\n  1 item(s) of workflow board-sync could not be checked\n  .github/workflows/pecot-board-sync.yml calls the pecot actions of version 3.0.0, which is older than the version of the plugin\n  update it: call workflow_install with name: \"board-sync\", force: true, then merge it into the default branch\n  variable PECOT_WORKFLOW_APP_CLIENT_ID and secret PECOT_WORKFLOW_APP_PRIVATE_KEY are not set for this repository\n  when the organization already has them, add this repository to their repository access in the settings of the organization (Secrets and variables > Actions)\n  when the organization does not have them, call app_create with repos: [\"acme/demo\"]\n  when the owner of the board is a personal account or differs from the owner of this repository, use a personal access token instead of the GitHub App:\n  set variable PECOT_BOARD_SYNC_USE_PAT to true, and register a personal access token that can write to the board as secret PECOT_BOARD_SYNC_TOKEN (Settings > Secrets and variables > Actions)\n  then start pecot-github-ops.yml with actions_run_trigger (method run_workflow, the default branch as ref, operation workflow-doctor)\n  and pass the JSON of its PECOT_RESULT line to workflow_doctor as reads.settings",
+    "repository": "acme/demo",
+    "items": [
+      {
+        "name": ".github/workflows/pecot-board-sync.yml",
+        "state": "ok"
+      },
+      {
+        "name": "workflow template board-sync",
+        "state": "outdated"
+      },
+      {
+        "name": "variable PECOT_WORKFLOW_APP_CLIENT_ID and secret PECOT_WORKFLOW_APP_PRIVATE_KEY, or variable PECOT_BOARD_SYNC_USE_PAT and secret PECOT_BOARD_SYNC_TOKEN",
+        "state": "missing"
+      },
+      {
+        "name": "GitHub App installation permissions",
+        "state": "skipped"
+      }
+    ],
+    "ready": false
+  },
+  "isError": true
+}

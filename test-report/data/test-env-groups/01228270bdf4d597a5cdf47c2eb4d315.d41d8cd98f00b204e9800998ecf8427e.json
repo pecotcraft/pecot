@@ -1,0 +1,1 @@
+{"id":"01228270bdf4d597a5cdf47c2eb4d315.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/githooks-src:features/check-direct-commit.feature#main のブランチでリリースのコミットを作成すると、commit を中止しない","name":"main のブランチでリリースのコミットを作成すると、commit を中止しない","status":"passed","testResultsByEnv":{"default":"77a637ce2f9a196c534f712651a1b1c8"}}

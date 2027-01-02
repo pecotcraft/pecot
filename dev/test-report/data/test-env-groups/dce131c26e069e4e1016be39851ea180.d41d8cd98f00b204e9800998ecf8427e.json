@@ -1,0 +1,1 @@
+{"id":"dce131c26e069e4e1016be39851ea180.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_find_pr_ci_base#test_pull_api_failure","name":"PR の API が失敗すると、取得の失敗の理由を出力する","status":"passed","testResultsByEnv":{"default":"47abe086789a741bea541c099efedb15"}}

@@ -1,0 +1,1 @@
+{"id":"7a7a9f1c4f15c69e7ad9dfc98fef5dd5.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/run-logs.test.ts#jobsOfRun jobs の無い応答は、空の配列を返す","name":"jobs の無い応答は、空の配列を返す","status":"passed","testResultsByEnv":{"default":"28cc89d22a9aa0e117240285fb74235c"}}

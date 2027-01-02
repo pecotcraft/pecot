@@ -1,0 +1,1 @@
+{"id":"357d721f24cf99c21dd01a2767ef12b7.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-pr-check.feature#本文に Issue を閉じる記載が無く、`#12` も読み取っていないと、`#12` の読み取りを案内する","name":"本文に Issue を閉じる記載が無く、`#12` も読み取っていないと、`#12` の読み取りを案内する","status":"passed","testResultsByEnv":{"default":"bc2a931f0eeb1a97624dcec7e2b0339c"}}

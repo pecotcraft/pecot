@@ -1,0 +1,1 @@
+{"id":"4ebc98e3ca5b99b8f105536f88b42f8e.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-visual:test-hooks plugins/pecot-visual/hooks/tests/pre-tool-use-skill.bats#pecot-w: のスキルを呼んでも、pecotv 側では .pecotv/ を作らない","name":"pecot-w: のスキルを呼んでも、pecotv 側では .pecotv/ を作らない","status":"passed","testResultsByEnv":{"default":"70201ce390832b66ee339900e308b1a8"}}

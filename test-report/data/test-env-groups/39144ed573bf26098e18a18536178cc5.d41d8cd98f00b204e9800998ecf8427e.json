@@ -1,0 +1,1 @@
+{"id":"39144ed573bf26098e18a18536178cc5.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/text-rules-src:features/text-rules-external-interface.feature#文書に違反の無い文だけがあると、何も出力せずに終了コード 0 で終了する","name":"文書に違反の無い文だけがあると、何も出力せずに終了コード 0 で終了する","status":"passed","testResultsByEnv":{"default":"633d4205123f4b9b3adaa75522963f3c"}}

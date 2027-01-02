@@ -1,0 +1,20 @@
+/tmp/pecot-doubles-7lDzka/demo $ git rev-parse --show-toplevel
+/tmp/pecot-doubles-7lDzka/demo $ git rev-parse --show-toplevel
+/tmp/pecot-doubles-7lDzka/demo $ git rev-parse --show-toplevel
+/tmp/pecot-doubles-7lDzka/demo $ git remote
+/tmp/pecot-doubles-7lDzka/demo $ git remote get-url origin
+/tmp/pecot-doubles-7lDzka/demo $ git rev-parse --abbrev-ref HEAD
+/tmp/pecot-doubles-7lDzka/demo $ git rev-parse --is-inside-work-tree
+/tmp/pecot-doubles-7lDzka/demo $ git remote
+/tmp/pecot-doubles-7lDzka/demo $ git remote get-url origin
+/tmp/pecot-doubles-7lDzka/demo $ git remote
+/tmp/pecot-doubles-7lDzka/demo $ git remote get-url origin
+/tmp/pecot-doubles-7lDzka/demo $ git rev-parse --absolute-git-dir
+/tmp/pecot-doubles-7lDzka/demo $ git hash-object -w --no-filters -- /tmp/pecot-doubles-7lDzka/demo/before.png
+/tmp/pecot-doubles-7lDzka/demo $ git update-index --add --cacheinfo 100644,1111111111111111111111111111111111111111,before.png
+/tmp/pecot-doubles-7lDzka/demo $ git hash-object -w --no-filters -- /tmp/pecot-doubles-7lDzka/demo/after.png
+/tmp/pecot-doubles-7lDzka/demo $ git update-index --add --cacheinfo 100644,2222222222222222222222222222222222222222,after.png
+/tmp/pecot-doubles-7lDzka/demo $ git write-tree
+/tmp/pecot-doubles-7lDzka/demo $ git commit-tree 6666666666666666666666666666666666666666 -m pr-attach 1wkj2w0q [skip ci]
+/tmp/pecot-doubles-7lDzka/demo $ git push origin 7777777777777777777777777777777777777777:refs/heads/pecot-attach/1wkj2w0q
+/tmp/pecot-doubles-7lDzka/demo $ git update-ref -d refs/remotes/origin/pecot-attach/1wkj2w0q

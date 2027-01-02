@@ -1,0 +1,1 @@
+{"id":"e50cc314618f400ebdf56a15879301d0.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-workflow-test-report.feature#利用者に配布しない ja-writing のテストの結果があると、重大度を minor で表示する","name":"利用者に配布しない ja-writing のテストの結果があると、重大度を minor で表示する","status":"passed","testResultsByEnv":{"default":"50797e4db6d2614e8f3a1f4e3881ca23"}}

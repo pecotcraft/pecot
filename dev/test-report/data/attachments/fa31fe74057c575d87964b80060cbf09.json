@@ -1,0 +1,24 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "_No Ready or Blocked Issues to judge_"
+    },
+    {
+      "type": "text",
+      "text": "{\"issues\":[],\"warnings\":[\"the board has no pecot-status field: no Issue can be judged without its column\"]}"
+    }
+  ],
+  "structuredContent": {
+    "issues": [],
+    "warnings": [
+      "the board has no pecot-status field: no Issue can be judged without its column"
+    ]
+  }
+}

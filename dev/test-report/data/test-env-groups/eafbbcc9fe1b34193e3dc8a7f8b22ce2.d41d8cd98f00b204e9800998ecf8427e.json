@@ -1,0 +1,1 @@
+{"id":"eafbbcc9fe1b34193e3dc8a7f8b22ce2.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/mcp/tests/contract.test.ts#MCP ツール (tools/list) skill_read は失敗した場合に、ok や stdout などの項目を含めず、kind と detail だけを返す","name":"skill_read は失敗した場合に、ok や stdout などの項目を含めず、kind と detail だけを返す","status":"passed","testResultsByEnv":{"default":"49a65737acffea3b8f1a0f01dccde30e"}}

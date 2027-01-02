@@ -1,0 +1,1 @@
+{"id":"6deacd938f9d3101bb0242ad2071bbd8.6eff8435639ba626b04e36616a2e2759","fullName":"tools.ci.tests.test_pages_served#test_fetch_turns_transport_errors_into_none","name":"fetch は、URLError の通信の失敗を status の無い結果にする","status":"passed","testResultsByEnv":{"default":"eda76373a69ae41622f86c40b495fc2b"}}

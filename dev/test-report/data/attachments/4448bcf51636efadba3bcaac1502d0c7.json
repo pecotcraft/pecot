@@ -1,0 +1,57 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "slide_convert: /home/vscode/.cache/pecot/scenario-runs/20270102T144737-50767e9b/work/talk -> /home/vscode/.cache/pecot/scenario-runs/20270102T144737-50767e9b/work/talk.pptx (62ms)"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"slide.convert.done\",\"input\":\"/home/vscode/.cache/pecot/scenario-runs/20270102T144737-50767e9b/work/talk\",\"output\":\"/home/vscode/.cache/pecot/scenario-runs/20270102T144737-50767e9b/work/talk.pptx\",\"durationMs\":61.747931999969296,\"warnings\":[\"element diagnostics were not re-run for 3 steps because their cache was reused\"],\"errors\":[],\"animationTimingRemovedSlides\":0,\"timings\":{\"scan\":4.874973000027239,\"phase1\":37.90747500001453,\"phase2\":0.18881299998611212,\"perSlide\":[{\"key\":\"1\",\"elapsedMs\":0.6382020000019111,\"cache\":\"hit\"},{\"key\":\"2\",\"elapsedMs\":0.4361940000089817,\"cache\":\"hit\"},{\"key\":\"3\",\"elapsedMs\":0.405116000038106,\"cache\":\"hit\"}],\"outer\":{\"cleanBuild\":2.0564399999566376,\"slidevBuild\":0.009637999988626689,\"pipeline\":47.403977999987546,\"mergeAndPostprocess\":12.188859999994747}},\"cache\":{\"enabled\":true,\"hits\":3,\"misses\":0,\"invalidated\":\"none\"}}"
+    }
+  ],
+  "structuredContent": {
+    "event": "slide.convert.done",
+    "input": "/home/vscode/.cache/pecot/scenario-runs/20270102T144737-50767e9b/work/talk",
+    "output": "/home/vscode/.cache/pecot/scenario-runs/20270102T144737-50767e9b/work/talk.pptx",
+    "durationMs": 61.747931999969296,
+    "warnings": [
+      "element diagnostics were not re-run for 3 steps because their cache was reused"
+    ],
+    "errors": [],
+    "animationTimingRemovedSlides": 0,
+    "timings": {
+      "scan": 4.874973000027239,
+      "phase1": 37.90747500001453,
+      "phase2": 0.18881299998611212,
+      "perSlide": [
+        {
+          "key": "1",
+          "elapsedMs": 0.6382020000019111,
+          "cache": "hit"
+        },
+        {
+          "key": "2",
+          "elapsedMs": 0.4361940000089817,
+          "cache": "hit"
+        },
+        {
+          "key": "3",
+          "elapsedMs": 0.405116000038106,
+          "cache": "hit"
+        }
+      ],
+      "outer": {
+        "cleanBuild": 2.0564399999566376,
+        "slidevBuild": 0.009637999988626689,
+        "pipeline": 47.403977999987546,
+        "mergeAndPostprocess": 12.188859999994747
+      }
+    },
+    "cache": {
+      "enabled": true,
+      "hits": 3,
+      "misses": 0,
+      "invalidated": "none"
+    }
+  }
+}

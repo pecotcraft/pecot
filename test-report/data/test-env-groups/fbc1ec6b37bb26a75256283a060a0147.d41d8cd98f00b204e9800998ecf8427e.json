@@ -1,0 +1,1 @@
+{"id":"fbc1ec6b37bb26a75256283a060a0147.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/evidence_create.feature#吹き出しの注記に、赤枠の範囲の項目を記述すると、使用できない項目をエラーで返す","name":"吹き出しの注記に、赤枠の範囲の項目を記述すると、使用できない項目をエラーで返す","status":"passed","testResultsByEnv":{"default":"c919b878801899334d47be6974e27cfb"}}

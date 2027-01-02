@@ -1,0 +1,1 @@
+{"id":"f60820e0d001c6ec3acb28d48f1ba145.5888ae77231bdcb836d880da524a8140","fullName":"tools.ci.tests.test_run_affected_tests#test_failure_with_two_lanes_and_recommendations_reports_both","name":"失敗が 2 件で推奨が続く場合も、2 件とも拾い、推奨は拾わない（static が False の場合）","status":"passed","testResultsByEnv":{"default":"83965e2f71014edb6be1c5c9ed3582bd"}}

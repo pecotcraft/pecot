@@ -1,0 +1,1 @@
+{"id":"348627c369aee171053822c7b9b3fee0.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/living-docs-src:tests/rule-tester.test.ts#runRuleCase ケースとの比較が失敗すると、When を成功、Then を失敗で終了し、同じ例外を投げる","name":"ケースとの比較が失敗すると、When を成功、Then を失敗で終了し、同じ例外を投げる","status":"passed","testResultsByEnv":{"default":"ea5eaa459b474bc407e16c2dcb54faf6"}}

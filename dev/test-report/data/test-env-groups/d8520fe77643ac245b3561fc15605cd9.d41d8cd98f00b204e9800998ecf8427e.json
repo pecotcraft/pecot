@@ -1,0 +1,1 @@
+{"id":"d8520fe77643ac245b3561fc15605cd9.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-hook-common.feature#入力の cwd のディレクトリが存在しないと、`CLAUDE_PROJECT_DIR` のリポジトリを対象にする","name":"入力の cwd のディレクトリが存在しないと、`CLAUDE_PROJECT_DIR` のリポジトリを対象にする","status":"passed","testResultsByEnv":{"default":"f580341d89e08d912402ccdf76e3806a"}}

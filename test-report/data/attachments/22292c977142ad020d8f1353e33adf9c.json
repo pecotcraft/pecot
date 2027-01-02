@@ -1,0 +1,24 @@
+{
+  "arguments": {
+    "instance_ids": [
+      "web-server"
+    ]
+  },
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "instance_ids has an invalid format: web-server"
+      },
+      {
+        "type": "text",
+        "text": "{\"kind\":\"invalid-input\",\"detail\":\"instance_ids has an invalid format: web-server\"}"
+      }
+    ],
+    "structuredContent": {
+      "kind": "invalid-input",
+      "detail": "instance_ids has an invalid format: web-server"
+    },
+    "isError": true
+  }
+}

@@ -1,0 +1,1 @@
+{"id":"c3b759f4db4b68c9ced97a8b9d7d87fb.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/gh-retry.test.ts#runRetryingGh gh を起動できないと、理由を標準エラー出力に返し、終了コード 127 で失敗する","name":"gh を起動できないと、理由を標準エラー出力に返し、終了コード 127 で失敗する","status":"passed","testResultsByEnv":{"default":"6bd09139d3bd7efa080325ab19214c6b"}}

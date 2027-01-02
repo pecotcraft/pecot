@@ -1,0 +1,1 @@
+{"id":"b88133328cf311b9f3e1dae26f1f451a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-project-get.feature#`acme/new` がどのボードにも登録されていないと、設定ファイルへの登録を案内する","name":"`acme/new` がどのボードにも登録されていないと、設定ファイルへの登録を案内する","status":"passed","testResultsByEnv":{"default":"6b48323fef9ddc89de2bf2dfd0df5ea4"}}

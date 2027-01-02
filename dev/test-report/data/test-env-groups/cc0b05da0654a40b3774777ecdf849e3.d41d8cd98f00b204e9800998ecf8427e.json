@@ -1,0 +1,1 @@
+{"id":"cc0b05da0654a40b3774777ecdf849e3.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/core.test.ts#gh-command-check.sh コマンドが gh pr create>out のとき、終了コード 1 で止める","name":"コマンドが gh pr create>out のとき、終了コード 1 で止める","status":"passed","testResultsByEnv":{"default":"af75b6c5f0c270e625de71c98a7b12ee"}}

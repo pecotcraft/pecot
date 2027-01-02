@@ -1,0 +1,1 @@
+{"id":"e00fc6dfb4f29db58b98104ca23f6704.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_pages_provenance#test_closed_pull_request_only_triggers_cleanup","name":"閉じた PR の run は、どの側としても受け付けず、後片付けの対象にする","status":"passed","testResultsByEnv":{"default":"809c0dbbc7df547982872f76848788d7"}}

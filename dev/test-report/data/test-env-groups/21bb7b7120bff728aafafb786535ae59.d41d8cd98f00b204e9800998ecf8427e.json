@@ -1,0 +1,1 @@
+{"id":"21bb7b7120bff728aafafb786535ae59.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_fetch_pr_nx_cache#test_merge_group_base_with_slash","name":"merge_group の base のブランチ名にスラッシュを含んでも、PR 番号を取り出す","status":"passed","testResultsByEnv":{"default":"82dfc41ea998c38c082a28fa6bac38ea"}}

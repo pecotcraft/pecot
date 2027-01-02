@@ -1,0 +1,1 @@
+{"id":"8586e90f18a2b972369ce169f637ed58.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-tools/features/pt-mcp-common.feature#認証情報を設定していない環境でアカウントを確認すると、認証情報の不足を伝えるエラーになる","name":"認証情報を設定していない環境でアカウントを確認すると、認証情報の不足を伝えるエラーになる","status":"passed","testResultsByEnv":{"default":"bd1ffd0beb341a24c805677aa9371cfa"}}

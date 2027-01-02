@@ -1,0 +1,1 @@
+{"id":"4d9315b0c4b6ab6b7837411751d5cb46.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/domain/evidence-xlsx/tests/log-table.test.ts#LogTableMeasure 列の上限を超える表は、表として扱わない","name":"列の上限を超える表は、表として扱わない","status":"passed","testResultsByEnv":{"default":"13f1ac8c22a93c1f47dc46e2e7af63be"}}

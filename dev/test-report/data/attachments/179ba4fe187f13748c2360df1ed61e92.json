@@ -1,0 +1,31 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "=== Projects ==="
+    },
+    {
+      "type": "text",
+      "text": "{\"projects\":[{\"name\":\"ghes.example.com_acme_board_acme\",\"active\":true,\"owner\":\"acme\",\"project_number\":1}],\"warnings\":[\"board is not decided: pecotcraft/pecot is not in any project config\\n  add an entry with \\\"owner\\\": \\\"pecotcraft\\\", \\\"name\\\": \\\"pecot\\\" and \\\"develop_branch\\\" to repositories of the config file of its board: /tmp/pecot-common-pEX5dB/.pecot/config/projects/ghes.example.com_acme_board_acme.json\"]}"
+    }
+  ],
+  "structuredContent": {
+    "projects": [
+      {
+        "name": "ghes.example.com_acme_board_acme",
+        "active": true,
+        "owner": "acme",
+        "project_number": 1
+      }
+    ],
+    "warnings": [
+      "board is not decided: pecotcraft/pecot is not in any project config\n  add an entry with \"owner\": \"pecotcraft\", \"name\": \"pecot\" and \"develop_branch\" to repositories of the config file of its board: /tmp/pecot-common-pEX5dB/.pecot/config/projects/ghes.example.com_acme_board_acme.json"
+    ]
+  }
+}

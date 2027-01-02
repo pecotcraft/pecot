@@ -1,0 +1,1 @@
+error: /tmp/pytest-of-vscode/pytest-0/popen-gw0/test_stops_a_feature_out_of_fo14/plugins/pecot-workflow/features/pw-mcp-sample.feature:16: scenario name '尋ねる' is already used at line 15 (see "書き方" in .claude/rules/test-features.md)

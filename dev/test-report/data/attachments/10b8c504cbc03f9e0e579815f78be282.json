@@ -1,0 +1,31 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "=== Projects ==="
+    },
+    {
+      "type": "text",
+      "text": "{\"projects\":[{\"name\":\"github.com_acme_1\",\"active\":false,\"owner\":\"acme\",\"project_number\":1}],\"warnings\":[\"board is not decided: acme/demo is not in any project config\\n  add an entry with \\\"owner\\\": \\\"acme\\\", \\\"name\\\": \\\"demo\\\" and \\\"develop_branch\\\" to repositories of the config file of its board: /tmp/pecot-common-xG0E1l/.pecot/config/projects/github.com_acme_1.json\"]}"
+    }
+  ],
+  "structuredContent": {
+    "projects": [
+      {
+        "name": "github.com_acme_1",
+        "active": false,
+        "owner": "acme",
+        "project_number": 1
+      }
+    ],
+    "warnings": [
+      "board is not decided: acme/demo is not in any project config\n  add an entry with \"owner\": \"acme\", \"name\": \"demo\" and \"develop_branch\" to repositories of the config file of its board: /tmp/pecot-common-xG0E1l/.pecot/config/projects/github.com_acme_1.json"
+    ]
+  }
+}

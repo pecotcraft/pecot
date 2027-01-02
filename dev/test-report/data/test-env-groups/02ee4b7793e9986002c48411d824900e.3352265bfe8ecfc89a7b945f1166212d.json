@@ -1,0 +1,1 @@
+{"id":"02ee4b7793e9986002c48411d824900e.3352265bfe8ecfc89a7b945f1166212d","fullName":"tools.ci.tests.test_pages_store#test_report_refuses_pr_and_none","name":"レポートを pr の側で保管しようとすると、例外が発生する","status":"passed","testResultsByEnv":{"default":"780a5c99ab38f8ae775681c78ddb82d7"}}

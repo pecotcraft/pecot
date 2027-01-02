@@ -1,0 +1,1 @@
+{"id":"60a0d3360d26306bf78d2c55832b47f7.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-command-dependabot-plans.feature#利用者に配布する依存を更新する PR に version plan が無いと、リリースグループの名前を表示して失敗する","name":"利用者に配布する依存を更新する PR に version plan が無いと、リリースグループの名前を表示して失敗する","status":"passed","testResultsByEnv":{"default":"b54e2716aae7812c09dc4bfe60252897"}}

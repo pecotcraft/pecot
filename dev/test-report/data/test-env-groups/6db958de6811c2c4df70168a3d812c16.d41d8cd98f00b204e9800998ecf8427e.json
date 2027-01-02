@@ -1,0 +1,1 @@
+{"id":"6db958de6811c2c4df70168a3d812c16.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_sandbox_repo#test_create_fails_when_repository_cannot_be_created","name":"create は、リポを作成できないと、何も出力せずに終了コード 1 で終了する","status":"passed","testResultsByEnv":{"default":"f4da2062cd7dde68a181104ad622cf54"}}

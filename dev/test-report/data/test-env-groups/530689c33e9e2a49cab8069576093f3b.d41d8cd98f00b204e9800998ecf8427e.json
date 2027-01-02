@@ -1,0 +1,1 @@
+{"id":"530689c33e9e2a49cab8069576093f3b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/docs-site-src:tests/names.test.ts#項目の名前と names 区切りが違う名前は、語の数の不一致と語彙にない語の 2 件で検証エラーにする","name":"区切りが違う名前は、語の数の不一致と語彙にない語の 2 件で検証エラーにする","status":"passed","testResultsByEnv":{"default":"bd26d9cd5da8e55f403595cbccee0bdc"}}

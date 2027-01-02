@@ -1,0 +1,19 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "unchanged: .github/workflows/pecot-board-sync.yml (workflow template board-sync 7)"
+    },
+    {
+      "type": "text",
+      "text": "{\"path\":\".github/workflows/pecot-board-sync.yml\",\"version\":7,\"installedVersion\":7,\"written\":false,\"upToDate\":true}"
+    }
+  ],
+  "structuredContent": {
+    "path": ".github/workflows/pecot-board-sync.yml",
+    "version": 7,
+    "installedVersion": 7,
+    "written": false,
+    "upToDate": true
+  }
+}

@@ -1,0 +1,1 @@
+{"id":"65fecda07372d029a78c662415a940aa.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/session-start-hook.feature#会話をコンパクションしても、git が追跡している `.pecot/.gitignore` を変更しない","name":"会話をコンパクションしても、git が追跡している `.pecot/.gitignore` を変更しない","status":"passed","testResultsByEnv":{"default":"46c044c06607f8364eba12fc2ff30814"}}

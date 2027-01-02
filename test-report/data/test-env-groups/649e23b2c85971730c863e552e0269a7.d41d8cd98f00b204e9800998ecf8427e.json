@@ -1,0 +1,1 @@
+{"id":"649e23b2c85971730c863e552e0269a7.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/text-rules-src:features/pecot-text-lint.feature#表のセルに 101 字の文があると、違反を報告しない","name":"表のセルに 101 字の文があると、違反を報告しない","status":"passed","testResultsByEnv":{"default":"2319295dd27cb6a909096f34bcd8833c"}}

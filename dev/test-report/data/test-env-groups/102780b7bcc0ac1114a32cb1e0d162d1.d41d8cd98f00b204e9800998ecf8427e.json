@@ -1,0 +1,1 @@
+{"id":"102780b7bcc0ac1114a32cb1e0d162d1.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-project-check.feature#`pecot-lane` に `web` だけがあると、指定された `web` と `api` のうち、`api` を返す","name":"`pecot-lane` に `web` だけがあると、指定された `web` と `api` のうち、`api` を返す","status":"passed","testResultsByEnv":{"default":"b1ac3b2b75bca68b1eeb650d00e86bc2"}}

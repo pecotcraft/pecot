@@ -1,0 +1,1 @@
+{"id":"635d7dd249e94d6f4147f4ad0f3351e1.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:libs/actions/features/pecot-actions-external-interface.feature#ボードに 2 つの欄を作成すると、GitHub が受信する 2 件の作成の要求の間隔が、1 秒以上になる","name":"ボードに 2 つの欄を作成すると、GitHub が受信する 2 件の作成の要求の間隔が、1 秒以上になる","status":"passed","testResultsByEnv":{"default":"092bc30952720330d95182adc06feea4"}}

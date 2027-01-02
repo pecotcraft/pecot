@@ -1,0 +1,24 @@
+{
+  "arguments": {
+    "log_group_name": "pecot-ci-aws-reader-missing",
+    "profile": "pecot"
+  },
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "aws_logs_describe_log_streams failed (resource-not-found). Resource not found. Check the name and region"
+      },
+      {
+        "type": "text",
+        "text": "{\"log\":\"\\naws: [ERROR]: An error occurred (ResourceNotFoundException) when calling the DescribeLogStreams operation: The specified log group does not exist.\\n\",\"kind\":\"resource-not-found\",\"detail\":\"aws_logs_describe_log_streams failed (resource-not-found). Resource not found. Check the name and region\"}"
+      }
+    ],
+    "structuredContent": {
+      "log": "\naws: [ERROR]: An error occurred (ResourceNotFoundException) when calling the DescribeLogStreams operation: The specified log group does not exist.\n",
+      "kind": "resource-not-found",
+      "detail": "aws_logs_describe_log_streams failed (resource-not-found). Resource not found. Check the name and region"
+    },
+    "isError": true
+  }
+}

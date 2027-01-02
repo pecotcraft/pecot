@@ -1,0 +1,3 @@
+warning: could not delete the card of #2: GraphQL query error: Server error '500 Internal Server Error' for url 'http://127.0.0.1:34049/graphql'
+  For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/500
+warning: could not delete the card of #1: the item has no ID

@@ -1,0 +1,1 @@
+{"id":"64ef6a55a72ba013c7b39875f0782d2b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pecot-workflow-external-interface.feature#Issue の読み取りの結果を text の形式で指定しても、structuredContent の形式と同じ結果を返す","name":"Issue の読み取りの結果を text の形式で指定しても、structuredContent の形式と同じ結果を返す","status":"passed","testResultsByEnv":{"default":"1c54eab40d4305ae389e90ff0c2b99ef"}}

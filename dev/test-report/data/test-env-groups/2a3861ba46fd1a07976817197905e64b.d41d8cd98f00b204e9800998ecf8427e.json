@@ -1,0 +1,1 @@
+{"id":"2a3861ba46fd1a07976817197905e64b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/pr-attachment-create.test.ts#pr_attachment_create 起動がレート制限で失敗すると、GitHub に続けて要求を送らずに、確認の案内を warnings に入れる","name":"起動がレート制限で失敗すると、GitHub に続けて要求を送らずに、確認の案内を warnings に入れる","status":"passed","testResultsByEnv":{"default":"be326d32150750f766bb6e898c77b1cc"}}

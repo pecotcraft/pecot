@@ -1,0 +1,1 @@
+{"id":"d3b1aa242d624df88884a14eea572f8c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/workflow_doctor.feature#App の代わりに PAT が登録されているリポジトリでボードの同期の設定を確認すると、App の登録の手順を報告しない","name":"App の代わりに PAT が登録されているリポジトリでボードの同期の設定を確認すると、App の登録の手順を報告しない","status":"passed","testResultsByEnv":{"default":"3584938e24d1ceb812d70acad8847e0d"}}

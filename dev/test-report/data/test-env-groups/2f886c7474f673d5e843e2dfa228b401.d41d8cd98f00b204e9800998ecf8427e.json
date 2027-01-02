@@ -1,0 +1,1 @@
+{"id":"2f886c7474f673d5e843e2dfa228b401.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_pages_store#test_release_rewrite_keeps_dev_and_pr","name":"リリース版を書き換えても、開発版と PR 版は残し、古いファイルは消す","status":"passed","testResultsByEnv":{"default":"dd4fd1fec70606e19b99022088089440"}}

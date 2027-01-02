@@ -1,0 +1,1 @@
+{"id":"dbd11baf89599bd98ab7562b70510518.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/domain/evidence-xlsx/tests/log-table.test.ts#encodeXstring XML で表現できない文字と CR を _xHHHH_ に変え、同じ形の文字列を保護する","name":"XML で表現できない文字と CR を _xHHHH_ に変え、同じ形の文字列を保護する","status":"passed","testResultsByEnv":{"default":"816e640b3c72f72dfc2262cafd680659"}}

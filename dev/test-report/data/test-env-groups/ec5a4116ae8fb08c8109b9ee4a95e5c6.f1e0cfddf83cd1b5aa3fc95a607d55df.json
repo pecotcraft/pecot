@@ -1,0 +1,1 @@
+{"id":"ec5a4116ae8fb08c8109b9ee4a95e5c6.f1e0cfddf83cd1b5aa3fc95a607d55df","fullName":"tools.ci.tests.test_find_pr_ci_base#test_missing_input","name":"QUEUE_HEAD が空だと、入力の不足の理由を出力する","status":"passed","testResultsByEnv":{"default":"3647513bf4ec84440b791d101c0ad46e"}}

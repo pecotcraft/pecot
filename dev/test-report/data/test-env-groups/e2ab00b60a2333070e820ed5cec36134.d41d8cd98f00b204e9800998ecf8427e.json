@@ -1,0 +1,1 @@
+{"id":"e2ab00b60a2333070e820ed5cec36134.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/docs-site-src:tests/validate.test.ts#validateRepository スキルの `.feature` にSKILL.md と同じ文が 2 文目にあると、その状態に応じた検証エラーを返す","name":"スキルの `.feature` にSKILL.md と同じ文が 2 文目にあると、その状態に応じた検証エラーを返す","status":"passed","testResultsByEnv":{"default":"b2965e5bc6cdfdee2a282ce92765c4b2"}}

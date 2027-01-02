@@ -1,0 +1,22 @@
+==> bats /tmp/pytest-of-vscode/pytest-0/popen-gw0/test_failed_test_has_attachmen0/suite/sample.bats
+1..2
+# pecot-description: 判定で落ちるテストです。
+# pecot-attachment: d08a4f2c-3d15-427a-9b79-54c17b57e308-attachment.txt text/plain echo hi（終了コード 0） stdout
+not ok 1 判定で落ちる # in 284 ms
+# (from function `__assert_stream' in file node_modules/bats-assert/src/assert_output.bash, line 244,
+#  from function `assert_output' in file node_modules/bats-assert/src/assert_output.bash, line 125,
+#  in test file suite/sample.bats, line 10)
+#   `assert_output bye' failed
+# 
+# -- output differs --
+# expected : bye
+# actual   : hi
+# --
+# 
+# pecot-description: 終了コードで落ちるテストです。
+# pecot-attachment: 94537c0c-b60a-4420-9c77-29fc844b550d-attachment.txt text/plain echo hi（終了コード 0） stdout
+not ok 2 終了コードで落ちる # in 220 ms
+# (from function `run_attached' in file libs/ci/src/test_report/bats/pecot-bats/load.bash, line 64,
+#  in test file suite/sample.bats, line 15)
+#   `run_attached -1 echo hi' failed, expected exit code 1, got 0
+# hi

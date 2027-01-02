@@ -1,0 +1,1 @@
+{"id":"9b0b45fdb6c250087dec8c33e467e5b5.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/docs-site-src:tests/diff.test.ts#diffGenerated names の語の追加と read_only の削除があると、names のパスを含む差の行を返す","name":"names の語の追加と read_only の削除があると、names のパスを含む差の行を返す","status":"passed","testResultsByEnv":{"default":"cf870cfeb5050bf69665ff97e92bf604"}}

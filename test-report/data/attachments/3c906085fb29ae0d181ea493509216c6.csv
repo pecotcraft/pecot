@@ -1,0 +1,9 @@
+エラー
+認証情報が見つからない
+プロファイルが見つからない
+SSO のトークンの期限が切れている
+InvalidClientTokenId
+UnrecognizedClientException
+AccessDeniedException
+ResourceNotFoundException
+引数の構文に誤りがある

@@ -1,0 +1,1 @@
+{"id":"73ae071b3b44a70b4b3a6b88da56b4c0.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pr_check.feature#ブランチが fork に push されていると、origin に無くても、誤りを案内しない","name":"ブランチが fork に push されていると、origin に無くても、誤りを案内しない","status":"passed","testResultsByEnv":{"default":"b55c9f1f3699547c00b9def11f368345"}}

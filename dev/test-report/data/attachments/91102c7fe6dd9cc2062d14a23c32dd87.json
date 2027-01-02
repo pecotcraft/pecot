@@ -1,0 +1,44 @@
+{
+  "arguments": {
+    "name_prefix": "pecot-ci-aws-reader-",
+    "profile": "pecot"
+  },
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "aws_scheduler_list_schedules succeeded"
+      },
+      {
+        "type": "text",
+        "text": "{\"Schedules\":[{\"Arn\":\"arn:aws:scheduler:ap-southeast-2:821147165936:schedule/default/pecot-ci-aws-reader-expired-credentials\",\"CreationDate\":\"2026-12-28T01:03:24.763000+00:00\",\"GroupName\":\"default\",\"LastModificationDate\":\"2026-12-28T01:03:24.763000+00:00\",\"Name\":\"pecot-ci-aws-reader-expired-credentials\",\"State\":\"ENABLED\",\"Target\":{\"Arn\":\"arn:aws:lambda:ap-southeast-2:821147165936:function:pecot-ci-aws-reader-expired-credentials\"}},{\"Arn\":\"arn:aws:scheduler:ap-southeast-2:821147165936:schedule/default/pecot-ci-aws-reader-schedule\",\"CreationDate\":\"2026-12-21T12:33:21.422000+00:00\",\"GroupName\":\"default\",\"LastModificationDate\":\"2026-12-21T12:33:21.422000+00:00\",\"Name\":\"pecot-ci-aws-reader-schedule\",\"State\":\"DISABLED\",\"Target\":{\"Arn\":\"arn:aws:lambda:ap-southeast-2:821147165936:function:pecot-ci-aws-reader-function\"}}]}"
+      }
+    ],
+    "structuredContent": {
+      "Schedules": [
+        {
+          "Arn": "arn:aws:scheduler:ap-southeast-2:821147165936:schedule/default/pecot-ci-aws-reader-expired-credentials",
+          "CreationDate": "2026-12-28T01:03:24.763000+00:00",
+          "GroupName": "default",
+          "LastModificationDate": "2026-12-28T01:03:24.763000+00:00",
+          "Name": "pecot-ci-aws-reader-expired-credentials",
+          "State": "ENABLED",
+          "Target": {
+            "Arn": "arn:aws:lambda:ap-southeast-2:821147165936:function:pecot-ci-aws-reader-expired-credentials"
+          }
+        },
+        {
+          "Arn": "arn:aws:scheduler:ap-southeast-2:821147165936:schedule/default/pecot-ci-aws-reader-schedule",
+          "CreationDate": "2026-12-21T12:33:21.422000+00:00",
+          "GroupName": "default",
+          "LastModificationDate": "2026-12-21T12:33:21.422000+00:00",
+          "Name": "pecot-ci-aws-reader-schedule",
+          "State": "DISABLED",
+          "Target": {
+            "Arn": "arn:aws:lambda:ap-southeast-2:821147165936:function:pecot-ci-aws-reader-function"
+          }
+        }
+      ]
+    }
+  }
+}

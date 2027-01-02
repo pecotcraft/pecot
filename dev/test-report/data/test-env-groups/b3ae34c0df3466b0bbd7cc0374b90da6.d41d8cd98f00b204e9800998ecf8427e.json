@@ -1,0 +1,1 @@
+{"id":"b3ae34c0df3466b0bbd7cc0374b90da6.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pv-mcp-slide-convert.feature#スライドを追加してから、前回の変換の結果を再利用せずに変換すると、総数を表示するほかのスライドも変換し直す","name":"スライドを追加してから、前回の変換の結果を再利用せずに変換すると、総数を表示するほかのスライドも変換し直す","status":"passed","testResultsByEnv":{"default":"41d8ecc6597d87693c1c4ccc74e2b183"}}

@@ -1,0 +1,1 @@
+{"id":"ee3afc3039bfbcc9660e812b93ae14b8.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/text-rules-src:features/text-rules-data.feature#句点の無い 40 字の行が空行を挟まずに 3 行あると、1 行目に文の長さの違反を報告する","name":"句点の無い 40 字の行が空行を挟まずに 3 行あると、1 行目に文の長さの違反を報告する","status":"passed","testResultsByEnv":{"default":"4aac0c68fb5a2a0ec76b06555e9f9ae6"}}

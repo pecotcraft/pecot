@@ -1,0 +1,1 @@
+{"id":"84bb011c102b1db36b1976761a4b2341.5d76e0101a9f8558bd34d1252a5d1ff9","fullName":".githooks.tests.test_check_test_feature#test_one_existing_feature_passes","name":"bats のファイルに、ある機能を 1 つ指定していると、終了コード 0 で終わる","status":"passed","testResultsByEnv":{"default":"0bbeb8591d2f764eecedf26674da9846"}}

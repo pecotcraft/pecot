@@ -1,0 +1,1 @@
+{"id":"383e19bf292b882350ebad0d37328a46.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_issue_surface_workflow#test_checkout_does_not_persist_credentials","name":"チェックアウトの step は、認証情報を残さない","status":"passed","testResultsByEnv":{"default":"50cbd6d5b5f6ee2cf9bc2148f28c52d2"}}

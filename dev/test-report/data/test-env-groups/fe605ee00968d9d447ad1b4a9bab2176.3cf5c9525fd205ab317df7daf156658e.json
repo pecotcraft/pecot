@@ -1,0 +1,1 @@
+{"id":"fe605ee00968d9d447ad1b4a9bab2176.3cf5c9525fd205ab317df7daf156658e","fullName":".githooks.tests.test_check_test_feature#test_other_forms_are_not_counted","name":"コメントの中の testFeatureは、機能の指定に数えず、失敗で終わる","status":"passed","testResultsByEnv":{"default":"5a0491033efaba17b847664cff555ca4"}}

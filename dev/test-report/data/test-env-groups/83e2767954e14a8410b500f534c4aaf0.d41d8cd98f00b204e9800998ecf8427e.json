@@ -1,0 +1,1 @@
+{"id":"83e2767954e14a8410b500f534c4aaf0.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_dependabot_commit_workflow#test_commit_workflow_stops_before_image_when_app_token_is_missing","name":"dependabot-commit.yml は、App のトークンが無いとき、イメージを載せる前に止まる","status":"passed","testResultsByEnv":{"default":"fa653758221f928fa6bd2e8ca0d63d8b"}}

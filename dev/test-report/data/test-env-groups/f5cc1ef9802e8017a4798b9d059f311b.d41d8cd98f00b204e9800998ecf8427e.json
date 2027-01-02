@@ -1,0 +1,1 @@
+{"id":"f5cc1ef9802e8017a4798b9d059f311b.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_list_test_lanes#test_stack_same_main_calls_nx_once_and_skips_lint","name":"積モードで PR の main と queue の base が同じだと、nx を 1 回だけ呼び、テストスイートは 0 件で lint を飛ばす","status":"passed","testResultsByEnv":{"default":"1a8f3d2442a1856acaca14d6d72548ce"}}

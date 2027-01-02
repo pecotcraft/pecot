@@ -1,0 +1,1 @@
+{"id":"fbd40a0fa00f790784c2d284293785e7.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/mcp/tools/tests/drawio-create.test.ts#drawio_create の文面確認 文章規則の確認自体が失敗した場合は、text-lint-failed で失敗し、ファイルを書き出さない","name":"文章規則の確認自体が失敗した場合は、text-lint-failed で失敗し、ファイルを書き出さない","status":"passed","testResultsByEnv":{"default":"1d96b0d0ceba35354b87a7568ccfec79"}}

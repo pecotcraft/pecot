@@ -1,0 +1,1 @@
+{"id":"82a6b169918ffb62bbb50ca6230a143e.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:packages/pecot-actions/features/pa-action-release-check.feature#重大度が note の code scanning の alert が 1 件だけ残っていても、step は失敗する","name":"重大度が note の code scanning の alert が 1 件だけ残っていても、step は失敗する","status":"passed","testResultsByEnv":{"default":"574fd83a854fedcf30bc44b815a4d0ce"}}

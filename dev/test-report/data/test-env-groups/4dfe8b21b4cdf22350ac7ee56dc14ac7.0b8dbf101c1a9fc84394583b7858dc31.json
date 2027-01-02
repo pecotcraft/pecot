@@ -1,0 +1,1 @@
+{"id":"4dfe8b21b4cdf22350ac7ee56dc14ac7.0b8dbf101c1a9fc84394583b7858dc31","fullName":"tools.ci.tests.test_check_ci_result#test_lint_skip_with_skipped_matrix_job_zero_lanes","name":"lint を飛ばす設定で、checks (hooks) のジョブが skipped でも、テストスイートが 0 件なら成功で終わる","status":"passed","testResultsByEnv":{"default":"bb5f541ab6e882da2d3a712fe1b3be38"}}

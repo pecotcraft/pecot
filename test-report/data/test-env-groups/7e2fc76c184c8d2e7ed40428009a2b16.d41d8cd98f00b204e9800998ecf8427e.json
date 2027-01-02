@@ -1,0 +1,1 @@
+{"id":"7e2fc76c184c8d2e7ed40428009a2b16.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/living-docs-src:tests/eslint-test-description.test.ts#test-description invalid concurrent で修飾したテストも、説明が無ければ止める","name":"concurrent で修飾したテストも、説明が無ければ止める","status":"passed","testResultsByEnv":{"default":"dd70dcee256421b1460ad5947d71b1b3"}}

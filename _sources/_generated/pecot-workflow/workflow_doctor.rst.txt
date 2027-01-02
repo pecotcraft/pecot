@@ -1,0 +1,10 @@
+:iface-id: PW-WORKFLOW-DOCTOR
+:iface-plugin: pecot-workflow
+:iface-kind: MCP
+
+.. index:: workflow_doctor
+
+Check workflow setup
+========================================
+
+.. iface-defs:: pecot-workflow PW-WORKFLOW-DOCTOR

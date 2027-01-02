@@ -1,0 +1,1 @@
+{"id":"143945a7d2169b7cadcaa7f019d9f612.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-common.feature#remote が認証を要求すると、入力を待たずに fetch が失敗する","name":"remote が認証を要求すると、入力を待たずに fetch が失敗する","status":"passed","testResultsByEnv":{"default":"6152a969efd86e7852d7c1cb45af9b77"}}

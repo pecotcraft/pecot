@@ -1,0 +1,1 @@
+{"id":"62355063a817e17a478a74a53bc19e16.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:tools/ci/features/ci-workflow-deploy-board-sync.feature#テスト環境のリポで、失敗の後に更新の成功を通知すると、失敗を知らせる Issue が閉じる","name":"テスト環境のリポで、失敗の後に更新の成功を通知すると、失敗を知らせる Issue が閉じる","status":"broken","testResultsByEnv":{"default":"6e7a4267cba325e0a9ec57c6c13c0920"}}

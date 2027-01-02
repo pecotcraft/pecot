@@ -1,0 +1,1 @@
+{"id":"f3ea6929292b232ddf96760ea14199f5.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/aws_rds_describe_events.feature#直近のイベントを取得すると、DB インスタンス order-db の停止のイベントを返す","name":"直近のイベントを取得すると、DB インスタンス order-db の停止のイベントを返す","status":"passed","testResultsByEnv":{"default":"0156fb71449288b8c05772a70f650547"}}

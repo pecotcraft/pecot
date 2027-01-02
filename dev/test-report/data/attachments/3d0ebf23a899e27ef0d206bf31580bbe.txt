@@ -1,0 +1,4 @@
+ERROR: テストのファイルには、確かめる機能の識別子を 1 つだけ指定してください
+  - tools/ci/tests/sample.bats: 機能の指定がありません
+
+指定の方法は .claude/rules/test-report-labels.md の「機能の指定」にあります。

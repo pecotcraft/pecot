@@ -1,0 +1,1 @@
+{"id":"538739208ee2f81c9733b7fe434756cb.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/test-report-yml.feature#テスト環境に接続するテストスイートの結果が無いと、開発版のテストレポートの作成のときに実行する","name":"テスト環境に接続するテストスイートの結果が無いと、開発版のテストレポートの作成のときに実行する","status":"passed","testResultsByEnv":{"default":"90157baa199bcab3c1ded3800d7e87b3"}}

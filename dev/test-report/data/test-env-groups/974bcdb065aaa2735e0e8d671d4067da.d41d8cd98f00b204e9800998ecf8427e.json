@@ -1,0 +1,1 @@
+{"id":"974bcdb065aaa2735e0e8d671d4067da.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-visual:test-release tools/ci/tests/mcp-publish-common.bats#dry-run での絶対パスの npm キャッシュの opt-in は通る","name":"dry-run での絶対パスの npm キャッシュの opt-in は通る","status":"passed","testResultsByEnv":{"default":"bb31cd762aa1c86dc1daa0a84834ffe7"}}

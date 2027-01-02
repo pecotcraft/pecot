@@ -1,0 +1,1 @@
+{"id":"80b736953c4fcee470caf7606f3e829f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/workflow-doctor.test.ts#workflow_doctor git remote からリポジトリを特定できない ディレクトリだと、git-unresolved の失敗を返す","name":"git remote からリポジトリを特定できない ディレクトリだと、git-unresolved の失敗を返す","status":"passed","testResultsByEnv":{"default":"cfa7880460f282b9dfa956f29ed9c0d8"}}

@@ -1,0 +1,1 @@
+{"id":"7a7190c4c833b7e3ab829646e962991a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-all-test.feature#PR がシステム統合テストのシナリオだけを変更すると、変更したシナリオのテストスイートを実行しない","name":"PR がシステム統合テストのシナリオだけを変更すると、変更したシナリオのテストスイートを実行しない","status":"passed","testResultsByEnv":{"default":"628b778a6f5da3a5ffd1cfde4cacfa17"}}

@@ -1,0 +1,1 @@
+{"id":"3e8520d6ffca4bfcf10f527cdb3e8c7d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/mcp/tools/tests/slide-convert.test.ts#slide_convert 変換の処理が失敗すると、pptx-convert-failed のエラーと診断を返す","name":"変換の処理が失敗すると、pptx-convert-failed のエラーと診断を返す","status":"passed","testResultsByEnv":{"default":"0302afaef04529253df1314c22d05d67"}}

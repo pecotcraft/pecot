@@ -1,0 +1,1 @@
+{"id":"356e3e9a9ab9161f802157f2103e31e2.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/file_lint.feature#文書から違反を検出しないと、エージェントに何も通知しない","name":"文書から違反を検出しないと、エージェントに何も通知しない","status":"passed","testResultsByEnv":{"default":"9a840d218464a021be3b01c26b35a1da"}}

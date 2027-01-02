@@ -1,0 +1,1 @@
+{"id":"226750cb2bf3fad6fb34c6fffec33043.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/githooks-src:features/githooks-hook-repository-layout.feature#ルート直下に `actions/` のディレクトリを追加すると、commit を中止する","name":"ルート直下に `actions/` のディレクトリを追加すると、commit を中止する","status":"passed","testResultsByEnv":{"default":"0336704e04fe1bff3179a3a4e21f1eb2"}}

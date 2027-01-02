@@ -1,0 +1,1 @@
+{"id":"8805ad0e1315ac8cb87b052c27b9d1ff.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-common.feature#直下のリポジトリ `alpha` に remote が無いと、候補をパスだけで返し、directory に指定するように案内する","name":"直下のリポジトリ `alpha` に remote が無いと、候補をパスだけで返し、directory に指定するように案内する","status":"passed","testResultsByEnv":{"default":"d6fe73be5be10d48c3b989eb05ae80b5"}}

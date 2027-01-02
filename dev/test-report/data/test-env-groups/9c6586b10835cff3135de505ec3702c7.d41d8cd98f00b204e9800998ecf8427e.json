@@ -1,0 +1,1 @@
+{"id":"9c6586b10835cff3135de505ec3702c7.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-pr-restack.feature#子の PR のマージ先が親のブランチのままだと、マージ先を `main` に変更して保存し直すように案内する","name":"子の PR のマージ先が親のブランチのままだと、マージ先を `main` に変更して保存し直すように案内する","status":"passed","testResultsByEnv":{"default":"ec95532ecddf0481942cb6721a1ab446"}}

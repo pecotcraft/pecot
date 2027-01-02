@@ -1,0 +1,1 @@
+{"id":"7602ac166b758fbba13f54ce7570b7c7.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-external-interface.feature#2 つのテストスイートの結果の commit が main に無いと、両方のテストスイートを表示して失敗する","name":"2 つのテストスイートの結果の commit が main に無いと、両方のテストスイートを表示して失敗する","status":"passed","testResultsByEnv":{"default":"2e1a6d9851f01176b02fd4754bf8b903"}}

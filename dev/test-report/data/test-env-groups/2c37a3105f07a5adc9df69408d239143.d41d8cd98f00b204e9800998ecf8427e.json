@@ -1,0 +1,1 @@
+{"id":"2c37a3105f07a5adc9df69408d239143.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/integration/infra/evidence-log.test.ts#analyzeLog と readLog — ポジティブなテストケース 行の途中の CR は行を分けず、値に残す","name":"行の途中の CR は行を分けず、値に残す","status":"passed","testResultsByEnv":{"default":"3f59752876f0b29aa1e8d6e9dfa4a163"}}

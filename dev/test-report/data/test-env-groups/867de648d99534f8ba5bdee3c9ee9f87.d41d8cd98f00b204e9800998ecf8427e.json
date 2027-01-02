@@ -1,0 +1,1 @@
+{"id":"867de648d99534f8ba5bdee3c9ee9f87.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-pr-attachment-create.feature#名前が日本語の画像 `画面.png` を添付すると、`画面.png` を送信せずに、名前に使用できる文字を返す","name":"名前が日本語の画像 `画面.png` を添付すると、`画面.png` を送信せずに、名前に使用できる文字を返す","status":"passed","testResultsByEnv":{"default":"1d3aa0d933c9d8cd109085c29d162a06"}}

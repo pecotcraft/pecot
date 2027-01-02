@@ -1,0 +1,1 @@
+{"id":"140cebc10574bb4ad374d01bf90471e9.45d1637319524145e1d7c65ba59ad3a6","fullName":"libs.ci.tests.test_nx_affected_mapping#test_outside_scenario_lanes_read_only_their_inputs","name":"plugins/pecot-tools/cli/src/main.ts は、テスト環境につなぐテストスイートのうち、期待するものの inputs にだけ含まれる","status":"passed","testResultsByEnv":{"default":"0b09afb01db86cc9ee5e0537e71b6400"}}

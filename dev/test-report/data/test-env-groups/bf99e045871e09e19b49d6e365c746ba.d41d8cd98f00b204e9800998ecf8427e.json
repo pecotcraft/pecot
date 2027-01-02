@@ -1,0 +1,1 @@
+{"id":"bf99e045871e09e19b49d6e365c746ba.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:features/pa-workflow-common.feature#Claude Code の OAuth トークンを登録して PR を作成しても、pecot の action は、そのトークンを受け取らない","name":"Claude Code の OAuth トークンを登録して PR を作成しても、pecot の action は、そのトークンを受け取らない","status":"passed","testResultsByEnv":{"default":"12cb4085cdf45a35a4678a4a3b060e2f"}}

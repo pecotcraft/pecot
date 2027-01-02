@@ -1,0 +1,2 @@
+==> npm pack
+ERROR: npm pack が tgz を作りませんでした: /tmp/tmp.JaPVZo89aR/pecot-tools-mcp-1.2.3.tgz

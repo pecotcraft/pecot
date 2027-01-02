@@ -1,0 +1,1 @@
+{"id":"a3f845f854b442108df9ab0f9da51923.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_pages_workflows#test_side_builds_nothing_for_closed_and_fork_pull_requests","name":"閉じた PR とフォークの PR では、サイトをビルドしない","status":"passed","testResultsByEnv":{"default":"943b1ba459787737558e6913d6bc5689"}}

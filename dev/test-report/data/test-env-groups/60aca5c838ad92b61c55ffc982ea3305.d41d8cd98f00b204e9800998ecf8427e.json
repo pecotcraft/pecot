@@ -1,0 +1,1 @@
+{"id":"60aca5c838ad92b61c55ffc982ea3305.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-common.feature#セッションのディレクトリがリポジトリのサブディレクトリだと、リポジトリのルートの設定を返す","name":"セッションのディレクトリがリポジトリのサブディレクトリだと、リポジトリのルートの設定を返す","status":"passed","testResultsByEnv":{"default":"7557d88dcd9bff45e6df91e15f8022fb"}}

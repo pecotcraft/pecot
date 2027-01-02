@@ -1,0 +1,1 @@
+{"id":"1893087494dba7a19effde6e0310fdb2.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_pecot_open_rc#test_pc_sends_rc_to_every_new_pane","name":"`pecot-open.sh --rc` を新しいセッションで実行すると、既定のレイアウトのペインに `pecot-rc.sh` を送る","status":"passed","testResultsByEnv":{"default":"d29e91fe4f7ccda598d71303a001e6eb"}}

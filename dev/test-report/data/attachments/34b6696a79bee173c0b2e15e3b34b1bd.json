@@ -1,0 +1,7 @@
+[
+  "ci:test-features",
+  "ci:test-features-github",
+  "pecot-tools:test-features",
+  "pecot-tools:test-features-aws",
+  "pecot-tools:test-mcp"
+]

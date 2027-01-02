@@ -1,0 +1,1 @@
+{"id":"22d722859a001eeb141d6869a37f1187.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-cli:tests/integration/aws-sso-login.test.ts#aws_sso_login SSO の設定がない profile でログインを開始すると、auth-missing を返す","name":"SSO の設定がない profile でログインを開始すると、auth-missing を返す","status":"passed","testResultsByEnv":{"default":"32e41b5b0dc5302051af2c1ab9566d40"}}

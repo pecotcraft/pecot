@@ -1,0 +1,1 @@
+{"id":"33b3bc2ac509c961ed0cbc7e0ccfe766.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/project-activate.test.ts#project_activate 旧い名前の進行の欄だけがあるボードも、初期化済みとして同期する","name":"旧い名前の進行の欄だけがあるボードも、初期化済みとして同期する","status":"passed","testResultsByEnv":{"default":"6c49edb13fad8adee70431ecdc7c155a"}}

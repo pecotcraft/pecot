@@ -1,0 +1,1 @@
+{"id":"0f2de4b41dd75ce9e22e093077b971ee.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:features/workflow-core-data.feature#マージされた PR のブランチの名前が feat/387-x だと、ブランチの名前から Issue を決定しない","name":"マージされた PR のブランチの名前が feat/387-x だと、ブランチの名前から Issue を決定しない","status":"passed","testResultsByEnv":{"default":"50e516132b8df05fb13ad958b6ad0fb6"}}

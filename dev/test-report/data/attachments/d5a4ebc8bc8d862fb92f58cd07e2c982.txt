@@ -1,0 +1,1 @@
+error: pecotcraft/pecot-ci-tmp-700-2-1 を作成できない: gh: Validation Failed (HTTP 422)

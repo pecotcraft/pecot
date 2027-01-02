@@ -1,0 +1,1 @@
+{"id":"a458928aff8d83c73db4c8dcc571766b.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_bats_report#test_severity_overrides_only_that_test","name":"@test の本体で severity を呼ぶと、その @test だけ書いた段階になる","status":"passed","testResultsByEnv":{"default":"7deb13048b01e318669abc386765ab64"}}

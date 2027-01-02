@@ -1,0 +1,1 @@
+{"id":"6bf4614a5db53071ae06c95e44557acc.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/sandbox-token.test.ts#sandboxTokenSource permissions を渡すと、その権限だけに限定したトークンを作る","name":"permissions を渡すと、その権限だけに限定したトークンを作る","status":"passed","testResultsByEnv":{"default":"0da690d3d568b3c733cfd05f983d5a0a"}}

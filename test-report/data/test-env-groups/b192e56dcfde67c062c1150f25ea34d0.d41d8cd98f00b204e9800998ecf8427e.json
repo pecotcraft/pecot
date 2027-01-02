@@ -1,0 +1,1 @@
+{"id":"b192e56dcfde67c062c1150f25ea34d0.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/session_finish.feature#メインの worktree で片付けると、開発ブランチの `main` をチェックアウトする","name":"メインの worktree で片付けると、開発ブランチの `main` をチェックアウトする","status":"passed","testResultsByEnv":{"default":"5bd605601753db7a7dab0bcadc98dade"}}

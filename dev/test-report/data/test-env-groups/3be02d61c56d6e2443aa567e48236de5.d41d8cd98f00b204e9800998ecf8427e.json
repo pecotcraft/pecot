@@ -1,0 +1,1 @@
+{"id":"3be02d61c56d6e2443aa567e48236de5.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/infra/github/tests/client.test.ts#初期化の URL GHE.com の host（octocorp.ghe.com）は https://api.<サブドメイン>.ghe.com","name":"GHE.com の host（octocorp.ghe.com）は https://api.<サブドメイン>.ghe.com","status":"passed","testResultsByEnv":{"default":"424c81077e4b1049e708bd9306b6a9dc"}}

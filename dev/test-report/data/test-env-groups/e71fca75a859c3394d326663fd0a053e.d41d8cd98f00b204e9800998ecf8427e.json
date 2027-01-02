@@ -1,0 +1,1 @@
+{"id":"e71fca75a859c3394d326663fd0a053e.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-common.feature#環境変数 `GIT_ASKPASS` に、認証の情報を自動で返すプログラムだけがあると、fetch が失敗する","name":"環境変数 `GIT_ASKPASS` に、認証の情報を自動で返すプログラムだけがあると、fetch が失敗する","status":"passed","testResultsByEnv":{"default":"ae17aa767c8f8af613ac9bab593d39da"}}

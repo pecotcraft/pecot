@@ -1,0 +1,1 @@
+{"id":"a1394790a29aa88be120152d387e202c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-all-migration.feature#git に追加していないファイルが pecot-tools にあると、ファイルのパスを表示して失敗する","name":"git に追加していないファイルが pecot-tools にあると、ファイルのパスを表示して失敗する","status":"passed","testResultsByEnv":{"default":"27ec96253cd6251e232157bd91cd4e4f"}}

@@ -1,0 +1,1 @@
+{"id":"f2e41a7bcc1ace77722b0620ef29f893.e73b21b52686c59595ef3bf91116556b","fullName":"tools.ci.tests.test_sandbox_repo#test_create_fails_after_three_resends","name":"create は、blobの作成に 502 が返り続けると、3 回再送した後に、作成できなかったものとステータスコードを出力して失敗する","status":"passed","testResultsByEnv":{"default":"4eb2bc66bcc662ddf566228bb2c47396"}}

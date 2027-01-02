@@ -1,0 +1,1 @@
+{"id":"8bbd6712486bb539f33eb551c8893e28.d41d8cd98f00b204e9800998ecf8427e","fullName":".githooks.tests.test_check_tool_files#test_total_is_counted_per_plugin","name":"総数は、テストと同じプラグインの定義だけから計算する","status":"passed","testResultsByEnv":{"default":"9b24c009e3b8bdc413fe1bd62cd14989"}}

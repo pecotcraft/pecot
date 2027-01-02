@@ -1,0 +1,1 @@
+{"id":"df40ad839b8e333caaaa573404e9ae8f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/living-docs-src:tests/allure-reporter.test.ts#osName どちらの os-release も存在しない ときは、OS の種類と版をつないだ値を返す","name":"どちらの os-release も存在しない ときは、OS の種類と版をつないだ値を返す","status":"passed","testResultsByEnv":{"default":"a45dd9d51c61936c0e9977f85db7ac7d"}}

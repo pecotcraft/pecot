@@ -1,0 +1,1 @@
+{"id":"8a78087e34049bfb7d825245d7f21442.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-visual:test-release tools/ci/tests/audit-mcp-dist.bats#例外リストが 1 件不足していると、残る advisory で中止する","name":"例外リストが 1 件不足していると、残る advisory で中止する","status":"passed","testResultsByEnv":{"default":"29eea01b72f0f8fac0c741063a9d2731"}}

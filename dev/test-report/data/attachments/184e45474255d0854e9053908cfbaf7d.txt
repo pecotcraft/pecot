@@ -1,0 +1,4 @@
+==> bats /tmp/pytest-of-vscode/pytest-0/popen-gw3/test_feature_comes_from_file_t0/suite/sample.bats
+1..1
+# pecot-description: 例のテストです。
+ok 1 例 # in 197 ms

@@ -1,0 +1,1 @@
+{"id":"6d8d98b7d2f5512fce098ca97948fedb.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:features/pa-all-information-security.feature#PR をマージすると、Issue を閉じる処理は Issue の書き込み、ボードの同期はボードの書き込みに必要な権限だけを受け取る","name":"PR をマージすると、Issue を閉じる処理は Issue の書き込み、ボードの同期はボードの書き込みに必要な権限だけを受け取る","status":"passed","testResultsByEnv":{"default":"c7ff9652d8ad3e91e6336ba71fbc979b"}}

@@ -1,0 +1,1 @@
+{"id":"4eb77fe60c387e46258c66fd4b7cda31.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_pages_previews#test_skips_commits_that_already_have_the_status","name":"成功のステータスが付いているコミットには、送信しない","status":"passed","testResultsByEnv":{"default":"b10d11ec88fe9a303e781d652a76476a"}}

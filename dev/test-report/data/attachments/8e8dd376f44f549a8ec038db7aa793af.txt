@@ -1,0 +1,5 @@
+::add-mask::token-of-the-workflow
+::error::exit code 1
+count: open Dependabot alerts: 0
+count: open code scanning alerts: 0
+error: could not check secret scanning: acme/demo: secret scanning: GitHub API error: 503 Service Unavailable

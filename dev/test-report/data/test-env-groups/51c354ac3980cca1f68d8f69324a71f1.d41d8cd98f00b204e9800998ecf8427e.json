@@ -1,0 +1,1 @@
+{"id":"51c354ac3980cca1f68d8f69324a71f1.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pv-mcp-file-validate.feature#検証の結果が 3000 バイトを超えると、上限までの結果と、省略した違反の件数を通知する","name":"検証の結果が 3000 バイトを超えると、上限までの結果と、省略した違反の件数を通知する","status":"passed","testResultsByEnv":{"default":"5af0619cc1124dbb1a01e2f06f863343"}}

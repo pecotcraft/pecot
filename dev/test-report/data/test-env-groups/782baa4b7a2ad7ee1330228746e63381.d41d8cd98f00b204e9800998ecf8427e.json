@@ -1,0 +1,1 @@
+{"id":"782baa4b7a2ad7ee1330228746e63381.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:features/pa-workflow-common.feature#Claude Code の OAuth トークンだけを登録して PR を作成すると、そのトークンでレビューが実行される","name":"Claude Code の OAuth トークンだけを登録して PR を作成すると、そのトークンでレビューが実行される","status":"passed","testResultsByEnv":{"default":"1cd8f75f9741e687eb3a89f775559bec"}}

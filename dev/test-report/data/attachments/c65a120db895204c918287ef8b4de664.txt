@@ -1,0 +1,3 @@
+warning: board is not decided: acme/demo is in 2 project configs, and none of them is active
+  call project_activate with project: <NAME>
+  available: github.com_acme_1, github.com_acme_2

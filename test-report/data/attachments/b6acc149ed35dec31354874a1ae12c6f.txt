@@ -1,0 +1,8 @@
+==> npm pack
+==> tgz: pecot-tools-mcp-1.2.3.tgz
+==> tgz の中身（1 ファイル）
+    package.json
+==> gh release view pecot-tools-v1.2.3 -R acme-labs/example-repo
+==> gh release upload pecot-tools-v1.2.3 pecot-tools-mcp-1.2.3.tgz --clobber -R acme-labs/example-repo
+==> gh workflow run publish-npm.yml -f tag=pecot-tools-v1.2.3 --ref pecot-tools-v1.2.3 -R acme-labs/example-repo
+==> @pecot/tools-mcp v1.2.3 を Release に添え、publish-npm.yml を起動しました (acme-labs/example-repo)

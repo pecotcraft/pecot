@@ -1,0 +1,1 @@
+{"id":"05e7bc0be4dbf8c9564955655e9f4592.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_pages_verify#test_release_report_is_downloaded_checked_and_output","name":"リリース版のレポートの run は、artifact をダウンロードして検証し、結果を出力する","status":"passed","testResultsByEnv":{"default":"e4ee181bc6163f72e3f5792a89a0cb94"}}

@@ -1,0 +1,1 @@
+{"id":"78b8d2154e1ed4e2411a154b92e390bf.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_report_generate#test_real_allure_groups_stability_by_product","name":"本物の allure で、安定性のグラフの項目の名前に、製品の名前と識別子を表示する","status":"passed","testResultsByEnv":{"default":"7bbb3bd9ea1f39e4bb1de8f165c60f66"}}

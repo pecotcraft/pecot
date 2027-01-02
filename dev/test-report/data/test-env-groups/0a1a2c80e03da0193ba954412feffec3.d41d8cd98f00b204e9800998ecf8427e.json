@@ -1,0 +1,1 @@
+{"id":"0a1a2c80e03da0193ba954412feffec3.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/commands/tests/check-reads.test.ts#stackUndecidedHint マージ済みの PR と、マージ先のブランチの PR のとき、足りない読み取りの案内を返す","name":"マージ済みの PR と、マージ先のブランチの PR のとき、足りない読み取りの案内を返す","status":"passed","testResultsByEnv":{"default":"fa435419b99ac9799bb217662382fb19"}}

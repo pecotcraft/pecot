@@ -1,0 +1,1 @@
+{"id":"cdbe138c12cf59b713649c8766c0db13.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-issue-judge.feature#前提の Issue が閉じていて、マージ済みの PR を読み取っていないと、PR の読み取りを案内する","name":"前提の Issue が閉じていて、マージ済みの PR を読み取っていないと、PR の読み取りを案内する","status":"passed","testResultsByEnv":{"default":"7b1c31b6ec99b6ee1d3540d7f1aa3a47"}}

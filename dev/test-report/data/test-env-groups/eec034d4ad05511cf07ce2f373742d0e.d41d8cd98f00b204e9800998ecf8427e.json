@@ -1,0 +1,1 @@
+{"id":"eec034d4ad05511cf07ce2f373742d0e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/infra/tests/pr-status.test.ts#checksOf に、失敗を許可するチェックを指定する 許可した check run の結論が cancelled と、状態を SUCCESS にまとめる","name":"許可した check run の結論が cancelled と、状態を SUCCESS にまとめる","status":"passed","testResultsByEnv":{"default":"f0d94b6db674faa128bf27217b7dea5c"}}

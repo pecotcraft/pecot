@@ -1,0 +1,24 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "pr-attach stopped: the run did not finish within 600 seconds: https://github.com/acme/app/actions/runs/101\n  the run is still in progress, and the images can still be attached later"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"github-api\",\"detail\":\"pr-attach stopped: the run did not finish within 600 seconds: https://github.com/acme/app/actions/runs/101\\n  the run is still in progress, and the images can still be attached later\",\"attached\":[]}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "github-api",
+    "detail": "pr-attach stopped: the run did not finish within 600 seconds: https://github.com/acme/app/actions/runs/101\n  the run is still in progress, and the images can still be attached later",
+    "attached": []
+  },
+  "isError": true
+}

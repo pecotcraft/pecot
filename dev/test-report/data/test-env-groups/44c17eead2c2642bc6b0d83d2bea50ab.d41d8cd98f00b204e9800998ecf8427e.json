@@ -1,0 +1,1 @@
+{"id":"44c17eead2c2642bc6b0d83d2bea50ab.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/mcp/tools/tests/drawio-export.test.ts#drawio_export icons_dir が空文字なら、invalid-path で弾き、missing-icons-root は返さない","name":"icons_dir が空文字なら、invalid-path で弾き、missing-icons-root は返さない","status":"passed","testResultsByEnv":{"default":"390963ace51d932d68b9660f9bc66f21"}}

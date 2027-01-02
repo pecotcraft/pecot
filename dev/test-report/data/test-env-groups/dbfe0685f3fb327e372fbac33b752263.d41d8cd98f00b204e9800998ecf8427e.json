@@ -1,0 +1,1 @@
+{"id":"dbfe0685f3fb327e372fbac33b752263.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pv-command-pecot-text-lint.feature#箇条書きの項目の HTML のコメントに `✅ 完了` があると、違反を報告しない","name":"箇条書きの項目の HTML のコメントに `✅ 完了` があると、違反を報告しない","status":"passed","testResultsByEnv":{"default":"35f739b63b442d79b87d74246a5f1fb7"}}

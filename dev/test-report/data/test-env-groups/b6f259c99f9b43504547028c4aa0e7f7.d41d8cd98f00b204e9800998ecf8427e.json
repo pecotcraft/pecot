@@ -1,0 +1,1 @@
+{"id":"b6f259c99f9b43504547028c4aa0e7f7.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-tools/features/pt-mcp-common.feature#期限の切れた一時的な認証情報でアカウントを確認すると、認証情報の期限切れを伝えるエラーになる","name":"期限の切れた一時的な認証情報でアカウントを確認すると、認証情報の期限切れを伝えるエラーになる","status":"passed","testResultsByEnv":{"default":"9515c5784df9d1a53fb89fc1ec95bdcb"}}

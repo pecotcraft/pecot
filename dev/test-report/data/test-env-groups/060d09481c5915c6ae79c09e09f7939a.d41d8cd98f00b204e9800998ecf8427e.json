@@ -1,0 +1,1 @@
+{"id":"060d09481c5915c6ae79c09e09f7939a.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_report_generate#test_requirement_counts_read_both_forms_of_requirement_ids","name":"要件ごとの結果の数には、2 つの形の要件の識別子だけを数える","status":"passed","testResultsByEnv":{"default":"9618d7a0e6c047a1602e9a0c03b255a0"}}

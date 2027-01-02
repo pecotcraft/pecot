@@ -1,0 +1,23 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "restacking feat/demo/12 onto main would remove commits that are not merged into main:\n  7777777 added\n  ask the user whether to keep these commits in feat/demo/12\n  to keep them: git rebase --onto 6666666666666666666666666666666666666666 1111111111111111111111111111111111111111\n  to remove them: git rebase --onto 6666666666666666666666666666666666666666 7777777777777777777777777777777777777777\n  then call pr_restack"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"pr-state\",\"detail\":\"restacking feat/demo/12 onto main would remove commits that are not merged into main:\\n  7777777 added\\n  ask the user whether to keep these commits in feat/demo/12\\n  to keep them: git rebase --onto 6666666666666666666666666666666666666666 1111111111111111111111111111111111111111\\n  to remove them: git rebase --onto 6666666666666666666666666666666666666666 7777777777777777777777777777777777777777\\n  then call pr_restack\"}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "pr-state",
+    "detail": "restacking feat/demo/12 onto main would remove commits that are not merged into main:\n  7777777 added\n  ask the user whether to keep these commits in feat/demo/12\n  to keep them: git rebase --onto 6666666666666666666666666666666666666666 1111111111111111111111111111111111111111\n  to remove them: git rebase --onto 6666666666666666666666666666666666666666 7777777777777777777777777777777777777777\n  then call pr_restack"
+  },
+  "isError": true
+}

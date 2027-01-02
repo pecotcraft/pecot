@@ -1,0 +1,1 @@
+{"id":"dcfc56037748adeb70155938661604df.3b44c10d9bb79c74a55a197b775e4930","fullName":"tools.ci.tests.test_ci_report_results#test_check_results_fails_without_results","name":"結果が 1 件あるのとき、結果を確認する step は終了コード 0 で終わる","status":"passed","testResultsByEnv":{"default":"e8a1c9c6379ce5df4f946aa4f2addeeb"}}

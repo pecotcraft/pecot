@@ -1,0 +1,1 @@
+WARNING: 機能の識別子が無いテストの結果が 3 件あります: alpha-test-hooks-0-result.json, beta-test-0-result.json, beta-test-old-0-result.json

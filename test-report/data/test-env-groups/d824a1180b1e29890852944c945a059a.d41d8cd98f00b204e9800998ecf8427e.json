@@ -1,0 +1,1 @@
+{"id":"d824a1180b1e29890852944c945a059a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pre-tool-use-hook.feature#リポジトリ `owner/repo` を指定して `gh` で Issue を作成すると、拒否する","name":"リポジトリ `owner/repo` を指定して `gh` で Issue を作成すると、拒否する","status":"passed","testResultsByEnv":{"default":"e3be41a468f1054c80f1a58a6ad2cecb"}}

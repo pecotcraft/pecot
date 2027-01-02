@@ -1,0 +1,10 @@
+:iface-id: PA-REVIEW-FINISH
+:iface-plugin: pecot-actions
+:iface-kind: Action
+
+.. index:: pecotcraft/pecot/actions/review-finish
+
+review finish
+==========================
+
+.. iface-defs:: pecot-actions PA-REVIEW-FINISH

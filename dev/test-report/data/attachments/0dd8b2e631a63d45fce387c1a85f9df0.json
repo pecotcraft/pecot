@@ -1,0 +1,18 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "no images can be placed (all 2 items excluded)"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"evidence.create.error\",\"kind\":\"no-valid-images\",\"detail\":\"no images can be placed (all 2 items excluded)\"}"
+    }
+  ],
+  "structuredContent": {
+    "event": "evidence.create.error",
+    "kind": "no-valid-images",
+    "detail": "no images can be placed (all 2 items excluded)"
+  },
+  "isError": true
+}

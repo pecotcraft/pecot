@@ -1,0 +1,1 @@
+{"id":"aa34d7d3607ae9e66643a30cc7da6b05.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/infra/tests/config-store.test.ts#listAllConfigs 設定が 1 つも無い場合は、空の配列を返す","name":"設定が 1 つも無い場合は、空の配列を返す","status":"passed","testResultsByEnv":{"default":"147b157d2380bcb653d28bf2d5e8d66a"}}

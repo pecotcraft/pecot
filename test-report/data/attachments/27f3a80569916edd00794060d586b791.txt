@@ -1,0 +1,1 @@
+scenario-runs: コマンドが違います。使い方: scenario-runs list|select [--project <nx project>]... | allure --project <nx project> --out <dir> | prune

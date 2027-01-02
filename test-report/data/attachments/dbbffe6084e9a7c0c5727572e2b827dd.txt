@@ -1,0 +1,8 @@
+==> @pecot/visual-mcp 配布ツリーを構築 (version=1.2.3 / dry-run=false)
+specifier 書き換え: 33 ファイル
+manifest 生成: @pecot/visual-mcp@1.2.3 / deps 27 件
+==> npm レジストリから依存を解決し、配布ツリーに同梱
+==> 配布ツリーの指紋: 0b89e8710cfd7086689c7824daa359df6eb7c08899471d39b3e1ff180f88c706
+ERROR: 監査した依存ツリーと配布ツリーが一致しません（監査 ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff / 配布 0b89e8710cfd7086689c7824daa359df6eb7c08899471d39b3e1ff180f88c706）。
+       次を実行すると、脆弱性を確認し直して、tgz を Release に添付します。
+       gh workflow run attach-mcp-tgz.yml -f tag=pecot-visual-v1.2.3 --ref main -R acme-labs/example-repo

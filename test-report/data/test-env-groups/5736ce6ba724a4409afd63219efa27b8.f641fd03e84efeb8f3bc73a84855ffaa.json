@@ -1,0 +1,1 @@
+{"id":"5736ce6ba724a4409afd63219efa27b8.f641fd03e84efeb8f3bc73a84855ffaa","fullName":"libs.ci.tests.test_sandbox_repo#test_create_resends_after_transient_error","name":"create は、ボードの読み取りに GraphQL の一時的なエラーが 1 回返ると、同じ要求を 1 秒後に再送して作成を完了する","status":"passed","testResultsByEnv":{"default":"0909bb4261228ca50ac77b4f1a396fca"}}

@@ -1,0 +1,11 @@
+==> 再監査: HEAD に pecot-tools-v6.0.3 があるため監査する
+==> 監査先の advisory 応答を確認 (canary minimist)
+==> 配布ツリーの依存を解決 (npm install --package-lock-only)
+==> 配布ツリーの依存を監査 (registry http://127.0.0.1:36015)
+配布ツリー: 4 パッケージ / critical 0 / high 0 / moderate 0 / low 0 / info 0 / 例外 0 件 / 指紋 366405dbedf423431c44b91f06e115242720fb40fe3430000b75d5504bc1b530
+registry http://127.0.0.1:36015
+配布ツリー: 4 パッケージ / critical 0 / high 0 / moderate 0 / low 0 / info 0 / 例外 0 件 / 指紋 366405dbedf423431c44b91f06e115242720fb40fe3430000b75d5504bc1b530
+registry http://127.0.0.1:36015
+配布ツリーの例外未適用: GHSA-fc5q-39xc-vjpf picomatch
+配布ツリーの例外未適用: GHSA-fc5q-39xc-vjpf picomatch
+==> 監査 pass（high 以上なし）

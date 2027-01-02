@@ -1,0 +1,1 @@
+{"id":"0c3edff80c3df753dd5c12d2cacab079.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:features/workflow-core-data.feature#前提の 2 件の PR がスタックになっていると、上の PR のブランチにスタックして着手できると判定する","name":"前提の 2 件の PR がスタックになっていると、上の PR のブランチにスタックして着手できると判定する","status":"passed","testResultsByEnv":{"default":"2beb5a4f0caf9939686d92be10221db0"}}

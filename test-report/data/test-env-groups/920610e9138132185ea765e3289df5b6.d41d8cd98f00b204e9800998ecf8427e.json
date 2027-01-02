@@ -1,0 +1,1 @@
+{"id":"920610e9138132185ea765e3289df5b6.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:tests/interface/board-sync.test.ts#board sync レート制限が無効の GitHub Enterprise Server でも、同期を続ける","name":"レート制限が無効の GitHub Enterprise Server でも、同期を続ける","status":"passed","testResultsByEnv":{"default":"bb70664f9865889ad222475032539f61"}}

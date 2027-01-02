@@ -1,0 +1,1 @@
+{"id":"7091db37c23c3b40ede546bf135ed7d4.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/commands-shared/tests/session-finish-remote.test.ts#closeIssuesOfPullRequest 開いた Issue を閉じ、読み取りに失敗した Issue の番号を返す","name":"開いた Issue を閉じ、読み取りに失敗した Issue の番号を返す","status":"passed","testResultsByEnv":{"default":"bf522df3acfc7a04856e7822f11f0f02"}}

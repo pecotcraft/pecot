@@ -1,0 +1,1 @@
+{"id":"b2d6931bea05cc74f4a27ed647337ec8.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/pt-mcp-common.feature#空白を含むプロファイルか、AWS に無い形のリージョン tokyo を指定すると、違反した項目を伝えるエラーになる","name":"空白を含むプロファイルか、AWS に無い形のリージョン tokyo を指定すると、違反した項目を伝えるエラーになる","status":"passed","testResultsByEnv":{"default":"b94996be4dc9c488f2c038a109c81f7d"}}

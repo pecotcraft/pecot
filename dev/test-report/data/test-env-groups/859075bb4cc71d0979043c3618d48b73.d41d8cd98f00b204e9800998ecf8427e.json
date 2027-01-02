@@ -1,0 +1,1 @@
+{"id":"859075bb4cc71d0979043c3618d48b73.d41d8cd98f00b204e9800998ecf8427e","fullName":"tests.test_iface_defs#test_id_column_shows_the_number_linked_to_the_report","name":"ID の列には `REQ-` と番号だけを表示し、テストレポートへリンクする","status":"passed","testResultsByEnv":{"default":"f7cf8fedc77bcf1f0e58b8158992201d"}}

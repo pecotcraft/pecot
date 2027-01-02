@@ -1,0 +1,1 @@
+{"id":"8fa0424c86dcb6acc6e17cc452a5c563.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/infra/tests/state-store.test.ts#ensureWorkDirectory 作業ディレクトリを作成できない場合（work がファイルの場合）は、原因の例外を送出する","name":"作業ディレクトリを作成できない場合（work がファイルの場合）は、原因の例外を送出する","status":"passed","testResultsByEnv":{"default":"0ac035b46852a62c9ae157f49e1e855b"}}

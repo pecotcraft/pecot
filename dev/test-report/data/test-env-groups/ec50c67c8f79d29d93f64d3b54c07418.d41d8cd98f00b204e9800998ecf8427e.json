@@ -1,0 +1,1 @@
+{"id":"ec50c67c8f79d29d93f64d3b54c07418.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/commands/tests/project-list.test.ts#使用するボードを決定できない理由 2 つのボードに登録され、どちらもアクティブでない と、理由と対処方法を返す","name":"2 つのボードに登録され、どちらもアクティブでない と、理由と対処方法を返す","status":"passed","testResultsByEnv":{"default":"bcbe06d76dbe79d725262568770723bf"}}

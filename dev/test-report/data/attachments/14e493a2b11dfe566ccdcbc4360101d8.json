@@ -1,0 +1,23 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "invalid config file: /tmp/pecot-common-FKJaEX/.pecot/config/projects/github.com_acme_1.json: Unterminated string in JSON at position 40 (line 3 column 15)"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"config-invalid\",\"detail\":\"invalid config file: /tmp/pecot-common-FKJaEX/.pecot/config/projects/github.com_acme_1.json: Unterminated string in JSON at position 40 (line 3 column 15)\"}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "config-invalid",
+    "detail": "invalid config file: /tmp/pecot-common-FKJaEX/.pecot/config/projects/github.com_acme_1.json: Unterminated string in JSON at position 40 (line 3 column 15)"
+  },
+  "isError": true
+}

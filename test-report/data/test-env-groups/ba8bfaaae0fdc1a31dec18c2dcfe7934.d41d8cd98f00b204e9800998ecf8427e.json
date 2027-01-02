@@ -1,0 +1,1 @@
+{"id":"ba8bfaaae0fdc1a31dec18c2dcfe7934.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:libs/actions/features/pecot-review.feature#開いている PR に `@pecotbot review` とコメントすると、コメントに eyes のリアクションが付き、PR はレビューの対象になる","name":"開いている PR に `@pecotbot review` とコメントすると、コメントに eyes のリアクションが付き、PR はレビューの対象になる","status":"passed","testResultsByEnv":{"default":"47f821760060b3c850b177752d7ced62"}}

@@ -1,0 +1,22 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "19.0.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "DEQUEUED"
+    },
+    {
+      "type": "text",
+      "text": "{\"outcome\":\"DEQUEUED\",\"pull_request\":\"acme/app/7\"}"
+    }
+  ],
+  "structuredContent": {
+    "outcome": "DEQUEUED",
+    "pull_request": "acme/app/7"
+  }
+}

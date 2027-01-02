@@ -1,0 +1,1 @@
+{"id":"2f0de7235bfb814514a0514a3115eaa9.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_run_affected_tests#test_failure_body_truncated_to_line_limit","name":"失敗したテストスイートの出力が 400 行を超える場合は、先頭を省略して末尾の 400 行を表示する","status":"passed","testResultsByEnv":{"default":"0585366743e6c4f3dbbbe7045e9f89fd"}}

@@ -1,0 +1,1 @@
+{"id":"2434c264bda8759e701bc245470eeb0b.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_list_test_lanes#test_affected_mode_keeps_only_lane_tasks","name":"affected のモードでは、タスクのうちテストスイートのものだけを残して出力する","status":"passed","testResultsByEnv":{"default":"624285bbffd4a06946d2cfca9287febf"}}

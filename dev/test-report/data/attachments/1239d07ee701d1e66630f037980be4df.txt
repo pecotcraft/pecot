@@ -1,0 +1,4 @@
+{
+  "results": 1
+}
+WARNING: 機能の識別子が無いテストの結果が 1 件あります: pecot-workflow:plugins/pecot-workflow/features/sample.feature#記録のあるシナリオ

@@ -1,0 +1,18 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "cannot connect to the theme source: https://git.example.com/team/theme.git (fix: check the network and proxy; if it stops at SSL certificate verification, set git http.sslCAInfo to the CA bundle of the TLS-intercepting proxy)\nfatal: unable to access 'https://git.example.com/team/theme.git/': Failed to connect to git.example.com port 443 after 1 ms: Couldn't connect to server"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"slide.create.error\",\"kind\":\"theme-connection\",\"detail\":\"cannot connect to the theme source: https://git.example.com/team/theme.git (fix: check the network and proxy; if it stops at SSL certificate verification, set git http.sslCAInfo to the CA bundle of the TLS-intercepting proxy)\\nfatal: unable to access 'https://git.example.com/team/theme.git/': Failed to connect to git.example.com port 443 after 1 ms: Couldn't connect to server\"}"
+    }
+  ],
+  "structuredContent": {
+    "event": "slide.create.error",
+    "kind": "theme-connection",
+    "detail": "cannot connect to the theme source: https://git.example.com/team/theme.git (fix: check the network and proxy; if it stops at SSL certificate verification, set git http.sslCAInfo to the CA bundle of the TLS-intercepting proxy)\nfatal: unable to access 'https://git.example.com/team/theme.git/': Failed to connect to git.example.com port 443 after 1 ms: Couldn't connect to server"
+  },
+  "isError": true
+}

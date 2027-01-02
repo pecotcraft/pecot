@@ -1,0 +1,1 @@
+{"id":"9c8a3baf20a3539efb826aeaaaa8ad12.1d089a91d5233c8d82dc84aa8cf8e662","fullName":"tools.ci.tests.test_claude_worktree_setup#test_skips_outside_claude_worktree","name":"compact の後のセッション開始 では setup.sh を実行しない","status":"passed","testResultsByEnv":{"default":"29003ba7f63dab4acca9df86e98db84a"}}

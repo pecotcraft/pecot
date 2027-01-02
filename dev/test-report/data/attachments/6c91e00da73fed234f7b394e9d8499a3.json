@@ -1,0 +1,9 @@
+{
+  "name": "@pecot/slidev-runtime",
+  "//override-reason": "overrides は root の pnpm-workspace.yaml の写し。",
+  "overrides": {
+    "dompurify": "^3.5.1",
+    "puppeteer": "npm:puppeteer-core@25.17.0",
+    "image-size": "^2.0.3"
+  }
+}

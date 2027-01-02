@@ -1,0 +1,1 @@
+{"id":"fc3a9bedc4c1e6952a394c630cd9de65.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:tools/ci/features/ci-workflow-docs-site.feature#`pages / preview` の無い PR のプレビューを公開すると、PR に成功の `pages / preview` を表示する","name":"`pages / preview` の無い PR のプレビューを公開すると、PR に成功の `pages / preview` を表示する","status":"passed","testResultsByEnv":{"default":"17a8442456d8a89a8ac4b01c9859bfc2"}}

@@ -1,0 +1,1 @@
+{"id":"11756f0970992f4718af0249271c869f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/mcp/tests/waiting-git.test.ts#remote の応答を待つ git の実行中 ping を受け取ると、git の終了を待たずに応答する","name":"ping を受け取ると、git の終了を待たずに応答する","status":"passed","testResultsByEnv":{"default":"93bac2592db406462dac7514d91ba74a"}}

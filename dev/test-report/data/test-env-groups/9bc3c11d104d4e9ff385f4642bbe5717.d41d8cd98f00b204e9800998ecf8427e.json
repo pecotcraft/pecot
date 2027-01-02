@@ -1,0 +1,1 @@
+{"id":"9bc3c11d104d4e9ff385f4642bbe5717.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_dev_container#test_pull_success_skips_build","name":"up でイメージの pull に成功すると、build せずにそのイメージを使う","status":"passed","testResultsByEnv":{"default":"9e1553644a3b0a71dd3d05dd756e5a37"}}

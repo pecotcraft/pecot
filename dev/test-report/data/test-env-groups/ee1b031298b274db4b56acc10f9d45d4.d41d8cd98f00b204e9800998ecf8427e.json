@@ -1,0 +1,1 @@
+{"id":"ee1b031298b274db4b56acc10f9d45d4.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/infra/github/tests/client.test.ts#handleHttpError 403 は GitHubAPIError（サブクラスではない）","name":"403 は GitHubAPIError（サブクラスではない）","status":"passed","testResultsByEnv":{"default":"aba5f8d0e84cb2782fd1f107f65372e3"}}

@@ -1,0 +1,1 @@
+{"id":"6d8b8935048fc1db9f98af218c586735.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:packages/pecot-actions/features/pa-workflow-pecot-github-ops.feature#同じ名前のブランチがあると、Issue のブランチの作成は失敗し、ブランチが既にあることを返す","name":"同じ名前のブランチがあると、Issue のブランチの作成は失敗し、ブランチが既にあることを返す","status":"passed","testResultsByEnv":{"default":"0a6eb115d248080ccfa2ea73e346ae5a"}}

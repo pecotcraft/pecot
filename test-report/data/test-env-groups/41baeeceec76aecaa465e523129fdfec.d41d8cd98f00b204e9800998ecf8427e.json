@@ -1,0 +1,1 @@
+{"id":"41baeeceec76aecaa465e523129fdfec.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/githooks-src:features/check-features.feature#名前が同じ 2 つの `a.feature` に `@req-a-003` があると、commit を中止する","name":"名前が同じ 2 つの `a.feature` に `@req-a-003` があると、commit を中止する","status":"passed","testResultsByEnv":{"default":"0121ffe63b42f2e3e544d2501296b7bd"}}

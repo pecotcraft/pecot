@@ -1,0 +1,1 @@
+{"id":"94f7c63acb3f1b808f106b420f34cd3d.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-hook-session-start.feature#2 つのリポジトリがあるディレクトリで、`app` だけの `git-sync` を有効にすると、`app` だけを最新にする","name":"2 つのリポジトリがあるディレクトリで、`app` だけの `git-sync` を有効にすると、`app` だけを最新にする","status":"passed","testResultsByEnv":{"default":"2e6ccd1306a626b17e6bc47e51de693b"}}

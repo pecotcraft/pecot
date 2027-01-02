@@ -1,0 +1,1 @@
+{"id":"c96ac1ad612181f87fd6077b5738135b.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_pages_store#test_check_cross_links_reports_missing_targets","name":"側の間のリンクの先が存在しない場合は、リンクごとにページの数と例を示して指摘する","status":"passed","testResultsByEnv":{"default":"b713a01b1d1d429450d9842f007960c0"}}

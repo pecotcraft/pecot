@@ -1,0 +1,3 @@
+/tmp/claude-code-hooks-nnqq1C/repository-1 $ git rev-parse --show-toplevel
+/tmp/claude-code-hooks-nnqq1C/repository-1 $ git diff --quiet
+/tmp/claude-code-hooks-nnqq1C/repository-1 $ git diff --staged --quiet

@@ -1,0 +1,1 @@
+{"id":"9148ec839088634518c6cd7304de27de.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_run_affected_tests#test_base_unresolved_run_many_failure_propagates","name":"base を解決できない場合の run-many が失敗すると、終了コード 1 で終了する","status":"passed","testResultsByEnv":{"default":"47fb72181780a8dfbe66b462c76b4e84"}}

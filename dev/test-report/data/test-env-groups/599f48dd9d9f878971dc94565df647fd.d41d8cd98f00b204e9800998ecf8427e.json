@@ -1,0 +1,1 @@
+{"id":"599f48dd9d9f878971dc94565df647fd.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:features/pa-all-information-security.feature#PR をマージすると、ボードの同期は、pecot 以外の action を、commit SHA で固定して実行する","name":"PR をマージすると、ボードの同期は、pecot 以外の action を、commit SHA で固定して実行する","status":"passed","testResultsByEnv":{"default":"cad4a7dc28fe1b26026895f4415c5bed"}}

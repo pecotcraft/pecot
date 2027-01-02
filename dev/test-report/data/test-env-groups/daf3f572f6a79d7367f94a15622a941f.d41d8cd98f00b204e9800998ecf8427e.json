@@ -1,0 +1,1 @@
+{"id":"daf3f572f6a79d7367f94a15622a941f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/infra/github/tests/client-mutation-interval.test.ts#変更の要求の間隔 待機のタイマーが 1 ミリ秒早く完了すると、1 秒が経過するまでもう一度待ち、次の変更の要求を送信する","name":"待機のタイマーが 1 ミリ秒早く完了すると、1 秒が経過するまでもう一度待ち、次の変更の要求を送信する","status":"passed","testResultsByEnv":{"default":"c69ca220c341e9ed43f21d69bcaaed08"}}

@@ -1,0 +1,1 @@
+{"id":"b86f8db1c4ef0639de80dcfa4f542751.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/mcp/tests/contract.test.ts#MCP ツール (tools/list) drawio_search のパスを指定するパラメータに相対パスを渡すと、実際の処理の前に invalid-path で失敗する","name":"drawio_search のパスを指定するパラメータに相対パスを渡すと、実際の処理の前に invalid-path で失敗する","status":"passed","testResultsByEnv":{"default":"348fddbad99db2d099580735d46c1bc5"}}

@@ -1,0 +1,1 @@
+{"id":"d69e63bd7cabcca8c4f30713ee8b1dc0.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-hook-pre-tool-use.feature#`gh stack submit` でスタックした PR を作成すると、w-pr スキルを案内する","name":"`gh stack submit` でスタックした PR を作成すると、w-pr スキルを案内する","status":"passed","testResultsByEnv":{"default":"9fddfee8c0335c0ce363a8d47cd1a12a"}}

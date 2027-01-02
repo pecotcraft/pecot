@@ -1,0 +1,1 @@
+{"id":"0d7ff0186a03e16bd15a731d51ce50eb.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/slidev-assets-dev:scripts/eslint/slidev-pages-lint/tests/no-triple-hyphen-in-frontmatter.test.ts#frontmatter の中に \"----\"（4 ハイフン）があると、検出しない","name":"frontmatter の中に \"----\"（4 ハイフン）があると、検出しない","status":"passed","testResultsByEnv":{"default":"1fe477acdd2e7136d78b7d12df9032c6"}}

@@ -1,0 +1,1 @@
+{"id":"5a511fcaa31a8b3329470589d4503d48.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_pages_store#test_side_check_checks_links_in_a_data_attachments_dir","name":"定義書の確認では、`data/attachments/` にある HTML のリンクも検査する","status":"passed","testResultsByEnv":{"default":"3fb3310915c2f6ff90e764c4065687d1"}}

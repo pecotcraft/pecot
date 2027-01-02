@@ -1,0 +1,1 @@
+{"id":"1099f8f12ba8a92d2ed162d90e740f53.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-pr-restack.feature#push の時間切れの後に、利用者が手動で push していると、手元と remote の一致を返す","name":"push の時間切れの後に、利用者が手動で push していると、手元と remote の一致を返す","status":"passed","testResultsByEnv":{"default":"afc6daf3bc2f18e9fe1fb056e58eefac"}}

@@ -1,0 +1,1 @@
+{"id":"dc566849ceaa82e390012be3b0b1608c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pv-mcp-evidence-create.feature#存在しない画像があると、残りの画像で xlsx を書き出し、存在しない画像のパスと理由を返す","name":"存在しない画像があると、残りの画像で xlsx を書き出し、存在しない画像のパスと理由を返す","status":"passed","testResultsByEnv":{"default":"218af8575eef6b029df9070f4564fdf4"}}

@@ -1,0 +1,1 @@
+{"id":"cc94e39bc1362fd8e85991c6dd697761.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/commands/tests/session-finish.test.ts#手元のブランチの片付け 開発ブランチに最新の変更があり、PR のブランチが手元に無いと、作業の記録だけを削除する","name":"開発ブランチに最新の変更があり、PR のブランチが手元に無いと、作業の記録だけを削除する","status":"passed","testResultsByEnv":{"default":"5991eddf91134027340e97624e7bf172"}}

@@ -1,0 +1,5 @@
+/tmp/claude-code-hooks-D4X6a4/repository-1 $ git rev-parse --show-toplevel
+/tmp/claude-code-hooks-D4X6a4/repository-1 $ git diff --quiet
+/tmp/claude-code-hooks-D4X6a4/repository-1 $ git diff --staged --quiet
+/tmp/claude-code-hooks-D4X6a4/repository-1 $ git branch --show-current
+/tmp/claude-code-hooks-D4X6a4/repository-1 $ git pull

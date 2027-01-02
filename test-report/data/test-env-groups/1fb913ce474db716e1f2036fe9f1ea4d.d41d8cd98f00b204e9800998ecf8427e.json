@@ -1,0 +1,1 @@
+{"id":"1fb913ce474db716e1f2036fe9f1ea4d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/docs-site-src:tests/definitions.test.ts#generated.json checks generated.json の接頭辞が小文字だと、検証エラーにする","name":"generated.json の接頭辞が小文字だと、検証エラーにする","status":"passed","testResultsByEnv":{"default":"5a75bbdc2230e1446becb7f910db8219"}}

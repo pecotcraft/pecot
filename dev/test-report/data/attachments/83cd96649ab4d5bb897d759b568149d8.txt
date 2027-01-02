@@ -1,0 +1,3 @@
+ssh -o BatchMode=yes
+false
+SSH_KEY/p:EDITOR:GCM_INTERACTIVE

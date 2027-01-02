@@ -1,0 +1,1 @@
+{"id":"8a2ec29029348162ff43990d339a485c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/release-yml.feature#main に追加された変更とリリースのコミットがコンフリクトすると、main を変更せずに失敗する","name":"main に追加された変更とリリースのコミットがコンフリクトすると、main を変更せずに失敗する","status":"passed","testResultsByEnv":{"default":"1c60f7940ca0fee12248121b5a128f6f"}}

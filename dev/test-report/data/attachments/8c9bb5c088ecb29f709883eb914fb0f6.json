@@ -1,0 +1,17 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "markdown-render stopped: GitHub API error: 500"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"github-api\",\"detail\":\"markdown-render stopped: GitHub API error: 500\"}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "github-api",
+    "detail": "markdown-render stopped: GitHub API error: 500"
+  },
+  "isError": true
+}

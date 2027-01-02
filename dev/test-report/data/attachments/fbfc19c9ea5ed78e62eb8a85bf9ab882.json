@@ -1,0 +1,34 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "wrote drawio viewer HTML to /home/vscode/.cache/pecot/scenario-runs/20270102T155349-ad7f4279/work/flow.drawio.html"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"drawio.url.done\",\"file\":\"/home/vscode/.cache/pecot/scenario-runs/20270102T155349-ad7f4279/work/flow.drawio.html\",\"png\":\"/home/vscode/.cache/pecot/scenario-runs/20270102T155349-ad7f4279/work/flow.drawio.png\",\"pngFailed\":false,\"theme\":{\"source\":\"option\",\"name\":\"slidev-theme-pecotv-test-fonts\",\"fonts\":{\"body\":[\"Caveat\"]},\"fontSizes\":{\"heading\":18,\"headingSm\":15,\"body\":14,\"bodySm\":11,\"label\":10}}}"
+    }
+  ],
+  "structuredContent": {
+    "event": "drawio.url.done",
+    "file": "/home/vscode/.cache/pecot/scenario-runs/20270102T155349-ad7f4279/work/flow.drawio.html",
+    "png": "/home/vscode/.cache/pecot/scenario-runs/20270102T155349-ad7f4279/work/flow.drawio.png",
+    "pngFailed": false,
+    "theme": {
+      "source": "option",
+      "name": "slidev-theme-pecotv-test-fonts",
+      "fonts": {
+        "body": [
+          "Caveat"
+        ]
+      },
+      "fontSizes": {
+        "heading": 18,
+        "headingSm": 15,
+        "body": 14,
+        "bodySm": 11,
+        "label": 10
+      }
+    }
+  }
+}

@@ -1,0 +1,1 @@
+{"id":"2a3066a105e4471ad60f702991c357f8.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:features/pecot-actions-external-interface.feature#操作の引数が JSON でないと、エラーの行をログに出力し、step を失敗にする","name":"操作の引数が JSON でないと、エラーの行をログに出力し、step を失敗にする","status":"passed","testResultsByEnv":{"default":"42297cd65f411e4e4abbf9c1d6b0f298"}}

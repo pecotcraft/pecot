@@ -1,0 +1,16 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"deletedBranches\":[],\"restack\":[],\"currentBranch\":\"feat/demo/12\",\"warnings\":[\"cannot determine the branch to return to in this worktree; skipped local cleanup\\n  check out the branch to start the next work from, then call session_finish again\"]}"
+    }
+  ],
+  "structuredContent": {
+    "deletedBranches": [],
+    "restack": [],
+    "currentBranch": "feat/demo/12",
+    "warnings": [
+      "cannot determine the branch to return to in this worktree; skipped local cleanup\n  check out the branch to start the next work from, then call session_finish again"
+    ]
+  }
+}

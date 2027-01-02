@@ -1,0 +1,1 @@
+{"id":"3dc205c1bd099ed6499aa6e0bacb93fd.5240a72b2ebc2d550cb22bacf8552098","fullName":"tools.ci.tests.test_run_pr_checks#test_summary_reports_nx_cache_source","name":"キャッシュの取り込み元の記録が変わると、Summary のキャッシュの行は「キャッシュ: run 123（PR #45、head abcdef0）から取り込み」になる","status":"passed","testResultsByEnv":{"default":"44523224e8d9cb2d3ed3dfe7ebb54f7a"}}

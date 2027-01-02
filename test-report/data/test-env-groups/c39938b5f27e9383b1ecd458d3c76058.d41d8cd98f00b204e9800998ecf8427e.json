@@ -1,0 +1,1 @@
+{"id":"c39938b5f27e9383b1ecd458d3c76058.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/file_validate.feature#テーマがインストールされていないと、YAML を検証していないことを通知し、Slidev のプロジェクトの同期を案内する","name":"テーマがインストールされていないと、YAML を検証していないことを通知し、Slidev のプロジェクトの同期を案内する","status":"passed","testResultsByEnv":{"default":"8ae26004280b685647855afa3207a653"}}

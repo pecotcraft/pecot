@@ -1,0 +1,8 @@
+FIXTURE_CONFIG=../../../../../home/vscode/.cache/pecot/scenario-runs/features-be33d2b4/features/cucumber.mjs
+$ pnpm exec cucumber-js --config "$FIXTURE_CONFIG" --parallel 0 --tags 'not @system and not @system-integration' --format-options '{"resultsDir":"test-results/test-features/allure-results"}'
+......
+
+1 hook (1 passed)
+1 scenario (1 passed)
+5 steps (5 passed)
+0m 0.028s (0m 0.009s executing your code)

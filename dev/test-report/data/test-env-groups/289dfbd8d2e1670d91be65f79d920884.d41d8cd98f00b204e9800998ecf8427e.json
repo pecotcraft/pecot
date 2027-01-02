@@ -1,0 +1,1 @@
+{"id":"289dfbd8d2e1670d91be65f79d920884.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-cli:tests/integration/aws-sso-login.test.ts#aws_sso_login ログインがアクセスキーの無効で失敗すると、auth-invalid と、ログインを繰り返さない案内を返す","name":"ログインがアクセスキーの無効で失敗すると、auth-invalid と、ログインを繰り返さない案内を返す","status":"passed","testResultsByEnv":{"default":"84d417d6b343410032bf92114ee272da"}}

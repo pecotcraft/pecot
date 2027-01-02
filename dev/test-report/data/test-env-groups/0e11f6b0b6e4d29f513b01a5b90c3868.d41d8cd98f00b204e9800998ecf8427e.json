@@ -1,0 +1,1 @@
+{"id":"0e11f6b0b6e4d29f513b01a5b90c3868.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-session-start.feature#確認の結果を保存するディレクトリを作成できないと、作成できないディレクトリを理由として、失敗を返す","name":"確認の結果を保存するディレクトリを作成できないと、作成できないディレクトリを理由として、失敗を返す","status":"passed","testResultsByEnv":{"default":"906f91e606dae44767ec67c74488622f"}}

@@ -1,0 +1,1 @@
+{"id":"6fa617e6307d14c511857e72c9cfa552.6c574e2198333b06be91b91afc86db08","fullName":"tools.ci.tests.test_allure_report_labels#test_layer_label_from_mark","name":"tools/docs-site/docs/tests/conftest.py の conftest は、テストのファイルに system_integration のマークがあると、layer に system-integration を付ける","status":"passed","testResultsByEnv":{"default":"57581d076a34c8f6c9c4450cbd6169c8"}}

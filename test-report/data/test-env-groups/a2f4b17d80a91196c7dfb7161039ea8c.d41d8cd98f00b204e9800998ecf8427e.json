@@ -1,0 +1,1 @@
+{"id":"a2f4b17d80a91196c7dfb7161039ea8c.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pr_restack.feature#子の PR の本文に `Closes` があると、子の PR の本文の保存し直しを案内する","name":"子の PR の本文に `Closes` があると、子の PR の本文の保存し直しを案内する","status":"passed","testResultsByEnv":{"default":"e8da10b695179329b1459d0ef0cdd98b"}}

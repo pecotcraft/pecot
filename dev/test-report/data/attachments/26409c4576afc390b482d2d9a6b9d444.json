@@ -1,0 +1,21 @@
+{
+  "arguments": {},
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "aws_logs_describe_log_groups failed (connection-failed). Could not connect to AWS. Check the network, the proxy and the region. For a certificate error, set the CA certificate with AWS_CA_BUNDLE"
+      },
+      {
+        "type": "text",
+        "text": "{\"log\":\"\\naws: [ERROR]: Failed to connect to proxy URL: \\\"http://127.0.0.1:9\\\"\\n\",\"kind\":\"connection-failed\",\"detail\":\"aws_logs_describe_log_groups failed (connection-failed). Could not connect to AWS. Check the network, the proxy and the region. For a certificate error, set the CA certificate with AWS_CA_BUNDLE\"}"
+      }
+    ],
+    "structuredContent": {
+      "log": "\naws: [ERROR]: Failed to connect to proxy URL: \"http://127.0.0.1:9\"\n",
+      "kind": "connection-failed",
+      "detail": "aws_logs_describe_log_groups failed (connection-failed). Could not connect to AWS. Check the network, the proxy and the region. For a certificate error, set the CA certificate with AWS_CA_BUNDLE"
+    },
+    "isError": true
+  }
+}

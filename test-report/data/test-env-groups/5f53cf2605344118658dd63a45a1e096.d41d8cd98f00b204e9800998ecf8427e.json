@@ -1,0 +1,1 @@
+{"id":"5f53cf2605344118658dd63a45a1e096.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/core.test.ts#gh-command-check.sh コマンドが gh stack のとき、終了コード 1 で止める","name":"コマンドが gh stack のとき、終了コード 1 で止める","status":"passed","testResultsByEnv":{"default":"9a4f3a426e4c39b8d8805b83866d8d70"}}

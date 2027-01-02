@@ -1,0 +1,1 @@
+{"id":"a22d314c14901e970f6dce28050eb403.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_run_affected_lint#test_no_changed_files_skips_nx","name":"変更ファイルが存在しないと、nx を起動せずに終了コード 0 で終了する","status":"passed","testResultsByEnv":{"default":"ab4e86b226562da210645932cdbe72f0"}}

@@ -1,0 +1,1 @@
+{"id":"80f145b6b169e1511b2d76d55b030747.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_nx_task_cache#test_ci_lib_lane_reads_the_installed_nx_version","name":"ci の test-lib は、入っている nx の版を入力として読む","status":"passed","testResultsByEnv":{"default":"f45608500dcfee34ddc984aa286935d4"}}

@@ -1,0 +1,1 @@
+{"id":"81a93638013961a72cffa8417e6678e3.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_workflow_checkouts#test_full_history_checkouts_filter_blobs","name":"全履歴を取得する checkout は、すべて `filter: blob:none` を指定している","status":"passed","testResultsByEnv":{"default":"3719c6e66b9bca69b28480f030f6d8f7"}}

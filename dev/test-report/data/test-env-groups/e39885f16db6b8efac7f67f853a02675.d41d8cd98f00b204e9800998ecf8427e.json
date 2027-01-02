@@ -1,0 +1,1 @@
+{"id":"e39885f16db6b8efac7f67f853a02675.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-cli:src/mcp/tools/tests/aws-sso-login-status.test.ts#aws_sso_login_status 状態が pending のときの状態確認は、state、URL、コードだけを返す","name":"状態が pending のときの状態確認は、state、URL、コードだけを返す","status":"passed","testResultsByEnv":{"default":"9a0844fa01537810b46bbea08e8e938f"}}

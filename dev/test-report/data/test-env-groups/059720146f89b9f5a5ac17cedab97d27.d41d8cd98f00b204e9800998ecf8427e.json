@@ -1,0 +1,1 @@
+{"id":"059720146f89b9f5a5ac17cedab97d27.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-pr-check.feature#push していない commit と、commit していないファイルの両方があると、2 件の問題を返す","name":"push していない commit と、commit していないファイルの両方があると、2 件の問題を返す","status":"passed","testResultsByEnv":{"default":"2fed3d6072ded3be5c8f7e67133a328a"}}

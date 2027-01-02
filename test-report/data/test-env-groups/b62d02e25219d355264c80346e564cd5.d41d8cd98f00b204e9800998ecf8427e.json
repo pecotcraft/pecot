@@ -1,0 +1,1 @@
+{"id":"b62d02e25219d355264c80346e564cd5.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-tools/features/pecot-tools-external-interface.feature#権限の無い Lambda の関数の設定を取得すると、権限の不足を伝えるエラーになる","name":"権限の無い Lambda の関数の設定を取得すると、権限の不足を伝えるエラーになる","status":"passed","testResultsByEnv":{"default":"e5b80cd386b21fcd03383b4ac620693a"}}

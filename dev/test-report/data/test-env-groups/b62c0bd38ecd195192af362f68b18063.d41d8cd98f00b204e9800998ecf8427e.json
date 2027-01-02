@@ -1,0 +1,1 @@
+{"id":"b62c0bd38ecd195192af362f68b18063.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/server-error.test.ts#isServerError GraphQL の一時的なエラー は true を返す","name":"GraphQL の一時的なエラー は true を返す","status":"passed","testResultsByEnv":{"default":"c9b9d8afbd5557081fa98e387686c09e"}}

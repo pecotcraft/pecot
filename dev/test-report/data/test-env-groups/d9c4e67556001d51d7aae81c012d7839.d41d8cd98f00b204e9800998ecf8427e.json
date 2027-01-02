@@ -1,0 +1,1 @@
+{"id":"d9c4e67556001d51d7aae81c012d7839.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_publish_npm_workflow#test_dev_publish_uses_next_tag_without_provenance_flag","name":"開発版の publish は next タグを使い、provenance の指定を trusted publishing に任せる","status":"passed","testResultsByEnv":{"default":"f582d450fce0c0bab0b38e74660e5310"}}

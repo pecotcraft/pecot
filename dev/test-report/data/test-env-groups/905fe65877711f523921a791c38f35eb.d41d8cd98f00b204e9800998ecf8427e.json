@@ -1,0 +1,1 @@
+{"id":"905fe65877711f523921a791c38f35eb.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/mcp/tools/tests/drawio-create.test.ts#drawio_create PNG 生成が失敗しても表示用 HTML は残り、png:null / pngFailed:true になる","name":"PNG 生成が失敗しても表示用 HTML は残り、png:null / pngFailed:true になる","status":"passed","testResultsByEnv":{"default":"297a991151a76a95688d23660fb1c5df"}}

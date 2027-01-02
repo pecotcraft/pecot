@@ -1,0 +1,1 @@
+{"id":"bcaa91627e862c52ba7eef1b0e118c99.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/forward-request.test.ts#forwardRequest とレート制限の記録のファイル 429 のエラーが返ると、レート制限を記録し、次の要求を送信しない","name":"429 のエラーが返ると、レート制限を記録し、次の要求を送信しない","status":"passed","testResultsByEnv":{"default":"a7e070d28b75a12492d1e89be3a5bec2"}}

@@ -1,0 +1,1 @@
+{"id":"745a98a5e5dfae0958b80c71fcbc5f7c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/project-list.test.ts#project_list MCP の data 設定が 1 つも存在しないと projects を空の配列で返す","name":"設定が 1 つも存在しないと projects を空の配列で返す","status":"passed","testResultsByEnv":{"default":"b0665d059e879d9a8ff8231bdf4e44fb"}}

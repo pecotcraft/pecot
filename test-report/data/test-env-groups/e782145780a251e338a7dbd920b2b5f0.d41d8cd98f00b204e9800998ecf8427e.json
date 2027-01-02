@@ -1,0 +1,1 @@
+{"id":"e782145780a251e338a7dbd920b2b5f0.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/docs-site-src:features/interface-spec-validate.feature#語の数が足りない `aws_s3` と、指定に無い語を使用した `aws_s4_ls` があると、2 つの名前の誤りを報告する","name":"語の数が足りない `aws_s3` と、指定に無い語を使用した `aws_s4_ls` があると、2 つの名前の誤りを報告する","status":"passed","testResultsByEnv":{"default":"1bf4f145544239b6424cf3122cbf5b55"}}

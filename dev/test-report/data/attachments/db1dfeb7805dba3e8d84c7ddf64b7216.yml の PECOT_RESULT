@@ -1,0 +1,31 @@
+[
+  {
+    "run": {
+      "id": 53320532234,
+      "displayTitle": "pecot github-ops markdown-render cuj-98df19eb-1",
+      "event": "workflow_dispatch",
+      "status": "completed",
+      "conclusion": "success",
+      "headBranch": "cuj/53319861395-smuk/template-pecot-github-ops",
+      "createdAt": "2027-01-02T15:53:23Z",
+      "updatedAt": "2027-01-02T15:53:39Z"
+    },
+    "result": {
+      "operation": "markdown-render",
+      "request_id": "cuj-98df19eb-1",
+      "ok": true,
+      "result": {
+        "branch": "pecot-render/8afa27a4",
+        "sha": "96a00c93732ec1368cd529168e7309fca965aa7b",
+        "files": [
+          {
+            "markdown": "render.md",
+            "html": "render.html"
+          }
+        ],
+        "deleted_branches": []
+      }
+    },
+    "isRerun": false
+  }
+]

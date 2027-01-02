@@ -1,0 +1,1 @@
+{"id":"a70781beb82b619a5c3cbac12f2a3143.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:tests/version-actions.test.mjs#pecot-workflow の .mcp.json は @pecot/workflow-mcp の版だけを書き換え、playwright の版は変えない","name":"pecot-workflow の .mcp.json は @pecot/workflow-mcp の版だけを書き換え、playwright の版は変えない","status":"passed","testResultsByEnv":{"default":"2fd9ddc91bec4fa4813c64161cfe094e"}}

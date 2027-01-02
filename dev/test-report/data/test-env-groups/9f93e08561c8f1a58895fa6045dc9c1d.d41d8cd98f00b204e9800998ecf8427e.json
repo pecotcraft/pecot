@@ -1,0 +1,1 @@
+{"id":"9f93e08561c8f1a58895fa6045dc9c1d.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_fetch_pr_nx_cache#test_unparsable_head_ref","name":"merge_group の HEAD_REF から PR 番号を取り出せないと、PR 番号不明の理由を出力する","status":"passed","testResultsByEnv":{"default":"e68f148da978c69bcae735546188b873"}}

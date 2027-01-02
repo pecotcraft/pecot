@@ -1,0 +1,1 @@
+{"id":"3bcfe2925f39f2b0ed922567027f2ab0.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/pecot-visual-runtime-environment.feature#ブラウザがインストールされていないと、Playwright の配布元から Chromium をダウンロードする","name":"ブラウザがインストールされていないと、Playwright の配布元から Chromium をダウンロードする","status":"passed","testResultsByEnv":{"default":"7822dc8e85f62efad39f055508b54b3c"}}

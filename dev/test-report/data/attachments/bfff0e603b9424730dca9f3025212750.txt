@@ -1,0 +1,3 @@
+::add-mask::github_pat_attach
+::add-mask::github-token-of-the-run
+PECOT_RESULT {"operation":"pr-attach","request_id":"ifkt6975","ok":true,"result":{"pr":21,"files":["before.png"],"deleted_branches":["pecot-attach/ifkt6975"]}}

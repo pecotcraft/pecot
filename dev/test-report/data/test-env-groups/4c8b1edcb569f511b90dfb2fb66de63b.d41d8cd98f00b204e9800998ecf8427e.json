@@ -1,0 +1,1 @@
+{"id":"4c8b1edcb569f511b90dfb2fb66de63b.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_check_ci_result#test_lint_skip_zero_lanes","name":"lint を飛ばす設定で、テストスイートが 0 件なら、成功で終わる","status":"passed","testResultsByEnv":{"default":"2b9b17e731deec829e03604f094365c0"}}

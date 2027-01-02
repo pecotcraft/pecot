@@ -1,0 +1,1 @@
+{"id":"f82cc0b5c332b9b0b81c079b200f8cd3.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_system_integration_workflow#test_clean_up_sandbox_uses_recreated_token","name":"テスト環境の片付けは、片付けの直前に作り直したトークンで動かす","status":"passed","testResultsByEnv":{"default":"1249a795017887892205d73965560b16"}}

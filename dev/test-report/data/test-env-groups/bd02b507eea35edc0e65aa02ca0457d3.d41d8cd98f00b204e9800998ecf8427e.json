@@ -1,0 +1,1 @@
+{"id":"bd02b507eea35edc0e65aa02ca0457d3.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pw-mcp-common.feature#画像を添付するワークフローが実行中のまま変わらないと、2 回目の読み取りの後も、レート制限の残りは 1 回目の読み取りの後と同じになる","name":"画像を添付するワークフローが実行中のまま変わらないと、2 回目の読み取りの後も、レート制限の残りは 1 回目の読み取りの後と同じになる","status":"passed","testResultsByEnv":{"default":"9087ab0b70b7718b38291e2453143cf9"}}

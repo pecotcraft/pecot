@@ -1,0 +1,1 @@
+{"id":"8fc1a90d799336419d5b47cfa18e7fe3.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/commands-shared/tests/session-finish-remote.test.ts#closeIssuesOfPullRequest GitHub に接続できない場合は、Issue の番号を失敗として返す","name":"GitHub に接続できない場合は、Issue の番号を失敗として返す","status":"passed","testResultsByEnv":{"default":"d75a9e7e644313d9e13eb4f253d51749"}}

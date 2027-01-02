@@ -1,0 +1,1 @@
+{"id":"4804bfa66ca99529dc73775ad3018c99.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-workflow-test-report.feature#2 つのテストスイートの結果の commit が main に無いと、両方のテストスイートを表示して失敗する","name":"2 つのテストスイートの結果の commit が main に無いと、両方のテストスイートを表示して失敗する","status":"passed","testResultsByEnv":{"default":"330c5ea170519efb3316031965ff501c"}}

@@ -1,0 +1,1 @@
+{"id":"2905d141c5b5c6bb692b561c1e26c014.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/pr-attachment-render.test.ts#pr_attachment_render .md でないファイルを渡すと、push せずに invalid-input の失敗を返す","name":".md でないファイルを渡すと、push せずに invalid-input の失敗を返す","status":"passed","testResultsByEnv":{"default":"1037a930a51f22921505681ac61d1f9e"}}

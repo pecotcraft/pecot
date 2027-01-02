@@ -1,0 +1,1 @@
+{"id":"6ccf3c70f32f5895e9217e397cce8721.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:features/scenario-runs.feature#リリースしたコミットに eval の記録があると、リリース版のテストレポートに、自動テストと並べて表示する","name":"リリースしたコミットに eval の記録があると、リリース版のテストレポートに、自動テストと並べて表示する","status":"passed","testResultsByEnv":{"default":"9fe741d6f91012078b874565e82611a2"}}

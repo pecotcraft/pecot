@@ -1,0 +1,1 @@
+{"id":"291da6551d0c6ed445f2617ae59d923c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-plugin:features/pecot-tools-information-security.feature#`-` で始まる S3 の場所か、`-` で始まるログストリームの名前を指定すると、入力の誤りを伝えるエラーになる","name":"`-` で始まる S3 の場所か、`-` で始まるログストリームの名前を指定すると、入力の誤りを伝えるエラーになる","status":"passed","testResultsByEnv":{"default":"8740ac0801e0d0cfdcd68259468d76b3"}}

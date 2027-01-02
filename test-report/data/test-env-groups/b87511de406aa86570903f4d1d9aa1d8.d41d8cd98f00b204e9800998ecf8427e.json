@@ -1,0 +1,1 @@
+{"id":"b87511de406aa86570903f4d1d9aa1d8.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/drawio_export.feature#以前の PDF があるディレクトリで SVG だけを書き出すと、SVG を作成し、PDF を変更しない","name":"以前の PDF があるディレクトリで SVG だけを書き出すと、SVG を作成し、PDF を変更しない","status":"passed","testResultsByEnv":{"default":"4c235554e835ae8ade9ee5a335403ef9"}}

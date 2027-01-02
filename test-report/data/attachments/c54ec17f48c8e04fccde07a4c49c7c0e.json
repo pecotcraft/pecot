@@ -1,0 +1,23 @@
+{
+  "project": "ci",
+  "target": "test-features-github",
+  "runtime": [
+    "dpkg-query -W -f='${Package}=${Version}\\n'",
+    "git --version",
+    "git hash-object pnpm-lock.yaml",
+    "node --version",
+    "node libs/scenario-runs/bin/system-pickles.mjs hash libs/ci/features @github",
+    "npm --version"
+  ],
+  "environment": [
+    "HOME",
+    "NODE_OPTIONS",
+    "NODE_V8_COVERAGE",
+    "NX_CLOUD_ENCRYPTION_KEY",
+    "PECOT_TEST_FEATURES_SCENARIOS",
+    "PECOT_TEST_LEVELS"
+  ],
+  "external": [
+    "AllExternalDependencies"
+  ]
+}

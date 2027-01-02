@@ -1,0 +1,9 @@
+## 保管
+
+- 側: 開発版
+- 種類: 定義書
+- コミット: `bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb`
+- 採否: 保管した
+- 消した PR の側: なし
+- pages-store の大きさ: 0.0 MB
+- pages-store のコミット: `56f100f91a55432f92bdadb7a3d1bb3d38968521`（1 回目の push）

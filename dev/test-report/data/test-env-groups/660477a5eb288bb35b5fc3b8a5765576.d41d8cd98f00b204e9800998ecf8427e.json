@@ -1,0 +1,1 @@
+{"id":"660477a5eb288bb35b5fc3b8a5765576.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/session-start.test.ts#session_start 作成元を記録できないと、結果には作業の Issue だけを含めて、kind が other の失敗を返す","name":"作成元を記録できないと、結果には作業の Issue だけを含めて、kind が other の失敗を返す","status":"passed","testResultsByEnv":{"default":"70d688e6fa2140d415337c19735e8698"}}

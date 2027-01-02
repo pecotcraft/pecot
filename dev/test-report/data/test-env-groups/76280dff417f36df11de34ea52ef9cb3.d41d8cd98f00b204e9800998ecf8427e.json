@@ -1,0 +1,1 @@
+{"id":"76280dff417f36df11de34ea52ef9cb3.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/docs-site-src:tests/links.test.ts#linkRepository 定義書に存在しない ID を、ファイルと行を付けて報告し、別の plugin の ID も存在しない扱いにする","name":"定義書に存在しない ID を、ファイルと行を付けて報告し、別の plugin の ID も存在しない扱いにする","status":"passed","testResultsByEnv":{"default":"75bb461eedcc8331646cd4f39db41908"}}

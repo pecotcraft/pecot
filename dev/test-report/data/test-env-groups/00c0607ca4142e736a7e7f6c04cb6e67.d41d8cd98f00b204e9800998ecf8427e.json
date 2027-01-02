@@ -1,0 +1,1 @@
+{"id":"00c0607ca4142e736a7e7f6c04cb6e67.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/interface/file-lint.test.ts#file_lint eslint の終わり方が 違反の無い exit 1 なら、違反と言わずに lint しなかったことを返す","name":"eslint の終わり方が 違反の無い exit 1 なら、違反と言わずに lint しなかったことを返す","status":"passed","testResultsByEnv":{"default":"a13b7ec5d00cfaca4d226251ead69209"}}

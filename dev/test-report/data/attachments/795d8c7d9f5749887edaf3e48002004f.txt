@@ -1,0 +1,1 @@
+error: /tmp/pytest-of-vscode/pytest-0/popen-gw3/test_checks_only_added_identif1/tools/ci/features/ci-workflow-release.feature:14: cannot check the numbers deleted from main; run 'git fetch origin +refs/heads/main:refs/remotes/origin/main' (see "書き方" in .claude/rules/test-features.md)

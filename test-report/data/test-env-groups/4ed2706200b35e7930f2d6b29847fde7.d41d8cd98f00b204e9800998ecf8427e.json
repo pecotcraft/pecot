@@ -1,0 +1,1 @@
+{"id":"4ed2706200b35e7930f2d6b29847fde7.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:features/test-features.feature#キャッシュのディレクトリを指定していないと、一時ディレクトリを既定のキャッシュのディレクトリに作成し、実行の後に削除する","name":"キャッシュのディレクトリを指定していないと、一時ディレクトリを既定のキャッシュのディレクトリに作成し、実行の後に削除する","status":"passed","testResultsByEnv":{"default":"3626314b817977a19f3b7ee0fa58de5b"}}

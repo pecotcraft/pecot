@@ -1,0 +1,1 @@
+{"id":"ebed066f60da77b250f5432d2f881603.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/drawio_export.feature#図の参照先のアイコンが無いと、アイコンの名前をエラーで返し、ファイルを作成しない","name":"図の参照先のアイコンが無いと、アイコンの名前をエラーで返し、ファイルを作成しない","status":"passed","testResultsByEnv":{"default":"ae26645bc877e5ae53215f983554058a"}}

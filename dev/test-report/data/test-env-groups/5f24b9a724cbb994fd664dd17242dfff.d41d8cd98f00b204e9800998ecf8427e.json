@@ -1,0 +1,1 @@
+{"id":"5f24b9a724cbb994fd664dd17242dfff.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-visual:test-release tools/ci/tests/audit-mcp-dist.bats#配布ツリーの high も、例外リストの同じ規則で免除する","name":"配布ツリーの high も、例外リストの同じ規則で免除する","status":"passed","testResultsByEnv":{"default":"11bc69084e23989f807e139822db6cf7"}}

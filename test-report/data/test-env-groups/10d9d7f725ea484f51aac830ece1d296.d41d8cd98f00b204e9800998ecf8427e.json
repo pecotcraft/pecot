@@ -1,0 +1,1 @@
+{"id":"10d9d7f725ea484f51aac830ece1d296.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:plugins/pecot-workflow/features/pr_restack.feature#親のブランチの新しい先頭にスタックし直すと、保存し直しと警告を返さない","name":"親のブランチの新しい先頭にスタックし直すと、保存し直しと警告を返さない","status":"passed","testResultsByEnv":{"default":"d84f1b8f46b87a4db2a660cfacad725b"}}

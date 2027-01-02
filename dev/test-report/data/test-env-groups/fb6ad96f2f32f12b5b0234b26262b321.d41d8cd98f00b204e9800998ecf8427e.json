@@ -1,0 +1,1 @@
+{"id":"fb6ad96f2f32f12b5b0234b26262b321.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/pw-mcp-project-check.feature#旧い版の欄 `pecot-size` と、利用者の作成した欄 `Estimate` があると、`pecot-size` だけを返す","name":"旧い版の欄 `pecot-size` と、利用者の作成した欄 `Estimate` があると、`pecot-size` だけを返す","status":"passed","testResultsByEnv":{"default":"59c1fcb2cdba6fbbb16041a4f17b0605"}}

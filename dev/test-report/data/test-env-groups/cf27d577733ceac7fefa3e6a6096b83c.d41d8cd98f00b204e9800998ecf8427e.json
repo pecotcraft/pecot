@@ -1,0 +1,1 @@
+{"id":"cf27d577733ceac7fefa3e6a6096b83c.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_step_gate#test_fails_and_names_only_the_tests_without_named_steps","name":"名前の付いた step が存在しないテストがあると、gate は失敗で終わり、そのテストの名前だけを出力する","status":"passed","testResultsByEnv":{"default":"9d43f4d08703165491a90c4e3e7c4d5d"}}

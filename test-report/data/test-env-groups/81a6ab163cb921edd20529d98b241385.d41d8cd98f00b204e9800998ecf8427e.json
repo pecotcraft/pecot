@@ -1,0 +1,1 @@
+{"id":"81a6ab163cb921edd20529d98b241385.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-visual-plugin:features/evidence_create.feature#存在しないログと、文字コードを判定できないログは、除外したログのパスと理由を返す","name":"存在しないログと、文字コードを判定できないログは、除外したログのパスと理由を返す","status":"passed","testResultsByEnv":{"default":"2019ef0d518a89ccac30433dcd9d1da2"}}

@@ -1,0 +1,1 @@
+{"id":"cf7a737387ffda358f4c62cd542ff359.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_step_gate#test_passes_when_every_passed_test_has_a_named_step","name":"成功したすべてのテストに名前の付いた step がある場合は、gate が成功で終わる","status":"passed","testResultsByEnv":{"default":"e3a6464cadd76448355a7ead3c45a7ba"}}

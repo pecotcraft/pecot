@@ -1,0 +1,1 @@
+{"id":"a9594912d40ad3aed4229f9309047109.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_fetch_pr_nx_cache#test_pull_request_picks_latest_artifact","name":"pull_request のとき、PR の head に対応する最新の artifact を選び、run_id を出力する","status":"passed","testResultsByEnv":{"default":"0abfda78ef20f8dc680301e6525019dc"}}

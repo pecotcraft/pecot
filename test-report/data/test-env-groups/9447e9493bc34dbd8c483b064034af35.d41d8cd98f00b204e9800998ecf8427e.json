@@ -1,0 +1,1 @@
+{"id":"9447e9493bc34dbd8c483b064034af35.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/core.test.ts#gh-command-check.sh コマンドが gh pr create --help のとき、何も出力せず通す","name":"コマンドが gh pr create --help のとき、何も出力せず通す","status":"passed","testResultsByEnv":{"default":"086296ddf7d86aeea6cc69f139f11149"}}

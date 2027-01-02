@@ -1,0 +1,1 @@
+{"id":"2947d2a409a372ef8019a66b95596434.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_nx_task_cache#test_aws_runtime_ignores_the_kernel_version_in_its_output","name":"aws のバージョンの入力のコマンドは、カーネルのバージョンが違っても同じ値を出力する","status":"passed","testResultsByEnv":{"default":"0ecf8a2e0e769f09f5ea4a96955521e4"}}

@@ -1,0 +1,1 @@
+{"id":"b510f2a7f5b819fe960995374e45c96f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/text-rules-src:features/text-rules-data.feature#文書のインラインコード・コードブロック・HTML のタグの属性だけに助詞「も」を 2 回含む文があると、違反を報告しない","name":"文書のインラインコード・コードブロック・HTML のタグの属性だけに助詞「も」を 2 回含む文があると、違反を報告しない","status":"passed","testResultsByEnv":{"default":"a833b1bdef5b1b051bdc96991300aaff"}}

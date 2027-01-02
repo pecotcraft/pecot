@@ -1,0 +1,22 @@
+[
+  {
+    "atMs": 0,
+    "message": "long_tool: waiting in queue"
+  },
+  {
+    "atMs": 10000,
+    "message": "long_tool: waiting in queue"
+  },
+  {
+    "atMs": 20000,
+    "message": "long_tool: waiting in queue"
+  },
+  {
+    "atMs": 30000,
+    "message": "long_tool: running"
+  },
+  {
+    "atMs": 40000,
+    "message": "long_tool: running"
+  }
+]

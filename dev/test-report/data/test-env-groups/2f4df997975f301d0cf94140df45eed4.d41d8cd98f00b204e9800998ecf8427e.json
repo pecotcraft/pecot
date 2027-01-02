@@ -1,0 +1,1 @@
+{"id":"2f4df997975f301d0cf94140df45eed4.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_pages_release#test_report_release_leaves_out_shared_lanes_when_skeleton_has_no_report_lanes","name":"骨組みに report-lanes.json が存在しないと、共通のテストスイートはリリース版のレポートに含めない","status":"passed","testResultsByEnv":{"default":"6083855e8efd1be56443de8b6c30fbc8"}}

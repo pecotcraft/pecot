@@ -1,0 +1,127 @@
+{
+  "name": "drawio_search",
+  "title": "Search draw.io shapes",
+  "description": "Searches the current AWS and Azure shapes of draw.io and the bundled line icons by name. Use it for every cloud service, boundary and icon in a diagram instead of writing the style from memory: copy style into the mxCell, or put the icon:// reference in an image style. If nothing matches, search again with another English name of the same thing.",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "query": {
+        "type": "string",
+        "pattern": "\\S",
+        "description": "English name of a service, a boundary or an object, e.g. bedrock, private subnet, server. Abbreviations such as sqs also match. Shape names are in English, so words in other languages match nothing"
+      },
+      "library": {
+        "description": "What to search: aws (AWS shapes of draw.io), azure (Azure shapes of draw.io) or icon (line icons bundled with this server). If omitted, all of them are searched",
+        "type": "string",
+        "enum": [
+          "aws",
+          "azure",
+          "icon"
+        ]
+      },
+      "limit": {
+        "default": 10,
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 50,
+        "description": "Maximum number of shapes to return"
+      }
+    },
+    "required": [
+      "query"
+    ],
+    "$schema": "https://json-schema.org/draft/2020-12/schema"
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "shapes": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "library": {
+              "type": "string",
+              "enum": [
+                "aws",
+                "azure",
+                "icon"
+              ],
+              "description": "Where the shape comes from"
+            },
+            "title": {
+              "type": "string",
+              "description": "Name of the shape"
+            },
+            "style": {
+              "description": "Value for the style attribute of mxCell (aws and azure only)",
+              "type": "string"
+            },
+            "width": {
+              "description": "Default width (aws and azure only)",
+              "type": "number"
+            },
+            "height": {
+              "description": "Default height (aws and azure only)",
+              "type": "number"
+            },
+            "icon": {
+              "description": "icon:// reference that drawio_create and drawio_export replace with the image (icon only)",
+              "type": "string"
+            }
+          },
+          "required": [
+            "library",
+            "title"
+          ],
+          "additionalProperties": false
+        },
+        "description": "Matching shapes, best match first; empty if nothing matches (success only)"
+      },
+      "total": {
+        "type": "integer",
+        "minimum": -9007199254740991,
+        "maximum": 9007199254740991,
+        "description": "Number of matching shapes, including those beyond limit (success only)"
+      },
+      "kind": {
+        "type": "string",
+        "description": "Failure kind (failure only)"
+      },
+      "detail": {
+        "type": "string",
+        "description": "Full text of the failure and how to recover (failure only)"
+      },
+      "log": {
+        "type": "string",
+        "description": "Raw output of the command or child process (failure only). Over 64KB, the end is kept and the first line notes the truncation"
+      },
+      "warnings": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Warnings raised during the run (omitted when there are none). Beyond 100 warnings or 64KB, the last item tells how many were omitted"
+      }
+    },
+    "additionalProperties": false,
+    "anyOf": [
+      {
+        "required": [
+          "shapes",
+          "total"
+        ]
+      },
+      {
+        "required": [
+          "kind",
+          "detail"
+        ]
+      }
+    ]
+  },
+  "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+  }
+}

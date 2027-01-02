@@ -1,0 +1,1 @@
+{"id":"96efb56b04edb4b6fddd2c0865625bb0.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/ci-src:features/ci-workflow-release.feature#リモートのリポジトリが main への反映を拒否すると、反映を再試行せずに失敗する","name":"リモートのリポジトリが main への反映を拒否すると、反映を再試行せずに失敗する","status":"passed","testResultsByEnv":{"default":"f3ee315f04ca27dc3be5958a863a06e6"}}

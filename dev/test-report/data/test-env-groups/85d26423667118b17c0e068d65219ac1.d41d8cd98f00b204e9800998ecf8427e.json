@@ -1,0 +1,1 @@
+{"id":"85d26423667118b17c0e068d65219ac1.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/workflow-template.test.ts#evaluateRequirements（board-sync） App の鍵があっても、PAT を使用する設定の有無が不明なら、skipped と判定する","name":"App の鍵があっても、PAT を使用する設定の有無が不明なら、skipped と判定する","status":"passed","testResultsByEnv":{"default":"d70df103b682c32256ac1e7bdf3e2a8f"}}

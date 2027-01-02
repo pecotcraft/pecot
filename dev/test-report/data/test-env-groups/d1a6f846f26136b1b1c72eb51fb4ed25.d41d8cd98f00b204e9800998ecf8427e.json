@@ -1,0 +1,1 @@
+{"id":"d1a6f846f26136b1b1c72eb51fb4ed25.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/textlint-rule-preset-ja-writing:features/ja-writing-command-lint.feature#2 行目の文を解析できないと、節と動詞を自分で確認するよう、2 行目に報告する","name":"2 行目の文を解析できないと、節と動詞を自分で確認するよう、2 行目に報告する","status":"passed","testResultsByEnv":{"default":"1c1e15fc5a75fb3c3b898e64ef8c28c3"}}

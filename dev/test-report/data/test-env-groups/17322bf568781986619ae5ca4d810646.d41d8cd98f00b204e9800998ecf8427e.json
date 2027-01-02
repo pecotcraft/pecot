@@ -1,0 +1,1 @@
+{"id":"17322bf568781986619ae5ca4d810646.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/infra/tests/pr-status.test.ts#checksOf check run が success と skipped と、状態を SUCCESS にまとめる","name":"check run が success と skipped と、状態を SUCCESS にまとめる","status":"passed","testResultsByEnv":{"default":"e3fc2f4902fae7f822b85a10ef471494"}}

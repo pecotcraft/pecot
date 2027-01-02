@@ -1,0 +1,1 @@
+{"id":"cb6574ad39471a25a7030699f2577733.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/src/two-repositories.test.ts#直下に 2 つのリポジトリがあるディレクトリ セッションを開始すると、両方のリポジトリに .pecot/.gitignore を作成する","name":"セッションを開始すると、両方のリポジトリに .pecot/.gitignore を作成する","status":"passed","testResultsByEnv":{"default":"a66647145b30bc71d775d0d2cd75fe4f"}}

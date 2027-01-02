@@ -1,0 +1,1 @@
+{"id":"46f5f1cb63c74eabc8afe6d4eb43929f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-plugin:features/app_create.feature#組織 acme のリポジトリで App の名前を指定しないと、作成画面の App の名前が `pecot-workflow-acme` になる","name":"組織 acme のリポジトリで App の名前を指定しないと、作成画面の App の名前が `pecot-workflow-acme` になる","status":"passed","testResultsByEnv":{"default":"62465e408496bb2fa518576ff0201c2f"}}

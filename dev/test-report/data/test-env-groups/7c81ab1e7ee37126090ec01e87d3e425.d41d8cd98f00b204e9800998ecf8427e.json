@@ -1,0 +1,1 @@
+{"id":"7c81ab1e7ee37126090ec01e87d3e425.d41d8cd98f00b204e9800998ecf8427e","fullName":"tools.ci.tests.test_release_workflow#test_release_job_has_no_actions_write","name":"release の job は、actions の書き込み権限を持たない","status":"passed","testResultsByEnv":{"default":"7aedf18e2111c63442756d6d692dbc15"}}

@@ -1,0 +1,1 @@
+{"id":"3dc3bc77a1b125b37b1e7c3ee37a019d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/server-error.test.ts#isServerError 公式の MCP が、ボードに Issue のカードが無いときに返すエラー は true を返す","name":"公式の MCP が、ボードに Issue のカードが無いときに返すエラー は true を返す","status":"passed","testResultsByEnv":{"default":"fee5dc26268cfc97fad5476b397f74a3"}}
