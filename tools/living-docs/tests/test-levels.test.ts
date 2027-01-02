@@ -16,6 +16,7 @@ import { coverageThresholds, testLevelRange, testLevelTags } from '../src/vitest
 
 testFeature('LIVING_DOCS-COMMAND-TEST_RUN')
 
+const ROOT = path.resolve(import.meta.dirname, '../../..')
 const LEVEL_ARGS = path.resolve(import.meta.dirname, '../bin/vitest-level-args.sh')
 
 describe('testLevelRange', () => {
@@ -69,6 +70,22 @@ describe('vitest-level-args.sh', () => {
       return result
     })
     thenStepSync('範囲に合わせた引数か、指定できる値を出力する', () => {
+      expect({ status: done.status, stdout: done.stdout, stderr: done.stderr }).toEqual({ status, stdout, stderr })
+    })
+  })
+
+  it.for([
+    { name: 'システム統合テストだけの指定', levels: 'only-system-integration', status: 0, stdout: `--tags-filter=system-integration --experimental.preParse ${ROOT}/libs/a/tests/git.test.ts:12 ${ROOT}/libs/a/tests/git.test.ts:30\n`, stderr: '' },
+    { name: 'システム統合テスト以外の指定', levels: 'exclude-system-integration', status: 2, stdout: '', stderr: 'ERROR: PECOT_ADDED_TESTS は、PECOT_TEST_LEVELS=only-system-integration と一緒に指定します\n' },
+  ])('追加したテストを渡し、範囲が $name のとき、終了コード $status で終了する', async ({ name, levels, status, stdout, stderr }) => {
+    await explains(`PR で追加したテストを、vitest の引数に変換するスクリプトのテストです。\`PECOT_TEST_LEVELS\` が${name}の場合の、終了コードと出力を確認します。`)
+    const environment = givenStepSync('追加したテストを 2 件にする', () => ({ ...process.env, PECOT_TEST_LEVELS: levels, PECOT_ADDED_TESTS: JSON.stringify(['libs/a/tests/git.test.ts:12', 'libs/a/tests/git.test.ts:30']) }))
+    const done = whenStepSync('スクリプトを実行する', () => {
+      const result = spawnSync('bash', [LEVEL_ARGS], { encoding: 'utf8', env: environment })
+      attachOutput('vitest-level-args.sh', result.status ?? undefined, result.stdout, result.stderr)
+      return result
+    })
+    thenStepSync('追加したテストのファイルと行か、指定の誤りを出力する', () => {
       expect({ status: done.status, stdout: done.stdout, stderr: done.stderr }).toEqual({ status, stdout, stderr })
     })
   })

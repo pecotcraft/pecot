@@ -15,7 +15,7 @@ export default defineConfig({
     ],
     include: ['src/**/tests/**/*.test.ts', 'tests/**/*.test.ts'],
     exclude: ['node_modules/**'],
-    env: { PECOT_TEST_LEVELS: '' },
+    env: { PECOT_TEST_LEVELS: '', PECOT_ADDED_TESTS: '' },
     setupFiles: [path.resolve(import.meta.dirname, '../living-docs/src/vitest/unique-titles.ts')],
     coverage: {
       provider: 'v8',

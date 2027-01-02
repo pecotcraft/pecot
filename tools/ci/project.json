@@ -132,6 +132,9 @@
         {
           "env": "PECOT_TEST_LEVELS"
         },
+        {
+          "env": "PECOT_ADDED_TESTS"
+        },
         "githooksTestGlobals",
         "{projectRoot}/tests/test_run_pr_checks.py",
         "{projectRoot}/tests/test_run_affected_tests.py",
@@ -162,6 +165,8 @@
         "{projectRoot}/tests/test_bats_report.py",
         "{projectRoot}/tests/test_report_pytest_scenario.py",
         "{projectRoot}/tests/test_run_test_lib.py",
+        "{projectRoot}/tests/test_check_added_results.py",
+        "{projectRoot}/tests/test_ci_system_tests_copy.py",
         "{workspaceRoot}/tools/docs-site/docs/tests/conftest.py",
         "{projectRoot}/src/pages_site/**/*",
         "{projectRoot}/src/test_report/**/*",
@@ -171,6 +176,7 @@
         "{workspaceRoot}/libs/*/project.json",
         "{workspaceRoot}/packages/*/project.json",
         "{workspaceRoot}/tools/*/project.json",
+        "{projectRoot}/bin/check-added-results.sh",
         "{projectRoot}/bin/check-ci-result.sh",
         "{projectRoot}/bin/check-version-plan.sh",
         "{projectRoot}/bin/dev-container.sh",
@@ -178,6 +184,7 @@
         "{projectRoot}/bin/find-pr-ci-base.sh",
         "{projectRoot}/bin/finish-ci-summary.sh",
         "{projectRoot}/bin/list-test-lanes.sh",
+        "{projectRoot}/src/ci-lanes.mjs",
         "{projectRoot}/bin/nx-cache-server.mjs",
         "{projectRoot}/bin/run-affected-tests.sh",
         "{projectRoot}/bin/run-affected-lint.sh",
@@ -252,7 +259,7 @@
         ]
       },
       "options": {
-        "command": "tools/ci/bin/run-test-lib.sh tools/ci/tests/test_run_pr_checks.py tools/ci/tests/test_run_affected_tests.py tools/ci/tests/test_run_affected_lint.py tools/ci/tests/test_list_test_lanes.py tools/ci/tests/test_fetch_pr_nx_cache.py tools/ci/tests/test_find_pr_ci_base.py tools/ci/tests/test_sandbox_workflows_sync.py tools/ci/tests/test_sandbox_repo.py tools/ci/tests/test_pr_run.py tools/ci/tests/test_nx_cache_server.py tools/ci/tests/test_dev_container.py tools/ci/tests/test_check_ci_result.py tools/ci/tests/test_pages_provenance.py tools/ci/tests/test_pages_release.py tools/ci/tests/test_pages_store.py tools/ci/tests/test_pages_verify.py tools/ci/tests/test_pages_served.py tools/ci/tests/test_pages_previews.py tools/ci/tests/test_report_lanes.py tools/ci/tests/test_report_generate.py tools/ci/tests/test_report_hierarchy.py tools/ci/tests/test_report_dev_sources.py tools/ci/tests/test_allure_report_labels.py tools/ci/tests/test_attach.py tools/ci/tests/test_step_gate.py tools/ci/tests/test_bats_report.py tools/ci/tests/test_report_pytest_scenario.py tools/ci/tests/test_run_test_lib.py",
+        "command": "tools/ci/bin/run-test-lib.sh tools/ci/tests/test_run_pr_checks.py tools/ci/tests/test_run_affected_tests.py tools/ci/tests/test_run_affected_lint.py tools/ci/tests/test_list_test_lanes.py tools/ci/tests/test_fetch_pr_nx_cache.py tools/ci/tests/test_find_pr_ci_base.py tools/ci/tests/test_sandbox_workflows_sync.py tools/ci/tests/test_sandbox_repo.py tools/ci/tests/test_pr_run.py tools/ci/tests/test_nx_cache_server.py tools/ci/tests/test_dev_container.py tools/ci/tests/test_check_ci_result.py tools/ci/tests/test_pages_provenance.py tools/ci/tests/test_pages_release.py tools/ci/tests/test_pages_store.py tools/ci/tests/test_pages_verify.py tools/ci/tests/test_pages_served.py tools/ci/tests/test_pages_previews.py tools/ci/tests/test_report_lanes.py tools/ci/tests/test_report_generate.py tools/ci/tests/test_report_hierarchy.py tools/ci/tests/test_report_dev_sources.py tools/ci/tests/test_allure_report_labels.py tools/ci/tests/test_attach.py tools/ci/tests/test_step_gate.py tools/ci/tests/test_bats_report.py tools/ci/tests/test_report_pytest_scenario.py tools/ci/tests/test_run_test_lib.py tools/ci/tests/test_check_added_results.py tools/ci/tests/test_ci_system_tests_copy.py",
         "cwd": "."
       }
     },
@@ -262,6 +269,9 @@
         {
           "env": "PECOT_TEST_LEVELS"
         },
+        {
+          "env": "PECOT_ADDED_TESTS"
+        },
         "{projectRoot}/features/**/*",
         "{projectRoot}/package.json",
         "{projectRoot}/bin/release-land.sh",
@@ -270,6 +280,8 @@
         "{projectRoot}/bin/check-ci-result.sh",
         "{projectRoot}/bin/check-main-system-integration.sh",
         "{projectRoot}/bin/list-test-lanes.sh",
+        "{projectRoot}/bin/split-ci-lanes.mjs",
+        "{projectRoot}/src/ci-lanes.mjs",
         "{projectRoot}/bin/check-version-plan.sh",
         "{projectRoot}/bin/dev-container.sh",
         "{projectRoot}/bin/sandbox-repo.sh",
@@ -455,6 +467,9 @@
         {
           "env": "PECOT_TEST_LEVELS"
         },
+        {
+          "env": "PECOT_ADDED_TESTS"
+        },
         "{projectRoot}/features/**/*",
         "!{projectRoot}/features/**/*.feature",
         "{projectRoot}/package.json",
@@ -545,6 +560,9 @@
       "inputs": [
         {
           "env": "PECOT_TEST_LEVELS"
+        },
+        {
+          "env": "PECOT_ADDED_TESTS"
         },
         "{projectRoot}/features/**/*",
         "!{projectRoot}/features/**/*.feature",

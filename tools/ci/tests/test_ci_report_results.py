@@ -84,12 +84,12 @@ def test_workflow_env_has_no_site_url() -> None:
 
 @allure.title("tests の job は、job 固有の変数だけを開発用のコンテナに渡し、外の鍵は渡さない")
 def test_tests_pass_only_job_variables_into_container() -> None:
-    """`tests` の job の `DEVCONTAINER_ENV` のテストです。job 固有の 7 つの変数だけが並び、テスト環境と AWS の変数が存在しないことを確認します。"""
+    """`tests` の job の `DEVCONTAINER_ENV` のテストです。job 固有の 8 つの変数だけが並び、テスト環境と AWS の変数が存在しないことを確認します。"""
     with given_step("ci.yml の tests の job がある"):
         pass
     with when_step("tests の job の env を読む"):
         env = _job("tests")["env"]
-    with then_step("DEVCONTAINER_ENV に job 固有の 7 つが並ぶ"):
+    with then_step("DEVCONTAINER_ENV に job 固有の 8 つが並ぶ"):
         assert env["DEVCONTAINER_ENV"].split() == [
             "CHECKS_LANE",
             "CHECKS_NAME",
@@ -97,6 +97,7 @@ def test_tests_pass_only_job_variables_into_container() -> None:
             "PECOT_CI_NX_CACHE",
             "PECOT_CI_BROWSER",
             "PECOT_TEST_LEVELS",
+            "PECOT_ADDED_TESTS",
             "PECOT_TEST_FEATURES_SCENARIOS",
         ]
 

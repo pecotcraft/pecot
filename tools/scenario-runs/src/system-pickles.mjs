@@ -92,14 +92,19 @@ export function hashOf(directory, tag, range = testLevelRange()) {
   return hash.digest('hex')
 }
 
-function git(root, arguments_) {
+/**
+git を実行し、標準出力を返す
+*/
+export function git(root, arguments_) {
   const run = spawnSync('git', arguments_, { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
   if (run.status !== 0) throw new Error(`git ${arguments_.join(' ')} が失敗しました: ${run.stderr}`)
   return run.stdout
 }
 
-// commit に無いファイルは undefined
-function show(root, commit, file) {
+/**
+commit にあるファイルの本文。commit に無いファイルは undefined
+*/
+export function show(root, commit, file) {
   const run = spawnSync('git', ['show', `${commit}:${file}`], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
   return run.status === 0 ? run.stdout : undefined
 }
@@ -202,7 +207,7 @@ export function laneFeatures(root, targets) {
 }
 
 // target が Cucumber.js で実行する Scenario のタグ。読めない .feature があれば undefined
-function scenarioTags(root, directory, isExecuted) {
+function scenarioTags(root, { directory, isExecuted }) {
   try {
     return featureFiles(path.join(root, directory))
       // eslint-disable-next-line security/detect-non-literal-fs-filename -- 上で一覧にした .feature
@@ -216,32 +221,53 @@ function scenarioTags(root, directory, isExecuted) {
 
 const TAGS_OPTION = /--tags '([^']+)'/
 
-function executedTags(root, projectRoot, target, config) {
+/**
+target が Scenario を実行する .feature のディレクトリと、実行する Scenario のタグの判定。Scenario を実行しない target では undefined。
+isOutside は、テスト環境につなぐ target かを表す
+*/
+export function scenariosOf({ projectRoot, target, config }) {
+  if (!target.startsWith('test-features')) return
   const outside = outsideFeatures(config)
   if (outside !== undefined) {
-    return scenarioTags(root, outside.directory, tags => tags.some(name => SYSTEM_TAGS.has(name)) && (outside.tag === undefined || tags.includes(outside.tag)))
+    const isExecuted = tags => tags.some(name => SYSTEM_TAGS.has(name)) && (outside.tag === undefined || tags.includes(outside.tag))
+    return { directory: outside.directory, isExecuted, isOutside: true }
   }
   const expression = parseTags(TAGS_OPTION.exec(config.options?.command ?? '')?.[1] ?? '')
-  return scenarioTags(root, path.posix.join(projectRoot, 'features'), tags => expression.evaluate(tags))
+  return { directory: path.posix.join(projectRoot, 'features'), isExecuted: tags => expression.evaluate(tags), isOutside: false }
 }
 
-function rangesOf(root, projectRoot, target, config) {
-  if (!target.startsWith('test-features')) {
-    return TEST_LEVEL_RANGES.filter(range => range !== 'only-system-integration' || (config.metadata?.systemIntegrationTests ?? []).length > 0)
+/**
+target が宣言した、システム統合テストのファイル（.feature を除く）
+*/
+export function systemIntegrationFiles({ config }) {
+  return config.metadata?.systemIntegrationTests ?? []
+}
+
+function rangesOf(root, suite) {
+  const scenarios = scenariosOf(suite)
+  if (scenarios === undefined) {
+    return TEST_LEVEL_RANGES.filter(range => range !== 'only-system-integration' || systemIntegrationFiles(suite).length > 0)
   }
-  const executed = executedTags(root, projectRoot, target, config)
+  const executed = scenarioTags(root, scenarios)
   return executed === undefined ? TEST_LEVEL_RANGES : TEST_LEVEL_RANGES.filter(range => executed.some(tags => isInRange(tags, range)))
+}
+
+/**
+targets のどれかの target を持つ、リポのすべてのテストスイート
+*/
+export function testSuites(root, targets) {
+  const files = git(root, ['ls-files', '-z', '--', '.claude/skills/project.json', '.githooks/project.json', 'libs/*/project.json', 'packages/*/project.json', 'tools/*/project.json', 'plugins/*/project.json']).split('\0').filter(Boolean)
+  return files.flatMap((file) => {
+    const project = readProject(root, file)
+    return Object.entries(project.targets ?? {})
+      .filter(([target]) => targets.includes(target))
+      .map(([target, config]) => ({ lane: `${project.name}:${target}`, projectRoot: path.posix.dirname(file), target, config }))
+  })
 }
 
 /**
 テストスイートごとに、実行するテストがある、テストレベルの範囲を返す。読めない .feature があるテストスイートは、すべての範囲にする
 */
 export function suiteRanges(root, targets) {
-  const files = git(root, ['ls-files', '-z', '--', '.claude/skills/project.json', '.githooks/project.json', 'libs/*/project.json', 'packages/*/project.json', 'tools/*/project.json', 'plugins/*/project.json']).split('\0').filter(Boolean)
-  return new Map(files.flatMap((file) => {
-    const project = readProject(root, file)
-    return Object.entries(project.targets ?? {})
-      .filter(([target]) => targets.includes(target))
-      .map(([target, config]) => [`${project.name}:${target}`, rangesOf(root, path.posix.dirname(file), target, config)])
-  }))
+  return new Map(testSuites(root, targets).map(suite => [suite.lane, rangesOf(root, suite)]))
 }

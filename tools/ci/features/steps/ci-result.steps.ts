@@ -3,6 +3,7 @@ import path from 'node:path'
 
 import { Given, Then, When } from '@cucumber/cucumber'
 
+import { finishedRun } from './ci-tests.ts'
 import type { CiWorld } from './world.ts'
 import { literal, record, REPOSITORY, runScript, text, workflowStep, writeFile } from './world.ts'
 
@@ -23,6 +24,11 @@ interface State {
   workflow: 'ci.yml' | 'system-integration.yml'
 }
 
+// 追加したシステム統合テストの job の名前
+function addedName(lane: string): string {
+  return `${lane} (追加したシステム統合テスト)`
+}
+
 const states = new WeakMap<CiWorld, State>()
 
 function state(world: CiWorld): State {
@@ -31,9 +37,11 @@ function state(world: CiWorld): State {
   return found
 }
 
-Given('PR の CI で、lint がすべて成功している', function (this: CiWorld) {
-  assert.deepEqual(state(this).jobs.map(job => job.conclusion), CHECKS.map(() => 'success'))
-})
+for (const step of ['PR の CI で、lint がすべて成功している', 'マージキューの CI で、lint がすべて成功している']) {
+  Given(step, function (this: CiWorld) {
+    assert.deepEqual(state(this).jobs.map(job => job.conclusion), CHECKS.map(() => 'success'))
+  })
+}
 
 Given(literal('PR の CI で、`pecot-workflow:test-mcp` が失敗している'), function (this: CiWorld) {
   state(this).lanes.push('pecot-workflow:test-mcp')
@@ -69,7 +77,9 @@ function checks(world: CiWorld): Record<string, string> {
 }
 
 When('GitHub が、テストスイートの結果の集計を開始する', function (this: CiWorld) {
-  const { lanes, jobs } = state(this)
+  const { lanes } = state(this)
+  const finished = finishedRun(this)
+  const jobs = [...state(this).jobs, ...finished?.jobs ?? []]
   const file = path.join(this.directory, 'jobs.json')
   writeFile(file, JSON.stringify({ jobs }))
   runScript(this, 'bash tools/ci/bin/check-ci-result.sh', REPOSITORY, {
@@ -78,20 +88,24 @@ When('GitHub が、テストスイートの結果の集計を開始する', func
     TESTS_RESULT: jobs.find(job => job.name.startsWith('tests ('))?.conclusion ?? 'skipped',
     LANES_COUNT: String(lanes.length),
     LANES_JSON: JSON.stringify(lanes.map(name => ({ name }))),
+    ...finished?.environment,
     CI_RESULT_JOBS_FILE: file,
   })
 })
 
-Then('PR の必須のチェックが失敗する', function (this: CiWorld) {
-  assert.equal(this.last.status, 1, this.last.stdout + this.last.stderr)
-})
+for (const step of ['PR の必須のチェックが失敗する', 'マージキューの必須のチェックが失敗する']) {
+  Then(step, function (this: CiWorld) {
+    assert.equal(this.last.status, 1, this.last.stdout + this.last.stderr)
+  })
+}
 
 Then('main の実行が失敗する', function (this: CiWorld) {
   assert.equal(this.last.status, 1, this.last.stdout + this.last.stderr)
 })
 
 Then(/^失敗したテストスイートとして、`([\w:-]+)` が表示される$/, function (this: CiWorld, lane: string) {
-  assert.ok(this.last.stdout.split('\n').includes(`tests (${lane}): failure`), this.last.stdout)
+  const lines = new Set(this.last.stdout.split('\n'))
+  assert.ok([lane, addedName(lane)].some(name => lines.has(`tests (${name}): failure`)), this.last.stdout)
 })
 
 Then(/^実行されていないテストスイートとして、`([\w:-]+)` が表示される$/, function (this: CiWorld, lane: string) {

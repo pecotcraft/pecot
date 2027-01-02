@@ -19,6 +19,22 @@ Feature: テスト
       Then PR の必須のチェックが失敗する
       And 実行されていないテストスイートとして、`pecot-tools:test-mcp` が表示される
 
+    @system @CI-ALL-TEST-001-003
+    Scenario: PR で追加したシステム統合テストのシナリオが失敗すると、必須のチェックが失敗する
+      Given PR の CI で、lint がすべて成功している
+      And PR の CI で、`pecot-workflow:test-features-github` に追加したシステム統合テストのシナリオが失敗している
+      When GitHub が、テストスイートの結果の集計を開始する
+      Then PR の必須のチェックが失敗する
+      And 失敗したテストスイートとして、`pecot-workflow:test-features-github` が表示される
+
+    @system @CI-ALL-TEST-001-004
+    Scenario: PR で追加した AWS に接続するシナリオがマージキューで失敗すると、必須のチェックが失敗する
+      Given マージキューの CI で、lint がすべて成功している
+      And マージキューの CI で、`pecot-tools:test-features-aws` に追加したシステム統合テストのシナリオが失敗している
+      When GitHub が、テストスイートの結果の集計を開始する
+      Then マージキューの必須のチェックが失敗する
+      And 失敗したテストスイートとして、`pecot-tools:test-features-aws` が表示される
+
   @CI-ALL-TEST-002
   Rule: CI は、開発者が使用する開発コンテナと同じ環境で、テストと lint を実行する
 
@@ -67,7 +83,7 @@ Feature: テスト
       And `ci:test-features` のシステム統合テストのシナリオの結果が取得される
 
   @CI-ALL-TEST-005
-  Rule: CI は、PR かマージキューで実行されると、変更が影響するテストスイートを、システム統合テストを除いて実行する
+  Rule: CI は、PR かマージキューで実行されると、変更が影響するテストスイートを、main にあるシステム統合テストを除いて実行する
 
     @system @CI-ALL-TEST-005-001
     Scenario: PR が CI の処理を変更すると、`ci:test-features` のシステムテストのシナリオだけを実行する
@@ -90,6 +106,13 @@ Feature: テスト
       When GitHub が、マージキューで実行するテストスイートの選択を開始する
       Then `scenario-runs:test-features` が選択されない
       And `scenario-runs:test-lib` が選択される
+
+    @system @CI-ALL-TEST-005-004
+    Scenario: PR がシステム統合テストのシナリオをほかの `.feature` に移動すると、移動したシナリオを実行しない
+      Given main に、`pecot-workflow:test-features-github` のシステム統合テストのシナリオがある
+      And PR が、そのシナリオを、ほかの `.feature` に移動している
+      When GitHub が、PR のテストスイートの実行を開始する
+      Then 移動したシナリオが実行されない
 
   @CI-ALL-TEST-006
   Rule: CI は、main に commit が追加されると、変更が影響するシステム統合テストを実行する
@@ -119,3 +142,48 @@ Feature: テスト
       When GitHub が、テストスイートの結果の集計を開始する
       Then main の実行が失敗する
       And 失敗したテストスイートとして、`pecot-actions:test-features-github` が表示される
+
+  @CI-ALL-TEST-008
+  Rule: CI は、PR で実行されると、PR で追加したシステム統合テストのうち、PR の CI から接続先に接続できるものを実行する
+
+    @system @CI-ALL-TEST-008-001
+    Scenario: PR が `pecot-workflow:test-features-github` にシステム統合テストのシナリオを 1 つ追加すると、システム統合テストのうち追加したシナリオだけを実行する
+      Given main に、`pecot-workflow:test-features-github` のシステム統合テストのシナリオがある
+      And PR が、`pecot-workflow:test-features-github` に、システム統合テストのシナリオを 1 つ追加している
+      When GitHub が、PR のテストスイートの実行を開始する
+      Then 追加したシナリオが実行される
+      And main にあるシステム統合テストのシナリオが実行されない
+
+    @system @CI-ALL-TEST-008-002
+    Scenario: PR が `pecot-visual:test-release` の bats のファイルにシステム統合テストを 1 つ追加すると、ファイルのうち追加したテストだけを実行する
+      Given main に、`pecot-visual:test-release` のシステム統合テストの bats のファイルがある
+      And PR が、その bats のファイルに、テストを 1 つ追加している
+      When GitHub が、PR のテストスイートの実行を開始する
+      Then 追加したテストが実行される
+      And main にあるシステム統合テストが実行されない
+
+    @system @CI-ALL-TEST-008-003
+    Scenario: PR が `ci:test-features` のシステムテストのシナリオをシステム統合テストに変更すると、変更したシナリオを実行する
+      Given main に、`ci:test-features` のシステムテストのシナリオがある
+      And PR が、そのシナリオのテストレベルを、システム統合テストに変更している
+      When GitHub が、PR のテストスイートの実行を開始する
+      Then 変更したシナリオが実行される
+
+  @CI-ALL-TEST-009
+  Rule: CI は、マージキューで実行されると、PR で追加したシステム統合テストのうち、PR の CI で実行していないものを実行する
+
+    @system @CI-ALL-TEST-009-001
+    Scenario: マージキューの PR が AWS に接続するシナリオを 1 つ追加すると、システム統合テストのうち追加したシナリオだけを実行する
+      Given main に、`pecot-tools:test-features-aws` のシステム統合テストのシナリオがある
+      And マージキューの PR が、`pecot-tools:test-features-aws` に、システム統合テストのシナリオを 1 つ追加している
+      When GitHub が、マージキューのテストスイートの実行を開始する
+      Then 追加したシナリオが実行される
+      And main にあるシステム統合テストのシナリオが実行されない
+
+    @system @CI-ALL-TEST-009-002
+    Scenario: マージキューの fork の PR が GitHub に接続するシナリオを 1 つ追加すると、システム統合テストのうち追加したシナリオだけを実行する
+      Given main に、`pecot-workflow:test-features-github` のシステム統合テストのシナリオがある
+      And マージキューの fork の PR が、`pecot-workflow:test-features-github` に、システム統合テストのシナリオを 1 つ追加している
+      When GitHub が、マージキューのテストスイートの実行を開始する
+      Then 追加したシナリオが実行される
+      And main にあるシステム統合テストのシナリオが実行されない

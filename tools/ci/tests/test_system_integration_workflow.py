@@ -321,17 +321,19 @@ def test_runs_only_on_push_to_main_one_at_a_time() -> None:
         }
 
 
-@allure.title("main ではシステム統合テストだけを、PR とマージキューではそれ以外を実行する")
+@allure.title(
+    "main ではシステム統合テストだけを、PR とマージキューでは job の一覧が指定する範囲を実行する"
+)
 def test_ci_and_main_run_opposite_levels() -> None:
-    """2 つのワークフローが、テストスイートの一覧を作る job とテストの job に渡す `PECOT_TEST_LEVELS` のテストです。main と CI の値が、互いに反対の範囲であることを確認します。"""
+    """2 つのワークフローが、テストスイートの一覧を作る job とテストの job に渡す `PECOT_TEST_LEVELS` のテストです。main の値がシステム統合テストだけの範囲で、CI の `tests` の job が一覧の要素ごとの範囲を使用することを確認します。"""
     with given_step("system-integration.yml と ci.yml がある"):
         pass
     with when_step("一覧を作る job とテストの job の PECOT_TEST_LEVELS を読む"):
         main = {j: _job(j)["env"]["PECOT_TEST_LEVELS"] for j in ("lanes", "tests", "system-tests")}
         ci = {j: _job(j, _CI)["env"]["PECOT_TEST_LEVELS"] for j in ("lanes", "tests")}
-    with then_step("main は only、CI は exclude になる"):
+    with then_step("main は only、CI は一覧が exclude、テストの job が要素ごとの値になる"):
         assert set(main.values()) == {"only-system-integration"}
-        assert set(ci.values()) == {"exclude-system-integration"}
+        assert ci == {"lanes": "exclude-system-integration", "tests": "${{ matrix.levels }}"}
 
 
 @allure.title("変更の範囲は、このワークフローが最後に成功したコミットから求める")

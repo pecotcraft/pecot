@@ -704,3 +704,41 @@ def test_stack_outside_lane_runs_main_scenarios_when_nx_selects_pr_side(outside:
     with then_step("main が変更した Scenario だけを実行するテストスイートを出力する"):
         assert r.returncode == 0, r.stderr
         assert _parse(r.stdout)[0] == [_job(_OUTSIDE_LANE, [f"{_FEATURES}/b.feature#例"])]
+
+
+@allure.title(
+    "--added-base を渡すと、追加したシステム統合テストを、テストスイートごとの job にして出力する"
+)
+def test_added_base_lists_added_system_integration_tests(env: _Env) -> None:
+    """`--added-base` のテストです。bats のシステム統合テストを 1 件追加した場合に、そのテストの指定と件数を `added` の行に出力し、通常の一覧には含めないことを確認します。"""
+    with given_step("bats のシステム統合テストを 1 件追加した commit がある"):
+        base = env.head
+        file = "libs/p/tests/git.bats"
+        target = {"metadata": {"systemIntegrationTests": [file]}}
+        (env.repo / "libs/p/tests").mkdir(parents=True)
+        (env.repo / "libs/p/project.json").write_text(
+            json.dumps({"name": "p", "targets": {"test-skills": target}})
+        )
+        (env.repo / file).write_text(
+            '# bats file_tags=feature:P,system-integration\n@test "例" {\n    true\n}\n'
+        )
+        env.git(env.repo, "add", "libs")
+        env.git(env.repo, "commit", "-q", "-m", "test: add")
+        head = env.rev(env.repo, "HEAD")
+        env.set_tasks()
+    with when_step("追加の base を渡して、テストスイートの一覧を作る"):
+        r = env.run(base, [f"--added-base={base}"], head)
+    with then_step("追加したテストの job を added の行に出力する"):
+        assert r.returncode == 0, r.stderr
+        (line,) = [x for x in r.stdout.splitlines() if x.startswith("added=")]
+        assert json.loads(line.removeprefix("added=")) == [
+            {
+                "lane": "p:test-skills",
+                "slug": "p-test-skills-added",
+                "name": "p:test-skills (追加したシステム統合テスト)",
+                "scenarios": "",
+                "added": json.dumps([f"{file}#例"], ensure_ascii=False),
+                "count": 1,
+            }
+        ]
+        assert "lanes=[]" in r.stdout.splitlines()

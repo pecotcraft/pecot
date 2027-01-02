@@ -23,7 +23,8 @@ step 名は英語で、Actions でよく使う形にする。Actions の画面�
 
 # workflow の一覧
 
-- `ci.yml`: PR・merge queue で、変更が届いたテストスイートのシステム統合テスト以外を、devcontainer で検証する。`checks` の 4 つの job とテストスイートごとの `tests` を `ci-result` にまとめ、`version-plan` も動かす。レポートのテストスイートが結果を 1 件も出力しないとき、`tests` は失敗する
+- `ci.yml`: PR・merge queue で、変更が届いたテストスイートのシステム統合テスト以外と、PR で追加したシステム統合テストを、devcontainer で検証する。
+  `checks` の 4 つの job とテストスイートごとのテストの job を `ci-result` にまとめ、`version-plan` も動かす。レポートのテストスイートが結果を 1 件も出力しないとき、`tests` は失敗する
   - `checks` の job は、次の 4 つ
     - `checks (hooks)`: hook の stage（pre-commit・pre-push）を実行する
     - `checks (lint-<組>)`: 組の project の lint を実行する。組は `pecot-workflow`・`pecot-visual`・`others`
@@ -31,10 +32,16 @@ step 名は英語で、Actions でよく使う形にする。Actions の画面�
   - 同じリポの PR とマージキューの run は、成功したテストスイートの Allure の結果を `allure-results-<slug>`（30 日）に上げる。マージキューの lanes の job は、変更が届いたテストスイートと結果を持つ run を `lane-sources` に上げる。どちらも開発版のテストレポートの材料
   - シナリオの結果の Cucumber Messages を、テストが失敗しても `cucumber-messages-<slug>`（30 日）にアップロードする。fork の PR の run も同じ。`system-integration.yml`・`test-report.yml` のテストの job も同じ step を持つ。ほかのツールで結果を読むための artifact で、サイトには掲載しない
   - ドキュメントサイトは作らない
-  - `lanes` と `tests` の job は `PECOT_TEST_LEVELS: exclude-system-integration` を設定し、システム統合テストを実行しない。システム統合テストは、マージの後に `system-integration.yml` が実行する
+  - 変更が届いたテストスイートの `PECOT_TEST_LEVELS` は `exclude-system-integration` にする。システム統合テストは、マージの後に `system-integration.yml` が実行する
     - 一部のテストだけがシステム統合テストのテストスイートでは、ほかのテストを実行する。システム統合テストだけのテストスイートは、一覧に含めない
     - テスト環境につなぐ target のシステムテストも、`tests` の job が実行する。鍵は渡さない
     - fork の PR の run では、`lanes` の job がテスト環境につなぐ target を一覧から除外し、警告を表示する
+  - PR で追加したシステム統合テストは、通常のテストスイートとは別の job で実行する。判定と実行する時期は `.claude/rules/test-levels.md` にある
+    - `lanes` の job は、`split-ci-lanes.mjs` で、追加したテストを 3 つの job の matrix に振り分ける。鍵の不要なテストは `tests`、GitHub に接続するテストは `system-tests`、AWS に接続するテストは `system-tests-aws` で実行する
+    - `PECOT_TEST_LEVELS` は `only-system-integration` にする。実行するテストは、`PECOT_ADDED_TESTS` か `PECOT_TEST_FEATURES_SCENARIOS` で指定する
+    - `system-tests` と `system-tests-aws` の step は、`system-integration.yml` の `system-tests` の写し。`tools/ci/tests/test_ci_system_tests_copy.py` が確かめる
+    - `system-tests-aws` は、マージキューでだけ実行する。Environment `ci-aws-reader` と `id-token: write` は、この job だけに付与する
+    - 結果は `allure-results-<slug>-added` にアップロードする。開発版のテストレポートの材料には含めない
   - `.feature` は、テスト環境につなぐ target の nx の入力に含めない。`lanes` の job が `system-pickles.mjs` で、変わった Scenario を求め、1 つでもあれば matrix に追加する。
     job は `PECOT_TEST_FEATURES_SCENARIOS` で受け取り、その Scenario だけを実行する。nx が選んだときは、すべての Scenario を実行する
     - 一部の Scenario だけを実行した run は、artifact `lane-scenarios` を上げる。開発版のテストレポートは、前の結果にその結果を重ねる
@@ -46,13 +53,14 @@ step 名は英語で、Actions でよく使う形にする。Actions の画面�
   - `lanes` の job は、テスト環境につなぐ 5 つの target を `system-tests` の matrix に、ほかを `tests` の matrix に振り分ける。5 つは `test-features-github`（`pecot-workflow`・`pecot-actions`・`ci`）と `test-features-aws`（`pecot-tools`・`ci`）
   - 結果は `allure-results-<slug>`（30 日）に、実行したテストスイートの名前は `lane-sources` にアップロードする。テストが失敗してもアップロードする。どちらも開発版のテストレポートの材料
   - `id-token: write` の権限と鍵は、`system-tests` の job だけに付与する。Environment は `ci-aws-reader`。
-    この Environment の job だけがテスト用の AWS のロールを引き受けられる。この Environment は、main の実行だけを許可する。
+    この Environment の job だけがテスト用の AWS のロールを引き受けられる。この Environment は、main とマージキューの実行だけを許可する。
     `test-features-github` の 3 つはリポの App `pecot-ci-sandbox-writer` のトークンを使う。`test-features-aws` の 2 つは OIDC で引き受けたロールを使う
     - `pecot-actions:test-features-github` は、action と pecot-actions のワークフローの Scenario を実行する。`pecot-workflow:test-features-github` は、PR に画像を添付するツールと `app_create` の Scenario を実行する。
       `ci:test-features-github` は、ci の `@github` の Scenario だけを実行する
     - `ci:test-features-aws` は、ci の `@aws` の Scenario だけを実行する。Scenario ごとに、テスト用の AWS のアカウントに SQS のキューか CloudFormation のスタックを作成し、終了時に削除する
     - `test-features-github` の書き先は、job が `tools/ci/bin/sandbox-repo.sh create` で作成する一時的なリポにする。名前は `pecot-ci-tmp-<run の id>-<attempt>-<連番>`。
-      リポの main には、`tools/ci/src/sandbox-repo/` と、main のワークフローの写し 4 つを書き込む。リポの variable には、`tools/ci/src/sandbox-repo-variables.json` の値を登録する。ボードは 33 番を、すべての run が共有する。
+      リポの main には、`tools/ci/src/sandbox-repo/` と、main のワークフローの写し 4 つを書き込む。
+      `ci.yml` の job では、main の代わりに、テスト対象の commit のワークフローと action を使用する。リポの variable には、`tools/ci/src/sandbox-repo-variables.json` の値を登録する。ボードは 33 番を、すべての run が共有する。
       作成したリポとボードの番号は、環境変数 `PECOT_SANDBOX_REPOSITORY`・`PECOT_SANDBOX_PROJECT_NUMBER` で渡す
     - テスト環境の名前に含める番号は、run の id にする
     - job は、同じリポで同時に実行できない Scenario のために、2 つ目のリポも作成する。2 つ目は `PECOT_SANDBOX_SECOND_REPOSITORY`・`PECOT_SANDBOX_SECOND_PROJECT_NUMBER` で渡す。
@@ -93,7 +101,7 @@ step 名は英語で、Actions でよく使う形にする。Actions の画面�
   - テスト環境につなぐ `test-features-github`・`test-features-aws` は、`tests` の matrix に含めず、`system-tests` の job が実行する
     - 1 つのテストスイートの結果が、`ci.yml` と `system-integration.yml` の両方にあれば、テストレベルごとに新しい結果を採用する
     - step は `system-integration.yml` の `system-tests` の写し。写しの差は `tools/ci/tests/test_report_system_tests_copy.py` が確かめる
-    - Environment は `ci-aws-reader`。この Environment の job だけがテスト用の AWS のロールを引き受けられる。この Environment は、main の実行だけを許可する
+    - Environment は `ci-aws-reader`。この Environment の job だけがテスト用の AWS のロールを引き受けられる。この Environment は、main とマージキューの実行だけを許可する
   - タグのコミットの表で `ci_only` が `true` のテストスイートは、実行せず、レポートに含めない
   - テストが落ちても run は成功で終わる。落ちるのは、結果を残さずに止まったテストスイートがあるときと、`allure generate` が失敗したとき
   - 履歴はリリース版だけで 10 件まで。S3 に置き、`history-get` が取り、`history-put` が戻す。この 2 つだけが environment `test-report-history` と OIDC で AWS に入る

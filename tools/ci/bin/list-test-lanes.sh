@@ -1,16 +1,20 @@
 #!/usr/bin/env bash
-# CI の lanes job が、変更が届いたテストスイートの job の一覧を 4 行で出す。
-# 行は `lanes=<JSON>`・`count=<n>`・`skipped=<JSON>`・`lint=run|skip`。
+# CI の lanes job が、変更が届いたテストスイートの job の一覧を出す。
+# 行は `lanes=<JSON>`・`count=<n>`・`skipped=<JSON>`・`lint=run|skip` の 4 行。
+# --added-base を渡すと、`added=<JSON>` の行も出力する。
 # lanes の要素は `{lane, slug, name, scenarios}`。name は job の名前に使用する値で、lane と同じにする。
-# 使い方: list-test-lanes.sh [--pr-main=<sha> --queue-base=<sha>] [--skip-target=<target>,...] <base> <head>
+# 使い方: list-test-lanes.sh [<オプション>...] <base> <head>
 # オプションは、位置引数の前後のどちらでも指定できる。
-# 2 つのオプションは組で使う（積モード）。lanes は、PR の変更のテストスイート（queue-base..head）と main の変更のテストスイート（pr-main..queue-base）の積。
+# --pr-main=<sha> と --queue-base=<sha> は組で使う（積モード）。lanes は、PR の変更のテストスイート（queue-base..head）と main の変更のテストスイート（pr-main..queue-base）の積。
 # skipped は積モードで省いたテストスイートの名前（PR の変更のテストスイート − 積）で、ほかのモードは []。
 # lint=skip は積モードで pr-main と queue-base が同じ commit のときだけ。graph を取れないときは非 0 で止める。
 # テスト環境につなぐ target は、.feature を nx の入力にしない。system-pickles.mjs が、変わった Scenario を求め、1 つでもあればテストスイートを足して、その Scenario だけを実行する。
 # 積モードで、PR と main のどちらも .feature の変更だけで選ばれたテストスイートは、両方が変更した Scenario だけを実行する。
 # PECOT_TEST_LEVELS を渡すと、その範囲のテストレベルのテストが無いテストスイートを、変更が届いていないときと同じく除く。
 # --skip-target=<target>[,<target>...] は、その target のテストスイートを lanes から外し、外した名前を stderr に出す。
+# --added-base=<sha> は、その commit と head の間で追加したシステム統合テストを、テストスイートごとの job にして出力する。
+# 要素は `{lane, slug, name, scenarios, added, count}`。
+# 判定は tools/scenario-runs/src/added-tests.mjs。ほかのオプションは added に影響しない。
 
 # shellcheck disable=SC2154  # repo_root と nx_bin は require_repo_node_nx が設定する
 set -euo pipefail
@@ -20,16 +24,18 @@ source "$(dirname "${BASH_SOURCE[0]}")/../../../.githooks/src/push-range.sh"
 # shellcheck source=../../../.githooks/src/nx-lanes.sh
 source "$(dirname "${BASH_SOURCE[0]}")/../../../.githooks/src/nx-lanes.sh"
 
-usage="使い方: list-test-lanes.sh [--pr-main=<sha> --queue-base=<sha>] [--skip-target=<target>,...] <base> <head>"
+usage="使い方: list-test-lanes.sh [--pr-main=<sha> --queue-base=<sha>] [--skip-target=<target>,...] [--added-base=<sha>] <base> <head>"
 pr_main=""
 queue_base=""
 skip_targets=""
+added_base=""
 positional=()
 for arg in "$@"; do
     case "$arg" in
         --pr-main=*) pr_main="${arg#--pr-main=}" ;;
         --queue-base=*) queue_base="${arg#--queue-base=}" ;;
         --skip-target=*) skip_targets="${arg#--skip-target=}" ;;
+        --added-base=*) added_base="${arg#--added-base=}" ;;
         *) positional+=("$arg") ;;
     esac
 done
@@ -61,9 +67,11 @@ graph_main="$work/tasks-graph-main.json"
 changed_pr="$work/changed-pr.json"
 changed_main="$work/changed-main.json"
 suites="$work/suites.json"
+added="$work/added.json"
 printf '{}\n' > "$changed_pr"
 printf '{}\n' > "$changed_main"
 printf '{}\n' > "$suites"
+printf '{}\n' > "$added"
 
 system_pickles="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../scenario-runs/bin" && pwd)/system-pickles.mjs"
 # shellcheck disable=SC2086  # target の名前を空白で分けて渡す
@@ -95,8 +103,19 @@ case "${PECOT_TEST_LEVELS:-}" in
         ;;
 esac
 
+if [ -n "$added_base" ]; then
+    # shellcheck disable=SC2086  # target の名前を空白で分けて渡す
+    if ! (cd "$repo_root" && node "$system_pickles" added "$added_base" "$head" ${lane_names//,/ }) > "$added" 2> "$work/added.err"; then
+        {
+            echo "ERROR: 追加したシステム統合テストを求められませんでした（$added_base..$head）。"
+            sed 's/^/       /' "$work/added.err"
+        } >&2
+        exit 1
+    fi
+fi
+
 run_nx() {
-    # nx の出力はログへ回し、stdout は 4 行の出力だけにする。
+    # nx の出力はログへ回し、stdout は一覧の行だけにする。
     if ! (cd "$repo_root" && env -u FORCE_COLOR -u NX_LEGACY_AFFECTED NO_COLOR=1 "$nx_bin" "$@") \
         > "$work/nx.log" 2>&1; then
         {
@@ -186,8 +205,12 @@ if (dropped.length > 0) console.error(`${process.argv[5]}: ${dropped.join(", ")}
 const byName = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 out.sort((a, b) => byName(a.lane, b.lane));
 const jobs = out.map(({ lane, slug, scenarios }) => ({ lane, slug, name: lane, scenarios }));
+const json = (values) => (values.length > 0 ? JSON.stringify(values) : "");
+const added = Object.entries(JSON.parse(fs.readFileSync(process.argv[9], "utf8"))).map(([lane, x]) => ({
+    lane, slug: `${lane.replace(/[^A-Za-z0-9._-]/g, "-")}-added`, name: `${lane} (${process.argv[10]})`, scenarios: json(x.scenarios), added: json(x.added), count: x.count,
+})).sort((a, b) => byName(a.name, b.name));
 const bySlug = new Map();
-for (const { name, slug } of jobs) bySlug.set(slug, [...(bySlug.get(slug) || []), name]);
+for (const { name, slug } of [...jobs, ...added]) bySlug.set(slug, [...(bySlug.get(slug) || []), name]);
 for (const [slug, names] of bySlug) {
     if (names.length > 1) {
         console.error(`duplicate slug ${slug}: ${names.join(", ")}`);
@@ -198,6 +221,7 @@ jobs.sort((a, b) => byName(a.name, b.name));
 const keptLanes = new Set(kept.map((x) => x.lane));
 const skipped = mainLanes ? [...prLanes.keys()].filter((x) => !keptLanes.has(x)).sort(byName) : [];
 process.stdout.write(`lanes=${JSON.stringify(jobs)}\ncount=${jobs.length}\nskipped=${JSON.stringify(skipped)}\n`);
+process.stdout.write(`added=${JSON.stringify(added)}\n`);
 if (mainLanes) {
     process.stdout.write(`pr=${[...prLanes.keys()].join(",")}\nmain=${[...mainLanes.keys()].join(",")}\nproduct=${out.map((x) => x.lane).join(",")}\n`);
 }
@@ -205,7 +229,7 @@ if (mainLanes) {
 # slug の重なりは JS 内で数えて止める。upload-artifact の名前が重なると後の job が 409 で落ちる。
 main_file=""
 [ "$stack" = true ] && main_file="$graph_main"
-if ! result=$(node -e "$js" "$lane_names" "$graph_pr" "$main_file" "$skip_targets" "--skip-target で外したテストスイート" "$changed_pr" "$changed_main" "$suites" 2> "$work/node.err"); then
+if ! result=$(node -e "$js" "$lane_names" "$graph_pr" "$main_file" "$skip_targets" "--skip-target で外したテストスイート" "$changed_pr" "$changed_main" "$suites" "$added" "追加したシステム統合テスト" 2> "$work/node.err"); then
     {
         echo "ERROR: nx の task graph からテストスイートを読めませんでした。"
         sed 's/^/       /' "$work/node.err"
@@ -219,5 +243,5 @@ if [ "$stack" = true ]; then
     show main "main の変更のテストスイート"
     show product 積
 fi
-printf '%s\n' "$result" | grep -E '^(lanes|count|skipped)='
+printf '%s\n' "$result" | grep -E "^(lanes|count|skipped${added_base:+|added})="
 printf 'lint=%s\n' "$lint"

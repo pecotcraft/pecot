@@ -293,6 +293,26 @@ def test_resolve_takes_queue_results_and_carries_the_rest(tmp_path: Path) -> Non
         ]
 
 
+@allure.title("PR で追加したシステム統合テストの結果は、開発版のレポートの材料に含めない")
+def test_resolve_ignores_added_system_integration_results(tmp_path: Path) -> None:
+    """マージキューの run に、追加したシステム統合テストだけの結果がある場合のテストです。main の `system-integration.yml` の結果と重複しないよう、通常の結果だけを材料にすることを確認します。"""
+    with given_step(
+        "通常の結果と、追加したシステム統合テストの結果を持つマージキューの run がある"
+    ):
+        fake = FakeGitHub()
+        fake.add_queue(100, C0, [A])
+        fake.add_artifacts(100, f"{_art(A)}-added", f"{_art(B)}-added")
+        fake.add_prev(90, C1, dict.fromkeys(_ALL, (C4, 1)))
+    with when_step("材料を決める"):
+        out, _, _ = _resolve(fake, tmp_path, [C0, C1])
+    with then_step("追加したテストの結果は材料に含まれない"):
+        assert out["sources"]["latest"] == [
+            _carried(G, 90),
+            _latest(A, C0, 100, 100, _art(A)),
+            _carried(B, 90),
+        ]
+
+
 @allure.title(
     "マージキューが省いたテストスイートは、lane-sources が指す PR の run の結果を、キューのコミットの結果として使う"
 )

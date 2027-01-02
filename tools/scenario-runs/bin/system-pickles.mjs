@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import process from 'node:process'
 
-const USAGE = 'system-pickles.mjs hash <features のディレクトリ> [<タグ>] | changed <base> <head> <target>... | scenarios <target>... | suites <target>...'
+const USAGE = 'system-pickles.mjs hash <features のディレクトリ> [<タグ>] | changed <base> <head> <target>... | scenarios <target>... | suites <target>... | added <base> <head> <target>...'
 const [command, ...rest] = process.argv.slice(2)
 
 if (command === 'hash' && (rest.length === 1 || rest.length === 2)) {
@@ -40,6 +40,15 @@ else if (command === 'suites' && rest.length > 0) {
   const root = repositoryRoot(process.cwd())
   const ranges = Object.fromEntries(suiteRanges(root, rest))
   process.stdout.write(`${JSON.stringify(ranges)}\n`)
+}
+else if (command === 'added' && rest.length >= 3) {
+  // 値は、追加したシステム統合テストがあるテストスイートごとの、テストの指定と件数
+  const { addedTests } = await import('../src/added-tests.mjs')
+  const { repositoryRoot } = await import('../src/system-pickles.mjs')
+  const [base, head, ...targets] = rest
+  const root = repositoryRoot(process.cwd())
+  const added = Object.fromEntries(addedTests(root, base, head, targets))
+  process.stdout.write(`${JSON.stringify(added)}\n`)
 }
 else {
   process.stderr.write(`使い方: ${USAGE}\n`)

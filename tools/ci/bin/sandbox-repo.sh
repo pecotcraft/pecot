@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # CI のシステム統合テストの job が、テストを実行するリポを作成し、終了後に削除する。
 # 使い方: create <連番>（作成したリポとボードを出力）| delete <owner/repo> | sweep（終了した run のリポを削除）
-# リポの名前は pecot-ci-tmp-<run の id>-<attempt>-<連番>。main は、src/sandbox-repo と pecotcraft/pecot の main のワークフローの写しから作成する。
+# リポの名前は pecot-ci-tmp-<run の id>-<attempt>-<連番>。main は、src/sandbox-repo と、pecotcraft/pecot のワークフローの写しから作成する。写す commit は、PR とマージキューでは GITHUB_SHA、ほかは main。
 # env: GH_TOKEN（App pecot-ci-sandbox-writer のトークン）・PECOT_RUN_TOKEN（このリポの run を読む）。job の run は GITHUB_RUN_ID などから読む。
 # 終了コード: 0 成功 / 1 読み書きの失敗 / 2 引数・環境変数の誤り
 set -euo pipefail
@@ -149,20 +149,30 @@ blob() {
 }
 
 write_main() {
-    local name="$1" source_sha file path sha entries='[]' parent tree commit
+    local name="$1" source_sha action_ref source_name file path sha entries='[]' parent tree commit
     mkdir "$WORK/tree"
     cp -R "$TEMPLATE/." "$WORK/tree/"
     mkdir -p "$WORK/tree/.pecot/config/projects"
     jq --arg name "$name" '.repositories[0].name = $name' "$SRC/sandbox-repo-config.json" \
         > "$WORK/tree/.pecot/config/projects/github.com_${ORG}_$BOARD.json"
     sed -i "s/^# pecot-ci-tmp\$/# $name/" "$WORK/tree/README.md"
-    source_sha="$(api "repos/$SOURCE_REPO/commits/main" --jq '.sha')" || fail "$SOURCE_REPO の main を読めない: $(reason)"
+    # PR とマージキューでは、変更したワークフローと action を実行する。
+    case "${GITHUB_EVENT_NAME:-}" in
+        pull_request|merge_group)
+            [[ "${GITHUB_SHA:-}" =~ ^[0-9a-f]{40}$ ]] || die "GITHUB_SHA が要る"
+            source_sha="$GITHUB_SHA" action_ref="$GITHUB_SHA" source_name="${GITHUB_REF_NAME:-$GITHUB_SHA}"
+            ;;
+        *)
+            source_sha="$(api "repos/$SOURCE_REPO/commits/main" --jq '.sha')" || fail "$SOURCE_REPO の main を読めない: $(reason)"
+            action_ref=main source_name=main
+            ;;
+    esac
     for file in "${COPIED[@]}"; do
         api -H "Accept: application/vnd.github.raw" "repos/$SOURCE_REPO/contents/$TEMPLATES/$file?ref=$source_sha" > "$WORK/template" \
             || fail "$SOURCE_REPO の $TEMPLATES/$file を読めない: $(reason)"
-        sed -E 's#^([[:space:]]*(- )?uses: pecotcraft/pecot/)(packages/pecot-)?(actions/[a-z-]+)@pecot-actions/v[0-9.]+#\1packages/pecot-\4@main#' "$WORK/template" \
+        sed -E 's#^([[:space:]]*(- )?uses: pecotcraft/pecot/)(packages/pecot-)?(actions/[a-z-]+)@pecot-actions/v[0-9.]+#\1packages/pecot-\4@'"$action_ref"'#' "$WORK/template" \
             > "$WORK/tree/.github/workflows/$file"
-        ! grep -q '@pecot-actions/' "$WORK/tree/.github/workflows/$file" || fail "$file に、@main に置き換えられない action の参照がある"
+        ! grep -q '@pecot-actions/' "$WORK/tree/.github/workflows/$file" || fail "$file に、@$action_ref に置き換えられない action の参照がある"
     done
     while IFS= read -r path; do
         sha="$(blob "$WORK/tree/$path")" || fail "$REPO に $path の blob を作成できない: $(reason)"
@@ -171,7 +181,7 @@ write_main() {
     parent="$(api "repos/$REPO/git/ref/heads/main" --jq '.object.sha')" || fail "$REPO の main を読めない: $(reason)"
     tree="$(jq -n --argjson tree "$entries" '{tree: $tree}' | api -X POST "repos/$REPO/git/trees" --input - --jq '.sha')" \
         || fail "$REPO に tree を作成できない: $(reason)"
-    commit="$(jq -n --arg message "chore: $SOURCE_REPO の main（${source_sha:0:7}）から、テストを実行するリポを作成する" --arg tree "$tree" --arg parent "$parent" \
+    commit="$(jq -n --arg message "chore: $SOURCE_REPO の $source_name（${source_sha:0:7}）から、テストを実行するリポを作成する" --arg tree "$tree" --arg parent "$parent" \
         '{message: $message, tree: $tree, parents: [$parent]}' | api -X POST "repos/$REPO/git/commits" --input - --jq '.sha')" \
         || fail "$REPO に commit を作成できない: $(reason)"
     jq -n --arg sha "$commit" '{sha: $sha, force: false}' | api -X PATCH "repos/$REPO/git/refs/heads/main" --input - > /dev/null \

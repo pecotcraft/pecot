@@ -30,10 +30,11 @@ inputs に入れるのは、変わったときにこの target の判定が変�
 ## テストレベルの範囲の宣言
 
 CI は、環境変数 `PECOT_TEST_LEVELS` で、実行するテストレベルの範囲を変えます（`.claude/rules/test-levels.md` の「実行する時期」）。
+PR で追加したシステム統合テストは、環境変数 `PECOT_ADDED_TESTS` で指定します。
 範囲によって実行するテストが変わる target には、次の 2 つを宣言します。
 
-- `inputs` に `{ "env": "PECOT_TEST_LEVELS" }` を記載する。記載が無いと、範囲の違う実行の結果を nx が再利用する
-- `.feature` 以外のシステム統合テストのファイルを、`metadata.systemIntegrationTests` に記載する。`system-integration.yml` が実行するテストスイートは、この宣言と `.feature` のタグから決まる
+- `inputs` に `{ "env": "PECOT_TEST_LEVELS" }` と `{ "env": "PECOT_ADDED_TESTS" }` を記載する。記載が無いと、範囲の違う実行の結果を nx が再利用する
+- `.feature` 以外のシステム統合テストのファイルを、`metadata.systemIntegrationTests` に記載する。`system-integration.yml` が実行するテストスイートと、`ci.yml` が実行する追加したテストは、この宣言と `.feature` のタグから決まる
   - テストのファイルのタグ `system-integration` との一致は、hook `check-test-levels` が確かめる
 
 ## 例: pecot-visual の test とテーマの素材

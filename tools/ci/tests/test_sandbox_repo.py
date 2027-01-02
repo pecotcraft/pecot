@@ -215,7 +215,7 @@ class Env:
         path = self.fake / "sleeps"
         return path.read_text().split() if path.exists() else []
 
-    def go(self, *args: str, run: bool = True):
+    def go(self, *args: str, run: bool = True, **extra: str):
         (self.fake / "state.json").write_text(json.dumps(self.state))
         env = {
             **os.environ,
@@ -225,8 +225,10 @@ class Env:
         }
         env.pop("GITHUB_RUN_ID", None)
         env.pop("GITHUB_RUN_ATTEMPT", None)
+        env.pop("GITHUB_EVENT_NAME", None)
         if run:
             env |= {"GITHUB_RUN_ID": "700", "GITHUB_RUN_ATTEMPT": "2"}
+        env |= extra
         r = run_attached([str(self.script), *args], env=env, capture_output=True, text=True)
         self.state = json.loads((self.fake / "state.json").read_text())
         return r
@@ -269,6 +271,25 @@ def test_create_writes_main_settings_and_ruleset(env: Env) -> None:
         assert repo["settings"]["allow_squash_merge"] is True
         assert repo["ruleset"]["name"] == "main"
         assert env.state["linked"] == ["board-33", "node-1"]
+
+
+@allure.title(
+    "{event} の実行で create を呼び出すと、実行中の commit のワークフローと action を書き込む"
+)
+@pytest.mark.parametrize("event", ["pull_request", "merge_group"])
+def test_create_copies_the_tested_commit(env: Env, event: str) -> None:
+    """マージの前の CI で `sandbox-repo.sh create` を呼び出すテストです。main を読まず、`GITHUB_SHA` の commit のワークフローを写し、action の参照も同じ commit にすることを確認します。"""
+    with given_step(f"{event} の実行の commit がある"):
+        sha = "0123456789abcdef0123456789abcdef01234567"
+    with when_step("create に連番 1 を渡して実行する"):
+        r = env.go("create", "1", GITHUB_EVENT_NAME=event, GITHUB_SHA=sha)
+    with then_step("実行中の commit のワークフローと action を書き込む"):
+        assert r.returncode == 0, r.stderr
+        assert env.count("GET repos/pecotcraft/pecot/commits/main") == 0
+        sources = [c for c in env.state["calls"] if "/contents/" in c]
+        assert sources and all(c.endswith(f"?ref={sha}") for c in sources)
+        review = env.files(NAME)[".github/workflows/pecot-review.yml"]
+        assert f"uses: pecotcraft/pecot/packages/pecot-actions/ops@{sha}" in review
 
 
 @allure.title("create は、自動レビューと引き継ぎの、テスト環境用の変数を、作成したリポに登録する")
