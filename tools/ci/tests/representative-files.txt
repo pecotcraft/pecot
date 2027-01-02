@@ -35,8 +35,8 @@ tools/ci/templates/board-sync/template.yaml
 .gitignore
 .gitlint
 .markdownlint-cli2.jsonc
-tools/nx-release/src/package-version-actions.js
-tools/nx-release/src/version-actions.js
+tools/ci/src/release/package-version-actions.cjs
+tools/ci/src/release/version-actions.cjs
 .nxignore
 .pre-commit-config.yaml
 .textlintignore

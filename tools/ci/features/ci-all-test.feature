@@ -85,11 +85,11 @@ Feature: テスト
 
     @system @CI-ALL-TEST-005-003
     Scenario: マージキューの PR が影響するテストスイートにシステム統合テストのシナリオしか無いと、そのテストスイートを実行しない
-      Given マージキューの PR が、リリースのバージョンを更新する処理を変更している
-      And `nx-release:test-features` のシナリオが、すべてシステム統合テストになっている
+      Given マージキューの PR が、シナリオの実行を記録する処理を変更している
+      And `scenario-runs:test-features` のシナリオが、すべてシステム統合テストになっている
       When GitHub が、マージキューで実行するテストスイートの選択を開始する
-      Then `nx-release:test-features` が選択されない
-      And `nx-release:test-lib` が選択される
+      Then `scenario-runs:test-features` が選択されない
+      And `scenario-runs:test-lib` が選択される
 
   @CI-ALL-TEST-006
   Rule: CI は、main に commit が追加されると、変更が影響するシステム統合テストを実行する

@@ -21,7 +21,6 @@ _MINOR_PROJECTS = frozenset(
     {"ci", "docs-site", "githooks", "ja-writing", "living-docs", "scenario-runs"}
 )
 _RELEASE = "release"
-_NX_RELEASE = "nx-release"
 # グラフの集計だけに使用するラベル。feature と story は、別の project に同じ値があるので、グラフでは合算される
 _CHART_FEATURE = "chartFeature"
 _CHART_STORY = "chartStory"
@@ -43,7 +42,7 @@ def severity_of(project: str, category: str) -> str:
     """重大度の表を上から読み、最初に当てはまった段階を返す。"""
     if project in _MINOR_PROJECTS:
         return "minor"
-    if project == _NX_RELEASE or category == _RELEASE:
+    if category == _RELEASE:
         return "blocker"
     return "normal"
 

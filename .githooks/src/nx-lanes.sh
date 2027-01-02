@@ -19,7 +19,7 @@
 #     終了コードは非 0 で、ERROR は stderr へ出す。
 #     空の `-t` で nx を起動すると全 target を評価しうる。
 #     そのため、呼び出し側は非 0 で止める。
-#   - `nx graph --file` の計算 1 回分の所要は、この repo（3 project + nx-release）で約 0.3 秒。
+#   - `nx graph --file` の計算 1 回分の所要は、測定の時点のこの repo で約 0.3 秒。
 #     測定条件は 2026-10-26、nx 24.0.1 で、workspace-data を空にした場合も同じ。
 #
 # 提供する関数:

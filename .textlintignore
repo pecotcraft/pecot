@@ -6,7 +6,7 @@
 plugins/pecot-workflow/cli/tests/parity/golden/**
 actions/*/dist/**
 libs/workflow-core/tests/python-output/**
-tools/nx-release/tests/_fixtures/**
+tools/ci/tests/fixtures/dependabot-*.json
 .specify/**
 .claude/skills/speckit-*
 .claude/skills/speckit-*/**

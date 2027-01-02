@@ -1,5 +1,0 @@
-# テストレベルの表。決まりは .claude/rules/test-levels.md の「test-levels.txt」
-component tests/
-component-integration tests/dependabot-plans.test.mjs
-component-integration tests/prune-run-records-git-double.test.mjs
-system-integration tests/prune-run-records.test.mjs

@@ -2,7 +2,7 @@
 paths:
   - "**/*.bats"
   - "**/*.test.ts"
-  - "tools/nx-release/tests/*.test.mjs"
+  - "tools/ci/tests/*.test.mjs"
   - "**/test_*.py"
 ---
 

@@ -4,7 +4,7 @@
 const { execFileSync } = require("node:child_process");
 const path = require("node:path");
 
-const SCENARIO_RUNS = path.join(__dirname, "../../scenario-runs/bin/scenario-runs.mjs");
+const SCENARIO_RUNS = path.join(__dirname, "../../../scenario-runs/bin/scenario-runs.mjs");
 
 /**
  * nx release の版上げの後に呼ばれ、`@eval` の実行の記録を整理して、削除したファイルを release の commit に含めさせる。

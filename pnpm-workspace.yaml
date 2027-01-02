@@ -14,7 +14,6 @@ packages:
   - tools/scenario-runs
   - libs/actions
   - tools/ci
-  - tools/nx-release
   - .githooks
   - plugins/pecot-workflow
   - plugins/pecot-tools
