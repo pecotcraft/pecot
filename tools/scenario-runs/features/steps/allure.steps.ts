@@ -203,8 +203,9 @@ const EVAL_RECORDS = 'eval-records'
 const TAG = 'pecot-workflow-v1.0.0'
 const FEATURES = 'plugins/pecot-workflow/features'
 const RECORDED_SCENARIO = '記録がある eval の例'
-const RECORDED_SCENARIO_ID = '@scenario-sample-001'
+const RECORDED_SCENARIO_ID = EVAL_SCENARIO_ID
 const AUTOMATED_TEST = '自動テストの例'
+const AUTOMATED_TEST_FEATURE = 'PW-SKILL-PR'
 
 interface ReleaseState {
   readonly repository: string
@@ -298,7 +299,7 @@ When('GitHub Actions が、リリース版のテストレポートを作成す�
     stage: 'finished',
     start: NOW,
     stop: NOW,
-    labels: [{ name: 'framework', value: 'vitest' }, { name: 'parentSuite', value: 'tests/example.test.ts' }, { name: 'layer', value: 'component' }],
+    labels: [{ name: 'framework', value: 'vitest' }, { name: 'parentSuite', value: 'tests/example.test.ts' }, { name: 'layer', value: 'component' }, { name: 'feature', value: AUTOMATED_TEST_FEATURE }],
   }))
   const recorded = path.join(release.repository, entry.results ?? '')
   const lanes = path.join(this.runDirectory, 'report-lanes.json')
