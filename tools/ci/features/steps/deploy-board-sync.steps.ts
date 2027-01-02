@@ -26,7 +26,7 @@ function ghDirectory(world: CiWorld): string {
 
 function respondIssues(world: CiWorld, issues: readonly unknown[]): void {
   const created = { number: OPENED, html_url: `https://github.com/pecotcraft/pecot/issues/${String(OPENED)}` }
-  writeFile(path.join(ghDirectory(world), 'api.json'), JSON.stringify({ [OPEN_ISSUES]: issues, [`POST ${ISSUES}`]: created }))
+  writeFile(path.join(ghDirectory(world), 'api.json'), JSON.stringify({ [OPEN_ISSUES]: issues, [`${ISSUES}/${String(OPENED)}`]: { state: 'open' }, [`POST ${ISSUES}`]: created }))
 }
 
 // 送信した要求の本文。キーは `<メソッド> <route>`
