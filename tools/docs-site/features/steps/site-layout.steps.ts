@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { closeSync, openSync, readdirSync, rmSync } from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -52,7 +52,14 @@ function buildSite(side: Readonly<Record<string, string>>): Site {
   const kept = Object.entries(process.env).filter(([key]) => !key.startsWith('PECOT_SITE_'))
   const environment = { ...Object.fromEntries(kept), ...side }
   const requirements = path.join(directory, 'requirements.json')
-  writeFileSync(requirements, execFileSync('pnpm', ['exec', 'tsx', 'src/cli.ts', 'requirements'], { cwd: PROJECT_ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }))
+  // 出力は execFileSync の maxBuffer の既定値（1 MiB）を超えるので、ファイルに直接書き込む
+  const file = openSync(requirements, 'w')
+  try {
+    execFileSync('pnpm', ['exec', 'tsx', 'src/cli.ts', 'requirements'], { cwd: PROJECT_ROOT, stdio: ['ignore', file, 'inherit'] })
+  }
+  finally {
+    closeSync(file)
+  }
   const output = path.join(directory, 'site')
   execFileSync('uv', ['run', '--locked', '--project', 'docs', 'sphinx-build', '-W', '-q', '-D', `iface_requirements=${requirements}`, '-b', 'html', 'docs', output], {
     cwd: PROJECT_ROOT,

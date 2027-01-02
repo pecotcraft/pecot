@@ -26,8 +26,11 @@ function runUrl(id: number): string {
   return `https://github.com/${sandboxSlug()}/actions/runs/${String(id)}`
 }
 
+// 閉じた Issue は、数秒の間、一覧に残るので、1 件ずつ読み直して除く
 function openIssues(): readonly Record<string, unknown>[] {
-  return list(requestGithub('issues?state=open&per_page=100')).map(issue => record(issue)).filter(issue => issue['title'] === TITLE)
+  return list(requestGithub('issues?state=open&per_page=100'))
+    .map(issue => record(issue))
+    .filter(issue => issue['title'] === TITLE && record(requestGithub(`issues/${String(issue['number'])}`))['state'] === 'open')
 }
 
 function closeAll(): void {
