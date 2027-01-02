@@ -4,10 +4,11 @@ import { setTimeout as sleep } from 'node:timers/promises'
 
 import { Given, Then, When } from '@cucumber/cucumber'
 
-import { cleanUpLater, limitedToken, requestGithub, sandboxSlug } from './sandbox-github.ts'
+import { cleanUpLater, github, limitedToken, requestGithub, sandboxSlug } from './sandbox-github.ts'
 import type { CiWorld } from './world.ts'
 import { linksIn, list, record, runScript, text } from './world.ts'
 
+const ADMINISTERED = 'pecotcraft/pecot'
 const TITLE = 'ボードを同期する Lambda の本番の更新に失敗しました'
 const POLL_MS = 2000
 const LIST_WAIT_MS = 60_000
@@ -40,7 +41,8 @@ function closeAll(): void {
 function prepare(world: CiWorld): void {
   closeAll()
   cleanUpLater(world, closeAll)
-  const [assignable] = list(requestGithub('assignees?per_page=100'))
+  // CI の一時的なリポは、担当者にできる人の一覧が空なので、管理者が同じ pecotcraft/pecot の一覧を読む
+  const [assignable] = list(github.request(`repos/${ADMINISTERED}/assignees?per_page=100`))
   notifications.set(world, { administrator: text(record(assignable)['login']), number: 0 })
 }
 
