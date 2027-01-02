@@ -409,6 +409,10 @@ Given(/^(?:メインの|同じ) ?worktree で、Issue \d+ の作業が `([\w/-]+
   startIssue(this, branch)
 })
 
+Given('`bold-oak` の worktree に、Issue 12 の作業の記録がある', function (this: World) {
+  recordStart(this, { base: 'main' }, run(this, 'rev-parse', 'origin/main'))
+})
+
 Given('`acme\\/demo` の Issue 12 の作業が、`feat\\/demo\\/12` で開始されている', function (this: World) {
   const state = stateOf(this)
   writeTree(state.project, configFiles())

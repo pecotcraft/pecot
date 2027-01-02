@@ -112,8 +112,10 @@ function reasonOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
 
-function timedOut(exitCode: number): string | undefined {
-  return exitCode === GIT_TIMED_OUT ? `timed out after ${String(REMOTE_TIMEOUT_MILLISECONDS / 1000)} seconds` : undefined
+// fetch の失敗の理由。時間切れでは git が理由を出力しない。fetch の成功の後も、取得した参照に commit の無いことがある
+function fetchFailure({ exitCode, stderr }: Readonly<{ exitCode: number, stderr: string }>): string {
+  if (exitCode === GIT_TIMED_OUT) return `timed out after ${String(REMOTE_TIMEOUT_MILLISECONDS / 1000)} seconds`
+  return exitCode === 0 ? 'the commit is not in the fetched refs' : stderr.trim()
 }
 
 function requireMerged(out: Readonly<Output>, raw: unknown, reference: Readonly<RepositoryReference & { readonly number: number }>): MergedPullRequest {
@@ -165,7 +167,7 @@ async function fetchTip(context: Readonly<FinishContext>, branch: string): Promi
   const result = await runGitAsync(['fetch', remote, `refs/heads/${branch}`], { cwd, env: NON_INTERACTIVE_GIT, timeoutMilliseconds: REMOTE_TIMEOUT_MILLISECONDS, signal: out.signal })
   // --single-branch の clone には追跡参照が無いので、FETCH_HEAD から読む
   const sha = result.exitCode === 0 ? resolveCommit(cwd, 'FETCH_HEAD') : undefined
-  const fetched: Fetched = sha === undefined ? { failure: `fetching ${branch} from ${remote} failed: ${timedOut(result.exitCode) ?? result.stderr.trim()}` } : { sha }
+  const fetched: Fetched = sha === undefined ? { failure: `fetching ${branch} from ${remote} failed: ${fetchFailure(result)}` } : { sha }
   tips.set(branch, fetched)
   return fetched
 }
@@ -182,7 +184,7 @@ async function fetchMergedHead(context: FinishContext): Promise<Fetched> {
   }
   const fetched = await fetchPullRequestHeads(cwd, remote, [number], out.signal)
   const sha = fetched.succeeded ? resolveCommit(cwd, headSha ?? 'FETCH_HEAD') : undefined
-  context.head = sha === undefined ? { failure: `fetching the commits of PR #${String(number)} from ${remote} failed: ${fetched.stderr.trim()}` } : { sha }
+  context.head = sha === undefined ? { failure: `fetching the commits of PR #${String(number)} from ${remote} failed: ${fetchFailure(fetched)}` } : { sha }
   return context.head
 }
 
@@ -213,7 +215,7 @@ async function judgeRetargeted(context: FinishContext, pullRequests: readonly Pu
   const stacked = pullRequests
     .filter(pullRequest => !unread.includes(pullRequest) && pullRequest.headSha !== undefined && hasSharedCommit(cwd, pullRequest.headSha, head.sha, base.sha))
     .map(({ headRefName }) => headRefName)
-  return unread.length === 0 ? { kind: 'stacked', branches: stacked } : undecided(`fetching their commits from ${remote} failed: ${fetched?.stderr.trim() ?? ''}`, unread, stacked)
+  return fetched === undefined || unread.length === 0 ? { kind: 'stacked', branches: stacked } : undecided(`fetching their commits from ${remote} failed: ${fetchFailure(fetched)}`, unread, stacked)
 }
 
 async function recordStacked(context: FinishContext, pages: readonly unknown[] | undefined): Promise<void> {
@@ -334,7 +336,7 @@ function didDeleteHead(context: Readonly<FinishContext>, branch: string): boolea
   return true
 }
 
-// マージされた PR の手元のブランチが無くなれば true
+// マージされた PR の手元のブランチの片付けが終われば true
 async function didCleanUp(context: FinishContext, developBranch: string): Promise<boolean> {
   const { out, cwd, record, permanentBranches } = context
   const branch = context.merged.pullRequest.headRefName
@@ -356,6 +358,11 @@ async function didCleanUp(context: FinishContext, developBranch: string): Promis
   if (isPermanent) {
     settle(out, { verb: 'skip', target: `deleting local branch ${branch} (it is the develop or release branch)` })
     return false
+  }
+  // worktree-<name> から作成した PR では、次の作業もこのブランチから開始する
+  if (isLocal && branch === target) {
+    settle(out, { verb: 'skip', target: `deleting local branch ${branch} (it is the branch to start the next work from)` })
+    return !isKept
   }
   return !isLocal || (!isKept && didDeleteHead(context, branch))
 }

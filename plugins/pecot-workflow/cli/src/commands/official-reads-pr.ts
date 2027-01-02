@@ -1,4 +1,4 @@
-// pr_check・pr_restack が受ける、公式の GitHub MCP（v2.3.0）の PR と Issue の読み取りの結果の形と、domain の型への写し
+// pr_check・pr_restack・session_finish が受ける、公式の GitHub MCP（v2.3.0）の PR と Issue の読み取りの結果の形と、domain の型への写し
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- zod が推論する結果の型は readonly にできない */
 import { z } from 'zod'
 

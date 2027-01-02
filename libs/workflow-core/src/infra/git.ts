@@ -232,6 +232,10 @@ export const PUSH_TIMEOUT_MILLISECONDS = 600_000
 
 export interface FetchResult {
   readonly succeeded: boolean
+  /**
+  時間切れなら GIT_TIMED_OUT
+  */
+  readonly exitCode: number
   readonly stderr: string
 }
 
@@ -246,7 +250,7 @@ const PEEL_TO_COMMIT = '^{commit}'
 */
 export async function fetchRemote(cwd: string, remote: string, signal?: Readonly<AbortSignal>): Promise<FetchResult> {
   const result = await runGitAsync(['fetch', remote], { cwd, env: NON_INTERACTIVE_GIT, timeoutMilliseconds: REMOTE_TIMEOUT_MILLISECONDS, signal })
-  return { succeeded: result.exitCode === 0, stderr: result.stderr }
+  return { succeeded: result.exitCode === 0, exitCode: result.exitCode, stderr: result.stderr }
 }
 
 /**
@@ -442,7 +446,7 @@ PR の head を取得する。PR の番号ごとの refs/pull/<N>/head は、ブ
 */
 export async function fetchPullRequestHeads(cwd: string, remote: string, numbers: readonly number[], signal?: Readonly<AbortSignal>): Promise<FetchResult> {
   const result = await runGitAsync(['fetch', remote, ...numbers.map(number => `refs/pull/${String(number)}/head`)], { cwd, env: NON_INTERACTIVE_GIT, timeoutMilliseconds: REMOTE_TIMEOUT_MILLISECONDS, signal })
-  return { succeeded: result.exitCode === 0, stderr: result.stderr }
+  return { succeeded: result.exitCode === 0, exitCode: result.exitCode, stderr: result.stderr }
 }
 
 /**

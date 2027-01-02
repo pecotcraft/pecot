@@ -326,6 +326,14 @@ Feature: session_finish
       And 手元のブランチ `feat/demo/12` が削除される
       And 作業の状態に、作業中の Issue は表示されない
 
+    @component-integration @PW-MCP-SESSION_FINISH-010-003
+    Scenario: 別の worktree が `feat/demo/12` を使用していて削除できないと、Issue 12 の作業の記録を維持する
+      Given `.claude/worktrees/bold-oak` の worktree で、`worktree-bold-oak` がチェックアウトされている
+      And `bold-oak` の worktree に、Issue 12 の作業の記録がある
+      And マージ済みの PR のブランチ `feat/demo/12` が、別の worktree でチェックアウトされている
+      When エージェントが、`bold-oak` の worktree で、マージの後の片付けを実行する
+      Then 作業の状態に、Issue 12 の作業の記録であることが、警告として表示される
+
   @PW-MCP-SESSION_FINISH-011
   Rule: session_finish は、もし作業ディレクトリが PR のリポジトリの clone でないなら、何も変更せずに、PR のリポジトリの clone を指定するように案内する
 
