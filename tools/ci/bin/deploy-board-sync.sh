@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # webhook と Scheduler を受ける Lambda（#175）のスタックと、SSM の秘密鍵を、手元から作成・更新する。
 # main の変更は deploy-board-sync.yml が自動で反映する。初めての作成と、パラメータか秘密鍵の変更のときに実行する。
+# 初めての作成の前に、templates/deploy-board-sync/template.yaml の先頭の手順で、バケットとロールを作成する。
 #
 #   --profile <name>                       AWS のプロファイル。省くと既定のプロファイルを使う。
 #   --region <region>                      既定は ap-southeast-2。
@@ -37,7 +38,7 @@ ROTATE=false
 SCRATCH=""
 
 usage() {
-    sed -n '2,17p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+    sed -n '2,18p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
 }
 
 die() {

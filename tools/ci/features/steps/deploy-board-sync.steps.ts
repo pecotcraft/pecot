@@ -6,7 +6,7 @@ import path from 'node:path'
 import { Given, Then, When } from '@cucumber/cucumber'
 
 import { ADMINISTRATOR, deployMain, deploymentOf, describeRun, invokeProduction, merge, production, runDeployment, setRejecting } from './board-sync-deployment.ts'
-import type { Revision } from './board-sync-deployment.ts'
+import type { Revision, Trigger } from './board-sync-deployment.ts'
 import type { CiWorld } from './world.ts'
 import { ghRequests, linksIn, record, text, writeFile } from './world.ts'
 
@@ -17,6 +17,8 @@ const RUN_URL = 'https://github.com/pecotcraft/pecot/actions/runs/1'
 const OPENED = 7
 
 const productionBefore = new WeakMap<CiWorld, unknown>()
+// 再実行する、過去の実行
+const pastRuns = new WeakMap<CiWorld, Trigger>()
 
 function ghDirectory(world: CiWorld): string {
   return world.subdirectory('gh')
@@ -71,13 +73,17 @@ Given('前の更新が失敗し、本番の Lambda が、webhook に「queued」
 })
 
 Given('main と本番の Lambda の応答が「accepted」になっている', async function (this: CiWorld) {
-  await deployRevision(this, { response: 'queued' })
-  await merge(this, { response: 'accepted' })
-  assert.equal(invokeProduction(this).response, 'accepted', describeRun(this))
+  respondIssues(this, [])
+  for (const response of ['queued', 'accepted'] satisfies Revision['response'][]) {
+    await merge(this, { response })
+    assert.equal(invokeProduction(this).response, response, describeRun(this))
+  }
 })
 
 Given('応答が「queued」だったときに、本番を更新した実行がある', function (this: CiWorld) {
-  assert.equal(deploymentOf(this).runs, 2)
+  const run = deploymentOf(this).triggers.find(({ revision }) => revision.response === 'queued')
+  assert.ok(run !== undefined, '応答が「queued」だったときの実行が無い')
+  pastRuns.set(this, run)
 })
 
 Given('AWS が、10000 秒の上限を拒否する', function (this: CiWorld) {
@@ -135,8 +141,9 @@ When('管理者が、main で本番の更新を開始する', async function (th
 
 // GitHub の再実行は、元の実行と同じ commit で実行する
 When('管理者が、その実行を再実行する', async function (this: CiWorld) {
-  const old: Revision = { ...deploymentOf(this).main, response: 'queued' }
-  await runDeployment(this, { eventName: 'push', branch: 'main', revision: old, changed: ['tools/ci/src/board-sync/handler.mjs'] })
+  const run = pastRuns.get(this)
+  assert.ok(run !== undefined, '再実行する実行が無い')
+  await runDeployment(this, run)
 })
 
 When('開発者が、作業中のブランチで本番の更新を開始する', async function (this: CiWorld) {
@@ -150,7 +157,7 @@ Then(/^本番の Lambda が、AWS SDK の ([\d.]+) を使用する$/, function (
 
 // 「queued」は、Given では本番に反映してから確かめる
 Given(/^本番の Lambda が、webhook に「(queued|accepted)」を返す$/, async function (this: CiWorld, response: string) {
-  if (deploymentOf(this).runs === 0) await deployRevision(this, { response: 'queued' })
+  if (deploymentOf(this).triggers.length === 0) await deployRevision(this, { response: 'queued' })
   assert.deepEqual({ ...invokeProduction(this), sdkVersions: [] }, { statusCode: 202, response, sdkVersions: [] }, describeRun(this))
 })
 

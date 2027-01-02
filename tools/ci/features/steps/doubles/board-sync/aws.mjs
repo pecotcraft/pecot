@@ -9,8 +9,8 @@ import process from 'node:process'
 import { parse, stringify } from 'yaml'
 
 const ACCOUNT = '111111111111'
-// Lambda が受け付ける Timeout の上限（秒）
-const MAX_TIMEOUT = 1800
+// Lambda の API は、これを超える Timeout を拒否する（秒）
+const MAX_TIMEOUT = 5400
 const GLOBAL_OPTIONS = new Set(['region', 'output', 'profile'])
 const root = process.env.AWS_DOUBLE ?? ''
 const file = path.join(root, 'state.json')

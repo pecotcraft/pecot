@@ -60,7 +60,10 @@ export interface Trigger {
 
 interface Deployment {
   main: Revision
-  runs: number
+  /**
+  実行したワークフローの起動の内容。古い順
+  */
+  readonly triggers: Trigger[]
   last: WorkflowRun | undefined
 }
 
@@ -69,7 +72,7 @@ const deployments = new WeakMap<CiWorld, Deployment>()
 export function deploymentOf(world: CiWorld): Deployment {
   const existing = deployments.get(world)
   if (existing !== undefined) return existing
-  const created: Deployment = { main: { response: 'queued', timeout: CURRENT_TIMEOUT, sdk: '3.1200.0' }, runs: 0, last: undefined }
+  const created: Deployment = { main: { response: 'queued', timeout: CURRENT_TIMEOUT, sdk: '3.1200.0' }, triggers: [], last: undefined }
   deployments.set(world, created)
   writeState(world, { status: 'UPDATE_COMPLETE', isRejecting: false, parameters: PARAMETERS })
   return created
@@ -169,7 +172,7 @@ export async function runDeployment(world: CiWorld, trigger: Trigger): Promise<v
   const deployment = deploymentOf(world)
   const { isTriggered, yaml } = prepareWorkflow(trigger)
   assert.ok(isTriggered, `${WORKFLOW} が起動されない: ${trigger.changed.join(', ')}`)
-  deployment.runs += 1
+  deployment.triggers.push(trigger)
   deployment.last = await runWorkflow({
     workflow: await parseWorkflowFile(WORKFLOW, yaml),
     repository: SLUG,
@@ -186,7 +189,7 @@ export async function runDeployment(world: CiWorld, trigger: Trigger): Promise<v
     bin: installDoubles(world),
     serverUrl: 'https://github.com',
     githubEnvironment: { AWS_DOUBLE: world.subdirectory('aws'), GH_DOUBLE: world.subdirectory('gh') },
-    root: path.join(world.directory, `run-${String(deployment.runs)}`),
+    root: path.join(world.directory, `run-${String(deployment.triggers.length)}`),
     attempt: 1,
     ref: `refs/heads/${trigger.branch}`,
   })

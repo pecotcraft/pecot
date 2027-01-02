@@ -1,3 +1,20 @@
+# 本番の自動の更新は、次の順に準備すると始まる。スタック pecot-board-sync を初めて作成するときも、1〜4 を先に実行する。
+#
+#   1. Environment board-sync-deploy を作成し、deployment branches and tags をブランチ main だけにする。
+#
+#   2. スタック pecot-test-report-history があることを確かめる。OIDC のプロバイダを、このスタックが作成しているため。
+#      Parameters の SubjectPrefix の Description にあるコマンドで、OIDC の sub の前置きが既定値と同じことも確かめる。
+#
+#   3. 管理者の権限で、このファイルを `aws cloudformation deploy` に指定し、ap-southeast-2 にスタックを作成する。
+#      `--stack-name` は pecot-deploy-board-sync、`--capabilities` は CAPABILITY_NAMED_IAM にする。
+#      OIDC の sub の前置きが既定値と異なるときは、`--parameter-overrides` に SubjectPrefix の値を指定する。
+#
+#   4. エージェントのロールに、agent-role-policy.json の DeployPackage と DeployServiceRole を追加する。
+#
+#   5. deploy-board-sync.sh を実行し、更新の成功を確かめる。
+#
+#   6. 組織の variable に、PECOT_BOARD_SYNC_DEPLOY_ASSIGNEE と PECOT_BOARD_SYNC_DEPLOY_ROLE_ARN を登録する。
+#      ROLE_ARN の値は、このスタックの Outputs の ActionsRoleArn にする。
 AWSTemplateFormatVersion: "2010-09-09"
 Description: >-
   deploy-board-sync.yml が、ボードを同期する Lambda のスタック pecot-board-sync を更新するためのバケットとロール（#1957）
