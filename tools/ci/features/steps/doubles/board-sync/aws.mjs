@@ -11,6 +11,7 @@ import { parse, stringify } from 'yaml'
 const ACCOUNT = '111111111111'
 // Lambda が受け付ける Timeout の上限（秒）
 const MAX_TIMEOUT = 900
+const GLOBAL_OPTIONS = new Set(['region', 'output', 'profile'])
 const root = process.env.AWS_DOUBLE ?? ''
 const file = path.join(root, 'state.json')
 const state = JSON.parse(readFileSync(file, 'utf8'))
@@ -32,9 +33,12 @@ function parseArguments(given) {
     if (argument.startsWith('--')) {
       name = argument.slice(2)
       options.set(name, [])
+      continue
     }
-    else if (name === '') positional.push(argument)
+    if (name === '') positional.push(argument)
     else options.get(name).push(argument)
+    // 操作の名前の前に指定するオプションは、値を 1 つだけ取る
+    if (GLOBAL_OPTIONS.has(name)) name = ''
   }
   return { positional, options }
 }

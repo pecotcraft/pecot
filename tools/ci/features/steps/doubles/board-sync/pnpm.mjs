@@ -13,7 +13,9 @@ const SDK = {
     exports.SQSClient = class { async send() { process.emit('sdk-used', version); return {} } }`,
   '@aws-sdk/client-ssm': `
     exports.GetParametersCommand = class { constructor(input) { this.input = input } }
-    exports.SSMClient = class { async send({ input }) { return { Parameters: input.Names.map(Name => ({ Name, Value: 'secret' })) } } }`,
+    const { privateKey } = require('node:crypto').generateKeyPairSync('rsa', { modulusLength: 2048, privateKeyEncoding: { type: 'pkcs1', format: 'pem' }, publicKeyEncoding: { type: 'spki', format: 'pem' } })
+    const valueOf = name => name.endsWith('/app-private-key') ? privateKey : 'secret'
+    exports.SSMClient = class { async send({ input }) { return { Parameters: input.Names.map(Name => ({ Name, Value: valueOf(Name) })) } } }`,
 }
 
 const [command, ...rest] = process.argv.slice(2)

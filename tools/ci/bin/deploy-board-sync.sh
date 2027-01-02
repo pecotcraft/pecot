@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# webhook と Scheduler を受ける Lambda（#175）を、CloudFormation で作り、デプロイパッケージを載せる。
-# @aws-sdk/client-ssm を更新する PR のマージの後にも実行する。実行するまで、本番の SDK は更新されない。
+# webhook と Scheduler を受ける Lambda（#175）のスタックと、SSM の秘密鍵を、手元から作成・更新する。
+# main の変更は deploy-board-sync.yml が自動で反映する。初めての作成と、パラメータか秘密鍵の変更のときに実行する。
 #
 #   --profile <name>                       AWS のプロファイル。省くと既定のプロファイルを使う。
 #   --region <region>                      既定は ap-southeast-2。
@@ -94,7 +94,6 @@ for i in "${!PUT_APPS[@]}"; do
 done
 
 CI_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-TEMPLATE="$CI_DIR/templates/board-sync/template.yaml"
 
 AWS=(aws --region "$REGION")
 if [ -n "$PROFILE" ]; then
@@ -202,7 +201,7 @@ for i in "${!PUT_APPS[@]}"; do
     fi
 done
 
-# 3. スタックを作る・更新する。
+# 3. 関数のコードと設定を、スタックの 1 回の更新で反映する。
 OVERRIDES=("SecurityAlertsAppClientId=$SECURITY_ALERTS_CLIENT_ID" "DependabotPrsAppClientId=$DEPENDABOT_CLIENT_ID" "GitHubRepositoryId=$REPOSITORY_ID")
 if [ -n "$SECURITY_ALERTS_INSTALLATION_ID" ]; then
     OVERRIDES+=("SecurityAlertsAppInstallationId=$SECURITY_ALERTS_INSTALLATION_ID")
@@ -220,44 +219,16 @@ if [ "$ROTATE" = true ]; then
     OVERRIDES+=("ConfigVersion=$(date +%s)")
 fi
 
-"${AWS[@]}" cloudformation deploy \
-    --stack-name "$STACK" \
-    --template-file "$TEMPLATE" \
-    --capabilities CAPABILITY_IAM \
-    --no-fail-on-empty-changeset \
-    --parameter-overrides "${OVERRIDES[@]}"
-
-# kms:Decrypt を拒否された権限では、スタックが成功しても Lambda が環境変数を書き換えない。
-ENV_JSON="$("${AWS[@]}" lambda get-function-configuration --function-name "$FUNCTION" \
-    --query 'Environment' --output json)"
-ENV_ERROR="$(jq -r '.Error.ErrorCode // empty' <<<"$ENV_JSON")"
-if [ -n "$ENV_ERROR" ]; then
-    die "関数の環境変数を読めず、反映を確かめられません: $ENV_ERROR。打ったロールが、Lambda を通す kms:Decrypt を拒否していないかを確かめてください"
+UPDATE=(--package "$PACKAGE" --region "$REGION")
+if [ -n "$PROFILE" ]; then
+    UPDATE+=(--profile "$PROFILE")
 fi
-EXPECTED_KEYS="$(sed -n '/^        Variables:$/,/^      [^ ]/p' "$TEMPLATE" |
-    sed -n 's/^          \([A-Z_][A-Z0-9_]*\):$/\1/p')"
-[ -n "$EXPECTED_KEYS" ] || die "template.yaml から環境変数の名前を読めません"
-MISSING="$(comm -23 <(sort <<<"$EXPECTED_KEYS") <(jq -r '.Variables // {} | keys[]' <<<"$ENV_JSON" | sort) | tr '\n' ' ')"
-[ -z "$MISSING" ] || die "関数に環境変数が反映されていません: $MISSING"
-if [ "$ROTATE" = true ]; then
-    WANT="$(printf '%s\n' "${OVERRIDES[@]}" | sed -n 's/^ConfigVersion=//p')"
-    GOT="$(jq -r '.Variables.CONFIG_VERSION // empty' <<<"$ENV_JSON")"
-    [ "$GOT" = "$WANT" ] || die "CONFIG_VERSION が反映されていません（期待 $WANT、実際 ${GOT:-なし}）"
-fi
-echo "関数の環境変数の反映を確かめました"
+for OVERRIDE in "${OVERRIDES[@]}"; do
+    UPDATE+=(--parameter "$OVERRIDE")
+done
+bash "$CI_DIR/bin/update-board-sync.sh" "${UPDATE[@]}"
 
-# 4. デプロイパッケージを載せ、関数のコードが同じものになったかを確かめる。
-"${AWS[@]}" lambda update-function-code --function-name "$FUNCTION" \
-    --zip-file "fileb://$PACKAGE" >/dev/null
-"${AWS[@]}" lambda wait function-updated --function-name "$FUNCTION"
-CODE_SHA256="$("${AWS[@]}" lambda get-function-configuration --function-name "$FUNCTION" \
-    --query CodeSha256 --output text)"
-PACKAGE_SHA256="$(openssl dgst -sha256 -binary "$PACKAGE" | base64)"
-[ "$CODE_SHA256" = "$PACKAGE_SHA256" ] ||
-    die "関数の CodeSha256 がデプロイパッケージと異なります（期待 $PACKAGE_SHA256、実際 $CODE_SHA256）"
-echo "デプロイパッケージを載せました"
-
-# 5. 同時実行の予約。アカウントは予約していない枠を 100 以上残す必要がある。
+# 4. 同時実行の予約。アカウントは予約していない枠を 100 以上残す必要がある。
 UNRESERVED="$("${AWS[@]}" lambda get-account-settings \
     --query 'AccountLimit.UnreservedConcurrentExecutions' --output text)"
 if ! [[ "$UNRESERVED" =~ ^[0-9]+$ ]]; then
@@ -271,7 +242,7 @@ else
     echo "上限が上がったら、このスクリプトを打ち直してください" >&2
 fi
 
-# 6. webhook を受ける App の URL を表示する（function URL は末尾が /）。scheduler は webhook を受けない。
+# 5. webhook を受ける App の URL を表示する（function URL は末尾が /）。scheduler は webhook を受けない。
 URL="$("${AWS[@]}" cloudformation describe-stacks --stack-name "$STACK" \
     --query "Stacks[0].Outputs[?OutputKey=='FunctionUrl'].OutputValue" --output text)"
 echo "security-alerts の App の Webhook URL: ${URL}security-alerts"

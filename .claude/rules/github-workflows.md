@@ -50,7 +50,7 @@ step 名は英語で、Actions でよく使う形にする。Actions の画面�
     `test-features-github` の 3 つはリポの App `pecot-ci-sandbox-writer` のトークンを使う。`test-features-aws` の 2 つは OIDC で引き受けたロールを使う
     - `pecot-actions:test-features-github` は、action と pecot-actions のワークフローの Scenario を実行する。`pecot-workflow:test-features-github` は、PR に画像を添付するツールと `app_create` の Scenario を実行する。
       `ci:test-features-github` は、ci の `@github` の Scenario だけを実行する
-    - `ci:test-features-aws` は、ci の `@aws` の Scenario だけを実行する。Scenario ごとに、テスト用の AWS のアカウントに SQS のキューを作成し、終了時に削除する
+    - `ci:test-features-aws` は、ci の `@aws` の Scenario だけを実行する。Scenario ごとに、テスト用の AWS のアカウントに SQS のキューか CloudFormation のスタックを作成し、終了時に削除する
     - `test-features-github` の書き先は、job が `tools/ci/bin/sandbox-repo.sh create` で作成する一時的なリポにする。名前は `pecot-ci-tmp-<run の id>-<attempt>-<連番>`。
       リポの main には、`tools/ci/src/sandbox-repo/` と、main のワークフローの写し 4 つを書き込む。リポの variable には、`tools/ci/src/sandbox-repo-variables.json` の値を登録する。ボードは 33 番を、すべての run が共有する。
       作成したリポとボードの番号は、環境変数 `PECOT_SANDBOX_REPOSITORY`・`PECOT_SANDBOX_PROJECT_NUMBER` で渡す
@@ -110,6 +110,12 @@ step 名は英語で、Actions でよく使う形にする。Actions の画面�
 - `security-alerts.yml`: main の security alert を Tracker 1 件にそろえる
 - 上の 2 本は App の webhook と Scheduler で起動し、cron は補助
   - 変数 `PECOT_DEPENDABOT_PRS_APP_CLIENT_ID`・`PECOT_SECURITY_ALERTS_APP_CLIENT_ID` が空の間は動かない
+- `deploy-board-sync.yml`: ボードを同期する Lambda の変更を、main へのマージの後に、本番の AWS のスタック `pecot-board-sync` に反映する
+  - main への push か、main を指定した手動の起動で動く。push は、Lambda のソース・テンプレート・デプロイのスクリプト・依存・このワークフローを変更するものだけ
+  - 組織の variable `PECOT_BOARD_SYNC_DEPLOY_ROLE_ARN`・`PECOT_BOARD_SYNC_DEPLOY_ASSIGNEE` のどちらかが空の間は動かない
+  - 更新に失敗すると、CloudFormation が関数のコードと設定を更新前に戻す。job `notify` が、失敗を 1 件の Issue で管理者に通知し、次の成功で Issue を閉じる
+  - AWS のロールは、Environment `board-sync-deploy` の job だけが引き受けられる。この Environment は、main の実行だけを許可する
+  - バケットとロールは、スタック `pecot-deploy-board-sync`（`tools/ci/templates/deploy-board-sync/template.yaml`）で作成する。このスタックと、権限境界のポリシーは、自動では更新しない
 - `pecot-board-sync.yml`: ボードの列と札を判定どおりに直す。`packages/pecot-actions/workflows/pecot-board-sync.yml` の写しにする
   - 写しでは、pecot の action を `./packages/pecot-actions/<処理>` で呼ぶ
   - PR と Issue のイベントと、Scheduler（毎時）で起動する。変数 `PECOT_WORKFLOW_APP_CLIENT_ID` が空で、`PECOT_BOARD_SYNC_USE_PAT` も `true` でない間は動かない
