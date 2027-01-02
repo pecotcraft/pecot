@@ -520,3 +520,15 @@ Feature: action の共通ルール
       Given 利用者のリポジトリに、`packages/pecot-actions/session-finish` を指定したワークフローがある
       When 利用者が、PR をマージする
       Then `session-finish` の step が成功する
+
+  @PA-ACTION-COMMON-011
+  Rule: pecot の action は、リポジトリの名前の大文字と小文字を区別しない
+
+    @system @PA-ACTION-COMMON-011-001
+    Scenario: 設定ファイルに `acme/demo` を登録していると、着手できない `Acme/Demo` の Issue を Blocked の列に移動する
+      Given 設定ファイルに、開発ブランチが `main` の `acme/demo` が登録されている
+      And ボードの Ready の列に、前提の Issue が設定された `Acme/Demo` の Issue がある
+      And 前提の Issue が開いていて、PR が無い
+      When 利用者が、ボードの同期を手動で開始する
+      Then `Acme/Demo` の Issue が、Blocked の列に移動する
+      And ログに、開発ブランチが未設定だという警告が出力されない

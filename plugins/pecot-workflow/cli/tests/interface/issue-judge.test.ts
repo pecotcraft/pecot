@@ -6,7 +6,8 @@
 import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
 
-import { useIsolatedEnvironment } from '../../../../../libs/workflow-core/tests/_helpers/environment.js'
+import { setEnvironment, useIsolatedEnvironment } from '../../../../../libs/workflow-core/tests/_helpers/environment.js'
+import { makeTemporaryDirectory } from '../../../../../libs/workflow-core/tests/_helpers/temporary.js'
 import { givenStepSync, thenStep, whenStep } from '../_helpers/step.js'
 import { tool } from '../../src/commands/issue-judge.js'
 import { explains } from '../_helpers/explains.js'
@@ -154,6 +155,40 @@ describe('issue_judge', () => {
     await thenStep('誤った項目が warnings に入り、正しい項目の Issue は判定される', () => {
       expect(issuesOf(outcome).map(issue => issue.readiness)).toEqual([{ kind: 'startable', stackOn: null, reason: null, text: 'startable' }])
       expect(outcome.structured['warnings']).toEqual(['reads.blocked_by[1].issue: demo is not owner/repo/N'])
+    })
+  })
+
+  it('進行の欄の名前が変わっていると、別のボードがアクティブでも、欄の ID が一致する設定で欄を見つける', async () => {
+    await explains('読み取ったボードの進行の欄を決めるテストです。欄の名前が `pecot-status` でなく、別のボードの設定がアクティブな場合も、欄の ID が一致する設定を使用して Issue を判定することを確認します。')
+    givenStepSync('acme/demo のボードの設定と、アクティブな別のボードの設定がある', () => {
+      const workflow = { ...CONFIG.project.fields.workflow, id: 'PVTSSF_tools' }
+      const tools = { ...CONFIG, project: { ...CONFIG.project, number: 2, id: 'PVT_2', fields: { workflow } }, repositories: [{ owner: 'acme', name: 'tools', develop_branch: 'main' }] }
+      setUpProject({ files: {
+        [`.pecot/config/projects/${CONFIG_FILE}`]: `${JSON.stringify(CONFIG)}\n`,
+        '.pecot/config/projects/tools.json': `${JSON.stringify(tools)}\n`,
+        '.pecot/config/projects/.active': 'tools.json\n',
+      } })
+    })
+    const reads = givenStepSync('進行の欄の名前が「進行」のボードの読み取りがある', () => {
+      const ready = { ...card({ number: 7, column: 'Ready' }), fields: [{ id: 101, name: '進行', value: { name: 'Ready' } }] }
+      return { items: [page([ready])], fields: { fields: { fields: [{ ...WORKFLOW_FIELD, name: '進行' }] } }, blocked_by: [blockedBy('acme/demo/7', [])] }
+    })
+    const outcome = await whenStep('issue_judge を呼ぶ', () => judge({ reads }))
+    await thenStep('欄の不足の warning が無く、着手できると判定される', () => {
+      expect(outcome.structured['warnings']).toBeUndefined()
+      expect(issuesOf(outcome).map(issue => [issue.number, issue.readiness['kind']])).toEqual([[7, 'startable']])
+    })
+  })
+
+  it('プロジェクトの設定が 1 つも無いと、kind が no-active-project の失敗を返す', async () => {
+    await explains('`.pecot/config/projects/` に設定ファイルが無い場合の `issue_judge` のテストです。判定をせずに、種別 `no-active-project` の失敗を返すことを確認します。')
+    givenStepSync('設定の無いプロジェクトがある', () => {
+      setEnvironment({ CLAUDE_PROJECT_DIR: makeTemporaryDirectory('pecot-project-') })
+    })
+    const outcome = await whenStep('issue_judge を呼ぶ', () => judge({ reads: { items: [page(CARDS)], fields: FIELDS } }))
+    await thenStep('no-active-project の失敗が返る', () => {
+      expect(outcome.isError).toBe(true)
+      expect(outcome.structured).toMatchObject({ kind: 'no-active-project' })
     })
   })
 })

@@ -7119,7 +7119,7 @@ function getOptionId(config, fieldName, optionName) {
     return options === undefined ? undefined : new Map(Object.entries(options)).get(optionName);
 }
 function findRepository(config, owner, name) {
-    return config.repositories.find(repository => repository.owner === owner && repository.name === name);
+    return config.repositories.find(repository => isSameRepository({ owner: repository.owner, repository: repository.name }, { owner, repository: name }));
 }
 /**
 Issue の表記で `#N` だけにするリポジトリ。repository（owner/repo）があればそれ、無ければ設定の最初のリポジトリ
@@ -12786,7 +12786,7 @@ async function pruneArchivedItems(out, client, config, allItems, home) {
 /**
 ボードのアイテムを全部読み、表示するものに絞る。進行の欄は設定のフィールド ID で読む
 */
-async function readBoard(client, config, effectiveRepository) {
+async function readBoard(client, config) {
     const fieldId = workflowFieldId(config);
     const state = { isLegacy: false, laneOptions: undefined };
     const rawItems = await client.listProjectItems(config.project.id, {
@@ -12799,8 +12799,7 @@ async function readBoard(client, config, effectiveRepository) {
         },
     });
     const allItems = transformItems(rawItems, fieldId);
-    const open = allItems.filter(item => item.content.state === 'OPEN' && typeof item.workflow === 'string' && DISPLAY_STATUSES.has(item.workflow));
-    const items = effectiveRepository === undefined || effectiveRepository === '' ? open : open.filter(item => item.content.repository === effectiveRepository);
+    const items = allItems.filter(item => item.content.state === 'OPEN' && typeof item.workflow === 'string' && DISPLAY_STATUSES.has(item.workflow));
     return { allItems, items, progress: readBoardProgress(rawItems, STATUS_FIELD_NAME), isLegacy: state.isLegacy, workflowFieldName: fieldNameById(rawItems, fieldId), unusedFieldNames: fieldNamesWithValues(rawItems, UNUSED_FIELD_NAMES), laneOptions: state.laneOptions };
 }
 /**
@@ -12867,7 +12866,7 @@ async function runBoardSync(input, io) {
     const before = await client.getGraphqlRateLimit();
     let read;
     try {
-        read = await readBoard(client, config, undefined);
+        read = await readBoard(client, config);
     }
     catch (error) {
         if (!(error instanceof GitHubAPIError))

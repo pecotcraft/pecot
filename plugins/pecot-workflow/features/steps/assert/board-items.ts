@@ -13,6 +13,10 @@ import { coreStateOf } from './workflow-core/state.js'
 interface Card {
   readonly number: number
   readonly column?: string
+  /**
+  省くと acme/demo
+  */
+  readonly repository?: string
   readonly title?: string
   readonly prerequisites?: readonly number[]
   readonly page?: number
@@ -46,7 +50,8 @@ interface Board {
 
 const COLUMNS = ['Backlog', 'Pending', 'Ready', 'Active', 'In Review', 'Archived', 'Blocked']
 const REPOSITORY = 'acme/demo'
-const SITE = `https://ghes.example.com/${REPOSITORY}`
+const HOST = 'https://ghes.example.com'
+const SITE = `${HOST}/${REPOSITORY}`
 
 type Fields = Readonly<Record<string, unknown>>
 
@@ -77,11 +82,12 @@ function titleOf(card: Card): string {
 }
 
 function itemOf(card: Card): unknown {
+  const { repository = REPOSITORY } = card
   const values = { 'pecot-status': card.column }
   return {
     id: 1000 + card.number,
     content_type: 'Issue',
-    content: { number: card.number, title: titleOf(card), state: 'open', html_url: `${SITE}/issues/${String(card.number)}`, repository: REPOSITORY, labels: [] },
+    content: { number: card.number, title: titleOf(card), state: 'open', html_url: `${HOST}/${repository}/issues/${String(card.number)}`, repository, labels: [] },
     fields: Object.entries(values)
       .map(([name, value], index) => ({ id: 101 + index, name, value: { name: value } }))
       .filter(field => field.value.name !== undefined),
@@ -89,9 +95,9 @@ function itemOf(card: Card): unknown {
   }
 }
 
-function issueRead(number: number, title: string, state: string, pullRequest?: ClosingPullRequest): unknown {
+function issueRead(number: number, title: string, state: string, { pullRequest, repository = REPOSITORY }: { readonly pullRequest?: ClosingPullRequest | undefined, readonly repository?: string | undefined } = {}): unknown {
   const references = pullRequest === undefined ? [] : [{ number: pullRequest.number, state: pullRequest.state, url: `${SITE}/pull/${String(pullRequest.number)}`, repository: REPOSITORY }]
-  return { issue: { number, title, state, body: '## Goal\n\n状態を確認できる。\n', html_url: `${SITE}/issues/${String(number)}`, closed_by_pull_requests: { total_count: references.length, references } } }
+  return { issue: { number, title, state, body: '## Goal\n\n状態を確認できる。\n', html_url: `${HOST}/${repository}/issues/${String(number)}`, closed_by_pull_requests: { total_count: references.length, references } } }
 }
 
 function pullRequestRead({ number, state, branch, base = 'main' }: ClosingPullRequest): unknown {
@@ -181,6 +187,10 @@ Given(/^(?:ボード|1 ページ目)の (\w+) の列に、前提の Issue が設
   put(this, { number: WORK, column, prerequisites: [PREREQUISITE] })
 })
 
+Given(/^ボード `#1` の (\w+) の列に、(前提の Issue が設定された |前提の無い )?`(acme\/\w+)` の Issue がある$/u, function (this: World, column: string, condition: string | null, repository: string) {
+  put(this, { number: WORK, column, repository, ...condition === '前提の Issue が設定された ' && { prerequisites: [PREREQUISITE] } })
+})
+
 Given(/^2 ページ目の (\w+) の列に、前提の Issue がある$/u, function (this: World, column: string) {
   put(this, { number: PREREQUISITE, column, page: 2 })
 })
@@ -212,7 +222,7 @@ Given(/^`([^`]+)` が、開発ブランチへマージされていない$/u, fun
   else requireUnmerged(core, branch)
 })
 
-Given(/^前提の Issue に、ブランチ `([^`]+)` から開発ブランチへの開いた PR がある$/u, function (this: World, branch: string) {
+Given(/^前提の Issue に、ブランチ `([^`]+)` から(?:開発ブランチ| `main` )への開いた PR がある$/u, function (this: World, branch: string) {
   setPrerequisite(this, PREREQUISITE, { state: 'open', pullRequest: { number: 112, state: 'OPEN', branch } })
 })
 
@@ -239,9 +249,9 @@ interface Omitted {
 }
 
 // カードの Issue の前提の一覧の読み取り
-function blockedByRead(board: Board, { number, prerequisites = [] }: Card): Fields {
+function blockedByRead(board: Board, { number, repository = REPOSITORY, prerequisites = [] }: Card): Fields {
   const issues = prerequisites.map(prerequisite => ({ number: prerequisite, state: board.prerequisites.get(prerequisite)?.state ?? 'open', html_url: `${SITE}/issues/${String(prerequisite)}` }))
-  return { issue: `${REPOSITORY}/${String(number)}`, result: { issues } }
+  return { issue: `${repository}/${String(number)}`, result: { issues } }
 }
 
 // Given が用意した Issue と PR のうち、omitted 以外をすべて読み取って判定する。numbers は、前提の一覧を読み取る Issue
@@ -249,7 +259,8 @@ async function judge(world: World, omitted: Omitted = {}, numbers?: readonly num
   if (stateOf(world).project === '') projectDirectory(world, configFiles())
   const board = boardOf(world)
   // 「前提の Issue が開いていて、PR が無い」と「前提の Issue が、PR のマージで閉じている」の step は、issue-reads.ts に定義がある
-  const read = issueReadsOf(world).issues.get(PREREQUISITE)
+  const { issues, branchPullRequests } = issueReadsOf(world)
+  const read = issues.get(PREREQUISITE)
   if (read !== undefined) setPrerequisite(world, PREREQUISITE, read['state'] === 'closed' ? MERGED : { state: 'open' })
   const pages = Array.from({ length: board.pages - (omitted.pages ?? 0) }, (_value, index) => cardsPage(board, index + 1))
   const targets = board.cards.filter(card => numbers?.includes(card.number) ?? !board.prerequisites.has(card.number))
@@ -259,16 +270,19 @@ async function judge(world: World, omitted: Omitted = {}, numbers?: readonly num
     items: pages,
     fields: boardFields(world),
     issues: [
-      ...targets.map(card => issueRead(card.number, titleOf(card), 'open')),
-      ...prerequisites.map(([number, { state, pullRequest }]) => issueRead(number, `Item ${String(number)}`, state, pullRequest)),
+      ...targets.map(card => issueRead(card.number, titleOf(card), 'open', { repository: card.repository })),
+      ...prerequisites.map(([number, { state, pullRequest }]) => issueRead(number, `Item ${String(number)}`, state, { pullRequest })),
     ],
     blocked_by: omitted.blockedBy === true ? [] : targets.map(card => blockedByRead(board, card)),
     pull_requests: pullRequests,
-    branch_pull_requests: board.unmergedBranches.map(branch => ({ repository: REPOSITORY, branch, result: [] })),
+    branch_pull_requests: [
+      ...board.unmergedBranches.map(branch => ({ repository: REPOSITORY, branch, result: [] })),
+      ...Array.from(branchPullRequests, ([branch, result]) => ({ repository: REPOSITORY, branch, result })),
+    ],
   } } }])
 }
 
-When('エージェントが、ボードの Issue に着手できるかを確認する', async function (this: World) {
+When(/^エージェントが、ボード(?: `#1` )?の Issue に着手できるかを確認する$/u, async function (this: World) {
   await judge(this)
 })
 
@@ -338,7 +352,7 @@ Then(/^理由として、`#(\d+)` の作業が開始されていないことが�
   assert.deepEqual({ reason, text }, { reason: 'not-in-review', text: `blocked by #${number} (not in review: #${number} (not started))` })
 })
 
-Then('理由として、前提の Issue の変更が開発ブランチに含まれていないことが返される', function (this: World) {
+Then(/^理由として、前提の Issue の変更が(?:開発ブランチ| `main` )に含まれていないことが返される$/u, function (this: World) {
   const { reason, text } = readinessOf(this)
   assert.deepEqual({ reason, text }, { reason: 'not-in-development', text: 'blocked by #5 (not in main: #5 (merged into feat/4))' })
 })
@@ -370,7 +384,9 @@ Then('ボードの続きのページを読み取るように案内される', fu
 })
 
 Then('どの Issue の判定も返されない', function (this: World) {
-  assert.deepEqual(judgedOf(this).issues, [])
+  const result = stateOf(this).results.at(-1)
+  if (result?.isError === true) assert.equal(Object.hasOwn(result.structuredContent, 'issues'), false)
+  else assert.deepEqual(judgedOf(this).issues, [])
 })
 
 Then('`pecot-status` の欄の不足が案内される', function (this: World) {

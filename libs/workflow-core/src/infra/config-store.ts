@@ -11,6 +11,7 @@ import type { ProjectConfig } from '../domain/config.js'
 import { InvalidValueError } from '../domain/errors.js'
 import type { ConfigFileEntry } from '../domain/migration.js'
 import { parseJsonText } from '../domain/json.js'
+import { isSameRepository, splitOwnerRepository } from '../domain/repository-resolver.js'
 import type { RepositoryReference } from '../domain/repository-resolver.js'
 import { compareStrings, pythonStrip, ValidationFailure } from '../domain/python-format.js'
 import { isFileNotFound } from './os-error.js'
@@ -181,7 +182,8 @@ function namedConfigIn(directory: string, name: string): FoundConfig | undefined
 設定が対象のリポを含むか。repositories にあるか、aggregation_repo と一致すれば含む（aggregation_repo は repositories に無くてよい）
 */
 export function hasRepository(config: ProjectConfig, target: Readonly<RepositoryReference>): boolean {
-  return findRepository(config, target.owner, target.repository) !== undefined || config.aggregation_repo === `${target.owner}/${target.repository}`
+  const aggregation = splitOwnerRepository(config.aggregation_repo ?? '')
+  return findRepository(config, target.owner, target.repository) !== undefined || (aggregation !== undefined && isSameRepository(aggregation, target))
 }
 
 /**
@@ -191,11 +193,22 @@ export function findConfigsForRepository(target: Readonly<RepositoryReference>):
   return configsForRepositoryIn(projectsDirectory(), target)
 }
 
-function configsForRepositoryIn(directory: string, target: Readonly<RepositoryReference>): readonly FoundConfig[] {
+/**
+すべての設定（projects/ の *.json を名前順に、続けて .active の指す projects/ の外の設定）。形の誤った設定があれば ConfigError
+*/
+export function listAllConfigs(): readonly FoundConfig[] {
+  return allConfigsIn(projectsDirectory())
+}
+
+function allConfigsIn(directory: string): readonly FoundConfig[] {
   const all = configNamesIn(directory).map(name => foundAt(directory, path.join(directory, `${name}.json`)))
   const active = activeConfigPathIn(directory)
   if (active !== undefined && all.every(found => found.path !== active)) all.push(foundAt(directory, active))
-  return all.filter(found => hasRepository(found.config, target))
+  return all
+}
+
+function configsForRepositoryIn(directory: string, target: Readonly<RepositoryReference>): readonly FoundConfig[] {
+  return allConfigsIn(directory).filter(found => hasRepository(found.config, target))
 }
 
 export type ConfigLookup

@@ -84,6 +84,15 @@ Given('Tracker と Epic に、前提・ブランチ・PR は無い', function (t
   for (const number of [TRACKER_CARD, EPIC_CARD]) requireUntouched(boardScenarioOf(this), number, true)
 })
 
+Given(/^ボードの (\w+) の列に、前提の Issue が設定された `(\w+)\/(\w+)` の Issue がある$/u, function (this: World, column: string, owner: string, repository: string) {
+  const scenario = boardScenarioOf(this)
+  addCard(scenario, boardOf(scenario), column, onlyNumberOf(column), { owner, repository }).blockedBy.push(UNSTARTED_PREREQUISITE)
+})
+
+Given('前提の Issue が開いていて、PR が無い', function (this: World) {
+  Object.assign(factsOf(boardScenarioOf(this), UNSTARTED_PREREQUISITE), { state: 'OPEN', branch: undefined, pullRequests: [] })
+})
+
 function addPrerequisite(scenario: BoardScenario, issues: string, prerequisite: number): void {
   for (const number of issueNumbersIn(issues)) cardOf(scenario, number).blockedBy.push(prerequisite)
 }
@@ -157,6 +166,10 @@ Given('ボードの同期で、その Issue が Ready の列に移動した', fu
 
 Given('プロジェクトの設定に、`acme\\/demo` と `acme\\/other` のリポが、この順に登録されている', function (this: World) {
   boardScenarioOf(this).repositories.push({ name: 'other', developBranch: 'main' })
+})
+
+Given('設定ファイルに、開発ブランチが `main` の `acme\\/demo` が登録されている', function (this: World) {
+  expectEqual('登録されたリポジトリ', boardScenarioOf(this).repositories, [{ name: 'demo', developBranch: 'main' }])
 })
 
 Given('プロジェクトの設定に、`acme\\/{word}` の開発ブランチが無い', function (this: World, name: string) {
@@ -310,6 +323,12 @@ Then(/^(#\d+(?: と #\d+)?) が (\w+) の列に移動する$/u, function (this: 
   for (const number of issueNumbersIn(issues)) requireMoved(this, cardOf(boardScenarioOf(this), number), column)
 })
 
+Then(/^`(\w+)\/(\w+)` の Issue が、(\w+) の列に移動する$/u, function (this: World, owner: string, repository: string, column: string) {
+  const card = onlyCard(boardScenarioOf(this))
+  expectEqual('カードのリポジトリ', [card.owner, card.repository], [owner, repository])
+  requireMoved(this, card, column)
+})
+
 Then('その Issue が、{word} の列に移動する', function (this: World, column: string) {
   requireMoved(this, onlyCard(boardScenarioOf(this)), column)
 })
@@ -407,6 +426,10 @@ Then('その行の時刻が、エラーを受信した時刻の 1 時間後に�
 
 Then(/^ログに、`(.+)` から始まる行は出力されない$/u, function (this: World, start: string) {
   expectEqual(`${start} から始まる行`, logLines(this).filter(line => line.startsWith(start)), [])
+})
+
+Then('ログに、開発ブランチが未設定だという警告が出力されない', function (this: World) {
+  expectEqual('開発ブランチの警告', logLines(this).filter(line => line.includes('develop_branch is not set')), [])
 })
 
 function deletedIds(world: World): string[] {

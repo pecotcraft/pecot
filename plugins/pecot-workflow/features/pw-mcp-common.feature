@@ -823,3 +823,26 @@ Feature: MCP の共通ルール
       And GitHub が、実行の状態の取得を、解除の時刻が 2026-12-31T01:00:00Z のレート制限エラーで拒否する
       When エージェントが、PR に `before.png` を添付する
       Then 処理を再開できる時刻として、2026-12-31T01:00:00Z が返される
+
+  @PW-MCP-COMMON-033
+  Rule: ツールは、リポジトリの名前の大文字と小文字を区別しない
+
+    @component-integration @PW-MCP-COMMON-033-001
+    Scenario: 設定ファイルに `acme/demo` を登録していると、`Acme/Demo` の Issue のブランチを作成できると判定する
+      Given 設定ファイルに、開発ブランチが `main` の `acme/demo` が登録されている
+      And `Acme/Demo` に、前提の無い開いた Issue がある
+      When エージェントが、`Acme/Demo` のクローンで、`main` から Issue のブランチを作成できるかを確認する
+      Then 問題が 1 件も返されない
+
+    @component-integration @PW-MCP-COMMON-033-002
+    Scenario: Epic を作成するリポジトリとして `Acme/Demo` をボード `#1` に登録していると、`acme/demo` の指定で `#1` の設定を返す
+      Given ボード `#1` に、Epic を作成するリポジトリとして `Acme/Demo` が登録されている
+      When エージェントが、`acme/demo` を指定して、プロジェクトの設定を取得する
+      Then ボード `#1` の設定が返される
+
+    @component-integration @PW-MCP-COMMON-033-003
+    Scenario: Epic を作成するリポジトリとして `Acme/Roadmap` を登録していると、`acme/roadmap` への Epic の作成を警告しない
+      Given ボード `#1` に、Epic を作成するリポジトリとして `Acme/Roadmap` が登録されている
+      When エージェントが、`acme/roadmap` に作成する Epic の誤りの有無を、起票の前に確認する
+      Then 誤りが無いと判定される
+      And 警告が 1 件も返されない

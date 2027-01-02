@@ -98,7 +98,7 @@ export interface BoardRead {
 /**
 ボードのアイテムを全部読み、表示するものに絞る。進行の欄は設定のフィールド ID で読む
 */
-export async function readBoard(client: Readonly<GitHubClient>, config: ProjectConfig, effectiveRepository: string | undefined): Promise<BoardRead> {
+export async function readBoard(client: Readonly<GitHubClient>, config: ProjectConfig): Promise<BoardRead> {
   const fieldId = workflowFieldId(config)
   const state: { isLegacy: boolean, laneOptions: readonly string[] | undefined } = { isLegacy: false, laneOptions: undefined }
   const rawItems = await client.listProjectItems(config.project.id, {
@@ -111,8 +111,7 @@ export async function readBoard(client: Readonly<GitHubClient>, config: ProjectC
     },
   })
   const allItems = transformItems(rawItems, fieldId)
-  const open = allItems.filter(item => item.content.state === 'OPEN' && typeof item.workflow === 'string' && DISPLAY_STATUSES.has(item.workflow))
-  const items = effectiveRepository === undefined || effectiveRepository === '' ? open : open.filter(item => item.content.repository === effectiveRepository)
+  const items = allItems.filter(item => item.content.state === 'OPEN' && typeof item.workflow === 'string' && DISPLAY_STATUSES.has(item.workflow))
   return { allItems, items, progress: readBoardProgress(rawItems, STATUS_FIELD_NAME), isLegacy: state.isLegacy, workflowFieldName: fieldNameById(rawItems, fieldId), unusedFieldNames: fieldNamesWithValues(rawItems, UNUSED_FIELD_NAMES), laneOptions: state.laneOptions }
 }
 

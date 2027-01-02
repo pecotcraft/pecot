@@ -35,7 +35,7 @@ pecot-workflow の MCP ツール `issue_judge` に、公式の MCP で読んだ�
      - PR の一覧は、`list_pull_requests`（`head: <owner>:<base のブランチ>`、`state: all`、`perPage: 100`）で読む
 7. 読んだ結果を `issue_judge` に渡す
 8. `readiness.kind` が `unknown` の Issue があれば、`readiness.text` が案内する情報を読み、前に読んだ結果と一緒に、もう一度 `issue_judge` に渡す。新しく読める情報が無くなるまで繰り返す
-   - 開発ブランチの未設定を案内されたら、[設定ファイルへの設定の追加](config-edit.md) に従って設定する
+   - 開発ブランチの未設定か、リポジトリの未登録を案内されたら、[設定ファイルへの設定の追加](config-edit.md) に従って設定する
 9. 最後の判定でも `unknown` の Issue は、候補から外れたことに利用者が気づけるよう、着手できるかを判定できない理由と一緒に、着手の候補とは別に表示する
 
 ## ステータスを変更する

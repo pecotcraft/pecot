@@ -2,27 +2,34 @@
 // issue_judge。公式の MCP で読んだボードのカードと前提から、Ready・Blocked の Issue に着手できるかを判定する。GitHub を読まず書かない
 import { z } from 'zod'
 
+import { formatHinted } from '@pecot/workflow-core/domain/command-hint.js'
+import { workflowFieldId } from '@pecot/workflow-core/domain/config.js'
 import type { ProjectConfig } from '@pecot/workflow-core/domain/config.js'
 import { JSON_NULL } from '@pecot/workflow-core/domain/json-null.js'
 import { describeReadiness, describeUnknown } from '@pecot/workflow-core/domain/readiness.js'
 import type { Prerequisite } from '@pecot/workflow-core/domain/readiness.js'
 import { issueReferenceKey } from '@pecot/workflow-core/domain/reference-parser.js'
 import type { IssueReference } from '@pecot/workflow-core/domain/reference-parser.js'
+import { repositoryFullName } from '@pecot/workflow-core/domain/repository-resolver.js'
+import type { RepositoryReference } from '@pecot/workflow-core/domain/repository-resolver.js'
+import { findConfigFor, listAllConfigs } from '@pecot/workflow-core/infra/config-store.js'
+import type { ConfigLookup, FoundConfig } from '@pecot/workflow-core/infra/config-store.js'
 import { ISSUE_JUDGE_OUTPUT } from '@pecot/workflow-core/commands-shared/issue-judge-output.js'
 import { defineTool } from '@pecot/workflow-core/commands-shared/command-definition.js'
-import { requireActiveConfig, stopWith } from '@pecot/workflow-core/commands-shared/command-stop.js'
+import { NO_ACTIVE_PROJECT, stopWith } from '@pecot/workflow-core/commands-shared/command-stop.js'
 import { USAGE_EXIT_CODE } from '@pecot/workflow-core/commands-shared/usage-error.js'
 import { readinessJson } from '@pecot/workflow-core/commands-shared/readiness-json.js'
 import type { BoardReadinessJson } from '@pecot/workflow-core/commands-shared/readiness-json.js'
 import { createOutput } from '@pecot/workflow-core/commands-shared/output.js'
 import type { Output } from '@pecot/workflow-core/commands-shared/output.js'
-import { developmentBranchOf, issueText, parseReads, READ_BLOCKED_BY, READ_BRANCH_PULL_REQUESTS, READ_ISSUES, READ_PULL_REQUESTS, stackUndecidedHint } from './check-reads.js'
+import { boardShapeOf, developmentBranchOf, issueText, parseReads, READ_BLOCKED_BY, READ_BRANCH_PULL_REQUESTS, READ_ISSUES, READ_PULL_REQUESTS, stackUndecidedHint } from './check-reads.js'
 import type { BoardShape, ParsedReads } from './check-reads.js'
 import { cardsOfItems, itemFieldValue, PROJECT_ITEMS_PAGE } from './official-reads-board.js'
 import type { ProjectItem } from './official-reads-board.js'
 import { parseOfficial, referenceOf } from './official-reads.js'
 import type { IssueDependencyRead } from './official-reads.js'
 import { dependencyReads, judgeFromReads, workKindOf } from './readiness-reads.js'
+import { undecidedBoardReason } from './target-board.js'
 
 const JUDGED_STATUSES: ReadonlySet<string> = new Set(['Ready', 'Blocked'])
 const REMAINING_PAGES = 'read the remaining pages with projects_list (method list_project_items) and pass every page in reads.items'
@@ -66,7 +73,7 @@ interface JudgeContext {
   readonly reads: ParsedReads
   readonly blockedBy: ReadonlyMap<string, IssueDependencyRead>
   readonly board: BoardShape
-  readonly config: ProjectConfig
+  readonly lookupOf: (repository: RepositoryReference) => ConfigLookup
   readonly hasUnreadPages: boolean
 }
 
@@ -82,7 +89,10 @@ function unreadCardHint(prerequisites: readonly Prerequisite[], context: Readonl
 }
 
 function readinessOf({ reference, title }: Candidate, context: Readonly<JudgeContext>): BoardReadinessJson | undefined {
-  const { reads, blockedBy, board, config } = context
+  const { reads, blockedBy, board, lookupOf } = context
+  const lookup = lookupOf(reference.repository)
+  if (lookup.kind !== 'found') return unknownJson([formatHinted(undecidedBoardReason(reference.repository, lookup)).replaceAll(/\n\s*/gu, '; ')])
+  const { config } = lookup.found
   const judgment = judgeFromReads({
     ref: reference,
     reads,
@@ -101,6 +111,22 @@ function readinessOf({ reference, title }: Candidate, context: Readonly<JudgeCon
   return hints.length > 0 ? unknownJson(hints) : readinessJson(readiness, describeReadiness(readiness, judgment.prerequisites, reference.repository))
 }
 
+// リポジトリのボードの設定の検索。同じリポジトリの Issue では、設定ファイルを読み直さない
+function createConfigLookup(): JudgeContext['lookupOf'] {
+  const lookups = new Map<string, ConfigLookup>()
+  return (repository) => {
+    const key = repositoryFullName(repository).toLowerCase()
+    const lookup = lookups.get(key) ?? findConfigFor(repository)
+    lookups.set(key, lookup)
+    return lookup
+  }
+}
+
+// 読み取ったボードの設定。進行の欄の ID で決める。無ければ、欄を名前で決める
+function configOfBoard(configs: readonly FoundConfig[], { fields }: BoardShape): ProjectConfig | undefined {
+  return configs.find(({ config }) => fields.some(field => field.nodeId === workflowFieldId(config)))?.config
+}
+
 function tableOf(issues: readonly JudgedIssue[]): string {
   if (issues.length === 0) return '_No Ready or Blocked Issues to judge_'
   const rows = issues.map(({ repository, number, title, readiness }) => `| ${repository}#${String(number)} | ${title} | ${readiness.text} |`)
@@ -108,19 +134,20 @@ function tableOf(issues: readonly JudgedIssue[]): string {
 }
 
 function judge(output: Readonly<Output<IssueJudgeData>>, input: Readonly<JudgeInput>): void {
-  const config = requireActiveConfig(output)
+  const configs = listAllConfigs()
+  if (configs.length === 0) return stopWith(output, NO_ACTIVE_PROJECT, 'no-active-project')
   const pages = input.reads.items.map((raw, index) => parseOfficial(output, 'projects_list', PROJECT_ITEMS_PAGE, raw, `reads.items[${String(index)}]`))
   const projectItems = pages.flatMap(page => page.items.items ?? [])
   const hasUnreadPages = pages.at(-1)?.items.pageInfo?.hasNextPage === true
-  const parsed = parseReads(output, { issues: input.reads.issues, project_fields: input.reads.fields, pull_requests: input.reads.pull_requests, branch_pull_requests: input.reads.branch_pull_requests }, config)
-  const { board } = parsed
-  if (board === undefined) return stopWith(output, 'reads.fields is required: read the board fields with projects_list (method list_project_fields)', 'invalid-input', USAGE_EXIT_CODE)
+  const parsed = parseReads(output, { issues: input.reads.issues, project_fields: input.reads.fields, pull_requests: input.reads.pull_requests, branch_pull_requests: input.reads.branch_pull_requests }, undefined)
+  if (parsed.board === undefined) return stopWith(output, 'reads.fields is required: read the board fields with projects_list (method list_project_fields)', 'invalid-input', USAGE_EXIT_CODE)
+  const board = boardShapeOf(parsed.board.fields, configOfBoard(configs, parsed.board))
   if (hasUnreadPages) output.warning(`the board has more pages: ${REMAINING_PAGES}`)
   const statusField = board.workflow?.name
   if (statusField === undefined) output.warning('the board has no pecot-status field: no Issue can be judged without its column')
   const dependencies = dependencyReads(output, input.reads.blocked_by ?? [])
   for (const problem of dependencies.problems) output.warning(`${problem.field}: ${problem.message}`)
-  const context: JudgeContext = { reads: { ...parsed, cards: cardsOfItems(projectItems) }, blockedBy: dependencies.reads, board, config, hasUnreadPages }
+  const context: JudgeContext = { reads: { ...parsed, board, cards: cardsOfItems(projectItems) }, blockedBy: dependencies.reads, board, lookupOf: createConfigLookup(), hasUnreadPages }
   const candidates = statusField === undefined ? [] : projectItems.flatMap(item => candidateOf(item, statusField) ?? [])
   const issues = candidates.flatMap((candidate): readonly JudgedIssue[] => {
     const readiness = readinessOf(candidate, context)

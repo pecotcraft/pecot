@@ -10,7 +10,7 @@ import { PecotError } from './errors.js'
 import { isJsonObject, jsonField } from './json.js'
 import { isJsonArray, pythonStrip, pythonStringRepr, ValidationFailure } from './python-format.js'
 import type { JsonValue, ValidationIssue } from './python-format.js'
-import { parseOwnerRepository, splitOwnerRepository } from './repository-resolver.js'
+import { isSameRepository, parseOwnerRepository, splitOwnerRepository } from './repository-resolver.js'
 import type { RepositoryReference } from './repository-resolver.js'
 
 const WorkflowStatusSchema = z.enum(['backlog', 'pending', 'blocked', 'ready', 'active', 'in_review', 'archived'])
@@ -200,7 +200,7 @@ export function getOptionId(config: ProjectConfig, fieldName: string, optionName
 }
 
 export function findRepository(config: ProjectConfig, owner: string, name: string): Repository | undefined {
-  return config.repositories.find(repository => repository.owner === owner && repository.name === name)
+  return config.repositories.find(repository => isSameRepository({ owner: repository.owner, repository: repository.name }, { owner, repository: name }))
 }
 
 export function getDevelopBranch(config: ProjectConfig, owner: string, name: string): string | undefined {

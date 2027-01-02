@@ -18,6 +18,7 @@ import {
   findConfigFor,
   findConfigsForRepository,
   getActiveConfigPath,
+  listAllConfigs,
   listProjectConfigEntries,
   loadActiveConfig,
   loadConfig,
@@ -437,6 +438,19 @@ describe('findConfigsForRepository', () => {
     })
   })
 
+  it('repositories と aggregation_repo の名前の大文字と小文字が対象と異なる場合も含める', async () => {
+    await explains('`findConfigsForRepository` のテストです。GitHub はリポジトリの名前の大文字と小文字を区別しないため、大文字と小文字だけが異なる `repositories` と `aggregation_repo` の設定も、結果に含まれることを確認します。')
+    const { projects } = givenStepSync('プロジェクトの設定ディレクトリがある', () => useProject())
+    givenStepSync('repositories と aggregation_repo に、大文字を含む名前を記載した設定がある', () => {
+      writeProject(projects, 'a', ['Acme/App'])
+      writeProject(projects, 'b', ['acme/lib'], 'ACME/app')
+    })
+    const found = whenStepSync('リポジトリを含む設定を探す', () => findConfigsForRepository(TARGET))
+    thenStepSync('2 つの設定の名前を返す', () => {
+      expect(found.map(entry => entry.name)).toEqual(['a', 'b'])
+    })
+  })
+
   it('.active が projects/ の外の設定を指す場合は、候補に含め、名前をパスにする', async () => {
     await explains('`findConfigsForRepository` のテストです。`.active` が `projects` ディレクトリの外の設定を指している場合に、その設定が候補に含まれ、名前が実パスになることを確認します。')
     const { root, projects } = givenStepSync('プロジェクトの設定ディレクトリがある', () => useProject())
@@ -463,6 +477,33 @@ describe('findConfigsForRepository', () => {
     thenStepSync('不正な設定のパスを含む ConfigError を発生させる', () => {
       expect(() => replay(outcome)).toThrow(ConfigError)
       expect(() => replay(outcome)).toThrow(path.join(projects, 'broken.json'))
+    })
+  })
+})
+
+describe('listAllConfigs', () => {
+  it('projects/ の設定を名前順に返し、その後に .active が指す projects/ の外の設定を返す', async () => {
+    await explains('すべての設定を読む `listAllConfigs` のテストです。リポジトリに関係無く、`projects` ディレクトリの設定と、`.active` が指す外の設定を返すことを確認します。')
+    const { root, projects } = givenStepSync('プロジェクトの設定ディレクトリがある', () => useProject())
+    const outside = givenStepSync('projects に 2 つ、projects の外に 1 つの設定があり、.active が外の設定を指している', () => {
+      writeProject(projects, 'b', ['acme/lib'])
+      writeProject(projects, 'a', ['acme/app'])
+      const file = writeProject(root, 'outside', ['acme/tools'])
+      writeFileSync(path.join(projects, '.active'), file)
+      return realpathSync(file)
+    })
+    const names = whenStepSync('すべての設定を読む', () => listAllConfigs().map(entry => entry.name))
+    thenStepSync('3 つの設定を返す', () => {
+      expect(names).toEqual(['a', 'b', outside])
+    })
+  })
+
+  it('設定が 1 つも無い場合は、空の配列を返す', async () => {
+    await explains('`listAllConfigs` のテストです。設定ファイルと `.active` が無い場合に、例外を発生させずに空の配列を返すことを確認します。')
+    givenStepSync('設定の無いプロジェクトがある', () => useProject())
+    const found = whenStepSync('すべての設定を読む', () => listAllConfigs())
+    thenStepSync('空の配列を返す', () => {
+      expect(found).toEqual([])
     })
   })
 })

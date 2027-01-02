@@ -5,13 +5,13 @@ import { After, Status, Then, When, type World } from '@cucumber/cucumber'
 import { z } from 'zod'
 
 import { boardCards, boardFields, hasCards, removeCard } from './board-items.js'
-import { callTools, stateOf } from './common-tools-world.js'
+import { callTools, stateOf, useFakeGit } from './common-tools-world.js'
 import type { ToolCall } from './common-tools-world.js'
 import { issueReadsOf, PREREQUISITE, WORK } from './issue-reads.js'
 
 const PROBLEM = z.looseObject({ field: z.string(), code: z.string(), message: z.string(), candidates: z.array(z.string()).readonly().optional() }).readonly()
 const PLAN_ROW = z.looseObject({ key: z.string(), approach: z.string(), stackOn: z.string().optional() }).readonly()
-const STRUCTURED = z.looseObject({ problems: z.array(PROBLEM), stacked_on: z.string().optional(), plan: z.array(PLAN_ROW).optional() })
+const STRUCTURED = z.looseObject({ problems: z.array(PROBLEM), stacked_on: z.string().optional(), plan: z.array(PLAN_ROW).optional(), warnings: z.array(z.string()).default([]) })
 
 type Checked = z.infer<typeof STRUCTURED>
 type Problem = z.infer<typeof PROBLEM>
@@ -88,6 +88,11 @@ When(/^エージェントが、Issue のブランチを `([\w/-]+)` から作成
   await callTools(this, [branchCall(this, { base })])
 })
 
+When(/^エージェントが、`(\w+\/\w+)` のクローンで、`([\w/-]+)` から Issue のブランチを作成できるかを確認する$/u, async function (this: World, slug: string, base: string) {
+  useFakeGit(this, slug)
+  await callTools(this, [branchCall(this, { base })])
+})
+
 When(/^エージェントが、(?:作成元|base )を決めずに、Issue のブランチを作成できるかを確認する$/u, async function (this: World) {
   await callTools(this, [branchCall(this)])
 })
@@ -119,8 +124,12 @@ When(/^エージェントが、前提の Issue のカードを読み取らずに
   await callTools(this, [branchCall(this, { base })])
 })
 
-Then(/^(?:問題が無いと判定される|誤りが無いと判定される|誤りが案内されない)$/u, function (this: World) {
+Then(/^(?:問題が無いと判定される|問題が 1 件も返されない|誤りが無いと判定される|誤りが案内されない)$/u, function (this: World) {
   assertProblems(this, [])
+})
+
+Then('警告が 1 件も返されない', function (this: World) {
+  assert.deepEqual(checkedOf(this).warnings, [])
 })
 
 Then('スタック先の前提の Issue が無いと判定される', function (this: World) {
@@ -302,6 +311,20 @@ When(/^エージェントが、Epic を (\w+) の列に配置できるかを、�
   await checkIssues(this, [issueArguments('epic', column, { title: '[Epic] 一覧' })])
 })
 
+// 起票先のリポジトリを changes で指定して、Epic を確認する
+async function checkEpic(world: World, changes: Fields): Promise<void> {
+  await checkIssues(world, [issueArguments('epic', 'Backlog', { title: '[Epic] 一覧', ...changes })])
+}
+
+When(/^エージェントが `(acme\/\w+)` のクローンで、リポジトリを指定せずに、Epic に誤りが無いかを、起票の前に確認する$/u, async function (this: World, slug: string) {
+  useFakeGit(this, slug)
+  await checkEpic(this, { owner: undefined, repo: undefined })
+})
+
+When(/^エージェントが、`(acme)\/(\w+)` に作成する Epic の誤りの有無を、起票の前に確認する$/u, async function (this: World, owner: string, repository: string) {
+  await checkEpic(this, { owner, repo: repository })
+})
+
 When(/^エージェントが、「([^」]+)」、その前提の「([^」]+)」の順に起票する 2 件の Task に誤りが無いかを、起票の前に確認する$/u, async function (this: World, first: string, second: string) {
   await checkIssues(this, [batchIssue(first, [second]), batchIssue(second)])
 })
@@ -328,6 +351,31 @@ Then(/^本文に、前提の Issue の番号と「([^」]+)」を記載するよ
 
 Then(/^「([^」]+)」の前提の「([^」]+)」が、後に起票されると案内される$/u, function (this: World, title: string, prerequisite: string) {
   assertProblems(this, [{ field: 'blocked_by', code: 'blocked-by', message: `blocked_by in ${title} refers to ${prerequisite}, which comes later` }])
+})
+
+function repositoryProblem(world: World): Problem {
+  const problem = problemsOf(world).find(({ field }) => field === 'repo')
+  assert.ok(problem !== undefined, `起票先のリポジトリの問題が無い: ${JSON.stringify(problemsOf(world))}`)
+  return problem
+}
+
+Then(/^Epic を作成するリポジトリとして、`(acme\/\w+)` が案内される$/u, function (this: World, repository: string) {
+  assertProblems(this, [{ field: 'repo', code: 'required', candidates: [repository] }])
+})
+
+Then(/^Epic を作成するリポジトリとして、`(acme\/\w+)` が案内されない$/u, function (this: World, repository: string) {
+  const { message, candidates } = repositoryProblem(this)
+  assert.deepEqual({ candidates: candidates ?? [], isMentioned: message.includes(repository) }, { candidates: [], isMentioned: false })
+})
+
+Then('Epic を作成するリポジトリを指定するように案内される', function (this: World) {
+  assertProblems(this, [{ field: 'repo', code: 'required', message: 'owner and repo are required' }])
+})
+
+Then('Epic の確認の結果が返されない', function (this: World) {
+  const result = stateOf(this).results.at(-1)
+  assert.equal(result?.isError, true, JSON.stringify(result))
+  assert.deepEqual(Object.keys(result.structuredContent).filter(key => Object.hasOwn(STRUCTURED.shape, key)), [])
 })
 
 Then(/^「([^」]+)」に、単独で着手すると案内される$/u, function (this: World, title: string) {

@@ -119,3 +119,71 @@ Feature: issue_check
       And Epic に、41 件の sub-issue がある
       When エージェントが、親 Epic を読み取らずに 30 件の sub-issue だけを読み取って、Epic の新しい sub-issue に誤りが無いかを、起票の前に確認する
       Then 親 Epic を読み取るように案内される
+
+  @PW-MCP-ISSUE_CHECK-011
+  Rule: issue_check は、Epic を作成するリポジトリが指定されていない間、作業中のリポジトリに使用するボードの設定から、Epic を作成するリポジトリを案内する
+
+    @PW-MCP-ISSUE_CHECK-011-001
+    Scenario: `acme/demo` を登録したボード `#1` に `acme/roadmap` が登録されていると、`#2` がアクティブでも、`acme/roadmap` を案内する
+      Given ボード `#1` に、`acme/demo` が登録されている
+      And ボード `#1` に、Epic を作成するリポジトリとして `acme/roadmap` が登録されている
+      And ボード `#2` に、`acme/web` が登録されている
+      And ボード `#2` に、Epic を作成するリポジトリとして `acme/plans` が登録されている
+      And ボード `#2` のプロジェクトがアクティブになっている
+      When エージェントが `acme/demo` のクローンで、リポジトリを指定せずに、Epic に誤りが無いかを、起票の前に確認する
+      Then Epic を作成するリポジトリとして、`acme/roadmap` が案内される
+
+    @PW-MCP-ISSUE_CHECK-011-002
+    Scenario: どのプロジェクトもアクティブでなくても、`acme/demo` を登録したボード `#1` の `acme/roadmap` を案内する
+      Given ボード `#1` に、`acme/demo` が登録されている
+      And ボード `#1` に、Epic を作成するリポジトリとして `acme/roadmap` が登録されている
+      And アクティブなプロジェクトが無い
+      When エージェントが `acme/demo` のクローンで、リポジトリを指定せずに、Epic に誤りが無いかを、起票の前に確認する
+      Then Epic を作成するリポジトリとして、`acme/roadmap` が案内される
+
+  @PW-MCP-ISSUE_CHECK-012
+  Rule: issue_check は、Epic を作成するリポジトリが指定されていない間、もし作業中のリポジトリに使用するボードの設定から決定できないなら、推測せずにリポジトリの指定を案内する
+
+    @PW-MCP-ISSUE_CHECK-012-001
+    Scenario: `acme/demo` を登録したボード `#1` に Epic を作成するリポジトリを登録していないと、アクティブな `#2` の `acme/plans` を案内しない
+      Given ボード `#1` に、`acme/demo` が登録されている
+      And ボード `#1` に、Epic を作成するリポジトリが登録されていない
+      And ボード `#2` に、Epic を作成するリポジトリとして `acme/plans` が登録されている
+      And ボード `#2` のプロジェクトがアクティブになっている
+      When エージェントが `acme/demo` のクローンで、リポジトリを指定せずに、Epic に誤りが無いかを、起票の前に確認する
+      Then Epic を作成するリポジトリとして、`acme/plans` が案内されない
+      And Epic を作成するリポジトリを指定するように案内される
+
+  @PW-MCP-ISSUE_CHECK-013
+  Rule: issue_check は、Epic を作成するリポジトリが指定されていない間、もし作業中のリポジトリに使用するボードを決定できないなら、推測せずに理由と対処方法を返す
+
+    @PW-MCP-ISSUE_CHECK-013-001
+    Scenario: `acme/demo` を登録したボード `#1` と `#2` ではなく、`#3` がアクティブだと、`#1` か `#2` の設定の指定を案内する
+      Given ボード `#1` と `#2` の両方に、`acme/demo` が登録されている
+      And ボード `#3` に、Epic を作成するリポジトリとして `acme/plans` が登録されている
+      And ボード `#3` のプロジェクトがアクティブになっている
+      When エージェントが `acme/demo` のクローンで、リポジトリを指定せずに、Epic に誤りが無いかを、起票の前に確認する
+      Then Epic を作成するリポジトリとして、`acme/plans` が案内されない
+      And `acme/demo` が 2 つのボードに登録されていることが、理由として返される
+      And 使用する設定として、`github.com_acme_1` か `github.com_acme_2` を指定するように案内される
+
+    @PW-MCP-ISSUE_CHECK-013-002
+    Scenario: `acme/new` がボードに登録されていないと、`acme/roadmap` を案内せずに、設定ファイルへの登録を案内する
+      Given ボード `#1` に、`acme/demo` が登録されている
+      And ボード `#1` に、Epic を作成するリポジトリとして `acme/roadmap` が登録されている
+      And ボード `#1` のプロジェクトがアクティブになっている
+      When エージェントが `acme/new` のクローンで、リポジトリを指定せずに、Epic に誤りが無いかを、起票の前に確認する
+      Then Epic を作成するリポジトリとして、`acme/roadmap` が案内されない
+      And `acme/new` がどのボードにも登録されていないことが、理由として返される
+      And ボード `#1` の設定ファイルに、`acme/new` を登録するように案内される
+
+  @PW-MCP-ISSUE_CHECK-014
+  Rule: issue_check は、Epic を作成するリポジトリが指定されていない間、もし読み取れない設定ファイルがあるなら、Epic を確認せずに設定ファイルのパスと誤りの内容を返す
+
+    @PW-MCP-ISSUE_CHECK-014-001
+    Scenario: ボード `#2` の設定ファイルの JSON が途中で終わっていると、`acme/demo` を登録した `#1` がアクティブでも、`#2` の設定ファイルの誤りを返す
+      Given `acme/demo` を登録したボード `#1` のプロジェクトがアクティブになっている
+      And ボード `#2` の設定ファイルの JSON が、途中で終わっている
+      When エージェントが `acme/demo` のクローンで、リポジトリを指定せずに、Epic に誤りが無いかを、起票の前に確認する
+      Then Epic の確認の結果が返されない
+      And ボード `#2` の設定ファイルのパスと、JSON の誤りが返される

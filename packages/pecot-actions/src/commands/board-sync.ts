@@ -70,7 +70,7 @@ export async function runBoardSync(input: Readonly<z.output<typeof BOARD_SYNC_IN
   const before = await client.getGraphqlRateLimit()
   let read: BoardRead
   try {
-    read = await readBoard(client, config, undefined)
+    read = await readBoard(client, config)
   }
   catch (error: unknown) {
     if (!(error instanceof GitHubAPIError)) throw error

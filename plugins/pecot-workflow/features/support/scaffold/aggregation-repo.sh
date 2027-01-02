@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 # @eval の Scenario の準備。common.sh が作ったボードの設定に集約リポジトリを書き、その設定をアクティブにする
-# issue_judge はアクティブな設定だけを読む
 set -euo pipefail
 
 node -e '

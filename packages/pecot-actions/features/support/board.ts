@@ -35,6 +35,7 @@ export interface IssueFacts {
 export interface Card {
   readonly id: string
   readonly number: number
+  readonly owner: string
   repository: string
   readonly kind: 'issue' | 'pull-request'
   readonly title: string
@@ -182,6 +183,7 @@ export function factsOf(scenario: BoardScenario, number: number): IssueFacts {
 }
 
 export interface CardOptions {
+  readonly owner?: string
   readonly repository?: string
   readonly kind?: Card['kind']
   readonly title?: string
@@ -195,6 +197,7 @@ export function addCard(scenario: BoardScenario, board: Board, column: string, n
   const card: Card = {
     id: board.projectId === 'PVT_1' ? `PVTI_${String(number)}` : `PVTI_${board.name}_${String(number)}`,
     number,
+    owner: options.owner ?? OWNER,
     repository: options.repository ?? 'demo',
     kind: options.kind ?? 'issue',
     title: options.title ?? `課題${String(number)}`,
@@ -260,9 +263,9 @@ function listedItem(card: Card, state: string): unknown {
       number: card.number,
       title: card.title,
       state,
-      url: `https://${HOST}/${OWNER}/${card.repository}/${kind}/${String(card.number)}`,
+      url: `https://${HOST}/${card.owner}/${card.repository}/${kind}/${String(card.number)}`,
       labels: { nodes: [] },
-      repository: { owner: { login: OWNER }, name: card.repository },
+      repository: { owner: { login: card.owner }, name: card.repository },
       issueType: null,
       subIssues: { totalCount: card.subIssues },
       parent: null,
@@ -291,7 +294,7 @@ function cardRules(scenario: BoardScenario, board: Board, card: Card): ResponseR
   const write = graphqlRule('UpdateProjectItemField', { updateProjectV2ItemFieldValue: { projectV2Item: { id: card.id } } }, { projectId, itemId: card.id })
   const deletion = graphqlRule(DELETION, { deleteProjectV2Item: { deletedItemId: card.id } }, { projectId, itemId: card.id })
   const blockedBy = card.blockedBy.map(number => issueSpec(scenario, number))
-  const read = prerequisitesRule({ ...issueSpec(scenario, card.number, card.repository), title: card.title, issueType: card.issueType, subIssues: card.subIssues, ...(card.status !== undefined && { label: card.status }), blockedBy })
+  const read = prerequisitesRule({ ...issueSpec(scenario, card.number, card.repository), owner: card.owner, title: card.title, issueType: card.issueType, subIssues: card.subIssues, ...(card.status !== undefined && { label: card.status }), blockedBy })
   return [write, deletion, read].map(rule => lenient(rule))
 }
 
