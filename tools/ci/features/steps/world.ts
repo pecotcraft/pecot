@@ -220,6 +220,11 @@ export function text(value: unknown): string {
   return value
 }
 
+// 文章に含まれる URL を、先頭から順に返す
+export function linksIn(value: string): readonly string[] {
+  return value.match(/https:\/\/\S+/g) ?? []
+}
+
 export function workflowJob(workflow: string, job: string): Record<string, unknown> {
   const source: unknown = parse(readFileSync(path.join(REPOSITORY, '.github/workflows', workflow), 'utf8'))
   const defined = record(record(source)['jobs'])

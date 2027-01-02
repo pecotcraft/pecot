@@ -8,7 +8,7 @@ import { Given, Then, When } from '@cucumber/cucumber'
 import { ADMINISTRATOR, deployMain, deploymentOf, describeRun, invokeProduction, merge, production, runDeployment, setRejecting } from './board-sync-deployment.ts'
 import type { Revision } from './board-sync-deployment.ts'
 import type { CiWorld } from './world.ts'
-import { ghRequests, record, text, writeFile } from './world.ts'
+import { ghRequests, linksIn, record, text, writeFile } from './world.ts'
 
 const ISSUES = 'repos/pecotcraft/pecot/issues'
 const OPEN_ISSUES = `${ISSUES}?state=open&per_page=100`
@@ -167,12 +167,13 @@ Then('Issue の担当者が、リポジトリの管理者になる', function (t
 })
 
 Then('Issue に、更新に失敗した実行へのリンクが表示される', function (this: CiWorld) {
-  assert.ok(text(createdIssue(this)['body']).includes(RUN_URL))
+  const body = text(createdIssue(this)['body'])
+  assert.deepEqual(linksIn(body), [RUN_URL])
 })
 
 Then('開いている Issue に、新しい実行へのリンクのコメントが追加される', function (this: CiWorld) {
   const comment = sentBodies(this).get(`POST ${ISSUES}/${String(OPENED)}/comments`)
-  assert.ok(text(comment?.['body']).includes(RUN_URL), describeRun(this))
+  assert.deepEqual(linksIn(text(comment?.['body'])), [RUN_URL], describeRun(this))
 })
 
 Then('失敗を知らせる Issue が 1 件のままになる', function (this: CiWorld) {

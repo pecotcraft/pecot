@@ -6,7 +6,7 @@ import { Given, Then, When } from '@cucumber/cucumber'
 
 import { cleanUpLater, limitedToken, requestGithub, sandboxSlug } from './sandbox-github.ts'
 import type { CiWorld } from './world.ts'
-import { list, record, runScript, text } from './world.ts'
+import { linksIn, list, record, runScript, text } from './world.ts'
 
 const TITLE = 'ボードを同期する Lambda の本番の更新に失敗しました'
 const POLL_MS = 2000
@@ -98,8 +98,7 @@ Then('その Issue の担当者が、リポジトリの管理者になる', func
 Then('その Issue に、2 回目の実行へのリンクのコメントが追加される', function (this: CiWorld) {
   const { number } = notificationOf(this)
   const posted = requestGithub(`issues/${String(number)}/comments`)
-  const comments = list(posted).map(comment => text(record(comment)['body']))
-  assert.ok(comments.length === 1 && comments[0]?.includes(runUrl(2)), comments.join('\n'))
+  assert.deepEqual(list(posted).map(comment => linksIn(text(record(comment)['body']))), [[runUrl(2)]])
 })
 
 Then('テスト環境のリポで、その Issue が閉じる', function (this: CiWorld) {
