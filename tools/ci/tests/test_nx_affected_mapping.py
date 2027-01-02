@@ -1390,7 +1390,10 @@ def test_gate_selects_only_the_lanes_the_change_reaches(
             # 当たる側。.githooks/ の外のファイルも、テストが読むなら、それを読むテストスイートが動く。
             ("tools/ci/bin/run-pr-checks.sh", {"ci:test-lib"}),
             # run.sh が step-gate.sh を通して呼ぶので、githooks のすべてのテストスイートが読む。
-            ("tools/ci/bin/run-pnpm.sh", _GITHOOKS_GRAPH | {"ci:test-lib", "ci:test-features"}),
+            (
+                "tools/ci/bin/run-pnpm.sh",
+                _GITHOOKS_GRAPH | {"ci:test-lib", "ci:test-features", "ci:test-features-aws"},
+            ),
             (
                 "tools/ci/src/board-sync/handler.mjs",
                 _CI_CHECKS | {"ci:test-features", "ci:test-features-aws"},
