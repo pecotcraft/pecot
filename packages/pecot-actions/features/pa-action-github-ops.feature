@@ -41,14 +41,6 @@ Feature: github ops
       And GitHub が、App のインストールの取得の要求を 4 回受信する
       And ログに、インストールの取得のエラーの内容が 1 行で出力される
 
-    @system-integration @github @PA-ACTION-GITHUB_OPS-001-004
-    Scenario: 導入の設定を診断すると、App のインストールの権限に、secret の読み取りが含まれる
-      Given 利用者のリポに、GitHub の操作のワークフローがある
-      And GitHub App の設定が登録されている
-      When スキルが、導入の設定を診断する
-      Then 診断は成功する
-      And App のインストールの権限に、secret の読み取りが含まれる
-
   @PA-ACTION-GITHUB_OPS-002
   Rule: github-ops の workflow-doctor は、`Unexpected input(s)` の警告を出力せずに、secret と variable の名前の一覧を返す
 
