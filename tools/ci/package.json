@@ -15,11 +15,13 @@
     }
   },
   "scripts": {
-    "lint": "node ../scenario-runs/bin/tsc.mjs --noEmit -p tsconfig.json && node ../scenario-runs/bin/tsc.mjs -p tsconfig.release.json && eslint --max-warnings=0 features src/release bin/dependabot-plans.cjs tests/*.test.mjs"
+    "lint": "node ../scenario-runs/bin/tsc.mjs --noEmit -p tsconfig.json && node ../scenario-runs/bin/tsc.mjs -p tsconfig.release.json && eslint --max-warnings=0 features src/release bin/dependabot-plans.cjs tests/*.test.mjs tests/*.test.ts bin/*.ts",
+    "sync-template-pins": "tsx bin/sync-template-pins.ts"
   },
   "dependencies": {
     "@aws-sdk/client-sqs": "3.1200.0",
-    "@aws-sdk/client-ssm": "3.1200.0"
+    "@aws-sdk/client-ssm": "3.1200.0",
+    "@pecot/workflow-core": "workspace:@pecot/workflow-core-src@*"
   },
   "devDependencies": {
     "@cucumber/cucumber": "13.3.0",
@@ -45,6 +47,7 @@
     "typescript-eslint": "^8.74.0",
     "typescript7": "npm:typescript@^7.0.2",
     "vitest": "^5.1.2",
-    "yaml": "2.9.1"
+    "yaml": "2.9.1",
+    "zod": "^4.6.7"
   }
 }

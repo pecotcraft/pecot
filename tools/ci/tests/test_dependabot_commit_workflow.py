@@ -331,7 +331,7 @@ def test_commit_workflow_syncs_template_pins_before_plans() -> None:
         assert _step_index(steps, "Install dependencies") < _step_index(steps, "Sync template pins")
         assert _step_index(steps, "Sync template pins") < _step_index(steps, "Create version plans")
         assert pins["continue-on-error"] is True
-        assert pins["run"] == "pnpm --dir packages/pecot-actions run sync-template-pins --write"
+        assert pins["run"] == "pnpm --dir tools/ci run sync-template-pins --write"
         assert "packages/pecot-actions/workflows plugins/pecot-workflow/cli/workflows" in run
         assert "tools/ci/src/sandbox-ops.yml" in run
 

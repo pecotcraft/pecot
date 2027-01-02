@@ -60,10 +60,12 @@ tools/docs-site/tests/fixtures/valid/plugins/pecot-tools/interface/authored.yaml
 libs/text-rules/index.ts
 libs/text-rules/package.json
 libs/text-rules/project.json
+libs/text-rules/tests/helpers/strings.ts
 libs/text-rules/tests/index.test.ts
 libs/workflow-core/src/commands-shared/output.ts
 libs/workflow-core/src/domain/config.ts
 libs/workflow-core/src/domain/tests/config.test.ts
+libs/workflow-core/tests/_helpers/prerequisites.ts
 libs/workflow-core/tests/output/cases.json
 nx.json
 package.json
@@ -132,7 +134,7 @@ plugins/pecot-workflow/features/support/mocks/github/_server.md
 packages/pecot-actions/board-sync/dist/index.mjs
 packages/pecot-actions/project.json
 packages/pecot-actions/bin/clean-distribution.ts
-packages/pecot-actions/bin/issue-surface-extract.ts
+tools/ci/bin/issue-surface-extract.ts
 plugins/pecot-workflow/cli/workflows/pecot-review.yml
 packages/pecot-actions/bin/sync-plugin-templates.ts
 packages/pecot-actions/interface/generated.json

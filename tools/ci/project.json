@@ -23,6 +23,17 @@
         "{projectRoot}/src/release/**/*",
         "{projectRoot}/bin/dependabot-plans.cjs",
         "{projectRoot}/tests/*.test.mjs",
+        "{projectRoot}/bin/*.ts",
+        "{projectRoot}/tests/*.test.ts",
+        "{workspaceRoot}/packages/pecot-actions/bin/sync-plugin-templates.ts",
+        "{workspaceRoot}/packages/pecot-actions/src/infra/issue-surface.ts",
+        "{workspaceRoot}/packages/pecot-actions/features/support/developer-tree.ts",
+        "{workspaceRoot}/packages/pecot-actions/features/support/public-schema.ts",
+        "{workspaceRoot}/libs/workflow-core/package.json",
+        "{workspaceRoot}/libs/workflow-core/src/**/*",
+        "!{workspaceRoot}/libs/workflow-core/src/**/tests/**/*",
+        "{workspaceRoot}/libs/workflow-core/tests/_helpers/**/*",
+        "{workspaceRoot}/tools/living-docs/src/vitest/*.ts",
         "{projectRoot}/vitest.config.mjs",
         "{projectRoot}/tsconfig.release.json",
         "{workspaceRoot}/tools/scenario-runs/bin/tsc.mjs",
@@ -60,6 +71,12 @@
             "pecot"
           ],
           "target": "install"
+        },
+        {
+          "projects": [
+            "workflow-core"
+          ],
+          "target": "build"
         }
       ]
     },
@@ -196,6 +213,9 @@
         "{projectRoot}/bin/dependabot-plans.cjs",
         "{projectRoot}/src/release/**/*",
         "{projectRoot}/tests/*.test.mjs",
+        "{projectRoot}/tests/*.test.ts",
+        "{projectRoot}/bin/sync-template-pins.ts",
+        "{workspaceRoot}/packages/pecot-actions/bin/sync-plugin-templates.ts",
         "{projectRoot}/tests/fixtures/dependabot-*.json",
         "{projectRoot}/vitest.config.mjs",
         "{projectRoot}/package.json",
@@ -213,6 +233,7 @@
         "{workspaceRoot}/libs/workflow-core/package.json",
         "{workspaceRoot}/libs/workflow-core/tests/_helpers/fake-executables.ts",
         "{workspaceRoot}/libs/workflow-core/tests/_helpers/step.ts",
+        "{workspaceRoot}/libs/workflow-core/tests/_helpers/temporary.ts",
         "{workspaceRoot}/tools/scenario-runs/bin/**/*",
         "{workspaceRoot}/tools/scenario-runs/src/**/*",
         "{workspaceRoot}/tools/scenario-runs/package.json",
@@ -326,6 +347,9 @@
         "{workspaceRoot}/nx.json",
         "{projectRoot}/src/release/**/*",
         "{projectRoot}/bin/dependabot-plans.cjs",
+        "{projectRoot}/bin/issue-surface-extract.ts",
+        "{projectRoot}/bin/sync-template-pins.ts",
+        "{projectRoot}/tsconfig.json",
         "{projectRoot}/bin/run-pnpm.sh",
         "{workspaceRoot}/.githooks/pre-commit/check-version-plan-format.sh",
         "{workspaceRoot}/.githooks/pre-commit/check-text.sh",
@@ -361,15 +385,25 @@
         "{workspaceRoot}/plugins/pecot-visual/skills/**/*",
         "{workspaceRoot}/libs/workflow-core/**/*",
         "!{workspaceRoot}/libs/workflow-core/**/tests/**/*",
+        "!{workspaceRoot}/libs/workflow-core/features/**/*",
         "{workspaceRoot}/libs/workflow-core/tests/_helpers/fake-github/**/*",
+        "{workspaceRoot}/libs/workflow-core/tests/_helpers/step.ts",
         "{workspaceRoot}/packages/pecot-actions/features/support/concurrency-groups.ts",
+        "{workspaceRoot}/packages/pecot-actions/features/support/developer-tree.ts",
         "{workspaceRoot}/packages/pecot-actions/features/support/expression.ts",
+        "{workspaceRoot}/packages/pecot-actions/features/support/public-schema.ts",
+        "{workspaceRoot}/packages/pecot-actions/features/support/schema-stub.mjs",
         "{workspaceRoot}/packages/pecot-actions/features/support/workflow-file.ts",
         "{workspaceRoot}/packages/pecot-actions/features/support/workflow-runner.ts",
         "{workspaceRoot}/packages/pecot-actions/package.json",
         "{workspaceRoot}/packages/pecot-actions/release-check/**/*",
+        "{workspaceRoot}/packages/pecot-actions/bin/sync-plugin-templates.ts",
+        "{workspaceRoot}/packages/pecot-actions/src/infra/issue-surface.ts",
+        "{workspaceRoot}/packages/pecot-actions/tracker-sync/dist/**/*",
+        "{workspaceRoot}/.github/workflows/pecot-*.yml",
         "{workspaceRoot}/libs/text-rules/**/*",
         "!{workspaceRoot}/libs/text-rules/**/tests/**/*",
+        "!{workspaceRoot}/libs/text-rules/features/**/*",
         "{workspaceRoot}/LICENSE",
         "{workspaceRoot}/package.json",
         "{workspaceRoot}/pnpm-workspace.yaml",
@@ -436,7 +470,8 @@
         },
         {
           "projects": [
-            "text-rules"
+            "text-rules",
+            "workflow-core"
           ],
           "target": "build"
         }

@@ -138,7 +138,8 @@ paths:
       - 「開発者向け」は、次の 3 つに分ける。要件の無い種類は表示せず、その一覧のページも作成しない
         - 「開発ツール」: `tools/` の下の project と `.githooks` のページ
         - 「開発スキル」: `.claude/skills` の project `dev-skills` の 1 ページ
-        - 「ライブラリ」: `libs/` の下の project のページ。`libs/` に `.feature` を配置しないので、#1944 より前にリリースしたタグのサイトだけに表示する
+        - 「ライブラリ」: `libs/` の下の project のページ
+    - Feature に説明文があると、見出しと要件の表の間に表示する。`` ` `` で囲んだ名前だけの段落は、MCP のツールのページのツール名と同じ体裁にする。ライブラリの関数の名前と説明文を表示するため
   - `docs` target が `interface-spec requirements` を実行し、`docs/_generated/requirements.json` を書く。JSON には、要件（`requirements`）と、`.feature` の説明文（`features`）がある
     - `docs/_ext/iface_defs.py` が、`iface_requirements` の設定の JSON を読み、要件の表とページの紹介文を表示する
   - `interface-spec requirements` は、重複した ID と、2 つ以上のページの名前と同じ Feature の名前で、終了コード 1 で終了する。`targets.json` に無く、スキルも無いプラグインの `.feature` で、Feature の名前がどのページの名前でもないときも同じ。`lint-defs` も同じ確かめを行う

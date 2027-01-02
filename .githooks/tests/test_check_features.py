@@ -719,14 +719,6 @@ def _rule(tag: str, scenario_tag: str) -> tuple[str, ...]:
             id="一覧に無い project の .feature がある",
         ),
         pytest.param(
-            "libs/new-library/features/new.feature",
-            _rule("@PW-MCP-NEW-001", ""),
-            1,
-            "libs/ must have no .feature; "
-            "move it to features/ of the product that uses the library",
-            id="一覧に無いライブラリの .feature がある",
-        ),
-        pytest.param(
             ".claude/skills/features/release.feature",
             _rule("@DEV_SKILLS-SKILL-RELEASE-001", ""),
             1,

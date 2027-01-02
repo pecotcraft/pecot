@@ -16,7 +16,7 @@ import { explains } from '../../../tests/_helpers/explains.js'
 import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStepSync, replayAsync, settledOf, thenStep, thenStepSync, whenStep, whenStepSync } from '../../../tests/_helpers/step.js'
 
-testFeature('PW-ALL-RELIABILITY')
+testFeature('WORKFLOW_CORE-ALL-RELIABILITY')
 
 const leftovers: number[] = []
 

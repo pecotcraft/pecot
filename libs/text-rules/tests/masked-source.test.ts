@@ -14,7 +14,7 @@ import { explains } from './helpers/explains.js'
 import { testFeature } from './helpers/test-feature.js'
 import { lintAll } from './helpers/strings.js'
 
-testFeature('PV-MCP-FILE_LINT')
+testFeature('TEXT_RULES-LIBRARY-LINT_TEXT')
 
 const SENTENCE_LENGTH = 'sentence-length'
 

@@ -8,7 +8,7 @@ import { givenStepSync, thenStepSync, whenStepSync } from '../../../tools/living
 import { explains } from './helpers/explains.js'
 import { testFeature } from './helpers/test-feature.js'
 
-testFeature('PV-ALL-RUNTIME_ENVIRONMENT')
+testFeature('TEXT_RULES-ALL-RUNTIME_ENVIRONMENT')
 
 const require = createRequire(import.meta.url)
 

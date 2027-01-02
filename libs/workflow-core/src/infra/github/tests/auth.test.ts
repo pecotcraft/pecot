@@ -29,7 +29,7 @@ import {
   tokenUrlFor,
 } from '../auth.js'
 
-testFeature('PW-ALL-INFORMATION_SECURITY')
+testFeature('WORKFLOW_CORE-ALL-INFORMATION_SECURITY')
 
 useIsolatedEnvironment()
 

@@ -1,5 +1,5 @@
 {
-  "scopes": ["SKILL", "MCP", "WORKFLOW", "ACTION", "HOOK", "COMMAND", "SCREEN", "FUNCTION", "ALL"],
+  "scopes": ["SKILL", "MCP", "WORKFLOW", "ACTION", "HOOK", "COMMAND", "SCREEN", "FUNCTION", "LIBRARY", "ALL"],
   "products": {
     "packages/pecot-actions": "PA",
     "plugins/pecot-coordinator": "PC",
@@ -10,14 +10,12 @@
   "projects": [
     ".claude/skills",
     ".githooks",
+    "libs/text-rules",
+    "libs/workflow-core",
     "tools/ci",
     "tools/docs-site",
     "tools/ja-writing",
     "tools/living-docs",
     "tools/scenario-runs"
-  ],
-  "libraries": {
-    "libs/text-rules": "plugins/pecot-visual",
-    "libs/workflow-core": "plugins/pecot-workflow"
-  }
+  ]
 }

@@ -32,7 +32,7 @@ import { explains } from '../../../tests/_helpers/explains.js'
 import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStepSync, outcomeOf, replay, thenStepSync, whenStep, whenStepSync } from '../../../tests/_helpers/step.js'
 
-testFeature('PW-MCP-COMMON')
+testFeature('WORKFLOW_CORE-LIBRARY-COMMON')
 
 useIsolatedEnvironment()
 

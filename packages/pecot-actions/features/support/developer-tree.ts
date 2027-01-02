@@ -1,5 +1,5 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- Scenario の一時ディレクトリと、このリポの固定のファイルだけを読み書きする */
-// 開発者向けのコマンド（packages/pecot-actions/bin/）を、リポジトリと同じ配置の一時ディレクトリで実行する。
+// 開発者向けのコマンド（packages/pecot-actions/bin/ と tools/ci/bin/）を、リポジトリと同じ配置の一時ディレクトリで実行する。
 // コマンドは自分のファイルの場所からリポジトリのルートを決定するので、コマンドのファイルを一時ディレクトリへ写して起動する。
 import { spawnSync } from 'node:child_process'
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, symlinkSync } from 'node:fs'
@@ -26,10 +26,7 @@ function actionFiles(): string[] {
 
 // 一時ディレクトリへ写すファイルとディレクトリ。コマンドが読み書きするものだけにする
 const COPIED = [
-  '.github/workflows',
   'plugins/pecot-workflow/cli/workflows',
-  'plugins/pecot-workflow/interface/github-issue-surface.json',
-  'tools/ci/src/sandbox-ops.yml',
   `${PROJECT}/bin`,
   `${PROJECT}/interface`,
   `${PROJECT}/workflows`,
@@ -51,16 +48,17 @@ export function repositoryFile(relative: string): string {
 }
 
 /**
-リポジトリと同じ配置の一時ディレクトリを作成し、そのパスを返す。dist は写さない
+リポジトリと同じ配置の一時ディレクトリを作成し、そのパスを返す。dist は写さない。
+copied と linked には、写すパスとリンクするパスのうち、pecot-actions のコマンドが使用しないものを指定する
 */
-export function createTree(): string {
+export function createTree(copied: readonly string[] = [], linked: readonly string[] = []): string {
   const tree = mkdtempSync(path.join(os.tmpdir(), 'pecot-developer-commands-'))
-  for (const relative of COPIED) {
+  for (const relative of [...COPIED, ...copied]) {
     const target = path.join(tree, relative)
     mkdirSync(path.dirname(target), { recursive: true })
     cpSync(repositoryFile(relative), target, { recursive: true, filter: source => path.basename(source) !== 'dist' })
   }
-  for (const relative of LINKED) {
+  for (const relative of [...LINKED, ...linked]) {
     const target = path.join(tree, relative)
     mkdirSync(path.dirname(target), { recursive: true })
     symlinkSync(repositoryFile(relative), target)
@@ -68,10 +66,10 @@ export function createTree(): string {
   return tree
 }
 
-function scriptOf(name: string): string {
-  const content: unknown = JSON.parse(readFileSync(repositoryFile(`${PROJECT}/package.json`), 'utf8'))
+function scriptOf(project: string, name: string): string {
+  const content: unknown = JSON.parse(readFileSync(repositoryFile(`${project}/package.json`), 'utf8'))
   const script = Object.entries(PACKAGE.parse(content).scripts).find(([key]) => key === name)?.[1]
-  if (script === undefined) throw new Error(`package.json に、script の ${name} がありません`)
+  if (script === undefined) throw new Error(`${project}/package.json に、script の ${name} がありません`)
   return script
 }
 
@@ -84,15 +82,16 @@ function targetOf(name: string): { readonly command: string, readonly cwd: strin
 
 // 開発者が実行するコマンドの行から、一時ディレクトリで実行する sh のコマンドと作業ディレクトリを決定する
 function resolve(line: string): { readonly command: string, readonly cwd: string } {
-  const scriptPrefix = 'pnpm --dir packages/pecot-actions run '
-  if (line.startsWith(scriptPrefix)) {
-    const [name = '', ...rest] = line.slice(scriptPrefix.length).split(' ')
-    const body = scriptOf(name)
+  const script = /^pnpm --dir (packages\/pecot-actions|tools\/ci) run (.+)$/v.exec(line)
+  if (script !== null) {
+    const [, project = '', invocation = ''] = script
+    const [name = '', ...rest] = invocation.split(' ')
+    const body = scriptOf(project, name)
     if (!body.startsWith('tsx ')) throw new Error(`script の ${name} が tsx で始まりません: ${body}`)
-    return { command: ['node --import tsx', body.slice('tsx '.length), ...rest].join(' '), cwd: PROJECT }
+    return { command: ['node --import tsx', body.slice('tsx '.length), ...rest].join(' '), cwd: project }
   }
-  const direct = /^pnpm --dir packages\/pecot-actions exec tsx (.+)$/v.exec(line)
-  if (direct !== null) return { command: `node --import tsx ${direct[1] ?? ''}`, cwd: PROJECT }
+  const direct = /^pnpm --dir (packages\/pecot-actions|tools\/ci) exec tsx (.+)$/v.exec(line)
+  if (direct !== null) return { command: `node --import tsx ${direct[2] ?? ''}`, cwd: direct[1] ?? '' }
   const target = /^pnpm exec nx run pecot-actions:([\w\-]+)$/v.exec(line)
   if (target !== null) return targetOf(target[1] ?? '')
   throw new Error(`実行の方法が決まっていないコマンドです: ${line}`)

@@ -37,7 +37,7 @@
     "entry": [
       "bin/*.mjs",
       "src/**/*.ts",
-      "src/cucumber/*.mjs",
+      "src/cucumber/**/*.mjs",
       "features/steps/**/*.ts"
     ],
     "project": [

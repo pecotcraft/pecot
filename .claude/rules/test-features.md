@@ -22,7 +22,11 @@ feature-files.md の「変更するものの種類ごとのシナリオとテス
   - 説明文の有無と言語は、`docs-site:lint-defs` が確かめる。スキルでは言語を確かめず、`SKILL.md` の `description` と同じ文が無いことを確かめる
 - MCP サーバの resource の `.feature` にも、`Feature:` の下に説明文を記載する。承認者が、Rule を読む前に機能の内容を把握するため
   - この説明文は、サイトに表示しない
-- ほかの `.feature` には、`Feature:` の下に説明文を記載しない。説明文をサイトのページの紹介文に使用するため、このリポだけの規則にする
+- ライブラリの関数とクラスの `.feature` には、`Feature:` の下に、関数かクラスの名前の段落と、説明文の段落をこの順に記載する。機能の名前だけでは、コードのどの関数の要件かを特定できないため
+  - 名前の段落には、`` `lintText()` `` のように、名前だけを `` ` `` で囲んで記載する。クラスの名前には `()` を記載しない
+  - 説明文には、1 文目に関数かクラスの処理、2 文目にその関数かクラスを使用するプログラムと時期を記載する
+  - サイトは、2 つの段落を、`Feature:` の名前の見出しの下に表示する
+- ほかの `.feature` には、`Feature:` の下に説明文を記載しない。説明文をサイトに表示するため、このリポだけの規則にする
 - 1 つのファイルに複数の Scenario を書いてよい。Scenario の名前は、1 つのファイルの中で重ねない。テストレポートが名前で Scenario を区別するため、このリポだけの規則にする
 - Scenario か Feature に、テストレベルのタグを 1 つ付与する。CI が実行する Scenario をタグで選択するため、このリポだけの規則にする
   - タグは `@component`・`@component-integration`・`@system`・`@system-integration` のどれか
@@ -68,12 +72,15 @@ Feature の単位・ファイル名・Rule を記載する Feature の決め方�
   - MCP サーバのツール・action・pecot-actions のワークフロー・`plugins/*/skills/` のスキルは、Rule が無くても、説明文だけの `.feature` を作成する
 - 非機能要件の Rule は、例で結果を確かめられる振る舞いとして記載する
 
-- ライブラリ（`libs/` の下の project）には、`.feature` を配置しない。利用者が使用するのは、ライブラリを同梱したプラグインの機能であるため
-  - text-rules の要件は pecot-visual の `features/` に、workflow-core の要件は pecot-workflow の `features/` に記載する
+- ライブラリ（`libs/` の下の project）の処理が決める動作の要件は、ライブラリの `features/` に記載する。ライブラリを同梱したプラグインの `features/` には、プラグインのコードが決める動作だけを記載する
 
 Feature は、次の機能ごとに 1 つ作成します。
 
 - プラグインと pecot-actions: 利用者が使う機能
+- ライブラリ（`libs/` の下の project）: ほかのプログラムが呼び出す関数かクラス 1 つ
+  - `Feature:` の名前は、MCP のツールの表示名と同じ形にする。処理と対象を、動詞で始まる 4 語以内の英語で記載する。例: `lintText()` は `Lint Japanese text`
+  - 複数の関数に適用する要件は、`ライブラリの共通ルール` の Feature に記載する
+  - コマンドの Feature は、開発ツールと同じ形にする
 - 開発ツール（`tools/` の下の project と `.githooks`）と、開発スキル（`.claude/skills`）: 開発者が使う機能
 
 識別子には、次の表から選択した「適用する範囲」を含めます。`ALL` のほかは、機能の種類です。
@@ -88,6 +95,7 @@ Feature は、次の機能ごとに 1 つ作成します。
 | `COMMAND` | 端末で実行するコマンドとスクリプト。例: テストの実行、lint |
 | `SCREEN` | 画面 |
 | `FUNCTION` | クラウドがイベントで起動する関数 |
+| `LIBRARY` | ライブラリの関数とクラス。同じプログラムの中で呼び出すもので、HTTP の API は含まない |
 | `ALL` | 製品か project の全体に適用する共通ルールと非機能要件 |
 
 - 表に行を追加するには、ユーザーの明示の同意が要る
@@ -99,12 +107,12 @@ Feature は、次の機能ごとに 1 つ作成します。
 
 | 要件 | 識別子 | 例 |
 |:---|:---|:---|
-| 1 つの機能の要件 | `<製品>-<適用する範囲>-<機能>-<番号>` | `PW-MCP-ISSUE_CHECK-001`・`CI-WORKFLOW-RELEASE-001` |
+| 1 つの機能の要件 | `<製品>-<適用する範囲>-<機能>-<番号>` | `PW-MCP-ISSUE_CHECK-001`・`TEXT_RULES-LIBRARY-LINT_TEXT-001`・`CI-WORKFLOW-RELEASE-001` |
 | 種類ごとの共通ルール | `<製品>-<適用する範囲>-COMMON-<番号>` | `PW-SKILL-COMMON-001`・`GITHOOKS-HOOK-COMMON-001` |
 | 製品の全体の共通ルール | `<製品>-ALL-COMMON-<番号>` | `CI-ALL-COMMON-001` |
 | 非機能要件 | `<製品>-ALL-<項目>-<番号>` | `PT-ALL-SCALE-001`・`CI-ALL-PERFORMANCE-001` |
 
-- `<製品>` には、プラグインと pecot-actions では次の表の表記を、開発ツールと開発スキルでは project の名前を使用する
+- `<製品>` には、プラグインと pecot-actions では次の表の表記を、ライブラリ・開発ツール・開発スキルでは project の名前を使用する
 
   | 製品 | 表記 |
   |:---|:---|
@@ -118,6 +126,7 @@ Feature は、次の機能ごとに 1 つ作成します。
 - 機能の名前は、英語の大文字にし、単語の間を `_` でつなぐ。種類と同じ意味の語は含めない
   - MCP サーバのツール・action・ワークフロー・フック・スキルには、その名前を使用する。プラグインのスキルでは、先頭の `w-`・`v-`・`c-` を除く（例: `w-active` は `ACTIVE`）
   - 本文のテンプレートの resource は、`PECOT_TEMPLATE` にする
+  - ライブラリの関数とクラスには、コードの名前を使用する。例: `lintText()` は `LINT_TEXT`、`GitHubClient` は `GITHUB_CLIENT`
 - 非機能要件の項目は、`requirement-items.md` の英語の名前を使用する
 - 1 つの機能の一部だけの Feature と、製品の名前の Feature は作成しない
 
@@ -210,7 +219,7 @@ Issue #1944 より前にリリースしたタグの `.feature` には、`@req-<�
   - `test-features` は `project.json` のコマンドの `--format` で、テスト環境につなぐ target は `run-profile.mjs` で出力先を指定する。`cucumber.mjs` には記載しない
   - 新しい target には、`outputs` に `cucumber-messages` のディレクトリも記載する
 - テスト環境につなぐ target を持たない project の `test-features` は、`@eval` の無い Scenario をすべて実行する
-  - 対象は pecot-visual・scenario-runs・githooks・ja-writing・docs-site・living-docs
+  - 対象は pecot-visual・text-rules・workflow-core・scenario-runs・githooks・ja-writing・docs-site・living-docs
 - `test-features-eval` は、main との分岐点から `skills/<スキル>/` の下が変わったスキルの `@eval` を、1 度だけ実行する
   - main との分岐点の commit に無い記録を持つ Scenario は、このブランチで実行済みとして選ばない
   - 実行し直すのは、利用者が指示したときだけにする（`--rerun`）。全件は `--all` で実行する（モデルを変えたときなど）

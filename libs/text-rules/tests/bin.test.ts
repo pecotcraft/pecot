@@ -17,7 +17,7 @@ import { givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../../to
 import { explains } from './helpers/explains.js'
 import { testFeature } from './helpers/test-feature.js'
 
-testFeature('PV-COMMAND-PECOT_TEXT_LINT')
+testFeature('TEXT_RULES-COMMAND-PECOT_TEXT_LINT')
 
 // 感嘆符の literal は日本語の文字列で no-exclamation-question-mark に止められるので、入力例は日本語を含まない定数に置く。
 const BREAKING = 'feat!:'

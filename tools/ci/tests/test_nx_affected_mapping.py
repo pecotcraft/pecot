@@ -585,15 +585,10 @@ def test_out_of_lane_input_reruns_only_consumer_lane(
             {"pecot-actions:test-features-github"},
         ),
         (
-            "packages/pecot-actions/bin/issue-surface-extract.ts",
-            {"pecot-actions:test-features-github"},
-        ),
-        (
             "plugins/pecot-workflow/cli/workflows/pecot-review.yml",
             {"pecot-actions:test-features-github"},
         ),
         ("packages/pecot-actions/interface/generated.json", {"pecot-actions:test-features-github"}),
-        (".github/workflows/ci.yml", {"pecot-actions:test-features-github"}),
         # pecot-workflow のシナリオは、PR に画像を添付するツールが起動する github-ops だけを読む。
         (
             "packages/pecot-actions/workflows/pecot-github-ops.yml",
@@ -1096,7 +1091,7 @@ _PECOTV_TEST_LANES = {
                 }
                 | _GITHOOKS_GRAPH,
             ),
-            # libs/text-rules のテストスイートは test-lib だけで、project のファイルすべてを入力に持つ。
+            # libs/text-rules のテストスイートは test-lib と test-features の 2 本。test-features の入力は、vitest のテストのファイルを含まない。
             # ソースの変更は、配布ツリーに同梱する dist の元になるので、pecot-visual の release テストスイートにも届く (#1281)。
             # pecot-visual は text-rules をリンク（vendor/text-rules）で載せていて、nx がリンク先の変更を検知しない。
             # そのため text-constraints を使う test-mcp / test-assets も inputs に持つ (#1297)。
@@ -1106,6 +1101,7 @@ _PECOTV_TEST_LANES = {
                 {
                     "ci:test-features",
                     "text-rules:test-lib",
+                    "text-rules:test-features",
                     "ci:test-lib",
                     "pecot-visual:test-release",
                     "pecot-visual:test-mcp",
@@ -1122,6 +1118,7 @@ _PECOTV_TEST_LANES = {
                 {
                     "ci:test-features",
                     "text-rules:test-lib",
+                    "text-rules:test-features",
                     "ci:test-lib",
                     "pecot-visual:test-release",
                     "pecot-visual:test-mcp",
@@ -1131,9 +1128,11 @@ _PECOTV_TEST_LANES = {
                     *_GITHOOKS_GRAPH,
                 },
             ),
+            ("libs/text-rules/tests/index.test.ts", {"text-rules:test-lib"}),
+            # text-rules の step 定義が、テスト用の補助関数を読む (#1986)。
             (
-                "libs/text-rules/tests/index.test.ts",
-                {"text-rules:test-lib"},
+                "libs/text-rules/tests/helpers/strings.ts",
+                {"text-rules:test-lib", "text-rules:test-features"},
             ),
             # project root の外を読む入力（check-engines-node-drift.sh は 2 つの cli のテストが起動する）。
             (
@@ -1199,11 +1198,13 @@ _PECOTV_TEST_LANES = {
                 },
             ),
             # libs/workflow-core のソースは、dist を読む pecot-workflow・actions の各テストスイートへ ^production で届く。
-            # actions の開発者向けのコマンドの Scenario は、workflow-core の dist を読む issue-surface-extract.ts を実行する。
+            # ci の issue-surface-extract の Scenario は、workflow-core の dist を読むコマンドを実行する。
+            ("tools/ci/bin/issue-surface-extract.ts", {"ci:test-features"}),
             (
                 "libs/workflow-core/src/domain/config.ts",
                 {
                     "ci:test-features",
+                    "workflow-core:test-features",
                     "workflow-core:test-lib",
                     "pecot-actions:test-lib",
                     "pecot-actions:test-features-github",
@@ -1212,11 +1213,22 @@ _PECOTV_TEST_LANES = {
                     "pecot-workflow:test-skills",
                     "pecot-workflow:test-release",
                     "pecot-workflow:test-features",
-                    "pecot-workflow:test-features-github",
                     "scenario-runs:test-features",
                 },
             ),
             ("libs/workflow-core/src/domain/tests/config.test.ts", {"workflow-core:test-lib"}),
+            # workflow-core の step 定義が、テスト用の補助関数を読む (#1986)。
+            (
+                "libs/workflow-core/tests/_helpers/prerequisites.ts",
+                {
+                    "pecot-actions:test-features",
+                    "pecot-actions:test-features-github",
+                    "pecot-workflow:test-mcp",
+                    "pecot-workflow:test-skills",
+                    "workflow-core:test-features",
+                    "workflow-core:test-lib",
+                },
+            ),
             # baseline.json は test の閾値と、test-hooks の起動スクリプトの実在確認と、test-skills の並べ替えの関数（baseline.ts と対）が読む。
             (
                 "plugins/pecot-workflow/cli/tests/parity/baseline.json",
@@ -1412,17 +1424,18 @@ def test_gate_selects_only_the_lanes_the_change_reaches(
             ),
             (".github/workflows/deploy-board-sync.yml", _CI_CHECKS | {"ci:test-features"}),
             (".github/workflows/dependabot-commit.yml", _CI_CHECKS),
-            (".github/workflows/pecot-board-sync.yml", _CI_CHECKS),
+            # sync-template-pins のシナリオは、action のバージョンの写し元を読む。
+            (".github/workflows/pecot-board-sync.yml", _CI_CHECKS | {"ci:test-features"}),
             (
                 "packages/pecot-actions/workflows/pecot-board-sync.yml",
                 _CI_CHECKS | {"ci:test-features"},
             ),
-            (".github/workflows/pecot-review.yml", _CI_CHECKS),
+            (".github/workflows/pecot-review.yml", _CI_CHECKS | {"ci:test-features"}),
             (
                 "packages/pecot-actions/workflows/pecot-review.yml",
                 _CI_CHECKS | {"ci:test-features"},
             ),
-            (".github/workflows/pecot-handoff.yml", _CI_CHECKS),
+            (".github/workflows/pecot-handoff.yml", _CI_CHECKS | {"ci:test-features"}),
             (
                 "packages/pecot-actions/workflows/pecot-handoff.yml",
                 _CI_CHECKS | {"ci:test-features"},
@@ -1694,7 +1707,7 @@ def test_graph_lanes_read_every_workspace_package_json(
                 "plugins/pecot-workflow/cli/tests/hooks/baseline-scripts.test.ts",
                 {"pecot-workflow:lint-cli", "docs-site:lint-defs"},
             ),
-            # libs/workflow-core のソースは、自分の lint・lint-cli・actions の lint に届く。lint-cli と actions の lint は dist を読む。
+            # libs/workflow-core のソースは、自分の lint・lint-cli・actions と ci の lint に届く。自分の lint のほかは dist を読む。
             # まとめ直した dist の確認と、環境変数を確かめる lint-defs にも届く。
             (
                 "libs/workflow-core/src/domain/config.ts",
@@ -1703,6 +1716,7 @@ def test_graph_lanes_read_every_workspace_package_json(
                     "pecot-workflow:lint-cli",
                     "pecot-actions:lint",
                     "pecot-actions:lint-dist",
+                    "ci:lint",
                     "docs-site:lint-defs",
                 },
             ),

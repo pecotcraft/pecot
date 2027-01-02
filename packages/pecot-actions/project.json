@@ -285,8 +285,6 @@
         "{workspaceRoot}/packages/pecot-actions/*/action.yml",
         "{workspaceRoot}/packages/pecot-actions/*/dist/**/*",
         "{workspaceRoot}/.github/workflows/pecot-*.yml",
-        "{workspaceRoot}/.github/workflows/ci.yml",
-        "{workspaceRoot}/.github/workflows/system-integration.yml",
         "{workspaceRoot}/plugins/pecot-workflow/cli/workflows/**/*",
         "{workspaceRoot}/tools/docs-site/src/domain/**/*",
         "{workspaceRoot}/libs/workflow-core/src/**/*",

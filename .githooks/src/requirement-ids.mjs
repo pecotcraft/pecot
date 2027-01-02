@@ -7,7 +7,7 @@ import { basename } from "node:path";
 
 const PROJECTS_FILE = ".githooks/src/requirement-projects.json";
 const readJson = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8"));
-const { scopes, products, projects, libraries } = readJson("requirement-projects.json");
+const { scopes, products, projects } = readJson("requirement-projects.json");
 // project のディレクトリごとの、ファイル名と識別子の先頭。製品の表記が無い project では、nx の project の名前にする
 const names = new Map([
   ...Object.entries(products).map(([directory, code]) => [directory, code.toLowerCase()]),
@@ -33,10 +33,6 @@ const isScenarioLike = (name) => SCENARIO_LIKE.test(name);
 export const projectOf = (path) => {
   const directory = path.split("/features/")[0];
   if (names.has(directory)) return { name: names.get(directory) };
-  if (directory.startsWith("libs/")) {
-    const home = libraries[directory];
-    return { problem: `libs/ must have no .feature; move it to ${home ? `${home}/features/` : "features/ of the product that uses the library"}` };
-  }
   return { problem: `project '${directory}' is not in the list of requirement ids; add it to ${PROJECTS_FILE}` };
 };
 

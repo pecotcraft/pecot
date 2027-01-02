@@ -56,18 +56,26 @@ const PROJECTS = new Map([
   ['pa', 'packages/pecot-actions'],
   ['pv', 'plugins/pecot-visual'],
   ['pw', 'plugins/pecot-workflow'],
+  ['text-rules', 'libs/text-rules'],
 ])
 
+// 名前に - のある project もあるので、ファイル名の先頭を一覧と比べて決める
+function prefixOf(name: string): string | undefined {
+  return PROJECTS.keys().find(prefix => name.startsWith(`${prefix}-`))
+}
+
 export function placeOf(name: string): string {
-  const project = PROJECTS.get(name.split('-', 1)[0] ?? '')
+  const project = PROJECTS.get(prefixOf(name) ?? '')
   if (project === undefined) throw new Error(`${name} を配置する project が決まっていません`)
   return `${project}/features/${name}`
 }
 
 // ファイル名から決めた、番号を除いた識別子
 export function codeOf(file: string): string {
-  const [project = '', scope = '', ...names] = path.basename(file, '.feature').split('-')
-  return `@${[project, scope, names.join('_')].join('-').toUpperCase()}`
+  const name = path.basename(file, '.feature')
+  const project = prefixOf(name) ?? name.split('-', 1)[0] ?? ''
+  const [scope = '', ...names] = name.slice(project.length + 1).split('-')
+  return `@${[project.replaceAll('-', '_'), scope, names.join('_')].join('-').toUpperCase()}`
 }
 
 // 001 から count までの番号の識別子

@@ -7592,15 +7592,6 @@ function parsePullRequestReference(raw, baseRepository, options = {}) {
     return parseIssueReference(raw, baseRepository, options);
 }
 
-// ブランチ名の読み取り。Issue に紐づくブランチの名前は、末尾が `/<Issue番号>` になる。
-/**
-ブランチ名の末尾の Issue 番号。末尾が数字だけの区切りでなければ undefined
-*/
-function extractIssueNumberFromBranch(branch) {
-    const last = branch.split('/').at(-1) ?? '';
-    return /^\p{Nd}+$/u.test(last) ? parsePythonInteger(last) : undefined;
-}
-
 const state = { mode: 'inherit' };
 function childStdin() {
     return state.mode;
@@ -8008,6 +7999,15 @@ function describeApiError(failure) {
         return failure.message;
     const details = [textOf(body['message']), ...errorMessages(body['errors'])].filter(detail => detail !== undefined);
     return details.length === 0 ? failure.message : `${failure.message} ${details.join(' ')}`;
+}
+
+// ブランチ名の読み取り。Issue に紐づくブランチの名前は、末尾が `/<Issue番号>` になる。
+/**
+ブランチ名の末尾の Issue 番号。末尾が数字だけの区切りでなければ undefined
+*/
+function extractIssueNumberFromBranch(branch) {
+    const last = branch.split('/').at(-1) ?? '';
+    return /^\p{Nd}+$/u.test(last) ? parsePythonInteger(last) : undefined;
 }
 
 // Issue 種別判定（GitHub の Issue 種別の取得結果に対する純関数）。

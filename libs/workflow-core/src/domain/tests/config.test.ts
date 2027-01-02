@@ -13,7 +13,7 @@ import type { ProjectConfig } from '../config.js'
 import { InvalidValueError } from '../errors.js'
 import type { JsonValue } from '../python-format.js'
 
-testFeature('PW-MCP-COMMON')
+testFeature('WORKFLOW_CORE-LIBRARY-LOAD_CONFIG')
 
 function sampleConfigData(): Record<string, JsonValue> {
   return {

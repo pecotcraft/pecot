@@ -16,7 +16,7 @@ import { GitHubAPIError, GitHubNotFoundError, RateLimitStop } from '../errors.js
 import { QUERY_GET_PROJECT_ID_USER } from '../queries.js'
 import { failure, rejection, startServer, useFakeGithub } from './fake-client.js'
 
-testFeature('PW-MCP-COMMON')
+testFeature('WORKFLOW_CORE-LIBRARY-GITHUB_CLIENT')
 
 const NOW = '2026-12-31T00:00:00.400Z'
 const RESET = String(Date.parse('2026-12-31T00:30:00Z') / 1000)

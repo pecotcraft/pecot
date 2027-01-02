@@ -9,7 +9,7 @@ import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpe
 import { activeIssueFromBranch, extractIssueNumberFromBranch } from '../branch-name.js'
 import { issueReferenceToString } from '../reference-parser.js'
 
-testFeature('PW-MCP-COMMON')
+testFeature('WORKFLOW_CORE-LIBRARY-ACTIVE_ISSUE_FROM_BRANCH')
 
 describe('extractIssueNumberFromBranch', () => {
   it.each([

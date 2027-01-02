@@ -14,7 +14,7 @@ import { givenStep, givenStepSync, thenStepSync, whenStep, whenStepSync } from '
 import { explains } from './helpers/explains.js'
 import { testFeature } from './helpers/test-feature.js'
 
-testFeature('PV-MCP-FILE_LINT')
+testFeature('TEXT_RULES-COMMAND-PECOT_TEXT_LINT')
 
 const kernel = new TextlintKernel()
 // Python の三重引用符と引用符は、日本語の文の中に literal で置くと引用符の対の規則に止められるので、定数に置く。

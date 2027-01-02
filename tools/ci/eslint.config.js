@@ -18,7 +18,7 @@ import { tableKeyConfig } from '../living-docs/src/eslint/table-key.ts'
 import { testDescriptionConfig } from '../living-docs/src/eslint/test-description.ts'
 
 const releaseFiles = ['src/release/**/*.cjs', 'bin/*.cjs']
-const testFiles = ['tests/*.test.mjs']
+const testFiles = ['tests/*.test.mjs', 'tests/*.test.ts']
 const JA = String.raw`[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]`
 const NO_JA = '題に日本語が無い（.claude/rules/test-titles.md）'
 const KUTEN = '題が句点で終わる（.claude/rules/test-titles.md）'
@@ -45,7 +45,7 @@ export default defineConfig(
   testDescriptionConfig(testFiles),
   scenarioStepsConfig(testFiles),
   {
-    files: ['features/**'],
+    files: ['features/**', 'bin/*.ts', 'tests/*.test.ts'],
     extends: [
       tsConfigs.strictTypeChecked,
       tsConfigs.stylisticTypeChecked,
@@ -60,7 +60,7 @@ export default defineConfig(
     ],
   },
   {
-    files: ['features/**/*.ts'],
+    files: ['features/**/*.ts', 'bin/*.ts', 'tests/*.test.ts'],
     languageOptions: {
       parserOptions: {
         projectService: true,

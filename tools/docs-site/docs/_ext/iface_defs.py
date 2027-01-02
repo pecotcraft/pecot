@@ -610,13 +610,12 @@ def first_sentence(text: str) -> str:
 
 
 def _lead(description: str) -> list[str]:
-    """題の下の説明文。段落ごとに同じ class を付ける。"""
-    return [
-        line
-        for paragraph in description.split("\n\n")
-        if paragraph
-        for line in (".. rst-class:: iface-lead", "", _esc(paragraph, link=True), "")
-    ]
+    """題の下の説明文。段落ごとに同じ class を付ける。等幅の名前だけの段落は、ツール名と同じ形にする。"""
+    lines: list[str] = []
+    for paragraph in filter(None, description.split("\n\n")):
+        kind = "iface-tool-name" if re.fullmatch(r"`[^`]+`", paragraph) else "iface-lead"
+        lines += [f".. rst-class:: {kind}", "", _esc(paragraph, link=True), ""]
+    return lines
 
 
 def load_requirements(path: Path) -> list[Requirement]:
@@ -775,7 +774,8 @@ class IfaceDefs(_Base):
         # 製品の名前の Feature の表を先に置く。見出しの節を先に置くと、表がその節の続きに見える
         for feature in sorted(groups, key=lambda name: name != plugin):
             group = groups[feature]
-            parsed = self.parse_text_to_nodes("\n".join(self._requirement_table(group)))
+            lead = _lead(self._description("project", feature, group[0].product))
+            parsed = self.parse_text_to_nodes("\n".join([*lead, *self._requirement_table(group)]))
             table = self._anchored_nodes(parsed, group)
             if feature == plugin:
                 out += table

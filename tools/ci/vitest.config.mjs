@@ -13,7 +13,7 @@ export default defineConfig({
       // interface-env: NX_TASK_TARGET_PROJECT NX_TASK_TARGET_TARGET
       ...allureReporter(import.meta.dirname),
     ],
-    include: ["tests/*.test.mjs"],
+    include: ["tests/*.test.{mjs,ts}"],
     env: { PECOT_TEST_LEVELS: "" },
     setupFiles: [path.resolve(import.meta.dirname, "../living-docs/src/vitest/unique-titles.ts")],
     // git と子プロセスを動かすテストがある。cli の設定と同じ上限にする。

@@ -124,7 +124,6 @@
         "{projectRoot}/assets/slidev/scripts/eslint/**/*",
         "!{projectRoot}/assets/slidev/scripts/eslint/**/tests/**/*",
         "!{projectRoot}/assets/slidev/scripts/eslint/**/dist/**/*",
-        "{workspaceRoot}/libs/text-rules/tests/helpers/**/*",
         "^production",
         "{workspaceRoot}/tools/scenario-runs/src/cucumber/**/*",
         "{workspaceRoot}/tools/scenario-runs/src/domain/scenario-identity.ts",
@@ -136,7 +135,7 @@
       "outputs": ["{projectRoot}/test-results/test-features/allure-results", "{projectRoot}/test-results/test-features/cucumber-messages"],
       "dependsOn": ["install", "chromium-preflight", "build-cli", "build-slidev"],
       "metadata": {
-        "description": "features/ の Scenario のうち、@eval の無いものをすべて Cucumber.js で実行する。@system の Scenario は build した MCP サーバを起動するので、build-cli の後に実行する。ほかの Scenario の step 定義は cli/src を直に読む。drawio_create の Scenario が同梱のアイコンを使うので、assets/drawio-icons/ を inputs に入れる。drawio_search の Scenario が図形の一覧を検索するので、assets/drawio-shapes/ も inputs に入れる。file_lint の Scenario は、hooks.json のフックの入力でツールを呼び出す。検査には、assets/slidev の eslint の設定・規則と、libs/text-rules の文章の規則を使用する。規則の dist は build-slidev が作成する。libs/text-rules の関数とコマンドを直接呼び出す Scenario もあるので、テスト用の補助関数も inputs に入れる。cli/tests/fixtures/themes/ のテーマは、Slidev のプロジェクトを作成する材料で、確認の対象ではないので、inputs に入れない。ソフトウェアのインストールの Scenario は、npm パッケージと同じ配置の MCP サーバを、cli/bin の catalog.mjs と finalize-dist.mjs で作成する。そのため、リリースの処理のファイルも inputs に入れる。@system の Scenario は、Chromium・LibreOffice・git・npm・pnpm をテストダブルに替える (#1407)。@system-integration の Scenario には、npm のレジストリと Playwright の配布元に接続するものがある。"
+        "description": "features/ の Scenario のうち、@eval の無いものをすべて Cucumber.js で実行する。@system の Scenario は build した MCP サーバを起動するので、build-cli の後に実行する。ほかの Scenario の step 定義は cli/src を直に読む。drawio_create の Scenario が同梱のアイコンを使うので、assets/drawio-icons/ を inputs に入れる。drawio_search の Scenario が図形の一覧を検索するので、assets/drawio-shapes/ も inputs に入れる。file_lint の Scenario は、hooks.json のフックの入力でツールを呼び出す。検査には、assets/slidev の eslint の設定・規則と、libs/text-rules の文章の規則を使用する。規則の dist は build-slidev が作成する。cli/tests/fixtures/themes/ のテーマは、Slidev のプロジェクトを作成する材料で、確認の対象ではないので、inputs に入れない。ソフトウェアのインストールの Scenario は、npm パッケージと同じ配置の MCP サーバを、cli/bin の catalog.mjs と finalize-dist.mjs で作成する。そのため、リリースの処理のファイルも inputs に入れる。@system の Scenario は、Chromium・LibreOffice・git・npm・pnpm をテストダブルに替える (#1407)。@system-integration の Scenario には、npm のレジストリと Playwright の配布元に接続するものがある。"
       },
       "options": {
         "command": "rm -rf test-results/test-features/allure-results test-results/test-features/cucumber-messages && pnpm exec cucumber-js --config features/cucumber.mjs --format message:test-results/test-features/cucumber-messages/messages.ndjson --format-options '{\"resultsDir\":\"test-results/test-features/allure-results\"}'",

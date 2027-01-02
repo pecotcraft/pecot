@@ -27,6 +27,6 @@
     "noEmit": true,
     "types": ["node"]
   },
-  "include": ["features/**/*"],
+  "include": ["features/**/*", "bin/*.ts", "tests/*.test.ts"],
   "exclude": ["node_modules"]
 }

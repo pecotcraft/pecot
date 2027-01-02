@@ -9,7 +9,7 @@ import { givenStepSync, thenStepSync, whenStepSync } from '../../../../tests/_he
 import { PecotError } from '../../../domain/errors.js'
 import { asNotFoundError, GitHubAPIError, GitHubAuthError, GitHubNotFoundError, isClosedByAnotherRequest } from '../errors.js'
 
-testFeature('PW-MCP-COMMON')
+testFeature('WORKFLOW_CORE-LIBRARY-GITHUB_CLIENT')
 
 describe('GitHubAPIError', () => {
   it('基本的なエラーは状態コードと本文を持たない', async () => {
