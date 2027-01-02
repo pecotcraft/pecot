@@ -8,8 +8,8 @@ import type { World } from '@cucumber/cucumber'
 
 import { abortRebase, conflictedFiles, continueRebase, isRebaseInProgress, rebaseOnto } from '../../../../../../libs/workflow-core/src/infra/git.js'
 import { currentBranch, git, sha, subjects } from './git.js'
-import { addLowerCommit, createStack, editSameLine, MISSING_BRANCH, rebaseUpper, snapshot, squashLowerIntoMain, stopWithConflict } from './stack.js'
-import { resultOf, runTool } from './tool.js'
+import { addLowerCommit, createStack, editSameLine, MISSING_BRANCH, rebaseUpper, replaceUpperWithPartialClone, snapshot, squashLowerIntoMain, stopWithConflict } from './stack.js'
+import { elapsedOf, resultOf, runTool } from './tool.js'
 import { coreOf, literal, TOOL_STEP } from './state.js'
 import type { CoreState } from './state.js'
 
@@ -85,6 +85,23 @@ Given(literal('スタックし直す先のブランチが存在しない'), func
   assert.equal(git(createStack(core).upper, ['branch', '--all', '--list', `*${MISSING_BRANCH}`]), '')
 })
 
+Given(literal('リポジトリが、ファイルの中身を省いて clone されている'), function (this: World) {
+  const core = coreOf(this)
+  replaceUpperWithPartialClone(core)
+  assert.equal(git(core.stack.upper, ['config', 'remote.origin.partialclonefilter']).trim(), 'blob:none')
+})
+
+Given(literal('スタックし直しに必要なファイルの中身が、リポジトリに無い'), function (this: World) {
+  const core = coreOf(this)
+  const objects = git(core.stack.upper, ['rev-list', '--objects', '--missing=print', 'upper..lower']).split('\n')
+  assert.equal(objects.filter(line => line.startsWith('?')).length, 1)
+})
+
+When(literal('ツールが、子のブランチを親のブランチの新しい先頭にスタックし直す'), TOOL_STEP, async function (this: World) {
+  const core = coreOf(this)
+  await runTool(core, () => rebaseOnto(core.stack.upper, 'lower', core.stack.recordedBase))
+})
+
 When(literal('ツールが、子ブランチを親ブランチにスタックし直す'), TOOL_STEP, async function (this: World) {
   const core = coreOf(this)
   await runTool(core, () => rebaseOnto(core.stack.upper, 'lower', core.stack.recordedBase))
@@ -105,6 +122,12 @@ When(literal('ツールが、スタックし直しを中止する'), TOOL_STEP, 
   await runTool(core, () => {
     abortRebase(core.stack.upper)
   })
+})
+
+Then(literal('入力を待たずに、スタックし直しが停止する'), function (this: World) {
+  const core = coreOf(this)
+  assert.ok(isRebaseInProgress(core.stack.upper))
+  assert.ok(elapsedOf(core) < 5000, `${String(elapsedOf(core))} ms`)
 })
 
 Then(literal('スタックし直しが完了する'), function (this: World) {

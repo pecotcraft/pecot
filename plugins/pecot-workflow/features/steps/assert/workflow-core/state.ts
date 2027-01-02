@@ -86,7 +86,7 @@ const STATES = new WeakMap<World, CoreState>()
 // 製品の git が、呼び出し元のリポと利用者の git の設定を読まないようにする
 function isolateGitEnvironment(): void {
   for (const name of Object.keys(process.env)) {
-    if (name === 'CLAUDE_PROJECT_DIR' || name.startsWith('GIT_')) Reflect.deleteProperty(process.env, name)
+    if (name === 'CLAUDE_PROJECT_DIR' || name.startsWith('GIT_') || name.startsWith('GCM_')) Reflect.deleteProperty(process.env, name)
   }
   Object.assign(process.env, {
     GIT_CONFIG_GLOBAL: '/dev/null',

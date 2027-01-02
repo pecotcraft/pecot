@@ -26,10 +26,11 @@ import {
   rebaseInProgress,
   remoteRepository,
   runGit,
+  runGitAsync,
 } from '../git.js'
 import { explains } from '../../../tests/_helpers/explains.js'
 import { testFeature } from '../../../tests/_helpers/test-feature.js'
-import { givenStepSync, outcomeOf, replay, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
+import { givenStepSync, outcomeOf, replay, thenStepSync, whenStep, whenStepSync } from '../../../tests/_helpers/step.js'
 
 testFeature('PW-MCP-COMMON')
 
@@ -87,7 +88,7 @@ describe('runGit', () => {
   })
 
   it('stripGitEnvironment を指定すると、GIT_ で始まる環境変数を除き、ほかの変数は残す', async () => {
-    await explains('`runGit` のテストです。`stripGitEnvironment` を指定した場合は、`GIT_` で始まる環境変数だけを git に渡さず、`PECOT_TEST_KEEP` などのほかの変数は渡すことを確認します。')
+    await explains('`runGit` のテストです。`stripGitEnvironment` を指定した場合は、利用者の `GIT_DIR` を git に渡さず、`PECOT_TEST_KEEP` などのほかの変数は渡すことを確認します。')
     givenStepSync('環境変数を出す git のテストダブルと環境変数がある', () => {
       const bin = makeTemporaryDirectory()
       installFakeExecutable(bin, 'git', 'env\n')
@@ -95,8 +96,8 @@ describe('runGit', () => {
       setEnvironment({ GIT_DIR: '/elsewhere/.git', PECOT_TEST_KEEP: '1' })
     })
     const shown = whenStepSync('git を実行する', () => ({ stripped: runGit(['x'], { stripGitEnvironment: true }).stdout, plain: runGit(['x']).stdout }))
-    thenStepSync('除去した場合、GIT_ の環境変数が消えて PECOT_TEST_KEEP を残す。除去しない場合、GIT_DIR を渡す', () => {
-      expect(shown.stripped).not.toMatch(/^GIT_/mu)
+    thenStepSync('除去した場合、GIT_DIR が消えて PECOT_TEST_KEEP を残す。除去しない場合、GIT_DIR を渡す', () => {
+      expect(shown.stripped).not.toMatch(/^GIT_DIR=/mu)
       expect(shown.stripped).toContain('PECOT_TEST_KEEP=1')
       expect(shown.plain).toContain('GIT_DIR=/elsewhere/.git')
     })
@@ -114,6 +115,26 @@ describe('runGit', () => {
     thenStepSync('指定した GIT_TERMINAL_PROMPT と元の PECOT_TEST_KEEP が渡る', () => {
       expect(shown).toMatch(/^GIT_TERMINAL_PROMPT=0$/mu)
       expect(shown).toContain('PECOT_TEST_KEEP=1')
+    })
+  })
+
+  it.for([
+    { label: '設定しない場合は、GCM_INTERACTIVE だけにする', preset: undefined, expected: 'GCM_INTERACTIVE' },
+    { label: '設定した場合は、利用者の値の後に GCM_INTERACTIVE を追加する', preset: 'SSH_KEY/p:EDITOR', expected: 'SSH_KEY/p:EDITOR:GCM_INTERACTIVE' },
+  ])('WSLENV を$label', async ({ preset, expected }) => {
+    await explains(`環境変数 \`WSLENV\` が ${preset === undefined ? '未設定' : `\`${preset}\``} の場合の \`runGit\` と \`runGitAsync\` のテストです。git が受け取る \`WSLENV\` は \`${expected}\` になります。WSL は、この名前の環境変数だけを Windows 版の Git Credential Manager に渡します。`)
+    givenStepSync('環境変数を出す git のテストダブルと WSLENV がある', () => {
+      const bin = makeTemporaryDirectory()
+      installFakeExecutable(bin, 'git', 'env\n')
+      prependToPath(bin)
+      setEnvironment({ WSLENV: preset })
+    })
+    const shown = await whenStep('git を実行する', async () => [runGit(['x']), await runGitAsync(['x'])])
+    thenStepSync('GCM_INTERACTIVE=false と、利用者の値を残した WSLENV が渡る', () => {
+      for (const { stdout } of shown) {
+        expect(stdout).toMatch(/^GCM_INTERACTIVE=false$/mu)
+        expect(stdout.split('\n')).toContain(`WSLENV=${expected}`)
+      }
     })
   })
 

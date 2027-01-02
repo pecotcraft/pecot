@@ -33,7 +33,7 @@ Feature: MCP の共通ルール
       Then Git リポジトリの中で実行するか、CLAUDE_PROJECT_DIR を設定するよう案内される
 
   @PW-MCP-COMMON-002
-  Rule: pecot-workflow のツールは、もし git に設定された認証の情報で remote に接続できないなら、端末と askpass での入力を要求せずに失敗する
+  Rule: pecot-workflow のツールは、もし git の認証情報で remote に接続できないなら、端末・askpass・Git Credential Manager での入力を要求せずに失敗する
 
     @system-integration @PW-MCP-COMMON-002-001
     Scenario: remote が認証を要求すると、入力を待たずに fetch が失敗する
@@ -68,6 +68,26 @@ Feature: MCP の共通ルール
       And git に、認証の情報を取得するほかの方法が設定されていない
       When ツールが、remote から fetch する
       Then 入力を待たずに、fetch が失敗する
+
+    @component-integration @PW-MCP-COMMON-002-005
+    Scenario: Git Credential Manager に認証の情報が保存されていないと、認証の画面を表示せずに fetch が失敗する
+      Given remote が、ユーザー名とパスワードを要求する
+      And git に、認証の情報を取得する方法として Git Credential Manager が設定されている
+      And Git Credential Manager に、remote の認証の情報が保存されていない
+      When ツールが、remote から fetch する
+      Then 入力を待たずに、fetch が失敗する
+      And Git Credential Manager の認証の画面が表示されない
+
+    @component-integration @PW-MCP-COMMON-002-006
+    Scenario: ファイルの中身を省いて clone したリポジトリで、Git Credential Manager に認証の情報が保存されていないと、認証の画面を表示せずに、スタックし直しを停止する
+      Given リポジトリが、ファイルの中身を省いて clone されている
+      And スタックし直しに必要なファイルの中身が、リポジトリに無い
+      And remote が、ユーザー名とパスワードを要求する
+      And git に、認証の情報を取得する方法として Git Credential Manager が設定されている
+      And Git Credential Manager に、remote の認証の情報が保存されていない
+      When ツールが、子のブランチを親のブランチの新しい先頭にスタックし直す
+      Then 入力を待たずに、スタックし直しが停止する
+      And Git Credential Manager の認証の画面が表示されない
 
   @PW-MCP-COMMON-003
   Rule: ツールは、もし GitHub の API の要求が失敗したなら、認証の失敗・対象が無い・レート制限・そのほかの API の失敗を区別して返す

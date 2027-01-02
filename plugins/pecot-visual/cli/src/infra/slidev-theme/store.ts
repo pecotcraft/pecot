@@ -102,9 +102,9 @@ const PNPM_INSTALL_ARGUMENTS: readonly string[] = [
 
 const PATCHES_FIX = '(fix: check the files in patches/ of the theme and the versions of its dependencies)'
 
-// 端末と askpass で、認証の情報の入力を要求させない。空文字の GIT_ASKPASS は core.askPass も無効にする。
+// 端末・askpass・Git Credential Manager で、認証の情報の入力を要求させない。空文字の GIT_ASKPASS は core.askPass も無効にする。
 // ssh は GIT_ASKPASS を読まないので、SSH_ASKPASS を失敗させる
-const NON_INTERACTIVE_GIT: Readonly<Record<string, string>> = { GIT_TERMINAL_PROMPT: '0', GIT_ASKPASS: '', SSH_ASKPASS: 'false', SSH_ASKPASS_REQUIRE: 'force' }
+const NON_INTERACTIVE_GIT: Readonly<Record<string, string>> = { GIT_TERMINAL_PROMPT: '0', GIT_ASKPASS: '', SSH_ASKPASS: 'false', SSH_ASKPASS_REQUIRE: 'force', GCM_INTERACTIVE: 'false' }
 const GIT_ENVIRONMENT_REMOVED: readonly string[] = ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE']
 
 /**
@@ -205,9 +205,16 @@ async function reusableName(directory: string, spec: Readonly<ThemeStoreSpec>): 
   return manifest.dependencyNames.length > 0 && !existsSync(path.join(directory, 'package', 'node_modules', '.modules.yaml')) ? undefined : manifest.name
 }
 
-function gitEnvironment(): NodeJS.ProcessEnv {
+// git と、git を実行する pnpm の環境変数
+function nonInteractiveEnvironment(): NodeJS.ProcessEnv {
   // interface-env: none
-  const environment: NodeJS.ProcessEnv = { ...process.env, LC_ALL: 'C', ...NON_INTERACTIVE_GIT }
+  const { WSLENV: shared, ...environment } = process.env
+  // WSL は、WSLENV に名前がある環境変数だけを、Windows 版の Git Credential Manager に渡す
+  return { ...environment, ...NON_INTERACTIVE_GIT, WSLENV: shared === undefined || shared === '' ? 'GCM_INTERACTIVE' : `${shared}:GCM_INTERACTIVE` }
+}
+
+function gitEnvironment(): NodeJS.ProcessEnv {
+  const environment: NodeJS.ProcessEnv = { ...nonInteractiveEnvironment(), LC_ALL: 'C' }
   for (const name of GIT_ENVIRONMENT_REMOVED) Reflect.deleteProperty(environment, name)
   return environment
 }
@@ -335,12 +342,12 @@ async function populate(
   const installed = await run(
     pnpm.command,
     [...pnpm.commandArguments, ...PNPM_INSTALL_ARGUMENTS],
-    // interface-env: none
-    { ...process.env, COREPACK_ENABLE_STRICT: '0' },
+    // 依存に git のリポジトリがあると、pnpm が git を実行する
+    { ...nonInteractiveEnvironment(), COREPACK_ENABLE_STRICT: '0' },
     pnpm.cwd,
   )
   assertStarted(installed, 'pnpm', 'install')
-  if (installed.exitCode !== 0) throw installFailure('failed to fetch the theme dependencies with pnpm (fix: check dependencies in the package.json of the theme, and check the network and proxy)', installed)
+  if (installed.exitCode !== 0) throw dependencyFailure(installed)
 
   const patchesDirectory = path.join(packageDirectory, 'patches')
   const scan = scanPatchDigests(patchesDirectory)
@@ -391,6 +398,15 @@ async function readManifestText(packageDirectory: string): Promise<string> {
   catch {
     throw new ThemeFetchError('theme repository has no package.json at its root (fix: specify a theme repository that has a package.json at its root)', 'install')
   }
+}
+
+// pnpm 10 は、git の失敗を標準出力だけに出力する。pnpm 12 は、文を枠の中で折り返す
+function dependencyFailure(result: Readonly<SpawnResult>): ThemeFetchError {
+  const output = [result.stdout.trim(), result.stderr.trim()].filter(text => text !== '').join('\n')
+  const fix = classifyGitFailure(output.replaceAll(/\n[\s│]*/gu, ' ')) === 'auth'
+    ? 'set up git credentials, a credential helper or an SSH key for the git dependencies of the theme, and retry'
+    : 'check dependencies in the package.json of the theme, and check the network and proxy'
+  return new ThemeFetchError(`failed to fetch the theme dependencies with pnpm (fix: ${fix})\n${output}`, 'install')
 }
 
 function installFailure(summary: string, result: Readonly<SpawnResult>): ThemeFetchError {
