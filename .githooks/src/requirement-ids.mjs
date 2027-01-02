@@ -1,5 +1,5 @@
-// project の名前・適用する範囲・機能を含む識別子（<project の名前>-<適用する範囲>-<機能>-<番号>）の確認。
-// 規約は .claude/rules/test-features.md の「要件の識別子」。この形を使用する project と、適用する範囲の一覧は requirement-projects.json にある。
+// 要件の識別子（<製品の表記か project の名前>-<適用する範囲>-<機能>-<番号>）の確認。
+// 規約は .claude/rules/test-features.md の「要件の識別子」。製品の表記・project・適用する範囲の一覧は requirement-projects.json にある。
 
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -7,9 +7,12 @@ import { basename } from "node:path";
 
 const PROJECTS_FILE = ".githooks/src/requirement-projects.json";
 const readJson = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8"));
-const { scopes, projectNameForm, fileNameForm } = readJson("requirement-projects.json");
-// project のディレクトリごとの、nx の project の名前
-const names = new Map(projectNameForm.map((directory) => [directory, readJson(`../../${directory}/project.json`).name]));
+const { scopes, products, projects, libraries } = readJson("requirement-projects.json");
+// project のディレクトリごとの、ファイル名と識別子の先頭。製品の表記が無い project では、nx の project の名前にする
+const names = new Map([
+  ...Object.entries(products).map(([directory, code]) => [directory, code.toLowerCase()]),
+  ...projects.map((directory) => [directory, readJson(`../../${directory}/project.json`).name]),
+]);
 
 const MAIN = "refs/remotes/origin/main";
 const FETCH_MAIN = "origin +refs/heads/main:refs/remotes/origin/main";
@@ -26,12 +29,15 @@ export const isId = (name) => ID_LIKE.test(name);
 
 const isScenarioLike = (name) => SCENARIO_LIKE.test(name);
 
-// root からの .feature のパスの project の名前。ファイル名と番号だけの識別子を使用する project では、name を返さない
+// root からの .feature のパスから決める、ファイル名と識別子の先頭
 export const projectOf = (path) => {
   const directory = path.split("/features/")[0];
   if (names.has(directory)) return { name: names.get(directory) };
-  if (fileNameForm.includes(directory)) return {};
-  return { problem: `project '${directory}' has no form of requirement ids; add it to ${PROJECTS_FILE}` };
+  if (directory.startsWith("libs/")) {
+    const home = libraries[directory];
+    return { problem: `libs/ must have no .feature; move it to ${home ? `${home}/features/` : "features/ of the product that uses the library"}` };
+  }
+  return { problem: `project '${directory}' is not in the list of requirement ids; add it to ${PROJECTS_FILE}` };
 };
 
 // ファイル名から、番号を除いた識別子を決める

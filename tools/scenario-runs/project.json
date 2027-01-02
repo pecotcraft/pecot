@@ -103,7 +103,6 @@
       "inputs": [
         { "env": "PECOT_TEST_LEVELS" },
         "{workspaceRoot}/.githooks/features/cucumber.mjs",
-        "{workspaceRoot}/libs/*/features/cucumber.mjs",
         "{workspaceRoot}/packages/*/features/cucumber.mjs",
         "{workspaceRoot}/tools/*/features/cucumber.mjs",
         "{workspaceRoot}/plugins/*/features/cucumber.mjs",

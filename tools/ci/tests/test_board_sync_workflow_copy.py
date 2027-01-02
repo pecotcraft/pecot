@@ -21,11 +21,6 @@ _ACTION_REF = re.compile(
 # 写しは同じリポの pecot の action を `./packages/pecot-actions/<処理>` で呼ぶ。
 # 配布する側の `pecotcraft/pecot/packages/pecot-actions/<処理>@<ref>` に読み替えて比べる
 _LOCAL_ACTION = re.compile(r"^(\s*(?:- )?uses: )\./packages/pecot-actions/([a-z-]+)$", re.MULTILINE)
-# このリポだけの step。前のコメントの行から空行の前までを比べない
-_LOCAL_STEP = re.compile(
-    r"^      # [^\n]*\n      - name: Use the previous path of the pecot actions\n(?:        [^\n]*\n)+\n",
-    re.MULTILINE,
-)
 _USES_LINE = re.compile(r"^\s*(?:- )?uses: (\S+)(.*)$", re.MULTILINE)
 _PINNED_USES = re.compile(r"^[^@\s]+@[0-9a-f]{40}$")
 _TEMPLATE_PECOT_ACTION = re.compile(
@@ -42,9 +37,7 @@ def _to_template_uses(text: str) -> str:
 
 
 def _masked(path: str) -> str:
-    return _to_template_uses(
-        _mask_refs(_LOCAL_STEP.sub("", (_REPO_ROOT / path).read_text(encoding="utf-8")))
-    )
+    return _to_template_uses(_mask_refs((_REPO_ROOT / path).read_text(encoding="utf-8")))
 
 
 @allure.title(

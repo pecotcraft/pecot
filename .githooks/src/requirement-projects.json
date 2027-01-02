@@ -1,6 +1,13 @@
 {
-  "scopes": ["SKILL", "WORKFLOW", "HOOK", "COMMAND", "SCREEN", "FUNCTION", "ALL"],
-  "projectNameForm": [
+  "scopes": ["SKILL", "MCP", "WORKFLOW", "ACTION", "HOOK", "COMMAND", "SCREEN", "FUNCTION", "ALL"],
+  "products": {
+    "packages/pecot-actions": "PA",
+    "plugins/pecot-coordinator": "PC",
+    "plugins/pecot-tools": "PT",
+    "plugins/pecot-visual": "PV",
+    "plugins/pecot-workflow": "PW"
+  },
+  "projects": [
     ".claude/skills",
     ".githooks",
     "tools/ci",
@@ -9,13 +16,8 @@
     "tools/living-docs",
     "tools/scenario-runs"
   ],
-  "fileNameForm": [
-    "packages/pecot-actions",
-    "libs/text-rules",
-    "libs/workflow-core",
-    "plugins/pecot-coordinator",
-    "plugins/pecot-tools",
-    "plugins/pecot-visual",
-    "plugins/pecot-workflow"
-  ]
+  "libraries": {
+    "libs/text-rules": "plugins/pecot-visual",
+    "libs/workflow-core": "plugins/pecot-workflow"
+  }
 }

@@ -82,7 +82,7 @@ export interface Requirements {
   readonly problems: readonly string[]
 }
 
-// 開発ツールと開発スキルの要件は <project の名前>-<適用する範囲>-<機能>-<番号>、ほかの要件は req-<ファイル名>-<番号>
+// <製品の表記か project の名前>-<適用する範囲>-<機能>-<番号>。変更前の形の req-<ファイル名>-<番号> は、リリース済みのタグの要件だけにある
 const REQUIREMENT = /^@((?:req-[\d_a-z-]+|[A-Z_]+-[A-Z]+-[\dA-Z_]+)-\d{3,})$/u
 const LEVELS = new Set(['component', 'component-integration', 'system-integration', 'system'])
 

@@ -566,7 +566,7 @@ MCP サーバプロセスで共有するレジストリ。
 */
 export const devServerRegistry: () => DevServerRegistry = memoize(() => createDevServerRegistry())
 
-/* c8 ignore start -- 実プロセス / 実ポート / 実 HTTP を使う既定実装。unit test は deps 差し替えで到達しない (ルートは features/slide_dev.feature が実プロセスで通す)。 */
+/* c8 ignore start -- 実プロセス / 実ポート / 実 HTTP を使う既定実装。unit test は deps 差し替えで到達しない (ルートは features/pv-mcp-slide-dev.feature が実プロセスで通す)。 */
 export function devServerDefaultDependencies(): DevServerDependencies {
   return {
     spawn: (options: Readonly<DevServerSpawnOptions>) => {

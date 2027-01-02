@@ -34,7 +34,7 @@ PECOT_ACTIONS='
         | .out + .held;
     def pecot_actions:
         reduce .[] as $l ({out: [], skip: false};
-            if ($l.l | test("^      - name: (?:Check out|Use the previous path of) the pecot actions$")) then
+            if ($l.l | test("^      - name: Check out the pecot actions$")) then
                 .skip = true | .out |= (if ((.[-1].l // "") | test("^      # ")) then .[:-1] else . end)
             elif .skip and ($l.l | test("^        ")) then .
             elif .skip then .skip = false | (if $l.l == "" then . else .out += [$l] end)

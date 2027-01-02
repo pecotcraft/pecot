@@ -10,16 +10,16 @@ import { explains } from '../_helpers/explains.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
 import { thrownMessage } from '../_helpers/thrown.js'
 
-// features/w-pr.feature のパスと、support/eval/w-pr/ のファイルを用意する
+// features/pw-skill-pr.feature のパスと、support/eval/pw-skill-pr/ のファイルを用意する
 function featureWithInputs(files: Readonly<Record<string, string>>): string {
   const features = mkdtempSync(path.join(tmpdir(), 'scenario-runs-inputs-'))
   onTestFinished(() => {
     rmSync(features, { recursive: true, force: true })
   })
-  const directory = path.join(features, 'support/eval/w-pr')
+  const directory = path.join(features, 'support/eval/pw-skill-pr')
   if (Object.keys(files).length > 0) mkdirSync(directory, { recursive: true })
   for (const [name, content] of Object.entries(files)) writeFileSync(path.join(directory, name), content)
-  return path.join(features, 'w-pr.feature')
+  return path.join(features, 'pw-skill-pr.feature')
 }
 
 describe('readEvalInputs', () => {

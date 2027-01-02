@@ -71,7 +71,7 @@ async function withCommon(plugin: string, replace: (text: string) => string): Pr
   return root
 }
 
-const SKILL_FEATURE = 'plugins/pecot-workflow/features/w-sample.feature'
+const SKILL_FEATURE = 'plugins/pecot-workflow/features/pw-skill-sample.feature'
 
 // valid にスキル w-sample を追加し、git に追跡させる
 async function withSkill(skill: string, description: string): Promise<string> {
@@ -114,7 +114,7 @@ describe('validateRepository', () => {
     })
   })
 
-  const FEATURE = 'plugins/pecot-workflow/features/issue-create.feature'
+  const FEATURE = 'plugins/pecot-workflow/features/pw-mcp-issue-create.feature'
   const DESCRIPTION_CASES: readonly (readonly [string, string, string])[] = [
     ['説明文が日本語', 'Feature: issue create\n\n  Issue を作成するツールです。\n', `error: ${FEATURE}: description: contains Japanese text (write English)`],
     ['説明文が無い', 'Feature: issue create\n', `error: ${FEATURE}: Feature 'issue create' has no description`],

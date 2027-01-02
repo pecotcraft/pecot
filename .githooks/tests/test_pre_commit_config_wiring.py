@@ -231,7 +231,7 @@ _LONG_SENTENCE = "あ" * 101 + "。"
         "plugins/pecot-workflow/hooks/hooks.json",
         "libs/text-rules/package-lock.json",
         "plugins/pecot-visual/cli/tests/ci/references-path-existence.bats",
-        "plugins/pecot-workflow/features/w-ready.feature",
+        "plugins/pecot-workflow/features/pw-skill-ready.feature",
     ],
 )
 def test_check_text_runs_for_text_sources(script_dir: Path, changed_path: str) -> None:

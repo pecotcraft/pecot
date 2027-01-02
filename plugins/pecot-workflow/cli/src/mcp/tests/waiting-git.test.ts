@@ -1,5 +1,5 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのは一時ディレクトリ配下のみ */
-// remote の応答を待つ git の実行中の、サーバの応答と終了。git はテストダブルに替える。実物の git は features/pecot-workflow-reliability.feature のシナリオが見る
+// remote の応答を待つ git の実行中の、サーバの応答と終了。git はテストダブルに替える。実物の git は features/pw-all-reliability.feature のシナリオが見る
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { PassThrough } from 'node:stream'

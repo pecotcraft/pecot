@@ -1,13 +1,15 @@
 import { Given, When } from '@cucumber/cucumber'
 
+import { ruleLines } from './feature-document.ts'
 import type { HookWorld } from './world.ts'
 import { commitWithHook, literal, stage } from './world.ts'
 
-const FILE = 'plugins/pecot-visual/features/shop.feature'
+const FILE = 'plugins/pecot-visual/features/pv-mcp-slide-lint.feature'
 
 // テストレベルのタグが 1 つあるシナリオを 1 つ持つ .feature を、ステージする
 function stageScenario(world: HookWorld, steps: readonly string[]): void {
-  const lines = ['Feature: 買い物', '', '  @system @scenario-shop-001', '  Scenario: 例', ...steps.map(step => `    ${step}`)]
+  const scenario = ['    @system @PV-MCP-SLIDE_LINT-001-001', '    Scenario: 例', ...steps.map(step => `      ${step}`)]
+  const lines = ['Feature: 買い物', '', ...ruleLines(['@PV-MCP-SLIDE_LINT-001'], '買い物の要件', scenario)]
   stage(world, FILE, `${lines.join('\n')}\n`)
 }
 

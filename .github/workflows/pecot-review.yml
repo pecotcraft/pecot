@@ -343,14 +343,7 @@ jobs:
           path: .pecot-actions
           sparse-checkout: |
             packages/pecot-actions
-            actions
           persist-credentials: false
-
-      # このリポだけの step。packages/pecot-actions/ がまだ無い既定のブランチでは、前のパスの action を移動する
-      - name: Use the previous path of the pecot actions
-        if: ${{ always() && steps.first.outputs.ok != 'false' && env.PECOT_RATE_LIMITED != 'true' }}
-        working-directory: .pecot-actions
-        run: test -d packages/pecot-actions || { mkdir -p packages && mv actions packages/pecot-actions; }
 
       - name: Finish
         if: ${{ always() && steps.first.outputs.ok != 'false' && env.PECOT_RATE_LIMITED != 'true' }}

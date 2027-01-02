@@ -77,12 +77,14 @@ export function selectCommand(repositoryRoot: string, projects: readonly Scenari
 */
 export function selectEvalCommand(repositoryRoot: string, project: ScenarioProject, isRerun: boolean): Selection[] {
   const scenarios = listScenarios(repositoryRoot, project)
+  const featureNames = new Map(scenarioDefinitions(repositoryRoot, project).map(({ feature, featureName }) => [feature, featureName]))
   const recordsOf = recordReader(repositoryRoot)
   const directories = [...new Set(scenarios.map(entry => recordDirectory(entry.feature)))]
   return selectEvalScenarios({
     scenarios,
     project,
     changedFiles: filesChangedFromMain(repositoryRoot),
+    featureNameOf: ({ feature }) => featureNames.get(feature) ?? '',
     recordFilesOf: entry => recordsOf(entry).map(found => found.file),
     baseRecordFiles: directories.length === 0 ? new Set() : filesAtMainBase(repositoryRoot, directories),
     rerun: isRerun,

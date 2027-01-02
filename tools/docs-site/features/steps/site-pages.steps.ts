@@ -87,10 +87,10 @@ Given(literal('インタフェース定義書の `board sync` の項目に、使
 
 // 説明文を持つ `.feature` の場所
 const FEATURE_FILES: Readonly<Record<string, string>> = {
-  'board sync': 'packages/pecot-actions/features/board-sync.feature',
-  'issue_check': 'plugins/pecot-workflow/features/issue_check.feature',
-  'pecot-review': 'packages/pecot-actions/features/pecot-review.feature',
-  'w-active': 'plugins/pecot-workflow/features/w-active.feature',
+  'board sync': 'packages/pecot-actions/features/pa-action-board-sync.feature',
+  'issue_check': 'plugins/pecot-workflow/features/pw-mcp-issue-check.feature',
+  'pecot-review': 'packages/pecot-actions/features/pa-workflow-pecot-review.feature',
+  'w-active': 'plugins/pecot-workflow/features/pw-skill-active.feature',
 }
 
 function descriptionOf(name: string): string {

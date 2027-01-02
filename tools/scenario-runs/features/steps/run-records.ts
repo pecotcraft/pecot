@@ -8,13 +8,13 @@ import { recordPath } from '../../src/domain/projects.js'
 import { writeScenarioRecord } from '../../src/infra/files.js'
 
 export const WORKFLOW_FEATURES = 'plugins/pecot-workflow/features'
-export const PR_FEATURE = `${WORKFLOW_FEATURES}/w-pr.feature`
+export const PR_FEATURE = `${WORKFLOW_FEATURES}/pw-skill-pr.feature`
 export const PR_SKILL = 'plugins/pecot-workflow/skills/w-pr/SKILL.md'
 export const PR_SCENARIO = 'PR を頼むと、Issue を閉じる PR を作る'
 export const AT_10 = '2026-12-24T10:00:00.000Z'
 export const AT_11 = '2026-12-24T11:00:00.000Z'
 
-export const PR_SCENARIO_ID = '@scenario-w-pr-001'
+export const PR_SCENARIO_ID = '@PW-SKILL-PR-001-001'
 
 const prFeatureText = (name: string): string => [
   'Feature: w-pr',

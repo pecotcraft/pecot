@@ -25,7 +25,7 @@ _LOCAL_ACTION = re.compile(
 )
 # このリポだけの step。前のコメントの行から空行の前までを比べない
 _LOCAL_STEP = re.compile(
-    r"^      # [^\n]*\n      - name: (?:Check out|Use the previous path of) the pecot actions\n(?:        [^\n]*\n)+\n",
+    r"^      # [^\n]*\n      - name: Check out the pecot actions\n(?:        [^\n]*\n)+\n",
     re.MULTILINE,
 )
 _USES_LINE = re.compile(r"^\s*(?:- )?uses: (\S+)(.*)$", re.MULTILINE)

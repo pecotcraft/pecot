@@ -113,21 +113,22 @@ describe('selectScenarios', () => {
   })
 })
 
-const W_PR = 'plugins/pecot-workflow/features/w-pr.feature'
-const W_ACTIVE = 'plugins/pecot-workflow/features/w-active.feature'
+const W_PR = 'plugins/pecot-workflow/features/pw-skill-pr.feature'
+const W_ACTIVE = 'plugins/pecot-workflow/features/pw-skill-active.feature'
 
 function evalEntry(feature: string): ScenarioEntry {
   return { feature, name: 'Scenario', line: 4, kind: 'eval' }
 }
 
-const ON_MAIN = 'runs/w-pr/main.json'
-const ON_BRANCH = 'runs/w-pr/branch.json'
+const ON_MAIN = 'runs/pw-skill-pr/main.json'
+const ON_BRANCH = 'runs/pw-skill-pr/branch.json'
 
 function evalInput(current: readonly string[], base: readonly string[], isRerun = false): SelectEvalInput {
   return {
     scenarios: [evalEntry(W_PR), evalEntry(W_ACTIVE), { feature: W_PR, name: 'assert', line: 9, kind: 'assert' }],
     project: scenarioProject('pecot-workflow'),
     changedFiles: ['plugins/pecot-workflow/skills/w-pr/SKILL.md'],
+    featureNameOf: ({ feature }) => (feature === W_PR ? 'w-pr' : 'w-active'),
     recordFilesOf: ({ feature }) => (feature === W_PR ? current : []),
     baseRecordFiles: new Set(base),
     rerun: isRerun,
@@ -139,7 +140,7 @@ describe('selectEvalScenarios', () => {
     { case: '記録が無い', current: [], base: [] },
     { case: '記録が main との分岐点のものだけ', current: [ON_MAIN], base: [ON_MAIN] },
   ])('スキルのディレクトリが変わった @eval を、$case ときに選ぶ', async ({ current, base }) => {
-    await explains('eval の対象の選択のテストです。スキルのディレクトリの下が main から変わり、このブランチで記録を書いていない場合に、そのスキルの `@eval` だけを選ぶことを確認します。ディレクトリの変わっていないスキルと、`@eval` の無い Scenario は選びません。')
+    await explains('eval の対象の選択のテストです。スキルのディレクトリの下が main から変わり、このブランチで記録を書いていない場合に、そのスキルの `@eval` だけを選ぶことを確認します。スキルは、`.feature` のファイル名ではなく `Feature:` の名前から決めます。ディレクトリの変わっていないスキルと、`@eval` の無い Scenario は選びません。')
     const given = givenStepSync('w-pr の SKILL.md だけを変えたブランチがある', () => evalInput(current, base))
     const selected = whenStepSync('eval の対象を選ぶ', () => selectEvalScenarios(given))
     thenStepSync('w-pr の @eval だけを選ぶ', () => {

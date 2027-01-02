@@ -57,115 +57,21 @@ const parse = (source, uri) => {
   return { document, pickles: compile(document, uri, newId) };
 };
 
-// 要件の識別子（contracts/requirement-tag.md）。Rule にだけ、リポで一意の @req-<.feature のファイル名>-<番号> を 1 つ付与できる
-const REQ_PREFIX = /^@req-/i;
-// 番号と .feature の名前の形は、要件の識別子とシナリオの識別子で同じにする
-const ID_NUMBER = /^(?:\d{3}|[1-9]\d{3,})$/;
-// 識別子を読む docs-site・test_report の正規表現と同じ文字
-const ID_STEM = /^[\d_a-z-]+$/;
 const FEATURE_FILE = /(^|\/)features\/.*\.feature$/;
 const SKIPPED_DIRECTORIES = new Set([".git", "node_modules", ".nx", ".pnpm-store", "dist"]);
-
-const isRequirement = (tag) => REQ_PREFIX.test(tag.name);
-
-// シナリオの識別子。シナリオにだけ、@scenario-<.feature のファイル名>-<番号> を 1 つ付与できる
-const SCENARIO_PREFIX = /^@scenario-/i;
-
-const isScenarioId = (tag) => SCENARIO_PREFIX.test(tag.name);
-
-// 場所は feature・rule・scenario・examples の AST のタグで見る。
-const requirementProblems = (feature, path) => {
-  const stem = basename(path, ".feature");
-  const prefix = `@req-${stem}-`;
-  const isId = (name) => name.startsWith(prefix) && ID_NUMBER.test(name.slice(prefix.length));
-  const problems = [];
-  const ids = [];
-  const outside = (tags) => {
-    for (const tag of tags.filter(isRequirement)) problems.push([tag.location.line, "requirement id belongs on a Rule"]);
-  };
-  const visit = (children) => {
-    for (const child of children) {
-      if (child.rule) {
-        const tags = child.rule.tags.filter(isRequirement);
-        for (const tag of tags) {
-          if (!ID_STEM.test(stem)) problems.push([tag.location.line, "requirement id needs a .feature name of a-z, 0-9, _ and -"]);
-          else if (isId(tag.name)) ids.push({ id: tag.name, line: tag.location.line });
-          else problems.push([tag.location.line, `requirement id must be @req-${stem}-<number>`]);
-        }
-        if (tags.length > 1) problems.push([child.rule.location.line, "requirement id must be 1 per Rule"]);
-        visit(child.rule.children);
-      } else if (child.scenario) {
-        outside(child.scenario.tags);
-        for (const examples of child.scenario.examples) outside(examples.tags);
-      }
-    }
-  };
-  outside(feature.tags);
-  visit(feature.children);
-  return { problems, ids };
-};
-
-// 識別子の有無と重複は、pickle ではなく AST の Scenario で判定する。Scenario Outline は、Examples の行ごとの pickle に同じタグがあるため
-const scenarioIdProblems = (feature, path) => {
-  const stem = basename(path, ".feature");
-  const prefix = `@scenario-${stem}-`;
-  const problems = [];
-  const ids = new Map();
-  const missing = [];
-  const outside = (tags) => {
-    for (const tag of tags.filter(isScenarioId)) problems.push([tag.location.line, "scenario id belongs on a Scenario"]);
-  };
-  const checkScenario = (scenario) => {
-    const line = scenario.location.line;
-    const tags = scenario.tags.filter(isScenarioId);
-    for (const tag of tags) {
-      const number = tag.name.startsWith(prefix) ? tag.name.slice(prefix.length) : "";
-      if (!ID_STEM.test(stem)) problems.push([tag.location.line, "scenario id needs a .feature name of a-z, 0-9, _ and -"]);
-      else if (ID_NUMBER.test(number)) ids.set(tag.name, [...(ids.get(tag.name) ?? []), line]);
-      else problems.push([tag.location.line, `scenario id must be @scenario-${stem}-<number>`]);
-    }
-    if (tags.length > 1) problems.push([line, "scenario id must be 1 per Scenario"]);
-    if (tags.length === 0) missing.push(line);
-    for (const examples of scenario.examples) outside(examples.tags);
-  };
-  const visit = (children) => {
-    for (const child of children) {
-      if (child.rule) {
-        outside(child.rule.tags);
-        visit(child.rule.children);
-      } else if (child.scenario) checkScenario(child.scenario);
-    }
-  };
-  outside(feature.tags);
-  visit(feature.children);
-  for (const [id, lines] of ids) {
-    for (const line of lines) {
-      const other = lines.find((each) => each !== line);
-      if (other !== undefined) problems.push([line, `scenario id '${id}' is also used at line ${other}`]);
-    }
-  }
-  const last = Math.max(0, ...[...ids.keys()].map((id) => Number(id.slice(prefix.length))));
-  for (const [index, line] of missing.entries()) {
-    problems.push([line, `scenario has no id; add ${prefix}${String(last + 1 + index).padStart(3, "0")}`]);
-  }
-  return problems;
-};
 
 // 要件の識別子を、Rule の行と一緒に返す
 const requirementIds = (feature, path) => {
   const { name } = projectOf(relative(root, resolve(path)));
-  if (!name) return requirementProblems(feature, path).ids;
+  if (!name) return [];
   return inspect(feature, path, name).targets.filter(({ kind, id }) => kind === "requirement" && id).map(({ id, idLine }) => ({ id, line: idLine }));
 };
 
 const identifierProblems = (feature, path) => {
   const { name, problem } = projectOf(relative(root, resolve(path)));
   if (problem) return [[1, problem]];
-  if (name) {
-    const found = inspect(feature, path, name);
-    return [...found.problems, ...historyProblems(found, path, root)];
-  }
-  return [...requirementProblems(feature, path).problems, ...scenarioIdProblems(feature, path)];
+  const found = inspect(feature, path, name);
+  return [...found.problems, ...historyProblems(found, path, root)];
 };
 
 const parseFeature = (path) => {

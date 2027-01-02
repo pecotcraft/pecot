@@ -1,4 +1,4 @@
-// drawio_search のテスト。代表の例は features/drawio_search.feature が確かめる。ここでは、件数と、項目の過不足を確かめる。
+// drawio_search のテスト。代表の例は features/pv-mcp-drawio-search.feature が確かめる。ここでは、件数と、項目の過不足を確かめる。
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { AttachingClient } from '../../../../tests/_helpers/attaching-client.js'

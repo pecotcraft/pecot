@@ -1087,7 +1087,7 @@ _PECOTV_TEST_LANES = {
                 }
                 | _GITHOOKS_GRAPH,
             ),
-            # libs/text-rules のテストスイートは test-lib と test-features の 2 本で、どちらも project のファイルすべてを入力に持つ。
+            # libs/text-rules のテストスイートは test-lib だけで、project のファイルすべてを入力に持つ。
             # ソースの変更は、配布ツリーに同梱する dist の元になるので、pecot-visual の release テストスイートにも届く (#1281)。
             # pecot-visual は text-rules をリンク（vendor/text-rules）で載せていて、nx がリンク先の変更を検知しない。
             # そのため text-constraints を使う test-mcp / test-assets も inputs に持つ (#1297)。
@@ -1097,7 +1097,6 @@ _PECOTV_TEST_LANES = {
                 {
                     "ci:test-features",
                     "text-rules:test-lib",
-                    "text-rules:test-features",
                     "ci:test-lib",
                     "pecot-visual:test-release",
                     "pecot-visual:test-mcp",
@@ -1114,7 +1113,6 @@ _PECOTV_TEST_LANES = {
                 {
                     "ci:test-features",
                     "text-rules:test-lib",
-                    "text-rules:test-features",
                     "ci:test-lib",
                     "pecot-visual:test-release",
                     "pecot-visual:test-mcp",
@@ -1126,7 +1124,7 @@ _PECOTV_TEST_LANES = {
             ),
             (
                 "libs/text-rules/tests/index.test.ts",
-                {"text-rules:test-lib", "text-rules:test-features"},
+                {"text-rules:test-lib"},
             ),
             # project root の外を読む入力（check-engines-node-drift.sh は 2 つの cli のテストが起動する）。
             (
@@ -1197,7 +1195,6 @@ _PECOTV_TEST_LANES = {
                 "libs/workflow-core/src/domain/config.ts",
                 {
                     "ci:test-features",
-                    "workflow-core:test-features",
                     "workflow-core:test-lib",
                     "pecot-actions:test-lib",
                     "pecot-actions:test-features-github",
@@ -1206,6 +1203,7 @@ _PECOTV_TEST_LANES = {
                     "pecot-workflow:test-skills",
                     "pecot-workflow:test-release",
                     "pecot-workflow:test-features",
+                    "pecot-workflow:test-features-github",
                     "scenario-runs:test-features",
                 },
             ),

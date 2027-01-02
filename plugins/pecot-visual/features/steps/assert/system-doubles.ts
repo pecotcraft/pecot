@@ -8,6 +8,7 @@ import process from 'node:process'
 import { Before } from '@cucumber/cucumber'
 
 import type { AssertWorld } from '../../../../../tools/scenario-runs/src/cucumber/assert/world.js'
+import { isTextRulesScenario } from './text-rules/state.js'
 
 const DOUBLES = path.resolve(import.meta.dirname, '../doubles')
 const COMMANDS: ReadonlyMap<string, string> = new Map([
@@ -89,7 +90,9 @@ function writeCommand(file: string, script: string): void {
   writeFileSync(file, `#!/bin/sh\n${script}\n`, { mode: 0o755 })
 }
 
-Before({ tags: '@system and not @eval', name: '外部のソフトウェアをテストダブルに替える' }, function (this: AssertWorld) {
+Before({ tags: '@system and not @eval', name: '外部のソフトウェアをテストダブルに替える' }, function (this: AssertWorld, { pickle }) {
+  // pecot-text-lint は、テストダブルに替えるソフトウェアを使用しない
+  if (isTextRulesScenario(pickle)) return
   const root = path.join(this.runDirectory, 'doubles')
   const bin = path.join(root, 'bin')
   for (const name of ['bin', 'chromium', 'editor', 'git', 'npm']) mkdirSync(path.join(root, name), { recursive: true })

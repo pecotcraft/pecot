@@ -45,7 +45,7 @@ export function recordDirectory(feature: string): string {
   return path.posix.join(path.posix.dirname(feature), 'runs', path.posix.basename(feature, '.feature'))
 }
 
-// 開発ツールと開発スキルのシナリオは要件の番号とシナリオの番号、ほかのシナリオはシナリオの番号を、記録のファイル名に使用する
+// 要件の番号とシナリオの番号を、記録のファイル名に使用する。1 つ目の形は、リリース済みのタグの .feature で使用している
 const SCENARIO_IDS = [/^@scenario-[\da-z_-]+-(\d{3,})$/u, /^@[A-Z_]+-[A-Z]+-[\dA-Z_]+-(\d{3,}-\d{3,})$/u]
 
 function scenarioNumber(tag: string): string | undefined {
@@ -53,7 +53,7 @@ function scenarioNumber(tag: string): string | undefined {
 }
 
 /**
-タグの中の、シナリオの識別子（@scenario-<.feature の名前>-<番号> か、@<project の名前>-<適用する範囲>-<機能>-<要件の番号>-<番号>）。無ければ undefined
+タグの中の、シナリオの識別子。形は <要件の識別子>-<番号> か、リリース済みのタグの @scenario-<.feature の名前>-<番号>。無ければ undefined
 */
 export function scenarioIdOf(tags: Iterable<string>): string | undefined {
   return [...tags].find(tag => scenarioNumber(tag) !== undefined)
