@@ -7305,7 +7305,7 @@ function getOptionId(config, fieldName, optionName) {
     return options === undefined ? undefined : new Map(Object.entries(options)).get(optionName);
 }
 function findRepository(config, owner, name) {
-    return config.repositories.find(repository => repository.owner === owner && repository.name === name);
+    return config.repositories.find(repository => isSameRepository({ owner: repository.owner, repository: repository.name }, { owner, repository: name }));
 }
 /**
 Issue の表記で `#N` だけにするリポジトリ。repository（owner/repo）があればそれ、無ければ設定の最初のリポジトリ
@@ -7863,14 +7863,18 @@ function namedConfigIn(directory, name) {
 設定が対象のリポを含むか。repositories にあるか、aggregation_repo と一致すれば含む（aggregation_repo は repositories に無くてよい）
 */
 function hasRepository(config, target) {
-    return findRepository(config, target.owner, target.repository) !== undefined || config.aggregation_repo === `${target.owner}/${target.repository}`;
+    const aggregation = splitOwnerRepository(config.aggregation_repo ?? '');
+    return findRepository(config, target.owner, target.repository) !== undefined || (aggregation !== undefined && isSameRepository(aggregation, target));
 }
-function configsForRepositoryIn(directory, target) {
+function allConfigsIn(directory) {
     const all = configNamesIn(directory).map(name => foundAt(directory, path$1.join(directory, `${name}.json`)));
     const active = activeConfigPathIn(directory);
     if (active !== undefined && all.every(found => found.path !== active))
         all.push(foundAt(directory, active));
-    return all.filter(found => hasRepository(found.config, target));
+    return all;
+}
+function configsForRepositoryIn(directory, target) {
+    return allConfigsIn(directory).filter(found => hasRepository(found.config, target));
 }
 /**
 対象のリポから設定を決める。project を渡せばその名前の設定、無ければ対象のリポを含む設定。

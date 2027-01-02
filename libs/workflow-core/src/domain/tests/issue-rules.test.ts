@@ -99,17 +99,19 @@ describe('epicTargetRepository', () => {
   })
 
   it('指定したリポジトリが aggregation_repo と異なる場合だけ、例外とする', async () => {
-    await explains('`repo` を指定した場合のテストです。`aggregation_repo` が無い場合や同じ場合は例外にせず、異なる場合だけ例外（`isException` が `true`）になることを確認します。')
-    const cases = givenStepSync('集約先が無い場合、集約先と同じ場合、集約先と異なる場合の、リポジトリの指定がある', () => [
+    await explains('`repo` を指定した場合のテストです。`aggregation_repo` が無い場合や、大文字と小文字の違いを除いて同じ場合は例外にせず、異なる場合だけ例外（`isException` が `true`）になることを確認します。')
+    const cases = givenStepSync('集約先が無い場合、集約先と同じ場合、集約先と異なる場合、大文字と小文字だけが異なる場合の、リポジトリの指定がある', () => [
       { repo: 'o/impl', aggregation: undefined },
       { repo: 'o/agg', aggregation: 'o/agg' },
       { repo: 'o/impl', aggregation: 'o/agg' },
+      { repo: 'O/Agg', aggregation: 'o/agg' },
     ])
     const targets = whenStepSync('それぞれの Epic の作成先を決める', () => cases.map(item => epicTargetRepository(item.repo, item.aggregation)))
     thenStepSync('異なる場合だけ例外にする', () => {
       expect(targets[0]).toEqual({ kind: 'resolved', repository: 'o/impl', isException: false })
       expect(targets[1]).toEqual({ kind: 'resolved', repository: 'o/agg', isException: false })
       expect(targets[2]).toEqual({ kind: 'resolved', repository: 'o/impl', isException: true })
+      expect(targets[3]).toEqual({ kind: 'resolved', repository: 'O/Agg', isException: false })
     })
   })
 })

@@ -6950,6 +6950,12 @@ class ValidationFailure extends InvalidValueError {
 
 // リポジトリ解決: --repo、無ければ git の origin（無ければ先頭の remote）、どちらも無ければ AmbiguousRepositoryError。
 // 検証エラーの文は Python の CLI の書式（表題は RepoRef・ResolvedRepo）に揃える。
+function repositoryFullName(reference) {
+    return `${reference.owner}/${reference.repository}`;
+}
+function isSameRepository(left, right) {
+    return repositoryFullName(left).toLowerCase() === repositoryFullName(right).toLowerCase();
+}
 /**
 `/` で分けてちょうど 2 つなら owner と repository を返し、違えば undefined。
 中身は検証しない（`a/` や `/b` も通る）。検証は parseOwnerRepository の側
@@ -7157,7 +7163,7 @@ function getOptionId(config, fieldName, optionName) {
     return options === undefined ? undefined : new Map(Object.entries(options)).get(optionName);
 }
 function findRepository(config, owner, name) {
-    return config.repositories.find(repository => repository.owner === owner && repository.name === name);
+    return config.repositories.find(repository => isSameRepository({ owner: repository.owner, repository: repository.name }, { owner, repository: name }));
 }
 
 // OS のエラー（Python の OSError に当たる）。文言は Python の `[Errno 2] No such file or directory: 'x'` に揃える。
@@ -7610,14 +7616,18 @@ function namedConfigIn(directory, name) {
 設定が対象のリポを含むか。repositories にあるか、aggregation_repo と一致すれば含む（aggregation_repo は repositories に無くてよい）
 */
 function hasRepository(config, target) {
-    return findRepository(config, target.owner, target.repository) !== undefined || config.aggregation_repo === `${target.owner}/${target.repository}`;
+    const aggregation = splitOwnerRepository(config.aggregation_repo ?? '');
+    return findRepository(config, target.owner, target.repository) !== undefined || (aggregation !== undefined && isSameRepository(aggregation, target));
 }
-function configsForRepositoryIn(directory, target) {
+function allConfigsIn(directory) {
     const all = configNamesIn(directory).map(name => foundAt(directory, path.join(directory, `${name}.json`)));
     const active = activeConfigPathIn(directory);
     if (active !== undefined && all.every(found => found.path !== active))
         all.push(foundAt(directory, active));
-    return all.filter(found => hasRepository(found.config, target));
+    return all;
+}
+function configsForRepositoryIn(directory, target) {
+    return allConfigsIn(directory).filter(found => hasRepository(found.config, target));
 }
 /**
 対象のリポから設定を決める。project を渡せばその名前の設定、無ければ対象のリポを含む設定。

@@ -1,5 +1,5 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのは一時ディレクトリ配下のみ */
-// コマンドが error の行を出して止める処理（stopWith・requireActiveConfig・requireConfigFor）のテスト。
+// コマンドが error の行を出して止める処理（stopWith・requireConfigFor）のテスト。
 import { mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
@@ -10,7 +10,7 @@ import { testFeature } from '../../../tests/_helpers/test-feature.js'
 
 import { setEnvironment } from '../../../tests/_helpers/environment.js'
 import { makeTemporaryDirectory } from '../../../tests/_helpers/temporary.js'
-import { requireActiveConfig, requireConfigFor, stopWith } from '../command-stop.js'
+import { requireConfigFor, stopWith } from '../command-stop.js'
 import { createOutput } from '../output.js'
 import { capture } from '../../../tests/_helpers/captured-io.js'
 // 案内の文を描くには、コマンドの形の登録が要る
@@ -41,21 +41,6 @@ describe('stopWith', () => {
     thenStepSync('error: bad usage の行を表示し、指定した終了コード 2 と原因の種類を持つ例外を発生させる', () => {
       expect(() => replay(outcome)).toThrow(expect.objectContaining({ exitCode: 2, kind: 'invalid-input' }))
       expect(io.err).toEqual(['error: bad usage\n'])
-    })
-  })
-})
-
-describe('requireActiveConfig', () => {
-  it('アクティブなプロジェクトが存在しない場合は、activate の案内を表示して終了コード 1 で止める', async () => {
-    await explains('アクティブなプロジェクトの設定を取得する関数（`requireActiveConfig`）のテストです。アクティブなプロジェクトが存在しない場合に、`project_activate` の案内付きのエラーを表示し、終了コード 1 の例外が発生することを確認します。')
-    givenStepSync('アクティブなプロジェクトが存在しないプロジェクトのルートがある', () => {
-      setEnvironment({ CLAUDE_PROJECT_DIR: makeTemporaryDirectory() })
-    })
-    const { io, output } = givenStepSync('出力を捕捉している', () => started())
-    const outcome = whenStepSync('アクティブなプロジェクトの設定を取得する', () => outcomeOf(() => requireActiveConfig(output)))
-    thenStepSync('project_activate の案内付きのエラーを表示し、終了コード 1 の例外を発生させる', () => {
-      expect(() => replay(outcome)).toThrow(expect.objectContaining({ exitCode: 1, kind: 'no-active-project' }))
-      expect(io.err).toEqual(['error: no active project\n  call project_activate with project: <PROJECT>\n'])
     })
   })
 })

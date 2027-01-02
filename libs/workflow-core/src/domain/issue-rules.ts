@@ -1,5 +1,6 @@
 // 起票の決まりのうち、I/O を持たないもの（題の接頭辞と番号・種類ごとの既定の列・Epic の起票先）。
 import { pythonStrip } from './python-format.js'
+import { isSameRepository, splitOwnerRepository } from './repository-resolver.js'
 
 /**
 Issue 種別 → タイトルの接頭辞
@@ -87,11 +88,16 @@ export type EpicTarget
   }
   | { readonly kind: 'undecidable' }
 
+function isSameName(left: string, right: string): boolean {
+  const [first, second] = [splitOwnerRepository(left), splitOwnerRepository(right)]
+  return first !== undefined && second !== undefined && isSameRepository(first, second)
+}
+
 /**
 Epic を作るリポジトリを、aggregation_repo の方針で決める。指定が無く、aggregation_repo が無ければ決められない
 */
 export function epicTargetRepository(repository: string | undefined, aggregation: string | undefined): EpicTarget {
   const explicit = repository === undefined || pythonStrip(repository) === '' ? undefined : pythonStrip(repository)
   if (explicit === undefined) return aggregation === undefined ? { kind: 'undecidable' } : { kind: 'resolved', repository: aggregation, isException: false }
-  return { kind: 'resolved', repository: explicit, isException: aggregation !== undefined && explicit !== aggregation }
+  return { kind: 'resolved', repository: explicit, isException: aggregation !== undefined && !isSameName(explicit, aggregation) }
 }

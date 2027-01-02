@@ -511,7 +511,7 @@ describe('issue_check', () => {
         useProject({ ...CONFIG, aggregation_repo: aggregation })
       })
       const epic = givenStepSync('Epic の入力がある', () => ({ kind: 'epic', title: '[Epic] 一覧を作り直す', body: `一覧を作り直す\n` }))
-      const outcome = await whenStep('issue_check を呼ぶ', () => check({ method: 'create', ...project !== undefined && { project }, issues: [epic], reads: { project_fields: PROJECT_FIELDS } }))
+      const outcome = await whenStep('issue_check を呼ぶ', () => check({ method: 'create', repo: 'acme/demo', ...project !== undefined && { project }, issues: [epic], reads: { project_fields: PROJECT_FIELDS } }))
       await thenStep('集約先を候補にした problem が返る', () => {
         const problem = problemsOf(outcome).find(candidate => candidate['field'] === 'repo')
         expect(problem).toMatchObject({ code: 'required' })
@@ -522,6 +522,7 @@ describe('issue_check', () => {
     it.for([
       { name: 'aggregation_repo と違うリポジトリ', aggregation: 'acme/hub', warnings: ['the Epic is written to acme/demo, not to aggregation_repo acme/hub; keep it only when the exception is intended'] },
       { name: 'aggregation_repo と同じリポジトリ', aggregation: 'acme/demo', warnings: undefined },
+      { name: 'aggregation_repo と大文字・小文字だけが異なるリポジトリ', aggregation: 'Acme/Demo', warnings: undefined },
       { name: 'aggregation_repo の無い設定のリポジトリ', aggregation: undefined, warnings: undefined },
     ])('Epic を $name へ起票すると、集約先の例外にあたるときだけ warning を返す', async ({ name, aggregation, warnings }) => {
       await explains(`Epic を${name}へ起票するテストです。問題を返さず、集約先と違う場合にだけ例外を意図したかを問う \`warnings\` を返すことを確認します。`)

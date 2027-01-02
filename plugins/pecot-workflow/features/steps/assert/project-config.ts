@@ -594,7 +594,7 @@ Then('`acme\\/demo` が 2 つのボードに登録されていることが、理
 })
 
 Then('`github.com_acme_1` か `github.com_acme_2` をアクティブにするように案内される', function (this: World) {
-  assert.match(undecidedReason(this), /none of them is active(?:\n\s*|; )call project_activate with project: <NAME>(?:\n\s*|; )available: github\.com_acme_1, github\.com_acme_2$/u)
+  assert.match(undecidedReason(this), /none of them is active(?:\n\s*|; )call project_activate with project: <NAME>(?:\n\s*|; )available: github\.com_acme_1, github\.com_acme_2\)?$/u)
 })
 
 Then('`acme\\/demo` がどのボードにも登録されていないことが、理由として返される', function (this: World) {

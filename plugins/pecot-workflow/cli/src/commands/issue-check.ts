@@ -4,6 +4,7 @@ import { z } from 'zod'
 
 import { resolveBatch } from '@pecot/workflow-core/domain/batch-plan.js'
 import type { BatchFile, PlanRow, ResolvedPrerequisite } from '@pecot/workflow-core/domain/batch-plan.js'
+import { formatHinted } from '@pecot/workflow-core/domain/command-hint.js'
 import type { ProjectConfig } from '@pecot/workflow-core/domain/config.js'
 import { findBatchDuplicate, planOrders, usedOrdersOf } from '@pecot/workflow-core/domain/issue-order.js'
 import type { OrderRequest, UsedOrder } from '@pecot/workflow-core/domain/issue-order.js'
@@ -17,8 +18,9 @@ import { createIssueReference, issueReferenceKey, parseIssueReference, Reference
 import type { IssueReference } from '@pecot/workflow-core/domain/reference-parser.js'
 import { createRepositoryReference, splitOwnerRepository } from '@pecot/workflow-core/domain/repository-resolver.js'
 import type { RepositoryReference } from '@pecot/workflow-core/domain/repository-resolver.js'
-import { loadActiveConfig, loadNamedConfig } from '@pecot/workflow-core/infra/config-store.js'
+import { configLookupFailure, findConfigFor, loadNamedConfig } from '@pecot/workflow-core/infra/config-store.js'
 import { defineTool } from '@pecot/workflow-core/commands-shared/command-definition.js'
+import type { GlobalInput } from '@pecot/workflow-core/commands-shared/command-definition.js'
 import { PROJECT_INPUT } from '@pecot/workflow-core/commands-shared/command-stop.js'
 import { createOutput } from '@pecot/workflow-core/commands-shared/output.js'
 import type { Output } from '@pecot/workflow-core/commands-shared/output.js'
@@ -28,6 +30,8 @@ import { CHECK_RESULT_SHAPE } from './check-result.js'
 import type { CheckProblem } from './check-result.js'
 import { issueFactsOf, ISSUE_READ_SUB_ISSUES, parseOfficial, subIssueIdsOf, subIssueTitlesOf } from './official-reads.js'
 import type { ReadProjectField } from './official-reads.js'
+import { targetRepository, undecidedBoardReason } from './target-board.js'
+import type { Undecided } from './target-board.js'
 
 const CHECK_PATH = ['issue', 'check']
 const PLACEHOLDER_PATTERN = /\{\{issue:([^{}\s]+)\}\}/gu
@@ -97,7 +101,7 @@ const ISSUE_CHECK_INPUT = z.object({
   }).optional().describe('Results of the official GitHub MCP reads the check needs'),
 })
 
-type CheckInput = z.output<typeof ISSUE_CHECK_INPUT>
+type CheckInput = z.output<typeof ISSUE_CHECK_INPUT> & GlobalInput
 type IssueArguments = CheckInput['issues'][number]
 
 const PLAN_PREREQUISITE_DATA = z.strictObject({
@@ -210,8 +214,29 @@ interface ChosenConfig {
   readonly source: string | undefined
 }
 
-function boardConfig(project: string | undefined): ProjectConfig | undefined {
-  return project === undefined ? loadActiveConfig() : loadNamedConfig(project)?.config
+interface EpicHome {
+  /**
+  Epic を作成するリポジトリ。設定に無ければ undefined
+  */
+  readonly aggregation: string | undefined
+}
+
+// project か、作業中のリポジトリのボードの設定から、Epic を作成するリポジトリを決める
+function epicHomeOf({ project, repo }: Readonly<CheckInput>): EpicHome | Undecided {
+  if (project !== undefined) return { aggregation: loadNamedConfig(project)?.config.aggregation_repo }
+  const repository = targetRepository(repo)
+  if ('reason' in repository) return repository
+  const lookup = findConfigFor(repository)
+  if (lookup.kind === 'found') return { aggregation: lookup.found.config.aggregation_repo }
+  return { reason: lookup.kind === 'ambiguous' ? configLookupFailure(lookup, repository, CHECK_PATH).message : undecidedBoardReason(repository, lookup) }
+}
+
+function addMissingRepository(target: Readonly<Target>, input: Readonly<CheckInput>, findings: Findings): void {
+  const required = 'owner and repo are required'
+  const epicHome = target.args.kind === 'epic' ? epicHomeOf(input) : { aggregation: undefined }
+  if ('reason' in epicHome) findings.add(target, 'repo', 'required', `${required}: ${formatHinted(epicHome.reason)}`)
+  else if (epicHome.aggregation === undefined) findings.add(target, 'repo', 'required', required)
+  else findings.add(target, 'repo', 'required', `${required}: write an Epic to aggregation_repo ${epicHome.aggregation}`, [epicHome.aggregation])
 }
 
 // 起票先のリポから設定を選ぶ。Epic は aggregation_repo の方針も見る
@@ -219,14 +244,8 @@ function configOfTarget(target: Readonly<Target>, input: Readonly<CheckInput>, f
   const { args, home } = target
   if (home === undefined) {
     const isGiven = given(args.owner) !== undefined || given(args.repo) !== undefined
-    if (isGiven) {
-      findings.add(target, 'repo', 'value', `${String(args.owner)}/${String(args.repo)} is not a repository name`)
-      return { config: undefined, source: undefined }
-    }
-    const aggregation = args.kind === 'epic' ? boardConfig(input.project)?.aggregation_repo : undefined
-    const epic = epicTargetRepository(undefined, aggregation)
-    const candidates = epic.kind === 'resolved' ? [epic.repository] : []
-    findings.add(target, 'repo', 'required', args.kind === 'epic' && epic.kind === 'resolved' ? `owner and repo are required: write an Epic to aggregation_repo ${epic.repository}` : 'owner and repo are required', candidates)
+    if (isGiven) findings.add(target, 'repo', 'value', `${String(args.owner)}/${String(args.repo)} is not a repository name`)
+    else addMissingRepository(target, input, findings)
     return { config: undefined, source: undefined }
   }
   const chosen = configFor(home, input.project, CHECK_PATH)

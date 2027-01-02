@@ -192,14 +192,14 @@ entries:
       format: none
     mcp_output:
       fields:
-        issues: 'Ready と Blocked の列にある、Epic と Tracker 以外の開いた Issue の判定です。要素は `number`・`repository`・`title`・`url`・`readiness` を持ちます。`readiness` は `kind`・`stackOn`・`reason`・`text` を持ちます。`kind` は、着手できる `startable`、スタックして着手できる `stackable`、着手できない `blocked`、判定に必要な読み取りが足りない `unknown` のどれかです。`stackOn` はスタック先の Issue とブランチ、`reason` は着手できない理由のコードです。`text` は、着手できない Issue では原因の前提の Issue と理由を、`unknown` の Issue では追加する読み取りを表示します。'
+        issues: 'Ready と Blocked の列にある、Epic と Tracker 以外の開いた Issue の判定です。要素は `number`・`repository`・`title`・`url`・`readiness` を持ちます。`readiness` は `kind`・`stackOn`・`reason`・`text` を持ちます。`kind` は、着手できる `startable`、スタックして着手できる `stackable`、着手できない `blocked`、判定できない `unknown` のどれかです。判定に必要な読み取りが足りないときと、使用するボードを決定できないときは、`unknown` を返します。`stackOn` はスタック先の Issue とブランチ、`reason` は着手できない理由のコードです。`text` は、着手できない Issue では、原因の前提の Issue と理由を表示します。`unknown` の Issue では、追加する読み取りか、ボードを決定できない理由と対処方法を表示します。'
     diagnostics: default
     environment: []
     exit_status:
       - kind: no-active-project
-        when: 'アクティブなプロジェクトがありません。'
+        when: 'プロジェクトの設定ファイルが 1 つもありません。'
       - kind: config-invalid
-        when: 'アクティブな設定ファイルの内容が不正です。'
+        when: '読み取れない設定ファイルがあります。'
       - kind: github-mcp-shape
         when: '`reads` に渡した値が、公式の GitHub MCP のツールの結果の形と違います。'
       - kind: invalid-input
@@ -216,9 +216,9 @@ entries:
     effects:
       - target: file
         kind: read
-        what: 'アクティブな設定ファイルを読みます。'
+        what: 'すべてのプロジェクトの設定ファイルと、アクティブなプロジェクトの記録を読みます。'
     prerequisites:
-      - 'アクティブなプロジェクトが要ります（`project_activate` で決めます）。'
+      - 'Issue のリポジトリを `repositories` か `aggregation_repo` に持つプロジェクトの設定が要ります。無いときは、その Issue を `unknown` にします。'
     idempotent: true
     examples:
       - arguments:

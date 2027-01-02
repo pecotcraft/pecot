@@ -133,17 +133,17 @@ describe('pruneArchivedItems', () => {
 })
 
 describe('readBoard', () => {
-  it('表示する列の OPEN の項目に絞り込み、リポジトリを指定した場合はそのリポジトリの項目にさらに絞り込む', async () => {
-    await explains('ボードの項目を読み込む処理（`readBoard`）のテストです。`Archived` 列の項目、CLOSED の Issue、指定したリポジトリ以外の項目が除外され、`Ready` 列の OPEN の項目だけが残ることを確認します。')
+  it('表示する列の OPEN の項目だけに絞り込み、リポジトリの違いでは除外しない', async () => {
+    await explains('ボードの項目を読み込む処理（`readBoard`）のテストです。`Archived` 列の項目と CLOSED の Issue が除外され、表示する列の OPEN の項目が、リポジトリに関係無く残ることを確認します。')
     const { client } = await givenStep('Ready 列の OPEN の項目と、Archived 列の項目と、CLOSED の Issue と、別のリポジトリの項目を返す GitHub のテストダブルのサーバがある', async () => {
       const nodes = [node('PVTI_1', 1, 'Ready'), node('PVTI_2', 2, 'Archived'), node('PVTI_3', 3, 'Ready', { state: 'CLOSED' }), node('PVTI_4', 4, 'Active', { repository: 'other' })]
       return await startClient([graphqlData('ListProjectItems', page(nodes, ['fe']))])
     })
-    const read = await whenStep('リポジトリ acme/demo を指定してボードを読む', async () => await readBoard(client, config(), 'acme/demo'))
-    thenStepSync('Ready 列の OPEN の項目だけを残し、ほかの項目は除外する', () => {
+    const read = await whenStep('ボードを読む', async () => await readBoard(client, config()))
+    thenStepSync('表示する列の OPEN の項目を残し、Archived 列の項目と CLOSED の Issue を除外する', () => {
       expect({ all: read.allItems.length, items: read.items.map(item => item.id), progress: [...read.progress].map(([key]) => key), isLegacy: read.isLegacy, name: read.workflowFieldName, unused: read.unusedFieldNames, lanes: read.laneOptions }).toEqual({
         all: 4,
-        items: ['PVTI_1'],
+        items: ['PVTI_1', 'PVTI_4'],
         progress: ['acme/demo#1', 'acme/demo#2', 'acme/demo#3', 'acme/other#4'],
         isLegacy: false,
         name: 'pecot-status',
@@ -159,7 +159,7 @@ describe('readBoard', () => {
       const legacy = page([node('PVTI_1', 1, 'Ready', { field: 'pecot-workflow-acme', others: ['pecot-priority'] })])
       return await startClient([graphqlError('ListProjectItems', 'Field \'blockedBy\' doesn\'t exist on type \'Issue\''), graphqlData('ListProjectItemsLegacy', legacy)])
     })
-    const read = await whenStep('ボードを読む', async () => await readBoard(client, config(), undefined))
+    const read = await whenStep('ボードを読む', async () => await readBoard(client, config()))
     thenStepSync('旧形式のクエリで読み込み直し、旧いフィールド名と使われていないフィールドを取得する', () => {
       expect({ items: read.items.map(item => item.id), isLegacy: read.isLegacy, name: read.workflowFieldName, unused: read.unusedFieldNames }).toEqual({ items: ['PVTI_1'], isLegacy: true, name: 'pecot-workflow-acme', unused: ['pecot-priority'] })
     })

@@ -452,6 +452,15 @@ describe('リポジトリの検索', () => {
     })
   })
 
+  it('owner と名前の大文字と小文字だけが異なる場合も、同じリポジトリとして探す', async () => {
+    await explains('GitHub は、リポジトリの名前の大文字と小文字を区別しません。`findRepository` も、大文字と小文字だけが異なる名前で、設定のリポジトリを返すことを確認します。')
+    const target = givenStepSync('リポジトリ test-owner/test-repo を持つ設定がある', () => config)
+    const found = whenStepSync('Test-Owner/Test-Repo を探す', () => findRepository(target, 'Test-Owner', 'Test-Repo'))
+    thenStepSync('設定の test-repo を返す', () => {
+      expect(found).toMatchObject({ owner: 'test-owner', name: 'test-repo' })
+    })
+  })
+
   it('リポジトリの develop ブランチを返し、未設定の場合や、リポジトリが存在しない場合は undefined を返す', async () => {
     await explains('develop ブランチを求める関数（`getDevelopBranch`）のテストです。設定したリポジトリはそのブランチ名を返し、未設定のリポジトリや存在しないリポジトリの場合は `undefined` を返すことを確認します。')
     const target = givenStepSync('develop ブランチ付きの test-repo と、ブランチ無しの another-repo を持つ設定がある', () => config)
