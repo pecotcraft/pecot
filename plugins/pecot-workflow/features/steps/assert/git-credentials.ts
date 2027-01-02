@@ -116,8 +116,9 @@ Given(literal('環境変数 `GIT_ASKPASS` に、正しいユーザー名とパ�
   const { scratch, git: run, setEnvironment } = placeOf(this)
   const program = writeProgram(path.join(scratch, 'answering-askpass'), `case "$1" in Username*) echo '${USERNAME}' ;; *) echo '${PASSWORD}' ;; esac`)
   setEnvironment('GIT_ASKPASS', program)
-  // 返す認証の情報が正しくなければ、askpass を起動しても fetch が失敗し、製品の動作を区別できない
-  await promisify(execFile)('git', ['ls-remote', run('remote', 'get-url', 'origin').trim()], { env: { ...process.env, GIT_ASKPASS: program } })
+  // 返す認証の情報が正しくなければ、askpass を起動しても fetch が失敗し、製品の動作を区別できない。
+  // 空の credential.helper で、テストを実行する開発者の credential helper を無効にする。無効にしないと、helper が画面を表示するか、テスト用の認証の情報を保存する
+  await promisify(execFile)('git', ['-c', 'credential.helper=', 'ls-remote', run('remote', 'get-url', 'origin').trim()], { env: { ...process.env, GIT_ASKPASS: program } })
 })
 
 Given(literal('git に、認証の情報を取得するほかの方法が設定されていない'), function (this: World) {

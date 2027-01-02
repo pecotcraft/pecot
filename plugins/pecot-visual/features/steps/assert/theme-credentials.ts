@@ -107,8 +107,9 @@ Given(/^Git Credential Manager に、(?:テーマ|依存)のリポジトリの�
 Given('環境変数 `GIT_ASKPASS` に、正しいユーザー名とパスワードを自動で返すプログラムが設定されている', async function (this: AssertWorld) {
   const program = writeProgram(this, 'answering-askpass', `case "$1" in Username*) echo '${USERNAME}' ;; *) echo '${PASSWORD}' ;; esac`)
   addServerEnvironment(this, { GIT_ASKPASS: program })
-  // 返す認証の情報が正しくなければ、askpass を起動しても接続に失敗し、製品の動作を区別できない
-  await promisify(execFile)('git', ['ls-remote', privateUrlOf(this)], { env: { ...process.env, ...serverSetupOf(this)?.environment } })
+  // 返す認証の情報が正しくなければ、askpass を起動しても接続に失敗し、製品の動作を区別できない。
+  // 空の credential.helper で、テストを実行する開発者の credential helper を無効にする。無効にしないと、helper が画面を表示するか、テスト用の認証の情報を保存する
+  await promisify(execFile)('git', ['-c', 'credential.helper=', 'ls-remote', privateUrlOf(this)], { env: { ...process.env, ...serverSetupOf(this)?.environment } })
 })
 
 Given('環境変数 `GIT_ASKPASS` に、認証の情報の入力を要求するプログラムが設定されている', function (this: AssertWorld) {
