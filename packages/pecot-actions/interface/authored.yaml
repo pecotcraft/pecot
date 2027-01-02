@@ -103,7 +103,7 @@ entries:
     output:
       format: text
       description: 'outputs はありません。実行のログに、Issue ごとの結果の行を出します。'
-    diagnostics: '実行のログに、閉じる Issue の件数を `count` の行で出し、Issue ごとに結果の行を 1 つ出します。`closed` は閉じた Issue、`unchanged` はすでに閉じていた Issue の行です。`skipped` は、Epic と sub-issue を持つ Issue と、存在しない Issue の行です。読めなかった Issue と閉じられなかった Issue には、GitHub のエラーの内容を `warning` の行で出し、最後に番号を `error` の行でまとめて出します。GitHub API のレート制限が原因で終了したときは、原因と、再実行できる時刻を `error` の行で出します。'
+    diagnostics: '実行のログに、Issue ごとに結果の行を 1 つ出します。閉じない Issue の行の後に、閉じる Issue の件数を `count` の行で出し、その後に閉じた Issue の行を出します。`closed` は閉じた Issue、`unchanged` はすでに閉じていた Issue の行です。`skipped` は、Epic と sub-issue を持つ Issue と、存在しない Issue の行です。読めなかった Issue と閉じられなかった Issue には、GitHub のエラーの内容を `warning` の行で出し、最後に番号を `error` の行でまとめて出します。GitHub API のレート制限が原因で終了したときは、原因と、再実行できる時刻を `error` の行で出します。'
     environment:
       - name: GITHUB_REPOSITORY
         effect: '`pr` が番号だけのとき、補うリポジトリです。'
