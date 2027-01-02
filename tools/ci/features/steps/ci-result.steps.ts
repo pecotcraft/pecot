@@ -23,6 +23,11 @@ interface State {
   workflow: 'ci.yml' | 'system-integration.yml'
 }
 
+// 追加したシステム統合テストの job の名前。split-ci-lanes.mjs が job の一覧に記載する
+function addedName(lane: string): string {
+  return `${lane} (追加したシステム統合テスト)`
+}
+
 const states = new WeakMap<CiWorld, State>()
 
 function state(world: CiWorld): State {
@@ -31,14 +36,27 @@ function state(world: CiWorld): State {
   return found
 }
 
-Given('PR の CI で、lint がすべて成功している', function (this: CiWorld) {
-  assert.deepEqual(state(this).jobs.map(job => job.conclusion), CHECKS.map(() => 'success'))
-})
+for (const step of ['PR の CI で、lint がすべて成功している', 'マージキューの CI で、lint がすべて成功している']) {
+  Given(step, function (this: CiWorld) {
+    assert.deepEqual(state(this).jobs.map(job => job.conclusion), CHECKS.map(() => 'success'))
+  })
+}
 
 Given(literal('PR の CI で、`pecot-workflow:test-mcp` が失敗している'), function (this: CiWorld) {
   state(this).lanes.push('pecot-workflow:test-mcp')
   state(this).jobs.push({ name: 'tests (pecot-workflow:test-mcp)', conclusion: 'failure' })
 })
+
+// 追加したシステム統合テストは、通常のテストスイートとは別の job で実行する
+for (const { step, lane } of [
+  { step: 'PR の CI で、`pecot-workflow:test-features-github` に追加したシステム統合テストのシナリオが失敗している', lane: 'pecot-workflow:test-features-github' },
+  { step: 'マージキューの CI で、`pecot-tools:test-features-aws` に追加したシステム統合テストのシナリオが失敗している', lane: 'pecot-tools:test-features-aws' },
+]) {
+  Given(literal(step), function (this: CiWorld) {
+    state(this).lanes.push(addedName(lane))
+    state(this).jobs.push({ name: `tests (${addedName(lane)})`, conclusion: 'failure' })
+  })
+}
 
 Given(literal('PR の変更が、`pecot-tools:test-mcp` に影響する'), function (this: CiWorld) {
   state(this).lanes.push('pecot-tools:test-mcp')
@@ -82,16 +100,19 @@ When('GitHub が、テストスイートの結果の集計を開始する', func
   })
 })
 
-Then('PR の必須のチェックが失敗する', function (this: CiWorld) {
-  assert.equal(this.last.status, 1, this.last.stdout + this.last.stderr)
-})
+for (const step of ['PR の必須のチェックが失敗する', 'マージキューの必須のチェックが失敗する']) {
+  Then(step, function (this: CiWorld) {
+    assert.equal(this.last.status, 1, this.last.stdout + this.last.stderr)
+  })
+}
 
 Then('main の実行が失敗する', function (this: CiWorld) {
   assert.equal(this.last.status, 1, this.last.stdout + this.last.stderr)
 })
 
 Then(/^失敗したテストスイートとして、`([\w:-]+)` が表示される$/, function (this: CiWorld, lane: string) {
-  assert.ok(this.last.stdout.split('\n').includes(`tests (${lane}): failure`), this.last.stdout)
+  const lines = this.last.stdout.split('\n')
+  assert.ok([lane, addedName(lane)].some(name => lines.includes(`tests (${name}): failure`)), this.last.stdout)
 })
 
 Then(/^実行されていないテストスイートとして、`([\w:-]+)` が表示される$/, function (this: CiWorld, lane: string) {

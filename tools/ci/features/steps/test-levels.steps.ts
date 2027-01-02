@@ -1,23 +1,30 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- パスは一時ディレクトリとリポの中 */
 import assert from 'node:assert/strict'
-import { copyFileSync, existsSync, readFileSync, symlinkSync } from 'node:fs'
+import { copyFileSync, cpSync, existsSync, readFileSync, rmSync, symlinkSync } from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
 import { pathToFileURL } from 'node:url'
 
 import { Given, Then, When } from '@cucumber/cucumber'
 
+import { runCiTests } from './ci-tests.ts'
 import type { CiWorld } from './world.ts'
-import { literal, PEELED, record, REPOSITORY, respondGit, workflowJob, workflowStep, writeFile } from './world.ts'
+import { DOUBLES, literal, PEELED, record, REPOSITORY, respondGit, workflowJob, workflowStep, writeFile } from './world.ts'
 
 const BASE = 'a'.repeat(40)
 const FAILED = 'c'.repeat(40)
 const HEAD = 'b'.repeat(40)
 const CUCUMBER = path.join(REPOSITORY, 'node_modules/@cucumber/cucumber/bin/cucumber.js')
-const PROJECT_FILES = ['tools/ci/project.json', 'tools/scenario-runs/project.json', 'plugins/pecot-tools/project.json', 'plugins/pecot-workflow/project.json']
+const PROJECT_FILES = ['tools/ci/project.json', 'tools/scenario-runs/project.json', 'plugins/pecot-tools/project.json', 'plugins/pecot-visual/project.json', 'plugins/pecot-workflow/project.json']
 const PROJECT_PATTERNS = '.claude/skills/project.json .githooks/project.json libs/*/project.json packages/*/project.json tools/*/project.json plugins/*/project.json'
+const BATS_FILE = 'tools/ci/tests/sample.bats'
+const SYSTEM_SCENARIO = 'システムテストのシナリオ'
+const MAIN_SCENARIO = 'システム統合テストのシナリオ'
+const ADDED_SCENARIO = '追加したシナリオ'
+const MAIN_TEST = 'main にあるシステム統合テスト'
+const ADDED_TEST = '追加したテスト (npm の実物)'
 // 呼び出し元の CI の job の変数で、結果が変わらないようにする
-const JOB_VARIABLES = ['NX_BASE', 'NX_HEAD', 'NO_PREV', 'PECOT_NX_LANE', 'PECOT_NX_CI', 'PECOT_CI_NX_CACHE', 'NX_SKIP_NX_CACHE', 'NX_SELF_HOSTED_REMOTE_CACHE_SERVER', 'NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN']
+const JOB_VARIABLES = ['PECOT_TEST_LEVELS', 'PECOT_ADDED_TESTS', 'PECOT_TEST_FEATURES_SCENARIOS', 'NX_BASE', 'NX_HEAD', 'NO_PREV', 'PECOT_NX_LANE', 'PECOT_NX_CI', 'PECOT_CI_NX_CACHE', 'NX_SKIP_NX_CACHE', 'NX_SELF_HOSTED_REMOTE_CACHE_SERVER', 'NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN']
 
 interface Workspace {
   readonly repository: string
@@ -42,8 +49,7 @@ function feature(scenarios: Readonly<Record<string, string>>): string {
 }
 
 // ci の cucumber.mjs の設定のうち、.feature と step 定義と出力だけを、試しのものに替える
-function writeCucumber(world: CiWorld, directory: string): void {
-  const { executed } = workspace(world)
+function writeCiCucumber(world: CiWorld, directory: string): void {
   const shared = pathToFileURL(path.join(REPOSITORY, 'tools/ci/features/cucumber.mjs')).href
   writeFile(path.join(directory, 'cucumber.mjs'), [
     `import shared from ${JSON.stringify(shared)}`,
@@ -51,6 +57,28 @@ function writeCucumber(world: CiWorld, directory: string): void {
     `export default { ...config, import: [${JSON.stringify(path.join(directory, 'steps.mjs'))}], paths: [${JSON.stringify(path.join(directory, '*.feature'))}], format: ['progress'] }`,
     '',
   ].join('\n'))
+  writeSteps(world, directory)
+}
+
+// プラグインの cucumber.mjs と同じく、profile を返す関数にする
+function writePluginCucumber(world: CiWorld, directory: string): void {
+  const levels = pathToFileURL(path.join(REPOSITORY, 'tools/scenario-runs/src/cucumber/test-levels.mjs')).href
+  writeFile(path.join(directory, 'cucumber.mjs'), [
+    `import { takeTestLevelTags } from ${JSON.stringify(levels)}`,
+    `export default () => ({ default: { import: [${JSON.stringify(path.join(directory, 'steps.mjs'))}], paths: [${JSON.stringify(path.join(directory, '*.feature'))}], tags: takeTestLevelTags(), format: ['progress'] } })`,
+    '',
+  ].join('\n'))
+  writeSteps(world, directory)
+}
+
+function bats(world: CiWorld, tests: readonly string[]): string {
+  const { executed } = workspace(world)
+  return ['# bats file_tags=feature:CI-WORKFLOW-RELEASE,system-integration', '', ...tests.flatMap(name => [`@test "${name}" {`, `    printf '%s\\n' "${name}" >> ${JSON.stringify(executed)}`, '}', ''])].join('\n')
+}
+
+// 実行したシナリオの名前を記録する step 定義
+function writeSteps(world: CiWorld, directory: string): void {
+  const { executed } = workspace(world)
   writeFile(path.join(directory, 'steps.mjs'), [
     'import { appendFileSync } from \'node:fs\'',
     'import { After, Given, Then, When } from \'@cucumber/cucumber\'',
@@ -60,6 +88,18 @@ function writeCucumber(world: CiWorld, directory: string): void {
     'Then(\'結果になる\', () => {})',
     '',
   ].join('\n'))
+}
+
+const FEATURES = [
+  { directory: 'tools/ci/features', prefix: 'CI-ALL-TEST' },
+  { directory: 'tools/scenario-runs/features', prefix: 'SCENARIO_RUNS-ALL-TEST' },
+  { directory: 'plugins/pecot-tools/features', prefix: 'PT-ALL-TEST' },
+  { directory: 'plugins/pecot-workflow/features', prefix: 'PW-ALL-TEST' },
+]
+
+// main にある .feature
+function mainFeature(prefix: string): string {
+  return feature({ [SYSTEM_SCENARIO]: `@system @${prefix}-001-001`, [MAIN_SCENARIO]: `@system-integration @${prefix}-001-002` })
 }
 
 // このリポの nx.json と、テストスイートを持つ project を、一時ディレクトリに作成する
@@ -76,7 +116,7 @@ function createWorkspace(world: CiWorld): string {
     writeFile(path.join(repository, file), JSON.stringify({ name, targets }))
   }
   const cucumber = `node ${CUCUMBER} --config features/cucumber.mjs`
-  const outside = 'node tools/scenario-runs/bin/test-features.mjs --project'
+  const outside = `node ${path.join(REPOSITORY, 'tools/scenario-runs/bin/test-features.mjs')} --project`
   project('tools/ci/project.json', 'ci', { 'test-features': commandTarget(`${cucumber} --tags 'not @github'`, ['{projectRoot}/bin/**/*', '{projectRoot}/features/**/*'], 'tools/ci') })
   project('tools/scenario-runs/project.json', 'scenario-runs', {
     'test-lib': commandTarget('echo test-lib', ['{projectRoot}/src/**/*'], 'tools/scenario-runs'),
@@ -84,12 +124,15 @@ function createWorkspace(world: CiWorld): string {
   })
   project('plugins/pecot-tools/project.json', 'pecot-tools', { 'test-features-aws': commandTarget(`${outside} pecot-tools`, ['{projectRoot}/cli/src/**/*', pickles('plugins/pecot-tools/features')], '.') })
   project('plugins/pecot-workflow/project.json', 'pecot-workflow', { 'test-features-github': commandTarget(`${outside} pecot-workflow`, ['{projectRoot}/cli/src/**/*', pickles('plugins/pecot-workflow/features')], '.') })
-  const both = feature({ システムテストのシナリオ: '@system', システム統合テストのシナリオ: '@system-integration' })
-  writeFile(path.join(repository, 'tools/ci/features/sample.feature'), both)
-  writeFile(path.join(repository, 'tools/scenario-runs/features/sample.feature'), both)
-  writeFile(path.join(repository, 'plugins/pecot-tools/features/sample.feature'), both)
-  writeFile(path.join(repository, 'plugins/pecot-workflow/features/sample.feature'), both)
-  writeCucumber(world, path.join(repository, 'tools/ci/features'))
+  project('plugins/pecot-visual/project.json', 'pecot-visual', { 'test-release': { ...commandTarget(`bash tools/ci/src/test_report/bats/run.sh ${BATS_FILE}`, ['{projectRoot}/cli/**/*'], '.'), metadata: { systemIntegrationTests: [BATS_FILE] } } })
+  for (const { directory, prefix } of FEATURES) writeFile(path.join(repository, directory, 'sample.feature'), mainFeature(prefix))
+  writeCiCucumber(world, path.join(repository, 'tools/ci/features'))
+  writePluginCucumber(world, path.join(repository, 'plugins/pecot-tools/features'))
+  writePluginCucumber(world, path.join(repository, 'plugins/pecot-workflow/features'))
+  writeFile(path.join(repository, BATS_FILE), bats(world, [MAIN_TEST]))
+  for (const name of ['bats', 'allure-result.sh']) cpSync(path.join(REPOSITORY, 'tools/ci/src/test_report', name), path.join(repository, 'tools/ci/src/test_report', name), { recursive: true })
+  symlinkSync(path.join(DOUBLES, 'parallel.sh'), path.join(world.subdirectory('parallel-bin'), 'parallel'))
+  world.prependPath(path.join(world.directory, 'parallel-bin'))
   for (const file of ['tools/ci/bin/tool.sh', 'tools/scenario-runs/src/index.ts', 'plugins/pecot-tools/cli/src/index.ts', 'plugins/pecot-workflow/cli/src/index.ts']) writeFile(path.join(repository, file), 'v1\n')
   Object.assign(world.environment, {
     NX_DAEMON: 'false',
@@ -124,10 +167,29 @@ function changedBetween(world: CiWorld, base: string, head: string, files: reado
     ...Object.fromEntries(['plugins/pecot-tools/features', 'plugins/pecot-workflow/features'].map(directory => [
       `diff --name-only --no-renames -z ${base} ${head} -- ${directory}`, [{ stdout: features.filter(file => file.startsWith(`${directory}/`)).map(file => `${file}\0`).join('') }],
     ])),
+    [`diff --name-only --no-renames -z ${base} ${head}`]: [{ stdout: listed }],
     'remote -v': [{}],
     '--version': [{ stdout: 'git version 2.54.0\n' }],
     'hash-object pnpm-lock.yaml': [{ status: 128 }],
   })
+}
+
+// PR が変更した後のファイルを、作業ツリーと head の commit に配置する。undefined は、ファイルが無いことを表す
+function changeFiles(world: CiWorld, files: Readonly<Record<string, string | undefined>>): void {
+  changedBetween(world, BASE, HEAD, Object.keys(files))
+  const { repository } = workspace(world)
+  const shown = (content: string | undefined): { stdout: string } | { status: number } => (content === undefined ? { status: 128 } : { stdout: content })
+  for (const [file, after] of Object.entries(files)) {
+    const absolute = path.join(repository, file)
+    const before = existsSync(absolute) ? readFileSync(absolute, 'utf8') : undefined
+    respondGit(world, { [`show ${BASE}:${file}`]: [shown(before)], [`show ${HEAD}:${file}`]: [shown(after)] })
+    if (after === undefined) rmSync(absolute)
+    else writeFile(absolute, after)
+  }
+}
+
+function mainFile(world: CiWorld, file: string): string {
+  return readFileSync(path.join(createWorkspace(world), file), 'utf8')
 }
 
 // ワークフローの job が指定する、実行するテストレベル
@@ -164,17 +226,14 @@ for (const step of ['PR が、CI の処理を変更している', 'CI の処理�
 
 Given(literal('`ci:test-features` に、システムテストのシナリオとシステム統合テストのシナリオがある'), function (this: CiWorld) {
   const source = readFileSync(path.join(workspace(this).repository, 'tools/ci/features/sample.feature'), 'utf8')
-  assert.deepEqual(source.match(/@[\w-]+/g), ['@system', '@system-integration'])
+  assert.deepEqual(source.match(/@system[\w-]*/g), ['@system', '@system-integration'])
 })
 
 Given(literal('PR が、`pecot-workflow:test-features-github` のシステム統合テストのシナリオを 1 つだけ変更している'), function (this: CiWorld) {
   const file = 'plugins/pecot-workflow/features/sample.feature'
-  changedBetween(this, BASE, HEAD, [file])
-  const before = readFileSync(path.join(workspace(this).repository, file), 'utf8')
+  const before = mainFile(this, file)
   const start = before.indexOf('@system-integration')
-  const after = before.slice(0, start) + before.slice(start).replace('結果になる', '変更後の結果になる')
-  writeFile(path.join(workspace(this).repository, file), after)
-  respondGit(this, { [`show ${BASE}:${file}`]: [{ stdout: before }], [`show ${HEAD}:${file}`]: [{ stdout: after }] })
+  changeFiles(this, { [file]: before.slice(0, start) + before.slice(start).replace('結果になる', '変更後の結果になる') })
   this.values.set('BASE', BASE)
 })
 
@@ -198,14 +257,65 @@ Given('その後に、pecot-tools のソースコードだけを変更した com
   changedBetween(this, BASE, HEAD, ['tools/ci/bin/tool.sh', 'plugins/pecot-tools/cli/src/index.ts'])
 })
 
-for (const { workflow, step } of [
-  { workflow: 'ci.yml', step: 'GitHub が、PR のテストスイートの実行を開始する' },
-  { workflow: 'system-integration.yml', step: 'GitHub が、main のテストスイートの実行を開始する' },
+for (const { lane, directory } of [
+  { lane: 'pecot-workflow:test-features-github', directory: 'plugins/pecot-workflow/features' },
+  { lane: 'pecot-tools:test-features-aws', directory: 'plugins/pecot-tools/features' },
 ]) {
-  When(step, function (this: CiWorld) {
-    runCommand(this, 'tools/ci/bin/run-affected-tests.sh', { ...selection(workflow, 'tests'), PRE_COMMIT_TO_REF: HEAD })
+  Given(literal(`main に、\`${lane}\` のシステム統合テストのシナリオがある`), function (this: CiWorld) {
+    assert.ok(mainFile(this, `${directory}/sample.feature`).includes(`Scenario: ${MAIN_SCENARIO}`))
   })
 }
+
+Given(literal('main に、`ci:test-features` のシステムテストのシナリオがある'), function (this: CiWorld) {
+  assert.ok(mainFile(this, 'tools/ci/features/sample.feature').includes(`Scenario: ${SYSTEM_SCENARIO}`))
+})
+
+Given(literal('main に、`pecot-visual:test-release` のシステム統合テストの bats のファイルがある'), function (this: CiWorld) {
+  assert.ok(mainFile(this, BATS_FILE).includes(`@test "${MAIN_TEST}"`))
+})
+
+// 別の .feature に移動したシナリオには、移動先の識別子を付与し直す
+Given(literal('PR が、そのシナリオを、ほかの `.feature` に移動している'), function (this: CiWorld) {
+  const directory = 'plugins/pecot-workflow/features'
+  changeFiles(this, {
+    [`${directory}/sample.feature`]: feature({ [SYSTEM_SCENARIO]: '@system @PW-ALL-TEST-001-001' }),
+    [`${directory}/moved.feature`]: feature({ [MAIN_SCENARIO]: '@system-integration @PW-ALL-COMMON-001-001' }),
+  })
+})
+
+for (const { step, directory, prefix, prMain } of [
+  { step: 'PR が、`pecot-workflow:test-features-github` に、システム統合テストのシナリオを 1 つ追加している', directory: 'plugins/pecot-workflow/features', prefix: 'PW-ALL-TEST', prMain: '' },
+  { step: 'マージキューの PR が、`pecot-tools:test-features-aws` に、システム統合テストのシナリオを 1 つ追加している', directory: 'plugins/pecot-tools/features', prefix: 'PT-ALL-TEST', prMain: BASE },
+  // find-pr-ci-base.sh は、fork の PR の CI の実行を出力しない
+  { step: 'マージキューの fork の PR が、`pecot-workflow:test-features-github` に、システム統合テストのシナリオを 1 つ追加している', directory: 'plugins/pecot-workflow/features', prefix: 'PW-ALL-TEST', prMain: '' },
+]) {
+  Given(literal(step), function (this: CiWorld) {
+    const added = feature({ [ADDED_SCENARIO]: `@system-integration @${prefix}-001-003` }).split('\n').slice(2).join('\n')
+    changeFiles(this, { [`${directory}/sample.feature`]: `${mainFile(this, `${directory}/sample.feature`)}\n${added}` })
+    this.values.set('PR_MAIN', prMain)
+  })
+}
+
+Given('PR が、その bats のファイルに、テストを 1 つ追加している', function (this: CiWorld) {
+  changeFiles(this, { [BATS_FILE]: bats(this, [MAIN_TEST, ADDED_TEST]) })
+})
+
+Given('PR が、そのシナリオのテストレベルを、システム統合テストに変更している', function (this: CiWorld) {
+  const file = 'tools/ci/features/sample.feature'
+  changeFiles(this, { [file]: mainFile(this, file).replace('@system ', '@system-integration ') })
+})
+
+When('GitHub が、PR のテストスイートの実行を開始する', function (this: CiWorld) {
+  runCiTests(this, { event: 'pull_request', base: BASE, head: HEAD, prMain: '', cwd: workspace(this).repository })
+})
+
+When('GitHub が、マージキューのテストスイートの実行を開始する', function (this: CiWorld) {
+  runCiTests(this, { event: 'merge_group', base: BASE, head: HEAD, prMain: this.value('PR_MAIN'), cwd: workspace(this).repository })
+})
+
+When('GitHub が、main のテストスイートの実行を開始する', function (this: CiWorld) {
+  runCommand(this, 'tools/ci/bin/run-affected-tests.sh', { ...selection('system-integration.yml', 'tests'), PRE_COMMIT_TO_REF: HEAD })
+})
 
 for (const { workflow, step } of [
   { workflow: 'ci.yml', step: 'GitHub が、PR で実行するテストスイートの選択を開始する' },
@@ -218,11 +328,26 @@ for (const { workflow, step } of [
   })
 }
 
-for (const name of ['システムテストのシナリオ', 'システム統合テストのシナリオ']) {
-  Then(`${name}が実行される`, function (this: CiWorld) {
+for (const { step, name } of [
+  { step: 'システムテストのシナリオ', name: SYSTEM_SCENARIO },
+  { step: 'システム統合テストのシナリオ', name: MAIN_SCENARIO },
+  { step: '追加したシナリオ', name: ADDED_SCENARIO },
+  { step: '変更したシナリオ', name: SYSTEM_SCENARIO },
+  { step: '追加したテスト', name: ADDED_TEST },
+]) {
+  Then(`${step}が実行される`, function (this: CiWorld) {
     assert.ok(executed(this).includes(name), this.last.stdout)
   })
-  Then(`${name}が実行されない`, function (this: CiWorld) {
+}
+
+for (const { step, name } of [
+  { step: 'システムテストのシナリオ', name: SYSTEM_SCENARIO },
+  { step: 'システム統合テストのシナリオ', name: MAIN_SCENARIO },
+  { step: 'main にあるシステム統合テストのシナリオ', name: MAIN_SCENARIO },
+  { step: '移動したシナリオ', name: MAIN_SCENARIO },
+  { step: 'main にあるシステム統合テスト', name: MAIN_TEST },
+]) {
+  Then(`${step}が実行されない`, function (this: CiWorld) {
     assert.ok(!executed(this).includes(name), this.last.stdout)
   })
 }
