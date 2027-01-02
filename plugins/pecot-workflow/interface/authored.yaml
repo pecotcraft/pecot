@@ -98,6 +98,8 @@ entries:
         when: '`reads` に渡した値が、公式の GitHub MCP のツールの結果の形と違います。'
       - kind: invalid-input
         when: '引数の形が誤っています。'
+      - kind: config-invalid
+        when: '読み取れない設定ファイルがあります。'
       - kind: project-root-not-found
         when: 'プロジェクトのルートを決められません。'
       - kind: git-unresolved
@@ -131,7 +133,7 @@ entries:
     arguments:
       method: '`create` です。公式の `issue_write` の `method` と同じです。既存の Issue の書き換えは受け付けません。'
       issues: 'Issue ごとの値の配列です。一括で作る Issue は、書く順に渡します。`issue_write` の引数に、pecot の `kind`・`key`・`blocked_by`・`project_fields` を足した形です。`type`・`assignees`・`milestone`・`issue_fields` の値と、本文の書き方は確認しません。'
-      project: '使うプロジェクトの設定の名前です。`.pecot/config/projects` の下のファイル名から `.json` を除いたものです。省くと、作り先のリポを含む設定を使います。2 つ以上あるときは、その中のアクティブなプロジェクトを使います。'
+      project: '使うプロジェクトの設定の名前です。`.pecot/config/projects` の下のファイル名から `.json` を除いたものです。省くと、作り先のリポを含む設定を使います。2 つ以上あるときは、その中のアクティブなプロジェクトを使います。Epic の作り先も省いたときは、作業中のリポジトリを含む設定を使います。'
       reads: '項目の確認に要る、公式の MCP の読み取りの結果です。親 Epic と sub-issue の全ページ・前提の Issue とカード・前提を閉じる PR・ボードの欄を、結果のまま渡します。前提をマージした PR の base が開発ブランチでないときは、base のブランチの `list_pull_requests` の結果を `branch_pull_requests` に渡します。'
     constraints: []
     stdin: none
@@ -149,6 +151,8 @@ entries:
         when: '`reads` に渡した値が、公式の GitHub MCP のツールの結果の形と違います。'
       - kind: invalid-input
         when: '引数の形が誤っています。`method` が `create` でないときや、`issues` が空のときを含みます。'
+      - kind: config-invalid
+        when: '読み取れない設定ファイルがあります。'
       - kind: project-root-not-found
         when: 'プロジェクトのルートを決められません。'
       - kind: git-unresolved
@@ -397,6 +401,8 @@ entries:
         when: '`develop_branch` が未設定です。'
       - kind: invalid-input
         when: '引数の形が誤っています。`method` が `create`・`update` でないときを含みます。'
+      - kind: config-invalid
+        when: '読み取れない設定ファイルがあります。'
       - kind: project-root-not-found
         when: 'プロジェクトのルートを決められません。'
       - kind: other
@@ -473,6 +479,8 @@ entries:
         when: 'スタックし直しが衝突しました。`continue` の後に、また衝突したときも含みます。`detail` が、衝突を解く手順と、`continue`・`abort` の呼び出しを案内します。スタックし直しで削除するコミットのうち、マージ済みかを確認できないものも示します。'
       - kind: invalid-input
         when: '`continue` と `abort` を同時に渡したか、途中のスタックし直しが無いのに `continue`・`abort` を渡しました。利用者が開始した rebase の途中のときと、スタックしたブランチで `reads.pull_requests` が無いとき、ほかの引数の誤りも含みます。親 PR のマージ先か、前提の Issue の無い記録のブランチが削除され、そのブランチの PR が `reads.pull_requests` に無いときも同じです。マージ済みの PR の `head.sha` が必要なのに、読み取りの結果に無いときも含みます。'
+      - kind: config-invalid
+        when: '読み取れない設定ファイルがあります。'
       - kind: project-root-not-found
         when: 'プロジェクトのルートを決められません。'
       - kind: other
@@ -787,6 +795,8 @@ entries:
         when: '`reads` に渡した値が、公式の GitHub MCP のツールの結果の形と違います。'
       - kind: invalid-input
         when: '`pr_ref` の形が誤っているか、`reads.pull_request` が `pr_ref` の PR でないか、ほかの引数の誤りがあります。'
+      - kind: config-invalid
+        when: '読み取れない設定ファイルがあります。'
       - kind: project-root-not-found
         when: 'プロジェクトのルートを決められません。'
       - kind: git-unresolved
@@ -881,6 +891,8 @@ entries:
     exit_status:
       - kind: invalid-input
         when: '知らない引数や、実在しない `directory` など、引数の誤りです。'
+      - kind: config-invalid
+        when: '読み取れない設定ファイルがあります。'
       - kind: project-root-not-found
         when: 'プロジェクトのルートを決められません。'
       - kind: git-unresolved

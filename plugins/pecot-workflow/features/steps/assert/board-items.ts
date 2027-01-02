@@ -275,7 +275,10 @@ async function judge(world: World, omitted: Omitted = {}, numbers?: readonly num
     ],
     blocked_by: omitted.blockedBy === true ? [] : targets.map(card => blockedByRead(board, card)),
     pull_requests: pullRequests,
-    branch_pull_requests: [...board.unmergedBranches, ...branchPullRequests.keys()].map(branch => ({ repository: REPOSITORY, branch, result: [] })),
+    branch_pull_requests: [
+      ...board.unmergedBranches.map(branch => ({ repository: REPOSITORY, branch, result: [] })),
+      ...Array.from(branchPullRequests, ([branch, result]) => ({ repository: REPOSITORY, branch, result })),
+    ],
   } } }])
 }
 
