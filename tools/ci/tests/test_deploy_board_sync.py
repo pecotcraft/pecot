@@ -273,7 +273,7 @@ else:
 
 @allure.title("閉じた直後の Issue が一覧に残っていても、失敗の Issue を新しく作成する")
 def test_closed_issue_in_stale_list_is_ignored(tmp_path: Path) -> None:
-    """閉じた Issue が一覧に残るときの、`notify-board-sync-deploy.sh` のテストです。GitHub の一覧は数秒遅れて更新されます。閉じた Issue にコメントすると、管理者が失敗に気付けません。そのため、新しい Issue を作成することを確認します。"""
+    """閉じた Issue が開いている Issue の一覧に残るときの、`notify-board-sync-deploy.sh` のテストです。一覧の Issue が既に閉じている場合に、その Issue にコメントせず、失敗の Issue を新しく作成することを確認します。"""
     with given_step("閉じた Issue が、開いている Issue の一覧に残っている"):
         log = tmp_path / "gh.json"
     with when_step("失敗の結果を渡して、notify-board-sync-deploy.sh を実行する"):
