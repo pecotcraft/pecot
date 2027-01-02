@@ -218,8 +218,9 @@ export function remoteRepository(cwd: string | undefined, remote: string): Remot
   }
 }
 
-// 端末で尋ねさせない。ssh は GIT_SSH_COMMAND で BatchMode にすると利用者の GIT_SSH と core.sshCommand を上書きするので、askpass を失敗させる
-export const NON_INTERACTIVE_GIT: Readonly<Record<string, string>> = { GIT_TERMINAL_PROMPT: '0', SSH_ASKPASS: 'false', SSH_ASKPASS_REQUIRE: 'force' }
+// 端末と askpass で尋ねさせない。空文字の GIT_ASKPASS は、利用者の GIT_ASKPASS と core.askPass の両方を無効にする。
+// ssh は GIT_ASKPASS を読まない。GIT_SSH_COMMAND で BatchMode にすると利用者の GIT_SSH と core.sshCommand を上書きするので、SSH_ASKPASS を失敗させる
+export const NON_INTERACTIVE_GIT: Readonly<Record<string, string>> = { GIT_TERMINAL_PROMPT: '0', GIT_ASKPASS: '', SSH_ASKPASS: 'false', SSH_ASKPASS_REQUIRE: 'force' }
 
 // fetch は、認証の入力を待たずに、この時間で諦める
 export const REMOTE_TIMEOUT_MILLISECONDS = 60_000

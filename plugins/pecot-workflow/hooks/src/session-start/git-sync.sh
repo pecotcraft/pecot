@@ -17,8 +17,8 @@ sync_repository() {
     git -C "$root" diff --quiet 2>/dev/null && git -C "$root" diff --staged --quiet 2>/dev/null || return 0
     branch=$(git -C "$root" branch --show-current 2>/dev/null)
 
-    # 認証の入力を待ってセッションの開始を止めないように、HTTPS と SSH の入力を無効にする
-    if output=$(cd "$root" && GIT_TERMINAL_PROMPT=0 GIT_SSH_COMMAND="${GIT_SSH_COMMAND:-ssh} -o BatchMode=yes" git pull 2>&1 </dev/null); then
+    # 認証の入力を待ってセッションの開始を止めないように、HTTPS と SSH の入力を無効にする。空文字の GIT_ASKPASS は core.askPass も無効にする
+    if output=$(cd "$root" && GIT_TERMINAL_PROMPT=0 GIT_ASKPASS='' GIT_SSH_COMMAND="${GIT_SSH_COMMAND:-ssh} -o BatchMode=yes" git pull 2>&1 </dev/null); then
         hook_message note "synced the branch with the remote (branch: $branch): $root"
     else
         printf '%s\n' "$output" >&2

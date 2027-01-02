@@ -134,7 +134,7 @@ Given('remote の URL が、存在しないリポジトリを指している', f
   const missing = path.join(state.root, 'no-such-remote.git')
   attachRemote(state, 'リポジトリ')
   git(state, repository, 'remote', 'set-url', 'origin', missing)
-  state.places.set('存在しないリポジトリ', missing)
+  state.places.set('接続できない remote', missing)
 })
 
 Given(/^リポジトリで、ブランチ `([\w/-]+)` がチェックアウトされている$/u, function (this: World, branch: string) {
@@ -230,7 +230,7 @@ Then(/^リポジトリで、`git pull` が(実行されない| 1 回実行され
 
 Then('remote に接続できなかった理由が出力される', function (this: World) {
   const state = stateOf(this)
-  if (!state.stderr.includes('fatal:') || !state.stderr.includes(placeOf(state, '存在しないリポジトリ'))) throw new Error(`標準エラー: ${state.stderr}`)
+  if (!state.stderr.includes('fatal:') || !state.stderr.includes(placeOf(state, '接続できない remote'))) throw new Error(`標準エラー: ${state.stderr}`)
 })
 
 Then('git の追跡していないファイルの一覧に、`.pecot\\/config\\/hooks-config.json` が表示される', function (this: World) {

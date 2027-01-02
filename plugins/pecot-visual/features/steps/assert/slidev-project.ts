@@ -61,7 +61,7 @@ export function useBuiltServer(world: AssertWorld, environment: Readonly<Record<
 }
 
 // readOnly の中には、root でも、組み立て用のディレクトリを作成できない
-function useInProcessServer(world: AssertWorld, readOnly?: string): void {
+export function useInProcessServer(world: AssertWorld, readOnly?: string): void {
   mkdirSync(world.childCwd, { recursive: true })
   const tool = slideCreateTool(() => ({
     ...slideCreateDefaultDependencies(),
