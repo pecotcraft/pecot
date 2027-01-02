@@ -159,6 +159,16 @@ describe('forwardRequest', () => {
     })
   })
 
+  it('名前に URL の区切りの文字を含む variable の作成の再送に 409 が返ると、名前をエンコードした URL から登録済みの値を読む', async () => {
+    await explains('要求を GitHub に転送する関数のテストです。受信した名前に URL の区切りの文字が含まれていても、variable の URL 以外に要求を送信しないことを確認します。')
+    const sent: string[] = []
+    const send = givenStepSync('作成の完了の後に 502 を返す GitHub がある', () => fetchOf(sent, [{ status: 502 }, { status: 409 }, { status: 404 }]))
+    await whenStep('forwardRequest を呼び出す', () => forwardRequest({ ...CREATE, body: JSON.stringify({ name: '../secrets?a=b', value: 'v1' }) }, { fetch: send, sleep: noWait }))
+    thenStepSync('区切りの文字をエンコードした URL に送信する', () => {
+      expect(sent.at(-1)).toBe(`GET ${VARIABLES}/..%2Fsecrets%3Fa%3Db`)
+    })
+  })
+
   it('variable の作成の最初の要求に 409 が返ると、値を読まずに 409 を返す', async () => {
     await explains('要求を GitHub に転送する関数のテストです。前から登録されている variable を、作成できたと判定しないことを確認します。')
     const sent: string[] = []
