@@ -22,6 +22,8 @@ import { setupServer } from './visual.js'
 const FIXTURE_THEME = path.join(CLI_ROOT, 'tests', 'fixtures', 'themes', 'with-declaration')
 const DOUBLED_URL = 'https://git.example.com/team/theme.git'
 const TAGS = ['v1.0.0', 'v1.0.1', 'v2.0.0']
+export const USERNAME = 'octocat'
+export const PASSWORD = 'correct-password'
 
 function fetchOf(tag: string): string {
   return `-c advice.detachedHead=false fetch -q --depth 1 ${DOUBLED_URL} refs/tags/${tag}`
@@ -123,15 +125,18 @@ Given('テーマのリポジトリが認証を要求する', function (this: Ass
 })
 
 /**
-認証情報の無い要求に 401 を返す HTTPS のサーバを、テーマのリポジトリにする。git は実物を使う
+ユーザー名とパスワードを要求する HTTPS のサーバを起動し、サーバの URL を返す。正しい認証の情報を受信すると、ブランチの無いリポジトリとして応答する。
+git は実物を使う
 */
-export async function placeUnauthorizedRepository(world: AssertWorld): Promise<void> {
+async function startCredentialServer(world: AssertWorld): Promise<string> {
   mkdirSync(world.childCwd, { recursive: true })
   const key = path.join(world.runDirectory, 'server-key.pem')
   const certificate = path.join(world.runDirectory, 'server-certificate.pem')
   execFileSync('openssl', ['req', '-x509', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:prime256v1', '-nodes', '-days', '1', '-subj', '/CN=localhost', '-addext', 'subjectAltName=DNS:localhost', '-keyout', key, '-out', certificate], { stdio: 'pipe' })
-  const server = createServer({ key: readFileSync(key), cert: readFileSync(certificate) }, (_request, response) => {
-    response.writeHead(401, { 'WWW-Authenticate': 'Basic realm="theme"' }).end()
+  const expected = `Basic ${Buffer.from(`${USERNAME}:${PASSWORD}`).toString('base64')}`
+  const server = createServer({ key: readFileSync(key), cert: readFileSync(certificate) }, (request, response) => {
+    if (request.headers.authorization === expected) response.writeHead(200, { 'Content-Type': 'text/plain' }).end()
+    else response.writeHead(401, { 'WWW-Authenticate': 'Basic realm="theme"' }).end()
   })
   await new Promise<void>((resolve) => {
     server.listen(0, '127.0.0.1', resolve)
@@ -143,8 +148,28 @@ export async function placeUnauthorizedRepository(world: AssertWorld): Promise<v
   })
   const address = server.address()
   if (address === null || typeof address === 'string') throw new Error('HTTPS のサーバのポートを取得できませんでした')
-  setThemeUrl(world, `https://localhost:${String(address.port)}/team/theme.git`)
   setupServer(world, { environment: { ...DIRECT_CONNECTION, GIT_SSL_CAINFO: certificate } })
+  return `https://localhost:${String(address.port)}`
+}
+
+/**
+認証情報の無い要求に 401 を返す HTTPS のサーバを、テーマのリポジトリにする。リポジトリの URL を返す
+*/
+export async function placeUnauthorizedRepository(world: AssertWorld): Promise<string> {
+  const url = `${await startCredentialServer(world)}/team/theme.git`
+  setThemeUrl(world, url)
+  return url
+}
+
+/**
+認証情報の無い要求に 401 を返す HTTPS のサーバの git のリポジトリを、テーマの依存にする。依存のリポジトリの URL を返す
+*/
+export async function placeUnauthorizedDependency(world: AssertWorld, tag: string): Promise<string> {
+  const url = `${await startCredentialServer(world)}/team/dependency.git`
+  placeThemeTags(world, [tag], (theme) => {
+    edit(path.join(theme, 'package.json'), text => text.replace('"dependencies": {', () => `"dependencies": {\n    "pecot-test-private-dependency": "git+${url}#v1.0.0",`))
+  })
+  return url
 }
 
 Given('テーマのリポジトリの HTTPS のサーバが、認証情報の無い要求に 401 を返す', async function (this: AssertWorld) {

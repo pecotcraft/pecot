@@ -15,7 +15,7 @@ import { doublesOf, hasDoubles } from './doubles.js'
 import type { Doubles } from './doubles.js'
 
 const PLUGIN = path.resolve(import.meta.dirname, '../../..')
-const INHERITED = /^(?:GIT_|CLAUDE_|PECOT_|PLUGIN_|XDG_CONFIG_HOME$)/u
+const INHERITED = /^(?:GIT_|GCM_|CLAUDE_|PECOT_|PLUGIN_|XDG_CONFIG_HOME$)/u
 
 export interface HookState {
   root: string
