@@ -36,6 +36,15 @@ function blobOf(repository: TemporaryRepository, file: string): string {
 }
 
 describe('git', () => {
+  it('commit した直後の作業ツリーのファイルは、commit したファイルと同じになる', async () => {
+    await explains('作業ツリーのファイルの一覧のテストです。commit の後に変更が無い場合に、commit したファイルだけを返すことを確認します。')
+    const repository = givenStepSync('リポに、commit していない変更が無い', repositoryWithFiles)
+    const files = whenStepSync('作業ツリーのファイルを求める', () => repositoryFiles(repository.root))
+    thenStepSync('commit したファイルだけを返す', () => {
+      expect(files.toSorted(byCodePoint)).toEqual(['.gitignore', 'changed.md', 'deleted.md', 'dir/name with space.md', 'kept.md'])
+    })
+  })
+
   it('作業ツリーのファイルは、無視するもの・リンクを除き、消したものと未追跡のものを含む', async () => {
     await explains('作業ツリーのファイルの一覧のテストです。未追跡・無視・シンボリックリンク・消したファイルがある場合に、無視するファイルとリンクを除き、消したファイルと未追跡のファイルを含めて返すことを確認します。')
     const repository = givenStepSync('リポに未追跡・無視・リンク・消したファイルがある', () => {

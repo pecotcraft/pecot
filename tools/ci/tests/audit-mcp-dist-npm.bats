@@ -131,6 +131,17 @@ read_mock_requests() {
     assert_equal "$(record_field runtime.total)" "3"
 }
 
+@test "監査先に接続できないと、監査未実施として中止する" {
+    explains "接続を拒否する監査先で監査するテストです。終了コード 1 で、監査未実施として中止することを確認します。"
+    given_step "接続を拒否する監査先がある"
+    when_step "配布ツリーと永続層を監査する"
+    run_audit --dist="$(new_dist added)" --runtime-dist="$(new_runtime_dist added)" --exceptions="$EXC_EMPTY" \
+        --plans-dir="$PLANS_PECOTV" --registry="$CLOSED_REGISTRY"
+    then_step "終了コード 1 で、監査未実施として中止する"
+    assert_failure 1
+    assert_stderr --partial "監査未実施のため中止"
+}
+
 @test "監査先が応答しないと、--timeout の秒数で打ち切って監査未実施として中止する" {
     explains "接続を受けて応答を返さない監査先に、\`--timeout=3\` を付けて監査するテストです。6 秒以内に終了コード 1 で打ち切り、待ち上限の秒数を示して中止することを確認します。"
     given_step "接続を受けて応答を返さない監査先がある"
