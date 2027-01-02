@@ -135,37 +135,29 @@ Feature: テストレポート
       Then pecot-coordinator のテストの結果が、0.7.0 の結果になる
 
   @CI-WORKFLOW-TEST_REPORT-010
-  Rule: テストレポートは、すべてのテストの結果を、製品・種類・機能の階層で表示する
+  Rule: テストレポートは、機能のテストの結果を、製品の「機能別」に、種類と機能の識別子の階層で表示する
 
     @component-integration @CI-WORKFLOW-TEST_REPORT-010-001
-    Scenario: pecot-coordinator の `c-start` のシナリオとスキルの書式のテストの結果があると、それぞれの機能の下に表示する
+    Scenario: pecot-coordinator の `c-start` のシナリオとスキルの共通ルールのテストの結果があると、どちらも「機能別」の「スキル」に表示する
       Given pecot-coordinator の `PC-SKILL-START` に、シナリオの結果が 1 件ある
       And pecot-coordinator に、機能 `PC-SKILL-COMMON` を指定したテストの結果が 1 件ある
       When 開発者が、テストレポートを作成する
-      Then シナリオの結果が、pecot-coordinator の「スキル」の `PC-SKILL-START` の下に表示される
-      And テストの結果が、pecot-coordinator の「スキル」の `PC-SKILL-COMMON` の下に表示される
-
-    @component-integration @CI-WORKFLOW-TEST_REPORT-010-002
-    Scenario: pecot-workflow と pecot-visual に信頼性のテストの結果があると、それぞれの製品の「全体」の下に表示する
-      Given pecot-workflow に、機能 `PW-ALL-RELIABILITY` を指定したテストの結果が 1 件ある
-      And pecot-visual の `PV-ALL-RELIABILITY` に、シナリオの結果が 1 件ある
-      When 開発者が、テストレポートを作成する
-      Then pecot-workflow の「全体」の `PW-ALL-RELIABILITY` に、pecot-workflow の結果だけが表示される
-      And pecot-visual の「全体」の `PV-ALL-RELIABILITY` に、pecot-visual の結果だけが表示される
+      Then シナリオの結果が、pecot-coordinator の「機能別」の「スキル」にある `PC-SKILL-START` の下に表示される
+      And テストの結果が、pecot-coordinator の「機能別」の「スキル」にある `PC-SKILL-COMMON` の下に表示される
 
     @component-integration @CI-WORKFLOW-TEST_REPORT-010-004
     Scenario: `pr_check` に、テスト環境に接続するシナリオと、接続しないシナリオの結果があると、1 つの `PW-MCP-PR_CHECK` の下に表示する
       Given 機能 `pr_check` に、テスト環境に接続するシナリオの結果が 1 件ある
       And 機能 `pr_check` に、テスト環境に接続しないシナリオの結果が 1 件ある
       When 開発者が、テストレポートを作成する
-      Then 2 件の結果が、pecot-workflow の「コネクタ」にある 1 つの `PW-MCP-PR_CHECK` の下に表示される
+      Then 2 件の結果が、pecot-workflow の「機能別」の「コネクタ」にある 1 つの `PW-MCP-PR_CHECK` の下に表示される
 
     @component-integration @CI-WORKFLOW-TEST_REPORT-010-008
     Scenario: `issue_check` のシナリオの結果と workflow-core のテストの結果があると、1 つの `PW-MCP-ISSUE_CHECK` の下に表示する
       Given pecot-workflow の `issue_check` に、シナリオの結果が 1 件ある
       And workflow-core に、機能 `PW-MCP-ISSUE_CHECK` を指定したテストの結果が 1 件ある
       When 開発者が、テストレポートを作成する
-      Then pecot-workflow の「コネクタ」の下に、`PW-MCP-ISSUE_CHECK` が 1 つだけ表示される
+      Then pecot-workflow の「機能別」の「コネクタ」の下に、`PW-MCP-ISSUE_CHECK` が 1 つだけ表示される
       And 2 件の結果が、どちらもその下に表示される
       And 一覧の最上位に、workflow-core が表示されない
       And テストのファイルのパスと関数の名前が、一覧に表示されない
@@ -174,21 +166,15 @@ Feature: テストレポート
     Scenario: pecot-tools の公開のテストがリリースの動作を確認すると、ci の `CI-WORKFLOW-RELEASE` の下に表示する
       Given pecot-tools に、機能 `CI-WORKFLOW-RELEASE` を指定したテストの結果が 1 件ある
       When 開発者が、テストレポートを作成する
-      Then テストの結果が、ci の「ワークフロー」の `CI-WORKFLOW-RELEASE` の下に表示される
+      Then テストの結果が、ci の「機能別」の「ワークフロー」にある `CI-WORKFLOW-RELEASE` の下に表示される
       And pecot-tools の下に、そのテストの結果が表示されない
 
     @component-integration @CI-WORKFLOW-TEST_REPORT-010-010
-    Scenario: sandbox-check スキルのテストの結果があると、開発スキルの `DEV_SKILLS-SKILL-SANDBOX_CHECK` の下に表示する
+    Scenario: 開発スキルに sandbox-check スキルのテストの結果だけがあると、「機能別」だけを表示する
       Given pecot-workflow に、機能 `DEV_SKILLS-SKILL-SANDBOX_CHECK` を指定したテストの結果が 1 件ある
       When 開発者が、テストレポートを作成する
-      Then テストの結果が、開発スキルの「スキル」の `DEV_SKILLS-SKILL-SANDBOX_CHECK` の下に表示される
-
-    @component-integration @CI-WORKFLOW-TEST_REPORT-010-011
-    Scenario: pecot-workflow と workflow-core のテストが 1 件ずつ失敗すると、失敗の分類で、1 つの pecot-workflow の下に表示する
-      Given pecot-workflow と workflow-core に、pecot-workflow の機能を指定した、重大度が同じテストの失敗の結果が 1 件ずつある
-      When 開発者が、テストレポートを作成する
-      Then 失敗の分類の「製品の不具合」に、pecot-workflow が 1 つだけ表示される
-      And 2 件の結果が、その下に表示される
+      Then 開発スキルの下に、「機能別」だけが表示される
+      And テストの結果が、開発スキルの「機能別」の「スキル」にある `DEV_SKILLS-SKILL-SANDBOX_CHECK` の下に表示される
 
   @CI-WORKFLOW-TEST_REPORT-011
   Rule: テストレポートは、一覧の項目を名前の順に並べる
@@ -257,3 +243,32 @@ Feature: テストレポート
       When 開発者が、テストレポートを作成する
       Then `PW-MCP-ISSUE_CHECK` の「プログラマーテスト」の下に、「コンポーネントテスト」と「コンポーネント統合テスト」が表示される
       And それぞれの下に、そのテストレベルの結果だけが表示される
+
+  @CI-WORKFLOW-TEST_REPORT-016
+  Rule: テストレポートは、製品の全体に適用する要件のテストの結果を、製品の「共通」に、識別子ごとに表示する
+
+    @component-integration @CI-WORKFLOW-TEST_REPORT-016-001
+    Scenario: pecot-workflow と pecot-visual に信頼性のテストの結果があると、それぞれの製品の「共通」に表示する
+      Given pecot-workflow に、機能 `PW-ALL-RELIABILITY` を指定したテストの結果が 1 件ある
+      And pecot-visual の `PV-ALL-RELIABILITY` に、シナリオの結果が 1 件ある
+      When 開発者が、テストレポートを作成する
+      Then pecot-workflow の「共通」の `PW-ALL-RELIABILITY` に、pecot-workflow の結果だけが表示される
+      And pecot-visual の「共通」の `PV-ALL-RELIABILITY` に、pecot-visual の結果だけが表示される
+
+    @component-integration @CI-WORKFLOW-TEST_REPORT-016-002
+    Scenario: pecot-workflow に信頼性とコネクタの共通ルールのテストの結果があると、「共通」と「機能別」に分割して表示する
+      Given pecot-workflow に、機能 `PW-ALL-RELIABILITY` を指定したテストの結果が 1 件ある
+      And pecot-workflow に、機能 `PW-MCP-COMMON` を指定したテストの結果が 1 件ある
+      When 開発者が、テストレポートを作成する
+      Then 「共通」の下に、`PW-ALL-RELIABILITY` だけが表示される
+      And 「機能別」の下に、「コネクタ」だけが表示される
+
+  @CI-WORKFLOW-TEST_REPORT-017
+  Rule: テストレポートは、失敗の分類で、テストの結果を製品ごとに表示する
+
+    @component-integration @CI-WORKFLOW-TEST_REPORT-017-001
+    Scenario: pecot-workflow と workflow-core のテストが 1 件ずつ失敗すると、失敗の分類で、1 つの pecot-workflow の下に表示する
+      Given pecot-workflow と workflow-core に、pecot-workflow の機能を指定した、重大度が同じテストの失敗の結果が 1 件ずつある
+      When 開発者が、テストレポートを作成する
+      Then 失敗の分類の「製品の不具合」に、pecot-workflow が 1 つだけ表示される
+      And 2 件の結果が、その下に表示される

@@ -92,33 +92,33 @@ def test_severity_of_suite(project: str, category: str, expected: str) -> None:
         assert severity == expected
 
 
-@allure.title("{param_id} の結果は、製品・種類・機能の下の決まった段に並ぶ")
+@allure.title("{param_id} の結果は、製品・「共通」か「機能別」・種類・機能の下の決まった段に並ぶ")
 @pytest.mark.parametrize(
     ("labels", "expected"),
     [
         pytest.param(
             (("tag", "@system"), ("tag", "@PW-MCP-ISSUE_CHECK-002-001"), ("layer", "system")),
-            ("pecot-workflow", "コネクタ", "PW-MCP-ISSUE_CHECK", "カスタマーテスト", "PW-MCP-ISSUE_CHECK-002", "PW-MCP-ISSUE_CHECK-002-001", None),
+            ("pecot-workflow", "機能別", "コネクタ", "PW-MCP-ISSUE_CHECK", "カスタマーテスト", "PW-MCP-ISSUE_CHECK-002", "PW-MCP-ISSUE_CHECK-002-001", None),
             id="シナリオ",
         ),
         pytest.param(
             (("feature", "Issue を検証する"), ("tag", "@PW-ALL-RELIABILITY-001-002")),
-            ("pecot-workflow", "全体", "PW-ALL-RELIABILITY", "カスタマーテスト", "PW-ALL-RELIABILITY-001", "PW-ALL-RELIABILITY-001-002", None),
-            id="機能の文が記録されたシナリオ",
+            ("pecot-workflow", "共通", None, "PW-ALL-RELIABILITY", "カスタマーテスト", "PW-ALL-RELIABILITY-001", "PW-ALL-RELIABILITY-001-002", None),
+            id="機能の文が記録された、製品の全体の要件のシナリオ",
         ),
         pytest.param(
             (("feature", "PW-MCP-ISSUE_CHECK"), ("layer", "component")),
-            ("pecot-workflow", "コネクタ", "PW-MCP-ISSUE_CHECK", "プログラマーテスト", None, None, "コンポーネントテスト"),
+            ("pecot-workflow", "機能別", "コネクタ", "PW-MCP-ISSUE_CHECK", "プログラマーテスト", None, None, "コンポーネントテスト"),
             id="コンポーネントテスト",
         ),
         pytest.param(
             (("feature", "LIVING_DOCS-COMMAND-LINT"), ("layer", "component-integration")),
-            ("living-docs", "コマンド", "LIVING_DOCS-COMMAND-LINT", "プログラマーテスト", None, None, "コンポーネント統合テスト"),
+            ("living-docs", "機能別", "コマンド", "LIVING_DOCS-COMMAND-LINT", "プログラマーテスト", None, None, "コンポーネント統合テスト"),
             id="開発ツールのコンポーネント統合テスト",
         ),
         pytest.param(
             (("feature", "DEV_SKILLS-SKILL-RELEASE"), ("layer", "component")),
-            ("開発スキル", "スキル", "DEV_SKILLS-SKILL-RELEASE", "プログラマーテスト", None, None, "コンポーネントテスト"),
+            ("開発スキル", "機能別", "スキル", "DEV_SKILLS-SKILL-RELEASE", "プログラマーテスト", None, None, "コンポーネントテスト"),
             id="開発スキルのテスト",
         ),
     ],
@@ -163,7 +163,7 @@ def test_level_marks_are_not_kept_as_tags(mark: str) -> None:
     ],
 )
 def test_unknown_feature_is_not_placed(labels: tuple[tuple[str, str], ...]) -> None:
-    """製品・種類・機能のどれかが決まらない結果のテストです。一部の段だけを持つ行を作らないように、階層のラベルをすべて付けないことを確認します。"""
+    """製品・適用する範囲・機能のどれかが決まらない結果のテストです。一部の段だけを持つ行を作らないように、階層のラベルをすべて付けないことを確認します。"""
     with given_step("機能を決められない結果がある"):
         result = _result("vitest", "x", ("layer", "component"), *labels)
     with when_step("階層のラベルを付ける"):
@@ -174,12 +174,12 @@ def test_unknown_feature_is_not_placed(labels: tuple[tuple[str, str], ...]) -> N
 
 @allure.title("種類の名前の表は、識別子の種類の一覧とそろっている")
 def test_scopes_match_the_identifier_scopes() -> None:
-    """種類の名前の表のテストです。`requirement-projects.json` に種類の語を追加したときに、名前の追加を忘れると失敗することを確認します。"""
+    """種類の名前の表のテストです。`requirement-projects.json` に種類の語を追加したときに、名前の追加を忘れると失敗することを確認します。製品の全体を表す `ALL` は種類ではないので、表に無いことも確認します。"""
     with given_step("識別子の種類の一覧がある"):
         path = Path(__file__).resolve().parents[3] / ".githooks/src/requirement-projects.json"
         scopes = json.loads(path.read_text(encoding="utf-8"))["scopes"]
     with when_step("種類の名前の表の語を読む"):
-        named = list(hierarchy.SCOPES)
+        named = [*hierarchy.SCOPES, "ALL"]
     with then_step("2 つの一覧が同じになる"):
         assert named == scopes
 

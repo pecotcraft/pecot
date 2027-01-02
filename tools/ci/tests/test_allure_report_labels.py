@@ -68,7 +68,7 @@ def _labels(results: Path) -> list[list[dict[str, Any]]]:
     ]
 
 
-_REPORT_LABELS = {"epic", "scope", "group", "story", "scenario", "level", "severity"}
+_REPORT_LABELS = {"epic", "section", "scope", "group", "story", "scenario", "level", "severity"}
 
 
 def _report_labels(result: list[dict[str, Any]]) -> list[dict[str, Any]]:
