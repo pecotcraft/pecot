@@ -98,6 +98,7 @@ When(/^そのワークフローが、([\w-]+) を実行する$/, async function 
 
 Given('リポジトリに、ボードの設定が無い', function (this: World) {
   runOf(this).checkout = { hasBoardConfig: false }
+  stateOf(this).hasBoardConfig = false
 })
 
 Given('リリースのワークフローが、リポジトリをまだ checkout していない', function (this: World) {

@@ -144,15 +144,12 @@ Feature: action の共通ルール
       And GitHub が、各要求を、前の要求への応答の後に受信する
 
     @system @PA-ACTION-COMMON-004-002
-    Scenario: マージされた PR の Issue を待つ Issue が 3 件あると、GitHub が、session-finish の各要求を、前の要求への応答の後に受信する
-      Given ボードの Blocked の列に、Issue #13・#14・#15 がある
-      And #13・#14・#15 は、#12 を前提としている
-      And Issue #12・#13・#14・#15 が開いている
-      And #13・#14・#15 に、ブランチと PR は無い
-      And 既定のブランチへの、#12 を閉じる PR がある
-      And 利用者のワークフローは、PR がマージされると session-finish を実行する
+    Scenario: マージされた PR の Issue が 3 件あると、GitHub が、session-finish の各要求を、前の要求への応答の後に受信する
+      Given 利用者のワークフローは、PR がマージされると `session-finish` を実行する
+      And 本文に #12・#13・#14 を閉じるキーワードがある、`develop` への PR がある
+      And Issue #12・#13・#14 が開いている
       When 利用者が、その PR をマージする
-      Then GitHub が、#13・#14・#15 のカードと前提の読み取りの要求を受信する
+      Then GitHub が、3 件の Issue の読み取りとクローズの要求を受信する
       And GitHub が、各要求を、前の要求への応答の後に受信する
 
     @system @PA-ACTION-COMMON-004-003

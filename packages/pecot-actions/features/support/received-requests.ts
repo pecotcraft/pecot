@@ -15,6 +15,10 @@ export interface ReceivedRequest {
   Authorization ヘッダーのトークン。要求を送信した job を区別する
   */
   readonly token: string
+  /**
+  応答の状態コード。応答しなければ 0
+  */
+  readonly status: number
 }
 
 const SERVERS = new WeakMap<World, FakeGithub>()
@@ -41,6 +45,7 @@ function schemaRequests(file: string): readonly ReceivedRequest[] {
       request: { type: 'rest', method: 'GET', path: url, query: {}, auth: '' },
       timing: { receivedAt: receivedAt - performance.timeOrigin, respondedAt: respondedAt - performance.timeOrigin },
       token: '',
+      status: 200,
     }
   })
 }
@@ -53,10 +58,11 @@ export function receivedRequests(world: World): readonly ReceivedRequest[] {
   if (github === undefined) throw new Error('ワークフローをまだ実行していません')
   const timings = github.timings()
   const tokens = github.tokens()
+  const statuses = github.statuses()
   const received = github.requests().map((request, index) => {
     const timing = timings.at(index)
     if (timing === undefined) throw new Error('受信した時刻の無い要求があります')
-    return { request, timing, token: tokens.at(index) ?? '' }
+    return { request, timing, token: tokens.at(index) ?? '', status: statuses.at(index) ?? 0 }
   })
   const log = SCHEMA_LOGS.get(world)
   return log === undefined ? received : [...received, ...schemaRequests(log)].toSorted((a, b) => a.timing.receivedAt - b.timing.receivedAt)
