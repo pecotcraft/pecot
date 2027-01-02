@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 import { describe, expect, it } from 'vitest'
 import { loadFilterRule } from '../src/filters.js'
 import { lintText } from '../src/lint-text.js'

@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのはケースの一時ディレクトリ配下のみ */
 // user-prompt-submit.sh（エントリ）のテスト。pecot のコマンドでも、決まりの注入と起票待ちのフラグを作らない（spec 025 FR-010）。
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'

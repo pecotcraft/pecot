@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 /* eslint-disable unicorn/name-replacements -- 対象実体名の踏襲 */
 import { describe, expect, it } from 'vitest'
 

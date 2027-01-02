@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 // 根拠は code.claude.com/docs/en/skills の Frontmatter reference と、claude.com/docs/plugins/build。
 // build が指す claude.com/docs/skills/how-to も読んだ。どれも 2026-11-29 に読み、版の表示は無い。
 import path from 'node:path'

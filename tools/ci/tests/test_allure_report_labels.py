@@ -24,7 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from attach import read_output, run_attached  # noqa: E402
 from scenario import given_step, then_step, when_step  # noqa: E402
 
-pytestmark = allure.feature("CI-WORKFLOW-TEST_REPORT")
+pytestmark = [allure.feature("CI-WORKFLOW-TEST_REPORT"), pytest.mark.component_integration]
 
 _REPO = Path(__file__).resolve().parents[3]
 _RUN_SH = _REPO / "tools/ci/bin/run-pytest.sh"
@@ -126,70 +126,60 @@ def _layers(result: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return [label for label in result if label["name"] == "layer"]
 
 
-_LAYER_TABLE = (
-    "# テストレベルの表\ncomponent suite/\ncomponent-integration suite/sub/test_nested.py\n"
+_LEVEL_BODY = (
+    "import pytest\n\npytestmark = [pytest.mark.{mark}]\n\n\ndef test_a() -> None:\n    pass\n"
 )
 
 
 @allure.title(
-    "{param_id} の conftest は、project の test-levels.txt で {test_file} に当たる規則のうち、パスの長いもののテストレベルを付ける"
+    "{conftest} の conftest は、テストのファイルに {mark} のマークがあると、layer に {expected} を付ける"
 )
 @pytest.mark.parametrize("conftest", _CONFTESTS)
 @pytest.mark.parametrize(
-    ("test_file", "expected"),
-    [("test_sample.py", "component"), ("sub/test_nested.py", "component-integration")],
+    ("mark", "expected"),
+    [
+        ("component", "component"),
+        ("component_integration", "component-integration"),
+        ("system", "system"),
+        ("system_integration", "system-integration"),
+    ],
 )
-def test_layer_label_from_project_table(
-    tmp_path: Path, conftest: str, test_file: str, expected: str
-) -> None:
-    """`project.json` と `test-levels.txt` を持つディレクトリで pytest を実行したときの、テストレベルのラベルのテストです。ディレクトリとファイルの規則のうち、パスの長い規則のテストレベルが `layer` として 1 つだけ付くことを確認します。"""
-    with given_step("project.json と、ディレクトリとファイルの規則を持つテストレベルの表がある"):
-        (tmp_path / "project.json").write_text("{}", encoding="utf-8")
-        (tmp_path / "test-levels.txt").write_text(_LAYER_TABLE, encoding="utf-8")
+def test_layer_label_from_mark(tmp_path: Path, conftest: str, mark: str, expected: str) -> None:
+    """`pytestmark` でテストレベルを指定したファイルを、`--strict-markers` を付けて実行したときのテストです。マークが登録済みで、対応するテストレベルが `layer` として 1 つだけ付くことを確認します。"""
+    with given_step(f"pytestmark に {mark} を指定したテストのファイルがある"):
+        body = _LEVEL_BODY.format(mark=mark)
         results = tmp_path / "allure-results"
-    with when_step("-o のラベル付きで、pytest を実行する"):
+    with when_step("-o のラベルと --strict-markers を付けて、pytest を実行する"):
         done = _run_pytest(
-            tmp_path, conftest, "def test_a() -> None:\n    pass\n",
-            "--alluredir", str(results), "-o", "pecot_report_project=githooks",
-            test_file=test_file,
+            tmp_path, conftest, body,
+            "--strict-markers", "--alluredir", str(results), "-o", "pecot_report_project=githooks",
         )  # fmt: skip
-    with then_step("パスの長い規則のテストレベルが、layer のラベルとして 1 つだけ付く"):
+    with then_step("マークのテストレベルが、layer のラベルとして 1 つだけ付く"):
         assert done.returncode == 0, done.stdout + done.stderr
         [result] = _labels(results)
         assert _layers(result) == [{"name": "layer", "value": expected}]
 
 
-@allure.title("{param_id} の conftest は、{case}ときに layer のラベルを足さない")
+@allure.title("{conftest} の conftest は、{case}ときに layer のラベルを追加しない")
 @pytest.mark.parametrize("conftest", _CONFTESTS)
 @pytest.mark.parametrize(
-    ("case", "table", "body", "expected"),
+    ("case", "body", "expected"),
     [
-        ("テストレベルの表が無い", None, "def test_a() -> None:\n    pass\n", []),
-        (
-            "どの規則にも当たらない",
-            "component other/\n",
-            "def test_a() -> None:\n    pass\n",
-            [],
-        ),
+        ("テストレベルのマークが無い", "def test_a() -> None:\n    pass\n", []),
         (
             "テストが自分で layer を付けた",
-            _LAYER_TABLE,
-            'import allure\n\n\n@allure.label("layer", "system")\ndef test_a() -> None:\n    pass\n',
+            "import allure\nimport pytest\n\npytestmark = [pytest.mark.component]\n\n\n"
+            '@allure.label("layer", "system")\ndef test_a() -> None:\n    pass\n',
             [{"name": "layer", "value": "system"}],
         ),
     ],
-    ids=["no-table", "no-match", "own-layer"],
+    ids=["no-mark", "own-layer"],
 )
 def test_layer_label_is_not_added(
-    tmp_path: Path, conftest: str, case: str, table: str | None, body: str, expected: list[Any]
+    tmp_path: Path, conftest: str, case: str, body: str, expected: list[Any]
 ) -> None:
-    """テストレベルの表から `layer` を付けない場合の、conftest のテストです。表が無い・規則に当たらない・テストが自分でテストレベルを付けた場合に、表のテストレベルを追加しないことを確認します。"""
-    with given_step(
-        "テストレベルの表が使えない状態か、テストが自分で layer を付けた状態の、スイートがある"
-    ):
-        (tmp_path / "project.json").write_text("{}", encoding="utf-8")
-        if table is not None:
-            (tmp_path / "test-levels.txt").write_text(table, encoding="utf-8")
+    """テストレベルのマークから `layer` を付けない場合の、conftest のテストです。マークが無い場合と、テストが自分でテストレベルを付けた場合に、`layer` を追加しないことを確認します。"""
+    with given_step(f"{case}テストのファイルがある"):
         results = tmp_path / "allure-results"
     with when_step("-o のラベル付きで、pytest を実行する"):
         done = _run_pytest(
@@ -201,7 +191,7 @@ def test_layer_label_is_not_added(
             "-o",
             "pecot_report_project=githooks",
         )
-    with then_step("表のテストレベルは足されない"):
+    with then_step("layer のラベルを追加しない"):
         assert done.returncode == 0, done.stdout + done.stderr
         [result] = _labels(results)
         assert _layers(result) == expected

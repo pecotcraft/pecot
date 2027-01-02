@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 // ブラウザを起動する順番のコンポーネントテスト。
 // playwright を mock し、実物のブラウザは起動しない。
 

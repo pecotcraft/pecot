@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 // app_create のコマンドだけを、infra のモジュールをテストダブルに替えて確かめる。止まる段階ごとの終了コードと結果、呼び直しの間のサーバの停止を見る
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 

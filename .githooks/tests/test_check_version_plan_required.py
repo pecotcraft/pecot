@@ -19,7 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from attach import read_output, run_attached  # noqa: E402
 from scenario import given_step, then_step, when_step  # noqa: E402
 
-pytestmark = allure.feature("GITHOOKS-HOOK-VERSION_PLAN")
+pytestmark = [allure.feature("GITHOOKS-HOOK-VERSION_PLAN"), pytest.mark.component_integration]
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 # stub の nx.json も、実 nx.json の glob を使う（除外の正は nx.json の 1 か所）。

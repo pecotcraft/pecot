@@ -15,7 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from attach import read_output, run_attached  # noqa: E402
 
-pytestmark = allure.feature("CI-COMMAND-DEPENDABOT_PLANS")
+pytestmark = [allure.feature("CI-COMMAND-DEPENDABOT_PLANS"), pytest.mark.component_integration]
 
 # parents[3] が、リポルート。
 _REPO_ROOT = Path(__file__).resolve().parents[3]

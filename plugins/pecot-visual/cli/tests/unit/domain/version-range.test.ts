@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 // domain/_shared/version-range.ts の unit test。eslint-runner の assert の唯一の材料のため、表記ごとの解釈を固定する。
 // 誤って広く通すと、別メジャーの eslint で lint が実行される。
 

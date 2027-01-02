@@ -1,3 +1,6 @@
+/**
+@module-tag system-integration
+*/
 // 一時ブランチへの push と、描画された HTML の取得・保存を、一時の git リポ（origin は bare リポ）で確かめる。
 import { readdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'

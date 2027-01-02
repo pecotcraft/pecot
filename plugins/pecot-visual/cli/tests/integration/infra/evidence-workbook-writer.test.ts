@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // infra/evidence-xlsx/workbook-writer.ts の integration test。mkdtemp へ書き出して yauzl で読み直し、エントリ構成・media の byte 一致・skip 分類・部分生成物を残さないことを見る。
 
 /* eslint-disable security/detect-non-literal-fs-filename -- 一時ディレクトリ配下のテスト生成物のみを触る */

@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 import { test, beforeAll, afterAll } from 'vitest';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

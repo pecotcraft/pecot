@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 /* eslint-disable security/detect-non-literal-fs-filename -- 読むのは skills 配下のみ */
 // スキル名の `w-` プレフィックス規約の固定。hooks の短縮形の検知（/w-pr など）は、このプレフィックスに依存する。
 import { readdirSync, statSync } from 'node:fs'

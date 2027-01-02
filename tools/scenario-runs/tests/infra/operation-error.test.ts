@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 import { describe, expect, it } from 'vitest'
 
 import { repeatOnTemporaryError, toolErrorOf } from '../../src/infra/operation-error.js'

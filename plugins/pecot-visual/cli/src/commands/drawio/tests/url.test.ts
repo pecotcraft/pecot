@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // defaultDeps.writeFile が出力先の親ディレクトリを補完することを pin する。
 // hook が動かない環境では `.pecotv/work/drawio/` が無く、補完が無いと output-write-failed になる（#662）。
 

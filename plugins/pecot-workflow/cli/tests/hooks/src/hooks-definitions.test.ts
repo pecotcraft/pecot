@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 /* eslint-disable security/detect-non-literal-fs-filename -- 読むのはプラグインのリポジトリ内のファイルのみ */
 // hooks 定義 2 本の timeout・matcher・イベントの構成と、command が指すファイルの実在を固定する。
 import { accessSync, constants, existsSync, readFileSync } from 'node:fs'

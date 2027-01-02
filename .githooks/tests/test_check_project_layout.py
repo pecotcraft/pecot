@@ -12,7 +12,7 @@ import allure
 import pytest
 from scenario import given_step, then_step, when_step
 
-pytestmark = allure.feature("GITHOOKS-HOOK-REPOSITORY_LAYOUT")
+pytestmark = [allure.feature("GITHOOKS-HOOK-REPOSITORY_LAYOUT"), pytest.mark.component_integration]
 
 _RULE = ".claude/rules/repo-root-layout.md"
 _HOOK = "check-project-layout.sh"

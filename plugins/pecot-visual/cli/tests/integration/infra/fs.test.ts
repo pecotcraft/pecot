@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // infra/slidev-project/fs.ts の追加検証（setupPublicSlides / assertDependencyRootAvailable の各分岐の外周ケース）。
 // node_modules の組み立て（linkNodeModules）は src/infra/slidev-project/tests/node-modules.test.ts が見る。
 

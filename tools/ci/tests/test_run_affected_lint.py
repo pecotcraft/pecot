@@ -26,7 +26,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from attach import read_output  # noqa: E402
 from scenario import given_step, then_step, when_step  # noqa: E402
 
-pytestmark = allure.feature("CI-WORKFLOW-CI")
+pytestmark = [allure.feature("CI-WORKFLOW-CI"), pytest.mark.component_integration]
 
 # 記録型 nx スタブ（全引数を 1 行で $STUB_NX_LOG へ追記し STUB_NX_EXIT で終了）。
 #

@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのはケースの一時ディレクトリ配下のみ */
 // reviewer-clone-allow コアスクリプトと claude-bash-guards 経由の自動許可のテスト。
 // レビューの定型 clone だけが、自動許可（core は exit 10、adapters は allow JSON）になる。

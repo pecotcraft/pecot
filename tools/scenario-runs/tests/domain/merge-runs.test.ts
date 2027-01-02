@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 import { describe, expect, it } from 'vitest'
 
 import { unmetCreationConditions, unmetMergeConditions, unmetOpenConditions } from '../../src/domain/merge-runs.js'

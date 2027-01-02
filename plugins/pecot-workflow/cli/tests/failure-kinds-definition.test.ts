@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 // 定義書の exit_status[].kind を、MCP の結果の kind に入る FAILURE_KINDS と、ツールごとの実装と比べる。
 import { readFileSync } from 'node:fs'
 import path from 'node:path'

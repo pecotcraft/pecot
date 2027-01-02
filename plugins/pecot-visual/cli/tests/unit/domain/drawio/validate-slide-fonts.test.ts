@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 // domain/drawio/url.ts の validateSlideFonts に対するテスト。
 // 図の文字が、テーマの宣言の書体（fonts.body と eastAsian）で組まれているかを押さえる。
 

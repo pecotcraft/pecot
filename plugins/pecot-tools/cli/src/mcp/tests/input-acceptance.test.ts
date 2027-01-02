@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 // 全ツールの入力の受理・拒否を、SDK の検証層を通して固定する特性テスト。
 // 本番の createMcpServer に、handler だけを spy へ差し替えた実ツールの定義を渡す。拒否した入力は spy に届かない。
 

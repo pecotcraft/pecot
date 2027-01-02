@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { JsonValue } from '@pecot/workflow-core/domain/python-format.js'

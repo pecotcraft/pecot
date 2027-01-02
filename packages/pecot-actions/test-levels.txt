@@ -1,5 +1,0 @@
-# テストレベルの表。決まりは .claude/rules/test-levels.md の「test-levels.txt」
-component tests/
-component-integration tests/interface/
-component-integration tests/interface-export.test.ts
-component-integration tests/templates.test.ts

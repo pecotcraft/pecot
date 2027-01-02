@@ -2,7 +2,7 @@
 # publish が npm に渡す --cache と --prefer-offline を、npm のスタブで記録して確かめる。git と npm pack はテストダブルに替える。cli/dist の build が前提。
 # @test は並べて動く。各 @test が要る env を自分で置き、スタブのログは @test ごとの一時ディレクトリに置く。
 
-# bats file_tags=feature:CI-WORKFLOW-RELEASE
+# bats file_tags=feature:CI-WORKFLOW-RELEASE,component-integration
 
 SCRIPT_DIR="$BATS_TEST_DIRNAME"
 RELEASE_DIR="$(cd "$SCRIPT_DIR/../../bin" && pwd)"

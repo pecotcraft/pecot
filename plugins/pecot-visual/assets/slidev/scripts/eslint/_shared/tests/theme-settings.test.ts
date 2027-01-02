@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 import { describe, it } from 'vitest';
 import assert from 'node:assert/strict';
 

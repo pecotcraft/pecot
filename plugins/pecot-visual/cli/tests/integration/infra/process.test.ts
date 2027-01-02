@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // infra/_shared/process.ts: spawnPromise の実 spawn ルートを fake binary で検証する。
 // stdout/stderr の capture, timeout SIGTERM, 起動 error をカバーする。
 

@@ -1,9 +1,11 @@
 import { configDefaults, defineConfig } from 'vitest/config'
 
 import { allureReporter } from './src/vitest/allure-reporter.js'
+import { testLevelTags } from './src/vitest/test-levels.js'
 
 export default defineConfig({
   test: {
+    tags: testLevelTags,
     reporters: [
       ...configDefaults.reporters,
       // interface-env: NX_TASK_TARGET_PROJECT NX_TASK_TARGET_TARGET

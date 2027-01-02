@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // awscli のテストダブルが、オプションの値ごとの fixture を選ぶことを確認する。
 
 /* eslint-disable security/detect-non-literal-fs-filename -- 扱うのは mkdtemp の戻り値だけ */

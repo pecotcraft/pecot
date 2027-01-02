@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 // domain/drawio/url.ts の validateSlideFontSizes に対するテスト。
 // 図の文字サイズが、テーマの宣言の 5 段に収まっているかを押さえる。
 

@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- GitHubClientBase は内部の状態を持つ */
 // GitHubClientBase の変更の要求の間隔のテスト。待機は、待たずに時計を進めるテストダブルにする。
 import { describe, expect, it, vi } from 'vitest'

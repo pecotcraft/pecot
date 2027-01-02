@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 // ネガティブなテストケースの応答形のテスト。inputSchema 違反と未捕捉例外は structuredContent を伴わず、相対パス (invalid-path) と実行失敗は kind つきで返す。
 // サーバ稼働継続は、エラーの後に正常呼び出しが通ることで見る。
 

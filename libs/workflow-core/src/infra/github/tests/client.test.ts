@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- node:http の型は readonly にできない */
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのは一時ディレクトリ配下のみ */
 // GitHubClientBase のテスト。GitHub はサーバのテストダブル（tests/fake-github）、gh は PATH に置く実行ファイルのテストダブルにする。

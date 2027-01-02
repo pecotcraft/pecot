@@ -11,7 +11,7 @@ import allure
 import pytest
 from scenario import given_step, then_step, when_step
 
-pytestmark = allure.feature("CI-ALL-RUNTIME_ENVIRONMENT")
+pytestmark = [allure.feature("CI-ALL-RUNTIME_ENVIRONMENT"), pytest.mark.component_integration]
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 _SCRIPT = _REPO_ROOT / "tools" / "ci" / "bin" / "claude-worktree-setup.sh"

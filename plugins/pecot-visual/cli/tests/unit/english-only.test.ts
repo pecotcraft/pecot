@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 // cli/src/ と eslint の規則・設定の固定の文言が英語であることを確かめる（spec 021 FR-015 / SC-007）。
 // 対象は文字列リテラルとテンプレートリテラルの固定部分。コメント・`${}` の中・tests/・dist/・node_modules/・*.test.ts は外す。
 

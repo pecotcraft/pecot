@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 import { describe, expect, it } from 'vitest'
 
 import { validateS3ListUri } from '../s3-input.js'

@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // ProjectsApi のテスト。GitHub はサーバのテストダブル（tests/fake-github）にする。
 // 対応する Python のテストは cli/tests/core/test_github.py（対応表は .pecot/work/1315/test-map-D2.md）。
 // user のクエリが失敗したら organization を試す流れは、GitHub が返す失敗（errors を 200 で返す）で確かめる。

@@ -13,7 +13,7 @@ import allure
 import pytest
 from scenario import given_step, then_step, when_step
 
-pytestmark = allure.feature("GITHOOKS-HOOK-SKILL_DOC")
+pytestmark = [allure.feature("GITHOOKS-HOOK-SKILL_DOC"), pytest.mark.component_integration]
 
 
 @pytest.fixture

@@ -11,7 +11,7 @@ import pytest
 import yaml
 from scenario import given_step, then_step, when_step
 
-pytestmark = allure.feature("CI-WORKFLOW-CI")
+pytestmark = [allure.feature("CI-WORKFLOW-CI"), pytest.mark.component]
 
 _PR_KEYS = {
     "required_approving_review_count",

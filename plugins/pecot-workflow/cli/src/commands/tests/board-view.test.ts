@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 // Archived の削除（pruneArchivedItems）の振る舞い。
 import { describe, expect, it, vi } from 'vitest'
 

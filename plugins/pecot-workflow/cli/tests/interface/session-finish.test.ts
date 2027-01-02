@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // session_finish の振る舞いを、ツールをプロセス内で呼んで確かめる。GitHub の読み取りは reads に渡す。
 // git は一時リポ（origin は bare）、設定は一時ディレクトリのファイルにする
 import { describe, expect, it } from 'vitest'

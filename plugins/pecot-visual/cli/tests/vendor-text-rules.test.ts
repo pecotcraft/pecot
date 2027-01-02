@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 // vendor/text-rules は、assets/slidev の build が読む libs/text-rules へのリンク。git にはリンクとして 1 件だけ入る。
 /* eslint-disable security/detect-non-literal-fs-filename -- 固定のリンクと、そこから決めたパスだけを読む */
 import { execFileSync } from 'node:child_process'

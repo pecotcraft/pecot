@@ -1,7 +1,7 @@
 # tools/ci/src/mcp-publish-common.sh（3 プラグインの publish-mcp-dist.sh が共有する関数）の検証。
 # 手順は mcp-publish-common-steps.sh に書き、子 bash で呼んで終了コードと出力を固定する。npm と git はテストダブルに替える。
 
-# bats file_tags=feature:CI-WORKFLOW-RELEASE
+# bats file_tags=feature:CI-WORKFLOW-RELEASE,component-integration
 
 CALL="$BATS_TEST_DIRNAME/call-bash-function.sh"
 STEPS="$BATS_TEST_DIRNAME/mcp-publish-common-steps.sh"

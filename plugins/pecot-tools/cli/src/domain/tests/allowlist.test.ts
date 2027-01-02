@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 import { describe, expect, it } from 'vitest'
 
 import { PROFILE_INPUT, REGION_INPUT } from '../allowlist.js'

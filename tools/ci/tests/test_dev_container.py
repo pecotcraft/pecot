@@ -24,7 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from attach import read_output, run_attached  # noqa: E402
 
-pytestmark = allure.feature("CI-ALL-RUNTIME_ENVIRONMENT")
+pytestmark = [allure.feature("CI-ALL-RUNTIME_ENVIRONMENT"), pytest.mark.component_integration]
 
 _REPO = "ghcr.io/example/img"
 

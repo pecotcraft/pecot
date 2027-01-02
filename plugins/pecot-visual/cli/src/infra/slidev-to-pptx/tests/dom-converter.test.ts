@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 /* eslint-disable unicorn/name-replacements
    -- 対象 API (readSlidesTitle) と 'presDir' 命名は infra 側で確定 */
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'

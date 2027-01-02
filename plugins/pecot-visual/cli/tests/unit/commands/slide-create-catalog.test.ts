@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // slide create が返すレイアウトの一覧（件数・分類・SKILL.md が名指しするキー名）を、fixture テーマから固定する。
 // 期待結果はテーマの references/ から導く。一覧の組み立て規則は domain の references.test.ts が持つ。
 

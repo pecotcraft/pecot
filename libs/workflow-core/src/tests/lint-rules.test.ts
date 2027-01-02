@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 // 層の規則が eslint.config.js から消えたら落とすテスト。
 // 規則: domain は infra・commands-shared を import しない。infra は commands-shared を import しない。domain は node:fs・node:child_process を import しない。
 // 実在する domain のファイルのパスで、中身だけ差し替えた文字列を lintText に渡す。

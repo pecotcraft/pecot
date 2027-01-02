@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのはケースの一時ディレクトリ配下のみ */
 // PreToolUse の応答形式のテスト。
 // 拒否は permissionDecision の deny と permissionDecisionReason で返し、トップレベルの decision は使わない。

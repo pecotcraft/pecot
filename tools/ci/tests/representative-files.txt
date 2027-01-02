@@ -121,8 +121,6 @@ packages/pecot-actions/workflows/pecot-board-sync.yml
 packages/pecot-actions/workflows/pecot-handoff.yml
 packages/pecot-actions/workflows/pecot-review.yml
 packages/pecot-actions/workflows/pecot-github-ops.yml
-plugins/pecot-workflow/test-levels.txt
-libs/workflow-core/test-levels.txt
 tools/scenario-runs/src/test-features.ts
 packages/pecot-actions/board-sync/action.yml
 packages/pecot-actions/src/board-sync.ts

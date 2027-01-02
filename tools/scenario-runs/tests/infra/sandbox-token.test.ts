@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 import { createPublicKey, generateKeyPairSync, verify } from 'node:crypto'
 
 import { describe, expect, it } from 'vitest'

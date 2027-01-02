@@ -12,42 +12,31 @@ import pytest
 
 _REPORT_LABELS = {"pecot_report_project": "project", "pecot_report_lane": "lane"}
 
+# テストレベルのマークと、layer のラベルの値（.claude/rules/test-levels.md の「テストレベルのタグ」）。マークの名前に - は使用できない。
+_LEVEL_MARKS = {
+    "component": "component",
+    "component_integration": "component-integration",
+    "system": "system",
+    "system_integration": "system-integration",
+}
+
 
 def pytest_addoption(parser: pytest.Parser) -> None:
     for name, label in _REPORT_LABELS.items():
         parser.addini(name, f"Allure の結果に付ける {label} のラベル", default="")
 
 
-def _layer(
-    item: pytest.Item,
-    projects: dict[Path, Path | None],
-    tables: dict[Path, list[tuple[str, str]]],
-) -> str:
-    # テストレベルは project の root の test-levels.txt で決める（.claude/rules/test-levels.md の「test-levels.txt」）。
+def pytest_configure(config: pytest.Config) -> None:
+    for name, level in _LEVEL_MARKS.items():
+        config.addinivalue_line("markers", f"{name}: テストレベル {level}")
+
+
+def _layer(item: pytest.Item) -> str:
     if any(m.kwargs.get("label_type") == "layer" for m in item.iter_markers("allure_label")):
         return ""
-    directory = item.path.parent
-    if directory not in projects:
-        projects[directory] = next(
-            (p for p in [directory, *directory.parents] if (p / "project.json").is_file()), None
-        )
-    project = projects[directory]
-    if project is None:
-        return ""
-    if project not in tables:
-        table = project / "test-levels.txt"
-        lines = table.read_text(encoding="utf-8").splitlines() if table.is_file() else []
-        fields = [
-            line.split() for line in lines if line.strip() and not line.strip().startswith("#")
-        ]
-        tables[project] = [(field[0], field[1]) for field in fields if len(field) == 2]
-    relative = item.path.relative_to(project).as_posix()
-    hits = [
-        (len(path), layer)
-        for layer, path in tables[project]
-        if relative == path or (path.endswith("/") and relative.startswith(path))
-    ]
-    return max(hits)[1] if hits else ""
+    return next(
+        (level for mark, level in _LEVEL_MARKS.items() if item.get_closest_marker(mark)), ""
+    )
 
 
 def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
@@ -58,10 +47,8 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
 
     # allure.label は型を持たない。allure-pytest では pytest の印を返す。
     mark = cast("Callable[[str, str], pytest.MarkDecorator]", allure.label)  # pyright: ignore[reportUnknownMemberType]
-    projects: dict[Path, Path | None] = {}
-    tables: dict[Path, list[tuple[str, str]]] = {}
     for item in items:
-        layer = {"layer": _layer(item, projects, tables)}
+        layer = {"layer": _layer(item)}
         for label, value in {**labels, **layer}.items():
             if value:
                 item.add_marker(mark(label, value))

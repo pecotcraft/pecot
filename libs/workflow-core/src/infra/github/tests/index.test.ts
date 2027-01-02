@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // GitHubClient の合成のテスト。各 API のクラスの操作が 1 つのクライアントで呼べることを確かめる。
 import { describe, expect, it } from 'vitest'
 import { explains } from '../../../../tests/_helpers/explains.js'

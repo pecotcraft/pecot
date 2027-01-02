@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // @vitest-environment jsdom
 /* eslint-disable unicorn/name-replacements */
 /* eslint-disable @typescript-eslint/no-explicit-any -- jsdom + FakePage で検証 */

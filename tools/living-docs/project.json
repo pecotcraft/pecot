@@ -71,7 +71,6 @@
         "{projectRoot}/src/**/*",
         "{projectRoot}/features/**/*",
         "{projectRoot}/tests/fixtures/**/*",
-        "{projectRoot}/test-levels.txt",
         "{projectRoot}/package.json",
         "{workspaceRoot}/tools/scenario-runs/src/cucumber/tsx-register.mjs",
         "{workspaceRoot}/tools/scenario-runs/src/cucumber/layer-label.ts",

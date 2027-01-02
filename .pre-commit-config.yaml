@@ -219,7 +219,7 @@ repos:
         stages: [pre-commit]
 
       - id: check-test-levels
-        name: test levels decided by test-levels.txt
+        name: test levels decided by tags
         entry: .githooks/pre-commit/check-test-levels.py
         language: unsupported
         pass_filenames: false

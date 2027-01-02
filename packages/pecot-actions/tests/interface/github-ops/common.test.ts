@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // github-ops の action の、どの operation にも共通の振る舞い（結果の行・入力の誤り・GitHub の失敗）を確かめる。
 import { describe, expect, it } from 'vitest'
 

@@ -92,10 +92,10 @@
     "test-mcp": {
       "executor": "nx:run-commands",
       "inputs": [
-        "{projectRoot}/test-levels.txt",
         "{workspaceRoot}/tools/living-docs/src/vitest/unique-titles.ts",
         "{workspaceRoot}/tools/living-docs/src/vitest/allure-reporter.ts",
         "{workspaceRoot}/tools/living-docs/src/vitest/report-labels.ts",
+        "{workspaceRoot}/tools/living-docs/src/vitest/test-levels.ts",
         "{workspaceRoot}/tools/living-docs/src/vitest/attach.ts",
         "{workspaceRoot}/tools/living-docs/src/vitest/explains.ts",
         "{workspaceRoot}/tools/living-docs/src/vitest/test-feature.ts",
@@ -133,8 +133,6 @@
     "test-release": {
       "executor": "nx:run-commands",
       "inputs": [
-        "{workspaceRoot}/.githooks/test-levels.txt",
-        "{projectRoot}/test-levels.txt",
         "{workspaceRoot}/tools/ci/src/test_report/allure-result.sh",
         "{workspaceRoot}/tools/ci/src/test_report/bats/**/*",
         "{workspaceRoot}/package.json",
@@ -205,6 +203,7 @@
         "{workspaceRoot}/tools/living-docs/src/eslint/scenario-steps.ts",
         "{workspaceRoot}/tools/living-docs/src/vitest/allure-reporter.ts",
         "{workspaceRoot}/tools/living-docs/src/vitest/report-labels.ts",
+        "{workspaceRoot}/tools/living-docs/src/vitest/test-levels.ts",
         "{workspaceRoot}/tools/living-docs/src/vitest/attach.ts",
         "{workspaceRoot}/tools/living-docs/src/vitest/explains.ts",
         "{workspaceRoot}/tools/living-docs/src/vitest/test-feature.ts",

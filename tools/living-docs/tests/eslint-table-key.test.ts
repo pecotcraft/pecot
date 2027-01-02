@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
@@ -37,6 +40,7 @@ ruleTester.run('table-key', tableKeyRule, {
     { name: '表でない it の題は、vitest が値を埋めないので見ない', code: 'it(\'$nameだと\', () => {})' },
     { name: '根が it・test・describe・suite でない表は見ない', code: 'other.for(rows)(\'$nameだと\', () => {})' },
     { name: '変数で渡した題は見ない', code: 'it.for(rows)(title, () => {})' },
+    { name: '根が名前でない式の表は見ない', code: '(0, it).for(rows)(\'$nameだと\', () => {})' },
   ],
   invalid: [
     { name: 'キーの直後にひらがなの続く題を止める', code: 'it.for(rows)(\'$nameだと、止まる\', () => {})', errors: [{ messageId: INVALID, data: { key: 'nameだと' } }] },

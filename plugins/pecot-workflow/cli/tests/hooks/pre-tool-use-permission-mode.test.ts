@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのはケースの一時ディレクトリ配下のみ */
 // pre-tool-use-bash.sh の permission_mode 非依存性のテスト。実 JSON をエントリに流し、通常モードと plan mode で同じ判定を返すことを固定する。
 import { mkdirSync } from 'node:fs'

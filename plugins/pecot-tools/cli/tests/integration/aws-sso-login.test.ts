@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // awscli のテストダブルを PATH の先頭に置き、MCP 越しに aws_sso_login を通す統合テスト。
 
 import { describe, expect, it } from 'vitest'

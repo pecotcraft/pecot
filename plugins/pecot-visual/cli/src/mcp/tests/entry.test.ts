@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 // サーバの起動ファイル（src/main.ts）と、package.json の bin の形。実プロセスでの起動は features/pv-mcp-skill-resources.feature が見る。
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'

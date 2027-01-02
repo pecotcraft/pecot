@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 // CUJ 1 の合格基準（viewbox クエリの一致、`#R<base64>` の復号後 XML の一致）を、コミット済みの golden と比べて pin する。
 // golden は Python リファレンス版で事前に生成したもので、テスト実行時に Python は起動しない。
 

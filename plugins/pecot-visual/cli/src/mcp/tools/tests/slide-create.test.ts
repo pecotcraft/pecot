@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // slide_create のハンドラのコンポーネント統合テスト。tools/list 側の契約は src/mcp/tests/contract.test.ts が pin する。
 
 /* eslint-disable security/detect-non-literal-fs-filename -- 一時ディレクトリ配下のテスト生成物のみを触る */

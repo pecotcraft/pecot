@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 import { RuleTester } from 'eslint';
 import * as vueParser from 'vue-eslint-parser';
 import noDirectiveOnBr from '../lib/rules/no-directive-on-br.ts';

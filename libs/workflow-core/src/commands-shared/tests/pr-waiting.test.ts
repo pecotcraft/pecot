@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- GitHubClient は内部の状態を持つ */
 /* eslint-disable unicorn/no-null -- サーバのテストダブルの応答に JSON の null を使う */
 // 待たれている Issue を待つ Issue の列を、判定で動かす。GitHub はサーバのテストダブルにする。

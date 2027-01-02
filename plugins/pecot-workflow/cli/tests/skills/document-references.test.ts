@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 // skills の相対リンクと /pecot-w:<スキル名> の参照先の実在を確かめる。
 //
 // anchor の slug は github-slugger のアルゴリズムの部分移植。

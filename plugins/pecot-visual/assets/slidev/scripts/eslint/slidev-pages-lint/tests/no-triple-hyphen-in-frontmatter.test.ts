@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 import { test } from 'vitest';
 import assert from 'node:assert';
 import noTripleHyphenInFrontmatter, {

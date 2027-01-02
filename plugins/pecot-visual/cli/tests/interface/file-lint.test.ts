@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // フックが呼ぶ file_lint の応答のテスト。eslint・pecot-text-lint は実物を動かし、時間切れ・異常終了・例外だけ spawnPromise で作る。
 
 /* eslint-disable security/detect-non-literal-fs-filename -- 一時ディレクトリの組み立てだけ */

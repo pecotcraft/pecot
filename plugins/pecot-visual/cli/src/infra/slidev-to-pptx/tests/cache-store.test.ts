@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // cache-store の実 FS テスト（モックなし）。失敗注入（rename / copyFile / writeFile）だけ deps 差し替えを使う。
 // 対象モジュールと同じく、manifest の鍵 `envHash` と同じ名前を使うため name-replacements を disable する。
 /* eslint-disable unicorn/name-replacements */

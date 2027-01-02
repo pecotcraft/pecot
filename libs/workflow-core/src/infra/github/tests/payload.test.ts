@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 // payload.ts のテスト。Python の dict.get・as_dict・真偽値の読み方と同じになることを確かめる。
 import { describe, expect, it } from 'vitest'
 import { explains } from '../../../../tests/_helpers/explains.js'

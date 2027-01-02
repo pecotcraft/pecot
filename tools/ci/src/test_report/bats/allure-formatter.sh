@@ -165,7 +165,7 @@ bats_tap_stream_plan() { :; }
 bats_tap_stream_suite() {
     _flush
     suite_rel="$(allure_result_relpath "$1" "$_FMT_ROOT")"
-    suite_layer="$(allure_result_layer "$suite_rel" "$_FMT_ROOT")"
+    suite_layer="$(allure_result_layer "$1")"
     suite_feature="$(allure_result_feature "$1")"
 }
 

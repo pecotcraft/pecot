@@ -21,8 +21,11 @@ else
     bash "$BIN_DIR/run-pytest.sh" "$@" || status=$?
 fi
 
+level_args="$(bash "$PROJECT_DIR/../living-docs/bin/vitest-level-args.sh")"
+
 # vitest は、pytest が残した結果のディレクトリに追記する
-bash "$BIN_DIR/run-pnpm.sh" --dir "$PROJECT_DIR" exec vitest run || status=$?
+# shellcheck disable=SC2086
+bash "$BIN_DIR/run-pnpm.sh" --dir "$PROJECT_DIR" exec vitest run $level_args || status=$?
 
 if [ -n "$results" ]; then
     bash "$PROJECT_DIR/src/test_report/step-gate.sh" "$results" || status=$?

@@ -1,6 +1,6 @@
 # attach-mcp-tgz.sh（npm pack から gh の 3 回の呼び出しまで）の検証。gh・npm・git は、PATH の先頭のテストダブルに替える。
 
-# bats file_tags=feature:CI-WORKFLOW-RELEASE
+# bats file_tags=feature:CI-WORKFLOW-RELEASE,component-integration
 
 ATTACH="$BATS_TEST_DIRNAME/../bin/attach-mcp-tgz.sh"
 SLUG="acme-labs/example-repo"

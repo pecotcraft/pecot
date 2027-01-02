@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのはケースの一時ディレクトリ配下のみ */
 // set -e の無いエントリポイントの、スクリプト不在と実行権限なしの動作を確かめる。
 // 各行の失敗は無視される。最後の行の終了コードが、スクリプト全体の終了コードになる。

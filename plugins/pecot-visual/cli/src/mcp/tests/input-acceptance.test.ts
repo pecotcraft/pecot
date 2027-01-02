@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 // 入力の受理・拒否の特性テスト (#1228)。MCP SDK の入力検証層を全ツールで通し、受理・拒否する入力とハンドラへ届く値が SDK の版に依らず同じであることを pin する。
 // 本番の createMcpServer に handler だけを spy に差し替え、serveStdio で 2025 系と 2026-07-28 系のクライアントから回す。
 

@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 // 共通の関数の外の直接の出力を、eslint.config.js が止めることを確かめる。
 // lintText に渡す filePath は実在するファイルにする（実在しないパスは typed lint が Parsing error にする）。
 import path from 'node:path'

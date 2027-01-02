@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 import { afterAll, test } from 'vitest';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

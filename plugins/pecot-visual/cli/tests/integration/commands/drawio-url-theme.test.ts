@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // drawio url の書体・文字サイズの確認が、テーマの宣言（pecot-theme.json）から取る値で動くことを確かめる。優先順は theme > 図の祖先の Slidev のプロジェクト > 本体の既定値。
 // モックはテーマの取得（fetchTheme）と PNG の撮影（capturePng）だけ。
 

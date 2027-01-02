@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // tracker-sync の source security と、source の入力の振る舞い（PA-TRACKER-SYNC-47〜99）を、action の処理をプロセス内で呼んで確かめる。GitHub はサーバのテストダブルにする。
 import { describe, expect, it } from 'vitest'
 

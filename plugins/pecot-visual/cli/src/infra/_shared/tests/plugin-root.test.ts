@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 /* eslint-disable security/detect-non-literal-fs-filename -- 読むのは同梱の宣言の書き方の文書だけ */
 import { existsSync, readFileSync } from 'node:fs'
 

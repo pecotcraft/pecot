@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 import { describe, expect, it } from 'vitest'
 
 import { githubRequests } from '../../src/infra/github-requests.js'

@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // 実行の記録の整理を、git のテストダブルで確かめる。実物の git とのやり取りは prune-run-records.test.mjs が確かめる
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'

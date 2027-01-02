@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // infra/slidev-theme/fs.ts の unit test。
 // 「無い」と見なすのは ENOENT と ENOTDIR だけで、それ以外の失敗は呼び出し元へ投げ直す。
 

@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 /* eslint-disable security/detect-non-literal-fs-filename -- 読むのはプラグインの中のファイルだけ */
 // pecot-c はスキルだけを配る。MCP サーバ・hooks・bin を持たず、置いてよいものの外のファイルを配布物に入れないことを確かめる。
 import { existsSync, readdirSync } from 'node:fs'
@@ -23,7 +26,6 @@ const ALLOWED_FILES = new Set([
   'vitest.config.ts',
   'tsconfig.json',
   'eslint.config.js',
-  'test-levels.txt',
   '.gitignore',
 ])
 const ALLOWED_DIRECTORIES = ['skills/', 'tests/', 'features/']

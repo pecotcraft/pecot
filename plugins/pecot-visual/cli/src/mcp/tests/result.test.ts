@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- SDK の mutable な型を使う */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'

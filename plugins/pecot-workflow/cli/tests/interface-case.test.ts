@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのは一時ディレクトリ配下のみ */
 // tests/_helpers/interface-case.ts の準備が動くことを、見本のツールで確かめる。
 import { setTimeout as delay } from 'node:timers/promises'

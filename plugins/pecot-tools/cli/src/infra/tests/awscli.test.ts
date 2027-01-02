@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // awscli のテストダブル（tests/_fixtures/fake-aws/aws）を PATH 先頭へ差し込む。
 // 子プロセス実行の 4 パターン（正常終了 / 異常終了 / 時間切れ / 未導入）と版確認の memo を検証する。
 //

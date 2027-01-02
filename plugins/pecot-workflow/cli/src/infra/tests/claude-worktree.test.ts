@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 import path from 'node:path'
 
 import { describe, expect, it } from 'vitest'

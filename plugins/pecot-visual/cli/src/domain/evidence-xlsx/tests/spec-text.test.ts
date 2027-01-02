@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 // domain/evidence-xlsx/spec-text.ts のコンポーネントテスト。エビデンス spec の文言を、文章規則に渡す形で取り出す。
 import { describe, expect, it } from 'vitest'
 

@@ -5,9 +5,10 @@ from __future__ import annotations
 from pathlib import Path
 
 import allure
+import pytest
 from scenario import given_step, then_step, when_step
 
-pytestmark = allure.feature("GITHOOKS-HOOK-REPOSITORY_LAYOUT")
+pytestmark = [allure.feature("GITHOOKS-HOOK-REPOSITORY_LAYOUT"), pytest.mark.component_integration]
 
 
 @allure.title("正常なエントリポイントを渡すと、PASS を出力して成功で終わる")

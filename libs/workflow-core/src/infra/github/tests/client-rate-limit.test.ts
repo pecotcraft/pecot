@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- GitHubClientBase は内部の状態を持つ */
 // GitHubClientBase のレート制限の応答のテスト。時計は決まった時刻に固定する。
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'

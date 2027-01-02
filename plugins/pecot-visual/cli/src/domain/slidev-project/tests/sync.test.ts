@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 // domain/slidev-project/sync.ts の unit test。fs とテーマの取得は port のテストダブルにする。
 
 import { describe, expect, it, vi } from 'vitest'

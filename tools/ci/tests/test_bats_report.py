@@ -32,6 +32,7 @@ pytestmark = [
         not (_REPO / "node_modules/.bin/bats").exists(),
         reason="root の node_modules に bats が要る",
     ),
+    pytest.mark.component_integration,
 ]
 
 
@@ -50,11 +51,12 @@ def _case(title: str, *commands: str) -> str:
     return '@test "' + title + '" {\n' + body + "}\n\n"
 
 
-def _write_test(directory: Path, *cases: str, prelude: str = "") -> Path:
+def _write_test(directory: Path, *cases: str, prelude: str = "", tags: str = "") -> Path:
     with allure.step("bats のテストのファイルを書く"):
         directory.mkdir(parents=True, exist_ok=True)
         path = directory / "sample.bats"
-        path.write_text(_SETUP + prelude + "".join(cases), encoding="utf-8")
+        file_tags = f"# bats file_tags={tags}\n" if tags else ""
+        path.write_text(file_tags + _SETUP + prelude + "".join(cases), encoding="utf-8")
         return path
 
 
@@ -81,14 +83,6 @@ def _results(directory: Path) -> dict[str, dict[str, Any]]:
 
 def _label(result: dict[str, Any], name: str) -> list[str]:
     return [label["value"] for label in result["labels"] if label["name"] == name]
-
-
-def _project(root: Path, table: str | None) -> None:
-    with allure.step("project.json とテストレベルの表を置く"):
-        root.mkdir(parents=True, exist_ok=True)
-        (root / "project.json").write_text("{}", encoding="utf-8")
-        if table is not None:
-            (root / "test-levels.txt").write_text(table, encoding="utf-8")
 
 
 @allure.title("@test ごとに、状態・説明・理由・期待結果と実際の結果を持つ結果を 1 件書く")
@@ -192,42 +186,27 @@ def test_labels_and_times(tmp_path: Path) -> None:
         assert 1_000_000_000_000 < result["start"] <= result["stop"]
 
 
-@allure.title(
-    "{case}テストのファイルの結果に、project のテストレベルの表で引いたテストレベル {expected} を付ける"
-)
+@allure.title("ファイルのタグが {tags} のとき、結果のテストレベルを {expected} にする")
 @pytest.mark.parametrize(
-    ("case", "table", "expected"),
+    ("tags", "expected"),
     [
-        (
-            "ディレクトリの規則に当たる",
-            "# テストレベルの表\ncomponent-integration tests/\n",
-            ["component-integration"],
-        ),
-        (
-            "ファイルの規則にも当たる",
-            "component-integration tests/\n  system   tests/sample.bats\n",
-            ["system"],
-        ),
-        ("どの規則にも当たらない", "component other/\n", []),
-        ("テストレベルの表の無い project の", None, []),
+        ("feature:CI-WORKFLOW-TEST_REPORT,component-integration", ["component-integration"]),
+        ("system, feature:CI-WORKFLOW-TEST_REPORT", ["system"]),
+        ("feature:CI-WORKFLOW-TEST_REPORT", []),
     ],
-    ids=["directory", "file", "no-match", "no-table"],
 )
-def test_layer_label_from_project_table(
-    tmp_path: Path, case: str, table: str | None, expected: list[str]
-) -> None:
-    """bats のテストの結果に付くテストレベルのラベルのテストです。テストのファイルの属する project の `test-levels.txt` で、当たる規則のうちパスの長いもののテストレベルが `layer` として付くことを確認します。表が無いか当たらなければ付きません。"""
-    with given_step("project のテストレベルの表と、その下の bats のファイルがある"):
-        _project(tmp_path / "plugins/p", table)
+def test_layer_label_from_file_tags(tmp_path: Path, tags: str, expected: list[str]) -> None:
+    """bats のテストの結果に付くテストレベルのラベルのテストです。機能の識別子と同じ行に並べたタグのうち、テストレベルのタグだけが `layer` として付き、タグが無ければ付かないことを確認します。"""
+    with given_step(f"ファイルのタグが {tags} の bats のファイルがある"):
         test = _write_test(
-            tmp_path / "plugins/p/tests", _case("通る", 'explains "通るテストです。"')
+            tmp_path / "plugins/p/tests", _case("通る", 'explains "通るテストです。"'), tags=tags
         )
 
     with when_step("run.sh で動かし、書かれた結果を読む"):
         _run(tmp_path, test, results=tmp_path / "results")
         [result] = _results(tmp_path / "results").values()
 
-    with then_step("テストレベルのラベルが表の規則どおりに付く"):
+    with then_step("タグのテストレベルだけが付く"):
         assert _label(result, "layer") == expected
 
 
@@ -409,15 +388,15 @@ def test_load_failure_is_broken(tmp_path: Path) -> None:
         assert _label(result, "parentSuite") == ["suite/sample.bats"]
 
 
-@allure.title("読み込めなかった結果にも、テストのファイルの project のテストレベルのラベルを付ける")
+@allure.title("読み込めなかった結果にも、ファイルのタグのテストレベルのラベルを付ける")
 def test_load_failure_has_layer(tmp_path: Path) -> None:
-    """同じ題の `@test` が重なり、bats がファイルを読み込む段階で止まる場合の、テストレベルのラベルのテストです。題「読み込む」の broken の結果にも、テストのファイルの属する project の `test-levels.txt` で引いた `layer` が付くことを確認します。"""
-    with given_step("テストレベルの表を持つ project の下に、読み込めない bats のファイルがある"):
-        _project(tmp_path / "plugins/p", "component-integration tests/\n")
+    """同じ題の `@test` が重なり、bats がファイルを読み込む段階で止まる場合の、テストレベルのラベルのテストです。題「読み込む」の broken の結果にも、ファイルのタグのテストレベルが `layer` として付くことを確認します。"""
+    with given_step("テストレベルのタグがあり、読み込めない bats のファイルがある"):
         test = _write_test(
             tmp_path / "plugins/p/tests",
             _case("同じ題", 'explains "1 つ目です。"'),
             _case("同じ題", 'explains "2 つ目です。"'),
+            tags="component-integration",
         )
 
     with when_step("run.sh で動かし、書かれた結果を読む"):
@@ -490,7 +469,7 @@ def test_outside_lane_writes_nothing(tmp_path: Path) -> None:
         assert not (tmp_path / "results").exists()
 
 
-@allure.title("PECOT_TEST_LEVELS が {levels} のとき、範囲のテストレベルのファイルだけを実行する")
+@allure.title("PECOT_TEST_LEVELS が {levels} のとき、範囲のテストレベルのテストだけを実行する")
 @pytest.mark.parametrize(
     ("levels", "expected"),
     [
@@ -502,20 +481,23 @@ def test_outside_lane_writes_nothing(tmp_path: Path) -> None:
 def test_runs_only_files_in_the_level_range(
     tmp_path: Path, levels: str, expected: set[str]
 ) -> None:
-    """`test-levels.txt` でテストレベルの異なる 2 つのファイルを run.sh に渡した場合のテストです。`PECOT_TEST_LEVELS` の範囲のファイルの結果だけが書かれ、空文字のときは両方の結果が書かれることを確認します。"""
+    """タグのテストレベルが異なる 2 つのファイルを run.sh に渡した場合のテストです。`PECOT_TEST_LEVELS` の範囲のテストの結果だけが書かれ、空文字のときは両方の結果が書かれることを確認します。"""
     with given_step("テストレベルの異なる 2 つのテストのファイルがある"):
         project = tmp_path / "libs/sample"
         parts = _write_test(
-            project / "parts", _case("部品の例", 'explains "部品の例です。"', "true")
+            project / "parts",
+            _case("部品の例", 'explains "部品の例です。"', "true"),
+            tags="component",
         )
         outside = _write_test(
-            project / "outside", _case("外部の例", 'explains "外部の例です。"', "true")
+            project / "outside",
+            _case("外部の例", 'explains "外部の例です。"', "true"),
+            tags="system-integration",
         )
-        _project(project, "component parts/\nsystem-integration outside/\n")
     with when_step("範囲を指定して run.sh を実行する"):
         results = tmp_path / "results"
         done = _run(tmp_path, parts, outside, results=results, env={"PECOT_TEST_LEVELS": levels})
-    with then_step("範囲のファイルの結果だけが書かれる"):
+    with then_step("範囲のテストの結果だけが書かれる"):
         assert done.returncode == 0, done.stdout + done.stderr
         assert set(_results(results)) == expected
 

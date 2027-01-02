@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // manifest の一時コードの交換を、GitHub のテストダブルのサーバへ実際に送って確かめる。
 import { afterEach, describe, expect, it } from 'vitest'
 

@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 // 器の前提の確認。Node の build は要らない。
 import { describe, expect, it } from 'vitest'
 

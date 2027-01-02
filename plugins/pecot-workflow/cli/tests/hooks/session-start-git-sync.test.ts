@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのはケースの一時ディレクトリ配下のみ */
 // session-start/git-sync.sh のテスト。upstream の無いリポジトリで git pull が失敗しても、git のエラーは stderr だけに出し、stdout に混ぜない。
 // SessionStart の stdout はモデルの文脈に入る。初期値は無効で、設定で有効にしたときだけ pull する。

@@ -13,13 +13,14 @@ from pathlib import Path
 from typing import Any
 
 import allure
+import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from attach import run_attached  # noqa: E402
 from scenario import given_step, then_step, when_step  # noqa: E402
 
-pytestmark = allure.feature("CI-WORKFLOW-TEST_REPORT")
+pytestmark = [allure.feature("CI-WORKFLOW-TEST_REPORT"), pytest.mark.component_integration]
 
 _ATTACH = Path(__file__).resolve().parents[1] / "src/test_report/pytest/attach.py"
 

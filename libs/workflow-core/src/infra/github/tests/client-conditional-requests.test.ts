@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // 繰り返し同じ情報を読み取るクライアントの、条件付きリクエストのテスト。
 import { describe, expect, it, vi } from 'vitest'
 

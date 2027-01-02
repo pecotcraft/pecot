@@ -1,7 +1,7 @@
 # check-pm-guard.sh の PECOTV_PM_GUARD_BEHAVIOR による挙動確認の切り替えを確かめる (#1080)。
 # npm / yarn / pnpm を含まない PATH で起動し、挙動確認を即 SKIP させて見出しの有無だけを見る。
 
-# bats file_tags=feature:PV-ALL-RUNTIME_ENVIRONMENT
+# bats file_tags=feature:PV-ALL-RUNTIME_ENVIRONMENT,component-integration
 
 bats_require_minimum_version 1.5.0
 

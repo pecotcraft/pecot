@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 /* eslint-disable security/detect-non-literal-fs-filename -- 読むのはこのリポのワークフローと package.json だけ */
 // 利用者のリポに置くワークフローが、pecot の action を今の版のタグで指すことを確かめる。
 // 中身の形は、プラグインの写しを読む plugins/pecot-workflow/cli/tests/*-workflow-template.test.ts が確かめる。

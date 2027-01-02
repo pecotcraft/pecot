@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // Claude Code の manifest（.claude-plugin/plugin.json）と MCP の登録（.mcp.json）を確かめる。
 /* eslint-disable security/detect-non-literal-fs-filename -- プラグインの直下の固定のファイルだけを読む */
 import { existsSync, readFileSync } from 'node:fs'

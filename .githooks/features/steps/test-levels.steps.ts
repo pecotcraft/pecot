@@ -20,8 +20,7 @@ function stageTest(world: HookWorld, name: string, content: string, message: str
   useCommitHook(world, HOOK)
 }
 
-// vitest は、文字列の中のタグも読み取る。このファイルのタグと区別できるように、タグの名前を分割して記載する
-const vitest = (level: string): string => `/**\n@module-${'tag'} ${level}\n*/\n`
+const vitest = (level: string): string => `/**\n@module-tag ${level}\n*/\n`
 const VITEST_BODY = 'import { it } from \'vitest\'\n\nit(\'合計を返す\', () => {})\n'
 
 Given('開発者が、タグでテストレベルを指定していない vitest のテストのファイルを追加している', function (this: HookWorld) {

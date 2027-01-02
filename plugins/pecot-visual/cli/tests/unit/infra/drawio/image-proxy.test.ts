@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // embed.diagrams.net の /proxy への要求に、画像を直接取得して応答する処理のテスト。ブラウザはテストダブルに置き換える。
 
 import type { Browser, BrowserContext } from 'playwright'

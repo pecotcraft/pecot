@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 /* eslint-disable security/detect-non-literal-fs-filename -- 読むのはリポ内の project.json と run-*.sh のみ */
 // project.json の target が指定する --scope= の値を、起動先の run-*.sh が受理することの静的な確認。
 // スクリプトは実行せず、command の文字列と case 文を付き合わせる。

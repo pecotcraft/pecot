@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // 全ツールに共通の振る舞いのうち、見本のツールでだけ確認できるものを、MCP のサーバに載せて確かめる。
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- 定義の型は readonly にできない */
 import path from 'node:path'

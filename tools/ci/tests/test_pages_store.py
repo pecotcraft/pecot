@@ -22,7 +22,7 @@ import git_double  # noqa: E402
 from attach import read_output, run_attached  # noqa: E402
 from scenario import given_step, then_step, when_step  # noqa: E402
 
-pytestmark = allure.feature("CI-WORKFLOW-DOCS_SITE")
+pytestmark = [allure.feature("CI-WORKFLOW-DOCS_SITE"), pytest.mark.component_integration]
 
 _REPO = Path(__file__).resolve().parents[3]
 _STORE = _REPO / "tools/ci/src/pages_site/store.py"

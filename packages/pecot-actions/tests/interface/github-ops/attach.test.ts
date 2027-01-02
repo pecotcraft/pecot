@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのは一時ディレクトリ配下のみ */
 // github-ops の pr-attach を確かめる。gh は PATH の先頭のテストダブルで、引数・cwd・環境・cwd のファイルを記録する。
 import { existsSync, readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'

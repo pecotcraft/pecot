@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 // defineTool が作る定義の形と、run・parse の振る舞いを確かめる。
 import { symlinkSync } from 'node:fs'
 import path from 'node:path'

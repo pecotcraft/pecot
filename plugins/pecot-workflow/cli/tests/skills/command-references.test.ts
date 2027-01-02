@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 // 本文に書かれたツールの呼び出しを、ツールの定義と比べる。
 // - 呼び出しの入力名が、そのツールの入力に実在する
 import { describe, expect, it } from 'vitest'

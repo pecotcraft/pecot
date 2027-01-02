@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのは一時 root 配下のみ */
 // pr_restack（PW-PR-RESTACK-*）を、ツールをプロセス内で呼んで確かめる。
 // GitHub は読まず、公式の読み取りの結果を reads に渡す。git は一時リポ（origin は bare）で、実際の git を動かす。

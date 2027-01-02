@@ -19,7 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src/pages_site"))
 import served  # noqa: E402
 from served import MARKER, Reply, marker_url, variant, wait_served  # noqa: E402
 
-pytestmark = allure.feature("CI-WORKFLOW-DOCS_SITE")
+pytestmark = [allure.feature("CI-WORKFLOW-DOCS_SITE"), pytest.mark.component]
 
 URL = "https://pecotcraft.github.io/pecot/pages-version.txt"
 EXPECT = "abc123 45981908731-1"

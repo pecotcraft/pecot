@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- SDK の mutable な型を使う */
 
 import { describe, expect, it } from 'vitest'

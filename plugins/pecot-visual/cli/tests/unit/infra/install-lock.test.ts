@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // infra/_shared/install-lock.ts のコンポーネント統合テスト。一時ディレクトリに実物のロックを作る。
 
 import { setTimeout as delay } from 'node:timers/promises'

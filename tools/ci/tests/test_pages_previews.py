@@ -13,7 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src/pages_site"))
 
 from previews import CONTEXT, parse_previews, update  # noqa: E402
 
-pytestmark = allure.feature("CI-WORKFLOW-DOCS_SITE")
+pytestmark = [allure.feature("CI-WORKFLOW-DOCS_SITE"), pytest.mark.component]
 
 REPO = "pecotcraft/pecot"
 A = "a" * 40

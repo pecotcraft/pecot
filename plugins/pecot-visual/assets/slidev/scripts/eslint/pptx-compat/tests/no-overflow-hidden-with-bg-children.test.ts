@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 import { RuleTester } from 'eslint';
 import * as vueParser from 'vue-eslint-parser';
 import noOverflowHiddenWithBgChildren from '../lib/rules/no-overflow-hidden-with-bg-children.ts';

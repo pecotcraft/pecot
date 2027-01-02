@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 // slidesMdSource の検証。frontmatter（theme・title・src）、markdownlint の無効化、
 // 2 ページ目以降の src の列、テンプレートの headmatter を書かないことを固定する。
 

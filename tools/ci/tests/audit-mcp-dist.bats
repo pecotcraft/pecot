@@ -1,7 +1,7 @@
 # audit-mcp-dist.sh の検証 (#1050 / #1071)。npm と git はテストダブルに替え、2 ツリーとも fixture を渡す。
 # npm の実物とのやり取りは、audit-mcp-dist-npm.bats と features/ の ci-all-information-security.feature が確かめる。
 
-# bats file_tags=feature:CI-WORKFLOW-RELEASE
+# bats file_tags=feature:CI-WORKFLOW-RELEASE,component-integration
 
 bats_require_minimum_version 1.5.0
 

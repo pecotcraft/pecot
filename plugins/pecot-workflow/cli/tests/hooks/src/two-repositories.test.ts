@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのはケースの一時ディレクトリ配下のみ */
 // Git リポジトリでないディレクトリの直下に 2 つのリポジトリがあるときの、フックの対象。git はテストダブルに替える。実物の git は features/ のシナリオが見る
 import { existsSync, mkdirSync } from 'node:fs'

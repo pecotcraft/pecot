@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのは一時ディレクトリ配下のみ */
 // 一時ブランチの push と取得を、git のテストダブルで確かめる。実物の git とのやり取りは attachment-files.test.ts が見る
 import { mkdirSync, writeFileSync } from 'node:fs'

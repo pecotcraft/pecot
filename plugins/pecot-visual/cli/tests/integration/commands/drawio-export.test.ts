@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // commands/drawio/export.ts の integration test。embed API は DI の exportSvg スタブで置き換え、icon 解決 → export → color-scheme 固定 → 書き出しを検証する。
 
 /* eslint-disable security/detect-non-literal-fs-filename */

@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのはケースの一時ディレクトリ配下のみ */
 // config-dispatcher.sh の hooks-config.json キャッシュのテスト。
 // 最初の pecot_hook_enabled で jq を 1 回だけ起動し、同一プロセス内の以降の判定では起動しない。

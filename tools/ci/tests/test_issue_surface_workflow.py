@@ -9,10 +9,11 @@ from pathlib import Path
 from typing import Any
 
 import allure
+import pytest
 import yaml
 from scenario import given_step, then_step, when_step
 
-pytestmark = allure.feature("PA-ACTION-TRACKER_SYNC")
+pytestmark = [allure.feature("PA-ACTION-TRACKER_SYNC"), pytest.mark.component_integration]
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 _WORKFLOW = _REPO_ROOT / ".github/workflows/issue-surface-drift.yml"

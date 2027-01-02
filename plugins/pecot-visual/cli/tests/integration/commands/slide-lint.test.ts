@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // commands/slidev-project/lint.ts の integration test。assets/slidev 同梱の eslint を子プロセスで起動するため、eslint plugin が build 済みであることを冒頭で確認する。
 // Slidev のプロジェクトは tmp 配下に組み、fixture テーマ（with-declaration）の複製を symlink する。複製は pecot-theme.json の lint を省いて規則の既定値（9 本）で動かし、宣言した規則は fixture 自体を symlink して別に見る。
 

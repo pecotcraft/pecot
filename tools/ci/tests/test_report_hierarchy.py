@@ -16,7 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src/test_report"))
 import hierarchy  # noqa: E402
 from scenario import given_step, then_step, when_step  # noqa: E402
 
-pytestmark = allure.feature("CI-WORKFLOW-TEST_REPORT")
+pytestmark = [allure.feature("CI-WORKFLOW-TEST_REPORT"), pytest.mark.component_integration]
 
 _SUITE = hierarchy.Suite("pecot-workflow", "test-mcp")
 
@@ -136,6 +136,20 @@ def test_hierarchy_of_result(
             name: [] if value is None else [value]
             for name, value in zip(hierarchy.HIERARCHY, expected, strict=True)
         }
+
+
+@allure.title("pytest のマーク {mark} を記録した結果には、テストレベルのタグを残さない")
+@pytest.mark.parametrize(
+    "mark", ["component", "component_integration", "system", "system_integration"]
+)
+def test_level_marks_are_not_kept_as_tags(mark: str) -> None:
+    """allure-pytest が、テストレベルのマークの名前をタグに記録した結果のテストです。同じ値が `layer` にあるので、テストレベルのタグだけを削除し、ほかのタグを残すことを確認します。"""
+    with given_step("テストレベルのマークと、ほかのタグを記録した結果がある"):
+        result = _result("pytest", "x", ("tag", mark), ("tag", "slow"), ("layer", "component"))
+    with when_step("階層のラベルを付ける"):
+        labelled = hierarchy.relabel(result, _SUITE)
+    with then_step("ほかのタグだけが残る"):
+        assert _values(labelled, "tag", "layer") == {"tag": ["slow"], "layer": ["component"]}
 
 
 @allure.title("{param_id}結果には、階層のラベルを付けない")

@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 import { TextlintKernel } from '@textlint/kernel'
 import type { TextlintRuleReporter } from '@textlint/types'
 import { describe, expect, it } from 'vitest'

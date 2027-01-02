@@ -5,7 +5,6 @@ paths:
   - "**/test_*.py"
   - "**/*.bats"
   - "**/features/*.feature"
-  - "**/test-levels.txt"
 ---
 
 # テストの分け方とテストレベル
@@ -77,8 +76,8 @@ paths:
   | `exclude-system-integration` | システム統合テスト以外 | `ci.yml` |
   | `only-system-integration` | システム統合テストだけ | `system-integration.yml` |
 
-- 範囲に含むテストは、vitest と bats では `test-levels.txt` の行で、`.feature` では Scenario のタグで決まる。pytest のテストスイートは、システム統合テストを持たない
-- システム統合テストのファイル（`.feature` は除く）を足したら、実行する target の `metadata.systemIntegrationTests` に宣言する。書き方は `.claude/rules/nx-inputs.md`
+- 範囲に含むテストは、vitest と bats ではテストのファイルのタグで、`.feature` では Scenario のタグで決まる。pytest のテストスイートは、システム統合テストを持たない
+- システム統合テストのファイル（`.feature` は除く）を足したら、実行する target の `metadata.systemIntegrationTests` に宣言する。書き方は `.claude/rules/nx-inputs.md` にある。宣言の無いファイルは、hook `check-test-levels` が報告する
 
 ## 実行するテストスイート
 
@@ -89,23 +88,29 @@ paths:
 - scenario-runs・githooks・ja-writing・docs-site も、テスト環境につなぐ target を持たない。使用する外部のシステムは、テストを実行する環境に導入したコマンド（git・Sphinx など）である。システムテストとシステム統合テストの Scenario は、`test-features` が実行する
 - `ci:test-features` の、MCP サーバのリリースの処理の Scenario は、npm の実物で依存を解決するので、npm のレジストリにも接続する
 
-## test-levels.txt
+## テストレベルのタグ
 
-テストレベルは、テストのファイルごとに、各 project の root の `test-levels.txt` で決めます。結果の Allure の `layer` のラベルに、この値が入ります。
+テストレベルは、テストのファイルごとに、テストの枠組みの標準のタグで 1 つ指定します。結果の Allure の `layer` のラベルに、この値が入ります。
+タグの名前は、feature-files.md の「テストレベル」の表のタグから `@` を除いたものにします。pytest のマークの名前には `-` を使用できないので、`_` に置き換えます。
 
-```text
-# テストレベルの表。決まりは .claude/rules/test-levels.md の「test-levels.txt」
-component cli/src/
-component-integration cli/src/infra/tests/
-component cli/src/infra/tests/gitignore-spec.test.ts
+| テスト | 指定の方法 | 例 |
+|---|---|---|
+| vitest | ファイルの先頭の JSDoc のコメントの `@module-tag`。`/**`・`@module-tag`・`*/` の 3 行にする | `@module-tag component-integration` |
+| bats | ファイルの先頭の `file_tags`。機能の識別子と同じ行に、カンマで区切って記載する | `# bats file_tags=feature:GITHOOKS-HOOK-COMMIT,component-integration` |
+| pytest | モジュールの `pytestmark` のリスト。機能の `allure.feature` と並べて記載する | `pytestmark = [allure.feature("CI-WORKFLOW-TEST_REPORT"), pytest.mark.component_integration]` |
+
+```ts
+/**
+@module-tag component-integration
+*/
+import { describe, it } from 'vitest'
 ```
 
-- `<テストレベル>` の値は、feature-files.md の「テストレベル」の表のタグから、`@` を除いたものにする
-- 1 行は `<テストレベル> <project の root からのパス>` にする。`#` で始まる行と空行は読まない
-- `/` で終わるパスはディレクトリの下のすべてのファイルに、`/` で終わらないパスはそのファイルだけに当たる
-- 1 つのファイルに複数の行が当たるときは、パスの長い行を採る。ディレクトリの既定を書き、違うファイルだけを足す
-- テストレベルは小文字で綴る。グラフは値をそのまま集めるので、`Component` は別のテストレベルになる
-- テストのファイルを足したら、当たる行があるかを見る。無ければ行を足す。抜けは hook `check-test-levels` が止める
-- テストに `layer()` を書かない。テストが自分で `layer` を付けたときは、表の値は足されない
-- 表は nx の `production` と version plan の確認から外してある。表を直しても、ほかの project のキャッシュは外れず、version plan も要らない
+- テストごとの指定（vitest の `tags`、bats の `test_tags`、pytest の関数とクラスのマーク）には、テストレベルを記載しない
+- bats の `file_tags` の行は、1 つのファイルに 1 つだけにする。2 行に記載すると、bats は後の行のタグだけを使用する
+- `bats_test_function` のテストには、bats が `file_tags` を適用しない。`--tags` に同じテストレベルを指定する
+- vitest は、ファイルの中の文字列の `@module-tag` もタグとして読み取る。テストの入力にタグを含めるときは、文字列を連結して作成する
+- `node:test` で実行するテストには指定しない。Allure の結果を作成しないため
+- hook `check-test-levels` が、指定の無いファイル、2 つ以上の指定、4 つのテストレベルに無い名前を報告し、commit を失敗させる
+- テストに `layer()` を書かない。テストが自分で `layer` を付けたときは、タグの値は追加されない
 - `allurerc.mjs` の `charts` の `layers` は、ピラミッドの段の順に下の段から並べる

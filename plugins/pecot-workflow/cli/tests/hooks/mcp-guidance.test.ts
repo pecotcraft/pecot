@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // 移行後の案内文（hooks/src/core/mcp-guidance.sh）を固定する。
 // 各関数の出力の全文と、対応する MCP ツール名があり、pecot の起動形が無いことを確かめる。
 import path from 'node:path'

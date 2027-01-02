@@ -11,7 +11,7 @@ import pytest
 from attach import run_attached
 from scenario import given_step, then_step, when_step
 
-pytestmark = allure.feature("GITHOOKS-HOOK-TEST_CODE")
+pytestmark = [allure.feature("GITHOOKS-HOOK-TEST_CODE"), pytest.mark.component_integration]
 
 _NAMES = "component, component-integration, system, system-integration"
 _VITEST = "plugins/p/cli/tests/a.test.ts"
@@ -124,22 +124,22 @@ def test_passes_when_the_level_is_decided(
         ),
         pytest.param(
             {_VITEST: _vitest("component") + "it('a', { tags: ['system'] }, () => {})\n"},
-            f"{_VITEST}:4: test level is specified for a single test",
+            f"{_VITEST}:4: test level is specified for a single test; specify it for the whole file",
             id="1 件のテストにタグを指定した vitest のファイル",
         ),
         pytest.param(
             {_BATS: _BATS_TAG + "# bats test_tags=system\n"},
-            f"{_BATS}:2: test level is specified for a single test",
+            f"{_BATS}:2: test level is specified for a single test; specify it for the whole file",
             id="1 件のテストにタグを指定した bats のファイル",
         ),
         pytest.param(
             {_PYTEST: "pytestmark = pytest.mark.component\n\n\n@pytest.mark.system\ndef test_a(): ...\n"},
-            f"{_PYTEST}:4: test level is specified for a single test",
+            f"{_PYTEST}:4: test level is specified for a single test; specify it for the whole file",
             id="1 件のテストにマークを指定した pytest のファイル",
         ),
         pytest.param(
             {_PYTEST: "pytestmark = pytest.mark.component\n\n\nclass TestA:\n    pytestmark = pytest.mark.system\n"},
-            f"{_PYTEST}:5: test level is specified for a single test",
+            f"{_PYTEST}:5: test level is specified for a single test; specify it for the whole file",
             id="クラスにマークを指定した pytest のファイル",
         ),
         pytest.param(

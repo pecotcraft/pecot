@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 // 層の規則と GitHub の I/O の規則が eslint.config.js から消えたら落とすテスト。
 // 実在するファイルのパスで、中身だけ差し替えた文字列を lintText に渡す。
 import path from 'node:path'

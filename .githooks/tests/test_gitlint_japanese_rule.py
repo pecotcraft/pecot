@@ -18,7 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from attach import run_attached  # noqa: E402
 
-pytestmark = allure.feature("GITHOOKS-HOOK-COMMIT")
+pytestmark = [allure.feature("GITHOOKS-HOOK-COMMIT"), pytest.mark.component_integration]
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 

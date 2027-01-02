@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 /* eslint-disable import-x/no-named-as-default-member -- libsodium の関数は、ready の後に default の値に入る */
 // app_create の鍵の登録先の決定と REST API での登録を GitHub のテストダブルのサーバで、gh のトークンの取得を PATH の先頭の gh のテストダブルで確かめる。
 import sodium from 'libsodium-wrappers'

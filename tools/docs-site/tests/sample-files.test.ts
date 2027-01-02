@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 // 書き出しの見本が、書き出し済みの形式（generatedFileSchema）に合う。
 // 見本は pecot-workflow の cli のテストが読む。
 import { readFileSync } from 'node:fs'

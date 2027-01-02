@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // exportPdf (SVG → 1 ページ PDF) のコンポーネント統合テスト。playwright の launch を mock し、印刷に渡す引数と書き出しの順序だけを見る。
 // 実 Chromium での PDF の中身は features/pv-mcp-drawio-export.feature が確かめる。
 

@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 /* eslint-disable unicorn/no-null -- サーバのテストダブルの応答と JSON の出力に null を使う */
 // board show の表示・Archived の整理・Dependabot alert の収集。GitHub はサーバのテストダブルにする。
 import { describe, expect, it, vi } from 'vitest'

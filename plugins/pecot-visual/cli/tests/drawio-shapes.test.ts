@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 // draw.io のソースコードから図形を取り出す処理のテスト。取得はせず、同じ形の短いソースコードを渡す。
 import { describe, expect, it } from 'vitest'
 

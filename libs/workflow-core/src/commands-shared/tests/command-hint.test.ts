@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 // 案内のデータを MCP のツールの呼び方にする。ツールの形は、このファイルで登録したテスト用の形を使う
 import { describe, expect, it } from 'vitest'
 import { givenStepSync, outcomeOf, replay, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'

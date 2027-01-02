@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 /* eslint-disable security/detect-non-literal-fs-filename -- 読むのは packages/pecot-actions/ の下のファイルだけ */
 // pecot-actions が AI に向けたものを持たないことを確かめる（spec 031 の FR-010）。ワークフローの claude-code-action の行だけは AI を呼ぶ。
 import { readdirSync, readFileSync } from 'node:fs'

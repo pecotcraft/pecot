@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // infra/_shared/patch-apply.ts の unit test。読み取りと解決の失敗、パッチ名の読み方など、実プロセスを起こさない分岐を固定する。
 // 実 patch-package での適用は runtime-install と store の test が見る。
 

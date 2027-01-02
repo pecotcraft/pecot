@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 // スキルとエージェントの本文が、Node だけで動く手順であることを確かめる。
 import { describe, expect, it } from 'vitest'
 
