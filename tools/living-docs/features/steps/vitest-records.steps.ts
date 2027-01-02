@@ -86,9 +86,11 @@ function writeProject(world: LivingDocumentsWorld): void {
   writeText(world.directory, 'vitest.config.mjs', [
     'import { defineConfig } from \'vitest/config\'',
     `import { allureReporter } from '${SOURCE}/allure-reporter.js'`,
+    `import { testLevelTags } from '${SOURCE}/test-levels.js'`,
     'export default defineConfig({',
     '  test: {',
     '    include: [\'tests/**/*.test.ts\'],',
+    '    tags: testLevelTags,',
     hasReporter ? '    reporters: [\'default\', ...allureReporter(import.meta.dirname)],' : '',
     hasSetup ? `    setupFiles: ['${SOURCE}/unique-titles.ts'],` : '',
     '  },',
@@ -163,9 +165,8 @@ Given(/^(?:同じ)?テストが、振る舞いの項目の ID を指定してい
   project(this).body.push(VERIFIES)
 })
 
-Given(literal('project のテストレベルの設定で、テストのファイルがコンポーネントテストに指定されている'), function (this: LivingDocumentsWorld) {
-  project(this)
-  writeText(this.directory, 'test-levels.txt', `component ${TEST_FILE}\n`)
+Given(literal('テストのファイルのタグが、コンポーネントテストになっている'), function (this: LivingDocumentsWorld) {
+  project(this).file = `/**\n@module-tag component\n*/\n${testFile([])}`
 })
 
 Given(literal('テストが、説明「合計を確認する」を指定している'), function (this: LivingDocumentsWorld) {
