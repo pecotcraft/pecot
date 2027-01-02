@@ -37,8 +37,8 @@ SCOPES = {
 }
 # project の名前と異なる名前で表示する製品
 _PRODUCT_NAMES = {"dev-skills": "開発スキル"}
-_SCENARIOS = "シナリオ"
-_DEVELOPER_TESTS = "開発者向け"
+_CUSTOMER_TESTS = "カスタマーテスト"
+_PROGRAMMER_TESTS = "プログラマーテスト"
 _LEVELS = {
     "component": "コンポーネントテスト",
     "component-integration": "コンポーネント統合テスト",
@@ -133,10 +133,10 @@ def _below_feature(labels: list[dict[str, object]]) -> tuple[str, dict[str, str]
     scenario = next((found for found in tags if found), None)
     if scenario:
         identifier = scenario[0].removeprefix("@")
-        below = {"group": _SCENARIOS, "story": scenario["requirement"], "scenario": identifier}
+        below = {"group": _CUSTOMER_TESTS, "story": scenario["requirement"], "scenario": identifier}
         return scenario["feature"], below
     level = _LEVELS.get(_value(labels, "layer"), "")
-    return _value(labels, "feature"), {"group": _DEVELOPER_TESTS, "level": level}
+    return _value(labels, "feature"), {"group": _PROGRAMMER_TESTS, "level": level}
 
 
 def _place(labels: list[dict[str, object]]) -> dict[str, str]:

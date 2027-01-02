@@ -59,7 +59,7 @@ export default defineConfig({
   plugins: {
     awesome: {
       options: {
-        // 製品・種類・機能・「シナリオ」か「開発者向け」。その下は、シナリオでは要件とシナリオ、ほかのテストではテストレベルになる。
+        // 製品・種類・機能・「カスタマーテスト」か「プログラマーテスト」。その下は、シナリオでは要件とシナリオ、ほかのテストではテストレベルになる。
         // 値は hierarchy.py が決める。ラベルの無い段は省かれる
         groupBy: ["epic", "scope", "feature", "group", "story", "scenario", "level"],
         defaultSortBy: "name,asc",
