@@ -102,6 +102,9 @@ const PNPM_INSTALL_ARGUMENTS: readonly string[] = [
 
 const PATCHES_FIX = '(fix: check the files in patches/ of the theme and the versions of its dependencies)'
 
+// 端末と askpass で、認証の情報の入力を要求させない。空文字の GIT_ASKPASS は core.askPass も無効にする。
+// ssh は GIT_ASKPASS を読まないので、SSH_ASKPASS を失敗させる
+const NON_INTERACTIVE_GIT: Readonly<Record<string, string>> = { GIT_TERMINAL_PROMPT: '0', GIT_ASKPASS: '', SSH_ASKPASS: 'false', SSH_ASKPASS_REQUIRE: 'force' }
 const GIT_ENVIRONMENT_REMOVED: readonly string[] = ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE']
 
 /**
@@ -204,7 +207,7 @@ async function reusableName(directory: string, spec: Readonly<ThemeStoreSpec>): 
 
 function gitEnvironment(): NodeJS.ProcessEnv {
   // interface-env: none
-  const environment: NodeJS.ProcessEnv = { ...process.env, LC_ALL: 'C', GIT_TERMINAL_PROMPT: '0' }
+  const environment: NodeJS.ProcessEnv = { ...process.env, LC_ALL: 'C', ...NON_INTERACTIVE_GIT }
   for (const name of GIT_ENVIRONMENT_REMOVED) Reflect.deleteProperty(environment, name)
   return environment
 }
