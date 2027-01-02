@@ -72,13 +72,15 @@ Given('git に、認証の情報を取得するほかの方法が設定されて
   useBuiltServer(this, emptyHome(this))
 })
 
-// ssh のテストダブル。パスフレーズが必要な鍵を使用する ssh と同じ条件で askpass を起動し、認証の失敗で終了する。
-// 条件は ssh(1) の SSH_ASKPASS_REQUIRE の説明にある。このプロセスには端末が無いものとして扱う
+// ssh のテストダブル。パスフレーズが必要な鍵を使用する ssh を端末から起動したときと同じ条件で、パスフレーズを要求し、認証の失敗で終了する。
+// 条件は ssh(1) の SSH_ASKPASS_REQUIRE の説明にある。端末での要求は、askpass での要求と同じファイルに記録する
 Given('テーマのリポジトリ用の SSH の鍵に、パスフレーズが設定されている', function (this: AssertWorld) {
   const ssh = writeProgram(this, 'ssh', [
-    'if [ "$SSH_ASKPASS_REQUIRE" = force ] || { [ "$SSH_ASKPASS_REQUIRE" != never ] && [ -n "$DISPLAY" ]; }; then',
-    '  "$SSH_ASKPASS" "Enter passphrase for key \'id_ed25519\': "',
-    'fi',
+    'prompt="Enter passphrase for key \'id_ed25519\': "',
+    'case "$SSH_ASKPASS_REQUIRE" in',
+    '  force|prefer) "$SSH_ASKPASS" "$prompt" ;;',
+    String.raw`  *) printf '%s\n' "$prompt" >> '${promptLogOf(this)}' ;;`,
+    'esac',
     'echo \'git@git.example.com: Permission denied (publickey).\' >&2',
     'exit 255',
   ].join('\n'))
@@ -87,7 +89,7 @@ Given('テーマのリポジトリ用の SSH の鍵に、パスフレーズが�
 })
 
 Given('環境変数 `SSH_ASKPASS` に、パスフレーズの入力を要求するプログラムが設定されている', function (this: AssertWorld) {
-  setProcessEnvironment(this, { SSH_ASKPASS: promptingProgram(this), DISPLAY: ':0' })
+  setProcessEnvironment(this, { SSH_ASKPASS: promptingProgram(this) })
 })
 
 Given('SSH に、パスフレーズを取得するほかの方法が設定されていない', function (this: AssertWorld) {
