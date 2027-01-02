@@ -18,6 +18,8 @@ const ISSUE_CHECK = 'PW-MCP-ISSUE_CHECK'
 const PR_CHECK = 'PW-MCP-PR_CHECK'
 const RELEASE = 'CI-WORKFLOW-RELEASE'
 const SANDBOX_CHECK = 'DEV_SKILLS-SKILL-SANDBOX_CHECK'
+const COMMON = '共通'
+const BY_FEATURE = '機能別'
 const MCP = 'コネクタ'
 const CUSTOMER_TESTS = 'カスタマーテスト'
 const PROGRAMMER_TESTS = 'プログラマーテスト'
@@ -232,22 +234,30 @@ Given(/^(pecot-[a-z]+|workflow-core) に、機能 `([A-Z_-]+)` を指定した�
   addVitest(this, project, 'test-mcp', { feature, heading: HEADING, name: `${project} のテスト` })
 })
 
-Then(literal('シナリオの結果が、pecot-coordinator の「スキル」の `PC-SKILL-START` の下に表示される'), function (this: CiWorld) {
-  expectNode(this, ['pecot-coordinator', 'スキル', 'PC-SKILL-START', CUSTOMER_TESTS, 'PC-SKILL-START-001', 'PC-SKILL-START-001-001'], { tests: ['pecot-coordinator のシナリオ'] })
+Then(literal('シナリオの結果が、pecot-coordinator の「機能別」の「スキル」にある `PC-SKILL-START` の下に表示される'), function (this: CiWorld) {
+  expectNode(this, ['pecot-coordinator', BY_FEATURE, 'スキル', 'PC-SKILL-START', CUSTOMER_TESTS, 'PC-SKILL-START-001', 'PC-SKILL-START-001-001'], { tests: ['pecot-coordinator のシナリオ'] })
 })
 
-Then(literal('テストの結果が、pecot-coordinator の「スキル」の `PC-SKILL-COMMON` の下に表示される'), function (this: CiWorld) {
-  expectNode(this, ['pecot-coordinator', 'スキル', 'PC-SKILL-COMMON', PROGRAMMER_TESTS, COMPONENT], { tests: ['pecot-coordinator のテスト'] })
+Then(literal('テストの結果が、pecot-coordinator の「機能別」の「スキル」にある `PC-SKILL-COMMON` の下に表示される'), function (this: CiWorld) {
+  expectNode(this, ['pecot-coordinator', BY_FEATURE, 'スキル', 'PC-SKILL-COMMON', PROGRAMMER_TESTS, COMPONENT], { tests: ['pecot-coordinator のテスト'] })
 })
 
-Then(literal('pecot-workflow の「全体」の `PW-ALL-RELIABILITY` に、pecot-workflow の結果だけが表示される'), function (this: CiWorld) {
-  expectNode(this, ['pecot-workflow', '全体', 'PW-ALL-RELIABILITY'], { groups: [PROGRAMMER_TESTS] })
-  expectNode(this, ['pecot-workflow', '全体', 'PW-ALL-RELIABILITY', PROGRAMMER_TESTS, COMPONENT], { tests: ['pecot-workflow のテスト'] })
+Then(literal('pecot-workflow の「共通」の `PW-ALL-RELIABILITY` に、pecot-workflow の結果だけが表示される'), function (this: CiWorld) {
+  expectNode(this, ['pecot-workflow', COMMON, 'PW-ALL-RELIABILITY'], { groups: [PROGRAMMER_TESTS] })
+  expectNode(this, ['pecot-workflow', COMMON, 'PW-ALL-RELIABILITY', PROGRAMMER_TESTS, COMPONENT], { tests: ['pecot-workflow のテスト'] })
 })
 
-Then(literal('pecot-visual の「全体」の `PV-ALL-RELIABILITY` に、pecot-visual の結果だけが表示される'), function (this: CiWorld) {
-  expectNode(this, ['pecot-visual', '全体', 'PV-ALL-RELIABILITY'], { groups: [CUSTOMER_TESTS] })
-  expectNode(this, ['pecot-visual', '全体', 'PV-ALL-RELIABILITY', CUSTOMER_TESTS, 'PV-ALL-RELIABILITY-001', 'PV-ALL-RELIABILITY-001-001'], { tests: ['pecot-visual のシナリオ'] })
+Then(literal('pecot-visual の「共通」の `PV-ALL-RELIABILITY` に、pecot-visual の結果だけが表示される'), function (this: CiWorld) {
+  expectNode(this, ['pecot-visual', COMMON, 'PV-ALL-RELIABILITY'], { groups: [CUSTOMER_TESTS] })
+  expectNode(this, ['pecot-visual', COMMON, 'PV-ALL-RELIABILITY', CUSTOMER_TESTS, 'PV-ALL-RELIABILITY-001', 'PV-ALL-RELIABILITY-001-001'], { tests: ['pecot-visual のシナリオ'] })
+})
+
+Then(literal('「共通」の下に、`PW-ALL-RELIABILITY` だけが表示される'), function (this: CiWorld) {
+  expectNode(this, ['pecot-workflow', COMMON], { groups: ['PW-ALL-RELIABILITY'] })
+})
+
+Then(literal('「機能別」の下に、「コネクタ」だけが表示される'), function (this: CiWorld) {
+  expectNode(this, ['pecot-workflow', BY_FEATURE], { groups: [MCP] })
 })
 
 Given(/^機能 `pr_check` に、テスト環境に接続(する|しない)シナリオの結果が 1 件ある$/u, function (this: CiWorld, connected: string) {
@@ -255,23 +265,23 @@ Given(/^機能 `pr_check` に、テスト環境に接続(する|しない)シナ
   addScenario(this, 'pecot-workflow', isConnected ? 'test-features-github' : 'test-features', { id: `${PR_CHECK}-001-00${isConnected ? '2' : '1'}`, name: `接続${connected}シナリオ` })
 })
 
-Then(literal('2 件の結果が、pecot-workflow の「コネクタ」にある 1 つの `PW-MCP-PR_CHECK` の下に表示される'), function (this: CiWorld) {
-  expectNode(this, ['pecot-workflow', MCP], { groups: [PR_CHECK] })
-  expectNode(this, ['pecot-workflow', MCP, PR_CHECK, CUSTOMER_TESTS, `${PR_CHECK}-001`, `${PR_CHECK}-001-001`], { tests: ['接続しないシナリオ'] })
-  expectNode(this, ['pecot-workflow', MCP, PR_CHECK, CUSTOMER_TESTS, `${PR_CHECK}-001`, `${PR_CHECK}-001-002`], { tests: ['接続するシナリオ'] })
+Then(literal('2 件の結果が、pecot-workflow の「機能別」の「コネクタ」にある 1 つの `PW-MCP-PR_CHECK` の下に表示される'), function (this: CiWorld) {
+  expectNode(this, ['pecot-workflow', BY_FEATURE, MCP], { groups: [PR_CHECK] })
+  expectNode(this, ['pecot-workflow', BY_FEATURE, MCP, PR_CHECK, CUSTOMER_TESTS, `${PR_CHECK}-001`, `${PR_CHECK}-001-001`], { tests: ['接続しないシナリオ'] })
+  expectNode(this, ['pecot-workflow', BY_FEATURE, MCP, PR_CHECK, CUSTOMER_TESTS, `${PR_CHECK}-001`, `${PR_CHECK}-001-002`], { tests: ['接続するシナリオ'] })
 })
 
 Given(literal('pecot-workflow の `issue_check` に、シナリオの結果が 1 件ある'), function (this: CiWorld) {
   addScenario(this, 'pecot-workflow', 'test-features', { id: `${ISSUE_CHECK}-002-001`, name: 'pecot-workflow のシナリオ' })
 })
 
-Then(literal('pecot-workflow の「コネクタ」の下に、`PW-MCP-ISSUE_CHECK` が 1 つだけ表示される'), function (this: CiWorld) {
-  expectNode(this, ['pecot-workflow', MCP], { groups: [ISSUE_CHECK] })
+Then(literal('pecot-workflow の「機能別」の「コネクタ」の下に、`PW-MCP-ISSUE_CHECK` が 1 つだけ表示される'), function (this: CiWorld) {
+  expectNode(this, ['pecot-workflow', BY_FEATURE, MCP], { groups: [ISSUE_CHECK] })
 })
 
 Then(literal('2 件の結果が、どちらもその下に表示される'), function (this: CiWorld) {
-  expectNode(this, ['pecot-workflow', MCP, ISSUE_CHECK, CUSTOMER_TESTS, `${ISSUE_CHECK}-002`, `${ISSUE_CHECK}-002-001`], { tests: ['pecot-workflow のシナリオ'] })
-  expectNode(this, ['pecot-workflow', MCP, ISSUE_CHECK, PROGRAMMER_TESTS, COMPONENT], { tests: ['workflow-core のテスト'] })
+  expectNode(this, ['pecot-workflow', BY_FEATURE, MCP, ISSUE_CHECK, CUSTOMER_TESTS, `${ISSUE_CHECK}-002`, `${ISSUE_CHECK}-002-001`], { tests: ['pecot-workflow のシナリオ'] })
+  expectNode(this, ['pecot-workflow', BY_FEATURE, MCP, ISSUE_CHECK, PROGRAMMER_TESTS, COMPONENT], { tests: ['workflow-core のテスト'] })
 })
 
 Then(literal('一覧の最上位に、workflow-core が表示されない'), function (this: CiWorld) {
@@ -283,16 +293,20 @@ Then(literal('テストのファイルのパスと関数の名前が、一覧に
   if (names.some(name => name.includes(TEST_FILE) || name.includes(HEADING))) throw new Error(`一覧に、ファイルのパスか関数の名前があります: ${names.join(', ')}`)
 })
 
-Then(literal('テストの結果が、ci の「ワークフロー」の `CI-WORKFLOW-RELEASE` の下に表示される'), function (this: CiWorld) {
-  expectNode(this, ['ci', 'ワークフロー', RELEASE, PROGRAMMER_TESTS, COMPONENT], { tests: ['pecot-tools のテスト'] })
+Then(literal('テストの結果が、ci の「機能別」の「ワークフロー」にある `CI-WORKFLOW-RELEASE` の下に表示される'), function (this: CiWorld) {
+  expectNode(this, ['ci', BY_FEATURE, 'ワークフロー', RELEASE, PROGRAMMER_TESTS, COMPONENT], { tests: ['pecot-tools のテスト'] })
 })
 
 Then(literal('pecot-tools の下に、そのテストの結果が表示されない'), function (this: CiWorld) {
   expectNode(this, [], { groups: ['ci'] })
 })
 
-Then(literal('テストの結果が、開発スキルの「スキル」の `DEV_SKILLS-SKILL-SANDBOX_CHECK` の下に表示される'), function (this: CiWorld) {
-  expectNode(this, ['開発スキル', 'スキル', SANDBOX_CHECK, PROGRAMMER_TESTS, COMPONENT], { tests: ['pecot-workflow のテスト'] })
+Then(literal('開発スキルの下に、「機能別」だけが表示される'), function (this: CiWorld) {
+  expectNode(this, ['開発スキル'], { groups: [BY_FEATURE] })
+})
+
+Then(literal('テストの結果が、開発スキルの「機能別」の「スキル」にある `DEV_SKILLS-SKILL-SANDBOX_CHECK` の下に表示される'), function (this: CiWorld) {
+  expectNode(this, ['開発スキル', BY_FEATURE, 'スキル', SANDBOX_CHECK, PROGRAMMER_TESTS, COMPONENT], { tests: ['pecot-workflow のテスト'] })
 })
 
 const FAILED_PROJECTS: readonly string[] = ['pecot-workflow', 'workflow-core']
@@ -371,11 +385,11 @@ Given(literal('`PW-MCP-ISSUE_CHECK-002` の 3 件のシナリオに、結果が 
 })
 
 Then(literal('`PW-MCP-ISSUE_CHECK` の「カスタマーテスト」の下に、`PW-MCP-ISSUE_CHECK-002` が 1 つだけ表示される'), function (this: CiWorld) {
-  expectNode(this, ['pecot-workflow', MCP, ISSUE_CHECK, CUSTOMER_TESTS], { groups: [REQUIREMENT] })
+  expectNode(this, ['pecot-workflow', BY_FEATURE, MCP, ISSUE_CHECK, CUSTOMER_TESTS], { groups: [REQUIREMENT] })
 })
 
 Then(literal('その下に、3 件のシナリオの識別子が、識別子の順に表示される'), async function (this: CiWorld) {
-  const opened = ['pecot-workflow', MCP, ISSUE_CHECK, CUSTOMER_TESTS, REQUIREMENT]
+  const opened = ['pecot-workflow', BY_FEATURE, MCP, ISSUE_CHECK, CUSTOMER_TESTS, REQUIREMENT]
   const titles = await displayedTitles(this, opened)
   const order = titles.slice(titles.indexOf(REQUIREMENT) + 1)
   const expected = NUMBERS.map(number => `${REQUIREMENT}-${number}`)
@@ -383,7 +397,7 @@ Then(literal('その下に、3 件のシナリオの識別子が、識別子の�
 })
 
 Then(literal('それぞれの識別子の下に、そのシナリオの結果だけが表示される'), function (this: CiWorld) {
-  for (const number of NUMBERS) expectNode(this, ['pecot-workflow', MCP, ISSUE_CHECK, CUSTOMER_TESTS, REQUIREMENT, `${REQUIREMENT}-${number}`], { tests: [`${number} のシナリオ`] })
+  for (const number of NUMBERS) expectNode(this, ['pecot-workflow', BY_FEATURE, MCP, ISSUE_CHECK, CUSTOMER_TESTS, REQUIREMENT, `${REQUIREMENT}-${number}`], { tests: [`${number} のシナリオ`] })
 })
 
 Then(literal('要件の行に、Rule の文が表示されない'), function (this: CiWorld) {
@@ -400,13 +414,13 @@ Given(literal('同じ要件に、システム統合テストのシナリオの�
 })
 
 Then(literal('2 件の結果が、「カスタマーテスト」の 1 つの要件の下に表示される'), function (this: CiWorld) {
-  expectNode(this, ['pecot-workflow', MCP, ISSUE_CHECK, CUSTOMER_TESTS], { groups: [REQUIREMENT] })
-  expectNode(this, ['pecot-workflow', MCP, ISSUE_CHECK, CUSTOMER_TESTS, REQUIREMENT, `${REQUIREMENT}-001`], { tests: [COMPONENT] })
-  expectNode(this, ['pecot-workflow', MCP, ISSUE_CHECK, CUSTOMER_TESTS, REQUIREMENT, `${REQUIREMENT}-002`], { tests: ['システム統合テスト'] })
+  expectNode(this, ['pecot-workflow', BY_FEATURE, MCP, ISSUE_CHECK, CUSTOMER_TESTS], { groups: [REQUIREMENT] })
+  expectNode(this, ['pecot-workflow', BY_FEATURE, MCP, ISSUE_CHECK, CUSTOMER_TESTS, REQUIREMENT, `${REQUIREMENT}-001`], { tests: [COMPONENT] })
+  expectNode(this, ['pecot-workflow', BY_FEATURE, MCP, ISSUE_CHECK, CUSTOMER_TESTS, REQUIREMENT, `${REQUIREMENT}-002`], { tests: ['システム統合テスト'] })
 })
 
 Then(literal('「プログラマーテスト」の下に、2 件の結果が表示されない'), function (this: CiWorld) {
-  expectNode(this, ['pecot-workflow', MCP, ISSUE_CHECK], { groups: [CUSTOMER_TESTS] })
+  expectNode(this, ['pecot-workflow', BY_FEATURE, MCP, ISSUE_CHECK], { groups: [CUSTOMER_TESTS] })
 })
 
 Given(literal('機能 `PW-MCP-ISSUE_CHECK` を指定した、コンポーネントテストの結果が 1 件ある'), function (this: CiWorld) {
@@ -418,12 +432,12 @@ Given(literal('同じ機能を指定した、コンポーネント統合テス�
 })
 
 Then(literal('`PW-MCP-ISSUE_CHECK` の「プログラマーテスト」の下に、「コンポーネントテスト」と「コンポーネント統合テスト」が表示される'), function (this: CiWorld) {
-  expectNode(this, ['pecot-workflow', MCP, ISSUE_CHECK, PROGRAMMER_TESTS], { groups: [COMPONENT, COMPONENT_INTEGRATION] })
+  expectNode(this, ['pecot-workflow', BY_FEATURE, MCP, ISSUE_CHECK, PROGRAMMER_TESTS], { groups: [COMPONENT, COMPONENT_INTEGRATION] })
 })
 
 Then(literal('それぞれの下に、そのテストレベルの結果だけが表示される'), function (this: CiWorld) {
-  expectNode(this, ['pecot-workflow', MCP, ISSUE_CHECK, PROGRAMMER_TESTS, COMPONENT], { tests: ['部品のテスト'] })
-  expectNode(this, ['pecot-workflow', MCP, ISSUE_CHECK, PROGRAMMER_TESTS, COMPONENT_INTEGRATION], { tests: ['部品の間のテスト'] })
+  expectNode(this, ['pecot-workflow', BY_FEATURE, MCP, ISSUE_CHECK, PROGRAMMER_TESTS, COMPONENT], { tests: ['部品のテスト'] })
+  expectNode(this, ['pecot-workflow', BY_FEATURE, MCP, ISSUE_CHECK, PROGRAMMER_TESTS, COMPONENT_INTEGRATION], { tests: ['部品の間のテスト'] })
 })
 
 Given(literal('pecot-workflow のテストの結果が 1 件ある'), function (this: CiWorld) {

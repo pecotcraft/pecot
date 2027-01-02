@@ -177,7 +177,7 @@ def test_labels_and_times(tmp_path: Path) -> None:
         assert _label(result, "project") == ["pecot-visual"]
         assert _label(result, "lane") == ["test-skills"]
         assert _label(result, "parentSuite") == [path]
-        for name in ("epic", "scope", "group", "story", "scenario", "level", "severity"):
+        for name in ("epic", "section", "scope", "group", "story", "scenario", "level", "severity"):
             assert _label(result, name) == []
         assert _label(result, "language") == ["bash"]
         assert _label(result, "framework") == ["bats"]

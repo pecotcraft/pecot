@@ -1575,6 +1575,7 @@ def test_config_values() -> None:
         options = config["raw"]["plugins"]["awesome"]["options"]
         assert options["groupBy"] == [
             "epic",
+            "section",
             "scope",
             "feature",
             "group",
