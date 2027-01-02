@@ -9,7 +9,7 @@ import { givenStepSync, thenStepSync, whenStep } from '../../../tools/living-doc
 import { explains } from './helpers/explains.js'
 import { testFeature } from './helpers/test-feature.js'
 
-testFeature('PV-MCP-FILE_LINT')
+testFeature('TEXT_RULES-COMMAND-PECOT_TEXT_LINT')
 
 const template = (body: string): string => `<template>\n${body}\n</template>\n`
 const script = (body: string, attributes = ''): string => `<template><div></div></template>\n<script${attributes}>\n${body}\n</script>\n`

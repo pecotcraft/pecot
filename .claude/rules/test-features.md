@@ -68,12 +68,12 @@ Feature の単位・ファイル名・Rule を記載する Feature の決め方�
   - MCP サーバのツール・action・pecot-actions のワークフロー・`plugins/*/skills/` のスキルは、Rule が無くても、説明文だけの `.feature` を作成する
 - 非機能要件の Rule は、例で結果を確かめられる振る舞いとして記載する
 
-- ライブラリ（`libs/` の下の project）には、`.feature` を配置しない。利用者が使用するのは、ライブラリを同梱したプラグインの機能であるため
-  - text-rules の要件は pecot-visual の `features/` に、workflow-core の要件は pecot-workflow の `features/` に記載する
+- ライブラリ（`libs/` の下の project）の処理が決める動作の要件は、ライブラリの `features/` に記載する。ライブラリを同梱したプラグインの `features/` には、プラグインのコードが決める動作だけを記載する
 
 Feature は、次の機能ごとに 1 つ作成します。
 
 - プラグインと pecot-actions: 利用者が使う機能
+- ライブラリ（`libs/` の下の project）: ほかのプログラムが使う機能
 - 開発ツール（`tools/` の下の project と `.githooks`）と、開発スキル（`.claude/skills`）: 開発者が使う機能
 
 識別子には、次の表から選択した「適用する範囲」を含めます。`ALL` のほかは、機能の種類です。
@@ -88,6 +88,7 @@ Feature は、次の機能ごとに 1 つ作成します。
 | `COMMAND` | 端末で実行するコマンドとスクリプト。例: テストの実行、lint |
 | `SCREEN` | 画面 |
 | `FUNCTION` | クラウドがイベントで起動する関数 |
+| `API` | ライブラリが、ほかのプログラムに提供する機能 |
 | `ALL` | 製品か project の全体に適用する共通ルールと非機能要件 |
 
 - 表に行を追加するには、ユーザーの明示の同意が要る
@@ -99,12 +100,12 @@ Feature は、次の機能ごとに 1 つ作成します。
 
 | 要件 | 識別子 | 例 |
 |:---|:---|:---|
-| 1 つの機能の要件 | `<製品>-<適用する範囲>-<機能>-<番号>` | `PW-MCP-ISSUE_CHECK-001`・`CI-WORKFLOW-RELEASE-001` |
+| 1 つの機能の要件 | `<製品>-<適用する範囲>-<機能>-<番号>` | `PW-MCP-ISSUE_CHECK-001`・`TEXT_RULES-API-LINT_TEXT-001`・`CI-WORKFLOW-RELEASE-001` |
 | 種類ごとの共通ルール | `<製品>-<適用する範囲>-COMMON-<番号>` | `PW-SKILL-COMMON-001`・`GITHOOKS-HOOK-COMMON-001` |
 | 製品の全体の共通ルール | `<製品>-ALL-COMMON-<番号>` | `CI-ALL-COMMON-001` |
 | 非機能要件 | `<製品>-ALL-<項目>-<番号>` | `PT-ALL-SCALE-001`・`CI-ALL-PERFORMANCE-001` |
 
-- `<製品>` には、プラグインと pecot-actions では次の表の表記を、開発ツールと開発スキルでは project の名前を使用する
+- `<製品>` には、プラグインと pecot-actions では次の表の表記を、ライブラリ・開発ツール・開発スキルでは project の名前を使用する
 
   | 製品 | 表記 |
   |:---|:---|

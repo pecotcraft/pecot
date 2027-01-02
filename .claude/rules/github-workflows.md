@@ -104,7 +104,7 @@ step 名は英語で、Actions でよく使う形にする。Actions の画面�
 - `dependabot-commit.yml`: Dependabot の PR に次の生成物を足し、同じブランチへ push する
   - version plan と playwright-deps の版を足し、`packages/pecot-actions/<処理>/dist` を作り直す
   - runtime の override を、`pnpm-workspace.yaml` と lock へ書き写す（`sync-runtime-overrides`）
-  - 写しの action の版を、配布する pecot-actions のワークフローとプラグインの写しへ書き写す（`sync-template-pins`）。Dependabot は写しだけを上げるからだ
+  - 写しの action の版を、配布する pecot-actions のワークフローとプラグインの写しへ書き写す（`tools/ci` の `sync-template-pins`）。Dependabot は写しだけを上げるからだ
   - `sync-template-pins` が、`ci.yml` と `system-integration.yml` の action の版を書き写す。写し先は `tools/ci/src/sandbox-ops.yml`
 - `dependabot-prs.yml`: 人の判断を待つ dependabot の PR を Tracker 1 件にそろえる
 - `security-alerts.yml`: main の security alert を Tracker 1 件にそろえる

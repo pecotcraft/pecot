@@ -24,7 +24,7 @@ import {
   truthyNodes,
 } from '../payload.js'
 
-testFeature('PW-MCP-COMMON')
+testFeature('WORKFLOW_CORE-API-COMMON')
 
 describe('asObject / asArray', () => {
   it('オブジェクトはそのまま、それ以外は空のオブジェクト（as_dict）', async () => {

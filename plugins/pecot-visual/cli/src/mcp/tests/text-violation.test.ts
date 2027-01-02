@@ -19,7 +19,7 @@ import { givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../../te
 import { useTemporaryDirectory } from '../../../tests/_helpers/temporary-directory.js'
 import { PARITY_RULES, PARITY_TEXT } from '../tools/tests/_text-rules.js'
 
-testFeature('PV-MCP-LINT_TEXT')
+testFeature('TEXT_RULES-API-LINT_TEXT')
 
 const workDirectory = useTemporaryDirectory('pecotv-test-text-violation-')
 

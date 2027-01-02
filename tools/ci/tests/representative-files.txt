@@ -129,7 +129,7 @@ plugins/pecot-workflow/features/support/mocks/github/_server.md
 packages/pecot-actions/board-sync/dist/index.mjs
 packages/pecot-actions/project.json
 packages/pecot-actions/bin/clean-distribution.ts
-packages/pecot-actions/bin/issue-surface-extract.ts
+tools/ci/bin/issue-surface-extract.ts
 plugins/pecot-workflow/cli/workflows/pecot-review.yml
 packages/pecot-actions/bin/sync-plugin-templates.ts
 packages/pecot-actions/interface/generated.json

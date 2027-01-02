@@ -35,7 +35,7 @@ import { GitHubAPIError, GitHubAuthError, GitHubNotFoundError, RateLimitStop } f
 import { QUERY_GET_PROJECT_ID_USER } from '../queries.js'
 import { ignoredDiagnostics, recordDiagnostics } from '../../../../tests/_helpers/recording-diagnostics.js'
 
-testFeature('PW-MCP-COMMON')
+testFeature('WORKFLOW_CORE-API-COMMON')
 
 useIsolatedEnvironment()
 

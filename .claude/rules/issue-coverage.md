@@ -36,7 +36,7 @@ pecot が GitHub の Issue の機能をどこまで扱うかを、次の 2 つ�
 写しの REST の版は、pecot の action が REST へ送る版と同じにします。版は `libs/workflow-core/src/infra/github/client.ts` の `DEFAULT_API_VERSION` です。`--api-version` を省くと、その版になります。
 
 ```bash
-pnpm --dir packages/pecot-actions exec tsx bin/issue-surface-extract.ts --out ../../plugins/pecot-workflow/interface/github-issue-surface.json
+pnpm --dir tools/ci exec tsx bin/issue-surface-extract.ts --out ../../plugins/pecot-workflow/interface/github-issue-surface.json
 ```
 
 コマンドは `libs/workflow-core` の build した `dist` を読みます。`dist` が無いときは、先に `pnpm --dir libs/workflow-core run build` を実行します。

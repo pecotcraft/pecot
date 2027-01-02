@@ -9,7 +9,7 @@ import { givenStepSync, thenStepSync, whenStepSync } from '../../../tools/living
 import { explains } from './helpers/explains.js'
 import { testFeature } from './helpers/test-feature.js'
 
-testFeature('PV-MCP-FILE_LINT')
+testFeature('TEXT_RULES-API-LINT_TEXT')
 
 const load = createRequire(import.meta.url)
 

@@ -29,7 +29,7 @@ import { createRepositoryReference } from '../repository-resolver.js'
 import type { BaseReading } from '../state.js'
 import type { RestackDecision } from '../restack.js'
 
-testFeature('PW-MCP-COMMON')
+testFeature('WORKFLOW_CORE-API-ISSUE_REFERENCE')
 
 describe('extractClosingIssueNumbers', () => {
   it.each([

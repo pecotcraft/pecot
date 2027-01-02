@@ -7,8 +7,6 @@ import { z } from 'zod'
 
 import { callTools, configFiles, projectDirectory, stateOf } from './common-tools-world.js'
 import { issueReadsOf, PREREQUISITE, WORK } from './issue-reads.js'
-import { mergePrerequisite, requireUnmerged } from './workflow-core/readiness.steps.js'
-import { coreStateOf } from './workflow-core/state.js'
 
 interface Card {
   readonly number: number
@@ -207,19 +205,12 @@ Given(/^`#(\d+)` が、PR のマージで閉じている$/u, function (this: Wor
   setPrerequisite(this, Number(number), MERGED)
 })
 
-Given(/^前提の Issue が閉じていて、その PR が `([^`]+)` へマージされている$/u, async function (this: World, base: string) {
-  const core = coreStateOf(this)
-  if (core !== undefined) {
-    await mergePrerequisite(core, base)
-    return
-  }
+Given(/^前提の Issue が閉じていて、その PR が `([^`]+)` へマージされている$/u, function (this: World, base: string) {
   setPrerequisite(this, PREREQUISITE, { state: 'closed', pullRequest: { number: 105, state: 'MERGED', branch: 'feat/merged', base } })
 })
 
 Given(/^`([^`]+)` が、開発ブランチへマージされていない$/u, function (this: World, branch: string) {
-  const core = coreStateOf(this)
-  if (core === undefined) boardOf(this).unmergedBranches.push(branch)
-  else requireUnmerged(core, branch)
+  boardOf(this).unmergedBranches.push(branch)
 })
 
 Given(/^前提の Issue に、ブランチ `([^`]+)` から(?:開発ブランチ| `main` )への開いた PR がある$/u, function (this: World, branch: string) {

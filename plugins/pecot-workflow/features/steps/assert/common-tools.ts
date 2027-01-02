@@ -14,8 +14,6 @@ import { boardReads, mergedReadsOf, STRUCTURED_FIELDS, TEXT_FIELDS } from './com
 import { callTools, callToolsAtOnce, connect, git, pathOf, PROJECTS, readIfExists, snapshotOf, stateOf } from './common-tools-world.js'
 import type { Result, ToolCall } from './common-tools-world.js'
 import { issueReadsOf } from './issue-reads.js'
-import { requireConflict } from './workflow-core/rebase.steps.js'
-import { coreStateOf } from './workflow-core/state.js'
 
 const NAMES = z.array(z.looseObject({ name: z.string() }))
 const STRINGS = z.array(z.string())
@@ -364,11 +362,6 @@ Then('指定できるワークフローの名前として、`github-ops` が返�
 })
 
 Then('スタックし直しが、コンフリクトで停止する', function (this: World) {
-  const core = coreStateOf(this)
-  if (core !== undefined) {
-    requireConflict(core)
-    return
-  }
   assert.deepEqual({ ...failureOf(resultAt(this)), outcome: resultAt(this).structuredContent['outcome'] }, { isError: true, kind: 'git-conflict', outcome: 'conflict' })
 })
 

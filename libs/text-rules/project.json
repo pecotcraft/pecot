@@ -100,6 +100,32 @@
         "cwd": "libs/text-rules"
       }
     },
+    "test-features": {
+      "executor": "nx:run-commands",
+      "inputs": [
+        { "env": "PECOT_TEST_LEVELS" },
+        "default",
+        "{workspaceRoot}/tools/scenario-runs/src/cucumber/tsx-register.mjs",
+        "{workspaceRoot}/tools/scenario-runs/src/cucumber/layer-label.ts",
+        "{workspaceRoot}/tools/scenario-runs/src/cucumber/test-levels.mjs",
+        "{workspaceRoot}/tools/scenario-runs/src/cucumber/allure-reporter.mjs",
+        "{workspaceRoot}/tools/scenario-runs/src/domain/scenario-identity.ts",
+        "runtime",
+        "env"
+      ],
+      "outputs": ["{projectRoot}/test-results/test-features/allure-results", "{projectRoot}/test-results/test-features/cucumber-messages"],
+      "dependsOn": [
+        "install",
+        "build"
+      ],
+      "metadata": {
+        "description": "features/ の Scenario を Cucumber.js で実行する。コマンド（ビルドした dist）と lintText の要件を確かめる。"
+      },
+      "options": {
+        "command": "rm -rf test-results/test-features/allure-results test-results/test-features/cucumber-messages && pnpm exec cucumber-js --config features/cucumber.mjs --format message:test-results/test-features/cucumber-messages/messages.ndjson",
+        "cwd": "libs/text-rules"
+      }
+    },
     "nx-release-publish": {
       "executor": "nx:run-commands",
       "metadata": {

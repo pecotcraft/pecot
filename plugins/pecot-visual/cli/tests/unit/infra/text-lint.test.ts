@@ -10,7 +10,7 @@ import { explains } from '../../_helpers/explains.js'
 import { testFeature } from '../../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStep } from '../../_helpers/step.js'
 
-testFeature('PV-MCP-LINT_TEXT')
+testFeature('TEXT_RULES-API-LINT_TEXT')
 
 // 違反文を literal で持たない。語を分けて組み立てる。
 const HYPE = ['ゲーム', 'チェンジャー', 'となる基盤です。'].join('')

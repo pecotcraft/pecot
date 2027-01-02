@@ -8,7 +8,7 @@ import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStepSync, outcomeOf, replay, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 import { parseRemoteUrl, RemoteUrlFormatError } from '../git-url.js'
 
-testFeature('PW-MCP-COMMON')
+testFeature('WORKFLOW_CORE-API-ISSUE_REFERENCE')
 
 const parseWithSecret = (): unknown => parseRemoteUrl('https://user:ghp_secret@github.com/owner')
 
