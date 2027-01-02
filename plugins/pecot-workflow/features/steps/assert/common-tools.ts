@@ -110,7 +110,7 @@ When('エージェントが、プロジェクトの設定の一覧・プロジ�
 When('エージェントが、Issue の作業を開始する', { timeout: 120_000 }, async function (this: World) {
   BEFORE.set(this, snapshotOf(repositoryOf(this)))
   const sha = git(repositoryOf(this), ['rev-parse', 'origin/main']).trim()
-  await callTools(this, [{ name: 'session_start', arguments: { issue_ref: 'acme/demo/7', base: 'main', sha, title: '一覧に状態を表示する' } }])
+  await callTools(this, [{ name: 'session_start', arguments: { issue_ref: 'acme/demo/7', base: 'main', sha } }])
 })
 
 interface Listed {

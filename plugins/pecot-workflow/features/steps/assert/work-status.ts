@@ -16,14 +16,14 @@ const STATUS = z.looseObject({
   warnings: z.array(z.string()).default([]),
 })
 
-function statusOf(world: World): z.infer<typeof STATUS> {
+export function statusOf(world: World): z.infer<typeof STATUS> {
   const result = stateOf(world).results.at(-1)
   if (result === undefined || result.isError === true) throw new Error(`作業の状態が返されていない: ${JSON.stringify(result)}`)
   return STATUS.parse(result.structuredContent)
 }
 
 // 警告は 1 件だけで、expected の語句をすべて含む
-function assertWarning(world: World, ...expected: readonly string[]): void {
+export function assertWarning(world: World, ...expected: readonly string[]): void {
   const { warnings } = statusOf(world)
   assert.deepEqual({ count: warnings.length, missing: expected.filter(text => warnings[0]?.includes(text) !== true) }, { count: 1, missing: [] }, JSON.stringify(warnings))
 }
@@ -49,10 +49,10 @@ Given(/^`acme\/demo` の clone で、ブランチ `([\w/-]+)` の rebase がコ�
 })
 
 // システムテストとシステム統合テストは clone の Given の無い形で始まるので、build したサーバを使う
-Given(/^ブランチ `[\w/-]+` の作業が、前提の Issue[ \d]*のブランチ(?:ではない)? `([\w/-]+)` から開始されている$/u, function (this: World, base: string) {
+Given(/^ブランチ `([\w/-]+)` の作業が、前提の Issue[ \d]*のブランチ(?:ではない)? `([\w/-]+)` から開始されている$/u, function (this: World, branch: string, base: string) {
   const isBuilt = cloneOf(this) === undefined
   const stackedOn = /\/(\d+)$/u.exec(base)?.[1]
-  startWork(this, { base, ...stackedOn !== undefined && { stackedOn: Number(stackedOn) } })
+  startWork(this, { base, branch, ...stackedOn !== undefined && { stackedOn: Number(stackedOn) } })
   if (isBuilt) useBuiltServer(this)
 })
 

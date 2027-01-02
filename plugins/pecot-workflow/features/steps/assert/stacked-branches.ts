@@ -14,7 +14,7 @@ import { problemsOf } from './check-problems.js'
 import { callTools, configFiles, connect, git, sandboxOf, stateOf, writeTree } from './common-tools-world.js'
 import type { Result } from './common-tools-world.js'
 import { doublesOf, hasDoubles, isComponentIntegration } from './doubles.js'
-import { addPullRequest, cloneOf, commitAt, connectRemote, createPushedBranch, hasBranch, listedPullRequests, listedWithout, RECORDED_SHA, recordStart, remoteHeadResponse, setParent, setParentPullRequest, useBuiltServer } from './work-branches.js'
+import { addPullRequest, cloneOf, commitAt, connectRemote, createPushedBranch, deleteRemoteBranch, hasBranch, listedPullRequests, listedWithout, RECORDED_SHA, recordStart, remoteHeadResponse, setParent, setParentPullRequest, useBuiltServer } from './work-branches.js'
 
 const LOWER = 'feat/demo/11'
 const INTEGRATION = 'integration/demo'
@@ -794,6 +794,23 @@ When('エージェントが、停止しているスタックし直しを中止�
   await callRestack(this, { abort: true })
 })
 
+// 作業の開始の後の、マージと削除
+
+When(/^利用者が、`([\w/-]+)` の PR を `([\w/-]+)` に squash でマージする$/u, function (this: World, branch: string, target: string) {
+  const headSha = remoteHead(this, branch)
+  squash(this, branch, target)
+  addPullRequest(this, branch, 'merged', target, { headSha })
+})
+
+When(/^GitHub が、remote の `([\w/-]+)` を削除する$/u, function (this: World, branch: string) {
+  deleteRemoteBranch(this, branch)
+})
+
+When(/^エージェントが、`([\w/-]+)` をスタックし直す$/u, async function (this: World, branch: string) {
+  assert.equal(run(this, 'branch', '--show-current'), branch)
+  await callRestack(this, { reads: { pull_requests: listedPullRequests(this) } })
+})
+
 // 確認
 
 function resultOf(world: World): Result {
@@ -856,6 +873,11 @@ Then(/^子のブランチが、`([\w/-]+)` の新しい先頭にスタックし�
   assert.deepEqual({ outcome, base: actual }, { outcome: 'restacked', base })
   if (hasDoubles(this)) assert.deepEqual(changesOf(this)[0], ['rebase', '--no-update-refs', '--onto', repositoryOf(this).onto, SHA.lowerAtStack])
   else assertOnlyChild(this, localHead(this), base)
+})
+
+Then(/^`feat\/demo\/12` の commit が、`([\w/-]+)` の先頭の上の 1 件だけになる$/u, function (this: World, base: string) {
+  succeeded(this)
+  assertOnlyChild(this, localHead(this), base)
 })
 
 Then('スタックし直したブランチが、remote に push される', function (this: World) {
