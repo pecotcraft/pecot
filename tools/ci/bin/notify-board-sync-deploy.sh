@@ -9,8 +9,17 @@ TITLE="ボードを同期する Lambda の本番の更新に失敗しました"
 ISSUES="repos/$GITHUB_REPOSITORY/issues"
 
 # 利用者が作成した同じ題の Issue は、対象にしない。
-number="$(gh api "$ISSUES?state=open&per_page=100" --paginate \
-    --jq ".[] | select(.title == \"$TITLE\" and .user.type == \"Bot\") | .number" | head -n 1)"
+candidates="$(gh api "$ISSUES?state=open&per_page=100" --paginate \
+    --jq ".[] | select(.title == \"$TITLE\" and .user.type == \"Bot\") | .number")"
+# 閉じた Issue は、数秒の間、開いている Issue の一覧に残る。1 件ずつ読み直し、開いていることを確かめる。
+number=""
+for candidate in $candidates; do
+    state="$(gh api "$ISSUES/$candidate" --jq .state)"
+    if [ "$state" = open ]; then
+        number="$candidate"
+        break
+    fi
+done
 
 comment() {
     jq -n --arg body "$1" '{body: $body}' | gh api "$ISSUES/$number/comments" -X POST --input - >/dev/null

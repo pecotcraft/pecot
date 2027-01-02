@@ -259,6 +259,44 @@ def test_cancelled_deployment_is_notified(tmp_path: Path) -> None:
         assert "https://example.com/run" in request["body"]["body"]
 
 
+# Issue 7 は閉じているが、開いている Issue の一覧にまだ表示される
+_STALE_LIST_GH = (
+    _RECORDING_GH
+    + """
+elif args[1].endswith("/issues/7"):
+    print("closed")
+else:
+    print(7)
+"""
+)
+
+
+@allure.title("閉じた直後の Issue が一覧に残っていても、失敗の Issue を新しく作成する")
+def test_closed_issue_in_stale_list_is_ignored(tmp_path: Path) -> None:
+    """閉じた Issue が一覧に残るときの、`notify-board-sync-deploy.sh` のテストです。GitHub の一覧は数秒遅れて更新されます。閉じた Issue にコメントすると、管理者が失敗に気付けません。そのため、新しい Issue を作成することを確認します。"""
+    with given_step("閉じた Issue が、開いている Issue の一覧に残っている"):
+        log = tmp_path / "gh.json"
+    with when_step("失敗の結果を渡して、notify-board-sync-deploy.sh を実行する"):
+        result = _run_with_double(
+            tmp_path,
+            "gh",
+            _STALE_LIST_GH,
+            [str(_CI / "bin/notify-board-sync-deploy.sh")],
+            {
+                "FAKE_GH_LOG": str(log),
+                "GITHUB_REPOSITORY": "example/repo",
+                "DEPLOY_RESULT": "failure",
+                "RUN_URL": "https://example.com/run",
+                "ASSIGNEE": "octocat",
+            },
+        )
+
+    with then_step("閉じた Issue へのコメントではなく、Issue の作成を確かめる"):
+        assert result.returncode == 0, result.stdout + result.stderr
+        request = json.loads(log.read_text(encoding="utf-8"))
+        assert request["path"] == "repos/example/repo/issues"
+
+
 @allure.title("本番に反映するファイルを変更すると、ワークフローが起動する")
 def test_workflow_watches_every_deployed_file() -> None:
     """`deploy-board-sync.yml` の `paths` のテストです。デプロイパッケージ・テンプレート・更新のスクリプトのどれかを変更した場合に起動するように、対象のファイルがすべてあり、実在することを確認します。"""
