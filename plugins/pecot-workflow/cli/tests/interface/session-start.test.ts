@@ -8,9 +8,12 @@ import { describe, expect, it } from 'vitest'
 import { useIsolatedEnvironment } from '../../../../../libs/workflow-core/tests/_helpers/environment.js'
 import { givenStepSync, thenStep, whenStep } from '../_helpers/step.js'
 import { explains } from '../_helpers/explains.js'
+import { testFeature } from '../_helpers/test-feature.js'
 import { verifies } from '../_helpers/verifies.js'
 import { runTool } from '../_helpers/command-harness.js'
 import type { ToolResult } from '../_helpers/command-harness.js'
+
+testFeature('PW-MCP-SESSION_START')
 
 useIsolatedEnvironment()
 

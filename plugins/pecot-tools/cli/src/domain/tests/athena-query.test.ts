@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest'
 
 import { classifyAthenaQuery } from '../athena-query.js'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
+
+testFeature('PT-MCP-AWS_ATHENA_START_QUERY_EXECUTION')
 
 // 結果をクエリで引けるようにし、落ちたときの差分にクエリを出す。
 function classifyEach(queries: readonly string[]): Record<string, unknown> {

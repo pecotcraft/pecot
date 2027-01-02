@@ -4,6 +4,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { givenStep, thenStepSync, whenStep } from '../../../tests/_helpers/step.js'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { useFakeDelay } from '../../../tests/_helpers/fake-delay.js'
 
 import { capture } from '../../../tests/_helpers/captured-io.js'
@@ -25,6 +26,8 @@ import { moveIssuesWaitingFor } from '../pr-waiting.js'
 import type { WaitingCheck } from '../pr-waiting.js'
 // 案内のコマンドの形を登録する
 import '../../../tests/_helpers/hint-commands.js'
+
+testFeature('PA-ACTION-SESSION_FINISH')
 
 // 時計のテストダブルは HTTP の待ちも進めてしまうので、待機だけを fake-delay のテストダブルに替える
 vi.mock('node:timers/promises', async () => await import('../../../tests/_helpers/fake-delay.js'))

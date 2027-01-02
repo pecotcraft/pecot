@@ -1,6 +1,7 @@
 // payload.ts のテスト。Python の dict.get・as_dict・真偽値の読み方と同じになることを確かめる。
 import { describe, expect, it } from 'vitest'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../../tests/_helpers/test-feature.js'
 import { givenStepSync, outcomeOf, replay, thenStepSync, whenStepSync } from '../../../../tests/_helpers/step.js'
 
 import { JSON_NULL } from '../../../domain/json-null.js'
@@ -19,6 +20,8 @@ import {
   throwMalformed,
   truthyNodes,
 } from '../payload.js'
+
+testFeature('PW-MCP-COMMON')
 
 describe('asObject / asArray', () => {
   it('オブジェクトはそのまま、それ以外は空のオブジェクト（as_dict）', async () => {

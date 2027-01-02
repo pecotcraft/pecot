@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 import { LANE_COLORS, mergeLaneOptions } from '../lane-options.js'
+
+testFeature('PW-MCP-PROJECT_CHECK')
 
 const existing = [
   { id: 'a', name: 'alpha', color: 'PINK', description: 'first' },

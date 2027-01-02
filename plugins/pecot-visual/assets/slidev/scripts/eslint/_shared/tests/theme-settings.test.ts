@@ -3,7 +3,10 @@ import assert from 'node:assert/strict';
 
 import { readThemeSettings } from '../lib/theme-settings.ts';
 import { explains } from '../../../../../../../../tools/living-docs/src/vitest/explains.js';
+import { testFeature } from '../../../../../../../../tools/living-docs/src/vitest/test-feature.js';
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../../../../../../tools/living-docs/src/vitest/step.js';
+
+testFeature('PV-MCP-SLIDE_LINT');
 
 describe('readThemeSettings', () => {
   it('settings が無いと、空の値を返す', async () => {

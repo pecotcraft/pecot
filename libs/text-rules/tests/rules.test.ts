@@ -4,6 +4,9 @@ import { describe, expect, it } from 'vitest'
 import { buildRules, EXCLUDED_RULE_IDS, PRESET_NAMES } from '../index.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../tools/living-docs/src/vitest/step.js'
 import { explains } from './helpers/explains.js'
+import { testFeature } from './helpers/test-feature.js'
+
+testFeature('PV-MCP-FILE_LINT')
 
 const load = createRequire(import.meta.url)
 

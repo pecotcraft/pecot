@@ -5,8 +5,11 @@ import type { GithubRequests } from '../../src/infra/github-requests.js'
 import { fakeGithub } from '../_helpers/fake-github.js'
 import type { FakeGithub, Fault } from '../_helpers/fake-github.js'
 import { explains } from '../_helpers/explains.js'
+import { testFeature } from '../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
 import { thrownMessage } from '../_helpers/thrown.js'
+
+testFeature('SCENARIO_RUNS-ALL-RELIABILITY')
 
 const REPOSITORY = 'pecotcraft/pecot-ci-tmp-1-1-1'
 const BASE = `repos/${REPOSITORY}`

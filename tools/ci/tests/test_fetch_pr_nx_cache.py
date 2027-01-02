@@ -16,6 +16,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from attach import read_output, run_attached  # noqa: E402
 
+pytestmark = allure.feature("CI-WORKFLOW-CI")
+
 REPO = "o/r"
 OWN_RUN = "900"
 BASE_SHA = "b" * 40

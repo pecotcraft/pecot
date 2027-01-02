@@ -4,8 +4,11 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { useFakeAws } from '../_helpers/fake-aws.js'
 import { explains } from '../_helpers/explains.js'
+import { testFeature } from '../_helpers/test-feature.js'
 import { commandCallCount, useSsoSession } from '../_helpers/sso-session.js'
 import { givenStep, thenStepSync, whenStep } from '../_helpers/step.js'
+
+testFeature('PT-MCP-AWS_SSO_LOGIN_STATUS')
 
 /**
 状態遷移を待つ上限。

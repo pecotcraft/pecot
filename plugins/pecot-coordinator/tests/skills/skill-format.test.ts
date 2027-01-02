@@ -6,8 +6,11 @@ import { parse } from 'yaml'
 import { describe, expect, it } from 'vitest'
 
 import { explains } from '../_helpers/explains.js'
+import { testFeature } from '../_helpers/test-feature.js'
 import { glob, isRecord, readPluginFile, skillFiles } from '../_helpers/plugin.js'
 import { givenStep, thenStep, whenStep } from '../_helpers/step.js'
+
+testFeature('PC-SKILL-COMMON')
 
 // 表の 1 行目「Claude Code skills at any level, including plugin skills」に従う。pecot-c はプラグインとして配る。
 // スキルの upload・Skills API の 6 つのキーの制限（Using skill frontmatter outside Claude Code）は当てない

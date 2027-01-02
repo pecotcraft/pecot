@@ -4,6 +4,9 @@ import { verifies } from '../src/vitest/verifies.js'
 import type { AnnotatingContext } from '../src/vitest/verifies.js'
 import { givenStepSync, thenStepSync, whenStep } from '../src/vitest/step.js'
 import { explains } from '../src/vitest/explains.js'
+import { testFeature } from '../src/vitest/test-feature.js'
+
+testFeature('LIVING_DOCS-COMMAND-TEST_RUN')
 
 interface FakeContext {
   readonly context: AnnotatingContext

@@ -12,6 +12,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import type { SlideLintDependencies } from '../../../commands/slidev-project/lint.js'
 import type { EslintRunner } from '../../../domain/slidev-project/lint.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../../tests/_helpers/test-feature.js'
 import { assertTemplatePluginsBuilt, createProjectDirectory } from '../../../../tests/_helpers/project-directory.js'
 import { isRecord } from '../../../../tests/_helpers/records.js'
 import { givenStepSync, thenStepSync, whenStep } from '../../../../tests/_helpers/step.js'
@@ -21,6 +22,8 @@ import { CALL, dataOf, sentenceOf, structuredOf } from './_call.js'
 import { withOutputCheck } from './_output.js'
 import { asStream, call, makeStream, useSlideWorkspace } from './_slide.js'
 import { PARITY_RULES, PARITY_TEXT } from './_text-rules.js'
+
+testFeature('PV-MCP-SLIDE_LINT')
 
 const { temporaryRoot, makePluginRoot, makeProjectDirectory, makeThemedProjectDirectory } = useSlideWorkspace()
 

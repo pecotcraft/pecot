@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { at, lint, sentence } from './helpers/strings.js'
 import { givenStepSync, thenStepSync, whenStep } from '../../../tools/living-docs/src/vitest/step.js'
 import { explains } from './helpers/explains.js'
+import { testFeature } from './helpers/test-feature.js'
+
+testFeature('PV-MCP-FILE_LINT')
 
 describe('strings plugin: Gherkin', () => {
   it('Rule・Background・Examples の名前と、複数行の説明と、* の step の違反を、元のファイルの行と桁で返す', async () => {

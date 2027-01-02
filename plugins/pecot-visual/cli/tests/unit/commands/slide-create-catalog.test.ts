@@ -12,7 +12,11 @@ import { compareStrings } from '../../../src/domain/_shared/compare-strings.js'
 import { NodeThemeFiles } from '../../../src/infra/slidev-theme/fs.js'
 import { useTemporaryDirectory } from '../../_helpers/temporary-directory.js'
 import { explains } from '../../_helpers/explains.js'
+import { testFeature } from '../../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../_helpers/step.js'
+
+testFeature('PV-MCP-SLIDE_CREATE')
+
 const PLUGIN_ROOT = path.resolve(import.meta.dirname, '..', '..', '..', '..')
 const THEME_ROOT = path.join(PLUGIN_ROOT, 'cli', 'tests', 'fixtures', 'themes', 'with-declaration')
 const THEME_NAME = 'slidev-theme-pecotv-test-declared'

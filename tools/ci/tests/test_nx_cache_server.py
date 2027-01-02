@@ -32,7 +32,10 @@ _REPO_ROOT = Path(__file__).resolve().parents[3]
 _SERVER = _REPO_ROOT / "tools" / "ci" / "bin" / "nx-cache-server.mjs"
 _TOKEN = "secret-token"
 
-pytestmark = pytest.mark.skipif(shutil.which("node") is None, reason="node が無い")
+pytestmark = [
+    allure.feature("CI-WORKFLOW-CI"),
+    pytest.mark.skipif(shutil.which("node") is None, reason="node が無い"),
+]
 
 
 class _Server:

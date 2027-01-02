@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest'
 
 import { extractSkeleton, isFrontmatterBlock } from '../skeleton.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../../tests/_helpers/step.js'
+
+testFeature('PV-MCP-SLIDE_PAGE')
 
 describe('extractSkeleton', () => {
   it('ブロック内の空行は残し、末尾の空行は取り除く', async () => {

@@ -8,11 +8,14 @@ import { AbortedError } from '@pecot/workflow-core/commands-shared/output.js'
 import { GitHubAPIError, RateLimitStop } from '@pecot/workflow-core/infra/github/errors.js'
 
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStep, givenStepSync, thenStepSync, whenStep } from '../../../tests/_helpers/step.js'
 import type { AppCallbackOutcome, AppCallbackServerOptions } from '../../infra/app-callback-server.js'
 import type { RegisteredEntry, RegistrationPlan, RegistrationResult, RepositoriesRead } from '../../infra/repository-settings.js'
 import { tool } from '../app-create.js'
 import { capture } from './support.js'
+
+testFeature('PW-MCP-APP_CREATE')
 
 const doubles = vi.hoisted(() => ({
   readGhToken: vi.fn<() => Promise<string>>(),

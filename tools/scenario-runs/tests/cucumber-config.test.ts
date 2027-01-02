@@ -5,7 +5,10 @@ import { pathToFileURL } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
 import { explains } from './_helpers/explains.js'
+import { testFeature } from './_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStep } from './_helpers/step.js'
+
+testFeature('SCENARIO_RUNS-COMMAND-SCENARIO_RUN')
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '../../..')
 const REPORTER = path.join(REPO_ROOT, 'tools/scenario-runs/src/cucumber/allure-reporter.mjs')

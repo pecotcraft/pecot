@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 
 import { describeApiError } from '../api-error-detail.js'
+
+testFeature('PW-MCP-COMMON')
 
 describe('describeApiError', () => {
   it('レスポンスの本文が存在しない場合は、message をそのまま返す', async () => {

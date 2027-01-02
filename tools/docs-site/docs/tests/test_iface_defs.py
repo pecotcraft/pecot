@@ -35,6 +35,8 @@ from iface_defs import (  # noqa: E402
 )
 from site_stamp import SiteStamp, SiteStampError, site_stamp  # noqa: E402
 
+pytestmark = allure.feature("DOCS_SITE-SCREEN-DOCS_SITE")
+
 
 @pytest.fixture(autouse=True)
 def no_site_env(monkeypatch: pytest.MonkeyPatch) -> None:

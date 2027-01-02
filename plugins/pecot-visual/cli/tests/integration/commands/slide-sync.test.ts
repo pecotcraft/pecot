@@ -39,7 +39,10 @@ import { FIXTURE_THEME_NAME } from '../../_helpers/theme-repository.js'
 import { readOutput } from '../../_helpers/attach.js'
 import type { CapturedStream } from '../../_helpers/project-directory.js'
 import { explains } from '../../_helpers/explains.js'
+import { testFeature } from '../../_helpers/test-feature.js'
 import { givenStep, givenStepSync, thenStepSync, whenStep } from '../../_helpers/step.js'
+
+testFeature('PV-MCP-SLIDE_SYNC')
 
 const HERE = import.meta.dirname
 const PLUGIN_ROOT = path.resolve(HERE, '..', '..', '..', '..')

@@ -5,7 +5,10 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { answerImageProxy } from '../../../../src/infra/drawio/image-proxy.js'
 import { explains } from '../../../_helpers/explains.js'
+import { testFeature } from '../../../_helpers/test-feature.js'
 import { givenStep, thenStepSync, whenStep } from '../../../_helpers/step.js'
+
+testFeature('PV-MCP-DRAWIO_EXPORT')
 
 const IMAGE_URL = 'https://intranet.example.com/logo.png'
 const PROXY_URL = `https://embed.diagrams.net/proxy?url=${encodeURIComponent(IMAGE_URL)}`

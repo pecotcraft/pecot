@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 
 import type { PullRequestReadout } from '../issue-readout.js'
 import { landedPullRequests, latestMerged } from '../landed-pull-requests.js'
 import { createRepositoryReference } from '../repository-resolver.js'
+
+testFeature('PW-MCP-PR_RESTACK')
 
 type Merge = Pick<PullRequestReadout, 'number' | 'headRefName' | 'baseRefName'> & { readonly mergedAt: string | undefined }
 

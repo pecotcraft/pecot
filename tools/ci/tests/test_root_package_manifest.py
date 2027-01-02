@@ -16,6 +16,8 @@ import allure
 import pytest
 from scenario import given_step, then_step, when_step
 
+pytestmark = allure.feature("CI-ALL-RUNTIME_ENVIRONMENT")
+
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 _LIB_DIR = _REPO_ROOT / "libs" / "text-rules"
 

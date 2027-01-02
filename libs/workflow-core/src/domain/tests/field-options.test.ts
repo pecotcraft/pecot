@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 import { appendOptions, choosePlacement, copyOption, findOptionByName } from '../field-options.js'
+
+testFeature('PA-ACTION-GITHUB_OPS')
 
 const existing = [
   { id: 'a', name: 'Pending', color: 'GRAY', description: 'p' },

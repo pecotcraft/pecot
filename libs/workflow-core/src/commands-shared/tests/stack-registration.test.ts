@@ -2,8 +2,11 @@ import { describe, expect, it } from 'vitest'
 
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import type { PullRequestStack } from '../../infra/github/pulls.js'
 import { planStackRegistration } from '../stack-registration.js'
+
+testFeature('PA-ACTION-GITHUB_OPS')
 
 const stackOf = (number: number, ...pullRequests: readonly number[]): PullRequestStack => ({ number, pullRequests })
 

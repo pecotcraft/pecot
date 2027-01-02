@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest'
 
 import { isGenericFamily, webFontsFor } from '../web-fonts.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../../tests/_helpers/step.js'
+
+testFeature('PV-MCP-DRAWIO_EXPORT')
 
 const BASE = 'https://fonts.googleapis.com/css2?'
 

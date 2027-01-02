@@ -10,7 +10,10 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { createIconResolver } from '../../../src/infra/drawio/icons.js'
 import { useTemporaryDirectory } from '../../_helpers/temporary-directory.js'
 import { explains } from '../../_helpers/explains.js'
+import { testFeature } from '../../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../_helpers/step.js'
+
+testFeature('PV-MCP-DRAWIO_EXPORT')
 
 const BUNDLED_ICON_ROOT = path.resolve(import.meta.dirname, '..', '..', '..', '..', 'assets', 'drawio-icons')
 

@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest'
 
 import { compareStrings, readBaseline } from './baseline.js'
 import { explains } from '../_helpers/explains.js'
+import { testFeature } from '../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
+
+testFeature('LIVING_DOCS-COMMAND-TEST_RUN')
 
 describe('baseline.json', () => {
   it('キーが measuredAt / commit / cli / hooks だけで、各階層のキーも揃っている', async () => {

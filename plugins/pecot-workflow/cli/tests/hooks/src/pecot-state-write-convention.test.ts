@@ -8,7 +8,10 @@ import { hooksDirectory, projectRoot } from '../_helpers/paths.js'
 import { run } from '../_helpers/run.js'
 import { splitLines } from '../_helpers/text.js'
 import { explains } from '../../_helpers/explains.js'
+import { testFeature } from '../../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../_helpers/step.js'
+
+testFeature('PW-HOOK-COMMON')
 
 const ALLOWLIST = new Set(['pecot-dir-init.sh', 'pecot-gitignore-ensure.sh'])
 

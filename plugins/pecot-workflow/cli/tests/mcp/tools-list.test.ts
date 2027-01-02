@@ -14,7 +14,10 @@ import { parseJson } from '../../../../../libs/workflow-core/tests/_helpers/json
 import { connectInMemory, outcomeOf, structuredOf } from '../_helpers/mcp-client.js'
 import type { ConnectedClient } from '../_helpers/mcp-client.js'
 import { explains } from '../_helpers/explains.js'
+import { testFeature } from '../_helpers/test-feature.js'
 import { givenStep, givenStepSync, thenStepSync, whenStep, whenStepSync } from '../_helpers/step.js'
+
+testFeature('PW-MCP-COMMON')
 
 const GENERATED = path.resolve(import.meta.dirname, '../../../interface/generated.json')
 const ToolSchema = z.object({ tool: z.string() })

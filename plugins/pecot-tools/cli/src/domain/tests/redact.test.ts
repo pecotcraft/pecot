@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 import { redactEnvironmentValues, redactSecrets } from '../redact.js'
+
+testFeature('PT-ALL-INFORMATION_SECURITY')
 
 describe('redactSecrets', () => {
   it('アクセスキー ID は、長期用と一時用のどちらも伏せ字にする', async () => {

@@ -4,9 +4,12 @@ import { githubOpsRuns, isProjectLinked, isStackRegistered, unexpectedOperations
 import type { OpsRun, OpsRuns } from '../../src/infra/github-ops-runs.js'
 import { githubRequests } from '../../src/infra/github-requests.js'
 import { explains } from '../_helpers/explains.js'
+import { testFeature } from '../_helpers/test-feature.js'
 import { fakeOps, OPS_REPOSITORY, PUSHED_SHA } from '../_helpers/fake-ops.js'
 import type { FakeOps, OpsFault } from '../_helpers/fake-ops.js'
 import { givenStepSync, thenStepSync, whenStep } from '../_helpers/step.js'
+
+testFeature('SCENARIO_RUNS-COMMAND-SCENARIO_RUN')
 
 const SERVER_ERROR = 'GitHub API error: 502'
 const FIELD_CHANGES = { project: 7, changes: [{ action: 'create', name: 'cuj-size', options: [{ name: 'S' }] }] }

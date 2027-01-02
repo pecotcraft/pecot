@@ -8,7 +8,10 @@ import { setEnvironment, useIsolatedEnvironment } from './environment.js'
 import { installFakeExecutable, installFakeGh, installFakeNx, installFakeResponses, prependToPath, printNul, readFakeCalls, readFakeTokens, shellQuote, unexpectedFakeCalls } from './fake-executables.js'
 import { makeTemporaryDirectory } from './temporary.js'
 import { explains } from './explains.js'
+import { testFeature } from './test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from './step.js'
+
+testFeature('LIVING_DOCS-COMMAND-TEST_RUN')
 
 // 外の環境に隔離対象の値がある状態を作ってから、隔離の補助を通す。
 // 補助の beforeEach より先に登録した beforeEach が、先に動く。

@@ -2,6 +2,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../../tests/_helpers/test-feature.js'
 import { useFakeDelay } from '../../../../tests/_helpers/fake-delay.js'
 import { ignoredDiagnostics } from '../../../../tests/_helpers/recording-diagnostics.js'
 import { givenStep, thenStepSync, whenStep } from '../../../../tests/_helpers/step.js'
@@ -9,6 +10,8 @@ import type { FakeGithub } from '../../../../tests/_helpers/fake-github/server.j
 import type { JsonValue } from '../../../domain/python-format.js'
 import { GitHubClientBase } from '../client.js'
 import { restResponse, startServer, useFakeGithub } from './fake-client.js'
+
+testFeature('PW-MCP-COMMON')
 
 vi.mock('node:timers/promises', async () => await import('../../../../tests/_helpers/fake-delay.js'))
 

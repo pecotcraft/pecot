@@ -1,6 +1,9 @@
 import { RuleTester } from 'eslint';
 import * as vueParser from 'vue-eslint-parser';
 import noLineHeightCentering from '../lib/rules/no-line-height-centering.ts';
+import { testFeature } from '../../../../../../../../tools/living-docs/src/vitest/test-feature.js';
+
+testFeature('PV-MCP-SLIDE_LINT');
 
 const ruleTester = new RuleTester({
   languageOptions: {

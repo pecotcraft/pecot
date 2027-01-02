@@ -17,6 +17,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from attach import run_attached  # noqa: E402
 from scenario import given_step, then_step, when_step  # noqa: E402
 
+pytestmark = allure.feature("GITHOOKS-HOOK-FEATURE_FILE")
+
 _HOOK = Path(__file__).resolve().parents[1] / "pre-commit" / "check-features.mjs"
 _FEATURES = Path("plugins/pecot-workflow/features")
 _SEE = '(see "書き方" in .claude/rules/test-features.md)'

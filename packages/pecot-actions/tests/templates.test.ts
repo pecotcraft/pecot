@@ -7,10 +7,13 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import { explains } from './_helpers/explains.js'
+import { testFeature } from './_helpers/test-feature.js'
 import { givenStep, thenStep, whenStep } from './_helpers/step.js'
 
 import { SOURCE } from '../bin/sync-plugin-templates.js'
 import { registeredSettingNames } from '@pecot/workflow-core/domain/workflow-template.js'
+
+testFeature('PA-WORKFLOW-COMMON')
 
 const PROJECT_ROOT = path.resolve(import.meta.dirname, '..')
 const PACKAGE: unknown = JSON.parse(readFileSync(path.join(PROJECT_ROOT, 'package.json'), 'utf8'))

@@ -10,7 +10,10 @@ import { hooksDirectory } from './_helpers/paths.js'
 import { codeLines } from './_helpers/script-references.js'
 import { comparePathParts } from './_helpers/text.js'
 import { explains } from '../_helpers/explains.js'
+import { testFeature } from '../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
+
+testFeature('PW-HOOK-COMMON')
 
 const scripts = [...globSync('*.sh', { cwd: hooksDirectory }), ...globSync('src/**/*.sh', { cwd: hooksDirectory })]
   .filter(relative => !relative.split('/').includes('tests'))

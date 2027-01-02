@@ -24,6 +24,9 @@ import {
 } from './_client.js'
 import { TOOL_CASES } from './tool-cases/index.js'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
+
+testFeature('PV-MCP-COMMON')
 
 // describe の題が表の tool を読むため、項目の name を tool に置く。
 const TABLES = TOOL_CASES.map(item => ({ tool: item.name, ...item.input }))

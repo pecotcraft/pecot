@@ -4,6 +4,7 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 import { z } from 'zod'
 
@@ -16,6 +17,8 @@ import { PROJECT_ACTIVATE_HINT } from '@pecot/workflow-core/domain/tool-hints/pr
 import { PROJECT_CHECK_HINT } from '@pecot/workflow-core/domain/tool-hints/project-check.js'
 import { SESSION_FINISH_HINT } from '@pecot/workflow-core/domain/tool-hints/session-finish.js'
 import { TOOLS } from '../registry.js'
+
+testFeature('PW-MCP-COMMON')
 
 const GENERATED = path.resolve(import.meta.dirname, '../../../../interface/generated.json')
 const EntrySchema = z.object({ id: z.string() })

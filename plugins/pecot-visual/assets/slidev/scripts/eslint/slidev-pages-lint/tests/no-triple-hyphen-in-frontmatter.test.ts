@@ -4,7 +4,10 @@ import noTripleHyphenInFrontmatter, {
   findExtraSeparators,
 } from '../lib/rules/no-triple-hyphen-in-frontmatter.ts';
 import { explains } from '../../../../../../../../tools/living-docs/src/vitest/explains.js';
+import { testFeature } from '../../../../../../../../tools/living-docs/src/vitest/test-feature.js';
 import { givenStepSync, whenStepSync, thenStepSync } from '../../../../../../../../tools/living-docs/src/vitest/step.js';
+
+testFeature('PV-MCP-SLIDE_LINT');
 
 test('余分な --- が無い正常な frontmatter だと、検出しない', async () => {
   await explains('frontmatter の余分な `---` を検出する、`findExtraSeparators` のテストです。余分な `---` がない正常な frontmatter の場合に、空配列を返すことを確認します。');

@@ -6,8 +6,11 @@ import type { ToolDefinition } from '@pecot/workflow-core/commands-shared/comman
 
 import { outcomeOf, replay } from '../../../../../../tools/living-docs/src/vitest/outcome.js'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 import { isToolFile, sortToolModules, toolModuleOf } from '../tool-module.js'
+
+testFeature('PW-MCP-COMMON')
 
 function toolNamed(name: string): ToolDefinition {
   return defineTool({

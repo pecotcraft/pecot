@@ -3,7 +3,10 @@ import { describe, expect, it } from 'vitest'
 import { unmetCreationConditions, unmetMergeConditions, unmetOpenConditions } from '../../src/domain/merge-runs.js'
 import type { BranchRun, TriggeredRun } from '../../src/domain/merge-runs.js'
 import { explains } from '../_helpers/explains.js'
+import { testFeature } from '../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
+
+testFeature('SCENARIO_RUNS-COMMAND-EVAL')
 
 const MERGED_AT = '2026-12-22T02:56:45Z'
 const OPENED: TriggeredRun = { id: 1, event: 'pull_request', status: 'completed', createdAt: '2026-12-22T02:55:30Z' }

@@ -6,9 +6,12 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import type { AppManifest } from '@pecot/workflow-core/domain/app-manifest.js'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStep, thenStep, thenStepSync, whenStep } from '../../../tests/_helpers/step.js'
 import { startAppCallbackServer } from '../app-callback-server.js'
 import type { AppCallbackServer } from '../app-callback-server.js'
+
+testFeature('PW-MCP-APP_CREATE')
 
 const CREATE_URL = 'https://github.com/organizations/acme/settings/apps/new'
 

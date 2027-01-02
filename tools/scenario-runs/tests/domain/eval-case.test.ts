@@ -3,7 +3,10 @@ import { describe, expect, it } from 'vitest'
 import { allowedTools, evalCaseFiles, executionLimits, graderFile, historyTranscript } from '../../src/domain/eval-case.js'
 import type { EvalCaseInput, HistoryTurn } from '../../src/domain/eval-case.js'
 import { explains } from '../_helpers/explains.js'
+import { testFeature } from '../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
+
+testFeature('SCENARIO_RUNS-COMMAND-EVAL')
 
 const INPUT: EvalCaseInput = {
   name: 'w-ready',

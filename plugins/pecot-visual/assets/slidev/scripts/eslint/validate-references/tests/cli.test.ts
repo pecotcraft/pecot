@@ -4,7 +4,10 @@ import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { attachOutput } from '../../../../../../../../tools/living-docs/src/vitest/attach.js';
 import { explains } from '../../../../../../../../tools/living-docs/src/vitest/explains.js';
+import { testFeature } from '../../../../../../../../tools/living-docs/src/vitest/test-feature.js';
 import { givenStepSync, thenStepSync, whenStep } from '../../../../../../../../tools/living-docs/src/vitest/step.js';
+
+testFeature('PV-MCP-SLIDE_LINT');
 
 // 自己実行の判定は argv[1] の実体とモジュールの URL を比べる。ソースをそのまま起動して確かめる。
 const ENTRY = join(import.meta.dirname, '../index.ts');

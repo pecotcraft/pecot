@@ -10,12 +10,15 @@ import type { ResponseRule, ResponseSpec } from '../../../../../libs/workflow-co
 import { makeTemporaryDirectory } from '../../../../../libs/workflow-core/tests/_helpers/temporary.js'
 import { OPERATIONS } from '../../../src/commands/github-ops.js'
 import { explains } from '../../_helpers/explains.js'
+import { testFeature } from '../../_helpers/test-feature.js'
 import { callOperation, startOperation } from '../../_helpers/github-ops-case.js'
 import type { OpsSetup } from '../../_helpers/github-ops-case.js'
 import { graphqlRule, requestLabels, restRule } from '../../_helpers/github-rules.js'
 import { blob, commitAt, deleted, file, OPS_REPO, opsBranches, treeOf } from '../../_helpers/ops-branch-rules.js'
 import { notStopped, runLimitedAtEach } from '../../_helpers/rate-limit-case.js'
 import { givenStep, givenStepSync, thenStep, whenStep } from '../../_helpers/step.js'
+
+testFeature('PA-ACTION-GITHUB_OPS')
 
 useIsolatedEnvironment()
 

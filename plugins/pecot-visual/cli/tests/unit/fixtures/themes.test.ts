@@ -9,7 +9,10 @@ import { parse } from 'yaml'
 
 import { extractSkeleton, isFrontmatterBlock } from '../../../src/domain/slidev-theme/skeleton.js'
 import { explains } from '../../_helpers/explains.js'
+import { testFeature } from '../../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../_helpers/step.js'
+
+testFeature('PV-MCP-SLIDE_THEME')
 
 // tests/unit/fixtures → tests/fixtures/themes
 const THEMES_ROOT = path.resolve(import.meta.dirname, '..', '..', 'fixtures', 'themes')

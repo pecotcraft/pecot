@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStepSync, replayAsync, settledOf, thenStep, whenStep } from '../../../tests/_helpers/step.js'
 
 import type { JsonValue } from '../python-format.js'
@@ -8,6 +9,8 @@ import type { DependabotFailure, DependabotResult, DependabotSource } from '../d
 import { fetchCodeScanningStatus, fetchSecretScanningStatus, listOpenAlerts, SecurityAlertError } from '../security-alerts.js'
 import type { AlertSources } from '../security-alerts.js'
 import type { ScanAlertSource, ScanKind, ScanListResult } from '../security-alerts-source.js'
+
+testFeature('PA-ACTION-TRACKER_SYNC')
 
 // 取得元をメモリ上で置き換える。呼ばれた種類と対象も控える
 function memorySource(result: ScanListResult): { readonly source: ScanAlertSource, readonly calls: string[] } {

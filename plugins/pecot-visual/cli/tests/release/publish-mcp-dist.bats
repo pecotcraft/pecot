@@ -2,6 +2,8 @@
 # publish-mcp-dist.sh（pecot-visual MCP サーバの tgz 作成と Release への添付）の検証 (#982)。git・npm・pnpm・gh はテストダブルに替える。
 # 前提は cli・eslint プラグイン・text-rules の build 済みの dist。重い dry-run と本実行は setup_file で 1 回だけ動かし、@test はその出力を確かめる。
 
+# bats file_tags=feature:CI-WORKFLOW-RELEASE
+
 bats_require_minimum_version 1.5.0
 
 RELEASE_DIR="$(cd "$BATS_TEST_DIRNAME/../../bin" && pwd -P)"

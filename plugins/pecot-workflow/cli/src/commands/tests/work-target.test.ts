@@ -5,6 +5,7 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 
 import { createGitRepository } from '../../../../../../libs/workflow-core/tests/_helpers/git-repository.js'
@@ -13,6 +14,8 @@ import { writeTree } from '../../../../../../libs/workflow-core/tests/_helpers/t
 import { createOutput } from '@pecot/workflow-core/commands-shared/output.js'
 import { recordWorkTarget } from '../work-target.js'
 import { capture } from './support.js'
+
+testFeature('PW-MCP-SESSION_START')
 
 useIsolatedEnvironment()
 

@@ -3,6 +3,9 @@ import { hasJapanese, isPatternMatch } from '../src/domain/ears.js'
 import type { Pattern } from '../src/domain/schema.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../living-docs/src/vitest/step.js'
 import { explains } from '../../living-docs/src/vitest/explains.js'
+import { testFeature } from '../../living-docs/src/vitest/test-feature.js'
+
+testFeature('DOCS_SITE-COMMAND-INTERFACE_SPEC')
 
 const ACCEPTED: readonly (readonly [Pattern, string])[] = [
   ['ubiquitous', '常に、結果の行を標準エラーに出す'],

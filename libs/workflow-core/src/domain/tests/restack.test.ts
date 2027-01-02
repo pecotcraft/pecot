@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 
 import type { PullRequestReadout } from '../issue-readout.js'
@@ -7,6 +8,8 @@ import { createIssueReference } from '../reference-parser.js'
 import { createRepositoryReference } from '../repository-resolver.js'
 import { decideRestack, describeDeletedBase, describeGone, describeMergePath, followDeletedBase } from '../restack.js'
 import type { DeletedBaseStep, DeletedBaseStop, RestackDecision, RestackInput } from '../restack.js'
+
+testFeature('PW-MCP-PR_RESTACK')
 
 const RECORDED = 'a'.repeat(40)
 const MOVED = 'b'.repeat(40)

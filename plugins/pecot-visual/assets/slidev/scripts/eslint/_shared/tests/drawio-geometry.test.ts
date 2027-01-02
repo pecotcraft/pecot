@@ -13,7 +13,10 @@ import {
   toPanelPoint,
 } from '../lib/drawio-geometry.ts';
 import { explains } from '../../../../../../../../tools/living-docs/src/vitest/explains.js';
+import { testFeature } from '../../../../../../../../tools/living-docs/src/vitest/test-feature.js';
 import { givenStepSync, whenStepSync, thenStepSync } from '../../../../../../../../tools/living-docs/src/vitest/step.js';
+
+testFeature('PV-MCP-SLIDE_LINT');
 
 // 期待結果は、diagrams.net viewer（LDrawioDiagramBare と同じ srcdoc 設定）の描画を Playwright で計測した値。
 

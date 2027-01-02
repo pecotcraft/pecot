@@ -3,8 +3,11 @@ import { getGlobalTestRuntime, MessageHolderTestRuntime, setGlobalTestRuntime } 
 import type { SyncTestRuntime } from 'allure-js-commons/sdk/runtime'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { explains } from '../src/vitest/explains.js'
+import { testFeature } from '../src/vitest/test-feature.js'
 import { runRuleCase } from '../src/vitest/rule-tester.js'
 import { givenStep, thenStep, whenStep } from '../src/vitest/step.js'
+
+testFeature('LIVING_DOCS-COMMAND-LINT')
 
 // allure-js-commons 3.15.0 の sync の型（undefined を含む）は、exactOptionalPropertyTypes の下で TestRuntime に合わない。
 class HolderRuntime extends MessageHolderTestRuntime {

@@ -26,9 +26,13 @@ _REPORT = "tools/ci/src/test_report"
 _LANE = {"NX_TASK_TARGET_PROJECT": "pecot-visual", "NX_TASK_TARGET_TARGET": "test-skills"}
 _SETUP = "setup() {\n    bats_load_library pecot-bats\n}\n\n"
 
-pytestmark = pytest.mark.skipif(
-    not (_REPO / "node_modules/.bin/bats").exists(), reason="root の node_modules に bats が要る"
-)
+pytestmark = [
+    allure.feature("CI-WORKFLOW-TEST_REPORT"),
+    pytest.mark.skipif(
+        not (_REPO / "node_modules/.bin/bats").exists(),
+        reason="root の node_modules に bats が要る",
+    ),
+]
 
 
 @pytest.fixture(autouse=True)
@@ -160,11 +164,9 @@ def test_plain_failure_uses_failed_command(tmp_path: Path) -> None:
         assert "[ 1 -eq 2 ]' failed" in result["statusDetails"]["message"]
 
 
-@allure.title(
-    "結果にはテストスイート・ファイルのパス・機能の階層・枠組みのラベルを付け、時刻はミリ秒で持つ"
-)
+@allure.title("結果にはテストスイート・ファイルのパス・枠組みのラベルを付け、時刻はミリ秒で持つ")
 def test_labels_and_times(tmp_path: Path) -> None:
-    """bats のテストの結果に付くラベルと時刻のテストです。テストスイート・パス・機能の階層と `framework=bats` のラベルが付き、`fullName` にテストスイートとパスと題が入り、start と stop がミリ秒であることを確認します。"""
+    """bats のテストの結果に付くラベルと時刻のテストです。テストスイート・パスと `framework=bats` のラベルが付き、`fullName` にテストスイートとパスと題が入り、start と stop がミリ秒であることを確認します。"""
     with given_step("plugins/p/tests の下に、通る @test を持つファイルがある"):
         test = _write_test(
             tmp_path / "plugins/p/tests", _case("通る", 'explains "通るテストです。"')
@@ -181,7 +183,7 @@ def test_labels_and_times(tmp_path: Path) -> None:
         assert _label(result, "project") == ["pecot-visual"]
         assert _label(result, "lane") == ["test-skills"]
         assert _label(result, "parentSuite") == [path]
-        for name in ("epic", "category", "feature", "story", "severity"):
+        for name in ("epic", "scope", "group", "story", "scenario", "level", "severity"):
             assert _label(result, name) == []
         assert _label(result, "language") == ["bash"]
         assert _label(result, "framework") == ["bats"]
@@ -275,6 +277,30 @@ def test_host_and_thread_labels(tmp_path: Path) -> None:
     with then_step("host と thread のラベルが 1 つずつ付く"):
         assert len(_label(result, "host")) == 1
         assert len(_label(result, "thread")) == 1
+
+
+@allure.title("{param_id}ファイルの結果に、ファイルのタグに書いた機能の識別子を付ける")
+@pytest.mark.parametrize(
+    ("tags", "broken"),
+    [
+        pytest.param("feature:CI-WORKFLOW-RELEASE", False, id="通る"),
+        pytest.param("component,feature:CI-WORKFLOW-RELEASE", False, id="ほかのタグもある"),
+        pytest.param("feature:CI-WORKFLOW-RELEASE", True, id="読み込めない"),
+    ],
+)
+def test_feature_comes_from_file_tags(tmp_path: Path, tags: str, broken: bool) -> None:
+    """機能の識別子を `# bats file_tags=feature:<識別子>` に書いたファイルのテストです。`@test` の結果と、bats がファイルを読み込めなかったときの結果に、識別子が `feature` のラベルとして 1 つだけ付くことを確認します。"""
+    with given_step("ファイルのタグに、機能の識別子を書いたファイルがある"):
+        prelude = f"# bats file_tags={tags}\n\n" + ("exit 1\n" if broken else "")
+        test = _write_test(
+            tmp_path / "suite", _case("例", 'explains "例のテストです。"'), prelude=prelude
+        )
+    with when_step("run.sh で動かし、書かれた結果を読む"):
+        _run(tmp_path, test, results=tmp_path / "results")
+        [result] = _results(tmp_path / "results").values()
+    with then_step("feature のラベルが、タグに書いた識別子の 1 つだけになる"):
+        assert result["status"] == ("broken" if broken else "passed")
+        assert _label(result, "feature") == ["CI-WORKFLOW-RELEASE"]
 
 
 @allure.title("@test の本体で severity を呼ぶと、その @test だけ書いた段階になる")

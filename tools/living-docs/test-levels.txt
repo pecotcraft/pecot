@@ -5,4 +5,5 @@ component tests/explains.test.ts
 component tests/outcome.test.ts
 component tests/rule-tester.test.ts
 component tests/step.test.ts
+component tests/test-feature.test.ts
 component tests/verifies.test.ts

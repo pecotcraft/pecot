@@ -7,6 +7,9 @@ import { ESLint } from 'eslint'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { givenStep, thenStep, whenStep } from '../../tests/_helpers/step.js'
 import { explains } from '../../tests/_helpers/explains.js'
+import { testFeature } from '../../tests/_helpers/test-feature.js'
+
+testFeature('LIVING_DOCS-COMMAND-LINT')
 
 const projectDirectory = path.resolve(import.meta.dirname, '../..')
 const domainFile = path.join(projectDirectory, 'src', 'domain', 'errors.ts')

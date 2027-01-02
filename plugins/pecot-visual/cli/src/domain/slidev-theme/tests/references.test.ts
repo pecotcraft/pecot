@@ -14,8 +14,11 @@ import {
 } from '../references.js'
 import type { LayoutCategory, LayoutReference } from '../references.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../../tests/_helpers/test-feature.js'
 import { rejectionOf } from '../../../../tests/_helpers/rejection.js'
 import { givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../../../tests/_helpers/step.js'
+
+testFeature('PV-MCP-SLIDE_THEME')
 
 const THEMES = path.resolve(import.meta.dirname, '..', '..', '..', '..', 'tests', 'fixtures', 'themes')
 const WITH_DECLARATION = path.join(THEMES, 'with-declaration')

@@ -6,6 +6,7 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { givenStepSync, outcomeOf, replay, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 
 import { setEnvironment } from '../../../tests/_helpers/environment.js'
 import { parseJson } from '../../../tests/_helpers/json.js'
@@ -21,6 +22,8 @@ import { buildRepository, failApi, fieldNodesOf, lastFieldNamed, missingRequired
 import type { BoardSnapshot, SyncedProjectConfig } from '../project-sync.js'
 // 案内のコマンドの形を登録する
 import '../../../tests/_helpers/hint-commands.js'
+
+testFeature('PA-ACTION-GITHUB_OPS')
 
 type Json = JsonObject
 

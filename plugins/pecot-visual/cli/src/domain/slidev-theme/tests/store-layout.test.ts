@@ -9,7 +9,10 @@ import {
   themeStoreDirectory,
 } from '../store-layout.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../../tests/_helpers/step.js'
+
+testFeature('PV-MCP-SLIDE_SYNC')
 
 const SPEC = { url: 'https://git.example.com/acme/theme.git', tag: 'v1.0.0' }
 

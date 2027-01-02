@@ -11,7 +11,10 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { ChildProcessSlidevRunner } from '../../../src/infra/slidev-to-pptx/runner.js'
 import { useTemporaryDirectory } from '../../_helpers/temporary-directory.js'
 import { explains } from '../../_helpers/explains.js'
+import { testFeature } from '../../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStep } from '../../_helpers/step.js'
+
+testFeature('PV-MCP-SLIDE_CONVERT')
 
 const temporaryRoot = useTemporaryDirectory('pecotv-slidev-runner-')
 

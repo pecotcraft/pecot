@@ -17,10 +17,13 @@ import {
   waitingReasons,
 } from '../dependabot-pull-requests.js'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStepSync, outcomeOf, replay, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 import type { PrEntry } from '../dependabot-pull-requests.js'
 import type { JsonObject } from '../json.js'
 import { JSON_NULL } from '../json-null.js'
+
+testFeature('PA-ACTION-TRACKER_SYNC')
 
 const NOW = new Date('2026-11-09T12:00:00Z')
 const MINUTE = 60_000

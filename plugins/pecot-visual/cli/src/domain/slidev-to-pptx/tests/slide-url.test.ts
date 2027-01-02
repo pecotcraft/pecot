@@ -3,7 +3,10 @@ import { describe, expect, it } from 'vitest'
 
 import { buildPrintUrl, buildSlideUrl, parseSlideUrl } from '../slide-url.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../../tests/_helpers/step.js'
+
+testFeature('PV-MCP-SLIDE_CONVERT')
 
 describe('buildSlideUrl', () => {
   it('history ルータの場合は、パスにスライド番号を置いた URL を作成する', async () => {

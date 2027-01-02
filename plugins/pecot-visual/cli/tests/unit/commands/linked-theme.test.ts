@@ -11,7 +11,10 @@ import { ThemeFetchError } from '../../../src/domain/slidev-theme/store-layout.j
 import { ThemeSpecError } from '../../../src/domain/slidev-theme/theme-spec.js'
 import { rejectionOf } from '../../_helpers/rejection.js'
 import { explains } from '../../_helpers/explains.js'
+import { testFeature } from '../../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStep } from '../../_helpers/step.js'
+
+testFeature('PV-MCP-SLIDE_SYNC')
 
 const PROJECT = '/work/talk'
 const THEME_NAME = 'slidev-theme-sample'

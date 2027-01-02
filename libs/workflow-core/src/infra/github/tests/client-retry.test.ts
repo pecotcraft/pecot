@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { setEnvironment } from '../../../../tests/_helpers/environment.js'
 import { clock, completeNextDelayEarly, delay, useFakeDelay, waits } from '../../../../tests/_helpers/fake-delay.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../../tests/_helpers/test-feature.js'
 import type { FakeGithub, ResponseSpec } from '../../../../tests/_helpers/fake-github/server.js'
 import { ignoredDiagnostics } from '../../../../tests/_helpers/recording-diagnostics.js'
 import { givenStep, givenStepSync, replayAsync, settledOf, thenStep, thenStepSync, whenStep } from '../../../../tests/_helpers/step.js'
@@ -17,6 +18,8 @@ import { GitHubClientBase } from '../client.js'
 import type { GitHubClientOptions } from '../client.js'
 import { QUERY_GET_PROJECT_ID_USER } from '../queries.js'
 import { startServer, useFakeGithub } from './fake-client.js'
+
+testFeature('PW-MCP-COMMON')
 
 vi.mock('node:timers/promises', async () => await import('../../../../tests/_helpers/fake-delay.js'))
 

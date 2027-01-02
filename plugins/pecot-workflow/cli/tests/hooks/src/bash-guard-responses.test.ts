@@ -14,7 +14,10 @@ import { run, runHookEntry } from '../_helpers/run.js'
 import type { RunResult } from '../_helpers/run.js'
 import { containing, parseJson } from '../_helpers/text.js'
 import { explains } from '../../_helpers/explains.js'
+import { testFeature } from '../../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../_helpers/step.js'
+
+testFeature('PW-HOOK-PRE_TOOL_USE')
 
 function bashPayload(command: string, cwd: string): Readonly<Record<string, unknown>> {
   return {

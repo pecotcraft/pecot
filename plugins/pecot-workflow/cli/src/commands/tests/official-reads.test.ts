@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 
 import { CommandExit } from '@pecot/workflow-core/commands-shared/command-definition.js'
@@ -31,6 +32,8 @@ import {
 import type { ProjectsListItems, ReadIssue } from '../official-reads.js'
 import type { IssueFacts } from '@pecot/workflow-core/domain/readiness.js'
 import { capture } from './support.js'
+
+testFeature('PW-MCP-COMMON')
 
 const HOME = createRepositoryReference('acme', 'app')
 const ISSUE_URL = 'https://github.com/acme/app/issues/5'

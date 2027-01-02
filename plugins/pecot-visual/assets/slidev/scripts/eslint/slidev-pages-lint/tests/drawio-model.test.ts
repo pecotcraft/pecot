@@ -6,7 +6,10 @@ import path from 'node:path';
 import { DrawioGeometryError } from '@v-slidev/eslint-shared';
 import { loadModel } from '../lib/utils/drawio-model.ts';
 import { explains } from '../../../../../../../../tools/living-docs/src/vitest/explains.js';
+import { testFeature } from '../../../../../../../../tools/living-docs/src/vitest/test-feature.js';
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../../../../../../tools/living-docs/src/vitest/step.js';
+
+testFeature('PV-MCP-SLIDE_LINT');
 
 // 図の解析は _shared の drawio-geometry を使う。テーマの utils を上方に探さないので、テーマの外の dir でも動く。
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'drawio-model-'));

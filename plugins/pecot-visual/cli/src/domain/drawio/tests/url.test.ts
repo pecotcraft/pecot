@@ -22,7 +22,10 @@ import {
 import type { IconResolver } from '../types.js'
 import { createIconResolver } from '../../../infra/drawio/icons.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../../tests/_helpers/step.js'
+
+testFeature('PV-MCP-DRAWIO_CREATE')
 
 // eslint-disable-next-line unicorn/no-useless-undefined -- 戻り値型が undefined を含む
 const RESOLVER_NULL: IconResolver = () => undefined

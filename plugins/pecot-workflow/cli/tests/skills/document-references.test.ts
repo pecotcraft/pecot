@@ -9,9 +9,12 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import { explains } from '../_helpers/explains.js'
+import { testFeature } from '../_helpers/test-feature.js'
 import { givenStep, thenStep, whenStep } from '../_helpers/step.js'
 import { compareStrings } from '../parity/baseline.js'
 import { pluginRoot, readPluginFile } from './_helpers/documents.js'
+
+testFeature('PW-SKILL-COMMON')
 
 const MD_LINK = /\[[^\]]*\]\(([^)]+)\)/gu
 const INLINE_CODE = /`[^`]*`/gu

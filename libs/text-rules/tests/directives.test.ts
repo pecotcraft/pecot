@@ -4,6 +4,9 @@ import { lintText } from '../src/lint-text.js'
 import { at, lint, sentence } from './helpers/strings.js'
 import { givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../../tools/living-docs/src/vitest/step.js'
 import { explains } from './helpers/explains.js'
+import { testFeature } from './helpers/test-feature.js'
+
+testFeature('PV-MCP-FILE_LINT')
 
 const DISABLE = '<!-- textlint-disable -->'
 const LONG = `${'設定の一覧を順に確認し、'.repeat(3)}${'x'.repeat(80)}。`

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { givenStepSync, outcomeOf, replay, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 
 import { ConfigError } from '../../domain/config.js'
 import { InvalidValueError, PecotError, ProjectRootNotFoundError } from '../../domain/errors.js'
@@ -11,6 +12,8 @@ import type { FailureKind } from '../failure-kind.js'
 import { UsageError } from '../usage-error.js'
 import { capture } from '../../../tests/_helpers/captured-io.js'
 import type { CapturedIo } from '../../../tests/_helpers/captured-io.js'
+
+testFeature('PW-MCP-COMMON')
 
 function withKinds(): { readonly io: CapturedIo, readonly kinds: FailureKind[] } {
   const kinds: FailureKind[] = []

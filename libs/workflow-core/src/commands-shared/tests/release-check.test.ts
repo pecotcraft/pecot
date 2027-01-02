@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { givenStepSync, thenStepSync, whenStep } from '../../../tests/_helpers/step.js'
 import { capture } from '../../../tests/_helpers/captured-io.js'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { useFakeDelay } from '../../../tests/_helpers/fake-delay.js'
 import { timesOf } from '../../../tests/_helpers/fake-github/server.js'
 import type { ResponseRule } from '../../../tests/_helpers/fake-github/server.js'
@@ -13,6 +14,8 @@ import { CommandExit } from '../command-definition.js'
 import { runReleaseCheck } from '../release-check.js'
 // 案内のコマンドの形を登録する
 import '../../../tests/_helpers/hint-commands.js'
+
+testFeature('PA-ACTION-RELEASE_CHECK')
 
 vi.mock('node:timers/promises', async () => await import('../../../tests/_helpers/fake-delay.js'))
 

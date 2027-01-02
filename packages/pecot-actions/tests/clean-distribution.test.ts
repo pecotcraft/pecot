@@ -5,10 +5,13 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import { explains } from './_helpers/explains.js'
+import { testFeature } from './_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from './_helpers/step.js'
 
 import { cleanDistribution } from '../bin/clean-distribution.js'
 import { makeTemporaryDirectory, writeTree } from '../../../libs/workflow-core/tests/_helpers/temporary.js'
+
+testFeature('PA-ALL-MAINTENANCE')
 
 describe('cleanDistribution', () => {
   it('直下のディレクトリの dist を消し、node_modules の dist を残す', async () => {

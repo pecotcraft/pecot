@@ -11,8 +11,11 @@ import { useIsolatedEnvironment } from '../../../../../libs/workflow-core/tests/
 import { DEFAULT_HOST, CONFIG_FILE as LEGACY_CONFIG_FILE, projectConfig } from '../_helpers/command-harness.js'
 import type { CommandResult, CommandRun } from '../_helpers/command-harness.js'
 import { explains } from '../_helpers/explains.js'
+import { testFeature } from '../_helpers/test-feature.js'
 import { CONFIG_FILE, CONFIG_NAME, PROJECTS_DIRECTORY, configPathOf, run, tool } from '../_helpers/project-tools.js'
 import { givenStepSync, thenStep, whenStep } from '../_helpers/step.js'
+
+testFeature('PW-MCP-PROJECT_ACTIVATE')
 
 useIsolatedEnvironment()
 

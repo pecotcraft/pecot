@@ -17,6 +17,9 @@ import { PUBLISHED_TOOL_CASES, TOOL_CASES } from './tool-cases/index.js'
 import { MISSING_DIRECTORY, type PublishedToolCase } from './tool-cases/tool-case.js'
 import { compareStrings } from '../../domain/_shared/compare-strings.js'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
+
+testFeature('PV-MCP-COMMON')
 
 const generatedPath = path.resolve(import.meta.dirname, '../../../../interface/generated.json')
 

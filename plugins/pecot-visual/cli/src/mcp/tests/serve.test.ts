@@ -22,7 +22,10 @@ import { AttachingClient, callToolWithoutStep } from '../../../tests/_helpers/at
 import { isRecord } from '../../../tests/_helpers/records.js'
 import { rejectionOf } from '../../../tests/_helpers/rejection.js'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStep, givenStepSync, thenStep, thenStepSync, whenStep, whenStepSync } from '../../../tests/_helpers/step.js'
+
+testFeature('PV-MCP-COMMON')
 
 type WriteCallback = (error?: Error | null) => void
 

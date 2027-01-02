@@ -22,7 +22,10 @@ import { readOutput } from '../../_helpers/attach.js'
 import { makeStream } from '../../_helpers/project-directory.js'
 import type { CapturedStream } from '../../_helpers/project-directory.js'
 import { explains } from '../../_helpers/explains.js'
+import { testFeature } from '../../_helpers/test-feature.js'
 import { givenStep, givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../_helpers/step.js'
+
+testFeature('PV-MCP-DRAWIO_EXPORT')
 
 const HERE = import.meta.dirname
 const PLUGIN_ROOT = path.resolve(HERE, '..', '..', '..', '..')

@@ -6,8 +6,11 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import { explains } from './_helpers/explains.js'
+import { testFeature } from './_helpers/test-feature.js'
 import { pluginRoot, readJson } from './_helpers/plugin.js'
 import { givenStep, thenStep, whenStep } from './_helpers/step.js'
+
+testFeature('PC-ALL-RUNTIME_ENVIRONMENT')
 
 const CLAUDE_MANIFEST = '.claude-plugin/plugin.json'
 

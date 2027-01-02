@@ -4,7 +4,10 @@ import { expect, it } from 'vitest'
 
 import { themeFontsInUse } from '../../../../src/domain/drawio/url.js'
 import { explains } from '../../../_helpers/explains.js'
+import { testFeature } from '../../../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../_helpers/step.js'
+
+testFeature('PV-MCP-DRAWIO_CREATE')
 
 const THEME = { body: ['Test Sans', 'Fallback Sans'], eastAsian: 'Test Sans JP' }
 

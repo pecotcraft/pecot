@@ -7,6 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { compareStrings } from '../../../tests/_helpers/compare-strings.js'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { loadCases } from '../../../tests/_helpers/load-cases.js'
 import { SSO_TOOL_NAMES } from '../../../tests/_helpers/sso-tool-names.js'
 import { givenStepSync, thenStepSync, whenStep, whenStepSync, givenStep } from '../../../tests/_helpers/step.js'
@@ -24,6 +25,8 @@ import {
   type SpiedMcp,
 } from './_client.js'
 import type { InputCase } from './input-cases/_input-case.js'
+
+testFeature('PT-MCP-COMMON')
 
 /**
 input-cases/ のツールごとのファイルにある入力の表。

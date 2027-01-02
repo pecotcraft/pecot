@@ -5,10 +5,13 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import { explains } from './_helpers/explains.js'
+import { testFeature } from './_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from './_helpers/step.js'
 
 import { syncFilePins } from '../bin/sync-template-pins.js'
 import { makeTemporaryDirectory, writeTree } from '../../../libs/workflow-core/tests/_helpers/temporary.js'
+
+testFeature('PA-COMMAND-SYNC_TEMPLATE_PINS')
 
 describe('syncFilePins', () => {
   it('写しの元のワークフローが 2 つあると、それぞれにある action のバージョンを反映する', async () => {

@@ -3,7 +3,10 @@ import { describe, expect, it } from 'vitest'
 import { canAssign, environmentFor, isExclusive, mainFileLocks } from '../../src/domain/parallel-assign.js'
 import type { AssignRules } from '../../src/domain/parallel-assign.js'
 import { explains } from '../_helpers/explains.js'
+import { testFeature } from '../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
+
+testFeature('SCENARIO_RUNS-COMMAND-SCENARIO_RUN')
 
 interface Scenario {
   readonly alone: boolean

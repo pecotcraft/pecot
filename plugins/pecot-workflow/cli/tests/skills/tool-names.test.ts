@@ -6,11 +6,14 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import { explains } from '../_helpers/explains.js'
+import { testFeature } from '../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
 import { COMMAND_GROUPS } from '@pecot/workflow-core/commands-shared/names.js'
 import { TOOLS } from '../../src/commands/registry.js'
 import { compareStrings } from '../parity/baseline.js'
 import { pluginRoot, readDocuments, toolInputs } from './_helpers/documents.js'
+
+testFeature('PW-SKILL-COMMON')
 
 // 本文に残してよい `pecot <サブコマンド>` の箇所（`<プラグインからの相対パス>:<行>`）。CLI は無いので空
 const TERMINAL_COMMANDS: readonly string[] = []

@@ -10,6 +10,7 @@ _FMT_ROOT="$(cd -P "$(dirname "${BASH_SOURCE[0]}")/../../../../.." && pwd -P)"
 
 suite_rel=""
 suite_layer=""
+suite_feature=""
 begun_index=""
 begun_ms=""
 description=""
@@ -146,7 +147,7 @@ _flush() {
         compared=("$expected" "$actual")
     fi
     allure_result_write - "$suite_rel" bats "$pending_status" "$pending_title" "$message" \
-        "$pending_start" "$pending_stop" "$pending_description" "$trace" "$suite_layer" "$pending_severity" "$pending_attachments" \
+        "$pending_start" "$pending_stop" "$pending_description" "$trace" "$suite_layer" "$suite_feature" "$pending_severity" "$pending_attachments" \
         "$(_steps_json)" "${compared[@]}"
     if [ "$pending_status" = passed ] && [ -z "$pending_description" ]; then
         printf 'missing-description: %s: %s\n' "$suite_rel" "$pending_title"
@@ -165,6 +166,7 @@ bats_tap_stream_suite() {
     _flush
     suite_rel="$(allure_result_relpath "$1" "$_FMT_ROOT")"
     suite_layer="$(allure_result_layer "$suite_rel" "$_FMT_ROOT")"
+    suite_feature="$(allure_result_feature "$1")"
 }
 
 bats_tap_stream_begin() {

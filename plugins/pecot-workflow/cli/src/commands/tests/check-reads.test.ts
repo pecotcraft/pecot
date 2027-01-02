@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 
 import { useIsolatedEnvironment } from '../../../../../../libs/workflow-core/tests/_helpers/environment.js'
@@ -17,6 +18,8 @@ import type { BoardShape, StackUndecided } from '../check-reads.js'
 import { boardShapeOf, columnNames, configFor, developmentBranchOf, issueText, judgeMove, parseReads, prerequisiteFacts, stackUndecidedHint, unreadProblem } from '../check-reads.js'
 import type { ReadProjectField } from '../official-reads.js'
 import { capture } from './support.js'
+
+testFeature('PW-MCP-COMMON')
 
 useIsolatedEnvironment()
 

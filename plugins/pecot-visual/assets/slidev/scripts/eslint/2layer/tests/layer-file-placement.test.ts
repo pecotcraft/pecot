@@ -1,5 +1,8 @@
 import { RuleTester } from 'eslint';
 import layerFilePlacement from '../lib/rules/layer-file-placement.ts';
+import { testFeature } from '../../../../../../../../tools/living-docs/src/vitest/test-feature.js';
+
+testFeature('PV-MCP-SLIDE_LINT');
 
 const ruleTester = new RuleTester({
   languageOptions: {

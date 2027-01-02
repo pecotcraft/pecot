@@ -9,8 +9,11 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import { DRAFT_IGNORE_SOURCE, ignoreDrafts } from '../../../src/infra/_shared/draft-ignore.js'
 import { explains } from '../../_helpers/explains.js'
+import { testFeature } from '../../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../_helpers/step.js'
 import { useTemporaryDirectory } from '../../_helpers/temporary-directory.js'
+
+testFeature('PV-MCP-DRAWIO_CREATE')
 
 const HOOK = path.resolve(import.meta.dirname, '../../../../hooks/src/core/pecotv-gitignore-ensure.sh')
 

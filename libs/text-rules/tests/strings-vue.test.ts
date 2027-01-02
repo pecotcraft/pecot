@@ -4,6 +4,9 @@ import strings, { stringParagraphs } from '../src/plugins/strings.js'
 import { at, lint, lintAll, sentence } from './helpers/strings.js'
 import { givenStepSync, thenStepSync, whenStep } from '../../../tools/living-docs/src/vitest/step.js'
 import { explains } from './helpers/explains.js'
+import { testFeature } from './helpers/test-feature.js'
+
+testFeature('PV-MCP-FILE_LINT')
 
 const template = (body: string): string => `<template>\n${body}\n</template>\n`
 const script = (body: string, attributes = ''): string => `<template><div></div></template>\n<script${attributes}>\n${body}\n</script>\n`

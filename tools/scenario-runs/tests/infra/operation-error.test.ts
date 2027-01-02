@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest'
 
 import { repeatOnTemporaryError, toolErrorOf } from '../../src/infra/operation-error.js'
 import { explains } from '../_helpers/explains.js'
+import { testFeature } from '../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStep } from '../_helpers/step.js'
+
+testFeature('SCENARIO_RUNS-ALL-RELIABILITY')
 
 const LIMIT = 1000
 const TEMPORARY = 'pr-attach stopped: github-api: GitHub API error: 502 (https://github.com/a/b/actions/runs/1)'

@@ -13,6 +13,8 @@ import allure
 import yaml
 from scenario import given_step, then_step, when_step
 
+pytestmark = allure.feature("CI-WORKFLOW-CI")
+
 _WORKFLOWS = Path(__file__).resolve().parents[3] / ".github/workflows"
 
 

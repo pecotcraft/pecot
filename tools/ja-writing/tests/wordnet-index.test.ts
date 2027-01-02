@@ -5,7 +5,10 @@ import { promisify } from 'node:util'
 import { afterEach, describe, expect, it } from 'vitest'
 import { givenStep, givenStepSync, thenStepSync, whenStep } from '../../living-docs/src/vitest/step.ts'
 import { explains } from './helpers/explains.ts'
+import { testFeature } from './helpers/test-feature.ts'
 import { temporaryDirectory } from './helpers/temporary.ts'
+
+testFeature('JA_WRITING-ALL-RUNTIME_ENVIRONMENT')
 
 const run = promisify(execFile)
 const script = path.resolve(import.meta.dirname, '../src/resources/wordnet-index.py')

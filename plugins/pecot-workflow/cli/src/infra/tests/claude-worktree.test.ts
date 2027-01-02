@@ -3,6 +3,7 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 import { GitCommandError } from '@pecot/workflow-core/infra/git.js'
 import { OsError } from '@pecot/workflow-core/infra/os-error.js'
@@ -10,6 +11,8 @@ import { setEnvironment, useIsolatedEnvironment } from '../../../../../../libs/w
 import { installFakeExecutable, prependToPath } from '../../../../../../libs/workflow-core/tests/_helpers/fake-executables.js'
 import { makeTemporaryDirectory } from '../../../../../../libs/workflow-core/tests/_helpers/temporary.js'
 import { claudeWorktreeBranch, isWorktreeEnvironment } from '../claude-worktree.js'
+
+testFeature('PW-MCP-SESSION_FINISH')
 
 useIsolatedEnvironment()
 

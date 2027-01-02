@@ -1,5 +1,7 @@
 # pre-tool-use-skill.sh が、Skill ツールのスキル名から pecot-visual のスキルを判定することを確かめる。
 
+# bats file_tags=feature:PV-HOOK-PRE_TOOL_USE
+
 bats_require_minimum_version 1.5.0
 
 # 親リポの GIT_DIR などが漏れると、一時リポの操作が親リポへ向き、フックの git ls-files も誤判定する。

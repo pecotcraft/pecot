@@ -12,11 +12,14 @@ import { startFakeGithub } from '../../../../../libs/workflow-core/tests/_helper
 import type { FakeGithub, ResponseRule } from '../../../../../libs/workflow-core/tests/_helpers/fake-github/server.js'
 import { TOOLS } from '../../src/commands/registry.js'
 import { explains } from '../_helpers/explains.js'
+import { testFeature } from '../_helpers/test-feature.js'
 import { settleWithFakeDelays } from '../_helpers/interface-case.js'
 import { callToolOnce } from '../_helpers/mcp-client.js'
 import { givenStep, thenStepSync, whenStep } from '../_helpers/step.js'
 import { HOST, openWorkspace } from '../_helpers/workspace.js'
 import type { Workspace } from '../_helpers/workspace.js'
+
+testFeature('PW-MCP-PR_WAIT')
 
 useIsolatedEnvironment()
 

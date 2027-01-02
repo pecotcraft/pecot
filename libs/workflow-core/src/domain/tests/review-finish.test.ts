@@ -3,11 +3,14 @@
 
 import { describe, expect, it } from 'vitest'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 
 import { stripFrontmatter, stripLeadingHtmlComment } from '../frontmatter.js'
 import { decideReviewFinish, hasNotPostedMarker, hasPostedFindings, hasStoppedMarker, notPostedMarker, readExecution, renderReviewNotPosted, renderReviewStopped, REVIEW_NOT_POSTED_PLACEHOLDERS, REVIEW_STOPPED_PLACEHOLDERS, stopLocationOf, stoppedMarker, willReviewOnPush } from '../review-finish.js'
 import type { ExecutionReading, FinishInput, JobStatus, NextStep, ReviewNotPostedValues, ReviewOutcome, ReviewStoppedValues, StopLocation, StoppedResult } from '../review-finish.js'
+
+testFeature('PA-ACTION-REVIEW_FINISH')
 
 // packages/pecot-actions/src/templates/review-stopped.md を写す。実物がプレースホルダを持つことは、actions の review-stopped-template.test.ts が確かめる
 const TEMPLATE = '---\ntemplate: review-stopped\n---\n\n## Review stopped — 自動レビューが停止しました\n\n- 原因: <原因>\n- 指摘の一覧: <指摘の一覧>\n- 対処方法: <対処方法>\n'

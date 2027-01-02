@@ -3,8 +3,11 @@ import { describe, expect, it } from 'vitest'
 import { stepInput, stepKind, unusedInputs } from '../../src/domain/eval-step.js'
 import type { StepKind } from '../../src/domain/eval-step.js'
 import { explains } from '../_helpers/explains.js'
+import { testFeature } from '../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
 import { thrownMessage } from '../_helpers/thrown.js'
+
+testFeature('SCENARIO_RUNS-COMMAND-EVAL')
 
 describe('stepKind', () => {
   it('種類の決まらない step を、直前の step と同じ種類にする', async () => {

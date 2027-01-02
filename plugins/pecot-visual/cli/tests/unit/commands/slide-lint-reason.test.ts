@@ -10,7 +10,10 @@ import { ProjectDirectoryError } from '../../../src/domain/slidev-project/projec
 import { ThemeDeclarationError } from '../../../src/domain/slidev-theme/declaration.js'
 import { ThemeResolveError } from '../../../src/domain/slidev-theme/project-theme.js'
 import { explains } from '../../_helpers/explains.js'
+import { testFeature } from '../../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../_helpers/step.js'
+
+testFeature('PV-MCP-SLIDE_LINT')
 
 describe('errorToReason', () => {
   it.each([

@@ -4,7 +4,10 @@ import noContentBeforeFrontmatter, {
   hasContentBeforeFrontmatter,
 } from '../lib/rules/no-content-before-frontmatter.ts';
 import { explains } from '../../../../../../../../tools/living-docs/src/vitest/explains.js';
+import { testFeature } from '../../../../../../../../tools/living-docs/src/vitest/test-feature.js';
 import { givenStepSync, whenStepSync, thenStepSync } from '../../../../../../../../tools/living-docs/src/vitest/step.js';
+
+testFeature('PV-MCP-SLIDE_LINT');
 
 test('frontmatter が先頭にあると、先頭に内容なしと判定する', async () => {
   await explains('`hasContentBeforeFrontmatter` が、frontmatter より前の内容を判定するテストです。frontmatter が先頭にある場合は、内容なしとして `false` を返すことを確認します。');

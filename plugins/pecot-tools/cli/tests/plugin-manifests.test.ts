@@ -8,7 +8,10 @@ import { z } from 'zod'
 
 import { MCP_SERVER_NAME } from '../src/mcp/server.js'
 import { explains } from './_helpers/explains.js'
+import { testFeature } from './_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from './_helpers/step.js'
+
+testFeature('PT-ALL-RUNTIME_ENVIRONMENT')
 
 const PLUGIN_ROOT = path.resolve(import.meta.dirname, '../..')
 const PACKAGE_NAME = '@pecot/tools-mcp'

@@ -11,10 +11,13 @@ import { main } from '../../src/release-check.js'
 import { setEnvironment, useIsolatedEnvironment } from '../../../../libs/workflow-core/tests/_helpers/environment.js'
 import type { ResponseRule } from '../../../../libs/workflow-core/tests/_helpers/fake-github/server.js'
 import { explains } from '../_helpers/explains.js'
+import { testFeature } from '../_helpers/test-feature.js'
 import { notStopped, runLimitedAtEach } from '../_helpers/rate-limit-case.js'
 import { givenStep, givenStepSync, thenStep, whenStep } from '../_helpers/step.js'
 import { runActionCase, setUpProject, startGithub } from '../_helpers/action-case.js'
 import { restRule } from '../_helpers/github-rules.js'
+
+testFeature('PA-ACTION-RELEASE_CHECK')
 
 useIsolatedEnvironment()
 

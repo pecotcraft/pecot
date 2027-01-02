@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 
 import { attachNameProblem, attachSizeProblem, referencedFiles } from '../attachments.js'
+
+testFeature('PW-MCP-PR_ATTACHMENT_CREATE')
 
 const MEGABYTE = 1024 * 1024
 // 文の規則が文字列の感嘆符を止めるため、画像の記法の先頭の文字を符号位置で書く

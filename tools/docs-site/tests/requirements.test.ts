@@ -5,7 +5,10 @@ import { describe, expect, it } from 'vitest'
 import { buildRequirements, NON_FUNCTIONAL_FEATURES } from '../src/domain/requirements.js'
 import type { DocumentLike, FeatureFile, Subject } from '../src/domain/requirements.js'
 import { explains } from '../../living-docs/src/vitest/explains.js'
+import { testFeature } from '../../living-docs/src/vitest/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../living-docs/src/vitest/step.js'
+
+testFeature('DOCS_SITE-COMMAND-INTERFACE_SPEC')
 
 const SUBJECTS: readonly Subject[] = [
   { kind: 'product', product: 'pecot-tools', name: 'pecot-tools', label: 'product', root: 'plugins/pecot-tools' },

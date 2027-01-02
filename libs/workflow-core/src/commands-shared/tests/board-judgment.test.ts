@@ -2,6 +2,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { givenStep, givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../../tests/_helpers/step.js'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { useFakeDelay } from '../../../tests/_helpers/fake-delay.js'
 
 import { capture } from '../../../tests/_helpers/captured-io.js'
@@ -21,6 +22,8 @@ import { formatHinted } from '../../domain/command-hint.js'
 import { createOutput } from '../output.js'
 // 案内のコマンドの形を登録する
 import '../../../tests/_helpers/hint-commands.js'
+
+testFeature('PA-ACTION-BOARD_SYNC')
 
 vi.mock('node:timers/promises', async () => await import('../../../tests/_helpers/fake-delay.js'))
 

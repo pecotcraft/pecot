@@ -7,7 +7,10 @@ import { mergePptxFiles, type MergeInput } from '../merge.js'
 import { XmldomXmlEngine } from '../../../infra/pptx-ooxml/xml-engine.js'
 import { compareStrings } from '../../_shared/compare-strings.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../../tests/_helpers/step.js'
+
+testFeature('PV-MCP-SLIDE_CONVERT')
 
 const engine = new XmldomXmlEngine()
 

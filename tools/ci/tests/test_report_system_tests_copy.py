@@ -10,6 +10,8 @@ import allure
 import yaml
 from scenario import given_step, then_step, when_step
 
+pytestmark = allure.feature("CI-WORKFLOW-TEST_REPORT")
+
 _WORKFLOWS = Path(__file__).resolve().parents[3] / ".github/workflows"
 
 # 意図して違える所。1: system-integration.yml だけにある step。要約とログを扱う。

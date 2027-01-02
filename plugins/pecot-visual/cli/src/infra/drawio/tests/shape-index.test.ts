@@ -2,10 +2,13 @@
 import { describe, expect, it } from 'vitest'
 
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../../tests/_helpers/step.js'
 import { searchShapes, type ShapeLibrary } from '../../../domain/drawio/shape-search.js'
 import { resolvePluginRoot } from '../../_shared/plugin-root.js'
 import { loadShapeIndex } from '../shape-index.js'
+
+testFeature('PV-MCP-DRAWIO_SEARCH')
 
 interface ShapeCase {
   readonly library: ShapeLibrary

@@ -26,6 +26,8 @@ from attach import read_output, run_attached  # noqa: E402
 from lane_targets import excluded_lane_targets  # noqa: E402
 from scenario import given_step, then_step, when_step  # noqa: E402
 
+pytestmark = allure.feature("CI-WORKFLOW-CI")
+
 _NX_STUB = """#!/bin/bash
 printf '%s\\n' "$*" >> "$STUB_NX_LOG"
 printf 'ENV NO_COLOR=%s LEGACY=%s\\n' "${NO_COLOR-unset}" "${NX_LEGACY_AFFECTED-unset}" >> "$STUB_NX_LOG"

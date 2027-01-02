@@ -7,7 +7,10 @@ import { describe, expect, it } from 'vitest'
 import { createHookCase } from './_helpers/environment.js'
 import { runShell } from './_helpers/run.js'
 import { explains } from '../_helpers/explains.js'
+import { testFeature } from '../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
+
+testFeature('PW-HOOK-USER_PROMPT_SUBMIT')
 
 const guidanceScript = path.resolve(import.meta.dirname, '../../../hooks/src/core/mcp-guidance.sh')
 

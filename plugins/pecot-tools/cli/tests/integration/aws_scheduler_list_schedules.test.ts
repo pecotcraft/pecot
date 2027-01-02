@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
 import { explains } from '../_helpers/explains.js'
+import { testFeature } from '../_helpers/test-feature.js'
 import { commandCalls, useToolSession } from '../_helpers/tool-session.js'
 import { givenStepSync, thenStepSync, whenStep } from '../_helpers/step.js'
+
+testFeature('PT-MCP-AWS_SCHEDULER_LIST_SCHEDULES')
 
 const { call, installed } = useToolSession()
 

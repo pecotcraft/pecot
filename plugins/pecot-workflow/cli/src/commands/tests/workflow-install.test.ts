@@ -4,9 +4,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { registerToolHints } from '@pecot/workflow-core/commands-shared/command-hint.js'
 
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStep } from '../../../tests/_helpers/step.js'
 import { tool } from '../workflow-install.js'
 import { capture } from './support.js'
+
+testFeature('PW-MCP-WORKFLOW_INSTALL')
 
 const doubles = vi.hoisted(() => ({
   readBundledWorkflow: vi.fn<() => string>(),

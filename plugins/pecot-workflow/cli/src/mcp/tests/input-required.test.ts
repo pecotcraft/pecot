@@ -12,12 +12,15 @@ import { createGitRepository } from '../../../../../../libs/workflow-core/tests/
 import { useIsolatedEnvironment } from '../../../../../../libs/workflow-core/tests/_helpers/environment.js'
 import { AttachingClient } from '../../../tests/_helpers/attaching-client.js'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { toolOutcomeOf } from '../../../tests/_helpers/mcp-client.js'
 import { givenStep, thenStepSync, whenStep } from '../../../tests/_helpers/step.js'
 import { defineTool } from '../../commands/registry.js'
 import type { CommandIo, ToolDefinition } from '../../commands/registry.js'
 import { createMcpServer } from '../server.js'
 import type { CallHost, McpServerOptions } from '../server.js'
+
+testFeature('PW-MCP-COMMON')
 
 useIsolatedEnvironment()
 

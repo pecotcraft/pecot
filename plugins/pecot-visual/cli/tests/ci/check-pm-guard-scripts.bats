@@ -1,6 +1,8 @@
 # check-pm-guard.sh と pm-guard-lib.sh の確認（scripts・devEngines の宣言・.npmrc）を確かめる (#1217 / #52)。
 # guard の fail() は bats-support の fail を上書きする。guard は run-static-check.sh の子の bash で読み、表の確かめは pm-guard-lib.sh を読む。
 
+# bats file_tags=feature:PV-ALL-RUNTIME_ENVIRONMENT
+
 bats_require_minimum_version 1.5.0
 
 GUARD="$BATS_TEST_DIRNAME/../../bin/check-pm-guard.sh"

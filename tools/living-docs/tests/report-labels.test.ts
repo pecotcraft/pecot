@@ -14,6 +14,9 @@ import { findUp, layerOf, loadLayerTable, reportLabelsListener } from '../src/vi
 import type { LayerRule } from '../src/vitest/report-labels.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../src/vitest/step.js'
 import { explains } from '../src/vitest/explains.js'
+import { testFeature } from '../src/vitest/test-feature.js'
+
+testFeature('LIVING_DOCS-COMMAND-TEST_RUN')
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '../../..')
 const FIXTURES = path.join(import.meta.dirname, 'fixtures', 'report-labels')

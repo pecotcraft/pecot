@@ -12,6 +12,8 @@ import allure
 import yaml
 from scenario import given_step, then_step, when_step
 
+pytestmark = allure.feature("PA-ACTION-TRACKER_SYNC")
+
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 _WORKFLOW = _REPO_ROOT / ".github/workflows/issue-surface-drift.yml"
 _COMPARE = "Compare the issue surface"

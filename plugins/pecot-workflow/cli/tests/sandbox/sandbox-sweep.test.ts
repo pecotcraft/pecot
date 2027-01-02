@@ -8,9 +8,12 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import { explains } from '../_helpers/explains.js'
+import { testFeature } from '../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
 import { readFakeCalls } from '../../../../../libs/workflow-core/tests/_helpers/fake-executables.js'
 import { fixtureName, makeSandbox, pluginScript, runScript, splitLines, type Result, type Sandbox } from './_helpers/run.js'
+
+testFeature('DEV_SKILLS-SKILL-SANDBOX_CHECK')
 
 const SANDBOX = 'pecotcraft/pecot-sandbox'
 const REFS = `repos/${SANDBOX}/git/matching-refs/heads/`

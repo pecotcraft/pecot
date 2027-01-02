@@ -5,7 +5,10 @@ import { describe, expect, it } from 'vitest'
 
 import { slidesMdSource } from '../slides-md.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../../tests/_helpers/step.js'
+
+testFeature('PV-MCP-SLIDE_CREATE')
 
 describe('slidesMdSource', () => {
   it('theme・title・先頭ページの src を frontmatter に置き、残りを src の列にする', async () => {

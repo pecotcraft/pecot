@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest'
 
 import { PROFILE_INPUT, REGION_INPUT } from '../allowlist.js'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
+
+testFeature('PT-MCP-COMMON')
 
 describe('共通入力', () => {
   it('profile の入力は、英数字と _ . - を受け付け、それ以外の文字を拒否する', async () => {

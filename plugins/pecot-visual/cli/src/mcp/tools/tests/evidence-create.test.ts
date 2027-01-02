@@ -10,12 +10,15 @@ import type { CallToolResult } from '@modelcontextprotocol/server'
 import { compareStrings } from '../../../domain/_shared/compare-strings.js'
 import { buildPng } from '../../../../tests/_helpers/image-fixture.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStep } from '../../../../tests/_helpers/step.js'
 import { evidenceCreateTool as evidenceCreateDefinition } from '../evidence-create.js'
 import { CALL, CANCELLED, dataOf, sentenceOf, structuredOf } from './_call.js'
 import { withOutputCheck } from './_output.js'
 import { CLEAN, HYPE, HYPE_2, HYPE_3, HYPE_ID, PARITY_RULES, PARITY_TEXT, ruleIdsOf, VIOLATION_MESSAGE_1, VIOLATION_MESSAGE_3, violationsOf } from './_text-rules.js'
 import { useTemporaryDirectory } from '../../../../tests/_helpers/temporary-directory.js'
+
+testFeature('PV-MCP-EVIDENCE_CREATE')
 
 function callEvidenceCreate(arguments_: Readonly<Record<string, unknown>>): Promise<CallToolResult> {
   return withOutputCheck(evidenceCreateDefinition).handler(arguments_, CALL)

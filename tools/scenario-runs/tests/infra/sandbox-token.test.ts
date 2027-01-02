@@ -6,8 +6,11 @@ import { appJwt, ghAppApi, organizationToken, sandboxTokenSource } from '../../s
 import type { GhRunner } from '../../src/infra/github-requests.js'
 import type { AppApi } from '../../src/infra/sandbox-token.js'
 import { explains } from '../_helpers/explains.js'
+import { testFeature } from '../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
 import { thrownMessage } from '../_helpers/thrown.js'
+
+testFeature('SCENARIO_RUNS-COMMAND-SCENARIO_RUN')
 
 const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048, privateKeyEncoding: { type: 'pkcs8', format: 'pem' }, publicKeyEncoding: { type: 'spki', format: 'pem' } })
 const KEY = { clientId: 'Iv23client', privateKey }

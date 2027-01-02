@@ -13,7 +13,10 @@ import { coreDirectory } from '../_helpers/paths.js'
 import { runShell } from '../_helpers/run.js'
 import { jsonDumps } from '../_helpers/text.js'
 import { explains } from '../../_helpers/explains.js'
+import { testFeature } from '../../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../_helpers/step.js'
+
+testFeature('PW-HOOK-COMMON')
 
 const UNSET = '<unset>'
 const PROJECT_ROOT_SH = path.join(coreDirectory, 'project-root.sh')

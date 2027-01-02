@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 
 import { maskCodeAndComments } from '../sections.js'
+
+testFeature('PW-MCP-PR_CHECK')
 
 describe('maskCodeAndComments', () => {
   it('フェンスのコードブロック・インラインコード・HTML コメントの中身を消し、ほかの行は残す', async () => {

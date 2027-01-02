@@ -8,7 +8,10 @@ import { describe, expect, it } from 'vitest'
 import { compareStrings } from '../parity/baseline.js'
 import { pluginRoot } from './_helpers/paths.js'
 import { explains } from '../_helpers/explains.js'
+import { testFeature } from '../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
+
+testFeature('PW-SKILL-COMMON')
 
 const skillsDirectory = path.join(pluginRoot, 'skills')
 const SKILL_PREFIX = 'w-'

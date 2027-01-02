@@ -6,12 +6,15 @@ import path from 'node:path'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 
 import { setEnvironment, useIsolatedEnvironment } from '../../../../../../libs/workflow-core/tests/_helpers/environment.js'
 import { makeTemporaryDirectory } from '../../../../../../libs/workflow-core/tests/_helpers/temporary.js'
 import { OsError } from '@pecot/workflow-core/infra/os-error.js'
 import { ensureWorkDirectory, hasFlag, readFlag } from '../state-store.js'
+
+testFeature('PW-MCP-SESSION_START')
 
 // OS のエラーでない失敗を、fs の境界で起こす。対象は、テストで使う名前のパスだけ
 const failures = vi.hoisted(() => ({ mkdir: false, stat: false }))

@@ -11,7 +11,10 @@ import { installFakeResponses, printNul, unexpectedFakeCalls } from '../../../..
 import type { FakeResponse } from '../../../../libs/workflow-core/tests/_helpers/fake-executables.js'
 import { repositoryFiles, workingTreeBlobs } from '../../src/infra/git.js'
 import { explains } from '../_helpers/explains.js'
+import { testFeature } from '../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
+
+testFeature('SCENARIO_RUNS-COMMAND-EVAL')
 
 const KEPT = 'a'.repeat(40)
 const CHANGED = 'b'.repeat(40)

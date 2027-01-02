@@ -5,6 +5,7 @@ import { useIsolatedEnvironment } from '../../../../libs/workflow-core/tests/_he
 import type { ResponseRule } from '../../../../libs/workflow-core/tests/_helpers/fake-github/server.js'
 import { startGithub } from '../_helpers/action-case.js'
 import { explains } from '../_helpers/explains.js'
+import { testFeature } from '../_helpers/test-feature.js'
 import { requestLabels } from '../_helpers/github-rules.js'
 import { notStopped, runLimitedAtEach } from '../_helpers/rate-limit-case.js'
 import { givenStep, givenStepSync, thenStep, whenStep } from '../_helpers/step.js'
@@ -13,6 +14,8 @@ import * as dependabot from '../_helpers/tracker-sync-dependabot-case.js'
 import * as surface from '../_helpers/tracker-sync-issue-surface-case.js'
 import * as security from '../_helpers/tracker-sync-security-case.js'
 import { GRAPHQL_SCHEMA_URL } from '../../src/infra/issue-surface.js'
+
+testFeature('PA-ACTION-TRACKER_SYNC')
 
 useIsolatedEnvironment()
 

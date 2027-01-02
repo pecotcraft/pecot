@@ -29,8 +29,11 @@ import {
 } from '../_helpers/tracker-sync-issue-surface-case.js'
 import { GRAPHQL_SCHEMA_URL } from '../../src/infra/issue-surface.js'
 import { explains } from '../_helpers/explains.js'
+import { testFeature } from '../_helpers/test-feature.js'
 import { givenStep, thenStep, whenStep, givenStepSync, whenStepSync } from '../_helpers/step.js'
 import { verifies } from '../_helpers/verifies.js'
+
+testFeature('PA-ACTION-TRACKER_SYNC')
 
 // 変更の要求の間隔の待機を、待たずに終える
 useIsolatedEnvironment()

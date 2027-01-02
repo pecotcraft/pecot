@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 import { buildAppManifest } from '../app-manifest.js'
 import type { AppManifest } from '../app-manifest.js'
+
+testFeature('PW-MCP-APP_CREATE')
 
 // plugins/pecot-workflow/cli/templates/app/manifest.json を写す。実物の値は pecot-workflow の app-manifest-permissions.test.ts が確かめる
 const TEMPLATE: AppManifest = {

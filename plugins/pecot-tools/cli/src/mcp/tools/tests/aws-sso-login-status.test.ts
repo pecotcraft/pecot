@@ -16,7 +16,10 @@ import { ABORTED_CONTEXT, dataOf, expectDeclared, sentenceOf, toolOf } from '../
 import { outputSchemaIssues } from '../../tests/_client.js'
 import { useTemporaryDirectories } from '../../../../tests/_helpers/temporary-directory.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../../tests/_helpers/test-feature.js'
 import { givenStep, givenStepSync, thenStep, thenStepSync, whenStep } from '../../../../tests/_helpers/step.js'
+
+testFeature('PT-MCP-AWS_SSO_LOGIN_STATUS')
 
 const fakeAws = useFakeAws()
 const newRegistry = useLoginRegistry()

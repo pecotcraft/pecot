@@ -8,6 +8,9 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { COMMAND_GROUPS } from '../src/commands-shared/names.js'
 import { givenStep, thenStep, whenStep } from './_helpers/step.js'
 import { explains } from './_helpers/explains.js'
+import { testFeature } from './_helpers/test-feature.js'
+
+testFeature('LIVING_DOCS-COMMAND-LINT')
 
 const ROOT = path.resolve(import.meta.dirname, '..')
 const FIRST_PATH = path.join(ROOT, 'src', 'commands-shared', 'board-view.ts')

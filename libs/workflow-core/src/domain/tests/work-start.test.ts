@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 
 import '../../../tests/_helpers/hint-commands.js'
@@ -9,6 +10,8 @@ import type { IssueFacts, IssuePullRequest, Prerequisite } from '../readiness.js
 import { createIssueReference } from '../reference-parser.js'
 import { createRepositoryReference } from '../repository-resolver.js'
 import { decideStart } from '../work-start.js'
+
+testFeature('PW-MCP-BRANCH_CHECK')
 
 const repository = createRepositoryReference('acme', 'demo')
 const target = createIssueReference(repository, 7)

@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest'
 
 import { timeouts, type OnlySlideSpec, type PipelineConfig } from '../config.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../../tests/_helpers/step.js'
+
+testFeature('PV-MCP-SLIDE_CONVERT')
 
 describe('timeouts', () => {
   it('Slidev の変換処理で使う固定のタイムアウト値を、定めた値のまま保持する', async () => {

@@ -4,10 +4,13 @@ import { githubRequests } from '../../src/infra/github-requests.js'
 import { readRepositorySettings, requireSameSettings } from '../../src/infra/repository-settings.js'
 import type { RepositorySettings } from '../../src/infra/repository-settings.js'
 import { explains } from '../_helpers/explains.js'
+import { testFeature } from '../_helpers/test-feature.js'
 import { fakeGithub } from '../_helpers/fake-github.js'
 import type { FakeGithub } from '../_helpers/fake-github.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
 import { thrownMessage } from '../_helpers/thrown.js'
+
+testFeature('SCENARIO_RUNS-COMMAND-SCENARIO_RUN')
 
 const REPOSITORY = 'pecotcraft/pecot-ci-tmp-1-1-1'
 const BASE = `repos/${REPOSITORY}`

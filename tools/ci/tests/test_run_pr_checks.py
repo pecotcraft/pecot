@@ -33,6 +33,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from attach import read_output, run_attached  # noqa: E402
 from scenario import given_step, then_step, when_step  # noqa: E402
 
+pytestmark = allure.feature("CI-WORKFLOW-CI")
+
 _STAGES = ["pre-commit", "pre-push", "manual"]
 
 # pre-commit のテストダブル。1 呼び出し 1 行で記録する。未設定の env は "unset" と書く。

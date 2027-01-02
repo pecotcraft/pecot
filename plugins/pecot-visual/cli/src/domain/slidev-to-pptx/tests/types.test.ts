@@ -7,7 +7,10 @@ import type {
   SlideStep,
 } from '../types.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../../tests/_helpers/step.js'
+
+testFeature('PV-MCP-SLIDE_CONVERT')
 
 describe('SlideStep 型', () => {
   it('clickStep に null と数値を入れると、入れた値のまま保持する', async () => {

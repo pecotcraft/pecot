@@ -35,7 +35,10 @@ import { snapshotTree } from './tree-snapshot.js'
 import type { EnsureThemeLinked } from '../slide-dev.js'
 import type { RuntimeDependencies } from '../_shared.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../../tests/_helpers/test-feature.js'
 import { givenStep, givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../../../tests/_helpers/step.js'
+
+testFeature('PV-MCP-SLIDE_DEV')
 
 // src/mcp/tools/tests → cli/
 const MINIMAL_PROJECT = path.resolve(import.meta.dirname, '..', '..', '..', '..', 'tests', 'fixtures', 'minimal-slidev')

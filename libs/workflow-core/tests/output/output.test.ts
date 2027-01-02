@@ -10,6 +10,9 @@ import type { CommandIo } from '../../src/commands-shared/command-definition.js'
 import { parseJson } from '../_helpers/json.js'
 import { givenStepSync, outcomeOf, thenStepSync, whenStepSync } from '../_helpers/step.js'
 import { explains } from '../_helpers/explains.js'
+import { testFeature } from '../_helpers/test-feature.js'
+
+testFeature('PW-MCP-COMMON')
 
 const StreamSchema = z.enum(['stdout', 'stderr']).nullable()
 const OperationSchema = z.object({ verb: VerbSchema, target: z.string() })

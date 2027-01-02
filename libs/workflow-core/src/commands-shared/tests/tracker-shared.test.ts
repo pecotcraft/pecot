@@ -1,11 +1,14 @@
 import { describe, expect, it, vi } from 'vitest'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 
 import { TransportFailure } from '../../infra/github/client.js'
 import { GitHubAPIError } from '../../infra/github/errors.js'
 import { createOutput } from '../output.js'
 import { apiErrorDetail, isBodyUnchanged, todayUtc, warnExtraTrackers } from '../tracker-shared.js'
+
+testFeature('PA-ACTION-TRACKER_SYNC')
 
 function warnings(trackerNumber: number | undefined, others: readonly number[]): string {
   const chunks: string[] = []

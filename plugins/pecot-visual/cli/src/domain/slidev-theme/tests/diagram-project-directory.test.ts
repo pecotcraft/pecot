@@ -5,7 +5,10 @@ import { describe, expect, it } from 'vitest'
 import { findDiagramProjectDirectory } from '../diagram-project-directory.js'
 import type { ThemeFiles } from '../ports.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStep } from '../../../../tests/_helpers/step.js'
+
+testFeature('PV-MCP-DRAWIO_CREATE')
 
 // I/O 境界の port だけを差し替える。slides.md を持つ dir を渡す。
 function filesWithSlides(...directories: readonly string[]): ThemeFiles {

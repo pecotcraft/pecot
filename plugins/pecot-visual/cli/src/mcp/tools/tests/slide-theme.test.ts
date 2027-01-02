@@ -9,12 +9,15 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import { isRecord } from '../../../../tests/_helpers/records.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../../../tests/_helpers/step.js'
 import { useTemporaryDirectory } from '../../../../tests/_helpers/temporary-directory.js'
 import { slideThemeDefaultDependencies } from '../../../commands/slidev-project/theme.js'
 import type { ToolCallContext } from '../../server.js'
 import { slideThemeTool } from '../slide-theme.js'
 import { withOutputCheck } from './_output.js'
+
+testFeature('PV-MCP-SLIDE_THEME')
 
 // src/mcp/tools/tests → cli/
 const CLI_ROOT = path.resolve(import.meta.dirname, '..', '..', '..', '..')

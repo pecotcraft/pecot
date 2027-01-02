@@ -13,12 +13,15 @@ import { gitForTest } from '../../../../libs/workflow-core/tests/_helpers/git-re
 import { prerequisitesRule } from '../../../../libs/workflow-core/tests/_helpers/prerequisites.js'
 import type { IssueSpec, TargetSpec } from '../../../../libs/workflow-core/tests/_helpers/prerequisites.js'
 import { explains } from '../_helpers/explains.js'
+import { testFeature } from '../_helpers/test-feature.js'
 import { notStopped, runLimitedAtEach } from '../_helpers/rate-limit-case.js'
 import { givenStep, givenStepSync, thenStep, whenStep } from '../_helpers/step.js'
 import { verifies } from '../_helpers/verifies.js'
 import { runActionCase, setUpProject, startGithub } from '../_helpers/action-case.js'
 import type { ActionResult, ProjectFixture, RunningGithub } from '../_helpers/action-case.js'
 import { graphqlRule, requestLabels, restRule, STALE_OPTION_TEXT, staleOptionUpdate } from '../_helpers/github-rules.js'
+
+testFeature('PA-ACTION-SESSION_FINISH')
 
 useIsolatedEnvironment()
 

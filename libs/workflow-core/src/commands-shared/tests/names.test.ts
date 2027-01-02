@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 
 import { COMMAND_GROUPS, COMMAND_VERBS, toolNameViolations } from '../names.js'
+
+testFeature('PW-MCP-COMMON')
 
 describe('toolNameViolations', () => {
   it('グループの一覧の語と語彙の動詞なら、違反を返さない', async () => {

@@ -3,7 +3,10 @@ import { describe, expect, it } from 'vitest'
 
 import { extractShapes, type SidebarSource } from '../bin/generate-drawio-shapes.js'
 import { explains } from './_helpers/explains.js'
+import { testFeature } from './_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from './_helpers/step.js'
+
+testFeature('PV-MCP-DRAWIO_SEARCH')
 
 const SOURCE = `
 (function() {

@@ -6,7 +6,10 @@ import { describe, expect, it } from 'vitest'
 import { validateSlideFonts } from '../../../../src/domain/drawio/url.js'
 import type { DrawioFinding, ThemeFonts } from '../../../../src/domain/drawio/url.js'
 import { explains } from '../../../_helpers/explains.js'
+import { testFeature } from '../../../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../_helpers/step.js'
+
+testFeature('PV-MCP-DRAWIO_CREATE')
 
 // 主な宣言: 本文が 2 書体で、和文の書体も宣言したテーマ。
 const TWO_FONTS: ThemeFonts = { body: ['Inter', 'Noto Sans JP'], eastAsian: 'Noto Sans JP' }

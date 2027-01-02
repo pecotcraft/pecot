@@ -8,7 +8,10 @@ import { describe, expect, it, onTestFinished } from 'vitest'
 import { runProfile } from '../../src/infra/cucumber.js'
 import type { ProfileRun } from '../../src/infra/cucumber.js'
 import { explains } from '../_helpers/explains.js'
+import { testFeature } from '../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
+
+testFeature('SCENARIO_RUNS-COMMAND-SCENARIO_RUN')
 
 // default は @eval の無い Scenario、eval は @eval の Scenario を実行する。step 定義は読み込まない
 const CONFIG = `const profile = tags => ({ paths: [import.meta.dirname + '/*.feature'], tags, format: [] })

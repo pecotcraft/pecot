@@ -3,7 +3,10 @@ import { describe, expect, it } from 'vitest'
 
 import { slideVisibleFunctionSource, slidevReadyFunctionSource, readSlidevHasNextFn } from '../visibility.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../../tests/_helpers/step.js'
+
+testFeature('PV-MCP-SLIDE_CONVERT')
 
 describe('slideVisibleFunctionSource', () => {
   it('定数の値は、引数 el を取るアロー関数の文字列で、getComputedStyle を含む', async () => {

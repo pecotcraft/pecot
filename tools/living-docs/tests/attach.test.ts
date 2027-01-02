@@ -9,6 +9,9 @@ import { afterEach, beforeEach, describe, expect, it, TestRunner, vi } from 'vit
 import { attachContent, attachFile, attachJson, attachJsonInTest, attachOutput, attachText, readOutput } from '../src/vitest/attach.js'
 import { givenStepSync, thenStepSync, whenStep } from '../src/vitest/step.js'
 import { explains } from '../src/vitest/explains.js'
+import { testFeature } from '../src/vitest/test-feature.js'
+
+testFeature('LIVING_DOCS-COMMAND-TEST_RUN')
 
 // allure-js-commons 3.15.0 の sync の型（undefined を含む）は、exactOptionalPropertyTypes の下で TestRuntime に合わない。
 // attachment は MessageHolderTestRuntime に無いので、allure-vitest の VitestTestRuntime と同じ形で送る。

@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStepSync, outcomeOf, replay, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 import { InvalidValueError } from '../errors.js'
 import { JSON_NULL } from '../json-null.js'
 import { isJsonObject, jsonField, parseJsonText, tryParseJsonText } from '../json.js'
+
+testFeature('PW-MCP-COMMON')
 
 describe('isJsonObject', () => {
   it('配列・null・文字列などを渡すと false、プレーンなオブジェクトを渡すと true を返す', async () => {

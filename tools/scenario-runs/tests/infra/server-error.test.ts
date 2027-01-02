@@ -2,8 +2,11 @@ import { describe, expect, it } from 'vitest'
 
 import { isServerError, retryOnServerError, retryOnServerErrorSync } from '../../src/infra/server-error.js'
 import { explains } from '../_helpers/explains.js'
+import { testFeature } from '../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStep, whenStepSync } from '../_helpers/step.js'
 import { thrownMessage } from '../_helpers/thrown.js'
+
+testFeature('SCENARIO_RUNS-ALL-RELIABILITY')
 
 function noWait(): Promise<void> {
   return Promise.resolve()

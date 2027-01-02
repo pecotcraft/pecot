@@ -8,8 +8,11 @@ import path from 'node:path'
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { explains } from '../../../_helpers/explains.js'
+import { testFeature } from '../../../_helpers/test-feature.js'
 import { rejectionOf } from '../../../_helpers/rejection.js'
 import { givenStep, thenStep, whenStep } from '../../../_helpers/step.js'
+
+testFeature('PV-MCP-DRAWIO_EXPORT')
 
 const SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="200.5px" height="120px"><text>日本語</text></svg>'
 const PDF_BYTES = Buffer.from('%PDF-1.4 stub')

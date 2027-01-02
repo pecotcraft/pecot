@@ -5,9 +5,12 @@ import path from 'node:path'
 import { describe, expect, it, onTestFinished } from 'vitest'
 
 import { explains } from '../src/vitest/explains.js'
+import { testFeature } from '../src/vitest/test-feature.js'
 import { outcomeOf, replay } from '../src/vitest/outcome.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../src/vitest/step.js'
 import { coverageThresholds, selectTestFiles, testLevelRange } from '../src/vitest/test-levels.js'
+
+testFeature('LIVING_DOCS-COMMAND-TEST_RUN')
 
 const TABLE = 'component tests/\nsystem-integration tests/git.test.ts\nsystem-integration tests/npm/\n'
 const FILES = { include: ['tests/**/*.test.ts'], exclude: ['node_modules/**'] }

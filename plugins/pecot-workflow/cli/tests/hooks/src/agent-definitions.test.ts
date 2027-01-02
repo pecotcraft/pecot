@@ -11,7 +11,10 @@ import { splitLines } from '../_helpers/text.js'
 import { frontmatter } from '../../skills/_helpers/frontmatter.js'
 import { compareStrings } from '../../parity/baseline.js'
 import { explains } from '../../_helpers/explains.js'
+import { testFeature } from '../../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../_helpers/step.js'
+
+testFeature('PW-SKILL-PLAN_REVIEW')
 
 const agentsDirectory = path.join(projectRoot, 'plugins', 'pecot-workflow', 'agents')
 const PLUGINS = ['pecot-workflow', 'pecot-visual']

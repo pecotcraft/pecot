@@ -22,6 +22,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from attach import run_attached  # noqa: E402
 
+pytestmark = allure.feature("GITHOOKS-HOOK-COMMON")
+
 _WRAPPED_HOOKS = [
     "check-text",
     "check-text-push",

@@ -3,8 +3,11 @@ import { describe, expect, it } from 'vitest'
 import { githubMcpServerParameters, sandboxToolCaller, toolResultValue } from '../../src/infra/github-mcp.js'
 import type { ToolClient } from '../../src/infra/github-mcp.js'
 import { explains } from '../_helpers/explains.js'
+import { testFeature } from '../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStep, whenStepSync } from '../_helpers/step.js'
 import { thrownMessage } from '../_helpers/thrown.js'
+
+testFeature('SCENARIO_RUNS-COMMAND-SCENARIO_RUN')
 
 async function noWait(): Promise<void> {
   await Promise.resolve()

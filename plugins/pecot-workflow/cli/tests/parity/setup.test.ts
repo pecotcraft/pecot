@@ -11,7 +11,10 @@ import { parseScenario } from './scenario.js'
 import type { Sandbox } from './setup.js'
 import { baseEnvironment, createSandbox, destroySandbox, pluginRoot } from './setup.js'
 import { explains } from '../_helpers/explains.js'
+import { testFeature } from '../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
+
+testFeature('LIVING_DOCS-COMMAND-TEST_RUN')
 
 const sandboxes: Sandbox[] = []
 

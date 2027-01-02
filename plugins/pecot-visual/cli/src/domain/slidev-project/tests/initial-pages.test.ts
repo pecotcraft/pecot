@@ -7,7 +7,10 @@ import type { ThemeFiles } from '../../slidev-theme/ports.js'
 import type { LayoutReference } from '../../slidev-theme/references.js'
 import { buildInitialPages, nameToTitle } from '../initial-pages.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../../../tests/_helpers/step.js'
+
+testFeature('PV-MCP-SLIDE_CREATE')
 
 function memoryFiles(texts: Readonly<Record<string, string>>): ThemeFiles {
   const stored = new Map(Object.entries(texts))

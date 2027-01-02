@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 import { missingAppPermissions } from '../app-manifest.js'
 import type { AppPermissionLevel } from '../app-manifest.js'
+
+testFeature('PA-ACTION-GITHUB_OPS')
 
 const REQUIRED: Readonly<Record<string, AppPermissionLevel>> = {
   secrets: 'read',

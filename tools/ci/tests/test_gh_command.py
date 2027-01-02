@@ -16,6 +16,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from attach import run_attached  # noqa: E402
 
+pytestmark = allure.feature("CI-WORKFLOW-COMMON")
+
 _ROOT = Path(__file__).resolve().parents[3]
 _GH = _ROOT / "tools/ci/src/gh"
 _PRIMARY = "gh: API rate limit exceeded for installation ID 1. (HTTP 403)"

@@ -4,7 +4,10 @@ import { describe, expect, it } from 'vitest'
 import type { FailureKind } from '../allowlist.js'
 import { classifyFailure, type FailureSignals } from '../failure.js'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
+
+testFeature('PT-MCP-COMMON')
 
 /**
 awscli 2.36.40 から採取した失敗の signals。stderr は、判定に影響しない usage のバナーだけを省いた。

@@ -9,6 +9,8 @@ import allure
 import pytest
 from scenario import given_step, then_step, when_step
 
+pytestmark = allure.feature("LIVING_DOCS-COMMAND-LINT")
+
 _FILES = {
     "pecot-workflow": "libs/workflow-core/tests/output/cases.json",
     "pecot-visual": "plugins/pecot-visual/cli/tests/diagnostics-cases.json",

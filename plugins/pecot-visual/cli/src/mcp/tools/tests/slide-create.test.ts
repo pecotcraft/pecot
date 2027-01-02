@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest'
 
 import { slideCreateDefaultDependencies, type SlideCreateDependencies } from '../../../commands/slidev-project/create.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStep } from '../../../../tests/_helpers/step.js'
 import type { ToolDefinition } from '../../server.js'
 import { slideCreateTool } from '../slide-create.js'
@@ -16,6 +17,8 @@ import { CALL, CANCELLED, dataOf, sentenceOf, structuredOf } from './_call.js'
 import { withOutputCheck } from './_output.js'
 import { expectInstallFailure, failingRuntime } from './_runtime.js'
 import { asStream, call, makeStream, useSlideWorkspace, type CapturedStream } from './_slide.js'
+
+testFeature('PV-MCP-SLIDE_CREATE')
 
 // src/mcp/tools/tests → cli/
 const CLI_ROOT = path.resolve(import.meta.dirname, '..', '..', '..', '..')

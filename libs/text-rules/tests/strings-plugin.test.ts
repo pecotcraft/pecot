@@ -9,6 +9,9 @@ import { at, lint, sentence } from './helpers/strings.js'
 import type { Hit } from './helpers/strings.js'
 import { givenStep, givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../../tools/living-docs/src/vitest/step.js'
 import { explains } from './helpers/explains.js'
+import { testFeature } from './helpers/test-feature.js'
+
+testFeature('PV-MCP-FILE_LINT')
 
 const kernel = new TextlintKernel()
 // Python の三重引用符と引用符は、日本語の文の中に literal で置くと引用符の対の規則に止められるので、定数に置く。

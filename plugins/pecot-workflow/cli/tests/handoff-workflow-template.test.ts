@@ -10,7 +10,10 @@ import { parse } from 'yaml'
 
 import { attachOutput } from '../../../../tools/living-docs/src/vitest/attach.js'
 import { explains } from './_helpers/explains.js'
+import { testFeature } from './_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from './_helpers/step.js'
+
+testFeature('PA-WORKFLOW-PECOT_HANDOFF')
 
 const pluginRoot = path.resolve(import.meta.dirname, '..', '..')
 const template = readFileSync(path.join(pluginRoot, 'cli/workflows/pecot-handoff.yml'), 'utf8')

@@ -2,7 +2,10 @@ import { describe, it } from 'vitest';
 import assert from 'node:assert/strict';
 import { validateSchema } from '../lib/schema-validator.ts';
 import { explains } from '../../../../../../../../tools/living-docs/src/vitest/explains.js';
+import { testFeature } from '../../../../../../../../tools/living-docs/src/vitest/test-feature.js';
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../../../../../../tools/living-docs/src/vitest/step.js';
+
+testFeature('PV-MCP-SLIDE_LINT');
 
 describe('schema-validator', () => {
   describe('layout files', () => {

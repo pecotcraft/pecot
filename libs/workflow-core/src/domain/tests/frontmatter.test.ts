@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 import { stripFrontmatter, stripLeadingHtmlComment } from '../frontmatter.js'
+
+testFeature('PA-ACTION-REVIEW_FINISH')
 
 describe('stripLeadingHtmlComment（冒頭ガイドコメント除去 #958 F-02）', () => {
   it('冒頭のコメントと、その前後の空行を除去する', async () => {

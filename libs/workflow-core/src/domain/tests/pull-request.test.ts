@@ -15,6 +15,7 @@ import {
   hasStatusChanges,
 } from '../pull-request.js'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 import type { PullRequestBaseDecision, PullRequestBaseStop } from '../pull-request.js'
 import type { PullRequestReadout } from '../issue-readout.js'
@@ -24,6 +25,8 @@ import { createIssueReference } from '../reference-parser.js'
 import { createRepositoryReference } from '../repository-resolver.js'
 import type { BaseReading } from '../state.js'
 import type { RestackDecision } from '../restack.js'
+
+testFeature('PW-MCP-COMMON')
 
 describe('extractClosingIssueNumbers', () => {
   it.each([

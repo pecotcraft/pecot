@@ -5,7 +5,10 @@ import { describe, expect, it } from 'vitest'
 
 import { themeGuidePath } from '../plugin-root.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../../tests/_helpers/step.js'
+
+testFeature('PV-MCP-COMMON')
 
 describe('themeGuidePath', () => {
   it('宣言の誤りが案内するパスに、pecot-theme.json の節を持つ文書が存在する', async () => {

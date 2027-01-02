@@ -18,7 +18,10 @@ import vitestConfig from '../vitest.config.js'
 import { exportEntries, exportNames, exportResources, main } from '../bin/export-interface.js'
 import { COMMAND_GROUPS, COMMAND_VERBS } from '@pecot/workflow-core/commands-shared/names.js'
 import { explains } from './_helpers/explains.js'
+import { testFeature } from './_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from './_helpers/step.js'
+
+testFeature('DOCS_SITE-COMMAND-INTERFACE_SPEC')
 
 const alpha = defineTool({
   name: 'alpha',

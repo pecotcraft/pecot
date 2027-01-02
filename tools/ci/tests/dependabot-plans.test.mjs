@@ -8,7 +8,10 @@ import path from "node:path";
 import { onTestFinished, test } from "vitest";
 
 import { explains } from "../../living-docs/src/vitest/explains.js";
+import { testFeature } from "../../living-docs/src/vitest/test-feature.js";
 import { givenStep, givenStepSync, thenStepSync, whenStep, whenStepSync } from "../../living-docs/src/vitest/step.js";
+
+testFeature("CI-COMMAND-DEPENDABOT_PLANS");
 
 // src は CommonJS なので、Node の require で読む。
 const require = createRequire(import.meta.url);

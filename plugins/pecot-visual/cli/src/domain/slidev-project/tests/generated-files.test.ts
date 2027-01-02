@@ -15,7 +15,10 @@ import { compareStrings } from '../../_shared/compare-strings.js'
 import { isRecord } from '../../_shared/json.js'
 import { START_SCRIPT_SOURCE, viteConfigSource } from '../generated-files.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../../tests/_helpers/test-feature.js'
 import { givenStep, givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../../../tests/_helpers/step.js'
+
+testFeature('PV-MCP-SLIDE_CREATE')
 
 describe('viteConfigSource', () => {
   it('symlink をたどらず、キャッシュを Slidev のプロジェクトに閉じ、print ページを有効にする設定を書く', async () => {

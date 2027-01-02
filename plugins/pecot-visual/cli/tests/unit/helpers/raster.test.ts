@@ -6,7 +6,10 @@ import { describe, expect, it } from 'vitest'
 
 import { ppmToPng } from '../../_helpers/raster.js'
 import { explains } from '../../_helpers/explains.js'
+import { testFeature } from '../../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../_helpers/step.js'
+
+testFeature('LIVING_DOCS-COMMAND-TEST_RUN')
 
 interface DecodedPng {
   readonly width: number

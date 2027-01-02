@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest'
 
 import { validateS3ListUri } from '../s3-input.js'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
+
+testFeature('PT-MCP-AWS_S3_LS')
 
 // 結果を URI で引けるようにし、落ちたときの差分に URI を出す。
 function validateEach(uris: readonly string[]): Record<string, unknown> {

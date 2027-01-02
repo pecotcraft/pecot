@@ -8,7 +8,10 @@ import { pluginCopies, readFiles, requiredProjects } from '../../src/domain/read
 import { byCodePoint } from '../../src/domain/record.js'
 import type { ProjectReference, ReadFilesInput } from '../../src/domain/read-files.js'
 import { explains } from '../_helpers/explains.js'
+import { testFeature } from '../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
+
+testFeature('SCENARIO_RUNS-COMMAND-EVAL')
 
 const FEATURES = 'plugins/pecot-workflow/features'
 const FEATURE = `${FEATURES}/w-help.feature`

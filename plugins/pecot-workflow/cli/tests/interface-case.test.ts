@@ -14,7 +14,10 @@ import { loadActiveConfig } from '@pecot/workflow-core/infra/config-store.js'
 import { useIsolatedEnvironment } from '../../../../libs/workflow-core/tests/_helpers/environment.js'
 import { enterGitRepository, runInProcess, setUpProject, settleWithFakeDelays, useFakeDelays } from './_helpers/interface-case.js'
 import { explains } from './_helpers/explains.js'
+import { testFeature } from './_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStep, whenStepSync } from './_helpers/step.js'
+
+testFeature('LIVING_DOCS-COMMAND-TEST_RUN')
 
 useIsolatedEnvironment()
 

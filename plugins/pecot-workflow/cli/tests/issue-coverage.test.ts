@@ -11,7 +11,10 @@ import { TOOLS } from '../src/commands/registry.js'
 import type { IssueCoverage } from '@pecot/workflow-core/domain/issue-surface.js'
 import { checkIssueCoverage, issueCoverageSchema, issueSurfaceSchema } from '@pecot/workflow-core/domain/issue-surface.js'
 import { explains } from './_helpers/explains.js'
+import { testFeature } from './_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from './_helpers/step.js'
+
+testFeature('PA-ACTION-TRACKER_SYNC')
 
 const INTERFACE = path.resolve(import.meta.dirname, '../../interface')
 

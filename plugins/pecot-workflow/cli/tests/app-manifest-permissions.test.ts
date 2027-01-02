@@ -9,7 +9,10 @@ import { parse } from 'yaml'
 import { WORKFLOW_DOCTOR_TOKEN_PERMISSIONS } from '@pecot/workflow-core/commands-shared/github-ops-parameters.js'
 
 import { explains } from './_helpers/explains.js'
+import { testFeature } from './_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from './_helpers/step.js'
+
+testFeature('PW-MCP-APP_CREATE')
 
 const cliRoot = path.resolve(import.meta.dirname, '..')
 const TOKEN_TEMPLATES: readonly string[] = [

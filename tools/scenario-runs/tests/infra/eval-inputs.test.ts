@@ -7,8 +7,11 @@ import { describe, expect, it, onTestFinished } from 'vitest'
 
 import { readEvalInputs } from '../../src/infra/eval-inputs.js'
 import { explains } from '../_helpers/explains.js'
+import { testFeature } from '../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
 import { thrownMessage } from '../_helpers/thrown.js'
+
+testFeature('SCENARIO_RUNS-COMMAND-EVAL')
 
 // features/pw-skill-pr.feature のパスと、support/eval/pw-skill-pr/ のファイルを用意する
 function featureWithInputs(files: Readonly<Record<string, string>>): string {

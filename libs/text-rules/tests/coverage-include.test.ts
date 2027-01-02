@@ -5,6 +5,9 @@ import { describe, expect, it } from 'vitest'
 import config from '../vitest.config.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../tools/living-docs/src/vitest/step.js'
 import { explains } from './helpers/explains.js'
+import { testFeature } from './helpers/test-feature.js'
+
+testFeature('LIVING_DOCS-COMMAND-TEST_RUN')
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 

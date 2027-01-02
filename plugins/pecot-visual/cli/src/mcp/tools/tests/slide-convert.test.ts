@@ -22,6 +22,7 @@ import { PipelineRuntimeError } from '../../../domain/slidev-to-pptx/errors.js'
 import { YauzlYazlPptxArchive } from '../../../infra/pptx-ooxml/archive.js'
 import { XmldomXmlEngine } from '../../../infra/pptx-ooxml/xml-engine.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../../../tests/_helpers/step.js'
 import type { ToolDefinition } from '../../server.js'
 import type { RuntimeDependencies } from '../_shared.js'
@@ -33,6 +34,8 @@ import { expectInstallFailure, failingRuntime, fakeRuntime } from './_runtime.js
 import { asStream, call, makeStream, useSlideWorkspace } from './_slide.js'
 import { spawnResult } from './_spawn-result.js'
 import { snapshotTree } from './tree-snapshot.js'
+
+testFeature('PV-MCP-SLIDE_CONVERT')
 
 // src/mcp/tools/tests → cli/
 const CLI_ROOT = path.resolve(import.meta.dirname, '..', '..', '..', '..')

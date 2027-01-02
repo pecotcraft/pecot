@@ -6,7 +6,10 @@ import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
 
 import { explains } from './_helpers/explains.js'
+import { testFeature } from './_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from './_helpers/step.js'
+
+testFeature('DOCS_SITE-COMMAND-INTERFACE_SPEC')
 
 const propertySchema = z.object({ description: z.string().optional() })
 const inputSchema = z.object({ properties: z.record(z.string(), propertySchema) })

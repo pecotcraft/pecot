@@ -3,7 +3,10 @@ import assert from 'node:assert';
 import path from 'node:path';
 import noNumericAssetPrefixRule from '../lib/rules/no-numeric-asset-prefix.ts';
 import { explains } from '../../../../../../../../tools/living-docs/src/vitest/explains.js';
+import { testFeature } from '../../../../../../../../tools/living-docs/src/vitest/test-feature.js';
 import { givenStepSync, whenStepSync, thenStepSync } from '../../../../../../../../tools/living-docs/src/vitest/step.js';
+
+testFeature('PV-MCP-SLIDE_LINT');
 
 const templatesDir = path.resolve(import.meta.dirname, '../../_shared/tests/fixtures/deck');
 const pagesDir = path.join(templatesDir, 'pages');

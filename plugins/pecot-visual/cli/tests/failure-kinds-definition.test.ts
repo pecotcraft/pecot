@@ -9,7 +9,10 @@ import { z } from 'zod'
 import { compareStrings } from '../src/domain/_shared/compare-strings.js'
 import { CLI_ONLY_FAILURE_REASONS, FAILURE_KINDS, isFailureKind } from '../src/domain/_shared/failure-kind.js'
 import { explains } from './_helpers/explains.js'
+import { testFeature } from './_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from './_helpers/step.js'
+
+testFeature('PV-MCP-COMMON')
 
 const SOURCE_ROOT = path.resolve(import.meta.dirname, '../src')
 const AUTHORED_PATH = path.resolve(import.meta.dirname, '../../interface/authored.yaml')

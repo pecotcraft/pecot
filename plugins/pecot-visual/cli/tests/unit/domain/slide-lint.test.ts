@@ -17,8 +17,11 @@ import {
   toRelativePath,
 } from '../../../src/domain/slidev-project/lint.js'
 import { explains } from '../../_helpers/explains.js'
+import { testFeature } from '../../_helpers/test-feature.js'
 import { rejectionOf } from '../../_helpers/rejection.js'
 import { givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../_helpers/step.js'
+
+testFeature('PV-MCP-SLIDE_LINT')
 
 const PROJECT_DIR = '/tmp/talk'
 const ASSETS_DIR = '/plugin/assets/slidev'

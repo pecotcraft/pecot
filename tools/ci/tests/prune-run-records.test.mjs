@@ -7,7 +7,10 @@ import path from 'node:path'
 import { describe, expect, it, onTestFinished } from 'vitest'
 
 import { explains } from '../../living-docs/src/vitest/explains.js'
+import { testFeature } from '../../living-docs/src/vitest/test-feature.js'
 import { givenStepSync, thenStepSync, whenStep } from '../../living-docs/src/vitest/step.js'
+
+testFeature('CI-ALL-MIGRATION')
 
 const require = createRequire(import.meta.url)
 const MODULES = ['version-actions.cjs', 'package-version-actions.cjs', 'actions-version-actions.cjs']

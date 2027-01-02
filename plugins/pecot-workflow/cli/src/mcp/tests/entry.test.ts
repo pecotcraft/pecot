@@ -6,6 +6,7 @@ import path from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStep, givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../../tests/_helpers/step.js'
 import { connectInMemory } from '../../../tests/_helpers/mcp-client.js'
 import { makeTemporaryDirectory } from '../../../../../../libs/workflow-core/tests/_helpers/temporary.js'
@@ -13,6 +14,8 @@ import { TOOLS } from '../../commands/registry.js'
 import { templateFile } from '../../infra/template-store.js'
 import { createMcpServer } from '../server.js'
 import type * as MainModule from '../../main.js'
+
+testFeature('PW-MCP-COMMON')
 
 const CLI_ROOT = path.resolve(import.meta.dirname, '../../..')
 

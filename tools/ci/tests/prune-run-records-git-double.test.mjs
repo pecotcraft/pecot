@@ -8,8 +8,11 @@ import process from 'node:process'
 import { describe, expect, it, onTestFinished } from 'vitest'
 
 import { explains } from '../../living-docs/src/vitest/explains.js'
+import { testFeature } from '../../living-docs/src/vitest/test-feature.js'
 import { givenStepSync, thenStepSync, whenStep } from '../../living-docs/src/vitest/step.js'
 import { installFakeResponses, printNul, unexpectedFakeCalls } from '../../../libs/workflow-core/tests/_helpers/fake-executables.js'
+
+testFeature('CI-ALL-MIGRATION')
 
 const require = createRequire(import.meta.url)
 const MODULES = ['version-actions.cjs', 'package-version-actions.cjs', 'actions-version-actions.cjs']

@@ -5,6 +5,9 @@ import { describe, expect, it } from 'vitest'
 import { allureReporter, allureReporterConfig, isAllureEnabled, osName } from '../src/vitest/allure-reporter.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../src/vitest/step.js'
 import { explains } from '../src/vitest/explains.js'
+import { testFeature } from '../src/vitest/test-feature.js'
+
+testFeature('LIVING_DOCS-COMMAND-TEST_RUN')
 
 const ROOT = path.join(path.sep, 'repo', 'plugins', 'pecot-tools')
 const NX_ENV = { NX_TASK_TARGET_PROJECT: 'pecot-tools', NX_TASK_TARGET_TARGET: 'test-mcp' }

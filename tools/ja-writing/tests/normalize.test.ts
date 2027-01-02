@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../living-docs/src/vitest/step.ts'
 import { normalize } from '../src/text/normalize.ts'
 import { explains } from './helpers/explains.ts'
+import { testFeature } from './helpers/test-feature.ts'
+
+testFeature('JA_WRITING-COMMAND-LINT')
 
 describe('normalize', () => {
   it('半角の英数字と記号を全角にし、和文に接する空白と改行を除き、英字の語の間の空白を全角の空白にする', async () => {

@@ -8,10 +8,13 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import { explains } from '../_helpers/explains.js'
+import { testFeature } from '../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
 import { compareStrings } from '../parity/baseline.js'
 import { hooksDirectory } from './_helpers/paths.js'
 import { comparePathParts, splitLines } from './_helpers/text.js'
+
+testFeature('PW-HOOK-COMMON')
 
 // 日本語の区間（コードポイントの範囲）。
 const JAPANESE_RANGES: readonly (readonly [number, number])[] = [

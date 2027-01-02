@@ -2,10 +2,13 @@
 import { describe, expect, it } from 'vitest'
 
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStep } from '../../../tests/_helpers/step.js'
 
 import { useIsolatedEnvironment } from '../../../../../../libs/workflow-core/tests/_helpers/environment.js'
 import { runTool } from '../../../tests/_helpers/command-harness.js'
+
+testFeature('PW-MCP-COMMON')
 
 useIsolatedEnvironment()
 

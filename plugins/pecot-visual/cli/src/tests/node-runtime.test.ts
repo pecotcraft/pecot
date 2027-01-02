@@ -8,7 +8,10 @@ import { describe, expect, it } from 'vitest'
 import { attachOutput } from '../../tests/_helpers/attach.js'
 import { checkNodeRuntime, MINIMUM_NODE_VERSIONS, nodeRuntimeGuidance, suggestedNodeVersion } from '../node-runtime.js'
 import { explains } from '../../tests/_helpers/explains.js'
+import { testFeature } from '../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../tests/_helpers/step.js'
+
+testFeature('PV-ALL-RUNTIME_ENVIRONMENT')
 
 function readRelative(relativePath: string): string {
   // eslint-disable-next-line security/detect-non-literal-fs-filename -- import.meta.url 相対で組んだパス

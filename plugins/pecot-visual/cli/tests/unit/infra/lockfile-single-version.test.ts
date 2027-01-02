@@ -13,7 +13,10 @@ import { compareStrings } from '../../../src/domain/_shared/compare-strings.js'
 import { isRecord } from '../../../src/domain/_shared/json.js'
 import { caretRangeOutside, caretRangeViolation } from '../../_helpers/caret-range.js'
 import { explains } from '../../_helpers/explains.js'
+import { testFeature } from '../../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../_helpers/step.js'
+
+testFeature('PV-ALL-RUNTIME_ENVIRONMENT')
 
 // tests/unit/infra → cli/
 const CLI_ROOT = path.resolve(import.meta.dirname, '..', '..', '..')

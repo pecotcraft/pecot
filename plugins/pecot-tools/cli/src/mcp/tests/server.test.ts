@@ -11,7 +11,10 @@ import { readVersion } from '../../version.js'
 import { isRecord } from '../../../tests/_helpers/records.js'
 import { closeMcp, connectMcp, PROTOCOL_ERAS, waitIntervals } from './_client.js'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStep, givenStepSync, thenStep, thenStepSync, whenStep, whenStepSync } from '../../../tests/_helpers/step.js'
+
+testFeature('PT-MCP-COMMON')
 
 /**
 text ブロック 1 件だけを返す最小のツール定義。

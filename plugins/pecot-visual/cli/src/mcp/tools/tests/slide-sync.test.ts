@@ -10,6 +10,7 @@ import { describe, expect, it } from 'vitest'
 
 import { slideSyncDefaultDependencies, type SlideSyncDependencies } from '../../../commands/slidev-project/sync.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../../../tests/_helpers/step.js'
 import type { ToolDefinition } from '../../server.js'
 import { slideSyncTool } from '../slide-sync.js'
@@ -18,6 +19,8 @@ import { withOutputCheck } from './_output.js'
 import { expectInstallFailure, failingRuntime } from './_runtime.js'
 import { asStream, call, makeStream, THEME_NAME, useSlideWorkspace } from './_slide.js'
 import { snapshotTree } from './tree-snapshot.js'
+
+testFeature('PV-MCP-SLIDE_SYNC')
 
 // src/mcp/tools/tests → cli/
 const CLI_ROOT = path.resolve(import.meta.dirname, '..', '..', '..', '..')

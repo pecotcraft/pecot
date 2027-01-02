@@ -2,12 +2,15 @@
 import { describe, expect, it } from 'vitest'
 
 import { explains } from './_helpers/explains.js'
+import { testFeature } from './_helpers/test-feature.js'
 import { givenStep, thenStep, whenStep } from './_helpers/step.js'
 
 import { stripFrontmatter, stripLeadingHtmlComment } from '@pecot/workflow-core/domain/frontmatter.js'
 import { REVIEW_NOT_POSTED_PLACEHOLDERS, REVIEW_STOPPED_PLACEHOLDERS } from '@pecot/workflow-core/domain/review-finish.js'
 import NOT_POSTED_TEMPLATE from '../src/templates/review-not-posted.md?raw'
 import TEMPLATE from '../src/templates/review-stopped.md?raw'
+
+testFeature('PA-WORKFLOW-PECOT_REVIEW')
 
 const TEMPLATE_BODY = stripLeadingHtmlComment(stripFrontmatter(TEMPLATE))
 

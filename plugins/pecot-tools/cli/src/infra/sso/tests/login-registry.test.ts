@@ -16,8 +16,11 @@ import {
 } from '../login-registry.js'
 import { useLoginRegistry } from '../../../../tests/_helpers/login-registry.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../../tests/_helpers/test-feature.js'
 import { givenStep, givenStepSync, thenStep, thenStepSync, whenStep, whenStepSync } from '../../../../tests/_helpers/step.js'
 import { useTemporaryDirectories } from '../../../../tests/_helpers/temporary-directory.js'
+
+testFeature('PT-MCP-AWS_SSO_LOGIN')
 
 /**
 状態遷移を待つ上限。子プロセスの close を待つだけなので短くてよい。

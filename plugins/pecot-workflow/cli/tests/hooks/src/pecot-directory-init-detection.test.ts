@@ -15,7 +15,10 @@ import { runScript } from '../_helpers/run.js'
 import { extractReferences, resolveDirectoryVariables } from '../_helpers/script-references.js'
 import { splitLines } from '../_helpers/text.js'
 import { explains } from '../../_helpers/explains.js'
+import { testFeature } from '../../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../_helpers/step.js'
+
+testFeature('PW-HOOK-SESSION_START')
 
 // 検知スクリプトを呼ぶエントリ × 参照変数 → src サブディレクトリ。
 const DIRECTORY_REFERENCE_ROWS = [

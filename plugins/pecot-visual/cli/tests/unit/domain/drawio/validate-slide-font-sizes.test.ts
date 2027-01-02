@@ -13,7 +13,10 @@ import { validateSlideFontSizes } from '../../../../src/domain/drawio/url.js'
 import type { DrawioFinding, ThemeFontSizes } from '../../../../src/domain/drawio/url.js'
 import { DEFAULT_THEME_DECLARATION } from '../../../../src/domain/slidev-theme/defaults.js'
 import { explains } from '../../../_helpers/explains.js'
+import { testFeature } from '../../../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../_helpers/step.js'
+
+testFeature('PV-MCP-DRAWIO_CREATE')
 
 // 主な宣言: 16/13/12/10/9px の 5 段。
 const FIVE_STEPS: ThemeFontSizes = { heading: 16, headingSm: 13, body: 12, bodySm: 10, label: 9 }

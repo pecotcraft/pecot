@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 
 import { createIssueReference } from '../../domain/reference-parser.js'
 import { createRepositoryReference } from '../../domain/repository-resolver.js'
 import { readinessJson } from '../readiness-json.js'
+
+testFeature('PW-MCP-ISSUE_JUDGE')
 
 const DEMO = createRepositoryReference('acme', 'demo')
 

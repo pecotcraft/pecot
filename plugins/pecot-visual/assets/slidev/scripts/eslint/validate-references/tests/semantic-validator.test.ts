@@ -6,7 +6,10 @@ import * as yaml from 'js-yaml';
 import { validateSemantics } from '../lib/semantic-validator.ts';
 import { join } from 'node:path';
 import { explains } from '../../../../../../../../tools/living-docs/src/vitest/explains.js';
+import { testFeature } from '../../../../../../../../tools/living-docs/src/vitest/test-feature.js';
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../../../../../../tools/living-docs/src/vitest/step.js';
+
+testFeature('PV-MCP-SLIDE_LINT');
 
 const tempDirs: string[] = [];
 afterEach(() => {

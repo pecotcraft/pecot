@@ -5,8 +5,11 @@ import { describe, expect, it } from 'vitest'
 import { XmldomXmlEngine } from '../../../src/infra/pptx-ooxml/xml-engine.js'
 import { NS_DRAWINGML, NS_MARKUP_COMPATIBILITY, NS_OFFICE_RELATIONSHIPS, NS_POWERPOINT_2010, NS_POWERPOINT_2015_09, NS_PRESENTATIONML } from '../../../src/domain/_shared/ooxml-uris.js'
 import { explains } from '../../_helpers/explains.js'
+import { testFeature } from '../../_helpers/test-feature.js'
 import { rejectionOf } from '../../_helpers/rejection.js'
 import { givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../_helpers/step.js'
+
+testFeature('PV-MCP-SLIDE_CONVERT')
 
 const SAMPLE_XML = [
   '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',

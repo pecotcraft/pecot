@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest'
 
 import { isElementOffscreen } from '../prerender-capture.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../../tests/_helpers/step.js'
+
+testFeature('PV-MCP-SLIDE_CONVERT')
 
 describe('isElementOffscreen', () => {
   const viewport = { width: 100, height: 100 }

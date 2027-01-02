@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest'
 
 import { parseSsoLoginOutput } from '../sso-output.js'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
+
+testFeature('PT-MCP-AWS_SSO_LOGIN')
 
 /**
 実 awscli 2.36.40 の `sso login --no-browser --use-device-code` の stdout 全文

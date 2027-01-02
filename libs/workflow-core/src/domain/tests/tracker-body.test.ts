@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStepSync, outcomeOf, replay, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 
 import { PecotError } from '../errors.js'
 import type { JsonValue } from '../python-format.js'
 import { cell, findTracker, listRegion, MARKER_PAIR_MESSAGE } from '../tracker-body.js'
+
+testFeature('PA-ACTION-TRACKER_SYNC')
 
 class MarkerError extends PecotError {}
 

@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../../tests/_helpers/test-feature.js'
 import { rejectionOf } from '../../../../tests/_helpers/rejection.js'
 import { givenStepSync, thenStepSync, whenStep } from '../../../../tests/_helpers/step.js'
 import { ProjectDirectoryError, assertProjectDirectory } from '../project-directory.js'
 import type { ProjectDirectoryFs } from '../project-directory.js'
+
+testFeature('PV-MCP-COMMON')
 
 function fakeFs(state: Readonly<{ exists: boolean, isDirectory: boolean, hasSlidesMd: boolean }>): ProjectDirectoryFs {
   return {

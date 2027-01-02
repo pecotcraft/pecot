@@ -3,7 +3,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { JsonValue } from '@pecot/workflow-core/domain/python-format.js'
 import { extractIssueSurface, fetchIssueSurfaceSources, GRAPHQL_SCHEMA_URL, restDescriptionUrl } from '../src/infra/issue-surface.js'
 import { explains } from './_helpers/explains.js'
+import { testFeature } from './_helpers/test-feature.js'
 import { givenStep, givenStepSync, thenStep, thenStepSync, whenStep, whenStepSync } from './_helpers/step.js'
+
+testFeature('PA-COMMAND-ISSUE_SURFACE_EXTRACT')
 
 // 公開スキーマの SDL の抜粋。範囲の外の型・項目・mutation も混ぜる
 const SDL = `

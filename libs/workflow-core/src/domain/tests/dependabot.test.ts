@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest'
 
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../../tests/_helpers/step.js'
 import type { DependabotAlert, DependabotFailure, DependabotResult, DependabotSource } from '../dependabot-source.js'
 import { DependabotAlertError, fetchDependabotAlertStatus } from '../dependabot.js'
 import type { DependabotAlertStatus } from '../dependabot.js'
 import { PecotError } from '../errors.js'
 import type { JsonValue } from '../python-format.js'
+
+testFeature('PA-ACTION-RELEASE_CHECK')
 
 const URL = 'https://ghes.example.com/owner/repo/security/dependabot'
 

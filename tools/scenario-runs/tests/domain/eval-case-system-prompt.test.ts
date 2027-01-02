@@ -3,7 +3,10 @@ import { describe, expect, it } from 'vitest'
 import { evalCaseFiles } from '../../src/domain/eval-case.js'
 import type { EvalCaseInput } from '../../src/domain/eval-case.js'
 import { explains } from '../_helpers/explains.js'
+import { testFeature } from '../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
+
+testFeature('SCENARIO_RUNS-COMMAND-EVAL')
 
 describe('evalCaseFiles の append_system_prompt', () => {
   it('システムプロンプトに足す文を、空行でつないで prompt.md の append_system_prompt に書く', async () => {

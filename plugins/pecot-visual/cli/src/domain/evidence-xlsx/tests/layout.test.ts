@@ -12,7 +12,10 @@ import {
   VALUE_COLUMN,
 } from '../layout.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../../tests/_helpers/step.js'
+
+testFeature('PV-MCP-EVIDENCE_CREATE')
 
 function item(caption: string, imagePath = '/img/shot.png'): NormalizedEvidenceItem {
   return { imagePath, caption, annotations: [] }

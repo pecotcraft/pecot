@@ -5,7 +5,10 @@ import { itemNamesOf } from '../src/text/item-names.ts'
 import { CODE_MASK, sentencesOf } from '../src/text/sentences.ts'
 import { bunsetsuOf, tokensOf } from '../src/text/tokens.ts'
 import { explains } from './helpers/explains.ts'
+import { testFeature } from './helpers/test-feature.ts'
 import { parseMarkdown } from './helpers/markdown.ts'
+
+testFeature('JA_WRITING-COMMAND-LINT')
 
 function lastCell(document: Readonly<TxtDocumentNode>): TxtParentNode {
   const cell = document.children.find(node => node.type === 'Table')

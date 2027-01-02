@@ -9,11 +9,14 @@ import { describe, expect, it, vi } from 'vitest'
 import type * as Process from '../../src/infra/_shared/process.js'
 import { fileValidateTool } from '../../src/mcp/tools/file-validate.js'
 import { explains } from '../_helpers/explains.js'
+import { testFeature } from '../_helpers/test-feature.js'
 import { RECOVERY_LINE, THEME_PACKAGE, referencesDirectory, useFileTool, writeFile } from '../_helpers/file-tools.js'
 import { stubPluginRoot } from '../_helpers/plugin-root-stub.js'
 import { createProjectDirectory } from '../_helpers/project-directory.js'
 import { interceptSpawn, restoreSpawnAfterEach, spawnResult, TIMED_OUT } from '../_helpers/spawn-intercept.js'
 import { givenStep, givenStepSync, thenStepSync, whenStep } from '../_helpers/step.js'
+
+testFeature('PV-MCP-FILE_VALIDATE')
 
 vi.mock('../../src/infra/_shared/plugin-root.js', async (importOriginal) => {
   const { pluginRootMock } = await import('../_helpers/plugin-root-stub.js')

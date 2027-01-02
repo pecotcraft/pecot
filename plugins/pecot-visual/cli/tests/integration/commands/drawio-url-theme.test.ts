@@ -25,7 +25,10 @@ import { rejectionOf } from '../../_helpers/rejection.js'
 import { asStream, makeStream } from '../../_helpers/project-directory.js'
 import { copyFixtureTheme } from '../../_helpers/theme-fixtures.js'
 import { explains } from '../../_helpers/explains.js'
+import { testFeature } from '../../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../_helpers/step.js'
+
+testFeature('PV-MCP-DRAWIO_CREATE')
 
 const PLUGIN_ROOT = path.resolve(import.meta.dirname, '..', '..', '..', '..')
 const TEST_THEME_NAME = 'slidev-theme-pecotv-test-declared'

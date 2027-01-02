@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../../tests/_helpers/step.js'
 import { z } from 'zod'
 
@@ -8,6 +9,8 @@ import { CommandExit, defineTool, interfaceIdOf } from '@pecot/workflow-core/com
 import { BaseError } from '@pecot/workflow-core/domain/errors.js'
 import { UsageError } from '@pecot/workflow-core/commands-shared/usage-error.js'
 import { capture, exitWith } from './support.js'
+
+testFeature('PW-MCP-COMMON')
 
 // promise が拒否した値。拒否しなければ undefined
 async function rejectionOf(promise: Promise<unknown>): Promise<unknown> {

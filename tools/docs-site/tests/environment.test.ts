@@ -7,6 +7,9 @@ import { validateRepository } from '../src/validate-repository.js'
 import { materialize } from './helpers/repository.js'
 import { givenStep, givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../living-docs/src/vitest/step.js'
 import { explains } from '../../living-docs/src/vitest/explains.js'
+import { testFeature } from '../../living-docs/src/vitest/test-feature.js'
+
+testFeature('DOCS_SITE-COMMAND-INTERFACE_SPEC')
 
 const PW = 'plugins/pecot-workflow/interface/authored.yaml'
 const UNLISTED_FILE = 'plugins/pecot-workflow/cli/core/unlisted.py'

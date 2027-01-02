@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest'
 
 import { calledSkills, permissionDenials, toolCalls } from '../../src/domain/stream.js'
 import { explains } from '../_helpers/explains.js'
+import { testFeature } from '../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
+
+testFeature('SCENARIO_RUNS-COMMAND-EVAL')
 
 function assistant(...content: readonly unknown[]): unknown {
   return { type: 'assistant', message: { content } }

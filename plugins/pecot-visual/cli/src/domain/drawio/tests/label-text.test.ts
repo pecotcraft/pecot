@@ -4,7 +4,10 @@ import { describe, expect, it } from 'vitest'
 import { labelTexts } from '../label-text.js'
 import { encodeData } from '../url.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../../tests/_helpers/step.js'
+
+testFeature('PV-MCP-DRAWIO_CREATE')
 
 function diagram(cells: string): string {
   return `<mxfile><diagram id="d" name="p"><mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/>${cells}</root></mxGraphModel></diagram></mxfile>`

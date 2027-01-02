@@ -2,8 +2,11 @@ import { describe, expect, it } from 'vitest'
 
 import { requireSandboxGhCall, requireSandboxToolCall, sandboxTarget, secondEnvironment } from '../../src/infra/sandbox-target.js'
 import { explains } from '../_helpers/explains.js'
+import { testFeature } from '../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
 import { thrownMessage } from '../_helpers/thrown.js'
+
+testFeature('SCENARIO_RUNS-COMMAND-COMMON')
 
 describe('sandboxTarget', () => {
   it('作業ブランチの末尾に Issue の番号があると、検証用のリポとボードと名前の接頭辞を返す', async () => {

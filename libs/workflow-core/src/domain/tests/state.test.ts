@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStepSync, outcomeOf, replay, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 
 import { InvalidValueError } from '../errors.js'
@@ -22,6 +23,8 @@ import {
   workDirectoryName,
 } from '../state.js'
 import type { BaseReading, BaseRecord } from '../state.js'
+
+testFeature('PW-MCP-SESSION_START')
 
 describe('フラグ名', () => {
   it('セッション名のフラグのファイル名は、session start が書く .pecot-session-title になる', async () => {

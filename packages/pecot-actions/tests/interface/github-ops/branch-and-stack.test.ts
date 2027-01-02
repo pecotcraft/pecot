@@ -5,10 +5,13 @@ import { JSON_NULL } from '@pecot/workflow-core/domain/json-null.js'
 import { useIsolatedEnvironment } from '../../../../../libs/workflow-core/tests/_helpers/environment.js'
 import type { ResponseRule } from '../../../../../libs/workflow-core/tests/_helpers/fake-github/server.js'
 import { explains } from '../../_helpers/explains.js'
+import { testFeature } from '../../_helpers/test-feature.js'
 import { givenStep, thenStep, whenStep } from '../../_helpers/step.js'
 import { verifies } from '../../_helpers/verifies.js'
 import { graphqlRule, requestLabels, restRule } from '../../_helpers/github-rules.js'
 import { callOperation, REPOSITORY, SHA, startOperation, writesOf } from '../../_helpers/github-ops-case.js'
+
+testFeature('PA-ACTION-GITHUB_OPS')
 
 useIsolatedEnvironment()
 

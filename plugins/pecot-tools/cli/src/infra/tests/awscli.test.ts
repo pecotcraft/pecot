@@ -17,7 +17,10 @@ import { useFakeAws } from '../../../tests/_helpers/fake-aws.js'
 import { isReaped } from '../../../tests/_helpers/process.js'
 import { compareStrings } from '../../../tests/_helpers/compare-strings.js'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStep, givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../../tests/_helpers/step.js'
+
+testFeature('PT-MCP-COMMON')
 
 /**
 テストが生成する fixture の置き場。使い終わったら消す。

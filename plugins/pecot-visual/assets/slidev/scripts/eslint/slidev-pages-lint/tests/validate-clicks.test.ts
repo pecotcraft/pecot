@@ -14,7 +14,10 @@ import {
 } from '../lib/utils/clicks-validator.ts';
 import validateClicksRule from '../lib/rules/validate-clicks.ts';
 import { explains } from '../../../../../../../../tools/living-docs/src/vitest/explains.js';
+import { testFeature } from '../../../../../../../../tools/living-docs/src/vitest/test-feature.js';
 import { givenStepSync, whenStepSync, thenStepSync } from '../../../../../../../../tools/living-docs/src/vitest/step.js';
+
+testFeature('PV-MCP-SLIDE_LINT');
 
 test('frontmatter があるテキストを渡すと、その本文を取り出す', async () => {
   await explains('`extractFrontmatterText` のテストです。frontmatter を持つテキストの場合に、前後の `---` を除いた frontmatter の本文を取り出すことを確認します。');

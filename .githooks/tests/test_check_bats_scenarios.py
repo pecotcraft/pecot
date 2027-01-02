@@ -20,6 +20,8 @@ from attach import run_attached  # noqa: E402
 from pre_commit_repo import commit, head, install_hook  # noqa: E402
 from scenario import given_step, then_step, when_step  # noqa: E402
 
+pytestmark = allure.feature("GITHOOKS-HOOK-TEST_CODE")
+
 _HOOK = Path(__file__).resolve().parents[1] / "pre-commit" / "check-bats-scenarios.py"
 _SEE = '(see "Given・When・Then" in .claude/rules/test-steps.md)'
 _SETUP = ("setup() {", "    bats_load_library pecot-bats", "}", "")

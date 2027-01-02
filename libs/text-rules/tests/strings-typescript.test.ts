@@ -5,6 +5,9 @@ import type { Grammar } from '../src/plugins/typescript.js'
 import { at, lint, lintAll, sentence } from './helpers/strings.js'
 import { givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../../tools/living-docs/src/vitest/step.js'
 import { explains } from './helpers/explains.js'
+import { testFeature } from './helpers/test-feature.js'
+
+testFeature('PV-MCP-FILE_LINT')
 
 describe('strings plugin: TypeScript / JavaScript', () => {
   it.each([

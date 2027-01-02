@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 
 import { resolveBatch } from '../batch-plan.js'
 import type { BatchEntry, BatchFile } from '../batch-plan.js'
+
+testFeature('PW-MCP-ISSUE_CHECK')
 
 function file(key: string, blockedBy: readonly (string | BatchEntry)[] = [], keys: readonly string[] = [key]): BatchFile {
   return {

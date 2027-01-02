@@ -15,6 +15,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from attach import run_attached  # noqa: E402
 
+pytestmark = allure.feature("CI-WORKFLOW-SANDBOX_SYNC")
+
 PECOT = "pecotcraft/pecot"
 SANDBOX = "pecotcraft/env-a"
 TEMPLATES = "plugins/pecot-workflow/cli/workflows"

@@ -24,6 +24,8 @@ import allure
 from attach import run_attached  # noqa: E402
 from scenario import given_step, then_step, when_step  # noqa: E402
 
+pytestmark = allure.feature("GITHOOKS-HOOK-VERSION_PLAN")
+
 # git に存在しない 40 桁の sha。
 _MISSING_SHA = "0123456789abcdef0123456789abcdef01234567"
 

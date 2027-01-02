@@ -8,9 +8,12 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { fileBriefTool } from '../../src/mcp/tools/file-brief.js'
 import { explains } from '../_helpers/explains.js'
+import { testFeature } from '../_helpers/test-feature.js'
 import { RECOVERY_LINE, useFileTool, writeFile, writePage } from '../_helpers/file-tools.js'
 import { stubPluginRoot } from '../_helpers/plugin-root-stub.js'
 import { givenStepSync, thenStepSync, whenStep } from '../_helpers/step.js'
+
+testFeature('PV-MCP-FILE_BRIEF')
 
 vi.mock('../../src/infra/_shared/plugin-root.js', async (importOriginal) => {
   const { pluginRootMock } = await import('../_helpers/plugin-root-stub.js')

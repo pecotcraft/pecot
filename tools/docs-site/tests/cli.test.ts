@@ -10,6 +10,9 @@ import { defaultRoot, run } from '../src/cli.js'
 import { materialize } from './helpers/repository.js'
 import { givenStep, givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../living-docs/src/vitest/step.js'
 import { explains } from '../../living-docs/src/vitest/explains.js'
+import { testFeature } from '../../living-docs/src/vitest/test-feature.js'
+
+testFeature('DOCS_SITE-COMMAND-INTERFACE_SPEC')
 
 const exec = promisify(execFile)
 const subjectSchema = z.object({ kind: z.string() })

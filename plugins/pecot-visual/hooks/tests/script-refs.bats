@@ -1,6 +1,8 @@
 # hooks スクリプト（エントリポイント + src 配下）と hooks 設定 command の `.sh` 参照が実在することを確かめる（#870）。
 # 実行時の 3 段解決が通ることまでは保証しない。実物の hooks の走査は setup_file で 1 回だけ行い、結果をファイルで渡す。
 
+# bats file_tags=feature:PV-ALL-MAINTENANCE
+
 # 本テストは `$SCRIPT_DIR` 等を「展開せずリテラル文字列として」扱うのが目的のため、
 # 単一引用符内の `$` は全て意図的（SC2016 はファイル全域で抑止する）。
 # shellcheck disable=SC2016

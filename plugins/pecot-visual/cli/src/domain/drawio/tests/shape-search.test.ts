@@ -2,8 +2,11 @@
 import { describe, expect, it } from 'vitest'
 
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../../tests/_helpers/step.js'
 import { searchShapes, type DrawioShape } from '../shape-search.js'
+
+testFeature('PV-MCP-DRAWIO_SEARCH')
 
 function shape(title: string, tags = '', library: 'aws' | 'azure' = 'aws'): DrawioShape {
   return { library, title, tags, style: `title=${title}`, width: 78, height: 78 }

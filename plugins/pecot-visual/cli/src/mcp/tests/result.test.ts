@@ -15,6 +15,9 @@ import {
 } from '../result.js'
 import { PUBLISHED_TOOLS } from './_client.js'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
+
+testFeature('PV-MCP-COMMON')
 
 /**
 createOutputCapture が保持する上限 (src/mcp/result.ts の OUTPUT_CAPTURE_LIMIT_BYTES と同値)。

@@ -6,10 +6,13 @@ import { describe, expect, it } from 'vitest'
 
 import { useIsolatedEnvironment } from './environment.js'
 import { explains } from './explains.js'
+import { testFeature } from './test-feature.js'
 import { installFakeGit, repositoryReads } from './fake-git.js'
 import type { FakeGit } from './fake-git.js'
 import { givenStepSync, thenStepSync, whenStepSync } from './step.js'
 import { makeTemporaryDirectory } from './temporary.js'
+
+testFeature('LIVING_DOCS-COMMAND-TEST_RUN')
 
 useIsolatedEnvironment()
 

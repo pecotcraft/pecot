@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest'
 
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 import { z } from 'zod'
 
 import { normalizeInput } from '../input-schema.js'
 import { ATTRIBUTES_INPUT } from './support.js'
+
+testFeature('PW-MCP-COMMON')
 
 const NOT_OWNED = { hasOwnRepo: false, hasOwnDirectory: false }
 

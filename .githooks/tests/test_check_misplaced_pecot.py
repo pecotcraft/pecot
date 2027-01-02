@@ -13,6 +13,8 @@ from pathlib import Path
 import allure
 from scenario import given_step, then_step, when_step
 
+pytestmark = allure.feature("GITHOOKS-HOOK-REPOSITORY_LAYOUT")
+
 
 @allure.title("ルート直下の .pecot だけなら、その配下に入れ子の .pecot があっても成功で終わる")
 def test_root_pecot_only_passes(script_dir: Path, git_repo, run_script) -> None:

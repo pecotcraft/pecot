@@ -23,8 +23,11 @@ import { isNodeModulesLinkCurrent, linkNodeModules } from '../fs.js'
 import { seedDependencyRoot, writeFakePackage } from '../../../../tests/_helpers/dependency-probes.js'
 import { useTemporaryDirectory } from '../../../../tests/_helpers/temporary-directory.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../../tests/_helpers/test-feature.js'
 import { rejectionOf } from '../../../../tests/_helpers/rejection.js'
 import { givenStep, givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../../../tests/_helpers/step.js'
+
+testFeature('PV-MCP-SLIDE_SYNC')
 
 const temporaryRoot = useTemporaryDirectory('pecotv-node-modules-', { resolveRealPath: true })
 

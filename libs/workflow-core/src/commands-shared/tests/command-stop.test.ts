@@ -6,6 +6,7 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { givenStepSync, outcomeOf, replay, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 
 import { setEnvironment } from '../../../tests/_helpers/environment.js'
 import { makeTemporaryDirectory } from '../../../tests/_helpers/temporary.js'
@@ -14,6 +15,8 @@ import { createOutput } from '../output.js'
 import { capture } from '../../../tests/_helpers/captured-io.js'
 // 案内の文を描くには、コマンドの形の登録が要る
 import '../../../tests/_helpers/hint-commands.js'
+
+testFeature('PW-MCP-COMMON')
 
 function started(): { readonly io: ReturnType<typeof capture>, readonly output: ReturnType<typeof createOutput> } {
   const io = capture()

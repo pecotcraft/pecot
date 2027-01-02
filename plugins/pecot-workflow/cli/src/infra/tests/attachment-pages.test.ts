@@ -8,8 +8,11 @@ import { describe, expect, it } from 'vitest'
 import { outcomeOf, replay } from '../../../../../../tools/living-docs/src/vitest/outcome.js'
 import { makeTemporaryDirectory } from '../../../../../../libs/workflow-core/tests/_helpers/temporary.js'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 import { namedFiles, writePages } from '../attachment-files.js'
+
+testFeature('PW-MCP-PR_ATTACHMENT_CREATE')
 
 describe('namedFiles', () => {
   it.for([

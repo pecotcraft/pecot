@@ -10,11 +10,14 @@ import { givenStepSync, thenStep, whenStep } from '../_helpers/step.js'
 import { useIsolatedEnvironment } from '../../../../../libs/workflow-core/tests/_helpers/environment.js'
 import { tool } from '../../src/commands/pr-check.js'
 import { explains } from '../_helpers/explains.js'
+import { testFeature } from '../_helpers/test-feature.js'
 import { callToolOnce } from '../_helpers/mcp-client.js'
 import type { ToolOutcome } from '../_helpers/mcp-client.js'
 import { stateFile } from '../_helpers/workspace-inspect.js'
 import { HOST, openWorkspace } from '../_helpers/workspace.js'
 import type { Workspace, WorkspaceOptions } from '../_helpers/workspace.js'
+
+testFeature('PW-MCP-PR_CHECK')
 
 useIsolatedEnvironment()
 

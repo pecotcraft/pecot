@@ -8,7 +8,10 @@ import { OPERATION_NAMES, operationNameOf, operationTable } from './operations.j
 import type { FakeGithub, ResponseRule, StartOptions } from './server.js'
 import { isAvoidedPort, isSubset, MAX_LISTEN_ATTEMPTS, startFakeGithub } from './server.js'
 import { explains } from '../explains.js'
+import { testFeature } from '../test-feature.js'
 import { givenStep, givenStepSync, outcomeOf, replay, replayAsync, settledOf, thenStep, thenStepSync, whenStep, whenStepSync } from '../step.js'
+
+testFeature('LIVING_DOCS-COMMAND-TEST_RUN')
 
 const running: FakeGithub[] = []
 

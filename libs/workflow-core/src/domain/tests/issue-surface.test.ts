@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 
 import type { IssueCoverage } from '../issue-surface.js'
 import { checkIssueCoverage, diffIssueSurface, hasIssueSurfaceDifference, issueCoverageSchema, issueSurfaceSchema } from '../issue-surface.js'
+
+testFeature('PA-ACTION-TRACKER_SYNC')
 
 const TOOLS = ['issue_check', 'pr_check']
 

@@ -1,5 +1,8 @@
 import { RuleTester } from 'eslint';
 import plugin from '../index.ts';
+import { testFeature } from '../../../../../../../../tools/living-docs/src/vitest/test-feature.js';
+
+testFeature('PV-MCP-SLIDE_LINT');
 
 // vue-eslint-parser 以外のパーサ（テンプレート本体を訪問する手段が無い）では、
 // 全規則が何も報告せず終了する。

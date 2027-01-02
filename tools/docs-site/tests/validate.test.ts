@@ -8,6 +8,9 @@ import { materialize } from './helpers/repository.js'
 import { givenStep, thenStep, thenStepSync, whenStep } from '../../living-docs/src/vitest/step.js'
 import { replayAsync, settledOf } from '../../living-docs/src/vitest/outcome.js'
 import { explains } from '../../living-docs/src/vitest/explains.js'
+import { testFeature } from '../../living-docs/src/vitest/test-feature.js'
+
+testFeature('DOCS_SITE-COMMAND-INTERFACE_SPEC')
 
 const PW = 'plugins/pecot-workflow/interface'
 const PT = 'plugins/pecot-tools/interface'

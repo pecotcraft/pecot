@@ -31,6 +31,8 @@ if str(_PAGES_SITE) not in sys.path:
 
 from release_sources import units as release_units  # noqa: E402
 
+pytestmark = allure.feature("CI-WORKFLOW-TEST_REPORT")
+
 _INCLUDED = [
     "ci:test-features",
     "ci:test-features-aws",

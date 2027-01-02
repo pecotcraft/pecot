@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest'
 
 import { prerenderConfig, type PrerenderConfig, type PrerenderTarget, type WaitStrategy } from '../prerender-config.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../../tests/_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../../tests/_helpers/step.js'
+
+testFeature('PV-MCP-SLIDE_CONVERT')
 
 describe('prerenderConfig', () => {
   it('prerenderConfig に、対象・既定の待機方法・倍率が設定されている', async () => {

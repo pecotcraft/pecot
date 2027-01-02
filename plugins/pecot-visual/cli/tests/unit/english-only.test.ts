@@ -8,7 +8,10 @@ import path from 'node:path'
 import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
 import { explains } from '../_helpers/explains.js'
+import { testFeature } from '../_helpers/test-feature.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
+
+testFeature('PV-MCP-COMMON')
 
 // tests/unit → プラグインのルート。報告のパスと例外の file はこのルートからの相対にする。
 const PLUGIN_ROOT = path.resolve(import.meta.dirname, '..', '..', '..')

@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { givenStep, givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../../tests/_helpers/step.js'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../tests/_helpers/test-feature.js'
 
 import { prerequisitesData, prerequisitesRule } from '../../../tests/_helpers/prerequisites.js'
 import type { PullRequestSpec } from '../../../tests/_helpers/prerequisites.js'
@@ -22,6 +23,8 @@ import {
   readIssueSnapshotWithReadout,
 } from '../issue-readiness.js'
 import type { IssueReadiness, IssueSnapshot, JudgedIssue, ReadinessCache, UnreadableIssue } from '../issue-readiness.js'
+
+testFeature('PA-ACTION-BOARD_SYNC')
 
 useFakeGithub()
 

@@ -12,8 +12,11 @@ import { FakeBrowser, FakePage } from './support/fake-playwright.js'
 import { makeLogger } from './support/logger.js'
 import { compareStrings } from '../../../domain/_shared/compare-strings.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { testFeature } from '../../../../tests/_helpers/test-feature.js'
 import { rejectionOf } from '../../../../tests/_helpers/rejection.js'
 import { givenStepSync, thenStepSync, whenStep } from '../../../../tests/_helpers/step.js'
+
+testFeature('PV-MCP-SLIDE_CONVERT')
 
 describe('convertSingleSlideWithRetry', () => {
   let outDir: string

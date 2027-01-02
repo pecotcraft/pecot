@@ -8,6 +8,9 @@ import { loadJson, loadYaml } from '../src/infra/load.js'
 import { materialize } from './helpers/repository.js'
 import { givenStep, thenStepSync, whenStep } from '../../living-docs/src/vitest/step.js'
 import { explains } from '../../living-docs/src/vitest/explains.js'
+import { testFeature } from '../../living-docs/src/vitest/test-feature.js'
+
+testFeature('DOCS_SITE-COMMAND-INTERFACE_SPEC')
 
 const FIXTURE = path.join(import.meta.dirname, 'fixtures', 'valid', 'plugins', 'pecot-workflow', 'interface')
 const PLUGINS = path.join(import.meta.dirname, '..', '..', '..', 'plugins')
