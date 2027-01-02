@@ -1,5 +1,6 @@
 // テスト環境のリポの Issue に、本番の更新の結果を通知する
 import assert from 'node:assert/strict'
+import { setTimeout as sleep } from 'node:timers/promises'
 
 import { Given, Then, When } from '@cucumber/cucumber'
 
@@ -8,6 +9,8 @@ import type { CiWorld } from './world.ts'
 import { list, record, runScript, text } from './world.ts'
 
 const TITLE = 'ボードを同期する Lambda の本番の更新に失敗しました'
+const POLL_MS = 2000
+const LIST_WAIT_MS = 60_000
 
 interface Notification { readonly administrator: string, number: number }
 
@@ -50,19 +53,29 @@ function notify(world: CiWorld, result: 'success' | 'failure', id: number): void
   assert.equal(done.status, 0, done.stdout + done.stderr)
 }
 
+// 作成した Issue は、数秒遅れて一覧に表示される。本番の更新は数分の間隔があるので、表示を待ってから次の結果を通知する
+async function notifyFirstFailure(world: CiWorld): Promise<number> {
+  notify(world, 'failure', 1)
+  const deadline = Date.now() + LIST_WAIT_MS
+  while (Date.now() < deadline) {
+    const [issue] = openIssues()
+    if (issue !== undefined) return Number(issue['number'])
+    await sleep(POLL_MS)
+  }
+  throw new Error(`作成した Issue が一覧に表示されない: ${sandboxSlug()}`)
+}
+
 Given('テスト環境のリポに、本番の更新の失敗を知らせる Issue が無い', function (this: CiWorld) {
   prepare(this)
 })
 
-Given('テスト環境のリポに、本番の更新の失敗を知らせる、開いている Issue がある', function (this: CiWorld) {
+Given('テスト環境のリポに、本番の更新の失敗を知らせる、開いている Issue がある', async function (this: CiWorld) {
   prepare(this)
-  notify(this, 'failure', 1)
-  const [issue] = openIssues()
-  notificationOf(this).number = Number(issue?.['number'])
+  notificationOf(this).number = await notifyFirstFailure(this)
 })
 
-When('GitHub が、本番の更新の失敗の通知を 2 回実行する', function (this: CiWorld) {
-  notify(this, 'failure', 1)
+When('GitHub が、本番の更新の失敗の通知を 2 回実行する', async function (this: CiWorld) {
+  await notifyFirstFailure(this)
   notify(this, 'failure', 2)
 })
 
