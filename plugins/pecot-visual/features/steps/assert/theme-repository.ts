@@ -122,11 +122,13 @@ Given('テーマのリポジトリが認証を要求する', function (this: Ass
   failFetch(this, 'could not read Username for \'https://git.example.com\': terminal prompts disabled')
 })
 
-// git は実物を使う
-Given('テーマのリポジトリの HTTPS のサーバが、認証情報の無い要求に 401 を返す', async function (this: AssertWorld) {
-  mkdirSync(this.childCwd, { recursive: true })
-  const key = path.join(this.runDirectory, 'server-key.pem')
-  const certificate = path.join(this.runDirectory, 'server-certificate.pem')
+/**
+認証情報の無い要求に 401 を返す HTTPS のサーバを、テーマのリポジトリにする。git は実物を使う
+*/
+export async function placeUnauthorizedRepository(world: AssertWorld): Promise<void> {
+  mkdirSync(world.childCwd, { recursive: true })
+  const key = path.join(world.runDirectory, 'server-key.pem')
+  const certificate = path.join(world.runDirectory, 'server-certificate.pem')
   execFileSync('openssl', ['req', '-x509', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:prime256v1', '-nodes', '-days', '1', '-subj', '/CN=localhost', '-addext', 'subjectAltName=DNS:localhost', '-keyout', key, '-out', certificate], { stdio: 'pipe' })
   const server = createServer({ key: readFileSync(key), cert: readFileSync(certificate) }, (_request, response) => {
     response.writeHead(401, { 'WWW-Authenticate': 'Basic realm="theme"' }).end()
@@ -134,15 +136,19 @@ Given('テーマのリポジトリの HTTPS のサーバが、認証情報の無
   await new Promise<void>((resolve) => {
     server.listen(0, '127.0.0.1', resolve)
   })
-  this.afterScenario.push(() => {
+  world.afterScenario.push(() => {
     server.closeAllConnections()
     server.close()
     return Promise.resolve()
   })
   const address = server.address()
   if (address === null || typeof address === 'string') throw new Error('HTTPS のサーバのポートを取得できませんでした')
-  setThemeUrl(this, `https://localhost:${String(address.port)}/team/theme.git`)
-  setupServer(this, { environment: { ...DIRECT_CONNECTION, GIT_SSL_CAINFO: certificate } })
+  setThemeUrl(world, `https://localhost:${String(address.port)}/team/theme.git`)
+  setupServer(world, { environment: { ...DIRECT_CONNECTION, GIT_SSL_CAINFO: certificate } })
+}
+
+Given('テーマのリポジトリの HTTPS のサーバが、認証情報の無い要求に 401 を返す', async function (this: AssertWorld) {
+  await placeUnauthorizedRepository(this)
 })
 
 Given('利用者の環境に、そのリポジトリの git の認証情報が無い', function (this: AssertWorld) {

@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict'
-import { createServer as createHttpServer } from 'node:http'
-import { createServer as createTcpServer } from 'node:net'
+import { createServer } from 'node:net'
 import type { Server, Socket } from 'node:net'
 
 import { After, Given, Then } from '@cucumber/cucumber'
@@ -65,15 +64,6 @@ Given(literal('remote の親ブランチに、手元に無いコミットが 1 �
   assert.notEqual(core.trackedBefore, sha(stack.origin, 'refs/heads/lower'))
 })
 
-Given(literal('remote が、ユーザー名とパスワードを要求する'), async function (this: World) {
-  const core = coreOf(this)
-  const server = createHttpServer((_request, response) => {
-    response.writeHead(401, { 'www-authenticate': 'Basic realm="git"' })
-    response.end()
-  })
-  repositoryWithOrigin(core, await listen(server))
-})
-
 Given(literal('git に、認証の情報を取得する方法が設定されていない'), function (this: World) {
   const core = coreOf(this)
   // GIT_ASKPASS など、GIT_ で始まる環境変数は、core.ts の Before が削除している
@@ -83,7 +73,7 @@ Given(literal('git に、認証の情報を取得する方法が設定されて�
 
 Given(literal('remote が、接続を受け付けた後に応答しない'), async function (this: World) {
   const core = coreOf(this)
-  repositoryWithOrigin(core, await listen(createTcpServer()))
+  repositoryWithOrigin(core, await listen(createServer()))
 })
 
 Then(literal('追加されたコミットの SHA が返る'), function (this: World) {

@@ -116,3 +116,17 @@ Feature: フックの共通ルール
       When Claude が、`gh` で PR を作成する
       Then `hooks-config.json` を読み取れなかったことの警告が、標準エラーに出力される
       And コマンドが拒否される
+
+  @PW-HOOK-COMMON-006
+  Rule: どのフックも、もし git に設定された認証の情報で remote に接続できないなら、端末と askpass での入力を要求せずに、失敗の理由を出力する
+
+    @system-integration @PW-HOOK-COMMON-006-001
+    Scenario: 環境変数 `GIT_ASKPASS` に、入力を要求するプログラムがあると、入力を要求せずに、セッションを開始する
+      Given リポジトリの `hooks-config.json` で、`git-sync` が有効になっている
+      And remote が、ユーザー名とパスワードを要求する
+      And 環境変数 `GIT_ASKPASS` に、認証の情報の入力を要求するプログラムが設定されている
+      And git に、認証の情報を取得するほかの方法が設定されていない
+      When 利用者が、Claude Code のセッションを開始する
+      Then 認証の情報の入力が、利用者に要求されない
+      And remote に接続できなかった理由が出力される
+      And セッションが開始される

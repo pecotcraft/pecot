@@ -33,7 +33,7 @@ Feature: MCP の共通ルール
       Then Git リポジトリの中で実行するか、CLAUDE_PROJECT_DIR を設定するよう案内される
 
   @PW-MCP-COMMON-002
-  Rule: remote へ接続する git の操作は、端末での認証の情報の入力を利用者に要求せず、入力を待たずに失敗する
+  Rule: pecot-workflow のツールは、もし git に設定された認証の情報で remote に接続できないなら、端末と askpass での入力を要求せずに失敗する
 
     @system-integration @PW-MCP-COMMON-002-001
     Scenario: remote が認証を要求すると、入力を待たずに fetch が失敗する
@@ -42,6 +42,32 @@ Feature: MCP の共通ルール
       When ツールが、remote から fetch する
       Then 入力を待たずに、fetch が失敗する
       And git のエラーメッセージに、端末での入力を無効にしている説明が含まれる
+
+    @system-integration @PW-MCP-COMMON-002-002
+    Scenario: 環境変数 `GIT_ASKPASS` に、入力を要求するプログラムがあると、入力を要求せずに fetch が失敗する
+      Given remote が、ユーザー名とパスワードを要求する
+      And 環境変数 `GIT_ASKPASS` に、認証の情報の入力を要求するプログラムが設定されている
+      And git に、認証の情報を取得するほかの方法が設定されていない
+      When ツールが、remote から fetch する
+      Then 入力を待たずに、fetch が失敗する
+      And 認証の情報の入力が、利用者に要求されない
+
+    @system-integration @PW-MCP-COMMON-002-003
+    Scenario: git の設定 `core.askPass` に、入力を要求するプログラムがあると、入力を要求せずに fetch が失敗する
+      Given remote が、ユーザー名とパスワードを要求する
+      And git の設定 `core.askPass` に、認証の情報の入力を要求するプログラムが設定されている
+      And git に、認証の情報を取得するほかの方法が設定されていない
+      When ツールが、remote から fetch する
+      Then 入力を待たずに、fetch が失敗する
+      And 認証の情報の入力が、利用者に要求されない
+
+    @system-integration @PW-MCP-COMMON-002-004
+    Scenario: 環境変数 `GIT_ASKPASS` に、認証の情報を自動で返すプログラムだけがあると、fetch が失敗する
+      Given remote が、ユーザー名とパスワードを要求する
+      And 環境変数 `GIT_ASKPASS` に、正しいユーザー名とパスワードを自動で返すプログラムが設定されている
+      And git に、認証の情報を取得するほかの方法が設定されていない
+      When ツールが、remote から fetch する
+      Then 入力を待たずに、fetch が失敗する
 
   @PW-MCP-COMMON-003
   Rule: ツールは、もし GitHub の API の要求が失敗したなら、認証の失敗・対象が無い・レート制限・そのほかの API の失敗を区別して返す
