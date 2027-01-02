@@ -1,5 +1,6 @@
 // step の completed_at は秒の単位なので、同じ秒の行まで含める
 const SECOND_MS = 1000
+const ALLOW_ESCAPE_SEQUENCES = '--allow-escape-sequences'
 const TIMESTAMP = /^\d{4}-\d\d-\d\dT[\d:.]+Z(?= |$)/
 
 /**
@@ -67,8 +68,20 @@ export function jobsOfRun(gh: GhCall, repository: string, runId: number): Job[] 
   }))
 }
 
+// gh 2.97.0 以降は、色などの制御文字を含むログの出力を拒否する。それより前の gh には引数が無いので、拒否されたときだけ指定する
+function readLog(gh: GhCall, arguments_: readonly string[]): string {
+  try {
+    return gh(arguments_)
+  }
+  catch (error) {
+    if (error instanceof Error && error.message.includes(ALLOW_ESCAPE_SEQUENCES)) return gh([...arguments_, ALLOW_ESCAPE_SEQUENCES])
+    throw error
+  }
+}
+
 export function jobLog(gh: GhCall, repository: string, jobId: number): string {
-  return gh(['api', `repos/${repository}/actions/jobs/${String(jobId)}/logs`]).replace(/^\u{FEFF}/u, '')
+  const arguments_ = ['api', `repos/${repository}/actions/jobs/${String(jobId)}/logs`]
+  return readLog(gh, arguments_).replace(/^\u{FEFF}/u, '')
 }
 
 /**
