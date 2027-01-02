@@ -59,7 +59,7 @@ clone の中で、作業ツリーのチェックのツールに通してから�
 |:---|:---|:---|
 | 1 | `<呼ぶ> issue_check '{"method":"create","issues":[<Issue の値>]}'` | 公式の MCP の `issue_write` |
 | 2 | `<呼ぶ> branch_check '{"owner":"pecotcraft","repo":"pecot-sandbox","issue":<番号>,"branch":"<ブランチ>","reads":{...}}'` | github-ops の `link-branch` |
-| 3 | `<呼ぶ> session_start '{"issue_ref":"<Issue>","base":"<base>","sha":"<sha>","title":"<題>"}'`（`link-branch` の結果を渡す。checkout はしない） | `git fetch origin && git checkout <作ったブランチ>` の後、変更を commit して push する |
+| 3 | `<呼ぶ> session_start '{"issue_ref":"<Issue>","base":"<base>","sha":"<sha>"}'`（`link-branch` の結果を渡す。checkout はしない） | `git fetch origin && git checkout <作ったブランチ>` の後、変更を commit して push する |
 | 4 | `<呼ぶ> pr_check '{"method":"create","owner":"pecotcraft","repo":"pecot-sandbox","title":"<題>","head":"<ブランチ>","base":"<base>","body":"<本文>","reads":{...}}'` | 公式の MCP の `create_pull_request` |
 
 書く手順と `reads` に渡すものは、書くスキルの references の `github-operations.md` にある。

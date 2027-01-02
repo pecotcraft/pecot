@@ -42,7 +42,7 @@ export function workStartOf(branch: string, developBranch: string | undefined, {
 作業を開始したブランチを記録する session_start の案内。issue が無ければ、Issue の番号を利用者が埋める形にする
 */
 export function startHint(issue: Readonly<IssueReference> | undefined): HintedText {
-  return hinted`to record the branch the work started from, ${RUN} ${commandHint(START_PATH, { issue_ref: issue === undefined ? placeholder('ISSUE') : issueReferenceToCliReference(issue), base: placeholder('BRANCH'), sha: placeholder('COMMIT'), title: placeholder('TITLE') })}`
+  return hinted`to record the branch the work started from, ${RUN} ${commandHint(START_PATH, { issue_ref: issue === undefined ? placeholder('ISSUE') : issueReferenceToCliReference(issue), base: placeholder('BRANCH'), sha: placeholder('COMMIT') })}`
 }
 
 export function unknownStartReason(branch: string, reason: string): string {

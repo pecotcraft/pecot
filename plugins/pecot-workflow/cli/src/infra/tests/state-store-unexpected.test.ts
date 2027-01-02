@@ -15,20 +15,16 @@ import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpe
 import { setEnvironment, useIsolatedEnvironment } from '../../../../../../libs/workflow-core/tests/_helpers/environment.js'
 import { makeTemporaryDirectory } from '../../../../../../libs/workflow-core/tests/_helpers/temporary.js'
 import { OsError } from '@pecot/workflow-core/infra/os-error.js'
-import { ensureWorkDirectory, hasFlag, readFlag } from '../state-store.js'
+import { hasFlag, readFlag } from '../state-store.js'
 
 testFeature('PW-MCP-SESSION_START')
 
 // OS のエラーでない失敗を、fs の境界で起こす。対象は、テストで使う名前のパスだけ
-const failures = vi.hoisted(() => ({ mkdir: false, stat: false }))
+const failures = vi.hoisted(() => ({ stat: false }))
 vi.mock('node:fs', async (importOriginal) => {
   const actual = await importOriginal<typeof FileSystem>()
   return {
     ...actual,
-    mkdirSync: (target: string, options?: Readonly<FileSystem.MakeDirectoryOptions>) => {
-      if (failures.mkdir && target.endsWith('work/1')) throw new TypeError('unexpected mkdir failure')
-      return actual.mkdirSync(target, options)
-    },
     statSync: (target: string) => {
       if (failures.stat && target.endsWith('.flag')) throw new TypeError('unexpected stat failure')
       return actual.statSync(target)
@@ -39,7 +35,6 @@ vi.mock('node:fs', async (importOriginal) => {
 useIsolatedEnvironment()
 
 beforeEach(() => {
-  failures.mkdir = false
   failures.stat = false
 })
 
@@ -61,18 +56,6 @@ function thrownBy(run: () => unknown): unknown {
 }
 
 describe('state-store（想定外の失敗）', () => {
-  it('作業ディレクトリの作成が OS のエラーでない理由で失敗した場合は、そのまま送出する', async () => {
-    await explains('作業ディレクトリを作成する `ensureWorkDirectory` のテストです。ディレクトリの作成が OS のエラーではない理由で失敗した場合に、握りつぶさずに例外を送出することを確認します。')
-    givenStepSync('作業ディレクトリの作成が OS のエラーでない理由で失敗する', () => {
-      useProject()
-      failures.mkdir = true
-    })
-    const error = whenStepSync('作業ディレクトリを作成する', () => thrownBy(() => ensureWorkDirectory('o/r/1')))
-    thenStepSync('例外がそのまま送出される', () => {
-      expect(error).toHaveProperty('message', expect.stringContaining('unexpected mkdir failure'))
-    })
-  })
-
   it('フラグの確認が OS のエラーでない理由で失敗した場合は、そのまま送出する', async () => {
     await explains('フラグの有無を調べる `hasFlag` のテストです。ファイルの状態の取得が OS のエラーではない理由で失敗した場合に、false にせず例外を送出することを確認します。')
     givenStepSync('ファイルの状態の取得が OS のエラーでない理由で失敗する', () => {

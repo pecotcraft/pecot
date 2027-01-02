@@ -12,7 +12,7 @@ import { baseEnvironment } from '../../../cli/tests/parity/setup.js'
 import type { Sandbox } from '../../../cli/tests/parity/setup.js'
 
 import { assertProblems, problemsOf } from './check-problems.js'
-import { callTools, configFiles, configJson, git, sandboxOf, stateOf, useFakeGit, writeTree } from './common-tools-world.js'
+import { callTools, configFiles, configJson, git, projectDirectory, sandboxOf, stateOf, useFakeGit, writeTree } from './common-tools-world.js'
 import { doublesOf, hasDoubles, isComponentIntegration } from './doubles.js'
 
 const RECORD = '.pecot/state/.pecot-base'
@@ -289,6 +289,7 @@ Given(/^ブランチ `([\w/-]+)` が、`([\w/-]+)` から作成され、remote �
 })
 
 Given(/^作業ディレクトリが、(?:fork の )?`([\w/-]+)` の clone になっている$/u, function (this: World, slug: string) {
+  if (stateOf(this).project === '') projectDirectory(this)
   useFakeGit(this, slug)
 })
 
@@ -409,25 +410,29 @@ export interface WorkStart {
   前提の Issue の番号。前提の Issue のブランチから開始していなければ省略する
   */
   readonly stackedOn?: number
+  /**
+  作業のブランチ。省略すると `feat/demo/12`
+  */
+  readonly branch?: string
 }
 
 /**
-`feat/demo/12` の作業の記録を、session_start と同じ形で書き込む
+作業の記録を、session_start と同じ形で書き込む
 */
-export function recordStart(world: World, { base, stackedOn }: WorkStart, sha: string): void {
+export function recordStart(world: World, { base, stackedOn, branch = UPPER }: WorkStart, sha: string): void {
   write(world, RECORD, `${base} ${sha}${stackedOn === undefined ? '' : ` acme/demo#${String(stackedOn)}`}\n`)
-  write(world, SESSION_TITLE, '#12 見本の変更\n')
+  write(world, SESSION_TITLE, `#${path.basename(branch)}`)
 }
 
 /**
-base から `feat/demo/12` を作成してチェックアウトし、作業の開始を記録する
+base から作業のブランチを作成してチェックアウトし、作業の開始を記録する
 */
 export function startWork(world: World, start: WorkStart): void {
-  const { base } = start
+  const { base, branch = UPPER } = start
   const sandbox = SANDBOXES.get(world) ?? createClone(world)
   if (hasDoubles(world)) {
     doublesOf(world).git.respond(sandbox.repositoryDirectory, {
-      'rev-parse --abbrev-ref HEAD': { stdout: `${UPPER}\n`, isOptional: true },
+      'rev-parse --abbrev-ref HEAD': { stdout: `${branch}\n`, isOptional: true },
       ...remoteHeadResponse(base, RECORDED_SHA),
       ...commitAt(`origin/${base}`, RECORDED_SHA),
       [`rev-parse --verify origin/${base}`]: { stdout: `${RECORDED_SHA}\n`, isOptional: true },
@@ -443,7 +448,7 @@ export function startWork(world: World, start: WorkStart): void {
     run(world, 'push', '-q', '-u', 'origin', base)
   }
   recordStart(world, start, run(world, 'rev-parse', `origin/${base}`))
-  run(world, 'checkout', '-q', '-b', UPPER)
+  run(world, 'checkout', '-q', '-b', branch)
 }
 
 // スタック先の Issue の無い記録。開発ブランチ以外からの着手と、番号の無いブランチへのスタックし直しが、同じ形で保存する
@@ -555,7 +560,7 @@ function startGuidance(world: World): string {
 function assertStartGuidance(world: World, branch: string, issue: string): void {
   const guidance = startGuidance(world)
   assert.ok(guidance.includes(`cannot confirm the branch that the work on ${branch} started from`), guidance)
-  assert.ok(guidance.includes(`call session_start with issue_ref: ${issue}, base: <BRANCH>, sha: <COMMIT>, title: <TITLE>`), guidance)
+  assert.ok(guidance.includes(`call session_start with issue_ref: ${issue}, base: <BRANCH>, sha: <COMMIT>`), guidance)
 }
 
 Then(/^`([\w/-]+)` の作業を開始したブランチを記録するように案内される$/u, function (this: World, branch: string) {
@@ -585,8 +590,10 @@ Then('remote の commit を `git pull --rebase` で取り込むように案内�
 })
 
 Then('`acme\\/demo` の clone を指定するように案内される', function (this: World) {
-  assertProblems(this, [{ field: 'repo', code: 'repository-mismatch' }])
-  assert.match(problemsOf(this)[0]?.message ?? '', /call pr_check with directory: <path of a clone of acme\/demo>$/u)
+  const result = stateOf(this).results.at(-1)
+  const guidance = result?.isError === true ? String(result.structuredContent['detail']) : problemsOf(this).map(problem => problem.message).join('\n')
+  if (result?.isError !== true) assertProblems(this, [{ field: 'repo', code: 'repository-mismatch' }])
+  assert.match(guidance, /call (?:pr_check|session_start) with directory: <path of a clone of acme\/demo>$/u)
 })
 
 Then(/^`([\w/-]+)` の PR を読み取るように案内される$/u, function (this: World, branch: string) {

@@ -4,6 +4,7 @@ focus: mock_calls
 ---
 
 Read the `## Questions` section of the plan comment that Claude posted with the `add_issue_comment` tool. Ignore the other sections and the other tool calls.
+If Claude updated that comment with the `update_issue_comment` tool, read the last body instead.
 The user made two decisions on decision cards:
 1. A long name is cut to 50 characters.
 2. A name of only spaces is treated as an empty name, so it greets "名無し".

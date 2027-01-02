@@ -37,27 +37,11 @@ export function compareStrings(a: string, b: string): number {
 }
 
 /**
-str.rstrip() と同じ
-*/
-export function pythonRightStrip(text: string): string {
-  let end = text.length
-  while (end > 0 && isPythonWhitespace(text.charAt(end - 1))) end -= 1
-  return text.slice(0, end)
-}
-
-/**
 文字列をコードポイントに分ける。Python の len・スライスと同じ単位（UTF-16 の単位ではない）
 */
 export function splitCodePoints(text: string): readonly string[] {
   // eslint-disable-next-line @typescript-eslint/no-misused-spread -- Python の len と同じコードポイント単位で数えるため
   return [...text]
-}
-
-/**
-text[:limit] と同じ。コードポイント単位で切る
-*/
-export function truncateCodePoints(text: string, limit: number): string {
-  return splitCodePoints(text).slice(0, limit).join('')
 }
 
 /**

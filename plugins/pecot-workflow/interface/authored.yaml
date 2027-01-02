@@ -920,64 +920,56 @@ entries:
   PW-SESSION-START:
     arguments:
       issue_ref: '作業の Issue の参照です。`owner/repo/N` の形で渡します。'
-      base: '`link-branch` の結果の `base` です。ブランチを作った元のブランチです。'
+      base: '`link-branch` の結果の `base` です。ブランチを作った元のブランチの名前を、`origin/` のような remote の名前を付けずに渡します。'
       sha: '`link-branch` の結果の `sha` です。ブランチを作った元のコミットの SHA を、省かずに渡します。'
       stacked_on: '`branch_check` の結果の `stacked_on` です。スタックしたときだけ渡します。'
-      title: '作業の Issue の題です。セッション名に使います。'
     constraints: []
     stdin: none
     output:
       format: none
     mcp_output:
       fields:
-        repository: 'ブランチのリポジトリ（`owner/repo`）です。'
+        repository: '作業の Issue のリポジトリ（`owner/repo`）です。'
         base: 'ブランチを作った元のブランチです。'
         stackedOn: 'スタック先の Issue の番号です。スタックしていなければ入りません。'
         issue: '作業の Issue（`owner/repo/N`）です。'
-        workDirectory: '作業ディレクトリの絶対パスです。作れなかったときは入りません。'
+        workDirectory: 'Issue の確認の結果を保存するディレクトリの絶対パスです。'
     diagnostics: default
     environment: []
     exit_status:
       - kind: invalid-input
-        when: '`issue_ref` か `stacked_on` が `owner/repo/N` の形でないか、`sha` が SHA の形でないか、ほかの引数の誤りがあります。'
+        when: '`issue_ref` か `stacked_on` が `owner/repo/N` の形でないか、`sha` が SHA の形でないか、ほかの引数の誤りがあります。作業の Issue のリポジトリが `directory` の remote のリポジトリと異なるときと、`base` に remote の名前が付いているときも同じです。何も書きません。'
       - kind: project-root-not-found
         when: 'プロジェクトのルートを決められません。'
       - kind: git-unresolved
         when: '`directory` が Git リポジトリの外です。'
       - kind: other
-        when: 'ほかの名前に当たらない失敗です。ツールの想定外の例外も含みます。'
+        when: '記録を保存できないか、ディレクトリを作成できません。理由にパスを入れます。ほかの名前に当たらない失敗と、ツールの想定外の例外も含みます。'
       - kind: session-directory-unresolved
         when: '`directory` を省き、セッションのディレクトリが Git リポジトリの外です。ツールを動かしません。サーバが起動時にセッションのディレクトリを決められず、`directory` に絶対パスを渡さないときも含みます。`directory` の Git リポジトリのルートへ移れないときも同じです。'
     on_error: default
     effects:
       - target: file
+        kind: destructive
+        what: '`.pecot/state/.pecot-base`・`.pecot/state/.pecot-session-title` の前の記録を、作業の Issue の記録に置き換えます。'
+      - target: file
         kind: write
-        what: '`.pecot/state/.pecot-base`・`.pecot/state/.pecot-session-title` を書き、`.pecot/work/<N>/` を作ります。'
+        what: '`.pecot/work/<N>/` を作ります。'
       - target: git
         kind: read
-        what: 'プロジェクトのルートを読みます。'
+        what: 'プロジェクトのルートと remote を読みます。`base` が remote の名前で始まるときは、取得済みのブランチも読みます。'
     prerequisites:
-      - 'ブランチを `github-ops` の `link-branch` で作り、チェックアウトしておきます。'
+      - 'ブランチを `github-ops` の `link-branch` で作っておきます。'
     idempotent: true
     examples:
       - arguments:
           issue_ref: example-org/my-repo/42
           base: main
           sha: 0123456789abcdef0123456789abcdef01234567
-          title: 一覧画面に状態の列を出す
         note: '`link-branch` で作ったブランチの着手を記録します。'
     default_notes:
       stacked_on: '省くと、スタックしていないものとして記録します。'
-    behaviors:
-      - id: PW-SESSION-START-01
-        pattern: event
-        statement: '`issue_ref`・`base`・`sha` を受けると、GitHub を読み書きせず、ブランチを作らずに、`.pecot-base`・作業ディレクトリ・セッション名を書きます'
-      - id: PW-SESSION-START-02
-        pattern: event
-        statement: '`stacked_on` を受けると、`.pecot-base` にスタック先の Issue を書き、`stackedOn` にその番号を入れます'
-      - id: PW-SESSION-START-05
-        pattern: unwanted
-        statement: 'もし `issue_ref`・`stacked_on` が `owner/repo/N` の形でないか、`sha` が SHA の形でないなら、何も書かずに `kind` が `invalid-input` の失敗を返します'
+    behaviors: []
   PW-WORKFLOW-DOCTOR:
     arguments:
       name: 'ワークフローの一覧の名前です。`board-sync`・`review`・`handoff`・`github-ops` のどれかです。'

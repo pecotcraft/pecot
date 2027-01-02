@@ -8,9 +8,10 @@ import { explains } from '../../../tests/_helpers/explains.js'
 import { testFeature } from '../../../tests/_helpers/test-feature.js'
 
 import { gitForTest, createGitRepository } from '../../../tests/_helpers/git-repository.js'
+import { createRepositoryReference, repositoryFullName } from '../../domain/repository-resolver.js'
 import { makeTemporaryDirectory } from '../../../tests/_helpers/temporary.js'
 import { setEnvironment, useIsolatedEnvironment } from '../../../tests/_helpers/environment.js'
-import { readCurrentRepository, resolveCurrentRepository } from '../repository-match.js'
+import { otherRepository, readCurrentRepository, resolveCurrentRepository } from '../repository-match.js'
 
 testFeature('PW-MCP-BRANCH_CHECK')
 
@@ -73,6 +74,21 @@ describe('readCurrentRepository', () => {
     const current = whenStepSync('現在のリポジトリを読み取る', () => readCurrentRepository(directory))
     thenStepSync('取得元 unreadable-remote と remote の名前 origin の結果を返す', () => {
       expect(current).toEqual({ source: 'unreadable-remote', remoteName: 'origin' })
+    })
+  })
+})
+
+describe('otherRepository', () => {
+  it.for([
+    { name: '今の git remote が別のリポジトリを指す', directoryOf: repositoryWithRemote, target: 'other', expected: 'acme/demo' },
+    { name: '今の git remote が大文字と小文字だけ異なる同じリポジトリを指す', directoryOf: repositoryWithRemote, target: 'Demo', expected: undefined },
+    { name: '今の git remote からリポジトリを読めない', directoryOf: repositoryWithLocalOrigin, target: 'other', expected: undefined },
+  ])('$name と、$expected を返す', async ({ name, directoryOf, target, expected }) => {
+    await explains(`今の git remote のリポジトリを対象と比べる \`otherRepository\` のテストです。${name}場合に、\`${String(expected)}\` を返すことを確認します。`)
+    const directory = givenStepSync('origin のある git のリポがある', () => directoryOf())
+    const other = whenStepSync(`acme/${target} と比べる`, () => otherRepository(directory, createRepositoryReference('acme', target)))
+    thenStepSync(`${String(expected)} を返す`, () => {
+      expect(other && repositoryFullName(other)).toBe(expected)
     })
   })
 })

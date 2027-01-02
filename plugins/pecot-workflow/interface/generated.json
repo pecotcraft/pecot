@@ -2899,7 +2899,7 @@
     {
       "id": "PW-SESSION-START",
       "name": "session_start",
-      "description": "Record the start of work on a branch created with the link-branch operation: the base (.pecot-base), the work directory and the session name",
+      "description": "Record the start of the work on an Issue: the Issue, and the branch and commit the work branch was created from. Replaces the previous record in the worktree, and creates the directory for the check results of the Issue (.pecot/work/<N>)",
       "surfaces": {
         "mcp": {
           "tool": "session_start"
@@ -2913,7 +2913,7 @@
           "base": {
             "type": "string",
             "minLength": 1,
-            "description": "Base branch the branch was created from (base in the link-branch result)"
+            "description": "Base branch the branch was created from, without the remote name (base in the link-branch result)"
           },
           "issue_ref": {
             "type": "string",
@@ -2926,17 +2926,12 @@
           "stacked_on": {
             "type": "string",
             "description": "Prerequisite Issue the branch stacks on (owner/repo/N, stacked_on in the branch_check result; omitted when not stacked)"
-          },
-          "title": {
-            "type": "string",
-            "description": "Title of the work Issue, for the session name"
           }
         },
         "required": [
           "base",
           "issue_ref",
-          "sha",
-          "title"
+          "sha"
         ],
         "additionalProperties": false
       },
@@ -2947,7 +2942,7 @@
           "properties": {
             "repository": {
               "type": "string",
-              "description": "Repository of the branch (owner/repo)"
+              "description": "Repository of the work Issue (owner/repo)"
             },
             "base": {
               "type": "string",
@@ -2964,8 +2959,8 @@
               "description": "Work Issue (owner/repo/N)"
             },
             "workDirectory": {
-              "description": "Absolute path of the work directory (omitted when it could not be created)",
-              "type": "string"
+              "type": "string",
+              "description": "Absolute path of the directory for the check results of the Issue"
             },
             "kind": {
               "type": "string",
@@ -2993,7 +2988,8 @@
               "required": [
                 "repository",
                 "base",
-                "issue"
+                "issue",
+                "workDirectory"
               ]
             },
             {
@@ -3006,7 +3002,7 @@
         },
         "annotations": {
           "readOnlyHint": false,
-          "destructiveHint": false,
+          "destructiveHint": true,
           "idempotentHint": true,
           "openWorldHint": false
         }

@@ -4,9 +4,8 @@
 import { closeSync, mkdirSync, openSync, statSync, unlinkSync, utimesSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
-import { ProjectRootNotFoundError } from '@pecot/workflow-core/domain/errors.js'
 import { pythonStrip } from '@pecot/workflow-core/domain/python-format.js'
-import { FLAG_PECOT_BASE, FLAG_PECOT_SESSION_TITLE, formatBaseRecord, interpretBaseRecord, planWorkTarget, sessionTitleNumber, workDirectoryName } from '@pecot/workflow-core/domain/state.js'
+import { FLAG_PECOT_BASE, FLAG_PECOT_SESSION_TITLE, formatBaseRecord, interpretBaseRecord, sessionTitleNumber } from '@pecot/workflow-core/domain/state.js'
 import type { BaseReading, BaseRecord } from '@pecot/workflow-core/domain/state.js'
 import { OsError, hasErrorCode, isFileNotFound } from '@pecot/workflow-core/infra/os-error.js'
 import { projectRoot, STATE_DIR, WORK_DIR } from '@pecot/workflow-core/infra/paths.js'
@@ -29,22 +28,12 @@ export function getStateDirectory(options: Readonly<StateDirectoryOptions> = {})
 }
 
 /**
-作業ディレクトリ `.pecot/work/<Issue番号>/` を作って返す。
-ブランチを作るとき（session start）に呼ぶ。
-作れないとき（プロジェクトルート不明・OS のエラー）は undefined。作業フロー自体は止めない
+作業ディレクトリ `.pecot/work/<Issue番号>/` を作って、絶対パスを返す。既にあれば、中身を変更しない
 */
-export function ensureWorkDirectory(issueReference: string): string | undefined {
-  const number = workDirectoryName(issueReference)
-  if (number === undefined) return undefined
-  try {
-    const workDirectory = path.join(projectRoot(), WORK_DIR, number)
-    mkdirSync(workDirectory, { recursive: true })
-    return workDirectory
-  }
-  catch (error: unknown) {
-    if (error instanceof ProjectRootNotFoundError || hasErrorCode(error)) return undefined
-    throw error
-  }
+export function ensureWorkDirectory(issueNumber: number): string {
+  const workDirectory = path.join(projectRoot(), WORK_DIR, String(issueNumber))
+  mkdirSync(workDirectory, { recursive: true })
+  return workDirectory
 }
 
 /**
@@ -141,9 +130,8 @@ export function readSessionTitleNumberAt(toplevel: string): number | undefined {
 }
 
 /**
-セッション名のキャッシュ（.pecot-session-title）を書く。
-issueReference の末尾が整数でなければ InvalidValueError で、何も書かない
+作業の Issue の番号を .pecot-session-title に `#<番号>` の形で書く
 */
-export function writeSessionTitle(issueReference: string, title: string): void {
-  writeFlag(FLAG_PECOT_SESSION_TITLE, planWorkTarget(issueReference, title))
+export function writeSessionTitle(issueNumber: number): void {
+  writeFlag(FLAG_PECOT_SESSION_TITLE, `#${String(issueNumber)}`)
 }

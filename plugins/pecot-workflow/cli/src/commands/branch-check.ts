@@ -8,14 +8,14 @@ import { displayReference } from '@pecot/workflow-core/domain/readiness.js'
 import type { Prerequisite } from '@pecot/workflow-core/domain/readiness.js'
 import { issueReferenceKey, issueReferenceToCliReference } from '@pecot/workflow-core/domain/reference-parser.js'
 import type { IssueReference } from '@pecot/workflow-core/domain/reference-parser.js'
-import { isSameRepository, repositoryFullName } from '@pecot/workflow-core/domain/repository-resolver.js'
+import { repositoryFullName } from '@pecot/workflow-core/domain/repository-resolver.js'
 import { decideStart } from '@pecot/workflow-core/domain/work-start.js'
 import { defineTool } from '@pecot/workflow-core/commands-shared/command-definition.js'
 import { PROJECT_INPUT } from '@pecot/workflow-core/commands-shared/command-stop.js'
 import { LINK_BRANCH_PARAMS } from '@pecot/workflow-core/commands-shared/github-ops-parameters.js'
 import { createOutput } from '@pecot/workflow-core/commands-shared/output.js'
 import type { Output } from '@pecot/workflow-core/commands-shared/output.js'
-import { resolveCurrentRepository } from '@pecot/workflow-core/commands-shared/repository-match.js'
+import { otherRepository } from '@pecot/workflow-core/commands-shared/repository-match.js'
 import { columnNames, configFor, developmentBranchOf, missingDevelopBranchHint, parseReads, READ_BLOCKED_BY, READ_BRANCH_PULL_REQUESTS, READ_ISSUES, READ_PROJECT_FIELDS, READ_PULL_REQUESTS, undecidedText, boardShapeOf, issueText, unreadProblem } from './check-reads.js'
 import type { ParsedReads } from './check-reads.js'
 import { CHECK_RESULT_SHAPE } from './check-result.js'
@@ -58,12 +58,12 @@ type CheckOutput = z.input<typeof BRANCH_CHECK_OUTPUT>
 
 // directory（省けばセッションのディレクトリ）の git remote が Issue のリポと違えば、ブランチを作る前に止める
 function repositoryMismatch(target: IssueReference): CheckProblem | undefined {
-  const resolved = resolveCurrentRepository(process.cwd())
-  if (resolved?.source !== 'current-git' || isSameRepository(resolved.repository, target.repository)) return undefined
+  const other = otherRepository(process.cwd(), target.repository)
+  if (other === undefined) return undefined
   return {
     field: 'repo',
     code: 'repository-mismatch',
-    message: `the repository of the work Issue (${repositoryFullName(target.repository)}) differs from the git remote of the directory (${repositoryFullName(resolved.repository)})\ncall branch_check with directory: <path of a clone of ${repositoryFullName(target.repository)}>`,
+    message: `the repository of the work Issue (${repositoryFullName(target.repository)}) differs from the git remote of the directory (${repositoryFullName(other)})\ncall branch_check with directory: <path of a clone of ${repositoryFullName(target.repository)}>`,
   }
 }
 

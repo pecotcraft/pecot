@@ -1,57 +1,16 @@
-// フック状態の規則（フラグ名・セッション名・作業ディレクトリ名）。ファイルの読み書きは infra/state-store.ts が行う。
+// フック状態の規則（フラグ名と、フラグファイルの内容の形）。ファイルの読み書きは infra/state-store.ts が行う。
 
-import { InvalidValueError } from './errors.js'
-import { parsePythonInteger, pythonRightStrip, pythonStrip, pythonStringRepr, truncateCodePoints } from './python-format.js'
 import { createIssueReference, issueReferenceToString } from './reference-parser.js'
 import type { IssueReference } from './reference-parser.js'
 import { createRepositoryReference } from './repository-resolver.js'
 
 // フラグファイル名
-// 作業中の Issue の番号と題。session start が書き、session finish が、次の Issue の記録を残すかの判定に使う
+// 作業中の Issue の番号。古い版は、番号の後に題も書く。session start が書き、session finish が、次の Issue の記録を残すかの判定に使う
 export const FLAG_PECOT_SESSION_TITLE = '.pecot-session-title'
 // 着手のときに選んだ base（ブランチ・位置・スタック先の Issue）。session start が書き、session finish が消す
 export const FLAG_PECOT_BASE = '.pecot-base'
 // 衝突で止まったスタックし直しの途中の記録。pr restack が書き、続行か取りやめで消す
 export const FLAG_PECOT_RESTACK = '.pecot-restack'
-export const SESSION_TITLE_MAX_CHARS = 40
-const ISSUE_TYPE_PREFIX_PATTERN = /^\[(?:Task|Bug|Epic)\]\s*/u
-
-/**
-セッション名 `#<番号> <Issue タイトル>` を組み立てる。
-先頭の種別接頭辞（`[Task]` 等）を落とし、全体を SESSION_TITLE_MAX_CHARS 文字（コードポイント）で切る。
-タイトルが空なら `#<番号>` だけにする
-*/
-export function formatSessionTitle(issueNumber: number, title: string): string {
-  const body = pythonStrip(title.replace(ISSUE_TYPE_PREFIX_PATTERN, ''))
-  const name = body === '' ? `#${String(issueNumber)}` : `#${String(issueNumber)} ${body}`
-  return pythonRightStrip(truncateCodePoints(name, SESSION_TITLE_MAX_CHARS))
-}
-
-function lastSegment(issueReference: string): string {
-  let end = issueReference.length
-  while (end > 0 && issueReference.charAt(end - 1) === '/') end -= 1
-  const trimmed = issueReference.slice(0, end)
-  return trimmed.slice(trimmed.lastIndexOf('/') + 1)
-}
-
-/**
-作業ディレクトリ `.pecot/work/<Issue番号>/` の番号。参照（`owner/repo/N` または `N`）の末尾が ASCII の数字でなければ undefined。
-`.pecot/work` の直下は Issue 番号の数字だけにする規約のため、全角数字などは通さない
-*/
-export function workDirectoryName(issueReference: string): string | undefined {
-  const number = lastSegment(issueReference)
-  return /^\d+$/u.test(number) ? number : undefined
-}
-
-/**
-作業対象のセッション名（.pecot-session-title に書く内容）を決める。参照の末尾が整数でなければ InvalidValueError
-*/
-export function planWorkTarget(issueReference: string, title: string): string {
-  const text = lastSegment(issueReference)
-  const number = parsePythonInteger(text)
-  if (number === undefined) throw new InvalidValueError(`invalid literal for int() with base 10: ${pythonStringRepr(text)}`)
-  return formatSessionTitle(number, title)
-}
 
 export interface BaseRecord {
   readonly branch: string

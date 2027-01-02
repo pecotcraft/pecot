@@ -98,7 +98,7 @@ describe('session_show', () => {
     rmSync(path.join(repository, STATE_DIRECTORY, '.pecot-base'))
     const outcome = await whenStep('session_show を呼ぶ', show)
     await thenStep('理由と記録する方法が warnings に入る', () => {
-      expect(outcome.structured['warnings']).toEqual([`cannot confirm the branch that the work on ${branch} started from: .pecot-base has no record\n  baseBranch is the develop branch; to record the branch the work started from, call session_start with issue_ref: ${issue}, base: <BRANCH>, sha: <COMMIT>, title: <TITLE>`])
+      expect(outcome.structured['warnings']).toEqual([`cannot confirm the branch that the work on ${branch} started from: .pecot-base has no record\n  baseBranch is the develop branch; to record the branch the work started from, call session_start with issue_ref: ${issue}, base: <BRANCH>, sha: <COMMIT>`])
     })
   })
 
