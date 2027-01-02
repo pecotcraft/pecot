@@ -1,6 +1,6 @@
 // 今の git remote からリポジトリを読む。
-import { readCurrentGitRemote } from '../domain/repository-resolver.js'
-import type { ResolvedRepository, UnreadableRemote } from '../domain/repository-resolver.js'
+import { isSameRepository, readCurrentGitRemote } from '../domain/repository-resolver.js'
+import type { RepositoryReference, ResolvedRepository, UnreadableRemote } from '../domain/repository-resolver.js'
 import { gitRunnerFor } from '../infra/git.js'
 
 /**
@@ -16,4 +16,12 @@ export function readCurrentRepository(cwd: string): ResolvedRepository | Unreada
 export function resolveCurrentRepository(cwd: string): ResolvedRepository | undefined {
   const current = readCurrentRepository(cwd)
   return current?.source === 'unreadable-remote' ? undefined : current
+}
+
+/**
+今の git remote のリポジトリが target と異なれば、そのリポジトリ。同じか、今の git remote からリポジトリを読めなければ undefined
+*/
+export function otherRepository(cwd: string, target: RepositoryReference): RepositoryReference | undefined {
+  const current = resolveCurrentRepository(cwd)
+  return current === undefined || isSameRepository(current.repository, target) ? undefined : current.repository
 }

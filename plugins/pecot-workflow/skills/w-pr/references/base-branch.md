@@ -21,7 +21,7 @@ Step 1 で、`session_show` の結果に `baseBranch` が無いときと、作�
    1. `issue_dependency_read`（`get_blocked_by`）で、作業中の Issue の前提の Issue を読む。前提の Issue ごとに、`list_pull_requests`（`state: all`）から、head のブランチ名が `/<前提の Issue の番号>` で終わる PR を探す
    2. PR の head を `git fetch origin refs/pull/<PR の番号>/head` で取得し、`git merge-base HEAD FETCH_HEAD` を実行する。マージの後に head のブランチが削除されていても、この ref は残る
    3. `git merge-base --is-ancestor <merge-base> origin/<開発ブランチ>` の終了コードが 1 なら、その PR のブランチから作業を開始したと判定する。この条件を満たす PR が 2 件以上あれば、`git log --oneline <merge-base>..HEAD` の commit が最も少ない PR に決める
-3. `issue_read`（`get`）で作業中の Issue の題を読み、`session_start` に `issue_ref`・`title` と、1 で決めた値を渡す
+3. `session_start` に、作業中の Issue の `issue_ref` と、1 で決めた値を渡す
 4. 前提の PR がマージ済みなら、[案内された操作の実行](#案内された操作の実行) の 1 と 2 のとおりに、変更をコミットしてから `pr_restack` でスタックし直す
 5. `session_show` をもう一度呼び出し、`baseBranch` を読む。無ければ、[案内された操作の実行](#案内された操作の実行) に進む
 

@@ -1,12 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { explains } from '../../../tests/_helpers/explains.js'
 import { testFeature } from '../../../tests/_helpers/test-feature.js'
-import { givenStepSync, outcomeOf, replay, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
+import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 
-import { InvalidValueError } from '../errors.js'
 import { createIssueReference } from '../reference-parser.js'
 import { createRepositoryReference } from '../repository-resolver.js'
-import { splitCodePoints } from '../python-format.js'
 import {
   baseRecordOf,
   FLAG_PECOT_BASE,
@@ -16,11 +14,7 @@ import {
   interpretRestackProgress,
   interpretBaseRecord,
   FLAG_PECOT_SESSION_TITLE,
-  formatSessionTitle,
-  planWorkTarget,
-  SESSION_TITLE_MAX_CHARS,
   sessionTitleNumber,
-  workDirectoryName,
 } from '../state.js'
 import type { BaseReading, BaseRecord } from '../state.js'
 
@@ -33,158 +27,6 @@ describe('フラグ名', () => {
     const flag = whenStepSync('セッション名のフラグのファイル名を読む', () => FLAG_PECOT_SESSION_TITLE)
     thenStepSync('期待するファイル名と一致する', () => {
       expect([flag]).toEqual([name])
-    })
-  })
-})
-
-describe('formatSessionTitle', () => {
-  it('先頭の種別接頭辞 [Task] を落として「#番号 タイトル」にする', async () => {
-    await explains('セッション名を作成する関数のテストです。タイトルの先頭の種別接頭辞 `[Task]` を取り除き、`#12 題名` の形式になることを確認します。')
-    const title = givenStepSync('先頭に種別接頭辞 [Task] を持つタイトルと、番号 12 がある', () => '[Task] 題名')
-    const sessionTitle = whenStepSync('セッション名を作成する', () => formatSessionTitle(12, title))
-    thenStepSync('接頭辞を取り除いた「#12 題名」を返す', () => {
-      expect(sessionTitle).toBe('#12 題名')
-    })
-  })
-
-  it('全体を 40 文字で切る', async () => {
-    await explains('セッション名の長さの上限のテストです。50 文字のタイトルを渡した場合に、全体が 40 文字に切り詰められることを確認します。')
-    const title = givenStepSync('50 文字のタイトルと、番号 1253 がある', () => 'あ'.repeat(50))
-    const result = whenStepSync('セッション名を作成する', () => formatSessionTitle(1253, title))
-    thenStepSync('全体を 40 文字に切り詰めて返す', () => {
-      expect(result).toBe(`#1253 ${'あ'.repeat(SESSION_TITLE_MAX_CHARS - '#1253 '.length)}`)
-      expect(result).toHaveLength(SESSION_TITLE_MAX_CHARS)
-    })
-  })
-
-  it('ちょうど 40 文字なら切らない', async () => {
-    await explains('セッション名の長さの上限のテストです。全体がちょうど 40 文字の場合に、タイトルが切り詰められずに残ることを確認します。')
-    const title = givenStepSync('全体がちょうど 40 文字になるタイトルと、番号 1253 がある', () => 'あ'.repeat(SESSION_TITLE_MAX_CHARS - '#1253 '.length))
-    const sessionTitle = whenStepSync('セッション名を作成する', () => formatSessionTitle(1253, title))
-    thenStepSync('タイトルを切り詰めずに返す', () => {
-      expect(sessionTitle).toBe(`#1253 ${title}`)
-    })
-  })
-
-  it('切った位置が空白なら末尾の空白を落とす', async () => {
-    await explains('セッション名を切り詰める位置のテストです。切り詰めた位置が空白の場合に、末尾の空白が取り除かれることを確認します。')
-    const title = givenStepSync('切り詰める位置が空白になるタイトルと、番号 1253 がある', () => `${'あ'.repeat(33)} ${'い'.repeat(10)}`)
-    const sessionTitle = whenStepSync('セッション名を作成する', () => formatSessionTitle(1253, title))
-    thenStepSync('末尾の空白を取り除いて返す', () => {
-      expect(sessionTitle).toBe(`#1253 ${'あ'.repeat(33)}`)
-    })
-  })
-
-  it('[Task]/[Bug]/[Epic] 以外の先頭の [...] は残す', async () => {
-    await explains('セッション名から取り除く接頭辞のテストです。`[Task]`・`[Bug]`・`[Epic]` は取り除かれ、`[pecot-visual]` のようなそれ以外の接頭辞は残ることを確認します。')
-    const kept = givenStepSync('先頭に接頭辞 [pecot-visual] を持つタイトルがある', () => '[pecot-visual] 修正')
-    const removed = givenStepSync('先頭に接頭辞 [Epic] を持つタイトルがある', () => '[Epic] 親')
-    const keptTitle = whenStepSync('接頭辞 [pecot-visual] のタイトルでセッション名を作成する', () => formatSessionTitle(9, kept))
-    const removedTitle = whenStepSync('接頭辞 [Epic] のタイトルでセッション名を作成する', () => formatSessionTitle(9, removed))
-    thenStepSync('[pecot-visual] は残し、[Epic] は取り除く', () => {
-      expect(keptTitle).toBe('#9 [pecot-visual] 修正')
-      expect(removedTitle).toBe('#9 親')
-    })
-  })
-
-  it('タイトルが空、もしくは接頭辞のみなら、セッション名は番号になる', async () => {
-    await explains('セッション名を作成する関数のテストです。タイトルが空の場合と接頭辞だけの場合に、セッション名が `#7` のように番号だけになることを確認します。')
-    const empty = givenStepSync('空のタイトルがある', () => '')
-    const prefixOnly = givenStepSync('接頭辞 [Bug] だけのタイトルがある', () => '[Bug]   ')
-    const emptyTitle = whenStepSync('空のタイトルでセッション名を作成する', () => formatSessionTitle(7, empty))
-    const prefixOnlyTitle = whenStepSync('接頭辞だけのタイトルでセッション名を作成する', () => formatSessionTitle(7, prefixOnly))
-    thenStepSync('どちらも番号だけのセッション名を返す', () => {
-      expect(emptyTitle).toBe('#7')
-      expect(prefixOnlyTitle).toBe('#7')
-    })
-  })
-
-  it('絵文字はコードポイント 1 つとして数える（Python の len と同じ）', async () => {
-    await explains('セッション名を切り詰める際の文字の数え方のテストです。絵文字 60 個のタイトルを渡した場合に、絵文字を 1 文字として数え（Python の `len` と同じ）、40 文字に切り詰められることを確認します。')
-    const title = givenStepSync('絵文字 60 個のタイトルがある', () => '\u{1F600}'.repeat(60))
-    const result = whenStepSync('セッション名を作成する', () => formatSessionTitle(1, title))
-    thenStepSync('絵文字を 1 文字として数え、40 文字に切り詰めて返す', () => {
-      expect(splitCodePoints(result)).toHaveLength(SESSION_TITLE_MAX_CHARS)
-    })
-  })
-})
-
-describe('workDirectoryName', () => {
-  it('owner/repo/N 形式の参照を渡すと、末尾の番号を返す', async () => {
-    await explains('作業ディレクトリ名を求める関数のテストです。`owner/repo/N` の形式の参照を渡した場合に、末尾の番号を返すことを確認します。')
-    const reference = givenStepSync('owner/repo/N 形式の参照 acme-labs/aist-plugin/655 がある', () => 'acme-labs/aist-plugin/655')
-    const name = whenStepSync('作業ディレクトリ名を求める', () => workDirectoryName(reference))
-    thenStepSync('末尾の番号を返す', () => {
-      expect(name).toBe('655')
-    })
-  })
-
-  it('番号だけを渡すと、その番号を返す', async () => {
-    await explains('作業ディレクトリ名を求める関数のテストです。番号だけを渡した場合に、その番号をそのまま返すことを確認します。')
-    const reference = givenStepSync('番号だけの参照 42 がある', () => '42')
-    const name = whenStepSync('作業ディレクトリ名を求める', () => workDirectoryName(reference))
-    thenStepSync('その番号をそのまま返す', () => {
-      expect(name).toBe('42')
-    })
-  })
-
-  it('参照の末尾にスラッシュが続く場合は、無視して番号を返す', async () => {
-    await explains('作業ディレクトリ名を求める関数のテストです。参照の末尾にスラッシュが続く場合に、スラッシュを無視して番号を返すことを確認します。')
-    const reference = givenStepSync('末尾にスラッシュを持つ参照 o/r/7// がある', () => 'o/r/7//')
-    const name = whenStepSync('作業ディレクトリ名を求める', () => workDirectoryName(reference))
-    thenStepSync('スラッシュを無視して番号を返す', () => {
-      expect(name).toBe('7')
-    })
-  })
-
-  it('全角数字などの ASCII 以外の数字は通さない（.pecot/work の直下は Issue 番号の数字だけ）', async () => {
-    await explains('作業ディレクトリ名を求める関数のテストです。全角数字など ASCII 以外の数字を渡した場合に、`.pecot/work` の直下に使えない値として `undefined` を返すことを確認します。')
-    const fullWidth = givenStepSync('全角数字の番号を持つ参照がある', () => 'o/r/\u{FF11}\u{FF12}')
-    const arabicIndic = givenStepSync('アラビア・インド数字の番号だけの参照がある', () => '\u{663}')
-    const fullWidthName = whenStepSync('全角数字の参照で作業ディレクトリ名を求める', () => workDirectoryName(fullWidth))
-    const arabicIndicName = whenStepSync('アラビア・インド数字の参照で作業ディレクトリ名を求める', () => workDirectoryName(arabicIndic))
-    thenStepSync('どちらも使えない値として返さない', () => {
-      expect(fullWidthName).toBeUndefined()
-      expect(arabicIndicName).toBeUndefined()
-    })
-  })
-
-  it('末尾が番号でない参照を渡すと、undefined を返す', async () => {
-    await explains('作業ディレクトリ名を求める関数のテストです。末尾が番号でない参照を渡した場合に、`undefined` を返すことを確認します。')
-    const reference = givenStepSync('末尾に番号を持たない参照 not-a-ref がある', () => 'not-a-ref')
-    const name = whenStepSync('作業ディレクトリ名を求める', () => workDirectoryName(reference))
-    thenStepSync('何も返さない', () => {
-      expect(name).toBeUndefined()
-    })
-  })
-})
-
-describe('planWorkTarget', () => {
-  it('参照とタイトルを渡すと、#番号 タイトル の形のセッション名を返す', async () => {
-    await explains('着手対象からセッション名を作成する関数のテストです。参照とタイトルを渡した場合に、`#1253 題名` の形式のセッション名を返すことを確認します。')
-    const reference = givenStepSync('参照 acme-labs/aist-plugin/1253 と、タイトル [Task] 題名 がある', () => 'acme-labs/aist-plugin/1253')
-    const sessionTitle = whenStepSync('着手対象からセッション名を作成する', () => planWorkTarget(reference, '[Task] 題名'))
-    thenStepSync('「#1253 題名」の形のセッション名を返す', () => {
-      expect(sessionTitle).toBe('#1253 題名')
-    })
-  })
-
-  it('タイトルが空の場合は、番号だけのセッション名を返す', async () => {
-    await explains('着手対象からセッション名を作成する関数のテストです。タイトルが空の場合に、`#5` のように番号だけのセッション名を返すことを確認します。')
-    const reference = givenStepSync('参照 owner/repo/5 と、空のタイトルがある', () => 'owner/repo/5')
-    const sessionTitle = whenStepSync('着手対象からセッション名を作成する', () => planWorkTarget(reference, ''))
-    thenStepSync('番号だけのセッション名を返す', () => {
-      expect(sessionTitle).toBe('#5')
-    })
-  })
-
-  it('番号が数字でない場合は、Python の int() と同じ文の InvalidValueError が発生する', async () => {
-    await explains('着手対象からセッション名を作成する関数のテストです。番号が数字でない場合に、`InvalidValueError` が発生し、メッセージが Python の `int()` と同じ文になることを確認します。')
-    const reference = givenStepSync('番号の部分に数字以外を持つ参照 owner/repo/abc がある', () => 'owner/repo/abc')
-    const outcome = whenStepSync('着手対象からセッション名を作成する', () => outcomeOf(() => planWorkTarget(reference, '題名')))
-    thenStepSync('Python の int() と同じ文の InvalidValueError を発生させる', () => {
-      expect(() => replay(outcome)).toThrow(InvalidValueError)
-      expect(() => replay(outcome)).toThrow('invalid literal for int() with base 10: \'abc\'')
     })
   })
 })

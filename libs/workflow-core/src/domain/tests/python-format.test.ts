@@ -18,7 +18,6 @@ import {
   pythonStringRepr,
   pythonTypeName,
   splitCodePoints,
-  truncateCodePoints,
 } from '../python-format.js'
 import type { JsonValue } from '../python-format.js'
 
@@ -190,17 +189,13 @@ describe('pythonStrip', () => {
   })
 })
 
-describe('splitCodePoints / truncateCodePoints', () => {
-  it('絵文字を 1 文字として数え、切り取る位置もずれない', async () => {
-    await explains('文字列をコードポイント単位で扱う、`splitCodePoints` と `truncateCodePoints` のテストです。絵文字を含む文字列の場合に、絵文字を 1 文字として分割し、指定した文字数で切り取っても、絵文字の途中で切れないことを確認します。')
-    const texts = givenStepSync('絵文字を含む文字列が 2 つある', () => ({ mixed: 'a\u{1F600}b', emojis: '\u{1F600}\u{1F600}\u{1F600}' }))
-    const results = whenStepSync('1 つは分割し、もう 1 つは 2 文字に切り取る', () => ({
-      split: splitCodePoints(texts.mixed),
-      truncated: truncateCodePoints(texts.emojis, 2),
-    }))
-    thenStepSync('絵文字を 1 文字として扱い、途中で切らない', () => {
-      expect(results.split).toEqual(['a', '\u{1F600}', 'b'])
-      expect(results.truncated).toBe('\u{1F600}\u{1F600}')
+describe('splitCodePoints', () => {
+  it('絵文字を 1 文字として分割する', async () => {
+    await explains('文字列をコードポイント単位で扱う `splitCodePoints` のテストです。絵文字を含む文字列の場合に、絵文字を 1 文字として分割することを確認します。')
+    const text = givenStepSync('絵文字を含む文字列がある', () => 'a\u{1F600}b')
+    const characters = whenStepSync('文字列を分割する', () => splitCodePoints(text))
+    thenStepSync('絵文字を 1 文字として分割する', () => {
+      expect(characters).toEqual(['a', '\u{1F600}', 'b'])
     })
   })
 })

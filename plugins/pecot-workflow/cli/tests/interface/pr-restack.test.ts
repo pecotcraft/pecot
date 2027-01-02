@@ -798,7 +798,7 @@ describe('pr_restack', () => {
         thenStepSync('記録の案内が返り、ブランチの位置は変わらない', () => {
           expect(outcome.structured).toStrictEqual({
             kind: 'not-ready',
-            detail: `cannot confirm the branch that the work on ${UPPER} started from: .pecot-base has no record\n  to record the branch the work started from, call session_start with issue_ref: "acme/demo/12", base: <BRANCH>, sha: <COMMIT>, title: <TITLE>`,
+            detail: `cannot confirm the branch that the work on ${UPPER} started from: .pecot-base has no record\n  to record the branch the work started from, call session_start with issue_ref: "acme/demo/12", base: <BRANCH>, sha: <COMMIT>`,
           })
           expect(head(workspace)).toBe(before)
         })

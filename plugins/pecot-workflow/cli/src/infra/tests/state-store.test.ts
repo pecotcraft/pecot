@@ -6,9 +6,10 @@ import { describe, expect, it } from 'vitest'
 
 import { explains } from '../../../tests/_helpers/explains.js'
 import { testFeature } from '../../../tests/_helpers/test-feature.js'
+import { outcomeOf, replay } from '../../../../../../tools/living-docs/src/vitest/outcome.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 
-import { InvalidValueError, ProjectRootNotFoundError } from '@pecot/workflow-core/domain/errors.js'
+import { ProjectRootNotFoundError } from '@pecot/workflow-core/domain/errors.js'
 import { createIssueReference } from '@pecot/workflow-core/domain/reference-parser.js'
 import { createRepositoryReference } from '@pecot/workflow-core/domain/repository-resolver.js'
 import { setEnvironment, useIsolatedEnvironment } from '../../../../../../libs/workflow-core/tests/_helpers/environment.js'
@@ -244,151 +245,74 @@ describe('writeFlag / readFlag', () => {
 })
 
 describe('ensureWorkDirectory', () => {
-  it('owner/repo/N の形式の参照から、.pecot/work/N を作成して返す', async () => {
-    await explains('作業ディレクトリを作成する `ensureWorkDirectory` のテストです。`acme-labs/aist-plugin/655` を指定した場合に、`.pecot/work/655` を作成してそのパスを返すことを確認します。')
+  it('Issue の番号の作業ディレクトリ .pecot/work/N を作成して返す', async () => {
+    await explains('作業ディレクトリを作成する `ensureWorkDirectory` のテストです。番号 `655` を指定した場合に、`.pecot/work/655` を作成してそのパスを返すことを確認します。')
     const root = givenStepSync('プロジェクトがある', () => useProject())
-    const result = whenStepSync('参照 acme-labs/aist-plugin/655 で作業ディレクトリを作成する', () => ensureWorkDirectory('acme-labs/aist-plugin/655'))
+    const result = whenStepSync('番号 655 の作業ディレクトリを作成する', () => ensureWorkDirectory(655))
     thenStepSync('.pecot/work/655 が作成され、そのパスが返る', () => {
       expect(result).toBe(path.join(root, '.pecot', 'work', '655'))
-      expect(existsSync(path.join(root, '.pecot', 'work', '655'))).toBe(true)
+      expect(existsSync(result)).toBe(true)
     })
   })
 
-  it('番号だけを指定した場合でも、作業ディレクトリを作成できる', async () => {
-    await explains('作業ディレクトリを作成する `ensureWorkDirectory` のテストです。番号だけ（`42`）を指定した場合に、`.pecot/work/42` のパスを返すことを確認します。')
-    const root = givenStepSync('プロジェクトがある', () => useProject())
-    const result = whenStepSync('番号だけで作業ディレクトリを作成する', () => ensureWorkDirectory('42'))
-    thenStepSync('.pecot/work/42 のパスが返る', () => {
-      expect(result).toBe(path.join(root, '.pecot', 'work', '42'))
+  it('作業ディレクトリが既に存在する場合は、中のファイルを残してパスを返す', async () => {
+    await explains('作業ディレクトリを作成する `ensureWorkDirectory` のテストです。ファイルのある `.pecot/work/655` が既に存在する場合に、例外が発生せず、ファイルを残してそのパスを返すことを確認します。')
+    const file = givenStepSync('ファイルのある .pecot/work/655 を持つプロジェクトがある', () => {
+      const directory = path.join(useProject(), '.pecot', 'work', '655')
+      mkdirSync(directory, { recursive: true })
+      writeFileSync(path.join(directory, 'keep'), 'x')
+      return path.join(directory, 'keep')
+    })
+    const result = whenStepSync('作業ディレクトリを作成する', () => ensureWorkDirectory(655))
+    thenStepSync('ファイルが残り、そのパスが返る', () => {
+      expect(result).toBe(path.dirname(file))
+      expect(readFileSync(file, 'utf8')).toBe('x')
     })
   })
 
-  it('作業ディレクトリが既に存在する場合でも、例外が発生しない', async () => {
-    await explains('作業ディレクトリを作成する `ensureWorkDirectory` のテストです。`.pecot/work/655` が既に存在する場合でも、例外が発生せずにそのパスを返すことを確認します。')
-    const root = givenStepSync('作業ディレクトリ .pecot/work/655 が既に存在するプロジェクトがある', () => {
+  it('作業ディレクトリを作成できない場合（work がファイルの場合）は、原因の例外を送出する', async () => {
+    await explains('作業ディレクトリを作成する `ensureWorkDirectory` のテストです。`.pecot/work` がファイルとして存在し、ディレクトリを作成できない場合に、作成できないパスを持つ例外を送出することを確認します。')
+    const root = givenStepSync('.pecot/work がファイルとして存在するプロジェクトがある', () => {
       const created = useProject()
-      mkdirSync(path.join(created, '.pecot', 'work', '655'), { recursive: true })
+      mkdirSync(path.join(created, '.pecot'), { recursive: true })
+      writeFileSync(path.join(created, '.pecot', 'work'), 'file')
       return created
     })
-    const result = whenStepSync('作業ディレクトリを作成する', () => ensureWorkDirectory('acme-labs/aist-plugin/655'))
-    thenStepSync('例外が発生せず、そのパスが返る', () => {
-      expect(result).toBe(path.join(root, '.pecot', 'work', '655'))
+    const outcome = whenStepSync('作業ディレクトリを作成する', () => outcomeOf(() => ensureWorkDirectory(1)))
+    thenStepSync('作成できないパスを持つ例外が送出される', () => {
+      expect(() => replay(outcome)).toThrow(path.join(root, '.pecot', 'work', '1'))
     })
   })
 
-  it('全角数字の番号の場合は、undefined を返し、作業ディレクトリを作成しない', async () => {
-    await explains('作業ディレクトリを作成する `ensureWorkDirectory` のテストです。番号が全角数字の `o/r/１２` を指定した場合に、`undefined` を返し、`.pecot/work` を作成しないことを確認します。')
-    const root = givenStepSync('プロジェクトがある', () => useProject())
-    const result = whenStepSync('全角数字の番号で作業ディレクトリを作成する', () => ensureWorkDirectory('o/r/\u{FF11}\u{FF12}'))
-    thenStepSync('undefined が返り、.pecot/work が作成されない', () => {
-      expect(result).toBeUndefined()
-      expect(existsSync(path.join(root, '.pecot', 'work'))).toBe(false)
-    })
-  })
-
-  it('末尾が番号ではない参照の場合は、undefined を返し、作業ディレクトリを作成しない', async () => {
-    await explains('作業ディレクトリを作成する `ensureWorkDirectory` のテストです。末尾が番号でない `not-a-ref` を指定した場合に、`undefined` を返し、`.pecot/work` を作成しないことを確認します。')
-    const root = givenStepSync('プロジェクトがある', () => useProject())
-    const result = whenStepSync('番号でない参照で作業ディレクトリを作成する', () => ensureWorkDirectory('not-a-ref'))
-    thenStepSync('undefined が返り、.pecot/work が作成されない', () => {
-      expect(result).toBeUndefined()
-      expect(existsSync(path.join(root, '.pecot', 'work'))).toBe(false)
-    })
-  })
-
-  it('プロジェクトルートが不明な場合でも、例外が発生せず undefined を返す', async () => {
-    await explains('作業ディレクトリを作成する `ensureWorkDirectory` のテストです。プロジェクトルートを特定できないディレクトリで実行した場合に、例外が発生せず `undefined` を返すことを確認します。')
+  it('プロジェクトルートを特定できない場合は、ProjectRootNotFoundError を送出する', async () => {
+    await explains('作業ディレクトリを作成する `ensureWorkDirectory` のテストです。プロジェクトルートを特定できないディレクトリで実行した場合に、`ProjectRootNotFoundError` を送出することを確認します。')
     const outside = givenStepSync('プロジェクトルートを特定できないディレクトリがある', () => makeTemporaryDirectory())
     const previous = process.cwd()
-    const result = whenStepSync('そのディレクトリで作業ディレクトリを作成する', () => {
+    const outcome = whenStepSync('そのディレクトリで作業ディレクトリを作成する', () => {
       process.chdir(outside)
       try {
-        return ensureWorkDirectory('acme-labs/aist-plugin/655')
+        return outcomeOf(() => ensureWorkDirectory(655))
       }
       finally {
         process.chdir(previous)
       }
     })
-    thenStepSync('例外が発生せず、undefined が返る', () => {
-      expect(result).toBeUndefined()
-    })
-  })
-
-  it('作業ディレクトリを作成できない場合（work がファイルの場合）は、undefined を返す', async () => {
-    await explains('作業ディレクトリを作成する `ensureWorkDirectory` のテストです。`.pecot/work` がファイルとして存在し、ディレクトリを作成できない場合に、`undefined` を返すことを確認します。')
-    givenStepSync('.pecot/work がファイルとして存在するプロジェクトがある', () => {
-      const root = useProject()
-      mkdirSync(path.join(root, '.pecot'), { recursive: true })
-      writeFileSync(path.join(root, '.pecot', 'work'), 'file')
-    })
-    const result = whenStepSync('作業ディレクトリを作成する', () => ensureWorkDirectory('o/r/1'))
-    thenStepSync('結果が undefined になっている', () => {
-      expect(result).toBeUndefined()
+    thenStepSync('ProjectRootNotFoundError が送出される', () => {
+      expect(() => replay(outcome)).toThrow(ProjectRootNotFoundError)
     })
   })
 })
 
 describe('writeSessionTitle', () => {
-  it('.pecot-session-title だけを書き込む', async () => {
-    await explains('セッション名を書き込む `writeSessionTitle` のテストです。`[Task] 題名` を指定した場合に、`.pecot/state` の中は `.pecot-session-title` だけが作成され、内容が `#1253 題名` になることを確認します。')
+  it('作業の Issue の番号を、.pecot-session-title だけに書き込む', async () => {
+    await explains('作業の Issue の番号を書き込む `writeSessionTitle` のテストです。番号 `1253` を指定した場合に、`.pecot/state` の中は `.pecot-session-title` だけが作成され、内容が `#1253` になることを確認します。')
     const stateDirectory = givenStepSync('プロジェクトがある', () => path.join(useProject(), '.pecot', 'state'))
-    whenStepSync('セッション名を書き込む', () => {
-      writeSessionTitle('acme-labs/aist-plugin/1253', '[Task] 題名')
+    whenStepSync('番号を書き込む', () => {
+      writeSessionTitle(1253)
     })
-    thenStepSync('.pecot-session-title だけが作成され、内容が #1253 題名 になっている', () => {
+    thenStepSync('.pecot-session-title だけが作成され、内容が #1253 になっている', () => {
       expect(readdirSync(stateDirectory)).toEqual(['.pecot-session-title'])
-      expect(readFileSync(path.join(stateDirectory, '.pecot-session-title'), 'utf8')).toBe('#1253 題名')
-    })
-  })
-
-  it('タイトルを取得できなかった場合は、番号だけのセッション名にする', async () => {
-    await explains('セッション名を書き込む `writeSessionTitle` のテストです。タイトルが空文字列の場合に、`.pecot-session-title` の内容が `#5` になることを確認します。')
-    const root = givenStepSync('プロジェクトがある', () => useProject())
-    whenStepSync('空のタイトルでセッション名を書き込む', () => {
-      writeSessionTitle('owner/repo/5', '')
-    })
-    thenStepSync('.pecot-session-title の内容が #5 になっている', () => {
-      expect(readFileSync(path.join(root, '.pecot', 'state', '.pecot-session-title'), 'utf8')).toBe('#5')
-    })
-  })
-
-  it('番号が数字ではない場合は、InvalidValueError を送出し、何も書き込まない', async () => {
-    await explains('セッション名を書き込む `writeSessionTitle` のテストです。番号が `abc` の場合に、`InvalidValueError` が発生し、`.pecot/state` にファイルが作成されないことを確認します。')
-    const stateDirectory = givenStepSync('プロジェクトがある', () => path.join(useProject(), '.pecot', 'state'))
-    const error = whenStepSync('数字でない番号でセッション名を書き込む', () => {
-      try {
-        writeSessionTitle('owner/repo/abc', '題名')
-      }
-      catch (error_: unknown) {
-        return error_
-      }
-      return
-    })
-    thenStepSync('InvalidValueError が発生し、何も書き込まれない', () => {
-      expect(error).toBeInstanceOf(InvalidValueError)
-      expect(!existsSync(stateDirectory) || readdirSync(stateDirectory).length === 0).toBe(true)
-    })
-  })
-
-  it('プロジェクトルートを特定できない場合は、ProjectRootNotFoundError を送出する', async () => {
-    await explains('セッション名を書き込む `writeSessionTitle` のテストです。プロジェクトルートを特定できないディレクトリで実行した場合に、`ProjectRootNotFoundError` が発生することを確認します。')
-    const outside = givenStepSync('プロジェクトルートを特定できないディレクトリがある', () => makeTemporaryDirectory())
-    const previous = process.cwd()
-    const error = whenStepSync('そのディレクトリでセッション名を書き込む', () => {
-      process.chdir(outside)
-      try {
-        writeSessionTitle('o/r/1', 't')
-      }
-      catch (error_: unknown) {
-        return error_
-      }
-      finally {
-        process.chdir(previous)
-      }
-      return
-    })
-    thenStepSync('ProjectRootNotFoundError が発生する', () => {
-      expect(error).toBeInstanceOf(ProjectRootNotFoundError)
+      expect(readFileSync(path.join(stateDirectory, '.pecot-session-title'), 'utf8')).toBe('#1253')
     })
   })
 })

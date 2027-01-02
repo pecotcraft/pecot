@@ -69,7 +69,7 @@ Issue の進行の状態を、利用者が確認するボードに反映でき�
    3. remote にあるか、commit が 1 つ以上あれば、利用者に示して止まる
    4. どちらも無ければ、手元のブランチを削除し（そのブランチにいれば、先に `git switch --detach`）、`git fetch --prune origin` を実行する
 4. [Actions でブランチを作る](#actions-でブランチを作る) の手順で、ブランチを作る。`github-not-found` が返ったら、利用者に示して止まり、1 からやり直す
-5. `session_start` に、`issue_ref` と Issue の題（`title`）を渡す。4 の結果の `base`・`sha` と、`branch_check` が返した `stacked_on` も渡す
+5. `session_start` に、`issue_ref` と、4 の結果の `base`・`sha` と、`branch_check` が返した `stacked_on` を渡す
 6. [ステータスを変更する](#ステータスを変更する) の手順で、カードを `Active` へ動かす
 
 commit と push は、Issue に紐づくブランチで行う。push は、最初の工程の承認のカードに push するブランチを書き、その承認を得てから行う。
