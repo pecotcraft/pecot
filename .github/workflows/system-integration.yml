@@ -271,6 +271,7 @@ jobs:
           path: |
             .githooks/test-results/*/cucumber-messages/messages.ndjson
             libs/*/test-results/*/cucumber-messages/messages.ndjson
+            packages/*/test-results/*/cucumber-messages/messages.ndjson
             tools/*/test-results/*/cucumber-messages/messages.ndjson
             plugins/*/test-results/*/cucumber-messages/messages.ndjson
           retention-days: 30

@@ -14,7 +14,7 @@ Claude Code 向けプラグインの monorepo（nx workspace）。1 ディレク
 | `plugins/pecot-coordinator` | claude.ai のプロジェクトの coordinator が Issue を割り振るスキル | `pecot-coordinator` | `test-skills` / `test-features-eval` / `eval-records` |
 | `libs/text-rules` | テキスト規則ライブラリ（pecot-visual への同梱と root フックが使う） | `text-rules` | `test-lib` / `test-features` |
 | `libs/workflow-core` | pecot-workflow と Actions の処理が共有するコード（pecot-workflow への同梱が使う） | `workflow-core` | `test-lib` / `test-features` |
-| `libs/actions` | 利用者のリポのワークフローが `uses:` で呼ぶ GitHub Actions の action のソース。AI と無関係に動く。build した `dist` と `action.yml`、pecot-actions のワークフローは、ルートの `actions/` に置く。action と pecot-actions のワークフローの `.feature` は `features/` に配置する | `pecot-actions` | `test-lib` / `test-features` / `test-features-github` |
+| `packages/pecot-actions` | 利用者のリポのワークフローが `uses:` で呼ぶ GitHub Actions の action と、利用者に配布する pecot-actions のワークフロー。AI と無関係に動く。action の `action.yml` と、build した `dist` は `<処理>/`、ワークフローは `workflows/`、`.feature` は `features/` に配置する | `pecot-actions` | `test-lib` / `test-features` / `test-features-github` |
 | `tools/ci` | CI・リリース・テストレポート・ドキュメントサイトの処理と、そのテスト。リリースの処理には、nx release で project ごとにバージョンを更新する処理（`VersionActions`）と、dependabot の PR の commit から version plan を生成する処理を含む。配布しない | `ci` | `test-nx-cache` / `test-nx-affected` / `test-lib` / `test-features` / `test-features-github` / `test-features-aws` / `test-repo` |
 | `tools/docs-site` | ドキュメントサイト（Sphinx）と、サイトに掲載するインタフェース定義書の形式・検証、`.feature` の要件の収集（`interface-spec` コマンド）。配布しない | `docs-site` | `test-lib` / `test-features` |
 | `tools/ja-writing` | japanese-writing スキルの規則の textlint のプリセット。リポのルートの `.textlintrc.json` が有効にする。配布しない | `ja-writing` | `test-lib` / `test-features` |
@@ -34,7 +34,7 @@ Claude Code 向けプラグインの monorepo（nx workspace）。1 ディレク
     | `release` | npm に公開するスクリプト |
     | `features` | `.feature` のシナリオ。外の環境につなぐ target は、末尾につなぐ先の名前を追加する（`test-features-github`・`test-features-aws`・`test-features-eval`） |
     | `assets` | プラグインの `assets/` |
-    | `lib` | `libs/` と `tools/` の project の処理 |
+    | `lib` | `libs/`・`packages/`・`tools/` の project の処理 |
 
   - 7 つの分類に入らない target は、ci の `test-nx-cache`・`test-nx-affected`・`test-repo` の 3 つだけにする。この 3 つは増やさない
     - `test-repo` の対象は、どの project にも属さない設定（ワークフロー・devcontainer・ルートの設定ファイル）
@@ -44,9 +44,9 @@ Claude Code 向けプラグインの monorepo（nx workspace）。1 ディレク
 - CI と hook は、テストスイートの名前を列挙して `nx affected` で要求する。名前は、`.githooks/src/nx-lanes.sh` が project.json から集める
 - lint は pecot-visual・pecot-workflow が `lint-*` の target に分かれる。docs-site は `lint`・`lint-defs`、ほかは `lint` 1 つ
   - pecot-actions は `lint` に加えて `lint-dist`・`lint-workflows`・`lint-interface` を持つ
-    - `lint-dist` は、commit した `actions/<処理>/dist` が、build し直したものと同じかを確かめる
-    - `lint-workflows` は、pecot-workflow が利用者に配布する写しが、`actions/workflows/` のワークフローと同じかを確かめる
-    - `lint-interface` は、`libs/actions/interface/generated.json` が、`action.yml` から作成し直したものと同じかを確かめる
+    - `lint-dist` は、commit した `packages/pecot-actions/<処理>/dist` が、build し直したものと同じかを確かめる
+    - `lint-workflows` は、pecot-workflow が利用者に配布する写しが、`packages/pecot-actions/workflows/` のワークフローと同じかを確かめる
+    - `lint-interface` は、`packages/pecot-actions/interface/generated.json` が、`action.yml` から作成し直したものと同じかを確かめる
 - `docs-site` の `docs` は、定義書の HTML を作る target で、ci でも `nx affected` でも動かない。ドキュメントサイトを作る `pages-build.yml` だけが動かす
 
 ## プラグイン製品としての前提

@@ -162,7 +162,7 @@ test("dependencies の宣言は、group の path の前方一致で plan の対�
       declarations: {
         commander: [decl("plugins/pecot-tools/cli/package.json", "dependencies")],
         zod: [decl("libs/text-rules/package.json", "optionalDependencies")],
-        "@actions/core": [decl("libs/actions/package.json", "dependencies")],
+        "@actions/core": [decl("packages/pecot-actions/package.json", "dependencies")],
       },
     });
     return { ctx };
@@ -355,10 +355,10 @@ test("pecot-visual の配布物の dev 依存から届く indirect は作る", a
 });
 
 test("actions の本番の依存から届く indirect は pecot-actions に作り、dev の依存からだけなら作らない", async () => {
-  await explains("pnpm の間接依存から plan の対象を決める `resolveGroups` のテストです。lock の importer `libs/actions` の本番の依存から届く間接依存は pecot-actions を対象とし、開発用の依存からだけ届くものは開発用として外すことを確認します。");
+  await explains("pnpm の間接依存から plan の対象を決める `resolveGroups` のテストです。lock の importer `packages/pecot-actions` の本番の依存から届く間接依存は、pecot-actions を対象とします。開発用の依存からだけ届くものは、開発用として外すことを確認します。");
   const { ctx } = givenStepSync("actions の本番の依存と開発用の依存から届く依存の lock を持つ文脈がある", () => {
     const lock = lockOf(
-      { "libs/actions": { dependencies: { "@actions/core": dep("3.0.1") }, devDependencies: { rollup: dep("4.68.8") } } },
+      { "packages/pecot-actions": { dependencies: { "@actions/core": dep("3.0.1") }, devDependencies: { rollup: dep("4.68.8") } } },
       {
         "@actions/core@3.0.1": { dependencies: { "@actions/http-client": "4.0.1" } },
         "@actions/http-client@4.0.1": { dependencies: { undici: "6.29.1" } },
@@ -1031,19 +1031,19 @@ test("--check: merge queue の squash に plan が無ければ 1", async () => {
   });
 });
 
-// pecot-actions は依存を actions/<処理>/dist に同梱して commit する。
+// pecot-actions は依存を packages/pecot-actions/<処理>/dist に同梱して commit する。
 const actionsPackage = (core, rollup) =>
   pkg({ name: "@pecot/actions", dependencies: { "@actions/core": core }, devDependencies: { rollup } });
 
 test("actions の dependencies を上げた commit から、pecot-actions の plan を作る", async () => {
-  await explains("pecot-actions の依存を扱う `main` のテストです。`libs/actions/package.json` の `dependencies` を更新した commit で、`pecot-actions: patch` の plan を作成することを確認します。");
+  await explains("pecot-actions の依存を扱う `main` のテストです。`package.json` の `dependencies` を更新した commit で、`pecot-actions: patch` の plan を作成することを確認します。");
   const { dir } = givenStepSync("actions の dependencies を上げた commit を持つ一時のリポがある", () => {
     const dir = makeRepo();
     onTestFinished(() => fs.rmSync(dir, { recursive: true, force: true }));
-    commit(dir, { "libs/actions/package.json": actionsPackage("^3.0.1", "^4.68.8") }, "chore: init");
+    commit(dir, { "packages/pecot-actions/package.json": actionsPackage("^3.0.1", "^4.68.8") }, "chore: init");
     commit(
       dir,
-      { "libs/actions/package.json": actionsPackage("^3.1.0", "^4.68.8") },
+      { "packages/pecot-actions/package.json": actionsPackage("^3.1.0", "^4.68.8") },
       `build(repo): bump @actions/core in / (#70)\n\n${dependabotBody("@actions/core", "3.1.0", "direct:production", "3.0.1")}\n`,
     );
     return { dir };
@@ -1061,20 +1061,20 @@ test("actions の dependencies を上げた commit から、pecot-actions の pl
 const rollupBumpRepo = (pr) => {
   const dir = makeRepo();
   onTestFinished(() => fs.rmSync(dir, { recursive: true, force: true }));
-  commit(dir, { "libs/actions/package.json": actionsPackage("^3.0.1", "^4.68.8"), "actions/x/dist/index.js": "a\n" }, "chore: init");
+  commit(dir, { "packages/pecot-actions/package.json": actionsPackage("^3.0.1", "^4.68.8"), "packages/pecot-actions/x/dist/index.js": "a\n" }, "chore: init");
   commit(
     dir,
-    { "libs/actions/package.json": actionsPackage("^3.0.1", "^4.69.0") },
+    { "packages/pecot-actions/package.json": actionsPackage("^3.0.1", "^4.69.0") },
     `build(repo): bump rollup in / (#${pr})\n\n${dependabotBody("rollup", "4.69.0", "direct:development", "4.68.8")}\n`,
   );
   return dir;
 };
 
 test("--check: 範囲で actions の dist が変わっても pecot-actions の plan があれば 0", async () => {
-  await explains("`--check` と dist のテストです。範囲の commit で `actions/*/dist` が変わっても pecot-actions の plan がある場合は、終了コード 0 で終了することを確認します。");
+  await explains("`--check` と dist のテストです。範囲の commit で `packages/pecot-actions/*/dist` が変わっても pecot-actions の plan がある場合は、終了コード 0 で終了することを確認します。");
   const { dir } = givenStepSync("dist が変わり plan を足した範囲を持つ一時のリポがある", () => {
     const dir = rollupBumpRepo(72);
-    commit(dir, { "actions/x/dist/index.js": "b\n" }, "chore(repo): dist を作り直す");
+    commit(dir, { "packages/pecot-actions/x/dist/index.js": "b\n" }, "chore(repo): dist を作り直す");
     commit(dir, { ".nx/version-plans/72-dependabot-deps.md": "---\npecot-actions: patch\n---\n\n`rollup` を更新。\n" }, "chore(repo): plan");
     return { dir };
   });
@@ -1089,13 +1089,13 @@ test("dist が変わり actions に届く依存が無いときは、範囲の更
   const { dir } = givenStepSync("dist が変わり actions に届く依存が無い一時のリポがある", () => {
     const dir = makeRepo();
     onTestFinished(() => fs.rmSync(dir, { recursive: true, force: true }));
-    commit(dir, { "package.json": pkg({ name: "root", devDependencies: { rollup: "^4.68.8" } }), "actions/x/dist/index.js": "a\n" }, "chore: init");
+    commit(dir, { "package.json": pkg({ name: "root", devDependencies: { rollup: "^4.68.8" } }), "packages/pecot-actions/x/dist/index.js": "a\n" }, "chore: init");
     commit(
       dir,
       { "package.json": pkg({ name: "root", devDependencies: { rollup: "^4.69.0" } }) },
       `build(repo): bump rollup in / (#73)\n\n${dependabotBody("rollup", "4.69.0", "direct:development", "4.68.8")}\n`,
     );
-    writeFiles(dir, { "actions/x/dist/index.js": "b\n" });
+    writeFiles(dir, { "packages/pecot-actions/x/dist/index.js": "b\n" });
     return { dir };
   });
   const result = await whenStep("PR を通す", () => runPr(dir, 73));
@@ -1143,7 +1143,7 @@ const PINS_PLAN_BODY = [
   "`anthropics/claude-code-action` を 1.0.278 から 1.0.290 に更新。",
 ].join("\n");
 const TEMPLATE_FILES = (version) => ({
-  "actions/workflows/pecot-review.yml": `uses: anthropics/claude-code-action@${version}\n`,
+  "packages/pecot-actions/workflows/pecot-review.yml": `uses: anthropics/claude-code-action@${version}\n`,
   "plugins/pecot-workflow/cli/workflows/pecot-review.yml": `uses: anthropics/claude-code-action@${version}\n`,
 });
 
@@ -1156,7 +1156,7 @@ function pinsRepo() {
 }
 
 test("--check: ワークフローが変わった github-actions の範囲で、plan が無ければ 1", async () => {
-  await explains("`--check` とワークフローのテストです。dependabot の github-actions の更新の範囲で、`actions/workflows` とプラグインの pecot-actions のワークフローの写しが変わったとします。pecot-actions と pecot-workflow の plan がない場合は、変わったパスを添えて終了コード 1 で終了することを確認します。");
+  await explains("`--check` とワークフローのテストです。dependabot の github-actions の更新の範囲で、`packages/pecot-actions/workflows` と、プラグインにある写しが変わったとします。pecot-actions と pecot-workflow の plan がない場合は、変わったパスを添えて終了コード 1 で終了することを確認します。");
   const { dir } = givenStepSync("ワークフローの版を書き写した範囲を持つ一時のリポがある", () => {
     const dir = pinsRepo();
     commit(dir, TEMPLATE_FILES("v1.0.290"), "chore(repo): ワークフローの版を書き写す");
@@ -1166,7 +1166,7 @@ test("--check: ワークフローが変わった github-actions の範囲で、p
   thenStepSync("変わったパスを添えて 1 で終わる", () => {
     assert.equal(missing.code, 1);
     const errors = missing.errors.join("\n");
-    assert.match(errors, /pecot-actions の version plan がありません（actions\/workflows が変わっています）/);
+    assert.match(errors, /pecot-actions の version plan がありません（packages\/pecot-actions\/workflows が変わっています）/);
     assert.match(errors, /pecot-workflow の version plan がありません（plugins\/pecot-workflow\/cli\/workflows が変わっています）/);
   });
 });
@@ -1190,12 +1190,12 @@ test("--check: ワークフローが変わった github-actions の範囲でも�
 });
 
 test("--check: dependabot の commit が無い範囲では、dist が変わっていても plan を求めない", async () => {
-  await explains("`--check` と dist のテストです。範囲に dependabot の commit がない場合は、`actions/*/dist` が変わっていても plan を求めず、終了コード 0 で終了することを確認します。");
+  await explains("`--check` と dist のテストです。範囲に dependabot の commit がない場合は、action の `dist` が変わっていても plan を求めず、終了コード 0 で終了することを確認します。");
   const { dir } = givenStepSync("dependabot の commit を持たず dist が変わった一時のリポがある", () => {
     const dir = makeRepo();
     onTestFinished(() => fs.rmSync(dir, { recursive: true, force: true }));
-    commit(dir, { "actions/x/dist/index.js": "a\n" }, "chore: init");
-    commit(dir, { "actions/x/dist/index.js": "b\n" }, "fix(actions): dist を作り直す");
+    commit(dir, { "packages/pecot-actions/x/dist/index.js": "a\n" }, "chore: init");
+    commit(dir, { "packages/pecot-actions/x/dist/index.js": "b\n" }, "fix(actions): dist を作り直す");
     return { dir };
   });
   const result = await whenStep("--check を実行する", () => run(dir, ["--check", "--base", "HEAD~1"]));

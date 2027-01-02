@@ -518,13 +518,15 @@ Sample
 def test_workflow_pages_show_requirements_only_when_present(
     tmp_path: Path, capfd: pytest.CaptureFixture[str]
 ) -> None:
-    """`actions/workflows/` に 2 つのワークフローがあり、1 つだけに要件がある状態でビルドした場合のテストです。要件のあるページにだけ「機能要件」の見出しと表が表示され、ファイルの無くなったワークフローのページが削除されることを確認します。"""
+    """`packages/pecot-actions/workflows/` に 2 つのワークフローがあり、1 つだけに要件がある状態でビルドした場合のテストです。要件のあるページにだけ「機能要件」の見出しと表が表示され、ファイルの無くなったワークフローのページが削除されることを確認します。"""
     with given_step("要件のあるワークフローと無いワークフローと、古いワークフローのページがある"):
         root = tmp_path / "repo"
         shutil.copytree(FIXTURES / "repo", root)
-        (root / "actions" / "workflows").mkdir(parents=True)
+        (root / "packages" / "pecot-actions" / "workflows").mkdir(parents=True)
         for name in ("with-rule", "without-rule"):
-            (root / "actions" / "workflows" / f"{name}.yml").write_text("", encoding="utf-8")
+            (root / "packages" / "pecot-actions" / "workflows" / f"{name}.yml").write_text(
+                "", encoding="utf-8"
+            )
         pages = tmp_path / "src" / "_generated" / "pecot-actions-workflows"
         pages.mkdir(parents=True)
         (pages / "gone.rst").write_text("Gone\n====\n", encoding="utf-8")
@@ -766,9 +768,11 @@ def test_workflow_page_and_index_show_the_description(
     with given_step("説明文のあるワークフローと無いワークフローがある"):
         root = tmp_path / "repo"
         shutil.copytree(FIXTURES / "repo", root)
-        (root / "actions" / "workflows").mkdir(parents=True)
+        (root / "packages" / "pecot-actions" / "workflows").mkdir(parents=True)
         for name in ("with-text", "without-text"):
-            (root / "actions" / "workflows" / f"{name}.yml").write_text("", encoding="utf-8")
+            (root / "packages" / "pecot-actions" / "workflows" / f"{name}.yml").write_text(
+                "", encoding="utf-8"
+            )
         files = {"index.rst": WORKFLOWS_INDEX}
     with when_step("Sphinx でドキュメントをビルドする"):
         built = build(
@@ -1745,7 +1749,7 @@ def test_failures_table_has_two_columns_and_is_the_last_section() -> None:
 def _action_entry(**extra: Any) -> dict[str, Any]:
     """action の面だけを持つ項目。extra に action の outputs などを足す。"""
     return {
-        "surfaces": {"action": {"path": "actions/sample-run"}},
+        "surfaces": {"action": {"path": "packages/pecot-actions/sample-run"}},
         "input": {
             "type": "object",
             "properties": {"token": {"type": "string"}, "dry-run": {"type": "string"}},
@@ -1782,7 +1786,7 @@ def test_action_examples_are_workflow_steps() -> None:
     with then_step("使用例がワークフローの step の YAML になる"):
         examples = "\n".join(sections["使用例"])
         assert ".. code-block:: yaml" in examples
-        assert "- uses: pecotcraft/pecot/actions/sample-run@<ref>" in examples
+        assert "- uses: pecotcraft/pecot/packages/pecot-actions/sample-run@<ref>" in examples
         assert "token: ${{ secrets.T }}" in examples
 
 

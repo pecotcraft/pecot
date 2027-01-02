@@ -46,7 +46,7 @@ const workflow = parse(template) as Workflow
 const sync: Job = workflow.jobs['sync'] ?? { steps: [] }
 const finish: Job = workflow.jobs['finish'] ?? { steps: [] }
 const steps = sync.steps
-const PECOT_ACTION = /^pecotcraft\/pecot\/actions\/([a-z-]+)@pecot-actions\/v\d+\.\d+\.\d+$/
+const PECOT_ACTION = /^pecotcraft\/pecot\/(?:packages\/pecot-)?actions\/([a-z-]+)@pecot-actions\/v\d+\.\d+\.\d+$/
 const tokenCondition = '(vars.PECOT_WORKFLOW_APP_CLIENT_ID != \'\' || vars.PECOT_BOARD_SYNC_USE_PAT == \'true\')'
 const finishStep = finish.steps.find(step => PECOT_ACTION.exec(step.uses ?? '')?.[1] === 'session-finish') ?? {}
 const syncStep = steps.find(step => PECOT_ACTION.exec(step.uses ?? '')?.[1] === 'board-sync') ?? {}

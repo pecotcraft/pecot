@@ -10,7 +10,10 @@
       "!{projectRoot}/**/*.test.*",
       "!{projectRoot}/test-levels.txt",
       "!{projectRoot}/dist/**/*",
-      "!{projectRoot}/build/**/*"
+      "!{projectRoot}/build/**/*",
+      "!{projectRoot}/workflows/**/*",
+      "!{projectRoot}/*/action.yml",
+      "!{projectRoot}/*/dist/**/*"
     ],
     "sharedGlobals": [
       "{workspaceRoot}/nx.json",
@@ -76,8 +79,7 @@
       {"runtime": "node -p \"require('nx/package.json').version\""},
       "{workspaceRoot}/.nxignore",
       "{workspaceRoot}/.gitignore",
-      "{workspaceRoot}/actions/.gitignore",
-      "{workspaceRoot}/libs/actions/.gitignore",
+      "{workspaceRoot}/packages/pecot-actions/.gitignore",
       "{workspaceRoot}/tools/docs-site/.gitignore",
       "{workspaceRoot}/tools/living-docs/.gitignore",
       "{workspaceRoot}/libs/text-rules/.gitignore",
@@ -92,8 +94,10 @@
       "{workspaceRoot}/pnpm-workspace.yaml",
       "{workspaceRoot}/plugins/**/project.json",
       "{workspaceRoot}/libs/**/project.json",
+      "{workspaceRoot}/packages/**/project.json",
       "{workspaceRoot}/tools/**/project.json",
       "{workspaceRoot}/libs/*/package.json",
+      "{workspaceRoot}/packages/*/package.json",
       "{workspaceRoot}/tools/*/package.json",
       "{workspaceRoot}/.githooks/package.json",
       "{workspaceRoot}/plugins/*/package.json",
@@ -312,7 +316,7 @@
           "currentVersionResolver": "disk"
         },
         "changelog": {
-          "file": "libs/actions/CHANGELOG.md",
+          "file": "packages/pecot-actions/CHANGELOG.md",
           "createRelease": "github"
         }
       }
@@ -342,9 +346,9 @@
         "plugins/*/cli/src/pnpm-lib.sh",
         "plugins/*/cli/src/pm-guard-lib.sh",
         "plugins/*/interface/**",
-        "libs/actions/interface/**",
-        "libs/actions/bin/export-interface.ts",
-        "libs/actions/eslint.config.js",
+        "packages/pecot-actions/interface/**",
+        "packages/pecot-actions/bin/export-interface.ts",
+        "packages/pecot-actions/eslint.config.js",
         "plugins/*/cli*/bin/export-interface.ts",
         "plugins/*/cli/eslint.config.js",
         "plugins/pecot-coordinator/eslint.config.js",

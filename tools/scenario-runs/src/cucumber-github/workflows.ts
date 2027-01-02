@@ -258,8 +258,8 @@ function useWorkingTreeMarketplace(text: string, step: string, sha: string): str
 }
 
 function workingTreeTemplate(name: string, sha: string): string {
-  const source = readFileSync(path.join(REPO_ROOT, 'actions', 'workflows', `${name}.yml`), 'utf8')
-  const pinned = source.replaceAll(/(pecotcraft\/pecot\/actions\/[\w-]+)@pecot-actions\/v[\d.]+/g, (_match, action: string) => `${action}@${sha}`)
+  const source = readFileSync(path.join(REPO_ROOT, 'packages', 'pecot-actions', 'workflows', `${name}.yml`), 'utf8')
+  const pinned = source.replaceAll(/(pecotcraft\/pecot\/)(?:packages\/pecot-)?(actions\/[\w-]+)@pecot-actions\/v[\d.]+/g, (_match, repository: string, action: string) => `${repository}packages/pecot-${action}@${sha}`)
   // handoff は pecot の action を呼ばず、プラグインだけを作業ツリーから読む
   if (pinned === source && name !== 'pecot-handoff') throw new Error(`${name}.yml に、版の付いた pecot の action の行がありません`)
   if (name === 'pecot-review') return useWorkingTreeMarketplace(pinned, 'Review', sha)
@@ -907,7 +907,7 @@ const CHECK_OUTPUT = 'check-the-pr.output'
 
 // pecot-review.yml の job の step の run を、runner と同じ環境変数で実行する
 function runReviewStep(world: AssertWorld, step: string, environment: Readonly<Record<string, string>>): void {
-  const workflow: unknown = parse(readFileSync(path.join(REPO_ROOT, 'actions', 'workflows', 'pecot-review.yml'), 'utf8'))
+  const workflow: unknown = parse(readFileSync(path.join(REPO_ROOT, 'packages', 'pecot-actions', 'workflows', 'pecot-review.yml'), 'utf8'))
   const found = arrayIn(valueAt(workflow, 'jobs.review.steps'), 'steps').find(entry => valueAt(entry, 'name') === step)
   const script = valueAt(found, 'run')
   if (typeof script !== 'string') throw new TypeError(`pecot-review.yml に、run のある ${step} の step がありません`)
@@ -958,7 +958,7 @@ function runReviewFinish(world: AssertWorld, since: string): void {
   const inputs = { 'token': token, 'pr': String(numberOf(world, 'pr')), 'job-status': 'success', 'review-outcome': 'success', 'review-conclusion': 'success', 'review-has-token': 'true', since }
   const variables = Object.fromEntries(Object.entries(inputs).map(([name, value]) => [`INPUT_${name.toUpperCase()}`, value]))
   const run = { GITHUB_REPOSITORY: sandboxOf(world).repo, GITHUB_SERVER_URL: 'https://github.com', GITHUB_RUN_ID: stateOf(world).requestId, GITHUB_RUN_ATTEMPT: '1' }
-  execFileSync(process.execPath, [path.join(REPO_ROOT, 'actions', 'review-finish', 'dist', 'index.mjs')], { env: { ...process.env, ...run, ...variables }, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
+  execFileSync(process.execPath, [path.join(REPO_ROOT, 'packages', 'pecot-actions', 'review-finish', 'dist', 'index.mjs')], { env: { ...process.env, ...run, ...variables }, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
 }
 
 When('自動レビューが指摘の一覧を投稿せずに成功し、review-finish が 2 回実行される', function (this: AssertWorld) {

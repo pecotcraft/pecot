@@ -121,17 +121,18 @@ def _roots() -> dict[str, str]:
     return {project: root for (project, _), (root, _) in _test_targets().items()}
 
 
-@allure.title("`project.json` の収集結果に、置き場所の 4 種類がすべて含まれる")
+@allure.title("`project.json` の収集結果に、置き場所の 5 種類がすべて含まれる")
 def test_project_files_include_all_kinds() -> None:
-    """`git ls-files` から `project.json` を集める処理のテストです。`.githooks`・`libs`・`plugins`・`tools` の 4 種類の置き場所が、いずれも収集結果に含まれることを確認します。"""
+    """`git ls-files` から `project.json` を集める処理のテストです。`.githooks`・`libs`・`packages`・`plugins`・`tools` の 5 種類の置き場所が、いずれも収集結果に含まれることを確認します。"""
     with given_step("リポジトリが git で管理するファイルの一覧がある"):
         pass
     with when_step("project.json の一覧を読む"):
-        # 集め方が狭まると、下の突き合わせが抜けに気づかず通るので、置き場所の 4 種類を確かめる。
+        # 集め方が狭まると、下の突き合わせが抜けに気づかず通るので、置き場所の 5 種類を確かめる。
         files = _project_files()
-    with then_step("4 種類の置き場所の project.json がすべて含まれる"):
+    with then_step("5 種類の置き場所の project.json がすべて含まれる"):
         assert ".githooks/project.json" in files
         assert "libs/workflow-core/project.json" in files
+        assert "packages/pecot-actions/project.json" in files
         assert "tools/docs-site/project.json" in files
         assert "plugins/pecot-workflow/project.json" in files
 
@@ -475,6 +476,7 @@ def _declared_system_integration_tests() -> tuple[set[str], set[str]]:
             "--",
             ".githooks/project.json",
             "libs/*/project.json",
+            "packages/*/project.json",
             "tools/*/project.json",
             "plugins/*/project.json",
         ],

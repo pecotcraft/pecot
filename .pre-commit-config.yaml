@@ -124,7 +124,7 @@ repos:
         language: unsupported_script
         pass_filenames: false
         # test_nx_env_inputs.py の走査範囲と、その確認が読む nx.json。未宣言の変数だけを足した push でも確認を起動する (#1225)。
-        files: ^(nx\.json$|(plugins|libs|tools)/.*\.(sh|bats|ts|tsx|mts|cts|mjs|cjs|js|py)$|(plugins|libs|tools)/([^/]+/)*package\.json$|plugins/[^/]+/bin/)
+        files: ^(nx\.json$|(plugins|packages|libs|tools)/.*\.(sh|bats|ts|tsx|mts|cts|mjs|cjs|js|py)$|(plugins|packages|libs|tools)/([^/]+/)*package\.json$|plugins/[^/]+/bin/)
         stages: [pre-push]
 
       - id: nx-affected-tests
@@ -247,10 +247,10 @@ repos:
       # github-markdown-light.css は、上流の配布物のまま同梱する。
       - id: trailing-whitespace
         stages: [pre-commit]
-        exclude: ^actions/[^/]+/dist/|/assets/github-markdown-light\.css$
+        exclude: ^packages/pecot-actions/[^/]+/dist/|/assets/github-markdown-light\.css$
       - id: end-of-file-fixer
         stages: [pre-commit]
-        exclude: ^actions/[^/]+/dist/|/assets/github-markdown-light\.css$
+        exclude: ^packages/pecot-actions/[^/]+/dist/|/assets/github-markdown-light\.css$
       - id: check-yaml
         exclude: (^|/)(pnpm|runtime)-lock\.yaml$
       # pnpm 11 以降の lockfile は package manager 自身の記録と依存の記録の 2 ドキュメント構成のため、

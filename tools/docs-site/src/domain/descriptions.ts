@@ -40,7 +40,7 @@ function describedOf(plugins: readonly PluginInput[], subjects: readonly Subject
   })))
   const workflows = subjects.filter(subject => subject.kind === 'workflow').map((subject) => {
     const owner = plugins.find(plugin => plugin.name === subject.product)?.authored
-    return { name: subject.name, file: `actions/workflows/${subject.name}.yml`, data: owner?.kind === 'ok' ? owner.data : undefined }
+    return { name: subject.name, file: `packages/pecot-actions/workflows/${subject.name}.yml`, data: owner?.kind === 'ok' ? owner.data : undefined }
   })
   // SKILL.md の言語は定義書が決めないので、スキルの説明文の言語は確かめない
   const skills = skillsOf(subjects).map(skill => ({ name: skill.name, file: skillFile(skill), data: undefined }))

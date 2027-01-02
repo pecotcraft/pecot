@@ -18,10 +18,12 @@ import { createRepository, release, stateOf as doctorStateOf } from './workflow-
 
 const WORKFLOWS = path.resolve(import.meta.dirname, '../../../cli/workflows')
 const TAG_SHA = 'c0ffee'.padEnd(40, '0')
-const OLD_ACTION = { version: '3.0.0', sha: '1'.repeat(40) }
+const PREVIOUS_PATH = 'actions/'
+const CURRENT_PATH = 'packages/pecot-actions/'
+const OLD_ACTION = { version: '3.0.0', sha: '1'.repeat(40), path: PREVIOUS_PATH }
 // どのリリースよりも新しい版
-const NEW_ACTION = { version: '999.0.0', sha: '9'.repeat(40) }
-const ACTION_LINE = /^(\s*(?:- )?uses: pecotcraft\/pecot\/actions\/[a-z-]+)@.*$/gmu
+const NEW_ACTION = { version: '999.0.0', sha: '9'.repeat(40), path: CURRENT_PATH }
+const ACTION_LINE = /^(\s*(?:- )?uses: pecotcraft\/pecot\/)((?:packages\/pecot-)?actions\/)([a-z-]+)@.*$/gmu
 const VERSION_LINE = /^(# pecot-workflow-template: \S+) (\d+)$/mu
 const PREPARE_STEP = [
   '      - name: Install dependencies',
@@ -59,8 +61,9 @@ function bundledTag(name: string): string {
   return tag
 }
 
-function withAction(text: string, sha: string, tag: string): string {
-  return text.replaceAll(ACTION_LINE, (_line, use: string) => `${use}@${sha} # ${tag}`)
+// path を省略すると、行のパスを変更しない
+function withAction(text: string, sha: string, tag: string, path?: string): string {
+  return text.replaceAll(ACTION_LINE, (_line, repository: string, current: string, action: string) => `${repository}${path ?? current}${action}@${sha} # ${tag}`)
 }
 
 // workflow_install が、プラグインに同梱されたファイルから作成する内容
@@ -74,7 +77,7 @@ function withOldVersion(text: string): string {
 }
 
 function previousContent(name: string): string {
-  return withOldVersion(withAction(bundledOf(name), OLD_ACTION.sha, `pecot-actions/v${OLD_ACTION.version}`))
+  return withOldVersion(withAction(bundledOf(name), OLD_ACTION.sha, `pecot-actions/v${OLD_ACTION.version}`, OLD_ACTION.path))
 }
 
 function fileOf(world: World, name: string): string {
@@ -142,7 +145,7 @@ Given(/^リポジトリに、(?:利用者が変更していない、)?プラグ�
 })
 
 Given('リポジトリに、前の版の action を使用する `{word}.yml` がある', function (this: World, name: string) {
-  place(this, name, withAction(bundledOf(name), OLD_ACTION.sha, `pecot-actions/v${OLD_ACTION.version}`))
+  place(this, name, withAction(bundledOf(name), OLD_ACTION.sha, `pecot-actions/v${OLD_ACTION.version}`, OLD_ACTION.path))
 })
 
 Given('リポジトリに、版の記載の無い `{word}.yml` がある', function (this: World, name: string) {
@@ -150,11 +153,20 @@ Given('リポジトリに、版の記載の無い `{word}.yml` がある', funct
 })
 
 Given(/^`([\w-]+)\.yml` の action だけが、(?:前の版|3\.0\.0) ?になっている$/u, function (this: World, name: string) {
-  change(this, name, text => withAction(text, OLD_ACTION.sha, `pecot-actions/v${OLD_ACTION.version}`))
+  change(this, name, text => withAction(text, OLD_ACTION.sha, `pecot-actions/v${OLD_ACTION.version}`, OLD_ACTION.path))
 })
 
 Given('Dependabot が、`{word}.yml` の action を、プラグインより新しい版に更新している', function (this: World, name: string) {
-  change(this, name, text => withAction(text, NEW_ACTION.sha, `pecot-actions/v${NEW_ACTION.version}`))
+  change(this, name, text => withAction(text, NEW_ACTION.sha, `pecot-actions/v${NEW_ACTION.version}`, NEW_ACTION.path))
+})
+
+Given(/^(?:既定のブランチ|リポジトリ)に、`actions\/` の action の (\d+\.\d+\.\d+) を指定した `([\w-]+)\.yml` がある$/u, function (this: World, version: string, name: string) {
+  place(this, name, withAction(bundledOf(name), OLD_ACTION.sha, `pecot-actions/v${version}`, PREVIOUS_PATH))
+})
+
+// Dependabot は、SHA とコメントのバージョンを更新し、パスを変更しない
+Given(/^Dependabot が、`([\w-]+)\.yml` の action のバージョンだけを (\d+\.\d+\.\d+) に更新した$/u, function (this: World, name: string, version: string) {
+  change(this, name, text => withAction(text, NEW_ACTION.sha, `pecot-actions/v${version}`))
 })
 
 Given('レビューの準備の記入欄に、依存をインストールする step がある', function (this: World) {

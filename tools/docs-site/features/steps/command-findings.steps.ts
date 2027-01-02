@@ -112,12 +112,12 @@ Given(literal('`issue_quick` の `.feature` に、説明文が無い'), function
 
 Given(literal('pecot-actions に、ワークフロー `pecot-sample` がある'), function (this: RequirementsWorld) {
   copyValid(this, true)
-  writeText(this.directory, 'actions/workflows/pecot-sample.yml', 'name: pecot-sample\n')
+  writeText(this.directory, 'packages/pecot-actions/workflows/pecot-sample.yml', 'name: pecot-sample\n')
   track(this)
 })
 
 Given(literal('pecot-actions に、`pecot-sample` の `.feature` が無い'), function (this: RequirementsWorld) {
-  assert.ok(!existsSync(path.join(this.directory, 'libs/actions/features/pecot-sample.feature')))
+  assert.ok(!existsSync(path.join(this.directory, 'packages/pecot-actions/features/pecot-sample.feature')))
 })
 
 const SAMPLE_SKILL = 'plugins/pecot-workflow/skills/w-sample/SKILL.md'

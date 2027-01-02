@@ -9,7 +9,7 @@ import { givenStepSync, thenStepSync, whenStepSync } from '../../living-docs/src
 
 const SUBJECTS: readonly Subject[] = [
   { kind: 'product', product: 'pecot-tools', name: 'pecot-tools', label: 'product', root: 'plugins/pecot-tools' },
-  { kind: 'product', product: 'pecot-actions', name: 'pecot-actions', label: 'product', root: 'libs/actions' },
+  { kind: 'product', product: 'pecot-actions', name: 'pecot-actions', label: 'product', root: 'packages/pecot-actions' },
   { kind: 'item', product: 'pecot-tools', name: 'aws_s3_ls', label: 'MCP tool' },
   { kind: 'project', product: 'libs-parent', name: 'libs-parent', label: 'project', root: 'libs' },
   { kind: 'project', product: 'text-rules', name: 'text-rules', label: 'project', root: 'libs/text-rules' },
@@ -130,10 +130,10 @@ describe('buildRequirements', () => {
   })
 
   it('主題の名前でない Feature の要件は、`.feature` を配置した製品の主題にし、Feature の名前を残す', async () => {
-    await explains('`.feature` の Rule から要件を集める `buildRequirements` のテストです。Feature の名前が、製品・MCP のツール・Action・スキル・ワークフローのどの名前でもない場合を扱います。要件の主題が `.feature` を配置した製品になり、Feature の名前が要件に残ることを確認します。`plugins/pecot-tools/` と `libs/actions/` の 2 つの置き場で確認します。')
-    const files = givenStepSync('主題の名前でない Feature の Rule が、plugins/pecot-tools/ と libs/actions/ にある', () => [
+    await explains('`.feature` の Rule から要件を集める `buildRequirements` のテストです。Feature の名前が、製品・MCP のツール・Action・スキル・ワークフローのどの名前でもない場合を扱います。要件の主題が `.feature` を配置した製品になり、Feature の名前が要件に残ることを確認します。`plugins/pecot-tools/` と `packages/pecot-actions/` の 2 つの置き場で確認します。')
+    const files = givenStepSync('主題の名前でない Feature の Rule が、plugins/pecot-tools/ と packages/pecot-actions/ にある', () => [
       file('plugins/pecot-tools/features/a.feature', ['@req-a-003'], '例外処理'),
-      file('libs/actions/features/b.feature', ['@req-b-001'], '処理タイミング'),
+      file('packages/pecot-actions/features/b.feature', ['@req-b-001'], '処理タイミング'),
     ])
     const result = whenStepSync('要件を集める', () => buildRequirements(files, SUBJECTS))
     thenStepSync('主題が pecot-tools と pecot-actions の製品になり、問題を返さない', () => {
@@ -204,7 +204,7 @@ describe('buildRequirements', () => {
   it('テストレベルのタグがどこにも無いシナリオは、テストレベルを空の文字列にする', async () => {
     await explains('`.feature` の Rule から要件を集める `buildRequirements` のテストです。Scenario・Rule・Feature のどれにもテストレベルのタグが無い場合に、テストレベルが空の文字列、eval が偽になることを確認します。')
     const files = givenStepSync('テストレベルのタグの無いシナリオがある', (): FeatureFile[] => [{
-      path: 'libs/actions/features/a.feature',
+      path: 'packages/pecot-actions/features/a.feature',
       document: { feature: { name: 'pecot-tools', description: '', tags: [], children: [{ rule: { name: 'Rule', location: { line: 2 }, tags: [tag('@req-a-001', 1)], children: [{ scenario: { name: 'S', tags: [] } }] } }] } },
     }])
     const result = whenStepSync('要件を集める', () => buildRequirements(files, SUBJECTS))

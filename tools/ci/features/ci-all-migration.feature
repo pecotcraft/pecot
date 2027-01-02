@@ -220,7 +220,7 @@ Feature: 移行
       And text-rules の `package.json` のほかの項目が変わらない
 
   @CI-ALL-MIGRATION-008
-  Rule: pecot-actions をリリースすると、利用者に配布するワークフローが参照する action のバージョンが、リリースしたバージョンになる
+  Rule: リリースは、pecot-actions のバージョンを更新すると、利用者に配布するワークフローが参照する action を、リリースしたバージョンに更新する
 
     @system-integration @CI-ALL-MIGRATION-008-001
     Scenario: 3.0.0 の pecot-actions を minor でリリースすると、利用者に配布するワークフローが参照する action を 3.1.0 に更新する
@@ -238,6 +238,14 @@ Feature: 移行
       And main に、pecot-actions を minor に指定した version plan がある
       When 開発者が、本番のリリースを開始する
       Then 別のワークフローが、action の 3.0.0-next.1 を参照したままになる
+
+    @system-integration @CI-ALL-MIGRATION-008-003
+    Scenario: 4.0.2 の pecot-actions を major でリリースすると、配布するワークフローの action を `packages/pecot-actions/` の 5.0.0 に更新する
+      Given pecot-actions のバージョンが、4.0.2 になっている
+      And 利用者に配布するワークフローが、`actions/` の action の 4.0.2 を参照している
+      And main に、pecot-actions を major に指定した version plan がある
+      When 開発者が、本番のリリースを開始する
+      Then 利用者に配布するワークフローが、`packages/pecot-actions/` の action の 5.0.0 を参照する
 
   @CI-ALL-MIGRATION-009
   Rule: 配布物が依存するライブラリをリリースすると、ライブラリに依存する配布物のバージョンも、配布物の version plan が無くても、同じリリースで patch のバージョンに更新する

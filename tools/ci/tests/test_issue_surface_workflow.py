@@ -113,13 +113,13 @@ def test_checkout_does_not_persist_credentials() -> None:
     "比べの step は、このリポの tracker-sync を issue-surface で呼び、写しのパスと dry-run と App のトークンを渡す"
 )
 def test_compare_step_uses_tracker_sync_with_issue_surface() -> None:
-    """比べの step のテストです。`./actions/tracker-sync` を `source: issue-surface` で呼び出し、写しのパス・`dry-run` の入力・App のトークンを渡すことを確認します。"""
+    """比べの step のテストです。`tracker-sync` の action を `source: issue-surface` で呼び出し、写しのパス・`dry-run` の入力・App のトークンを渡すことを確認します。"""
     with given_step("issue-surface-drift.yml のワークフローのファイルがある"):
         pass
     with when_step("比べの step を読む"):
         step = _step(_COMPARE)
     with then_step("uses と with の値を確かめる"):
-        assert step["uses"] == "./actions/tracker-sync"
+        assert step["uses"] == "./packages/pecot-actions/tracker-sync"
         assert "run" not in step
         assert step["with"] == {
             "token": "${{ steps.app-token.outputs.token }}",

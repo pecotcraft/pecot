@@ -130,7 +130,7 @@ paths:
   - 製品の名前は、`targets.json` のキーと、スキルのあるプラグインの名前で、共通仕様のページに表示する。スキルだけのプラグイン（pecot-coordinator）には、定義書が無い
   - MCP のツールと Action の名前は `generated.json` の `name` で、そのページに出す
   - スキルの名前は `plugins/*/skills/<名前>/` の名前で、そのスキルのページに表示する。ページは `docs/_ext/iface_defs.py` が `SKILL.md` ごとに作成する
-  - pecot-actions のワークフローの名前は、`actions/workflows/<名前>.yml` のファイル名から `.yml` を除いた名前で、そのワークフローのページに表示する。ページは `docs/_ext/iface_defs.py` がファイルごとに作成する
+  - pecot-actions のワークフローの名前は、`packages/pecot-actions/workflows/<名前>.yml` の `<名前>` にし、そのワークフローのページに表示する。ページは `docs/_ext/iface_defs.py` がファイルごとに作成する
   - ほかの Feature の要件は、`.feature` を配置した project のページに、Feature の名前の見出しの下の表に表示する。project は、`.feature` のパスに最も近い `project.json` で決める
     - `targets.json` に名前のある project と、スキルのあるプラグインは製品で、共通仕様のページに表示する
     - ほかの project の要件は、「開発者向け」にある project ごとのページに表示する。要件の無い project のページは作成しない

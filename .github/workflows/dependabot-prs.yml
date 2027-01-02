@@ -44,7 +44,7 @@ jobs:
           skip-token-revoke: ${{ env.PECOT_RATE_LIMITED == 'true' }}
 
       - name: Sync dependabot PRs
-        uses: ./actions/tracker-sync
+        uses: ./packages/pecot-actions/tracker-sync
         with:
           token: ${{ steps.app-token.outputs.token }}
           source: dependabot

@@ -203,7 +203,7 @@ project.json の target が runtime の入力に書いた features のディレ�
 */
 export function laneFeatures(root, targets) {
   const lanes = new Map()
-  const files = git(root, ['ls-files', '-z', '--', 'plugins/*/project.json', 'libs/*/project.json', 'tools/*/project.json']).split('\0').filter(Boolean)
+  const files = git(root, ['ls-files', '-z', '--', 'plugins/*/project.json', 'libs/*/project.json', 'packages/*/project.json', 'tools/*/project.json']).split('\0').filter(Boolean)
   for (const file of files) {
     const project = readProject(root, file)
     const outside = Object.entries(project.targets ?? {}).filter(([target]) => targets.includes(target))
@@ -251,7 +251,7 @@ function rangesOf(root, projectRoot, target, config) {
 テストスイートごとに、実行するテストがある、テストレベルの範囲を返す。読めない .feature があるテストスイートは、すべての範囲にする
 */
 export function suiteRanges(root, targets) {
-  const files = git(root, ['ls-files', '-z', '--', '.claude/skills/project.json', '.githooks/project.json', 'libs/*/project.json', 'tools/*/project.json', 'plugins/*/project.json']).split('\0').filter(Boolean)
+  const files = git(root, ['ls-files', '-z', '--', '.claude/skills/project.json', '.githooks/project.json', 'libs/*/project.json', 'packages/*/project.json', 'tools/*/project.json', 'plugins/*/project.json']).split('\0').filter(Boolean)
   return new Map(files.flatMap((file) => {
     const project = readProject(root, file)
     return Object.entries(project.targets ?? {})

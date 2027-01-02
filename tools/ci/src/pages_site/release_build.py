@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol, cast
 
-from release_sources import ReleaseSources, ReleaseSourcesError, from_json, units
+from release_sources import ReleaseSources, ReleaseSourcesError, from_json, roots, units
 
 CONTAINER_ROOT = "/workspaces/base/pecot"
 SITE_ENV = ("PECOT_SITE_SIDE", "PECOT_SITE_REPORT_PLUGINS")
@@ -53,8 +53,6 @@ def report_missing(data: object) -> list[str]:
 @dataclass
 class Build:
     sources: ReleaseSources
-    # 単位の名前から、タグの中身で差し替える置き場所（release_sources.units の root）。
-    roots: dict[str, str]
     # テストレポートに入らない単位（ReportSources の missing）。
     report_missing: list[str]
     workspace: Path
@@ -98,9 +96,11 @@ class Build:
     def assemble(self) -> None:
         self._checkout(self.sources.skeleton)
         self._restore_owner()
+        # 骨組みのコミットが main より古いと、単位の置き場所が main と違うことがある。
+        places = roots(self.workspace, self.sources.commits)
         git = ["git", "-C", str(self.workspace)]
         for plugin, commit in sorted(self.sources.commits.items()):
-            root = self.roots[plugin]
+            root = places[plugin]
             self._must([*git, "rm", "-r", "-q", "--ignore-unmatch", root])
             self._must([*git, "checkout", commit, "--", root])
 
@@ -179,7 +179,6 @@ def main(
             )
         Build(
             sources=sources,
-            roots={name: unit.root for name, unit in found.items()},
             report_missing=missing,
             workspace=Path(workspace),
             temp=Path(temp),

@@ -42,7 +42,7 @@ export class RequirementsWorld extends World {
   behaviors: readonly Behavior[] = []
   // 「開発者向け」の一覧に載せる project の候補のうち、Feature の無いもの
   otherProjects: readonly string[] = []
-  // 一時のリポの actions/workflows/ に作成するワークフローの名前
+  // 一時のリポの packages/pecot-actions/workflows/ に作成するワークフローの名前
   workflows: readonly string[] = ['pecot-review']
   // リポの本物の定義書から作成したサイト。undefined なら、シナリオの一時のリポから作成したサイトを開く
   site: Site | undefined = undefined

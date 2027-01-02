@@ -85,28 +85,43 @@ Then('追加した行が表示される', function (this: HookWorld) {
   shown(this, [`L3: ${LOOP}`])
 })
 
-const ENV_SOURCES = ['plugins', 'libs', 'tools', 'actions', '.githooks', 'nx.json']
+const ENV_SOURCES = ['plugins', 'packages', 'libs', 'tools', '.githooks', 'nx.json']
 
-Given('ブランチで、環境変数 `PECOT_SAMPLE_FLAG` を使用する処理を pecot-tools に追加している', function (this: HookWorld) {
+const FLAG_DIRECTORIES = new Map([['pecot-tools', 'plugins/pecot-tools/cli/src'], ['`packages/pecot-actions/`', 'packages/pecot-actions/src']])
+
+Given(/^ブランチで、環境変数 `PECOT_SAMPLE_FLAG` を使用する処理を (\S+) に追加している$/, function (this: HookWorld, place: string) {
+  const directory = FLAG_DIRECTORIES.get(place)
+  assert.ok(directory !== undefined, `処理を追加する場所が定義されていない: ${place}`)
   // hook は、hook のあるリポジトリを読む。このリポの追跡するファイルの写しで、リポジトリを作成する
   createRepository(this)
   const files = execFileSync('git', ['ls-files', '-z', '--', ...ENV_SOURCES], { cwd: REPOSITORY, maxBuffer: 64 * 1024 * 1024 })
   const archive = execFileSync('tar', ['--null', '--ignore-failed-read', '-T', '-', '-cf', '-'], { cwd: REPOSITORY, input: files, maxBuffer: 256 * 1024 * 1024 })
   execFileSync('tar', ['-xf', '-', '-C', this.repository], { input: archive })
-  write(this, 'plugins/pecot-tools/cli/src/sample-flag.ts', 'export const flag = process.env.PECOT_SAMPLE_FLAG\n')
+  write(this, `${directory}/sample-flag.ts`, 'export const flag = process.env.PECOT_SAMPLE_FLAG\n')
   git(this, ['add', '-A'])
   git(this, ['commit', '-q', '-m', 'feat: flag'])
   this.hooks = this.repository
   this.pushHook = '.githooks/pre-push/check-nx-env-inputs.sh'
 })
 
+// 免除の一覧と、免除の理由があるファイル
+const EXEMPTIONS = '.githooks/tests/test_nx_env_inputs.py'
+
 // 環境変数の宣言が無いことを確認するファイル
 const DECLARATIONS = [
   { step: 'nx の `inputs` に、`PECOT_SAMPLE_FLAG` の宣言が無い', file: 'nx.json' },
-  { step: '免除の一覧に、`PECOT_SAMPLE_FLAG` が無い', file: '.githooks/tests/test_nx_env_inputs.py' },
+  { step: '免除の一覧に、`PECOT_SAMPLE_FLAG` が無い', file: EXEMPTIONS },
 ]
 for (const { step, file } of DECLARATIONS) {
   Given(step, function (this: HookWorld) {
     assert.ok(!readFileSync(path.join(this.repository, file), 'utf8').includes('PECOT_SAMPLE_FLAG'), file)
   })
 }
+
+Given('免除の一覧に、`PECOT_SAMPLE_FLAG` と、免除の理由がある', function (this: HookWorld) {
+  const opening = '_EXEMPT: dict[str, str] = {\n'
+  const source = readFileSync(path.join(this.repository, EXEMPTIONS), 'utf8')
+  assert.ok(source.includes(opening), EXEMPTIONS)
+  write(this, EXEMPTIONS, source.replace(opening, () => `${opening}    "PECOT_SAMPLE_FLAG": "値が変わっても、テストの結果は変わらない",\n`))
+  git(this, ['commit', '-q', '-a', '-m', 'test: exempt the flag'])
+})

@@ -1,5 +1,5 @@
 // リリース前の確認 runReleaseCheck。GitHub はサーバのテストダブルにする。
-// 利用者に約束する動作は、libs/actions/features/release-check.feature のシナリオで確認する。
+// 利用者に約束する動作は、packages/pecot-actions/features/release-check.feature のシナリオで確認する。
 import { describe, expect, it, vi } from 'vitest'
 
 import { givenStepSync, thenStepSync, whenStep } from '../../../tests/_helpers/step.js'

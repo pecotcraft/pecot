@@ -1,0 +1,4 @@
+coverage/
+test-results/
+# root の .gitignore の dist/ の対象から外す。action の dist は rollup でまとめて commit する
+!/*/dist/

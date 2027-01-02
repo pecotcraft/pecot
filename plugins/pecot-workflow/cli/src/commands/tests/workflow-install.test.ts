@@ -74,6 +74,7 @@ describe('workflow_install の確認', () => {
   it.for([
     { name: '版の番号が古いファイル', installed: workflow('# pecot-workflow-template: board-sync 5', 'pecot-actions/v4.0.1'), reason: 'is outdated (installed 5, bundled 6)' },
     { name: '版の記載の無いファイル', installed: workflow('# my workflow', 'pecot-actions/v4.0.1'), reason: 'is outdated (installed unknown, bundled 6)' },
+    { name: '前のパスで 5.0.0 の action を指定したファイル', installed: workflow(MARKER, 'pecot-actions/v5.0.0'), reason: 'calls the pecot actions at a path that version 5.0.0 does not have' },
     { name: 'action だけが古いファイル', installed: workflow(MARKER, 'pecot-actions/v3.0.0'), reason: 'are outdated (installed 3.0.0, bundled 4.0.1)' },
   ])('$name があると、古い版と同梱の版を示して、更新の方法を案内する', async ({ name, installed, reason }) => {
     await explains(`更新が必要な場合の案内のテストです。「${name}」を確認すると、配置済みの版と同梱の版を文に示すことを確認します。`)

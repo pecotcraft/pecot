@@ -361,16 +361,16 @@ def scan_env_reads(root: Path, rels: list[str]) -> dict[str, set[str]]:
 
 
 def _tracked_plugin_files() -> list[str]:
-    """走査する追跡ファイル。プラグインと、ライブラリ（libs/<name>/）と、開発ツール（tools/<name>/）と、actions/。"""
+    """走査する追跡ファイル。プラグインと、ライブラリ（libs/<name>/）と、開発ツール（tools/<name>/）と、製品（packages/<name>/）。"""
     # リポのファイルの一覧はテストの入力で、テスト対象の出力でないので添付しない。
     out = subprocess.run(
-        ["git", "ls-files", "plugins", "libs", "tools", "actions"],
+        ["git", "ls-files", "plugins", "libs", "tools", "packages"],
         cwd=_REPO_ROOT,
         capture_output=True,
         text=True,
         check=True,
     ).stdout
-    # docs-site と living-docs の fixture のソースは検証にかけるデータで、どのテストスイートも実行しない。actions の dist は src をまとめた生成物。
+    # docs-site と living-docs の fixture のソースは検証にかけるデータで、どのテストスイートも実行しない。pecot-actions の dist は src をまとめた生成物。
     return [
         line
         for line in out.splitlines()
@@ -378,7 +378,7 @@ def _tracked_plugin_files() -> list[str]:
         and not line.startswith(
             ("tools/docs-site/tests/fixtures/", "tools/living-docs/tests/fixtures/")
         )
-        and not re.match(r"actions/[^/]+/dist/", line)
+        and not re.match(r"packages/pecot-actions/[^/]+/dist/", line)
     ]
 
 
@@ -409,23 +409,21 @@ def _declared_env() -> set[str]:
 
 
 # プラグインの配布物に同梱し、そのプラグインのテストスイートが読むライブラリ → プラグインのディレクトリ名。
-_BUNDLED_LIBS = {"libs/workflow-core": "pecot-workflow", "libs/actions": "pecot-actions"}
+_BUNDLED_LIBS = {"libs/workflow-core": "pecot-workflow"}
 
 
 def _plugin_of(rel: str) -> str:
-    """ファイルの持ち主。プラグインはディレクトリ名、ライブラリは `libs/<name>`、開発ツールは `tools/<name>`、actions/ と libs/actions/ は `pecot-actions`。同梱するライブラリはプラグイン。"""
+    """ファイルの持ち主。プラグインはディレクトリ名、ライブラリは `libs/<name>`、開発ツールは `tools/<name>`、製品は `packages/<name>`。同梱するライブラリはプラグイン。"""
     parts = rel.split("/")
     if parts[0] == "plugins":
         return parts[1]
-    if parts[0] == "actions":
-        return "pecot-actions"
     lib = "/".join(parts[:2])
     return _BUNDLED_LIBS.get(lib, lib)
 
 
 def _target_env(project: str) -> set[str]:
     """project.json の target が、inputs に直接書いた env。1 つの target だけが読む変数の宣言先。"""
-    root = project if project.startswith(("libs/", "tools/")) else f"plugins/{project}"
+    root = project if project.startswith(("libs/", "packages/", "tools/")) else f"plugins/{project}"
     data = json.loads((_REPO_ROOT / root / "project.json").read_text(encoding="utf-8"))
     return {
         e["env"]
@@ -438,11 +436,11 @@ def _target_env(project: str) -> set[str]:
 def _declared_for(plugin: str) -> set[str]:
     """そのプラグインのテストスイートで値の変化が再実行を起こす変数（共通 + プラグイン別 + target の inputs）。
 
-    libs/<name>/ のライブラリと tools/<name>/ の開発ツールは専用の env を持たず、共通の env と target の inputs だけを宣言済みとみなす。
+    libs/<name>/ のライブラリ・tools/<name>/ の開発ツール・packages/<name>/ の製品は専用の env を持たず、共通の env と target の inputs だけを宣言済みとみなす。
     """
     if plugin not in _PLUGIN_ENV_INPUT:
         return _declared_env() | (
-            _target_env(plugin) if plugin.startswith(("libs/", "tools/")) else set()
+            _target_env(plugin) if plugin.startswith(("libs/", "packages/", "tools/")) else set()
         )
     return _declared_env() | _named_env(_PLUGIN_ENV_INPUT[plugin]) | _target_env(plugin)
 

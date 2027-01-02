@@ -7,7 +7,7 @@ paths:
   - "README.md"
   - "plugins/*/README.md"
   - "plugins/*/cli/docs/mcp-dist-README.md"
-  - "actions/README.md"
+  - "packages/pecot-actions/README.md"
 ---
 
 # manifest・データ置き場・名前・README を編集する前に
@@ -56,7 +56,7 @@ pecot-tools のパッケージ名・配布物名・MCP サーバのキーには 
 
 ルート以外の README は、題・紹介の 1 文・ドキュメントサイトの該当ページへのリンク・ライセンスの 1 行だけにします。ドキュメントサイトの URL は `https://pecotcraft.github.io/pecot/` です。
 
-- 対象は、プラグインの `README.md`・`cli/docs/mcp-dist-README.md` と、`actions/README.md`
+- 対象は、プラグインの `README.md`・`cli/docs/mcp-dist-README.md` と、`packages/pecot-actions/README.md`
 - リンクはリリース版の URL にする
 - 開発者向けの README と CONTRIBUTING は置かない。開発の決まりは `.claude/rules/`、手順は `.claude/skills/` に書く
 - バッジは置かない

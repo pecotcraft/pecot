@@ -181,19 +181,19 @@
     "project": "pecot-actions",
     "target": "test-lib",
     "plugin": "pecot-actions",
-    "results": "libs/actions/test-results/test-lib/allure-results"
+    "results": "packages/pecot-actions/test-results/test-lib/allure-results"
   },
   {
     "project": "pecot-actions",
     "target": "test-features",
     "plugin": "pecot-actions",
-    "results": "libs/actions/test-results/test-features/allure-results"
+    "results": "packages/pecot-actions/test-results/test-features/allure-results"
   },
   {
     "project": "pecot-actions",
     "target": "test-features-github",
     "plugin": "pecot-actions",
-    "results": "libs/actions/test-results/test-features-github/allure-results"
+    "results": "packages/pecot-actions/test-results/test-features-github/allure-results"
   },
   {
     "project": "docs-site",

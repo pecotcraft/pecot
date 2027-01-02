@@ -4,7 +4,7 @@
 # シナリオの mocks は API の応答の写し、eval は @eval の step に渡す依頼の文・前のやりとり・採点の定義、scenario-runs の eval の fixtures は claude plugin eval の出力の写し。
 **/CHANGELOG.md
 plugins/pecot-workflow/cli/tests/parity/golden/**
-actions/*/dist/**
+packages/pecot-actions/*/dist/**
 libs/workflow-core/tests/python-output/**
 tools/ci/tests/fixtures/dependabot-*.json
 .specify/**

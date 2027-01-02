@@ -1,7 +1,7 @@
 // workflow_install。導入先のリポにワークフローを置く。GitHub は読まず、読んだ結果を reads に受ける。
 import { z } from 'zod'
 
-import { isOutdated, isTemplateVersionOutdated, keepUserFields, outdatedPecotActionVersions, pecotActionReferences, pecotActionVersions, pinPecotActions, readTemplateVersion, removedLines } from '@pecot/workflow-core/domain/workflow-template.js'
+import { isOutdated, isTemplateVersionOutdated, keepUserFields, movedPecotActionVersions, outdatedPecotActionVersions, pecotActionReferences, pecotActionVersions, pinPecotActions, readTemplateVersion, removedLines } from '@pecot/workflow-core/domain/workflow-template.js'
 import { readBundledWorkflow, readInstalledWorkflow, writeWorkflow } from '../infra/workflow-file.js'
 import { defineTool } from '@pecot/workflow-core/commands-shared/command-definition.js'
 import { commandHint, hinted, inputNameHint } from '@pecot/workflow-core/commands-shared/command-hint.js'
@@ -17,7 +17,7 @@ function versionOf(text: string | undefined): number | undefined {
   return text === undefined ? undefined : readTemplateVersion(text)?.version
 }
 
-// pecot の action を置くリポ。ワークフローの uses の `pecotcraft/pecot/actions/<処理>` と同じ
+// pecot の action を置くリポ。ワークフローの uses の `pecotcraft/pecot/<パス>` と同じ
 const ACTIONS_OWNER = 'pecotcraft'
 const ACTIONS_REPOSITORY = 'pecot'
 
@@ -36,12 +36,14 @@ function pinnedTemplate(out: Readonly<Output>, bundled: string, commit: unknown)
   return pinPecotActions(bundled, () => sha)
 }
 
-// 置いたファイルの、同梱のファイルより古いところ
+// 置いたファイルの、更新が必要な理由
 function outdatedReason(name: string, installed: string, bundled: string): string {
   const current = readTemplateVersion(installed)
   const latest = readTemplateVersion(bundled)
-  return isTemplateVersionOutdated(current, latest)
-    ? `workflow template ${name} is outdated (installed ${String(current?.version ?? 'unknown')}, bundled ${String(latest?.version)})`
+  if (isTemplateVersionOutdated(current, latest)) return `workflow template ${name} is outdated (installed ${String(current?.version ?? 'unknown')}, bundled ${String(latest?.version)})`
+  const moved = movedPecotActionVersions(installed)
+  return moved.length > 0
+    ? `workflow template ${name} calls the pecot actions at a path that version ${moved.join(' and ')} does not have`
     : `the pecot actions of workflow template ${name} are outdated (installed ${outdatedPecotActionVersions(installed, bundled).join(', ')}, bundled ${pecotActionVersions(bundled).join(', ')})`
 }
 

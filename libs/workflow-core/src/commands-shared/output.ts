@@ -52,7 +52,7 @@ export interface Operation {
 }
 
 /**
-D は MCP の成功の data の型（ツールの output の z.input）。actions/ では result は何も出さない
+D は MCP の成功の data の型（ツールの output の z.input）。pecot-actions では result は何も出さない
 */
 export interface Output<D extends object = Record<string, unknown>> {
   /**
@@ -90,7 +90,7 @@ export interface Output<D extends object = Record<string, unknown>> {
   // 補助の関数が Output（既定の D）で受け取れるよう、メソッドの形で書く（引数の型の比べ方が双変になる）
   result(fields: Readonly<Partial<D>>): void
   /**
-  io の signal（MCP の要求の取り消し）。actions/ では undefined
+  io の signal（MCP の要求の取り消し）。pecot-actions では undefined
   */
   readonly signal: Readonly<AbortSignal> | undefined
 }

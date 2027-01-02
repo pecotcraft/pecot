@@ -1,9 +1,9 @@
-// actions/ に移した処理の、案内に出す形。ツールの形は、cli の registry と domain/tool-hints/ のファイルが登録する。
+// pecot-actions に移した処理の、案内に出す形。ツールの形は、cli の registry と domain/tool-hints/ のファイルが登録する。
 import { registerHintCommands } from '../domain/command-hint.js'
 import type { HintCommandShape } from '../domain/command-hint.js'
 
 /**
-actions/ に移した処理の形。name の `_` を `-` にしたものが actions/<name>/action.yml、inputs は token を除く inputs を snake_case にしたもの
+pecot-actions に移した処理の形。name の `_` を `-` にしたものが packages/pecot-actions/<name>/action.yml、inputs は token を除く inputs を snake_case にしたもの
 */
 export const ACTION_HINT_COMMANDS: readonly HintCommandShape[] = [
   { name: 'board_sync', inputs: ['project'] },

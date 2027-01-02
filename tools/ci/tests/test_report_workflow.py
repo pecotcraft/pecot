@@ -574,7 +574,7 @@ def test_cucumber_messages_are_uploaded_the_same_way() -> None:
             "name": "cucumber-messages-${{ matrix.slug }}",
             "path": "".join(
                 f"{root}/test-results/*/cucumber-messages/messages.ndjson\n"
-                for root in (".githooks", "libs/*", "tools/*", "plugins/*")
+                for root in (".githooks", "libs/*", "packages/*", "tools/*", "plugins/*")
             ),
             "retention-days": 30,
             "overwrite": True,

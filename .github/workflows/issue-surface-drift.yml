@@ -40,7 +40,7 @@ jobs:
           skip-token-revoke: ${{ env.PECOT_RATE_LIMITED == 'true' }}
 
       - name: Compare the issue surface
-        uses: ./actions/tracker-sync
+        uses: ./packages/pecot-actions/tracker-sync
         with:
           token: ${{ steps.app-token.outputs.token }}
           source: issue-surface

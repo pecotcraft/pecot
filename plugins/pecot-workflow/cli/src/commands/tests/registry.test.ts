@@ -84,7 +84,7 @@ describe('ツールの一覧', () => {
   it('actions/ の処理の案内は、ツールと同じ名前を持たない', async () => {
     await explains('操作の案内に使う `ACTION_HINT_COMMANDS` のテストです。actions/ の処理の名前に、登録済みのツールと同じものが存在しないことを確認します。')
     const names = givenStepSync('登録済みのツールの名前がある', () => new Set(TOOLS.map(tool => tool.name)))
-    const shared = whenStepSync('ツールにもある actions/ の処理の名前を抽出する', () => ACTION_HINT_COMMANDS.map(shape => shape.name).filter(name => names.has(name)))
+    const shared = whenStepSync('ツールにもある pecot-actions の処理の名前を抽出する', () => ACTION_HINT_COMMANDS.map(shape => shape.name).filter(name => names.has(name)))
     thenStepSync('共通の名前が 1 つも無い', () => {
       expect(shared).toEqual([])
     })

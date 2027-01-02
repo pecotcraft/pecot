@@ -42,6 +42,7 @@ def test_allowed_layout_passes(script_dir: Path, git_repo, git, run_script) -> N
             "plugins/p/cli/src/a.ts",
             "plugins/p/cli/bin/run.sh",
             "libs/l/project.json",
+            "packages/l/project.json",
             "libs/l/tests/a.test.ts",
             ".githooks/project.json",
             ".claude/skills/project.json",
@@ -126,7 +127,7 @@ def test_misplaced_project_json_blocks(
         assert result.returncode == 1
         assert f"  - {tracked}\n" in result.stderr
         assert (
-            "plugins/<名前>/・libs/<名前>/・tools/<名前>/ と .githooks/・.claude/skills/"
+            "plugins/<名前>/・packages/<名前>/・libs/<名前>/・tools/<名前>/・.githooks/・.claude/skills/"
             in result.stderr
         )
 

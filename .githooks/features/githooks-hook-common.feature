@@ -4,8 +4,8 @@ Feature: フックの共通ルール
   Rule: commit と push のときに動く hook は、リポジトリの決まりに違反する変更を中止し、違反の箇所と理由を表示する
 
     @system-integration @GITHOOKS-HOOK-COMMON-001-001
-    Scenario: ルート直下に許可の一覧に無い `packages/` のディレクトリを追加すると、commit を中止する
-      Given 開発者が、ルート直下に `packages/` のディレクトリを追加している
+    Scenario: ルート直下に許可の一覧に無い `apps/` のディレクトリを追加すると、commit を中止する
+      Given 開発者が、ルート直下に `apps/` のディレクトリを追加している
       When 開発者が commit する
       Then commit が中止される
       And 「ルート直下に、許可の一覧に無いディレクトリがあります」が表示される

@@ -11,20 +11,21 @@ import { declaredVersions, declareVersion, readReleasedVersionsWith, releasedVer
 import type { CiWorld } from './world.ts'
 import { clearNxVariables, git, record, REPOSITORY, writeFile } from './world.ts'
 
-const PROJECTS = ['plugins/pecot-workflow', 'plugins/pecot-visual', 'plugins/pecot-tools', 'plugins/pecot-coordinator', 'libs/text-rules', 'libs/workflow-core', 'libs/actions']
+const PROJECTS = ['plugins/pecot-workflow', 'plugins/pecot-visual', 'plugins/pecot-tools', 'plugins/pecot-coordinator', 'libs/text-rules', 'libs/workflow-core', 'packages/pecot-actions']
 const PROJECT_FILES = ['project.json', 'package.json', '.claude-plugin/plugin.json', '.mcp.json']
 const WORKSPACE_FILES = ['nx.json', 'package.json', 'pnpm-workspace.yaml']
-const WORKFLOW_DIRECTORIES = ['actions/workflows', 'plugins/pecot-workflow/cli/workflows']
-const NEXT_WORKFLOW = 'actions/workflows/pecot-next.yml'
+const WORKFLOW_DIRECTORIES = ['packages/pecot-actions/workflows', 'plugins/pecot-workflow/cli/workflows']
+const NEXT_WORKFLOW = 'packages/pecot-actions/workflows/pecot-next.yml'
 const MANIFESTS = new Map([
   ['pecot-workflow', 'plugins/pecot-workflow/.claude-plugin/plugin.json'],
   ['pecot-visual', 'plugins/pecot-visual/.claude-plugin/plugin.json'],
   ['pecot-coordinator', 'plugins/pecot-coordinator/.claude-plugin/plugin.json'],
   ['text-rules', 'libs/text-rules/package.json'],
   ['workflow-core', 'libs/workflow-core/package.json'],
-  ['pecot-actions', 'libs/actions/package.json'],
+  ['pecot-actions', 'packages/pecot-actions/package.json'],
 ])
 const REFERENCE = /@pecot-actions\/v\d[\w.-]*/g
+const USES = /pecotcraft\/pecot\/(?:packages\/pecot-)?actions\/([a-z-]+)@pecot-actions\/v\d[\w.-]*/g
 
 // バージョンを確認するファイルの、リリースの前の内容
 const beforeRelease = new WeakMap<CiWorld, ReadonlyMap<string, string>>()
@@ -120,13 +121,19 @@ Given(/^リリースの設定で、(\S+) の順番が (\S+) より前になっ�
   writeFile(path.join(repositoryOf(this), 'nx.json'), `${JSON.stringify(nx, undefined, 2)}\n`)
 })
 
-Given(/^main に、(\S+) を (minor|patch) に指定した version plan (?:だけ)?がある$/, function (this: CiWorld, group: string, bump: string) {
+Given(/^main に、(\S+) を (major|minor|patch) に指定した version plan (?:だけ)?がある$/, function (this: CiWorld, group: string, bump: string) {
   writeFile(path.join(workspace(this), '.nx/version-plans', `${group}.md`), `---\n${group}: ${bump}\n---\n\n変更を記載。\n`)
 })
 
 Given(/^利用者に配布するワークフローが、action の (\S+) を参照している$/, function (this: CiWorld, version: string) {
   const reference = referenceTo(version)
   for (const file of workflows(this)) writeFile(path.join(repositoryOf(this), file), read(this, file).replaceAll(REFERENCE, () => reference))
+  assert.deepEqual(references(this), everyDirectory(reference))
+})
+
+Given(/^利用者に配布するワークフローが、`(\S+\/)` の action の (\S+) を参照している$/, function (this: CiWorld, directory: string, version: string) {
+  const reference = referenceTo(version)
+  for (const file of workflows(this)) writeFile(path.join(repositoryOf(this), file), read(this, file).replaceAll(USES, (_match, action: string) => `pecotcraft/pecot/${directory}${action}${reference}`))
   assert.deepEqual(references(this), everyDirectory(reference))
 })
 
@@ -169,6 +176,14 @@ Then(/^(\S+) の `([^`]+)` のほかの項目が変わらない$/, function (thi
 
 Then(/^利用者に配布するワークフローが、action の (\S+) を参照する$/, function (this: CiWorld, version: string) {
   assert.deepEqual(references(this), everyDirectory(referenceTo(version)), resultOf(this).output)
+})
+
+Then(/^利用者に配布するワークフローが、`(\S+\/)` の action の (\S+) を参照する$/, function (this: CiWorld, directory: string, version: string) {
+  const uses = workflows(this).flatMap(file => read(this, file).matchAll(USES).map(([use]) => use).toArray())
+  const prefix = `pecotcraft/pecot/${directory}`
+  const suffix = referenceTo(version)
+  const names = uses.map(use => (use.startsWith(prefix) && use.endsWith(suffix) ? use.slice(prefix.length, -suffix.length) : ''))
+  assert.ok(names.length > 0 && names.every(name => /^[a-z-]+$/.test(name)), `${uses.join('\n')}\n${resultOf(this).output}`)
 })
 
 Then(/^別のワークフローが、action の (\S+) を参照したままになる$/, function (this: CiWorld, version: string) {

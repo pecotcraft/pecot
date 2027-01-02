@@ -334,19 +334,27 @@ jobs:
             exit 1
           fi
 
-      # このリポだけの step。PR の head の action を書き込みの token で動かさないよう、既定のブランチの actions/ を別のパスに置く
+      # このリポだけの step。PR の head の action を書き込みの token で動かさないよう、既定のブランチの packages/pecot-actions/ を別のパスに置く
       - name: Check out the pecot actions
         if: ${{ always() && steps.first.outputs.ok != 'false' && env.PECOT_RATE_LIMITED != 'true' }}
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.repository.default_branch }}
           path: .pecot-actions
-          sparse-checkout: actions
+          sparse-checkout: |
+            packages/pecot-actions
+            actions
           persist-credentials: false
+
+      # このリポだけの step。packages/pecot-actions/ がまだ無い既定のブランチでは、前のパスの action を移動する
+      - name: Use the previous path of the pecot actions
+        if: ${{ always() && steps.first.outputs.ok != 'false' && env.PECOT_RATE_LIMITED != 'true' }}
+        working-directory: .pecot-actions
+        run: test -d packages/pecot-actions || { mkdir -p packages && mv actions packages/pecot-actions; }
 
       - name: Finish
         if: ${{ always() && steps.first.outputs.ok != 'false' && env.PECOT_RATE_LIMITED != 'true' }}
-        uses: ./.pecot-actions/actions/review-finish
+        uses: ./.pecot-actions/packages/pecot-actions/review-finish
         env:
           PECOT_REVIEW_TRIGGER_PHRASE: ${{ vars.PECOT_REVIEW_TRIGGER_PHRASE }}
         with:

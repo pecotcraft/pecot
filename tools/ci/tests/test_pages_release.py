@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import subprocess
 import sys
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 
 import allure
@@ -267,7 +267,7 @@ def test_units_fail_for_wrong_release_group(
     "このリポの targets.json と nx.json とスキルから、5 つのリリース版の単位と、そのタグの形が決まる"
 )
 def test_units_of_this_repo() -> None:
-    """このリポジトリの `targets.json`・`nx.json`・スキルで `units` を呼ぶ場合のテストです。サイトの名前とリリースのグループがそろい、`pecot-actions` の置き場所が `actions` で、タグの形が `pecot-actions/v{version}` であることを確認します。"""
+    """このリポジトリの `targets.json`・`nx.json`・スキルで `units` を呼ぶ場合のテストです。サイトの名前とリリースのグループがそろうことを確認します。`pecot-actions` の置き場所が `packages/pecot-actions` で、タグの形が `pecot-actions/v{version}` であることも確認します。"""
     with given_step("このリポジトリの targets.json と nx.json がある"):
         assert (_REPO / release_sources.TARGETS).is_file()
         assert (_REPO / release_sources.NX_JSON).is_file()
@@ -276,7 +276,7 @@ def test_units_of_this_repo() -> None:
     with then_step("5 つの単位の置き場所とタグの形が決まる"):
         assert found == {
             "pecot-actions": Unit(
-                name="pecot-actions", root="libs/actions", tag="pecot-actions/v{version}"
+                name="pecot-actions", root="packages/pecot-actions", tag="pecot-actions/v{version}"
             ),
             "pecot-coordinator": _unit("pecot-coordinator"),
             "pecot-tools": _unit("pecot-tools"),
@@ -804,8 +804,16 @@ def test_cli_report_rejects_wrong_arguments(repo: Path, args: list[str], message
 class FakeRunner:
     """外のコマンドを記録する。"""
 
-    def __init__(self, workspace: Path, *, fail: Mapping[str, int] | None = None) -> None:
+    def __init__(
+        self,
+        workspace: Path,
+        *,
+        fail: Mapping[str, int] | None = None,
+        skeleton: Callable[[], None] = lambda: None,
+    ) -> None:
         self.workspace = workspace
+        # 骨組みのコミットを checkout すると変わるファイルを、作業ツリーに書く。
+        self.skeleton = skeleton
         self.fail = dict(fail or {})
         self.calls: list[tuple[str, ...]] = []
         self.envs: list[dict[str, str]] = []
@@ -814,6 +822,8 @@ class FakeRunner:
         call = self._short(argv)
         self.calls.append(call)
         self.envs.append(dict(env))
+        if call[:3] == ("git", "checkout", "--force"):
+            self.skeleton()
         text = " ".join(call)
         return next((rc for key, rc in self.fail.items() if key in text), 0)
 
@@ -980,6 +990,36 @@ def test_build_assembles_each_unit_at_its_root(
             ("git", "rm", "-r", "-q", "--ignore-unmatch", "plugins/b"),
             ("git", "checkout", B, "--", "plugins/b"),
         ]
+
+
+@allure.title(
+    "リリース版の build は、単位の root が main と骨組みで異なると、骨組みの root の場所で差し替える（{file}）"
+)
+@pytest.mark.parametrize("file", [release_sources.TARGETS, release_sources.OLD_TARGETS])
+def test_build_reads_roots_from_the_skeleton(
+    tmp_path: Path, workspace: Path, file: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """main の `targets.json` の単位 `a` の `root` が `packages/a` で、骨組みの commit では `libs/a` の場合のテストです。骨組みの `targets.json` が `tools/docs-site/` と `libs/docs-site/` のどちらにあっても、`a` は `libs/a` を差し替えることを確認します。"""
+
+    def checkout_skeleton() -> None:
+        (workspace / release_sources.TARGETS).unlink()
+        targets = {"plugins": {"a": {"root": "libs/a"}, "b": {}}}
+        _write(workspace, {file: json.dumps(targets)})
+
+    with given_step("main の root が packages/a で、骨組みの root が libs/a の作業ツリーがある"):
+        _write(
+            workspace,
+            _unit_files(
+                {"a": {"root": "packages/a"}, "b": {}}, {"a": _group("a"), "b": _group("b")}
+            ),
+        )
+        runner = FakeRunner(workspace, skeleton=checkout_skeleton)
+    with when_step("リリース版の build を実行する"):
+        rc, _, _ = _main(tmp_path, workspace, runner)
+    with then_step("a は libs/a を、タグの commit の中身に差し替える"):
+        assert rc == 0, capsys.readouterr().err
+        assert ("git", "checkout", A, "--", "libs/a") in runner.calls
+        assert not any("packages/a" in call for call in runner.calls)
 
 
 @allure.title(

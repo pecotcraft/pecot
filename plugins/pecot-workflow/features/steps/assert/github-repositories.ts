@@ -21,7 +21,7 @@ import { temporaryRepository } from './github-relay.js'
 
 const OWNER = 'pecotcraft'
 const WORKFLOW = '.github/workflows/pecot-github-ops.yml'
-const CURRENT_WORKFLOW = path.resolve(import.meta.dirname, '../../../../../actions/workflows/pecot-github-ops.yml')
+const CURRENT_WORKFLOW = path.resolve(import.meta.dirname, '../../../../../packages/pecot-actions/workflows/pecot-github-ops.yml')
 const OPERATION = '          - markdown-render\n'
 // 「# テスト」の Shift_JIS のバイト列
 const SHIFT_JIS = Buffer.from('23208365835883670a', 'hex')

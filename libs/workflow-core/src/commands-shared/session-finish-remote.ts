@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- GitHubClient は内部の状態を持つ */
-// マージの後の GitHub 側の片付け（関連 Issue を閉じる・待っていた Issue の列と札を動かす）。cli の session finish と actions/ の session-finish が共有する。
+// マージの後の GitHub 側の片付け（関連 Issue を閉じる・待っていた Issue の列と札を動かす）。cli の session finish と pecot-actions の session-finish が共有する。
 import { describeApiError } from '../domain/api-error-detail.js'
 import { extractIssueNumberFromBranch } from '../domain/branch-name.js'
 import { homeRepositoryOf } from '../domain/config.js'

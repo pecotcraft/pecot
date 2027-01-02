@@ -30,7 +30,7 @@ board sync と pr create が判定し直す列
 export const SYNCED_COLUMNS: ReadonlySet<string> = new Set(['Ready', 'Blocked', 'Active', 'In Review'])
 
 /**
-列と札を後から直す手段。board sync は actions/ の board-sync に移ったので、それを呼ぶワークフローを手で起動する
+列と札を後から直す手段。board sync は pecot-actions の board-sync に移ったので、それを呼ぶワークフローを手で起動する
 */
 export const BOARD_SYNC_WORKFLOW = 'the pecot-board-sync workflow (Run workflow on its page in the Actions tab)'
 

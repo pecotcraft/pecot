@@ -111,7 +111,7 @@ jobs:
       # コンテナの前にホストで確かめる。出力は Summary と artifact が読む preflight.log にも残す。
       - name: Run release preflight
         id: preflight
-        uses: ./actions/release-check
+        uses: ./packages/pecot-actions/release-check
         with:
           token: ${{ steps.app-token.outputs.token }}
           log-file: .pecot/tmp/release/preflight.log

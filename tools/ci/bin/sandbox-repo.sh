@@ -160,7 +160,7 @@ write_main() {
     for file in "${COPIED[@]}"; do
         api -H "Accept: application/vnd.github.raw" "repos/$SOURCE_REPO/contents/$TEMPLATES/$file?ref=$source_sha" > "$WORK/template" \
             || fail "$SOURCE_REPO の $TEMPLATES/$file を読めない: $(reason)"
-        sed -E 's#^([[:space:]]*(- )?uses: pecotcraft/pecot/actions/[a-z-]+)@pecot-actions/v[0-9.]+#\1@main#' "$WORK/template" \
+        sed -E 's#^([[:space:]]*(- )?uses: pecotcraft/pecot/)(packages/pecot-)?(actions/[a-z-]+)@pecot-actions/v[0-9.]+#\1packages/pecot-\4@main#' "$WORK/template" \
             > "$WORK/tree/.github/workflows/$file"
         ! grep -q '@pecot-actions/' "$WORK/tree/.github/workflows/$file" || fail "$file に、@main に置き換えられない action の参照がある"
     done

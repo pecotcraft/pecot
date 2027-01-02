@@ -2,8 +2,9 @@
 "use strict";
 
 /**
- * actions/ の VersionActions。package.json の version を上げ、ワークフローが指す `@pecot-actions/v<版>` を新しい版に書き換える。
- * ワークフローは正（actions/workflows/）と、プラグインが配る写し（plugins/pecot-workflow/cli/workflows/）の 2 か所にある。
+ * packages/pecot-actions/ の VersionActions。package.json の version を上げ、ワークフローが指す `@pecot-actions/v<版>` を新しい版に書き換える。
+ * 前のパス（actions/<処理>）で指す行は、パスも packages/pecot-actions/<処理> に書き換える。書き換えた後の版には、前のパスが無い。
+ * ワークフローは 2 か所にある。正は packages/pecot-actions/workflows/、プラグインが配る写しは plugins/pecot-workflow/cli/workflows/。
  *
  * リグレッションテスト: `tools/ci/tests/actions-version-actions.test.mjs`。
  */
@@ -12,7 +13,7 @@ const { PecotPackageVersionActions, afterAllProjectsVersioned } = require("./pac
 
 /** @typedef {import("@nx/devkit").Tree} Tree */
 
-const TEMPLATE_DIRECTORIES = ["actions/workflows", "plugins/pecot-workflow/cli/workflows"];
+const TEMPLATE_DIRECTORIES = ["packages/pecot-actions/workflows", "plugins/pecot-workflow/cli/workflows"];
 
 /**
  * @param {string} version
@@ -30,14 +31,14 @@ function escapeVersion(version) {
  * @returns {string[]}
  */
 function rewriteTemplates(tree, from, to) {
-  const pattern = new RegExp(`@pecot-actions/v${escapeVersion(from)}(?![0-9A-Za-z.-])`, "g");
+  const pattern = new RegExp(`((?:packages/pecot-)?actions/[a-z-]+)?@pecot-actions/v${escapeVersion(from)}(?![0-9A-Za-z.-])`, "g");
   const logs = [];
   for (const directory of TEMPLATE_DIRECTORIES) {
     if (!tree.exists(directory)) continue;
     for (const name of tree.children(directory).filter((child) => child.endsWith(".yml")).sort()) {
       const file = `${directory}/${name}`;
       const original = tree.read(file)?.toString() ?? "";
-      const updated = original.replace(pattern, `@pecot-actions/v${to}`);
+      const updated = original.replace(pattern, (_match, /** @type {string | undefined} */ action) => `${action?.replace(/^actions\//, "packages/pecot-actions/") ?? ""}@pecot-actions/v${to}`);
       if (updated === original) continue;
       tree.write(file, updated);
       logs.push(`Updated ${file} to @pecot-actions/v${to}`);

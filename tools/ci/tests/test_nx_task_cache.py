@@ -140,6 +140,7 @@ def _project_jsons() -> list[Path]:
     roots = [
         _REPO_ROOT / "plugins",
         _REPO_ROOT / "libs",
+        _REPO_ROOT / "packages",
         _REPO_ROOT / "tools",
         _REPO_ROOT / ".githooks",
     ]
@@ -445,7 +446,7 @@ _RUNTIME_OUTPUT_PATTERNS = {
     "git hash-object pnpm-lock.yaml": _HASH,
     "node tools/scenario-runs/bin/system-pickles.mjs hash plugins/pecot-workflow/features": _PICKLES_HASH,
     "node tools/scenario-runs/bin/system-pickles.mjs hash plugins/pecot-tools/features": _PICKLES_HASH,
-    "node tools/scenario-runs/bin/system-pickles.mjs hash libs/actions/features": _PICKLES_HASH,
+    "node tools/scenario-runs/bin/system-pickles.mjs hash packages/pecot-actions/features": _PICKLES_HASH,
     "node tools/scenario-runs/bin/system-pickles.mjs hash tools/ci/features @github": _PICKLES_HASH,
     "node tools/scenario-runs/bin/system-pickles.mjs hash tools/ci/features @aws": _PICKLES_HASH,
     "dpkg-query -W -f='${Package}=${Version}\\n'": re.compile(r"^\S+=\S+$", re.M),
