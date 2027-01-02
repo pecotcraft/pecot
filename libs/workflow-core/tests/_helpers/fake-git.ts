@@ -24,6 +24,10 @@ export interface GitResponse {
   応答と一緒に作成するディレクトリの絶対パス。コンフリクトで停止した rebase の `.git/rebase-merge` などに使う
   */
   readonly createdDirectory?: string
+  /**
+  応答の後に、同じ作業ディレクトリのほかの行の stdout を変更する。fetch の後に変わる FETCH_HEAD などに使う
+  */
+  readonly changedOutputs?: Readonly<Record<string, string>>
 }
 
 export interface GitCall {
@@ -77,12 +81,20 @@ export function installFakeGit(bin: string): FakeGit {
   mkdirSync(responses, { recursive: true })
 
   const install = (): void => {
+    const positions = new Map(Array.from(answers.keys(), (key, index) => [key, index]))
     const cases = Array.from(answers.values(), (answer, index) => {
       const file = path.join(responses, String(index))
-      const { createdDirectory } = answer.response
+      const { createdDirectory, changedOutputs = {} } = answer.response
+      const changes = Object.entries(changedOutputs).map(([line, stdout], order) => {
+        const target = positions.get(`${answer.directory}|${line}`)
+        if (target === undefined) throw new Error(`応答の無い行の stdout は変更できない: ${line}`)
+        const changed = `${file}.changed-${String(order)}`
+        writeFileSync(changed, stdout)
+        return `; /bin/cp ${shellQuote(changed)} ${shellQuote(path.join(responses, `${String(target)}.stdout`))}`
+      })
       writeFileSync(`${file}.stdout`, answer.response.stdout ?? '')
       writeFileSync(`${file}.stderr`, answer.response.stderr ?? '')
-      return `  ${patternOf(answer)}) answer=${String(index)}; status=${String(answer.response.status ?? 0)}${createdDirectory === undefined ? '' : `; /bin/mkdir -p ${shellQuote(createdDirectory)}`} ;;\n`
+      return `  ${patternOf(answer)}) answer=${String(index)}; status=${String(answer.response.status ?? 0)}${createdDirectory === undefined ? '' : `; /bin/mkdir -p ${shellQuote(createdDirectory)}`}${changes.join('')} ;;\n`
     })
     installFakeExecutable(bin, 'git', String.raw`directory=$PWD
 while [ "$1" = -C ]; do directory=$(cd "$directory" && cd "$2" && pwd -P); shift 2; done

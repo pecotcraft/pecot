@@ -105,13 +105,12 @@ export async function callTool(world: World, client: Client, name: string, argum
   return RESULT.parse(raw)
 }
 
-// pull_request_read（get）の結果と依存の読み取り。PR #21 はマージ済みで、待つ Issue と子 PR は無い
+// pull_request_read（get）と list_pull_requests の結果。PR #21 はマージ済みで、開いた PR は無い
 export function mergedReads(): Record<string, unknown> {
   const end = (reference: string): Record<string, unknown> => ({ ref: reference, sha: '0123456789abcdef0123456789abcdef01234567', repo: { full_name: 'acme/demo' } })
   return {
     pull_request: { number: 21, title: 'PR 21', body: 'Closes #12\n', state: 'closed', draft: false, merged: true, html_url: 'https://github.com/acme/demo/pull/21', head: end(BRANCH), base: end('main') },
-    blocking: [{ issue: 'acme/demo/12', result: { issues: [] } }],
-    children: [],
+    open_pull_requests: [[]],
   }
 }
 
