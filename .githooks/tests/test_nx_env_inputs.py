@@ -34,6 +34,7 @@ _EXEMPT: dict[str, str] = {
         "tools/ci/tests/test_sandbox_repo.py の gh のテストダブルが読む。テストが必ず上書きして渡す値で、"
         "外の値は結果を左右しない"
     ),
+    "AWS_DOUBLE": "ci の features/ の step が必ず渡し、aws のテストダブルが読む。外の値は読まれない",
     "GH_DOUBLE": (
         "tools/ci/features/ の gh のテストダブルが読む。step 定義が必ず設定して渡す値で、"
         "外の値は結果を左右しない"
@@ -140,6 +141,8 @@ _EXEMPT: dict[str, str] = {
     "CUJ_WORK": "シナリオの step が自分で置いて読む作業ディレクトリ。外の値は読まれない",
     "TMPDIR": "plugin-eval.test.ts の claude のテストダブルが、runPluginEval が子に渡した値を読む。外の値は読まれない",
     "EVAL_GH_MOCKS": "plugin-eval.test.ts と gh-mock.steps.ts の claude のテストダブルと mock の gh が、テストの渡した値を読む。外の値は読まれない",
+    "FAKE_STACK_STATUS": "test_deploy_board_sync.py が必ず渡し、aws のテストダブルが読む。外の値は読まれない",
+    "FAKE_GH_LOG": "test_deploy_board_sync.py が必ず渡し、gh のテストダブルが読む。外の値は読まれない",
     "FAKE_PNPM_CALLS": "dev-install-lib.bats が export し、heredoc で書く pnpm のテストダブルが実行時に読む。外の値は読まれない",
     "FAKE_PNPM_CWD": "FAKE_PNPM_CALLS と同じ",
     "FAKE_PNPM_RC": "dev-install-lib.bats が失敗の @test でだけ export する pnpm のテストダブルの終了コード。外の値は読まれない",
