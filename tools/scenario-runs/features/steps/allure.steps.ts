@@ -22,7 +22,7 @@ const EXECUTED_AT = '2026-12-10T03:04:05.000Z'
 const NOW = Date.parse('2026-12-14T00:00:00.000Z')
 const ASSERT_SCENARIO = 'PR を作る'
 const EVAL_SCENARIO = 'PR の本文を書く'
-const EVAL_SCENARIO_ID = '@scenario-w-pr-001'
+const EVAL_SCENARIO_ID = '@PW-SKILL-PR-001-001'
 
 const SYSTEM_SCENARIO_TEXT = [
   '  @system',

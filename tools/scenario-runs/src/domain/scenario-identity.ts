@@ -1,6 +1,6 @@
 import { calculateParametersHash, calculateRetryHash, calculateTestCaseHash, md5Utf8 } from '@allurereport/core-api'
 
-// 開発ツールと開発スキルのシナリオは <project の名前>-<適用する範囲>-<機能>-<要件の番号>-<番号>、ほかのシナリオは scenario-<ファイル名>-<番号>
+// シナリオの識別子は <製品か project>-<適用する範囲>-<機能>-<要件の番号>-<番号>。scenario-<ファイル名>-<番号> は、リリース済みのタグの .feature で使用している
 const SCENARIO_ID = /^@(?:scenario-(?<file>[a-z0-9_-]+)-\d{3,}|(?<feature>[A-Z_]+-[A-Z]+-[A-Z0-9_]+)-\d{3,}-\d{3,})$/
 
 interface Label {

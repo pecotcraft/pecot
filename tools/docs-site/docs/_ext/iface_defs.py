@@ -10,6 +10,7 @@
 - ``iface-skill <plugin> <名前>``: スキルの、説明文・「機能要件」の表を出す
 - ``iface-skill-index <plugin>``: スキルの一覧を、各ページへのリンクの表にする
 - ``iface-project <project>``: 製品でない project の要件の表を、Feature ごとに出す
+- ``iface-developers``: 開発ツール・開発スキル・ライブラリのうち、要件のある種類の一覧を出す
 
 定義書の形式は lint-defs が守る。ここでは欠けた欄を警告にして、その項目を飛ばす。
 """
@@ -120,9 +121,12 @@ WORKFLOW_PAGES = "pecot-actions-workflows"
 # スキルのページを書く、PAGES_DIR の下のディレクトリの名前の末尾
 SKILL_PAGES = "-skills"
 # 製品でない project のページを書く、PAGES_DIR の下のディレクトリ。docs の developers/ の toctree が読む。
-# 開発ツールは developers/tools.rst、開発スキルは developers/index.rst、ライブラリは developers/libraries.rst。
 TOOL_PAGES = "developers"
-PROJECT_PAGES = {Path(".claude/skills"): "developer-skills", Path("libs"): "libraries"}
+SKILL_PROJECT_PAGES = "developer-skills"
+LIBRARY_PAGES = "libraries"
+PROJECT_PAGES = {Path(".claude/skills"): SKILL_PROJECT_PAGES, Path("libs"): LIBRARY_PAGES}
+# 種類ごとの project の一覧のページ。その種類の要件が無ければ、サイトに含めない
+GROUP_PAGES = {TOOL_PAGES: "developers/tools", LIBRARY_PAGES: "developers/libraries"}
 # project の名前と異なる題を付けるページ
 PROJECT_TITLES = {"dev-skills": "開発スキル"}
 
@@ -438,6 +442,16 @@ class Command:
         """コマンドのページのファイル名。"""
         return re.sub(r"[^a-z0-9_.]+", "-", self.name.lower()).strip("-")
 
+    @property
+    def requirement_prefix(self) -> str:
+        """要件の識別子から番号を除いた値。面の無い項目では、定義書の ID にする。"""
+        if not self.tags:
+            return self.id
+        product = self.id.split("-", 1)[0]
+        scope = min(self.tags, key=_kind_order)
+        name = re.sub(r"[^a-z0-9]+", "_", self.name.lower())
+        return f"{product}-{scope}-{name}".upper()
+
 
 @dataclass
 class Plan:
@@ -545,7 +559,7 @@ def workflow_names(root: Path) -> list[str]:
 # ---------------------------------------------------------------- 要件
 
 REQUIREMENTS_CLASS = "iface-requirements"
-# 開発ツールと開発スキルの要件は <project の名前>-<適用する範囲>-<機能>-<番号>、ほかの要件は req-<ファイル名>-<番号>
+# <製品の表記か project の名前>-<適用する範囲>-<機能>-<番号>。変更前の形の req-<ファイル名>-<番号> は、リリース済みのタグの要件だけにある
 _REQUIREMENT_ID = re.compile(r"(?:req-[a-z0-9_-]+|[A-Z_]+-[A-Z]+-[A-Z0-9_]+)-\d{3,}")
 
 
@@ -625,7 +639,7 @@ def load_requirements(path: Path) -> list[Requirement]:
 
 
 def requirement_label(requirement_id: str) -> str:
-    """表に表示する要件の ID。``req-<ファイル名>-<番号>`` は、表が Feature ごとに分かれるので、番号だけで区別できる。"""
+    """表に表示する要件の ID。変更前の形の ``req-<ファイル名>-<番号>`` は、表が Feature ごとに分かれるので、番号だけで区別できる。"""
     if not requirement_id.startswith("req-"):
         return requirement_id
     return "REQ-" + requirement_id.rsplit("-", 1)[1]
@@ -1067,6 +1081,43 @@ class IfaceSkillIndex(_Base):
         return self.parse_text_to_nodes("\n".join(lines))
 
 
+class IfaceDevelopers(_Base):
+    """``iface-developers``。「開発者向け」のページの紹介文と、要件のある種類の一覧を出す。"""
+
+    def run(self) -> list[nodes.Node]:
+        found = _project_pages(load_requirements(self._output()))
+        used = [
+            name
+            for directory, name in (
+                (TOOL_PAGES, "開発ツール"),
+                (SKILL_PROJECT_PAGES, "開発スキル"),
+            )
+            if directory in found
+        ]
+        kinds = [
+            *([f"pecot の開発に使用する{'と'.join(used)}"] if used else []),
+            *(["プラグインに同梱するライブラリ"] if LIBRARY_PAGES in found else []),
+        ]
+        if not kinds:
+            return []
+        entries = {
+            TOOL_PAGES: f"/{GROUP_PAGES[TOOL_PAGES]}",
+            SKILL_PROJECT_PAGES: f"/{PAGES_DIR.as_posix()}/{SKILL_PROJECT_PAGES}/*",
+            LIBRARY_PAGES: f"/{GROUP_PAGES[LIBRARY_PAGES]}",
+        }
+        lines = [
+            f"{'、'.join(kinds)}の要件です。pecot を修正するときに参照します。",
+            "",
+            ".. toctree::",
+            "   :maxdepth: 2",
+            "   :titlesonly:",
+            "   :glob:",
+            "",
+            *(f"   {entry}" for directory, entry in entries.items() if directory in found),
+        ]
+        return self.parse_text_to_nodes("\n".join(lines))
+
+
 def _write_directory(directory: Path, pages: dict[str, list[str]]) -> None:
     """ページを書き、pages に無い rst を消す。中身の変わらないファイルは書かない。"""
     directory.mkdir(parents=True, exist_ok=True)
@@ -1083,6 +1134,23 @@ def _project_directory(feature: Path) -> str:
     """`.feature` の場所から、その project のページを書くディレクトリの名前を返す。"""
     found = (pages for root, pages in PROJECT_PAGES.items() if feature.is_relative_to(root))
     return next(found, TOOL_PAGES)
+
+
+def _project_pages(requirements: list[Requirement]) -> dict[str, set[str]]:
+    """要件のある製品でない project の名前を、ページを書くディレクトリごとに返す。"""
+    projects: dict[str, set[str]] = {}
+    for r in requirements:
+        if r.kind == "project":
+            projects.setdefault(_project_directory(Path(r.file)), set()).add(r.product)
+    return projects
+
+
+def exclude_empty_groups(_app: Sphinx, config: Config) -> None:
+    """要件の無い種類の一覧のページを、サイトから除く。"""
+    found = _project_pages(load_requirements(Path(config.iface_requirements)))
+    config.exclude_patterns += [
+        f"{page}.rst" for directory, page in GROUP_PAGES.items() if directory not in found
+    ]
 
 
 def _project_page(project: str) -> list[str]:
@@ -1105,11 +1173,7 @@ def write_pages(app: Sphinx) -> None:
     if not config.iface_pages:
         return
     plugins = interface_plugins(Path(config.iface_root))
-    requirements = load_requirements(Path(config.iface_requirements))
-    projects: dict[str, set[str]] = {}
-    for r in requirements:
-        if r.kind == "project":
-            projects.setdefault(_project_directory(Path(r.file)), set()).add(r.product)
+    projects = _project_pages(load_requirements(Path(config.iface_requirements)))
     workflows = workflow_names(Path(config.iface_root))
     skills = skill_names(Path(config.iface_root))
     directories = {
@@ -1135,7 +1199,7 @@ def write_pages(app: Sphinx) -> None:
                 continue
             pages[c.slug] = [
                 # 文書の先頭の field list は、Sphinx がページの付帯情報として読む。右の欄に出す。
-                f":iface-id: {c.id}",
+                f":iface-id: {c.requirement_prefix}",
                 f":iface-plugin: {plugin}",
                 f":iface-kind: {'・'.join(KINDS.get(t, t) for t in sorted(c.tags, key=_kind_order))}",
                 "",
@@ -1176,6 +1240,7 @@ def setup(app: Sphinx) -> ExtensionMetadata:
     app.add_config_value("iface_report", {}, "env", types=[dict])
     app.add_config_value("iface_requirements", "", "env", types=[str])
     app.connect("config-inited", _load_terms)
+    app.connect("config-inited", exclude_empty_groups)
     app.connect("builder-inited", write_pages)
     app.add_object_type(MCP_ARG, MCP_ARG, objname="MCP のツールの引数")
     app.add_object_type(ACTION_INPUT, ACTION_INPUT, objname="action の入力")
@@ -1188,5 +1253,6 @@ def setup(app: Sphinx) -> ExtensionMetadata:
     app.add_directive("iface-skill", IfaceSkill)
     app.add_directive("iface-skill-index", IfaceSkillIndex)
     app.add_directive("iface-project", IfaceProject)
+    app.add_directive("iface-developers", IfaceDevelopers)
     app.add_js_file("requirements.js", type="module")
     return {"parallel_read_safe": True, "parallel_write_safe": True}

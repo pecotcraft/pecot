@@ -30,13 +30,11 @@
   "knip": {
     "entry": [
       "src/**/*.ts",
-      "tests/_helpers/**/*.ts",
-      "features/steps/**/*.ts"
+      "tests/_helpers/**/*.ts"
     ],
     "project": [
       "src/**/*.ts",
-      "tests/**/*.ts",
-      "features/**/*.{mjs,ts}"
+      "tests/**/*.ts"
     ],
     "ignoreDependencies": [
       "typescript7"
@@ -44,7 +42,6 @@
     "ignoreExportsUsedInFile": true
   },
   "devDependencies": {
-    "@cucumber/cucumber": "13.3.0",
     "@eslint/js": "^10.0.1",
     "@stylistic/eslint-plugin": "^5.10.0",
     "@types/node": "^26.6.11",

@@ -12,6 +12,19 @@ interface Described {
   readonly data: unknown
 }
 
+// 要件の識別子の、製品の表記と適用する範囲。`.feature` のファイル名の先頭になる
+const FEATURE_PREFIXES: Readonly<Record<string, string>> = {
+  'pecot-actions': 'pa-action',
+  'pecot-tools': 'pt-mcp',
+  'pecot-visual': 'pv-mcp',
+  'pecot-workflow': 'pw-mcp',
+}
+
+function featureFile(plugin: PluginInput, name: string): string {
+  const prefix = FEATURE_PREFIXES[plugin.name] ?? plugin.name
+  return `${plugin.root}/features/${prefix}-${name.replaceAll(/[ _]/gu, '-')}.feature`
+}
+
 function namesOf(plugin: PluginInput): string[] {
   if (plugin.generated.kind !== 'ok' || plugin.authored.kind !== 'ok') return []
   const { data: generated } = plugin.generated
@@ -35,7 +48,7 @@ export function skillFile(skill: Subject): string {
 function describedOf(plugins: readonly PluginInput[], subjects: readonly Subject[]): Described[] {
   const items = plugins.flatMap(plugin => namesOf(plugin).map(name => ({
     name,
-    file: `${plugin.root}/features/${name.replaceAll(' ', '-')}.feature`,
+    file: featureFile(plugin, name),
     data: plugin.authored.kind === 'ok' ? plugin.authored.data : undefined,
   })))
   const workflows = subjects.filter(subject => subject.kind === 'workflow').map((subject) => {

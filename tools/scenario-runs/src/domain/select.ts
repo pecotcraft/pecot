@@ -74,6 +74,10 @@ export interface SelectEvalInput {
   */
   readonly changedFiles: readonly string[]
   /**
+  Scenario を含む .feature の `Feature:` の名前
+  */
+  readonly featureNameOf: (entry: ScenarioEntry) => string
+  /**
   作業ツリーの、Scenario の記録のファイルのパス
   */
   readonly recordFilesOf: (entry: ScenarioEntry) => readonly string[]
@@ -85,10 +89,10 @@ export interface SelectEvalInput {
 }
 
 /**
-@eval の Scenario のスキルのディレクトリ。.feature の名前をスキルの名前とする
+@eval の Scenario のスキルのディレクトリ。`Feature:` の名前をスキルの名前とする。.feature のファイル名は、スキルの名前の接頭辞（w- など）を含まない
 */
-export function evalSkillDirectory(entry: ScenarioEntry, project: ScenarioProject): string {
-  return path.posix.join(project.root, 'skills', path.posix.basename(entry.feature, '.feature'))
+function evalSkillDirectory(featureName: string, project: ScenarioProject): string {
+  return path.posix.join(project.root, 'skills', featureName)
 }
 
 // 記録のファイルのパスで決める。記録の commit で決めると、main へ載せ直したときに書いた記録を見失う
@@ -103,7 +107,7 @@ export function selectEvalScenarios(input: SelectEvalInput): Selection[] {
   return input.scenarios
     .filter(entry => entry.kind === 'eval')
     .filter((entry) => {
-      const directory = `${evalSkillDirectory(entry, input.project)}/`
+      const directory = `${evalSkillDirectory(input.featureNameOf(entry), input.project)}/`
       return input.changedFiles.some(file => file.startsWith(directory))
     })
     .filter(entry => input.rerun || !isRecordedOnBranch(input.recordFilesOf(entry), input.baseRecordFiles))

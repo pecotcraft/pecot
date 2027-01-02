@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { existsSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { Given, Then } from '@cucumber/cucumber'
@@ -105,8 +105,7 @@ Given(literal('pecot-workflow に、ツール `issue_quick` がある'), functio
 })
 
 Given(literal('`issue_quick` の `.feature` に、説明文が無い'), function (this: RequirementsWorld) {
-  rmSync(path.join(this.directory, 'plugins/pecot-workflow/features/issue-quick.feature'))
-  writeText(this.directory, 'plugins/pecot-workflow/features/issue_quick.feature', 'Feature: issue_quick\n')
+  writeText(this.directory, 'plugins/pecot-workflow/features/pw-mcp-issue-quick.feature', 'Feature: issue_quick\n')
   track(this)
 })
 
@@ -117,11 +116,11 @@ Given(literal('pecot-actions に、ワークフロー `pecot-sample` がある')
 })
 
 Given(literal('pecot-actions に、`pecot-sample` の `.feature` が無い'), function (this: RequirementsWorld) {
-  assert.ok(!existsSync(path.join(this.directory, 'packages/pecot-actions/features/pecot-sample.feature')))
+  assert.ok(!existsSync(path.join(this.directory, 'packages/pecot-actions/features/pa-workflow-pecot-sample.feature')))
 })
 
 const SAMPLE_SKILL = 'plugins/pecot-workflow/skills/w-sample/SKILL.md'
-const SAMPLE_FEATURE = 'plugins/pecot-workflow/features/w-sample.feature'
+const SAMPLE_FEATURE = 'plugins/pecot-workflow/features/pw-skill-sample.feature'
 const REPEATED = 'Epic を作成します。'
 
 Given(literal('pecot-workflow に、スキル `w-sample` がある'), function (this: RequirementsWorld) {

@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 
 import type { HookWorld } from './world.ts'
+import { createRepository, git, stage, useCommitHook, write } from './world.ts'
 
 // check-features を通る Scenario の step。Given・When（doc string 付き）・Then を持つ
 export const STEPS: readonly string[] = [
@@ -19,7 +20,90 @@ export function ruleLines(tags: readonly string[], title: string, children: read
   return [...tags.map(tag => `  ${tag}`), `  Rule: ${title}`, '', ...children, '']
 }
 
-function linesOf(world: HookWorld): string[] {
+export interface RequirementExample {
+  // 空文字なら、識別子の無い要件にする
+  readonly tag: string
+  // 要件の下のシナリオの識別子。空文字なら、識別子の無いシナリオにする
+  readonly scenarios: readonly string[]
+}
+
+function scenarioBlocks(tags: readonly string[], title: string): string[] {
+  return tags.flatMap((tag, index) => [
+    `    @component-integration ${tag}`.trimEnd(),
+    `    Scenario: ${title}の例 ${String(index + 1)}`,
+    ...STEPS,
+    '',
+  ])
+}
+
+// 要件を並べた .feature の文。outside は、要件に属していないシナリオの識別子
+export function featureText(requirements: readonly RequirementExample[], outside: readonly string[] = []): string {
+  const rules = requirements.flatMap(({ tag, scenarios }, index) => {
+    const title = `要件 ${String(index + 1)}`
+    return ruleLines(tag === '' ? [] : [tag], title, scenarioBlocks(scenarios, title))
+  })
+  return `${['Feature: 試しの機能', '', ...scenarioBlocks(outside, '要件に属していないシナリオ'), ...rules].join('\n')}\n`
+}
+
+// 要件ごとに、番号が 001 のシナリオを 1 つ持つ
+export function complete(...tags: readonly string[]): RequirementExample[] {
+  return tags.map(tag => ({ tag, scenarios: [`${tag}-001`] }))
+}
+
+// ファイル名の先頭ごとの、.feature を配置するディレクトリ
+const PROJECTS = new Map([
+  ['ci', 'tools/ci'],
+  ['pa', 'packages/pecot-actions'],
+  ['pv', 'plugins/pecot-visual'],
+  ['pw', 'plugins/pecot-workflow'],
+])
+
+export function placeOf(name: string): string {
+  const project = PROJECTS.get(name.split('-', 1)[0] ?? '')
+  if (project === undefined) throw new Error(`${name} を配置する project が決まっていません`)
+  return `${project}/features/${name}`
+}
+
+// ファイル名から決めた、番号を除いた識別子
+export function codeOf(file: string): string {
+  const [project = '', scope = '', ...names] = path.basename(file, '.feature').split('-')
+  return `@${[project, scope, names.join('_')].join('-').toUpperCase()}`
+}
+
+// 001 から count までの番号の識別子
+export function numbered(code: string, count: number): string[] {
+  return Array.from({ length: count }, (_, index) => `${code}-${String(index + 1).padStart(3, '0')}`)
+}
+
+// 001 から count までの番号の要件に、more を続けた .feature の文
+export function numberedFeature(file: string, count: number, more: readonly RequirementExample[] = []): string {
+  const tags = numbered(codeOf(file), count)
+  return featureText([...complete(...tags), ...more])
+}
+
+// main に .feature を commit する
+export function commitToMain(world: HookWorld, file: string, content: string): void {
+  world.subject = file
+  if (world.repository === '') {
+    createRepository(world, { [file]: content })
+    return
+  }
+  git(world, ['switch', '-q', 'main'])
+  write(world, file, content)
+  git(world, ['commit', '-q', '-a', '-m', 'main'])
+  git(world, ['update-ref', 'refs/remotes/origin/main', 'main'])
+  git(world, ['switch', '-q', '-C', 'topic'])
+}
+
+// .feature をステージし、commit で check-features が、ステージしたファイルをすべて確認するようにする
+export function stageFeature(world: HookWorld, file: string, content: string): void {
+  stage(world, file, content)
+  world.subject = file
+  const files = git(world, ['diff', '--cached', '--name-only']).split('\n')
+  useCommitHook(world, '.githooks/pre-commit/check-features.mjs', ...files)
+}
+
+export function linesOf(world: HookWorld): string[] {
   return readFileSync(path.join(world.repository, world.subject), 'utf8').split('\n')
 }
 
@@ -43,4 +127,8 @@ export function shownAtLines(world: HookWorld, lines: readonly number[], message
 
 export function scenarioLineNumbers(world: HookWorld): number[] {
   return linesOf(world).flatMap((line, index) => /^\s*Scenario:/u.test(line) ? index + 1 : [])
+}
+
+export function ruleLineNumbers(world: HookWorld): number[] {
+  return linesOf(world).flatMap((line, index) => /^\s*Rule:/u.test(line) ? index + 1 : [])
 }

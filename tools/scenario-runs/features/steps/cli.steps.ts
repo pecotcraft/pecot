@@ -15,7 +15,7 @@ import type { FeatureRunWorld } from './world.js'
 
 const SKILL_TEXT = 'w-pr のスキル\n'
 // .feature に無いシナリオの識別子
-const REMOVED_SCENARIO_ID = '@scenario-w-pr-002'
+const REMOVED_SCENARIO_ID = '@PW-SKILL-PR-001-002'
 const ASSERT_SCENARIO = 'システムテストの例'
 const AFTER_MERGE = 'plugins/pecot-workflow/skills/w-pr/references/after-merge.md'
 // git のテストダブルが答える SHA

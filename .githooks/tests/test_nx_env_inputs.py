@@ -553,23 +553,21 @@ def test_lane_globals_include_common_and_plugin_env(plugin: str) -> None:
 
 
 @allure.title(
-    "libs の追跡ファイルは走査し、宣言済みとみなすのは共通の env と target の inputs だけにする"
+    "libs の追跡ファイルは走査し、target の inputs に環境変数が無ければ、共通の env だけを宣言済みとみなす"
 )
 def test_library_project_files_are_scanned_against_the_common_env() -> None:
-    """`libs/<name>/` のファイルの走査のテストです。`libs/text-rules/index.ts` が走査の対象に含まれ、宣言済みの扱いが共通の `env` と target の `inputs` だけになることを確認します。"""
+    """`libs/<name>/` のファイルの走査のテストです。`libs/text-rules/index.ts` が走査の対象に含まれ、target の `inputs` に環境変数が無いので、宣言済みの扱いが共通の `env` だけになることを確認します。"""
     with given_step("libs/text-rules/index.ts を追跡しているリポジトリがある"):
         library_file = "libs/text-rules/index.ts"
 
     with when_step("追跡しているファイルの一覧を得る"):
         files = _tracked_plugin_files()
 
-    with then_step(
-        "libs 配下も走査の対象で、宣言済みとみなすのは共通の env と target の inputs だけになる"
-    ):
+    with then_step("libs 配下も走査の対象で、宣言済みとみなすのは共通の env だけになる"):
         assert library_file in files
         assert _plugin_of(library_file) == "libs/text-rules"
         assert _plugin_of("plugins/pecot-tools/cli/src/a.ts") == "pecot-tools"
-        assert _declared_for("libs/text-rules") == _declared_env() | {"PECOT_TEST_LEVELS"}
+        assert _declared_for("libs/text-rules") == _declared_env()
 
 
 @allure.title("プラグインに同梱するライブラリは、そのプラグインの env で宣言済みとみなす")

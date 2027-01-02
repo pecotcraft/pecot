@@ -176,6 +176,17 @@ p.iface-tool-name {
   font-variant-numeric: tabular-nums;
 }
 
+/* スマートフォンの幅では、長い ID とツールの名前を途中で折り返し、表を画面の幅に収める。 */
+@media (max-width: 47.99rem) {
+  #content table.iface-requirements td {
+    overflow-wrap: anywhere;
+  }
+
+  #content table.iface-requirements td:first-child {
+    min-width: 7.5rem;
+  }
+}
+
 /* 結果の無い要件に requirements.js が入れる文言。要件の文の下に、小さく置く。 */
 #content [data-requirement-result] {
   display: block;

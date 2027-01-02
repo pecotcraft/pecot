@@ -31,7 +31,7 @@ Feature: ドキュメントサイト
       Given 開発版のドキュメントサイトがある
       When 利用者が、パソコンの幅の画面で、MCP のツール `issue_check` のページを開く
       Then ページの右側に、「ID」「Group」「Interface」の 3 つの項目だけが表示される
-      And ページの右側の「ID」に、`PW-ISSUE-CHECK` が表示される
+      And ページの右側の「ID」に、`PW-MCP-ISSUE_CHECK` が表示される
       And ページの右側の「Group」に、`pecot-workflow` が表示される
       And ページの右側の「Interface」に、`MCP` が表示される
 
@@ -41,6 +41,12 @@ Feature: ドキュメントサイト
       When 利用者が、製品ごとのツールの一覧のページを開く
       Then どの一覧にも、その製品の定義書にあるすべてのツールと action へのリンクが表示される
       And どのリンクの先にも、ページがある
+
+    @system-integration @DOCS_SITE-SCREEN-DOCS_SITE-001-006
+    Scenario: action `board sync` のページを開くと、右側の「ID」に、`board sync` の要件の識別子から番号を除いた `PA-ACTION-BOARD_SYNC` を表示する
+      Given 開発版のドキュメントサイトがある
+      When 利用者が、パソコンの幅の画面で、action `board sync` のページを開く
+      Then ページの右側の「ID」に、`PA-ACTION-BOARD_SYNC` が表示される
 
   @DOCS_SITE-SCREEN-DOCS_SITE-002
   Rule: ドキュメントサイトは、Feature の名前が製品・ツール・スキル・action・ワークフローの名前と同じ要件を、そのページの「機能要件」に表示する
@@ -208,13 +214,19 @@ Feature: ドキュメントサイト
       And 本文の一覧に、interface-spec のページへのリンクが表示されない
 
   @DOCS_SITE-SCREEN-DOCS_SITE-004
-  Rule: ドキュメントサイトは、開発ツールと開発スキルの要件の ID に、`.feature` の要件の識別子を省略せずに表示する
+  Rule: ドキュメントサイトは、要件の ID に、`.feature` の要件の識別子を省略せずに表示する
 
     @component-integration @DOCS_SITE-SCREEN-DOCS_SITE-004-001
     Scenario: 要件 `GITHOOKS-HOOK-COMMIT-001` があると、githooks のページに `GITHOOKS-HOOK-COMMIT-001` を表示する
       Given `githooks-hook-commit.feature` に、要件 `GITHOOKS-HOOK-COMMIT-001` がある
       When 利用者が、githooks のページを開く
       Then 「機能要件」の表の ID に、`GITHOOKS-HOOK-COMMIT-001` が表示される
+
+    @component-integration @DOCS_SITE-SCREEN-DOCS_SITE-004-002
+    Scenario: `issue_check` に要件 `PW-MCP-ISSUE_CHECK-001` があると、`issue_check` のページに `PW-MCP-ISSUE_CHECK-001` を表示する
+      Given `pw-mcp-issue-check.feature` に、要件 `PW-MCP-ISSUE_CHECK-001` がある
+      When 利用者が、`issue_check` のページを開く
+      Then 「機能要件」の表の ID に、`PW-MCP-ISSUE_CHECK-001` が表示される
 
   @DOCS_SITE-SCREEN-DOCS_SITE-005
   Rule: ドキュメントサイトは、スキルのページで、eval のある要件の ID だけに、テストレポートへのリンクを付ける
@@ -571,7 +583,7 @@ Feature: ドキュメントサイト
       Then `w-active` の行の「説明」に、「Issue の計画を作成し、承認された計画を実装するスキルです。」だけが表示される
 
   @DOCS_SITE-SCREEN-DOCS_SITE-018
-  Rule: ドキュメントサイトは、「開発者向け」のページに、開発ツール・開発スキル・ライブラリを分けて表示する
+  Rule: ドキュメントサイトは、「開発者向け」のページに、開発ツール・開発スキル・ライブラリのうち、要件があるものだけを分けて表示する
 
     @component-integration @DOCS_SITE-SCREEN-DOCS_SITE-018-001
     Scenario: githooks・release スキル・text-rules に要件があると、「開発ツール」「開発スキル」「ライブラリ」を分けて表示する
@@ -584,3 +596,10 @@ Feature: ドキュメントサイト
       Then 本文の一覧の 1 番目の階層に、「開発ツール」「開発スキル」「ライブラリ」だけがこの順に表示される
       And 本文の一覧の「開発ツール」の下に、githooks のページへのリンクだけが表示される
       And 本文の一覧の「ライブラリ」の下に、text-rules のページへのリンクだけが表示される
+
+    @component-integration @DOCS_SITE-SCREEN-DOCS_SITE-018-002
+    Scenario: どのライブラリにも要件が無いと、「開発者向け」のページに「開発ツール」と「開発スキル」だけを表示する
+      Given githooks と release スキルに、要件が 1 件ずつある
+      And どのライブラリにも、要件が無い
+      When 利用者が、「開発者向け」のページを開く
+      Then 本文の一覧の 1 番目の階層に、「開発ツール」と「開発スキル」だけがこの順に表示される

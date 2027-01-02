@@ -125,7 +125,8 @@ paths:
 | 開発版 | `https://pecotcraft.github.io/pecot/dev/test-report/` | main の先頭の commit の `system-integration.yml` の完了の後 |
 
 - 定義書の振る舞いの項目は、サイトに表示しない。テストレポートにも、項目の ID を記録しない
-- 要件の表の列は「ID」と「要件」にする。ID の列には、開発ツールと開発スキルの要件では識別子の全体を、ほかの要件では識別子のファイル名を省いた `REQ-<番号>` を表示する。ID のリンクは `test-report/index.html?tags=%40<要件の識別子>` を開き、その要件のテストだけを表示する
+- 要件の表の列は「ID」と「要件」にする。ID の列には、識別子の全体を表示する。#1944 より前にリリースしたタグの要件（`@req-<ファイル名>-<番号>`）だけは、ファイル名を省いた `REQ-<番号>` を表示する。ID のリンクは `test-report/index.html?tags=%40<要件の識別子>` を開き、その要件のテストだけを表示する
+- MCP のツールと Action のページの右側の「ID」には、要件の識別子から番号を除いた値を表示する。例: `PW-MCP-ISSUE_CHECK`・`PA-ACTION-BOARD_SYNC`。定義書の ID（`PW-ISSUE-CHECK`）は、サイトに表示しない
 - 要件の表は、`.feature` の Rule に付与した要件の識別子から作成する。識別子の形は、`.claude/rules/test-features.md` の「要件の識別子」にある。Feature の名前が製品・MCP のツール・Action・スキル・pecot-actions のワークフローの名前と同じ要件は、そのページに表示する
   - 製品の名前は、`targets.json` のキーと、スキルのあるプラグインの名前で、共通仕様のページに表示する。スキルだけのプラグイン（pecot-coordinator）には、定義書が無い
   - MCP のツールと Action の名前は `generated.json` の `name` で、そのページに出す
@@ -134,10 +135,10 @@ paths:
   - ほかの Feature の要件は、`.feature` を配置した project のページに、Feature の名前の見出しの下の表に表示する。project は、`.feature` のパスに最も近い `project.json` で決める
     - `targets.json` に名前のある project と、スキルのあるプラグインは製品で、共通仕様のページに表示する
     - ほかの project の要件は、「開発者向け」にある project ごとのページに表示する。要件の無い project のページは作成しない
-      - 「開発者向け」は、次の 3 つに分ける
+      - 「開発者向け」は、次の 3 つに分ける。要件の無い種類は表示せず、その一覧のページも作成しない
         - 「開発ツール」: `tools/` の下の project と `.githooks` のページ
         - 「開発スキル」: `.claude/skills` の project `dev-skills` の 1 ページ
-        - 「ライブラリ」: `libs/` の下の project のページ
+        - 「ライブラリ」: `libs/` の下の project のページ。`libs/` に `.feature` を配置しないので、#1944 より前にリリースしたタグのサイトだけに表示する
   - `docs` target が `interface-spec requirements` を実行し、`docs/_generated/requirements.json` を書く。JSON には、要件（`requirements`）と、`.feature` の説明文（`features`）がある
     - `docs/_ext/iface_defs.py` が、`iface_requirements` の設定の JSON を読み、要件の表とページの紹介文を表示する
   - `interface-spec requirements` は、重複した ID と、2 つ以上のページの名前と同じ Feature の名前で、終了コード 1 で終了する。`targets.json` に無く、スキルも無いプラグインの `.feature` で、Feature の名前がどのページの名前でもないときも同じ。`lint-defs` も同じ確かめを行う

@@ -44,7 +44,6 @@
       "executor": "nx:run-commands",
       "inputs": [
         "default",
-        "!{projectRoot}/features/**/*.feature",
         "runtime",
         "env",
         "pecotPluginEnv",
@@ -84,7 +83,6 @@
         "{workspaceRoot}/tools/ci/src/test_report/step-gate.sh",
         "{workspaceRoot}/tools/ci/bin/run-pnpm.sh",
         "default",
-        "!{projectRoot}/features/**/*",
         "runtime",
         "env",
         "pecotPluginEnv",
@@ -99,37 +97,6 @@
       },
       "options": {
         "command": "rm -rf test-results/test-lib/allure-results && pnpm exec vitest run --coverage && bash ../../tools/ci/src/test_report/step-gate.sh test-results/test-lib/allure-results",
-        "cwd": "libs/workflow-core"
-      }
-    },
-    "test-features": {
-      "executor": "nx:run-commands",
-      "inputs": [
-        { "env": "PECOT_TEST_LEVELS" },
-        "{projectRoot}/src/**/*",
-        "!{projectRoot}/src/**/tests/**/*",
-        "{projectRoot}/features/**/*",
-        "{projectRoot}/package.json",
-        "{workspaceRoot}/tools/scenario-runs/src/cucumber/tsx-register.mjs",
-        "{workspaceRoot}/tools/scenario-runs/src/cucumber/layer-label.ts",
-        "{workspaceRoot}/tools/scenario-runs/src/cucumber/test-levels.mjs",
-        "{workspaceRoot}/tools/scenario-runs/src/cucumber/allure-reporter.mjs",
-        "{workspaceRoot}/tools/scenario-runs/src/domain/scenario-identity.ts",
-        "sharedGlobals",
-        "runtime",
-        "env",
-        "pecotPluginEnv",
-        { "runtime": "git --version" }
-      ],
-      "outputs": ["{projectRoot}/test-results/test-features/allure-results", "{projectRoot}/test-results/test-features/cucumber-messages"],
-      "dependsOn": [
-        "install"
-      ],
-      "metadata": {
-        "description": "features/ の Scenario をすべて Cucumber.js で実行する。git の実物は一時ディレクトリのリポジトリだけで使用し、GitHub には接続しないので、@system-integration の Scenario も実行する。"
-      },
-      "options": {
-        "command": "rm -rf test-results/test-features/allure-results test-results/test-features/cucumber-messages && pnpm exec cucumber-js --config features/cucumber.mjs --format message:test-results/test-features/cucumber-messages/messages.ndjson",
         "cwd": "libs/workflow-core"
       }
     },

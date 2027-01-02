@@ -274,7 +274,7 @@ describe('readFiles', () => {
 })
 
 describe('readFiles（@eval の Scenario）', () => {
-  const EVAL_FEATURE = `${FEATURES}/w-ready.feature`
+  const EVAL_FEATURE = `${FEATURES}/pw-skill-ready.feature`
   const SUPPORT = [`${FEATURES}/support/mocks/github/issue_read.md`, `${FEATURES}/support/scaffold/common.sh`]
   const EVAL_STEPS = `${FEATURES}/steps/eval/example-app.ts`
   const CONFIG = `${FEATURES}/cucumber.mjs`
@@ -290,8 +290,8 @@ describe('readFiles（@eval の Scenario）', () => {
     EVAL_STEPS,
     CONFIG,
     ...RUNNER,
-    `${FEATURES}/w-pr.feature`,
-    `${FEATURES}/runs/w-ready.json`,
+    `${FEATURES}/pw-skill-pr.feature`,
+    `${FEATURES}/runs/pw-skill-ready.json`,
   ]
 
   it('@eval の Scenario は、.feature・step 定義・support・eval の実行の処理を返し、ほかの .feature と runs を返さない', async () => {

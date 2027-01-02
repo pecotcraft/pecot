@@ -1,5 +1,5 @@
 // infra/slidev-theme/store.ts の test。git と pnpm はテストダブルに替え、patch-package は本体の依存の実物を使う。
-// git と pnpm の実物とのやり取りは features/slide_create.feature のシナリオが確かめる。
+// git と pnpm の実物とのやり取りは features/pv-mcp-slide-create.feature のシナリオが確かめる。
 
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのは mkdtemp の一時ディレクトリ配下と追跡ファイルだけ */
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs'

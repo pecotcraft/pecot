@@ -1,0 +1,19 @@
+{
+  "schema": 4,
+  "feature": "plugins/pecot-workflow/features/pw-skill-active.feature",
+  "scenario": "@PW-SKILL-ACTIVE-001-001",
+  "kind": "eval",
+  "result": "passed",
+  "commit": "2ee3aaa6fadb93a2f039eb89cd920b8d6a42bc90",
+  "executed_at": "2027-01-01T13:33:37.441Z",
+  "read_files": {
+    "known": false,
+    "files": []
+  },
+  "eval": {
+    "runs": 3,
+    "pass_rate": 1,
+    "threshold": 1,
+    "previous_pass_rate": 1
+  }
+}

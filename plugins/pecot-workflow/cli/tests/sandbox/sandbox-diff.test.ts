@@ -83,10 +83,6 @@ const REVIEW = [
   '        with:',
   '          path: .pecot-actions',
   '',
-  '      # このリポだけの step',
-  '      - name: Use the previous path of the pecot actions',
-  '        run: mv actions packages/pecot-actions',
-  '',
   '      - name: Finish',
   '        uses: ./.pecot-actions/packages/pecot-actions/review-finish',
   '',
@@ -99,7 +95,7 @@ const DEFAULT_BLOCKS_REVIEW = REVIEW
 
 // テスト環境の写しは、囲みの中が既定のままで、pecot の action を pecotcraft/pecot から呼び、このリポだけの step を持たない
 const SANDBOX_REVIEW = DEFAULT_BLOCKS_REVIEW
-  .replace('      # このリポだけの step\n      - name: Check out the pecot actions\n        uses: actions/checkout@0\n        with:\n          path: .pecot-actions\n\n      # このリポだけの step\n      - name: Use the previous path of the pecot actions\n        run: mv actions packages/pecot-actions\n\n', '')
+  .replace('      # このリポだけの step\n      - name: Check out the pecot actions\n        uses: actions/checkout@0\n        with:\n          path: .pecot-actions\n\n', '')
   .replace('./.pecot-actions/packages/pecot-actions/review-finish', 'pecotcraft/pecot/packages/pecot-actions/review-finish@main')
 
 const HANDOFF = 'name: pecot handoff\non: pull_request\njobs:\n  handoff:\n    steps:\n      - uses: anthropics/claude-code-action@0\n'

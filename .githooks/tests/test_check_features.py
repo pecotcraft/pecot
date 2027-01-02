@@ -1,6 +1,6 @@
 """check-features.mjs のテスト。
 
-一時ディレクトリの text-rules の `features/` に .feature を書き、hook を node で動かす。
+一時ディレクトリの pecot-workflow の `features/` に .feature を書き、hook を node で動かす。
 """
 
 from __future__ import annotations
@@ -18,21 +18,22 @@ from attach import run_attached  # noqa: E402
 from scenario import given_step, then_step, when_step  # noqa: E402
 
 _HOOK = Path(__file__).resolve().parents[1] / "pre-commit" / "check-features.mjs"
-# 今の形の識別子を使用する project
-_FEATURES = Path("libs/text-rules/features")
+_FEATURES = Path("plugins/pecot-workflow/features")
 _SEE = '(see "書き方" in .claude/rules/test-features.md)'
 _DOC = ('      """', "      依頼の文", '      """')
 _WHEN = ("    When 利用者が次の依頼を送る", *_DOC)
 _CLOUD = "    Given 利用者がクラウドのスレッドで pecot-workflow を読み込んでいる"
 _LOCAL = "    Given 利用者が端末を開いている"
 _THEN = "    Then 子のセッションが w-help スキルを呼び出す"
-# _feature が書く sample.feature の、1 つ目と 2 つ目のシナリオの識別子
-_ID = "  @scenario-sample-001"
-_ID_2 = "  @scenario-sample-002"
+# _feature が書く pw-mcp-sample.feature の要件と、1 つ目と 2 つ目のシナリオの識別子
+_RULE = ("  @PW-MCP-SAMPLE-001", "  Rule: 手順を案内する")
+_ID = "  @PW-MCP-SAMPLE-001-001"
+_ID_2 = "  @PW-MCP-SAMPLE-001-002"
 _COMPLETE = (
     "@system @eval",
     "Feature: w-help",
     "",
+    *_RULE,
     _ID,
     "  Scenario: 着手の方法を尋ねると、w-help が答える",
     _CLOUD,
@@ -43,7 +44,17 @@ _COMPLETE = (
 )
 
 
-def _feature(tmp_path: Path, lines: tuple[str, ...], name: str = "sample.feature") -> Path:
+# check-features は、追加した識別子を main の履歴と比べる
+def _create_main(root: Path) -> None:
+    git = ["git", "-C", str(root), "-c", "user.name=t", "-c", "user.email=t@example.com"]
+    subprocess.run([*git, "init", "-q"], check=True)
+    subprocess.run([*git, "commit", "-q", "--allow-empty", "-m", "main"], check=True)
+    subprocess.run([*git, "update-ref", "refs/remotes/origin/main", "HEAD"], check=True)
+
+
+def _feature(tmp_path: Path, lines: tuple[str, ...], name: str = "pw-mcp-sample.feature") -> Path:
+    if not (tmp_path / ".git").exists():
+        _create_main(tmp_path)
     path = tmp_path / _FEATURES / name
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
@@ -69,6 +80,7 @@ def _scenario(name: str, *tags: str, identifier: str = _ID) -> tuple[str, ...]:
             "Feature: w-help",
             "  Background:",
             _CLOUD,
+            *_RULE,
             _ID,
             "  Scenario: 着手の方法を尋ねる",
             *_WHEN,
@@ -77,7 +89,7 @@ def _scenario(name: str, *tags: str, identifier: str = _ID) -> tuple[str, ...]:
         (
             "@component-integration",
             "Feature: w-help",
-            "  Rule: 着手の方法",
+            *_RULE,
             "    Background:",
             _LOCAL,
             _ID,
@@ -91,12 +103,12 @@ def _scenario(name: str, *tags: str, identifier: str = _ID) -> tuple[str, ...]:
         ),
         (
             "Feature: w-help",
-            "  @req-sample-001",
-            "  Rule: 着手の方法を尋ねると、w-help が答える",
+            *_RULE,
         ),
         (
             "@system",
             "Feature: w-help",
+            *_RULE,
             _ID,
             "  Scenario: 依頼の後にコマンドを実行する",
             _LOCAL,
@@ -111,6 +123,7 @@ def _scenario(name: str, *tags: str, identifier: str = _ID) -> tuple[str, ...]:
         (
             "@component",
             "Feature: w-help",
+            *_RULE,
             _ID,
             "  Scenario Outline: <名前> を尋ねる",
             _LOCAL,
@@ -123,12 +136,14 @@ def _scenario(name: str, *tags: str, identifier: str = _ID) -> tuple[str, ...]:
         ),
         (
             "Feature: w-help",
+            *_RULE,
             *_scenario("1 つ目", "  @component"),
             *_scenario("2 つ目", "  @component-integration", identifier=_ID_2),
         ),
         (
             "@system",
             "Feature: w-help",
+            *_RULE,
             _ID,
             "  Scenario: コマンドの名前を含む文を書く",
             _LOCAL,
@@ -141,6 +156,7 @@ def _scenario(name: str, *tags: str, identifier: str = _ID) -> tuple[str, ...]:
         (
             "@system",
             "Feature: w-help",
+            *_RULE,
             _ID,
             "  Scenario: プラグインを導入する",
             _LOCAL,
@@ -155,6 +171,7 @@ def _scenario(name: str, *tags: str, identifier: str = _ID) -> tuple[str, ...]:
             "@system",
             "Feature: w-help",
             "  @eval",
+            *_RULE,
             _ID,
             "  Scenario: 子のエージェントを起動する",
             _LOCAL,
@@ -168,6 +185,7 @@ def _scenario(name: str, *tags: str, identifier: str = _ID) -> tuple[str, ...]:
         (
             "@system",
             "Feature: 注文",
+            *_RULE,
             _ID,
             "  Scenario: 注文を取り消す",
             "    Given 購入者が本を注文している",
@@ -178,6 +196,7 @@ def _scenario(name: str, *tags: str, identifier: str = _ID) -> tuple[str, ...]:
         (
             "@system",
             "Feature: 注文",
+            *_RULE,
             _ID,
             "  Scenario: 商品を列挙する",
             "    Given 購入者が買い物をしている",
@@ -194,6 +213,7 @@ def _scenario(name: str, *tags: str, identifier: str = _ID) -> tuple[str, ...]:
             "Feature: 注文",
             "  Background:",
             "    Given 購入者が買い物をしている",
+            *_RULE,
             _ID,
             "  Scenario: 商品を列挙する",
             "    * 買い物かごに卵が入っている",
@@ -203,6 +223,7 @@ def _scenario(name: str, *tags: str, identifier: str = _ID) -> tuple[str, ...]:
         (
             "@system",
             "Feature: ゲーム",
+            *_RULE,
             _ID,
             "  Scenario: ゲームを始める",
             "    When 出題者がゲームを始める",
@@ -211,6 +232,7 @@ def _scenario(name: str, *tags: str, identifier: str = _ID) -> tuple[str, ...]:
         (
             "@system",
             "Feature: ゲーム",
+            *_RULE,
             _ID,
             "  Scenario: 1 人だけ生きている",
             "    Given 忍者が 1 人だけ生きている",
@@ -271,41 +293,51 @@ _ONE_LEVEL = "scenario needs exactly 1 test level tag of @component, @component-
             (
                 "@system",
                 "Feature: w-help",
+                *_RULE,
                 _ID,
                 "  Scenario: a",
                 "    Given x",
                 "  文法に合わない行",
             ),
-            ["6: cannot parse:"],
+            ["8: cannot parse:"],
         ),
         (
-            ("@system", "Feature: w-help", _ID, "  Scenario: a", _LOCAL, *_WHEN),
-            ["4: missing Then step"],
+            ("@system", "Feature: w-help", *_RULE, _ID, "  Scenario: a", _LOCAL, *_WHEN),
+            ["6: missing Then step"],
         ),
         (
-            ("@system", "Feature: w-help", _ID, "  Scenario: a", _LOCAL),
-            ["4: missing Then step"],
-        ),
-        (
-            ("@system", "Feature: w-help", _ID, "  Scenario: a", "    Then 答えが届く", *_WHEN),
-            ["4: steps out of order: Then, When; expected Given, When, Then"],
+            ("@system", "Feature: w-help", *_RULE, _ID, "  Scenario: a", _LOCAL),
+            ["6: missing Then step"],
         ),
         (
             (
                 "@system",
                 "Feature: w-help",
+                *_RULE,
+                _ID,
+                "  Scenario: a",
+                "    Then 答えが届く",
+                *_WHEN,
+            ),
+            ["6: steps out of order: Then, When; expected Given, When, Then"],
+        ),
+        (
+            (
+                "@system",
+                "Feature: w-help",
+                *_RULE,
                 _ID,
                 "  Scenario: a",
                 _LOCAL,
                 "    Then 答えが届く",
                 *_WHEN,
             ),
-            ["4: steps out of order: Given, Then, When; expected Given, When, Then"],
+            ["6: steps out of order: Given, Then, When; expected Given, When, Then"],
         ),
         (
             (*_COMPLETE, *_WHEN, "    Then 2 回目の答えが届く"),
             [
-                "5: steps out of order: Given, When, Then, When, Then; expected Given, When, Then",
+                "7: steps out of order: Given, When, Then, When, Then; expected Given, When, Then",
             ],
         ),
         (
@@ -314,29 +346,32 @@ _ONE_LEVEL = "scenario needs exactly 1 test level tag of @component, @component-
                 "Feature: w-help",
                 "  Background:",
                 *_WHEN,
+                *_RULE,
                 _ID,
                 "  Scenario: a",
                 _LOCAL,
                 "    Then 答えが届く",
             ),
-            ["9: steps out of order: When, Given, Then; expected Given, When, Then"],
+            ["11: steps out of order: When, Given, Then; expected Given, When, Then"],
         ),
         (
             (
                 "@system",
                 "Feature: w-help",
+                *_RULE,
                 _ID,
                 "  Scenario: a",
                 "    * 利用者が端末を開いている",
                 *_WHEN,
                 "    Then 答えが届く",
             ),
-            ["5: step '* 利用者が端末を開いている' has no Given, When or Then kind"],
+            ["7: step '* 利用者が端末を開いている' has no Given, When or Then kind"],
         ),
         (
             (
                 "@system",
                 "Feature: w-help",
+                *_RULE,
                 _ID,
                 "  Scenario: a",
                 "    And 利用者が端末を開いている",
@@ -344,28 +379,35 @@ _ONE_LEVEL = "scenario needs exactly 1 test level tag of @component, @component-
                 *_WHEN,
                 "    Then 答えが届く",
             ),
-            ["5: step 'And 利用者が端末を開いている' has no Given, When or Then kind"],
+            ["7: step 'And 利用者が端末を開いている' has no Given, When or Then kind"],
         ),
         (
-            ("Feature: w-help", *_scenario("a")),
-            [f"3: {_ONE_LEVEL}; found none"],
+            ("Feature: w-help", *_RULE, *_scenario("a")),
+            [f"5: {_ONE_LEVEL}; found none"],
         ),
         (
-            ("@component @system", "Feature: w-help", *_scenario("a")),
-            [f"4: {_ONE_LEVEL}; found @component, @system"],
+            ("@component @system", "Feature: w-help", *_RULE, *_scenario("a")),
+            [f"6: {_ONE_LEVEL}; found @component, @system"],
         ),
         (
-            ("@component @eval", "Feature: w-help", *_scenario("a")),
-            ["4: @eval is allowed only with @system"],
-        ),
-        (
-            ("@system", "Feature: w-help", *_scenario("a"), *_scenario("a", identifier=_ID_2)),
-            ["12: scenario name 'a' is already used at line 4"],
+            ("@component @eval", "Feature: w-help", *_RULE, *_scenario("a")),
+            ["6: @eval is allowed only with @system"],
         ),
         (
             (
                 "@system",
                 "Feature: w-help",
+                *_RULE,
+                *_scenario("a"),
+                *_scenario("a", identifier=_ID_2),
+            ),
+            ["14: scenario name 'a' is already used at line 6"],
+        ),
+        (
+            (
+                "@system",
+                "Feature: w-help",
+                *_RULE,
                 _ID,
                 "  Scenario Outline: 尋ねる",
                 _LOCAL,
@@ -376,12 +418,13 @@ _ONE_LEVEL = "scenario needs exactly 1 test level tag of @component, @component-
                 "      | w-help |",
                 "      | w-ready |",
             ),
-            ["14: scenario name '尋ねる' is already used at line 13"],
+            ["16: scenario name '尋ねる' is already used at line 15"],
         ),
         (
             (
                 "@system",
                 "Feature: w-help",
+                *_RULE,
                 _ID,
                 "  Scenario: a",
                 _CLOUD,
@@ -389,7 +432,7 @@ _ONE_LEVEL = "scenario needs exactly 1 test level tag of @component, @component-
                 _THEN,
             ),
             [
-                "5: step 'Given 利用者がクラウドのスレッドで pecot-workflow を読み込んでいる' "
+                "7: step 'Given 利用者がクラウドのスレッドで pecot-workflow を読み込んでいる' "
                 "loads a child agent; tag the scenario @eval"
             ],
         ),
@@ -397,6 +440,7 @@ _ONE_LEVEL = "scenario needs exactly 1 test level tag of @component, @component-
             (
                 "@system",
                 "Feature: w-help",
+                *_RULE,
                 _ID,
                 "  Scenario: a",
                 _LOCAL,
@@ -407,7 +451,7 @@ _ONE_LEVEL = "scenario needs exactly 1 test level tag of @component, @component-
                 "    Then 答えが届く",
             ),
             [
-                "6: When step 'When 利用者が次のコマンドを実行する' "
+                "8: When step 'When 利用者が次のコマンドを実行する' "
                 "starts a child agent; tag the scenario @eval"
             ],
         ),
@@ -415,6 +459,7 @@ _ONE_LEVEL = "scenario needs exactly 1 test level tag of @component, @component-
             (
                 "@system",
                 "Feature: w-help",
+                *_RULE,
                 _ID,
                 "  Scenario: a",
                 _LOCAL,
@@ -425,7 +470,7 @@ _ONE_LEVEL = "scenario needs exactly 1 test level tag of @component, @component-
                 "    Then 答えが届く",
             ),
             [
-                "6: When step 'When 利用者が次のコマンドを実行する' "
+                "8: When step 'When 利用者が次のコマンドを実行する' "
                 "starts a child agent; tag the scenario @eval"
             ],
         ),
@@ -433,8 +478,8 @@ _ONE_LEVEL = "scenario needs exactly 1 test level tag of @component, @component-
             (
                 "@system",
                 "Feature: w-help",
-                *_scenario("a", identifier="  @scenario-sample-998"),
-                "  Rule: 番号の続き",
+                *_RULE,
+                *_scenario("a", identifier="  @PW-MCP-SAMPLE-001-998"),
                 "  Scenario: b",
                 _LOCAL,
                 *_WHEN,
@@ -449,41 +494,43 @@ _ONE_LEVEL = "scenario needs exactly 1 test level tag of @component, @component-
                 "      | 作成 |",
             ),
             [
-                "12: scenario has no id; add @scenario-sample-999",
-                "19: scenario has no id; add @scenario-sample-1000",
+                "13: scenario has no id; add @PW-MCP-SAMPLE-001-999",
+                "20: scenario has no id; add @PW-MCP-SAMPLE-001-1000",
             ],
         ),
         (
             (
                 "@system",
                 "Feature: w-help",
-                *_scenario("a", identifier="  @scenario-sample-7"),
-                *_scenario("b", identifier="  @scenario-sample-0007"),
-                *_scenario("c", identifier="  @Scenario-sample-007"),
+                *_RULE,
+                *_scenario("a", identifier="  @PW-MCP-SAMPLE-001-7"),
+                *_scenario("b", identifier="  @PW-MCP-SAMPLE-001-0007"),
+                *_scenario("c", identifier="  @Pw-mcp-sample-001-007"),
             ),
             [
-                "3: scenario id must be @scenario-sample-<number>",
-                "11: scenario id must be @scenario-sample-<number>",
-                "19: scenario id must be @scenario-sample-<number>",
+                "5: scenario id must be @PW-MCP-SAMPLE-001-<number>",
+                "13: scenario id must be @PW-MCP-SAMPLE-001-<number>",
+                "21: scenario id must be @PW-MCP-SAMPLE-001-<number>",
             ],
         ),
         (
             (
-                "@system @scenario-sample-002",
+                "@system @PW-MCP-SAMPLE-001-002",
                 "Feature: w-help",
+                *_RULE,
                 _ID,
                 "  Scenario Outline: <名前> を尋ねる",
                 _LOCAL,
                 *_WHEN,
                 "    Then 答えが届く",
-                "    @scenario-sample-003",
+                "    @PW-MCP-SAMPLE-001-003",
                 "    Examples:",
                 "      | 名前 |",
                 "      | 着手 |",
             ),
             [
                 "1: scenario id belongs on a Scenario",
-                "11: scenario id belongs on a Scenario",
+                "13: scenario id belongs on a Scenario",
             ],
         ),
     ],
@@ -534,6 +581,7 @@ def _command_feature(command: str) -> tuple[str, ...]:
     return (
         "@system",
         "Feature: w-help",
+        *_RULE,
         _ID,
         "  Scenario: a",
         _LOCAL,
@@ -579,13 +627,14 @@ def test_reports_only_the_files_out_of_format(tmp_path: Path) -> None:
     """書式に合う `.feature` と合わない `.feature` を 1 回の hook の実行に渡すテストです。終了コード 1 で終わり、合わないファイルの問題だけを表示することを確認します。"""
     with given_step("書式に合うファイルと、テストレベルのタグを持たないファイルがある"):
         good = _feature(tmp_path, _COMPLETE)
-        bad_lines = ("Feature: w-help", *_scenario("a", identifier="  @scenario-bad-001"))
-        bad = _feature(tmp_path, bad_lines, "bad.feature")
+        rule = ("  @PW-MCP-BAD-001", "  Rule: 手順を案内する")
+        bad_lines = ("Feature: w-help", *rule, *_scenario("a", identifier="  @PW-MCP-BAD-001-001"))
+        bad = _feature(tmp_path, bad_lines, "pw-mcp-bad.feature")
     with when_step("2 つのファイルを hook に渡す"):
         result = _run(tmp_path, good, bad)
     with then_step("終了コード 1 で、テストレベルのタグが無いファイルだけを表示する"):
         assert result.returncode == 1
-        assert result.stderr == f"error: {bad}:3: {_ONE_LEVEL}; found none {_SEE}\n"
+        assert result.stderr == f"error: {bad}:5: {_ONE_LEVEL}; found none {_SEE}\n"
 
 
 _RELEASE = "tools/ci/features/ci-workflow-release.feature"
@@ -615,7 +664,7 @@ def _rule(tag: str, scenario_tag: str) -> tuple[str, ...]:
             _RELEASE, _rule(_RULE_ID.lower(), ""), 3, _FORM, id="小文字の識別子の要件がある"
         ),
         pytest.param(
-            _RELEASE, _rule("@req-release-001", ""), 3, _FORM, id="プラグインの形の要件がある"
+            _RELEASE, _rule("@req-release-001", ""), 3, _FORM, id="変更前の形の要件がある"
         ),
         pytest.param(
             _RELEASE,
@@ -629,7 +678,7 @@ def _rule(tag: str, scenario_tag: str) -> tuple[str, ...]:
             _rule(_RULE_ID, "@scenario-release-001"),
             5,
             _SCENARIO_FORM,
-            id="プラグインの形のシナリオがある",
+            id="変更前の形のシナリオがある",
         ),
         pytest.param(
             _RELEASE,
@@ -660,12 +709,20 @@ def _rule(tag: str, scenario_tag: str) -> tuple[str, ...]:
             id="識別子の重なるシナリオがある",
         ),
         pytest.param(
-            "libs/new-tool/features/new.feature",
+            "tools/new-tool/features/new.feature",
             _rule("@req-new-001", "@scenario-new-001"),
             1,
-            "project 'libs/new-tool' has no form of requirement ids; "
+            "project 'tools/new-tool' is not in the list of requirement ids; "
             "add it to .githooks/src/requirement-projects.json",
             id="一覧に無い project の .feature がある",
+        ),
+        pytest.param(
+            "libs/new-library/features/new.feature",
+            _rule("@PW-MCP-NEW-001", ""),
+            1,
+            "libs/ must have no .feature; "
+            "move it to features/ of the product that uses the library",
+            id="一覧に無いライブラリの .feature がある",
         ),
         pytest.param(
             ".claude/skills/features/release.feature",

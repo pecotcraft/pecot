@@ -1,4 +1,4 @@
-// workflow_install の入力の誤りの案内を、MCP のツールをプロセス内で呼んで確かめる。Rule のシナリオは features/workflow_install.feature にある
+// workflow_install の入力の誤りの案内を、MCP のツールをプロセス内で呼んで確かめる。Rule のシナリオは features/pw-mcp-workflow-install.feature にある
 import { describe, expect, it } from 'vitest'
 
 import { useIsolatedEnvironment } from '../../../../../libs/workflow-core/tests/_helpers/environment.js'

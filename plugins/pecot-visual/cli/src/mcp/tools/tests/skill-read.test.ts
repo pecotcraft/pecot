@@ -1,4 +1,4 @@
-// skill_read のテスト。代表の例は features/skill_read.feature が確かめる。ここでは、すべてのファイルと、URI の書き方の違いを確かめる。
+// skill_read のテスト。代表の例は features/pv-mcp-skill-read.feature が確かめる。ここでは、すべてのファイルと、URI の書き方の違いを確かめる。
 import type { CallToolResult } from '@modelcontextprotocol/client'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

@@ -141,10 +141,6 @@ jobs:
           # Evaluated again when the job ends. After a rate limit, no more requests are sent, and the token expires in an hour.
           skip-token-revoke: ${{ env.PECOT_RATE_LIMITED == 'true' }}
 
-      # このリポだけの step。packages/pecot-actions/ がまだ無い既定のブランチでは、前のパスの action を移動する
-      - name: Use the previous path of the pecot actions
-        run: test -d packages/pecot-actions || { mkdir -p packages && mv actions packages/pecot-actions; }
-
       - name: Sync the board
         uses: ./packages/pecot-actions/board-sync
         with:

@@ -46,34 +46,41 @@ After(function (this: FeatureRunWorld) {
   if (states.get(this)?.repository !== undefined) rmSync(this.runDirectory, { recursive: true, force: true })
 })
 
+// スキルの .feature のパス。ファイル名は、スキルの名前から w- を除く
+function skillFeature(skill: string): string {
+  return `${FEATURES}/pw-skill-${skill.replace(/^w-/u, '')}.feature`
+}
+
 function addScenario(world: FeatureRunWorld, skill: string, kind: ScenarioEntry['kind']): ScenarioEntry {
   const state = stateOf(world)
-  const entry: ScenarioEntry = { feature: `${FEATURES}/${skill}.feature`, name: `${skill} の Scenario`, line: 4, kind }
+  const entry: ScenarioEntry = { feature: skillFeature(skill), name: `${skill} の Scenario`, line: 4, kind }
   state.scenarios.push(entry)
   return entry
 }
 
+const SKILLS = ['w-active', 'w-pr', 'w-pr-review']
+
 // pecot-workflow のスキルごとに、@eval の Scenario を 1 つずつ置く
 function addSkillScenarios(world: FeatureRunWorld): void {
-  for (const skill of ['w-active', 'w-pr', 'w-pr-review']) addScenario(world, skill, 'eval')
+  for (const skill of SKILLS) addScenario(world, skill, 'eval')
 }
 
-const W_PR_FEATURE = `${FEATURES}/w-pr.feature`
+const W_PR_FEATURE = `${FEATURES}/pw-skill-pr.feature`
 
 function recordFile(commit: string, executedAt: string): string {
-  return recordPath(W_PR_FEATURE, '@scenario-w-pr-001', executedAt, commit)
+  return recordPath(W_PR_FEATURE, '@PW-SKILL-PR-001-001', executedAt, commit)
 }
 
 function chosenFeatures(state: SelectState): string {
   return JSON.stringify(state.chosen.map(entry => entry.feature))
 }
 
-const ACTIVE_FEATURE = `${FEATURES}/w-active.feature`
+const ACTIVE_FEATURE = `${FEATURES}/pw-skill-active.feature`
 const ACTIVE_SKILL = 'plugins/pecot-workflow/skills/w-active/SKILL.md'
 
 // w-active の eval のシナリオとスキルを書く
 function writeActiveFiles(repository: string): void {
-  write(path.join(repository, ACTIVE_FEATURE), ['Feature: w-active', '', '  @system @eval @scenario-w-active-001', '  Scenario: 計画を承認すると、実装を始める', '    Given 計画がある', ''].join('\n'))
+  write(path.join(repository, ACTIVE_FEATURE), ['Feature: w-active', '', '  @system @eval @PW-SKILL-ACTIVE-001-001', '  Scenario: 計画を承認すると、実装を始める', '    Given 計画がある', ''].join('\n'))
   write(path.join(repository, ACTIVE_SKILL), 'w-active のスキル\n')
 }
 
@@ -90,7 +97,7 @@ function branchDirectory(world: FeatureRunWorld, changedFiles: readonly string[]
     { pattern: '\'merge-base origin/main HEAD\'', body: `echo ${MAIN_BASE}` },
     { pattern: `'diff --name-only -z ${MAIN_BASE}'`, body: printNul(changedFiles) },
     { pattern: '\'ls-files -z --others --exclude-standard\'', body: ':' },
-    { pattern: `'ls-tree -r -z --name-only ${MAIN_BASE} -- ${FEATURES}/runs/w-active ${FEATURES}/runs/w-pr'`, body: ':' },
+    { pattern: `'ls-tree -r -z --name-only ${MAIN_BASE} -- ${FEATURES}/runs/pw-skill-active ${FEATURES}/runs/pw-skill-pr'`, body: ':' },
   ])
   installFakeExecutable(world.fakeBin, 'claude', 'exit 0\n')
   stateOf(world).repository = repository
@@ -251,6 +258,7 @@ function runEval(world: FeatureRunWorld, { positionals = [], rerun = false }: Ev
       scenarios: state.scenarios,
       project: PROJECT,
       changedFiles: state.changedFiles,
+      featureNameOf: ({ feature }) => SKILLS.find(skill => skillFeature(skill) === feature) ?? '',
       recordFilesOf: ({ feature }) => state.records.get(feature) ?? [],
       baseRecordFiles: state.baseRecordFiles,
       rerun,
@@ -302,5 +310,5 @@ Then('w-pr の eval だけが実行される', function (this: FeatureRunWorld) 
 Then('システムテストのシナリオだけが実行される', function (this: FeatureRunWorld) {
   const state = stateOf(this)
   const paths = state.runs.flatMap(run => run.paths)
-  if (JSON.stringify(paths) !== JSON.stringify([`${FEATURES}/w-help.feature:4`])) throw new Error(`実行されるシナリオが違います: ${JSON.stringify(paths)}`)
+  if (JSON.stringify(paths) !== JSON.stringify([`${FEATURES}/pw-skill-help.feature:4`])) throw new Error(`実行されるシナリオが違います: ${JSON.stringify(paths)}`)
 })

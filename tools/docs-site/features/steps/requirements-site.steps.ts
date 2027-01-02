@@ -19,6 +19,7 @@ const PRODUCTS = ['pecot-tools', 'pecot-actions']
 const VISUAL_PAGES = ['pecot-visual', 'pecot-visual-common', 'pecot-visual-mcp', 'pecot-visual-tools', 'pecot-visual-file-formats', 'pecot-visual-evidence-spec', 'pecot-visual-skills']
 const COORDINATOR_PAGES = ['pecot-coordinator', 'pecot-coordinator-common', 'pecot-coordinator-skills']
 const SKILLS_PAGE = `${TOOLS}/pecot-workflow-skills`
+const WORKFLOW_TOOL_PAGES = ['common', 'tools'].map(kind => `${TOOLS}/pecot-workflow-${kind}`)
 const WORKFLOWS = ['pecot-board-sync', 'pecot-github-ops', 'pecot-handoff', 'pecot-review']
 const DEVELOPERS = 'developers/index'
 const DEVELOPER_TOOLS = 'developers/tools'
@@ -124,12 +125,6 @@ function referencePage(): string {
   return lines.filter(line => !line.startsWith('   tools/') || PRODUCTS.includes(path.basename(line))).join('\n')
 }
 
-// 「開発者向け」のページから、一時のリポに要件の無い種類の行を除く
-function developersPage(absent: readonly string[]): string {
-  const lines = readFileSync(path.join(DOCS, `${DEVELOPERS}.rst`), 'utf8').split('\n')
-  return lines.filter(line => !absent.includes(line.trim())).join('\n')
-}
-
 // 一時のリポに、Feature を追加する。同じ名前の Feature があれば追加しない
 function addFeature(world: RequirementsWorld, name: string, project = OWNERS[name] ?? ''): SiteFeature {
   const found = world.features.find(feature => feature.name === name)
@@ -170,6 +165,7 @@ function writeSource(world: RequirementsWorld): void {
   const developers = [...new Set(world.features.map(({ project }) => project)), ...world.otherProjects].filter(project => DEVELOPER_PROJECTS.has(project))
   const hasVisual = world.features.some(({ project }) => project === 'pecot-visual')
   const hasCoordinator = world.features.some(({ project }) => project === 'pecot-coordinator')
+  const hasWorkflowTool = world.features.some(({ name }) => name === 'issue_check')
   copyTargets(root)
   copyInterface(root, 'pecot-tools', ['aws_s3_ls'])
   copyInterface(root, 'pecot-actions', ['github ops'])
@@ -177,6 +173,7 @@ function writeSource(world: RequirementsWorld): void {
     copyInterface(root, 'pecot-visual', ['file_brief'])
     copySkill(root, 'pecot-visual', 'v-drawio')
   }
+  if (hasWorkflowTool) copyInterface(root, 'pecot-workflow', ['issue_check'])
   if (hasCoordinator) copySkill(root, 'pecot-coordinator', 'c-start')
   for (const behavior of world.behaviors) addBehavior(root, behavior)
   for (const name of world.workflows) writeText(root, `packages/pecot-actions/workflows/${name}.yml`, `name: ${name}\n`)
@@ -184,18 +181,13 @@ function writeSource(world: RequirementsWorld): void {
   for (const feature of world.features) writeText(root, feature.file, textOf(feature))
   for (const project of developers) copyProject(root, PROJECTS[project] ?? '')
   trackAll(root)
-  const copied = [...pagesOf(PAGES), ...hasVisual ? pagesOf(VISUAL_PAGES) : [], ...hasCoordinator ? pagesOf(COORDINATOR_PAGES) : [], ...skills.length > 0 ? [SKILLS_PAGE] : []]
+  const copied = [...pagesOf(PAGES), ...hasVisual ? pagesOf(VISUAL_PAGES) : [], ...hasCoordinator ? pagesOf(COORDINATOR_PAGES) : [], ...skills.length > 0 ? [SKILLS_PAGE] : [], ...hasWorkflowTool ? WORKFLOW_TOOL_PAGES : []]
   for (const page of copied) copyFile(world.directory, `tools/docs-site/docs/${page}.rst`, `src/${page}.rst`)
   const listed = developers.length > 0 ? [REFERENCE, DEVELOPERS] : pagesOf(PRODUCTS)
-  const others = [...hasVisual ? pagesOf(['pecot-visual']) : [], ...hasCoordinator ? pagesOf(['pecot-coordinator']) : [], ...skills.length > 0 ? [SKILLS_PAGE] : []]
+  const others = [...hasVisual ? pagesOf(['pecot-visual']) : [], ...hasCoordinator ? pagesOf(['pecot-coordinator']) : [], ...skills.length > 0 ? [SKILLS_PAGE] : [], ...hasWorkflowTool ? WORKFLOW_TOOL_PAGES : []]
   writeText(world.directory, 'src/index.rst', ['Sample', '======', '', '.. toctree::', '', ...[...listed, ...others].map(name => `   ${name}`), ''].join('\n'))
   if (developers.length > 0) {
-    const listedProjects = new Set(world.features.map(({ project }) => project).filter(project => DEVELOPER_PROJECTS.has(project)))
-    const hasSkills = listedProjects.delete('dev-skills')
-    const hasLibraries = [...listedProjects].some(project => PROJECTS[project]?.startsWith('libs/'))
-    const hasTools = listedProjects.has('githooks')
-    writeText(world.directory, `src/${DEVELOPERS}.rst`, developersPage([...hasTools ? [] : ['tools'], ...hasSkills ? [] : ['/_generated/developer-skills/*'], ...hasLibraries ? [] : ['libraries']]))
-    for (const name of [...hasTools ? [DEVELOPER_TOOLS] : [], ...hasLibraries ? [LIBRARIES] : []]) copyFile(world.directory, `tools/docs-site/docs/${name}.rst`, `src/${name}.rst`)
+    for (const name of [DEVELOPERS, DEVELOPER_TOOLS, LIBRARIES]) copyFile(world.directory, `tools/docs-site/docs/${name}.rst`, `src/${name}.rst`)
     writeText(world.directory, `src/${REFERENCE}.rst`, referencePage())
   }
   writeText(world.directory, 'src/conf.py', config(world))
@@ -231,15 +223,32 @@ Given(/^(\S+) に、名前が `([^`]+)` の Feature がある$/u, function (this
 const NAMED_FEATURES: Readonly<Record<string, readonly [string, string]>> = {
   'GITHOOKS-HOOK-COMMIT': ['githooks', 'commit の検査'],
   'DEV_SKILLS-SKILL-RELEASE': ['dev-skills', 'release スキル'],
+  'PW-MCP-ISSUE_CHECK': ['pecot-workflow', 'issue_check'],
 }
 
-Given(/^`([\w-]+\.feature)` に、要件 `([A-Z_]+-[A-Z]+-[A-Z_]+-\d+)` がある$/u, function (this: RequirementsWorld, file: string, id: string) {
+// 識別子の先頭の部分が code の要件を 1 件持つ .feature を、一時のリポに追加する
+function addNamedFeature(world: RequirementsWorld, file: string, id: string): void {
   const code = id.replace(/-\d+$/u, '')
   const [project, name] = NAMED_FEATURES[code] ?? []
   const directory = PROJECTS[project ?? '']
   assert.ok(project !== undefined && name !== undefined && directory !== undefined, `${code} の project か、Feature の名前が決まっていない`)
   const requirement: SiteRequirement = { label: id, id, rule: `${name}の Rule`, scenario: 'component' }
-  this.features = [...this.features, { project, name, file: `${directory}/features/${file}`, requirements: [requirement] }]
+  world.features = [...world.features, { project, name, file: `${directory}/features/${file}`, requirements: [requirement] }]
+}
+
+Given(/^`([\w-]+\.feature)` に、要件 `([A-Z_]+-[A-Z]+-[A-Z_]+-\d+)` がある$/u, function (this: RequirementsWorld, file: string, id: string) {
+  addNamedFeature(this, file, id)
+})
+
+Given('githooks と release スキルに、要件が 1 件ずつある', function (this: RequirementsWorld) {
+  addNamedFeature(this, 'githooks-hook-commit.feature', 'GITHOOKS-HOOK-COMMIT-001')
+  addNamedFeature(this, 'dev-skills-skill-release.feature', 'DEV_SKILLS-SKILL-RELEASE-001')
+})
+
+Given('どのライブラリにも、要件が無い', function (this: RequirementsWorld) {
+  assert.ok(this.features.every(({ file }) => !file.startsWith('libs/')))
+  createSite(this, 'dev')
+  succeeded(this)
 })
 
 Given(literal('pecot-visual に、名前が `性能` の Feature だけがある'), function (this: RequirementsWorld) {
@@ -305,6 +314,12 @@ When(literal('利用者が、githooks のページを開く'), function (this: R
   createSite(this, 'dev')
   succeeded(this)
   this.openedPage = pagePath('「開発者向け」にある githooks のページ')
+})
+
+When(literal('利用者が、`issue_check` のページを開く'), function (this: RequirementsWorld) {
+  createSite(this, 'dev')
+  succeeded(this)
+  this.openedPage = pagePath('MCP のツール `issue_check` のページ')
 })
 
 Then(literal('ドキュメントサイトの作成が成功する'), function (this: RequirementsWorld) {
@@ -529,9 +544,9 @@ function listedItems(world: RequirementsWorld): readonly { level: number, title:
     .map(([, level, href = '', title = '']) => ({ level: Number(level), title, page: path.join(directory, href) })).toArray()
 }
 
-Then(literal('本文の一覧の 1 番目の階層に、「開発ツール」「開発スキル」「ライブラリ」だけがこの順に表示される'), function (this: RequirementsWorld) {
+Then(/^本文の一覧の 1 番目の階層に、(「.+」)だけがこの順に表示される$/u, function (this: RequirementsWorld, names: string) {
   const titles = listedItems(this).filter(({ level }) => level === 1).map(({ title }) => title)
-  assert.deepEqual(titles, ['開発ツール', '開発スキル', 'ライブラリ'])
+  assert.deepEqual(titles, names.matchAll(/「([^」]+)」/gu).map(match => match[1]).toArray())
 })
 
 Then(/^本文の一覧の「([^」]+)」の下に、(\S+) のページへのリンクだけが表示される$/u, function (this: RequirementsWorld, group: string, project: string) {

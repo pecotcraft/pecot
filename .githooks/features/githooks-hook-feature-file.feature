@@ -1,7 +1,7 @@
 Feature: .feature の検査
 
   @GITHOOKS-HOOK-FEATURE_FILE-001
-  Rule: check-features は、もし開発ツールか開発スキルの要件の識別子が、ファイル名と同じ `<project>-<適用する範囲>-<機能>` に番号を追加した形でないなら、commit を中止する
+  Rule: check-features は、もし要件の識別子が、ファイル名と同じ `<製品か project>-<適用する範囲>-<機能>` に番号を追加した形でないなら、commit を中止する
 
     @component-integration @GITHOOKS-HOOK-FEATURE_FILE-001-001
     Scenario: リリースのワークフローの要件に `@req-ci-workflow-release-003` を付与すると、commit を中止する
@@ -17,8 +17,39 @@ Feature: .feature の検査
       Then commit が中止される
       And `@CI-WORKFLOW-CI-012` の行に、正しい形の `@CI-WORKFLOW-RELEASE-<番号>` が表示される
 
+    @component-integration @GITHOOKS-HOOK-FEATURE_FILE-001-003
+    Scenario: `issue_check` の要件に `@req-issue_check-009` を付与すると、commit を中止する
+      Given `pw-mcp-issue-check.feature` に、`@req-issue_check-009` を付与した要件が追加されている
+      When 開発者が、`pw-mcp-issue-check.feature` を commit する
+      Then commit が中止される
+      And `@req-issue_check-009` の行に、正しい形の `@PW-MCP-ISSUE_CHECK-<番号>` が表示される
+
+    @component-integration @GITHOOKS-HOOK-FEATURE_FILE-001-004
+    Scenario: pecot-actions の要件に、pecot-workflow の識別子 `@PW-ACTION-BOARD_SYNC-021` を付与すると、commit を中止する
+      Given `pa-action-board-sync.feature` に、`@PW-ACTION-BOARD_SYNC-021` を付与した要件が追加されている
+      When 開発者が、`pa-action-board-sync.feature` を commit する
+      Then commit が中止される
+      And `@PW-ACTION-BOARD_SYNC-021` の行に、正しい形の `@PA-ACTION-BOARD_SYNC-<番号>` が表示される
+
+    @component-integration @GITHOOKS-HOOK-FEATURE_FILE-001-005
+    Scenario: 番号の桁か文字の誤った識別子 4 つと `@PW-MCP-ISSUE_CHECK-1000` があると、誤った 4 つの行にだけ違反を表示し、commit を中止する
+      Given `pw-mcp-issue-check.feature` に、次の識別子を 1 つずつ付与した要件がある
+        | @PW-MCP-ISSUE_CHECK-7    |
+        | @PW-MCP-ISSUE_CHECK-0007 |
+        | @pw-mcp-issue_check-007  |
+        | @PW-007                  |
+        | @PW-MCP-ISSUE_CHECK-1000 |
+      When 開発者が、`pw-mcp-issue-check.feature` を commit する
+      Then commit が中止される
+      And 次の識別子の行に、正しい形の `@PW-MCP-ISSUE_CHECK-<番号>` が表示される
+        | @PW-MCP-ISSUE_CHECK-7    |
+        | @PW-MCP-ISSUE_CHECK-0007 |
+        | @pw-mcp-issue_check-007  |
+        | @PW-007                  |
+      And `@PW-MCP-ISSUE_CHECK-1000` の行に、違反が表示されない
+
   @GITHOOKS-HOOK-FEATURE_FILE-002
-  Rule: check-features は、もし開発ツールか開発スキルの `.feature` の名前が `<project>-<適用する範囲>-<機能>.feature` の形でないなら、commit を中止する
+  Rule: check-features は、もし `.feature` の名前が `<製品か project>-<適用する範囲>-<機能>.feature` の形でないなら、commit を中止する
 
     @component-integration @GITHOOKS-HOOK-FEATURE_FILE-002-001
     Scenario: `tools/ci` に `link-check.feature` を追加すると、commit を中止する
@@ -41,58 +72,42 @@ Feature: .feature の検査
       Then commit が中止される
       And `ci-yml-release.feature` のパスの行に、使用できる種類の一覧が表示される
 
-  @GITHOOKS-HOOK-FEATURE_FILE-003
-  Rule: check-features は、もしプラグイン・pecot-actions・ライブラリの要件の識別子が `@req-<ファイル名>-<番号>` の形でないなら、commit を中止する
+    @component-integration @GITHOOKS-HOOK-FEATURE_FILE-002-004
+    Scenario: pecot-tools に `aws_s3_ls.feature` を追加すると、commit を中止する
+      Given pecot-tools に、`aws_s3_ls.feature` が追加されている
+      When 開発者が、`aws_s3_ls.feature` を commit する
+      Then commit が中止される
+      And `aws_s3_ls.feature` のパスの行に、正しい形の `pt-<適用する範囲>-<機能>.feature` が表示される
 
-    @component-integration @GITHOOKS-HOOK-FEATURE_FILE-003-001
-    Scenario: `@req-a-001` の Rule の下に Scenario と Scenario Outline があると、commit を作成する
-      Given `a.feature` に、`@req-a-001` を付与した Rule が 1 つある
-      And その Rule の下に、Scenario と Scenario Outline が 1 つずつある
-      When 開発者が、`a.feature` を commit する
+    @component-integration @GITHOOKS-HOOK-FEATURE_FILE-002-005
+    Scenario: 適用する範囲が MCP サーバと action の `.feature` を追加すると、commit を作成する
+      Given pecot-workflow に、`pw-mcp-issue-check.feature` が追加されている
+      And pecot-actions に、`pa-action-board-sync.feature` が追加されている
+      When 開発者が、2 つの `.feature` を commit する
       Then commit が作成される
       And 違反が 1 件も表示されない
 
-    @component-integration @GITHOOKS-HOOK-FEATURE_FILE-003-002
-    Scenario: `a.feature` と `b.feature` の識別子の番号がどちらも 001 だと、commit を作成する
-      Given プラグインの `a.feature` に、`@req-a-001` を付与した Rule がある
-      And ライブラリの `b.feature` に、`@req-b-001` を付与した Rule がある
-      When 開発者が、`a.feature` を commit する
-      Then commit が作成される
-      And 違反が 1 件も表示されない
+  @GITHOOKS-HOOK-FEATURE_FILE-024
+  Rule: check-features は、もし `libs/` に `.feature` があるなら、commit を中止する
 
-    @component-integration @GITHOOKS-HOOK-FEATURE_FILE-003-003
-    Scenario: `a.feature` の Rule に `@req-b-001` を付与すると、commit を中止する
-      Given `a.feature` に、`@req-b-001` を付与した Rule がある
-      When 開発者が、`a.feature` を commit する
+    @component-integration @GITHOOKS-HOOK-FEATURE_FILE-024-001
+    Scenario: text-rules に `pv-mcp-lint-text.feature` を追加すると、pecot-visual の配置先を表示し、commit を中止する
+      Given text-rules に、`pv-mcp-lint-text.feature` が追加されている
+      When 開発者が、`pv-mcp-lint-text.feature` を commit する
       Then commit が中止される
-      And `@req-b-001` の行に、正しい形の `@req-a-<番号>` が表示される
-
-    @component-integration @GITHOOKS-HOOK-FEATURE_FILE-003-004
-    Scenario: 名前に大文字がある `W-foo.feature` の Rule に識別子を付与すると、commit を中止する
-      Given `W-foo.feature` に、`@req-W-foo-001` を付与した Rule がある
-      When 開発者が、`W-foo.feature` を commit する
-      Then commit が中止される
-      And `@req-W-foo-001` の行に、`.feature` の名前に使用できる文字が表示される
-
-    @component-integration @GITHOOKS-HOOK-FEATURE_FILE-003-005
-    Scenario: 誤った形の識別子 4 つと `@req-a-1000` があると、誤った 4 つの行にだけ違反を表示し、commit を中止する
-      Given `a.feature` に、`@req-a-7`・`@req-a-0007`・`@REQ-a-007`・`@req-007`・`@req-a-1000` を 1 つずつ付与した Rule がある
-      When 開発者が、`a.feature` を commit する
-      Then commit が中止される
-      And `@req-a-7`・`@req-a-0007`・`@REQ-a-007`・`@req-007` の行に、正しい形の `@req-a-<番号>` が表示される
-      And `@req-a-1000` の行に、違反が表示されない
+      And `pv-mcp-lint-text.feature` のパスの行に、正しい配置先の `plugins/pecot-visual/features/` が表示される
 
   @GITHOOKS-HOOK-FEATURE_FILE-004
   Rule: check-features は、もし要件の識別子が要件以外に付与されているなら、commit を中止する
 
     @component-integration @GITHOOKS-HOOK-FEATURE_FILE-004-001
-    Scenario: Rule の外の識別子と、1 つの Rule の 2 つ目の識別子があると、commit を中止する
-      Given `a.feature` の Feature とシナリオと Examples に、識別子を付与している
-      And `a.feature` の 1 つの Rule に、`@req-a-011` と `@req-a-012` を付与している
-      When 開発者が、`a.feature` を commit する
+    Scenario: 要件の外の識別子と、1 つの要件の 2 つ目の識別子があると、commit を中止する
+      Given `pw-mcp-issue-check.feature` の Feature とシナリオと Examples に、要件の識別子を付与している
+      And `pw-mcp-issue-check.feature` の 1 つの要件に、`@PW-MCP-ISSUE_CHECK-011` と `@PW-MCP-ISSUE_CHECK-012` を付与している
+      When 開発者が、`pw-mcp-issue-check.feature` を commit する
       Then commit が中止される
-      And Feature とシナリオと Examples の行に、識別子は Rule にだけ付与できることが表示される
-      And Rule の行に、付与できる識別子は 1 つだけであることが表示される
+      And Feature とシナリオと Examples の行に、識別子は要件にだけ付与できることが表示される
+      And 要件の行に、付与できる識別子は 1 つだけであることが表示される
 
   @GITHOOKS-HOOK-FEATURE_FILE-005
   Rule: check-features は、もし 1 つの要件に識別子が 2 つ以上あるなら、commit を中止する
@@ -101,15 +116,14 @@ Feature: .feature の検査
   Rule: check-features は、もし要件の識別子が重複しているなら、commit を中止する
 
     @component-integration @GITHOOKS-HOOK-FEATURE_FILE-006-001
-    Scenario: 名前が同じ 2 つの `a.feature` に `@req-a-003` があると、commit を中止する
-      Given プラグインの `a.feature` に、`@req-a-003` を付与した Rule がある
-      And ライブラリの `a.feature` に、`@req-a-003` を付与した Rule がある
-      When 開発者が、プラグインの `a.feature` を commit する
+    Scenario: 2 つの要件に `@PW-MCP-ISSUE_CHECK-003` を付与すると、commit を中止する
+      Given `pw-mcp-issue-check.feature` に、`@PW-MCP-ISSUE_CHECK-003` を付与した要件が 2 つある
+      When 開発者が、`pw-mcp-issue-check.feature` を commit する
       Then commit が中止される
-      And 識別子が重複する 2 つの Rule の位置が表示される
+      And 識別子が重複する 2 つの要件の行が表示される
 
   @GITHOOKS-HOOK-FEATURE_FILE-007
-  Rule: check-features は、もし開発ツールか開発スキルの要件に識別子が付与されていないなら、commit を中止する
+  Rule: check-features は、もし要件に識別子が付与されていないなら、commit を中止する
 
     @component-integration @GITHOOKS-HOOK-FEATURE_FILE-007-001
     Scenario: 番号が 002 までの `ci-workflow-release.feature` に識別子の無い要件を追加すると、`@CI-WORKFLOW-RELEASE-003` を表示し、commit を中止する
@@ -119,8 +133,16 @@ Feature: .feature の検査
       Then commit が中止される
       And 追加した要件に付与できる識別子として、`@CI-WORKFLOW-RELEASE-003` が表示される
 
+    @component-integration @GITHOOKS-HOOK-FEATURE_FILE-007-002
+    Scenario: 番号が 008 までの `pw-mcp-issue-check.feature` に、識別子を付与せずに要件を追加すると、`@PW-MCP-ISSUE_CHECK-009` を表示し、commit を中止する
+      Given `pw-mcp-issue-check.feature` に、番号が 001 から 008 までの要件がある
+      And `pw-mcp-issue-check.feature` に、識別子の無い要件が追加されている
+      When 開発者が、`pw-mcp-issue-check.feature` を commit する
+      Then commit が中止される
+      And 追加した要件に付与できる識別子として、`@PW-MCP-ISSUE_CHECK-009` が表示される
+
   @GITHOOKS-HOOK-FEATURE_FILE-008
-  Rule: check-features は、もし開発ツールか開発スキルのシナリオの識別子が `<要件の識別子>-<番号>` の形でないなら、commit を中止する
+  Rule: check-features は、もしシナリオの識別子が `<要件の識別子>-<番号>` の形でないなら、commit を中止する
 
     @component-integration @GITHOOKS-HOOK-FEATURE_FILE-008-001
     Scenario: 要件 `@CI-WORKFLOW-RELEASE-001` のシナリオに `@CI-WORKFLOW-RELEASE-002-001` を付与すると、commit を中止する
@@ -130,33 +152,39 @@ Feature: .feature の検査
       Then commit が中止される
       And `@CI-WORKFLOW-RELEASE-002-001` の行に、正しい形の `@CI-WORKFLOW-RELEASE-001-<番号>` が表示される
 
-  @GITHOOKS-HOOK-FEATURE_FILE-009
-  Rule: check-features は、もしプラグイン・pecot-actions・ライブラリのシナリオの識別子が `@scenario-<ファイル名>-<番号>` の形でないなら、commit を中止する
-
-    @component-integration @GITHOOKS-HOOK-FEATURE_FILE-009-001
-    Scenario: `order-history.feature` のシナリオに `@scenario-returns-001` を付与すると、commit を中止する
-      Given `order-history.feature` に、`@scenario-returns-001` のシナリオがある
-      When 開発者が、`order-history.feature` を commit する
+    @component-integration @GITHOOKS-HOOK-FEATURE_FILE-008-002
+    Scenario: 要件 `@PW-MCP-ISSUE_CHECK-001` のシナリオに `@scenario-issue_check-001` を付与すると、commit を中止する
+      Given `pw-mcp-issue-check.feature` に、要件 `@PW-MCP-ISSUE_CHECK-001` がある
+      And その要件のシナリオに、`@scenario-issue_check-001` を付与している
+      When 開発者が、`pw-mcp-issue-check.feature` を commit する
       Then commit が中止される
-      And `@scenario-returns-001` の行に、識別子の形の誤りが表示される
+      And `@scenario-issue_check-001` の行に、正しい形の `@PW-MCP-ISSUE_CHECK-001-<番号>` が表示される
+
+    @component-integration @GITHOOKS-HOOK-FEATURE_FILE-008-003
+    Scenario: 要件 `@PW-MCP-ISSUE_CHECK-001` に、識別子を付与した Scenario と Scenario Outline があると、commit を作成する
+      Given `pw-mcp-issue-check.feature` に、要件 `@PW-MCP-ISSUE_CHECK-001` がある
+      And その要件に、識別子を付与した Scenario と Scenario Outline が 1 つずつある
+      When 開発者が、`pw-mcp-issue-check.feature` を commit する
+      Then commit が作成される
+      And 違反が 1 件も表示されない
 
   @GITHOOKS-HOOK-FEATURE_FILE-010
   Rule: check-features は、もしシナリオの識別子がシナリオ以外に付与されているなら、commit を中止する
 
     @component-integration @GITHOOKS-HOOK-FEATURE_FILE-010-001
-    Scenario: Rule に `@scenario-order-history-001` を付与すると、commit を中止する
-      Given `order-history.feature` の Rule に、`@scenario-order-history-001` を付与している
-      When 開発者が、`order-history.feature` を commit する
+    Scenario: 要件に `@PW-MCP-ISSUE_CHECK-001-001` を付与すると、commit を中止する
+      Given `pw-mcp-issue-check.feature` の要件に、`@PW-MCP-ISSUE_CHECK-001-001` を付与している
+      When 開発者が、`pw-mcp-issue-check.feature` を commit する
       Then commit が中止される
-      And `@scenario-order-history-001` の行に、識別子はシナリオにだけ付与できることが表示される
+      And `@PW-MCP-ISSUE_CHECK-001-001` の行に、識別子はシナリオにだけ付与できることが表示される
 
   @GITHOOKS-HOOK-FEATURE_FILE-011
   Rule: check-features は、もし 1 つのシナリオに識別子が 2 つ以上あるなら、commit を中止する
 
     @component-integration @GITHOOKS-HOOK-FEATURE_FILE-011-001
-    Scenario: 1 つのシナリオに `@scenario-order-history-001` と `@scenario-order-history-002` を付与すると、commit を中止する
-      Given `order-history.feature` の 1 つのシナリオに、`@scenario-order-history-001` と `@scenario-order-history-002` を付与している
-      When 開発者が、`order-history.feature` を commit する
+    Scenario: 1 つのシナリオに `@PW-MCP-ISSUE_CHECK-001-001` と `@PW-MCP-ISSUE_CHECK-001-002` を付与すると、commit を中止する
+      Given `pw-mcp-issue-check.feature` のシナリオに、`@PW-MCP-ISSUE_CHECK-001-001` と `@PW-MCP-ISSUE_CHECK-001-002` を付与している
+      When 開発者が、`pw-mcp-issue-check.feature` を commit する
       Then commit が中止される
       And シナリオの行に、付与できる識別子は 1 つだけであることが表示される
 
@@ -164,9 +192,9 @@ Feature: .feature の検査
   Rule: check-features は、もしシナリオの識別子が重複しているなら、commit を中止する
 
     @component-integration @GITHOOKS-HOOK-FEATURE_FILE-012-001
-    Scenario: 2 つのシナリオに `@scenario-order-history-001` を付与すると、commit を中止する
-      Given `order-history.feature` に、`@scenario-order-history-001` のシナリオが 2 つある
-      When 開発者が、`order-history.feature` を commit する
+    Scenario: 2 つのシナリオに `@PW-MCP-ISSUE_CHECK-001-001` を付与すると、commit を中止する
+      Given `pw-mcp-issue-check.feature` に、`@PW-MCP-ISSUE_CHECK-001-001` のシナリオが 2 つある
+      When 開発者が、`pw-mcp-issue-check.feature` を commit する
       Then commit が中止される
       And 重複している 2 つのシナリオの行が表示される
 
@@ -174,12 +202,12 @@ Feature: .feature の検査
   Rule: check-features は、もし `.feature` に識別子の無いシナリオがあるなら、commit を中止する
 
     @component-integration @GITHOOKS-HOOK-FEATURE_FILE-013-001
-    Scenario: 識別子が 002 までの `order-history.feature` に識別子の無いシナリオを追加すると、`@scenario-order-history-003` を表示し、commit を中止する
-      Given `order-history.feature` に、`@scenario-order-history-001` と `@scenario-order-history-002` のシナリオがある
-      And `order-history.feature` に、識別子の無いシナリオが追加されている
-      When 開発者が、`order-history.feature` を commit する
+    Scenario: シナリオの番号が 002 までの `issue_check` の要件に、識別子の無いシナリオを追加すると、`@PW-MCP-ISSUE_CHECK-001-003` を表示し、commit を中止する
+      Given `pw-mcp-issue-check.feature` に、`@PW-MCP-ISSUE_CHECK-001-001` と `@PW-MCP-ISSUE_CHECK-001-002` のシナリオがある
+      And `pw-mcp-issue-check.feature` に、識別子の無いシナリオが追加されている
+      When 開発者が、`pw-mcp-issue-check.feature` を commit する
       Then commit が中止される
-      And 追加したシナリオに付与できる識別子として、`@scenario-order-history-003` が表示される
+      And 追加したシナリオに付与できる識別子として、`@PW-MCP-ISSUE_CHECK-001-003` が表示される
 
     @component-integration @GITHOOKS-HOOK-FEATURE_FILE-013-002
     Scenario: シナリオの番号が 002 までの要件に、識別子を付与せずにシナリオを追加すると、`@CI-WORKFLOW-RELEASE-001-003` を表示し、commit を中止する
@@ -190,7 +218,7 @@ Feature: .feature の検査
       And 追加したシナリオに付与できる識別子として、`@CI-WORKFLOW-RELEASE-001-003` が表示される
 
   @GITHOOKS-HOOK-FEATURE_FILE-014
-  Rule: check-features は、もし開発ツールか開発スキルのシナリオが要件に属していないなら、commit を中止する
+  Rule: check-features は、もしシナリオが要件に属していないなら、commit を中止する
 
     @component-integration @GITHOOKS-HOOK-FEATURE_FILE-014-001
     Scenario: `ci-workflow-release.feature` のシナリオが要件に属していないと、commit を中止する
@@ -199,8 +227,15 @@ Feature: .feature の検査
       Then commit が中止される
       And 追加したシナリオの行に、シナリオが要件に属していないことが表示される
 
+    @component-integration @GITHOOKS-HOOK-FEATURE_FILE-014-002
+    Scenario: `pa-workflow-pecot-review.feature` のシナリオが要件に属していないと、commit を中止する
+      Given `pa-workflow-pecot-review.feature` の要件の外に、シナリオが追加されている
+      When 開発者が、`pa-workflow-pecot-review.feature` を commit する
+      Then commit が中止される
+      And 追加したシナリオの行に、シナリオが要件に属していないことが表示される
+
   @GITHOOKS-HOOK-FEATURE_FILE-015
-  Rule: check-features は、もし開発ツールか開発スキルの要件かシナリオに、main で削除済みの番号が使用されているなら、commit を中止する
+  Rule: check-features は、もし要件かシナリオに、main で削除済みの番号が使用されているなら、commit を中止する
 
     @component-integration @GITHOOKS-HOOK-FEATURE_FILE-015-001
     Scenario: main で削除済みの要件の番号 003 を、追加した要件に付与すると、004 を表示し、commit を中止する
@@ -218,6 +253,14 @@ Feature: .feature の検査
       Then commit が中止される
       And 追加したシナリオに付与できる識別子として、`@CI-WORKFLOW-RELEASE-001-003` が、削除済みの識別子の行に表示される
 
+    @component-integration @GITHOOKS-HOOK-FEATURE_FILE-015-003
+    Scenario: `slide_lint` の新しい要件に、main で削除済みの番号 012 を付与すると、013 を表示し、commit を中止する
+      Given 以前にマージされた PR で、`pv-mcp-slide-lint.feature` の最後の要件 `@PV-MCP-SLIDE_LINT-012` が削除されている
+      And `pv-mcp-slide-lint.feature` に、`@PV-MCP-SLIDE_LINT-012` を付与した要件が追加されている
+      When 開発者が、`pv-mcp-slide-lint.feature` を commit する
+      Then commit が中止される
+      And 追加した要件に付与できる識別子として、`@PV-MCP-SLIDE_LINT-013` が表示される
+
   @GITHOOKS-HOOK-FEATURE_FILE-016
   Rule: check-features は、もし削除済みの番号を確認できないなら、commit を中止する
 
@@ -233,9 +276,9 @@ Feature: .feature の検査
   Rule: check-features は、もしファイル名が同じ `.feature` が 2 つあるなら、commit を中止する
 
     @component-integration @GITHOOKS-HOOK-FEATURE_FILE-017-001
-    Scenario: 2 つの project に `order-history.feature` があると、commit を中止する
-      Given ある project に、`order-history.feature` がある
-      When 開発者が、別の project に `order-history.feature` を追加して commit する
+    Scenario: 2 つの project に `pw-mcp-issue-check.feature` があると、commit を中止する
+      Given ある project に、`pw-mcp-issue-check.feature` がある
+      When 開発者が、別の project に `pw-mcp-issue-check.feature` を追加して commit する
       Then commit が中止される
       And ファイル名が重複している 2 つの `.feature` のパスが表示される
 
@@ -279,9 +322,9 @@ Feature: .feature の検査
   Rule: check-features は、もし `.feature` に説明文があるなら、Rule と Scenario が無くても成功する
 
     @component-integration @GITHOOKS-HOOK-FEATURE_FILE-020-001
-    Scenario: `project_list.feature` に機能の名前と説明文だけがあると、commit を作成する
-      Given `project_list.feature` に、機能の名前と説明文だけがある
-      When 開発者が、`project_list.feature` を commit する
+    Scenario: `pw-mcp-project-list.feature` に機能の名前と説明文だけがあると、commit を作成する
+      Given `pw-mcp-project-list.feature` に、機能の名前と説明文だけがある
+      When 開発者が、`pw-mcp-project-list.feature` を commit する
       Then commit が作成される
 
   @GITHOOKS-HOOK-FEATURE_FILE-021
