@@ -430,7 +430,7 @@ def test_side_outside_targets_match_nx_lanes() -> None:
 
 @allure.title("tests の job は、テストスイートがあるときだけ動き、1 つが失敗しても続ける")
 def test_tests_run_only_with_lanes_and_keep_going() -> None:
-    """`tests` の job のテストです。`run_tests` が `true` のときだけ実行され、名前にテストスイートが入り、`fail-fast` が `false` の matrix を使うことを確認します。タイムアウトは、ci.yml の `tests` の job と同じ値にします。"""
+    """`tests` の job のテストです。`run_tests` が `true` のときだけ実行され、名前にテストスイートが入り、`fail-fast` が `false` の matrix を使うことを確認します。タイムアウトは、ci.yml の `tests` の job がシステム統合テスト以外に設定する値と同じにします。"""
     with given_step("test-report.yml の tests の job がある"):
         pass
     with when_step("tests の job を読む"):
@@ -438,7 +438,9 @@ def test_tests_run_only_with_lanes_and_keep_going() -> None:
     with then_step("テストスイートがあるときだけ動き、1 つが失敗しても続ける"):
         assert job["if"] == "${{ needs.side.outputs.run_tests == 'true' }}"
         assert job["name"] == "tests (${{ matrix.lane }})"
-        assert _job("tests", _CI)["timeout-minutes"] == job["timeout-minutes"]
+        assert _job("tests", _CI)["timeout-minutes"] == (
+            f"${{{{ matrix.levels == 'only-system-integration' && 60 || {job['timeout-minutes']} }}}}"
+        )
         assert job["strategy"] == {
             "fail-fast": False,
             "matrix": {"include": "${{ fromJSON(needs.side.outputs.matrix) }}"},

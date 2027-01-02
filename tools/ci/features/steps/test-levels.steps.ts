@@ -73,7 +73,7 @@ function writePluginCucumber(world: CiWorld, directory: string): void {
 
 function bats(world: CiWorld, tests: readonly string[]): string {
   const { executed } = workspace(world)
-  return ['# bats file_tags=feature:CI-WORKFLOW-RELEASE,system-integration', '', ...tests.flatMap(name => [`@test "${name}" {`, `    printf '%s\\n' "${name}" >> ${JSON.stringify(executed)}`, '}', ''])].join('\n')
+  return ['# bats file_tags=feature:CI-WORKFLOW-RELEASE,system-integration', '', ...tests.flatMap(name => [`@test "${name}" {`, String.raw`    printf '%s\n' "${name}" >> ${JSON.stringify(executed)}`, '}', ''])].join('\n')
 }
 
 // 実行したシナリオの名前を記録する step 定義
@@ -174,11 +174,15 @@ function changedBetween(world: CiWorld, base: string, head: string, files: reado
   })
 }
 
+// git show の応答。undefined は、commit にファイルが無いことを表す
+function shown(content: string | undefined): { stdout: string } | { status: number } {
+  return content === undefined ? { status: 128 } : { stdout: content }
+}
+
 // PR が変更した後のファイルを、作業ツリーと head の commit に配置する。undefined は、ファイルが無いことを表す
 function changeFiles(world: CiWorld, files: Readonly<Record<string, string | undefined>>): void {
   changedBetween(world, BASE, HEAD, Object.keys(files))
   const { repository } = workspace(world)
-  const shown = (content: string | undefined): { stdout: string } | { status: number } => (content === undefined ? { status: 128 } : { stdout: content })
   for (const [file, after] of Object.entries(files)) {
     const absolute = path.join(repository, file)
     const before = existsSync(absolute) ? readFileSync(absolute, 'utf8') : undefined

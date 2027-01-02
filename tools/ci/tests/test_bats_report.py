@@ -502,6 +502,32 @@ def test_runs_only_files_in_the_level_range(
         assert set(_results(results)) == expected
 
 
+@allure.title("PECOT_ADDED_TESTS にテストの名前を渡すと、その @test だけを実行する")
+def test_runs_only_added_tests(tmp_path: Path) -> None:
+    """PR で追加した `@test` だけを実行する指定のテストです。正規表現の記号を含む名前を 1 つ渡した場合に、名前の一部が同じ `@test` と、指定の無いファイルを実行しないことを確認します。"""
+    with given_step("システム統合テストのファイルが 2 つあり、片方に名前の似た @test がある"):
+        project = tmp_path / "libs/sample"
+        names = ["値 (a+b) の例", "値 (a+b) の例と、ほかの例"]
+        chosen = _write_test(
+            project / "chosen",
+            *[_case(name, 'explains "例です。"', "true") for name in names],
+            tags="system-integration",
+        )
+        other = _write_test(
+            project / "other",
+            _case("ほかのファイルの例", 'explains "例です。"', "true"),
+            tags="system-integration",
+        )
+    with when_step("1 つの @test を指定して run.sh を実行する"):
+        results = tmp_path / "results"
+        selected = json.dumps([f"libs/sample/chosen/sample.bats#{names[0]}"])
+        levels = {"PECOT_TEST_LEVELS": "only-system-integration", "PECOT_ADDED_TESTS": selected}
+        done = _run(tmp_path, chosen, other, results=results, env=levels)
+    with then_step("指定した @test の結果だけが書かれる"):
+        assert done.returncode == 0, done.stdout + done.stderr
+        assert set(_results(results)) == {names[0]}
+
+
 @allure.title("PECOT_TEST_LEVELS に決まっていない値を渡すと、テストを実行せずに中止する")
 def test_unknown_level_range_stops_the_run(tmp_path: Path) -> None:
     """`PECOT_TEST_LEVELS` が `system` のように決まっていない値の場合のテストです。どのテストも実行せず、指定できる 2 つの値を示して終了コード 2 で終了することを確認します。"""

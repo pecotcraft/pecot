@@ -21,7 +21,7 @@ Resources:
       ClientIdList:
         - sts.amazonaws.com
 
-  # Environment ci-aws-reader の job だけが引き受けられる。この Environment は、main の実行だけを許可する
+  # Environment ci-aws-reader の job だけが引き受けられる。この Environment は、main とマージキューの実行だけを許可する
   ActionsRole:
     Type: AWS::IAM::Role
     Properties:

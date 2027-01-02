@@ -65,7 +65,7 @@ Claude Code 向けプラグインの monorepo（nx workspace）。1 ディレク
 
 ## テスト・lint
 
-- 検証は PR ごとの CI（`ci.yml`）が担う。システム統合テストだけは、main へのマージの後に `system-integration.yml` が実行する。必須チェックは `ci-result`・`version-plan` と、`codeql.yml` の言語ごとの `analyze (<言語>)`
+- 検証は PR ごとの CI（`ci.yml`）が担う。システム統合テストだけは、main へのマージの後に `system-integration.yml` が実行する。PR で追加したシステム統合テストは、`ci.yml` がマージの前にも実行する。必須チェックは `ci-result`・`version-plan` と、`codeql.yml` の言語ごとの `analyze (<言語>)`
 - ローカルのテスト環境では、変更箇所に絞ったテストと CI の失敗の再現だけを動かす。push 前にテストスイートの全量を動かさない
   - 絞り方は、vitest・pytest はファイル・ケース、bats は 1 ファイル
 - CI の失敗の再現は ci-repro スキルに従う

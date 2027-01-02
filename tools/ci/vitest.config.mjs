@@ -14,7 +14,7 @@ export default defineConfig({
       ...allureReporter(import.meta.dirname),
     ],
     include: ["tests/*.test.mjs"],
-    env: { PECOT_TEST_LEVELS: "" },
+    env: { PECOT_TEST_LEVELS: "", PECOT_ADDED_TESTS: "" },
     setupFiles: [path.resolve(import.meta.dirname, "../living-docs/src/vitest/unique-titles.ts")],
     // git と子プロセスを動かすテストがある。cli の設定と同じ上限にする。
     testTimeout: 60_000,

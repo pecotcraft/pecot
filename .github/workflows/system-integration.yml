@@ -1,6 +1,6 @@
 name: system-integration
 
-# main へのマージの後に、システム統合テストだけを実行する。PR とマージキューの ci.yml は、システム統合テストを実行しない。
+# main へのマージの後に、システム統合テストだけを実行する。PR とマージキューの ci.yml は、PR で追加したシステム統合テストだけを実行する。
 # 影響の範囲の base には、このワークフローが最後に成功した commit を使用する（nrwl/nx-set-shas）。
 
 on:
@@ -280,7 +280,7 @@ jobs:
           if-no-files-found: ignore
 
   # テスト環境・AWS の鍵と id-token を、それを読むテストスイートの job だけに渡す。job の名前は tests の job と同じ形にする。
-  # test-report.yml の system-tests の job は、この job の step の写し（test_report_system_tests_copy.py が比べる）。
+  # step は test-report.yml と ci.yml に写す（tools/ci/tests の *_system_tests_copy.py が比べる）。
   system-tests:
     needs: lanes
     if: needs.lanes.outputs.system_count != '0'
@@ -293,7 +293,7 @@ jobs:
       pull-requests: read
       id-token: write
     timeout-minutes: ${{ endsWith(matrix.lane, ':test-features-github') && 170 || 45 }}
-    # この Environment の job だけがテスト用の AWS のロールを引き受けられ、Environment は main の実行だけを許可する。デプロイではないので記録を積まない。
+    # この Environment の job だけがテスト用の AWS のロールを引き受けられ、Environment は main とマージキューの実行だけを許可する。デプロイではないので記録を積まない。
     environment:
       name: ci-aws-reader
       deployment: false
@@ -344,7 +344,7 @@ jobs:
       - name: Set up gh
         run: echo "$GITHUB_WORKSPACE/tools/ci/src/gh" >> "$GITHUB_PATH"
 
-      # テスト環境に作るものの名前に入れる番号。main の run には PR が無いので、PR・Issue の番号と重ならない run の id を使う。
+      # テスト環境に作るものの名前に入れる番号。PR・Issue の番号と重ならないよう、run の id にする。
       - name: Set sandbox number
         id: sandbox
         if: endsWith(matrix.lane, ':test-features-github')

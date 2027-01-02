@@ -201,7 +201,8 @@ Issue #1944 より前にリリースしたタグの `.feature` には、`@req-<�
     - Scenario を 3 つの target に分けるのは、fork の PR でも、GitHub と AWS を使用しない Scenario を実行するため
 - テスト環境につなぐ target（`test-features-github`・`test-features-aws`）は、`@eval` の無い Scenario をすべて実行する。`test-features` が実行する Scenario は除く
   - `inputs` のファイルか、実行する Scenario が変わったときに実行する
-  - PR の CI とマージキューは、`@system-integration` 以外の Scenario を実行する。`@system-integration` の Scenario は、main へのマージの後に `system-integration.yml` が実行する。決まりは `.claude/rules/test-levels.md` の「実行する時期」にある
+  - PR の CI とマージキューは、`@system-integration` 以外の Scenario と、PR で追加した `@system-integration` の Scenario を実行する。
+    すべての `@system-integration` の Scenario は、main へのマージの後に `system-integration.yml` が実行する。決まりは `.claude/rules/test-levels.md` の「実行する時期」にある
   - テストレポートを作成する `test-report.yml` は、開発版の引き継ぎに使える結果が無いときと、リリース版で、`system-tests` の job で実行する
   - `.feature` は `inputs` に含めない。`tools/scenario-runs/bin/system-pickles.mjs` が、実行する Scenario を base と head で比べる。`Rule:` の文と、実行しない Scenario だけの変更では実行しない。`.feature` だけを変更した PR では、変更した Scenario だけを実行する
   - 入力が前の実行と同じなら、nx が前の結果を使用し、Scenario を実行し直さない。失敗した実行の結果は、nx が保存しない

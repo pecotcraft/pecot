@@ -15,7 +15,7 @@ SUPPORT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../src/test_report" && pwd)"
 unset FORCE_COLOR
 
 # pytest のテストスイートは、システム統合テストを持たない。CI の範囲を、テストが起動するスクリプトに引き継がせない。
-unset PECOT_TEST_LEVELS
+unset PECOT_TEST_LEVELS PECOT_ADDED_TESTS
 
 targets=("$@")
 PROJECT_DIR="$(cd "${targets[0]%%/tests/*}" && pwd)"

@@ -47,6 +47,7 @@
       "dependsOn": ["install", "build-cli"],
       "inputs": [
         { "env": "PECOT_TEST_LEVELS" },
+        { "env": "PECOT_ADDED_TESTS" },
         "{projectRoot}/features/**/*",
         "!{projectRoot}/features/runs/**/*",
         "!{projectRoot}/features/**/*.md",
@@ -131,6 +132,7 @@
       "executor": "nx:run-commands",
       "inputs": [
         { "env": "PECOT_TEST_LEVELS" },
+        { "env": "PECOT_ADDED_TESTS" },
         "{projectRoot}/cli/src/**/*",
         "!{projectRoot}/cli/src/pnpm-lib.sh",
         "!{projectRoot}/cli/src/sandbox-diff-items.json",
@@ -167,6 +169,7 @@
       "executor": "nx:run-commands",
       "inputs": [
         { "env": "PECOT_TEST_LEVELS" },
+        { "env": "PECOT_ADDED_TESTS" },
         "{workspaceRoot}/tools/living-docs/src/vitest/unique-titles.ts",
         "{workspaceRoot}/tools/living-docs/src/vitest/allure-reporter.ts",
         "{workspaceRoot}/tools/living-docs/src/vitest/report-labels.ts",

@@ -27,6 +27,7 @@ PR の CI の job が失敗したときに使い、Step 4 で失敗したテス�
 
 失敗した job の種類に合わせて、次のコマンドで再現する。前にパスしたテストスイートが local-cache で成功に見えるのを防ぐため、`NX_SKIP_NX_CACHE=true` を付ける。
 テストスイートのコマンドには、CI と同じテストレベルの範囲を実行するため、`PECOT_TEST_LEVELS=exclude-system-integration` も付ける。main の `system-integration.yml` の job を再現するときは、値を `only-system-integration` にする。
+job 名に `(追加したシステム統合テスト)` があるときも、値を `only-system-integration` にする。job のログの `env` にある `PECOT_ADDED_TESTS` か `PECOT_TEST_FEATURES_SCENARIOS` の値も、同じ名前の環境変数に設定する。
 `pre-commit run` は staged でない変更を退避して index の内容で動くので、修正は `git add` してから実行し直す。
 
 - 1 テストスイート。job 名の `<project>:<target>` をそのまま使うと、dependsOn と環境変数が CI と同じになる

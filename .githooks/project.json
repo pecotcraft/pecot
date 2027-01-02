@@ -64,6 +64,7 @@
       "executor": "nx:run-commands",
       "inputs": [
         { "env": "PECOT_TEST_LEVELS" },
+        { "env": "PECOT_ADDED_TESTS" },
         "{projectRoot}/features/**/*",
         "{projectRoot}/package.json",
         "{projectRoot}/pre-commit/**/*",

@@ -111,8 +111,8 @@ Then('main の実行が失敗する', function (this: CiWorld) {
 })
 
 Then(/^失敗したテストスイートとして、`([\w:-]+)` が表示される$/, function (this: CiWorld, lane: string) {
-  const lines = this.last.stdout.split('\n')
-  assert.ok([lane, addedName(lane)].some(name => lines.includes(`tests (${name}): failure`)), this.last.stdout)
+  const lines = new Set(this.last.stdout.split('\n'))
+  assert.ok([lane, addedName(lane)].some(name => lines.has(`tests (${name}): failure`)), this.last.stdout)
 })
 
 Then(/^実行されていないテストスイートとして、`([\w:-]+)` が表示される$/, function (this: CiWorld, lane: string) {

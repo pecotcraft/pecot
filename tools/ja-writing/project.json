@@ -87,6 +87,7 @@
       "executor": "nx:run-commands",
       "inputs": [
         { "env": "PECOT_TEST_LEVELS" },
+        { "env": "PECOT_ADDED_TESTS" },
         "default",
         "{workspaceRoot}/tools/scenario-runs/src/cucumber/tsx-register.mjs",
         "{workspaceRoot}/tools/scenario-runs/src/cucumber/layer-label.ts",

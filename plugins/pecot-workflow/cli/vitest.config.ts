@@ -20,7 +20,7 @@ export default defineConfig({
           name: 'cli',
           include: ['src/**/tests/**/*.test.ts', 'tests/*.test.ts', 'tests/output/**/*.test.ts', 'tests/parity/**/*.test.ts', 'tests/fake-github/**/*.test.ts', 'tests/interface/**/*.test.ts', 'tests/mcp/**/*.test.ts', 'tests/sandbox/**/*.test.ts'],
           exclude: ['node_modules/**', 'dist/**'],
-          env: { PECOT_TEST_LEVELS: '' },
+          env: { PECOT_TEST_LEVELS: '', PECOT_ADDED_TESTS: '' },
           setupFiles: [path.resolve(import.meta.dirname, '../../../tools/living-docs/src/vitest/unique-titles.ts')],
         },
       },

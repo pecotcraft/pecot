@@ -55,6 +55,7 @@
       "executor": "nx:run-commands",
       "inputs": [
         { "env": "PECOT_TEST_LEVELS" },
+        { "env": "PECOT_ADDED_TESTS" },
         "{projectRoot}/src/**/*",
         "{projectRoot}/bin/**/*",
         "{projectRoot}/features/**/*",
@@ -104,6 +105,7 @@
       "executor": "nx:run-commands",
       "inputs": [
         { "env": "PECOT_TEST_LEVELS" },
+        { "env": "PECOT_ADDED_TESTS" },
         "{workspaceRoot}/.githooks/features/cucumber.mjs",
         "{workspaceRoot}/packages/*/features/cucumber.mjs",
         "{workspaceRoot}/tools/*/features/cucumber.mjs",

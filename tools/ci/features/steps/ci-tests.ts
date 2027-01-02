@@ -11,7 +11,7 @@ import { list, record, REPOSITORY, text, workflowJob, workflowStep, writeFile } 
 const WORKFLOW = 'ci.yml'
 const TEST_JOBS = ['tests', 'system-tests', 'system-tests-aws']
 // 実行するテストを決める変数
-const SELECTION = ['PECOT_TEST_LEVELS', 'PECOT_ADDED_TESTS', 'PECOT_TEST_FEATURES_SCENARIOS']
+const SELECTION = new Set(['PECOT_TEST_LEVELS', 'PECOT_ADDED_TESTS', 'PECOT_TEST_FEATURES_SCENARIOS'])
 
 interface CiRun {
   readonly event: 'pull_request' | 'merge_group'
@@ -37,7 +37,7 @@ function runStep(world: CiWorld, run: CiRun, name: string, contexts: Contexts): 
   const step = workflowStep(WORKFLOW, 'lanes', name)
   const script = path.join(world.directory, 'step.sh')
   const output = path.join(world.directory, 'step-output')
-  writeFile(script, text(step['run']).replaceAll('tools/ci/bin/', `${REPOSITORY}/tools/ci/bin/`))
+  writeFile(script, text(step['run']).replaceAll('tools/ci/bin/', () => `${REPOSITORY}/tools/ci/bin/`))
   writeFile(output, '')
   const { status, stderr } = world.run('bash', ['-e', script], run.cwd, {
     ...fillAll(workflowJob(WORKFLOW, 'lanes')['env'], contexts),
@@ -62,7 +62,8 @@ function lanesOutputs(world: CiWorld, run: CiRun): Record<string, string> {
     shas: { outputs: { base: run.base, head: run.head, noPreviousBuild: '' } },
     prbase: { outputs: { pr_main: run.prMain } },
   }
-  for (const [id, name] of [['list', 'List test lanes'], ['split', 'Split test lanes']] as const) {
+  const names = { list: 'List test lanes', split: 'Split test lanes' }
+  for (const [id, name] of Object.entries(names)) {
     Object.assign(steps, { [id]: { outputs: runStep(world, run, name, { ...contexts, steps }) } })
   }
   return fillAll(workflowJob(WORKFLOW, 'lanes')['outputs'], { ...contexts, steps })
@@ -79,7 +80,7 @@ export function runCiTests(world: CiWorld, run: CiRun): void {
     const { include } = record(record(job['strategy'])['matrix'])
     const entries: unknown = JSON.parse(fill(text(include).replace(/^\$\{\{ (.+) \}\}$/, '$${{ toJSON($1) }}'), contexts))
     for (const matrix of list(entries)) {
-      const environment = Object.entries(record(job['env'])).filter(([variable]) => SELECTION.includes(variable))
+      const environment = Object.entries(record(job['env'])).filter(([variable]) => SELECTION.has(variable))
       const { status } = world.run('bash', [path.join(REPOSITORY, 'tools/ci/bin/run-affected-tests.sh')], run.cwd, {
         ...fillAll(Object.fromEntries(environment), { ...contexts, matrix }),
         PECOT_NX_CI: '1',
