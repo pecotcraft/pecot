@@ -113,6 +113,8 @@
         "{projectRoot}/src/**/*",
         "!{projectRoot}/src/**/tests/**/*",
         "{projectRoot}/features/**/*",
+        "{projectRoot}/tests/_helpers/prerequisites.ts",
+        "{projectRoot}/tests/_helpers/recording-diagnostics.ts",
         "{projectRoot}/package.json",
         "{workspaceRoot}/tools/scenario-runs/src/cucumber/tsx-register.mjs",
         "{workspaceRoot}/tools/scenario-runs/src/cucumber/layer-label.ts",

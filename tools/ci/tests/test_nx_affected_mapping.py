@@ -1088,7 +1088,7 @@ _PECOTV_TEST_LANES = {
                 }
                 | _GITHOOKS_GRAPH,
             ),
-            # libs/text-rules のテストスイートは test-lib と test-features の 2 本で、どちらも project のファイルすべてを入力に持つ。
+            # libs/text-rules のテストスイートは test-lib と test-features の 2 本。test-features の入力は、vitest のテストのファイルを含まない。
             # ソースの変更は、配布ツリーに同梱する dist の元になるので、pecot-visual の release テストスイートにも届く (#1281)。
             # pecot-visual は text-rules をリンク（vendor/text-rules）で載せていて、nx がリンク先の変更を検知しない。
             # そのため text-constraints を使う test-mcp / test-assets も inputs に持つ (#1297)。
@@ -1125,8 +1125,10 @@ _PECOTV_TEST_LANES = {
                     *_GITHOOKS_GRAPH,
                 },
             ),
+            ("libs/text-rules/tests/index.test.ts", {"text-rules:test-lib"}),
+            # text-rules の step 定義が、テスト用の補助関数を読む (#1986)。
             (
-                "libs/text-rules/tests/index.test.ts",
+                "libs/text-rules/tests/helpers/strings.ts",
                 {"text-rules:test-lib", "text-rules:test-features"},
             ),
             # project root の外を読む入力（check-engines-node-drift.sh は 2 つの cli のテストが起動する）。
@@ -1212,6 +1214,18 @@ _PECOTV_TEST_LANES = {
                 },
             ),
             ("libs/workflow-core/src/domain/tests/config.test.ts", {"workflow-core:test-lib"}),
+            # workflow-core の step 定義が、テスト用の補助関数を読む (#1986)。
+            (
+                "libs/workflow-core/tests/_helpers/prerequisites.ts",
+                {
+                    "pecot-actions:test-features",
+                    "pecot-actions:test-features-github",
+                    "pecot-workflow:test-mcp",
+                    "pecot-workflow:test-skills",
+                    "workflow-core:test-features",
+                    "workflow-core:test-lib",
+                },
+            ),
             # baseline.json は test の閾値と、test-hooks の起動スクリプトの実在確認と、test-skills の並べ替えの関数（baseline.ts と対）が読む。
             (
                 "plugins/pecot-workflow/cli/tests/parity/baseline.json",

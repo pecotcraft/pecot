@@ -211,7 +211,7 @@ Issue #1944 より前にリリースしたタグの `.feature` には、`@req-<�
   - `test-features` は `project.json` のコマンドの `--format` で、テスト環境につなぐ target は `run-profile.mjs` で出力先を指定する。`cucumber.mjs` には記載しない
   - 新しい target には、`outputs` に `cucumber-messages` のディレクトリも記載する
 - テスト環境につなぐ target を持たない project の `test-features` は、`@eval` の無い Scenario をすべて実行する
-  - 対象は pecot-visual・scenario-runs・githooks・ja-writing・docs-site・living-docs
+  - 対象は pecot-visual・text-rules・workflow-core・scenario-runs・githooks・ja-writing・docs-site・living-docs
 - `test-features-eval` は、main との分岐点から `skills/<スキル>/` の下が変わったスキルの `@eval` を、1 度だけ実行する
   - main との分岐点の commit に無い記録を持つ Scenario は、このブランチで実行済みとして選ばない
   - 実行し直すのは、利用者が指示したときだけにする（`--rerun`）。全件は `--all` で実行する（モデルを変えたときなど）

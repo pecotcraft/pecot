@@ -105,6 +105,7 @@
       "inputs": [
         { "env": "PECOT_TEST_LEVELS" },
         "default",
+        "!{projectRoot}/tests/**/*.test.ts",
         "{workspaceRoot}/tools/scenario-runs/src/cucumber/tsx-register.mjs",
         "{workspaceRoot}/tools/scenario-runs/src/cucumber/layer-label.ts",
         "{workspaceRoot}/tools/scenario-runs/src/cucumber/test-levels.mjs",
