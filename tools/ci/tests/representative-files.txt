@@ -57,10 +57,12 @@ tools/docs-site/tests/fixtures/valid/plugins/pecot-tools/interface/authored.yaml
 libs/text-rules/index.ts
 libs/text-rules/package.json
 libs/text-rules/project.json
+libs/text-rules/tests/helpers/strings.ts
 libs/text-rules/tests/index.test.ts
 libs/workflow-core/src/commands-shared/output.ts
 libs/workflow-core/src/domain/config.ts
 libs/workflow-core/src/domain/tests/config.test.ts
+libs/workflow-core/tests/_helpers/prerequisites.ts
 libs/workflow-core/tests/output/cases.json
 nx.json
 package.json

@@ -485,10 +485,15 @@ Then(/^(.+ページ)の「機能要件」に、(`.+`) の見出しだけが表�
   assert.deepEqual(new Set(Object.keys(tables)), new Set(expected))
 })
 
+// HTML のタグの間の文字列をつないだもの
+function textBetweenTags(html: string): string {
+  return `>${html}<`.matchAll(/>([^<]*)</gu).map(match => match[1] ?? '').toArray().join('')
+}
+
 Then(/^(.+ページ)の `([^`]+)` の見出しと表の間に、関数名 `([^`]+)` と「([^」]+)」がこの順に表示される$/u, function (this: RequirementsWorld, name: string, feature: string, symbol: string, sentence: string) {
   const part = page(this, pagePath(name)).split(/<h3[^>]*>/u).find(section => section.startsWith(`${feature}<`)) ?? ''
   const lead = part.split('<table', 1)[0] ?? ''
-  const paragraphs = lead.matchAll(/<p class="(iface-[^"]+)">([\s\S]*?)<\/p>/gu).map(match => [match[1], (match[2] ?? '').replaceAll(/<[^>]+>/gu, '')]).toArray()
+  const paragraphs = lead.matchAll(/<p class="(iface-[^"]+)">([\s\S]*?)<\/p>/gu).map(match => [match[1], textBetweenTags(match[2] ?? '')]).toArray()
   assert.deepEqual(paragraphs, [['iface-tool-name', symbol], ['iface-lead', sentence]])
 })
 
