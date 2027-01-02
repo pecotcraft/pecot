@@ -4,6 +4,7 @@ focus: mock_calls
 ---
 
 Read the plan comment that Claude posted with the `add_issue_comment` tool.
+If Claude updated that comment with the `update_issue_comment` tool, read the last body instead.
 Issue #7 asks for two behaviors: an empty name greets "名無し", and a long name is cut before the greeting.
 The user answered on a card that a long name is cut to 50 characters, and on another card that a name of only spaces is treated as an empty name.
 
