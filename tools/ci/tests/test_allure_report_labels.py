@@ -24,6 +24,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from attach import read_output, run_attached  # noqa: E402
 from scenario import given_step, then_step, when_step  # noqa: E402
 
+pytestmark = allure.feature("CI-WORKFLOW-TEST_REPORT")
+
 _REPO = Path(__file__).resolve().parents[3]
 _RUN_SH = _REPO / "tools/ci/bin/run-pytest.sh"
 _CONFTESTS = [
@@ -66,7 +68,7 @@ def _labels(results: Path) -> list[list[dict[str, Any]]]:
     ]
 
 
-_REPORT_LABELS = {"epic", "category", "feature", "story", "severity"}
+_REPORT_LABELS = {"epic", "scope", "group", "story", "scenario", "level", "severity"}
 
 
 def _report_labels(result: list[dict[str, Any]]) -> list[dict[str, Any]]:

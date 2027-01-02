@@ -27,11 +27,11 @@ else if (command === 'changed' && rest.length >= 3) {
   process.stdout.write(`${JSON.stringify(changed)}\n`)
 }
 else if (command === 'scenarios' && rest.length > 0) {
-  // 値は、今ある Scenario のキーと Rule の文
-  const { laneFeatures, repositoryRoot, scenarioRules } = await import('../src/system-pickles.mjs')
+  // 値は、今ある Scenario のキーの配列
+  const { laneFeatures, repositoryRoot, scenarioKeys } = await import('../src/system-pickles.mjs')
   const root = repositoryRoot(process.cwd())
   const lanes = [...laneFeatures(root, rest)]
-  const scenarios = Object.fromEntries(lanes.map(([lane, features]) => [lane, scenarioRules(root, features)]))
+  const scenarios = Object.fromEntries(lanes.map(([lane, features]) => [lane, scenarioKeys(root, features)]))
   process.stdout.write(`${JSON.stringify(scenarios)}\n`)
 }
 else if (command === 'suites' && rest.length > 0) {

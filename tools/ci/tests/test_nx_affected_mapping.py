@@ -40,6 +40,8 @@ from lane_targets import (  # noqa: E402
 )
 from scenario import given_step, then_step, when_step  # noqa: E402
 
+pytestmark = allure.feature("CI-WORKFLOW-CI")
+
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 
 # nx の判定を左右する root 設定ファイル。
@@ -484,6 +486,21 @@ def _lanes_reading(lane_input_files: dict[str, set[str]], changed_file: str) -> 
                 {
                     "ci:test-features",
                     "ci:test-lib",
+                    "docs-site:test-features",
+                    "scenario-runs:test-features",
+                },
+            ),
+            # 階層の製品の名前を決めるときに hierarchy.py が読み、hook と要件の識別子の検査も読む、製品と project の一覧 (#1890)。
+            (
+                ".githooks/src/requirement-projects.json",
+                {
+                    "ci:test-features",
+                    "ci:test-lib",
+                    "ci:test-nx-affected",
+                    "ci:test-nx-cache",
+                    "ci:test-repo",
+                    "githooks:test-features",
+                    "githooks:test-hooks",
                     "docs-site:test-features",
                     "scenario-runs:test-features",
                 },

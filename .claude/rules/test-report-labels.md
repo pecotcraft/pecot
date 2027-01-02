@@ -30,16 +30,59 @@ it.for([
 
 ## 機能の階層
 
-テストレポートは、すべてのテストの結果を、次の階層で表示します。
+テストレポートは、すべてのテストの結果を、次の階層の 1 つの一覧で表示します。
 
 | 段 | ラベル | 値 |
 |---|---|---|
-| 1 | `epic` | nx の project の名前 |
-| 2 | `category` | テストの分類。target の名前から `test-` を除いた値にする。`test-features-github` など `test-features` で始まる target と `eval-records` は `features` |
-| 3 | `feature` | ファイル。project のディレクトリからのパスで表示し、project の外のファイルはリポジトリのルートからのパスで表示する。分類が `features` のときは機能の名前 |
-| 4 | `story` | 見出し。vitest は `describe`、pytest はクラス、分類が `features` のときは Rule の文。見出しの無いテストと bats のテストは、ファイルのすぐ下に表示する |
+| 1 | `epic` | 製品。nx の project の名前にする。`dev-skills` だけは「開発スキル」と表示する |
+| 2 | `scope` | 種類。識別子の 2 番目の語（適用する範囲）の日本語の名前（`MCP` は「コネクタ」、`SKILL` は「スキル」など） |
+| 3 | `feature` | 機能の識別子（例: `PW-MCP-ISSUE_CHECK`） |
+| 4 | `group` | `.feature` のシナリオの結果は「シナリオ」、ほかのテストの結果は「開発者向け」 |
+| 5 | `story` | 「シナリオ」の下だけの段。要件の識別子 |
+| 6 | `scenario` | 「シナリオ」の下だけの段。シナリオの識別子 |
+| 7 | `level` | 「開発者向け」の下だけの段。テストレベルの名前 |
 
-値は、`tools/ci/src/test_report/hierarchy.py` がテストの場所から決め、`generate.py` がレポートを作成するときに設定します。テストのコードでは `epic()`・`feature()`・`story()` を呼び出しません。
+- 1 段目から 3 段目の値は、機能の識別子から決める。シナリオの結果では、シナリオの識別子のタグから機能の識別子を読む
+- 製品・種類・機能の決まらない結果があるとき、`generate.py` はテストの名前を警告に出力する
+- 値は、`tools/ci/src/test_report/hierarchy.py` がレポートの作成時に決める。テストのコードに指定するのは、次の節の機能の識別子だけにする
+
+## 機能の指定
+
+vitest・pytest・bats のテストのファイルには、テストの対象の機能の識別子を 1 つ指定します。
+
+- 識別子は、対象の機能の要件の識別子から、末尾の番号を除いた値にする。要件の識別子とファイル名の対応は、`test-features.md` にある
+  - 例: `pw-mcp-issue-check.feature` の機能は `PW-MCP-ISSUE_CHECK`
+- 複数の機能が使用する処理のテストには、同じ動作を要件に定める機能か共通ルールの識別子を指定する。無ければ、処理の結果が最も直接に表れる機能の識別子を指定する
+- 指定のために、要件やシナリオを追加しない
+- 識別子は文字列のリテラルで記載する。変数や式で組み立てない
+- `node:test` で実行するテストには指定しない。Allure の結果を作成しないため
+- pre-commit の `check-test-feature` が、指定の無いファイル、2 つ以上の指定、`.feature` に無い識別子を報告し、commit を失敗させる
+
+### vitest
+
+import の後で、`testFeature` を 1 回呼び出します。`testFeature` は、各 project の `explains.ts` と同じディレクトリの `test-feature.ts` から import します。
+
+```ts
+import { testFeature } from '../_helpers/test-feature.js'
+
+testFeature('PW-MCP-ISSUE_CHECK')
+```
+
+### pytest
+
+import の後で、`pytestmark` に `allure.feature` を指定します。ほかのマークもあるファイルでは、リストに並べます。
+
+```python
+pytestmark = allure.feature("CI-WORKFLOW-TEST_REPORT")
+```
+
+### bats
+
+ファイルの先頭に、bats の `file_tags` で指定します。
+
+```bash
+# bats file_tags=feature:GITHOOKS-HOOK-COMMIT
+```
 
 ## 重大度
 

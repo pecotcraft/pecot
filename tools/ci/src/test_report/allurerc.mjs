@@ -36,7 +36,7 @@ const charts = [
   { type: "coverageDiff", title: "Coverage diff map" },
   { type: "successRateDistribution", title: "Success rate distribution" },
   { type: "problemsDistribution", by: "environment", title: "Problems distribution by environment" },
-  // 機能の名前と Rule の文は別の project にも同じものがあるので、generate.py が付ける、project の名前を含むラベルで集計する。
+  // generate.py が付ける、製品の名前と識別子を含むラベルで集計する。
   // label-name: は、任意のラベルを指定する書き方です。
   // 出典: @allurereport/charts-api 3.33.0 の dist/types.d.ts の StabilityDistributionChartOptions
   ...[["features", "label-name:chartFeature"], ["epics", "epic"], ["stories", "label-name:chartStory"]].map(([name, groupBy]) => ({
@@ -59,8 +59,9 @@ export default defineConfig({
   plugins: {
     awesome: {
       options: {
-        // project・テストの分類・ファイル・見出し。値は hierarchy.py が決める
-        groupBy: ["epic", "category", "feature", "story"],
+        // 製品・種類・機能・「シナリオ」か「開発者向け」。その下は、シナリオでは要件とシナリオ、ほかのテストではテストレベルになる。
+        // 値は hierarchy.py が決める。ラベルの無い段は省かれる
+        groupBy: ["epic", "scope", "feature", "group", "story", "scenario", "level"],
         defaultSortBy: "name,asc",
         reportLanguage: "ja",
         charts,

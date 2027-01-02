@@ -190,7 +190,7 @@ function byName(left: string, right: string): number {
 }
 
 // 一覧の、名前の並びで指定した項目
-function nodeAt(world: CiWorld, names: readonly string[]): { readonly order: string[], readonly groups: string[], readonly tests: string[] } {
+function nodeAt(world: CiWorld, names: readonly string[]): { readonly groups: string[], readonly tests: string[] } {
   const tree = treeOf(featureRun(world))
   let node: Omit<Node, 'name'> = tree.root
   for (const name of names) {
@@ -200,17 +200,14 @@ function nodeAt(world: CiWorld, names: readonly string[]): { readonly order: str
     node = found[0]
   }
   const leaves = new Map(Object.entries(tree.leavesById))
-  const order = groupsOf(tree, node).map(group => group.name)
   return {
-    order,
-    groups: order.toSorted(byName),
+    groups: groupsOf(tree, node).map(group => group.name).toSorted(byName),
     tests: (node.leaves ?? []).map(id => leaves.get(id)?.name ?? '').toSorted(byName),
   }
 }
 
 function expectNode(world: CiWorld, names: readonly string[], expected: { readonly groups?: readonly string[], readonly tests?: readonly string[] }): void {
-  const { groups, tests } = nodeAt(world, names)
-  const actual = { groups, tests }
+  const actual = nodeAt(world, names)
   const wanted = { groups: expected.groups ?? [], tests: expected.tests ?? [] }
   if (JSON.stringify(actual) !== JSON.stringify(wanted)) throw new Error(`一覧の「${names.join('」→「')}」が違います: ${JSON.stringify(actual)}（期待: ${JSON.stringify(wanted)}）`)
 }
@@ -339,6 +336,32 @@ Then(literal('2 件の結果が、その下に表示される'), function (this:
   if (found.join(',') !== expected.join(',')) throw new Error(`「製品の不具合」の結果が違います: ${found.join(', ')}`)
 })
 
+// 一覧の並び順は画面が決めるので、tree.json でなく、Chromium で開いた画面の並びを読む。opened の項目を、上から順に開く
+async function displayedTitles(world: CiWorld, opened: readonly string[] = []): Promise<string[]> {
+  const run = featureRun(world)
+  treeOf(run)
+  const chromiumBrowser = await chromium.launch()
+  try {
+    const tab = await chromiumBrowser.newPage()
+    // レポートはデータを fetch で読むので、file: では開けない。架空のホストへの要求に、レポートのファイルを返す
+    await tab.route('**/*', async (route) => {
+      const { hostname, pathname } = new URL(route.request().url())
+      const file = path.join(run.report, pathname)
+      // 画面は、作成されない widgets/metrics.json も要求する
+      await route.fulfill(hostname === 'report.test' && existsSync(file) ? { path: file } : { status: 404 })
+    })
+    await tab.goto('http://report.test/index.html')
+    const titles = tab.getByTestId('tree-section-title')
+    await titles.first().waitFor()
+    for (const name of opened) await titles.getByText(name, { exact: true }).click()
+    world.attach(await tab.screenshot({ fullPage: true, animations: 'disabled' }), 'image/png')
+    return await titles.allTextContents()
+  }
+  finally {
+    await chromiumBrowser.close()
+  }
+}
+
 const REQUIREMENT = `${ISSUE_CHECK}-002`
 const NUMBERS: readonly string[] = ['001', '002', '003']
 
@@ -351,8 +374,10 @@ Then(literal('`PW-MCP-ISSUE_CHECK` の「シナリオ」の下に、`PW-MCP-ISSU
   expectNode(this, ['pecot-workflow', MCP, ISSUE_CHECK, SCENARIOS], { groups: [REQUIREMENT] })
 })
 
-Then(literal('その下に、3 件のシナリオの識別子が、識別子の順に表示される'), function (this: CiWorld) {
-  const { order } = nodeAt(this, ['pecot-workflow', MCP, ISSUE_CHECK, SCENARIOS, REQUIREMENT])
+Then(literal('その下に、3 件のシナリオの識別子が、識別子の順に表示される'), async function (this: CiWorld) {
+  const opened = ['pecot-workflow', MCP, ISSUE_CHECK, SCENARIOS, REQUIREMENT]
+  const titles = await displayedTitles(this, opened)
+  const order = titles.slice(titles.indexOf(REQUIREMENT) + 1)
   const expected = NUMBERS.map(number => `${REQUIREMENT}-${number}`)
   if (order.join(',') !== expected.join(',')) throw new Error(`シナリオの識別子の並びが違います: ${order.join(', ')}`)
 })
@@ -409,33 +434,8 @@ Given(literal('ci に、pecot-workflow のテストより後に実行したテ�
   addVitest(this, 'ci', 'test-lib', { feature: RELEASE, name: 'ci のテスト' })
 })
 
-// 一覧の並び順は画面が決めるので、tree.json でなく、Chromium で開いた画面の並びを読む
-async function displayedProjects(world: CiWorld): Promise<string[]> {
-  const run = featureRun(world)
-  treeOf(run)
-  const chromiumBrowser = await chromium.launch()
-  try {
-    const tab = await chromiumBrowser.newPage()
-    // レポートはデータを fetch で読むので、file: では開けない。架空のホストへの要求に、レポートのファイルを返す
-    await tab.route('**/*', async (route) => {
-      const { hostname, pathname } = new URL(route.request().url())
-      const file = path.join(run.report, pathname)
-      // 画面は、作成されない widgets/metrics.json も要求する
-      await route.fulfill(hostname === 'report.test' && existsSync(file) ? { path: file } : { status: 404 })
-    })
-    await tab.goto('http://report.test/index.html')
-    const titles = tab.getByTestId('tree-section-title')
-    await titles.first().waitFor()
-    world.attach(await tab.screenshot({ fullPage: true, animations: 'disabled' }), 'image/png')
-    return await titles.allTextContents()
-  }
-  finally {
-    await chromiumBrowser.close()
-  }
-}
-
 Then(literal('一覧で、ci が pecot-workflow より上に表示される'), async function (this: CiWorld) {
-  const projects = await displayedProjects(this)
+  const projects = await displayedTitles(this)
   if (projects.join(',') !== 'ci,pecot-workflow') throw new Error(`一覧の最上位の並びが、ci、pecot-workflow の順ではありません: ${projects.join(', ')}`)
 })
 
