@@ -359,9 +359,9 @@ Then('再実行の残ったシナリオに、w-pr の @eval のシナリオが�
   if (JSON.stringify(lines) !== JSON.stringify(['なし'])) throw new Error(`pecot-workflow の下の行が「なし」ではありません: ${JSON.stringify(lines)}`)
 })
 
-// 記録のファイルの名前は <実行の日時>-<commit の先頭 7 桁>-<シナリオの識別子の番号>.json
+// 記録のファイルの名前は <実行の日時>-<commit の先頭 7 桁>-<要件の番号>-<シナリオの番号>.json
 function recordFile(executedAt: string, commit: string): string {
-  return `${WORKFLOW_FEATURES}/runs/w-pr/${executedAt.replaceAll(/[-:.]/gu, '')}-${commit.repeat(7)}-001.json`
+  return `${WORKFLOW_FEATURES}/runs/pw-skill-pr/${executedAt.replaceAll(/[-:.]/gu, '')}-${commit.repeat(7)}-001-001.json`
 }
 
 // リリースの commit（版の tag）に残った記録のファイル
