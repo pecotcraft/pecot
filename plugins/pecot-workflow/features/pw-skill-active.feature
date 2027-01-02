@@ -43,7 +43,7 @@ Feature: w-active
   Rule: w-active は、Issue の変更がすべて「Rules が不要な変更」の一覧にあるときだけ、計画の Rules を「なし」にする
 
   @PW-SKILL-ACTIVE-013
-  Rule: w-active・w-backlog・w-breakdown は、必要な設定が設定ファイルに無いと、利用者に質問し、答えを設定ファイルに追加してから作業を続ける
+  Rule: w-active・w-backlog は、必要な設定が設定ファイルに無いと、利用者に質問し、答えを設定ファイルに追加してから作業を続ける
 
   @PW-SKILL-ACTIVE-014
   Rule: w-active が計画の承認を頼む返信には、何がどう変わる計画かの 2〜3 文の説明と、計画のコメントへのリンクだけを、この順で書く
