@@ -48,13 +48,20 @@ function feature(scenarios: Readonly<Record<string, string>>): string {
   return ['Feature: 試しの機能', '', ...lines].join('\n')
 }
 
+// 設定のファイルと同じディレクトリにあるファイルのパスを返す関数
+const BESIDE_CONFIG = [
+  'import { fileURLToPath } from \'node:url\'',
+  'const beside = name => fileURLToPath(new URL(name, import.meta.url))',
+]
+
 // ci の cucumber.mjs の設定のうち、.feature と step 定義と出力だけを、試しのものに替える
 function writeCiCucumber(world: CiWorld, directory: string): void {
   const shared = pathToFileURL(path.join(REPOSITORY, 'tools/ci/features/cucumber.mjs')).href
   writeFile(path.join(directory, 'cucumber.mjs'), [
+    ...BESIDE_CONFIG,
     `import shared from ${JSON.stringify(shared)}`,
     'const { formatOptions, ...config } = shared',
-    `export default { ...config, import: [${JSON.stringify(path.join(directory, 'steps.mjs'))}], paths: [${JSON.stringify(path.join(directory, '*.feature'))}], format: ['progress'] }`,
+    'export default { ...config, import: [beside(\'steps.mjs\')], paths: [beside(\'*.feature\')], format: [\'progress\'] }',
     '',
   ].join('\n'))
   writeSteps(world, directory)
@@ -64,8 +71,9 @@ function writeCiCucumber(world: CiWorld, directory: string): void {
 function writePluginCucumber(world: CiWorld, directory: string): void {
   const levels = pathToFileURL(path.join(REPOSITORY, 'tools/scenario-runs/src/cucumber/test-levels.mjs')).href
   writeFile(path.join(directory, 'cucumber.mjs'), [
+    ...BESIDE_CONFIG,
     `import { takeTestLevelTags } from ${JSON.stringify(levels)}`,
-    `export default () => ({ default: { import: [${JSON.stringify(path.join(directory, 'steps.mjs'))}], paths: [${JSON.stringify(path.join(directory, '*.feature'))}], tags: takeTestLevelTags(), format: ['progress'] } })`,
+    'export default () => ({ default: { import: [beside(\'steps.mjs\')], paths: [beside(\'*.feature\')], tags: takeTestLevelTags(), format: [\'progress\'] } })',
     '',
   ].join('\n'))
   writeSteps(world, directory)
